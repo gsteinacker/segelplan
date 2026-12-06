@@ -352,7 +352,7 @@ for (const b of BOATS) {
 const boatInfo = el('div', { class: 'boat-info' });
 paneBoot.append(section('Boot wählen', boatCards), section('Datenblatt', boatInfo));
 
-const PROP_NAME: Record<PropType, string> = { ohne: 'ohne (idealisiert)', falt: 'Faltpropeller', drehfluegel: 'Drehflügelpropeller', fest2: 'fest, 2 Flügel', fest3: 'fest, 3 Flügel' };
+const PROP_NAME: Record<PropType, string> = { ohne: 'ohne (idealisiert)', falt: 'Faltpropeller', drehfluegel: 'Drehflügelpropeller', drehfluegel4: 'Drehflügelpropeller, 4 Flügel', fest2: 'fest, 2 Flügel', fest3: 'fest, 3 Flügel' };
 
 function rigName(r: RigType): string {
   return ({ slup_topp: 'Toppslup', slup_frak: 'Frak-Slup', kutter: 'Kutter', ketsch: 'Ketsch', yawl: 'Yawl', schoner: 'Schoner', kat: 'Kat-Takelung' } as const)[r];
@@ -374,7 +374,7 @@ function renderBoatInfo() {
     <div class="kv"><span>Rumpfgeschw. (Fn 0,4)</span><b>${(hydro.hullSpeed / KN).toFixed(1)} kn</b></div>
     <div class="kv"><span>Anfangsstabilität GM</span><b>${hydro.gm.toFixed(2)} m · ${Math.round(rightingMoment(b, hydro, 1, 0))} N·m/°</b></div>
     <div class="kv"><span>Kiel</span><b>${hydro.keelLabel}, Lateralfläche ${hydro.keelArea.toFixed(1)} m²</b></div>
-    <div class="kv"><span>Propeller</span><b>${PROP_NAME[b.hull.prop ?? 'ohne']}${(b.hull.prop ?? 'ohne') === 'ohne' ? '' : `, ≈ ${Math.round(propDiameter(b.hull) * 100)} cm`}</b></div>
+    <div class="kv"><span>Propeller</span><b>${PROP_NAME[b.hull.prop ?? 'ohne']}${(b.hull.prop ?? 'ohne') === 'ohne' ? '' : `, ${b.hull.propDiameter ? '' : '≈ '}${(propDiameter(b.hull) / 0.0254).toFixed(0)}″ (${Math.round(propDiameter(b.hull) * 100)} cm)`}</b></div>
     <div class="kv"><span>Benetzte Fläche</span><b>${hydro.sw.toFixed(1)} m²</b></div>
     <div class="kv"><span>Δ/L-Verhältnis</span><b>${dl.toFixed(1)} kg/m³</b></div>
     <p class="note">${b.note ?? ''}</p>
@@ -463,11 +463,12 @@ const hs = (key: keyof BoatPreset['hull'], label: string, min: number, max: numb
   return s.root;
 };
 const keelSel = select<KeelType>('Kiel', [['langkiel', 'Langkiel'], ['kurzkiel', 'Kurzkiel mit Skeg'], ['flossenkiel', 'Flossenkiel'], ['bulbkiel', 'Bulbkiel']], state.boat.hull.keel, (v) => { state.boat.hull.keel = v; rebuildBoat(); requestSolve(); });
-const propSel = select<PropType>('Propeller (beim Segeln)', [['ohne', 'ohne (idealisiert)'], ['falt', 'Faltpropeller'], ['drehfluegel', 'Drehflügelpropeller'], ['fest2', 'fest, 2 Flügel (Welle blockiert)'], ['fest3', 'fest, 3 Flügel (Welle blockiert)']], state.boat.hull.prop ?? 'ohne', (v) => { state.boat.hull.prop = v; rebuildBoat(); requestSolve(); });
+const propSel = select<PropType>('Propeller (beim Segeln)', [['ohne', 'ohne (idealisiert)'], ['falt', 'Faltpropeller'], ['drehfluegel', 'Drehflügelpropeller, 2–3 Flügel'], ['drehfluegel4', 'Drehflügelpropeller, 4 Flügel'], ['fest2', 'fest, 2 Flügel (Welle blockiert)'], ['fest3', 'fest, 3 Flügel (Welle blockiert)']], state.boat.hull.prop ?? 'ohne', (v) => { state.boat.hull.prop = v; propDiaS.root.hidden = v === 'ohne'; rebuildBoat(); requestSolve(); });
 propSel.root.title = 'Widerstand des Propellers unter Segeln – MODELL nach Schleppversuchen; Durchmesser aus der Wasserlinienlänge geschätzt';
+const propDiaS = slider({ label: 'Propellerdurchmesser', min: 10, max: 22, step: 0.5, value: propDiameter(state.boat.hull) / 0.0254, fmt: (v) => `${v.toFixed(1)}″ · ${Math.round(v * 2.54)} cm`, hint: 'Ohne eigene Angabe aus der Wasserlinienlänge geschätzt', onInput: (v) => { state.boat.hull.propDiameter = v * 0.0254; rebuildBoat(); requestSolve(); } });
 const sternSel = select<SternType>('Heck', [['spiegel', 'Spiegelheck'], ['spitzgatt', 'Spitzgatt'], ['modern', 'Modernes breites Heck']], state.boat.hull.stern, (v) => { state.boat.hull.stern = v; rebuildBoat(); requestSolve(); });
 paneRumpf.append(
-  section('Rumpf', keelSel.root, sternSel.root, propSel.root,
+  section('Rumpf', keelSel.root, sternSel.root, propSel.root, propDiaS.root,
     hs('loa', 'Länge über alles', 5, 18, 0.05, (v) => `${v.toFixed(2)} m`),
     hs('lwl', 'Wasserlinienlänge', 4, 17, 0.05, (v) => `${v.toFixed(2)} m`),
     hs('beam', 'Breite', 1.5, 5.5, 0.02, (v) => `${v.toFixed(2)} m`),
@@ -485,6 +486,8 @@ function syncHullUi() {
   keelSel.set(state.boat.hull.keel);
   sternSel.set(state.boat.hull.stern);
   propSel.set(state.boat.hull.prop ?? 'ohne');
+  propDiaS.set(propDiameter(state.boat.hull) / 0.0254);
+  propDiaS.root.hidden = (state.boat.hull.prop ?? 'ohne') === 'ohne';
   for (const k of Object.keys(hullCtl)) hullCtl[k].set((state.boat.hull as unknown as Record<string, number>)[k]);
 }
 

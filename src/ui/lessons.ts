@@ -169,6 +169,7 @@ export const LESSONS: Lesson[] = [
         { label: 'ohne', hull: { prop: 'ohne' }, optimize: true },
         { label: 'Falt', hull: { prop: 'falt' }, optimize: true },
         { label: 'Drehflügel', hull: { prop: 'drehfluegel' }, optimize: true },
+        { label: 'Drehfl. 4-flg.', hull: { prop: 'drehfluegel4' }, optimize: true },
         { label: 'fest 2-flg.', hull: { prop: 'fest2' }, optimize: true },
         { label: 'fest 3-flg.', hull: { prop: 'fest3' }, optimize: true },
       ],

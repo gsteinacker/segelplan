@@ -100,11 +100,12 @@ function interp(xs: number[], ys: number[], x: number): number {
  * Propellerwiderstand beim Segeln – MODELL. Wirksame Widerstandsfläche (Cd·A) als Anteil der
  * Propellerkreisfläche, abgestimmt auf veröffentlichte Schleppversuche bei 6 kn (≈ 38-cm-Propeller):
  * fest 3-flügelig blockiert ≈ 220 N, fest 2-flügelig ≈ 130 N, Drehflügel ≈ 25 N, Falt ≈ 15 N.
+ * Drehflügel mit 4 Flügeln: keine veröffentlichten Werte – geschätzt ≈ 30 % über dem 3-Flügler.
  * Im Ausschnitt eines Langkiels ist ein fester Propeller teilweise abgeschirmt.
  */
-const PROP_CDA: Record<PropType, number> = { ohne: 0, falt: 0.027, drehfluegel: 0.045, fest2: 0.235, fest3: 0.4 };
+const PROP_CDA: Record<PropType, number> = { ohne: 0, falt: 0.027, drehfluegel: 0.045, drehfluegel4: 0.058, fest2: 0.235, fest3: 0.4 };
 export function propDiameter(h: BoatPreset['hull']): number {
-  return Math.max(0.28, Math.min(0.5, 0.035 * h.lwl + 0.06));
+  return h.propDiameter ?? Math.max(0.28, Math.min(0.5, 0.035 * h.lwl + 0.06));
 }
 function propDragArea(h: BoatPreset['hull']): number {
   const type = h.prop ?? 'ohne';
