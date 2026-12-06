@@ -67,6 +67,8 @@ export interface ManeuverParams {
   enginePower: number; // W
   /** Windangriffsflächen über Wasser (m²) und Lage des Lateraldruckpunkts (x, m) */
   windAreaFront: number; windAreaSide: number; windX: number;
+  /** mittlere Höhe der Windfläche ×2 (m): bis dahin muss ein Hindernis reichen, um das Boot ganz abzudecken */
+  windH: number;
   /** Umriss in der Wasserlinie (bootsfest) für Berührungen */
   outline: [number, number][];
 }
@@ -153,6 +155,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   const gq = (z: number) => windAtHeight(1, z) ** 2; // Staudruck relativ zu 10 m
   const windAreaSide = parts.reduce((s, p) => s + p.a * gq(p.z), 0) * (tr.windage ?? 1);
   const windX = (parts.reduce((s, p) => s + p.a * gq(p.z) * p.x, 0) * (tr.windage ?? 1)) / windAreaSide;
+  const windH = 2 * parts.reduce((s, p) => s + p.a * gq(p.z) * p.z, 0) / parts.reduce((s, p) => s + p.a * gq(p.z), 0);
   const windAreaFront = (h.beam * h.freeboard * 1.3 * gq(deck * 0.6) + mastH * 0.2 * gq(deck + mastH * 0.45)) * (tr.windage ?? 1);
 
   // Wasserlinien-Umriss (etwas Fenderabstand eingerechnet)
@@ -176,7 +179,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
     propX, propD, propType, bollard,
     asternEff: Math.min(1.2, PROP_ASTERN[propType] * (tr.astern ?? 1)), walkAstern, walkAhead, hand: h.propHand === 'links' ? -1 : 1,
     pitchSpeed: 1.25 * hm.hullSpeed, enginePower: P,
-    windAreaFront, windAreaSide, windX, outline,
+    windAreaFront, windAreaSide, windX, windH, outline,
   };
 }
 

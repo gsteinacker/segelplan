@@ -13,6 +13,8 @@ import { buildHarbor, ENTRANCE_Y, type Harbor, type LineId, type TaskId } from '
 import { LINE_DEFS, linesDone, Mooring } from './crew';
 import { MooringView } from '../view/mooringView';
 import { loadStored, trialsPanel } from './trialsPanel';
+import { shelterFactor } from '../physics/shelter';
+import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 
 // Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -36,7 +38,9 @@ const st = {
   showForces: true,
   paused: false,
   crew: 2,
+  steering: 'rad' as Steering,
 };
+st.steering = steeringOf(st.boat);
 
 /** gespeicherten Abgleich aus der Probefahrt übernehmen */
 function applyStoredTrim(b: BoatPreset) { b.hull.manoeuvre = loadStored(b.id).trim; }
@@ -66,6 +70,7 @@ stage.water.uniforms.uWave.value = 0.04; // Hafenbecken: kaum Seegang
 const harborView = new HarborView();
 stage.scene.add(harborView.group);
 let boatGroup = new THREE.Group();
+let helm3d: ReturnType<typeof buildHelm> | null = null;
 stage.scene.add(boatGroup);
 const track = new Track();
 stage.scene.add(track.line);
@@ -104,6 +109,8 @@ function rebuildBoat() {
   boatGroup = buildMooredBoat(st.boat);
   boatGroup.rotation.order = 'YXZ'; // Krängung im bootsfesten System
   boatGroup.add(arrowGroup);
+  helm3d = buildHelm(st.boat, st.steering, mp.rudderX);
+  boatGroup.add(helm3d.group);
   stage.scene.add(boatGroup);
   mooringView.rebuild(mooring);
 }
@@ -132,6 +139,9 @@ function restart() {
 function setBoat(b: BoatPreset) {
   st.boat = cloneBoat(b);
   applyStoredTrim(st.boat);
+  st.steering = steeringOf(st.boat);
+  steerSel.set(st.steering);
+  buildRudderControl();
   mp = buildManeuverParams(st.boat);
   rebuildHarbor();
   mooring = new Mooring(mp, harbor, st.crew);
@@ -145,12 +155,15 @@ function setBoat(b: BoatPreset) {
 
 // ── Umwelt ────────────────────────────────────────────────────────────
 let gustPhase = Math.random() * 100;
+let shelter = 1;
 function environment(t: number): Environment {
   // Böen: langsame Schwankung aus überlagerten Sinuswellen (Stärke und etwas Richtung)
   const g = st.gust;
   const n = Math.sin(t * 0.21 + gustPhase) * 0.6 + Math.sin(t * 0.53 + gustPhase * 2) * 0.3 + Math.sin(t * 1.3) * 0.1;
-  const speed = st.windKn * KN * Math.max(0, 1 + g * n);
   const dir = rad(90 - st.windFromDeg) + g * 0.25 * Math.sin(t * 0.17 + gustPhase);
+  // Windabdeckung durch Mauern, Gebäude und Nachbarboote am Ort des Boots
+  shelter = shelterFactor(harbor.shelters, sim.x, sim.y, dir, mp.windH);
+  const speed = st.windKn * KN * Math.max(0, 1 + g * n) * shelter;
   const cTo = rad(90 - st.currentToDeg);
   const c = st.currentKn * KN;
   return { windSpeed: speed, windFrom: dir, current: [c * Math.cos(cTo), c * Math.sin(cTo)] };
@@ -194,8 +207,10 @@ function applyKeys(dt: number) {
   const left = keys.has('arrowleft') || keys.has('a');
   const right = keys.has('arrowright') || keys.has('d');
   if (left || right) {
-    input.rudder = Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, input.rudder + (left ? 1 : -1) * rad(40) * dt));
-    helm.rudder.set(-deg(input.rudder));
+    // → schiebt Rad bzw. Pinne nach Steuerbord: Rad → Bug nach Stb, Pinne → Bug nach Bb
+    const v = Math.max(-35, Math.min(35, rudderSliderValue() + (right ? 1 : -1) * 40 * dt));
+    setRudderFromSlider(v);
+    helm.rudder.set(v);
   }
 }
 
@@ -274,6 +289,11 @@ const trials = trialsPanel(() => cloneBoat(findBoat(st.boat.id)!), (trim) => {
   renderBoatInfo();
 }, (msg, kind) => showToast(msg, kind));
 document.getElementById('app')!.append(trials.root);
+const steerSel = select<Steering>('Steuerung', [['rad', 'Rad'], ['pinne', 'Pinne']], st.steering, (v) => {
+  st.steering = v;
+  buildRudderControl();
+  rebuildBoat();
+});
 const trialsBtn = el('button', { type: 'button', class: 'ghost full' }, '⏱ Probefahrt & Abgleich …');
 trialsBtn.addEventListener('click', () => trials.open());
 const resultBox = el('div', { class: 'result' });
@@ -282,7 +302,7 @@ const restartBtn = el('button', { type: 'button', class: 'primary' }, '↺ Neu s
 restartBtn.addEventListener('click', restart);
 const compassCanvas = el('canvas', { class: 'windrose' }) as HTMLCanvasElement;
 body.append(
-  section('Boot', boatSel.root, trialsBtn, select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); }).root),
+  section('Boot', boatSel.root, trialsBtn, steerSel.root, select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); }).root),
   section('Aufgabe', taskSel.root, taskText, resultBox, el('div', { class: 'btnrow' }, restartBtn)),
   section('Wind',
     compassCanvas,
@@ -394,14 +414,29 @@ function renderBoatInfo() {
 const helmEl = document.getElementById('helm')!;
 const helm = {
   throttle: slider({ label: 'Gashebel', min: -1, max: 1, step: 0.05, value: 0, fmt: gearText, onInput: (v) => { input.throttle = Math.abs(v) < 0.04 ? 0 : v; } }),
-  // rechts schieben = Bug nach Steuerbord (Ruderlage intern positiv = Bug nach Backbord)
-  rudder: slider({ label: 'Ruder', min: -35, max: 35, step: 1, value: 0, fmt: (v) => rudderText(-v), onInput: (v) => { input.rudder = -rad(v); } }),
+  rudder: null as unknown as ReturnType<typeof slider>,
 };
+// Regler = Stellung von Rad bzw. Pinne, rechts = nach Steuerbord. Ruderlage intern positiv = Bug nach Backbord:
+// Rad nach Stb → Bug nach Stb (Ruderlage negativ), Pinne nach Stb → Bug nach Bb (Ruderlage positiv).
+const steerSign = () => (st.steering === 'pinne' ? 1 : -1);
+function setRudderFromSlider(v: number) { input.rudder = steerSign() * rad(v); }
+function rudderSliderValue() { return steerSign() * deg(input.rudder); }
+function steerText(v: number) {
+  if (Math.abs(v) < 0.5) return st.steering === 'pinne' ? 'Pinne mittschiffs' : 'Rad mittschiffs';
+  const side = v > 0 ? 'Stb' : 'Bb';
+  return st.steering === 'pinne' ? `Pinne ${Math.round(Math.abs(v))}° ${side} → Bug ${v > 0 ? 'Bb' : 'Stb'}` : `Rad nach ${side} → Bug ${side}`;
+}
+const rudderCol = el('div', { class: 'helm-col' });
+function buildRudderControl() {
+  helm.rudder = slider({ label: st.steering === 'pinne' ? 'Pinne' : 'Rad', min: -35, max: 35, step: 1, value: rudderSliderValue(), fmt: steerText, onInput: (v) => setRudderFromSlider(v) });
+  rudderCol.replaceChildren(helm.rudder.root, midBtn);
+}
 const neutralBtn = el('button', { type: 'button', class: 'ghost' }, 'Neutral');
 neutralBtn.addEventListener('click', () => { input.throttle = 0; helm.throttle.set(0); });
 const midBtn = el('button', { type: 'button', class: 'ghost' }, 'Mittschiffs');
 midBtn.addEventListener('click', () => { input.rudder = 0; helm.rudder.set(0); });
-helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), el('div', { class: 'helm-col' }, helm.rudder.root, midBtn));
+buildRudderControl();
+helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), rudderCol);
 
 function gearText(v: number) { return Math.abs(v) < 0.04 ? 'Neutral' : `${v > 0 ? 'voraus' : 'zurück'} ${Math.round(Math.abs(v) * 100)} %`; }
 function rudderText(v: number) { return Math.abs(v) < 0.5 ? 'mittschiffs' : `${Math.abs(Math.round(v))}° ${v > 0 ? 'Bb' : 'Stb'}`; }
@@ -485,7 +520,7 @@ function renderHud() {
       kv('Radeffekt (quer)', `${Math.round(Math.abs(f.walk))} N ${f.walk > 1 ? 'Bb' : f.walk < -1 ? 'Stb' : ''}`),
       kv('Ruder (quer)', `${Math.round(Math.abs(f.rudderY))} N`),
       kv('Wind (quer)', `${Math.round(Math.abs(f.windY))} N`),
-      kv('Wind jetzt', `${fmt(env.windSpeed / KN)} kn`),
+      kv('Wind am Boot', `${fmt(env.windSpeed / KN)} kn${shelter < 0.95 ? ` (abgedeckt, ${Math.round(shelter * 100)} %)` : ''}`),
     );
   }
   drawWindRose(env);
@@ -561,6 +596,7 @@ stage.onFrame.push((t, dt) => {
     setArrow(arrows.wind, mp.windX, st.boat.hull.freeboard + 1.5, 0, f.windY);
   }
   mooringView.update(mooring, st.boat, sim, landZ);
+  helm3d?.update(sim.rudder);
   harborView.animate(t);
   updateCamera(dt);
   hudT += dt;

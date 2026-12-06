@@ -99,6 +99,28 @@ export class HarborView {
       p.position.set(x, 1.55, -(h.blocks[0].y0 + 0.6));
       this.group.add(p);
     }
+    // Gebäude: Wände und flaches Satteldach
+    for (const b of h.buildings) {
+      const w = b.x1 - b.x0, d = b.y1 - b.y0, top = 1.36;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, b.h, d), new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.9 }));
+      wall.position.set(b.x0 + w / 2, top + b.h / 2, -(b.y0 + d / 2));
+      wall.castShadow = true; wall.receiveShadow = true;
+      this.group.add(wall);
+      const roofH = Math.min(3, d * 0.3);
+      const shape = new THREE.Shape([new THREE.Vector2(-d / 2 - 0.3, 0), new THREE.Vector2(d / 2 + 0.3, 0), new THREE.Vector2(0, roofH)]);
+      const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: w + 0.4, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.7 }));
+      roof.rotation.y = Math.PI / 2;
+      roof.position.set(b.x0 - 0.2, top + b.h, -(b.y0 + d / 2));
+      roof.castShadow = true;
+      this.group.add(roof);
+      // Fensterreihe
+      const win = new THREE.MeshStandardMaterial({ color: '#2b3a48', roughness: 0.3, metalness: 0.4 });
+      for (let x = b.x0 + 2; x < b.x1 - 1.5; x += 3.2) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 0.05), win);
+        m.position.set(x + 0.7, top + Math.min(b.h - 1.5, 2.2), -b.y0 + 0.03);
+        this.group.add(m);
+      }
+    }
     // Dalben
     for (const p of h.piles) {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 7, 12), pileMat);

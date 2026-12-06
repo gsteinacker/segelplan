@@ -1,0 +1,65 @@
+import * as THREE from 'three';
+import type { BoatPreset } from '../model/types';
+import { deckHeight } from '../model/rig';
+
+// Pinne bzw. Steuerrad im Cockpit, bewegt mit der Ruderlage.
+
+export type Steering = 'pinne' | 'rad';
+
+export function steeringOf(b: BoatPreset): Steering {
+  return b.hull.steering ?? (b.hull.displacement < 4500 || b.hull.loa < 9.5 ? 'pinne' : 'rad');
+}
+
+/** Rad: von Hartlage zu Hartlage ≈ 1,5 Umdrehungen */
+const WHEEL_RATIO = (1.5 * 2 * Math.PI) / ((70 * Math.PI) / 180);
+
+export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { group: THREE.Group; update: (rudder: number) => void } {
+  const L = b.hull.loa;
+  const group = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: '#c9d0d6', metalness: 0.85, roughness: 0.25 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#9a6a3c', roughness: 0.55 });
+  if (type === 'pinne') {
+    // Ruderkopf achtern, Pinne zeigt nach vorn ins Cockpit
+    const x = Math.max(-L / 2 + 0.35, rudderX + 0.2);
+    const y = deckHeight(b, L / 2 - x) + 0.15;
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, 0);
+    const len = Math.min(1.6, 0.14 * L);
+    const tiller = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, len, 10), wood);
+    tiller.rotation.z = -Math.PI / 2 + 0.12; // leicht nach oben
+    tiller.position.set(len / 2, 0.08, 0);
+    tiller.castShadow = true;
+    pivot.add(tiller);
+    group.add(pivot);
+    // Ruderlage positiv = Bug nach Backbord: Blatt nach Bb, Pinne nach Stb (+Z in Three)
+    return { group, update: (r) => { pivot.rotation.y = -r; } };
+  }
+  const x = -L / 2 + Math.min(2.2, 0.2 * L);
+  const y = deckHeight(b, L / 2 - x) - 0.2;
+  const R = Math.min(0.5, 0.045 * L);
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steel);
+  pedestal.position.set(x, y + 0.37, 0);
+  group.add(pedestal);
+  const wheel = new THREE.Group();
+  wheel.position.set(x + 0.05, y + 0.6 + R * 0.6, 0);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 8, 40), steel);
+  wheel.add(rim);
+  for (let i = 0; i < 6; i++) {
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, R * 2, 6), steel);
+    spoke.rotation.z = (i * Math.PI) / 6;
+    wheel.add(spoke);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), steel);
+  hub.rotation.x = Math.PI / 2;
+  wheel.add(hub);
+  // Rad steht quer zur Bootsachse, der Rudergänger steht dahinter (achtern)
+  const mount = new THREE.Group();
+  mount.add(wheel);
+  mount.rotation.y = Math.PI / 2;
+  wheel.position.set(0, wheel.position.y, 0);
+  mount.position.set(x + 0.05, 0, 0);
+  group.add(mount);
+  group.traverse((o) => { (o as THREE.Mesh).castShadow = true; });
+  // Rad nach Stb drehen (im Uhrzeigersinn vom Rudergänger aus) = Bug nach Stb = Ruderlage negativ
+  return { group, update: (r) => { wheel.rotation.z = r * WHEEL_RATIO; } };
+}

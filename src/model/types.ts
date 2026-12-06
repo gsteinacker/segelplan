@@ -33,6 +33,8 @@ export interface HullParams {
   enginePower?: number;
   /** Propellerdrehsinn voraus, von achtern gesehen; ohne Angabe rechtsgängig (Radeffekt achteraus: Heck nach Backbord) */
   propHand?: 'rechts' | 'links';
+  /** Steuerung: Pinne oder Rad; ohne Angabe nach Bootsgröße geschätzt */
+  steering?: 'pinne' | 'rad';
   /** Abgleich des Manövriermodells an Probefahrten (Faktoren, 1 = Modell unverändert) */
   manoeuvre?: ManoeuvreTrim;
 }

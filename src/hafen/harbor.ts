@@ -2,6 +2,7 @@ import type { BoatPreset } from '../model/types';
 import { findBoat } from '../model/boats';
 import type { ManeuverState, Obstacle } from '../physics/maneuver';
 import { initialState } from '../physics/maneuver';
+import type { Shelter } from '../physics/shelter';
 
 // Hafenbecken (Weltkoordinaten in m: x Osten, y Norden). Kaimauer im Norden, Molen an den Seiten,
 // Einfahrt im Süden. Am Steg liegen Boxen zwischen Dalben, am Kai eine Lücke zwischen zwei Booten.
@@ -46,6 +47,10 @@ export interface Harbor {
   points: ShorePoint[];
   /** begehbares Land (Kai, Molen, Steg) – zum Übersteigen */
   land: Obstacle[];
+  /** Windschutz: Mauern, Gebäude, Nachbarboote (Rechteck + Höhe) */
+  shelters: Shelter[];
+  /** Gebäude zum Zeichnen */
+  buildings: (Shelter & { color: string; roof: string })[];
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
   blocks: { kind: 'kai' | 'steg'; x0: number; y0: number; x1: number; y1: number }[];
   tasks: Record<TaskId, Task>;
@@ -76,6 +81,18 @@ export function buildHarbor(own: BoatPreset): Harbor {
   ];
   const obstacles: Obstacle[] = blocks.map((b) => ({ pts: rect(b.x0, b.y0, b.x1, b.y1), closed: true, kind: b.kind }));
   const land = obstacles.slice();
+  // Gebäude auf dem Kai und am Stegkopf (Höhe in m)
+  const buildings: Harbor['buildings'] = [
+    { x0: -62, y0: QUAY_Y + 5, x1: -34, y1: QUAY_Y + 11.5, h: 9, color: '#b5553c', roof: '#5b6670' },   // Lagerhalle
+    { x0: -12, y0: QUAY_Y + 6, x1: 12, y1: QUAY_Y + 11.5, h: 7, color: '#d9d2c3', roof: '#3f4a55' },    // Werkstatt
+    { x0: 38, y0: QUAY_Y + 4.5, x1: 62, y1: QUAY_Y + 11.5, h: 10, color: '#8f9aa3', roof: '#4a535c' },  // Halle
+    { x0: -29, y0: QUAY_Y + 2.5, x1: -23, y1: QUAY_Y + 7, h: 5, color: '#e9e3d4', roof: '#a33a2c' },    // Hafenmeister
+  ];
+  // Mauern als Windschutz: Kai 1,3 m, Molen 2,5 m (Wellenbrecher)
+  const shelters: Shelter[] = [
+    ...blocks.filter((b) => b.kind === 'kai').map((b, i) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: i === 0 ? 1.3 : 2.5 })),
+    ...buildings,
+  ];
   // Poller auf dem Kai (alle 4 m, 0,6 m hinter der Kante), Klampen auf beiden Stegseiten (alle 2,5 m)
   const points: ShorePoint[] = [];
   for (let x = -62; x <= 62; x += 4) points.push({ x, y: QUAY_Y + 0.6, z: 1.6, kind: 'poller' });
@@ -116,7 +133,13 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const nbB = findBoat('cruiser2022')!.id === own.id ? findBoat('cruiser2005')! : findBoat('cruiser2022')!;
   neighbors.push({ boat: nbA, x: gapX - gap / 2 - nbA.hull.loa / 2, y: QUAY_Y - nbA.hull.beam / 2 - 0.35, psi: 0 });
   neighbors.push({ boat: nbB, x: gapX + gap / 2 + nbB.hull.loa / 2, y: QUAY_Y - nbB.hull.beam / 2 - 0.35, psi: Math.PI });
-  for (const n of neighbors) obstacles.push({ pts: boatPoly(n.boat, n.x, n.y, n.psi), closed: true, kind: 'boot' });
+  for (const n of neighbors) {
+    obstacles.push({ pts: boatPoly(n.boat, n.x, n.y, n.psi), closed: true, kind: 'boot' });
+    // Nachbarboot als Windschutz: Rumpf + Aufbau ≈ 1,6 m hoch (das Rigg ist zu licht)
+    const L = n.boat.hull.loa / 2, B = n.boat.hull.beam / 2, c = Math.abs(Math.cos(n.psi)), sn = Math.abs(Math.sin(n.psi));
+    const ex = L * c + B * sn, ey = L * sn + B * c;
+    shelters.push({ x0: n.x - ex, y0: n.y - ey, x1: n.x + ex, y1: n.y + ey, h: 1.6 });
+  }
 
   const berthY = QUAY_Y - beam / 2 - 0.35;
   const boxY = y0 + (freeBox + 0.5) * boxW;
@@ -163,5 +186,5 @@ export function buildHarbor(own: BoatPreset): Harbor {
       stop: false,
     },
   };
-  return { obstacles, neighbors, piles, points, land, blocks, tasks };
+  return { obstacles, neighbors, piles, points, land, shelters, buildings, blocks, tasks };
 }
