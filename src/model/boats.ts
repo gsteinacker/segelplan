@@ -87,6 +87,24 @@ export const BOATS: BoatPreset[] = [
     },
   },
   {
+    id: 'fellowship28',
+    name: 'Fellowship 28',
+    year: '1976',
+    designer: 'Gebr. de Kloet',
+    source: 'listingsport.com (Fellowship 28): LOA 28,22 ft, LWL 23,62 ft, Breite 8,69 ft, Verdrängung 7937 lb, Ballast 3527 lb Eisen, Segelfläche 283 ft²; Tiefgang 1,10 m nach Verkaufsanzeigen (boatauction.com). I/J/P/E geschätzt.',
+    note: 'Niederländische Toppslup der Werft Gebr. de Kloet (1976–1994): schmal, schwer und mit 44 % Ballastanteil steif, flacher Flossenkiel mit Spatenruder – ein Küstenkreuzer fürs Wattenmeer und IJsselmeer. Riggmaße sind nicht veröffentlicht und so geschätzt, dass sie die Nennsegelfläche von 26,3 m² ergeben. Freibord, Mastposition und Lateralschwerpunkt geschätzt.',
+    hull: {
+      loa: 8.6, lwl: 7.2, beam: 2.65, bwl: 2.2, draft: 1.1, displacement: 3600, ballast: 1600,
+      freeboard: 0.85, keel: 'flossenkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#e9e4d6',
+      sectionFullness: 2.2,
+    },
+    rig: {
+      rigType: 'slup_topp', I: 9.7, J: 3.05, P: 8.8, E: 2.65, mastFromBow: 3.4, boomHeight: 0.9,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.35, handling: 'stagreiter', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_alt', mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+    },
+  },
+  {
     id: 'hr352',
     name: 'Hallberg-Rassy 352',
     year: '1978',
