@@ -171,7 +171,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       { text: () => 'Vorleine Stb und Achterleine Stb loswerfen (rechts „los“). Die Springs halten das Boot.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
       { text: () => 'Achterspring los – nur die Vorspring bleibt.', check: (a) => !fast(a, 'achterspring') && fast(a, 'vorspring') },
       {
-        text: (a) => `Langsam voraus (≈ 30 %), ${rudderTo(a, 'Steuerbord')} – zum Kai. Das Boot stemmt sich in die Spring, der Bug liegt am Fender, das Heck schwenkt ab. Warte, bis das Boot etwa 30° absteht.`,
+        text: (a) => `Langsam voraus (≈ 30 %${a.boat.hull.keel === 'langkiel' ? ', ein Langkiel braucht deutlich mehr – Gas steigern, bis das Heck kommt' : ''}), ${rudderTo(a, 'Steuerbord')} – zum Kai. Das Boot stemmt sich in die Spring, der Bug liegt am Fender, das Heck schwenkt ab. Warte, bis das Boot etwa 30° absteht.`,
         check: (a) => fast(a, 'vorspring') && wrap(Math.PI - a.sim.psi) > (25 * Math.PI) / 180,
       },
       { text: () => 'Auskuppeln, Vorspring loswerfen (auf Slip – geht von Bord), dann rückwärts aus der Lücke.', check: (a) => noLines(a) && quayGap(a) > 4 },

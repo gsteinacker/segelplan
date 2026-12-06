@@ -68,6 +68,8 @@ export class MooringView {
 
   /** Anlegebier: sobald alles fest ist, gibt es eins (gesetzt von außen, zurückgesetzt beim Neustart) */
   cheers = false;
+  /** Beginn des Zuprostens (s), sobald alle im Cockpit sitzen */
+  private cheersAt: number | null = null;
 
   update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number) {
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
@@ -107,24 +109,31 @@ export class MooringView {
         const parent = this.boatGroup();
         if (f.parent !== parent) parent.add(f);
         const hb = m.halfBeamAt(cm.x);
-        f.position.set(cm.x, deckAt(cm.x), -cm.side * Math.max(0.2, hb - 0.35));
+        // beim Anlegebier rücken alle im Cockpit zusammen, sonst stehen sie an der Bordwand
+        const off = this.cheers && !cm.job ? Math.min(hb - 0.35, 0.6) : hb - 0.35;
+        f.position.set(cm.x, deckAt(cm.x), -cm.side * Math.max(0.2, off));
         f.rotation.set(0, 0, 0);
       } else {
         if (f.parent !== this.group) this.group.add(f);
         f.position.set(cm.wx, landZ(cm.wx, cm.wy), -cm.wy);
       }
-      // Anlegebier: Flasche in der Hand, alle paar Sekunden ein Schluck (jeder in seinem Takt)
+      // Anlegebier: erst wenn alle im Cockpit sind – einmal anstoßen, ein Schluck, dann Flasche aufrecht in der Hand
       const arm = f.userData.arm as THREE.Group;
-      arm.visible = this.cheers;
-      if (this.cheers) {
-        const t = performance.now() / 1000 + i * 1.7;
-        const ph = t % 4.5;
-        const sip = ph < 1.4 ? Math.sin((ph / 1.4) * Math.PI) : 0;           // Flasche zum Mund
-        arm.rotation.set(0, -0.35 * sip, 0.5 + 2.0 * sip);                    // Arm hebt die Flasche nach vorn zum Mund
-        arm.children[1].rotation.z = 0.3 + 1.2 * sip;                         // Flasche kippt beim Trinken
-        if (cm.aboard) f.rotation.y = (-Math.PI / 2) * cm.side;               // an Bord: Blick zur Bootsmitte – man prostet sich zu
-        else { const bp = this.boatGroup().position; f.rotation.y = Math.atan2(-(bp.z - f.position.z), bp.x - f.position.x); } // an Land: Blick zum Boot
+      const bottle = arm.children[1] as THREE.Group;
+      arm.visible = this.cheers && cm.aboard;
+      if (arm.visible) {
+        const t = this.cheersAt == null ? 0 : performance.now() / 1000 - this.cheersAt;
+        const ease = (a: number, b: number) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+        const clink = ease(0, 0.8) * (1 - ease(1.4, 2.0));   // Arm nach vorn zur Mitte heben, anstoßen
+        const drink = ease(2.0, 2.7) * (1 - ease(3.6, 4.3)); // Flasche zum Mund
+        const armZ = 0.35 + 1.4 * clink + 2.0 * drink;      // 0 = Arm hängt, π/2 = waagerecht nach vorn
+        arm.rotation.set(0, -0.35 * clink - 0.3 * drink, armZ);
+        // Flasche gegen die Armdrehung aufrecht halten; nur beim Trinken kippt sie zum Mund (Boden nach oben)
+        bottle.rotation.z = -armZ - 0.25 * clink + 1.9 * drink;
+        f.rotation.y = (-Math.PI / 2) * cm.side;              // Blick zur Bootsmitte – man prostet sich zu
       }
     });
+    if (!this.cheers) this.cheersAt = null;
+    else if (this.cheersAt == null && m.inCockpit()) this.cheersAt = performance.now() / 1000;
   }
 }

@@ -15,12 +15,17 @@ Aufstoppen, Wenden auf engem Raum, Eindampfen in die Spring, ablandiger Wind, Bo
 rückwärts in die Box, Mooringboje, Päckchen). Jede Lektion und jede Aufgabe lässt sich auch
 vorführen: Ein Autopilot fährt das Manöver mit Erklärung vor (wahlweise im Zeitraffer), danach
 fährt man es selbst nach. Die Crew bringt die Leinen an Land (übersteigen, zuwerfen, Lasso an den
-Dalben, Bootshaken an der Boje); was sie gerade tut, steht bei den Leinen. Neben dem Übungshafen gibt es echte Häfen aus der dänischen Südsee:
-Ærøskøbing, Marstal und Faaborg. Die Umrisse von Kai, Molen, Stegen und Gebäuden sowie die
-Seezeichen stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL). Boxen mit Dalben,
-Nachbarboote und die Lücke am Kai werden dazu erzeugt. Weitere Häfen:
-`npx tsx scripts/import-harbors.ts` (Ausschnitt in `HARBORS` eintragen) und in
-`src/hafen/plans/index.ts` Startpunkt, Box und Kai festlegen.
+Dalben, Bootshaken an der Boje); was sie gerade tut, steht bei den Leinen. Wer welche Leine bringt
+und an welchen Dalben, Poller oder welche Klampe, lässt sich auch selbst vorgeben. Neben dem
+Übungshafen gibt es echte Häfen aus der dänischen Südsee: Ærøskøbing, Marstal, Faaborg,
+Sønderborg, Bagenkop, Birkholm, Svendborg und Lyø. Die Umrisse von Kai, Molen, Stegen und Gebäuden
+sowie die Seezeichen stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL). Boxen mit
+Dalben, Nachbarboote und die Lücke am Kai werden dazu erzeugt. Die Wassertiefen kommen aus EMODnet
+Bathymetry (50-m-Raster); im Hafen und in den gebaggerten Rinnen, die das Raster nicht auflöst, sind
+es Richtwerte – nicht zur Navigation. Wird es flacher als der Tiefgang, läuft das Boot auf: langsam
+angetastet kommt es rückwärts wieder frei, mit Fahrt sitzt es fest. Weitere Häfen:
+`npx tsx scripts/import-harbors.ts` (Ausschnitt und Hafentiefe in `HARBORS` eintragen) und in
+`src/hafen/plans/index.ts` Startpunkt, Box, Kai und ggf. Fahrwasser festlegen.
 
 ## Entwickeln
 
@@ -58,6 +63,9 @@ die übrigen Boote sind Richtwerte bzw. generische Beispiele.
 - Propeller: Pfahlzug nach Impulstheorie aus Motorleistung und Durchmesser, Schub fällt mit der
   Fahrt; achteraus je nach Propellertyp schwächer. **Radeffekt** am Heck, achteraus stark,
   verschwindet mit Fahrt. Ruder teils im **Schraubenstrahl** (Impulsgrenze der Strahlumlenkung).
+  Beim **Langkiel** hängt das Ruder als Klappe am Kiel: geringerer Auftriebsanstieg, Nachstrom hinter
+  dem Kiel, nur teilweise Umlenkung des Strahls aus dem Propellerausschnitt und zusätzliche
+  Gierdämpfung bei wenig Fahrt. Er dreht weit und lässt sich gegen den Radeffekt kaum auf der Stelle wenden.
 - **Windversatz** aus Windangriffsflächen von Rumpf, Aufbau, Masten und Rollfock.
 - Fender als weiche Feder mit Dämpfung an Kai, Steg, Dalben und Nachbarbooten.
 - **Leinen** (`src/hafen/crew.ts`): elastische Polyamid-Festmacher (Dehnsteifigkeit, Dämpfung,

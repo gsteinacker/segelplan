@@ -48,6 +48,9 @@ export interface LineState {
   busy: boolean;
   /** vorgemerkt: wird erledigt, sobald jemand frei ist */
   queued: 'fest' | 'los' | null;
+  /** vom Skipper vorgegeben: Festpunkt und/oder Person (Index in crew) für „fest“ */
+  target: ShorePoint | null;
+  who: number | null;
 }
 
 type Phase = 'gehen' | 'warten' | 'lasso' | 'werfen' | 'steigen' | 'anLand' | 'belegen' | 'loesen';
@@ -88,14 +91,25 @@ export class Mooring {
     this.p = p;
     this.h = h;
     this.setCrew(crewCount);
-    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null };
+    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null, target: null, who: null };
   }
 
   setCrew(n: number) {
-    const L = this.p.loa;
     this.crew = CREW_NAMES.slice(0, n).map(([name, color], i) => ({
-      name, color, aboard: true, x: -0.2 * L + i * 0.5, side: (i % 2 ? 1 : -1) as 1 | -1, wx: 0, wy: 0, job: null, status: 'an Bord, frei',
+      name, color, aboard: true, ...this.home(i), wx: 0, wy: 0, job: null, status: 'an Bord, frei',
     }));
+  }
+
+  /** Platz im Cockpit: abwechselnd Backbord/Steuerbord, einander gegenüber */
+  home(i: number): { x: number; side: 1 | -1 } {
+    return { x: -0.2 * this.p.loa + Math.floor(i / 2) * 0.6, side: i % 2 ? 1 : -1 };
+  }
+
+  /** Anlegebier: wer frei ist, kommt (von Land) zurück ins Cockpit */
+  gather = false;
+  /** alle sitzen im Cockpit, niemand hat noch etwas zu tun */
+  inCockpit(): boolean {
+    return this.crew.every((c, i) => { const h = this.home(i); return c.aboard && !c.job && c.side === h.side && Math.abs(c.x - h.x) < 0.02; });
   }
 
   /** Neustart einer Aufgabe: Leinen lose (oder wie vorgegeben belegt), Crew an Bord */
@@ -103,7 +117,8 @@ export class Mooring {
     this.sim = sim;
     this.setCrew(crewCount);
     this.queue = [];
-    for (const l of Object.values(this.lines)) { l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.side = l.def.side === 0 ? -1 : l.def.side; }
+    this.gather = false;
+    for (const l of Object.values(this.lines)) { l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.side = l.def.side === 0 ? -1 : l.def.side; }
     for (const sl of task.startLines ?? []) {
       const l = this.lines[sl.id];
       l.side = sl.side;
@@ -231,9 +246,17 @@ export class Mooring {
 
   // ── Befehle ─────────────────────────────────────────────────────────
   /** Leine festmachen oder loswerfen. Gibt eine Meldung zurück, wenn es nicht geht. */
-  command(id: LineId, what: 'fest' | 'los'): string | null {
+  command(id: LineId, what: 'fest' | 'los', opts?: { anchor?: ShorePoint | null; who?: number | null }): string | null {
     const l = this.lines[id];
     if (l.busy || l.queued) return `${l.def.label}: Crew ist schon dabei`;
+    if (what === 'fest') {
+      l.target = opts?.anchor ?? null;
+      l.who = opts?.who ?? null;
+      if (l.target) {
+        const [cwx, cwy] = this.toWorld(...this.cleat(l));
+        if (Math.hypot(l.target.x - cwx, l.target.y - cwy) > 120) return `${l.def.label}: Der Festpunkt ist zu weit weg`;
+      }
+    }
     if (what === 'fest' && l.att) return null;
     if (what === 'los' && !l.att) return null;
     // los, aber an Land belegt und niemand an Land: das kann auch später niemand erledigen
@@ -251,10 +274,13 @@ export class Mooring {
   private assign(l: LineState, what: 'fest' | 'los'): boolean {
     const id = l.def.id;
     if (what === 'fest') {
-      const c = this.freeCrew(true, this.cleat(l)[0]);
+      // vorgegebene Person: nur sie (wenn sie an Bord und frei ist), sonst warten
+      const chosen = l.who != null ? this.crew[l.who] : null;
+      const c = chosen ? (chosen.aboard && !chosen.job ? chosen : null) : this.freeCrew(true, this.cleat(l)[0]);
+      if (chosen && !c) return false;
       if (c) {
         l.broken = false;
-        c.job = { kind: 'fest', line: id, phase: 'gehen', t: 0, anchor: null };
+        c.job = { kind: 'fest', line: id, phase: 'gehen', t: 0, anchor: l.target };
         l.busy = true;
         return true;
       }
@@ -262,7 +288,7 @@ export class Mooring {
       if (!this.crew.some((m) => m.aboard && !m.job)) {
         const [cwx, cwy] = this.toWorld(...this.cleat(l));
         const shore = this.crew.find((m) => !m.aboard && !m.job && Math.hypot(m.wx - cwx, m.wy - cwy) <= SHORE_HELP);
-        const a = shore && this.pickAnchor(l, false);
+        const a = shore && (l.target && !isFromBoat(l.target) ? l.target : !l.target ? this.pickAnchor(l, false) : null);
         if (shore && a && Math.hypot(a.x - cwx, a.y - cwy) <= THROW_REACH) {
           l.broken = false;
           shore.job = { kind: 'belegen', line: id, phase: 'anLand', t: 0, anchor: a, skipper: true };
@@ -353,6 +379,14 @@ export class Mooring {
       }
     }
     for (const c of this.crew) this.updateCrew(c, dt);
+    // Anlegebier: freie Crew kommt an Bord und geht ins Cockpit (nur wenn keine Leine mehr wartet)
+    if (this.gather && !this.queue.length) this.crew.forEach((c, i) => {
+      if (c.job) return;
+      if (!c.aboard) { c.job = { kind: 'anBord', phase: 'gehen', t: 0 }; return; }
+      const h = this.home(i);
+      if (c.side !== h.side || Math.abs(c.x - h.x) > 0.02) { this.walkDeck(c, h.x, h.side, dt); c.status = 'kommt ins Cockpit'; }
+      else c.status = 'im Cockpit 🍺';
+    });
     // vorgemerkte Leinen an die nächste freie Person geben
     for (const id of [...this.queue]) {
       const l = this.lines[id];
@@ -423,14 +457,19 @@ export class Mooring {
       if (j.phase === 'warten') {
         // 1) Dalben in Lasso-Reichweite?
         //    bzw. Boje in Reichweite des Bootshakens?
-        const pile = this.pickAnchor(l, true);
+        // vorgegeben: Dalben/Boje → Lasso bzw. Haken; Klampe/Poller → an Land bringen
+        const fixed = l.target;
+        const pile = fixed ? (isFromBoat(fixed) ? fixed : null) : this.pickAnchor(l, true);
         const buoy = pile?.kind === 'boje';
         const reach = buoy ? HOOK_REACH : LASSO_REACH;
-        if (pile && Math.hypot(pile.x - cwx, pile.y - cwy) <= (buoy ? 15 : LASSO_REACH * 2.2)) {
-          const d = Math.hypot(pile.x - cwx, pile.y - cwy);
+        // auf den Dalben warten, solange er näher ist als das Land (z. B. beim Einlaufen in die Box)
+        const landGap = fixed ? Infinity : this.nearestLand(cwx, cwy).d;
+        const dPile = pile ? Math.hypot(pile.x - cwx, pile.y - cwy) : Infinity;
+        if (pile && (fixed || dPile <= (buoy ? 15 : Math.max(LASSO_REACH * 2.2, landGap)))) {
+          const d = dPile;
           const v = this.pointSpeed(...this.cleat(l));
           const what = buoy ? 'mit dem Bootshaken: Boje' : 'mit dem Lasso: Dalben';
-          if (d > reach) { c.status = `wartet ${what} ${fmt(d)} m entfernt`; return; }
+          if (d > reach) { c.status = `wartet ${what} ${fmt(d)} m entfernt (wirft ab ${fmt(reach, 0)} m)`; return; }
           if (v > (buoy ? HOOK_SPEED : LASSO_SPEED)) { c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(v / KN)} kn)`; return; }
           j.anchor = pile; j.phase = 'lasso'; j.t = 0;
           return;
@@ -439,7 +478,7 @@ export class Mooring {
         //    Sie geht auf dem Kai/Steg zum Festpunkt, dann wird geworfen.
         const shore = this.crew.find((m) => !m.aboard && !m.job && Math.hypot(m.wx - cwx, m.wy - cwy) <= SHORE_HELP);
         if (shore) {
-          const a = this.pickAnchor(l, false);
+          const a = fixed ?? this.pickAnchor(l, false);
           if (a && Math.hypot(a.x - cwx, a.y - cwy) <= THROW_REACH) {
             j.anchor = a; j.phase = 'werfen'; j.t = 0;
             shore.job = { kind: 'belegen', line: l.def.id, phase: 'anLand', t: 0, anchor: a };
@@ -451,10 +490,18 @@ export class Mooring {
         const best = this.landSide(l.side);
         const other = this.landSide((-l.side) as 1 | -1);
         // falsche Seite: an der anderen Bordwand könnte man jetzt übersteigen, an dieser nicht
-        if (l.def.side !== 0 && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile) {
+        if (!fixed && l.def.side !== 0 && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile) {
           const otherLine = LINE_DEFS.find((d) => d.cleat === l.def.cleat && d.side === -l.side);
           this.events.push(`${l.def.label}: Das Land liegt an ${l.side > 0 ? 'Steuerbord' : 'Backbord'} – nimm die ${otherLine?.label ?? 'andere Leine'}`);
           c.job = null; l.busy = false;
+          return;
+        }
+        // noch frei im Becken: an der Klampe bereit bleiben, nicht hin und her laufen
+        if (best.gap > 2.5 && !this.stepCheck(cx, l.side).ok) {
+          if (Math.abs(c.x - cx) > 0.05) { this.walkDeck(c, cx, l.side, dt); }
+          const near = this.h.points.find((pt) => pt.kind === 'boje' && Math.hypot(pt.x - cwx, pt.y - cwy) < 15);
+          c.status = near ? `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(near.x - cwx, near.y - cwy))} m entfernt`
+            : `${l.def.label}: bereit – ${pile ? `Dalben ${fmt(dPile, 0)} m, ` : ''}${fixed ? `${fixed.kind === 'poller' ? 'Poller' : 'Klampe'} ${fmt(Math.hypot(fixed.x - cwx, fixed.y - cwy), 0)} m, ` : ''}Land ${fmt(best.gap, 0)} m`;
           return;
         }
         const stepX = this.stepCheck(cx, l.side).ok ? cx : best.x;
@@ -514,7 +561,7 @@ export class Mooring {
           if (!chk.ok && chk.why.includes('bis zum Land')) { j.phase = 'warten'; this.events.push(`${c.name}: zu weit zum Übersteigen`); return; }
           this.goAshore(c, chk.land);
           j.phase = 'anLand'; j.t = 0;
-          j.anchor = this.pickAnchor(l, false);
+          j.anchor = l.target ?? this.pickAnchor(l, false);
           if (!j.anchor) { c.job = null; l.busy = false; this.events.push(`${l.def.label}: kein Festpunkt in Reichweite`); }
         }
         return;
@@ -527,6 +574,8 @@ export class Mooring {
       }
       if (j.phase === 'belegen') {
         c.status = `belegt die ${l.def.label}`;
+        const [bx, by] = this.toWorld(...this.cleat(l));
+        if (Math.hypot(j.anchor!.x - bx, j.anchor!.y - by) > MAX_LINE) { c.status = `${l.def.label} reicht nicht bis hier (${fmt(MAX_LINE, 0)} m) – wartet`; j.t = 0; return; }
         if (j.t > 2.5) { this.makeFast(l, j.anchor!, false); l.busy = false; c.job = null; this.events.push(`${l.def.label} belegt ✓`); }
         return;
       }
@@ -612,7 +661,14 @@ export class Mooring {
         const reached = this.walkLand(c, n.x, n.y, dt);
         const v = this.pointSpeed(best.x, best.side * this.halfBeamAt(best.x));
         if (!reached) { c.status = 'geht zum Boot'; return; }
-        if (n.d > STEP_GAP) { c.status = `wartet an Land: Boot ${fmt(n.d)} m weg`; return; }
+        if (n.d > STEP_GAP) {
+          // zu weit zum Übersteigen: an einer an Land belegten Leine in der Nähe das Boot heranholen
+          const pull = Object.values(this.lines)
+            .filter((l) => l.att && l.anchor && !isFromBoat(l.anchor) && Math.hypot(l.att.ax - c.wx, l.att.ay - c.wy) < 10)
+            .sort((a, b2) => Math.hypot(a.att!.ax - c.wx, a.att!.ay - c.wy) - Math.hypot(b2.att!.ax - c.wx, b2.att!.ay - c.wy))[0];
+          if (pull) { this.haul(pull.def.id, -1, dt); c.status = `holt das Boot an der ${pull.def.label} heran (${fmt(n.d)} m)`; return; }
+          c.status = `wartet an Land: Boot ${fmt(n.d)} m weg`; return;
+        }
         if (v > STEP_SPEED) { c.status = `wartet an Land: Boot zu schnell (${fmt(v / KN)} kn)`; return; }
         j.phase = 'steigen'; j.t = 0;
         return;
@@ -627,6 +683,9 @@ export class Mooring {
     }
   }
 }
+
+/** Dalben und Bojen erreicht man vom Boot aus (Lasso, Bootshaken) */
+function isFromBoat(pt: ShorePoint) { return pt.kind === 'dalbe' || pt.kind === 'boje'; }
 
 /** Abstand eines Punkts zu einem geschlossenen Polygon (0 innen) und nächster Randpunkt */
 function polyDist(o: Obstacle, px: number, py: number): { d: number; x: number; y: number } {

@@ -35,6 +35,8 @@ export interface Environment {
   windFrom: number;
   /** Strom (m/s) in Weltkoordinaten, Richtung in die er setzt */
   current: [number, number];
+  /** Wassertiefe (m) an einem Weltpunkt – ohne Angabe ist es überall tief genug */
+  depthAt?: (x: number, y: number) => number;
 }
 
 /** Hindernis als Polygonzug (Kaimauer, Steg, Dalben) in Weltkoordinaten */
@@ -53,6 +55,12 @@ export interface ManeuverParams {
   rudderArea: number; rudderX: number; rudderClAlpha: number;
   /** Anteil der Ruderfläche im Schraubenstrahl */
   rudderInSlip: number;
+  /** Nachstrom am Ruder: um diesen Anteil langsamer angeströmt als das Boot fährt */
+  rudderWake: number;
+  /** wie viel vom Strahlimpuls das Ruder höchstens quer umlenkt (Anteil von Schub · sin α) */
+  jetEff: number;
+  /** zusätzliche lineare Gierdämpfung (N·m·s): ein langer Kiel muss beim Drehen viel Wasser seitlich verschieben */
+  yawDamp: number;
   propX: number; propD: number; propType: PropType;
   /** Pfahlzug voraus bei Vollgas (N) */
   bollard: number;
@@ -85,6 +93,8 @@ const PROP_ASTERN: Record<PropType, number> = {
   ohne: 0.6, falt: 0.4, drehfluegel: 0.85, drehfluegel4: 0.9, fest2: 0.55, fest3: 0.6,
 };
 
+/** Zeitkonstante der Langkiel-Gierdämpfung bei wenig Fahrt (s), an Beschreibungen von Vindö-Eignern abgestimmt */
+const YAW_TAU = 12;
 export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   const h = b.hull;
   const hm = buildHydro(b);
@@ -174,8 +184,20 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   return {
     boat: b, mass, mx, my, iz, jz, loa: h.loa, lwl: h.lwl, beam: h.beam, hm, strips,
     keelArea: Math.max(0.2, keelOnly), keelX: hm.xClrGeom, keelClAlpha: hm.clAlpha, keelSegs,
-    rudderArea: hm.rudderArea * (tr.rudder ?? 1), rudderX: hm.xRudder, rudderClAlpha: hm.rudderClAlpha,
+    // Langkiel: Das Ruder hängt als Klappe an der Kielhinterkante. Es wirkt wie eine Wölbklappe des
+    // ganzen, sehr gedrungenen Lateralplans – Auftriebsanstieg dessen geringer Streckung, nicht der des
+    // Ruderblatts allein. Ruder und Propeller arbeiten im Totwasser hinter dem Kiel (Nachstrom), und der
+    // Strahl aus dem Propellerausschnitt lässt sich vom kurzen Ruderblatt nur zum Teil umlenken.
+    // Deshalb drehen Langkieler langsam und weit und lassen sich auf der Stelle kaum wenden.
+    rudderArea: hm.rudderArea * (tr.rudder ?? 1), rudderX: hm.xRudder,
+    rudderClAlpha: langkiel ? Math.min(hm.rudderClAlpha, 1.3 * hm.clAlpha) : hm.rudderClAlpha,
     rudderInSlip: Math.min(0.6, propD / hm.rudderSpan) * (langkiel ? 1 : 0.8),
+    rudderWake: langkiel ? 0.3 : h.keel === 'kurzkiel' ? 0.15 : 0.08,
+    jetEff: langkiel ? 0.6 : 0.85,
+    // Beim langsamen Drehen auf der Stelle ist die quadratische Querströmung fast null; ein durchgehender
+    // Langkiel bremst das Drehen trotzdem spürbar (Wirbel an Vor- und Hinterkante, mitbewegtes Wasser).
+    // Wirkt nur auf die Drehung, nicht auf das Gleichgewicht an der Spring.
+    yawDamp: langkiel ? (iz + jz) / YAW_TAU : 0,
     propX, propD, propType, bollard,
     asternEff: Math.min(1.2, PROP_ASTERN[propType] * (tr.astern ?? 1)), walkAstern, walkAhead, hand: h.propHand === 'links' ? -1 : 1,
     pitchSpeed: 1.25 * hm.hullSpeed, enginePower: P,
@@ -213,9 +235,11 @@ export interface Forces {
   thrust: number; walk: number; rudderY: number; windY: number; contact: number;
   /** Summe der Leinenkräfte (Betrag) */
   lines: number;
+  /** Last auf dem Grund (N), 0 = frei */
+  ground: number;
 }
 
-export interface Contact { speed: number; kind: Obstacle['kind']; x: number; y: number }
+export interface Contact { speed: number; kind: Obstacle['kind'] | 'grund'; x: number; y: number }
 
 /** Kräfte (bootsfest) im Zustand s */
 export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, obstacles: Obstacle[], contacts?: Contact[], lines?: LineAttach[]): Forces {
@@ -251,6 +275,8 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     Y += f; N += f * k.x;
   }
 
+  N -= (p.yawDamp * r) / (1 + (u * u) / 0.36); // vor allem bei wenig Fahrt; mit Fahrt übernimmt die Kielumströmung
+
   // Propeller: Schub fällt mit der Fahrt (Steigung), achteraus schwächer
   const th = s.throttle;
   let thrust = 0;
@@ -276,14 +302,15 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     // freier Teil: normale Anströmung; Strahlteil: Schraubenstrahl (auch bei leichter Fahrt achteraus)
     for (const inSlip of [false, true]) {
       const frac = inSlip ? p.rudderInSlip : 1 - p.rudderInSlip;
-      const ux = inSlip && slip2 > 0 ? Math.sqrt(Math.max(0, Math.sign(u) * u * u + slip2)) : u;
+      const ur = u > 0 ? u * (1 - p.rudderWake) : u; // Nachstrom nur voraus: achteraus liegt das Ruder vorn
+      const ux = inSlip && slip2 > 0 ? Math.sqrt(Math.max(0, Math.sign(ur) * ur * ur + slip2)) : ur;
       const q = 0.5 * RHO_W * (ux * ux + vl * vl);
       // Anströmwinkel relativ zum Ruderblatt; achteraus wirkt das Ruder mit vertauschter Kante
       const a = Math.atan2(vl, Math.abs(ux) + 1e-6) + (ux >= 0 ? s.rudder : -s.rudder);
       let n = -q * p.rudderArea * frac * normalCoeff(a, p.rudderClAlpha, ux < 0);
       // Im Strahl kann das Ruder nicht mehr Kraft erzeugen als der Strahl Impuls hat
       if (inSlip && slip2 > 0) {
-        const cap = 0.85 * thrust * Math.abs(Math.sin(a)) + 0.5 * RHO_W * u * u * p.rudderArea * frac * 1.2;
+        const cap = p.jetEff * thrust * Math.abs(Math.sin(a)) + 0.5 * RHO_W * ur * ur * p.rudderArea * frac * 1.2;
         n = Math.max(-cap, Math.min(cap, n));
       }
       const fy = n * Math.cos(s.rudder);
@@ -375,6 +402,29 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     }
   }
 
+  // Grundberührung: Wo der Kiel tiefer reicht als das Wasser, trägt der Grund einen Teil des Gewichts
+  // (verlorener Auftrieb ≈ Eintauchen × Wasserlinienfläche). Reibung darauf bremst das Boot –
+  // je tiefer es sich hineinschiebt, desto fester sitzt es.
+  let ground = 0;
+  if (env.depthAt) {
+    const T = p.boat.hull.draft;
+    const awp = 0.7 * p.lwl * p.beam;
+    for (const k of p.keelSegs) {
+      const wxk = s.x + k.x * cp, wyk = s.y + k.x * sp;
+      const pen = T - env.depthAt(wxk, wyk);
+      if (pen <= 0) continue;
+      // etwa die Hälfte geht in Krängung und Trimm, der Rest liegt auf dem Grund
+      const nG = 0.5 * Math.min(pen, 0.6) * RHO_W * 9.81 * awp * k.frac;
+      const pu = s.u, pv = s.v + r * k.x;
+      const vm = Math.hypot(pu, pv);
+      const f = (0.3 * nG) / Math.max(vm, 0.04); // Coulomb-Reibung (Sand, Schlick), bei Stillstand weich
+      const fx = -f * pu, fy = -f * pv;
+      X += fx; Y += fy; N += k.x * fy;
+      ground += nG;
+      if (contacts && vm > 0.05) contacts.push({ speed: vm, kind: 'grund', x: wxk, y: wyk });
+    }
+  }
+
   // Festmacherleinen: elastisch (Polyamid dehnt sich bei Last ≈ 10–15 %), nur Zug, gedämpft
   let lineSum = 0;
   if (lines) {
@@ -398,7 +448,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     }
   }
 
-  return { X, Y, N, thrust, walk, rudderY, windY, contact, lines: lineSum };
+  return { X, Y, N, thrust, walk, rudderY, windY, contact, lines: lineSum, ground };
 }
 
 /** Eindringtiefe eines Punkts in ein Hindernis und Normale (aus dem Hindernis heraus) */

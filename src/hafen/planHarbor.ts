@@ -2,7 +2,7 @@ import type { BoatPreset } from '../model/types';
 import { findBoat } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
-import type { Area, Harbor, LineId, Neighbor, Pile, ShorePoint, Task, TaskId } from './harbor';
+import type { Area, DepthGrid, Harbor, LineId, Neighbor, Pile, ShorePoint, Task, TaskId } from './harbor';
 import type { PlanConfig } from './plans';
 
 // Echter Hafen aus einem Plan (OpenStreetMap-Umrisse): Land, Molen und Stege als Hindernisse und
@@ -321,9 +321,54 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   tasks.frei = frei;
   for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
 
+  // Tiefenraster entpacken (dm → m)
+  let depth: DepthGrid | undefined;
+  if (D.depth) {
+    const bin = atob(D.depth.dm);
+    const m = new Float32Array(bin.length);
+    for (let i = 0; i < bin.length; i++) m[i] = bin.charCodeAt(i) / 10;
+    const { dm: _dm, ...rest } = D.depth;
+    depth = { ...rest, m };
+    // Landzellen mit der Tiefe der Wasser-Nachbarn füllen: das Land ist ohnehin Hindernis, und so
+    // zieht die Interpolation an der Kaimauer die Tiefe nicht auf null (sonst säße jedes Boot am Kai auf)
+    const { nx, ny } = depth;
+    for (let pass = 0; pass < 3; pass++) {
+      const src = m.slice();
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        if (src[k] > 0) continue;
+        let sum = 0, c = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const ii = i + di, jj = j + dj;
+          if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+          const v = src[jj * nx + ii];
+          if (v > 0) { sum += v; c++; }
+        }
+        if (c) m[k] = sum / c;
+      }
+    }
+    // Fahrwasser einprägen (mit 10 m Böschung)
+    for (const f of cfg.fairways ?? []) {
+      for (let j = 0; j < depth.ny; j++) for (let i = 0; i < depth.nx; i++) {
+        const k = j * depth.nx + i;
+        if (m[k] <= 0) continue;
+        const x = depth.x0 + (i + 0.5) * depth.cell, y = depth.y0 + (j + 0.5) * depth.cell;
+        let d = Infinity;
+        for (let q = 0; q + 1 < f.line.length; q++) {
+          const [ax, ay] = f.line[q], [bx, by] = f.line[q + 1];
+          const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
+          d = Math.min(d, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+        }
+        const w = d <= f.w / 2 ? 1 : d >= f.w / 2 + 10 ? 0 : 1 - (d - f.w / 2) / 10;
+        if (w > 0) m[k] = Math.max(m[k], f.depth * w + m[k] * (1 - w));
+      }
+    }
+  }
+
   return {
     id: cfg.id, name: cfg.name, attribution: D.attribution, available,
-    areas, marks: D.marks, bounds: D.bounds,
+    areas, marks: D.marks, bounds: D.bounds, depth,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, blocks: [], tasks,
   };
 }

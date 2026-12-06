@@ -6,16 +6,25 @@
 //   piers    Stege als Flächen (Linien bekommen eine Breite) samt Mittellinie
 //   buildings Gebäude mit Höhe (nur nahe am Wasser)
 //   marks    Seezeichen (Tonnen, Baken), piles: Dalben
+//   depth    Wassertiefe im 10-m-Raster (dm, base64): draußen aus EMODnet Bathymetry (DDM 50 m,
+//            zwischengespeichert in .cache/depth/), im Hafen – nahe an Stegen, Molen und Kaimauern,
+//            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen
 // Aufruf: npx tsx scripts/import-harbors.ts [id …]   (lädt fehlende Rohdaten selbst)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 type P = [number, number];
-interface Def { id: string; name: string; bbox: [number, number, number, number] } // S, W, N, E
+/** bbox: S, W, N, E; harbourDepth: Wassertiefe im Hafen (m, Richtwert nach Hafenhandbüchern) */
+interface Def { id: string; name: string; bbox: [number, number, number, number]; harbourDepth: number }
 
 const HARBORS: Def[] = [
-  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8889, 10.4069, 54.8955, 10.4184] },
-  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5205, 54.8527, 10.5390] },
-  { id: 'faaborg', name: 'Faaborg', bbox: [55.0920, 10.2285, 55.0986, 10.2409] },
+  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8889, 10.4069, 54.8955, 10.4184], harbourDepth: 3.0 },
+  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5205, 54.8527, 10.5390], harbourDepth: 3.5 },
+  { id: 'faaborg', name: 'Faaborg', bbox: [55.0920, 10.2285, 55.0986, 10.2409], harbourDepth: 3.5 },
+  { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8945, 9.7865, 54.9025, 9.8035], harbourDepth: 3.0 },
+  { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7482, 10.6640, 54.7560, 10.6825], harbourDepth: 3.5 },
+  { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9305, 10.5060], harbourDepth: 2.0 },
+  { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.6010, 55.0590, 10.6220], harbourDepth: 3.0 },
+  { id: 'lyoe', name: 'Lyø', bbox: [55.0485, 10.1515, 55.0550, 10.1645], harbourDepth: 2.5 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -229,12 +238,123 @@ function convert(d: Def, raw: any) {
   };
 }
 
+// ── Tiefen ─────────────────────────────────────────────────────────────
+/** EMODnet-Profile: je 25 m eine West-Ost-Linie über den Ausschnitt (1000 Werte, negativ = Wasser) */
+async function fetchDepth(d: Def): Promise<{ lats: number[]; rows: (number | null)[][] }> {
+  const file = `.cache/depth/${d.id}.json`;
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  const [s, w, n, e] = d.bbox;
+  const lats: number[] = [];
+  for (let lat = s; lat <= n + 1e-9; lat += 25 / 110540) lats.push(lat);
+  const rows: (number | null)[][] = [];
+  for (const lat of lats) {
+    const url = `https://rest.emodnet-bathymetry.eu/depth_profile?geom=LINESTRING(${w}%20${lat},${e}%20${lat})`;
+    for (let i = 0; ; i++) {
+      try {
+        const r = await fetch(url, { headers: { 'User-Agent': 'segelplan-harbour-import' } });
+        rows.push(await r.json()); break;
+      } catch (err) { if (i > 4) throw err; await new Promise((res) => setTimeout(res, 3000)); }
+    }
+    await new Promise((res) => setTimeout(res, 150));
+  }
+  mkdirSync('.cache/depth', { recursive: true });
+  writeFileSync(file, JSON.stringify({ lats, rows }));
+  return { lats, rows };
+}
+
+const CELL = 10;
+function pointIn(pts: number[][], x: number, y: number) {
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+function segD(ax: number, ay: number, bx: number, by: number, px: number, py: number) {
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+  return Math.hypot(ax + t * dx - px, ay + t * dy - py);
+}
+function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number[]; rows: (number | null)[][] }) {
+  const B = plan.bounds;
+  const nx = Math.ceil((B.x1 - B.x0) / CELL), ny = Math.ceil((B.y1 - B.y0) / CELL);
+  const [s, , n] = d.bbox;
+  // EMODnet an einem Punkt (bilinear zwischen den Profilen; Land/unbekannt = NaN)
+  const emod = (x: number, y: number) => {
+    const fy = ((y - B.y0) / (B.y1 - B.y0)) * ((n - s) / (25 / 110540));
+    const fx = ((x - B.x0) / (B.x1 - B.x0)) * 999;
+    const r0 = Math.max(0, Math.min(raw.rows.length - 1, Math.floor(fy))), r1 = Math.min(raw.rows.length - 1, r0 + 1);
+    const c0 = Math.max(0, Math.min(999, Math.floor(fx))), c1 = Math.min(999, c0 + 1);
+    const ty = Math.max(0, Math.min(1, fy - r0)), tx = fx - c0;
+    let sum = 0, wsum = 0;
+    for (const [r, wr] of [[r0, 1 - ty], [r1, ty]] as const) for (const [c, wc] of [[c0, 1 - tx], [c1, tx]] as const) {
+      const v = raw.rows[r]?.[c];
+      if (v == null || v >= 0 || wr * wc === 0) continue;
+      sum += -v * wr * wc; wsum += wr * wc;
+    }
+    return wsum > 0.25 ? sum / wsum : NaN;
+  };
+  // Bauwerke: Stege, Molen und Landkanten in der Nähe von Stegen/Molen (Kaimauern)
+  const segs: number[][] = [];
+  const addRing = (pts: number[][], closed: boolean) => { for (let i = 0; i + (closed ? 0 : 1) < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; segs.push([a[0], a[1], b[0], b[1]]); } };
+  for (const p of plan.piers) addRing(p.line ?? p.pts, !p.line);
+  const built = [...segs];
+  // Molen und Landkanten nur nahe an Stegen (Hafenbecken) – ein Wellenbrecher draußen im Flachen bleibt flach
+  for (const ring of [...plan.moles.map((m) => m.pts), ...plan.land]) for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    if (built.some((q) => segD(q[0], q[1], q[2], q[3], mx, my) < 120)) segs.push([a[0], a[1], b[0], b[1]]);
+  }
+  const dist = (x: number, y: number) => { let m = Infinity; for (const q of segs) m = Math.min(m, segD(q[0], q[1], q[2], q[3], x, y)); return m; };
+  const grid = new Float32Array(nx * ny);
+  const solid = [...plan.land, ...plan.moles.map((m) => m.pts)];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
+    grid[j * nx + i] = solid.some((pts) => pointIn(pts, x, y)) ? -1 : emod(x, y);
+  }
+  // Lücken (Wasser, aber EMODnet sagt Land oder nichts) vom Nachbarn füllen
+  for (let pass = 0; pass < 200; pass++) {
+    let open = 0;
+    const next = grid.slice();
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i;
+      if (!Number.isNaN(grid[k])) continue;
+      let sum = 0, c = 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+        const v = grid[jj * nx + ii];
+        if (v >= 0) { sum += v; c++; }
+      }
+      if (c) next[k] = sum / c; else open++;
+    }
+    grid.set(next);
+    if (!open) break;
+  }
+  // Hafen: bis 30 m von Bauwerken die Hafentiefe, bis 90 m Übergang
+  const out = new Uint8Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i;
+    let v = grid[k];
+    if (v < 0) { out[k] = 0; continue; }
+    if (Number.isNaN(v)) v = d.harbourDepth;
+    const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
+    const dd = dist(x, y);
+    const w = dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
+    v = Math.max(v, d.harbourDepth * w);
+    out[k] = Math.max(0, Math.min(255, Math.round(v * 10)));
+  }
+  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
+}
+
 const want = process.argv.slice(2);
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
   const raw = await fetchRaw(d);
   const plan = convert(d, raw);
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify(plan));
+  const depth = depthGrid(d, plan, await fetchDepth(d));
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
-  console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}`);
+  console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

@@ -1,7 +1,7 @@
 import { KN, RUDDER_MAX as R } from '../physics/maneuver';
 import { runTrial } from '../physics/trials';
 import { linesDone } from './crew';
-import { QUAY_Y, STEG_X } from './harbor';
+import { ENTRANCE_Y, QUAY_Y, STEG_X } from './harbor';
 import type { LessonApi } from './lessons';
 
 // Autopiloten für die Vorführungen: je Lektion einer. Sie fahren das Manöver so, wie es die
@@ -26,9 +26,9 @@ function goTo(a: LessonApi, tx: number, ty: number, vt: number, psi?: number, ki
   return { throttle, rudder: clamp(2.5 * err - 6 * a.sim.r, R) };
 }
 /** Linie durch (lx,ly) mit Richtung psi folgen: Zielpunkt etwa eine Bootslänge voraus auf der Linie (weiches Einschwenken) */
-function follow(a: LessonApi, lx: number, ly: number, psi: number, vt: number, kick = true): PilotOut {
+function follow(a: LessonApi, lx: number, ly: number, psi: number, vt: number, kick = true, look = 0): PilotOut {
   const c = Math.cos(psi), s = Math.sin(psi);
-  const along = (a.sim.x - lx) * c + (a.sim.y - ly) * s + Math.max(7, a.p.loa * 0.8);
+  const along = (a.sim.x - lx) * c + (a.sim.y - ly) * s + Math.max(7, a.p.loa * 0.8, look);
   return goTo(a, lx + c * along, ly + s * along, vt, undefined, kick);
 }
 const near = (a: LessonApi, x: number, y: number, d: number) => Math.hypot(a.sim.x - x, a.sim.y - y) < d;
@@ -73,11 +73,12 @@ export const PILOTS: Record<string, Pilot> = {
     return { throttle: mem.ph === 0 ? 1 : -1, rudder: -R * a.p.hand };
   },
 
-  vorspring: (a, s) => {
+  vorspring: (a, s, mem, dt) => {
     const m = a.mooring;
     if (s === 0) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); return STOP; }
     if (s === 1) { m.command('achterspring', 'los'); return STOP; }
-    if (s === 2) return { throttle: 0.35, rudder: -0.5 };
+    // Gas langsam steigern, bis das Heck kommt (ein Langkiel braucht deutlich mehr als 30 %)
+    if (s === 2) { mem.t2 = (mem.t2 ?? 0) + dt; return { throttle: Math.min(0.8, 0.35 + 0.02 * mem.t2), rudder: -R }; }
     if (m.isFast('vorspring')) { m.command('vorspring', 'los'); return STOP; }
     return { throttle: -0.6, rudder: 0 };
   },
@@ -102,8 +103,8 @@ export const PILOTS: Record<string, Pilot> = {
       return goTo(a, z.x + 2, QUAY_Y - 1, Math.min(1.5, 0.1 * d));
     }
     if (s === 1) return goTo(a, a.sim.x + 6, QUAY_Y + 1, 0.3);
-    // langsam einkuppeln, damit der Bug sanft in den Fender drückt
-    if (s === 2) { mem.ramp = Math.min(1, (mem.ramp ?? 0) + dt / 4); return { throttle: 0.1 + 0.3 * mem.ramp, rudder: -R }; }
+    // langsam einkuppeln, damit der Bug sanft in den Fender drückt; kommt das Heck nicht, Gas weiter steigern (Langkiel)
+    if (s === 2) { mem.ramp = Math.min(3, (mem.ramp ?? 0) + ((mem.ramp ?? 0) < 1 ? dt / 4 : dt / 15)); return { throttle: 0.1 + 0.3 * mem.ramp, rudder: -R }; }
     if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as const) if (!m.isFast(id)) m.command(id, 'fest');
     return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.4, rudder: clamp(-R + 4 * wrap(-a.sim.psi) * R, R) };
   },
@@ -112,8 +113,13 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring, z = a.harbor.tasks.box.zone!, pileX = a.harbor.piles[0].x;
     const o: { v?: PilotOut } = {};
     // durchs Westbecken im weiten Bogen nach Norden, dann auf der Linie der Box nach Osten
-    if (route(a, mem, [[-12, -10, 2.5], [-38, -6, 2.5], [-50, -1, 2], [-53, 6, 1.8]], o)) return o.v!;
-    if (a.sim.x < pileX - 9) return follow(a, pileX - 10, z.y - 1.4, 0, 1.5);
+    // großer Drehkreis (Langkiel): früher nach Osten abbiegen, sonst schießt der Bogen über die Gasse hinaus
+    mem.turnD ??= runTrial(a.p, 'turn');
+    // großer Drehkreis (Langkiel): weiter südlich und früher abbiegen, sonst schießt der Bogen über die Gasse hinaus
+    const early = Math.max(0, 0.5 * mem.turnD - 9);
+    if (route(a, mem, [[-12, -10 - early, 2.5], [-38 + early, -6 - early / 2, 2.5 - early / 20], [-50, -1 - early, 2], [-53, 6 - early, 1.8]], o)) return o.v!;
+    // träge Boote (großer Drehkreis) weicher einschwenken, sonst pendeln sie über die Linie
+    if (a.sim.x < pileX - 9) return follow(a, pileX - 10, z.y - 1.4, 0, 1.5, true, 0.6 * mem.turnD);
     if (!mem.c) { mem.c = true; m.command('achter-stb', 'fest'); m.command('achter-bb', 'fest'); }
     const gap = STEG_X - (a.sim.x + Math.cos(a.sim.psi) * a.p.loa / 2);
     if (gap < 2.5 && !mem.v) { mem.v = true; m.command('vor-stb', 'fest'); }
@@ -148,9 +154,19 @@ export const PILOTS: Record<string, Pilot> = {
     const up = mem.windFrom as number, ux = Math.cos(up), uy = Math.sin(up);
     // Anlaufpunkt schräg in Lee (auf der Seite, von der man kommt), von dort im Bogen auf die Windlinie
     if (mem.side == null) { const nx = -uy, ny = ux; mem.side = (a.sim.x - bz.x) * nx + (a.sim.y - bz.y) * ny > 0 ? 1 : -1; }
-    const ax = bz.x - ux * 16 - uy * 12 * mem.side, ay = bz.y - uy * 16 + ux * 12 * mem.side;
-    mem.wp ??= 0;
-    if (mem.wp === 0) { if (near(a, ax, ay, 6)) mem.wp = 1; return goTo(a, ax, ay, 2.5); }
+    // Abstände nach dem Drehkreis: ein Langkiel braucht für den Bogen auf die Windlinie viel mehr Raum
+    mem.turnD ??= runTrial(a.p, 'turn');
+    const back = Math.max(16, 0.75 * mem.turnD), lat = Math.max(12, 0.6 * mem.turnD);
+    const ax = bz.x - ux * back - uy * lat * mem.side, ay = bz.y - uy * back + ux * lat * mem.side;
+    // Anlaufpunkt: erreicht, wenn nah dran oder vorbei (nicht um den Punkt kreisen).
+    // Großer Drehkreis (Langkiel): im Becken ausholen – Linkskehre nach Süden, mit Abstand zur Südmauer
+    // nach Osten und im Linksbogen auf die Windlinie unter der Boje (Wind aus Nord wie in der Lektion).
+    const o: { v?: PilotOut } = {};
+    const R = Math.min(0.6 * mem.turnD, 18); // Bogenradius mit Zuschlag (der Wind versetzt im Bogen), begrenzt durch das Becken
+    const wps: [number, number, number][] = mem.turnD > 16 && Math.abs(wrap(up - Math.PI / 2)) < 0.3
+      ? [[Math.max(-2 * R, -46), -40, 2], [bz.x - R, ENTRANCE_Y + 7, 1.8], [bz.x, ENTRANCE_Y + 7 + R, 1.5]]
+      : [[ax, ay, 2.5]];
+    if (route(a, mem, wps, o)) return o.v!;
     if (!mem.c) { mem.c = true; m.command('vor-stb', 'fest'); }
     if (m.isFast('vor-stb')) return STOP;
     // von der Bugklampe aus gemessen, dort steht die Crew mit dem Haken (beim Schoner weit hinter dem Klüverbaum)
@@ -158,7 +174,7 @@ export const PILOTS: Record<string, Pilot> = {
     const d = (bz.x - bowX) * ux + (bz.y - bowY) * uy; // Abstand Klampe–Boje entlang der Windlinie
     // Fehlanlauf: nah an der Boje, aber quer zum Wind oder seitlich daneben – neue Runde
     const off = Math.abs(-(bz.x - bowX) * uy + (bz.y - bowY) * ux);
-    if (d < 6 && (Math.abs(wrap(up - a.sim.psi)) > 0.6 || off > 3 || d < -1)) { mem.wp = 0; mem.c = false; m.command('vor-stb', 'los'); return goTo(a, ax, ay, 2); }
+    if (d < 6 && off < 10 && (Math.abs(wrap(up - a.sim.psi)) > 0.6 || off > 3 || d < -1)) { mem.wp = 0; mem.dmin = Infinity; mem.c = false; m.command('vor-stb', 'los'); return goTo(a, ax, ay, 2); }
     const g = follow(a, bz.x, bz.y, up, Math.min(1.5, 0.15 * Math.max(0, d - 0.5)), d > 5);
     if (d < 4 && a.sim.u > 0.3) g.throttle = -0.6;
     return g;

@@ -13,6 +13,19 @@ export const QUAY_Y = 30;
 export const STEG_X = -20;   // Westkante des Stegs
 export const ENTRANCE_Y = -60;
 
+/** Tiefenraster: Zellen ab (x0,y0), Kantenlänge cell, Werte in m (zeilenweise von Süd nach Nord) */
+export interface DepthGrid { x0: number; y0: number; cell: number; nx: number; ny: number; m: Float32Array; harbourDepth: number; source: string }
+
+/** Wassertiefe an einem Punkt (bilinear zwischen den Zellmitten), außerhalb des Rasters der Randwert */
+export function depthAt(g: DepthGrid, x: number, y: number): number {
+  const fx = (x - g.x0) / g.cell - 0.5, fy = (y - g.y0) / g.cell - 0.5;
+  const i0 = Math.max(0, Math.min(g.nx - 1, Math.floor(fx))), j0 = Math.max(0, Math.min(g.ny - 1, Math.floor(fy)));
+  const i1 = Math.min(g.nx - 1, i0 + 1), j1 = Math.min(g.ny - 1, j0 + 1);
+  const tx = Math.max(0, Math.min(1, fx - i0)), ty = Math.max(0, Math.min(1, fy - j0));
+  const a = g.m[j0 * g.nx + i0], b = g.m[j0 * g.nx + i1], c = g.m[j1 * g.nx + i0], d = g.m[j1 * g.nx + i1];
+  return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+}
+
 export interface Neighbor { boat: BoatPreset; x: number; y: number; psi: number }
 export interface Pile { x: number; y: number }
 /** Festpunkt zum Belegen einer Leine; z = Höhe über Wasser */
@@ -58,6 +71,8 @@ export interface Harbor {
   marks: Mark[];
   /** Ausdehnung des Plans (für Kamera und Wasser) */
   bounds: { x0: number; y0: number; x1: number; y1: number };
+  /** Wassertiefe (m); ohne Angabe überall tief genug (Übungshafen) */
+  depth?: DepthGrid;
   obstacles: Obstacle[];
   neighbors: Neighbor[];
   piles: Pile[];

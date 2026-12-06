@@ -87,6 +87,7 @@ export class HarborView {
       }
     }
     if (h.areas.length) this.buildAreas(h);
+    if (h.depth) this.buildDepthTint(h);
     // Fenderleiste an der Kaikante (schwarzer Gummi)
     if (h.blocks.length) {
       const kai = h.blocks[0];
@@ -178,6 +179,33 @@ export class HarborView {
       placeBoat(g, n.x, n.y, n.psi);
       this.group.add(g);
     }
+  }
+
+  /** Flachwasser wie auf der Seekarte: je flacher, desto heller (sandig-türkis) getönt */
+  private buildDepthTint(h: Harbor) {
+    const g = h.depth!;
+    const c = document.createElement('canvas');
+    c.width = g.nx; c.height = g.ny;
+    const ctx = c.getContext('2d')!;
+    const img = ctx.createImageData(g.nx, g.ny);
+    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
+      const d = g.m[j * g.nx + i];
+      // Bild: Zeile 0 oben = Norden
+      const k = ((g.ny - 1 - j) * g.nx + i) * 4;
+      const a = d <= 0 ? 0 : d < 1 ? 0.78 : d < 2 ? 0.62 : d < 3 ? 0.36 : d < 5 ? 0.16 : 0;
+      img.data[k] = d < 2 ? 214 : 170; img.data[k + 1] = d < 2 ? 226 : 228; img.data[k + 2] = d < 2 ? 196 : 222;
+      img.data[k + 3] = Math.round(a * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
+    const w = g.nx * g.cell, hgt = g.ny * g.cell;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(g.x0 + w / 2, 0.06, -(g.y0 + hgt / 2));
+    plane.renderOrder = 1;
+    this.group.add(plane);
   }
 
   /** Echter Hafen: Flächen aus dem Plan hochziehen, Gebäude mit Flachdach, Seezeichen */

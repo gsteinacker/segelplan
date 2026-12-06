@@ -61,7 +61,8 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const wind = run(0, 0, 20, { windSpeed: 20 * KN, windFrom: -Math.PI / 2, current: [0, 0] });
     const checks: [string, boolean][] = [
       [`Vollgas ${full.toFixed(1)} kn (4–8)`, full > 4 && full < 8],
-      [`Drehkreisradius ${radius.toFixed(1)} m (0,3–1,5 LüA)`, radius > 0.3 * b.hull.loa && radius < 1.5 * b.hull.loa],
+      // Langkieler drehen bewusst weit (Ruder als Klappe am Kiel, Gierdämpfung): bis 2 LüA Radius
+      [`Drehkreisradius ${radius.toFixed(1)} m (0,3–${b.hull.keel === 'langkiel' ? '2' : '1,5'} LüA)`, radius > 0.3 * b.hull.loa && radius < (b.hull.keel === 'langkiel' ? 2 : 1.5) * b.hull.loa],
       [`Radeffekt achteraus ${(walk.psi * 180 / Math.PI).toFixed(0)}° (Bug nach Stb)`, walk.psi < -0.02],
       [`Wind quer: Bug fällt ab ${(wind.psi * 180 / Math.PI).toFixed(0)}°`, wind.psi > 0.05],
     ];
@@ -169,13 +170,38 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       [30.5, (m) => m.command('achter-bb', 'los')], [40, (m) => m.crewCommand(0)], [40, (m) => m.crewCommand(1)]], 55);
     report('Crew: los und wieder an Bord', !m3.anyFast() && m3.allAboard(), 'Leinen an Land losgeworfen, beide wieder an Bord');
   }
+  // Auflaufen: mit Fahrt auf ansteigenden Grund – das Boot bleibt stecken; langsam angetastet kommt es rückwärts frei
+  {
+    const T = b.hull.draft;
+    const env = { ...calm, depthAt: (x: number) => Math.max(0.2, T + 1 - Math.max(0, x) / 20) };
+    const run = (kn: number, thr: number) => {
+      const s = initialState(-30, 0, 0); s.u = kn * KN;
+      let grounded = false;
+      // weich: bei der ersten Berührung auskuppeln; hart: Gas stehen lassen
+      for (let t = 0; t < 60; t += dt) grounded = step(p, s, { throttle: grounded && kn < 3 ? 0 : thr, rudder: 0 }, env, [], dt).ground > 0 || grounded;
+      for (let t = 0; t < 20; t += dt) step(p, s, { throttle: -1, rudder: 0 }, env, [], dt);
+      return { grounded, free: s.u < -0.3 };
+    };
+    const hard = run(5, 1), soft = run(2, 0.35);
+    report('Auflaufen', hard.grounded && !hard.free && soft.grounded && soft.free, `mit 5 kn festgefahren: ${!hard.free ? 'ja' : 'nein'}, mit 2 kn rückwärts frei: ${soft.free ? 'ja' : 'nein'}`);
+  }
   // Echte Häfen: Box und Kai-Lücke werden erzeugt, Festmachen in der Box klappt
   {
     const { PLANS } = await import('../src/hafen/plans');
     const { buildPlanHarbor } = await import('../src/hafen/planHarbor');
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    const { depthAt } = await import('../src/hafen/harbor');
+    const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
     for (const cfg of PLANS) {
       const hh = buildPlanHarbor(b, cfg);
+      const g = hh.depth!;
+      const env = { ...calm, depthAt: (x: number, y: number) => depthAt(g, x, y) };
+      const spots: [string, number, number][] = [['Start', cfg.start.x, cfg.start.y]];
+      for (const [n, id] of [['Box', 'box'], ['Kai', 'laengsseits']] as const) { const z = hh.available.includes(id) ? hh.tasks[id].zone : undefined; if (z) spots.push([n, z.x, z.y]); }
+      const need = Math.min(deepest + 0.3, g.harbourDepth);
+      const shallow = spots.map(([n, x, y]) => [n, depthAt(g, x, y)] as const).filter(([, d]) => d < need - 0.05);
+      report(`${cfg.name}: Tiefe`, !shallow.length, shallow.length ? `zu flach: ${shallow.map(([n, d]) => `${n} ${d.toFixed(1)} m`).join(', ')}` : `Start, Box und Kai ≥ ${need.toFixed(1)} m`);
+      if (!hh.available.includes('box')) { report(`${cfg.name}: Liegeplätze`, hh.available.includes('laengsseits'), `keine Boxen, Längsseits ${hh.available.includes('laengsseits') ? 'ja' : 'nein'}`); continue; }
       const t = hh.tasks.box, z = t.zone!, c = Math.cos(z.psi), sn = Math.sin(z.psi);
       const s = { ...t.start, x: z.x - c * 14, y: z.y - sn * 14, psi: z.psi, u: 0.5, v: 0, r: 0 };
       const m = new Mooring(p, hh, 2); m.reset(t, s, 2);
@@ -185,7 +211,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
         const along = (s.x - z.x) * c + (s.y - z.y) * sn, lat = -(s.x - z.x) * sn + (s.y - z.y) * c;
         const gap = (z.l - 0.8) / 2 + 0.6 - along;
         const thr = gap < 4 ? (s.u > 0.25 ? -0.4 : gap > 0.5 ? 0.1 : 0) : 0.2;
-        step(p, s, { throttle: thr, rudder: Math.max(-0.6, Math.min(0.6, -3 * wrap(s.psi - z.psi) - 3 * s.r - 0.3 * lat)) }, calm, hh.obstacles, dt, [], m.attachments());
+        step(p, s, { throttle: thr, rudder: Math.max(-0.6, Math.min(0.6, -3 * wrap(s.psi - z.psi) - 3 * s.r - 0.3 * lat)) }, env, hh.obstacles, dt, [], m.attachments());
         m.update(dt);
         if (!bow && m.isFast('achter-bb') && m.isFast('achter-stb')) { bow = true; m.command('vor-bb', 'fest'); }
         if (m.isFast('vor-bb')) { m.belay('achter-bb'); m.belay('achter-stb'); }
