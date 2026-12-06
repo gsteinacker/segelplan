@@ -1,0 +1,85 @@
+// Gemeinsame Typen. Längen in Metern, Massen in kg, Winkel in Grad (wenn nicht anders angegeben).
+
+export type KeelType = 'langkiel' | 'kurzkiel' | 'flossenkiel' | 'bulbkiel';
+export type SternType = 'spiegel' | 'spitzgatt' | 'modern';
+export type ClothType = 'baumwolle' | 'dacron_alt' | 'dacron_neu' | 'laminat';
+export type HeadsailHandling = 'rollfock' | 'stagreiter';
+export type RigType = 'slup_topp' | 'slup_frak' | 'kutter' | 'ketsch' | 'yawl' | 'schoner' | 'kat';
+export type SecondJib = 'keine' | 'kutterstag' | 'passat';
+export type SailRole = 'main' | 'jib' | 'jib2' | 'mizzen' | 'foresail';
+
+export interface HullParams {
+  loa: number;          // Länge über alles
+  lwl: number;          // Wasserlinienlänge
+  beam: number;         // größte Breite
+  bwl: number;          // Breite in der Wasserlinie
+  draft: number;        // Tiefgang
+  displacement: number; // kg
+  ballast: number;      // kg
+  freeboard: number;    // Freibord mittschiffs
+  keel: KeelType;
+  stern: SternType;
+  /** Abstand Lateralschwerpunkt (Kielmitte) vom Bug, als Anteil der LOA */
+  clrFromBow: number;
+  hullColor: string;
+  sectionFullness: number; // Exponent Spantform 2 = rund, 3–4 = kastig/modern
+}
+
+export interface RigParams {
+  rigType: RigType;
+  I: number;  // Vorstaghöhe über Deck
+  J: number;  // Vorsegeldreieck-Basis (Stag bis Mast)
+  P: number;  // Großsegel-Vorliek
+  E: number;  // Großsegel-Unterliek (Baum)
+  mastFromBow: number; // Abstand Großmast vom Bug (m)
+  boomHeight: number;  // Baumhöhe über Deck
+  mastHeightFactor: number; // Skalierung des Riggs in der Höhe (1 = Original)
+  fractional: number;  // Anteil der Masthöhe, an dem das Vorstag angreift (1 = Topp)
+  headsailOverlap: number; // LP/J: 0.85 Selbstwendefock, 1.0 Fock, 1.35 / 1.5 Genua
+  handling: HeadsailHandling;
+  furl: number;          // 0..0.6 eingerollter Anteil (nur Rollfock)
+  secondJib: SecondJib;
+  /** Achterstagspannung 0..1 (Mastbiegung, Vorstagdurchhang); ohne Angabe 0.3 */
+  backstay?: number;
+  cloth: ClothType;
+  mainReef: number;      // 0,1,2
+  mainRoach: number;     // 0..0.3 Achterliek-Rundung (Anteil E)
+  bowsprit: number;      // m
+  /** Segel, die nicht gesetzt sind (z. B. Groß geborgen) */
+  hidden?: SailRole[];
+  /** optionale Besan-/Fockmast-Maße, sonst aus Hauptrigg abgeleitet */
+  mizzen?: { P: number; E: number; mastFromBow: number };
+}
+
+export interface SailTrim {
+  sheet: number;   // Schotwinkel des Unterlieks zur Mittschiffslinie (°), + = nach Lee
+  twist: number;   // zusätzlicher Öffnungswinkel im Topp (°)
+  camber: number;  // Profiltiefe f/c (0.03..0.2)
+  draft: number;   // Lage der größten Tiefe (0.3..0.6 der Sehne)
+}
+
+export type Trims = Record<SailRole, SailTrim>;
+
+export interface BoatPreset {
+  id: string;
+  name: string;
+  year: string;
+  designer: string;
+  /** Quelle / Verlässlichkeit der Daten */
+  source: string;
+  note?: string;
+  hull: HullParams;
+  rig: RigParams;
+}
+
+export interface WindState {
+  mode: 'segeln' | 'windkanal';
+  tws: number;     // wahre Windgeschwindigkeit in 10 m Höhe (kn)
+  twa: number;     // wahrer Windwinkel (°) von Steuerbord
+  aws: number;     // nur Windkanal: scheinbarer Wind (kn)
+  awa: number;     // nur Windkanal: scheinbarer Windwinkel (°)
+  crew: number;    // Crewgewicht auf der Luvkante (kg)
+  maxHeel?: number; // Krängungsgrenze für den optimalen Trimm (°)
+}
+
+export type V3 = [number, number, number];

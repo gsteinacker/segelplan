@@ -1,0 +1,292 @@
+import type { BoatPreset, ClothType, SailRole, SailTrim, Trims, V3 } from './types';
+
+// Koordinaten (aufrechtes Boot): X nach vorn (Ursprung mittschiffs in der Wasserlinie),
+// Y nach oben (0 = Wasseroberfläche), Z nach Steuerbord. Wind kommt von Steuerbord, Lee = -Z.
+
+export function xFromBow(loa: number, a: number): number {
+  return loa / 2 - a;
+}
+
+/** Deckshöhe über Wasser an der Stelle a (Abstand vom Bug) – Decksprung. */
+export function deckHeight(b: BoatPreset, a: number): number {
+  const { loa, freeboard } = b.hull;
+  const t = (a / loa - 0.62) / 0.62;
+  return freeboard * (1 + 0.2 * t * t);
+}
+
+export interface SailGeom {
+  role: SailRole;
+  label: string;
+  luffBottom: V3;
+  luffTop: V3;
+  footChord: number;
+  headChord: number;
+  roach: number;        // zusätzliche Sehne in halber Höhe (Anteil footChord)
+  trim: SailTrim;
+  cloth: ClothType;
+  furl: number;         // eingerollter Anteil (Rollfock)
+  onMast: boolean;      // Vorliek am Mast (Mastverwirbelung)
+  mastDiameter: number;
+  color: string;
+  headsail: boolean;
+  /** Segel am selben Vorliek (Passat-Doppelfock) */
+  sharedLuff?: boolean;
+  /** Vorliek folgt dem gebogenen Mast: Auslenkung nach vorn in halber Höhe (m) */
+  luffBend?: number;
+}
+
+export interface MastGeom {
+  x: number; base: number; top: number; diameter: number;
+  boomHeight: number | null; boomLength: number; role: SailRole | null;
+  /** Mastbiegung: Auslenkung nach vorn in halber Höhe (m) */
+  bend?: number;
+}
+
+export interface RigGeom {
+  masts: MastGeom[];
+  stays: [V3, V3][];
+  sails: SailGeom[];
+  furledStays: { from: V3; to: V3; diameter: number }[];
+}
+
+export const DEFAULT_TRIMS: Trims = {
+  main: { sheet: 8, twist: 10, camber: 0.11, draft: 0.45 },
+  jib: { sheet: 12, twist: 10, camber: 0.12, draft: 0.4 },
+  jib2: { sheet: 18, twist: 10, camber: 0.11, draft: 0.4 },
+  mizzen: { sheet: 6, twist: 10, camber: 0.1, draft: 0.45 },
+  foresail: { sheet: 8, twist: 10, camber: 0.11, draft: 0.45 },
+};
+
+export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
+  const r = b.rig;
+  const h = b.hull;
+  const k = r.mastHeightFactor;
+  const X = (a: number) => xFromBow(h.loa, a);
+  const masts: MastGeom[] = [];
+  const stays: [V3, V3][] = [];
+  const sails: SailGeom[] = [];
+  const furledStays: RigGeom['furledStays'] = [];
+
+  const reefFactor = [1, 0.84, 0.68][Math.max(0, Math.min(2, Math.round(r.mainReef)))];
+  const reefFoot = [1, 0.93, 0.86][Math.max(0, Math.min(2, Math.round(r.mainReef)))];
+
+  const I = r.I * k;
+  const P = r.P * k;
+
+  // ---- Großmast / Großsegel ------------------------------------------------
+  let mainA = r.mastFromBow;
+  let mainP = P;
+  let mainE = r.E;
+  if (r.rigType === 'kat') {
+    mainA = Math.max(0.12 * h.loa, r.mastFromBow - r.J * 0.75);
+    mainP = Math.max(P, I * 0.95);
+    mainE = r.E + r.J * 0.6;
+  }
+  const mainDeck = deckHeight(b, mainA);
+  const fractional = r.rigType === 'slup_topp' || r.rigType === 'kutter' || r.rigType === 'ketsch' || r.rigType === 'yawl' ? 1 : r.fractional;
+  const mainTop = mainDeck + Math.max(I / fractional, r.boomHeight + mainP) + 0.25;
+  const mastD = 0.009 * (mainTop - mainDeck) + 0.03;
+  const mainX = X(mainA);
+  masts.push({ x: mainX, base: mainDeck, top: mainTop, diameter: mastD, boomHeight: mainDeck + r.boomHeight, boomLength: mainE * 1.04, role: 'main' });
+
+  const hasMain = true;
+  if (hasMain) {
+    sails.push({
+      role: 'main', label: r.rigType === 'schoner' ? 'Großsegel (Großmast)' : 'Großsegel',
+      luffBottom: [mainX - mastD / 2, mainDeck + r.boomHeight + 0.05, 0],
+      luffTop: [mainX - mastD / 2, mainDeck + r.boomHeight + mainP * reefFactor, 0],
+      footChord: mainE * reefFoot,
+      headChord: mainE * (0.03 + 0.9 * Math.max(0, r.mainRoach - 0.1)),
+      roach: r.mainRoach,
+      trim: { ...trims.main },
+      cloth: r.cloth, furl: 0, onMast: true, mastDiameter: mastD,
+      color: '#f7f4ec', headsail: false,
+    });
+  }
+
+  // ---- Zweiter Mast --------------------------------------------------------
+  let headsailMastX = mainX;
+  let headsailMastA = mainA;
+  let headsailMastDeck = mainDeck;
+  let headsailMastTop = mainTop;
+  if (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner') {
+    const isSchooner = r.rigType === 'schoner';
+    const defA = r.rigType === 'ketsch' ? 0.82 * h.loa : r.rigType === 'yawl' ? 0.93 * h.loa : 0.3 * h.loa;
+    const scale = r.rigType === 'ketsch' ? 0.55 : r.rigType === 'yawl' ? 0.42 : 0.8;
+    const mz = r.mizzen ?? { P: r.P * scale, E: r.E * scale, mastFromBow: defA };
+    const a = mz.mastFromBow;
+    const deck = deckHeight(b, a);
+    const mP = mz.P * k;
+    const top = deck + r.boomHeight + mP + 0.25;
+    const d = 0.009 * (top - deck) + 0.025;
+    const x = X(a);
+    const role: SailRole = isSchooner ? 'foresail' : 'mizzen';
+    masts.push({ x, base: deck, top, diameter: d, boomHeight: deck + r.boomHeight, boomLength: mz.E * 1.04, role });
+    sails.push({
+      role, label: isSchooner ? 'Schonersegel (Fockmast)' : r.rigType === 'yawl' ? 'Besan (Yawl)' : 'Besan',
+      luffBottom: [x - d / 2, deck + r.boomHeight + 0.05, 0],
+      luffTop: [x - d / 2, deck + r.boomHeight + mP, 0],
+      footChord: mz.E, headChord: mz.E * 0.04, roach: 0.03,
+      trim: { ...trims[role] }, cloth: r.cloth, furl: 0, onMast: true, mastDiameter: d,
+      color: '#f3efe4', headsail: false,
+    });
+    // Besanstag
+    stays.push([[x, top - 0.2, 0], [mainX, mainTop - 0.6, 0]]);
+    if (isSchooner) {
+      headsailMastX = x; headsailMastA = a; headsailMastDeck = deck; headsailMastTop = top;
+      stays.push([[x, top - 0.1, 0], [mainX, mainDeck + (mainTop - mainDeck) * 0.75, 0]]);
+    } else {
+      stays.push([[x, top - 0.1, 0], [X(h.loa) + 0.05, deckHeight(b, h.loa), 0]]);
+    }
+  }
+
+  // ---- Vorsegel ------------------------------------------------------------
+  if (r.rigType !== 'kat') {
+    const tackA = headsailMastA - r.J;
+    const tackX = X(tackA);
+    const tackY = tackA < 0 ? deckHeight(b, 0) + 0.15 : deckHeight(b, Math.max(0, tackA)) + 0.15;
+    const isSchooner = r.rigType === 'schoner';
+    const stayTopY = isSchooner
+      ? headsailMastDeck + (headsailMastTop - headsailMastDeck) * r.fractional
+      : headsailMastDeck + I;
+    const stayTop: V3 = [headsailMastX + 0.05, stayTopY, 0];
+    const tack: V3 = [tackX, tackY, 0];
+    stays.push([tack, stayTop]);
+    const luffLen = Math.hypot(stayTop[0] - tack[0], stayTop[1] - tack[1]);
+    const cutter = r.rigType === 'kutter';
+    // Fock / Genua / Yankee
+    const lp = r.J * r.headsailOverlap * (cutter ? 0.9 : 1);
+    const handling = r.handling;
+    const furl = handling === 'rollfock' ? Math.max(0, Math.min(0.65, r.furl)) : 0;
+    const clewLift = cutter ? 0.9 : r.headsailOverlap > 1.2 ? 0.15 : 0.45;
+    const bottom: V3 = [tack[0] - (stayTop[0] - tack[0]) * (clewLift / luffLen), tack[1] + clewLift * (stayTop[1] - tack[1]) / luffLen, 0];
+    const topPt: V3 = [stayTop[0] + 0.12, stayTop[1] - 0.25, 0];
+    sails.push({
+      role: 'jib',
+      label: cutter ? 'Yankee (Klüver)' : r.headsailOverlap > 1.2 ? `Genua ${Math.round(r.headsailOverlap * 100)} %` : r.headsailOverlap < 0.8 ? 'Selbstwendefock' : `Fock ${Math.round(r.headsailOverlap * 100)} %`,
+      luffBottom: bottom,
+      luffTop: topPt,
+      footChord: lp, headChord: lp * 0.035, roach: 0,
+      trim: { ...trims.jib }, cloth: r.cloth, furl, onMast: false, mastDiameter: 0,
+      color: '#fbfaf5', headsail: true,
+    });
+    if (handling === 'rollfock') {
+      furledStays.push({ from: tack, to: stayTop, diameter: 0.035 + 0.25 * furl * (lp / 4) });
+    }
+
+    // zweites Vorsegel
+    const second = cutter && r.secondJib === 'keine' ? 'kutterstag' : r.secondJib;
+    if (second === 'kutterstag') {
+      const innerTackA = headsailMastA - r.J * 0.45;
+      const itX = X(innerTackA);
+      const itY = deckHeight(b, innerTackA) + 0.25;
+      const innerTop: V3 = [headsailMastX + 0.05, headsailMastDeck + I * 0.76, 0];
+      stays.push([[itX, itY, 0], innerTop]);
+      sails.push({
+        role: 'jib2', label: 'Kutterfock (Innenstag)',
+        luffBottom: [itX - 0.05, itY + 0.4, 0], luffTop: [innerTop[0] + 0.1, innerTop[1] - 0.2, 0],
+        footChord: r.J * 0.62, headChord: r.J * 0.03, roach: 0,
+        trim: { ...trims.jib2 }, cloth: r.cloth, furl: 0, onMast: false, mastDiameter: 0,
+        color: '#efe9da', headsail: true,
+      });
+    } else if (second === 'passat') {
+      sails.push({
+        role: 'jib2', label: 'Zweite Fock (ausgebaumt, Passat)',
+        luffBottom: [bottom[0] - 0.05, bottom[1] + 0.3, 0.25], luffTop: [topPt[0] - 0.05, topPt[1] - 0.3, 0.12],
+        footChord: r.J * Math.min(1.1, r.headsailOverlap), headChord: r.J * 0.035, roach: 0,
+        trim: { ...trims.jib2 }, cloth: r.cloth, furl: 0, onMast: false, mastDiameter: 0,
+        color: '#e9eef6', headsail: true, sharedLuff: true,
+      });
+      sails[sails.length - 2].sharedLuff = sails[sails.length - 2].role === 'jib' ? true : sails[sails.length - 2].sharedLuff;
+    }
+  }
+
+  // Achterstag & Wanten (nur Darstellung)
+  const sternA = h.loa - 0.15;
+  stays.push([[mainX, mainTop - 0.05, 0], [X(sternA), deckHeight(b, sternA) + 0.1, 0]]);
+  const chain = h.beam / 2 * 0.92;
+  for (const s of [-1, 1]) {
+    stays.push([[mainX, mainTop - 0.4, 0], [mainX - 0.1, mainDeck, s * chain]]);
+    stays.push([[mainX, mainDeck + (mainTop - mainDeck) * 0.5, 0], [mainX + 0.35, mainDeck, s * chain]]);
+  }
+  const hidden = new Set(r.hidden ?? []);
+  // ---- Achterstag: Mastbiegung und Vorstagspannung ----------------------------
+  // Wirkung relativ zur Grundeinstellung 0.3, damit Presets und optimierte Trimms unverändert bleiben.
+  const bs = Math.max(0, Math.min(1, r.backstay ?? 0.3));
+  const d = bs - 0.3;
+  const classicMast = r.cloth === 'baumwolle';
+  // Fraktionalriggs biegen stark, Toppriggs mit Babystag weniger, Holzmasten kaum
+  const bendable = classicMast ? 0.25 : r.fractional < 0.95 && r.rigType !== 'slup_topp' ? 1 : 0.55;
+  if (masts[0]) masts[0].bend = 0.022 * (masts[0].top - masts[0].base) * bs * bendable;
+  for (const s of sails) {
+    if (s.role === 'main') {
+      s.luffBend = masts[0]?.bend ?? 0;
+      s.trim.camber = Math.max(0.03, s.trim.camber - 0.055 * d * bendable); // Mastbiegung nimmt Tuch aus dem Vorliek
+      s.trim.twist = Math.max(0, s.trim.twist + 7 * d * bendable);          // Topp fällt nach achtern → Achterliek öffnet
+      s.trim.draft = Math.min(0.6, s.trim.draft + 0.03 * d * bendable);
+    } else if (s.role === 'jib' || s.role === 'jib2') {
+      s.trim.camber = Math.max(0.03, s.trim.camber - 0.035 * d);           // weniger Vorstagdurchhang
+      s.trim.draft = Math.max(0.28, s.trim.draft - 0.02 * d);
+    }
+  }
+  return { masts, stays, sails: sails.filter((s) => !hidden.has(s.role)), furledStays: furledStays.filter(() => !hidden.has('jib')) };
+}
+
+// ---- Segelfläche (Profil) ------------------------------------------------------
+
+export function chordAt(s: SailGeom, v: number): number {
+  const base = s.footChord * (1 - v) + s.headChord * v;
+  const roach = s.roach * s.footChord * 4 * v * (1 - v) * (1 - 0.4 * v);
+  return (base + roach) * (1 - s.furl);
+}
+
+/** NACA-Skelettlinie, normiert (max = 1 bei u = p). */
+export function camberShape(u: number, p: number): number {
+  if (u <= p) return (2 * p * u - u * u) / (p * p);
+  return ((1 - 2 * p) + 2 * p * u - u * u) / ((1 - p) * (1 - p));
+}
+
+export interface SailShape {
+  /** Profiltiefe/Bauchlage nach Reck und Rollreff */
+  camber: number;
+  draft: number;
+  bulgeSign: number;
+}
+
+/** Punkt auf dem Segel: u = 0..1 Vorliek→Achterliek, v = 0..1 Fuß→Kopf. */
+export function sailPoint(s: SailGeom, shape: SailShape, u: number, v: number, out: V3 = [0, 0, 0]): V3 {
+  const lx = s.luffBottom[0] + (s.luffTop[0] - s.luffBottom[0]) * v + (s.luffBend ?? 0) * 4 * v * (1 - v);
+  const ly = s.luffBottom[1] + (s.luffTop[1] - s.luffBottom[1]) * v;
+  const lz = s.luffBottom[2] + (s.luffTop[2] - s.luffBottom[2]) * v;
+  const c = chordAt(s, v);
+  const th = ((s.trim.sheet + s.trim.twist * Math.pow(v, 1.3)) * Math.PI) / 180;
+  const dx = -Math.cos(th), dz = -Math.sin(th);
+  // horizontale Normale (zeigt bei positivem Schotwinkel nach vorn/Lee-Seite)
+  const nx = -dz, nz = dx; // (sinθ, -cosθ)... rotiert
+  const camb = shape.camber * (0.88 + 0.24 * v);
+  const y = camb * c * camberShape(u, shape.draft) * shape.bulgeSign;
+  out[0] = lx + dx * u * c + nx * y;
+  out[1] = ly;
+  out[2] = lz + dz * u * c + nz * y;
+  return out;
+}
+
+/** horizontale Normale des Profils (unabhängig von der Wölbung). */
+export function chordNormal(s: SailGeom, v: number): V3 {
+  const th = ((s.trim.sheet + s.trim.twist * Math.pow(v, 1.3)) * Math.PI) / 180;
+  const dx = -Math.cos(th), dz = -Math.sin(th);
+  return [-dz, 0, dx];
+}
+
+export function chordDir(s: SailGeom, v: number): V3 {
+  const th = ((s.trim.sheet + s.trim.twist * Math.pow(v, 1.3)) * Math.PI) / 180;
+  return [-Math.cos(th), 0, -Math.sin(th)];
+}
+
+export function sailArea(s: SailGeom): number {
+  const n = 20;
+  const h = Math.hypot(s.luffTop[0] - s.luffBottom[0], s.luffTop[1] - s.luffBottom[1]);
+  let a = 0;
+  for (let i = 0; i < n; i++) a += chordAt(s, (i + 0.5) / n);
+  return (a / n) * h;
+}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Segelplan – Windkanal & Trimm</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛵</text></svg>" />
+</head>
+<body>
+  <div id="app">
+    <div id="viewport"></div>
+    <header id="topbar"></header>
+    <div id="displaybar"></div>
+    <div id="legend"></div>
+    <aside id="left" class="panel"></aside>
+    <aside id="right" class="panel"></aside>
+    <section id="hud"></section>
+    <section id="dock" class="panel"></section>
+    <div id="busy"><i></i><span>rechnet</span></div>
+    <div id="intro">
+      <div class="intro-card">
+        <div class="intro-logo">⛵</div>
+        <h1>Segelplan</h1>
+        <p class="lead">Ein virtueller Windkanal für Segelboote.</p>
+        <p>Die Segel werden mit einem <b>Wirbelgitter-Verfahren</b> berechnet – alle Segel gemeinsam, mit Windgradient und Krängung. Daraus entstehen Druckverteilung, Stromlinien und Kräfte. Ein Gleichgewichtsmodell (VPP) bestimmt Fahrt, Krängung, Abdrift und Ruderdruck.</p>
+        <ul>
+          <li><b>Ziehen</b> dreht die Ansicht, <b>Mausrad</b> zoomt, Tasten <b>1–7</b> wechseln die Perspektive, <b>← →</b> luven an / fallen ab.</li>
+          <li>Im Kompass rechts oben kannst du den Wind mit der Maus drehen.</li>
+          <li>„<b>✦ Perfekter Trimm</b>“ sucht den schnellsten Trimm – die Änderung siehst du als Δ in der Anzeige.</li>
+          <li>Unter <b>Experimente</b> warten geführte Versuche: Telltales, Twist, zweite Fock, Ketsch, altes Tuch …</li>
+          <li><b>Trimm am Boot</b>: Segel im Bild anklicken und mit Schot, Traveller, Kicker, Holepunkt, Achterstag … trimmen – Tasten <b>W/S</b>, <b>E/D</b>, <b>R/F</b>, <b>Tab</b>. Jede Leine erklärt, was sie bewirkt, und zeigt, was es gebracht hat.</li>
+          <li><b>K</b> schaltet den Kino-Modus: alle Panels weg, die Kamera umkreist das Boot.</li>
+        </ul>
+        <div class="intro-btns">
+          <button type="button" class="primary" data-go="app">Leinen los</button>
+          <button type="button" data-go="kino">🎬 Erst mal nur schauen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

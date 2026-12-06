@@ -1,0 +1,28 @@
+{
+  "name": "segelplan",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Virtueller Windkanal und Trimm-Simulator für Segelboote",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "check": "tsc",
+    "build:auguste": "tsc && vite build --base=/segelplan/",
+    "test": "tsx scripts/test-physics.ts"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "puppeteer-core": "^26.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

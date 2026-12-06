@@ -1,0 +1,178 @@
+import type { BoatPreset } from './types';
+
+// Bootsdaten. Wo eine Quelle angegeben ist, stammen die Hauptmaße von dort.
+// "Richtwerte" sind aus dem Gedächtnis/typischen Werten der Epoche abgeleitet und nicht gegengeprüft.
+const ft = 0.3048;
+
+export const BOATS: BoatPreset[] = [
+  {
+    id: 'vindo50',
+    name: 'Vindö 50',
+    year: '1974',
+    designer: 'Carl Andersson',
+    source: 'Keel Index (keelindex.com/boat/vindo-50): LOA, LWL, Breite, Tiefgang, Verdrängung, Ballast, I/J/P/E',
+    note: 'Toppgetakelte Slup mit Langkiel. Baumhöhe, Freibord, Breite in der Wasserlinie geschätzt.',
+    hull: {
+      loa: 34.94 * ft, lwl: 27.5 * ft, beam: 10.17 * ft, bwl: 2.62, draft: 5.17 * ft,
+      displacement: 5207, ballast: 2400, freeboard: 1.05, keel: 'langkiel', stern: 'spiegel',
+      clrFromBow: 0.54, hullColor: '#f4f1e8', sectionFullness: 2.0,
+    },
+    rig: {
+      rigType: 'slup_topp', I: 38.6 * ft, J: 13.6 * ft, P: 35.3 * ft, E: 13.3 * ft,
+      mastFromBow: 13.6 * ft + 0.45, boomHeight: 1.0, mastHeightFactor: 1, fractional: 1,
+      headsailOverlap: 1.35, handling: 'rollfock', furl: 0, secondJib: 'keine', cloth: 'dacron_alt',
+      mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+    },
+  },
+  {
+    id: 'vindo50ketch',
+    name: 'Vindö 50 Ketsch',
+    year: '1970er',
+    designer: 'Carl Andersson',
+    source: 'Rumpf wie Vindö 50 (Keel Index); Besan-Maße geschätzt',
+    note: 'Ketsch-Variante (z. B. als „Vindö 50 Ketch“ gehandelt). Besanmast-Position und -Segel sind Annahmen.',
+    hull: {
+      loa: 34.94 * ft, lwl: 27.5 * ft, beam: 10.17 * ft, bwl: 2.62, draft: 5.17 * ft,
+      displacement: 5400, ballast: 2400, freeboard: 1.05, keel: 'langkiel', stern: 'spiegel',
+      clrFromBow: 0.54, hullColor: '#f4f1e8', sectionFullness: 2.0,
+    },
+    rig: {
+      rigType: 'ketsch', I: 11.0, J: 13.6 * ft, P: 9.8, E: 3.8,
+      mastFromBow: 13.6 * ft + 0.45, boomHeight: 1.0, mastHeightFactor: 1, fractional: 1,
+      headsailOverlap: 1.35, handling: 'rollfock', furl: 0, secondJib: 'keine', cloth: 'dacron_alt',
+      mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+      mizzen: { P: 5.6, E: 2.5, mastFromBow: 8.9 },
+    },
+  },
+  {
+    id: 'folkeboot',
+    name: 'Nordisches Folkeboot',
+    year: '1942',
+    designer: 'Tord Sundén / Jac Iversen',
+    source: 'Richtwerte',
+    note: 'Klinkergebaut, 3/4-Rigg, Langkiel mit angehängtem Ruder, Spitzgatt.',
+    hull: {
+      loa: 7.64, lwl: 5.9, beam: 2.2, bwl: 1.85, draft: 1.2, displacement: 1930, ballast: 1000,
+      freeboard: 0.75, keel: 'langkiel', stern: 'spitzgatt', clrFromBow: 0.55, hullColor: '#e8dcc4',
+      sectionFullness: 1.8,
+    },
+    rig: {
+      rigType: 'slup_frak', I: 6.4, J: 2.35, P: 7.7, E: 3.4, mastFromBow: 2.75, boomHeight: 0.7,
+      mastHeightFactor: 1, fractional: 0.78, headsailOverlap: 1.0, handling: 'stagreiter', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0.06, bowsprit: 0,
+    },
+  },
+  {
+    id: 'contessa32',
+    name: 'Contessa 32',
+    year: '1971',
+    designer: 'David Sadler',
+    source: 'Richtwerte',
+    note: 'Seegängige Toppslup, Kurzkiel mit Skeg-Ruder.',
+    hull: {
+      loa: 9.75, lwl: 7.32, beam: 2.9, bwl: 2.4, draft: 1.68, displacement: 4300, ballast: 1950,
+      freeboard: 0.95, keel: 'kurzkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#1f3b63',
+      sectionFullness: 2.1,
+    },
+    rig: {
+      rigType: 'slup_topp', I: 12.0, J: 3.84, P: 10.4, E: 3.35, mastFromBow: 4.2, boomHeight: 0.9,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.5, handling: 'stagreiter', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+    },
+  },
+  {
+    id: 'hr352',
+    name: 'Hallberg-Rassy 352',
+    year: '1978',
+    designer: 'Olle Enderlein',
+    source: 'Richtwerte',
+    note: 'Mittelcockpit-Fahrtenyacht, Kurzkiel mit Skeg.',
+    hull: {
+      loa: 10.38, lwl: 8.0, beam: 3.36, bwl: 2.85, draft: 1.7, displacement: 6300, ballast: 2800,
+      freeboard: 1.15, keel: 'kurzkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#f6f6f2',
+      sectionFullness: 2.2,
+    },
+    rig: {
+      rigType: 'slup_topp', I: 12.6, J: 4.15, P: 11.0, E: 3.7, mastFromBow: 4.5, boomHeight: 1.1,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.35, handling: 'rollfock', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_alt', mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+    },
+  },
+  {
+    id: 'cruiser2005',
+    name: 'Serien-Fahrtenyacht 34 ft (generisch)',
+    year: '≈2005',
+    designer: '—',
+    source: 'Typische Werte der Epoche, kein konkretes Modell',
+    note: 'Breites Heck, Flossenkiel, 9/10-Rigg mit Rollgenua.',
+    hull: {
+      loa: 10.4, lwl: 9.1, beam: 3.42, bwl: 3.0, draft: 1.95, displacement: 5300, ballast: 1550,
+      freeboard: 1.25, keel: 'flossenkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
+      sectionFullness: 2.8,
+    },
+    rig: {
+      rigType: 'slup_frak', I: 12.6, J: 3.9, P: 11.6, E: 4.2, mastFromBow: 4.3, boomHeight: 1.15,
+      mastHeightFactor: 1, fractional: 0.9, headsailOverlap: 1.1, handling: 'rollfock', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0.08, bowsprit: 0,
+    },
+  },
+  {
+    id: 'cruiser2022',
+    name: 'Moderner Fahrtenkreuzer 38 ft (generisch)',
+    year: '≈2022',
+    designer: '—',
+    source: 'Typische Werte der Epoche, kein konkretes Modell',
+    note: 'Knickspant, sehr breites Heck, Bulbkiel, Selbstwendefock, Square-Top-Groß.',
+    hull: {
+      loa: 11.4, lwl: 10.6, beam: 3.9, bwl: 3.4, draft: 1.95, displacement: 7400, ballast: 2200,
+      freeboard: 1.35, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#d9dde2',
+      sectionFullness: 3.4,
+    },
+    rig: {
+      rigType: 'slup_frak', I: 14.0, J: 3.9, P: 13.6, E: 5.0, mastFromBow: 4.3, boomHeight: 1.2,
+      mastHeightFactor: 1, fractional: 0.92, headsailOverlap: 0.88, handling: 'rollfock', furl: 0,
+      secondJib: 'keine', cloth: 'laminat', mainReef: 0, mainRoach: 0.2, bowsprit: 0,
+    },
+  },
+  {
+    id: 'performance36',
+    name: 'Performance-Yacht 36 ft (generisch)',
+    year: '≈2015',
+    designer: '—',
+    source: 'Typische Werte der Epoche, kein konkretes Modell',
+    note: 'Leichtbau, tiefer Bulbkiel, hohes Frakrigg, Membransegel.',
+    hull: {
+      loa: 10.9, lwl: 9.9, beam: 3.5, bwl: 2.9, draft: 2.2, displacement: 4400, ballast: 1700,
+      freeboard: 1.0, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.48, hullColor: '#22262b',
+      sectionFullness: 2.6,
+    },
+    rig: {
+      rigType: 'slup_frak', I: 14.6, J: 4.1, P: 14.6, E: 4.9, mastFromBow: 4.4, boomHeight: 0.95,
+      mastHeightFactor: 1, fractional: 0.88, headsailOverlap: 1.05, handling: 'stagreiter', furl: 0,
+      secondJib: 'keine', cloth: 'laminat', mainReef: 0, mainRoach: 0.16, bowsprit: 0,
+    },
+  },
+  {
+    id: 'schoner',
+    name: 'Klassischer Schoner 40 ft (generisch)',
+    year: '≈1930 Stil',
+    designer: '—',
+    source: 'Typische Werte, kein konkretes Modell',
+    note: 'Zwei Masten, Klüverbaum. Gaffeln sind als Hochsegel vereinfacht.',
+    hull: {
+      loa: 12.2, lwl: 9.6, beam: 3.5, bwl: 3.1, draft: 1.8, displacement: 11000, ballast: 4200,
+      freeboard: 1.1, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#20352a',
+      sectionFullness: 1.9,
+    },
+    rig: {
+      rigType: 'schoner', I: 12.5, J: 3.6, P: 12.0, E: 5.0, mastFromBow: 6.6, boomHeight: 1.0,
+      mastHeightFactor: 1, fractional: 0.8, headsailOverlap: 1.0, handling: 'stagreiter', furl: 0,
+      secondJib: 'keine', cloth: 'baumwolle', mainReef: 0, mainRoach: 0.0, bowsprit: 1.6,
+      mizzen: { P: 9.5, E: 3.0, mastFromBow: 3.4 },
+    },
+  },
+];
+
+export function cloneBoat(b: BoatPreset): BoatPreset {
+  return JSON.parse(JSON.stringify(b));
+}
