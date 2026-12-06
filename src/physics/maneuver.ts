@@ -318,9 +318,14 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   if (obstacles.length) {
     const k = p.mass * 60;   // Federsteifigkeit (N/m)
     const c = p.mass * 6;    // Dämpfung (N·s/m)
+    const reach = p.loa / 2 + 0.5;
+    const near = obstacles.filter((o) => {
+      const bb = obstacleBox(o);
+      return s.x > bb.x0 - reach && s.x < bb.x1 + reach && s.y > bb.y0 - reach && s.y < bb.y1 + reach;
+    });
     for (const [bx, by] of p.outline) {
       const wxp = s.x + bx * cp - by * sp, wyp = s.y + bx * sp + by * cp;
-      for (const o of obstacles) {
+      for (const o of near) {
         const hit = penetration(o, wxp, wyp);
         if (!hit) continue;
         // Geschwindigkeit des Umrisspunkts (Welt)
@@ -336,6 +341,36 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         X += fbx; Y += fby; N += bx * fby - by * fbx;
         contact += fn;
         if (contacts && vn < -0.05) contacts.push({ speed: -vn, kind: o.kind, x: wxp, y: wyp });
+      }
+    }
+    // Umgekehrt: Ecken von Hindernissen (Dalben, Poller, Stegecken), die zwischen zwei Umrisspunkten
+    // in den Rumpf ragen. Die Bordwand drückt sie hinaus – Kraft am Boot entgegen der Außennormalen.
+    for (const o of near) {
+      if (!o.closed) continue;
+      for (const [ox, oy] of o.pts) {
+        const dx = ox - s.x, dy = oy - s.y;
+        if (dx * dx + dy * dy > reach * reach) continue;
+        const lx = dx * cp + dy * sp, ly = -dx * sp + dy * cp; // bootsfest
+        if (!inside(p.outline, lx, ly)) continue;
+        // nächste Umrisskante: Tiefe und Außennormale (bootsfest)
+        let best = Infinity, mx = 0, my = 0;
+        const n = p.outline.length;
+        for (let i = 0; i < n; i++) {
+          const [ax, ay] = p.outline[i], [bx2, by2] = p.outline[(i + 1) % n];
+          const d = segDist(ax, ay, bx2, by2, lx, ly);
+          if (d.d < best) { best = d.d; mx = d.cx - lx; my = d.cy - ly; }
+        }
+        const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+        // Geschwindigkeit des Rumpfs an der Stelle (bootsfest), positiv = tiefer hinein
+        const pu = s.u - r * ly, pv = s.v + r * lx;
+        const vin = pu * mx + pv * my;
+        const fn = Math.max(0, k * best + c * vin);
+        const vt = -pu * my + pv * mx;
+        const ft = -Math.sign(vt) * Math.min(Math.abs(vt) * c, 0.3 * fn);
+        const fbx = -fn * mx - ft * my, fby = -fn * my + ft * mx;
+        X += fbx; Y += fby; N += lx * fby - ly * fbx;
+        contact += fn;
+        if (contacts && vin > 0.05) contacts.push({ speed: vin, kind: o.kind, x: ox, y: oy });
       }
     }
   }
@@ -367,6 +402,17 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
 }
 
 /** Eindringtiefe eines Punkts in ein Hindernis und Normale (aus dem Hindernis heraus) */
+const boxCache = new WeakMap<Obstacle, { x0: number; y0: number; x1: number; y1: number }>();
+function obstacleBox(o: Obstacle) {
+  let b = boxCache.get(o);
+  if (!b) {
+    b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const [x, y] of o.pts) { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); }
+    boxCache.set(o, b);
+  }
+  return b;
+}
+
 function penetration(o: Obstacle, px: number, py: number): { depth: number; nx: number; ny: number } | null {
   const pts = o.pts;
   const n = pts.length;

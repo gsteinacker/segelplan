@@ -27,7 +27,24 @@ export class MooringView {
     head.position.y = 1.18;
     const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.4, 4, 8), new THREE.MeshStandardMaterial({ color: '#1f2a3a', roughness: 0.8 }));
     legs.position.y = 0.25;
-    g.add(vest, head, legs);
+    // Arm mit Bierflasche (fürs Anlegebier, sonst versteckt): Drehpunkt an der Schulter
+    const arm = new THREE.Group();
+    arm.position.set(0, 0.95, 0.25); // rechte Schulter; die Figur blickt nach +x
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.38, 4, 8), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
+    sleeve.position.y = -0.22;
+    const bottle = new THREE.Group();
+    const glass = new THREE.MeshStandardMaterial({ color: '#5a3410', roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 10), glass);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.03, 0.08, 8), glass);
+    neck.position.y = 0.12;
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.06, 10), new THREE.MeshStandardMaterial({ color: '#e9dcb0', roughness: 0.8 }));
+    bottle.add(body, neck, label);
+    bottle.position.set(0.02, -0.46, 0);
+    bottle.scale.setScalar(1.5);
+    arm.add(sleeve, bottle);
+    arm.visible = false;
+    g.add(vest, head, legs, arm);
+    g.userData.arm = arm;
     g.traverse((o) => { (o as THREE.Mesh).castShadow = true; });
     return g;
   }
@@ -48,6 +65,9 @@ export class MooringView {
       this.group.add(line);
     }
   }
+
+  /** Anlegebier: sobald alles fest ist, gibt es eins (gesetzt von außen, zurückgesetzt beim Neustart) */
+  cheers = false;
 
   update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number) {
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
@@ -92,6 +112,18 @@ export class MooringView {
       } else {
         if (f.parent !== this.group) this.group.add(f);
         f.position.set(cm.wx, landZ(cm.wx, cm.wy), -cm.wy);
+      }
+      // Anlegebier: Flasche in der Hand, alle paar Sekunden ein Schluck (jeder in seinem Takt)
+      const arm = f.userData.arm as THREE.Group;
+      arm.visible = this.cheers;
+      if (this.cheers) {
+        const t = performance.now() / 1000 + i * 1.7;
+        const ph = t % 4.5;
+        const sip = ph < 1.4 ? Math.sin((ph / 1.4) * Math.PI) : 0;           // Flasche zum Mund
+        arm.rotation.set(0, -0.35 * sip, 0.5 + 2.0 * sip);                    // Arm hebt die Flasche nach vorn zum Mund
+        arm.children[1].rotation.z = 0.3 + 1.2 * sip;                         // Flasche kippt beim Trinken
+        if (cm.aboard) f.rotation.y = (-Math.PI / 2) * cm.side;               // an Bord: Blick zur Bootsmitte – man prostet sich zu
+        else { const bp = this.boatGroup().position; f.rotation.y = Math.atan2(-(bp.z - f.position.z), bp.x - f.position.x); } // an Land: Blick zum Boot
       }
     });
   }

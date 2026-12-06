@@ -16,7 +16,7 @@ export const ENTRANCE_Y = -60;
 export interface Neighbor { boat: BoatPreset; x: number; y: number; psi: number }
 export interface Pile { x: number; y: number }
 /** Festpunkt zum Belegen einer Leine; z = Höhe über Wasser */
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' }
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje'; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring';
@@ -42,7 +42,22 @@ export interface Task {
   startLines?: { id: LineId; side: 1 | -1 }[];
 }
 
+/** Fläche zum Zeichnen (echte Hafenpläne): Land/Kai, Mole, Steg mit Oberkante über Wasser */
+export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number }
+export interface Mark { x: number; y: number; kind: string }
+
 export interface Harbor {
+  id: string;
+  name: string;
+  /** Quellenangabe (Kartendaten) */
+  attribution?: string;
+  /** Aufgaben, die es in diesem Hafen gibt (Reihenfolge der Auswahl) */
+  available: TaskId[];
+  /** echte Umrisse (statt blocks) */
+  areas: Area[];
+  marks: Mark[];
+  /** Ausdehnung des Plans (für Kamera und Wasser) */
+  bounds: { x0: number; y0: number; x1: number; y1: number };
   obstacles: Obstacle[];
   neighbors: Neighbor[];
   piles: Pile[];
@@ -54,7 +69,7 @@ export interface Harbor {
   /** Windschutz: Mauern, Gebäude, Nachbarboote (Rechteck + Höhe) */
   shelters: Shelter[];
   /** Gebäude zum Zeichnen */
-  buildings: (Shelter & { color: string; roof: string })[];
+  buildings: (Shelter & { color: string; roof: string })[];  // pts gesetzt: Umriss mit Flachdach
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
   blocks: { kind: 'kai' | 'steg'; x0: number; y0: number; x1: number; y1: number }[];
   tasks: Record<TaskId, Task>;
@@ -101,8 +116,8 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const points: ShorePoint[] = [];
   for (let x = -62; x <= 62; x += 4) points.push({ x, y: QUAY_Y + 0.6, z: 1.6, kind: 'poller' });
   for (let y = 0; y <= QUAY_Y - 1; y += 2.5) {
-    points.push({ x: STEG_X + 0.15, y, z: 0.62, kind: 'klampe' });
-    points.push({ x: STEG_X + 2.05, y, z: 0.62, kind: 'klampe' });
+    points.push({ x: STEG_X + 0.15, y, z: 0.62, kind: 'klampe', dir: Math.PI / 2 });
+    points.push({ x: STEG_X + 2.05, y, z: 0.62, kind: 'klampe', dir: Math.PI / 2 });
   }
 
   // Boxen westlich des Stegs: Bug zum Steg, Heck zwischen den Dalben
@@ -156,7 +171,7 @@ export function buildHarbor(own: BoatPreset): Harbor {
   {
     const HL = host.hull.loa / 2, HB = host.hull.beam / 2, z = host.hull.freeboard;
     for (const [dx, f] of [[HL - 0.6, 0.55], [HL * 0.25, 0.95], [-HL * 0.3, 0.95], [-HL + 0.5, 0.75]] as const) {
-      points.push({ x: hostN.x - dx, y: hostN.y - HB * f + 0.15, z, kind: 'klampe' });
+      points.push({ x: hostN.x - dx, y: hostN.y - HB * f + 0.15, z, kind: 'klampe', dir: hostN.psi });
     }
   }
   const raftY = hostN.y - host.hull.beam / 2 - beam / 2 - 0.3;
@@ -181,7 +196,7 @@ export function buildHarbor(own: BoatPreset): Harbor {
       needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb']],
       start: basin,
       zone: { x: gapX, y: berthY, l: gap, w: beam + 0.8, psi: 0 },
-      done: (s) => Math.abs(s.x - gapX) < (gap - loa) / 2 + 0.3 && Math.abs(s.y - berthY) < 0.5 && Math.abs(Math.sin(s.psi)) < 0.14,
+      done: (s) => Math.abs(s.x - gapX) < (gap - loa) / 2 + 0.3 && Math.abs(s.y - berthY) < 0.5 && Math.abs(Math.sin(s.psi)) < 0.2,
       stop: true,
     },
     box: {
@@ -204,7 +219,7 @@ export function buildHarbor(own: BoatPreset): Harbor {
       needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb'], ['vorspring', 'achterspring']],
       start: basin,
       zone: { x: hostN.x, y: raftY, l: loa + 1, w: beam + 0.6, psi: Math.PI },
-      done: (s) => Math.abs(s.x - hostN.x) < 3 && Math.abs(s.y - raftY) < 0.6 && Math.abs(Math.sin(s.psi)) < 0.14,
+      done: (s) => Math.abs(s.x - hostN.x) < 3 && Math.abs(s.y - raftY) < 0.6 && Math.abs(Math.sin(s.psi)) < 0.2,
       stop: true,
     },
     boje: {
@@ -232,5 +247,9 @@ export function buildHarbor(own: BoatPreset): Harbor {
       stop: false,
     },
   };
-  return { obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks };
+  return {
+    id: 'uebung', name: 'Übungshafen', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
+    areas: [], marks: [], bounds: { x0: -75, y0: ENTRANCE_Y - 8, x1: 75, y1: QUAY_Y + 12 },
+    obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks,
+  };
 }

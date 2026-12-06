@@ -18,8 +18,9 @@ const LASSO_SPEED = 0.6;     // m/s
 const THROW_REACH = 9;       // m
 const SHORE_HELP = 30;       // m – so weit läuft jemand an Land, um eine Leine anzunehmen
 const MAX_LINE = 15;         // m Leinenlänge
-const WALK_DECK = 1.0;       // m/s an Deck
-const WALK_LAND = 1.2;       // m/s an Land
+const WALK_DECK = 1.3;       // m/s an Deck (zügig, beim Manöver)
+const WALK_LAND = 1.6;       // m/s an Land (zügig)
+const RUN_LAND = 2.5;        // m/s – herbeilaufen, um eine Leine anzunehmen
 const HAUL_MAX = 1500;       // N: mehr kann die Crew (mit Winsch) nicht dichtholen
 
 export interface LineDef { id: LineId; label: string; cleat: 'bug' | 'heck' | 'bugseite' | 'heckseite'; side: 1 | -1 | 0; ideal: (L: number) => [number, number] }
@@ -45,6 +46,8 @@ export interface LineState {
   broken: boolean;
   /** gerade in Arbeit (Crew unterwegs) */
   busy: boolean;
+  /** vorgemerkt: wird erledigt, sobald jemand frei ist */
+  queued: 'fest' | 'los' | null;
 }
 
 type Phase = 'gehen' | 'warten' | 'lasso' | 'werfen' | 'steigen' | 'anLand' | 'belegen' | 'loesen';
@@ -53,7 +56,7 @@ type Job =
   | { kind: 'los'; line: LineId; phase: Phase; t: number }
   | { kind: 'anLand'; phase: Phase; t: number }
   | { kind: 'anBord'; phase: Phase; t: number }
-  | { kind: 'belegen'; line: LineId; phase: Phase; t: number; anchor: ShorePoint };
+  | { kind: 'belegen'; line: LineId; phase: Phase; t: number; anchor: ShorePoint; skipper?: boolean };
 
 export interface CrewMember {
   name: string;
@@ -78,12 +81,14 @@ export class Mooring {
   private h: Harbor;
   private sim!: ManeuverState;
   private events: string[] = [];
+  /** Reihenfolge der vorgemerkten Leinen */
+  private queue: LineId[] = [];
 
   constructor(p: ManeuverParams, h: Harbor, crewCount: number) {
     this.p = p;
     this.h = h;
     this.setCrew(crewCount);
-    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, att: null, anchor: null, slip: false, running: false, broken: false, busy: false };
+    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null };
   }
 
   setCrew(n: number) {
@@ -97,7 +102,8 @@ export class Mooring {
   reset(task: Task, sim: ManeuverState, crewCount: number) {
     this.sim = sim;
     this.setCrew(crewCount);
-    for (const l of Object.values(this.lines)) { l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
+    this.queue = [];
+    for (const l of Object.values(this.lines)) { l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.side = l.def.side === 0 ? -1 : l.def.side; }
     for (const sl of task.startLines ?? []) {
       const l = this.lines[sl.id];
       l.side = sl.side;
@@ -158,10 +164,10 @@ export class Mooring {
   }
 
   /** Seite (±1) und Längsposition an Deck, die dem Land am nächsten liegt */
-  landSide(): { side: 1 | -1; x: number; gap: number } {
+  landSide(only?: 1 | -1): { side: 1 | -1; x: number; gap: number } {
     const L = this.p.loa;
     let best = { side: -1 as 1 | -1, x: 0, gap: Infinity };
-    for (const side of [1, -1] as const) {
+    for (const side of only ? [only] : ([1, -1] as const)) {
       for (let x = -0.4 * L; x <= 0.45 * L; x += 0.5) {
         const [wx, wy] = this.toWorld(x, side * this.halfBeamAt(x));
         const g = this.nearestLand(wx, wy).d;
@@ -227,29 +233,70 @@ export class Mooring {
   /** Leine festmachen oder loswerfen. Gibt eine Meldung zurück, wenn es nicht geht. */
   command(id: LineId, what: 'fest' | 'los'): string | null {
     const l = this.lines[id];
-    if (l.busy) return `${l.def.label}: Crew ist schon dabei`;
-    if (what === 'fest') {
-      if (l.att) return null;
-      // Wer macht es? Freie Crew an Bord, sonst niemand (an Land kann man die Leine nicht holen)
-      const c = this.freeCrew(true, this.cleat(l)[0]);
-      if (!c) return this.crew.some((m) => m.aboard) ? 'Die Crew an Bord ist beschäftigt' : 'Niemand mehr an Bord, der die Leine bringen kann';
-      l.broken = false;
-      c.job = { kind: 'fest', line: id, phase: 'gehen', t: 0, anchor: null };
-      l.busy = true;
-      return null;
+    if (l.busy || l.queued) return `${l.def.label}: Crew ist schon dabei`;
+    if (what === 'fest' && l.att) return null;
+    if (what === 'los' && !l.att) return null;
+    // los, aber an Land belegt und niemand an Land: das kann auch später niemand erledigen
+    if (what === 'los' && !l.slip && !this.crew.some((m) => !m.aboard)) {
+      return `${l.def.label} ist an Land belegt (nicht auf Slip) – erst muss jemand an Land gehen („an Land“ bei der Crew), um sie loszuwerfen`;
     }
-    if (!l.att) return null;
-    if (l.slip) {
-      const c = this.freeCrew(true, this.cleat(l)[0]);
-      if (!c) return 'Niemand an Bord frei, um die Leine einzuholen';
-      c.job = { kind: 'los', line: id, phase: 'gehen', t: 0 };
-    } else {
-      const c = this.freeCrew(false, 0, l.anchor);
-      if (!c) return `${l.def.label} ist an Land belegt (nicht auf Slip) – jemand muss an Land sein, um sie loszuwerfen`;
-      c.job = { kind: 'los', line: id, phase: 'gehen', t: 0 };
-    }
-    l.busy = true;
+    if (this.assign(l, what)) return null;
+    // niemand frei: vormerken, wird erledigt, sobald jemand frei ist
+    l.queued = what;
+    this.queue.push(id);
     return null;
+  }
+
+  /** Auftrag an ein freies Crewmitglied geben; false, wenn gerade niemand passt */
+  private assign(l: LineState, what: 'fest' | 'los'): boolean {
+    const id = l.def.id;
+    if (what === 'fest') {
+      const c = this.freeCrew(true, this.cleat(l)[0]);
+      if (c) {
+        l.broken = false;
+        c.job = { kind: 'fest', line: id, phase: 'gehen', t: 0, anchor: null };
+        l.busy = true;
+        return true;
+      }
+      // niemand mehr an Bord frei, aber jemand an Land: der Skipper wirft die Leine zu
+      if (!this.crew.some((m) => m.aboard && !m.job)) {
+        const [cwx, cwy] = this.toWorld(...this.cleat(l));
+        const shore = this.crew.find((m) => !m.aboard && !m.job && Math.hypot(m.wx - cwx, m.wy - cwy) <= SHORE_HELP);
+        const a = shore && this.pickAnchor(l, false);
+        if (shore && a && Math.hypot(a.x - cwx, a.y - cwy) <= THROW_REACH) {
+          l.broken = false;
+          shore.job = { kind: 'belegen', line: id, phase: 'anLand', t: 0, anchor: a, skipper: true };
+          l.busy = true;
+          return true;
+        }
+      }
+      return false;
+    }
+    const c = l.slip ? this.freeCrew(true, this.cleat(l)[0]) : this.freeCrew(false, 0, l.anchor);
+    if (!c) return false;
+    c.job = { kind: 'los', line: id, phase: 'gehen', t: 0 };
+    l.busy = true;
+    return true;
+  }
+
+  /** Auftrag abbrechen (vorgemerkt oder noch nicht an Land/über dem Dalben) */
+  cancel(id: LineId): boolean {
+    const l = this.lines[id];
+    if (l.queued) { l.queued = null; this.queue = this.queue.filter((q) => q !== id); return true; }
+    if (!l.busy) return false;
+    const c = this.crew.find((m) => m.job && 'line' in m.job && m.job.line === id);
+    if (!c?.job || !this.cancelable(id)) return false;
+    c.job = null; l.busy = false;
+    this.events.push(`${l.def.label}: abgebrochen`);
+    return true;
+  }
+
+  /** lässt sich der laufende Auftrag noch abbrechen? (solange die Leine noch an Bord ist) */
+  cancelable(id: LineId): boolean {
+    const l = this.lines[id];
+    if (l.queued) return true;
+    const c = this.crew.find((m) => m.job && 'line' in m.job && m.job.line === id);
+    return !!c?.job && c.job.kind === 'fest' && (c.job.phase === 'gehen' || c.job.phase === 'warten');
   }
 
   crewCommand(i: number): string | null {
@@ -306,6 +353,13 @@ export class Mooring {
       }
     }
     for (const c of this.crew) this.updateCrew(c, dt);
+    // vorgemerkte Leinen an die nächste freie Person geben
+    for (const id of [...this.queue]) {
+      const l = this.lines[id];
+      if (!l.queued) { this.queue = this.queue.filter((q) => q !== id); continue; }
+      if ((l.queued === 'fest' && l.att) || (l.queued === 'los' && !l.att)) { l.queued = null; continue; }
+      if (this.assign(l, l.queued)) { l.queued = null; this.queue = this.queue.filter((q) => q !== id); }
+    }
   }
 
   private walkDeck(c: CrewMember, x: number, side: 1 | -1, dt: number): boolean {
@@ -317,10 +371,10 @@ export class Mooring {
     return false;
   }
 
-  private walkLand(c: CrewMember, x: number, y: number, dt: number): boolean {
+  private walkLand(c: CrewMember, x: number, y: number, dt: number, speed = WALK_LAND): boolean {
     const dx = x - c.wx, dy = y - c.wy;
     const d = Math.hypot(dx, dy);
-    const stepLen = WALK_LAND * dt;
+    const stepLen = speed * dt;
     if (d <= stepLen) { c.wx = x; c.wy = y; return true; }
     c.wx += (dx / d) * stepLen; c.wy += (dy / d) * stepLen;
     return false;
@@ -392,11 +446,26 @@ export class Mooring {
             return;
           }
         }
-        // 3) selbst übersteigen
-        const chk = this.stepCheck(cx, l.side);
-        // weit weg vom Land, aber eine freie Boje im Becken: dafür steht die Crew mit dem Bootshaken bereit
-        const boje = !chk.ok && chk.land && Math.hypot(chk.land.x - cwx, chk.land.y - cwy) > 8
-          ? this.h.points.find((pt) => pt.kind === 'boje') : undefined;
+        // 3) selbst übersteigen – mit der Leine in der Hand dort, wo die Bordwand dem Land am nächsten ist
+        //    (am Bug und Heck ist der Rumpf schmal; man steigt meist mittschiffs über)
+        const best = this.landSide(l.side);
+        const other = this.landSide((-l.side) as 1 | -1);
+        // falsche Seite: an der anderen Bordwand könnte man jetzt übersteigen, an dieser nicht
+        if (l.def.side !== 0 && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile) {
+          const otherLine = LINE_DEFS.find((d) => d.cleat === l.def.cleat && d.side === -l.side);
+          this.events.push(`${l.def.label}: Das Land liegt an ${l.side > 0 ? 'Steuerbord' : 'Backbord'} – nimm die ${otherLine?.label ?? 'andere Leine'}`);
+          c.job = null; l.busy = false;
+          return;
+        }
+        const stepX = this.stepCheck(cx, l.side).ok ? cx : best.x;
+        if (Math.abs(c.x - stepX) > 0.05) {
+          this.walkDeck(c, stepX, l.side, dt);
+          c.status = `${l.def.label}: geht mit der Leine zur Landseite`;
+          return;
+        }
+        const chk = this.stepCheck(c.x, l.side);
+        // weit weg vom Land, aber eine freie Boje nah am Bug: dafür steht die Crew mit dem Bootshaken bereit
+        const boje = !chk.ok ? this.h.points.find((pt) => pt.kind === 'boje' && Math.hypot(pt.x - cwx, pt.y - cwy) < 15) : undefined;
         if (boje) { c.status = `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(boje.x - cwx, boje.y - cwy))} m entfernt`; return; }
         c.status = `${l.def.label}: ${chk.why || 'steigt über'}`;
         if (chk.ok) { j.phase = 'steigen'; j.t = 0; }
@@ -439,9 +508,9 @@ export class Mooring {
       }
       if (j.phase === 'steigen') {
         c.status = 'steigt über';
-        if (j.t > 1.5) {
+        if (j.t > 1.2) {
           // während des Übersteigens kann das Boot weggetrieben sein
-          const chk = this.stepCheck(cx, l.side);
+          const chk = this.stepCheck(c.x, l.side);
           if (!chk.ok && chk.why.includes('bis zum Land')) { j.phase = 'warten'; this.events.push(`${c.name}: zu weit zum Übersteigen`); return; }
           this.goAshore(c, chk.land);
           j.phase = 'anLand'; j.t = 0;
@@ -467,10 +536,14 @@ export class Mooring {
       const l = this.lines[j.line];
       if (j.phase === 'anLand') {
         c.status = `kommt, um die ${l.def.label} anzunehmen`;
-        if (this.walkLand(c, j.anchor.x, j.anchor.y, dt)) j.phase = 'warten';
+        if (this.walkLand(c, j.anchor.x, j.anchor.y, dt, RUN_LAND)) j.phase = 'warten';
         return;
       }
-      if (j.phase === 'warten') { c.status = `nimmt die ${l.def.label} an`; return; }
+      if (j.phase === 'warten') {
+        c.status = j.skipper ? `fängt die ${l.def.label}, die der Skipper zuwirft` : `nimmt die ${l.def.label} an`;
+        if (j.skipper && (j.t += dt) > 2.5) { j.phase = 'gehen'; this.events.push(`Skipper wirft die ${l.def.label} an Land`); }
+        return;
+      }
       if (j.phase === 'gehen') {
         c.status = `bringt die ${l.def.label} zum ${j.anchor.kind === 'poller' ? 'Poller' : 'Steg'}`;
         if (this.walkLand(c, j.anchor.x, j.anchor.y, dt)) { j.phase = 'belegen'; j.t = 0; }
@@ -519,19 +592,20 @@ export class Mooring {
       }
       j.t += dt;
       c.status = 'steigt über';
-      if (j.t > 1.5) {
+      if (j.t > 1.2) {
         if (!chk.ok && chk.why.includes('bis zum Land')) { j.phase = 'warten'; return; }
         this.goAshore(c, chk.land); c.job = null; this.events.push(`${c.name} ist an Land`);
       }
       return;
     }
     if (j.kind === 'anBord') {
-      // nächste Stelle der Bordwand suchen
-      let best = { x: 0, side: -1 as 1 | -1, d: Infinity, wx: 0, wy: 0 };
+      // Stelle der Bordwand, an der man übersteigen kann: dicht am Land (meist mittschiffs), davon die nächste
+      let best = { x: 0, side: -1 as 1 | -1, d: Infinity, wx: 0, wy: 0 }, bestScore = Infinity;
       for (const side of [1, -1] as const) for (let x = -0.4 * L; x <= 0.45 * L; x += 0.5) {
         const [wx, wy] = this.toWorld(x, side * this.halfBeamAt(x));
-        const d = Math.hypot(wx - c.wx, wy - c.wy);
-        if (d < best.d) best = { x, side, d, wx, wy };
+        const gap = this.nearestLand(wx, wy).d;
+        const score = Math.max(0, gap - 0.5) * 20 + Math.hypot(wx - c.wx, wy - c.wy) * 0.1;
+        if (score < bestScore) { bestScore = score; best = { x, side, d: Math.hypot(wx - c.wx, wy - c.wy), wx, wy }; }
       }
       if (j.phase === 'gehen' || j.phase === 'warten') {
         const n = this.nearestLand(best.wx, best.wy);
@@ -545,8 +619,8 @@ export class Mooring {
       }
       j.t += dt;
       c.status = 'steigt an Bord';
-      if (j.t > 1.5) {
-        if (best.d > STEP_GAP + 0.6) { j.phase = 'warten'; return; }
+      if (j.t > 1.2) {
+        if (this.nearestLand(best.wx, best.wy).d > STEP_GAP + 0.3) { j.phase = 'warten'; return; }
         c.aboard = true; c.x = best.x; c.side = best.side; c.job = null;
         this.events.push(`${c.name} ist an Bord`);
       }

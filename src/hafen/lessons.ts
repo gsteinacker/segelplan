@@ -80,6 +80,22 @@ function quayGap(a: LessonApi): number {
   return g;
 }
 const basin = () => initialState(0, -25, Math.PI / 2);
+const rad = (d: number) => (d * Math.PI) / 180;
+/** Windrichtung der Bojen-Lektion (aus Nord: in Lee der Boje liegt das freie Becken für den Anlauf) */
+export const BOJE_WIND = 0;
+function buoyDist(a: LessonApi) {
+  const bz = a.harbor.buoys.find((x) => x.free);
+  if (!bz) return Infinity;
+  const [bx, by] = pt(a, a.p.loa / 2);
+  return Math.hypot(bz.x - bx, bz.y - by);
+}
+/** Name des Boots, an dem man im Päckchen festmacht (liegt dem Päckchenplatz am nächsten) */
+function raftHost(a: LessonApi) {
+  const z = a.harbor.tasks.paeckchen.zone;
+  if (!z || !a.harbor.neighbors.length) return 'einem Nachbarn';
+  const n = a.harbor.neighbors.reduce((m, x) => (Math.hypot(x.x - z.x, x.y - z.y) < Math.hypot(m.x - z.x, m.y - z.y) ? x : m));
+  return `der ${n.boat.name}`;
+}
 const noLines = (a: LessonApi) => !Object.values(a.mooring.lines).some((l) => l.att);
 
 export const HARBOR_LESSONS: HarborLesson[] = [
@@ -246,6 +262,52 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       },
     ],
     outro: 'Rückwärts einparken braucht Fahrt fürs Ruder und Gefühl fürs Aufstoppen: Gas voraus stoppt das Boot und dreht dabei kaum.',
+  },
+  {
+    id: 'boje',
+    title: 'An die Mooringboje',
+    tag: 'Anlegen',
+    intro: () => 'Eine Boje nimmt man gegen den Wind auf. Dann bremst der Wind das Boot, und es lässt sich fast auf der Stelle halten. Der Bug muss an der Boje stehen. Vom Steuerstand verschwindet sie zuletzt unter dem Bug, deshalb zeigt die Crew vorn die Entfernung an.',
+    setup: { task: 'boje', wind: { kn: 10, fromDeg: BOJE_WIND, gust: 0.1 } },
+    steps: [
+      {
+        text: () => 'Fahr in Lee der roten Boje und dreh auf Gegenwindkurs, bis der Wind genau von vorn kommt. Schick die Crew mit dem Bootshaken nach vorn: „fest“ bei Vorleine Stb.',
+        check: (a) => buoyDist(a) < 22 && Math.abs(wrap(a.sim.psi - rad(90 - BOJE_WIND))) < 0.35,
+      },
+      {
+        text: () => 'Langsam heran. Rechtzeitig auskuppeln oder kurz zurück: Die Boje soll am Bug liegen, wenn das Boot steht. Die Crew pickt sie auf (höchstens 2 m, fast ohne Fahrt) und zieht die Vorleine durch den Ring.',
+        check: (a) => fast(a, 'vor-stb') || fast(a, 'vor-bb'),
+      },
+      {
+        text: () => 'Auskuppeln. Das Boot hängt an der Boje und dreht den Bug in den Wind.',
+        check: (a) => linesDone(a.mooring, a.harbor.tasks.boje).ok && Math.abs(a.sim.throttle) < 0.04,
+        hold: 1,
+      },
+    ],
+    outro: 'Gegen den Wind ist der Wind deine Bremse. Mit Rückenwind schiebt er das Boot über die Boje hinweg, bevor die Crew sie zu fassen bekommt.',
+  },
+  {
+    id: 'paeckchen',
+    title: 'Ins Päckchen',
+    tag: 'Anlegen',
+    intro: (a) => `Im Päckchen liegst du längsseits an einem anderen Boot, hier an ${raftHost(a)}. Die Crew steigt aufs Nachbarboot über und belegt an dessen Klampen. Weil das Nachbarboot selbst nur an Leinen hängt, braucht es Springs, sonst schiebt sich das Päckchen längs.`,
+    setup: { task: 'paeckchen', wind: { kn: 10, fromDeg: 270, gust: 0.1 } },
+    steps: [
+      {
+        text: () => 'Lauf das Nachbarboot langsam (höchstens 1,5 kn) und fast parallel an, Bug in dieselbe Richtung wie bei ihm. Schick die Crew an Vor- und Achterleine Stb.',
+        check: (a) => { const z = a.harbor.tasks.paeckchen.zone!; return Math.hypot(a.sim.x - z.x, a.sim.y - z.y) < a.p.loa * 0.8 && a.sog < 0.8; },
+      },
+      {
+        text: () => 'Aufstoppen, wenn du neben dem Nachbarn liegst. Die Crew steigt über und belegt Vor- und Achterleine.',
+        check: (a) => (fast(a, 'vor-stb') || fast(a, 'vor-bb')) && (fast(a, 'achter-stb') || fast(a, 'achter-bb')),
+      },
+      {
+        text: () => 'Vorspring dazu, dann auskuppeln.',
+        check: (a) => linesDone(a.mooring, a.harbor.tasks.paeckchen).ok && Math.abs(a.sim.throttle) < 0.04,
+        hold: 1,
+      },
+    ],
+    outro: 'Wer außen im Päckchen liegt, bringt bei mehr Wind zusätzlich eigene Leinen an Land. Sonst hält das ganze Päckchen nur an den Klampen des Nachbarn.',
   },
 ];
 

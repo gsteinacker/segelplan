@@ -15,6 +15,9 @@ import { MooringView } from '../view/mooringView';
 import { loadStored, trialsPanel } from './trialsPanel';
 import { shelterFactor } from '../physics/shelter';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
+import { PLANS } from './plans';
+import { buildPlanHarbor } from './planHarbor';
+import { PILOTS } from './pilots';
 import { HARBOR_LESSONS, type HarborLesson, type LessonApi } from './lessons';
 
 // Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
@@ -30,6 +33,8 @@ const params = new URLSearchParams(location.search);
 const st = {
   boat: cloneBoat(findBoat(params.get('boot')) ?? BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'laengsseits') as TaskId,
+  /** 'uebung' oder die id eines echten Hafenplans */
+  harbor: PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
   gust: 0.2,
@@ -47,7 +52,12 @@ st.steering = steeringOf(st.boat);
 function applyStoredTrim(b: BoatPreset) { b.hull.manoeuvre = loadStored(b.id).trim; }
 applyStoredTrim(st.boat);
 let mp: ManeuverParams = buildManeuverParams(st.boat);
-let harbor: Harbor = buildHarbor(st.boat);
+function makeHarbor(): Harbor {
+  const plan = PLANS.find((p) => p.id === st.harbor);
+  return plan ? buildPlanHarbor(st.boat, plan) : buildHarbor(st.boat);
+}
+let harbor: Harbor = makeHarbor();
+if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
 let sim: ManeuverState = { ...harbor.tasks[st.task].start };
 let mooring = new Mooring(mp, harbor, st.crew);
 let crewWarned = false;
@@ -78,7 +88,20 @@ stage.scene.add(track.line);
 const mooringView = new MooringView(() => boatGroup);
 stage.scene.add(mooringView.group);
 /** Höhe des Lands an einer Stelle (Steg niedriger als Kai) */
+function pointIn(pts: [number, number][], x: number, y: number) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 function landZ(x: number, y: number) {
+  if (harbor.areas.length) {
+    // Stege zuerst (liegen über dem Wasser, oft neben dem Land)
+    const a = harbor.areas.find((ar) => ar.kind === 'steg' && pointIn(ar.pts, x, y)) ?? harbor.areas.find((ar) => pointIn(ar.pts, x, y));
+    return (a?.top ?? 1.3) + 0.06;
+  }
   const steg = harbor.blocks.find((b) => b.kind === 'steg' && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1);
   if (steg) return 0.51;
   // auf dem Päckchen-Nachbarn: Deckshöhe
@@ -121,7 +144,7 @@ function rebuildBoat() {
 }
 
 function rebuildHarbor() {
-  harbor = buildHarbor(st.boat);
+  harbor = makeHarbor();
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
 }
@@ -130,7 +153,17 @@ function rebuildHarbor() {
 let lesson: HarborLesson | null = null;
 const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: 0, done: false, fail: null as string | null };
 
-function startLesson(l: HarborLesson) {
+// Vorführung: Ein Autopilot fährt die Lektion vor, Hebel und Ruder bewegen sich mit
+const demo = { on: false, speed: 1, mem: {} as Record<string, any> };
+/** welche Lektion eine Aufgabe vorführt */
+const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', boje: 'boje', ablegen: 'vorspring' };
+
+function startLesson(l: HarborLesson, showMe = false) {
+  // Lektionen spielen im Übungshafen
+  if (st.harbor !== 'uebung') { setHarbor('uebung'); harborSel.set('uebung'); }
+  demo.on = showMe && !!PILOTS[l.id];
+  lessonPick.value = l.id; syncLessonBtns();
+  demo.speed = 1;
   lesson = l;
   st.task = l.setup.task;
   taskSel.set(st.task);
@@ -144,7 +177,16 @@ function startLesson(l: HarborLesson) {
   renderLesson();
 }
 
+/** Steuer übernehmen: Vorführung endet, die Lektion läuft von hier aus weiter */
+function takeOver() {
+  if (!demo.on) return;
+  demo.on = false;
+  showToast('Du hast das Ruder', 'info');
+  renderLesson();
+}
+
 function endLesson() {
+  demo.on = false;
   lesson = null;
   lessonCard.hidden = true;
   harborView.setTask(harbor.tasks[st.task]);
@@ -166,7 +208,7 @@ function updateLesson(dt: number) {
   if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0;
-    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); }
+    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); if (lesson.tag === 'Anlegen') mooringView.cheers = true; }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
@@ -177,12 +219,14 @@ function restart() {
   sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
+  demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   mooringView.rebuild(mooring);
   buildMooringUI();
   crewWarned = false;
   input.throttle = 0; input.rudder = 0;
   simTime = 0; bumps = 0; maxBump = 0; doneTimer = 0; finished = false;
+  mooringView.cheers = false;
   track.reset();
   taskText.textContent = harbor.tasks[st.task].text;
   resultBox.hidden = true;
@@ -252,6 +296,10 @@ window.addEventListener('blur', () => keys.clear());
 function applyKeys(dt: number) {
   const up = keys.has('arrowup') || keys.has('w');
   const down = keys.has('arrowdown') || keys.has('s');
+  if (demo.on) {
+    if (up || down || ['arrowleft', 'arrowright', 'a', 'd'].some((k) => keys.has(k))) takeOver();
+    else return;
+  }
   if ((up || down) && !throttleDetent) {
     const before = input.throttle;
     let next = Math.max(-1, Math.min(1, before + (up ? 1 : -1) * 0.7 * dt));
@@ -333,8 +381,32 @@ const left = document.getElementById('left')!;
 const body = el('div', { class: 'panel-body' });
 left.append(body);
 const boatSel = select('Boot', BOATS.map((b) => [b.id, b.name] as [string, string]), st.boat.id, (id) => setBoat(findBoat(id)!));
+const harborSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (DK)`] as [string, string])], st.harbor, (id) => setHarbor(id));
+function setHarbor(id: string) {
+  st.harbor = id;
+  if (lesson) { lesson = null; demo.on = false; lessonCard.hidden = true; }
+  rebuildHarbor();
+  if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
+  syncTaskOptions();
+  taskSel.set(st.task);
+  harborView.setTask(harbor.tasks[st.task]);
+  restart();
+  const u = new URL(location.href);
+  if (id === 'uebung') u.searchParams.delete('hafen'); else u.searchParams.set('hafen', id);
+  history.replaceState(null, '', u);
+}
+function syncTaskOptions() {
+  for (const o of taskSel.root.querySelectorAll('option')) {
+    const ok = harbor.available.includes(o.value as TaskId);
+    o.hidden = !ok; o.disabled = !ok;
+  }
+  attribution.hidden = !harbor.attribution;
+  taskDemoBtn.hidden = !TASK_DEMO[st.task];
+}
+const attribution = el('p', { class: 'attribution' }, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Boxen und Nachbarboote erzeugt.');
 const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai'], ['frei', 'Freies Fahren']], st.task, (t) => {
   st.task = t;
+  taskDemoBtn.hidden = !TASK_DEMO[t];
   if (lesson) endLesson();
   harborView.setTask(harbor.tasks[t]);
   restart();
@@ -356,6 +428,11 @@ trialsBtn.addEventListener('click', () => trials.open());
 const resultBox = el('div', { class: 'result' });
 resultBox.hidden = true;
 const restartBtn = el('button', { type: 'button', class: 'primary' }, '↺ Neu starten');
+const taskDemoBtn = el('button', { type: 'button', class: 'ghost', title: 'Das Boot fährt die Aufgabe einmal selbst vor, mit Erklärung zum Nachmachen (im Übungshafen)' }, '▶ Vorführen');
+taskDemoBtn.addEventListener('click', () => {
+  const l = HARBOR_LESSONS.find((x) => x.id === TASK_DEMO[st.task]);
+  if (l) startLesson(l, true);
+});
 restartBtn.addEventListener('click', restart);
 const compassCanvas = el('canvas', { class: 'windrose' }) as HTMLCanvasElement;
 const windSl = slider({ label: 'Windstärke', min: 0, max: 30, step: 1, value: st.windKn, fmt: (v) => `${v} kn (${bft(v)} Bft)`, onInput: (v) => { st.windKn = v; } });
@@ -363,19 +440,35 @@ const dirSl = slider({ label: 'Windrichtung (aus)', min: 0, max: 355, step: 5, v
 const gustSl = slider({ label: 'Böigkeit', min: 0, max: 0.5, step: 0.05, value: st.gust, fmt: (v) => `±${Math.round(v * 100)} %`, onInput: (v) => { st.gust = v; } });
 const curSl = slider({ label: 'Stromstärke', min: 0, max: 2, step: 0.1, value: st.currentKn, fmt: (v) => `${fmt(v)} kn`, onInput: (v) => { st.currentKn = v; } });
 const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
-// Lektionen: Liste links, Karte mit Schritten oben in der Mitte
-const lessonList = el('div', { class: 'lesson-list' });
+// Lektionen: Auswahlliste links (nach Thema gruppiert), Karte mit Schritten oben in der Mitte
+const lessonPick = el('select') as HTMLSelectElement;
+lessonPick.append(el('option', { value: '' }, '– Lektion wählen –'));
 for (const tag of ['Grundlagen', 'Ablegen', 'Anlegen'] as const) {
-  lessonList.append(el('div', { class: 'row-label' }, tag));
-  for (const l of HARBOR_LESSONS.filter((x) => x.tag === tag)) {
-    const b = el('button', { type: 'button', class: 'boat-card' }, el('b', {}, l.title));
-    b.addEventListener('click', () => startLesson(l));
-    lessonList.append(b);
-  }
+  const g = el('optgroup', { label: tag });
+  for (const l of HARBOR_LESSONS.filter((x) => x.tag === tag)) g.append(el('option', { value: l.id }, l.title));
+  lessonPick.append(g);
 }
+const pickedLesson = () => HARBOR_LESSONS.find((x) => x.id === lessonPick.value);
+const lessonGo = el('button', { type: 'button', class: 'primary', title: 'Lektion starten und selbst fahren' }, 'Üben');
+const lessonShow = el('button', { type: 'button', class: 'ghost', title: 'Das Boot fährt die Lektion selbst vor, mit Erklärung – zum Nachmachen' }, '▶ Vorführen');
+const syncLessonBtns = () => { lessonGo.disabled = lessonShow.disabled = !pickedLesson(); };
+lessonPick.addEventListener('change', syncLessonBtns);
+syncLessonBtns();
+lessonGo.addEventListener('click', () => { const l = pickedLesson(); if (l) startLesson(l); });
+lessonShow.addEventListener('click', () => { const l = pickedLesson(); if (l) startLesson(l, true); });
+const lessonList = el('div', { class: 'lesson-pick' }, el('label', { class: 'select' }, el('span', { class: 'lbl' }, 'Lektion'), lessonPick), el('div', { class: 'btnrow' }, lessonGo, lessonShow));
 const lessonCard = el('section', { id: 'lesson', class: 'panel' });
 lessonCard.hidden = true;
 document.getElementById('app')!.append(lessonCard);
+/** Vorführung: was gerade am Steuer passiert, laufend aktualisiert */
+const demoLine = el('p', { class: 'demo-line' });
+function updateDemoLine() {
+  if (!demo.on) return;
+  // Ruderlage wie in der Anzeige unten (Ruderblatt nach Bb/Stb); bei der Pinne zeigt die Pinne zur anderen Seite
+  const rd = deg(input.rudder);
+  const steer = `Ruder ${rudderText(rd)}${st.steering === 'pinne' && Math.abs(rd) >= 0.5 ? ` (Pinne nach ${rd > 0 ? 'Stb' : 'Bb'})` : ''}`;
+  demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
+}
 function renderLesson() {
   if (!lesson) return;
   const a = lessonApi();
@@ -383,20 +476,40 @@ function renderLesson() {
   again.addEventListener('click', () => restart());
   const end = el('button', { type: 'button', class: 'ghost' }, 'Beenden');
   end.addEventListener('click', endLesson);
+  const head: Node[] = [el('span', { class: 'tag' }, lesson.tag), el('b', {}, lesson.title), el('div', { class: 'grow' })];
+  if (demo.on) {
+    const speed = segmented<string>([['1', '1×'], ['2', '2×'], ['4', '4×']], String(demo.speed), (v) => { demo.speed = Number(v); }, 'demo-speed');
+    const take = el('button', { type: 'button', class: 'ghost', title: 'Die Vorführung endet, du steuerst ab hier selbst weiter' }, 'Übernehmen');
+    take.addEventListener('click', takeOver);
+    head.splice(1, 0, el('span', { class: 'tag demo' }, 'Vorführung'));
+    head.push(speed.root, take, end);
+  } else {
+    const show = el('button', { type: 'button', class: 'ghost', title: 'Das Boot fährt die Lektion selbst vor' }, '▶ Vorführen');
+    show.addEventListener('click', () => startLesson(lesson!, true));
+    head.push(...(PILOTS[lesson.id] ? [show] : []), again, end);
+  }
   const steps = el('ol', { class: 'steps' }, ...lesson.steps.map((s, i) => el('li', { class: i < ls.step ? 'done' : i === ls.step && !ls.done ? 'now' : '' }, s.text(a))));
   const parts: Node[] = [
-    el('div', { class: 'lesson-head' }, el('span', { class: 'tag' }, lesson.tag), el('b', {}, lesson.title), el('div', { class: 'grow' }), again, end),
+    el('div', { class: 'lesson-head' }, ...head),
     el('p', { class: 'intro' }, lesson.intro(a)),
     steps,
   ];
   if (ls.fail) parts.push(el('p', { class: 'fail' }, ls.fail));
   if (ls.done) parts.push(el('p', { class: 'outro' }, '✓ ', lesson.outro));
+  if (demo.on) {
+    parts.push(demoLine);
+    if (ls.done || ls.fail) {
+      const now = el('button', { type: 'button', class: 'primary' }, '▶ Jetzt du');
+      now.addEventListener('click', () => startLesson(lesson!, false));
+      parts.push(el('div', { class: 'btnrow' }, now));
+    }
+  }
   lessonCard.replaceChildren(...parts);
 }
 body.append(
-  section('Boot', boatSel.root, trialsBtn, steerSel.root, crewSel.root),
+  section('Boot', boatSel.root, harborSel.root, trialsBtn, steerSel.root, crewSel.root),
   section('Lektionen', lessonList),
-  section('Aufgabe', taskSel.root, taskText, resultBox, el('div', { class: 'btnrow' }, restartBtn)),
+  section('Aufgabe', taskSel.root, taskText, attribution, resultBox, el('div', { class: 'btnrow' }, restartBtn, taskDemoBtn)),
   section('Wind',
     compassCanvas,
     windSl.root, dirSl.root, gustSl.root,
@@ -414,7 +527,17 @@ const boatInfo = el('div');
 const forceBox = el('div');
 const linesBox = el('div', { class: 'lines' });
 const crewBox = el('div', { class: 'crew' });
-right.append(section('Leinen', linesBox), section('Crew', crewBox), section('Antrieb', boatInfo), section('Kräfte jetzt', forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
+const crewHelp = el('details', { class: 'crew-help' }, el('summary', {}, 'So arbeitet die Crew'),
+  el('ul', {},
+    el('li', {}, el('b', {}, 'fest'), ' schickt die nächste freie Person mit der Leine los. Sie geht zur Bordwand auf der Landseite und steigt über, sobald dort höchstens 1 m bis zum Land ist und das Boot fast steht (unter 0,9 kn). Dann belegt sie die Leine am Poller.'),
+    el('li', {}, 'Steht schon jemand an Land, wirft die Person an Bord die Leine zu. Ist niemand mehr an Bord frei, wirft der Skipper.'),
+    el('li', {}, 'Dalben: Lasso im Vorbeifahren (höchstens 3 m, langsam). Die Leine läuft aus, bis du ', el('b', {}, 'belegen'), ' drückst. Boje: mit dem Bootshaken, höchstens 2 m vom Bug, fast ohne Fahrt.'),
+    el('li', {}, 'Vor- und Achterleinen gibt es für jede Seite: Nimm die Seite, an der das Land liegt. Die Springs gehen automatisch zur Landseite.'),
+    el('li', {}, 'Ist gerade niemand frei, wird die Leine ', el('i', {}, 'vorgemerkt'), '. ', el('b', {}, 'stopp'), ' bricht einen Auftrag ab, solange die Leine noch an Bord ist.'),
+    el('li', {}, el('b', {}, 'los'), ': Leinen auf Slip ↺ (um Dalben oder Poller und zurück) holt die Crew von Bord ein. An Land belegte Leinen muss jemand an Land loswerfen. Danach mit ', el('b', {}, 'an Bord'), ' zurückholen, solange das Boot noch am Kai liegt.'),
+    el('li', {}, '− / + gedrückt halten: Leine dichtholen bzw. fieren.'),
+  ));
+right.append(section('Leinen', crewHelp, linesBox), section('Crew', crewBox), section('Antrieb', boatInfo), section('Kräfte jetzt', forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
   'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
   el('br'), el('br'),
   'Eindampfen in die Vorspring: Spring belegt, langsam voraus, Ruder zum Kai – das Heck schwenkt ab. In die Achterspring: langsam zurück, der Bug schwenkt ab. Leinen auf Slip (↺) lassen sich von Bord loswerfen.',
@@ -430,14 +553,16 @@ function holdBtn(label: string, title: string, id: LineId, dir: number) {
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); hauling = { id, dir }; });
   return b;
 }
+const LINE_BTN_TITLE = 'fest: Ein freies Crewmitglied nimmt die Leine, geht damit zur Bordwand auf der Landseite und steigt über, sobald sie höchstens 1 m vom Land ist und das Boot kaum Fahrt macht. Steht schon jemand an Land, wird die Leine zugeworfen; an Dalben und Bojen mit Lasso bzw. Bootshaken. Ist gerade niemand frei, wird die Leine vorgemerkt. – los: Leine loswerfen (auf Slip von Bord, sonst von jemandem an Land).';
 function buildMooringUI() {
   linesBox.replaceChildren();
   lineRows.clear();
   for (const d of LINE_DEFS) {
     const state = el('span', { class: 'lstate' });
-    const btn = el('button', { type: 'button', class: 'mini wide' }, 'fest');
+    const btn = el('button', { type: 'button', class: 'mini wide', title: LINE_BTN_TITLE }, 'fest');
     btn.addEventListener('click', () => {
       if (mooring.lines[d.id].running) { mooring.belay(d.id); return; }
+      if (mooring.lines[d.id].busy || mooring.lines[d.id].queued) { mooring.cancel(d.id); return; }
       const msg = mooring.command(d.id, mooring.isFast(d.id) ? 'los' : 'fest');
       if (msg) showToast(msg, 'warn');
     });
@@ -449,7 +574,7 @@ function buildMooringUI() {
   crewRows.length = 0;
   mooring.crew.forEach((c, i) => {
     const status = el('span', { class: 'cstatus' });
-    const btn = el('button', { type: 'button', class: 'mini wide' }, '');
+    const btn = el('button', { type: 'button', class: 'mini wide', title: 'Ohne Leine an Land steigen (dort kann sie Leinen annehmen) bzw. wieder an Bord kommen' }, '');
     btn.addEventListener('click', () => { const msg = mooring.crewCommand(i); if (msg) showToast(msg, 'warn'); });
     crewBox.append(el('div', { class: 'crow' }, el('i', { class: 'dot', style: `background:${c.color}` }), el('b', {}, c.name), status, btn));
     crewRows.push({ status, btn });
@@ -459,16 +584,23 @@ function renderMooringUI() {
   for (const d of LINE_DEFS) {
     const l = mooring.lines[d.id], row = lineRows.get(d.id)!;
     let txt = 'lose';
-    if (l.busy) txt = 'Crew dabei …';
+    if (l.queued) txt = l.queued === 'fest' ? 'vorgemerkt – wartet auf freie Crew' : 'loswerfen vorgemerkt – wartet auf freie Crew';
+    else if (l.busy) {
+      const who = mooring.crew.find((c) => c.job && 'line' in c.job && c.job.line === d.id);
+      txt = who ? `${who.name}: ${who.status.replace(`${d.label}: `, '')}` : 'Crew dabei …';
+    }
     else if (l.att && l.running) txt = `${fmt(l.att.length)} m · läuft aus ↺`;
     else if (l.att) txt = `${fmt(l.att.length)} m · ${l.att.tension < 50 ? 'lose' : fmt(l.att.tension / 1000) + ' kN'}${l.slip ? ' ↺' : ''}`;
     else if (l.broken) txt = 'gerissen';
     row.state.textContent = txt;
+    row.state.title = txt;
     row.state.classList.toggle('fast', !!l.att);
     row.state.classList.toggle('load', !!l.att && l.att.tension > 6000);
-    row.btn.textContent = l.running ? 'belegen' : l.att ? 'los' : 'fest';
+    const stop = (l.busy || !!l.queued) && mooring.cancelable(d.id);
+    row.btn.textContent = l.running ? 'belegen' : stop ? 'stopp' : l.att ? 'los' : 'fest';
+    row.btn.title = stop ? 'Auftrag abbrechen – die Crew bleibt mit der Leine an Bord' : LINE_BTN_TITLE;
     row.state.classList.toggle('running', l.running);
-    row.btn.disabled = l.busy;
+    row.btn.disabled = l.busy && !stop;
   }
   mooring.crew.forEach((c, i) => {
     const r = crewRows[i];
@@ -504,13 +636,13 @@ function renderBoatInfo() {
 // Steuerstand unten: Gashebel und Ruder
 const helmEl = document.getElementById('helm')!;
 const helm = {
-  throttle: slider({ label: 'Gashebel', min: -1, max: 1, step: 0.05, value: 0, fmt: gearText, onInput: (v) => { input.throttle = Math.abs(v) < 0.04 ? 0 : v; } }),
+  throttle: slider({ label: 'Gashebel', min: -1, max: 1, step: 0.05, value: 0, fmt: gearText, onInput: (v) => { takeOver(); input.throttle = Math.abs(v) < 0.04 ? 0 : v; } }),
   rudder: null as unknown as ReturnType<typeof slider>,
 };
 // Regler = Stellung von Rad bzw. Pinne, rechts = nach Steuerbord. Ruderlage intern positiv = Bug nach Backbord:
 // Rad nach Stb → Bug nach Stb (Ruderlage negativ), Pinne nach Stb → Bug nach Bb (Ruderlage positiv).
 const steerSign = () => (st.steering === 'pinne' ? 1 : -1);
-function setRudderFromSlider(v: number) { input.rudder = steerSign() * rad(v); }
+function setRudderFromSlider(v: number) { takeOver(); input.rudder = steerSign() * rad(v); }
 function rudderSliderValue() { return steerSign() * deg(input.rudder); }
 function steerText(v: number) {
   if (Math.abs(v) < 0.5) return st.steering === 'pinne' ? 'Pinne mittschiffs' : 'Rad mittschiffs';
@@ -523,9 +655,9 @@ function buildRudderControl() {
   rudderCol.replaceChildren(helm.rudder.root, midBtn);
 }
 const neutralBtn = el('button', { type: 'button', class: 'ghost' }, 'Neutral');
-neutralBtn.addEventListener('click', () => { input.throttle = 0; helm.throttle.set(0); });
+neutralBtn.addEventListener('click', () => { takeOver(); input.throttle = 0; helm.throttle.set(0); });
 const midBtn = el('button', { type: 'button', class: 'ghost' }, 'Mittschiffs');
-midBtn.addEventListener('click', () => { input.rudder = 0; helm.rudder.set(0); });
+midBtn.addEventListener('click', () => { takeOver(); input.rudder = 0; helm.rudder.set(0); });
 buildRudderControl();
 helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), rudderCol);
 
@@ -589,11 +721,13 @@ function checkTask(dt: number) {
   const grade = bumps === 0 ? 'Sauber, ohne Berührung.' : `${bumps} Berührung${bumps > 1 ? 'en' : ''}, härteste ${fmt(maxBump / KN)} kn.`;
   resultBox.replaceChildren(el('b', {}, '✓ Geschafft'), el('span', {}, ` in ${fmtTime(simTime)}. ${grade}`));
   resultBox.hidden = false;
-  showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓', 'ok');
+  showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
+  if (st.task !== 'ablegen' && st.task !== 'frei') mooringView.cheers = true;
 }
 function fmtTime(s: number) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
 function renderHud() {
+  updateDemoLine();
   const cp = Math.cos(sim.psi), sp = Math.sin(sim.psi);
   const env = environment(simTime);
   const cu = env.current[0] * cp + env.current[1] * sp;
@@ -660,19 +794,27 @@ let hudT = 0;
 stage.onFrame.push((t, dt) => {
   applyKeys(dt);
   if (!st.paused) {
-    acc += dt;
+    // Zeitraffer nur in der Vorführung
+    const sdt = Math.min(dt, 0.1) * (demo.on ? demo.speed : 1);
+    acc += sdt;
     const contacts: Contact[] = [];
     while (acc >= DT) {
+      if (demo.on && lesson && !ls.done && !ls.fail) {
+        const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
+        input.throttle = o.throttle; input.rudder = o.rudder;
+      }
       lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts, mooring.attachments());
       simTime += DT;
       acc -= DT;
     }
-    if (hauling) mooring.haul(hauling.id, hauling.dir, dt);
-    mooring.update(dt);
+    if (demo.on && lesson && (ls.done || ls.fail)) { input.throttle = 0; input.rudder = 0; }
+    if (hauling) mooring.haul(hauling.id, hauling.dir, sdt);
+    mooring.update(sdt);
     for (const e of mooring.drain()) showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
     handleContacts(contacts);
-    checkTask(dt);
-    updateLesson(dt);
+    checkTask(sdt);
+    updateLesson(sdt);
+    if (demo.on) { helm.throttle.set(input.throttle); helm.rudder.set(rudderSliderValue()); }
     track.add(sim.x, sim.y);
   }
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
@@ -697,6 +839,7 @@ stage.onFrame.push((t, dt) => {
 
 // Start
 rebuildHarbor();
+syncTaskOptions();
 mooring = new Mooring(mp, harbor, st.crew);
 rebuildBoat();
 restart();
@@ -712,7 +855,7 @@ if (!intro) setPaused(false);
 
 // Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern
 (window as unknown as { __hafen: unknown }).__hafen = {
-  get sim() { return sim; }, input, st, setPaused, restart, setCam,
+  get sim() { return sim; }, input, st, setPaused, restart, setCam, mooringView, stage, demo, get ls() { return ls; },
   setTask: (t: TaskId) => { st.task = t; taskSel.set(t); harborView.setTask(harbor.tasks[t]); restart(); },
   setBoat: (id: string) => { boatSel.set(id); setBoat(findBoat(id)!); },
 };

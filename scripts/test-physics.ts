@@ -138,4 +138,61 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const trim = calibrate(b, { turn: target });
     report('Probefahrt-Abgleich', Math.abs((trim.rudder ?? 1) - 0.7) < 0.05, `Ruderfaktor ${trim.rudder} (erwartet 0,7)`);
   }
+  // Dalben trifft das Heck mittig (zwischen zwei Umrisspunkten): das Boot muss abprallen
+  {
+    const sternX = Math.min(...p.outline.map((o) => o[0]));
+    const pile = { pts: [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]] as [number, number][], closed: true, kind: 'dalbe' as const };
+    const s = initialState(-(sternX - 1.2), 0, 0); s.u = -1 * KN;
+    for (let t = 0; t < 6; t += 1 / 240) step(p, s, { throttle: 0, rudder: 0 }, calm, [pile], 1 / 240);
+    report('Dalben am Heck', s.x - -sternX > -0.1 && s.u > 0, `Heck ${(s.x + sternX).toFixed(2)} m von der Dalbenmitte, danach ${(s.u / KN).toFixed(2)} kn`);
+  }
+  // Crew-Bedienung wie im Browser geklickt: Boot 0,6 m vom Kai (Land an Bb), ohne Maschine
+  {
+    const { QUAY_Y } = await import('../src/hafen/harbor');
+    const z = h.tasks.laengsseits.zone!;
+    const scen = (crew: number, clicks: [number, (m: InstanceType<typeof Mooring>) => unknown][], T: number) => {
+      const s = initialState(z.x, QUAY_Y - b.hull.beam / 2 - 0.6, 0);
+      const m = new Mooring(p, h, crew); m.reset(h.tasks.laengsseits, s, crew);
+      let i = 0;
+      for (let t = 0; t < T; t += 1 / 60) {
+        while (i < clicks.length && t >= clicks[i][0]) clicks[i++][1](m);
+        step(p, s, { throttle: 0, rudder: 0 }, calm, h.obstacles, 1 / 60, [], m.attachments());
+        m.update(1 / 60); m.drain();
+      }
+      return m;
+    };
+    const m1 = scen(2, [[1, (m) => m.command('vor-bb', 'fest')], [1.2, (m) => m.command('achter-bb', 'fest')], [1.4, (m) => m.command('vorspring', 'fest')]], 40);
+    report('Crew: 3 Leinen, 2 Leute', m1.isFast('vor-bb') && m1.isFast('achter-bb') && m1.isFast('vorspring'), 'dritte Leine vorgemerkt und zugeworfen');
+    const m2 = scen(1, [[1, (m) => m.command('vor-bb', 'fest')], [3, (m) => m.command('achter-bb', 'fest')]], 40);
+    report('Crew: 1 Person', m2.isFast('vor-bb') && m2.isFast('achter-bb'), 'steigt mit der Vorleine über, Skipper wirft die Achterleine');
+    const m3 = scen(2, [[1, (m) => m.command('vor-bb', 'fest')], [1.5, (m) => m.command('achter-bb', 'fest')], [30, (m) => m.command('vor-bb', 'los')],
+      [30.5, (m) => m.command('achter-bb', 'los')], [40, (m) => m.crewCommand(0)], [40, (m) => m.crewCommand(1)]], 55);
+    report('Crew: los und wieder an Bord', !m3.anyFast() && m3.allAboard(), 'Leinen an Land losgeworfen, beide wieder an Bord');
+  }
+  // Echte Häfen: Box und Kai-Lücke werden erzeugt, Festmachen in der Box klappt
+  {
+    const { PLANS } = await import('../src/hafen/plans');
+    const { buildPlanHarbor } = await import('../src/hafen/planHarbor');
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    for (const cfg of PLANS) {
+      const hh = buildPlanHarbor(b, cfg);
+      const t = hh.tasks.box, z = t.zone!, c = Math.cos(z.psi), sn = Math.sin(z.psi);
+      const s = { ...t.start, x: z.x - c * 14, y: z.y - sn * 14, psi: z.psi, u: 0.5, v: 0, r: 0 };
+      const m = new Mooring(p, hh, 2); m.reset(t, s, 2);
+      m.command('achter-bb', 'fest'); m.command('achter-stb', 'fest');
+      let bow = false, ok = false;
+      for (let T = 0, held = 0; T < 90 && !ok; T += dt) {
+        const along = (s.x - z.x) * c + (s.y - z.y) * sn, lat = -(s.x - z.x) * sn + (s.y - z.y) * c;
+        const gap = (z.l - 0.8) / 2 + 0.6 - along;
+        const thr = gap < 4 ? (s.u > 0.25 ? -0.4 : gap > 0.5 ? 0.1 : 0) : 0.2;
+        step(p, s, { throttle: thr, rudder: Math.max(-0.6, Math.min(0.6, -3 * wrap(s.psi - z.psi) - 3 * s.r - 0.3 * lat)) }, calm, hh.obstacles, dt, [], m.attachments());
+        m.update(dt);
+        if (!bow && m.isFast('achter-bb') && m.isFast('achter-stb')) { bow = true; m.command('vor-bb', 'fest'); }
+        if (m.isFast('vor-bb')) { m.belay('achter-bb'); m.belay('achter-stb'); }
+        held = t.done(s) && linesDone(m, t).ok && Math.hypot(s.u, s.v) < 0.12 ? held + dt : 0;
+        ok = held > 2;
+      }
+      report(`${cfg.name}: Box`, ok && hh.available.includes('laengsseits'), `${hh.neighbors.length} Nachbarboote, ${hh.piles.length} Dalben, Box ${ok ? 'fest' : 'NICHT fest'}`);
+    }
+  }
 }

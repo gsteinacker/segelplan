@@ -4,6 +4,7 @@ import { buildRig, DEFAULT_TRIMS } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
 import { buildHull } from './hull';
 import { RigView, disposeGroup } from './rigView';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Harbor, Task } from '../hafen/harbor';
 
 // Darstellung des Hafens. Weltkoordinaten der Simulation (x Ost, y Nord) → Three.js (X, −Z).
@@ -85,8 +86,9 @@ export class HarborView {
         this.group.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#5e4a33', transparent: true, opacity: 0.5 })));
       }
     }
+    if (h.areas.length) this.buildAreas(h);
     // Fenderleiste an der Kaikante (schwarzer Gummi)
-    {
+    if (h.blocks.length) {
       const kai = h.blocks[0];
       const m = new THREE.Mesh(new THREE.BoxGeometry(kai.x1 - kai.x0, 0.3, 0.15), fender);
       m.position.set((kai.x0 + kai.x1) / 2, 0.7, -kai.y0 + 0.08);
@@ -94,13 +96,42 @@ export class HarborView {
     }
     // Poller auf dem Kai
     const bollardMat = new THREE.MeshStandardMaterial({ color: '#2a2d33', metalness: 0.4, roughness: 0.5 });
-    for (let x = -60; x <= 60; x += 6) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);
-      p.position.set(x, 1.55, -(h.blocks[0].y0 + 0.6));
-      this.group.add(p);
+    if (h.blocks.length) {
+      for (let x = -60; x <= 60; x += 6) {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);
+        p.position.set(x, 1.55, -(h.blocks[0].y0 + 0.6));
+        this.group.add(p);
+      }
+    } else {
+      for (const pt of h.points) {
+        if (pt.kind !== 'poller') continue;
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);
+        p.position.set(pt.x, pt.z - 0.05, -pt.y);
+        this.group.add(p);
+      }
+    }
+    // Klampen auf Stegen (und auf dem Päckchen-Nachbarn): Fuß mit zwei Hörnern, längs zur Kante
+    const cleats = h.points.filter((pt) => pt.kind === 'klampe');
+    if (cleats.length) {
+      const base = new THREE.BoxGeometry(0.16, 0.05, 0.06); base.translate(0, 0.025, 0);
+      const horn = new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8); horn.rotateZ(Math.PI / 2); horn.translate(0, 0.075, 0);
+      const posts = [-0.05, 0.05].map((x) => { const g = new THREE.CylinderGeometry(0.02, 0.026, 0.06, 8); g.translate(x, 0.05, 0); return g; });
+      const geo = mergeGeometries([base, horn, ...posts]);
+      [base, horn, ...posts].forEach((g) => g.dispose());
+      const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: '#b8bec6', metalness: 0.7, roughness: 0.35 }), cleats.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+      cleats.forEach((pt, i) => {
+        // z der Klampe ist die Leinenhöhe (Oberkante); der Fuß steht 0,12 m tiefer auf dem Deck
+        q.setFromAxisAngle(up, pt.dir ?? 0);
+        m4.compose(new THREE.Vector3(pt.x, pt.z - 0.12, -pt.y), q, one);
+        mesh.setMatrixAt(i, m4);
+      });
+      mesh.castShadow = true;
+      this.group.add(mesh);
     }
     // Gebäude: Wände und flaches Satteldach
     for (const b of h.buildings) {
+      if (b.pts) continue; // echte Umrisse: in buildAreas
       const w = b.x1 - b.x0, d = b.y1 - b.y0, top = 1.36;
       const wall = new THREE.Mesh(new THREE.BoxGeometry(w, b.h, d), new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.9 }));
       wall.position.set(b.x0 + w / 2, top + b.h / 2, -(b.y0 + d / 2));
@@ -145,6 +176,67 @@ export class HarborView {
     for (const n of h.neighbors) {
       const g = buildMooredBoat(n.boat);
       placeBoat(g, n.x, n.y, n.psi);
+      this.group.add(g);
+    }
+  }
+
+  /** Echter Hafen: Flächen aus dem Plan hochziehen, Gebäude mit Flachdach, Seezeichen */
+  private buildAreas(h: Harbor) {
+    const extrude = (pts: [number, number][], bottom: number, top: number) => {
+      const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, bottom, 0);
+      return g;
+    };
+    const mats = {
+      land: new THREE.MeshStandardMaterial({ color: '#a29d92', roughness: 0.92 }),
+      mole: new THREE.MeshStandardMaterial({ color: '#7d7a74', roughness: 0.95 }),
+      steg: new THREE.MeshStandardMaterial({ color: '#8a6a45', roughness: 0.8 }),
+    };
+    const groups: Record<string, THREE.BufferGeometry[]> = { land: [], mole: [], steg: [] };
+    for (const a of h.areas) groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
+    for (const [k, gs] of Object.entries(groups)) {
+      if (!gs.length) continue;
+      const m = new THREE.Mesh(mergeGeometries(gs), mats[k as keyof typeof mats]);
+      m.receiveShadow = true; m.castShadow = k !== 'land';
+      this.group.add(m);
+      gs.forEach((g) => g.dispose());
+    }
+    // Gebäude: Wände in Farbe, Flachdach dunkler (je Farbe eine zusammengefasste Geometrie)
+    const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; roof: string }>();
+    for (const b of h.buildings) {
+      if (!b.pts) continue;
+      const e = byColor.get(b.color) ?? { walls: [], roofs: [], roof: b.roof };
+      e.walls.push(extrude(b.pts, 1.3, b.h - 0.25));
+      e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
+      byColor.set(b.color, e);
+    }
+    for (const [color, e] of byColor) {
+      const w = new THREE.Mesh(mergeGeometries(e.walls), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+      const r = new THREE.Mesh(mergeGeometries(e.roofs), new THREE.MeshStandardMaterial({ color: e.roof, roughness: 0.7 }));
+      w.castShadow = r.castShadow = true; w.receiveShadow = true;
+      this.group.add(w, r);
+      [...e.walls, ...e.roofs].forEach((g) => g.dispose());
+    }
+    // Seezeichen: rote Tonne (Zylinder), grüne Spitztonne (Kegel), Baken als Stange mit Toppzeichen
+    for (const m of h.marks) {
+      const col = m.kind.includes('rot') ? '#d12b22' : m.kind.includes('gruen') ? '#1d8a3a' : m.kind.includes('gelb') ? '#e8c31c' : '#dddddd';
+      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 });
+      const g = new THREE.Group();
+      if (m.kind.startsWith('bake')) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4, 8), new THREE.MeshStandardMaterial({ color: '#3a3a3a' }));
+        pole.position.y = 1.5;
+        const top = new THREE.Mesh(m.kind.includes('gruen') ? new THREE.ConeGeometry(0.35, 0.6, 12) : new THREE.CylinderGeometry(0.3, 0.3, 0.6, 12), mat);
+        top.position.y = 3.7;
+        g.add(pole, top);
+      } else {
+        const body = new THREE.Mesh(m.kind.includes('gruen') ? new THREE.ConeGeometry(0.6, 1.6, 16) : new THREE.CylinderGeometry(0.5, 0.55, 1.4, 16), mat);
+        body.position.y = 0.6;
+        body.castShadow = true;
+        g.add(body);
+      }
+      g.position.set(m.x, 0, -m.y);
       this.group.add(g);
     }
   }

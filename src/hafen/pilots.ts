@@ -1,0 +1,184 @@
+import { KN, RUDDER_MAX as R } from '../physics/maneuver';
+import { runTrial } from '../physics/trials';
+import { linesDone } from './crew';
+import { QUAY_Y, STEG_X } from './harbor';
+import type { LessonApi } from './lessons';
+
+// Autopiloten für die Vorführungen: je Lektion einer. Sie fahren das Manöver so, wie es die
+// Schritte der Lektion beschreiben – mit Gashebel, Ruder und Kommandos an die Crew – damit man
+// zusehen und es danach selbst nachfahren kann. Aufgerufen in jedem Physikschritt.
+
+export interface PilotOut { throttle: number; rudder: number }
+/** step: aktueller Lektionsschritt, mem: Gedächtnis des Piloten, dt: Zeitschritt */
+export type Pilot = (a: LessonApi, step: number, mem: Record<string, any>, dt: number) => PilotOut;
+
+const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const STOP: PilotOut = { throttle: 0, rudder: 0 };
+
+/** Wegpunktsteuerung voraus: Kurs auf (tx,ty), Fahrt vt (kn); psi erzwingt einen Kurs */
+function goTo(a: LessonApi, tx: number, ty: number, vt: number, psi?: number, kick = false): PilotOut {
+  const want = psi ?? Math.atan2(ty - a.sim.y, tx - a.sim.x);
+  const err = wrap(want - a.sim.psi);
+  let throttle = clamp(0.25 + 1.2 * (vt * KN - a.sim.u), 1);
+  // Gasstoß bei hart gelegtem Ruder: Der Schraubenstrahl dreht das Boot auch bei wenig Fahrt
+  if (kick && Math.abs(err) > 0.4) throttle = Math.max(throttle, 0.6);
+  return { throttle, rudder: clamp(2.5 * err - 6 * a.sim.r, R) };
+}
+/** Linie durch (lx,ly) mit Richtung psi folgen: Zielpunkt etwa eine Bootslänge voraus auf der Linie (weiches Einschwenken) */
+function follow(a: LessonApi, lx: number, ly: number, psi: number, vt: number, kick = true): PilotOut {
+  const c = Math.cos(psi), s = Math.sin(psi);
+  const along = (a.sim.x - lx) * c + (a.sim.y - ly) * s + Math.max(7, a.p.loa * 0.8);
+  return goTo(a, lx + c * along, ly + s * along, vt, undefined, kick);
+}
+const near = (a: LessonApi, x: number, y: number, d: number) => Math.hypot(a.sim.x - x, a.sim.y - y) < d;
+/** Wegpunkte nacheinander abfahren; true, solange noch einer offen ist */
+function route(a: LessonApi, mem: Record<string, any>, wps: [number, number, number][], out: { v?: PilotOut }) {
+  mem.wp ??= 0;
+  if (mem.wp >= wps.length) return false;
+  const [x, y, v] = wps[mem.wp];
+  // erreicht: nah dran – oder dicht vorbei und es wird wieder weiter (nicht um den Punkt kreisen)
+  const d = Math.hypot(a.sim.x - x, a.sim.y - y);
+  mem.dmin = Math.min(mem.dmin ?? Infinity, d);
+  if (d < 4 || (mem.dmin < 10 && d > mem.dmin + 0.5)) { mem.wp++; mem.dmin = Infinity; }
+  out.v = goTo(a, x, y, v);
+  return true;
+}
+/** alle k Sekunden etwas tun (Kommandos wiederholen, falls die Crew noch nicht konnte) */
+function every(mem: Record<string, any>, key: string, k: number, dt: number) {
+  mem[key] = (mem[key] ?? 0) + dt;
+  if (mem[key] < k) return false;
+  mem[key] = 0;
+  return true;
+}
+
+export const PILOTS: Record<string, Pilot> = {
+  radeffekt: (a, s) =>
+    s === 0 ? { throttle: -0.5, rudder: 0 }
+      : s === 1 ? { throttle: -1, rudder: -0.6 * a.p.hand }
+        : { throttle: Math.max(0, clamp(-a.sim.u * 3, 0.8)), rudder: 0 },
+
+  aufstoppen: (a, _s, mem) => {
+    const bowY = a.sim.y + Math.sin(a.sim.psi) * a.p.loa / 2;
+    mem.stop4 ??= runTrial(a.p, 'stop');
+    if (!mem.rev && bowY > -12.8 - mem.stop4 * Math.pow(a.sim.u / (4 * KN), 1.6)) mem.rev = true;
+    if (mem.rev) return { throttle: a.sim.u > 0.15 ? -1 : clamp(-a.sim.u * 4, 1), rudder: 0 };
+    return { throttle: 0.55, rudder: clamp(-2 * wrap(a.sim.psi - Math.PI / 2), R) };
+  },
+
+  teller: (a, _s, mem) => {
+    mem.ph ??= 0;
+    if (mem.ph === 0 && a.sim.u > 0.3) mem.ph = 1;
+    if (mem.ph === 1 && a.sim.u < -0.15) mem.ph = 0;
+    return { throttle: mem.ph === 0 ? 1 : -1, rudder: -R * a.p.hand };
+  },
+
+  vorspring: (a, s) => {
+    const m = a.mooring;
+    if (s === 0) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); return STOP; }
+    if (s === 1) { m.command('achterspring', 'los'); return STOP; }
+    if (s === 2) return { throttle: 0.35, rudder: -0.5 };
+    if (m.isFast('vorspring')) { m.command('vorspring', 'los'); return STOP; }
+    return { throttle: -0.6, rudder: 0 };
+  },
+
+  achterspring: (a, s) => {
+    const m = a.mooring;
+    if (s === 0) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); return STOP; }
+    if (s === 1) { m.command('vorspring', 'los'); return STOP; }
+    if (s === 2) return { throttle: -1, rudder: 0 };
+    if (m.isFast('achterspring')) { m.command('achterspring', 'los'); return STOP; }
+    return { throttle: 0.5, rudder: 0.2 };
+  },
+
+  ablandig: (a, s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!;
+    // Anlaufpunkt mit Abstand zum Heck des hinteren Nachbarn
+    mem.wp ??= 0;
+    if (mem.wp === 0) { if (near(a, z.x - 18, QUAY_Y - 14, 4)) mem.wp = 1; return goTo(a, z.x - 18, QUAY_Y - 14, 2.5); }
+    if (s === 0) {
+      if (!mem.cmd) { mem.cmd = true; m.command('vorspring', 'fest'); }
+      const d = Math.hypot(z.x + 2 - a.sim.x, QUAY_Y - 1 - a.sim.y);
+      return goTo(a, z.x + 2, QUAY_Y - 1, Math.min(1.5, 0.1 * d));
+    }
+    if (s === 1) return goTo(a, a.sim.x + 6, QUAY_Y + 1, 0.3);
+    // langsam einkuppeln, damit der Bug sanft in den Fender drückt
+    if (s === 2) { mem.ramp = Math.min(1, (mem.ramp ?? 0) + dt / 4); return { throttle: 0.1 + 0.3 * mem.ramp, rudder: -R }; }
+    if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as const) if (!m.isFast(id)) m.command(id, 'fest');
+    return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.4, rudder: clamp(-R + 4 * wrap(-a.sim.psi) * R, R) };
+  },
+
+  'box-seitenwind': (a, _s, mem) => {
+    const m = a.mooring, z = a.harbor.tasks.box.zone!, pileX = a.harbor.piles[0].x;
+    const o: { v?: PilotOut } = {};
+    // durchs Westbecken im weiten Bogen nach Norden, dann auf der Linie der Box nach Osten
+    if (route(a, mem, [[-12, -10, 2.5], [-38, -6, 2.5], [-50, -1, 2], [-53, 6, 1.8]], o)) return o.v!;
+    if (a.sim.x < pileX - 9) return follow(a, pileX - 10, z.y - 1.4, 0, 1.5);
+    if (!mem.c) { mem.c = true; m.command('achter-stb', 'fest'); m.command('achter-bb', 'fest'); }
+    const gap = STEG_X - (a.sim.x + Math.cos(a.sim.psi) * a.p.loa / 2);
+    if (gap < 2.5 && !mem.v) { mem.v = true; m.command('vor-stb', 'fest'); }
+    if (m.isFast('vor-stb') || m.isFast('vor-bb')) { m.belay('achter-stb'); m.belay('achter-bb'); return STOP; }
+    // Luv (Süd) vorhalten: Ziel etwas nach Luv versetzt
+    // zwischen den Dalben langsam, Bug gegen den Wind (Süd) vorhalten
+    const g = goTo(a, STEG_X + 4, z.y - 0.9 + 1.5 * (z.y - a.sim.y), gap < 3 ? 0.4 : 0.8);
+    if (gap < 3 && a.sim.u > 0.3) g.throttle = -0.5;
+    return g;
+  },
+
+  'box-rueckwaerts': (a, _s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.box.zone!;
+    if (!mem.c) { mem.c = true; m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest'); }
+    const gap = STEG_X - (a.sim.x - Math.cos(a.sim.psi) * a.p.loa / 2);
+    const e = wrap(Math.PI - clamp(0.12 * (a.sim.y - z.y), 0.5) - a.sim.psi);
+    const rud = a.sim.u < -0.3 ? clamp(-3 * e + 6 * a.sim.r, R) : 0;
+    const vt = gap > 4 ? 1.3 : gap > 1.5 ? 0.6 : 0;
+    let thr = clamp(-0.3 + 1.2 * (-vt * KN - a.sim.u), 1);
+    if (gap < 1.5) {
+      thr = a.sim.u < -0.25 ? 0.6 : -0.12;
+      if (every(mem, 'k', 2, dt) && !m.isFast('achter-bb')) m.command('achter-bb', 'fest');
+      if (m.isFast('vor-bb') && m.isFast('vor-stb')) { m.belay('vor-bb'); m.belay('vor-stb'); }
+      if (m.isFast('achter-bb')) thr = 0;
+    }
+    return { throttle: thr, rudder: rud };
+  },
+
+  boje: (a, _s, mem) => {
+    const m = a.mooring, bz = a.harbor.buoys.find((x) => x.free)!;
+    // Anlauf gegen den Wind: erst 25 m in Lee der Boje, dann auf der Windlinie genau auf sie zu
+    const up = mem.windFrom as number, ux = Math.cos(up), uy = Math.sin(up);
+    // Anlaufpunkt schräg in Lee (auf der Seite, von der man kommt), von dort im Bogen auf die Windlinie
+    if (mem.side == null) { const nx = -uy, ny = ux; mem.side = (a.sim.x - bz.x) * nx + (a.sim.y - bz.y) * ny > 0 ? 1 : -1; }
+    const ax = bz.x - ux * 16 - uy * 12 * mem.side, ay = bz.y - uy * 16 + ux * 12 * mem.side;
+    mem.wp ??= 0;
+    if (mem.wp === 0) { if (near(a, ax, ay, 6)) mem.wp = 1; return goTo(a, ax, ay, 2.5); }
+    if (!mem.c) { mem.c = true; m.command('vor-stb', 'fest'); }
+    if (m.isFast('vor-stb')) return STOP;
+    // von der Bugklampe aus gemessen, dort steht die Crew mit dem Haken (beim Schoner weit hinter dem Klüverbaum)
+    const [bowX, bowY] = m.toWorld(...m.cleat(m.lines['vor-stb']));
+    const d = (bz.x - bowX) * ux + (bz.y - bowY) * uy; // Abstand Klampe–Boje entlang der Windlinie
+    // Fehlanlauf: nah an der Boje, aber quer zum Wind oder seitlich daneben – neue Runde
+    const off = Math.abs(-(bz.x - bowX) * uy + (bz.y - bowY) * ux);
+    if (d < 6 && (Math.abs(wrap(up - a.sim.psi)) > 0.6 || off > 3 || d < -1)) { mem.wp = 0; mem.c = false; m.command('vor-stb', 'los'); return goTo(a, ax, ay, 2); }
+    const g = follow(a, bz.x, bz.y, up, Math.min(1.5, 0.15 * Math.max(0, d - 0.5)), d > 5);
+    if (d < 4 && a.sim.u > 0.3) g.throttle = -0.6;
+    return g;
+  },
+
+  paeckchen: (a, _s, mem, dt) => {
+    const m = a.mooring, t = a.harbor.tasks.paeckchen, z = t.zone!;
+    const o: { v?: PilotOut } = {};
+    // durchs Becken westlich der Boxen nach Norden, dann auf der Päckchenlinie einschwenken
+    if (route(a, mem, [[-28, -10, 2.5], [-38, -2, 2.2], [-40, z.y - 18, 1.8]], o)) return o.v!;
+    if (!mem.c) { mem.c = true; m.command('achter-stb', 'fest'); m.command('vor-stb', 'fest'); }
+    if (linesDone(m, t).ok) return STOP;
+    const d = a.sim.x - z.x;
+    // Vor- und Achterleine fest: auskuppeln, die Leinen halten das Boot am Nachbarn
+    const held = (m.isFast('vor-stb') || m.isFast('vor-bb')) && (m.isFast('achter-stb') || m.isFast('achter-bb'));
+    const g = follow(a, z.x, z.y + 0.15, z.psi, d > 8 ? 1.5 : 0.18 * Math.max(0, d), d > 5);
+    if (d < 2 && a.sim.u > 0.2) g.throttle = -0.5;
+    if (every(mem, 'k', 3, dt)) for (const id of ['vor-stb', 'achter-stb', 'vorspring'] as const) {
+      if (!m.isFast(id) && (id !== 'vorspring' || Math.abs(d) < 3)) m.command(id, 'fest');
+    }
+    return held ? STOP : g;
+  },
+};

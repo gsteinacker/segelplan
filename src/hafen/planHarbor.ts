@@ -1,0 +1,329 @@
+import type { BoatPreset } from '../model/types';
+import { findBoat } from '../model/boats';
+import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
+import type { Shelter } from '../physics/shelter';
+import type { Area, Harbor, LineId, Neighbor, Pile, ShorePoint, Task, TaskId } from './harbor';
+import type { PlanConfig } from './plans';
+
+// Echter Hafen aus einem Plan (OpenStreetMap-Umrisse): Land, Molen und Stege als Hindernisse und
+// begehbares Land, Gebäude als Windschutz. Liegeplätze werden erzeugt: Boxen mit Dalben an den
+// Stegen (soweit Platz ist), am Kai eine Lücke zwischen zwei Booten mit Pollern.
+
+type P = [number, number];
+const rad = (d: number) => (d * Math.PI) / 180;
+
+function pip(pts: P[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** Abstand Punkt–Strecke und Fußpunkt-Parameter */
+function segDist(px: number, py: number, [ax, ay]: P, [bx, by]: P): { d: number; t: number } {
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+  return { d: Math.hypot(px - ax - t * dx, py - ay - t * dy), t };
+}
+function polyDist(pts: P[], x: number, y: number): number {
+  if (pip(pts, x, y)) return 0;
+  let d = Infinity;
+  for (let i = 0; i < pts.length; i++) d = Math.min(d, segDist(x, y, pts[i], pts[(i + 1) % pts.length]).d);
+  return d;
+}
+/** Rechteck um (cx, cy) mit Länge l in Richtung psi und Breite w */
+function orientedRect(cx: number, cy: number, psi: number, l: number, w: number): P[] {
+  const c = Math.cos(psi), s = Math.sin(psi);
+  return ([[l / 2, w / 2], [-l / 2, w / 2], [-l / 2, -w / 2], [l / 2, -w / 2]] as P[]).map(([a, b]) => [cx + a * c - b * s, cy + a * s + b * c]);
+}
+function boatPoly(b: BoatPreset, x: number, y: number, psi: number): P[] {
+  const L = b.hull.loa / 2, B = b.hull.beam / 2;
+  const local: P[] = [[L, 0], [L * 0.55, B * 0.85], [0, B], [-L * 0.8, B * 0.92], [-L, B * 0.7], [-L, -B * 0.7], [-L * 0.8, -B * 0.92], [0, -B], [L * 0.55, -B * 0.85]];
+  const c = Math.cos(psi), s = Math.sin(psi);
+  return local.map(([a, bb]) => [x + a * c - bb * s, y + a * s + bb * c]);
+}
+/** einfacher Pseudozufall je Platz (stabil, damit der Hafen immer gleich aussieht) */
+function hash(i: number, j: number): number {
+  const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+const BUILDING_COLORS: [string, string][] = [
+  ['#e4c35a', '#8b2f24'], ['#b8452f', '#3f3a38'], ['#efe8d8', '#2f3a44'],
+  ['#d97f3b', '#4a3b30'], ['#f2f0ea', '#a33a2c'], ['#8fa7b8', '#3b4650'],
+];
+
+export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
+  const D = cfg.data;
+  const loa = own.hull.loa, beam = own.hull.beam;
+  const obstacles: Obstacle[] = [];
+  const land: Obstacle[] = [];
+  const areas: Area[] = [];
+  const shelters: Shelter[] = [];
+  const points: ShorePoint[] = [];
+  const solids: P[][] = []; // alles Feste, für die Platzsuche
+
+  const bboxOf = (pts: P[]) => ({
+    x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])),
+    y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])),
+  });
+  const addSolid = (pts: P[], kind: Area['kind'], top: number, shelterH: number) => {
+    const o: Obstacle = { pts, closed: true, kind: kind === 'steg' ? 'steg' : 'kai' };
+    obstacles.push(o); land.push(o); solids.push(pts);
+    areas.push({ kind, pts, top });
+    if (shelterH > 0) shelters.push({ ...bboxOf(pts), h: shelterH, pts });
+  };
+  for (const pts of D.land) addSolid(pts, 'land', 1.3, 1.3);
+  for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h);
+
+  // Stege: Linien mit Breite → Rechtecke je Abschnitt; Klampen an beiden Kanten
+  interface PierLine { line: P[]; w: number; h: number }
+  const pierLines: PierLine[] = [];
+  for (const p of D.piers) {
+    if ('pts' in p) { addSolid(p.pts, 'steg', p.h, 0); continue; }
+    pierLines.push(p);
+    for (let i = 0; i + 1 < p.line.length; i++) {
+      const [ax, ay] = p.line[i], [bx, by] = p.line[i + 1];
+      const L = Math.hypot(bx - ax, by - ay); if (L < 0.3) continue;
+      const psi = Math.atan2(by - ay, bx - ax);
+      addSolid(orientedRect((ax + bx) / 2, (ay + by) / 2, psi, L + (i + 2 < p.line.length ? p.w : 0), p.w), 'steg', p.h, 0);
+      const ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux;
+      for (let s = 1; s < L - 0.5; s += 2.5) for (const side of [1, -1]) {
+        points.push({ x: ax + ux * s + nx * side * (p.w / 2 - 0.15), y: ay + uy * s + ny * side * (p.w / 2 - 0.15), z: p.h + 0.12, kind: 'klampe', dir: psi });
+      }
+    }
+  }
+  // Seezeichen: Tonnen sind Hindernisse (kleine Kreise)
+  for (const m of D.marks) {
+    const r = m.kind.startsWith('bake') ? 0.25 : 0.6;
+    obstacles.push({ pts: orientedRect(m.x, m.y, 0, 2 * r, 2 * r), closed: true, kind: 'boje' });
+  }
+  // Gebäude (stehen auf dem Kai: Windschutz bis Oberkante über Wasser)
+  const buildings: Harbor['buildings'] = D.buildings.map((b) => {
+    const [color, roof] = BUILDING_COLORS[b.c % BUILDING_COLORS.length];
+    return { ...bboxOf(b.pts), pts: b.pts, h: b.h + 1.3, color, roof };
+  });
+  shelters.push(...buildings);
+
+  const solidBoxes = () => solids.map((pts) => ({ pts, ...bboxOf(pts) }));
+  let sb = solidBoxes();
+  const solidNear = (x: number, y: number, margin: number) => {
+    if (sb.length !== solids.length) sb = solidBoxes();
+    return sb.some((q) => x > q.x0 - margin && x < q.x1 + margin && y > q.y0 - margin && y < q.y1 + margin && polyDist(q.pts, x, y) < margin);
+  };
+  const piles: Pile[] = [];
+  for (const [x, y] of D.piles) {
+    piles.push({ x, y });
+    obstacles.push({ pts: orientedRect(x, y, 0, 0.4, 0.4), closed: true, kind: 'dalbe' });
+    points.push({ x, y, z: 1.2, kind: 'dalbe' });
+  }
+
+  // ── Kai-Lücke: nächste Kante zum vorgegebenen Punkt ───────────────────
+  let quay: { a: P; b: P; foot: P; d: P; n: P; top: number } | null = null;
+  {
+    let best = Infinity;
+    for (const ar of areas) {
+      const pts = ar.pts;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        const { d, t } = segDist(cfg.quay[0], cfg.quay[1], a, b);
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (d >= best || L < 6) continue;
+        const dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L;
+        const foot: P = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+        // Normale zur Wasserseite
+        let n: P = [-dy, dx];
+        if (pip(pts, foot[0] + n[0] * 0.5, foot[1] + n[1] * 0.5)) n = [dy, -dx];
+        best = d; quay = { a, b, foot, d: [dx, dy], n, top: ar.top };
+      }
+    }
+  }
+  const gap = 1.6 * loa;
+  let berth: { x: number; y: number; psi: number; rect: P[] } | null = null;
+  if (quay) {
+    const q = quay;
+    const off = beam / 2 + 0.35;
+    berth = { x: q.foot[0] + q.n[0] * off, y: q.foot[1] + q.n[1] * off, psi: Math.atan2(q.d[1], q.d[0]), rect: [] };
+    berth.rect = orientedRect(berth.x, berth.y, berth.psi, gap + 12, beam + 4);
+    // Poller hinter der Kante
+    for (let s = -30; s <= 30; s += 4) {
+      const x = q.foot[0] + q.d[0] * s - q.n[0] * 0.6, y = q.foot[1] + q.d[1] * s - q.n[1] * 0.6;
+      if (areas.some((a) => a.kind !== 'steg' && pip(a.pts, x, y)) || q.top < 1.2) points.push({ x, y, z: q.top + 0.3, kind: 'poller' });
+    }
+  }
+  const inBerth = (x: number, y: number) => !!berth && pip(berth.rect, x, y);
+
+  // ── Boxen an den Stegen ──────────────────────────────────────────────
+  const boxW = Math.max(3.9, beam + 1.1), boxL = Math.max(11, loa + 1.5);
+  interface Box { cx: number; cy: number; psi: number; pierX: number; pierY: number; pile: [P, P]; slot: number; pier: number; side: number; rect: P[] }
+  const boxes: Box[] = [];
+  const boxRects: P[][] = [];
+  // Liegt eine Stelle im geschützten Hafen? Strahlen in 16 Richtungen: mindestens 11 treffen
+  // innerhalb von 150 m auf Land, Mole oder Steg (sonst offene See – dort keine Boxen)
+  const edges: [P, P][] = [];
+  for (const ar of areas) for (let i = 0; i < ar.pts.length; i++) edges.push([ar.pts[i], ar.pts[(i + 1) % ar.pts.length]]);
+  const sheltered = (x: number, y: number) => {
+    let hits = 0;
+    for (let k = 0; k < 16; k++) {
+      const dx = Math.cos((k * Math.PI) / 8), dy = Math.sin((k * Math.PI) / 8);
+      for (const [[ax, ay], [bx, by]] of edges) {
+        const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((ax - x) * ey - (ay - y) * ex) / den, u = ((ax - x) * dy - (ay - y) * dx) / den;
+        if (t > 0 && t < 150 && u >= 0 && u <= 1) { hits++; break; }
+      }
+    }
+    return hits >= 11;
+  };
+  pierLines.forEach((p, pi) => {
+    // vom Land aus nach außen
+    const d0 = Math.min(...D.land.map((l) => polyDist(l, ...p.line[0])));
+    const d1 = Math.min(...D.land.map((l) => polyDist(l, ...p.line[p.line.length - 1])));
+    const line = d1 < d0 ? [...p.line].reverse() : p.line;
+    let slot = 0;
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [ax, ay] = line[i], [bx, by] = line[i + 1];
+      const L = Math.hypot(bx - ax, by - ay); if (L < boxW + 2) continue;
+      const ux = (bx - ax) / L, uy = (by - ay) / L;
+      for (const side of [1, -1]) {
+        const nx = -uy * side, ny = ux * side;
+        if (!sheltered((ax + bx) / 2 + nx * (p.w / 2 + boxL + 3), (ay + by) / 2 + ny * (p.w / 2 + boxL + 3))) { slot += Math.floor(L / boxW); continue; }
+        for (let s = 3; s + boxW < L - 1; s += boxW, slot++) {
+          const ex = ax + ux * (s + boxW / 2) + nx * p.w / 2, ey = ay + uy * (s + boxW / 2) + ny * p.w / 2;
+          const cx = ex + nx * boxL / 2, cy = ey + ny * boxL / 2;
+          const psi = Math.atan2(-ny, -nx); // Bug zum Steg
+          const rect = orientedRect(cx, cy, psi, boxL - 0.4, boxW - 0.3);
+          const pile: [P, P] = [
+            [ex + nx * boxL + ux * boxW / 2, ey + ny * boxL + uy * boxW / 2],
+            [ex + nx * boxL - ux * boxW / 2, ey + ny * boxL - uy * boxW / 2],
+          ];
+          // Prüffläche ohne den Streifen direkt am eigenen Steg
+          // dicht abgetastet, damit auch schmale Molen nicht zwischen zwei Prüfpunkte fallen
+          const probe: P[] = [...pile];
+          for (let a = 1.0; a <= boxL; a += 1.5) for (const b of [-0.45, 0, 0.45]) {
+            probe.push([ex + nx * a + ux * b * boxW, ey + ny * a + uy * b * boxW]);
+          }
+          if (probe.some(([x, y]) => solidNear(x, y, 0.25) || inBerth(x, y))) continue;
+          if (pile.some(([x, y]) => solidNear(x, y, 1.0))) continue;
+          if (probe.some(([x, y]) => boxRects.some((r) => pip(r, x, y)))) continue;
+          // Fahrwasser vor den Dalben frei halten (mindestens 14 m bis zu Land, Steg oder anderer Box)
+          const fx = ex + nx * (boxL + 7), fy = ey + ny * (boxL + 7);
+          if (solidNear(fx, fy, 6) || boxRects.some((r) => polyDist(r, fx, fy) < 6)) continue;
+          boxRects.push(orientedRect(cx, cy, psi, boxL + 0.2, boxW));
+          boxes.push({ cx, cy, psi, pierX: ex, pierY: ey, pile, slot, pier: pi, side, rect });
+        }
+      }
+    }
+  });
+  // Ziel-Box: die nächste zur Vorgabe
+  let target: Box | null = null;
+  {
+    let bd = Infinity;
+    for (const b of boxes) { const d = Math.hypot(b.cx - cfg.box[0], b.cy - cfg.box[1]); if (d < bd) { bd = d; target = b; } }
+  }
+  // Dalben (doppelte zusammenfassen)
+  for (const b of boxes) for (const [x, y] of b.pile) {
+    if (piles.some((q) => Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
+    piles.push({ x, y });
+    obstacles.push({ pts: orientedRect(x, y, 0, 0.4, 0.4), closed: true, kind: 'dalbe' });
+    points.push({ x, y, z: 1.2, kind: 'dalbe' });
+  }
+
+  // ── Nachbarboote ────────────────────────────────────────────────────
+  const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'fellowship28', 'performance36', 'cruiser2022', 'vindo50ketch']
+    .map((id) => findBoat(id)!).filter((b) => b && b.id !== own.id);
+  const neighbors: Neighbor[] = [];
+  boxes.forEach((b, i) => {
+    if (b === target) return;
+    const adjacent = target && b.pier === target.pier && b.side === target.side && Math.abs(b.slot - target.slot) === 1;
+    if (!adjacent && hash(i, b.pier) > 0.68) return;
+    const nb = fleet[Math.floor(hash(b.pier, i) * fleet.length)];
+    if (nb.hull.beam > boxW - 0.5 || nb.hull.loa > boxL - 0.8) return;
+    const off = 0.6 + nb.hull.loa / 2;
+    neighbors.push({ boat: nb, x: b.pierX - Math.cos(b.psi) * off, y: b.pierY - Math.sin(b.psi) * off, psi: b.psi });
+  });
+  if (berth) {
+    const nbs = [findBoat('hr352')!, findBoat('cruiser2005')!].map((b) => (b.id === own.id ? findBoat('contessa32')! : b));
+    nbs.forEach((nb, k) => {
+      const sgn = k === 0 ? -1 : 1;
+      const along = sgn * (gap / 2 + nb.hull.loa / 2);
+      const off = nb.hull.beam / 2 + 0.35;
+      const x = quay!.foot[0] + quay!.d[0] * along + quay!.n[0] * off, y = quay!.foot[1] + quay!.d[1] * along + quay!.n[1] * off;
+      const poly = boatPoly(nb, x, y, berth!.psi);
+      if (poly.some(([px, py]) => solidNear(px, py, 0.1))) return;
+      neighbors.push({ boat: nb, x, y, psi: k === 0 ? berth!.psi : berth!.psi + Math.PI });
+    });
+  }
+  for (const n of neighbors) {
+    const poly = boatPoly(n.boat, n.x, n.y, n.psi);
+    obstacles.push({ pts: poly, closed: true, kind: 'boot' });
+    shelters.push({ ...bboxOf(poly), h: 1.6, pts: poly });
+  }
+
+  // ── Aufgaben ───────────────────────────────────────────────────────
+  const start = initialState(cfg.start.x, cfg.start.y, rad(cfg.start.psiDeg));
+  const tasks = {} as Record<TaskId, Task>;
+  const available: TaskId[] = [];
+  const frei: Task = {
+    id: 'frei', title: 'Freies Fahren',
+    text: `Freies Fahren in ${cfg.name}. Die Umrisse von Kai, Molen und Stegen stammen aus OpenStreetMap, Boxen und Nachbarboote sind erzeugt.`,
+    start, done: () => false, stop: false,
+  };
+  if (berth) {
+    const b = berth;
+    const c = Math.cos(b.psi), s = Math.sin(b.psi);
+    const local = (st: ManeuverState) => [(st.x - b.x) * c + (st.y - b.y) * s, -(st.x - b.x) * s + (st.y - b.y) * c];
+    tasks.laengsseits = {
+      id: 'laengsseits', title: 'Längsseits an den Kai',
+      text: `Leg ${cfg.quayText} längsseits an, in der Lücke zwischen zwei Booten (${gap.toFixed(1)} m). Die Crew steigt über, wenn die Bordwand nah genug am Kai ist. Fest bist du mit Vor- und Achterleine.`,
+      needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb']],
+      start, zone: { x: b.x, y: b.y, l: gap, w: beam + 0.8, psi: b.psi },
+      done: (st) => { const [u, v] = local(st); return Math.abs(u) < (gap - loa) / 2 + 0.3 && Math.abs(v) < 0.5 && Math.abs(Math.sin(st.psi - b.psi)) < 0.2; },
+      stop: true,
+    };
+    // Ablegen: an derselben Stelle, Kai an der Seite, die zur Kante zeigt
+    const portX = -s, portY = c; // Backbordrichtung bei Kurs psi
+    const quaySide: 1 | -1 = portX * quay!.n[0] + portY * quay!.n[1] < 0 ? 1 : -1;
+    const lines: LineId[] = [quaySide > 0 ? 'vor-bb' : 'vor-stb', quaySide > 0 ? 'achter-bb' : 'achter-stb', 'vorspring', 'achterspring'];
+    tasks.ablegen = {
+      id: 'ablegen', title: 'Ablegen vom Kai',
+      text: `Du liegst ${cfg.quayText} längsseits zwischen zwei Booten, mit Vor- und Achterleine und beiden Springs auf Slip. Leg ab, ohne die Nachbarn zu berühren, und fahr mindestens 50 m vom Liegeplatz weg – mit der ganzen Crew an Bord.`,
+      start: initialState(b.x, b.y, b.psi),
+      startLines: lines.map((id) => ({ id, side: quaySide })),
+      done: (st) => Math.hypot(st.x - b.x, st.y - b.y) > 50,
+      stop: false,
+    };
+    available.push('laengsseits');
+  }
+  if (target) {
+    const t = target;
+    const c = Math.cos(t.psi), s = Math.sin(t.psi);
+    tasks.box = {
+      id: 'box', title: 'In die Box',
+      text: `Fahr in die freie Box ${cfg.boxText} (${boxW.toFixed(1)} m breit, grün markiert), vorwärts oder rückwärts. Beim Durchfahren legt die Crew die Leinen über die Dalben, am Steg steigt sie mit der anderen Leine über.`,
+      needLines: [['achter-bb'], ['achter-stb'], ['vor-bb', 'vor-stb']],
+      start, zone: { x: t.cx, y: t.cy, l: loa + 0.8, w: boxW - 0.4, psi: t.psi },
+      done: (st) => {
+        const along = (st.x - t.pierX) * c + (st.y - t.pierY) * s;     // ≤ 0: Abstand der Mitte zum Steg
+        const lat = -(st.x - t.cx) * s + (st.y - t.cy) * c;
+        const k = Math.cos(st.psi - t.psi);
+        if (Math.abs(k) < 0.985) return false;
+        const end = along + loa / 2; // Bug bzw. Heck zum Steg
+        return Math.abs(lat) < 0.6 && end > -1.4 && end < 0.1;
+      },
+      stop: true,
+    };
+    available.push('box');
+  }
+  if (berth) available.push('ablegen');
+  available.push('frei');
+  tasks.frei = frei;
+  for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
+
+  return {
+    id: cfg.id, name: cfg.name, attribution: D.attribution, available,
+    areas, marks: D.marks, bounds: D.bounds,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, blocks: [], tasks,
+  };
+}

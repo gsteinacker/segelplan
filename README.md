@@ -10,9 +10,17 @@ Live: <https://auguste-von-orust.de/segelplan/>
 Dazu gehört **Hafen** (`hafen.html`): An- und Ablegen und Manövrieren unter Motor mit denselben
 Booten – längsseits an den Kai, in die Box zwischen Dalben, ins Päckchen, an die Mooringboje,
 Ablegen aus einer Lücke, freies Fahren. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
-Pinne oder Rad. Acht Lektionen führen Schritt für Schritt durch typische Manöver (Radeffekt,
+Pinne oder Rad. Zehn Lektionen führen Schritt für Schritt durch typische Manöver (Radeffekt,
 Aufstoppen, Wenden auf engem Raum, Eindampfen in die Spring, ablandiger Wind, Box bei Seitenwind,
-rückwärts in die Box).
+rückwärts in die Box, Mooringboje, Päckchen). Jede Lektion und jede Aufgabe lässt sich auch
+vorführen: Ein Autopilot fährt das Manöver mit Erklärung vor (wahlweise im Zeitraffer), danach
+fährt man es selbst nach. Die Crew bringt die Leinen an Land (übersteigen, zuwerfen, Lasso an den
+Dalben, Bootshaken an der Boje); was sie gerade tut, steht bei den Leinen. Neben dem Übungshafen gibt es echte Häfen aus der dänischen Südsee:
+Ærøskøbing, Marstal und Faaborg. Die Umrisse von Kai, Molen, Stegen und Gebäuden sowie die
+Seezeichen stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL). Boxen mit Dalben,
+Nachbarboote und die Lücke am Kai werden dazu erzeugt. Weitere Häfen:
+`npx tsx scripts/import-harbors.ts` (Ausschnitt in `HARBORS` eintragen) und in
+`src/hafen/plans/index.ts` Startpunkt, Box und Kai festlegen.
 
 ## Entwickeln
 
