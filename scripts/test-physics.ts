@@ -5,7 +5,7 @@ import { solveVPP, heuristicTrims, optimizeTrim } from '../src/physics/vpp';
 import type { WindState } from '../src/model/types';
 
 // 1) Validierung: ebene Rechteckplatte AR=5, α=5°
-const boat = cloneBoat(BOATS[0]);
+const boat = cloneBoat(BOATS.find((b) => b.id === 'vindo50')!);
 const plate: SailGeom = { role: 'main', label: 'plate', luffBottom: [0, 50, 0], luffTop: [0, 55, 0], footChord: 1, headChord: 1, roach: 0,
   trim: { sheet: 5, twist: 0, camber: 0.0001, draft: 0.5 }, cloth: 'laminat', furl: 0, onMast: false, mastDiameter: 0, color: '', headsail: false };
 const w: WindState = { mode: 'windkanal', tws: 0, twa: 0, aws: 10, awa: 10, crew: 0 }; // Schot 5° + AWA 10° → α = 5° von Luv
@@ -27,4 +27,16 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   console.log(`TWA ${twa}: heur ${f(res0.speed / KN, 2)} kn -> opt ${f(res.speed / KN, 2)} kn, heel ${f(res.heel)}°, leeway ${f(res.res!.leeway)}°, helm ${f(res.res!.helm)}°, AWA ${f(res.aero.awa)} AWS ${f(res.aero.aws)}  [solve ${f(t1 - t0, 0)}ms opt ${f(t2 - t1, 0)}ms]`);
   for (const s of res.aero.sails) console.log(`   ${s.geom.label.padEnd(14)} A=${f(s.area)} drive=${f(s.drive, 0)} side=${f(s.side, 0)} sheet=${f(s.geom.trim.sheet)} tw=${f(s.geom.trim.twist)} cam=${f(s.shape.camber, 3)} sep=${f(s.sepMean, 2)} luff=${f(s.luffMean, 2)} tt=${s.strips.map(x => x.telltale[0]).join('')}`);
   console.log(`   R: rf ${f(res.res!.rf, 0)} rr ${f(res.res!.rr, 0)} ri ${f(res.res!.ri, 0)} rud ${f(res.res!.rRudder, 0)}  GM=${f(res.hydro.gm, 2)}`);
+}
+
+// 3) Auguste von Orust gegen die Törnberichte (auguste-von-orust.de)
+{
+  const aug = cloneBoat(BOATS.find((b) => b.id === 'auguste')!);
+  aug.rig.hidden = ['main'];
+  aug.rig.headsailOverlap = 1.2;
+  const w: WindState = { mode: 'segeln', tws: 25, twa: 55, aws: 0, awa: 0, crew: 0, maxHeel: 40 };
+  const r = solveVPP(aug, optimizeTrim(aug, heuristicTrims(aug, DEFAULT_TRIMS, w), w), w);
+  const ok = r.heel >= 22 && r.heel <= 34 && r.speed / KN > 6;
+  console.log(`Auguste, Genua 2 + Besan, Böe 6 Bft: ${(r.speed / KN).toFixed(1)} kn, ${r.heel.toFixed(0)}° (Bericht: 25–30°, > 6 kn) ${ok ? 'OK' : 'ABWEICHUNG'}`);
+  if (!ok) process.exitCode = 1;
 }

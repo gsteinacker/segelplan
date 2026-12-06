@@ -6,6 +6,26 @@ const ft = 0.3048;
 
 export const BOATS: BoatPreset[] = [
   {
+    id: 'auguste',
+    name: 'Auguste von Orust',
+    year: '1979',
+    designer: 'Carl Andersson',
+    source: 'auguste-von-orust.de (Technische Daten): LOA 10,65 m, LWL 8,45 m, Breite 3,15 m, Tiefgang 1,60 m, Verdrängung 6,8 t, Ballast 2,4 t, Masthöhe ≈ 14 m über WL, Segelfläche ≈ 50 m²',
+    note: 'Vindö 50 SL Ketsch, Baunummer 1450, gebaut bei Nötesunds Varv auf Orust. Großrigg nach Vindö 50 (Keel Index), Vorstaghöhe an die Masthöhe angepasst, Besan so bemessen, dass die Nennsegelfläche (Groß + Vorsegeldreieck + Besan) ≈ 50 m² ergibt. Lateralplan an Törnberichte kalibriert: unter Vollzeug und unter Genua 2 + Besan ausgewogen, in 6-Bft-Böen 25–30° Krängung bei > 6 kn. Besanposition, Baumhöhen und Freibord geschätzt.',
+    hull: {
+      loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
+      displacement: 6800, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
+      clrFromBow: 0.58, hullColor: '#f4f1e8', sectionFullness: 2.0,
+    },
+    rig: {
+      rigType: 'ketsch', I: 12.0, J: 13.6 * ft, P: 9.8, E: 3.8,
+      mastFromBow: 13.6 * ft + 0.45, boomHeight: 1.0, mastHeightFactor: 1, fractional: 1,
+      headsailOverlap: 1.35, handling: 'rollfock', furl: 0, secondJib: 'keine', cloth: 'dacron_alt',
+      mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+      mizzen: { P: 5.6, E: 2.5, mastFromBow: 8.9 },
+    },
+  },
+  {
     id: 'vindo50',
     name: 'Vindö 50',
     year: '1974',

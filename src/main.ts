@@ -39,7 +39,8 @@ interface ViewState {
 }
 
 const state = {
-  boat: cloneBoat(BOATS[0]),
+  // Startboot: ?boot=<id> (z. B. von der Auguste-Webseite verlinkt), sonst das erste Preset
+  boat: cloneBoat(BOATS.find((b) => b.id === new URLSearchParams(location.search).get('boot')) ?? BOATS[0]),
   trims: JSON.parse(JSON.stringify(DEFAULT_TRIMS)) as Trims,
   wind: { mode: 'segeln', tws: 12, twa: 50, aws: 14, awa: 30, crew: 160, maxHeel: 25 } as WindState,
   view: {
@@ -939,6 +940,9 @@ function syncAll() {
 function loadBoat(id: string, solve = true) {
   const b = BOATS.find((x) => x.id === id);
   if (!b) return;
+  const url = new URL(location.href);
+  url.searchParams.set('boot', b.id);
+  history.replaceState(null, '', url);
   state.boat = cloneBoat(b);
   state.snapshot = null;
   state.trims = JSON.parse(JSON.stringify(DEFAULT_TRIMS));
