@@ -59,7 +59,9 @@ const state = {
 // Worker
 // ---------------------------------------------------------------------------------
 const worker = new Worker(new URL('./physics/worker.ts', import.meta.url), { type: 'module' });
-const POOL = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
+// Auf Touch-Geräten (Akku, Wärme, Speicher) weniger Rechen-Worker
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const POOL = Math.max(2, Math.min(TOUCH ? 3 : 6, (navigator.hardwareConcurrency || 4) - 1));
 const pool = Array.from({ length: POOL }, () => new Worker(new URL('./physics/worker.ts', import.meta.url), { type: 'module' }));
 const heavy = pool[0];
 let msgId = 0;
@@ -234,12 +236,15 @@ function setView(v: ViewName) {
   stage.setView(v, size);
   if (v === 'unterwasser') { state.view.waterClear = true; waterToggle.set(true); applyWater(); }
 }
-const colorSeg = segmented<SailColorMode>([['tuch', 'Tuch'], ['druck', 'Druck ΔCp'], ['stroemung', 'Strömung']], state.view.colorMode, (m) => {
+const colorSeg = segmented<SailColorMode>([['tuch', 'Tuch'], ['druck', 'Druck ΔCp'], ['stroemung', 'Strömung']], state.view.colorMode, (m) => setColorMode(m), 'small');
+function setColorMode(m: SailColorMode) {
   state.view.colorMode = m;
   rigView.colorMode = m;
+  colorSeg.set(m);
+  simpleColor.set(m);
   if (state.result) rigView.update(state.boat, rig, state.result.aero.sails);
   updateLegend();
-}, 'small');
+}
 rigView.colorMode = state.view.colorMode;
 
 const flowToggle = toggle('Stromlinien', state.view.flow, (v) => { state.view.flow = v; if (!v) flowView.setStreamlines([]); requestSolve(); }, 'Stromlinien aus dem Wirbelgitter-Verfahren (berechnet)');
@@ -260,10 +265,17 @@ flowHeight.root.classList.add('compact');
 
 // ---- Panels bei Bedarf ein-/ausblenden (Zustand wird gemerkt) ------------------------
 const UI_KEY = 'segelplan.ui';
-const ui: { left: boolean; right: boolean; display: boolean; legend: boolean } = { left: false, right: true, display: false, legend: false, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') };
-const leftBtn = el('button', { type: 'button', class: 'tb-toggle', title: 'Boot wählen, Rigg & Rumpf' }, '☰ Boot & Rigg');
-const displayBtn = el('button', { type: 'button', class: 'tb-toggle', title: 'Segelfarben, Strömung, Kräfte, Telltales …' }, '◐ Darstellung');
-const rightBtn = el('button', { type: 'button', class: 'tb-toggle', title: 'Wind, Kompass und alle Trimmregler' }, 'Wind & Trimm ☰');
+const ui: { left: boolean; right: boolean; display: boolean; legend: boolean; pro: boolean } = { left: false, right: true, display: false, legend: false, pro: false, ...JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') };
+// ?pro=1 / ?pro=0 überschreibt die gemerkte Stufe (z. B. für Links)
+{
+  const p = new URLSearchParams(location.search).get('pro');
+  if (p !== null) ui.pro = p !== '0' && p !== 'false';
+}
+const leftBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', title: 'Boot wählen, Rigg & Rumpf' }, '☰ ', el('span', { class: 'pro-only' }, 'Boot & Rigg'), el('span', { class: 'simple-only' }, 'Boot'));
+const displayBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn pro-only', title: 'Segelfarben, Strömung, Kräfte, Telltales …' }, '◐ Darstellung');
+const rightBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', title: 'Wind, Kompass und Trimm' }, el('span', { class: 'pro-only' }, 'Wind & Trimm'), el('span', { class: 'simple-only' }, 'Wind & Kurs'), ' ☰');
+const proBtn = el('button', { type: 'button', class: 'tb-toggle pro-btn', title: 'Pro: Rigg- und Rumpfmaße, Einzelregler für jedes Segel, Windkanal, Darstellung, Polardiagramm, Kräfte & Stabilität' }, 'Pro');
+proBtn.addEventListener('click', () => { ui.pro = !ui.pro; applyUi(); applyLevel(); });
 function applyUi() {
   document.body.classList.toggle('no-left', !ui.left);
   document.body.classList.toggle('no-right', !ui.right);
@@ -272,6 +284,7 @@ function applyUi() {
   leftBtn.classList.toggle('on', ui.left);
   rightBtn.classList.toggle('on', ui.right);
   displayBtn.classList.toggle('on', ui.display);
+  proBtn.classList.toggle('on', ui.pro);
   localStorage.setItem(UI_KEY, JSON.stringify(ui));
   setTimeout(updateFocus, 380);
 }
@@ -303,8 +316,11 @@ topbar.append(
   busy,
   displayBtn,
   rightBtn,
+  proBtn,
 );
+modeSeg.root.classList.add('mode-seg');
 const displayBar = document.getElementById('displaybar')!;
+displayBar.classList.add('pro-only');
 displayBar.append(
   el('div', { class: 'grp' }, el('span', { class: 'cap' }, 'Segel'), colorSeg.root),
   el('div', { class: 'grp' }, el('span', { class: 'cap' }, 'Strömung'), flowToggle.root, fieldToggle.root, partToggle.root, wakeToggle.root, tipToggle.root, flowHeight.root),
@@ -314,6 +330,7 @@ displayBar.append(
 // ---- Linkes Panel: Boot / Rigg / Rumpf -------------------------------------------------
 const leftTabs = tabs([['boot', 'Boot'], ['rigg', 'Rigg & Segel'], ['rumpf', 'Rumpf']], (id) => showLeft(id), 'boot');
 const leftBody = el('div', { class: 'panel-body' });
+leftTabs.root.classList.add('pro-only');
 left.append(leftTabs.root, leftBody);
 const paneBoot = el('div', { class: 'pane' });
 const paneRigg = el('div', { class: 'pane' });
@@ -478,6 +495,8 @@ const awsS = slider({ label: 'Scheinbarer Wind', min: 2, max: 35, step: 0.5, val
 const awaS = slider({ label: 'Scheinbarer Windwinkel', min: 10, max: 180, step: 1, value: state.wind.awa, fmt: (v) => `${v}°`, onInput: (v) => { state.wind.awa = v; requestSolve(); } });
 const heelS = slider({ label: 'Krängungsgrenze (Trimm-Optimierung)', min: 12, max: 40, step: 1, value: state.wind.maxHeel ?? 25, fmt: (v) => `${v}°`, hint: 'Der „perfekte Trimm“ depowert, bevor diese Krängung überschritten wird (wie in Rennwert-VPPs). Komfort und Ruderkontrolle!', onInput: (v) => { state.wind.maxHeel = v; } });
 const crewS = slider({ label: 'Crew auf der Kante', min: 0, max: 400, step: 10, value: state.wind.crew, fmt: (v) => `${v} kg`, onInput: (v) => { state.wind.crew = v; requestSolve(); } });
+crewS.root.classList.add('pro-only');
+heelS.root.classList.add('pro-only');
 const windSect = section('Wind', el('div', { class: 'compass-wrap' }, compass.canvas), twsS.root, twaS.root, awsS.root, awaS.root, crewS.root, heelS.root);
 function syncWindUi() {
   const tunnel = state.wind.mode === 'windkanal';
@@ -523,7 +542,7 @@ function runOptimize(silent: boolean) {
     syncTrimUi();
     requestSolve();
     trimStatus.innerHTML = silent
-      ? 'Trimm für diesen Wind optimiert. Verstelle die Regler und beobachte Telltales, Farben und die Anzeige.'
+      ? 'Trimm für diesen Wind optimiert. Trimme die Segel und beobachte Telltales, Farben und die Anzeige.'
       : '<b>Trimm optimiert.</b> Der vorherige Zustand ist als Vergleich gespeichert (Δ-Werte in der Anzeige).';
   });
 }
@@ -535,7 +554,16 @@ snapBtn.addEventListener('click', () => {
     trimStatus.innerHTML = 'Zustand gemerkt – Änderungen erscheinen jetzt als Δ in der Anzeige.';
   }
 });
-right.append(windSect, section('Trimm', el('div', { class: 'btnrow' }, autoBtn, snapBtn), trimStatus, trimSect));
+snapBtn.classList.add('pro-only');
+trimSect.classList.add('pro-only');
+// Einsteiger: statt der Einzelregler ein Hinweis aufs Cockpit und eine kleine Darstellungswahl
+const cockpitHint = el('button', { type: 'button', class: 'ghost simple-only' }, '⛵ Segel einzeln trimmen');
+cockpitHint.title = 'Schot, Traveller, Kicker, Holepunkt … am Boot verstellen';
+cockpitHint.addEventListener('click', () => openCockpit());
+const simpleColor = segmented<SailColorMode>([['druck', 'Druck'], ['stroemung', 'Strömung'], ['tuch', 'Tuch']], state.view.colorMode, (m) => setColorMode(m), 'small');
+const simpleLegend = el('div', { class: 'simple-legend' });
+const simpleView = el('div', { class: 'simple-only' }, section('Segelfarbe', simpleColor.root, simpleLegend));
+right.append(windSect, section('Trimm', el('div', { class: 'btnrow' }, autoBtn, snapBtn, cockpitHint), trimStatus, trimSect), simpleView);
 
 let trimRoles = '';
 const trimSliders: Partial<Record<SailRole, Record<keyof SailTrim, Slider>>> = {};
@@ -587,6 +615,7 @@ metric('awa', 'Schein. Winkel', '°', 'Scheinbarer Windwinkel in halber Masthöh
 metric('drive', 'Vortrieb', 'N', 'Kraftkomponente in Fahrtrichtung (alle Segel)');
 metric('side', 'Seitenkraft', 'N', 'Querkomponente – erzeugt Krängung und Abdrift');
 metric('ld', 'L/D', '', 'Verhältnis Auftrieb zu Widerstand des Riggs');
+for (const id of ['leeway', 'aws', 'awa', 'drive', 'side', 'ld']) document.getElementById('m-' + id)?.classList.add('pro-only');
 
 function setMetric(id: string, v: number, digits = 1, delta?: number, betterHigh = true) {
   const m = document.getElementById('m-' + id);
@@ -618,11 +647,13 @@ function updateHud(r: VppLite) {
 
 // ---- Dock: Einsichten / Experimente / Polare / Kräfte ----------------------------------
 const dockTabs = tabs([['insights', 'Was passiert gerade?'], ['lessons', 'Experimente'], ['polar', 'Polardiagramm'], ['forces', 'Kräfte & Stabilität'], ['about', 'Modell']], (id) => {
-  if (id === dockTab && !dock.classList.contains('collapsed')) { dock.classList.add('collapsed'); dockToggle.textContent = '▴'; setTimeout(updateFocus, 350); }
+  if (id === dockTab && !dock.classList.contains('collapsed') && !compact) { dock.classList.add('collapsed'); dockToggle.textContent = '▴'; setTimeout(updateFocus, 350); }
   else showDock(id);
 }, 'insights');
 const insightBadge = el('span', { class: 'badge' });
 dockTabs.root.querySelector('button[data-id="insights"]')?.append(insightBadge);
+for (const id of ['polar', 'forces', 'about']) dockTabs.root.querySelector(`button[data-id="${id}"]`)?.classList.add('pro-only');
+const PRO_DOCK = new Set(['polar', 'forces', 'about']);
 const dockToggle = el('button', { type: 'button', class: 'dock-toggle', title: 'Ein-/ausklappen' }, '▾');
 dockToggle.addEventListener('click', () => { dock.classList.toggle('collapsed'); dockToggle.textContent = dock.classList.contains('collapsed') ? '▴' : '▾'; setTimeout(updateFocus, 350); });
 const dockBody = el('div', { class: 'dock-body' });
@@ -658,6 +689,8 @@ function updateInsights(r: VppLite) {
   insightBadge.textContent = warn + tip > 0 ? String(warn + tip) : '';
   insightBadge.className = 'badge' + (warn ? '' : ' tip');
   insightBadge.title = warn ? `${warn} Warnung(en), ${tip} Tipp(s)` : `${tip} Tipp(s)`;
+  tabBadge.textContent = insightBadge.textContent;
+  tabBadge.className = insightBadge.className;
 }
 
 // Experimente
@@ -681,7 +714,7 @@ const api: AppApi = {
   setTrim: (role, p) => { Object.assign(state.trims[role], p); syncTrimUi(); },
   setRig: (p) => { Object.assign(state.boat.rig, p); syncRigUi(); rebuildBoat(); },
   setView: (v) => setView(v),
-  setColorMode: (m) => { state.view.colorMode = m; rigView.colorMode = m; colorSeg.set(m); },
+  setColorMode: (m) => setColorMode(m),
   setFlow: (on, h) => { state.view.flow = on; flowToggle.set(on); state.view.field = on; fieldToggle.set(on); flowView.showField = on; if (h) { state.view.flowHeight = h; flowHeight.set(h); } },
   refresh: () => requestSolve(),
 };
@@ -929,6 +962,7 @@ function updateLegend() {
   if (state.view.wake) html += `<div class="lg"><span><i class="dotc" style="background:#ff7a2f"></i> Verwirbelung hinter abgelösten Bereichen <u>(Modell)</u></span></div>`;
   html += `<div class="lg"><span><i class="dotc" style="background:#ff2d2d"></i> Telltale Backbord <i class="dotc" style="background:#22e06b"></i> Steuerbord</span></div>`;
   legend.innerHTML = `<div class="lg-head">${ui.legend ? '▾' : '▸'} Farben & Symbole</div>` + html;
+  simpleLegend.innerHTML = html;
 }
 
 // ---------------------------------------------------------------------------------
@@ -1060,7 +1094,7 @@ function showFeedback(r: VppLite) {
     down = null;
     if (moved) return;
     const role = pickAt(e);
-    if (role) { cockpit.select(role); cockpit.setCollapsed(false); }
+    if (role) { cockpit.select(role); openCockpit(); }
   });
   let hoverT = 0;
   canvas.addEventListener('pointermove', (e) => {
@@ -1078,12 +1112,13 @@ function setCinema(on: boolean) {
   stage.controls.autoRotate = on;
   stage.controls.autoRotateSpeed = 0.55;
   cinemaBtn.classList.toggle('on', on);
+  if (on && compact) setSheet(null);
   leftBtn.classList.toggle('on', ui.left && !on);
   rightBtn.classList.toggle('on', ui.right && !on);
   displayBtn.classList.toggle('on', ui.display && !on);
   setTimeout(updateFocus, 30);
 }
-const cinemaBtn = el('button', { type: 'button', class: 'cinema-btn', title: 'Kino-Modus (K) – Panels ausblenden, Kamera kreist' }, '🎬 Kino');
+const cinemaBtn = el('button', { type: 'button', class: 'tb-toggle cinema-btn', title: 'Kino-Modus (K) – Panels ausblenden, Kamera kreist' }, '🎬', el('span', { class: 'cinema-lbl' }, ' Kino'));
 cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
 window.addEventListener('keydown', (e) => {
@@ -1095,6 +1130,21 @@ window.addEventListener('keydown', (e) => {
 stage.renderer.domElement.addEventListener('pointerdown', () => { if (cinema) stage.controls.autoRotate = false; });
 
 function updateFocus() {
+  if (compact) {
+    // Smartphone: 3D-Bild zwischen Instrumenten und Sheet (hochkant) bzw. links vom Sheet (quer)
+    const vr = viewport.getBoundingClientRect();
+    const hr = hud.getBoundingClientRect();
+    const top = Math.max(topbar.getBoundingClientRect().bottom, hr.height > 0 ? hr.bottom : 0) + 4;
+    let bottom = tabbar.getBoundingClientRect().top;
+    let rightEdge = vr.right;
+    const open = sheet && !cinema ? sheetEls[sheet] : null;
+    if (open) {
+      const r = open.getBoundingClientRect();
+      if (r.height > 0) { if (sideSheet) rightEdge = r.left; else bottom = r.top; }
+    }
+    stage.setFocus({ x: 0, y: top - vr.top, w: rightEdge - vr.left, h: Math.max(80, bottom - top) });
+    return;
+  }
   if (cinema) {
     const vr = viewport.getBoundingClientRect();
     const bottom = hud.getBoundingClientRect().top;
@@ -1116,9 +1166,89 @@ function updateFocus() {
 }
 window.addEventListener('resize', updateFocus);
 dock.addEventListener('transitionend', updateFocus);
+
+// ---- Kompaktes Layout (Smartphone, Tablet hochkant) ---------------------------------
+// Ein Panel zur Zeit als Sheet (unten bzw. im Querformat rechts), umgeschaltet über die Tab-Leiste.
+type SheetId = 'segel' | 'wind' | 'boot' | 'ansicht' | 'analyse';
+const sheetEls: Record<SheetId, HTMLElement> = { segel: cockpit.root, wind: right, boot: left, ansicht: displayBar, analyse: dock };
+let compact = false;
+let sideSheet = false;
+let sheet: SheetId | null = 'segel';
+const tabbar = document.getElementById('tabbar')!;
+const tabBadge = el('span', { class: 'badge' });
+const tabBtns = new Map<SheetId, HTMLButtonElement>();
+for (const [id, icon, label, cls] of [
+  ['segel', '⛵', 'Segel', ''],
+  ['wind', '🧭', 'Wind', ''],
+  ['boot', '☰', 'Boot', ''],
+  ['ansicht', '◐', 'Ansicht', 'pro-only'],
+  ['analyse', '💡', 'Tipps', ''],
+] as [SheetId, string, string, string][]) {
+  const b = el('button', { type: 'button', class: cls }, el('i', {}, icon), el('span', {}, label));
+  if (id === 'analyse') b.append(tabBadge);
+  b.addEventListener('click', () => {
+    if (cinema) setCinema(false);
+    setSheet(sheet === id ? null : id);
+  });
+  tabBtns.set(id, b);
+  tabbar.append(b);
+}
+function setSheet(id: SheetId | null) {
+  sheet = id;
+  for (const [k, e] of Object.entries(sheetEls)) e.classList.toggle('sheet-open', k === id);
+  for (const [k, b] of tabBtns) b.classList.toggle('on', k === id);
+  if (id === 'segel') cockpit.setCollapsed(false);
+  if (id === 'analyse') showDock(dockTab);
+  if (id === 'wind' && state.result) updateCompass(state.result);
+  setTimeout(updateFocus, 30);
+}
+cockpit.canFold = () => !compact;
+function applyLayout() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const c = w < 900 || h < 560;
+  const side = c && w > h * 1.25;
+  if (c === compact && side === sideSheet) return;
+  compact = c;
+  sideSheet = side;
+  document.body.classList.toggle('compact', c);
+  document.body.classList.toggle('side-sheet', side);
+  if (c) setSheet(sheet);
+  else if (!ui.pro) cockpit.setCollapsed(false);
+  setTimeout(updateFocus, 30);
+}
+window.addEventListener('resize', applyLayout);
+
+/** Trimm-Cockpit zeigen: auf dem Smartphone als Sheet, sonst ausgeklappt. */
+function openCockpit() {
+  if (cinema) setCinema(false);
+  if (compact) setSheet('segel');
+  else cockpit.setCollapsed(false);
+}
+
+// ---- Einsteiger / Pro ----------------------------------------------------------------
+function applyLevel() {
+  const simple = !ui.pro;
+  document.body.classList.toggle('simple', simple);
+  tabBtns.get('wind')!.querySelector('span')!.textContent = simple ? 'Wind' : 'Trimm';
+  tabBtns.get('analyse')!.querySelector('span')!.textContent = simple ? 'Tipps' : 'Analyse';
+  if (simple) {
+    leftTabs.set('boot');
+    showLeft('boot');
+    if (PRO_DOCK.has(dockTab)) {
+      const collapsed = dock.classList.contains('collapsed');
+      showDock('insights');
+      if (collapsed) { dock.classList.add('collapsed'); dockToggle.textContent = '▴'; }
+    }
+    if (sheet === 'ansicht') setSheet('segel');
+    if (!compact) cockpit.setCollapsed(false);
+  }
+  setTimeout(updateFocus, 380);
+}
 setTimeout(updateFocus, 0);
 
 applyUi();
+applyLayout();
+applyLevel();
 state.trims = startTrims(state.boat, state.wind);
 syncAll();
 rebuildBoat();

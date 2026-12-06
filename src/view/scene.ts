@@ -119,7 +119,9 @@ function makeWater(): Water {
 
 export function createStage(container: HTMLElement): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Touch-Geräte: etwas geringere Auflösung und kleinere Schattenkarte schonen Akku und GPU
+  const touch = matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -176,7 +178,7 @@ export function createStage(container: HTMLElement): Stage {
   const sun = new THREE.DirectionalLight(0xfff2dd, 2.4);
   sun.position.copy(sunDir).multiplyScalar(60);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
   const sc = sun.shadow.camera as THREE.OrthographicCamera;
   sc.left = -20; sc.right = 20; sc.top = 25; sc.bottom = -10; sc.far = 200;
   sun.shadow.bias = -0.0004;
@@ -204,6 +206,10 @@ export function createStage(container: HTMLElement): Stage {
   let focus: { x: number; y: number; w: number; h: number } | null = null;
   const applyFocus = () => {
     const W = container.clientWidth, H = container.clientHeight;
+    // Hochkant (Smartphone) ist das Bild schmal: weiter herauszoomen, damit Boot und Rigg in die Breite passen.
+    const a = focus ? focus.w / Math.max(1, focus.h) : W / Math.max(1, H);
+    camera.zoom = a < 1.1 ? Math.pow(a / 1.1, 0.85) : 1;
+    camera.updateProjectionMatrix();
     if (!focus) { camera.clearViewOffset(); return; }
     // Virtuelle Vollansicht so skalieren, dass das Sichtfeld genau die freie Fläche füllt,
     // und ihr Zentrum in die Mitte der freien Fläche legen.

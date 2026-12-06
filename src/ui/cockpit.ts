@@ -43,11 +43,13 @@ export class Cockpit {
   private lines: Line[] = [];
   private valueEls = new Map<string, HTMLElement>();
   private fold: HTMLButtonElement;
+  /** Darf der Kopf das Cockpit einklappen? (Im Bottom-Sheet auf dem Smartphone nicht.) */
+  canFold: () => boolean = () => true;
 
   constructor(private host: CockpitHost) {
-    const head = el('div', { class: 'ck-head' }, el('b', {}, 'Trimm am Boot'), el('span', { class: 'ck-hint' }, 'Segel im Bild anklicken'));
+    const head = el('div', { class: 'ck-head' }, el('b', {}, 'Trimm am Boot'), el('span', { class: 'ck-hint' }, matchMedia('(pointer: coarse)').matches ? 'Segel im Bild antippen' : 'Segel im Bild anklicken'));
     this.fold = el('button', { type: 'button', class: 'ck-fold', title: 'Ein-/ausklappen' }, '▾');
-    head.addEventListener('click', () => this.setCollapsed(!this.root.classList.contains('collapsed')));
+    head.addEventListener('click', () => { if (this.canFold()) this.setCollapsed(!this.root.classList.contains('collapsed')); });
     head.style.cursor = 'pointer';
     head.append(this.fold);
     const keys = el('div', { class: 'ck-keys' });

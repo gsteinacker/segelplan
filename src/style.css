@@ -340,3 +340,138 @@ body:not(.show-display) #displaybar { opacity: 0; pointer-events: none; transfor
 .tabs button .badge { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 5px; border-radius: 8px; font-size: 10px; line-height: 15px; text-align: center; background: var(--warn); color: #1a0b05; font-weight: 700; }
 .tabs button .badge.tip { background: var(--gold); }
 .tabs button .badge:empty { display: none; }
+
+/* ======================================================================================
+   Einsteiger / Pro
+   ====================================================================================== */
+body.simple .pro-only { display: none !important; }
+body:not(.simple) .simple-only { display: none !important; }
+/* Experimente im Windkanal: dann bleibt der Umschalter sichtbar, damit man zurückkommt */
+body.simple #app:not(.tunnel) .mode-seg { display: none; }
+.pro-btn { font-weight: 700; letter-spacing: .04em; }
+.pro-btn.on { color: #04131f; background: linear-gradient(135deg, #ffd23f, #ff9f43); border-color: transparent; box-shadow: 0 0 14px rgba(255, 210, 63, 0.4); }
+.simple-legend .lg { width: auto; margin-top: 6px; background: rgba(255,255,255,0.03); }
+#right .btnrow .simple-only { flex: 1; }
+
+/* Intro: Bedienhinweise je nach Eingabegerät */
+@media (pointer: coarse) { .only-mouse { display: none; } }
+@media not (pointer: coarse) { .only-touch { display: none; } }
+
+/* ======================================================================================
+   Touch: größere Griffe, kein Doppeltipp-Zoom auf Bedienelementen
+   ====================================================================================== */
+button, .ck-btn, input[type=range], select { touch-action: manipulation; }
+.compass { touch-action: none; }
+@media (pointer: coarse) {
+  input[type=range] { height: 6px; }
+  input[type=range]::-webkit-slider-thumb { width: 24px; height: 24px; }
+  input[type=range]::-moz-range-thumb { width: 24px; height: 24px; }
+  .slider { margin: 14px 0; }
+  .ck-btn { min-height: 36px; font-size: 13px; }
+  .ck-row { grid-template-columns: minmax(0, 1fr) 140px; }
+  .ck-chip { padding: 6px 11px; font-size: 12.5px; }
+  .ck-keys { display: none; }
+  .tabs button, .seg button, .chip { min-height: 34px; }
+}
+
+/* ======================================================================================
+   Kompaktes Layout: Smartphone und Tablet hochkant (per JS: body.compact)
+   ====================================================================================== */
+#tabbar { display: none; }
+body.compact {
+  --tab-h: calc(58px + env(safe-area-inset-bottom));
+  --sheet-h: min(50dvh, 540px);
+  --sheet-w: min(380px, 50vw);
+  --top-free: calc(100px + env(safe-area-inset-top));
+}
+body.compact #topbar { top: calc(6px + env(safe-area-inset-top)); left: 6px; right: 6px; height: 44px; gap: 8px; padding: 0 6px 0 8px; }
+body.compact .brand { gap: 6px; min-width: 0; }
+body.compact .brand small, body.compact .panel-btn, body.compact .cinema-lbl { display: none; }
+body.compact .brand .logo { font-size: 18px; }
+body.compact .cinema-btn { font: inherit; background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 9px; padding: 5px 9px; color: var(--text); }
+body.compact .mode-seg button { padding: 5px 8px; font-size: 12px; }
+body.compact #busy { top: auto; bottom: calc(var(--tab-h) + 8px); right: 12px; }
+body.compact #legend { display: none; }
+
+/* Tab-Leiste */
+body.compact #tabbar {
+  display: flex; position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: var(--tab-h);
+  padding: 0 4px env(safe-area-inset-bottom); background: rgba(6, 16, 28, 0.94); backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+}
+#tabbar button { flex: 1; position: relative; font: inherit; font-size: 11px; color: var(--muted); background: none; border: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+#tabbar button i { font-style: normal; font-size: 19px; line-height: 1; filter: grayscale(0.6); }
+#tabbar button.on { color: var(--acc); }
+#tabbar button.on i { filter: none; }
+#tabbar .badge { position: absolute; top: 6px; left: calc(50% + 8px); min-width: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 15px; text-align: center; background: var(--warn); color: #1a0b05; font-weight: 700; }
+#tabbar .badge.tip { background: var(--gold); }
+#tabbar .badge:empty { display: none; }
+
+/* Panels werden zu Sheets: nur das gewählte ist sichtbar */
+body.compact #left, body.compact #right, body.compact #dock, body.compact #displaybar, body.compact #cockpit { display: none; }
+body.compact .sheet-open {
+  position: absolute; z-index: 4; left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--tab-h) !important;
+  width: auto !important; height: var(--sheet-h) !important; max-height: none !important;
+  transform: none !important; opacity: 1 !important; pointer-events: auto !important;
+  border-radius: 16px 16px 0 0; border-bottom: 0; background: rgba(8, 20, 34, 0.9);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.35);
+}
+body.compact.side-sheet .sheet-open {
+  left: auto !important; top: calc(56px + env(safe-area-inset-top)) !important; width: var(--sheet-w) !important; height: auto !important;
+  border-radius: 16px 0 0 16px; border-right: 0;
+}
+body.compact #left.sheet-open, body.compact #dock.sheet-open { display: flex; flex-direction: column; }
+body.compact #right.sheet-open, body.compact #cockpit.sheet-open { display: block; overflow-y: auto; }
+body.compact #displaybar.sheet-open { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; flex-wrap: nowrap; gap: 12px; padding: 12px 14px; overflow-y: auto; }
+body.compact #displaybar .grp { gap: 6px; }
+body.compact #displaybar .cap { width: 100%; margin-bottom: 2px; }
+body.compact .slider.compact { width: 100%; }
+body.compact #cockpit { padding: 12px 12px 16px; font-size: 13px; }
+body.compact .ck-fold { display: none; }
+body.compact .ck-head { cursor: default !important; }
+body.compact .compass-wrap { margin-top: 0; }
+body.compact .dock-toggle { display: none; }
+body.compact .dock-head .tabs { overflow-x: auto; scrollbar-width: none; }
+body.compact .dock-head .tabs::-webkit-scrollbar { display: none; }
+body.compact .insights { grid-template-columns: 1fr; }
+body.compact .lessons { display: flex; flex-direction: column; }
+body.compact .lesson-list { overflow: visible; }
+body.compact .polar, body.compact .forces, body.compact .about-grid { grid-template-columns: 1fr; }
+body.compact .bar { grid-template-columns: 110px 1fr 80px; }
+body.compact table.cmp { font-size: 11px; }
+body.compact table.cmp th, body.compact table.cmp td { padding: 4px 4px; }
+body.compact .compare-out { overflow-x: auto; }
+
+/* Instrumente oben unter der Kopfleiste, bei Bedarf seitlich wischbar */
+body.compact #hud {
+  top: calc(56px + env(safe-area-inset-top)); bottom: auto !important; left: 6px !important; right: 6px !important;
+  width: auto !important; transform: none !important; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; pointer-events: auto;
+}
+body.compact #hud::-webkit-scrollbar { display: none; }
+body.compact.simple #hud { justify-content: center; }
+body.compact.side-sheet #hud { right: calc(var(--sheet-w) + 6px) !important; }
+body.compact.side-sheet:not(:has(.sheet-open)) #hud { right: 6px !important; }
+body.compact .metric { flex: none; }
+
+/* Rückmeldung nach einer Leine: über dem 3D-Bild */
+body.compact .trim-toast { top: calc(102px + env(safe-area-inset-top)); width: calc(100% - 16px); font-size: 12px; }
+body.compact.side-sheet .trim-toast { left: calc((100% - var(--sheet-w)) / 2); width: calc(100% - var(--sheet-w) - 16px); top: calc(100px + env(safe-area-inset-top)); }
+body.compact.cinema .trim-toast { top: calc(102px + env(safe-area-inset-top)); }
+
+/* 3D-Beschriftungen kleiner */
+body.compact .arrow-label { font-size: 9px; padding: 1px 4px; }
+body.compact .sail-label { font-size: 9.5px; }
+
+/* Intro scrollt auf kleinen Bildschirmen */
+#intro { overflow-y: auto; padding: 16px; }
+body.compact .intro-card { padding: 20px 20px; margin: auto; }
+body.compact .intro-card h1 { font-size: 28px; }
+body.compact .intro-card p, body.compact .intro-card li { font-size: 12.5px; }
+
+/* Smartphone quer: flache Tab-Leiste, Symbol neben Text */
+body.compact.side-sheet { --tab-h: calc(44px + env(safe-area-inset-bottom)); }
+body.compact.side-sheet #tabbar button { flex-direction: row; gap: 6px; font-size: 12px; }
+body.compact.side-sheet #tabbar button i { font-size: 16px; }
+body.compact.side-sheet #tabbar .badge { top: 4px; }
+.cinema-btn.on { color: #04131f; background: var(--acc); border-color: transparent; }
