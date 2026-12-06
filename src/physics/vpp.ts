@@ -153,8 +153,16 @@ export function optimizeTrim(boat: BoatPreset, trims: Trims, wind: WindState, o:
   let best: Trims = JSON.parse(JSON.stringify(trims));
   let start = { speed: buildHydro(boat).hullSpeed * 0.85, heel: 10 };
   let mesh: Mesh = MESH_OPT;
+  const hs = buildHydro(boat).hullSpeed;
+  const drifting = (x: VppResult) => (x.res?.leeway ?? 0) >= 24.9 || x.speed < 0.25 * hs;
   const score = (t: Trims): number => {
-    const r = solveVPP(boat, t, wind, { mesh, maxIter: 6, start });
+    let r = solveVPP(boat, t, wind, { mesh, maxIter: 6, start });
+    // Der Warmstart mit der Fahrt der vorigen Probe kann im „Treibzustand“ (Kiel überzogen, Abdrift am
+    // Anschlag) gefangen halten: dann zusätzlich aus Fahrt heraus rechnen und das Schnellere nehmen.
+    if (wind.mode === 'segeln' && drifting(r)) {
+      const alt = solveVPP(boat, t, wind, { mesh, maxIter: 10, start: { speed: hs * 0.6, heel: 10 } });
+      if (alt.speed > r.speed) r = alt;
+    }
     if (r.aero.degenerate) return -1e6;
     const sep = r.aero.sails.reduce((a, s) => a + (s.sepMean + s.luffMean) * s.area, 0) / Math.max(1, r.aero.sails.reduce((a, s) => a + s.area, 0));
     if (wind.mode === 'windkanal') return r.aero.drive * (1 - 0.05 * sep) - 0.02 * Math.abs(r.aero.side);
@@ -216,14 +224,30 @@ export function optimizeTrim(boat: BoatPreset, trims: Trims, wind: WindState, o:
 /** Faustregel-Start: Segel je nach scheinbarem Wind auffieren. */
 export function heuristicTrims(boat: BoatPreset, trims: Trims, wind: WindState): Trims {
   const t: Trims = JSON.parse(JSON.stringify(trims));
-  // grobe AWA-Schätzung
-  const hs = 0.4 * Math.sqrt(9.81 * boat.hull.lwl) * 0.8;
+  // Fahrt grob schätzen – am Wind und bei wenig Wind deutlich unter Rumpfgeschwindigkeit –,
+  // daraus den scheinbaren Windwinkel. (Mit pauschal 80 % Rumpfgeschwindigkeit wurde der scheinbare
+  // Wind am Wind zu spitz geschätzt, die Schoten zu dicht: Segel überzogen, Boot im Treibzustand.)
+  const hs = 0.4 * Math.sqrt(9.81 * boat.hull.lwl);
   const tw = wind.tws * KN;
+  const twaC = Math.max(30, Math.min(180, wind.twa));
+  const course = twaC < 90 ? 0.45 + 0.55 * Math.sin(((twaC - 30) / 60) * (Math.PI / 2)) : 1 - 0.25 * ((twaC - 90) / 90);
+  const v = hs * Math.min(1, course) * Math.min(1, Math.pow(wind.tws / 14, 0.6));
   const a = (wind.twa * Math.PI) / 180;
-  const awa = wind.mode === 'windkanal' ? wind.awa : (Math.atan2(tw * Math.sin(a), tw * Math.cos(a) + hs) * 180) / Math.PI;
+  const awa = wind.mode === 'windkanal' ? wind.awa : (Math.atan2(tw * Math.sin(a), tw * Math.cos(a) + v) * 180) / Math.PI;
+  // Schotwinkel relativ zum scheinbaren Wind (aus optimierten Trimms mehrerer Boote abgeleitet):
+  // Vorsegel am Wind ≈ 8° darunter, raumschots bis ≈ 20°; Groß/Besan ≈ 20°, raumschots ≈ 30°.
+  // Das Schonersegel steht hinter dem Klüver im abgelenkten Strom und wird wie ein Vorsegel gefahren.
+  const k = Math.max(0, Math.min(1, (awa - 35) / 50));
+  const offHead = 8 + 12 * k;
+  // Ab ≈ 10 kn Wind am Wind das Groß/den Besan entlasten (Traveller nach Lee), sonst krängt und treibt das Boot
+  const depower = Math.max(0, Math.min(8, (wind.tws - 10) * 2)) * (1 - k);
+  const offAft = 20 + 10 * k - depower;
+  const twist = Math.max(6, Math.min(24, 6 + 0.35 * (awa - 30)));
   for (const r of Object.keys(t) as SailRole[]) {
     const head = r === 'jib' || r === 'jib2';
-    t[r].sheet = head ? Math.max(10, Math.min(92, awa - 12)) : Math.max(2, Math.min(88, awa - 24));
+    const off = head ? offHead : r === 'foresail' ? offHead + 3 : offAft;
+    t[r].sheet = Math.max(head ? 10 : 2, Math.min(head ? 92 : 88, awa - off));
+    t[r].twist = twist;
   }
   if (boat.rig.secondJib === 'passat') t.jib2.sheet = -Math.max(10, Math.min(95, awa - 20));
   return t;

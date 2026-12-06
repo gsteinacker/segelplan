@@ -26,6 +26,8 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   const f = (x: number, d = 1) => x.toFixed(d);
   console.log(`TWA ${twa}: heur ${f(res0.speed / KN, 2)} kn -> opt ${f(res.speed / KN, 2)} kn, heel ${f(res.heel)}°, leeway ${f(res.res!.leeway)}°, helm ${f(res.res!.helm)}°, AWA ${f(res.aero.awa)} AWS ${f(res.aero.aws)}  [solve ${f(t1 - t0, 0)}ms opt ${f(t2 - t1, 0)}ms]`);
   for (const s of res.aero.sails) console.log(`   ${s.geom.label.padEnd(14)} A=${f(s.area)} drive=${f(s.drive, 0)} side=${f(s.side, 0)} sheet=${f(s.geom.trim.sheet)} tw=${f(s.geom.trim.twist)} cam=${f(s.shape.camber, 3)} sep=${f(s.sepMean, 2)} luff=${f(s.luffMean, 2)} tt=${s.strips.map(x => x.telltale[0]).join('')}`);
+  // Die Faustregel-Schätzung darf das Boot nicht in den Treibzustand schicken (war bei 40° der Fall: 0,7 kn)
+  if (res0.speed < 0.75 * res.speed) { console.log(`   ABWEICHUNG: Schätzung nur ${f((100 * res0.speed) / res.speed, 0)} % der optimierten Fahrt`); process.exitCode = 1; }
   console.log(`   R: rf ${f(res.res!.rf, 0)} rr ${f(res.res!.rr, 0)} ri ${f(res.res!.ri, 0)} rud ${f(res.res!.rRudder, 0)}  GM=${f(res.hydro.gm, 2)}`);
 }
 
