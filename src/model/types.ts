@@ -29,6 +29,10 @@ export interface HullParams {
   prop?: PropType;
   /** Propellerdurchmesser (m); ohne Angabe aus der Wasserlinienlänge geschätzt */
   propDiameter?: number;
+  /** Motorleistung (kW); ohne Angabe aus der Verdrängung geschätzt */
+  enginePower?: number;
+  /** Propellerdrehsinn voraus, von achtern gesehen; ohne Angabe rechtsgängig (Radeffekt achteraus: Heck nach Backbord) */
+  propHand?: 'rechts' | 'links';
 }
 
 export interface RigParams {

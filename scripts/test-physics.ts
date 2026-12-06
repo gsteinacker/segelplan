@@ -42,3 +42,31 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   console.log(`Auguste, Genua 2 + Besan, Böe 6 Bft: ${(r.speed / KN).toFixed(1)} kn, ${r.heel.toFixed(0)}° (Bericht: 25–30°, > 6 kn) ${ok ? 'OK' : 'ABWEICHUNG'}`);
   if (!ok) process.exitCode = 1;
 }
+
+// 4) Manövriermodell (Hafen): Plausibilität für alle Boote
+{
+  const { buildManeuverParams, initialState, step } = await import('../src/physics/maneuver');
+  const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
+  for (const b of BOATS) {
+    const p = buildManeuverParams(b);
+    const run = (thr: number, rud: number, T: number, env = calm) => {
+      const s = initialState();
+      for (let t = 0; t < T; t += 1 / 120) step(p, s, { throttle: thr, rudder: rud }, env, [], 1 / 120);
+      return s;
+    };
+    const full = run(1, 0, 90).u / KN;
+    const turn = run(0.6, 0.6, 120);
+    const radius = Math.abs(turn.u / turn.r);
+    const walk = run(-0.6, 0, 8);   // rechtsgängig: Heck nach Backbord = Bug nach Steuerbord (ψ < 0)
+    const wind = run(0, 0, 20, { windSpeed: 20 * KN, windFrom: -Math.PI / 2, current: [0, 0] });
+    const checks: [string, boolean][] = [
+      [`Vollgas ${full.toFixed(1)} kn (4–8)`, full > 4 && full < 8],
+      [`Drehkreisradius ${radius.toFixed(1)} m (0,3–1,5 LüA)`, radius > 0.3 * b.hull.loa && radius < 1.5 * b.hull.loa],
+      [`Radeffekt achteraus ${(walk.psi * 180 / Math.PI).toFixed(0)}° (Bug nach Stb)`, walk.psi < -0.02],
+      [`Wind quer: Bug fällt ab ${(wind.psi * 180 / Math.PI).toFixed(0)}°`, wind.psi > 0.05],
+    ];
+    const bad = checks.filter(([, ok]) => !ok);
+    console.log(`Hafen ${b.name}: ${checks.map(([t]) => t).join(', ')} ${bad.length ? 'ABWEICHUNG' : 'OK'}`);
+    if (bad.length) process.exitCode = 1;
+  }
+}

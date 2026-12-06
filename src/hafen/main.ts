@@ -1,0 +1,480 @@
+import '../style.css';
+import './hafen.css';
+import * as THREE from 'three';
+import { BOATS, cloneBoat, findBoat } from '../model/boats';
+import type { BoatPreset } from '../model/types';
+import { buildManeuverParams, KN, RUDDER_MAX, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
+import { propDiameter } from '../physics/hydro';
+import { createStage } from '../view/scene';
+import { buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
+import { disposeGroup } from '../view/rigView';
+import { el, section, segmented, select, slider, toggle } from '../ui/controls';
+import { buildHarbor, type Harbor, type TaskId } from './harbor';
+
+// Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
+
+const DT = 1 / 120;
+const deg = (r: number) => (r * 180) / Math.PI;
+const rad = (d: number) => (d * Math.PI) / 180;
+const fmt = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
+
+type CamMode = 'oben' | 'achtern' | 'frei';
+
+const params = new URLSearchParams(location.search);
+const st = {
+  boat: cloneBoat(findBoat(params.get('boot')) ?? BOATS[0]),
+  task: ((params.get('aufgabe') as TaskId) || 'laengsseits') as TaskId,
+  windKn: 8,
+  windFromDeg: 270,   // nautisch: aus West
+  gust: 0.2,
+  currentKn: 0,
+  currentToDeg: 90,
+  cam: 'achtern' as CamMode,
+  showForces: true,
+  paused: false,
+};
+
+let mp: ManeuverParams = buildManeuverParams(st.boat);
+let harbor: Harbor = buildHarbor(st.boat);
+let sim: ManeuverState = { ...harbor.tasks[st.task].start };
+const input = { throttle: 0, rudder: 0 };
+let lastForces: Forces | null = null;
+let simTime = 0;
+let bumps = 0;
+let maxBump = 0;
+let doneTimer = 0;
+let finished = false;
+
+// ── Szene ─────────────────────────────────────────────────────────────
+const stage = createStage(document.getElementById('viewport')!);
+stage.controls.maxDistance = 160;
+stage.controls.maxPolarAngle = Math.PI * 0.48; // nicht unter Wasser
+stage.scene.add(stage.sun.target);
+const sc = stage.sun.shadow.camera as THREE.OrthographicCamera;
+sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.updateProjectionMatrix();
+stage.water.uniforms.uWave.value = 0.04; // Hafenbecken: kaum Seegang
+
+const harborView = new HarborView();
+stage.scene.add(harborView.group);
+let boatGroup = new THREE.Group();
+stage.scene.add(boatGroup);
+const track = new Track();
+stage.scene.add(track.line);
+
+// Kraftpfeile (bootsfest): Schub, Radeffekt, Ruder, Wind
+const arrows = {
+  thrust: new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0x33e1ff, 0.35, 0.22),
+  walk: new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1, 0xff7a59, 0.35, 0.22),
+  rudder: new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1, 0x3dff8b, 0.35, 0.22),
+  wind: new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1, 0xffd23f, 0.45, 0.28),
+};
+const arrowGroup = new THREE.Group();
+Object.values(arrows).forEach((a) => { arrowGroup.add(a); a.renderOrder = 5; });
+
+function setArrow(a: THREE.ArrowHelper, x: number, y: number, fx: number, fy: number) {
+  // bootsfest: fx nach vorn, fy nach Backbord (Three: −Z)
+  const len = Math.hypot(fx, fy) / 250; // 1 m Pfeil = 250 N
+  a.visible = st.showForces && len > 0.15;
+  if (!a.visible) return;
+  a.position.set(x, y, 0);
+  a.setDirection(new THREE.Vector3(fx, 0, -fy).normalize());
+  a.setLength(Math.min(8, len), Math.min(0.5, 0.25 + len * 0.08), 0.25);
+}
+
+function rebuildBoat() {
+  disposeGroup(boatGroup);
+  stage.scene.remove(boatGroup);
+  boatGroup = buildMooredBoat(st.boat);
+  boatGroup.rotation.order = 'YXZ'; // Krängung im bootsfesten System
+  boatGroup.add(arrowGroup);
+  stage.scene.add(boatGroup);
+}
+
+function rebuildHarbor() {
+  harbor = buildHarbor(st.boat);
+  harborView.build(harbor);
+  harborView.setTask(harbor.tasks[st.task]);
+}
+
+function restart() {
+  sim = { ...harbor.tasks[st.task].start };
+  input.throttle = 0; input.rudder = 0;
+  simTime = 0; bumps = 0; maxBump = 0; doneTimer = 0; finished = false;
+  track.reset();
+  taskText.textContent = harbor.tasks[st.task].text;
+  resultBox.hidden = true;
+  helm.throttle.set(0); helm.rudder.set(0);
+  snapCamera();
+}
+
+function setBoat(b: BoatPreset) {
+  st.boat = cloneBoat(b);
+  mp = buildManeuverParams(st.boat);
+  rebuildBoat();
+  rebuildHarbor();
+  restart();
+  renderBoatInfo();
+  const url = new URL(location.href);
+  url.searchParams.set('boot', st.boat.id);
+  history.replaceState(null, '', url);
+}
+
+// ── Umwelt ────────────────────────────────────────────────────────────
+let gustPhase = Math.random() * 100;
+function environment(t: number): Environment {
+  // Böen: langsame Schwankung aus überlagerten Sinuswellen (Stärke und etwas Richtung)
+  const g = st.gust;
+  const n = Math.sin(t * 0.21 + gustPhase) * 0.6 + Math.sin(t * 0.53 + gustPhase * 2) * 0.3 + Math.sin(t * 1.3) * 0.1;
+  const speed = st.windKn * KN * Math.max(0, 1 + g * n);
+  const dir = rad(90 - st.windFromDeg) + g * 0.25 * Math.sin(t * 0.17 + gustPhase);
+  const cTo = rad(90 - st.currentToDeg);
+  const c = st.currentKn * KN;
+  return { windSpeed: speed, windFrom: dir, current: [c * Math.cos(cTo), c * Math.sin(cTo)] };
+}
+
+// ── Steuerung ─────────────────────────────────────────────────────────
+const keys = new Set<string>();
+let throttleDetent = false; // Hebel ist beim Durchfahren in Neutral eingerastet
+window.addEventListener('keydown', (e) => {
+  if ((e.target as HTMLElement).closest('input, select, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (e.repeat) { keys.add(k); return; }
+  keys.add(k);
+  if (k === ' ' || k === 'n') { input.throttle = 0; helm.throttle.set(0); }
+  if (k === 'm') { input.rudder = 0; helm.rudder.set(0); }
+  if (k === 'p') setPaused(!st.paused);
+  if (k === 'r') restart();
+  if (k === '1') setCam('oben');
+  if (k === '2') setCam('achtern');
+  if (k === '3') setCam('frei');
+});
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  keys.delete(k);
+  if (['arrowup', 'arrowdown', 'w', 's'].includes(k)) throttleDetent = false;
+});
+window.addEventListener('blur', () => keys.clear());
+
+function applyKeys(dt: number) {
+  const up = keys.has('arrowup') || keys.has('w');
+  const down = keys.has('arrowdown') || keys.has('s');
+  if ((up || down) && !throttleDetent) {
+    const before = input.throttle;
+    let next = Math.max(-1, Math.min(1, before + (up ? 1 : -1) * 0.7 * dt));
+    // Raste in Neutral: erst loslassen und neu drücken, um den Gang zu wechseln
+    if (before !== 0 && Math.sign(next) !== Math.sign(before)) { next = 0; throttleDetent = true; }
+    input.throttle = next;
+    helm.throttle.set(next);
+  }
+  const left = keys.has('arrowleft') || keys.has('a');
+  const right = keys.has('arrowright') || keys.has('d');
+  if (left || right) {
+    input.rudder = Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, input.rudder + (left ? 1 : -1) * rad(40) * dt));
+    helm.rudder.set(-deg(input.rudder));
+  }
+}
+
+// ── Kamera ────────────────────────────────────────────────────────────
+const boatPos = new THREE.Vector3();
+const lastBoatPos = new THREE.Vector3();
+function camGoal(): { pos: THREE.Vector3; tgt: THREE.Vector3 } {
+  const L = st.boat.hull.loa;
+  const p = new THREE.Vector3(sim.x, 0, -sim.y);
+  if (st.cam === 'oben') return { pos: p.clone().add(new THREE.Vector3(0, Math.max(55, L * 5.5), 6)), tgt: p };
+  const fwd = new THREE.Vector3(Math.cos(sim.psi), 0, -Math.sin(sim.psi));
+  return { pos: p.clone().addScaledVector(fwd, -L * 2.6).add(new THREE.Vector3(0, L * 1.5, 0)), tgt: p.clone().addScaledVector(fwd, L * 1.2).setY(0) };
+}
+function snapCamera() {
+  const g = camGoal();
+  stage.camera.position.copy(g.pos);
+  stage.controls.target.copy(g.tgt);
+  lastBoatPos.set(sim.x, 0, -sim.y);
+}
+function setCam(m: CamMode) {
+  st.cam = m;
+  camSeg.set(m);
+  if (m !== 'frei') snapCamera();
+}
+let userOrbit = 0; // Sekunden seit der letzten Kamerabewegung durch den Nutzer
+stage.controls.addEventListener('start', () => { userOrbit = -1; });
+stage.controls.addEventListener('end', () => { userOrbit = 0; });
+
+function updateCamera(dt: number) {
+  boatPos.set(sim.x, 0, -sim.y);
+  const delta = boatPos.clone().sub(lastBoatPos);
+  lastBoatPos.copy(boatPos);
+  // Immer mitfahren; in „oben“/„achtern“ nach kurzer Pause zurück in die Grundstellung gleiten
+  stage.camera.position.add(delta);
+  stage.controls.target.add(delta);
+  if (userOrbit >= 0) userOrbit += dt;
+  if (st.cam !== 'frei' && userOrbit > 2.5) {
+    const g = camGoal();
+    const k = 1 - Math.exp(-dt * 2.2);
+    stage.camera.position.lerp(g.pos, k);
+    stage.controls.target.lerp(g.tgt, k);
+  }
+  // Schatten und Wasser folgen dem Boot
+  stage.sun.target.position.copy(boatPos);
+  stage.sun.position.copy(boatPos).add(new THREE.Vector3(26, 40, -18));
+  stage.water.mesh.position.set(Math.round(sim.x / 5) * 5, 0, Math.round(-sim.y / 5) * 5);
+}
+
+// ── Oberfläche ────────────────────────────────────────────────────────
+const topbar = document.getElementById('topbar')!;
+const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achtern'], ['frei', 'Frei']], st.cam, (v) => setCam(v), 'viewbar');
+const pauseBtn = el('button', { type: 'button', class: 'ghost' }, '⏸ Pause');
+pauseBtn.addEventListener('click', () => setPaused(!st.paused));
+function setPaused(p: boolean) { st.paused = p; pauseBtn.textContent = p ? '▶ Weiter' : '⏸ Pause'; }
+const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵ Segelplan');
+toSegelplan.addEventListener('click', () => { toSegelplan.setAttribute('href', `./?boot=${st.boat.id}`); });
+topbar.append(
+  el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafen'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
+  camSeg.root, el('div', { class: 'grow' }), pauseBtn, toSegelplan,
+);
+
+// Linkes Panel: Boot, Aufgabe, Wind, Strom
+const left = document.getElementById('left')!;
+const body = el('div', { class: 'panel-body' });
+left.append(body);
+const boatSel = select('Boot', BOATS.map((b) => [b.id, b.name] as [string, string]), st.boat.id, (id) => setBoat(findBoat(id)!));
+const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['ablegen', 'Ablegen vom Kai'], ['frei', 'Freies Fahren']], st.task, (t) => {
+  st.task = t;
+  harborView.setTask(harbor.tasks[t]);
+  restart();
+});
+const taskText = el('p', { class: 'task-text' });
+const resultBox = el('div', { class: 'result' });
+resultBox.hidden = true;
+const restartBtn = el('button', { type: 'button', class: 'primary' }, '↺ Neu starten');
+restartBtn.addEventListener('click', restart);
+const compassCanvas = el('canvas', { class: 'windrose' }) as HTMLCanvasElement;
+body.append(
+  section('Boot', boatSel.root),
+  section('Aufgabe', taskSel.root, taskText, resultBox, el('div', { class: 'btnrow' }, restartBtn)),
+  section('Wind',
+    compassCanvas,
+    slider({ label: 'Windstärke', min: 0, max: 30, step: 1, value: st.windKn, fmt: (v) => `${v} kn (${bft(v)} Bft)`, onInput: (v) => { st.windKn = v; } }).root,
+    slider({ label: 'Windrichtung (aus)', min: 0, max: 355, step: 5, value: st.windFromDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.windFromDeg = v; } }).root,
+    slider({ label: 'Böigkeit', min: 0, max: 0.5, step: 0.05, value: st.gust, fmt: (v) => `±${Math.round(v * 100)} %`, onInput: (v) => { st.gust = v; } }).root,
+  ),
+  section('Strom',
+    slider({ label: 'Stromstärke', min: 0, max: 2, step: 0.1, value: st.currentKn, fmt: (v) => `${fmt(v)} kn`, onInput: (v) => { st.currentKn = v; } }).root,
+    slider({ label: 'setzt nach', min: 0, max: 355, step: 5, value: st.currentToDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.currentToDeg = v; } }).root,
+  ),
+  section('Anzeige', toggle('Kraftpfeile', st.showForces, (v) => { st.showForces = v; }).root),
+);
+
+// Rechtes Panel: Boot und Antrieb, Kräfte
+const right = document.getElementById('right')!;
+const boatInfo = el('div');
+const forceBox = el('div');
+right.append(section('Antrieb', boatInfo), section('Kräfte jetzt', forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
+  'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt.',
+)));
+
+const PROP_NAME: Record<string, string> = { ohne: 'unbekannt', falt: 'Faltpropeller', drehfluegel: 'Drehflügelpropeller', drehfluegel4: 'Drehflügel, 4 Flügel', fest2: 'fest, 2 Flügel', fest3: 'fest, 3 Flügel' };
+function kv(k: string, v: string, title?: string) {
+  const row = el('div', { class: 'kv' }, el('span', {}, k), el('b', {}, v));
+  if (title) row.title = title;
+  return row;
+}
+function renderBoatInfo() {
+  const h = st.boat.hull;
+  const est = h.enginePower == null;
+  const hand = h.propHand === 'links' ? 'linksgängig' : 'rechtsgängig';
+  boatInfo.replaceChildren(
+    kv('Motor', `${fmt(mp.enginePower / 1000, 0)} kW${est ? ' (geschätzt)' : ''}`, est ? 'Keine Angabe in den Bootsdaten: Faustregel nach Verdrängung' : ''),
+    kv('Propeller', `${PROP_NAME[mp.propType]}, ${Math.round(propDiameter(h) / 0.0254)}″`),
+    kv('Drehsinn', `${hand}${h.propHand ? '' : ' (angenommen)'}`),
+    kv('Pfahlzug voraus', `${fmt(mp.bollard / 1000, 2)} kN`),
+    kv('Schub achteraus', `${Math.round(mp.asternEff * 100)} %`),
+    kv('Radeffekt achteraus', `Heck nach ${(mp.hand > 0) ? 'Backbord' : 'Steuerbord'}`),
+    kv('Verdrängung', `${fmt(h.displacement / 1000, 1)} t`),
+  );
+}
+
+// Steuerstand unten: Gashebel und Ruder
+const helmEl = document.getElementById('helm')!;
+const helm = {
+  throttle: slider({ label: 'Gashebel', min: -1, max: 1, step: 0.05, value: 0, fmt: gearText, onInput: (v) => { input.throttle = Math.abs(v) < 0.04 ? 0 : v; } }),
+  // rechts schieben = Bug nach Steuerbord (Ruderlage intern positiv = Bug nach Backbord)
+  rudder: slider({ label: 'Ruder', min: -35, max: 35, step: 1, value: 0, fmt: (v) => rudderText(-v), onInput: (v) => { input.rudder = -rad(v); } }),
+};
+const neutralBtn = el('button', { type: 'button', class: 'ghost' }, 'Neutral');
+neutralBtn.addEventListener('click', () => { input.throttle = 0; helm.throttle.set(0); });
+const midBtn = el('button', { type: 'button', class: 'ghost' }, 'Mittschiffs');
+midBtn.addEventListener('click', () => { input.rudder = 0; helm.rudder.set(0); });
+helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), el('div', { class: 'helm-col' }, helm.rudder.root, midBtn));
+
+function gearText(v: number) { return Math.abs(v) < 0.04 ? 'Neutral' : `${v > 0 ? 'voraus' : 'zurück'} ${Math.round(Math.abs(v) * 100)} %`; }
+function rudderText(v: number) { return Math.abs(v) < 0.5 ? 'mittschiffs' : `${Math.abs(Math.round(v))}° ${v > 0 ? 'Bb' : 'Stb'}`; }
+function bft(kn: number) { const lim = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64]; let i = 0; while (i < lim.length && kn >= lim[i]) i++; return i; }
+function compassName(d: number) { return ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(((d % 360) + 360) % 360 / 45) % 8]; }
+
+// HUD
+const hud = document.getElementById('hud')!;
+function metric(label: string) {
+  const b = el('b', {}, '–'), u = el('span', { class: 'mu' });
+  hud.append(el('div', { class: 'metric' }, el('span', { class: 'ml' }, label), b, u));
+  return (v: string, unit = '') => { b.textContent = v; u.textContent = unit; };
+}
+const m = {
+  sog: metric('Fahrt ü. Grund'), stw: metric('durchs Wasser'), hdg: metric('Kurs'), rot: metric('Drehrate'),
+  gear: metric('Gang'), rudder: metric('Ruderlage'), time: metric('Zeit'),
+};
+
+const toast = document.getElementById('toast')!;
+let toastTimer = 0;
+function showToast(text: string, kind: 'warn' | 'ok' | 'info' = 'info') {
+  toast.textContent = text;
+  toast.className = 'on ' + kind;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { toast.className = ''; }, 2600);
+}
+
+const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot' } as const;
+let lastBumpT = -10;
+function handleContacts(cs: Contact[]) {
+  if (!cs.length) return;
+  const worst = cs.reduce((a, b) => (b.speed > a.speed ? b : a));
+  if (worst.speed < 0.12 || simTime - lastBumpT < 1.2) return;
+  lastBumpT = simTime;
+  bumps++;
+  maxBump = Math.max(maxBump, worst.speed);
+  const kn = worst.speed / KN;
+  if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt`, 'warn');
+  else showToast(`Fender an ${KIND_NAME[worst.kind]} (${fmt(kn)} kn)`, 'info');
+}
+
+function checkTask(dt: number) {
+  if (finished) return;
+  const t = harbor.tasks[st.task];
+  if (!t.done(sim)) { doneTimer = 0; return; }
+  const sog = Math.hypot(sim.u, sim.v);
+  if (t.stop && (sog > 0.12 || Math.abs(sim.r) > rad(1.5))) { doneTimer = 0; return; }
+  doneTimer += dt;
+  if (doneTimer < (t.stop ? 2.5 : 0)) return;
+  finished = true;
+  const grade = bumps === 0 ? 'Sauber, ohne Berührung.' : `${bumps} Berührung${bumps > 1 ? 'en' : ''}, härteste ${fmt(maxBump / KN)} kn.`;
+  resultBox.replaceChildren(el('b', {}, '✓ Geschafft'), el('span', {}, ` in ${fmtTime(simTime)}. ${grade}`));
+  resultBox.hidden = false;
+  showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓', 'ok');
+}
+function fmtTime(s: number) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
+
+function renderHud() {
+  const cp = Math.cos(sim.psi), sp = Math.sin(sim.psi);
+  const env = environment(simTime);
+  const cu = env.current[0] * cp + env.current[1] * sp;
+  m.sog(fmt(Math.hypot(sim.u, sim.v) / KN), 'kn');
+  m.stw(fmt((sim.u - cu) / KN), 'kn');
+  m.hdg(String(Math.round(((90 - deg(sim.psi)) % 360 + 360) % 360)).padStart(3, '0'), '°');
+  m.rot(fmt(deg(sim.r) * 60, 0), '°/min');
+  m.gear(gearText(sim.throttle));
+  m.rudder(rudderText(deg(sim.rudder)));
+  m.time(fmtTime(simTime));
+  const f = lastForces;
+  if (f) {
+    forceBox.replaceChildren(
+      kv('Schub', `${Math.round(f.thrust)} N`),
+      kv('Radeffekt (quer)', `${Math.round(Math.abs(f.walk))} N ${f.walk > 1 ? 'Bb' : f.walk < -1 ? 'Stb' : ''}`),
+      kv('Ruder (quer)', `${Math.round(Math.abs(f.rudderY))} N`),
+      kv('Wind (quer)', `${Math.round(Math.abs(f.windY))} N`),
+      kv('Wind jetzt', `${fmt(env.windSpeed / KN)} kn`),
+    );
+  }
+  drawWindRose(env);
+}
+
+function drawWindRose(env: Environment) {
+  const size = 120, dpr = Math.min(2, devicePixelRatio || 1);
+  if (compassCanvas.width !== size * dpr) { compassCanvas.width = compassCanvas.height = size * dpr; compassCanvas.style.width = compassCanvas.style.height = size + 'px'; }
+  const c = compassCanvas.getContext('2d')!;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, size, size);
+  const R = size / 2 - 12;
+  c.translate(size / 2, size / 2);
+  c.strokeStyle = 'rgba(140,190,240,0.3)'; c.lineWidth = 1;
+  c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#8fa8c0'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const [t, a] of [['N', 0], ['O', 90], ['S', 180], ['W', 270]] as [string, number][]) {
+    c.fillText(t, Math.sin(rad(a)) * (R + 7), -Math.cos(rad(a)) * (R + 7));
+  }
+  // Boot (Kurs)
+  const hdg = 90 - deg(sim.psi);
+  c.save(); c.rotate(rad(hdg));
+  c.fillStyle = '#e6f0fa';
+  c.beginPath(); c.moveTo(0, -14); c.quadraticCurveTo(7, -2, 5, 12); c.lineTo(-5, 12); c.quadraticCurveTo(-7, -2, 0, -14); c.fill();
+  c.restore();
+  // Wind: Pfeil von außen zur Mitte, Länge ~ Stärke
+  const from = 90 - deg(env.windFrom);
+  c.save(); c.rotate(rad(from));
+  const len = Math.min(R - 16, 8 + (env.windSpeed / KN) * 1.6);
+  c.strokeStyle = '#ffd23f'; c.fillStyle = '#ffd23f'; c.lineWidth = 2.5;
+  c.beginPath(); c.moveTo(0, -R); c.lineTo(0, -R + len); c.stroke();
+  c.beginPath(); c.moveTo(0, -R + len + 7); c.lineTo(-5, -R + len); c.lineTo(5, -R + len); c.fill();
+  c.restore();
+  if (st.currentKn > 0) {
+    c.save(); c.rotate(rad(st.currentToDeg));
+    c.strokeStyle = '#33e1ff'; c.lineWidth = 2; c.setLineDash([3, 3]);
+    c.beginPath(); c.moveTo(0, 18); c.lineTo(0, -R + 6); c.stroke();
+    c.restore();
+  }
+}
+
+// ── Schleife ──────────────────────────────────────────────────────────
+let acc = 0;
+let hudT = 0;
+stage.onFrame.push((t, dt) => {
+  applyKeys(dt);
+  if (!st.paused) {
+    acc += dt;
+    const contacts: Contact[] = [];
+    while (acc >= DT) {
+      lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts);
+      simTime += DT;
+      acc -= DT;
+    }
+    handleContacts(contacts);
+    checkTask(dt);
+    track.add(sim.x, sim.y);
+  }
+  placeBoat(boatGroup, sim.x, sim.y, sim.psi);
+  // leichte Krängung durch Querwind und Drehung (nur Optik)
+  const heel = lastForces ? Math.max(-0.12, Math.min(0.12, -lastForces.windY / (st.boat.hull.displacement * 9.81) * 2.5)) : 0;
+  boatGroup.rotation.x = heel;
+  boatGroup.position.y = 0.03 * Math.sin(t * 1.3);
+  if (lastForces) {
+    const f = lastForces;
+    setArrow(arrows.thrust, mp.propX, -0.3, f.thrust, 0);
+    setArrow(arrows.walk, mp.propX, -0.2, 0, f.walk);
+    setArrow(arrows.rudder, mp.rudderX, 0.2, 0, f.rudderY);
+    setArrow(arrows.wind, mp.windX, st.boat.hull.freeboard + 1.5, 0, f.windY);
+  }
+  harborView.animate(t);
+  updateCamera(dt);
+  hudT += dt;
+  if (hudT > 0.1) { hudT = 0; renderHud(); }
+});
+
+// Start
+rebuildBoat();
+rebuildHarbor();
+restart();
+renderBoatInfo();
+const intro = document.getElementById('intro');
+setPaused(true);
+intro?.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  intro.classList.add('leaving');
+  setTimeout(() => intro.remove(), 450);
+  setPaused(false);
+}));
+if (!intro) setPaused(false);
+
+// Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern
+(window as unknown as { __hafen: unknown }).__hafen = {
+  get sim() { return sim; }, input, st, setPaused, restart, setCam,
+  setTask: (t: TaskId) => { st.task = t; taskSel.set(t); harborView.setTask(harbor.tasks[t]); restart(); },
+  setBoat: (id: string) => { boatSel.set(id); setBoat(findBoat(id)!); },
+};

@@ -11,7 +11,7 @@ await page.setViewport({ width: +w, height: +h, deviceScaleFactor: 1 });
 const logs = [];
 page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
 page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
-await page.goto('http://localhost:5199/', { waitUntil: 'networkidle0' });
+await page.goto(process.env.SHOT_URL ?? 'http://localhost:5199/', { waitUntil: 'networkidle0' });
 await page.evaluate(() => document.getElementById('intro')?.remove());
 if (pre) { await new Promise(r => setTimeout(r, 1500)); await page.evaluate(pre); }
 await new Promise((r) => setTimeout(r, +wait));

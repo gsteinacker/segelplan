@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1a2a" />
+  <title>Hafen – An- und Ablegen</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>" />
+</head>
+<body>
+  <div id="app" class="hafen">
+    <div id="viewport"></div>
+    <header id="topbar"></header>
+    <aside id="left" class="panel"></aside>
+    <aside id="right" class="panel"></aside>
+    <section id="hud"></section>
+    <section id="helm" class="panel"></section>
+    <div id="toast"></div>
+    <div id="intro">
+      <div class="intro-card">
+        <div class="intro-logo">⚓</div>
+        <h1>Hafen</h1>
+        <p class="lead">An- und Ablegen mit den Booten aus dem Segelplan.</p>
+        <p>Das Boot wird in der Ebene simuliert: Trägheit, mitbewegtes Wasser, Propellerschub, <b>Radeffekt</b>, Ruder im Schraubenstrahl und <b>Windversatz</b>. Rumpf, Kiel, Ruder und Propeller kommen aus denselben Bootsdaten wie im Segelplan.</p>
+        <ul>
+          <li><b>↑ / ↓</b> (oder W/S): Gashebel voraus / zurück, rastet in <b>Neutral</b> ein. <b>Leertaste</b>: sofort Neutral.</li>
+          <li><b>← / →</b> (oder A/D): Ruder, Bug nach Backbord / Steuerbord. <b>M</b>: Ruder mittschiffs.</li>
+          <li><b>1–3</b> Ansicht (von oben, von achtern, frei), <b>P</b> Pause, <b>R</b> Neustart.</li>
+          <li class="only-touch">Auf dem Handy: Gashebel und Ruder unten im Steuerstand.</li>
+        </ul>
+        <div class="intro-btns">
+          <button type="button" class="primary" data-go="app">Leinen los</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/hafen/main.ts"></script>
+</body>
+</html>

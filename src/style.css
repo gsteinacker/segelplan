@@ -475,3 +475,5 @@ body.compact.side-sheet #tabbar button { flex-direction: row; gap: 6px; font-siz
 body.compact.side-sheet #tabbar button i { font-size: 16px; }
 body.compact.side-sheet #tabbar .badge { top: 4px; }
 .cinema-btn.on { color: #04131f; background: var(--acc); border-color: transparent; }
+
+a.applink { text-decoration: none; display: inline-flex; align-items: center; }

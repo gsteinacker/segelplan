@@ -1,0 +1,404 @@
+import type { BoatPreset, PropType } from '../model/types';
+import { buildHydro, propDiameter, resistance, RHO_W, type HydroModel } from './hydro';
+import { windAtHeight } from './aero';
+
+// Manövriermodell: ebene Bewegung mit drei Freiheitsgraden (Längs-, Querfahrt, Gieren),
+// zeitlich integriert. Anders als die VPP des Segelplans gibt es hier kein Gleichgewicht,
+// sondern Trägheit, mitbewegtes Wasser, Propellerschub, Radeffekt und Windversatz.
+//
+// Koordinaten (Welt, 2D auf der Wasseroberfläche): x nach Osten, y nach Norden, Kurs ψ
+// gegen den Uhrzeigersinn von Osten. Bootsfest: u nach vorn, v nach Backbord, r = dψ/dt
+// (positiv: Bug dreht nach Backbord). In Three.js: Welt-X = x, Welt-Z = −y, rotation.y = ψ.
+
+export const RHO_AIR = 1.225;
+export const KN = 0.5144;
+
+export interface ManeuverState {
+  x: number; y: number; psi: number;
+  u: number; v: number; r: number;
+  /** tatsächliche Gashebelstellung nach Verzögerung (Drehzahl folgt dem Hebel träge) */
+  throttle: number;
+  /** tatsächliche Ruderlage (rad), Ruder folgt der Pinne/dem Rad mit begrenzter Geschwindigkeit */
+  rudder: number;
+}
+
+export interface ManeuverInput {
+  /** Gashebel −1 (voll zurück) … 0 (neutral) … 1 (voll voraus) */
+  throttle: number;
+  /** gewünschte Ruderlage (rad), positiv = Bug nach Backbord */
+  rudder: number;
+}
+
+export interface Environment {
+  /** wahrer Wind: Geschwindigkeit (m/s) und Richtung, aus der er weht (rad, mathematisch wie ψ) */
+  windSpeed: number;
+  windFrom: number;
+  /** Strom (m/s) in Weltkoordinaten, Richtung in die er setzt */
+  current: [number, number];
+}
+
+/** Hindernis als Polygonzug (Kaimauer, Steg, Dalben) in Weltkoordinaten */
+export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai' | 'steg' | 'dalbe' | 'boot' }
+
+export interface ManeuverParams {
+  boat: BoatPreset;
+  mass: number; mx: number; my: number; iz: number; jz: number;
+  loa: number; lwl: number; beam: number;
+  hm: HydroModel;
+  // Lateralplan als Streifen entlang x: Mitte, Breite, Tiefe
+  strips: { x: number; dx: number; depth: number }[];
+  keelArea: number; keelX: number; keelClAlpha: number;
+  /** Kiel in Abschnitten entlang x (Mitte, Flächenanteil) – ein Langkiel dämpft das Gieren stark */
+  keelSegs: { x: number; frac: number }[];
+  rudderArea: number; rudderX: number; rudderClAlpha: number;
+  /** Anteil der Ruderfläche im Schraubenstrahl */
+  rudderInSlip: number;
+  propX: number; propD: number; propType: PropType;
+  /** Pfahlzug voraus bei Vollgas (N) */
+  bollard: number;
+  /** Wirkungsgrad achteraus relativ zu voraus */
+  asternEff: number;
+  /** Radeffekt: Querkraft am Heck als Anteil des Schubs (achteraus / voraus) */
+  walkAstern: number; walkAhead: number;
+  /** Propellerdrehsinn: +1 rechtsgängig (Heck läuft achteraus nach Backbord aus) */
+  hand: 1 | -1;
+  /** Drehzahl-Steigungsgeschwindigkeit bei Vollgas (m/s): darüber kein Schub mehr */
+  pitchSpeed: number;
+  enginePower: number; // W
+  /** Windangriffsflächen über Wasser (m²) und Lage des Lateraldruckpunkts (x, m) */
+  windAreaFront: number; windAreaSide: number; windX: number;
+  /** Umriss in der Wasserlinie (bootsfest) für Berührungen */
+  outline: [number, number][];
+}
+
+/** Motorleistung (W): Angabe aus den Bootsdaten, sonst Faustregel nach Verdrängung */
+export function enginePower(b: BoatPreset): number {
+  const kw = b.hull.enginePower ?? Math.max(4, Math.min(60, 3 + 3.2 * (b.hull.displacement / 1000)));
+  return kw * 1000;
+}
+
+const PROP_ASTERN: Record<PropType, number> = {
+  // Drehflügelpropeller stellen die Flügel achteraus um und ziehen fast so gut wie voraus,
+  // Faltpropeller öffnen achteraus nur zögerlich (Fliehkraft) und schieben schwach.
+  ohne: 0.6, falt: 0.4, drehfluegel: 0.85, drehfluegel4: 0.9, fest2: 0.55, fest3: 0.6,
+};
+
+export function buildManeuverParams(b: BoatPreset): ManeuverParams {
+  const h = b.hull;
+  const hm = buildHydro(b);
+  const mass = h.displacement;
+  const langkiel = h.keel === 'langkiel';
+  const kz = 0.25 * h.loa;
+  const iz = mass * kz * kz;
+
+  // Lateralplan als Streifen über die Wasserlinie: Tiefe des Kanu-Körpers (Spantform)
+  const N = 24;
+  const strips: ManeuverParams['strips'] = [];
+  const xBow = h.lwl / 2 + (h.loa - h.lwl) * 0.05;
+  for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) / N;
+    const x = xBow - s * h.lwl;
+    strips.push({ x, dx: h.lwl / N, depth: hm.tc * Math.pow(Math.sin(Math.PI * s), 0.6) });
+  }
+  const keelOnly = hm.keelArea - (langkiel ? 0.3 : h.keel === 'kurzkiel' ? 0.18 : 0.1) * h.lwl * hm.tc;
+
+  // Kielsehne aus Fläche und Tiefe, Abschnitte um die Lateralflächenmitte
+  const keelChord = Math.min(0.7 * h.lwl, Math.max(0.4, keelOnly / Math.max(0.3, h.draft - hm.tc)));
+  const KS = 6;
+  const keelSegs = Array.from({ length: KS }, (_, i) => ({ x: hm.xClrGeom + keelChord * (0.5 - (i + 0.5) / KS), frac: 1 / KS }));
+
+  // Mitbewegtes Wasser nach Streifentheorie: je Meter Länge ρ·π·T²/2 (Platte der Tiefe T an der
+  // Oberfläche), T = Tiefe von Rumpf bzw. Kiel an der Stelle. Ein Langkiel schiebt quer ein
+  // Vielfaches seiner eigenen Masse Wasser mit – deshalb reagiert er so träge auf Böen.
+  let my = 0, jz = 0;
+  for (const st of strips) {
+    const inKeel = Math.abs(st.x - hm.xClrGeom) < keelChord / 2;
+    const T = inKeel ? Math.max(st.depth, h.draft * 0.95) : st.depth;
+    const mPer = (RHO_W * Math.PI * T * T) / 2;
+    my += mPer * st.dx;
+    jz += mPer * st.dx * st.x * st.x;
+  }
+  const mx = 0.05 * mass;
+
+  const propD = propDiameter(h);
+  const propType = h.prop ?? 'fest3';
+  const propX = langkiel ? hm.xRudder + 0.35 : hm.xRudder + 0.12 * h.lwl;
+  const P = enginePower(b);
+  // Impulstheorie: Pfahlzug T = (2ρA P²)^(1/3), mit Gütegrad ≈ 0,5 (Reibung, Wirbel, Nachstrom)
+  const A = (Math.PI * propD * propD) / 4;
+  const bollard = 0.5 * Math.cbrt(2 * RHO_W * A * P * P);
+
+  // Radeffekt: Langkiel mit Propeller im Ausschnitt und feste Propeller stark, Saildrive schwächer
+  const fixed = propType === 'fest2' || propType === 'fest3';
+  const walkAstern = (langkiel ? 0.2 : 0.1) * (fixed ? 1.15 : 1);
+  const walkAhead = 0.25 * walkAstern;
+
+  // Windangriff: Rumpf + Aufbau seitlich, Masten, aufgerolltes Vorsegel – jeweils mit Höhe (z)
+  // des Flächenschwerpunkts. Der Wind ist in 10 m Höhe angegeben; tiefer weht er schwächer
+  // (Windgradient wie im Segelplan). Gespeichert wird die auf 10-m-Wind bezogene wirksame Fläche.
+  const r = b.rig;
+  const mastH = Math.max(r.I, r.P + r.boomHeight) * r.mastHeightFactor;
+  const xMast = h.loa / 2 - r.mastFromBow;
+  const deck = h.freeboard;
+  const parts: { a: number; x: number; z: number }[] = [
+    { a: h.loa * h.freeboard * 0.95, x: 0.02 * h.loa, z: deck * 0.5 },
+    { a: 0.45 * h.loa * 0.45, x: -0.05 * h.loa, z: deck + 0.25 },
+    { a: mastH * 0.28, x: xMast, z: deck + mastH * 0.45 },  // Mast, Wanten, Großsegel am Baum
+  ];
+  if (r.handling === 'rollfock') parts.push({ a: r.I * r.mastHeightFactor * 0.16, x: h.loa / 2 + r.bowsprit - 0.2, z: deck + r.I * r.mastHeightFactor * 0.4 });
+  if (r.mizzen && (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner')) {
+    parts.push({ a: (r.mizzen.P + 1) * 0.28, x: h.loa / 2 - r.mizzen.mastFromBow, z: deck + r.mizzen.P * 0.45 });
+  }
+  const gq = (z: number) => windAtHeight(1, z) ** 2; // Staudruck relativ zu 10 m
+  const windAreaSide = parts.reduce((s, p) => s + p.a * gq(p.z), 0);
+  const windX = parts.reduce((s, p) => s + p.a * gq(p.z) * p.x, 0) / windAreaSide;
+  const windAreaFront = h.beam * h.freeboard * 1.3 * gq(deck * 0.6) + mastH * 0.2 * gq(deck + mastH * 0.45);
+
+  // Wasserlinien-Umriss (etwas Fenderabstand eingerechnet)
+  const outline: [number, number][] = [];
+  const half = h.beam / 2;
+  const sternW = h.stern === 'spitzgatt' ? 0.08 : h.stern === 'modern' ? 0.9 : 0.6;
+  const M = 10;
+  for (let i = 0; i <= M; i++) {
+    const s = i / M; // 0 Bug … 1 Heck
+    const x = h.loa / 2 - s * h.loa;
+    const g = s < 0.55 ? Math.pow(Math.sin((Math.PI / 2) * (s / 0.55)), 0.8) : 1 - (1 - sternW) * Math.pow((s - 0.55) / 0.45, 2);
+    outline.push([x, half * Math.max(0.04, g)]);
+  }
+  for (let i = M; i >= 0; i--) outline.push([outline[i][0], -outline[i][1]]);
+
+  return {
+    boat: b, mass, mx, my, iz, jz, loa: h.loa, lwl: h.lwl, beam: h.beam, hm, strips,
+    keelArea: Math.max(0.2, keelOnly), keelX: hm.xClrGeom, keelClAlpha: hm.clAlpha, keelSegs,
+    rudderArea: hm.rudderArea, rudderX: hm.xRudder, rudderClAlpha: hm.rudderClAlpha,
+    rudderInSlip: Math.min(0.6, propD / hm.rudderSpan) * (langkiel ? 1 : 0.8),
+    propX, propD, propType, bollard,
+    asternEff: PROP_ASTERN[propType], walkAstern, walkAhead, hand: h.propHand === 'links' ? -1 : 1,
+    pitchSpeed: 1.25 * hm.hullSpeed, enginePower: P,
+    windAreaFront, windAreaSide, windX, outline,
+  };
+}
+
+/** Normalkraftbeiwert einer Fläche bei Anströmwinkel α (rad), für alle Winkel (auch achteraus):
+ *  Auftrieb bei kleinen Winkeln, Querwiderstand einer Platte bei großen. */
+function normalCoeff(alpha: number, clAlpha: number, astern: boolean): number {
+  const s = Math.sin(alpha), c = Math.cos(alpha);
+  const lift = clAlpha * s * Math.abs(c) * (astern ? 0.6 : 1);
+  // Auftrieb reißt bei ≈ 25° ab
+  const stall = Math.abs(alpha) < 0.45 || Math.abs(alpha) > Math.PI - 0.45 ? 1 : 0.55;
+  // quer angeströmt: Platte an der Oberfläche (Spiegelung verdoppelt die Streckung), Cd ≈ 1,5
+  return lift * stall + 1.5 * s * Math.abs(s);
+}
+
+export interface Forces {
+  X: number; Y: number; N: number;
+  thrust: number; walk: number; rudderY: number; windY: number; contact: number;
+}
+
+export interface Contact { speed: number; kind: Obstacle['kind']; x: number; y: number }
+
+/** Kräfte (bootsfest) im Zustand s */
+export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, obstacles: Obstacle[], contacts?: Contact[]): Forces {
+  const cp = Math.cos(s.psi), sp = Math.sin(s.psi);
+  // Fahrt durchs Wasser = über Grund minus Strom
+  const cu = env.current[0] * cp + env.current[1] * sp;
+  const cv = -env.current[0] * sp + env.current[1] * cp;
+  const u = s.u - cu, v = s.v - cv, r = s.r;
+  let X = 0, Y = 0, N = 0;
+
+  // Längswiderstand aus dem Rumpfmodell des Segelplans (achteraus ungünstiger)
+  const sp0 = Math.abs(u);
+  if (sp0 > 1e-3) {
+    const res = resistance(p.boat, p.hm, sp0, 0, 0, 0);
+    const R = (res.rf + res.rr) * (u < 0 ? 1.4 : 1);
+    X -= Math.sign(u) * R;
+  }
+
+  // Rumpf-Querströmung, streifenweise
+  for (const st of p.strips) {
+    const vl = v + r * st.x;
+    // Querwiderstand: Rumpf reicht durch die Oberfläche, das Wasser kann nur unten herum (Cd ≈ 1)
+    const f = -0.5 * RHO_W * 1.0 * st.depth * st.dx * Math.abs(vl) * vl;
+    Y += f; N += f * st.x;
+  }
+
+  // Kiel als Tragfläche, abschnittsweise mit örtlicher Anströmung
+  for (const k of p.keelSegs) {
+    const vl = v + r * k.x;
+    const q = 0.5 * RHO_W * (u * u + vl * vl);
+    const a = Math.atan2(vl, Math.abs(u) + 1e-6);
+    const f = -q * p.keelArea * k.frac * normalCoeff(a, p.keelClAlpha, u < 0);
+    Y += f; N += f * k.x;
+  }
+
+  // Propeller: Schub fällt mit der Fahrt (Steigung), achteraus schwächer
+  const th = s.throttle;
+  let thrust = 0;
+  if (Math.abs(th) > 0.02) {
+    const t0 = p.bollard * th * Math.abs(th) * (th < 0 ? p.asternEff : 1);
+    const vp = p.pitchSpeed * Math.abs(th);
+    const ua = th > 0 ? u : -u; // Anströmung in Schubrichtung
+    thrust = t0 * Math.max(0, Math.min(1.4, 1 - ua / vp));
+  }
+  X += thrust;
+  // Radeffekt: Querkraft am Heck; nimmt mit Fahrt durchs Wasser ab (Ruder/Kiel übernehmen)
+  const walkK = thrust < 0 ? p.walkAstern : p.walkAhead;
+  const fade = 1 / (1 + Math.pow(Math.abs(u) / 1.2, 2));
+  // rechtsgängig: achteraus wandert das Heck nach Backbord (+v), voraus leicht nach Steuerbord
+  const walk = p.hand * walkK * Math.abs(thrust) * fade * (thrust < 0 ? 1 : -1);
+  Y += walk; N += walk * p.propX;
+
+  // Ruder: Teil im Schraubenstrahl, Teil in freier Anströmung
+  let rudderY = 0;
+  {
+    const vl = v + r * p.rudderX;
+    const slip2 = thrust > 0 ? (8 * thrust) / (RHO_W * Math.PI * p.propD * p.propD) : 0;
+    // freier Teil: normale Anströmung; Strahlteil: Schraubenstrahl (auch bei leichter Fahrt achteraus)
+    for (const inSlip of [false, true]) {
+      const frac = inSlip ? p.rudderInSlip : 1 - p.rudderInSlip;
+      const ux = inSlip && slip2 > 0 ? Math.sqrt(Math.max(0, Math.sign(u) * u * u + slip2)) : u;
+      const q = 0.5 * RHO_W * (ux * ux + vl * vl);
+      // Anströmwinkel relativ zum Ruderblatt; achteraus wirkt das Ruder mit vertauschter Kante
+      const a = Math.atan2(vl, Math.abs(ux) + 1e-6) + (ux >= 0 ? s.rudder : -s.rudder);
+      let n = -q * p.rudderArea * frac * normalCoeff(a, p.rudderClAlpha, ux < 0);
+      // Im Strahl kann das Ruder nicht mehr Kraft erzeugen als der Strahl Impuls hat
+      if (inSlip && slip2 > 0) {
+        const cap = 0.85 * thrust * Math.abs(Math.sin(a)) + 0.5 * RHO_W * u * u * p.rudderArea * frac * 1.2;
+        n = Math.max(-cap, Math.min(cap, n));
+      }
+      const fy = n * Math.cos(s.rudder);
+      // Freie Anströmung: Normalkraft am Blatt. Im Strahl lenkt das Ruder den Strahl um:
+      // Längsverlust = Querkraft · tan(δ/2) (Impulsbilanz), deutlich weniger als am freien Blatt.
+      const fx = inSlip && slip2 > 0
+        ? -Math.abs(fy) * Math.tan(Math.abs(s.rudder) / 2)
+        : -Math.sign(ux || 1) * Math.abs(n * Math.sin(s.rudder));
+      rudderY += fy; X += fx;
+    }
+    Y += rudderY; N += rudderY * p.rudderX;
+  }
+
+  // Wind: scheinbarer Wind aus wahrem Wind minus Bootsgeschwindigkeit über Grund
+  let windY = 0;
+  if (env.windSpeed > 0.05) {
+    const wx = -env.windSpeed * Math.cos(env.windFrom), wy = -env.windSpeed * Math.sin(env.windFrom);
+    const au = wx * cp + wy * sp - s.u;
+    const av = -wx * sp + wy * cp - s.v;
+    const va2 = au * au + av * av;
+    const g = Math.atan2(av, au); // Richtung, in die der scheinbare Wind strömt (bootsfest)
+    const q = 0.5 * RHO_AIR * va2;
+    const fx = q * p.windAreaFront * 0.7 * Math.cos(g);
+    windY = q * p.windAreaSide * 0.95 * Math.sin(g);
+    // Druckpunkt wandert: vorlich einfallend nach vorn, achterlich nach achtern
+    const xce = p.windX + 0.12 * p.loa * Math.cos(g) * -1;
+    X += fx; Y += windY; N += windY * xce;
+  }
+
+  // Berührung mit Hindernissen: Fender als weiche Feder mit Dämpfung
+  let contact = 0;
+  if (obstacles.length) {
+    const k = p.mass * 60;   // Federsteifigkeit (N/m)
+    const c = p.mass * 6;    // Dämpfung (N·s/m)
+    for (const [bx, by] of p.outline) {
+      const wxp = s.x + bx * cp - by * sp, wyp = s.y + bx * sp + by * cp;
+      for (const o of obstacles) {
+        const hit = penetration(o, wxp, wyp);
+        if (!hit) continue;
+        // Geschwindigkeit des Umrisspunkts (Welt)
+        const pu = s.u - r * by, pv = s.v + r * bx;
+        const vwx = pu * cp - pv * sp, vwy = pu * sp + pv * cp;
+        const vn = vwx * hit.nx + vwy * hit.ny; // < 0: auf das Hindernis zu
+        const fn = Math.max(0, k * hit.depth - c * vn);
+        // Reibung am Fender
+        const vt = -vwx * hit.ny + vwy * hit.nx;
+        const ft = -Math.sign(vt) * Math.min(Math.abs(vt) * c, 0.3 * fn);
+        const fwx = fn * hit.nx - ft * hit.ny, fwy = fn * hit.ny + ft * hit.nx;
+        const fbx = fwx * cp + fwy * sp, fby = -fwx * sp + fwy * cp;
+        X += fbx; Y += fby; N += bx * fby - by * fbx;
+        contact += fn;
+        if (contacts && vn < -0.05) contacts.push({ speed: -vn, kind: o.kind, x: wxp, y: wyp });
+      }
+    }
+  }
+
+  return { X, Y, N, thrust, walk, rudderY, windY, contact };
+}
+
+/** Eindringtiefe eines Punkts in ein Hindernis und Normale (aus dem Hindernis heraus) */
+function penetration(o: Obstacle, px: number, py: number): { depth: number; nx: number; ny: number } | null {
+  const pts = o.pts;
+  const n = pts.length;
+  const segs = o.closed ? n : n - 1;
+  // Geschlossene Körper: nur innen; offene Linien (Kaikante): Seite links des Zugs ist „innen“, Dicke 1 m
+  if (o.closed) {
+    if (!inside(pts, px, py)) return null;
+    let best = Infinity, nx = 0, ny = 0;
+    for (let i = 0; i < segs; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
+      const d = segDist(ax, ay, bx, by, px, py);
+      if (d.d < best) { best = d.d; nx = px - d.cx; ny = py - d.cy; }
+    }
+    const l = Math.hypot(nx, ny) || 1;
+    // Punkt liegt innen: Normale zeigt vom Punkt zur Kante, also nach außen
+    return { depth: best, nx: -nx / l, ny: -ny / l };
+  }
+  for (let i = 0; i < segs; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    const ex = bx - ax, ey = by - ay;
+    const l = Math.hypot(ex, ey);
+    const tx = ex / l, ty = ey / l;
+    const t = (px - ax) * tx + (py - ay) * ty;
+    if (t < 0 || t > l) continue;
+    const side = (px - ax) * -ty + (py - ay) * tx; // > 0: rechts vom Zug (Wasserseite)
+    if (side < 0 && side > -1.0) return { depth: -side, nx: ty, ny: -tx };
+  }
+  return null;
+}
+
+function inside(pts: [number, number][], x: number, y: number): boolean {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+function segDist(ax: number, ay: number, bx: number, by: number, px: number, py: number) {
+  const ex = bx - ax, ey = by - ay;
+  const t = Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey || 1)));
+  const cx = ax + t * ex, cy = ay + t * ey;
+  return { d: Math.hypot(px - cx, py - cy), cx, cy };
+}
+
+export const RUDDER_MAX = (35 * Math.PI) / 180;
+const RUDDER_RATE = (25 * Math.PI) / 180; // rad/s, Hartlage zu Hartlage in ≈ 3 s
+const THROTTLE_TAU = 0.8;                 // s, Drehzahl folgt dem Hebel
+
+/** Ein Zeitschritt (semi-implizites Euler-Verfahren). Gibt die Kräfte des Schritts zurück. */
+export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, env: Environment, obstacles: Obstacle[], dt: number, contacts?: Contact[]): Forces {
+  // Getriebe: ein Gangwechsel geht durch Neutral, die Drehzahl folgt träge
+  let target = inp.throttle;
+  if (Math.sign(target) !== Math.sign(s.throttle) && Math.abs(s.throttle) > 0.05) target = 0;
+  s.throttle += (target - s.throttle) * Math.min(1, dt / THROTTLE_TAU);
+  const dr = Math.max(-RUDDER_RATE * dt, Math.min(RUDDER_RATE * dt, inp.rudder - s.rudder));
+  s.rudder = Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, s.rudder + dr));
+
+  const f = forces(p, s, env, obstacles, contacts);
+  const m = p.mass;
+  // Bewegungsgleichungen mit mitbewegtem Wasser (inkl. Munk-Moment)
+  const du = (f.X + (m + p.my) * s.v * s.r) / (m + p.mx);
+  const dv = (f.Y - (m + p.mx) * s.u * s.r) / (m + p.my);
+  // Munk-Moment: in idealer Strömung (my − mx)·u·v; die Ablösung am Heck nimmt ihm real etwa
+  // die Hälfte (Schiffsmanöver-Messungen), sonst drehen Boote mit großem Lateralplan zu eng.
+  const drr = (f.N - 0.5 * (p.my - p.mx) * s.u * s.v) / (p.iz + p.jz);
+  s.u += du * dt; s.v += dv * dt; s.r += drr * dt;
+  const cp = Math.cos(s.psi), sp = Math.sin(s.psi);
+  s.x += (s.u * cp - s.v * sp) * dt;
+  s.y += (s.u * sp + s.v * cp) * dt;
+  s.psi += s.r * dt;
+  return f;
+}
+
+export function initialState(x = 0, y = 0, psi = 0): ManeuverState {
+  return { x, y, psi, u: 0, v: 0, r: 0, throttle: 0, rudder: 0 };
+}

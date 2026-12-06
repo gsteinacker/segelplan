@@ -11,12 +11,13 @@ export const BOATS: BoatPreset[] = [
     year: '1979',
     designer: 'Carl Andersson',
     source: 'Daten der Auguste von Orust (Vindö 50 SL Ketsch) nach auguste-von-orust.de (Technische Daten): LOA 10,65 m, LWL 8,45 m, Breite 3,15 m, Tiefgang 1,60 m, Verdrängung 6,8 t, Ballast 2,4 t, Masthöhe ≈ 14 m über WL, Segelfläche ≈ 50 m²',
-    note: 'Vorbild ist die Auguste von Orust (Baunummer 1450, gebaut 1979 bei Nötesunds Varv auf Orust). Großrigg nach Vindö 50 (Keel Index), Vorstaghöhe an die Masthöhe angepasst, Besan so bemessen, dass die Nennsegelfläche (Groß + Vorsegeldreieck + Besan) ≈ 50 m² ergibt. Lateralplan an Törnberichte kalibriert: unter Vollzeug und unter Genua 2 + Besan ausgewogen, in 6-Bft-Böen 25–30° Krängung bei > 6 kn. Besanposition, Baumhöhen und Freibord geschätzt. Propeller: 15″-Drehflügelpropeller mit 4 Flügeln (SPW), wie für die Auguste geplant.',
+    note: 'Vorbild ist die Auguste von Orust (Baunummer 1450, gebaut 1979 bei Nötesunds Varv auf Orust). Großrigg nach Vindö 50 (Keel Index), Vorstaghöhe an die Masthöhe angepasst, Besan so bemessen, dass die Nennsegelfläche (Groß + Vorsegeldreieck + Besan) ≈ 50 m² ergibt. Lateralplan an Törnberichte kalibriert: unter Vollzeug und unter Genua 2 + Besan ausgewogen, in 6-Bft-Böen 25–30° Krängung bei > 6 kn. Besanposition, Baumhöhen und Freibord geschätzt. Propeller: 15″-Drehflügelpropeller mit 4 Flügeln (SPW), wie für die Auguste geplant. Motor 30 PS, Propeller rechtsdrehend (Radeffekt achteraus: Heck nach Backbord).',
     hull: {
       loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
       displacement: 6800, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
       clrFromBow: 0.58, hullColor: '#f4f1e8', sectionFullness: 2.0,
       prop: 'drehfluegel4', propDiameter: 15 * 0.0254,
+      enginePower: 30 * 0.7355, propHand: 'rechts', // 30 PS, rechtsdrehend
     },
     rig: {
       rigType: 'ketsch', I: 12.0, J: 13.6 * ft, P: 9.8, E: 3.8,

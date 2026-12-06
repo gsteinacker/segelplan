@@ -1,25 +1,25 @@
-import './style.css';
+import '../style.css';
 import * as THREE from 'three';
-import { BOATS, cloneBoat, findBoat } from './model/boats';
-import { buildRig, DEFAULT_TRIMS, sailArea, type RigGeom } from './model/rig';
-import { heuristicTrims } from './physics/vpp';
-import type { BoatPreset, ClothType, KeelType, PropType, RigType, SailRole, SailTrim, SecondJib, SternType, Trims, WindState } from './model/types';
-import { CLOTH, KN } from './physics/aero';
-import { buildHydro, propDiameter, rightingMoment, type HydroModel } from './physics/hydro';
-import type { FromWorker, ToWorker, Variant, VariantResult, VppLite } from './physics/protocol';
-import type { PolarPoint } from './physics/vpp';
-import type { Streamline } from './physics/flow';
-import { createStage, type ViewName } from './view/scene';
-import { buildHull } from './view/hull';
-import { RigView, disposeGroup, type SailColorMode } from './view/rigView';
-import { FlowView } from './view/flowView';
-import { ForceView, WakeView, fmtN } from './view/forceView';
-import { el, section, segmented, select, slider, tabs, toggle, type Slider } from './ui/controls';
-import { Compass } from './ui/compass';
-import { bars, drawPolar, drawStability } from './ui/charts';
-import { makeInsights } from './ui/insights';
-import { Cockpit } from './ui/cockpit';
-import { LESSONS, type AppApi, type Lesson, type LessonVariant } from './ui/lessons';
+import { BOATS, cloneBoat, findBoat } from '../model/boats';
+import { buildRig, DEFAULT_TRIMS, sailArea, type RigGeom } from '../model/rig';
+import { heuristicTrims } from '../physics/vpp';
+import type { BoatPreset, ClothType, KeelType, PropType, RigType, SailRole, SailTrim, SecondJib, SternType, Trims, WindState } from '../model/types';
+import { CLOTH, KN } from '../physics/aero';
+import { buildHydro, propDiameter, rightingMoment, type HydroModel } from '../physics/hydro';
+import type { FromWorker, ToWorker, Variant, VariantResult, VppLite } from '../physics/protocol';
+import type { PolarPoint } from '../physics/vpp';
+import type { Streamline } from '../physics/flow';
+import { createStage, type ViewName } from '../view/scene';
+import { buildHull } from '../view/hull';
+import { RigView, disposeGroup, type SailColorMode } from '../view/rigView';
+import { FlowView } from '../view/flowView';
+import { ForceView, WakeView, fmtN } from '../view/forceView';
+import { el, section, segmented, select, slider, tabs, toggle, type Slider } from '../ui/controls';
+import { Compass } from '../ui/compass';
+import { bars, drawPolar, drawStability } from '../ui/charts';
+import { makeInsights } from '../ui/insights';
+import { Cockpit } from '../ui/cockpit';
+import { LESSONS, type AppApi, type Lesson, type LessonVariant } from '../ui/lessons';
 
 // ---------------------------------------------------------------------------------
 // Zustand
@@ -58,11 +58,11 @@ const state = {
 // ---------------------------------------------------------------------------------
 // Worker
 // ---------------------------------------------------------------------------------
-const worker = new Worker(new URL('./physics/worker.ts', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('../physics/worker.ts', import.meta.url), { type: 'module' });
 // Auf Touch-Geräten (Akku, Wärme, Speicher) weniger Rechen-Worker
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const POOL = Math.max(2, Math.min(TOUCH ? 3 : 6, (navigator.hardwareConcurrency || 4) - 1));
-const pool = Array.from({ length: POOL }, () => new Worker(new URL('./physics/worker.ts', import.meta.url), { type: 'module' }));
+const pool = Array.from({ length: POOL }, () => new Worker(new URL('../physics/worker.ts', import.meta.url), { type: 'module' }));
 const heavy = pool[0];
 let msgId = 0;
 let solving = false;
@@ -1134,6 +1134,10 @@ function setCinema(on: boolean) {
 const cinemaBtn = el('button', { type: 'button', class: 'tb-toggle cinema-btn', title: 'Kino-Modus (K) – Panels ausblenden, Kamera kreist' }, '🎬', el('span', { class: 'cinema-lbl' }, ' Kino'));
 cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
+// Wechsel in die Manövriersimulation mit demselben Boot
+const hafenLink = el('a', { class: 'tb-toggle applink', href: './hafen.html', title: 'An- und Ablegen mit diesem Boot' }, '⚓', el('span', { class: 'cinema-lbl' }, ' Hafen'));
+hafenLink.addEventListener('click', () => { hafenLink.setAttribute('href', `./hafen.html?boot=${state.boat.id}`); });
+topbar.append(hafenLink);
 window.addEventListener('keydown', (e) => {
   const tg = (e.target as HTMLElement).tagName;
   if (tg === 'INPUT' || tg === 'SELECT') return;

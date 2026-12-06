@@ -7,6 +7,9 @@ verstellen lassen.
 
 Live: <https://auguste-von-orust.de/segelplan/>
 
+Dazu gehört **Hafen** (`hafen.html`): An- und Ablegen und Manövrieren unter Motor mit denselben
+Booten – längsseits an den Kai, in die Box zwischen Dalben, Ablegen aus einer Lücke, freies Fahren.
+
 ## Entwickeln
 
 ```sh
@@ -34,7 +37,22 @@ Lateralplan an die Törnberichte kalibriert (`npm test` prüft das). Die *Vindö
 denselben Rumpf (≈ 6,6 t) und das Rigg nach [Keel Index](https://www.keelindex.com/boat/vindo-50);
 die übrigen Boote sind Richtwerte bzw. generische Beispiele.
 
-Ein bestimmtes Boot lässt sich direkt verlinken: `/segelplan/?boot=vindo50ketch` (Kennungen siehe
+### Hafen (Manövriermodell, `src/physics/maneuver.ts`)
+
+- Ebene Bewegung mit drei Freiheitsgraden (Längs-, Querfahrt, Gieren) in festen Zeitschritten,
+  mit mitbewegtem Wasser (hydrodynamische Massen) und Munk-Moment.
+- Längswiderstand aus dem Rumpfmodell des Segelplans; Querströmung am Rumpf streifenweise,
+  Kiel in Abschnitten über seine Länge (ein Langkiel dämpft das Gieren stärker).
+- Propeller: Pfahlzug nach Impulstheorie aus Motorleistung und Durchmesser, Schub fällt mit der
+  Fahrt; achteraus je nach Propellertyp schwächer. **Radeffekt** am Heck, achteraus stark,
+  verschwindet mit Fahrt. Ruder teils im **Schraubenstrahl** (Impulsgrenze der Strahlumlenkung).
+- **Windversatz** aus Windangriffsflächen von Rumpf, Aufbau, Masten und Rollfock.
+- Fender als weiche Feder mit Dämpfung an Kai, Steg, Dalben und Nachbarbooten.
+- Motorleistung (`hull.enginePower`, kW) und Drehsinn (`hull.propHand`) sind, wo nicht angegeben,
+  **geschätzt** (Faustregel nach Verdrängung, rechtsgängig). `npm test` prüft Fahrt, Drehkreis,
+  Radeffekt-Richtung und Windversatz auf Plausibilität.
+
+Ein bestimmtes Boot lässt sich direkt verlinken: `/segelplan/?boot=vindo50ketch` bzw. `/segelplan/hafen.html?boot=vindo50ketch` (Kennungen siehe
 `src/model/boats.ts`).
 
 ## Auslieferung

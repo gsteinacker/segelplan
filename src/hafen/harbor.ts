@@ -1,0 +1,140 @@
+import type { BoatPreset } from '../model/types';
+import { findBoat } from '../model/boats';
+import type { ManeuverState, Obstacle } from '../physics/maneuver';
+import { initialState } from '../physics/maneuver';
+
+// Hafenbecken (Weltkoordinaten in m: x Osten, y Norden). Kaimauer im Norden, Molen an den Seiten,
+// Einfahrt im Süden. Am Steg liegen Boxen zwischen Dalben, am Kai eine Lücke zwischen zwei Booten.
+// Die Maße der Liegeplätze richten sich nach dem eigenen Boot.
+
+export const QUAY_Y = 30;
+export const STEG_X = -20;   // Westkante des Stegs
+export const ENTRANCE_Y = -60;
+
+export interface Neighbor { boat: BoatPreset; x: number; y: number; psi: number }
+export interface Pile { x: number; y: number }
+
+export type TaskId = 'laengsseits' | 'box' | 'ablegen' | 'frei';
+
+export interface Task {
+  id: TaskId;
+  title: string;
+  text: string;
+  start: ManeuverState;
+  /** Zielbereich zum Anzeigen (Mitte, Länge, Breite, Richtung) */
+  zone?: { x: number; y: number; l: number; w: number; psi: number };
+  /** erfüllt? (Geschwindigkeit wird zusätzlich geprüft) */
+  done: (s: ManeuverState) => boolean;
+  /** Ziel ist Stillstand im Zielbereich (sonst: Bereich erreichen genügt) */
+  stop: boolean;
+}
+
+export interface Harbor {
+  obstacles: Obstacle[];
+  neighbors: Neighbor[];
+  piles: Pile[];
+  /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
+  blocks: { kind: 'kai' | 'steg'; x0: number; y0: number; x1: number; y1: number }[];
+  tasks: Record<TaskId, Task>;
+}
+
+function rect(x0: number, y0: number, x1: number, y1: number): [number, number][] {
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+}
+
+/** Umriss eines Nachbarboots als einfaches Achteck in Weltkoordinaten */
+function boatPoly(b: BoatPreset, x: number, y: number, psi: number): [number, number][] {
+  const L = b.hull.loa / 2, B = b.hull.beam / 2;
+  const local: [number, number][] = [[L, 0], [L * 0.55, B * 0.85], [0, B], [-L * 0.8, B * 0.92], [-L, B * 0.7], [-L, -B * 0.7], [-L * 0.8, -B * 0.92], [0, -B], [L * 0.55, -B * 0.85]];
+  const c = Math.cos(psi), s = Math.sin(psi);
+  return local.map(([a, bb]) => [x + a * c - bb * s, y + a * s + bb * c]);
+}
+
+
+export function buildHarbor(own: BoatPreset): Harbor {
+  const loa = own.hull.loa, beam = own.hull.beam;
+  const blocks: Harbor['blocks'] = [
+    { kind: 'kai', x0: -75, y0: QUAY_Y, x1: 75, y1: QUAY_Y + 12 },          // Kaimauer
+    { kind: 'kai', x0: -75, y0: ENTRANCE_Y, x1: -64, y1: QUAY_Y },          // Westmole
+    { kind: 'kai', x0: 64, y0: ENTRANCE_Y, x1: 75, y1: QUAY_Y },            // Ostmole
+    { kind: 'kai', x0: -75, y0: ENTRANCE_Y - 8, x1: -14, y1: ENTRANCE_Y },  // Südmole West
+    { kind: 'kai', x0: 14, y0: ENTRANCE_Y - 8, x1: 75, y1: ENTRANCE_Y },    // Südmole Ost
+    { kind: 'steg', x0: STEG_X, y0: -2, x1: STEG_X + 2.2, y1: QUAY_Y },     // Steg
+  ];
+  const obstacles: Obstacle[] = blocks.map((b) => ({ pts: rect(b.x0, b.y0, b.x1, b.y1), closed: true, kind: b.kind }));
+
+  // Boxen westlich des Stegs: Bug zum Steg, Heck zwischen den Dalben
+  const boxW = Math.max(3.9, beam + 1.1);
+  const boxL = Math.max(11, loa + 1.5);
+  const pileX = STEG_X - boxL;
+  const piles: Pile[] = [];
+  const nBox = 6;
+  const y0 = 1;
+  for (let i = 0; i <= nBox; i++) piles.push({ x: pileX, y: y0 + i * boxW });
+  for (const p of piles) obstacles.push({ pts: rect(p.x - 0.2, p.y - 0.2, p.x + 0.2, p.y + 0.2), closed: true, kind: 'dalbe' });
+  const freeBox = 3;
+
+  // Nachbarn: andere Boote der Sammlung
+  const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'fellowship28', 'performance36', 'cruiser2022']
+    .map((id) => findBoat(id)!).filter((b) => b && b.id !== own.id);
+  const neighbors: Neighbor[] = [];
+  let k = 0;
+  for (let i = 0; i < nBox; i++) {
+    if (i === freeBox) continue;
+    const b = fleet[k++ % fleet.length];
+    if (b.hull.beam > boxW - 0.4) continue;
+    neighbors.push({ boat: b, x: STEG_X - 0.6 - b.hull.loa / 2, y: y0 + (i + 0.5) * boxW, psi: 0 });
+  }
+  // Kai-Lücke: 1,6 Bootslängen zwischen zwei längsseits liegenden Booten
+  const gap = 1.6 * loa;
+  const gapX = 28;
+  const nbA = findBoat('hr352')!.id === own.id ? findBoat('contessa32')! : findBoat('hr352')!;
+  const nbB = findBoat('cruiser2022')!.id === own.id ? findBoat('cruiser2005')! : findBoat('cruiser2022')!;
+  neighbors.push({ boat: nbA, x: gapX - gap / 2 - nbA.hull.loa / 2, y: QUAY_Y - nbA.hull.beam / 2 - 0.35, psi: 0 });
+  neighbors.push({ boat: nbB, x: gapX + gap / 2 + nbB.hull.loa / 2, y: QUAY_Y - nbB.hull.beam / 2 - 0.35, psi: Math.PI });
+  for (const n of neighbors) obstacles.push({ pts: boatPoly(n.boat, n.x, n.y, n.psi), closed: true, kind: 'boot' });
+
+  const berthY = QUAY_Y - beam / 2 - 0.35;
+  const boxY = y0 + (freeBox + 0.5) * boxW;
+  const boxX = STEG_X - 0.6 - loa / 2;
+  const basin = initialState(0, -35, Math.PI / 2);
+
+  const tasks: Record<TaskId, Task> = {
+    laengsseits: {
+      id: 'laengsseits', title: 'Längsseits an den Kai',
+      text: `Leg in der Lücke zwischen den beiden Booten am Kai an (${gap.toFixed(1)} m, 1,6 Bootslängen). Egal ob Backbord oder Steuerbord an der Mauer: parallel, dicht am Kai und zum Stillstand kommen.`,
+      start: basin,
+      zone: { x: gapX, y: berthY, l: gap, w: beam + 0.8, psi: 0 },
+      done: (s) => Math.abs(s.x - gapX) < (gap - loa) / 2 + 0.3 && Math.abs(s.y - berthY) < 0.5 && Math.abs(Math.sin(s.psi)) < 0.14,
+      stop: true,
+    },
+    box: {
+      id: 'box', title: 'In die Box',
+      text: `Fahr in die freie Box zwischen den Dalben (${boxW.toFixed(1)} m breit), vorwärts oder rückwärts, bis kurz vor den Steg, und bleib dort stehen.`,
+      start: basin,
+      zone: { x: boxX, y: boxY, l: loa + 0.8, w: boxW - 0.4, psi: 0 },
+      done: (s) => {
+        const fwd = Math.cos(s.psi) > 0.985, back = Math.cos(s.psi) < -0.985;
+        if (!fwd && !back) return false;
+        const end = s.x + (fwd ? 1 : -1) * loa / 2; // Bug bzw. Heck zum Steg
+        return Math.abs(s.y - boxY) < 0.45 && end > STEG_X - 1.4 && end < STEG_X - 0.2;
+      },
+      stop: true,
+    },
+    ablegen: {
+      id: 'ablegen', title: 'Ablegen vom Kai',
+      text: 'Du liegst längsseits zwischen zwei Booten, Steuerbord an der Mauer. Leg ab, ohne die Nachbarn zu berühren, und verlass den Hafen durch die Einfahrt im Süden.',
+      start: initialState(gapX, berthY - 0.02, Math.PI),
+      done: (s) => s.y < ENTRANCE_Y - 10,
+      stop: false,
+    },
+    frei: {
+      id: 'frei', title: 'Freies Fahren',
+      text: 'Ohne Aufgabe: Probier aus, wie das Boot auf Ruder, Gas und Wind reagiert, z. B. den Radeffekt beim Rückwärtsfahren oder wie weit das Boot aufstoppt.',
+      start: basin,
+      done: () => false,
+      stop: false,
+    },
+  };
+  return { obstacles, neighbors, piles, blocks, tasks };
+}
