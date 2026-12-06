@@ -11,9 +11,12 @@ import type { Harbor, LineId, ShorePoint, Task } from './harbor';
 
 const STEP_GAP = 1.0;        // m: so weit kann man vom Boot an Land steigen (und umgekehrt)
 const STEP_SPEED = 0.45;     // m/s (≈ 0,9 kn): schneller ist Übersteigen zu gefährlich
-const LASSO_REACH = 2.5;     // m
+const LASSO_REACH = 3.0;     // m
+const HOOK_REACH = 2.0;      // m – Bootshaken an der Boje
+const HOOK_SPEED = 0.35;     // m/s
 const LASSO_SPEED = 0.6;     // m/s
 const THROW_REACH = 9;       // m
+const SHORE_HELP = 30;       // m – so weit läuft jemand an Land, um eine Leine anzunehmen
 const MAX_LINE = 15;         // m Leinenlänge
 const WALK_DECK = 1.0;       // m/s an Deck
 const WALK_LAND = 1.2;       // m/s an Land
@@ -177,15 +180,35 @@ export class Mooring {
     const [wx, wy] = this.toWorld(cx, cy);
     let best: ShorePoint | null = null, bd = Infinity;
     for (const pt of this.h.points) {
-      if (pilesOnly === true && pt.kind !== 'dalbe') continue;
-      if (pilesOnly === false && pt.kind === 'dalbe') continue;
+      // „vom Boot aus“: Dalben (Lasso) und Bojen (Bootshaken); sonst Festpunkte an Land
+      const fromBoat = pt.kind === 'dalbe' || pt.kind === 'boje';
+      if (pilesOnly === true && !fromBoat) continue;
+      if (pilesOnly === false && fromBoat) continue;
       if (Math.hypot(pt.x - wx, pt.y - wy) > MAX_LINE) continue;
       const [, by] = this.toBoat(pt.x, pt.y);
       if (by * l.side < -0.8) continue; // nicht quer übers Boot
-      const d = Math.hypot(pt.x - gx, pt.y - gy);
+      if (this.crossesLand(wx, wy, pt.x, pt.y)) continue; // nicht quer über Steg oder Kai
+      // Dalben (Lasso): der nächste an der Klampe; sonst der Punkt nahe der idealen Leinenrichtung
+      const d = pilesOnly === true ? Math.hypot(pt.x - wx, pt.y - wy) : Math.hypot(pt.x - gx, pt.y - gy);
       if (d < bd) { bd = d; best = pt; }
     }
     return best;
+  }
+
+  /** führt die Leine über Land? Erlaubt ist nur das letzte Stück zu einem Festpunkt nahe der Kante. */
+  private crossesLand(x0: number, y0: number, x1: number, y1: number): boolean {
+    for (const o of this.h.land) {
+      const n = o.pts.length;
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = o.pts[i], [bx, by] = o.pts[(i + 1) % n];
+        const t = segCross(x0, y0, x1, y1, ax, ay, bx, by);
+        if (t === null) continue;
+        // wie tief hinter der überquerten Kante liegt der Festpunkt? (Poller 0,6 m – ok; Klampe auf der anderen Stegseite – nicht)
+        const el = Math.hypot(bx - ax, by - ay) || 1;
+        if (Math.abs((bx - ax) * (y1 - ay) - (by - ay) * (x1 - ax)) / el > 1.0) return true;
+      }
+    }
+    return false;
   }
 
   /** auslaufende Leine belegen (Länge bleibt, ab jetzt hält sie) */
@@ -305,10 +328,17 @@ export class Mooring {
 
   /** kann die Crew an Deckposition x/side jetzt an Land steigen? */
   private stepCheck(x: number, side: 1 | -1): { ok: boolean; why: string; land: { x: number; y: number } } {
-    const by = side * this.halfBeamAt(x);
-    const [wx, wy] = this.toWorld(x, by);
-    const n = this.nearestLand(wx, wy);
-    const v = this.pointSpeed(x, by);
+    // über die Bordwand – oder vorn/achtern über Bug bzw. Heck (Box, Heck zum Steg)
+    const cand: [number, number][] = [[x, side * this.halfBeamAt(x)]];
+    const xs = this.p.outline.map((o) => o[0]);
+    if (x > this.p.loa / 2 - 1.5) cand.push([Math.max(...xs), 0]);
+    if (x < -this.p.loa / 2 + 1.5) cand.push([Math.min(...xs), 0]);
+    let n = { d: Infinity, x: 0, y: 0 }, bx = x, by = 0;
+    for (const [cx, cy] of cand) {
+      const m = this.nearestLand(...this.toWorld(cx, cy));
+      if (m.d < n.d) { n = m; bx = cx; by = cy; }
+    }
+    const v = this.pointSpeed(bx, by);
     if (n.d > STEP_GAP) return { ok: false, why: `wartet: ${fmt(n.d)} m bis zum Land`, land: n };
     if (v > STEP_SPEED) return { ok: false, why: `wartet: zu viel Fahrt (${fmt(v / KN)} kn)`, land: n };
     return { ok: true, why: '', land: n };
@@ -338,28 +368,54 @@ export class Mooring {
       const [cwx, cwy] = this.toWorld(...this.cleat(l));
       if (j.phase === 'warten') {
         // 1) Dalben in Lasso-Reichweite?
+        //    bzw. Boje in Reichweite des Bootshakens?
         const pile = this.pickAnchor(l, true);
-        if (pile && Math.hypot(pile.x - cwx, pile.y - cwy) <= LASSO_REACH * 2.2) {
+        const buoy = pile?.kind === 'boje';
+        const reach = buoy ? HOOK_REACH : LASSO_REACH;
+        if (pile && Math.hypot(pile.x - cwx, pile.y - cwy) <= (buoy ? 15 : LASSO_REACH * 2.2)) {
           const d = Math.hypot(pile.x - cwx, pile.y - cwy);
           const v = this.pointSpeed(...this.cleat(l));
-          if (d > LASSO_REACH) { c.status = `wartet mit dem Lasso: Dalben ${fmt(d)} m entfernt`; return; }
-          if (v > LASSO_SPEED) { c.status = `wartet mit dem Lasso: zu viel Fahrt (${fmt(v / KN)} kn)`; return; }
+          const what = buoy ? 'mit dem Bootshaken: Boje' : 'mit dem Lasso: Dalben';
+          if (d > reach) { c.status = `wartet ${what} ${fmt(d)} m entfernt`; return; }
+          if (v > (buoy ? HOOK_SPEED : LASSO_SPEED)) { c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(v / KN)} kn)`; return; }
           j.anchor = pile; j.phase = 'lasso'; j.t = 0;
           return;
         }
         // 2) jemand an Land, der die Leine annehmen kann?
-        const shore = this.crew.find((m) => !m.aboard && !m.job && Math.hypot(m.wx - cwx, m.wy - cwy) <= THROW_REACH);
+        //    Sie geht auf dem Kai/Steg zum Festpunkt, dann wird geworfen.
+        const shore = this.crew.find((m) => !m.aboard && !m.job && Math.hypot(m.wx - cwx, m.wy - cwy) <= SHORE_HELP);
         if (shore) {
           const a = this.pickAnchor(l, false);
-          if (a) { j.anchor = a; j.phase = 'werfen'; j.t = 0; shore.job = { kind: 'belegen', line: l.def.id, phase: 'warten', t: 0, anchor: a }; return; }
+          if (a && Math.hypot(a.x - cwx, a.y - cwy) <= THROW_REACH) {
+            j.anchor = a; j.phase = 'werfen'; j.t = 0;
+            shore.job = { kind: 'belegen', line: l.def.id, phase: 'anLand', t: 0, anchor: a };
+            return;
+          }
         }
         // 3) selbst übersteigen
         const chk = this.stepCheck(cx, l.side);
+        // weit weg vom Land, aber eine freie Boje im Becken: dafür steht die Crew mit dem Bootshaken bereit
+        const boje = !chk.ok && chk.land && Math.hypot(chk.land.x - cwx, chk.land.y - cwy) > 8
+          ? this.h.points.find((pt) => pt.kind === 'boje') : undefined;
+        if (boje) { c.status = `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(boje.x - cwx, boje.y - cwy))} m entfernt`; return; }
         c.status = `${l.def.label}: ${chk.why || 'steigt über'}`;
         if (chk.ok) { j.phase = 'steigen'; j.t = 0; }
         return;
       }
       j.t += dt;
+      if (j.phase === 'lasso' && j.anchor?.kind === 'boje') {
+        c.status = `pickt die Boje auf, ${l.def.label} durch den Ring`;
+        // währenddessen darf das Boot nicht wegtreiben
+        if (Math.hypot(j.anchor.x - cwx, j.anchor.y - cwy) > HOOK_REACH + 0.6) {
+          j.phase = 'warten'; this.events.push(`${c.name}: Boje verloren – zu weit weg`); return;
+        }
+        if (j.t > 4) {
+          this.makeFast(l, j.anchor, true, 1.5); // Leine auf Slip durch den Ring, etwa 1,5 m Lose
+          l.busy = false; c.job = null;
+          this.events.push(`${l.def.label} an der Boje ✓`);
+        }
+        return;
+      }
       if (j.phase === 'lasso') {
         c.status = `legt die ${l.def.label} über den Dalben`;
         if (j.t > 3) {
@@ -371,6 +427,8 @@ export class Mooring {
         return;
       }
       if (j.phase === 'werfen') {
+        const helper = this.crew.find((m) => m.job?.kind === 'belegen' && m.job.line === l.def.id);
+        if (helper?.job?.phase === 'anLand') { c.status = `wartet, bis ${helper.name} am Festpunkt ist`; j.t = 0; return; }
         c.status = `wirft die ${l.def.label} an Land`;
         if (j.t > 2) {
           c.job = null; // Rest übernimmt die Crew an Land
@@ -407,6 +465,11 @@ export class Mooring {
     }
     if (j.kind === 'belegen') {
       const l = this.lines[j.line];
+      if (j.phase === 'anLand') {
+        c.status = `kommt, um die ${l.def.label} anzunehmen`;
+        if (this.walkLand(c, j.anchor.x, j.anchor.y, dt)) j.phase = 'warten';
+        return;
+      }
       if (j.phase === 'warten') { c.status = `nimmt die ${l.def.label} an`; return; }
       if (j.phase === 'gehen') {
         c.status = `bringt die ${l.def.label} zum ${j.anchor.kind === 'poller' ? 'Poller' : 'Steg'}`;
@@ -519,4 +582,14 @@ export function linesDone(m: Mooring, task: Task): { ok: boolean; missing: strin
     if (!group.some((id) => m.isFast(id))) missing.push(group.map((id) => m.lines[id].def.label).join(' oder '));
   }
   return { ok: missing.length === 0, missing };
+}
+
+function segCross(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number): number | null {
+  // Schnittparameter t auf AB, falls AB die Strecke CD schneidet
+  const rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy;
+  const den = rx * sy - ry * sx;
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((cx - ax) * sy - (cy - ay) * sx) / den;
+  const u = ((cx - ax) * ry - (cy - ay) * rx) / den;
+  return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
 }

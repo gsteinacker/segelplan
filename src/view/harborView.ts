@@ -128,6 +128,19 @@ export class HarborView {
       m.castShadow = true;
       this.group.add(m);
     }
+    // Mooringbojen: Kugel mit Ring, die freie rot
+    for (const b of h.buoys) {
+      const g = new THREE.Group();
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), new THREE.MeshStandardMaterial({ color: b.free ? '#e0362c' : '#f2f2ee', roughness: 0.5 }));
+      ball.position.y = 0.12;
+      ball.castShadow = true;
+      g.add(ball);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 8, 20), new THREE.MeshStandardMaterial({ color: '#b8bec4', metalness: 0.8, roughness: 0.3 }));
+      ring.position.y = 0.5;
+      g.add(ring);
+      g.position.set(b.x, 0, -b.y);
+      this.group.add(g);
+    }
     // Nachbarboote
     for (const n of h.neighbors) {
       const g = buildMooredBoat(n.boat);
@@ -137,10 +150,11 @@ export class HarborView {
   }
 
   /** Zielbereich als leuchtender Rahmen auf dem Wasser */
-  setTask(t: Task) {
+  setTask(t: Task) { this.setZone(t.zone ?? null); }
+
+  setZone(z: { x: number; y: number; l: number; w: number; psi: number } | null) {
     if (this.zone) { disposeGroup(this.zone); this.group.remove(this.zone); this.zone = null; }
-    if (!t.zone) return;
-    const z = t.zone;
+    if (!z) return;
     const g = new THREE.Group();
     const fill = new THREE.Mesh(new THREE.PlaneGeometry(z.l, z.w), new THREE.MeshBasicMaterial({ color: '#3dff8b', transparent: true, opacity: 0.12, depthWrite: false }));
     fill.rotation.x = -Math.PI / 2;

@@ -5,7 +5,8 @@ import { initialState } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
 
 // Hafenbecken (Weltkoordinaten in m: x Osten, y Norden). Kaimauer im Norden, Molen an den Seiten,
-// Einfahrt im Süden. Am Steg liegen Boxen zwischen Dalben, am Kai eine Lücke zwischen zwei Booten.
+// Einfahrt im Süden. Am Steg liegen Boxen zwischen Dalben, am Kai eine Lücke zwischen zwei Booten,
+// im Westen am Kai ein Boot, an das man sich ins Päckchen legt, im Osten des Beckens Mooringbojen.
 // Die Maße der Liegeplätze richten sich nach dem eigenen Boot.
 
 export const QUAY_Y = 30;
@@ -15,12 +16,14 @@ export const ENTRANCE_Y = -60;
 export interface Neighbor { boat: BoatPreset; x: number; y: number; psi: number }
 export interface Pile { x: number; y: number }
 /** Festpunkt zum Belegen einer Leine; z = Höhe über Wasser */
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' }
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring';
 
-export type TaskId = 'laengsseits' | 'box' | 'ablegen' | 'frei';
+export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'frei';
+
+export interface Buoy { x: number; y: number; free: boolean }
 
 export interface Task {
   id: TaskId;
@@ -43,9 +46,10 @@ export interface Harbor {
   obstacles: Obstacle[];
   neighbors: Neighbor[];
   piles: Pile[];
-  /** Poller, Klampen, Dalben */
+  buoys: Buoy[];
+  /** Poller, Klampen, Dalben, Bojen, Klampen am Päckchen-Nachbarn */
   points: ShorePoint[];
-  /** begehbares Land (Kai, Molen, Steg) – zum Übersteigen */
+  /** begehbares Land (Kai, Molen, Steg, Päckchen-Nachbar) – zum Übersteigen */
   land: Obstacle[];
   /** Windschutz: Mauern, Gebäude, Nachbarboote (Rechteck + Höhe) */
   shelters: Shelter[];
@@ -133,6 +137,11 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const nbB = findBoat('cruiser2022')!.id === own.id ? findBoat('cruiser2005')! : findBoat('cruiser2022')!;
   neighbors.push({ boat: nbA, x: gapX - gap / 2 - nbA.hull.loa / 2, y: QUAY_Y - nbA.hull.beam / 2 - 0.35, psi: 0 });
   neighbors.push({ boat: nbB, x: gapX + gap / 2 + nbB.hull.loa / 2, y: QUAY_Y - nbB.hull.beam / 2 - 0.35, psi: Math.PI });
+  // Päckchen: ein breites Boot liegt im Westen längsseits am Kai, Bug nach Westen; man legt sich an seine Außenseite
+  // (angelaufen wird von Süden durch das Becken westlich der Boxen, dann Kurs West)
+  const host = findBoat('cruiser2022')!.id === own.id ? findBoat('cruiser2005')! : findBoat('cruiser2022')!;
+  const hostN: Neighbor = { boat: host, x: -50, y: QUAY_Y - host.hull.beam / 2 - 0.35, psi: Math.PI };
+  neighbors.push(hostN);
   for (const n of neighbors) {
     obstacles.push({ pts: boatPoly(n.boat, n.x, n.y, n.psi), closed: true, kind: 'boot' });
     // Nachbarboot als Windschutz: Rumpf + Aufbau ≈ 1,6 m hoch (das Rigg ist zu licht)
@@ -140,6 +149,25 @@ export function buildHarbor(own: BoatPreset): Harbor {
     const ex = L * c + B * sn, ey = L * sn + B * c;
     shelters.push({ x0: n.x - ex, y0: n.y - ey, x1: n.x + ex, y1: n.y + ey, h: 1.6 });
   }
+
+  // Das Päckchen-Boot ist begehbar; Klampen an seiner Außenseite (Süden = Backbord) auf Deckshöhe
+  const hostPoly = boatPoly(host, hostN.x, hostN.y, hostN.psi);
+  land.push({ pts: hostPoly, closed: true, kind: 'boot' });
+  {
+    const HL = host.hull.loa / 2, HB = host.hull.beam / 2, z = host.hull.freeboard;
+    for (const [dx, f] of [[HL - 0.6, 0.55], [HL * 0.25, 0.95], [-HL * 0.3, 0.95], [-HL + 0.5, 0.75]] as const) {
+      points.push({ x: hostN.x - dx, y: hostN.y - HB * f + 0.15, z, kind: 'klampe' });
+    }
+  }
+  const raftY = hostN.y - host.hull.beam / 2 - beam / 2 - 0.3;
+
+  // Mooringbojen im Osten des Beckens; die mittlere ist frei
+  const buoys: Buoy[] = [{ x: 48, y: -6, free: false }, { x: 36, y: -22, free: true }, { x: 50, y: -38, free: false }];
+  for (const b of buoys) {
+    obstacles.push({ pts: rect(b.x - 0.3, b.y - 0.3, b.x + 0.3, b.y + 0.3), closed: true, kind: 'boje' });
+    if (b.free) points.push({ x: b.x, y: b.y, z: 0.4, kind: 'boje' });
+  }
+  const buoy = buoys.find((b) => b.free)!;
 
   const berthY = QUAY_Y - beam / 2 - 0.35;
   const boxY = y0 + (freeBox + 0.5) * boxW;
@@ -170,6 +198,24 @@ export function buildHarbor(own: BoatPreset): Harbor {
       },
       stop: true,
     },
+    paeckchen: {
+      id: 'paeckchen', title: 'Ins Päckchen',
+      text: `Am Kai im Westen liegt ${host.name} längsseits. Leg dich an ihre Außenseite, Bug nach Westen wie sie – also mit Steuerbord an ihre Backbordseite. Anlauf von Süden durch das Becken westlich der Boxen. Die Crew steigt auf das Nachbarboot über und belegt an dessen Klampen. Fest bist du mit Vor- und Achterleine und mindestens einer Spring – im Päckchen halten die Springs das Boot in Längsrichtung.`,
+      needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb'], ['vorspring', 'achterspring']],
+      start: basin,
+      zone: { x: hostN.x, y: raftY, l: loa + 1, w: beam + 0.6, psi: Math.PI },
+      done: (s) => Math.abs(s.x - hostN.x) < 3 && Math.abs(s.y - raftY) < 0.6 && Math.abs(Math.sin(s.psi)) < 0.14,
+      stop: true,
+    },
+    boje: {
+      id: 'boje', title: 'An die Mooringboje',
+      text: 'Nimm die freie Mooringboje (rot) auf: Lauf sie gegen den Wind an und stopp so, dass sie am Bug liegt. Die Crew vorn pickt sie mit dem Bootshaken auf (höchstens 2 m vom Bug, fast ohne Fahrt) und zieht die Vorleine durch den Ring. Fest bist du mit einer Vorleine an der Boje.',
+      needLines: [['vor-bb', 'vor-stb']],
+      start: basin,
+      zone: { x: buoy.x, y: buoy.y, l: 3, w: 3, psi: 0 },
+      done: (s) => Math.hypot(s.x - buoy.x, s.y - buoy.y) < loa / 2 + 6,
+      stop: false,
+    },
     ablegen: {
       id: 'ablegen', title: 'Ablegen vom Kai',
       text: 'Du liegst längsseits zwischen zwei Booten, Steuerbord an der Mauer, mit Vor- und Achterleine und beiden Springs auf Slip. Leg ab, ohne die Nachbarn zu berühren, z. B. durch Eindampfen in eine Spring, und verlass den Hafen durch die Einfahrt im Süden – mit der ganzen Crew an Bord.',
@@ -186,5 +232,5 @@ export function buildHarbor(own: BoatPreset): Harbor {
       stop: false,
     },
   };
-  return { obstacles, neighbors, piles, points, land, shelters, buildings, blocks, tasks };
+  return { obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks };
 }

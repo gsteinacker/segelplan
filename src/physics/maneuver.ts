@@ -38,7 +38,7 @@ export interface Environment {
 }
 
 /** Hindernis als Polygonzug (Kaimauer, Steg, Dalben) in Weltkoordinaten */
-export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai' | 'steg' | 'dalbe' | 'boot' }
+export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' }
 
 export interface ManeuverParams {
   boat: BoatPreset;

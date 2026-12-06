@@ -8,7 +8,11 @@ verstellen lassen.
 Live: <https://auguste-von-orust.de/segelplan/>
 
 Dazu gehört **Hafen** (`hafen.html`): An- und Ablegen und Manövrieren unter Motor mit denselben
-Booten – längsseits an den Kai, in die Box zwischen Dalben, Ablegen aus einer Lücke, freies Fahren.
+Booten – längsseits an den Kai, in die Box zwischen Dalben, ins Päckchen, an die Mooringboje,
+Ablegen aus einer Lücke, freies Fahren. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
+Pinne oder Rad. Acht Lektionen führen Schritt für Schritt durch typische Manöver (Radeffekt,
+Aufstoppen, Wenden auf engem Raum, Eindampfen in die Spring, ablandiger Wind, Box bei Seitenwind,
+rückwärts in die Box).
 
 ## Entwickeln
 

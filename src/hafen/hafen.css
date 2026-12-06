@@ -69,3 +69,19 @@ input.num.small { width: 40px; }
 #trials .kv.edge b { color: var(--warn); }
 
 button.ghost.full { width: 100%; margin: 6px 0 2px; }
+
+/* Lektionen */
+.lesson-list .boat-card { margin-bottom: 4px; }
+.lesson-list .row-label { margin-top: 6px; }
+#lesson { position: absolute; z-index: 4; top: 64px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 640px)); min-width: 360px; padding: 10px 14px; max-height: 46vh; overflow-y: auto; }
+.lesson-head { display: flex; align-items: center; gap: 8px; }
+.lesson-head .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #04131f; background: var(--gold); border-radius: 6px; padding: 2px 6px; }
+.lesson-head b { font-size: 14px; }
+.lesson-head button { padding: 4px 8px; font-size: 11.5px; }
+#lesson .intro { color: #c4d4e4; font-size: 12px; line-height: 1.5; margin: 6px 0; }
+#lesson .steps { margin: 4px 0; padding-left: 20px; font-size: 12px; line-height: 1.45; }
+#lesson .steps li { color: var(--muted); margin: 3px 0; }
+#lesson .steps li.now { color: var(--text); font-weight: 600; }
+#lesson .steps li.done { color: var(--acc2); text-decoration: line-through; text-decoration-color: rgba(61,255,139,0.4); }
+#lesson .fail { color: var(--warn); font-size: 12px; margin: 4px 0; }
+#lesson .outro { color: var(--acc2); font-size: 12px; line-height: 1.5; margin: 6px 0 2px; }

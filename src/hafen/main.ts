@@ -9,12 +9,13 @@ import { createStage } from '../view/scene';
 import { buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup } from '../view/rigView';
 import { el, section, segmented, select, slider, toggle } from '../ui/controls';
-import { buildHarbor, ENTRANCE_Y, type Harbor, type LineId, type TaskId } from './harbor';
+import { buildHarbor, ENTRANCE_Y, QUAY_Y, type Harbor, type LineId, type TaskId } from './harbor';
 import { LINE_DEFS, linesDone, Mooring } from './crew';
 import { MooringView } from '../view/mooringView';
 import { loadStored, trialsPanel } from './trialsPanel';
 import { shelterFactor } from '../physics/shelter';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
+import { HARBOR_LESSONS, type HarborLesson, type LessonApi } from './lessons';
 
 // Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -79,7 +80,11 @@ stage.scene.add(mooringView.group);
 /** Höhe des Lands an einer Stelle (Steg niedriger als Kai) */
 function landZ(x: number, y: number) {
   const steg = harbor.blocks.find((b) => b.kind === 'steg' && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1);
-  return steg ? 0.51 : 1.36;
+  if (steg) return 0.51;
+  // auf dem Päckchen-Nachbarn: Deckshöhe
+  const kai = y > QUAY_Y - 0.1;
+  if (!kai) for (const n of harbor.neighbors) if (Math.hypot(x - n.x, y - n.y) < n.boat.hull.loa / 2) return n.boat.hull.freeboard + 0.05;
+  return 1.36;
 }
 
 // Kraftpfeile (bootsfest): Schub, Radeffekt, Ruder, Wind
@@ -121,8 +126,57 @@ function rebuildHarbor() {
   harborView.setTask(harbor.tasks[st.task]);
 }
 
+// ── Lektionen ─────────────────────────────────────────────────────────
+let lesson: HarborLesson | null = null;
+const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: 0, done: false, fail: null as string | null };
+
+function startLesson(l: HarborLesson) {
+  lesson = l;
+  st.task = l.setup.task;
+  taskSel.set(st.task);
+  st.windKn = l.setup.wind.kn; windSl.set(st.windKn);
+  st.windFromDeg = l.setup.wind.fromDeg; dirSl.set(st.windFromDeg);
+  st.gust = l.setup.wind.gust ?? st.gust; gustSl.set(st.gust);
+  st.currentKn = 0; curSl.set(0);
+  if (l.setup.crew) { st.crew = l.setup.crew; crewSel.set(String(st.crew)); }
+  restart();
+  lessonCard.hidden = false;
+  renderLesson();
+}
+
+function endLesson() {
+  lesson = null;
+  lessonCard.hidden = true;
+  harborView.setTask(harbor.tasks[st.task]);
+}
+
+function lessonApi(): LessonApi {
+  return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t };
+}
+
+function updateLesson(dt: number) {
+  if (!lesson || ls.done || ls.fail) return;
+  ls.t += dt;
+  ls.turned += Math.atan2(Math.sin(sim.psi - ls.lastPsi), Math.cos(sim.psi - ls.lastPsi));
+  ls.lastPsi = sim.psi;
+  const a = lessonApi();
+  const why = lesson.fail?.(a) ?? null;
+  if (why) { ls.fail = why; showToast(why, 'warn'); renderLesson(); return; }
+  const stp = lesson.steps[ls.step];
+  if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
+  if (ls.hold >= (stp.hold ?? 0.4)) {
+    ls.step++; ls.hold = 0;
+    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); }
+    else showToast(`Schritt ${ls.step} ✓`, 'ok');
+    renderLesson();
+  }
+}
+
 function restart() {
-  sim = { ...harbor.tasks[st.task].start };
+  const lz = lesson?.setup.zone?.(harbor, st.boat);
+  sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
+  harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
+  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   mooringView.rebuild(mooring);
   buildMooringUI();
@@ -133,7 +187,9 @@ function restart() {
   taskText.textContent = harbor.tasks[st.task].text;
   resultBox.hidden = true;
   helm.throttle.set(0); helm.rudder.set(0);
+  if (lesson?.setup.throttle) { input.throttle = lesson.setup.throttle; helm.throttle.set(input.throttle); }
   snapCamera();
+  if (lesson) renderLesson();
 }
 
 function setBoat(b: BoatPreset) {
@@ -277,8 +333,9 @@ const left = document.getElementById('left')!;
 const body = el('div', { class: 'panel-body' });
 left.append(body);
 const boatSel = select('Boot', BOATS.map((b) => [b.id, b.name] as [string, string]), st.boat.id, (id) => setBoat(findBoat(id)!));
-const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['ablegen', 'Ablegen vom Kai'], ['frei', 'Freies Fahren']], st.task, (t) => {
+const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai'], ['frei', 'Freies Fahren']], st.task, (t) => {
   st.task = t;
+  if (lesson) endLesson();
   harborView.setTask(harbor.tasks[t]);
   restart();
 });
@@ -301,17 +358,51 @@ resultBox.hidden = true;
 const restartBtn = el('button', { type: 'button', class: 'primary' }, '↺ Neu starten');
 restartBtn.addEventListener('click', restart);
 const compassCanvas = el('canvas', { class: 'windrose' }) as HTMLCanvasElement;
+const windSl = slider({ label: 'Windstärke', min: 0, max: 30, step: 1, value: st.windKn, fmt: (v) => `${v} kn (${bft(v)} Bft)`, onInput: (v) => { st.windKn = v; } });
+const dirSl = slider({ label: 'Windrichtung (aus)', min: 0, max: 355, step: 5, value: st.windFromDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.windFromDeg = v; } });
+const gustSl = slider({ label: 'Böigkeit', min: 0, max: 0.5, step: 0.05, value: st.gust, fmt: (v) => `±${Math.round(v * 100)} %`, onInput: (v) => { st.gust = v; } });
+const curSl = slider({ label: 'Stromstärke', min: 0, max: 2, step: 0.1, value: st.currentKn, fmt: (v) => `${fmt(v)} kn`, onInput: (v) => { st.currentKn = v; } });
+const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
+// Lektionen: Liste links, Karte mit Schritten oben in der Mitte
+const lessonList = el('div', { class: 'lesson-list' });
+for (const tag of ['Grundlagen', 'Ablegen', 'Anlegen'] as const) {
+  lessonList.append(el('div', { class: 'row-label' }, tag));
+  for (const l of HARBOR_LESSONS.filter((x) => x.tag === tag)) {
+    const b = el('button', { type: 'button', class: 'boat-card' }, el('b', {}, l.title));
+    b.addEventListener('click', () => startLesson(l));
+    lessonList.append(b);
+  }
+}
+const lessonCard = el('section', { id: 'lesson', class: 'panel' });
+lessonCard.hidden = true;
+document.getElementById('app')!.append(lessonCard);
+function renderLesson() {
+  if (!lesson) return;
+  const a = lessonApi();
+  const again = el('button', { type: 'button', class: 'ghost' }, '↺ Lektion neu');
+  again.addEventListener('click', () => restart());
+  const end = el('button', { type: 'button', class: 'ghost' }, 'Beenden');
+  end.addEventListener('click', endLesson);
+  const steps = el('ol', { class: 'steps' }, ...lesson.steps.map((s, i) => el('li', { class: i < ls.step ? 'done' : i === ls.step && !ls.done ? 'now' : '' }, s.text(a))));
+  const parts: Node[] = [
+    el('div', { class: 'lesson-head' }, el('span', { class: 'tag' }, lesson.tag), el('b', {}, lesson.title), el('div', { class: 'grow' }), again, end),
+    el('p', { class: 'intro' }, lesson.intro(a)),
+    steps,
+  ];
+  if (ls.fail) parts.push(el('p', { class: 'fail' }, ls.fail));
+  if (ls.done) parts.push(el('p', { class: 'outro' }, '✓ ', lesson.outro));
+  lessonCard.replaceChildren(...parts);
+}
 body.append(
-  section('Boot', boatSel.root, trialsBtn, steerSel.root, select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); }).root),
+  section('Boot', boatSel.root, trialsBtn, steerSel.root, crewSel.root),
+  section('Lektionen', lessonList),
   section('Aufgabe', taskSel.root, taskText, resultBox, el('div', { class: 'btnrow' }, restartBtn)),
   section('Wind',
     compassCanvas,
-    slider({ label: 'Windstärke', min: 0, max: 30, step: 1, value: st.windKn, fmt: (v) => `${v} kn (${bft(v)} Bft)`, onInput: (v) => { st.windKn = v; } }).root,
-    slider({ label: 'Windrichtung (aus)', min: 0, max: 355, step: 5, value: st.windFromDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.windFromDeg = v; } }).root,
-    slider({ label: 'Böigkeit', min: 0, max: 0.5, step: 0.05, value: st.gust, fmt: (v) => `±${Math.round(v * 100)} %`, onInput: (v) => { st.gust = v; } }).root,
+    windSl.root, dirSl.root, gustSl.root,
   ),
   section('Strom',
-    slider({ label: 'Stromstärke', min: 0, max: 2, step: 0.1, value: st.currentKn, fmt: (v) => `${fmt(v)} kn`, onInput: (v) => { st.currentKn = v; } }).root,
+    curSl.root,
     slider({ label: 'setzt nach', min: 0, max: 355, step: 5, value: st.currentToDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.currentToDeg = v; } }).root,
   ),
   section('Anzeige', toggle('Kraftpfeile', st.showForces, (v) => { st.showForces = v; }).root),
@@ -464,7 +555,7 @@ function showToast(text: string, kind: 'warn' | 'ok' | 'info' = 'info') {
   toastTimer = window.setTimeout(() => { toast.className = ''; }, 2600);
 }
 
-const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot' } as const;
+const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot', boje: 'Boje' } as const;
 let lastBumpT = -10;
 function handleContacts(cs: Contact[]) {
   if (!cs.length) return;
@@ -581,6 +672,7 @@ stage.onFrame.push((t, dt) => {
     for (const e of mooring.drain()) showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
     handleContacts(contacts);
     checkTask(dt);
+    updateLesson(dt);
     track.add(sim.x, sim.y);
   }
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);

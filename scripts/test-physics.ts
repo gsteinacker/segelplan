@@ -119,7 +119,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       if (!bow && m.isFast('achter-bb') && m.isFast('achter-stb')) { bow = true; m.command('vor-bb', 'fest'); }
       if (m.isFast('vor-bb')) { m.belay('achter-bb'); m.belay('achter-stb'); }
     }
-    report('Box mit Lasso', linesDone(m, t).ok && t.done(s), `Leinen ${linesDone(m, t).ok ? 'fest' : 'fehlen: ' + linesDone(m, t).missing.join(', ')}`);
+    report('Box mit Lasso', linesDone(m, t).ok && t.done(s), `Leinen ${linesDone(m, t).ok ? 'fest' : 'fehlen: ' + linesDone(m, t).missing.join(', ')}, Bug ${(STEG_X - s.x - b.hull.loa / 2).toFixed(2)} m vom Steg, quer ${(s.y - z.y).toFixed(2)} m, ψ ${(s.psi * 57.3).toFixed(1)}°`);
   }
   // Ablegen: in die Vorspring eindampfen → Bug zum Kai, Heck schwenkt ab
   {

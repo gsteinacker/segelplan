@@ -60,6 +60,8 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
   mount.position.set(x + 0.05, 0, 0);
   group.add(mount);
   group.traverse((o) => { (o as THREE.Mesh).castShadow = true; });
-  // Rad nach Stb drehen (im Uhrzeigersinn vom Rudergänger aus) = Bug nach Stb = Ruderlage negativ
-  return { group, update: (r) => { wheel.rotation.z = r * WHEEL_RATIO; } };
+  // Rad nach Stb (vom Rudergänger achtern aus im Uhrzeigersinn) = Bug nach Stb = Ruderlage negativ.
+  // Nach der Drehung des Halters um +90° blickt der Rudergänger entlang −z des Rads: Uhrzeigersinn
+  // für ihn ist eine positive Drehung um z – also Vorzeichen umkehren.
+  return { group, update: (r) => { wheel.rotation.z = -r * WHEEL_RATIO; } };
 }
