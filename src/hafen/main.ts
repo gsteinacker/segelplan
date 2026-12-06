@@ -12,7 +12,6 @@ import { el, section, segmented, select, slider, toggle } from '../ui/controls';
 import { buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
 import { LINE_DEFS, linesDone, Mooring } from './crew';
 import { MooringView } from '../view/mooringView';
-import { loadStored, trialsPanel } from './trialsPanel';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
@@ -49,9 +48,6 @@ const st = {
 };
 st.steering = steeringOf(st.boat);
 
-/** gespeicherten Abgleich aus der Probefahrt übernehmen */
-function applyStoredTrim(b: BoatPreset) { b.hull.manoeuvre = loadStored(b.id).trim; }
-applyStoredTrim(st.boat);
 let mp: ManeuverParams = buildManeuverParams(st.boat);
 function makeHarbor(): Harbor {
   const plan = PLANS.find((p) => p.id === st.harbor);
@@ -103,8 +99,37 @@ function isWater(x: number, y: number) {
 // Windanzeige im Bild: bezogen aufs Boot (Bug oben) – woher der Wind kommt, wie stark, wie abgedeckt
 const gaugeCanvas = el('canvas', {}) as HTMLCanvasElement;
 const gaugeText = el('div', { class: 'wg-text' });
-const windGauge = el('div', { id: 'windgauge', title: 'Wind am Boot, Bug zeigt nach oben. Gelber Pfeil: woher der Wind kommt; Länge = Stärke. N: Norden.' }, gaugeCanvas, gaugeText);
+const windLess = el('button', { type: 'button', class: 'wg-btn', title: 'Wind schwächer (Taste ,)' }, '−');
+const windMore = el('button', { type: 'button', class: 'wg-btn', title: 'Wind stärker (Taste .)' }, '+');
+const windGauge = el('div', { id: 'windgauge', title: 'Wind am Boot, Bug zeigt nach oben. Gelber Pfeil: woher der Wind kommt; Länge = Stärke. N: Norden.\nAm Ring ziehen: Windrichtung ändern. −/+ oder Mausrad: Windstärke.' },
+  gaugeCanvas, gaugeText, el('div', { class: 'wg-row' }, windLess, windMore));
 document.getElementById('app')!.append(windGauge);
+// Wind direkt an der Anzeige einstellen; Regler in der Seitenleiste laufen mit
+function setWindKn(kn: number) {
+  st.windKn = Math.max(0, Math.min(30, Math.round(kn)));
+  windSl.set(st.windKn);
+}
+function setWindFrom(fromDeg: number) {
+  st.windFromDeg = ((Math.round(fromDeg / 5) * 5) % 360 + 360) % 360;
+  dirSl.set(st.windFromDeg);
+}
+windLess.addEventListener('click', () => setWindKn(st.windKn - 1));
+windMore.addEventListener('click', () => setWindKn(st.windKn + 1));
+gaugeCanvas.addEventListener('wheel', (e) => { e.preventDefault(); setWindKn(st.windKn + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+let gaugeDrag = false;
+function gaugeAim(e: PointerEvent) {
+  const r = gaugeCanvas.getBoundingClientRect();
+  const x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
+  if (Math.hypot(x, y) < 6) return;
+  // bootsfest: rel = 0 voraus (oben), > 0 nach Backbord (links) – wie beim Zeichnen
+  const rel = Math.atan2(-x, -y);
+  setWindFrom(90 - deg(rel + sim.psi));
+}
+gaugeCanvas.addEventListener('pointerdown', (e) => { gaugeDrag = true; gaugeCanvas.setPointerCapture(e.pointerId); gaugeAim(e); e.preventDefault(); });
+gaugeCanvas.addEventListener('pointermove', (e) => { if (gaugeDrag) gaugeAim(e); });
+const endGaugeDrag = () => { gaugeDrag = false; };
+gaugeCanvas.addEventListener('pointerup', endGaugeDrag);
+gaugeCanvas.addEventListener('pointercancel', endGaugeDrag);
 /** Höhe des Lands an einer Stelle (Steg niedriger als Kai) */
 function pointIn(pts: [number, number][], x: number, y: number) {
   let inside = false;
@@ -256,7 +281,6 @@ function restart() {
 
 function setBoat(b: BoatPreset) {
   st.boat = cloneBoat(b);
-  applyStoredTrim(st.boat);
   st.steering = steeringOf(st.boat);
   steerSel.set(st.steering);
   buildRudderControl();
@@ -314,6 +338,11 @@ window.addEventListener('keydown', (e) => {
   if (k === '1') setCam('oben');
   if (k === '2') setCam('achtern');
   if (k === '3') setCam('frei');
+  // Wind: , / . schwächer/stärker, q / e Richtung 10° gegen/mit dem Uhrzeigersinn
+  if (k === ',') setWindKn(st.windKn - 1);
+  if (k === '.') setWindKn(st.windKn + 1);
+  if (k === 'q') setWindFrom(st.windFromDeg - 10);
+  if (k === 'e') setWindFrom(st.windFromDeg + 10);
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -448,19 +477,11 @@ const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den K
   restart();
 });
 const taskText = el('p', { class: 'task-text' });
-const trials = trialsPanel(() => cloneBoat(findBoat(st.boat.id)!), (trim) => {
-  st.boat.hull.manoeuvre = trim ?? undefined;
-  mp = buildManeuverParams(st.boat);
-  renderBoatInfo();
-}, (msg, kind) => showToast(msg, kind));
-document.getElementById('app')!.append(trials.root);
 const steerSel = select<Steering>('Steuerung', [['rad', 'Rad'], ['pinne', 'Pinne']], st.steering, (v) => {
   st.steering = v;
   buildRudderControl();
   rebuildBoat();
 });
-const trialsBtn = el('button', { type: 'button', class: 'ghost full' }, '⏱ Probefahrt & Abgleich …');
-trialsBtn.addEventListener('click', () => trials.open());
 const resultBox = el('div', { class: 'result' });
 resultBox.hidden = true;
 const restartBtn = el('button', { type: 'button', class: 'primary' }, '↺ Neu starten');
@@ -543,7 +564,7 @@ function renderLesson() {
   lessonCard.replaceChildren(...parts);
 }
 body.append(
-  section('Boot', boatSel.root, harborSel.root, trialsBtn, steerSel.root, crewSel.root),
+  section('Boot', boatSel.root, harborSel.root, steerSel.root, crewSel.root),
   section('Lektionen', lessonList),
   section('Aufgabe', taskSel.root, taskText, attribution, resultBox, el('div', { class: 'btnrow' }, restartBtn, taskDemoBtn)),
   section('Wind',
@@ -814,7 +835,6 @@ function renderBoatInfo() {
     kv('Schub achteraus', `${Math.round(mp.asternEff * 100)} %`),
     kv('Radeffekt achteraus', `Heck nach ${(mp.hand > 0) ? 'Backbord' : 'Steuerbord'}`),
     kv('Verdrängung', `${fmt(h.displacement / 1000, 1)} t`),
-    kv('Abgleich', h.manoeuvre ? 'aus Probefahrt' : 'keiner (Modell)'),
   );
 }
 

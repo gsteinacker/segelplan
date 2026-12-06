@@ -1,39 +1,12 @@
-import type { BoatPreset, ManoeuvreTrim } from '../model/types';
 import { buildManeuverParams, initialState, KN, RUDDER_MAX, step, type Environment, type ManeuverParams } from './maneuver';
 
-// Probefahrt: Standardmanöver, die sich auf dem Wasser nachmessen lassen (GPS, Kompass, Uhr).
-// Aus gemessenen Werten werden die Abgleichfaktoren des Modells (ManoeuvreTrim) bestimmt.
+// Kennmanöver des Modells (Höchstfahrt, Stoppweg, Drehkreis, Radeffekt, Treibfahrt).
+// Die Autopiloten der Vorführungen bemessen damit ihre Wege, die Tests prüfen die Plausibilität.
 
-export const TRIM_MIN = 0.2, TRIM_MAX = 5;
 const DT = 1 / 60; // für die Probefahrt genügt ein gröberer Schritt
 const CALM: Environment = { windSpeed: 0, windFrom: 0, current: [0, 0] };
 
 export type TrialId = 'vmax' | 'stop' | 'turn' | 'walk' | 'drift';
-
-export interface TrialDef {
-  id: TrialId;
-  label: string;
-  unit: string;
-  /** wie man es an Bord misst */
-  how: string;
-  /** welcher Faktor diese Messung vor allem bestimmt */
-  factor: keyof ManoeuvreTrim;
-  /** Richtung: wächst der Messwert mit dem Faktor? */
-  increasing: boolean;
-}
-
-export const TRIALS: TrialDef[] = [
-  { id: 'vmax', label: 'Höchstfahrt voraus', unit: 'kn', factor: 'power', increasing: true,
-    how: 'Glattes Wasser, wenig Wind: Vollgas voraus, Fahrt über Grund (GPS) auf Hin- und Rückweg ablesen und mitteln.' },
-  { id: 'stop', label: 'Stoppweg aus 4 kn', unit: 'm', factor: 'astern', increasing: false,
-    how: 'Mit 4 kn geradeaus, dann Gashebel voll zurück. Weg bis zum Stillstand: aus dem GPS-Track oder in Bootslängen schätzen.' },
-  { id: 'turn', label: 'Drehkreis bei 3 kn', unit: 'm', factor: 'rudder', increasing: false,
-    how: 'Mit 3 kn Ruder hart Backbord, Gas so lassen. Durchmesser des Kreises aus dem GPS-Track (Plotter) nach der ersten vollen Runde.' },
-  { id: 'walk', label: 'Radeffekt: 10 s halb zurück', unit: '°', factor: 'walk', increasing: true,
-    how: 'Aus dem Stand, Ruder mittschiffs, Hebel halb zurück. Kursänderung nach 10 s am Kompass (Betrag, Richtung notieren).' },
-  { id: 'drift', label: 'Treibfahrt bei 15 kn Wind', unit: 'kn', factor: 'windage', increasing: true,
-    how: 'Maschine aus, Boot frei treiben lassen (es legt sich meist quer). Fahrt über Grund am GPS; bei anderem Wind wird auf 15 kn umgerechnet.' },
-];
 
 /** Gashebel, bei dem das Boot geradeaus die Fahrt v (m/s) läuft */
 function throttleFor(p: ManeuverParams, v: number): number {
@@ -93,34 +66,4 @@ export function runTrial(p: ManeuverParams, id: TrialId): number {
       return sum / n / KN;
     }
   }
-}
-
-export function withTrim(b: BoatPreset, trim: ManoeuvreTrim): BoatPreset {
-  return { ...b, hull: { ...b.hull, manoeuvre: { ...b.hull.manoeuvre, ...trim } } };
-}
-
-/**
- * Abgleich: für jede Messung den zugehörigen Faktor so bestimmen, dass die Simulation den
- * Messwert trifft (Bisektion im logarithmischen Bereich 0,2…5). Zwei Durchgänge, weil sich
- * die Faktoren etwas gegenseitig beeinflussen (z. B. Leistung → Stoppweg).
- */
-export function calibrate(b: BoatPreset, measured: Partial<Record<TrialId, number>>): ManoeuvreTrim {
-  const trim: ManoeuvreTrim = { ...(b.hull.manoeuvre ?? {}) };
-  for (let pass = 0; pass < 2; pass++) {
-    for (const def of TRIALS) {
-      const target = measured[def.id];
-      if (target == null || !isFinite(target) || target <= 0) continue;
-      let lo = Math.log(TRIM_MIN), hi = Math.log(TRIM_MAX);
-      for (let i = 0; i < 12; i++) {
-        const mid = (lo + hi) / 2;
-        const p = buildManeuverParams(withTrim(b, { ...trim, [def.factor]: Math.exp(mid) }));
-        const v = runTrial(p, def.id);
-        const tooHigh = v > target;
-        // wächst der Messwert mit dem Faktor, muss der Faktor bei zu hohem Wert kleiner werden
-        if (tooHigh === def.increasing) hi = mid; else lo = mid;
-      }
-      trim[def.factor] = Math.round(Math.exp((lo + hi) / 2) * 100) / 100;
-    }
-  }
-  return trim;
 }

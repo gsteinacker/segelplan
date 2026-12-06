@@ -72,12 +72,12 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   }
 }
 
-// 5) Hafen: Seitenwind bei Fahrt, Leinen und Crew, Probefahrt-Abgleich (Vindö 50 Ketsch)
+// 5) Hafen: Seitenwind bei Fahrt, Leinen und Crew (Vindö 50 Ketsch)
 {
   const { buildManeuverParams, initialState, step, RUDDER_MAX } = await import('../src/physics/maneuver');
   const { buildHarbor, STEG_X } = await import('../src/hafen/harbor');
   const { Mooring, linesDone } = await import('../src/hafen/crew');
-  const { calibrate, runTrial, withTrim } = await import('../src/physics/trials');
+  const { runTrial } = await import('../src/physics/trials');
   const b = cloneBoat(BOATS.find((x) => x.id === 'vindo50ketch')!);
   const p = buildManeuverParams(b);
   const h = buildHarbor(b);
@@ -132,12 +132,6 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     for (let T = 0; T < 30; T += dt) { step(p, s, { throttle: T > 6 ? 0.35 : 0, rudder: -0.5 }, calm, h.obstacles, dt, [], m.attachments()); m.update(dt); }
     const swing = (Math.PI - s.psi) * 180 / Math.PI;
     report('Eindampfen in die Vorspring', swing > 15 && m.isFast('vorspring'), `Heck schwenkt ${swing.toFixed(0)}° ab, Spring ${(m.lines.vorspring.att?.tension ?? 0).toFixed(0)} N`);
-  }
-  // Abgleich: aus einem vorgegebenen Drehkreis den Ruderfaktor zurückgewinnen
-  {
-    const target = runTrial(buildManeuverParams(withTrim(b, { rudder: 0.7 })), 'turn');
-    const trim = calibrate(b, { turn: target });
-    report('Probefahrt-Abgleich', Math.abs((trim.rudder ?? 1) - 0.7) < 0.05, `Ruderfaktor ${trim.rudder} (erwartet 0,7)`);
   }
   // Dalben trifft das Heck mittig (zwischen zwei Umrisspunkten): das Boot muss abprallen
   {

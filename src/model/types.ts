@@ -35,7 +35,7 @@ export interface HullParams {
   propHand?: 'rechts' | 'links';
   /** Steuerung: Pinne oder Rad; ohne Angabe nach Bootsgröße geschätzt */
   steering?: 'pinne' | 'rad';
-  /** Abgleich des Manövriermodells an Probefahrten (Faktoren, 1 = Modell unverändert) */
+  /** Korrekturfaktoren für das Manövriermodell in den Bootsdaten (1 = Modell unverändert) */
   manoeuvre?: ManoeuvreTrim;
 }
 
