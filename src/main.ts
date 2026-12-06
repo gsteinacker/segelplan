@@ -284,7 +284,15 @@ function applyUi() {
 // Im Kino-Modus sind alle Panels ausgeblendet: ein Klick auf einen Panel-Knopf beendet ihn
 // und öffnet das gewünschte Panel (statt unsichtbar umzuschalten).
 const panelButton = (key: 'left' | 'right' | 'display') => () => {
-  if (cinema) { setCinema(false); ui[key] = true; } else ui[key] = !ui[key];
+  if (cinema) {
+    // Aus dem Kino-Modus nur das angeklickte Panel öffnen, der Rest bleibt ruhig
+    ui.left = ui.right = ui.display = ui.legend = false;
+    ui[key] = true;
+    dock.classList.add('collapsed');
+    dockToggle.textContent = '▴';
+    cockpit.setCollapsed(true);
+    setCinema(false);
+  } else ui[key] = !ui[key];
   applyUi();
 };
 leftBtn.addEventListener('click', panelButton('left'));
