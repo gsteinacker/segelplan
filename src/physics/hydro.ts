@@ -1,4 +1,4 @@
-import type { BoatPreset } from '../model/types';
+import type { BoatPreset, PropType } from '../model/types';
 
 export const RHO_W = 1025;
 export const NU_W = 1.19e-6;
@@ -96,8 +96,25 @@ function interp(xs: number[], ys: number[], x: number): number {
   return ys[ys.length - 1] + (x - xs[xs.length - 1]) * 0.02;
 }
 
+/**
+ * Propellerwiderstand beim Segeln – MODELL. Wirksame Widerstandsfläche (Cd·A) als Anteil der
+ * Propellerkreisfläche, abgestimmt auf veröffentlichte Schleppversuche bei 6 kn (≈ 38-cm-Propeller):
+ * fest 3-flügelig blockiert ≈ 220 N, fest 2-flügelig ≈ 130 N, Drehflügel ≈ 25 N, Falt ≈ 15 N.
+ * Im Ausschnitt eines Langkiels ist ein fester Propeller teilweise abgeschirmt.
+ */
+const PROP_CDA: Record<PropType, number> = { ohne: 0, falt: 0.027, drehfluegel: 0.045, fest2: 0.235, fest3: 0.4 };
+export function propDiameter(h: BoatPreset['hull']): number {
+  return Math.max(0.28, Math.min(0.5, 0.035 * h.lwl + 0.06));
+}
+function propDragArea(h: BoatPreset['hull']): number {
+  const type = h.prop ?? 'ohne';
+  const d = propDiameter(h);
+  const fixed = type === 'fest2' || type === 'fest3';
+  return PROP_CDA[type] * ((Math.PI * d * d) / 4) * (fixed && h.keel === 'langkiel' ? 0.65 : 1);
+}
+
 export interface Resistance {
-  rf: number; rr: number; ri: number; rh: number; rRudder: number; total: number;
+  rf: number; rr: number; ri: number; rh: number; rRudder: number; rProp: number; total: number;
   leeway: number;  // Grad
   helm: number;    // Ruderlage in Grad, + = Luvruder (luvgierig)
   fn: number;
@@ -126,8 +143,9 @@ export function resistance(b: BoatPreset, hm: HydroModel, V: number, side: numbe
   const lr = Math.max(-lrMax, Math.min(lrMax, -yawMoment / lever)); // benötigte Ruderkraft
   const helmRad = -yawMoment / lever / (q * hm.rudderArea * hm.rudderClAlpha);
   const rRudder = (lr * lr) / (2 * Math.PI * q * hm.rudderSpan * hm.rudderSpan * 0.85);
+  const rProp = q * propDragArea(h);
   return {
-    rf, rr, ri, rh, rRudder, total: rf + rr + ri + rh + rRudder,
+    rf, rr, ri, rh, rRudder, rProp, total: rf + rr + ri + rh + rRudder + rProp,
     leeway: Math.min(25, leeway), helm: Math.max(-40, Math.min(40, (helmRad * 180) / Math.PI)), fn,
   };
 }

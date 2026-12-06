@@ -2,6 +2,8 @@
 
 export type KeelType = 'langkiel' | 'kurzkiel' | 'flossenkiel' | 'bulbkiel';
 export type SternType = 'spiegel' | 'spitzgatt' | 'modern';
+/** Propeller beim Segeln: ohne (idealisiert), Falt-, Drehflügel-, fester 2- oder 3-Flügel-Propeller (Welle blockiert) */
+export type PropType = 'ohne' | 'falt' | 'drehfluegel' | 'fest2' | 'fest3';
 export type ClothType = 'baumwolle' | 'dacron_alt' | 'dacron_neu' | 'laminat';
 export type HeadsailHandling = 'rollfock' | 'stagreiter';
 export type RigType = 'slup_topp' | 'slup_frak' | 'kutter' | 'ketsch' | 'yawl' | 'schoner' | 'kat';
@@ -23,6 +25,8 @@ export interface HullParams {
   clrFromBow: number;
   hullColor: string;
   sectionFullness: number; // Exponent Spantform 2 = rund, 3–4 = kastig/modern
+  /** Propeller beim Segeln; ohne Angabe „ohne“ (kein Propellerwiderstand) */
+  prop?: PropType;
 }
 
 export interface RigParams {

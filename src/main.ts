@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { BOATS, cloneBoat, findBoat } from './model/boats';
 import { buildRig, DEFAULT_TRIMS, sailArea, type RigGeom } from './model/rig';
 import { heuristicTrims } from './physics/vpp';
-import type { BoatPreset, ClothType, KeelType, RigType, SailRole, SailTrim, SecondJib, SternType, Trims, WindState } from './model/types';
+import type { BoatPreset, ClothType, KeelType, PropType, RigType, SailRole, SailTrim, SecondJib, SternType, Trims, WindState } from './model/types';
 import { CLOTH, KN } from './physics/aero';
-import { buildHydro, rightingMoment, type HydroModel } from './physics/hydro';
+import { buildHydro, propDiameter, rightingMoment, type HydroModel } from './physics/hydro';
 import type { FromWorker, ToWorker, Variant, VariantResult, VppLite } from './physics/protocol';
 import type { PolarPoint } from './physics/vpp';
 import type { Streamline } from './physics/flow';
@@ -352,6 +352,8 @@ for (const b of BOATS) {
 const boatInfo = el('div', { class: 'boat-info' });
 paneBoot.append(section('Boot wählen', boatCards), section('Datenblatt', boatInfo));
 
+const PROP_NAME: Record<PropType, string> = { ohne: 'ohne (idealisiert)', falt: 'Faltpropeller', drehfluegel: 'Drehflügelpropeller', fest2: 'fest, 2 Flügel', fest3: 'fest, 3 Flügel' };
+
 function rigName(r: RigType): string {
   return ({ slup_topp: 'Toppslup', slup_frak: 'Frak-Slup', kutter: 'Kutter', ketsch: 'Ketsch', yawl: 'Yawl', schoner: 'Schoner', kat: 'Kat-Takelung' } as const)[r];
 }
@@ -372,6 +374,7 @@ function renderBoatInfo() {
     <div class="kv"><span>Rumpfgeschw. (Fn 0,4)</span><b>${(hydro.hullSpeed / KN).toFixed(1)} kn</b></div>
     <div class="kv"><span>Anfangsstabilität GM</span><b>${hydro.gm.toFixed(2)} m · ${Math.round(rightingMoment(b, hydro, 1, 0))} N·m/°</b></div>
     <div class="kv"><span>Kiel</span><b>${hydro.keelLabel}, Lateralfläche ${hydro.keelArea.toFixed(1)} m²</b></div>
+    <div class="kv"><span>Propeller</span><b>${PROP_NAME[b.hull.prop ?? 'ohne']}${(b.hull.prop ?? 'ohne') === 'ohne' ? '' : `, ≈ ${Math.round(propDiameter(b.hull) * 100)} cm`}</b></div>
     <div class="kv"><span>Benetzte Fläche</span><b>${hydro.sw.toFixed(1)} m²</b></div>
     <div class="kv"><span>Δ/L-Verhältnis</span><b>${dl.toFixed(1)} kg/m³</b></div>
     <p class="note">${b.note ?? ''}</p>
@@ -460,9 +463,11 @@ const hs = (key: keyof BoatPreset['hull'], label: string, min: number, max: numb
   return s.root;
 };
 const keelSel = select<KeelType>('Kiel', [['langkiel', 'Langkiel'], ['kurzkiel', 'Kurzkiel mit Skeg'], ['flossenkiel', 'Flossenkiel'], ['bulbkiel', 'Bulbkiel']], state.boat.hull.keel, (v) => { state.boat.hull.keel = v; rebuildBoat(); requestSolve(); });
+const propSel = select<PropType>('Propeller (beim Segeln)', [['ohne', 'ohne (idealisiert)'], ['falt', 'Faltpropeller'], ['drehfluegel', 'Drehflügelpropeller'], ['fest2', 'fest, 2 Flügel (Welle blockiert)'], ['fest3', 'fest, 3 Flügel (Welle blockiert)']], state.boat.hull.prop ?? 'ohne', (v) => { state.boat.hull.prop = v; rebuildBoat(); requestSolve(); });
+propSel.root.title = 'Widerstand des Propellers unter Segeln – MODELL nach Schleppversuchen; Durchmesser aus der Wasserlinienlänge geschätzt';
 const sternSel = select<SternType>('Heck', [['spiegel', 'Spiegelheck'], ['spitzgatt', 'Spitzgatt'], ['modern', 'Modernes breites Heck']], state.boat.hull.stern, (v) => { state.boat.hull.stern = v; rebuildBoat(); requestSolve(); });
 paneRumpf.append(
-  section('Rumpf', keelSel.root, sternSel.root,
+  section('Rumpf', keelSel.root, sternSel.root, propSel.root,
     hs('loa', 'Länge über alles', 5, 18, 0.05, (v) => `${v.toFixed(2)} m`),
     hs('lwl', 'Wasserlinienlänge', 4, 17, 0.05, (v) => `${v.toFixed(2)} m`),
     hs('beam', 'Breite', 1.5, 5.5, 0.02, (v) => `${v.toFixed(2)} m`),
@@ -474,11 +479,12 @@ paneRumpf.append(
     hs('clrFromBow', 'Lateralschwerpunkt vom Bug', 0.38, 0.62, 0.005, (v) => `${Math.round(v * 100)} % LüA`, 'Verschiebt Kiel → beeinflusst Luv-/Leegierigkeit'),
     hs('sectionFullness', 'Spantform', 1.6, 4, 0.05, (v) => (v < 2.2 ? `rund (${v.toFixed(1)})` : v < 3 ? `moderat (${v.toFixed(1)})` : `kastig (${v.toFixed(1)})`)),
   ),
-  el('p', { class: 'note' }, 'Der Rumpf wird aus den Hauptmaßen erzeugt (kein Original-Linienriss). Widerstand: Reibung (ITTC-57), Restwiderstand über Froude-Zahl und Schlankheit (angelehnt an die Delfter Serie), induzierter Widerstand des Kiels, Ruderwiderstand.'),
+  el('p', { class: 'note' }, 'Der Rumpf wird aus den Hauptmaßen erzeugt (kein Original-Linienriss). Widerstand: Reibung (ITTC-57), Restwiderstand über Froude-Zahl und Schlankheit (angelehnt an die Delfter Serie), induzierter Widerstand des Kiels, Ruderwiderstand und – falls gewählt – Propellerwiderstand (Modell).'),
 );
 function syncHullUi() {
   keelSel.set(state.boat.hull.keel);
   sternSel.set(state.boat.hull.stern);
+  propSel.set(state.boat.hull.prop ?? 'ohne');
   for (const k of Object.keys(hullCtl)) hullCtl[k].set((state.boat.hull as unknown as Record<string, number>)[k]);
 }
 
@@ -713,6 +719,7 @@ const api: AppApi = {
   setWind: (p) => { Object.assign(state.wind, p); syncWindUi(); },
   setTrim: (role, p) => { Object.assign(state.trims[role], p); syncTrimUi(); },
   setRig: (p) => { Object.assign(state.boat.rig, p); syncRigUi(); rebuildBoat(); },
+  setHull: (p) => { Object.assign(state.boat.hull, p); syncHullUi(); rebuildBoat(); },
   setView: (v) => setView(v),
   setColorMode: (m) => setColorMode(m),
   setFlow: (on, h) => { state.view.flow = on; flowToggle.set(on); state.view.field = on; fieldToggle.set(on); flowView.showField = on; if (h) { state.view.flowHeight = h; flowHeight.set(h); } },
@@ -753,6 +760,7 @@ function checkLessonGoal(r: VppLite) {
 function variantFor(v: LessonVariant, tunnel: boolean): Variant {
   const base = v.boat ? cloneBoat(BOATS.find((b) => b.id === v.boat)!) : cloneBoat(state.boat);
   if (v.rig) Object.assign(base.rig, v.rig);
+  if (v.hull) Object.assign(base.hull, v.hull);
   const trims: Trims = JSON.parse(JSON.stringify(state.trims));
   if (v.trims) for (const k of Object.keys(v.trims) as SailRole[]) Object.assign(trims[k], v.trims[k]);
   const wind: WindState = { ...state.wind, ...(v.wind ?? {}) };
@@ -912,6 +920,7 @@ function updateForcesTab(r: VppLite) {
       { label: 'Induziert (Kiel)', value: r.res.ri, color: '#c77dff' },
       { label: 'Krängung', value: r.res.rh, color: '#ff9f43' },
       { label: 'Ruder', value: r.res.rRudder, color: '#ff4d6d' },
+      ...(r.res.rProp > 0 ? [{ label: 'Propeller (Modell)', value: r.res.rProp, color: '#c8d6e5' }] : []),
       { label: 'Gesamt', value: r.res.total, color: '#ffffff' },
     ]) + `<p class="muted">Froude-Zahl ${r.res.fn.toFixed(2)} · Rumpfgeschwindigkeit ${(r.hydro.hullSpeed / KN).toFixed(1)} kn</p>`;
   } else resBars.innerHTML = '<p class="muted">Im Windkanal steht das Boot still.</p>';
@@ -933,6 +942,7 @@ paneAbout.innerHTML = `
   <li><b>Wechselwirkung dicht beieinander stehender Segel</b> (Spalt Genua–Groß, Doppelfock am selben Vorstag): Wirbelkerne werden aufgeweitet und Fremdgeschwindigkeiten begrenzt, damit das Gleichungssystem nicht singulär wird. Ein höherer Maximalauftrieb im beschleunigten Spaltstrom („Dumping-Effekt“) ist als Faustformel eingerechnet.</li>
   <li><b>Perfekter Trimm</b>: Mustersuche über Schot, Twist, Profiltiefe und Bauchlage mit Krängungsgrenze (einstellbar, Standard 25°) – wie in Rennwert-VPPs wird oberhalb depowert.</li>
   <li><b>Trimm am Boot</b>: Jede Leine wirkt über Faustregeln auf Schotwinkel, Twist, Profiltiefe und Bauchlage (z. B. Holepunkt achtern = mehr Twist, unten flacher). Das Achterstag biegt den Mast nach vorn (Fraktionalrigg stark, Topprigg schwächer, Holzmast kaum), macht das Groß flacher, öffnet das Achterliek und strafft das Vorstag.</li>
+  <li><b>Propeller</b>: Widerstand unter Segeln über eine Widerstandsfläche je Bauart, abgestimmt auf veröffentlichte Schleppversuche (bei 6 kn und ≈ 38 cm: fest 3-flügelig ≈ 220 N, fest 2-flügelig ≈ 130 N, Drehflügel ≈ 25 N, Falt ≈ 15 N); Durchmesser aus der Wasserlinie geschätzt, im Langkiel-Ausschnitt teilweise abgeschirmt. Standard „ohne“ (idealisiert).</li>
   <li><b>Rumpfform</b> wird aus Hauptmaßen erzeugt; Bootsdaten teils Richtwerte (siehe Datenblatt).</li></ul></div>
   <div><h4>Validierung</h4><ul>
   <li>Rechteckflügel AR 5, α = 5°: CL ≈ 0,40 (Theorie ≈ 0,37–0,39), induzierter Widerstand passend zu CL²/(π·AR).</li>

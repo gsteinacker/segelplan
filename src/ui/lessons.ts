@@ -11,6 +11,7 @@ export interface AppApi {
   setWind(p: Partial<WindState>): void;
   setTrim(role: SailRole, p: Partial<SailTrim>): void;
   setRig(p: Partial<BoatPreset['rig']>): void;
+  setHull(p: Partial<BoatPreset['hull']>): void;
   setView(v: ViewName): void;
   setColorMode(m: SailColorMode): void;
   setFlow(on: boolean, height?: number): void;
@@ -21,6 +22,7 @@ export interface LessonVariant {
   label: string;
   boat?: string;                                  // Preset-ID, sonst aktuelles Boot
   rig?: Partial<BoatPreset['rig']>;
+  hull?: Partial<BoatPreset['hull']>;
   wind?: Partial<WindState>;
   trims?: Partial<Record<SailRole, Partial<SailTrim>>>;
   optimize?: boolean | TrimKey[];
@@ -147,6 +149,30 @@ export const LESSONS: Lesson[] = [
         { label: 'Groß + 2 Vorsegel', rig: { secondJib: 'passat', hidden: [] }, optimize: true },
       ],
       conclusion: 'Zwei ausgebaumte Vorsegel sind ähnlich schnell wie Groß + Genua, aber deutlich gutmütiger: der Segeldruck liegt vorn, das Boot zieht geradeaus, es gibt keinen Baum, der überkommen kann.',
+    },
+  },
+  {
+    id: 'propeller',
+    title: 'Fester Propeller vs. Drehflügel',
+    tag: 'Rumpf',
+    intro: 'Unter Segeln bremst der Propeller mit. Ein fester Propeller mit blockierter Welle steht quer im Strom wie eine kleine Platte, Falt- und Drehflügelpropeller legen ihre Flügel in Strömungsrichtung. Am meisten kostet das bei wenig Wind, wenn jedes Newton Vortrieb zählt. (Propellerwiderstand: MODELL nach Schleppversuchen.)',
+    watch: ['Unter „Kräfte & Stabilität“: Balken „Propeller“ beim Rumpfwiderstand', 'Fahrt und VMG im Vergleich', 'Im Langkiel-Ausschnitt ist ein fester Propeller teilweise abgeschirmt'],
+    setup: (a) => {
+      a.loadBoat('fellowship28');
+      a.setHull({ prop: 'fest3' });
+      a.setWind({ mode: 'segeln', tws: 7, twa: 60 });
+      a.setView('unterwasser');
+    },
+    compare: {
+      title: '7 kn Wind, 60° wahrer Wind',
+      variants: [
+        { label: 'ohne', hull: { prop: 'ohne' }, optimize: true },
+        { label: 'Falt', hull: { prop: 'falt' }, optimize: true },
+        { label: 'Drehflügel', hull: { prop: 'drehfluegel' }, optimize: true },
+        { label: 'fest 2-flg.', hull: { prop: 'fest2' }, optimize: true },
+        { label: 'fest 3-flg.', hull: { prop: 'fest3' }, optimize: true },
+      ],
+      conclusion: 'Ein fester Dreiflügler kostet bei Leichtwind leicht 10 % Fahrt, Falt- und Drehflügelpropeller fast nichts. Bei mehr Wind wächst zwar der Propellerwiderstand, aber der Wellenwiderstand des Rumpfes wächst viel schneller – der Anteil des Propellers sinkt.',
     },
   },
   {
