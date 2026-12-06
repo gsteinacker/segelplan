@@ -228,13 +228,6 @@ const modeSeg = segmented<WindState['mode']>([['segeln', 'Segeln'], ['windkanal'
   syncWindUi();
   requestSolve();
 });
-const views: [ViewName, string][] = [['perspektive', '3D'], ['seite', 'Seite'], ['lee', 'Lee'], ['vorn', 'Vorn'], ['achtern', 'Achtern'], ['oben', 'Oben'], ['unterwasser', 'Unterwasser']];
-const viewBar = el('div', { class: 'viewbar' });
-for (const [v, l] of views) {
-  const b = el('button', { type: 'button' }, l);
-  b.addEventListener('click', () => setView(v));
-  viewBar.append(b);
-}
 function setView(v: ViewName) {
   const size = Math.max(state.boat.hull.loa, state.boat.rig.I * state.boat.rig.mastHeightFactor);
   stage.setView(v, size);
@@ -305,7 +298,6 @@ topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⛵'), el('div', {}, el('b', {}, 'Segelplan'), el('small', {}, 'Der perfekte Trimm & die Einflussgrößen'))),
   leftBtn,
   modeSeg.root,
-  viewBar,
   el('div', { class: 'grow' }),
   busy,
   displayBtn,
