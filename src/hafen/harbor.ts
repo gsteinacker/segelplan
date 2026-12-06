@@ -13,6 +13,11 @@ export const ENTRANCE_Y = -60;
 
 export interface Neighbor { boat: BoatPreset; x: number; y: number; psi: number }
 export interface Pile { x: number; y: number }
+/** Festpunkt zum Belegen einer Leine; z = Höhe über Wasser */
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' }
+
+/** Leinen am eigenen Boot (siehe crew.ts) */
+export type LineId = 'vor-bb' | 'vor-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring';
 
 export type TaskId = 'laengsseits' | 'box' | 'ablegen' | 'frei';
 
@@ -27,12 +32,20 @@ export interface Task {
   done: (s: ManeuverState) => boolean;
   /** Ziel ist Stillstand im Zielbereich (sonst: Bereich erreichen genügt) */
   stop: boolean;
+  /** Welche Leinen belegt sein müssen (jede innere Liste: mindestens eine davon) */
+  needLines?: LineId[][];
+  /** Leinen, die zu Beginn belegt sind (auf Slip, damit die Crew sie von Bord loswerfen kann) */
+  startLines?: { id: LineId; side: 1 | -1 }[];
 }
 
 export interface Harbor {
   obstacles: Obstacle[];
   neighbors: Neighbor[];
   piles: Pile[];
+  /** Poller, Klampen, Dalben */
+  points: ShorePoint[];
+  /** begehbares Land (Kai, Molen, Steg) – zum Übersteigen */
+  land: Obstacle[];
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
   blocks: { kind: 'kai' | 'steg'; x0: number; y0: number; x1: number; y1: number }[];
   tasks: Record<TaskId, Task>;
@@ -62,6 +75,14 @@ export function buildHarbor(own: BoatPreset): Harbor {
     { kind: 'steg', x0: STEG_X, y0: -2, x1: STEG_X + 2.2, y1: QUAY_Y },     // Steg
   ];
   const obstacles: Obstacle[] = blocks.map((b) => ({ pts: rect(b.x0, b.y0, b.x1, b.y1), closed: true, kind: b.kind }));
+  const land = obstacles.slice();
+  // Poller auf dem Kai (alle 4 m, 0,6 m hinter der Kante), Klampen auf beiden Stegseiten (alle 2,5 m)
+  const points: ShorePoint[] = [];
+  for (let x = -62; x <= 62; x += 4) points.push({ x, y: QUAY_Y + 0.6, z: 1.6, kind: 'poller' });
+  for (let y = 0; y <= QUAY_Y - 1; y += 2.5) {
+    points.push({ x: STEG_X + 0.15, y, z: 0.62, kind: 'klampe' });
+    points.push({ x: STEG_X + 2.05, y, z: 0.62, kind: 'klampe' });
+  }
 
   // Boxen westlich des Stegs: Bug zum Steg, Heck zwischen den Dalben
   const boxW = Math.max(3.9, beam + 1.1);
@@ -71,7 +92,10 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const nBox = 6;
   const y0 = 1;
   for (let i = 0; i <= nBox; i++) piles.push({ x: pileX, y: y0 + i * boxW });
-  for (const p of piles) obstacles.push({ pts: rect(p.x - 0.2, p.y - 0.2, p.x + 0.2, p.y + 0.2), closed: true, kind: 'dalbe' });
+  for (const p of piles) {
+    obstacles.push({ pts: rect(p.x - 0.2, p.y - 0.2, p.x + 0.2, p.y + 0.2), closed: true, kind: 'dalbe' });
+    points.push({ x: p.x, y: p.y, z: 1.2, kind: 'dalbe' });
+  }
   const freeBox = 3;
 
   // Nachbarn: andere Boote der Sammlung
@@ -102,7 +126,8 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const tasks: Record<TaskId, Task> = {
     laengsseits: {
       id: 'laengsseits', title: 'Längsseits an den Kai',
-      text: `Leg in der Lücke zwischen den beiden Booten am Kai an (${gap.toFixed(1)} m, 1,6 Bootslängen). Egal ob Backbord oder Steuerbord an der Mauer: parallel, dicht am Kai und zum Stillstand kommen.`,
+      text: `Leg in der Lücke zwischen den beiden Booten am Kai an (${gap.toFixed(1)} m, 1,6 Bootslängen), Backbord oder Steuerbord an der Mauer. Die Crew steigt über, wenn die Bordwand nah genug am Kai ist und das Boot kaum noch Fahrt macht. Fest bist du mit Vor- und Achterleine.`,
+      needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb']],
       start: basin,
       zone: { x: gapX, y: berthY, l: gap, w: beam + 0.8, psi: 0 },
       done: (s) => Math.abs(s.x - gapX) < (gap - loa) / 2 + 0.3 && Math.abs(s.y - berthY) < 0.5 && Math.abs(Math.sin(s.psi)) < 0.14,
@@ -110,21 +135,23 @@ export function buildHarbor(own: BoatPreset): Harbor {
     },
     box: {
       id: 'box', title: 'In die Box',
-      text: `Fahr in die freie Box zwischen den Dalben (${boxW.toFixed(1)} m breit), vorwärts oder rückwärts, bis kurz vor den Steg, und bleib dort stehen.`,
+      text: `Fahr in die freie Box zwischen den Dalben (${boxW.toFixed(1)} m breit), vorwärts oder rückwärts. Beim Durchfahren legt die Crew die Achterleinen über die Dalben (Lasso, höchstens 2,5 m entfernt), am Steg steigt sie mit der Vorleine über. Fest bist du mit beiden Leinen an den Dalben und einer am Steg.`,
+      needLines: [['achter-bb'], ['achter-stb'], ['vor-bb', 'vor-stb']],
       start: basin,
       zone: { x: boxX, y: boxY, l: loa + 0.8, w: boxW - 0.4, psi: 0 },
       done: (s) => {
         const fwd = Math.cos(s.psi) > 0.985, back = Math.cos(s.psi) < -0.985;
         if (!fwd && !back) return false;
         const end = s.x + (fwd ? 1 : -1) * loa / 2; // Bug bzw. Heck zum Steg
-        return Math.abs(s.y - boxY) < 0.45 && end > STEG_X - 1.4 && end < STEG_X - 0.2;
+        return Math.abs(s.y - boxY) < 0.6 && end > STEG_X - 1.4 && end < STEG_X + 0.1; // am Fender anliegen ist in Ordnung
       },
       stop: true,
     },
     ablegen: {
       id: 'ablegen', title: 'Ablegen vom Kai',
-      text: 'Du liegst längsseits zwischen zwei Booten, Steuerbord an der Mauer. Leg ab, ohne die Nachbarn zu berühren, und verlass den Hafen durch die Einfahrt im Süden.',
+      text: 'Du liegst längsseits zwischen zwei Booten, Steuerbord an der Mauer, mit Vor- und Achterleine und beiden Springs auf Slip. Leg ab, ohne die Nachbarn zu berühren, z. B. durch Eindampfen in eine Spring, und verlass den Hafen durch die Einfahrt im Süden – mit der ganzen Crew an Bord.',
       start: initialState(gapX, berthY - 0.02, Math.PI),
+      startLines: [{ id: 'vor-stb', side: -1 }, { id: 'achter-stb', side: -1 }, { id: 'vorspring', side: -1 }, { id: 'achterspring', side: -1 }],
       done: (s) => s.y < ENTRANCE_Y - 10,
       stop: false,
     },
@@ -136,5 +163,5 @@ export function buildHarbor(own: BoatPreset): Harbor {
       stop: false,
     },
   };
-  return { obstacles, neighbors, piles, blocks, tasks };
+  return { obstacles, neighbors, piles, points, land, blocks, tasks };
 }

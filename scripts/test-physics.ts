@@ -70,3 +70,72 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     if (bad.length) process.exitCode = 1;
   }
 }
+
+// 5) Hafen: Seitenwind bei Fahrt, Leinen und Crew, Probefahrt-Abgleich (Vindö 50 Ketsch)
+{
+  const { buildManeuverParams, initialState, step, RUDDER_MAX } = await import('../src/physics/maneuver');
+  const { buildHarbor, STEG_X } = await import('../src/hafen/harbor');
+  const { Mooring, linesDone } = await import('../src/hafen/crew');
+  const { calibrate, runTrial, withTrim } = await import('../src/physics/trials');
+  const b = cloneBoat(BOATS.find((x) => x.id === 'vindo50ketch')!);
+  const p = buildManeuverParams(b);
+  const h = buildHarbor(b);
+  const dt = 1 / 120;
+  const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Hafen ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+
+  // Seitenwind 20 kn querab, Kurs halten: langsam starker Versatz, mit Fahrt wenig
+  const cross = (thr: number) => {
+    const s = initialState(); s.u = 1;
+    const env = { windSpeed: 20 * KN, windFrom: -Math.PI / 2, current: [0, 0] as [number, number] };
+    for (let t = 0; t < 90; t += dt) step(p, s, { throttle: thr, rudder: Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, -2.5 * s.psi - 6 * s.r)) }, env, [], dt);
+    return Math.atan2(s.v, s.u) * 180 / Math.PI;
+  };
+  const slow = cross(0.2), fast = cross(0.7);
+  report('Seitenwind', slow > 10 && fast < 4, `Versatz bei 1 kn ${slow.toFixed(0)}°, bei 4 kn ${fast.toFixed(1)}°`);
+
+  // Längsseits: Wind drückt auf den Kai, Crew steigt über und belegt Vor- und Achterleine
+  {
+    const t = h.tasks.laengsseits, z = t.zone!;
+    const s = { ...t.start, x: z.x, y: z.y - 1.5, psi: 0, u: 0, v: 0, r: 0 };
+    const m = new Mooring(p, h, 2); m.reset(t, s, 2);
+    m.command('vor-bb', 'fest'); m.command('achter-bb', 'fest');
+    const env = { windSpeed: 10 * KN, windFrom: -Math.PI / 2, current: [0, 0] as [number, number] };
+    for (let T = 0; T < 45; T += dt) { step(p, s, { throttle: 0, rudder: 0 }, env, h.obstacles, dt, [], m.attachments()); m.update(dt); }
+    report('Längsseits festmachen', linesDone(m, t).ok && t.done(s), `Leinen ${linesDone(m, t).ok ? 'fest' : 'fehlen'}, Crew an Land: ${m.crew.filter((c) => !c.aboard).length}`);
+  }
+  // Box: Lasso über beide Dalben im Vorbeifahren, Vorleine am Steg
+  {
+    const t = h.tasks.box, z = t.zone!;
+    const s = { ...t.start, x: z.x - 12, y: z.y, psi: 0, u: 0.5, v: 0, r: 0 };
+    const m = new Mooring(p, h, 2); m.reset(t, s, 2);
+    m.command('achter-bb', 'fest'); m.command('achter-stb', 'fest');
+    let bow = false;
+    for (let T = 0; T < 70; T += dt) {
+      const gap = STEG_X - (s.x + b.hull.loa / 2);
+      const thr = gap < 4 ? (s.u > 0.25 ? -0.4 : gap > 0.4 ? 0.08 : 0) : 0.15;
+      step(p, s, { throttle: thr, rudder: -3 * s.psi - 3 * s.r }, calm, h.obstacles, dt, [], m.attachments());
+      m.update(dt);
+      if (!bow && m.isFast('achter-bb') && m.isFast('achter-stb')) { bow = true; m.command('vor-bb', 'fest'); }
+      if (m.isFast('vor-bb')) { m.belay('achter-bb'); m.belay('achter-stb'); }
+    }
+    report('Box mit Lasso', linesDone(m, t).ok && t.done(s), `Leinen ${linesDone(m, t).ok ? 'fest' : 'fehlen: ' + linesDone(m, t).missing.join(', ')}`);
+  }
+  // Ablegen: in die Vorspring eindampfen → Bug zum Kai, Heck schwenkt ab
+  {
+    const t = h.tasks.ablegen, s = { ...t.start };
+    const m = new Mooring(p, h, 2); m.reset(t, s, 2);
+    m.command('vor-stb', 'los'); m.command('achter-stb', 'los');
+    for (let T = 0; T < 10; T += dt) { step(p, s, { throttle: 0, rudder: 0 }, calm, h.obstacles, dt, [], m.attachments()); m.update(dt); }
+    m.command('achterspring', 'los');
+    for (let T = 0; T < 30; T += dt) { step(p, s, { throttle: T > 6 ? 0.35 : 0, rudder: -0.5 }, calm, h.obstacles, dt, [], m.attachments()); m.update(dt); }
+    const swing = (Math.PI - s.psi) * 180 / Math.PI;
+    report('Eindampfen in die Vorspring', swing > 15 && m.isFast('vorspring'), `Heck schwenkt ${swing.toFixed(0)}° ab, Spring ${(m.lines.vorspring.att?.tension ?? 0).toFixed(0)} N`);
+  }
+  // Abgleich: aus einem vorgegebenen Drehkreis den Ruderfaktor zurückgewinnen
+  {
+    const target = runTrial(buildManeuverParams(withTrim(b, { rudder: 0.7 })), 'turn');
+    const trim = calibrate(b, { turn: target });
+    report('Probefahrt-Abgleich', Math.abs((trim.rudder ?? 1) - 0.7) < 0.05, `Ruderfaktor ${trim.rudder} (erwartet 0,7)`);
+  }
+}

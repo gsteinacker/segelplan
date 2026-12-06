@@ -9,7 +9,10 @@ import { createStage } from '../view/scene';
 import { buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup } from '../view/rigView';
 import { el, section, segmented, select, slider, toggle } from '../ui/controls';
-import { buildHarbor, type Harbor, type TaskId } from './harbor';
+import { buildHarbor, ENTRANCE_Y, type Harbor, type LineId, type TaskId } from './harbor';
+import { LINE_DEFS, linesDone, Mooring } from './crew';
+import { MooringView } from '../view/mooringView';
+import { loadStored, trialsPanel } from './trialsPanel';
 
 // Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -32,11 +35,17 @@ const st = {
   cam: 'achtern' as CamMode,
   showForces: true,
   paused: false,
+  crew: 2,
 };
 
+/** gespeicherten Abgleich aus der Probefahrt übernehmen */
+function applyStoredTrim(b: BoatPreset) { b.hull.manoeuvre = loadStored(b.id).trim; }
+applyStoredTrim(st.boat);
 let mp: ManeuverParams = buildManeuverParams(st.boat);
 let harbor: Harbor = buildHarbor(st.boat);
 let sim: ManeuverState = { ...harbor.tasks[st.task].start };
+let mooring = new Mooring(mp, harbor, st.crew);
+let crewWarned = false;
 const input = { throttle: 0, rudder: 0 };
 let lastForces: Forces | null = null;
 let simTime = 0;
@@ -60,6 +69,13 @@ let boatGroup = new THREE.Group();
 stage.scene.add(boatGroup);
 const track = new Track();
 stage.scene.add(track.line);
+const mooringView = new MooringView(() => boatGroup);
+stage.scene.add(mooringView.group);
+/** Höhe des Lands an einer Stelle (Steg niedriger als Kai) */
+function landZ(x: number, y: number) {
+  const steg = harbor.blocks.find((b) => b.kind === 'steg' && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1);
+  return steg ? 0.51 : 1.36;
+}
 
 // Kraftpfeile (bootsfest): Schub, Radeffekt, Ruder, Wind
 const arrows = {
@@ -82,12 +98,14 @@ function setArrow(a: THREE.ArrowHelper, x: number, y: number, fx: number, fy: nu
 }
 
 function rebuildBoat() {
+  boatGroup.remove(arrowGroup);
   disposeGroup(boatGroup);
   stage.scene.remove(boatGroup);
   boatGroup = buildMooredBoat(st.boat);
   boatGroup.rotation.order = 'YXZ'; // Krängung im bootsfesten System
   boatGroup.add(arrowGroup);
   stage.scene.add(boatGroup);
+  mooringView.rebuild(mooring);
 }
 
 function rebuildHarbor() {
@@ -98,6 +116,10 @@ function rebuildHarbor() {
 
 function restart() {
   sim = { ...harbor.tasks[st.task].start };
+  mooring.reset(harbor.tasks[st.task], sim, st.crew);
+  mooringView.rebuild(mooring);
+  buildMooringUI();
+  crewWarned = false;
   input.throttle = 0; input.rudder = 0;
   simTime = 0; bumps = 0; maxBump = 0; doneTimer = 0; finished = false;
   track.reset();
@@ -109,9 +131,11 @@ function restart() {
 
 function setBoat(b: BoatPreset) {
   st.boat = cloneBoat(b);
+  applyStoredTrim(st.boat);
   mp = buildManeuverParams(st.boat);
-  rebuildBoat();
   rebuildHarbor();
+  mooring = new Mooring(mp, harbor, st.crew);
+  rebuildBoat();
   restart();
   renderBoatInfo();
   const url = new URL(location.href);
@@ -244,13 +268,21 @@ const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den K
   restart();
 });
 const taskText = el('p', { class: 'task-text' });
+const trials = trialsPanel(() => cloneBoat(findBoat(st.boat.id)!), (trim) => {
+  st.boat.hull.manoeuvre = trim ?? undefined;
+  mp = buildManeuverParams(st.boat);
+  renderBoatInfo();
+}, (msg, kind) => showToast(msg, kind));
+document.getElementById('app')!.append(trials.root);
+const trialsBtn = el('button', { type: 'button', class: 'ghost full' }, '⏱ Probefahrt & Abgleich …');
+trialsBtn.addEventListener('click', () => trials.open());
 const resultBox = el('div', { class: 'result' });
 resultBox.hidden = true;
 const restartBtn = el('button', { type: 'button', class: 'primary' }, '↺ Neu starten');
 restartBtn.addEventListener('click', restart);
 const compassCanvas = el('canvas', { class: 'windrose' }) as HTMLCanvasElement;
 body.append(
-  section('Boot', boatSel.root),
+  section('Boot', boatSel.root, trialsBtn, select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); }).root),
   section('Aufgabe', taskSel.root, taskText, resultBox, el('div', { class: 'btnrow' }, restartBtn)),
   section('Wind',
     compassCanvas,
@@ -269,9 +301,72 @@ body.append(
 const right = document.getElementById('right')!;
 const boatInfo = el('div');
 const forceBox = el('div');
-right.append(section('Antrieb', boatInfo), section('Kräfte jetzt', forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
-  'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt.',
+const linesBox = el('div', { class: 'lines' });
+const crewBox = el('div', { class: 'crew' });
+right.append(section('Leinen', linesBox), section('Crew', crewBox), section('Antrieb', boatInfo), section('Kräfte jetzt', forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
+  'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
+  el('br'), el('br'),
+  'Eindampfen in die Vorspring: Spring belegt, langsam voraus, Ruder zum Kai – das Heck schwenkt ab. In die Achterspring: langsam zurück, der Bug schwenkt ab. Leinen auf Slip (↺) lassen sich von Bord loswerfen.',
 )));
+
+// Leinen- und Crew-Bedienung: Zeilen einmal bauen, Texte laufend aktualisieren
+let hauling: { id: LineId; dir: number } | null = null;
+window.addEventListener('pointerup', () => { hauling = null; });
+const lineRows = new Map<LineId, { state: HTMLElement; btn: HTMLButtonElement }>();
+const crewRows: { status: HTMLElement; btn: HTMLButtonElement }[] = [];
+function holdBtn(label: string, title: string, id: LineId, dir: number) {
+  const b = el('button', { type: 'button', class: 'mini', title }, label);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); hauling = { id, dir }; });
+  return b;
+}
+function buildMooringUI() {
+  linesBox.replaceChildren();
+  lineRows.clear();
+  for (const d of LINE_DEFS) {
+    const state = el('span', { class: 'lstate' });
+    const btn = el('button', { type: 'button', class: 'mini wide' }, 'fest');
+    btn.addEventListener('click', () => {
+      if (mooring.lines[d.id].running) { mooring.belay(d.id); return; }
+      const msg = mooring.command(d.id, mooring.isFast(d.id) ? 'los' : 'fest');
+      if (msg) showToast(msg, 'warn');
+    });
+    linesBox.append(el('div', { class: 'lrow' }, el('span', { class: 'lname' }, d.label), state, btn,
+      holdBtn('−', 'dichtholen (gedrückt halten)', d.id, -1), holdBtn('+', 'fieren (gedrückt halten)', d.id, 1)));
+    lineRows.set(d.id, { state, btn });
+  }
+  crewBox.replaceChildren();
+  crewRows.length = 0;
+  mooring.crew.forEach((c, i) => {
+    const status = el('span', { class: 'cstatus' });
+    const btn = el('button', { type: 'button', class: 'mini wide' }, '');
+    btn.addEventListener('click', () => { const msg = mooring.crewCommand(i); if (msg) showToast(msg, 'warn'); });
+    crewBox.append(el('div', { class: 'crow' }, el('i', { class: 'dot', style: `background:${c.color}` }), el('b', {}, c.name), status, btn));
+    crewRows.push({ status, btn });
+  });
+}
+function renderMooringUI() {
+  for (const d of LINE_DEFS) {
+    const l = mooring.lines[d.id], row = lineRows.get(d.id)!;
+    let txt = 'lose';
+    if (l.busy) txt = 'Crew dabei …';
+    else if (l.att && l.running) txt = `${fmt(l.att.length)} m · läuft aus ↺`;
+    else if (l.att) txt = `${fmt(l.att.length)} m · ${l.att.tension < 50 ? 'lose' : fmt(l.att.tension / 1000) + ' kN'}${l.slip ? ' ↺' : ''}`;
+    else if (l.broken) txt = 'gerissen';
+    row.state.textContent = txt;
+    row.state.classList.toggle('fast', !!l.att);
+    row.state.classList.toggle('load', !!l.att && l.att.tension > 6000);
+    row.btn.textContent = l.running ? 'belegen' : l.att ? 'los' : 'fest';
+    row.state.classList.toggle('running', l.running);
+    row.btn.disabled = l.busy;
+  }
+  mooring.crew.forEach((c, i) => {
+    const r = crewRows[i];
+    if (!r) return;
+    r.status.textContent = c.status;
+    r.btn.textContent = c.aboard ? 'an Land' : 'an Bord';
+    r.btn.disabled = !!c.job;
+  });
+}
 
 const PROP_NAME: Record<string, string> = { ohne: 'unbekannt', falt: 'Faltpropeller', drehfluegel: 'Drehflügelpropeller', drehfluegel4: 'Drehflügel, 4 Flügel', fest2: 'fest, 2 Flügel', fest3: 'fest, 3 Flügel' };
 function kv(k: string, v: string, title?: string) {
@@ -291,6 +386,7 @@ function renderBoatInfo() {
     kv('Schub achteraus', `${Math.round(mp.asternEff * 100)} %`),
     kv('Radeffekt achteraus', `Heck nach ${(mp.hand > 0) ? 'Backbord' : 'Steuerbord'}`),
     kv('Verdrängung', `${fmt(h.displacement / 1000, 1)} t`),
+    kv('Abgleich', h.manoeuvre ? 'aus Probefahrt' : 'keiner (Modell)'),
   );
 }
 
@@ -351,6 +447,14 @@ function checkTask(dt: number) {
   if (finished) return;
   const t = harbor.tasks[st.task];
   if (!t.done(sim)) { doneTimer = 0; return; }
+  if (st.task === 'ablegen') {
+    if (mooring.anyFast()) { doneTimer = 0; return; }
+    if (!mooring.allAboard()) {
+      if (!crewWarned) { crewWarned = true; showToast('Crew noch an Land! Zurück und an Bord holen', 'warn'); }
+      doneTimer = 0; return;
+    }
+  }
+  if (!linesDone(mooring, t).ok) { doneTimer = 0; return; }
   const sog = Math.hypot(sim.u, sim.v);
   if (t.stop && (sog > 0.12 || Math.abs(sim.r) > rad(1.5))) { doneTimer = 0; return; }
   doneTimer += dt;
@@ -385,6 +489,7 @@ function renderHud() {
     );
   }
   drawWindRose(env);
+  renderMooringUI();
 }
 
 function drawWindRose(env: Environment) {
@@ -432,10 +537,13 @@ stage.onFrame.push((t, dt) => {
     acc += dt;
     const contacts: Contact[] = [];
     while (acc >= DT) {
-      lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts);
+      lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts, mooring.attachments());
       simTime += DT;
       acc -= DT;
     }
+    if (hauling) mooring.haul(hauling.id, hauling.dir, dt);
+    mooring.update(dt);
+    for (const e of mooring.drain()) showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
     handleContacts(contacts);
     checkTask(dt);
     track.add(sim.x, sim.y);
@@ -452,6 +560,7 @@ stage.onFrame.push((t, dt) => {
     setArrow(arrows.rudder, mp.rudderX, 0.2, 0, f.rudderY);
     setArrow(arrows.wind, mp.windX, st.boat.hull.freeboard + 1.5, 0, f.windY);
   }
+  mooringView.update(mooring, st.boat, sim, landZ);
   harborView.animate(t);
   updateCamera(dt);
   hudT += dt;
@@ -459,8 +568,9 @@ stage.onFrame.push((t, dt) => {
 });
 
 // Start
-rebuildBoat();
 rebuildHarbor();
+mooring = new Mooring(mp, harbor, st.crew);
+rebuildBoat();
 restart();
 renderBoatInfo();
 const intro = document.getElementById('intro');
@@ -478,3 +588,4 @@ if (!intro) setPaused(false);
   setTask: (t: TaskId) => { st.task = t; taskSel.set(t); harborView.setTask(harbor.tasks[t]); restart(); },
   setBoat: (id: string) => { boatSel.set(id); setBoat(findBoat(id)!); },
 };
+Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

@@ -123,14 +123,15 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   const propD = propDiameter(h);
   const propType = h.prop ?? 'fest3';
   const propX = langkiel ? hm.xRudder + 0.35 : hm.xRudder + 0.12 * h.lwl;
-  const P = enginePower(b);
+  const tr = h.manoeuvre ?? {};
+  const P = enginePower(b) * (tr.power ?? 1);
   // Impulstheorie: Pfahlzug T = (2ρA P²)^(1/3), mit Gütegrad ≈ 0,5 (Reibung, Wirbel, Nachstrom)
   const A = (Math.PI * propD * propD) / 4;
   const bollard = 0.5 * Math.cbrt(2 * RHO_W * A * P * P);
 
   // Radeffekt: Langkiel mit Propeller im Ausschnitt und feste Propeller stark, Saildrive schwächer
   const fixed = propType === 'fest2' || propType === 'fest3';
-  const walkAstern = (langkiel ? 0.2 : 0.1) * (fixed ? 1.15 : 1);
+  const walkAstern = (langkiel ? 0.2 : 0.1) * (fixed ? 1.15 : 1) * (tr.walk ?? 1);
   const walkAhead = 0.25 * walkAstern;
 
   // Windangriff: Rumpf + Aufbau seitlich, Masten, aufgerolltes Vorsegel – jeweils mit Höhe (z)
@@ -150,9 +151,9 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
     parts.push({ a: (r.mizzen.P + 1) * 0.28, x: h.loa / 2 - r.mizzen.mastFromBow, z: deck + r.mizzen.P * 0.45 });
   }
   const gq = (z: number) => windAtHeight(1, z) ** 2; // Staudruck relativ zu 10 m
-  const windAreaSide = parts.reduce((s, p) => s + p.a * gq(p.z), 0);
-  const windX = parts.reduce((s, p) => s + p.a * gq(p.z) * p.x, 0) / windAreaSide;
-  const windAreaFront = h.beam * h.freeboard * 1.3 * gq(deck * 0.6) + mastH * 0.2 * gq(deck + mastH * 0.45);
+  const windAreaSide = parts.reduce((s, p) => s + p.a * gq(p.z), 0) * (tr.windage ?? 1);
+  const windX = (parts.reduce((s, p) => s + p.a * gq(p.z) * p.x, 0) * (tr.windage ?? 1)) / windAreaSide;
+  const windAreaFront = (h.beam * h.freeboard * 1.3 * gq(deck * 0.6) + mastH * 0.2 * gq(deck + mastH * 0.45)) * (tr.windage ?? 1);
 
   // Wasserlinien-Umriss (etwas Fenderabstand eingerechnet)
   const outline: [number, number][] = [];
@@ -170,10 +171,10 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   return {
     boat: b, mass, mx, my, iz, jz, loa: h.loa, lwl: h.lwl, beam: h.beam, hm, strips,
     keelArea: Math.max(0.2, keelOnly), keelX: hm.xClrGeom, keelClAlpha: hm.clAlpha, keelSegs,
-    rudderArea: hm.rudderArea, rudderX: hm.xRudder, rudderClAlpha: hm.rudderClAlpha,
+    rudderArea: hm.rudderArea * (tr.rudder ?? 1), rudderX: hm.xRudder, rudderClAlpha: hm.rudderClAlpha,
     rudderInSlip: Math.min(0.6, propD / hm.rudderSpan) * (langkiel ? 1 : 0.8),
     propX, propD, propType, bollard,
-    asternEff: PROP_ASTERN[propType], walkAstern, walkAhead, hand: h.propHand === 'links' ? -1 : 1,
+    asternEff: Math.min(1.2, PROP_ASTERN[propType] * (tr.astern ?? 1)), walkAstern, walkAhead, hand: h.propHand === 'links' ? -1 : 1,
     pitchSpeed: 1.25 * hm.hullSpeed, enginePower: P,
     windAreaFront, windAreaSide, windX, outline,
   };
@@ -190,15 +191,31 @@ function normalCoeff(alpha: number, clAlpha: number, astern: boolean): number {
   return lift * stall + 1.5 * s * Math.abs(s);
 }
 
+/** Festmacherleine zwischen einem Punkt am Boot (bootsfest) und einem Festpunkt an Land (Welt) */
+export interface LineAttach {
+  bx: number; by: number;
+  ax: number; ay: number;
+  /** Länge der Leine zwischen Klampe und Festpunkt (m) */
+  length: number;
+  /** Ergebnis: aktuelle Zugkraft (N) */
+  tension: number;
+}
+
+/** Polyamid-Festmacher (≈ 14 mm): Dehnsteifigkeit EA und Bruchlast */
+export const LINE_EA = 120_000;
+export const LINE_BREAK = 32_000;
+
 export interface Forces {
   X: number; Y: number; N: number;
   thrust: number; walk: number; rudderY: number; windY: number; contact: number;
+  /** Summe der Leinenkräfte (Betrag) */
+  lines: number;
 }
 
 export interface Contact { speed: number; kind: Obstacle['kind']; x: number; y: number }
 
 /** Kräfte (bootsfest) im Zustand s */
-export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, obstacles: Obstacle[], contacts?: Contact[]): Forces {
+export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, obstacles: Obstacle[], contacts?: Contact[], lines?: LineAttach[]): Forces {
   const cp = Math.cos(s.psi), sp = Math.sin(s.psi);
   // Fahrt durchs Wasser = über Grund minus Strom
   const cu = env.current[0] * cp + env.current[1] * sp;
@@ -320,7 +337,30 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     }
   }
 
-  return { X, Y, N, thrust, walk, rudderY, windY, contact };
+  // Festmacherleinen: elastisch (Polyamid dehnt sich bei Last ≈ 10–15 %), nur Zug, gedämpft
+  let lineSum = 0;
+  if (lines) {
+    for (const l of lines) {
+      const wx = s.x + l.bx * cp - l.by * sp, wy = s.y + l.bx * sp + l.by * cp;
+      const dx = l.ax - wx, dy = l.ay - wy;
+      const d = Math.hypot(dx, dy) || 1e-6;
+      const ext = d - l.length;
+      if (ext <= 0) { l.tension = 0; continue; }
+      const ex = dx / d, ey = dy / d; // Richtung zum Festpunkt (Welt)
+      const pu = s.u - s.r * l.by, pv = s.v + s.r * l.bx;
+      const vwx = pu * cp - pv * sp, vwy = pu * sp + pv * cp;
+      const rate = -(vwx * ex + vwy * ey); // Dehnrate (> 0: Leine wird länger)
+      const k = LINE_EA / Math.max(0.5, l.length);
+      const c = 0.5 * Math.sqrt(k * p.mass);
+      const T = Math.max(0, k * ext + c * rate);
+      l.tension = T;
+      lineSum += T;
+      const fbx = T * (ex * cp + ey * sp), fby = T * (-ex * sp + ey * cp);
+      X += fbx; Y += fby; N += l.bx * fby - l.by * fbx;
+    }
+  }
+
+  return { X, Y, N, thrust, walk, rudderY, windY, contact, lines: lineSum };
 }
 
 /** Eindringtiefe eines Punkts in ein Hindernis und Normale (aus dem Hindernis heraus) */
@@ -375,7 +415,7 @@ const RUDDER_RATE = (25 * Math.PI) / 180; // rad/s, Hartlage zu Hartlage in ≈ 
 const THROTTLE_TAU = 0.8;                 // s, Drehzahl folgt dem Hebel
 
 /** Ein Zeitschritt (semi-implizites Euler-Verfahren). Gibt die Kräfte des Schritts zurück. */
-export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, env: Environment, obstacles: Obstacle[], dt: number, contacts?: Contact[]): Forces {
+export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, env: Environment, obstacles: Obstacle[], dt: number, contacts?: Contact[], lines?: LineAttach[]): Forces {
   // Getriebe: ein Gangwechsel geht durch Neutral, die Drehzahl folgt träge
   let target = inp.throttle;
   if (Math.sign(target) !== Math.sign(s.throttle) && Math.abs(s.throttle) > 0.05) target = 0;
@@ -383,7 +423,7 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   const dr = Math.max(-RUDDER_RATE * dt, Math.min(RUDDER_RATE * dt, inp.rudder - s.rudder));
   s.rudder = Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, s.rudder + dr));
 
-  const f = forces(p, s, env, obstacles, contacts);
+  const f = forces(p, s, env, obstacles, contacts, lines);
   const m = p.mass;
   // Bewegungsgleichungen mit mitbewegtem Wasser (inkl. Munk-Moment)
   const du = (f.X + (m + p.my) * s.v * s.r) / (m + p.mx);

@@ -48,6 +48,13 @@ die übrigen Boote sind Richtwerte bzw. generische Beispiele.
   verschwindet mit Fahrt. Ruder teils im **Schraubenstrahl** (Impulsgrenze der Strahlumlenkung).
 - **Windversatz** aus Windangriffsflächen von Rumpf, Aufbau, Masten und Rollfock.
 - Fender als weiche Feder mit Dämpfung an Kai, Steg, Dalben und Nachbarbooten.
+- **Leinen** (`src/hafen/crew.ts`): elastische Polyamid-Festmacher (Dehnsteifigkeit, Dämpfung,
+  Bruchlast), Vor-/Achterleinen und Springs, auf Slip oder an Land belegt, auslaufend beim Lasso.
+- **Crew**: geht an Deck zur Klampe, steigt über (≤ 1 m Abstand, ≤ 0,9 kn), wirft Leinen zu oder
+  legt sie mit dem Lasso über Dalben (≤ 2,5 m); muss beim Ablegen wieder an Bord.
+- **Probefahrt & Abgleich** (`src/physics/trials.ts`): fünf Standardmanöver (Höchstfahrt, Stoppweg,
+  Drehkreis, Radeffekt, Treibfahrt), die sich auf dem Wasser messen lassen. Aus Messwerten werden die
+  Faktoren `hull.manoeuvre` (Schub, Schub achteraus, Ruder, Radeffekt, Windangriff) bestimmt.
 - Motorleistung (`hull.enginePower`, kW) und Drehsinn (`hull.propHand`) sind, wo nicht angegeben,
   **geschätzt** (Faustregel nach Verdrängung, rechtsgängig). `npm test` prüft Fahrt, Drehkreis,
   Radeffekt-Richtung und Windversatz auf Plausibilität.

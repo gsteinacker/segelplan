@@ -33,6 +33,21 @@ export interface HullParams {
   enginePower?: number;
   /** Propellerdrehsinn voraus, von achtern gesehen; ohne Angabe rechtsgängig (Radeffekt achteraus: Heck nach Backbord) */
   propHand?: 'rechts' | 'links';
+  /** Abgleich des Manövriermodells an Probefahrten (Faktoren, 1 = Modell unverändert) */
+  manoeuvre?: ManoeuvreTrim;
+}
+
+export interface ManoeuvreTrim {
+  /** Motorleistung/Schub */
+  power?: number;
+  /** Ruderwirkung */
+  rudder?: number;
+  /** Radeffekt */
+  walk?: number;
+  /** Schub achteraus */
+  astern?: number;
+  /** Windangriff */
+  windage?: number;
 }
 
 export interface RigParams {
