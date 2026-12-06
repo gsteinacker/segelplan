@@ -196,6 +196,12 @@ export const BOATS: BoatPreset[] = [
       secondJib: 'keine', cloth: 'baumwolle', mainReef: 0, mainRoach: 0.0, bowsprit: 1.6,
       mizzen: { P: 9.5, E: 3.0, mastFromBow: 3.4 },
     },
+    // optimierter Trimm für 12 kn wahren Wind, TWA 50° (4,5 kn, 7° Krängung)
+    startTrims: {
+      main: { sheet: 17, twist: 24.6, camber: 0.135, draft: 0.54 },
+      foresail: { sheet: 28.3, twist: 5.3, camber: 0.11, draft: 0.53 },
+      jib: { sheet: 29.6, twist: 11.5, camber: 0.114, draft: 0.3 },
+    },
   },
 ];
 
