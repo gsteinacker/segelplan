@@ -6,12 +6,12 @@ const ft = 0.3048;
 
 export const BOATS: BoatPreset[] = [
   {
-    id: 'auguste',
-    name: 'Auguste von Orust',
+    id: 'vindo50ketch',
+    name: 'Vindö 50 Ketsch',
     year: '1979',
     designer: 'Carl Andersson',
-    source: 'auguste-von-orust.de (Technische Daten): LOA 10,65 m, LWL 8,45 m, Breite 3,15 m, Tiefgang 1,60 m, Verdrängung 6,8 t, Ballast 2,4 t, Masthöhe ≈ 14 m über WL, Segelfläche ≈ 50 m²',
-    note: 'Vindö 50 SL Ketsch, Baunummer 1450, gebaut bei Nötesunds Varv auf Orust. Großrigg nach Vindö 50 (Keel Index), Vorstaghöhe an die Masthöhe angepasst, Besan so bemessen, dass die Nennsegelfläche (Groß + Vorsegeldreieck + Besan) ≈ 50 m² ergibt. Lateralplan an Törnberichte kalibriert: unter Vollzeug und unter Genua 2 + Besan ausgewogen, in 6-Bft-Böen 25–30° Krängung bei > 6 kn. Besanposition, Baumhöhen und Freibord geschätzt.',
+    source: 'Daten der Auguste von Orust (Vindö 50 SL Ketsch) nach auguste-von-orust.de (Technische Daten): LOA 10,65 m, LWL 8,45 m, Breite 3,15 m, Tiefgang 1,60 m, Verdrängung 6,8 t, Ballast 2,4 t, Masthöhe ≈ 14 m über WL, Segelfläche ≈ 50 m²',
+    note: 'Vorbild ist die Auguste von Orust (Baunummer 1450, gebaut 1979 bei Nötesunds Varv auf Orust). Großrigg nach Vindö 50 (Keel Index), Vorstaghöhe an die Masthöhe angepasst, Besan so bemessen, dass die Nennsegelfläche (Groß + Vorsegeldreieck + Besan) ≈ 50 m² ergibt. Lateralplan an Törnberichte kalibriert: unter Vollzeug und unter Genua 2 + Besan ausgewogen, in 6-Bft-Böen 25–30° Krängung bei > 6 kn. Besanposition, Baumhöhen und Freibord geschätzt.',
     hull: {
       loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
       displacement: 6800, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
@@ -36,38 +36,18 @@ export const BOATS: BoatPreset[] = [
     name: 'Vindö 50',
     year: '1974',
     designer: 'Carl Andersson',
-    source: 'Keel Index (keelindex.com/boat/vindo-50): LOA, LWL, Breite, Tiefgang, Verdrängung, Ballast, I/J/P/E',
-    note: 'Toppgetakelte Slup mit Langkiel. Baumhöhe, Freibord, Breite in der Wasserlinie geschätzt.',
+    source: 'Rumpf wie die Vindö 50 Ketsch (auguste-von-orust.de); Rigg I/J/P/E nach Keel Index (keelindex.com/boat/vindo-50)',
+    note: 'Toppgetakelte Slup mit Langkiel, derselbe Rumpf wie die Ketsch. Verdrängung ≈ 6,6 t nach Angaben aus der Vindö-50-Flotte (Keel Index nennt nur 5,2 t, vermutlich leer). Baumhöhe und Freibord geschätzt.',
     hull: {
-      loa: 34.94 * ft, lwl: 27.5 * ft, beam: 10.17 * ft, bwl: 2.62, draft: 5.17 * ft,
-      displacement: 5207, ballast: 2400, freeboard: 1.05, keel: 'langkiel', stern: 'spiegel',
-      clrFromBow: 0.54, hullColor: '#f4f1e8', sectionFullness: 2.0,
+      loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
+      displacement: 6600, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
+      clrFromBow: 0.58, hullColor: '#f4f1e8', sectionFullness: 2.0,
     },
     rig: {
       rigType: 'slup_topp', I: 38.6 * ft, J: 13.6 * ft, P: 35.3 * ft, E: 13.3 * ft,
       mastFromBow: 13.6 * ft + 0.45, boomHeight: 1.0, mastHeightFactor: 1, fractional: 1,
       headsailOverlap: 1.35, handling: 'rollfock', furl: 0, secondJib: 'keine', cloth: 'dacron_alt',
       mainReef: 0, mainRoach: 0.04, bowsprit: 0,
-    },
-  },
-  {
-    id: 'vindo50ketch',
-    name: 'Vindö 50 Ketsch',
-    year: '1970er',
-    designer: 'Carl Andersson',
-    source: 'Rumpf wie Vindö 50 (Keel Index); Besan-Maße geschätzt',
-    note: 'Ketsch-Variante (z. B. als „Vindö 50 Ketch“ gehandelt). Besanmast-Position und -Segel sind Annahmen.',
-    hull: {
-      loa: 34.94 * ft, lwl: 27.5 * ft, beam: 10.17 * ft, bwl: 2.62, draft: 5.17 * ft,
-      displacement: 5400, ballast: 2400, freeboard: 1.05, keel: 'langkiel', stern: 'spiegel',
-      clrFromBow: 0.54, hullColor: '#f4f1e8', sectionFullness: 2.0,
-    },
-    rig: {
-      rigType: 'ketsch', I: 11.0, J: 13.6 * ft, P: 9.8, E: 3.8,
-      mastFromBow: 13.6 * ft + 0.45, boomHeight: 1.0, mastHeightFactor: 1, fractional: 1,
-      headsailOverlap: 1.35, handling: 'rollfock', furl: 0, secondJib: 'keine', cloth: 'dacron_alt',
-      mainReef: 0, mainRoach: 0.04, bowsprit: 0,
-      mizzen: { P: 5.6, E: 2.5, mastFromBow: 8.9 },
     },
   },
   {
@@ -204,6 +184,16 @@ export const BOATS: BoatPreset[] = [
     },
   },
 ];
+
+/** Alte Kennungen (Links von außen) → aktuelle Presets */
+const ALIAS: Record<string, string> = { auguste: 'vindo50ketch' };
+
+/** Preset nach Kennung (inkl. alter Kennungen wie „auguste“). */
+export function findBoat(id: string | null | undefined): BoatPreset | undefined {
+  if (!id) return undefined;
+  const key = ALIAS[id] ?? id;
+  return BOATS.find((b) => b.id === key);
+}
 
 export function cloneBoat(b: BoatPreset): BoatPreset {
   return JSON.parse(JSON.stringify(b));

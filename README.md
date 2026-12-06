@@ -28,13 +28,13 @@ npm run build:auguste  # Build für den Unterpfad /segelplan/
 - Strömungsablösung, Killen, Raumschotkurse und die Wirkung der einzelnen Trimmleinen sind
   **Modellannahmen** (Faustregeln) und in der App als „Modell“ gekennzeichnet.
 
-Bootsdaten: *Auguste von Orust* (Vindö 50 SL Ketsch, 1979) nach den
+Bootsdaten: Die *Vindö 50 Ketsch* ist die *Auguste von Orust* (Vindö 50 SL Ketsch, 1979) nach den
 [technischen Daten auf auguste-von-orust.de](https://auguste-von-orust.de/auguste-von-orust/),
-Lateralplan an die Törnberichte kalibriert (`npm test` prüft das); Vindö 50 nach
-[Keel Index](https://www.keelindex.com/boat/vindo-50); die übrigen Boote sind Richtwerte bzw.
-generische Beispiele.
+Lateralplan an die Törnberichte kalibriert (`npm test` prüft das). Die *Vindö 50* (Slup) hat
+denselben Rumpf (≈ 6,6 t) und das Rigg nach [Keel Index](https://www.keelindex.com/boat/vindo-50);
+die übrigen Boote sind Richtwerte bzw. generische Beispiele.
 
-Ein bestimmtes Boot lässt sich direkt verlinken: `/segelplan/?boot=auguste` (Kennungen siehe
+Ein bestimmtes Boot lässt sich direkt verlinken: `/segelplan/?boot=vindo50ketch` (Kennungen siehe
 `src/model/boats.ts`).
 
 ## Auslieferung

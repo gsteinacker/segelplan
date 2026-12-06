@@ -1,6 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
-import { BOATS, cloneBoat } from './model/boats';
+import { BOATS, cloneBoat, findBoat } from './model/boats';
 import { buildRig, DEFAULT_TRIMS, sailArea, type RigGeom } from './model/rig';
 import { heuristicTrims } from './physics/vpp';
 import type { BoatPreset, ClothType, KeelType, RigType, SailRole, SailTrim, SecondJib, SternType, Trims, WindState } from './model/types';
@@ -41,7 +41,7 @@ interface ViewState {
 
 const state = {
   // Startboot: ?boot=<id> (z. B. von der Auguste-Webseite verlinkt), sonst das erste Preset
-  boat: cloneBoat(BOATS.find((b) => b.id === new URLSearchParams(location.search).get('boot')) ?? BOATS[0]),
+  boat: cloneBoat(findBoat(new URLSearchParams(location.search).get('boot')) ?? BOATS[0]),
   trims: JSON.parse(JSON.stringify(DEFAULT_TRIMS)) as Trims,
   wind: { mode: 'segeln', tws: 12, twa: 50, aws: 14, awa: 30, crew: 160, maxHeel: 25 } as WindState,
   view: {
@@ -989,7 +989,7 @@ function startTrims(b: BoatPreset, wind: WindState): Trims {
 }
 
 function loadBoat(id: string, solve = true) {
-  const b = BOATS.find((x) => x.id === id);
+  const b = findBoat(id);
   if (!b) return;
   const url = new URL(location.href);
   url.searchParams.set('boot', b.id);

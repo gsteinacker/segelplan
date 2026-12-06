@@ -155,6 +155,15 @@ export class RigView {
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     this.static.add(new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: '#2b3036', transparent: true, opacity: 0.9 })));
+    if (rig.bowsprit) {
+      const { from, to } = rig.bowsprit;
+      const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, len, 12), mastMat);
+      spar.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, 0);
+      spar.rotation.z = -Math.atan2(to[0] - from[0], to[1] - from[1]);
+      spar.castShadow = true;
+      this.static.add(spar);
+    }
     for (const f of rig.furledStays) {
       const len = Math.hypot(f.to[0] - f.from[0], f.to[1] - f.from[1]);
       const cyl = new THREE.Mesh(new THREE.CylinderGeometry(f.diameter / 2, f.diameter / 2 * 1.4, len, 12), new THREE.MeshStandardMaterial({ color: '#e9e4d8', roughness: 0.8 }));

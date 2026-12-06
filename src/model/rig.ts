@@ -14,6 +14,13 @@ export function deckHeight(b: BoatPreset, a: number): number {
   return freeboard * (1 + 0.2 * t * t);
 }
 
+/** Punkt auf der Strecke a→b im Abstand d (m) von a (negativ: über a hinaus). */
+function along(a: V3, b: V3, d: number): V3 {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
+  const f = d / l;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+
 export interface SailGeom {
   role: SailRole;
   label: string;
@@ -47,6 +54,8 @@ export interface RigGeom {
   stays: [V3, V3][];
   sails: SailGeom[];
   furledStays: { from: V3; to: V3; diameter: number }[];
+  /** Klüverbaum: vom Vorsteven bis zum Hals des vordersten Vorsegels (nur wenn der Hals vor dem Bug liegt) */
+  bowsprit: { from: V3; to: V3 } | null;
 }
 
 export const DEFAULT_TRIMS: Trims = {
@@ -73,8 +82,31 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   const I = r.I * k;
   const P = r.P * k;
 
-  // ---- Großmast / Großsegel ------------------------------------------------
+  // ---- Zweiter Mast: Lage passend zur Takelung -----------------------------
+  // Besan/Fockmast aus den Bootsdaten nur übernehmen, wenn er zur gewählten Takelung passt –
+  // sonst stünde z. B. nach dem Umstellen einer Ketsch auf Yawl der Besan weiter vor dem Ruder
+  // oder beim Schoner der Fockmast achtern.
+  const L = h.loa;
   let mainA = r.mastFromBow;
+  let mz: { P: number; E: number; mastFromBow: number } | null = null;
+  if (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner') {
+    const fits = (m: { mastFromBow: number }) =>
+      r.rigType === 'ketsch' ? m.mastFromBow > mainA + 0.25 * L && m.mastFromBow <= 0.88 * L // vor dem Ruderkopf
+        : r.rigType === 'yawl' ? m.mastFromBow > 0.88 * L                                    // hinter dem Ruderkopf
+          : m.mastFromBow < mainA - 0.15 * L;                                                 // Fockmast vor dem Großmast
+    if (r.mizzen && fits(r.mizzen)) mz = r.mizzen;
+    else if (r.rigType === 'ketsch') mz = { P: r.P * 0.55, E: r.E * 0.55, mastFromBow: 0.82 * L };
+    else if (r.rigType === 'yawl') mz = { P: r.P * 0.42, E: r.E * 0.42, mastFromBow: 0.93 * L };
+    else {
+      // Schoner aus einem Einmaster: Fockmast etwas vor den bisherigen Mast, Großmast nach achtern
+      const foreA = Math.max(0.22 * L, r.mastFromBow - 0.1 * L);
+      const foreE = r.E * 0.75;
+      mz = { P: r.P * 0.8, E: foreE, mastFromBow: foreA };
+      mainA = Math.min(L - r.E * 0.9, foreA + foreE * 1.08 + 0.15);
+    }
+  }
+
+  // ---- Großmast / Großsegel ------------------------------------------------
   let mainP = P;
   let mainE = r.E;
   if (r.rigType === 'kat') {
@@ -109,11 +141,8 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   let headsailMastA = mainA;
   let headsailMastDeck = mainDeck;
   let headsailMastTop = mainTop;
-  if (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner') {
+  if (mz) {
     const isSchooner = r.rigType === 'schoner';
-    const defA = r.rigType === 'ketsch' ? 0.82 * h.loa : r.rigType === 'yawl' ? 0.93 * h.loa : 0.3 * h.loa;
-    const scale = r.rigType === 'ketsch' ? 0.55 : r.rigType === 'yawl' ? 0.42 : 0.8;
-    const mz = r.mizzen ?? { P: r.P * scale, E: r.E * scale, mastFromBow: defA };
     const a = mz.mastFromBow;
     const deck = deckHeight(b, a);
     const mP = mz.P * k;
@@ -141,8 +170,10 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   }
 
   // ---- Vorsegel ------------------------------------------------------------
+  let bowsprit: RigGeom['bowsprit'] = null;
   if (r.rigType !== 'kat') {
-    const tackA = headsailMastA - r.J;
+    // Hals auf der Nock des Klüverbaums, falls einer da ist; J bleibt der Abstand Mast–Vorsteven
+    const tackA = Math.min(headsailMastA - r.J, r.bowsprit > 0 ? -r.bowsprit : Infinity);
     const tackX = X(tackA);
     const tackY = tackA < 0 ? deckHeight(b, 0) + 0.15 : deckHeight(b, Math.max(0, tackA)) + 0.15;
     const isSchooner = r.rigType === 'schoner';
@@ -152,15 +183,20 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
     const stayTop: V3 = [headsailMastX + 0.05, stayTopY, 0];
     const tack: V3 = [tackX, tackY, 0];
     stays.push([tack, stayTop]);
-    const luffLen = Math.hypot(stayTop[0] - tack[0], stayTop[1] - tack[1]);
+    if (tackA < -0.05) {
+      bowsprit = { from: [X(0.25), deckHeight(b, 0.25) + 0.05, 0], to: [tackX, tackY - 0.05, 0] };
+      // Wasserstag unter dem Klüverbaum
+      stays.push([[tackX, tackY - 0.05, 0], [X(0.15), deckHeight(b, 0) * 0.15, 0]]);
+    }
     const cutter = r.rigType === 'kutter';
     // Fock / Genua / Yankee
     const lp = r.J * r.headsailOverlap * (cutter ? 0.9 : 1);
     const handling = r.handling;
     const furl = handling === 'rollfock' ? Math.max(0, Math.min(0.65, r.furl)) : 0;
     const clewLift = cutter ? 0.9 : r.headsailOverlap > 1.2 ? 0.15 : 0.45;
-    const bottom: V3 = [tack[0] - (stayTop[0] - tack[0]) * (clewLift / luffLen), tack[1] + clewLift * (stayTop[1] - tack[1]) / luffLen, 0];
-    const topPt: V3 = [stayTop[0] + 0.12, stayTop[1] - 0.25, 0];
+    // Vorliek liegt auf dem Vorstag: Hals um den Halsstropp angehoben, Kopf knapp unter dem Beschlag
+    const bottom = along(tack, stayTop, clewLift);
+    const topPt = along(stayTop, tack, 0.27);
     sails.push({
       role: 'jib',
       label: cutter ? 'Yankee (Klüver)' : r.headsailOverlap > 1.2 ? `Genua ${Math.round(r.headsailOverlap * 100)} %` : r.headsailOverlap < 0.8 ? 'Selbstwendefock' : `Fock ${Math.round(r.headsailOverlap * 100)} %`,
@@ -181,10 +217,11 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
       const itX = X(innerTackA);
       const itY = deckHeight(b, innerTackA) + 0.25;
       const innerTop: V3 = [headsailMastX + 0.05, headsailMastDeck + I * 0.76, 0];
-      stays.push([[itX, itY, 0], innerTop]);
+      const innerTack: V3 = [itX, itY, 0];
+      stays.push([innerTack, innerTop]);
       sails.push({
         role: 'jib2', label: 'Kutterfock (Innenstag)',
-        luffBottom: [itX - 0.05, itY + 0.4, 0], luffTop: [innerTop[0] + 0.1, innerTop[1] - 0.2, 0],
+        luffBottom: along(innerTack, innerTop, 0.4), luffTop: along(innerTop, innerTack, 0.22),
         footChord: r.J * 0.62, headChord: r.J * 0.03, roach: 0,
         trim: { ...trims.jib2 }, cloth: r.cloth, furl: 0, onMast: false, mastDiameter: 0,
         color: '#efe9da', headsail: true,
@@ -229,7 +266,7 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
       s.trim.draft = Math.max(0.28, s.trim.draft - 0.02 * d);
     }
   }
-  return { masts, stays, sails: sails.filter((s) => !hidden.has(s.role)), furledStays: furledStays.filter(() => !hidden.has('jib')) };
+  return { masts, stays, sails: sails.filter((s) => !hidden.has(s.role)), furledStays: furledStays.filter(() => !hidden.has('jib')), bowsprit };
 }
 
 // ---- Segelfläche (Profil) ------------------------------------------------------

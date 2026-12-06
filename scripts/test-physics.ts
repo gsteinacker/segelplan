@@ -9,7 +9,7 @@ const boat = cloneBoat(BOATS.find((b) => b.id === 'vindo50')!);
 const plate: SailGeom = { role: 'main', label: 'plate', luffBottom: [0, 50, 0], luffTop: [0, 55, 0], footChord: 1, headChord: 1, roach: 0,
   trim: { sheet: 5, twist: 0, camber: 0.0001, draft: 0.5 }, cloth: 'laminat', furl: 0, onMast: false, mastDiameter: 0, color: '', headsail: false };
 const w: WindState = { mode: 'windkanal', tws: 0, twa: 0, aws: 10, awa: 10, crew: 0 }; // Schot 5° + AWA 10° → α = 5° von Luv
-const r = computeAero({ boat, rig: { masts: [{ x: 0, base: 0, top: 55, diameter: 0, boomHeight: null, boomLength: 0, role: null }], stays: [], sails: [plate], furledStays: [] }, wind: w, heel: 0, speed: 0, mesh: { nc: 7, ns: 16 } });
+const r = computeAero({ boat, rig: { masts: [{ x: 0, base: 0, top: 55, diameter: 0, boomHeight: null, boomLength: 0, role: null }], stays: [], sails: [plate], furledStays: [], bowsprit: null }, wind: w, heel: 0, speed: 0, mesh: { nc: 7, ns: 16 } });
 const q = 0.5 * 1.225 * (10 * KN) ** 2;
 console.log('Platte AR5 α5°: CL =', (r.sails[0].lift / (q * 5)).toFixed(3), ' (Theorie ≈ 0.37–0.39), CDi =', ((r.sails[0].drag) / (q * 5)).toFixed(4), '(CL²/πAR≈0.0097 + cd0 0.013)');
 
@@ -31,7 +31,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 
 // 3) Auguste von Orust gegen die Törnberichte (auguste-von-orust.de)
 {
-  const aug = cloneBoat(BOATS.find((b) => b.id === 'auguste')!);
+  const aug = cloneBoat(BOATS.find((b) => b.id === 'vindo50ketch')!);
   aug.rig.hidden = ['main'];
   aug.rig.headsailOverlap = 1.2;
   const w: WindState = { mode: 'segeln', tws: 25, twa: 55, aws: 0, awa: 0, crew: 0, maxHeel: 40 };
