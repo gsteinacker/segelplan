@@ -281,9 +281,15 @@ function applyUi() {
   localStorage.setItem(UI_KEY, JSON.stringify(ui));
   setTimeout(updateFocus, 380);
 }
-leftBtn.addEventListener('click', () => { ui.left = !ui.left; applyUi(); });
-rightBtn.addEventListener('click', () => { ui.right = !ui.right; applyUi(); });
-displayBtn.addEventListener('click', () => { ui.display = !ui.display; applyUi(); });
+// Im Kino-Modus sind alle Panels ausgeblendet: ein Klick auf einen Panel-Knopf beendet ihn
+// und öffnet das gewünschte Panel (statt unsichtbar umzuschalten).
+const panelButton = (key: 'left' | 'right' | 'display') => () => {
+  if (cinema) { setCinema(false); ui[key] = true; } else ui[key] = !ui[key];
+  applyUi();
+};
+leftBtn.addEventListener('click', panelButton('left'));
+rightBtn.addEventListener('click', panelButton('right'));
+displayBtn.addEventListener('click', panelButton('display'));
 legend.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.lg-head')) { ui.legend = !ui.legend; applyUi(); updateLegend(); } });
 window.addEventListener('ui-layout', () => setTimeout(updateFocus, 360));
 
@@ -1062,6 +1068,9 @@ function setCinema(on: boolean) {
   stage.controls.autoRotate = on;
   stage.controls.autoRotateSpeed = 0.55;
   cinemaBtn.classList.toggle('on', on);
+  leftBtn.classList.toggle('on', ui.left && !on);
+  rightBtn.classList.toggle('on', ui.right && !on);
+  displayBtn.classList.toggle('on', ui.display && !on);
   setTimeout(updateFocus, 30);
 }
 const cinemaBtn = el('button', { type: 'button', class: 'cinema-btn', title: 'Kino-Modus (K) – Panels ausblenden, Kamera kreist' }, '🎬 Kino');
