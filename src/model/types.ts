@@ -70,6 +70,8 @@ export interface BoatPreset {
   note?: string;
   hull: HullParams;
   rig: RigParams;
+  /** Erprobte Trimmung für den Start (12 kn, am Wind); sonst wird aus dem Wind geschätzt */
+  startTrims?: Partial<Trims>;
 }
 
 export interface WindState {

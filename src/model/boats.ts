@@ -24,6 +24,12 @@ export const BOATS: BoatPreset[] = [
       mainReef: 0, mainRoach: 0.04, bowsprit: 0,
       mizzen: { P: 5.6, E: 2.5, mastFromBow: 8.9 },
     },
+    // optimierter Trimm für 12 kn wahren Wind, TWA 50° (5,3 kn, 14° Krängung)
+    startTrims: {
+      main: { sheet: 15.5, twist: 6.5, camber: 0.113, draft: 0.45 },
+      jib: { sheet: 23.7, twist: 13.4, camber: 0.12, draft: 0.39 },
+      mizzen: { sheet: 10.5, twist: 14, camber: 0.1, draft: 0.44 },
+    },
   },
   {
     id: 'vindo50',

@@ -2,6 +2,7 @@ import './style.css';
 import * as THREE from 'three';
 import { BOATS, cloneBoat } from './model/boats';
 import { buildRig, DEFAULT_TRIMS, sailArea, type RigGeom } from './model/rig';
+import { heuristicTrims } from './physics/vpp';
 import type { BoatPreset, ClothType, KeelType, RigType, SailRole, SailTrim, SecondJib, SternType, Trims, WindState } from './model/types';
 import { CLOTH, KN } from './physics/aero';
 import { buildHydro, rightingMoment, type HydroModel } from './physics/hydro';
@@ -943,6 +944,16 @@ function syncAll() {
   syncTrimUi();
 }
 
+/** Starttrimm: erprobter Trimm des Presets (wenn der Wind passt), sonst Schätzung aus dem Wind. */
+function startTrims(b: BoatPreset, wind: WindState): Trims {
+  const base: Trims = JSON.parse(JSON.stringify(DEFAULT_TRIMS));
+  if (b.rig.secondJib === 'passat') base.jib2.sheet = -70;
+  const t = heuristicTrims(b, base, wind);
+  const near = wind.mode === 'segeln' && Math.abs(wind.twa - 50) <= 15 && Math.abs(wind.tws - 12) <= 6;
+  if (b.startTrims && near) for (const [role, tr] of Object.entries(b.startTrims)) Object.assign(t[role as SailRole], tr);
+  return t;
+}
+
 function loadBoat(id: string, solve = true) {
   const b = BOATS.find((x) => x.id === id);
   if (!b) return;
@@ -951,8 +962,7 @@ function loadBoat(id: string, solve = true) {
   history.replaceState(null, '', url);
   state.boat = cloneBoat(b);
   state.snapshot = null;
-  state.trims = JSON.parse(JSON.stringify(DEFAULT_TRIMS));
-  if (b.rig.secondJib === 'passat') state.trims.jib2.sheet = -70;
+  state.trims = startTrims(state.boat, state.wind);
   syncAll();
   rebuildBoat();
   setView('perspektive');
@@ -1109,6 +1119,7 @@ dock.addEventListener('transitionend', updateFocus);
 setTimeout(updateFocus, 0);
 
 applyUi();
+state.trims = startTrims(state.boat, state.wind);
 syncAll();
 rebuildBoat();
 updateLegend();
