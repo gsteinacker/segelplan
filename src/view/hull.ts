@@ -143,33 +143,36 @@ export function buildHull(boat: BoatPreset, hm: HydroModel): THREE.Group {
   deck.receiveShadow = true;
   group.add(deck);
 
-  // Kajütaufbau
-  const cabinLen = h.loa * 0.32;
-  const cabinA = h.loa * 0.3;
-  const cabinW = h.beam * 0.58;
-  const cabinH = 0.42 + h.loa * 0.012;
-  const cab = new THREE.Mesh(
-    roundedBox(cabinLen, cabinH, cabinW, 0.12),
-    new THREE.MeshPhysicalMaterial({ color: classic ? '#8a5530' : '#f2f2ee', roughness: 0.4, clearcoat: 0.6 }),
-  );
-  cab.position.set(xFromBow(h.loa, cabinA + cabinLen / 2), deckHeight(boat, cabinA + cabinLen / 2) + cabinH / 2, 0);
-  cab.castShadow = true;
-  group.add(cab);
-  // Fenster
-  for (const s of [-1, 1]) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(cabinLen * 0.6, 0.1, 0.01), new THREE.MeshStandardMaterial({ color: '#0b1520', roughness: 0.1, metalness: 0.6 }));
-    win.position.set(cab.position.x, cab.position.y + 0.04, s * (cabinW / 2 + 0.005));
-    group.add(win);
+  if (boat.motor) group.add(buildMotorSuperstructure(boat));
+  else {
+    // Kajütaufbau
+    const cabinLen = h.loa * 0.32;
+    const cabinA = h.loa * 0.3;
+    const cabinW = h.beam * 0.58;
+    const cabinH = 0.42 + h.loa * 0.012;
+    const cab = new THREE.Mesh(
+      roundedBox(cabinLen, cabinH, cabinW, 0.12),
+      new THREE.MeshPhysicalMaterial({ color: classic ? '#8a5530' : '#f2f2ee', roughness: 0.4, clearcoat: 0.6 }),
+    );
+    cab.position.set(xFromBow(h.loa, cabinA + cabinLen / 2), deckHeight(boat, cabinA + cabinLen / 2) + cabinH / 2, 0);
+    cab.castShadow = true;
+    group.add(cab);
+    // Fenster
+    for (const s of [-1, 1]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(cabinLen * 0.6, 0.1, 0.01), new THREE.MeshStandardMaterial({ color: '#0b1520', roughness: 0.1, metalness: 0.6 }));
+      win.position.set(cab.position.x, cab.position.y + 0.04, s * (cabinW / 2 + 0.005));
+      group.add(win);
+    }
+    // Cockpit-Süll
+    const cockA = h.loa * 0.68;
+    const cockL = h.loa * 0.2;
+    const coam = new THREE.Mesh(new THREE.BoxGeometry(cockL, 0.25, h.beam * 0.62), new THREE.MeshStandardMaterial({ color: classic ? '#6b4426' : '#cfcac0', roughness: 0.6 }));
+    coam.position.set(xFromBow(h.loa, cockA), deckHeight(boat, cockA) + 0.1, 0);
+    group.add(coam);
+    const well = new THREE.Mesh(new THREE.BoxGeometry(cockL * 0.94, 0.27, h.beam * 0.5), new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.9 }));
+    well.position.copy(coam.position).add(new THREE.Vector3(0, 0.02, 0));
+    group.add(well);
   }
-  // Cockpit-Süll
-  const cockA = h.loa * 0.68;
-  const cockL = h.loa * 0.2;
-  const coam = new THREE.Mesh(new THREE.BoxGeometry(cockL, 0.25, h.beam * 0.62), new THREE.MeshStandardMaterial({ color: classic ? '#6b4426' : '#cfcac0', roughness: 0.6 }));
-  coam.position.set(xFromBow(h.loa, cockA), deckHeight(boat, cockA) + 0.1, 0);
-  group.add(coam);
-  const well = new THREE.Mesh(new THREE.BoxGeometry(cockL * 0.94, 0.27, h.beam * 0.5), new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.9 }));
-  well.position.copy(coam.position).add(new THREE.Vector3(0, 0.02, 0));
-  group.add(well);
 
   // Kiel & Ruder
   group.add(buildAppendages(boat, hm));
@@ -237,7 +240,29 @@ function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
   const T = h.draft;
   const tc = hm.tc;
   const rootY = -tc * 0.8;
+  if (h.bowThruster) {
+    // Tunnelöffnungen des Bugstrahlruders knapp unter der Wasserlinie
+    const tx = h.loa / 2 - 0.12 * h.loa;
+    for (const sd of [-1, 1]) {
+      const o = new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.9, side: THREE.DoubleSide }));
+      o.position.set(tx, -0.22, sd * Math.max(0.12, h.bwl * 0.18));
+      o.rotation.y = sd > 0 ? 0 : Math.PI;
+      g.add(o);
+    }
+  }
   switch (h.keel) {
+    case 'flach': {
+      // durchgehender flacher Kiel, Propeller dahinter, Spatenruder im Strahl
+      const xr = hm.xRudder;
+      const xs = xr + 0.75;
+      g.add(foil({ xle: xc + 0.35 * h.lwl, xte: xs, y: rootY }, { xle: xc + 0.2 * h.lwl, xte: xs, y: -T }, 0.16, anti));
+      const prop = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 20), new THREE.MeshPhysicalMaterial({ color: '#b08d57', metalness: 0.8, roughness: 0.3 }));
+      prop.rotation.z = Math.PI / 2;
+      prop.position.set(xr + 0.4, -T * 0.62, 0);
+      g.add(prop);
+      g.add(foil({ xle: xr + 0.12, xte: xr - 0.4, y: -0.05 }, { xle: xr + 0.08, xte: xr - 0.34, y: -T * 0.92 }, 0.1, '#5b6b7a'));
+      break;
+    }
     case 'langkiel': {
       const L = 0.62 * h.lwl;
       g.add(foil({ xle: xc + L * 0.55, xte: xc - L * 0.45, y: rootY }, { xle: xc + L * 0.2, xte: xc - L * 0.42, y: -T }, 0.14, anti));
@@ -274,5 +299,70 @@ function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
       break;
     }
   }
+  return g;
+}
+
+/** Motorboot: Salon mit großen Fenstern, Vordeck, Achterdeck mit Badeplattform, Flybridge mit Bimini */
+function buildMotorSuperstructure(boat: BoatPreset): THREE.Group {
+  const g = new THREE.Group();
+  const h = boat.hull, m = boat.motor!;
+  const white = new THREE.MeshPhysicalMaterial({ color: m.color, roughness: 0.35, clearcoat: 0.6 });
+  const glass = new THREE.MeshStandardMaterial({ color: '#0b1520', roughness: 0.08, metalness: 0.7 });
+  const teak = new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.8 });
+  const canvas = new THREE.MeshStandardMaterial({ color: '#1d2b3f', roughness: 0.9, side: THREE.DoubleSide });
+  const a0 = m.cabinFromBow, L = m.cabinLength, H = m.cabinHeight, W = h.beam * m.cabinWidth;
+  const xMid = xFromBow(h.loa, a0 + L / 2);
+  const deck = deckHeight(boat, a0 + L / 2);
+  // Salon: vorn schräge Frontscheibe (abgerundete Kiste, vorn etwas schmaler)
+  const salon = new THREE.Mesh(roundedBox(L, H, W, 0.25), white);
+  salon.position.set(xMid, deck + H / 2, 0);
+  salon.rotation.y = Math.PI; // abgerundete Seite nach vorn
+  g.add(salon);
+  // Fensterband rundum
+  for (const sd of [-1, 1]) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(L * 0.82, H * 0.38, 0.02), glass);
+    win.position.set(xMid - 0.1, deck + H * 0.62, sd * (W / 2 + 0.06));
+    g.add(win);
+  }
+  const front = new THREE.Mesh(new THREE.BoxGeometry(0.02, H * 0.4, W * 0.8), glass);
+  front.position.set(xMid + L / 2 + 0.06, deck + H * 0.64, 0);
+  front.rotation.z = -0.35;
+  g.add(front);
+  // Achterdeck (Teak) und Badeplattform
+  const aftA = a0 + L, aftL = h.loa - aftA;
+  const aft = new THREE.Mesh(new THREE.BoxGeometry(aftL * 0.9, 0.05, h.beam * 0.84), teak);
+  aft.position.set(xFromBow(h.loa, aftA + aftL * 0.48), deckHeight(boat, aftA + aftL / 2) - 0.1, 0);
+  g.add(aft);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, h.beam * 0.86), teak);
+  plat.position.set(-h.loa / 2 - 0.3, 0.32, 0);
+  g.add(plat);
+  // Reling am Vordeck
+  const rail = new THREE.MeshStandardMaterial({ color: '#d9dde2', metalness: 0.8, roughness: 0.25 });
+  for (const sd of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, a0 + 0.4, 6), rail);
+    r.rotation.z = Math.PI / 2;
+    r.position.set(xFromBow(h.loa, (a0 + 0.4) / 2 + 0.3), deckHeight(boat, a0 / 2) + 0.6, sd * h.beam * 0.4);
+    g.add(r);
+  }
+  if (m.flybridge) {
+    // Flybridge: Brüstung, Steuerkonsole und Bimini
+    const fL = L * 0.75, fTop = deck + H;
+    const fx = xMid - L * 0.1;
+    const wall = new THREE.Mesh(roundedBox(fL, 0.5, W * 0.95, 0.2), white);
+    wall.position.set(fx, fTop + 0.25, 0);
+    g.add(wall);
+    const cons = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.9), white);
+    cons.position.set(fx + fL * 0.3, fTop + 0.65, 0);
+    g.add(cons);
+    const bim = new THREE.Mesh(new THREE.BoxGeometry(fL * 0.8, 0.04, W * 0.9), canvas);
+    bim.position.set(fx - 0.1, fTop + 1.55, 0);
+    g.add(bim);
+    for (const sd of [-1, 1]) for (const dx of [-0.45, 0.35]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 6), rail);
+      post.position.set(fx + dx * fL, fTop + 1.02, sd * W * 0.44);
+      g.add(post);
+    }
+  }
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }

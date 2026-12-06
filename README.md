@@ -10,7 +10,8 @@ Live: <https://auguste-von-orust.de/segelplan/>
 Dazu gehört **Hafen** (`hafen.html`): An- und Ablegen und Manövrieren unter Motor mit denselben
 Booten – längsseits an den Kai, in die Box zwischen Dalben, ins Päckchen, an die Mooringboje,
 Ablegen aus einer Lücke, freies Fahren. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
-Pinne oder Rad. Zehn Lektionen führen Schritt für Schritt durch typische Manöver (Radeffekt,
+Pinne oder Rad. Neben den Segelbooten gibt es einen Motorkreuzer (34 ft, Verdränger mit Flybridge), und jedes
+Boot kann ein Bugstrahlruder bekommen (Q/E). Zehn Lektionen führen Schritt für Schritt durch typische Manöver (Radeffekt,
 Aufstoppen, Wenden auf engem Raum, Eindampfen in die Spring, ablandiger Wind, Box bei Seitenwind,
 rückwärts in die Box, Mooringboje, Päckchen). Jede Lektion und jede Aufgabe lässt sich auch
 vorführen: Ein Autopilot fährt das Manöver mit Erklärung vor (wahlweise im Zeitraffer), danach
@@ -66,6 +67,10 @@ die übrigen Boote sind Richtwerte bzw. generische Beispiele.
   Beim **Langkiel** hängt das Ruder als Klappe am Kiel: geringerer Auftriebsanstieg, Nachstrom hinter
   dem Kiel, nur teilweise Umlenkung des Strahls aus dem Propellerausschnitt und zusätzliche
   Gierdämpfung bei wenig Fahrt. Er dreht weit und lässt sich gegen den Radeffekt kaum auf der Stelle wenden.
+- **Motorboot**: flacher Kiel, Spatenruder hinter dem Propeller, Windangriff aus Salon und Flybridge
+  statt Rigg (`boat.motor`); nur im Hafen (`HARBOR_BOATS`), nicht im Segelplan.
+- **Bugstrahlruder** (`hull.bowThruster`): Querkraft am Bug nach Herstellerfaustregel (≈ 0,35·LüA² kp,
+  Motorboote 0,45·LüA²), läuft in ¼ s an und verliert mit Fahrt schnell an Wirkung (bei 4 kn ≈ 12 %).
 - **Windversatz** aus Windangriffsflächen von Rumpf, Aufbau, Masten und Rollfock.
 - Fender als weiche Feder mit Dämpfung an Kai, Steg, Dalben und Nachbarbooten.
 - **Leinen** (`src/hafen/crew.ts`): elastische Polyamid-Festmacher (Dehnsteifigkeit, Dämpfung,

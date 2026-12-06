@@ -1,5 +1,5 @@
 import type { BoatPreset, PropType } from '../model/types';
-import { buildHydro, propDiameter, resistance, RHO_W, type HydroModel } from './hydro';
+import { buildHydro, G, propDiameter, resistance, RHO_W, type HydroModel } from './hydro';
 import { windAtHeight } from './aero';
 
 // Manövriermodell: ebene Bewegung mit drei Freiheitsgraden (Längs-, Querfahrt, Gieren),
@@ -20,6 +20,8 @@ export interface ManeuverState {
   throttle: number;
   /** tatsächliche Ruderlage (rad), Ruder folgt der Pinne/dem Rad mit begrenzter Geschwindigkeit */
   rudder: number;
+  /** Bugstrahlruder −1 … 1 (positiv = Bug nach Backbord), läuft kurz an */
+  bow?: number;
 }
 
 export interface ManeuverInput {
@@ -27,6 +29,8 @@ export interface ManeuverInput {
   throttle: number;
   /** gewünschte Ruderlage (rad), positiv = Bug nach Backbord */
   rudder: number;
+  /** Bugstrahlruder −1 … 1, positiv = Bug nach Backbord (nur wenn das Boot eins hat) */
+  bow?: number;
 }
 
 export interface Environment {
@@ -59,6 +63,8 @@ export interface ManeuverParams {
   rudderWake: number;
   /** wie viel vom Strahlimpuls das Ruder höchstens quer umlenkt (Anteil von Schub · sin α) */
   jetEff: number;
+  /** Bugstrahlruder: Schub (N, 0 = keins) und Lage des Tunnels (m vor Mitte) */
+  bowThrust: number; bowX: number;
   /** zusätzliche lineare Gierdämpfung (N·m·s): ein langer Kiel muss beim Drehen viel Wasser seitlich verschieben */
   yawDamp: number;
   propX: number; propD: number; propType: PropType;
@@ -149,24 +155,38 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   // Windangriff: Rumpf + Aufbau seitlich, Masten, aufgerolltes Vorsegel – jeweils mit Höhe (z)
   // des Flächenschwerpunkts. Der Wind ist in 10 m Höhe angegeben; tiefer weht er schwächer
   // (Windgradient wie im Segelplan). Gespeichert wird die auf 10-m-Wind bezogene wirksame Fläche.
-  const r = b.rig;
+  const r = b.rig, mo = b.motor;
   const mastH = Math.max(r.I, r.P + r.boomHeight) * r.mastHeightFactor;
   const xMast = h.loa / 2 - r.mastFromBow;
   const deck = h.freeboard;
   const parts: { a: number; x: number; z: number }[] = [
     { a: h.loa * h.freeboard * 0.95, x: 0.02 * h.loa, z: deck * 0.5 },
-    { a: 0.45 * h.loa * 0.45, x: -0.05 * h.loa, z: deck + 0.25 },
-    { a: mastH * 0.28, x: xMast, z: deck + mastH * 0.45 },  // Mast, Wanten, Großsegel am Baum
   ];
-  if (r.handling === 'rollfock') parts.push({ a: r.I * r.mastHeightFactor * 0.16, x: h.loa / 2 + r.bowsprit - 0.2, z: deck + r.I * r.mastHeightFactor * 0.4 });
-  if (r.mizzen && (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner')) {
+  if (mo) {
+    // Motorboot: Salon und Flybridge mit Bimini – viel Fläche, hoch und eher vorn
+    const xc = h.loa / 2 - mo.cabinFromBow - mo.cabinLength / 2;
+    parts.push({ a: mo.cabinLength * mo.cabinHeight, x: xc, z: deck + mo.cabinHeight / 2 });
+    if (mo.flybridge) parts.push({ a: 0.75 * mo.cabinLength * 1.6, x: xc - 0.1 * mo.cabinLength, z: deck + mo.cabinHeight + 0.8 }); // Brüstung, Bimini, Persenning
+  } else {
+    parts.push({ a: 0.45 * h.loa * 0.45, x: -0.05 * h.loa, z: deck + 0.25 });
+    parts.push({ a: mastH * 0.28, x: xMast, z: deck + mastH * 0.45 });  // Mast, Wanten, Großsegel am Baum
+  }
+  if (!mo && r.handling === 'rollfock') parts.push({ a: r.I * r.mastHeightFactor * 0.16, x: h.loa / 2 + r.bowsprit - 0.2, z: deck + r.I * r.mastHeightFactor * 0.4 });
+  if (!mo && r.mizzen && (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner')) {
     parts.push({ a: (r.mizzen.P + 1) * 0.28, x: h.loa / 2 - r.mizzen.mastFromBow, z: deck + r.mizzen.P * 0.45 });
   }
   const gq = (z: number) => windAtHeight(1, z) ** 2; // Staudruck relativ zu 10 m
   const windAreaSide = parts.reduce((s, p) => s + p.a * gq(p.z), 0) * (tr.windage ?? 1);
   const windX = (parts.reduce((s, p) => s + p.a * gq(p.z) * p.x, 0) * (tr.windage ?? 1)) / windAreaSide;
   const windH = 2 * parts.reduce((s, p) => s + p.a * gq(p.z) * p.z, 0) / parts.reduce((s, p) => s + p.a * gq(p.z), 0);
-  const windAreaFront = (h.beam * h.freeboard * 1.3 * gq(deck * 0.6) + mastH * 0.2 * gq(deck + mastH * 0.45)) * (tr.windage ?? 1);
+  const windAreaFront = (h.beam * h.freeboard * 1.3 * gq(deck * 0.6) + (mo
+    ? h.beam * mo.cabinWidth * (mo.cabinHeight * gq(deck + mo.cabinHeight / 2) + (mo.flybridge ? 1.1 * gq(deck + mo.cabinHeight + 0.7) : 0))
+    : mastH * 0.2 * gq(deck + mastH * 0.45))) * (tr.windage ?? 1);
+
+  // Bugstrahlruder: Schub nach Faustregel der Hersteller (kp ≈ 0,35·LüA², Motorboote mit mehr
+  // Windangriff ≈ 0,45·LüA²) oder aus den Bootsdaten
+  const bt = h.bowThruster;
+  const bowThrust = !bt ? 0 : (typeof bt === 'number' ? bt : (mo ? 0.45 : 0.35) * h.loa * h.loa) * G;
 
   // Wasserlinien-Umriss (etwas Fenderabstand eingerechnet)
   const outline: [number, number][] = [];
@@ -194,13 +214,15 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
     rudderInSlip: Math.min(0.6, propD / hm.rudderSpan) * (langkiel ? 1 : 0.8),
     rudderWake: langkiel ? 0.3 : h.keel === 'kurzkiel' ? 0.15 : 0.08,
     jetEff: langkiel ? 0.6 : 0.85,
+    bowThrust, bowX: h.loa / 2 - 0.12 * h.loa,
     // Beim langsamen Drehen auf der Stelle ist die quadratische Querströmung fast null; ein durchgehender
     // Langkiel bremst das Drehen trotzdem spürbar (Wirbel an Vor- und Hinterkante, mitbewegtes Wasser).
     // Wirkt nur auf die Drehung, nicht auf das Gleichgewicht an der Spring.
     yawDamp: langkiel ? (iz + jz) / YAW_TAU : 0,
     propX, propD, propType, bollard,
     asternEff: Math.min(1.2, PROP_ASTERN[propType] * (tr.astern ?? 1)), walkAstern, walkAhead, hand: h.propHand === 'links' ? -1 : 1,
-    pitchSpeed: 1.25 * hm.hullSpeed, enginePower: P,
+    // Motorboote haben Propeller mit mehr Steigung (für Rumpfgeschwindigkeit und etwas darüber)
+    pitchSpeed: (mo ? 1.5 : 1.25) * hm.hullSpeed, enginePower: P,
     windAreaFront, windAreaSide, windX, windH, outline,
   };
 }
@@ -233,6 +255,8 @@ export const LINE_BREAK = 32_000;
 export interface Forces {
   X: number; Y: number; N: number;
   thrust: number; walk: number; rudderY: number; windY: number; contact: number;
+  /** Querkraft des Bugstrahlruders (N) */
+  bow: number;
   /** Summe der Leinenkräfte (Betrag) */
   lines: number;
   /** Last auf dem Grund (N), 0 = frei */
@@ -293,6 +317,13 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   // rechtsgängig: achteraus wandert das Heck nach Backbord (+v), voraus leicht nach Steuerbord
   const walk = p.hand * walkK * Math.abs(thrust) * fade * (thrust < 0 ? 1 : -1);
   Y += walk; N += walk * p.propX;
+
+  // Bugstrahlruder: Querkraft am Bug; mit Fahrt reißt der Strahl ab und der Tunnel wirkt kaum noch
+  let bowY = 0;
+  if (p.bowThrust > 0 && s.bow) {
+    bowY = p.bowThrust * s.bow / (1 + (u * u) / 0.6);
+    Y += bowY; N += bowY * p.bowX;
+  }
 
   // Ruder: Teil im Schraubenstrahl, Teil in freier Anströmung
   let rudderY = 0;
@@ -448,7 +479,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     }
   }
 
-  return { X, Y, N, thrust, walk, rudderY, windY, contact, lines: lineSum, ground };
+  return { X, Y, N, thrust, walk, rudderY, windY, bow: bowY, contact, lines: lineSum, ground };
 }
 
 /** Eindringtiefe eines Punkts in ein Hindernis und Normale (aus dem Hindernis heraus) */
@@ -521,6 +552,9 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   s.throttle += (target - s.throttle) * Math.min(1, dt / THROTTLE_TAU);
   const dr = Math.max(-RUDDER_RATE * dt, Math.min(RUDDER_RATE * dt, inp.rudder - s.rudder));
   s.rudder = Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, s.rudder + dr));
+  // Bugstrahlruder: Elektromotor läuft in etwa einer halben Sekunde hoch
+  const bw = p.bowThrust > 0 ? Math.max(-1, Math.min(1, inp.bow ?? 0)) : 0;
+  s.bow = (s.bow ?? 0) + (bw - (s.bow ?? 0)) * Math.min(1, dt / 0.25);
 
   const f = forces(p, s, env, obstacles, contacts, lines);
   const m = p.mass;

@@ -34,8 +34,16 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     // Ruderlage positiv = Bug nach Backbord: Blatt nach Bb, Pinne nach Stb (+Z in Three)
     return { group, update: (r) => { pivot.rotation.y = -r; } };
   }
-  const x = -L / 2 + Math.min(2.2, 0.2 * L);
-  const y = deckHeight(b, L / 2 - x) - 0.2;
+  let x = -L / 2 + Math.min(2.2, 0.2 * L);
+  let y = deckHeight(b, L / 2 - x) - 0.2;
+  const mo = b.motor;
+  if (mo) {
+    // Motorboot: Rad an der Konsole auf der Flybridge, sonst vorn im Salon
+    const xMid = L / 2 - mo.cabinFromBow - mo.cabinLength / 2;
+    const deck = deckHeight(b, mo.cabinFromBow + mo.cabinLength / 2);
+    if (mo.flybridge) { x = xMid - 0.1 * mo.cabinLength + 0.225 * mo.cabinLength - 0.35; y = deck + mo.cabinHeight - 0.15; }
+    else { x = xMid + 0.3 * mo.cabinLength; y = deck - 0.2; }
+  }
   const R = Math.min(0.5, 0.045 * L);
   const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steel);
   pedestal.position.set(x, y + 0.37, 0);

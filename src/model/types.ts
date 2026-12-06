@@ -1,6 +1,7 @@
 // Gemeinsame Typen. Längen in Metern, Massen in kg, Winkel in Grad (wenn nicht anders angegeben).
 
-export type KeelType = 'langkiel' | 'kurzkiel' | 'flossenkiel' | 'bulbkiel';
+/** flach: durchgehender flacher Kiel eines Verdränger-Motorboots, Propeller und Ruder dahinter */
+export type KeelType = 'langkiel' | 'kurzkiel' | 'flossenkiel' | 'bulbkiel' | 'flach';
 export type SternType = 'spiegel' | 'spitzgatt' | 'modern';
 /** Propeller beim Segeln: ohne (idealisiert), Falt-, Drehflügel- (2–3 bzw. 4 Flügel), fester 2- oder 3-Flügel-Propeller (Welle blockiert) */
 export type PropType = 'ohne' | 'falt' | 'drehfluegel' | 'drehfluegel4' | 'fest2' | 'fest3';
@@ -35,6 +36,8 @@ export interface HullParams {
   propHand?: 'rechts' | 'links';
   /** Steuerung: Pinne oder Rad; ohne Angabe nach Bootsgröße geschätzt */
   steering?: 'pinne' | 'rad';
+  /** Bugstrahlruder: true = Schub aus der Bootslänge geschätzt, Zahl = Schub in kp; ohne Angabe keins */
+  bowThruster?: boolean | number;
   /** Korrekturfaktoren für das Manövriermodell in den Bootsdaten (1 = Modell unverändert) */
   manoeuvre?: ManoeuvreTrim;
 }
@@ -87,6 +90,15 @@ export interface SailTrim {
 
 export type Trims = Record<SailRole, SailTrim>;
 
+export interface MotorSuperstructure {
+  /** Steuerhaus/Salon: Beginn hinter dem Bug, Länge, Höhe über Deck, Breite als Anteil der Breite */
+  cabinFromBow: number; cabinLength: number; cabinHeight: number; cabinWidth: number;
+  /** Flybridge mit Bimini obendrauf */
+  flybridge: boolean;
+  /** Farbe des Aufbaus */
+  color: string;
+}
+
 export interface BoatPreset {
   id: string;
   name: string;
@@ -96,7 +108,10 @@ export interface BoatPreset {
   source: string;
   note?: string;
   hull: HullParams;
+  /** Rigg; beim Motorboot ein Platzhalter ohne Wirkung (siehe motor) */
   rig: RigParams;
+  /** Motorboot: Aufbau statt Rigg (Windangriff, Darstellung); nur im Hafen */
+  motor?: MotorSuperstructure;
   /** Erprobte Trimmung für den Start (12 kn, am Wind); sonst wird aus dem Wind geschätzt */
   startTrims?: Partial<Trims>;
 }

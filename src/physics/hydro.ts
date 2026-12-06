@@ -38,6 +38,7 @@ const KEEL = {
   kurzkiel: { fin: 0.25, hull: 0.18, e: 0.8, bal: 0.55, label: 'Kurzkiel mit Skeg' },
   flossenkiel: { fin: 0.17, hull: 0.1, e: 0.86, bal: 0.62, label: 'Flossenkiel' },
   bulbkiel: { fin: 0.13, hull: 0.1, e: 0.9, bal: 0.85, label: 'Bulbkiel' },
+  flach: { fin: 0.3, hull: 0.15, e: 0.7, bal: 0.5, label: 'Flacher Kiel (Motorboot)' },
 } as const;
 
 function clAlphaLowAR(ar: number): number {

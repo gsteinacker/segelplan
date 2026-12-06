@@ -1,5 +1,5 @@
 import type { BoatPreset } from '../model/types';
-import { findBoat } from '../model/boats';
+import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
 import type { Area, DepthGrid, Harbor, LineId, Neighbor, Pile, ShorePoint, Task, TaskId } from './harbor';
@@ -231,8 +231,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   }
 
   // ── Nachbarboote ────────────────────────────────────────────────────
-  const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'fellowship28', 'performance36', 'cruiser2022', 'vindo50ketch']
-    .map((id) => findBoat(id)!).filter((b) => b && b.id !== own.id);
+  const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'motorkreuzer34', 'fellowship28', 'performance36', 'cruiser2022', 'vindo50ketch']
+    .map((id) => findBoat(id, HARBOR_BOATS)!).filter((b) => b && b.id !== own.id);
   const neighbors: Neighbor[] = [];
   boxes.forEach((b, i) => {
     if (b === target) return;

@@ -1,7 +1,7 @@
 import '../style.css';
 import './hafen.css';
 import * as THREE from 'three';
-import { BOATS, cloneBoat, findBoat } from '../model/boats';
+import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset } from '../model/types';
 import { buildManeuverParams, KN, RUDDER_MAX, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
@@ -31,7 +31,7 @@ type CamMode = 'oben' | 'achtern' | 'frei';
 
 const params = new URLSearchParams(location.search);
 const st = {
-  boat: cloneBoat(findBoat(params.get('boot')) ?? BOATS[0]),
+  boat: cloneBoat(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'laengsseits') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
   harbor: PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
@@ -58,7 +58,7 @@ if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
 let sim: ManeuverState = { ...harbor.tasks[st.task].start };
 let mooring = new Mooring(mp, harbor, st.crew);
 let crewWarned = false;
-const input = { throttle: 0, rudder: 0 };
+const input = { throttle: 0, rudder: 0, bow: 0 };
 let lastForces: Forces | null = null;
 let simTime = 0;
 let bumps = 0;
@@ -101,7 +101,7 @@ const gaugeCanvas = el('canvas', {}) as HTMLCanvasElement;
 const gaugeText = el('div', { class: 'wg-text' });
 const windLess = el('button', { type: 'button', class: 'wg-btn', title: 'Wind schwächer (Taste ,)' }, '−');
 const windMore = el('button', { type: 'button', class: 'wg-btn', title: 'Wind stärker (Taste .)' }, '+');
-const windGauge = el('div', { id: 'windgauge', title: 'Wind am Boot, Bug zeigt nach oben. Gelber Pfeil: woher der Wind kommt; Länge = Stärke. N: Norden.\nAm Ring ziehen: Windrichtung ändern. −/+ oder Mausrad: Windstärke.' },
+const windGauge = el('div', { id: 'windgauge', title: 'Wind am Boot, Bug zeigt nach oben. Gelber Pfeil: woher der Wind kommt; Länge = Stärke. N: Norden.\nAm Ring ziehen (Tasten K / L): Windrichtung. −/+, Mausrad (Tasten , / .): Windstärke.' },
   gaugeCanvas, gaugeText, el('div', { class: 'wg-row' }, windLess, windMore));
 document.getElementById('app')!.append(windGauge);
 // Wind direkt an der Anzeige einstellen; Regler in der Seitenleiste laufen mit
@@ -159,6 +159,7 @@ const arrows = {
   walk: new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1, 0xff7a59, 0.35, 0.22),
   rudder: new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1, 0x3dff8b, 0.35, 0.22),
   wind: new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1, 0xffd23f, 0.45, 0.28),
+  bow: new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 1, 0xc77dff, 0.35, 0.22),
 };
 const arrowGroup = new THREE.Group();
 Object.values(arrows).forEach((a) => { arrowGroup.add(a); a.renderOrder = 5; });
@@ -283,6 +284,7 @@ function setBoat(b: BoatPreset) {
   st.boat = cloneBoat(b);
   st.steering = steeringOf(st.boat);
   steerSel.set(st.steering);
+  bowSel.set(!!st.boat.hull.bowThruster);
   buildRudderControl();
   mp = buildManeuverParams(st.boat);
   rebuildHarbor();
@@ -338,11 +340,11 @@ window.addEventListener('keydown', (e) => {
   if (k === '1') setCam('oben');
   if (k === '2') setCam('achtern');
   if (k === '3') setCam('frei');
-  // Wind: , / . schwächer/stärker, q / e Richtung 10° gegen/mit dem Uhrzeigersinn
+  // Wind: , / . schwächer/stärker, K / L Richtung 10° gegen/mit dem Uhrzeigersinn
   if (k === ',') setWindKn(st.windKn - 1);
   if (k === '.') setWindKn(st.windKn + 1);
-  if (k === 'q') setWindFrom(st.windFromDeg - 10);
-  if (k === 'e') setWindFrom(st.windFromDeg + 10);
+  if (k === 'k') setWindFrom(st.windFromDeg - 10);
+  if (k === 'l') setWindFrom(st.windFromDeg + 10);
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -351,11 +353,12 @@ window.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', () => keys.clear());
 
+let bowByKey = false;
 function applyKeys(dt: number) {
   const up = keys.has('arrowup') || keys.has('w');
   const down = keys.has('arrowdown') || keys.has('s');
   if (demo.on) {
-    if (up || down || ['arrowleft', 'arrowright', 'a', 'd'].some((k) => keys.has(k))) takeOver();
+    if (up || down || ['arrowleft', 'arrowright', 'a', 'd', 'q', 'e'].some((k) => keys.has(k))) takeOver();
     else return;
   }
   if ((up || down) && !throttleDetent) {
@@ -366,6 +369,9 @@ function applyKeys(dt: number) {
     input.throttle = next;
     helm.throttle.set(next);
   }
+  // Bugstrahlruder: Q Bug nach Bb, E Bug nach Stb, solange gedrückt
+  const kb = mp.bowThrust > 0 ? (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0) : 0;
+  if (kb || bowByKey) { input.bow = kb; bowByKey = kb !== 0; }
   const left = keys.has('arrowleft') || keys.has('a');
   const right = keys.has('arrowright') || keys.has('d');
   if (left || right) {
@@ -438,7 +444,7 @@ topbar.append(
 const left = document.getElementById('left')!;
 const body = el('div', { class: 'panel-body' });
 left.append(body);
-const boatSel = select('Boot', BOATS.map((b) => [b.id, b.name] as [string, string]), st.boat.id, (id) => setBoat(findBoat(id)!));
+const boatSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string, string]), st.boat.id, (id) => setBoat(findBoat(id, HARBOR_BOATS)!));
 const harborSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (DK)`] as [string, string])], st.harbor, (id) => setHarbor(id));
 function setHarbor(id: string) {
   st.harbor = id;
@@ -496,6 +502,14 @@ const windSl = slider({ label: 'Windstärke', min: 0, max: 30, step: 1, value: s
 const dirSl = slider({ label: 'Windrichtung (aus)', min: 0, max: 355, step: 5, value: st.windFromDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.windFromDeg = v; } });
 const gustSl = slider({ label: 'Böigkeit', min: 0, max: 0.5, step: 0.05, value: st.gust, fmt: (v) => `±${Math.round(v * 100)} %`, onInput: (v) => { st.gust = v; } });
 const curSl = slider({ label: 'Stromstärke', min: 0, max: 2, step: 0.1, value: st.currentKn, fmt: (v) => `${fmt(v)} kn`, onInput: (v) => { st.currentKn = v; } });
+const bowSel = toggle('Bugstrahlruder', !!st.boat.hull.bowThruster, (v) => {
+  st.boat.hull.bowThruster = v;
+  Object.assign(mp, buildManeuverParams(st.boat)); // gleiche Parameter-Instanz: Leinen und Crew bleiben
+  input.bow = 0;
+  rebuildBoat();
+  buildRudderControl();
+  renderBoatInfo();
+}, 'Querstrahl im Bug: drückt den Bug ohne Fahrt zur Seite. Tasten Q / E.');
 const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
 // Lektionen: Auswahlliste links (nach Thema gruppiert), Karte mit Schritten oben in der Mitte
 const lessonPick = el('select') as HTMLSelectElement;
@@ -564,7 +578,7 @@ function renderLesson() {
   lessonCard.replaceChildren(...parts);
 }
 body.append(
-  section('Boot', boatSel.root, harborSel.root, steerSel.root, crewSel.root),
+  section('Boot', boatSel.root, harborSel.root, steerSel.root, bowSel.root, crewSel.root),
   section('Lektionen', lessonList),
   section('Aufgabe', taskSel.root, taskText, attribution, resultBox, el('div', { class: 'btnrow' }, restartBtn, taskDemoBtn)),
   section('Wind',
@@ -835,6 +849,7 @@ function renderBoatInfo() {
     kv('Schub achteraus', `${Math.round(mp.asternEff * 100)} %`),
     kv('Radeffekt achteraus', `Heck nach ${(mp.hand > 0) ? 'Backbord' : 'Steuerbord'}`),
     kv('Verdrängung', `${fmt(h.displacement / 1000, 1)} t`),
+    kv('Bugstrahlruder', mp.bowThrust > 0 ? `${Math.round(mp.bowThrust / 9.81)} kp` : 'keins'),
   );
 }
 
@@ -854,10 +869,24 @@ function steerText(v: number) {
   const side = v > 0 ? 'Stb' : 'Bb';
   return st.steering === 'pinne' ? `Pinne ${Math.round(Math.abs(v))}° ${side} → Bug ${v > 0 ? 'Bb' : 'Stb'}` : `Rad nach ${side} → Bug ${side}`;
 }
+// Bugstrahlruder: gedrückt halten
+const bowBtn = (dir: 1 | -1, label: string, title: string) => {
+  const b = el('button', { type: 'button', class: 'ghost bowbtn', title }, label);
+  const on = (e: PointerEvent) => { e.preventDefault(); takeOver(); input.bow = dir; b.classList.add('on'); b.setPointerCapture(e.pointerId); };
+  const off = () => { if (input.bow === dir) input.bow = 0; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on);
+  b.addEventListener('pointerup', off);
+  b.addEventListener('pointercancel', off);
+  b.addEventListener('lostpointercapture', off);
+  return b;
+};
+const bowBox = el('div', { class: 'bowbox', title: 'Bugstrahlruder (gedrückt halten)' },
+  el('span', { class: 'bowlbl' }, 'Bugstrahl'),
+  el('div', { class: 'bowbtns' }, bowBtn(1, '◀ Bb', 'Bug nach Backbord (Taste Q)'), bowBtn(-1, 'Stb ▶', 'Bug nach Steuerbord (Taste E)')));
 const rudderCol = el('div', { class: 'helm-col' });
 function buildRudderControl() {
   helm.rudder = slider({ label: st.steering === 'pinne' ? 'Pinne' : 'Rad', min: -35, max: 35, step: 1, value: rudderSliderValue(), fmt: steerText, onInput: (v) => setRudderFromSlider(v) });
-  rudderCol.replaceChildren(helm.rudder.root, midBtn);
+  rudderCol.replaceChildren(helm.rudder.root, midBtn, ...(st.boat.hull.bowThruster ? [bowBox] : []));
 }
 const neutralBtn = el('button', { type: 'button', class: 'ghost' }, 'Neutral');
 neutralBtn.addEventListener('click', () => { takeOver(); input.throttle = 0; helm.throttle.set(0); });
@@ -1107,6 +1136,7 @@ stage.onFrame.push((t, dt) => {
     setArrow(arrows.walk, mp.propX, -0.2, 0, f.walk);
     setArrow(arrows.rudder, mp.rudderX, 0.2, 0, f.rudderY);
     setArrow(arrows.wind, mp.windX, st.boat.hull.freeboard + 1.5, 0, f.windY);
+    setArrow(arrows.bow, mp.bowX, -0.2, 0, f.bow);
   }
   mooringView.update(mooring, st.boat, sim, landZ);
   helm3d?.update(sim.rudder);
@@ -1136,6 +1166,6 @@ if (!intro) setPaused(false);
 (window as unknown as { __hafen: unknown }).__hafen = {
   get sim() { return sim; }, input, st, setPaused, restart, setCam, mooringView, stage, demo, get ls() { return ls; },
   setTask: (t: TaskId) => { st.task = t; taskSel.set(t); harborView.setTask(harbor.tasks[t]); restart(); },
-  setBoat: (id: string) => { boatSel.set(id); setBoat(findBoat(id)!); },
+  setBoat: (id: string) => { boatSel.set(id); setBoat(findBoat(id, HARBOR_BOATS)!); },
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

@@ -15,6 +15,11 @@
 .helm-col input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; }
 .helm-col input[type=range]::-moz-range-thumb { width: 26px; height: 26px; }
 .helm-col button { flex: none; }
+.bowbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bowlbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.bowbtns { display: flex; gap: 4px; }
+.bowbtn { touch-action: none; user-select: none; -webkit-user-select: none; padding: 6px 9px; }
+.bowbtn.on { border-color: #c77dff; color: #c77dff; background: rgba(199,125,255,0.12); }
 
 .task-text { color: #c4d4e4; font-size: 12px; line-height: 1.5; margin: 6px 0; }
 .result { padding: 8px 10px; border-radius: 10px; background: rgba(61,255,139,0.12); border: 1px solid rgba(61,255,139,0.5); font-size: 12px; }

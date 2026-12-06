@@ -55,8 +55,9 @@ function every(mem: Record<string, any>, key: string, k: number, dt: number) {
 export const PILOTS: Record<string, Pilot> = {
   radeffekt: (a, s) =>
     s === 0 ? { throttle: -0.5, rudder: 0 }
-      : s === 1 ? { throttle: -1, rudder: -0.6 * a.p.hand }
-        : { throttle: Math.max(0, clamp(-a.sim.u * 3, 0.8)), rudder: 0 },
+      // nur so viel Fahrt achteraus wie nötig (ein Motorboot läuft rückwärts schnell, das Becken ist klein)
+      : s === 1 ? { throttle: a.sim.u < -1.7 * KN ? -0.3 : -1, rudder: -0.6 * a.p.hand }
+        : { throttle: a.sim.u > 0.08 ? -0.3 : Math.max(0, clamp(-a.sim.u * 3, 0.8)), rudder: 0 },
 
   aufstoppen: (a, _s, mem) => {
     const bowY = a.sim.y + Math.sin(a.sim.psi) * a.p.loa / 2;
@@ -158,6 +159,12 @@ export const PILOTS: Record<string, Pilot> = {
     mem.turnD ??= runTrial(a.p, 'turn');
     const back = Math.max(16, 0.75 * mem.turnD), lat = Math.max(12, 0.6 * mem.turnD);
     const ax = bz.x - ux * back - uy * lat * mem.side, ay = bz.y - uy * back + ux * lat * mem.side;
+    // Fehlanlauf: erst rückwärts von der Boje frei, dann neue Runde (nicht über die Boje hinweg wenden)
+    if (mem.back) {
+      const [cx, cy] = m.toWorld(...m.cleat(m.lines['vor-stb']));
+      if (Math.hypot(bz.x - cx, bz.y - cy) > 10) mem.back = false;
+      else return { throttle: a.sim.u > -0.6 ? -0.6 : 0, rudder: 0 };
+    }
     // Anlaufpunkt: erreicht, wenn nah dran oder vorbei (nicht um den Punkt kreisen).
     // Großer Drehkreis (Langkiel): im Becken ausholen – Linkskehre nach Süden, mit Abstand zur Südmauer
     // nach Osten und im Linksbogen auf die Windlinie unter der Boje (Wind aus Nord wie in der Lektion).
@@ -174,7 +181,7 @@ export const PILOTS: Record<string, Pilot> = {
     const d = (bz.x - bowX) * ux + (bz.y - bowY) * uy; // Abstand Klampe–Boje entlang der Windlinie
     // Fehlanlauf: nah an der Boje, aber quer zum Wind oder seitlich daneben – neue Runde
     const off = Math.abs(-(bz.x - bowX) * uy + (bz.y - bowY) * ux);
-    if (d < 6 && off < 10 && (Math.abs(wrap(up - a.sim.psi)) > 0.6 || off > 3 || d < -1)) { mem.wp = 0; mem.dmin = Infinity; mem.c = false; m.command('vor-stb', 'los'); return goTo(a, ax, ay, 2); }
+    if (d < 6 && off < 10 && (Math.abs(wrap(up - a.sim.psi)) > 0.6 || off > 3 || d < -1)) { mem.wp = 0; mem.dmin = Infinity; mem.c = false; mem.back = true; m.command('vor-stb', 'los'); return STOP; }
     const g = follow(a, bz.x, bz.y, up, Math.min(1.5, 0.15 * Math.max(0, d - 0.5)), d > 5);
     if (d < 4 && a.sim.u > 0.3) g.throttle = -0.6;
     return g;

@@ -1,4 +1,4 @@
-import { BOATS, cloneBoat } from '../src/model/boats';
+import { BOATS, cloneBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildRig, DEFAULT_TRIMS, type SailGeom } from '../src/model/rig';
 import { computeAero, KN } from '../src/physics/aero';
 import { solveVPP, heuristicTrims, optimizeTrim } from '../src/physics/vpp';
@@ -47,7 +47,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 {
   const { buildManeuverParams, initialState, step } = await import('../src/physics/maneuver');
   const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
-  for (const b of BOATS) {
+  for (const b of HARBOR_BOATS) {
     const p = buildManeuverParams(b);
     const run = (thr: number, rud: number, T: number, env = calm) => {
       const s = initialState();
@@ -60,12 +60,21 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const walk = run(-0.6, 0, 8);   // rechtsgängig: Heck nach Backbord = Bug nach Steuerbord (ψ < 0)
     const wind = run(0, 0, 20, { windSpeed: 20 * KN, windFrom: -Math.PI / 2, current: [0, 0] });
     const checks: [string, boolean][] = [
-      [`Vollgas ${full.toFixed(1)} kn (4–8)`, full > 4 && full < 8],
+      [`Vollgas ${full.toFixed(1)} kn (4–${b.motor ? 10 : 8})`, full > 4 && full < (b.motor ? 10 : 8)],
       // Langkieler drehen bewusst weit (Ruder als Klappe am Kiel, Gierdämpfung): bis 2 LüA Radius
       [`Drehkreisradius ${radius.toFixed(1)} m (0,3–${b.hull.keel === 'langkiel' ? '2' : '1,5'} LüA)`, radius > 0.3 * b.hull.loa && radius < (b.hull.keel === 'langkiel' ? 2 : 1.5) * b.hull.loa],
       [`Radeffekt achteraus ${(walk.psi * 180 / Math.PI).toFixed(0)}° (Bug nach Stb)`, walk.psi < -0.02],
       [`Wind quer: Bug fällt ab ${(wind.psi * 180 / Math.PI).toFixed(0)}°`, wind.psi > 0.05],
     ];
+    // Bugstrahlruder (bei allen Booten zugeschaltet): dreht ohne Fahrt, mit Fahrt kaum noch
+    {
+      const pb = buildManeuverParams({ ...b, hull: { ...b.hull, bowThruster: true } });
+      const s = initialState(); let t = 0;
+      for (; t < 60 && s.psi < Math.PI / 2; t += 1 / 120) step(pb, s, { throttle: 0, rudder: 0, bow: 1 }, calm, [], 1 / 120);
+      const fast = initialState(); fast.u = 4 * KN; fast.bow = 1;
+      const f0 = step(pb, fast, { throttle: 0, rudder: 0, bow: 1 }, calm, [], 1 / 120).bow;
+      checks.push([`Bugstrahl 90° in ${t.toFixed(0)} s (6–40), bei 4 kn ${Math.round((100 * f0) / pb.bowThrust)} %`, t > 6 && t < 40 && f0 < 0.3 * pb.bowThrust]);
+    }
     const bad = checks.filter(([, ok]) => !ok);
     console.log(`Hafen ${b.name}: ${checks.map(([t]) => t).join(', ')} ${bad.length ? 'ABWEICHUNG' : 'OK'}`);
     if (bad.length) process.exitCode = 1;

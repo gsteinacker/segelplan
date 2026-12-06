@@ -16,6 +16,7 @@ export function buildMooredBoat(b: BoatPreset): THREE.Group {
   const g = new THREE.Group();
   const hm = buildHydro(b);
   g.add(buildHull(b, hm));
+  if (b.motor) { g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; }); return g; } // Motorboot: kein Rigg
   const clone: BoatPreset = { ...b, rig: { ...b.rig, hidden: ALL_SAILS } };
   const rig = buildRig(clone, DEFAULT_TRIMS);
   const rv = new RigView();

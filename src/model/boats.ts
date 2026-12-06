@@ -205,14 +205,43 @@ export const BOATS: BoatPreset[] = [
   },
 ];
 
+/** Platzhalter-Rigg für Motorboote: wird nirgends ausgewertet (Windangriff und Darstellung kommen aus motor) */
+const NO_RIG: BoatPreset['rig'] = {
+  rigType: 'slup_topp', I: 0, J: 0, P: 0, E: 0, mastFromBow: 0, boomHeight: 0, mastHeightFactor: 1, fractional: 1,
+  headsailOverlap: 1, handling: 'rollfock', furl: 0, secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0, bowsprit: 0,
+};
+
+/** Motorboote – nur für den Hafen, nicht für den Segelplan */
+export const MOTOR_BOATS: BoatPreset[] = [
+  {
+    id: 'motorkreuzer34',
+    name: 'Motorkreuzer 34 ft (generisch)',
+    year: '≈2005',
+    designer: '—',
+    source: 'Typische Werte, kein konkretes Modell',
+    note: 'Verdränger mit einer Welle, flachem Kiel und Spatenruder hinter dem Propeller; Salon mit Flybridge, viel Windangriff, Bugstrahlruder.',
+    hull: {
+      loa: 10.5, lwl: 9.6, beam: 3.6, bwl: 3.3, draft: 1.05, displacement: 8500, ballast: 0,
+      freeboard: 1.35, keel: 'flach', stern: 'modern', clrFromBow: 0.55, hullColor: '#eef1f3',
+      sectionFullness: 3.2, prop: 'fest3', propDiameter: 0.56, enginePower: 90, propHand: 'rechts', steering: 'rad',
+      bowThruster: true,
+    },
+    rig: NO_RIG,
+    motor: { cabinFromBow: 3.0, cabinLength: 4.6, cabinHeight: 1.25, cabinWidth: 0.86, flybridge: true, color: '#f4f5f2' },
+  },
+];
+
+/** alle Boote im Hafen: Segler und Motorboote */
+export const HARBOR_BOATS: BoatPreset[] = [...BOATS, ...MOTOR_BOATS];
+
 /** Alte Kennungen (Links von außen) → aktuelle Presets */
 const ALIAS: Record<string, string> = { auguste: 'vindo50ketch' };
 
 /** Preset nach Kennung (inkl. alter Kennungen wie „auguste“). */
-export function findBoat(id: string | null | undefined): BoatPreset | undefined {
+export function findBoat(id: string | null | undefined, list: BoatPreset[] = BOATS): BoatPreset | undefined {
   if (!id) return undefined;
   const key = ALIAS[id] ?? id;
-  return BOATS.find((b) => b.id === key);
+  return list.find((b) => b.id === key);
 }
 
 export function cloneBoat(b: BoatPreset): BoatPreset {
