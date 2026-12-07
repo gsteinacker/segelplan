@@ -20,6 +20,7 @@ import { PLANS } from './plans';
 import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
 import { HARBOR_LESSONS, LESSON_TAGS, type HarborLesson, type LessonApi } from './lessons';
+import { HarborSound } from './sound';
 
 // Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -67,6 +68,7 @@ let mp: ManeuverParams = buildManeuverParams(st.boat);
 let gybeLee = 0;
 /** Halsen seit dem letzten Neustart (für die Lektionen) */
 const gybeStats = { clean: 0, crash: 0 };
+let lastGear = 0;
 const sailModels = new Map<string, SailModel>();
 let sailModelsFor: BoatPreset | null = null;
 function applySails() {
@@ -321,7 +323,7 @@ function updateLesson(dt: number) {
   if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0;
-    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); if (!demo.on) markLessonDone(lesson.id); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
+    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); showToast(`${lesson.title} ✓`, 'ok'); if (!demo.on) markLessonDone(lesson.id); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
@@ -466,6 +468,7 @@ window.addEventListener('keydown', (e) => {
   if (k === ' ' || k === 'n') { input.throttle = 0; helm.throttle.set(0); }
   if (k === 'm') { input.rudder = 0; helm.rudder.set(0); }
   if (k === 'p') setPaused(!st.paused);
+  if (k === 't') setSound(!sound.enabled);
   if (k === 'r') restart();
   if (k === '1') setCam('oben');
   if (k === '2') setCam('achtern');
@@ -576,12 +579,21 @@ const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achter
 const pauseBtn = el('button', { type: 'button', class: 'ghost' });
 const helpBtn = el('a', { class: 'ghost applink', href: './hilfe.html#hafen', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
+// Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
+const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');
+const soundBtn = el('button', { type: 'button', class: 'ghost', title: 'Ton ein/aus (T)' });
+function renderSoundBtn() { soundBtn.textContent = sound.enabled ? '🔊' : '🔇'; }
+function setSound(on: boolean) { sound.setEnabled(on); sound.start(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
+renderSoundBtn();
+soundBtn.addEventListener('click', () => setSound(!sound.enabled));
+// Browser erlauben Ton erst nach einer Bedienung
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.start(), { capture: true });
 function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '▶' : '⏸', el('span', { class: 'tb-lbl' }, p ? ' Weiter' : ' Pause')); }
 const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵', el('span', { class: 'tb-lbl' }, ' Segelplan'));
 toSegelplan.addEventListener('click', () => { toSegelplan.setAttribute('href', `./?boot=${st.boat.id}`); });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafen'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, el('div', { class: 'grow' }), helpBtn, pauseBtn, toSegelplan,
+  camSeg.root, el('div', { class: 'grow' }), soundBtn, helpBtn, pauseBtn, toSegelplan,
 );
 
 // Linkes Panel: Boot, Aufgabe, Wind, Strom
@@ -1156,6 +1168,7 @@ function checkGybe() {
     if (st.sheet.main === null) { gybeStats.clean++; showToast('Halse ✓ – die Crew hat das Groß dichtgeholt und wieder gefiert', 'ok'); }
     else if (wild > 0.15) {
       gybeStats.crash++;
+      sound.bang();
       // Der Baum schlägt nach Lee (neue Seite) und reißt das Heck mit: Boot dreht in den Wind und krängt
       sim.r += -lee * rad(9) * wild;
       sim.heel = (sim.heel ?? 0) + lee * rad(14) * wild;
@@ -1273,6 +1286,7 @@ function handleContacts(cs: Contact[]) {
   const nowAground = (lastForces?.ground ?? 0) > 0;
   if (nowAground && !aground) {
     groundings++;
+    sound.scrape();
     const d = harbor.depth ? depthAt(harbor.depth, sim.x, sim.y) : 0;
     const v = g.length ? Math.max(...g.map((c) => c.speed)) / KN : 0;
     showToast(`Aufgelaufen${v > 0.3 ? ` mit ${fmt(v)} kn` : ''}! Wassertiefe ${fmt(d)} m, Tiefgang ${fmt(st.boat.hull.draft)} m`, 'warn');
@@ -1284,6 +1298,7 @@ function handleContacts(cs: Contact[]) {
   if (worst.speed < 0.12 || simTime - lastBumpT < 1.2) return;
   lastBumpT = simTime;
   bumps++;
+  sound.bump(worst.speed / KN / 1.5);
   maxBump = Math.max(maxBump, worst.speed);
   const kn = worst.speed / KN;
   if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt`, 'warn');
@@ -1311,6 +1326,7 @@ function checkTask(dt: number) {
     + (groundings ? ` ${groundings}× aufgelaufen.` : '');
   resultBox.replaceChildren(el('b', {}, '✓ Geschafft'), el('span', {}, ` in ${fmtTime(simTime)}. ${grade}`));
   resultBox.hidden = false;
+  sound.chime();
   showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
   if (st.task !== 'ablegen' && st.task !== 'frei') { mooringView.cheers = true; mooring.gather = true; }
 }
@@ -1465,7 +1481,10 @@ stage.onFrame.push((t, dt) => {
     if (demo.on && lesson && (ls.done || ls.fail)) { input.throttle = 0; input.rudder = 0; }
     if (hauling) mooring.haul(hauling.id, hauling.dir, sdt);
     mooring.update(sdt);
-    for (const e of mooring.drain()) showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
+    for (const e of mooring.drain()) {
+      if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
+      showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
+    }
     handleContacts(contacts);
     checkTask(sdt);
     {
@@ -1476,6 +1495,22 @@ stage.onFrame.push((t, dt) => {
     updateLesson(sdt);
     if (demo.on) { helm.throttle.set(input.throttle); helm.rudder.set(rudderSliderValue()); }
     track.add(sim.x, sim.y);
+  }
+  {
+    const gear = Math.abs(input.throttle) < 0.02 ? 0 : Math.sign(input.throttle);
+    if (gear !== lastGear && !st.paused) sound.clunk();
+    lastGear = gear;
+    const env = environment(simTime);
+    const c = Math.cos(sim.psi), sn = Math.sin(sim.psi);
+    const ax = -env.windSpeed * Math.cos(env.windFrom) - (sim.u * c - sim.v * sn + env.current[0]);
+    const ay = -env.windSpeed * Math.sin(env.windFrom) - (sim.u * sn + sim.v * c + env.current[1]);
+    const sf = lastForces?.sail;
+    sound.update({
+      throttle: input.throttle, engineOn: !!st.boat.motor || !mp.sails || input.throttle !== 0,
+      speed: Math.hypot(sim.u, sim.v), aws: Math.hypot(ax, ay),
+      flog: sf ? Math.max(0, (Math.max(sf.main?.luff ?? 0, sf.head?.luff ?? 0, sf.mizzen?.luff ?? 0) - 0.2) / 0.6) : 0,
+      bow: st.boat.hull.bowThruster ? input.bow : 0, paused: st.paused,
+    });
   }
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
   updateSailView(t);
