@@ -264,7 +264,8 @@ export function buildHarbor(own: BoatPreset): Harbor {
   };
   return {
     id: 'uebung', name: 'Übungshafen', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
-    areas: [], marks: [], bounds: { x0: -75, y0: ENTRANCE_Y - 8, x1: 75, y1: QUAY_Y + 12 },
+    areas: [], marks: [], // Süden offen bis auf die Übungsfläche vor dem Hafen (Start unter Segeln, Segel-Lektionen)
+    bounds: { x0: -75, y0: ENTRANCE_Y - 140, x1: 75, y1: QUAY_Y + 12 },
     obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks,
   };
 }

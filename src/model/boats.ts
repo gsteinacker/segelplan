@@ -15,6 +15,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
       displacement: 6800, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
+      bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
       clrFromBow: 0.58, hullColor: '#f4f1e8', sectionFullness: 2.0,
       prop: 'drehfluegel4', propDiameter: 15 * 0.0254,
       enginePower: 30 * 0.7355, propHand: 'rechts', // 30 PS, rechtsdrehend
@@ -43,6 +44,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
       displacement: 6600, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
+      bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
       clrFromBow: 0.58, hullColor: '#f4f1e8', sectionFullness: 2.0,
     },
     rig: {
@@ -116,6 +118,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.38, lwl: 8.0, beam: 3.36, bwl: 2.85, draft: 1.7, displacement: 6300, ballast: 2800,
       freeboard: 1.15, keel: 'kurzkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#f6f6f2',
+      bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
       sectionFullness: 2.2,
     },
     rig: {

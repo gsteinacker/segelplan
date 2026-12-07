@@ -46,8 +46,6 @@ const st = {
   paused: false,
   crew: 2,
   steering: 'rad' as Steering,
-  /** Frei fahren mit Segelboot: Start im Hafen (unter Motor) oder vor dem Hafen unter Segeln */
-  freeStart: (params.get('start') === 'segel' ? 'segel' : 'hafen') as 'hafen' | 'segel',
   /** Schoten: null = Autotrimm, sonst Schotwinkel (°) */
   sheet: { head: null, main: null, mizzen: null } as Record<SheetGroup, number | null>,
   /** einzeln gesetzt bzw. geborgen (Vorsegel samt Schonersegel) */
@@ -233,7 +231,9 @@ function updateSailView(t: number) {
 }
 
 function rebuildBoat() {
+  // Pfeile und Segelansicht leben weiter: vor dem Abräumen herausnehmen, sonst gehen ihre Teile mit
   boatGroup.remove(arrowGroup);
+  boatGroup.remove(sailView.group);
   disposeGroup(boatGroup);
   stage.scene.remove(boatGroup);
   boatGroup = buildMooredBoat(st.boat);
@@ -332,6 +332,12 @@ function updateLesson(dt: number) {
  * Startpunkt rückwärts (gegen den Startkurs, meist aus dem Hafen hinaus) ins freie Wasser, Kurs mit
  * Wind von der Seite (60–130°) möglichst nahe am Startkurs, und mit Fahrt.
  */
+/** Ablegen unter Segeln: Wind weht vom Land her (ablandig) und reicht zum Segeln */
+function canSailOff() {
+  if (st.windKn < 4) return false;
+  const wf = rad(90 - st.windFromDeg), off = st.boat.hull.beam / 2 + 1.5;
+  return [0, 1.5].some((d) => !isWater(sim.x + Math.cos(wf) * (off + d), sim.y + Math.sin(wf) * (off + d)));
+}
 function sailStart(start: ManeuverState): ManeuverState {
   const L = st.boat.hull.loa, need = st.boat.hull.draft + 0.6;
   const b = harbor.bounds;
@@ -368,10 +374,14 @@ function sailStart(start: ManeuverState): ManeuverState {
 function restart() {
   const lz = lesson?.setup.zone?.(harbor, st.boat);
   sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
-  // Segel beim Start: Lektion nach Thema, frei fahren nach Wahl, Aufgaben unter Motor (setzen geht jederzeit)
-  resetSails(lesson ? !!lesson.setup.sails : st.task === 'frei' && st.freeStart === 'segel');
+  // Segelboote starten mit gesetzten Segeln vor dem Hafen in Fahrt – so bleibt Zeit, sie vor der Einfahrt
+  // zu bergen. Ablegen beginnt am Kai: unter Segeln nur, wenn der Wind vom Land weht. Lektionen nach Thema.
+  const task = harbor.tasks[st.task];
+  const sailsUp = lesson ? !!lesson.setup.sails : !st.boat.motor && (!task.startLines || canSailOff());
+  resetSails(sailsUp);
   applySails();
-  if (mp.sails && !lesson && !harbor.tasks[st.task].startLines) sim = sailStart(sim);
+  if (mp.sails && !lesson && !task.startLines) sim = sailStart(sim);
+  if (!lesson && !st.boat.motor && task.startLines && !sailsUp) showToast('Segel geborgen: Bei diesem Wind kommst du unter Segeln nicht vom Kai weg. Leg unter Motor ab und setz sie draußen – im Wind (H, O, J).', 'info');
   gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
@@ -397,11 +407,9 @@ function setBoat(b: BoatPreset) {
   st.boat = cloneBoat(b);
   st.steering = steeringOf(st.boat);
   steerSel.set(st.steering);
-  bowSel.set(!!st.boat.hull.bowThruster);
   buildRudderControl();
   mp = buildManeuverParams(st.boat);
   renderLessonList();
-  freeStartSel.root.hidden = !!st.boat.motor;
   applySails();
   rebuildHarbor();
   mooring = new Mooring(mp, harbor, st.crew);
@@ -635,27 +643,17 @@ const windSl = slider({ label: 'Windstärke', min: 0, max: 30, step: 1, value: s
 const dirSl = slider({ label: 'Windrichtung (aus)', min: 0, max: 355, step: 5, value: st.windFromDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.windFromDeg = v; } });
 const gustSl = slider({ label: 'Böigkeit', min: 0, max: 0.5, step: 0.05, value: st.gust, fmt: (v) => `±${Math.round(v * 100)} %`, onInput: (v) => { st.gust = v; } });
 const curSl = slider({ label: 'Stromstärke', min: 0, max: 2, step: 0.1, value: st.currentKn, fmt: (v) => `${fmt(v)} kn`, onInput: (v) => { st.currentKn = v; } });
-const bowSel = toggle('Bugstrahlruder', !!st.boat.hull.bowThruster, (v) => {
-  st.boat.hull.bowThruster = v;
-  Object.assign(mp, buildManeuverParams(st.boat)); // gleiche Parameter-Instanz: Leinen und Crew bleiben
-  applySails();
-  input.bow = 0;
-  rebuildBoat();
-  buildRudderControl();
-  renderBoatInfo();
-  renderBoatSummary();
-}, 'Querstrahl im Bug: drückt den Bug ohne Fahrt zur Seite. Tasten Q / E.');
 const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
 // Boot und Hafen als eine Zeile, aufklappbar – man stellt sie selten um
 const boatSummary = el('summary', {});
 const boatBox = el('details', { class: 'boatbox' }, boatSummary,
-  el('div', { class: 'boatbox-body' }, boatSel.root, harborSel.root, steerSel.root, crewSel.root, el('div', { class: 'chiprow' }, bowSel.root)));
+  el('div', { class: 'boatbox-body' }, boatSel.root, steerSel.root, crewSel.root));
+harborSel.root.classList.add('harbor-pick');
 function renderBoatSummary() {
-  const hName = st.harbor === 'uebung' ? 'Übungshafen' : (PLANS.find((x) => x.id === st.harbor)?.name ?? st.harbor);
   const extra = [st.steering === 'rad' ? 'Rad' : 'Pinne', `${st.crew} Crew`];
   if (st.boat.hull.bowThruster) extra.push('Bugstrahlruder');
   boatSummary.replaceChildren(
-    el('div', { class: 'bs-main' }, el('b', {}, st.boat.name), el('small', {}, `${hName} · ${extra.join(' · ')}`)),
+    el('div', { class: 'bs-main' }, el('b', {}, st.boat.name), el('small', {}, extra.join(' · '))),
     el('span', { class: 'bs-edit' }, 'ändern'),
   );
 }
@@ -758,10 +756,7 @@ let lastTask: TaskId = st.task === 'frei' ? 'laengsseits' : st.task;
 const modeTabs = tabs([['frei', 'Frei fahren'], ['aufgabe', 'Aufgabe'], ['lektion', 'Lektion']], (id) => switchMode(id as Mode), mode);
 modeTabs.root.classList.add('modetabs');
 left.prepend(modeTabs.root);
-const freeStartSel = segmented<'hafen' | 'segel'>([['hafen', 'Im Hafen'], ['segel', 'Vor dem Hafen, unter Segeln']], st.freeStart, (v) => { st.freeStart = v; restart(); }, 'small freestart');
-freeStartSel.root.hidden = !!st.boat.motor;
-const freeSect = section('Frei fahren', el('p', { class: 'task-text' }, 'Ohne Aufgabe: Probier aus, wie das Boot auf Ruder, Gas und Wind reagiert – z. B. den Radeffekt achteraus oder wie weit es aufstoppt. Segel setzen und bergen, Motor und Bugstrahlruder gehen jederzeit.'),
-  freeStartSel.root,
+const freeSect = section('Frei fahren', el('p', { class: 'task-text' }, 'Ohne Aufgabe: Probier aus, wie das Boot auf Ruder, Gas und Wind reagiert – z. B. den Radeffekt achteraus oder wie weit es aufstoppt. Segelboote starten unter Segeln vor dem Hafen; Segel bergen, Motor und Bugstrahlruder gehen jederzeit.'),
   el('div', { class: 'btnrow' }, el('button', { type: 'button', class: 'primary' }, '↺ Neu starten')));
 freeSect.querySelector('button')!.addEventListener('click', restart);
 const taskSect = section('Aufgabe', taskSel.root, taskText, resultBox, el('div', { class: 'btnrow' }, restartBtn, taskDemoBtn));
@@ -802,7 +797,7 @@ function switchMode(m: Mode) {
   if (m !== 'lektion') { taskSel.set(st.task); harborView.setTask(harbor.tasks[st.task]); restart(); }
   else renderLessonList();
 }
-body.append(boatBox, freeSect, taskSect, lessonSect, envSect, attribution);
+body.append(boatBox, harborSel.root, freeSect, taskSect, lessonSect, envSect, attribution);
 setMode(mode);
 renderLessonList();
 syncEnvLock();
@@ -1168,17 +1163,33 @@ const GYBE_SAFE = 28; // ° Schotwinkel, bis zu dem eine Halse kontrolliert blei
 function hasMizzen() { return !!st.boat.rig.mizzen && ['ketsch', 'yawl'].includes(st.boat.rig.rigType); }
 /** Unter so wenig Wind lässt sich jedes Segel bergen (m/s, ≈ 5 kn) */
 const DOUSE_CALM = 2.6;
+/** Groß und Besan setzen: Bug so nah am scheinbaren Wind (°) */
+const HOIST_AWA = 35;
+/** scheinbarer Windwinkel am Bug (°, + = von Stb), aus wahrem Wind und Fahrt über Grund */
+function apparentWindAngle(env: { windSpeed: number; windFrom: number; current: [number, number] }) {
+  const c = Math.cos(sim.psi), sn = Math.sin(sim.psi);
+  const vx = sim.u * c - sim.v * sn + env.current[0], vy = sim.u * sn + sim.v * c + env.current[1];
+  // Luft relativ zum Boot strömt mit (w − v); der scheinbare Wind kommt aus der Gegenrichtung
+  const ax = -env.windSpeed * Math.cos(env.windFrom) - vx, ay = -env.windSpeed * Math.sin(env.windFrom) - vy;
+  const from = Math.atan2(-ay, -ax);
+  return -deg(Math.atan2(Math.sin(from - sim.psi), Math.cos(from - sim.psi)));
+}
 function toggleSail(g: SheetGroup) {
   takeOver();
   // Groß und Besan kommen nur herunter, wenn sie keinen Druck haben: Das Tuch klemmt sonst in der
   // Mastnut bzw. an den Rutschern. Das Vorsegel ist eine Rollfock und lässt sich immer einrollen.
-  if (st.up[g] && g !== 'head') {
-    const f = lastForces?.sail?.[g];
-    const wind = environment(simTime).windSpeed;
-    if (f && f.luff <= 0.35 && f.sheet >= 0 && wind > DOUSE_CALM) {
-      const name = g === 'main' ? 'Das Groß' : 'Der Besan';
-      const keys = g === 'main' ? 'B' : 'I';
-      showToast(`${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${keys}), bis es killt.`, 'warn');
+  // Gesetzt wird ebenso nur im Wind: Sonst legt sich das Tuch beim Hochziehen an Wanten und Lazy Jacks.
+  if (g !== 'head') {
+    const env = environment(simTime);
+    const name = g === 'main' ? 'Das Groß' : 'Der Besan';
+    if (st.up[g]) {
+      const f = lastForces?.sail?.[g];
+      if (f && f.luff <= 0.35 && f.sheet >= 0 && env.windSpeed > DOUSE_CALM) {
+        showToast(`${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${g === 'main' ? 'B' : 'I'}), bis es killt.`, 'warn');
+        return;
+      }
+    } else if (env.windSpeed > DOUSE_CALM && Math.abs(apparentWindAngle(env)) > HOIST_AWA) {
+      showToast(`${name} lässt sich so nicht setzen – es füllt sich beim Hochziehen und klemmt. Erst in den Wind gehen (Bug höchstens ${HOIST_AWA}° vom scheinbaren Wind), dann setzen.`, 'warn');
       return;
     }
   }

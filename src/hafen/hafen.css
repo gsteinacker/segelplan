@@ -176,3 +176,4 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 .lesrow.on .lgo { border-color: rgba(51,225,255,0.6); background: rgba(51,225,255,0.12); }
 .env-note { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
 details.more > summary { cursor: pointer; color: var(--acc); font-size: 12.5px; margin: 8px 0 4px; }
+.harbor-pick { margin-top: 8px; }
