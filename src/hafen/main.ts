@@ -568,7 +568,7 @@ function updateCamera(dt: number) {
 const topbar = document.getElementById('topbar')!;
 const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achtern'], ['frei', 'Frei']], st.cam, (v) => setCam(v), 'viewbar');
 const pauseBtn = el('button', { type: 'button', class: 'ghost' }, '⏸ Pause');
-const helpBtn = el('button', { type: 'button', class: 'ghost', title: 'Hilfe und Tastaturbelegung' }, '?');
+const helpBtn = el('a', { class: 'ghost applink', href: './hilfe.html#hafen', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 function setPaused(p: boolean) { st.paused = p; pauseBtn.textContent = p ? '▶ Weiter' : '⏸ Pause'; }
 const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵ Segelplan');
@@ -1510,8 +1510,7 @@ intro?.querySelectorAll('button').forEach((b) => b.addEventListener('click', () 
   setTimeout(() => { intro.hidden = true; intro.classList.remove('leaving'); }, 450);
   setPaused(false);
 }));
-helpBtn.hidden = !intro;
-helpBtn.addEventListener('click', () => { if (!intro) return; intro.hidden = false; setPaused(true); });
+
 if (!intro) setPaused(false);
 
 // Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern

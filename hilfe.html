@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1a2a" />
+  <title>Tastatur – Hafen und Segelplan</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌨️</text></svg>" />
+  <style>
+    :root { --bg: #08141f; --card: rgba(14, 34, 54, 0.78); --line: rgba(140, 190, 240, 0.16); --text: #e6f0fa; --muted: #8fa8c0; --acc: #33e1ff; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body { margin: 0; background: radial-gradient(ellipse at top, #0f2a42, var(--bg) 900px) no-repeat; min-height: 100vh; color: var(--text);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+    header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    h1 { font-size: 26px; margin: 0; flex: 1; }
+    nav a, .back { color: var(--acc); text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 14px; }
+    nav { display: flex; gap: 8px; }
+    nav a:hover { background: rgba(51, 225, 255, 0.1); }
+    p.lead { color: var(--muted); margin: 8px 0 24px; }
+    section.app { margin-top: 34px; scroll-margin-top: 16px; }
+    section.app > h2 { font-size: 21px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+    section.app > h2 a { font-size: 13px; font-weight: 400; color: var(--acc); text-decoration: none; }
+    section.app > p { color: var(--muted); margin: 0 0 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px 6px; }
+    .card h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 2px 0 8px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+    tr:first-child td { border-top: 0; }
+    td.k { width: 1%; white-space: nowrap; padding-right: 14px; }
+    td small { color: var(--muted); display: block; font-size: 12.5px; }
+    kbd { display: inline-block; min-width: 24px; padding: 1px 6px; margin: 1px 2px 1px 0; text-align: center; font: 600 12.5px/20px ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text); background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(140, 190, 240, 0.3); border-bottom-width: 2px; border-radius: 6px; }
+    .or { color: var(--muted); font-size: 12px; margin: 0 3px; }
+    .note { color: var(--muted); font-size: 13.5px; margin: 14px 2px 0; }
+    @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } main { padding: 20px 14px 40px; } td.k { padding-right: 10px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>⌨️ Tastatur</h1>
+      <nav><a href="#hafen">⚓ Hafen</a><a href="#segelplan">⛵ Segelplan</a></nav>
+    </header>
+    <p class="lead">Alle Tasten auf einen Blick. Tasten mit „halten“ wirken, solange sie gedrückt sind. In Eingabefeldern und Auswahllisten sind die Tasten aus – ein Klick ins Bild gibt sie wieder frei.</p>
+
+    <section class="app" id="hafen">
+      <h2>⚓ Hafen <a href="./hafen.html">öffnen</a></h2>
+      <p>An- und Ablegen, Manövrieren unter Motor und unter Segeln.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Gas und Ruder</h3>
+          <table>
+            <tr><td class="k"><kbd>↑</kbd><span class="or">oder</span><kbd>W</kbd></td><td>Gashebel voraus <small>halten; rastet beim Durchfahren in Neutral ein – loslassen und neu drücken für den anderen Gang</small></td></tr>
+            <tr><td class="k"><kbd>↓</kbd><span class="or">oder</span><kbd>S</kbd></td><td>Gashebel zurück <small>halten</small></td></tr>
+            <tr><td class="k"><kbd>Leertaste</kbd><span class="or">oder</span><kbd>N</kbd></td><td>sofort Neutral</td></tr>
+            <tr><td class="k"><kbd>←</kbd><kbd>→</kbd><span class="or">oder</span><kbd>A</kbd><kbd>D</kbd></td><td>Ruder: Bug nach Backbord / Steuerbord <small>halten</small></td></tr>
+            <tr><td class="k"><kbd>M</kbd></td><td>Ruder mittschiffs</td></tr>
+            <tr><td class="k"><kbd>Q</kbd><kbd>E</kbd></td><td>Bugstrahlruder: Bug nach Backbord / Steuerbord <small>halten; nur wo eins an Bord ist (HR 352, Vindö, Motorkreuzer), wirkt nur bei wenig Fahrt</small></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Segel (Segelboote)</h3>
+          <table>
+            <tr><td class="k"><kbd>G</kbd><kbd>B</kbd></td><td>Großschot dicht / fieren <small>halten; übernimmt die Schot von der Crew – „auto“ gibt sie zurück</small></td></tr>
+            <tr><td class="k"><kbd>F</kbd><kbd>V</kbd></td><td>Fockschot dicht / fieren <small>halten</small></td></tr>
+            <tr><td class="k"><kbd>U</kbd><kbd>I</kbd></td><td>Besanschot dicht / fieren <small>halten; nur Ketsch und Yawl</small></td></tr>
+            <tr><td class="k"><kbd>C</kbd></td><td>Fock halten <small>halten; die Fockschot wird nicht losgeworfen – in der Wende steht die Fock back und drückt den Bug herum</small></td></tr>
+            <tr><td class="k"><kbd>H</kbd></td><td>Groß setzen / bergen <small>nur im Wind bzw. wenn es killt – außer bei kaum Wind</small></td></tr>
+            <tr><td class="k"><kbd>J</kbd></td><td>Vorsegel ein- / ausrollen <small>geht immer</small></td></tr>
+            <tr><td class="k"><kbd>O</kbd></td><td>Besan setzen / bergen <small>wie das Groß</small></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Wind</h3>
+          <table>
+            <tr><td class="k"><kbd>K</kbd><kbd>L</kbd></td><td>Windrichtung 10° gegen / mit dem Uhrzeigersinn</td></tr>
+            <tr><td class="k"><kbd>,</kbd><kbd>.</kbd></td><td>Wind 1 kn schwächer / stärker</td></tr>
+          </table>
+          <p class="note">Mit der Maus: am Ring der Windanzeige ziehen ändert die Richtung, Mausrad die Stärke.</p>
+        </div>
+        <div class="card">
+          <h3>Ansicht und Ablauf</h3>
+          <table>
+            <tr><td class="k"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></td><td>Kamera von oben / von achtern / frei</td></tr>
+            <tr><td class="k"><kbd>P</kbd></td><td>Pause / weiter</td></tr>
+            <tr><td class="k"><kbd>R</kbd></td><td>Neu starten</td></tr>
+            <tr><td class="k"><kbd>Esc</kbd></td><td>Festpunkt-Wahl einer Leine abbrechen</td></tr>
+          </table>
+          <p class="note">Leinen und Crew bedienst du mit der Maus im rechten Panel.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="app" id="segelplan">
+      <h2>⛵ Segelplan <a href="./">öffnen</a></h2>
+      <p>Segel, Trimm und Leistung im Wind – die Tasten des Trimm-Cockpits wirken auf das gewählte Segel.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Trimm-Cockpit</h3>
+          <table>
+            <tr><td class="k"><kbd>Tab</kbd><span class="or">/</span><kbd>⇧</kbd><kbd>Tab</kbd></td><td>nächstes / voriges Segel wählen</td></tr>
+            <tr><td class="k"><kbd>W</kbd><kbd>S</kbd></td><td>Schot dicht / fieren</td></tr>
+            <tr><td class="k"><kbd>E</kbd><kbd>D</kbd></td><td>Twist: Holepunkt vor / achtern (Vorsegel) bzw. Kicker dicht / los (Groß, Besan)</td></tr>
+            <tr><td class="k"><kbd>R</kbd><kbd>F</kbd></td><td>Achterstag dicht / los</td></tr>
+            <tr><td class="k"><kbd>←</kbd><kbd>→</kbd></td><td>Kurs: anluven / abfallen <small>im Windkanal: Anströmung</small></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Ansicht</h3>
+          <table>
+            <tr><td class="k"><kbd>1</kbd></td><td>Perspektive</td></tr>
+            <tr><td class="k"><kbd>2</kbd><kbd>3</kbd></td><td>von der Seite / von Lee</td></tr>
+            <tr><td class="k"><kbd>4</kbd><kbd>5</kbd></td><td>von vorn / von achtern</td></tr>
+            <tr><td class="k"><kbd>6</kbd><kbd>7</kbd></td><td>von oben / unter Wasser</td></tr>
+            <tr><td class="k"><kbd>K</kbd></td><td>Kinomodus an / aus <small><kbd>Esc</kbd> beendet ihn</small></td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
