@@ -31,7 +31,8 @@ jobs:
       - name: Physik-Selbsttest
         run: npm test
       - name: Auguste-Webseite neu bauen lassen
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.DISPATCH_TOKEN != ''
+        # bei jedem Push auf main und beim Start von Hand („Run workflow“ auf main)
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && env.DISPATCH_TOKEN != ''
         run: |
           curl -fsS -X POST \
             -H "Authorization: Bearer $DISPATCH_TOKEN" \
