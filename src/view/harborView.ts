@@ -24,18 +24,18 @@ export function buildMooredBoat(b: BoatPreset): THREE.Group {
   g.add(rv.group);
   // Großsegel aufgetucht auf dem Baum (Persenning)
   const cover = new THREE.MeshStandardMaterial({ color: b.hull.keel === 'langkiel' ? '#2d4a7a' : '#1f3550', roughness: 0.85 });
-  const addBoom = (mastA: number, len: number, height: number) => {
+  const addBoom = (mastA: number, len: number, height: number, role: 'main' | 'mizzen') => {
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, Math.max(0.3, len - 0.3), 4, 10), cover);
     m.rotation.z = Math.PI / 2;
     m.position.set(b.hull.loa / 2 - mastA - len / 2, height, 0);
     m.castShadow = true;
-    m.userData.furled = true; // unter Segeln ausgeblendet
+    m.userData.furled = role; // ausgeblendet, solange dieses Segel gesetzt ist
     g.add(m);
   };
   const deck = b.hull.freeboard;
-  addBoom(b.rig.mastFromBow, b.rig.E * 0.95, deck + b.rig.boomHeight + 0.1);
+  addBoom(b.rig.mastFromBow, b.rig.E * 0.95, deck + b.rig.boomHeight + 0.1, 'main');
   if (b.rig.mizzen && ['ketsch', 'yawl', 'schoner'].includes(b.rig.rigType)) {
-    addBoom(b.rig.mizzen.mastFromBow, b.rig.mizzen.E * 0.95, deck + b.rig.boomHeight + 0.1);
+    addBoom(b.rig.mizzen.mastFromBow, b.rig.mizzen.E * 0.95, deck + b.rig.boomHeight + 0.1, 'mizzen');
   }
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   return g;

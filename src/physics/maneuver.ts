@@ -31,6 +31,8 @@ export interface ManeuverState {
   jibSide?: 1 | -1;
   /** Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite (auch durch die Wende) */
   jibHold?: boolean;
+  /** so lange (s) steht die Fock schon back */
+  jibBackT?: number;
 }
 
 export interface ManeuverInput {
@@ -67,6 +69,7 @@ export interface ManeuverParams {
   keelArea: number; keelX: number; keelClAlpha: number;
   /** Kiel in Abschnitten entlang x (Mitte, Flächenanteil) – ein Langkiel dämpft das Gieren stark */
   keelSegs: { x: number; frac: number }[];
+  xClrKeel: number;
   rudderArea: number; rudderX: number; rudderClAlpha: number;
   /** Anteil der Ruderfläche im Schraubenstrahl */
   rudderInSlip: number;
@@ -216,7 +219,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   for (let i = M; i >= 0; i--) outline.push([outline[i][0], -outline[i][1]]);
 
   return {
-    boat: b, mass, mx, my, myHull, iz, jz, loa: h.loa, lwl: h.lwl, beam: h.beam, hm, strips,
+    boat: b, mass, mx, my, myHull, iz, jz, xClrKeel: hm.xClrGeom, loa: h.loa, lwl: h.lwl, beam: h.beam, hm, strips,
     keelArea: Math.max(0.2, keelOnly), keelX: hm.xClrGeom, keelClAlpha: hm.clAlpha, keelSegs,
     // Langkiel: Das Ruder hängt als Klappe an der Kielhinterkante. Es wirkt wie eine Wölbklappe des
     // ganzen, sehr gedrungenen Lateralplans – Auftriebsanstieg dessen geringer Streckung, nicht der des
@@ -244,7 +247,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
 
 /** Normalkraftbeiwert einer Fläche bei Anströmwinkel α (rad), für alle Winkel (auch achteraus):
  *  Auftrieb bei kleinen Winkeln, Querwiderstand einer Platte bei großen. */
-function normalCoeff(alpha: number, clAlpha: number, astern: boolean): number {
+export function normalCoeff(alpha: number, clAlpha: number, astern: boolean): number {
   const s = Math.sin(alpha), c = Math.cos(alpha);
   const lift = clAlpha * s * Math.abs(c) * (astern ? 0.6 : 1);
   // Auftrieb reißt bei ≈ 25° ab
@@ -302,8 +305,12 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   // Kiel als Tragfläche, abschnittsweise mit örtlicher Anströmung; gekrängt wirkt nur die Projektion
   const heel = s.heel ?? 0, ch = Math.cos(heel);
   let keelY = 0;
+  // Unter Segeln: Ein Kiel mit kleinem Seitenverhältnis trägt vor allem vorn (schlanke Körper), der hintere
+  // Teil liegt im Abwind – der Anstellwinkel aus der Drehung zählt dort nur zu KEEL_ROT (sonst dämpft der
+  // Langkiel jede Wende viel zu stark). Unter Motor bleibt es bei der abgestimmten Streifenrechnung (OFFEN).
+  const kr = p.sails ? KEEL_ROT : 1;
   for (const k of p.keelSegs) {
-    const vl = v + r * k.x;
+    const vl = v + r * (p.xClrKeel + (k.x - p.xClrKeel) * kr);
     const q = 0.5 * RHO_W * (u * u + vl * vl);
     const a = Math.atan2(vl, Math.abs(u) + 1e-6);
     const f = -q * p.keelArea * k.frac * normalCoeff(a, p.keelClAlpha, u < 0) * ch;
@@ -317,7 +324,9 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   if (sp0 > 1e-3) {
     if (p.sails) {
       const res = resistance(p.boat, p.hm, sp0, Math.abs(keelY), Math.abs(heel) * 180 / Math.PI, 0);
-      const R = (res.rf + res.rr + res.rh + res.ri + (Math.abs(s.throttle) < 0.02 ? res.rProp : 0)) * (u < 0 ? 1.4 : 1);
+      // Ohne den induzierten Widerstand der Polare: Den bringt hier die Querströmung am Kiel (Abdrift) selbst
+      // mit – bei wenig Fahrt würde ihn die Polarformel (Seitenkraft²/Staudruck) vielfach überschätzen.
+      const R = (res.rf + res.rr + res.rh + (Math.abs(s.throttle) < 0.02 ? res.rProp : 0)) * (u < 0 ? 1.4 : 1);
       X -= Math.sign(u) * R;
     } else {
       const res = resistance(p.boat, p.hm, sp0, 0, 0, 0);
@@ -408,7 +417,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     const rel = Math.atan2(Math.sin(env.windFrom - s.psi), Math.cos(env.windFrom - s.psi)); // > 0: Wind von Backbord
     const lee: 1 | -1 = rel <= 0 ? 1 : -1; // Wind von Stb → Lee ist Backbord
     const back = (s.jibSide ?? lee) !== lee;
-    sail = p.sails.at(-rel, env.windSpeed, s.u, heel, { head: s.sheets?.head ?? null, main: s.sheets?.main ?? null, back });
+    sail = p.sails.at(-rel, env.windSpeed, s.u, heel, { head: s.sheets?.head ?? null, main: s.sheets?.main ?? null, mizzen: s.sheets?.mizzen ?? null, back });
     X += sail.X; Y += sail.Y; N += sail.N;
   }
 
@@ -604,14 +613,22 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
     // back und drückt den Bug herum); vor dem Wind (Halse) sofort. Mit jibHold bleibt sie, wo sie ist.
     const rel = Math.atan2(Math.sin(env.windFrom - s.psi), Math.cos(env.windFrom - s.psi));
     const lee: 1 | -1 = rel <= 0 ? 1 : -1;
+    // Bleibt das Boot in der Wende stehen, wartet die Crew nicht ewig (sonst liegt es beigedreht)
     if (s.jibSide === undefined) s.jibSide = lee;
-    else if (s.jibSide !== lee && !s.jibHold && Math.abs(rel) > JIB_OVER) s.jibSide = lee;
+    else if (s.jibSide !== lee && !s.jibHold) {
+      s.jibBackT = (s.jibBackT ?? 0) + dt;
+      if (Math.abs(rel) > JIB_OVER || (s.jibBackT > JIB_WAIT && Math.abs(rel) > (12 * Math.PI) / 180)) s.jibSide = lee;
+    }
+    if (s.jibSide === lee) s.jibBackT = 0;
     const target = heelFor(p, f.sail?.heel ?? 0);
     s.heel = (s.heel ?? 0) + (target - (s.heel ?? 0)) * Math.min(1, dt / HEEL_TAU);
   } else if (s.heel) s.heel *= 1 - Math.min(1, dt / HEEL_TAU);
   const m = p.mass;
   // Bewegungsgleichungen mit mitbewegtem Wasser (inkl. Munk-Moment)
-  const du = (f.X + (m + p.my) * s.v * s.r) / (m + p.mx);
+  // Unter Segeln wie beim Munk-Moment: Den Kielanteil der Kopplung (Querströmung × Drehung) bringt schon
+  // das Tragflächenmodell des Kiels mit; voll gezählt bremst jede Drehung (Wende!) einen Langkiel zu stark.
+  const myC = p.sails ? p.myHull + MUNK_KEEL * (p.my - p.myHull) : p.my;
+  const du = (f.X + (m + myC) * s.v * s.r) / (m + p.mx);
   const dv = (f.Y - (m + p.mx) * s.u * s.r) / (m + p.my);
   // Munk-Moment: in idealer Strömung (my − mx)·u·v; die Ablösung am Heck nimmt ihm real etwa
   // die Hälfte (Schiffsmanöver-Messungen), sonst drehen Boote mit großem Lateralplan zu eng.
@@ -630,8 +647,12 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
 
 const HEEL_TAU = 1.2; // s
 const MUNK_KEEL = 0.4;
+/** Langkiel unter Segeln: Anteil des Anstellwinkels aus der Drehung längs des Kiels */
+const KEEL_ROT = 0.5;
 /** so weit (rad) muss der Bug durch den Wind sein, bevor die Crew die Fock rübernimmt */
 const JIB_OVER = (35 * Math.PI) / 180;
+/** spätestens nach so vielen Sekunden back nimmt die Crew die Fock rüber, wenn der Bug durch den Wind ist */
+const JIB_WAIT = 4;
 /** Langkiel unter Segeln: Ruder als Klappe am Kiel (Auftriebsanstieg gegenüber dem freien Blatt) */
 const FLAP_GAIN = 1.6;
 /** Krängung (rad, mit Vorzeichen), bei der das aufrichtende Moment dem Krängungsmoment M gleich ist */

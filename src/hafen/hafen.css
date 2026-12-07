@@ -21,6 +21,8 @@
 .sheetname { width: 38px; color: var(--muted); text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
 .sheetbtn { padding: 4px 8px; font-size: 12px; }
 .sheetbtn.on { border-color: var(--acc); color: var(--text); }
+.sheetrow.down .sheetbtn, .sheetrow.down .chip:not(.upchip) { opacity: .35; pointer-events: none; }
+.upchip { min-width: 64px; }
 .sheetval { min-width: 112px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .bowbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .bowlbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }

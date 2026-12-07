@@ -20,6 +20,7 @@ export interface SailForce {
   /** je Segelgruppe: tatsächlicher Schotwinkel (°, + = nach Lee, − = back) und Zustand */
   head: SheetState | null;
   main: SheetState | null;
+  mizzen: SheetState | null;
 }
 
 export interface SheetState {
@@ -32,10 +33,12 @@ export interface SheetState {
  * Schoten: null = Autotrimm, sonst Schotwinkel zur Mittschiffslinie (°) – so weit lässt die Schot das
  * Segel nach Lee. Mehr als bis in den Wind geht es nicht (dann killt es). back: Vorsegel auf der Luvseite.
  */
-export interface SheetSet { head: number | null; main: number | null; back?: boolean }
+export interface SheetSet { head: number | null; main: number | null; mizzen?: number | null; back?: boolean }
 
 const HEAD = ['jib', 'jib2', 'foresail'] as const;
 const AFT = ['main', 'mizzen'] as const;
+/** Schot je Achtersegel: Groß bzw. Besan */
+const sheetOf = (sh: SheetSet, r: 'main' | 'mizzen') => (r === 'main' ? sh.main : sh.mizzen ?? null);
 
 export interface SailModel {
   /**
@@ -56,8 +59,12 @@ const STEP_TWA = 2, STEP_TWS = 0.5, STEP_U = 0.2, STEP_HEEL = 2, STEP_SHEET = 2;
 const BACK_SHEET = 12;
 /** so viele Grad vor dem scheinbaren Wind fängt ein Segel an auszuwehen */
 const FLAG_MARGIN = 4;
+/** unter LOW_U·Rumpfgeschwindigkeit lässt die Crew am Wind das achterste Segel auswehen */
+const LOW_U = 0.15;
+/** scheinbarer Windwinkel hoch am Wind (°): so dicht stehen die Schoten höchstens */
+const CLOSE_AWA = 26;
 const AUTO: SheetSet = { head: null, main: null };
-const keyOf = (k: number[], sh: SheetSet) => `${k.join('|')}|${sh.head ?? 'a'}|${sh.main ?? 'a'}|${sh.back ? 'b' : ''}`;
+const keyOf = (k: number[], sh: SheetSet) => `${k.join('|')}|${sh.head ?? 'a'}|${sh.main ?? 'a'}|${sh.mizzen ?? 'a'}|${sh.back ? 'b' : ''}`;
 
 export function buildSailModel(boat: BoatPreset): SailModel {
   const cache = new Map<string, SailForce>();
@@ -68,6 +75,10 @@ export function buildSailModel(boat: BoatPreset): SailModel {
   // Tiefe des hydrodynamischen Druckpunkts unter Wasser: Hebel der Kielkraft im Krängungsmoment (wie im Segelplan)
   const depth = 0.45 * boat.hull.draft;
   const xClr = hydroCenterX(boat);
+  const hullSpeed = 0.4 * Math.sqrt(9.81 * boat.hull.lwl);
+  const rigRoles = buildRig(boat, DEFAULT_TRIMS).sails.map((g) => g.role);
+  const hasHead = HEAD.some((r) => rigRoles.includes(r));
+  const aftmost: SailRole | null = rigRoles.includes('mizzen') ? 'mizzen' : boat.rig.rigType === 'schoner' && rigRoles.includes('main') ? 'main' : null;
 
   function raw(twaDeg: number, twsKn: number, u: number, heelDeg: number, sh: SheetSet) {
     const wind: WindState = { mode: 'segeln', tws: twsKn, twa: twaDeg, aws: 0, awa: 0, crew: 0 };
@@ -75,11 +86,12 @@ export function buildSailModel(boat: BoatPreset): SailModel {
     // aus dem Stand stehen die Schoten sonst viel zu dicht – das Boot drückt nur seitwärts und schießt in den Wind.
     const tw = (twsKn * KN) * Math.pow(0.6, 0.11), ta = (twaDeg * Math.PI) / 180;
     const awa = (Math.atan2(tw * Math.sin(ta), tw * Math.cos(ta) + u) * 180) / Math.PI;
-    const trims = heuristicTrims(boat, DEFAULT_TRIMS, { ...wind, mode: 'windkanal', awa });
+    // Dichter als am Wind holt keine Crew: Luvt das Boot (Wende, Aufschießer) über den Am-Wind-Kurs hinaus an,
+    // bleiben die Schoten stehen und die Segel fangen an zu killen – statt den Bug weiter vom Wind wegzuziehen
+    const trims = heuristicTrims(boat, DEFAULT_TRIMS, { ...wind, mode: 'windkanal', awa: Math.max(awa, CLOSE_AWA) });
     // Im Wind (Wende, Aufschießer): Vorsegel loswerfen, es killt; das dichte Groß hilft beim Anluven.
     // Ein dichtgeholtes Vorsegel würde den Bug sonst wieder vom Wind wegdrücken. Losgeworfen richtet sich
     // das Segel nach dem Wind aus (Schot ≈ scheinbarer Windwinkel) – es killt, statt quer zu stehen.
-    const fly = Math.max(0, Math.min(1, (28 - awa) / 8));
     // Ein Segel, das weiter offen ist, als der Wind es trägt, steht nicht: Es weht aus wie eine Fahne,
     // flach und ohne Auftrieb (die Wölbung entsteht erst durch den Druck). Die Rechnung gäbe einem
     // gewölbten Profil bei null Anstellwinkel noch vollen Auftrieb – also flach stellen, dann killt es.
@@ -89,12 +101,19 @@ export function buildSailModel(boat: BoatPreset): SailModel {
       if (sheet >= free) { trims[r].sheet = Math.max(0, awa); trims[r].camber = 0.03; flog.add(r); }
       else trims[r].sheet = sheet;
     };
-    if (sh.head === null) { if (fly > 0.5) for (const r of HEAD) set(r, 180); }
-    else if (!sh.back) for (const r of HEAD) set(r, sh.head);
+    if (sh.head !== null && !sh.back) for (const r of HEAD) set(r, sh.head);
     if (sh.back) for (const r of HEAD) trims[r].sheet = -BACK_SHEET;
+    // Wenig Fahrt am Wind (nach der Wende, beim Anfahren): Das Ruder greift noch nicht, das achterste Segel
+    // drückt das Heck nach Lee und den Bug in den Wind. Die Crew lässt es auswehen, bis das Boot läuft –
+    // den Besan der Ketsch, das Großsegel des Schoners. (Bei der Slup trägt das Groß den Vortrieb.)
+    if (aftmost && sheetOf(sh, aftmost === 'mizzen' ? 'mizzen' : 'main') === null && awa < 75 && u < LOW_U * hullSpeed) set(aftmost, 180);
     // Ohne ziehendes Vorsegel fehlt dem Groß der Düseneffekt: Die Crew fiert es auf ≈ 17° Anstellwinkel
-    if (sh.main === null && (sh.back || HEAD.some((r) => flog.has(r)))) for (const r of AFT) trims[r].sheet = Math.max(trims[r].sheet, awa - 17);
-    if (sh.main !== null) for (const r of AFT) set(r, sh.main);
+    const noHead = sh.back || !hasHead || HEAD.some((r) => flog.has(r));
+    for (const r of AFT) {
+      const man = sheetOf(sh, r);
+      if (man !== null) set(r, man);
+      else if (noHead && !flog.has(r)) trims[r].sheet = Math.max(trims[r].sheet, awa - 17);
+    }
     const rig = buildRig(boat, trims);
     for (const g of rig.sails) if (flog.has(g.role)) g.flog = true;
     const a = computeAero({ boat, rig, wind, heel: heelDeg, speed: u, mesh: MESH_COARSE });
@@ -139,7 +158,7 @@ export function buildSailModel(boat: BoatPreset): SailModel {
       N: a.yawMoment + a.side * xClr + bN,
       heel: a.heelMoment + a.side * depth * Math.cos(ph) + bHeel,
       luff: area > 0 ? luff / area : 0,
-      head: group(HEAD), main: group(AFT),
+      head: group(HEAD), main: group(['main']), mizzen: group(['mizzen']),
     };
   }
 
@@ -160,8 +179,9 @@ export function buildSailModel(boat: BoatPreset): SailModel {
       const heelLee = Math.max(0, sgn * heel) * (180 / Math.PI); // Krängung nach Luv: wie aufrecht
       const q = (v: number, s: number) => Math.round(v / s) * s;
       const k = [q(twaDeg, STEP_TWA), q(tws / KN, STEP_TWS), q(Math.max(0, u), STEP_U), q(heelLee, STEP_HEEL)];
-      if (k[1] < 0.25) { last = null; return { X: 0, Y: 0, N: 0, heel: 0, luff: 0, head: null, main: null }; }
-      const sh: SheetSet = { head: sheets.head === null ? null : q(sheets.head, STEP_SHEET), main: sheets.main === null ? null : q(sheets.main, STEP_SHEET), back: !!sheets.back };
+      if (k[1] < 0.25) { last = null; return { X: 0, Y: 0, N: 0, heel: 0, luff: 0, head: null, main: null, mizzen: null }; }
+      const qs = (v: number | null | undefined) => (v === null || v === undefined ? null : q(v, STEP_SHEET));
+      const sh: SheetSet = { head: qs(sheets.head), main: qs(sheets.main), mizzen: qs(sheets.mizzen), back: !!sheets.back };
       last = { k, mirror: port, sh };
       const key = keyOf(k, sh);
       let r = cache.get(key);
@@ -170,7 +190,7 @@ export function buildSailModel(boat: BoatPreset): SailModel {
         r = raw(k[0], k[1], k[2], k[3], sh);
         cache.set(key, r);
       }
-      return { X: r.X, Y: sgn * r.Y, N: sgn * r.N, heel: sgn * r.heel, luff: r.luff, head: r.head, main: r.main };
+      return { X: r.X, Y: sgn * r.Y, N: sgn * r.N, heel: sgn * r.heel, luff: r.luff, head: r.head, main: r.main, mizzen: r.mizzen };
     },
   };
 }

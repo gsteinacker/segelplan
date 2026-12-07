@@ -267,6 +267,21 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       for (; tt < 40 && !through; tt += dt) { step(p, w, { throttle: 0, rudder: -RUDDER_MAX }, env, [], dt); through = wrap(w.psi - windFrom) < -40 * D; }
       report(`Segeln ${b.name}: Wende`, through && tt < lim, through ? `durch den Wind in ${tt.toFixed(0)} s (< ${lim} s)` : 'nicht durch den Wind');
     }
+    // Wende bei leichtem Wind (7 kn), Ruder hart bis auf dem neuen Bug: Das Boot darf nicht im Wind
+    // stehen bleiben oder beigedreht liegen, sondern muss nach 60 s wieder gut die Hälfte der Fahrt machen
+    {
+      const env7 = { ...env, windSpeed: 7 * KN };
+      const w = initialState(0, 0, windFrom + 55 * D); w.u = 2;
+      for (let t = 0; t < 60; t += dt) step(p, w, { throttle: 0, rudder: hold(w, 55) }, env7, [], dt);
+      const v0 = w.u; let t = 0, through = -1;
+      for (; t < 120 && (through < 0 || t < through + 60); t += dt) {
+        if (through < 0 && wrap(w.psi - windFrom) < -40 * D) through = t;
+        step(p, w, { throttle: 0, rudder: through < 0 ? -RUDDER_MAX : hold(w, -55) }, env7, [], dt);
+      }
+      const lim7 = b.hull.keel === 'langkiel' ? 25 : 15;
+      report(`Segeln ${b.name}: Wende bei 7 kn`, through >= 0 && through < lim7 && w.u > 0.5 * v0,
+        through < 0 ? 'nicht durch den Wind' : `durch nach ${through.toFixed(0)} s (< ${lim7} s), 60 s später ${(w.u / KN).toFixed(1)} von ${(v0 / KN).toFixed(1)} kn`);
+    }
     // Schoten von Hand bei halbem Wind: Groß ganz los killt, ohne Fock segelt das Boot weiter, alles los: Stillstand
     {
       const run = (sheets: { head: number | null; main: number | null }) => {
@@ -275,7 +290,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
         for (let t = 0; t < 60; t += dt) f = step(p, s, { throttle: 0, rudder: hold(s, 90) }, env, [], dt);
         return { kn: s.u / KN, mainLuff: f.sail?.main?.luff ?? 0 };
       };
-      const auto = settle(90).u / KN, noMain = run({ head: null, main: 88 }), noJib = run({ head: 90, main: null }), none = run({ head: 90, main: 88 });
+      const auto = settle(90).u / KN, noMain = run({ head: null, main: 88 }), noJib = run({ head: 90, main: null }), none = run({ head: 90, main: 88, mizzen: 88 } as never);
       report(`Segeln ${b.name}: Schoten von Hand`, noMain.mainLuff > 0.8 && noJib.kn > 0.6 * auto && noJib.kn < auto && none.kn < 0.3 * auto,
         `auto ${auto.toFixed(1)} kn, Groß los ${noMain.kn.toFixed(1)} kn (killt ${Math.round(noMain.mainLuff * 100)} %), Fock los ${noJib.kn.toFixed(1)} kn, alles los ${none.kn.toFixed(1)} kn`);
     }

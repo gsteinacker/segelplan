@@ -2,10 +2,10 @@ import '../style.css';
 import './hafen.css';
 import * as THREE from 'three';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
-import type { BoatPreset } from '../model/types';
+import type { BoatPreset, SailRole } from '../model/types';
 import { buildManeuverParams, KN, RUDDER_MAX, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
-import { buildSailModel } from '../physics/sailForces';
+import { buildSailModel, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
 import { buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup, RigView } from '../view/rigView';
@@ -49,14 +49,32 @@ const st = {
   /** Segel gesetzt */
   sails: false,
   /** Schoten: null = Autotrimm, sonst Schotwinkel (°) */
-  sheetHead: null as number | null,
-  sheetMain: null as number | null,
+  sheet: { head: null, main: null, mizzen: null } as Record<SheetGroup, number | null>,
+  /** einzeln gesetzt bzw. geborgen (Vorsegel samt Schonersegel) */
+  up: { head: true, main: true, mizzen: true } as Record<SheetGroup, boolean>,
 };
 st.steering = steeringOf(st.boat);
 
+type SheetGroup = 'head' | 'main' | 'mizzen';
 let mp: ManeuverParams = buildManeuverParams(st.boat);
 /** Segelmodell an die Manöverparameter hängen bzw. abnehmen (Motorboote haben keine Segel) */
-function applySails() { mp.sails = st.sails && !st.boat.motor ? buildSailModel(st.boat) : null; }
+/** Leeseite beim letzten Schritt (für die Halse), 0 = unbekannt */
+let gybeLee = 0;
+const sailModels = new Map<string, SailModel>();
+let sailModelsFor: BoatPreset | null = null;
+function applySails() {
+  if (!st.sails || st.boat.motor) { mp.sails = null; return; }
+  if (sailModelsFor !== st.boat) { sailModels.clear(); sailModelsFor = st.boat; }
+  const key = `${st.up.main ? 'G' : ''}${st.up.mizzen ? 'B' : ''}${st.up.head ? 'F' : ''}`;
+  let m = sailModels.get(key);
+  if (!m) {
+    // geborgene Segel: wie im Segelplan ausgeblendet; Rigg und Rumpf bleiben im Wind
+    const down: SailRole[] = [...(st.up.main ? [] : ['main'] as const), ...(st.up.mizzen ? [] : ['mizzen'] as const), ...(st.up.head ? [] : ['jib', 'jib2', 'foresail'] as const)];
+    m = buildSailModel({ ...st.boat, rig: { ...st.boat.rig, hidden: [...(st.boat.rig.hidden ?? []), ...down] } });
+    sailModels.set(key, m);
+  }
+  mp.sails = m;
+}
 function makeHarbor(): Harbor {
   const plan = PLANS.find((p) => p.id === st.harbor);
   return plan ? buildPlanHarbor(st.boat, plan) : buildHarbor(st.boat);
@@ -190,9 +208,10 @@ function updateSailView(t: number) {
   const vis = mp.sails?.lastVisual() ?? null;
   const up = !!vis;
   sailView.group.visible = up;
-  boatGroup.traverse((o) => { if (o.userData.furled) o.visible = !mp.sails; });
+  boatGroup.traverse((o) => { if (o.userData.furled) o.visible = !mp.sails || !st.up[o.userData.furled as SheetGroup]; });
   if (!vis) return;
-  const key = vis.key + (vis.mirror ? 'B' : 'S');
+  // auch neu aufbauen, wenn ein Segel gesetzt oder geborgen wurde (anderes Modell, gleicher Windzustand)
+  const key = vis.key + (vis.mirror ? 'B' : 'S') + JSON.stringify(st.up);
   // Neuaufbau höchstens viermal je Sekunde: Die Form ändert sich langsam, der Aufbau kostet Zeit
   if (key !== sailShown && (t - sailShownAt > 0.25 || !sailShown)) {
     sailShown = key; sailShownAt = t;
@@ -333,6 +352,7 @@ function restart() {
   const lz = lesson?.setup.zone?.(harbor, st.boat);
   sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
   if (mp.sails && !lesson && !harbor.tasks[st.task].startLines) sim = sailStart(sim);
+  gybeLee = 0;
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
@@ -420,6 +440,9 @@ window.addEventListener('keydown', (e) => {
   if (k === '.') setWindKn(st.windKn + 1);
   if (k === 'k') setWindFrom(st.windFromDeg - 10);
   if (k === 'l') setWindFrom(st.windFromDeg + 10);
+  if (mp.sails && k === 'h') toggleSail('main');
+  if (mp.sails && k === 'j') toggleSail('head');
+  if (mp.sails && k === 'o' && hasMizzen()) toggleSail('mizzen');
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -451,8 +474,10 @@ function applyKeys(dt: number) {
   if (mp.sails) {
     const dm = (keys.has('b') ? 1 : 0) - (keys.has('g') ? 1 : 0);
     const dh = (keys.has('v') ? 1 : 0) - (keys.has('f') ? 1 : 0);
+    const dz = (keys.has('i') ? 1 : 0) - (keys.has('u') ? 1 : 0);
     if (dm || sheetHold.main) trimSheet('main', (dm || sheetHold.main) * SHEET_RATE * dt);
     if (dh || sheetHold.head) trimSheet('head', (dh || sheetHold.head) * SHEET_RATE * dt);
+    if (dz || sheetHold.mizzen) trimSheet('mizzen', (dz || sheetHold.mizzen) * SHEET_RATE * dt);
     backHeld = keys.has('c') || backBtnHeld;
   }
   const left = keys.has('arrowleft') || keys.has('a');
@@ -596,7 +621,7 @@ const bowSel = toggle('Bugstrahlruder', !!st.boat.hull.bowThruster, (v) => {
 }, 'Querstrahl im Bug: drückt den Bug ohne Fahrt zur Seite. Tasten Q / E.');
 const sailSel = toggle('Segel', st.sails, (v) => {
   st.sails = v;
-  st.sheetHead = null; st.sheetMain = null;
+  st.sheet = { head: null, main: null, mizzen: null }; st.up = { head: true, main: true, mizzen: true };
   applySails();
   renderBoatInfo();
   // Segel setzen: Start vor dem Hafen mit Fahrt (außer am Liegeplatz mit Leinen fest)
@@ -993,12 +1018,11 @@ helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), 
 // Schoten (nur unter Segeln): dichtholen/fieren gedrückt halten, „auto“ gibt sie an die Crew zurück
 const SHEET_RATE = 14; // °/s
 let backHeld = false, backBtnHeld = false;
-type SheetGroup = 'head' | 'main';
 function trimSheet(g: SheetGroup, d: number) {
   takeOver();
-  const cur = (g === 'head' ? st.sheetHead : st.sheetMain) ?? lastForces?.sail?.[g]?.sheet ?? 25;
+  const cur = st.sheet[g] ?? lastForces?.sail?.[g]?.sheet ?? 25;
   const v = Math.max(g === 'head' ? 4 : 0, Math.min(g === 'head' ? 90 : 88, Math.max(0, cur) + d));
-  if (g === 'head') st.sheetHead = v; else st.sheetMain = v;
+  st.sheet[g] = v;
 }
 const sheetBtn = (label: string, title: string, on: () => void, off: () => void) => {
   const b = el('button', { type: 'button', class: 'ghost sheetbtn', title }, label);
@@ -1007,29 +1031,64 @@ const sheetBtn = (label: string, title: string, on: () => void, off: () => void)
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   return b;
 };
-const sheetHold: Record<SheetGroup, number> = { head: 0, main: 0 };
+const sheetHold: Record<SheetGroup, number> = { head: 0, main: 0, mizzen: 0 };
 function sheetRow(g: SheetGroup, name: string, keysTxt: string) {
   const val = el('span', { class: 'sheetval' }, 'auto');
   const auto = el('button', { type: 'button', class: 'chip' }, 'auto');
   auto.title = 'Die Crew trimmt die Schot nach dem Wind';
-  auto.addEventListener('click', () => { if (g === 'head') st.sheetHead = null; else st.sheetMain = null; });
-  const row = el('div', { class: 'sheetrow' }, el('span', { class: 'sheetname' }, name),
+  auto.addEventListener('click', () => { st.sheet[g] = null; });
+  const up = el('button', { type: 'button', class: 'chip upchip' }, 'gesetzt');
+  up.title = `${name} setzen bzw. bergen (Taste ${g === 'main' ? 'H' : 'J'})`;
+  up.addEventListener('click', () => toggleSail(g));
+  const row = el('div', { class: 'sheetrow' }, el('span', { class: 'sheetname' }, name), up,
     sheetBtn('dicht', `${name} dichtholen (${keysTxt.split('/')[0]})`, () => { sheetHold[g] = -1; }, () => { sheetHold[g] = 0; }),
     sheetBtn('fieren', `${name} fieren (${keysTxt.split('/')[1]})`, () => { sheetHold[g] = 1; }, () => { sheetHold[g] = 0; }),
     auto, val);
-  return { row, val, auto };
+  return { row, val, auto, up };
+}
+// Halse: Der Wind geht übers Heck, Groß und Baum schlagen auf die andere Seite. Mit weit offener Schot
+// (Patenthalse) fliegt der Baum über das ganze Boot – Ruck, Krängung, das Boot schießt in den Wind.
+function checkGybe() {
+  if (!mp.sails || !st.up.main || !lastForces?.sail?.main) { gybeLee = 0; return; }
+  const env = environment(simTime);
+  const rel = Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi));
+  const lee = rel <= 0 ? 1 : -1;
+  if (gybeLee && lee !== gybeLee && Math.abs(rel) > rad(110) && env.windSpeed > 2 * KN) {
+    const sheet = Math.max(0, lastForces.sail.main.sheet);
+    const wild = Math.max(0, Math.min(1, (sheet - GYBE_SAFE) / 45)) * Math.min(1.5, env.windSpeed / (12 * KN));
+    // Schoten bei der Crew: Sie holt das Groß zur Halse selbst dicht
+    if (st.sheet.main === null) showToast('Halse ✓ – die Crew hat das Groß dichtgeholt und wieder gefiert', 'ok');
+    else if (wild > 0.15) {
+      // Der Baum schlägt nach Lee (neue Seite) und reißt das Heck mit: Boot dreht in den Wind und krängt
+      sim.r += -lee * rad(9) * wild;
+      sim.heel = (sim.heel ?? 0) + lee * rad(14) * wild;
+      showToast(`Patenthalse! Der Baum ist mit ${Math.round(sheet)}° offener Schot übergeschlagen. Vor der Halse das Groß dichtholen (G).`, 'warn');
+    } else showToast('Halse ✓ – Groß wieder fieren (B oder „auto“)', 'ok');
+  }
+  gybeLee = lee;
+}
+const GYBE_SAFE = 28; // ° Schotwinkel, bis zu dem eine Halse kontrolliert bleibt
+
+function hasMizzen() { return !!st.boat.rig.mizzen && ['ketsch', 'yawl'].includes(st.boat.rig.rigType); }
+function toggleSail(g: SheetGroup) {
+  takeOver();
+  st.up[g] = !st.up[g];
+  applySails();
+  showToast(`${g === 'main' ? 'Groß' : g === 'mizzen' ? 'Besan' : 'Vorsegel'} ${st.up[g] ? 'gesetzt' : 'geborgen'}`, 'info');
 }
 const sheetMain = sheetRow('main', 'Groß', 'G/B');
 const sheetHead = sheetRow('head', 'Fock', 'F/V');
 const backBtn = sheetBtn('halten', 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum (Taste C, gedrückt halten)', () => { backBtnHeld = true; }, () => { backBtnHeld = false; });
 sheetHead.row.insertBefore(backBtn, sheetHead.auto);
-const sheetCol = el('div', { class: 'helm-col sheetcol' }, sheetMain.row, sheetHead.row);
+const sheetMiz = sheetRow('mizzen', 'Besan', 'U/I');
+const sheetCol = el('div', { class: 'helm-col sheetcol' }, sheetMain.row, sheetMiz.row, sheetHead.row);
 helmEl.append(sheetCol);
 function sheetText(g: SheetGroup): string {
   const f = lastForces?.sail?.[g];
   if (!f) return '–';
-  const manual = g === 'head' ? st.sheetHead !== null || backHeld : st.sheetMain !== null;
-  const state = f.sheet < 0 ? 'back' : f.luff > 0.35 ? 'killt' : f.sep > 0.3 ? 'zu dicht' : 'steht';
+  const manual = st.sheet[g] !== null || (g === 'head' && backHeld);
+  // Vor dem Wind reißt die Strömung immer ab – „zu dicht“ nur, solange sich die Schot noch fieren lässt
+  const state = f.sheet < 0 ? 'back' : f.luff > 0.35 ? 'killt' : f.sep > 0.3 && f.sheet < 75 ? 'zu dicht' : 'steht';
   return `${f.sheet < 0 ? '' : Math.round(f.sheet) + '° · '}${state}${manual ? '' : ' (auto)'}`;
 }
 function renderSheets() {
@@ -1037,9 +1096,18 @@ function renderSheets() {
   sheetCol.hidden = !on;
   helmEl.classList.toggle('with-sheets', on);
   if (!on) return;
-  for (const [g, r] of [['main', sheetMain], ['head', sheetHead]] as const) {
-    r.val.textContent = sheetText(g);
-    const manual = g === 'head' ? st.sheetHead !== null : st.sheetMain !== null;
+  sheetMiz.row.hidden = !hasMizzen();
+  for (const [g, r] of [['main', sheetMain], ['mizzen', sheetMiz], ['head', sheetHead]] as const) {
+    const isUp = st.up[g];
+    // Nur bei Änderung schreiben: Ersetzt man den Text eines Knopfs zwischen Drücken und Loslassen,
+    // verwirft Safari den Klick (die Leiste wird jedes Bild aufgefrischt)
+    const upTxt = isUp ? 'gesetzt' : 'geborgen';
+    if (r.up.textContent !== upTxt) r.up.textContent = upTxt;
+    r.up.classList.toggle('on', isUp);
+    r.row.classList.toggle('down', !isUp);
+    const valTxt = isUp ? sheetText(g) : '–';
+    if (r.val.textContent !== valTxt) r.val.textContent = valTxt;
+    const manual = st.sheet[g] !== null;
     r.auto.classList.toggle('on', !manual);
   }
 }
@@ -1261,8 +1329,9 @@ stage.onFrame.push((t, dt) => {
         const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
         input.throttle = o.throttle; input.rudder = o.rudder;
       }
-      if (mp.sails) { sim.sheets = { head: st.sheetHead, main: st.sheetMain }; sim.jibHold = backHeld; }
+      if (mp.sails) { sim.sheets = { ...st.sheet }; sim.jibHold = backHeld; }
       lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts, mooring.attachments());
+      checkGybe();
       simTime += DT;
       acc -= DT;
     }
