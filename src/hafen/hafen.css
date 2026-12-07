@@ -15,6 +15,13 @@
 .helm-col input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; }
 .helm-col input[type=range]::-moz-range-thumb { width: 26px; height: 26px; }
 .helm-col button { flex: none; }
+#helm.with-sheets { grid-template-columns: 1fr 1fr auto; }
+.sheetcol { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
+.sheetrow { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.sheetname { width: 38px; color: var(--muted); text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
+.sheetbtn { padding: 4px 8px; font-size: 12px; }
+.sheetbtn.on { border-color: var(--acc); color: var(--text); }
+.sheetval { min-width: 112px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .bowbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .bowlbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .bowbtns { display: flex; gap: 4px; }
@@ -37,7 +44,7 @@
 @media (max-width: 900px) {
   .hafen #left, .hafen #right { display: none; }
   .hafen #hud { left: 12px; right: 12px; }
-  #helm { grid-template-columns: 1fr; gap: 6px; height: 150px; padding: 8px 14px; }
+  #helm, #helm.with-sheets { grid-template-columns: 1fr; gap: 6px; height: auto; min-height: 150px; padding: 8px 14px; }
   .hafen #hud { bottom: 172px; }
 }
 

@@ -46,8 +46,11 @@ const st = {
   paused: false,
   crew: 2,
   steering: 'rad' as Steering,
-  /** Segel gesetzt (vorerst mit Autotrimm) */
+  /** Segel gesetzt */
   sails: false,
+  /** Schoten: null = Autotrimm, sonst Schotwinkel (°) */
+  sheetHead: null as number | null,
+  sheetMain: null as number | null,
 };
 st.steering = steeringOf(st.boat);
 
@@ -444,6 +447,14 @@ function applyKeys(dt: number) {
   // Bugstrahlruder: Q Bug nach Bb, E Bug nach Stb, solange gedrückt
   const kb = mp.bowThrust > 0 ? (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0) : 0;
   if (kb || bowByKey) { input.bow = kb; bowByKey = kb !== 0; }
+  // Schoten: G/B Groß dicht/fieren, F/V Fock dicht/fieren, C Fock back (gedrückt halten)
+  if (mp.sails) {
+    const dm = (keys.has('b') ? 1 : 0) - (keys.has('g') ? 1 : 0);
+    const dh = (keys.has('v') ? 1 : 0) - (keys.has('f') ? 1 : 0);
+    if (dm || sheetHold.main) trimSheet('main', (dm || sheetHold.main) * SHEET_RATE * dt);
+    if (dh || sheetHold.head) trimSheet('head', (dh || sheetHold.head) * SHEET_RATE * dt);
+    backHeld = keys.has('c') || backBtnHeld;
+  }
   const left = keys.has('arrowleft') || keys.has('a');
   const right = keys.has('arrowright') || keys.has('d');
   if (left || right) {
@@ -583,15 +594,16 @@ const bowSel = toggle('Bugstrahlruder', !!st.boat.hull.bowThruster, (v) => {
   buildRudderControl();
   renderBoatInfo();
 }, 'Querstrahl im Bug: drückt den Bug ohne Fahrt zur Seite. Tasten Q / E.');
-const sailSel = toggle('Segel (Autotrimm)', st.sails, (v) => {
+const sailSel = toggle('Segel', st.sails, (v) => {
   st.sails = v;
+  st.sheetHead = null; st.sheetMain = null;
   applySails();
   renderBoatInfo();
   // Segel setzen: Start vor dem Hafen mit Fahrt (außer am Liegeplatz mit Leinen fest)
   const atBerth = !!harbor.tasks[st.task].startLines;
   if (v && !atBerth) restart();
-  showToast(v ? `Segel gesetzt${atBerth ? '' : ' – Start vor dem Hafen mit Fahrt'}. Getrimmt wird automatisch, gesteuert mit dem Ruder.` : 'Segel geborgen', 'info');
-}, 'Vorschau: Segel gesetzt, Schoten trimmt die Crew automatisch. Krängung, Segelkräfte und Segelform kommen aus der Segelplan-Rechnung.');
+  showToast(v ? `Segel gesetzt${atBerth ? '' : ' – Start vor dem Hafen mit Fahrt'}. Die Crew trimmt, die Schoten kannst du unten selbst übernehmen.` : 'Segel geborgen', 'info');
+}, 'Segel setzen: Die Crew trimmt die Schoten, bis du sie unten selbst bedienst. Krängung, Segelkräfte und Segelform kommen aus der Segelplan-Rechnung.');
 sailSel.root.hidden = !!st.boat.motor;
 const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
 // Lektionen: Auswahlliste links (nach Thema gruppiert), Karte mit Schritten oben in der Mitte
@@ -978,6 +990,60 @@ midBtn.addEventListener('click', () => { takeOver(); input.rudder = 0; helm.rudd
 buildRudderControl();
 helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), rudderCol);
 
+// Schoten (nur unter Segeln): dichtholen/fieren gedrückt halten, „auto“ gibt sie an die Crew zurück
+const SHEET_RATE = 14; // °/s
+let backHeld = false, backBtnHeld = false;
+type SheetGroup = 'head' | 'main';
+function trimSheet(g: SheetGroup, d: number) {
+  takeOver();
+  const cur = (g === 'head' ? st.sheetHead : st.sheetMain) ?? lastForces?.sail?.[g]?.sheet ?? 25;
+  const v = Math.max(g === 'head' ? 4 : 0, Math.min(g === 'head' ? 90 : 88, Math.max(0, cur) + d));
+  if (g === 'head') st.sheetHead = v; else st.sheetMain = v;
+}
+const sheetBtn = (label: string, title: string, on: () => void, off: () => void) => {
+  const b = el('button', { type: 'button', class: 'ghost sheetbtn', title }, label);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); takeOver(); on(); b.classList.add('on'); b.setPointerCapture(e.pointerId); });
+  const up = () => { off(); b.classList.remove('on'); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  return b;
+};
+const sheetHold: Record<SheetGroup, number> = { head: 0, main: 0 };
+function sheetRow(g: SheetGroup, name: string, keysTxt: string) {
+  const val = el('span', { class: 'sheetval' }, 'auto');
+  const auto = el('button', { type: 'button', class: 'chip' }, 'auto');
+  auto.title = 'Die Crew trimmt die Schot nach dem Wind';
+  auto.addEventListener('click', () => { if (g === 'head') st.sheetHead = null; else st.sheetMain = null; });
+  const row = el('div', { class: 'sheetrow' }, el('span', { class: 'sheetname' }, name),
+    sheetBtn('dicht', `${name} dichtholen (${keysTxt.split('/')[0]})`, () => { sheetHold[g] = -1; }, () => { sheetHold[g] = 0; }),
+    sheetBtn('fieren', `${name} fieren (${keysTxt.split('/')[1]})`, () => { sheetHold[g] = 1; }, () => { sheetHold[g] = 0; }),
+    auto, val);
+  return { row, val, auto };
+}
+const sheetMain = sheetRow('main', 'Groß', 'G/B');
+const sheetHead = sheetRow('head', 'Fock', 'F/V');
+const backBtn = sheetBtn('halten', 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum (Taste C, gedrückt halten)', () => { backBtnHeld = true; }, () => { backBtnHeld = false; });
+sheetHead.row.insertBefore(backBtn, sheetHead.auto);
+const sheetCol = el('div', { class: 'helm-col sheetcol' }, sheetMain.row, sheetHead.row);
+helmEl.append(sheetCol);
+function sheetText(g: SheetGroup): string {
+  const f = lastForces?.sail?.[g];
+  if (!f) return '–';
+  const manual = g === 'head' ? st.sheetHead !== null || backHeld : st.sheetMain !== null;
+  const state = f.sheet < 0 ? 'back' : f.luff > 0.35 ? 'killt' : f.sep > 0.3 ? 'zu dicht' : 'steht';
+  return `${f.sheet < 0 ? '' : Math.round(f.sheet) + '° · '}${state}${manual ? '' : ' (auto)'}`;
+}
+function renderSheets() {
+  const on = !!mp.sails;
+  sheetCol.hidden = !on;
+  helmEl.classList.toggle('with-sheets', on);
+  if (!on) return;
+  for (const [g, r] of [['main', sheetMain], ['head', sheetHead]] as const) {
+    r.val.textContent = sheetText(g);
+    const manual = g === 'head' ? st.sheetHead !== null : st.sheetMain !== null;
+    r.auto.classList.toggle('on', !manual);
+  }
+}
+
 function gearText(v: number) { return Math.abs(v) < 0.04 ? 'Neutral' : `${v > 0 ? 'voraus' : 'zurück'} ${Math.round(Math.abs(v) * 100)} %`; }
 function rudderText(v: number) { return Math.abs(v) < 0.5 ? 'mittschiffs' : `${Math.abs(Math.round(v))}° ${v > 0 ? 'Bb' : 'Stb'}`; }
 function bft(kn: number) { const lim = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64]; let i = 0; while (i < lim.length && kn >= lim[i]) i++; return i; }
@@ -1092,6 +1158,7 @@ function renderHud() {
   }
   drawWindRose(env);
   drawWindGauge(env);
+  renderSheets();
   renderMooringUI();
 }
 
@@ -1194,6 +1261,7 @@ stage.onFrame.push((t, dt) => {
         const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
         input.throttle = o.throttle; input.rudder = o.rudder;
       }
+      if (mp.sails) { sim.sheets = { head: st.sheetHead, main: st.sheetMain }; sim.jibHold = backHeld; }
       lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts, mooring.attachments());
       simTime += DT;
       acc -= DT;

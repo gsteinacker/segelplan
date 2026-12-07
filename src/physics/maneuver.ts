@@ -1,7 +1,7 @@
 import type { BoatPreset, PropType } from '../model/types';
 import { buildHydro, G, propDiameter, resistance, rightingMoment, RHO_W, type HydroModel } from './hydro';
 import { windAtHeight } from './aero';
-import type { SailForce, SailModel } from './sailForces';
+import type { SailForce, SailModel, SheetSet } from './sailForces';
 
 // Manövriermodell: ebene Bewegung mit drei Freiheitsgraden (Längs-, Querfahrt, Gieren),
 // zeitlich integriert. Anders als die VPP des Segelplans gibt es hier kein Gleichgewicht,
@@ -25,6 +25,12 @@ export interface ManeuverState {
   bow?: number;
   /** Krängung (rad), positiv = nach Backbord; nur unter Segeln */
   heel?: number;
+  /** Schoten (fehlt: Autotrimm); back wird hier aus der Seite der Fock bestimmt */
+  sheets?: SheetSet;
+  /** Seite, auf der die Fock steht (1 = Backbord, −1 = Steuerbord); in Luv steht sie back */
+  jibSide?: 1 | -1;
+  /** Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite (auch durch die Wende) */
+  jibHold?: boolean;
 }
 
 export interface ManeuverInput {
@@ -400,7 +406,9 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   let sail: SailForce | null = null;
   if (p.sails && env.windSpeed > 0.05) {
     const rel = Math.atan2(Math.sin(env.windFrom - s.psi), Math.cos(env.windFrom - s.psi)); // > 0: Wind von Backbord
-    sail = p.sails.at(-rel, env.windSpeed, s.u, heel);
+    const lee: 1 | -1 = rel <= 0 ? 1 : -1; // Wind von Stb → Lee ist Backbord
+    const back = (s.jibSide ?? lee) !== lee;
+    sail = p.sails.at(-rel, env.windSpeed, s.u, heel, { head: s.sheets?.head ?? null, main: s.sheets?.main ?? null, back });
     X += sail.X; Y += sail.Y; N += sail.N;
   }
 
@@ -592,6 +600,12 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   const f = forces(p, s, env, obstacles, contacts, lines);
   // Krängung: folgt dem Gleichgewicht aus Krängungsmoment und aufrichtendem Moment (quasistatisch, gedämpft)
   if (p.sails) {
+    // Fock: Die Crew nimmt sie erst rüber, wenn der Bug JIB_OVER durch den Wind ist (bis dahin steht sie
+    // back und drückt den Bug herum); vor dem Wind (Halse) sofort. Mit jibHold bleibt sie, wo sie ist.
+    const rel = Math.atan2(Math.sin(env.windFrom - s.psi), Math.cos(env.windFrom - s.psi));
+    const lee: 1 | -1 = rel <= 0 ? 1 : -1;
+    if (s.jibSide === undefined) s.jibSide = lee;
+    else if (s.jibSide !== lee && !s.jibHold && Math.abs(rel) > JIB_OVER) s.jibSide = lee;
     const target = heelFor(p, f.sail?.heel ?? 0);
     s.heel = (s.heel ?? 0) + (target - (s.heel ?? 0)) * Math.min(1, dt / HEEL_TAU);
   } else if (s.heel) s.heel *= 1 - Math.min(1, dt / HEEL_TAU);
@@ -616,6 +630,8 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
 
 const HEEL_TAU = 1.2; // s
 const MUNK_KEEL = 0.4;
+/** so weit (rad) muss der Bug durch den Wind sein, bevor die Crew die Fock rübernimmt */
+const JIB_OVER = (35 * Math.PI) / 180;
 /** Langkiel unter Segeln: Ruder als Klappe am Kiel (Auftriebsanstieg gegenüber dem freien Blatt) */
 const FLAP_GAIN = 1.6;
 /** Krängung (rad, mit Vorzeichen), bei der das aufrichtende Moment dem Krängungsmoment M gleich ist */

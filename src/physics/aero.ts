@@ -355,6 +355,7 @@ export function computeAero(inp: AeroInput): AeroResult {
       if (cl < 0.05 && aGeo < 12) luff = 1;
       if (aGeo < -3) luff = 1;                       // von Lee angeströmt: backstehen/killen
       luff *= 1 - smoothstep(18, 30, aGeo);          // quer zum Wind kann nichts killen
+      if (s.flog) luff = 1;                        // Schot los: weht aus
       raw.push({ F, A, c: [cx, cy, cz], vMid, w, U, q, cl, alphaEff, sep: Math.max(sepLE, sepTE, smoothstep(28, 45, aGeo)), luff, nLee, camp, base, awa: (Math.atan2(-wv[2], -wv[0]) * 180) / Math.PI });
     }
     // Glättung über benachbarte Streifen (Ablösung breitet sich aus, Kopfstreifen numerisch unruhig)

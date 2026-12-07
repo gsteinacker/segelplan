@@ -260,11 +260,24 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     for (; t < 90 && s.u > 0.3 * KN; t += dt) { const e = wrap(windFrom - s.psi); step(p, s, { throttle: 0, rudder: Math.abs(e) > 0.3 ? -RUDDER_MAX : Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, 2.5 * e - 6 * s.r)) }, env, [], dt); }
     const L = Math.hypot(s.x - x0, s.y - y0) / b.hull.loa;
     report(`Segeln ${b.name}: Aufschießer`, L > 1.5 && L < 5, `${L.toFixed(1)} Bootslängen in ${t.toFixed(0)} s (1,5–5)`);
-    // Wende am Wind (Langkiel: OFFEN – kommt mit dem Ruder allein nicht durch den Wind, siehe maneuver.ts)
-    if (b.hull.keel !== 'langkiel') {
+    // Wende am Wind: Die Crew lässt die Fock back stehen, bis der Bug herum ist (Langkiel braucht das)
+    {
+      const lim = b.hull.keel === 'langkiel' ? 30 : 20;
       const w = settle(50); let tt = 0, through = false;
       for (; tt < 40 && !through; tt += dt) { step(p, w, { throttle: 0, rudder: -RUDDER_MAX }, env, [], dt); through = wrap(w.psi - windFrom) < -40 * D; }
-      report(`Segeln ${b.name}: Wende`, through && tt < 20, through ? `durch den Wind in ${tt.toFixed(0)} s` : 'nicht durch den Wind');
+      report(`Segeln ${b.name}: Wende`, through && tt < lim, through ? `durch den Wind in ${tt.toFixed(0)} s (< ${lim} s)` : 'nicht durch den Wind');
+    }
+    // Schoten von Hand bei halbem Wind: Groß ganz los killt, ohne Fock segelt das Boot weiter, alles los: Stillstand
+    {
+      const run = (sheets: { head: number | null; main: number | null }) => {
+        const s = initialState(0, 0, windFrom + 90 * D); s.u = 2.5; s.sheets = sheets;
+        let f = step(p, s, { throttle: 0, rudder: 0 }, env, [], dt);
+        for (let t = 0; t < 60; t += dt) f = step(p, s, { throttle: 0, rudder: hold(s, 90) }, env, [], dt);
+        return { kn: s.u / KN, mainLuff: f.sail?.main?.luff ?? 0 };
+      };
+      const auto = settle(90).u / KN, noMain = run({ head: null, main: 88 }), noJib = run({ head: 90, main: null }), none = run({ head: 90, main: 88 });
+      report(`Segeln ${b.name}: Schoten von Hand`, noMain.mainLuff > 0.8 && noJib.kn > 0.6 * auto && noJib.kn < auto && none.kn < 0.3 * auto,
+        `auto ${auto.toFixed(1)} kn, Groß los ${noMain.kn.toFixed(1)} kn (killt ${Math.round(noMain.mainLuff * 100)} %), Fock los ${noJib.kn.toFixed(1)} kn, alles los ${none.kn.toFixed(1)} kn`);
     }
   }
 }

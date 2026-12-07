@@ -30,6 +30,8 @@ export interface SailGeom {
   headChord: number;
   roach: number;        // zusätzliche Sehne in halber Höhe (Anteil footChord)
   trim: SailTrim;
+  /** Schot ganz los: Das Segel weht aus und killt (nur Hafen-Simulation) */
+  flog?: boolean;
   cloth: ClothType;
   furl: number;         // eingerollter Anteil (Rollfock)
   onMast: boolean;      // Vorliek am Mast (Mastverwirbelung)
