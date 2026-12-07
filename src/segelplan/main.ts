@@ -20,6 +20,7 @@ import { bars, drawPolar, drawStability } from '../ui/charts';
 import { makeInsights } from '../ui/insights';
 import { Cockpit } from '../ui/cockpit';
 import { LESSONS, type AppApi, type Lesson, type LessonVariant } from '../ui/lessons';
+import { siteNav } from '../ui/siteNav';
 
 // ---------------------------------------------------------------------------------
 // Zustand
@@ -1135,9 +1136,10 @@ const cinemaBtn = el('button', { type: 'button', class: 'tb-toggle cinema-btn', 
 cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
 // Wechsel in die Manövriersimulation mit demselben Boot
-const hafenLink = el('a', { class: 'tb-toggle applink', href: './hafen.html', title: 'An- und Ablegen mit diesem Boot' }, '⚓', el('span', { class: 'cinema-lbl' }, ' Hafen'));
+const hafenLink = el('a', { class: 'tb-toggle applink', href: './hafen.html', title: 'An- und Ablegen mit diesem Boot' }, '⚓', el('span', { class: 'cinema-lbl' }, ' Hafenkino'));
 hafenLink.addEventListener('click', () => { hafenLink.setAttribute('href', `./hafen.html?boot=${state.boat.id}`); });
 topbar.append(hafenLink);
+{ const nav = siteNav('segelplan', () => state.boat.id); if (nav) topbar.prepend(nav); }
 topbar.append(el('a', { class: 'tb-toggle applink', href: './hilfe.html#segelplan', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
 window.addEventListener('keydown', (e) => {
   const tg = (e.target as HTMLElement).tagName;

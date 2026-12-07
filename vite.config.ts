@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
-// Drei Seiten: Segelplan (index.html), Hafen (hafen.html) und die Tastenhilfe (hilfe.html). Gemeinsamer Code (Boote, Rumpf,
+// Drei Seiten: Segelplan (index.html), Hafenkino (hafen.html) und die Tastenhilfe (hilfe.html). Gemeinsamer Code (Boote, Rumpf,
 // Hydrodynamik, Szene) landet automatisch in geteilten Chunks.
 export default defineConfig({
   build: {

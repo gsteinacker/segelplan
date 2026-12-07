@@ -478,3 +478,23 @@ body.compact.side-sheet #tabbar .badge { top: 4px; }
 
 a.applink { text-decoration: none; display: inline-flex; align-items: center; }
 .intro-card a { color: var(--acc); }
+
+/* Navigation der Auguste-Webseite (nur unter /segelplan/ ausgeliefert, siehe ui/siteNav.ts) */
+.sitenav { position: relative; flex: none; }
+.sitenav-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 10px;
+  background: transparent; border: 1px solid var(--line, rgba(140, 190, 240, 0.16)); color: inherit; cursor: pointer; font: inherit; }
+.sitenav-btn:hover, .sitenav.open .sitenav-btn { background: rgba(51, 225, 255, 0.1); }
+.sitenav-name { display: flex; flex-direction: column; line-height: 1.05; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; text-align: left; }
+.sitenav-icon { font-size: 15px; opacity: 0.85; }
+.sitenav-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 190px; z-index: 50; display: flex; flex-direction: column;
+  padding: 6px; border-radius: 12px; background: rgba(10, 26, 42, 0.97); border: 1px solid rgba(140, 190, 240, 0.2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); backdrop-filter: blur(10px); }
+.sitenav-menu[hidden] { display: none; }
+.sitenav-menu a { color: inherit; text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+.sitenav-menu a:hover { background: rgba(51, 225, 255, 0.12); }
+.sitenav-menu a.current { color: var(--acc, #33e1ff); }
+.sitenav-menu hr { border: 0; border-top: 1px solid rgba(140, 190, 240, 0.16); margin: 6px 4px; }
+@media (max-width: 1350px) { .sitenav-name { display: none; } }
+body.compact .sitenav-btn { height: 32px; padding: 0 9px; }
+/* offenes Menü über Panels und Anzeigen legen (die Kopfleiste ist sonst auf einer Ebene mit ihnen) */
+#topbar:has(.sitenav.open) { z-index: 60; }

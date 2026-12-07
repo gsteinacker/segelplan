@@ -1,4 +1,4 @@
-// Hafenpläne aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL) für die Hafen-Simulation.
+// Hafenpläne aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL) für das Hafenkino.
 // Liest die OSM-Rohdaten (Overpass, zwischengespeichert in .cache/osm/), rechnet sie in lokale Meter um
 // (x Osten, y Norden, Ursprung in der Mitte des Ausschnitts) und schreibt src/hafen/plans/<id>.json:
 //   land     Landflächen aus der Küstenlinie (am Ausschnitt geschlossen)

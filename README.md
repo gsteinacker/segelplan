@@ -7,7 +7,7 @@ verstellen lassen.
 
 Live: <https://auguste-von-orust.de/segelplan/>
 
-Dazu gehört **Hafen** (`hafen.html`): An- und Ablegen und Manövrieren unter Motor mit denselben
+Dazu gehört **Hafenkino** (`hafen.html`): An- und Ablegen und Manövrieren unter Motor mit denselben
 Booten – längsseits an den Kai, in die Box zwischen Dalben, ins Päckchen, an die Mooringboje,
 Ablegen aus einer Lücke, freies Fahren. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
 Pinne oder Rad. Neben den Segelbooten gibt es einen Motorkreuzer (34 ft, Verdränger mit Flybridge), und jedes
@@ -55,7 +55,7 @@ Lateralplan an die Törnberichte kalibriert (`npm test` prüft das). Die *Vindö
 denselben Rumpf (≈ 6,6 t) und das Rigg nach [Keel Index](https://www.keelindex.com/boat/vindo-50);
 die übrigen Boote sind Richtwerte bzw. generische Beispiele.
 
-### Hafen (Manövriermodell, `src/physics/maneuver.ts`)
+### Hafenkino (Manövriermodell, `src/physics/maneuver.ts`)
 
 - Ebene Bewegung mit drei Freiheitsgraden (Längs-, Querfahrt, Gieren) in festen Zeitschritten,
   mit mitbewegtem Wasser (hydrodynamische Massen) und Munk-Moment.

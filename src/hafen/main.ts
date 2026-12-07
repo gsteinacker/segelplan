@@ -21,8 +21,9 @@ import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
 import { HARBOR_LESSONS, LESSON_TAGS, type HarborLesson, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
+import { siteNav } from '../ui/siteNav';
 
-// Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
+// Hafenkino: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
 const DT = 1 / 120;
 const deg = (r: number) => (r * 180) / Math.PI;
@@ -592,9 +593,10 @@ function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '�
 const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵', el('span', { class: 'tb-lbl' }, ' Segelplan'));
 toSegelplan.addEventListener('click', () => { toSegelplan.setAttribute('href', `./?boot=${st.boat.id}`); });
 topbar.append(
-  el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafen'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
+  el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
   camSeg.root, el('div', { class: 'grow' }), soundBtn, helpBtn, pauseBtn, toSegelplan,
 );
+{ const nav = siteNav('hafen', () => st.boat.id); if (nav) topbar.prepend(nav); }
 
 // Linkes Panel: Boot, Aufgabe, Wind, Strom
 const left = document.getElementById('left')!;
