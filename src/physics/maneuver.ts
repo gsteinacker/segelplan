@@ -1,6 +1,7 @@
 import type { BoatPreset, PropType } from '../model/types';
-import { buildHydro, G, propDiameter, resistance, RHO_W, type HydroModel } from './hydro';
+import { buildHydro, G, propDiameter, resistance, rightingMoment, RHO_W, type HydroModel } from './hydro';
 import { windAtHeight } from './aero';
+import type { SailForce, SailModel } from './sailForces';
 
 // Manövriermodell: ebene Bewegung mit drei Freiheitsgraden (Längs-, Querfahrt, Gieren),
 // zeitlich integriert. Anders als die VPP des Segelplans gibt es hier kein Gleichgewicht,
@@ -22,6 +23,8 @@ export interface ManeuverState {
   rudder: number;
   /** Bugstrahlruder −1 … 1 (positiv = Bug nach Backbord), läuft kurz an */
   bow?: number;
+  /** Krängung (rad), positiv = nach Backbord; nur unter Segeln */
+  heel?: number;
 }
 
 export interface ManeuverInput {
@@ -49,6 +52,8 @@ export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai
 export interface ManeuverParams {
   boat: BoatPreset;
   mass: number; mx: number; my: number; iz: number; jz: number;
+  /** mitbewegtes Wasser quer nur vom Rumpf (ohne Kiel), für das Munk-Moment */
+  myHull: number;
   loa: number; lwl: number; beam: number;
   hm: HydroModel;
   // Lateralplan als Streifen entlang x: Mitte, Breite, Tiefe
@@ -81,6 +86,8 @@ export interface ManeuverParams {
   enginePower: number; // W
   /** Windangriffsflächen über Wasser (m²) und Lage des Lateraldruckpunkts (x, m) */
   windAreaFront: number; windAreaSide: number; windX: number;
+  /** Segel gesetzt (Autotrimm): Segelkräfte; null = Segel geborgen */
+  sails: SailModel | null;
   /** mittlere Höhe der Windfläche ×2 (m): bis dahin muss ein Hindernis reichen, um das Boot ganz abzudecken */
   windH: number;
   /** Umriss in der Wasserlinie (bootsfest) für Berührungen */
@@ -128,13 +135,14 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   // Mitbewegtes Wasser nach Streifentheorie: je Meter Länge ρ·π·T²/2 (Platte der Tiefe T an der
   // Oberfläche), T = Tiefe von Rumpf bzw. Kiel an der Stelle. Ein Langkiel schiebt quer ein
   // Vielfaches seiner eigenen Masse Wasser mit – deshalb reagiert er so träge auf Böen.
-  let my = 0, jz = 0;
+  let my = 0, jz = 0, myHull = 0;
   for (const st of strips) {
     const inKeel = Math.abs(st.x - hm.xClrGeom) < keelChord / 2;
     const T = inKeel ? Math.max(st.depth, h.draft * 0.95) : st.depth;
     const mPer = (RHO_W * Math.PI * T * T) / 2;
     my += mPer * st.dx;
     jz += mPer * st.dx * st.x * st.x;
+    myHull += ((RHO_W * Math.PI * st.depth * st.depth) / 2) * st.dx;
   }
   const mx = 0.05 * mass;
 
@@ -202,7 +210,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   for (let i = M; i >= 0; i--) outline.push([outline[i][0], -outline[i][1]]);
 
   return {
-    boat: b, mass, mx, my, iz, jz, loa: h.loa, lwl: h.lwl, beam: h.beam, hm, strips,
+    boat: b, mass, mx, my, myHull, iz, jz, loa: h.loa, lwl: h.lwl, beam: h.beam, hm, strips,
     keelArea: Math.max(0.2, keelOnly), keelX: hm.xClrGeom, keelClAlpha: hm.clAlpha, keelSegs,
     // Langkiel: Das Ruder hängt als Klappe an der Kielhinterkante. Es wirkt wie eine Wölbklappe des
     // ganzen, sehr gedrungenen Lateralplans – Auftriebsanstieg dessen geringer Streckung, nicht der des
@@ -224,6 +232,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
     // Motorboote haben Propeller mit mehr Steigung (für Rumpfgeschwindigkeit und etwas darüber)
     pitchSpeed: (mo ? 1.5 : 1.25) * hm.hullSpeed, enginePower: P,
     windAreaFront, windAreaSide, windX, windH, outline,
+    sails: null,
   };
 }
 
@@ -257,6 +266,8 @@ export interface Forces {
   thrust: number; walk: number; rudderY: number; windY: number; contact: number;
   /** Querkraft des Bugstrahlruders (N) */
   bow: number;
+  /** Segelkraft (bootsfest) und Krängungsmoment, null ohne Segel */
+  sail: SailForce | null;
   /** Summe der Leinenkräfte (Betrag) */
   lines: number;
   /** Last auf dem Grund (N), 0 = frei */
@@ -274,14 +285,6 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   const u = s.u - cu, v = s.v - cv, r = s.r;
   let X = 0, Y = 0, N = 0;
 
-  // Längswiderstand aus dem Rumpfmodell des Segelplans (achteraus ungünstiger)
-  const sp0 = Math.abs(u);
-  if (sp0 > 1e-3) {
-    const res = resistance(p.boat, p.hm, sp0, 0, 0, 0);
-    const R = (res.rf + res.rr) * (u < 0 ? 1.4 : 1);
-    X -= Math.sign(u) * R;
-  }
-
   // Rumpf-Querströmung, streifenweise
   for (const st of p.strips) {
     const vl = v + r * st.x;
@@ -290,13 +293,31 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     Y += f; N += f * st.x;
   }
 
-  // Kiel als Tragfläche, abschnittsweise mit örtlicher Anströmung
+  // Kiel als Tragfläche, abschnittsweise mit örtlicher Anströmung; gekrängt wirkt nur die Projektion
+  const heel = s.heel ?? 0, ch = Math.cos(heel);
+  let keelY = 0;
   for (const k of p.keelSegs) {
     const vl = v + r * k.x;
     const q = 0.5 * RHO_W * (u * u + vl * vl);
     const a = Math.atan2(vl, Math.abs(u) + 1e-6);
-    const f = -q * p.keelArea * k.frac * normalCoeff(a, p.keelClAlpha, u < 0);
-    Y += f; N += f * k.x;
+    const f = -q * p.keelArea * k.frac * normalCoeff(a, p.keelClAlpha, u < 0) * ch;
+    Y += f; N += f * k.x; keelY += f;
+  }
+
+  // Längswiderstand aus dem Rumpfmodell des Segelplans (achteraus ungünstiger). Unter Segeln wie im
+  // Segelplan zusätzlich induzierter Widerstand des Kiels, Krängungswiderstand und – Maschine aus –
+  // der mitgeschleppte Propeller. (Beim Manövrieren unter Motor bleibt es vorerst beim Rumpfwiderstand.)
+  const sp0 = Math.abs(u);
+  if (sp0 > 1e-3) {
+    if (p.sails) {
+      const res = resistance(p.boat, p.hm, sp0, Math.abs(keelY), Math.abs(heel) * 180 / Math.PI, 0);
+      const R = (res.rf + res.rr + res.rh + res.ri + (Math.abs(s.throttle) < 0.02 ? res.rProp : 0)) * (u < 0 ? 1.4 : 1);
+      X -= Math.sign(u) * R;
+    } else {
+      const res = resistance(p.boat, p.hm, sp0, 0, 0, 0);
+      const R = (res.rf + res.rr) * (u < 0 ? 1.4 : 1);
+      X -= Math.sign(u) * R;
+    }
   }
 
   N -= (p.yawDamp * r) / (1 + (u * u) / 0.36); // vor allem bei wenig Fahrt; mit Fahrt übernimmt die Kielumströmung
@@ -330,15 +351,18 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   {
     const vl = v + r * p.rudderX;
     const slip2 = thrust > 0 ? (8 * thrust) / (RHO_W * Math.PI * p.propD * p.propD) : 0;
+    const flap = !!p.sails && p.boat.hull.keel === 'langkiel' && Math.abs(s.throttle) < 0.02;
     // freier Teil: normale Anströmung; Strahlteil: Schraubenstrahl (auch bei leichter Fahrt achteraus)
     for (const inSlip of [false, true]) {
       const frac = inSlip ? p.rudderInSlip : 1 - p.rudderInSlip;
-      const ur = u > 0 ? u * (1 - p.rudderWake) : u; // Nachstrom nur voraus: achteraus liegt das Ruder vorn
+      // Nachstrom nur voraus: achteraus liegt das Ruder vorn. Unter Segeln (ohne Schraubenstrahl) wirkt das
+      // Ruder am Langkiel als Klappe der Kielflosse: Es wölbt den ganzen Kiel und hat volle Anströmung.
+      const ur = u > 0 ? u * (1 - (flap ? 0 : p.rudderWake)) : u;
       const ux = inSlip && slip2 > 0 ? Math.sqrt(Math.max(0, Math.sign(ur) * ur * ur + slip2)) : ur;
       const q = 0.5 * RHO_W * (ux * ux + vl * vl);
       // Anströmwinkel relativ zum Ruderblatt; achteraus wirkt das Ruder mit vertauschter Kante
       const a = Math.atan2(vl, Math.abs(ux) + 1e-6) + (ux >= 0 ? s.rudder : -s.rudder);
-      let n = -q * p.rudderArea * frac * normalCoeff(a, p.rudderClAlpha, ux < 0);
+      let n = -q * p.rudderArea * frac * normalCoeff(a, p.rudderClAlpha * (flap ? FLAP_GAIN : 1), ux < 0);
       // Im Strahl kann das Ruder nicht mehr Kraft erzeugen als der Strahl Impuls hat
       if (inSlip && slip2 > 0) {
         const cap = p.jetEff * thrust * Math.abs(Math.sin(a)) + 0.5 * RHO_W * ur * ur * p.rudderArea * frac * 1.2;
@@ -356,8 +380,9 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   }
 
   // Wind: scheinbarer Wind aus wahrem Wind minus Bootsgeschwindigkeit über Grund
+  // (unter Segeln rechnet die Segelkraft den Windwiderstand von Rumpf und Rigg mit)
   let windY = 0;
-  if (env.windSpeed > 0.05) {
+  if (env.windSpeed > 0.05 && !p.sails) {
     const wx = -env.windSpeed * Math.cos(env.windFrom), wy = -env.windSpeed * Math.sin(env.windFrom);
     const au = wx * cp + wy * sp - s.u;
     const av = -wx * sp + wy * cp - s.v;
@@ -369,6 +394,14 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     // Druckpunkt wandert: vorlich einfallend nach vorn, achterlich nach achtern
     const xce = p.windX + 0.12 * p.loa * Math.cos(g) * -1;
     X += fx; Y += windY; N += windY * xce;
+  }
+
+  // Segel (Autotrimm): wahrer Wind relativ zur Bootsachse, Fahrt voraus über Grund
+  let sail: SailForce | null = null;
+  if (p.sails && env.windSpeed > 0.05) {
+    const rel = Math.atan2(Math.sin(env.windFrom - s.psi), Math.cos(env.windFrom - s.psi)); // > 0: Wind von Backbord
+    sail = p.sails.at(-rel, env.windSpeed, s.u, heel);
+    X += sail.X; Y += sail.Y; N += sail.N;
   }
 
   // Berührung mit Hindernissen: Fender als weiche Feder mit Dämpfung
@@ -479,7 +512,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     }
   }
 
-  return { X, Y, N, thrust, walk, rudderY, windY, bow: bowY, contact, lines: lineSum, ground };
+  return { X, Y, N, thrust, walk, rudderY, windY, bow: bowY, sail, contact, lines: lineSum, ground };
 }
 
 /** Eindringtiefe eines Punkts in ein Hindernis und Normale (aus dem Hindernis heraus) */
@@ -557,19 +590,42 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   s.bow = (s.bow ?? 0) + (bw - (s.bow ?? 0)) * Math.min(1, dt / 0.25);
 
   const f = forces(p, s, env, obstacles, contacts, lines);
+  // Krängung: folgt dem Gleichgewicht aus Krängungsmoment und aufrichtendem Moment (quasistatisch, gedämpft)
+  if (p.sails) {
+    const target = heelFor(p, f.sail?.heel ?? 0);
+    s.heel = (s.heel ?? 0) + (target - (s.heel ?? 0)) * Math.min(1, dt / HEEL_TAU);
+  } else if (s.heel) s.heel *= 1 - Math.min(1, dt / HEEL_TAU);
   const m = p.mass;
   // Bewegungsgleichungen mit mitbewegtem Wasser (inkl. Munk-Moment)
   const du = (f.X + (m + p.my) * s.v * s.r) / (m + p.mx);
   const dv = (f.Y - (m + p.mx) * s.u * s.r) / (m + p.my);
   // Munk-Moment: in idealer Strömung (my − mx)·u·v; die Ablösung am Heck nimmt ihm real etwa
   // die Hälfte (Schiffsmanöver-Messungen), sonst drehen Boote mit großem Lateralplan zu eng.
-  const drr = (f.N - 0.5 * (p.my - p.mx) * s.u * s.v) / (p.iz + p.jz);
+  // Unter Segeln zählt das vom Kiel mitbewegte Wasser nur zu MUNK_KEEL: Die Querkraft des Kiels rechnet
+  // schon das Tragflächenmodell – voll gezählt wäre ein Langkiel am Wind doppelt luvgierig und käme nicht
+  // auf Fahrt (an der Polare des Segelplans abgestimmt). Unter Motor bleibt es vorerst beim vollen Wert,
+  // an dem Drehkreise und Vorführungen abgestimmt sind. OFFEN: beides in ein Modell bringen.
+  const drr = (f.N - 0.5 * (p.myHull + (p.sails ? MUNK_KEEL : 1) * (p.my - p.myHull) - p.mx) * s.u * s.v) / (p.iz + p.jz);
   s.u += du * dt; s.v += dv * dt; s.r += drr * dt;
   const cp = Math.cos(s.psi), sp = Math.sin(s.psi);
   s.x += (s.u * cp - s.v * sp) * dt;
   s.y += (s.u * sp + s.v * cp) * dt;
   s.psi += s.r * dt;
   return f;
+}
+
+const HEEL_TAU = 1.2; // s
+const MUNK_KEEL = 0.4;
+/** Langkiel unter Segeln: Ruder als Klappe am Kiel (Auftriebsanstieg gegenüber dem freien Blatt) */
+const FLAP_GAIN = 1.6;
+/** Krängung (rad, mit Vorzeichen), bei der das aufrichtende Moment dem Krängungsmoment M gleich ist */
+function heelFor(p: ManeuverParams, M: number): number {
+  const a = Math.abs(M);
+  if (a < 1) return 0;
+  let lo = 0, hi = 80;
+  if (rightingMoment(p.boat, p.hm, hi, 0) < a) return Math.sign(M) * (hi * Math.PI) / 180;
+  for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (rightingMoment(p.boat, p.hm, mid, 0) < a) lo = mid; else hi = mid; }
+  return (Math.sign(M) * ((lo + hi) / 2) * Math.PI) / 180;
 }
 
 export function initialState(x = 0, y = 0, psi = 0): ManeuverState {

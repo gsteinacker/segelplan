@@ -5,6 +5,7 @@ import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset } from '../model/types';
 import { buildManeuverParams, KN, RUDDER_MAX, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
+import { buildSailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
 import { buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup } from '../view/rigView';
@@ -45,10 +46,14 @@ const st = {
   paused: false,
   crew: 2,
   steering: 'rad' as Steering,
+  /** Segel gesetzt (vorerst mit Autotrimm, Segel noch nicht gezeichnet) */
+  sails: false,
 };
 st.steering = steeringOf(st.boat);
 
 let mp: ManeuverParams = buildManeuverParams(st.boat);
+/** Segelmodell an die Manöverparameter hängen bzw. abnehmen (Motorboote haben keine Segel) */
+function applySails() { mp.sails = st.sails && !st.boat.motor ? buildSailModel(st.boat) : null; }
 function makeHarbor(): Harbor {
   const plan = PLANS.find((p) => p.id === st.harbor);
   return plan ? buildPlanHarbor(st.boat, plan) : buildHarbor(st.boat);
@@ -203,6 +208,8 @@ const demo = { on: false, speed: 1, mem: {} as Record<string, any> };
 const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', boje: 'boje', ablegen: 'vorspring' };
 
 function startLesson(l: HarborLesson, showMe = false) {
+  // Lektionen und Vorführungen sind für Motorfahrt gebaut
+  if (st.sails) { st.sails = false; sailSel.set(false); applySails(); }
   // Lektionen spielen im Übungshafen
   if (st.harbor !== 'uebung') { setHarbor('uebung'); harborSel.set('uebung'); }
   demo.on = showMe && !!PILOTS[l.id];
@@ -258,9 +265,48 @@ function updateLesson(dt: number) {
   }
 }
 
+/**
+ * Start unter Segeln: Aus dem Stand in der Hafeneinfahrt kommt kein Segelboot zurecht. Also vom
+ * Startpunkt rückwärts (gegen den Startkurs, meist aus dem Hafen hinaus) ins freie Wasser, Kurs mit
+ * Wind von der Seite (60–130°) möglichst nahe am Startkurs, und mit Fahrt.
+ */
+function sailStart(start: ManeuverState): ManeuverState {
+  const L = st.boat.hull.loa, need = st.boat.hull.draft + 0.6;
+  const b = harbor.bounds;
+  const free = (x: number, y: number) => x > b.x0 + L && x < b.x1 - L && y > b.y0 + L && y < b.y1 - L && isWater(x, y)
+    && (!harbor.depth || depthAt(harbor.depth, x, y) >= need);
+  // Rumpf breit genug frei: Mitte und beide Seiten
+  const clear = (x: number, y: number, psi: number) => {
+    const ox = -Math.sin(psi) * st.boat.hull.beam, oy = Math.cos(psi) * st.boat.hull.beam;
+    return free(x, y) && free(x + ox, y + oy) && free(x - ox, y - oy);
+  };
+  const bx = -Math.cos(start.psi), by = -Math.sin(start.psi);
+  let back = 0;
+  for (let d = 2; d <= 160; d += 2) { if (!clear(start.x + bx * d, start.y + by * d, start.psi)) break; back = d; }
+  back = Math.max(0, Math.min(back - L, 120));
+  const x = start.x + bx * back, y = start.y + by * back;
+  const windFrom = rad(90 - st.windFromDeg);
+  // Kurs: möglichst nahe am Startkurs, mit Wind von der Seite oder raumschots und freiem Wasser voraus;
+  // im engen Fahrwasser notfalls auch in die Gegenrichtung (nie gegen den Wind)
+  let psi = start.psi, best = -1;
+  for (let k = 0; k <= 72; k++) {
+    const cand = start.psi + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * rad(5);
+    const twa = Math.abs(Math.atan2(Math.sin(windFrom - cand), Math.cos(windFrom - cand)));
+    if (twa < rad(55)) continue;
+    let run = 0;
+    for (let d = 2; d <= 4 * L; d += 2) { if (!clear(x + Math.cos(cand) * d, y + Math.sin(cand) * d, cand)) break; run = d; }
+    // 1. Wahl: halber Wind bis raumschots mit 4 Bootslängen frei; sonst der Kurs mit dem meisten Platz
+    const score = (run >= 4 * L - 2 && twa <= rad(150) ? 1000 : 0) + run - k * 0.01;
+    if (score > best) { best = score; psi = cand; }
+    if (score >= 1000) break;
+  }
+  return { ...start, x, y, psi, u: 3.5 * KN, v: 0, r: 0, heel: 0 };
+}
+
 function restart() {
   const lz = lesson?.setup.zone?.(harbor, st.boat);
   sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
+  if (mp.sails && !lesson && !harbor.tasks[st.task].startLines) sim = sailStart(sim);
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
@@ -287,6 +333,9 @@ function setBoat(b: BoatPreset) {
   bowSel.set(!!st.boat.hull.bowThruster);
   buildRudderControl();
   mp = buildManeuverParams(st.boat);
+  if (st.boat.motor) { st.sails = false; sailSel.set(false); }
+  sailSel.root.hidden = !!st.boat.motor;
+  applySails();
   rebuildHarbor();
   mooring = new Mooring(mp, harbor, st.crew);
   rebuildBoat();
@@ -505,11 +554,22 @@ const curSl = slider({ label: 'Stromstärke', min: 0, max: 2, step: 0.1, value: 
 const bowSel = toggle('Bugstrahlruder', !!st.boat.hull.bowThruster, (v) => {
   st.boat.hull.bowThruster = v;
   Object.assign(mp, buildManeuverParams(st.boat)); // gleiche Parameter-Instanz: Leinen und Crew bleiben
+  applySails();
   input.bow = 0;
   rebuildBoat();
   buildRudderControl();
   renderBoatInfo();
 }, 'Querstrahl im Bug: drückt den Bug ohne Fahrt zur Seite. Tasten Q / E.');
+const sailSel = toggle('Segel (Autotrimm)', st.sails, (v) => {
+  st.sails = v;
+  applySails();
+  renderBoatInfo();
+  // Segel setzen: Start vor dem Hafen mit Fahrt (außer am Liegeplatz mit Leinen fest)
+  const atBerth = !!harbor.tasks[st.task].startLines;
+  if (v && !atBerth) restart();
+  showToast(v ? `Segel gesetzt${atBerth ? '' : ' – Start vor dem Hafen mit Fahrt'}. Getrimmt wird automatisch, gesteuert mit dem Ruder.` : 'Segel geborgen', 'info');
+}, 'Vorschau: Segel gesetzt, Schoten trimmt die Crew automatisch. Krängung und Segelkräfte werden gerechnet, die Segel selbst noch nicht gezeichnet.');
+sailSel.root.hidden = !!st.boat.motor;
 const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
 // Lektionen: Auswahlliste links (nach Thema gruppiert), Karte mit Schritten oben in der Mitte
 const lessonPick = el('select') as HTMLSelectElement;
@@ -578,7 +638,7 @@ function renderLesson() {
   lessonCard.replaceChildren(...parts);
 }
 body.append(
-  section('Boot', boatSel.root, harborSel.root, steerSel.root, bowSel.root, crewSel.root),
+  section('Boot', boatSel.root, harborSel.root, steerSel.root, bowSel.root, sailSel.root, crewSel.root),
   section('Lektionen', lessonList),
   section('Aufgabe', taskSel.root, taskText, attribution, resultBox, el('div', { class: 'btnrow' }, restartBtn, taskDemoBtn)),
   section('Wind',
@@ -998,7 +1058,12 @@ function renderHud() {
       kv('Schub', `${Math.round(f.thrust)} N`),
       kv('Radeffekt (quer)', `${Math.round(Math.abs(f.walk))} N ${f.walk > 1 ? 'Bb' : f.walk < -1 ? 'Stb' : ''}`),
       kv('Ruder (quer)', `${Math.round(Math.abs(f.rudderY))} N`),
-      kv('Wind (quer)', `${Math.round(Math.abs(f.windY))} N`),
+      ...(f.sail ? [
+        kv('Segel (Vortrieb)', `${Math.round(f.sail.X)} N`),
+        kv('Segel (quer)', `${Math.round(Math.abs(f.sail.Y))} N`),
+        kv('Krängung', `${Math.round(Math.abs(deg(sim.heel ?? 0)))}° ${(sim.heel ?? 0) > 0.01 ? 'nach Bb' : (sim.heel ?? 0) < -0.01 ? 'nach Stb' : ''}`),
+        ...(f.sail.luff > 0.3 ? [kv('Segel', 'killen – zu hoch am Wind')] : []),
+      ] : [kv('Wind (quer)', `${Math.round(Math.abs(f.windY))} N`)]),
       kv('Wind am Boot', `${fmt(env.windSpeed / KN)} kn${shelter < 0.95 ? ` (abgedeckt, ${Math.round(shelter * 100)} %)` : ''}`),
     );
   }
@@ -1127,7 +1192,10 @@ stage.onFrame.push((t, dt) => {
   }
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
   // leichte Krängung durch Querwind und Drehung (nur Optik)
-  const heel = lastForces ? Math.max(-0.12, Math.min(0.12, -lastForces.windY / (st.boat.hull.displacement * 9.81) * 2.5)) : 0;
+  // unter Segeln: gerechnete Krängung (sim.heel > 0 = nach Bb, Drehung um die Längsachse des Boots)
+  const heel = mp.sails ? -(sim.heel ?? 0)
+    : lastForces ? Math.max(-0.12, Math.min(0.12, -lastForces.windY / (st.boat.hull.displacement * 9.81) * 2.5)) : 0;
+  boatGroup.rotation.order = 'YXZ';
   boatGroup.rotation.x = heel;
   boatGroup.position.y = 0.03 * Math.sin(t * 1.3);
   if (lastForces) {

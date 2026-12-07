@@ -225,3 +225,46 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     }
   }
 }
+
+// 6) Segeln im Hafenmodell (Phase 0, Autotrimm): Fahrt und Krängung gegen die Polare des Segelplans,
+//    Symmetrie der Bugs, Aufschießer und Wende
+{
+  const { buildManeuverParams, initialState, step, RUDDER_MAX } = await import('../src/physics/maneuver');
+  const { buildSailModel } = await import('../src/physics/sailForces');
+  const { solveVPP, heuristicTrims } = await import('../src/physics/vpp');
+  const { DEFAULT_TRIMS } = await import('../src/model/rig');
+  const { MESH_COARSE } = await import('../src/physics/aero');
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const D = Math.PI / 180, dt = 1 / 60, windFrom = Math.PI / 2;
+  const env = { windSpeed: 12 * KN, windFrom, current: [0, 0] as [number, number] };
+  for (const id of ['hr352', 'vindo50ketch', 'performance36']) {
+    const b = cloneBoat(BOATS.find((x) => x.id === id)!);
+    const p = buildManeuverParams(b); p.sails = buildSailModel(b);
+    const hold = (s: ReturnType<typeof initialState>, twa: number) => Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, 2.5 * wrap(windFrom + twa * D - s.psi) - 6 * s.r));
+    const settle = (twa: number) => { const s = initialState(0, 0, windFrom + twa * D); s.u = 2.5; for (let t = 0; t < 80; t += dt) step(p, s, { throttle: 0, rudder: hold(s, twa) }, env, [], dt); return s; };
+    const devs: string[] = []; let ok = true;
+    for (const twa of [50, 90, 140]) {
+      const s = settle(twa);
+      const w = { mode: 'segeln' as const, tws: 12, twa, aws: 0, awa: 0, crew: 0 };
+      const v = solveVPP(b, heuristicTrims(b, DEFAULT_TRIMS, w), w, { mesh: MESH_COARSE });
+      const d = s.u / v.speed - 1;
+      ok &&= Math.abs(d) < 0.12 && Math.abs((s.heel ?? 0) / D - v.heel) < 5;
+      devs.push(`${twa}° ${(s.u / KN).toFixed(1)}/${(v.speed / KN).toFixed(1)} kn`);
+    }
+    const a = settle(60), bb = settle(-60);
+    ok &&= Math.abs(a.u - bb.u) < 0.02 && Math.abs((a.heel ?? 0) + (bb.heel ?? 0)) < 0.01;
+    report(`Segeln ${b.name}: Fahrt gegen Polare (Hafen/Polare)`, ok, `${devs.join(', ')}, Bugs symmetrisch`);
+    // Aufschießer aus halbem Wind: in den Wind drehen und auslaufen lassen
+    const s = settle(90); const x0 = s.x, y0 = s.y; let t = 0;
+    for (; t < 90 && s.u > 0.3 * KN; t += dt) { const e = wrap(windFrom - s.psi); step(p, s, { throttle: 0, rudder: Math.abs(e) > 0.3 ? -RUDDER_MAX : Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, 2.5 * e - 6 * s.r)) }, env, [], dt); }
+    const L = Math.hypot(s.x - x0, s.y - y0) / b.hull.loa;
+    report(`Segeln ${b.name}: Aufschießer`, L > 1.5 && L < 5, `${L.toFixed(1)} Bootslängen in ${t.toFixed(0)} s (1,5–5)`);
+    // Wende am Wind (Langkiel: OFFEN – kommt mit dem Ruder allein nicht durch den Wind, siehe maneuver.ts)
+    if (b.hull.keel !== 'langkiel') {
+      const w = settle(50); let tt = 0, through = false;
+      for (; tt < 40 && !through; tt += dt) { step(p, w, { throttle: 0, rudder: -RUDDER_MAX }, env, [], dt); through = wrap(w.psi - windFrom) < -40 * D; }
+      report(`Segeln ${b.name}: Wende`, through && tt < 20, through ? `durch den Wind in ${tt.toFixed(0)} s` : 'nicht durch den Wind');
+    }
+  }
+}
