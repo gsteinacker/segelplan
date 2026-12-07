@@ -192,6 +192,35 @@ export class Mooring {
     return best;
   }
 
+  /** Geht diese Leine automatisch über einen Dalben? Die Crew schaut entlang der Bootsachse: Das Ende, das auf
+   *  nahes Land zeigt, kommt an den Steg, die Leinen vom anderen Ende gehen über die Dalben (vorwärts in die
+   *  Box: Achterleinen; rückwärts: Vorleinen). Zeigt keines der Enden klar aufs Land (z. B. beim Vorbeifahren
+   *  parallel zum Steg), wird nicht geworfen. Gilt in jeder Box, unabhängig von der gewählten Aufgabe. */
+  pileEnd(l: LineState): boolean {
+    const [cx] = this.cleat(l);
+    const L = this.p.loa;
+    const fwd = this.landAhead(L / 2, 1), aft = this.landAhead(-L / 2, -1);
+    const near = Math.min(fwd, aft), far = Math.max(fwd, aft);
+    if (near > 2.5 * L || far - near < 0.5 * L) return false;
+    // Steg voraus → Heckleinen auf die Dalben; Steg achteraus → Bugleinen
+    return fwd < aft ? cx < 0 : cx > 0;
+  }
+
+  /** Abstand zum Land entlang der Bootsachse, vom Bootspunkt x aus nach vorn (dir 1) oder achtern (−1) */
+  private landAhead(x: number, dir: 1 | -1, range = 60): number {
+    const [x0, y0] = this.toWorld(x, 0), [x1, y1] = this.toWorld(x + dir * range, 0);
+    let best = Infinity;
+    for (const o of this.h.land) {
+      const n = o.pts.length;
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = o.pts[i], [bx, by] = o.pts[(i + 1) % n];
+        const t = segCross(x0, y0, x1, y1, ax, ay, bx, by);
+        if (t !== null) best = Math.min(best, t * range);
+      }
+    }
+    return best;
+  }
+
   /** passender Festpunkt für eine Leine (nächster zum Ideal, in Reichweite, auf der richtigen Seite) */
   pickAnchor(l: LineState, pilesOnly: boolean | null): ShorePoint | null {
     if (l.def.side === 0) l.side = this.landSide().side;
@@ -459,7 +488,9 @@ export class Mooring {
         //    bzw. Boje in Reichweite des Bootshakens?
         // vorgegeben: Dalben/Boje → Lasso bzw. Haken; Klampe/Poller → an Land bringen
         const fixed = l.target;
-        const pile = fixed ? (isFromBoat(fixed) ? fixed : null) : this.pickAnchor(l, true);
+        // Boje (Bootshaken) immer; Dalben nur vom Ende des Boots, das vom Steg weg zeigt
+        const cand = fixed ? (isFromBoat(fixed) ? fixed : null) : this.pickAnchor(l, true);
+        const pile = cand && !fixed && cand.kind === 'dalbe' && !this.pileEnd(l) ? null : cand;
         const buoy = pile?.kind === 'boje';
         const reach = buoy ? HOOK_REACH : LASSO_REACH;
         // auf den Dalben warten, solange er näher ist als das Land (z. B. beim Einlaufen in die Box)

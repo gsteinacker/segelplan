@@ -34,7 +34,7 @@ type CamMode = 'oben' | 'achtern' | 'frei';
 const params = new URLSearchParams(location.search);
 const st = {
   boat: cloneBoat(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
-  task: ((params.get('aufgabe') as TaskId) || 'laengsseits') as TaskId,
+  task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
   harbor: PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
   windKn: 8,
