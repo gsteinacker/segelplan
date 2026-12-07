@@ -95,7 +95,7 @@ button.mini.flash { animation: flash .35s ease-out; }
 button.mini { font: inherit; font-size: 11px; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 7px; padding: 3px 0; cursor: pointer; touch-action: none; user-select: none; }
 button.mini:hover { border-color: var(--acc); }
 button.mini:active { background: rgba(51,225,255,0.25); }
-button.mini:disabled { opacity: .45; cursor: default; }
+button.mini:disabled, button.ghost:disabled { opacity: .45; cursor: default; }
 
 input.num { font: inherit; width: 62px; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; text-align: right; }
 input.num.small { width: 40px; }

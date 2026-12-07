@@ -19,7 +19,7 @@ import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { PLANS } from './plans';
 import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
-import { HARBOR_LESSONS, type HarborLesson, type LessonApi } from './lessons';
+import { HARBOR_LESSONS, LESSON_TAGS, type HarborLesson, type LessonApi } from './lessons';
 
 // Hafen: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -60,6 +60,8 @@ let mp: ManeuverParams = buildManeuverParams(st.boat);
 /** Segelmodell an die Manöverparameter hängen bzw. abnehmen (Motorboote haben keine Segel) */
 /** Leeseite beim letzten Schritt (für die Halse), 0 = unbekannt */
 let gybeLee = 0;
+/** Halsen seit dem letzten Neustart (für die Lektionen) */
+const gybeStats = { clean: 0, crash: 0 };
 const sailModels = new Map<string, SailModel>();
 let sailModelsFor: BoatPreset | null = null;
 function applySails() {
@@ -253,8 +255,11 @@ const demo = { on: false, speed: 1, mem: {} as Record<string, any> };
 const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', boje: 'boje', ablegen: 'vorspring' };
 
 function startLesson(l: HarborLesson, showMe = false) {
-  // Lektionen und Vorführungen sind für Motorfahrt gebaut
-  if (st.sails) { st.sails = false; sailSel.set(false); applySails(); }
+  if (l.setup.sails && st.boat.motor) { showToast('Segel-Lektionen gehen nur mit einem Segelboot – wähle oben ein anderes Boot.', 'warn'); return; }
+  // Segel nach Lektion: gesetzt (Schoten bei der Crew) oder geborgen
+  st.sails = !!l.setup.sails; sailSel.set(st.sails);
+  st.sheet = { head: null, main: null, mizzen: null }; st.up = { head: true, main: true, mizzen: true };
+  applySails();
   // Lektionen spielen im Übungshafen
   if (st.harbor !== 'uebung') { setHarbor('uebung'); harborSel.set('uebung'); }
   demo.on = showMe && !!PILOTS[l.id];
@@ -289,7 +294,10 @@ function endLesson() {
 }
 
 function lessonApi(): LessonApi {
-  return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t };
+  const env = environment(simTime);
+  const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
+  return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
+    twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats } };
 }
 
 function updateLesson(dt: number) {
@@ -304,7 +312,7 @@ function updateLesson(dt: number) {
   if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0;
-    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); if (lesson.tag === 'Anlegen') { mooringView.cheers = true; mooring.gather = true; } }
+    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
@@ -352,7 +360,7 @@ function restart() {
   const lz = lesson?.setup.zone?.(harbor, st.boat);
   sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
   if (mp.sails && !lesson && !harbor.tasks[st.task].startLines) sim = sailStart(sim);
-  gybeLee = 0;
+  gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
@@ -380,6 +388,7 @@ function setBoat(b: BoatPreset) {
   buildRudderControl();
   mp = buildManeuverParams(st.boat);
   if (st.boat.motor) { st.sails = false; sailSel.set(false); }
+  syncLessonOptions(); syncLessonBtns();
   sailSel.root.hidden = !!st.boat.motor;
   applySails();
   rebuildHarbor();
@@ -634,17 +643,25 @@ const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Per
 // Lektionen: Auswahlliste links (nach Thema gruppiert), Karte mit Schritten oben in der Mitte
 const lessonPick = el('select') as HTMLSelectElement;
 lessonPick.append(el('option', { value: '' }, '– Lektion wählen –'));
-for (const tag of ['Grundlagen', 'Ablegen', 'Anlegen'] as const) {
+for (const tag of LESSON_TAGS) {
   const g = el('optgroup', { label: tag });
   for (const l of HARBOR_LESSONS.filter((x) => x.tag === tag)) g.append(el('option', { value: l.id }, l.title));
   lessonPick.append(g);
 }
+/** Segel-Lektionen nur mit Segelboot */
+function syncLessonOptions() {
+  for (const o of lessonPick.querySelectorAll('option')) {
+    const l = HARBOR_LESSONS.find((x) => x.id === o.value);
+    o.disabled = !!(l?.setup.sails && st.boat.motor);
+  }
+  if (pickedLesson()?.setup.sails && st.boat.motor) lessonPick.value = '';
+}
 const pickedLesson = () => HARBOR_LESSONS.find((x) => x.id === lessonPick.value);
 const lessonGo = el('button', { type: 'button', class: 'primary', title: 'Lektion starten und selbst fahren' }, 'Üben');
 const lessonShow = el('button', { type: 'button', class: 'ghost', title: 'Das Boot fährt die Lektion selbst vor, mit Erklärung – zum Nachmachen' }, '▶ Vorführen');
-const syncLessonBtns = () => { lessonGo.disabled = lessonShow.disabled = !pickedLesson(); };
+const syncLessonBtns = () => { lessonGo.disabled = !pickedLesson(); lessonShow.disabled = !pickedLesson() || !PILOTS[pickedLesson()!.id]; };
 lessonPick.addEventListener('change', syncLessonBtns);
-syncLessonBtns();
+syncLessonOptions(); syncLessonBtns();
 lessonGo.addEventListener('click', () => { const l = pickedLesson(); if (l) startLesson(l); });
 lessonShow.addEventListener('click', () => { const l = pickedLesson(); if (l) startLesson(l, true); });
 const lessonList = el('div', { class: 'lesson-pick' }, el('label', { class: 'select' }, el('span', { class: 'lbl' }, 'Lektion'), lessonPick), el('div', { class: 'btnrow' }, lessonGo, lessonShow));
@@ -1057,13 +1074,14 @@ function checkGybe() {
     const sheet = Math.max(0, lastForces.sail.main.sheet);
     const wild = Math.max(0, Math.min(1, (sheet - GYBE_SAFE) / 45)) * Math.min(1.5, env.windSpeed / (12 * KN));
     // Schoten bei der Crew: Sie holt das Groß zur Halse selbst dicht
-    if (st.sheet.main === null) showToast('Halse ✓ – die Crew hat das Groß dichtgeholt und wieder gefiert', 'ok');
+    if (st.sheet.main === null) { gybeStats.clean++; showToast('Halse ✓ – die Crew hat das Groß dichtgeholt und wieder gefiert', 'ok'); }
     else if (wild > 0.15) {
+      gybeStats.crash++;
       // Der Baum schlägt nach Lee (neue Seite) und reißt das Heck mit: Boot dreht in den Wind und krängt
       sim.r += -lee * rad(9) * wild;
       sim.heel = (sim.heel ?? 0) + lee * rad(14) * wild;
       showToast(`Patenthalse! Der Baum ist mit ${Math.round(sheet)}° offener Schot übergeschlagen. Vor der Halse das Groß dichtholen (G).`, 'warn');
-    } else showToast('Halse ✓ – Groß wieder fieren (B oder „auto“)', 'ok');
+    } else { gybeStats.clean++; showToast('Halse ✓ – Groß wieder fieren (B oder „auto“)', 'ok'); }
   }
   gybeLee = lee;
 }

@@ -3,7 +3,7 @@ import type { ManeuverParams, ManeuverState } from '../physics/maneuver';
 import { initialState, KN } from '../physics/maneuver';
 import type { Mooring } from './crew';
 import { linesDone } from './crew';
-import { QUAY_Y, STEG_X, type Harbor, type LineId, type TaskId } from './harbor';
+import { ENTRANCE_Y, QUAY_Y, STEG_X, type Harbor, type LineId, type TaskId } from './harbor';
 import type { Steering } from '../view/helmView';
 
 // Lektionen für den Hafen: Jede stellt eine Lage her (Position, Wind, Leinen, Crew) und führt
@@ -22,6 +22,13 @@ export interface LessonApi {
   sog: number;
   /** Sekunden seit Beginn */
   t: number;
+  /** wahrer Windwinkel (°), positiv = Wind von Steuerbord */
+  twa: number;
+  /** Schoten (null = Crew trimmt) und gesetzte Segel */
+  sheets: { head: number | null; main: number | null; mizzen: number | null };
+  up: { head: boolean; main: boolean; mizzen: boolean };
+  /** Halsen seit Beginn: kontrolliert bzw. Patenthalse */
+  gybes: { clean: number; crash: number };
 }
 
 export interface LessonZone { x: number; y: number; l: number; w: number; psi: number }
@@ -35,6 +42,8 @@ export interface LessonSetup {
   wind: { kn: number; fromDeg: number; gust?: number };
   crew?: number;
   zone?: (h: Harbor, b: BoatPreset) => LessonZone | null;
+  /** mit gesetzten Segeln (Schoten bei der Crew) */
+  sails?: boolean;
 }
 
 export interface LessonStep {
@@ -44,10 +53,13 @@ export interface LessonStep {
   hold?: number;
 }
 
+export const LESSON_TAGS = ['Grundlagen', 'Ablegen', 'Anlegen', 'Segeln'] as const;
+export type LessonTag = (typeof LESSON_TAGS)[number];
+
 export interface HarborLesson {
   id: string;
   title: string;
-  tag: 'Grundlagen' | 'Ablegen' | 'Anlegen';
+  tag: LessonTag;
   intro: (a: LessonApi) => string;
   setup: LessonSetup;
   steps: LessonStep[];
@@ -97,6 +109,36 @@ function raftHost(a: LessonApi) {
   return `der ${n.boat.name}`;
 }
 const noLines = (a: LessonApi) => !Object.values(a.mooring.lines).some((l) => l.att);
+
+// ── Segeln: freies Wasser südlich des Übungshafens, Wind aus Nord ─────────────
+const SEA_Y = -150;
+/** Start mit Fahrt: Kurs so, dass der wahre Wind (aus Nord) unter twa einfällt (+ = von Stb) */
+function sailing(twa: number, kn: number, x = -60, y = SEA_Y) {
+  return (_h: Harbor, b: BoatPreset) => {
+    const s = initialState(x, y, Math.PI / 2 + rad(twa));
+    s.u = Math.min(kn, 0.75 * 2.43 * Math.sqrt(b.hull.lwl)) * KN;
+    return s;
+  };
+}
+const absTwa = (a: LessonApi) => Math.abs(a.twa);
+const longKeel = (a: LessonApi) => a.boat.hull.keel === 'langkiel';
+const tackSide = (a: LessonApi) => (a.twa >= 0 ? 'Steuerbord' : 'Backbord');
+/** Ruder so, dass der Bug zum Wind (anluven) bzw. vom Wind weg (abfallen) geht */
+function rudderLuff(a: LessonApi, luff: boolean) {
+  // Wind von Stb: Anluven = Bug nach Stb
+  const toStb = (a.twa >= 0) === luff;
+  return rudderTo(a, toStb ? 'Steuerbord' : 'Backbord');
+}
+/** Bugpunkt im Feld (Quadrat um die Mitte) */
+function bowIn(a: LessonApi, z: LessonZone) {
+  const [bx, by] = pt(a, a.p.loa / 2);
+  return Math.abs(bx - z.x) < z.l / 2 && Math.abs(by - z.y) < z.w / 2;
+}
+/** Ziel des Aufschießers: gut drei Bootslängen in Luv der Startlinie (so weit schießt ein Boot etwa auf) */
+const shootZone = (b: BoatPreset): LessonZone => {
+  const l = Math.max(8, b.hull.loa);
+  return { x: 10, y: SEA_Y + 3.2 * b.hull.loa, l, w: l, psi: Math.PI / 2 };
+};
 
 export const HARBOR_LESSONS: HarborLesson[] = [
   {
@@ -309,5 +351,117 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     ],
     outro: 'Wer außen im Päckchen liegt, bringt bei mehr Wind zusätzlich eigene Leinen an Land. Sonst hält das ganze Päckchen nur an den Klampen des Nachbarn.',
   },
-];
 
+  // ── Segeln ────────────────────────────────────────────────────────────
+  {
+    id: 'kurse',
+    title: 'Kurse zum Wind',
+    tag: 'Segeln',
+    intro: () => 'Draußen vor dem Hafen, Wind aus Nord, die Segel stehen. Die Crew trimmt die Schoten, du steuerst. Wie das Boot segelt, hängt vom Winkel zum Wind ab – die Windanzeige rechts oben zeigt ihn.',
+    setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-90, 4) },
+    steps: [
+      {
+        text: (a) => `Halber Wind: Der Wind kommt genau von der Seite (jetzt von ${tackSide(a)}). Halte den Kurs mit kleinen Ruderbewegungen – das Boot krängt leicht und läuft schnell.`,
+        check: (a) => absTwa(a) > 75 && absTwa(a) < 105 && a.sog > 2.5 * KN,
+        hold: 6,
+      },
+      {
+        text: (a) => `Anluven auf am Wind: ${rudderLuff(a, true)}, bis der Wind etwa 45–55° von vorn einfällt. Gehst du höher, killen die Segel („killt“ unten rechts) und das Boot wird langsam – dann etwas abfallen.`,
+        check: (a) => absTwa(a) > 40 && absTwa(a) < 58 && a.sog > 2 * KN,
+        hold: 8,
+      },
+      {
+        text: (a) => `Abfallen auf raumen Wind: ${rudderLuff(a, false)}, bis der Wind schräg von achtern kommt (130–150°). Die Crew fiert die Schoten, das Boot richtet sich auf.`,
+        check: (a) => absTwa(a) > 125 && absTwa(a) < 155 && a.sog > 2 * KN,
+        hold: 6,
+      },
+    ],
+    outro: 'Am Wind krängt das Boot und läuft gegen den Wind, raumschots ist es ruhig und schnell. Genau gegen den Wind (unter ≈ 40°) kommt kein Segelboot – dorthin kreuzt man mit Wenden.',
+  },
+  {
+    id: 'wende',
+    title: 'Wende',
+    tag: 'Segeln',
+    intro: (a) => `Gegen den Wind kommt man nur im Zickzack: Bei der Wende geht der Bug durch den Wind, die Segel wechseln die Seite. ${longKeel(a) ? `Die ${a.boat.name} ist ein Langkiel – sie braucht Schwung und Hilfe von der Fock.` : 'Mit Schwung ist das schnell erledigt.'}`,
+    setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4.5) },
+    steps: [
+      {
+        text: (a) => `Erst Fahrt aufnehmen (über 3 kn), dann „Klar zur Wende – Ree!“: ${rudderLuff(a, true)} und zwar kräftig. Die Crew lässt die Fock back stehen, bis der Bug herum ist${longKeel(a) ? ' – halte dazu „halten“ bzw. Taste C gedrückt, bis der Wind gut 30° auf der neuen Seite steht' : ''}. Fertig, wenn du auf dem neuen Bug wieder am Wind segelst.`,
+        check: (a) => a.twa > 35 && a.twa < 70 && a.sog > 1.5 * KN,
+        hold: 3,
+      },
+      {
+        text: (a) => `Gut. Jetzt zurück auf den alten Bug: wieder Fahrt aufnehmen, dann ${rudderLuff(a, true)}.`,
+        check: (a) => a.twa < -35 && a.twa > -70 && a.sog > 1.5 * KN,
+        hold: 3,
+      },
+    ],
+    outro: 'Bleibt das Boot im Wind stehen („in irons“), hilft die backgehaltene Fock: Sie drückt den Bug auf die neue Seite. Schwung ist alles – wende nie aus zu wenig Fahrt.',
+  },
+  {
+    id: 'halse',
+    title: 'Halse',
+    tag: 'Segeln',
+    intro: () => 'Bei der Halse geht das Heck durch den Wind. Der Baum schlägt dabei über das ganze Boot. Damit das kontrolliert geschieht, holt man das Groß vorher dicht.',
+    setup: { task: 'frei', sails: true, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: sailing(-140, 5) },
+    steps: [
+      {
+        text: () => 'Großschot übernehmen und dichtholen: „dicht“ in der Zeile Groß bzw. Taste G gedrückt halten, bis die Schot höchstens 30° zeigt.',
+        check: (a) => a.sheets.main !== null && a.sheets.main <= 30,
+      },
+      {
+        text: (a) => `„Klar zur Halse“: ${rudderLuff(a, false)} – vorsichtig abfallen, bis der Wind über das Heck auf die andere Seite geht. Der Baum kommt über.`,
+        check: (a) => a.gybes.clean > 0,
+      },
+      {
+        text: () => 'Groß wieder fieren (Taste B oder „auto“) und raumschots weitersegeln (130–150° zum Wind).',
+        check: (a) => (a.sheets.main === null || a.sheets.main >= 55) && absTwa(a) > 120 && absTwa(a) < 158 && a.twa > 0,
+        hold: 3,
+      },
+    ],
+    fail: (a) => (a.gybes.crash > 0 ? 'Patenthalse – der Baum ist mit offener Schot übergeschlagen. Vor der Halse das Groß dichtholen. Neu starten mit „Lektion neu“.' : null),
+    outro: 'Die Patenthalse ist eines der gefährlichsten Manöver an Bord: Der Baum trifft Köpfe, Rigg und Beschläge. Darum immer erst dichtholen, dann halsen, dann fieren.',
+  },
+  {
+    id: 'aufschiesser',
+    title: 'Aufschießer',
+    tag: 'Segeln',
+    intro: (a) => `Ein Segelboot bremst man, indem man in den Wind dreht: Die Segel killen, das Boot läuft aus. Wie weit, hängt vom Gewicht ab – die ${a.boat.name} schießt etwa ${a.boat.hull.keel === 'langkiel' ? 'drei bis vier' : 'zwei bis drei'} Bootslängen auf. So steuert man Bojen und Anleger unter Segeln an.`,
+    setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.05 }, start: sailing(-90, 4), zone: (_h, b) => shootZone(b) },
+    steps: [
+      {
+        text: (a) => `Lauf mit halbem Wind auf das grüne Feld zu, so dass es schräg voraus in Luv liegt. Im richtigen Moment ${rudderLuff(a, true)}: Bug genau in den Wind und auslaufen lassen. Der Bug soll im Feld stehen bleiben.`,
+        check: (a) => bowIn(a, shootZone(a.boat)) && a.sog < 0.25 * KN,
+        hold: 1,
+      },
+    ],
+    outro: 'Zu kurz? Dann fällt man ab, nimmt Fahrt auf und versucht es neu. Zu lang? Dann schießt man vorbei – deshalb lieber etwas früher anluven und den Rest mit dem Ruder (Schlangenlinie) vernichten.',
+  },
+  {
+    id: 'boje-segel',
+    title: 'Boje unter Segeln',
+    tag: 'Segeln',
+    intro: () => 'Ohne Motor an die Mooringboje: mit einem Aufschießer. Der Bug muss genau dann an der Boje stehen, wenn das Boot keine Fahrt mehr macht – zu früh, und man treibt zurück, zu spät, und man fährt drüber.',
+    setup: {
+      task: 'boje', sails: true, wind: { kn: 10, fromDeg: BOJE_WIND, gust: 0.05 },
+      // gut drei Bootslängen in Lee der Boje, aber frei von der Südmole
+      start: (h, b) => sailing(-90, 3.5, -40, Math.max(ENTRANCE_Y + 10, (h.buoys.find((x) => x.free)?.y ?? -22) - 3 * b.hull.loa))(h, b),
+    },
+    steps: [
+      {
+        text: () => 'Lauf mit halbem Wind unterhalb (in Lee) der roten Boje entlang und schick die Crew mit dem Bootshaken nach vorn: „fest“ bei Vorleine Stb.',
+        check: (a) => buoyDist(a) < 4 * a.p.loa,
+      },
+      {
+        text: (a) => `Aufschießen: ${rudderLuff(a, true)}, Bug in den Wind auf die Boje zu. Die Crew pickt sie auf, wenn sie am Bug liegt und das Boot fast steht. Zu viel Fahrt? Vorher die Schoten fieren (B, V), dann bremst das Boot schon im Anlauf.`,
+        check: (a) => fast(a, 'vor-stb') || fast(a, 'vor-bb'),
+      },
+      {
+        text: () => 'Fest an der Boje. Jetzt die Segel bergen: Fock (J) und Groß (H).',
+        check: (a) => linesDone(a.mooring, a.harbor.tasks.boje).ok && !a.up.head && !a.up.main,
+        hold: 1,
+      },
+    ],
+    outro: 'Der Wind treibt das Boot nach dem Aufschießen zurück – wer die Boje nicht gleich erwischt, fällt ab, holt Schwung und läuft neu an. Das gehört dazu.',
+  },
+];
