@@ -338,7 +338,7 @@ function canSailOff() {
   const wf = rad(90 - st.windFromDeg), off = st.boat.hull.beam / 2 + 1.5;
   return [0, 1.5].some((d) => !isWater(sim.x + Math.cos(wf) * (off + d), sim.y + Math.sin(wf) * (off + d)));
 }
-function sailStart(start: ManeuverState): ManeuverState {
+function sailStart(start: ManeuverState): { sim: ManeuverState; sailable: boolean } {
   const L = st.boat.hull.loa, need = st.boat.hull.draft + 0.6;
   const b = harbor.bounds;
   const free = (x: number, y: number) => x > b.x0 + L && x < b.x1 - L && y > b.y0 + L && y < b.y1 - L && isWater(x, y)
@@ -354,22 +354,22 @@ function sailStart(start: ManeuverState): ManeuverState {
   back = Math.max(0, Math.min(back - L, 120));
   const x = start.x + bx * back, y = start.y + by * back;
   const windFrom = rad(90 - st.windFromDeg);
-  // Kurs: möglichst nahe am Startkurs, mit Wind von der Seite oder raumschots und freiem Wasser voraus;
-  // im engen Fahrwasser notfalls auch in die Gegenrichtung (nie gegen den Wind)
-  let psi = start.psi, best = -1;
-  for (let k = 0; k <= 72; k++) {
+  // Kurs: zum Hafen hin (höchstens 75° neben dem Einlaufkurs), segelbar (45–165° zum Wind) und mit
+  // reichlich tiefem Wasser voraus – in einer Rinne sonst nach einer halben Minute im Flach.
+  const runNeed = Math.max(8 * L, 60);
+  for (let k = 0; k <= 30; k++) {
     const cand = start.psi + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * rad(5);
     const twa = Math.abs(Math.atan2(Math.sin(windFrom - cand), Math.cos(windFrom - cand)));
-    if (twa < rad(55)) continue;
+    if (twa < rad(45) || twa > rad(165)) continue;
     let run = 0;
-    for (let d = 2; d <= 4 * L; d += 2) { if (!clear(x + Math.cos(cand) * d, y + Math.sin(cand) * d, cand)) break; run = d; }
-    // 1. Wahl: halber Wind bis raumschots mit 4 Bootslängen frei; sonst der Kurs mit dem meisten Platz
-    const score = (run >= 4 * L - 2 && twa <= rad(150) ? 1000 : 0) + run - k * 0.01;
-    if (score > best) { best = score; psi = cand; }
-    if (score >= 1000) break;
+    for (let d = 2; d <= runNeed; d += 2) { if (!clear(x + Math.cos(cand) * d, y + Math.sin(cand) * d, cand)) break; run = d; }
+    if (run >= runNeed - 2) return { sim: { ...start, x, y, psi: cand, u: 3.5 * KN, v: 0, r: 0, heel: 0 }, sailable: true };
   }
-  return { ...start, x, y, psi, u: 3.5 * KN, v: 0, r: 0, heel: 0 };
+  // Kein segelbarer Kurs zum Hafen (Gegenwind in der Einfahrt): unter Motor mit Fahrt auf dem Einlaufkurs
+  return { sim: { ...start, x, y, u: 3 * KN, v: 0, r: 0, heel: 0, throttle: MOTOR_START }, sailable: false };
 }
+/** Gashebel beim Einlaufen unter Motor (kein segelbarer Kurs zum Hafen) */
+const MOTOR_START = 0.4;
 
 function restart() {
   const lz = lesson?.setup.zone?.(harbor, st.boat);
@@ -380,7 +380,12 @@ function restart() {
   const sailsUp = lesson ? !!lesson.setup.sails : !st.boat.motor && (!task.startLines || canSailOff());
   resetSails(sailsUp);
   applySails();
-  if (mp.sails && !lesson && !task.startLines) sim = sailStart(sim);
+  let motorIn = false;
+  if (mp.sails && !lesson && !task.startLines) {
+    const ss = sailStart(sim);
+    sim = ss.sim;
+    if (!ss.sailable) { motorIn = true; resetSails(false); applySails(); showToast('Gegenwind in der Einfahrt: kein segelbarer Kurs zum Hafen. Die Segel sind geborgen, du läufst unter Motor ein.', 'info'); }
+  }
   if (!lesson && !st.boat.motor && task.startLines && !sailsUp) showToast('Segel geborgen: Bei diesem Wind kommst du unter Segeln nicht vom Kai weg. Leg unter Motor ab und setz sie draußen – im Wind (H, O, J).', 'info');
   gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
@@ -398,6 +403,7 @@ function restart() {
   resultBox.hidden = true;
   helm.throttle.set(0); helm.rudder.set(0);
   if (lesson?.setup.throttle) { input.throttle = lesson.setup.throttle; helm.throttle.set(input.throttle); }
+  if (motorIn) { input.throttle = MOTOR_START; helm.throttle.set(MOTOR_START); }
   snapCamera();
   if (lesson) renderLesson();
   renderBoatSummary();
@@ -1553,5 +1559,7 @@ if (!intro) setPaused(false);
   get sim() { return sim; }, input, st, setPaused, restart, setCam, mooringView, stage, demo, get ls() { return ls; },
   setTask: (t: TaskId) => { st.task = t; taskSel.set(t); harborView.setTask(harbor.tasks[t]); restart(); },
   setBoat: (id: string) => { boatSel.set(id); setBoat(findBoat(id, HARBOR_BOATS)!); },
+  depthAt: (x: number, y: number) => (harbor.depth ? depthAt(harbor.depth, x, y) : Infinity),
+  isWater: (x: number, y: number) => isWater(x, y),
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

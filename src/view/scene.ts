@@ -166,6 +166,9 @@ export function createStage(container: HTMLElement): Stage {
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), skyMat);
   sky.renderOrder = -1;
+  // Himmel wandert mit der Kamera: sonst fährt man in großen Häfen (Ausschnitt über 1,8 km) aus der Kugel heraus
+  sky.onBeforeRender = (_r, _s, cam) => { sky.position.copy(cam.position); sky.updateMatrixWorld(); };
+  sky.frustumCulled = false;
   scene.add(sky);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();

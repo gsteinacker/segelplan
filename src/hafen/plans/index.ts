@@ -53,12 +53,17 @@ export const PLANS: PlanConfig[] = [
   },
   {
     id: 'marstal', name: 'Marstal', data: marstal as unknown as PlanData,
-    // Start in der Hafeneinfahrt zwischen Molenkopf (≈ −90/160) und der roten Bake (−247/171), Kurs Nord
-    start: { x: -165, y: 125, psiDeg: 95 },
-    // gebaggerte Rinne von Süden durch die Einfahrt ins Becken (im 50-m-Raster nicht enthalten)
-    fairways: [{ line: [[-175, -420], [-165, 125], [-215, 190], [-290, 260], [-310, 520]], w: 45, depth: 4 }],
-    box: [-374.5, 400.4], boxText: 'an einem der langen Stege vor dem Kai',
-    quay: [-414.5, 317.4], quayText: 'am Kai zwischen zwei Stegen',
+    // Einfahrt im Norden an der Werft, zwischen dem Kopf der langen Mole (≈ −430/880) und der Landzunge (≈ −470/880). Start im betonnten
+    // Fahrwasser östlich davor, Kurs West auf die Einfahrt zu
+    start: { x: -330, y: 900, psiDeg: 175 },
+    // betonntes Fahrwasser von Südosten zur Einfahrt, dann zwischen Stadtkai und den roten Baken (Backbord beim
+    // Einlaufen, an der Mole) nach Süden ins Becken (im 50-m-Raster nicht enthalten)
+    fairways: [
+      { line: [[120, 620], [-60, 820], [-250, 890], [-445, 915]], w: 40, depth: 4 },
+      { line: [[-445, 915], [-450, 870], [-445, 800], [-440, 700], [-420, 590], [-405, 500], [-400, 400], [-395, 300]], w: 30, depth: 3.5 },
+    ],
+    box: [-374.5, 151.5], boxText: 'an einem der langen Stege vor dem Kai',
+    quay: [-414.5, 68.5], quayText: 'am Kai zwischen zwei Stegen',
   },
   {
     id: 'faaborg', name: 'Faaborg', data: faaborg as unknown as PlanData,

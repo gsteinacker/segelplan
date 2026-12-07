@@ -18,7 +18,7 @@ interface Def { id: string; name: string; bbox: [number, number, number, number]
 
 const HARBORS: Def[] = [
   { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8889, 10.4069, 54.8955, 10.4184], harbourDepth: 3.0 },
-  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5205, 54.8527, 10.5390], harbourDepth: 3.5 },
+  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5205, 54.8572, 10.5390], harbourDepth: 3.5 }, // nach Norden bis über die Einfahrt an der Werft
   { id: 'faaborg', name: 'Faaborg', bbox: [55.0920, 10.2285, 55.0986, 10.2409], harbourDepth: 3.5 },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8945, 9.7865, 54.9025, 9.8035], harbourDepth: 3.0 },
   { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7482, 10.6640, 54.7560, 10.6825], harbourDepth: 3.5 },
