@@ -43,12 +43,25 @@
 #toast.warn { border-color: var(--warn); color: var(--warn); }
 #toast.ok { border-color: var(--acc2); color: var(--acc2); }
 
-@media (max-width: 900px) {
-  .hafen #left, .hafen #right { display: none; }
-  .hafen #hud { left: 12px; right: 12px; }
-  #helm, #helm.with-sheets { grid-template-columns: 1fr; gap: 6px; height: auto; min-height: 150px; padding: 8px 14px; }
-  .hafen #hud { bottom: 172px; }
+/* Kompaktes Layout (body.compact, per JS): Tab-Leiste unten, darüber das Steuer, Panels als Sheet über dem Steuer */
+body.compact { --helm-h: 150px; }
+body.compact #helm, body.compact #helm.with-sheets { left: 6px; right: 6px; bottom: calc(var(--tab-h) + 6px); grid-template-columns: 1fr; gap: 6px; height: auto; padding: 8px 12px; }
+body.compact .helm-col { gap: 8px; }
+body.compact .helm-col .slider .row { font-size: 12px; }
+body.compact .sheetrow { flex-wrap: wrap; row-gap: 3px; }
+body.compact #app .sheet-open {
+  bottom: calc(var(--tab-h) + var(--helm-h) + 12px) !important;
+  height: min(var(--sheet-h), calc(100dvh - var(--tab-h) - var(--helm-h) - 120px)) !important;
+  border-radius: 16px; left: 6px !important; right: 6px !important; border-bottom: 1px solid var(--line);
 }
+body.compact.side-sheet #app .sheet-open { left: auto !important; height: auto !important; top: calc(56px + env(safe-area-inset-top)) !important; }
+body.compact #tabbar button span { font-size: 11px; }
+body.compact .tb-lbl { display: none; }
+body.compact .hafen .viewbar button { padding: 5px 7px; font-size: 12px; }
+body.compact .hafen a.applink, body.compact #topbar .ghost { padding: 5px 9px; }
+body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); right: 6px; transform: scale(.8); transform-origin: top right; }
+body.compact #lesson { top: calc(104px + env(safe-area-inset-top)); left: 6px; right: 92px; width: auto; min-width: 0; transform: none; max-height: 32dvh; }
+body.compact #app:has(.sheet-open) #lesson { display: none; }
 
 /* Leinen und Crew */
 .crow { display: grid; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px dashed rgba(140,190,240,0.1); font-size: 11.5px; }
@@ -145,7 +158,7 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 #windgauge .wg-row { display: flex; gap: 6px; margin-top: 3px; }
 #windgauge .wg-btn { width: 30px; height: 22px; padding: 0; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--fg, #e6f0fa); font-size: 15px; line-height: 1; cursor: pointer; }
 #windgauge .wg-btn:hover { border-color: var(--gold); color: var(--gold); }
-@media (max-width: 900px) { #windgauge { right: 12px; transform: scale(.85); transform-origin: top right; } }
+
 
 /* Linkes Panel: Modus-Reiter, Bootszeile, Lektionsliste, Umwelt */
 .modetabs { flex: none; }
@@ -177,3 +190,13 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 .env-note { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
 details.more > summary { cursor: pointer; color: var(--acc); font-size: 12.5px; margin: 8px 0 4px; }
 .harbor-pick { margin-top: 8px; }
+body.compact .hafen .brand > div { display: none; }
+/* Querformat: Sheet rechts über die ganze Höhe, Steuer links daneben; Gas und Rad nebeneinander, Schoten darunter */
+body.compact.side-sheet #helm, body.compact.side-sheet #helm.with-sheets { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+body.compact.side-sheet #helm .sheetcol { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; }
+body.compact.side-sheet #app .sheet-open { bottom: calc(var(--tab-h) + 6px) !important; }
+body.compact.side-sheet #app:has(.sheet-open) #helm { right: calc(var(--sheet-w) + 12px); }
+body.compact.side-sheet #app:has(.sheet-open) #windgauge { display: none; }
+body.compact.side-sheet { --sheet-w: min(330px, 42vw); }
+body.compact.side-sheet .helm-col { flex-wrap: wrap; row-gap: 4px; }
+body.compact.side-sheet .helm-col .slider { min-width: 140px; }

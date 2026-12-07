@@ -567,11 +567,11 @@ function updateCamera(dt: number) {
 // ── Oberfläche ────────────────────────────────────────────────────────
 const topbar = document.getElementById('topbar')!;
 const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achtern'], ['frei', 'Frei']], st.cam, (v) => setCam(v), 'viewbar');
-const pauseBtn = el('button', { type: 'button', class: 'ghost' }, '⏸ Pause');
+const pauseBtn = el('button', { type: 'button', class: 'ghost' });
 const helpBtn = el('a', { class: 'ghost applink', href: './hilfe.html#hafen', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
-function setPaused(p: boolean) { st.paused = p; pauseBtn.textContent = p ? '▶ Weiter' : '⏸ Pause'; }
-const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵ Segelplan');
+function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '▶' : '⏸', el('span', { class: 'tb-lbl' }, p ? ' Weiter' : ' Pause')); }
+const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵', el('span', { class: 'tb-lbl' }, ' Segelplan'));
 toSegelplan.addEventListener('click', () => { toSegelplan.setAttribute('href', `./?boot=${st.boat.id}`); });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafen'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
@@ -1495,6 +1495,41 @@ stage.onFrame.push((t, dt) => {
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; renderHud(); }
 });
+
+// ── Kompaktes Layout (Smartphone, Tablet hochkant) ────────────────────
+// Wie im Segelplan: Tab-Leiste unten, Panels als Sheet. Das Steuer bleibt immer sichtbar,
+// die Sheets öffnen über ihm – beim Anlegen braucht man Leinen und Steuer zugleich.
+type HafenSheet = 'menu' | 'leinen';
+const hafenSheets: Record<HafenSheet, HTMLElement> = { menu: left, leinen: right };
+let openSheet: HafenSheet | null = null;
+const tabbar = el('nav', { id: 'tabbar' });
+document.getElementById('app')!.append(tabbar);
+const sheetTabs = new Map<HafenSheet, HTMLButtonElement>();
+for (const [id, icon, label] of [['menu', '☰', 'Boot und Aufgabe'], ['leinen', '⚓', 'Leinen und Crew']] as [HafenSheet, string, string][]) {
+  const b = el('button', { type: 'button' }, el('i', {}, icon), el('span', {}, label));
+  b.addEventListener('click', () => setHafenSheet(openSheet === id ? null : id));
+  sheetTabs.set(id, b);
+  tabbar.append(b);
+}
+function setHafenSheet(id: HafenSheet | null) {
+  openSheet = id;
+  for (const [k, e] of Object.entries(hafenSheets)) e.classList.toggle('sheet-open', k === id);
+  for (const [k, b] of sheetTabs) b.classList.toggle('on', k === id);
+}
+// Lektion gestartet: Menü zu, damit man die Anleitung und das Boot sieht
+const closeMenuSheet = () => { if (document.body.classList.contains('compact') && openSheet === 'menu') setHafenSheet(null); };
+lessonList.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button.lgo, button.ldemo')) closeMenuSheet(); });
+function applyHafenLayout() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const c = w < 900 || h < 560;
+  document.body.classList.toggle('compact', c);
+  document.body.classList.toggle('side-sheet', c && w > h * 1.25);
+  if (!c) setHafenSheet(null);
+}
+window.addEventListener('resize', applyHafenLayout);
+applyHafenLayout();
+// Höhe des Steuers als CSS-Variable: Instrumente und Sheets liegen darüber
+new ResizeObserver(() => document.body.style.setProperty('--helm-h', `${helmEl.offsetHeight}px`)).observe(helmEl);
 
 // Start
 rebuildHarbor();
