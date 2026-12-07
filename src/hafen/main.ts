@@ -9,7 +9,7 @@ import { buildSailModel, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
 import { buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup, RigView } from '../view/rigView';
-import { el, section, segmented, select, slider, toggle } from '../ui/controls';
+import { el, section, segmented, select, slider, tabs, toggle } from '../ui/controls';
 import { buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
 import { LINE_DEFS, linesDone, Mooring } from './crew';
 import { MooringView } from '../view/mooringView';
@@ -46,16 +46,23 @@ const st = {
   paused: false,
   crew: 2,
   steering: 'rad' as Steering,
-  /** Segel gesetzt */
-  sails: false,
+  /** Frei fahren mit Segelboot: Start im Hafen (unter Motor) oder vor dem Hafen unter Segeln */
+  freeStart: (params.get('start') === 'segel' ? 'segel' : 'hafen') as 'hafen' | 'segel',
   /** Schoten: null = Autotrimm, sonst Schotwinkel (°) */
   sheet: { head: null, main: null, mizzen: null } as Record<SheetGroup, number | null>,
   /** einzeln gesetzt bzw. geborgen (Vorsegel samt Schonersegel) */
-  up: { head: true, main: true, mizzen: true } as Record<SheetGroup, boolean>,
+  up: { head: false, main: false, mizzen: false } as Record<SheetGroup, boolean>,
 };
 st.steering = steeringOf(st.boat);
 
 type SheetGroup = 'head' | 'main' | 'mizzen';
+const anySailUp = () => st.up.main || st.up.head || (st.up.mizzen && hasMizzen());
+/** Segel für einen Start setzen (alle) bzw. bergen, Schoten zurück an die Crew */
+function resetSails(up: boolean) {
+  const u = up && !st.boat.motor;
+  st.sheet = { head: null, main: null, mizzen: null };
+  st.up = { head: u, main: u, mizzen: u };
+}
 let mp: ManeuverParams = buildManeuverParams(st.boat);
 /** Segelmodell an die Manöverparameter hängen bzw. abnehmen (Motorboote haben keine Segel) */
 /** Leeseite beim letzten Schritt (für die Halse), 0 = unbekannt */
@@ -65,7 +72,8 @@ const gybeStats = { clean: 0, crash: 0 };
 const sailModels = new Map<string, SailModel>();
 let sailModelsFor: BoatPreset | null = null;
 function applySails() {
-  if (!st.sails || st.boat.motor) { mp.sails = null; return; }
+  // Alle Segel geborgen: Motorfahrt mit der dafür abgestimmten Rechnung (Rumpf und Rigg im Wind)
+  if (st.boat.motor || !anySailUp()) { mp.sails = null; return; }
   if (sailModelsFor !== st.boat) { sailModels.clear(); sailModelsFor = st.boat; }
   const key = `${st.up.main ? 'G' : ''}${st.up.mizzen ? 'B' : ''}${st.up.head ? 'F' : ''}`;
   let m = sailModels.get(key);
@@ -257,15 +265,12 @@ const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', bo
 function startLesson(l: HarborLesson, showMe = false) {
   if (l.setup.sails && st.boat.motor) { showToast('Segel-Lektionen gehen nur mit einem Segelboot – wähle oben ein anderes Boot.', 'warn'); return; }
   // Segel nach Lektion: gesetzt (Schoten bei der Crew) oder geborgen
-  st.sails = !!l.setup.sails; sailSel.set(st.sails);
-  st.sheet = { head: null, main: null, mizzen: null }; st.up = { head: true, main: true, mizzen: true };
-  applySails();
   // Lektionen spielen im Übungshafen
   if (st.harbor !== 'uebung') { setHarbor('uebung'); harborSel.set('uebung'); }
   demo.on = showMe && !!PILOTS[l.id];
-  lessonPick.value = l.id; syncLessonBtns();
   demo.speed = 1;
   lesson = l;
+  setMode('lektion');
   st.task = l.setup.task;
   taskSel.set(st.task);
   st.windKn = l.setup.wind.kn; windSl.set(st.windKn);
@@ -276,6 +281,8 @@ function startLesson(l: HarborLesson, showMe = false) {
   restart();
   lessonCard.hidden = false;
   renderLesson();
+  renderLessonList();
+  syncEnvLock();
 }
 
 /** Steuer übernehmen: Vorführung endet, die Lektion läuft von hier aus weiter */
@@ -291,6 +298,8 @@ function endLesson() {
   lesson = null;
   lessonCard.hidden = true;
   harborView.setTask(harbor.tasks[st.task]);
+  renderLessonList();
+  syncEnvLock();
 }
 
 function lessonApi(): LessonApi {
@@ -312,7 +321,7 @@ function updateLesson(dt: number) {
   if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0;
-    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
+    if (ls.step >= lesson.steps.length) { ls.done = true; showToast(`${lesson.title} ✓`, 'ok'); if (!demo.on) markLessonDone(lesson.id); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
@@ -359,6 +368,9 @@ function sailStart(start: ManeuverState): ManeuverState {
 function restart() {
   const lz = lesson?.setup.zone?.(harbor, st.boat);
   sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
+  // Segel beim Start: Lektion nach Thema, frei fahren nach Wahl, Aufgaben unter Motor (setzen geht jederzeit)
+  resetSails(lesson ? !!lesson.setup.sails : st.task === 'frei' && st.freeStart === 'segel');
+  applySails();
   if (mp.sails && !lesson && !harbor.tasks[st.task].startLines) sim = sailStart(sim);
   gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
@@ -378,6 +390,7 @@ function restart() {
   if (lesson?.setup.throttle) { input.throttle = lesson.setup.throttle; helm.throttle.set(input.throttle); }
   snapCamera();
   if (lesson) renderLesson();
+  renderBoatSummary();
 }
 
 function setBoat(b: BoatPreset) {
@@ -387,9 +400,8 @@ function setBoat(b: BoatPreset) {
   bowSel.set(!!st.boat.hull.bowThruster);
   buildRudderControl();
   mp = buildManeuverParams(st.boat);
-  if (st.boat.motor) { st.sails = false; sailSel.set(false); }
-  syncLessonOptions(); syncLessonBtns();
-  sailSel.root.hidden = !!st.boat.motor;
+  renderLessonList();
+  freeStartSel.root.hidden = !!st.boat.motor;
   applySails();
   rebuildHarbor();
   mooring = new Mooring(mp, harbor, st.crew);
@@ -449,9 +461,9 @@ window.addEventListener('keydown', (e) => {
   if (k === '.') setWindKn(st.windKn + 1);
   if (k === 'k') setWindFrom(st.windFromDeg - 10);
   if (k === 'l') setWindFrom(st.windFromDeg + 10);
-  if (mp.sails && k === 'h') toggleSail('main');
-  if (mp.sails && k === 'j') toggleSail('head');
-  if (mp.sails && k === 'o' && hasMizzen()) toggleSail('mizzen');
+  if (!st.boat.motor && k === 'h') toggleSail('main');
+  if (!st.boat.motor && k === 'j') toggleSail('head');
+  if (!st.boat.motor && k === 'o' && hasMizzen()) toggleSail('mizzen');
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -548,13 +560,14 @@ function updateCamera(dt: number) {
 const topbar = document.getElementById('topbar')!;
 const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achtern'], ['frei', 'Frei']], st.cam, (v) => setCam(v), 'viewbar');
 const pauseBtn = el('button', { type: 'button', class: 'ghost' }, '⏸ Pause');
+const helpBtn = el('button', { type: 'button', class: 'ghost', title: 'Hilfe und Tastaturbelegung' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 function setPaused(p: boolean) { st.paused = p; pauseBtn.textContent = p ? '▶ Weiter' : '⏸ Pause'; }
 const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵ Segelplan');
 toSegelplan.addEventListener('click', () => { toSegelplan.setAttribute('href', `./?boot=${st.boat.id}`); });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafen'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, el('div', { class: 'grow' }), pauseBtn, toSegelplan,
+  camSeg.root, el('div', { class: 'grow' }), helpBtn, pauseBtn, toSegelplan,
 );
 
 // Linkes Panel: Boot, Aufgabe, Wind, Strom
@@ -565,7 +578,7 @@ const boatSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string
 const harborSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (DK)`] as [string, string])], st.harbor, (id) => setHarbor(id));
 function setHarbor(id: string) {
   st.harbor = id;
-  if (lesson) { lesson = null; demo.on = false; lessonCard.hidden = true; }
+  if (lesson) endLesson();
   rebuildHarbor();
   if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
   syncTaskOptions();
@@ -579,7 +592,8 @@ function setHarbor(id: string) {
 }
 function syncTaskOptions() {
   for (const o of taskSel.root.querySelectorAll('option')) {
-    const ok = harbor.available.includes(o.value as TaskId);
+    // „Freies Fahren“ ist ein eigener Modus (Reiter oben), nicht in der Aufgabenliste
+    const ok = harbor.available.includes(o.value as TaskId) && o.value !== 'frei';
     o.hidden = !ok; o.disabled = !ok;
   }
   attribution.hidden = !harbor.attribution;
@@ -594,6 +608,7 @@ function depthHint() {
 }
 const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai'], ['frei', 'Freies Fahren']], st.task, (t) => {
   st.task = t;
+  if (t !== 'frei') lastTask = t;
   taskDemoBtn.hidden = !TASK_DEMO[t];
   if (lesson) endLesson();
   harborView.setTask(harbor.tasks[t]);
@@ -604,6 +619,7 @@ const steerSel = select<Steering>('Steuerung', [['rad', 'Rad'], ['pinne', 'Pinne
   st.steering = v;
   buildRudderControl();
   rebuildBoat();
+  renderBoatSummary();
 });
 const resultBox = el('div', { class: 'result' });
 resultBox.hidden = true;
@@ -627,44 +643,64 @@ const bowSel = toggle('Bugstrahlruder', !!st.boat.hull.bowThruster, (v) => {
   rebuildBoat();
   buildRudderControl();
   renderBoatInfo();
+  renderBoatSummary();
 }, 'Querstrahl im Bug: drückt den Bug ohne Fahrt zur Seite. Tasten Q / E.');
-const sailSel = toggle('Segel', st.sails, (v) => {
-  st.sails = v;
-  st.sheet = { head: null, main: null, mizzen: null }; st.up = { head: true, main: true, mizzen: true };
-  applySails();
-  renderBoatInfo();
-  // Segel setzen: Start vor dem Hafen mit Fahrt (außer am Liegeplatz mit Leinen fest)
-  const atBerth = !!harbor.tasks[st.task].startLines;
-  if (v && !atBerth) restart();
-  showToast(v ? `Segel gesetzt${atBerth ? '' : ' – Start vor dem Hafen mit Fahrt'}. Die Crew trimmt, die Schoten kannst du unten selbst übernehmen.` : 'Segel geborgen', 'info');
-}, 'Segel setzen: Die Crew trimmt die Schoten, bis du sie unten selbst bedienst. Krängung, Segelkräfte und Segelform kommen aus der Segelplan-Rechnung.');
-sailSel.root.hidden = !!st.boat.motor;
 const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
-// Lektionen: Auswahlliste links (nach Thema gruppiert), Karte mit Schritten oben in der Mitte
-const lessonPick = el('select') as HTMLSelectElement;
-lessonPick.append(el('option', { value: '' }, '– Lektion wählen –'));
-for (const tag of LESSON_TAGS) {
-  const g = el('optgroup', { label: tag });
-  for (const l of HARBOR_LESSONS.filter((x) => x.tag === tag)) g.append(el('option', { value: l.id }, l.title));
-  lessonPick.append(g);
+// Boot und Hafen als eine Zeile, aufklappbar – man stellt sie selten um
+const boatSummary = el('summary', {});
+const boatBox = el('details', { class: 'boatbox' }, boatSummary,
+  el('div', { class: 'boatbox-body' }, boatSel.root, harborSel.root, steerSel.root, crewSel.root, el('div', { class: 'chiprow' }, bowSel.root)));
+function renderBoatSummary() {
+  const hName = st.harbor === 'uebung' ? 'Übungshafen' : (PLANS.find((x) => x.id === st.harbor)?.name ?? st.harbor);
+  const extra = [st.steering === 'rad' ? 'Rad' : 'Pinne', `${st.crew} Crew`];
+  if (st.boat.hull.bowThruster) extra.push('Bugstrahlruder');
+  boatSummary.replaceChildren(
+    el('div', { class: 'bs-main' }, el('b', {}, st.boat.name), el('small', {}, `${hName} · ${extra.join(' · ')}`)),
+    el('span', { class: 'bs-edit' }, 'ändern'),
+  );
 }
-/** Segel-Lektionen nur mit Segelboot */
-function syncLessonOptions() {
-  for (const o of lessonPick.querySelectorAll('option')) {
-    const l = HARBOR_LESSONS.find((x) => x.id === o.value);
-    o.disabled = !!(l?.setup.sails && st.boat.motor);
-  }
-  if (pickedLesson()?.setup.sails && st.boat.motor) lessonPick.value = '';
+// Lektionen: Liste links (nach Thema, einklappbar, mit Häkchen für geschafft), Karte mit Schritten oben in der Mitte
+const DONE_KEY = 'hafen.lektionen.geschafft';
+function lessonsDone(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]') as string[]); } catch { return new Set(); }
 }
-const pickedLesson = () => HARBOR_LESSONS.find((x) => x.id === lessonPick.value);
-const lessonGo = el('button', { type: 'button', class: 'primary', title: 'Lektion starten und selbst fahren' }, 'Üben');
-const lessonShow = el('button', { type: 'button', class: 'ghost', title: 'Das Boot fährt die Lektion selbst vor, mit Erklärung – zum Nachmachen' }, '▶ Vorführen');
-const syncLessonBtns = () => { lessonGo.disabled = !pickedLesson(); lessonShow.disabled = !pickedLesson() || !PILOTS[pickedLesson()!.id]; };
-lessonPick.addEventListener('change', syncLessonBtns);
-syncLessonOptions(); syncLessonBtns();
-lessonGo.addEventListener('click', () => { const l = pickedLesson(); if (l) startLesson(l); });
-lessonShow.addEventListener('click', () => { const l = pickedLesson(); if (l) startLesson(l, true); });
-const lessonList = el('div', { class: 'lesson-pick' }, el('label', { class: 'select' }, el('span', { class: 'lbl' }, 'Lektion'), lessonPick), el('div', { class: 'btnrow' }, lessonGo, lessonShow));
+function markLessonDone(id: string) {
+  const d = lessonsDone();
+  if (d.has(id)) return;
+  d.add(id);
+  try { localStorage.setItem(DONE_KEY, JSON.stringify([...d])); } catch { /* privater Modus */ }
+  renderLessonList();
+}
+const lessonList = el('div', { class: 'lesson-list' });
+/** offene Gruppen merken, damit das Neuzeichnen nichts zuklappt */
+const openTags = new Set<string>();
+function renderLessonList() {
+  const done = lessonsDone();
+  if (lesson) openTags.add(lesson.tag);
+  lessonList.replaceChildren(...LESSON_TAGS.map((tag) => {
+    const ls = HARBOR_LESSONS.filter((x) => x.tag === tag);
+    const n = ls.filter((x) => done.has(x.id)).length;
+    const g = el('details', { class: 'lgroup' }, el('summary', {}, el('span', {}, tag), el('small', {}, `${n} / ${ls.length}`)));
+    g.open = openTags.has(tag);
+    g.addEventListener('toggle', () => { if (g.open) openTags.add(tag); else openTags.delete(tag); });
+    for (const l of ls) {
+      const blocked = !!(l.setup.sails && st.boat.motor);
+      const go = el('button', { type: 'button', class: 'lgo', title: blocked ? 'Nur mit einem Segelboot' : 'Lektion starten und selbst fahren' },
+        el('span', { class: 'mark' }, done.has(l.id) ? '✓' : ''), l.title);
+      go.disabled = blocked;
+      go.addEventListener('click', () => startLesson(l));
+      const row = el('div', { class: `lesrow${lesson?.id === l.id ? ' on' : ''}${done.has(l.id) ? ' done' : ''}` }, go);
+      if (PILOTS[l.id]) {
+        const show = el('button', { type: 'button', class: 'ldemo', title: 'Vorführen: Das Boot fährt die Lektion selbst, mit Erklärung' }, '▶');
+        show.disabled = blocked;
+        show.addEventListener('click', () => startLesson(l, true));
+        row.append(show);
+      }
+      g.append(row);
+    }
+    return g;
+  }));
+}
 const lessonCard = el('section', { id: 'lesson', class: 'panel' });
 lessonCard.hidden = true;
 document.getElementById('app')!.append(lessonCard);
@@ -714,20 +750,62 @@ function renderLesson() {
   }
   lessonCard.replaceChildren(...parts);
 }
-body.append(
-  section('Boot', boatSel.root, harborSel.root, steerSel.root, bowSel.root, sailSel.root, crewSel.root),
-  section('Lektionen', lessonList),
-  section('Aufgabe', taskSel.root, taskText, attribution, resultBox, el('div', { class: 'btnrow' }, restartBtn, taskDemoBtn)),
-  section('Wind',
-    compassCanvas,
-    windSl.root, dirSl.root, gustSl.root,
-  ),
-  section('Strom',
-    curSl.root,
-    slider({ label: 'setzt nach', min: 0, max: 355, step: 5, value: st.currentToDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.currentToDeg = v; } }).root,
-  ),
-  section('Anzeige', toggle('Kraftpfeile', st.showForces, (v) => { st.showForces = v; }).root),
-);
+// Modus oben: frei fahren, Aufgabe, Lektion – gezeigt wird nur, was dazugehört
+type Mode = 'frei' | 'aufgabe' | 'lektion';
+let mode: Mode = st.task === 'frei' ? 'frei' : 'aufgabe';
+/** zuletzt gewählte Aufgabe (zum Zurückwechseln aus „Frei“) */
+let lastTask: TaskId = st.task === 'frei' ? 'laengsseits' : st.task;
+const modeTabs = tabs([['frei', 'Frei fahren'], ['aufgabe', 'Aufgabe'], ['lektion', 'Lektion']], (id) => switchMode(id as Mode), mode);
+modeTabs.root.classList.add('modetabs');
+left.prepend(modeTabs.root);
+const freeStartSel = segmented<'hafen' | 'segel'>([['hafen', 'Im Hafen'], ['segel', 'Vor dem Hafen, unter Segeln']], st.freeStart, (v) => { st.freeStart = v; restart(); }, 'small freestart');
+freeStartSel.root.hidden = !!st.boat.motor;
+const freeSect = section('Frei fahren', el('p', { class: 'task-text' }, 'Ohne Aufgabe: Probier aus, wie das Boot auf Ruder, Gas und Wind reagiert – z. B. den Radeffekt achteraus oder wie weit es aufstoppt. Segel setzen und bergen, Motor und Bugstrahlruder gehen jederzeit.'),
+  freeStartSel.root,
+  el('div', { class: 'btnrow' }, el('button', { type: 'button', class: 'primary' }, '↺ Neu starten')));
+freeSect.querySelector('button')!.addEventListener('click', restart);
+const taskSect = section('Aufgabe', taskSel.root, taskText, resultBox, el('div', { class: 'btnrow' }, restartBtn, taskDemoBtn));
+const lessonSect = section('Lektionen', lessonList);
+// Umwelt: Wind immer sichtbar, Böen und Strom eingeklappt; in einer Lektion legt die Lektion alles fest
+const envNote = el('p', { class: 'env-note' });
+const envMore = el('details', { class: 'more' }, el('summary', {}, 'Böen und Strom'),
+  gustSl.root, curSl.root,
+  slider({ label: 'Strom setzt nach', min: 0, max: 355, step: 5, value: st.currentToDeg, fmt: (v) => `${v}° ${compassName(v)}`, onInput: (v) => { st.currentToDeg = v; } }).root);
+const envCtl = el('div', {}, windSl.root, dirSl.root, envMore);
+const envSect = section('Wind und Strom', compassCanvas, envNote, envCtl);
+function syncEnvLock() {
+  const locked = !!lesson;
+  envCtl.hidden = locked;
+  envNote.hidden = !locked;
+  if (lesson) {
+    const w = lesson.setup.wind;
+    envNote.textContent = w.kn ? `Wind ${w.kn} kn aus ${compassName(w.fromDeg)} – legt die Lektion fest.` : 'Kein Wind – legt die Lektion fest.';
+  }
+}
+function setMode(m: Mode) {
+  mode = m;
+  modeTabs.set(m);
+  freeSect.hidden = m !== 'frei';
+  taskSect.hidden = m !== 'aufgabe';
+  lessonSect.hidden = m !== 'lektion';
+}
+function switchMode(m: Mode) {
+  if (m === mode) return;
+  if (m !== 'lektion' && lesson) endLesson();
+  if (m === 'frei') {
+    if (st.task !== 'frei') lastTask = st.task;
+    st.task = 'frei';
+  } else if (m === 'aufgabe') {
+    st.task = harbor.available.includes(lastTask) && lastTask !== 'frei' ? lastTask : (harbor.available.find((t) => t !== 'frei') ?? 'frei');
+  }
+  setMode(m);
+  if (m !== 'lektion') { taskSel.set(st.task); harborView.setTask(harbor.tasks[st.task]); restart(); }
+  else renderLessonList();
+}
+body.append(boatBox, freeSect, taskSect, lessonSect, envSect, attribution);
+setMode(mode);
+renderLessonList();
+syncEnvLock();
 
 // Rechtes Panel: Boot und Antrieb, Kräfte
 const right = document.getElementById('right')!;
@@ -747,7 +825,7 @@ const crewHelp = el('details', { class: 'crew-help' }, el('summary', {}, 'So arb
     el('li', {}, 'Ist die Leine fest: ', el('b', {}, '− dichtholen'), ' bzw. ', el('b', {}, '+ fieren'), ' gedrückt halten.'),
     el('li', {}, 'Was gerade passiert und warum etwas nicht geht, steht direkt unter der Leine.'),
   ));
-right.append(section('Leinen', crewHelp, linesBox), section('Crew', crewBox), section('Antrieb', boatInfo), section('Kräfte jetzt', forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
+right.append(section('Leinen', crewHelp, linesBox), section('Crew', crewBox), section('Antrieb', boatInfo), section('Kräfte jetzt', toggle('Kraftpfeile im Bild', st.showForces, (v) => { st.showForces = v; }).root, forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
   'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
   el('br'), el('br'),
   'Eindampfen in die Vorspring: Spring belegt, langsam voraus, Ruder zum Kai – das Heck schwenkt ab. In die Achterspring: langsam zurück, der Bug schwenkt ab. Leinen auf Slip (↺) lassen sich von Bord loswerfen.',
@@ -1088,8 +1166,22 @@ function checkGybe() {
 const GYBE_SAFE = 28; // ° Schotwinkel, bis zu dem eine Halse kontrolliert bleibt
 
 function hasMizzen() { return !!st.boat.rig.mizzen && ['ketsch', 'yawl'].includes(st.boat.rig.rigType); }
+/** Unter so wenig Wind lässt sich jedes Segel bergen (m/s, ≈ 5 kn) */
+const DOUSE_CALM = 2.6;
 function toggleSail(g: SheetGroup) {
   takeOver();
+  // Groß und Besan kommen nur herunter, wenn sie keinen Druck haben: Das Tuch klemmt sonst in der
+  // Mastnut bzw. an den Rutschern. Das Vorsegel ist eine Rollfock und lässt sich immer einrollen.
+  if (st.up[g] && g !== 'head') {
+    const f = lastForces?.sail?.[g];
+    const wind = environment(simTime).windSpeed;
+    if (f && f.luff <= 0.35 && f.sheet >= 0 && wind > DOUSE_CALM) {
+      const name = g === 'main' ? 'Das Groß' : 'Der Besan';
+      const keys = g === 'main' ? 'B' : 'I';
+      showToast(`${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${keys}), bis es killt.`, 'warn');
+      return;
+    }
+  }
   st.up[g] = !st.up[g];
   applySails();
   showToast(`${g === 'main' ? 'Groß' : g === 'mizzen' ? 'Besan' : 'Vorsegel'} ${st.up[g] ? 'gesetzt' : 'geborgen'}`, 'info');
@@ -1110,7 +1202,7 @@ function sheetText(g: SheetGroup): string {
   return `${f.sheet < 0 ? '' : Math.round(f.sheet) + '° · '}${state}${manual ? '' : ' (auto)'}`;
 }
 function renderSheets() {
-  const on = !!mp.sails;
+  const on = !st.boat.motor;
   sheetCol.hidden = !on;
   helmEl.classList.toggle('with-sheets', on);
   if (!on) return;
@@ -1404,9 +1496,11 @@ const intro = document.getElementById('intro');
 setPaused(true);
 intro?.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
   intro.classList.add('leaving');
-  setTimeout(() => intro.remove(), 450);
+  setTimeout(() => { intro.hidden = true; intro.classList.remove('leaving'); }, 450);
   setPaused(false);
 }));
+helpBtn.hidden = !intro;
+helpBtn.addEventListener('click', () => { if (!intro) return; intro.hidden = false; setPaused(true); });
 if (!intro) setPaused(false);
 
 // Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern

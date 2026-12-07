@@ -146,3 +146,33 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 #windgauge .wg-btn { width: 30px; height: 22px; padding: 0; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--fg, #e6f0fa); font-size: 15px; line-height: 1; cursor: pointer; }
 #windgauge .wg-btn:hover { border-color: var(--gold); color: var(--gold); }
 @media (max-width: 900px) { #windgauge { right: 12px; transform: scale(.85); transform-origin: top right; } }
+
+/* Linkes Panel: Modus-Reiter, Bootszeile, Lektionsliste, Umwelt */
+.modetabs { flex: none; }
+.boatbox { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.03); }
+.boatbox > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
+.boatbox > summary::-webkit-details-marker { display: none; }
+.boatbox .bs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.boatbox .bs-main b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boatbox .bs-main small { color: var(--muted); font-size: 11.5px; }
+.boatbox .bs-edit { color: var(--acc); font-size: 12px; }
+.boatbox[open] .bs-edit { visibility: hidden; }
+.boatbox-body { padding: 0 10px 8px; }
+.chiprow { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+.lesson-list .lgroup { border-bottom: 1px solid var(--line); }
+.lesson-list .lgroup > summary { list-style: none; display: flex; justify-content: space-between; align-items: baseline; padding: 7px 2px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.lesson-list .lgroup > summary::-webkit-details-marker { display: none; }
+.lesson-list .lgroup > summary::before { content: '▸'; color: var(--muted); margin-right: 6px; transition: transform .15s; display: inline-block; }
+.lesson-list .lgroup[open] > summary::before { transform: rotate(90deg); }
+.lesson-list .lgroup > summary span { flex: 1; }
+.lesson-list .lgroup > summary small { color: var(--muted); font-weight: 400; font-size: 11.5px; }
+.lesrow { display: flex; gap: 4px; margin: 0 0 4px 14px; }
+.lesrow button { background: rgba(255,255,255,0.04); border: 1px solid transparent; border-radius: 8px; color: var(--text); font-size: 12.5px; padding: 5px 8px; cursor: pointer; }
+.lesrow button:hover:not(:disabled) { border-color: var(--line); background: rgba(255,255,255,0.08); }
+.lesrow button:disabled { opacity: .4; cursor: default; }
+.lesrow .lgo { flex: 1; text-align: left; display: flex; gap: 6px; align-items: center; }
+.lesrow .lgo .mark { width: 12px; color: var(--ok, #5be3a0); font-weight: 700; flex: none; }
+.lesrow .ldemo { flex: none; width: 30px; color: var(--acc); }
+.lesrow.on .lgo { border-color: rgba(51,225,255,0.6); background: rgba(51,225,255,0.12); }
+.env-note { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
+details.more > summary { cursor: pointer; color: var(--acc); font-size: 12.5px; margin: 8px 0 4px; }
