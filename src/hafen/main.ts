@@ -8,7 +8,7 @@ import { propDiameter } from '../physics/hydro';
 import { buildSailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
 import { buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
-import { disposeGroup } from '../view/rigView';
+import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, select, slider, toggle } from '../ui/controls';
 import { buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
 import { LINE_DEFS, linesDone, Mooring } from './crew';
@@ -46,7 +46,7 @@ const st = {
   paused: false,
   crew: 2,
   steering: 'rad' as Steering,
-  /** Segel gesetzt (vorerst mit Autotrimm, Segel noch nicht gezeichnet) */
+  /** Segel gesetzt (vorerst mit Autotrimm) */
   sails: false,
 };
 st.steering = steeringOf(st.boat);
@@ -179,6 +179,27 @@ function setArrow(a: THREE.ArrowHelper, x: number, y: number, fx: number, fy: nu
   a.setLength(Math.min(8, len), Math.min(0.5, 0.25 + len * 0.08), 0.25);
 }
 
+// Gesetzte Segel: Form und Strömung aus der Segelrechnung, neu aufgebaut nur bei neuem Zustand
+const sailView = new RigView();
+sailView.showLabels = false;
+let sailShown = '', sailShownAt = 0;
+function updateSailView(t: number) {
+  const vis = mp.sails?.lastVisual() ?? null;
+  const up = !!vis;
+  sailView.group.visible = up;
+  boatGroup.traverse((o) => { if (o.userData.furled) o.visible = !mp.sails; });
+  if (!vis) return;
+  const key = vis.key + (vis.mirror ? 'B' : 'S');
+  // Neuaufbau höchstens viermal je Sekunde: Die Form ändert sich langsam, der Aufbau kostet Zeit
+  if (key !== sailShown && (t - sailShownAt > 0.25 || !sailShown)) {
+    sailShown = key; sailShownAt = t;
+    sailView.update(st.boat, vis.rig, vis.sails);
+    // Rechnung kennt nur Wind von Steuerbord (z = Stb); bei Wind von Backbord spiegeln
+    sailView.group.scale.z = vis.mirror ? -1 : 1;
+  }
+  sailView.animate(t);
+}
+
 function rebuildBoat() {
   boatGroup.remove(arrowGroup);
   disposeGroup(boatGroup);
@@ -188,6 +209,8 @@ function rebuildBoat() {
   boatGroup.add(arrowGroup);
   helm3d = buildHelm(st.boat, st.steering, mp.rudderX);
   boatGroup.add(helm3d.group);
+  boatGroup.add(sailView.group);
+  sailShown = '';
   stage.scene.add(boatGroup);
   mooringView.rebuild(mooring);
 }
@@ -568,7 +591,7 @@ const sailSel = toggle('Segel (Autotrimm)', st.sails, (v) => {
   const atBerth = !!harbor.tasks[st.task].startLines;
   if (v && !atBerth) restart();
   showToast(v ? `Segel gesetzt${atBerth ? '' : ' – Start vor dem Hafen mit Fahrt'}. Getrimmt wird automatisch, gesteuert mit dem Ruder.` : 'Segel geborgen', 'info');
-}, 'Vorschau: Segel gesetzt, Schoten trimmt die Crew automatisch. Krängung und Segelkräfte werden gerechnet, die Segel selbst noch nicht gezeichnet.');
+}, 'Vorschau: Segel gesetzt, Schoten trimmt die Crew automatisch. Krängung, Segelkräfte und Segelform kommen aus der Segelplan-Rechnung.');
 sailSel.root.hidden = !!st.boat.motor;
 const crewSel = select('Crew (außer Skipper)', [['1', '1 Person'], ['2', '2 Personen'], ['3', '3 Personen']], String(st.crew), (v) => { st.crew = Number(v); restart(); });
 // Lektionen: Auswahlliste links (nach Thema gruppiert), Karte mit Schritten oben in der Mitte
@@ -1191,6 +1214,7 @@ stage.onFrame.push((t, dt) => {
     track.add(sim.x, sim.y);
   }
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
+  updateSailView(t);
   // leichte Krängung durch Querwind und Drehung (nur Optik)
   // unter Segeln: gerechnete Krängung (sim.heel > 0 = nach Bb, Drehung um die Längsachse des Boots)
   const heel = mp.sails ? -(sim.heel ?? 0)

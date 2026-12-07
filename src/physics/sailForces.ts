@@ -1,6 +1,6 @@
 import type { BoatPreset, WindState } from '../model/types';
-import { buildRig, DEFAULT_TRIMS } from '../model/rig';
-import { computeAero, KN, MESH_COARSE } from './aero';
+import { buildRig, DEFAULT_TRIMS, type RigGeom } from '../model/rig';
+import { computeAero, KN, MESH_COARSE, type SailResult } from './aero';
 import { hydroCenterX } from './hydro';
 import { heuristicTrims } from './vpp';
 
@@ -27,13 +27,20 @@ export interface SailModel {
   at(twa: number, tws: number, u: number, heel: number): SailForce;
   /** Zahl der bisher gerechneten Zustände (Test/Diagnose) */
   readonly computed: number;
+  /** Segelform und Strömung zum letzten at()-Aufruf (für die Darstellung), mirror = Wind von Backbord */
+  lastVisual(): SailVisual | null;
 }
+
+export interface SailVisual { key: string; rig: RigGeom; sails: SailResult[]; mirror: boolean }
 
 const STEP_TWA = 2, STEP_TWS = 0.5, STEP_U = 0.2, STEP_HEEL = 2;
 
 export function buildSailModel(boat: BoatPreset): SailModel {
   const cache = new Map<string, Omit<SailForce, 'luff'> & { luff: number }>();
   let computed = 0;
+  // Darstellung: nur die zuletzt gerechneten Zustände (Segelform ist groß, die Kräfte-Tabelle nicht)
+  const visuals = new Map<string, { rig: RigGeom; sails: SailResult[] }>();
+  let last: { k: number[]; mirror: boolean } | null = null;
   // Tiefe des hydrodynamischen Druckpunkts unter Wasser: Hebel der Kielkraft im Krängungsmoment (wie im Segelplan)
   const depth = 0.45 * boat.hull.draft;
   const xClr = hydroCenterX(boat);
@@ -56,6 +63,8 @@ export function buildSailModel(boat: BoatPreset): SailModel {
     const ph = (heelDeg * Math.PI) / 180;
     let luff = 0, area = 0;
     for (const s of a.sails) for (const st of s.strips) { luff += st.luff * st.area; area += st.area; }
+    visuals.set(`${twaDeg}|${twsKn}|${u}|${heelDeg}`, { rig, sails: a.sails });
+    if (visuals.size > 48) visuals.delete(visuals.keys().next().value!);
     return {
       X: a.drive,
       Y: a.side, // Seitenkraft nach Lee = Backbord bei Wind von Steuerbord
@@ -70,6 +79,13 @@ export function buildSailModel(boat: BoatPreset): SailModel {
 
   return {
     get computed() { return computed; },
+    lastVisual() {
+      if (!last) return null;
+      const key = last.k.join('|');
+      let v = visuals.get(key);
+      if (!v) { raw(last.k[0], last.k[1], last.k[2], last.k[3]); v = visuals.get(key)!; }
+      return { key, rig: v.rig, sails: v.sails, mirror: last.mirror };
+    },
     at(twa, tws, u, heel) {
       // auf Wind von Steuerbord abbilden
       const port = twa < 0;
@@ -78,7 +94,8 @@ export function buildSailModel(boat: BoatPreset): SailModel {
       const heelLee = Math.max(0, sgn * heel) * (180 / Math.PI); // Krängung nach Luv: wie aufrecht
       const q = (v: number, s: number) => Math.round(v / s) * s;
       const k = [q(twaDeg, STEP_TWA), q(tws / KN, STEP_TWS), q(Math.max(0, u), STEP_U), q(heelLee, STEP_HEEL)];
-      if (k[1] < 0.25) return { X: 0, Y: 0, N: 0, heel: 0, luff: 0 };
+      if (k[1] < 0.25) { last = null; return { X: 0, Y: 0, N: 0, heel: 0, luff: 0 }; }
+      last = { k, mirror: port };
       const key = k.join('|');
       let r = cache.get(key);
       if (!r) {

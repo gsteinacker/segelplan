@@ -29,6 +29,7 @@ export function buildMooredBoat(b: BoatPreset): THREE.Group {
     m.rotation.z = Math.PI / 2;
     m.position.set(b.hull.loa / 2 - mastA - len / 2, height, 0);
     m.castShadow = true;
+    m.userData.furled = true; // unter Segeln ausgeblendet
     g.add(m);
   };
   const deck = b.hull.freeboard;
