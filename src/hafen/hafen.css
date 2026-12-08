@@ -200,3 +200,37 @@ body.compact.side-sheet #app:has(.sheet-open) #windgauge { display: none; }
 body.compact.side-sheet { --sheet-w: min(330px, 42vw); }
 body.compact.side-sheet .helm-col { flex-wrap: wrap; row-gap: 4px; }
 body.compact.side-sheet .helm-col .slider { min-width: 140px; }
+
+/* Beschriftungen in zwei Längen (longShort in main.ts) */
+.lbl-short { display: none; }
+body.compact .lbl-short { display: inline; }
+body.compact .lbl-long { display: none; }
+/* Smartphone: Das Menü der Webseite ersetzt das Logo */
+body.compact #topbar:has(.sitenav) .brand { display: none; }
+body.compact .metric { min-width: 0; padding: 4px 8px 3px; }
+body.compact .metric b { font-size: 16px; }
+
+/* Smartphone hochkant: Gas und Rad nebeneinander, je Segel eine Zeile – das Steuer nimmt
+   so nur ein Viertel des Bildschirms ein */
+body.compact:not(.side-sheet) #helm, body.compact:not(.side-sheet) #helm.with-sheets { grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 4px; padding: 6px 10px 8px; }
+body.compact:not(.side-sheet) #helm { align-items: start; }
+body.compact:not(.side-sheet) #helm .sheetcol { grid-column: 1 / -1; gap: 4px; }
+body.compact:not(.side-sheet) .helm-col { flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+body.compact:not(.side-sheet) .helm-col .slider { min-width: 0; }
+body.compact:not(.side-sheet) .helm-col .slider .row { gap: 6px; }
+body.compact:not(.side-sheet) .helm-col .slider .val { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+body.compact:not(.side-sheet) .helm-col .slider .lbl { flex: none; }
+body.compact:not(.side-sheet) button.zero { min-width: 34px; padding: 6px 0; align-self: flex-end; }
+body.compact:not(.side-sheet) .bowbox { flex: 1 1 100%; flex-direction: row; justify-content: flex-end; gap: 6px; }
+body.compact:not(.side-sheet) .bowbtns { flex: 1; }
+body.compact:not(.side-sheet) .bowbtn { flex: 1; padding: 5px 0; }
+body.compact:not(.side-sheet) .sheetrow { flex-wrap: nowrap; gap: 4px; }
+body.compact .sheetname { width: 34px; flex: none; font-size: 9.5px; }
+body.compact .sheetrow .chip, body.compact .sheetbtn { flex: none; padding: 5px 7px; font-size: 12px; min-height: 30px; }
+body.compact .upchip { min-width: 0; }
+body.compact .sheetval { flex: 1; min-width: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Querformat: Windanzeige rechts neben dem Steuer statt darüber */
+body.compact.side-sheet #helm { right: 104px; }
+body.compact.side-sheet #app:has(.sheet-open) #helm { right: calc(var(--sheet-w) + 12px); }
+body.compact.side-sheet .sheetrow { gap: 4px; }
+body.compact.side-sheet .sheetval { flex: none; width: 72px; }

@@ -577,8 +577,10 @@ function updateCamera(dt: number) {
 // ── Oberfläche ────────────────────────────────────────────────────────
 const topbar = document.getElementById('topbar')!;
 const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achtern'], ['frei', 'Frei']], st.cam, (v) => setCam(v), 'viewbar');
+// Auf dem Smartphone kurze Beschriftungen („Oben“ statt „Von oben“), siehe .lbl-long/.lbl-short
+camSeg.root.querySelectorAll('button').forEach((b) => { const t = b.textContent ?? ''; b.replaceChildren(...longShort(t, t.replace(/^Von (\w)/, (_, c: string) => c.toUpperCase()))); });
 const pauseBtn = el('button', { type: 'button', class: 'ghost' });
-const helpBtn = el('a', { class: 'ghost applink', href: './hilfe.html#hafen', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
+const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html#hafen', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 // Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
 const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');
@@ -608,6 +610,7 @@ function setHarbor(id: string) {
   st.harbor = id;
   if (lesson) endLesson();
   rebuildHarbor();
+  mooring.h = harbor;
   if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
   syncTaskOptions();
   taskSel.set(st.task);
@@ -1095,8 +1098,10 @@ const steerSign = () => (st.steering === 'pinne' ? 1 : -1);
 function setRudderFromSlider(v: number) { takeOver(); input.rudder = steerSign() * rad(v); }
 function rudderSliderValue() { return steerSign() * deg(input.rudder); }
 function steerText(v: number) {
-  if (Math.abs(v) < 0.5) return st.steering === 'pinne' ? 'Pinne mittschiffs' : 'Rad mittschiffs';
+  const short = document.body.classList.contains('compact');
+  if (Math.abs(v) < 0.5) return short ? 'mittschiffs' : st.steering === 'pinne' ? 'Pinne mittschiffs' : 'Rad mittschiffs';
   const side = v > 0 ? 'Stb' : 'Bb';
+  if (short) return st.steering === 'pinne' ? `${Math.round(Math.abs(v))}° ${side} → Bug ${v > 0 ? 'Bb' : 'Stb'}` : `${side} → Bug ${side}`;
   return st.steering === 'pinne' ? `Pinne ${Math.round(Math.abs(v))}° ${side} → Bug ${v > 0 ? 'Bb' : 'Stb'}` : `Rad nach ${side} → Bug ${side}`;
 }
 // Bugstrahlruder: gedrückt halten
@@ -1118,9 +1123,9 @@ function buildRudderControl() {
   helm.rudder = slider({ label: st.steering === 'pinne' ? 'Pinne' : 'Rad', min: -35, max: 35, step: 1, value: rudderSliderValue(), fmt: steerText, onInput: (v) => setRudderFromSlider(v) });
   rudderCol.replaceChildren(helm.rudder.root, midBtn, ...(st.boat.hull.bowThruster ? [bowBox] : []));
 }
-const neutralBtn = el('button', { type: 'button', class: 'ghost' }, 'Neutral');
+const neutralBtn = el('button', { type: 'button', class: 'ghost zero', title: 'Gashebel auf Neutral' }, ...longShort('Neutral', 'N'));
 neutralBtn.addEventListener('click', () => { takeOver(); input.throttle = 0; helm.throttle.set(0); });
-const midBtn = el('button', { type: 'button', class: 'ghost' }, 'Mittschiffs');
+const midBtn = el('button', { type: 'button', class: 'ghost zero', title: 'Ruder mittschiffs' }, ...longShort('Mittschiffs', 'M'));
 midBtn.addEventListener('click', () => { takeOver(); input.rudder = 0; helm.rudder.set(0); });
 buildRudderControl();
 helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), rudderCol);
@@ -1231,7 +1236,10 @@ function sheetText(g: SheetGroup): string {
   const manual = st.sheet[g] !== null || (g === 'head' && backHeld);
   // Vor dem Wind reißt die Strömung immer ab – „zu dicht“ nur, solange sich die Schot noch fieren lässt
   const state = f.sheet < 0 ? 'back' : f.luff > 0.35 ? 'killt' : f.sep > 0.3 && f.sheet < 75 ? 'zu dicht' : 'steht';
-  return `${f.sheet < 0 ? '' : Math.round(f.sheet) + '° · '}${state}${manual ? '' : ' (auto)'}`;
+  // Auf dem Smartphone zeigt der hervorgehobene „auto“-Knopf, wer trimmt
+  const short = document.body.classList.contains('compact');
+  const by = manual || short ? '' : ' (auto)';
+  return `${f.sheet < 0 ? '' : Math.round(f.sheet) + (short ? '° ' : '° · ')}${state}${by}`;
 }
 function renderSheets() {
   const on = !st.boat.motor;
@@ -1254,7 +1262,12 @@ function renderSheets() {
   }
 }
 
-function gearText(v: number) { return Math.abs(v) < 0.04 ? 'Neutral' : `${v > 0 ? 'voraus' : 'zurück'} ${Math.round(Math.abs(v) * 100)} %`; }
+/** Beschriftung in zwei Längen: die kurze für das kompakte Layout (CSS blendet um) */
+function longShort(long: string, short: string) { return [el('span', { class: 'lbl-long' }, long), el('span', { class: 'lbl-short' }, short)]; }
+function gearText(v: number) {
+  const short = document.body.classList.contains('compact');
+  return Math.abs(v) < 0.04 ? 'Neutral' : `${v > 0 ? (short ? 'vor' : 'voraus') : 'zurück'} ${Math.round(Math.abs(v) * 100)} %`;
+}
 function rudderText(v: number) { return Math.abs(v) < 0.5 ? 'mittschiffs' : `${Math.abs(Math.round(v))}° ${v > 0 ? 'Bb' : 'Stb'}`; }
 function bft(kn: number) { const lim = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64]; let i = 0; while (i < lim.length && kn >= lim[i]) i++; return i; }
 function compassName(d: number) { return ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(((d % 360) + 360) % 360 / 45) % 8]; }
@@ -1567,6 +1580,7 @@ function applyHafenLayout() {
   const c = w < 900 || h < 560;
   document.body.classList.toggle('compact', c);
   document.body.classList.toggle('side-sheet', c && w > h * 1.25);
+  helm.rudder.set(rudderSliderValue()); helm.throttle.set(input.throttle);
   if (!c) setHafenSheet(null);
 }
 window.addEventListener('resize', applyHafenLayout);

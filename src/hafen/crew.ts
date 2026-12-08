@@ -81,7 +81,7 @@ export class Mooring {
   lines = {} as Record<LineId, LineState>;
   crew: CrewMember[] = [];
   private p: ManeuverParams;
-  private h: Harbor;
+  h: Harbor;
   private sim!: ManeuverState;
   private events: string[] = [];
   /** Reihenfolge der vorgemerkten Leinen */
