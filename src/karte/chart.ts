@@ -267,14 +267,22 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     for (const poly of landPolys) d += `M${poly.map(([lon, lat]) => `${f1(p.x(lon))} ${f1(p.y(lat))}`).join('L')}Z`;
     inner.append(s('path', { d, fill: COL.land, stroke: COL.landLine, 'stroke-width': 0.28, 'stroke-linejoin': 'round', 'fill-rule': 'evenodd', class: 'land' }));
   }
-  const onLand = (lon: number, lat: number) => {
-    let ins = false;
-    for (const poly of landPolys) for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const [xi, yi] = poly[i], [xj, yj] = poly[j];
-      if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) ins = !ins;
-    }
-    return ins;
-  };
+  // Landmaske: die Landflächen einmal in ein Raster zeichnen (2 Pixel je mm) – ein Punkttest gegen alle
+  // Küstenpolygone war bei Rosenplatzierung und Lotungen zu langsam (Sekunden beim Laden)
+  const onLand = (() => {
+    const k = 2, mw = Math.ceil(W * k), mh = Math.ceil(H * k);
+    const cv = document.createElement('canvas'); cv.width = mw; cv.height = mh;
+    const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    for (const poly of landPolys) poly.forEach(([lon, lat], i) => { const x = p.x(lon) * k, y = p.y(lat) * k; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    ctx.fill('evenodd');
+    const a = ctx.getImageData(0, 0, mw, mh).data;
+    return (lon: number, lat: number) => {
+      const x = Math.floor(p.x(lon) * k), y = Math.floor(p.y(lat) * k);
+      return x >= 0 && y >= 0 && x < mw && y < mh && a[(y * mw + x) * 4 + 3] > 127;
+    };
+  })();
 
   // Gradnetz (alle 5′)
   {

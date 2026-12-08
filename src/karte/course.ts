@@ -79,3 +79,28 @@ export function parseTime(s: string): number | null {
   const h = +m[1], mi = +m[2];
   return h < 24 && mi < 60 ? h * 60 + mi : null;
 }
+
+// ── Strom ──────────────────────────────────────────────────────────────
+/** Strom: setzt nach `set` (Grad rechtweisend) mit `rate` kn */
+export interface Current { set: number; rate: number }
+const vec = (deg: number, len: number): [number, number] => [Math.sin((deg * Math.PI) / 180) * len, Math.cos((deg * Math.PI) / 180) * len];
+const dirOf = (v: [number, number]) => norm((Math.atan2(v[0], v[1]) * 180) / Math.PI);
+/** Stromdreieck vorwärts: KdW und FdW plus Strom → KüG und FüG */
+export function overGround(kdw: number, fdw: number, c: Current): { kueg: number; fueg: number } {
+  const w = vec(kdw, fdw), s = vec(c.set, c.rate), g: [number, number] = [w[0] + s[0], w[1] + s[1]];
+  return { kueg: dirOf(g), fueg: Math.hypot(...g) };
+}
+/** Vorhalten: gewünschter KüG → KdW und FüG; null, wenn der Strom zu stark ist */
+export function holdAgainst(kueg: number, fdw: number, c: Current): { kdw: number; fueg: number } | null {
+  const r = (x: number) => (x * Math.PI) / 180;
+  const sinA = (-c.rate * Math.sin(r(c.set - kueg))) / fdw;
+  if (Math.abs(sinA) >= 1) return null;
+  const a = Math.asin(sinA);
+  const fueg = fdw * Math.cos(a) + c.rate * Math.cos(r(c.set - kueg));
+  return fueg > 0 ? { kdw: norm(kueg + (a * 180) / Math.PI), fueg } : null;
+}
+export function parseKn(s: string): number | null {
+  const m = s.trim().replace(/\s*(kn|kt|knoten)$/i, '').replace(',', '.').match(/^\d+(?:\.\d+)?$/);
+  return m ? parseFloat(m[0]) : null;
+}
+export const fmtKn = (v: number) => `${v.toFixed(1).replace('.', ',')} kn`;

@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 type P = [number, number];
 interface Rect { x0: number; y0: number; x1: number; y1: number }
-/** bbox: S, W, N, E; cell: Rasterweite der Tiefen (m) */
+/** bbox: S, W, N, E; cell: (nicht mehr benutzt – Tiefen in der Auflösung des Modells) */
 interface Def { id: string; name: string; bbox: [number, number, number, number]; cell: number }
 
 const CHARTS: Def[] = [
@@ -37,26 +37,32 @@ async function fetchOsm(d: Def): Promise<any> {
   throw new Error(`${d.id}: keine OSM-Daten`);
 }
 
-/** EMODnet-Profile: West-Ost-Linien im Abstand der Rasterweite (negativ = Wasser) */
-async function fetchDepth(d: Def): Promise<{ lats: number[]; rows: (number | null)[][] }> {
-  const file = `.cache/chart/${d.id}-depth.json`;
-  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
-  const [s, w, n, e] = d.bbox;
-  const lats: number[] = [];
-  for (let lat = s; lat <= n + 1e-9; lat += d.cell / 110540) lats.push(lat);
-  const rows: (number | null)[][] = [];
-  for (const [k, lat] of lats.entries()) {
-    const url = `https://rest.emodnet-bathymetry.eu/depth_profile?geom=LINESTRING(${w}%20${lat},${e}%20${lat})`;
-    for (let i = 0; ; i++) {
-      try { const r = await fetch(url, { headers: UA }); rows.push(await r.json()); break; }
-      catch (err) { if (i > 4) throw err; await new Promise((res) => setTimeout(res, 3000)); }
-    }
-    if (k % 20 === 0) console.log(`${d.id}: Tiefenprofil ${k + 1}/${lats.length}`);
-    await new Promise((res) => setTimeout(res, 150));
+/** EMODnet-Tiefenmodell als Raster über den Kartendienst (WCS 2.0, Textausgabe) in voller Auflösung (1/16′).
+ *  Lage aus der mitgelieferten Affintransformation (Zellmitten). Früher: depth_profile-Linien – deren 1000 Stützstellen
+ *  sind nicht gleichmäßig über die Linie verteilt, das Raster lag dadurch bis über 2 km zu weit westlich. */
+interface DepthRaw { s: number; w: number; n: number; e: number; nx: number; ny: number; v: number[] }
+async function fetchDepth(d: Def): Promise<DepthRaw> {
+  const file = `.cache/chart/${d.id}-wcs.txt`;
+  const [s, w, n, e] = d.bbox, pad = 0.003;
+  let txt: string;
+  if (existsSync(file)) txt = readFileSync(file, 'utf8');
+  else {
+    const url = `https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean`
+      + `&subset=Lat(${s - pad},${n + pad})&subset=Long(${w - pad},${e + pad})&format=text/plain`;
+    console.log(`${d.id}: Tiefenmodell (WCS) …`);
+    const r = await fetch(url, { headers: UA });
+    txt = await r.text();
+    if (!txt.includes('Band 0')) throw new Error(`WCS: ${txt.slice(0, 300)}`);
+    mkdirSync('.cache/chart', { recursive: true });
+    writeFileSync(file, txt);
   }
-  mkdirSync('.cache/chart', { recursive: true });
-  writeFileSync(file, JSON.stringify({ lats, rows }));
-  return { lats, rows };
+  const num = (k: string) => parseFloat(txt.match(new RegExp(`"${k}", (-?[\\d.E-]+)`))![1]);
+  const dx = num('elt_0_0'), x0 = num('elt_0_2'), dy = -num('elt_1_1'), y0 = num('elt_1_2');
+  const rows = txt.slice(txt.indexOf('Band 0:') + 7).trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
+  const ny = rows.length, nx = rows[0].length;
+  const v: number[] = [];
+  for (let j = ny - 1; j >= 0; j--) v.push(...rows[j]);   // Zeile 0 = Süden
+  return { s: y0 - (ny - 1) * dy, n: y0, w: x0, e: x0 + (nx - 1) * dx, nx, ny, v };
 }
 
 // ── Geometrie (wie in import-harbors.ts) ───────────────────────────────
@@ -174,7 +180,7 @@ function lightOf(t: Record<string, string>): Light | undefined {
   };
 }
 
-function convert(d: Def, raw: any, depthRaw: { lats: number[]; rows: (number | null)[][] }) {
+function convert(d: Def, raw: any, depthRaw: DepthRaw) {
   const [s, w, n, e] = d.bbox;
   const lat0 = (s + n) / 2, lon0 = (w + e) / 2;
   const kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
@@ -315,20 +321,10 @@ function convert(d: Def, raw: any, depthRaw: { lats: number[]; rows: (number | n
     }
   }
 
-  // Tiefenraster: EMODnet bilinear, Land (≥ 0) als 0, Lücken vom Nachbarn
-  const nx = Math.round((R.x1 - R.x0) / d.cell) + 1, ny = depthRaw.lats.length;
+  // Tiefenraster: Wasser negativ, Land (≥ 0) als 0, Lücken vom Nachbarn
+  const { nx, ny } = depthRaw;
   const grid = new Float32Array(nx * ny).fill(NaN);
-  for (let j = 0; j < ny; j++) {
-    const row = depthRaw.rows[j] ?? [];
-    const m = row.length;
-    for (let i = 0; i < nx; i++) {
-      const f = (i / (nx - 1)) * (m - 1);
-      const a = row[Math.floor(f)], b = row[Math.min(m - 1, Math.floor(f) + 1)];
-      if (a == null || b == null) continue;
-      const v = a + (b - a) * (f - Math.floor(f));
-      grid[j * nx + i] = v >= 0 ? 0 : -v;
-    }
-  }
+  for (let k = 0; k < nx * ny; k++) { const x = depthRaw.v[k]; if (Number.isFinite(x) && Math.abs(x) < 15000) grid[k] = x >= 0 ? 0 : -x; }
   for (let pass = 0; pass < 300; pass++) {
     let open = 0; const next = grid.slice();
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -350,7 +346,7 @@ function convert(d: Def, raw: any, depthRaw: { lats: number[]; rows: (number | n
     attribution: 'Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL), Tiefen EMODnet Bathymetry',
     bbox: d.bbox,
     land: land.map((p) => p.map(ll).flat()),
-    depth: { nx, ny, s, w, n: depthRaw.lats[ny - 1], e, dm: Buffer.from(dm.buffer).toString('base64') },
+    depth: { nx, ny, s: depthRaw.s, w: depthRaw.w, n: depthRaw.n, e: depthRaw.e, dm: Buffer.from(dm.buffer).toString('base64') },
     marks, places,
   };
 }

@@ -7,11 +7,12 @@ import { el } from '../ui/controls';
 import {
   ablAt, ablSet, adiff, bwFor, DEVIATION, fmtCourse, fmtEW, fmtNm, fmtSigned, fmtTime, mgkFromMwk, mwFor, norm,
   parseCourse, parseNm, parseSigned, parseTime, variationIn, windName, windSide,
+  fmtKn, holdAgainst, overGround, parseKn, type Current,
 } from './course';
 
 type V = [number, number];
-type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'dist' | 'eta';
-type Kind = 'course' | 'signed' | 'nm' | 'time';
+type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta';
+type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
   MgK: { short: 'MgK', long: 'Magnetkompasskurs (Steuerkurs)', kind: 'course', ph: '000' },
   Abl: { short: 'Abl', long: 'Ablenkung', kind: 'signed', ph: '±0' },
@@ -20,10 +21,13 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   rwK: { short: 'rwK', long: 'rechtweisender Kurs', kind: 'course', ph: '000' },
   BW: { short: 'BW', long: 'Beschickung für Wind (Abdrift)', kind: 'signed', ph: '±0' },
   KdW: { short: 'KdW', long: 'Kurs durchs Wasser', kind: 'course', ph: '000' },
+  BS: { short: 'BS', long: 'Beschickung für Strom', kind: 'signed', ph: '±0' },
+  KueG: { short: 'KüG', long: 'Kurs über Grund', kind: 'course', ph: '000' },
+  FueG: { short: 'FüG', long: 'Fahrt über Grund', kind: 'kn', ph: '0,0' },
   dist: { short: 'Dist', long: 'Distanz', kind: 'nm', ph: '0,0' },
   eta: { short: 'Ankunft', long: 'voraussichtliche Ankunftszeit', kind: 'time', ph: 'hh:mm' },
 };
-const SCHEMA: Key[] = ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'dist', 'eta'];
+const SCHEMA: Key[] = ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'];
 
 interface Task {
   a?: V; b?: V;
@@ -31,6 +35,7 @@ interface Task {
   given: Partial<Record<Key, number>>;
   truth: Partial<Record<Key, number>>;
   wind?: { from: number; leeway: number };
+  current?: Current;
   fdw?: number; dep?: number;
   /** Kartenkurs (nicht gerundet) für die Probefahrt */
   course?: number; nm?: number;
@@ -43,6 +48,10 @@ interface Lesson {
   dir: 'down' | 'up';
   /** Werte, die aus der Karte abgenommen werden */
   fromChart?: Key[];
+  /** zeichnerisch ermittelte Werte mit Toleranz (Grad) */
+  tol?: Partial<Record<Key, number>>;
+  /** Reihenfolge der gesuchten Werte, falls abweichend */
+  order?: Key[];
   probe?: boolean; dev?: boolean;
   make(c: Ctx): Task;
 }
@@ -54,6 +63,16 @@ const DRAFT = 1.9;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const rint = (a: number, b: number) => Math.floor(rnd(a, b + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+
+/** Strom, gegen den man noch gut vorhalten kann */
+function someCurrent(kueg: number, fdw: number): Current {
+  for (;;) {
+    const c = { set: rint(0, 71) * 5, rate: pick([0.5, 1, 1, 1.5, 1.5, 2]) };
+    const h = holdAgainst(kueg, fdw, c), rel = Math.abs(adiff(c.set, kueg));
+    if (h && h.fueg > 2 && rel > 25 && rel < 155) return c;
+  }
+}
+const kn = (v: number) => String(v).replace('.', ',');
 
 /** Wind seitlich zum Kurs (40–130° von vorn, von Bb oder Stb), als Strich der 16-teiligen Rose */
 function sideWind(course: number): number {
@@ -195,6 +214,77 @@ const LESSONS: Lesson[] = [
       };
     },
   },
+  {
+    id: 'strom', title: 'Strom: Kurs und Fahrt über Grund',
+    intro: [
+      'Strom versetzt das Boot über Grund. Anders als der Wind schiebt er nicht das Boot durchs Wasser, sondern das ganze Wasser samt Boot. Darum unterscheidet man Kurs und Fahrt durchs Wasser (KdW, FdW) von Kurs und Fahrt über Grund (KüG, FüG).',
+      'Achtung, Richtungsangabe: Strom wird mit der Richtung angegeben, wohin er setzt – „Strom 090°“ setzt nach Osten. Wind dagegen mit der Richtung, woher er kommt.',
+      'Konstruktion (Stromdreieck für eine Stunde): Von A den KdW zeichnen, Länge = FdW in sm. An dessen Ende den Strom antragen: Richtung, wohin er setzt, Länge = Stromgeschwindigkeit in sm. Die Linie von A zu diesem Endpunkt ist der KüG, ihre Länge die FüG. Längen greifst du mit dem Zirkel an der Breitenskala ab.',
+      'BS ist der Winkel vom KdW zum KüG: versetzt der Strom nach Steuerbord (KüG größer), ist BS +, nach Backbord −.',
+    ],
+    rule: 'KdW + BS = KüG;  im Stromdreieck gilt 1 kn ≙ 1 sm in einer Stunde',
+    example: 'Beispiel: KdW 000°, FdW 5 kn, Strom setzt 090° mit 2 kn → KüG ≈ 022°, FüG ≈ 5,4 kn, BS = +22°.',
+    rows: ['KdW', 'BS', 'KueG', 'FueG'], dir: 'up', order: ['KueG', 'FueG', 'BS'], tol: { KueG: 2 }, probe: true,
+    make(c) {
+      // KdW so gewählt, dass der Weg über Grund im tiefen Wasser bleibt (entlang einer geprüften Strecke)
+      const r = c.route(), fdw = pick([4, 4.5, 5, 5.5, 6]);
+      const cur = someCurrent(r.course, fdw), KdW = Math.round(holdAgainst(r.course, fdw, cur)!.kdw) % 360;
+      const g = overGround(KdW, fdw, cur), KueG = Math.round(g.kueg) % 360;
+      return {
+        a: r.a, fdw, current: cur, nm: r.nm,
+        text: [`Du läufst von A (${r.aName}) mit KdW ${fmtCourse(KdW)} und FdW ${kn(fdw)} kn. Der Strom setzt ${fmtCourse(cur.set)} mit ${kn(cur.rate)} kn. Kein Wind.`,
+          'Welchen Kurs und welche Fahrt über Grund machst du?'],
+        given: { KdW }, truth: { KueG, FueG: g.fueg, BS: adiff(KueG, KdW) },
+      };
+    },
+  },
+  {
+    id: 'vorhalten', title: 'Gegen den Strom vorhalten',
+    intro: [
+      'Meist ist es umgekehrt: Du willst von A nach B – der KüG ist die Linie in der Karte – und suchst den Kurs durchs Wasser, mit dem dich der Strom auf der Linie hält.',
+      'Konstruktion: Kurslinie A–B zeichnen. Von A den Strom für eine Stunde antragen (Richtung, wohin er setzt, Länge = Stromgeschwindigkeit in sm). Den Zirkel auf die FdW (in sm) öffnen, in das Ende des Stromvektors einstechen und die Kurslinie schneiden. Die Richtung vom Stromende zum Schnittpunkt ist der KdW, die Strecke von A bis zum Schnittpunkt die FüG.',
+      'Das Boot hält dabei gegen den Strom vor: BS = KüG − KdW. Die Fahrzeit rechnest du mit der Fahrt über Grund.',
+    ],
+    rule: 'KdW = KüG − BS;  Fahrzeit = Distanz ÷ FüG',
+    example: 'Beispiel: A→B 000°, FdW 5 kn, Strom setzt 090° mit 2 kn → KdW ≈ 336°, BS = +24°, FüG ≈ 4,6 kn.',
+    rows: ['KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'], dir: 'down', fromChart: ['KueG', 'dist'], tol: { KdW: 2 },
+    order: ['KueG', 'dist', 'KdW', 'BS', 'FueG', 'eta'], probe: true,
+    make(c) {
+      const r = c.route(), KueG = Math.round(r.course) % 360, fdw = pick([4, 4.5, 5, 5.5, 6]);
+      const cur = someCurrent(KueG, fdw), h = holdAgainst(KueG, fdw, cur)!, KdW = Math.round(h.kdw) % 360;
+      const dep = rint(8 * 12, 15 * 12) * 5;
+      return {
+        a: r.a, b: r.b, course: r.course, nm: r.nm, fdw, dep, current: cur,
+        text: [`Von A (${r.aName}) nach B (${r.bName}). Abfahrt ${fmtTime(dep)} Uhr, FdW ${kn(fdw)} kn. Der Strom setzt ${fmtCourse(cur.set)} mit ${kn(cur.rate)} kn. Kein Wind.`,
+          'Welchen Kurs durchs Wasser musst du steuern, und wann bist du in B?'],
+        given: {}, truth: { KueG, dist: r.nm, KdW, BS: adiff(KueG, KdW), FueG: h.fueg, eta: dep + (r.nm / h.fueg) * 60 },
+      };
+    },
+  },
+  {
+    id: 'stromalles', title: 'Alles zusammen: Wind und Strom',
+    intro: [
+      'Die ganze Kette: Kurslinie und Distanz aus der Karte, mit dem Stromdreieck den KdW, dann Abdrift, Missweisung und Ablenkung bis zum Steuerkurs. Die Ankunftszeit ergibt sich aus der Fahrt über Grund.',
+      'Reihenfolge beachten: erst der Strom (er bestimmt, welchen KdW du brauchst), dann der Wind (er bestimmt, wohin der Bug zeigen muss, damit das Boot diesen KdW durchs Wasser läuft).',
+    ],
+    rule: 'KdW = KüG − BS,  rwK = KdW − BW,  mwK = rwK − Mw,  MgK = mwK − Abl',
+    rows: ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'], dir: 'down', fromChart: ['KueG', 'dist'], tol: { KdW: 2 },
+    probe: true, dev: true,
+    make(c) {
+      const r = c.route(), KueG = Math.round(r.course) % 360, fdw = pick([4.5, 5, 5.5, 6]);
+      const cur = someCurrent(KueG, fdw), h = holdAgainst(KueG, fdw, cur)!, KdW = Math.round(h.kdw) % 360;
+      const from = sideWind(KdW), leeway = rint(3, 7), BW = bwFor(from, KdW, leeway);
+      const rwK = norm(KdW - BW), Mw = mwFor(c.meta, c.year), mwK = norm(rwK - Mw), { mgk, abl } = mgkFromMwk(mwK);
+      const dep = rint(8 * 12, 15 * 12) * 5;
+      return {
+        a: r.a, b: r.b, course: r.course, nm: r.nm, fdw, dep, current: cur, wind: { from, leeway },
+        text: [`Von A (${r.aName}) nach B (${r.bName}), heute ist der ${c.date}.`,
+          `Abfahrt ${fmtTime(dep)} Uhr, FdW ${kn(fdw)} kn. Der Strom setzt ${fmtCourse(cur.set)} mit ${kn(cur.rate)} kn. Wind aus ${windName(from)}, Abdrift erfahrungsgemäß ${leeway}°.`,
+          'Welchen Kurs steuerst du nach dem Kompass, und wann bist du in B?'],
+        given: {}, truth: { KueG, dist: r.nm, KdW, BS: adiff(KueG, KdW), FueG: h.fueg, BW, rwK, Mw, mwK, Abl: abl, MgK: mgk, eta: dep + (r.nm / h.fueg) * 60 },
+      };
+    },
+  },
 ];
 
 // ── Prüfen ─────────────────────────────────────────────────────────────
@@ -206,8 +296,8 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
   const val: Partial<Record<Key, number>> = {};
   const B = (k: Key) => T.given[k] ?? val[k] ?? T.truth[k]!;      // Grundlage: eigene Werte, sonst die richtigen
   const R = (k: Key) => T.given[k] ?? T.truth[k]!;                 // richtige Grundlage
-  const order: Key[] = L.dir === 'down' ? ['KdW', 'dist', 'BW', 'rwK', 'Mw', 'mwK', 'Abl', 'MgK', 'eta'] : ['MgK', 'Abl', 'mwK', 'Mw', 'rwK'];
-  const chart = new Set(L.fromChart ?? []);
+  const order = workOrder(L);
+  const chart = new Set([...(L.fromChart ?? []), ...(Object.keys(L.tol ?? {}) as Key[])]);
 
   /** abgeleiteter Kurs: richtig zur eigenen Grundlage? sonst typische Verwechslung erkennen */
   const derived = (k: Key, v: number, f: (b: (k: Key) => number) => number, alt: (b: (k: Key) => number) => number, altMsg: string): Res => {
@@ -235,10 +325,10 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       val[k] = Math.round(v) % 360;
       const v0 = val[k]!;
       if (chart.has(k)) {
-        const d = Math.abs(adiff(v0, T.truth[k]!));
-        res = d <= 1 ? { state: 'ok' }
+        const d = Math.abs(adiff(v0, T.truth[k]!)), tol = L.tol?.[k] ?? 1;
+        res = d <= tol ? { state: 'ok' }
           : Math.abs(d - 180) <= 2 ? { state: 'wrong', msg: '180° daneben: Richtung beachten! Kurs nach Osten (Ziel rechts der Linie zum Meridian) – schwarze Zahl, nach Westen – rote Zahl.' }
-          : { state: 'wrong', msg: `${d}° daneben – Kante genau an die Linie, Mittelpunkt der Skala auf einen Meridian` };
+          : { state: 'wrong', msg: L.tol?.[k] ? `${d}° daneben – Stromdreieck nachzeichnen: Strom zeigt, wohin er setzt; Längen für eine Stunde in sm` : `${d}° daneben – Kante genau an die Linie, Mittelpunkt der Skala auf einen Meridian` };
       } else if (k === 'rwK' && L.dir === 'down') {
         res = derived(k, v0, (b) => b('KdW') - b('BW'), (b) => b('KdW') + b('BW'), 'BW andersherum verrechnet: vom KdW zum rwK wird abgezogen – rwK = KdW − BW. Der Bug zeigt in den Wind.');
       } else if (k === 'rwK') {
@@ -268,6 +358,11 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
         res = ok.has(p) ? (okR.has(p) ? { state: 'ok' } : { state: 'follow', msg: 'folgerichtig nachgesehen – der Fehler liegt weiter vorn' })
           : ok.has(-p) ? { state: 'wrong', msg: 'Vorzeichen: E ist +, W ist −' }
           : { state: 'wrong', msg: `in der Ablenkungstabelle beim nächsten Eintrag nachsehen (${near(L.dir === 'up' ? B('MgK') : B('mwK'))})` };
+      } else if (k === 'BS') {
+        const f = (b: (k: Key) => number) => adiff(b('KueG'), b('KdW'));
+        res = p === f(B) ? (f(B) === f(R) ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit den richtigen Kursen ${fmtSigned(f(R))}` })
+          : p === -f(B) ? { state: 'wrong', msg: 'Vorzeichen: BS = KüG − KdW. Liegt der KüG rechts vom KdW (Strom versetzt nach Steuerbord), ist BS +.' }
+          : { state: 'wrong', msg: `BS ist der Winkel vom KdW zum KüG – mit deinen Kursen ${fmtSigned(f(B))}` };
       } else if (k === 'BW') {
         const t = T.truth.BW!, side = windSide(T.wind!.from, T.given.KdW ?? T.truth.KdW!);
         res = p === t ? { state: 'ok' }
@@ -280,13 +375,20 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       val[k] = v;
       const d = v - T.truth.dist!;
       res = Math.abs(d) <= 0.15 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} sm ${d > 0 ? 'zu viel' : 'zu wenig'} – an der Breitenskala auf Höhe der Strecke abgreifen (1′ = 1 sm)` };
+    } else if (kind === 'kn') {
+      const v = parseKn(text);
+      if (v === null) { out[k] = { state: 'wrong', msg: 'Fahrt in kn, z. B. 4,6' }; continue; }
+      val[k] = v;
+      const d = v - T.truth[k]!;
+      res = Math.abs(d) <= 0.2 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} kn ${d > 0 ? 'zu viel' : 'zu wenig'} – FüG ist die Länge der KüG-Seite im Stromdreieck (eine Stunde)` };
     } else {
       const v = parseTime(text);
       if (v === null) { out[k] = { state: 'wrong', msg: 'Uhrzeit als hh:mm' }; continue; }
-      const f = (b: (k: Key) => number) => T.dep! + (b('dist') / T.fdw!) * 60;
+      const speed = (b: (k: Key) => number) => (L.rows.includes('FueG') ? b('FueG') : T.fdw!);
+      const f = (b: (k: Key) => number) => T.dep! + (b('dist') / speed(b)) * 60;
       const d = Math.abs(adiff(v / 4, f(B) / 4)) * 4; // Minuten, über Mitternacht hinweg
       res = d <= 2 ? (Math.abs(f(B) - f(R)) <= 2 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen Distanz ${fmtTime(f(R))}` })
-        : { state: 'wrong', msg: `Fahrzeit = Distanz ÷ Fahrt; mit deiner Distanz ${Math.round((B('dist') / T.fdw!) * 60)} min, Ankunft ${fmtTime(f(B))}` };
+        : { state: 'wrong', msg: `Fahrzeit = Distanz ÷ ${L.rows.includes('FueG') ? 'Fahrt über Grund' : 'Fahrt'}; mit deinen Werten ${Math.round((B('dist') / speed(B)) * 60)} min, Ankunft ${fmtTime(f(B))}` };
     }
     out[k] = res;
   }
@@ -298,12 +400,13 @@ const dm = (v: number) => { const a = Math.abs(v), d = Math.floor(a), m = Math.r
 
 /** Reihenfolge, in der man die Werte ermittelt */
 function workOrder(L: Lesson): Key[] {
-  return L.dir === 'down' ? ['KdW', 'dist', 'BW', 'rwK', 'Mw', 'mwK', 'Abl', 'MgK', 'eta'] : ['MgK', 'Abl', 'mwK', 'Mw', 'rwK'];
+  if (L.order) return L.order;
+  return L.dir === 'down' ? ['KueG', 'dist', 'KdW', 'BS', 'FueG', 'BW', 'rwK', 'Mw', 'mwK', 'Abl', 'MgK', 'eta'] : ['MgK', 'Abl', 'mwK', 'Mw', 'rwK'];
 }
 
 function fmtValue(k: Key, v: number): string {
   const kind = ROWS[k].kind;
-  return kind === 'course' ? fmtCourse(v) : kind === 'signed' ? `${fmtSigned(v)}${v && k !== 'BW' ? ` (${fmtEW(v).split(' ')[1]})` : ''}` : kind === 'nm' ? fmtNm(v) : `${fmtTime(v)} Uhr`;
+  return kind === 'course' ? fmtCourse(v) : kind === 'signed' ? `${fmtSigned(v)}${v && (k === 'Mw' || k === 'Abl') ? ` (${fmtEW(v).split(' ')[1]})` : ''}` : kind === 'nm' ? fmtNm(v) : kind === 'kn' ? fmtKn(v) : `${fmtTime(v)} Uhr`;
 }
 
 // ── Seezeichen als Start und Ziel ──────────────────────────────────────
@@ -441,7 +544,8 @@ export class Lessons {
     this.summary.className = 'l-summary';
     this.probeBtn.hidden = !this.L.probe;
     this.drawTask();
-    if (this.T.a && this.T.b) this.h.focus([this.T.a, this.T.b]);
+    if (this.T.a) this.h.focus(this.T.b ? [this.T.a, this.T.b]
+      : [this.T.a, ...[0, 90, 180, 270].map((d) => { const v = this.mmVec(d, (this.T!.fdw ?? 5) + 1, this.T!.a!); return [this.T!.a![0] + v[0], this.T!.a![1] + v[1]] as V; })]);
     this.inputs.values().next().value?.focus({ preventScroll: true });
   }
 
@@ -478,11 +582,12 @@ export class Lessons {
     if (!T) return;
     const L = this.L;
     const schema = el('div', { class: 'l-sol-schema' });
-    const keys = SCHEMA.filter((k) => L.rows.includes(k) && !['dist', 'eta'].includes(k));
+    const keys = SCHEMA.filter((k) => L.rows.includes(k) && !['dist', 'eta', 'FueG'].includes(k));
+    if (T.current && T.a) this.drawTriangle();
     keys.forEach((k, i) => {
       const v = T.given[k] ?? T.truth[k]!;
       schema.append(el('div', { class: `l-sol-row${T.given[k] !== undefined ? ' given' : ''}` },
-        el('span', { class: 'l-op' }, i > 0 && ['Abl', 'Mw', 'BW'].includes(k) ? '+' : i > 0 ? '=' : ''),
+        el('span', { class: 'l-op' }, i > 0 && ['Abl', 'Mw', 'BW', 'BS'].includes(k) ? '+' : i > 0 ? '=' : ''),
         el('b', {}, ROWS[k].short), el('span', { class: 'l-sol-v' }, fmtValue(k, v)),
         el('span', { class: 'l-sol-tag' }, T.given[k] !== undefined ? 'gegeben' : '')));
     });
@@ -509,14 +614,17 @@ export class Lessons {
     const m = this.h.meta;
     switch (k) {
       case 'rwK': return this.L.fromChart?.includes('rwK') ? 'aus der Karte abgenommen' : this.L.dir === 'up' ? `${fmtCourse(g('mwK'))} ${fmtSigned(g('Mw'))} = ${fmtCourse(t.rwK!)}` : `${fmtCourse(g('KdW'))} − (${fmtSigned(g('BW'))}) = ${fmtCourse(t.rwK!)}`;
-      case 'KdW': return 'aus der Karte abgenommen (ohne Strom = Kurslinie)';
+      case 'KdW': return T.current ? 'Stromdreieck: Strom von A für eine Stunde antragen, Zirkel mit FdW ins Stromende, Kurslinie schneiden – die Richtung vom Stromende zum Schnittpunkt' : 'aus der Karte abgenommen (ohne Strom = Kurslinie)';
+      case 'KueG': return this.L.fromChart?.includes('KueG') ? 'Kurslinie A–B aus der Karte' : 'Stromdreieck: KdW mit FdW, daran der Strom – die Richtung von A zum Endpunkt';
+      case 'BS': return `${fmtCourse(g('KueG'))} − ${fmtCourse(g('KdW'))} = ${fmtSigned(t.BS!)}`;
+      case 'FueG': return 'Länge der KüG-Seite im Stromdreieck (eine Stunde) in sm';
       case 'dist': return 'mit dem Zirkel an der Breitenskala abgegriffen';
       case 'Mw': { const y = this.ctx.year - m.variationYear, v = variationIn(m, this.ctx.year); return `${m.variationYear}: ${dm(m.variation)}, + ${y} × ${Math.round(m.annualChange * 60)}′ = ${dm(v)} → ${fmtSigned(t.Mw!)}`; }
       case 'mwK': return this.L.dir === 'up' ? `${fmtCourse(g('MgK'))} ${fmtSigned(g('Abl'))} = ${fmtCourse(t.mwK!)}` : `${fmtCourse(g('rwK'))} − (${fmtSigned(g('Mw'))}) = ${fmtCourse(t.mwK!)}`;
       case 'Abl': return `Tabelle bei ${fmtCourse(Math.round(norm(this.L.dir === 'up' ? g('MgK') : t.MgK!) / 15) * 15)}`;
       case 'MgK': return `${fmtCourse(g('mwK'))} − (${fmtSigned(g('Abl'))}) = ${fmtCourse(t.MgK!)}`;
       case 'BW': return `Wind von ${windSide(T.wind!.from, g('KdW'))} → ${fmtSigned(t.BW!)}`;
-      case 'eta': return `${fmtNm(t.dist!)} ÷ ${String(T.fdw).replace('.', ',')} kn = ${Math.round((t.dist! / T.fdw!) * 60)} min`;
+      case 'eta': { const v = t.FueG ?? T.fdw!; return `${fmtNm(t.dist!)} ÷ ${fmtKn(v)} = ${Math.round((t.dist! / v) * 60)} min`; }
     }
   }
 
@@ -524,8 +632,9 @@ export class Lessons {
   private drawTask(extra: SVGElement[] = []) {
     this.layer.replaceChildren();
     const T = this.T;
-    if (!T?.a || !T.b) return;
-    for (const [p, label] of [[T.a, 'A'], [T.b, 'B']] as const) {
+    if (!T?.a) return;
+    for (const [p, label] of ([[T.a, 'A'], [T.b, 'B']] as const).filter(([q]) => q)) {
+      if (!p) continue;
       this.layer.append(
         s('circle', { cx: p[0], cy: p[1], r: 3.2, fill: 'none', stroke: '#8a1f7a', 'stroke-width': 0.45 }),
         s('text', { x: p[0] + 4, y: p[1] - 3.2, 'font-size': 5, 'font-weight': 700, fill: '#8a1f7a', 'font-family': 'Inter, system-ui, sans-serif' }, label));
@@ -533,20 +642,60 @@ export class Lessons {
     this.layer.append(...extra);
   }
 
+  /** Vektor in Seemeilen (Richtung, Länge) → Kartenmillimeter */
+  private mmVec(deg: number, nm: number, at: V): V {
+    const r = (deg * Math.PI) / 180, k = this.h.proj.mmPerNm(at[1]) * nm;
+    return [Math.sin(r) * k, -Math.cos(r) * k];
+  }
+  private arrow(a: V, b: V, colour: string, label: string, dash = false): SVGElement[] {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: V = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], n: V = [-u[1], u[0]];
+    const h = 2.2;
+    const mid: V = [(a[0] + b[0]) / 2 + n[0] * 3, (a[1] + b[1]) / 2 + n[1] * 3];
+    return [
+      s('path', { d: `M${a.join(' ')}L${b.join(' ')}`, stroke: colour, 'stroke-width': 0.45, fill: 'none', ...(dash ? { 'stroke-dasharray': '1.4 1' } : {}) }),
+      s('path', { d: `M${b[0] - u[0] * h + n[0] * h * 0.45} ${b[1] - u[1] * h + n[1] * h * 0.45}L${b.join(' ')}L${b[0] - u[0] * h - n[0] * h * 0.45} ${b[1] - u[1] * h - n[1] * h * 0.45}`, stroke: colour, 'stroke-width': 0.45, fill: 'none' }),
+      s('text', { x: mid[0], y: mid[1], 'font-size': 3, 'font-weight': 700, fill: colour, 'text-anchor': 'middle', 'font-family': 'Inter, system-ui, sans-serif' }, label),
+    ];
+  }
+  /** Stromdreieck der Lösung in die Karte zeichnen (eine Stunde) */
+  private drawTriangle() {
+    const T = this.T!, c = T.current!, A = T.a!, t = T.truth, fdw = T.fdw!;
+    const KdW = T.given.KdW ?? t.KdW!, KueG = T.given.KueG ?? t.KueG!;
+    const cur = this.mmVec(c.set, c.rate, A), wat = this.mmVec(KdW, fdw, A), grd = this.mmVec(KueG, t.FueG!, A);
+    const add = (p: V, v: V): V => [p[0] + v[0], p[1] + v[1]];
+    const blue = '#1d4f86', green = '#1f7a3a', mag = '#8a1f7a';
+    const els = this.L.fromChart?.includes('KueG')
+      // vorhalten: Strom von A, KdW vom Stromende zum Schnittpunkt, KüG von A
+      ? [...this.arrow(A, add(A, cur), blue, 'Strom'), ...this.arrow(add(A, cur), add(A, grd), green, 'KdW'), ...this.arrow(A, add(A, grd), mag, 'KüG')]
+      // vorwärts: KdW von A, daran der Strom, KüG von A
+      : [...this.arrow(A, add(A, wat), green, 'KdW'), ...this.arrow(add(A, wat), add(A, grd), blue, 'Strom'), ...this.arrow(A, add(A, grd), mag, 'KüG')];
+    this.drawTask(els);
+    this.h.focus([A, add(A, grd), add(A, wat), add(A, cur)]);
+  }
+
+  /** Probefahrt: das Boot steuert den eingegebenen Kurs (MgK, sonst KdW) – mit Ablenkung, Missweisung, Abdrift und Strom */
   private async probe() {
     const T = this.T;
-    if (!T?.a || !T.b || T.course === undefined) return;
+    if (!T?.a) return;
     const run = ++this.probing;
-    const p = parseCourse(this.inputs.get('MgK')?.value ?? '');
-    const MgK = p === null ? T.truth.MgK! : Math.round(p) % 360;
-    const Mw = mwFor(this.h.meta, this.ctx.year);
-    const head = norm(MgK + ablAt(MgK) + Mw);
-    const bw = T.wind ? bwFor(T.wind.from, head, T.wind.leeway) : 0;
-    const track = norm(head + bw);
-    const P = this.h.proj, mmNm = P.mmPerNm((T.a[1] + T.b[1]) / 2);
-    let L = T.nm! * mmNm;
-    const r = (track * Math.PI) / 180;
-    // Grundberührung: entlang der gefahrenen Linie die Tiefe prüfen
+    const P = this.h.proj;
+    const num = (k: Key) => { const v = parseCourse(this.inputs.get(k)?.value ?? ''); return v === null ? undefined : Math.round(v) % 360; };
+    let head: number, track: number, what: string;
+    if (this.L.rows.includes('MgK')) {
+      const MgK = num('MgK') ?? T.truth.MgK!;
+      head = norm(MgK + ablAt(MgK) + mwFor(this.h.meta, this.ctx.year));
+      track = norm(head + (T.wind ? bwFor(T.wind.from, head, T.wind.leeway) : 0));
+      what = `Kompass ${fmtCourse(MgK)} → Bug zeigt rechtweisend ${fmtCourse(head)}${track !== head ? `, durchs Wasser ${fmtCourse(track)}` : ''}`;
+    } else {
+      track = head = T.given.KdW ?? num('KdW') ?? T.truth.KdW!;
+      what = `KdW ${fmtCourse(track)}`;
+    }
+    const fdw = T.fdw ?? 5;
+    const g = T.current ? overGround(track, fdw, T.current) : { kueg: track, fueg: fdw };
+    // Fahrzeit: bis zum geplanten Ziel (Distanz ÷ geplante Fahrt über Grund), ohne Ziel eine Stunde
+    const hours = T.b ? T.nm! / (T.truth.FueG ?? fdw) : Math.min(1, (T.nm ?? Infinity) / g.fueg);
+    let L = g.fueg * hours * P.mmPerNm(T.a[1]);
+    const r = (g.kueg * Math.PI) / 180;
     let aground = false;
     for (let i = 1; i <= 200; i++) {
       const d = (L * i) / 200, x = T.a[0] + Math.sin(r) * d, y = T.a[1] - Math.cos(r) * d;
@@ -554,39 +703,44 @@ export class Lessons {
     }
     const end: V = [T.a[0] + Math.sin(r) * L, T.a[1] - Math.cos(r) * L];
     this.summary.className = 'l-summary';
-    this.summary.textContent = `Probefahrt: Kompass ${fmtCourse(MgK)} → Bug zeigt rechtweisend ${fmtCourse(head)}${bw ? `, durchs Wasser ${fmtCourse(track)}` : ''} …`;
+    this.summary.textContent = `Probefahrt: ${what}${T.current ? `, über Grund ${fmtCourse(g.kueg)} mit ${fmtKn(g.fueg)}` : ''} …`;
     const hr = (head * Math.PI) / 180;
     const boat = (q: V) => {
       const f: V = [Math.sin(hr), -Math.cos(hr)], sd: V = [-f[1], f[0]], z = 4.2;
       const pts = [[q[0] + f[0] * z, q[1] + f[1] * z], [q[0] - f[0] * z * 0.7 + sd[0] * z * 0.45, q[1] - f[1] * z * 0.7 + sd[1] * z * 0.45], [q[0] - f[0] * z * 0.7 - sd[0] * z * 0.45, q[1] - f[1] * z * 0.7 - sd[1] * z * 0.45]];
       return s('path', { d: `M${pts.map((x) => x.join(' ')).join('L')}Z`, fill: '#8a1f7a', stroke: '#fff', 'stroke-width': 0.3 });
     };
-    const plan = s('path', { d: `M${T.a.join(' ')}L${T.b.join(' ')}`, stroke: '#8a1f7a', 'stroke-width': 0.3, 'stroke-dasharray': '1.2 1', fill: 'none', opacity: 0.6 });
+    const plan = T.b ? s('path', { d: `M${T.a.join(' ')}L${T.b.join(' ')}`, stroke: '#8a1f7a', 'stroke-width': 0.3, 'stroke-dasharray': '1.2 1', fill: 'none', opacity: 0.6 }) : null;
+    const extra = (q: V) => [...(plan ? [plan] : []), s('path', { d: `M${T.a!.join(' ')}L${q.join(' ')}`, stroke: '#8a1f7a', 'stroke-width': 0.55, fill: 'none' }), boat(q)];
+    if (!T.b) this.h.focus([T.a, end]);
     const ms = 4500, t0 = performance.now();
     await new Promise<void>((res) => {
       const tick = (now: number) => {
         if (run !== this.probing) return res();
         const t = Math.min(1, (now - t0) / ms);
-        const q: V = [T.a![0] + (end[0] - T.a![0]) * t, T.a![1] + (end[1] - T.a![1]) * t];
-        this.drawTask([plan, s('path', { d: `M${T.a!.join(' ')}L${q.join(' ')}`, stroke: '#8a1f7a', 'stroke-width': 0.55, fill: 'none' }), boat(q)]);
+        this.drawTask(extra([T.a![0] + (end[0] - T.a![0]) * t, T.a![1] + (end[1] - T.a![1]) * t]));
         if (t < 1) requestAnimationFrame(tick); else res();
       };
       requestAnimationFrame(tick);
     });
     if (run !== this.probing) return;
+    const mmNm = P.mmPerNm(T.a[1]);
     if (aground) {
       this.summary.className = 'l-summary bad';
       this.summary.textContent = `Grundberührung nach ${(L / mmNm).toFixed(1).replace('.', ',')} sm – hier ist es flacher als der Tiefgang des Übungsboots (${String(DRAFT).replace('.', ',')} m).`;
-      this.drawTask([plan, s('path', { d: `M${T.a.join(' ')}L${end.join(' ')}`, stroke: '#8a1f7a', 'stroke-width': 0.55, fill: 'none' }), boat(end),
-        s('circle', { cx: end[0], cy: end[1], r: 5, fill: 'none', stroke: '#c0271d', 'stroke-width': 0.6 })]);
+      this.drawTask([...extra(end), s('circle', { cx: end[0], cy: end[1], r: 5, fill: 'none', stroke: '#c0271d', 'stroke-width': 0.6 })]);
+      return;
+    }
+    this.drawTask(extra(end));
+    if (!T.b) {
+      this.summary.className = 'l-summary ok';
+      this.summary.textContent = `Nach ${Math.round(hours * 60)} min: ${fmtNm(L / mmNm)} über Grund in Richtung ${fmtCourse(g.kueg)} – also KüG ${fmtCourse(g.kueg)}, FüG ${fmtKn(g.fueg)}. Vergleiche mit deiner Konstruktion.`;
       return;
     }
     const off = rhumb(P, T.b[0], T.b[1], end[0], end[1]);
-    const kbl = off.nm * 10;
-    const where = off.nm < 0.05 ? 'genau im Ziel' : `${off.nm.toFixed(2).replace('.', ',')} sm (${kbl.toFixed(1).replace('.', ',')} kbl) ${windName(off.course).split(' ')[0]} vom Ziel`;
+    const where = off.nm < 0.05 ? 'genau im Ziel' : `${off.nm.toFixed(2).replace('.', ',')} sm (${(off.nm * 10).toFixed(1).replace('.', ',')} kbl) ${windName(off.course).split(' ')[0]} vom Ziel`;
     this.summary.className = `l-summary ${off.nm < 0.1 ? 'ok' : 'warn'}`;
-    this.summary.textContent = `Angekommen: ${where}.` + (off.nm >= 0.1 ? ' Jedes Grad Kursfehler versetzt um etwa 1/60 der Distanz.' : '');
-    this.drawTask([plan, s('path', { d: `M${T.a.join(' ')}L${end.join(' ')}`, stroke: '#8a1f7a', 'stroke-width': 0.55, fill: 'none' }), boat(end)]);
+    this.summary.textContent = `Nach ${Math.round(hours * 60)} min: ${where}.` + (off.nm >= 0.1 ? ' Jedes Grad Kursfehler versetzt um etwa 1/60 der Distanz.' : '');
   }
 
   // ── Startpunkte ──
