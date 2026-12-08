@@ -194,3 +194,10 @@ table.lights .rem { font-size: 11px; }
   .karte .brand > div { display: none; }
   .karte .brand { min-width: 0; }
 }
+
+/* Peilungen: Ort in die Karte setzen */
+#viewport.picking, #viewport.picking.panning { cursor: crosshair; }
+#viewport.picking .tool * { pointer-events: none; }
+.l-row.l-row-pos { grid-template-columns: 1fr 52px; }
+.l-row.l-row-pos input { grid-column: 1 / -1; width: 100%; text-align: left; cursor: pointer; font-size: 12.5px; }
+.l-row input.l-pos[data-state='picking'] { border-color: var(--accent, #39c2d7); background: rgba(57,194,215,0.15); }

@@ -11,8 +11,9 @@ import {
 } from './course';
 
 type V = [number, number];
-type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta';
-type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time';
+type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
+  | 'MgP' | 'mwP' | 'rwP' | 'rwP1' | 'rwP2' | 'rwP3' | 'pos';
+type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
   MgK: { short: 'MgK', long: 'Magnetkompasskurs (Steuerkurs)', kind: 'course', ph: '000' },
   Abl: { short: 'Abl', long: 'Ablenkung', kind: 'signed', ph: '±0' },
@@ -26,7 +27,15 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   FueG: { short: 'FüG', long: 'Fahrt über Grund', kind: 'kn', ph: '0,0' },
   dist: { short: 'Dist', long: 'Distanz', kind: 'nm', ph: '0,0' },
   eta: { short: 'Ankunft', long: 'voraussichtliche Ankunftszeit', kind: 'time', ph: 'hh:mm' },
+  MgP: { short: 'MgP', long: 'Magnetkompasspeilung', kind: 'course', ph: '000' },
+  mwP: { short: 'mwP', long: 'missweisende Peilung', kind: 'course', ph: '000' },
+  rwP: { short: 'rwP', long: 'rechtweisende Peilung', kind: 'course', ph: '000' },
+  rwP1: { short: 'rwP 1', long: 'rechtweisende Peilung zu P1', kind: 'course', ph: '000' },
+  rwP2: { short: 'rwP 2', long: 'rechtweisende Peilung zu P2', kind: 'course', ph: '000' },
+  rwP3: { short: 'rwP 3', long: 'rechtweisende Peilung zu P3', kind: 'course', ph: '000' },
+  pos: { short: 'Ort', long: 'beobachteter Ort', kind: 'pos', ph: '📍 in die Karte' },
 };
+const PEIL: Key[] = ['rwP1', 'rwP2', 'rwP3'];
 const SCHEMA: Key[] = ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'];
 
 interface Task {
@@ -39,6 +48,10 @@ interface Task {
   fdw?: number; dep?: number;
   /** Kartenkurs (nicht gerundet) für die Probefahrt */
   course?: number; nm?: number;
+  /** Peilobjekte (P1 …) mit der abgelesenen Peilung (Handpeilkompass: schon mwP, sonst MgP) */
+  objs?: { p: V; name: string; read: number; hand: boolean }[];
+  /** beobachteter Ort (Kartenmillimeter) */
+  fix?: V;
 }
 interface Lesson {
   id: string; title: string;
@@ -53,9 +66,12 @@ interface Lesson {
   /** Reihenfolge der gesuchten Werte, falls abweichend */
   order?: Key[];
   probe?: boolean; dev?: boolean;
+  /** Peilung mit dem Steuerkompass: Ablenkung beim anliegenden MgK */
+  peil?: boolean;
   make(c: Ctx): Task;
 }
-interface Ctx { meta: ChartMeta; year: number; date: string; route(): Route }
+interface Ctx { meta: ChartMeta; year: number; date: string; route(): Route; fix(n: number): Fix }
+interface Fix { ship: V; objs: { p: V; name: string; brg: number }[] }
 interface Route { a: V; b: V; aName: string; bName: string; course: number; nm: number }
 
 /** Tiefgang des Übungsboots (m) */
@@ -73,6 +89,37 @@ function someCurrent(kueg: number, fdw: number): Current {
   }
 }
 const kn = (v: number) => String(v).replace('.', ',');
+
+// ── Standlinien ────────────────────────────────────────────────────────
+const dirV = (deg: number): V => [Math.sin((deg * Math.PI) / 180), -Math.cos((deg * Math.PI) / 180)];
+/** Schnitt zweier Standlinien: das Boot peilt Objekt o in Richtung b, steht also auf o − t·d(b) */
+function crossAt(o1: V, b1: number, o2: V, b2: number): V | null {
+  const d1 = dirV(b1), d2 = dirV(b2), det = d2[0] * d1[1] - d1[0] * d2[1];
+  if (Math.abs(det) < 1e-6) return null;
+  const rx = o1[0] - o2[0], ry = o1[1] - o2[1], t1 = (d2[0] * ry - rx * d2[1]) / det;
+  return [o1[0] - t1 * d1[0], o1[1] - t1 * d1[1]];
+}
+/** Ort aus zwei Peilungen (Schnittpunkt) oder drei (Mitte des Fehlerdreiecks) */
+function fixFrom(objs: V[], brgs: number[]): V | null {
+  const xs: V[] = [];
+  for (let i = 0; i < objs.length; i++) for (let j = i + 1; j < objs.length; j++) { const x = crossAt(objs[i], brgs[i], objs[j], brgs[j]); if (!x) return null; xs.push(x); }
+  return [xs.reduce((a, x) => a + x[0], 0) / xs.length, xs.reduce((a, x) => a + x[1], 0) / xs.length];
+}
+function inTriangle(p: V, [a, b, c]: V[]): boolean {
+  const s = (u: V, v: V, w: V) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);
+  const d1 = s(a, b, p), d2 = s(b, c, p), d3 = s(c, a, p);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+/** Steuerkurs mit deutlicher Ablenkung, die sich von der bei den Peilrichtungen unterscheidet */
+function peilCourse(mgps: (abl: number) => number[]): { MgK: number; abl: number } {
+  for (let i = 0; ; i++) {
+    const MgK = rint(0, 71) * 5, abl = ablAt(MgK);
+    if (abl === 0 && i < 100) continue;
+    if (i < 200 && mgps(abl).some((p) => ablSet(p).includes(abl))) continue;
+    return { MgK, abl };
+  }
+}
+const someTime = () => fmtTime(rint(8 * 12, 17 * 12) * 5);
 
 /** Wind seitlich zum Kurs (40–130° von vorn, von Bb oder Stb), als Strich der 16-teiligen Rose */
 function sideWind(course: number): number {
@@ -285,13 +332,82 @@ const LESSONS: Lesson[] = [
       };
     },
   },
+  {
+    id: 'peilung', title: 'Peilung beschicken',
+    intro: [
+      'Eine Peilung ist die Richtung vom Boot zu einem Objekt, das du in der Karte wiederfindest – Leuchtturm, Kirchturm, Windrad. Rechtweisend in die Karte eingezeichnet ergibt sie eine Standlinie: Irgendwo auf dieser Linie bist du.',
+      'Gepeilt wird mit dem Kompass, also wird die Peilung beschickt wie ein Kurs vom Kompass zur Karte: MgP + Abl = mwP, mwP + Mw = rwP.',
+      'Der Haken: Peilst du mit dem Peilaufsatz am Steuerkompass, gilt die Ablenkung für den anliegenden Kurs – nicht für die Peilrichtung. Die Ablenkung kommt vom Eisen an Bord, und das liegt je nach Kurs des Boots anders zum Kompass, egal wohin du peilst.',
+      'Einzeichnen: Kursdreieck auf die rwP einstellen und die Kante durch das Objekt legen. Das Boot steht auf der Seite, von der aus gepeilt wurde – also in Gegenrichtung (rwP ± 180°) vom Objekt aus.',
+    ],
+    rule: 'mwP = MgP + Abl (Abl beim anliegenden MgK!),  rwP = mwP + Mw',
+    example: 'Beispiel: MgK 090° (Abl +3°), MgP 200° → mwP 203°; Mw +4° → rwP 207°.',
+    rows: ['MgP', 'Abl', 'mwP', 'Mw', 'rwP'], dir: 'up', order: ['Abl', 'mwP', 'Mw', 'rwP'], peil: true, dev: true,
+    make(c) {
+      const f = c.fix(1), o = f.objs[0], rwP = Math.round(o.brg) % 360, Mw = mwFor(c.meta, c.year);
+      const { MgK, abl } = peilCourse((a) => [norm(rwP - Mw - a)]);
+      const MgP = norm(rwP - Mw - abl);
+      return {
+        objs: [{ p: o.p, name: o.name, read: MgP, hand: false }], fix: f.ship,
+        text: [`Du steuerst MgK ${fmtCourse(MgK)}. Mit dem Peilaufsatz des Steuerkompasses peilst du P1 – ${o.name} – in ${fmtCourse(MgP)}.`,
+          'Welche rechtweisende Peilung zeichnest du als Standlinie in die Karte?'],
+        given: { MgK, MgP }, truth: { Abl: abl, mwP: norm(MgP + abl), Mw, rwP },
+      };
+    },
+  },
+  {
+    id: 'kreuz', title: 'Kreuzpeilung',
+    intro: [
+      'Zwei Standlinien schneiden sich im Schiffsort. Dafür peilst du zwei Objekte kurz nacheinander. Am besten liegen sie etwa 90° auseinander: Je spitzer oder stumpfer die Linien sich schneiden, desto weiter verschiebt schon ein kleiner Peilfehler den Ort.',
+      'Der Handpeilkompass wird an Deck weit weg vom Eisen benutzt und hat keine Ablenkung – die abgelesene Peilung ist schon die mwP. Es bleibt die Missweisung: rwP = mwP + Mw.',
+      'Vorgehen: beide Peilungen beschicken, mit dem Kursdreieck je eine Linie durch das Objekt ziehen, den Schnittpunkt als Ort markieren (in der Karte: Kreis mit Punkt und Uhrzeit). Hier setzt du den Ort mit „📍“ in die Karte.',
+    ],
+    rule: 'rwP = mwP + Mw;  Ort = Schnittpunkt der Standlinien',
+    rows: ['Mw', 'rwP1', 'rwP2', 'pos'], dir: 'up', order: ['Mw', 'rwP1', 'rwP2', 'pos'],
+    make(c) {
+      const f = c.fix(2), Mw = mwFor(c.meta, c.year);
+      const rw = f.objs.map((o) => Math.round(o.brg) % 360), read = rw.map((r) => norm(r - Mw));
+      return {
+        objs: f.objs.map((o, i) => ({ p: o.p, name: o.name, read: read[i], hand: true })),
+        fix: fixFrom(f.objs.map((o) => o.p), rw)!,
+        text: [`Um ${someTime()} Uhr peilst du mit dem Handpeilkompass:`,
+          ...f.objs.map((o, i) => `P${i + 1} – ${o.name}: ${fmtCourse(read[i])}`), 'Wo stehst du?'],
+        given: {}, truth: { Mw, rwP1: rw[0], rwP2: rw[1] },
+      };
+    },
+  },
+  {
+    id: 'dreier', title: 'Dreierpeilung und Fehlerdreieck',
+    intro: [
+      'Mit drei Peilungen merkst du, ob etwas nicht stimmt. Die drei Standlinien schneiden sich fast nie in einem Punkt, sondern bilden ein kleines Fehlerdreieck – Ablesegenauigkeit, Seegang, Fahrt zwischen den Peilungen.',
+      'Ist das Dreieck klein, nimmt man seine Mitte als Ort – vorsichtiger die Ecke, die der nächsten Gefahr am nächsten liegt. Ist es groß, stimmt etwas Grundsätzliches nicht: falsches Objekt, Beschickung vergessen, Vorzeichen verdreht.',
+      'Diesmal peilst du mit dem Peilaufsatz des Steuerkompasses: die Ablenkung beim anliegenden MgK aus der Tabelle – für alle drei Peilungen dieselbe.',
+    ],
+    rule: 'rwP = MgP + Abl (beim MgK) + Mw;  Ort = Mitte des Fehlerdreiecks',
+    rows: ['Abl', 'Mw', 'rwP1', 'rwP2', 'rwP3', 'pos'], dir: 'up', order: ['Abl', 'Mw', 'rwP1', 'rwP2', 'rwP3', 'pos'], peil: true, dev: true,
+    make(c) {
+      const f = c.fix(3), Mw = mwFor(c.meta, c.year);
+      let noise: number[];
+      do noise = f.objs.map(() => rint(-2, 2)); while (noise.filter((n) => n).length < 2);
+      const rw = f.objs.map((o, i) => norm(Math.round(o.brg) + noise[i]));
+      const { MgK, abl } = peilCourse((a) => rw.map((r) => norm(r - Mw - a)));
+      const read = rw.map((r) => norm(r - Mw - abl));
+      return {
+        objs: f.objs.map((o, i) => ({ p: o.p, name: o.name, read: read[i], hand: false })),
+        fix: fixFrom(f.objs.map((o) => o.p), rw)!,
+        text: [`Du steuerst MgK ${fmtCourse(MgK)}. Um ${someTime()} Uhr peilst du mit dem Peilaufsatz des Steuerkompasses:`,
+          ...f.objs.map((o, i) => `P${i + 1} – ${o.name}: ${fmtCourse(read[i])}`), 'Wo stehst du?'],
+        given: { MgK }, truth: { Abl: abl, Mw, rwP1: rw[0], rwP2: rw[1], rwP3: rw[2] },
+      };
+    },
+  },
 ];
 
 // ── Prüfen ─────────────────────────────────────────────────────────────
 type State = 'ok' | 'follow' | 'wrong' | 'empty';
 interface Res { state: State; msg?: string }
 
-function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: ChartMeta, year: number): Partial<Record<Key, Res>> {
+function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: ChartMeta, year: number, nmDist: (a: V, b: V) => number): Partial<Record<Key, Res>> {
   const out: Partial<Record<Key, Res>> = {};
   const val: Partial<Record<Key, number>> = {};
   const B = (k: Key) => T.given[k] ?? val[k] ?? T.truth[k]!;      // Grundlage: eigene Werte, sonst die richtigen
@@ -339,6 +455,15 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
         res = derived(k, v0, (b) => b('MgK') + b('Abl'), (b) => b('MgK') - b('Abl'), 'Abl abgezogen statt addiert: vom Kompass zur Karte – mwK = MgK + Abl.');
       } else if (k === 'MgK') {
         res = derived(k, v0, (b) => b('mwK') - b('Abl'), (b) => b('mwK') + b('Abl'), 'Abl addiert statt abgezogen: von der Karte zum Kompass – MgK = mwK − Abl.');
+      } else if (k === 'mwP') {
+        res = derived(k, v0, (b) => b('MgP') + b('Abl'), (b) => b('MgP') - b('Abl'), 'Abl abgezogen statt addiert: vom Kompass zur Karte – mwP = MgP + Abl.');
+      } else if (k === 'rwP') {
+        res = derived(k, v0, (b) => b('mwP') + b('Mw'), (b) => b('mwP') - b('Mw'), 'Mw abgezogen statt addiert: vom Kompass zur Karte – rwP = mwP + Mw.');
+      } else if (PEIL.includes(k)) {
+        const o = T.objs![PEIL.indexOf(k)];
+        const corr = (b: (k: Key) => number) => (o.hand ? 0 : b('Abl')) + b('Mw');
+        res = adiff(v0, o.read) === 0 ? { state: 'wrong', msg: 'Das ist die abgelesene Peilung – sie muss noch beschickt werden.' }
+          : derived(k, v0, (b) => o.read + corr(b), (b) => o.read - corr(b), `Beschickung abgezogen statt addiert: vom Kompass zur Karte – rwP = ${o.hand ? 'mwP + Mw' : 'MgP + Abl + Mw'}.`);
       } else res = { state: 'wrong' };
     } else if (kind === 'signed') {
       const p = signedIn(k);
@@ -350,6 +475,12 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
           : p === -t ? { state: 'wrong', msg: `Vorzeichen: die Missweisung ist östlich (E) – also ${fmtSigned(t)}` }
           : p === base ? { state: 'wrong', msg: `Das ist die Missweisung von ${meta.variationYear}. Auf ${year} hochrechnen: ${year - meta.variationYear} Jahre × jährliche Änderung.` }
           : { state: 'wrong', msg: 'Missweisung und jährliche Änderung stehen in der Kompassrose der Karte' };
+      } else if (k === 'Abl' && L.peil) {
+        const ok = new Set(ablSet(T.given.MgK!)), atBrg = new Set(T.objs!.flatMap((o) => ablSet(o.read)));
+        res = ok.has(p) ? { state: 'ok' }
+          : ok.has(-p) ? { state: 'wrong', msg: 'Vorzeichen: E ist +, W ist −' }
+          : atBrg.has(p) ? { state: 'wrong', msg: `Das ist die Ablenkung für die Peilrichtung. Beim Steuerkompass gilt die Ablenkung des anliegenden Kurses – nachsehen bei MgK ${fmtCourse(Math.round(T.given.MgK! / 15) * 15)}.` }
+          : { state: 'wrong', msg: `in der Ablenkungstabelle beim anliegenden MgK nachsehen (${fmtCourse(Math.round(T.given.MgK! / 15) * 15)})` };
       } else if (k === 'Abl') {
         const at = L.dir === 'up' ? [B('MgK')] : [B('mwK'), mgkFromMwk(B('mwK')).mgk, ...(val.MgK !== undefined ? [val.MgK] : [])];
         const ok = new Set(at.flatMap((c) => ablSet(c)));
@@ -381,6 +512,20 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       val[k] = v;
       const d = v - T.truth[k]!;
       res = Math.abs(d) <= 0.2 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} kn ${d > 0 ? 'zu viel' : 'zu wenig'} – FüG ist die Länge der KüG-Seite im Stromdreieck (eine Stunde)` };
+    } else if (kind === 'pos') {
+      const u = text.split(',').map(Number) as V, objs = T.objs!, n = objs.length;
+      const tol = n === 3 ? 0.2 : 0.08;
+      const near = (x: V | null) => !!x && nmDist(u, x) <= tol;
+      const rawFix = fixFrom(objs.map((o) => o.p), objs.map((o) => o.read));
+      const triOf = (brgs: number[]) => (n === 3 ? [crossAt(objs[0].p, brgs[0], objs[1].p, brgs[1]), crossAt(objs[1].p, brgs[1], objs[2].p, brgs[2]), crossAt(objs[2].p, brgs[2], objs[0].p, brgs[0])] : []);
+      const hit = (brgs: number[]) => near(fixFrom(objs.map((o) => o.p), brgs)) || (n === 3 && triOf(brgs).every((x) => x) && inTriangle(u, triOf(brgs) as V[]));
+      const R0 = PEIL.slice(0, n).map((q) => R(q)), B0 = PEIL.slice(0, n).map((q) => B(q));
+      const d = nmDist(u, T.fix!);
+      const closerToRaw = !!rawFix && nmDist(u, rawFix) < nmDist(u, T.fix!);
+      res = hit(R0) && !closerToRaw ? { state: 'ok' }
+        : hit(B0) ? { state: 'follow', msg: 'passt zu deinen Peilungen – der Fehler liegt bei den Peilungen' }
+        : hit(objs.map((o) => o.read)) ? { state: 'wrong', msg: 'Das ist der Schnitt der unbeschickten Kompasspeilungen – erst die rwP berechnen, dann zeichnen.' }
+        : { state: 'wrong', msg: `${d.toFixed(2).replace('.', ',')} sm daneben – Kursdreieck auf die rwP, Kante genau durch das Objekt, ${n === 3 ? 'Mitte des Fehlerdreiecks' : 'Schnittpunkt'} setzen` };
     } else {
       const v = parseTime(text);
       if (v === null) { out[k] = { state: 'wrong', msg: 'Uhrzeit als hh:mm' }; continue; }
@@ -421,11 +566,28 @@ function markName(m: Mark): string | null {
   return `${kind}${m.name ? ` „${m.name}“` : ''} auf ${fmtLat(m.lat)}, ${fmtLon(m.lon)}`;
 }
 
+/** Peilobjekt: feste, gut erkennbare Landmarken und Feuer */
+function peilName(m: Mark): string | null {
+  const nm = m.name ? ` ${m.name}` : '';
+  if (m.type === 'light_major') return `Leuchtturm${nm}`;
+  if (m.type === 'landmark') {
+    if (/kirke|kirche/i.test(m.name ?? '') || m.cat === 'church') return `Kirche${m.name ? ` (${m.name})` : ''}`;
+    if (m.cat === 'tower') return m.light ? `Leuchtturm${nm}` : `Turm${nm}`;
+    if (m.cat === 'windmotor') return 'Windrad';
+    if (m.cat === 'chimney') return 'Schornstein';
+    return m.name ?? null;
+  }
+  if (m.type === 'light_minor' && m.name && m.light?.category !== 'floodlight') return `Leuchtfeuer ${m.name}`;
+  return null;
+}
+
 // ── Oberfläche ─────────────────────────────────────────────────────────
 export interface LessonHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
   sheet: { x0: number; y0: number; w: number; h: number };
   focus(pts: V[]): void;
+  /** nächsten Klick in die Karte als Punkt melden */
+  pick(cb: (p: V) => void): void;
   onClose(): void;
   openBook(id: string): void;
 }
@@ -448,6 +610,8 @@ export class Lessons {
   private probeBtn: HTMLButtonElement;
   private devBtn: HTMLButtonElement;
   private probing = 0;
+  private userPos: V | null = null;
+  private peilObjs: { p: V; name: string; rank: number }[] | null = null;
 
   constructor(private h: LessonHost) {
     this.layer = spriteSvg('task', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
@@ -457,6 +621,7 @@ export class Lessons {
       meta: h.meta, year: now.getFullYear(),
       date: now.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }),
       route: () => this.route(),
+      fix: (n) => this.fixSetup(n),
     };
     this.lessonSel = el('select', { class: 'l-select', title: 'Lektion wählen' });
     this.lessonSel.addEventListener('change', () => this.open(LESSONS.find((l) => l.id === this.lessonSel.value)!));
@@ -468,7 +633,7 @@ export class Lessons {
     this.probeBtn = btn('⛵ Probefahrt', 'chip', () => void this.probe(), 'Das Boot steuert deinen MgK – wo kommt es an?');
     this.devBtn = btn('📚 Ablenkungstabelle', 'chip', () => h.openBook('abl'), 'aus dem Bücherschapp holen');
     this.panel = el('div', { class: 'panel lesson-panel' },
-      el('div', { class: 'm-title' }, el('span', {}, 'Kursbeschickung'), close),
+      el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
       this.lessonSel, this.body, this.summary,
       el('div', { class: 'm-row l-actions' },
         btn('Prüfen', 'chip primary', () => this.check(), 'Enter'),
@@ -512,7 +677,8 @@ export class Lessons {
   }
 
   private next() {
-    this.T = this.L.make(this.ctx);
+    const P = this.h.proj, wet = (q?: V) => !q || this.h.depth.at(P.lon(q[0]), P.lat(q[1])) >= 2.5;
+    for (let i = 0; i < 30; i++) { this.T = this.L.make(this.ctx); if (wet(this.T.fix)) break; }
     this.renderTask();
   }
   /** dieselbe Aufgabe noch einmal, Felder leer */
@@ -522,17 +688,21 @@ export class Lessons {
     if (!this.T) return;
     this.probing++;
     const task = this.body.querySelector('.l-task')!;
-    this.inputs.clear(); this.notes.clear();
+    this.inputs.clear(); this.notes.clear(); this.userPos = null;
     // gesucht: nur die gesuchten Werte, in der Reihenfolge, in der man sie ermittelt – kein Schema, keine Rechenrichtung
     const asked = workOrder(this.L).filter((k) => this.L.rows.includes(k) && this.T!.given[k] === undefined);
     const table = el('div', { class: 'l-schema' }, el('div', { class: 'l-head' }, 'Gesucht'));
     for (const k of asked) {
       const R = ROWS[k];
       const i = el('input', { type: 'text', inputmode: R.kind === 'signed' ? 'text' : 'decimal', placeholder: R.ph, autocomplete: 'off', spellcheck: 'false' });
+      if (R.kind === 'pos') {
+        i.readOnly = true; i.classList.add('l-pos'); i.title = 'Klicken, dann den Ort in der Karte setzen';
+        i.addEventListener('click', () => this.pickPos(i));
+      }
       this.inputs.set(k, i);
       const note = el('div', { class: 'l-note' });
       this.notes.set(k, note);
-      table.append(el('div', { class: 'l-row' },
+      table.append(el('div', { class: `l-row${R.kind === 'pos' ? ' l-row-pos' : ''}` },
         el('span', { class: 'l-long' }, `${R.long[0].toUpperCase()}${R.long.slice(1)}`),
         el('b', { class: 'l-key' }, R.short),
         i), note);
@@ -544,16 +714,32 @@ export class Lessons {
     this.summary.className = 'l-summary';
     this.probeBtn.hidden = !this.L.probe;
     this.drawTask();
-    if (this.T.a) this.h.focus(this.T.b ? [this.T.a, this.T.b]
+    if (this.T.objs) this.h.focus([...this.T.objs.map((o) => o.p), this.T.fix!]);
+    else if (this.T.a) this.h.focus(this.T.b ? [this.T.a, this.T.b]
       : [this.T.a, ...[0, 90, 180, 270].map((d) => { const v = this.mmVec(d, (this.T!.fdw ?? 5) + 1, this.T!.a!); return [this.T!.a![0] + v[0], this.T!.a![1] + v[1]] as V; })]);
-    this.inputs.values().next().value?.focus({ preventScroll: true });
+    const first = this.inputs.values().next().value;
+    if (first && !first.readOnly) first.focus({ preventScroll: true });
+  }
+
+  /** Ort in der Karte setzen */
+  private pickPos(i: HTMLInputElement) {
+    i.value = ''; i.placeholder = 'Klick in die Karte …'; i.dataset.state = 'picking';
+    this.h.pick((p) => {
+      const P = this.h.proj;
+      this.userPos = p;
+      i.dataset.mm = `${p[0]},${p[1]}`; i.dataset.state = '';
+      i.placeholder = ROWS.pos.ph;
+      i.value = `${fmtLat(P.lat(p[1]))}  ${fmtLon(P.lon(p[0]))}`;
+      this.drawTask();
+    });
   }
 
   private check() {
     if (!this.T) return;
     const raw: Partial<Record<Key, string>> = {};
-    for (const [k, i] of this.inputs) raw[k] = i.value;
-    const res = check(this.L, this.T, raw, this.h.meta, this.ctx.year);
+    for (const [k, i] of this.inputs) raw[k] = k === 'pos' ? (i.dataset.mm ?? '') : i.value;
+    const P = this.h.proj;
+    const res = check(this.L, this.T, raw, this.h.meta, this.ctx.year, (a, b) => rhumb(P, a[0], a[1], b[0], b[1]).nm);
     let all = true, any = false;
     for (const [k, i] of this.inputs) {
       const r = res[k] ?? { state: 'empty' as State };
@@ -582,8 +768,10 @@ export class Lessons {
     if (!T) return;
     const L = this.L;
     const schema = el('div', { class: 'l-sol-schema' });
-    const keys = SCHEMA.filter((k) => L.rows.includes(k) && !['dist', 'eta', 'FueG'].includes(k));
+    const keys = T.objs ? (L.rows.includes('rwP') ? (['MgP', 'Abl', 'mwP', 'Mw', 'rwP'] as Key[]) : [])
+      : SCHEMA.filter((k) => L.rows.includes(k) && !['dist', 'eta', 'FueG'].includes(k));
     if (T.current && T.a) this.drawTriangle();
+    if (T.objs) this.drawFix();
     keys.forEach((k, i) => {
       const v = T.given[k] ?? T.truth[k]!;
       schema.append(el('div', { class: `l-sol-row${T.given[k] !== undefined ? ' given' : ''}` },
@@ -595,7 +783,7 @@ export class Lessons {
       ? '↑ Von der Karte (unten) zum Kompass (oben) wird gerechnet: die Beschickungen werden abgezogen.'
       : '↓ Vom Kompass (oben) zur Karte (unten) wird gerechnet: die Beschickungen werden addiert.') : null;
     const steps = el('ol', { class: 'l-steps' }, ...workOrder(L).filter((k) => L.rows.includes(k) && T.given[k] === undefined)
-      .map((k) => el('li', {}, el('b', {}, `${ROWS[k].short} = ${fmtValue(k, T.truth[k]!)}`), ` – ${this.explain(k)}`)));
+      .map((k) => el('li', {}, el('b', {}, k === 'pos' ? `Ort ${fmtLat(this.h.proj.lat(T.fix![1]))}, ${fmtLon(this.h.proj.lon(T.fix![0]))}` : `${ROWS[k].short} = ${fmtValue(k, T.truth[k]!)}`), ` – ${this.explain(k)}`)));
     const more = el('button', { type: 'button', class: 'linkish' }, 'Grundlagen dazu lesen');
     more.addEventListener('click', () => { this.intro.open = true; this.scrollPanelTo(this.intro); });
     this.solution.replaceChildren(...[el('div', { class: 'l-head' }, 'Lösung'),
@@ -621,9 +809,18 @@ export class Lessons {
       case 'dist': return 'mit dem Zirkel an der Breitenskala abgegriffen';
       case 'Mw': { const y = this.ctx.year - m.variationYear, v = variationIn(m, this.ctx.year); return `${m.variationYear}: ${dm(m.variation)}, + ${y} × ${Math.round(m.annualChange * 60)}′ = ${dm(v)} → ${fmtSigned(t.Mw!)}`; }
       case 'mwK': return this.L.dir === 'up' ? `${fmtCourse(g('MgK'))} ${fmtSigned(g('Abl'))} = ${fmtCourse(t.mwK!)}` : `${fmtCourse(g('rwK'))} − (${fmtSigned(g('Mw'))}) = ${fmtCourse(t.mwK!)}`;
-      case 'Abl': return `Tabelle bei ${fmtCourse(Math.round(norm(this.L.dir === 'up' ? g('MgK') : t.MgK!) / 15) * 15)}`;
+      case 'Abl': if (this.L.peil) return `Tabelle beim anliegenden MgK ${fmtCourse(g('MgK'))} → Eintrag ${fmtCourse(Math.round(norm(g('MgK')) / 15) * 15)} – nicht bei der Peilrichtung`;
+        return `Tabelle bei ${fmtCourse(Math.round(norm(this.L.dir === 'up' ? g('MgK') : t.MgK!) / 15) * 15)}`;
       case 'MgK': return `${fmtCourse(g('mwK'))} − (${fmtSigned(g('Abl'))}) = ${fmtCourse(t.MgK!)}`;
       case 'BW': return `Wind von ${windSide(T.wind!.from, g('KdW'))} → ${fmtSigned(t.BW!)}`;
+      case 'mwP': return `${fmtCourse(g('MgP'))} ${fmtSigned(g('Abl'))} = ${fmtCourse(t.mwP!)}`;
+      case 'rwP': return `${fmtCourse(g('mwP'))} ${fmtSigned(g('Mw'))} = ${fmtCourse(t.rwP!)} – Standlinie: Kante des Kursdreiecks durch P1`;
+      case 'rwP1': case 'rwP2': case 'rwP3': {
+        const o = T.objs![PEIL.indexOf(k)];
+        return `${fmtCourse(o.read)}${o.hand ? '' : ` ${fmtSigned(t.Abl!)}`} ${fmtSigned(t.Mw!)} = ${fmtCourse(t[k]!)}`;
+      }
+      case 'pos': return T.objs!.length === 3 ? 'Mitte des Fehlerdreiecks aus den drei Standlinien' : 'Schnittpunkt der beiden Standlinien';
+      case 'MgP': return 'gegeben';
       case 'eta': { const v = t.FueG ?? T.fdw!; return `${fmtNm(t.dist!)} ÷ ${fmtKn(v)} = ${Math.round((t.dist! / v) * 60)} min`; }
     }
   }
@@ -632,7 +829,16 @@ export class Lessons {
   private drawTask(extra: SVGElement[] = []) {
     this.layer.replaceChildren();
     const T = this.T;
-    if (!T?.a) return;
+    if (!T) return;
+    const mag = '#8a1f7a', font = 'Inter, system-ui, sans-serif';
+    T.objs?.forEach((o, i) => this.layer.append(
+      s('circle', { cx: o.p[0], cy: o.p[1], r: 2.4, fill: 'none', stroke: mag, 'stroke-width': 0.4 }),
+      s('text', { x: o.p[0] + 3, y: o.p[1] - 2.6, 'font-size': 4.2, 'font-weight': 700, fill: mag, 'font-family': font, class: 'l-objlabel' }, `P${i + 1}`)));
+    if (this.userPos) {
+      const [x, y] = this.userPos;
+      this.layer.append(s('circle', { cx: x, cy: y, r: 1.7, fill: 'none', stroke: '#1d4f86', 'stroke-width': 0.4 }), s('circle', { cx: x, cy: y, r: 0.35, fill: '#1d4f86' }));
+    }
+    if (!T.a) { this.layer.append(...extra); return; }
     for (const [p, label] of ([[T.a, 'A'], [T.b, 'B']] as const).filter(([q]) => q)) {
       if (!p) continue;
       this.layer.append(
@@ -741,6 +947,51 @@ export class Lessons {
     const where = off.nm < 0.05 ? 'genau im Ziel' : `${off.nm.toFixed(2).replace('.', ',')} sm (${(off.nm * 10).toFixed(1).replace('.', ',')} kbl) ${windName(off.course).split(' ')[0]} vom Ziel`;
     this.summary.className = `l-summary ${off.nm < 0.1 ? 'ok' : 'warn'}`;
     this.summary.textContent = `Nach ${Math.round(hours * 60)} min: ${where}.` + (off.nm >= 0.1 ? ' Jedes Grad Kursfehler versetzt um etwa 1/60 der Distanz.' : '');
+  }
+
+  /** Standlinien und Ort der Lösung */
+  private drawFix() {
+    const T = this.T!, objs = T.objs!, fix = T.fix!, P = this.h.proj;
+    const ext = P.mmPerNm(fix[1]) * 0.6, els: SVGElement[] = [];
+    const brgs = objs.length === 1 ? [T.truth.rwP!] : PEIL.slice(0, objs.length).map((k) => T.truth[k]!);
+    objs.forEach((o, i) => {
+      const d = dirV(brgs[i]), t = (fix[0] - o.p[0]) * -d[0] + (fix[1] - o.p[1]) * -d[1];
+      const end: V = [o.p[0] - d[0] * (t + ext), o.p[1] - d[1] * (t + ext)];
+      els.push(s('path', { d: `M${o.p.join(' ')}L${end.join(' ')}`, stroke: '#1d4f86', 'stroke-width': 0.4, fill: 'none' }),
+        s('text', { x: o.p[0] - d[0] * t * 0.5 + d[1] * 2.5, y: o.p[1] - d[1] * t * 0.5 - d[0] * 2.5, 'font-size': 3, 'font-weight': 700, fill: '#1d4f86', 'text-anchor': 'middle', 'font-family': 'Inter, system-ui, sans-serif' }, `rwP ${fmtCourse(brgs[i])}`));
+    });
+    if (objs.length > 1) els.push(s('circle', { cx: fix[0], cy: fix[1], r: 2, fill: 'none', stroke: '#8a1f7a', 'stroke-width': 0.5 }), s('circle', { cx: fix[0], cy: fix[1], r: 0.4, fill: '#8a1f7a' }));
+    this.drawTask(els);
+    this.h.focus([...objs.map((o) => o.p), fix]);
+  }
+
+  /** Schiffsort im Wasser mit n Peilobjekten in 0,7–5 sm, deren Standlinien sich gut schneiden */
+  private fixSetup(n: number): Fix {
+    const P = this.h.proj, D = this.h.depth;
+    this.peilObjs ??= this.h.data.marks.filter((m) => peilName(m) && (m.type !== 'light_minor' || !(D.at(m.lon, m.lat) > 0.5)))
+      .map((m) => ({ p: [P.x(m.lon), P.y(m.lat)] as V, name: peilName(m)!, rank: m.type === 'light_minor' ? 1 : 2 }));
+    const [s0, w, n0, e] = this.h.data.bbox;
+    const cut = (a: number, b: number) => { const x = Math.abs(adiff(a, b)); return x > 90 ? 180 - x : x; };
+    for (let tries = 0; ; tries++) {
+      const lon = rnd(w, e), lat = rnd(s0, n0);
+      if (!(D.at(lon, lat) >= 3)) continue;
+      const ship: V = [P.x(lon), P.y(lat)];
+      const near = this.peilObjs.map((o) => ({ ...o, brg: rhumb(P, ship[0], ship[1], o.p[0], o.p[1]).course, nm: rhumb(P, ship[0], ship[1], o.p[0], o.p[1]).nm }))
+        .filter((o) => o.nm >= 0.7 && o.nm <= 5).map((o) => ({ o, r: o.rank + Math.random() * 0.8 })).sort((a, b) => b.r - a.r).map((x) => x.o);
+      const apart = (a: { p: V }, b: { p: V }) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) > P.mmPerNm(ship[1]) * 0.4;
+      const minCut = n === 2 ? 50 : 35;
+      const pickSet = (k: number, from: typeof near, chosen: typeof near): typeof near | null => {
+        if (chosen.length === k) return chosen;
+        for (const o of from) {
+          if (chosen.includes(o) || !chosen.every((c) => apart(c, o) && cut(c.brg, o.brg) >= minCut)) continue;
+          const r = pickSet(k, from, [...chosen, o]); if (r) return r;
+        }
+        return null;
+      };
+      const set = pickSet(n, near.slice(0, 12), []);
+      if (set) return { ship, objs: set.map((o) => ({ p: o.p, name: o.name, brg: o.brg })) };
+      if (tries > 20000) throw new Error('kein Ort für Peilungen gefunden');
+    }
   }
 
   // ── Startpunkte ──

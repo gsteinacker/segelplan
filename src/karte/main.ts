@@ -93,9 +93,11 @@ const cam = {
   restore: (st: unknown) => { const s = st as { x: number; y: number }; return animView(s.x, s.y); },
 };
 const measure = new Measure(host, bench.dividers, bench.pencil, proj, { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH }, cam, () => setMode('hand'));
+let pickCb: ((p: [number, number]) => void) | null = null;
 const lessons = new Lessons({
   proj, meta: META, data, depth, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
   focus: (pts) => focusOn(pts),
+  pick: (cb) => { pickCb = cb; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setLessons(false),
   openBook: (id) => setBook(true, id),
 });
@@ -172,7 +174,8 @@ viewport.addEventListener('pointerdown', (e) => {
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
     return;
   }
-  if (st.mode === 'messen') panDrag(e, false, (cx, cy) => { const [x, y] = toMM(cx, cy); measure.click(x, y); });
+  if (pickCb) panDrag(e, false, (cx, cy) => { const cb = pickCb!; pickCb = null; viewport.classList.remove('picking'); cb(toMM(cx, cy)); });
+  else if (st.mode === 'messen') panDrag(e, false, (cx, cy) => { const [x, y] = toMM(cx, cy); measure.click(x, y); });
   else if (st.mode === 'bleistift') bench.draw(e);
   else if (st.mode === 'radierer') {
     const [x, y] = toMM(e.clientX, e.clientY); bench.erase(x, y);
@@ -413,7 +416,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
   else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
-  else if (k === 'escape') { setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
+  else if (k === 'escape') { pickCb = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
   else return;
   e.preventDefault();
 });
