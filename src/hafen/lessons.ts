@@ -718,8 +718,8 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => a.twa > 20 && a.jibBack,
       },
       {
-        text: (a) => `Beidrehen: Fock back lassen, Groß weit fieren (B bzw. „fieren“) und das Ruder nach Luv (${rudderLuff(a, true)}). Das Boot kommt fast zum Stehen und treibt quer nach Lee.`,
-        check: (a) => a.jibBack && a.twa > 20 && (a.sheets.main ?? 0) >= 55 && a.sog < 1.5 * KN,
+        text: (a) => `Beidrehen: Fock back lassen, Groß etwas fieren (B bzw. „fieren“)${a.boat.rig.mizzen ? ', den Besan dicht lassen' : ''} und das Ruder nach Luv (${rudderLuff(a, true)}). Das Boot liegt dann etwa 50–60° zum Wind, macht kaum Fahrt und treibt quer nach Lee. Fällt es weiter ab: Groß und Besan dichter${a.boat.rig.headsailOverlap > 1.1 ? ', die große Genua notfalls ein Stück einrollen' : ''}.`,
+        check: (a) => a.jibBack && a.twa > 20 && a.sog < 2 * KN,
         hold: 3,
       },
       {

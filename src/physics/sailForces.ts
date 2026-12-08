@@ -106,7 +106,8 @@ export function buildSailModel(boat: BoatPreset): SailModel {
     // Wenig Fahrt am Wind (nach der Wende, beim Anfahren): Das Ruder greift noch nicht, das achterste Segel
     // drückt das Heck nach Lee und den Bug in den Wind. Die Crew lässt es auswehen, bis das Boot läuft –
     // den Besan der Ketsch, das Großsegel des Schoners. (Bei der Slup trägt das Groß den Vortrieb.)
-    if (aftmost && sheetOf(sh, aftmost === 'mizzen' ? 'mizzen' : 'main') === null && awa < 75 && u < LOW_U * hullSpeed) set(aftmost, 180);
+    // Nicht beim Beidrehen (Fock back): Dann hält gerade das achterste Segel den Bug am Wind.
+    if (aftmost && !sh.back && sheetOf(sh, aftmost === 'mizzen' ? 'mizzen' : 'main') === null && awa < 75 && u < LOW_U * hullSpeed) set(aftmost, 180);
     // Ohne ziehendes Vorsegel fehlt dem Groß der Düseneffekt: Die Crew fiert es auf ≈ 17° Anstellwinkel
     const noHead = sh.back || !hasHead || HEAD.some((r) => flog.has(r));
     for (const r of AFT) {
@@ -122,24 +123,6 @@ export function buildSailModel(boat: BoatPreset): SailModel {
     const visKey = keyOf([twaDeg, twsKn, u, heelDeg], sh);
     let luff = 0, area = 0;
     for (const s of a.sails) for (const st of s.strips) { luff += st.luff * st.area; area += st.area; }
-    // Backgehaltene Fock: Die Rechnung lässt ein von Luv angeströmtes Segel killen (ohne Kraft). Back an den
-    // Wanten liegt es aber prall wie eine Platte quer zum Wind und drückt den Bug vom Wind weg.
-    let bX = 0, bY = 0, bN = 0, bHeel = 0;
-    if (sh.back) {
-      const aws = Math.hypot(tw * Math.cos(ta) + u, tw * Math.sin(ta));
-      const q = 0.5 * 1.225 * aws * aws;
-      const alpha = ((Math.max(0, awa) + BACK_SHEET) * Math.PI) / 180; // Wind zur Sehne der Fock
-      const cb = Math.cos((BACK_SHEET * Math.PI) / 180), sb = Math.sin((BACK_SHEET * Math.PI) / 180);
-      for (const x of a.sails) {
-        if (!(HEAD as readonly string[]).includes(x.geom.role)) continue;
-        const F = q * x.area * 1.15 * Math.sin(Math.min(Math.PI / 2, alpha));
-        let cx = 0, cy = 0; const n = x.grid.length / 3;
-        for (let i = 0; i < n; i++) { cx += x.grid[i * 3]; cy += x.grid[i * 3 + 1]; }
-        cx /= n; cy /= n;
-        bX -= F * sb; bY += F * cb; bN += F * cb * cx; bHeel += F * cb * (cy + depth);
-        for (const st of x.strips) { st.luff = 0; st.telltale = 'gut'; } // Darstellung: steht prall
-      }
-    }
     const group = (roles: readonly string[]): SheetState | null => {
       const ss = a.sails.filter((x) => roles.includes(x.geom.role));
       if (!ss.length) return null;
@@ -150,13 +133,13 @@ export function buildSailModel(boat: BoatPreset): SailModel {
     visuals.set(visKey, { rig, sails: a.sails });
     if (visuals.size > 48) visuals.delete(visuals.keys().next().value!);
     return {
-      X: a.drive + bX,
-      Y: a.side + bY, // Seitenkraft nach Lee = Backbord bei Wind von Steuerbord
+      X: a.drive,
+      Y: a.side, // Seitenkraft nach Lee = Backbord bei Wind von Steuerbord
       // Giermoment der Segelrechnung gilt um den Lateralschwerpunkt (positiv = leegierig, Bug nach Bb);
       // um die Bootsmitte kommt die Seitenkraft mal dessen Lage dazu. Der bei Krängung in Lee
       // angreifende Vortrieb (luvgierig) steckt schon darin.
-      N: a.yawMoment + a.side * xClr + bN,
-      heel: a.heelMoment + a.side * depth * Math.cos(ph) + bHeel,
+      N: a.yawMoment + a.side * xClr,
+      heel: a.heelMoment + a.side * depth * Math.cos(ph),
       luff: area > 0 ? luff / area : 0,
       head: group(HEAD), main: group(['main']), mizzen: group(['mizzen']),
     };

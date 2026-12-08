@@ -150,10 +150,13 @@ export function computeAero(inp: AeroInput): AeroResult {
     field(midY, wv);
     const dot = wv[0] * cn[0] + wv[2] * cn[2];
     // Bauchseite: normal immer nach Lee (−z, Wind kommt von Steuerbord). Ein Segel, das von der falschen
-    // Seite angeströmt wird, invertiert nicht – es killt (Killen-Modell). Nur weit gefierte Segel
-    // (vor dem Wind, ausgebaumte Fock) richten sich nach dem Wind.
+    // Seite angeströmt wird, invertiert nicht – es killt (Killen-Modell). Nach dem Wind richten sich nur
+    // Segel, die nicht ausweichen können: weit gefierte (vor dem Wind, ausgebaumte Fock) und back
+    // gehaltene (Schot nach Luv, negativer Schotwinkel – die Fock liegt an den Wanten). Die back gehaltene
+    // Fock wird damit wie jedes Segel gerechnet: meist abgelöst, mit der Normalkraft einer gewölbten Platte.
     const meanSheet = Math.abs(s.trim.sheet + s.trim.twist * 0.5);
-    const bulgeSign = meanSheet > 65 ? (dot >= 0 ? 1 : -1) : (-cn[2] >= 0 ? 1 : -1);
+    const held = meanSheet > 65 || s.trim.sheet < 0;
+    const bulgeSign = held ? (dot >= 0 ? 1 : -1) : (-cn[2] >= 0 ? 1 : -1);
     const shape: SailShape = { camber, draft, bulgeSign };
     shapes.push(shape);
 
