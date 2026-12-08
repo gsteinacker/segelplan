@@ -190,7 +190,10 @@ export class HarborSound {
   /** Patenthalse oder gerissene Leine: Knall */
   bang() { this.burst('lowpass', 3000, 150, 0.35, 0.8); this.tone('sine', 70, 35, 0.35, 0.5); }
 
-  /** geschafft: zwei helle Töne */
+  /** etwas fällt ins Wasser: Platschen */
+  splash() { this.burst('bandpass', 1800, 300, 0.5, 0.5, 1.2); this.tone('sine', 140, 60, 0.25, 0.25); }
+
+    /** geschafft: zwei helle Töne */
   chime() { this.tone('sine', 880, 880, 0.5, 0.12); this.tone('sine', 1320, 1320, 0.7, 0.1, 0.12); }
 
   /** Warnung: zwei fallende Töne */

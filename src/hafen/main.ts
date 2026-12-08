@@ -22,6 +22,8 @@ import { PILOTS } from './pilots';
 import { HARBOR_LESSONS, LESSON_TAGS, type HarborLesson, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
 import { siteNav } from '../ui/siteNav';
+import { ManOverboard, MOB_NAME, MobView } from './mob';
+import { deckHeight } from '../model/rig';
 
 // Hafenkino: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -124,6 +126,10 @@ const track = new Track();
 stage.scene.add(track.line);
 const mooringView = new MooringView(() => boatGroup);
 stage.scene.add(mooringView.group);
+// Mensch über Bord (nur in diesen Lektionen)
+const mob = new ManOverboard(() => mp, (x) => mooring.halfBeamAt(x));
+const mobView = new MobView();
+stage.scene.add(mobView.group);
 const windStreaks = new WindStreaks();
 stage.scene.add(windStreaks.mesh);
 /** liegt der Punkt auf freiem Wasser (nicht auf Land, Mole, Steg oder einem Nachbarboot)? */
@@ -301,15 +307,82 @@ function endLesson() {
   lesson = null;
   lessonCard.hidden = true;
   harborView.setTask(harbor.tasks[st.task]);
+  mob.reset();
   renderLessonList();
   syncEnvLock();
+  renderMobBtn();
 }
 
 function lessonApi(): LessonApi {
   const env = environment(simTime);
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
   return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
-    twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats } };
+    twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi() };
+}
+function mobApi(): LessonApi['mob'] {
+  if (!lesson?.setup.mob) return null;
+  const m = mob.st, r = mob.rel(sim);
+  return { inWater: m.inWater, since: m.since, ring: !m.ring ? 'none' : m.ring.reached ? 'ok' : 'short', bx: r.bx, gap: r.gap, side: r.side, dist: r.dist, propDist: mob.propDist(sim), x: m.x, y: m.y, fell: lesson.setup.mob.side };
+}
+// Übungsboje in freier Fahrt: Z wirft sie über Bord, X den Rettungsring; geborgen, wenn das Boot neben ihr steht
+const drill = { on: false, hold: 0, warnT: 0 };
+/** was gerade im Wasser treibt bzw. gleich fällt: Carla (Lektion), Übungsboje (freie Fahrt) oder nichts */
+function mobKind(): 'person' | 'buoy' | null { return lesson?.setup.mob ? 'person' : drill.on ? 'buoy' : null; }
+function mobLabel() { return mobKind() === 'buoy' ? 'Boje' : MOB_NAME; }
+/** Mensch über Bord: Carla fällt zur in der Lektion festgelegten Zeit; danach treibt sie */
+function updateMob(dt: number) {
+  const cfg = lesson?.setup.mob;
+  if (cfg && !mob.st.inWater && !ls.done && !ls.fail && ls.t >= cfg.at) {
+    mob.fall(sim, cfg.side);
+    sound.splash();
+    showToast(`Mensch über Bord! ${MOB_NAME} ist an ${cfg.side > 0 ? 'Backbord' : 'Steuerbord'} ins Wasser gefallen`, 'warn');
+    renderLesson();
+    renderMobBtn();
+  }
+  if (!mobKind()) return;
+  const env = environment(simTime);
+  mob.update(dt, { speed: env.windSpeed, from: env.windFrom }, env.current);
+  if (drill.on) checkDrill(dt);
+}
+/** Übungsboje über Bord (Taste Z) – nicht in Lektionen; ein zweites Mal gibt sie auf */
+function dropBuoy() {
+  if (lesson) { showToast('In einer Lektion fällt Carla von selbst – die Übungsboje gibt es beim freien Fahren.', 'info'); return; }
+  if (drill.on) { drill.on = false; mob.reset(); showToast('Übungsboje aufgegeben', 'info'); renderMobBtn(); return; }
+  const side: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+  mob.fall(sim, side);
+  drill.on = true; drill.hold = 0; drill.warnT = 0;
+  sound.splash();
+  showToast(`Boje über Bord an ${side > 0 ? 'Backbord' : 'Steuerbord'}! Ring werfen (X), zurück und neben ihr aufstoppen.`, 'warn');
+  renderMobBtn();
+}
+/** Übungsboje: geborgen, wenn sie neben dem Boot liegt und das Boot steht; Warnungen bei Schraube und Überfahren */
+function checkDrill(dt: number) {
+  const r = mob.rel(sim), L = st.boat.hull.loa, sog = Math.hypot(sim.u, sim.v);
+  drill.warnT = Math.max(0, drill.warnT - dt);
+  if (!drill.warnT && mob.st.since > 1.5) {
+    if (r.gap < -0.1 && sog > 0.8 * KN) { showToast('Boje überfahren – mit einer Person wäre das gefährlich. Langsamer und neben ihr anhalten.', 'warn'); drill.warnT = 5; }
+    else if (mob.propDist(sim) < 2.5 && Math.abs(input.throttle) > 0.05) { showToast('Schraube dreht neben der Boje! In ihrer Nähe immer auskuppeln.', 'warn'); drill.warnT = 5; }
+  }
+  const ok = r.gap > -0.2 && r.gap < 2 && Math.abs(r.bx) < L / 2 - 0.4 && sog < 0.5 * KN && Math.abs(input.throttle) < 0.05;
+  drill.hold = ok ? drill.hold + dt : 0;
+  if (drill.hold >= 2) {
+    sound.chime();
+    showToast(`Boje geborgen ✓ – nach ${fmtTime(mob.st.since)} im Wasser`, 'ok');
+    drill.on = false;
+    mob.reset();
+    renderMobBtn();
+  }
+}
+/** Rettungsring werfen (Taste X bzw. Knopf) */
+function throwRing() {
+  if (!mobKind() || !mob.st.inWater || (lesson && (ls.done || ls.fail))) return;
+  const r = mob.throwRing(sim);
+  if (!r) return;
+  sound.splash();
+  if (r === 'ok') showToast(mobKind() === 'buoy' ? 'Der Ring liegt bei der Boje ✓' : `Der Ring liegt bei ${MOB_NAME} – sie hält sich daran fest`, 'ok');
+  else showToast('Zu spät – das Boot ist schon zu weit weg, der Ring fällt ins Leere. Schneller werfen!', 'warn');
+  renderMobBtn();
+  if (lesson) renderLesson();
 }
 
 function updateLesson(dt: number) {
@@ -324,7 +397,7 @@ function updateLesson(dt: number) {
   if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0;
-    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); showToast(`${lesson.title} ✓`, 'ok'); if (!demo.on) markLessonDone(lesson.id); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
+    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) markLessonDone(lesson.id); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
@@ -391,6 +464,10 @@ function restart() {
   }
   if (!lesson && !st.boat.motor && task.startLines && !sailsUp) showToast('Segel geborgen: Bei diesem Wind kommst du unter Segeln nicht vom Kai weg. Leg unter Motor ab und setz sie draußen – im Wind (H, O, J).', 'info');
   gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
+  mob.reset();
+  drill.on = false;
+  jibLatched = false;
+  backBtn.classList.remove('latched');
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
@@ -410,6 +487,7 @@ function restart() {
   snapCamera();
   if (lesson) renderLesson();
   renderBoatSummary();
+  renderMobBtn();
 }
 
 function setBoat(b: BoatPreset) {
@@ -471,6 +549,9 @@ window.addEventListener('keydown', (e) => {
   if (k === 'p') setPaused(!st.paused);
   if (k === 't') setSound(!sound.enabled);
   if (k === 'r') restart();
+  if (k === 'x') throwRing();
+  if (k === 'z') dropBuoy();
+  if (k === 'c') cDown = performance.now();
   if (k === '1') setCam('oben');
   if (k === '2') setCam('achtern');
   if (k === '3') setCam('frei');
@@ -487,6 +568,8 @@ window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
   keys.delete(k);
   if (['arrowup', 'arrowdown', 'w', 's'].includes(k)) throttleDetent = false;
+  // C kurz antippen: Fock back belegen bzw. wieder freigeben (gedrückt halten wie bisher)
+  if (k === 'c' && mp.sails && performance.now() - cDown < 250) setJibLatch(!jibLatched);
 });
 window.addEventListener('blur', () => keys.clear());
 
@@ -517,7 +600,7 @@ function applyKeys(dt: number) {
     if (dm || sheetHold.main) trimSheet('main', (dm || sheetHold.main) * SHEET_RATE * dt);
     if (dh || sheetHold.head) trimSheet('head', (dh || sheetHold.head) * SHEET_RATE * dt);
     if (dz || sheetHold.mizzen) trimSheet('mizzen', (dz || sheetHold.mizzen) * SHEET_RATE * dt);
-    backHeld = keys.has('c') || backBtnHeld;
+    backHeld = keys.has('c') || backBtnHeld || jibLatched;
   }
   const left = keys.has('arrowleft') || keys.has('a');
   const right = keys.has('arrowright') || keys.has('d');
@@ -734,6 +817,8 @@ function updateDemoLine() {
   const steer = `Ruder ${rudderText(rd)}${st.steering === 'pinne' && Math.abs(rd) >= 0.5 ? ` (Pinne nach ${rd > 0 ? 'Stb' : 'Bb'})` : ''}`;
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
+/** Lektionskarte klein: nur Kopf und aktueller Schritt (gespeichert; auf dem Smartphone anfangs klein) */
+let lessonMini = (localStorage.getItem('hafen.lektion.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderLesson() {
   if (!lesson) return;
   const a = lessonApi();
@@ -741,7 +826,10 @@ function renderLesson() {
   again.addEventListener('click', () => restart());
   const end = el('button', { type: 'button', class: 'ghost' }, 'Beenden');
   end.addEventListener('click', endLesson);
-  const head: Node[] = [el('span', { class: 'tag' }, lesson.tag), el('b', {}, lesson.title), el('div', { class: 'grow' })];
+  const fold = el('button', { type: 'button', class: 'ghost fold', title: lessonMini ? 'Lektion ganz zeigen' : 'Nur den aktuellen Schritt zeigen – mehr Sicht' }, lessonMini ? '▾' : '▴');
+  fold.addEventListener('click', () => { lessonMini = !lessonMini; localStorage.setItem('hafen.lektion.klein', lessonMini ? '1' : '0'); renderLesson(); });
+  lessonCard.classList.toggle('mini', lessonMini);
+  const head: Node[] = [el('span', { class: 'tag' }, lesson.tag), el('b', {}, lesson.title), el('div', { class: 'grow' }), fold];
   if (demo.on) {
     const speed = segmented<string>([['1', '1×'], ['2', '2×'], ['4', '4×']], String(demo.speed), (v) => { demo.speed = Number(v); }, 'demo-speed');
     const take = el('button', { type: 'button', class: 'ghost', title: 'Die Vorführung endet, du steuerst ab hier selbst weiter' }, 'Übernehmen');
@@ -771,6 +859,62 @@ function renderLesson() {
   }
   lessonCard.replaceChildren(...parts);
 }
+// Mensch über Bord: ein Knopf im Bild (Boje über Bord / Ring werfen) und ein Schild, wo die Person treibt
+const mobBtn = el('button', { type: 'button', id: 'mobbtn', class: 'primary' });
+mobBtn.addEventListener('click', () => {
+  if (mobKind() && mob.st.inWater && !mob.st.ring) throwRing();
+  else dropBuoy();
+});
+document.getElementById('app')!.append(mobBtn);
+function renderMobBtn() {
+  const k = mobKind(), inWater = !!k && mob.st.inWater;
+  let txt = '';
+  if (inWater && !mob.st.ring && !(lesson && (ls.done || ls.fail))) txt = '🛟 Rettungsring werfen (X)';
+  else if (!lesson) txt = drill.on ? '✕ Übungsboje aufgeben (Z)' : '🛟 Boje über Bord (Z)';
+  mobBtn.hidden = !txt;
+  mobBtn.textContent = txt;
+  // ruhig, solange nichts drängt; auffällig, wenn der Ring geworfen werden muss
+  mobBtn.classList.toggle('quiet', !inWater || !!mob.st.ring);
+}
+const mobTag = el('div', { id: 'mobtag' }, el('span', { class: 'arrow' }, '▼'), el('span', { class: 'txt' }));
+mobTag.hidden = true;
+document.getElementById('app')!.append(mobTag);
+const tagV = new THREE.Vector3();
+/** Schild über der Person (bzw. am Bildrand mit Pfeil, wenn sie außerhalb liegt): Name, Abstand, Uhrzeit-Peilung */
+function updateMobTag() {
+  const k = mobKind();
+  if (!k || !mob.st.inWater) { mobTag.hidden = true; return; }
+  mobTag.hidden = false;
+  const m = mob.st, dx = m.x - sim.x, dy = m.y - sim.y, dist = Math.hypot(dx, dy);
+  // Peilung wie an Bord: 12 Uhr voraus, 3 Uhr Steuerbord querab, 6 Uhr achteraus
+  const rb = Math.atan2(Math.sin(Math.atan2(dy, dx) - sim.psi), Math.cos(Math.atan2(dy, dx) - sim.psi));
+  const hour = ((Math.round(-deg(rb) / 30) % 12) + 12) % 12 || 12;
+  (mobTag.lastChild as HTMLElement).textContent = `${mobLabel()} · ${Math.round(dist)} m · ${hour} Uhr`;
+  const r = stage.renderer.domElement.getBoundingClientRect();
+  tagV.set(m.x, 0.8, -m.y).project(stage.camera);
+  const behind = tagV.z > 1;
+  let sx = (tagV.x + 1) / 2 * r.width, sy = (1 - tagV.y) / 2 * r.height;
+  if (behind) { sx = r.width - sx; sy = r.height * 2; }
+  // freier Bereich: unter Kopfleiste und Anzeigen, über dem Steuer
+  const compact = document.body.classList.contains('compact');
+  const top = 120, bottom = r.height - helmEl.offsetHeight - (compact ? 70 : 100), left = 70, right = r.width - 70;
+  const inside = !behind && sx > left && sx < right && sy > top && sy < bottom;
+  const arrow = mobTag.firstChild as HTMLElement;
+  if (inside) {
+    mobTag.classList.remove('edge');
+    mobTag.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+    arrow.style.transform = '';
+    return;
+  }
+  // außerhalb: vom Bildmittelpunkt in ihre Richtung bis an den Rand des freien Bereichs
+  const cx = (left + right) / 2, cy = (top + bottom) / 2, ax = sx - cx, ay = sy - cy;
+  const kx = ax ? ((ax > 0 ? right : left) - cx) / ax : Infinity, ky = ay ? ((ay > 0 ? bottom : top) - cy) / ay : Infinity;
+  const f = Math.min(kx, ky);
+  mobTag.classList.add('edge');
+  mobTag.style.transform = `translate(${cx + ax * f}px, ${cy + ay * f}px) translate(-50%, -50%)`;
+  arrow.style.transform = `rotate(${Math.atan2(ay, ax) - Math.PI / 2}rad)`;
+}
+
 // Modus oben: frei fahren, Aufgabe, Lektion – gezeigt wird nur, was dazugehört
 type Mode = 'frei' | 'aufgabe' | 'lektion';
 let mode: Mode = st.task === 'frei' ? 'frei' : 'aufgabe';
@@ -1132,7 +1276,7 @@ helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), 
 
 // Schoten (nur unter Segeln): dichtholen/fieren gedrückt halten, „auto“ gibt sie an die Crew zurück
 const SHEET_RATE = 14; // °/s
-let backHeld = false, backBtnHeld = false;
+let backHeld = false, backBtnHeld = false, jibLatched = false, cDown = 0;
 function trimSheet(g: SheetGroup, d: number) {
   takeOver();
   const cur = st.sheet[g] ?? lastForces?.sail?.[g]?.sheet ?? 25;
@@ -1220,12 +1364,24 @@ function toggleSail(g: SheetGroup) {
     }
   }
   st.up[g] = !st.up[g];
+  // eingerollte Fock steht nicht mehr back
+  if (g === 'head' && !st.up.head && jibLatched) { jibLatched = false; backBtn.classList.remove('latched'); }
   applySails();
   showToast(`${g === 'main' ? 'Groß' : g === 'mizzen' ? 'Besan' : 'Vorsegel'} ${st.up[g] ? 'gesetzt' : 'geborgen'}`, 'info');
 }
 const sheetMain = sheetRow('main', 'Groß', 'G/B');
 const sheetHead = sheetRow('head', 'Fock', 'F/V');
-const backBtn = sheetBtn('halten', 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum (Taste C, gedrückt halten)', () => { backBtnHeld = true; }, () => { backBtnHeld = false; });
+let backDown = 0;
+const backBtn = sheetBtn('halten', 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum. Gedrückt halten, oder kurz antippen, um sie back zu belegen (Taste C)',
+  () => { backBtnHeld = true; backDown = performance.now(); },
+  () => { backBtnHeld = false; if (performance.now() - backDown < 300) setJibLatch(!jibLatched); });
+/** Fock back belegt (Beiliegen): bleibt, bis man „halten“ oder C noch einmal antippt */
+function setJibLatch(on: boolean) {
+  if (on === jibLatched) return;
+  jibLatched = on;
+  backBtn.classList.toggle('latched', on);
+  showToast(on ? 'Fock back belegt – sie bleibt auf ihrer Seite (noch einmal antippen zum Freigeben)' : 'Fock wieder frei', 'info');
+}
 sheetHead.row.insertBefore(backBtn, sheetHead.auto);
 const sheetMiz = sheetRow('mizzen', 'Besan', 'U/I');
 const sheetCol = el('div', { class: 'helm-col sheetcol' }, sheetMain.row, sheetMiz.row, sheetHead.row);
@@ -1486,6 +1642,7 @@ stage.onFrame.push((t, dt) => {
       if (demo.on && lesson && !ls.done && !ls.fail) {
         const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
         input.throttle = o.throttle; input.rudder = o.rudder;
+        if (o.ring) throwRing();
       }
       if (mp.sails) { sim.sheets = { ...st.sheet }; sim.jibHold = backHeld; }
       lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts, mooring.attachments());
@@ -1508,6 +1665,7 @@ stage.onFrame.push((t, dt) => {
       windStreaks.update(sdt, sim.x, sim.y, dirNow, free, harbor.shelters.length ? (x, y) => shelterFactor(harbor.shelters, x, y, dirNow, mp.windH) : null, isWater);
     }
     updateLesson(sdt);
+    updateMob(sdt);
     if (demo.on) { helm.throttle.set(input.throttle); helm.rudder.set(rudderSliderValue()); }
     track.add(sim.x, sim.y);
   }
@@ -1545,9 +1703,15 @@ stage.onFrame.push((t, dt) => {
     setArrow(arrows.bow, mp.bowX, -0.2, 0, f.bow);
   }
   mooringView.update(mooring, st.boat, sim, landZ);
+  {
+    // Carla steht vor dem Sturz im Cockpit an der Seite, nach der sie fällt
+    const L = st.boat.hull.loa, bx = -0.22 * L, side = lesson?.setup.mob?.side ?? 1;
+    mobView.update(mob.st, !!mobKind(), mobKind() ?? 'person', boatGroup, { x: bx, y: side * Math.max(0.2, mooring.halfBeamAt(bx) - 0.35), z: deckHeight(st.boat, L / 2 - bx) }, t);
+  }
   helm3d?.update(sim.rudder);
   harborView.animate(t);
   updateCamera(dt);
+  updateMobTag();
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; renderHud(); }
 });
@@ -1612,5 +1776,7 @@ if (!intro) setPaused(false);
   setBoat: (id: string) => { boatSel.set(id); setBoat(findBoat(id, HARBOR_BOATS)!); },
   depthAt: (x: number, y: number) => (harbor.depth ? depthAt(harbor.depth, x, y) : Infinity),
   isWater: (x: number, y: number) => isWater(x, y),
+  lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
+  get mob() { return mob.st; }, get lessonApi() { return lessonApi(); },
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

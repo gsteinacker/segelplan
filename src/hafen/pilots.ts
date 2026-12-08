@@ -8,7 +8,7 @@ import type { LessonApi } from './lessons';
 // Schritte der Lektion beschreiben – mit Gashebel, Ruder und Kommandos an die Crew – damit man
 // zusehen und es danach selbst nachfahren kann. Aufgerufen in jedem Physikschritt.
 
-export interface PilotOut { throttle: number; rudder: number }
+export interface PilotOut { throttle: number; rudder: number; /** Rettungsring werfen */ ring?: boolean }
 /** step: aktueller Lektionsschritt, mem: Gedächtnis des Piloten, dt: Zeitschritt */
 export type Pilot = (a: LessonApi, step: number, mem: Record<string, any>, dt: number) => PilotOut;
 
@@ -204,4 +204,33 @@ export const PILOTS: Record<string, Pilot> = {
     }
     return held ? STOP : g;
   },
+
+  // Mensch über Bord unter Motor: Ring werfen, Heck weg von der Person, Bogen in Lee von ihr,
+  // gegen den Wind auf sie zu, so dass sie an der Bordwand entlang bis zur Mitte kommt, auskuppeln
+  'mob-motor': (a, _s, mem, dt) => {
+    const m = a.mob;
+    if (!m?.inWater) return { throttle: 0.6, rudder: 0 };
+    if (m.ring === 'none') { mem.t0 = (mem.t0 ?? 0) + dt; return { throttle: 0.4, rudder: m.fell * R, ring: mem.t0 > 1 }; }
+    mem.tt = (mem.tt ?? 0) + dt;
+    if (mem.tt < 4) return { throttle: 0.4, rudder: m.fell * R };
+    const up = mem.windFrom as number, ux = Math.cos(up), uy = Math.sin(up);
+    const L = a.p.loa, off = a.p.beam / 2 + 0.6;
+    // Ziel: Person an Backbord – Anlauflinie gegen den Wind, um off nach Stb versetzt
+    const lx = m.x + uy * off, ly = m.y - ux * off;
+    const along = (lx - a.sim.x) * ux + (ly - a.sim.y) * uy; // Abstand bis querab entlang der Windlinie
+    // vorbeigelaufen oder kurz vor ihr seitlich weit daneben: neuer Anlauf
+    const side = -(lx - a.sim.x) * uy + (ly - a.sim.y) * ux;
+    if (mem.lined && (along < -L || (along < L && Math.abs(side) > 4))) mem.lined = false;
+    if (!mem.lined) {
+      // Anlaufpunkt weit in Lee und seitlich versetzt: Die Kehre auf die Anlauflinie braucht Platz (Drehkreis)
+      const wx = lx - ux * 7 * L + uy * 2.5 * L, wy = ly - uy * 7 * L - ux * 2.5 * L;
+      if (Math.hypot(a.sim.x - wx, a.sim.y - wy) < 1.5 * L) mem.lined = true;
+      else return goTo(a, wx, wy, 4, undefined, true);
+    }
+    const g = follow(a, lx, ly, up, Math.min(2.5, 0.12 * Math.max(0, along - 0.3 * L)), along > 2 * L, Math.abs(side) > 3 ? 2.5 * L : 0);
+    if (along < 0.6 * L) g.throttle = a.sog > 0.25 * KN && m.propDist > 4 ? -0.5 : 0;
+    if (m.propDist < 4) g.throttle = 0;
+    return g;
+  },
+
 };

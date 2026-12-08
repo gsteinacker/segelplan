@@ -29,6 +29,29 @@ export interface LessonApi {
   up: { head: boolean; main: boolean; mizzen: boolean };
   /** Halsen seit Beginn: kontrolliert bzw. Patenthalse */
   gybes: { clean: number; crash: number };
+  /** Gashebel (−1 … 1) */
+  throttle: number;
+  /** Fock wird back gehalten (Taste C bzw. „halten“) */
+  jibBack: boolean;
+  /** Mensch über Bord (nur in diesen Lektionen) */
+  mob: MobApi | null;
+}
+
+export interface MobApi {
+  /** schon im Wasser */
+  inWater: boolean;
+  /** Sekunden im Wasser */
+  since: number;
+  /** Rettungsring: nicht geworfen, bei der Person, zu kurz */
+  ring: 'none' | 'ok' | 'short';
+  /** Lage zum Boot: längs (m, + = vor der Mitte), Abstand zur Bordwand (m, < 0 = unter dem Rumpf), Seite (+1 = Bb) */
+  bx: number; gap: number; side: 1 | -1;
+  /** Abstand zur Bootsmitte und zur Schraube (m) */
+  dist: number; propDist: number;
+  /** Lage im Wasser (Welt, m) */
+  x: number; y: number;
+  /** Seite, an der sie ins Wasser fiel (+1 = Bb) */
+  fell: 1 | -1;
 }
 
 export interface LessonZone { x: number; y: number; l: number; w: number; psi: number }
@@ -44,6 +67,8 @@ export interface LessonSetup {
   zone?: (h: Harbor, b: BoatPreset) => LessonZone | null;
   /** mit gesetzten Segeln (Schoten bei der Crew) */
   sails?: boolean;
+  /** Mensch über Bord: nach at Sekunden fällt Carla vom Heck, nach Seite side (+1 = Bb) */
+  mob?: { at: number; side: 1 | -1 };
 }
 
 export interface LessonStep {
@@ -53,7 +78,7 @@ export interface LessonStep {
   hold?: number;
 }
 
-export const LESSON_TAGS = ['Grundlagen', 'Ablegen', 'Anlegen', 'Segeln'] as const;
+export const LESSON_TAGS = ['Grundlagen', 'Ablegen', 'Anlegen', 'Segeln', 'Mensch über Bord'] as const;
 export type LessonTag = (typeof LESSON_TAGS)[number];
 
 export interface HarborLesson {
@@ -139,6 +164,52 @@ const shootZone = (b: BoatPreset): LessonZone => {
   const l = Math.max(8, b.hull.loa);
   return { x: 10, y: SEA_Y + 3.2 * b.hull.loa, l, w: l, psi: Math.PI / 2 };
 };
+
+// ── Mensch über Bord ───────────────────────────────────────────────────
+const MOB_FALL = 4;
+const sideName = (side: number) => (side > 0 ? 'Backbord' : 'Steuerbord');
+/** Rettungsring geworfen (oder es ist schon zu spät dafür) */
+const ringStep = (extra: (a: LessonApi) => string): LessonStep => ({
+  text: (a) => !a.mob?.inWater
+    ? 'Du bist draußen unterwegs, Carla steht achtern. Gleich ruft jemand …'
+    : `„Mensch über Bord!“ – Carla ist an ${sideName(a.mob.fell)} ins Wasser gefallen. Sofort: laut rufen und den Rettungsring werfen (🛟 in der Lektion oder Taste X). Ben hält Ausguck und zeigt ständig auf sie. ${extra(a)}`,
+  check: (a) => !!a.mob && a.mob.ring !== 'none',
+});
+/** Seite, an der Carla liegen soll: egal, Lee oder Luv */
+type PickSide = 'any' | 'lee' | 'luv';
+/** Seite der Person (+1 = Bb) ist Lee bzw. Luv? Steht der Bug im Wind, zählt beides. */
+function onSide(a: LessonApi, want: PickSide) {
+  if (want === 'any' || !a.mob || Math.abs(a.twa) < 15) return true;
+  // Wind von Stb (twa > 0) → Lee ist Bb (+1)
+  const lee = a.twa > 0 ? 1 : -1;
+  return want === 'lee' ? a.mob.side === lee : a.mob.side === -lee;
+}
+/** Carla liegt neben dem Boot, das Boot steht (bzw. treibt langsam), die Schraube steht */
+function pickedUp(a: LessonApi, maxKn = 0.5, side: PickSide = 'any') {
+  const m = a.mob;
+  if (!m || !m.inWater || m.gap <= -0.2 || m.gap >= 2 || Math.abs(m.bx) >= a.p.loa / 2 - 0.4 || a.sog >= maxKn * KN || Math.abs(a.throttle) >= 0.05) return false;
+  return onSide(a, side);
+}
+const pickupText = (sails: boolean, side: 'any' | 'lee' | 'luv' = 'any') => (a: LessonApi) => `${sails ? 'Aufschießen' : 'Langsam heranfahren und rechtzeitig auskuppeln'}: Carla soll neben dem Boot liegen, etwa auf Höhe ${a.p.loa > 9 ? 'der Wanten oder des Cockpits' : 'des Cockpits'}, und das Boot steht (unter 0,5 kn). ${side === 'luv' ? 'Hier an der Luvseite.' : side === 'lee' ? 'Sie muss an der Leeseite liegen.' : 'Am besten liegt sie in Lee – dann treibt das Boot zu ihr hin, nicht über sie hinweg.'}`;
+function mobFail(sails: boolean) {
+  return (a: LessonApi): string | null => {
+    const m = a.mob;
+    if (!m?.inWater) return null;
+    if (m.gap < -0.1 && a.sog > 0.8 * KN) return 'Carla ist unter den Rumpf geraten – überfahren. Langsamer anlaufen und so, dass sie neben dem Boot bleibt.';
+    if (m.since > 1.5 && m.propDist < 2.5 && Math.abs(a.throttle) > 0.05) return 'Die Schraube dreht, und Carla ist direkt daneben! In der Nähe einer Person im Wasser immer auskuppeln.';
+    if (sails && Math.abs(a.throttle) > 0.05) return 'Diese Lektion ist unter Segeln – ohne Motor. (In echt: Motor gern, aber erst prüfen, dass keine Leine im Wasser hängt.)';
+    if (a.gybes.crash > 0) return 'Patenthalse! In der Hektik passiert das schnell – vor der Halse das Groß dichtholen (lassen).';
+    return null;
+  };
+}
+/** Start mit Fahrt auf Kurs twa (wie sailing), unter Motor ohne Segel */
+function motoring(kn: number) {
+  return (_h: Harbor, b: BoatPreset) => {
+    const s = initialState(-60, SEA_Y, 0);
+    s.u = Math.min(kn, 0.8 * 2.43 * Math.sqrt(b.hull.lwl)) * KN;
+    return s;
+  };
+}
 
 export const HARBOR_LESSONS: HarborLesson[] = [
   {
@@ -463,5 +534,201 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       },
     ],
     outro: 'Der Wind treibt das Boot nach dem Aufschießen zurück – wer die Boje nicht gleich erwischt, fällt ab, holt Schwung und läuft neu an. Das gehört dazu.',
+  },
+  // ── Mensch über Bord ─────────────────────────────────────────────────
+  {
+    id: 'mob-motor',
+    title: 'Unter Motor',
+    tag: 'Mensch über Bord',
+    intro: () => 'Unter Motor ist das Boot schnell wieder bei der Person – aber die Schraube ist die größte Gefahr für sie. Darum: Heck von ihr weg, und in ihrer Nähe immer ausgekuppelt.',
+    setup: { task: 'frei', crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: motoring(5), throttle: 0.6, mob: { at: MOB_FALL, side: -1 } },
+    steps: [
+      ringStep((a) => `Und das Ruder sofort nach ${sideName(a.mob!.fell)} – zur Seite, auf der sie ins Wasser fiel: Dann schwenkt das Heck mit der Schraube von ihr weg.`),
+      {
+        text: () => 'Im Kreis zurück, die Person nie aus den Augen lassen. Lauf zum Schluss gegen den Wind auf sie zu – so bremst der Wind mit, und das Boot lässt sich langsam steuern.',
+        check: (a) => !!a.mob && a.mob.dist < 4 * a.p.loa && a.mob.bx > 0 && absTwa(a) < 50,
+      },
+      { text: pickupText(false), check: (a) => pickedUp(a), hold: 2 },
+    ],
+    fail: mobFail(false),
+    outro: 'Carla ist wieder an Bord. In echt kommt jetzt der schwerste Teil: Eine Person im nassen Ölzeug wiegt doppelt so viel – Badeleiter, Rettungsschlinge oder eine Talje am Großbaum helfen.',
+  },
+  {
+    id: 'mob-williamson',
+    title: 'Williamson-Turn',
+    tag: 'Mensch über Bord',
+    intro: () => 'Aus der Berufsschifffahrt: Der Williamson-Turn bringt ein Schiff unter Maschine genau auf die eigene Kiellinie zurück – auch nachts oder im Nebel, wenn niemand mehr sieht, wo die Person ist. Er dauert länger als ein enger Kreis, findet aber sicher zurück.',
+    setup: { task: 'frei', crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: motoring(5), throttle: 0.6, mob: { at: MOB_FALL, side: -1 } },
+    steps: [
+      ringStep((a) => `Dann das Ruder hart nach ${sideName(a.mob!.fell)}, zur Seite der Person.`),
+      {
+        text: (a) => `Hart ${a.mob ? sideName(a.mob.fell) : 'Steuerbord'} halten, bis das Boot 60° vom alten Kurs abgedreht hat.`,
+        check: (a) => a.turned <= -rad(60),
+      },
+      {
+        text: () => 'Jetzt Ruder hart zur anderen Seite – das Boot dreht zurück und weiter, bis es genau auf Gegenkurs liegt (180° zum alten Kurs). Dann läuft es auf der eigenen Kiellinie zurück.',
+        check: (a) => a.turned >= rad(150) && Math.abs(wrap(a.sim.psi - Math.PI)) < rad(20),
+        hold: 1,
+      },
+      { text: pickupText(false), check: (a) => pickedUp(a), hold: 2 },
+    ],
+    fail: mobFail(false),
+    outro: 'Der Williamson-Turn kostet Zeit und Weg, aber er funktioniert ohne Sicht. Auf einer Yacht, wo die Person meist zu sehen ist, ist der enge Kreis schneller – nachts lohnt es sich, diesen hier zu kennen.',
+  },
+  {
+    id: 'mob-q-wende',
+    title: 'Q-Wende',
+    tag: 'Mensch über Bord',
+    intro: () => 'Die Q-Wende (auch Kuhwende) braucht keine Halse und keinen Motor: sofort abfallen, um Raum zu gewinnen, dann wenden und mit halbem Wind zurück. Der Kurs sieht aus wie ein Q.',
+    setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4.5), mob: { at: MOB_FALL, side: -1 } },
+    steps: [
+      ringStep(() => 'Dann abfallen.'),
+      {
+        text: (a) => `Sofort abfallen (${rudderLuff(a, false)}) auf raumen Kurs und zwei, drei Bootslängen ablaufen – Raum für die Wende und den Rückweg. Ben lässt Carla nicht aus den Augen.`,
+        check: (a) => !!a.mob && a.mob.dist > 2.5 * a.p.loa && absTwa(a) > 100,
+      },
+      {
+        text: (a) => `Anluven und wenden (${rudderLuff(a, true)}). ${longKeel(a) ? 'Die Fock dabei back halten (C), damit der Langkiel herumkommt.' : 'Mit Schwung geht das von allein.'}`,
+        check: (a) => a.twa > 25,
+      },
+      { text: (a) => `Mit halbem Wind zurück, Carla schräg voraus in Luv halten, dann ein „Beinahe-Aufschießer“: ${pickupText(true)(a)}`, check: (a) => pickedUp(a), hold: 2 },
+    ],
+    fail: mobFail(true),
+    outro: 'Beim Abfallen entfernt man sich weit – darum braucht die Q-Wende einen Ausguck, der ständig auf die Person zeigt und dem Rudergänger die Richtung sagt.',
+  },
+  {
+    id: 'mob-rya',
+    title: 'RYA: Reach – Tack – Reach',
+    tag: 'Mensch über Bord',
+    intro: () => 'So lehrt es die britische RYA (Day Skipper bis Yachtmaster): erst beidrehen, damit das Boot bei der Person bleibt und alle Luft holen, dann ohne Halse auf einem Raumschotskurs weg, wenden und auf einem Anliegerkurs (close reach) zurück – dort lässt sich das Groß füllen zum Beschleunigen und killen zum Bremsen. Aufgenommen wird in Lee, achtern des Mastes.',
+    setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: sailing(-55, 4.5), mob: { at: MOB_FALL, side: -1 } },
+    steps: [
+      ringStep(() => 'Dann beidrehen.'),
+      {
+        text: (a) => `Beidrehen: Groß dichtholen und wenden (${rudderLuff(a, true)}), ohne die Fockschot zu lösen – „halten“ bzw. C kurz antippen, die Fock bleibt back. Das Boot verliert Fahrt und bleibt in Carlas Nähe.`,
+        check: (a) => a.twa > 15 && a.jibBack && a.sog < 2 * KN,
+        hold: 2,
+      },
+      {
+        text: (a) => `Vorsegel wegnehmen (J – die Rollfock einrollen) und auf halben bis raumen Wind abfallen (${rudderLuff(a, false)}). Fünf, sechs Bootslängen weg – Ben zeigt dabei ständig auf Carla.`,
+        check: (a) => !a.up.head && !!a.mob && a.mob.dist > 4.5 * a.p.loa && absTwa(a) > 80 && absTwa(a) < 150,
+      },
+      {
+        text: (a) => `Wenden (${rudderLuff(a, true)}) – nur mit dem Groß hilft ein kräftiger Ruderausschlag und etwas Schwung.`,
+        check: (a) => a.twa < -20,
+      },
+      {
+        text: (a) => `Auf einem Anliegerkurs (etwa 50–70° zum Wind) zurück, Ziel knapp in Lee von Carla. Probe: Groß fieren – killt es ganz, stimmt der Kurs; steht es noch, etwas tiefer anlaufen. Mit Groß dicht/fieren (G/B) die Fahrt regeln und neben ihr stehen bleiben: Carla in Lee, achtern des Mastes. ${pickupText(true, 'lee')(a)}`,
+        check: (a) => pickedUp(a, 0.5, 'lee') && !!a.mob && a.mob.bx < a.p.loa / 2 - a.boat.rig.mastFromBow + 0.5,
+        hold: 2,
+      },
+    ],
+    fail: mobFail(true),
+    outro: 'Die RYA-Methode kommt ohne Halse aus und funktioniert mit kleiner Crew. Der Anliegerkurs ist der Schlüssel: Nur auf ihm kann man mit dem Groß Gas geben und bremsen. In Lee liegt die Bordwand tiefer, und das Boot gibt der Person Schutz.',
+  },
+  {
+    id: 'mob-quickstop',
+    title: 'Quick-Stop (US Sailing)',
+    tag: 'Mensch über Bord',
+    intro: () => 'Der Quick-Stop der US Naval Academy (auch bei US Sailing und RORC) hält das Boot so nah wie möglich an der Person: sofort in den Wind, wenden mit backer Fock, im engen Bogen um sie herum, Vorsegel weg, halsen, zurück – vor allem raumschots und unter Spinnaker, wenn sonst in Sekunden Abstand entsteht.',
+    setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: sailing(-140, 5), mob: { at: MOB_FALL, side: 1 } },
+    steps: [
+      ringStep(() => 'Dann sofort anluven.'),
+      {
+        text: (a) => `Bug in den Wind (${rudderLuff(a, true)}), bis Fock und Groß killen – das Boot bremst.`,
+        check: (a) => absTwa(a) < 30,
+      },
+      {
+        text: () => 'Weiterdrehen durch den Wind, die Fock bleibt back wie beim Beidrehen (C kurz antippen oder „halten“). Weiter abfallen, bis der Wind achterlicher als querab einfällt.',
+        check: (a) => a.twa > 95 && a.jibBack,
+      },
+      {
+        text: () => 'Zwei, drei Bootslängen auf diesem Kurs weg, dann das Groß mittschiffs holen (G) und die Fock bergen (J).',
+        check: (a) => !a.up.head && !!a.mob && a.mob.dist > 2 * a.p.loa && a.sheets.main !== null && a.sheets.main <= 25,
+      },
+      {
+        text: () => 'Vor dem Wind weiter, bis Carla achterlicher als querab liegt – dann halsen und weiterdrehen, bis das Boot wieder auf sie zu anliegt.',
+        check: (a) => a.gybes.clean > 0,
+      },
+      {
+        text: (a) => `Mit 45–60° zum Wind auf Carla zu und so nah wie möglich bei ihr anhalten. Beim Quick-Stop wird sie an der Luvseite an Bord geholt – mit der Rettungsschlinge (Lifesling), die man an ihrer Leine im Kreis um sie herumzieht. ${pickupText(true, 'luv')(a)}`,
+        check: (a) => pickedUp(a, 0.5, 'luv'),
+        hold: 2,
+      },
+    ],
+    fail: mobFail(true),
+    outro: 'Der Quick-Stop entfernt sich am wenigsten von der Person. Umstritten ist die Halse – mit weit gefiertem Baum kann sie schiefgehen, darum das Groß vorher mittschiffs. Andere Quellen nehmen die Person auch hier in Lee auf; mit der Rettungsschlinge ist Luv üblich.',
+  },
+  {
+    id: 'mob-halbwind',
+    title: 'Halsemanöver bei halbem Wind',
+    tag: 'Mensch über Bord',
+    intro: () => 'Bei halbem Wind und raumschots geht es schneller über eine Halse zurück: kurz ablaufen, halsen und gegen den Wind aufschießen.',
+    setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-90, 5), mob: { at: MOB_FALL, side: -1 } },
+    steps: [
+      ringStep(() => 'Dann abfallen.'),
+      {
+        text: (a) => `Abfallen auf raumen Kurs (${rudderLuff(a, false)}) und zwei, drei Bootslängen ablaufen – genug Platz für die Halse und den Anlauf.`,
+        check: (a) => !!a.mob && a.mob.dist > 2.5 * a.p.loa && absTwa(a) > 110,
+      },
+      {
+        text: () => 'Halsen – das Groß kommt kontrolliert über, die Crew holt es dicht.',
+        check: (a) => a.gybes.clean > 0,
+      },
+      { text: pickupText(true), check: (a) => pickedUp(a), hold: 2 },
+    ],
+    fail: mobFail(true),
+    outro: 'Die Halse kostet weniger Weg als eine Wende mit Kreuzschlag. Sie braucht aber eine Crew, die das Groß sicher dichtholt – bei viel Wind ist die Q-Wende die bessere Wahl.',
+  },
+  {
+    id: 'mob-hamburger',
+    title: 'Hamburger Manöver',
+    tag: 'Mensch über Bord',
+    intro: () => 'Ohne Halse und ohne Fockschot: mit halbem Wind weiter, wenden und mit backer Fock Fahrt abbauen, mit halbem Wind zurück und kurz vor der Person anluven. Das Groß bleibt dicht, das Boot krängt nach Lee – dort ist der Freibord niedriger, und Carla kommt leichter an Bord.',
+    setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-90, 4.5), mob: { at: MOB_FALL, side: -1 } },
+    steps: [
+      ringStep(() => 'Kurs halten.'),
+      {
+        text: () => 'Mit halbem Wind weitersegeln, bis drei, vier Bootslängen zwischen dir und Carla liegen.',
+        check: (a) => !!a.mob && a.mob.dist > 3.5 * a.p.loa && absTwa(a) > 65 && absTwa(a) < 115,
+      },
+      {
+        text: (a) => `Wenden (${rudderLuff(a, true)}), die Fock bleibt dabei back (C bzw. „halten“) – sie nimmt Fahrt aus dem Boot.`,
+        check: (a) => a.twa > 25,
+      },
+      {
+        text: (a) => `Fock wieder freigeben und mit halbem Wind zurück. Kurz vor Carla anluven, bis das Boot fast steht – sie soll an der Leeseite liegen. ${pickupText(true, 'lee')(a)}`,
+        check: (a) => pickedUp(a, 0.5, 'lee'),
+        hold: 2,
+      },
+    ],
+    fail: mobFail(true),
+    outro: 'Die Fockschot muss niemand bedienen – gut für kleine Crews. Bei viel Seegang aufpassen: Das Boot treibt schnell auf die Person zu.',
+  },
+  {
+    id: 'mob-muenchner',
+    title: 'Münchner Manöver',
+    tag: 'Mensch über Bord',
+    intro: () => 'Beigedreht zur Person treiben: wenden, die Fock back stehen lassen, das Groß weit auffieren und das Ruder nach Luv. Das Boot liegt dann fast still und treibt langsam nach Lee – auf Carla zu. Auch einhand machbar.',
+    setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4), mob: { at: MOB_FALL, side: -1 } },
+    steps: [
+      ringStep(() => 'Dann sofort wenden.'),
+      {
+        text: (a) => `Wenden (${rudderLuff(a, true)}) und die Fockschot nicht lösen: „halten“ antippen (bleibt belegt) oder C gedrückt halten. Die Fock steht back.`,
+        check: (a) => a.twa > 20 && a.jibBack,
+      },
+      {
+        text: (a) => `Beidrehen: Fock back lassen, Groß weit fieren (B bzw. „fieren“) und das Ruder nach Luv (${rudderLuff(a, true)}). Das Boot kommt fast zum Stehen und treibt quer nach Lee.`,
+        check: (a) => a.jibBack && a.twa > 20 && (a.sheets.main ?? 0) >= 55 && a.sog < 1.5 * KN,
+        hold: 3,
+      },
+      {
+        text: () => 'Auf Carla zutreiben lassen. Treibst du an ihr vorbei, hilft nur ein neuer Anlauf (Halse oder Q-Wende). Fertig, wenn sie neben dem Boot liegt.',
+        check: (a) => pickedUp(a, 1.6),
+        hold: 2,
+      },
+    ],
+    fail: mobFail(true),
+    outro: 'Das Münchner Manöver braucht kaum Bedienung, aber schnelles Handeln: Es klappt nur, wenn das Boot nach der Wende in Luv der Person liegt. Bei Seegang treibt es manchmal zu schnell auf sie zu.',
   },
 ];
