@@ -28,6 +28,13 @@ angetastet kommt es rückwärts wieder frei, mit Fahrt sitzt es fest. Weitere H�
 `npx tsx scripts/import-harbors.ts` (Ausschnitt und Hafentiefe in `HARBORS` eintragen) und in
 `src/hafen/plans/index.ts` Startpunkt, Box, Kai und ggf. Fahrwasser festlegen.
 
+Im Aufbau ist der **Kartentisch** (`karte.html`): Navigation und Kartenarbeit auf einer Papierseekarte.
+Bisher gibt es eine Übungskarte der Dänischen Südsee (Mercator, 1 : 60 000, Gradnetz mit Randskalen,
+Kompassrosen mit Missweisung, Tiefenstufen und Tiefenlinien, Lotungen, Seezeichen und Feuer mit Sektoren),
+dazu Kursdreieck, Stechzirkel, Bleistift, Radierer und ein Leuchtfeuerverzeichnis, das aus denselben Daten
+erzeugt wird. Küste und Seezeichen stammen aus OpenStreetMap/OpenSeaMap, die Tiefen aus EMODnet –
+nicht zur Navigation. Weitere Reviere: `npx tsx scripts/import-chart.ts` (Ausschnitt in `CHARTS` eintragen).
+
 ## Entwickeln
 
 ```sh

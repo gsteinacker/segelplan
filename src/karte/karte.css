@@ -1,0 +1,127 @@
+/* Kartentisch: Holztisch, Papierkarte, Werkzeuge; Kopfleiste wie in den anderen Apps (style.css) */
+.karte #viewport {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 220, 170, 0.10), rgba(0, 0, 0, 0.45) 75%),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 9px, rgba(255, 255, 255, 0.025) 9px 11px, transparent 11px 23px),
+    repeating-linear-gradient(90.6deg, rgba(60, 25, 5, 0.18) 0 1px, transparent 1px 47px),
+    linear-gradient(180deg, #5a361d, #4a2b16 50%, #55331b);
+}
+#viewport { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; overflow: hidden; }
+#viewport.panning { cursor: grabbing; }
+#viewport[data-mode='bleistift'] { cursor: crosshair; }
+#viewport[data-mode='radierer'] { cursor: cell; }
+/* Welt: 1 mm = 4 px, verschoben und gezoomt per transform (siehe main.ts) */
+.world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.world > svg { position: absolute; overflow: visible; }
+.world .chart { box-shadow: 6px 10px 28px rgba(0, 0, 0, 0.55); background: #f7f3e6; }
+.world .pencil, .world .highlight { pointer-events: none; }
+/* Bleistift: 0,4 mm auf dem Papier, aber auf dem Bildschirm nie dünner als etwa 1,8 px */
+.world .pencil { --mpp: 0.5; }
+.world .pencil line { stroke-width: max(0.4px, calc(var(--mpp) * 1.8px)); }
+.world text { font-family: 'Times New Roman', Times, Georgia, serif; }
+.tool { cursor: move; }
+/* nur die gezeichneten Teile fangen den Zeiger, nicht der leere Rahmen eines Werkzeug-SVGs */
+.world > svg.tool { pointer-events: none; }
+.tool .tri-body, .tool .div-leg, .tool .div-tip, .tool .div-hinge { pointer-events: visiblePainted; }
+.tool .div-grip { pointer-events: all; }
+.dividers .div-grip { cursor: grab; }
+.dividers .div-grip:active { cursor: grabbing; }
+.tool .div-tip { pointer-events: all; }
+.dividers .div-tip { cursor: crosshair; }
+.dividers .div-hinge { cursor: pointer; }
+#viewport[data-mode='bleistift'] .tool *, #viewport[data-mode='radierer'] .tool *, #viewport[data-mode='messen'] .tool:not(.dividers) * { pointer-events: none; }
+#viewport[data-mode='messen'] { cursor: crosshair; }
+.world .measure { pointer-events: none; }
+.world .measure text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+.highlight .pulse { fill: none; stroke: #b0167a; stroke-width: 0.8; animation: pulse 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.highlight .pulse.late { animation-delay: 0.8s; }
+@keyframes pulse { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+
+/* Schrift: Papiergröße in mm, aber nie kleiner als ein lesbares Maß auf dem Bildschirm (--mpp: mm je px).
+   In SVG sind CSS-px Benutzereinheiten, hier also mm. */
+.chart { --mpp: 0.5; }
+.chart .t-island { font-size: max(5px, calc(var(--mpp) * 15px)); }
+.chart .t-town { font-size: max(3.6px, calc(var(--mpp) * 13px)); }
+.chart .t-village { font-size: max(2.6px, calc(var(--mpp) * 11px)); }
+.chart .t-islet { font-size: max(2.2px, calc(var(--mpp) * 10px)); }
+.chart .t-sea { font-size: max(3.4px, calc(var(--mpp) * 12px)); }
+.chart .t-major { font-size: max(2.4px, calc(var(--mpp) * 11px)); }
+.chart .t-light { font-size: max(1.8px, calc(var(--mpp) * 9.5px)); }
+.chart .t-landmark { font-size: max(1.9px, calc(var(--mpp) * 9.5px)); }
+.chart .t-sound { font-size: max(2.3px, calc(var(--mpp) * 10px)); }
+.chart .t-frame { font-size: max(2.4px, calc(var(--mpp) * 11px)); }
+/* Detailstufen: in der Gesamtansicht nur Namen, große Feuer und Tonnen; Lotungen und Kennungen beim Hereinzoomen */
+.chart.lod-far .soundings, .chart.lod-far .t-light, .chart.lod-far .t-landmark, .chart.lod-far .t-village,
+.chart.lod-far .p-village, .chart.lod-far .t-islet, .chart.lod-far .t-sea { display: none; }
+.chart.lod-mid .t-light, .chart.lod-mid .t-landmark { display: none; }
+
+/* Anzeigen der Ablesehilfe in Bildschirmgröße */
+.readouts { position: absolute; inset: 0; pointer-events: none; }
+.readout.lock { color: #b3261e; font-weight: 600; }
+.readout { position: absolute; left: 0; top: 0; padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.92); color: #1d4f86; font: 600 12px/1.3 Inter, ui-sans-serif, system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); font-variant-numeric: tabular-nums; }
+
+.karte .tb-tools { display: flex; gap: 6px; align-items: center; }
+.karte a.applink { font: inherit; color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; text-decoration: none; }
+
+#status { position: absolute; left: 12px; bottom: 10px; z-index: 2; display: flex; gap: 16px; padding: 6px 12px; border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--line); font-variant-numeric: tabular-nums; font-size: 12px; min-height: 28px; }
+#status[hidden] { display: none; }
+#status .muted { color: var(--muted); }
+
+/* Leuchtfeuerverzeichnis als aufgeschlagenes Heft */
+#book { position: absolute; top: 64px; right: 12px; bottom: 12px; width: min(560px, 46vw); z-index: 3; overflow: auto;
+  background: #fbf8ef; color: #1b1b1b; border-radius: 4px; box-shadow: 0 12px 40px rgba(0,0,0,0.55), inset 14px 0 18px -14px rgba(0,0,0,0.35);
+  font-family: 'Times New Roman', Times, Georgia, serif; padding: 18px 20px 22px 26px; }
+#book[hidden] { display: none; }
+.book-close { position: sticky; top: 0; float: right; margin: -8px -8px 0 0; border: 0; background: transparent; font-size: 22px; cursor: pointer; color: #555; }
+.book-head { border-bottom: 2px solid #1b1b1b; padding-bottom: 6px; margin-bottom: 8px; }
+.book-title { font-size: 20px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.book-sub { font-size: 13px; font-style: italic; }
+.book-note { font-size: 11.5px; color: #444; margin-bottom: 10px; line-height: 1.35; }
+table.lights { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.lights th { text-align: left; font-weight: 400; font-style: italic; font-size: 11px; border-bottom: 1px solid #1b1b1b; padding: 3px 4px; vertical-align: bottom; }
+table.lights td { border-bottom: 1px solid #d8d2c0; padding: 4px 4px; vertical-align: top; }
+table.lights tr { cursor: pointer; }
+table.lights tbody tr:hover { background: #f1ead6; }
+table.lights tr.hl { background: #f6dcea; }
+table.lights .no { font-variant-numeric: tabular-nums; color: #555; }
+table.lights .pos { font-size: 11px; color: #333; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.lights .char { font-weight: 700; white-space: nowrap; color: #8a0f5f; }
+table.lights .num { text-align: right; font-variant-numeric: tabular-nums; }
+table.lights .rem { font-size: 11px; }
+.book-legend { margin-top: 12px; font-size: 11px; color: #333; line-height: 1.5; border-top: 1px solid #1b1b1b; padding-top: 6px; }
+
+#hint { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 6; width: min(520px, calc(100vw - 24px));
+  padding: 14px 16px; font-size: 13px; line-height: 1.45; }
+#hint p { margin: 6px 0 10px; color: #c4d4e4; }
+/* Messen mit dem Zirkel */
+.measure-panel { position: absolute; left: 12px; top: 64px; z-index: 4; width: 330px; padding: 12px 14px; font-size: 12.5px; }
+.measure-panel[hidden] { display: none; }
+.m-title { font-weight: 700; font-size: 13.5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.m-close { border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.m-close:hover { color: var(--text); }
+.m-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.m-row b { color: var(--gold); font-variant-numeric: tabular-nums; min-width: 58px; }
+.m-help { color: var(--muted); line-height: 1.45; margin: 6px 0 8px; }
+.m-list { display: flex; flex-direction: column; gap: 4px; }
+.m-route { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; background: rgba(255,255,255,0.04); font-variant-numeric: tabular-nums; }
+.m-route.active { outline: 1px solid rgba(51,225,255,0.5); }
+.m-no { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 11px; }
+.m-calc { flex: 1; color: #c4d4e4; }
+.m-calc b { color: var(--text); margin-left: 2px; }
+.m-del { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
+.m-del:hover { color: var(--warn); }
+#small-notice { position: absolute; left: 12px; right: 12px; bottom: 56px; z-index: 6; padding: 14px 16px; font-size: 13px; line-height: 1.45; }
+#small-notice p { margin: 6px 0 10px; color: #c4d4e4; }
+
+@media (max-width: 900px) {
+  .karte .tb-tools .chip { padding: 4px 6px; font-size: 11px; }
+  #book { width: auto; left: 12px; }
+}
+@media (max-width: 700px) {
+  .karte #topbar { overflow-x: auto; scrollbar-width: none; }
+  .karte .brand > div { display: none; }
+  .karte .brand { min-width: 0; }
+}

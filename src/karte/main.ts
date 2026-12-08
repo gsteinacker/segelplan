@@ -1,0 +1,384 @@
+import '../style.css';
+import './karte.css';
+import { DepthGrid, fmtLat, fmtLon, K, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Mark } from './chart';
+import { Bench, toolDefs, type ToolHost } from './tools';
+import { lightBook, lightEntries } from './lights';
+import { Measure } from './measure';
+import { el, segmented, toggle } from '../ui/controls';
+import { siteNav } from '../ui/siteNav';
+import suedsee from './charts/suedsee.json';
+
+// Kartentisch, Stufe 0: eine Seekarte auf dem Tisch, Kursdreieck, Stechzirkel, Bleistift und
+// das Leuchtfeuerverzeichnis des Reviers. Noch ohne Aufgaben und Fahrt – erst einmal die Optik und das Gefühl.
+//
+// Darstellung: Die „Welt“ (Karte, Bleistift, Werkzeuge; 1 mm = K px) wird nur per CSS-Transform verschoben
+// und gezoomt. Während einer Geste ist sie eine eigene Ebene (will-change), danach wird sie einmal scharf gerastert.
+
+const data = suedsee as unknown as ChartData;
+const META: ChartMeta = {
+  scale: 60000,
+  // Missweisung als Richtwert für das Revier (nicht amtlich)
+  variation: 4.3, variationYear: 2026, annualChange: 0.13,
+  title: 'Dänische Südsee',
+  subtitle: 'Ærø · Svendborgsund · Faaborg · Marstal – Übungskarte Kartentisch',
+};
+
+const proj = new Projection(data.bbox, META.scale);
+const depth = new DepthGrid(data.depth);
+
+type Mode = 'hand' | 'bleistift' | 'radierer' | 'messen';
+const st = { mode: 'hand' as Mode, helper: localStorage.getItem('karte.hilfe') !== 'aus' };
+
+// ── Gerüst ─────────────────────────────────────────────────────────────
+const viewport = document.getElementById('viewport')!;
+const world = el('div', { class: 'world' });
+const readoutLayer = el('div', { class: 'readouts' });
+viewport.append(toolDefs(), world, readoutLayer);
+const chart = renderChart(data, META, proj, depth);
+const sheetW = proj.width + MARGIN.l + MARGIN.r, sheetH = proj.height + MARGIN.t + MARGIN.b;
+const hlLayer = s('svg', { class: 'highlight', viewBox: `${-MARGIN.l} ${-MARGIN.t} ${sheetW} ${sheetH}`, width: sheetW * K, height: sheetH * K });
+hlLayer.style.left = `${-MARGIN.l * K}px`; hlLayer.style.top = `${-MARGIN.t * K}px`;
+
+const host: ToolHost = {
+  proj,
+  toMM: (e) => toMM(e.clientX, e.clientY),
+  mmPerPx: () => view.mmPerPx,
+  hint: (title, text) => showHint(title, text),
+  helper: () => st.helper,
+  capture: (e, move, up) => {
+    const id = e.pointerId, sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    viewport.setPointerCapture(id);
+    const mv = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 3) moved = true;
+      const [x, y] = toMM(ev.clientX, ev.clientY); move(x, y, ev);
+    };
+    const done = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      viewport.removeEventListener('pointermove', mv); viewport.removeEventListener('pointerup', done); viewport.removeEventListener('pointercancel', done);
+      up?.(moved);
+    };
+    viewport.addEventListener('pointermove', mv); viewport.addEventListener('pointerup', done); viewport.addEventListener('pointercancel', done);
+  },
+  changed: () => { scheduleReadouts(); if (st.mode === 'messen') measure.refreshSpan(); },
+};
+const bench = new Bench(host, { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH });
+function animView(x: number, y: number, ms = 650): Promise<void> {
+  const x0 = view.x, y0 = view.y, t0 = performance.now();
+  return new Promise((res) => {
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      view.x = x0 + (x - x0) * e; view.y = y0 + (y - y0) * e; applyView();
+      if (t < 1) requestAnimationFrame(tick); else res();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const cam = {
+  save: () => ({ x: view.x, y: view.y }),
+  show(pts: [number, number][]) {
+    // links liegt ggf. das Messen-Feld über der Karte
+    const m = view.mmPerPx, w = viewport.clientWidth * m, h = viewport.clientHeight * m;
+    const padL = (measure.panel.hidden ? 80 : 400) * m, padR = 80 * m, padY = 100 * m;
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const inside = Math.min(...xs) > view.x + padL && Math.max(...xs) < view.x + w - padR && Math.min(...ys) > view.y + padY && Math.max(...ys) < view.y + h - padY;
+    if (inside) return Promise.resolve();
+    // der Rand (erste Punkte) muss ins Bild, von der Strecke so viel wie möglich
+    const ex = pts[0][0];
+    const vx = ex < (Math.min(...xs) + Math.max(...xs)) / 2 ? ex - padL : ex + padR - w;
+    return animView(vx, (pts[0][1] + pts[1][1]) / 2 - h / 2);
+  },
+  restore: (st: unknown) => { const s = st as { x: number; y: number }; return animView(s.x, s.y); },
+};
+const measure = new Measure(host, bench.dividers, bench.pencil, proj, { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH }, cam, () => setMode('hand'));
+world.append(chart.root, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
+
+// ── Ansicht ────────────────────────────────────────────────────────────
+const view = { x: 0, y: 0, mmPerPx: 1 };
+let rasterScale = 0;
+let settleTimer = 0;
+function applyView() {
+  const sc = 1 / (K * view.mmPerPx);
+  world.style.transform = `translate(${-view.x / view.mmPerPx}px, ${-view.y / view.mmPerPx}px) scale(${sc})`;
+  // während der Geste: Ebene nur verschieben/skalieren; nach einem neuen Zoom einmal scharf rastern
+  if (rasterScale !== sc) {
+    world.style.willChange = 'transform';
+    clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => { world.style.willChange = ''; rasterScale = sc; setLod(); }, 220);
+  }
+  scheduleReadouts();
+}
+/** Detailstufe und Mindestschriftgröße nach dem Zoom (CSS: --mpp = mm je Bildschirmpixel) */
+function setLod() {
+  const m = view.mmPerPx;
+  chart.root.style.setProperty('--mpp', String(m));
+  bench.pencil.el.style.setProperty('--mpp', String(m));
+  chart.root.classList.toggle('lod-far', m > 0.42);
+  chart.root.classList.toggle('lod-mid', m <= 0.42 && m > 0.2);
+  chart.root.classList.toggle('lod-near', m <= 0.2);
+}
+function fit() {
+  const w = viewport.clientWidth, h = viewport.clientHeight - 60;
+  view.mmPerPx = Math.max((sheetW + 8) / w, (sheetH + 8) / h);
+  view.x = -MARGIN.l + sheetW / 2 - (w * view.mmPerPx) / 2;
+  view.y = -MARGIN.t - 4 - 60 * view.mmPerPx;
+  applyView();
+}
+function toMM(cx: number, cy: number): [number, number] {
+  const r = viewport.getBoundingClientRect();
+  return [view.x + (cx - r.left) * view.mmPerPx, view.y + (cy - r.top) * view.mmPerPx];
+}
+function toScreen(x: number, y: number): [number, number] { return [(x - view.x) / view.mmPerPx, (y - view.y) / view.mmPerPx]; }
+function zoomAt(cx: number, cy: number, factor: number) {
+  const [mx, my] = toMM(cx, cy);
+  const r = viewport.getBoundingClientRect();
+  view.mmPerPx = Math.max(0.03, Math.min(3, view.mmPerPx / factor));
+  view.x = mx - (cx - r.left) * view.mmPerPx;
+  view.y = my - (cy - r.top) * view.mmPerPx;
+  applyView();
+}
+function centerOn(x: number, y: number, mmPerPx?: number) {
+  if (mmPerPx) view.mmPerPx = mmPerPx;
+  view.x = x - (viewport.clientWidth * view.mmPerPx) / 2;
+  view.y = y - (viewport.clientHeight * view.mmPerPx) / 2;
+  applyView();
+}
+window.addEventListener('resize', applyView);
+
+viewport.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  // Trackpad-Zoom (ctrlKey) und Mausrad zoomen; Trackpad-Wischen verschiebt
+  if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
+  else if (e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 50 && !e.deltaX && Number.isInteger(e.deltaY))) zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+  else { view.x += e.deltaX * view.mmPerPx; view.y += e.deltaY * view.mmPerPx; applyView(); }
+}, { passive: false });
+
+// Ziehen auf Tisch und Karte: je nach Werkzeug verschieben, zeichnen oder radieren; zwei Finger zoomen
+const touches = new Map<number, { x: number; y: number }>();
+let pinch: { d: number; cx: number; cy: number } | null = null;
+viewport.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) { if (e.button === 1) panDrag(e, false); return; }
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+    return;
+  }
+  if (st.mode === 'messen') panDrag(e, false, (cx, cy) => { const [x, y] = toMM(cx, cy); measure.click(x, y); });
+  else if (st.mode === 'bleistift') bench.draw(e);
+  else if (st.mode === 'radierer') {
+    const [x, y] = toMM(e.clientX, e.clientY); bench.erase(x, y);
+    host.capture(e, (mx, my) => bench.erase(mx, my));
+  } else panDrag(e, true);
+});
+const forget = (e: PointerEvent) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+viewport.addEventListener('pointerup', forget);
+viewport.addEventListener('dblclick', () => { if (st.mode === 'messen') measure.finish(); });
+viewport.addEventListener('pointercancel', forget);
+viewport.addEventListener('pointermove', (e) => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    view.x -= (cx - pinch.cx) * view.mmPerPx; view.y -= (cy - pinch.cy) * view.mmPerPx;
+    zoomAt(cx, cy, d / pinch.d);
+    pinch = { d, cx, cy };
+  }
+  showCursor(e);
+});
+
+function panDrag(e: PointerEvent, clickPicks: boolean, onClick?: (cx: number, cy: number) => void) {
+  const sx = e.clientX, sy = e.clientY, vx = view.x, vy = view.y;
+  let moved = false;
+  viewport.classList.add('panning');
+  const id = e.pointerId;
+  viewport.setPointerCapture(id);
+  const mv = (ev: PointerEvent) => {
+    if (ev.pointerId !== id || pinch) return;
+    if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) moved = true;
+    view.x = vx - (ev.clientX - sx) * view.mmPerPx; view.y = vy - (ev.clientY - sy) * view.mmPerPx;
+    applyView();
+  };
+  const up = (ev: PointerEvent) => {
+    if (ev.pointerId !== id) return;
+    viewport.classList.remove('panning');
+    viewport.removeEventListener('pointermove', mv); viewport.removeEventListener('pointerup', up); viewport.removeEventListener('pointercancel', up);
+    if (!moved && onClick) onClick(ev.clientX, ev.clientY);
+    else if (!moved && clickPicks) pickAt(ev.clientX, ev.clientY);
+  };
+  viewport.addEventListener('pointermove', mv); viewport.addEventListener('pointerup', up); viewport.addEventListener('pointercancel', up);
+}
+
+// ── Anzeigen in Bildschirmgröße (Ablesehilfe, „fest“) ─────────────────
+let readoutFrame = 0;
+function scheduleReadouts() {
+  if (readoutFrame) return;
+  readoutFrame = requestAnimationFrame(() => {
+    readoutFrame = 0;
+    readoutLayer.replaceChildren(...bench.readouts().map((r) => {
+      const [x, y] = toScreen(r.x, r.y);
+      const d = el('div', { class: `readout ${r.cls ?? ''}` }, r.text);
+      d.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
+      return d;
+    }));
+  });
+}
+
+// ── Leuchtfeuerverzeichnis ─────────────────────────────────────────────
+const entries = lightEntries(data);
+const bookPanel = document.getElementById('book')!;
+const book = lightBook(data, entries, (e) => showLight(e.mark, true));
+bookPanel.append(el('button', { type: 'button', class: 'book-close', title: 'Verzeichnis schließen (L)' }, '×'), book.root);
+bookPanel.querySelector('.book-close')!.addEventListener('click', () => setBook(false));
+let bookOpen = false;
+function setBook(open: boolean) { bookOpen = open; bookPanel.hidden = !open; bookToggle.set(open); }
+
+function showLight(m: Mark, pan: boolean) {
+  const x = proj.x(m.lon), y = proj.y(m.lat);
+  hlLayer.replaceChildren(s('circle', { cx: x, cy: y, r: 5, class: 'pulse' }), s('circle', { cx: x, cy: y, r: 5, class: 'pulse late' }));
+  if (pan) centerOn(x, y, Math.min(view.mmPerPx, 0.25));
+}
+function pickAt(cx: number, cy: number) {
+  const [x, y] = toMM(cx, cy);
+  let best: Mark | null = null, bd = Math.max(3, 10 * view.mmPerPx);
+  for (const l of chart.lights) {
+    if (l.mark.type.startsWith('buoy')) continue;
+    const d = Math.hypot(l.x - x, l.y - y);
+    if (d < bd) { bd = d; best = l.mark; }
+  }
+  if (!best) { hlLayer.replaceChildren(); return; }
+  showLight(best, false);
+  setBook(true);
+  book.highlight(best);
+}
+
+// ── Kopfleiste ─────────────────────────────────────────────────────────
+const topbar = document.getElementById('topbar')!;
+const modeSeg = segmented<Mode>([['hand', '✋ Karte'], ['bleistift', '✏️ Bleistift'], ['radierer', '⌫ Radierer'], ['messen', '📏 Messen']], st.mode, (m) => setMode(m), 'viewbar');
+function setMode(m: Mode) {
+  if (st.mode === 'messen' && m !== 'messen') measure.finish();
+  st.mode = m; modeSeg.set(m); viewport.dataset.mode = m;
+  measure.panel.hidden = m !== 'messen';
+  void measure.setActive(m === 'messen');
+  if (m === 'messen' && !bench.dividers.visible) bringDividers(true);
+}
+document.getElementById('app')!.append(measure.panel);
+measure.panel.hidden = true;
+setMode('hand');
+
+/** Werkzeug holen (in die Mitte des Bildausschnitts) bzw. weglegen */
+function screenCenter(): [number, number] { const r = viewport.getBoundingClientRect(); return toMM(r.left + r.width / 2, r.top + r.height / 2); }
+function bringKurs(on: boolean) {
+  const [cx, cy] = screenCenter();
+  bench.kurs.visible = on;
+  if (on) bench.kurs.place(cx, cy - 40); else bench.kurs.update();
+  kursToggle.set(on); scheduleReadouts();
+}
+function bringDividers(on: boolean) {
+  const [cx, cy] = screenCenter();
+  bench.dividers.visible = on;
+  if (on) bench.dividers.place(cx - 15, cy, cx + 15, cy); else bench.dividers.update();
+  divToggle.set(on); scheduleReadouts();
+}
+const kursToggle = toggle('📐 Kursdreieck', true, bringKurs, 'Kursdreieck holen/weglegen (D). Ziehen verschiebt parallel, an den geriffelten Enden drehen (Umschalt: fein). Die Spitze zeigt immer nach unten.');
+const divToggle = toggle('⟑ Zirkel', true, bringDividers, 'Stechzirkel (Z): Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne feststellen/lösen, Knopf am oberen Ende = um die rot markierte Spitze drehen (Spanne bleibt; Klick auf eine Spitze macht sie zum Drehpunkt). Zum Abschreiten einer Strecke: „Messen“ (M).');
+// Hinweis (z. B. warum das Kursdreieck mit der Spitze nach unten liegt)
+const hintEl = document.getElementById('hint')!;
+let hintTimer = 0;
+function showHint(title: string, text: string) {
+  hintEl.replaceChildren(el('b', {}, title), el('p', {}, text), el('button', { type: 'button', class: 'chip' }, 'Verstanden'));
+  hintEl.querySelector('button')!.addEventListener('click', () => { hintEl.hidden = true; });
+  hintEl.hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = window.setTimeout(() => { hintEl.hidden = true; }, 14000);
+}
+const helperToggle = toggle('Ablesehilfe', st.helper, (v) => setHelper(v), 'Ablesehilfe (A): ein Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz, bis das Werkzeug wieder bewegt wird. Ohne Hilfe: am Dreieck und an der Breitenskala ablesen.');
+const bookToggle = toggle('📖 Leuchtfeuer', false, (v) => setBook(v), 'Leuchtfeuerverzeichnis (L)');
+function setHelper(v: boolean) {
+  st.helper = v; helperToggle.set(v);
+  localStorage.setItem('karte.hilfe', v ? 'an' : 'aus');
+  statusDepth.hidden = !v;
+  scheduleReadouts();
+}
+const fitBtn = el('button', { type: 'button', class: 'ghost', title: 'Ganze Karte (0)' }, '⤢');
+fitBtn.addEventListener('click', fit);
+const clearBtn = el('button', { type: 'button', class: 'ghost', title: 'Alle Bleistiftlinien radieren' }, '🧽');
+clearBtn.addEventListener('click', () => bench.clear());
+// Tastenliste vorerst als Tooltip; ein Abschnitt in hilfe.html kommt mit der Hilfeseite
+const helpBtn = el('span', { class: 'ghost applink only-mouse', title: [
+  'Ziehen: Karte verschieben · Mausrad/zwei Finger: zoomen',
+  'Kursdreieck: Körper ziehen = parallel verschieben, geriffelte Enden = drehen (Umschalt: fein), [ ] = 1° drehen; Spitze immer unten',
+  'Ablesehilfe: Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz',
+  'Zirkel: Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne fest – dann schwenkt die gezogene Spitze um die andere; Knopf oben = um die rot markierte Spitze drehen',
+  'Messen (M): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
+  'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Radierer: über Linien wischen',
+  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · L Leuchtfeuer · A Ablesehilfe · 0 ganze Karte · +/− Zoom',
+  'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis',
+].join('\n') }, '?');
+
+topbar.append(
+  el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
+  modeSeg.root,
+  el('div', { class: 'tb-tools' }, kursToggle.root, divToggle.root, bookToggle.root, helperToggle.root),
+  el('div', { class: 'grow' }), clearBtn, fitBtn, helpBtn,
+);
+{ const nav = siteNav('karte'); if (nav) topbar.prepend(nav); }
+
+// ── Statuszeile: Position unter dem Zeiger ─────────────────────────────
+const statusEl = document.getElementById('status')!;
+const statusPos = el('span', {}, '');
+const statusDepth = el('span', { class: 'muted' }, '');
+statusEl.append(statusPos, statusDepth);
+statusEl.hidden = true;
+function showCursor(e: PointerEvent) {
+  const [x, y] = toMM(e.clientX, e.clientY);
+  const out = x < 0 || y < 0 || x > proj.width || y > proj.height;
+  statusEl.hidden = out;
+  if (out) return;
+  const lat = proj.lat(y), lon = proj.lon(x);
+  statusPos.textContent = `${fmtLat(lat, 2)}   ${fmtLon(lon, 2)}`;
+  const d = depth.at(lon, lat);
+  statusDepth.textContent = d > 0.3 ? `Tiefe ≈ ${d.toFixed(1).replace('.', ',')} m` : '';
+}
+
+// ── Tastatur ───────────────────────────────────────────────────────────
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' || k === 'k') setMode('hand');
+  else if (k === 'b') setMode('bleistift');
+  else if (k === 'r') setMode('radierer');
+  else if (k === 'd') bringKurs(!bench.kurs.visible);
+  else if (k === 'z') bringDividers(!bench.dividers.visible);
+  else if (k === 'm') setMode('messen');
+  else if (k === 'f') bench.setLocked(!bench.dividers.locked);
+  else if (k === 'enter') { if (st.mode === 'messen') measure.finish(); }
+  else if (k === 'a') setHelper(!st.helper);
+  else if (k === 'l') setBook(!bookOpen);
+  else if (k === '0') fit();
+  else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
+  else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
+  else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
+  else if (k === 'escape') { setBook(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
+  else return;
+  e.preventDefault();
+});
+
+// ── Hinweis für kleine Bildschirme ─────────────────────────────────────
+const small = Math.min(screen.width, screen.height) < 600 || innerWidth < 700;
+const notice = document.getElementById('small-notice')!;
+if (small && sessionStorage.getItem('karte.klein') !== 'ok') {
+  notice.hidden = false;
+  notice.querySelector('button')!.addEventListener('click', () => { notice.hidden = true; sessionStorage.setItem('karte.klein', 'ok'); });
+}
+
+// ── Start ──────────────────────────────────────────────────────────────
+fit();
+bench.kurs.place(proj.width * 0.42, proj.height * 0.72, 62);
+bench.dividers.place(proj.width * 0.78, proj.height * 0.62, proj.width * 0.78 + 25, proj.height * 0.62 + 8);
+bench.pencil.render();
+setHelper(st.helper);
+setLod();
+// nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
+if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, setBook, setHelper, view, toScreen } });

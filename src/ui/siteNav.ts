@@ -1,7 +1,7 @@
 // Navigation der Auguste-Webseite in der Kopfleiste der Apps. Nur, wenn die Apps dort unter /segelplan/
 // ausgeliefert werden (Build mit --base=/segelplan/); lokal und anderswo bleibt die Leiste wie sie ist.
 // Ein Knopf links („Auguste von Orust ▾“, im kompakten Layout nur ☰) öffnet ein Menü mit den Seiten
-// der Webseite und dem Wechsel zwischen Segelplan und Hafenkino.
+// der Webseite und dem Wechsel zwischen Segelplan, Hafenkino und Kartentisch.
 
 const SITE = [
   ['Startseite', '/'],
@@ -16,7 +16,7 @@ export function onAugusteSite(): boolean {
 }
 
 /** Menüknopf mit Ausklappmenü, oder null außerhalb der Auguste-Webseite */
-export function siteNav(current: 'segelplan' | 'hafen', boatId?: () => string): HTMLElement | null {
+export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () => string): HTMLElement | null {
   if (!onAugusteSite()) return null;
   const base = import.meta.env.BASE_URL;
   const root = document.createElement('div');
@@ -40,7 +40,7 @@ export function siteNav(current: 'segelplan' | 'hafen', boatId?: () => string): 
   };
   for (const [label, href] of SITE) link(label, href);
   menu.append(Object.assign(document.createElement('hr'), {}));
-  const apps: [typeof current, string, string][] = [['segelplan', '⛵ Segelplan', base], ['hafen', '⚓ Hafenkino', `${base}hafen.html`]];
+  const apps: [typeof current, string, string][] = [['segelplan', '⛵ Segelplan', base], ['hafen', '⚓ Hafenkino', `${base}hafen.html`], ['karte', '🧭 Kartentisch', `${base}karte.html`]];
   for (const [id, label, href] of apps) {
     const a = link(label, href, id === current ? 'current' : '');
     if (id === current) a.setAttribute('aria-current', 'page');

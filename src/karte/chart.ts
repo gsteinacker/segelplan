@@ -1,0 +1,578 @@
+// Seekarte als SVG: Mercatorprojektion in Millimetern auf dem Papier, Landflächen, Tiefenstufen und -linien,
+// Lotungen, Seezeichen (Auswahl aus INT 1), Feuer mit Sektoren, Namen, Gradnetz mit Randskalen, Kompassrosen.
+// Alles in einer Einheit (mm auf dem Kartenblatt), damit Werkzeuge und Karte gemeinsam zoomen.
+
+export interface Sector { start?: number; end?: number; colour?: string; range?: number }
+export interface Light { char?: string; group?: string; colour?: string; period?: number; height?: number; range?: number; sectors?: Sector[]; category?: string }
+export interface Mark { lon: number; lat: number; type: string; cat?: string; colour?: string; pattern?: string; shape?: string; topmark?: string; name?: string; light?: Light }
+/** r: Inkreisradius der Insel (m), wenn der Name auf einer Landfläche sitzt */
+export interface Place { lon: number; lat: number; name: string; kind: string; r?: number }
+export interface ChartData {
+  id: string; name: string; attribution: string;
+  bbox: [number, number, number, number];
+  land: number[][];
+  depth: { nx: number; ny: number; s: number; w: number; n: number; e: number; dm: string };
+  marks: Mark[]; places: Place[];
+}
+
+/** Revierangaben, die nicht aus den Rohdaten kommen (Richtwerte, nicht amtlich) */
+export interface ChartMeta {
+  scale: number; variation: number; variationYear: number; annualChange: number; title: string; subtitle: string;
+  /** Lage der Kompassrosen (lon, lat); sonst automatisch über Land, bevorzugt oben/rechts */
+  roses?: [number, number][];
+}
+
+/** CSS-Pixel je Karten-mm in der Welt (vor dem Zoom); Karte und Werkzeuge teilen diesen Maßstab */
+export const K = 4;
+/** Papierrand um den Kartenrahmen (mm) */
+export const MARGIN = { l: 16, r: 16, t: 34, b: 30 };
+
+const D2R = Math.PI / 180;
+const EARTH = 6378137;
+const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * D2R) / 2));
+const imerc = (y: number) => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) / D2R;
+
+/** Mercator auf das Kartenblatt: x nach Osten, y nach Süden (SVG), in mm; Maßstab gilt auf der Mittelbreite */
+export class Projection {
+  readonly k: number; readonly lon0: number; readonly y0: number;
+  readonly width: number; readonly height: number;
+  constructor(readonly bbox: [number, number, number, number], readonly scale: number) {
+    const [s, w, n, e] = bbox;
+    const latRef = (s + n) / 2;
+    this.k = (EARTH * Math.cos(latRef * D2R) * 1000) / scale;
+    this.lon0 = w; this.y0 = merc(n);
+    this.width = (e - w) * D2R * this.k;
+    this.height = (this.y0 - merc(s)) * this.k;
+  }
+  x(lon: number) { return (lon - this.lon0) * D2R * this.k; }
+  y(lat: number) { return (this.y0 - merc(lat)) * this.k; }
+  lon(x: number) { return this.lon0 + x / this.k / D2R; }
+  lat(y: number) { return imerc(this.y0 - y / this.k); }
+  /** Papier-mm je Seemeile an einer Stelle (Breitenskala) */
+  mmPerNm(y: number) { const lat = this.lat(y); return (1852 * 1000) / this.scale * (Math.cos(((this.bbox[0] + this.bbox[2]) / 2) * D2R) / Math.cos(lat * D2R)); }
+}
+
+/** Loxodrome zwischen zwei Punkten in Kartenkoordinaten: rechtweisender Kurs (°) und Distanz (sm) */
+export function rhumb(p: Projection, ax: number, ay: number, bx: number, by: number): { course: number; nm: number } {
+  const course = ((Math.atan2(bx - ax, -(by - ay)) / D2R) + 360) % 360;
+  const la = p.lat(ay), lb = p.lat(by);
+  const dLat = (lb - la) * 60;
+  const dLon = (p.lon(bx) - p.lon(ax)) * 60 * Math.cos(((la + lb) / 2) * D2R);
+  return { course, nm: Math.hypot(dLat, dLon) };
+}
+
+export function fmtLat(lat: number, dec = 1) {
+  const a = Math.abs(lat), d = Math.floor(a), m = (a - d) * 60;
+  return `${d}°${m.toFixed(dec).replace('.', ',').padStart(dec ? 3 + dec : 2, '0')}′ ${lat >= 0 ? 'N' : 'S'}`;
+}
+export function fmtLon(lon: number, dec = 1) {
+  const a = Math.abs(lon), d = Math.floor(a), m = (a - d) * 60;
+  return `${String(d).padStart(3, '0')}°${m.toFixed(dec).replace('.', ',').padStart(dec ? 3 + dec : 2, '0')}′ ${lon >= 0 ? 'E' : 'W'}`;
+}
+
+// ── Tiefen ─────────────────────────────────────────────────────────────
+export class DepthGrid {
+  readonly v: Float32Array; readonly nx: number; readonly ny: number;
+  constructor(readonly d: ChartData['depth']) {
+    const bin = atob(d.dm); const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u16 = new Uint16Array(u8.buffer);
+    this.nx = d.nx; this.ny = d.ny;
+    this.v = Float32Array.from(u16, (x) => x / 10);
+  }
+  /** Tiefe (m) an lon/lat, bilinear; außerhalb NaN */
+  at(lon: number, lat: number): number {
+    const { s, w, n, e } = this.d;
+    const fx = ((lon - w) / (e - w)) * (this.nx - 1), fy = ((lat - s) / (n - s)) * (this.ny - 1);
+    if (fx < 0 || fy < 0 || fx > this.nx - 1 || fy > this.ny - 1) return NaN;
+    const i = Math.min(this.nx - 2, Math.floor(fx)), j = Math.min(this.ny - 2, Math.floor(fy));
+    const tx = fx - i, ty = fy - j, g = this.v, nx = this.nx;
+    return (g[j * nx + i] * (1 - tx) + g[j * nx + i + 1] * tx) * (1 - ty) + (g[(j + 1) * nx + i] * (1 - tx) + g[(j + 1) * nx + i + 1] * tx) * ty;
+  }
+  /** geglättete Kopie für Tiefenlinien */
+  smoothed(): Float32Array {
+    const { nx, ny } = this; const src = this.v; const out = new Float32Array(src.length);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      let s = 0, c = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+        const w = di === 0 && dj === 0 ? 2 : 1; s += src[jj * nx + ii] * w; c += w;
+      }
+      out[j * nx + i] = s / c;
+    }
+    return out;
+  }
+}
+
+/** Tiefenlinien per Marching Squares, zu Linienzügen verbunden (Gitterkoordinaten i, j) */
+function contours(g: Float32Array, nx: number, ny: number, level: number): [number, number][][] {
+  const segs: { a: string; b: string; pa: [number, number]; pb: [number, number] }[] = [];
+  const edgePt = (k: string, i: number, j: number, horiz: boolean): [string, [number, number]] => {
+    const v0 = g[j * nx + i], v1 = horiz ? g[j * nx + i + 1] : g[(j + 1) * nx + i];
+    const t = (level - v0) / (v1 - v0 || 1e-9);
+    return [k, horiz ? [i + t, j] : [i, j + t]];
+  };
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = g[j * nx + i] > level, b = g[j * nx + i + 1] > level, c = g[(j + 1) * nx + i + 1] > level, d = g[(j + 1) * nx + i] > level;
+    const code = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
+    if (code === 0 || code === 15) continue;
+    const S = () => edgePt(`h${i},${j}`, i, j, true), E = () => edgePt(`v${i + 1},${j}`, i + 1, j, false);
+    const N = () => edgePt(`h${i},${j + 1}`, i, j + 1, true), W = () => edgePt(`v${i},${j}`, i, j, false);
+    const pairs: (() => [string, [number, number]])[][] = {
+      1: [[S, W]], 2: [[S, E]], 3: [[W, E]], 4: [[E, N]], 5: [[S, E], [N, W]], 6: [[S, N]], 7: [[W, N]],
+      8: [[W, N]], 9: [[S, N]], 10: [[S, W], [E, N]], 11: [[E, N]], 12: [[W, E]], 13: [[S, E]], 14: [[S, W]],
+    }[code as 1] ?? [];
+    for (const [f1, f2] of pairs) { const [ka, pa] = f1(), [kb, pb] = f2(); segs.push({ a: ka, b: kb, pa, pb }); }
+  }
+  const at = new Map<string, number[]>();
+  segs.forEach((s, n) => { for (const k of [s.a, s.b]) { const l = at.get(k); if (l) l.push(n); else at.set(k, [n]); } });
+  const used = new Uint8Array(segs.length);
+  const lines: [number, number][][] = [];
+  for (let s0 = 0; s0 < segs.length; s0++) {
+    if (used[s0]) continue;
+    used[s0] = 1;
+    const line: [number, number][] = [segs[s0].pa, segs[s0].pb];
+    const grow = (endKey: string, push: (p: [number, number]) => void) => {
+      let key = endKey;
+      for (;;) {
+        const nxt = (at.get(key) ?? []).find((n) => !used[n]);
+        if (nxt === undefined) break;
+        used[nxt] = 1;
+        const s = segs[nxt];
+        if (s.a === key) { push(s.pb); key = s.b; } else { push(s.pa); key = s.a; }
+      }
+    };
+    grow(segs[s0].b, (p) => line.push(p));
+    grow(segs[s0].a, (p) => line.unshift(p));
+    if (line.length > 3) lines.push(line);
+  }
+  return lines;
+}
+function chaikin(pts: [number, number][], n = 2): [number, number][] {
+  let p = pts;
+  for (let k = 0; k < n; k++) {
+    const q: [number, number][] = [p[0]];
+    for (let i = 0; i + 1 < p.length; i++) {
+      const [ax, ay] = p[i], [bx, by] = p[i + 1];
+      q.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+    }
+    q.push(p[p.length - 1]); p = q;
+  }
+  return p;
+}
+
+// ── SVG-Helfer ─────────────────────────────────────────────────────────
+export const SVGNS = 'http://www.w3.org/2000/svg';
+export function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, ...kids: (Node | string)[]): SVGElementTagNameMap[K] {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  for (const c of kids) e.append(c);
+  return e;
+}
+const f1 = (v: number) => (Math.round(v * 100) / 100).toString();
+
+// Kartenfarben (angelehnt an Papierseekarten)
+export const COL = {
+  paper: '#f7f3e6', land: '#efd998', landLine: '#5e4b26',
+  d2: '#8fc3df', d5: '#b6d8ea', d10: '#d9ebf3', deep: '#f7f3e6',
+  contour: '#4e7fa0', ink: '#1b1b1b', magenta: '#b0167a', blue: '#1d4f86',
+  red: '#d22a1e', green: '#1f8a3a', yellow: '#f2c200', grid: '#8a8a8a',
+};
+
+/** Feuerkennung als Kurzform wie auf der Karte, z. B. „Oc.WRG.5s6m7-4M“ */
+export function lightLabel(l: Light, withRange = true): string {
+  const cols = (l.colour ?? '').split(';').map(colAbbr).filter(Boolean);
+  const order = ['W', 'R', 'G', 'Y', 'Bu', 'Vi'];
+  const cs = [...new Set(cols)].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  let t = `${l.char ?? 'F'}${l.group ? `(${l.group})` : ''}`;
+  if (cs.length && !(cs.length === 1 && cs[0] === 'W')) t += `.${cs.join('')}`;
+  if (l.period) t += `.${String(l.period).replace('.', ',')}s`;
+  if (!withRange) return t;
+  if (l.height) t += `${Math.round(l.height)}m`;
+  const ranges = [...new Set((l.sectors ?? []).map((s) => s.range).filter((r): r is number => !!r))].sort((a, b) => b - a);
+  if (ranges.length > 1) t += `${ranges[0]}-${ranges[ranges.length - 1]}M`;
+  else if (l.range) t += `${l.range}M`;
+  return t;
+}
+export function colAbbr(c: string) {
+  return ({ white: 'W', red: 'R', green: 'G', yellow: 'Y', blue: 'Bu', violet: 'Vi', orange: 'Or' } as Record<string, string>)[c.trim()] ?? '';
+}
+const colHex = (c?: string) => ({ red: COL.red, green: COL.green, yellow: COL.yellow, white: '#ffffff', black: '#111', blue: '#2a5bd7', orange: '#f08c00' } as Record<string, string>)[c ?? ''] ?? '#999';
+
+export interface Rendered {
+  root: SVGSVGElement;
+  /** Feuer mit Lage in mm, für Leuchtfeuerverzeichnis und Hervorhebung */
+  lights: { mark: Mark; x: number; y: number }[];
+}
+
+/** Die ganze Karte samt Rand als eigenes SVG (Einheit mm, Ursprung oben links am Kartenrahmen), K px je mm */
+export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, depth: DepthGrid): Rendered {
+  const W = p.width, H = p.height;
+  const M = MARGIN;
+  const vw = W + M.l + M.r, vh = H + M.t + M.b;
+  const root = s('svg', { class: 'chart', viewBox: `${-M.l} ${-M.t} ${f1(vw)} ${f1(vh)}`, width: f1(vw * K), height: f1(vh * K) });
+  root.style.left = `${-M.l * K}px`; root.style.top = `${-M.t * K}px`;
+  const clipId = `clip-${data.id}`;
+  root.append(s('defs', {}, s('clipPath', { id: clipId }, s('rect', { x: 0, y: 0, width: f1(W), height: f1(H) }))));
+
+  // Papier mit Rand
+  root.append(s('rect', { class: 'sheet', x: -M.l, y: -M.t, width: f1(W + M.l + M.r), height: f1(H + M.t + M.b), fill: COL.paper }));
+
+  const inner = s('g', { 'clip-path': `url(#${clipId})` });
+  root.append(inner);
+
+  // Tiefenstufen als Bild (je Pixel: Mercator-y → Breite → Raster)
+  {
+    const px = 3; // Pixel je mm
+    const cw = Math.round(W * px / 2), ch = Math.round(H * px / 2);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext('2d')!; const img = ctx.createImageData(cw, ch);
+    const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const bands = [hex(COL.d2), hex(COL.d5), hex(COL.d10), hex(COL.deep)];
+    for (let yy = 0; yy < ch; yy++) {
+      const lat = p.lat((yy + 0.5) * (H / ch));
+      for (let xx = 0; xx < cw; xx++) {
+        const d = depth.at(p.lon((xx + 0.5) * (W / cw)), lat);
+        const c = bands[d < 2 ? 0 : d < 5 ? 1 : d < 10 ? 2 : 3];
+        const o = (yy * cw + xx) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    inner.append(s('image', { href: cv.toDataURL(), x: 0, y: 0, width: f1(W), height: f1(H), preserveAspectRatio: 'none', class: 'tint' }));
+  }
+
+  // Tiefenlinien
+  {
+    const g = depth.smoothed();
+    const { s: ds, w: dw, n: dn, e: de } = depth.d;
+    const gx = (i: number) => p.x(dw + (i / (depth.nx - 1)) * (de - dw));
+    const gy = (j: number) => p.y(ds + (j / (depth.ny - 1)) * (dn - ds));
+    const grp = s('g', { class: 'contours', fill: 'none', stroke: COL.contour });
+    for (const level of [2, 5, 10, 20]) {
+      const lines = contours(g, depth.nx, depth.ny, level);
+      let d = '';
+      for (const ln of lines) {
+        const pts = chaikin(ln.map(([i, j]) => [gx(i), gy(j)] as [number, number]));
+        d += `M${pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}`;
+      }
+      grp.append(s('path', { d, 'stroke-width': level >= 10 ? 0.22 : 0.3, 'stroke-dasharray': level === 20 ? '1.6 0.8' : level === 10 ? '' : '', opacity: 0.85 }));
+    }
+    inner.append(grp);
+  }
+
+  // Land
+  const landPolys = data.land.map((flat) => { const pts: [number, number][] = []; for (let i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]); return pts; });
+  {
+    let d = '';
+    for (const poly of landPolys) d += `M${poly.map(([lon, lat]) => `${f1(p.x(lon))} ${f1(p.y(lat))}`).join('L')}Z`;
+    inner.append(s('path', { d, fill: COL.land, stroke: COL.landLine, 'stroke-width': 0.28, 'stroke-linejoin': 'round', 'fill-rule': 'evenodd', class: 'land' }));
+  }
+  const onLand = (lon: number, lat: number) => {
+    let ins = false;
+    for (const poly of landPolys) for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  };
+
+  // Gradnetz (alle 5′)
+  {
+    const [sB, wB, nB, eB] = data.bbox;
+    let d = '';
+    for (let m = Math.ceil(sB * 12); m <= nB * 12; m++) { const y = p.y(m / 12); d += `M0 ${f1(y)}H${f1(W)}`; }
+    for (let m = Math.ceil(wB * 12); m <= eB * 12; m++) { const x = p.x(m / 12); d += `M${f1(x)} 0V${f1(H)}`; }
+    inner.append(s('path', { d, stroke: COL.grid, 'stroke-width': 0.12, fill: 'none', class: 'graticule' }));
+  }
+
+  // Lotungen: lockeres Raster mit leichter Verschiebung, nicht an Land und nicht im ganz Flachen
+  {
+    const grp = s('g', { class: 'soundings', fill: COL.ink, 'font-style': 'italic', 'text-anchor': 'middle' });
+    const step = 16;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
+      const xx = x + (rnd() - 0.5) * step * 0.6, yy = y + (rnd() - 0.5) * step * 0.6;
+      const lon = p.lon(xx), lat = p.lat(yy);
+      const d = depth.at(lon, lat);
+      if (!(d >= 1) || onLand(lon, lat)) continue;
+      const m = Math.floor(d), dm = Math.round((d - m) * 10);
+      const t = s('text', { x: f1(xx), y: f1(yy), 'font-size': 2.3, class: 't-sound' }, String(m));
+      if (d < 21 && dm > 0 && dm < 10) t.append(s('tspan', { 'font-size': '70%', dy: '0.25em' }, String(dm)));
+      grp.append(t);
+    }
+    inner.append(grp);
+  }
+
+  // Orts- und Inselnamen: Inseln auf ihrem Inneren (r: Inkreis); passt der Name nicht drauf, steht er daneben
+  {
+    const grp = s('g', { class: 'places', 'text-anchor': 'middle', fill: COL.ink });
+    for (const pl of data.places) {
+      const size = pl.kind === 'town' ? 3.6 : pl.kind === 'island' ? 5 : pl.kind === 'village' ? 2.6 : pl.kind === 'islet' ? 2.2 : 0;
+      if (!size) continue;
+      const x = p.x(pl.lon), y = p.y(pl.lat);
+      const isl = pl.kind === 'island' || pl.kind === 'islet';
+      const name = pl.kind === 'island' ? pl.name.toUpperCase() : pl.name;
+      const attrs: Record<string, string | number> = {
+        x: f1(x), y: f1(isl ? y + size * 0.35 : y - 1.4), 'font-size': size, class: `t-${pl.kind}`,
+        'font-weight': pl.kind === 'town' || pl.kind === 'island' ? 700 : 400,
+        'letter-spacing': pl.kind === 'island' ? 1 : 0,
+      };
+      if (isl) {
+        const rmm = ((pl.r ?? 0) * 1000) / meta.scale;
+        const width = name.length * size * 0.62;
+        if (width > rmm * 3.2 && pl.kind === 'islet') { attrs.x = f1(x + Math.max(rmm, 0.8) + 1); attrs['text-anchor'] = 'start'; }
+      } else grp.append(s('circle', { cx: f1(x), cy: f1(y), r: 0.5, fill: COL.ink, class: `p-${pl.kind}` }));
+      grp.append(s('text', attrs, name));
+    }
+    inner.append(grp);
+  }
+
+  // Kompassrosen: vorgegeben oder automatisch über Land (verdeckt kein Fahrwasser), bevorzugt oben bzw. oben rechts
+  {
+    const R = 32;
+    if (meta.roses?.length) for (const [lon, lat] of meta.roses) inner.append(compassRose(p.x(lon), p.y(lat), R, meta));
+    else {
+      const landShare = (x: number, y: number) => {
+        let ok = 0, n = 0;
+        for (let a = 0; a < 360; a += 30) for (const r of [0, R * 0.5, R * 0.85]) {
+          const xx = x + Math.cos(a * D2R) * r, yy = y + Math.sin(a * D2R) * r; n++;
+          if (onLand(p.lon(xx), p.lat(yy))) ok++;
+        }
+        return ok / n;
+      };
+      const cand: { x: number; y: number; f: number }[] = [];
+      for (let y = R + 4; y < H - R - 4; y += 10) for (let x = R + 4; x < W - R - 4; x += 10) {
+        const f = landShare(x, y);
+        if (f > 0.75) cand.push({ x, y, f: f + 0.35 * (1 - y / H) + 0.1 * (x / W) });
+      }
+      cand.sort((a, b) => b.f - a.f);
+      const picked: typeof cand = [];
+      for (const c of cand) {
+        if (picked.length >= 2) break;
+        if (picked.every((q) => Math.hypot(q.x - c.x, q.y - c.y) > W * 0.4)) picked.push(c);
+      }
+      for (const c of picked) inner.append(compassRose(c.x, c.y, R, meta));
+    }
+  }
+
+  // Seezeichen und Feuer
+  const lights: Rendered['lights'] = [];
+  {
+    const sectorG = s('g', { class: 'sectors' });
+    const markG = s('g', { class: 'marks' });
+    const labelG = s('g', { class: 'mark-labels', fill: COL.ink });
+    inner.append(sectorG, markG, labelG);
+    const prio = (m: Mark) => (m.type === 'light_major' ? 0 : m.name ? 1 : /^buoy/.test(m.type) ? 3 : 2);
+    const placed: [number, number, number, number][] = [];
+    const free = (x0: number, y0: number, w: number, h: number) => {
+      if (placed.some(([a, b, c, d]) => x0 < c && x0 + w > a && y0 < d && y0 + h > b)) return false;
+      placed.push([x0, y0, x0 + w, y0 + h]); return true;
+    };
+    for (const m of [...data.marks].sort((a, b) => prio(a) - prio(b))) {
+      const x = p.x(m.lon), y = p.y(m.lat);
+      if (x < 0 || y < 0 || x > W || y > H) continue;
+      if (m.type === 'sea_area') {
+        if (m.name) labelG.append(s('text', { x: f1(x), y: f1(y), 'font-size': 3.4, 'font-style': 'italic', fill: COL.blue, 'text-anchor': 'middle', 'letter-spacing': 0.4, class: 't-sea' }, m.name));
+        continue;
+      }
+      markG.append(markSymbol(m, x, y));
+      if (m.light) {
+        lights.push({ mark: m, x, y });
+        if (m.light.sectors?.some((sc) => !(sc.start === 0 && sc.end === 360))) sectorG.append(sectorArcs(m, x, y));
+        const big = m.type === 'light_major';
+        const txt = lightLabel(m.light, big || !/^buoy/.test(m.type));
+        const fs = big ? 2.4 : 1.8;
+        if (free(x + 2.6, y + 3.2 - fs, txt.length * fs * 0.5, fs * (big && m.name ? 2.4 : 1.1)))
+          labelG.append(s('text', { x: f1(x + 2.6), y: f1(y + 3.2), 'font-size': fs, fill: COL.ink, class: big ? 't-major' : 't-light' }, txt));
+        else continue;
+        if (big && m.name) labelG.append(s('text', { x: f1(x + 2.6), y: f1(y + 3.2), dy: '1.2em', 'font-size': 2.4, 'font-weight': 700, class: 't-major' }, m.name));
+      } else if (m.name && /landmark/.test(m.type)) {
+        labelG.append(s('text', { x: f1(x + 1.8), y: f1(y - 1.2), 'font-size': 1.9, class: 't-landmark' }, m.name));
+      }
+    }
+  }
+
+  // Kartenrahmen mit Randskalen
+  root.append(frame(data, p));
+
+  // Titel und Hinweise
+  {
+    const t = s('g', { class: 'title', fill: COL.ink });
+    t.append(s('text', { x: f1(W / 2), y: -20, 'font-size': 7, 'font-weight': 700, 'text-anchor': 'middle', 'letter-spacing': 0.5 }, meta.title));
+    t.append(s('text', { x: f1(W / 2), y: -13, 'font-size': 3.2, 'text-anchor': 'middle' }, meta.subtitle));
+    t.append(s('text', { x: f1(W / 2), y: f1(H + 17), 'font-size': 2.8, 'text-anchor': 'middle', 'font-weight': 700, fill: COL.magenta }, 'ÜBUNGSKARTE – NICHT ZUR NAVIGATION'));
+    t.append(s('text', { x: f1(W / 2), y: f1(H + 22), 'font-size': 2.2, 'text-anchor': 'middle' },
+      `Mercatorprojektion · WGS 84 · Maßstab 1 : ${meta.scale.toLocaleString('de-DE')} (${fmtLat((data.bbox[0] + data.bbox[2]) / 2, 0)}) · Tiefen in Metern unter mittlerem Wasserstand · ${data.attribution}`));
+    root.append(t);
+  }
+  return { root, lights };
+}
+
+/** Randskalen: Breite links/rechts, Länge oben/unten, Minuten abwechselnd schwarz/weiß, Zehntel als Striche */
+function frame(data: ChartData, p: Projection): SVGGElement {
+  const W = p.width, H = p.height;
+  const [sB, wB, nB, eB] = data.bbox;
+  const g = s('g', { class: 'frame' });
+  const B = 4; // Breite des Skalenbands
+  g.append(s('rect', { x: -B, y: -B, width: f1(W + 2 * B), height: f1(H + 2 * B), fill: 'none', stroke: COL.ink, 'stroke-width': 0.35 }));
+  g.append(s('rect', { x: 0, y: 0, width: f1(W), height: f1(H), fill: 'none', stroke: COL.ink, 'stroke-width': 0.25 }));
+  let bars = '', ticks = '';
+  const labels = s('g', { 'font-size': 2.4, fill: COL.ink, class: 't-frame' });
+  // Breite
+  for (let m = Math.floor(sB * 60); m < nB * 60; m++) {
+    const y1 = Math.max(0, Math.min(H, p.y(m / 60))), y2 = Math.max(0, Math.min(H, p.y((m + 1) / 60)));
+    if (m % 2 === 0) bars += `M${-B} ${f1(y2)}h${B / 2}V${f1(y1)}h${-B / 2}ZM${f1(W + B / 2)} ${f1(y2)}h${B / 2}V${f1(y1)}h${-B / 2}Z`;
+    for (let t = 1; t < 10; t++) {
+      const lat = (m + t / 10) / 60; if (lat < sB || lat > nB) continue;
+      const y = p.y(lat), L = t === 5 ? B * 0.75 : B / 2;
+      ticks += `M0 ${f1(y)}h${-L}M${f1(W)} ${f1(y)}h${L}`;
+    }
+    if (m % 5 === 0 && m / 60 >= sB) {
+      const y = p.y(m / 60), deg = Math.floor(m / 60), min = m % 60;
+      const txt = min === 0 ? `${deg}°` : `${String(min).padStart(2, '0')}′`;
+      labels.append(s('text', { x: -B - 1, y: f1(y + 0.8), 'text-anchor': 'end' }, txt));
+      labels.append(s('text', { x: f1(W + B + 1), y: f1(y + 0.8) }, txt));
+    }
+  }
+  // Länge
+  for (let m = Math.floor(wB * 60); m < eB * 60; m++) {
+    const x1 = Math.max(0, Math.min(W, p.x(m / 60))), x2 = Math.max(0, Math.min(W, p.x((m + 1) / 60)));
+    if (m % 2 === 0) bars += `M${f1(x1)} ${-B}h${f1(x2 - x1)}v${B / 2}h${f1(x1 - x2)}ZM${f1(x1)} ${f1(H + B / 2)}h${f1(x2 - x1)}v${B / 2}h${f1(x1 - x2)}Z`;
+    for (let t = 1; t < 10; t++) {
+      const lon = (m + t / 10) / 60; if (lon < wB || lon > eB) continue;
+      const x = p.x(lon), L = t === 5 ? B * 0.75 : B / 2;
+      ticks += `M${f1(x)} 0v${-L}M${f1(x)} ${f1(H)}v${L}`;
+    }
+    if (m % 5 === 0 && m / 60 >= wB) {
+      const x = p.x(m / 60), deg = Math.floor(m / 60), min = m % 60;
+      const txt = min === 0 ? `${deg}°` : `${String(min).padStart(2, '0')}′`;
+      labels.append(s('text', { x: f1(x), y: -B - 1, 'text-anchor': 'middle' }, txt));
+      labels.append(s('text', { x: f1(x), y: f1(H + B + 3), 'text-anchor': 'middle' }, txt));
+    }
+  }
+  // Teilung zwischen den Halbbändern
+  g.append(s('path', { d: `M${-B / 2} 0V${f1(H)}M${f1(W + B / 2)} 0V${f1(H)}M0 ${-B / 2}H${f1(W)}M0 ${f1(H + B / 2)}H${f1(W)}`, stroke: COL.ink, 'stroke-width': 0.12 }));
+  g.append(s('path', { d: bars, fill: COL.ink }), s('path', { d: ticks, stroke: COL.ink, 'stroke-width': 0.12 }), labels);
+  return g;
+}
+
+/** Kompassrose: außen rechtweisend, innen missweisend mit Angabe der Missweisung */
+function compassRose(cx: number, cy: number, R: number, meta: ChartMeta): SVGGElement {
+  const g = s('g', { class: 'rose', transform: `translate(${f1(cx)} ${f1(cy)})`, stroke: COL.magenta, fill: COL.magenta });
+  const ring = (r: number, rot: number, labels: boolean) => {
+    let d = '';
+    for (let a = 0; a < 360; a++) {
+      const L = a % 10 === 0 ? 2.4 : a % 5 === 0 ? 1.6 : 0.9;
+      const t = (a + rot) * D2R, sx = Math.sin(t), cy2 = -Math.cos(t);
+      d += `M${f1(sx * r)} ${f1(cy2 * r)}L${f1(sx * (r - L))} ${f1(cy2 * (r - L))}`;
+    }
+    g.append(s('circle', { r: f1(r), fill: 'none', 'stroke-width': 0.2 }));
+    g.append(s('path', { d, 'stroke-width': 0.12, fill: 'none' }));
+    if (labels) for (let a = 0; a < 360; a += 10) {
+      const t = (a + rot) * D2R;
+      g.append(s('text', { x: 0, y: f1(-(r - 4.3)), transform: `rotate(${a + rot})`, 'font-size': 1.9, 'text-anchor': 'middle', stroke: 'none' }, String(a).padStart(3, '0')));
+      void t;
+    }
+  };
+  ring(R, 0, true);
+  ring(R - 7, meta.variation, false);
+  // Nordpfeile: rw (Stern) und mw (Pfeil)
+  g.append(s('path', { d: `M0 ${-R + 7}L1.4 ${-R + 11}L-1.4 ${-R + 11}Z`, stroke: 'none' }));
+  const mv = s('g', { transform: `rotate(${meta.variation})` });
+  mv.append(s('path', { d: `M0 ${-(R - 8)}V${R - 8}M0 0`, 'stroke-width': 0.2, fill: 'none' }));
+  mv.append(s('path', { d: `M0 ${-(R - 8)}l1.2 3.6h-2.4z`, stroke: 'none' }));
+  g.append(mv);
+  g.append(s('path', { d: `M${-R} 0H${R}M0 ${-R}V${R}`, 'stroke-width': 0.12 }));
+  const v = Math.abs(meta.variation), vd = Math.floor(v), vm = Math.round((v - vd) * 60);
+  const ch = Math.round(meta.annualChange * 60);
+  g.append(s('text', { y: -3.5, 'font-size': 2.1, 'text-anchor': 'middle', stroke: 'none' }, `${vd}°${String(vm).padStart(2, '0')}′${meta.variation >= 0 ? 'E' : 'W'} ${meta.variationYear}`));
+  g.append(s('text', { y: 5.5, 'font-size': 1.9, 'text-anchor': 'middle', stroke: 'none' }, `(${Math.abs(ch)}′${ch >= 0 ? 'E' : 'W'} jährlich)`));
+  return g;
+}
+
+/** Feuersektoren: farbige Bögen um das Feuer, Grenzen gestrichelt; Sektoren sind von See aus gepeilt */
+function sectorArcs(m: Mark, x: number, y: number): SVGGElement {
+  const g = s('g', { transform: `translate(${f1(x)} ${f1(y)})` });
+  const r = m.type === 'light_major' ? 16 : 10;
+  for (const sc of m.light!.sectors ?? []) {
+    if (sc.start === undefined || sc.end === undefined) continue;
+    const a0 = (sc.start + 180) % 360, a1 = (sc.end + 180) % 360;
+    let span = (a1 - a0 + 360) % 360; if (span === 0) span = 360;
+    const pt = (a: number, rr: number) => [Math.sin(a * D2R) * rr, -Math.cos(a * D2R) * rr];
+    const [sx, sy] = pt(a0, r), [ex, ey] = pt(a0 + span, r);
+    const col = sc.colour === 'white' ? '#c9a400' : colHex(sc.colour);
+    g.append(s('path', { d: `M${f1(sx)} ${f1(sy)}A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${f1(ex)} ${f1(ey)}`, fill: 'none', stroke: col, 'stroke-width': 0.9, opacity: 0.8 }));
+    const [lx, ly] = pt(a0, r + 3);
+    g.append(s('path', { d: `M0 0L${f1(lx)} ${f1(ly)}`, stroke: COL.ink, 'stroke-width': 0.12, 'stroke-dasharray': '0.8 0.6' }));
+  }
+  return g;
+}
+
+/** Seezeichen-Symbol (vereinfacht nach INT 1): Lagepunkt unten, Form darüber leicht geneigt */
+function markSymbol(m: Mark, x: number, y: number): SVGGElement {
+  const g = s('g', { transform: `translate(${f1(x)} ${f1(y)})`, class: `mark ${m.type}` });
+  const cols = (m.colour ?? '').split(';');
+  const c0 = colHex(cols[0]), c1 = colHex(cols[1] ?? cols[0]);
+  const t = m.type, cat = m.cat ?? '';
+  const flare = () => g.append(s('path', { d: 'M0 0 C1.2 -0.4 3.6 -3.2 3.4 -4 C3.1 -4.7 1.4 -3 0 0Z', fill: COL.magenta, opacity: 0.9 }));
+  const pos = () => g.append(s('circle', { r: 0.35, fill: 'none', stroke: COL.ink, 'stroke-width': 0.15 }));
+  if (t.startsWith('buoy')) {
+    if (m.light) flare();
+    const tilt = s('g', { transform: 'rotate(-20)' });
+    const shape = m.shape ?? (t === 'buoy_lateral' ? (/port/.test(cat) || cols[0] === 'red' ? 'can' : 'conical') : t === 'buoy_safe_water' ? 'spherical' : 'pillar');
+    const stroke = { stroke: COL.ink, 'stroke-width': 0.15 };
+    if (shape === 'can') tilt.append(s('rect', { x: -0.9, y: -2.4, width: 1.8, height: 2.1, fill: c0, ...stroke }));
+    else if (shape === 'conical') tilt.append(s('path', { d: 'M-1 -0.3L1 -0.3L0 -2.6Z', fill: c0, ...stroke }));
+    else if (shape === 'spherical') tilt.append(s('path', { d: 'M-1 -0.3A1.1 1.1 0 1 1 1 -0.3Z', fill: c0, ...stroke }));
+    else if (shape === 'spar') tilt.append(s('rect', { x: -0.3, y: -3, width: 0.6, height: 2.7, fill: c0, ...stroke }));
+    else {
+      tilt.append(s('path', { d: 'M-0.9 -0.3L0.9 -0.3L0.4 -3.2L-0.4 -3.2Z', fill: c0, ...stroke }));
+      if (cols.length > 1) tilt.append(s('path', { d: 'M-0.65 -1.75L0.65 -1.75L0.4 -3.2L-0.4 -3.2Z', fill: c1, ...stroke }));
+    }
+    if (t === 'buoy_cardinal') tilt.append(cardinalTop(cat, -3.4));
+    if (t === 'buoy_isolated_danger') tilt.append(s('circle', { cy: -3.8, r: 0.35, fill: COL.ink }), s('circle', { cy: -4.6, r: 0.35, fill: COL.ink }));
+    if (t === 'buoy_special_purpose') tilt.append(s('path', { d: 'M-0.45 -3.9L0.45 -3.0M0.45 -3.9L-0.45 -3.0', stroke: COL.ink, 'stroke-width': 0.2 }));
+    g.append(tilt); pos();
+  } else if (t.startsWith('beacon')) {
+    if (m.light) flare();
+    g.append(s('path', { d: 'M0 0V-3.4', stroke: c0 === '#999' ? COL.ink : c0, 'stroke-width': 0.45 }));
+    if (t === 'beacon_cardinal') g.append(cardinalTop(cat, -3.6));
+    else if (/up|point up/.test(m.topmark ?? '')) g.append(s('path', { d: 'M-0.8 -3.4L0.8 -3.4L0 -4.6Z', fill: COL.ink }));
+    else if (/down/.test(m.topmark ?? '')) g.append(s('path', { d: 'M-0.8 -4.6L0.8 -4.6L0 -3.4Z', fill: COL.ink }));
+    else if (/cylinder|can|square/.test(m.topmark ?? '')) g.append(s('rect', { x: -0.6, y: -4.6, width: 1.2, height: 1.2, fill: COL.ink }));
+    else if (/broom/.test(m.topmark ?? '')) g.append(s('path', { d: 'M0 -3.4L-0.8 -4.6M0 -3.4L0 -4.8M0 -3.4L0.8 -4.6', stroke: COL.ink, 'stroke-width': 0.2 }));
+    pos();
+  } else if (t === 'light_major' || t === 'light_minor' || t === 'landmark') {
+    if (m.light) flare();
+    if (t === 'light_major') g.append(s('path', { d: star(1.8, 0.6), fill: COL.magenta }), s('circle', { r: 0.6, fill: COL.paper, stroke: COL.ink, 'stroke-width': 0.2 }));
+    else if (t === 'landmark') g.append(s('circle', { r: 1.1, fill: 'none', stroke: COL.ink, 'stroke-width': 0.25 }), s('circle', { r: 0.3, fill: COL.ink }));
+    else g.append(s('circle', { r: 0.6, fill: COL.ink }));
+  } else if (t === 'wreck') {
+    g.append(s('path', { d: 'M-2 0H2M-1 -0.8V0.8M0 -1V1M1 -0.8V0.8', stroke: COL.ink, 'stroke-width': 0.22 }));
+  } else if (t === 'rock') {
+    g.append(s('path', { d: 'M-1 0H1M0 -1V1', stroke: COL.ink, 'stroke-width': 0.22 }));
+    for (const [dx, dy] of [[0.6, 0.6], [-0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]]) g.append(s('circle', { cx: dx, cy: dy, r: 0.18, fill: COL.ink }));
+  } else if (t === 'obstruction') {
+    g.append(s('circle', { r: 1.6, fill: 'none', stroke: COL.ink, 'stroke-width': 0.15, 'stroke-dasharray': '0.4 0.4' }));
+  } else {
+    g.append(s('circle', { r: 0.5, fill: COL.ink }));
+  }
+  g.dataset.name = m.name ?? '';
+  return g;
+}
+function cardinalTop(cat: string, y0: number): SVGGElement {
+  const g = s('g', { fill: COL.ink });
+  const up = (y: number) => s('path', { d: `M-0.6 ${y}L0.6 ${y}L0 ${y - 1}Z` });
+  const dn = (y: number) => s('path', { d: `M-0.6 ${y - 1}L0.6 ${y - 1}L0 ${y}Z` });
+  if (cat === 'north') g.append(up(y0), up(y0 - 1.1));
+  else if (cat === 'south') g.append(dn(y0), dn(y0 - 1.1));
+  else if (cat === 'east') g.append(dn(y0), up(y0 - 1.1));
+  else if (cat === 'west') g.append(up(y0), dn(y0 - 1.1));
+  return g;
+}
+function star(R: number, r: number) {
+  let d = '';
+  for (let i = 0; i < 10; i++) { const a = (i * 36) * D2R, rr = i % 2 ? r : R; d += `${i ? 'L' : 'M'}${f1(Math.sin(a) * rr)} ${f1(-Math.cos(a) * rr)}`; }
+  return `${d}Z`;
+}
