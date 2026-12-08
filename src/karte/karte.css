@@ -113,6 +113,75 @@ table.lights .rem { font-size: 11px; }
 .m-calc b { color: var(--text); margin-left: 2px; }
 .m-del { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
 .m-del:hover { color: var(--warn); }
+/* Aufgaben zur Kursbeschickung */
+.lesson-panel { position: absolute; right: 12px; top: 64px; z-index: 4; width: 400px; max-height: calc(100vh - 80px); overflow-y: auto; padding: 12px 14px; font-size: 12.5px; }
+.lesson-panel[hidden] { display: none; }
+.l-select { width: 100%; margin: 2px 0 8px; padding: 5px 6px; border-radius: 8px; background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--line); font: inherit; }
+.l-select option { background: #14202c; }
+.l-intro { margin: 10px 0 0; border-top: 1px solid var(--line); padding-top: 8px; color: #c4d4e4; line-height: 1.5; }
+.l-intro summary { cursor: pointer; color: var(--acc); font-weight: 600; }
+.l-intro p { margin: 6px 0; }
+.l-rule { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: rgba(255,255,255,0.06); padding: 6px 8px; border-radius: 6px; color: var(--text); }
+.l-example { font-style: italic; color: var(--muted); }
+.l-given-text { background: rgba(255,253,245,0.92); color: #1b1b1b; border-radius: 6px; padding: 6px 10px; font-family: Georgia, 'Times New Roman', serif; font-size: 13px; line-height: 1.45; }
+.l-given-text p { margin: 4px 0; }
+.l-schema { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 2px; }
+.l-head { font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 4px 0 2px; }
+.l-row { display: grid; grid-template-columns: 1fr 52px 84px; align-items: center; gap: 8px; padding: 2px 0; }
+.l-key { font-variant-numeric: tabular-nums; color: var(--muted); }
+.l-long { color: var(--text); font-size: 12.5px; }
+.l-op { color: var(--muted); font-weight: 700; text-align: center; }
+.l-solution:empty { display: none; }
+.l-solution { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); }
+.l-sol-schema { display: inline-grid; gap: 1px; margin: 4px 0 2px; font: 600 13px ui-monospace, Menlo, monospace; }
+.l-sol-row { display: grid; grid-template-columns: 16px 44px 110px auto; align-items: center; }
+.l-sol-row.given .l-sol-v { color: var(--gold); }
+.l-sol-v { text-align: right; padding-right: 10px; }
+.l-sol-tag { font: 400 11px Inter, system-ui, sans-serif; color: var(--muted); }
+.l-sol-dir { color: #c4d4e4; margin: 6px 0; }
+.l-steps { margin: 6px 0; padding-left: 20px; color: #c4d4e4; line-height: 1.45; }
+.l-steps b { color: var(--text); font-family: ui-monospace, Menlo, monospace; }
+.linkish { border: 0; background: none; color: var(--acc); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.l-row input, .l-given { width: 84px; box-sizing: border-box; padding: 4px 6px; border-radius: 6px; font: 600 13px ui-monospace, Menlo, monospace; text-align: right; }
+.l-row input { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--line); }
+.l-given { color: var(--gold); padding-right: 8px; }
+.l-row input[data-state='ok'] { border-color: #3fbf6f; background: rgba(63,191,111,0.15); }
+.l-row input[data-state='follow'] { border-color: #e0b341; background: rgba(224,179,65,0.15); }
+.l-row input[data-state='wrong'] { border-color: #e2574c; background: rgba(226,87,76,0.15); }
+.l-row input[data-state='shown'] { border-color: var(--acc); }
+.l-note { margin: 0 0 2px 0; font-size: 11.5px; line-height: 1.35; }
+.l-note:empty { display: none; }
+.l-note[data-state='wrong'] { color: #ff9a90; }
+.l-note[data-state='follow'] { color: #f0cd72; }
+.l-note[data-state='shown'] { color: var(--muted); }
+.l-summary { min-height: 1em; margin: 6px 0; color: #c4d4e4; }
+.l-summary.ok { color: #6fe09a; font-weight: 600; }
+.l-summary.warn { color: #f0cd72; }
+.l-summary.bad { color: #ff9a90; font-weight: 600; }
+.l-actions .chip.primary { border-color: rgba(51,225,255,0.6); color: var(--text); background: rgba(51,225,255,0.14); }
+.l-actions [hidden] { display: none; }
+.world .task { pointer-events: none; }
+/* Ablenkungstabelle (im Bücherschapp) */
+.dev-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; margin: 10px 0; }
+.dev-table th { border-bottom: 1.5px solid #1b1b1b; font-size: 13px; text-align: left; padding: 2px 14px 2px 4px; }
+.dev-table td { padding: 2px 14px 2px 4px; border-bottom: 1px dotted #bbb; }
+.dev-table td.dv { border-right: 1px solid #1b1b1b; }
+.dev-table tr td:last-child { border-right: 0; }
+.dev-foot { font-size: 12.5px; font-style: italic; max-width: 440px; line-height: 1.45; }
+#book.left { right: auto; left: 12px; }
+/* Bücherschapp */
+.shelf { position: absolute; top: 64px; left: 50%; transform: translateX(-10%); z-index: 6; padding: 10px 14px 0;
+  background: linear-gradient(#5a3a22, #3e2716); border-radius: 6px; box-shadow: 0 12px 30px rgba(0,0,0,0.55), inset 0 -10px 0 #2a1a0e; }
+.shelf[hidden] { display: none; }
+.shelf-title { color: #e9d9b8; font: 600 12px Georgia, serif; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+.shelf-row { display: flex; gap: 8px; align-items: flex-end; padding-bottom: 10px; }
+/* Buchrücken: von unten nach oben zu lesen, wie bei deutschen Büchern */
+.spine { writing-mode: vertical-rl; transform: rotate(180deg); height: 250px; width: 68px; border: 0; border-radius: 3px; cursor: pointer;
+  background: linear-gradient(90deg, rgba(255,255,255,0.14), transparent 25%, transparent 75%, rgba(0,0,0,0.3)), var(--spine); color: #fbf1d8;
+  font: 700 13px Georgia, serif; letter-spacing: 0.02em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 12px 6px; box-shadow: 2px 0 4px rgba(0,0,0,0.45); text-shadow: 0 1px 1px rgba(0,0,0,0.4); }
+.spine small { font: italic 400 11.5px Georgia, serif; opacity: 0.9; }
+.spine:hover { filter: brightness(1.18); transform: rotate(180deg) translateY(6px); }
 #small-notice { position: absolute; left: 12px; right: 12px; bottom: 56px; z-index: 6; padding: 14px 16px; font-size: 13px; line-height: 1.45; }
 #small-notice p { margin: 6px 0 10px; color: #c4d4e4; }
 

@@ -4,6 +4,7 @@ import { DepthGrid, fmtLat, fmtLon, K, MARGIN, Projection, renderChart, s, type 
 import { Bench, toolDefs, type ToolHost } from './tools';
 import { lightBook, lightEntries } from './lights';
 import { Measure } from './measure';
+import { deviationBook, Lessons } from './lessons';
 import { el, segmented, toggle } from '../ui/controls';
 import { siteNav } from '../ui/siteNav';
 import suedsee from './charts/suedsee.json';
@@ -18,7 +19,7 @@ const data = suedsee as unknown as ChartData;
 const META: ChartMeta = {
   scale: 60000,
   // Missweisung als Richtwert für das Revier (nicht amtlich)
-  variation: 4.3, variationYear: 2026, annualChange: 0.13,
+  variation: 3.4, variationYear: 2019, annualChange: 0.13,
   title: 'Dänische Südsee',
   subtitle: 'Ærø · Svendborgsund · Faaborg · Marstal – Übungskarte Kartentisch',
 };
@@ -92,7 +93,13 @@ const cam = {
   restore: (st: unknown) => { const s = st as { x: number; y: number }; return animView(s.x, s.y); },
 };
 const measure = new Measure(host, bench.dividers, bench.pencil, proj, { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH }, cam, () => setMode('hand'));
-world.append(chart.root, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
+const lessons = new Lessons({
+  proj, meta: META, data, depth, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
+  focus: (pts) => focusOn(pts),
+  onClose: () => setLessons(false),
+  openBook: (id) => setBook(true, id),
+});
+world.append(chart.root, lessons.layer, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
 
 // ── Ansicht ────────────────────────────────────────────────────────────
 const view = { x: 0, y: 0, mmPerPx: 1 };
@@ -229,10 +236,34 @@ function scheduleReadouts() {
 const entries = lightEntries(data);
 const bookPanel = document.getElementById('book')!;
 const book = lightBook(data, entries, (e) => showLight(e.mark, true));
-bookPanel.append(el('button', { type: 'button', class: 'book-close', title: 'Verzeichnis schließen (L)' }, '×'), book.root);
-bookPanel.querySelector('.book-close')!.addEventListener('click', () => setBook(false));
-let bookOpen = false;
-function setBook(open: boolean) { bookOpen = open; bookPanel.hidden = !open; bookToggle.set(open); }
+
+// ── Bücherschapp: alle Publikationen an Bord ───────────────────────────
+const BOOKS: { id: string; title: string; sub: string; colour: string; root: () => HTMLElement }[] = [
+  { id: 'feuer', title: 'Leuchtfeuerverzeichnis', sub: 'Dänische Südsee', colour: '#1f3a5f', root: () => book.root },
+  { id: 'abl', title: 'Ablenkungstabelle', sub: 'Übungsboot', colour: '#7a2e1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= deviationBook()); })() },
+];
+const bookPage = el('div', { class: 'book-page' });
+const bookClose = el('button', { type: 'button', class: 'book-close', title: 'Zurück in den Bücherschapp (Esc)' }, '×');
+bookClose.addEventListener('click', () => setBook(false));
+bookPanel.append(bookClose, bookPage);
+let bookOpen: string | null = null;
+function setBook(open: boolean, id = 'feuer') {
+  bookOpen = open ? id : null;
+  bookPanel.hidden = !open;
+  if (open) { bookPage.replaceChildren(BOOKS.find((b) => b.id === id)!.root()); bookPanel.scrollTop = 0; setShelf(false); }
+  // liegt das Aufgabenfeld rechts, kommt das Buch nach links
+  bookPanel.classList.toggle('left', !lessons.panel.hidden);
+}
+const shelf = el('div', { class: 'shelf' }, el('div', { class: 'shelf-title' }, 'Bücherschapp'),
+  el('div', { class: 'shelf-row' }, ...BOOKS.map((b) => {
+    const spine = el('button', { type: 'button', class: 'spine', title: `${b.title} – ${b.sub}` }, el('span', {}, b.title), el('small', {}, b.sub));
+    spine.style.setProperty('--spine', b.colour);
+    spine.addEventListener('click', () => setBook(true, b.id));
+    return spine;
+  })));
+shelf.hidden = true;
+document.getElementById('app')!.append(shelf);
+function setShelf(open: boolean) { shelf.hidden = !open; shelfToggle.set(open); }
 
 function showLight(m: Mark, pan: boolean) {
   const x = proj.x(m.lon), y = proj.y(m.lat);
@@ -264,6 +295,8 @@ function setMode(m: Mode) {
   if (m === 'messen' && !bench.dividers.visible) bringDividers(true);
 }
 document.getElementById('app')!.append(measure.panel);
+document.getElementById('app')!.append(lessons.panel);
+lessons.panel.hidden = true;
 measure.panel.hidden = true;
 setMode('hand');
 
@@ -282,7 +315,7 @@ function bringDividers(on: boolean) {
   divToggle.set(on); scheduleReadouts();
 }
 const kursToggle = toggle('📐 Kursdreieck', true, bringKurs, 'Kursdreieck holen/weglegen (D). Ziehen verschiebt parallel, an den geriffelten Enden drehen (Umschalt: fein). Die Spitze zeigt immer nach unten.');
-const divToggle = toggle('⟑ Zirkel', true, bringDividers, 'Stechzirkel (Z): Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne feststellen/lösen, Knopf am oberen Ende = um die rot markierte Spitze drehen (Spanne bleibt; Klick auf eine Spitze macht sie zum Drehpunkt). Zum Abschreiten einer Strecke: „Messen“ (M).');
+const divToggle = toggle('⟑ Zirkel', true, bringDividers, 'Stechzirkel (Z): Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne feststellen/lösen – dann trägt man den Zirkel an einer Spitze, an der Breitenskala legt er sich auf eine volle Minute. Knopf am oberen Ende = um die rot markierte Spitze drehen (Spanne bleibt; Klick auf eine Spitze macht sie zum Drehpunkt). Zum Abschreiten einer Strecke: „Messen“ (M).');
 // Hinweis (z. B. warum das Kursdreieck mit der Spitze nach unten liegt)
 const hintEl = document.getElementById('hint')!;
 let hintTimer = 0;
@@ -294,7 +327,24 @@ function showHint(title: string, text: string) {
   hintTimer = window.setTimeout(() => { hintEl.hidden = true; }, 14000);
 }
 const helperToggle = toggle('Ablesehilfe', st.helper, (v) => setHelper(v), 'Ablesehilfe (A): ein Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz, bis das Werkzeug wieder bewegt wird. Ohne Hilfe: am Dreieck und an der Breitenskala ablesen.');
-const bookToggle = toggle('📖 Leuchtfeuer', false, (v) => setBook(v), 'Leuchtfeuerverzeichnis (L)');
+const lessonToggle = toggle('📝 Aufgaben', false, (v) => setLessons(v), 'Aufgaben zur Kursbeschickung (U)');
+function setLessons(v: boolean) {
+  lessonToggle.set(v);
+  lessons.panel.hidden = !v;
+  if (v) lessons.start(); else lessons.hide();
+  bookPanel.classList.toggle('left', v);
+}
+/** Start und Ziel einer Aufgabe ins Bild holen (rechts liegt das Aufgabenfeld) */
+function focusOn(pts: [number, number][]) {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const free = Math.max(300, viewport.clientWidth - 440), H = viewport.clientHeight - 120;
+  const m = Math.min(0.45, Math.max(0.12, Math.max((Math.max(...xs) - Math.min(...xs) + 40) / free, (Math.max(...ys) - Math.min(...ys) + 40) / H)));
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  view.mmPerPx = m;
+  void animView(cx - (free / 2 + 20) * m, cy - (viewport.clientHeight / 2 + 20) * m);
+  setLod();
+}
+const shelfToggle = toggle('📚 Bücherschapp', false, (v) => setShelf(v), 'Bücherschapp (S): Leuchtfeuerverzeichnis, Ablenkungstabelle … (L öffnet direkt das Leuchtfeuerverzeichnis)');
 function setHelper(v: boolean) {
   st.helper = v; helperToggle.set(v);
   localStorage.setItem('karte.hilfe', v ? 'an' : 'aus');
@@ -310,17 +360,18 @@ const helpBtn = el('span', { class: 'ghost applink only-mouse', title: [
   'Ziehen: Karte verschieben · Mausrad/zwei Finger: zoomen',
   'Kursdreieck: Körper ziehen = parallel verschieben, geriffelte Enden = drehen (Umschalt: fein), [ ] = 1° drehen; Spitze immer unten',
   'Ablesehilfe: Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz',
-  'Zirkel: Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne fest – dann schwenkt die gezogene Spitze um die andere; Knopf oben = um die rot markierte Spitze drehen',
+  'Zirkel: Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne fest – dann an einer Spitze tragen; Knopf oben = um die rot markierte Spitze drehen',
+  'Breitenskala: eine Spitze über das Skalenband am linken oder rechten Rand ziehen – sie rastet auf 0,1′ ein, nahe einer vollen Minute auf diese',
   'Messen (M): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
   'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Radierer: über Linien wischen',
-  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · L Leuchtfeuer · A Ablesehilfe · 0 ganze Karte · +/− Zoom',
+  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · U Aufgaben · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · 0 ganze Karte · +/− Zoom',
   'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis',
 ].join('\n') }, '?');
 
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
   modeSeg.root,
-  el('div', { class: 'tb-tools' }, kursToggle.root, divToggle.root, bookToggle.root, helperToggle.root),
+  el('div', { class: 'tb-tools' }, lessonToggle.root, kursToggle.root, divToggle.root, shelfToggle.root, helperToggle.root),
   el('div', { class: 'grow' }), clearBtn, fitBtn, helpBtn,
 );
 { const nav = siteNav('karte'); if (nav) topbar.prepend(nav); }
@@ -352,15 +403,17 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'd') bringKurs(!bench.kurs.visible);
   else if (k === 'z') bringDividers(!bench.dividers.visible);
   else if (k === 'm') setMode('messen');
+  else if (k === 'u') setLessons(lessons.panel.hidden === true);
   else if (k === 'f') bench.setLocked(!bench.dividers.locked);
   else if (k === 'enter') { if (st.mode === 'messen') measure.finish(); }
   else if (k === 'a') setHelper(!st.helper);
-  else if (k === 'l') setBook(!bookOpen);
+  else if (k === 'l') setBook(bookOpen !== 'feuer');
+  else if (k === 's') setShelf(shelf.hidden === true);
   else if (k === '0') fit();
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
   else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
-  else if (k === 'escape') { setBook(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
+  else if (k === 'escape') { setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
   else return;
   e.preventDefault();
 });
@@ -381,4 +434,4 @@ bench.pencil.render();
 setHelper(st.helper);
 setLod();
 // nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
-if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, setBook, setHelper, view, toScreen } });
+if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, setBook, setHelper, view, toScreen } });

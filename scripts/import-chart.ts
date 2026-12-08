@@ -15,7 +15,7 @@ interface Rect { x0: number; y0: number; x1: number; y1: number }
 interface Def { id: string; name: string; bbox: [number, number, number, number]; cell: number }
 
 const CHARTS: Def[] = [
-  { id: 'suedsee', name: 'Dänische Südsee – Ærø bis Svendborg', bbox: [54.78, 10.10, 55.12, 10.80], cell: 150 },
+  { id: 'suedsee', name: 'Dänische Südsee – Ærø bis Svendborg', bbox: [54.78, 10.03, 55.12, 10.87], cell: 150 },
 ];
 const MARGIN = 0.02;
 const UA = { 'User-Agent': 'segelplan-chart-import' };

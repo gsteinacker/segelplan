@@ -337,8 +337,10 @@ export class Bench {
     const [mx, my] = this.host.toMM(e);
     const a0 = Math.atan2(my - t.y, mx - t.x), c0 = t.course;
     lift(t.el, true);
-    this.shown.kurs = false;
+    const sx = e.clientX, sy = e.clientY;
     this.host.capture(e, (x, y, ev) => {
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) <= 3) return;   // Klick, kein Drehen
+      this.shown.kurs = false;
       let c = c0 + (Math.atan2(y - t.y, x - t.x) - a0) / D2R;
       if (ev.shiftKey) c = c0 + (c - c0) * 0.15;
       if (this.host.helper()) c = Math.round(c * 2) / 2;
@@ -347,7 +349,11 @@ export class Bench {
       if (Math.abs(n - t.course) > 90) this.flipHint();
       t.course = n;
       t.update(); this.host.changed();
-    }, () => { lift(t.el, false); this.host.changed(); });
+    }, (moved) => {
+      lift(t.el, false);
+      if (!moved) this.shown.kurs = !this.shown.kurs;   // auch an den Enden: Klick zeigt den Kurs
+      this.host.changed();
+    });
   }
   /** Kursdreieck um einen Betrag drehen (Tasten), Spitze bleibt unten */
   turn(by: number) {
@@ -366,27 +372,57 @@ export class Bench {
   }
 
   // Zirkel ────────────────────────────────────────────────
+  /** Spitze ziehen. Frei: spreizen. Spanne fest: der ganze Zirkel wird an dieser Spitze getragen.
+   *  Über der Breitenskala am linken/rechten Rand rastet die Spitze auf die Teilung ein (volle Minute bevorzugt);
+   *  mit fester Spanne legt sich der Zirkel dann an der Skala entlang. */
   private dragTip(e: PointerEvent, which: 'a' | 'b') {
     const D = this.dividers;
     D.pivot = which;
     const [mx, my] = this.host.toMM(e);
     const ox = D[which][0] - mx, oy = D[which][1] - my;
-    const other = () => (which === 'a' ? D.b : D.a);
+    const otherKey = which === 'a' ? 'b' : 'a';
     const spread0 = D.locked ? D.spread() : null;
+    const rel0: V = [D[otherKey][0] - D[which][0], D[otherKey][1] - D[which][1]];
     lift(D.el, true);
     this.host.capture(e, (px, py) => {
       let x = px + ox, y = py + oy;
-      const [cx, cy] = other();
-      const d = Math.hypot(x - cx, y - cy) || 1, max = D.leg * 1.9;
-      if (spread0 !== null) { x = cx + ((x - cx) / d) * spread0; y = cy + ((y - cy) / d) * spread0; }
-      else if (d > max) { x = cx + ((x - cx) / d) * max; y = cy + ((y - cy) / d) * max; }
-      D[which] = [x, y];
+      const sc = this.scaleSnap(x, y);
+      if (sc) [x, y] = sc.p;
+      if (spread0 !== null) {
+        // tragen: Abstand bleibt; an der Skala senkrecht entlang, sonst Richtung beibehalten
+        let o: V = [x + rel0[0], y + rel0[1]];
+        if (sc) {
+          const H = this.host.proj.height;
+          let dir = rel0[1] > 0 ? 1 : -1;
+          if (y + dir * spread0 > H || y + dir * spread0 < 0) dir = -dir;
+          o = [x, y + dir * spread0];
+        }
+        D[which] = [x, y]; D[otherKey] = o;
+        // an der Skala: Gelenk zur Karte hin, nicht über den Rand hinaus
+        if (sc) D.side = Math.sign(D.b[1] - D.a[1]) * (x < 0 ? 1 : -1) || 1;
+      } else {
+        const [cx, cy] = D[otherKey];
+        const d = Math.hypot(x - cx, y - cy) || 1, max = D.leg * 1.9;
+        if (d > max) { x = cx + ((x - cx) / d) * max; y = cy + ((y - cy) / d) * max; }
+        D[which] = [x, y];
+      }
       D.update(); this.shown.dividers = false; this.host.changed();
     }, (moved) => {
       lift(D.el, false);
       if (!moved) this.shown.dividers = !this.shown.dividers;
       this.host.changed();
     });
+  }
+  /** Einrasten auf der Breitenskala (Band am linken/rechten Kartenrand): x auf die Bandmitte, y auf 0,1′, nahe einer vollen Minute auf diese */
+  private scaleSnap(x: number, y: number): { p: V; full: boolean } | null {
+    const P = this.host.proj, W = P.width, H = P.height, B = 4;
+    const tol = B / 2 + 10 * this.host.mmPerPx();
+    const cx = Math.abs(x + B / 2) < tol ? -B / 2 : Math.abs(x - (W + B / 2)) < tol ? W + B / 2 : null;
+    if (cx === null || y < 0 || y > H) return null;
+    const minutes = P.lat(y) * 60;
+    const full = Math.abs(minutes - Math.round(minutes)) < Math.max(0.2, (8 * this.host.mmPerPx()) / P.mmPerNm(y));
+    const m = full ? Math.round(minutes) : Math.round(minutes * 10) / 10;
+    return { p: [cx, P.y(m / 60)], full };
   }
   /** am Drehknopf: um die feste Spitze drehen, Spanne bleibt */
   private dragGrip(e: PointerEvent) {
