@@ -50,8 +50,12 @@ interface Task {
   course?: number; nm?: number;
   /** Peilobjekte (P1 …) mit der abgelesenen Peilung (Handpeilkompass: schon mwP, sonst MgP) */
   objs?: { p: V; name: string; read: number; hand: boolean }[];
-  /** beobachteter Ort (Kartenmillimeter) */
+  /** gesuchter Ort (Kartenmillimeter) */
   fix?: V;
+  /** typische Fehlorte mit Erklärung */
+  alt?: { p: V; msg: string }[];
+  /** Zeichnung der Lösung */
+  sol?: { lines: { a: V; b: V; colour: string; label?: string; dash?: boolean; arrow?: boolean }[]; marks?: { p: V; label: string }[] };
 }
 interface Lesson {
   id: string; title: string;
@@ -68,9 +72,23 @@ interface Lesson {
   probe?: boolean; dev?: boolean;
   /** Peilung mit dem Steuerkompass: Ablenkung beim anliegenden MgK */
   peil?: boolean;
+  /** Hinweis bei falscher Distanz und Erklärung von Distanz und Ort in der Lösung */
+  distHint?: string; distExplain?: string; posHint?: string; posExplain?: string;
   make(c: Ctx): Task;
 }
-interface Ctx { meta: ChartMeta; year: number; date: string; route(): Route; fix(n: number): Fix }
+interface Ctx {
+  meta: ChartMeta; year: number; date: string; route(): Route; fix(n: number): Fix;
+  /** Vektor (Richtung, sm) in Kartenmillimetern bei einem Punkt */
+  vec(deg: number, nm: number, at: V): V;
+  /** zwei Peilungen von einer gesegelten Strecke aus (Versegelungspeilung) */
+  running(): Running;
+  /** Breite eines Punkts */
+  lat(p: V): number;
+}
+interface Running { s0: V; s1: V; course: number; nm: number; o1: { p: V; name: string; brg: number }; o2: { p: V; name: string; brg: number }; same: boolean }
+const add = (p: V, v: V): V => [p[0] + v[0], p[1] + v[1]];
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const logNm = (v: number) => v.toFixed(1).replace('.', ',');
 interface Fix { ship: V; objs: { p: V; name: string; brg: number }[] }
 interface Route { a: V; b: V; aName: string; bName: string; course: number; nm: number }
 
@@ -401,6 +419,115 @@ const LESSONS: Lesson[] = [
       };
     },
   },
+  {
+    id: 'koppeln', title: 'Koppelort aus Logge und Kurs',
+    intro: [
+      'Zwischen zwei beobachteten Orten koppelst du: Vom letzten sicheren Ort trägst du den gesteuerten Kurs ab und darauf die gelaufene Strecke. Das Ergebnis ist der Koppelort (KO) – so genau wie Kurs und Logge.',
+      'Die Strecke liefert die Logge: neuer Stand minus alter Stand. Fehlt die Logge, rechnest du Fahrt × Zeit.',
+      'Zum Abtragen den Zirkel an der Breitenskala auf die Strecke öffnen (1′ Breite = 1 sm), dann vom Ort auf der Kurslinie abschlagen. Niemals an der Längenskala oben oder unten abgreifen: Längenminuten sind hier oben im Norden nur gut halb so lang wie eine Seemeile.',
+      'In der Karte zeichnet man den Koppelort als kurzen Strich quer zur Kurslinie mit der Uhrzeit.',
+    ],
+    rule: 'Strecke = Logge neu − Logge alt;  KO = letzter Ort + Kurs × Strecke',
+    rows: ['dist', 'pos'], dir: 'down', order: ['dist', 'pos'],
+    distHint: 'Strecke = Logge neu − Logge alt', distExplain: 'Logge neu − Logge alt',
+    posHint: 'Kurslinie vom Ort A zeichnen, Strecke mit dem Zirkel an der Breitenskala abgreifen und auf der Linie abtragen',
+    posExplain: 'Kurslinie von A, Strecke darauf abgetragen',
+    make(c) {
+      const r = c.route(), k = Math.round(r.course) % 360;
+      let fdw = 5, dt = 30;
+      for (let i = 0; i < 50; i++) { fdw = pick([4, 4.5, 5, 5.5, 6, 6.5]); dt = rint(3, 10) * 5; if (fdw * dt / 60 <= r.nm && fdw * dt / 60 >= 1.2) break; }
+      const log0 = r1(rnd(400, 3000)), d = r1(Math.min(r.nm, fdw * dt / 60) + rnd(-0.1, 0.1)), t0 = rint(8 * 12, 16 * 12) * 5;
+      const fix = add(r.a, c.vec(k, d, r.a)), cosl = Math.cos((c.lat(r.a) * Math.PI) / 180);
+      return {
+        a: r.a, fix, text: [`Um ${fmtTime(t0)} Uhr warst du genau bei A (${r.aName}). Seitdem steuerst du rwK ${fmtCourse(k)} – kein Wind, kein Strom, also ist das auch dein Kurs über Grund.`,
+          `Logge um ${fmtTime(t0)} Uhr: ${logNm(log0)} sm, um ${fmtTime(t0 + dt)} Uhr: ${logNm(log0 + d)} sm.`, `Wo stehst du um ${fmtTime(t0 + dt)} Uhr?`],
+        given: {}, truth: { dist: d },
+        alt: [
+          { p: add(r.a, c.vec(k + 180, d, r.a)), msg: 'Richtung umgekehrt – der Kurs zeigt vom Ort A weg, in Fahrtrichtung abtragen.' },
+          { p: add(r.a, c.vec(k, d * cosl, r.a)), msg: 'Die Strecke wurde an der Längenskala (oben oder unten) abgegriffen. Seemeilen immer an der Breitenskala am Seitenrand abgreifen.' },
+        ],
+        sol: { lines: [{ a: r.a, b: fix, colour: '#8a1f7a', label: `${fmtCourse(k)} · ${fmtNm(d)}`, arrow: true }], marks: [{ p: fix, label: `KO ${fmtTime(t0 + dt)}` }] },
+      };
+    },
+  },
+  {
+    id: 'gegisst', title: 'Gegisster Ort mit Strom',
+    intro: [
+      'Die Logge misst die Fahrt durchs Wasser. Setzt Strom, bewegt sich das Wasser selbst – das Boot wandert mit. Der Koppelort aus Kurs und Logge liegt dann im Wasser richtig, aber über Grund falsch.',
+      'Darum trägt man am Koppelort noch den Strom ab: Richtung, wohin er setzt, Länge = Stromgeschwindigkeit × verstrichene Zeit. Der Endpunkt heißt gegisster Ort (GO, auch Gissort).',
+      'Achtung bei der Zeit: Der Strom wirkt nur so lange, wie du gefahren bist. 2 kn in 30 Minuten sind 1 sm, nicht 2.',
+    ],
+    rule: 'Strecke = Logge neu − Logge alt;  GO = KO + Strom × Zeit',
+    example: 'Beispiel: KdW 090°, Logge 2,5 sm in 30 min, Strom setzt 180° mit 2 kn → vom KO aus 1,0 sm nach Süden.',
+    rows: ['dist', 'pos'], dir: 'down', order: ['dist', 'pos'],
+    distHint: 'Strecke durchs Wasser = Logge neu − Logge alt', distExplain: 'Logge neu − Logge alt (Strecke durchs Wasser)',
+    posHint: 'Erst den Koppelort (KdW, Strecke aus der Logge), dann dort den Strom für die verstrichene Zeit antragen',
+    posExplain: 'Koppelort, daran der Strom für die verstrichene Zeit',
+    make(c) {
+      const r = c.route(), k = Math.round(r.course) % 360, fdw = pick([4, 4.5, 5, 5.5, 6]);
+      const dt = pick([20, 30, 40, 45, 50]), d = r1(Math.min(r.nm * 0.9, fdw * dt / 60));
+      const cur = { set: rint(0, 71) * 5, rate: pick([0.5, 1, 1.5, 2, 2.5]) }, cd = cur.rate * dt / 60;
+      const log0 = r1(rnd(400, 3000)), t0 = rint(8 * 12, 16 * 12) * 5;
+      const ko = add(r.a, c.vec(k, d, r.a)), go = add(ko, c.vec(cur.set, cd, ko));
+      return {
+        a: r.a, fix: go, current: cur,
+        text: [`Um ${fmtTime(t0)} Uhr warst du genau bei A (${r.aName}). Seitdem steuerst du KdW ${fmtCourse(k)}. Der Strom setzt ${fmtCourse(cur.set)} mit ${kn(cur.rate)} kn.`,
+          `Logge um ${fmtTime(t0)} Uhr: ${logNm(log0)} sm, um ${fmtTime(t0 + dt)} Uhr: ${logNm(log0 + d)} sm.`, `Wo stehst du um ${fmtTime(t0 + dt)} Uhr?`],
+        given: {}, truth: { dist: d },
+        alt: [
+          { p: ko, msg: 'Das ist der Koppelort – der Strom fehlt noch: am Koppelort den Strom für die verstrichene Zeit antragen.' },
+          { p: add(ko, c.vec(cur.set + 180, cd, ko)), msg: 'Strom in die falsche Richtung: Die Angabe sagt, wohin er setzt – also in diese Richtung antragen.' },
+          ...(dt !== 60 ? [{ p: add(ko, c.vec(cur.set, cur.rate, ko)), msg: `Strom für eine ganze Stunde angetragen – er wirkt nur ${dt} min: ${kn(cur.rate)} kn × ${dt}/60 h = ${fmtNm(cd)}.` }] : []),
+        ],
+        sol: { lines: [
+          { a: r.a, b: ko, colour: '#1f7a3a', label: `KdW ${fmtCourse(k)} · ${fmtNm(d)}`, arrow: true },
+          { a: ko, b: go, colour: '#1d4f86', label: `Strom ${fmtNm(cd)}`, arrow: true },
+          { a: r.a, b: go, colour: '#8a1f7a', dash: true }],
+        marks: [{ p: ko, label: 'KO' }, { p: go, label: `GO ${fmtTime(t0 + dt)}` }] },
+      };
+    },
+  },
+  {
+    id: 'versegelung', title: 'Versegelungspeilung',
+    intro: [
+      'Ist nur ein Objekt zu sehen, hilft die Versegelungspeilung: Du peilst es einmal, segelst ein Stück und peilst es (oder ein anderes) noch einmal.',
+      'Die erste Standlinie stimmte nur zur Zeit der ersten Peilung. Seitdem bist du Kurs und Strecke gesegelt – also verschiebst du die erste Standlinie parallel um genau diesen Vektor: einen beliebigen Punkt der Linie nehmen, Kurs und Strecke von dort abtragen, durch den Endpunkt die Parallele ziehen.',
+      'Wo die versetzte erste Standlinie die zweite schneidet, stehst du zur Zeit der zweiten Peilung. Die Peilungen hier sind schon beschickt (rechtweisend).',
+      'Der Ort ist nur so gut wie Kurs und Strecke dazwischen – er ist ein Mittelding aus beobachtetem und gekoppeltem Ort.',
+    ],
+    rule: 'Standlinie 1 um Kurs und Strecke versetzen;  Ort = Schnitt mit Standlinie 2',
+    rows: ['dist', 'pos'], dir: 'down', order: ['dist', 'pos'],
+    distHint: 'Strecke zwischen den Peilungen = Logge neu − Logge alt', distExplain: 'Logge neu − Logge alt',
+    posHint: 'Erste Standlinie zeichnen, um Kurs und Strecke parallel versetzen, mit der zweiten Standlinie schneiden',
+    posExplain: 'Schnitt der versetzten ersten Standlinie mit der zweiten',
+    make(c) {
+      const R = c.running(), log0 = r1(rnd(400, 3000)), t0 = rint(8 * 12, 16 * 12) * 5, dt = Math.max(10, Math.round(R.nm / 5 * 60 / 5) * 5);
+      const b1 = Math.round(R.o1.brg) % 360, b2 = Math.round(R.o2.brg) % 360, v = c.vec(R.course, R.nm, R.s0);
+      const fix = crossAt(add(R.o1.p, v), b1, R.o2.p, b2)!, raw = crossAt(R.o1.p, b1, R.o2.p, b2), back = crossAt(add(R.o1.p, [-v[0], -v[1]]), b1, R.o2.p, b2);
+      const objs = R.same ? [{ p: R.o1.p, name: R.o1.name, read: b1, hand: true }] : [{ p: R.o1.p, name: R.o1.name, read: b1, hand: true }, { p: R.o2.p, name: R.o2.name, read: b2, hand: true }];
+      const d1 = dirV(b1), far = (o: V, b: number, through: V) => { const d = dirV(b), t = (through[0] - o[0]) * -d[0] + (through[1] - o[1]) * -d[1]; const ext = Math.hypot(v[0], v[1]) * 0.5 + 6; return [add(o, [d[0] * 6, d[1] * 6]), add(o, [-d[0] * (t + ext), -d[1] * (t + ext)])] as [V, V]; };
+      const l1 = far(R.o1.p, b1, R.s0), l2 = far(R.o2.p, b2, fix);
+      const s0on = R.s0;
+      void d1;
+      return {
+        objs, fix, text: [
+          `Du steuerst rwK ${fmtCourse(R.course)}, kein Wind, kein Strom. Um ${fmtTime(t0)} Uhr peilst du P1 – ${R.o1.name} – rechtweisend in ${fmtCourse(b1)}. Logge ${logNm(log0)} sm.`,
+          `Um ${fmtTime(t0 + dt)} Uhr peilst du ${R.same ? 'dasselbe Objekt' : `P2 – ${R.o2.name} –`} in ${fmtCourse(b2)}. Logge ${logNm(log0 + R.nm)} sm.`,
+          `Wo stehst du um ${fmtTime(t0 + dt)} Uhr?`],
+        given: {}, truth: { dist: R.nm },
+        alt: [
+          ...(raw ? [{ p: raw, msg: 'Das ist der Schnitt der beiden unversetzten Standlinien. Die erste Standlinie muss um Kurs und Strecke zwischen den Peilungen versetzt werden.' }] : []),
+          ...(back ? [{ p: back, msg: 'Die erste Standlinie wurde gegen die Fahrtrichtung versetzt – in Fahrtrichtung (Kurs) verschieben.' }] : []),
+        ],
+        sol: { lines: [
+          { a: l1[0], b: l1[1], colour: '#1d4f86', dash: true, label: `1 · ${fmtTime(t0)} · ${fmtCourse(b1)}` },
+          { a: add(l1[0], v), b: add(l1[1], v), colour: '#1d4f86', label: '1 versetzt' },
+          { a: s0on, b: add(s0on, v), colour: '#1f7a3a', arrow: true, label: `${fmtCourse(R.course)} · ${fmtNm(R.nm)}` },
+          { a: l2[0], b: l2[1], colour: '#1d4f86', label: `2 · ${fmtTime(t0 + dt)} · ${fmtCourse(b2)}` }],
+        marks: [{ p: fix, label: fmtTime(t0 + dt) }] },
+      };
+    },
+  },
 ];
 
 // ── Prüfen ─────────────────────────────────────────────────────────────
@@ -505,13 +632,18 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       if (v === null) { out[k] = { state: 'wrong', msg: 'Distanz in sm, z. B. 3,4' }; continue; }
       val[k] = v;
       const d = v - T.truth.dist!;
-      res = Math.abs(d) <= 0.15 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} sm ${d > 0 ? 'zu viel' : 'zu wenig'} – an der Breitenskala auf Höhe der Strecke abgreifen (1′ = 1 sm)` };
+      res = Math.abs(d) <= 0.15 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} sm ${d > 0 ? 'zu viel' : 'zu wenig'} – ${L.distHint ?? 'an der Breitenskala auf Höhe der Strecke abgreifen (1′ = 1 sm)'}` };
     } else if (kind === 'kn') {
       const v = parseKn(text);
       if (v === null) { out[k] = { state: 'wrong', msg: 'Fahrt in kn, z. B. 4,6' }; continue; }
       val[k] = v;
       const d = v - T.truth[k]!;
       res = Math.abs(d) <= 0.2 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} kn ${d > 0 ? 'zu viel' : 'zu wenig'} – FüG ist die Länge der KüG-Seite im Stromdreieck (eine Stunde)` };
+    } else if (kind === 'pos' && T.alt) {
+      const u = text.split(',').map(Number) as V, tol = 0.08, d = nmDist(u, T.fix!);
+      const wrong = T.alt.filter((a) => nmDist(u, a.p) <= tol && nmDist(u, a.p) < d).sort((a, b) => nmDist(u, a.p) - nmDist(u, b.p))[0];
+      res = wrong ? { state: 'wrong', msg: wrong.msg } : d <= tol ? { state: 'ok' }
+        : { state: 'wrong', msg: `${d.toFixed(2).replace('.', ',')} sm daneben – ${L.posHint ?? 'nachzeichnen'}` };
     } else if (kind === 'pos') {
       const u = text.split(',').map(Number) as V, objs = T.objs!, n = objs.length;
       const tol = n === 3 ? 0.2 : 0.08;
@@ -622,6 +754,9 @@ export class Lessons {
       date: now.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }),
       route: () => this.route(),
       fix: (n) => this.fixSetup(n),
+      vec: (deg, nm, at) => this.mmVec(deg, nm, at),
+      running: () => this.runningSetup(),
+      lat: (p) => h.proj.lat(p[1]),
     };
     this.lessonSel = el('select', { class: 'l-select', title: 'Lektion wählen' });
     this.lessonSel.addEventListener('change', () => this.open(LESSONS.find((l) => l.id === this.lessonSel.value)!));
@@ -770,8 +905,9 @@ export class Lessons {
     const schema = el('div', { class: 'l-sol-schema' });
     const keys = T.objs ? (L.rows.includes('rwP') ? (['MgP', 'Abl', 'mwP', 'Mw', 'rwP'] as Key[]) : [])
       : SCHEMA.filter((k) => L.rows.includes(k) && !['dist', 'eta', 'FueG'].includes(k));
-    if (T.current && T.a) this.drawTriangle();
-    if (T.objs) this.drawFix();
+    if (T.current && T.a && !T.sol) this.drawTriangle();
+    if (T.sol) this.drawSol();
+    else if (T.objs) this.drawFix();
     keys.forEach((k, i) => {
       const v = T.given[k] ?? T.truth[k]!;
       schema.append(el('div', { class: `l-sol-row${T.given[k] !== undefined ? ' given' : ''}` },
@@ -806,7 +942,7 @@ export class Lessons {
       case 'KueG': return this.L.fromChart?.includes('KueG') ? 'Kurslinie A–B aus der Karte' : 'Stromdreieck: KdW mit FdW, daran der Strom – die Richtung von A zum Endpunkt';
       case 'BS': return `${fmtCourse(g('KueG'))} − ${fmtCourse(g('KdW'))} = ${fmtSigned(t.BS!)}`;
       case 'FueG': return 'Länge der KüG-Seite im Stromdreieck (eine Stunde) in sm';
-      case 'dist': return 'mit dem Zirkel an der Breitenskala abgegriffen';
+      case 'dist': return this.L.distExplain ? `${this.L.distExplain} = ${fmtNm(t.dist!)}` : 'mit dem Zirkel an der Breitenskala abgegriffen';
       case 'Mw': { const y = this.ctx.year - m.variationYear, v = variationIn(m, this.ctx.year); return `${m.variationYear}: ${dm(m.variation)}, + ${y} × ${Math.round(m.annualChange * 60)}′ = ${dm(v)} → ${fmtSigned(t.Mw!)}`; }
       case 'mwK': return this.L.dir === 'up' ? `${fmtCourse(g('MgK'))} ${fmtSigned(g('Abl'))} = ${fmtCourse(t.mwK!)}` : `${fmtCourse(g('rwK'))} − (${fmtSigned(g('Mw'))}) = ${fmtCourse(t.mwK!)}`;
       case 'Abl': if (this.L.peil) return `Tabelle beim anliegenden MgK ${fmtCourse(g('MgK'))} → Eintrag ${fmtCourse(Math.round(norm(g('MgK')) / 15) * 15)} – nicht bei der Peilrichtung`;
@@ -819,7 +955,8 @@ export class Lessons {
         const o = T.objs![PEIL.indexOf(k)];
         return `${fmtCourse(o.read)}${o.hand ? '' : ` ${fmtSigned(t.Abl!)}`} ${fmtSigned(t.Mw!)} = ${fmtCourse(t[k]!)}`;
       }
-      case 'pos': return T.objs!.length === 3 ? 'Mitte des Fehlerdreiecks aus den drei Standlinien' : 'Schnittpunkt der beiden Standlinien';
+      case 'pos': if (this.L.posExplain) return this.L.posExplain;
+        return T.objs!.length === 3 ? 'Mitte des Fehlerdreiecks aus den drei Standlinien' : 'Schnittpunkt der beiden Standlinien';
       case 'MgP': return 'gegeben';
       case 'eta': { const v = t.FueG ?? T.fdw!; return `${fmtNm(t.dist!)} ÷ ${fmtKn(v)} = ${Math.round((t.dist! / v) * 60)} min`; }
     }
@@ -947,6 +1084,51 @@ export class Lessons {
     const where = off.nm < 0.05 ? 'genau im Ziel' : `${off.nm.toFixed(2).replace('.', ',')} sm (${(off.nm * 10).toFixed(1).replace('.', ',')} kbl) ${windName(off.course).split(' ')[0]} vom Ziel`;
     this.summary.className = `l-summary ${off.nm < 0.1 ? 'ok' : 'warn'}`;
     this.summary.textContent = `Nach ${Math.round(hours * 60)} min: ${where}.` + (off.nm >= 0.1 ? ' Jedes Grad Kursfehler versetzt um etwa 1/60 der Distanz.' : '');
+  }
+
+  /** Lösungszeichnung aus Linien und Orten */
+  private drawSol() {
+    const T = this.T!, sol = T.sol!, els: SVGElement[] = [];
+    for (const l of sol.lines) {
+      if (l.arrow) els.push(...this.arrow(l.a, l.b, l.colour, l.label ?? '', l.dash));
+      else {
+        els.push(s('path', { d: `M${l.a.join(' ')}L${l.b.join(' ')}`, stroke: l.colour, 'stroke-width': 0.4, fill: 'none', ...(l.dash ? { 'stroke-dasharray': '1.4 1' } : {}) }));
+        if (l.label) {
+          const m: V = [l.a[0] + (l.b[0] - l.a[0]) * 0.3, l.a[1] + (l.b[1] - l.a[1]) * 0.3], L = Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]) || 1, n: V = [-(l.b[1] - l.a[1]) / L, (l.b[0] - l.a[0]) / L];
+          els.push(s('text', { x: m[0] + n[0] * 3, y: m[1] + n[1] * 3, 'font-size': 3, 'font-weight': 700, fill: l.colour, 'text-anchor': 'middle', 'font-family': 'Inter, system-ui, sans-serif' }, l.label));
+        }
+      }
+    }
+    for (const m of sol.marks ?? []) els.push(
+      s('circle', { cx: m.p[0], cy: m.p[1], r: 2, fill: 'none', stroke: '#8a1f7a', 'stroke-width': 0.5 }), s('circle', { cx: m.p[0], cy: m.p[1], r: 0.4, fill: '#8a1f7a' }),
+      s('text', { x: m.p[0] + 3, y: m.p[1] + 4.5, 'font-size': 3.2, 'font-weight': 700, fill: '#8a1f7a', 'font-family': 'Inter, system-ui, sans-serif' }, m.label));
+    this.drawTask(els);
+    this.h.focus([...sol.lines.flatMap((l) => [l.a, l.b]), ...(sol.marks ?? []).map((m) => m.p)]);
+  }
+
+  /** gesegelte Strecke im Tiefen mit zwei Peilungen (Anfang, Ende), deren Standlinien sich gut schneiden */
+  private runningSetup(): Running {
+    this.fixSetup(1);
+    const P = this.h.proj;
+    const cut = (a: number, b: number) => { const x = Math.abs(adiff(a, b)); return x > 90 ? 180 - x : x; };
+    for (let tries = 0; tries < 5000; tries++) {
+      const r = this.route();
+      const nm = r1(Math.min(r.nm, rnd(1.5, 3.5)));
+      const s0 = r.a, s1 = add(s0, this.mmVec(Math.round(r.course), nm, s0));
+      const at = (p: V) => this.peilObjs!.map((o) => ({ ...o, brg: rhumb(P, p[0], p[1], o.p[0], o.p[1]).course, nm: rhumb(P, p[0], p[1], o.p[0], o.p[1]).nm }));
+      const a0 = at(s0), a1 = at(s1);
+      const cand = a0.map((o, i) => ({ o0: o, o1: a1[i] })).filter(({ o0, o1 }) => o0.nm >= 0.8 && o0.nm <= 5 && o1.nm >= 0.8 && o1.nm <= 5).sort(() => Math.random() - 0.5);
+      if (!cand.length) continue;
+      const course = Math.round(r.course) % 360;
+      // dasselbe Objekt, wenn die Peilung genug wandert; sonst zwei Objekte
+      const same = cand.find(({ o0, o1 }) => cut(o0.brg, o1.brg) >= 35);
+      if (same && Math.random() < 0.6) return { s0, s1, course, nm, o1: same.o0, o2: same.o1, same: true };
+      for (const x of cand) for (const y of cand) {
+        if (x === y || cut(x.o0.brg, y.o1.brg) < 45 || Math.hypot(x.o0.p[0] - y.o0.p[0], x.o0.p[1] - y.o0.p[1]) < P.mmPerNm(s0[1]) * 0.4) continue;
+        return { s0, s1, course, nm, o1: x.o0, o2: y.o1, same: false };
+      }
+    }
+    throw new Error('keine Versegelungspeilung gefunden');
   }
 
   /** Standlinien und Ort der Lösung */
