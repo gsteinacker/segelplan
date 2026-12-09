@@ -107,6 +107,7 @@ const toern = new Toern({
   focus: (pts) => focusOn(pts),
   pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setToern(false),
+  setNight: (on) => viewport.classList.toggle('night', on),
   openBook: (id) => setBook(true, id),
 });
 world.append(chart.root, lessons.layer, toern.layer, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);

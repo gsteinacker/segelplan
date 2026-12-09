@@ -2,7 +2,7 @@
 // (nicht gerundeten) Ablenkung, Abdrift und einem Strom, der von der Vorhersage abweicht. Navigiert wird wie an Bord:
 // Kurs anlegen, Zeit vergehen lassen, peilen, koppeln, Orte eintragen. Die Nachbesprechung zeigt den wahren Track.
 
-import { fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type DepthGrid, type Mark, type Projection } from './chart';
+import { colAbbr, fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type DepthGrid, type Mark, type Projection } from './chart';
 import { spriteSvg } from './tools';
 import { el } from '../ui/controls';
 import { adiff, devCurve, fmtCourse, fmtKn, fmtNm, fmtTime, mwFor, norm, parseCourse, variationIn, windName } from './course';
@@ -93,6 +93,30 @@ class Router {
   }
 }
 
+// ── Feuer bei Nacht ───────────────────────────────────────────────────
+const COLOUR_DE: Record<string, string> = { W: 'weiß', R: 'rot', G: 'grün', Y: 'gelb', Bu: 'blau', Vi: 'violett', Or: 'orange' };
+const CHAR_DE: Record<string, string> = { F: 'Festfeuer', Fl: 'Blitz', LFl: 'langer Blitz', Oc: 'unterbrochen', Iso: 'Gleichtakt', Q: 'Funkel', VQ: 'schnelles Funkel', Mo: 'Morse', Al: 'Wechsel' };
+const inSector = (b: number, a: number, e: number) => (a <= e ? b >= a && b <= e : b >= a || b <= e);
+/** Was man vom Feuer m aus der Peilung b (Boot → Feuer) in d sm sieht: Farbe und Kennung – oder null */
+function seenLight(m: Mark, b: number, d: number): { colour: string; text: string; range: number } | null {
+  const l = m.light;
+  if (!l) return null;
+  const sectors = (l.sectors ?? []).filter((x) => x.start !== undefined && x.end !== undefined);
+  let colour = (l.colour ?? 'white').split(';')[0], range = l.range;
+  if (sectors.length) {
+    const sc = sectors.find((x) => inSector(b, x.start!, x.end!));
+    if (!sc) return null; // dunkler Bereich
+    colour = (sc.colour ?? colour).split(';')[0];
+    range = sc.range ?? range;
+  }
+  range ??= m.type === 'light_major' ? 15 : m.type.startsWith('buoy') ? 2 : 4;
+  if (d > range) return null;
+  const c = colAbbr(colour) || 'W';
+  const char = l.char ?? 'F', grp = l.group ? `(${l.group})` : '';
+  const text = `${COLOUR_DE[c] ?? colour}, ${CHAR_DE[char] ?? char}${grp}${l.period ? ` alle ${String(l.period).replace('.', ',')} s` : ''} – ${char}${grp}.${c}${l.period ? `.${String(l.period).replace('.', ',')}s` : ''}`;
+  return { colour: c, text, range };
+}
+
 const BFT = [{ bft: 3, txt: 'schwach' }, { bft: 4, txt: 'mäßig' }, { bft: 5, txt: 'frisch' }];
 
 interface Point { p: V; name: string; harbour: string }
@@ -106,6 +130,9 @@ interface Trip {
   near: Map<Mark, { d: number; t: number; p: V; side: string }>; passed: Set<Mark>;
   over: null | 'ziel' | 'grund' | 'rand' | 'ende';
   maxDev: number;
+  night: boolean;
+  /** zuletzt vom Ausguck gemeldete Feuer (nachts) und alle bisher gesichteten */
+  lights: { no: number; m: Mark; p: V; text: string }[]; sighted: Map<number, Mark>; lightNo: number;
 }
 
 export interface ToernHost {
@@ -115,6 +142,8 @@ export interface ToernHost {
   pick(cb: (p: V) => void, onCancel?: () => void): void;
   onClose(): void;
   openBook(id: string): void;
+  /** Kartentisch bei Nacht (Rotlicht) */
+  setNight(on: boolean): void;
 }
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -138,6 +167,9 @@ export class Toern {
   private controls: HTMLElement;
   private mgkIn: HTMLInputElement;
   private year = new Date().getFullYear();
+  private nightNext = false;
+  private nightBtn: HTMLButtonElement;
+  private lightRow = el('div', { class: 't-row t-lights' });
 
   constructor(private h: ToernHost) {
     this.layer = spriteSvg('toern', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
@@ -154,18 +186,19 @@ export class Toern {
         btn('📍 Ort eintragen', 'chip', () => this.plot(), 'Dann deinen Ort in die Karte setzen'),
         btn('👀 Ausguck', 'chip', () => this.lookout(), 'Welche Tonnen sind in der Nähe zu sehen? (Seitenpeilung und geschätzter Abstand)'),
         btn('📚 Ablenkung', 'chip', () => h.openBook('abl'), 'Ablenkungstabelle aus dem Bücherschapp')));
+    this.nightBtn = btn('🌙 nachts', 'chip', () => { this.nightNext = !this.nightNext; this.nightBtn.classList.toggle('on', this.nightNext); }, 'Der nächste Törn findet nachts statt: nur Feuer sind zu sehen');
     this.panel = el('div', { class: 'panel lesson-panel toern-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Törn'), close),
-      this.brief, this.status, this.controls, this.msg,
+      this.brief, this.status, this.controls, this.lightRow, this.msg,
       el('div', { class: 'l-head' }, 'Logbuch'),
       el('div', { class: 't-logwrap' }, el('table', { class: 't-log' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Zeit'), el('th', {}, 'Logge'), el('th', {}, 'Eintrag'))), this.logBody)),
-      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip())),
+      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip()), this.nightBtn),
       this.debrief);
   }
 
-  start() { if (!this.trip) this.newTrip(); else { this.draw(); this.h.focus(this.focusPts()); } }
-  hide() { this.layer.replaceChildren(); }
+  start() { if (!this.trip) this.newTrip(); else { this.draw(); this.h.setNight(this.trip.night); this.h.focus(this.focusPts()); } }
+  hide() { this.layer.replaceChildren(); this.h.setNight(false); }
 
   // ── Törn anlegen ──
   /** Ansteuerungspunkt je Hafen: nächster Punkt mit mindestens 5 m Wasser und 3,5 m im Umkreis von 0,2 sm */
@@ -204,16 +237,20 @@ export class Toern {
     const w = pick(BFT), wind = { from: rint(0, 15) * 22.5, bft: w.bft, txt: w.txt };
     const forecast = { set: rint(0, 23) * 15, rate: pick([0.5, 0.5, 1, 1, 1.5]) };
     const current = { set: norm(forecast.set + rnd(-25, 25)), rate: Math.max(0.2, forecast.rate * rnd(0.6, 1.5)) };
-    const start = rint(8 * 4, 10 * 4) * 15;
+    const night = this.nightNext;
+    const start = night ? rint(21 * 4, 23 * 4) * 15 : rint(8 * 4, 10 * 4) * 15;
     this.trip = {
       from: a, to: b, route, date: new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), start,
       wind, leeway: w.bft + 1, fdw: pick([5, 5.5, 6]), forecast, current,
       t: start, log: Math.round(rnd(800, 4000) * 10) / 10, pos: a.p, mgk: null,
       track: [{ t: start, p: a.p }], entries: [], near: new Map(), passed: new Set(), over: null, maxDev: 0,
+      night, lights: [], sighted: new Map(), lightNo: 0,
     };
     this.addEntry('start', `Ausgelaufen aus ${a.harbour}, jetzt am ${a.name}. Ziel: ${b.name}.`, { pos: a.p, truth: a.p });
     this.mgkIn.value = '';
     this.debrief.replaceChildren();
+    this.lightRow.replaceChildren();
+    this.h.setNight(night);
     this.renderBrief();
     this.renderStatus();
     this.say('Plane zuerst mit Bleistift und Kursdreieck – dann den ersten Kurs anlegen.', '');
@@ -225,14 +262,15 @@ export class Toern {
     const T = this.trip!;
     const leeTxt = `bei halbem Wind etwa ${T.leeway}°, hoch am Wind etwas mehr, vor dem Wind keine`;
     this.brief.replaceChildren(el('details', { class: 'l-intro t-briefing', open: '' },
-      el('summary', {}, `${T.from.harbour} → ${T.to.harbour}`),
+      el('summary', {}, `${T.night ? '🌙 ' : ''}${T.from.harbour} → ${T.to.harbour}`),
       el('div', { class: 'l-given-text' },
         el('p', {}, `${T.date}, ${fmtTime(T.start)} Uhr: Du bist aus ${T.from.harbour} ausgelaufen und stehst am ${T.from.name}.`),
         el('p', {}, `Ziel: ${T.to.name}.`),
         el('p', {}, `Boot: Tiefgang ${kn1(DRAFT)} m, unter Segeln und Maschine ${kn1(T.fdw)} kn durchs Wasser. Abdrift ${leeTxt}.`),
         el('p', {}, `Wetterbericht: Wind ${windName(T.wind.from)} ${T.wind.bft} Bft (${T.wind.txt}).`),
         el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),
-        el('p', {}, 'Kompass: Ablenkungstabelle im Bücherschapp. Peilungen mit dem Handpeilkompass (ohne Ablenkung).')),
+        el('p', {}, 'Kompass: Ablenkungstabelle im Bücherschapp. Peilungen mit dem Handpeilkompass (ohne Ablenkung).'),
+        T.night ? el('p', {}, 'Nachtfahrt: Zu sehen sind nur Feuer. Der Ausguck meldet sie mit Farbe und Kennung – welches Feuer es ist, findest du mit Karte und Leuchtfeuerverzeichnis (L) heraus. Unbeleuchtete Tonnen sieht niemand.') : null),
       el('p', { class: 't-howto' }, 'So geht es: Route planen (Bleistift, Kursdreieck), Kurse beschicken und als MgK anlegen, Zeit vergehen lassen. Unterwegs koppeln, peilen und deinen Ort eintragen – das Boot fährt verdeckt mit dem echten Strom. Passierte Tonnen meldet der Ausguck. Am Ziel (oder bei „Törn beenden“) zeigt die Nachbesprechung, wo du wirklich warst.')));
   }
 
@@ -280,7 +318,7 @@ export class Toern {
     if (!T || T.over) return;
     if (T.mgk === null) { this.say('Erst einen Kurs anlegen (MgK).', 'warn'); this.mgkIn.focus(); return; }
     const P = this.h.proj, D = this.h.depth, [s0, w0, n0, e0] = this.h.data.bbox;
-    const buoys = this.h.data.marks.filter((m) => m.type.startsWith('buoy') && markName(m));
+    const buoys = this.h.data.marks.filter((m) => m.type.startsWith('buoy') && markName(m) && (!T.night || m.light));
     const step = 1 / 6, n = Math.round(dt / step);
     for (let i = 0; i < n && !T.over; i++) {
       const head = norm(T.mgk + devCurve(T.mgk) + variationIn(this.h.meta, this.year));
@@ -326,6 +364,7 @@ export class Toern {
   private bearing() {
     const T = this.trip;
     if (!T || T.over) return;
+    if (T.night) { this.say('Nachts erst den Ausguck fragen – dann die gemeldeten Feuer (L1 …) peilen.', 'warn'); return; }
     this.say('Peilobjekt in der Karte anklicken (Leuchtturm, Kirche, Windrad, Tonne …).', '');
     this.h.pick((q) => {
       const P = this.h.proj, tol = 4; // mm in der Karte
@@ -349,6 +388,7 @@ export class Toern {
     if (!T || T.over) return;
     const P = this.h.proj;
     const head = norm((T.mgk ?? 0) + devCurve(T.mgk ?? 0) + variationIn(this.h.meta, this.year));
+    if (T.night) return this.nightLookout(head);
     const seen = this.h.data.marks.filter((m) => m.type.startsWith('buoy') && markName(m))
       .map((m) => { const p: V = [P.x(m.lon), P.y(m.lat)]; return { m, p, r: rhumb(P, T.pos[0], T.pos[1], p[0], p[1]) }; })
       .filter((x) => x.r.nm <= 1).sort((a, b) => a.r.nm - b.r.nm).slice(0, 4);
@@ -361,6 +401,43 @@ export class Toern {
     this.addEntry('info', `Ausguck${T.mgk === null ? '' : ` (Bug liegt an MgK ${fmtCourse(T.mgk)})`}: ${parts.map((x) => x.text).join(' · ')}`, { seen: parts.map((x) => x.p) });
     this.say('Der Ausguck nennt Seitenpeilungen (vom Bug aus) und geschätzte Abstände – die Tonnen sind in der Karte markiert.', '');
     this.draw();
+  }
+
+  /** Nachts: sichtbare Feuer mit Farbe, Kennung und Seitenpeilung – ohne Namen; peilbar über L1 … */
+  private nightLookout(head: number) {
+    const T = this.trip!, P = this.h.proj;
+    const vis = this.h.data.marks.filter((m) => m.light).map((m) => {
+      const p: V = [P.x(m.lon), P.y(m.lat)], r = rhumb(P, T.pos[0], T.pos[1], p[0], p[1]);
+      return { m, p, r, seen: seenLight(m, r.course, r.nm) };
+    }).filter((x) => x.seen && x.r.nm > 0.05)
+      // auffällige Feuer zuerst: Abstand im Verhältnis zur Tragweite
+      .sort((a, b) => a.r.nm / a.seen!.range - b.r.nm / b.seen!.range).slice(0, 6);
+    if (!vis.length) { this.addEntry('info', 'Ausguck: kein Feuer in Sicht.'); this.say('Kein Feuer in Sicht.', ''); this.lightRow.replaceChildren(); return; }
+    T.lights = vis.map((x) => {
+      const known = [...T.sighted].find(([, m]) => m === x.m);
+      const no = known ? known[0] : ++T.lightNo;
+      T.sighted.set(no, x.m);
+      return { no, m: x.m, p: x.p, text: x.seen!.text };
+    });
+    const rel = (x: (typeof vis)[number]) => { const r = Math.round(adiff(x.r.course, head) / 10) * 10; return r === 0 ? 'recht voraus' : Math.abs(r) === 180 ? 'recht achteraus' : `${Math.abs(r)}° an ${r < 0 ? 'Backbord' : 'Steuerbord'}`; };
+    this.addEntry('info', `Ausguck${T.mgk === null ? '' : ` (Bug liegt an MgK ${fmtCourse(T.mgk)})`}: ${vis.map((x, i) => `L${T.lights[i].no} ${T.lights[i].text}, ${rel(x)}`).join(' · ')}`);
+    this.lightRow.replaceChildren(el('label', {}, 'Feuer peilen'), ...T.lights.map((l) => {
+      const b = el('button', { type: 'button', class: 'chip', title: l.text }, `🔭 L${l.no}`);
+      b.addEventListener('click', () => this.bearLight(l.no));
+      return b;
+    }));
+    this.say('Feuer bestimmen: Kennung im Leuchtfeuerverzeichnis (L) und in der Karte suchen. Peilen mit „🔭 L…“.', '');
+  }
+
+  private bearLight(no: number) {
+    const T = this.trip;
+    if (!T || T.over) return;
+    const P = this.h.proj, m = T.sighted.get(no)!, p: V = [P.x(m.lon), P.y(m.lat)], r = rhumb(P, T.pos[0], T.pos[1], p[0], p[1]);
+    const seen = seenLight(m, r.course, r.nm);
+    if (!seen) { this.say(`L${no} ist nicht mehr zu sehen.`, 'warn'); return; }
+    const mwP = Math.round(norm(r.course - variationIn(this.h.meta, this.year) + rnd(-1, 1))) % 360;
+    this.addEntry('peil', `Peilung L${no} (${seen.text.split(' – ')[1]}): ${fmtCourse(mwP)} (Handpeilkompass)`, { obj: p, truth: T.pos });
+    this.say(`L${no} peilt ${fmtCourse(mwP)} missweisend.`, '');
   }
 
   private plot() {
@@ -380,6 +457,7 @@ export class Toern {
     const T = this.trip!;
     if (T.over) return;
     T.over = how;
+    this.lightRow.replaceChildren();
     const P = this.h.proj, nm = (a: V, b: V) => rhumb(P, a[0], a[1], b[0], b[1]).nm;
     const orte = T.entries.filter((e) => e.kind === 'ort');
     const errs = orte.map((e) => ({ e, d: nm(e.pos!, e.truth!) }));
@@ -409,6 +487,8 @@ export class Toern {
         el('div', {}, 'größte Abweichung', el('b', {}, worst ? fmtNm(worst.d) : '—'))),
       el('p', {}, `Der Strom setzte tatsächlich ${fmtCourse(T.current.set)} mit ${fmtKn(T.current.rate)} (Vorhersage ${fmtCourse(T.forecast.set)}, ${kn1(T.forecast.rate)} kn). Missweisung ${this.year}: ${fmtCourse(mwFor(this.h.meta, this.year)).replace(/^0+/, '')} E gerundet.`),
       el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x))),
+      ...(T.night && T.sighted.size ? [el('div', { class: 'l-head' }, 'Gesichtete Feuer'), el('ul', { class: 't-tips' },
+        ...[...T.sighted].map(([no, m]) => el('li', {}, `L${no}: ${peilName(m) ?? markName(m)?.split(' auf ')[0] ?? 'Feuer'}${m.name && !(peilName(m) ?? '').includes(m.name) ? ` (${m.name})` : ''} – ${fmtLat(m.lat)}, ${fmtLon(m.lon)}`)))] : []),
       el('p', { class: 't-legend' }, 'In der Karte: rot der wahre Track (Punkte zur vollen Stunde), blau deine Orte – die dünnen roten Linien verbinden sie mit dem wahren Ort zur selben Zeit. Grün gestrichelt: ein Vorschlag für eine sichere Route (mindestens 3 m Wasser mit etwas Abstand zum Flachen).'));
     this.renderStatus();
     this.draw();
@@ -434,7 +514,7 @@ export class Toern {
       this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), label(pt.p, txt, MAG, -3.8));
     }
     // gepeilte Objekte
-    for (const e of T.entries) if (e.kind === 'peil' && e.obj) this.layer.append(s('circle', { cx: e.obj[0], cy: e.obj[1], r: 1.8, fill: 'none', stroke: BLUE, 'stroke-width': 0.35, 'stroke-dasharray': '0.8 0.6' }));
+    for (const e of T.entries) if (e.kind === 'peil' && e.obj && (!T.night || T.over)) this.layer.append(s('circle', { cx: e.obj[0], cy: e.obj[1], r: 1.8, fill: 'none', stroke: BLUE, 'stroke-width': 0.35, 'stroke-dasharray': '0.8 0.6' }));
     // zuletzt vom Ausguck gemeldete Tonnen
     const look = [...T.entries].reverse().find((e) => e.seen);
     look?.seen!.forEach((q, i) => this.layer.append(s('circle', { cx: q[0], cy: q[1], r: 2.2, fill: 'none', stroke: '#b26b00', 'stroke-width': 0.4 }), label(q, `T${i + 1}`, '#b26b00', -2.6)));

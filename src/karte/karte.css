@@ -230,3 +230,9 @@ table.lights .rem { font-size: 11px; }
 .t-tips li { margin: 3px 0; }
 .t-legend { color: var(--muted); font-size: 11.5px; }
 .t-row .chip.primary:disabled { background: rgba(255,255,255,0.08); color: var(--muted); box-shadow: none; }
+/* Nachtfahrt: Rotlicht am Kartentisch */
+#viewport.night { background: #140506; }
+#viewport.night .chart { filter: sepia(0.4) saturate(1.35) hue-rotate(-22deg) brightness(0.8) contrast(1.12); }
+#viewport.night .tool { filter: brightness(0.7) sepia(0.4) hue-rotate(-25deg); }
+.toern-panel .chip.on { background: rgba(124,140,255,0.25); border-color: #8f9cff; }
+.t-lights:empty { display: none; }
