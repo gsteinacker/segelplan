@@ -10,7 +10,9 @@ import { ablAt, adiff, devCurve, fmtCourse, fmtKn, fmtNm, fmtSigned, fmtTime, ho
 import { DRAFT, markName, peilName, posSymbol, POS_COLOUR, type Sym } from './lessons';
 import { FAIRWAY_DEPTH, Fairways, flowAxis } from './revier';
 import { Panorama } from './panorama';
-import { revier } from './reviere';
+import { revier, type Einstieg } from './reviere';
+import { heightAt, isSummerTime, streamAt, windSetup } from '../physics/tide';
+import { checkTss } from './vtg';
 
 type V = [number, number];
 
@@ -123,7 +125,8 @@ function seenLight(m: Mark, b: number, d: number): { colour: string; text: strin
 
 const BFT = [{ bft: 3, txt: 'schwach' }, { bft: 4, txt: 'mäßig' }, { bft: 5, txt: 'frisch' }];
 
-interface Point { p: V; name: string; harbour: string }
+/** Start- oder Zielpunkt: vor einem Hafen oder ein Einstieg von See (see) */
+interface Point { p: V; name: string; harbour: string; see?: Einstieg }
 /** Meldung des Ausgucks als Standlinie: Objekt, rechtweisende Peilung vom Boot zum Objekt (gerundet), geschätzter Abstand (sm) */
 interface Sight { obj: V; rw: number; nm: number; label: string }
 /** Diagnose eines angelegten Kurses gegen den eingetragenen Plan (rwK, KdW oder KüG aus der Karte) */
@@ -152,6 +155,8 @@ interface Trip {
   sound: number[];
   /** Minuten nach Kompasskurs gesteuert (nur dafür gelten die Koppel-Hinweise der Nachbesprechung) */
   mgkMin: number;
+  /** Gezeitenrevier: Mitternacht Bordzeit (ms UTC), Sommerzeit, Windstau (Vorhersage, tatsächlich, m) und Fehler der Stromvorhersage */
+  tide: { day0: number; summer: boolean; setupFc: number; setup: number; rateErr: number; setErr: number } | null;
 }
 export type Sicht = 'tag' | 'nacht' | 'nebel';
 
@@ -318,15 +323,35 @@ export class Toern {
       const hp: V = [P.x(hb.lon), P.y(hb.lat)], mm = P.mmPerNm(hp[1]);
       const deep = (q: V) => D.at(P.lon(q[0]), P.lat(q[1]));
       // erst freies Wasser (5 m, 3,5 m im Umkreis von 0,2 sm), sonst in der Rinne (4 m, 3,5 m im Umkreis von 0,05 sm)
-      for (const [d0, ring] of [[5, [0.1, 0.2]], [4, [0.03, 0.05]]] as const) for (let r = 0.3; r <= (hb.near ?? 3); r += 0.1) for (let a = 0; a < 360; a += 10) {
+      // im Watt (Gezeitenrevier) zuletzt auch ein Priel, der bei Niedrigwasser fast trockenfällt – dort läuft man mit der Tide ein
+      const tiers: [number, number[], number][] = [[5, [0.1, 0.2], 3.5], [4, [0.03, 0.05], 3.5], ...(revier.gezeiten ? [[1, [0.03], 0] as [number, number[], number]] : [])];
+      for (const [d0, ring, rmin] of tiers) for (let r = 0.3; r <= (hb.near ?? 3); r += 0.1) for (let a = 0; a < 360; a += 10) {
         const q: V = [hp[0] + Math.sin((a * Math.PI) / 180) * r * mm, hp[1] - Math.cos((a * Math.PI) / 180) * r * mm];
         if (!(deep(q) >= d0)) continue;
         let clear = true;
-        for (const rr of ring) for (let b = 0; b < 360 && clear; b += 30) if (!(deep([q[0] + Math.sin((b * Math.PI) / 180) * rr * mm, q[1] - Math.cos((b * Math.PI) / 180) * rr * mm]) >= 3.5)) clear = false;
+        for (const rr of ring) for (let b = 0; b < 360 && clear; b += 30) if (!(deep([q[0] + Math.sin((b * Math.PI) / 180) * rr * mm, q[1] - Math.cos((b * Math.PI) / 180) * rr * mm]) >= rmin)) clear = false;
         if (clear) return [{ p: q, name: `Ansteuerungspunkt ${hb.name} (${fmtLat(P.lat(q[1]))}, ${fmtLon(P.lon(q[0]))})`, harbour: hb.name }];
       }
       return [];
     });
+    // Einstiege von See: nächster Punkt mit mindestens 10 m Wasser; im Verkehrstrennungsgebiet auf der Mittellinie des Einbahnwegs
+    for (const e of revier.einstiege ?? []) {
+      let q: V = [P.x(e.lon), P.y(e.lat)];
+      if (e.lane !== undefined) {
+        const lanes = (this.h.data.tss ?? []).filter((t) => t.type === 'lane' && t.orient !== undefined && Math.abs(adiff(t.orient, e.lane!)) < 30);
+        let best = Infinity;
+        for (const t of lanes) for (let i = 0; i < t.pts.length; i += 2) {
+          const c: V = [P.x(t.pts[i]), P.y(t.pts[i + 1])], d = Math.hypot(c[0] - q[0], c[1] - q[1]);
+          if (c[0] > 3 && c[1] > 3 && c[0] < P.width - 3 && c[1] < P.height - 3 && d < best) { best = d; q = c; }
+        }
+      }
+      const mm = P.mmPerNm(q[1]);
+      search: for (let r = 0; r <= 5; r += 0.2) for (let a = 0; a < 360; a += 15) {
+        const c: V = [q[0] + Math.sin((a * Math.PI) / 180) * r * mm, q[1] - Math.cos((a * Math.PI) / 180) * r * mm];
+        if (D.at(P.lon(c[0]), P.lat(c[1])) >= 10) { q = c; break search; }
+      }
+      this.approaches.push({ p: q, name: `${e.name} (${fmtLat(P.lat(q[1]))}, ${fmtLon(P.lon(q[0]))})`, harbour: e.name, see: e });
+    }
     return this.approaches;
   }
 
@@ -337,19 +362,21 @@ export class Toern {
     // Wasserstand der westlichen Ostsee: Westwind drückt Wasser hinaus (niedrig), Ostwind hinein (hoch)
     let levelFc = pick([-0.6, -0.4, -0.3, -0.2, 0, 0, 0.2, 0.3, 0.5]);
     let chosen: { a: Point; b: Point; route: V[]; minDepth: number } | null = null;
-    for (const lv of [levelFc, 0, 0.3]) {
-      const minDepth = Math.max(3, Math.ceil((draft + 1 - lv) * 2) / 2);
+    // Gezeitenrevier: die Route darf bei Kartennull flacher sein – dann ist die Tide einzuplanen (siehe Startzeit)
+    for (const lv of revier.gezeiten ? [0, 1.5, 2.5].sort(() => Math.random() - 0.5) : [levelFc, 0, 0.3]) {
+      const minDepth = revier.gezeiten ? Math.max(1, Math.ceil((draft + 1 - lv) * 2) / 2) : Math.max(3, Math.ceil((draft + 1 - lv) * 2) / 2);
       let R = this.routers.get(minDepth);
       if (!R) { R = new Router(P, this.h.depth, this.h.data.bbox, minDepth); this.routers.set(minDepth, R); }
-      const pairs = ap.flatMap((a) => ap.filter((b) => b !== a).map((b) => ({ a, b }))).sort(() => Math.random() - 0.5);
+      // von See nach See ist kein Törn
+      const pairs = ap.flatMap((a) => ap.filter((b) => b !== a && !(a.see && b.see)).map((b) => ({ a, b }))).sort(() => Math.random() - 0.5);
       for (const { a, b } of pairs) {
         const key = `${a.harbour}>${b.harbour}@${minDepth}`;
         const near = (h: string) => { const n = HARBOURS.find((x) => x.name === h)?.near; return n ? n * 3 * P.mmPerNm(a.p[1]) : undefined; };
         if (!this.routes.has(key)) this.routes.set(key, R.path(a.p, b.p, near(a.harbour), near(b.harbour)));
         const r = this.routes.get(key);
-        if (r && len(r) >= 5 && len(r) <= 21) { chosen = { a, b, route: r, minDepth }; break; }
+        if (r && len(r) >= revier.toernNm[0] && len(r) <= revier.toernNm[1]) { chosen = { a, b, route: r, minDepth }; break; }
       }
-      if (chosen) { levelFc = lv; break; }
+      if (chosen) { if (!revier.gezeiten) levelFc = lv; break; }
     }
     if (!chosen) throw new Error('kein fahrbarer Törn');
     const { a, b, route, minDepth } = chosen;
@@ -362,19 +389,35 @@ export class Toern {
     const night = this.weatherNext === 'nacht';
     // Nebel: Sichtweite 150–400 m (Modell; bei unter 1000 m spricht der Seewetterbericht von Nebel)
     const fog = this.weatherNext === 'nebel' ? rint(3, 8) * 50 : null;
-    const start = night ? rint(21 * 4, 23 * 4) * 15 : rint(8 * 4, 10 * 4) * 15;
+    let start = night ? rint(21 * 4, 23 * 4) * 15 : rint(8 * 4, 10 * 4) * 15;
+    let tide: Trip['tide'] = null, dateTxt = new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (revier.gezeiten) {
+      // Gezeitenrevier: ein Tag der Segelsaison (Mai bis September), Bordzeit MESZ; Windstau nach dem Wind (Modell)
+      const y = new Date().getFullYear(), day = Date.UTC(y, 4, 1) + rint(0, 152) * 86400e3;
+      const summer = isSummerTime(day + 12 * 3600e3), day0 = day - (summer ? 2 : 1) * 3600e3;
+      const setupFc = Math.round(windSetup(wind.from, wind.bft) * 10) / 10;
+      tide = { day0, summer, setupFc, setup: setupFc + rnd(-0.1, 0.1), rateErr: rnd(0.8, 1.2), setErr: rnd(-10, 10) };
+      dateTxt = new Date(day).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      // flache Route: so ablaufen, dass die Flachs rund um Hochwasser passiert werden – frühestens 2 h vor dem HW am Ziel …
+      if (minDepth < draft + 1) {
+        const lon = P.lon(b.p[0]), lat = P.lat(b.p[1]), dur = (len(route) / ((boat.fdw[0] + boat.fdw[2]) / 2)) * 60;
+        let best = start, bh = -1;
+        for (let m = (night ? 18 : 6) * 60; m <= (night ? 23 : 13) * 60; m += 15) { const h = heightAt(lon, lat, day0 + (m + dur) * 60e3); if (h > bh) { bh = h; best = m; } }
+        start = Math.max(night ? start : 6 * 60, best - rint(4, 8) * 15);
+      }
+    }
     this.logBody.replaceChildren();   // neues Logbuch für den neuen Törn
     this.trip = {
-      from: a, to: b, route, date: new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), start,
+      from: a, to: b, route, date: dateTxt, start,
       wind, leeway: w.bft + 1, fdw: pick([...boat.fdw]), forecast, current,
       t: start, log: Math.round(rnd(2, 40) * 10) / 10, pos: a.p, mgk: null,
       track: [{ t: start, p: a.p }], entries: [], near: new Map(), passed: new Set(), over: null, maxDev: 0,
       night, lights: [], sighted: new Map(), lightNo: 0,
       boat: boat.name, draft, levelFc, level, minDepth, ukcWarned: false,
-      fog, steer: null, head: 0, sound: [], mgkMin: 0,
+      fog, steer: null, head: 0, sound: [], mgkMin: 0, tide,
     };
     this.trip.sound.push(this.waterAt(a.p));
-    this.addEntry('start', `Ausgelaufen aus ${a.harbour}, jetzt am ${a.name}. Ziel: ${b.name}.`, { pos: a.p, truth: a.p });
+    this.addEntry('start', a.see ? `Von See: ${a.name}. Ziel: ${b.name}.` : `Ausgelaufen aus ${a.harbour}, jetzt am ${a.name}. Ziel: ${b.name}.`, { pos: a.p, truth: a.p });
     this.mgkIn.value = '';
     this.pano.close();
     this.debrief.replaceChildren();
@@ -396,12 +439,12 @@ export class Toern {
     this.brief.replaceChildren(el('details', { class: 'l-intro t-briefing', open: '' },
       el('summary', {}, `${T.night ? '🌙 ' : T.fog ? '🌫️ ' : ''}${T.from.harbour} → ${T.to.harbour}`),
       el('div', { class: 'l-given-text' },
-        el('p', {}, `${T.date}, ${fmtTime(T.start)} Uhr: Du bist aus ${T.from.harbour} ausgelaufen und stehst am ${T.from.name}.`),
-        el('p', {}, `Ziel: ${T.to.name}.`),
+        el('p', {}, T.from.see ? `${T.date}, ${fmtTime(T.start)} Uhr${this.zone()}: ${T.from.see.von} Position: ${T.from.name}.` : `${T.date}, ${fmtTime(T.start)} Uhr${this.zone()}: Du bist aus ${T.from.harbour} ausgelaufen und stehst am ${T.from.name}.`),
+        el('p', {}, T.to.see ? `Ziel: ${T.to.name}. ${T.to.see.nach}` : `Ziel: ${T.to.name}.`),
         el('p', {}, `Boot: ${T.boat}, Tiefgang ${kn1(T.draft)} m, unter Segeln und Maschine ${kn1(T.fdw)} kn durchs Wasser. Abdrift ${leeTxt}. Das Echolot im Cockpit zeigt die Wassertiefe; unter ${kn1(T.draft + 0.5)} m gibt es Alarm.`),
-        el('p', {}, `Wasserstand: ${T.levelFc === 0 ? 'etwa normal (Kartennull)' : `${T.levelFc > 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm gegenüber Kartennull ${T.levelFc < 0 ? '– der Westwind der letzten Tage hat Wasser aus der Ostsee gedrückt' : '– nach Ostwind ist mehr Wasser in der westlichen Ostsee'}`}. Die Karte zeigt Tiefen bei Kartennull.`),
+        T.tide ? el('p', {}, `Gezeiten: Hoch- und Niedrigwasser findest du im Gezeitenkalender (Helgoland, Zeiten in MEZ) und mit den Gezeitenunterschieden; den Strom im Stromatlas – alles im Bücherschapp. Die Karte zeigt Tiefen unter Seekartennull, grüne Flächen fallen trocken. Wasserstandsvorhersage: ${Math.abs(T.tide.setupFc) < 0.05 ? 'Wasserstand wie vorausberechnet' : `etwa ${Math.round(Math.abs(T.tide.setupFc) * 100)} cm ${T.tide.setupFc > 0 ? 'höher' : 'niedriger'} als vorausberechnet (${T.tide.setupFc > 0 ? 'Wind von See staut Wasser in die Deutsche Bucht' : 'ablandiger Wind drückt Wasser hinaus'})`}.`) : el('p', {}, `Wasserstand: ${T.levelFc === 0 ? 'etwa normal (Kartennull)' : `${T.levelFc > 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm gegenüber Kartennull ${T.levelFc < 0 ? '– der Westwind der letzten Tage hat Wasser aus der Ostsee gedrückt' : '– nach Ostwind ist mehr Wasser in der westlichen Ostsee'}`}. Die Karte zeigt Tiefen bei Kartennull.`),
         el('p', {}, `Wetterbericht: Wind ${windName(T.wind.from)} ${T.wind.bft} Bft (${T.wind.txt}).`),
-        el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),
+        T.tide ? null : el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),
         el('p', {}, 'Kompass: Ablenkungstabelle im Bücherschapp. Peilungen mit dem Handpeilkompass (ohne Ablenkung).'),
         T.fog ? el('p', {}, `Nebel: Sicht etwa ${T.fog} m. Was weiter weg ist, sieht niemand – Tonnen tauchen erst kurz vorher auf. Nach Kompass steuern, koppeln und mit dem Echolot die Tiefenlinien der Karte prüfen.`) : null,
         T.night ? el('p', {}, 'Nachtfahrt: Zu sehen sind nur Feuer. Der Ausguck meldet Farbe und Richtung; den Takt beobachtest du selbst im Rundumblick und stoppst die Wiederkehr – welches Feuer es ist, findest du mit Karte und Leuchtfeuerverzeichnis (L) heraus. Unbeleuchtete Tonnen sieht niemand.') : null),
@@ -421,6 +464,7 @@ export class Toern {
   /** Kartentiefe am Ort; im betonnten Fahrwasser mindestens dessen Solltiefe (das Raster ist für schmale Rinnen zu grob) */
   private chartDepth(p: V): number {
     const P = this.h.proj, d = this.h.depth.at(P.lon(p[0]), P.lat(p[1]));
+    if (revier.gezeiten) return Number.isFinite(d) ? d : 0;   // Tiefen unter SKN, negativ = trockenfallend
     if (!(d >= FAIRWAY_DEPTH)) {
       this.fair ??= new Fairways(this.h.data.marks, P, (q) => this.h.onLand(P.lon(q[0]), P.lat(q[1])));
       if (this.fair.inside(p)) return FAIRWAY_DEPTH;
@@ -428,7 +472,23 @@ export class Toern {
     return d > 0 ? d : 0;
   }
   /** Wassertiefe am Ort (Kartentiefe + Wasserstand) */
-  private waterAt(p: V): number { return this.chartDepth(p) + this.trip!.level; }
+  private waterAt(p: V): number {
+    const T = this.trip!;
+    if (!T.tide) return this.chartDepth(p) + T.level;
+    const P = this.h.proj;
+    return this.chartDepth(p) + heightAt(P.lon(p[0]), P.lat(p[1]), this.abs(T.t)) + T.tide.setup;
+  }
+  /** Zeitpunkt (ms UTC) zur Bordzeit t (min) */
+  private abs(t: number): number { return this.trip!.tide!.day0 + t * 60e3; }
+  /** Zeitzone der Bordzeit im Gezeitenrevier */
+  private zone(): string { const T = this.trip!; return T.tide ? (T.tide.summer ? ' MESZ' : ' MEZ') : ''; }
+  /** Strom am Ort: im Gezeitenrevier aus dem Modell (vorhergesagt) bzw. mit Abweichung (tatsächlich) */
+  private currentAt(p: V, t: number, real: boolean): { set: number; rate: number } {
+    const T = this.trip!;
+    if (!T.tide) return real ? T.current : T.forecast;
+    const P = this.h.proj, c = streamAt(P.lon(p[0]), P.lat(p[1]), this.abs(t));
+    return real ? { set: norm(c.set + T.tide.setErr), rate: c.rate * T.tide.rateErr } : { set: Math.round(c.set / 5) * 5 % 360, rate: Math.round(c.rate * 10) / 10 };
+  }
 
   /** Echolot: aktuelle Tiefe groß, darunter der Verlauf; rot unter der Alarmschwelle */
   private renderSounder() {
@@ -448,7 +508,7 @@ export class Toern {
   private sounding() {
     const T = this.trip;
     if (!T || T.over) return;
-    this.addEntry('info', `Lotung: ${kn1(Math.max(0, T.sound[T.sound.length - 1] ?? this.waterAt(T.pos)))} m Wassertiefe (Wasserstand ${T.levelFc >= 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm vorhergesagt)`, { truth: T.pos });
+    this.addEntry('info', T.tide ? `Lotung: ${kn1(Math.max(0, T.sound[T.sound.length - 1] ?? this.waterAt(T.pos)))} m Wassertiefe` : `Lotung: ${kn1(Math.max(0, T.sound[T.sound.length - 1] ?? this.waterAt(T.pos)))} m Wassertiefe (Wasserstand ${T.levelFc >= 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm vorhergesagt)`, { truth: T.pos });
     this.say('Lotung im Logbuch. Wassertiefe minus Wasserstand ergibt die Kartentiefe – passt sie zu deinem Ort?', '');
   }
 
@@ -511,7 +571,7 @@ export class Toern {
     type Err = 'ok' | 'bs0' | 'bw0' | 'bw-' | 'mw0' | 'mw-' | 'abl0' | 'abl-';
     const chain = (e: Err) => {
       let kdw = plan;
-      if (kind === 'KueG' && e !== 'bs0') kdw = holdAgainst(plan, T.fdw, T.forecast)?.kdw ?? plan;
+      if (kind === 'KueG' && e !== 'bs0') kdw = holdAgainst(plan, T.fdw, this.currentAt(T.pos, T.t, false))?.kdw ?? plan;
       let rwk = kdw;
       if (kind !== 'rwK') { let bw = bwAt(kdw); bw = bwAt(norm(kdw - bw)); rwk = e === 'bw0' ? kdw : norm(e === 'bw-' ? kdw + bw : kdw - bw); }
       const mwk = e === 'mw0' ? rwk : norm(e === 'mw-' ? rwk + mw : rwk - mw);
@@ -572,7 +632,7 @@ export class Toern {
     const P = this.h.proj, D = this.h.depth, [s0, w0, n0, e0] = this.h.data.bbox;
     const buoys = this.h.data.marks.filter((m) => m.type.startsWith('buoy') && markName(m) && (!T.night || m.light));
     const step = 1 / 6, n = Math.round(dt / step), t0 = T.t;
-    let stop = '';
+    let stop = '', curNow: { set: number; rate: number } | null = null;
     for (let i = 0; i < n && !T.over && !stop; i++) {
       // Zuhalten: der Bug zeigt immer auf das Objekt – Abdrift und Strom versetzen trotzdem, der Weg wird ein Bogen
       if (T.steer) T.head = rhumb(P, T.pos[0], T.pos[1], T.steer.p[0], T.steer.p[1]).course;
@@ -582,8 +642,9 @@ export class Toern {
       const rel = adiff(T.wind.from, head), lw = Math.abs(rel) < 160 ? T.leeway * Math.abs(Math.sin((rel * Math.PI) / 180)) * (Math.abs(rel) < 60 ? 1.3 : 1) : 0;
       const kdw = norm(head + (rel < 0 ? lw : -lw));
       const k = P.mmPerNm(T.pos[1]) * (step / 60);
-      const vx = Math.sin((kdw * Math.PI) / 180) * T.fdw + Math.sin((T.current.set * Math.PI) / 180) * T.current.rate;
-      const vy = -Math.cos((kdw * Math.PI) / 180) * T.fdw - Math.cos((T.current.set * Math.PI) / 180) * T.current.rate;
+      const cur = i % 6 === 0 || !curNow ? (curNow = this.currentAt(T.pos, T.t, true)) : curNow;
+      const vx = Math.sin((kdw * Math.PI) / 180) * T.fdw + Math.sin((cur.set * Math.PI) / 180) * cur.rate;
+      const vy = -Math.cos((kdw * Math.PI) / 180) * T.fdw - Math.cos((cur.set * Math.PI) / 180) * cur.rate;
       T.pos = [T.pos[0] + vx * k, T.pos[1] + vy * k];
       T.t += step; T.log = Math.round((T.log + T.fdw * (step / 60)) * 1000) / 1000;
       if (i % 6 === 5 || i === n - 1) T.track.push({ t: T.t, p: T.pos });
@@ -629,7 +690,7 @@ export class Toern {
         else if (i % 6 === 5 && !this.inSight(T.steer.m, r.course, r.nm)) stop = this.dropSteer('außer Sicht');
       }
       if (rhumb(P, T.pos[0], T.pos[1], T.to.p[0], T.to.p[1]).nm < 0.15) {
-        this.addEntry('ziel', `Ansteuerungspunkt ${T.to.harbour} erreicht.`, { truth: T.pos });
+        this.addEntry('ziel', T.to.see ? `${T.to.name.split(' (')[0]} erreicht.` : `Ansteuerungspunkt ${T.to.harbour} erreicht.`, { truth: T.pos });
         this.finish('ziel'); break;
       }
     }
@@ -772,7 +833,11 @@ export class Toern {
     const head = how === 'ziel' ? ['Angekommen!', 'ok'] : how === 'grund' ? ['Grundberührung – Törn beendet.', 'bad'] : how === 'rand' ? ['Kartenrand – Törn beendet.', 'warn'] : ['Törn beendet.', ''];
     this.say(head[0], head[1]);
     const tips: string[] = [];
-    if (how === 'grund' && T.level < -0.15) tips.push(`Der Wasserstand lag ${Math.round(-T.level * 100)} cm unter Kartennull – überall war es so viel flacher als in der Karte. Mindest-Kartentiefe = Tiefgang + Sicherheitsabstand − Wasserstand: hier ${kn1(T.draft + 0.5 - T.level)} m.`);
+    if (how === 'grund' && T.tide) {
+      const P0 = this.h.proj, end = T.track[T.track.length - 1].p, kt = this.chartDepth(end), hh = heightAt(P0.lon(end[0]), P0.lat(end[1]), this.abs(T.t));
+      tips.push(`Dort ${kt < 0 ? `fällt der Grund ${kn1(-kt)} m trocken` : `ist die Kartentiefe ${kn1(kt)} m`}, die Höhe der Gezeit war ${kn1(hh)} m${Math.abs(T.tide.setup) >= 0.05 ? `, dazu ${T.tide.setup > 0 ? '+' : '−'}${Math.round(Math.abs(T.tide.setup) * 100)} cm Windstau` : ''}. Benötigte Höhe der Gezeit = Tiefgang + Sicherheit − Kartentiefe: hier ${kn1(T.draft + 0.5 - kt)} m. Mit Gezeitenkalender, Gezeitenunterschieden und Zwölferregel ausrechnen, wann genug Wasser ist – oder außen herum.`);
+    }
+    if (how === 'grund' && !T.tide && T.level < -0.15) tips.push(`Der Wasserstand lag ${Math.round(-T.level * 100)} cm unter Kartennull – überall war es so viel flacher als in der Karte. Mindest-Kartentiefe = Tiefgang + Sicherheitsabstand − Wasserstand: hier ${kn1(T.draft + 0.5 - T.level)} m.`);
     if (how === 'grund') tips.push('Vor dem Anlegen eines Kurses die ganze Kurslinie auf Flachs prüfen und Abstand halten – Strom und Abdrift versetzen dich seitlich. Gefährliche Seiten mit einer Sicherheitslinie (z. B. der 5-m-Linie) abgrenzen.');
     // Koppel-Hinweise nur, wenn ein guter Teil der Fahrt nach Kompass gesteuert war; nach Sicht genügt gelegentlich ein Ort
     const koppel = T.mgkMin >= 30;
@@ -782,6 +847,7 @@ export class Toern {
     if (koppel && !peil) tips.push('Keine Peilung genommen. Ein Koppelort wird mit jeder Stunde ungenauer; zwei Peilungen geben einen beobachteten Ort.');
     if (T.fog && koppel) tips.push('Im Nebel hilft das Echolot: eine Lotung mit der Karte vergleichen (Wasserstand abziehen) oder einer Tiefenlinie folgen.');
     if (worst && worst.d > 0.3) tips.push(`Am weitesten daneben warst du um ${fmtTime(worst.e.t)} Uhr: ${fmtNm(worst.d)}. Strom und Abdrift mitgekoppelt? Den Ort mit Peilungen bestätigt?`);
+    if (this.h.data.tss?.length) tips.push(...checkTss(this.h.data.tss, P, T.track.map((x) => x.p)));
     const diags = T.entries.filter((e) => e.diag).map((e) => e.diag!);
     if (!diags.length && T.mgkMin >= 30) tips.push('Tipp: beim Kurs anlegen den Kurs aus der Karte (KüG, KdW oder rwK) mit eintragen – dann prüft die Nachbesprechung deine Beschickung.');
     if (orte.length && worst && worst.d <= 0.3) tips.push('Deine Orte lagen alle innerhalb von 0,3 sm vom wahren Ort – saubere Navigation.');
@@ -795,7 +861,7 @@ export class Toern {
         el('div', {}, 'nach Kompass', el('b', {}, `${Math.round(T.mgkMin)} min`)),
         el('div', {}, 'mittlere Abweichung', el('b', {}, orte.length ? fmtNm(mean) : '—')),
         el('div', {}, 'größte Abweichung', el('b', {}, worst ? fmtNm(worst.d) : '—'))),
-      el('p', {}, `Der Strom setzte tatsächlich ${fmtCourse(T.current.set)} mit ${fmtKn(T.current.rate)} (Vorhersage ${fmtCourse(T.forecast.set)}, ${kn1(T.forecast.rate)} kn). Missweisung ${this.year}: ${fmtCourse(mwFor(this.h.meta, this.year)).replace(/^0+/, '')} E gerundet.`),
+      el('p', {}, T.tide ? `Der Strom wechselte mit der Tide; das Modell im Stromatlas lag um bis zu ${Math.round(Math.abs(T.tide.rateErr - 1) * 100)} % in der Stärke und ${Math.round(Math.abs(T.tide.setErr))}° in der Richtung daneben. Missweisung ${this.year}: ${fmtCourse(mwFor(this.h.meta, this.year)).replace(/^0+/, '')} E gerundet.` : `Der Strom setzte tatsächlich ${fmtCourse(T.current.set)} mit ${fmtKn(T.current.rate)} (Vorhersage ${fmtCourse(T.forecast.set)}, ${kn1(T.forecast.rate)} kn). Missweisung ${this.year}: ${fmtCourse(mwFor(this.h.meta, this.year)).replace(/^0+/, '')} E gerundet.`),
       el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x))),
       ...(diags.length ? [el('div', { class: 'l-head' }, 'Beschickung'), el('ul', { class: 't-tips' },
         ...diags.map((d) => el('li', { class: d.ok ? 't-ok' : 't-bad' }, `${d.ok ? '✓' : '✗'} ${d.text}`)))] : []),
@@ -838,7 +904,7 @@ export class Toern {
     if (!T) return;
     const label = (p: V, text: string, colour: string, dy = -3.4) => s('text', { x: p[0] + 3.2, y: p[1] + dy, 'font-size': 3.4, 'font-weight': 700, fill: colour, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': FONT }, text);
     // Start und Ziel
-    for (const [pt, txt] of [[T.from, `Start ${T.from.harbour}`], [T.to, `Ziel ${T.to.harbour}`]] as const) {
+    for (const [pt, txt] of [[T.from, `Start ${T.from.see ? T.from.name.split(' (')[0] : T.from.harbour}`], [T.to, `Ziel ${T.to.see ? T.to.name.split(' (')[0] : T.to.harbour}`]] as const) {
       this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), label(pt.p, txt, MAG, -3.8));
     }
     // Hilfe: gezeigtes Objekt
