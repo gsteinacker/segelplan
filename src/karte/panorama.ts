@@ -13,6 +13,8 @@ export interface PanoHost {
   variation?: () => number;
   /** Peilung genommen: rechtweisende Zielrichtung, Objekt im Fadenkreuz (null: keins zu erkennen) */
   onBearing?: (b: { aim: number; at: [number, number]; mark: Mark | null; label: string }) => void;
+  /** Hilfe (Shift-Klick): zeigen, wo das angeklickte Objekt in der Karte liegt */
+  onReveal?: (b: { at: [number, number]; mark: Mark | null; label: string }) => void;
 }
 
 /** Fernglas 7×50: Sichtfeld etwa 7°, 7-fache Vergrößerung gegenüber dem Normalblick */
@@ -183,8 +185,9 @@ export class Panorama {
   }
 
   /** Peilung auf das Objekt im Fadenkreuz */
-  private take() {
-    if (!this.compass || !this.h.onBearing) return;
+  /** reveal: nur zeigen, wo es in der Karte liegt (Hilfe), nicht peilen */
+  private take(aim = this.centre, reveal = false) {
+    if (reveal ? !this.h.onReveal : !this.compass || !this.h.onBearing) return;
     const P = this.h.proj, lon0 = P.lon(this.pos[0]), lat0 = P.lat(this.pos[1]), cosLat = Math.cos(lat0 * D2R);
     const W = Math.max(200, this.canvas.clientWidth), tol = Math.max(0.25, (6 * this.fov) / W);
     const mPerMm = 1852 / P.mmPerNm(this.pos[1]);
@@ -193,7 +196,7 @@ export class Panorama {
     const yOf = (a: number) => L.yh - (a - DIP) * L.ppr, yMin = L.scaleH, yMax = L.H - (this.compass ? 30 : 0);
     let outOfFrame: 'oben' | 'unten' | null = null;
     const hit = this.objects(lon0, lat0, cosLat)
-      .map((o) => ({ o, off: Math.abs(((o.brg - this.centre + 540) % 360) - 180) }))
+      .map((o) => ({ o, off: Math.abs(((o.brg - aim + 540) % 360) - 180) }))
       .filter((c) => c.off < tol && this.visible(c.o, lon0, lat0, cosLat, mPerMm))
       .filter((c) => {
         // man muss es auch im Bild haben: zu nah unter der Kimm erst den Blick senken
@@ -203,17 +206,28 @@ export class Panorama {
         return inFrame;
       })
       .sort((a, b) => a.off - b.off || a.o.d - b.o.d)[0];
-    const fmt = String(this.mwAt(this.centre)).padStart(3, '0');
+    const fmt = String(this.mwAt(aim)).padStart(3, '0');
+    if (hit && reveal) {
+      this.h.onReveal!({ at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label: seenAs(hit.o.m) });
+      this.say(`Hilfe: ${seenAs(hit.o.m)} – in der Karte markiert.`, 5000);
+      return;
+    }
     if (hit) {
       const label = seenAs(hit.o.m);
-      this.h.onBearing({ aim: this.centre, at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label });
+      this.h.onBearing!({ aim: this.centre, at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label });
       this.say(`${label} gepeilt: ${fmt}° – steht im Logbuch. Welches Objekt ist es in der Karte?`, 6000);
       return;
     }
     // eine Kante ist schärfer als ein Objekt: engere Toleranz
-    const edge = this.edgeAt(Math.max(0.1, (3 * this.fov) / W), lon0, lat0, cosLat, mPerMm, yOf, yMin, yMax);
+    const edge = this.edgeAt(aim, Math.max(0.1, (3 * this.fov) / W), lon0, lat0, cosLat, mPerMm, yOf, yMin, yMax);
+    if (edge && reveal) {
+      this.h.onReveal!({ at: edge.at, mark: null, label: edge.label });
+      this.say(`Hilfe: ${edge.label} – in der Karte markiert.`, 5000);
+      return;
+    }
+    if (reveal) { this.say('Hilfe: dort ist kein Objekt und keine Landkante zu erkennen.', 4000); return; }
     if (edge) {
-      this.h.onBearing({ aim: this.centre, at: edge.at, mark: null, label: edge.label });
+      this.h.onBearing!({ aim: this.centre, at: edge.at, mark: null, label: edge.label });
       this.say(`${edge.label} gepeilt: ${fmt}° – steht im Logbuch. Welche Küste ist es in der Karte?`, 6000);
       return;
     }
@@ -228,15 +242,15 @@ export class Panorama {
     return s ? s.d : Infinity;
   }
   /** Landkante im Peilstrich: dort springt das nächste Land von nah auf fern (oder auf freies Wasser) */
-  private edgeAt(tol: number, lon0: number, lat0: number, cosLat: number, mPerMm: number, yOf: (a: number) => number, yMin: number, yMax: number) {
+  private edgeAt(aim: number, tol: number, lon0: number, lat0: number, cosLat: number, mPerMm: number, yOf: (a: number) => number, yMin: number, yMax: number) {
     const st = Math.max(0.02, Math.min(0.1, this.fov / this.lay.W)), n = Math.ceil(tol / st);
     const ds: { b: number; d: number }[] = [];
-    for (let k = -n; k <= n; k++) { const b = this.centre + k * st; ds.push({ b, d: this.landD(b, lon0, lat0, cosLat, mPerMm) }); }
+    for (let k = -n; k <= n; k++) { const b = aim + k * st; ds.push({ b, d: this.landD(b, lon0, lat0, cosLat, mPerMm) }); }
     let best: { off: number; b: number; d: number; left: boolean } | null = null;
     for (let i = 0; i + 1 < ds.length; i++) {
       const a = ds[i], c = ds[i + 1], near = Math.min(a.d, c.d), far = Math.max(a.d, c.d);
       if (!Number.isFinite(near) || far < near * 1.6 + 300) continue;
-      const land = a.d < c.d ? a : c, off = Math.abs((a.b + c.b) / 2 - this.centre);
+      const land = a.d < c.d ? a : c, off = Math.abs((a.b + c.b) / 2 - aim);
       // Land rechts vom Sprung: linke Kante
       if (!best || off < best.off) best = { off, b: land.b, d: land.d, left: land === c };
     }
@@ -269,8 +283,12 @@ export class Panorama {
       };
       const up = (ev: PointerEvent) => {
         c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up);
+        if (moved) return;
+        const r = c.getBoundingClientRect(), rel = ((ev.clientX - r.left) / w - 0.5) * this.fov;
+        // Hilfe: Shift-Klick zeigt das Objekt in der Karte
+        if (ev.shiftKey) { this.take((this.centre + rel + 360) % 360, true); return; }
         // mit dem Peilkompass richtet ein Klick das Fadenkreuz auf die Stelle aus
-        if (!moved && this.compass) { const r = c.getBoundingClientRect(); this.turn(((ev.clientX - r.left) / w - 0.5) * this.fov); }
+        if (this.compass) this.turn(rel);
       };
       c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up);
     });

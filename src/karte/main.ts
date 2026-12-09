@@ -119,6 +119,7 @@ let settleTimer = 0;
 function applyView() {
   const sc = 1 / (K * view.mmPerPx);
   world.style.transform = `translate(${-view.x / view.mmPerPx}px, ${-view.y / view.mmPerPx}px) scale(${sc})`;
+  bench?.setZoom(view.mmPerPx);
   // während der Geste: Ebene nur verschieben/skalieren; nach einem neuen Zoom einmal scharf rastern
   if (rasterScale !== sc) {
     world.style.willChange = 'transform';
@@ -298,14 +299,20 @@ function pickAt(cx: number, cy: number) {
 
 // ── Kopfleiste ─────────────────────────────────────────────────────────
 const topbar = document.getElementById('topbar')!;
-const modeSeg = segmented<Mode>([['hand', '✋ Karte'], ['bleistift', '✏️ Bleistift'], ['radierer', '⌫ Radierer'], ['messen', '📏 Messen']], st.mode, (m) => setMode(m), 'viewbar');
+const naviTool = el('span', { class: 'tb-navitool' }, '');
+// Karte und Messen in der Kopfleiste; Bleistift und Radierer liegen im Navischapp
+const modeSeg = segmented<Mode>([['hand', '✋ Karte'], ['messen', '📏 Messen']], st.mode, (m) => setMode(m), 'viewbar');
+const penToggle = toggle('✏️ Bleistift', false, (v) => setMode(v ? 'bleistift' : 'hand'), 'Bleistift (B): an einer Dreieckskante ansetzen – der Strich klebt an der Kante');
+const eraserToggle = toggle('⌫ Radierer', false, (v) => setMode(v ? 'radierer' : 'hand'), 'Radierer (R): über Linien wischen');
 // „Alles radieren“ gehört zum Radierer: nur sichtbar, solange er gewählt ist
-const clearBtn = el('button', { type: 'button', class: 'chip clear-all', title: 'Alle Bleistiftlinien auf einmal radieren', hidden: '' }, 'Alles radieren');
+const clearBtn = el('button', { type: 'button', class: 'chip clear-all', title: 'Alle Bleistiftlinien auf einmal radieren', hidden: '' }, '🧽 Alles radieren');
 clearBtn.addEventListener('click', () => bench.clear());
 function setMode(m: Mode) {
   if (st.mode === 'messen' && m !== 'messen') measure.finish();
   st.mode = m; modeSeg.set(m); viewport.dataset.mode = m;
+  penToggle.set(m === 'bleistift'); eraserToggle.set(m === 'radierer');
   clearBtn.hidden = m !== 'radierer';
+  naviTool.textContent = m === 'bleistift' ? '✏️' : m === 'radierer' ? '⌫' : '';
   measure.panel.hidden = m !== 'messen';
   void measure.setActive(m === 'messen');
   if (m === 'messen' && !bench.dividers.visible) bringDividers(true);
@@ -378,8 +385,9 @@ const compToggle = toggle('🧭 Peilkompass', false, (v) => { toern.optic('compa
 const menuKey = (b: HTMLElement, key: string) => { b.append(el('kbd', {}, key)); return b; };
 const toernTools = el('div', { class: 'tb-menu-group' }, el('div', { class: 'tb-menu-head' }, 'Im Törn'), menuKey(binosToggle.root, 'G'), menuKey(compToggle.root, 'P'));
 const naviMenu = el('div', { class: 'panel tb-menu', hidden: '', role: 'menu' },
-  menuKey(kursToggle.root, 'D'), menuKey(divToggle.root, 'Z'), menuKey(helperToggle.root, 'A'), toernTools);
-const naviBtn = el('button', { type: 'button', class: 'chip', title: 'Navischapp: Kursdreieck, Zirkel, Ablesehilfe – im Törn auch Fernglas und Peilkompass', 'aria-haspopup': 'menu' }, '🧰 Navischapp ▾');
+  menuKey(penToggle.root, 'B'), menuKey(eraserToggle.root, 'R'), clearBtn,
+  el('div', { class: 'tb-menu-group' }, menuKey(kursToggle.root, 'D'), menuKey(divToggle.root, 'Z'), menuKey(helperToggle.root, 'A')), toernTools);
+const naviBtn = el('button', { type: 'button', class: 'chip', title: 'Navischapp: Bleistift, Radierer, Kursdreieck, Zirkel, Ablesehilfe – im Törn auch Fernglas und Peilkompass. Bleibt offen, bis man daneben klickt.', 'aria-haspopup': 'menu' }, '🧰 Navischapp ', naviTool, ' ▾');
 function setNaviMenu(open: boolean) {
   naviMenu.hidden = !open; naviBtn.classList.toggle('on', open); naviBtn.setAttribute('aria-expanded', String(open));
   if (!open) return;
@@ -388,7 +396,6 @@ function setNaviMenu(open: boolean) {
   naviMenu.style.left = `${Math.round(r.left)}px`; naviMenu.style.top = `${Math.round(r.bottom + 6)}px`;
 }
 naviBtn.addEventListener('click', () => setNaviMenu(naviMenu.hidden === true));
-naviMenu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) setNaviMenu(false); });
 document.addEventListener('pointerdown', (e) => { if (!naviMenu.hidden && !naviMenu.contains(e.target as Node) && !naviBtn.contains(e.target as Node)) setNaviMenu(false); });
 document.getElementById('app')!.append(naviMenu);
 // Tag oder Nacht – gilt für den Törn (später auch fürs freie Fahren)
@@ -410,8 +417,6 @@ function setHelper(v: boolean) {
   statusDepth.hidden = !v;
   scheduleReadouts();
 }
-const fitBtn = el('button', { type: 'button', class: 'ghost', title: 'Ganze Karte (0)' }, '⤢');
-fitBtn.addEventListener('click', fit);
 // Kurzhilfe als Tooltip, ausführlich auf der Hilfeseite
 const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html#karte', target: '_blank', rel: 'noopener', title: [
   'Ziehen: Karte verschieben · Mausrad/zwei Finger: zoomen',
@@ -428,9 +433,10 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
 
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
-  el('div', { class: 'tb-mode' }, modeSeg.root, clearBtn),
-  el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root, dayNightBox, naviBtn, shelfToggle.root),
-  el('div', { class: 'grow' }), fitBtn, helpBtn,
+  el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root),
+  el('div', { class: 'tb-mode' }, modeSeg.root),
+  el('div', { class: 'tb-tools' }, naviBtn, shelfToggle.root),
+  el('div', { class: 'grow' }), dayNightBox, helpBtn,
 );
 { const nav = siteNav('karte'); if (nav) topbar.prepend(nav); }
 

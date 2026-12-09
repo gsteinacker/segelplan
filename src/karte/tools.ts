@@ -54,6 +54,8 @@ export class Triangle {
   /** Richtung der Hypotenuse zum rechten Ende als rechtweisender Kurs (°), immer 180 … <360 (Spitze unten) */
   course = 270;
   visible = true;
+  /** Darstellungsgröße (1 = volle Länge L); beim Hineinzoomen kleiner, damit das Dreieck handlich bleibt */
+  sz = 1;
   host?: ToolHost;
   onGrab: (e: PointerEvent, rotating: boolean) => void = () => {};
 
@@ -81,7 +83,7 @@ export class Triangle {
       if (this.pencilMode() && this.nearEdge(mx, my, PEN_EDGE_PX * (this.host?.mmPerPx() ?? 0))) return;
       e.stopPropagation();
       const along = dot([mx - this.x, my - this.y], this.dir());
-      this.onGrab(e, Math.abs(along) > h - 50);
+      this.onGrab(e, Math.abs(along) > (h - 50) * this.sz);
     });
   }
 
@@ -93,6 +95,7 @@ export class Triangle {
   dir(): V { return [Math.cos(this.rot * D2R), Math.sin(this.rot * D2R)]; }
   toWorld(lx: number, ly: number): V {
     const c = Math.cos(this.rot * D2R), sn = Math.sin(this.rot * D2R);
+    lx *= this.sz; ly *= this.sz;
     return [this.x + lx * c - ly * sn, this.y + lx * sn + ly * c];
   }
   corners(): [V, V, V] { const h = this.L / 2; return [this.toWorld(-h, 0), this.toWorld(h, 0), this.toWorld(0, -h)]; }
@@ -105,7 +108,7 @@ export class Triangle {
   }
   place(x: number, y: number, course?: number) { this.x = x; this.y = y; if (course !== undefined) this.course = apexDown(course); this.update(); }
   update() {
-    this.el.style.transform = `translate(${f2(this.x * K)}px, ${f2(this.y * K)}px) rotate(${f2(this.rot)}deg)`;
+    this.el.style.transform = `translate(${f2(this.x * K)}px, ${f2(this.y * K)}px) rotate(${f2(this.rot)}deg) scale(${this.sz.toFixed(4)})`;
     this.el.style.display = this.visible ? '' : 'none';
     // Schatten fällt in Weltrichtung (rechts unten), unabhängig von der Drehung
     const c = Math.cos(-this.rot * D2R), sn = Math.sin(-this.rot * D2R);
@@ -186,8 +189,10 @@ export class Dividers {
   readonly el = s('svg', { class: 'tool dividers' });
   a: V = [0, 0];
   b: V = [30, 0];
-  /** Schenkellänge (mm) */
-  readonly leg = 130;
+  /** Darstellungsgröße (1 = Schenkel 130 mm); beim Hineinzoomen kleiner */
+  sz = 1;
+  /** Schenkellänge (mm) – nie kürzer, als die eingestellte Spanne verlangt */
+  get leg() { return Math.max(130 * this.sz, this.spread() / 1.9); }
   /** Seite des Gelenks relativ zu a→b (+1/−1) */
   side = 1;
   visible = true;
@@ -232,12 +237,13 @@ export class Dividers {
     const H = this.hinge3();
     const [hx, hy] = H.p;
     // Schatten: Licht von oben links; je höher ein Punkt, desto weiter fällt sein Schatten nach rechts unten
-    const sh = (x: number, y: number, z: number): V => [x + 1.2 + z * 0.16, y + 1.8 + z * 0.24];
-    const grow = (z: number) => 1 + Math.max(0, z) / 260;
+    const q = this.sz;
+    const sh = (x: number, y: number, z: number): V => [x + (1.2 + z * 0.16) * q, y + (1.8 + z * 0.24) * q];
+    const grow = (z: number) => (1 + Math.max(0, z) / 260) * q;
     const shH = sh(hx, hy, H.z);
     const pts = [this.a, this.b, H.p, shH, sh(...this.a, this.za), sh(...this.b, this.zb)];
-    const x0 = Math.min(...pts.map((p) => p[0])) - 18, y0 = Math.min(...pts.map((p) => p[1])) - 18;
-    const x1 = Math.max(...pts.map((p) => p[0])) + 18, y1 = Math.max(...pts.map((p) => p[1])) + 18;
+    const x0 = Math.min(...pts.map((p) => p[0])) - 18 * q, y0 = Math.min(...pts.map((p) => p[1])) - 18 * q;
+    const x1 = Math.max(...pts.map((p) => p[0])) + 18 * q, y1 = Math.max(...pts.map((p) => p[1])) + 18 * q;
     this.el.setAttribute('viewBox', `${f2(x0)} ${f2(y0)} ${f2(x1 - x0)} ${f2(y1 - y0)}`);
     this.el.setAttribute('width', f2((x1 - x0) * K)); this.el.setAttribute('height', f2((y1 - y0) * K));
     this.el.style.left = `${f2(x0 * K)}px`; this.el.style.top = `${f2(y0 * K)}px`;
@@ -245,12 +251,12 @@ export class Dividers {
     const legPath = (h: V, tp: V, wh: number, wt: number) => {
       const [tx, ty] = tp;
       const L = Math.hypot(tx - h[0], ty - h[1]) || 1;
-      const ux = (tx - h[0]) / L, uy = (ty - h[1]) / L, px = -uy, py = ux, tl = Math.min(6, L * 0.3);
+      const ux = (tx - h[0]) / L, uy = (ty - h[1]) / L, px = -uy, py = ux, tl = Math.min(6 * q, L * 0.3);
       return `M${f2(h[0] + px * wh)} ${f2(h[1] + py * wh)}L${f2(tx - ux * tl + px * wt)} ${f2(ty - uy * tl + py * wt)}L${f2(tx)} ${f2(ty)}L${f2(tx - ux * tl - px * wt)} ${f2(ty - uy * tl - py * wt)}L${f2(h[0] - px * wh)} ${f2(h[1] - py * wh)}Z`;
     };
     // Schatten zuerst, beide Schenkel
     for (const [tip, z] of [[this.a, this.za], [this.b, this.zb]] as const) {
-      this.el.append(s('path', { d: legPath(shH, sh(tip[0], tip[1], z), 1.6, 0.6), fill: 'rgba(0,0,0,0.15)', 'pointer-events': 'none' }));
+      this.el.append(s('path', { d: legPath(shH, sh(tip[0], tip[1], z), 1.6 * q, 0.6 * q), fill: 'rgba(0,0,0,0.15)', 'pointer-events': 'none' }));
     }
     // der höher liegende Schenkel wird zuletzt gezeichnet
     const order = this.za > this.zb ? (['b', 'a'] as const) : (['a', 'b'] as const);
@@ -260,16 +266,16 @@ export class Dividers {
       const L = Math.hypot(tx - hx, ty - hy) || 1;
       const ux = (tx - hx) / L, uy = (ty - hy) / L;
       const leg = s('path', { d: legPath(H.p, tip, 1.6 * grow(H.z), 0.6 * grow(z)), fill: 'url(#brass)', stroke: '#5a4a1c', 'stroke-width': 0.2, class: 'div-leg' });
-      const hit = s('circle', { cx: f2(tx - ux * 12), cy: f2(ty - uy * 12), r: 9, fill: 'transparent', class: 'div-tip' });
+      const hit = s('circle', { cx: f2(tx - ux * 12 * q), cy: f2(ty - uy * 12 * q), r: 9 * q, fill: 'transparent', class: 'div-tip' });
       for (const el of [leg, hit]) el.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.onTip(e, which); });
       this.el.append(leg, hit);
-      if (z > 0.3) this.el.append(s('circle', { cx: f2(tx), cy: f2(ty), r: 0.35, fill: '#3a3020', 'pointer-events': 'none' }));
+      if (z > 0.3) this.el.append(s('circle', { cx: f2(tx), cy: f2(ty), r: 0.35 * q, fill: '#3a3020', 'pointer-events': 'none' }));
     }
     // Griff: verkürzt, wenn er aus dem Papier heraus nach oben zeigt
-    const g = 11 * grow(H.z), gs = grow(H.z);
+    const g = 11 * grow(H.z), gs = grow(H.z);   // grow enthält q
     const hingeEl = s('g', { class: 'div-hinge' },
-      s('path', { d: `M${f2(shH[0])} ${f2(shH[1])}L${f2(shH[0] + H.w[0] * g)} ${f2(shH[1] + H.w[1] * g)}`, stroke: 'rgba(0,0,0,0.15)', 'stroke-width': 2.2, 'stroke-linecap': 'round' }),
-      s('circle', { cx: f2(shH[0]), cy: f2(shH[1]), r: 4.6, fill: 'rgba(0,0,0,0.13)' }),
+      s('path', { d: `M${f2(shH[0])} ${f2(shH[1])}L${f2(shH[0] + H.w[0] * g)} ${f2(shH[1] + H.w[1] * g)}`, stroke: 'rgba(0,0,0,0.15)', 'stroke-width': 2.2 * q, 'stroke-linecap': 'round' }),
+      s('circle', { cx: f2(shH[0]), cy: f2(shH[1]), r: 4.6 * q, fill: 'rgba(0,0,0,0.13)' }),
       s('path', { d: `M${f2(hx)} ${f2(hy)}L${f2(hx + H.w[0] * g)} ${f2(hy + H.w[1] * g)}`, stroke: '#5a4a1c', 'stroke-width': 2.2 * gs, 'stroke-linecap': 'round' }),
       s('circle', { cx: f2(hx), cy: f2(hy), r: 4.6 * gs, fill: 'url(#brass)', stroke: this.locked ? '#b3261e' : '#5a4a1c', 'stroke-width': this.locked ? 0.9 : 0.3 }),
       s('circle', { cx: f2(hx), cy: f2(hy), r: 1.3 * gs, fill: this.locked ? '#b3261e' : '#6b5a24' }));
@@ -279,12 +285,12 @@ export class Dividers {
     const grip = s('g', { class: 'div-grip' },
       s('circle', { cx: f2(gx), cy: f2(gy), r: 2.3 * gs, fill: 'url(#brass)', stroke: '#5a4a1c', 'stroke-width': 0.3 }),
       s('path', { d: `M${f2(gx - 1.1 * gs)} ${f2(gy)}h${f2(2.2 * gs)}M${f2(gx)} ${f2(gy - 1.1 * gs)}v${f2(2.2 * gs)}`, stroke: '#5a4a1c', 'stroke-width': 0.25 }),
-      s('circle', { cx: f2(gx), cy: f2(gy), r: 6, fill: 'transparent' }));
+      s('circle', { cx: f2(gx), cy: f2(gy), r: 6 * q, fill: 'transparent' }));
     grip.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.onGrip(e); });
     // feste Spitze markieren
     const [px, py] = this[this.pivot];
     this.el.append(hingeEl, grip,
-      s('circle', { cx: f2(px), cy: f2(py), r: this.turning ? 2.2 : 1.4, fill: 'none', stroke: '#b3261e', 'stroke-width': this.turning ? 0.45 : 0.25, opacity: this.turning ? 1 : 0.7, 'pointer-events': 'none' }));
+      s('circle', { cx: f2(px), cy: f2(py), r: (this.turning ? 2.2 : 1.4) * q, fill: 'none', stroke: '#b3261e', 'stroke-width': this.turning ? 0.45 : 0.25, opacity: this.turning ? 1 : 0.7, 'pointer-events': 'none' }));
   }
 }
 // ── Bleistift ──────────────────────────────────────────────────────────
@@ -321,6 +327,13 @@ export class Bench {
   /** Ablesehilfe: Wert erst nach Klick auf das Werkzeug zeigen, bis es wieder bewegt wird */
   private shown = { kurs: false, dividers: false };
   private lastHint = -Infinity;
+
+  /** Werkzeuge an den Zoom anpassen: höchstens so groß auf dem Bildschirm (px) – beim Hineinzoomen werden sie kleiner */
+  setZoom(mmPerPx: number) {
+    const k = Math.min(1, (640 * mmPerPx) / this.kurs.L), d = Math.min(1, (300 * mmPerPx) / 130);
+    if (Math.abs(k - this.kurs.sz) > 0.02 * k) { this.kurs.sz = k; this.kurs.update(); }
+    if (Math.abs(d - this.dividers.sz) > 0.02 * d) { this.dividers.sz = d; this.dividers.update(); }
+  }
 
   constructor(private host: ToolHost, sheet: { x0: number; y0: number; w: number; h: number }) {
     this.pencil = new Pencil(sheet.x0, sheet.y0, sheet.w, sheet.h);

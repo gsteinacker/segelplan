@@ -186,12 +186,15 @@ export class Toern {
   private nightNext = false;
   /** Tag/Nacht, Törn-Ende, Rundumblick – damit die Kopfleiste ihre Schalter nachführt */
   onChange: (() => void) | null = null;
+  /** Hilfe: per Shift-Klick gezeigtes Objekt (Karten-mm) */
+  private revealed: { p: V; label: string } | null = null;
   private lightRow = el('div', { class: 't-row t-lights' });
 
   constructor(private h: ToernHost) {
     this.layer = spriteSvg('toern', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
     this.pano = new Panorama({ proj: h.proj, data: h.data, depth: h.depth, onLand: h.onLand,
-      variation: () => variationIn(this.h.meta, this.year), onBearing: (b) => this.panoBearing(b) });
+      variation: () => variationIn(this.h.meta, this.year), onBearing: (b) => this.panoBearing(b),
+      onReveal: (b) => this.reveal([this.h.proj.x(b.at[0]), this.h.proj.y(b.at[1])], b.label) });
     this.pano.onChange = () => this.onChange?.();
     const btn = (label: string, cls: string, f: () => void, title = '') => { const b = el('button', { type: 'button', class: cls, title }, label); b.addEventListener('click', f); return b; };
     const close = btn('×', 'm-close', () => h.onClose(), 'Törn schließen (T) – er bleibt erhalten');
@@ -309,6 +312,7 @@ export class Toern {
     this.debrief.replaceChildren();
     this.lightRow.replaceChildren();
     this.h.setNight(night);
+    this.revealed = null;
     this.onChange?.();
     this.renderBrief();
     this.renderStatus();
@@ -358,6 +362,15 @@ export class Toern {
 
   private say(text: string, cls: string) { this.msg.textContent = text; this.msg.className = `l-summary ${cls}`; }
 
+  /** Hilfe: Objekt in der Karte zeigen (Ring, Name, Linie vom Boot) */
+  private reveal(p: V, label: string) {
+    const T = this.trip;
+    if (!T) return;
+    this.revealed = { p, label };
+    this.draw();
+    this.h.focus([T.pos, p]);
+  }
+
   private addEntry(kind: Entry['kind'], text: string, extra: Partial<Entry> = {}) {
     const T = this.trip!;
     const e: Entry = { t: T.t, log: T.log, text, kind, ...extra };
@@ -365,6 +378,11 @@ export class Toern {
     const del = kind === 'ort' ? el('button', { type: 'button', class: 't-del', title: 'Eintrag streichen' }, '×') : null;
     const row = el('tr', { class: `t-${kind}` }, el('td', {}, fmtTime(e.t)), el('td', {}, kn1(e.log)), el('td', {}, text, del));
     del?.addEventListener('click', () => { if (T.over) return; T.entries.splice(T.entries.indexOf(e), 1); row.remove(); this.draw(); });
+    // Hilfe: Shift-Klick auf eine Peilung zeigt das gepeilte Objekt
+    if (kind === 'peil' && e.obj) {
+      row.title = 'Shift-Klick: gepeiltes Objekt in der Karte zeigen (Hilfe)';
+      row.addEventListener('click', (ev) => { if (ev.shiftKey) { ev.preventDefault(); this.reveal(e.obj!, text.replace(/^Peilung /, '').split(':')[0]); } });
+    }
     this.logBody.append(row);
     const wrap = this.logBody.closest('.t-logwrap');
     if (wrap) wrap.scrollTop = wrap.scrollHeight;
@@ -389,6 +407,7 @@ export class Toern {
   private run(dt: number) {
     const T = this.trip;
     if (!T || T.over) return;
+    this.revealed = null;
     if (T.mgk === null) { this.say('Erst einen Kurs anlegen (MgK).', 'warn'); this.mgkIn.focus(); return; }
     const P = this.h.proj, D = this.h.depth, [s0, w0, n0, e0] = this.h.data.bbox;
     const buoys = this.h.data.marks.filter((m) => m.type.startsWith('buoy') && markName(m) && (!T.night || m.light));
@@ -610,6 +629,15 @@ export class Toern {
     // Start und Ziel
     for (const [pt, txt] of [[T.from, `Start ${T.from.harbour}`], [T.to, `Ziel ${T.to.harbour}`]] as const) {
       this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), label(pt.p, txt, MAG, -3.8));
+    }
+    // Hilfe: gezeigtes Objekt
+    if (this.revealed) {
+      const { p, label: txt } = this.revealed;
+      this.layer.append(
+        s('path', { d: `M${T.pos.join(' ')}L${p.join(' ')}`, stroke: '#d6249f', 'stroke-width': 0.3, 'stroke-dasharray': '1.5 1', fill: 'none' }),
+        s('circle', { cx: p[0], cy: p[1], r: 3, fill: 'none', stroke: '#d6249f', 'stroke-width': 0.6 }),
+        s('circle', { cx: p[0], cy: p[1], r: 5, fill: 'none', stroke: '#d6249f', 'stroke-width': 0.3, opacity: 0.6 }),
+        label(p, `Hilfe: ${txt}`, '#d6249f', -5.4));
     }
     // gepeilte Objekte
     for (const e of T.entries) if (e.kind === 'peil' && e.obj && ((!T.night && !e.blind) || T.over)) this.layer.append(s('circle', { cx: e.obj[0], cy: e.obj[1], r: 1.8, fill: 'none', stroke: BLUE, 'stroke-width': 0.35, 'stroke-dasharray': '0.8 0.6' }));

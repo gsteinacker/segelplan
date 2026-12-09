@@ -280,3 +280,5 @@ table.lights .rem { font-size: 11px; }
 .tb-menu-group { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12); }
 .tb-menu-head { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 4px; }
 .tb-daynight { display: flex; }
+.tb-navitool:empty { display: none; }
+.tb-menu .clear-all[hidden] { display: none; }
