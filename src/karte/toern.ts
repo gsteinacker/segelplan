@@ -20,8 +20,8 @@ const HARBOURS = [
   { name: 'Søby', lat: 54.943, lon: 10.259 },
   // Svendborg und Rudkøbing nur durch sehr enge Rinnen – dafür ist das Tiefenraster zu grob
 ];
-/** Raster für die Wegsuche: befahrbar ab einer Mindest-Kartentiefe und mit rund 90 m Abstand zum Flachen */
-const CELL = 1.5;
+/** Raster für die Wegsuche: befahrbar ab einer Mindest-Kartentiefe und mit rund 60 m Abstand zum Flachen (enge Rinnen wie bei Sisserodde) */
+const CELL = 1.0;
 class Router {
   readonly nx: number; readonly ny: number; private ok: Uint8Array; private raw: Uint8Array;
   constructor(private P: Projection, D: DepthGrid, bbox: [number, number, number, number], readonly minDepth: number) {

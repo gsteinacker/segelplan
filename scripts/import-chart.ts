@@ -7,7 +7,8 @@
 //   marks   Seezeichen mit Feuer (Kennung, Farbe, Wiederkehr, Höhe, Tragweite, Sektoren)
 //   places  Orts- und Inselnamen
 // Aufruf: npx tsx scripts/import-chart.ts [id …]   (Rohdaten in .cache/chart/)
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 
 type P = [number, number];
 interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -18,6 +19,7 @@ const CHARTS: Def[] = [
   { id: 'suedsee', name: 'Dänische Südsee – Ærø bis Svendborg', bbox: [54.78, 10.03, 55.12, 10.87], cell: 150 },
 ];
 const MARGIN = 0.02;
+const DDM_FILE = '.cache/chart/ddm_50m.dybde.tiff';
 const UA = { 'User-Agent': 'segelplan-chart-import' };
 
 async function fetchOsm(d: Def): Promise<any> {
@@ -63,6 +65,53 @@ async function fetchDepth(d: Def): Promise<DepthRaw> {
   const v: number[] = [];
   for (let j = ny - 1; j >= 0; j--) v.push(...rows[j]);   // Zeile 0 = Süden
   return { s: y0 - (ny - 1) * dy, n: y0, w: x0, e: x0 + (nx - 1) * dx, nx, ny, v };
+}
+
+/** Danmarks Dybdemodel (Geodatastyrelsen, 50 m, GeoTIFF Float32, Deflate, Kacheln, EPSG:3034 LCC Europe).
+ *  Von dataforsyningen.dk/data/danmarks-dybdemodel (Login) als .cache/chart/ddm_50m.dybde.tiff ablegen.
+ *  Liefert Tiefe (m, positiv) an lon/lat, bilinear über gültige Nachbarn; NaN außerhalb oder an Land. */
+function readDdm(file: string): ((lon: number, lat: number) => number) | null {
+  if (!existsSync(file)) return null;
+  const fd = openSync(file, 'r');
+  const rd = (pos: number, len: number) => { const b = Buffer.alloc(len); readSync(fd, b, 0, len, pos); return b; };
+  const head = rd(0, 8);
+  if (head.toString('latin1', 0, 2) !== 'II' || head.readUInt16LE(2) !== 42) throw new Error('DDM: nur klassisches Little-Endian-TIFF');
+  const ifd = head.readUInt32LE(4), n = rd(ifd, 2).readUInt16LE(0), ent = rd(ifd + 2, n * 12);
+  const tags = new Map<number, { typ: number; cnt: number; val: number }>();
+  for (let i = 0; i < n; i++) tags.set(ent.readUInt16LE(i * 12), { typ: ent.readUInt16LE(i * 12 + 2), cnt: ent.readUInt32LE(i * 12 + 4), val: ent.readUInt32LE(i * 12 + 8) });
+  const one = (k: number) => tags.get(k)!.val;
+  const longs = (k: number) => { const t = tags.get(k)!; const b = rd(t.val, t.cnt * 4); return Array.from({ length: t.cnt }, (_, i) => b.readUInt32LE(i * 4)); };
+  const dbls = (k: number) => { const t = tags.get(k)!; const b = rd(t.val, t.cnt * 8); return Array.from({ length: t.cnt }, (_, i) => b.readDoubleLE(i * 8)); };
+  const W = one(256), H = one(257), TW = one(322), TH = one(323);
+  if (one(259) !== 8 || one(339) !== 3 || (tags.get(317)?.val ?? 1) !== 1) throw new Error('DDM: erwartet Deflate, Float32, ohne Prädiktor');
+  const offs = longs(324), lens = longs(325), [R] = dbls(33550), tie = dbls(33922), X0 = tie[3], Y0 = tie[4], across = Math.ceil(W / TW);
+  const tiles = new Map<number, Float32Array>();
+  const px = (c: number, r: number) => {
+    if (c < 0 || r < 0 || c >= W || r >= H) return NaN;
+    const ti = Math.floor(r / TH) * across + Math.floor(c / TW);
+    let tl = tiles.get(ti);
+    if (!tl) { const raw = inflateSync(rd(offs[ti], lens[ti])); tl = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4); tiles.set(ti, tl); }
+    const v = tl[(r % TH) * TW + (c % TW)];
+    return v > 1e30 || !Number.isFinite(v) ? NaN : v;
+  };
+  // EPSG:3034: Lambert konform konisch, Standardparallelen 35° und 65°, Ursprung 52° N 10° E, FE 4000 km, FN 2800 km, GRS80
+  const a = 6378137, fl = 1 / 298.257222101, e = Math.sqrt(2 * fl - fl * fl), rad = Math.PI / 180;
+  const mf = (p: number) => Math.cos(p) / Math.sqrt(1 - (e * Math.sin(p)) ** 2);
+  const tf = (p: number) => Math.tan(Math.PI / 4 - p / 2) / ((1 - e * Math.sin(p)) / (1 + e * Math.sin(p))) ** (e / 2);
+  const p1 = 35 * rad, p2 = 65 * rad, p0 = 52 * rad, l0 = 10 * rad;
+  const nn = (Math.log(mf(p1)) - Math.log(mf(p2))) / (Math.log(tf(p1)) - Math.log(tf(p2))), F = mf(p1) / (nn * tf(p1) ** nn), r0 = a * F * tf(p0) ** nn;
+  return (lon, lat) => {
+    const r = a * F * tf(lat * rad) ** nn, th = nn * (lon * rad - l0);
+    const x = 4000000 + r * Math.sin(th), y = 2800000 + r0 - r * Math.cos(th);
+    const fc = (x - X0) / R - 0.5, fr = (Y0 - y) / R - 0.5, c = Math.floor(fc), rr = Math.floor(fr), tx = fc - c, ty = fr - rr;
+    let sum = 0, wsum = 0;
+    for (const [dc, dr, w] of [[0, 0, (1 - tx) * (1 - ty)], [1, 0, tx * (1 - ty)], [0, 1, (1 - tx) * ty], [1, 1, tx * ty]] as const) {
+      const v = px(c + dc, rr + dr); if (!Number.isNaN(v) && w > 0) { sum += v * w; wsum += w; }
+    }
+    return wsum > 0.25 ? sum / wsum : NaN;
+  };
+  // (Datei bleibt offen, solange der Import läuft)
+  void closeSync;
 }
 
 // ── Geometrie (wie in import-harbors.ts) ───────────────────────────────
@@ -322,8 +371,8 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
   }
 
   // Tiefenraster: Wasser negativ, Land (≥ 0) als 0, Lücken vom Nachbarn
-  const { nx, ny } = depthRaw;
-  const grid = new Float32Array(nx * ny).fill(NaN);
+  let { nx, ny } = depthRaw;
+  let grid = new Float32Array(nx * ny).fill(NaN);
   for (let k = 0; k < nx * ny; k++) { const x = depthRaw.v[k]; if (Number.isFinite(x) && Math.abs(x) < 15000) grid[k] = x >= 0 ? 0 : -x; }
   for (let pass = 0; pass < 300; pass++) {
     let open = 0; const next = grid.slice();
@@ -338,67 +387,47 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
     }
     grid.set(next); if (!open) break;
   }
-  // Tonnenstriche: Das Modell (Zellen um 70 × 115 m) verschmiert schmale Rinnen neben Landspitzen zu Flachs.
-  // Zwischen benachbarten Tonnenpaaren (Backbord/Steuerbord gegenüber) wird die Rinne darum auf die Tiefe gebracht,
-  // die der Tonnenstrich dort sonst hat (oberes Viertel der Tiefen auf der Mittellinie, 2–6 m). Nur vertiefen, nie Land.
-  {
-    const cellLon = (depthRaw.e - depthRaw.w) / (nx - 1), cellLat = (depthRaw.n - depthRaw.s) / (ny - 1);
-    const dAt = (lon: number, lat: number) => {
-      const fx = (lon - depthRaw.w) / cellLon, fy = (lat - depthRaw.s) / cellLat;
-      const i = Math.max(0, Math.min(nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(ny - 2, Math.floor(fy))), tx = fx - i, ty = fy - j;
-      return (grid[j * nx + i] * (1 - tx) + grid[j * nx + i + 1] * tx) * (1 - ty) + (grid[(j + 1) * nx + i] * (1 - tx) + grid[(j + 1) * nx + i + 1] * tx) * ty;
-    };
-    const onLand = (q: P) => land.some((poly) => inside(poly, q[0], q[1]));
-    const lat = marks.filter((m) => m.type === 'buoy_lateral' && (m.cat === 'port' || m.cat === 'starboard')).map((m) => ({ m, q: xy(m) }));
-    const port = lat.filter((x) => x.m.cat === 'port'), stb = lat.filter((x) => x.m.cat === 'starboard');
-    const gates: { q: P; hw: number }[] = [];
-    const seen = new Set<string>();
-    for (const [A, B] of [[port, stb], [stb, port]] as const) for (const a of A) {
-      let best: (typeof lat)[number] | null = null, bd = 450;
-      for (const b of B) { const dd = Math.hypot(a.q[0] - b.q[0], a.q[1] - b.q[1]); if (dd < bd) { bd = dd; best = b; } }
-      if (!best) continue;
-      const k = [lat.indexOf(a), lat.indexOf(best)].sort().join();
-      if (seen.has(k)) continue; seen.add(k);
-      gates.push({ q: [(a.q[0] + best.q[0]) / 2, (a.q[1] + best.q[1]) / 2], hw: bd / 2 });
+  // Landhöhen (m) im EMODnet-Raster
+  const hmRaw = new Float32Array(nx * ny);
+  for (let k = 0; k < hmRaw.length; k++) { const x = depthRaw.v[k]; hmRaw[k] = Number.isFinite(x) && x > 0 && x < 15000 ? x : 0; }
+  const B = { s: depthRaw.s, w: depthRaw.w, n: depthRaw.n, e: depthRaw.e };
+  const bil = (g: Float32Array, gnx: number, gny: number, lon: number, lat: number) => {
+    const fx = ((lon - B.w) / (B.e - B.w)) * (gnx - 1), fy = ((lat - B.s) / (B.n - B.s)) * (gny - 1);
+    const i = Math.max(0, Math.min(gnx - 2, Math.floor(fx))), j = Math.max(0, Math.min(gny - 2, Math.floor(fy))), tx = fx - i, ty = fy - j;
+    return (g[j * gnx + i] * (1 - tx) + g[j * gnx + i + 1] * tx) * (1 - ty) + (g[(j + 1) * gnx + i] * (1 - tx) + g[(j + 1) * gnx + i + 1] * tx) * ty;
+  };
+  // Danmarks Dybdemodel (50 m), wo vorhanden: feineres Raster; EMODnet nur noch als Lückenfüller und für Landhöhen
+  let hmGrid = hmRaw, ddmUsed = false;
+  const ddm = readDdm(DDM_FILE);
+  if (ddm) {
+    const nx2 = Math.round(((B.e - B.w) * kx) / 50) + 1, ny2 = Math.round(((B.n - B.s) * ky) / 50) + 1;
+    const g2 = new Float32Array(nx2 * ny2), h2 = new Float32Array(nx2 * ny2);
+    let fromDdm = 0;
+    for (let j = 0; j < ny2; j++) for (let i = 0; i < nx2; i++) {
+      const lon = B.w + ((B.e - B.w) * i) / (nx2 - 1), lat = B.s + ((B.n - B.s) * j) / (ny2 - 1), k = j * nx2 + i;
+      const v = ddm(lon, lat), h = bil(hmRaw, nx, ny, lon, lat);
+      h2[k] = h;
+      if (!Number.isNaN(v)) { g2[k] = Math.max(0, v); fromDdm++; }
+      else g2[k] = h > 0.5 ? 0 : bil(grid, nx, ny, lon, lat);
     }
-    // jedes Paar nur mit seinen zwei nächsten Nachbarn verbinden – so entsteht der Strich, keine Querverbindungen
-    const gd = (a: number, b: number) => Math.hypot(gates[a].q[0] - gates[b].q[0], gates[a].q[1] - gates[b].q[1]);
-    const near = gates.map((_, a) => gates.map((__, b) => b).filter((b) => b !== a).sort((x, y) => gd(a, x) - gd(a, y)).slice(0, 2));
-    let segs = 0, cells = 0;
-    for (let a = 0; a < gates.length; a++) for (let b = a + 1; b < gates.length; b++) {
-      if (!near[a].includes(b) && !near[b].includes(a)) continue;
-      const A = gates[a].q, B = gates[b].q, L = Math.hypot(B[0] - A[0], B[1] - A[1]);
-      if (L < 20 || L > 1300) continue;
-      const pts: P[] = []; for (let k = 0; k <= 24; k++) pts.push([A[0] + ((B[0] - A[0]) * k) / 24, A[1] + ((B[1] - A[1]) * k) / 24]);
-      if (pts.some(onLand)) continue;
-      const ds = pts.map((q) => { const [lo, la] = ll(q); return dAt(lo, la); }).sort((x, y) => x - y);
-      const floor = Math.max(2, Math.min(6, ds[Math.floor(ds.length * 0.75)]));
-      if (ds[0] >= floor - 0.05) continue;
-      segs++;
-      const hw = Math.max(70, Math.min(90, Math.min(gates[a].hw, gates[b].hw)));
-      const [lo0, la0] = ll([Math.min(A[0], B[0]) - hw, Math.min(A[1], B[1]) - hw]), [lo1, la1] = ll([Math.max(A[0], B[0]) + hw, Math.max(A[1], B[1]) + hw]);
-      for (let j = Math.max(0, Math.floor((la0 - depthRaw.s) / cellLat)); j <= Math.min(ny - 1, Math.ceil((la1 - depthRaw.s) / cellLat)); j++)
-        for (let i = Math.max(0, Math.floor((lo0 - depthRaw.w) / cellLon)); i <= Math.min(nx - 1, Math.ceil((lo1 - depthRaw.w) / cellLon)); i++) {
-          const k = j * nx + i, c = xy({ lon: depthRaw.w + i * cellLon, lat: depthRaw.s + j * cellLat });
-          const ux = B[0] - A[0], uy = B[1] - A[1], tt = Math.max(0, Math.min(1, ((c[0] - A[0]) * ux + (c[1] - A[1]) * uy) / (L * L)));
-          if (Math.hypot(c[0] - A[0] - tt * ux, c[1] - A[1] - tt * uy) > hw || grid[k] >= floor || onLand(c)) continue;
-          grid[k] = floor; cells++;
-        }
-    }
-    console.log(`Tonnenstriche: ${gates.length} Tonnenpaare, ${segs} Abschnitte vertieft (${cells} Zellen)`);
-  }
+    console.log(`Danmarks Dybdemodel: ${nx2} × ${ny2}, ${Math.round((100 * fromDdm) / (nx2 * ny2))} % der Zellen aus dem DDM`);
+    grid = g2; hmGrid = h2; nx = nx2; ny = ny2; ddmUsed = true;
+  } else console.log('Danmarks Dybdemodel fehlt (.cache/chart/ddm_50m.dybde.tiff) – nur EMODnet');
   // Landhöhen (m, ganze Meter, Wasser 0) – für den Blick vom Boot auf die Küste
   const hm = new Uint8Array(nx * ny);
-  for (let k = 0; k < hm.length; k++) { const x = depthRaw.v[k]; hm[k] = Number.isFinite(x) && x > 0 && x < 15000 ? Math.min(255, Math.round(x)) : 0; }
+  for (let k = 0; k < hm.length; k++) hm[k] = Math.min(255, Math.round(hmGrid[k]));
   const dm = new Uint16Array(nx * ny);
   for (let k = 0; k < dm.length; k++) dm[k] = Math.max(0, Math.min(65535, Math.round((grid[k] || 0) * 10)));
 
   return {
     id: d.id, name: d.name,
-    attribution: 'Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL), Tiefen und Höhen EMODnet Bathymetry',
+    attribution: ddmUsed
+      // Wortlaut nach den Nutzungsbedingungen der Geodatastyrelsen: Quelle, Datum des Bezugs, Hinweis zur Navigation
+      ? `Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL) · Tiefen: Contains data from the Danish Geodata Agency, Denmark's Depth Model, 50 m resolution, ${statSync(DDM_FILE).mtime.toISOString().slice(0, 10)}. Model and data are not suitable for navigation. · Landhöhen und Lücken: EMODnet Bathymetry`
+      : 'Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL), Tiefen und Höhen EMODnet Bathymetry',
     bbox: d.bbox,
     land: land.map((p) => p.map(ll).flat()),
-    depth: { nx, ny, s: depthRaw.s, w: depthRaw.w, n: depthRaw.n, e: depthRaw.e, dm: Buffer.from(dm.buffer).toString('base64'), hm: Buffer.from(hm.buffer).toString('base64') },
+    depth: { nx, ny, s: B.s, w: B.w, n: B.n, e: B.e, dm: Buffer.from(dm.buffer).toString('base64'), hm: Buffer.from(hm.buffer).toString('base64') },
     marks, places,
   };
 }
