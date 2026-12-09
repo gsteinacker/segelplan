@@ -3,6 +3,7 @@ import { buildRig, DEFAULT_TRIMS, type SailGeom } from '../src/model/rig';
 import { computeAero, KN } from '../src/physics/aero';
 import { solveVPP, heuristicTrims, optimizeTrim } from '../src/physics/vpp';
 import type { WindState } from '../src/model/types';
+import { extremes, heightAtStation, heightDiffs, helgoland, STATIONS, streamAt, windSetup } from '../src/physics/tide';
 
 // 1) Validierung: ebene Rechteckplatte AR=5, α=5°
 const boat = cloneBoat(BOATS.find((b) => b.id === 'vindo50')!);
@@ -295,4 +296,28 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
         `auto ${auto.toFixed(1)} kn, Groß los ${noMain.kn.toFixed(1)} kn (killt ${Math.round(noMain.mainLuff * 100)} %), Fock los ${noJib.kn.toFixed(1)} kn, alles los ${none.kn.toFixed(1)} kn`);
     }
   }
+}
+
+// Gezeitenmodell Deutsche Bucht (Modell): Form der Tidenkurve, Kartennull, Anschlussorte wie die Tabellenrechnung, Strom, Windstau
+{
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const t0 = Date.UTC(2027, 0, 1), t1 = Date.UTC(2028, 0, 1), ex = extremes(helgoland, t0, t1);
+  let rise = 0, fall = 0, nr = 0, nf = 0;
+  for (let i = 1; i < ex.length; i++) { const d = (ex[i].t - ex[i - 1].t) / 3600e3; if (ex[i].hw) { rise += d; nr++; } else { fall += d; nf++; } }
+  const hw = ex.filter((e) => e.hw), nw = ex.filter((e) => !e.hw), mhw = hw.reduce((a, e) => a + e.h, 0) / hw.length, mnw = nw.reduce((a, e) => a + e.h, 0) / nw.length;
+  report('Helgoland', ex.length > 1400 && rise / nr < fall / nf && mhw - mnw > 2.1 && mhw - mnw < 2.5,
+    `${ex.length} Scheitel im Jahr, Steigdauer ${(rise / nr).toFixed(2)} h < Falldauer ${(fall / nf).toFixed(2)} h, MHW ${mhw.toFixed(2)} m, MNW ${mnw.toFixed(2)} m`);
+  const low = Math.min(...nw.map((e) => e.h));
+  report('Kartennull', low > -0.15 && low < 0.3, `niedrigstes NW Helgoland ${low.toFixed(2)} m über SKN (≈ LAT)`);
+  // Anschlussort: Scheitel des Modells = Helgoland + Unterschiede (so rechnet man mit den Tafeln)
+  const cux = STATIONS.find((x) => x.id === 'cuxhaven')!, { dHWH } = heightDiffs(cux.hub);
+  const h0 = hw[100], ce = extremes((t) => heightAtStation(cux, t), h0.t, h0.t + 4 * 3600e3).find((e) => e.hw)!;
+  const dt = (ce.t - h0.t) / 60e3 - cux.dHW, dh = ce.h - (h0.h + dHWH);
+  report('Anschlussort', Math.abs(dt) < 6 && Math.abs(dh) < 0.1, `HW Cuxhaven ${dt.toFixed(1)} min und ${dh.toFixed(2)} m neben der Tabellenrechnung`);
+  // Elbe vor Cuxhaven: Flutstrom ostwärts, Ebbstrom westwärts, um 3 kn bei Springzeit
+  const rates = Array.from({ length: 25 }, (_, i) => streamAt(8.62, 53.91, h0.t + i * 1800e3));
+  const flood = rates.filter((c) => c.set > 60 && c.set < 180), ebb = rates.filter((c) => c.set > 240 && c.set < 360);
+  const maxR = Math.max(...rates.map((c) => c.rate));
+  report('Strom Elbe', flood.length > 5 && ebb.length > 5 && maxR > 1.8 && maxR < 4, `Flut ${flood.length}, Ebbe ${ebb.length} von 25 halben Stunden, max ${maxR.toFixed(1)} kn`);
+  report('Windstau', windSetup(300, 6) > 0.4 && windSetup(120, 6) < -0.4 && Math.abs(windSetup(300, 2)) < 0.05, `NW 6 Bft ${windSetup(300, 6).toFixed(2)} m, SE 6 Bft ${windSetup(120, 6).toFixed(2)} m`);
 }
