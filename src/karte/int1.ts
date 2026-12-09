@@ -27,30 +27,32 @@ const SECTIONS: Section[] = [
       text: 'Rot-weiß senkrecht gestreift, Toppzeichen roter Ball. Feuer weiß: Gleichtakt (Iso), unterbrochen (Oc), langer Blitz (LFl 10s) oder Mo(A). Rundherum befahrbares Wasser.' },
     { key: 'spec', title: 'Sonderzeichen', samples: [{ type: 'buoy_special_purpose', colour: 'yellow', shape: 'spar' }],
       text: 'Gelb, Toppzeichen gelbes liegendes Kreuz, Feuer gelb. Kein Fahrwasserzeichen: kennzeichnet Gebiete oder Anlagen, z. B. Fischerei, Sperr-, Bade- oder Regattagebiete, Leitungen.' },
+    { key: 'colours', title: 'Farben und Lage', samples: [{ type: 'buoy_cardinal', cat: 'north', colour: 'black;yellow' }, { type: 'buoy_safe_water', colour: 'red;white', shape: 'pillar' }],
+      text: 'Der kleine Kreis am Fuß ist die genaue Lage, das Zeichen steht schräg. Unter dem Zeichen stehen die Farben als Abkürzung: B schwarz, Y gelb, R rot, G grün, W weiß. Waagerechte Bänder werden von oben nach unten gelesen (BY = schwarz über gelb), bei senkrechten Streifen steht die dunklere Farbe zuerst (RW). In amtlichen Karten sind nur grüne und schwarze Zeichen ausgefüllt; diese Übungskarte malt alle Farben aus.' },
     { key: 'bake', title: 'Baken und Pricken', samples: [{ type: 'beacon_lateral', colour: 'red', topmark: 'cylinder' }, { type: 'beacon_lateral', colour: 'green', topmark: 'cone, point up' }, { type: 'beacon_special_purpose', colour: 'yellow' }],
-      text: 'Feste Zeichen auf dem Grund – Farben und Toppzeichen wie bei den Tonnen. In der Dänischen Südsee begrenzen Pricken (Stangen, oft mit Besen) schmale Fahrwasser über Flachs.' },
+      text: 'Feste Zeichen auf dem Grund – Farben und Toppzeichen wie bei den Tonnen. Toppzeichen stehen auf Baken aufrecht. Pricken (Stangen) begrenzen in der Dänischen Südsee schmale Fahrwasser über Flachs: an Backbord mit nach oben gebundenem Besen, an Steuerbord mit nach unten gebundenem. Bakenpaare mit Dreiecken (Spitze oben und unten) sind Richtbaken.' },
   ] },
   { letter: 'P', title: 'Leuchtfeuer', entries: [
     { key: 'light-major', title: 'Leuchtturm, Hauptfeuer', samples: [{ type: 'light_major', light: {} as Mark['light'] }],
-      text: 'Feuerstern mit Lichtschein. Kennung, Höhe und Tragweite stehen an der Karte und im Leuchtfeuerverzeichnis (L).' },
+      text: 'Stern mit Lichtschein; der Stern ist die Lage des Feuers. Kennung, Höhe und Tragweite stehen an der Karte und im Leuchtfeuerverzeichnis (L).' },
     { key: 'light-minor', title: 'Leuchtfeuer, kleines Feuer', samples: [{ type: 'light_minor', light: {} as Mark['light'] }],
-      text: 'Feuer auf Bake, Dalben oder Mole. Die Kennung steht an der Karte; ein Klick auf das Feuer öffnet das Leuchtfeuerverzeichnis.' },
+      text: 'Auch kleine Feuer auf Bake, Dalben oder Mole sind ein Stern mit Lichtschein, nur kleiner. Die Kennung steht an der Karte; ein Klick auf das Feuer öffnet das Leuchtfeuerverzeichnis.' },
     { key: 'sector', title: 'Sektorenfeuer', samples: [], pic: sectorPic,
-      text: 'Das Feuer zeigt je nach Richtung eine andere Farbe. In der Karte: Sektorgrenzen gestrichelt, die Farbe als Bogen mit Buchstabe (W, R, G). Die Grenzen sind rechtweisende Peilungen von See zum Feuer – so stehen sie auch im Leuchtfeuerverzeichnis. Meist führt der weiße Sektor durchs Fahrwasser, Rot und Grün zeigen, nach welcher Seite man abkommt.' },
+      text: 'Das Feuer zeigt je nach Richtung eine andere Farbe. In farbigen Karten: Sektorgrenzen als dünne Linien, die Farbe als Bogen mit Buchstabe (W, R, G; Weiß wird gelb gedruckt). In einfarbigen Karten sind Grenzen und Bogen gestrichelt. Die Grenzen sind rechtweisende Peilungen von See zum Feuer – so stehen sie auch im Leuchtfeuerverzeichnis. Meist führt der weiße Sektor durchs Fahrwasser, Rot und Grün zeigen, nach welcher Seite man abkommt.' },
     { key: 'leading', title: 'Richtfeuer (Unter- und Oberfeuer)', samples: [], pic: leadingPic,
-      text: 'Zwei Feuer hintereinander, das hintere (Oberfeuer) höher. Stehen sie von See aus genau übereinander, ist man auf der Richtlinie. Gut für Deckpeilungen und zum Bestimmen der Ablenkung.' },
+      text: 'Zwei Feuer hintereinander, das hintere (Oberfeuer) höher. Stehen sie von See aus genau übereinander, ist man auf der Richtlinie; in der Karte ist sie durchgezogen, soweit sie befahren wird. Gut für Deckpeilungen und zum Bestimmen der Ablenkung.' },
     { key: 'flare', title: 'Befeuerte Tonne', samples: [{ type: 'buoy_lateral', colour: 'green', shape: 'conical', light: {} as Mark['light'] }],
-      text: 'Der magentafarbene Lichtschein am Zeichen bedeutet: Das Zeichen trägt ein Feuer. Nachts ist nur das Feuer zu sehen – unbeleuchtete Tonnen sieht niemand.' },
+      text: 'Der Lichtschein am Zeichen (magenta, in manchen Karten in der Feuerfarbe) bedeutet: Das Zeichen trägt ein Feuer. Nachts ist nur das Feuer zu sehen – unbeleuchtete Tonnen sieht niemand.' },
   ] },
   { letter: 'E', title: 'Landmarken', entries: [
     { key: 'church', title: 'Kirche', samples: [{ type: 'landmark' }],
-      text: 'Kreuz über dem Lagekreis. Der Kreis kennzeichnet eine auffällige Landmarke, der Punkt darin die genaue Lage. Kirchtürme sind in der Südsee weit zu sehen und gute Peilobjekte.' },
+      text: 'Ein Kreuz, in der Mitte ein kleiner Kreis: das ist die genaue Lage. Ist die Kirche von See auffällig, steht ihr Name in GROSSBUCHSTABEN. Kirchtürme sind in der Südsee weit zu sehen und gute Peilobjekte.' },
     { key: 'tower', title: 'Turm', samples: [{ type: 'landmark', cat: 'tower' }],
-      text: 'Turm über dem Lagekreis, z. B. Aussichts- oder Wasserturm.' },
+      text: 'Bildzeichen eines Turms; der kleine Kreis am Fuß ist die Lage. So sind alle Bildzeichen für Landmarken aufgebaut.' },
     { key: 'windmotor', title: 'Windrad', samples: [{ type: 'landmark', cat: 'windmotor' }],
-      text: 'Windkraftanlage: Mast mit drei Flügeln. Hoch und weit sichtbar, aber oft in Gruppen – genau hinsehen, welches gepeilt wird.' },
+      text: 'Windkraftanlage: Mast mit drei Flügeln, Lage am Fuß. Hoch und weit sichtbar, aber oft in Gruppen – genau hinsehen, welches gepeilt wird.' },
     { key: 'chimney', title: 'Schornstein', samples: [{ type: 'landmark', cat: 'chimney' }],
-      text: 'Schornstein mit Rauchfahne über dem Lagekreis.' },
+      text: 'Schornstein mit Rauchfahne, Lage am Fuß.' },
   ] },
   { letter: 'I', title: 'Tiefen', entries: [
     { key: 'depth', title: 'Lotungen, Tiefenlinien, Flächenfarben', samples: [], pic: depthPic,
@@ -62,11 +64,15 @@ const SECTIONS: Section[] = [
   ] },
   { letter: 'K', title: 'Felsen, Wracks, Hindernisse', entries: [
     { key: 'rock', title: 'Fels, Klippe', samples: [{ type: 'rock' }],
-      text: 'Einzelner Fels als Gefahr für die Schifffahrt. Großzügig umfahren – die genaue Lage ist oft unsicher.' },
-    { key: 'wreck', title: 'Wrack', samples: [{ type: 'wreck' }],
-      text: 'Wrack. In dieser Übungskarte ein Zeichen für alle Wracks; ob gefährlich oder mit sichtbarem Rumpf, steht im Text darunter.' },
-    { key: 'obstruction', title: 'Unreiner Grund, Hindernis', samples: [{ type: 'obstruction' }],
-      text: 'Gestrichelte Umrandung: Hindernis oder unreiner Grund (Steine, Reste). Nicht ankern, nicht darüber fahren, wenn es flach ist.' },
+      text: 'Kreuz mit vier Punkten: Fels etwa in Höhe des Kartennulls – er kann bei Niedrigwasser gerade herausschauen. (Nur ein Kreuz: Unterwasserfels unbekannter Tiefe; Stern: fällt trocken.) In dieser Übungskarte stehen alle Felsen mit diesem Zeichen. Großzügig umfahren.' },
+    { key: 'wreck-hull', title: 'Wrack, Rumpf sichtbar', samples: [{ type: 'wreck', cat: 'hull_showing' }],
+      text: 'Teile von Rumpf oder Aufbauten ragen bei Kartennull heraus.' },
+    { key: 'wreck-danger', title: 'Wrack, gefährlich', samples: [{ type: 'wreck', cat: 'dangerous' }],
+      text: 'Gesunkenes Wrack, Tiefe unbekannt, gefährlich für die Schifffahrt: Wrackzeichen in einem gepunkteten Kreis.' },
+    { key: 'wreck', title: 'Wrack, nicht gefährlich', samples: [{ type: 'wreck', cat: 'non-dangerous' }],
+      text: 'Gesunkenes Wrack, für die Schifffahrt nicht gefährlich – aber nicht darüber ankern.' },
+    { key: 'obstruction', title: 'Unreiner Grund', samples: [{ type: 'obstruction', cat: 'foul_ground' }],
+      text: 'Zeichen #: unreiner Grund, z. B. Wrackreste oder Steine. Für die Durchfahrt ungefährlich, aber nicht ankern, nicht fischen. Ein gepunkteter Kreis ohne # wäre ein Hindernis unbekannter Tiefe.' },
   ] },
 ];
 
@@ -78,7 +84,7 @@ function sectorPic() {
 }
 function leadingPic() {
   const a = { lon: 0, lat: 0, type: 'light_minor', light: {} } as unknown as Mark;
-  return pic('-6 -9 12 12', 70, 70, s('path', { d: 'M0 3V-8', stroke: COL.ink, 'stroke-width': 0.15, 'stroke-dasharray': '0.8 0.5' }), markSymbol(a, 0, 1), markSymbol(a, 0, -5));
+  return pic('-6 -9 12 18', 60, 90, s('path', { d: 'M0 3V-5', stroke: COL.ink, 'stroke-width': 0.15, 'stroke-dasharray': '0.8 0.5' }), s('path', { d: 'M0 1V9', stroke: COL.ink, 'stroke-width': 0.2 }), markSymbol(a, 0, 1), markSymbol(a, 0, -5));
 }
 function depthPic() {
   const tx = (x: number, y: number, a: string, b: string) => s('text', { x, y, 'font-size': 3, 'font-style': 'italic', fill: COL.ink }, a, s('tspan', { 'font-size': 2, dy: 0.9 }, b));
@@ -160,7 +166,8 @@ export function int1Key(m: Mark): string | null {
   if (t === 'light_major') return 'light-major';
   if (t.startsWith('light_minor')) return 'light-minor';
   if (t === 'landmark') return m.cat === 'windmotor' ? 'windmotor' : m.cat === 'chimney' ? 'chimney' : m.cat === 'tower' ? 'tower' : 'church';
-  if (t === 'rock' || t === 'wreck' || t === 'obstruction') return t;
+  if (t === 'wreck') return m.cat === 'hull_showing' ? 'wreck-hull' : m.cat === 'non-dangerous' ? 'wreck' : 'wreck-danger';
+  if (t === 'rock' || t === 'obstruction') return t;
   return null;
 }
 
@@ -180,7 +187,7 @@ export function int1Book(onPlay?: (l: Light, label: string, text: string) => voi
     el('div', { class: 'book-head' },
       el('div', { class: 'book-title' }, 'Karte 1 (INT 1)'),
       el('div', { class: 'book-sub' }, 'Zeichen und Abkürzungen · Auszug für diese Übungskarte')),
-    el('div', { class: 'book-note' }, 'Nur die Zeichen, die in dieser Karte vorkommen – so gezeichnet wie hier, erklärt nach dem Betonnungssystem IALA Region A. Die Buchstaben sind die Abschnitte der Karte 1. Nicht amtlich, nicht zur Navigation. Ein Klick auf ein Zeichen in der Seekarte schlägt die Stelle hier auf.'),
+    el('div', { class: 'book-note' }, 'Nur die Zeichen, die in dieser Karte vorkommen, abgeglichen mit der INT-Spalte der Karte 1 (U.S. Chart No. 1, 13. Ausgabe); Betonnung nach IALA Region A. Die Buchstaben sind die Abschnitte der Karte 1. Nicht amtlich, nicht zur Navigation. Ein Klick auf ein Zeichen in der Seekarte schlägt die Stelle hier auf.'),
     ...SECTIONS.flatMap((sec) => [el('section', { class: 'int1-sec' },
       el('h3', {}, el('span', { class: 'int1-letter' }, sec.letter), sec.title),
       ...sec.entries.map((e) => {
