@@ -170,6 +170,21 @@ function contours(g: Float32Array, nx: number, ny: number, level: number): [numb
   }
   return lines;
 }
+/** Douglas-Peucker: Punkte weglassen, die weniger als tol (mm) von der Verbindungslinie abweichen */
+function thin(pts: [number, number][], tol: number): [number, number][] {
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const stack: [number, number][] = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    const [ax, ay] = pts[a], [bx, by] = pts[b], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1e-9;
+    let best = -1, bd = tol;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((pts[i][0] - ax) * dy - (pts[i][1] - ay) * dx) / L; if (d > bd) { bd = d; best = i; } }
+    if (best > 0) { keep[best] = 1; stack.push([a, best], [best, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
 function chaikin(pts: [number, number][], n = 2): [number, number][] {
   let p = pts;
   for (let k = 0; k < n; k++) {
@@ -280,7 +295,8 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
       const lines = contours(g, depth.nx, depth.ny, level);
       let d = '';
       for (const ln of lines) {
-        const pts = chaikin(ln.map(([i, j]) => [gx(i), gy(j)] as [number, number]));
+        // geglättet, dann ausgedünnt: 0,04 mm bleiben auch bei stärkstem Zoom unter 1,5 Bildschirmpixeln
+        const pts = thin(chaikin(ln.map(([i, j]) => [gx(i), gy(j)] as [number, number])), 0.04);
         d += `M${pts.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}`;
       }
       grp.append(s('path', { d, 'stroke-width': level >= 10 ? 0.22 : 0.3, 'stroke-dasharray': level === 20 ? '1.6 0.8' : level === 10 ? '' : '', opacity: 0.85 }));
