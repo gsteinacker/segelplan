@@ -12,9 +12,13 @@ export interface ChartData {
   bbox: [number, number, number, number];
   land: number[][];
   /** dm: Wassertiefe in dm (uint16); hm: Landhöhe in ganzen Metern (uint8), gleiches Raster */
-  depth: { nx: number; ny: number; s: number; w: number; n: number; e: number; dm: string; hm?: string };
+  depth: { nx: number; ny: number; s: number; w: number; n: number; e: number; dm: string; hm?: string; off?: number };
   marks: Mark[]; places: Place[];
+  /** Verkehrstrennungsgebiete: Trennzonen (zone), Trennlinien (line, boundary), Einbahnwege mit Richtung (lane) */
+  tss?: Tss[];
 }
+/** Teil eines Verkehrstrennungsgebiets; pts: lon, lat flach hintereinander */
+export interface Tss { type: string; orient?: number; pts: number[] }
 
 /** Revierangaben, die nicht aus den Rohdaten kommen (Richtwerte, nicht amtlich) */
 export interface ChartMeta {
@@ -26,7 +30,9 @@ export interface ChartMeta {
   /** Gradnetz und Beschriftung der Randskala alle … Minuten (Standard 5; Pläne in großem Maßstab 1) */
   grid?: number;
   /** Pläne in größerem Maßstab: in der Karte als Rahmen mit Buchstaben eingetragen */
-  plans?: { id: string; title: string; bbox: [number, number, number, number]; scale: number }[];
+  plans?: { id: string; title: string; bbox: [number, number, number, number]; scale: number; rose?: [number, number] }[];
+  /** Bezug der Tiefen für den Kartenrand (Standard: mittlerer Wasserstand) */
+  datum?: string;
 }
 
 /** CSS-Pixel je Karten-mm in der Welt (vor dem Zoom); Karte und Werkzeuge teilen diesen Maßstab */
@@ -80,12 +86,16 @@ export function fmtLon(lon: number, dec = 1) {
 // ── Tiefen ─────────────────────────────────────────────────────────────
 export class DepthGrid {
   readonly v: Float32Array; readonly nx: number; readonly ny: number;
+  /** Karte mit trockenfallenden Flächen (Tiefen unter null) */
+  readonly dries: boolean;
   constructor(readonly d: ChartData['depth']) {
     const bin = atob(d.dm); const u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const u16 = new Uint16Array(u8.buffer);
     this.nx = d.nx; this.ny = d.ny;
-    this.v = Float32Array.from(u16, (x) => x / 10);
+    const off = d.off ?? 0;
+    this.v = Float32Array.from(u16, (x) => (x - off) / 10);
+    this.dries = off > 0;
   }
   /** Tiefe (m) an lon/lat, bilinear; außerhalb NaN */
   at(lon: number, lat: number): number {
@@ -211,7 +221,7 @@ const f1 = (v: number) => (Math.round(v * 100) / 100).toString();
 // Kartenfarben (angelehnt an Papierseekarten)
 export const COL = {
   paper: '#f7f3e6', land: '#efd998', landLine: '#5e4b26',
-  d2: '#8fc3df', d5: '#b6d8ea', d10: '#d9ebf3', deep: '#ffffff',
+  d2: '#8fc3df', d5: '#b6d8ea', d10: '#d9ebf3', deep: '#ffffff', dry: '#c2d4a0',
   contour: '#4e7fa0', ink: '#1b1b1b', magenta: '#b0167a', blue: '#1d4f86',
   red: '#d22a1e', green: '#1f8a3a', yellow: '#f2c200', grid: '#8a8a8a',
 };
@@ -271,12 +281,13 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const ctx = cv.getContext('2d')!; const img = ctx.createImageData(cw, ch);
     const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-    const bands = [hex(COL.d2), hex(COL.d5), hex(COL.d10), hex(COL.deep)];
+    const bands = [hex(COL.d2), hex(COL.d5), hex(COL.d10), hex(COL.deep), hex(COL.dry)];
     for (let yy = 0; yy < ch; yy++) {
       const lat = p.lat((yy + 0.5) * (H / ch));
       for (let xx = 0; xx < cw; xx++) {
         const d = depth.at(p.lon((xx + 0.5) * (W / cw)), lat);
-        const c = bands[d < 2 ? 0 : d < 5 ? 1 : d < 10 ? 2 : 3];
+        // trockenfallend (über Kartennull, Watt): grün wie auf Papierseekarten
+        const c = bands[d < 0 ? 4 : d < 2 ? 0 : d < 5 ? 1 : d < 10 ? 2 : 3];
         const o = (yy * cw + xx) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
       }
     }
@@ -291,7 +302,9 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     const gx = (i: number) => p.x(dw + (i / (depth.nx - 1)) * (de - dw));
     const gy = (j: number) => p.y(ds + (j / (depth.ny - 1)) * (dn - ds));
     const grp = s('g', { class: 'contours', fill: 'none', stroke: COL.contour });
-    for (const level of [2, 5, 10, 20]) {
+    // Nulllinie (Kartennull) nur, wo es trockenfallende Flächen gibt
+    const levels = depth.dries ? [0, 2, 5, 10, 20] : [2, 5, 10, 20];
+    for (const level of levels) {
       const lines = contours(g, depth.nx, depth.ny, level);
       let d = '';
       for (const ln of lines) {
@@ -338,6 +351,35 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     inner.append(s('path', { d, stroke: COL.grid, 'stroke-width': 0.12, fill: 'none', class: 'graticule' }));
   }
 
+  // Verkehrstrennungsgebiete (INT 1 M 10 ff.): Trennzone magenta getönt, Grenzen gestrichelt, Einbahnwege mit Pfeil
+  if (data.tss?.length) {
+    const grp = s('g', { class: 'tss', fill: 'none', stroke: COL.magenta });
+    const path = (t: { pts: number[] }, close: boolean) => { let d = ''; for (let i = 0; i < t.pts.length; i += 2) d += `${i ? 'L' : 'M'}${f1(p.x(t.pts[i]))} ${f1(p.y(t.pts[i + 1]))}`; return close ? `${d}Z` : d; };
+    for (const t of data.tss) {
+      if (t.type === 'zone') grp.append(s('path', { d: path(t, true), fill: COL.magenta, 'fill-opacity': 0.16, stroke: 'none' }));
+      else if (t.type === 'boundary') grp.append(s('path', { d: path(t, false), 'stroke-width': 0.35, 'stroke-dasharray': '2.4 1.2', opacity: 0.8 }));
+      else if (t.type === 'line') grp.append(s('path', { d: path(t, false), 'stroke-width': 0.9, opacity: 0.35 }));
+    }
+    // Pfeile der Einbahnwege: entlang der Mittellinie etwa alle 50 mm, in Fahrtrichtung
+    for (const t of data.tss) {
+      if (t.type !== 'lane') continue;
+      const xy: [number, number][] = [];
+      for (let i = 0; i < t.pts.length; i += 2) xy.push([p.x(t.pts[i]), p.y(t.pts[i + 1])]);
+      let next = 20;
+      for (let i = 1, run = 0; i < xy.length; i++) {
+        const [ax, ay] = xy[i - 1], [bx, by] = xy[i], L = Math.hypot(bx - ax, by - ay);
+        const rot = (Math.atan2(bx - ax, -(by - ay)) / D2R + 360) % 360;
+        while (next <= run + L) {
+          const f = (next - run) / L, x = ax + (bx - ax) * f, y = ay + (by - ay) * f;
+          if (x > 0 && y > 0 && x < W && y < H) grp.append(s('path', { d: 'M-1.2 5V-2H-2.6L0 -6L2.6 -2H1.2V5Z', transform: `translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)})`, 'stroke-width': 0.3, fill: COL.paper, 'fill-opacity': 0.6, class: 'tss-arrow' }));
+          next += 50;
+        }
+        run += L;
+      }
+    }
+    inner.append(grp);
+  }
+
   // Lotungen: lockeres Raster mit leichter Verschiebung, nicht an Land und nicht im ganz Flachen.
   // Wo später ein Seezeichen oder eine Beschriftung steht, fallen sie wieder weg (siehe unten).
   const soundings: { el: SVGTextElement; x0: number; y0: number; x1: number; y1: number }[] = [];
@@ -350,7 +392,17 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
       const xx = x + (rnd() - 0.5) * step * 0.6, yy = y + (rnd() - 0.5) * step * 0.6;
       const lon = p.lon(xx), lat = p.lat(yy);
       const d = depth.at(lon, lat);
-      if (!(d >= 1) || onLand(lon, lat)) continue;
+      if (onLand(lon, lat)) continue;
+      // trockenfallende Höhe über Kartennull: unterstrichen (INT 1 I 15)
+      if (d <= -0.3 && d > -6) {
+        const hgt = -d, m = Math.floor(hgt), dm = Math.round((hgt - m) * 10);
+        const t = s('text', { x: f1(xx), y: f1(yy), 'font-size': 2.3, class: 't-sound', 'text-decoration': 'underline' }, String(m));
+        if (dm > 0 && dm < 10) t.append(s('tspan', { 'font-size': '70%', dy: '0.25em' }, String(dm)));
+        grp.append(t);
+        soundings.push({ el: t, x0: xx - 1.5, y0: yy - 1.9, x1: xx + 1.5, y1: yy + 0.9 });
+        continue;
+      }
+      if (!(d >= 1)) continue;
       const m = Math.floor(d), dm = Math.round((d - m) * 10);
       const t = s('text', { x: f1(xx), y: f1(yy), 'font-size': 2.3, class: 't-sound' }, String(m));
       const sub = d < 21 && dm > 0 && dm < 10;
@@ -492,7 +544,7 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     t.append(s('text', { x: f1(W / 2), y: -13, 'font-size': 3.2, 'text-anchor': 'middle' }, meta.subtitle));
     t.append(s('text', { x: f1(W / 2), y: f1(H + 17), 'font-size': 2.8, 'text-anchor': 'middle', 'font-weight': 700, fill: COL.magenta }, 'ÜBUNGSKARTE – NICHT ZUR NAVIGATION'));
     t.append(s('text', { x: f1(W / 2), y: f1(H + 22), 'font-size': 2.2, 'text-anchor': 'middle' },
-      `Mercatorprojektion · WGS 84 · Maßstab 1 : ${meta.scale.toLocaleString('de-DE')} (${fmtLat((data.bbox[0] + data.bbox[2]) / 2, 0)}) · Tiefen in Metern unter mittlerem Wasserstand`));
+      `Mercatorprojektion · WGS 84 · Maßstab 1 : ${meta.scale.toLocaleString('de-DE')} (${fmtLat((data.bbox[0] + data.bbox[2]) / 2, 0)}) · ${meta.datum ?? 'Tiefen in Metern unter mittlerem Wasserstand'}`));
     t.append(s('text', { x: f1(W / 2), y: f1(H + 25.5), 'font-size': 2.2, 'text-anchor': 'middle' }, data.attribution));
     root.append(t);
   }

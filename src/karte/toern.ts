@@ -10,19 +10,12 @@ import { ablAt, adiff, devCurve, fmtCourse, fmtKn, fmtNm, fmtSigned, fmtTime, ho
 import { DRAFT, markName, peilName, posSymbol, POS_COLOUR, type Sym } from './lessons';
 import { FAIRWAY_DEPTH, Fairways, flowAxis } from './revier';
 import { Panorama } from './panorama';
+import { revier } from './reviere';
 
 type V = [number, number];
 
-/** Häfen des Reviers; angesteuert wird jeweils eine Tonne vor der Einfahrt */
-const HARBOURS = [
-  { name: 'Faaborg', lat: 55.092, lon: 10.241, near: 1.5 },
-  { name: 'Marstal', lat: 54.857, lon: 10.522 },
-  { name: 'Ærøskøbing', lat: 54.892, lon: 10.414 },
-  { name: 'Søby', lat: 54.943, lon: 10.259 },
-  // hinter Sund, Løb oder schmaler Rinne: Ansteuerungspunkt nah am Hafen, auch wenn ringsum nur eine schmale Rinne ist
-  { name: 'Svendborg', lat: 55.059, lon: 10.613, near: 1.5 },
-  { name: 'Rudkøbing', lat: 54.937, lon: 10.706, near: 1.5 },
-] as { name: string; lat: number; lon: number; near?: number }[];   // near: Ansteuerungspunkt höchstens so viele sm vor dem Hafen; Rinnen bis zum Dreifachen
+/** Häfen des Reviers; angesteuert wird jeweils ein Punkt vor der Einfahrt */
+const HARBOURS = revier.harbours;
 /** Raster für die Wegsuche: befahrbar ab einer Mindest-Kartentiefe mit rund 120 m Abstand zum Flachen.
  *  Engere Rinnen nur dicht an Start und Ziel – bei Häfen hinter schmalen Rinnen (Faaborg, Svendborg, Rudkøbing) im Umkreis `near`,
  *  dort kosten sie das Fünffache, damit der Weg sie meidet, wo es geht. */

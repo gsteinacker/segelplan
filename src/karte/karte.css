@@ -345,3 +345,20 @@ table.lights .rem { font-size: 11px; }
 .t-tips li.t-ok { color: #1f7a3a; }
 .t-tips li.t-bad { color: #b0281d; }
 .schema-book .sb-h { margin: 14px 0 0; font-size: 14px; }
+
+/* Revierwahl */
+.tb-revier { background: var(--panel, #1d2733); color: inherit; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 13px; }
+
+/* Gezeitenbücher */
+.tide-book .tk-nav { display: flex; align-items: center; gap: 10px; margin: 6px 0 8px; }
+.tide-book .tk-nav .chip { color: #1b1b1b; background: #efe8d4; border-color: #c9bf9f; }
+.tide-book .tk-month { min-width: 130px; text-align: center; }
+table.tk td { white-space: nowrap; font-variant-numeric: tabular-nums; padding: 3px 4px; }
+table.tk tr { cursor: default; }
+table.tk .tk-hw { font-weight: 700; }
+table.tk .tk-kind { font-size: 10px; color: #666; font-weight: 400; }
+table.tk .tk-h { color: #1f4f5a; }
+table.tk tr.tk-sun td.tk-d, table.tk tr.tk-sun td.tk-wd { color: #a0262a; }
+table.tk .tk-moon { text-align: center; }
+.tide-book .sa-map { width: 100%; height: auto; border: 1px solid #1b1b1b; background: #eef5f8; }
+.tide-book .sa-hour { font: inherit; padding: 2px 4px; color: #1b1b1b; background: #fbf8ef; }
