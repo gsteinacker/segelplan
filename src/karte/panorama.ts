@@ -15,6 +15,17 @@ const R_EFF = 6371000 / (1 - 0.13); // Erdradius mit Refraktion (k = 0,13)
 const EYE = 2.5;                      // Augeshöhe an Deck (m)
 const MAX_D = 26000;                  // Sichtweite für Land (m)
 const D2R = Math.PI / 180;
+/** Himmelsrichtungen (16 Striche) */
+const POINTS = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+/** Richtung relativ zum Bug in Bordsprache */
+function relName(rel: number): string {
+  const r = ((rel % 360) + 540) % 360 - 180, a = Math.abs(r), side = r < 0 ? 'Backbord' : 'Steuerbord';
+  if (a < 12) return 'voraus';
+  if (a > 168) return 'achteraus';
+  if (a < 70) return `${side} voraus`;
+  if (a <= 110) return `${side} querab`;
+  return `${side} achteraus`;
+}
 
 /** Winkel über der Horizontalen (rad) für einen Punkt der Höhe h (m) in d (m) Abstand */
 const elev = (h: number, d: number) => (h - EYE) / d - d / (2 * R_EFF);
@@ -77,7 +88,7 @@ export class Panorama {
         btn('◀', 'nach links drehen (←)', () => this.turn(-30)), btn('Bug voraus', 'zum Bug drehen', () => { this.centre = this.head; this.render(); }), btn('▶', 'nach rechts drehen (→)', () => this.turn(30)),
         btn('−', 'weiter (weniger Vergrößerung)', () => this.zoom(1.5)), btn('+', 'enger (mehr Vergrößerung)', () => this.zoom(1 / 1.5)), close),
       this.canvas,
-      el('div', { class: 'pano-hint' }, 'Ziehen zum Umsehen, Mausrad zum Vergrößern. Oben die rechtweisende Richtung, ▲ der Bug. Maßstab wie mit bloßem Auge – flache Küsten sind schmale Streifen.'));
+      el('div', { class: 'pano-hint' }, 'Ziehen zum Umsehen, Mausrad zum Vergrößern. Oben die Himmelsrichtungen, ▲ der Bug. Maßstab wie mit bloßem Auge – flache Küsten sind schmale Streifen. Genaue Richtungen liefert erst der Peilkompass.'));
     this.wire();
   }
 
@@ -130,7 +141,7 @@ export class Panorama {
     const scaleH = 26, yh = scaleH + (H - scaleH) * 0.62;  // Kimm etwas über der Mitte
     const yOf = (a: number) => yh - (a - DIP) * ppr;
     const brgOf = (x: number) => this.centre + (x / W - 0.5) * this.fov;
-    this.title.textContent = `Rundumblick · Bug ${String(Math.round(this.head) % 360).padStart(3, '0')}° · Blick ${String(Math.round((this.centre + 360) % 360)).padStart(3, '0')}° · Sichtfeld ${Math.round(this.fov)}°`;
+    this.title.textContent = `Rundumblick · Blick ${relName(this.centre - this.head)}, etwa ${POINTS[Math.round((((this.centre % 360) + 360) % 360) / 22.5) % 16]} · Sichtfeld ${Math.round(this.fov)}°`;
 
     // Himmel und See
     const sky = g.createLinearGradient(0, scaleH, 0, yh);
@@ -181,16 +192,19 @@ export class Panorama {
     items.sort((a, b) => b.d - a.d);
     for (const it of items) it.draw();
 
-    // Peilskala oben
+    // Himmelsrichtungen oben (keine Gradzahlen – die liefert erst der Peilkompass)
     g.fillStyle = 'rgba(12,24,36,0.88)'; g.fillRect(0, 0, W, scaleH);
-    g.strokeStyle = '#cfe0ee'; g.fillStyle = '#cfe0ee'; g.font = '11px Inter, system-ui, sans-serif'; g.textAlign = 'center';
-    const step = this.fov > 60 ? 10 : this.fov > 20 ? 5 : 1, lab = this.fov > 60 ? 30 : this.fov > 20 ? 10 : 5;
-    const b0 = Math.ceil(brgOf(0) / step) * step;
+    g.strokeStyle = '#cfe0ee'; g.textAlign = 'center';
     g.beginPath();
-    for (let b = b0; b <= brgOf(W); b += step) {
-      const x = ((b - brgOf(0)) / this.fov) * W, major = Math.round(((b % 360) + 360) % 360) % lab === 0;
-      g.moveTo(x + 0.5, scaleH); g.lineTo(x + 0.5, scaleH - (major ? 9 : 5));
-      if (major) g.fillText(String(Math.round(((b % 360) + 360) % 360)).padStart(3, '0'), x, 12);
+    const first = Math.ceil(brgOf(0) / 22.5), last = Math.floor(brgOf(W) / 22.5);
+    for (let i = first; i <= last; i++) {
+      const b = i * 22.5, x = ((b - brgOf(0)) / this.fov) * W, k = ((i % 16) + 16) % 16, main = k % 2 === 0, cardinal = k % 4 === 0;
+      g.moveTo(x + 0.5, scaleH); g.lineTo(x + 0.5, scaleH - (cardinal ? 9 : main ? 7 : 4));
+      if (main || this.fov < 100) {
+        g.font = `${cardinal ? 700 : main ? 600 : 400} ${cardinal ? 13 : 11}px Inter, system-ui, sans-serif`;
+        g.fillStyle = cardinal ? '#ffffff' : main ? '#cfe0ee' : '#8fa6bd';
+        g.fillText(POINTS[k], x, 13);
+      }
     }
     g.stroke();
     // Bug
