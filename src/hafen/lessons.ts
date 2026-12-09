@@ -651,13 +651,13 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => a.gybes.clean > 0,
       },
       {
-        text: (a) => `Mit 45–60° zum Wind auf Carla zu und so nah wie möglich bei ihr anhalten. Beim Quick-Stop wird sie an der Luvseite an Bord geholt – mit der Rettungsschlinge (Lifesling), die man an ihrer Leine im Kreis um sie herumzieht. ${pickupText(true, 'luv')(a)}`,
-        check: (a) => pickedUp(a, 0.5, 'luv'),
+        text: (a) => `Mit 45–60° zum Wind auf Carla zu und so nah wie möglich bei ihr anhalten, Carla in Lee. ${pickupText(true, 'lee')(a)}`,
+        check: (a) => pickedUp(a, 0.5, 'lee'),
         hold: 2,
       },
     ],
     fail: mobFail(true),
-    outro: 'Der Quick-Stop entfernt sich am wenigsten von der Person. Umstritten ist die Halse – mit weit gefiertem Baum kann sie schiefgehen, darum das Groß vorher mittschiffs. Andere Quellen nehmen die Person auch hier in Lee auf; mit der Rettungsschlinge ist Luv üblich.',
+    outro: 'Der Quick-Stop entfernt sich am wenigsten von der Person. Umstritten ist die Halse – mit weit gefiertem Baum kann sie schiefgehen, darum das Groß vorher mittschiffs. Aufgenommen wird in Lee: Dort liegt die Bordwand tiefer, und das Boot treibt zur Person hin. (US Sailing beschreibt auch die Aufnahme in Luv mit der Rettungsschlinge, die man im Kreis um die Person zieht.)',
   },
   {
     id: 'mob-halbwind',
