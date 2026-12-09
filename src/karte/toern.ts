@@ -18,16 +18,16 @@ const HARBOURS = [
   { name: 'Søby', lat: 54.943, lon: 10.259 },
   // Svendborg und Rudkøbing nur durch sehr enge Rinnen – dafür ist das Tiefenraster zu grob
 ];
-/** Raster für die Wegsuche: befahrbar mit mindestens 3 m und rund 90 m Abstand zum Flachen */
-const CELL = 1.5, SAFE_DEPTH = 3;
+/** Raster für die Wegsuche: befahrbar ab einer Mindest-Kartentiefe und mit rund 90 m Abstand zum Flachen */
+const CELL = 1.5;
 class Router {
   readonly nx: number; readonly ny: number; private ok: Uint8Array; private raw: Uint8Array;
-  constructor(private P: Projection, D: DepthGrid, bbox: [number, number, number, number]) {
+  constructor(private P: Projection, D: DepthGrid, bbox: [number, number, number, number], readonly minDepth: number) {
     const [s0, , , e0] = bbox;
     this.nx = Math.ceil(P.x(e0) / CELL); this.ny = Math.ceil(P.y(s0) / CELL);
     const { nx, ny } = this;
     this.raw = new Uint8Array(nx * ny);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) this.raw[j * nx + i] = D.at(P.lon((i + 0.5) * CELL), P.lat((j + 0.5) * CELL)) >= SAFE_DEPTH ? 1 : 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) this.raw[j * nx + i] = D.at(P.lon((i + 0.5) * CELL), P.lat((j + 0.5) * CELL)) >= minDepth ? 1 : 0;
     this.ok = this.raw.slice();
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       if (!this.raw[j * nx + i]) continue;
@@ -131,6 +131,8 @@ interface Trip {
   over: null | 'ziel' | 'grund' | 'rand' | 'ende';
   maxDev: number;
   night: boolean;
+  /** Tiefgang, Wasserstand (Vorhersage und tatsächlich, m über Kartennull), Mindest-Kartentiefe der Route */
+  draft: number; levelFc: number; level: number; minDepth: number; ukcWarned: boolean;
   /** zuletzt vom Ausguck gemeldete Feuer (nachts) und alle bisher gesichteten */
   lights: { no: number; m: Mark; p: V; text: string }[]; sighted: Map<number, Mark>; lightNo: number;
 }
@@ -157,7 +159,9 @@ export class Toern {
   readonly panel: HTMLElement;
   private trip: Trip | null = null;
   private approaches: Point[] | null = null;
-  private router: Router | null = null;
+  private routers = new Map<number, Router>();
+  private deepNext = false;
+  private deepBtn: HTMLButtonElement;
   private routes = new Map<string, V[] | null>();
   private brief = el('div', { class: 't-brief' });
   private status = el('div', { class: 't-status' });
@@ -186,6 +190,7 @@ export class Toern {
         btn('📍 Ort eintragen', 'chip', () => this.plot(), 'Dann deinen Ort in die Karte setzen'),
         btn('👀 Ausguck', 'chip', () => this.lookout(), 'Welche Tonnen sind in der Nähe zu sehen? (Seitenpeilung und geschätzter Abstand)'),
         btn('📚 Ablenkung', 'chip', () => h.openBook('abl'), 'Ablenkungstabelle aus dem Bücherschapp')));
+    this.deepBtn = btn('⚓ 2,5 m Tiefgang', 'chip', () => { this.deepNext = !this.deepNext; this.deepBtn.classList.toggle('on', this.deepNext); }, 'Der nächste Törn mit einem tiefgehenden Boot (2,5 m statt 1,9 m)');
     this.nightBtn = btn('🌙 nachts', 'chip', () => { this.nightNext = !this.nightNext; this.nightBtn.classList.toggle('on', this.nightNext); }, 'Der nächste Törn findet nachts statt: nur Feuer sind zu sehen');
     this.panel = el('div', { class: 'panel lesson-panel toern-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Törn'), close),
@@ -193,7 +198,7 @@ export class Toern {
       el('div', { class: 'l-head' }, 'Logbuch'),
       el('div', { class: 't-logwrap' }, el('table', { class: 't-log' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Zeit'), el('th', {}, 'Logge'), el('th', {}, 'Eintrag'))), this.logBody)),
-      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip()), this.nightBtn),
+      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip()), this.nightBtn, this.deepBtn),
       this.debrief);
   }
 
@@ -222,18 +227,27 @@ export class Toern {
 
   private newTrip() {
     const P = this.h.proj, ap = this.approachPoints();
-    this.router ??= new Router(P, this.h.depth, this.h.data.bbox);
     const len = (r: V[]) => r.slice(1).reduce((s, q, i) => s + rhumb(P, r[i][0], r[i][1], q[0], q[1]).nm, 0);
-    const pairs = ap.flatMap((a) => ap.filter((b) => b !== a).map((b) => ({ a, b }))).sort(() => Math.random() - 0.5);
-    let chosen: { a: Point; b: Point; route: V[] } | null = null;
-    for (const { a, b } of pairs) {
-      const key = `${a.harbour}>${b.harbour}`;
-      if (!this.routes.has(key)) this.routes.set(key, this.router.path(a.p, b.p));
-      const r = this.routes.get(key);
-      if (r && len(r) >= 5 && len(r) <= 21) { chosen = { a, b, route: r }; break; }
+    const draft = this.deepNext ? 2.5 : DRAFT;
+    // Wasserstand der westlichen Ostsee: Westwind drückt Wasser hinaus (niedrig), Ostwind hinein (hoch)
+    let levelFc = pick([-0.6, -0.4, -0.3, -0.2, 0, 0, 0.2, 0.3, 0.5]);
+    let chosen: { a: Point; b: Point; route: V[]; minDepth: number } | null = null;
+    for (const lv of [levelFc, 0, 0.3]) {
+      const minDepth = Math.max(3, Math.ceil((draft + 1 - lv) * 2) / 2);
+      let R = this.routers.get(minDepth);
+      if (!R) { R = new Router(P, this.h.depth, this.h.data.bbox, minDepth); this.routers.set(minDepth, R); }
+      const pairs = ap.flatMap((a) => ap.filter((b) => b !== a).map((b) => ({ a, b }))).sort(() => Math.random() - 0.5);
+      for (const { a, b } of pairs) {
+        const key = `${a.harbour}>${b.harbour}@${minDepth}`;
+        if (!this.routes.has(key)) this.routes.set(key, R.path(a.p, b.p));
+        const r = this.routes.get(key);
+        if (r && len(r) >= 5 && len(r) <= 21) { chosen = { a, b, route: r, minDepth }; break; }
+      }
+      if (chosen) { levelFc = lv; break; }
     }
     if (!chosen) throw new Error('kein fahrbarer Törn');
-    const { a, b, route } = chosen;
+    const { a, b, route, minDepth } = chosen;
+    const level = Math.round((levelFc + rnd(-0.12, 0.12)) * 100) / 100;
     const w = pick(BFT), wind = { from: rint(0, 15) * 22.5, bft: w.bft, txt: w.txt };
     const forecast = { set: rint(0, 23) * 15, rate: pick([0.5, 0.5, 1, 1, 1.5]) };
     const current = { set: norm(forecast.set + rnd(-25, 25)), rate: Math.max(0.2, forecast.rate * rnd(0.6, 1.5)) };
@@ -245,6 +259,7 @@ export class Toern {
       t: start, log: Math.round(rnd(800, 4000) * 10) / 10, pos: a.p, mgk: null,
       track: [{ t: start, p: a.p }], entries: [], near: new Map(), passed: new Set(), over: null, maxDev: 0,
       night, lights: [], sighted: new Map(), lightNo: 0,
+      draft, levelFc, level, minDepth, ukcWarned: false,
     };
     this.addEntry('start', `Ausgelaufen aus ${a.harbour}, jetzt am ${a.name}. Ziel: ${b.name}.`, { pos: a.p, truth: a.p });
     this.mgkIn.value = '';
@@ -266,7 +281,8 @@ export class Toern {
       el('div', { class: 'l-given-text' },
         el('p', {}, `${T.date}, ${fmtTime(T.start)} Uhr: Du bist aus ${T.from.harbour} ausgelaufen und stehst am ${T.from.name}.`),
         el('p', {}, `Ziel: ${T.to.name}.`),
-        el('p', {}, `Boot: Tiefgang ${kn1(DRAFT)} m, unter Segeln und Maschine ${kn1(T.fdw)} kn durchs Wasser. Abdrift ${leeTxt}.`),
+        el('p', {}, `Boot: Tiefgang ${kn1(T.draft)} m, unter Segeln und Maschine ${kn1(T.fdw)} kn durchs Wasser. Abdrift ${leeTxt}. Das Echolot zeigt die Wassertiefe; unter ${kn1(T.draft + 0.5)} m gibt es Alarm.`),
+        el('p', {}, `Wasserstand: ${T.levelFc === 0 ? 'etwa normal (Kartennull)' : `${T.levelFc > 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm gegenüber Kartennull ${T.levelFc < 0 ? '– der Westwind der letzten Tage hat Wasser aus der Ostsee gedrückt' : '– nach Ostwind ist mehr Wasser in der westlichen Ostsee'}`}. Die Karte zeigt Tiefen bei Kartennull.`),
         el('p', {}, `Wetterbericht: Wind ${windName(T.wind.from)} ${T.wind.bft} Bft (${T.wind.txt}).`),
         el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),
         el('p', {}, 'Kompass: Ablenkungstabelle im Bücherschapp. Peilungen mit dem Handpeilkompass (ohne Ablenkung).'),
@@ -279,8 +295,15 @@ export class Toern {
     this.status.replaceChildren(
       el('span', {}, el('b', {}, fmtTime(T.t)), ' Uhr'),
       el('span', {}, 'Logge ', el('b', {}, `${kn1(T.log)} sm`)),
-      el('span', {}, 'MgK ', el('b', {}, T.mgk === null ? '—' : fmtCourse(T.mgk))));
+      el('span', {}, 'MgK ', el('b', {}, T.mgk === null ? '—' : fmtCourse(T.mgk))),
+      el('span', { class: 't-lot' }, 'Lot ', el('b', {}, `${kn1(Math.max(0, this.waterAt(T.pos)))} m`)));
     this.controls.querySelectorAll('button, input').forEach((b) => { (b as HTMLButtonElement).disabled = !!T.over && !(b as HTMLElement).textContent?.includes('Ablenkung'); });
+  }
+
+  /** Wassertiefe am Ort (Kartentiefe + Wasserstand) */
+  private waterAt(p: V): number {
+    const T = this.trip!, P = this.h.proj, d = this.h.depth.at(P.lon(p[0]), P.lat(p[1]));
+    return (d > 0 ? d : 0) + T.level;
   }
 
   private say(text: string, cls: string) { this.msg.textContent = text; this.msg.className = `l-summary ${cls}`; }
@@ -332,12 +355,22 @@ export class Toern {
       if (i % 6 === 5 || i === n - 1) T.track.push({ t: T.t, p: T.pos });
       const lon = P.lon(T.pos[0]), lat = P.lat(T.pos[1]);
       if (lon < w0 || lon > e0 || lat < s0 || lat > n0) { T.track.push({ t: T.t, p: T.pos }); this.addEntry('info', 'Kartenrand erreicht – hier endet die Übungskarte.'); this.finish('rand'); break; }
-      const d = D.at(lon, lat);
-      if (!(d >= DRAFT)) {
+      const d = D.at(lon, lat), water = (d > 0 ? d : 0) + T.level;
+      if (!(water >= T.draft)) {
         T.track.push({ t: T.t, p: T.pos });
-        this.addEntry('grund', `Grundberührung! Lot ${d > 0 ? `${kn1(Math.floor(d * 10) / 10)} m` : 'trocken'} – Tiefgang ${kn1(DRAFT)} m.`, { truth: T.pos });
+        this.addEntry('grund', `Grundberührung! Wassertiefe ${water > 0.05 ? `${kn1(Math.floor(water * 10) / 10)} m` : '– trocken'} – Tiefgang ${kn1(T.draft)} m.`, { truth: T.pos });
         this.finish('grund'); break;
       }
+      // Echolot-Alarm: unter einem halben Meter unter dem Kiel hält die Wache an
+      if (water - T.draft < 0.5) {
+        if (!T.ukcWarned) {
+          T.ukcWarned = true; T.track.push({ t: T.t, p: T.pos });
+          this.addEntry('grund', `Echolot-Alarm: nur noch ${kn1(Math.max(0, water))} m Wasser, ${Math.round((water - T.draft) * 100)} cm unter dem Kiel.`, { truth: T.pos });
+          this.renderStatus(); this.draw();
+          this.say('Echolot-Alarm! Sofort Kurs ändern – Richtung tieferes Wasser.', 'bad');
+          return;
+        }
+      } else if (water - T.draft > 1) T.ukcWarned = false;
       // Ausguck: Tonnen querab melden (nächster Abstand unter 0,15 sm)
       for (const m of buoys) {
         if (T.passed.has(m)) continue;
@@ -470,6 +503,7 @@ export class Toern {
     const head = how === 'ziel' ? ['Angekommen!', 'ok'] : how === 'grund' ? ['Grundberührung – Törn beendet.', 'bad'] : how === 'rand' ? ['Kartenrand – Törn beendet.', 'warn'] : ['Törn beendet.', ''];
     this.say(head[0], head[1]);
     const tips: string[] = [];
+    if (how === 'grund' && T.level < -0.15) tips.push(`Der Wasserstand lag ${Math.round(-T.level * 100)} cm unter Kartennull – überall war es so viel flacher als in der Karte. Mindest-Kartentiefe = Tiefgang + Sicherheitsabstand − Wasserstand: hier ${kn1(T.draft + 0.5 - T.level)} m.`);
     if (how === 'grund') tips.push('Vor dem Anlegen eines Kurses die ganze Kurslinie auf Flachs prüfen und Abstand halten – Strom und Abdrift versetzen dich seitlich. Gefährliche Seiten mit einer Sicherheitslinie (z. B. der 5-m-Linie) abgrenzen.');
     if (!orte.length) tips.push('Kein einziger Ort im Logbuch. Koppeln heißt: regelmäßig – mindestens stündlich und bei jeder Kursänderung – einen Ort eintragen.');
     else if (gap > 65) tips.push(`Die längste Zeit ohne eingetragenen Ort waren ${Math.round(gap)} min. Mindestens stündlich und bei jeder Kursänderung einen Ort eintragen.`);
@@ -489,7 +523,7 @@ export class Toern {
       el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x))),
       ...(T.night && T.sighted.size ? [el('div', { class: 'l-head' }, 'Gesichtete Feuer'), el('ul', { class: 't-tips' },
         ...[...T.sighted].map(([no, m]) => el('li', {}, `L${no}: ${peilName(m) ?? markName(m)?.split(' auf ')[0] ?? 'Feuer'}${m.name && !(peilName(m) ?? '').includes(m.name) ? ` (${m.name})` : ''} – ${fmtLat(m.lat)}, ${fmtLon(m.lon)}`)))] : []),
-      el('p', { class: 't-legend' }, 'In der Karte: rot der wahre Track (Punkte zur vollen Stunde), blau deine Orte – die dünnen roten Linien verbinden sie mit dem wahren Ort zur selben Zeit. Grün gestrichelt: ein Vorschlag für eine sichere Route (mindestens 3 m Wasser mit etwas Abstand zum Flachen).'));
+      el('p', { class: 't-legend' }, `In der Karte: rot der wahre Track (Punkte zur vollen Stunde), blau deine Orte – die dünnen roten Linien verbinden sie mit dem wahren Ort zur selben Zeit. Grün gestrichelt: ein Vorschlag für eine sichere Route (überall mindestens ${kn1(T.minDepth)} m Kartentiefe, mit etwas Abstand zum Flachen).`));
     this.renderStatus();
     this.draw();
     this.h.focus([...T.track.map((x) => x.p), ...orte.map((e) => e.pos!), T.to.p]);

@@ -12,8 +12,9 @@ import {
 
 type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
-  | 'MgP' | 'mwP' | 'rwP' | 'rwP1' | 'rwP2' | 'rwP3' | 'pos' | 'Abl1' | 'Abl2' | 'Abl3' | 'Abl4';
-type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos';
+  | 'MgP' | 'mwP' | 'rwP' | 'rwP1' | 'rwP2' | 'rwP3' | 'pos' | 'Abl1' | 'Abl2' | 'Abl3' | 'Abl4'
+  | 'wt' | 'uk' | 'mk' | 'sl';
+type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos' | 'm';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
   MgK: { short: 'MgK', long: 'Magnetkompasskurs (Steuerkurs)', kind: 'course', ph: '000' },
   Abl: { short: 'Abl', long: 'Ablenkung', kind: 'signed', ph: '±0' },
@@ -38,8 +39,19 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   Abl2: { short: 'Abl 2', long: 'Ablenkung beim 2. Lauf', kind: 'signed', ph: '±0' },
   Abl3: { short: 'Abl 3', long: 'Ablenkung beim 3. Lauf', kind: 'signed', ph: '±0' },
   Abl4: { short: 'Abl 4', long: 'Ablenkung beim 4. Lauf', kind: 'signed', ph: '±0' },
+  wt: { short: 'Tiefe', long: 'Wassertiefe dort jetzt', kind: 'm', ph: '0,0' },
+  uk: { short: 'u. Kiel', long: 'Wasser unter dem Kiel', kind: 'm', ph: '0,0' },
+  mk: { short: 'min. KT', long: 'Mindest-Kartentiefe auf dem Weg', kind: 'm', ph: '0,0' },
+  sl: { short: 'Linie', long: 'Tiefenlinie als Sicherheitslinie', kind: 'm', ph: '0' },
 };
 const RUNS: Key[] = ['Abl1', 'Abl2', 'Abl3', 'Abl4'];
+/** Tiefenlinien der Karte */
+const CONTOURS = [2, 5, 10, 20];
+const fmtM = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1).replace('.', ',')} m`;
+function parseM(s: string): number | null {
+  const m = s.trim().replace('−', '-').match(/^([+-]?\d+(?:[.,]\d+)?)\s*m?$/);
+  return m ? parseFloat(m[1].replace(',', '.')) : null;
+}
 const PEIL: Key[] = ['rwP1', 'rwP2', 'rwP3'];
 const SCHEMA: Key[] = ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'];
 
@@ -57,6 +69,8 @@ interface Task {
   objs?: { p: V; name: string; read: number; hand: boolean }[];
   /** gesuchter Ort (Kartenmillimeter) */
   fix?: V;
+  /** Flachwasser: Kartentiefe, Wasserstand, Tiefgang, Sicherheitsabstand (m) */
+  shallow?: { kt: number; lv: number; draft: number; sec: number };
   /** Läufe durch die Deckpeilung: anliegender Kurs und abgelesene Kompasspeilung */
   runs?: { mgk: number; mgp: number }[];
   /** typische Fehlorte mit Erklärung */
@@ -570,6 +584,32 @@ const LESSONS: Lesson[] = [
       };
     },
   },
+  {
+    id: 'flach', title: 'Flachwasser: Reicht das Wasser?',
+    intro: [
+      'Die Tiefen in der Karte gelten bei Kartennull. In der Ostsee ist das der mittlere Wasserstand – Gezeiten gibt es hier kaum. Den Wasserstand macht der Wind: Anhaltender West- bis Südwestwind drückt Wasser aus der westlichen Ostsee hinaus (Niedrigwasser, nicht selten −50 cm und mehr), Ostwind staut es hinein (Hochwasser). Die Wasserstandsvorhersage nennt die Abweichung von Kartennull.',
+      'Tatsächliche Wassertiefe = Kartentiefe + Wasserstand. Bei −0,4 m ist überall 40 cm weniger Wasser, als die Karte zeigt.',
+      'Wasser unter dem Kiel = Wassertiefe − Tiefgang. Ein Sicherheitsabstand gehört immer dazu: Seegang lässt das Boot einsetzen, in flachem Wasser saugt es sich bei Fahrt tiefer (Squat), und Lotungen sind alt – Sände wandern. In geschützten Revieren 0,3 m, bei Welle deutlich mehr.',
+      'Für die Planung rechnet man rückwärts: Mindest-Kartentiefe = Tiefgang + Sicherheitsabstand − Wasserstand. Als Sicherheitslinie nimmt man die nächste Tiefenlinie der Karte, die mindestens so tief ist, und bleibt auf ihrer tiefen Seite. Diese Karte hat Tiefenlinien bei 2, 5, 10 und 20 m.',
+      'Die Sicherheitslinie ist die einfache Regel für die ganze Strecke. Willst du doch einmal näher heran – über eine Barre, durch einen Sund –, prüfst du dort jede Lotung einzeln gegen die Mindest-Kartentiefe.',
+    ],
+    rule: 'Wassertiefe = Kartentiefe + Wasserstand;  unter Kiel = Wassertiefe − Tiefgang;  Mindest-KT = Tiefgang + Sicherheit − Wasserstand',
+    example: 'Beispiel: Kartentiefe 2,6 m, Wasserstand −0,5 m → 2,1 m Wasser; Tiefgang 1,9 m → 0,2 m unter dem Kiel – zu knapp bei 0,3 m Sicherheit. Mindest-KT = 1,9 + 0,3 − (−0,5) = 2,7 m → Sicherheitslinie 5 m.',
+    rows: ['wt', 'uk', 'mk', 'sl'], dir: 'down', order: ['wt', 'uk', 'mk', 'sl'],
+    make(c) {
+      void c;
+      const draft = pick([1.9, 1.9, 2.5]), sec = pick([0.3, 0.3, 0.5]), lv = pick([-0.7, -0.5, -0.4, -0.3, -0.2, 0.2, 0.3, 0.4]);
+      const kt = r1(rnd(draft + 0.1, draft + 1.4)), wt = r1(kt + lv), uk = r1(wt - draft), mk = r1(draft + sec - lv);
+      const sl = CONTOURS.find((x) => x >= mk - 1e-9)!;
+      const where = pick(['über die Barre vor der Hafeneinfahrt', 'durch ein flaches Sund zwischen zwei Inseln', 'über den Rücken einer Sandbank, um eine Ecke abzukürzen']);
+      return {
+        text: [`Du willst ${where}. Die kleinste Lotung auf deinem Weg zeigt ${fmtM(kt)}.`,
+          `Wasserstandsvorhersage: ${lv > 0 ? '+' : '−'}${Math.round(Math.abs(lv) * 100)} cm gegenüber Kartennull (${lv < 0 ? 'nach tagelangem Westwind' : 'nach Ostwind'}). Dein Boot hat ${fmtM(draft)} Tiefgang; du willst mindestens ${fmtM(sec)} Wasser unter dem Kiel behalten.`,
+          'Wie viel Wasser ist dort, was bleibt unter dem Kiel – und welche Kartentiefe brauchst du mindestens?'],
+        given: {}, truth: { wt, uk, mk, sl }, shallow: { kt, lv, draft, sec },
+      };
+    },
+  },
 ];
 
 // ── Prüfen ─────────────────────────────────────────────────────────────
@@ -690,6 +730,32 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       val[k] = v;
       const d = v - T.truth[k]!;
       res = Math.abs(d) <= 0.2 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} kn ${d > 0 ? 'zu viel' : 'zu wenig'} – FüG ist die Länge der KüG-Seite im Stromdreieck (eine Stunde)` };
+    } else if (kind === 'm') {
+      const v = parseM(text);
+      if (v === null) { out[k] = { state: 'wrong', msg: 'in Metern, z. B. 2,4' }; continue; }
+      val[k] = v;
+      const { kt, lv, draft, sec } = T.shallow!, near = (a: number, b: number) => Math.abs(a - b) < 0.051;
+      if (k === 'wt') res = near(v, T.truth.wt!) ? { state: 'ok' }
+        : near(v, kt - lv) ? { state: 'wrong', msg: `Wasserstand falsch herum: ${lv < 0 ? 'Niedrigwasser – es ist weniger Wasser als in der Karte' : 'Hochwasser – es ist mehr Wasser als in der Karte'}.` }
+        : near(v, kt) ? { state: 'wrong', msg: 'Das ist die Kartentiefe – der Wasserstand fehlt noch.' }
+        : { state: 'wrong', msg: 'Wassertiefe = Kartentiefe + Wasserstand' };
+      else if (k === 'uk') {
+        const f = (b: (k: Key) => number) => r1(b('wt') - draft);
+        res = near(v, f(B)) ? (near(f(B), f(R)) ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – richtig wäre ${fmtM(f(R))}` })
+          : near(v, -f(B)) ? { state: 'wrong', msg: 'Vorzeichen: Wassertiefe − Tiefgang. Negativ hieße: das Boot sitzt fest.' }
+          : { state: 'wrong', msg: 'Wasser unter dem Kiel = Wassertiefe − Tiefgang' };
+      } else if (k === 'mk') res = near(v, T.truth.mk!) ? { state: 'ok' }
+        : near(v, draft + sec + lv) ? { state: 'wrong', msg: `Wasserstand falsch herum: ${lv < 0 ? 'bei Niedrigwasser brauchst du mehr Kartentiefe, nicht weniger' : 'bei Hochwasser reicht weniger Kartentiefe'} – Mindest-KT = Tiefgang + Sicherheit − Wasserstand.` }
+        : near(v, draft + sec) ? { state: 'wrong', msg: 'Der Wasserstand fehlt: Mindest-KT = Tiefgang + Sicherheit − Wasserstand.' }
+        : near(v, draft - lv) ? { state: 'wrong', msg: 'Der Sicherheitsabstand fehlt.' }
+        : { state: 'wrong', msg: 'Mindest-KT = Tiefgang + Sicherheit − Wasserstand' };
+      else {
+        const need = B('mk'), f = CONTOURS.find((x) => x >= need - 1e-9) ?? 20;
+        res = v === f ? (f === T.truth.sl ? { state: 'ok' } : { state: 'follow', msg: 'folgerichtig zu deiner Mindest-Kartentiefe' })
+          : !CONTOURS.includes(v) ? { state: 'wrong', msg: 'Diese Karte hat Tiefenlinien bei 2, 5, 10 und 20 m.' }
+          : v < need ? { state: 'wrong', msg: `Zu flach: an der ${v}-m-Linie hast du weniger als die nötigen ${fmtM(need)}.` }
+          : { state: 'wrong', msg: `Sicher, aber unnötig weit draußen – schon die ${f}-m-Linie reicht.` };
+      }
     } else if (kind === 'pos' && T.alt) {
       const u = text.split(',').map(Number) as V, tol = 0.08, d = nmDist(u, T.fix!);
       const wrong = T.alt.filter((a) => nmDist(u, a.p) <= tol && nmDist(u, a.p) < d).sort((a, b) => nmDist(u, a.p) - nmDist(u, b.p))[0];
@@ -734,7 +800,7 @@ function workOrder(L: Lesson): Key[] {
 
 function fmtValue(k: Key, v: number): string {
   const kind = ROWS[k].kind;
-  return kind === 'course' ? fmtCourse(v) : kind === 'signed' ? `${fmtSigned(v)}${v && (k === 'Mw' || k === 'Abl') ? ` (${fmtEW(v).split(' ')[1]})` : ''}` : kind === 'nm' ? fmtNm(v) : kind === 'kn' ? fmtKn(v) : `${fmtTime(v)} Uhr`;
+  return kind === 'm' ? (k === 'sl' ? `${v}-m-Linie` : fmtM(v)) : kind === 'course' ? fmtCourse(v) : kind === 'signed' ? `${fmtSigned(v)}${v && (k === 'Mw' || k === 'Abl') ? ` (${fmtEW(v).split(' ')[1]})` : ''}` : kind === 'nm' ? fmtNm(v) : kind === 'kn' ? fmtKn(v) : `${fmtTime(v)} Uhr`;
 }
 
 // ── Seezeichen als Start und Ziel ──────────────────────────────────────
@@ -1016,6 +1082,10 @@ export class Lessons {
       case 'pos': if (this.L.posExplain) return this.L.posExplain;
         return T.objs!.length === 3 ? 'Mitte des Fehlerdreiecks aus den drei Standlinien' : 'Schnittpunkt der beiden Standlinien';
       case 'MgP': return 'gegeben';
+      case 'wt': { const x = T.shallow!; return `${fmtM(x.kt)} + (${fmtM(x.lv)}) = ${fmtM(t.wt!)}`; }
+      case 'uk': { const x = T.shallow!; return `${fmtM(t.wt!)} − ${fmtM(x.draft)} = ${fmtM(t.uk!)}${t.uk! < x.sec ? ` – weniger als ${fmtM(x.sec)} Sicherheit: so nicht! Auf mehr Wasser warten oder außen herum.` : ' – das reicht'}`; }
+      case 'mk': { const x = T.shallow!; return `${fmtM(x.draft)} + ${fmtM(x.sec)} − (${fmtM(x.lv)}) = ${fmtM(t.mk!)}`; }
+      case 'sl': return `die nächste Tiefenlinie ab ${fmtM(t.mk!)} – auf ihrer tiefen Seite bleiben. Die Passage selbst ${T.shallow!.kt >= t.mk! ? 'geht trotzdem, weil du ihre Lotungen einzeln geprüft hast' : 'ist zu flach'} (${fmtM(T.shallow!.kt)} ${T.shallow!.kt >= t.mk! ? '≥' : '<'} ${fmtM(t.mk!)})`;
       case 'eta': { const v = t.FueG ?? T.fdw!; return `${fmtNm(t.dist!)} ÷ ${fmtKn(v)} = ${Math.round((t.dist! / v) * 60)} min`; }
     }
   }
