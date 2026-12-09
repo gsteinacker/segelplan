@@ -93,7 +93,7 @@ interface Fix { ship: V; objs: { p: V; name: string; brg: number }[] }
 interface Route { a: V; b: V; aName: string; bName: string; course: number; nm: number }
 
 /** Tiefgang des Übungsboots (m) */
-const DRAFT = 1.9;
+export const DRAFT = 1.9;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const rint = (a: number, b: number) => Math.floor(rnd(a, b + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -688,7 +688,7 @@ function fmtValue(k: Key, v: number): string {
 
 // ── Seezeichen als Start und Ziel ──────────────────────────────────────
 const CARD: Record<string, string> = { north: 'Nord', east: 'Ost', south: 'Süd', west: 'West' };
-function markName(m: Mark): string | null {
+export function markName(m: Mark): string | null {
   const kind = m.type === 'buoy_lateral' ? (m.cat === 'port' ? 'rote Backbordtonne' : m.cat === 'starboard' ? 'grüne Steuerbordtonne' : null)
     : m.type === 'buoy_cardinal' ? (CARD[m.cat ?? ''] ? `${CARD[m.cat!]}-Kardinaltonne` : null)
     : m.type === 'buoy_safe_water' ? 'Ansteuerungstonne'
@@ -699,7 +699,7 @@ function markName(m: Mark): string | null {
 }
 
 /** Peilobjekt: feste, gut erkennbare Landmarken und Feuer */
-function peilName(m: Mark): string | null {
+export function peilName(m: Mark): string | null {
   const nm = m.name ? ` ${m.name}` : '';
   if (m.type === 'light_major') return `Leuchtturm${nm}`;
   if (m.type === 'landmark') {

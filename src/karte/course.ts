@@ -21,7 +21,8 @@ export const mwFor = (meta: ChartMeta, year: number) => Math.round(variationIn(m
 // ── Ablenkung des Übungsboots ───────────────────────────────────────────
 // glatte Kurve wie bei einem gut kompensierten Kompass (höchstens etwa ±4,5°), in 15°-Schritten tabelliert
 export const DEV_STEP = 15;
-const devCurve = (mgk: number) => { const r = (mgk * Math.PI) / 180; return 0.5 + 3 * Math.sin(r) + 1.2 * Math.cos(r) - 0.8 * Math.sin(2 * r); };
+/** wahre Ablenkung (die Tabelle ist auf ganze Grad gerundet) */
+export const devCurve = (mgk: number) => { const r = (mgk * Math.PI) / 180; return 0.5 + 3 * Math.sin(r) + 1.2 * Math.cos(r) - 0.8 * Math.sin(2 * r); };
 export const DEVIATION: { mgk: number; abl: number }[] = Array.from({ length: 360 / DEV_STEP }, (_, i) => {
   const abl = Math.round(devCurve(i * DEV_STEP));
   return { mgk: i * DEV_STEP, abl: abl === 0 ? 0 : abl };

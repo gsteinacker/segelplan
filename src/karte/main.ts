@@ -5,6 +5,7 @@ import { Bench, toolDefs, type ToolHost } from './tools';
 import { lightBook, lightEntries } from './lights';
 import { Measure } from './measure';
 import { deviationBook, Lessons } from './lessons';
+import { Toern } from './toern';
 import { el, segmented, toggle } from '../ui/controls';
 import { siteNav } from '../ui/siteNav';
 import suedsee from './charts/suedsee.json';
@@ -101,7 +102,14 @@ const lessons = new Lessons({
   onClose: () => setLessons(false),
   openBook: (id) => setBook(true, id),
 });
-world.append(chart.root, lessons.layer, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
+const toern = new Toern({
+  proj, meta: META, data, depth, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
+  focus: (pts) => focusOn(pts),
+  pick: (cb) => { pickCb = cb; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
+  onClose: () => setToern(false),
+  openBook: (id) => setBook(true, id),
+});
+world.append(chart.root, lessons.layer, toern.layer, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
 
 // ── Ansicht ────────────────────────────────────────────────────────────
 const view = { x: 0, y: 0, mmPerPx: 1 };
@@ -298,8 +306,9 @@ function setMode(m: Mode) {
   if (m === 'messen' && !bench.dividers.visible) bringDividers(true);
 }
 document.getElementById('app')!.append(measure.panel);
-document.getElementById('app')!.append(lessons.panel);
+document.getElementById('app')!.append(lessons.panel, toern.panel);
 lessons.panel.hidden = true;
+toern.panel.hidden = true;
 measure.panel.hidden = true;
 setMode('hand');
 
@@ -330,8 +339,17 @@ function showHint(title: string, text: string) {
   hintTimer = window.setTimeout(() => { hintEl.hidden = true; }, 14000);
 }
 const helperToggle = toggle('Ablesehilfe', st.helper, (v) => setHelper(v), 'Ablesehilfe (A): ein Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz, bis das Werkzeug wieder bewegt wird. Ohne Hilfe: am Dreieck und an der Breitenskala ablesen.');
-const lessonToggle = toggle('📝 Aufgaben', false, (v) => setLessons(v), 'Aufgaben zur Kursbeschickung (U)');
+const lessonToggle = toggle('📝 Aufgaben', false, (v) => setLessons(v), 'Aufgaben: Kursbeschickung, Strom, Peilungen, Koppeln (U)');
+const toernToggle = toggle('⛵ Törn', false, (v) => setToern(v), 'Törn in Wachen (T): von Hafen zu Hafen mit Logbuch, Peilungen und echtem Strom');
+function setToern(v: boolean) {
+  if (v && !lessons.panel.hidden) setLessons(false);
+  toernToggle.set(v);
+  toern.panel.hidden = !v;
+  if (v) toern.start(); else toern.hide();
+  bookPanel.classList.toggle('left', v);
+}
 function setLessons(v: boolean) {
+  if (v && !toern.panel.hidden) setToern(false);
   lessonToggle.set(v);
   lessons.panel.hidden = !v;
   if (v) lessons.start(); else lessons.hide();
@@ -374,7 +392,7 @@ const helpBtn = el('span', { class: 'ghost applink only-mouse', title: [
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
   modeSeg.root,
-  el('div', { class: 'tb-tools' }, lessonToggle.root, kursToggle.root, divToggle.root, shelfToggle.root, helperToggle.root),
+  el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root, kursToggle.root, divToggle.root, shelfToggle.root, helperToggle.root),
   el('div', { class: 'grow' }), clearBtn, fitBtn, helpBtn,
 );
 { const nav = siteNav('karte'); if (nav) topbar.prepend(nav); }
@@ -407,6 +425,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'z') bringDividers(!bench.dividers.visible);
   else if (k === 'm') setMode('messen');
   else if (k === 'u') setLessons(lessons.panel.hidden === true);
+  else if (k === 't') setToern(toern.panel.hidden === true);
   else if (k === 'f') bench.setLocked(!bench.dividers.locked);
   else if (k === 'enter') { if (st.mode === 'messen') measure.finish(); }
   else if (k === 'a') setHelper(!st.helper);
@@ -437,4 +456,4 @@ bench.pencil.render();
 setHelper(st.helper);
 setLod();
 // nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
-if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, setBook, setHelper, view, toScreen } });
+if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, setBook, setHelper, view, toScreen } });

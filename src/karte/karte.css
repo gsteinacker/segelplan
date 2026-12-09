@@ -201,3 +201,32 @@ table.lights .rem { font-size: 11px; }
 .l-row.l-row-pos { grid-template-columns: 1fr 52px; }
 .l-row.l-row-pos input { grid-column: 1 / -1; width: 100%; text-align: left; cursor: pointer; font-size: 12.5px; }
 .l-row input.l-pos[data-state='picking'] { border-color: var(--accent, #39c2d7); background: rgba(57,194,215,0.15); }
+
+/* Törn */
+.t-briefing .l-given-text { margin: 6px 0; }
+.t-howto { color: var(--muted); line-height: 1.45; margin: 4px 0 8px; }
+.t-status { display: flex; gap: 14px; padding: 6px 8px; margin: 8px 0 6px; border-radius: 6px; background: rgba(255,255,255,0.06); font-variant-numeric: tabular-nums; }
+.t-status b { font-family: ui-monospace, Menlo, monospace; }
+.t-controls { display: flex; flex-direction: column; gap: 6px; }
+.t-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.t-row label { color: var(--muted); min-width: 118px; }
+.t-row .chip:disabled, .t-mgk:disabled { opacity: 0.4; cursor: default; }
+.t-mgk { width: 64px; box-sizing: border-box; padding: 4px 6px; border-radius: 6px; font: 600 13px ui-monospace, Menlo, monospace; text-align: right; background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--line); }
+.t-logwrap { max-height: 220px; overflow-y: auto; background: rgba(255,253,245,0.92); border-radius: 6px; }
+.t-log { width: 100%; border-collapse: collapse; color: #1b1b1b; font-size: 12px; }
+.t-log th { position: sticky; top: 0; background: #ece6d4; text-align: left; font-weight: 600; padding: 3px 6px; }
+.t-log td { padding: 3px 6px; border-top: 1px solid rgba(0,0,0,0.08); vertical-align: top; }
+.t-log td:nth-child(1), .t-log td:nth-child(2) { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+.t-log tr.t-ort td { color: #1d4f86; }
+.t-log tr.t-tonne td { color: #555; font-style: italic; }
+.t-log tr.t-grund td { color: #b3261e; font-weight: 600; }
+.t-log tr.t-ziel td { color: #1f7a3a; font-weight: 600; }
+.t-del { margin-left: 6px; border: 0; background: none; color: #999; cursor: pointer; font-size: 13px; padding: 0 2px; }
+.t-del:hover { color: #b3261e; }
+.t-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 4px 0 8px; }
+.t-stats div { display: flex; justify-content: space-between; color: var(--muted); }
+.t-stats b { color: var(--text); }
+.t-tips { margin: 6px 0; padding-left: 18px; line-height: 1.45; }
+.t-tips li { margin: 3px 0; }
+.t-legend { color: var(--muted); font-size: 11.5px; }
+.t-row .chip.primary:disabled { background: rgba(255,255,255,0.08); color: var(--muted); box-shadow: none; }
