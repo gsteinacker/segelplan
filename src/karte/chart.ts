@@ -219,6 +219,8 @@ export interface Rendered {
   root: SVGSVGElement;
   /** Feuer mit Lage in mm, für Leuchtfeuerverzeichnis und Hervorhebung */
   lights: { mark: Mark; x: number; y: number }[];
+  /** Beschriftungen der Feuer (Kennung) als Rechteck in mm – zum Anklicken */
+  lightLabels: { mark: Mark; x0: number; y0: number; x1: number; y1: number }[];
   /** liegt lon/lat an Land? (Landmaske, schnell) */
   onLand(lon: number, lat: number): boolean;
 }
@@ -384,6 +386,7 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
 
   // Seezeichen und Feuer
   const lights: Rendered['lights'] = [];
+  const lightLabels: Rendered['lightLabels'] = [];
   {
     const sectorG = s('g', { class: 'sectors' });
     const markG = s('g', { class: 'marks' });
@@ -409,8 +412,10 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
         const big = m.type === 'light_major';
         const txt = lightLabel(m.light, big || !/^buoy/.test(m.type));
         const fs = big ? 2.4 : 1.8;
-        if (free(x + 2.6, y + 3.2 - fs, txt.length * fs * 0.5, fs * (big && m.name ? 2.4 : 1.1)))
+        if (free(x + 2.6, y + 3.2 - fs, txt.length * fs * 0.5, fs * (big && m.name ? 2.4 : 1.1))) {
           labelG.append(s('text', { x: f1(x + 2.6), y: f1(y + 3.2), 'font-size': fs, fill: COL.ink, class: big ? 't-major' : 't-light' }, txt));
+          lightLabels.push({ mark: m, x0: x + 2.4, y0: y + 3.2 - fs, x1: x + 2.6 + txt.length * fs * 0.52, y1: y + 3.2 + fs * 0.3 });
+        }
         else continue;
         if (big && m.name) labelG.append(s('text', { x: f1(x + 2.6), y: f1(y + 3.2), dy: '1.2em', 'font-size': 2.4, 'font-weight': 700, class: 't-major' }, m.name));
       } else if (m.name && /landmark/.test(m.type)) {
@@ -432,7 +437,7 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
       `Mercatorprojektion · WGS 84 · Maßstab 1 : ${meta.scale.toLocaleString('de-DE')} (${fmtLat((data.bbox[0] + data.bbox[2]) / 2, 0)}) · Tiefen in Metern unter mittlerem Wasserstand · ${data.attribution}`));
     root.append(t);
   }
-  return { root, lights, onLand };
+  return { root, lights, lightLabels, onLand };
 }
 
 /** Randskalen: Breite links/rechts, Länge oben/unten, Minuten abwechselnd schwarz/weiß, Zehntel als Striche */

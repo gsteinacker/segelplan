@@ -96,7 +96,7 @@ function rosePic() {
 }
 
 /** Kennungen: Takt eines Feuers als Licht/Dunkel-Folge (Sekunden) – so steht es auch in Karte 1, Abschnitt P */
-const CHARS: { k: string; name: string; text: string; seq: number[] }[] = [
+const CHARS: { k: string; name: string; text: string; seq: number[]; light?: Light }[] = [
   { k: 'F', name: 'Festfeuer', text: 'ununterbrochen gleichmäßiges Licht', seq: [10] },
   { k: 'Oc 5s', name: 'Unterbrochen', text: 'Licht länger als die Dunkelpausen', seq: [4, 1, 4, 1] },
   { k: 'Oc(2) 8s', name: 'Unterbrochen, Gruppe', text: 'zwei kurze Dunkelpausen, dann langes Licht', seq: [5, 1, 1, 1] },
@@ -117,6 +117,16 @@ function rhythm(seq: number[]) {
   while (t < T) for (const d of seq) { if (t >= T) break; if (on) out.append(s('rect', { x: t * sc, y: 2, width: Math.min(d, T - t) * sc, height: 10, rx: 1, fill: '#f2c200', stroke: '#8a6d00', 'stroke-width': 0.6 })); t += d; on = !on; }
   return out;
 }
+type Light = NonNullable<Mark['light']>;
+/** Beispielfeuer zu einer Zeile, z. B. „Fl(2) 6s“ → { char: 'Fl', group: '2', period: 6 } */
+function sampleLight(k: string): Light {
+  const m = k.match(/^([A-Za-z+()0-9]+?)(?:\((\w+)\))?(?:\s+(\d+)s)?$/);
+  const head = m?.[1] ?? 'F';
+  if (head.startsWith('Q(6)+LFl')) return { char: 'Q+LFl', group: '6', period: 15 } as Light;
+  return { char: head, group: m?.[2], period: m?.[3] ? Number(m[3]) : undefined } as Light;
+}
+const charRows = new Map<string, HTMLElement>();
+let playChar: ((l: Light, label: string, text: string) => void) | null = null;
 function charSection() {
   return el('section', { class: 'int1-sec', id: 'int1-kennungen' },
     el('h3', {}, el('span', { class: 'int1-letter' }, 'P'), 'Kennungen der Feuer'),
@@ -128,7 +138,13 @@ function charSection() {
       el('li', {}, el('b', {}, '20m'), ' – Feuerhöhe über dem Wasserstand'),
       el('li', {}, el('b', {}, '11-8M'), ' – Tragweite in Seemeilen, je Farbe; die schwächere Farbe reicht weniger weit')),
     el('p', { class: 'int1-intro' }, 'Der Takt über 10 Sekunden – gelb ist Licht:'),
-    ...CHARS.map((c) => el('div', { class: 'int1-char' }, el('b', {}, c.k), rhythm(c.seq), el('div', {}, el('i', {}, c.name), ' – ', c.text))),
+    ...CHARS.map((c) => {
+      const play = el('button', { type: 'button', class: 'int1-play', title: 'Bei Nacht abspielen' }, '▶');
+      play.addEventListener('click', () => playChar?.(c.light ?? sampleLight(c.k), c.k, `${c.name} – ${c.text}`));
+      const row = el('div', { class: 'int1-char' }, el('div', { class: 'int1-ck' }, play, el('b', {}, c.k)), rhythm(c.seq), el('div', {}, el('i', {}, c.name), ' – ', c.text));
+      charRows.set(c.k.split(' ')[0], row);
+      return row;
+    }),
     el('p', { class: 'int1-intro' }, 'Farben: W weiß, R rot, G grün, Y gelb. Nachts erkennt man ein Feuer an Farbe und Takt: mit der Uhr die Wiederkehr stoppen und mit dem Leuchtfeuerverzeichnis (L) vergleichen.'));
 }
 
@@ -150,7 +166,9 @@ export function int1Key(m: Mark): string | null {
 
 const WRECK: Record<string, string> = { 'non-dangerous': 'nicht gefährlich', dangerous: 'gefährlich', hull_showing: 'Rumpf sichtbar' };
 
-export function int1Book(): { root: HTMLElement; highlight: (m: Mark) => void } {
+export interface Int1Book { root: HTMLElement; highlight: (m: Mark) => void; showChar: (key: string) => void; text: (key: string) => string }
+export function int1Book(onPlay?: (l: Light, label: string, text: string) => void): Int1Book {
+  playChar = onPlay ?? null;
   const rows = new Map<string, HTMLElement>();
   const note = new Map<string, HTMLElement>();
   const symbol = (m: Partial<Mark>) => {
@@ -183,5 +201,13 @@ export function int1Book(): { root: HTMLElement; highlight: (m: Mark) => void } 
     if (bits.length) note.get(key!)!.textContent = `Angeklickt: ${bits.join(' · ')}`;
     r.classList.add('hl'); r.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
-  return { root, highlight };
+  /** Zeile zu einer Kennung aufschlagen (Schlüssel wie charKey: 'Fl(2)', 'Iso' …) */
+  const showChar = (key: string) => {
+    for (const r of rows.values()) r.classList.remove('hl');
+    for (const r of charRows.values()) r.classList.remove('hl');
+    const r = charRows.get(key) ?? root.querySelector<HTMLElement>('#int1-kennungen');
+    r?.classList.add('hl'); r?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  const text = (key: string) => { const c = CHARS.find((x) => x.k.split(' ')[0] === key); return c ? `${c.name} – ${c.text}` : ''; };
+  return { root, highlight, showChar, text };
 }

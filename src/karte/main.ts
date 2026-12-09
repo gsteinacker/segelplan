@@ -1,6 +1,6 @@
 import '../style.css';
 import './karte.css';
-import { DepthGrid, fmtLat, fmtLon, K, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Mark } from './chart';
+import { DepthGrid, fmtLat, fmtLon, K, lightLabel, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Mark } from './chart';
 import { Bench, toolDefs, type ToolHost } from './tools';
 import { lightBook, lightEntries } from './lights';
 import { Measure } from './measure';
@@ -8,6 +8,7 @@ import { deviationBook, Lessons } from './lessons';
 import { Toern } from './toern';
 import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
+import { charKey, describe, KennungPlayer } from './kennung';
 import { siteNav } from '../ui/siteNav';
 import suedsee from './charts/suedsee.json';
 
@@ -250,7 +251,19 @@ function scheduleReadouts() {
 const entries = lightEntries(data);
 const bookPanel = document.getElementById('book')!;
 const book = lightBook(data, entries, (e) => showLight(e.mark, true));
-const int1 = int1Book();
+// Kennung abspielen: kleines Nachtbild, nur das Feuer im Takt
+const player = new KennungPlayer();
+document.body.append(player.root);
+const int1 = int1Book((l, label, text) => { player.play(l, label, text); placePlayer(); });
+player.onExplain = (key) => { setBook(true, 'int1'); int1.showChar(key); placePlayer(); };
+/** Film in die freie Kartenfläche neben dem Buch setzen */
+function placePlayer() {
+  const r = bookPanel.hidden ? null : bookPanel.getBoundingClientRect();
+  let a = 0, b = innerWidth;
+  if (r && r.width) { if (r.left > innerWidth / 2) b = r.left; else a = r.right; }
+  player.root.style.left = `${(a + b) / 2}px`;
+  player.root.style.width = `${Math.min(640, b - a - 24)}px`;
+}
 // aus dem Leuchtfeuerverzeichnis zu den Kennungen in Karte 1
 {
   const go = el('button', { type: 'button', class: 'book-link' }, 'Kennungen mit Taktbildern: Karte 1 (INT 1), Abschnitt P →');
@@ -294,6 +307,16 @@ function showLight(m: Mark, pan: boolean) {
 }
 function pickAt(cx: number, cy: number) {
   const [x, y] = toMM(cx, cy), tol = Math.max(0.8, 12 * view.mmPerPx);
+  // Klick auf die Beschriftung eines Feuers: Kennung abspielen und in Karte 1 aufschlagen
+  const pad = 2 * view.mmPerPx;
+  const lab = chart.lightLabels.find((b) => x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad);
+  if (lab) {
+    const l = lab.mark.light!, key = charKey(l);
+    showLight(lab.mark, false);
+    player.play(l, lightLabel(l), describe(l));
+    setBook(true, 'int1'); int1.showChar(key); placePlayer();
+    return;
+  }
   // nächstes Zeichen: Feuer → Leuchtfeuerverzeichnis; Tonne, Bake, Landmarke, Fels … → Karte 1
   let light: Mark | null = null, ld = tol, mk: Mark | null = null, md = tol;
   for (const l of chart.lights) {
@@ -497,7 +520,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
   else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
-  else if (k === 'escape') { setNaviMenu(false); pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
+  else if (k === 'escape') { player.close(); setNaviMenu(false); pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
   else return;
   e.preventDefault();
 });
@@ -518,4 +541,4 @@ bench.pencil.render();
 setHelper(st.helper);
 setLod();
 // nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
-if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, setBook, setHelper, view, toScreen } });
+if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, setBook, setHelper, view, toScreen, chart, player } });
