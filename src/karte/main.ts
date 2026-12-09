@@ -307,14 +307,14 @@ function showLight(m: Mark, pan: boolean) {
 }
 function pickAt(cx: number, cy: number) {
   const [x, y] = toMM(cx, cy), tol = Math.max(0.8, 12 * view.mmPerPx);
-  // Klick auf die Beschriftung eines Feuers: Kennung abspielen und in Karte 1 aufschlagen
+  // Klick auf die Beschriftung eines Feuers: Kennung in Karte 1 aufschlagen, dort lässt sie sich abspielen
   const pad = 2 * view.mmPerPx;
   const lab = chart.lightLabels.find((b) => x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad);
   if (lab) {
     const l = lab.mark.light!, key = charKey(l);
     showLight(lab.mark, false);
-    player.play(l, lightLabel(l), describe(l));
-    setBook(true, 'int1'); int1.showChar(key); placePlayer();
+    player.close();
+    setBook(true, 'int1'); int1.showChar(key, { light: l, label: lightLabel(l), text: describe(l) });
     return;
   }
   // nächstes Zeichen: Feuer → Leuchtfeuerverzeichnis; Tonne, Bake, Landmarke, Fels … → Karte 1

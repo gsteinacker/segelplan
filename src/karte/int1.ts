@@ -166,7 +166,7 @@ export function int1Key(m: Mark): string | null {
 
 const WRECK: Record<string, string> = { 'non-dangerous': 'nicht gefährlich', dangerous: 'gefährlich', hull_showing: 'Rumpf sichtbar' };
 
-export interface Int1Book { root: HTMLElement; highlight: (m: Mark) => void; showChar: (key: string) => void; text: (key: string) => string }
+export interface Int1Book { root: HTMLElement; highlight: (m: Mark) => void; showChar: (key: string, clicked?: { light: Light; label: string; text: string }) => void; text: (key: string) => string }
 export function int1Book(onPlay?: (l: Light, label: string, text: string) => void): Int1Book {
   playChar = onPlay ?? null;
   const rows = new Map<string, HTMLElement>();
@@ -202,10 +202,18 @@ export function int1Book(onPlay?: (l: Light, label: string, text: string) => voi
     r.classList.add('hl'); r.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
   /** Zeile zu einer Kennung aufschlagen (Schlüssel wie charKey: 'Fl(2)', 'Iso' …) */
-  const showChar = (key: string) => {
+  const showChar: Int1Book['showChar'] = (key, clicked) => {
     for (const r of rows.values()) r.classList.remove('hl');
+    for (const n of note.values()) n.textContent = '';
     for (const r of charRows.values()) r.classList.remove('hl');
+    root.querySelectorAll('.int1-clicked').forEach((x) => x.remove());
     const r = charRows.get(key) ?? root.querySelector<HTMLElement>('#int1-kennungen');
+    // das angeklickte Feuer selbst – mit eigenem ▶, damit genau sein Takt läuft
+    if (r && clicked) {
+      const play = el('button', { type: 'button', class: 'int1-play', title: 'Dieses Feuer bei Nacht abspielen' }, '▶');
+      play.addEventListener('click', () => playChar?.(clicked.light, clicked.label, clicked.text));
+      r.append(el('div', { class: 'int1-clicked' }, play, el('span', {}, 'Angeklickt: ', el('b', {}, clicked.label), ' – ', clicked.text)));
+    }
     r?.classList.add('hl'); r?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
   const text = (key: string) => { const c = CHARS.find((x) => x.k.split(' ')[0] === key); return c ? `${c.name} – ${c.text}` : ''; };

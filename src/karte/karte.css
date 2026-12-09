@@ -309,3 +309,4 @@ table.lights .rem { font-size: 11px; }
 .kp-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .kp .chip { background: #1d2a38; color: #d7e2ee; border-color: #34475c; }
 .kp .chip.on { background: #d7e2ee; color: #0d141c; }
+.int1-clicked { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; padding: 4px 2px 0; color: #7a1f55; }
