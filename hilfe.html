@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0a1a2a" />
-  <title>Tastatur – Hafenkino und Segelplan</title>
+  <title>Tastatur – Hafenkino, Segelplan und Kartentisch</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌨️</text></svg>" />
   <style>
     :root { --bg: #08141f; --card: rgba(14, 34, 54, 0.78); --line: rgba(140, 190, 240, 0.16); --text: #e6f0fa; --muted: #8fa8c0; --acc: #33e1ff; }
@@ -42,7 +42,7 @@
   <main>
     <header>
       <h1>⌨️ Tastatur</h1>
-      <nav><a href="#hafen">⚓ Hafenkino</a><a href="#segelplan">⛵ Segelplan</a></nav>
+      <nav><a href="#hafen">⚓ Hafenkino</a><a href="#segelplan">⛵ Segelplan</a><a href="#karte">🧭 Kartentisch</a></nav>
     </header>
     <p class="lead">Alle Tasten auf einen Blick. Tasten mit „halten“ wirken, solange sie gedrückt sind. In Eingabefeldern und Auswahllisten sind die Tasten aus – ein Klick ins Bild gibt sie wieder frei.</p>
 
@@ -120,6 +120,54 @@
             <tr><td class="k"><kbd>4</kbd><kbd>5</kbd></td><td>von vorn / von achtern</td></tr>
             <tr><td class="k"><kbd>6</kbd><kbd>7</kbd></td><td>von oben / unter Wasser</td></tr>
             <tr><td class="k"><kbd>K</kbd></td><td>Kinomodus an / aus <small><kbd>Esc</kbd> beendet ihn</small></td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="app" id="karte">
+      <h2>🧭 Kartentisch <a href="./karte.html">öffnen</a></h2>
+      <p>Kartenarbeit mit Kursdreieck, Zirkel und Bleistift; Aufgaben zu Kursbeschickung, Strom, Peilungen und Koppeln; ein Törn mit Logbuch.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Werkzeuge</h3>
+          <table>
+            <tr><td class="k"><kbd>H</kbd></td><td>Karte verschieben <small>ziehen; Mausrad oder zwei Finger zoomen</small></td></tr>
+            <tr><td class="k"><kbd>B</kbd><kbd>R</kbd></td><td>Bleistift / Radierer <small>der Strich klebt an der Kante des Kursdreiecks</small></td></tr>
+            <tr><td class="k"><kbd>D</kbd></td><td>Kursdreieck holen / weglegen</td></tr>
+            <tr><td class="k"><kbd>[</kbd><kbd>]</kbd></td><td>Kursdreieck 1° drehen <small>mit <kbd>⇧</kbd>: 0,1°</small></td></tr>
+            <tr><td class="k"><kbd>Z</kbd></td><td>Zirkel holen / weglegen</td></tr>
+            <tr><td class="k"><kbd>F</kbd></td><td>Zirkelspanne feststellen / lösen</td></tr>
+            <tr><td class="k"><kbd>M</kbd></td><td>Messen: Strecke mit dem Zirkel abschreiten <small><kbd>Enter</kbd> oder Doppelklick beendet die Strecke</small></td></tr>
+            <tr><td class="k"><kbd>A</kbd></td><td>Ablesehilfe an / aus</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Mit der Maus</h3>
+          <table>
+            <tr><td class="k">Kursdreieck</td><td>Körper ziehen = parallel verschieben, geriffelte Enden = drehen <small>Umschalt: fein; die Spitze zeigt immer nach unten</small></td></tr>
+            <tr><td class="k">Zirkel</td><td>Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk = Spanne fest, Knopf oben = um die rot markierte Spitze drehen</td></tr>
+            <tr><td class="k">Breitenskala</td><td>eine Zirkelspitze aufs Skalenband am Rand ziehen <small>rastet auf 0,1′ ein, nahe einer vollen Minute auf diese</small></td></tr>
+            <tr><td class="k">Feuer</td><td>Klick zeigt den Eintrag im Leuchtfeuerverzeichnis</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Aufgaben und Törn</h3>
+          <table>
+            <tr><td class="k"><kbd>U</kbd></td><td>Aufgaben öffnen / schließen</td></tr>
+            <tr><td class="k"><kbd>Enter</kbd></td><td>Antworten prüfen <small>im Eingabefeld; im Törn: Kurs anlegen</small></td></tr>
+            <tr><td class="k"><kbd>T</kbd></td><td>Törn öffnen / schließen <small>der Törn bleibt erhalten</small></td></tr>
+            <tr><td class="k">📍 🔭</td><td>Ort setzen bzw. Objekt peilen: Knopf drücken, dann in die Karte klicken <small><kbd>Esc</kbd> bricht ab</small></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Bücher und Ansicht</h3>
+          <table>
+            <tr><td class="k"><kbd>S</kbd></td><td>Bücherschapp öffnen / schließen</td></tr>
+            <tr><td class="k"><kbd>L</kbd></td><td>Leuchtfeuerverzeichnis</td></tr>
+            <tr><td class="k"><kbd>0</kbd></td><td>ganze Karte</td></tr>
+            <tr><td class="k"><kbd>+</kbd><kbd>−</kbd></td><td>zoomen</td></tr>
+            <tr><td class="k"><kbd>Esc</kbd></td><td>Buch, Bücherschapp, Messen oder Klick in die Karte abbrechen</td></tr>
           </table>
         </div>
       </div>

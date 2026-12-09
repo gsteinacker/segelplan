@@ -112,7 +112,7 @@ export interface ToernHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
   sheet: { x0: number; y0: number; w: number; h: number };
   focus(pts: V[]): void;
-  pick(cb: (p: V) => void): void;
+  pick(cb: (p: V) => void, onCancel?: () => void): void;
   onClose(): void;
   openBook(id: string): void;
 }
@@ -340,7 +340,7 @@ export class Toern {
       this.addEntry('peil', `Peilung ${c.name}: ${fmtCourse(mwP)} (Handpeilkompass)`, { obj: c.p, truth: T.pos });
       this.say(`${c.name} peilt ${fmtCourse(mwP)} missweisend. Beschicken (+ Mw) und als Standlinie zeichnen.`, '');
       this.draw();
-    });
+    }, () => this.say('', ''));
   }
 
   /** Ausguck: Tonnen in Sicht (bis 1 sm) mit Seitenpeilung und geschätztem Abstand; in der Karte markiert */
@@ -372,7 +372,7 @@ export class Toern {
       this.addEntry('ort', `Ort ${fmtLat(P.lat(q[1]))} ${fmtLon(P.lon(q[0]))}`, { pos: q, truth: T.pos });
       this.say('Ort eingetragen.', '');
       this.draw();
-    });
+    }, () => this.say('', ''));
   }
 
   // ── Ende und Nachbesprechung ──

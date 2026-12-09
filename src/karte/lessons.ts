@@ -719,7 +719,7 @@ export interface LessonHost {
   sheet: { x0: number; y0: number; w: number; h: number };
   focus(pts: V[]): void;
   /** nächsten Klick in die Karte als Punkt melden */
-  pick(cb: (p: V) => void): void;
+  pick(cb: (p: V) => void, onCancel?: () => void): void;
   onClose(): void;
   openBook(id: string): void;
 }
@@ -866,7 +866,7 @@ export class Lessons {
       i.placeholder = ROWS.pos.ph;
       i.value = `${fmtLat(P.lat(p[1]))}  ${fmtLon(P.lon(p[0]))}`;
       this.drawTask();
-    });
+    }, () => { i.dataset.state = ''; i.placeholder = ROWS.pos.ph; });
   }
 
   private check() {

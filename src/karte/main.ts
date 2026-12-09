@@ -94,18 +94,18 @@ const cam = {
   restore: (st: unknown) => { const s = st as { x: number; y: number }; return animView(s.x, s.y); },
 };
 const measure = new Measure(host, bench.dividers, bench.pencil, proj, { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH }, cam, () => setMode('hand'));
-let pickCb: ((p: [number, number]) => void) | null = null;
+let pickCb: ((p: [number, number]) => void) | null = null, pickCancel: (() => void) | null = null;
 const lessons = new Lessons({
   proj, meta: META, data, depth, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
   focus: (pts) => focusOn(pts),
-  pick: (cb) => { pickCb = cb; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
+  pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setLessons(false),
   openBook: (id) => setBook(true, id),
 });
 const toern = new Toern({
   proj, meta: META, data, depth, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
   focus: (pts) => focusOn(pts),
-  pick: (cb) => { pickCb = cb; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
+  pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setToern(false),
   openBook: (id) => setBook(true, id),
 });
@@ -182,7 +182,7 @@ viewport.addEventListener('pointerdown', (e) => {
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
     return;
   }
-  if (pickCb) panDrag(e, false, (cx, cy) => { const cb = pickCb!; pickCb = null; viewport.classList.remove('picking'); cb(toMM(cx, cy)); });
+  if (pickCb) panDrag(e, false, (cx, cy) => { const cb = pickCb!; pickCb = null; pickCancel = null; viewport.classList.remove('picking'); cb(toMM(cx, cy)); });
   else if (st.mode === 'messen') panDrag(e, false, (cx, cy) => { const [x, y] = toMM(cx, cy); measure.click(x, y); });
   else if (st.mode === 'bleistift') bench.draw(e);
   else if (st.mode === 'radierer') {
@@ -376,8 +376,8 @@ const fitBtn = el('button', { type: 'button', class: 'ghost', title: 'Ganze Kart
 fitBtn.addEventListener('click', fit);
 const clearBtn = el('button', { type: 'button', class: 'ghost', title: 'Alle Bleistiftlinien radieren' }, '🧽');
 clearBtn.addEventListener('click', () => bench.clear());
-// Tastenliste vorerst als Tooltip; ein Abschnitt in hilfe.html kommt mit der Hilfeseite
-const helpBtn = el('span', { class: 'ghost applink only-mouse', title: [
+// Kurzhilfe als Tooltip, ausführlich auf der Hilfeseite
+const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html#karte', target: '_blank', rel: 'noopener', title: [
   'Ziehen: Karte verschieben · Mausrad/zwei Finger: zoomen',
   'Kursdreieck: Körper ziehen = parallel verschieben, geriffelte Enden = drehen (Umschalt: fein), [ ] = 1° drehen; Spitze immer unten',
   'Ablesehilfe: Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz',
@@ -385,7 +385,8 @@ const helpBtn = el('span', { class: 'ghost applink only-mouse', title: [
   'Breitenskala: eine Spitze über das Skalenband am linken oder rechten Rand ziehen – sie rastet auf 0,1′ ein, nahe einer vollen Minute auf diese',
   'Messen (M): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
   'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Radierer: über Linien wischen',
-  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · U Aufgaben · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · 0 ganze Karte · +/− Zoom',
+  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · 0 ganze Karte · +/− Zoom',
+  'Klick: alle Tasten auf der Hilfeseite (neuer Tab)',
   'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis',
 ].join('\n') }, '?');
 
@@ -416,7 +417,7 @@ function showCursor(e: PointerEvent) {
 
 // ── Tastatur ───────────────────────────────────────────────────────────
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.target instanceof HTMLInputElement && e.key !== 'Escape') || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === 'h' || k === 'k') setMode('hand');
   else if (k === 'b') setMode('bleistift');
@@ -435,7 +436,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
   else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
-  else if (k === 'escape') { pickCb = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
+  else if (k === 'escape') { pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
   else return;
   e.preventDefault();
 });
