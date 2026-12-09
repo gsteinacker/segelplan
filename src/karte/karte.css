@@ -29,7 +29,9 @@
 .tool .div-tip { pointer-events: all; }
 .dividers .div-tip { cursor: crosshair; }
 .dividers .div-hinge { cursor: pointer; }
-#viewport[data-mode='bleistift'] .tool *, #viewport[data-mode='radierer'] .tool *, #viewport[data-mode='messen'] .tool:not(.dividers) * { pointer-events: none; }
+/* Radierer und Messen: Dreieck nicht greifbar; mit dem Bleistift schon – an der Kante wird gezeichnet, innen verschoben */
+#viewport[data-mode='radierer'] .tool *, #viewport[data-mode='messen'] .tool:not(.dividers) * { pointer-events: none; }
+#viewport[data-mode='bleistift'] .tool .tri-body { cursor: grab; }
 #viewport[data-mode='messen'] { cursor: crosshair; }
 .world .measure { pointer-events: none; }
 .world .measure text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }

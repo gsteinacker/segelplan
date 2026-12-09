@@ -10,6 +10,8 @@ const deg3 = (v: number) => String(Math.round(((v % 360) + 360) % 360) % 360).pa
 const nmFmt = (v: number) => v.toFixed(v < 10 ? 2 : 1).replace('.', ',');
 type V = [number, number];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1];
+/** so nah (Bildschirmpixel) an einer Dreieckskante klebt der Bleistift an ihr */
+const PEN_EDGE_PX = 14;
 
 export interface ToolHost {
   /** Bildschirm → Karten-mm */
@@ -66,13 +68,25 @@ export class Triangle {
     this.el.append(this.shadow, body);
     this.el.append(s('path', { d: outer + inner, 'fill-rule': 'evenodd', fill: 'url(#triSheen)', 'pointer-events': 'none' }));
     this.el.append(kursMarks(h, inset));
-    body.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
+    // Mauszeiger zeigt, was passiert: an der Kante zeichnen, innen greifen
+    body.addEventListener('pointermove', (e) => {
+      if (!this.pencilMode()) { body.style.cursor = ''; return; }
       const [mx, my] = this.host?.toMM(e) ?? [0, 0];
+      body.style.cursor = this.nearEdge(mx, my, PEN_EDGE_PX * (this.host?.mmPerPx() ?? 0)) ? 'crosshair' : 'grab';
+    });
+    body.addEventListener('pointerdown', (e) => {
+      const [mx, my] = this.host?.toMM(e) ?? [0, 0];
+      // mit dem Bleistift: an der Kante angesetzt wird gezeichnet (Ereignis geht an die Karte weiter),
+      // weiter innen gegriffen wird das Dreieck verschoben oder gedreht – ohne Werkzeugwechsel
+      if (this.pencilMode() && this.nearEdge(mx, my, PEN_EDGE_PX * (this.host?.mmPerPx() ?? 0))) return;
+      e.stopPropagation();
       const along = dot([mx - this.x, my - this.y], this.dir());
       this.onGrab(e, Math.abs(along) > h - 50);
     });
   }
+
+  /** ist gerade der Bleistift gewählt? (Modus steht am Viewport) */
+  private pencilMode() { return this.el.closest<HTMLElement>('[data-mode]')?.dataset.mode === 'bleistift'; }
 
   private get rot() { return this.course - 90; }
   /** Richtung der Hypotenuse (Welt) */
@@ -466,7 +480,7 @@ export class Bench {
   draw(e: PointerEvent) {
     const T = this.kurs;
     const [x0, y0] = this.host.toMM(e);
-    const tol = 14 * this.host.mmPerPx();
+    const tol = PEN_EDGE_PX * this.host.mmPerPx();
     let glue = T.nearEdge(x0, y0, tol);
     if (!glue && T.visible && T.contains(x0, y0)) glue = T.nearEdge(x0, y0, Infinity);
     // am Lineal liegt der Strich knapp außerhalb der Kante (nicht unter dem Kantenstrich des Dreiecks)
