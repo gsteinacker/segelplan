@@ -9,6 +9,30 @@ type V = [number, number];
 export interface PanoHost {
   proj: Projection; data: ChartData; depth: DepthGrid;
   onLand(lon: number, lat: number): boolean;
+  /** Missweisung (° E positiv) für den Peilkompass */
+  variation?: () => number;
+  /** Peilung genommen: rechtweisende Zielrichtung, Objekt im Fadenkreuz (null: keins zu erkennen) */
+  onBearing?: (b: { aim: number; mark: Mark | null; label: string }) => void;
+}
+
+/** Fernglas 7×50: Sichtfeld etwa 7°, 7-fache Vergrößerung gegenüber dem Normalblick */
+const BINO_FOV = 45 / 7;
+/** sichtbare Höhe (m) über Grund – zum Prüfen, ob etwas hinter Land oder Kimm verschwindet */
+function topOf(m: Mark): number {
+  if (m.type === 'landmark') return m.cat === 'windmotor' ? 108 : m.cat === 'chimney' ? 60 : m.cat === 'tower' ? 25 : 27;
+  if (m.type === 'light_major') return 27.5;
+  if (m.type === 'light_minor') return 8.4;
+  return m.type.startsWith('beacon') ? 5.5 : 4.5;
+}
+const DE_COL: Record<string, string> = { red: 'rot', green: 'grün', yellow: 'gelb', black: 'schwarz', white: 'weiß', orange: 'orange', blue: 'blau' };
+/** was man sieht – nicht, wie es in der Karte heißt; das herauszufinden ist die Aufgabe */
+export function seenAs(m: Mark): string {
+  if (m.type === 'landmark') return m.cat === 'windmotor' ? 'Windrad' : m.cat === 'chimney' ? 'Schornstein' : m.cat === 'tower' ? 'Turm' : 'Kirchturm';
+  if (m.type === 'light_major') return 'Leuchtturm';
+  if (m.type === 'light_minor') return 'Leuchtfeuer';
+  const w = [...new Set((m.colour ?? '').split(';').map((c) => DE_COL[c]).filter(Boolean))];
+  const adj = w.length ? `${w.slice(0, -1).map((x) => x + '-').join('')}${w[w.length - 1]}e ` : '';
+  return adj + (m.type.startsWith('beacon') ? 'Bake' : 'Tonne');
 }
 
 const R_EFF = 6371000 / (1 - 0.13); // Erdradius mit Refraktion (k = 0,13)
@@ -76,6 +100,17 @@ export class Panorama {
   private rays = new Map<number, { a0: number; a1: number; d: number; col: string }[]>();
   private rayKey = '';
   private frame = 0;
+  /** Fernglas vor den Augen (Sichtfeld fest) */
+  private binos = false;
+  private eyeFov = 45;
+  /** Peilkompass: Fadenkreuz in der Mitte, Kompassrose unten */
+  private compass = false;
+  private hint: HTMLElement;
+  private hintText = '';
+  private hintTimer = 0;
+  private binoBtn: HTMLButtonElement;
+  private compBtn: HTMLButtonElement;
+  private takeBtn: HTMLButtonElement;
 
   constructor(private h: PanoHost) {
     this.canvas = el('canvas', { class: 'pano-canvas', tabindex: '0' });
@@ -83,12 +118,17 @@ export class Panorama {
     const btn = (label: string, title: string, f: () => void) => { const b = el('button', { type: 'button', class: 'chip', title }, label); b.addEventListener('click', f); return b; };
     const close = el('button', { type: 'button', class: 'm-close', title: 'Schließen (Esc)' }, '×');
     close.addEventListener('click', () => this.close());
+    this.binoBtn = btn('🔭 Fernglas', 'Fernglas 7×50 an die Augen (F)', () => this.toggleBinos());
+    this.compBtn = btn('🧭 Peilkompass', 'Handpeilkompass: Fadenkreuz und Kompassrose (P)', () => this.toggleCompass());
+    this.takeBtn = btn('Peilung nehmen', 'Objekt im Fadenkreuz peilen und ins Logbuch schreiben (Enter)', () => this.take());
+    this.takeBtn.classList.add('primary'); this.takeBtn.hidden = true;
+    this.hintText = 'Ziehen zum Umsehen, Mausrad zum Vergrößern. Oben die Himmelsrichtungen, ▲ der Bug. Maßstab wie mit bloßem Auge – flache Küsten sind schmale Streifen. Zum Erkennen das Fernglas, für genaue Richtungen den Peilkompass.';
+    this.hint = el('div', { class: 'pano-hint' }, this.hintText);
     this.root = el('div', { class: 'panel pano', hidden: '' },
-      el('div', { class: 'pano-head' }, this.title,
+      el('div', { class: 'pano-head' }, this.title, this.binoBtn, this.compBtn, this.takeBtn,
         btn('◀', 'nach links drehen (←)', () => this.turn(-30)), btn('Bug voraus', 'zum Bug drehen', () => { this.centre = this.head; this.render(); }), btn('▶', 'nach rechts drehen (→)', () => this.turn(30)),
         btn('−', 'weiter (weniger Vergrößerung)', () => this.zoom(1.5)), btn('+', 'enger (mehr Vergrößerung)', () => this.zoom(1 / 1.5)), close),
-      this.canvas,
-      el('div', { class: 'pano-hint' }, 'Ziehen zum Umsehen, Mausrad zum Vergrößern. Oben die Himmelsrichtungen, ▲ der Bug. Maßstab wie mit bloßem Auge – flache Küsten sind schmale Streifen. Genaue Richtungen liefert erst der Peilkompass.'));
+      this.canvas, this.hint);
     this.wire();
   }
 
@@ -105,20 +145,75 @@ export class Panorama {
   close() { this.root.hidden = true; }
 
   private turn(deg: number) { this.centre = (this.centre + deg + 360) % 360; this.render(); }
-  private zoom(f: number) { this.fov = Math.max(6, Math.min(140, this.fov * f)); this.render(); }
+  private zoom(f: number) {
+    if (this.binos) this.toggleBinos();   // −/+ nehmen das Fernglas herunter
+    this.fov = Math.max(6, Math.min(140, this.fov * f)); this.render();
+  }
+  private toggleBinos() {
+    this.binos = !this.binos;
+    if (this.binos) { this.eyeFov = this.fov; this.fov = BINO_FOV; } else this.fov = this.eyeFov;
+    this.binoBtn.classList.toggle('on', this.binos); this.binoBtn.setAttribute('aria-pressed', String(this.binos));
+    this.render();
+  }
+  private toggleCompass() {
+    this.compass = !this.compass;
+    this.compBtn.classList.toggle('on', this.compass); this.compBtn.setAttribute('aria-pressed', String(this.compass));
+    this.canvas.classList.toggle('compass', this.compass);
+    this.takeBtn.hidden = !this.compass || !this.h.onBearing;
+    this.say(this.compass ? 'Peilkompass: Objekt mit dem senkrechten Strich anvisieren (Pfeiltasten 1°, mit Umschalt 0,2°, Klick richtet aus), dann „Peilung nehmen“ oder Enter.' : '');
+    this.render();
+  }
+  /** kurzer Hinweis unter dem Bild; leer: wieder der Standardtext */
+  private say(text: string, ms = 0) {
+    clearTimeout(this.hintTimer);
+    this.hint.textContent = text || this.hintText;
+    if (ms) this.hintTimer = window.setTimeout(() => this.say(this.compass ? 'Peilkompass: nächstes Objekt anvisieren und peilen – oder 🧭 zum Weglegen.' : ''), ms);
+  }
+
+  /** Peilung auf das Objekt im Fadenkreuz */
+  private take() {
+    if (!this.compass || !this.h.onBearing) return;
+    const P = this.h.proj, lon0 = P.lon(this.pos[0]), lat0 = P.lat(this.pos[1]), cosLat = Math.cos(lat0 * D2R);
+    const W = Math.max(200, this.canvas.clientWidth), tol = Math.max(0.25, (6 * this.fov) / W);
+    const mPerMm = 1852 / P.mmPerNm(this.pos[1]);
+    const hit = this.objects(lon0, lat0, cosLat)
+      .map((o) => ({ o, off: Math.abs(((o.brg - this.centre + 540) % 360) - 180) }))
+      .filter((c) => c.off < tol && this.visible(c.o, lon0, lat0, cosLat, mPerMm))
+      .sort((a, b) => a.off - b.off || a.o.d - b.o.d)[0];
+    if (!hit) { this.say('Im Fadenkreuz ist nichts Peilbares – genau auf Turm, Windrad, Leuchtfeuer oder Tonne zielen; das Fernglas hilft.', 4000); return; }
+    const label = seenAs(hit.o.m);
+    this.h.onBearing({ aim: this.centre, mark: hit.o.m, label });
+    this.say(`${label} gepeilt: ${String(this.mwAt(this.centre)).padStart(3, '0')}° – steht im Logbuch. Welches Objekt ist es in der Karte?`, 6000);
+  }
+  private mwAt(trueBrg: number) { return Math.round((((trueBrg - (this.h.variation?.() ?? 0)) % 360) + 360) % 360) % 360; }
+  /** ragt das Objekt über Kimm und davor liegendes Land hinaus? */
+  private visible(o: Obj, lon0: number, lat0: number, cosLat: number, mPerMm: number) {
+    const a = elev(o.ground + topOf(o.m), o.d);
+    if (a < DIP) return false;
+    return !this.castRay(o.brg, lon0, lat0, cosLat, mPerMm).some((s) => s.d < o.d - 40 && s.a1 > a);
+  }
 
   private wire() {
     const c = this.canvas;
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture(e.pointerId);
       const sx = e.clientX, c0 = this.centre, w = c.clientWidth;
-      const mv = (ev: PointerEvent) => { this.centre = (c0 - ((ev.clientX - sx) / w) * this.fov + 720) % 360; this.render(); };
-      const up = () => { c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up); };
+      let moved = false;
+      const mv = (ev: PointerEvent) => { if (Math.abs(ev.clientX - sx) > 3) moved = true; if (!moved) return; this.centre = (c0 - ((ev.clientX - sx) / w) * this.fov + 720) % 360; this.render(); };
+      const up = (ev: PointerEvent) => {
+        c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up);
+        // mit dem Peilkompass richtet ein Klick das Fadenkreuz auf die Stelle aus
+        if (!moved && this.compass) { const r = c.getBoundingClientRect(); this.turn(((ev.clientX - r.left) / w - 0.5) * this.fov); }
+      };
       c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up);
     });
-    c.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+    c.addEventListener('wheel', (e) => { e.preventDefault(); if (!this.binos) this.zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, { passive: false });
     c.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); this.turn((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 10)); }
+      const step = this.compass ? (e.shiftKey ? 0.2 : 1) : e.shiftKey ? 1 : 10;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); this.turn((e.key === 'ArrowLeft' ? -1 : 1) * step); }
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); e.stopPropagation(); this.toggleBinos(); }
+      else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopPropagation(); this.toggleCompass(); }
+      else if (e.key === 'Enter' && this.compass) { e.preventDefault(); e.stopPropagation(); this.take(); }
       else if (e.key === '+' || e.key === '-') { e.preventDefault(); e.stopPropagation(); this.zoom(e.key === '+' ? 1 / 1.5 : 1.5); }
       else if (e.key === 'Escape') { e.stopPropagation(); this.close(); }
     });
@@ -141,7 +236,7 @@ export class Panorama {
     const scaleH = 26, yh = scaleH + (H - scaleH) * 0.62;  // Kimm etwas über der Mitte
     const yOf = (a: number) => yh - (a - DIP) * ppr;
     const brgOf = (x: number) => this.centre + (x / W - 0.5) * this.fov;
-    this.title.textContent = `Rundumblick · Blick ${relName(this.centre - this.head)}, etwa ${POINTS[Math.round((((this.centre % 360) + 360) % 360) / 22.5) % 16]} · Sichtfeld ${Math.round(this.fov)}°`;
+    this.title.textContent = `Rundumblick · Blick ${relName(this.centre - this.head)}, etwa ${POINTS[Math.round((((this.centre % 360) + 360) % 360) / 22.5) % 16]} · ${this.binos ? 'Fernglas 7×50' : `Sichtfeld ${Math.round(this.fov)}°`}`;
 
     // Himmel und See
     const sky = g.createLinearGradient(0, scaleH, 0, yh);
@@ -213,6 +308,51 @@ export class Panorama {
       const x = W / 2 + (relH / this.fov) * W;
       g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(x, scaleH - 10); g.lineTo(x - 5, scaleH); g.lineTo(x + 5, scaleH); g.closePath(); g.fill();
     }
+    if (this.binos) this.drawBinos(g, W, H, scaleH);
+    if (this.compass) this.drawCompass(g, W, H, scaleH, yh);
+  }
+
+  /** Handpeilkompass: senkrechter Peilstrich und missweisende Rose unten */
+  private drawCompass(g: CanvasRenderingContext2D, W: number, H: number, scaleH: number, yh: number) {
+    const cx = Math.round(W / 2) + 0.5, rh = 30, y0 = H - rh;
+    g.strokeStyle = 'rgba(255,60,40,0.9)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx, scaleH + 4); g.lineTo(cx, yh - 14); g.moveTo(cx, yh + 14); g.lineTo(cx, y0 - 22);
+    g.moveTo(cx - 10, yh); g.lineTo(cx - 4, yh); g.moveTo(cx + 4, yh); g.lineTo(cx + 10, yh); g.stroke();
+    // Rose: missweisende Grade, wandert gegen die Blickrichtung
+    const vr = this.h.variation?.() ?? 0, mw = this.centre - vr, pxDeg = W / this.fov;
+    const span = Math.min(this.fov, 40), step = span > 20 ? 5 : 1, lab = span > 20 ? 10 : 5;
+    g.fillStyle = 'rgba(14,18,22,0.92)'; g.fillRect(0, y0, W, rh);
+    g.save(); g.beginPath(); g.rect(W / 2 - span * pxDeg / 2, y0, span * pxDeg, rh); g.clip();
+    g.strokeStyle = '#e8e2cf'; g.fillStyle = '#e8e2cf'; g.font = '600 11px Inter, system-ui, sans-serif'; g.textAlign = 'center';
+    g.beginPath();
+    for (let b = Math.ceil((mw - span / 2) / step) * step; b <= mw + span / 2; b += step) {
+      const x = W / 2 + (b - mw) * pxDeg, bb = ((Math.round(b) % 360) + 360) % 360, major = bb % lab === 0;
+      g.moveTo(x + 0.5, y0); g.lineTo(x + 0.5, y0 + (major ? 9 : 5));
+      if (major) g.fillText(String(bb).padStart(3, '0'), x, y0 + 22);
+    }
+    g.stroke(); g.restore();
+    // Ablesestrich und Anzeige
+    g.fillStyle = '#ff3c28'; g.fillRect(cx - 1, y0, 2, rh);
+    const txt = `${String(this.mwAt(this.centre)).padStart(3, '0')}° mw`;
+    g.font = '700 13px Inter, system-ui, sans-serif'; const tw = g.measureText(txt).width + 14;
+    g.fillStyle = 'rgba(14,18,22,0.92)'; g.fillRect(cx - tw / 2, y0 - 22, tw, 20);
+    g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.fillText(txt, cx, y0 - 7);
+  }
+
+  /** Fernglas: zwei überlappende Kreise, außen dunkel */
+  private drawBinos(g: CanvasRenderingContext2D, W: number, H: number, scaleH: number) {
+    const cy = scaleH + (H - scaleH) / 2, r = Math.min((H - scaleH) * 0.5, W * 0.2), dx = r * 0.62, x1 = W / 2 - dx, x2 = W / 2 + dx;
+    g.fillStyle = '#05080b';
+    for (let y = scaleH; y < H; y++) {
+      const dy = y + 0.5 - cy, w = r * r - dy * dy > 0 ? Math.sqrt(r * r - dy * dy) : -1;
+      if (w < 0) { g.fillRect(0, y, W, 1); continue; }
+      if (x1 + w < x2 - w) { g.fillRect(0, y, x1 - w, 1); g.fillRect(x1 + w, y, x2 - x1 - 2 * w, 1); g.fillRect(x2 + w, y, W - x2 - w, 1); }
+      else { g.fillRect(0, y, x1 - w, 1); g.fillRect(x2 + w, y, W - x2 - w, 1); }
+    }
+    // weicher Rand
+    g.strokeStyle = 'rgba(5,8,11,0.55)'; g.lineWidth = 6;
+    g.beginPath(); g.arc(x1, cy, r - 2, Math.PI * 0.38, Math.PI * 1.62); g.stroke();
+    g.beginPath(); g.arc(x2, cy, r - 2, -Math.PI * 0.62, Math.PI * 0.62); g.stroke();
   }
 
   /** ein Strahl vom Boot in Richtung brg (°): sichtbare Geländestücke von vorn nach hinten */

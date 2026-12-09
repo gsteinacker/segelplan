@@ -122,7 +122,7 @@ function seenLight(m: Mark, b: number, d: number): { colour: string; text: strin
 const BFT = [{ bft: 3, txt: 'schwach' }, { bft: 4, txt: 'mäßig' }, { bft: 5, txt: 'frisch' }];
 
 interface Point { p: V; name: string; harbour: string }
-interface Entry { t: number; log: number; text: string; kind: 'start' | 'kurs' | 'peil' | 'ort' | 'tonne' | 'grund' | 'ziel' | 'info'; pos?: V; truth?: V; obj?: V; seen?: V[]; sym?: Sym; mgk?: number }
+interface Entry { t: number; log: number; text: string; kind: 'start' | 'kurs' | 'peil' | 'ort' | 'tonne' | 'grund' | 'ziel' | 'info'; pos?: V; truth?: V; obj?: V; seen?: V[]; sym?: Sym; mgk?: number; blind?: boolean }
 interface Trip {
   from: Point; to: Point; date: string; start: number; route: V[];
   wind: { from: number; bft: number; txt: string }; leeway: number; fdw: number;
@@ -189,7 +189,8 @@ export class Toern {
 
   constructor(private h: ToernHost) {
     this.layer = spriteSvg('toern', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
-    this.pano = new Panorama({ proj: h.proj, data: h.data, depth: h.depth, onLand: h.onLand });
+    this.pano = new Panorama({ proj: h.proj, data: h.data, depth: h.depth, onLand: h.onLand,
+      variation: () => variationIn(this.h.meta, this.year), onBearing: (b) => this.panoBearing(b) });
     const btn = (label: string, cls: string, f: () => void, title = '') => { const b = el('button', { type: 'button', class: cls, title }, label); b.addEventListener('click', f); return b; };
     const close = btn('×', 'm-close', () => h.onClose(), 'Törn schließen (T) – er bleibt erhalten');
     this.mgkIn = el('input', { type: 'text', inputmode: 'decimal', placeholder: '000', autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
@@ -439,6 +440,16 @@ export class Toern {
     }, () => this.say('', ''));
   }
 
+  /** Peilung aus dem Rundumblick: abgelesene Richtung; welches Objekt es ist, bleibt bis zum Schluss verborgen */
+  private panoBearing(b: { aim: number; mark: Mark | null; label: string }) {
+    const T = this.trip;
+    if (!T || T.over || !b.mark) return;
+    const P = this.h.proj, mwP = Math.round(norm(b.aim - variationIn(this.h.meta, this.year))) % 360;   // was die Rose zeigt; der Fehler ist das eigene Zielen
+    this.addEntry('peil', `Peilung ${b.label}: ${fmtCourse(mwP)} (Handpeilkompass)`, { obj: [P.x(b.mark.lon), P.y(b.mark.lat)], truth: T.pos, blind: true });
+    this.say(`${b.label} peilt ${fmtCourse(mwP)} missweisend. In der Karte herausfinden, welches Objekt das ist, beschicken (+ Mw) und als Standlinie zeichnen.`, '');
+    this.draw();
+  }
+
   /** Ausguck: Tonnen in Sicht (bis 1 sm) mit Seitenpeilung und geschätztem Abstand; in der Karte markiert */
   private lookout() {
     const T = this.trip;
@@ -575,7 +586,7 @@ export class Toern {
       this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), label(pt.p, txt, MAG, -3.8));
     }
     // gepeilte Objekte
-    for (const e of T.entries) if (e.kind === 'peil' && e.obj && (!T.night || T.over)) this.layer.append(s('circle', { cx: e.obj[0], cy: e.obj[1], r: 1.8, fill: 'none', stroke: BLUE, 'stroke-width': 0.35, 'stroke-dasharray': '0.8 0.6' }));
+    for (const e of T.entries) if (e.kind === 'peil' && e.obj && ((!T.night && !e.blind) || T.over)) this.layer.append(s('circle', { cx: e.obj[0], cy: e.obj[1], r: 1.8, fill: 'none', stroke: BLUE, 'stroke-width': 0.35, 'stroke-dasharray': '0.8 0.6' }));
     // zuletzt vom Ausguck gemeldete Tonnen
     const look = [...T.entries].reverse().find((e) => e.seen);
     look?.seen!.forEach((q, i) => this.layer.append(s('circle', { cx: q[0], cy: q[1], r: 2.2, fill: 'none', stroke: '#b26b00', 'stroke-width': 0.4 }), label(q, `T${i + 1}`, '#b26b00', -2.6)));
