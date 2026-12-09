@@ -250,3 +250,8 @@ table.lights .rem { font-size: 11px; }
 .l-pickitem { display: block; width: 100%; text-align: left; padding: 5px 8px 5px 16px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .l-pickitem:hover, .l-pickitem:focus-visible { background: rgba(51,225,255,0.14); outline: none; }
 .l-pickitem.current { background: rgba(51,225,255,0.22); font-weight: 600; }
+
+/* Radierer mit „Alles radieren“ daneben */
+.tb-mode { display: flex; align-items: center; gap: 6px; }
+.tb-mode .clear-all[hidden] { display: none; }
+.tb-mode .clear-all { white-space: nowrap; }

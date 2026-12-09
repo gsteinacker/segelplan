@@ -299,9 +299,13 @@ function pickAt(cx: number, cy: number) {
 // ── Kopfleiste ─────────────────────────────────────────────────────────
 const topbar = document.getElementById('topbar')!;
 const modeSeg = segmented<Mode>([['hand', '✋ Karte'], ['bleistift', '✏️ Bleistift'], ['radierer', '⌫ Radierer'], ['messen', '📏 Messen']], st.mode, (m) => setMode(m), 'viewbar');
+// „Alles radieren“ gehört zum Radierer: nur sichtbar, solange er gewählt ist
+const clearBtn = el('button', { type: 'button', class: 'chip clear-all', title: 'Alle Bleistiftlinien auf einmal radieren', hidden: '' }, 'Alles radieren');
+clearBtn.addEventListener('click', () => bench.clear());
 function setMode(m: Mode) {
   if (st.mode === 'messen' && m !== 'messen') measure.finish();
   st.mode = m; modeSeg.set(m); viewport.dataset.mode = m;
+  clearBtn.hidden = m !== 'radierer';
   measure.panel.hidden = m !== 'messen';
   void measure.setActive(m === 'messen');
   if (m === 'messen' && !bench.dividers.visible) bringDividers(true);
@@ -375,8 +379,6 @@ function setHelper(v: boolean) {
 }
 const fitBtn = el('button', { type: 'button', class: 'ghost', title: 'Ganze Karte (0)' }, '⤢');
 fitBtn.addEventListener('click', fit);
-const clearBtn = el('button', { type: 'button', class: 'ghost', title: 'Alle Bleistiftlinien radieren' }, '🧽');
-clearBtn.addEventListener('click', () => bench.clear());
 // Kurzhilfe als Tooltip, ausführlich auf der Hilfeseite
 const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html#karte', target: '_blank', rel: 'noopener', title: [
   'Ziehen: Karte verschieben · Mausrad/zwei Finger: zoomen',
@@ -385,7 +387,7 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
   'Zirkel: Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne fest – dann an einer Spitze tragen; Knopf oben = um die rot markierte Spitze drehen',
   'Breitenskala: eine Spitze über das Skalenband am linken oder rechten Rand ziehen – sie rastet auf 0,1′ ein, nahe einer vollen Minute auf diese',
   'Messen (M): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
-  'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Radierer: über Linien wischen',
+  'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Radierer: über Linien wischen, daneben „Alles radieren“',
   'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · 0 ganze Karte · +/− Zoom',
   'Klick: alle Tasten auf der Hilfeseite (neuer Tab)',
   'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis',
@@ -393,9 +395,9 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
 
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
-  modeSeg.root,
+  el('div', { class: 'tb-mode' }, modeSeg.root, clearBtn),
   el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root, kursToggle.root, divToggle.root, shelfToggle.root, helperToggle.root),
-  el('div', { class: 'grow' }), clearBtn, fitBtn, helpBtn,
+  el('div', { class: 'grow' }), fitBtn, helpBtn,
 );
 { const nav = siteNav('karte'); if (nav) topbar.prepend(nav); }
 
