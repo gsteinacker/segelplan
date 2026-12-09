@@ -8,6 +8,7 @@ import { el } from '../ui/controls';
 import { adiff, devCurve, fmtCourse, fmtKn, fmtNm, fmtTime, mwFor, norm, parseCourse, variationIn, windName } from './course';
 import { DRAFT, markName, peilName, posSymbol, POS_COLOUR, type Sym } from './lessons';
 import { FAIRWAY_DEPTH, Fairways, flowAxis } from './revier';
+import { Panorama } from './panorama';
 
 type V = [number, number];
 
@@ -166,6 +167,8 @@ export class Toern {
   private deepBtn: HTMLButtonElement;
   private routes = new Map<string, V[] | null>();
   private fair: Fairways | null = null;
+  /** Rundumblick vom Boot (bei Tag) */
+  readonly pano: Panorama;
   /** Art des nächsten eingetragenen Orts – bestimmt das Kartensymbol */
   private ortArt = (() => {
     const sel = el('select', { class: 't-ortart', title: 'Wie hast du den Ort bestimmt? Danach richtet sich das Zeichen in der Karte.' },
@@ -186,6 +189,7 @@ export class Toern {
 
   constructor(private h: ToernHost) {
     this.layer = spriteSvg('toern', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
+    this.pano = new Panorama({ proj: h.proj, data: h.data, depth: h.depth, onLand: h.onLand });
     const btn = (label: string, cls: string, f: () => void, title = '') => { const b = el('button', { type: 'button', class: cls, title }, label); b.addEventListener('click', f); return b; };
     const close = btn('×', 'm-close', () => h.onClose(), 'Törn schließen (T) – er bleibt erhalten');
     this.mgkIn = el('input', { type: 'text', inputmode: 'decimal', placeholder: '000', autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
@@ -212,7 +216,9 @@ export class Toern {
   }
 
   start() { if (!this.trip) this.newTrip(); else { this.draw(); this.h.setNight(this.trip.night); this.h.focus(this.focusPts()); } }
-  hide() { this.layer.replaceChildren(); this.h.setNight(false); }
+  hide() { this.layer.replaceChildren(); this.h.setNight(false); this.pano.close(); }
+  /** wahre Kursrichtung des Bugs (rw) */
+  private trueHead() { const T = this.trip!; return norm((T.mgk ?? 0) + devCurve(T.mgk ?? 0) + variationIn(this.h.meta, this.year)); }
 
   // ── Törn anlegen ──
   /** Ansteuerungspunkt je Hafen: nächster Punkt mit mindestens 5 m Wasser und 3,5 m im Umkreis von 0,2 sm */
@@ -274,6 +280,7 @@ export class Toern {
     };
     this.addEntry('start', `Ausgelaufen aus ${a.harbour}, jetzt am ${a.name}. Ziel: ${b.name}.`, { pos: a.p, truth: a.p });
     this.mgkIn.value = '';
+    this.pano.close();
     this.debrief.replaceChildren();
     this.lightRow.replaceChildren();
     this.h.setNight(night);
@@ -439,6 +446,7 @@ export class Toern {
     const P = this.h.proj;
     const head = norm((T.mgk ?? 0) + devCurve(T.mgk ?? 0) + variationIn(this.h.meta, this.year));
     if (T.night) return this.nightLookout(head);
+    this.pano.open(T.pos, head);
     const seen = this.h.data.marks.filter((m) => m.type.startsWith('buoy') && markName(m))
       .map((m) => { const p: V = [P.x(m.lon), P.y(m.lat)]; return { m, p, r: rhumb(P, T.pos[0], T.pos[1], p[0], p[1]) }; })
       .filter((x) => x.r.nm <= 1).sort((a, b) => a.r.nm - b.r.nm).slice(0, 4);
@@ -449,7 +457,7 @@ export class Toern {
       return { text: `T${i + 1} ${markName(x.m)!.split(' auf ')[0]}: ${side}, etwa ${kbl} kbl`, p: x.p };
     });
     this.addEntry('info', `Ausguck${T.mgk === null ? '' : ` (Bug liegt an MgK ${fmtCourse(T.mgk)})`}: ${parts.map((x) => x.text).join(' · ')}`, { seen: parts.map((x) => x.p) });
-    this.say('Der Ausguck nennt Seitenpeilungen (vom Bug aus) und geschätzte Abstände – die Tonnen sind in der Karte markiert.', '');
+    this.say('Unten der Rundumblick vom Boot – findest du dort, was der Ausguck meldet? Seitenpeilung vom Bug aus, Abstand geschätzt; die Tonnen sind auch in der Karte markiert.', '');
     this.draw();
   }
 
@@ -557,6 +565,7 @@ export class Toern {
   }
 
   private draw() {
+    if (this.trip && !this.trip.night) this.pano.update(this.trip.pos, this.trueHead());
     const T = this.trip;
     this.layer.replaceChildren();
     if (!T) return;

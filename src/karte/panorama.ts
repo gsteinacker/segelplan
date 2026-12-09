@@ -1,0 +1,337 @@
+// Rundumblick vom Boot: Küste, Gelände, Orte, Landmarken und Seezeichen so, wie man sie von Deck sieht.
+// Gelände aus den EMODnet-Höhen, Erdkrümmung mit Refraktion, Kimm aus der Augeshöhe, Dunst mit der Entfernung.
+// Maßstab echt: flache Inseln sind auf einigen Seemeilen nur schmale Streifen – zum Erkennen hineinzoomen.
+import type { ChartData, DepthGrid, Mark, Projection } from './chart';
+import { el } from '../ui/controls';
+
+type V = [number, number];
+
+export interface PanoHost {
+  proj: Projection; data: ChartData; depth: DepthGrid;
+  onLand(lon: number, lat: number): boolean;
+}
+
+const R_EFF = 6371000 / (1 - 0.13); // Erdradius mit Refraktion (k = 0,13)
+const EYE = 2.5;                      // Augeshöhe an Deck (m)
+const MAX_D = 26000;                  // Sichtweite für Land (m)
+const D2R = Math.PI / 180;
+
+/** Winkel über der Horizontalen (rad) für einen Punkt der Höhe h (m) in d (m) Abstand */
+const elev = (h: number, d: number) => (h - EYE) / d - d / (2 * R_EFF);
+const DIP = -Math.sqrt((2 * EYE) / R_EFF);
+const HORIZON_D = Math.sqrt(2 * EYE * R_EFF);
+
+// deterministisches Rauschen für Bewuchs und Häuser (gleiches Bild bei jedem Blick)
+function hash(i: number, j: number, seed: number) {
+  let h = (i * 374761393 + j * 668265263 + seed * 2246822519) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x: number, y: number, cell: number, seed: number) {
+  const fx = x / cell, fy = y / cell, i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
+  const s = (t: number) => t * t * (3 - 2 * t), a = hash(i, j, seed), b = hash(i + 1, j, seed), c = hash(i, j + 1, seed), d = hash(i + 1, j + 1, seed);
+  return (a * (1 - s(tx)) + b * s(tx)) * (1 - s(ty)) + (c * (1 - s(tx)) + d * s(tx)) * s(ty);
+}
+
+type RGB = [number, number, number];
+const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const HAZE = hex('#c9d6df');
+function haze(c: RGB, d: number): string {
+  const f = 1 - Math.exp(-d / 9000);
+  return `rgb(${Math.round(c[0] + (HAZE[0] - c[0]) * f)},${Math.round(c[1] + (HAZE[1] - c[1]) * f)},${Math.round(c[2] + (HAZE[2] - c[2]) * f)})`;
+}
+const FIELD = [hex('#93a25a'), hex('#a8a663'), hex('#7f9350'), hex('#b3a46a')];
+const FOREST = hex('#3d5030'), BEACH = hex('#d9c99c'), ROOF = [hex('#a5462f'), hex('#8c3a2a'), hex('#5c5c5c')], WALL = hex('#ece6da');
+
+const COLOURS: Record<string, string> = { red: '#c8102e', green: '#11803b', yellow: '#f2c200', black: '#1b1b1b', white: '#f4f4f2', orange: '#ef7d00', blue: '#1f4fa0' };
+
+/** Spanne einer Bildspalte: sichtbarer Teil von Gelände in Abstand d zwischen zwei Höhenwinkeln */
+interface Span { x: number; a0: number; a1: number; d: number; col: string }
+/** Punktobjekt: Landmarke oder Seezeichen */
+interface Obj { m: Mark; d: number; brg: number; ground: number }
+
+export class Panorama {
+  readonly root: HTMLElement;
+  private canvas: HTMLCanvasElement;
+  private title: HTMLElement;
+  private pos: V = [0, 0];
+  private head = 0;
+  private centre = 0;
+  private fov = 45;
+  private places: { x: number; y: number; r: number }[] | null = null;
+  /** Orte nach 1-km-Zellen (Kartenmeter) für die schnelle Suche */
+  private placeGrid = new Map<string, { x: number; y: number; r: number }[]>();
+  /** berechnete Strahlen: Schlüssel Richtung/Auflösung; gilt für einen Bootsort und eine Auflösung */
+  private rays = new Map<number, { a0: number; a1: number; d: number; col: string }[]>();
+  private rayKey = '';
+  private frame = 0;
+
+  constructor(private h: PanoHost) {
+    this.canvas = el('canvas', { class: 'pano-canvas', tabindex: '0' });
+    this.title = el('span', { class: 'pano-title' });
+    const btn = (label: string, title: string, f: () => void) => { const b = el('button', { type: 'button', class: 'chip', title }, label); b.addEventListener('click', f); return b; };
+    const close = el('button', { type: 'button', class: 'm-close', title: 'Schließen (Esc)' }, '×');
+    close.addEventListener('click', () => this.close());
+    this.root = el('div', { class: 'panel pano', hidden: '' },
+      el('div', { class: 'pano-head' }, this.title,
+        btn('◀', 'nach links drehen (←)', () => this.turn(-30)), btn('Bug voraus', 'zum Bug drehen', () => { this.centre = this.head; this.render(); }), btn('▶', 'nach rechts drehen (→)', () => this.turn(30)),
+        btn('−', 'weiter (weniger Vergrößerung)', () => this.zoom(1.5)), btn('+', 'enger (mehr Vergrößerung)', () => this.zoom(1 / 1.5)), close),
+      this.canvas,
+      el('div', { class: 'pano-hint' }, 'Ziehen zum Umsehen, Mausrad zum Vergrößern. Oben die rechtweisende Richtung, ▲ der Bug. Maßstab wie mit bloßem Auge – flache Küsten sind schmale Streifen.'));
+    this.wire();
+  }
+
+  get isOpen() { return !this.root.hidden; }
+
+  open(pos: V, head: number) {
+    this.pos = pos; this.head = head;
+    if (this.root.hidden) { this.centre = head; this.root.hidden = false; }
+    this.render();
+    this.canvas.focus({ preventScroll: true });
+  }
+  /** neuer Bootsort (Zeit verstrichen) – Blickrichtung bleibt */
+  update(pos: V, head: number) { if (!this.isOpen) return; this.pos = pos; this.head = head; this.render(); }
+  close() { this.root.hidden = true; }
+
+  private turn(deg: number) { this.centre = (this.centre + deg + 360) % 360; this.render(); }
+  private zoom(f: number) { this.fov = Math.max(6, Math.min(140, this.fov * f)); this.render(); }
+
+  private wire() {
+    const c = this.canvas;
+    c.addEventListener('pointerdown', (e) => {
+      c.setPointerCapture(e.pointerId);
+      const sx = e.clientX, c0 = this.centre, w = c.clientWidth;
+      const mv = (ev: PointerEvent) => { this.centre = (c0 - ((ev.clientX - sx) / w) * this.fov + 720) % 360; this.render(); };
+      const up = () => { c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up); };
+      c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up);
+    });
+    c.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+    c.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); this.turn((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 10)); }
+      else if (e.key === '+' || e.key === '-') { e.preventDefault(); e.stopPropagation(); this.zoom(e.key === '+' ? 1 / 1.5 : 1.5); }
+      else if (e.key === 'Escape') { e.stopPropagation(); this.close(); }
+    });
+    new ResizeObserver(() => this.render()).observe(c);
+  }
+
+  private render() {
+    if (this.frame || this.root.hidden) return;
+    this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); });
+  }
+
+  // ── Zeichnen ──
+  private draw() {
+    const c = this.canvas, W = Math.max(200, c.clientWidth), H = Math.max(120, c.clientHeight), dpr = devicePixelRatio || 1;
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    const g = c.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const P = this.h.proj, lon0 = P.lon(this.pos[0]), lat0 = P.lat(this.pos[1]);
+    const ppr = W / (this.fov * D2R);                 // Pixel je Radiant
+    const scaleH = 26, yh = scaleH + (H - scaleH) * 0.62;  // Kimm etwas über der Mitte
+    const yOf = (a: number) => yh - (a - DIP) * ppr;
+    const brgOf = (x: number) => this.centre + (x / W - 0.5) * this.fov;
+    this.title.textContent = `Rundumblick · Bug ${String(Math.round(this.head) % 360).padStart(3, '0')}° · Blick ${String(Math.round((this.centre + 360) % 360)).padStart(3, '0')}° · Sichtfeld ${Math.round(this.fov)}°`;
+
+    // Himmel und See
+    const sky = g.createLinearGradient(0, scaleH, 0, yh);
+    sky.addColorStop(0, '#8fb6db'); sky.addColorStop(0.75, '#c3d6e6'); sky.addColorStop(1, '#dde6ec');
+    g.fillStyle = sky; g.fillRect(0, scaleH, W, yh - scaleH);
+    const sea = g.createLinearGradient(0, yh, 0, H);
+    sea.addColorStop(0, '#8ea6b6'); sea.addColorStop(0.08, '#5f8096'); sea.addColorStop(1, '#2c4f66');
+    g.fillStyle = sea; g.fillRect(0, yh, W, H - yh);
+    // leichte Wellenstriche, perspektivisch dichter zur Kimm
+    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1;
+    for (let k = 1; k < 26; k++) {
+      const y = yh + (H - yh) * Math.pow(k / 26, 1.8);
+      g.beginPath();
+      for (let x = 0; x < W; x += 6) { const b = brgOf(x); const wv = Math.sin(b * 7 + k * 3.1) * Math.sin(b * 2.3 + k); if (wv > 0.55) { g.moveTo(x, y); g.lineTo(x + 4 + k * 0.4, y); } }
+      g.stroke();
+    }
+
+    // Gelände: je Bildspalte einen Strahl vom Boot; von vorn nach hinten nur das zeichnen, was über das Nähere hinausragt.
+    // Strahlen werden für Bootsort und Auflösung gepuffert – beim Umsehen kommen nur neue Richtungen dazu.
+    const spans: Span[] = [];
+    const mPerMm = 1852 / P.mmPerNm(this.pos[1]);
+    if (!this.places) {
+      this.places = this.h.data.places.filter((p) => p.kind === 'town' || p.kind === 'village' || p.kind === 'hamlet')
+        .map((p) => ({ x: P.x(p.lon) * mPerMm, y: P.y(p.lat) * mPerMm, r: p.kind === 'town' ? 900 : p.kind === 'village' ? 380 : 170 }));
+      for (const p of this.places) for (let i = Math.floor((p.x - p.r) / 1000); i <= Math.floor((p.x + p.r) / 1000); i++) for (let j = Math.floor((p.y - p.r) / 1000); j <= Math.floor((p.y + p.r) / 1000); j++) {
+        const k = `${i},${j}`; if (!this.placeGrid.has(k)) this.placeGrid.set(k, []); this.placeGrid.get(k)!.push(p);
+      }
+    }
+    const res = this.fov / W, key = `${this.pos[0].toFixed(3)},${this.pos[1].toFixed(3)},${res.toFixed(5)}`;
+    if (key !== this.rayKey) { this.rays.clear(); this.rayKey = key; }
+    const cosLat = Math.cos(lat0 * D2R);
+    for (let x = 0; x < W; x++) {
+      const ri = Math.round(brgOf(x) / res);
+      let ray = this.rays.get(ri);
+      if (!ray) { ray = this.castRay(ri * res, lon0, lat0, cosLat, mPerMm); this.rays.set(ri, ray); }
+      for (const r of ray) spans.push({ x, ...r });
+    }
+    // von hinten nach vorn zeichnen, Objekte im richtigen Abstand dazwischen
+    const objs = this.objects(lon0, lat0, cosLat);
+    type Item = { d: number; draw: () => void };
+    const items: Item[] = spans.map((s) => ({ d: s.d, draw: () => { g.fillStyle = s.col; const y1 = yOf(s.a1), y0 = Math.min(H, yOf(Math.max(s.a0, -1))); g.fillRect(s.x, y1, 1.02, Math.max(0.6, y0 - y1)); } }));
+    for (const o of objs) {
+      let rel = ((o.brg - this.centre + 540) % 360) - 180;
+      const x = W / 2 + (rel / this.fov) * W;
+      if (x < -60 || x > W + 60) continue;
+      items.push({ d: o.d, draw: () => this.drawObj(g, o, x, yOf, ppr) });
+    }
+    items.sort((a, b) => b.d - a.d);
+    for (const it of items) it.draw();
+
+    // Peilskala oben
+    g.fillStyle = 'rgba(12,24,36,0.88)'; g.fillRect(0, 0, W, scaleH);
+    g.strokeStyle = '#cfe0ee'; g.fillStyle = '#cfe0ee'; g.font = '11px Inter, system-ui, sans-serif'; g.textAlign = 'center';
+    const step = this.fov > 60 ? 10 : this.fov > 20 ? 5 : 1, lab = this.fov > 60 ? 30 : this.fov > 20 ? 10 : 5;
+    const b0 = Math.ceil(brgOf(0) / step) * step;
+    g.beginPath();
+    for (let b = b0; b <= brgOf(W); b += step) {
+      const x = ((b - brgOf(0)) / this.fov) * W, major = Math.round(((b % 360) + 360) % 360) % lab === 0;
+      g.moveTo(x + 0.5, scaleH); g.lineTo(x + 0.5, scaleH - (major ? 9 : 5));
+      if (major) g.fillText(String(Math.round(((b % 360) + 360) % 360)).padStart(3, '0'), x, 12);
+    }
+    g.stroke();
+    // Bug
+    const relH = ((this.head - this.centre + 540) % 360) - 180;
+    if (Math.abs(relH) < this.fov / 2) {
+      const x = W / 2 + (relH / this.fov) * W;
+      g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(x, scaleH - 10); g.lineTo(x - 5, scaleH); g.lineTo(x + 5, scaleH); g.closePath(); g.fill();
+    }
+  }
+
+  /** ein Strahl vom Boot in Richtung brg (°): sichtbare Geländestücke von vorn nach hinten */
+  private castRay(brg: number, lon0: number, lat0: number, cosLat: number, mPerMm: number) {
+    const P = this.h.proj, [bs, bw, bn, be] = this.h.data.bbox, out: { a0: number; a1: number; d: number; col: string }[] = [];
+    const b = brg * D2R, sb = Math.sin(b), cb = Math.cos(b);
+    let maxA = -1, onL = false, entry = 0;
+    for (let d = 12; d < MAX_D; d += Math.max(12, d * 0.006)) {
+      const lat = lat0 + (d * cb) / 111320, lon = lon0 + (d * sb) / (111320 * cosLat);
+      if (lat < bs || lat > bn || lon < bw || lon > be) break;
+      if (!this.h.onLand(lon, lat)) { onL = false; continue; }
+      if (!onL) { onL = true; entry = d; maxA = Math.max(maxA, elev(0, Math.min(d, HORIZON_D))); }
+      // Gelände, Bewuchs, Häuser (in Metern, deterministisch nach Kartenort)
+      const mx = P.x(lon) * mPerMm, my = P.y(lat) * mPerMm;
+      let hgt = Math.max(0.8, this.h.depth.heightAt(lon, lat)), col: RGB;
+      col = FIELD[Math.min(FIELD.length - 1, Math.floor(noise(mx, my, 700, 3) * FIELD.length * 0.999))];
+      if (d - entry < 30 && hgt < 3) col = BEACH;
+      const cell = this.placeGrid.get(`${Math.floor(mx / 1000)},${Math.floor(my / 1000)}`);
+      const town = cell?.some((p) => (p.x - mx) ** 2 + (p.y - my) ** 2 < p.r * p.r);
+      const hi = Math.floor(mx / 24), hj = Math.floor(my / 24);
+      let wall = -1;   // Traufhöhe, wenn hier ein Haus steht: Wand darunter, Dach darüber
+      if (town && d - entry > 25 && hash(hi, hj, 7) > 0.42) {
+        // Satteldach: First in der Mitte der Parzelle
+        const f = Math.abs(((mx / 24) % 1) - 0.5) * 2, eaves = 3.5 + hash(hi, hj, 8) * 3;
+        wall = hgt + eaves; hgt += eaves + 3.5 * (1 - f) + 0.5;
+        col = ROOF[Math.floor(hash(hi, hj, 10) * 2.99)];
+      } else if (d - entry > 20) {
+        // Wald mit ausgefranstem Rand und unruhigen Kronen; dazwischen einzelne Bäume und Hecken
+        const n = noise(mx, my, 380, 11);
+        if (n > 0.55) { const crown = noise(mx, my, 9, 12) * 0.6 + noise(mx, my, 23, 14) * 0.4; hgt += Math.min(1, (n - 0.55) / 0.06) * (10 + crown * 9); col = FOREST; }
+        else if (hash(Math.floor(mx / 45), Math.floor(my / 45), 13) > 0.94) { hgt += 5 + noise(mx, my, 9, 12) * 8; col = FOREST; }
+      }
+      const a = elev(hgt, d);
+      if (a > maxA) {
+        if (wall >= 0) {
+          const aw = elev(wall, d);
+          if (aw > maxA) out.push({ a0: maxA, a1: Math.min(a, aw), d, col: haze(WALL, d) });
+          if (a > aw) out.push({ a0: Math.max(maxA, aw), a1: a, d, col: haze(col, d) });
+        } else out.push({ a0: maxA, a1: a, d, col: haze(col, d) });
+        maxA = a;
+      }
+    }
+    return out;
+  }
+
+  /** Landmarken und Seezeichen in Sichtweite */
+  private objects(lon0: number, lat0: number, cosLat: number): Obj[] {
+    const out: Obj[] = [];
+    for (const m of this.h.data.marks) {
+      const dy = (m.lat - lat0) * 111320, dx = (m.lon - lon0) * 111320 * cosLat, d = Math.hypot(dx, dy);
+      const big = m.type === 'landmark' || m.type.startsWith('light');
+      if (d < 15 || d > (big ? MAX_D : m.type.startsWith('buoy') || m.type.startsWith('beacon') ? 5600 : 0)) continue;
+      const ground = m.type.startsWith('buoy') ? 0 : Math.max(0, this.h.depth.heightAt(m.lon, m.lat));
+      out.push({ m, d, brg: (Math.atan2(dx, dy) / D2R + 360) % 360, ground });
+    }
+    return out;
+  }
+
+  /** Silhouette eines Objekts zeichnen; Maße in Metern, unten abgeschnitten von See und Kimm */
+  private drawObj(g: CanvasRenderingContext2D, o: Obj, x: number, yOf: (a: number) => number, ppr: number) {
+    const k = ppr / o.d;                       // Pixel je Meter in diesem Abstand
+    const yBase = yOf(elev(o.ground, o.d));
+    const seaClip = yOf(o.d > HORIZON_D ? DIP : elev(0, o.d));
+    const m = o.m, col = (m.colour ?? '').split(';').map((c) => COLOURS[c] ?? '#888'), hz = (c: string) => haze(hex(c), o.d);
+    g.save();
+    g.beginPath(); g.rect(x - 400, -1e4, 800, Math.min(seaClip, yBase) + 1e4 + 0.5); g.clip();
+    g.translate(x, yBase); g.scale(k, k);
+    const box = (x0: number, y0: number, w: number, h: number, c: string) => { g.fillStyle = hz(c); g.fillRect(x0, -y0 - h, w, h); };
+    const tri = (pts: number[], c: string) => { g.fillStyle = hz(c); g.beginPath(); g.moveTo(pts[0], -pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], -pts[i + 1]); g.closePath(); g.fill(); };
+    const ball = (cx: number, cy: number, r: number, c: string) => { g.fillStyle = hz(c); g.beginPath(); g.arc(cx, -cy, r, 0, 7); g.fill(); };
+    // mindestens als feiner Strich sichtbar
+    const minW = 0.9 / k;
+    const t = m.type;
+    if (t === 'landmark' && m.cat === 'windmotor') {
+      const hub = 68, rr = 40, ph = hash(Math.round(m.lon * 1e4), Math.round(m.lat * 1e4), 1) * 2.1;
+      box(-Math.max(1.6, minW / 2), 0, Math.max(3.2, minW), hub, '#eef0f0');
+      g.strokeStyle = hz('#eef0f0'); g.lineWidth = Math.max(1.6, minW); g.beginPath();
+      for (let i = 0; i < 3; i++) { const a = ph + (i * 2 * Math.PI) / 3; g.moveTo(0, -hub); g.lineTo(Math.sin(a) * rr, -hub - Math.cos(a) * rr); }
+      g.stroke();
+    } else if (t === 'landmark' && (m.cat === 'chimney')) {
+      box(-2, 0, 4, 60, '#9a4a3a');
+    } else if (t === 'landmark' && (/kirke|kirche/i.test(m.name ?? '') || m.cat === 'church' || !m.cat)) {
+      // dänische Dorfkirche: weißes Schiff mit rotem Dach, Turm mit Treppengiebel
+      box(-4, 0, 26, 9, '#f1ede4'); tri([-4, 9, 22, 9, 22, 13, -4, 13], '#a5462f');
+      box(-12, 0, 9, 20, '#f1ede4'); tri([-12, 20, -3, 20, -7.5, 27], '#a5462f');
+    } else if (t === 'landmark' || t === 'light_major') {
+      const hgt = t === 'light_major' ? 22 : 25;
+      tri([-2.6, 0, 2.6, 0, 1.8, hgt, -1.8, hgt], '#f3f3f0');
+      if (t === 'light_major' || m.light) { box(-2.4, hgt, 4.8, 3, '#2b2b2b'); tri([-2.4, hgt + 3, 2.4, hgt + 3, 0, hgt + 5.5], '#b22222'); }
+    } else if (t === 'light_minor') {
+      box(-0.9, 0, 1.8, 7, '#f3f3f0'); box(-1.1, 7, 2.2, 1.4, '#c8102e');
+    } else {
+      this.seamark(g, m, col, hz, box, tri, ball, minW);
+    }
+    g.restore();
+  }
+
+  /** Tonnen und Baken: Körper nach Form, Farben nach Muster, Toppzeichen */
+  private seamark(g: CanvasRenderingContext2D, m: Mark, col: string[], hz: (c: string) => string,
+    box: (x0: number, y0: number, w: number, h: number, c: string) => void, tri: (pts: number[], c: string) => void,
+    ball: (cx: number, cy: number, r: number, c: string) => void, minW: number) {
+    const c0 = col[0] ?? '#888', shape = m.shape ?? (m.type.startsWith('beacon') ? 'pole' : 'spar');
+    // Farbbänder: waagerecht über die Höhe, senkrecht über die Breite
+    const body = (x0: number, w: number, h: number) => {
+      if (col.length > 1 && m.pattern === 'vertical') col.forEach((c, i) => box(x0 + (w / col.length) * i, 0, w / col.length, h, c));
+      else if (col.length > 1) col.forEach((c, i) => box(x0, h - (h / col.length) * (i + 1), w, h / col.length, c));
+      else box(x0, 0, w, h, c0);
+    };
+    let top = 0;
+    if (shape === 'spar' || shape === 'pole' || shape === 'pile' || shape === 'stake' || shape === 'tower' || shape === 'lattice') {
+      const w = Math.max(shape === 'spar' ? 0.35 : 0.3, minW), hgt = shape === 'spar' ? 3.6 : 4.5;
+      body(-w / 2, w, hgt); top = hgt;
+    } else if (shape === 'can') { body(-0.75, 1.5, 1.6); top = 1.6; }
+    else if (shape === 'conical') { tri([-0.85, 0, 0.85, 0, 0, 2], c0); top = 2; }
+    else if (shape === 'spherical') { ball(0, 0.8, 0.8, c0); top = 1.6; }
+    else if (shape === 'pillar') { body(-0.8, 1.6, 1.2); box(-0.25, 1.2, 0.5, 1.6, col[col.length - 1] ?? c0); top = 2.8; }
+    else if (shape === 'barrel') { body(-0.8, 1.6, 1.1); top = 1.1; }
+    else { body(-0.4, 0.8, 2.5); top = 2.5; }
+    // Toppzeichen
+    const tm = m.topmark ?? '', tc = m.type.includes('cardinal') || m.type.includes('isolated') ? '#1b1b1b' : c0;
+    const s = 0.55, y = top + 0.15;
+    const cone = (yb: number, up: boolean) => tri(up ? [-s, yb, s, yb, 0, yb + s * 1.6] : [-s, yb + s * 1.6, s, yb + s * 1.6, 0, yb], tc);
+    if (!tm) return;
+    if (tm.startsWith('2 cones')) {
+      if (tm.includes('up')) { cone(y, true); cone(y + 1.1, true); }
+      else if (tm.includes('down')) { cone(y, false); cone(y + 1.1, false); }
+      else if (tm.includes('base')) { cone(y, false); cone(y + 0.95, true); }   // Ost
+      else { cone(y, true); cone(y + 0.95, false); }                           // West: Spitze an Spitze
+    } else if (tm.includes('cone')) cone(y, !tm.includes('down'));
+    else if (tm === '2 spheres') { ball(0, y + 0.4, 0.4, tc); ball(0, y + 1.3, 0.4, tc); }
+    else if (tm.includes('sphere')) ball(0, y + 0.45, 0.45, tc);
+    else if (tm.includes('cylinder') || tm.includes('can')) box(-0.45, y, 0.9, 0.9, tc);
+    else if (tm.includes('x-shape')) { g.strokeStyle = hz(tc); g.lineWidth = Math.max(0.18, minW); g.beginPath(); g.moveTo(-0.5, -y); g.lineTo(0.5, -y - 1); g.moveTo(0.5, -y); g.lineTo(-0.5, -y - 1); g.stroke(); }
+    else if (tm.includes('triangle')) cone(y, !tm.includes('down'));
+  }
+}

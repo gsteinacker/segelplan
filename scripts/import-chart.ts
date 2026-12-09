@@ -338,15 +338,18 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
     }
     grid.set(next); if (!open) break;
   }
+  // Landhöhen (m, ganze Meter, Wasser 0) – für den Blick vom Boot auf die Küste
+  const hm = new Uint8Array(nx * ny);
+  for (let k = 0; k < hm.length; k++) { const x = depthRaw.v[k]; hm[k] = Number.isFinite(x) && x > 0 && x < 15000 ? Math.min(255, Math.round(x)) : 0; }
   const dm = new Uint16Array(nx * ny);
   for (let k = 0; k < dm.length; k++) dm[k] = Math.max(0, Math.min(65535, Math.round((grid[k] || 0) * 10)));
 
   return {
     id: d.id, name: d.name,
-    attribution: 'Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL), Tiefen EMODnet Bathymetry',
+    attribution: 'Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL), Tiefen und Höhen EMODnet Bathymetry',
     bbox: d.bbox,
     land: land.map((p) => p.map(ll).flat()),
-    depth: { nx, ny, s: depthRaw.s, w: depthRaw.w, n: depthRaw.n, e: depthRaw.e, dm: Buffer.from(dm.buffer).toString('base64') },
+    depth: { nx, ny, s: depthRaw.s, w: depthRaw.w, n: depthRaw.n, e: depthRaw.e, dm: Buffer.from(dm.buffer).toString('base64'), hm: Buffer.from(hm.buffer).toString('base64') },
     marks, places,
   };
 }

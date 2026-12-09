@@ -11,7 +11,8 @@ export interface ChartData {
   id: string; name: string; attribution: string;
   bbox: [number, number, number, number];
   land: number[][];
-  depth: { nx: number; ny: number; s: number; w: number; n: number; e: number; dm: string };
+  /** dm: Wassertiefe in dm (uint16); hm: Landhöhe in ganzen Metern (uint8), gleiches Raster */
+  depth: { nx: number; ny: number; s: number; w: number; n: number; e: number; dm: string; hm?: string };
   marks: Mark[]; places: Place[];
 }
 
@@ -89,6 +90,21 @@ export class DepthGrid {
     const tx = fx - i, ty = fy - j, g = this.v, nx = this.nx;
     return (g[j * nx + i] * (1 - tx) + g[j * nx + i + 1] * tx) * (1 - ty) + (g[(j + 1) * nx + i] * (1 - tx) + g[(j + 1) * nx + i + 1] * tx) * ty;
   }
+  /** Landhöhe (m) an lon/lat, bilinear; Wasser 0 */
+  heightAt(lon: number, lat: number): number {
+    if (!this.h) {
+      if (!this.d.hm) return 0;
+      const bin = atob(this.d.hm); this.h = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) this.h[i] = bin.charCodeAt(i);
+    }
+    const { s, w, n, e } = this.d;
+    const fx = ((lon - w) / (e - w)) * (this.nx - 1), fy = ((lat - s) / (n - s)) * (this.ny - 1);
+    if (fx < 0 || fy < 0 || fx > this.nx - 1 || fy > this.ny - 1) return 0;
+    const i = Math.min(this.nx - 2, Math.floor(fx)), j = Math.min(this.ny - 2, Math.floor(fy));
+    const tx = fx - i, ty = fy - j, g = this.h, nx = this.nx;
+    return (g[j * nx + i] * (1 - tx) + g[j * nx + i + 1] * tx) * (1 - ty) + (g[(j + 1) * nx + i] * (1 - tx) + g[(j + 1) * nx + i + 1] * tx) * ty;
+  }
+  private h: Uint8Array | null = null;
   /** geglättete Kopie für Tiefenlinien */
   smoothed(): Float32Array {
     const { nx, ny } = this; const src = this.v; const out = new Float32Array(src.length);

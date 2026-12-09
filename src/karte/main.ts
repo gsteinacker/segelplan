@@ -311,7 +311,7 @@ function setMode(m: Mode) {
   if (m === 'messen' && !bench.dividers.visible) bringDividers(true);
 }
 document.getElementById('app')!.append(measure.panel);
-document.getElementById('app')!.append(lessons.panel, toern.panel);
+document.getElementById('app')!.append(lessons.panel, toern.panel, toern.pano.root);
 lessons.panel.hidden = true;
 toern.panel.hidden = true;
 measure.panel.hidden = true;
