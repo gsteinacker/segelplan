@@ -21,6 +21,12 @@ export interface ChartMeta {
   scale: number; variation: number; variationYear: number; annualChange: number; title: string; subtitle: string;
   /** Lage der Kompassrosen (lon, lat); sonst automatisch über Land, bevorzugt oben/rechts */
   roses?: [number, number][];
+  /** höchstens so viele automatisch gesetzte Kompassrosen (Standard 2) */
+  roseCount?: number;
+  /** Gradnetz und Beschriftung der Randskala alle … Minuten (Standard 5; Pläne in großem Maßstab 1) */
+  grid?: number;
+  /** Pläne in größerem Maßstab: in der Karte als Rahmen mit Buchstaben eingetragen */
+  plans?: { id: string; title: string; bbox: [number, number, number, number]; scale: number }[];
 }
 
 /** CSS-Pixel je Karten-mm in der Welt (vor dem Zoom); Karte und Werkzeuge teilen diesen Maßstab */
@@ -223,6 +229,8 @@ export interface Rendered {
   lightLabels: { mark: Mark; x0: number; y0: number; x1: number; y1: number }[];
   /** liegt lon/lat an Land? (Landmaske, schnell) */
   onLand(lon: number, lat: number): boolean;
+  /** Buchstabenfeld der eingetragenen Pläne in mm – zum Anklicken */
+  planBoxes: { id: string; x0: number; y0: number; x1: number; y1: number }[];
 }
 
 /** Die ganze Karte samt Rand als eigenes SVG (Einheit mm, Ursprung oben links am Kartenrahmen), K px je mm */
@@ -304,12 +312,13 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     };
   })();
 
-  // Gradnetz (alle 5′)
+  // Gradnetz (alle 5′, im Plan jede Minute)
+  const gridMin = meta.grid ?? 5;
   {
-    const [sB, wB, nB, eB] = data.bbox;
+    const [sB, wB, nB, eB] = data.bbox, per = 60 / gridMin;
     let d = '';
-    for (let m = Math.ceil(sB * 12); m <= nB * 12; m++) { const y = p.y(m / 12); d += `M0 ${f1(y)}H${f1(W)}`; }
-    for (let m = Math.ceil(wB * 12); m <= eB * 12; m++) { const x = p.x(m / 12); d += `M${f1(x)} 0V${f1(H)}`; }
+    for (let m = Math.ceil(sB * per); m <= nB * per; m++) { const y = p.y(m / per); d += `M0 ${f1(y)}H${f1(W)}`; }
+    for (let m = Math.ceil(wB * per); m <= eB * per; m++) { const x = p.x(m / per); d += `M${f1(x)} 0V${f1(H)}`; }
     inner.append(s('path', { d, stroke: COL.grid, 'stroke-width': 0.12, fill: 'none', class: 'graticule' }));
   }
 
@@ -377,7 +386,7 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
       cand.sort((a, b) => b.f - a.f);
       const picked: typeof cand = [];
       for (const c of cand) {
-        if (picked.length >= 2) break;
+        if (picked.length >= (meta.roseCount ?? 2)) break;
         if (picked.every((q) => Math.hypot(q.x - c.x, q.y - c.y) > W * 0.4)) picked.push(c);
       }
       for (const c of picked) inner.append(compassRose(c.x, c.y, R, meta));
@@ -424,8 +433,21 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     }
   }
 
+  // Plangrenzen: Rahmen mit Buchstaben oben links (Klick öffnet den Plan)
+  const planBoxes: Rendered['planBoxes'] = [];
+  for (const pl of meta.plans ?? []) {
+    const [ps, pw, pn, pe] = pl.bbox, x0 = p.x(pw), x1 = p.x(pe), y0 = p.y(pn), y1 = p.y(ps), b = 5.5;
+    const g = s('g', { class: 'plan-limit' });
+    g.append(s('title', {}, `Plan ${pl.id} – ${pl.title}, 1 : ${pl.scale.toLocaleString('de-DE')} (anklicken)`));
+    g.append(s('rect', { x: f1(x0), y: f1(y0), width: f1(x1 - x0), height: f1(y1 - y0), fill: 'none', stroke: COL.ink, 'stroke-width': 0.3 }));
+    g.append(s('rect', { x: f1(x0), y: f1(y0), width: b, height: b, fill: COL.paper, stroke: COL.ink, 'stroke-width': 0.3 }));
+    g.append(s('text', { x: f1(x0 + b / 2), y: f1(y0 + b * 0.78), 'font-size': 4.4, 'font-weight': 700, 'text-anchor': 'middle', fill: COL.ink }, pl.id));
+    inner.append(g);
+    planBoxes.push({ id: pl.id, x0, y0, x1: x0 + b, y1: y0 + b });
+  }
+
   // Kartenrahmen mit Randskalen
-  root.append(frame(data, p));
+  root.append(frame(data, p, gridMin));
 
   // Titel und Hinweise
   {
@@ -434,14 +456,15 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     t.append(s('text', { x: f1(W / 2), y: -13, 'font-size': 3.2, 'text-anchor': 'middle' }, meta.subtitle));
     t.append(s('text', { x: f1(W / 2), y: f1(H + 17), 'font-size': 2.8, 'text-anchor': 'middle', 'font-weight': 700, fill: COL.magenta }, 'ÜBUNGSKARTE – NICHT ZUR NAVIGATION'));
     t.append(s('text', { x: f1(W / 2), y: f1(H + 22), 'font-size': 2.2, 'text-anchor': 'middle' },
-      `Mercatorprojektion · WGS 84 · Maßstab 1 : ${meta.scale.toLocaleString('de-DE')} (${fmtLat((data.bbox[0] + data.bbox[2]) / 2, 0)}) · Tiefen in Metern unter mittlerem Wasserstand · ${data.attribution}`));
+      `Mercatorprojektion · WGS 84 · Maßstab 1 : ${meta.scale.toLocaleString('de-DE')} (${fmtLat((data.bbox[0] + data.bbox[2]) / 2, 0)}) · Tiefen in Metern unter mittlerem Wasserstand`));
+    t.append(s('text', { x: f1(W / 2), y: f1(H + 25.5), 'font-size': 2.2, 'text-anchor': 'middle' }, data.attribution));
     root.append(t);
   }
-  return { root, lights, lightLabels, onLand };
+  return { root, lights, lightLabels, onLand, planBoxes };
 }
 
 /** Randskalen: Breite links/rechts, Länge oben/unten, Minuten abwechselnd schwarz/weiß, Zehntel als Striche */
-function frame(data: ChartData, p: Projection): SVGGElement {
+function frame(data: ChartData, p: Projection, gridMin = 5): SVGGElement {
   const W = p.width, H = p.height;
   const [sB, wB, nB, eB] = data.bbox;
   const g = s('g', { class: 'frame' });
@@ -459,7 +482,7 @@ function frame(data: ChartData, p: Projection): SVGGElement {
       const y = p.y(lat), L = t === 5 ? B * 0.75 : B / 2;
       ticks += `M0 ${f1(y)}h${-L}M${f1(W)} ${f1(y)}h${L}`;
     }
-    if (m % 5 === 0 && m / 60 >= sB) {
+    if (m % gridMin === 0 && m / 60 >= sB) {
       const y = p.y(m / 60), deg = Math.floor(m / 60), min = m % 60;
       const txt = min === 0 ? `${deg}°` : `${String(min).padStart(2, '0')}′`;
       labels.append(s('text', { x: -B - 1, y: f1(y + 0.8), 'text-anchor': 'end' }, txt));
@@ -475,7 +498,7 @@ function frame(data: ChartData, p: Projection): SVGGElement {
       const x = p.x(lon), L = t === 5 ? B * 0.75 : B / 2;
       ticks += `M${f1(x)} 0v${-L}M${f1(x)} ${f1(H)}v${L}`;
     }
-    if (m % 5 === 0 && m / 60 >= wB) {
+    if (m % gridMin === 0 && m / 60 >= wB) {
       const x = p.x(m / 60), deg = Math.floor(m / 60), min = m % 60;
       const txt = min === 0 ? `${deg}°` : `${String(min).padStart(2, '0')}′`;
       labels.append(s('text', { x: f1(x), y: -B - 1, 'text-anchor': 'middle' }, txt));

@@ -1,6 +1,7 @@
 import '../style.css';
 import './karte.css';
-import { DepthGrid, fmtLat, fmtLon, K, lightLabel, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Mark } from './chart';
+import { DepthGrid, fmtLat, fmtLon, K, lightLabel, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Mark, type Rendered } from './chart';
+import { PLANS, PlanView } from './plan';
 import { Bench, toolDefs, type ToolHost } from './tools';
 import { lightBook, lightEntries } from './lights';
 import { Measure } from './measure';
@@ -25,6 +26,7 @@ const META: ChartMeta = {
   variation: 3.4, variationYear: 2019, annualChange: 0.13,
   title: 'Dänische Südsee',
   subtitle: 'Ærø · Svendborgsund · Faaborg · Marstal – Übungskarte Kartentisch',
+  plans: PLANS,
 };
 
 const proj = new Projection(data.bbox, META.scale);
@@ -109,10 +111,15 @@ const toern = new Toern({
   focus: (pts) => focusOn(pts),
   pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setToern(false),
-  setNight: (on) => viewport.classList.toggle('night', on),
+  setNight: (on) => { viewport.classList.toggle('night', on); plan.root.classList.toggle('night', on); },
   openBook: (id) => setBook(true, id),
 });
 world.append(chart.root, lessons.layer, toern.layer, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
+// Pläne in größerem Maßstab: eigenes Blatt über der Karte (Klick auf den Buchstaben im Planrahmen)
+const plan = new PlanView(data, META, depth, (sh, x, y, mpp) => pickOn(sh.proj, sh.chart, x, y, mpp, (m) => plan.highlight(sh.proj.x(m.lon), sh.proj.y(m.lat)), () => plan.highlight()));
+viewport.after(plan.root);
+plan.onMove = (P, x, y) => showCursorAt(P, x, y);
+document.getElementById('app')!.append(plan.bar);
 
 // ── Ansicht ────────────────────────────────────────────────────────────
 const view = { x: 0, y: 0, mmPerPx: 1 };
@@ -306,32 +313,45 @@ function showLight(m: Mark, pan: boolean) {
   if (pan) centerOn(x, y, Math.min(view.mmPerPx, 0.25));
 }
 function pickAt(cx: number, cy: number) {
-  const [x, y] = toMM(cx, cy), tol = Math.max(0.8, 12 * view.mmPerPx);
+  const [x, y] = toMM(cx, cy), pad = 2 * view.mmPerPx;
+  // Buchstabe eines Plans: Plan auflegen
+  const pb = chart.planBoxes.find((b) => x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad);
+  if (pb) { openPlan(pb.id); return; }
+  pickOn(proj, chart, x, y, view.mmPerPx, (m) => showLight(m, false), () => hlLayer.replaceChildren());
+}
+function openPlan(id: string) {
+  player.close(); setBook(false); setShelf(false); setNaviMenu(false); hlLayer.replaceChildren();
+  if (st.mode !== 'hand') setMode('hand');
+  plan.open(id);
+}
+/** Klick in Karte oder Plan (Lage in mm des jeweiligen Blatts): Kennung, Feuer oder Zeichen nachschlagen */
+function pickOn(P: Projection, R: Rendered, x: number, y: number, mpp: number, mark: (m: Mark) => void, clear: () => void) {
+  const tol = Math.max(0.8, 12 * mpp);
   // Klick auf die Beschriftung eines Feuers: Kennung in Karte 1 aufschlagen, dort lässt sie sich abspielen
-  const pad = 2 * view.mmPerPx;
-  const lab = chart.lightLabels.find((b) => x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad);
+  const pad = 2 * mpp;
+  const lab = R.lightLabels.find((b) => x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad);
   if (lab) {
     const l = lab.mark.light!, key = charKey(l);
-    showLight(lab.mark, false);
+    mark(lab.mark);
     player.close();
     setBook(true, 'int1'); int1.showChar(key, { light: l, label: lightLabel(l), text: describe(l) });
     return;
   }
   // nächstes Zeichen: Feuer → Leuchtfeuerverzeichnis; Tonne, Bake, Landmarke, Fels … → Karte 1
   let light: Mark | null = null, ld = tol, mk: Mark | null = null, md = tol;
-  for (const l of chart.lights) {
+  for (const l of R.lights) {
     if (l.mark.type.startsWith('buoy')) continue;
     const d = Math.hypot(l.x - x, l.y - y);
     if (d < ld) { ld = d; light = l.mark; }
   }
   for (const m of data.marks) {
     if (!int1Key(m)) continue;
-    const d = Math.hypot(proj.x(m.lon) - x, proj.y(m.lat) - y);
+    const d = Math.hypot(P.x(m.lon) - x, P.y(m.lat) - y);
     if (d < md) { md = d; mk = m; }
   }
-  if (light && (!mk || mk === light || ld <= md * 1.3)) { showLight(light, false); setBook(true); book.highlight(light); return; }
-  if (!mk) { hlLayer.replaceChildren(); return; }
-  showLight(mk, false);
+  if (light && (!mk || mk === light || ld <= md * 1.3)) { mark(light); setBook(true); book.highlight(light); return; }
+  if (!mk) { clear(); return; }
+  mark(mk);
   setBook(true, 'int1');
   int1.highlight(mk);
 }
@@ -349,6 +369,7 @@ clearBtn.addEventListener('click', () => bench.clear());
 const measureToggle = toggle('📏 Strecke abschreiten', false, (v) => setMode(v ? 'messen' : 'hand'), 'Strecke abschreiten (M): Punkte anklicken – der Zirkel schreitet die Strecke mit seiner Spanne ab; Doppelklick oder Enter beendet sie');
 measureToggle.root.classList.add('tb-sub');
 function setMode(m: Mode) {
+  if (m !== 'hand') plan.close();   // gezeichnet und gemessen wird auf der Karte
   if (st.mode === 'messen' && m !== 'messen') measure.finish();
   st.mode = m; viewport.dataset.mode = m;
   penToggle.set(m === 'bleistift'); eraserToggle.set(m === 'radierer'); measureToggle.set(m === 'messen');
@@ -369,12 +390,14 @@ setMode('hand');
 /** Werkzeug holen (in die Mitte des Bildausschnitts) bzw. weglegen */
 function screenCenter(): [number, number] { const r = viewport.getBoundingClientRect(); return toMM(r.left + r.width / 2, r.top + r.height / 2); }
 function bringKurs(on: boolean) {
+  if (on) plan.close();
   const [cx, cy] = screenCenter();
   bench.kurs.visible = on;
   if (on) bench.kurs.place(cx, cy - 40); else bench.kurs.update();
   kursToggle.set(on); scheduleReadouts();
 }
 function bringDividers(on: boolean) {
+  if (on) plan.close();
   const [cx, cy] = screenCenter();
   bench.dividers.visible = on;
   if (on) bench.dividers.place(cx - 15, cy, cx + 15, cy); else bench.dividers.update();
@@ -399,6 +422,7 @@ const helperToggle = toggle('🔍 Ablesehilfe', st.helper, (v) => setHelper(v), 
 const lessonToggle = toggle('📝 Aufgaben', false, (v) => setLessons(v), 'Aufgaben: Kursbeschickung, Strom, Peilungen, Koppeln (U)');
 const toernToggle = toggle('⛵ Törn', false, (v) => setToern(v), 'Törn in Wachen (T): von Hafen zu Hafen mit Logbuch, Peilungen und echtem Strom');
 function setToern(v: boolean) {
+  if (v) plan.close();
   if (v && !lessons.panel.hidden) setLessons(false);
   toernToggle.set(v);
   toern.panel.hidden = !v;
@@ -408,6 +432,7 @@ function setToern(v: boolean) {
   bookPanel.classList.toggle('left', v);
 }
 function setLessons(v: boolean) {
+  if (v) plan.close();
   if (v && !toern.panel.hidden) setToern(false);
   lessonToggle.set(v);
   lessons.panel.hidden = !v;
@@ -492,10 +517,14 @@ statusEl.append(statusPos, statusDepth);
 statusEl.hidden = true;
 function showCursor(e: PointerEvent) {
   const [x, y] = toMM(e.clientX, e.clientY);
-  const out = x < 0 || y < 0 || x > proj.width || y > proj.height;
+  showCursorAt(proj, x, y);
+}
+/** Ort und Tiefe unter dem Mauszeiger – in der Karte oder im Plan (P: Projektion des Blatts) */
+function showCursorAt(P: Projection, x: number, y: number) {
+  const out = x < 0 || y < 0 || x > P.width || y > P.height;
   statusEl.hidden = out;
   if (out) return;
-  const lat = proj.lat(y), lon = proj.lon(x);
+  const lat = P.lat(y), lon = P.lon(x);
   statusPos.textContent = `${fmtLat(lat, 2)}   ${fmtLon(lon, 2)}`;
   const d = depth.at(lon, lat);
   statusDepth.textContent = d > 0.3 ? `Tiefe ≈ ${d.toFixed(1).replace('.', ',')} m` : '';
@@ -507,6 +536,13 @@ window.addEventListener('keydown', (e) => {
   // Enter/Leertaste auf einem Knopf lösen den Knopf aus, nicht ein Tastenkürzel
   if ((e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement) && (e.key === 'Enter' || e.key === ' ')) return;
   const k = e.key.toLowerCase();
+  // im Plan: Zoom und Esc gelten dem Plan (Zeichengeräte, Aufgaben und Törn legen ihn selbst weg)
+  if (plan.isOpen) {
+    if (k === '0') { plan.fit(); e.preventDefault(); return; }
+    if (k === '+' || k === '=') { plan.zoomAt(innerWidth / 2, innerHeight / 2, 1.3); e.preventDefault(); return; }
+    if (k === '-') { plan.zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3); e.preventDefault(); return; }
+    if (k === 'escape' && bookPanel.hidden && shelf.hidden && player.root.hidden) { plan.close(); e.preventDefault(); return; }
+  }
   if (k === 'h' || k === 'k') setMode('hand');
   else if (k === 'b') setMode('bleistift');
   else if (k === 'r') setMode('radierer');
@@ -546,4 +582,4 @@ bench.pencil.render();
 setHelper(st.helper);
 setLod();
 // nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
-if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, setBook, setHelper, view, toScreen, chart, player } });
+if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, setBook, setHelper, view, toScreen, chart, player, plan, openPlan } });
