@@ -1631,11 +1631,13 @@ function drawWindRose(env: Environment) {
 // ── Schleife ──────────────────────────────────────────────────────────
 let acc = 0;
 let hudT = 0;
+/** Testhaken für Skripte: Regler je Rechenschritt (DT) und Zeitraffer – im normalen Betrieb leer */
+const testHook = { ctl: null as null | ((dt: number) => void), warp: 1 };
 stage.onFrame.push((t, dt) => {
   applyKeys(dt);
   if (!st.paused) {
     // Zeitraffer nur in der Vorführung
-    const sdt = Math.min(dt, 0.1) * (demo.on ? demo.speed : 1);
+    const sdt = Math.min(dt, 0.1) * (demo.on ? demo.speed : testHook.warp);
     acc += sdt;
     const contacts: Contact[] = [];
     while (acc >= DT) {
@@ -1644,6 +1646,7 @@ stage.onFrame.push((t, dt) => {
         input.throttle = o.throttle; input.rudder = o.rudder;
         if (o.ring) throwRing();
       }
+      if (testHook.ctl && lesson && !ls.done && !ls.fail) testHook.ctl(DT);
       if (mp.sails) { sim.sheets = { ...st.sheet }; sim.jibHold = backHeld; }
       lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts, mooring.attachments());
       checkGybe();
@@ -1778,5 +1781,6 @@ if (!intro) setPaused(false);
   isWater: (x: number, y: number) => isWater(x, y),
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
   get mob() { return mob.st; }, get lessonApi() { return lessonApi(); },
+  test: testHook, throwRing, setJibLatch, toggleSail,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });
