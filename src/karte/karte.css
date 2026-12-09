@@ -322,3 +322,26 @@ table.lights .rem { font-size: 11px; }
 .plan-bar { position: absolute; left: 12px; top: 64px; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 14px; font-size: 13px; white-space: nowrap; }
 .plan-bar[hidden] { display: none; }
 .chart .plan-limit text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+
+/* Rundumblick: Bild mit Instrumenten darüber; Echolot unten rechts */
+.pano-view { position: relative; }
+.pano-sounder { position: absolute; right: 8px; bottom: 8px; width: 132px; padding: 5px 6px 4px; border-radius: 6px;
+  background: rgba(8, 14, 20, 0.86); border: 1px solid rgba(120, 200, 255, 0.25); color: #bfe6ff; pointer-events: none; font-variant-numeric: tabular-nums; }
+.pano-sounder .snd-label { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #8fb0c8; }
+.pano-sounder .snd-val { font-size: 22px; font-weight: 700; line-height: 1.1; color: #8ff0ff; }
+.pano-sounder .snd-val small { font-size: 12px; font-weight: 500; }
+.pano-sounder .snd-graph { display: block; width: 100%; height: 30px; margin-top: 2px; background: #0d2a3a; border-radius: 3px; }
+.pano-sounder.alarm { border-color: #ff5a4a; }
+.pano-sounder.alarm .snd-val { color: #ff6a5a; }
+
+/* Spickzettel Beschickung */
+.schema-book .sb-table td.sb-k { font-weight: 700; white-space: nowrap; }
+.schema-book .sb-table tr.sb-corr td { color: #7a2e1f; font-size: 13.5px; padding-left: 18px; }
+.schema-book .sb-table th { font-weight: 500; font-style: italic; }
+.schema-book .sb-rules { font-size: 13.5px; line-height: 1.45; max-width: 480px; padding-left: 18px; }
+.schema-book .sb-rules li { margin: 3px 0; }
+.schema-book .sb-ex caption { text-align: left; font-size: 12.5px; font-style: italic; padding-bottom: 2px; }
+.t-plan { width: 4.2em; }
+.t-tips li.t-ok { color: #1f7a3a; }
+.t-tips li.t-bad { color: #b0281d; }
+.schema-book .sb-h { margin: 14px 0 0; font-size: 14px; }

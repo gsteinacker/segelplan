@@ -75,7 +75,8 @@ mit den Kennmanövern (`physics/trials.ts`).
 Die Seekarte ist ein SVG in **Millimetern auf dem Kartenblatt** (Mercator, `karte/chart.ts#renderChart`).
 Karte, Pläne (`karte/plan.ts`) und Zeichengeräte (`karte/tools.ts`) teilen sich diese Einheit und zoomen
 gemeinsam ([ADR 0005](adr/0005-seekarte-als-eigener-svg-renderer.md)). Törn (`karte/toern.ts`) und Rundumblick
-(`karte/panorama.ts`) arbeiten auf denselben Kartendaten.
+(`karte/panorama.ts`) arbeiten auf denselben Kartendaten; gesteuert wird nach Kompass oder nach Sicht auf ein Objekt im
+Rundumblick, bei Tag, Nacht oder Nebel ([ADR 0008](adr/0008-toern-nach-sicht-steuern.md)).
 
 ## Daten
 

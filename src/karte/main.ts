@@ -5,8 +5,8 @@ import { PLANS, PlanView } from './plan';
 import { Bench, toolDefs, type ToolHost } from './tools';
 import { lightBook, lightEntries } from './lights';
 import { Measure } from './measure';
-import { deviationBook, Lessons } from './lessons';
-import { Toern } from './toern';
+import { deviationBook, Lessons, schemaBook } from './lessons';
+import { Toern, type Sicht } from './toern';
 import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
 import { charKey, describe, KennungPlayer } from './kennung';
@@ -283,6 +283,7 @@ const BOOKS: { id: string; title: string; sub: string; colour: string; root: () 
   { id: 'feuer', title: 'Leuchtfeuerverzeichnis', sub: 'Dänische Südsee', colour: '#1f3a5f', root: () => book.root },
   { id: 'int1', title: 'Karte 1 (INT 1)', sub: 'Zeichen und Abkürzungen', colour: '#35602e', root: () => int1.root },
   { id: 'abl', title: 'Ablenkungstabelle', sub: 'Übungsboot', colour: '#7a2e1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= deviationBook()); })() },
+  { id: 'schema', title: 'Beschickung', sub: 'Spickzettel', colour: '#5a4a1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= schemaBook()); })() },
 ];
 const bookPage = el('div', { class: 'book-page' });
 const bookClose = el('button', { type: 'button', class: 'book-close', title: 'Zurück in den Bücherschapp (Esc)' }, '×');
@@ -449,35 +450,47 @@ function focusOn(pts: [number, number][]) {
   void animView(cx - (free / 2 + 20) * m, cy - (viewport.clientHeight / 2 + 20) * m);
   setLod();
 }
-// ── Navischapp: Navigationsbesteck, im Törn auch Fernglas und Peilkompass ──
-const binosToggle = toggle('🔭 Fernglas', false, (v) => { toern.optic('binos', v); syncToern(); }, 'Fernglas 7×50 (G): öffnet den Rundumblick vom Boot – nur bei Tag während eines Törns');
-const compToggle = toggle('🧭 Peilkompass', false, (v) => { toern.optic('compass', v); syncToern(); }, 'Handpeilkompass (P): im Rundumblick ein Objekt oder eine Landkante anvisieren und peilen – nur bei Tag während eines Törns');
+// ── Aufklappmenüs der Kopfleiste: bleiben offen, bis man daneben klickt ──
+function dropdown(btn: HTMLButtonElement, menu: HTMLElement, onOpen: () => void = () => {}) {
+  const set = (open: boolean) => {
+    menu.hidden = !open; btn.classList.toggle('on', open); btn.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    onOpen();
+    const r = btn.getBoundingClientRect();
+    menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 6)}px`;
+  };
+  btn.addEventListener('click', () => set(menu.hidden === true));
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target as Node) && !btn.contains(e.target as Node)) set(false); });
+  document.getElementById('app')!.append(menu);
+  return set;
+}
 const menuKey = (b: HTMLElement, key: string) => { b.append(el('kbd', {}, key)); return b; };
-const toernTools = el('div', { class: 'tb-menu-group' }, el('div', { class: 'tb-menu-head' }, 'Im Törn'), menuKey(binosToggle.root, 'G'), menuKey(compToggle.root, 'P'));
+// ── Navischapp: Navigationsbesteck ──
 const naviMenu = el('div', { class: 'panel tb-menu', hidden: '', role: 'menu' },
   menuKey(penToggle.root, 'B'), menuKey(eraserToggle.root, 'R'), clearBtn,
-  el('div', { class: 'tb-menu-group' }, menuKey(kursToggle.root, 'D'), menuKey(divToggle.root, 'Z'), menuKey(measureToggle.root, 'M'), menuKey(helperToggle.root, 'A')), toernTools);
-const naviBtn = el('button', { type: 'button', class: 'chip', title: 'Navischapp: Bleistift, Radierer, Kursdreieck, Zirkel mit Strecke abschreiten, Ablesehilfe – im Törn auch Fernglas und Peilkompass. Bleibt offen, bis man daneben klickt.', 'aria-haspopup': 'menu' }, '🧰 Navischapp ', naviTool, ' ▾');
-function setNaviMenu(open: boolean) {
-  naviMenu.hidden = !open; naviBtn.classList.toggle('on', open); naviBtn.setAttribute('aria-expanded', String(open));
-  if (!open) return;
-  syncToern();
-  const r = naviBtn.getBoundingClientRect();
-  naviMenu.style.left = `${Math.round(r.left)}px`; naviMenu.style.top = `${Math.round(r.bottom + 6)}px`;
-}
-naviBtn.addEventListener('click', () => setNaviMenu(naviMenu.hidden === true));
-document.addEventListener('pointerdown', (e) => { if (!naviMenu.hidden && !naviMenu.contains(e.target as Node) && !naviBtn.contains(e.target as Node)) setNaviMenu(false); });
-document.getElementById('app')!.append(naviMenu);
+  el('div', { class: 'tb-menu-group' }, menuKey(kursToggle.root, 'D'), menuKey(divToggle.root, 'Z'), menuKey(measureToggle.root, 'M'), menuKey(helperToggle.root, 'A')));
+const naviBtn = el('button', { type: 'button', class: 'chip', title: 'Navischapp: Bleistift, Radierer, Kursdreieck, Zirkel mit Strecke abschreiten, Ablesehilfe. Bleibt offen, bis man daneben klickt.', 'aria-haspopup': 'menu' }, '🧰 Navischapp ', naviTool, ' ▾');
+const setNaviMenu = dropdown(naviBtn, naviMenu);
+// ── Cockpit: an Deck – Ausguck mit Rundumblick, Fernglas und Peilkompass (nur im Törn) ──
+const lookToggle = toggle('👀 Ausguck', false, (v) => { toern.cockpit(v); syncToern(); }, 'Ausguck (C): öffnet den Rundumblick vom Boot, der Ausguck meldet, was in Sicht ist (Tonnen bei Tag, Feuer bei Nacht)');
+const binosToggle = toggle('🔭 Fernglas', false, (v) => { toern.optic('binos', v); syncToern(); }, 'Fernglas 7×50 (G): im Rundumblick vom Boot');
+const compToggle = toggle('🧭 Peilkompass', false, (v) => { toern.optic('compass', v); syncToern(); }, 'Handpeilkompass (P): im Rundumblick ein Objekt oder eine Landkante anvisieren und peilen');
+const cockpitMenu = el('div', { class: 'panel tb-menu', hidden: '', role: 'menu' },
+  menuKey(lookToggle.root, 'C'), el('div', { class: 'tb-menu-group' }, menuKey(binosToggle.root, 'G'), menuKey(compToggle.root, 'P')));
+const cockpitBtn = el('button', { type: 'button', class: 'chip', title: 'Cockpit (nur im Törn): Ausguck mit Rundumblick, Fernglas und Peilkompass. Bleibt offen, bis man daneben klickt.', 'aria-haspopup': 'menu' }, '⚓ Cockpit ▾');
+const setCockpitMenu = dropdown(cockpitBtn, cockpitMenu, () => syncToern());
 // Tag oder Nacht – gilt für den Törn (später auch fürs freie Fahren)
-const dayNight = segmented<'tag' | 'nacht'>([['tag', '☀️ Tag'], ['nacht', '🌙 Nacht']], 'tag', (v) => toern.setNight(v === 'nacht'), 'viewbar');
-const dayNightBox = el('div', { class: 'tb-daynight', hidden: '', title: 'Törn bei Tag oder bei Nacht (nachts sind nur Feuer zu sehen)' }, dayNight.root);
+const dayNight = segmented<Sicht>([['tag', '☀️ Tag'], ['nacht', '🌙 Nacht'], ['nebel', '🌫️ Nebel']], 'tag', (v) => toern.setWeather(v), 'viewbar');
+const dayNightBox = el('div', { class: 'tb-daynight', hidden: '', title: 'Törn bei Tag, bei Nacht (nur Feuer zu sehen) oder im Nebel (kurze Sicht – Kompass, Koppeln, Echolot)' }, dayNight.root);
 /** Schalter der Kopfleiste an den Törn angleichen */
 function syncToern() {
-  dayNight.set(toern.night ? 'nacht' : 'tag');
+  dayNight.set(toern.weather);
   const inToern = toern.panel.hidden !== true;
-  toernTools.hidden = !inToern;
+  cockpitBtn.disabled = !inToern;
+  if (!inToern && !cockpitMenu.hidden) setCockpitMenu(false);
+  lookToggle.set(toern.cockpitOpen);
   binosToggle.set(toern.pano.binosOn); compToggle.set(toern.pano.compassOn);
-  for (const [b, on] of [[binosToggle.root, toern.pano.binosOn], [compToggle.root, toern.pano.compassOn]] as const) (b as HTMLButtonElement).disabled = !on && !toern.canLook;
+  for (const [b, on] of [[lookToggle.root, toern.cockpitOpen], [binosToggle.root, toern.pano.binosOn], [compToggle.root, toern.pano.compassOn]] as const) (b as HTMLButtonElement).disabled = !on && !toern.canLook;
 }
 toern.onChange = syncToern;
 const shelfToggle = toggle('📚 Bücherschapp', false, (v) => setShelf(v), 'Bücherschapp (S): Leuchtfeuerverzeichnis, Karte 1 (INT 1), Ablenkungstabelle … (L öffnet direkt das Leuchtfeuerverzeichnis)');
@@ -496,7 +509,7 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
   'Breitenskala: eine Spitze über das Skalenband am linken oder rechten Rand ziehen – sie rastet auf 0,1′ ein, nahe einer vollen Minute auf diese',
   'Strecke abschreiten (M, im Navischapp unter dem Zirkel): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
   'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Weiter innen gegriffen lässt sich das Dreieck auch mit dem Bleistift verschieben und drehen. Radierer: über Linien wischen, daneben „Alles radieren“',
-  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Strecke abschreiten · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · G Fernglas · P Peilkompass (im Törn) · 0 ganze Karte · +/− Zoom',
+  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Strecke abschreiten · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · C Cockpit/Ausguck · G Fernglas · P Peilkompass · K darauf zuhalten (im Törn) · 0 ganze Karte · +/− Zoom',
   'Klick: alle Tasten auf der Hilfeseite (neuer Tab)',
   'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis · Klick auf Tonne, Bake, Landmarke, Fels: Karte 1 (INT 1)',
 ].join('\n') }, '?');
@@ -504,6 +517,7 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
   el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root),
+  el('div', { class: 'tb-tools' }, cockpitBtn),
   el('div', { class: 'tb-tools' }, naviBtn, shelfToggle.root),
   el('div', { class: 'grow' }), dayNightBox, helpBtn,
 );
@@ -554,6 +568,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'f') bench.setLocked(!bench.dividers.locked);
   else if (k === 'enter') { if (st.mode === 'messen') measure.finish(); }
   else if (k === 'a') setHelper(!st.helper);
+  else if (k === 'c') { if (toern.panel.hidden !== true) { toern.cockpit(!toern.cockpitOpen); syncToern(); } }
   else if (k === 'g' || k === 'p') { if (toern.panel.hidden !== true) { const kind = k === 'g' ? 'binos' : 'compass'; toern.optic(kind, !(kind === 'binos' ? toern.pano.binosOn : toern.pano.compassOn)); syncToern(); } }
   else if (k === 'l') setBook(bookOpen !== 'feuer');
   else if (k === 's') setShelf(shelf.hidden === true);
@@ -561,7 +576,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
   else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
-  else if (k === 'escape') { player.close(); setNaviMenu(false); pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
+  else if (k === 'escape') { player.close(); setNaviMenu(false); setCockpitMenu(false); pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
   else return;
   e.preventDefault();
 });

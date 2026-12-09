@@ -14,7 +14,7 @@ import {
 type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
   | 'MgP' | 'mwP' | 'rwP' | 'rwP1' | 'rwP2' | 'rwP3' | 'pos' | 'Abl1' | 'Abl2' | 'Abl3' | 'Abl4'
-  | 'wt' | 'uk' | 'mk' | 'sl';
+  | 'wt' | 'uk' | 'mk' | 'sl' | 'dw' | 'StR' | 'StG';
 type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos' | 'm';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
   MgK: { short: 'MgK', long: 'Magnetkompasskurs (Steuerkurs)', kind: 'course', ph: '000' },
@@ -44,6 +44,9 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   uk: { short: 'u. Kiel', long: 'Wasser unter dem Kiel', kind: 'm', ph: '0,0' },
   mk: { short: 'min. KT', long: 'Mindest-Kartentiefe auf dem Weg', kind: 'm', ph: '0,0' },
   sl: { short: 'Linie', long: 'Tiefenlinie als Sicherheitslinie', kind: 'm', ph: '0' },
+  dw: { short: 'Logge', long: 'Strecke durchs Wasser (Logge)', kind: 'nm', ph: '0,0' },
+  StR: { short: 'StR', long: 'Stromrichtung (wohin er setzt)', kind: 'course', ph: '000' },
+  StG: { short: 'StG', long: 'Stromgeschwindigkeit', kind: 'kn', ph: '0,0' },
 };
 const RUNS: Key[] = ['Abl1', 'Abl2', 'Abl3', 'Abl4'];
 /** Ortssymbole der Kartenarbeit: beobachteter Ort (Kreis mit Punkt), Koppelort (Strich quer zur Kurslinie), gegisster Ort (Dreieck) */
@@ -83,6 +86,8 @@ interface Task {
   wind?: { from: number; leeway: number };
   current?: Current;
   fdw?: number; dep?: number;
+  /** verstrichene Zeit (min) zwischen zwei Orten */
+  dt?: number;
   /** Kartenkurs (nicht gerundet) für die Probefahrt */
   course?: number; nm?: number;
   /** Peilobjekte (P1 …) mit der abgelesenen Peilung (Handpeilkompass: schon mwP, sonst MgP) */
@@ -382,6 +387,32 @@ const LESSONS: Lesson[] = [
     },
   },
   {
+    id: 'stromweg', title: 'Fahrzeit und Logge mit Strom',
+    intro: [
+      'Mit Strom sind zwei Strecken zu unterscheiden: die Strecke über Grund – die Distanz A–B aus der Karte – und die Strecke durchs Wasser, die die Logge misst.',
+      'Die Fahrzeit hängt allein an der Fahrt über Grund: Fahrzeit = Distanz ÷ FüG. Die FüG nimmst du aus dem Stromdreieck (Länge der KüG-Seite für eine Stunde).',
+      'Die Logge läuft in dieser Zeit mit der Fahrt durchs Wasser: Strecke durchs Wasser = FdW × Fahrzeit. Mitlaufender Strom: die Logge zeigt weniger, als die Karte misst. Gegenstrom: sie zeigt mehr.',
+      'Wichtig fürs Koppeln: Wer die Loggestrecke unbesehen auf der Kurslinie abträgt, landet bei Gegenstrom hinter dem Ziel, bei mitlaufendem Strom davor.',
+    ],
+    rule: 'Fahrzeit = Distanz ÷ FüG;  Strecke durchs Wasser = FdW × Fahrzeit',
+    example: 'Beispiel: Distanz 6,0 sm, FdW 5 kn, FüG 4,0 kn (Gegenstrom) → Fahrzeit 1 h 30 min, die Logge zeigt 5 × 1,5 = 7,5 sm.',
+    rows: ['dist', 'FueG', 'eta', 'dw'], dir: 'down', fromChart: ['KueG', 'dist'],
+    order: ['dist', 'FueG', 'eta', 'dw'],
+    distHint: 'Distanz A–B mit dem Zirkel an der Breitenskala abgreifen (1′ = 1 sm)',
+    make(c) {
+      const fdw = pick([4, 4.5, 5, 5.5, 6]), { r, cur } = c.currentRoute(fdw), KueG = Math.round(r.course) % 360;
+      const h = holdAgainst(KueG, fdw, cur)!, KdW = Math.round(h.kdw) % 360, hrs = r.nm / h.fueg;
+      const dep = rint(8 * 12, 15 * 12) * 5;
+      return {
+        a: r.a, b: r.b, course: r.course, nm: r.nm, fdw, dep, current: cur,
+        text: [`Von A (${r.aName}) nach B (${r.bName}). Abfahrt ${fmtTime(dep)} Uhr, FdW ${kn(fdw)} kn. Der Strom setzt ${fmtCourse(cur.set)} mit ${kn(cur.rate)} kn. Kein Wind.`,
+          `Gegen den Strom vorgehalten steuerst du KdW ${fmtCourse(KdW)}.`,
+          'Wann bist du in B, und wie viele Seemeilen hat die Logge bis dahin gezählt?'],
+        given: { KdW }, truth: { KueG, dist: r.nm, KdW, FueG: h.fueg, eta: dep + hrs * 60, dw: fdw * hrs },
+      };
+    },
+  },
+  {
     id: 'stromalles', title: 'Alles zusammen: Wind und Strom',
     intro: [
       'Die ganze Kette: Kurslinie und Distanz aus der Karte, mit dem Stromdreieck den KdW, dann Abdrift, Missweisung und Ablenkung bis zum Steuerkurs. Die Ankunftszeit ergibt sich aus der Fahrt über Grund.',
@@ -545,6 +576,38 @@ const LESSONS: Lesson[] = [
     },
   },
   {
+    id: 'stromermitteln', title: 'Strom ermitteln',
+    intro: [
+      'Die umgekehrte Frage: Wie stark ist der Strom hier eigentlich? Strom ändert sich mit Wind und Wasserstand, Angaben aus Handbüchern sind nur grob. Verlässlich ist, was du selbst misst.',
+      'Dafür brauchst du zwei beobachtete Orte und dazwischen Kurs und Logge. Vom ersten Ort koppelst du mit KdW und Strecke durchs Wasser – so stündest du ohne Strom. Der beobachtete Ort zur selben Zeit liegt woanders: Der Unterschied ist der Strom.',
+      'Konstruktion: Koppelort zeichnen, dann vom Koppelort zum beobachteten Ort. Diese Richtung ist die Stromrichtung (wohin er setzt), die Länge die Versetzung in sm. Stromgeschwindigkeit = Versetzung ÷ verstrichene Zeit.',
+      'Das ist das Stromdreieck rückwärts: KdW und Logge sind die eine Seite, die Linie vom ersten zum beobachteten Ort die Seite über Grund, und die dritte Seite ist der Strom.',
+    ],
+    rule: 'Strom = vom Koppelort zum beobachteten Ort;  Stromgeschwindigkeit = Versetzung ÷ Zeit',
+    example: 'Beispiel: KO und beobachteter Ort liegen 0,8 sm auseinander, der Ort liegt südöstlich, zwischen beiden Orten vergingen 40 min → Strom setzt 135° mit 0,8 ÷ 40/60 = 1,2 kn.',
+    rows: ['dist', 'StR', 'StG'], dir: 'down', order: ['dist', 'StR', 'StG'], tol: { StR: 6 },
+    distHint: 'Strecke durchs Wasser = Logge neu − Logge alt', distExplain: 'Logge neu − Logge alt (Strecke durchs Wasser)',
+    make(c) {
+      const r = c.route(), k = Math.round(r.course) % 360, fdw = pick([4, 4.5, 5, 5.5, 6]);
+      const dt = pick([30, 40, 45, 60, 60, 90]), d = r1(Math.min(r.nm * 0.9, fdw * dt / 60));
+      const cur = c.flowAt(add(r.a, c.vec(k, d / 2, r.a)), pick([1, 1.5, 2, 2.5])), cd = cur.rate * dt / 60;
+      const log0 = r1(rnd(3, 45)), t0 = rint(8 * 12, 16 * 12) * 5;
+      const ko = add(r.a, c.vec(k, d, r.a)), ob = add(ko, c.vec(cur.set, cd, ko));
+      return {
+        a: r.a, b: ob, fix: ob, dt,
+        text: [`Um ${fmtTime(t0)} Uhr warst du genau bei A (${r.aName}). Seitdem steuerst du KdW ${fmtCourse(k)}, kein Wind. Logge ${logNm(log0)} sm.`,
+          `Um ${fmtTime(t0 + dt)} Uhr ergibt eine Kreuzpeilung den Ort B, ${c.where(ob)} (in der Karte markiert). Logge ${logNm(log0 + d)} sm.`,
+          'Wohin setzt der Strom, und wie schnell?'],
+        given: {}, truth: { dist: d, StR: cur.set, StG: cur.rate },
+        sol: { lines: [
+          { a: r.a, b: ko, colour: '#1f7a3a', label: `KdW ${fmtCourse(k)} · ${fmtNm(d)}`, arrow: true },
+          { a: ko, b: ob, colour: '#1d4f86', label: `Strom ${fmtNm(cd)}`, arrow: true, heads: 3 },
+          { a: r.a, b: ob, colour: '#8a1f7a', dash: true, arrow: true, heads: 2, label: 'über Grund' }],
+        marks: [{ p: ko, label: `KO ${fmtTime(t0 + dt)}`, sym: 'ko', along: [ko[0] - r.a[0], ko[1] - r.a[1]], off: [ko[0] - ob[0], ko[1] - ob[1]] }, { p: ob, label: `Ort ${fmtTime(t0 + dt)}`, sym: 'ob', off: [ob[0] - ko[0], ob[1] - ko[1]] }] },
+      };
+    },
+  },
+  {
     id: 'versegelung', title: 'Versegelungspeilung',
     intro: [
       'Ist nur ein Objekt zu sehen, hilft die Versegelungspeilung: Du peilst es einmal, segelst ein Stück und peilst es (oder ein anderes) noch einmal.',
@@ -649,9 +712,9 @@ const LESSONS: Lesson[] = [
 /** Themen für die Auswahlliste */
 const GROUPS: [string, string[]][] = [
   ['Kursbeschickung', ['kurs', 'mw', 'abl', 'kompass', 'karte', 'wind', 'alles']],
-  ['Strom', ['strom', 'vorhalten', 'stromalles']],
+  ['Strom', ['strom', 'vorhalten', 'stromweg', 'stromalles']],
   ['Peilungen und Standort', ['peilung', 'kreuz', 'dreier']],
-  ['Koppeln', ['koppeln', 'gegisst', 'versegelung']],
+  ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
 ];
 
@@ -692,7 +755,12 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       if (v === null) { out[k] = { state: 'wrong', msg: 'Kurs dreistellig in Grad angeben, z. B. 047' }; continue; }
       val[k] = Math.round(v) % 360;
       const v0 = val[k]!;
-      if (chart.has(k)) {
+      if (k === 'StR') {
+        const d = Math.abs(adiff(v0, T.truth.StR!));
+        res = d <= L.tol!.StR! ? { state: 'ok' }
+          : d >= 180 - L.tol!.StR! ? { state: 'wrong', msg: 'Richtung umgekehrt: Der Strom zeigt vom Koppelort zum beobachteten Ort – dorthin hat er dich versetzt.' }
+          : { state: 'wrong', msg: `${d}° daneben – erst den Koppelort aus KdW und Logge zeichnen, dann die Richtung vom Koppelort zum Ort B abnehmen` };
+      } else if (chart.has(k)) {
         const d = Math.abs(adiff(v0, T.truth[k]!)), tol = L.tol?.[k] ?? 1;
         res = d <= tol ? { state: 'ok' }
           : Math.abs(d - 180) <= 2 && L.id === 'deckpeilung' ? { state: 'wrong', msg: 'Gegenrichtung: gesucht ist die Richtung, in der du die Feuer von See aus siehst – vom Unterfeuer zum Oberfeuer.' }
@@ -765,12 +833,26 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       const v = parseNm(text);
       if (v === null) { out[k] = { state: 'wrong', msg: 'Distanz in sm, z. B. 3,4' }; continue; }
       val[k] = v;
+      if (k === 'dw') {
+        const f = (b: (k: Key) => number) => (b('dist') / b('FueG')) * T.fdw!, near = (x: number) => Math.abs(v - x) <= 0.15;
+        res = near(f(B)) ? (Math.abs(f(B) - f(R)) <= 0.3 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – der Fehler liegt weiter vorn (richtig wäre ${fmtNm(f(R))})` })
+          : near(B('dist')) ? { state: 'wrong', msg: 'Das ist die Strecke über Grund. Die Logge misst durchs Wasser: FdW × Fahrzeit.' }
+          : { state: 'wrong', msg: `Strecke durchs Wasser = FdW × Fahrzeit; mit deinen Werten ${fmtNm(f(B))}` };
+        out[k] = res; continue;
+      }
       const d = v - T.truth.dist!;
       res = Math.abs(d) <= 0.15 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} sm ${d > 0 ? 'zu viel' : 'zu wenig'} – ${L.distHint ?? 'an der Breitenskala auf Höhe der Strecke abgreifen (1′ = 1 sm)'}` };
     } else if (kind === 'kn') {
       const v = parseKn(text);
       if (v === null) { out[k] = { state: 'wrong', msg: 'Fahrt in kn, z. B. 4,6' }; continue; }
       val[k] = v;
+      if (k === 'StG') {
+        const t = T.truth.StG!, h = T.dt! / 60, d = v - t;
+        res = Math.abs(d) <= 0.3 ? { state: 'ok' }
+          : T.dt !== 60 && Math.abs(v - t * h) <= 0.15 ? { state: 'wrong', msg: `Das ist die Versetzung in sm – sie entstand in ${T.dt} min. Geschwindigkeit = Versetzung ÷ ${kn(r1(h))} h.` }
+          : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} kn ${d > 0 ? 'zu viel' : 'zu wenig'} – Abstand Koppelort–Ort an der Breitenskala abgreifen und durch die Zeit teilen` };
+        out[k] = res; continue;
+      }
       const d = v - T.truth[k]!;
       res = Math.abs(d) <= 0.2 ? { state: 'ok' } : { state: 'wrong', msg: `${Math.abs(d).toFixed(1).replace('.', ',')} kn ${d > 0 ? 'zu viel' : 'zu wenig'} – FüG ist die Länge der KüG-Seite im Stromdreieck (eine Stunde)` };
     } else if (kind === 'm') {
@@ -1188,6 +1270,9 @@ export class Lessons {
       case 'mk': { const x = T.shallow!; return `${fmtM(x.draft)} + ${fmtM(x.sec)} − (${fmtM(x.lv)}) = ${fmtM(t.mk!)}`; }
       case 'sl': return `die nächste Tiefenlinie ab ${fmtM(t.mk!)} – auf ihrer tiefen Seite bleiben. Die Passage selbst ${T.shallow!.kt >= t.mk! ? 'geht trotzdem, weil du ihre Lotungen einzeln geprüft hast' : 'ist zu flach'} (${fmtM(T.shallow!.kt)} ${T.shallow!.kt >= t.mk! ? '≥' : '<'} ${fmtM(t.mk!)})`;
       case 'eta': { const v = t.FueG ?? T.fdw!; return `${fmtNm(t.dist!)} ÷ ${fmtKn(v)} = ${Math.round((t.dist! / v) * 60)} min`; }
+      case 'dw': return `${fmtKn(T.fdw!)} × ${Math.round((t.dist! / t.FueG!) * 60)} min = ${fmtNm(t.dw!)} – ${t.dw! > t.dist! ? 'mehr als über Grund: Gegenstrom' : 'weniger als über Grund: mitlaufender Strom'}`;
+      case 'StR': return 'Koppelort aus KdW und Logge, dann die Richtung vom Koppelort zum beobachteten Ort';
+      case 'StG': return `Versetzung ${fmtNm(t.StG! * T.dt! / 60)} in ${T.dt} min → ${fmtKn(t.StG!)}`;
     }
   }
 
@@ -1473,4 +1558,46 @@ export function deviationBook(): HTMLElement {
       el('thead', {}, el('tr', {}, el('th', {}, 'MgK'), el('th', {}, 'Abl'), el('th', {}, 'MgK'), el('th', {}, 'Abl'))),
       el('tbody', {}, ...rows)),
     el('p', { class: 'dev-foot' }, 'E = östlich (+), W = westlich (−). Die Ablenkung gilt für den anliegenden Magnetkompasskurs (MgK); zwischen den Einträgen den nächstgelegenen Wert nehmen. Gilt nur, solange an Bord nichts Magnetisches umgestellt wird (Lautsprecher, Werkzeug, Konserven nahe dem Kompass).'));
+}
+
+/** Spickzettel fürs Beschicken: Kurs und Peilung als gleich gebaute Tabellen, dazu die Merkregeln – wie die Karte am Kartentisch */
+export function schemaBook(): HTMLElement {
+  const step = (k: string, long: string, cls = '') => el('tr', { class: cls }, el('td', { class: 'sb-k' }, k), el('td', {}, long));
+  const corr = (k: string, long: string) => step(`± ${k}`, long, 'sb-corr');
+  const head = () => el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, '↓ Kompass → Karte: addieren · ↑ Karte → Kompass: subtrahieren')));
+  const ex = (title: string, rows: [string, string][]) => el('table', { class: 'dev-table sb-ex' }, el('caption', {}, title),
+    el('tbody', {}, ...rows.map(([a, b], i) => el('tr', {}, el('td', {}, a), el('td', {}, i === rows.length - 1 ? el('b', {}, b) : b)))));
+  return el('div', { class: 'dev-book schema-book' },
+    el('div', { class: 'book-head' },
+      el('div', { class: 'book-title' }, 'Beschickung – Spickzettel'),
+      el('div', { class: 'book-sub' }, 'Kurse und Peilungen umwandeln · Kompass ⇄ Karte')),
+    el('h4', { class: 'sb-h' }, 'Kurs'),
+    el('table', { class: 'dev-table sb-table' }, head(),
+      el('tbody', {},
+        step('MgK', 'Magnetkompasskurs – liegt am Steuerkompass an'),
+        corr('Abl', 'Ablenkung – Ablenkungstabelle, beim MgK'),
+        step('mwK', 'missweisender Kurs'),
+        corr('Mw', 'Missweisung – Kompassrose der Karte, aufs Jahr umgerechnet'),
+        step('rwK', 'rechtweisender Kurs – wohin der Bug zeigt'),
+        corr('BW', 'Beschickung für Wind (Abdrift): Wind von Bb +, von Stb −'),
+        step('KdW', 'Kurs durchs Wasser'),
+        corr('BS', 'Beschickung für Strom – aus dem Stromdreieck'),
+        step('KüG', 'Kurs über Grund – die Linie in der Karte'))),
+    ex('Beispiel Karte → Kompass (ohne Wind und Strom)', [['rwK', '052°'], ['− Mw (+4° E)', '− 4°'], ['mwK', '048°'], ['− Abl (+3° E bei 045°)', '− 3°'], ['MgK', '045°']]),
+    el('h4', { class: 'sb-h' }, 'Peilung'),
+    el('table', { class: 'dev-table sb-table' }, head(),
+      el('tbody', {},
+        step('MgP', 'Magnetkompasspeilung – mit dem Peilaufsatz am Steuerkompass'),
+        corr('Abl', 'Ablenkung – beim anliegenden MgK, nicht bei der Peilrichtung!'),
+        step('mwP', 'missweisende Peilung – mit dem Handpeilkompass hier beginnen (keine Ablenkung)'),
+        corr('Mw', 'Missweisung – wie beim Kurs'),
+        step('rwP', 'rechtweisende Peilung – mit dem Kursdreieck durch das Objekt zeichnen'))),
+    ex('Beispiel Kompass → Karte', [['MgP (MgK 090°)', '200°'], ['+ Abl (+3° E bei 090°)', '+ 3°'], ['mwP', '203°'], ['+ Mw (+4° E)', '+ 4°'], ['rwP', '207°']]),
+    el('ul', { class: 'sb-rules' },
+      el('li', {}, el('b', {}, 'Vorzeichen: '), 'östlich (E) = +, westlich (W) = −. Das gilt für Ablenkung und Missweisung.'),
+      el('li', {}, el('b', {}, 'Ablenkung von der Karte aus: '), 'erst beim mwK nachsehen, MgK ausrechnen, dann beim MgK noch einmal prüfen – die Tabelle gilt für den MgK.'),
+      el('li', {}, el('b', {}, 'Strom: '), 'nicht einfach addieren, sondern im Stromdreieck vorhalten: aus KüG, Fahrt durchs Wasser und Strom den KdW zeichnen.'),
+      el('li', {}, el('b', {}, 'Peilungen '), 'kennen weder Wind noch Strom – die Tabelle endet bei rwP. Das Boot steht in Gegenrichtung (rwP ± 180°) vom Objekt aus.'),
+      el('li', {}, el('b', {}, 'Probe: '), 'einmal rückwärts rechnen – muss wieder den Ausgangswert ergeben.')),
+    el('p', { class: 'dev-foot' }, 'Merksatz: „Vom Kompass zur Karte plus“ – mit Vorzeichen.'));
 }

@@ -20,6 +20,10 @@ export interface PanoHost {
   night?: () => boolean;
   /** Farbe (W, R, G, Y), in der das Feuer vom Boot aus zu sehen ist; null: dunkel (Sektor) oder außer Tragweite. brg: vom Boot zum Feuer, nm: Abstand */
   lightSeen?: (m: Mark, brg: number, nm: number) => string | null;
+  /** Nebel: Sichtweite in m; null: klare Sicht */
+  fog?: () => number | null;
+  /** auf das Objekt im Peilstrich zuhalten (nur Seezeichen, Landmarken, Feuer – keine Landkanten) */
+  onSteer?: (b: { at: [number, number]; mark: Mark; label: string }) => void;
 }
 
 const NIGHT_GLOW: Record<string, string> = { W: '#fff6dc', R: '#ff4b3a', G: '#46ff86', Y: '#ffd84a' };
@@ -88,10 +92,12 @@ function noise(x: number, y: number, cell: number, seed: number) {
 
 type RGB = [number, number, number];
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const HAZE = hex('#c9d6df');
+const HAZE = hex('#c9d6df'), FOG = hex('#bcc3c6');
+/** Dunst: Farbe und Abstand, auf dem er ein Drittel deckt – bei Nebel dicht (wird je Bild gesetzt) */
+let hazeC = HAZE, hazeD = 9000;
 function haze(c: RGB, d: number): string {
-  const f = 1 - Math.exp(-d / 9000);
-  return `rgb(${Math.round(c[0] + (HAZE[0] - c[0]) * f)},${Math.round(c[1] + (HAZE[1] - c[1]) * f)},${Math.round(c[2] + (HAZE[2] - c[2]) * f)})`;
+  const f = 1 - Math.exp(-d / hazeD);
+  return `rgb(${Math.round(c[0] + (hazeC[0] - c[0]) * f)},${Math.round(c[1] + (hazeC[1] - c[1]) * f)},${Math.round(c[2] + (hazeC[2] - c[2]) * f)})`;
 }
 const FIELD = [hex('#93a25a'), hex('#a8a663'), hex('#7f9350'), hex('#b3a46a')];
 const FOREST = hex('#3d5030'), BEACH = hex('#d9c99c'), ROOF = [hex('#a5462f'), hex('#8c3a2a'), hex('#5c5c5c')], WALL = hex('#ece6da');
@@ -127,6 +133,9 @@ export class Panorama {
   private hintText = '';
   private hintTimer = 0;
   private takeBtn: HTMLButtonElement;
+  private steerBtn: HTMLButtonElement;
+  private head0: HTMLElement;
+  private view: HTMLElement;
   /** Blick nach unten (°, negativ: nach oben) – nahe Tonnen liegen deutlich unter der Kimm */
   private tilt = 0;
   /** Bildaufbau des letzten Zeichnens (für die Peilung) */
@@ -135,7 +144,7 @@ export class Panorama {
   private nightBg: HTMLCanvasElement | null = null;
   private nightLights: { x: number; y: number; glow: string; seq: number[]; phase: number; size: number }[] = [];
   private nightRaf = 0;
-  /** Fernglas oder Kompass an/aus, Panorama zu – für die Anzeige im Navischapp */
+  /** Fernglas oder Kompass an/aus, Panorama zu – für die Anzeige im Cockpit-Menü */
   onChange: (() => void) | null = null;
 
   constructor(private h: PanoHost) {
@@ -146,17 +155,23 @@ export class Panorama {
     close.addEventListener('click', () => this.close());
     this.takeBtn = btn('Peilung nehmen', 'Objekt im Fadenkreuz peilen und ins Logbuch schreiben (Enter)', () => this.take());
     this.takeBtn.classList.add('primary'); this.takeBtn.hidden = true;
-    this.hintText = 'Ziehen zum Umsehen, Mausrad zum Vergrößern. Oben die Himmelsrichtungen, ▲ der Bug. Maßstab wie mit bloßem Auge – flache Küsten sind schmale Streifen. Fernglas (G) und Peilkompass (P) liegen im Navischapp.';
+    this.steerBtn = btn('Darauf zuhalten', 'Rudergänger hält auf das Objekt im Peilstrich zu (Tonne, Bake, Leuchtfeuer, Landmarke) – bis es erreicht ist oder außer Sicht gerät (K)', () => this.take(this.centre, 'steer'));
+    this.steerBtn.hidden = true;
+    this.hintText = 'Ziehen zum Umsehen, Mausrad zum Vergrößern. Oben die Himmelsrichtungen, ▲ der Bug. Maßstab wie mit bloßem Auge – flache Küsten sind schmale Streifen. Fernglas (G) und Peilkompass (P) liegen im Cockpit.';
     this.hint = el('div', { class: 'pano-hint' }, this.hintText);
-    this.root = el('div', { class: 'panel pano', hidden: '' },
-      el('div', { class: 'pano-head' }, this.title, this.takeBtn,
-        btn('◀', 'nach links drehen (←)', () => this.turn(-30)), btn('Bug voraus', 'zum Bug drehen, Blick auf die Kimm', () => { this.centre = this.head; this.tilt = 0; this.render(); }), btn('▶', 'nach rechts drehen (→)', () => this.turn(30)),
-        btn('−', 'weiter (weniger Vergrößerung)', () => this.zoom(1.5)), btn('+', 'enger (mehr Vergrößerung)', () => this.zoom(1 / 1.5)), close),
-      this.canvas, this.hint);
+    this.head0 = el('div', { class: 'pano-head' }, this.title, this.takeBtn, this.steerBtn,
+      btn('◀', 'nach links drehen (←)', () => this.turn(-30)), btn('Bug voraus', 'zum Bug drehen, Blick auf die Kimm', () => { this.centre = this.head; this.tilt = 0; this.render(); }), btn('▶', 'nach rechts drehen (→)', () => this.turn(30)),
+      btn('−', 'weiter (weniger Vergrößerung)', () => this.zoom(1.5)), btn('+', 'enger (mehr Vergrößerung)', () => this.zoom(1 / 1.5)), close);
+    this.view = el('div', { class: 'pano-view' }, this.canvas);
+    this.root = el('div', { class: 'panel pano', hidden: '' }, this.head0, this.view, this.hint);
     this.wire();
   }
 
   get isOpen() { return !this.root.hidden; }
+  /** Anzeige über dem Bild (z. B. Echolot) */
+  addInstrument(e: HTMLElement) { this.view.append(e); }
+  /** Knopf in der Kopfzeile vor den Drehknöpfen */
+  addTool(e: HTMLElement) { this.steerBtn.after(e); }
   get binosOn() { return this.binos; }
   get compassOn() { return this.compass; }
 
@@ -193,7 +208,8 @@ export class Panorama {
     this.compass = on;
     this.canvas.classList.toggle('compass', on);
     this.takeBtn.hidden = !this.compass || !this.h.onBearing;
-    this.say(on ? 'Peilkompass: Objekt oder Landkante mit dem senkrechten Strich anvisieren (Pfeiltasten 1°, mit Umschalt 0,2°; ↑↓ Blick heben/senken; Klick richtet aus), dann „Peilung nehmen“ oder Enter.' : '');
+    this.steerBtn.hidden = !this.compass || !this.h.onSteer;
+    this.say(on ? `Peilkompass: Objekt oder Landkante mit dem senkrechten Strich anvisieren (Pfeiltasten 1°, mit Umschalt 0,2°; ↑↓ Blick heben/senken; Klick richtet aus), dann „Peilung nehmen“ oder Enter${this.h.onSteer ? ' – oder „Darauf zuhalten“ (K)' : ''}.` : '');
     this.render(); this.onChange?.();
   }
   /** Fokus ins Bild, damit die Tasten wirken */
@@ -206,9 +222,11 @@ export class Panorama {
   }
 
   /** Peilung auf das Objekt im Fadenkreuz */
-  /** reveal: nur zeigen, wo es in der Karte liegt (Hilfe), nicht peilen */
-  private take(aim = this.centre, reveal = false) {
-    if (reveal ? !this.h.onReveal : !this.compass || !this.h.onBearing) return;
+  /** mode: peilen, nur zeigen, wo es in der Karte liegt (Hilfe), oder darauf zuhalten */
+  private take(aim = this.centre, mode: 'peil' | 'reveal' | 'steer' = 'peil') {
+    const reveal = mode === 'reveal';
+    if (reveal ? !this.h.onReveal : !this.compass || !(mode === 'steer' ? this.h.onSteer : this.h.onBearing)) return;
+    this.applyFog();
     const P = this.h.proj, lon0 = P.lon(this.pos[0]), lat0 = P.lat(this.pos[1]), cosLat = Math.cos(lat0 * D2R);
     const W = Math.max(200, this.canvas.clientWidth), tol = Math.max(0.25, (6 * this.fov) / W);
     const mPerMm = 1852 / P.mmPerNm(this.pos[1]);
@@ -231,6 +249,12 @@ export class Panorama {
       .sort((a, b) => a.off - b.off || a.o.d - b.o.d)[0];
     const fmt = String(this.mwAt(aim)).padStart(3, '0');
     const nameOf = (o: Obj) => night ? `Feuer ${NIGHT_NAME[this.h.lightSeen?.(o.m, o.brg, o.d / 1852) ?? 'W'] ?? ''}`.trim() : seenAs(o.m);
+    if (mode === 'steer') {
+      if (!hit) { this.say(outOfFrame ? 'Das Objekt ist nicht im Bild – Blick heben oder senken.' : night ? 'Nachts nur auf ein Feuer zuhalten – den Strich genau darauf setzen.' : 'Im Peilstrich ist kein Objekt, auf das man zuhalten kann – Tonne, Bake, Leuchtfeuer oder Landmarke anvisieren.', 5000); return; }
+      this.h.onSteer!({ at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label: nameOf(hit.o) });
+      this.say(`Rudergänger hält darauf zu: ${nameOf(hit.o)}.`, 5000);
+      return;
+    }
     if (hit && reveal) {
       this.h.onReveal!({ at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label: nameOf(hit.o) });
       this.say(`Hilfe: ${nameOf(hit.o)} – in der Karte markiert.`, 5000);
@@ -289,6 +313,7 @@ export class Panorama {
   private mwAt(trueBrg: number) { return Math.round((((trueBrg - (this.h.variation?.() ?? 0)) % 360) + 360) % 360) % 360; }
   /** von pos (Karten-mm) aus frei zu sehen: über der Kimm, nicht hinter Land (für den Ausguck) */
   sees(pos: V, m: Mark) {
+    this.applyFog();
     const P = this.h.proj, lon0 = P.lon(pos[0]), lat0 = P.lat(pos[1]), cosLat = Math.cos(lat0 * D2R);
     const dy = (m.lat - lat0) * 111320, dx = (m.lon - lon0) * 111320 * cosLat, d = Math.hypot(dx, dy);
     const ground = m.type.startsWith('buoy') ? 0 : Math.max(0, this.h.depth.heightAt(m.lon, m.lat));
@@ -296,6 +321,7 @@ export class Panorama {
   }
   /** ragt das Objekt über Kimm und davor liegendes Land hinaus? */
   private visible(o: Obj, lon0: number, lat0: number, cosLat: number, mPerMm: number) {
+    if (o.d > this.sight()) return false;
     const a = elev(o.ground + topOf(o.m), o.d);
     if (a < DIP) return false;
     return !this.castRay(o.brg, lon0, lat0, cosLat, mPerMm).some((s) => s.d < o.d - 40 && s.a1 > a);
@@ -318,7 +344,7 @@ export class Panorama {
         if (moved) return;
         const r = c.getBoundingClientRect(), rel = ((ev.clientX - r.left) / w - 0.5) * this.fov;
         // Hilfe: Shift-Klick zeigt das Objekt in der Karte
-        if (ev.shiftKey) { this.take((this.centre + rel + 360) % 360, true); return; }
+        if (ev.shiftKey) { this.take((this.centre + rel + 360) % 360, 'reveal'); return; }
         // mit dem Peilkompass richtet ein Klick das Fadenkreuz auf die Stelle aus
         if (this.compass) this.turn(rel);
       };
@@ -331,12 +357,17 @@ export class Panorama {
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); this.setTilt(this.tilt + (e.key === 'ArrowDown' ? 1 : -1) * (this.compass || e.shiftKey ? 1 : 3)); }
       else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); e.stopPropagation(); this.setBinos(!this.binos); }
       else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopPropagation(); this.setCompass(!this.compass); }
+      else if ((e.key === 'k' || e.key === 'K') && this.compass) { e.preventDefault(); e.stopPropagation(); this.take(this.centre, 'steer'); }
       else if (e.key === 'Enter' && this.compass) { e.preventDefault(); e.stopPropagation(); this.take(); }
       else if (e.key === '+' || e.key === '-') { e.preventDefault(); e.stopPropagation(); this.zoom(e.key === '+' ? 1 / 1.5 : 1.5); }
       else if (e.key === 'Escape') { e.stopPropagation(); this.close(); }
     });
     new ResizeObserver(() => this.render()).observe(c);
   }
+
+  /** Sichtweite (m): im Nebel kurz, sonst bis zur Geländegrenze */
+  private sight() { return this.h.fog?.() ?? MAX_D; }
+  private applyFog() { const f = this.h.fog?.(); hazeC = f ? FOG : HAZE; hazeD = f ? f / 3 : 9000; }
 
   private setTilt(v: number) { this.tilt = Math.max(-8, Math.min(40, v)); this.render(); }
 
@@ -358,16 +389,20 @@ export class Panorama {
     this.lay = { W, H, scaleH, yh, ppr };
     const yOf = (a: number) => yh - (a - DIP) * ppr;
     const brgOf = (x: number) => this.centre + (x / W - 0.5) * this.fov;
-    this.title.textContent = `Rundumblick${this.h.night?.() ? ' bei Nacht' : ''} · Blick ${relName(this.centre - this.head)}, etwa ${POINTS[Math.round((((this.centre % 360) + 360) % 360) / 22.5) % 16]} · ${this.binos ? 'Fernglas 7×50' : `Sichtfeld ${Math.round(this.fov)}°`}`;
+    this.applyFog();
+    const fog = this.h.fog?.() ?? null;
+    this.title.textContent = `Rundumblick${this.h.night?.() ? ' bei Nacht' : fog ? ' im Nebel' : ''} · Blick ${relName(this.centre - this.head)}, etwa ${POINTS[Math.round((((this.centre % 360) + 360) % 360) / 22.5) % 16]} · ${this.binos ? 'Fernglas 7×50' : `Sichtfeld ${Math.round(this.fov)}°`}`;
 
     // Himmel und See (nachts: fast schwarz, über der Kimm ein Rest Restlicht)
     const night = !!this.h.night?.();
     const sky = g.createLinearGradient(0, scaleH, 0, yh);
     if (night) { sky.addColorStop(0, '#02040a'); sky.addColorStop(0.8, '#0a1320'); sky.addColorStop(1, '#13202f'); }
+    else if (fog) { sky.addColorStop(0, '#a9b1b5'); sky.addColorStop(1, '#bcc3c6'); }
     else { sky.addColorStop(0, '#8fb6db'); sky.addColorStop(0.75, '#c3d6e6'); sky.addColorStop(1, '#dde6ec'); }
     g.fillStyle = sky; g.fillRect(0, scaleH, W, yh - scaleH);
     const sea = g.createLinearGradient(0, yh, 0, H);
     if (night) { sea.addColorStop(0, '#0b131c'); sea.addColorStop(0.1, '#060b11'); sea.addColorStop(1, '#020407'); }
+    else if (fog) { sea.addColorStop(0, '#bcc3c6'); sea.addColorStop(0.25, '#8d9a9f'); sea.addColorStop(1, '#4a5d66'); }
     else { sea.addColorStop(0, '#8ea6b6'); sea.addColorStop(0.08, '#5f8096'); sea.addColorStop(1, '#2c4f66'); }
     g.fillStyle = sea; g.fillRect(0, yh, W, H - yh);
     // leichte Wellenstriche, perspektivisch dichter zur Kimm
@@ -390,7 +425,7 @@ export class Panorama {
         const k = `${i},${j}`; if (!this.placeGrid.has(k)) this.placeGrid.set(k, []); this.placeGrid.get(k)!.push(p);
       }
     }
-    const res = this.fov / W, key = `${this.pos[0].toFixed(3)},${this.pos[1].toFixed(3)},${res.toFixed(5)}`;
+    const res = this.fov / W, key = `${this.pos[0].toFixed(3)},${this.pos[1].toFixed(3)},${res.toFixed(5)},${fog ?? ''}`;
     if (key !== this.rayKey) { this.rays.clear(); this.rayKey = key; }
     const cosLat = Math.cos(lat0 * D2R);
     for (let x = 0; x < W; x++) {
@@ -531,7 +566,8 @@ export class Panorama {
     const P = this.h.proj, [bs, bw, bn, be] = this.h.data.bbox, out: { a0: number; a1: number; d: number; col: string }[] = [];
     const b = brg * D2R, sb = Math.sin(b), cb = Math.cos(b);
     let maxA = -1, onL = false, entry = 0;
-    for (let d = 12; d < MAX_D; d += Math.max(12, d * 0.006)) {
+    const maxD = Math.min(MAX_D, this.sight());
+    for (let d = 12; d < maxD; d += Math.max(12, d * 0.006)) {
       const lat = lat0 + (d * cb) / 111320, lon = lon0 + (d * sb) / (111320 * cosLat);
       if (lat < bs || lat > bn || lon < bw || lon > be) break;
       if (!this.h.onLand(lon, lat)) { onL = false; continue; }
@@ -575,7 +611,7 @@ export class Panorama {
     for (const m of this.h.data.marks) {
       const dy = (m.lat - lat0) * 111320, dx = (m.lon - lon0) * 111320 * cosLat, d = Math.hypot(dx, dy);
       const big = m.type === 'landmark' || m.type.startsWith('light');
-      if (d < 15 || d > (big ? MAX_D : m.type.startsWith('buoy') || m.type.startsWith('beacon') ? 5600 : 0)) continue;
+      if (d < 15 || d > Math.min(this.sight(), big ? MAX_D : m.type.startsWith('buoy') || m.type.startsWith('beacon') ? 5600 : 0)) continue;
       const ground = m.type.startsWith('buoy') ? 0 : Math.max(0, this.h.depth.heightAt(m.lon, m.lat));
       out.push({ m, d, brg: (Math.atan2(dx, dy) / D2R + 360) % 360, ground });
     }

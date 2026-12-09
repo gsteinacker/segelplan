@@ -15,3 +15,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0005](0005-seekarte-als-eigener-svg-renderer.md) | Seekarte als eigener SVG-Renderer in Papier-Millimetern | angenommen |
 | [0006](0006-auslieferung-ueber-auguste-webseite.md) | Auslieferung über die Auguste-Webseite | angenommen |
 | [0007](0007-deutsch-als-projektsprache.md) | Deutsch als Projektsprache | angenommen |
+| [0008](0008-toern-nach-sicht-steuern.md) | Törn: nach Sicht steuern, Nebel als eigene Wetterlage | angenommen |
