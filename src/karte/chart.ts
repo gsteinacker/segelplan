@@ -518,28 +518,32 @@ function compassRose(cx: number, cy: number, R: number, meta: ChartMeta): SVGGEl
 }
 
 /** Feuersektoren: farbige Bögen um das Feuer, Grenzen gestrichelt; Sektoren sind von See aus gepeilt */
-function sectorArcs(m: Mark, x: number, y: number): SVGGElement {
+export function sectorArcs(m: Mark, x: number, y: number): SVGGElement {
   const g = s('g', { transform: `translate(${f1(x)} ${f1(y)})` });
   const r = m.type === 'light_major' ? 16 : 10;
+  const pt = (a: number, rr: number) => [Math.sin(a * D2R) * rr, -Math.cos(a * D2R) * rr];
+  const limits = new Set<number>();
   for (const sc of m.light!.sectors ?? []) {
     if (sc.start === undefined || sc.end === undefined) continue;
-    const a0 = (sc.start + 180) % 360, a1 = (sc.end + 180) % 360;
-    let span = (a1 - a0 + 360) % 360; if (span === 0) span = 360;
-    const pt = (a: number, rr: number) => [Math.sin(a * D2R) * rr, -Math.cos(a * D2R) * rr];
+    let span = (sc.end - sc.start + 360) % 360; if (span === 0) span = 360;
+    if (span >= 359) continue;   // Rundumfeuer: kein Sektor, keine Grenzen
+    // Sektorgrenzen sind Peilungen von See zum Feuer; vom Feuer aus gesehen um 180° gedreht
+    const a0 = (sc.start + 180) % 360;
     const [sx, sy] = pt(a0, r), [ex, ey] = pt(a0 + span, r);
     const col = sc.colour === 'white' ? '#c9a400' : colHex(sc.colour);
     g.append(s('path', { d: `M${f1(sx)} ${f1(sy)}A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${f1(ex)} ${f1(ey)}`, fill: 'none', stroke: col, 'stroke-width': 0.9, opacity: 0.8 }));
-    const [lx, ly] = pt(a0, r + 3);
-    g.append(s('path', { d: `M0 0L${f1(lx)} ${f1(ly)}`, stroke: COL.ink, 'stroke-width': 0.12, 'stroke-dasharray': '0.8 0.6' }));
+    if (span > 8) { const [tx, ty] = pt(a0 + span / 2, r + 1.8); g.append(s('text', { x: f1(tx), y: f1(ty), 'font-size': 2, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: COL.ink, 'font-style': 'italic' }, colAbbr(sc.colour ?? ''))); }
+    limits.add(Math.round(a0 * 10) / 10); limits.add(Math.round(((a0 + span) % 360) * 10) / 10);
   }
+  for (const a of limits) { const [lx, ly] = pt(a, r + 3); g.append(s('path', { d: `M0 0L${f1(lx)} ${f1(ly)}`, stroke: COL.ink, 'stroke-width': 0.12, 'stroke-dasharray': '0.8 0.6' })); }
   return g;
 }
 
 /** Seezeichen-Symbol (vereinfacht nach INT 1): Lagepunkt unten, Form darüber leicht geneigt */
 export function markSymbol(m: Mark, x: number, y: number): SVGGElement {
   const g = s('g', { transform: `translate(${f1(x)} ${f1(y)})`, class: `mark ${m.type}` });
-  const cols = (m.colour ?? '').split(';');
-  const c0 = colHex(cols[0]), c1 = colHex(cols[1] ?? cols[0]);
+  const cols = (m.colour ?? '').split(/[;:]/);
+  const c0 = colHex(cols[0]);
   const t = m.type, cat = m.cat ?? '';
   const flare = () => g.append(s('path', { d: 'M0 0 C1.2 -0.4 3.6 -3.2 3.4 -4 C3.1 -4.7 1.4 -3 0 0Z', fill: COL.magenta, opacity: 0.9 }));
   const pos = () => g.append(s('circle', { r: 0.35, fill: 'none', stroke: COL.ink, 'stroke-width': 0.15 }));
@@ -547,32 +551,37 @@ export function markSymbol(m: Mark, x: number, y: number): SVGGElement {
     if (m.light) flare();
     const tilt = s('g', { transform: 'rotate(-20)' });
     const shape = m.shape ?? (t === 'buoy_lateral' ? (/port/.test(cat) || cols[0] === 'red' ? 'can' : 'conical') : t === 'buoy_safe_water' ? 'spherical' : 'pillar');
-    const stroke = { stroke: COL.ink, 'stroke-width': 0.15 };
-    if (shape === 'can') tilt.append(s('rect', { x: -0.9, y: -2.4, width: 1.8, height: 2.1, fill: c0, ...stroke }));
-    else if (shape === 'conical') tilt.append(s('path', { d: 'M-1 -0.3L1 -0.3L0 -2.6Z', fill: c0, ...stroke }));
-    else if (shape === 'spherical') tilt.append(s('path', { d: 'M-1 -0.3A1.1 1.1 0 1 1 1 -0.3Z', fill: c0, ...stroke }));
-    else if (shape === 'spar') tilt.append(s('rect', { x: -0.3, y: -3, width: 0.6, height: 2.7, fill: c0, ...stroke }));
-    else {
-      tilt.append(s('path', { d: 'M-0.9 -0.3L0.9 -0.3L0.4 -3.2L-0.4 -3.2Z', fill: c0, ...stroke }));
-      if (cols.length > 1) tilt.append(s('path', { d: 'M-0.65 -1.75L0.65 -1.75L0.4 -3.2L-0.4 -3.2Z', fill: c1, ...stroke }));
-    }
-    if (t === 'buoy_cardinal') tilt.append(cardinalTop(cat, -3.4));
-    if (t === 'buoy_isolated_danger') tilt.append(s('circle', { cy: -3.8, r: 0.35, fill: COL.ink }), s('circle', { cy: -4.6, r: 0.35, fill: COL.ink }));
-    if (t === 'buoy_special_purpose') tilt.append(s('path', { d: 'M-0.45 -3.9L0.45 -3.0M0.45 -3.9L-0.45 -3.0', stroke: COL.ink, 'stroke-width': 0.2 }));
-    g.append(tilt); pos();
-  } else if (t.startsWith('beacon')) {
+    // Umriss je Form (INT 1 Q 20 ff.), oberes Ende für das Toppzeichen
+    const BODY: Record<string, [string, number]> = {
+      can: ['M-0.9 -0.3H0.9V-2.4H-0.9Z', -2.4],
+      conical: ['M-1 -0.3L1 -0.3L0 -2.6Z', -2.6],
+      spherical: ['M-1 -0.3A1.1 1.1 0 1 1 1 -0.3Z', -1.86],
+      spar: ['M-0.3 -0.3H0.3V-3H-0.3Z', -3],
+      pillar: ['M-0.9 -0.3L0.9 -0.3L0.4 -3.2L-0.4 -3.2Z', -3.2],
+    };
+    const [d, top] = BODY[shape] ?? BODY.pillar;
+    // Farben: waagerechte Bänder von oben nach unten, senkrechte Streifen bei „vertical“ (Ansteuerungstonne rot-weiß)
+    const cl = (cols.filter(Boolean).length ? cols : ['']).map(colHex);
+    const vertical = m.pattern === 'vertical' || (t === 'buoy_safe_water' && cl.length > 1);
+    if (cl.length > 1) {
+      const id = `bc${++clipNo}`;
+      tilt.append(s('clipPath', { id }, s('path', { d })));
+      const band = s('g', { 'clip-path': `url(#${id})` });
+      if (vertical) { const hw = shape === 'spar' ? 0.3 : 1, k = 4; for (let i = 0; i < k; i++) band.append(s('rect', { x: -hw + ((2 * hw) / k) * i, y: top - 0.1, width: (2 * hw) / k + 0.01, height: -top + 0.2, fill: cl[i % cl.length] })); }
+      else { const h = (-0.3 - top) / cl.length; cl.forEach((c, i) => band.append(s('rect', { x: -1.2, y: top + h * i, width: 2.4, height: h + 0.01, fill: c }))); }
+      tilt.append(band, s('path', { d, fill: 'none', stroke: COL.ink, 'stroke-width': 0.15 }));
+    } else tilt.append(s('path', { d, fill: cl[0], stroke: COL.ink, 'stroke-width': 0.15 }));
+    tilt.append(topmarkSym(m, top - 0.25, cl[0]));
+    g.append(tilt); pos();  } else if (t.startsWith('beacon')) {
     if (m.light) flare();
     g.append(s('path', { d: 'M0 0V-3.4', stroke: c0 === '#999' ? COL.ink : c0, 'stroke-width': 0.45 }));
-    if (t === 'beacon_cardinal') g.append(cardinalTop(cat, -3.6));
-    else if (/up|point up/.test(m.topmark ?? '')) g.append(s('path', { d: 'M-0.8 -3.4L0.8 -3.4L0 -4.6Z', fill: COL.ink }));
-    else if (/down/.test(m.topmark ?? '')) g.append(s('path', { d: 'M-0.8 -4.6L0.8 -4.6L0 -3.4Z', fill: COL.ink }));
-    else if (/cylinder|can|square/.test(m.topmark ?? '')) g.append(s('rect', { x: -0.6, y: -4.6, width: 1.2, height: 1.2, fill: COL.ink }));
-    else if (/broom/.test(m.topmark ?? '')) g.append(s('path', { d: 'M0 -3.4L-0.8 -4.6M0 -3.4L0 -4.8M0 -3.4L0.8 -4.6', stroke: COL.ink, 'stroke-width': 0.2 }));
+    if (/broom/.test(m.topmark ?? '')) g.append(s('path', { d: 'M0 -3.4L-0.8 -4.6M0 -3.4L0 -4.8M0 -3.4L0.8 -4.6', stroke: COL.ink, 'stroke-width': 0.2 }));
+    else g.append(topmarkSym(m, -3.5, c0 === '#999' ? COL.ink : c0));
     pos();
   } else if (t === 'light_major' || t === 'light_minor' || t === 'landmark') {
     if (m.light) flare();
     if (t === 'light_major') g.append(s('path', { d: star(1.8, 0.6), fill: COL.magenta }), s('circle', { r: 0.6, fill: COL.paper, stroke: COL.ink, 'stroke-width': 0.2 }));
-    else if (t === 'landmark') g.append(s('circle', { r: 1.1, fill: 'none', stroke: COL.ink, 'stroke-width': 0.25 }), s('circle', { r: 0.3, fill: COL.ink }));
+    else if (t === 'landmark') g.append(landmarkSym(m));
     else g.append(s('circle', { r: 0.6, fill: COL.ink }));
   } else if (t === 'wreck') {
     g.append(s('path', { d: 'M-2 0H2M-1 -0.8V0.8M0 -1V1M1 -0.8V0.8', stroke: COL.ink, 'stroke-width': 0.22 }));
@@ -585,6 +594,40 @@ export function markSymbol(m: Mark, x: number, y: number): SVGGElement {
     g.append(s('circle', { r: 0.5, fill: COL.ink }));
   }
   g.dataset.name = m.name ?? '';
+  return g;
+}
+let clipNo = 0;
+/** Toppzeichen über einem Zeichen (y0: Unterkante), Farbe nach Art des Zeichens */
+function topmarkSym(m: Mark, y0: number, colour: string): SVGGElement {
+  const g = s('g', {}), t = m.type, tm = m.topmark ?? '';
+  const ink = COL.ink, st = { stroke: ink, 'stroke-width': 0.1 };
+  const cone = (y: number, up: boolean, c = ink) => s('path', { d: up ? `M-0.6 ${y}L0.6 ${y}L0 ${y - 1}Z` : `M-0.6 ${y - 1}L0.6 ${y - 1}L0 ${y}Z`, fill: c, ...st });
+  const ball = (y: number, c: string) => s('circle', { cy: y - 0.4, r: 0.4, fill: c, ...st });
+  if (t.endsWith('cardinal')) {
+    const c = m.cat ?? (/up/.test(tm) ? 'north' : /down/.test(tm) ? 'south' : /base/.test(tm) ? 'east' : 'west');
+    g.append(cardinalTop(c, y0));
+  } else if (t.endsWith('isolated_danger') || tm === '2 spheres') g.append(ball(y0, ink), ball(y0 - 0.95, ink));
+  else if (t.endsWith('safe_water') || tm.includes('sphere')) g.append(ball(y0, COL.red));
+  else if (t.endsWith('special_purpose') || tm.includes('x-shape')) g.append(s('path', { d: `M-0.45 ${y0 - 0.9}L0.45 ${y0}M0.45 ${y0 - 0.9}L-0.45 ${y0}`, stroke: ink, 'stroke-width': 0.22 }));
+  else if (tm.includes('cone')) g.append(cone(y0, !tm.includes('down'), colour));
+  else if (tm.includes('cylinder') || tm.includes('can') || tm.includes('square')) g.append(s('rect', { x: -0.5, y: y0 - 1, width: 1, height: 1, fill: colour, ...st }));
+  else if (tm.includes('flag')) g.append(s('path', { d: `M0 ${y0}V${y0 - 1.2}L0.9 ${y0 - 0.9}L0 ${y0 - 0.6}`, fill: colour, stroke: ink, 'stroke-width': 0.1 }));
+  return g;
+}
+/** Landmarken nach INT 1 (Abschnitt E): Lagekreis mit Zeichen für Kirche, Turm, Windrad, Schornstein */
+function landmarkSym(m: Mark): SVGGElement {
+  const g = s('g', { fill: 'none', stroke: COL.ink, 'stroke-width': 0.25 });
+  const circ = s('circle', { r: 0.9 }), dot = s('circle', { r: 0.22, fill: COL.ink, stroke: 'none' });
+  if (m.cat === 'windmotor') {
+    g.append(circ, dot, s('path', { d: 'M0 -0.9V-4M0 -4L0 -5.6M0 -4L1.4 -3.2M0 -4L-1.4 -3.2', 'stroke-width': 0.22 }));
+  } else if (m.cat === 'chimney') {
+    g.append(circ, dot, s('path', { d: 'M-0.35 -0.9L-0.2 -3.6H0.2L0.35 -0.9', fill: COL.paper }), s('path', { d: 'M0.2 -3.9C0.8 -4.4 1.4 -4 2 -4.5', 'stroke-width': 0.2 }));
+  } else if (m.cat === 'tower') {
+    g.append(circ, dot, s('path', { d: 'M-0.5 -0.9V-3.4H0.5V-0.9M-0.7 -3.4H0.7V-3.9H-0.7Z', fill: COL.paper }));
+  } else {
+    // Kirche (auffällig): Lagekreis, darüber das Kreuz
+    g.append(circ, dot, s('path', { d: 'M0 -0.9V-3.6M-0.8 -2.8H0.8', 'stroke-width': 0.28 }));
+  }
   return g;
 }
 function cardinalTop(cat: string, y0: number): SVGGElement {

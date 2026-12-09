@@ -1,10 +1,10 @@
 // Karte 1 (INT 1) im Bücherschapp: Auszug der Zeichen, die in dieser Übungskarte vorkommen –
 // gezeichnet genau wie in der Karte, erklärt nach dem IALA-System Region A. Ein Klick auf ein Zeichen
 // in der Karte schlägt die passende Stelle auf.
-import { markSymbol, s, type Mark } from './chart';
+import { COL, markSymbol, s, sectorArcs, type Mark } from './chart';
 import { el } from '../ui/controls';
 
-interface Entry { key: string; title: string; text: string; samples: Partial<Mark>[] }
+interface Entry { key: string; title: string; text: string; samples: Partial<Mark>[]; pic?: () => SVGSVGElement }
 interface Section { letter: string; title: string; entries: Entry[] }
 
 const SECTIONS: Section[] = [
@@ -35,16 +35,30 @@ const SECTIONS: Section[] = [
       text: 'Feuerstern mit Lichtschein. Kennung, Höhe und Tragweite stehen an der Karte und im Leuchtfeuerverzeichnis (L).' },
     { key: 'light-minor', title: 'Leuchtfeuer, kleines Feuer', samples: [{ type: 'light_minor', light: {} as Mark['light'] }],
       text: 'Feuer auf Bake, Dalben oder Mole. Die Kennung steht an der Karte; ein Klick auf das Feuer öffnet das Leuchtfeuerverzeichnis.' },
+    { key: 'sector', title: 'Sektorenfeuer', samples: [], pic: sectorPic,
+      text: 'Das Feuer zeigt je nach Richtung eine andere Farbe. In der Karte: Sektorgrenzen gestrichelt, die Farbe als Bogen mit Buchstabe (W, R, G). Die Grenzen sind rechtweisende Peilungen von See zum Feuer – so stehen sie auch im Leuchtfeuerverzeichnis. Meist führt der weiße Sektor durchs Fahrwasser, Rot und Grün zeigen, nach welcher Seite man abkommt.' },
+    { key: 'leading', title: 'Richtfeuer (Unter- und Oberfeuer)', samples: [], pic: leadingPic,
+      text: 'Zwei Feuer hintereinander, das hintere (Oberfeuer) höher. Stehen sie von See aus genau übereinander, ist man auf der Richtlinie. Gut für Deckpeilungen und zum Bestimmen der Ablenkung.' },
     { key: 'flare', title: 'Befeuerte Tonne', samples: [{ type: 'buoy_lateral', colour: 'green', shape: 'conical', light: {} as Mark['light'] }],
       text: 'Der magentafarbene Lichtschein am Zeichen bedeutet: Das Zeichen trägt ein Feuer. Nachts ist nur das Feuer zu sehen – unbeleuchtete Tonnen sieht niemand.' },
   ] },
   { letter: 'E', title: 'Landmarken', entries: [
-    { key: 'church', title: 'Kirche, Turm, auffälliges Bauwerk', samples: [{ type: 'landmark' }],
-      text: 'Kreis mit Punkt: der Punkt ist die genaue Lage. Auffällige Landmarken eignen sich gut zum Peilen – Kirchtürme sind in der Südsee weit zu sehen.' },
+    { key: 'church', title: 'Kirche', samples: [{ type: 'landmark' }],
+      text: 'Kreuz über dem Lagekreis. Der Kreis kennzeichnet eine auffällige Landmarke, der Punkt darin die genaue Lage. Kirchtürme sind in der Südsee weit zu sehen und gute Peilobjekte.' },
+    { key: 'tower', title: 'Turm', samples: [{ type: 'landmark', cat: 'tower' }],
+      text: 'Turm über dem Lagekreis, z. B. Aussichts- oder Wasserturm.' },
     { key: 'windmotor', title: 'Windrad', samples: [{ type: 'landmark', cat: 'windmotor' }],
-      text: 'Windkraftanlage; in dieser Übungskarte wie andere Landmarken gezeichnet. Hoch und weit sichtbar, aber oft in Gruppen – genau hinsehen, welches gepeilt wird.' },
+      text: 'Windkraftanlage: Mast mit drei Flügeln. Hoch und weit sichtbar, aber oft in Gruppen – genau hinsehen, welches gepeilt wird.' },
     { key: 'chimney', title: 'Schornstein', samples: [{ type: 'landmark', cat: 'chimney' }],
-      text: 'Hoher Schornstein, Landmarke.' },
+      text: 'Schornstein mit Rauchfahne über dem Lagekreis.' },
+  ] },
+  { letter: 'I', title: 'Tiefen', entries: [
+    { key: 'depth', title: 'Lotungen, Tiefenlinien, Flächenfarben', samples: [], pic: depthPic,
+      text: 'Tiefen in Metern bei Kartennull; die kleine Ziffer sind Dezimeter: 5₇ = 5,7 m. Tiefenlinien bei 2, 5, 10 und 20 m. Je flacher, desto kräftiger das Blau; tiefes Wasser bleibt ohne Farbe. Der Wasserstand kommt dazu oder geht ab.' },
+  ] },
+  { letter: 'B', title: 'Richtungen und Kompass', entries: [
+    { key: 'rose', title: 'Kompassrose', samples: [], pic: rosePic,
+      text: 'Außen rechtweisend (der Stern zeigt geografisch Nord), innen missweisend (der Pfeil zeigt magnetisch Nord). In der Mitte die Missweisung für ein Jahr und ihre jährliche Änderung – für heute hochrechnen.' },
   ] },
   { letter: 'K', title: 'Felsen, Wracks, Hindernisse', entries: [
     { key: 'rock', title: 'Fels, Klippe', samples: [{ type: 'rock' }],
@@ -55,6 +69,68 @@ const SECTIONS: Section[] = [
       text: 'Gestrichelte Umrandung: Hindernis oder unreiner Grund (Steine, Reste). Nicht ankern, nicht darüber fahren, wenn es flach ist.' },
   ] },
 ];
+
+function pic(vb: string, w: number, h: number, ...kids: SVGElement[]) { const v = s('svg', { viewBox: vb, width: w, height: h, class: 'int1-sym' }); v.append(...kids); return v; }
+function sectorPic() {
+  const m = { lon: 0, lat: 0, type: 'light_minor', light: { char: 'Oc', colour: 'white;red;green', sectors: [
+    { start: 300, end: 350, colour: 'red' }, { start: 350, end: 10, colour: 'white' }, { start: 10, end: 60, colour: 'green' }] } } as unknown as Mark;
+  return pic('-14 -6 28 22', 120, 94, sectorArcs(m, 0, 0), markSymbol(m, 0, 0));
+}
+function leadingPic() {
+  const a = { lon: 0, lat: 0, type: 'light_minor', light: {} } as unknown as Mark;
+  return pic('-6 -9 12 12', 70, 70, s('path', { d: 'M0 3V-8', stroke: COL.ink, 'stroke-width': 0.15, 'stroke-dasharray': '0.8 0.5' }), markSymbol(a, 0, 1), markSymbol(a, 0, -5));
+}
+function depthPic() {
+  const tx = (x: number, y: number, a: string, b: string) => s('text', { x, y, 'font-size': 3, 'font-style': 'italic', fill: COL.ink }, a, s('tspan', { 'font-size': 2, dy: 0.9 }, b));
+  return pic('0 0 30 20', 110, 74,
+    s('rect', { x: 0, y: 0, width: 30, height: 20, fill: '#f6f1e3' }),
+    s('path', { d: 'M0 9C8 6 14 14 30 8V20H0Z', fill: '#c9e2f0' }), s('path', { d: 'M0 14C8 12 16 18 30 14V20H0Z', fill: '#a9d1ea' }),
+    s('path', { d: 'M0 9C8 6 14 14 30 8', fill: 'none', stroke: '#5b88a8', 'stroke-width': 0.3 }), s('path', { d: 'M0 14C8 12 16 18 30 14', fill: 'none', stroke: '#5b88a8', 'stroke-width': 0.3 }),
+    tx(4, 5, '12', '3'), tx(18, 6, '10', '6'), tx(8, 13, '5', '7'), tx(20, 17.5, '1', '8'));
+}
+function rosePic() {
+  const g = s('g', { fill: 'none', stroke: COL.ink, 'stroke-width': 0.25 });
+  g.append(s('circle', { r: 9 }), s('circle', { r: 6.5 }), s('path', { d: 'M0 -9V-12M0 -12L-0.8 -10.6M0 -12L0.8 -10.6' }), s('path', { d: 'M0 0L0 -6.5', transform: 'rotate(3)', 'stroke-dasharray': '0.6 0.4' }),
+    s('text', { y: 1, 'font-size': 1.8, 'text-anchor': 'middle', fill: COL.ink, stroke: 'none' }, '3°E 2025'));
+  return pic('-13 -13 26 26', 86, 86, g);
+}
+
+/** Kennungen: Takt eines Feuers als Licht/Dunkel-Folge (Sekunden) – so steht es auch in Karte 1, Abschnitt P */
+const CHARS: { k: string; name: string; text: string; seq: number[] }[] = [
+  { k: 'F', name: 'Festfeuer', text: 'ununterbrochen gleichmäßiges Licht', seq: [10] },
+  { k: 'Oc 5s', name: 'Unterbrochen', text: 'Licht länger als die Dunkelpausen', seq: [4, 1, 4, 1] },
+  { k: 'Oc(2) 8s', name: 'Unterbrochen, Gruppe', text: 'zwei kurze Dunkelpausen, dann langes Licht', seq: [5, 1, 1, 1] },
+  { k: 'Iso 4s', name: 'Gleichtakt', text: 'Licht und Dunkel gleich lang', seq: [2, 2, 2, 2, 2] },
+  { k: 'Fl 5s', name: 'Blitz', text: 'Licht kürzer als Dunkel, Blitz unter 2 s', seq: [0.5, 4.5, 0.5, 4.5] },
+  { k: 'Fl(2) 6s', name: 'Gruppenblitz', text: 'zwei Blitze, dann Pause; 6 s = Wiederkehr der ganzen Gruppe', seq: [0.5, 1, 0.5, 4] },
+  { k: 'Fl(3) 10s', name: 'Gruppenblitz', text: 'drei Blitze, dann Pause', seq: [0.5, 1, 0.5, 1, 0.5, 6.5] },
+  { k: 'LFl 10s', name: 'Langer Blitz', text: 'Blitz von mindestens 2 s', seq: [2, 8] },
+  { k: 'Q', name: 'Funkel', text: '50–79 Blitze je Minute, meist 60 (Kardinal Nord)', seq: [0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6] },
+  { k: 'VQ', name: 'Schnelles Funkel', text: '80–159 je Minute, meist 120', seq: Array.from({ length: 40 }, (_, i) => (i % 2 ? 0.3 : 0.2)) },
+  { k: 'Q(6)+LFl 15s', name: 'Funkelgruppe + langer Blitz', text: 'Kardinal Süd; Ost Q(3), West Q(9)', seq: [0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 0.4, 0.6, 2, 7] },
+  { k: 'Mo(A) 8s', name: 'Morsefeuer', text: 'Buchstabe A = · – (Ansteuerung)', seq: [0.5, 0.5, 1.5, 5.5] },
+];
+function rhythm(seq: number[]) {
+  const W = 220, T = 10, sc = W / T, out = s('svg', { viewBox: `0 0 ${W} 14`, width: W, height: 14, class: 'int1-rhythm' });
+  out.append(s('rect', { x: 0, y: 5, width: W, height: 4, fill: '#2b2b2b' }));
+  let t = 0, on = true;
+  while (t < T) for (const d of seq) { if (t >= T) break; if (on) out.append(s('rect', { x: t * sc, y: 2, width: Math.min(d, T - t) * sc, height: 10, rx: 1, fill: '#f2c200', stroke: '#8a6d00', 'stroke-width': 0.6 })); t += d; on = !on; }
+  return out;
+}
+function charSection() {
+  return el('section', { class: 'int1-sec', id: 'int1-kennungen' },
+    el('h3', {}, el('span', { class: 'int1-letter' }, 'P'), 'Kennungen der Feuer'),
+    el('p', { class: 'int1-intro' }, 'An jedem Feuer steht eine Kurzform, z. B. ', el('b', {}, 'Oc(3).WRG.15s20m11-8M'), ':'),
+    el('ul', { class: 'int1-anat' },
+      el('li', {}, el('b', {}, 'Oc(3)'), ' – Kennung: unterbrochen, Gruppe von 3'),
+      el('li', {}, el('b', {}, 'WRG'), ' – Farben: weiß, rot, grün (mehrere Farben = Sektorenfeuer); ohne Angabe weiß'),
+      el('li', {}, el('b', {}, '15s'), ' – Wiederkehr: so lange dauert ein ganzer Takt'),
+      el('li', {}, el('b', {}, '20m'), ' – Feuerhöhe über dem Wasserstand'),
+      el('li', {}, el('b', {}, '11-8M'), ' – Tragweite in Seemeilen, je Farbe; die schwächere Farbe reicht weniger weit')),
+    el('p', { class: 'int1-intro' }, 'Der Takt über 10 Sekunden – gelb ist Licht:'),
+    ...CHARS.map((c) => el('div', { class: 'int1-char' }, el('b', {}, c.k), rhythm(c.seq), el('div', {}, el('i', {}, c.name), ' – ', c.text))),
+    el('p', { class: 'int1-intro' }, 'Farben: W weiß, R rot, G grün, Y gelb. Nachts erkennt man ein Feuer an Farbe und Takt: mit der Uhr die Wiederkehr stoppen und mit dem Leuchtfeuerverzeichnis (L) vergleichen.'));
+}
 
 /** passender Eintrag zu einem Zeichen der Karte */
 export function int1Key(m: Mark): string | null {
@@ -67,7 +143,7 @@ export function int1Key(m: Mark): string | null {
   if (t.startsWith('beacon')) return 'bake';
   if (t === 'light_major') return 'light-major';
   if (t.startsWith('light_minor')) return 'light-minor';
-  if (t === 'landmark') return m.cat === 'windmotor' ? 'windmotor' : m.cat === 'chimney' ? 'chimney' : 'church';
+  if (t === 'landmark') return m.cat === 'windmotor' ? 'windmotor' : m.cat === 'chimney' ? 'chimney' : m.cat === 'tower' ? 'tower' : 'church';
   if (t === 'rock' || t === 'wreck' || t === 'obstruction') return t;
   return null;
 }
@@ -87,16 +163,16 @@ export function int1Book(): { root: HTMLElement; highlight: (m: Mark) => void } 
       el('div', { class: 'book-title' }, 'Karte 1 (INT 1)'),
       el('div', { class: 'book-sub' }, 'Zeichen und Abkürzungen · Auszug für diese Übungskarte')),
     el('div', { class: 'book-note' }, 'Nur die Zeichen, die in dieser Karte vorkommen – so gezeichnet wie hier, erklärt nach dem Betonnungssystem IALA Region A. Die Buchstaben sind die Abschnitte der Karte 1. Nicht amtlich, nicht zur Navigation. Ein Klick auf ein Zeichen in der Seekarte schlägt die Stelle hier auf.'),
-    ...SECTIONS.map((sec) => el('section', { class: 'int1-sec' },
+    ...SECTIONS.flatMap((sec) => [el('section', { class: 'int1-sec' },
       el('h3', {}, el('span', { class: 'int1-letter' }, sec.letter), sec.title),
       ...sec.entries.map((e) => {
         const extra = el('div', { class: 'int1-extra' });
         const row = el('div', { class: 'int1-row' },
-          el('div', { class: 'int1-syms' }, ...e.samples.map(symbol)),
+          el('div', { class: 'int1-syms' }, ...(e.pic ? [e.pic()] : e.samples.map(symbol))),
           el('div', {}, el('b', {}, e.title), el('p', {}, e.text), extra));
         rows.set(e.key, row); note.set(e.key, extra);
         return row;
-      }))),
+      })), ...(sec.letter === 'P' ? [charSection()] : [])]),
   );
   const highlight = (m: Mark) => {
     for (const r of rows.values()) r.classList.remove('hl');

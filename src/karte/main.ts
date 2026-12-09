@@ -251,6 +251,12 @@ const entries = lightEntries(data);
 const bookPanel = document.getElementById('book')!;
 const book = lightBook(data, entries, (e) => showLight(e.mark, true));
 const int1 = int1Book();
+// aus dem Leuchtfeuerverzeichnis zu den Kennungen in Karte 1
+{
+  const go = el('button', { type: 'button', class: 'book-link' }, 'Kennungen mit Taktbildern: Karte 1 (INT 1), Abschnitt P →');
+  go.addEventListener('click', () => { setBook(true, 'int1'); int1.root.querySelector('#int1-kennungen')?.scrollIntoView({ block: 'start' }); });
+  book.root.querySelector('.book-legend')?.append(el('div', {}, go));
+}
 
 // ── Bücherschapp: alle Publikationen an Bord ───────────────────────────
 const BOOKS: { id: string; title: string; sub: string; colour: string; root: () => HTMLElement }[] = [
