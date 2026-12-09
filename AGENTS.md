@@ -17,7 +17,7 @@ Kartentisch `karte.html`, Hilfe `hilfe.html`). Einzige Laufzeitabhängigkeit `th
 - Geodaten nie zur Laufzeit laden; nur über `scripts/import-*.ts` erzeugen und die JSON einchecken.
   `src/**/plans/*.json` und `src/karte/charts/*.json` sind generiert und sehr groß – nicht lesen, nicht von Hand ändern.
 - Faustregeln im Code mit Herkunft kommentieren und in der App als „Modell“ kennzeichnen.
-- Quellenangaben (OSM/ODbL, DDM50 mit „nicht zur Navigation“) müssen sichtbar bleiben.
+- Quellenangaben (OSM/ODbL, DDM50 und EasyGSH-DB/BAW mit „nicht zur Navigation“) müssen sichtbar bleiben.
 - Deutsch in Oberfläche, Kommentaren, Commits und Doku.
 - Neue grundlegende Entscheidung → neuer ADR nach `docs/adr/0000-vorlage.md`.
 

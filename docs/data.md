@@ -8,6 +8,8 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 |---|---|---|---|
 | Küste, Molen, Stege, Gebäude, Seezeichen, Orte | OpenStreetMap / OpenSeaMap (`seamark:*`) über Overpass | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino, Kartentisch |
 | Tiefen Kartentisch | Danmarks Dybdemodel 50 m (DDM50), Geodatastyrelsen | frei mit Quellenangabe, siehe [`scripts/data/DDM50-VILKAAR.md`](../scripts/data/DDM50-VILKAAR.md) | Kartentisch |
+| Tiefen Deutsche Bucht, Ostfriesisches Watt | EasyGSH-DB Bathymetrie 2016, Bundesanstalt für Wasserbau (WCS, Höhen über NHN) | CC BY 4.0, „nicht tauglich für Navigation“ | Kartentisch |
+| Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`), gerundete Richtwerte, abgestimmt auf das Hochwasserintervall Helgoland | – (nicht amtlich) | Kartentisch |
 | Tiefen Hafenkino, Landhöhen, Lücken | EMODnet Bathymetry (WCS) | frei mit Quellenangabe | Hafenkino, Kartentisch |
 | Hafentiefen | Richtwerte nach Hafenhandbüchern (`HARBORS` in `import-harbors.ts`) | – | Hafenkino |
 | Bootsdaten | auguste-von-orust.de, Keel Index, sonst Richtwerte | – | alle |
@@ -44,13 +46,23 @@ npx tsx scripts/import-chart.ts --nur-emodnet   # bewusst grobe Tiefen, nur zum 
   entsteht eine byte-gleiche Karte.
 - Fehlt DDM50, bricht der Import ab, statt still auf EMODnet zurückzufallen ([ADR 0004](adr/0004-geodaten-offline-importieren-und-einchecken.md)).
 - Das GeoTIFF (EPSG:3034, Lambert) wird ohne Zusatzbibliothek gelesen und umgerechnet.
+- **Tiefen aus EasyGSH-DB** (`depth: 'easygsh'` in `CHARTS`, Deutsche Bucht und Ostfriesisches Watt): Der WCS der
+  BAW liefert das 10-m-Modell in der Rasterweite der Karte (`cell`), in Kacheln, zwischengespeichert in
+  `.cache/chart/<id>-egsh2016-*.txt`. Umgerechnet wird von UTM 32N und NHN auf geografische Koordinaten und
+  Seekartennull: Tiefe unter SKN = −Höhe(NHN) − Mittelwasser des Gezeitenmodells (`z0At`). Negative Tiefen sind
+  trockenfallende Flächen; gespeichert wird mit Versatz `depth.off` (dm). Außerhalb der Abdeckung: EMODnet.
+- Übersichtskarten (`overview: true`) übernehmen nur befeuerte Zeichen, Ansteuerungs-, Kardinal- und
+  Einzelgefahrenzeichen, Landmarken (ohne unbefeuerte Windräder) und größere Orte.
+- Verkehrstrennungsgebiete (`tss`) kommen aus OpenSeaMap (`seamark:type=separation_*`); Einbahnwege ohne
+  Richtungsangabe zeigen in Zeichenrichtung der Mittellinie.
 
-Revierangaben, die nicht aus den Rohdaten kommen (Maßstab, Missweisung, Lage der Kompassrosen, Pläne), stehen
-als `ChartMeta` bzw. `PLANS` im Code (`src/karte/chart.ts`, `src/karte/plan.ts`).
+Revierangaben, die nicht aus den Rohdaten kommen (Maßstab, Missweisung, Lage der Kompassrosen, Pläne, Häfen,
+Einstiege von See), stehen je Revier in `REVIERE` (`src/karte/reviere.ts`).
 
 ## Neues Revier oder neuen Hafen hinzufügen
 
 1. Ausschnitt in `HARBORS` bzw. `CHARTS` eintragen.
 2. Import ausführen, Ergebnis-JSON prüfen und einchecken (bei DDM50 auch den neuen `ddm50-<id>.bin.gz`).
-3. Hafen: Konfiguration in `src/hafen/plans/index.ts`. Karte: `ChartMeta`, ggf. Pläne.
+3. Hafen: Konfiguration in `src/hafen/plans/index.ts`. Karte: Eintrag in `REVIERE` (`src/karte/reviere.ts`) mit
+   `ChartMeta`, Häfen, ggf. Plänen und Einstiegen; Gezeitenreviere mit `gezeiten: true` (ADR 0009).
 4. Quellenangabe und Hilfeseite ergänzen.

@@ -29,15 +29,16 @@ Vier Seiten, ein Vite-Build (`vite.config.ts`), gemeinsamer Code in geteilten Ch
 src/
   model/     Boote (boats.ts), Typen, Riggeometrie            – reine Daten/Geometrie, kein DOM
   physics/   Aero (VLM), Hydro, VPP, Strömung, Manövriermodell,
-             Windabdeckung, Kennmanöver, Worker + Protokoll   – rein rechnend, kein DOM, auch in Node lauffähig
+             Windabdeckung, Kennmanöver, Gezeiten, Worker + Protokoll – rein rechnend, kein DOM, auch in Node lauffähig
   view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen
   ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Seitennavigation
   segelplan/ Seite Segelplan
   hafen/     Seite Hafenkino: Hafenlogik, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
-  karte/     Seite Kartentisch: SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Rundumblick, Karten (charts/*.json)
+  karte/     Seite Kartentisch: Reviere, SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Rundumblick,
+             Gezeitenbücher, Verkehrstrennungsgebiete, Karten (charts/*.json)
 scripts/
   import-harbors.ts   OSM + EMODnet → src/hafen/plans/<id>.json
-  import-chart.ts     OSM/OpenSeaMap + DDM50 (+ EMODnet) → src/karte/charts/<id>.json
+  import-chart.ts     OSM/OpenSeaMap + DDM50 bzw. EasyGSH-DB (+ EMODnet) → src/karte/charts/<id>.json
   test-physics.ts     Physik-Selbsttest (npm test)
   data/               eingecheckte Rohdaten-Ausschnitte (DDM50) mit Nutzungsbedingungen
 ```
@@ -72,6 +73,11 @@ mit den Kennmanövern (`physics/trials.ts`).
 
 ### Kartentisch
 
+`karte/main.ts` lädt zuerst die Karte des gewählten Reviers (`karte/reviere.ts`, dynamischer Import, je Karte ein
+Chunk) und dann die Seite (`karte/app.ts`). Ein Revierwechsel lädt die Seite neu – nie zwei Karten im Speicher
+([ADR 0009](adr/0009-gezeitenreviere.md)). In Gezeitenrevieren rechnen Törn, Aufgaben und Bücherschapp mit dem
+Gezeitenmodell `physics/tide.ts` (Tide, Gezeitenstrom, Windstau).
+
 Die Seekarte ist ein SVG in **Millimetern auf dem Kartenblatt** (Mercator, `karte/chart.ts#renderChart`).
 Karte, Pläne (`karte/plan.ts`) und Zeichengeräte (`karte/tools.ts`) teilen sich diese Einheit und zoomen
 gemeinsam ([ADR 0005](adr/0005-seekarte-als-eigener-svg-renderer.md)). Törn (`karte/toern.ts`) und Rundumblick
@@ -88,7 +94,8 @@ nach ([ADR 0004](adr/0004-geodaten-offline-importieren-und-einchecken.md)). Boot
 
 - `npm run check` – TypeScript.
 - `npm test` – Physik-Selbsttest: Plattenvalidierung des VLM gegen die Theorie, Polare der Vindö 50,
-  Plausibilität von Fahrt, Drehkreis, Radeffekt und Windversatz ([ADR 0003](adr/0003-eigene-physikmodelle.md)).
+  Plausibilität von Fahrt, Drehkreis, Radeffekt und Windversatz, Gezeitenmodell (Kurvenform, Kartennull,
+  Anschlussorte, Strom, Windstau) ([ADR 0003](adr/0003-eigene-physikmodelle.md)).
 - CI (`.github/workflows/ci.yml`) baut mit Unterpfad und führt den Selbsttest aus.
 
 ## Auslieferung
@@ -102,4 +109,5 @@ und den Segelplan nach `_site/segelplan/` → GitHub Pages ([ADR 0006](adr/0006-
   ([ADR 0007](adr/0007-deutsch-als-projektsprache.md)).
 - **Modellannahmen kennzeichnen:** Faustregeln sind im Code kommentiert und in der App als „Modell“ markiert.
 - **Mobil:** Alle Seiten haben eine Smartphone-Ansicht; rechenintensive Teile werden dort reduziert.
-- **Direktlinks:** `?boot=<id>` wählt ein Boot (Kennungen in `src/model/boats.ts`).
+- **Direktlinks:** `?boot=<id>` wählt ein Boot (Kennungen in `src/model/boats.ts`), `karte.html?karte=<id>` ein
+  Revier des Kartentischs (`suedsee`, `deutsche-bucht`, `ostfriesland`).
