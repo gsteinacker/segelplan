@@ -7,7 +7,7 @@ import { spriteSvg } from './tools';
 import { el } from '../ui/controls';
 import { adiff, devCurve, fmtCourse, fmtKn, fmtNm, fmtTime, mwFor, norm, parseCourse, variationIn, windName } from './course';
 import { DRAFT, markName, peilName, posSymbol, POS_COLOUR, type Sym } from './lessons';
-import { FAIRWAY_DEPTH, Fairways } from './revier';
+import { FAIRWAY_DEPTH, Fairways, flowAxis } from './revier';
 
 type V = [number, number];
 
@@ -258,8 +258,10 @@ export class Toern {
     const { a, b, route, minDepth } = chosen;
     const level = Math.round((levelFc + rnd(-0.12, 0.12)) * 100) / 100;
     const w = pick(BFT), wind = { from: rint(0, 15) * 22.5, bft: w.bft, txt: w.txt };
-    const forecast = { set: rint(0, 23) * 15, rate: pick([0.5, 0.5, 1, 1, 1.5]) };
-    const current = { set: norm(forecast.set + rnd(-25, 25)), rate: Math.max(0.2, forecast.rate * rnd(0.6, 1.5)) };
+    // Strom entlang des Fahrwassers in der Mitte der Strecke (Flut oder Ebbe), nicht quer über die Rinnen
+    const axis = flowAxis(P, (lon, lat) => this.h.depth.at(lon, lat), route[Math.floor(route.length / 2)]);
+    const forecast = { set: norm(Math.round((axis + pick([0, 180]) + rnd(-10, 10)) / 5) * 5), rate: pick([0.5, 0.5, 1, 1, 1.5]) };
+    const current = { set: norm(forecast.set + rnd(-15, 15)), rate: Math.max(0.2, forecast.rate * rnd(0.6, 1.5)) };
     const night = this.nightNext;
     const start = night ? rint(21 * 4, 23 * 4) * 15 : rint(8 * 4, 10 * 4) * 15;
     this.trip = {

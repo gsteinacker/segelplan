@@ -82,3 +82,24 @@ export function whereIs(places: Place[], P: Projection, q: V): string {
   if (best.nm < 1.2) return `${dir} von ${name}`;
   return `rund ${Math.round(best.nm)} sm ${dir} von ${name}`;
 }
+
+/**
+ * Hauptrichtung des Wassers am Ort (0–180°): die Achse, entlang der das Wasser (mind. 2 m) am weitesten reicht.
+ * In Sunden und Fahrwassern setzt der Strom entlang dieser Achse – nicht quer über eine enge Rinne.
+ */
+export function flowAxis(P: Projection, depthAt: (lon: number, lat: number) => number, q: V): number {
+  const reach = (deg: number) => {
+    const r = (deg * Math.PI) / 180, k = P.mmPerNm(q[1]);
+    for (let nm = 0.05; nm <= 3; nm += 0.05) {
+      const x = q[0] + Math.sin(r) * k * nm, y = q[1] - Math.cos(r) * k * nm;
+      if (!(depthAt(P.lon(x), P.lat(y)) >= 2)) return nm;
+    }
+    return 3;
+  };
+  let best = 0, bestLen = -1;
+  for (let a = 0; a < 180; a += 10) {
+    const len = reach(a) + reach(a + 180) + Math.random() * 0.01;
+    if (len > bestLen) { bestLen = len; best = a; }
+  }
+  return best;
+}

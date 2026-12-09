@@ -3,7 +3,7 @@
 
 import { fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type DepthGrid, type Mark, type Projection } from './chart';
 import { spriteSvg } from './tools';
-import { whereIs } from './revier';
+import { flowAxis, whereIs } from './revier';
 import { el } from '../ui/controls';
 import {
   ablAt, ablSet, adiff, bwFor, DEVIATION, fmtCourse, fmtEW, fmtNm, fmtSigned, fmtTime, mgkFromMwk, mwFor, norm,
@@ -122,6 +122,10 @@ interface Lesson {
 }
 interface Ctx {
   meta: ChartMeta; year: number; date: string; route(): Route; fix(n: number): Fix;
+  /** Strecke A→B mit einem Strom entlang des Fahrwassers, der den Kurs von der Seite trifft */
+  currentRoute(fdw: number): { r: Route; cur: Current };
+  /** Strom am Ort: entlang der Wasserachse, Richtung zufällig (Flut oder Ebbe) */
+  flowAt(p: V, rate: number): Current;
   /** grobe Ortsangabe, z. B. „rund 2 sm nördlich von Marstal“ */
   where(p: V): string;
   /** Vektor (Richtung, sm) in Kartenmillimetern bei einem Punkt */
@@ -146,13 +150,16 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const rint = (a: number, b: number) => Math.floor(rnd(a, b + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
-/** Strom, gegen den man noch gut vorhalten kann */
-function someCurrent(kueg: number, fdw: number): Current {
-  for (;;) {
-    const c = { set: rint(0, 71) * 5, rate: pick([0.5, 1, 1, 1.5, 1.5, 2]) };
+const shuffle = <T,>(xs: T[]) => xs.map((x) => ({ x, r: Math.random() })).sort((a, b) => a.r - b.r).map((y) => y.x);
+/** Strom entlang der Wasserachse am Ort (axis 0–180°, Richtung je nach Tide beliebig), gegen den man noch gut
+ *  vorhalten kann und der den Kurs spürbar von der Seite trifft; null, wenn es auf diesem Kurs keinen gibt */
+function someCurrent(kueg: number, fdw: number, axis: number): Current | null {
+  for (const dir of shuffle([axis, axis + 180])) for (const dev of shuffle([-15, -10, -5, 0, 5, 10, 15])) for (const rate of shuffle([0.5, 1, 1, 1.5, 1.5, 2])) {
+    const c = { set: norm(Math.round((dir + dev) / 5) * 5), rate };
     const h = holdAgainst(kueg, fdw, c), rel = Math.abs(adiff(c.set, kueg));
     if (h && h.fueg > 2 && rel > 25 && rel < 155) return c;
   }
+  return null;
 }
 const kn = (v: number) => String(v).replace('.', ',');
 
@@ -340,8 +347,8 @@ const LESSONS: Lesson[] = [
     rows: ['KdW', 'BS', 'KueG', 'FueG'], dir: 'up', order: ['KueG', 'FueG', 'BS'], tol: { KueG: 2 }, probe: true,
     make(c) {
       // KdW so gewählt, dass der Weg über Grund im tiefen Wasser bleibt (entlang einer geprüften Strecke)
-      const r = c.route(), fdw = pick([4, 4.5, 5, 5.5, 6]);
-      const cur = someCurrent(r.course, fdw), KdW = Math.round(holdAgainst(r.course, fdw, cur)!.kdw) % 360;
+      const fdw = pick([4, 4.5, 5, 5.5, 6]), { r, cur } = c.currentRoute(fdw);
+      const KdW = Math.round(holdAgainst(r.course, fdw, cur)!.kdw) % 360;
       const g = overGround(KdW, fdw, cur), KueG = Math.round(g.kueg) % 360;
       return {
         a: r.a, fdw, current: cur, nm: r.nm,
@@ -363,8 +370,8 @@ const LESSONS: Lesson[] = [
     rows: ['KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'], dir: 'down', fromChart: ['KueG', 'dist'], tol: { KdW: 2 },
     order: ['KueG', 'dist', 'KdW', 'BS', 'FueG', 'eta'], probe: true,
     make(c) {
-      const r = c.route(), KueG = Math.round(r.course) % 360, fdw = pick([4, 4.5, 5, 5.5, 6]);
-      const cur = someCurrent(KueG, fdw), h = holdAgainst(KueG, fdw, cur)!, KdW = Math.round(h.kdw) % 360;
+      const fdw = pick([4, 4.5, 5, 5.5, 6]), { r, cur } = c.currentRoute(fdw), KueG = Math.round(r.course) % 360;
+      const h = holdAgainst(KueG, fdw, cur)!, KdW = Math.round(h.kdw) % 360;
       const dep = rint(8 * 12, 15 * 12) * 5;
       return {
         a: r.a, b: r.b, course: r.course, nm: r.nm, fdw, dep, current: cur,
@@ -384,8 +391,8 @@ const LESSONS: Lesson[] = [
     rows: ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'], dir: 'down', fromChart: ['KueG', 'dist'], tol: { KdW: 2 },
     probe: true, dev: true,
     make(c) {
-      const r = c.route(), KueG = Math.round(r.course) % 360, fdw = pick([4.5, 5, 5.5, 6]);
-      const cur = someCurrent(KueG, fdw), h = holdAgainst(KueG, fdw, cur)!, KdW = Math.round(h.kdw) % 360;
+      const fdw = pick([4.5, 5, 5.5, 6]), { r, cur } = c.currentRoute(fdw), KueG = Math.round(r.course) % 360;
+      const h = holdAgainst(KueG, fdw, cur)!, KdW = Math.round(h.kdw) % 360;
       const from = sideWind(KdW), leeway = rint(3, 7), BW = bwFor(from, KdW, leeway);
       const rwK = norm(KdW - BW), Mw = mwFor(c.meta, c.year), mwK = norm(rwK - Mw), { mgk, abl } = mgkFromMwk(mwK);
       const dep = rint(8 * 12, 15 * 12) * 5;
@@ -516,7 +523,7 @@ const LESSONS: Lesson[] = [
     make(c) {
       const r = c.route(), k = Math.round(r.course) % 360, fdw = pick([4, 4.5, 5, 5.5, 6]);
       const dt = pick([20, 30, 40, 45, 50]), d = r1(Math.min(r.nm * 0.9, fdw * dt / 60));
-      const cur = { set: rint(0, 71) * 5, rate: pick([0.5, 1, 1.5, 2, 2.5]) }, cd = cur.rate * dt / 60;
+      const cur = c.flowAt(add(r.a, c.vec(k, d / 2, r.a)), pick([0.5, 1, 1.5, 2, 2.5])), cd = cur.rate * dt / 60;
       const log0 = r1(rnd(3, 45)), t0 = rint(8 * 12, 16 * 12) * 5;
       const ko = add(r.a, c.vec(k, d, r.a)), go = add(ko, c.vec(cur.set, cd, ko));
       return {
@@ -893,7 +900,11 @@ export class Lessons {
   private recent: V[] = [];
   private pairs: { a: Mark; b: Mark }[] | null = null;
   private ctx: Ctx;
+  /** Auswahl als Modell (versteckt); sichtbar ist eine eigene Liste, die immer nach unten aufklappt –
+   *  die native Liste von macOS legt den gewählten Eintrag über das Feld und ragt dann oben aus dem Bild */
   private lessonSel: HTMLSelectElement;
+  private pickBtn = el('button', { type: 'button', class: 'l-pick', title: 'Lektion wählen', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' });
+  private pickList = el('div', { class: 'l-picklist', role: 'listbox', hidden: '' });
   private summary: HTMLElement;
   private probeBtn: HTMLButtonElement;
   private devBtn: HTMLButtonElement;
@@ -915,9 +926,24 @@ export class Lessons {
       lat: (p) => h.proj.lat(p[1]),
       deck: () => this.deckSetup(),
       where: (p) => whereIs(h.data.places, h.proj, p),
+      currentRoute: (fdw) => {
+        for (let i = 0; ; i++) {
+          const r = this.route(), cur = someCurrent(Math.round(r.course) % 360, fdw, this.axis([(r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2]));
+          if (cur) return { r, cur };
+          if (i > 400) throw new Error('keine Strecke mit passendem Strom');
+        }
+      },
+      flowAt: (p, rate) => ({ set: norm(Math.round((this.axis(p) + pick([0, 180]) + rint(-2, 2) * 5) / 5) * 5), rate }),
     };
-    this.lessonSel = el('select', { class: 'l-select', title: 'Lektion wählen' });
+    this.lessonSel = el('select', { class: 'l-select', title: 'Lektion wählen', hidden: '' });
     this.lessonSel.addEventListener('change', () => this.open(LESSONS.find((l) => l.id === this.lessonSel.value)!));
+    this.pickBtn.addEventListener('click', () => this.togglePick(this.pickList.hidden === true));
+    this.pickList.addEventListener('keydown', (e) => {
+      const items = [...this.pickList.querySelectorAll<HTMLButtonElement>('.l-pickitem')], i = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus(); }
+      else if (e.key === 'Escape') { e.stopPropagation(); this.togglePick(false); this.pickBtn.focus(); }
+    });
+    document.addEventListener('pointerdown', (e) => { if (this.pickList.hidden !== true && !this.pickList.contains(e.target as Node) && !this.pickBtn.contains(e.target as Node)) this.togglePick(false); });
     const close = el('button', { type: 'button', class: 'm-close', title: 'Aufgaben schließen (U)' }, '×');
     close.addEventListener('click', () => h.onClose());
     this.body = el('div', { class: 'l-body' });
@@ -927,7 +953,7 @@ export class Lessons {
     this.devBtn = btn('📚 Ablenkungstabelle', 'chip', () => h.openBook('abl'), 'aus dem Bücherschapp holen');
     this.panel = el('div', { class: 'panel lesson-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
-      this.lessonSel, this.body, this.summary,
+      this.lessonSel, this.pickBtn, this.pickList, this.body, this.summary,
       el('div', { class: 'm-row l-actions' },
         btn('Prüfen', 'chip primary', () => this.check(), 'Enter'),
         btn('Lösung', 'chip', () => this.solve()),
@@ -958,6 +984,27 @@ export class Lessons {
       groups.get(g)!.append(o);
     });
     this.lessonSel.replaceChildren(...groups.values());
+    // sichtbare Liste aus denselben Einträgen
+    const cur = this.L ? LESSONS.indexOf(this.L) : -1;
+    this.pickBtn.replaceChildren(el('span', {}, cur >= 0 ? `${cur + 1} · ${this.L.title}` : 'Lektion wählen'), el('span', { class: 'l-pickarrow' }, '▾'));
+    this.pickList.replaceChildren(...[...groups.entries()].flatMap(([g, og]) => [
+      el('div', { class: 'l-pickgroup' }, g),
+      ...[...og.children].map((o) => {
+        const opt = o as HTMLOptionElement, b = el('button', { type: 'button', class: `l-pickitem${opt.selected ? ' current' : ''}`, role: 'option', 'aria-selected': String(opt.selected) }, opt.textContent ?? '');
+        b.addEventListener('click', () => { this.togglePick(false); if (opt.value !== this.L?.id) { this.lessonSel.value = opt.value; this.lessonSel.dispatchEvent(new Event('change')); } this.pickBtn.focus({ preventScroll: true }); });
+        return b;
+      })]));
+  }
+
+  private togglePick(open: boolean) {
+    this.pickList.hidden = !open;
+    this.pickBtn.setAttribute('aria-expanded', String(open));
+    this.pickBtn.classList.toggle('open', open);
+    if (open) {
+      const cur = this.pickList.querySelector<HTMLButtonElement>('.l-pickitem.current');
+      cur?.scrollIntoView({ block: 'nearest' });
+      cur?.focus({ preventScroll: true });
+    }
   }
 
   private open(L: Lesson) {
@@ -1273,6 +1320,9 @@ export class Lessons {
     this.summary.className = `l-summary ${off.nm < 0.1 ? 'ok' : 'warn'}`;
     this.summary.textContent = `Nach ${Math.round(hours * 60)} min: ${where}.` + (off.nm >= 0.1 ? ' Jedes Grad Kursfehler versetzt um etwa 1/60 der Distanz.' : '');
   }
+
+  /** Wasserachse am Ort */
+  private axis(p: V): number { return flowAxis(this.h.proj, (lon, lat) => this.h.depth.at(lon, lat), p); }
 
   /** Richtfeuerpaar (Unter- und Oberfeuer), dessen Linie seewärts über tiefes Wasser führt */
   private deckSetup() {

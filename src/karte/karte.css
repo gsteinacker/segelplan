@@ -238,3 +238,15 @@ table.lights .rem { font-size: 11px; }
 .t-lights:empty { display: none; }
 
 .t-ortart { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; }
+
+/* Lektionsauswahl: eigene Liste, klappt immer nach unten auf */
+.l-pick { width: 100%; margin: 2px 0 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--line); font: inherit; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left; }
+.l-pick:hover, .l-pick.open { border-color: rgba(51,225,255,0.6); }
+.l-pickarrow { opacity: 0.7; margin-left: 8px; }
+.l-pick.open .l-pickarrow { transform: rotate(180deg); }
+.l-picklist { max-height: min(60vh, 520px); overflow-y: auto; margin: -4px 0 10px; padding: 4px; border-radius: 8px; background: rgba(10,22,36,0.92); border: 1px solid var(--line); }
+.l-picklist[hidden] { display: none; }
+.l-pickgroup { padding: 8px 8px 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8fa6bd; }
+.l-pickitem { display: block; width: 100%; text-align: left; padding: 5px 8px 5px 16px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.l-pickitem:hover, .l-pickitem:focus-visible { background: rgba(51,225,255,0.14); outline: none; }
+.l-pickitem.current { background: rgba(51,225,255,0.22); font-weight: 600; }
