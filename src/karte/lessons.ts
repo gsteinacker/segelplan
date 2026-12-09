@@ -12,7 +12,7 @@ import {
 
 type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
-  | 'MgP' | 'mwP' | 'rwP' | 'rwP1' | 'rwP2' | 'rwP3' | 'pos';
+  | 'MgP' | 'mwP' | 'rwP' | 'rwP1' | 'rwP2' | 'rwP3' | 'pos' | 'Abl1' | 'Abl2' | 'Abl3' | 'Abl4';
 type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
   MgK: { short: 'MgK', long: 'Magnetkompasskurs (Steuerkurs)', kind: 'course', ph: '000' },
@@ -34,7 +34,12 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   rwP2: { short: 'rwP 2', long: 'rechtweisende Peilung zu P2', kind: 'course', ph: '000' },
   rwP3: { short: 'rwP 3', long: 'rechtweisende Peilung zu P3', kind: 'course', ph: '000' },
   pos: { short: 'Ort', long: 'beobachteter Ort', kind: 'pos', ph: '📍 in die Karte' },
+  Abl1: { short: 'Abl 1', long: 'Ablenkung beim 1. Lauf', kind: 'signed', ph: '±0' },
+  Abl2: { short: 'Abl 2', long: 'Ablenkung beim 2. Lauf', kind: 'signed', ph: '±0' },
+  Abl3: { short: 'Abl 3', long: 'Ablenkung beim 3. Lauf', kind: 'signed', ph: '±0' },
+  Abl4: { short: 'Abl 4', long: 'Ablenkung beim 4. Lauf', kind: 'signed', ph: '±0' },
 };
+const RUNS: Key[] = ['Abl1', 'Abl2', 'Abl3', 'Abl4'];
 const PEIL: Key[] = ['rwP1', 'rwP2', 'rwP3'];
 const SCHEMA: Key[] = ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'];
 
@@ -52,6 +57,8 @@ interface Task {
   objs?: { p: V; name: string; read: number; hand: boolean }[];
   /** gesuchter Ort (Kartenmillimeter) */
   fix?: V;
+  /** Läufe durch die Deckpeilung: anliegender Kurs und abgelesene Kompasspeilung */
+  runs?: { mgk: number; mgp: number }[];
   /** typische Fehlorte mit Erklärung */
   alt?: { p: V; msg: string }[];
   /** Zeichnung der Lösung */
@@ -84,6 +91,8 @@ interface Ctx {
   running(): Running;
   /** Breite eines Punkts */
   lat(p: V): number;
+  /** Richtfeuerpaar mit freiem Wasser in der Linie */
+  deck(): { front: { p: V; name: string }; rear: { p: V; name: string }; brg: number; sea: V };
 }
 interface Running { s0: V; s1: V; course: number; nm: number; o1: { p: V; name: string; brg: number }; o2: { p: V; name: string; brg: number }; same: boolean }
 const add = (p: V, v: V): V => [p[0] + v[0], p[1] + v[1]];
@@ -528,6 +537,39 @@ const LESSONS: Lesson[] = [
       };
     },
   },
+  {
+    id: 'deckpeilung', title: 'Ablenkung bestimmen mit Deckpeilung',
+    intro: [
+      'Die Ablenkung ist bei jedem Kompass anders und ändert sich, wenn an Bord etwas Eisernes umgeräumt wird. Darum bestimmt man sie selbst – am einfachsten mit einer Deckpeilung: zwei Objekte aus der Karte, die von See aus genau hintereinander stehen, etwa ein Richtfeuerpaar (Unterfeuer vorn, Oberfeuer dahinter).',
+      'Die rechtweisende Richtung dieser Linie nimmst du aus der Karte: Kursdreieck durch beide Objekte legen und die Richtung ablesen, in der du sie von See aus siehst. Mit der Missweisung wird daraus die mwP.',
+      'Dann läuft das Boot auf verschiedenen Kursen durch die Linie. In dem Moment, in dem die beiden Feuer genau übereinander stehen, liest du am Steuerkompass die Peilung ab (MgP).',
+      'Ablenkung = mwP − MgP. Zeigt der Kompass weniger als die missweisende Peilung, ist die Ablenkung östlich (+), zeigt er mehr, westlich (−). Sie gilt für den Kurs, der beim Ablesen anlag.',
+      'Aus vielen solchen Läufen – meist alle 15° oder 30° – entsteht die Ablenkungstabelle, wie die im Bücherschapp.',
+    ],
+    rule: 'mwP = rwP − Mw;  Abl = mwP − MgP (für den anliegenden MgK)',
+    example: 'Beispiel: Deckpeilung rwP 222°, Mw +4° → mwP 218°. Auf MgK 090° liest du MgP 215° → Abl = 218° − 215° = +3° (E).',
+    rows: ['rwP', 'Mw', 'mwP', 'Abl1', 'Abl2', 'Abl3', 'Abl4'], dir: 'down', order: ['rwP', 'Mw', 'mwP', 'Abl1', 'Abl2', 'Abl3', 'Abl4'],
+    fromChart: ['rwP'],
+    make(c) {
+      const d = c.deck(), rwP = Math.round(d.brg) % 360, Mw = mwFor(c.meta, c.year), mwP = norm(rwP - Mw);
+      const base = rint(0, 5) * 15;
+      const mgks = [0, 1, 2, 3].map((i) => norm(base + i * 90 + pick([-15, 0, 0, 15])));
+      const runs = mgks.map((mgk) => ({ mgk, mgp: norm(mwP - ablAt(mgk)) }));
+      const truth: Partial<Record<Key, number>> = { rwP, Mw, mwP };
+      runs.forEach((r, i) => { truth[RUNS[i]] = ablAt(r.mgk); });
+      const far = add(d.front.p, c.vec(norm(d.brg + 180), 1.6, d.front.p));
+      return {
+        objs: [{ p: d.front.p, name: d.front.name, read: 0, hand: true }, { p: d.rear.p, name: d.rear.name, read: 0, hand: true }],
+        runs, fix: d.sea,
+        text: [`Deckpeilung: P1 ${d.front.name} (Unterfeuer) und P2 ${d.rear.name} (Oberfeuer). Heute ist der ${c.date}.`,
+          'Du läufst viermal durch die Linie und liest am Steuerkompass ab, wenn beide Feuer übereinander stehen:',
+          ...runs.map((r, i) => `${i + 1}. Lauf: MgK ${fmtCourse(r.mgk)} – MgP ${fmtCourse(r.mgp)}`),
+          'Wie groß ist die Ablenkung auf diesen vier Kursen?'],
+        given: {}, truth,
+        sol: { lines: [{ a: d.rear.p, b: far, colour: '#1d4f86', label: `rwP ${fmtCourse(rwP)}` }] },
+      };
+    },
+  },
 ];
 
 // ── Prüfen ─────────────────────────────────────────────────────────────
@@ -570,6 +612,7 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       if (chart.has(k)) {
         const d = Math.abs(adiff(v0, T.truth[k]!)), tol = L.tol?.[k] ?? 1;
         res = d <= tol ? { state: 'ok' }
+          : Math.abs(d - 180) <= 2 && L.id === 'deckpeilung' ? { state: 'wrong', msg: 'Gegenrichtung: gesucht ist die Richtung, in der du die Feuer von See aus siehst – vom Unterfeuer zum Oberfeuer.' }
           : Math.abs(d - 180) <= 2 ? { state: 'wrong', msg: '180° daneben: Richtung beachten! Kurs nach Osten (Ziel rechts der Linie zum Meridian) – schwarze Zahl, nach Westen – rote Zahl.' }
           : { state: 'wrong', msg: L.tol?.[k] ? `${d}° daneben – Stromdreieck nachzeichnen: Strom zeigt, wohin er setzt; Längen für eine Stunde in sm` : `${d}° daneben – Kante genau an die Linie, Mittelpunkt der Skala auf einen Meridian` };
       } else if (k === 'rwK' && L.dir === 'down') {
@@ -582,6 +625,8 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
         res = derived(k, v0, (b) => b('MgK') + b('Abl'), (b) => b('MgK') - b('Abl'), 'Abl abgezogen statt addiert: vom Kompass zur Karte – mwK = MgK + Abl.');
       } else if (k === 'MgK') {
         res = derived(k, v0, (b) => b('mwK') - b('Abl'), (b) => b('mwK') + b('Abl'), 'Abl addiert statt abgezogen: von der Karte zum Kompass – MgK = mwK − Abl.');
+      } else if (k === 'mwP' && L.id === 'deckpeilung') {
+        res = derived(k, v0, (b) => b('rwP') - b('Mw'), (b) => b('rwP') + b('Mw'), 'Mw addiert statt abgezogen: von der Karte zum Kompass – mwP = rwP − Mw.');
       } else if (k === 'mwP') {
         res = derived(k, v0, (b) => b('MgP') + b('Abl'), (b) => b('MgP') - b('Abl'), 'Abl abgezogen statt addiert: vom Kompass zur Karte – mwP = MgP + Abl.');
       } else if (k === 'rwP') {
@@ -616,6 +661,12 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
         res = ok.has(p) ? (okR.has(p) ? { state: 'ok' } : { state: 'follow', msg: 'folgerichtig nachgesehen – der Fehler liegt weiter vorn' })
           : ok.has(-p) ? { state: 'wrong', msg: 'Vorzeichen: E ist +, W ist −' }
           : { state: 'wrong', msg: `in der Ablenkungstabelle beim nächsten Eintrag nachsehen (${near(L.dir === 'up' ? B('MgK') : B('mwK'))})` };
+      } else if (RUNS.includes(k)) {
+        const r = T.runs![RUNS.indexOf(k)], f = (b: (k: Key) => number) => adiff(b('mwP'), r.mgp);
+        res = p === f(B) ? (f(B) === f(R) ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen mwP ${fmtSigned(f(R))}` })
+          : p === -f(B) ? { state: 'wrong', msg: 'Vorzeichen: Abl = mwP − MgP. Zeigt der Kompass weniger als die mwP, ist die Ablenkung östlich (+).' }
+          : p === adiff(B('rwP'), r.mgp) ? { state: 'wrong', msg: 'Mit der rwP gerechnet – erst die Missweisung herausrechnen: Abl = mwP − MgP.' }
+          : { state: 'wrong', msg: `Abl = mwP − MgP = ${fmtCourse(B('mwP'))} − ${fmtCourse(r.mgp)}` };
       } else if (k === 'BS') {
         const f = (b: (k: Key) => number) => adiff(b('KueG'), b('KdW'));
         res = p === f(B) ? (f(B) === f(R) ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit den richtigen Kursen ${fmtSigned(f(R))}` })
@@ -757,6 +808,7 @@ export class Lessons {
       vec: (deg, nm, at) => this.mmVec(deg, nm, at),
       running: () => this.runningSetup(),
       lat: (p) => h.proj.lat(p[1]),
+      deck: () => this.deckSetup(),
     };
     this.lessonSel = el('select', { class: 'l-select', title: 'Lektion wählen' });
     this.lessonSel.addEventListener('change', () => this.open(LESSONS.find((l) => l.id === this.lessonSel.value)!));
@@ -903,7 +955,7 @@ export class Lessons {
     if (!T) return;
     const L = this.L;
     const schema = el('div', { class: 'l-sol-schema' });
-    const keys = T.objs ? (L.rows.includes('rwP') ? (['MgP', 'Abl', 'mwP', 'Mw', 'rwP'] as Key[]) : [])
+    const keys = T.objs ? (L.rows.includes('MgP') ? (['MgP', 'Abl', 'mwP', 'Mw', 'rwP'] as Key[]) : [])
       : SCHEMA.filter((k) => L.rows.includes(k) && !['dist', 'eta', 'FueG'].includes(k));
     if (T.current && T.a && !T.sol) this.drawTriangle();
     if (T.sol) this.drawSol();
@@ -949,8 +1001,14 @@ export class Lessons {
         return `Tabelle bei ${fmtCourse(Math.round(norm(this.L.dir === 'up' ? g('MgK') : t.MgK!) / 15) * 15)}`;
       case 'MgK': return `${fmtCourse(g('mwK'))} − (${fmtSigned(g('Abl'))}) = ${fmtCourse(t.MgK!)}`;
       case 'BW': return `Wind von ${windSide(T.wind!.from, g('KdW'))} → ${fmtSigned(t.BW!)}`;
-      case 'mwP': return `${fmtCourse(g('MgP'))} ${fmtSigned(g('Abl'))} = ${fmtCourse(t.mwP!)}`;
-      case 'rwP': return `${fmtCourse(g('mwP'))} ${fmtSigned(g('Mw'))} = ${fmtCourse(t.rwP!)} – Standlinie: Kante des Kursdreiecks durch P1`;
+      case 'Abl1': case 'Abl2': case 'Abl3': case 'Abl4': {
+        const r = T.runs![RUNS.indexOf(k)];
+        return `MgK ${fmtCourse(r.mgk)}: ${fmtCourse(t.mwP!)} − ${fmtCourse(r.mgp)} = ${fmtSigned(t[k]!)} – wie in der Tabelle bei ${fmtCourse(Math.round(norm(r.mgk) / 15) * 15)}`;
+      }
+      case 'mwP': if (this.L.id === 'deckpeilung') return `${fmtCourse(t.rwP!)} − (${fmtSigned(t.Mw!)}) = ${fmtCourse(t.mwP!)}`;
+        return `${fmtCourse(g('MgP'))} ${fmtSigned(g('Abl'))} = ${fmtCourse(t.mwP!)}`;
+      case 'rwP': if (this.L.id === 'deckpeilung') return 'Kursdreieck durch Ober- und Unterfeuer, Richtung von See aus zum Feuerpaar';
+        return `${fmtCourse(g('mwP'))} ${fmtSigned(g('Mw'))} = ${fmtCourse(t.rwP!)} – Standlinie: Kante des Kursdreiecks durch P1`;
       case 'rwP1': case 'rwP2': case 'rwP3': {
         const o = T.objs![PEIL.indexOf(k)];
         return `${fmtCourse(o.read)}${o.hand ? '' : ` ${fmtSigned(t.Abl!)}`} ${fmtSigned(t.Mw!)} = ${fmtCourse(t[k]!)}`;
@@ -1084,6 +1142,19 @@ export class Lessons {
     const where = off.nm < 0.05 ? 'genau im Ziel' : `${off.nm.toFixed(2).replace('.', ',')} sm (${(off.nm * 10).toFixed(1).replace('.', ',')} kbl) ${windName(off.course).split(' ')[0]} vom Ziel`;
     this.summary.className = `l-summary ${off.nm < 0.1 ? 'ok' : 'warn'}`;
     this.summary.textContent = `Nach ${Math.round(hours * 60)} min: ${where}.` + (off.nm >= 0.1 ? ' Jedes Grad Kursfehler versetzt um etwa 1/60 der Distanz.' : '');
+  }
+
+  /** Richtfeuerpaar (Unter- und Oberfeuer), dessen Linie seewärts über tiefes Wasser führt */
+  private deckSetup() {
+    const P = this.h.proj, D = this.h.depth, ms = this.h.data.marks.filter((m) => m.light && m.name);
+    const front = ms.filter((m) => /forfyr/i.test(m.name!) || m.light!.category === 'front');
+    const pairs = front.flatMap((f) => ms.filter((r) => r !== f && (/bagfyr/i.test(r.name!) || r.light!.category === 'rear')).map((r) => ({ f, r })))
+      .map(({ f, r }) => ({ f, r, fp: [P.x(f.lon), P.y(f.lat)] as V, rp: [P.x(r.lon), P.y(r.lat)] as V }))
+      .filter(({ fp, rp }) => { const d = rhumb(P, fp[0], fp[1], rp[0], rp[1]).nm; return d > 0.05 && d < 0.5; })
+      .map((x) => ({ ...x, brg: rhumb(P, x.fp[0], x.fp[1], x.rp[0], x.rp[1]).course }))
+      .filter((x) => [0.6, 1, 1.4].every((nm) => { const q = add(x.fp, this.mmVec(norm(x.brg + 180), nm, x.fp)); return D.at(P.lon(q[0]), P.lat(q[1])) >= 3; }));
+    const x = pick(pairs);
+    return { front: { p: x.fp, name: x.f.name! }, rear: { p: x.rp, name: x.r.name! }, brg: x.brg, sea: add(x.fp, this.mmVec(norm(x.brg + 180), 1, x.fp)) };
   }
 
   /** Lösungszeichnung aus Linien und Orten */
