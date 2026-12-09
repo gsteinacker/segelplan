@@ -239,7 +239,7 @@ table.lights .rem { font-size: 11px; }
 .toern-panel .chip.on { background: rgba(124,140,255,0.25); border-color: #8f9cff; }
 .t-lights:empty { display: none; }
 
-.t-ortart { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; }
+.t-ortart, .t-boat { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; }
 
 /* Lektionsauswahl: eigene Liste, klappt immer nach unten auf */
 .l-pick { width: 100%; margin: 2px 0 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--line); font: inherit; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left; }
@@ -282,3 +282,12 @@ table.lights .rem { font-size: 11px; }
 .tb-daynight { display: flex; }
 .tb-navitool:empty { display: none; }
 .tb-menu .clear-all[hidden] { display: none; }
+/* Karte 1 (INT 1) */
+.int1-sec h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 14px 0 6px; border-bottom: 1px solid #1b1b1b; padding-bottom: 3px; }
+.int1-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid #1b1b1b; font-weight: 700; }
+.int1-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; padding: 6px 4px; border-bottom: 1px solid #d8d2c0; font-size: 12px; }
+.int1-row p { margin: 2px 0 0; line-height: 1.35; }
+.int1-row.hl { background: #f6dcea; }
+.int1-syms { display: flex; gap: 2px; align-items: flex-end; }
+.int1-extra { margin-top: 3px; font-size: 11px; color: #8a0f5f; font-weight: 600; }
+.int1-extra:empty { display: none; }

@@ -7,6 +7,7 @@ import { Measure } from './measure';
 import { deviationBook, Lessons } from './lessons';
 import { Toern } from './toern';
 import { el, segmented, toggle } from '../ui/controls';
+import { int1Book, int1Key } from './int1';
 import { siteNav } from '../ui/siteNav';
 import suedsee from './charts/suedsee.json';
 
@@ -249,10 +250,12 @@ function scheduleReadouts() {
 const entries = lightEntries(data);
 const bookPanel = document.getElementById('book')!;
 const book = lightBook(data, entries, (e) => showLight(e.mark, true));
+const int1 = int1Book();
 
 // ── Bücherschapp: alle Publikationen an Bord ───────────────────────────
 const BOOKS: { id: string; title: string; sub: string; colour: string; root: () => HTMLElement }[] = [
   { id: 'feuer', title: 'Leuchtfeuerverzeichnis', sub: 'Dänische Südsee', colour: '#1f3a5f', root: () => book.root },
+  { id: 'int1', title: 'Karte 1 (INT 1)', sub: 'Zeichen und Abkürzungen', colour: '#35602e', root: () => int1.root },
   { id: 'abl', title: 'Ablenkungstabelle', sub: 'Übungsboot', colour: '#7a2e1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= deviationBook()); })() },
 ];
 const bookPage = el('div', { class: 'book-page' });
@@ -265,7 +268,7 @@ function setBook(open: boolean, id = 'feuer') {
   bookPanel.hidden = !open;
   if (open) { bookPage.replaceChildren(BOOKS.find((b) => b.id === id)!.root()); bookPanel.scrollTop = 0; setShelf(false); }
   // liegt das Aufgabenfeld rechts, kommt das Buch nach links
-  bookPanel.classList.toggle('left', !lessons.panel.hidden);
+  bookPanel.classList.toggle('left', !lessons.panel.hidden || !toern.panel.hidden);
 }
 const shelf = el('div', { class: 'shelf' }, el('div', { class: 'shelf-title' }, 'Bücherschapp'),
   el('div', { class: 'shelf-row' }, ...BOOKS.map((b) => {
@@ -284,17 +287,24 @@ function showLight(m: Mark, pan: boolean) {
   if (pan) centerOn(x, y, Math.min(view.mmPerPx, 0.25));
 }
 function pickAt(cx: number, cy: number) {
-  const [x, y] = toMM(cx, cy);
-  let best: Mark | null = null, bd = Math.max(3, 10 * view.mmPerPx);
+  const [x, y] = toMM(cx, cy), tol = Math.max(0.8, 12 * view.mmPerPx);
+  // nächstes Zeichen: Feuer → Leuchtfeuerverzeichnis; Tonne, Bake, Landmarke, Fels … → Karte 1
+  let light: Mark | null = null, ld = tol, mk: Mark | null = null, md = tol;
   for (const l of chart.lights) {
     if (l.mark.type.startsWith('buoy')) continue;
     const d = Math.hypot(l.x - x, l.y - y);
-    if (d < bd) { bd = d; best = l.mark; }
+    if (d < ld) { ld = d; light = l.mark; }
   }
-  if (!best) { hlLayer.replaceChildren(); return; }
-  showLight(best, false);
-  setBook(true);
-  book.highlight(best);
+  for (const m of data.marks) {
+    if (!int1Key(m)) continue;
+    const d = Math.hypot(proj.x(m.lon) - x, proj.y(m.lat) - y);
+    if (d < md) { md = d; mk = m; }
+  }
+  if (light && (!mk || mk === light || ld <= md * 1.3)) { showLight(light, false); setBook(true); book.highlight(light); return; }
+  if (!mk) { hlLayer.replaceChildren(); return; }
+  showLight(mk, false);
+  setBook(true, 'int1');
+  int1.highlight(mk);
 }
 
 // ── Kopfleiste ─────────────────────────────────────────────────────────
@@ -410,7 +420,7 @@ function syncToern() {
   for (const [b, on] of [[binosToggle.root, toern.pano.binosOn], [compToggle.root, toern.pano.compassOn]] as const) (b as HTMLButtonElement).disabled = !on && !toern.canLook;
 }
 toern.onChange = syncToern;
-const shelfToggle = toggle('📚 Bücherschapp', false, (v) => setShelf(v), 'Bücherschapp (S): Leuchtfeuerverzeichnis, Ablenkungstabelle … (L öffnet direkt das Leuchtfeuerverzeichnis)');
+const shelfToggle = toggle('📚 Bücherschapp', false, (v) => setShelf(v), 'Bücherschapp (S): Leuchtfeuerverzeichnis, Karte 1 (INT 1), Ablenkungstabelle … (L öffnet direkt das Leuchtfeuerverzeichnis)');
 function setHelper(v: boolean) {
   st.helper = v; helperToggle.set(v);
   localStorage.setItem('karte.hilfe', v ? 'an' : 'aus');
@@ -428,7 +438,7 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
   'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Weiter innen gegriffen lässt sich das Dreieck auch mit dem Bleistift verschieben und drehen. Radierer: über Linien wischen, daneben „Alles radieren“',
   'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · G Fernglas · P Peilkompass (im Törn) · 0 ganze Karte · +/− Zoom',
   'Klick: alle Tasten auf der Hilfeseite (neuer Tab)',
-  'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis',
+  'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis · Klick auf Tonne, Bake, Landmarke, Fels: Karte 1 (INT 1)',
 ].join('\n') }, '?');
 
 topbar.append(

@@ -328,9 +328,10 @@ export class Bench {
   private shown = { kurs: false, dividers: false };
   private lastHint = -Infinity;
 
-  /** Werkzeuge an den Zoom anpassen: höchstens so groß auf dem Bildschirm (px) – beim Hineinzoomen werden sie kleiner */
+  /** Werkzeuge an den Zoom anpassen: beim Hineinzoomen bis auf die halbe Größe kleiner, damit sie handlich bleiben */
   setZoom(mmPerPx: number) {
-    const k = Math.min(1, (640 * mmPerPx) / this.kurs.L), d = Math.min(1, (300 * mmPerPx) / 130);
+    // höchstens auf die Hälfte: tiefer hineinzoomen vergrößert dann wieder – zum Ablesen der Gradzahlen
+    const k = Math.max(0.5, Math.min(1, (900 * mmPerPx) / this.kurs.L)), d = Math.max(0.5, Math.min(1, (380 * mmPerPx) / 130));
     if (Math.abs(k - this.kurs.sz) > 0.02 * k) { this.kurs.sz = k; this.kurs.update(); }
     if (Math.abs(d - this.dividers.sz) > 0.02 * d) { this.dividers.sz = d; this.dividers.update(); }
   }

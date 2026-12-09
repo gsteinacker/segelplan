@@ -134,7 +134,7 @@ interface Trip {
   maxDev: number;
   night: boolean;
   /** Tiefgang, Wasserstand (Vorhersage und tatsächlich, m über Kartennull), Mindest-Kartentiefe der Route */
-  draft: number; levelFc: number; level: number; minDepth: number; ukcWarned: boolean;
+  boat: string; draft: number; levelFc: number; level: number; minDepth: number; ukcWarned: boolean;
   /** zuletzt vom Ausguck gemeldete Feuer (nachts) und alle bisher gesichteten */
   lights: { no: number; m: Mark; p: V; text: string }[]; sighted: Map<number, Mark>; lightNo: number;
 }
@@ -151,6 +151,14 @@ export interface ToernHost {
   setNight(on: boolean): void;
 }
 
+/** Boote für den Törn: Tiefgang und Fahrt durchs Wasser (unter Segeln und Maschine) */
+const BOATS = [
+  { id: 'klein', name: 'Kleine Fahrtenyacht, 8 m', draft: 1.4, fdw: [4.5, 5, 5.5] },
+  { id: 'mittel', name: 'Fahrtenyacht, 10 m', draft: DRAFT, fdw: [5, 5.5, 6] },
+  { id: 'tief', name: 'Tiefgehende Yacht, 12 m', draft: 2.5, fdw: [6, 6.5, 7] },
+] as const;
+type BoatId = (typeof BOATS)[number]['id'];
+
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const rint = (a: number, b: number) => Math.floor(rnd(a, b + 1));
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -163,8 +171,8 @@ export class Toern {
   private trip: Trip | null = null;
   private approaches: Point[] | null = null;
   private routers = new Map<number, Router>();
-  private deepNext = false;
-  private deepBtn: HTMLButtonElement;
+  private boatNext: BoatId = 'mittel';
+  private boatSel: HTMLSelectElement;
   private routes = new Map<string, V[] | null>();
   private fair: Fairways | null = null;
   /** Rundumblick vom Boot (bei Tag) */
@@ -209,14 +217,17 @@ export class Toern {
         btn('📍 Ort eintragen', 'chip', () => this.plot(), 'Dann deinen Ort in die Karte setzen'), this.ortArt,
         btn('👀 Ausguck', 'chip', () => this.lookout(), 'Welche Tonnen sind in der Nähe zu sehen? (Seitenpeilung und geschätzter Abstand)'),
         btn('📚 Ablenkung', 'chip', () => h.openBook('abl'), 'Ablenkungstabelle aus dem Bücherschapp')));
-    this.deepBtn = btn('⚓ 2,5 m Tiefgang', 'chip', () => { this.deepNext = !this.deepNext; this.deepBtn.classList.toggle('on', this.deepNext); }, 'Der nächste Törn mit einem tiefgehenden Boot (2,5 m statt 1,9 m)');
+    this.boatSel = el('select', { class: 't-boat', title: 'Boot für den Törn: Tiefgang und Fahrt. Ein frischer Törn beginnt gleich mit dem neuen Boot, ein laufender bleibt.' },
+      ...BOATS.map((b) => el('option', { value: b.id }, `⛵ ${b.name} · ${kn1(b.draft)} m`)));
+    this.boatSel.value = this.boatNext;
+    this.boatSel.addEventListener('change', () => this.setBoat(this.boatSel.value as BoatId));
     this.panel = el('div', { class: 'panel lesson-panel toern-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Törn'), close),
       this.brief, this.status, this.controls, this.lightRow, this.msg,
       el('div', { class: 'l-head' }, 'Logbuch'),
       el('div', { class: 't-logwrap' }, el('table', { class: 't-log' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Zeit'), el('th', {}, 'Logge'), el('th', {}, 'Eintrag'))), this.logBody)),
-      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip(), 'Neuer Törn – bei Tag oder Nacht, wie oben in der Kopfleiste gewählt'), this.deepBtn),
+      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip(), 'Neuer Törn – bei Tag oder Nacht, wie oben in der Kopfleiste gewählt'), this.boatSel),
       this.debrief);
   }
 
@@ -235,6 +246,14 @@ export class Toern {
       this.say(`Der laufende Törn ist ${T.night ? 'eine Nachtfahrt' : 'bei Tag'}. „Neuer Törn“ beginnt einen ${v ? 'bei Nacht' : 'bei Tag'}.`, 'warn');
     }
     this.onChange?.();
+  }
+  /** Boot wählen: ein frischer oder beendeter Törn beginnt gleich neu, ein laufender bleibt */
+  private setBoat(id: BoatId) {
+    this.boatNext = id;
+    const T = this.trip;
+    if (!T) return;
+    if (T.over || (T.mgk === null && T.entries.length <= 1)) { this.newTrip(); return; }
+    this.say(`Der laufende Törn bleibt mit „${T.boat}“. „Neuer Törn“ beginnt mit dem gewählten Boot.`, 'warn');
   }
   /** Rundumblick möglich? (laufender Törn bei Tag) */
   get canLook() { const T = this.trip; return !!T && !T.over && !T.night; }
@@ -271,7 +290,7 @@ export class Toern {
   private newTrip() {
     const P = this.h.proj, ap = this.approachPoints();
     const len = (r: V[]) => r.slice(1).reduce((s, q, i) => s + rhumb(P, r[i][0], r[i][1], q[0], q[1]).nm, 0);
-    const draft = this.deepNext ? 2.5 : DRAFT;
+    const boat = BOATS.find((b) => b.id === this.boatNext)!, draft = boat.draft;
     // Wasserstand der westlichen Ostsee: Westwind drückt Wasser hinaus (niedrig), Ostwind hinein (hoch)
     let levelFc = pick([-0.6, -0.4, -0.3, -0.2, 0, 0, 0.2, 0.3, 0.5]);
     let chosen: { a: Point; b: Point; route: V[]; minDepth: number } | null = null;
@@ -298,13 +317,14 @@ export class Toern {
     const current = { set: norm(forecast.set + rnd(-15, 15)), rate: Math.max(0.2, forecast.rate * rnd(0.6, 1.5)) };
     const night = this.nightNext;
     const start = night ? rint(21 * 4, 23 * 4) * 15 : rint(8 * 4, 10 * 4) * 15;
+    this.logBody.replaceChildren();   // neues Logbuch für den neuen Törn
     this.trip = {
       from: a, to: b, route, date: new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), start,
-      wind, leeway: w.bft + 1, fdw: pick([5, 5.5, 6]), forecast, current,
+      wind, leeway: w.bft + 1, fdw: pick([...boat.fdw]), forecast, current,
       t: start, log: Math.round(rnd(2, 40) * 10) / 10, pos: a.p, mgk: null,
       track: [{ t: start, p: a.p }], entries: [], near: new Map(), passed: new Set(), over: null, maxDev: 0,
       night, lights: [], sighted: new Map(), lightNo: 0,
-      draft, levelFc, level, minDepth, ukcWarned: false,
+      boat: boat.name, draft, levelFc, level, minDepth, ukcWarned: false,
     };
     this.addEntry('start', `Ausgelaufen aus ${a.harbour}, jetzt am ${a.name}. Ziel: ${b.name}.`, { pos: a.p, truth: a.p });
     this.mgkIn.value = '';
@@ -329,7 +349,7 @@ export class Toern {
       el('div', { class: 'l-given-text' },
         el('p', {}, `${T.date}, ${fmtTime(T.start)} Uhr: Du bist aus ${T.from.harbour} ausgelaufen und stehst am ${T.from.name}.`),
         el('p', {}, `Ziel: ${T.to.name}.`),
-        el('p', {}, `Boot: Tiefgang ${kn1(T.draft)} m, unter Segeln und Maschine ${kn1(T.fdw)} kn durchs Wasser. Abdrift ${leeTxt}. Das Echolot zeigt die Wassertiefe; unter ${kn1(T.draft + 0.5)} m gibt es Alarm.`),
+        el('p', {}, `Boot: ${T.boat}, Tiefgang ${kn1(T.draft)} m, unter Segeln und Maschine ${kn1(T.fdw)} kn durchs Wasser. Abdrift ${leeTxt}. Das Echolot zeigt die Wassertiefe; unter ${kn1(T.draft + 0.5)} m gibt es Alarm.`),
         el('p', {}, `Wasserstand: ${T.levelFc === 0 ? 'etwa normal (Kartennull)' : `${T.levelFc > 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm gegenüber Kartennull ${T.levelFc < 0 ? '– der Westwind der letzten Tage hat Wasser aus der Ostsee gedrückt' : '– nach Ostwind ist mehr Wasser in der westlichen Ostsee'}`}. Die Karte zeigt Tiefen bei Kartennull.`),
         el('p', {}, `Wetterbericht: Wind ${windName(T.wind.from)} ${T.wind.bft} Bft (${T.wind.txt}).`),
         el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),

@@ -536,7 +536,7 @@ function sectorArcs(m: Mark, x: number, y: number): SVGGElement {
 }
 
 /** Seezeichen-Symbol (vereinfacht nach INT 1): Lagepunkt unten, Form darüber leicht geneigt */
-function markSymbol(m: Mark, x: number, y: number): SVGGElement {
+export function markSymbol(m: Mark, x: number, y: number): SVGGElement {
   const g = s('g', { transform: `translate(${f1(x)} ${f1(y)})`, class: `mark ${m.type}` });
   const cols = (m.colour ?? '').split(';');
   const c0 = colHex(cols[0]), c1 = colHex(cols[1] ?? cols[0]);
