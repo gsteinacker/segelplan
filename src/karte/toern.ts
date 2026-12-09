@@ -184,13 +184,15 @@ export class Toern {
   private mgkIn: HTMLInputElement;
   private year = new Date().getFullYear();
   private nightNext = false;
-  private nightBtn: HTMLButtonElement;
+  /** Tag/Nacht, Törn-Ende, Rundumblick – damit die Kopfleiste ihre Schalter nachführt */
+  onChange: (() => void) | null = null;
   private lightRow = el('div', { class: 't-row t-lights' });
 
   constructor(private h: ToernHost) {
     this.layer = spriteSvg('toern', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
     this.pano = new Panorama({ proj: h.proj, data: h.data, depth: h.depth, onLand: h.onLand,
       variation: () => variationIn(this.h.meta, this.year), onBearing: (b) => this.panoBearing(b) });
+    this.pano.onChange = () => this.onChange?.();
     const btn = (label: string, cls: string, f: () => void, title = '') => { const b = el('button', { type: 'button', class: cls, title }, label); b.addEventListener('click', f); return b; };
     const close = btn('×', 'm-close', () => h.onClose(), 'Törn schließen (T) – er bleibt erhalten');
     this.mgkIn = el('input', { type: 'text', inputmode: 'decimal', placeholder: '000', autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
@@ -200,24 +202,46 @@ export class Toern {
       el('div', { class: 't-row' }, el('label', {}, 'Zeit vergehen lassen'),
         btn('+10 min', 'chip', () => this.run(10)), btn('+30 min', 'chip', () => this.run(30)), btn('+1 h', 'chip', () => this.run(60))),
       el('div', { class: 't-row' },
-        btn('🔭 Peilen', 'chip', () => this.bearing(), 'Dann ein Objekt in der Karte anklicken – Handpeilkompass'),
+        btn('🎯 Peilen', 'chip', () => this.bearing(), 'Schnell peilen: ein Objekt in der Karte anklicken. Wirklichkeitsnäher: Rundumblick mit Peilkompass (P, Navischapp)'),
         btn('📍 Ort eintragen', 'chip', () => this.plot(), 'Dann deinen Ort in die Karte setzen'), this.ortArt,
         btn('👀 Ausguck', 'chip', () => this.lookout(), 'Welche Tonnen sind in der Nähe zu sehen? (Seitenpeilung und geschätzter Abstand)'),
         btn('📚 Ablenkung', 'chip', () => h.openBook('abl'), 'Ablenkungstabelle aus dem Bücherschapp')));
     this.deepBtn = btn('⚓ 2,5 m Tiefgang', 'chip', () => { this.deepNext = !this.deepNext; this.deepBtn.classList.toggle('on', this.deepNext); }, 'Der nächste Törn mit einem tiefgehenden Boot (2,5 m statt 1,9 m)');
-    this.nightBtn = btn('🌙 nachts', 'chip', () => { this.nightNext = !this.nightNext; this.nightBtn.classList.toggle('on', this.nightNext); }, 'Der nächste Törn findet nachts statt: nur Feuer sind zu sehen');
     this.panel = el('div', { class: 'panel lesson-panel toern-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Törn'), close),
       this.brief, this.status, this.controls, this.lightRow, this.msg,
       el('div', { class: 'l-head' }, 'Logbuch'),
       el('div', { class: 't-logwrap' }, el('table', { class: 't-log' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Zeit'), el('th', {}, 'Logge'), el('th', {}, 'Eintrag'))), this.logBody)),
-      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip()), this.nightBtn, this.deepBtn),
+      el('div', { class: 'm-row l-actions' }, btn('Törn beenden', 'chip', () => this.finish('ende')), btn('Neuer Törn', 'chip', () => this.newTrip(), 'Neuer Törn – bei Tag oder Nacht, wie oben in der Kopfleiste gewählt'), this.deepBtn),
       this.debrief);
   }
 
   start() { if (!this.trip) this.newTrip(); else { this.draw(); this.h.setNight(this.trip.night); this.h.focus(this.focusPts()); } }
   hide() { this.layer.replaceChildren(); this.h.setNight(false); this.pano.close(); }
+
+  /** Tag oder Nacht: der laufende Törn bzw. der nächste */
+  get night() { return this.trip?.night ?? this.nightNext; }
+  /** Tag/Nacht aus der Kopfleiste. Ein frischer oder beendeter Törn beginnt gleich neu; ein laufender wird nicht ungefragt verworfen. */
+  setNight(v: boolean) {
+    this.nightNext = v;
+    const T = this.trip;
+    if (T && T.night !== v) {
+      const fresh = T.over || (T.mgk === null && T.entries.length <= 1);
+      if (fresh) { this.newTrip(); return; }
+      this.say(`Der laufende Törn ist ${T.night ? 'eine Nachtfahrt' : 'bei Tag'}. „Neuer Törn“ beginnt einen ${v ? 'bei Nacht' : 'bei Tag'}.`, 'warn');
+    }
+    this.onChange?.();
+  }
+  /** Rundumblick möglich? (laufender Törn bei Tag) */
+  get canLook() { const T = this.trip; return !!T && !T.over && !T.night; }
+  /** Fernglas oder Peilkompass aus dem Navischapp: öffnet den Rundumblick, falls nötig */
+  optic(kind: 'binos' | 'compass', on: boolean) {
+    if (on && !this.canLook) return;
+    if (on && !this.pano.isOpen) this.pano.open(this.trip!.pos, this.trueHead());
+    if (kind === 'binos') this.pano.setBinos(on); else this.pano.setCompass(on);
+    if (on) this.pano.focus();
+  }
   /** wahre Kursrichtung des Bugs (rw) */
   private trueHead() { const T = this.trip!; return norm((T.mgk ?? 0) + devCurve(T.mgk ?? 0) + variationIn(this.h.meta, this.year)); }
 
@@ -285,6 +309,7 @@ export class Toern {
     this.debrief.replaceChildren();
     this.lightRow.replaceChildren();
     this.h.setNight(night);
+    this.onChange?.();
     this.renderBrief();
     this.renderStatus();
     this.say('Plane zuerst mit Bleistift und Kursdreieck – dann den ersten Kurs anlegen.', '');
@@ -441,12 +466,12 @@ export class Toern {
   }
 
   /** Peilung aus dem Rundumblick: abgelesene Richtung; welches Objekt es ist, bleibt bis zum Schluss verborgen */
-  private panoBearing(b: { aim: number; mark: Mark | null; label: string }) {
+  private panoBearing(b: { aim: number; at: [number, number]; mark: Mark | null; label: string }) {
     const T = this.trip;
-    if (!T || T.over || !b.mark) return;
+    if (!T || T.over) return;
     const P = this.h.proj, mwP = Math.round(norm(b.aim - variationIn(this.h.meta, this.year))) % 360;   // was die Rose zeigt; der Fehler ist das eigene Zielen
-    this.addEntry('peil', `Peilung ${b.label}: ${fmtCourse(mwP)} (Handpeilkompass)`, { obj: [P.x(b.mark.lon), P.y(b.mark.lat)], truth: T.pos, blind: true });
-    this.say(`${b.label} peilt ${fmtCourse(mwP)} missweisend. In der Karte herausfinden, welches Objekt das ist, beschicken (+ Mw) und als Standlinie zeichnen.`, '');
+    this.addEntry('peil', `Peilung ${b.label}: ${fmtCourse(mwP)} (Handpeilkompass)`, { obj: [P.x(b.at[0]), P.y(b.at[1])], truth: T.pos, blind: true });
+    this.say(`${b.label} peilt ${fmtCourse(mwP)} missweisend. In der Karte herausfinden, ${b.mark ? 'welches Objekt' : 'welche Küste'} das ist, beschicken (+ Mw) und als Standlinie zeichnen.`, '');
     this.draw();
   }
 
@@ -528,6 +553,7 @@ export class Toern {
     if (T.over) return;
     T.over = how;
     this.lightRow.replaceChildren();
+    this.onChange?.();
     const P = this.h.proj, nm = (a: V, b: V) => rhumb(P, a[0], a[1], b[0], b[1]).nm;
     const orte = T.entries.filter((e) => e.kind === 'ort');
     const errs = orte.map((e) => ({ e, d: nm(e.pos!, e.truth!) }));
