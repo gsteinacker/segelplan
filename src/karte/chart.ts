@@ -62,11 +62,11 @@ export function rhumb(p: Projection, ax: number, ay: number, bx: number, by: num
 }
 
 export function fmtLat(lat: number, dec = 1) {
-  const a = Math.abs(lat), d = Math.floor(a), m = (a - d) * 60;
+  const k = 10 ** dec, tot = Math.round(Math.abs(lat) * 60 * k) / k, d = Math.floor(tot / 60 + 1e-9), m = tot - d * 60;
   return `${d}°${m.toFixed(dec).replace('.', ',').padStart(dec ? 3 + dec : 2, '0')}′ ${lat >= 0 ? 'N' : 'S'}`;
 }
 export function fmtLon(lon: number, dec = 1) {
-  const a = Math.abs(lon), d = Math.floor(a), m = (a - d) * 60;
+  const k = 10 ** dec, tot = Math.round(Math.abs(lon) * 60 * k) / k, d = Math.floor(tot / 60 + 1e-9), m = tot - d * 60;
   return `${String(d).padStart(3, '0')}°${m.toFixed(dec).replace('.', ',').padStart(dec ? 3 + dec : 2, '0')}′ ${lon >= 0 ? 'E' : 'W'}`;
 }
 
@@ -203,6 +203,8 @@ export interface Rendered {
   root: SVGSVGElement;
   /** Feuer mit Lage in mm, für Leuchtfeuerverzeichnis und Hervorhebung */
   lights: { mark: Mark; x: number; y: number }[];
+  /** liegt lon/lat an Land? (Landmaske, schnell) */
+  onLand(lon: number, lat: number): boolean;
 }
 
 /** Die ganze Karte samt Rand als eigenes SVG (Einheit mm, Ursprung oben links am Kartenrahmen), K px je mm */
@@ -414,7 +416,7 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
       `Mercatorprojektion · WGS 84 · Maßstab 1 : ${meta.scale.toLocaleString('de-DE')} (${fmtLat((data.bbox[0] + data.bbox[2]) / 2, 0)}) · Tiefen in Metern unter mittlerem Wasserstand · ${data.attribution}`));
     root.append(t);
   }
-  return { root, lights };
+  return { root, lights, onLand };
 }
 
 /** Randskalen: Breite links/rechts, Länge oben/unten, Minuten abwechselnd schwarz/weiß, Zehntel als Striche */

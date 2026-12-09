@@ -103,7 +103,7 @@ const lessons = new Lessons({
   openBook: (id) => setBook(true, id),
 });
 const toern = new Toern({
-  proj, meta: META, data, depth, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
+  proj, meta: META, data, depth, onLand: chart.onLand, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
   focus: (pts) => focusOn(pts),
   pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setToern(false),
@@ -419,6 +419,8 @@ function showCursor(e: PointerEvent) {
 // ── Tastatur ───────────────────────────────────────────────────────────
 window.addEventListener('keydown', (e) => {
   if ((e.target instanceof HTMLInputElement && e.key !== 'Escape') || e.metaKey || e.ctrlKey || e.altKey) return;
+  // Enter/Leertaste auf einem Knopf lösen den Knopf aus, nicht ein Tastenkürzel
+  if ((e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement) && (e.key === 'Enter' || e.key === ' ')) return;
   const k = e.key.toLowerCase();
   if (k === 'h' || k === 'k') setMode('hand');
   else if (k === 'b') setMode('bleistift');

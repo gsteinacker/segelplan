@@ -3,6 +3,7 @@
 
 import { fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type DepthGrid, type Mark, type Projection } from './chart';
 import { spriteSvg } from './tools';
+import { whereIs } from './revier';
 import { el } from '../ui/controls';
 import {
   ablAt, ablSet, adiff, bwFor, DEVIATION, fmtCourse, fmtEW, fmtNm, fmtSigned, fmtTime, mgkFromMwk, mwFor, norm,
@@ -45,6 +46,25 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   sl: { short: 'Linie', long: 'Tiefenlinie als Sicherheitslinie', kind: 'm', ph: '0' },
 };
 const RUNS: Key[] = ['Abl1', 'Abl2', 'Abl3', 'Abl4'];
+/** Ortssymbole der Kartenarbeit: beobachteter Ort (Kreis mit Punkt), Koppelort (Strich quer zur Kurslinie), gegisster Ort (Dreieck) */
+export type Sym = 'ob' | 'ko' | 'go';
+export const POS_COLOUR = '#e8590c';
+/** Ortssymbol; along: Richtung der Kurslinie (für den Koppelstrich) */
+export function posSymbol(p: V, sym: Sym, colour: string, along?: V, halo = false): SVGElement[] {
+  const [x, y] = p;
+  const mk = (stroke: string, w: number): SVGElement[] => {
+    if (sym === 'ko') {
+      const l = Math.hypot(along?.[0] ?? 0, along?.[1] ?? 1) || 1, n: V = along ? [-along[1] / l, along[0] / l] : [1, 0], h = 2.4;
+      return [s('path', { d: `M${x - n[0] * h} ${y - n[1] * h}L${x + n[0] * h} ${y + n[1] * h}`, stroke, 'stroke-width': w + 0.15, fill: 'none', 'stroke-linecap': 'round' })];
+    }
+    if (sym === 'go') {
+      const r = 2.2, pts = [0, 120, 240].map((a) => [x + Math.sin((a * Math.PI) / 180) * r, y - Math.cos((a * Math.PI) / 180) * r].join(' '));
+      return [s('path', { d: `M${pts.join('L')}Z`, stroke, 'stroke-width': w, fill: 'none', 'stroke-linejoin': 'round' })];
+    }
+    return [s('circle', { cx: x, cy: y, r: 1.8, fill: 'none', stroke, 'stroke-width': w })];
+  };
+  return [...(halo ? mk('#fff', 1.1) : []), ...mk(colour, 0.5), ...(halo ? [s('circle', { cx: x, cy: y, r: 0.65, fill: '#fff' })] : []), s('circle', { cx: x, cy: y, r: 0.4, fill: colour })];
+}
 /** Tiefenlinien der Karte */
 const CONTOURS = [2, 5, 10, 20];
 const fmtM = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1).replace('.', ',')} m`;
@@ -71,12 +91,15 @@ interface Task {
   fix?: V;
   /** Flachwasser: Kartentiefe, Wasserstand, Tiefgang, Sicherheitsabstand (m) */
   shallow?: { kt: number; lv: number; draft: number; sec: number };
+  /** welche Art Ort gesucht ist (für das Symbol) */
+  sym?: Sym;
   /** Läufe durch die Deckpeilung: anliegender Kurs und abgelesene Kompasspeilung */
   runs?: { mgk: number; mgp: number }[];
   /** typische Fehlorte mit Erklärung */
   alt?: { p: V; msg: string }[];
   /** Zeichnung der Lösung */
-  sol?: { lines: { a: V; b: V; colour: string; label?: string; dash?: boolean; arrow?: boolean }[]; marks?: { p: V; label: string }[] };
+  /** Lösungszeichnung; heads: Pfeilspitzen (1 Kurs durchs Wasser, 2 Kurs über Grund, 3 Strom); sym: Ortssymbol */
+  sol?: { lines: { a: V; b: V; colour: string; label?: string; dash?: boolean; arrow?: boolean; heads?: number }[]; marks?: { p: V; label: string; sym?: Sym; along?: V; off?: V }[] };
 }
 interface Lesson {
   id: string; title: string;
@@ -99,6 +122,8 @@ interface Lesson {
 }
 interface Ctx {
   meta: ChartMeta; year: number; date: string; route(): Route; fix(n: number): Fix;
+  /** grobe Ortsangabe, z. B. „rund 2 sm nördlich von Marstal“ */
+  where(p: V): string;
   /** Vektor (Richtung, sm) in Kartenmillimetern bei einem Punkt */
   vec(deg: number, nm: number, at: V): V;
   /** zwei Peilungen von einer gesegelten Strecke aus (Versegelungspeilung) */
@@ -390,7 +415,7 @@ const LESSONS: Lesson[] = [
       const MgP = norm(rwP - Mw - abl);
       return {
         objs: [{ p: o.p, name: o.name, read: MgP, hand: false }], fix: f.ship,
-        text: [`Du steuerst MgK ${fmtCourse(MgK)}. Mit dem Peilaufsatz des Steuerkompasses peilst du P1 – ${o.name} – in ${fmtCourse(MgP)}.`,
+        text: [`Du segelst ${c.where(f.ship)} und steuerst MgK ${fmtCourse(MgK)}. Mit dem Peilaufsatz des Steuerkompasses peilst du P1 – ${o.name} – in ${fmtCourse(MgP)}.`,
           'Welche rechtweisende Peilung zeichnest du als Standlinie in die Karte?'],
         given: { MgK, MgP }, truth: { Abl: abl, mwP: norm(MgP + abl), Mw, rwP },
       };
@@ -411,7 +436,7 @@ const LESSONS: Lesson[] = [
       return {
         objs: f.objs.map((o, i) => ({ p: o.p, name: o.name, read: read[i], hand: true })),
         fix: fixFrom(f.objs.map((o) => o.p), rw)!,
-        text: [`Um ${someTime()} Uhr peilst du mit dem Handpeilkompass:`,
+        text: [`Du segelst ${c.where(f.ship)}. Um ${someTime()} Uhr peilst du mit dem Handpeilkompass:`,
           ...f.objs.map((o, i) => `P${i + 1} – ${o.name}: ${fmtCourse(read[i])}`), 'Wo stehst du?'],
         given: {}, truth: { Mw, rwP1: rw[0], rwP2: rw[1] },
       };
@@ -436,7 +461,7 @@ const LESSONS: Lesson[] = [
       return {
         objs: f.objs.map((o, i) => ({ p: o.p, name: o.name, read: read[i], hand: false })),
         fix: fixFrom(f.objs.map((o) => o.p), rw)!,
-        text: [`Du steuerst MgK ${fmtCourse(MgK)}. Um ${someTime()} Uhr peilst du mit dem Peilaufsatz des Steuerkompasses:`,
+        text: [`Du segelst ${c.where(f.ship)} und steuerst MgK ${fmtCourse(MgK)}. Um ${someTime()} Uhr peilst du mit dem Peilaufsatz des Steuerkompasses:`,
           ...f.objs.map((o, i) => `P${i + 1} – ${o.name}: ${fmtCourse(read[i])}`), 'Wo stehst du?'],
         given: { MgK }, truth: { Abl: abl, Mw, rwP1: rw[0], rwP2: rw[1], rwP3: rw[2] },
       };
@@ -448,7 +473,7 @@ const LESSONS: Lesson[] = [
       'Zwischen zwei beobachteten Orten koppelst du: Vom letzten sicheren Ort trägst du den gesteuerten Kurs ab und darauf die gelaufene Strecke. Das Ergebnis ist der Koppelort (KO) – so genau wie Kurs und Logge.',
       'Die Strecke liefert die Logge: neuer Stand minus alter Stand. Fehlt die Logge, rechnest du Fahrt × Zeit.',
       'Zum Abtragen den Zirkel an der Breitenskala auf die Strecke öffnen (1′ Breite = 1 sm), dann vom Ort auf der Kurslinie abschlagen. Niemals an der Längenskala oben oder unten abgreifen: Längenminuten sind hier oben im Norden nur gut halb so lang wie eine Seemeile.',
-      'In der Karte zeichnet man den Koppelort als kurzen Strich quer zur Kurslinie mit der Uhrzeit.',
+      'In der Karte zeichnet man den Koppelort als kurzen Strich quer zur Kurslinie und schreibt Uhrzeit und Loggestand daneben. Ein beobachteter Ort (aus Peilungen) bekommt einen Kreis mit Punkt.',
     ],
     rule: 'Strecke = Logge neu − Logge alt;  KO = letzter Ort + Kurs × Strecke',
     rows: ['dist', 'pos'], dir: 'down', order: ['dist', 'pos'],
@@ -459,7 +484,7 @@ const LESSONS: Lesson[] = [
       const r = c.route(), k = Math.round(r.course) % 360;
       let fdw = 5, dt = 30;
       for (let i = 0; i < 50; i++) { fdw = pick([4, 4.5, 5, 5.5, 6, 6.5]); dt = rint(3, 10) * 5; if (fdw * dt / 60 <= r.nm && fdw * dt / 60 >= 1.2) break; }
-      const log0 = r1(rnd(400, 3000)), d = r1(Math.min(r.nm, fdw * dt / 60) + rnd(-0.1, 0.1)), t0 = rint(8 * 12, 16 * 12) * 5;
+      const log0 = r1(rnd(3, 45)), d = r1(Math.min(r.nm, fdw * dt / 60) + rnd(-0.1, 0.1)), t0 = rint(8 * 12, 16 * 12) * 5;
       const fix = add(r.a, c.vec(k, d, r.a)), cosl = Math.cos((c.lat(r.a) * Math.PI) / 180);
       return {
         a: r.a, fix, text: [`Um ${fmtTime(t0)} Uhr warst du genau bei A (${r.aName}). Seitdem steuerst du rwK ${fmtCourse(k)} – kein Wind, kein Strom, also ist das auch dein Kurs über Grund.`,
@@ -469,7 +494,8 @@ const LESSONS: Lesson[] = [
           { p: add(r.a, c.vec(k + 180, d, r.a)), msg: 'Richtung umgekehrt – der Kurs zeigt vom Ort A weg, in Fahrtrichtung abtragen.' },
           { p: add(r.a, c.vec(k, d * cosl, r.a)), msg: 'Die Strecke wurde an der Längenskala (oben oder unten) abgegriffen. Seemeilen immer an der Breitenskala am Seitenrand abgreifen.' },
         ],
-        sol: { lines: [{ a: r.a, b: fix, colour: '#8a1f7a', label: `${fmtCourse(k)} · ${fmtNm(d)}`, arrow: true }], marks: [{ p: fix, label: `KO ${fmtTime(t0 + dt)}` }] },
+        sym: 'ko',
+        sol: { lines: [{ a: r.a, b: fix, colour: '#8a1f7a', label: `${fmtCourse(k)} · ${fmtNm(d)}`, arrow: true }], marks: [{ p: fix, label: `KO ${fmtTime(t0 + dt)}`, sym: 'ko', along: [fix[0] - r.a[0], fix[1] - r.a[1]] }] },
       };
     },
   },
@@ -479,6 +505,7 @@ const LESSONS: Lesson[] = [
       'Die Logge misst die Fahrt durchs Wasser. Setzt Strom, bewegt sich das Wasser selbst – das Boot wandert mit. Der Koppelort aus Kurs und Logge liegt dann im Wasser richtig, aber über Grund falsch.',
       'Darum trägt man am Koppelort noch den Strom ab: Richtung, wohin er setzt, Länge = Stromgeschwindigkeit × verstrichene Zeit. Der Endpunkt heißt gegisster Ort (GO, auch Gissort).',
       'Achtung bei der Zeit: Der Strom wirkt nur so lange, wie du gefahren bist. 2 kn in 30 Minuten sind 1 sm, nicht 2.',
+      'Zeichen in der Karte: Kurs durchs Wasser mit einer Pfeilspitze, Strom mit drei, Kurs über Grund mit zwei. Den gegissten Ort markiert man meist mit einem kleinen Dreieck – so ist er nicht mit einem beobachteten Ort (Kreis) zu verwechseln.',
     ],
     rule: 'Strecke = Logge neu − Logge alt;  GO = KO + Strom × Zeit',
     example: 'Beispiel: KdW 090°, Logge 2,5 sm in 30 min, Strom setzt 180° mit 2 kn → vom KO aus 1,0 sm nach Süden.',
@@ -490,10 +517,10 @@ const LESSONS: Lesson[] = [
       const r = c.route(), k = Math.round(r.course) % 360, fdw = pick([4, 4.5, 5, 5.5, 6]);
       const dt = pick([20, 30, 40, 45, 50]), d = r1(Math.min(r.nm * 0.9, fdw * dt / 60));
       const cur = { set: rint(0, 71) * 5, rate: pick([0.5, 1, 1.5, 2, 2.5]) }, cd = cur.rate * dt / 60;
-      const log0 = r1(rnd(400, 3000)), t0 = rint(8 * 12, 16 * 12) * 5;
+      const log0 = r1(rnd(3, 45)), t0 = rint(8 * 12, 16 * 12) * 5;
       const ko = add(r.a, c.vec(k, d, r.a)), go = add(ko, c.vec(cur.set, cd, ko));
       return {
-        a: r.a, fix: go, current: cur,
+        a: r.a, fix: go, current: cur, sym: 'go',
         text: [`Um ${fmtTime(t0)} Uhr warst du genau bei A (${r.aName}). Seitdem steuerst du KdW ${fmtCourse(k)}. Der Strom setzt ${fmtCourse(cur.set)} mit ${kn(cur.rate)} kn.`,
           `Logge um ${fmtTime(t0)} Uhr: ${logNm(log0)} sm, um ${fmtTime(t0 + dt)} Uhr: ${logNm(log0 + d)} sm.`, `Wo stehst du um ${fmtTime(t0 + dt)} Uhr?`],
         given: {}, truth: { dist: d },
@@ -504,9 +531,9 @@ const LESSONS: Lesson[] = [
         ],
         sol: { lines: [
           { a: r.a, b: ko, colour: '#1f7a3a', label: `KdW ${fmtCourse(k)} · ${fmtNm(d)}`, arrow: true },
-          { a: ko, b: go, colour: '#1d4f86', label: `Strom ${fmtNm(cd)}`, arrow: true },
-          { a: r.a, b: go, colour: '#8a1f7a', dash: true }],
-        marks: [{ p: ko, label: 'KO' }, { p: go, label: `GO ${fmtTime(t0 + dt)}` }] },
+          { a: ko, b: go, colour: '#1d4f86', label: `Strom ${fmtNm(cd)}`, arrow: true, heads: 3 },
+          { a: r.a, b: go, colour: '#8a1f7a', dash: true, arrow: true, heads: 2, label: 'über Grund' }],
+        marks: [{ p: ko, label: 'KO', sym: 'ko', along: [ko[0] - r.a[0], ko[1] - r.a[1]], off: [ko[0] - go[0], ko[1] - go[1]] }, { p: go, label: `GO ${fmtTime(t0 + dt)}`, sym: 'go', off: [go[0] - ko[0], go[1] - ko[1]] }] },
       };
     },
   },
@@ -524,7 +551,7 @@ const LESSONS: Lesson[] = [
     posHint: 'Erste Standlinie zeichnen, um Kurs und Strecke parallel versetzen, mit der zweiten Standlinie schneiden',
     posExplain: 'Schnitt der versetzten ersten Standlinie mit der zweiten',
     make(c) {
-      const R = c.running(), log0 = r1(rnd(400, 3000)), t0 = rint(8 * 12, 16 * 12) * 5, dt = Math.max(10, Math.round(R.nm / 5 * 60 / 5) * 5);
+      const R = c.running(), log0 = r1(rnd(3, 45)), t0 = rint(8 * 12, 16 * 12) * 5, dt = Math.max(10, Math.round(R.nm / 5 * 60 / 5) * 5);
       const b1 = Math.round(R.o1.brg) % 360, b2 = Math.round(R.o2.brg) % 360, v = c.vec(R.course, R.nm, R.s0);
       const fix = crossAt(add(R.o1.p, v), b1, R.o2.p, b2)!, raw = crossAt(R.o1.p, b1, R.o2.p, b2), back = crossAt(add(R.o1.p, [-v[0], -v[1]]), b1, R.o2.p, b2);
       const objs = R.same ? [{ p: R.o1.p, name: R.o1.name, read: b1, hand: true }] : [{ p: R.o1.p, name: R.o1.name, read: b1, hand: true }, { p: R.o2.p, name: R.o2.name, read: b2, hand: true }];
@@ -534,7 +561,7 @@ const LESSONS: Lesson[] = [
       void d1;
       return {
         objs, fix, text: [
-          `Du steuerst rwK ${fmtCourse(R.course)}, kein Wind, kein Strom. Um ${fmtTime(t0)} Uhr peilst du P1 – ${R.o1.name} – rechtweisend in ${fmtCourse(b1)}. Logge ${logNm(log0)} sm.`,
+          `Du segelst ${c.where(R.s0)} mit rwK ${fmtCourse(R.course)}, kein Wind, kein Strom. Um ${fmtTime(t0)} Uhr peilst du P1 – ${R.o1.name} – rechtweisend in ${fmtCourse(b1)}. Logge ${logNm(log0)} sm.`,
           `Um ${fmtTime(t0 + dt)} Uhr peilst du ${R.same ? 'dasselbe Objekt' : `P2 – ${R.o2.name} –`} in ${fmtCourse(b2)}. Logge ${logNm(log0 + R.nm)} sm.`,
           `Wo stehst du um ${fmtTime(t0 + dt)} Uhr?`],
         given: {}, truth: { dist: R.nm },
@@ -547,7 +574,7 @@ const LESSONS: Lesson[] = [
           { a: add(l1[0], v), b: add(l1[1], v), colour: '#1d4f86', label: '1 versetzt' },
           { a: s0on, b: add(s0on, v), colour: '#1f7a3a', arrow: true, label: `${fmtCourse(R.course)} · ${fmtNm(R.nm)}` },
           { a: l2[0], b: l2[1], colour: '#1d4f86', label: `2 · ${fmtTime(t0 + dt)} · ${fmtCourse(b2)}` }],
-        marks: [{ p: fix, label: fmtTime(t0 + dt) }] },
+        marks: [{ p: fix, label: fmtTime(t0 + dt), sym: 'ob' }] },
       };
     },
   },
@@ -611,6 +638,9 @@ const LESSONS: Lesson[] = [
     },
   },
 ];
+
+/** so viele Aufgaben in Folge ohne Fehler, dann „sitzt“ eine Lektion */
+const MASTER = 3;
 
 /** Themen für die Auswahlliste */
 const GROUPS: [string, string[]][] = [
@@ -861,6 +891,15 @@ export class Lessons {
   private intro = el('details', { class: 'l-intro' });
   private solution = el('div', { class: 'l-solution' });
   private progress: Record<string, number>;
+  /** Übungsreihe je Lektion: Aufgaben in Folge ohne Fehlversuch und ohne Lösung */
+  private streak: Record<string, number>;
+  /** Aufgabe hatte einen Fehlversuch, wurde aufgelöst oder wiederholt – zählt nicht für die Reihe */
+  private tainted = false;
+  /** Lektionen, deren Reihe einmal voll war – bleibt, auch wenn später ein Fehler passiert */
+  private mastered: Record<string, boolean>;
+  private counted = false;
+  private recent: V[] = [];
+  private streakEl = el('div', { class: 'l-streak' });
   private pairs: { a: Mark; b: Mark }[] | null = null;
   private ctx: Ctx;
   private lessonSel: HTMLSelectElement;
@@ -874,6 +913,8 @@ export class Lessons {
   constructor(private h: LessonHost) {
     this.layer = spriteSvg('task', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
     this.progress = JSON.parse(localStorage.getItem('karte.lektionen') ?? '{}');
+    this.streak = JSON.parse(localStorage.getItem('karte.reihe') ?? '{}');
+    this.mastered = JSON.parse(localStorage.getItem('karte.sitzt') ?? '{}');
     const now = new Date();
     this.ctx = {
       meta: h.meta, year: now.getFullYear(),
@@ -884,6 +925,7 @@ export class Lessons {
       running: () => this.runningSetup(),
       lat: (p) => h.proj.lat(p[1]),
       deck: () => this.deckSetup(),
+      where: (p) => whereIs(h.data.places, h.proj, p),
     };
     this.lessonSel = el('select', { class: 'l-select', title: 'Lektion wählen' });
     this.lessonSel.addEventListener('change', () => this.open(LESSONS.find((l) => l.id === this.lessonSel.value)!));
@@ -896,7 +938,7 @@ export class Lessons {
     this.devBtn = btn('📚 Ablenkungstabelle', 'chip', () => h.openBook('abl'), 'aus dem Bücherschapp holen');
     this.panel = el('div', { class: 'panel lesson-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
-      this.lessonSel, this.body, this.summary,
+      this.lessonSel, this.streakEl, this.body, this.summary,
       el('div', { class: 'm-row l-actions' },
         btn('Prüfen', 'chip primary', () => this.check(), 'Enter'),
         btn('Lösung', 'chip', () => this.solve()),
@@ -922,7 +964,7 @@ export class Lessons {
       const g = GROUPS.find(([, ids]) => ids.includes(l.id))?.[0] ?? 'Weitere';
       if (!groups.has(g)) groups.set(g, el('optgroup', { label: g }));
       const n = this.progress[l.id] ?? 0;
-      const o = el('option', { value: l.id }, `${i + 1} · ${l.title}${n ? `  ✓${n > 1 ? ` ${n}` : ''}` : ''}`);
+      const o = el('option', { value: l.id }, `${i + 1} · ${l.title}${this.mastered[l.id] ? '  ★' : n ? `  ✓${n > 1 ? ` ${n}` : ''}` : ''}`);
       if (l === this.L) o.selected = true;
       groups.get(g)!.append(o);
     });
@@ -944,11 +986,25 @@ export class Lessons {
 
   private next() {
     const P = this.h.proj, wet = (q?: V) => !q || this.h.depth.at(P.lon(q[0]), P.lat(q[1])) >= 2.5;
-    for (let i = 0; i < 30; i++) { this.T = this.L.make(this.ctx); if (wet(this.T.fix)) break; }
+    // jede neue Aufgabe in einer anderen Ecke des Reviers als die letzten drei
+    const anchor = (T: Task): V | undefined => T.a ?? T.fix ?? T.objs?.[0]?.p;
+    const fresh = (q?: V) => !q || this.recent.every((r) => rhumb(P, r[0], r[1], q[0], q[1]).nm > 2.5);
+    for (let i = 0; i < 40; i++) { this.T = this.L.make(this.ctx); if (wet(this.T.fix) && (i >= 25 || fresh(anchor(this.T)))) break; }
+    const a = anchor(this.T!);
+    if (a) this.recent = [a, ...this.recent].slice(0, 3);
+    this.tainted = false; this.counted = false;
     this.renderTask();
   }
-  /** dieselbe Aufgabe noch einmal, Felder leer */
-  private retry() { if (this.T) this.renderTask(); }
+  /** dieselbe Aufgabe noch einmal, Felder leer – zählt nicht mehr für die Übungsreihe */
+  private retry() { if (this.T) { this.tainted = true; this.renderTask(); } }
+
+  private renderStreak() {
+    const n = this.streak[this.L.id] ?? 0, dots = Array.from({ length: MASTER }, (_, i) => (i < n ? '●' : '○')).join(' ');
+    this.streakEl.replaceChildren(el('span', { class: 'l-dots' }, dots), ' ',
+      n >= MASTER ? `sitzt – ${n} Aufgaben in Folge ohne Fehler. Weiter üben oder die nächste Lektion.`
+        : `${this.mastered[this.L.id] ? 'Hat schon einmal gesessen (★). ' : ''}Übungsreihe: ${MASTER} neue Aufgaben in Folge ohne Fehlversuch und ohne Lösung${n ? ` – noch ${MASTER - n}` : ''}.`);
+    this.streakEl.classList.toggle('done', n >= MASTER);
+  }
 
   private renderTask() {
     if (!this.T) return;
@@ -969,7 +1025,7 @@ export class Lessons {
       const note = el('div', { class: 'l-note' });
       this.notes.set(k, note);
       table.append(el('div', { class: `l-row${R.kind === 'pos' ? ' l-row-pos' : ''}` },
-        el('span', { class: 'l-long' }, `${R.long[0].toUpperCase()}${R.long.slice(1)}`),
+        el('span', { class: 'l-long' }, k === 'pos' && this.T.sym ? (this.T.sym === 'ko' ? 'Koppelort' : this.T.sym === 'go' ? 'Gegisster Ort' : 'Beobachteter Ort') : `${R.long[0].toUpperCase()}${R.long.slice(1)}`),
         el('b', { class: 'l-key' }, R.short),
         i), note);
     }
@@ -978,6 +1034,7 @@ export class Lessons {
     this.intro.open = false;
     this.summary.textContent = '';
     this.summary.className = 'l-summary';
+    this.renderStreak();
     this.probeBtn.hidden = !this.L.probe;
     this.drawTask();
     if (this.T.objs) this.h.focus([...this.T.objs.map((o) => o.p), this.T.fix!]);
@@ -1017,12 +1074,26 @@ export class Lessons {
       if (r.state !== 'empty') any = true;
     }
     if (all) {
-      this.progress[this.L.id] = (this.progress[this.L.id] ?? 0) + 1;
-      localStorage.setItem('karte.lektionen', JSON.stringify(this.progress));
-      this.fillSelect();
-      this.summary.textContent = this.L.probe ? 'Alles richtig! Jetzt die Probefahrt – oder eine neue Aufgabe.' : 'Alles richtig!';
+      const id = this.L.id;
+      if (!this.counted) {
+        this.counted = true;
+        this.progress[id] = (this.progress[id] ?? 0) + 1;
+        this.streak[id] = this.tainted ? 0 : (this.streak[id] ?? 0) + 1;
+        if (this.streak[id] >= MASTER) { this.mastered[id] = true; localStorage.setItem('karte.sitzt', JSON.stringify(this.mastered)); }
+        localStorage.setItem('karte.lektionen', JSON.stringify(this.progress));
+        localStorage.setItem('karte.reihe', JSON.stringify(this.streak));
+        this.fillSelect(); this.renderStreak();
+      }
+      const n = this.streak[id] ?? 0;
+      const nextBtn = el('button', { type: 'button', class: 'chip primary l-next' }, 'Nächste Aufgabe →');
+      nextBtn.addEventListener('click', () => this.next());
+      this.summary.replaceChildren(el('span', {}, this.tainted ? 'Jetzt stimmt alles. Für die Übungsreihe zählt erst wieder eine neue Aufgabe, die auf Anhieb klappt.'
+        : n === MASTER ? `Alles richtig – ${MASTER} in Folge, das sitzt! ★`
+          : `Alles richtig!${this.L.probe ? ' Jetzt die Probefahrt – oder weiter.' : ''}`), ' ', nextBtn);
       this.summary.className = 'l-summary ok';
+      nextBtn.focus({ preventScroll: true });
     } else if (any) {
+      if ([...this.inputs.keys()].some((k) => res[k]?.state === 'wrong' || res[k]?.state === 'follow')) this.tainted = true;
       this.summary.textContent = 'Noch nicht ganz – die markierten Felder ansehen.';
       this.summary.className = 'l-summary';
     }
@@ -1032,6 +1103,7 @@ export class Lessons {
   private solve() {
     const T = this.T;
     if (!T) return;
+    if (!this.counted) this.tainted = true;
     const L = this.L;
     const schema = el('div', { class: 'l-sol-schema' });
     const keys = T.objs ? (L.rows.includes('MgP') ? (['MgP', 'Abl', 'mwP', 'Mw', 'rwP'] as Key[]) : [])
@@ -1113,8 +1185,10 @@ export class Lessons {
       s('circle', { cx: o.p[0], cy: o.p[1], r: 2.4, fill: 'none', stroke: mag, 'stroke-width': 0.4 }),
       s('text', { x: o.p[0] + 3, y: o.p[1] - 2.6, 'font-size': 4.2, 'font-weight': 700, fill: mag, 'font-family': font, class: 'l-objlabel' }, `P${i + 1}`)));
     if (this.userPos) {
-      const [x, y] = this.userPos;
-      this.layer.append(s('circle', { cx: x, cy: y, r: 1.7, fill: 'none', stroke: '#1d4f86', 'stroke-width': 0.4 }), s('circle', { cx: x, cy: y, r: 0.35, fill: '#1d4f86' }));
+      const u = this.userPos, sym = T.sym ?? 'ob', along: V | undefined = T.a ? [u[0] - T.a[0], u[1] - T.a[1]] : undefined;
+      this.layer.append(...posSymbol(u, sym, POS_COLOUR, along, true));
+      // mit eingeblendeter Lösung reicht die Farbe – die Beschriftung läge sonst oft auf der der Lösung
+      if (!this.solution.childElementCount) this.layer.append(s('text', { x: u[0] - 3, y: u[1] - 2.4, 'text-anchor': 'end', 'font-size': 3, 'font-weight': 700, fill: POS_COLOUR, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': 'Inter, system-ui, sans-serif' }, `dein ${sym === 'ko' ? 'KO' : sym === 'go' ? 'GO' : 'Ort'}`));
     }
     if (!T.a) { this.layer.append(...extra); return; }
     for (const [p, label] of ([[T.a, 'A'], [T.b, 'B']] as const).filter(([q]) => q)) {
@@ -1131,13 +1205,17 @@ export class Lessons {
     const r = (deg * Math.PI) / 180, k = this.h.proj.mmPerNm(at[1]) * nm;
     return [Math.sin(r) * k, -Math.cos(r) * k];
   }
-  private arrow(a: V, b: V, colour: string, label: string, dash = false): SVGElement[] {
+  /** Vektor als Linie mit Pfeilspitzen in der Mitte: 1 = Kurs durchs Wasser, 2 = über Grund, 3 = Strom */
+  private arrow(a: V, b: V, colour: string, label: string, dash = false, heads = 1): SVGElement[] {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: V = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], n: V = [-u[1], u[0]];
-    const h = 2.2;
-    const mid: V = [(a[0] + b[0]) / 2 + n[0] * 3, (a[1] + b[1]) / 2 + n[1] * 3];
+    const h = 2;
+    const f = heads === 2 ? 0.3 : 0.5, side = heads === 2 ? -3.5 : 3;
+    // kurze Vektoren: Beschriftung hinter die Spitze, sonst überdeckt sie die Ortssymbole
+    const mid: V = d < 12 ? [b[0] + u[0] * 6 + n[0] * 2, b[1] + u[1] * 6 + n[1] * 2] : [a[0] + (b[0] - a[0]) * f + n[0] * side, a[1] + (b[1] - a[1]) * f + n[1] * side];
+    const tips = Array.from({ length: heads }, (_, i) => { const t = Math.min(d, d * 0.55 + (i - (heads - 1) / 2) * 1.3); return [a[0] + u[0] * t, a[1] + u[1] * t] as V; });
     return [
       s('path', { d: `M${a.join(' ')}L${b.join(' ')}`, stroke: colour, 'stroke-width': 0.45, fill: 'none', ...(dash ? { 'stroke-dasharray': '1.4 1' } : {}) }),
-      s('path', { d: `M${b[0] - u[0] * h + n[0] * h * 0.45} ${b[1] - u[1] * h + n[1] * h * 0.45}L${b.join(' ')}L${b[0] - u[0] * h - n[0] * h * 0.45} ${b[1] - u[1] * h - n[1] * h * 0.45}`, stroke: colour, 'stroke-width': 0.45, fill: 'none' }),
+      ...tips.map((q) => s('path', { d: `M${q[0] - u[0] * h + n[0] * h * 0.45} ${q[1] - u[1] * h + n[1] * h * 0.45}L${q.join(' ')}L${q[0] - u[0] * h - n[0] * h * 0.45} ${q[1] - u[1] * h - n[1] * h * 0.45}`, stroke: colour, 'stroke-width': 0.45, fill: 'none' })),
       s('text', { x: mid[0], y: mid[1], 'font-size': 3, 'font-weight': 700, fill: colour, 'text-anchor': 'middle', 'font-family': 'Inter, system-ui, sans-serif' }, label),
     ];
   }
@@ -1150,9 +1228,9 @@ export class Lessons {
     const blue = '#1d4f86', green = '#1f7a3a', mag = '#8a1f7a';
     const els = this.L.fromChart?.includes('KueG')
       // vorhalten: Strom von A, KdW vom Stromende zum Schnittpunkt, KüG von A
-      ? [...this.arrow(A, add(A, cur), blue, 'Strom'), ...this.arrow(add(A, cur), add(A, grd), green, 'KdW'), ...this.arrow(A, add(A, grd), mag, 'KüG')]
+      ? [...this.arrow(A, add(A, cur), blue, 'Strom', false, 3), ...this.arrow(add(A, cur), add(A, grd), green, 'KdW'), ...this.arrow(A, add(A, grd), mag, 'KüG', false, 2)]
       // vorwärts: KdW von A, daran der Strom, KüG von A
-      : [...this.arrow(A, add(A, wat), green, 'KdW'), ...this.arrow(add(A, wat), add(A, grd), blue, 'Strom'), ...this.arrow(A, add(A, grd), mag, 'KüG')];
+      : [...this.arrow(A, add(A, wat), green, 'KdW'), ...this.arrow(add(A, wat), add(A, grd), blue, 'Strom', false, 3), ...this.arrow(A, add(A, grd), mag, 'KüG', false, 2)];
     this.drawTask(els);
     this.h.focus([A, add(A, grd), add(A, wat), add(A, cur)]);
   }
@@ -1244,7 +1322,7 @@ export class Lessons {
   private drawSol() {
     const T = this.T!, sol = T.sol!, els: SVGElement[] = [];
     for (const l of sol.lines) {
-      if (l.arrow) els.push(...this.arrow(l.a, l.b, l.colour, l.label ?? '', l.dash));
+      if (l.arrow) els.push(...this.arrow(l.a, l.b, l.colour, l.label ?? '', l.dash, l.heads));
       else {
         els.push(s('path', { d: `M${l.a.join(' ')}L${l.b.join(' ')}`, stroke: l.colour, 'stroke-width': 0.4, fill: 'none', ...(l.dash ? { 'stroke-dasharray': '1.4 1' } : {}) }));
         if (l.label) {
@@ -1254,8 +1332,12 @@ export class Lessons {
       }
     }
     for (const m of sol.marks ?? []) els.push(
-      s('circle', { cx: m.p[0], cy: m.p[1], r: 2, fill: 'none', stroke: '#8a1f7a', 'stroke-width': 0.5 }), s('circle', { cx: m.p[0], cy: m.p[1], r: 0.4, fill: '#8a1f7a' }),
-      s('text', { x: m.p[0] + 3, y: m.p[1] + 4.5, 'font-size': 3.2, 'font-weight': 700, fill: '#8a1f7a', 'font-family': 'Inter, system-ui, sans-serif' }, m.label));
+      ...posSymbol(m.p, m.sym ?? 'ob', '#8a1f7a', m.along),
+      ...(() => {
+        const o = m.off ? (() => { const l = Math.hypot(m.off[0], m.off[1]) || 1; return [m.off[0] / l, m.off[1] / l] as V; })() : null;
+        const x = o ? m.p[0] + o[0] * 5 : m.p[0] + 3, y = o ? m.p[1] + o[1] * 5 + 1.1 : m.p[1] + 4.5;
+        return [s('text', { x, y, 'text-anchor': o ? (o[0] < -0.3 ? 'end' : o[0] > 0.3 ? 'start' : 'middle') : 'start', 'font-size': 3.2, 'font-weight': 700, fill: '#8a1f7a', stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': 'Inter, system-ui, sans-serif' }, m.label)];
+      })());
     this.drawTask(els);
     this.h.focus([...sol.lines.flatMap((l) => [l.a, l.b]), ...(sol.marks ?? []).map((m) => m.p)]);
   }
@@ -1296,7 +1378,7 @@ export class Lessons {
       els.push(s('path', { d: `M${o.p.join(' ')}L${end.join(' ')}`, stroke: '#1d4f86', 'stroke-width': 0.4, fill: 'none' }),
         s('text', { x: o.p[0] - d[0] * t * 0.5 + d[1] * 2.5, y: o.p[1] - d[1] * t * 0.5 - d[0] * 2.5, 'font-size': 3, 'font-weight': 700, fill: '#1d4f86', 'text-anchor': 'middle', 'font-family': 'Inter, system-ui, sans-serif' }, `rwP ${fmtCourse(brgs[i])}`));
     });
-    if (objs.length > 1) els.push(s('circle', { cx: fix[0], cy: fix[1], r: 2, fill: 'none', stroke: '#8a1f7a', 'stroke-width': 0.5 }), s('circle', { cx: fix[0], cy: fix[1], r: 0.4, fill: '#8a1f7a' }));
+    if (objs.length > 1) els.push(...posSymbol(fix, 'ob', '#8a1f7a'));
     this.drawTask(els);
     this.h.focus([...objs.map((o) => o.p), fix]);
   }
@@ -1352,7 +1434,8 @@ export class Lessons {
     const { a, b } = pick(this.pairs);
     const A: V = [P.x(a.lon), P.y(a.lat)], Bp: V = [P.x(b.lon), P.y(b.lat)];
     const r = rhumb(P, A[0], A[1], Bp[0], Bp[1]);
-    return { a: A, b: Bp, aName: markName(a)!, bName: markName(b)!, course: r.course, nm: r.nm };
+    const w = (q: V) => whereIs(this.h.data.places, P, q);
+    return { a: A, b: Bp, aName: `${markName(a)!}, ${w(A)}`, bName: `${markName(b)!}, ${w(Bp)}`, course: r.course, nm: r.nm };
   }
 
 }

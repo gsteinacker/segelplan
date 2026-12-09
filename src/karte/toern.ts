@@ -6,7 +6,8 @@ import { colAbbr, fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type
 import { spriteSvg } from './tools';
 import { el } from '../ui/controls';
 import { adiff, devCurve, fmtCourse, fmtKn, fmtNm, fmtTime, mwFor, norm, parseCourse, variationIn, windName } from './course';
-import { DRAFT, markName, peilName } from './lessons';
+import { DRAFT, markName, peilName, posSymbol, POS_COLOUR, type Sym } from './lessons';
+import { FAIRWAY_DEPTH, Fairways } from './revier';
 
 type V = [number, number];
 
@@ -120,7 +121,7 @@ function seenLight(m: Mark, b: number, d: number): { colour: string; text: strin
 const BFT = [{ bft: 3, txt: 'schwach' }, { bft: 4, txt: 'mäßig' }, { bft: 5, txt: 'frisch' }];
 
 interface Point { p: V; name: string; harbour: string }
-interface Entry { t: number; log: number; text: string; kind: 'start' | 'kurs' | 'peil' | 'ort' | 'tonne' | 'grund' | 'ziel' | 'info'; pos?: V; truth?: V; obj?: V; seen?: V[] }
+interface Entry { t: number; log: number; text: string; kind: 'start' | 'kurs' | 'peil' | 'ort' | 'tonne' | 'grund' | 'ziel' | 'info'; pos?: V; truth?: V; obj?: V; seen?: V[]; sym?: Sym; mgk?: number }
 interface Trip {
   from: Point; to: Point; date: string; start: number; route: V[];
   wind: { from: number; bft: number; txt: string }; leeway: number; fdw: number;
@@ -139,6 +140,7 @@ interface Trip {
 
 export interface ToernHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
+  onLand(lon: number, lat: number): boolean;
   sheet: { x0: number; y0: number; w: number; h: number };
   focus(pts: V[]): void;
   pick(cb: (p: V) => void, onCancel?: () => void): void;
@@ -163,6 +165,13 @@ export class Toern {
   private deepNext = false;
   private deepBtn: HTMLButtonElement;
   private routes = new Map<string, V[] | null>();
+  private fair: Fairways | null = null;
+  /** Art des nächsten eingetragenen Orts – bestimmt das Kartensymbol */
+  private ortArt = (() => {
+    const sel = el('select', { class: 't-ortart', title: 'Wie hast du den Ort bestimmt? Danach richtet sich das Zeichen in der Karte.' },
+      el('option', { value: 'ko' }, '| gekoppelt (KO)'), el('option', { value: 'go' }, '△ gegisst (GO)'), el('option', { value: 'ob' }, '⊙ beobachtet (Ob)'));
+    return sel;
+  })();
   private brief = el('div', { class: 't-brief' });
   private status = el('div', { class: 't-status' });
   private msg = el('div', { class: 'l-summary' });
@@ -187,7 +196,7 @@ export class Toern {
         btn('+10 min', 'chip', () => this.run(10)), btn('+30 min', 'chip', () => this.run(30)), btn('+1 h', 'chip', () => this.run(60))),
       el('div', { class: 't-row' },
         btn('🔭 Peilen', 'chip', () => this.bearing(), 'Dann ein Objekt in der Karte anklicken – Handpeilkompass'),
-        btn('📍 Ort eintragen', 'chip', () => this.plot(), 'Dann deinen Ort in die Karte setzen'),
+        btn('📍 Ort eintragen', 'chip', () => this.plot(), 'Dann deinen Ort in die Karte setzen'), this.ortArt,
         btn('👀 Ausguck', 'chip', () => this.lookout(), 'Welche Tonnen sind in der Nähe zu sehen? (Seitenpeilung und geschätzter Abstand)'),
         btn('📚 Ablenkung', 'chip', () => h.openBook('abl'), 'Ablenkungstabelle aus dem Bücherschapp')));
     this.deepBtn = btn('⚓ 2,5 m Tiefgang', 'chip', () => { this.deepNext = !this.deepNext; this.deepBtn.classList.toggle('on', this.deepNext); }, 'Der nächste Törn mit einem tiefgehenden Boot (2,5 m statt 1,9 m)');
@@ -256,7 +265,7 @@ export class Toern {
     this.trip = {
       from: a, to: b, route, date: new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), start,
       wind, leeway: w.bft + 1, fdw: pick([5, 5.5, 6]), forecast, current,
-      t: start, log: Math.round(rnd(800, 4000) * 10) / 10, pos: a.p, mgk: null,
+      t: start, log: Math.round(rnd(2, 40) * 10) / 10, pos: a.p, mgk: null,
       track: [{ t: start, p: a.p }], entries: [], near: new Map(), passed: new Set(), over: null, maxDev: 0,
       night, lights: [], sighted: new Map(), lightNo: 0,
       draft, levelFc, level, minDepth, ukcWarned: false,
@@ -297,14 +306,20 @@ export class Toern {
       el('span', {}, 'Logge ', el('b', {}, `${kn1(T.log)} sm`)),
       el('span', {}, 'MgK ', el('b', {}, T.mgk === null ? '—' : fmtCourse(T.mgk))),
       el('span', { class: 't-lot' }, 'Lot ', el('b', {}, `${kn1(Math.max(0, this.waterAt(T.pos)))} m`)));
-    this.controls.querySelectorAll('button, input').forEach((b) => { (b as HTMLButtonElement).disabled = !!T.over && !(b as HTMLElement).textContent?.includes('Ablenkung'); });
+    this.controls.querySelectorAll('button, input, select').forEach((b) => { (b as HTMLButtonElement).disabled = !!T.over && !(b as HTMLElement).textContent?.includes('Ablenkung'); });
   }
 
-  /** Wassertiefe am Ort (Kartentiefe + Wasserstand) */
-  private waterAt(p: V): number {
-    const T = this.trip!, P = this.h.proj, d = this.h.depth.at(P.lon(p[0]), P.lat(p[1]));
-    return (d > 0 ? d : 0) + T.level;
+  /** Kartentiefe am Ort; im betonnten Fahrwasser mindestens dessen Solltiefe (das Raster ist für schmale Rinnen zu grob) */
+  private chartDepth(p: V): number {
+    const P = this.h.proj, d = this.h.depth.at(P.lon(p[0]), P.lat(p[1]));
+    if (!(d >= FAIRWAY_DEPTH)) {
+      this.fair ??= new Fairways(this.h.data.marks, P, (q) => this.h.onLand(P.lon(q[0]), P.lat(q[1])));
+      if (this.fair.inside(p)) return FAIRWAY_DEPTH;
+    }
+    return d > 0 ? d : 0;
   }
+  /** Wassertiefe am Ort (Kartentiefe + Wasserstand) */
+  private waterAt(p: V): number { return this.chartDepth(p) + this.trip!.level; }
 
   private say(text: string, cls: string) { this.msg.textContent = text; this.msg.className = `l-summary ${cls}`; }
 
@@ -355,7 +370,7 @@ export class Toern {
       if (i % 6 === 5 || i === n - 1) T.track.push({ t: T.t, p: T.pos });
       const lon = P.lon(T.pos[0]), lat = P.lat(T.pos[1]);
       if (lon < w0 || lon > e0 || lat < s0 || lat > n0) { T.track.push({ t: T.t, p: T.pos }); this.addEntry('info', 'Kartenrand erreicht – hier endet die Übungskarte.'); this.finish('rand'); break; }
-      const d = D.at(lon, lat), water = (d > 0 ? d : 0) + T.level;
+      const water = this.waterAt(T.pos);
       if (!(water >= T.draft)) {
         T.track.push({ t: T.t, p: T.pos });
         this.addEntry('grund', `Grundberührung! Wassertiefe ${water > 0.05 ? `${kn1(Math.floor(water * 10) / 10)} m` : '– trocken'} – Tiefgang ${kn1(T.draft)} m.`, { truth: T.pos });
@@ -479,7 +494,8 @@ export class Toern {
     this.say('Deinen Ort in die Karte setzen.', '');
     this.h.pick((q) => {
       const P = this.h.proj;
-      this.addEntry('ort', `Ort ${fmtLat(P.lat(q[1]))} ${fmtLon(P.lon(q[0]))}`, { pos: q, truth: T.pos });
+      const sym = this.ortArt.value as Sym;
+      this.addEntry('ort', `${sym === 'ko' ? 'KO' : sym === 'go' ? 'GO' : 'Ob'} ${fmtLat(P.lat(q[1]))} ${fmtLon(P.lon(q[0]))}`, { pos: q, truth: T.pos, sym, mgk: T.mgk ?? undefined });
       this.say('Ort eingetragen.', '');
       this.draw();
     }, () => this.say('', ''));
@@ -523,7 +539,7 @@ export class Toern {
       el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x))),
       ...(T.night && T.sighted.size ? [el('div', { class: 'l-head' }, 'Gesichtete Feuer'), el('ul', { class: 't-tips' },
         ...[...T.sighted].map(([no, m]) => el('li', {}, `L${no}: ${peilName(m) ?? markName(m)?.split(' auf ')[0] ?? 'Feuer'}${m.name && !(peilName(m) ?? '').includes(m.name) ? ` (${m.name})` : ''} – ${fmtLat(m.lat)}, ${fmtLon(m.lon)}`)))] : []),
-      el('p', { class: 't-legend' }, `In der Karte: rot der wahre Track (Punkte zur vollen Stunde), blau deine Orte – die dünnen roten Linien verbinden sie mit dem wahren Ort zur selben Zeit. Grün gestrichelt: ein Vorschlag für eine sichere Route (überall mindestens ${kn1(T.minDepth)} m Kartentiefe, mit etwas Abstand zum Flachen).`));
+      el('p', { class: 't-legend' }, `In der Karte: rot der wahre Track (Punkte zur vollen Stunde), orange deine Orte (Strich: gekoppelt, Dreieck: gegisst, Kreis: beobachtet) – die dünnen roten Linien verbinden sie mit dem wahren Ort zur selben Zeit. Grün gestrichelt: ein Vorschlag für eine sichere Route (überall mindestens ${kn1(T.minDepth)} m Kartentiefe, mit etwas Abstand zum Flachen).`));
     this.renderStatus();
     this.draw();
     this.h.focus([...T.track.map((x) => x.p), ...orte.map((e) => e.pos!), T.to.p]);
@@ -542,7 +558,7 @@ export class Toern {
     const T = this.trip;
     this.layer.replaceChildren();
     if (!T) return;
-    const label = (p: V, text: string, colour: string, dy = -3.4) => s('text', { x: p[0] + 3.2, y: p[1] + dy, 'font-size': 3.4, 'font-weight': 700, fill: colour, 'font-family': FONT }, text);
+    const label = (p: V, text: string, colour: string, dy = -3.4) => s('text', { x: p[0] + 3.2, y: p[1] + dy, 'font-size': 3.4, 'font-weight': 700, fill: colour, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': FONT }, text);
     // Start und Ziel
     for (const [pt, txt] of [[T.from, `Start ${T.from.harbour}`], [T.to, `Ziel ${T.to.harbour}`]] as const) {
       this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), label(pt.p, txt, MAG, -3.8));
@@ -554,10 +570,10 @@ export class Toern {
     look?.seen!.forEach((q, i) => this.layer.append(s('circle', { cx: q[0], cy: q[1], r: 2.2, fill: 'none', stroke: '#b26b00', 'stroke-width': 0.4 }), label(q, `T${i + 1}`, '#b26b00', -2.6)));
     // eigene Orte
     const orte = T.entries.filter((e) => e.kind === 'ort' || e.kind === 'start');
-    if (orte.length > 1) this.layer.append(s('path', { d: `M${orte.map((e) => e.pos!.join(' ')).join('L')}`, stroke: BLUE, 'stroke-width': 0.3, 'stroke-dasharray': '1.2 0.9', fill: 'none' }));
+    if (orte.length > 1) this.layer.append(s('path', { d: `M${orte.map((e) => e.pos!.join(' ')).join('L')}`, stroke: POS_COLOUR, 'stroke-width': 0.3, 'stroke-dasharray': '1.2 0.9', fill: 'none' }));
     for (const e of orte.filter((x) => x.kind === 'ort')) {
-      const [x, y] = e.pos!;
-      this.layer.append(s('circle', { cx: x, cy: y, r: 1.7, fill: 'none', stroke: BLUE, 'stroke-width': 0.4 }), s('circle', { cx: x, cy: y, r: 0.35, fill: BLUE }), label(e.pos!, fmtTime(e.t), BLUE, 4.4));
+      const along: V | undefined = e.mgk !== undefined ? [Math.sin((e.mgk * Math.PI) / 180), -Math.cos((e.mgk * Math.PI) / 180)] : undefined;
+      this.layer.append(...posSymbol(e.pos!, e.sym ?? 'ob', POS_COLOUR, along, true), label(e.pos!, `${fmtTime(e.t)} · ${kn1(e.log)}`, POS_COLOUR, 4.4));
     }
     if (!T.over) return;
     // Nachbesprechung: sichere Route als Vorschlag, wahrer Track, Fehlervektoren

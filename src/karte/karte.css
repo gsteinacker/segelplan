@@ -236,3 +236,10 @@ table.lights .rem { font-size: 11px; }
 #viewport.night .tool { filter: brightness(0.7) sepia(0.4) hue-rotate(-25deg); }
 .toern-panel .chip.on { background: rgba(124,140,255,0.25); border-color: #8f9cff; }
 .t-lights:empty { display: none; }
+
+/* Übungsreihe */
+.l-streak { font-size: 12px; color: #9fb3c8; margin: 6px 0 2px; line-height: 1.35; }
+.l-streak .l-dots { color: #6fe09a; letter-spacing: 1px; font-size: 13px; }
+.l-streak.done { color: #6fe09a; }
+.l-summary .l-next { margin-left: 6px; vertical-align: middle; }
+.t-ortart { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 12px; }
