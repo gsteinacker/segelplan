@@ -1,0 +1,104 @@
+# Architektur
+
+Überblick über Aufbau, Datenfluss und Auslieferung des Segelplans. Begründungen für die wichtigen
+Entscheidungen stehen in den [Architecture Decision Records](adr/README.md), Herkunft und Import der
+Geodaten in [data.md](data.md).
+
+## Ziel und Rahmen
+
+- Lern- und Experimentierwerkzeug für Segler im Browser: Trimm verstehen, Hafenmanöver üben, Navigation
+  auf der Papierseekarte üben.
+- **Nicht zur Navigation.** Tiefen, Seezeichen und Hafenumrisse sind Übungsdaten (siehe [data.md](data.md)).
+- Rein statische Website ohne Server und ohne Laufzeit-Abhängigkeit zu fremden Diensten; ausgeliefert als
+  Unterpfad `/segelplan/` der Auguste-Webseite.
+- Ein Entwickler, viele kleine Schritte direkt auf `main` (meist mit KI-Unterstützung) – die Architektur
+  bevorzugt deshalb wenige Abhängigkeiten und nachvollziehbaren, selbst geschriebenen Code.
+
+## Bausteine
+
+Vier Seiten, ein Vite-Build (`vite.config.ts`), gemeinsamer Code in geteilten Chunks:
+
+| Seite | Einstieg | Zweck |
+|---|---|---|
+| Segelplan | `index.html` → `src/segelplan/main.ts` | Windkanal und Trimm-Simulator in 3D |
+| Hafenkino | `hafen.html` → `src/hafen/main.ts` | An-/Ablegen und Manövrieren unter Motor und Segel |
+| Kartentisch | `karte.html` → `src/karte/main.ts` | Kartenarbeit auf einer Papierseekarte (im Aufbau) |
+| Hilfe | `hilfe.html` | Tastaturbelegung, Erklärungen, Quellenangaben |
+
+```
+src/
+  model/     Boote (boats.ts), Typen, Riggeometrie            – reine Daten/Geometrie, kein DOM
+  physics/   Aero (VLM), Hydro, VPP, Strömung, Manövriermodell,
+             Windabdeckung, Kennmanöver, Worker + Protokoll   – rein rechnend, kein DOM, auch in Node lauffähig
+  view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen
+  ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Seitennavigation
+  segelplan/ Seite Segelplan
+  hafen/     Seite Hafenkino: Hafenlogik, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
+  karte/     Seite Kartentisch: SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Rundumblick, Karten (charts/*.json)
+scripts/
+  import-harbors.ts   OSM + EMODnet → src/hafen/plans/<id>.json
+  import-chart.ts     OSM/OpenSeaMap + DDM50 (+ EMODnet) → src/karte/charts/<id>.json
+  test-physics.ts     Physik-Selbsttest (npm test)
+  data/               eingecheckte Rohdaten-Ausschnitte (DDM50) mit Nutzungsbedingungen
+```
+
+### Abhängigkeitsregeln
+
+- `model` und `physics` kennen weder DOM noch three.js. Dadurch laufen sie im Web Worker und in Node
+  (`npm test`) unverändert.
+- `view` darf `model`/`physics` lesen, aber nicht umgekehrt.
+- Die Seiten (`segelplan`, `hafen`, `karte`) verdrahten alles; untereinander importieren sie nicht.
+  Geteilt wird nur über `model`, `physics`, `view`, `ui`.
+- Einzige Laufzeitbibliothek ist `three`. Die Oberfläche ist DOM ohne Framework ([ADR 0001](adr/0001-statische-multi-page-app-ohne-framework.md)).
+
+## Laufzeit
+
+### Segelplan
+
+Hauptthread (UI, three.js) ⇄ Pool von Web Workern (`src/physics/worker.ts`). Nachrichten sind in
+`src/physics/protocol.ts` typisiert (`ToWorker`/`FromWorker`): `solve`, `optimize`, `polar`, `compare`,
+`cancel`. Der Worker liefert „lite“-Ergebnisse ohne das schwere Strömungsfeld; Stromlinien kommen als eigene
+Nachricht hinterher. Auf Touch-Geräten werden weniger Worker gestartet ([ADR 0002](adr/0002-physik-im-web-worker.md)).
+
+Rechenkette: Boot + Trimm → Riggeometrie (`model/rig.ts`) → Segelkräfte per Wirbelgitter (`physics/aero.ts`,
+`vlm.ts`) → Rumpf (`physics/hydro.ts`) → Gleichgewicht (`physics/vpp.ts`) → Anzeige.
+
+### Hafenkino
+
+Läuft im Hauptthread mit festem Zeitschritt (`DT = 1/120 s`): `physics/maneuver.ts#step` (3 Freiheitsgrade),
+dazu Segelkräfte (`sailForces.ts`), Windabdeckung (`shelter.ts`), Leinen und Crew (`hafen/crew.ts`).
+Autopiloten (`hafen/pilots.ts`) greifen in jedem Schritt ein und fahren Lektionen vor; ihre Wege bemessen sie
+mit den Kennmanövern (`physics/trials.ts`).
+
+### Kartentisch
+
+Die Seekarte ist ein SVG in **Millimetern auf dem Kartenblatt** (Mercator, `karte/chart.ts#renderChart`).
+Karte, Pläne (`karte/plan.ts`) und Zeichengeräte (`karte/tools.ts`) teilen sich diese Einheit und zoomen
+gemeinsam ([ADR 0005](adr/0005-seekarte-als-eigener-svg-renderer.md)). Törn (`karte/toern.ts`) und Rundumblick
+(`karte/panorama.ts`) arbeiten auf denselben Kartendaten.
+
+## Daten
+
+Geodaten werden **offline** von Skripten erzeugt und als JSON eingecheckt; die App lädt zur Laufzeit nichts
+nach ([ADR 0004](adr/0004-geodaten-offline-importieren-und-einchecken.md)). Bootsdaten stehen als Code in
+`src/model/boats.ts`. Details: [data.md](data.md).
+
+## Qualitätssicherung
+
+- `npm run check` – TypeScript.
+- `npm test` – Physik-Selbsttest: Plattenvalidierung des VLM gegen die Theorie, Polare der Vindö 50,
+  Plausibilität von Fahrt, Drehkreis, Radeffekt und Windversatz ([ADR 0003](adr/0003-eigene-physikmodelle.md)).
+- CI (`.github/workflows/ci.yml`) baut mit Unterpfad und führt den Selbsttest aus.
+
+## Auslieferung
+
+Push auf `main` → CI → `repository_dispatch` an `gsteinacker/auguste-von-orust` → deren Action baut Jekyll
+und den Segelplan nach `_site/segelplan/` → GitHub Pages ([ADR 0006](adr/0006-auslieferung-ueber-auguste-webseite.md)).
+
+## Querschnittliches
+
+- **Sprache:** Oberfläche, Kommentare, Commits und Doku auf Deutsch, Fachbegriffe der Seemannschaft
+  ([ADR 0007](adr/0007-deutsch-als-projektsprache.md)).
+- **Modellannahmen kennzeichnen:** Faustregeln sind im Code kommentiert und in der App als „Modell“ markiert.
+- **Mobil:** Alle Seiten haben eine Smartphone-Ansicht; rechenintensive Teile werden dort reduziert.
+- **Direktlinks:** `?boot=<id>` wählt ein Boot (Kennungen in `src/model/boats.ts`).

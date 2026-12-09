@@ -46,6 +46,12 @@ npm run build        # Build nach dist/ (Root-Pfad)
 npm run build:auguste  # Build für den Unterpfad /segelplan/
 ```
 
+## Dokumentation
+
+- [Architektur](docs/architecture.md) – Aufbau, Modulgrenzen, Datenfluss, Auslieferung
+- [Daten](docs/data.md) – Quellen, Lizenzen, Import der Häfen und Seekarten
+- [Entscheidungen (ADRs)](docs/adr/README.md) – warum es so gebaut ist
+
 ## Modell
 
 - **Segel:** Wirbelgitter-Verfahren (VLM) mit allen Segeln gemeinsam, Windgradient, Krängung und

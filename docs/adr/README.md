@@ -1,0 +1,17 @@
+# Architecture Decision Records
+
+Eine Datei je wesentlicher Entscheidung: Kontext, Entscheidung, Konsequenzen. Die ersten ADRs wurden am
+2026-12-09 nachträglich aus Code und Commit-Historie erfasst.
+
+Neue Entscheidung: nächste Nummer, Vorlage [`0000-vorlage.md`](0000-vorlage.md). Wird eine Entscheidung
+geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN“ gesetzt.
+
+| Nr. | Entscheidung | Status |
+|---|---|---|
+| [0001](0001-statische-multi-page-app-ohne-framework.md) | Statische Multi-Page-App mit Vite, ohne UI-Framework | angenommen |
+| [0002](0002-physik-im-web-worker.md) | Physik des Segelplans im Web Worker | angenommen |
+| [0003](0003-eigene-physikmodelle.md) | Eigene Physikmodelle mit Selbsttest statt Bibliotheken | angenommen |
+| [0004](0004-geodaten-offline-importieren-und-einchecken.md) | Geodaten offline importieren und einchecken | angenommen |
+| [0005](0005-seekarte-als-eigener-svg-renderer.md) | Seekarte als eigener SVG-Renderer in Papier-Millimetern | angenommen |
+| [0006](0006-auslieferung-ueber-auguste-webseite.md) | Auslieferung über die Auguste-Webseite | angenommen |
+| [0007](0007-deutsch-als-projektsprache.md) | Deutsch als Projektsprache | angenommen |
