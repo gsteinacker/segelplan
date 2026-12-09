@@ -338,7 +338,9 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     inner.append(s('path', { d, stroke: COL.grid, 'stroke-width': 0.12, fill: 'none', class: 'graticule' }));
   }
 
-  // Lotungen: lockeres Raster mit leichter Verschiebung, nicht an Land und nicht im ganz Flachen
+  // Lotungen: lockeres Raster mit leichter Verschiebung, nicht an Land und nicht im ganz Flachen.
+  // Wo später ein Seezeichen oder eine Beschriftung steht, fallen sie wieder weg (siehe unten).
+  const soundings: { el: SVGTextElement; x0: number; y0: number; x1: number; y1: number }[] = [];
   {
     const grp = s('g', { class: 'soundings', fill: COL.ink, 'font-style': 'italic', 'text-anchor': 'middle' });
     const step = 16;
@@ -351,8 +353,11 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
       if (!(d >= 1) || onLand(lon, lat)) continue;
       const m = Math.floor(d), dm = Math.round((d - m) * 10);
       const t = s('text', { x: f1(xx), y: f1(yy), 'font-size': 2.3, class: 't-sound' }, String(m));
-      if (d < 21 && dm > 0 && dm < 10) t.append(s('tspan', { 'font-size': '70%', dy: '0.25em' }, String(dm)));
+      const sub = d < 21 && dm > 0 && dm < 10;
+      if (sub) t.append(s('tspan', { 'font-size': '70%', dy: '0.25em' }, String(dm)));
       grp.append(t);
+      const w = (String(m).length + (sub ? 0.7 : 0)) * 1.25;
+      soundings.push({ el: t, x0: xx - w / 2, y0: yy - 1.9, x1: xx + w / 2 + (sub ? 0.4 : 0), y1: yy + 0.9 });
     }
     inner.append(grp);
   }
@@ -419,13 +424,20 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     inner.append(sectorG, markG, labelG);
     const prio = (m: Mark) => (m.type === 'light_major' ? 0 : m.name ? 1 : /^buoy/.test(m.type) ? 3 : 2);
     const placed: [number, number, number, number][] = [];
-    const free = (x0: number, y0: number, w: number, h: number) => {
-      if (placed.some(([a, b, c, d]) => x0 < c && x0 + w > a && y0 < d && y0 + h > b)) return false;
+    // Platz aller Zeichen vorab (Tonnen und Baken stehen über ihrem Fußpunkt, darunter das Farbkürzel):
+    // Beschriftungen weichen ihnen aus, Lotungen darunter fallen weg
+    const sorted = [...data.marks].sort((a, b) => prio(a) - prio(b)).filter((m) => { const x = p.x(m.lon), y = p.y(m.lat); return x >= 0 && y >= 0 && x <= W && y <= H; });
+    const markBox = new Map<Mark, [number, number, number, number]>();
+    for (const m of sorted) if (m.type !== 'sea_area') { const x = p.x(m.lon), y = p.y(m.lat); markBox.set(m, [x - 2, y - 6.5, x + 2.6, y + 2.3]); }
+    const placedMarks = [...markBox.values()];
+    const free = (own: Mark, x0: number, y0: number, w: number, h: number, overMarks = false) => {
+      const ov = ([a, b, c, d]: [number, number, number, number]) => x0 < c && x0 + w > a && y0 < d && y0 + h > b;
+      if (placed.some(ov)) return false;
+      if (!overMarks) for (const [mm, bx] of markBox) if (mm !== own && ov(bx)) return false;
       placed.push([x0, y0, x0 + w, y0 + h]); return true;
     };
-    for (const m of [...data.marks].sort((a, b) => prio(a) - prio(b))) {
+    for (const m of sorted) {
       const x = p.x(m.lon), y = p.y(m.lat);
-      if (x < 0 || y < 0 || x > W || y > H) continue;
       if (m.type === 'sea_area') {
         if (m.name) labelG.append(s('text', { x: f1(x), y: f1(y), 'font-size': 3.4, 'font-style': 'italic', fill: COL.blue, 'text-anchor': 'middle', 'letter-spacing': 0.4, class: 't-sea' }, m.name));
         continue;
@@ -436,17 +448,25 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
         if (m.light.sectors?.some((sc) => !(sc.start === 0 && sc.end === 360))) sectorG.append(sectorArcs(m, x, y));
         const big = m.type === 'light_major';
         const txt = lightLabel(m.light, big || !/^buoy/.test(m.type));
-        const fs = big ? 2.4 : 1.8;
-        if (free(x + 2.6, y + 3.2 - fs, txt.length * fs * 0.5, fs * (big && m.name ? 2.4 : 1.1))) {
-          labelG.append(s('text', { x: f1(x + 2.6), y: f1(y + 3.2), 'font-size': fs, fill: COL.ink, class: big ? 't-major' : 't-light' }, txt));
-          lightLabels.push({ mark: m, x0: x + 2.4, y0: y + 3.2 - fs, x1: x + 2.6 + txt.length * fs * 0.52, y1: y + 3.2 + fs * 0.3 });
-        }
-        else continue;
-        if (big && m.name) labelG.append(s('text', { x: f1(x + 2.6), y: f1(y + 3.2), dy: '1.2em', 'font-size': 2.4, 'font-weight': 700, class: 't-major' }, m.name));
+        const fs = big ? 2.4 : 1.8, w = txt.length * fs * 0.5, h = fs * (big && m.name ? 2.4 : 1.1);
+        // erste freie Lage: rechts unten (üblich), rechts oben, links unten, links oben, weiter unten; ist keine frei,
+        // lieber über einem Nachbarzeichen als gar nicht – nur nie über einer anderen Beschriftung
+        const spots = ([[1, 3.2], [1, -5.2], [-1, 3.2], [-1, -5.2], [1, 6.4], [-1, 6.4]] as const).map(([side, dy]) => ({ side, ty: y + dy, tx: x + side * 2.6 }));
+        const fits = (c: (typeof spots)[number], over: boolean) => free(m, c.side > 0 ? c.tx : c.tx - w, c.ty - fs, w, h, over);
+        const spot = spots.find((c) => fits(c, false)) ?? (fits(spots[0], true) ? spots[0] : undefined);
+        if (!spot) continue;
+        const anchor = spot.side > 0 ? 'start' : 'end', lx0 = spot.side > 0 ? spot.tx - 0.2 : spot.tx - txt.length * fs * 0.52;
+        labelG.append(s('text', { x: f1(spot.tx), y: f1(spot.ty), 'font-size': fs, fill: COL.ink, 'text-anchor': anchor, class: big ? 't-major' : 't-light' }, txt));
+        lightLabels.push({ mark: m, x0: lx0, y0: spot.ty - fs, x1: spot.side > 0 ? spot.tx + txt.length * fs * 0.52 : spot.tx + 0.2, y1: spot.ty + fs * 0.3 });
+        if (big && m.name) labelG.append(s('text', { x: f1(spot.tx), y: f1(spot.ty), dy: '1.2em', 'font-size': 2.4, 'font-weight': 700, 'text-anchor': anchor, class: 't-major' }, m.name));
       } else if (m.name && /landmark/.test(m.type)) {
         labelG.append(s('text', { x: f1(x + 1.8), y: f1(y - 1.2), 'font-size': 1.9, class: 't-landmark' }, m.name));
+        placed.push([x + 1.8, y - 3, x + 1.8 + m.name.length * 1.0, y - 0.6]);
       }
     }
+    // Lotungen unter Zeichen und Beschriftungen entfernen
+    const hit = (a: { x0: number; y0: number; x1: number; y1: number }, b: number[]) => a.x0 < b[2] && a.x1 > b[0] && a.y0 < b[3] && a.y1 > b[1];
+    for (const so of soundings) if (placed.some((b) => hit(so, b)) || placedMarks.some((b) => hit(so, b))) so.el.remove();
   }
 
   // Plangrenzen: Rahmen mit Buchstaben oben links (Klick öffnet den Plan)
