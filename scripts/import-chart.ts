@@ -7,12 +7,13 @@
 //   marks   Seezeichen mit Feuer (Kennung, Farbe, Wiederkehr, Höhe, Tragweite, Sektoren)
 //   places  Orts- und Inselnamen
 // Aufruf: npx tsx scripts/import-chart.ts [id …]   (Rohdaten in .cache/chart/)
-// Tiefen: Danmarks Dybdemodel 50 m (Geodatastyrelsen) – nicht frei herunterladbar, sondern nach Anmeldung bei
-// https://dataforsyningen.dk/data/danmarks-dybdemodel („Hent Data“ → ddm_50m.dybde.tiff), abzulegen als
-// .cache/chart/ddm_50m.dybde.tiff. Ohne die Datei bricht der Import ab; nur mit --nur-emodnet entsteht
+// Tiefen: Danmarks Dybdemodel 50 m (Geodatastyrelsen). Für die vorhandenen Karten ist der nötige Ausschnitt
+// eingecheckt (scripts/data/ddm50-<id>.bin.gz). Nur für einen neuen oder größeren Ausschnitt braucht es die ganze
+// Datei: nach Anmeldung bei https://dataforsyningen.dk/data/danmarks-dybdemodel („Hent Data“ → ddm_50m.dybde.tiff)
+// als .cache/chart/ddm_50m.dybde.tiff ablegen. Ohne beides bricht der Import ab; nur mit --nur-emodnet entsteht
 // bewusst eine Karte mit den groben EMODnet-Tiefen (~115 × 66 m), z. B. zum Testen.
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
+import { gunzipSync, gzipSync, inflateSync } from 'node:zlib';
 
 type P = [number, number];
 interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -73,10 +74,29 @@ async function fetchDepth(d: Def): Promise<DepthRaw> {
 }
 
 /** Danmarks Dybdemodel (Geodatastyrelsen, 50 m, GeoTIFF Float32, Deflate, Kacheln, EPSG:3034 LCC Europe).
- *  Von dataforsyningen.dk/data/danmarks-dybdemodel (Login) als .cache/chart/ddm_50m.dybde.tiff ablegen.
- *  Liefert Tiefe (m, positiv) an lon/lat, bilinear über gültige Nachbarn; NaN außerhalb oder an Land. */
-function readDdm(file: string): ((lon: number, lat: number) => number) | null {
-  if (!existsSync(file)) return null;
+ *  Die ganze Datei (134 MB, Download nach Anmeldung) liegt nur lokal in .cache; eingecheckt ist je Karte ein
+ *  Ausschnitt im Originalraster (Tiefe in cm, Uint16, 65535 = keine Angabe), gzip, unter scripts/data/.
+ *  Liegt die ganze Datei vor, wird der Ausschnitt daraus neu geschnitten; gerechnet wird immer mit dem Ausschnitt,
+ *  damit die Karte mit und ohne die große Datei dieselbe ist.
+ *  Nutzungsbedingungen (frei, mit Quellenangabe): scripts/data/DDM50-VILKAAR.md */
+interface DdmCrop { X0: number; Y0: number; R: number; W: number; H: number; date: string; cm: Uint16Array }
+const NODATA = 65535;
+
+// EPSG:3034: Lambert konform konisch, Standardparallelen 35° und 65°, Ursprung 52° N 10° E, FE 4000 km, FN 2800 km, GRS80
+const lcc = (() => {
+  const a = 6378137, fl = 1 / 298.257222101, e = Math.sqrt(2 * fl - fl * fl), rad = Math.PI / 180;
+  const mf = (p: number) => Math.cos(p) / Math.sqrt(1 - (e * Math.sin(p)) ** 2);
+  const tf = (p: number) => Math.tan(Math.PI / 4 - p / 2) / ((1 - e * Math.sin(p)) / (1 + e * Math.sin(p))) ** (e / 2);
+  const p1 = 35 * rad, p2 = 65 * rad, p0 = 52 * rad, l0 = 10 * rad;
+  const nn = (Math.log(mf(p1)) - Math.log(mf(p2))) / (Math.log(tf(p1)) - Math.log(tf(p2))), F = mf(p1) / (nn * tf(p1) ** nn), r0 = a * F * tf(p0) ** nn;
+  return (lon: number, lat: number): [number, number] => {
+    const r = a * F * tf(lat * rad) ** nn, th = nn * (lon * rad - l0);
+    return [4000000 + r * Math.sin(th), 2800000 + r0 - r * Math.cos(th)];
+  };
+})();
+
+/** Ausschnitt für bbox (mit Rand) aus der ganzen GeoTIFF-Datei schneiden */
+function cropFromTiff(file: string, bbox: [number, number, number, number]): DdmCrop {
   const fd = openSync(file, 'r');
   const rd = (pos: number, len: number) => { const b = Buffer.alloc(len); readSync(fd, b, 0, len, pos); return b; };
   const head = rd(0, 8);
@@ -99,24 +119,57 @@ function readDdm(file: string): ((lon: number, lat: number) => number) | null {
     const v = tl[(r % TH) * TW + (c % TW)];
     return v > 1e30 || !Number.isFinite(v) ? NaN : v;
   };
-  // EPSG:3034: Lambert konform konisch, Standardparallelen 35° und 65°, Ursprung 52° N 10° E, FE 4000 km, FN 2800 km, GRS80
-  const a = 6378137, fl = 1 / 298.257222101, e = Math.sqrt(2 * fl - fl * fl), rad = Math.PI / 180;
-  const mf = (p: number) => Math.cos(p) / Math.sqrt(1 - (e * Math.sin(p)) ** 2);
-  const tf = (p: number) => Math.tan(Math.PI / 4 - p / 2) / ((1 - e * Math.sin(p)) / (1 + e * Math.sin(p))) ** (e / 2);
-  const p1 = 35 * rad, p2 = 65 * rad, p0 = 52 * rad, l0 = 10 * rad;
-  const nn = (Math.log(mf(p1)) - Math.log(mf(p2))) / (Math.log(tf(p1)) - Math.log(tf(p2))), F = mf(p1) / (nn * tf(p1) ** nn), r0 = a * F * tf(p0) ** nn;
-  return (lon, lat) => {
-    const r = a * F * tf(lat * rad) ** nn, th = nn * (lon * rad - l0);
-    const x = 4000000 + r * Math.sin(th), y = 2800000 + r0 - r * Math.cos(th);
-    const fc = (x - X0) / R - 0.5, fr = (Y0 - y) / R - 0.5, c = Math.floor(fc), rr = Math.floor(fr), tx = fc - c, ty = fr - rr;
+  // Pixelfenster: Rand der bbox ins LCC-Raster projiziert, plus 3 Zellen
+  const [s, w, nB, e] = bbox; let c0 = Infinity, c1 = -Infinity, r0 = Infinity, r1 = -Infinity;
+  for (let i = 0; i <= 40; i++) for (const [lon, lat] of [[w + ((e - w) * i) / 40, s], [w + ((e - w) * i) / 40, nB], [w, s + ((nB - s) * i) / 40], [e, s + ((nB - s) * i) / 40]]) {
+    const [x, y] = lcc(lon, lat), c = (x - X0) / R, r = (Y0 - y) / R;
+    c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r);
+  }
+  const cA = Math.floor(c0) - 3, rA = Math.floor(r0) - 3, CW = Math.ceil(c1) + 3 - cA + 1, CH = Math.ceil(r1) + 3 - rA + 1;
+  const cm = new Uint16Array(CW * CH);
+  for (let r = 0; r < CH; r++) for (let c = 0; c < CW; c++) {
+    const v = px(cA + c, rA + r);
+    cm[r * CW + c] = Number.isNaN(v) ? NODATA : Math.max(0, Math.min(NODATA - 1, Math.round(v * 100)));
+  }
+  closeSync(fd);
+  return { X0: X0 + cA * R, Y0: Y0 - rA * R, R, W: CW, H: CH, date: statSync(file).mtime.toISOString().slice(0, 10), cm };
+}
+
+const cropFile = (id: string) => `scripts/data/ddm50-${id}.bin.gz`;
+function saveCrop(id: string, c: DdmCrop) {
+  const head = Buffer.from(JSON.stringify({ X0: c.X0, Y0: c.Y0, R: c.R, W: c.W, H: c.H, date: c.date, unit: 'cm', nodata: NODATA, crs: 'EPSG:3034' }));
+  const len = Buffer.alloc(4); len.writeUInt32LE(head.length);
+  mkdirSync('scripts/data', { recursive: true });
+  writeFileSync(cropFile(id), gzipSync(Buffer.concat([len, head, Buffer.from(c.cm.buffer, c.cm.byteOffset, c.cm.byteLength)]), { level: 9 }));
+}
+function loadCrop(id: string): DdmCrop | null {
+  if (!existsSync(cropFile(id))) return null;
+  const b = gunzipSync(readFileSync(cropFile(id))), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n).toString());
+  const body = b.subarray(4 + n), cm = new Uint16Array(body.byteLength / 2);
+  for (let i = 0; i < cm.length; i++) cm[i] = body.readUInt16LE(i * 2);
+  return { X0: h.X0, Y0: h.Y0, R: h.R, W: h.W, H: h.H, date: h.date, cm };
+}
+
+/** Tiefe (m, positiv) an lon/lat, bilinear über gültige Nachbarn; NaN außerhalb oder an Land */
+function ddmSampler(c: DdmCrop) {
+  const px = (cc: number, r: number) => { if (cc < 0 || r < 0 || cc >= c.W || r >= c.H) return NaN; const v = c.cm[r * c.W + cc]; return v === NODATA ? NaN : v / 100; };
+  return (lon: number, lat: number) => {
+    const [x, y] = lcc(lon, lat);
+    const fc = (x - c.X0) / c.R - 0.5, fr = (c.Y0 - y) / c.R - 0.5, cc = Math.floor(fc), rr = Math.floor(fr), tx = fc - cc, ty = fr - rr;
     let sum = 0, wsum = 0;
     for (const [dc, dr, w] of [[0, 0, (1 - tx) * (1 - ty)], [1, 0, tx * (1 - ty)], [0, 1, (1 - tx) * ty], [1, 1, tx * ty]] as const) {
-      const v = px(c + dc, rr + dr); if (!Number.isNaN(v) && w > 0) { sum += v * w; wsum += w; }
+      const v = px(cc + dc, rr + dr); if (!Number.isNaN(v) && w > 0) { sum += v * w; wsum += w; }
     }
     return wsum > 0.25 ? sum / wsum : NaN;
   };
-  // (Datei bleibt offen, solange der Import läuft)
-  void closeSync;
+}
+
+/** Ausschnitt für die Karte: aus der ganzen Datei neu schneiden (und speichern), sonst den eingecheckten nehmen */
+function ddmFor(d: Def): DdmCrop | null {
+  if (existsSync(DDM_FILE)) { const c = cropFromTiff(DDM_FILE, d.bbox); saveCrop(d.id, c); console.log(`DDM-Ausschnitt ${c.W} × ${c.H} aus ${DDM_FILE} → ${cropFile(d.id)}`); return c; }
+  const c = loadCrop(d.id);
+  if (c) console.log(`DDM-Ausschnitt aus ${cropFile(d.id)} (Stand ${c.date})`);
+  return c;
 }
 
 // ── Geometrie (wie in import-harbors.ts) ───────────────────────────────
@@ -402,8 +455,8 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
     return (g[j * gnx + i] * (1 - tx) + g[j * gnx + i + 1] * tx) * (1 - ty) + (g[(j + 1) * gnx + i] * (1 - tx) + g[(j + 1) * gnx + i + 1] * tx) * ty;
   };
   // Danmarks Dybdemodel (50 m), wo vorhanden: feineres Raster; EMODnet nur noch als Lückenfüller und für Landhöhen
-  let hmGrid = hmRaw, ddmUsed = false;
-  const ddm = ONLY_EMODNET ? null : readDdm(DDM_FILE);
+  let hmGrid = hmRaw, ddmDate = '';
+  const crop = ONLY_EMODNET ? null : ddmFor(d), ddm = crop && ddmSampler(crop);
   if (ddm) {
     const nx2 = Math.round(((B.e - B.w) * kx) / 50) + 1, ny2 = Math.round(((B.n - B.s) * ky) / 50) + 1;
     const g2 = new Float32Array(nx2 * ny2), h2 = new Float32Array(nx2 * ny2);
@@ -416,10 +469,10 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
       else g2[k] = h > 0.5 ? 0 : bil(grid, nx, ny, lon, lat);
     }
     console.log(`Danmarks Dybdemodel: ${nx2} × ${ny2}, ${Math.round((100 * fromDdm) / (nx2 * ny2))} % der Zellen aus dem DDM`);
-    grid = g2; hmGrid = h2; nx = nx2; ny = ny2; ddmUsed = true;
+    grid = g2; hmGrid = h2; nx = nx2; ny = ny2; ddmDate = crop.date;
   } else if (ONLY_EMODNET) console.log('Tiefen nur aus EMODnet (--nur-emodnet): grob, nicht zum Einchecken gedacht');
-  else throw new Error(`Danmarks Dybdemodel fehlt: ${DDM_FILE}.\n`
-    + 'Nach Anmeldung herunterladen: https://dataforsyningen.dk/data/danmarks-dybdemodel → „Hent Data“ → ddm_50m.dybde.tiff,\n'
+  else throw new Error(`Danmarks Dybdemodel fehlt: weder ${cropFile(d.id)} noch ${DDM_FILE}.\n`
+    + 'Für einen neuen Ausschnitt nach Anmeldung herunterladen: https://dataforsyningen.dk/data/danmarks-dybdemodel → „Hent Data“ → ddm_50m.dybde.tiff,\n'
     + `und als ${DDM_FILE} ablegen. Bewusst ohne (grobe Tiefen): --nur-emodnet`);
   // Landhöhen (m, ganze Meter, Wasser 0) – für den Blick vom Boot auf die Küste
   const hm = new Uint8Array(nx * ny);
@@ -429,9 +482,9 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
 
   return {
     id: d.id, name: d.name,
-    attribution: ddmUsed
+    attribution: ddmDate
       // Wortlaut nach den Nutzungsbedingungen der Geodatastyrelsen: Quelle, Datum des Bezugs, Hinweis zur Navigation
-      ? `Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL) · Tiefen: Contains data from the Danish Geodata Agency, Denmark's Depth Model, 50 m resolution, ${statSync(DDM_FILE).mtime.toISOString().slice(0, 10)}. Model and data are not suitable for navigation. · Landhöhen und Lücken: EMODnet Bathymetry`
+      ? `Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL) · Tiefen: Contains data from the Danish Geodata Agency, Denmark's Depth Model, 50 m resolution, ${ddmDate}. Model and data are not suitable for navigation. · Landhöhen und Lücken: EMODnet Bathymetry`
       : 'Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL), Tiefen und Höhen EMODnet Bathymetry',
     bbox: d.bbox,
     land: land.map((p) => p.map(ll).flat()),
