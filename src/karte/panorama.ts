@@ -3,6 +3,7 @@
 // Maßstab echt: flache Inseln sind auf einigen Seemeilen nur schmale Streifen – zum Erkennen hineinzoomen.
 import type { ChartData, DepthGrid, Mark, Projection } from './chart';
 import { el } from '../ui/controls';
+import { lightSequence } from './kennung';
 
 type V = [number, number];
 
@@ -15,6 +16,21 @@ export interface PanoHost {
   onBearing?: (b: { aim: number; at: [number, number]; mark: Mark | null; label: string }) => void;
   /** Hilfe (Shift-Klick): zeigen, wo das angeklickte Objekt in der Karte liegt */
   onReveal?: (b: { at: [number, number]; mark: Mark | null; label: string }) => void;
+  /** Nacht? Dann sieht man nur Feuer – und die Kimm kaum */
+  night?: () => boolean;
+  /** Farbe (W, R, G, Y), in der das Feuer vom Boot aus zu sehen ist; null: dunkel (Sektor) oder außer Tragweite. brg: vom Boot zum Feuer, nm: Abstand */
+  lightSeen?: (m: Mark, brg: number, nm: number) => string | null;
+}
+
+const NIGHT_GLOW: Record<string, string> = { W: '#fff6dc', R: '#ff4b3a', G: '#46ff86', Y: '#ffd84a' };
+const NIGHT_NAME: Record<string, string> = { W: 'weiß', R: 'rot', G: 'grün', Y: 'gelb' };
+/** leuchtet ein Feuer mit dieser Folge zur Zeit t (s)? */
+function litAt(seq: number[], t: number) {
+  if (!seq.length) return true;
+  const per = seq.reduce((a, b) => a + b, 0);
+  let x = ((t % per) + per) % per;
+  for (let i = 0; i < seq.length; i++) { if (x < seq[i]) return i % 2 === 0; x -= seq[i]; }
+  return false;
 }
 
 /** Fernglas 7×50: Sichtfeld etwa 7°, 7-fache Vergrößerung gegenüber dem Normalblick */
@@ -115,6 +131,10 @@ export class Panorama {
   private tilt = 0;
   /** Bildaufbau des letzten Zeichnens (für die Peilung) */
   private lay = { W: 800, H: 270, scaleH: 26, yh: 150, ppr: 1000 };
+  /** Nacht: Bild ohne Feuer (zum schnellen Neuzeichnen im Takt) und die Feuer im Bild */
+  private nightBg: HTMLCanvasElement | null = null;
+  private nightLights: { x: number; y: number; glow: string; seq: number[]; phase: number; size: number }[] = [];
+  private nightRaf = 0;
   /** Fernglas oder Kompass an/aus, Panorama zu – für die Anzeige im Navischapp */
   onChange: (() => void) | null = null;
 
@@ -153,6 +173,7 @@ export class Panorama {
     this.root.hidden = true;
     if (this.binos) this.setBinos(false);
     if (this.compass) this.setCompass(false);
+    cancelAnimationFrame(this.nightRaf); this.nightRaf = 0;
     this.onChange?.();
   }
 
@@ -192,12 +213,14 @@ export class Panorama {
     const W = Math.max(200, this.canvas.clientWidth), tol = Math.max(0.25, (6 * this.fov) / W);
     const mPerMm = 1852 / P.mmPerNm(this.pos[1]);
     // Bildlage aus dem aktuellen Blick (das letzte Zeichnen kann nach schnellem Schwenken noch ausstehen)
+    const night = !!this.h.night?.();
     const L0 = this.lay, ppr = L0.W / (this.fov * D2R), L = { ...L0, ppr, yh: L0.scaleH + (L0.H - L0.scaleH) * 0.62 - this.tilt * D2R * ppr };
     const yOf = (a: number) => L.yh - (a - DIP) * L.ppr, yMin = L.scaleH, yMax = L.H - (this.compass ? 30 : 0);
     let outOfFrame: 'oben' | 'unten' | null = null;
     const hit = this.objects(lon0, lat0, cosLat)
       .map((o) => ({ o, off: Math.abs(((o.brg - aim + 540) % 360) - 180) }))
       .filter((c) => c.off < tol && this.visible(c.o, lon0, lat0, cosLat, mPerMm))
+      .filter((c) => !night || (!!c.o.m.light && !!this.h.lightSeen?.(c.o.m, c.o.brg, c.o.d / 1852)))
       .filter((c) => {
         // man muss es auch im Bild haben: zu nah unter der Kimm erst den Blick senken
         const yTop = yOf(elev(c.o.ground + topOf(c.o.m), c.o.d)), yBot = yOf(elev(c.o.ground, c.o.d));
@@ -207,25 +230,27 @@ export class Panorama {
       })
       .sort((a, b) => a.off - b.off || a.o.d - b.o.d)[0];
     const fmt = String(this.mwAt(aim)).padStart(3, '0');
+    const nameOf = (o: Obj) => night ? `Feuer ${NIGHT_NAME[this.h.lightSeen?.(o.m, o.brg, o.d / 1852) ?? 'W'] ?? ''}`.trim() : seenAs(o.m);
     if (hit && reveal) {
-      this.h.onReveal!({ at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label: seenAs(hit.o.m) });
-      this.say(`Hilfe: ${seenAs(hit.o.m)} – in der Karte markiert.`, 5000);
+      this.h.onReveal!({ at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label: nameOf(hit.o) });
+      this.say(`Hilfe: ${nameOf(hit.o)} – in der Karte markiert.`, 5000);
       return;
     }
     if (hit) {
-      const label = seenAs(hit.o.m);
+      const label = nameOf(hit.o);
       this.h.onBearing!({ aim: this.centre, at: [hit.o.m.lon, hit.o.m.lat], mark: hit.o.m, label });
       this.say(`${label} gepeilt: ${fmt}° – steht im Logbuch. Welches Objekt ist es in der Karte?`, 6000);
       return;
     }
     // eine Kante ist schärfer als ein Objekt: engere Toleranz
-    const edge = this.edgeAt(aim, Math.max(0.1, (3 * this.fov) / W), lon0, lat0, cosLat, mPerMm, yOf, yMin, yMax);
+    const edge = night ? null : this.edgeAt(aim, Math.max(0.1, (3 * this.fov) / W), lon0, lat0, cosLat, mPerMm, yOf, yMin, yMax);
     if (edge && reveal) {
       this.h.onReveal!({ at: edge.at, mark: null, label: edge.label });
       this.say(`Hilfe: ${edge.label} – in der Karte markiert.`, 5000);
       return;
     }
-    if (reveal) { this.say('Hilfe: dort ist kein Objekt und keine Landkante zu erkennen.', 4000); return; }
+    if (reveal) { this.say(night ? 'Hilfe: dort ist kein Feuer zu sehen.' : 'Hilfe: dort ist kein Objekt und keine Landkante zu erkennen.', 4000); return; }
+    if (night && !hit) { this.say('Nachts ist nur ein Feuer peilbar – den Peilstrich genau auf ein Feuer setzen; es darf gerade dunkel sein.', 5000); return; }
     if (edge) {
       this.h.onBearing!({ aim: this.centre, at: edge.at, mark: null, label: edge.label });
       this.say(`${edge.label} gepeilt: ${fmt}° – steht im Logbuch. Welche Küste ist es in der Karte?`, 6000);
@@ -262,6 +287,13 @@ export class Panorama {
     return { at: [lon, lat] as [number, number], label: best.left ? 'linke Landkante' : 'rechte Landkante' };
   }
   private mwAt(trueBrg: number) { return Math.round((((trueBrg - (this.h.variation?.() ?? 0)) % 360) + 360) % 360) % 360; }
+  /** von pos (Karten-mm) aus frei zu sehen: über der Kimm, nicht hinter Land (für den Ausguck) */
+  sees(pos: V, m: Mark) {
+    const P = this.h.proj, lon0 = P.lon(pos[0]), lat0 = P.lat(pos[1]), cosLat = Math.cos(lat0 * D2R);
+    const dy = (m.lat - lat0) * 111320, dx = (m.lon - lon0) * 111320 * cosLat, d = Math.hypot(dx, dy);
+    const ground = m.type.startsWith('buoy') ? 0 : Math.max(0, this.h.depth.heightAt(m.lon, m.lat));
+    return this.visible({ m, d, brg: (Math.atan2(dx, dy) / D2R + 360) % 360, ground }, lon0, lat0, cosLat, 1852 / P.mmPerNm(pos[1]));
+  }
   /** ragt das Objekt über Kimm und davor liegendes Land hinaus? */
   private visible(o: Obj, lon0: number, lat0: number, cosLat: number, mPerMm: number) {
     const a = elev(o.ground + topOf(o.m), o.d);
@@ -319,23 +351,27 @@ export class Panorama {
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const g = c.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);   // die Skala oben ist halbdurchsichtig – nichts vom letzten Bild durchscheinen lassen
     const P = this.h.proj, lon0 = P.lon(this.pos[0]), lat0 = P.lat(this.pos[1]);
     const ppr = W / (this.fov * D2R);                 // Pixel je Radiant
     const scaleH = 26, yh = scaleH + (H - scaleH) * 0.62 - this.tilt * D2R * ppr;  // Kimm etwas über der Mitte, mit dem Blick nach unten wandert sie hoch
     this.lay = { W, H, scaleH, yh, ppr };
     const yOf = (a: number) => yh - (a - DIP) * ppr;
     const brgOf = (x: number) => this.centre + (x / W - 0.5) * this.fov;
-    this.title.textContent = `Rundumblick · Blick ${relName(this.centre - this.head)}, etwa ${POINTS[Math.round((((this.centre % 360) + 360) % 360) / 22.5) % 16]} · ${this.binos ? 'Fernglas 7×50' : `Sichtfeld ${Math.round(this.fov)}°`}`;
+    this.title.textContent = `Rundumblick${this.h.night?.() ? ' bei Nacht' : ''} · Blick ${relName(this.centre - this.head)}, etwa ${POINTS[Math.round((((this.centre % 360) + 360) % 360) / 22.5) % 16]} · ${this.binos ? 'Fernglas 7×50' : `Sichtfeld ${Math.round(this.fov)}°`}`;
 
-    // Himmel und See
+    // Himmel und See (nachts: fast schwarz, über der Kimm ein Rest Restlicht)
+    const night = !!this.h.night?.();
     const sky = g.createLinearGradient(0, scaleH, 0, yh);
-    sky.addColorStop(0, '#8fb6db'); sky.addColorStop(0.75, '#c3d6e6'); sky.addColorStop(1, '#dde6ec');
+    if (night) { sky.addColorStop(0, '#02040a'); sky.addColorStop(0.8, '#0a1320'); sky.addColorStop(1, '#13202f'); }
+    else { sky.addColorStop(0, '#8fb6db'); sky.addColorStop(0.75, '#c3d6e6'); sky.addColorStop(1, '#dde6ec'); }
     g.fillStyle = sky; g.fillRect(0, scaleH, W, yh - scaleH);
     const sea = g.createLinearGradient(0, yh, 0, H);
-    sea.addColorStop(0, '#8ea6b6'); sea.addColorStop(0.08, '#5f8096'); sea.addColorStop(1, '#2c4f66');
+    if (night) { sea.addColorStop(0, '#0b131c'); sea.addColorStop(0.1, '#060b11'); sea.addColorStop(1, '#020407'); }
+    else { sea.addColorStop(0, '#8ea6b6'); sea.addColorStop(0.08, '#5f8096'); sea.addColorStop(1, '#2c4f66'); }
     g.fillStyle = sea; g.fillRect(0, yh, W, H - yh);
     // leichte Wellenstriche, perspektivisch dichter zur Kimm
-    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1;
+    g.strokeStyle = night ? 'rgba(160,190,220,0.035)' : 'rgba(255,255,255,0.10)'; g.lineWidth = 1;
     for (let k = 1; k < 26; k++) {
       const y = yh + (H - yh) * Math.pow(k / 26, 1.8);
       g.beginPath();
@@ -366,15 +402,26 @@ export class Panorama {
     // von hinten nach vorn zeichnen, Objekte im richtigen Abstand dazwischen
     const objs = this.objects(lon0, lat0, cosLat);
     type Item = { d: number; draw: () => void };
-    const items: Item[] = spans.map((s) => ({ d: s.d, draw: () => { g.fillStyle = s.col; const y1 = yOf(s.a1), y0 = Math.min(H, yOf(Math.max(s.a0, -1))); g.fillRect(s.x, y1, 1.02, Math.max(0.6, y0 - y1)); } }));
+    // nachts ist Land nur eine dunkle Silhouette, die sich kaum vom Himmel abhebt
+    const nightCol = (d: number) => { const f = Math.min(1, d / 15000); return `rgb(${Math.round(3 + 9 * f)},${Math.round(5 + 13 * f)},${Math.round(8 + 20 * f)})`; };
+    const items: Item[] = spans.map((s) => ({ d: s.d, draw: () => { g.fillStyle = night ? nightCol(s.d) : s.col; const y1 = yOf(s.a1), y0 = Math.min(H, yOf(Math.max(s.a0, -1))); g.fillRect(s.x, y1, 1.02, Math.max(0.6, y0 - y1)); } }));
+    const lights: typeof this.nightLights = [];
     for (const o of objs) {
       let rel = ((o.brg - this.centre + 540) % 360) - 180;
       const x = W / 2 + (rel / this.fov) * W;
       if (x < -60 || x > W + 60) continue;
-      items.push({ d: o.d, draw: () => this.drawObj(g, o, x, yOf, ppr) });
+      if (!night) { items.push({ d: o.d, draw: () => this.drawObj(g, o, x, yOf, ppr) }); continue; }
+      // nachts: nur Feuer, die in Tragweite und im eigenen Sektor liegen und nicht hinter Land stehen
+      const c = o.m.light ? this.h.lightSeen?.(o.m, o.brg, o.d / 1852) : null;
+      if (!c || !this.visible(o, lon0, lat0, cosLat, mPerMm)) continue;
+      const seq = lightSequence(o.m.light!), per = seq.reduce((a, b) => a + b, 0) || 1;
+      const near = Math.max(0.15, 1 - o.d / 1852 / 16);
+      lights.push({ x, y: yOf(elev(o.ground + topOf(o.m), o.d)), glow: NIGHT_GLOW[c] ?? NIGHT_GLOW.W, seq,
+        phase: hash(Math.round(o.m.lon * 1e4), Math.round(o.m.lat * 1e4), 7) * per, size: (1.2 + 2.2 * near) * Math.min(2.2, Math.sqrt(45 / this.fov)) });
     }
     items.sort((a, b) => b.d - a.d);
     for (const it of items) it.draw();
+    this.nightLights = lights;
 
     // Himmelsrichtungen oben (keine Gradzahlen – die liefert erst der Peilkompass)
     g.fillStyle = 'rgba(12,24,36,0.88)'; g.fillRect(0, 0, W, scaleH);
@@ -397,8 +444,43 @@ export class Panorama {
       const x = W / 2 + (relH / this.fov) * W;
       g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(x, scaleH - 10); g.lineTo(x - 5, scaleH); g.lineTo(x + 5, scaleH); g.closePath(); g.fill();
     }
+    if (night) {
+      // Bild ohne Feuer merken; die Feuer zeichnet der Takt darüber
+      if (!this.nightBg) this.nightBg = document.createElement('canvas');
+      const bg = this.nightBg; bg.width = c.width; bg.height = c.height;
+      bg.getContext('2d')!.drawImage(c, 0, 0);
+      this.drawLights(g, W, H, scaleH, yh);
+      if (!this.nightRaf) this.nightTick();
+    } else if (this.binos) this.drawBinos(g, W, H, scaleH);
+    if (!night && this.compass) this.drawCompass(g, W, H, scaleH, yh);
+  }
+
+  /** nachts: Feuer im Takt über das gemerkte Bild; Fernglas und Kompass obenauf */
+  private drawLights(g: CanvasRenderingContext2D, W: number, H: number, scaleH: number, yh: number) {
+    const t = performance.now() / 1000;
+    for (const l of this.nightLights) {
+      if (!litAt(l.seq, t + l.phase)) continue;
+      const r = l.size * 5, halo = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, r);
+      halo.addColorStop(0, l.glow); halo.addColorStop(0.18, l.glow); halo.addColorStop(0.45, l.glow + '40'); halo.addColorStop(1, l.glow + '00');
+      g.fillStyle = halo; g.beginPath(); g.arc(l.x, l.y, r, 0, 7); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(l.x, l.y, Math.max(0.8, l.size * 0.55), 0, 7); g.fill();
+      // Glitzern auf dem Wasser darunter
+      if (l.y < yh + 4) { g.fillStyle = l.glow + '22'; g.fillRect(l.x - l.size * 0.6, yh + 1, l.size * 1.2, Math.min(H - yh, 10 + l.size * 8)); }
+    }
     if (this.binos) this.drawBinos(g, W, H, scaleH);
     if (this.compass) this.drawCompass(g, W, H, scaleH, yh);
+  }
+  private nightTick() {
+    this.nightRaf = requestAnimationFrame(() => {
+      this.nightRaf = 0;
+      if (this.root.hidden || !this.h.night?.() || !this.nightBg) return;
+      const c = this.canvas, g = c.getContext('2d')!, dpr = devicePixelRatio || 1, L = this.lay;
+      if (this.frame) { this.nightTick(); return; }   // gleich wird ohnehin neu gezeichnet
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.nightBg, 0, 0);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.drawLights(g, L.W, L.H, L.scaleH, L.yh);
+      this.nightTick();
+    });
   }
 
   /** Handpeilkompass: senkrechter Peilstrich und missweisende Rose unten */

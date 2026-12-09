@@ -202,7 +202,8 @@ export class Toern {
     this.layer = spriteSvg('toern', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
     this.pano = new Panorama({ proj: h.proj, data: h.data, depth: h.depth, onLand: h.onLand,
       variation: () => variationIn(this.h.meta, this.year), onBearing: (b) => this.panoBearing(b),
-      onReveal: (b) => this.reveal([this.h.proj.x(b.at[0]), this.h.proj.y(b.at[1])], b.label) });
+      onReveal: (b) => this.reveal([this.h.proj.x(b.at[0]), this.h.proj.y(b.at[1])], b.label),
+      night: () => !!this.trip?.night, lightSeen: (m, brg, nm) => seenLight(m, brg, nm)?.colour ?? null });
     this.pano.onChange = () => this.onChange?.();
     const btn = (label: string, cls: string, f: () => void, title = '') => { const b = el('button', { type: 'button', class: cls, title }, label); b.addEventListener('click', f); return b; };
     const close = btn('×', 'm-close', () => h.onClose(), 'Törn schließen (T) – er bleibt erhalten');
@@ -255,8 +256,8 @@ export class Toern {
     if (T.over || (T.mgk === null && T.entries.length <= 1)) { this.newTrip(); return; }
     this.say(`Der laufende Törn bleibt mit „${T.boat}“. „Neuer Törn“ beginnt mit dem gewählten Boot.`, 'warn');
   }
-  /** Rundumblick möglich? (laufender Törn bei Tag) */
-  get canLook() { const T = this.trip; return !!T && !T.over && !T.night; }
+  /** Rundumblick möglich? (laufender Törn, bei Tag und bei Nacht) */
+  get canLook() { const T = this.trip; return !!T && !T.over; }
   /** Fernglas oder Peilkompass aus dem Navischapp: öffnet den Rundumblick, falls nötig */
   optic(kind: 'binos' | 'compass', on: boolean) {
     if (on && !this.canLook) return;
@@ -354,7 +355,7 @@ export class Toern {
         el('p', {}, `Wetterbericht: Wind ${windName(T.wind.from)} ${T.wind.bft} Bft (${T.wind.txt}).`),
         el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),
         el('p', {}, 'Kompass: Ablenkungstabelle im Bücherschapp. Peilungen mit dem Handpeilkompass (ohne Ablenkung).'),
-        T.night ? el('p', {}, 'Nachtfahrt: Zu sehen sind nur Feuer. Der Ausguck meldet sie mit Farbe und Kennung – welches Feuer es ist, findest du mit Karte und Leuchtfeuerverzeichnis (L) heraus. Unbeleuchtete Tonnen sieht niemand.') : null),
+        T.night ? el('p', {}, 'Nachtfahrt: Zu sehen sind nur Feuer. Der Ausguck meldet Farbe und Richtung; den Takt beobachtest du selbst im Rundumblick und stoppst die Wiederkehr – welches Feuer es ist, findest du mit Karte und Leuchtfeuerverzeichnis (L) heraus. Unbeleuchtete Tonnen sieht niemand.') : null),
       el('p', { class: 't-howto' }, 'So geht es: Route planen (Bleistift, Kursdreieck), Kurse beschicken und als MgK anlegen, Zeit vergehen lassen. Unterwegs koppeln, peilen und deinen Ort eintragen – das Boot fährt verdeckt mit dem echten Strom. Passierte Tonnen meldet der Ausguck. Am Ziel (oder bei „Törn beenden“) zeigt die Nachbesprechung, wo du wirklich warst.')));
   }
 
@@ -520,7 +521,7 @@ export class Toern {
     if (!T || T.over) return;
     const P = this.h.proj;
     const head = norm((T.mgk ?? 0) + devCurve(T.mgk ?? 0) + variationIn(this.h.meta, this.year));
-    if (T.night) return this.nightLookout(head);
+    if (T.night) { this.pano.open(T.pos, head); return this.nightLookout(head); }
     this.pano.open(T.pos, head);
     const seen = this.h.data.marks.filter((m) => m.type.startsWith('buoy') && markName(m))
       .map((m) => { const p: V = [P.x(m.lon), P.y(m.lat)]; return { m, p, r: rhumb(P, T.pos[0], T.pos[1], p[0], p[1]) }; })
@@ -542,7 +543,7 @@ export class Toern {
     const vis = this.h.data.marks.filter((m) => m.light).map((m) => {
       const p: V = [P.x(m.lon), P.y(m.lat)], r = rhumb(P, T.pos[0], T.pos[1], p[0], p[1]);
       return { m, p, r, seen: seenLight(m, r.course, r.nm) };
-    }).filter((x) => x.seen && x.r.nm > 0.05)
+    }).filter((x) => x.seen && x.r.nm > 0.05 && this.pano.sees(T.pos, x.m))
       // auffällige Feuer zuerst: Abstand im Verhältnis zur Tragweite
       .sort((a, b) => a.r.nm / a.seen!.range - b.r.nm / b.seen!.range).slice(0, 6);
     if (!vis.length) { this.addEntry('info', 'Ausguck: kein Feuer in Sicht.'); this.say('Kein Feuer in Sicht.', ''); this.lightRow.replaceChildren(); return; }
@@ -550,7 +551,7 @@ export class Toern {
       const known = [...T.sighted].find(([, m]) => m === x.m);
       const no = known ? known[0] : ++T.lightNo;
       T.sighted.set(no, x.m);
-      return { no, m: x.m, p: x.p, text: x.seen!.text };
+      return { no, m: x.m, p: x.p, text: `Feuer ${x.seen!.text.split(',')[0]}` };
     });
     const rel = (x: (typeof vis)[number]) => { const r = Math.round(adiff(x.r.course, head) / 10) * 10; return r === 0 ? 'recht voraus' : Math.abs(r) === 180 ? 'recht achteraus' : `${Math.abs(r)}° an ${r < 0 ? 'Backbord' : 'Steuerbord'}`; };
     this.addEntry('info', `Ausguck${T.mgk === null ? '' : ` (Bug liegt an MgK ${fmtCourse(T.mgk)})`}: ${vis.map((x, i) => `L${T.lights[i].no} ${T.lights[i].text}, ${rel(x)}`).join(' · ')}`);
@@ -559,7 +560,7 @@ export class Toern {
       b.addEventListener('click', () => this.bearLight(l.no));
       return b;
     }));
-    this.say('Feuer bestimmen: Kennung im Leuchtfeuerverzeichnis (L) und in der Karte suchen. Peilen mit „🔭 L…“.', '');
+    this.say('Im Rundumblick blinken die Feuer im Takt ihrer Kennung: Farbe merken, Wiederkehr mit der Uhr stoppen, im Leuchtfeuerverzeichnis (L) und in der Karte suchen. Peilen mit dem Peilkompass (P) – oder schnell mit „🔭 L…“.', '');
   }
 
   private bearLight(no: number) {
@@ -569,7 +570,7 @@ export class Toern {
     const seen = seenLight(m, r.course, r.nm);
     if (!seen) { this.say(`L${no} ist nicht mehr zu sehen.`, 'warn'); return; }
     const mwP = Math.round(norm(r.course - variationIn(this.h.meta, this.year) + rnd(-1, 1))) % 360;
-    this.addEntry('peil', `Peilung L${no} (${seen.text.split(' – ')[1]}): ${fmtCourse(mwP)} (Handpeilkompass)`, { obj: p, truth: T.pos });
+    this.addEntry('peil', `Peilung L${no} (Feuer ${seen.text.split(',')[0]}): ${fmtCourse(mwP)} (Handpeilkompass)`, { obj: p, truth: T.pos });
     this.say(`L${no} peilt ${fmtCourse(mwP)} missweisend.`, '');
   }
 
@@ -641,7 +642,7 @@ export class Toern {
   }
 
   private draw() {
-    if (this.trip && !this.trip.night) this.pano.update(this.trip.pos, this.trueHead());
+    if (this.trip) this.pano.update(this.trip.pos, this.trueHead());
     const T = this.trip;
     this.layer.replaceChildren();
     if (!T) return;
