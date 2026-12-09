@@ -4,10 +4,14 @@
 import { DepthGrid, K, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Rendered } from './chart';
 import { el } from '../ui/controls';
 
-export interface PlanDef { id: string; title: string; bbox: [number, number, number, number]; scale: number }
+/** rose: Lage der Kompassrose (lon, lat), wo die automatische Wahl (Land) Zeichen verdecken würde */
+export interface PlanDef { id: string; title: string; bbox: [number, number, number, number]; scale: number; rose?: [number, number] }
 
 export const PLANS: PlanDef[] = [
   { id: 'A', title: 'Svendborgsund', bbox: [55.028, 10.548, 55.070, 10.680], scale: 15000 },
+  { id: 'B', title: 'Faaborg', bbox: [55.040, 10.192, 55.100, 10.290], scale: 15000 },
+  { id: 'C', title: 'Rudkøbing Løb', bbox: [54.908, 10.650, 54.985, 10.725], scale: 15000 },
+  { id: 'D', title: 'Marstal', bbox: [54.835, 10.500, 54.880, 10.575], scale: 15000, rose: [10.5636, 54.8693] },
 ];
 
 export interface PlanSheet { def: PlanDef; proj: Projection; chart: Rendered; hl: SVGSVGElement }
@@ -43,7 +47,7 @@ export class PlanView {
       const def = PLANS.find((p) => p.id === id)!;
       const proj = new Projection(def.bbox, def.scale);
       const meta: ChartMeta = {
-        ...this.meta, scale: def.scale, grid: 1, roseCount: 1, roses: undefined, plans: undefined,
+        ...this.meta, scale: def.scale, grid: 1, roseCount: 1, roses: def.rose ? [def.rose] : undefined, plans: undefined,
         title: `Plan ${def.id} – ${def.title}`, subtitle: `Ausschnitt aus der Karte „${this.meta.title}“ in größerem Maßstab`,
       };
       const chart = renderChart({ ...this.data, id: `plan-${def.id}`, bbox: def.bbox }, meta, proj, this.depth);
