@@ -612,6 +612,15 @@ const LESSONS: Lesson[] = [
   },
 ];
 
+/** Themen für die Auswahlliste */
+const GROUPS: [string, string[]][] = [
+  ['Kursbeschickung', ['kurs', 'mw', 'abl', 'kompass', 'karte', 'wind', 'alles']],
+  ['Strom', ['strom', 'vorhalten', 'stromalles']],
+  ['Peilungen und Standort', ['peilung', 'kreuz', 'dreier']],
+  ['Koppeln', ['koppeln', 'gegisst', 'versegelung']],
+  ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
+];
+
 // ── Prüfen ─────────────────────────────────────────────────────────────
 type State = 'ok' | 'follow' | 'wrong' | 'empty';
 interface Res { state: State; msg?: string }
@@ -908,12 +917,16 @@ export class Lessons {
   hide() { this.layer.replaceChildren(); }
 
   private fillSelect() {
-    this.lessonSel.replaceChildren(...LESSONS.map((l, i) => {
+    const groups = new Map<string, HTMLOptGroupElement>();
+    LESSONS.forEach((l, i) => {
+      const g = GROUPS.find(([, ids]) => ids.includes(l.id))?.[0] ?? 'Weitere';
+      if (!groups.has(g)) groups.set(g, el('optgroup', { label: g }));
       const n = this.progress[l.id] ?? 0;
       const o = el('option', { value: l.id }, `${i + 1} · ${l.title}${n ? `  ✓${n > 1 ? ` ${n}` : ''}` : ''}`);
       if (l === this.L) o.selected = true;
-      return o;
-    }));
+      groups.get(g)!.append(o);
+    });
+    this.lessonSel.replaceChildren(...groups.values());
   }
 
   private open(L: Lesson) {
