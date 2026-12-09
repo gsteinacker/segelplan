@@ -339,22 +339,25 @@ function pickAt(cx: number, cy: number) {
 // ── Kopfleiste ─────────────────────────────────────────────────────────
 const topbar = document.getElementById('topbar')!;
 const naviTool = el('span', { class: 'tb-navitool' }, '');
-// Karte und Messen in der Kopfleiste; Bleistift und Radierer liegen im Navischapp
-const modeSeg = segmented<Mode>([['hand', '✋ Karte'], ['messen', '📏 Messen']], st.mode, (m) => setMode(m), 'viewbar');
+// Alle Werkzeuge liegen im Navischapp; ohne Werkzeug verschiebt ein Ziehen die Karte (H, Esc)
 const penToggle = toggle('✏️ Bleistift', false, (v) => setMode(v ? 'bleistift' : 'hand'), 'Bleistift (B): an einer Dreieckskante ansetzen – der Strich klebt an der Kante');
 const eraserToggle = toggle('⌫ Radierer', false, (v) => setMode(v ? 'radierer' : 'hand'), 'Radierer (R): über Linien wischen');
 // „Alles radieren“ gehört zum Radierer: nur sichtbar, solange er gewählt ist
 const clearBtn = el('button', { type: 'button', class: 'chip clear-all', title: 'Alle Bleistiftlinien auf einmal radieren', hidden: '' }, '🧽 Alles radieren');
 clearBtn.addEventListener('click', () => bench.clear());
+// Strecke abschreiten gehört zum Zirkel: nur sichtbar, solange er liegt
+const measureToggle = toggle('📏 Strecke abschreiten', false, (v) => setMode(v ? 'messen' : 'hand'), 'Strecke abschreiten (M): Punkte anklicken – der Zirkel schreitet die Strecke mit seiner Spanne ab; Doppelklick oder Enter beendet sie');
+measureToggle.root.classList.add('tb-sub');
 function setMode(m: Mode) {
   if (st.mode === 'messen' && m !== 'messen') measure.finish();
-  st.mode = m; modeSeg.set(m); viewport.dataset.mode = m;
-  penToggle.set(m === 'bleistift'); eraserToggle.set(m === 'radierer');
+  st.mode = m; viewport.dataset.mode = m;
+  penToggle.set(m === 'bleistift'); eraserToggle.set(m === 'radierer'); measureToggle.set(m === 'messen');
   clearBtn.hidden = m !== 'radierer';
-  naviTool.textContent = m === 'bleistift' ? '✏️' : m === 'radierer' ? '⌫' : '';
+  naviTool.textContent = m === 'bleistift' ? '✏️' : m === 'radierer' ? '⌫' : m === 'messen' ? '📏' : '';
   measure.panel.hidden = m !== 'messen';
   void measure.setActive(m === 'messen');
   if (m === 'messen' && !bench.dividers.visible) bringDividers(true);
+  measureToggle.root.hidden = !bench.dividers.visible;
 }
 document.getElementById('app')!.append(measure.panel);
 document.getElementById('app')!.append(lessons.panel, toern.panel, toern.pano.root);
@@ -376,9 +379,12 @@ function bringDividers(on: boolean) {
   bench.dividers.visible = on;
   if (on) bench.dividers.place(cx - 15, cy, cx + 15, cy); else bench.dividers.update();
   divToggle.set(on); scheduleReadouts();
+  // ohne Zirkel kein Abschreiten
+  if (!on && st.mode === 'messen') setMode('hand');
+  measureToggle.root.hidden = !on;
 }
 const kursToggle = toggle('📐 Kursdreieck', true, bringKurs, 'Kursdreieck holen/weglegen (D). Ziehen verschiebt parallel, an den geriffelten Enden drehen (Umschalt: fein). Die Spitze zeigt immer nach unten.');
-const divToggle = toggle('⟑ Zirkel', true, bringDividers, 'Stechzirkel (Z): Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne feststellen/lösen – dann trägt man den Zirkel an einer Spitze, an der Breitenskala legt er sich auf eine volle Minute. Knopf am oberen Ende = um die rot markierte Spitze drehen (Spanne bleibt; Klick auf eine Spitze macht sie zum Drehpunkt). Zum Abschreiten einer Strecke: „Messen“ (M).');
+const divToggle = toggle('⟑ Zirkel', true, bringDividers, 'Stechzirkel (Z): Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne feststellen/lösen – dann trägt man den Zirkel an einer Spitze, an der Breitenskala legt er sich auf eine volle Minute. Knopf am oberen Ende = um die rot markierte Spitze drehen (Spanne bleibt; Klick auf eine Spitze macht sie zum Drehpunkt). Zum Abschreiten einer Strecke darunter „Strecke abschreiten“ (M).');
 // Hinweis (z. B. warum das Kursdreieck mit der Spitze nach unten liegt)
 const hintEl = document.getElementById('hint')!;
 let hintTimer = 0;
@@ -425,8 +431,8 @@ const menuKey = (b: HTMLElement, key: string) => { b.append(el('kbd', {}, key));
 const toernTools = el('div', { class: 'tb-menu-group' }, el('div', { class: 'tb-menu-head' }, 'Im Törn'), menuKey(binosToggle.root, 'G'), menuKey(compToggle.root, 'P'));
 const naviMenu = el('div', { class: 'panel tb-menu', hidden: '', role: 'menu' },
   menuKey(penToggle.root, 'B'), menuKey(eraserToggle.root, 'R'), clearBtn,
-  el('div', { class: 'tb-menu-group' }, menuKey(kursToggle.root, 'D'), menuKey(divToggle.root, 'Z'), menuKey(helperToggle.root, 'A')), toernTools);
-const naviBtn = el('button', { type: 'button', class: 'chip', title: 'Navischapp: Bleistift, Radierer, Kursdreieck, Zirkel, Ablesehilfe – im Törn auch Fernglas und Peilkompass. Bleibt offen, bis man daneben klickt.', 'aria-haspopup': 'menu' }, '🧰 Navischapp ', naviTool, ' ▾');
+  el('div', { class: 'tb-menu-group' }, menuKey(kursToggle.root, 'D'), menuKey(divToggle.root, 'Z'), menuKey(measureToggle.root, 'M'), menuKey(helperToggle.root, 'A')), toernTools);
+const naviBtn = el('button', { type: 'button', class: 'chip', title: 'Navischapp: Bleistift, Radierer, Kursdreieck, Zirkel mit Strecke abschreiten, Ablesehilfe – im Törn auch Fernglas und Peilkompass. Bleibt offen, bis man daneben klickt.', 'aria-haspopup': 'menu' }, '🧰 Navischapp ', naviTool, ' ▾');
 function setNaviMenu(open: boolean) {
   naviMenu.hidden = !open; naviBtn.classList.toggle('on', open); naviBtn.setAttribute('aria-expanded', String(open));
   if (!open) return;
@@ -463,9 +469,9 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
   'Ablesehilfe: Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz',
   'Zirkel: Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk (F) = Spanne fest – dann an einer Spitze tragen; Knopf oben = um die rot markierte Spitze drehen',
   'Breitenskala: eine Spitze über das Skalenband am linken oder rechten Rand ziehen – sie rastet auf 0,1′ ein, nahe einer vollen Minute auf diese',
-  'Messen (M): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
+  'Strecke abschreiten (M, im Navischapp unter dem Zirkel): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
   'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Weiter innen gegriffen lässt sich das Dreieck auch mit dem Bleistift verschieben und drehen. Radierer: über Linien wischen, daneben „Alles radieren“',
-  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Messen · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · G Fernglas · P Peilkompass (im Törn) · 0 ganze Karte · +/− Zoom',
+  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Strecke abschreiten · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · G Fernglas · P Peilkompass (im Törn) · 0 ganze Karte · +/− Zoom',
   'Klick: alle Tasten auf der Hilfeseite (neuer Tab)',
   'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis · Klick auf Tonne, Bake, Landmarke, Fels: Karte 1 (INT 1)',
 ].join('\n') }, '?');
@@ -473,7 +479,6 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
   el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root),
-  el('div', { class: 'tb-mode' }, modeSeg.root),
   el('div', { class: 'tb-tools' }, naviBtn, shelfToggle.root),
   el('div', { class: 'grow' }), dayNightBox, helpBtn,
 );

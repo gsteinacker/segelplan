@@ -54,10 +54,10 @@ export class Measure {
     newBtn.addEventListener('click', () => this.finish());
     const clearBtn = el('button', { type: 'button', class: 'chip' }, 'Alle löschen');
     clearBtn.addEventListener('click', () => { this.routes = []; this.cur = null; this.nextNo = 1; this.render(); });
-    const closeBtn = el('button', { type: 'button', class: 'm-close', title: 'Messen beenden (Esc) – der Zirkel bleibt frei benutzbar' }, '×');
+    const closeBtn = el('button', { type: 'button', class: 'm-close', title: 'Abschreiten beenden (Esc) – der Zirkel bleibt frei benutzbar' }, '×');
     closeBtn.addEventListener('click', () => onClose?.());
     this.panel = el('div', { class: 'panel measure-panel' },
-      el('div', { class: 'm-title' }, el('span', {}, 'Messen mit dem Zirkel'), closeBtn),
+      el('div', { class: 'm-title' }, el('span', {}, 'Strecke abschreiten mit dem Zirkel'), closeBtn),
       el('div', { class: 'm-row' }, el('span', {}, 'Zirkelspanne '), this.spanOut, spanBtns),
       el('p', { class: 'm-help' }, 'Klick: Startpunkt, weitere Klicks: nächste Punkte – der Zirkel schreitet die Strecke ab. Doppelklick oder Enter beendet die Strecke, der nächste Klick beginnt eine neue. Die Spanne lässt sich auch an den Zirkelspitzen einstellen, z. B. an der Breitenskala. Der letzte Schritt geht über das Ziel hinaus; das Reststück wird am Kartenrand abgegriffen.'),
       this.list,
