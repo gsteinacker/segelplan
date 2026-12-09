@@ -14,13 +14,18 @@ type V = [number, number];
 
 /** Häfen des Reviers; angesteuert wird jeweils eine Tonne vor der Einfahrt */
 const HARBOURS = [
-  { name: 'Faaborg', lat: 55.092, lon: 10.241 },
+  { name: 'Faaborg', lat: 55.092, lon: 10.241, near: 1.5 },
   { name: 'Marstal', lat: 54.857, lon: 10.522 },
   { name: 'Ærøskøbing', lat: 54.892, lon: 10.414 },
   { name: 'Søby', lat: 54.943, lon: 10.259 },
-  // Svendborg und Rudkøbing nur durch sehr enge Rinnen – dafür ist das Tiefenraster zu grob
-];
-/** Raster für die Wegsuche: befahrbar ab einer Mindest-Kartentiefe und mit rund 60 m Abstand zum Flachen (enge Rinnen wie bei Sisserodde) */
+  // hinter Sund, Løb oder schmaler Rinne: Ansteuerungspunkt nah am Hafen, auch wenn ringsum nur eine schmale Rinne ist
+  { name: 'Svendborg', lat: 55.059, lon: 10.613, near: 1.5 },
+  { name: 'Rudkøbing', lat: 54.937, lon: 10.706, near: 1.5 },
+] as { name: string; lat: number; lon: number; near?: number }[];   // near: Ansteuerungspunkt höchstens so viele sm vor dem Hafen; Rinnen bis zum Dreifachen
+/** Raster für die Wegsuche: befahrbar ab einer Mindest-Kartentiefe mit rund 120 m Abstand zum Flachen.
+ *  Engere Rinnen nur dicht an Start und Ziel – bei Häfen hinter schmalen Rinnen (Faaborg, Svendborg, Rudkøbing) im Umkreis `near`,
+ *  dort kosten sie das Fünffache, damit der Weg sie meidet, wo es geht. */
+const NARROW_COST = 5;
 const CELL = 1.0;
 class Router {
   readonly nx: number; readonly ny: number; private ok: Uint8Array; private raw: Uint8Array;
@@ -33,14 +38,15 @@ class Router {
     this.ok = this.raw.slice();
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       if (!this.raw[j * nx + i]) continue;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+        if (di * di + dj * dj > 4) continue;
         const ii = i + di, jj = j + dj;
         if (ii < 0 || jj < 0 || ii >= nx || jj >= ny || !this.raw[jj * nx + ii]) this.ok[j * nx + i] = 0;
       }
     }
   }
-  /** kürzester sicherer Weg (A*), vereinfacht; null, wenn es keinen gibt */
-  path(a: V, z: V): V[] | null {
+  /** kürzester sicherer Weg (A*), vereinfacht; null, wenn es keinen gibt. ra, rz: Umkreis (mm) um Start und Ziel, in dem enge Rinnen erlaubt sind */
+  path(a: V, z: V, ra = 6 * CELL, rz = 6 * CELL): V[] | null {
     const { nx, ny } = this, cell = (q: V) => Math.min(ny - 1, Math.max(0, Math.floor(q[1] / CELL))) * nx + Math.min(nx - 1, Math.max(0, Math.floor(q[0] / CELL)));
     const A = cell(a), Z = cell(z), zi = Z % nx, zj = (Z / nx) | 0, ai = A % nx, aj = (A / nx) | 0;
     const N = nx * ny, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
@@ -73,12 +79,12 @@ class Router {
         if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
         const k = jj * nx + ii;
         if (done[k]) continue;
+        if (!this.raw[k]) continue;
         if (!this.ok[k]) {
-          if (!this.raw[k]) continue;
-          const ea = (ii - ai) * (ii - ai) + (jj - aj) * (jj - aj), ez = (ii - zi) * (ii - zi) + (jj - zj) * (jj - zj);
-          if (ea >= 36 && ez >= 36) continue;
+          const ea = Math.hypot(ii - ai, jj - aj) * CELL, ez = Math.hypot(ii - zi, jj - zj) * CELL;
+          if (ea >= ra && ez >= rz) continue;
         }
-        const ng = g[c] + (di && dj ? SQ2 : 1);
+        const ng = g[c] + (di && dj ? SQ2 : 1) * (this.ok[k] ? 1 : NARROW_COST);
         if (ng < g[k]) { g[k] = ng; from[k] = c; push(ng + hdist(ii, jj), k); }
       }
     }
@@ -86,8 +92,10 @@ class Router {
     const pts: V[] = [];
     for (let c = Z; c >= 0; c = from[c]) pts.push([(c % nx + 0.5) * CELL, (((c / nx) | 0) + 0.5) * CELL]);
     pts.reverse(); pts[0] = a; pts[pts.length - 1] = z;
-    // vereinfachen: Punkte weglassen, solange die Gerade sicher bleibt
-    const clear = (p: V, q: V) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (CELL / 2)); for (let i = 1; i < n; i++) { const x: V = [p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n]; const k = cell(x); if (!(this.ok[k] || this.raw[k] && (Math.hypot(x[0] - a[0], x[1] - a[1]) < 9 || Math.hypot(x[0] - z[0], x[1] - z[1]) < 9))) return false; } return true; };
+    // vereinfachen: Punkte weglassen, solange die Gerade sicher bleibt – in engen Rinnen nur auf dem gefundenen Weg und dicht daneben
+    const corridor = new Set<number>();
+    for (let c = Z; c >= 0; c = from[c]) if (!this.ok[c]) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) corridor.add(c + dj * nx + di);
+    const clear = (p: V, q: V) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (CELL / 2)); for (let i = 1; i < n; i++) { const x: V = [p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n]; const k = cell(x); if (!(this.ok[k] || this.raw[k] && corridor.has(k))) return false; } return true; };
     const out: V[] = [pts[0]];
     let i = 0;
     while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !clear(pts[i], pts[j])) j--; out.push(pts[j]); i = j; }
@@ -276,11 +284,12 @@ export class Toern {
     this.approaches = HARBOURS.flatMap((hb) => {
       const hp: V = [P.x(hb.lon), P.y(hb.lat)], mm = P.mmPerNm(hp[1]);
       const deep = (q: V) => D.at(P.lon(q[0]), P.lat(q[1]));
-      for (let r = 0.3; r <= 3; r += 0.1) for (let a = 0; a < 360; a += 10) {
+      // erst freies Wasser (5 m, 3,5 m im Umkreis von 0,2 sm), sonst in der Rinne (4 m, 3,5 m im Umkreis von 0,05 sm)
+      for (const [d0, ring] of [[5, [0.1, 0.2]], [4, [0.03, 0.05]]] as const) for (let r = 0.3; r <= (hb.near ?? 3); r += 0.1) for (let a = 0; a < 360; a += 10) {
         const q: V = [hp[0] + Math.sin((a * Math.PI) / 180) * r * mm, hp[1] - Math.cos((a * Math.PI) / 180) * r * mm];
-        if (!(deep(q) >= 5)) continue;
+        if (!(deep(q) >= d0)) continue;
         let clear = true;
-        for (const rr of [0.1, 0.2]) for (let b = 0; b < 360 && clear; b += 30) if (!(deep([q[0] + Math.sin((b * Math.PI) / 180) * rr * mm, q[1] - Math.cos((b * Math.PI) / 180) * rr * mm]) >= 3.5)) clear = false;
+        for (const rr of ring) for (let b = 0; b < 360 && clear; b += 30) if (!(deep([q[0] + Math.sin((b * Math.PI) / 180) * rr * mm, q[1] - Math.cos((b * Math.PI) / 180) * rr * mm]) >= 3.5)) clear = false;
         if (clear) return [{ p: q, name: `Ansteuerungspunkt ${hb.name} (${fmtLat(P.lat(q[1]))}, ${fmtLon(P.lon(q[0]))})`, harbour: hb.name }];
       }
       return [];
@@ -302,7 +311,8 @@ export class Toern {
       const pairs = ap.flatMap((a) => ap.filter((b) => b !== a).map((b) => ({ a, b }))).sort(() => Math.random() - 0.5);
       for (const { a, b } of pairs) {
         const key = `${a.harbour}>${b.harbour}@${minDepth}`;
-        if (!this.routes.has(key)) this.routes.set(key, R.path(a.p, b.p));
+        const near = (h: string) => { const n = HARBOURS.find((x) => x.name === h)?.near; return n ? n * 3 * P.mmPerNm(a.p[1]) : undefined; };
+        if (!this.routes.has(key)) this.routes.set(key, R.path(a.p, b.p, near(a.harbour), near(b.harbour)));
         const r = this.routes.get(key);
         if (r && len(r) >= 5 && len(r) <= 21) { chosen = { a, b, route: r, minDepth }; break; }
       }
