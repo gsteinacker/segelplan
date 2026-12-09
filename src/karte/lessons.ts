@@ -639,9 +639,6 @@ const LESSONS: Lesson[] = [
   },
 ];
 
-/** so viele Aufgaben in Folge ohne Fehler, dann „sitzt“ eine Lektion */
-const MASTER = 3;
-
 /** Themen für die Auswahlliste */
 const GROUPS: [string, string[]][] = [
   ['Kursbeschickung', ['kurs', 'mw', 'abl', 'kompass', 'karte', 'wind', 'alles']],
@@ -891,15 +888,9 @@ export class Lessons {
   private intro = el('details', { class: 'l-intro' });
   private solution = el('div', { class: 'l-solution' });
   private progress: Record<string, number>;
-  /** Übungsreihe je Lektion: Aufgaben in Folge ohne Fehlversuch und ohne Lösung */
-  private streak: Record<string, number>;
-  /** Aufgabe hatte einen Fehlversuch, wurde aufgelöst oder wiederholt – zählt nicht für die Reihe */
-  private tainted = false;
-  /** Lektionen, deren Reihe einmal voll war – bleibt, auch wenn später ein Fehler passiert */
-  private mastered: Record<string, boolean>;
+  /** diese Aufgabe ist schon als gelöst gezählt */
   private counted = false;
   private recent: V[] = [];
-  private streakEl = el('div', { class: 'l-streak' });
   private pairs: { a: Mark; b: Mark }[] | null = null;
   private ctx: Ctx;
   private lessonSel: HTMLSelectElement;
@@ -913,8 +904,6 @@ export class Lessons {
   constructor(private h: LessonHost) {
     this.layer = spriteSvg('task', h.sheet.x0, h.sheet.y0, h.sheet.w, h.sheet.h);
     this.progress = JSON.parse(localStorage.getItem('karte.lektionen') ?? '{}');
-    this.streak = JSON.parse(localStorage.getItem('karte.reihe') ?? '{}');
-    this.mastered = JSON.parse(localStorage.getItem('karte.sitzt') ?? '{}');
     const now = new Date();
     this.ctx = {
       meta: h.meta, year: now.getFullYear(),
@@ -938,7 +927,7 @@ export class Lessons {
     this.devBtn = btn('📚 Ablenkungstabelle', 'chip', () => h.openBook('abl'), 'aus dem Bücherschapp holen');
     this.panel = el('div', { class: 'panel lesson-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
-      this.lessonSel, this.streakEl, this.body, this.summary,
+      this.lessonSel, this.body, this.summary,
       el('div', { class: 'm-row l-actions' },
         btn('Prüfen', 'chip primary', () => this.check(), 'Enter'),
         btn('Lösung', 'chip', () => this.solve()),
@@ -964,7 +953,7 @@ export class Lessons {
       const g = GROUPS.find(([, ids]) => ids.includes(l.id))?.[0] ?? 'Weitere';
       if (!groups.has(g)) groups.set(g, el('optgroup', { label: g }));
       const n = this.progress[l.id] ?? 0;
-      const o = el('option', { value: l.id }, `${i + 1} · ${l.title}${this.mastered[l.id] ? '  ★' : n ? `  ✓${n > 1 ? ` ${n}` : ''}` : ''}`);
+      const o = el('option', { value: l.id }, `${i + 1} · ${l.title}${n ? `  ✓${n > 1 ? ` ${n}` : ''}` : ''}`);
       if (l === this.L) o.selected = true;
       groups.get(g)!.append(o);
     });
@@ -992,19 +981,12 @@ export class Lessons {
     for (let i = 0; i < 40; i++) { this.T = this.L.make(this.ctx); if (wet(this.T.fix) && (i >= 25 || fresh(anchor(this.T)))) break; }
     const a = anchor(this.T!);
     if (a) this.recent = [a, ...this.recent].slice(0, 3);
-    this.tainted = false; this.counted = false;
+    this.counted = false;
     this.renderTask();
   }
-  /** dieselbe Aufgabe noch einmal, Felder leer – zählt nicht mehr für die Übungsreihe */
-  private retry() { if (this.T) { this.tainted = true; this.renderTask(); } }
+  /** dieselbe Aufgabe noch einmal, Felder leer */
+  private retry() { if (this.T) this.renderTask(); }
 
-  private renderStreak() {
-    const n = this.streak[this.L.id] ?? 0, dots = Array.from({ length: MASTER }, (_, i) => (i < n ? '●' : '○')).join(' ');
-    this.streakEl.replaceChildren(el('span', { class: 'l-dots' }, dots), ' ',
-      n >= MASTER ? `sitzt – ${n} Aufgaben in Folge ohne Fehler. Weiter üben oder die nächste Lektion.`
-        : `${this.mastered[this.L.id] ? 'Hat schon einmal gesessen (★). ' : ''}Übungsreihe: ${MASTER} neue Aufgaben in Folge ohne Fehlversuch und ohne Lösung${n ? ` – noch ${MASTER - n}` : ''}.`);
-    this.streakEl.classList.toggle('done', n >= MASTER);
-  }
 
   private renderTask() {
     if (!this.T) return;
@@ -1034,7 +1016,6 @@ export class Lessons {
     this.intro.open = false;
     this.summary.textContent = '';
     this.summary.className = 'l-summary';
-    this.renderStreak();
     this.probeBtn.hidden = !this.L.probe;
     this.drawTask();
     if (this.T.objs) this.h.focus([...this.T.objs.map((o) => o.p), this.T.fix!]);
@@ -1074,26 +1055,15 @@ export class Lessons {
       if (r.state !== 'empty') any = true;
     }
     if (all) {
-      const id = this.L.id;
       if (!this.counted) {
         this.counted = true;
-        this.progress[id] = (this.progress[id] ?? 0) + 1;
-        this.streak[id] = this.tainted ? 0 : (this.streak[id] ?? 0) + 1;
-        if (this.streak[id] >= MASTER) { this.mastered[id] = true; localStorage.setItem('karte.sitzt', JSON.stringify(this.mastered)); }
+        this.progress[this.L.id] = (this.progress[this.L.id] ?? 0) + 1;
         localStorage.setItem('karte.lektionen', JSON.stringify(this.progress));
-        localStorage.setItem('karte.reihe', JSON.stringify(this.streak));
-        this.fillSelect(); this.renderStreak();
+        this.fillSelect();
       }
-      const n = this.streak[id] ?? 0;
-      const nextBtn = el('button', { type: 'button', class: 'chip primary l-next' }, 'Nächste Aufgabe →');
-      nextBtn.addEventListener('click', () => this.next());
-      this.summary.replaceChildren(el('span', {}, this.tainted ? 'Jetzt stimmt alles. Für die Übungsreihe zählt erst wieder eine neue Aufgabe, die auf Anhieb klappt.'
-        : n === MASTER ? `Alles richtig – ${MASTER} in Folge, das sitzt! ★`
-          : `Alles richtig!${this.L.probe ? ' Jetzt die Probefahrt – oder weiter.' : ''}`), ' ', nextBtn);
+      this.summary.textContent = this.L.probe ? 'Alles richtig! Jetzt die Probefahrt – oder eine neue Aufgabe.' : 'Alles richtig!';
       this.summary.className = 'l-summary ok';
-      nextBtn.focus({ preventScroll: true });
     } else if (any) {
-      if ([...this.inputs.keys()].some((k) => res[k]?.state === 'wrong' || res[k]?.state === 'follow')) this.tainted = true;
       this.summary.textContent = 'Noch nicht ganz – die markierten Felder ansehen.';
       this.summary.className = 'l-summary';
     }
@@ -1103,7 +1073,6 @@ export class Lessons {
   private solve() {
     const T = this.T;
     if (!T) return;
-    if (!this.counted) this.tainted = true;
     const L = this.L;
     const schema = el('div', { class: 'l-sol-schema' });
     const keys = T.objs ? (L.rows.includes('MgP') ? (['MgP', 'Abl', 'mwP', 'Mw', 'rwP'] as Key[]) : [])
