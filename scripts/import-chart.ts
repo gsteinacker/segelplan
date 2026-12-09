@@ -338,6 +338,55 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
     }
     grid.set(next); if (!open) break;
   }
+  // Tonnenstriche: Das Modell (Zellen um 70 × 115 m) verschmiert schmale Rinnen neben Landspitzen zu Flachs.
+  // Zwischen benachbarten Tonnenpaaren (Backbord/Steuerbord gegenüber) wird die Rinne darum auf die Tiefe gebracht,
+  // die der Tonnenstrich dort sonst hat (oberes Viertel der Tiefen auf der Mittellinie, 2–6 m). Nur vertiefen, nie Land.
+  {
+    const cellLon = (depthRaw.e - depthRaw.w) / (nx - 1), cellLat = (depthRaw.n - depthRaw.s) / (ny - 1);
+    const dAt = (lon: number, lat: number) => {
+      const fx = (lon - depthRaw.w) / cellLon, fy = (lat - depthRaw.s) / cellLat;
+      const i = Math.max(0, Math.min(nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(ny - 2, Math.floor(fy))), tx = fx - i, ty = fy - j;
+      return (grid[j * nx + i] * (1 - tx) + grid[j * nx + i + 1] * tx) * (1 - ty) + (grid[(j + 1) * nx + i] * (1 - tx) + grid[(j + 1) * nx + i + 1] * tx) * ty;
+    };
+    const onLand = (q: P) => land.some((poly) => inside(poly, q[0], q[1]));
+    const lat = marks.filter((m) => m.type === 'buoy_lateral' && (m.cat === 'port' || m.cat === 'starboard')).map((m) => ({ m, q: xy(m) }));
+    const port = lat.filter((x) => x.m.cat === 'port'), stb = lat.filter((x) => x.m.cat === 'starboard');
+    const gates: { q: P; hw: number }[] = [];
+    const seen = new Set<string>();
+    for (const [A, B] of [[port, stb], [stb, port]] as const) for (const a of A) {
+      let best: (typeof lat)[number] | null = null, bd = 450;
+      for (const b of B) { const dd = Math.hypot(a.q[0] - b.q[0], a.q[1] - b.q[1]); if (dd < bd) { bd = dd; best = b; } }
+      if (!best) continue;
+      const k = [lat.indexOf(a), lat.indexOf(best)].sort().join();
+      if (seen.has(k)) continue; seen.add(k);
+      gates.push({ q: [(a.q[0] + best.q[0]) / 2, (a.q[1] + best.q[1]) / 2], hw: bd / 2 });
+    }
+    // jedes Paar nur mit seinen zwei nächsten Nachbarn verbinden – so entsteht der Strich, keine Querverbindungen
+    const gd = (a: number, b: number) => Math.hypot(gates[a].q[0] - gates[b].q[0], gates[a].q[1] - gates[b].q[1]);
+    const near = gates.map((_, a) => gates.map((__, b) => b).filter((b) => b !== a).sort((x, y) => gd(a, x) - gd(a, y)).slice(0, 2));
+    let segs = 0, cells = 0;
+    for (let a = 0; a < gates.length; a++) for (let b = a + 1; b < gates.length; b++) {
+      if (!near[a].includes(b) && !near[b].includes(a)) continue;
+      const A = gates[a].q, B = gates[b].q, L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      if (L < 20 || L > 1300) continue;
+      const pts: P[] = []; for (let k = 0; k <= 24; k++) pts.push([A[0] + ((B[0] - A[0]) * k) / 24, A[1] + ((B[1] - A[1]) * k) / 24]);
+      if (pts.some(onLand)) continue;
+      const ds = pts.map((q) => { const [lo, la] = ll(q); return dAt(lo, la); }).sort((x, y) => x - y);
+      const floor = Math.max(2, Math.min(6, ds[Math.floor(ds.length * 0.75)]));
+      if (ds[0] >= floor - 0.05) continue;
+      segs++;
+      const hw = Math.max(70, Math.min(90, Math.min(gates[a].hw, gates[b].hw)));
+      const [lo0, la0] = ll([Math.min(A[0], B[0]) - hw, Math.min(A[1], B[1]) - hw]), [lo1, la1] = ll([Math.max(A[0], B[0]) + hw, Math.max(A[1], B[1]) + hw]);
+      for (let j = Math.max(0, Math.floor((la0 - depthRaw.s) / cellLat)); j <= Math.min(ny - 1, Math.ceil((la1 - depthRaw.s) / cellLat)); j++)
+        for (let i = Math.max(0, Math.floor((lo0 - depthRaw.w) / cellLon)); i <= Math.min(nx - 1, Math.ceil((lo1 - depthRaw.w) / cellLon)); i++) {
+          const k = j * nx + i, c = xy({ lon: depthRaw.w + i * cellLon, lat: depthRaw.s + j * cellLat });
+          const ux = B[0] - A[0], uy = B[1] - A[1], tt = Math.max(0, Math.min(1, ((c[0] - A[0]) * ux + (c[1] - A[1]) * uy) / (L * L)));
+          if (Math.hypot(c[0] - A[0] - tt * ux, c[1] - A[1] - tt * uy) > hw || grid[k] >= floor || onLand(c)) continue;
+          grid[k] = floor; cells++;
+        }
+    }
+    console.log(`Tonnenstriche: ${gates.length} Tonnenpaare, ${segs} Abschnitte vertieft (${cells} Zellen)`);
+  }
   // Landhöhen (m, ganze Meter, Wasser 0) – für den Blick vom Boot auf die Küste
   const hm = new Uint8Array(nx * ny);
   for (let k = 0; k < hm.length; k++) { const x = depthRaw.v[k]; hm[k] = Number.isFinite(x) && x > 0 && x < 15000 ? Math.min(255, Math.round(x)) : 0; }

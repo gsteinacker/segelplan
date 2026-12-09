@@ -190,7 +190,7 @@ const f1 = (v: number) => (Math.round(v * 100) / 100).toString();
 // Kartenfarben (angelehnt an Papierseekarten)
 export const COL = {
   paper: '#f7f3e6', land: '#efd998', landLine: '#5e4b26',
-  d2: '#8fc3df', d5: '#b6d8ea', d10: '#d9ebf3', deep: '#f7f3e6',
+  d2: '#8fc3df', d5: '#b6d8ea', d10: '#d9ebf3', deep: '#ffffff',
   contour: '#4e7fa0', ink: '#1b1b1b', magenta: '#b0167a', blue: '#1d4f86',
   red: '#d22a1e', green: '#1f8a3a', yellow: '#f2c200', grid: '#8a8a8a',
 };
