@@ -7,6 +7,10 @@
 //   marks   Seezeichen mit Feuer (Kennung, Farbe, Wiederkehr, Höhe, Tragweite, Sektoren)
 //   places  Orts- und Inselnamen
 // Aufruf: npx tsx scripts/import-chart.ts [id …]   (Rohdaten in .cache/chart/)
+// Tiefen: Danmarks Dybdemodel 50 m (Geodatastyrelsen) – nicht frei herunterladbar, sondern nach Anmeldung bei
+// https://dataforsyningen.dk/data/danmarks-dybdemodel („Hent Data“ → ddm_50m.dybde.tiff), abzulegen als
+// .cache/chart/ddm_50m.dybde.tiff. Ohne die Datei bricht der Import ab; nur mit --nur-emodnet entsteht
+// bewusst eine Karte mit den groben EMODnet-Tiefen (~115 × 66 m), z. B. zum Testen.
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
@@ -20,6 +24,7 @@ const CHARTS: Def[] = [
 ];
 const MARGIN = 0.02;
 const DDM_FILE = '.cache/chart/ddm_50m.dybde.tiff';
+const ONLY_EMODNET = process.argv.includes('--nur-emodnet');
 const UA = { 'User-Agent': 'segelplan-chart-import' };
 
 async function fetchOsm(d: Def): Promise<any> {
@@ -398,7 +403,7 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
   };
   // Danmarks Dybdemodel (50 m), wo vorhanden: feineres Raster; EMODnet nur noch als Lückenfüller und für Landhöhen
   let hmGrid = hmRaw, ddmUsed = false;
-  const ddm = readDdm(DDM_FILE);
+  const ddm = ONLY_EMODNET ? null : readDdm(DDM_FILE);
   if (ddm) {
     const nx2 = Math.round(((B.e - B.w) * kx) / 50) + 1, ny2 = Math.round(((B.n - B.s) * ky) / 50) + 1;
     const g2 = new Float32Array(nx2 * ny2), h2 = new Float32Array(nx2 * ny2);
@@ -412,7 +417,10 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
     }
     console.log(`Danmarks Dybdemodel: ${nx2} × ${ny2}, ${Math.round((100 * fromDdm) / (nx2 * ny2))} % der Zellen aus dem DDM`);
     grid = g2; hmGrid = h2; nx = nx2; ny = ny2; ddmUsed = true;
-  } else console.log('Danmarks Dybdemodel fehlt (.cache/chart/ddm_50m.dybde.tiff) – nur EMODnet');
+  } else if (ONLY_EMODNET) console.log('Tiefen nur aus EMODnet (--nur-emodnet): grob, nicht zum Einchecken gedacht');
+  else throw new Error(`Danmarks Dybdemodel fehlt: ${DDM_FILE}.\n`
+    + 'Nach Anmeldung herunterladen: https://dataforsyningen.dk/data/danmarks-dybdemodel → „Hent Data“ → ddm_50m.dybde.tiff,\n'
+    + `und als ${DDM_FILE} ablegen. Bewusst ohne (grobe Tiefen): --nur-emodnet`);
   // Landhöhen (m, ganze Meter, Wasser 0) – für den Blick vom Boot auf die Küste
   const hm = new Uint8Array(nx * ny);
   for (let k = 0; k < hm.length; k++) hm[k] = Math.min(255, Math.round(hmGrid[k]));
@@ -432,7 +440,7 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw) {
   };
 }
 
-const want = process.argv.slice(2);
+const want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 mkdirSync('src/karte/charts', { recursive: true });
 for (const d of CHARTS) {
   if (want.length && !want.includes(d.id)) continue;
