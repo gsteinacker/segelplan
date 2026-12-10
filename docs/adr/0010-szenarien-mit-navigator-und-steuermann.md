@@ -111,3 +111,14 @@ Dänischen Südsee. Gezeiten-Ereignisse und Entscheidungen zum Ausweichhafen fol
   Fahrkern ist das eine dritte Steuerart (`steer.line`): Der Kurs über Grund wird auf der Linie gehalten, gegen den
   wahren Strom vorgehalten und mit der Abdrift beschickt – wer die Tonnen sieht, korrigiert laufend. Im Nebel geht
   das nicht: Der Steuermann verlangt einen Kompasskurs, und die Nachbesprechung wertet die Strecke als Planungsfehler.
+
+## Nachtrag: ETA
+
+- Das Schema geht nach dem MgK weiter: FüG (aus dem Stromdreieck), Fahrzeit = Distanz ÷ FüG, ETA = ETA davor
+  (bzw. Abfahrt) + Fahrzeit. Geprüft wird gegen die eigenen Werte; ist eine ETA falsch, wird die nächste nicht
+  davon aus geprüft. 🧮 rechnet die Fahrzeit mit der 6-Minuten-Regel vor; das zählt nicht als Hilfe, an Bord rechnet
+  man auch mit Rechenscheibe oder Taschenrechner.
+- Unterwegs vergleicht der Steuermann am Wegpunkt (nach Logge) die Uhr mit der ETA. Die Nachbesprechung stellt
+  jeder ETA die wahre Ankunft gegenüber. Weicht beides ab, setzt der Strom anders als vorhergesagt – die Logge misst
+  durchs Wasser.
+- Pfeilspitzen der Vektoren stehen am Ende der Linie (Skizze und Lösungszeichnungen der Aufgaben).

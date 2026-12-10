@@ -6,7 +6,7 @@
 import { fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type DepthGrid, type Mark, type Projection } from '../chart';
 import { spriteSvg } from '../tools';
 import { el } from '../../ui/controls';
-import { ablAt, ablSet, adiff, fmtCourse, fmtKn, fmtNm, fmtTime, holdAgainst, mwFor, norm, parseCourse, parseNm, parseSigned, variationIn, windName } from '../course';
+import { ablAt, ablSet, adiff, fmtCourse, fmtKn, fmtNm, fmtTime, holdAgainst, mwFor, norm, parseCourse, parseKn, parseNm, parseSigned, parseTime, variationIn, windName } from '../course';
 import { markName, peilName, posSymbol, POS_COLOUR, type Sym } from '../lessons';
 import { Panorama } from '../panorama';
 import { revier } from '../reviere';
@@ -35,7 +35,7 @@ interface Leg { rwk: string; dist: string; mgk: string; sch: Partial<Record<SchK
   /** Hilfen, die der Navigator im Schema aufgerufen hat */
   help: Set<'KdW' | 'BW'> }
 /** Beschickungsschema von der Karte zum Kompass (KüG ist der Kurs der Strecke, MgK die Spalte MgK) */
-type SchKey = 'KdW' | 'BW' | 'rwK' | 'Mw' | 'mwK' | 'Abl';
+type SchKey = 'KdW' | 'BW' | 'rwK' | 'Mw' | 'mwK' | 'Abl' | 'FueG' | 'Zeit' | 'ETA';
 const SCHEMA: { k: SchKey | 'KueG' | 'MgK'; label: string; hint: string; signed?: boolean }[] = [
   { k: 'KueG', label: 'KüG', hint: 'Kurs der Strecke aus der Karte' },
   { k: 'KdW', label: 'KdW', hint: 'Stromdreieck: Strom vorhalten' },
@@ -45,7 +45,22 @@ const SCHEMA: { k: SchKey | 'KueG' | 'MgK'; label: string; hint: string; signed?
   { k: 'mwK', label: 'mwK', hint: '= rwK − Mw' },
   { k: 'Abl', label: 'Abl', hint: 'Ablenkungstabelle (E +, W −)', signed: true },
   { k: 'MgK', label: 'MgK', hint: '= mwK − Abl → Steuermann' },
+  { k: 'FueG', label: 'FüG', hint: 'Fahrt über Grund (Stromdreieck: A bis B)' },
+  { k: 'Zeit', label: 'Zeit', hint: 'Fahrzeit = Distanz ÷ FüG' },
+  { k: 'ETA', label: 'ETA', hint: 'Ankunft = Abfahrt bzw. ETA davor + Zeit' },
 ];
+const PLACEHOLDER: Partial<Record<SchKey, string>> = { FueG: '0,0', Zeit: '0:00', ETA: '00:00' };
+/** Fahrzeit lesen: „120“ (min), „2:05“, „2 h 5“, „2h05“ → Minuten */
+function parseDauer(x: string): number | null {
+  const t = x.trim().replace(/\s*min$/i, '');
+  let m = t.match(/^(\d+)\s*(?:h|:|\s)\s*(\d{1,2})$/);
+  if (m) return +m[1] * 60 + +m[2];
+  m = t.match(/^(\d+)\s*h$/);
+  if (m) return +m[1] * 60;
+  m = t.match(/^\d+$/);
+  return m ? +m[0] : null;
+}
+const fmtDauer = (min: number) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min`;
 type AufgabeArt = 'wegpunkt' | 'kontrolle' | 'abweichung' | 'nebel' | 'flach' | 'alarm' | 'planende';
 /** Was der Steuermann vom Navigator will; die Zeit steht, bis es erledigt ist */
 interface Aufgabe { art: AufgabeArt; t: number; text: string; needOrt: boolean; needKurs: boolean; ortDone: boolean; kursDone: boolean }
@@ -280,12 +295,13 @@ export class Szenario {
         if (r.k === 'KueG') ctl = kueg;
         else if (r.k === 'MgK') ctl = sm;
         else {
-          const x = field(r.signed ? '±0' : '000'), key = r.k;
+          const key = r.k, x = field(PLACEHOLDER[key] ?? (r.signed ? '±0' : '000'));
           x.value = L.sch[key] ?? '';
           x.addEventListener('input', () => { L.sch[key] = x.value; clear(); });
           schIns.push(x); ctl = x;
         }
-        const help = r.k === 'KdW' || r.k === 'BW' ? this.btn('📐', 'sz-help', () => this.openSketch(i, r.k as 'KdW' | 'BW'), r.k === 'KdW' ? 'Stromdreieck auf dem Schmierzettel skizzieren – Hilfe, wird in der Nachbesprechung erwähnt' : 'Abdrift auf dem Schmierzettel skizzieren – Hilfe, wird in der Nachbesprechung erwähnt') : el('span', {});
+        const help = r.k === 'Zeit' ? this.btn('🧮', 'sz-help', () => this.openRechner(i), 'Fahrzeit und ETA rechnen – mit der 6-Minuten-Regel oder dem Rechner')
+          : r.k === 'KdW' || r.k === 'BW' ? this.btn('📐', 'sz-help', () => this.openSketch(i, r.k as 'KdW' | 'BW'), r.k === 'KdW' ? 'Stromdreieck auf dem Schmierzettel skizzieren – Hilfe, wird in der Nachbesprechung erwähnt' : 'Abdrift auf dem Schmierzettel skizzieren – Hilfe, wird in der Nachbesprechung erwähnt') : el('span', {});
         return el('div', { class: 'sz-sch-row' }, el('b', {}, r.label), ctl, el('small', {}, r.hint), help, mark);
       }));
       const row = el('tr', { class: 'sz-sch', hidden: '' }, el('td', { colspan: '5' }, grid));
@@ -373,12 +389,27 @@ export class Szenario {
       else if (!ok.some((v) => Math.abs(v - abl.v) < 0.5)) out.set('Abl', ok.some((v) => Math.abs(v + abl.v) < 0.5) ? 'Vorzeichen verdreht – so steht es in der Tabelle' : 'Wert aus der Ablenkungstabelle beim Kompasskurs ablesen');
       else arith(mgk, norm(mwk - abl.v), 'MgK', 'MgK = mwK − Abl');
     }
+    // Fahrt über Grund, Fahrzeit, ETA
+    const fueg = has('FueG') ? parseKn(L.sch.FueG!) : null, zeit = has('Zeit') ? parseDauer(L.sch.Zeit!) : null, eta = has('ETA') ? parseTime(L.sch.ETA!) : null;
+    if (has('FueG') && fueg === null) out.set('FueG', 'in Knoten, z. B. 5,4');
+    if (has('Zeit') && zeit === null) out.set('Zeit', 'als h:mm oder in Minuten, z. B. 1:20');
+    if (has('ETA') && eta === null) out.set('ETA', 'als Uhrzeit, z. B. 11:35');
+    if (fueg !== null && kueg !== null) {
+      const ha = holdAgainst(kueg, T.fdw, this.f.currentAt(T, a, T.start, false));
+      if (ha && Math.abs(fueg - ha.fueg) > 0.3) out.set('FueG', Math.abs(fueg - T.fdw) < 0.05 ? 'das ist die Fahrt durchs Wasser – über Grund kommt der Strom dazu (A bis B im Stromdreieck)' : 'passt nicht zum Stromdreieck (A bis B)');
+    }
+    const dist = parseNm(L.dist);
+    if (zeit !== null && fueg && dist !== null && Math.abs(zeit - (dist / fueg) * 60) > Math.max(2, zeit * 0.03)) out.set('Zeit', 'nachrechnen: Zeit = Distanz ÷ FüG');
+    if (eta !== null && zeit !== null) {
+      const prev = this.prevEta(i);
+      if (prev !== null && Math.abs(adiffMin(eta, prev + zeit)) > 2) out.set('ETA', `nachrechnen: ${i === 0 ? 'Abfahrt' : 'ETA davor'} ${fmtTime(prev)} + Zeit`);
+    }
     return out;
   }
   /** Hilfe im Schema: Stromdreieck (KdW) oder Abdrift (BW) Schritt für Schritt auf dem Schmierzettel */
   private openSketch(i: number, k: 'KdW' | 'BW') {
     const T = this.T!, L = this.legs[i], kueg = parseCourse(L.rwk);
-    const title = `${k === 'KdW' ? 'Stromdreieck' : 'Abdrift'} – Strecke ${i + 1}`;
+    const title = `📐 ${k === 'KdW' ? 'Stromdreieck' : 'Abdrift'} – Strecke ${i + 1}`;
     if (kueg === null) { this.showSketch(title, null, 'Erst den Kurs der Strecke (KüG) aus der Karte eintragen.'); return; }
     const cur = this.f.currentAt(T, this.wps[i], T.start, false), ha = holdAgainst(kueg, T.fdw, cur);
     L.help.add(k);
@@ -391,7 +422,7 @@ export class Szenario {
     }
   }
   /** Schmierzettel zeigen: Schritt für Schritt aufdecken */
-  private showSketch(title: string, sk: Skizze | null, intro: string) {
+  private showSketch(title: string, sk: Skizze | null, intro: string, extra: HTMLElement[] = []) {
     const text = el('p', { class: 'sz-steptext' });
     let at = 0;
     const show = () => {
@@ -402,12 +433,40 @@ export class Szenario {
     const prev = this.btn('◀ Schritt', 'chip', () => { at--; show(); }), next = this.btn('Schritt ▶', 'chip primary', () => { at++; show(); });
     const all = this.btn('Alles', 'chip', () => { at = sk!.steps.length - 1; show(); });
     this.sketch.replaceChildren(
-      el('div', { class: 'm-title' }, el('span', {}, `📐 ${title}`), this.btn('×', 'm-close', () => { this.sketch.hidden = true; }, 'Schmierzettel weglegen')),
+      el('div', { class: 'm-title' }, el('span', {}, title), this.btn('×', 'm-close', () => { this.sketch.hidden = true; }, 'Schmierzettel weglegen')),
       el('p', { class: 't-howto' }, intro),
       ...(sk ? [el('div', { class: 'sz-paperwrap' }, sk.svg), text, el('div', { class: 'm-row l-actions' }, prev, next, all)] : []),
-      el('p', { class: 't-howto' }, 'Am Kartentisch zeichnet man das Stromdreieck meist direkt in die Karte, am Startpunkt der Strecke, mit Kursdreieck und Zirkel; die Seemeilen nimmt man an der Breitenskala ab. Ist dort kein Platz oder der Maßstab zu klein, nimmt man ein Koppelblatt oder Millimeterpapier mit eigenem Maßstab (z. B. 1 kn = 1 cm) und überträgt nur die Richtung mit dem Kursdreieck in die Karte.'));
+      ...extra,
+      ...(extra.length ? [] : [el('p', { class: 't-howto' }, 'Am Kartentisch zeichnet man das Stromdreieck meist direkt in die Karte, am Startpunkt der Strecke, mit Kursdreieck und Zirkel; die Seemeilen nimmt man an der Breitenskala ab. Ist dort kein Platz oder der Maßstab zu klein, nimmt man ein Koppelblatt oder Millimeterpapier mit eigenem Maßstab (z. B. 1 kn = 1 cm) und überträgt nur die Richtung mit dem Kursdreieck in die Karte.')]));
     this.sketch.hidden = false;
     if (sk) show();
+  }
+
+  /** Abfahrt (erste Strecke) bzw. ETA der Strecke davor; null, wenn die nicht eingetragen ist */
+  private prevEta(i: number): number | null {
+    if (i === 0) return this.T!.start;
+    const p = this.legs[i - 1];
+    // ist die ETA davor schon falsch, wird von ihr aus nicht weiter geprüft – der Folgefehler zählt nicht doppelt
+    return p.sicht || !p.sch.ETA?.trim() || this.checkSchema(i - 1).has('ETA') ? null : parseTime(p.sch.ETA);
+  }
+  /** Rechenhilfe für Fahrzeit und ETA: 6-Minuten-Regel und ein kleiner Rechner (zählt nicht als Hilfe) */
+  private openRechner(i: number) {
+    const L = this.legs[i], prev = this.prevEta(i);
+    const dIn = el('input', { type: 'text', inputmode: 'decimal', class: 't-mgk', placeholder: '0,0' }), vIn = el('input', { type: 'text', inputmode: 'decimal', class: 't-mgk', placeholder: '0,0' });
+    dIn.value = L.dist; vIn.value = L.sch.FueG ?? '';
+    const out = el('div', { class: 'sz-calc' });
+    const calc = () => {
+      const d = parseNm(dIn.value), v = parseKn(vIn.value);
+      if (d === null || !v) { out.replaceChildren(el('p', {}, 'Distanz (sm) und Fahrt über Grund (kn) eintragen.')); return; }
+      const six = v / 10, n = d / six, min = (d / v) * 60, perNm = 60 / v;
+      out.replaceChildren(
+        el('p', {}, el('b', {}, '6-Minuten-Regel: '), `In 6 Minuten – einer Zehntelstunde – legt man ein Zehntel der Fahrt zurück: bei ${kn1(v)} kn also ${fmt2(six)} sm. ${kn1(d)} sm ÷ ${fmt2(six)} sm = ${fmt1(n)} Abschnitte × 6 min = ${Math.round(min)} min.`),
+        el('p', {}, el('b', {}, 'Minuten je Seemeile: '), `60 ÷ ${kn1(v)} ≈ ${fmt1(perNm)} min je sm; × ${kn1(d)} sm ≈ ${Math.round(min)} min.`),
+        el('p', { class: 'sz-result' }, `Fahrzeit ${fmtDauer(min)}${prev !== null ? ` · ETA ${fmtTime(prev)} + ${fmtDauer(min)} = ${fmtTime(prev + min)}` : ''}`));
+    };
+    dIn.addEventListener('input', calc); vIn.addEventListener('input', calc); calc();
+    this.showSketch(`🧮 Fahrzeit und ETA – Strecke ${i + 1}`, null, `Fahrzeit = Distanz ÷ Fahrt über Grund. ${prev !== null ? `${i === 0 ? 'Abfahrt' : 'ETA davor'}: ${fmtTime(prev)}.` : 'Die ETA davor fehlt noch.'} Am Kartentisch rechnet man im Kopf, mit der Fahrtrechenscheibe oder dem Taschenrechner – das zählt nicht als Hilfe.`,
+      [el('div', { class: 't-row' }, el('label', {}, 'Distanz (sm)'), dIn), el('div', { class: 't-row' }, el('label', {}, 'FüG (kn)'), vIn), out]);
   }
 
   /** Prüfzeichen im Schema setzen (✓ für ausgefüllte, richtige Felder) und bei Fehlern aufklappen */
@@ -629,10 +688,13 @@ export class Szenario {
       const d = this.legNm(this.leg);
       if (T.log - this.legLog >= d) {
         const last = this.leg === this.legs.length - 1, next = this.legs[this.leg + 1];
-        if (last) { this.leg++; this.newTask('planende', 'Laut Logge sind wir am Ziel – ich sehe die Ansteuerung aber nicht. Wo stehen wir, und welchen Kurs soll ich steuern?', true, true); }
-        else if (next.sicht && !T.fog) this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}. Bitte Ort bestätigen – danach folge ich auf Sicht dem Tonnenstrich bis ${this.wpName(this.leg + 2)}.`, true, false);
-        else if (next.sicht) this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}. Die nächste Strecke wollten wir auf Sicht fahren – im Nebel sehe ich die Tonnen nicht. Ort bestätigen und einen Kompasskurs bis ${this.wpName(this.leg + 2)}, bitte.`, true, true);
-        else this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}. Bitte Ort bestätigen. Laut Plan geht es weiter mit MgK ${next.mgk || '—'}.`, true, true);
+        // ETA im Plan? Dann vergleicht der Steuermann – Logge und Uhr zeigen, ob der Strom anders setzt als gedacht
+        const eta = parseTime(this.legs[this.leg].sch.ETA ?? ''), dm = eta === null ? 0 : Math.round(adiffMin(T.t, eta));
+        const etaTxt = eta === null ? '' : ` Deine ETA war ${fmtTime(eta)} – ${Math.abs(dm) <= 2 ? 'passt' : `wir sind ${Math.abs(dm)} min ${dm > 0 ? 'später' : 'früher'} dran`}.`;
+        if (last) { this.leg++; this.newTask('planende', `Laut Logge sind wir am Ziel – ich sehe die Ansteuerung aber nicht.${etaTxt} Wo stehen wir, und welchen Kurs soll ich steuern?`, true, true); }
+        else if (next.sicht && !T.fog) this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}.${etaTxt} Bitte Ort bestätigen – danach folge ich auf Sicht dem Tonnenstrich bis ${this.wpName(this.leg + 2)}.`, true, false);
+        else if (next.sicht) this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}.${etaTxt} Die nächste Strecke wollten wir auf Sicht fahren – im Nebel sehe ich die Tonnen nicht. Ort bestätigen und einen Kompasskurs bis ${this.wpName(this.leg + 2)}, bitte.`, true, true);
+        else this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}.${etaTxt} Bitte Ort bestätigen. Laut Plan geht es weiter mit MgK ${next.mgk || '—'}.`, true, true);
         if (!last) this.mgkIn.value = next.sicht ? '' : next.mgk;
         return;
       }
@@ -795,8 +857,11 @@ export class Szenario {
         ? (seen.length ? ` Aufgefallen um ${fmtTime(seen[0].t)} Uhr (Meldung des Steuermanns)${fixed.length ? `, korrigiert um ${fmtTime(fixed[0].t)} Uhr` : ', nicht korrigiert'}.` : ' Unterwegs nicht aufgefallen.')
         : '';
       const help = [...L.help].map((k) => (k === 'KdW' ? 'Stromdreieck' : 'Abdrift'));
+      // ETA gegen die wahre Ankunft (nächster Punkt des Tracks am Wegpunkt, höchstens 0,3 sm daneben)
+      const eta = parseTime(L.sch.ETA ?? ''), at = this.arrival(i + 1);
+      const etaTxt = eta === null ? '' : at === null ? ` ETA ${fmtTime(eta)} – den Wegpunkt nicht erreicht.` : ` ETA ${fmtTime(eta)}, tatsächlich ${fmtTime(at)} (${Math.abs(Math.round(adiffMin(at, eta))) <= 3 ? 'passt' : `${Math.abs(Math.round(adiffMin(at, eta)))} min ${adiffMin(at, eta) > 0 ? 'später' : 'früher'}`}).`;
       const what = L.sicht ? 'auf Sicht im Tonnenstrich' : 'sauber geplant';
-      return el('li', { class: issues.length ? 't-bad' : 't-ok' }, `${issues.length ? '✗' : '✓'} Strecke ${i + 1}: ${issues.length ? issues.join('; ') : what}.${when}${help.length ? ` Mit Hilfe: ${help.join(', ')}.` : ''}`);
+      return el('li', { class: issues.length ? 't-bad' : 't-ok' }, `${issues.length ? '✗' : '✓'} Strecke ${i + 1}: ${issues.length ? issues.join('; ') : what}.${when}${etaTxt}${help.length ? ` Mit Hilfe: ${help.join(', ')}.` : ''}`);
     });
     const taskItems = this.results.map((r) => el('li', { class: r.err <= 0.2 ? 't-ok' : r.err <= 0.5 ? '' : 't-bad' },
       `${fmtTime(r.t)} Uhr, ${r.art === 'frei' ? 'eigener Ort' : ART_TXT[r.art]} (${r.sym === 'ob' ? 'Ob' : r.sym === 'ko' ? 'KO' : 'GO'}): ${fmtNm(r.err)} neben dem wahren Ort`));
@@ -806,6 +871,7 @@ export class Szenario {
     if (this.results.some((r) => r.sym === 'ob' && r.err > 0.3)) tips.push('Ein beobachteter Ort sollte auf wenige Kabellängen stimmen. Peilungen beschickt (+ Mw)? Das richtige Objekt in der Karte erwischt?');
     if (this.results.some((r) => r.sym === 'ko' && r.err > 0.5)) tips.push('Beim Koppeln Strom und Abdrift mitnehmen: vom letzten sicheren Ort den KdW mit der Fahrt durchs Wasser, dann den Strom anhängen.');
     if (this.meldungen.some((m) => m.art === 'abweichung') && !this.korrekturen.length) tips.push('Der Steuermann hat eine Abweichung gemeldet, der Kurs wurde aber nicht geändert. Wer neben der Linie fährt, kommt nicht am Wegpunkt an.');
+    if (!this.legs.some((L) => L.sch.ETA?.trim())) tips.push('Zu jedem Wegpunkt gehört eine ETA: Fahrzeit = Distanz ÷ FüG. Weicht die Ankunft deutlich ab, setzt der Strom anders als vorhergesagt – ein früher Hinweis, noch vor der ersten Peilung.');
     if (this.meldungen.some((m) => m.art === 'wegpunkt')) tips.push('Der Steuermann meldet Wegpunkte nach der Logge. Die Logge misst die Fahrt durchs Wasser – mit Strom von vorn oder achtern ist man noch nicht da oder schon vorbei. Darum den Ort am Wegpunkt bestätigen.');
     return [
       el('div', { class: 'l-head' }, 'Nachbesprechung'),
@@ -825,6 +891,14 @@ export class Szenario {
       el('p', { class: 't-legend' }, 'In der Karte: violett dein Plan (grün gestrichelt: auf Sicht), rot der wahre Track (Punkte zur vollen Stunde), orange deine Orte mit einer Linie zum wahren Ort zur selben Zeit.'),
       el('div', { class: 'm-row l-actions' }, this.btn('Neues Szenario', 'chip primary', () => { this.phase = 'wahl'; this.T = null; this.say(''); this.render(); this.draw(); })),
     ];
+  }
+
+  /** Bordzeit, zu der das Boot dem Wegpunkt n am nächsten kam (höchstens 0,3 sm daneben); null, wenn nie */
+  private arrival(n: number): number | null {
+    const T = this.T!, P = this.h.proj, w = this.wps[n];
+    let best: { d: number; t: number } | null = null;
+    for (const x of T.track) { const d = rhumb(P, x.p[0], x.p[1], w[0], w[1]).nm; if (d <= 0.3 && (!best || d < best.d)) best = { d, t: x.t }; }
+    return best?.t ?? null;
   }
 
   // ── Karte ──
@@ -864,6 +938,11 @@ export class Szenario {
 }
 
 /** Lot von p auf die Strecke a→b: Fußpunkt (auf die Strecke begrenzt) und vorzeichenbehafteter Querabstand (mm, + rechts) */
+const fmt1 = (v: number) => v.toFixed(1).replace('.', ',');
+const fmt2 = (v: number) => v.toFixed(2).replace('.', ',');
+/** Differenz zweier Uhrzeiten in Minuten, über Mitternacht hinweg (−720 … 720) */
+const adiffMin = (a: number, b: number) => ((((a - b) % 1440) + 2160) % 1440) - 720;
+
 function cross(a: V, b: V, p: V): { foot: V; off: number } {
   const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
   const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));

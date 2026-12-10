@@ -403,3 +403,5 @@ table.tk .tk-moon { text-align: center; }
 .sz-paperwrap { border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
 .sz-paper { display: block; width: 100%; height: auto; }
 .sz-steptext { min-height: 3.2em; line-height: 1.45; margin: 8px 0 4px; }
+.sz-calc p { line-height: 1.45; margin: 6px 0; }
+.sz-result { font-weight: 700; color: #6fe09a; }

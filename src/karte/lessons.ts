@@ -1542,7 +1542,8 @@ export class Lessons {
     const f = heads === 2 ? 0.3 : 0.5, side = heads === 2 ? -3.5 : 3;
     // kurze Vektoren: Beschriftung hinter die Spitze, sonst überdeckt sie die Ortssymbole
     const mid: V = d < 12 ? [b[0] + u[0] * 6 + n[0] * 2, b[1] + u[1] * 6 + n[1] * 2] : [a[0] + (b[0] - a[0]) * f + n[0] * side, a[1] + (b[1] - a[1]) * f + n[1] * side];
-    const tips = Array.from({ length: heads }, (_, i) => { const t = Math.min(d, d * 0.55 + (i - (heads - 1) / 2) * 1.3); return [a[0] + u[0] * t, a[1] + u[1] * t] as V; });
+    // Pfeilspitzen ans Ende des Vektors, mehrere dicht dahinter
+    const tips = Array.from({ length: heads }, (_, i) => { const t = Math.max(0, d - i * 1.3); return [a[0] + u[0] * t, a[1] + u[1] * t] as V; });
     return [
       s('path', { d: `M${a.join(' ')}L${b.join(' ')}`, stroke: colour, 'stroke-width': 0.45, fill: 'none', ...(dash ? { 'stroke-dasharray': '1.4 1' } : {}) }),
       ...tips.map((q) => s('path', { d: `M${q[0] - u[0] * h + n[0] * h * 0.45} ${q[1] - u[1] * h + n[1] * h * 0.45}L${q.join(' ')}L${q[0] - u[0] * h - n[0] * h * 0.45} ${q[1] - u[1] * h - n[1] * h * 0.45}`, stroke: colour, 'stroke-width': 0.45, fill: 'none' })),
