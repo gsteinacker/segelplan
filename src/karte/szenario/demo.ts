@@ -135,7 +135,7 @@ export class Demo {
     this.open();
     D.begin(DEMO);
     const { T } = D.state(), f = D.fahrt();
-    await this.say('Willkommen zur Demo. Du bist Navigator auf einer Fahrtenyacht und sollst von Ærøskøbing nach Søby. Erst planst du, dann fährt der Steuermann deinen Plan. Mit ⏸ hältst du an, ⏭ springt weiter.', 7000);
+    await this.say('Willkommen zur Demo. Du bist Navigator auf einer Fahrtenyacht und sollst von Ærøskøbing nach Søby. Erst planst du, dann fährt der Steuermann deinen Plan. Oben an dieser Erklärung: ◀ blättert zurück, ▶ geht vor, „Pause“ hält an, ✕ beendet die Demo.', 7000);
     await this.say('Rechts steht das Briefing: Boot, Wind, Stromvorhersage, Wasserstand. Daraus entsteht der Plan.', 5000);
 
     // Wegpunkte
