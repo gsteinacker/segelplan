@@ -479,7 +479,7 @@ body.compact.side-sheet #tabbar .badge { top: 4px; }
 a.applink { text-decoration: none; display: inline-flex; align-items: center; }
 .intro-card a { color: var(--acc); }
 
-/* Navigation der Auguste-Webseite (nur unter /segelplan/ ausgeliefert, siehe ui/siteNav.ts) */
+/* Menü der Apps; Seiten der Auguste-Webseite nur im Build für die Webseite (siehe ui/siteNav.ts) */
 .sitenav { position: relative; flex: none; }
 .sitenav-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 10px;
   background: transparent; border: 1px solid var(--line, rgba(140, 190, 240, 0.16)); color: inherit; cursor: pointer; font: inherit; }

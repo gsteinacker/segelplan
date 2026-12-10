@@ -1,7 +1,8 @@
 // Menü links in der Kopfleiste aller Apps: Wechsel zwischen Segelplan, Hafenkino und Kartentisch, dazu die Karten
-// des Kartentischs und die Hilfe. Werden die Apps auf der Auguste-Webseite unter /segelplan/ ausgeliefert (Build mit
-// --base=/segelplan/), stehen oben auch die Seiten der Webseite, und der Knopf heißt „Auguste von Orust ☰“;
-// sonst nur ☰.
+// des Kartentischs, die Hilfe, ganz oben die Startseite der Segelschule und die Auguste-Webseite. Auf der Auguste-Webseite (Build im Modus „auguste“)
+// stehen oben auch die Seiten der Webseite, und der Knopf heißt „Auguste von Orust ☰“; sonst nur ☰.
+
+import { LINKS, onAugusteSite } from './links';
 
 const SITE = [
   ['Startseite', '/'],
@@ -19,13 +20,11 @@ export const KARTEN = [
   ['ostfriesland', 'Ostfriesisches Watt'],
 ] as const;
 
-export function onAugusteSite(): boolean {
-  return import.meta.env.BASE_URL.startsWith('/segelplan');
-}
+export { onAugusteSite };
 
 /** Menüknopf mit Ausklappmenü */
 export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () => string): HTMLElement {
-  const site = onAugusteSite(), base = import.meta.env.BASE_URL;
+  const site = onAugusteSite();
   const root = document.createElement('div');
   root.className = 'sitenav';
   const btn = document.createElement('button');
@@ -49,7 +48,11 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
     for (const [label, href] of SITE) link(label, href);
     menu.append(document.createElement('hr'));
   }
-  const apps: [typeof current, string, string][] = [['segelplan', '⛵ Segelplan', base], ['hafen', '⚓ Hafenkino', `${base}hafen.html`], ['karte', '🧭 Kartentisch', `${base}karte.html`]];
+  link('🎓 Segelschule', LINKS.segelschule);
+  // auf der Webseite steht sie schon oben als „Startseite“
+  if (!site) link('⛵ Auguste von Orust', LINKS.auguste);
+  menu.append(document.createElement('hr'));
+  const apps: [typeof current, string, string][] = [['segelplan', '⛵ Segelplan', LINKS.segelplan], ['hafen', '⚓ Hafenkino', LINKS.hafen], ['karte', '🧭 Kartentisch', LINKS.karte]];
   for (const [id, label, href] of apps) {
     const a = link(label, href, id === current ? 'current' : '');
     if (id === current) a.setAttribute('aria-current', 'page');
@@ -59,11 +62,11 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
   // Karten des Kartentischs direkt
   const revier = current === 'karte' ? new URLSearchParams(location.search).get('karte') ?? localStorage.getItem('karte.revier') ?? KARTEN[0][0] : null;
   for (const [id, name] of KARTEN) {
-    const a = link(`🗺️ ${name}`, `${base}karte.html?karte=${id}`, `sub${id === revier ? ' current' : ''}`);
+    const a = link(`🗺️ ${name}`, `${LINKS.karte}?karte=${id}`, `sub${id === revier ? ' current' : ''}`);
     if (id === revier) a.setAttribute('aria-current', 'page');
   }
   menu.append(document.createElement('hr'));
-  link('⌨ Tastatur und Hilfe', `${base}hilfe.html#${current}`);
+  link('⌨ Tastatur und Hilfe', `${LINKS.hilfe}#${current}`);
 
   const set = (open: boolean) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); root.classList.toggle('open', open); };
   btn.addEventListener('click', (e) => { e.stopPropagation(); set(!root.classList.contains('open')); });

@@ -6,7 +6,7 @@
 const revierId = process.argv[2] ?? 'suedsee';
 const g = globalThis as Record<string, unknown>;
 // reviere.ts wählt das Revier aus der Adresse und merkt es sich – in Node beides nachbilden
-g.location = { search: `?karte=${revierId}`, href: `http://test/karte.html?karte=${revierId}` };
+g.location = { search: `?karte=${revierId}`, href: `http://test/kartentisch/?karte=${revierId}` };
 const store = new Map<string, string>();
 g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
 

@@ -10,7 +10,7 @@ der *Auguste von Orust*, die auf GitHub Pages liegt. Eine Pages-Site kann nur au
 
 ## Entscheidung
 
-- Dieses Repository baut und testet nur (`npm run build:auguste` mit `--base=/segelplan/`, `npm test`).
+- Dieses Repository baut und testet nur (`npm run build:auguste`, `npm test`; Pfade siehe [ADR 0012](0012-eigene-verzeichnisse-und-segelschule.md)).
 - Ein Push auf `main` (oder ein manueller Lauf) stößt per `repository_dispatch` (`segelplan-updated`) die
   Action von `gsteinacker/auguste-von-orust` an; diese baut Jekyll und den Segelplan nach `_site/segelplan/`
   und veröffentlicht beides.

@@ -1,5 +1,5 @@
 # Prüft jeden Push (Typen, Build, Selbsttests, Browser-Tests) und stößt danach den Neubau der
-# Auguste-Webseite an, die den Segelplan unter /segelplan/ mit ausliefert.
+# Auguste-Webseite an, die die Seiten (/segelplan/, /hafenkino/, /kartentisch/, /segelschule/) mit ausliefert.
 name: CI
 
 on:

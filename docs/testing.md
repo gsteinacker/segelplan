@@ -73,4 +73,4 @@ Hinweise zu den Läufen:
 ## Nicht automatisiert
 
 - Aussehen (Layout, Farben, Überdeckungen): Bildschirmfotos mit `scripts/shot.mjs` und von Hand ansehen.
-- Segelplan (`index.html`) und Hafenkino (`hafen.html`) haben außer der Physik keine Browser-Tests.
+- Segelplan (`segelplan/`) und Hafenkino (`hafenkino/`) haben außer der Physik und der Verlinkung keine Browser-Tests.

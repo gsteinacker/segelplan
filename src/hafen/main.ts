@@ -24,6 +24,7 @@ import { HarborSound } from './sound';
 import { siteNav } from '../ui/siteNav';
 import { ManOverboard, MOB_NAME, MobView } from './mob';
 import { deckHeight } from '../model/rig';
+import { LINKS } from '../ui/links';
 
 // Hafenkino: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -663,7 +664,7 @@ const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achter
 // Auf dem Smartphone kurze Beschriftungen („Oben“ statt „Von oben“), siehe .lbl-long/.lbl-short
 camSeg.root.querySelectorAll('button').forEach((b) => { const t = b.textContent ?? ''; b.replaceChildren(...longShort(t, t.replace(/^Von (\w)/, (_, c: string) => c.toUpperCase()))); });
 const pauseBtn = el('button', { type: 'button', class: 'ghost' });
-const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html#hafen', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
+const helpBtn = el('a', { class: 'ghost applink only-mouse', href: `${LINKS.hilfe}#hafen`, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 // Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
 const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');

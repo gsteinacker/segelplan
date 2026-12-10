@@ -5,9 +5,9 @@ Druckverteilung und Strömung an den Segeln, Kräfte, Krängung, Abdrift und Rud
 „Trimm am Boot“, mit dem sich Schoten, Traveller, Kicker, Holepunkte, Fallen und Achterstag direkt
 verstellen lassen.
 
-Live: <https://auguste-von-orust.de/segelplan/>
+Live: <https://auguste-von-orust.de/segelplan/> – alle Apps auf der Startseite <https://auguste-von-orust.de/segelschule/>
 
-Dazu gehört **Hafenkino** (`hafen.html`): An- und Ablegen und Manövrieren unter Motor mit denselben
+Dazu gehört **Hafenkino** (`/hafenkino/`): An- und Ablegen und Manövrieren unter Motor mit denselben
 Booten – längsseits an den Kai, in die Box zwischen Dalben, ins Päckchen, an die Mooringboje,
 Ablegen aus einer Lücke, freies Fahren. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
 Pinne oder Rad. Neben den Segelbooten gibt es einen Motorkreuzer (34 ft, Verdränger mit Flybridge), und jedes
@@ -28,7 +28,7 @@ angetastet kommt es rückwärts wieder frei, mit Fahrt sitzt es fest. Weitere H�
 `npx tsx scripts/import-harbors.ts` (Ausschnitt und Hafentiefe in `HARBORS` eintragen) und in
 `src/hafen/plans/index.ts` Startpunkt, Box, Kai und ggf. Fahrwasser festlegen.
 
-Im Aufbau ist der **Kartentisch** (`karte.html`): Navigation und Kartenarbeit auf einer Papierseekarte.
+Im Aufbau ist der **Kartentisch** (`/kartentisch/`): Navigation und Kartenarbeit auf einer Papierseekarte.
 Bisher gibt es eine Übungskarte der Dänischen Südsee (Mercator, 1 : 60 000, Gradnetz mit Randskalen,
 Kompassrosen mit Missweisung, Tiefenstufen und Tiefenlinien, Lotungen, Seezeichen und Feuer mit Sektoren),
 dazu Kursdreieck, Stechzirkel, Bleistift, Radierer und ein Leuchtfeuerverzeichnis, das aus denselben Daten
@@ -39,11 +39,12 @@ nicht zur Navigation. Weitere Reviere: `npx tsx scripts/import-chart.ts` (Aussch
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173/segelschule/
 npm run check        # TypeScript
 npm test             # Physik-Selbsttest (Plattenvalidierung, Polare der Vindö 50)
 npm run build        # Build nach dist/ (Root-Pfad)
-npm run build:auguste  # Build für den Unterpfad /segelplan/
+npm run build:auguste  # Build für die Wurzel der Auguste-Webseite (ADR 0012)
+npm run screenshots    # Kachelbilder der Startseite neu aufnehmen
 ```
 
 ## Dokumentation
@@ -97,12 +98,12 @@ die übrigen Boote sind Richtwerte bzw. generische Beispiele.
   **geschätzt** (Faustregel nach Verdrängung, rechtsgängig). `npm test` prüft Fahrt, Drehkreis,
   Radeffekt-Richtung und Windversatz auf Plausibilität.
 
-Ein bestimmtes Boot lässt sich direkt verlinken: `/segelplan/?boot=vindo50ketch` bzw. `/segelplan/hafen.html?boot=vindo50ketch` (Kennungen siehe
+Ein bestimmtes Boot lässt sich direkt verlinken: `/segelplan/?boot=vindo50ketch` bzw. `/hafenkino/?boot=vindo50ketch` (Kennungen siehe
 `src/model/boats.ts`).
 
 ## Auslieferung
 
 Der Build wird von der Action der Auguste-Webseite (`gsteinacker/auguste-von-orust`) nach dem
-Jekyll-Build nach `_site/segelplan/` gebaut und mit der Seite zusammen auf GitHub Pages
+Jekyll-Build in die Wurzel von `_site/` gebaut (`segelplan/`, `hafenkino/`, `kartentisch/`, `segelschule/`) und mit der Seite zusammen auf GitHub Pages
 ausgeliefert. Ein Push auf `main` stößt diesen Neubau per `repository_dispatch` an
 (Secret `AUGUSTE_DISPATCH_TOKEN`, siehe `.github/workflows/ci.yml`).

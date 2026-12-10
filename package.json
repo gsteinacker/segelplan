@@ -8,8 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "check": "tsc",
-    "build:auguste": "tsc && vite build --base=/segelplan/",
+    "build:auguste": "tsc && vite build --mode auguste",
     "test": "tsx scripts/test.ts",
+    "screenshots": "tsx scripts/screenshots.ts",
     "test:physik": "tsx scripts/test-physics.ts",
     "test:fahrt": "tsx scripts/test-fahrt.ts",
     "test:e2e": "tsx scripts/test-e2e.ts"

@@ -21,6 +21,7 @@ import { makeInsights } from '../ui/insights';
 import { Cockpit } from '../ui/cockpit';
 import { LESSONS, type AppApi, type Lesson, type LessonVariant } from '../ui/lessons';
 import { siteNav } from '../ui/siteNav';
+import { LINKS } from '../ui/links';
 
 // ---------------------------------------------------------------------------------
 // Zustand
@@ -272,9 +273,9 @@ const ui: { left: boolean; right: boolean; display: boolean; legend: boolean; pr
   const p = new URLSearchParams(location.search).get('pro');
   if (p !== null) ui.pro = p !== '0' && p !== 'false';
 }
-const leftBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', title: 'Boot wählen, Rigg & Rumpf' }, '☰ ', el('span', { class: 'pro-only' }, 'Boot & Rigg'), el('span', { class: 'simple-only' }, 'Boot'));
+const leftBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', title: 'Boot wählen, Rigg & Rumpf' }, '⚙ ', el('span', { class: 'pro-only' }, 'Boot & Rigg'), el('span', { class: 'simple-only' }, 'Boot'));
 const displayBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn pro-only', title: 'Segelfarben, Strömung, Kräfte, Telltales …' }, '◐ Darstellung');
-const rightBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', title: 'Wind, Kompass und Trimm' }, el('span', { class: 'pro-only' }, 'Wind & Trimm'), el('span', { class: 'simple-only' }, 'Wind & Kurs'), ' ☰');
+const rightBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', title: 'Wind, Kompass und Trimm' }, '🧭 ', el('span', { class: 'pro-only' }, 'Wind & Trimm'), el('span', { class: 'simple-only' }, 'Wind & Kurs'));
 const proBtn = el('button', { type: 'button', class: 'tb-toggle pro-btn', title: 'Pro: Rigg- und Rumpfmaße, Einzelregler für jedes Segel, Windkanal, Darstellung, Polardiagramm, Kräfte & Stabilität' }, 'Pro');
 proBtn.addEventListener('click', () => { ui.pro = !ui.pro; applyUi(); applyLevel(); });
 function applyUi() {
@@ -1136,11 +1137,11 @@ const cinemaBtn = el('button', { type: 'button', class: 'tb-toggle cinema-btn', 
 cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
 // Wechsel in die Manövriersimulation mit demselben Boot
-const hafenLink = el('a', { class: 'tb-toggle applink', href: './hafen.html', title: 'An- und Ablegen mit diesem Boot' }, '⚓', el('span', { class: 'cinema-lbl' }, ' Hafenkino'));
-hafenLink.addEventListener('click', () => { hafenLink.setAttribute('href', `./hafen.html?boot=${state.boat.id}`); });
+const hafenLink = el('a', { class: 'tb-toggle applink', href: LINKS.hafen, title: 'An- und Ablegen mit diesem Boot' }, '⚓', el('span', { class: 'cinema-lbl' }, ' Hafenkino'));
+hafenLink.addEventListener('click', () => { hafenLink.setAttribute('href', `${LINKS.hafen}?boot=${state.boat.id}`); });
 topbar.append(hafenLink);
 topbar.prepend(siteNav('segelplan', () => state.boat.id));
-topbar.append(el('a', { class: 'tb-toggle applink', href: './hilfe.html#segelplan', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
+topbar.append(el('a', { class: 'tb-toggle applink', href: `${LINKS.hilfe}#segelplan`, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
 window.addEventListener('keydown', (e) => {
   const tg = (e.target as HTMLElement).tagName;
   if (tg === 'INPUT' || tg === 'SELECT') return;
@@ -1200,7 +1201,7 @@ const tabBtns = new Map<SheetId, HTMLButtonElement>();
 for (const [id, icon, label, cls] of [
   ['segel', '⛵', 'Segel', ''],
   ['wind', '🧭', 'Wind', ''],
-  ['boot', '☰', 'Boot', ''],
+  ['boot', '⚙', 'Boot', ''],
   ['ansicht', '◐', 'Ansicht', 'pro-only'],
   ['analyse', '💡', 'Tipps', ''],
 ] as [SheetId, string, string, string][]) {

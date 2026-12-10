@@ -62,7 +62,7 @@ async function open(opts: { revier?: string; seed?: number | null; welcome?: boo
   // tsx (esbuild) setzt in übersetzten Funktionen __name(…) ein; im Browser gibt es das nicht – wirkungslos bereitstellen
   await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
   await page.evaluateOnNewDocument(fixtures, opts.seed ?? null, !!opts.welcome);
-  await page.goto(`${base}karte.html?karte=${opts.revier ?? 'suedsee'}`, { waitUntil: 'networkidle0' });
+  await page.goto(`${base}kartentisch/?karte=${opts.revier ?? 'suedsee'}`, { waitUntil: 'networkidle0' });
   await page.waitForFunction(() => (window as any).karte?.szenario);
   return { page, errors };
 }
@@ -337,9 +337,9 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
-    const want = ['⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '🗺️ Dänische Südsee', '🗺️ Deutsche Bucht', '🗺️ Ostfriesisches Watt', '⌨ Tastatur und Hilfe'];
+    const want = ['🎓 Segelschule', '⛵ Auguste von Orust', '⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '🗺️ Dänische Südsee', '🗺️ Deutsche Bucht', '🗺️ Ostfriesisches Watt', '⌨ Tastatur und Hilfe'];
     const hrefs = new Set<string>();
-    for (const [path, name] of [['', 'Segelplan'], ['hafen.html', 'Hafenkino'], ['karte.html?karte=suedsee', 'Kartentisch']]) {
+    for (const [path, name] of [['segelplan/', 'Segelplan'], ['hafenkino/', 'Hafenkino'], ['kartentisch/?karte=suedsee', 'Kartentisch']]) {
       await page.goto(base + path, { waitUntil: 'networkidle0' });
       const links: [string, string][] = await page.evaluate(() => [...document.querySelectorAll('.sitenav-menu a')].map((a) => [(a.textContent ?? '').trim(), (a as HTMLAnchorElement).href]));
       for (const w of want) ok(links.some(([t]) => t === w), `${name}: Menü enthält „${w}“`);
@@ -347,11 +347,28 @@ const TESTS: Record<string, () => Promise<void>> = {
       // Startfenster bzw. Willkommen verweist auf die anderen Apps
       const intro: string[] = await page.evaluate(() => [...document.querySelectorAll('#intro a, .welcome a')].map((a) => (a as HTMLAnchorElement).href));
       for (const h of intro) hrefs.add(h);
-      ok(intro.some((h) => /karte\.html/.test(h)) || path.startsWith('karte'), `${name}: Startfenster verlinkt den Kartentisch`);
+      ok(intro.some((h) => /\/kartentisch\//.test(h)) || path.startsWith('kartentisch'), `${name}: Startfenster verlinkt den Kartentisch`);
     }
-    await page.goto(base + 'hilfe.html', { waitUntil: 'networkidle0' });
+    await page.goto(base + 'segelschule/hilfe/', { waitUntil: 'networkidle0' });
     const help: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => (a as HTMLAnchorElement).href).filter((h) => h.startsWith(location.origin)));
-    for (const k of ['suedsee', 'deutsche-bucht', 'ostfriesland']) ok(help.some((h) => h.endsWith(`karte.html?karte=${k}`)), `Hilfe verlinkt die Karte ${k}`);
+    for (const k of ['suedsee', 'deutsche-bucht', 'ostfriesland']) ok(help.some((h) => h.endsWith(`/kartentisch/?karte=${k}`)), `Hilfe verlinkt die Karte ${k}`);
+    for (const h of help) hrefs.add(h);
+    // Startseite der Segelschule: vier Kacheln mit Bild, drei Apps und die Auguste-Webseite
+    await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
+    const tiles: { href: string; img: boolean }[] = await page.evaluate(() => [...document.querySelectorAll('a.tile')].map((a) => { const i = a.querySelector('img'); return { href: (a as HTMLAnchorElement).href, img: !!i && i.complete && i.naturalWidth > 0 }; }));
+    ok(tiles.length === 4, `Segelschule: vier Kacheln (${tiles.length})`);
+    for (const p of ['/segelplan/', '/hafenkino/', '/kartentisch/']) ok(tiles.some((t) => new URL(t.href).pathname === p), `Segelschule verlinkt ${p}`);
+    ok(tiles.some((t) => t.href.startsWith('https://auguste-von-orust.de/')), 'Segelschule verlinkt die Auguste-Webseite');
+    await page.evaluate(() => document.querySelectorAll('a.tile img').forEach((i) => ((i as HTMLImageElement).loading = 'eager')));
+    await page.waitForFunction(() => [...document.querySelectorAll('a.tile img')].every((i) => (i as HTMLImageElement).complete));
+    ok(await page.evaluate(() => [...document.querySelectorAll('a.tile img')].every((i) => (i as HTMLImageElement).naturalWidth > 0)), 'Segelschule: alle Bilder laden');
+    for (const t of tiles) hrefs.add(t.href);
+    // alte Adressen leiten mit Suchparametern und Anker weiter
+    for (const [alt, neu] of [['segelplan/karte.html?karte=ostfriesland', '/kartentisch/?karte=ostfriesland'], ['segelplan/hafen.html?boot=auguste', '/hafenkino/?boot=auguste'], ['segelplan/hilfe.html#karte', '/segelschule/hilfe/#karte']]) {
+      await page.goto(base + alt, { waitUntil: 'networkidle0' });
+      const u = new URL(page.url());
+      ok(u.pathname + u.search + u.hash === neu, `alte Adresse ${alt} → ${neu} (${u.pathname + u.search + u.hash})`);
+    }
     // jedem Link folgen: Seite lädt ohne Fehler
     for (const h of hrefs) {
       if (!h.startsWith(base)) continue;
@@ -362,7 +379,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(loaded && (!hash || (await page.evaluate((id) => !!document.getElementById(id), hash))), `Link ${h.slice(base.length) || '/'} lädt (${res?.status() ?? 'Anker'})`);
     }
     // vom Hafenkino über das Menü in die Deutsche Bucht
-    await page.goto(base + 'hafen.html', { waitUntil: 'networkidle0' });
+    await page.goto(base + 'hafenkino/', { waitUntil: 'networkidle0' });
     await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); });
     ok(await page.evaluate(() => !document.querySelector('.sitenav-menu')!.hasAttribute('hidden')), 'Menü klappt auf');
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.evaluate(() => ([...document.querySelectorAll('.sitenav-menu a')].find((a) => a.textContent?.includes('Deutsche Bucht')) as HTMLAnchorElement).click())]);
@@ -450,7 +467,7 @@ const TESTS: Record<string, () => Promise<void>> = {
 };
 
 // ── Lauf ──
-const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 base = server.resolvedUrls!.local[0];
 browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000'] });

@@ -1,16 +1,26 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
-// Vier Seiten: Segelplan (index.html), Hafenkino (hafen.html), Kartentisch (karte.html) und die Tastenhilfe (hilfe.html). Gemeinsamer Code (Boote, Rumpf,
-// Hydrodynamik, Szene) landet automatisch in geteilten Chunks.
+// Seiten in eigenen Verzeichnissen (ADR 0012): Startseite der Segelschule (segelschule/), Segelplan (segelplan/),
+// Hafenkino (hafenkino/), Kartentisch (kartentisch/) und die Tastenhilfe (segelschule/hilfe/). Dazu Weiterleitungen
+// von den alten Adressen unter segelplan/. Gemeinsamer Code (Boote, Rumpf, Hydrodynamik, Szene) landet automatisch
+// in geteilten Chunks. Gebaut wird direkt in die Wurzel der Auguste-Webseite; die Skripte und Bilder liegen deshalb
+// unter segelschule/assets/ und nicht unter assets/ (das gehört der Webseite).
+const page = (p: string) => resolve(import.meta.dirname, p);
 export default defineConfig({
+  server: { open: '/segelschule/' },
   build: {
+    assetsDir: 'segelschule/assets',
     rollupOptions: {
       input: {
-        segelplan: resolve(import.meta.dirname, 'index.html'),
-        hafen: resolve(import.meta.dirname, 'hafen.html'),
-        hilfe: resolve(import.meta.dirname, 'hilfe.html'),
-        karte: resolve(import.meta.dirname, 'karte.html'),
+        segelschule: page('segelschule/index.html'),
+        segelplan: page('segelplan/index.html'),
+        hafen: page('hafenkino/index.html'),
+        karte: page('kartentisch/index.html'),
+        hilfe: page('segelschule/hilfe/index.html'),
+        altHafen: page('segelplan/hafen.html'),
+        altKarte: page('segelplan/karte.html'),
+        altHilfe: page('segelplan/hilfe.html'),
       },
     },
   },

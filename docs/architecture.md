@@ -16,14 +16,18 @@ Geodaten in [data.md](data.md).
 
 ## Bausteine
 
-Vier Seiten, ein Vite-Build (`vite.config.ts`), gemeinsamer Code in geteilten Chunks:
+Fünf Seiten in eigenen Verzeichnissen ([ADR 0012](adr/0012-eigene-verzeichnisse-und-segelschule.md)), ein Vite-Build
+(`vite.config.ts`), gemeinsamer Code in geteilten Chunks; Adressen in `src/ui/links.ts`:
 
 | Seite | Einstieg | Zweck |
 |---|---|---|
-| Segelplan | `index.html` → `src/segelplan/main.ts` | Windkanal und Trimm-Simulator in 3D |
-| Hafenkino | `hafen.html` → `src/hafen/main.ts` | An-/Ablegen und Manövrieren unter Motor und Segel |
-| Kartentisch | `karte.html` → `src/karte/main.ts` | Kartenarbeit auf einer Papierseekarte (im Aufbau) |
-| Hilfe | `hilfe.html` | Tastaturbelegung, Erklärungen, Quellenangaben |
+| Segelschule | `segelschule/index.html` → `src/segelschule/main.ts` | Startseite mit Kacheln für alle Apps |
+| Segelplan | `segelplan/index.html` → `src/segelplan/main.ts` | Windkanal und Trimm-Simulator in 3D |
+| Hafenkino | `hafenkino/index.html` → `src/hafen/main.ts` | An-/Ablegen und Manövrieren unter Motor und Segel |
+| Kartentisch | `kartentisch/index.html` → `src/karte/main.ts` | Kartenarbeit auf einer Papierseekarte (im Aufbau) |
+| Hilfe | `segelschule/hilfe/index.html` | Tastaturbelegung, Erklärungen, Quellenangaben |
+
+Die alten Adressen `segelplan/hafen.html`, `segelplan/karte.html` und `segelplan/hilfe.html` leiten weiter.
 
 ```
 src/
@@ -109,13 +113,13 @@ Ausführlich in [testing.md](testing.md), Begründung in [ADR 0011](adr/0011-tes
 ## Auslieferung
 
 Push auf `main` → CI → `repository_dispatch` an `gsteinacker/auguste-von-orust` → deren Action baut Jekyll
-und den Segelplan nach `_site/segelplan/` → GitHub Pages ([ADR 0006](adr/0006-auslieferung-ueber-auguste-webseite.md)).
+und die Seiten nach `_site/` (`segelplan/`, `hafenkino/`, `kartentisch/`, `segelschule/`) → GitHub Pages
+([ADR 0006](adr/0006-auslieferung-ueber-auguste-webseite.md), [ADR 0012](adr/0012-eigene-verzeichnisse-und-segelschule.md)).
 
 ## Verlinkung
 
-Jede App hat links in der Kopfleiste das Menü ☰ (`ui/siteNav.ts`): Segelplan, Hafenkino, Kartentisch, die Karten
-des Kartentischs (`karte.html?karte=<revier>`) und die Hilfe. Auf der Auguste-Webseite (Build mit `--base=/segelplan/`)
-stehen darüber die Seiten der Webseite. Die Kartenliste dort muss zu `REVIERE` passen – der Selbsttest prüft das.
+Jede App hat links in der Kopfleiste das Menü ☰ (`ui/siteNav.ts`): oben die Startseite der Segelschule und die Auguste-Webseite, dann Segelplan, Hafenkino, Kartentisch, die Karten des Kartentischs (`/kartentisch/?karte=<revier>`) und die Hilfe. Auf der Auguste-Webseite
+(Build im Modus `auguste`) stehen darüber die Seiten der Webseite. Die Kartenliste dort muss zu `REVIERE` passen – der Selbsttest prüft das.
 Startfenster, Willkommensfenster und Hilfeseite verweisen ebenfalls auf die anderen Apps und Karten.
 
 ## Querschnittliches
@@ -124,5 +128,5 @@ Startfenster, Willkommensfenster und Hilfeseite verweisen ebenfalls auf die ande
   ([ADR 0007](adr/0007-deutsch-als-projektsprache.md)).
 - **Modellannahmen kennzeichnen:** Faustregeln sind im Code kommentiert und in der App als „Modell“ markiert.
 - **Mobil:** Alle Seiten haben eine Smartphone-Ansicht; rechenintensive Teile werden dort reduziert.
-- **Direktlinks:** `?boot=<id>` wählt ein Boot (Kennungen in `src/model/boats.ts`), `karte.html?karte=<id>` ein
+- **Direktlinks:** `?boot=<id>` wählt ein Boot (Kennungen in `src/model/boats.ts`), `/kartentisch/?karte=<id>` ein
   Revier des Kartentischs (`suedsee`, `deutsche-bucht`, `ostfriesland`).
