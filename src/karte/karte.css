@@ -362,3 +362,25 @@ table.tk tr.tk-sun td.tk-d, table.tk tr.tk-sun td.tk-wd { color: #a0262a; }
 table.tk .tk-moon { text-align: center; }
 .tide-book .sa-map { width: 100%; height: auto; border: 1px solid #1b1b1b; background: #eef5f8; }
 .tide-book .sa-hour { font: inherit; padding: 2px 4px; color: #1b1b1b; background: #fbf8ef; }
+
+/* Szenario */
+.sz-phases { display: flex; gap: 4px; margin: 2px 0 6px; font-size: 11px; }
+.sz-phases span { flex: 1; text-align: center; padding: 3px 2px; border-radius: 5px; background: rgba(255,255,255,0.05); color: var(--muted); }
+.sz-phases span.on { background: rgba(138,31,122,0.45); color: var(--text); font-weight: 700; }
+.sz-phases span.done { color: #6fe09a; }
+.sz-title { font-weight: 600; margin-bottom: 4px; }
+.sz-select { flex: 1; min-width: 0; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--line); font: inherit; }
+.sz-legs { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.sz-legs th { text-align: left; font-weight: 600; color: var(--muted); padding: 2px 4px; font-size: 11.5px; }
+.sz-legs td { padding: 2px 4px; white-space: nowrap; }
+.sz-legs .t-mgk { width: 58px; }
+.sz-st { font-weight: 700; cursor: help; }
+.sz-st.t-ok { color: #6fe09a; }
+.sz-st.t-bad { color: #ff9a90; }
+.sz-steuermann { margin: 6px 0 8px; padding: 8px 10px; border-radius: 8px; background: rgba(240,205,114,0.12); border: 1px solid rgba(240,205,114,0.45); line-height: 1.45; }
+.sz-art { font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #f0cd72; margin-bottom: 2px; }
+.sz-todo { display: flex; gap: 12px; margin-top: 4px; color: var(--muted); }
+.sz-todo .done { color: #6fe09a; }
+.sz-panel .t-tips li.t-ok { color: #6fe09a; }
+.sz-panel .t-tips li.t-bad { color: #ff9a90; }
+.sz-panel .t-row label { min-width: 96px; }

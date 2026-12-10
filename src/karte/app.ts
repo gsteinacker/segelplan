@@ -5,6 +5,7 @@ import { lightBook, lightEntries } from './lights';
 import { Measure } from './measure';
 import { deviationBook, Lessons, schemaBook } from './lessons';
 import { Toern, type Sicht } from './toern';
+import { Szenario } from './szenario/szenario';
 import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
 import { charKey, describe, KennungPlayer } from './kennung';
@@ -106,7 +107,16 @@ const toern = new Toern({
   setNight: (on) => { viewport.classList.toggle('night', on); plan.root.classList.toggle('night', on); },
   openBook: (id) => setBook(true, id),
 });
-world.append(chart.root, lessons.layer, toern.layer, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
+function cancelPick() { pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); }
+const szenario = new Szenario({
+  proj, meta: META, data, depth, onLand: chart.onLand, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
+  focus: (pts) => focusOn(pts),
+  pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
+  cancelPick,
+  onClose: () => setSzenario(false),
+  openBook: (id) => setBook(true, id),
+});
+world.append(chart.root, lessons.layer, toern.layer, szenario.layer, bench.pencil.el, measure.layer, hlLayer, bench.kurs.el, bench.dividers.el);
 // Pläne in größerem Maßstab: eigenes Blatt über der Karte (Klick auf den Buchstaben im Planrahmen)
 const plan = new PlanView(data, META, depth, (sh, x, y, mpp) => pickOn(sh.proj, sh.chart, x, y, mpp, (m) => plan.highlight(sh.proj.x(m.lon), sh.proj.y(m.lat)), () => plan.highlight()));
 viewport.after(plan.root);
@@ -294,7 +304,7 @@ function setBook(open: boolean, id = 'feuer') {
   bookPanel.hidden = !open;
   if (open) { bookPage.replaceChildren(BOOKS.find((b) => b.id === id)!.root()); bookPanel.scrollTop = 0; setShelf(false); }
   // liegt das Aufgabenfeld rechts, kommt das Buch nach links
-  bookPanel.classList.toggle('left', !lessons.panel.hidden || !toern.panel.hidden);
+  bookPanel.classList.toggle('left', !lessons.panel.hidden || !toern.panel.hidden || !szenario.panel.hidden);
 }
 const shelf = el('div', { class: 'shelf' }, el('div', { class: 'shelf-title' }, 'Bücherschapp'),
   el('div', { class: 'shelf-row' }, ...BOOKS.map((b) => {
@@ -381,8 +391,9 @@ function setMode(m: Mode) {
   measureToggle.root.hidden = !bench.dividers.visible;
 }
 document.getElementById('app')!.append(measure.panel);
-document.getElementById('app')!.append(lessons.panel, toern.panel, toern.pano.root);
+document.getElementById('app')!.append(lessons.panel, toern.panel, toern.pano.root, szenario.panel, szenario.pano.root);
 lessons.panel.hidden = true;
+szenario.panel.hidden = true;
 toern.panel.hidden = true;
 measure.panel.hidden = true;
 setMode('hand');
@@ -421,9 +432,20 @@ function showHint(title: string, text: string) {
 const helperToggle = toggle('🔍 Ablesehilfe', st.helper, (v) => setHelper(v), 'Ablesehilfe (A): ein Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz, bis das Werkzeug wieder bewegt wird. Ohne Hilfe: am Dreieck und an der Breitenskala ablesen.');
 const lessonToggle = toggle('📝 Aufgaben', false, (v) => setLessons(v), 'Aufgaben: Kursbeschickung, Strom, Peilungen, Koppeln (U)');
 const toernToggle = toggle('⛵ Törn', false, (v) => setToern(v), 'Törn in Wachen (T): von Hafen zu Hafen mit Logbuch, Peilungen und echtem Strom');
+const szenarioToggle = toggle('🧭 Szenario', false, (v) => setSzenario(v), 'Szenario (N): du planst als Navigator, der Steuermann fährt deinen Plan und meldet sich unterwegs');
+function setSzenario(v: boolean) {
+  if (v) plan.close();
+  if (v && !lessons.panel.hidden) setLessons(false);
+  if (v && !toern.panel.hidden) setToern(false);
+  szenarioToggle.set(v);
+  szenario.panel.hidden = !v;
+  if (v) szenario.start(); else { cancelPick(); szenario.hide(); }
+  bookPanel.classList.toggle('left', v);
+}
 function setToern(v: boolean) {
   if (v) plan.close();
   if (v && !lessons.panel.hidden) setLessons(false);
+  if (v && !szenario.panel.hidden) setSzenario(false);
   toernToggle.set(v);
   toern.panel.hidden = !v;
   if (v) toern.start(); else toern.hide();
@@ -434,6 +456,7 @@ function setToern(v: boolean) {
 function setLessons(v: boolean) {
   if (v) plan.close();
   if (v && !toern.panel.hidden) setToern(false);
+  if (v && !szenario.panel.hidden) setSzenario(false);
   lessonToggle.set(v);
   lessons.panel.hidden = !v;
   if (v) lessons.start(); else lessons.hide();
@@ -508,7 +531,7 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: './hilfe.html
   'Breitenskala: eine Spitze über das Skalenband am linken oder rechten Rand ziehen – sie rastet auf 0,1′ ein, nahe einer vollen Minute auf diese',
   'Strecke abschreiten (M, im Navischapp unter dem Zirkel): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
   'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Weiter innen gegriffen lässt sich das Dreieck auch mit dem Bleistift verschieben und drehen. Radierer: über Linien wischen, daneben „Alles radieren“',
-  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Strecke abschreiten · U Aufgaben · T Törn · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · C Cockpit/Ausguck · G Fernglas · P Peilkompass · K darauf zuhalten (im Törn) · 0 ganze Karte · +/− Zoom',
+  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Strecke abschreiten · U Aufgaben · T Törn · N Szenario · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · C Cockpit/Ausguck · G Fernglas · P Peilkompass · K darauf zuhalten (im Törn) · 0 ganze Karte · +/− Zoom',
   'Klick: alle Tasten auf der Hilfeseite (neuer Tab)',
   'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis · Klick auf Tonne, Bake, Landmarke, Fels: Karte 1 (INT 1)',
 ].join('\n') }, '?');
@@ -520,7 +543,7 @@ revierSel.addEventListener('change', () => wechsleRevier(revierSel.value));
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
   el('div', { class: 'tb-tools' }, revierSel),
-  el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root),
+  el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root, szenarioToggle.root),
   el('div', { class: 'tb-tools' }, cockpitBtn),
   el('div', { class: 'tb-tools' }, naviBtn, shelfToggle.root),
   el('div', { class: 'grow' }), dayNightBox, helpBtn,
@@ -569,9 +592,12 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'm') setMode('messen');
   else if (k === 'u') setLessons(lessons.panel.hidden === true);
   else if (k === 't') setToern(toern.panel.hidden === true);
+  else if (k === 'n') setSzenario(szenario.panel.hidden === true);
   else if (k === 'f') bench.setLocked(!bench.dividers.locked);
   else if (k === 'enter') { if (st.mode === 'messen') measure.finish(); }
   else if (k === 'a') setHelper(!st.helper);
+  else if (k === 'c' && szenario.panel.hidden !== true) szenario.cockpit();
+  else if ((k === 'g' || k === 'p') && szenario.panel.hidden !== true) szenario.optic(k === 'g' ? 'binos' : 'compass');
   else if (k === 'c') { if (toern.panel.hidden !== true) { toern.cockpit(!toern.cockpitOpen); syncToern(); } }
   else if (k === 'g' || k === 'p') { if (toern.panel.hidden !== true) { const kind = k === 'g' ? 'binos' : 'compass'; toern.optic(kind, !(kind === 'binos' ? toern.pano.binosOn : toern.pano.compassOn)); syncToern(); } }
   else if (k === 'l') setBook(bookOpen !== 'feuer');
@@ -601,4 +627,4 @@ bench.pencil.render();
 setHelper(st.helper);
 setLod();
 // nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
-if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, setBook, setHelper, view, toScreen, chart, player, plan, openPlan } });
+if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, szenario, setBook, setHelper, view, toScreen, chart, player, plan, openPlan } });

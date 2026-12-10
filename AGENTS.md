@@ -28,4 +28,4 @@ npm run check   # TypeScript
 npm test        # Physik-Selbsttest
 ```
 
-`main` ist sofort live (siehe ADR 0006).
+Ein Push auf `main` ist kurz darauf live (siehe ADR 0006); Committen ist unkritisch, vor dem Push müssen beide Prüfungen grün sein.

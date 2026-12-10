@@ -419,8 +419,10 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
   // Orts- und Inselnamen: Inseln auf ihrem Inneren (r: Inkreis); passt der Name nicht drauf, steht er daneben
   {
     const grp = s('g', { class: 'places', 'text-anchor': 'middle', fill: COL.ink });
+    // Übersichtskarten (kleiner Maßstab) bekommen kleinere Namen, sonst überlappen sie
+    const ks = Math.min(1, Math.max(0.4, 60000 / meta.scale));
     for (const pl of data.places) {
-      const size = pl.kind === 'town' ? 3.6 : pl.kind === 'island' ? 5 : pl.kind === 'village' ? 2.6 : pl.kind === 'islet' ? 2.2 : 0;
+      const size = ks * (pl.kind === 'town' ? 3.2 : pl.kind === 'island' ? 3.6 : pl.kind === 'village' ? 2.4 : pl.kind === 'islet' ? 2 : 0);
       if (!size) continue;
       const x = p.x(pl.lon), y = p.y(pl.lat);
       const isl = pl.kind === 'island' || pl.kind === 'islet';
@@ -428,7 +430,7 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
       const attrs: Record<string, string | number> = {
         x: f1(x), y: f1(isl ? y + size * 0.35 : y - 1.4), 'font-size': size, class: `t-${pl.kind}`,
         'font-weight': pl.kind === 'town' || pl.kind === 'island' ? 700 : 400,
-        'letter-spacing': pl.kind === 'island' ? 1 : 0,
+        'letter-spacing': pl.kind === 'island' ? f1(0.8 * ks) : 0,
       };
       if (isl) {
         const rmm = ((pl.r ?? 0) * 1000) / meta.scale;

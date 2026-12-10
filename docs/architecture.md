@@ -34,7 +34,7 @@ src/
   ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Seitennavigation
   segelplan/ Seite Segelplan
   hafen/     Seite Hafenkino: Hafenlogik, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
-  karte/     Seite Kartentisch: Reviere, SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Rundumblick,
+  karte/     Seite Kartentisch: Reviere, SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Szenario, Rundumblick,
              Gezeitenbücher, Verkehrstrennungsgebiete, Karten (charts/*.json)
 scripts/
   import-harbors.ts   OSM + EMODnet → src/hafen/plans/<id>.json
@@ -82,7 +82,10 @@ Die Seekarte ist ein SVG in **Millimetern auf dem Kartenblatt** (Mercator, `kart
 Karte, Pläne (`karte/plan.ts`) und Zeichengeräte (`karte/tools.ts`) teilen sich diese Einheit und zoomen
 gemeinsam ([ADR 0005](adr/0005-seekarte-als-eigener-svg-renderer.md)). Törn (`karte/toern.ts`) und Rundumblick
 (`karte/panorama.ts`) arbeiten auf denselben Kartendaten; gesteuert wird nach Kompass oder nach Sicht auf ein Objekt im
-Rundumblick, bei Tag, Nacht oder Nebel ([ADR 0008](adr/0008-toern-nach-sicht-steuern.md)).
+Rundumblick, bei Tag, Nacht oder Nebel ([ADR 0008](adr/0008-toern-nach-sicht-steuern.md)). Wegsuche, Anlage der Fahrt,
+verdeckte Fahrt mit Abdrift und Strom, Echolot und Ausguck stecken ohne DOM im Fahrkern `karte/fahrt.ts`; der Törn
+ist die Oberfläche dazu. Szenarien (`karte/szenario/`, Vorlagen in `vorlagen.ts`) bauen auf demselben Kern auf: Der
+Navigator plant, der Steuermann fährt den Plan und meldet sich unterwegs ([ADR 0010](adr/0010-szenarien-mit-navigator-und-steuermann.md)).
 
 ## Daten
 

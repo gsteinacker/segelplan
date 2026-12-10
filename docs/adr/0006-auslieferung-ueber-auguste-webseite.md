@@ -20,6 +20,7 @@ der *Auguste von Orust*, die auf GitHub Pages liegt. Eine Pages-Site kann nur au
 ## Konsequenzen
 
 - Eine Domain, eine Navigation (`src/ui/siteNav.ts`), kein zweites Hosting.
-- Was auf `main` landet, ist kurz darauf live – `main` muss immer auslieferbar sein.
+- Erst der Push auf `main` veröffentlicht; lokale Commits sind unkritisch. Was gepusht wird, ist kurz darauf
+  live – der gepushte Stand von `main` muss immer auslieferbar sein (vorher `npm run check` und `npm test`).
 - Pfade müssen unter dem Unterpfad funktionieren (relative URLs, `import.meta.env.BASE_URL`).
 - Das Token läuft ab und muss erneuert werden; Fehler fallen nur in der CI auf.
