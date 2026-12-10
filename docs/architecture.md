@@ -97,11 +97,14 @@ nach ([ADR 0004](adr/0004-geodaten-offline-importieren-und-einchecken.md)). Boot
 
 ## Qualitätssicherung
 
+Ausführlich in [testing.md](testing.md), Begründung in [ADR 0011](adr/0011-tests-node-und-browser.md).
+
 - `npm run check` – TypeScript.
-- `npm test` – Physik-Selbsttest: Plattenvalidierung des VLM gegen die Theorie, Polare der Vindö 50,
-  Plausibilität von Fahrt, Drehkreis, Radeffekt und Windversatz, Gezeitenmodell (Kurvenform, Kartennull,
-  Anschlussorte, Strom, Windstau) ([ADR 0003](adr/0003-eigene-physikmodelle.md)).
-- CI (`.github/workflows/ci.yml`) baut mit Unterpfad und führt den Selbsttest aus.
+- `npm test` – Selbsttests in Node: Physik (Plattenvalidierung des VLM, Polare der Vindö 50, Fahrt, Drehkreis,
+  Radeffekt, Windversatz, Gezeitenmodell; [ADR 0003](adr/0003-eigene-physikmodelle.md)) und der Fahrkern je Revier.
+- `npm run test:e2e` – Browser-Tests mit Chrome: Törn und Demo gegen Referenzwerte, Szenario, Planprüfung,
+  Willkommensfenster, Bedienung mit der Maus.
+- CI (`.github/workflows/ci.yml`) baut mit Unterpfad und führt beide Testläufe aus.
 
 ## Auslieferung
 

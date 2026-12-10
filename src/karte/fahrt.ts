@@ -428,7 +428,8 @@ export class Fahrt {
       const vx = Math.sin((kdw * Math.PI) / 180) * T.fdw + Math.sin((cur.set * Math.PI) / 180) * cur.rate;
       const vy = -Math.cos((kdw * Math.PI) / 180) * T.fdw - Math.cos((cur.set * Math.PI) / 180) * cur.rate;
       T.pos = [T.pos[0] + vx * k, T.pos[1] + vy * k];
-      T.t += step; T.log = Math.round((T.log + T.fdw * (step / 60)) * 1000) / 1000;
+      // Logge ungerundet zählen: auf 0,001 sm je Schritt gerundet verlor sie systematisch knapp 2 % (Anzeige rundet selbst)
+      T.t += step; T.log += T.fdw * (step / 60);
       if (i % 6 === 5 || i === n - 1) T.track.push({ t: T.t, p: T.pos });
       const lon = P.lon(T.pos[0]), lat = P.lat(T.pos[1]);
       if (lon < w0 || lon > e0 || lat < s0 || lat > n0) { T.track.push({ t: T.t, p: T.pos }); io.entry('info', 'Kartenrand erreicht – hier endet die Übungskarte.'); end = 'rand'; break; }

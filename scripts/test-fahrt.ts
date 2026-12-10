@@ -1,0 +1,174 @@
+// Selbsttest des Fahrkerns (karte/fahrt.ts) in Node, je Revier ein Lauf: `tsx scripts/test-fahrt.ts <revier>`.
+// Prüft Wegsuche, Anlage einer Fahrt, Zeitschritt, Steuern nach Kompass und auf Sicht, Ausguck, Beschickungs-Diagnose.
+// Mit festem Zufall (mulberry32), damit jeder Lauf gleich ist. Die Landmaske ist hier die Tiefe (≤ 0 m), nicht die
+// gezeichnete Küste – für Fahrwasser und Echolot reicht das.
+
+const revierId = process.argv[2] ?? 'suedsee';
+const g = globalThis as Record<string, unknown>;
+// reviere.ts wählt das Revier aus der Adresse und merkt es sich – in Node beides nachbilden
+g.location = { search: `?karte=${revierId}`, href: `http://test/karte.html?karte=${revierId}` };
+const store = new Map<string, string>();
+g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+
+const R = await import('../src/karte/reviere');
+const { Projection, DepthGrid, rhumb } = await import('../src/karte/chart');
+const { Fahrt, BOATS } = await import('../src/karte/fahrt');
+const C = await import('../src/karte/course');
+type Trip = import('../src/karte/fahrt').Trip;
+type Entry = import('../src/karte/fahrt').Entry;
+type V = import('../src/karte/fahrt').V;
+
+if (R.revier.id !== revierId) throw new Error(`Revier ${revierId} unbekannt`);
+const data = await R.ladeKarte();
+const proj = new Projection(data.bbox, R.revier.meta.scale), depth = new DepthGrid(data.depth);
+const umgebung = { proj, meta: R.revier.meta, data, depth, onLand: (lon: number, lat: number) => !(depth.at(lon, lat) > 0) && !R.revier.gezeiten };
+
+// ── kleines Prüfgerüst ──
+let fails = 0, checks = 0;
+function ok(cond: unknown, what: string) { checks++; if (!cond) { fails++; console.log(`  FEHLER: ${what}`); } }
+function section(name: string) { console.log(`${R.revier.name}: ${name}`); }
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function withSeed<T>(seed: number, f: () => T): T { const r = Math.random; Math.random = seeded(seed); try { return f(); } finally { Math.random = r; } }
+/** Bord ohne Seite: Einträge sammeln, sehen bis zur Kimm (Sicht 3 sm, im Nebel die Sichtweite) */
+function bord(T: () => Trip) {
+  const entries: Entry[] = [];
+  return {
+    entries,
+    entry: (kind: Entry['kind'], text: string, extra: Partial<Entry> = {}) => { const e = { t: T().t, log: T().log, text, kind, ...extra } as Entry; T().entries.push(e); entries.push(e); },
+    amend: () => {},
+    sees: (pos: V, m: { lon: number; lat: number }) => rhumb(proj, pos[0], pos[1], proj.x(m.lon), proj.y(m.lat)).nm <= (T().fog ? T().fog! / 1852 : 3),
+  };
+}
+const nm = (a: V, b: V) => rhumb(proj, a[0], a[1], b[0], b[1]).nm;
+const fp = (T: Trip) => JSON.stringify([T.from.harbour, T.to.harbour, T.route, T.wind, T.fdw, T.current, T.start, T.track.map((x) => x.p), T.entries.map((e) => e.text)]);
+
+// ── 1) Anlage und Wiederholbarkeit ──
+section('Anlage einer Fahrt');
+{
+  const run = () => withSeed(42, () => {
+    const f = new Fahrt(umgebung), T = f.create('mittel', 'tag'), io = bord(() => T);
+    T.mgk = 0; for (let i = 0; i < 6; i++) f.run(T, 10, false, io);
+    return fp(T);
+  });
+  ok(run() === run(), 'gleicher Zufall muss dieselbe Fahrt ergeben');
+  for (let s = 1; s <= 8; s++) withSeed(s, () => {
+    const f = new Fahrt(umgebung), T = f.create('mittel', s % 3 === 0 ? 'nacht' : s % 3 === 1 ? 'nebel' : 'tag');
+    const L = T.route.slice(1).reduce((a, q, i) => a + nm(T.route[i], q), 0);
+    ok(T.route.length >= 2, `Route vorhanden (Seed ${s})`);
+    ok(L >= R.revier.toernNm[0] - 0.01 && L <= R.revier.toernNm[1] + 0.01, `Törnlänge ${L.toFixed(1)} sm im Rahmen ${R.revier.toernNm} (Seed ${s})`);
+    ok(nm(T.route[0], T.from.p) < 1e-6 && nm(T.route[T.route.length - 1], T.to.p) < 1e-6, 'Route beginnt am Start und endet am Ziel');
+    ok(Number.isFinite(f.waterAt(T, T.from.p)) && f.waterAt(T, T.from.p) >= T.draft, `am Start genug Wasser (${f.waterAt(T, T.from.p).toFixed(1)} m, Seed ${s})`);
+    ok(BOATS.some((b) => b.name === T.boat), 'Boot aus der Liste');
+    ok(T.fog === null || (T.fog >= 150 && T.fog <= 400), 'Nebel 150–400 m');
+  });
+}
+
+// ── 2) Zeitschritt: Logge, Track, Kompasskurs ──
+section('Zeitschritt nach Kompass');
+withSeed(7, () => {
+  const f = new Fahrt(umgebung), T = f.create('mittel', 'tag'), io = bord(() => T);
+  const log0 = T.log, t0 = T.t;
+  T.mgk = Math.round(C.mgkFromMwk(C.norm(rhumb(proj, T.route[0][0], T.route[0][1], T.route[1][0], T.route[1][1]).course - C.mwFor(R.revier.meta, f.year))).mgk);
+  const r = f.run(T, 10, false, io);
+  const dt = T.t - t0;
+  ok(Math.abs(dt - 10) < 1e-6 || r.end || r.alarm, `10 min vergangen (${dt.toFixed(2)})`);
+  ok(Math.abs(T.log - log0 - (T.fdw * dt) / 60) < 0.01, 'Logge zählt die Fahrt durchs Wasser');
+  const maxStep = (T.fdw + 4) / 60;   // höchstens Fahrt + kräftiger Strom je Minute
+  ok(T.track.slice(1).every((x, i) => nm(T.track[i].p, x.p) <= maxStep * Math.max(1, x.t - T.track[i].t) + 1e-6), 'Track ohne Sprünge');
+  ok(T.mgkMin > 9.9 || r.end || r.alarm, 'Minuten nach Kompass gezählt');
+});
+
+// ── 3) Auf Sicht dem Tonnenstrich folgen: die Route entlang bis zum Ziel ──
+section('Auf Sicht im Tonnenstrich (Szenario)');
+for (let s = 1; s <= 6; s++) withSeed(100 + s, () => {
+  const f = new Fahrt(umgebung), T = f.create('mittel', 'tag'), io = bord(() => T);
+  // Strom deutlich anders als vorhergesagt – auf Sicht muss der Rudergänger trotzdem auf der Linie bleiben
+  if (!T.tide) T.current = { set: C.norm(T.forecast.set + 30), rate: T.forecast.rate * 1.8 };
+  let leg = 0, end: string | null = null, maxOff = 0;
+  const start = (i: number) => { T.steer = { p: T.route[i + 1], m: null, label: `WP${i + 1}`, line: T.route[i] }; };
+  start(0);
+  for (let m = 0; m < 600 && !end; m++) {
+    const r = f.run(T, 1, false, io);
+    if (r.end) { end = r.end; break; }
+    if (r.alarm) { end = 'alarm'; break; }
+    const a = T.route[leg], b = T.route[leg + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    maxOff = Math.max(maxOff, Math.abs((dx * (T.pos[1] - a[1]) - dy * (T.pos[0] - a[0])) / L) / proj.mmPerNm(T.pos[1]));
+    if (!T.steer && leg + 1 < T.route.length - 1) start(++leg);
+  }
+  ok(end === 'ziel', `${T.from.harbour} → ${T.to.harbour} auf Sicht: Ende „${end}“ (Seed ${100 + s})`);
+  ok(maxOff < 0.1, `höchstens 0,1 sm neben der Linie (${maxOff.toFixed(3)} sm)`);
+});
+
+// ── 4) Ausguck: kurz nacheinander passierte Tonnen in einer Meldung ──
+section('Ausguck fasst Meldungen zusammen');
+{
+  let merged = 0, tonnen = 0;
+  for (let s = 1; s <= 6; s++) withSeed(200 + s, () => {
+    const f = new Fahrt(umgebung), T = f.create('mittel', 'tag'), io = bord(() => T);
+    let leg = 0;
+    T.steer = { p: T.route[1], m: null, label: 'WP1', line: T.route[0] };
+    for (let m = 0; m < 600; m++) {
+      const r = f.run(T, 1, false, io);
+      if (r.end || r.alarm) break;
+      if (!T.steer && leg + 1 < T.route.length - 1) { leg++; T.steer = { p: T.route[leg + 1], m: null, label: 'WP', line: T.route[leg] }; }
+    }
+    const ts = T.entries.filter((e) => e.kind === 'tonne');
+    tonnen += ts.length;
+    merged += ts.filter((e) => (e.lines?.length ?? 1) > 1).length;
+    ok(ts.every((e) => (e.lines?.length ?? 1) <= 6), 'höchstens sechs Tonnen je Meldung');
+    ok(ts.every((e) => e.text.split(' · ').length === (e.lines?.length ?? 1)), 'je Tonne eine Standlinie');
+    for (let i = 1; i < T.entries.length; i++) {
+      const p = T.entries[i - 1], e = T.entries[i];
+      if (p.kind === 'tonne' && e.kind === 'tonne') ok(e.t - p.t > 3 || (p.lines?.length ?? 1) >= 6, `zwei Tonnen-Meldungen hintereinander innerhalb 3 min (${C.fmtTime(p.t)}, ${C.fmtTime(e.t)})`);
+    }
+  });
+  console.log(`  ${tonnen} Tonnen-Meldungen, davon ${merged} zusammengefasst`);
+}
+
+// ── 5) Beschickung: Diagnose und Abdrift ──
+section('Beschickung');
+withSeed(300, () => {
+  const f = new Fahrt(umgebung), T = f.create('mittel', 'tag');
+  T.current = T.forecast;
+  const mw = C.mwFor(R.revier.meta, f.year);
+  for (const kueg of [10, 95, 180, 265, 330]) {
+    const ha = C.holdAgainst(kueg, T.fdw, f.currentAt(T, T.pos, T.t, false));
+    if (!ha) continue;
+    const bw = f.bwForKdw(T, ha.kdw), rwk = C.norm(ha.kdw - bw), mwk = C.norm(rwk - mw), { mgk, abl } = C.mgkFromMwk(mwk);
+    ok(f.diagnose(T, Math.round(mgk), kueg, 'KueG').ok, `richtiger MgK ${Math.round(mgk)} zum KüG ${kueg}° erkannt`);
+    // typische Fehler: Vorzeichen der Missweisung (nur wenn sie ins Gewicht fällt)
+    if (Math.abs(mw) >= 3) ok(!f.diagnose(T, Math.round(C.norm(mgk + 2 * mw)), kueg, 'KueG').ok, `Missweisung verdreht wird bei ${kueg}° bemerkt`);
+    if (Math.abs(abl) >= 3) ok(f.diagnose(T, Math.round(C.norm(mgk + 2 * abl)), kueg, 'KueG').text.includes('Ablenkung'), `Ablenkung verdreht wird bei ${kueg}° benannt`);
+  }
+  T.wind = { from: 0, bft: 4, txt: 'mäßig' }; T.leeway = 5;
+  ok(f.bwAt(T, 90) > 0, 'Wind von Backbord (Nord bei Kurs Ost): BW positiv');
+  ok(f.bwAt(T, 270) < 0, 'Wind von Steuerbord (Nord bei Kurs West): BW negativ');
+  ok(f.bwAt(T, 180) === 0, 'Wind von achtern: keine Abdrift');
+  ok(f.compassFor(f.trueHead({ ...T, steer: null, mgk: 123 })) === 123, 'Kompasskurs ↔ wahre Kursrichtung hin und zurück');
+});
+
+// ── 6) Wegsuche zwischen allen Häfen ──
+section('Wegsuche');
+{
+  const f = new Fahrt(umgebung), ap = f.approachPoints();
+  ok(ap.length >= R.revier.harbours.length, `Ansteuerungspunkt je Hafen (${ap.length})`);
+  const missing: string[] = [];
+  for (const a of ap) for (const b of ap) {
+    if (a === b || (a.see && b.see)) continue;
+    try { withSeed(1, () => f.create('mittel', 'tag', { from: a.harbour, to: b.harbour })); } catch { missing.push(`${a.harbour}→${b.harbour}`); }
+  }
+  const pairs = ap.length * (ap.length - 1) - ap.filter((x) => x.see).length * (ap.filter((x) => x.see).length - 1);
+  console.log(`  ${pairs - missing.length} von ${pairs} Paaren verbunden${missing.length ? ` – ohne Route: ${missing.join(', ')}` : ''}`);
+  // Wattfahrt über Hochwasser bildet die Wegsuche nicht ab (Mindesttiefe 1 m unter SKN) – im Watt fehlen darum viele Paare.
+  // Jeder Hafen muss aber von irgendwo erreichbar sein, sonst gäbe es keinen Törn dorthin.
+  // Bekannt (docs/testing.md, offene Punkte): Diese Häfen liegen hinter trockenfallendem Watt und sind nicht erreichbar.
+  const KNOWN: Record<string, string[]> = { ostfriesland: ['Baltrum', 'Bensersiel'] };
+  const dead = ap.filter((x) => missing.filter((m) => m.split('→')[1] === x.harbour).length >= ap.length - 1 - (x.see ? ap.filter((y) => y.see).length - 1 : 0)).map((x) => x.harbour);
+  ok(JSON.stringify(dead.sort()) === JSON.stringify((KNOWN[revierId] ?? []).sort()), `nicht erreichbar: ${dead.join(', ') || '–'} (bekannt: ${(KNOWN[revierId] ?? []).join(', ') || '–'})`);
+}
+
+console.log(`${R.revier.name}: ${checks - fails}/${checks} Prüfungen bestanden`);
+if (fails) process.exitCode = 1;

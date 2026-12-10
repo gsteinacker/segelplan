@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "check": "tsc",
     "build:auguste": "tsc && vite build --base=/segelplan/",
-    "test": "tsx scripts/test-physics.ts"
+    "test": "tsx scripts/test.ts",
+    "test:physik": "tsx scripts/test-physics.ts",
+    "test:fahrt": "tsx scripts/test-fahrt.ts",
+    "test:e2e": "tsx scripts/test-e2e.ts"
   },
   "type": "module",
   "dependencies": {

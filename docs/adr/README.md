@@ -18,3 +18,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0008](0008-toern-nach-sicht-steuern.md) | Törn: nach Sicht steuern, Nebel als eigene Wetterlage | angenommen |
 | [0009](0009-gezeitenreviere.md) | Gezeitenreviere: Karten je Revier, Tiefen aus EasyGSH-DB, eigenes Gezeitenmodell | angenommen |
 | [0010](0010-szenarien-mit-navigator-und-steuermann.md) | Szenarien: Navigator plant, Steuermann fährt | angenommen |
+| [0011](0011-tests-node-und-browser.md) | Tests: Selbsttests in Node, Browser-Tests mit Referenzwerten | angenommen |

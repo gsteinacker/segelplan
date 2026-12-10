@@ -1,0 +1,76 @@
+# Tests
+
+Zwei Stufen, beide automatisch in der CI (`.github/workflows/ci.yml`) vor jeder Auslieferung (ADR 0006) –
+Begründung in [ADR 0011](adr/0011-tests-node-und-browser.md).
+
+```sh
+npm run check      # TypeScript (nur src/)
+npm test           # Selbsttests in Node, ~35 s: Physik und Fahrkern je Revier
+npm run test:e2e   # Browser-Tests mit Chrome, ~2,5 min: Törn, Szenario, Demo, Willkommen, Mausbedienung
+```
+
+Vor dem Übergeben müssen `npm run check` und `npm test` grün sein; bei Änderungen am Kartentisch auch
+`npm run test:e2e`.
+
+## Selbsttests in Node (`npm test`)
+
+`scripts/test.ts` startet jeden Teil in einem eigenen Prozess (das Revier steht beim Import fest):
+
+| Teil | Datei | prüft |
+|---|---|---|
+| Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell |
+| Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
+
+Einzeln: `npm run test:physik`, `npm run test:fahrt -- deutsche-bucht`.
+
+Der Fahrkern läuft in Node mit der echten Seekarte. `reviere.ts` liest beim Import `location` und `localStorage`;
+der Test stellt dafür Attrappen bereit. Die Landmaske ist im Test die Tiefe (≤ 0 m), nicht die gezeichnete Küste.
+
+## Browser-Tests (`npm run test:e2e`)
+
+`scripts/test-e2e.ts` startet Vite selbst (freier Port, auch neben einem laufenden `npm run dev`) und Chrome über
+Puppeteer. Chrome: `CHROME_PATH`, sonst die übliche Installation unter macOS oder Linux.
+
+Jede Seite bekommt vor dem Laden ein **festes Datum** (1. Juli 2026, 10:00 UTC) und – wo nötig – einen **festen
+Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
+
+| Test | prüft |
+|---|---|
+| `toern` | 45 Törns (3 Reviere × Tag/Nacht/Nebel × 5 Seeds) mit fester Bedienfolge; Panel-Text und Kartenebene gegen die Referenz `scripts/golden/toern.json` |
+| `demo` | Willkommensfenster erscheint; die Demo spielt sich bis zur Ankunft durch, misst Kurs und Distanz, zeigt eine Kreuzpeilung, nennt nur vorhandene Knöpfe; die Meldungen des Steuermanns gegen `scripts/golden/demo.json` |
+| `demoNavigation` | ◀ hält an und blättert zurück, ▶ kehrt zur aktuellen Erklärung zurück und läuft weiter |
+| `willkommen` | abwählbar, über „Kartentisch“ zurück, Esc schließt |
+| `planpruefung` | Übungsmodus: ein richtig ausgefüllter Plan (Schema mit ETA) geht durch; verdrehte Vorzeichen, fehlendes Vorzeichen, falsche FüG und ETA werden benannt; eine falsche ETA zieht keinen Folgefehler nach sich |
+| `szenarien` | alle Vorlagen in Übung und Ernstfall: ein Navigator-Bot plant (kurze Strecken auf Sicht) und fährt bis zur Nachbesprechung; „auf Sicht im Nebel“ steht genau dann in der Nachbesprechung, wenn es vorkam |
+| `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
+
+Optionen: `npm run test:e2e -- --only=demo,maus` (nur diese), `-- --update` (Referenzen neu schreiben).
+
+### Referenzwerte (`scripts/golden/`)
+
+Törn und Demo werden gegen eingecheckte Referenzen verglichen (beim Törn ein Hash je Lauf). Weicht ein Lauf ab,
+schreibt der Test den Ist-Stand nach `$TMPDIR/segelplan-e2e/` und schlägt fehl. Ist die Änderung gewollt (etwa
+ein geänderter Text oder ein korrigiertes Modell), die Referenz mit `--update` neu schreiben und im Commit
+begründen.
+
+Hinweise zu den Läufen:
+
+- Die Demo hat einen eigenen festen Zufall (`Demo.seed`), gewählt so, dass der Steuermann Abweichungen meldet
+  und das Boot ankommt. Ändert sich der Ablauf des Szenarios, kann ein anderer Seed nötig werden.
+- Funktionen in `page.evaluate` werden von tsx (esbuild) übersetzt und rufen `__name(…)` auf; jede Seite stellt
+  dafür eine wirkungslose Funktion bereit.
+- Vor Mausklicks auf Kartenpunkte wartet der Test, bis Kamerafahrten (Fokus beim Start) ausgeklungen sind.
+
+## Bekannte Grenzen (vom Test festgehalten)
+
+- **Rudkøbing** ist im Szenario nur von Svendborg aus erreichbar: die Wegsuche findet durch das Rudkøbing Løb
+  keinen Weg mit der geforderten Mindesttiefe (`test-fahrt`, Wegsuche).
+- **Baltrum und Bensersiel** liegen hinter trockenfallendem Watt; die Wegsuche bildet Wattfahrt über Hochwasser
+  nicht ab. Der Test hält die Liste fest und schlägt an, wenn sich daran etwas ändert.
+- Der Navigator-Bot in `szenarien` steuert grob (immer direkt auf den nächsten Wegpunkt) und läuft dabei in
+  engen Zufahrten mitunter auf Grund. Geprüft wird nur, dass das Szenario sauber bis zur Nachbesprechung kommt.
+
+## Nicht automatisiert
+
+- Aussehen (Layout, Farben, Überdeckungen): Bildschirmfotos mit `scripts/shot.mjs` und von Hand ansehen.
+- Segelplan (`index.html`) und Hafenkino (`hafen.html`) haben außer der Physik keine Browser-Tests.

@@ -1,4 +1,4 @@
-# Prüft jeden Push (Typen + Build) und stößt danach den Neubau der
+# Prüft jeden Push (Typen, Build, Selbsttests, Browser-Tests) und stößt danach den Neubau der
 # Auguste-Webseite an, die den Segelplan unter /segelplan/ mit ausliefert.
 name: CI
 
@@ -28,8 +28,13 @@ jobs:
       - run: npm ci
       - name: Build (Unterpfad wie auf der Webseite)
         run: npm run build:auguste
-      - name: Physik-Selbsttest
+      - name: Selbsttests (Physik, Fahrkern je Revier)
         run: npm test
+      - name: Browser-Tests (Kartentisch mit Chrome)
+        # Chrome ist auf den Ubuntu-Runnern vorinstalliert
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:e2e
       - name: Auguste-Webseite neu bauen lassen
         # bei jedem Push auf main und beim Start von Hand („Run workflow“ auf main)
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && env.DISPATCH_TOKEN != ''

@@ -7,6 +7,7 @@ Kartentisch `karte.html`, Hilfe `hilfe.html`). Einzige Laufzeitabhängigkeit `th
 
 - Aufbau, Modulgrenzen, Datenfluss: `docs/architecture.md`
 - Geodaten, Import-Skripte, Lizenzen: `docs/data.md`
+- Tests: `docs/testing.md`
 - Begründete Entscheidungen: `docs/adr/README.md` (Index) – vor Änderungen an Physik, Kartenrenderer,
   Datenimport oder Auslieferung den passenden ADR lesen
 
@@ -24,8 +25,11 @@ Kartentisch `karte.html`, Hilfe `hilfe.html`). Einzige Laufzeitabhängigkeit `th
 ## Vor dem Übergeben
 
 ```sh
-npm run check   # TypeScript
-npm test        # Physik-Selbsttest
+npm run check      # TypeScript
+npm test           # Selbsttests in Node: Physik, Fahrkern je Revier
+npm run test:e2e   # Browser-Tests (Chrome) – bei Änderungen am Kartentisch
 ```
+
+Wie getestet wird, Referenzwerte und bekannte Grenzen: `docs/testing.md`.
 
 Ein Push auf `main` ist kurz darauf live (siehe ADR 0006); Committen ist unkritisch, vor dem Push müssen beide Prüfungen grün sein.

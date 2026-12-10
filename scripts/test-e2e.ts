@@ -1,0 +1,364 @@
+// Browser-Tests des Kartentischs (Puppeteer + Chrome, Vite startet selbst): `npm run test:e2e`.
+//   --update   Referenzwerte in scripts/golden/ neu schreiben (nach einer gewollten Änderung)
+//   --only=a,b nur diese Tests (Namen siehe TESTS unten)
+// Chrome: Umgebungsvariable CHROME_PATH, sonst die übliche Installation unter macOS bzw. Linux.
+// Datum und Zufall sind festgelegt, damit jeder Lauf gleich ist. Beschreibung: docs/testing.md.
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import puppeteer, { type Browser, type Page } from 'puppeteer-core';
+import { createServer } from 'vite';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const ROOT = resolve(import.meta.dirname, '..');
+const GOLDEN = join(ROOT, 'scripts/golden');
+const OUT = join(tmpdir(), 'segelplan-e2e');
+const args = process.argv.slice(2);
+const UPDATE = args.includes('--update');
+const ONLY = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+
+const CHROME = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync);
+if (!CHROME) { console.error('Kein Chrome gefunden – CHROME_PATH setzen.'); process.exit(1); }
+
+// ── Gerüst ──
+let fails = 0, checks = 0;
+function ok(cond: unknown, what: string) { checks++; if (!cond) { fails++; console.log(`  FEHLER: ${what}`); } }
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sha = (x: unknown) => createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+function golden<T>(name: string, actual: T, compare: (want: T, got: T) => string[] = (w, g) => (JSON.stringify(w) === JSON.stringify(g) ? [] : ['weicht ab'])) {
+  const file = join(GOLDEN, `${name}.json`);
+  if (UPDATE || !existsSync(file)) { mkdirSync(GOLDEN, { recursive: true }); writeFileSync(file, JSON.stringify(actual, null, 1) + '\n'); console.log(`  Referenz ${name}.json geschrieben`); return; }
+  const diff = compare(JSON.parse(readFileSync(file, 'utf8')), actual);
+  if (diff.length) { mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, `${name}.json`), JSON.stringify(actual, null, 1)); console.log(`  Ist-Stand: ${join(OUT, `${name}.json`)}`); }
+  for (const d of diff.slice(0, 10)) ok(false, `${name}: ${d}`);
+  if (!diff.length) ok(true, name);
+}
+
+/** Datum fest (1. Juli 2026, 10:00 UTC) und – mit seed – fester Zufall; Willkommensfenster nur, wenn gewünscht */
+function fixtures(seed: number | null, welcome: boolean) {
+  const F = Date.UTC(2026, 6, 1, 10, 0);
+  const RD = Date as any;
+  function FD(this: unknown, ...a: unknown[]) { if (!new.target) return new RD(F).toString(); return a.length ? new RD(...a) : new RD(F); }
+  FD.prototype = RD.prototype; (FD as any).now = () => F; (FD as any).UTC = RD.UTC; (FD as any).parse = RD.parse;
+  (globalThis as any).Date = FD;
+  if (seed !== null) {
+    let a = (seed * 2654435761) >>> 0;
+    Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  if (!sessionStorage.getItem('e2e')) { localStorage.clear(); sessionStorage.setItem('e2e', '1'); }
+  if (!welcome && !localStorage.getItem('karte.willkommen')) localStorage.setItem('karte.willkommen', 'aus');
+}
+
+let browser: Browser, base = '';
+interface Opened { page: Page; errors: string[] }
+async function open(opts: { revier?: string; seed?: number | null; welcome?: boolean } = {}): Promise<Opened> {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1600, height: 1000 });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text()); });
+  // tsx (esbuild) setzt in übersetzten Funktionen __name(…) ein; im Browser gibt es das nicht – wirkungslos bereitstellen
+  await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+  await page.evaluateOnNewDocument(fixtures, opts.seed ?? null, !!opts.welcome);
+  await page.goto(`${base}karte.html?karte=${opts.revier ?? 'suedsee'}`, { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => (window as any).karte?.szenario);
+  return { page, errors };
+}
+/** Knopf mit diesem Text im Element sel anklicken – Textanfang, mit exact der ganze Text */
+async function click(page: Page, text: string, sel = 'body', exact = false) {
+  const okay = await page.evaluate((t, s, ex) => { const b = [...document.querySelectorAll(`${s} button`)].find((x) => { const c = (x.textContent ?? '').trim(); return ex ? c === t : c.startsWith(t); }) as HTMLButtonElement | undefined; b?.click(); return !!b; }, text, sel, exact);
+  if (!okay) throw new Error(`Knopf „${text}“ nicht gefunden`);
+}
+/** Kartenpunkt (mm) in Bildschirmkoordinaten – vorher dorthin schieben */
+async function screenOf(page: Page, p: [number, number]): Promise<[number, number]> {
+  // laufende Kamerafahrten (Fokus beim Start von Törn oder Szenario, etwa 650 ms) erst ausklingen lassen
+  await sleep(900);
+  await page.evaluate(([x, y]) => (window as any).karte.centerOn(x, y, 0.15), p);
+  await sleep(150);
+  return page.evaluate(([x, y]) => { const K = (window as any).karte; const [sx, sy] = K.toScreen(x, y); const r = document.getElementById('viewport')!.getBoundingClientRect(); return [r.left + sx, r.top + sy]; }, p) as Promise<[number, number]>;
+}
+
+// ── Tests ──
+const TESTS: Record<string, () => Promise<void>> = {
+  /** Törn: 45 Läufe mit fester Bedienfolge gegen die Referenz (Panel-Text und Kartenebene) */
+  async toern() {
+    const got: Record<string, string> = {};
+    for (const karte of ['suedsee', 'deutsche-bucht', 'ostfriesland']) for (const wetter of ['tag', 'nacht', 'nebel']) for (const seed of [1, 2, 3, 4, 5]) {
+      const { page, errors } = await open({ revier: karte, seed });
+      const r = await page.evaluate(async (wetter) => {
+        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        const click = (root: ParentNode, txt: string) => { const b = [...root.querySelectorAll('button')].find((x) => (x.textContent ?? '').trim().startsWith(txt)) as HTMLButtonElement; if (!b) throw new Error('kein Knopf ' + txt); b.click(); };
+        click(document, '⛵ Törn'); await wait(300);
+        click(document, ({ tag: '☀️', nacht: '🌙', nebel: '🌫️' } as Record<string, string>)[wetter]); await wait(300);
+        const P = document.querySelector('.toern-panel')!;
+        const set = (sel: string, v: string) => { (P.querySelector(sel) as HTMLInputElement).value = v; };
+        const snaps: string[] = [];
+        const snap = () => snaps.push((P as HTMLElement).innerText);
+        snap();
+        set('.t-mgk:not(.t-plan)', '090'); set('.t-plan', '085');
+        click(P, 'Kurs anlegen'); snap();
+        click(P, '+10'); click(P, '+3'); snap();
+        click(document, '👀 Ausguck'); await wait(300); snap();
+        [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Lotung')?.click();
+        click(document, '👀 Ausguck'); await wait(100);
+        for (let i = 0; i < 3; i++) { click(P, '▶ bis Meldung'); snap(); }
+        set('.t-mgk:not(.t-plan)', '200'); click(P, 'Kurs anlegen'); click(P, '+30'); snap();
+        click(P, 'Törn beenden'); await wait(200); snap();
+        return { snaps, layer: document.querySelector('svg.tool.toern')!.innerHTML };
+      }, wetter);
+      got[`${karte}/${wetter}/${seed}`] = sha(r);
+      ok(!errors.length, `Törn ${karte}/${wetter}/${seed}: keine Fehler auf der Seite (${errors[0] ?? ''})`);
+      await page.close();
+    }
+    golden('toern', got, (w, g) => Object.keys({ ...w, ...g }).filter((k) => w[k] !== g[k]).map((k) => `Lauf ${k} weicht ab`));
+  },
+
+  /** Demo im Willkommensfenster: spielt sich bis zur Ankunft durch, Meldungen des Steuermanns wie in der Referenz */
+  async demo() {
+    const { page, errors } = await open({ welcome: true });
+    ok(await page.evaluate(() => !document.querySelector('.welcome')!.hasAttribute('hidden')), 'Willkommensfenster beim ersten Öffnen sichtbar');
+    await click(page, '▶ Demo ansehen', '.welcome');
+    const caps: string[] = [];
+    for (let n = 0; n < 800; n++) {
+      const c = await page.evaluate(() => document.querySelector('.demo-caption')?.textContent ?? '');
+      if (caps.at(-1) !== c) caps.push(c);
+      if (c.startsWith('Das war die Demo')) break;
+      await click(page, '▶', '.demo-bar', true);
+      await sleep(120);
+    }
+    const st = await page.evaluate(() => { const S = (window as any).karte.szenario.demo.state(); return { phase: S.phase, over: S.T?.over, meldungen: [...document.querySelectorAll('.sz-panel .t-log tr')].map((r) => (r as HTMLElement).innerText).filter((l) => l.includes('Steuermann:')).map((l) => l.split('\t').slice(0, 1).concat(l.split('\t')[2]).join(' ')) }; });
+    ok(caps.at(-1)?.startsWith('Das war die Demo'), 'Demo läuft bis zum Ende');
+    ok(st.over === 'ziel', `Demo kommt an (${st.over})`);
+    ok(caps.some((c) => /abgelesen \d{3}° missweisend/.test(c)), 'Demo führt eine Kreuzpeilung vor');
+    ok(caps.some((c) => /Meridian/.test(c)) && caps.some((c) => /Breitenskala/.test(c)), 'Demo misst Kurs und Distanz');
+    ok(!caps.some((c) => /⏭/.test(c)), 'Demo nennt nur vorhandene Knöpfe');
+    golden('demo', st.meldungen);
+    // zurück und vor
+    await click(page, '🧭 Eigenes Szenario', '.demo-bar');
+    ok(!errors.length, `Demo: keine Fehler auf der Seite (${errors[0] ?? ''})`);
+    await page.close();
+  },
+
+  /** Demo: ◀ hält an und blättert zurück, ▶ blättert vor und läuft an der aktuellen Erklärung weiter */
+  async demoNavigation() {
+    const { page } = await open();
+    await page.evaluate(() => { void (window as any).karte.demo.run(); });
+    const cap = () => page.evaluate(() => [document.querySelector('.demo-where')!.textContent, document.querySelector('.demo-caption')!.textContent]) as Promise<[string, string]>;
+    for (let i = 0; i < 3; i++) { await click(page, '▶', '.demo-bar', true); await sleep(300); }
+    const now = (await cap())[1];
+    await click(page, '◀', '.demo-bar', true);
+    const back = await cap();
+    ok(back[0].includes('frühere Erklärung') && back[1] !== now, 'Zurück zeigt die vorige Erklärung');
+    await sleep(2500);
+    ok((await cap())[1] === back[1], 'beim Zurückblättern steht die Demo');
+    await click(page, '▶', '.demo-bar', true);
+    const fwd = await cap();
+    ok(fwd[1] === now && fwd[0] === '', `Vor kehrt zur aktuellen Erklärung zurück („${fwd[0]}“ | „${fwd[1].slice(0, 40)}“ statt „${now.slice(0, 40)}“)`);
+    await page.evaluate(() => (window as any).karte.demo.stop());
+    await page.close();
+  },
+
+  /** Willkommensfenster: abwählbar, über den Titel zurück, Esc schließt */
+  async willkommen() {
+    const { page } = await open({ welcome: true });
+    const shown = () => page.evaluate(() => !document.querySelector('.welcome')!.hasAttribute('hidden'));
+    ok(await shown(), 'sichtbar beim ersten Öffnen');
+    await page.evaluate(() => { const c = document.querySelector('.welcome input[type=checkbox]') as HTMLInputElement; c.click(); });
+    await page.reload({ waitUntil: 'networkidle0' });
+    ok(!(await shown()), 'nach „nicht mehr zeigen“ beim Öffnen verborgen');
+    await page.evaluate(() => (document.querySelector('#topbar .brand') as HTMLElement).click());
+    ok(await shown(), 'Klick auf „Kartentisch“ holt es zurück');
+    await page.keyboard.press('Escape');
+    ok(!(await shown()), 'Esc schließt');
+    await page.close();
+  },
+
+  /** Szenario im Übungsmodus: richtiger Plan geht durch, typische Fehler werden benannt, Folgefehler der ETA zählen nicht doppelt */
+  async planpruefung() {
+    const { page, errors } = await open({ seed: 3 });
+    const r = await page.evaluate(async () => {
+      const K = (window as any).karte, S = K.szenario, P = S.panel;
+      const b = (t: string) => ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith(t)) as HTMLButtonElement).click();
+      [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
+      P.querySelectorAll('select.sz-select')[0].value = 'aeroeskoebing-faaborg'; P.querySelectorAll('select.sz-select')[1].value = 'uebung'; b('Beginnen');
+      const C = await import('/src/karte/course.ts' as any);
+      const T = S.T, f = S.f;
+      S.wps = T.route.slice(0, -1); S.buildLegTable(); S.closeRoute();
+      const p3 = (v: number) => String(Math.round(v) % 360).padStart(3, '0'), sg = (v: number) => (v >= 0 ? '+' : '-') + Math.abs(v);
+      let eta = T.start;
+      S.legs.forEach((L: any, i: number) => {
+        const c = S.checkLeg(i), kueg = Math.round(c.trueRwk); L.rwk = p3(kueg); L.dist = c.trueNm.toFixed(1).replace('.', ',');
+        const ha = C.holdAgainst(kueg, T.fdw, f.currentAt(T, S.wps[i], T.start, false)), kdw = Math.round(ha.kdw);
+        const bw = f.bwForKdw(T, kdw), rwk = C.norm(kdw - bw), mw = C.mwFor(S.h.meta, f.year), mwk = C.norm(rwk - mw), { mgk, abl } = C.mgkFromMwk(mwk);
+        const fueg = Math.round(ha.fueg * 10) / 10, zeit = Math.round((parseFloat(L.dist.replace(',', '.')) / fueg) * 60); eta += zeit;
+        L.sch = { KdW: p3(kdw), BW: sg(bw), rwK: p3(rwk), Mw: sg(mw), mwK: p3(mwk), Abl: sg(abl), FueG: String(fueg).replace('.', ','), Zeit: `${Math.floor(zeit / 60)}:${String(zeit % 60).padStart(2, '0')}`, ETA: C.fmtTime(eta) }; L.mgk = p3(mgk);
+      });
+      S.buildLegTable(); b('Plan prüfen');
+      const right = S.msg.textContent;
+      // Fehler in Strecke 2: Vorzeichen BW und Mw verdreht, Abl ohne Vorzeichen, FüG = Fahrt durchs Wasser, ETA falsch
+      const L = S.legs[1], flip = (x: string) => (x.startsWith('+') ? '-' + x.slice(1) : '+' + x.slice(1));
+      const keep = { ...L.sch };
+      L.sch = { ...L.sch, BW: L.sch.BW === '+0' ? '+0' : flip(L.sch.BW), Mw: flip(L.sch.Mw), Abl: '7', FueG: String(T.fdw + 2).replace('.', ','), ETA: '23:59' };
+      S.buildLegTable(); b('Plan prüfen');
+      const wrong = S.msg.textContent;
+      L.sch = keep; S.buildLegTable();
+      return { right, wrong, bw0: keep.BW === '+0' };
+    });
+    ok(r.right === 'Plan geprüft: alles in Ordnung.', `richtiger Plan geht durch („${r.right}“)`);
+    for (const [k, t] of [['Mw', 'Vorzeichen verdreht'], ['Abl', 'Vorzeichen fehlt'], ['FueG', 'passt nicht zum Stromdreieck'], ['ETA', 'nachrechnen']] as const) ok(r.wrong.includes(`${k}: ${t}`), `Fehler „${k}: ${t}“ wird benannt`);
+    if (!r.bw0) ok(r.wrong.includes('BW: Vorzeichen verdreht'), 'BW mit falschem Vorzeichen wird benannt');
+    ok(!/Strecke 3:[^·]*ETA/.test(r.wrong), 'eine falsche ETA zieht keinen Folgefehler in der nächsten Strecke nach sich');
+    ok(!errors.length, `keine Fehler auf der Seite (${errors[0] ?? ''})`);
+    await page.close();
+  },
+
+  /** Alle Vorlagen in beiden Modi: ein Navigator-Bot plant (kurze Strecken auf Sicht) und fährt bis zum Ende */
+  async szenarien() {
+    const { page, errors } = await open({ seed: 5 });
+    const ids: string[] = await page.evaluate(async () => (await import('/src/karte/szenario/vorlagen.ts' as any)).VORLAGEN.filter((v: any) => v.revier === 'suedsee').map((v: any) => v.id));
+    for (const id of ids) for (const modus of ['uebung', 'ernst']) {
+      const r = await page.evaluate(async (id, modus) => {
+        const K = (window as any).karte, S = K.szenario, P = S.panel;
+        const b = (t: string) => { const x = [...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith(t)) as HTMLButtonElement; if (!x) throw new Error('kein Knopf ' + t); x.click(); };
+        if (P.hidden) [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
+        S.demo.reset();
+        P.querySelectorAll('select.sz-select')[0].value = id; P.querySelectorAll('select.sz-select')[1].value = modus; b('Beginnen');
+        const C = await import('/src/karte/course.ts' as any);
+        const T = S.T, f = S.f;
+        S.wps = T.route.slice(0, -1); S.buildLegTable(); S.closeRoute();
+        const p3 = (v: number) => String(Math.round(v) % 360).padStart(3, '0');
+        const fill = () => S.legs.forEach((L: any, i: number) => {
+          const c = S.checkLeg(i);
+          if (c.trueNm <= 2) { L.sicht = true; return; }
+          L.sicht = false; L.rwk = p3(c.trueRwk); L.dist = c.trueNm.toFixed(1).replace('.', ',');
+          const m = f.diagnose(T, 0, Math.round(c.trueRwk), 'KueG', { p: S.wps[i], t: T.start }).text.match(/Richtig wäre etwa MgK (\d+)/);
+          L.mgk = m ? m[1] : '000';
+        });
+        fill(); S.buildLegTable();
+        b('Plan übergeben');
+        if (S.phase === 'plan') return { err: 'Plan nicht übergeben: ' + S.msg.textContent };
+        if (P.innerText.includes('anders als')) { b('Plan anpassen'); fill(); S.buildLegTable(); b('Plan übergeben'); }
+        b('Leinen los');
+        S.h.pick = (cb: any) => cb(S.T.pos);
+        for (let n = 0; n < 80 && S.phase === 'fahrt'; n++) {
+          b('▶ Weiter'); const A = S.task; if (!A) continue;
+          if (A.needOrt) b('📍 Ort eintragen');
+          if (A.needKurs) {
+            const leg = A.art === 'wegpunkt' ? S.leg + 1 : S.leg, tgt = S.wps[Math.min(leg + 1, S.wps.length - 1)], pos = S.T.pos;
+            const rw = Math.round(((Math.atan2(tgt[0] - pos[0], -(tgt[1] - pos[1])) * 180) / Math.PI + 360) % 360);
+            const m = f.diagnose(S.T, 0, rw, 'KueG').text.match(/Richtig wäre etwa MgK (\d+)/);
+            S.mgkIn.value = m ? m[1] : '000'; b('Kurs freigeben');
+          }
+        }
+        if (S.phase === 'fahrt') b('Szenario beenden');
+        return { phase: S.phase, over: S.T.over, nebelSicht: S.nebelSicht.size, debrief: P.innerText.includes('auf Sicht geplant, aber im Nebel'), sicht: S.legs.filter((L: any) => L.sicht).length, meldungen: S.meldungen.length };
+      }, id, modus);
+      ok(!r.err, `${id}/${modus}: ${r.err ?? ''}`);
+      ok(r.phase === 'ende', `${id}/${modus}: bis zur Nachbesprechung (${r.phase}, ${r.over})`);
+      ok(r.sicht > 0, `${id}/${modus}: Strecken auf Sicht geplant`);
+      ok(r.nebelSicht > 0 === r.debrief, `${id}/${modus}: Sicht im Nebel ⇔ in der Nachbesprechung genannt`);
+      ok(r.meldungen > 0, `${id}/${modus}: der Steuermann meldet sich`);
+      console.log(`  ${id}/${modus}: ${r.over ?? 'beendet'}, ${r.meldungen} Meldungen, Sicht im Nebel: ${r.nebelSicht}`);
+    }
+    ok(!errors.length, `keine Fehler auf der Seite (${errors[0] ?? ''})`);
+    await page.close();
+  },
+
+  /** Bedienung mit der Maus: Wegpunkte setzen, im Törn peilen per Klick, auf ein Objekt zuhalten, nachts ein Feuer peilen */
+  async maus() {
+    // Wegpunkte per Mausklick
+    {
+      const { page, errors } = await open({ seed: 2 });
+      await click(page, '🧭 Szenario');
+      await page.evaluate(() => { const P = (window as any).karte.szenario.panel; P.querySelectorAll('select.sz-select')[0].value = 'soeby-svendborg'; });
+      await click(page, 'Beginnen', '.sz-panel');
+      const route: [number, number][] = await page.evaluate(() => (window as any).karte.szenario.T.route);
+      await click(page, '➕ Wegpunkte setzen', '.sz-panel');
+      for (const p of [route[2], route[4]]) { const [x, y] = await screenOf(page, p); await page.mouse.click(x, y); await sleep(200); }
+      await click(page, '🏁 Ziel anhängen', '.sz-panel');
+      const wps: [number, number][] = await page.evaluate(() => (window as any).karte.szenario.wps);
+      ok(wps.length === 4, `zwei Wegpunkte per Klick, dazu Start und Ziel (${wps.length})`);
+      ok(wps.length === 4 && Math.hypot(wps[1][0] - route[2][0], wps[1][1] - route[2][1]) < 0.5 && Math.hypot(wps[2][0] - route[4][0], wps[2][1] - route[4][1]) < 0.5, 'Wegpunkte liegen, wo geklickt wurde');
+      ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+    // Törn: peilen per Klick in die Karte, auf ein Objekt zuhalten
+    {
+      const { page, errors } = await open({ seed: 4 });
+      await click(page, '⛵ Törn');
+      const mark = await page.evaluate(() => {
+        const K = (window as any).karte, T = K.toern.trip, P = K.proj;
+        const ms = K.szenario.demo.chart().data.marks;
+        let best: any = null;
+        // nächstes peilbares Objekt in Reichweite (Tonnen bis 2 sm, Landmarken und Feuer weiter), das man sieht
+        const mm = P.mmPerNm(T.pos[1]);
+        for (const m of ms) {
+          const buoy = m.type.startsWith('buoy'), p = [P.x(m.lon), P.y(m.lat)], d = Math.hypot(p[0] - T.pos[0], p[1] - T.pos[1]);
+          if (d < 0.3 * mm || d > (buoy ? 1.8 : 5) * mm || (best && d >= best.d) || !K.toern.pano.sees(T.pos, m)) continue;
+          best = { p, d, m: { lon: m.lon, lat: m.lat } };
+        }
+        return best;
+      });
+      ok(mark, 'ein peilbares Objekt in Sicht');
+      if (mark) {
+        await click(page, '🎯 Peilen', '.toern-panel');
+        const [x, y] = await screenOf(page, mark.p); await page.mouse.click(x, y); await sleep(200);
+        ok(await page.evaluate(() => (window as any).karte.toern.trip.entries.some((e: any) => e.kind === 'peil')), 'Peilung per Klick steht im Logbuch');
+        const st = await page.evaluate((mk) => {
+          const K = (window as any).karte, T = K.toern.trip, P = K.proj;
+          K.toern.optic('compass', true);
+          const brg = (Math.atan2(P.x(mk.lon) - T.pos[0], -(P.y(mk.lat) - T.pos[1])) * 180) / Math.PI;
+          K.toern.pano.aimAt(brg);
+          ([...K.toern.pano.root.querySelectorAll('button')].find((b: any) => b.textContent.startsWith('Darauf zuhalten')) as HTMLButtonElement).click();
+          const d0 = Math.hypot(P.x(mk.lon) - T.pos[0], P.y(mk.lat) - T.pos[1]);
+          return { steer: !!T.steer, d0 };
+        }, mark.m);
+        ok(st.steer, 'Darauf zuhalten setzt den Rudergänger auf das Objekt');
+        await click(page, '+3', '.toern-panel');
+        const d1 = await page.evaluate((mk) => { const K = (window as any).karte, T = K.toern.trip, P = K.proj; return Math.hypot(P.x(mk.lon) - T.pos[0], P.y(mk.lat) - T.pos[1]); }, mark.m);
+        ok(d1 < st.d0, 'das Boot kommt dem Objekt näher');
+      }
+      ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+    // Nacht: gemeldetes Feuer peilen
+    {
+      const { page, errors } = await open({ seed: 6 });
+      await click(page, '⛵ Törn');
+      await click(page, '🌙');
+      await page.evaluate(() => { (window as any).karte.toern.cockpit(true); });
+      await sleep(300);
+      const has = await page.evaluate(() => !!document.querySelector('.t-lights button'));
+      ok(has, 'nachts meldet der Ausguck Feuer');
+      if (has) {
+        await page.evaluate(() => (document.querySelector('.t-lights button') as HTMLButtonElement).click());
+        ok(await page.evaluate(() => (window as any).karte.toern.trip.entries.some((e: any) => e.kind === 'peil' && /Peilung L\d/.test(e.text))), 'Peilung auf ein gemeldetes Feuer im Logbuch');
+      }
+      ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
+};
+
+// ── Lauf ──
+const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+await server.listen();
+base = server.resolvedUrls!.local[0];
+browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000'] });
+const t0 = Date.now();
+try {
+  for (const [name, test] of Object.entries(TESTS)) {
+    if (ONLY && !ONLY.includes(name)) continue;
+    const t = Date.now(), f0 = fails;
+    console.log(`${name}`);
+    try { await test(); } catch (e) { ok(false, `${name}: ${(e as Error).message}`); }
+    console.log(`── ${name}: ${fails === f0 ? 'bestanden' : 'FEHLGESCHLAGEN'} (${((Date.now() - t) / 1000).toFixed(1)} s)\n`);
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+console.log(`${checks - fails}/${checks} Prüfungen bestanden (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+process.exit(fails ? 1 : 0);
