@@ -85,7 +85,9 @@ gemeinsam ([ADR 0005](adr/0005-seekarte-als-eigener-svg-renderer.md)). Törn (`k
 Rundumblick, bei Tag, Nacht oder Nebel ([ADR 0008](adr/0008-toern-nach-sicht-steuern.md)). Wegsuche, Anlage der Fahrt,
 verdeckte Fahrt mit Abdrift und Strom, Echolot und Ausguck stecken ohne DOM im Fahrkern `karte/fahrt.ts`; der Törn
 ist die Oberfläche dazu. Szenarien (`karte/szenario/`, Vorlagen in `vorlagen.ts`) bauen auf demselben Kern auf: Der
-Navigator plant, der Steuermann fährt den Plan und meldet sich unterwegs ([ADR 0010](adr/0010-szenarien-mit-navigator-und-steuermann.md)).
+Navigator plant, der Steuermann fährt den Plan und meldet sich unterwegs ([ADR 0010](adr/0010-szenarien-mit-navigator-und-steuermann.md)). Das Willkommensfenster
+(`karte/willkommen.ts`) bietet eine Demo (`karte/szenario/demo.ts`) an: ein eigenes Beispielszenario mit festem Zufall,
+das sich selbst vorspielt, samt Kursdreieck, Zirkel und Peilkompass.
 
 ## Daten
 

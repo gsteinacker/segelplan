@@ -192,6 +192,10 @@ export class Panorama {
     this.onChange?.();
   }
 
+  /** Blick (und Peilstrich) auf eine rechtweisende Richtung legen, Blick auf die Kimm – für die Demo */
+  aimAt(brg: number) { this.centre = ((brg % 360) + 360) % 360; this.tilt = 0; this.render(); }
+  /** Peilung mit dem Peilkompass nehmen, wie „Peilung nehmen“ */
+  takeBearing() { this.take(); }
   private turn(deg: number) { this.centre = (this.centre + deg + 360) % 360; this.render(); }
   private zoom(f: number) {
     if (this.binos) this.setBinos(false);   // −/+ nehmen das Fernglas herunter

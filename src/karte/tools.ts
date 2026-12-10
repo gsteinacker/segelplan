@@ -530,6 +530,9 @@ export class Bench {
   }
   clear() { this.pencil.lines = []; this.pencil.render(); this.host.changed(); }
 
+  /** Wert am Werkzeug zeigen wie nach einem Klick (Demo) */
+  reveal(kind: 'kurs' | 'dividers', on = true) { this.shown[kind] = on; this.host.changed(); }
+
   // Anzeigen (Bildschirm-Overlay, Karten-mm) ──────────────
   readouts(): { x: number; y: number; text: string; cls?: string }[] {
     const out: { x: number; y: number; text: string; cls?: string }[] = [];

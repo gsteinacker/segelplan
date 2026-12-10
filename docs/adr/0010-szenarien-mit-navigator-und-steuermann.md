@@ -122,3 +122,14 @@ Dänischen Südsee. Gezeiten-Ereignisse und Entscheidungen zum Ausweichhafen fol
   jeder ETA die wahre Ankunft gegenüber. Weicht beides ab, setzt der Strom anders als vorhergesagt – die Logge misst
   durchs Wasser.
 - Pfeilspitzen der Vektoren stehen am Ende der Linie (Skizze und Lösungszeichnungen der Aufgaben).
+
+## Nachtrag: Willkommen und Demo
+
+- Beim Öffnen des Kartentischs erscheint ein Willkommensfenster (abwählbar, ein Klick auf „Kartentisch“ holt es
+  zurück). Es bietet eine Demo an: ein eigenes Beispiel (Ærøskøbing → Søby, nicht in der Auswahl), das sich mit festem
+  Zufall selbst vorspielt – Kurs und Distanz mit Kursdreieck und Zirkel messen, Schema, Schmierzettel, ETA, Übergabe,
+  Meldungen des Steuermanns, Kreuzpeilung im Rundumblick, Nachbesprechung. Erklärungen lassen sich vor- und
+  zurückblättern; die Lesezeit richtet sich nach der Textlänge.
+- Die Demo bedient das Szenario über eine schmale Schnittstelle (`Szenario.demo`), die Zeichengeräte über
+  `DemoTools` aus der Seite. Ändert sich der Ablauf des Szenarios, muss die Demo mitgezogen werden; der feste Zufall
+  (seed) ist so gewählt, dass Abweichungen gemeldet werden und das Boot ankommt.

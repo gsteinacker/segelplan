@@ -43,3 +43,11 @@ export const VORLAGEN: Vorlage[] = [
     strom: { set: 15, rate: [1.1, 1.5] }, windAmTag: { dreht: 90, bft: 1 }, kontrolle: 40,
   },
 ];
+
+/** Nur für die Demo im Willkommensfenster – nicht in der Auswahl der Szenarien */
+export const DEMO: Vorlage = {
+  id: 'demo', revier: 'suedsee', titel: 'Demo: Ærøskøbing → Søby',
+  text: 'Eine kurze Strecke an Ærøs Nordküste entlang, bei gutem Wetter. Der Strom setzt etwas anders als vorhergesagt.',
+  von: 'Ærøskøbing', nach: 'Søby', ausweich: 'Ærøskøbing', stufe: 1,
+  strom: { set: 25, rate: [1.6, 1.8] }, kontrolle: 25,
+};

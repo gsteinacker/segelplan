@@ -6,6 +6,8 @@ import { Measure } from './measure';
 import { deviationBook, Lessons, schemaBook } from './lessons';
 import { Toern, type Sicht } from './toern';
 import { Szenario } from './szenario/szenario';
+import { Demo } from './szenario/demo';
+import { Willkommen } from './willkommen';
 import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
 import { charKey, describe, KennungPlayer } from './kennung';
@@ -439,7 +441,7 @@ function setSzenario(v: boolean) {
   if (v && !toern.panel.hidden) setToern(false);
   szenarioToggle.set(v);
   szenario.panel.hidden = !v;
-  if (v) szenario.start(); else { cancelPick(); szenario.hide(); }
+  if (v) szenario.start(); else { cancelPick(); szenario.hide(); if (demo.isRunning) demo.stop(); }
   bookPanel.classList.toggle('left', v);
 }
 function setToern(v: boolean) {
@@ -540,8 +542,61 @@ const revierSel = el('select', { class: 'tb-revier', title: 'Revier (Seekarte) w
   ...REVIERE.map((r) => el('option', { value: r.id }, `🗺️ ${r.name}`)));
 revierSel.value = revier.id;
 revierSel.addEventListener('change', () => wechsleRevier(revierSel.value));
+// Willkommen und Demo
+/** Zeichengeräte für die Demo: gleiten an ihren Platz, die Ablesehilfe zeigt den Wert */
+function glide(ms: number, f: (t: number) => void): Promise<void> {
+  const t0 = performance.now();
+  return new Promise((res) => { const tick = (now: number) => { const t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; f(e); if (t < 1) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
+}
+const demoTools = {
+  /** Kursdreieck mit der Kante auf die Strecke a→b legen und daran entlang schieben, bis seine Mitte auf einem Meridian liegt */
+  async kurs(a: [number, number], b: [number, number]) {
+    const K = bench.kurs, x0 = K.x, y0 = K.y;
+    const course = (Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180) / Math.PI;
+    let mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    // nächster Meridian des Gradnetzes (alle gridMin Minuten); die Kante bleibt auf der (verlängerten) Kurslinie
+    const step = (META.grid ?? 5) / 60, lon = Math.round(proj.lon(mx) / step) * step, gx = proj.x(lon), dx = b[0] - a[0];
+    if (Math.abs(dx) > 1e-6) { const t = (gx - a[0]) / dx; mx = gx; my = a[1] + (b[1] - a[1]) * t; }
+    if (!K.visible) bringKurs(true);
+    bench.reveal('kurs', false);
+    // die Spitze zeigt nach unten: das Dreieck liegt unter der Kante; oben Platz für die Erklärung der Demo
+    const h = (K.L / 2) * K.sz;
+    focusOn([[mx - h, my - h * 1.2], [mx + h, my + h * 0.9]]);
+    K.place(K.x, K.y, course);
+    await glide(1000, (e) => K.place(x0 + (mx - x0) * e, y0 + (my - y0) * e));
+    bench.reveal('kurs');
+  },
+  /** Zirkel mit den Spitzen auf a und b */
+  async zirkel(a: [number, number], b: [number, number]) {
+    const D = bench.dividers, a0 = [...D.a], b0 = [...D.b];
+    if (!D.visible) bringDividers(true);
+    bench.reveal('dividers', false);
+    await glide(900, (e) => D.place(a0[0] + (a[0] - a0[0]) * e, a0[1] + (a[1] - a0[1]) * e, b0[0] + (b[0] - b0[0]) * e, b0[1] + (b[1] - b0[1]) * e));
+    bench.reveal('dividers');
+  },
+  /** Zirkel mit derselben Spanne an die Breitenskala links, in Höhe von y (Seemeilen = Minuten der Breite) */
+  async skala(y: number) {
+    const D = bench.dividers, span = Math.hypot(D.b[0] - D.a[0], D.b[1] - D.a[1]), a0 = [...D.a], b0 = [...D.b], x = -2;
+    bench.reveal('dividers', false);
+    focusOn([[x - 20, y - span / 2 - 15], [x + 120, y + span / 2 + 15]]);
+    await glide(1100, (e) => D.place(a0[0] + (x - a0[0]) * e, a0[1] + (y - span / 2 - a0[1]) * e, b0[0] + (x - b0[0]) * e, b0[1] + (y + span / 2 - b0[1]) * e));
+    bench.reveal('dividers');
+  },
+  focus: (pts: [number, number][]) => focusOn(pts),
+};
+const demo = new Demo(szenario, () => setSzenario(true), (own) => { if (!own) setSzenario(false); }, demoTools);
+function startDemo() {
+  if (revier.id !== 'suedsee') { const u = new URL(location.href); u.searchParams.set('karte', 'suedsee'); u.searchParams.set('demo', '1'); location.href = u.toString(); return; }
+  if (!lessons.panel.hidden) setLessons(false);
+  if (!toern.panel.hidden) setToern(false);
+  void demo.run();
+}
+const welcome = new Willkommen({ demo: startDemo, szenario: () => setSzenario(true), aufgaben: () => setLessons(true), toern: () => setToern(true), demoHier: revier.id === 'suedsee' });
+document.getElementById('app')!.append(welcome.root, demo.bar);
+const brand = el('div', { class: 'brand', title: 'Willkommen – Einstieg und Demo' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit')));
+brand.addEventListener('click', () => { if (!demo.isRunning) welcome.show(); });
 topbar.append(
-  el('div', { class: 'brand' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit'))),
+  brand,
   el('div', { class: 'tb-tools' }, revierSel),
   el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root, szenarioToggle.root),
   el('div', { class: 'tb-tools' }, cockpitBtn),
@@ -606,6 +661,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
   else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
+  else if (k === 'escape' && welcome.isOpen) welcome.hide();
   else if (k === 'escape') { player.close(); setNaviMenu(false); setCockpitMenu(false); pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
   else return;
   e.preventDefault();
@@ -626,5 +682,11 @@ bench.dividers.place(proj.width * 0.78, proj.height * 0.62, proj.width * 0.78 + 
 bench.pencil.render();
 setHelper(st.helper);
 setLod();
+// Demo direkt (nach dem Revierwechsel) oder das Willkommensfenster
+{
+  const u = new URL(location.href);
+  if (u.searchParams.has('demo')) { u.searchParams.delete('demo'); history.replaceState(null, '', u.toString()); startDemo(); }
+  else if (Willkommen.wanted()) welcome.show();
+}
 // nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
-if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, szenario, setBook, setHelper, view, toScreen, chart, player, plan, openPlan } });
+if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, szenario, demo, welcome, setBook, setHelper, view, toScreen, chart, player, plan, openPlan } });

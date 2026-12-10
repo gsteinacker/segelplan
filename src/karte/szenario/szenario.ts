@@ -115,6 +115,8 @@ export class Szenario {
   private handover: LegCheck[] = [];
   /** Strecken, die auf Sicht geplant waren und in den Nebel gerieten */
   private nebelSicht = new Set<number>();
+  /** Standlinien, die die Demo vorführt */
+  private demoLines: { a: V; b: V; label: string }[] = [];
   private picking = false;
 
   private head = el('div', { class: 'sz-head' });
@@ -153,6 +155,34 @@ export class Szenario {
 
   private btn(label: string, cls: string, f: () => void, title = '') { const b = el('button', { type: 'button', class: cls, title }, label); b.addEventListener('click', f); return b; }
   private say(text: string, cls = '') { this.msg.textContent = text; this.msg.className = `l-summary ${cls}`; }
+
+  /** Für die Demo: dieselben Schritte wie die Knöpfe, von außen ausgelöst */
+  readonly demo = {
+    begin: (v: Vorlage) => this.begin(v, 'uebung'),
+    route: (wps: V[]) => { this.wps = wps.slice(0, -1); this.closed = false; this.buildLegTable(); this.closeRoute(); },
+    state: () => ({ phase: this.phase, T: this.T!, task: this.task, leg: this.leg, legs: this.legs, wps: this.wps }),
+    fields: (i: number) => ({ main: this.legInputs[i], schema: this.legSchema[i] }),
+    sicht: (i: number) => this.legSicht[i].click(),
+    leg: (i: number) => this.checkLeg(i),
+    check: () => this.checkPlan(true),
+    handOver: () => this.handOver(),
+    castOff: () => this.castOff(),
+    weiter: () => this.weiter(),
+    ort: (q: V) => this.placeOrt(q, 'ob'),
+    kurs: (mgk: number) => { this.mgkIn.value = String(mgk).padStart(3, '0'); this.setKurs(); },
+    sketch: (i: number, k: 'KdW' | 'BW') => this.openSketch(i, k),
+    rechner: (i: number) => this.openRechner(i),
+    message: () => this.msg.textContent ?? '',
+    fahrt: () => this.f,
+    focus: (pts: V[]) => this.h.focus(pts),
+    /** Peilkompass im Rundumblick, Blick auf die Richtung brg; danach Peilung nehmen */
+    compass: () => this.optic('compass'),
+    closePano: () => this.pano.close(),
+    /** Standlinien zeichnen (Demo): vom Objekt über den Ort hinaus */
+    lines: (ls: { a: V; b: V; label: string }[]) => { this.demoLines = ls; this.draw(); },
+    chart: () => ({ proj: this.h.proj, data: this.h.data, meta: this.h.meta }),
+    reset: () => { this.demoLines = []; this.phase = 'wahl'; this.T = null; this.sketch.hidden = true; this.pano.close(); this.say(''); this.render(); this.draw(); },
+  };
 
   start() { this.render(); this.draw(); if (this.T) this.h.focus(this.focusPts()); }
   hide() { this.layer.replaceChildren(); this.pano.close(); this.sketch.hidden = true; }
@@ -767,16 +797,19 @@ export class Szenario {
     const T = this.T;
     if (!T || this.phase !== 'fahrt') return;
     this.say('Deinen Ort in die Karte setzen.');
-    this.h.pick((q) => {
-      const P = this.h.proj, sym = this.ortArt.value as Sym, err = rhumb(P, q[0], q[1], T.pos[0], T.pos[1]).nm;
-      this.addEntry('ort', `${sym === 'ko' ? 'KO' : sym === 'go' ? 'GO' : 'Ob'} ${fmtLat(P.lat(q[1]))} ${fmtLon(P.lon(q[0]))}`, { pos: q, truth: T.pos, sym, mgk: T.mgk ?? undefined });
-      this.results.push({ t: T.t, art: this.task?.art ?? 'frei', err, sym });
-      this.lastOrt = T.t;
-      if (this.task) this.task.ortDone = true;
-      const fb = this.modus === 'uebung' ? ` Übungsmodus: dein Ort liegt ${err < 0.1 ? 'unter 0,1 sm' : `etwa ${fmtNm(err)}`} neben dem wahren.` : '';
-      this.say(`Ort eingetragen.${fb} ${this.taskOpen() ?? (this.task ? '„▶ Weiter“, wenn du so weit bist.' : '')}`, this.modus === 'uebung' ? (err <= 0.2 ? 'ok' : err <= 0.5 ? '' : 'warn') : '');
-      this.render(); this.draw();
-    }, () => this.say(''));
+    this.h.pick((q) => this.placeOrt(q, this.ortArt.value as Sym), () => this.say(''));
+  }
+  /** Ort ins Logbuch und in die Karte; erledigt die Ortsaufgabe des Steuermanns */
+  private placeOrt(q: V, sym: Sym) {
+    const T = this.T!;
+    const P = this.h.proj, err = rhumb(P, q[0], q[1], T.pos[0], T.pos[1]).nm;
+    this.addEntry('ort', `${sym === 'ko' ? 'KO' : sym === 'go' ? 'GO' : 'Ob'} ${fmtLat(P.lat(q[1]))} ${fmtLon(P.lon(q[0]))}`, { pos: q, truth: T.pos, sym, mgk: T.mgk ?? undefined });
+    this.results.push({ t: T.t, art: this.task?.art ?? 'frei', err, sym });
+    this.lastOrt = T.t;
+    if (this.task) this.task.ortDone = true;
+    const fb = this.modus === 'uebung' ? ` Übungsmodus: dein Ort liegt ${err < 0.1 ? 'unter 0,1 sm' : `etwa ${fmtNm(err)}`} neben dem wahren.` : '';
+    this.say(`Ort eingetragen.${fb} ${this.taskOpen() ?? (this.task ? '„▶ Weiter“, wenn du so weit bist.' : '')}`, this.modus === 'uebung' ? (err <= 0.2 ? 'ok' : err <= 0.5 ? '' : 'warn') : '');
+    this.render(); this.draw();
   }
   private bearing() {
     const T = this.T;
@@ -927,6 +960,7 @@ export class Szenario {
       const along: V | undefined = e.mgk !== undefined ? [Math.sin((e.mgk * Math.PI) / 180), -Math.cos((e.mgk * Math.PI) / 180)] : undefined;
       this.layer.append(...posSymbol(e.pos!, e.sym ?? 'ob', POS_COLOUR, along, true), label(e.pos!, `${fmtTime(e.t)}`, POS_COLOUR, 4.4));
     }
+    for (const l of this.demoLines) this.layer.append(s('path', { d: `M${l.a.join(' ')}L${l.b.join(' ')}`, stroke: BLUE, 'stroke-width': 0.35, fill: 'none' }), label(l.b, l.label, BLUE, 1.5));
     for (const e of T.entries) if (e.kind === 'peil' && e.obj && (!e.blind || T.over)) this.layer.append(s('circle', { cx: e.obj[0], cy: e.obj[1], r: 1.8, fill: 'none', stroke: BLUE, 'stroke-width': 0.35, 'stroke-dasharray': '0.8 0.6' }));
     if (!T.over) return;
     this.layer.append(s('path', { d: `M${T.track.map((x) => x.p.join(' ')).join('L')}`, stroke: RED, 'stroke-width': 0.55, fill: 'none', opacity: 0.85 }));
