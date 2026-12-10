@@ -15,13 +15,14 @@ export type V = [number, number];
 /** Häfen des Reviers; angesteuert wird jeweils ein Punkt vor der Einfahrt */
 const HARBOURS = revier.harbours;
 /** Raster für die Wegsuche: befahrbar ab einer Mindest-Kartentiefe mit rund 120 m Abstand zum Flachen.
- *  Engere Rinnen nur dicht an Start und Ziel – bei Häfen hinter schmalen Rinnen (Faaborg, Svendborg, Rudkøbing) im Umkreis `near`,
+ *  Betonnte Fahrwasser zählen als befahrbar (FAIRWAY_DEPTH). Engere Rinnen nur dicht an Start und Ziel (sonst nur, wenn es keinen anderen Weg gibt) – bei Häfen hinter schmalen Rinnen (Faaborg, Svendborg, Rudkøbing) im Umkreis `near`,
  *  dort kosten sie das Fünffache, damit der Weg sie meidet, wo es geht. */
 const NARROW_COST = 5;
 const CELL = 1.0;
 export class Router {
   readonly nx: number; readonly ny: number; private ok: Uint8Array; private raw: Uint8Array;
-  constructor(private P: Projection, D: DepthGrid, bbox: [number, number, number, number], readonly minDepth: number) {
+  /** fair: betonnte Fahrwasser – dort gilt mindestens FAIRWAY_DEPTH, wie beim Fahren (chartDepth); nur ohne Gezeiten */
+  constructor(private P: Projection, D: DepthGrid, bbox: [number, number, number, number], readonly minDepth: number, fair?: Fairways) {
     const [s0, , , e0] = bbox;
     this.nx = Math.ceil(P.x(e0) / CELL); this.ny = Math.ceil(P.y(s0) / CELL);
     const { nx, ny } = this;
@@ -35,6 +36,15 @@ export class Router {
         const ii = i + di, jj = j + dj;
         if (ii < 0 || jj < 0 || ii >= nx || jj >= ny || !this.raw[jj * nx + ii]) this.ok[j * nx + i] = 0;
       }
+    }
+    // betonnte Fahrwasser: befahrbar und sicher, auch wenn das grobe Tiefenraster sie zu flach zeigt
+    if (fair && minDepth <= FAIRWAY_DEPTH) for (const poly of fair.polygons) {
+      const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
+      for (let j = Math.max(0, Math.floor(Math.min(...ys) / CELL)); j <= Math.min(ny - 1, Math.floor(Math.max(...ys) / CELL)); j++)
+        for (let i = Math.max(0, Math.floor(Math.min(...xs) / CELL)); i <= Math.min(nx - 1, Math.floor(Math.max(...xs) / CELL)); i++) {
+          const c: V = [(i + 0.5) * CELL, (j + 0.5) * CELL];
+          if (inPoly(poly, c)) { this.raw[j * nx + i] = 1; this.ok[j * nx + i] = 1; }
+        }
     }
   }
   /** kürzester sicherer Weg (A*), vereinfacht; null, wenn es keinen gibt. ra, rz: Umkreis (mm) um Start und Ziel, in dem enge Rinnen erlaubt sind */
@@ -95,6 +105,15 @@ export class Router {
   }
 }
 
+function inPoly(poly: readonly V[], q: V): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > q[1]) !== (yj > q[1]) && q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
 // ── Feuer bei Nacht ───────────────────────────────────────────────────
 const COLOUR_DE: Record<string, string> = { W: 'weiß', R: 'rot', G: 'grün', Y: 'gelb', Bu: 'blau', Vi: 'violett', Or: 'orange' };
 const CHAR_DE: Record<string, string> = { F: 'Festfeuer', Fl: 'Blitz', LFl: 'langer Blitz', Oc: 'unterbrochen', Iso: 'Gleichtakt', Q: 'Funkel', VQ: 'schnelles Funkel', Mo: 'Morse', Al: 'Wechsel' };
@@ -121,8 +140,8 @@ export function seenLight(m: Mark, b: number, d: number): { colour: string; text
 
 const BFT = [{ bft: 3, txt: 'schwach' }, { bft: 4, txt: 'mäßig' }, { bft: 5, txt: 'frisch' }];
 
-/** Start- oder Zielpunkt: vor einem Hafen oder ein Einstieg von See (see) */
-export interface Point { p: V; name: string; harbour: string; see?: Einstieg }
+/** Start- oder Zielpunkt: vor einem Hafen, ein Einstieg von See (see) oder ein frei gewählter Punkt im Wasser (eigen) */
+export interface Point { p: V; name: string; harbour: string; see?: Einstieg; eigen?: boolean }
 /** Meldung des Ausgucks als Standlinie: Objekt, rechtweisende Peilung vom Boot zum Objekt (gerundet), geschätzter Abstand (sm) */
 export interface Sight { obj: V; rw: number; nm: number; label: string }
 /** Diagnose eines angelegten Kurses gegen den eingetragenen Plan (rwK, KdW oder KüG aus der Karte) */
@@ -242,9 +261,23 @@ export class Fahrt {
     return this.approaches;
   }
 
+  /** frei gewählter Punkt (Karten-mm) als Start oder Ziel: der nächste Ort im Umkreis von 1 sm mit genug Wasser
+   *  (ohne Gezeiten 3 m Kartentiefe, im Gezeitenrevier 2 m unter SKN – dort fällt sonst zu viel trocken); null, wenn keiner */
+  pointNear(q: V, label: string): Point | null {
+    const P = this.h.proj, mm = P.mmPerNm(q[1]), need = revier.gezeiten ? 2 : 3;
+    for (let r = 0; r <= 1; r += 0.05) for (let a = 0; a < 360; a += r ? 15 : 360) {
+      const c: V = [q[0] + Math.sin((a * Math.PI) / 180) * r * mm, q[1] - Math.cos((a * Math.PI) / 180) * r * mm];
+      if (this.chartDepth(c) >= need && !this.h.onLand(P.lon(c[0]), P.lat(c[1]))) {
+        const pos = `${fmtLat(P.lat(c[1]))}, ${fmtLon(P.lon(c[0]))}`;
+        return { p: c, name: `${label} (${pos})`, harbour: label, eigen: true };
+      }
+    }
+    return null;
+  }
+
   /** neue Fahrt zwischen zwei zufälligen Ansteuerungspunkten mit fahrbarer Route; ohne Logbuch-Einträge.
    *  from, to: feste Häfen (Szenario) – dann gilt die Törnlänge des Reviers nicht */
-  create(boatId: BoatId, weather: Sicht, opts: { from?: string; to?: string } = {}): Trip {
+  create(boatId: BoatId, weather: Sicht, opts: { from?: string; to?: string; a?: Point; b?: Point } = {}): Trip {
     const P = this.h.proj, ap = this.approachPoints();
     const len = (r: V[]) => r.slice(1).reduce((s, q, i) => s + rhumb(P, r[i][0], r[i][1], q[0], q[1]).nm, 0);
     const boat = BOATS.find((b) => b.id === boatId)!, draft = boat.draft;
@@ -255,16 +288,19 @@ export class Fahrt {
     for (const lv of revier.gezeiten ? [0, 1.5, 2.5].sort(() => Math.random() - 0.5) : [levelFc, 0, 0.3]) {
       const minDepth = revier.gezeiten ? Math.max(1, Math.ceil((draft + 1 - lv) * 2) / 2) : Math.max(3, Math.ceil((draft + 1 - lv) * 2) / 2);
       let R = this.routers.get(minDepth);
-      if (!R) { R = new Router(P, this.h.depth, this.h.data.bbox, minDepth); this.routers.set(minDepth, R); }
+      if (!R) { R = new Router(P, this.h.depth, this.h.data.bbox, minDepth, revier.gezeiten ? undefined : this.fairways()); this.routers.set(minDepth, R); }
       // von See nach See ist kein Törn
-      const pairs = ap.flatMap((a) => ap.filter((b) => b !== a && !(a.see && b.see)).map((b) => ({ a, b }))).sort(() => Math.random() - 0.5);
+      // frei gewählte Punkte (Szenario): nur dieses Paar; sonst alle Paare in zufälliger Reihenfolge (Törn)
+      const pairs = opts.a && opts.b ? [{ a: opts.a, b: opts.b }] : ap.flatMap((a) => ap.filter((b) => b !== a && !(a.see && b.see)).map((b) => ({ a, b }))).sort(() => Math.random() - 0.5);
       for (const { a, b } of pairs) {
         if ((opts.from && a.harbour !== opts.from) || (opts.to && b.harbour !== opts.to)) continue;
-        const key = `${a.harbour}>${b.harbour}@${minDepth}`;
+        const key = a.eigen || b.eigen ? `${a.p.join(',')}>${b.p.join(',')}@${minDepth}` : `${a.harbour}>${b.harbour}@${minDepth}`;
         const near = (h: string) => { const n = HARBOURS.find((x) => x.name === h)?.near; return n ? n * 3 * P.mmPerNm(a.p[1]) : undefined; };
-        if (!this.routes.has(key)) this.routes.set(key, R.path(a.p, b.p, near(a.harbour), near(b.harbour)));
+        // enge Stellen sonst nur nahe Start und Ziel; gibt es so keinen Weg, dürfen sie überall liegen (bleiben aber teuer) –
+        // z. B. die Rinne östlich von Marstal auf dem Weg nach Rudkøbing
+        if (!this.routes.has(key)) this.routes.set(key, R.path(a.p, b.p, near(a.harbour), near(b.harbour)) ?? R.path(a.p, b.p, Infinity, Infinity));
         const r = this.routes.get(key);
-        if (r && ((opts.from && opts.to) || (len(r) >= revier.toernNm[0] && len(r) <= revier.toernNm[1]))) { chosen = { a, b, route: r, minDepth }; break; }
+        if (r && ((opts.from && opts.to) || (opts.a && opts.b) || (len(r) >= revier.toernNm[0] && len(r) <= revier.toernNm[1]))) { chosen = { a, b, route: r, minDepth }; break; }
       }
       if (chosen) { if (!revier.gezeiten) levelFc = lv; break; }
     }
@@ -314,12 +350,10 @@ export class Fahrt {
   chartDepth(p: V): number {
     const P = this.h.proj, d = this.h.depth.at(P.lon(p[0]), P.lat(p[1]));
     if (revier.gezeiten) return Number.isFinite(d) ? d : 0;   // Tiefen unter SKN, negativ = trockenfallend
-    if (!(d >= FAIRWAY_DEPTH)) {
-      this.fair ??= new Fairways(this.h.data.marks, P, (q) => this.h.onLand(P.lon(q[0]), P.lat(q[1])));
-      if (this.fair.inside(p)) return FAIRWAY_DEPTH;
-    }
+    if (!(d >= FAIRWAY_DEPTH) && this.fairways().inside(p)) return FAIRWAY_DEPTH;
     return d > 0 ? d : 0;
   }
+  private fairways(): Fairways { const P = this.h.proj; return (this.fair ??= new Fairways(this.h.data.marks, P, (q) => this.h.onLand(P.lon(q[0]), P.lat(q[1])))); }
   /** Wassertiefe am Ort (Kartentiefe + Wasserstand) */
   waterAt(T: Trip, p: V): number {
     if (!T.tide) return this.chartDepth(p) + T.level;
@@ -479,7 +513,7 @@ export class Fahrt {
         else if (i % 6 === 5 && !this.inSight(T, T.steer.m!, r.course, r.nm, io)) stop = this.release(T, 'außer Sicht', io);
       }
       if (rhumb(P, T.pos[0], T.pos[1], T.to.p[0], T.to.p[1]).nm < 0.15) {
-        io.entry('ziel', T.to.see ? `${T.to.name.split(' (')[0]} erreicht.` : `Ansteuerungspunkt ${T.to.harbour} erreicht.`, { truth: T.pos });
+        io.entry('ziel', T.to.see ? `${T.to.name.split(' (')[0]} erreicht.` : T.to.eigen ? 'Zielpunkt erreicht.' : `Ansteuerungspunkt ${T.to.harbour} erreicht.`, { truth: T.pos });
         end = 'ziel'; break;
       }
     }

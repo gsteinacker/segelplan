@@ -80,6 +80,42 @@ async function screenOf(page: Page, p: [number, number]): Promise<[number, numbe
   return page.evaluate(([x, y]) => { const K = (window as any).karte; const [sx, sy] = K.toScreen(x, y); const r = document.getElementById('viewport')!.getBoundingClientRect(); return [r.left + sx, r.top + sy]; }, p) as Promise<[number, number]>;
 }
 
+/** Navigator-Bot in der Seite: plant entlang der Router-Route (kurze Strecken auf Sicht), fährt bis zur Nachbesprechung */
+async function botPlay(page: Page): Promise<any> {
+  return page.evaluate(async () => {
+    const K = (window as any).karte, S = K.szenario, P = S.panel, f = S.f, T = S.T;
+    const b = (t: string) => { const x = [...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith(t)) as HTMLButtonElement; if (!x) throw new Error('kein Knopf ' + t); x.click(); };
+    S.wps = T.route.slice(0, -1); S.buildLegTable(); S.closeRoute();
+    const p3 = (v: number) => String(Math.round(v) % 360).padStart(3, '0');
+    const fill = () => S.legs.forEach((L: any, i: number) => {
+      const c = S.checkLeg(i);
+      if (c.trueNm <= 2) { L.sicht = true; return; }
+      L.sicht = false; L.rwk = p3(c.trueRwk); L.dist = c.trueNm.toFixed(1).replace('.', ',');
+      const m = f.diagnose(T, 0, Math.round(c.trueRwk), 'KueG', { p: S.wps[i], t: T.start }).text.match(/Richtig wäre etwa MgK (\d+)/);
+      L.mgk = m ? m[1] : '000';
+    });
+    fill(); S.buildLegTable();
+    b('Plan übergeben');
+    if (S.phase === 'plan') return { err: 'Plan nicht übergeben: ' + S.msg.textContent };
+    if (P.innerText.includes('anders als')) { b('Plan anpassen'); fill(); S.buildLegTable(); b('Plan übergeben'); }
+    b('Leinen los');
+    const pick = S.h.pick; S.h.pick = (cb: any) => cb(S.T.pos);
+    for (let n = 0; n < 80 && S.phase === 'fahrt'; n++) {
+      b('▶ Weiter'); const A = S.task; if (!A) continue;
+      if (A.needOrt) b('📍 Ort eintragen');
+      if (A.needKurs) {
+        const leg = A.art === 'wegpunkt' ? S.leg + 1 : S.leg, tgt = S.wps[Math.min(leg + 1, S.wps.length - 1)], pos = S.T.pos;
+        const rw = Math.round(((Math.atan2(tgt[0] - pos[0], -(tgt[1] - pos[1])) * 180) / Math.PI + 360) % 360);
+        const m = f.diagnose(S.T, 0, rw, 'KueG').text.match(/Richtig wäre etwa MgK (\d+)/);
+        S.mgkIn.value = m ? m[1] : '000'; b('Kurs freigeben');
+      }
+    }
+    S.h.pick = pick;
+    if (S.phase === 'fahrt') b('Szenario beenden');
+    return { phase: S.phase, over: S.T.over, nebelSicht: S.nebelSicht.size, debrief: P.innerText.includes('auf Sicht geplant, aber im Nebel'), sicht: S.legs.filter((L: any) => L.sicht).length, meldungen: S.meldungen.length, from: S.T.from.name, to: S.T.to.name, log: [...P.querySelectorAll('.t-log tr')].map((r: any) => r.innerText) };
+  });
+}
+
 // ── Tests ──
 const TESTS: Record<string, () => Promise<void>> = {
   /** Törn: 45 Läufe mit fester Bedienfolge gegen die Referenz (Panel-Text und Kartenebene) */
@@ -182,7 +218,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       const K = (window as any).karte, S = K.szenario, P = S.panel;
       const b = (t: string) => ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith(t)) as HTMLButtonElement).click();
       [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
-      P.querySelectorAll('select.sz-select')[0].value = 'aeroeskoebing-faaborg'; P.querySelectorAll('select.sz-select')[1].value = 'uebung'; b('Beginnen');
+      P.querySelectorAll('select.sz-select')[1].value = 'aeroeskoebing-faaborg'; P.querySelectorAll('select.sz-select')[0].value = 'uebung'; b('Beginnen');
       const C = await import('/src/karte/course.ts' as any);
       const T = S.T, f = S.f;
       S.wps = T.route.slice(0, -1); S.buildLegTable(); S.closeRoute();
@@ -219,51 +255,78 @@ const TESTS: Record<string, () => Promise<void>> = {
     const { page, errors } = await open({ seed: 5 });
     const ids: string[] = await page.evaluate(async () => (await import('/src/karte/szenario/vorlagen.ts' as any)).VORLAGEN.filter((v: any) => v.revier === 'suedsee').map((v: any) => v.id));
     for (const id of ids) for (const modus of ['uebung', 'ernst']) {
-      const r = await page.evaluate(async (id, modus) => {
-        const K = (window as any).karte, S = K.szenario, P = S.panel;
-        const b = (t: string) => { const x = [...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith(t)) as HTMLButtonElement; if (!x) throw new Error('kein Knopf ' + t); x.click(); };
+      await page.evaluate((id, modus) => {
+        const S = (window as any).karte.szenario, P = S.panel;
         if (P.hidden) [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
         S.demo.reset();
-        P.querySelectorAll('select.sz-select')[0].value = id; P.querySelectorAll('select.sz-select')[1].value = modus; b('Beginnen');
-        const C = await import('/src/karte/course.ts' as any);
-        const T = S.T, f = S.f;
-        S.wps = T.route.slice(0, -1); S.buildLegTable(); S.closeRoute();
-        const p3 = (v: number) => String(Math.round(v) % 360).padStart(3, '0');
-        const fill = () => S.legs.forEach((L: any, i: number) => {
-          const c = S.checkLeg(i);
-          if (c.trueNm <= 2) { L.sicht = true; return; }
-          L.sicht = false; L.rwk = p3(c.trueRwk); L.dist = c.trueNm.toFixed(1).replace('.', ',');
-          const m = f.diagnose(T, 0, Math.round(c.trueRwk), 'KueG', { p: S.wps[i], t: T.start }).text.match(/Richtig wäre etwa MgK (\d+)/);
-          L.mgk = m ? m[1] : '000';
-        });
-        fill(); S.buildLegTable();
-        b('Plan übergeben');
-        if (S.phase === 'plan') return { err: 'Plan nicht übergeben: ' + S.msg.textContent };
-        if (P.innerText.includes('anders als')) { b('Plan anpassen'); fill(); S.buildLegTable(); b('Plan übergeben'); }
-        b('Leinen los');
-        S.h.pick = (cb: any) => cb(S.T.pos);
-        for (let n = 0; n < 80 && S.phase === 'fahrt'; n++) {
-          b('▶ Weiter'); const A = S.task; if (!A) continue;
-          if (A.needOrt) b('📍 Ort eintragen');
-          if (A.needKurs) {
-            const leg = A.art === 'wegpunkt' ? S.leg + 1 : S.leg, tgt = S.wps[Math.min(leg + 1, S.wps.length - 1)], pos = S.T.pos;
-            const rw = Math.round(((Math.atan2(tgt[0] - pos[0], -(tgt[1] - pos[1])) * 180) / Math.PI + 360) % 360);
-            const m = f.diagnose(S.T, 0, rw, 'KueG').text.match(/Richtig wäre etwa MgK (\d+)/);
-            S.mgkIn.value = m ? m[1] : '000'; b('Kurs freigeben');
-          }
-        }
-        if (S.phase === 'fahrt') b('Szenario beenden');
-        return { phase: S.phase, over: S.T.over, nebelSicht: S.nebelSicht.size, debrief: P.innerText.includes('auf Sicht geplant, aber im Nebel'), sicht: S.legs.filter((L: any) => L.sicht).length, meldungen: S.meldungen.length };
+        P.querySelectorAll('select.sz-select')[1].value = id; P.querySelectorAll('select.sz-select')[0].value = modus; P.querySelectorAll('select.sz-select')[0].dispatchEvent(new Event('change'));
+        ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim() === 'Beginnen') as HTMLButtonElement).click();
       }, id, modus);
+      const r = await botPlay(page);
       ok(!r.err, `${id}/${modus}: ${r.err ?? ''}`);
       ok(r.phase === 'ende', `${id}/${modus}: bis zur Nachbesprechung (${r.phase}, ${r.over})`);
       ok(r.sicht > 0, `${id}/${modus}: Strecken auf Sicht geplant`);
       ok(r.nebelSicht > 0 === r.debrief, `${id}/${modus}: Sicht im Nebel ⇔ in der Nachbesprechung genannt`);
       ok(r.meldungen > 0, `${id}/${modus}: der Steuermann meldet sich`);
       console.log(`  ${id}/${modus}: ${r.over ?? 'beendet'}, ${r.meldungen} Meldungen, Sicht im Nebel: ${r.nebelSicht}`);
+      if (process.env.E2E_LOG?.split(',').includes(id)) console.log(r.log.map((l: string) => '    ' + l.replace(/\t/g, ' | ')).join('\n'));
     }
     ok(!errors.length, `keine Fehler auf der Seite (${errors[0] ?? ''})`);
     await page.close();
+  },
+
+  /** Freies Szenario: Start aus der Liste, Ziel per Mausklick in die Karte; im Gezeitenrevier mit zwei Häfen */
+  async frei() {
+    {
+      const { page, errors } = await open({ seed: 8 });
+      await click(page, '🧭 Szenario');
+      const sel = await page.evaluate(() => {
+        const P = (window as any).karte.szenario.panel, sels = [...P.querySelectorAll('select.sz-select')] as HTMLSelectElement[];
+        // Modus, Vorlage, Start, Ziel, Strom – Start: Marstal
+        const start = sels[2], opt = [...start.options].find((o) => o.textContent!.includes('Marstal'))!;
+        start.value = opt.value; start.dispatchEvent(new Event('change'));
+        const ziel = sels[3]; ziel.value = '__karte'; ziel.dispatchEvent(new Event('change'));
+        return sels.length;
+      });
+      ok(sel === 5, `Auswahlfelder für Modus, Vorlage, Start, Ziel, Strom (${sel})`);
+      // Ziel: in die Bucht zwischen Ærø und Langeland klicken (südöstlich von Marstal ist offenes Wasser)
+      const target = await page.evaluate(() => { const P = (window as any).karte.proj; return [P.x(10.62), P.y(54.88)]; });
+      const [x, y] = await screenOf(page, target as [number, number]);
+      await page.mouse.click(x, y); await sleep(200);
+      const z = await page.evaluate(() => (window as any).karte.szenario.frei.b);
+      ok(z?.eigen && Math.hypot(z.p[0] - target[0], z.p[1] - target[1]) < 30, `Zielpunkt rastet in der Nähe des Klicks ein (${z?.name})`);
+      await page.evaluate(() => { const P = (window as any).karte.szenario.panel; (P.querySelectorAll('.sz-check input')[0] as HTMLInputElement).click(); });
+      await click(page, 'Freies Szenario beginnen', '.sz-panel');
+      ok(await page.evaluate(() => (window as any).karte.szenario.phase === 'plan'), 'freies Szenario beginnt mit der Planung');
+      const r = await botPlay(page);
+      ok(!r.err, `freies Szenario: ${r.err ?? ''}`);
+      ok(r.phase === 'ende', `freies Szenario bis zur Nachbesprechung (${r.phase}, ${r.over})`);
+      ok(r.log.some((l: string) => l.includes('Nebel zieht auf')) || r.over === 'grund' || r.over === 'ziel', 'mit Nebel gewählt: Nebel zieht auf (oder die Fahrt endete vorher)');
+      console.log(`  ${r.from} → ${r.to}: ${r.over}, ${r.meldungen} Meldungen`);
+      ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+    {
+      const { page, errors } = await open({ revier: 'deutsche-bucht', seed: 9 });
+      await click(page, '🧭 Szenario');
+      const none = await page.evaluate(() => (window as any).karte.szenario.panel.innerText.includes('noch keine vorbereiteten Szenarien'));
+      ok(none, 'Deutsche Bucht: Hinweis, dass es nur das freie Szenario gibt');
+      await page.evaluate(() => {
+        const P = (window as any).karte.szenario.panel, sels = [...P.querySelectorAll('select.sz-select')] as HTMLSelectElement[];
+        const set = (s: HTMLSelectElement, name: string) => { s.value = [...s.options].find((o) => o.textContent!.includes(name))!.value; s.dispatchEvent(new Event('change')); };
+        set(sels[1], 'Cuxhaven'); set(sels[2], 'Helgoland');
+      });
+      await click(page, 'Freies Szenario beginnen', '.sz-panel');
+      const st = await page.evaluate(() => { const S = (window as any).karte.szenario; return { phase: S.phase, tide: !!S.T?.tide, msg: S.msg.textContent }; });
+      ok(st.phase === 'plan' && st.tide, `Gezeitenrevier: freies Szenario Cuxhaven → Helgoland beginnt (${st.msg})`);
+      if (st.phase === 'plan') {
+        const r = await botPlay(page);
+        ok(r.phase === 'ende', `Gezeitenrevier bis zur Nachbesprechung (${r.phase}, ${r.over}, ${r.err ?? ''})`);
+        console.log(`  ${r.from} → ${r.to}: ${r.over}, ${r.meldungen} Meldungen`);
+      }
+      ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
   },
 
   /** Bedienung mit der Maus: Wegpunkte setzen, im Törn peilen per Klick, auf ein Objekt zuhalten, nachts ein Feuer peilen */
@@ -272,7 +335,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     {
       const { page, errors } = await open({ seed: 2 });
       await click(page, '🧭 Szenario');
-      await page.evaluate(() => { const P = (window as any).karte.szenario.panel; P.querySelectorAll('select.sz-select')[0].value = 'soeby-svendborg'; });
+      await page.evaluate(() => { const P = (window as any).karte.szenario.panel; P.querySelectorAll('select.sz-select')[1].value = 'soeby-svendborg'; });
       await click(page, 'Beginnen', '.sz-panel');
       const route: [number, number][] = await page.evaluate(() => (window as any).karte.szenario.T.route);
       await click(page, '➕ Wegpunkte setzen', '.sz-panel');

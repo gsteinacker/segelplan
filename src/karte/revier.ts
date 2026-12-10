@@ -51,6 +51,9 @@ export class Fairways {
     }
   }
 
+  /** die Flächen (Karten-mm), etwa für die Wegsuche */
+  get polygons(): readonly V[][] { return this.polys; }
+
   /** liegt der Kartenpunkt (mm) in einem betonnten Fahrwasser? */
   inside(q: V): boolean {
     return this.polys.some((poly) => {

@@ -133,3 +133,17 @@ Dänischen Südsee. Gezeiten-Ereignisse und Entscheidungen zum Ausweichhafen fol
 - Die Demo bedient das Szenario über eine schmale Schnittstelle (`Szenario.demo`), die Zeichengeräte über
   `DemoTools` aus der Seite. Ändert sich der Ablauf des Szenarios, muss die Demo mitgezogen werden; der feste Zufall
   (seed) ist so gewählt, dass Abweichungen gemeldet werden und das Boot ankommt.
+
+## Nachtrag: freies Szenario, Wegsuche
+
+- Freies Szenario: Start und Ziel aus Häfen und Einstiegen oder per Klick in die Karte (`Fahrt.pointNear` rastet
+  auf freies Wasser ein: 3 m Kartentiefe, im Gezeitenrevier 2 m unter SKN). Dazu Abweichung des Stroms (gering,
+  mittel, stark), Nebel und Winddreher. Geht in jedem Revier, auch ohne vorbereitete Vorlagen; im Gezeitenrevier
+  wirkt die Abweichung auf den Gezeitenstrom.
+- Wegsuche: betonnte Fahrwasser zählen als befahrbar wie beim Fahren (`FAIRWAY_DEPTH`, nur ohne Gezeiten). Gibt es
+  mit engen Stellen nur nahe Start und Ziel keinen Weg, sind sie überall erlaubt (weiter fünffach teuer). Damit ist
+  Rudkøbing von allen Häfen der Südsee erreichbar; neue Vorlage Marstal → Rudkøbing.
+- Planprüfung im Gezeitenrevier: Flachs werden mit der vorausberechneten Höhe der Gezeit und dem angesagten
+  Windstau zur ungefähren Uhrzeit an der Stelle geprüft.
+- Auf Strecken auf Sicht meldet der Steuermann abnehmende Tiefe nur noch („ich bleibe im Tonnenstrich“), statt
+  einen Kompasskurs zu verlangen.

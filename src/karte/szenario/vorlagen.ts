@@ -31,6 +31,12 @@ export const VORLAGEN: Vorlage[] = [
     strom: { set: 20, rate: [1.5, 2] }, kontrolle: 30,
   },
   {
+    id: 'marstal-rudkoebing', revier: 'suedsee', titel: 'Marstal → Rudkøbing: enge Rinne und Querstrom',
+    text: 'Von Marstal um Ærøs Ostspitze und durch das Rudkøbing Løb nach Rudkøbing. Gleich hinter Marstal wird das Fahrwasser eng, und der Strom setzt quer – hier zählt jede Kursänderung. Kurze Stücke im Tonnenstrich fährt man auf Sicht.',
+    von: 'Marstal', nach: 'Rudkøbing', ausweich: 'Marstal', stufe: 3,
+    strom: { set: 30, rate: [1.4, 1.8] }, kontrolle: 25,
+  },
+  {
     id: 'faaborg-aeroeskoebing', revier: 'suedsee', titel: 'Faaborg → Ærøskøbing: Nebel unterwegs',
     text: 'Von Faaborg zwischen den Inseln hindurch nach Ærøskøbing. Der Seewetterbericht warnt vor Nebelfeldern am Nachmittag. Wenn die Sicht wegbleibt, zählt dein letzter sicherer Ort – trage unterwegs regelmäßig Orte ein.',
     von: 'Faaborg', nach: 'Ærøskøbing', ausweich: 'Faaborg', stufe: 2,

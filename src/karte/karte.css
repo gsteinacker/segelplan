@@ -429,3 +429,4 @@ table.tk .tk-moon { text-align: center; }
 .demo-caption.flash { animation: demo-flash 0.9s ease-out; }
 @keyframes demo-flash { from { background: rgba(240,205,114,0.28); } to { background: transparent; } }
 .demo-hl { outline: 2px solid #f0cd72; outline-offset: 1px; }
+.sz-check { display: inline-flex; align-items: center; gap: 4px; color: var(--text); min-width: 0 !important; cursor: pointer; }

@@ -41,7 +41,8 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `demoNavigation` | ◀ hält an und blättert zurück, ▶ kehrt zur aktuellen Erklärung zurück und läuft weiter |
 | `willkommen` | abwählbar, über „Kartentisch“ zurück, Esc schließt |
 | `planpruefung` | Übungsmodus: ein richtig ausgefüllter Plan (Schema mit ETA) geht durch; verdrehte Vorzeichen, fehlendes Vorzeichen, falsche FüG und ETA werden benannt; eine falsche ETA zieht keinen Folgefehler nach sich |
-| `szenarien` | alle Vorlagen in Übung und Ernstfall: ein Navigator-Bot plant (kurze Strecken auf Sicht) und fährt bis zur Nachbesprechung; „auf Sicht im Nebel“ steht genau dann in der Nachbesprechung, wenn es vorkam |
+| `szenarien` | alle Vorlagen in Übung und Ernstfall (mit `E2E_LOG=<vorlage>` das Logbuch dazu ausgeben): ein Navigator-Bot plant (kurze Strecken auf Sicht) und fährt bis zur Nachbesprechung; „auf Sicht im Nebel“ steht genau dann in der Nachbesprechung, wenn es vorkam |
+| `frei` | freies Szenario: Start aus der Liste, Ziel per Mausklick (rastet auf freies Wasser ein), mit Nebel bis zur Nachbesprechung; im Gezeitenrevier Cuxhaven → Helgoland |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
 
 Optionen: `npm run test:e2e -- --only=demo,maus` (nur diese), `-- --update` (Referenzen neu schreiben).
@@ -63,8 +64,6 @@ Hinweise zu den Läufen:
 
 ## Bekannte Grenzen (vom Test festgehalten)
 
-- **Rudkøbing** ist im Szenario nur von Svendborg aus erreichbar: die Wegsuche findet durch das Rudkøbing Løb
-  keinen Weg mit der geforderten Mindesttiefe (`test-fahrt`, Wegsuche).
 - **Baltrum und Bensersiel** liegen hinter trockenfallendem Watt; die Wegsuche bildet Wattfahrt über Hochwasser
   nicht ab. Der Test hält die Liste fest und schlägt an, wenn sich daran etwas ändert.
 - Der Navigator-Bot in `szenarien` steuert grob (immer direkt auf den nächsten Wegpunkt) und läuft dabei in

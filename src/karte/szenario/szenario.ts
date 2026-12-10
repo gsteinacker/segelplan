@@ -10,7 +10,8 @@ import { ablAt, ablSet, adiff, fmtCourse, fmtKn, fmtNm, fmtTime, holdAgainst, mw
 import { markName, peilName, posSymbol, POS_COLOUR, type Sym } from '../lessons';
 import { Panorama } from '../panorama';
 import { revier } from '../reviere';
-import { Fahrt, kn1, rint, rnd, seenLight, type Bord, type Diag, type Ende, type Entry, type Trip, type V } from '../fahrt';
+import { heightAt } from '../../physics/tide';
+import { Fahrt, kn1, rint, rnd, seenLight, type Bord, type Diag, type Ende, type Entry, type Point, type Trip, type V } from '../fahrt';
 import { VORLAGEN, type Vorlage } from './vorlagen';
 import { abdriftSkizze, stromSkizze, type Skizze } from './skizze';
 
@@ -115,6 +116,8 @@ export class Szenario {
   private handover: LegCheck[] = [];
   /** Strecken, die auf Sicht geplant waren und in den Nebel gerieten */
   private nebelSicht = new Set<number>();
+  /** Auswahl für das freie Szenario */
+  private frei: { a: Point | null; b: Point | null; strom: 1 | 2 | 3; nebel: boolean; wind: boolean } = { a: null, b: null, strom: 2, nebel: false, wind: false };
   /** Standlinien, die die Demo vorführt */
   private demoLines: { a: V; b: V; label: string }[] = [];
   private picking = false;
@@ -203,29 +206,101 @@ export class Szenario {
 
   private renderWahl(): HTMLElement[] {
     const mine = VORLAGEN.filter((x) => x.revier === revier.id);
-    if (!mine.length) return [el('p', {}, `Für das Revier „${revier.name}“ gibt es noch keine Szenarien. Wähle oben die Dänische Südsee.`)];
-    const sel = el('select', { class: 'sz-select' }, ...mine.map((x) => el('option', { value: x.id }, `${'●'.repeat(x.stufe)}${'○'.repeat(3 - x.stufe)} ${x.titel}`)));
     const mod = el('select', { class: 'sz-select' },
       el('option', { value: 'uebung' }, 'Übungsmodus – Planung wird vor dem Ablegen geprüft'),
       el('option', { value: 'ernst' }, 'Ernstfall – der Steuermann fährt deinen Plan, wie er ist'));
     mod.value = this.modus;
-    const txt = el('p', { class: 't-howto' });
-    const show = () => { txt.textContent = mine.find((x) => x.id === sel.value)!.text; };
-    sel.addEventListener('change', show); show();
-    return [
+    mod.addEventListener('change', () => { this.modus = mod.value as Modus; });
+    const out: HTMLElement[] = [
       el('p', {}, 'Du bist Navigator. Du planst den Törn, der Steuermann fährt deinen Plan. Unterwegs meldet er sich, wenn ein Wegpunkt erreicht ist, wenn ihm etwas auffällt oder wenn er einen Ort braucht – dann steht die Zeit, bis du entschieden hast.'),
       el('p', { class: 't-howto' }, `Modell: Den Wegpunkt meldet der Steuermann nach der Logge. Abnehmende Tiefe meldet er ab ${kn1(FLACH_UKC)} m unter dem Kiel. Eine Abweichung fällt ihm auf, wenn das Boot mehr als ${kn1(XTRACK)} sm neben der geplanten Linie steht und ein Seezeichen in Sicht um ${DEV_DEG}° oder mehr anders peilt als erwartet.`),
-      el('div', { class: 't-row' }, el('label', {}, 'Szenario'), sel), txt,
       el('div', { class: 't-row' }, el('label', {}, 'Modus'), mod),
-      el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(mine.find((x) => x.id === sel.value)!, mod.value as Modus))),
+    ];
+    // vorbereitete Szenarien des Reviers
+    if (mine.length) {
+      const sel = el('select', { class: 'sz-select' }, ...mine.map((x) => el('option', { value: x.id }, `${'●'.repeat(x.stufe)}${'○'.repeat(3 - x.stufe)} ${x.titel}`)));
+      const txt = el('p', { class: 't-howto' });
+      const show = () => { txt.textContent = mine.find((x) => x.id === sel.value)!.text; };
+      sel.addEventListener('change', show); show();
+      out.push(el('div', { class: 'l-head' }, 'Vorbereitete Szenarien'), el('div', { class: 't-row' }, el('label', {}, 'Szenario'), sel), txt,
+        el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(mine.find((x) => x.id === sel.value)!, mod.value as Modus))));
+    } else out.push(el('p', { class: 't-howto' }, `Für das Revier „${revier.name}“ gibt es noch keine vorbereiteten Szenarien – lege unten ein freies an.`));
+    out.push(...this.renderFrei(mod));
+    return out;
+  }
+
+  /** Freies Szenario: Start und Ziel aus den Häfen des Reviers oder per Klick in die Karte, dazu die Bedingungen */
+  private renderFrei(mod: HTMLSelectElement): HTMLElement[] {
+    const ap = this.f.approachPoints(), F = this.frei;
+    const KARTE = '__karte';
+    const pointSel = (which: 'a' | 'b') => {
+      const cur = F[which];
+      const sel = el('select', { class: 'sz-select' },
+        el('option', { value: '' }, '– wählen –'),
+        ...ap.map((x, k) => el('option', { value: String(k) }, x.see ? `🌊 ${x.harbour}` : `⚓ ${x.harbour}`)),
+        el('option', { value: KARTE }, cur?.eigen ? `📍 ${cur.name}` : '📍 in der Karte wählen …'));
+      sel.value = !cur ? '' : cur.eigen ? KARTE : String(ap.indexOf(cur));
+      sel.addEventListener('change', () => {
+        if (sel.value === KARTE) {
+          this.say(`${which === 'a' ? 'Start' : 'Ziel'}: in die Karte klicken – der Punkt rastet auf freies Wasser in der Nähe ein.`);
+          this.h.pick((q) => {
+            const p = this.f.pointNear(q, which === 'a' ? 'Startpunkt' : 'Zielpunkt');
+            if (!p) { this.say('Dort ist kein freies, tiefes Wasser in der Nähe – näher an ein Fahrwasser klicken.', 'warn'); this.render(); return; }
+            F[which] = p; this.say(''); this.render(); this.draw();
+          }, () => { this.say(''); this.render(); });
+          return;
+        }
+        F[which] = sel.value === '' ? null : ap[+sel.value];
+        this.draw();
+      });
+      return sel;
+    };
+    const strom = el('select', { class: 'sz-select' }, el('option', { value: '1' }, 'gering'), el('option', { value: '2' }, 'mittel'), el('option', { value: '3' }, 'stark'));
+    strom.value = String(F.strom);
+    strom.addEventListener('change', () => { F.strom = +strom.value as 1 | 2 | 3; });
+    const box = (label: string, key: 'nebel' | 'wind') => {
+      const c = el('input', { type: 'checkbox' }); c.checked = F[key];
+      c.addEventListener('change', () => { F[key] = c.checked; });
+      return el('label', { class: 'sz-check' }, c, ` ${label}`);
+    };
+    return [
+      el('div', { class: 'l-head' }, 'Freies Szenario'),
+      el('p', { class: 't-howto' }, 'Start und Ziel selbst festlegen – einen Hafen, einen Einstieg von See oder einen Punkt in der Karte.'),
+      el('div', { class: 't-row' }, el('label', {}, 'Start'), pointSel('a')),
+      el('div', { class: 't-row' }, el('label', {}, 'Ziel'), pointSel('b')),
+      el('div', { class: 't-row' }, el('label', {}, 'Strom weicht ab'), strom),
+      el('div', { class: 't-row' }, el('label', {}, 'Bedingungen'), box('Nebel unterwegs', 'nebel'), box('Wind dreht über Nacht', 'wind')),
+      el('div', { class: 'm-row l-actions' }, this.btn('Freies Szenario beginnen', 'chip primary', () => this.beginFrei(mod.value as Modus))),
     ];
   }
 
-  private begin(v: Vorlage, modus: Modus) {
+  private beginFrei(modus: Modus) {
+    const F = this.frei;
+    if (!F.a || !F.b) { this.say('Erst Start und Ziel wählen.', 'warn'); return; }
+    if (F.a === F.b || Math.hypot(F.a.p[0] - F.b.p[0], F.a.p[1] - F.b.p[1]) < 1) { this.say('Start und Ziel liegen zu dicht beieinander.', 'warn'); return; }
+    if (F.a.see && F.b.see) { this.say('Von See nach See ist kein Szenario – einen Hafen oder Punkt an der Küste wählen.', 'warn'); return; }
+    // Abweichung des Stroms von der Vorhersage (Modell): Richtung ±, Stärke als Faktor
+    const dev = { 1: { set: 10, rate: [0.9, 1.2] as [number, number] }, 2: { set: 20, rate: [1.2, 1.5] as [number, number] }, 3: { set: 35, rate: [1.5, 1.9] as [number, number] } }[F.strom];
+    const v: Vorlage = {
+      id: 'frei', revier: revier.id, titel: `Frei: ${F.a.harbour} → ${F.b.harbour}`,
+      text: `Dein eigenes Szenario von ${F.a.name} nach ${F.b.name}. Strom weicht ${['', 'gering', 'mittel', 'stark'][F.strom]} von der Vorhersage ab${F.nebel ? ', unterwegs kann Nebel aufziehen' : ''}${F.wind ? ', der Wind kann über Nacht drehen' : ''}.`,
+      von: F.a.harbour, nach: F.b.harbour, ausweich: F.a.eigen || F.a.see ? undefined : F.a.harbour, stufe: F.strom,
+      strom: dev, kontrolle: 30,
+      ...(F.nebel ? { nebel: { ab: [30, 80] as [number, number], sicht: 200 } } : {}),
+      ...(F.wind ? { windAmTag: { dreht: 70, bft: 1 } } : {}),
+    };
+    try { this.begin(v, modus, { a: F.a, b: F.b }); }
+    catch { this.say('Zwischen Start und Ziel findet sich kein Weg mit genug Wasser – anderen Start oder anderes Ziel wählen.', 'warn'); }
+  }
+
+  private begin(v: Vorlage, modus: Modus, pts?: { a: Point; b: Point }) {
     this.v = v; this.modus = modus;
-    const T = this.f.create('mittel', 'tag', { from: v.von, to: v.nach });
-    // Strom am Tag weicht von der Vorhersage ab, wie die Vorlage es will (Richtung mit zufälligem Vorzeichen)
-    T.current = { set: norm(T.forecast.set + (Math.random() < 0.5 ? -1 : 1) * v.strom.set), rate: T.forecast.rate * rnd(v.strom.rate[0], v.strom.rate[1]) };
+    const T = this.f.create('mittel', 'tag', pts ?? { from: v.von, to: v.nach });
+    // Strom am Tag weicht von der Vorhersage ab, wie die Vorlage es will (Richtung mit zufälligem Vorzeichen);
+    // im Gezeitenrevier über die Abweichung vom Gezeitenstrom-Modell
+    const sgn = Math.random() < 0.5 ? -1 : 1, fac = rnd(v.strom.rate[0], v.strom.rate[1]);
+    T.current = { set: norm(T.forecast.set + sgn * v.strom.set), rate: T.forecast.rate * fac };
+    if (T.tide) { T.tide.setErr = sgn * v.strom.set; T.tide.rateErr = fac; }
     this.T = T;
     this.planWind = { ...T.wind };
     this.wps = [T.from.p]; this.closed = false; this.legs = [];
@@ -369,13 +444,17 @@ export class Szenario {
     const T = this.T!, P = this.h.proj, a = this.wps[i], b = this.wps[i + 1], L = this.legs[i];
     const r = rhumb(P, a[0], a[1], b[0], b[1]);
     const rwk = parseCourse(L.rwk), dist = parseNm(L.dist), mgk = parseCourse(L.mgk);
-    // Land und Flachs entlang der Strecke (Kartentiefe + Wasserstand gegen Tiefgang + 0,3 m)
+    // Land und Flachs entlang der Strecke (Kartentiefe + Wasserstand gegen Tiefgang + 0,3 m). Im Gezeitenrevier mit der
+    // vorausberechneten Höhe der Gezeit und dem angesagten Windstau zur ungefähren Uhrzeit an der Stelle (Fahrt durchs Wasser ab Abfahrt)
     let land = false, flach = false;
     const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.3));
+    const before = this.wps.slice(0, i).reduce((s, q, k) => s + rhumb(P, q[0], q[1], this.wps[k + 1][0], this.wps[k + 1][1]).nm, 0);
     for (let k = 1; k < n; k++) {
       const q: V = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
-      if (this.h.onLand(P.lon(q[0]), P.lat(q[1]))) land = true;
-      else if (this.f.chartDepth(q) + (T.tide ? 0 : T.level) < T.draft + 0.3) flach = true;
+      if (this.h.onLand(P.lon(q[0]), P.lat(q[1]))) { land = true; continue; }
+      let level = T.level;
+      if (T.tide) { const t = T.start + ((before + (r.nm * k) / n) / T.fdw) * 60; level = heightAt(P.lon(q[0]), P.lat(q[1]), this.f.abs(T, t)) + T.tide.setupFc; }
+      if (this.f.chartDepth(q) + level < T.draft + 0.3) flach = true;
     }
     return {
       rwk: L.sicht || (rwk !== null && Math.abs(adiff(rwk, r.course)) <= TOL_RWK),
@@ -576,7 +655,7 @@ export class Szenario {
     this.leg = 0; this.legLog = T.log; this.lastOrt = T.t;
     this.devBase = this.legs.map(() => 0);
     this.fogAt = v.nebel ? T.t + rint(v.nebel.ab[0], v.nebel.ab[1]) : null;
-    this.addEntry('start', `Ausgelaufen aus ${T.from.harbour}, am ${T.from.name}. Ziel: ${T.to.name}. Wind ${windName(T.wind.from)} ${T.wind.bft} Bft.`, { pos: T.from.p, truth: T.from.p });
+    this.addEntry('start', `${T.from.eigen || T.from.see ? `Los am ${T.from.name}` : `Ausgelaufen aus ${T.from.harbour}, am ${T.from.name}`}. Ziel: ${T.to.name}. Wind ${windName(T.wind.from)} ${T.wind.bft} Bft.`, { pos: T.from.p, truth: T.from.p });
     this.nebelSicht.clear();
     this.startLeg(0, null);
     this.say('Der Steuermann fährt deinen Plan. „▶ Weiter“ lässt die Zeit laufen, bis er sich meldet.');
@@ -689,7 +768,7 @@ export class Szenario {
       kontrolle: 'Ort bestimmen und eintragen – am besten mit einer Kreuzpeilung.',
       abweichung: 'Ort bestimmen und eintragen. Dann entscheiden: Kurs korrigieren, um auf die geplante Linie zurückzukommen – und überlegen, woher die Abweichung kommt (Strom? Beschickung?).',
       nebel: 'Koppelort eintragen: vom letzten sicheren Ort mit Kurs, Fahrt, Abdrift und Strom. Ab jetzt nach Kompass und Echolot.',
-      flach: 'Ort bestimmen oder mit der Lotung abgleichen. Dann Kurs freigeben – den bisherigen bestätigen oder Richtung tieferes Wasser ändern.',
+      flach: this.T?.steer?.line ? 'Passt die Tiefe zur Karte? Im Tonnenstrich darf es flacher werden – „▶ Weiter“, oder einen Kompasskurs freigeben.' : 'Ort bestimmen oder mit der Lotung abgleichen. Dann Kurs freigeben – den bisherigen bestätigen oder Richtung tieferes Wasser ändern.',
       alarm: 'Neuen Kurs freigeben – Richtung tieferes Wasser.',
       planende: 'Ort bestimmen und eintragen, dann einen Kurs zum Ziel freigeben.',
     }[art];
@@ -711,7 +790,9 @@ export class Szenario {
     const snd = this.depths, n = snd.length;
     if (n >= 4 && snd[n - 1] - T.draft < FLACH_UKC && snd[n - 1] < snd[n - 2] && snd[n - 2] < snd[n - 4] && T.t - this.flachAt >= 10) {
       this.flachAt = T.t;
-      this.newTask('flach', `Das Echolot zeigt nur noch ${kn1(snd[n - 1])} m und es wird flacher. Bleibe ich auf Kurs?`, false, true);
+      // auf Sicht bleibt er im Tonnenstrich, wenn man nichts anderes sagt; nach Kompass braucht er eine Entscheidung
+      if (T.steer?.line) this.newTask('flach', `Das Echolot zeigt nur noch ${kn1(snd[n - 1])} m und es wird flacher. Ich bleibe im Tonnenstrich – oder soll ich einen Kompasskurs steuern?`, false, false);
+      else this.newTask('flach', `Das Echolot zeigt nur noch ${kn1(snd[n - 1])} m und es wird flacher. Bleibe ich auf Kurs?`, false, true);
       return;
     }
     if (this.leg < this.legs.length && !T.steer) {
@@ -940,9 +1021,13 @@ export class Szenario {
   private draw() {
     const T = this.T;
     this.layer.replaceChildren();
-    if (!T) return;
+    if (!T) {
+      // freies Szenario: gewählte Punkte schon vor dem Beginn zeigen
+      for (const [pt, txt] of [[this.frei.a, 'Start'], [this.frei.b, 'Ziel']] as const) if (pt && this.phase === 'wahl') this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), s('text', { x: pt.p[0] + 3.2, y: pt.p[1] - 3.8, 'font-size': 3.2, 'font-weight': 700, fill: MAG, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': FONT }, `${txt} ${pt.eigen ? '' : pt.harbour}`.trim()));
+      return;
+    }
     const label = (p: V, text: string, colour: string, dy = -3.4) => s('text', { x: p[0] + 3.2, y: p[1] + dy, 'font-size': 3.2, 'font-weight': 700, fill: colour, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': FONT }, text);
-    for (const [pt, txt] of [[T.from, `Start ${T.from.harbour}`], [T.to, `Ziel ${T.to.harbour}`]] as const) {
+    for (const [pt, txt] of [[T.from, T.from.eigen ? 'Start' : `Start ${T.from.harbour}`], [T.to, T.to.eigen ? 'Ziel' : `Ziel ${T.to.harbour}`]] as const) {
       this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), label(pt.p, txt, MAG, -3.8));
     }
     // Plan: Strecken mit Wegpunkten

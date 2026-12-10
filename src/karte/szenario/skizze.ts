@@ -26,13 +26,13 @@ function paper(x0: number, y0: number, w: number, h: number, northLeft = false):
     s('text', { x: nx, y: ny + 12.5, 'font-size': 3, 'text-anchor': 'middle', fill: INK, 'font-family': FONT }, 'N'));
   return svg;
 }
-/** Strecke mit n Pfeilspitzen am Ende (1 KdW, 2 KüG, 3 Strom) */
-function vec(a: P2, b: P2, colour: string, n: number, dash = false): SVGElement {
+/** Strecke mit n Pfeilspitzen am Ende (1 KdW, 2 KüG, 3 Strom); inset: Spitzen so weit vor dem Ende (dort sitzt ein Punkt) */
+function vec(a: P2, b: P2, colour: string, n: number, dash = false, inset = 0): SVGElement {
   const g = s('g', {});
   g.append(s('path', { d: `M${a.join(' ')}L${b.join(' ')}`, stroke: colour, 'stroke-width': 0.5, fill: 'none', ...(dash ? { 'stroke-dasharray': '2 1.2' } : {}) }));
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], q: P2 = [-u[1], u[0]];
   for (let i = 0; i < n; i++) {
-    const m = add(b, u, -i * 1.6);
+    const m = add(b, u, -inset - i * 1.6);
     g.append(s('path', { d: `M${add(add(m, u, -1.4), q, 1).join(' ')}L${m.join(' ')}L${add(add(m, u, -1.4), q, -1).join(' ')}`, stroke: colour, 'stroke-width': 0.5, fill: 'none' }));
   }
   return g;
@@ -68,7 +68,7 @@ export function stromSkizze(kueg: number, fdw: number, cur: { set: number; rate:
   const mid = add(S, [(Pp[0] - S[0]) / 2, (Pp[1] - S[1]) / 2]);
   // KdW auf der Seite der Stromspitze beschriften, FüG auf der anderen Seite der KüG-Linie
   const nrm: P2 = [-u[1], u[0]], sgn = Math.sign(S[0] * nrm[0] + S[1] * nrm[1]) || 1;
-  const step4 = [vec(S, Pp, RED, 1), label(add(mid, nrm, sgn * 4), `KdW ${fmtCourse(kdw)}`, RED, 'middle'), label(add(add(A, u, t * k * 0.5), nrm, -sgn * 5), `FüG ${kn1(t)} kn`, GREEN, 'middle')];
+  const step4 = [vec(S, Pp, RED, 1, false, 1.4), label(add(mid, nrm, sgn * 4), `KdW ${fmtCourse(kdw)}`, RED, 'middle'), label(add(add(A, u, t * k * 0.5), nrm, -sgn * 5), `FüG ${kn1(t)} kn`, GREEN, 'middle')];
   const steps = [
     { text: `1. Startpunkt A, von dort die KüG-Linie ${fmtCourse(kueg)} zeichnen – lang genug, zwei Pfeilspitzen.`, show: step1 },
     { text: `2. Am Startpunkt den Strom für eine Stunde antragen: ${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn = ${kn1(cur.rate * k / 10)} cm (drei Pfeilspitzen).`, show: step2 },
