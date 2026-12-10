@@ -267,6 +267,9 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
   const vw = W + M.l + M.r, vh = H + M.t + M.b;
   const root = s('svg', { class: 'chart', viewBox: `${-M.l} ${-M.t} ${f1(vw)} ${f1(vh)}`, width: f1(vw * K), height: f1(vh * K) });
   root.style.left = `${-M.l * K}px`; root.style.top = `${-M.t * K}px`;
+  // Übersichtskarten (kleiner Maßstab) bekommen kleinere Namen, sonst überlappen sie (CSS: --ks)
+  const ks = Math.min(1, Math.max(0.4, 60000 / meta.scale));
+  root.style.setProperty('--ks', String(ks));
   const clipId = `clip-${data.id}`;
   root.append(s('defs', {}, s('clipPath', { id: clipId }, s('rect', { x: 0, y: 0, width: f1(W), height: f1(H) }))));
 
@@ -419,8 +422,6 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
   // Orts- und Inselnamen: Inseln auf ihrem Inneren (r: Inkreis); passt der Name nicht drauf, steht er daneben
   {
     const grp = s('g', { class: 'places', 'text-anchor': 'middle', fill: COL.ink });
-    // Übersichtskarten (kleiner Maßstab) bekommen kleinere Namen, sonst überlappen sie
-    const ks = Math.min(1, Math.max(0.4, 60000 / meta.scale));
     for (const pl of data.places) {
       const size = ks * (pl.kind === 'town' ? 3.2 : pl.kind === 'island' ? 3.6 : pl.kind === 'village' ? 2.4 : pl.kind === 'islet' ? 2 : 0);
       if (!size) continue;

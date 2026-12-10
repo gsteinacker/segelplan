@@ -39,19 +39,23 @@
 .highlight .pulse.late { animation-delay: 0.8s; }
 @keyframes pulse { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
 
-/* Schrift: Papiergröße in mm, aber nie kleiner als ein lesbares Maß auf dem Bildschirm (--mpp: mm je px).
+/* Schrift: Papiergröße in mm (Namen × --ks: kleiner auf Übersichtskarten), beim Herauszoomen um höchstens
+   ein Viertel größer, damit sie lesbar bleibt, ohne die Karte zuzudecken (--mpp: mm je px).
    In SVG sind CSS-px Benutzereinheiten, hier also mm. */
-.chart { --mpp: 0.5; }
-.chart .t-island { font-size: max(5px, calc(var(--mpp) * 15px)); }
-.chart .t-town { font-size: max(3.6px, calc(var(--mpp) * 13px)); }
-.chart .t-village { font-size: max(2.6px, calc(var(--mpp) * 11px)); }
-.chart .t-islet { font-size: max(2.2px, calc(var(--mpp) * 10px)); }
-.chart .t-sea { font-size: max(3.4px, calc(var(--mpp) * 12px)); }
-.chart .t-major { font-size: max(2.4px, calc(var(--mpp) * 11px)); }
-.chart .t-light { font-size: max(1.8px, calc(var(--mpp) * 9.5px)); }
-.chart .t-landmark { font-size: max(1.9px, calc(var(--mpp) * 9.5px)); }
-.chart .t-sound { font-size: max(2.3px, calc(var(--mpp) * 10px)); }
-.chart .t-frame { font-size: max(2.4px, calc(var(--mpp) * 11px)); }
+.chart { --mpp: 0.5; --ks: 1; }
+.chart .t-island { --p: calc(var(--ks) * 4.4px); }
+.chart .t-town { --p: calc(var(--ks) * 3.4px); }
+.chart .t-village { --p: calc(var(--ks) * 2.6px); }
+.chart .t-islet { --p: calc(var(--ks) * 2.2px); }
+.chart .t-sea { --p: 3.4px; }
+.chart .t-major { --p: 2.4px; }
+.chart .t-light { --p: 1.8px; }
+.chart .t-landmark { --p: 1.9px; }
+.chart .t-sound { --p: 2.3px; }
+.chart .t-frame { --p: 2.4px; }
+.chart :is(.t-island, .t-town, .t-village, .t-islet, .t-sea, .t-major, .t-light, .t-landmark, .t-sound, .t-frame) {
+  font-size: clamp(var(--p), calc(var(--mpp) * 11px), calc(var(--p) * 1.25));
+}
 /* Detailstufen: in der Gesamtansicht nur Namen, große Feuer und Tonnen; Lotungen und Kennungen beim Hereinzoomen */
 .chart.lod-far .soundings, .chart.lod-far .t-light, .chart.lod-far .t-landmark, .chart.lod-far .t-village,
 .chart.lod-far .p-village, .chart.lod-far .t-islet, .chart.lod-far .t-sea { display: none; }
