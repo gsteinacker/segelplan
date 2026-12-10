@@ -11,8 +11,8 @@ export interface Einstieg {
   name: string; lat: number; lon: number;
   /** wie man hierher kommt (Briefing, Anfang) bzw. wohin es weitergeht (Ziel) */
   von: string; nach: string;
-  /** Einstieg im Einbahnweg eines Verkehrstrennungsgebiets in dieser Richtung (Grad) suchen */
-  lane?: number;
+  /** Einstieg knapp südlich eines Verkehrstrennungsgebiets (in der Küstenverkehrszone): so viele sm Abstand zu dessen Südgrenze auf der Länge lon */
+  suedVtg?: number;
 }
 
 export interface RevierDef {
@@ -65,7 +65,7 @@ export const REVIERE: RevierDef[] = [
       variation: 3.3, variationYear: 2026, annualChange: 0.15,
       title: 'Deutsche Bucht',
       subtitle: 'Ems · Jade · Weser · Elbe · Helgoland · Nordfriesische Inseln – Übungskarte Kartentisch',
-      grid: 10, roseCount: 2,
+      grid: 10, roseCount: 2, markScale: 0.5,
       datum: 'Tiefen in Metern unter Seekartennull (SKN ≈ LAT), trockenfallende Höhen über SKN unterstrichen',
     },
     harbours: [
@@ -80,8 +80,8 @@ export const REVIERE: RevierDef[] = [
       { name: 'List', lat: 55.017, lon: 8.440, near: 3 },
     ],
     einstiege: [
-      { name: 'Verkehrstrennungsgebiet Terschelling–German Bight', lat: 53.85, lon: 6.45, lane: 90,
-        von: 'Nach der Überfahrt aus dem Englischen Kanal – an Dover, den Hoofden und Texel vorbei – läufst du im ostgehenden Einbahnweg des Verkehrstrennungsgebiets Terschelling–German Bight in die Deutsche Bucht ein.',
+      { name: 'Küstenverkehrszone südlich des VTG Terschelling–German Bight', lat: 53.75, lon: 6.45, suedVtg: 1.5,
+        von: 'Nach der Überfahrt aus dem Englischen Kanal – an Dover, den Hoofden und Texel vorbei – läufst du südlich des Verkehrstrennungsgebiets Terschelling–German Bight ostwärts in die Deutsche Bucht ein. Die Einbahnwege gehören der Berufsschifffahrt; als Sportboot bleibst du in der Küstenverkehrszone zwischen dem Gebiet und den Inseln.',
         nach: 'Weiter geht es westwärts in Richtung Englischer Kanal.' },
       { name: 'Ansteuerung von Norden', lat: 55.05, lon: 7.40,
         von: 'Von Thyborøn am Limfjord kommend läufst du von Norden in die Deutsche Bucht ein.',
@@ -101,7 +101,7 @@ export const REVIERE: RevierDef[] = [
       variation: 3.0, variationYear: 2026, annualChange: 0.15,
       title: 'Ostfriesisches Wattenmeer',
       subtitle: 'Norderney · Baltrum · Langeoog – Seegats und Wattfahrwasser – Übungskarte Kartentisch',
-      grid: 2, roseCount: 2,
+      grid: 2, roseCount: 2, markScale: 0.75,
       datum: 'Tiefen in Metern unter Seekartennull (SKN ≈ LAT), trockenfallende Höhen über SKN unterstrichen',
     },
     harbours: [

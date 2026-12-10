@@ -22,6 +22,8 @@ Gezeitennavigation und Tidenkalendern im Bücherschapp. Dafür fehlten:
 - **Reviere** (`src/karte/reviere.ts`): je Revier Karte, Revierangaben, Häfen, Einstiege von See und
   Törnlänge. Die Karte wird per dynamischem `import()` geladen (eigener Chunk); ein Revierwechsel lädt die
   Seite neu (`?karte=<id>`). So ist immer nur eine Karte im Speicher.
+- **Seezeichen je Maßstab** (`markScale`): in der Übersicht halb, im Watt drei Viertel so groß wie in der
+  Südsee, damit sie Küste und Häfen nicht verdecken.
 - **Zwei Karten für die Deutsche Bucht:** Übersicht „Deutsche Bucht“ 1 : 300 000 (200-m-Raster, nur befeuerte
   und wichtige Seezeichen) und Spezialkarte „Ostfriesisches Wattenmeer“ 1 : 50 000 (40-m-Raster, alle Zeichen
   einschließlich Pricken).
@@ -37,8 +39,8 @@ Gezeitennavigation und Tidenkalendern im Bücherschapp. Dafür fehlten:
   Modell dieselben Scheitel ergeben; räumlich gewichtet für jeden Ort im Revier. Gezeitenströme aus
   Stromgebieten mit Flutrichtung, Springstärke und Lage des Maximums zum örtlichen HW. Windstau als Faustregel.
   Alles als „Modell, nicht amtlich“ gekennzeichnet und im Selbsttest geprüft.
-- **Törns** dürfen auf See beginnen oder enden (Einstiege, z. B. im Verkehrstrennungsgebiet aus dem Kanal
-  kommend). Im Gezeitenrevier gelten Tide, Strom nach Ort und Zeit und Windstau; Trockenfallen ist eine
+- **Törns** dürfen auf See beginnen oder enden (Einstiege, z. B. aus dem Kanal kommend in der
+  Küstenverkehrszone südlich des Verkehrstrennungsgebiets – Sportboote meiden die Einbahnwege). Im Gezeitenrevier gelten Tide, Strom nach Ort und Zeit und Windstau; Trockenfallen ist eine
   Grundberührung. Die Nachbesprechung prüft Regel 10 KVR am wahren Track.
 
 ## Alternativen

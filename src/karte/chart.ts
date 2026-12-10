@@ -31,6 +31,8 @@ export interface ChartMeta {
   grid?: number;
   /** Pläne in größerem Maßstab: in der Karte als Rahmen mit Buchstaben eingetragen */
   plans?: { id: string; title: string; bbox: [number, number, number, number]; scale: number; rose?: [number, number] }[];
+  /** Größe der Seezeichen und ihrer Beschriftung (Standard 1; kleinere Maßstäbe kleiner, sonst verdecken sie Küste und Häfen) */
+  markScale?: number;
   /** Bezug der Tiefen für den Kartenrand (Standard: mittlerer Wasserstand) */
   datum?: string;
 }
@@ -480,7 +482,8 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     // Beschriftungen weichen ihnen aus, Lotungen darunter fallen weg
     const sorted = [...data.marks].sort((a, b) => prio(a) - prio(b)).filter((m) => { const x = p.x(m.lon), y = p.y(m.lat); return x >= 0 && y >= 0 && x <= W && y <= H; });
     const markBox = new Map<Mark, [number, number, number, number]>();
-    for (const m of sorted) if (m.type !== 'sea_area') { const x = p.x(m.lon), y = p.y(m.lat); markBox.set(m, [x - 2, y - 6.5, x + 2.6, y + 2.3]); }
+    const k = meta.markScale ?? 1;
+    for (const m of sorted) if (m.type !== 'sea_area') { const x = p.x(m.lon), y = p.y(m.lat); markBox.set(m, [x - 2 * k, y - 6.5 * k, x + 2.6 * k, y + 2.3 * k]); }
     const placedMarks = [...markBox.values()];
     const free = (own: Mark, x0: number, y0: number, w: number, h: number, overMarks = false) => {
       const ov = ([a, b, c, d]: [number, number, number, number]) => x0 < c && x0 + w > a && y0 < d && y0 + h > b;
@@ -494,26 +497,28 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
         if (m.name) labelG.append(s('text', { x: f1(x), y: f1(y), 'font-size': 3.4, 'font-style': 'italic', fill: COL.blue, 'text-anchor': 'middle', 'letter-spacing': 0.4, class: 't-sea' }, m.name));
         continue;
       }
-      markG.append(markSymbol(m, x, y));
+      const sym = markSymbol(m, x, y);
+      if (k !== 1) sym.setAttribute('transform', `${sym.getAttribute('transform')} scale(${k})`);
+      markG.append(sym);
       if (m.light) {
         lights.push({ mark: m, x, y });
-        if (m.light.sectors?.some((sc) => !(sc.start === 0 && sc.end === 360))) sectorG.append(sectorArcs(m, x, y));
+        if (m.light.sectors?.some((sc) => !(sc.start === 0 && sc.end === 360))) { const arcs = sectorArcs(m, x, y); if (k !== 1) arcs.setAttribute('transform', `${arcs.getAttribute('transform')} scale(${k})`); sectorG.append(arcs); }
         const big = m.type === 'light_major';
         const txt = lightLabel(m.light, big || !/^buoy/.test(m.type));
-        const fs = big ? 2.4 : 1.8, w = txt.length * fs * 0.5, h = fs * (big && m.name ? 2.4 : 1.1);
+        const fs = (big ? 2.4 : 1.8) * k, w = txt.length * fs * 0.5, h = fs * (big && m.name ? 2.4 : 1.1);
         // erste freie Lage: rechts unten (üblich), rechts oben, links unten, links oben, weiter unten; ist keine frei,
         // lieber über einem Nachbarzeichen als gar nicht – nur nie über einer anderen Beschriftung
-        const spots = ([[1, 3.2], [1, -5.2], [-1, 3.2], [-1, -5.2], [1, 6.4], [-1, 6.4]] as const).map(([side, dy]) => ({ side, ty: y + dy, tx: x + side * 2.6 }));
+        const spots = ([[1, 3.2], [1, -5.2], [-1, 3.2], [-1, -5.2], [1, 6.4], [-1, 6.4]] as const).map(([side, dy]) => ({ side, ty: y + dy * k, tx: x + side * 2.6 * k }));
         const fits = (c: (typeof spots)[number], over: boolean) => free(m, c.side > 0 ? c.tx : c.tx - w, c.ty - fs, w, h, over);
         const spot = spots.find((c) => fits(c, false)) ?? (fits(spots[0], true) ? spots[0] : undefined);
         if (!spot) continue;
         const anchor = spot.side > 0 ? 'start' : 'end', lx0 = spot.side > 0 ? spot.tx - 0.2 : spot.tx - txt.length * fs * 0.52;
         labelG.append(s('text', { x: f1(spot.tx), y: f1(spot.ty), 'font-size': fs, fill: COL.ink, 'text-anchor': anchor, class: big ? 't-major' : 't-light' }, txt));
         lightLabels.push({ mark: m, x0: lx0, y0: spot.ty - fs, x1: spot.side > 0 ? spot.tx + txt.length * fs * 0.52 : spot.tx + 0.2, y1: spot.ty + fs * 0.3 });
-        if (big && m.name) labelG.append(s('text', { x: f1(spot.tx), y: f1(spot.ty), dy: '1.2em', 'font-size': 2.4, 'font-weight': 700, 'text-anchor': anchor, class: 't-major' }, m.name));
+        if (big && m.name) labelG.append(s('text', { x: f1(spot.tx), y: f1(spot.ty), dy: '1.2em', 'font-size': 2.4 * k, 'font-weight': 700, 'text-anchor': anchor, class: 't-major' }, m.name));
       } else if (m.name && /landmark/.test(m.type)) {
-        labelG.append(s('text', { x: f1(x + 1.8), y: f1(y - 1.2), 'font-size': 1.9, class: 't-landmark' }, m.name));
-        placed.push([x + 1.8, y - 3, x + 1.8 + m.name.length * 1.0, y - 0.6]);
+        labelG.append(s('text', { x: f1(x + 1.8 * k), y: f1(y - 1.2 * k), 'font-size': 1.9 * k, class: 't-landmark' }, m.name));
+        placed.push([x + 1.8 * k, y - 3 * k, x + (1.8 + m.name.length) * k, y - 0.6 * k]);
       }
     }
     // Lotungen unter Zeichen und Beschriftungen entfernen

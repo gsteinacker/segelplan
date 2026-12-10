@@ -337,18 +337,16 @@ export class Toern {
     // Einstiege von See: nächster Punkt mit mindestens 10 m Wasser; im Verkehrstrennungsgebiet auf der Mittellinie des Einbahnwegs
     for (const e of revier.einstiege ?? []) {
       let q: V = [P.x(e.lon), P.y(e.lat)];
-      if (e.lane !== undefined) {
-        const lanes = (this.h.data.tss ?? []).filter((t) => t.type === 'lane' && t.orient !== undefined && Math.abs(adiff(t.orient, e.lane!)) < 30);
-        let best = Infinity;
-        for (const t of lanes) for (let i = 0; i < t.pts.length; i += 2) {
-          const c: V = [P.x(t.pts[i]), P.y(t.pts[i + 1])], d = Math.hypot(c[0] - q[0], c[1] - q[1]);
-          if (c[0] > 3 && c[1] > 3 && c[0] < P.width - 3 && c[1] < P.height - 3 && d < best) { best = d; q = c; }
-        }
+      if (e.suedVtg !== undefined) {
+        // Südgrenze des Verkehrstrennungsgebiets auf dieser Länge, davon den gewünschten Abstand nach Süden
+        const lats: number[] = [];
+        for (const t of this.h.data.tss ?? []) for (let i = 0; i < t.pts.length; i += 2) if (Math.abs(t.pts[i] - e.lon) < 0.15) lats.push(t.pts[i + 1]);
+        if (lats.length) q = [P.x(e.lon), P.y(Math.min(...lats) - e.suedVtg / 60)];
       }
       const mm = P.mmPerNm(q[1]);
       search: for (let r = 0; r <= 5; r += 0.2) for (let a = 0; a < 360; a += 15) {
         const c: V = [q[0] + Math.sin((a * Math.PI) / 180) * r * mm, q[1] - Math.cos((a * Math.PI) / 180) * r * mm];
-        if (D.at(P.lon(c[0]), P.lat(c[1])) >= 10) { q = c; break search; }
+        if (D.at(P.lon(c[0]), P.lat(c[1])) >= 10 && (e.suedVtg === undefined || c[1] >= q[1])) { q = c; break search; }
       }
       this.approaches.push({ p: q, name: `${e.name} (${fmtLat(P.lat(q[1]))}, ${fmtLon(P.lon(q[0]))})`, harbour: e.name, see: e });
     }
