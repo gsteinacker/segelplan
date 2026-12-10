@@ -12,6 +12,7 @@ import { Panorama } from '../panorama';
 import { revier } from '../reviere';
 import { Fahrt, kn1, rint, rnd, seenLight, type Bord, type Diag, type Ende, type Entry, type Trip, type V } from '../fahrt';
 import { VORLAGEN, type Vorlage } from './vorlagen';
+import { abdriftSkizze, stromSkizze, type Skizze } from './skizze';
 
 export interface SzenarioHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
@@ -67,8 +68,12 @@ export class Szenario {
   readonly layer: SVGSVGElement;
   readonly panel: HTMLElement;
   readonly pano: Panorama;
+  /** Schmierzettel: Skizzen zu Stromdreieck und Abdrift */
+  readonly sketch = el('div', { class: 'panel sz-sketch', hidden: '' });
   private f: Fahrt;
-  private io: Bord = { entry: (kind, text, extra) => this.addEntry(kind, text, extra), sees: (pos, m) => this.pano.sees(pos, m) };
+  /** Logbuch: Textzelle je Eintrag (für zusammengefasste Meldungen) */
+  private rows = new WeakMap<Entry, HTMLElement>();
+  private io: Bord = { entry: (kind, text, extra) => this.addEntry(kind, text, extra), amend: (e) => this.rows.get(e)?.replaceChildren(e.text), sees: (pos, m) => this.pano.sees(pos, m) };
 
   private phase: Phase = 'wahl';
   private modus: Modus = 'uebung';
@@ -135,7 +140,7 @@ export class Szenario {
   private say(text: string, cls = '') { this.msg.textContent = text; this.msg.className = `l-summary ${cls}`; }
 
   start() { this.render(); this.draw(); if (this.T) this.h.focus(this.focusPts()); }
-  hide() { this.layer.replaceChildren(); this.pano.close(); }
+  hide() { this.layer.replaceChildren(); this.pano.close(); this.sketch.hidden = true; }
 
   // ── Phasen ──
   private render() {
@@ -280,11 +285,9 @@ export class Szenario {
           x.addEventListener('input', () => { L.sch[key] = x.value; clear(); });
           schIns.push(x); ctl = x;
         }
-        const help = r.k === 'KdW' || r.k === 'BW' ? this.btn('?', 'sz-help', () => { const k = r.k as 'KdW' | 'BW'; L.help.add(k); helpBox.textContent = this.hilfe(i, k); helpBox.hidden = false; }, r.k === 'KdW' ? 'Hilfe zum Stromdreieck – wird in der Nachbesprechung erwähnt' : 'Hilfe zur Abdrift – wird in der Nachbesprechung erwähnt') : el('span', {});
+        const help = r.k === 'KdW' || r.k === 'BW' ? this.btn('📐', 'sz-help', () => this.openSketch(i, r.k as 'KdW' | 'BW'), r.k === 'KdW' ? 'Stromdreieck auf dem Schmierzettel skizzieren – Hilfe, wird in der Nachbesprechung erwähnt' : 'Abdrift auf dem Schmierzettel skizzieren – Hilfe, wird in der Nachbesprechung erwähnt') : el('span', {});
         return el('div', { class: 'sz-sch-row' }, el('b', {}, r.label), ctl, el('small', {}, r.hint), help, mark);
       }));
-      const helpBox = el('div', { class: 'sz-helpbox', hidden: '' });
-      grid.append(helpBox);
       const row = el('tr', { class: 'sz-sch', hidden: '' }, el('td', { colspan: '5' }, grid));
       this.legSchema.push({ row, ins: schIns, marks, mgk: sm });
       const toggle = el('button', { type: 'button', class: 'sz-schbtn', title: 'Beschickungsschema für diese Strecke auf- und zuklappen' }, '✎');
@@ -372,19 +375,39 @@ export class Szenario {
     }
     return out;
   }
-  /** Hilfe im Schema: Weg und ungefährer Wert für KdW (Stromdreieck) oder BW (Abdrift) */
-  private hilfe(i: number, k: 'KdW' | 'BW'): string {
+  /** Hilfe im Schema: Stromdreieck (KdW) oder Abdrift (BW) Schritt für Schritt auf dem Schmierzettel */
+  private openSketch(i: number, k: 'KdW' | 'BW') {
     const T = this.T!, L = this.legs[i], kueg = parseCourse(L.rwk);
-    if (kueg === null) return 'Erst den Kurs der Strecke (KüG) aus der Karte eintragen.';
+    const title = `${k === 'KdW' ? 'Stromdreieck' : 'Abdrift'} – Strecke ${i + 1}`;
+    if (kueg === null) { this.showSketch(title, null, 'Erst den Kurs der Strecke (KüG) aus der Karte eintragen.'); return; }
     const cur = this.f.currentAt(T, this.wps[i], T.start, false), ha = holdAgainst(kueg, T.fdw, cur);
+    L.help.add(k);
     if (k === 'KdW') {
-      if (!ha) return `Der vorhergesagte Strom (${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn) ist zu stark für ${kn1(T.fdw)} kn Fahrt auf diesem Kurs.`;
-      return `Stromvorhersage: setzt ${fmtCourse(cur.set)} mit ${kn1(cur.rate)} kn; Fahrt durchs Wasser ${kn1(T.fdw)} kn. Stromdreieck: KüG-Linie vom Startpunkt zeichnen, den Stromvektor für eine Stunde am Startpunkt antragen, von seiner Spitze mit ${kn1(T.fdw)} sm im Zirkel auf die KüG-Linie schlagen. Die Linie von der Stromspitze zum Schnittpunkt ist der KdW: etwa ${fmtCourse(ha.kdw)} (Fahrt über Grund ${kn1(ha.fueg)} kn).`;
+      const sk = stromSkizze(kueg, T.fdw, cur);
+      this.showSketch(title, sk, sk ? `Stromvorhersage am Start der Strecke: ${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn. Fahrt durchs Wasser ${kn1(T.fdw)} kn.` : `Der vorhergesagte Strom (${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn) ist zu stark für ${kn1(T.fdw)} kn Fahrt auf diesem Kurs.`);
+    } else {
+      const kdw = parseCourse(L.sch.KdW ?? '') ?? ha?.kdw ?? kueg;
+      this.showSketch(title, abdriftSkizze(kdw, T.wind.from, this.f.bwForKdw(T, kdw)), `Wind ${windName(T.wind.from)} ${T.wind.bft} Bft. Abdrift laut Briefing ${T.leeway}° bei halbem Wind, hoch am Wind etwas mehr, vor dem Wind keine (Modell). ${parseCourse(L.sch.KdW ?? '') === null ? 'Gezeichnet mit dem KdW aus dem Stromdreieck – trag deinen KdW ein, dann nimmt die Skizze ihn.' : 'Gezeichnet mit deinem KdW.'}`);
     }
-    const kdw = parseCourse(L.sch.KdW ?? '') ?? ha?.kdw ?? kueg, bw = this.f.bwForKdw(T, kdw), rel = adiff(T.wind.from, norm(kdw - bw)), side = rel < 0 ? 'Backbord' : 'Steuerbord';
-    const a = Math.abs(rel), kurs = a < 60 ? 'hoch am Wind' : a < 120 ? 'halber Wind' : a < 160 ? 'raumer Wind' : 'vor dem Wind';
-    if (a >= 160) return `Wind ${windName(T.wind.from)} kommt von achtern (${kurs}) – keine Abdrift, BW 0°.`;
-    return `Wind ${windName(T.wind.from)} fällt etwa ${Math.round(a)}° von ${side} ein (${kurs}). Abdrift laut Briefing ${T.leeway}° bei halbem Wind, hoch am Wind etwas mehr. Wind von ${side} schiebt nach ${side === 'Backbord' ? 'Steuerbord' : 'Backbord'}: BW etwa ${bw > 0 ? '+' : bw < 0 ? '−' : ''}${Math.abs(bw)}°.`;
+  }
+  /** Schmierzettel zeigen: Schritt für Schritt aufdecken */
+  private showSketch(title: string, sk: Skizze | null, intro: string) {
+    const text = el('p', { class: 'sz-steptext' });
+    let at = 0;
+    const show = () => {
+      sk!.steps.forEach((st, n) => st.show.forEach((e) => { e.style.display = n <= at ? '' : 'none'; }));
+      text.textContent = sk!.steps[at].text;
+      prev.disabled = at === 0; next.disabled = at === sk!.steps.length - 1;
+    };
+    const prev = this.btn('◀ Schritt', 'chip', () => { at--; show(); }), next = this.btn('Schritt ▶', 'chip primary', () => { at++; show(); });
+    const all = this.btn('Alles', 'chip', () => { at = sk!.steps.length - 1; show(); });
+    this.sketch.replaceChildren(
+      el('div', { class: 'm-title' }, el('span', {}, `📐 ${title}`), this.btn('×', 'm-close', () => { this.sketch.hidden = true; }, 'Schmierzettel weglegen')),
+      el('p', { class: 't-howto' }, intro),
+      ...(sk ? [el('div', { class: 'sz-paperwrap' }, sk.svg), text, el('div', { class: 'm-row l-actions' }, prev, next, all)] : []),
+      el('p', { class: 't-howto' }, 'Am Kartentisch zeichnet man das Stromdreieck meist direkt in die Karte, am Startpunkt der Strecke, mit Kursdreieck und Zirkel; die Seemeilen nimmt man an der Breitenskala ab. Ist dort kein Platz oder der Maßstab zu klein, nimmt man ein Koppelblatt oder Millimeterpapier mit eigenem Maßstab (z. B. 1 kn = 1 cm) und überträgt nur die Richtung mit dem Kursdreieck in die Karte.'));
+    this.sketch.hidden = false;
+    if (sk) show();
   }
 
   /** Prüfzeichen im Schema setzen (✓ für ausgefüllte, richtige Felder) und bei Fehlern aufklappen */
@@ -734,7 +757,9 @@ export class Szenario {
     const T = this.T!;
     const e: Entry = { t: T.t, log: T.log, text, kind, ...extra };
     T.entries.push(e);
-    this.logBody.append(el('tr', { class: `t-${kind}` }, el('td', {}, fmtTime(e.t)), el('td', {}, kn1(e.log)), el('td', {}, text)));
+    const cell = el('td', {}, text);
+    this.rows.set(e, cell);
+    this.logBody.append(el('tr', { class: `t-${kind}` }, el('td', {}, fmtTime(e.t)), el('td', {}, kn1(e.log)), cell));
     const wrap = this.logBody.closest('.t-logwrap');
     if (wrap) wrap.scrollTop = wrap.scrollHeight;
   }
@@ -776,7 +801,7 @@ export class Szenario {
     const taskItems = this.results.map((r) => el('li', { class: r.err <= 0.2 ? 't-ok' : r.err <= 0.5 ? '' : 't-bad' },
       `${fmtTime(r.t)} Uhr, ${r.art === 'frei' ? 'eigener Ort' : ART_TXT[r.art]} (${r.sym === 'ob' ? 'Ob' : r.sym === 'ko' ? 'KO' : 'GO'}): ${fmtNm(r.err)} neben dem wahren Ort`));
     const tips: string[] = [];
-    if (this.legs.some((L) => L.help.size)) tips.push('Du hast im Schema die Hilfe genutzt. Beim nächsten Mal das Stromdreieck und die Abdrift erst selbst versuchen und dann mit „?“ vergleichen.');
+    if (this.legs.some((L) => L.help.size)) tips.push('Du hast im Schema die Skizzen auf dem Schmierzettel genutzt. Beim nächsten Mal das Stromdreieck und die Abdrift erst selbst zeichnen und dann mit 📐 vergleichen.');
     if (T.over === 'grund') tips.push(`Bei Grundberührung oder wenn das Ziel unsicher wird: rechtzeitig den Ausweichhafen ${v.ausweich ?? ''} ansteuern. Strecken vor der Übergabe auf Flachs prüfen und Sicherheitsabstand halten.`);
     if (this.results.some((r) => r.sym === 'ob' && r.err > 0.3)) tips.push('Ein beobachteter Ort sollte auf wenige Kabellängen stimmen. Peilungen beschickt (+ Mw)? Das richtige Objekt in der Karte erwischt?');
     if (this.results.some((r) => r.sym === 'ko' && r.err > 0.5)) tips.push('Beim Koppeln Strom und Abdrift mitnehmen: vom letzten sicheren Ort den KdW mit der Fahrt durchs Wasser, dann den Strom anhängen.');

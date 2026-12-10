@@ -391,7 +391,7 @@ function setMode(m: Mode) {
   measureToggle.root.hidden = !bench.dividers.visible;
 }
 document.getElementById('app')!.append(measure.panel);
-document.getElementById('app')!.append(lessons.panel, toern.panel, toern.pano.root, szenario.panel, szenario.pano.root);
+document.getElementById('app')!.append(lessons.panel, toern.panel, toern.pano.root, szenario.panel, szenario.pano.root, szenario.sketch);
 lessons.panel.hidden = true;
 szenario.panel.hidden = true;
 toern.panel.hidden = true;

@@ -179,9 +179,13 @@ export interface Umgebung {
 /** Was die Seite für die Fahrt beisteuert: Logbuch-Einträge schreiben und prüfen, ob ein Objekt frei zu sehen ist */
 export interface Bord {
   entry(kind: Entry['kind'], text: string, extra?: Partial<Entry>): void;
+  /** ein schon geschriebener Eintrag wurde ergänzt (zusammengefasste Meldungen) – Zeile neu schreiben */
+  amend(e: Entry): void;
   /** über der Kimm, nicht hinter Land, im Nebel nah genug (Rundumblick) */
   sees(pos: V, m: Mark): boolean;
 }
+/** Passierte Tonnen innerhalb so vieler Minuten nach der ersten Meldung kommen in dieselbe Meldung, höchstens so viele */
+const TONNEN_MIN = 3, TONNEN_MAX = 6;
 /** Ergebnis eines Zeitschritts: Ende der Fahrt, Grund des Anhaltens, Echolot-Alarm */
 export interface Lauf { end: Ende | null; stop: string; alarm: boolean }
 
@@ -455,7 +459,13 @@ export class Fahrt {
         } else if (c) {
           T.passed.add(m); T.near.delete(m);
           const meters = Math.max(20, Math.round((c.d * 1852) / 10) * 10);
-          io.entry('tonne', `Ausguck: ${markName(m)!.split(' auf ')[0]} ${c.side}, etwa ${meters} m (${fmtTime(c.t)})`, { truth: c.p, obj: bp, lines: [{ obj: bp, rw: Math.round(c.rw / 5) * 5 % 360, nm: meters / 1852, label: 'querab' }] });
+          const what = `${markName(m)!.split(' auf ')[0]} ${c.side}, etwa ${meters} m (${fmtTime(c.t)})`, line: Sight = { obj: bp, rw: Math.round(c.rw / 5) * 5 % 360, nm: meters / 1852, label: 'querab' };
+          // kurz nacheinander passierte Tonnen (im dicht betonnten Fahrwasser) in einer Meldung zusammenfassen
+          const last = T.entries[T.entries.length - 1];
+          if (last?.kind === 'tonne' && T.t - last.t <= TONNEN_MIN && (last.lines?.length ?? 1) < TONNEN_MAX) {
+            last.text += ` · ${what}`; last.lines = [...(last.lines ?? []), line];
+            io.amend(last);
+          } else io.entry('tonne', `Ausguck: ${what}`, { truth: c.p, obj: bp, lines: [line] });
           if (untilEvent) stop = 'Der Ausguck meldet eine passierte Tonne.';
         }
       }

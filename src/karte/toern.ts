@@ -38,7 +38,9 @@ export class Toern {
   private boatSel: HTMLSelectElement;
   private f: Fahrt;
   /** Logbuch und Sicht für den Fahrkern */
-  private io: Bord = { entry: (kind, text, extra) => this.addEntry(kind, text, extra), sees: (pos, m) => this.pano.sees(pos, m) };
+  /** Logbuch: Textzelle je Eintrag (für zusammengefasste Meldungen) */
+  private rows = new WeakMap<Entry, HTMLElement>();
+  private io: Bord = { entry: (kind, text, extra) => this.addEntry(kind, text, extra), amend: (e) => this.rows.get(e)?.replaceChildren(e.text), sees: (pos, m) => this.pano.sees(pos, m) };
   /** Rundumblick vom Boot (bei Tag) */
   readonly pano: Panorama;
   /** Art des nächsten eingetragenen Orts – bestimmt das Kartensymbol */
@@ -249,7 +251,9 @@ export class Toern {
     const e: Entry = { t: T.t, log: T.log, text, kind, ...extra };
     T.entries.push(e);
     const del = kind === 'ort' ? el('button', { type: 'button', class: 't-del', title: 'Eintrag streichen' }, '×') : null;
-    const row = el('tr', { class: `t-${kind}` }, el('td', {}, fmtTime(e.t)), el('td', {}, kn1(e.log)), el('td', {}, text, del));
+    const cell = el('td', {}, text, del);
+    this.rows.set(e, cell);
+    const row = el('tr', { class: `t-${kind}` }, el('td', {}, fmtTime(e.t)), el('td', {}, kn1(e.log)), cell);
     del?.addEventListener('click', () => { if (T.over) return; T.entries.splice(T.entries.indexOf(e), 1); row.remove(); this.draw(); });
     // Hilfe: Shift-Klick auf eine Peilung zeigt das gepeilte Objekt
     if (kind === 'peil' && e.obj) {

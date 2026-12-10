@@ -102,8 +102,11 @@ Dänischen Südsee. Gezeiten-Ereignisse und Entscheidungen zum Ausweichhafen fol
 ## Nachtrag: Schema, Hilfen und Strecken auf Sicht
 
 - Je Strecke ein Beschickungsschema (KüG → KdW → BW → rwK → Mw → mwK → Abl → MgK). Im Übungsmodus wird jedes
-  ausgefüllte Feld geprüft, ohne den richtigen Wert zu verraten. „?“ bei KdW und BW zeigt den Weg und den ungefähren
-  Wert; die Nachbesprechung nennt, wo Hilfe genutzt wurde.
+  ausgefüllte Feld geprüft, ohne den richtigen Wert zu verraten. 📐 bei KdW und BW legt einen Schmierzettel
+  (Millimeterpapier, eigener Maßstab) daneben, auf dem Stromdreieck bzw. Abdrift Schritt für Schritt entstehen; die
+  Nachbesprechung nennt, wo diese Hilfe genutzt wurde.
+- Kurz nacheinander passierte Tonnen (innerhalb von 3 min, höchstens 6) meldet der Ausguck in einer Zeile – im
+  Fahrkern, also auch im Törn.
 - Kurze Strecken (bis 2 sm, Modell) können „auf Sicht“ geplant werden: Der Steuermann folgt dem Tonnenstrich. Im
   Fahrkern ist das eine dritte Steuerart (`steer.line`): Der Kurs über Grund wird auf der Linie gehalten, gegen den
   wahren Strom vorgehalten und mit der Abdrift beschickt – wer die Tonnen sieht, korrigiert laufend. Im Nebel geht
