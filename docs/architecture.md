@@ -111,6 +111,13 @@ Ausführlich in [testing.md](testing.md), Begründung in [ADR 0011](adr/0011-tes
 Push auf `main` → CI → `repository_dispatch` an `gsteinacker/auguste-von-orust` → deren Action baut Jekyll
 und den Segelplan nach `_site/segelplan/` → GitHub Pages ([ADR 0006](adr/0006-auslieferung-ueber-auguste-webseite.md)).
 
+## Verlinkung
+
+Jede App hat links in der Kopfleiste das Menü ☰ (`ui/siteNav.ts`): Segelplan, Hafenkino, Kartentisch, die Karten
+des Kartentischs (`karte.html?karte=<revier>`) und die Hilfe. Auf der Auguste-Webseite (Build mit `--base=/segelplan/`)
+stehen darüber die Seiten der Webseite. Die Kartenliste dort muss zu `REVIERE` passen – der Selbsttest prüft das.
+Startfenster, Willkommensfenster und Hilfeseite verweisen ebenfalls auf die anderen Apps und Karten.
+
 ## Querschnittliches
 
 - **Sprache:** Oberfläche, Kommentare, Commits und Doku auf Deutsch, Fachbegriffe der Seemannschaft

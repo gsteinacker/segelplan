@@ -493,8 +493,12 @@ a.applink { text-decoration: none; display: inline-flex; align-items: center; }
 .sitenav-menu a { color: inherit; text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 .sitenav-menu a:hover { background: rgba(51, 225, 255, 0.12); }
 .sitenav-menu a.current { color: var(--acc, #33e1ff); }
+.sitenav-menu a.sub { padding: 5px 12px 5px 30px; font-size: 13px; opacity: 0.9; }
 .sitenav-menu hr { border: 0; border-top: 1px solid rgba(140, 190, 240, 0.16); margin: 6px 4px; }
 @media (max-width: 1350px) { .sitenav-name { display: none; } }
 body.compact .sitenav-btn { height: 32px; padding: 0 9px; }
 /* offenes Menü über Panels und Anzeigen legen (die Kopfleiste ist sonst auf einer Ebene mit ihnen) */
 #topbar:has(.sitenav.open) { z-index: 60; }
+
+.intro-apps { font-size: 13px; opacity: 0.85; }
+.intro-apps a { color: inherit; }

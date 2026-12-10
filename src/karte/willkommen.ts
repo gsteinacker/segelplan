@@ -2,6 +2,8 @@
 // Aufgaben, Törn oder einfach die Karte. Erscheint beim Öffnen, bis man es abwählt; ein Klick auf den Titel holt es zurück.
 
 import { el } from '../ui/controls';
+import { KARTEN } from '../ui/siteNav';
+import { revier } from './reviere';
 
 const KEY = 'karte.willkommen';
 
@@ -32,6 +34,9 @@ export class Willkommen {
         item('📝', 'Aufgaben', 'einzelne Übungen von der Missweisung bis zum Stromdreieck, jede mit Prüfung und Lösung.'),
         item('⛵', 'Törn', 'frei fahren mit Logbuch, Ausguck und Rundumblick – bei Tag, Nacht oder Nebel.'),
         item('📚', 'Bücherschapp', 'Leuchtfeuerverzeichnis, Karte 1, Ablenkungstabelle, Spickzettel.')),
+      el('p', { class: 'welcome-karten' }, '🗺️ Karten: ', ...KARTEN.flatMap(([id, name], i) => [i ? ' · ' : '', id === revier.id ? el('b', {}, name) : el('a', { href: `./karte.html?karte=${id}` }, name)]),
+        ' – auch oben über 🗺️ oder das Menü ☰.'),
+      el('p', { class: 'welcome-apps' }, 'Auch hier: ', el('a', { href: './' }, '⛵ Segelplan'), ' – Segel trimmen im Windkanal · ', el('a', { href: './hafen.html' }, '⚓ Hafenkino'), ' – An- und Ablegen.'),
       el('p', { class: 'welcome-demo' }, 'Neu hier? Die Demo zeigt in drei Minuten, wie ein Szenario abläuft – an einer kurzen Beispielstrecke.'),
       el('div', { class: 'welcome-actions' },
         go('▶ Demo ansehen', 'chip primary', () => h.demo(), h.demoHier ? 'Ein Beispielszenario spielt sich selbst vor' : 'Die Demo läuft in der Dänischen Südsee – die Seite lädt mit dieser Karte neu'),

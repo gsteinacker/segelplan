@@ -43,6 +43,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `planpruefung` | Übungsmodus: ein richtig ausgefüllter Plan (Schema mit ETA) geht durch; verdrehte Vorzeichen, fehlendes Vorzeichen, falsche FüG und ETA werden benannt; eine falsche ETA zieht keinen Folgefehler nach sich |
 | `szenarien` | alle Vorlagen in Übung und Ernstfall (mit `E2E_LOG=<vorlage>` das Logbuch dazu ausgeben): ein Navigator-Bot plant (kurze Strecken auf Sicht) und fährt bis zur Nachbesprechung; „auf Sicht im Nebel“ steht genau dann in der Nachbesprechung, wenn es vorkam |
 | `frei` | freies Szenario: Start aus der Liste, Ziel per Mausklick (rastet auf freies Wasser ein), mit Nebel bis zur Nachbesprechung; im Gezeitenrevier Cuxhaven → Helgoland |
+| `verlinkung` | jede App hat das Menü ☰ mit allen Apps, Karten und der Hilfe; Startfenster und Hilfe verweisen auf die anderen Apps und Karten; jeder Link lädt; über das Menü vom Hafenkino direkt in die Deutsche Bucht |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
 
 Optionen: `npm run test:e2e -- --only=demo,maus` (nur diese), `-- --update` (Referenzen neu schreiben).

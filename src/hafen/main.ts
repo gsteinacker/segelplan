@@ -681,7 +681,7 @@ topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
   camSeg.root, el('div', { class: 'grow' }), soundBtn, helpBtn, pauseBtn, toSegelplan,
 );
-{ const nav = siteNav('hafen', () => st.boat.id); if (nav) topbar.prepend(nav); }
+topbar.prepend(siteNav('hafen', () => st.boat.id));
 
 // Linkes Panel: Boot, Aufgabe, Wind, Strom
 const left = document.getElementById('left')!;

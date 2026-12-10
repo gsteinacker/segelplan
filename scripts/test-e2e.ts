@@ -329,6 +329,49 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
 
+  /** Verlinkung: jede App hat das Menü mit allen Apps, Karten und der Hilfe; jeder Link führt auf eine geladene Seite */
+  async verlinkung() {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1600, height: 1000 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
+    const want = ['⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '🗺️ Dänische Südsee', '🗺️ Deutsche Bucht', '🗺️ Ostfriesisches Watt', '⌨ Tastatur und Hilfe'];
+    const hrefs = new Set<string>();
+    for (const [path, name] of [['', 'Segelplan'], ['hafen.html', 'Hafenkino'], ['karte.html?karte=suedsee', 'Kartentisch']]) {
+      await page.goto(base + path, { waitUntil: 'networkidle0' });
+      const links: [string, string][] = await page.evaluate(() => [...document.querySelectorAll('.sitenav-menu a')].map((a) => [(a.textContent ?? '').trim(), (a as HTMLAnchorElement).href]));
+      for (const w of want) ok(links.some(([t]) => t === w), `${name}: Menü enthält „${w}“`);
+      for (const [, h] of links) hrefs.add(h);
+      // Startfenster bzw. Willkommen verweist auf die anderen Apps
+      const intro: string[] = await page.evaluate(() => [...document.querySelectorAll('#intro a, .welcome a')].map((a) => (a as HTMLAnchorElement).href));
+      for (const h of intro) hrefs.add(h);
+      ok(intro.some((h) => /karte\.html/.test(h)) || path.startsWith('karte'), `${name}: Startfenster verlinkt den Kartentisch`);
+    }
+    await page.goto(base + 'hilfe.html', { waitUntil: 'networkidle0' });
+    const help: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => (a as HTMLAnchorElement).href).filter((h) => h.startsWith(location.origin)));
+    for (const k of ['suedsee', 'deutsche-bucht', 'ostfriesland']) ok(help.some((h) => h.endsWith(`karte.html?karte=${k}`)), `Hilfe verlinkt die Karte ${k}`);
+    // jedem Link folgen: Seite lädt ohne Fehler
+    for (const h of hrefs) {
+      if (!h.startsWith(base)) continue;
+      const res = await page.goto(h, { waitUntil: 'networkidle0' });
+      const hash = new URL(h).hash.slice(1);
+      // 304: aus dem Cache; ohne Antwort: nur Sprung zu einem Anker auf derselben Seite – dann muss es den Anker geben
+      const loaded = res ? res.ok() || res.status() === 304 : !!hash;
+      ok(loaded && (!hash || (await page.evaluate((id) => !!document.getElementById(id), hash))), `Link ${h.slice(base.length) || '/'} lädt (${res?.status() ?? 'Anker'})`);
+    }
+    // vom Hafenkino über das Menü in die Deutsche Bucht
+    await page.goto(base + 'hafen.html', { waitUntil: 'networkidle0' });
+    await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); });
+    ok(await page.evaluate(() => !document.querySelector('.sitenav-menu')!.hasAttribute('hidden')), 'Menü klappt auf');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.evaluate(() => ([...document.querySelectorAll('.sitenav-menu a')].find((a) => a.textContent?.includes('Deutsche Bucht')) as HTMLAnchorElement).click())]);
+    await page.waitForFunction(() => (window as any).karte);
+    ok(await page.evaluate(() => (document.querySelector('.tb-revier') as HTMLSelectElement).value === 'deutsche-bucht'), 'Menü führt in die Karte Deutsche Bucht');
+    ok(await page.evaluate(() => document.querySelector('.sitenav-menu a.sub.current')?.textContent?.includes('Deutsche Bucht')), 'die aktuelle Karte ist im Menü markiert');
+    ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+    await page.close();
+  },
+
   /** Bedienung mit der Maus: Wegpunkte setzen, im Törn peilen per Klick, auf ein Objekt zuhalten, nachts ein Feuer peilen */
   async maus() {
     // Wegpunkte per Mausklick

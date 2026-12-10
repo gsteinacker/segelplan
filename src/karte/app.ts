@@ -603,7 +603,7 @@ topbar.append(
   el('div', { class: 'tb-tools' }, naviBtn, shelfToggle.root),
   el('div', { class: 'grow' }), dayNightBox, helpBtn,
 );
-{ const nav = siteNav('karte'); if (nav) topbar.prepend(nav); }
+topbar.prepend(siteNav('karte'));
 
 // ── Statuszeile: Position unter dem Zeiger ─────────────────────────────
 const statusEl = document.getElementById('status')!;

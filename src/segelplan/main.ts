@@ -1139,7 +1139,7 @@ topbar.append(cinemaBtn);
 const hafenLink = el('a', { class: 'tb-toggle applink', href: './hafen.html', title: 'An- und Ablegen mit diesem Boot' }, '⚓', el('span', { class: 'cinema-lbl' }, ' Hafenkino'));
 hafenLink.addEventListener('click', () => { hafenLink.setAttribute('href', `./hafen.html?boot=${state.boat.id}`); });
 topbar.append(hafenLink);
-{ const nav = siteNav('segelplan', () => state.boat.id); if (nav) topbar.prepend(nav); }
+topbar.prepend(siteNav('segelplan', () => state.boat.id));
 topbar.append(el('a', { class: 'tb-toggle applink', href: './hilfe.html#segelplan', target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
 window.addEventListener('keydown', (e) => {
   const tg = (e.target as HTMLElement).tagName;

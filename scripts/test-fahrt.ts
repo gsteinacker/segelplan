@@ -170,5 +170,12 @@ section('Wegsuche');
   ok(JSON.stringify(dead.sort()) === JSON.stringify((KNOWN[revierId] ?? []).sort()), `nicht erreichbar: ${dead.join(', ') || '–'} (bekannt: ${(KNOWN[revierId] ?? []).join(', ') || '–'})`);
 }
 
+// ── 7) Menü der Apps: Kartenliste passt zur Revierliste ──
+section('Kartenliste im Menü');
+{
+  const { KARTEN } = await import('../src/ui/siteNav');
+  ok(JSON.stringify(KARTEN.map(([id, name]) => [id, name])) === JSON.stringify(R.REVIERE.map((r) => [r.id, r.name])), 'KARTEN in ui/siteNav.ts entspricht REVIERE in karte/reviere.ts');
+}
+
 console.log(`${R.revier.name}: ${checks - fails}/${checks} Prüfungen bestanden`);
 if (fails) process.exitCode = 1;
