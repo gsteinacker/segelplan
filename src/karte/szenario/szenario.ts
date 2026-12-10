@@ -121,7 +121,8 @@ export class Szenario {
   /** Standlinien, die die Demo vorführt */
   private demoLines: { a: V; b: V; label: string }[] = [];
   private picking = false;
-
+  /** gewählter Eintrag in der Szenario-Liste (Vorlage oder FREI) */
+  private wahl = '';
   private head = el('div', { class: 'sz-head' });
   private body = el('div', { class: 'sz-body' });
   private msg = el('div', { class: 'l-summary' });
@@ -216,44 +217,53 @@ export class Szenario {
       el('p', { class: 't-howto' }, `Modell: Den Wegpunkt meldet der Steuermann nach der Logge. Abnehmende Tiefe meldet er ab ${kn1(FLACH_UKC)} m unter dem Kiel. Eine Abweichung fällt ihm auf, wenn das Boot mehr als ${kn1(XTRACK)} sm neben der geplanten Linie steht und ein Seezeichen in Sicht um ${DEV_DEG}° oder mehr anders peilt als erwartet.`),
       el('div', { class: 't-row' }, el('label', {}, 'Modus'), mod),
     ];
-    // vorbereitete Szenarien des Reviers
-    if (mine.length) {
-      const sel = el('select', { class: 'sz-select' }, ...mine.map((x) => el('option', { value: x.id }, `${'●'.repeat(x.stufe)}${'○'.repeat(3 - x.stufe)} ${x.titel}`)));
-      const txt = el('p', { class: 't-howto' });
-      const show = () => { txt.textContent = mine.find((x) => x.id === sel.value)!.text; };
-      sel.addEventListener('change', show); show();
-      out.push(el('div', { class: 'l-head' }, 'Vorbereitete Szenarien'), el('div', { class: 't-row' }, el('label', {}, 'Szenario'), sel), txt,
-        el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(mine.find((x) => x.id === sel.value)!, mod.value as Modus))));
-    } else out.push(el('p', { class: 't-howto' }, `Für das Revier „${revier.name}“ gibt es noch keine vorbereiteten Szenarien – lege unten ein freies an.`));
-    out.push(...this.renderFrei(mod));
+    // vorbereitete Szenarien des Reviers und das freie Szenario in einer Liste
+    const FREI = '__frei';
+    if (this.wahl !== FREI && !mine.some((x) => x.id === this.wahl)) this.wahl = mine[0]?.id ?? FREI;
+    const sel = el('select', { class: 'sz-select' },
+      ...mine.map((x) => el('option', { value: x.id }, `${'●'.repeat(x.stufe)}${'○'.repeat(3 - x.stufe)} ${x.titel}`)),
+      el('option', { value: FREI }, '✎ Freies Szenario – Start, Ziel und Bedingungen selbst wählen'));
+    sel.value = this.wahl;
+    sel.addEventListener('change', () => { this.wahl = sel.value; this.say(''); this.render(); this.draw(); });
+    out.push(el('div', { class: 't-row' }, el('label', {}, 'Szenario'), sel));
+    if (this.wahl === FREI) {
+      if (!mine.length) out.push(el('p', { class: 't-howto' }, `Für das Revier „${revier.name}“ gibt es noch keine vorbereiteten Szenarien – lege ein freies an.`));
+      out.push(...this.renderFrei(mod));
+    } else {
+      const v = mine.find((x) => x.id === this.wahl)!;
+      out.push(el('p', { class: 't-howto' }, v.text),
+        el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(v, mod.value as Modus))));
+    }
     return out;
   }
 
   /** Freies Szenario: Start und Ziel aus den Häfen des Reviers oder per Klick in die Karte, dazu die Bedingungen */
   private renderFrei(mod: HTMLSelectElement): HTMLElement[] {
     const ap = this.f.approachPoints(), F = this.frei;
-    const KARTE = '__karte';
     const pointSel = (which: 'a' | 'b') => {
-      const cur = F[which];
+      const cur = F[which], wer = which === 'a' ? 'Start' : 'Ziel';
       const sel = el('select', { class: 'sz-select' },
         el('option', { value: '' }, '– wählen –'),
         ...ap.map((x, k) => el('option', { value: String(k) }, x.see ? `🌊 ${x.harbour}` : `⚓ ${x.harbour}`)),
-        el('option', { value: KARTE }, cur?.eigen ? `📍 ${cur.name}` : '📍 in der Karte wählen …'));
-      sel.value = !cur ? '' : cur.eigen ? KARTE : String(ap.indexOf(cur));
+        ...(cur?.eigen ? [el('option', { value: 'eigen' }, `📍 ${cur.name}`)] : []));
+      sel.value = !cur ? '' : cur.eigen ? 'eigen' : String(ap.indexOf(cur));
       sel.addEventListener('change', () => {
-        if (sel.value === KARTE) {
-          this.say(`${which === 'a' ? 'Start' : 'Ziel'}: in die Karte klicken – der Punkt rastet auf freies Wasser in der Nähe ein.`);
-          this.h.pick((q) => {
-            const p = this.f.pointNear(q, which === 'a' ? 'Startpunkt' : 'Zielpunkt');
-            if (!p) { this.say('Dort ist kein freies, tiefes Wasser in der Nähe – näher an ein Fahrwasser klicken.', 'warn'); this.render(); return; }
-            F[which] = p; this.say(''); this.render(); this.draw();
-          }, () => { this.say(''); this.render(); });
-          return;
-        }
+        if (sel.value === 'eigen') return;
         F[which] = sel.value === '' ? null : ap[+sel.value];
         this.draw();
       });
-      return sel;
+      // Punkt in der Karte: bleibt scharf, bis ein brauchbarer Punkt getroffen ist oder Esc
+      const pin = this.btn('📍 in der Karte', 'chip', () => {
+        this.say(`${wer}: in die Karte klicken – der Punkt rastet auf freies Wasser in der Nähe ein (Esc bricht ab).`);
+        pin.classList.add('on');
+        const go = () => this.h.pick((q) => {
+          const p = this.f.pointNear(q, which === 'a' ? 'Startpunkt' : 'Zielpunkt');
+          if (!p) { this.say(`Dort ist kein freies, tiefes Wasser in der Nähe – näher an ein Fahrwasser klicken (Esc bricht ab).`, 'warn'); go(); return; }
+          F[which] = p; this.say(''); this.render(); this.draw();
+        }, () => { pin.classList.remove('on'); this.say(''); });
+        go();
+      }, `${wer} per Klick in die Karte setzen`);
+      return el('span', { class: 'sz-point' }, sel, pin);
     };
     const strom = el('select', { class: 'sz-select' }, el('option', { value: '1' }, 'gering'), el('option', { value: '2' }, 'mittel'), el('option', { value: '3' }, 'stark'));
     strom.value = String(F.strom);
@@ -264,8 +274,7 @@ export class Szenario {
       return el('label', { class: 'sz-check' }, c, ` ${label}`);
     };
     return [
-      el('div', { class: 'l-head' }, 'Freies Szenario'),
-      el('p', { class: 't-howto' }, 'Start und Ziel selbst festlegen – einen Hafen, einen Einstieg von See oder einen Punkt in der Karte.'),
+      el('p', { class: 't-howto' }, 'Start und Ziel selbst festlegen – einen Hafen, einen Einstieg von See oder mit 📍 einen Punkt in der Karte.'),
       el('div', { class: 't-row' }, el('label', {}, 'Start'), pointSel('a')),
       el('div', { class: 't-row' }, el('label', {}, 'Ziel'), pointSel('b')),
       el('div', { class: 't-row' }, el('label', {}, 'Strom weicht ab'), strom),
@@ -1023,7 +1032,7 @@ export class Szenario {
     this.layer.replaceChildren();
     if (!T) {
       // freies Szenario: gewählte Punkte schon vor dem Beginn zeigen
-      for (const [pt, txt] of [[this.frei.a, 'Start'], [this.frei.b, 'Ziel']] as const) if (pt && this.phase === 'wahl') this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), s('text', { x: pt.p[0] + 3.2, y: pt.p[1] - 3.8, 'font-size': 3.2, 'font-weight': 700, fill: MAG, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': FONT }, `${txt} ${pt.eigen ? '' : pt.harbour}`.trim()));
+      for (const [pt, txt] of [[this.frei.a, 'Start'], [this.frei.b, 'Ziel']] as const) if (pt && this.phase === 'wahl' && this.wahl === '__frei') this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), s('text', { x: pt.p[0] + 3.2, y: pt.p[1] - 3.8, 'font-size': 3.2, 'font-weight': 700, fill: MAG, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': FONT }, `${txt} ${pt.eigen ? '' : pt.harbour}`.trim()));
       return;
     }
     const label = (p: V, text: string, colour: string, dy = -3.4) => s('text', { x: p[0] + 3.2, y: p[1] + dy, 'font-size': 3.2, 'font-weight': 700, fill: colour, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': FONT }, text);

@@ -204,7 +204,12 @@ export class Panorama {
   setBinos(on: boolean) {
     if (on === this.binos) return;
     this.binos = on;
-    if (on) { this.eyeFov = this.fov; this.fov = BINO_FOV; } else this.fov = this.eyeFov;
+    if (on) {
+      this.eyeFov = this.fov; this.fov = BINO_FOV;
+      // Kimm in die Mitte der Gläser (sonst liegt sie etwas unter der Bildmitte)
+      const { W, H, scaleH } = this.lay;
+      this.tilt = ((H - scaleH) * 0.12) / (W / (this.fov * D2R)) / D2R;
+    } else { this.fov = this.eyeFov; this.tilt = 0; }
     this.render(); this.onChange?.();
   }
   setCompass(on: boolean) {

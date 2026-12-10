@@ -281,11 +281,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       const { page, errors } = await open({ seed: 8 });
       await click(page, '🧭 Szenario');
       const sel = await page.evaluate(() => {
-        const P = (window as any).karte.szenario.panel, sels = [...P.querySelectorAll('select.sz-select')] as HTMLSelectElement[];
-        // Modus, Vorlage, Start, Ziel, Strom – Start: Marstal
-        const start = sels[2], opt = [...start.options].find((o) => o.textContent!.includes('Marstal'))!;
+        const S = () => [...(window as any).karte.szenario.panel.querySelectorAll('select.sz-select')] as HTMLSelectElement[];
+        // Szenario-Liste: freies Szenario wählen, dann Modus, Szenario, Start, Ziel, Strom – Start: Marstal
+        const wahl = S()[1]; wahl.value = '__frei'; wahl.dispatchEvent(new Event('change'));
+        const sels = S(), start = sels[2], opt = [...start.options].find((o) => o.textContent!.includes('Marstal'))!;
         start.value = opt.value; start.dispatchEvent(new Event('change'));
-        const ziel = sels[3]; ziel.value = '__karte'; ziel.dispatchEvent(new Event('change'));
+        ([...(window as any).karte.szenario.panel.querySelectorAll('.sz-point button')] as HTMLButtonElement[])[1].click();
         return sels.length;
       });
       ok(sel === 5, `Auswahlfelder für Modus, Vorlage, Start, Ziel, Strom (${sel})`);
@@ -314,7 +315,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => {
         const P = (window as any).karte.szenario.panel, sels = [...P.querySelectorAll('select.sz-select')] as HTMLSelectElement[];
         const set = (s: HTMLSelectElement, name: string) => { s.value = [...s.options].find((o) => o.textContent!.includes(name))!.value; s.dispatchEvent(new Event('change')); };
-        set(sels[1], 'Cuxhaven'); set(sels[2], 'Helgoland');
+        set(sels[2], 'Cuxhaven'); set(sels[3], 'Helgoland');
       });
       await click(page, 'Freies Szenario beginnen', '.sz-panel');
       const st = await page.evaluate(() => { const S = (window as any).karte.szenario; return { phase: S.phase, tide: !!S.T?.tide, msg: S.msg.textContent }; });

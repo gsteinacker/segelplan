@@ -102,6 +102,9 @@ table.lights .rem { font-size: 11px; }
 .measure-panel { position: absolute; left: 12px; top: 64px; z-index: 4; width: 330px; padding: 12px 14px; font-size: 12.5px; }
 .measure-panel[hidden] { display: none; }
 .m-title { font-weight: 700; font-size: 13.5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+/* Kopfzeilen sind Griffe zum Verschieben (fenster.ts) */
+.m-title, .book-head, .pano-head, .kp-head, .demo-head, .shelf-title { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
+body.fenster-zieht, body.fenster-zieht * { user-select: none !important; -webkit-user-select: none !important; cursor: move !important; }
 .m-close { border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .m-close:hover { color: var(--text); }
 .m-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
@@ -370,6 +373,8 @@ table.tk .tk-moon { text-align: center; }
 .sz-phases span.done { color: #6fe09a; }
 .sz-title { font-weight: 600; margin-bottom: 4px; }
 .sz-select { flex: 1; min-width: 0; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--line); font: inherit; }
+.sz-point { flex: 1; display: flex; gap: 6px; min-width: 0; }
+.sz-point .chip.on { background: rgba(80,200,255,0.22); border-color: rgba(80,200,255,0.6); color: #fff; }
 .sz-legs { width: 100%; border-collapse: collapse; margin: 6px 0; }
 .sz-legs th { text-align: left; font-weight: 600; color: var(--muted); padding: 2px 4px; font-size: 11.5px; }
 .sz-legs td { padding: 2px 4px; white-space: nowrap; }

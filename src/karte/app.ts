@@ -8,6 +8,7 @@ import { Toern, type Sicht } from './toern';
 import { Szenario } from './szenario/szenario';
 import { Demo } from './szenario/demo';
 import { Willkommen } from './willkommen';
+import { fensterVerschiebbar } from './fenster';
 import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
 import { charKey, describe, KennungPlayer } from './kennung';
@@ -413,7 +414,7 @@ function bringDividers(on: boolean) {
   if (on) plan.close();
   const [cx, cy] = screenCenter();
   bench.dividers.visible = on;
-  if (on) bench.dividers.place(cx - 15, cy, cx + 15, cy); else bench.dividers.update();
+  if (on) { const h = proj.mmPerNm(cy) / 2; bench.dividers.place(cx - h, cy, cx + h, cy); } else bench.dividers.update();
   divToggle.set(on); scheduleReadouts();
   // ohne Zirkel kein Abschreiten
   if (!on && st.mode === 'messen') setMode('hand');
@@ -678,7 +679,9 @@ if (small && sessionStorage.getItem('karte.klein') !== 'ok') {
 // ── Start ──────────────────────────────────────────────────────────────
 fit();
 bench.kurs.place(proj.width * 0.42, proj.height * 0.72, 62);
-bench.dividers.place(proj.width * 0.78, proj.height * 0.62, proj.width * 0.78 + 25, proj.height * 0.62 + 8);
+// Zirkel zu Beginn auf 1 sm gespreizt (= 1′ Breite)
+bench.dividers.place(proj.width * 0.78, proj.height * 0.62, proj.width * 0.78 + proj.mmPerNm(proj.height * 0.62), proj.height * 0.62);
+fensterVerschiebbar();
 bench.pencil.render();
 setHelper(st.helper);
 setLod();
