@@ -331,13 +331,18 @@ export class Fahrt {
   }
 
   // ── Steuern ──
+  /** Abdrift (BW, ganze Grad, Wind von Backbord +) beim rwK – wie im Briefing: halber Wind = Angabe, hoch am Wind etwas mehr, vor dem Wind keine (Modell) */
+  bwAt(T: Trip, rwk: number): number { const rel = adiff(T.wind.from, rwk); if (Math.abs(rel) >= 160) return 0; const lw = Math.round(T.leeway * Math.abs(Math.sin((rel * Math.PI) / 180)) * (Math.abs(rel) < 60 ? 1.3 : 1)); return rel < 0 ? lw : -lw; }
+  /** Abdrift zum KdW: am KdW geschätzt, dann am daraus folgenden rwK nachgesehen (wie die Diagnose) */
+  bwForKdw(T: Trip, kdw: number): number { const bw = this.bwAt(T, kdw); return this.bwAt(T, norm(kdw - bw)); }
+
   /** Beschickung prüfen: aus dem Plan den richtigen MgK rechnen (mit Vorhersage, nicht mit dem wahren Strom) und die typischen
    *  Einzelfehler durchspielen – Vorzeichen verdreht oder Beschickung vergessen. Der nächstliegende erklärt den angelegten MgK. */
   diagnose(T: Trip, mgk: number, plan: number, kind: PlanKind, at: { p: V; t: number } = { p: T.pos, t: T.t }): Diag {
     const mw = mwFor(this.h.meta, this.year);
     const name = { rwK: 'rwK', KdW: 'KdW', KueG: 'KüG' }[kind], planTxt = `${name} ${fmtCourse(plan)} aus der Karte`;
     // Abdrift wie im Briefing: halber Wind = Angabe, hoch am Wind etwas mehr, vor dem Wind keine (Modell des Törns)
-    const bwAt = (rwk: number) => { const rel = adiff(T.wind.from, rwk); if (Math.abs(rel) >= 160) return 0; const lw = Math.round(T.leeway * Math.abs(Math.sin((rel * Math.PI) / 180)) * (Math.abs(rel) < 60 ? 1.3 : 1)); return rel < 0 ? lw : -lw; };
+    const bwAt = (rwk: number) => this.bwAt(T, rwk);
     type Err = 'ok' | 'bs0' | 'bw0' | 'bw-' | 'mw0' | 'mw-' | 'abl0' | 'abl-';
     const chain = (e: Err) => {
       let kdw = plan;

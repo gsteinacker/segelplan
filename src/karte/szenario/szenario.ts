@@ -6,7 +6,7 @@
 import { fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type DepthGrid, type Mark, type Projection } from '../chart';
 import { spriteSvg } from '../tools';
 import { el } from '../../ui/controls';
-import { adiff, fmtCourse, fmtKn, fmtNm, fmtTime, norm, parseCourse, parseNm, variationIn, windName } from '../course';
+import { ablAt, ablSet, adiff, fmtCourse, fmtKn, fmtNm, fmtTime, holdAgainst, mwFor, norm, parseCourse, parseNm, parseSigned, variationIn, windName } from '../course';
 import { markName, peilName, posSymbol, POS_COLOUR, type Sym } from '../lessons';
 import { Panorama } from '../panorama';
 import { revier } from '../reviere';
@@ -28,7 +28,19 @@ export interface SzenarioHost {
 type Phase = 'wahl' | 'plan' | 'ablegen' | 'fahrt' | 'ende';
 type Modus = 'uebung' | 'ernst';
 /** Eingaben je Strecke, wie getippt */
-interface Leg { rwk: string; dist: string; mgk: string }
+interface Leg { rwk: string; dist: string; mgk: string; sch: Partial<Record<SchKey, string>> }
+/** Beschickungsschema von der Karte zum Kompass (KüG ist der Kurs der Strecke, MgK die Spalte MgK) */
+type SchKey = 'KdW' | 'BW' | 'rwK' | 'Mw' | 'mwK' | 'Abl';
+const SCHEMA: { k: SchKey | 'KueG' | 'MgK'; label: string; hint: string; signed?: boolean }[] = [
+  { k: 'KueG', label: 'KüG', hint: 'Kurs der Strecke aus der Karte' },
+  { k: 'KdW', label: 'KdW', hint: 'Stromdreieck: Strom vorhalten' },
+  { k: 'BW', label: 'BW', hint: 'Abdrift (Wind von Bb +, von Stb −)', signed: true },
+  { k: 'rwK', label: 'rwK', hint: '= KdW − BW' },
+  { k: 'Mw', label: 'Mw', hint: 'Missweisung (E +, W −)', signed: true },
+  { k: 'mwK', label: 'mwK', hint: '= rwK − Mw' },
+  { k: 'Abl', label: 'Abl', hint: 'Ablenkungstabelle (E +, W −)', signed: true },
+  { k: 'MgK', label: 'MgK', hint: '= mwK − Abl → Steuermann' },
+];
 type AufgabeArt = 'wegpunkt' | 'kontrolle' | 'abweichung' | 'nebel' | 'flach' | 'alarm' | 'planende';
 /** Was der Steuermann vom Navigator will; die Zeit steht, bis es erledigt ist */
 interface Aufgabe { art: AufgabeArt; t: number; text: string; needOrt: boolean; needKurs: boolean; ortDone: boolean; kursDone: boolean }
@@ -37,7 +49,7 @@ interface LegCheck { rwk: boolean; dist: boolean; mgk: Diag | null; land: boolea
 
 const MAG = '#8a1f7a', RED = '#c0271d', BLUE = '#1d4f86', FONT = 'Inter, system-ui, sans-serif';
 const ART_TXT: Record<AufgabeArt, string> = { wegpunkt: 'Wegpunkt', kontrolle: 'Ortskontrolle', abweichung: 'Abweichung gemeldet', nebel: 'Nebel', flach: 'Wasser wird flach', alarm: 'Echolot-Alarm', planende: 'Ende des Plans' };
-/** Toleranzen der Planprüfung (Modell): rwK ±2°, Distanz ±0,1 sm bzw. 3 % */
+/** Toleranzen der Planprüfung (Modell): KüG ±2°, Distanz ±0,1 sm bzw. 3 %; im Schema KdW ±3°, BW ±2,5°, Rechenschritte ±1° */
 const TOL_RWK = 2;
 const tolNm = (nm: number) => Math.max(0.1, nm * 0.03);
 /** Der Steuermann meldet eine Abweichung, wenn das Boot so weit (sm) neben der geplanten Linie steht und eine Peilung um so viele Grad abweicht (Modell) */
@@ -88,6 +100,8 @@ export class Szenario {
   private legTable = el('tbody', {});
   private legInputs: HTMLInputElement[][] = [];
   private legStatus: HTMLElement[] = [];
+  /** je Strecke: Schema-Zeile, ihre Eingaben und Prüfzeichen */
+  private legSchema: { row: HTMLTableRowElement; ins: HTMLInputElement[]; marks: Map<string, HTMLElement>; mgk: HTMLInputElement }[] = [];
   private ortArt = el('select', { class: 't-ortart', title: 'Wie hast du den Ort bestimmt? Danach richtet sich das Zeichen in der Karte.' },
     el('option', { value: 'ob' }, '⊙ beobachtet (Ob)'), el('option', { value: 'ko' }, '| gekoppelt (KO)'), el('option', { value: 'go' }, '△ gegisst (GO)'));
   private mgkIn = el('input', { type: 'text', inputmode: 'decimal', placeholder: '000', autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
@@ -160,7 +174,7 @@ export class Szenario {
     this.fogAt = null; this.flachAt = -1e9; this.depths = [];
     this.logBody.replaceChildren();
     this.phase = 'plan';
-    this.say('Plane die Strecke: Wegpunkte setzen, dann je Strecke rwK und Distanz aus der Karte und den MgK für den Steuermann.');
+    this.say('Plane die Strecke: Wegpunkte setzen, dann je Strecke Kurs (KüG) und Distanz aus der Karte und den MgK für den Steuermann – das Schema dazu öffnet ✎.');
     this.buildLegTable();
     this.render(); this.draw();
     this.h.focus([T.from.p, T.to.p]);
@@ -189,11 +203,11 @@ export class Szenario {
     const list = el('p', { class: 't-howto' }, this.wps.length < 2 && !this.closed ? 'Noch keine Wegpunkte. Start ist der Ansteuerungspunkt – setze Wegpunkte, die du sicher erkennen kannst (Tonnen, Leitfeuer), und hänge zum Schluss das Ziel an.'
       : `Wegpunkte: ${this.wps.slice(1, this.closed ? -1 : undefined).map((p, i) => `WP${i + 1} ${fmtLat(P.lat(p[1]))} ${fmtLon(P.lon(p[0]))}`).join(' · ') || '–'}${this.closed ? ' · Ziel' : ''}`);
     const table = el('table', { class: 'sz-legs' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', { title: 'rechtweisender Kurs aus der Karte' }, 'rwK'), el('th', { title: 'Distanz in sm' }, 'Distanz'), el('th', { title: 'Steuerkurs für den Steuermann: mit Strom, Abdrift, Missweisung und Ablenkung beschickt' }, 'MgK'), el('th', {}, ''))),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', { title: 'Kurs über Grund aus der Karte (KüG)' }, 'KüG'), el('th', { title: 'Distanz in sm' }, 'Distanz'), el('th', { title: 'Steuerkurs für den Steuermann: mit Strom, Abdrift, Missweisung und Ablenkung beschickt. ✎ öffnet das Beschickungsschema.' }, 'MgK ✎'), el('th', {}, ''))),
       this.legTable);
     const out: HTMLElement[] = [this.briefing(true), wpRow, list];
     if (this.legs.length) out.push(table, el('div', { class: 't-row' }, this.btn('📒', 'chip', () => this.h.openBook('schema'), 'Spickzettel Beschickung'), this.btn('Ablenkungstabelle', 'chip', () => this.h.openBook('abl'))));
-    if (this.modus === 'uebung') out.push(el('p', { class: 't-howto' }, `Toleranzen (Modell): rwK ±${TOL_RWK}°, Distanz ±0,1 sm bzw. 3 %, MgK wie im Törn.`));
+    if (this.modus === 'uebung') out.push(el('p', { class: 't-howto' }, `Toleranzen (Modell): KüG ±${TOL_RWK}°, Distanz ±0,1 sm bzw. 3 %, MgK wie im Törn. Mit ✎ öffnest du je Strecke das Beschickungsschema – was du dort einträgst, wird Schritt für Schritt geprüft.`));
     out.push(el('div', { class: 'm-row l-actions' },
       ...(this.modus === 'uebung' ? [this.btn('Plan prüfen', 'chip', () => this.checkPlan(true))] : []),
       this.btn('Plan übergeben', 'chip primary', () => this.handOver(), 'Den Plan dem Steuermann übergeben')));
@@ -226,27 +240,52 @@ export class Szenario {
   /** Strecken: nur bei geschlossener Route alle, sonst bis zum letzten Wegpunkt */
   private buildLegTable() {
     const n = this.wps.length - 1, old = this.legs;
-    this.legs = Array.from({ length: n }, (_, i) => old[i] ?? { rwk: '', dist: '', mgk: '' });
-    this.legInputs = []; this.legStatus = [];
-    this.legTable.replaceChildren(...this.legs.map((L, i) => {
-      const inp = (k: keyof Leg, ph: string) => {
-        const x = el('input', { type: 'text', inputmode: 'decimal', placeholder: ph, autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
+    this.legs = Array.from({ length: n }, (_, i) => old[i] ?? { rwk: '', dist: '', mgk: '', sch: {} });
+    this.legInputs = []; this.legStatus = []; this.legSchema = [];
+    const field = (ph: string) => el('input', { type: 'text', inputmode: 'decimal', placeholder: ph, autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
+    this.legTable.replaceChildren(...this.legs.flatMap((L, i) => {
+      const clear = () => { this.legStatus[i].textContent = ''; this.legSchema[i]?.marks.forEach((m) => { m.textContent = ''; m.title = ''; }); };
+      const inp = (k: 'rwk' | 'dist' | 'mgk', ph: string) => {
+        const x = field(ph);
         x.value = L[k];
-        x.addEventListener('input', () => { L[k] = x.value; this.legStatus[i].textContent = ''; });
+        x.addEventListener('input', () => { L[k] = x.value; if (k === 'mgk') sm.value = x.value; if (k === 'rwk') kueg.textContent = x.value || '—'; clear(); });
         return x;
       };
       const ins = [inp('rwk', '000'), inp('dist', '0,0'), inp('mgk', '000')];
       this.legInputs.push(ins);
       const st = el('td', { class: 'sz-st' });
       this.legStatus.push(st);
+      // Schema: aufklappbar unter der Strecke; MgK ist mit der Spalte verbunden
+      const marks = new Map<string, HTMLElement>(), schIns: HTMLInputElement[] = [];
+      const kueg = el('span', { class: 'sz-sch-ro' }, L.rwk || '—');
+      const sm = field('000'); sm.value = L.mgk;
+      sm.addEventListener('input', () => { L.mgk = sm.value; ins[2].value = sm.value; clear(); });
+      const grid = el('div', { class: 'sz-schema' }, ...SCHEMA.map((r) => {
+        const mark = el('span', { class: 'sz-st' }); marks.set(r.k, mark);
+        let ctl: HTMLElement;
+        if (r.k === 'KueG') ctl = kueg;
+        else if (r.k === 'MgK') ctl = sm;
+        else {
+          const x = field(r.signed ? '±0' : '000'), key = r.k;
+          x.value = L.sch[key] ?? '';
+          x.addEventListener('input', () => { L.sch[key] = x.value; clear(); });
+          schIns.push(x); ctl = x;
+        }
+        return el('div', { class: 'sz-sch-row' }, el('b', {}, r.label), ctl, el('small', {}, r.hint), mark);
+      }));
+      const row = el('tr', { class: 'sz-sch', hidden: '' }, el('td', { colspan: '5' }, grid));
+      this.legSchema.push({ row, ins: schIns, marks, mgk: sm });
+      const toggle = el('button', { type: 'button', class: 'sz-schbtn', title: 'Beschickungsschema für diese Strecke auf- und zuklappen' }, '✎');
+      toggle.addEventListener('click', () => { row.hidden = !row.hidden; });
       const to = this.closed && i === n - 1 ? 'Ziel' : `WP${i + 1}`;
-      return el('tr', {}, el('td', {}, `${i === 0 ? 'Start' : `WP${i}`} → ${to}`), ...ins.map((x) => el('td', {}, x)), st);
+      return [el('tr', {}, el('td', {}, `${i === 0 ? 'Start' : `WP${i}`} → ${to}`), el('td', {}, ins[0]), el('td', {}, ins[1]), el('td', { class: 'sz-mgkcell' }, ins[2], toggle), st), row];
     }));
     this.lockLegs();
   }
   /** unterwegs: erledigte und laufende Strecken fest; kommende darf der Navigator noch ändern */
   private lockLegs() {
     this.legInputs.forEach((row, i) => row.forEach((x, k) => { x.disabled = this.phase === 'ende' || (this.phase === 'fahrt' && (k < 2 || i <= this.leg)); }));
+    this.legSchema.forEach((sc, i) => [...sc.ins, sc.mgk].forEach((x) => { x.disabled = this.phase === 'ende' || (this.phase === 'fahrt' && i <= this.leg); }));
   }
 
   private checkLeg(i: number): LegCheck {
@@ -268,6 +307,55 @@ export class Szenario {
       land, flach, trueRwk: r.course, trueNm: r.nm, filled: rwk !== null && dist !== null && mgk !== null,
     };
   }
+  /** Schema einer Strecke Schritt für Schritt prüfen – nur ausgefüllte Felder; Rechenschritte gegen die eigenen Werte,
+   *  Strom, Abdrift, Missweisung und Ablenkung gegen Vorhersage, Briefing und Tabelle. Liefert Feld → Hinweis */
+  private checkSchema(i: number): Map<string, string> {
+    const T = this.T!, L = this.legs[i], a = this.wps[i], out = new Map<string, string>();
+    const c = (k: SchKey) => (L.sch[k]?.trim() ? parseCourse(L.sch[k]!) : null);
+    const sg = (k: SchKey) => (L.sch[k]?.trim() ? parseSigned(L.sch[k]!) : null);
+    const has = (k: SchKey) => !!L.sch[k]?.trim();
+    const arith = (got: number | null, want: number | null, k: string, how: string) => { if (got !== null && want !== null && Math.abs(adiff(got, want)) > 1) out.set(k, `nachrechnen: ${how}`); };
+    for (const k of ['KdW', 'rwK', 'mwK'] as SchKey[]) if (has(k) && c(k) === null) out.set(k, 'dreistellig in Grad, z. B. 047');
+    for (const k of ['BW', 'Mw', 'Abl'] as SchKey[]) if (has(k) && sg(k) === null) out.set(k, 'mit Vorzeichen, z. B. +3 oder −2');
+    const kueg = parseCourse(L.rwk), kdw = c('KdW'), bw = sg('BW'), rwk = c('rwK'), mw = sg('Mw'), mwk = c('mwK'), abl = sg('Abl'), mgk = parseCourse(L.mgk);
+    // KdW aus dem Stromdreieck mit der Vorhersage am Start der Strecke
+    if (kdw !== null && kueg !== null) {
+      const ha = holdAgainst(kueg, T.fdw, this.f.currentAt(T, a, T.start, false));
+      if (ha && Math.abs(adiff(kdw, ha.kdw)) > 3) out.set('KdW', Math.abs(adiff(kdw, kueg)) <= 1 ? 'Strom nicht vorgehalten – der KüG ist kein KdW' : 'passt nicht zum Stromdreieck mit der Stromvorhersage');
+    }
+    if (bw && kdw !== null) {
+      const want = this.f.bwForKdw(T, kdw), side = adiff(T.wind.from, norm(kdw - want)) < 0 ? 'Backbord' : 'Steuerbord';
+      if (bw.noSign && bw.v !== 0) out.set('BW', 'Vorzeichen fehlt');
+      else if (want !== 0 && Math.sign(bw.v) === -Math.sign(want)) out.set('BW', `Vorzeichen verdreht – der Wind kommt von ${side}`);
+      else if (Math.abs(bw.v - want) > 2.5) out.set('BW', want === 0 ? 'vor dem Wind gibt es keine Abdrift' : 'Betrag passt nicht – Abdrift nach Briefing und Windeinfall');
+    }
+    if (bw && !bw.noSign) arith(rwk, kdw === null ? null : norm(kdw - bw.v), 'rwK', 'rwK = KdW − BW');
+    if (mw) {
+      const want = mwFor(this.h.meta, this.f.year);
+      if (mw.noSign && mw.v !== 0) out.set('Mw', 'Vorzeichen fehlt (E +, W −)');
+      else if (Math.abs(mw.v - want) > 0.5) out.set('Mw', Math.abs(mw.v + want) <= 0.5 ? 'Vorzeichen verdreht – Ost ist +' : 'Wert aus der Kompassrose der Karte, aufs Jahr umgerechnet');
+      else arith(mwk, rwk === null ? null : norm(rwk - mw.v), 'mwK', 'mwK = rwK − Mw');
+    }
+    if (abl && mwk !== null) {
+      const ok = [ablAt(mwk), ...(mgk !== null ? ablSet(mgk) : [])];
+      if (abl.noSign && abl.v !== 0) out.set('Abl', 'Vorzeichen fehlt (E +, W −)');
+      else if (!ok.some((v) => Math.abs(v - abl.v) < 0.5)) out.set('Abl', ok.some((v) => Math.abs(v + abl.v) < 0.5) ? 'Vorzeichen verdreht – so steht es in der Tabelle' : 'Wert aus der Ablenkungstabelle beim Kompasskurs ablesen');
+      else arith(mgk, norm(mwk - abl.v), 'MgK', 'MgK = mwK − Abl');
+    }
+    return out;
+  }
+  /** Prüfzeichen im Schema setzen (✓ für ausgefüllte, richtige Felder) und bei Fehlern aufklappen */
+  private markSchema(i: number, errs: Map<string, string>) {
+    const sc = this.legSchema[i], L = this.legs[i];
+    if (!sc) return;
+    for (const [k, m] of sc.marks) {
+      const filled = k === 'KueG' ? false : k === 'MgK' ? !!L.mgk.trim() : !!L.sch[k as SchKey]?.trim();
+      const e = errs.get(k);
+      m.textContent = e ? '✗' : filled ? '✓' : ''; m.title = e ?? ''; m.className = `sz-st ${e ? 't-bad' : 't-ok'}`;
+    }
+    if (errs.size) sc.row.hidden = false;
+  }
+
   /** Plan prüfen; full: alles (Übungsmodus), sonst nur Vollständigkeit und Land (immer) */
   private checkPlan(full: boolean): boolean {
     if (!this.closed) { this.say('Erst die Strecke schließen: „Ziel anhängen“.', 'warn'); return false; }
@@ -279,15 +367,19 @@ export class Szenario {
       if (!c.filled) bad.push('Werte fehlen');
       if (c.land) bad.push('führt über Land');
       if (full) {
+        const sch = this.checkSchema(i);
+        this.markSchema(i, sch);
+        for (const [k, t] of sch) bad.push(`${k}: ${t}`);
         if (c.flach) bad.push('zu flach');
-        if (c.filled && !c.rwk) bad.push('rwK');
+        if (c.filled && !c.rwk) bad.push('KüG');
         if (c.filled && !c.dist) bad.push('Distanz');
         if (c.mgk && !c.mgk.ok) bad.push('MgK');
       }
       st.textContent = bad.length ? '✗' : full ? '✓' : '';
       st.className = `sz-st ${bad.length ? 't-bad' : 't-ok'}`;
       st.title = bad.join(', ');
-      if (bad.length) { ok = false; notes.push(`${name}: ${bad.join(', ')}${full && c.mgk && !c.mgk.ok ? ` – ${c.mgk.text}` : ''}`); }
+      // stimmt das Schema nicht, zeigt es den Fehler genauer als die Diagnose des MgK
+      if (bad.length) { ok = false; notes.push(`${name}: ${bad.join(', ')}${full && c.mgk && !c.mgk.ok && !bad.some((b) => b.includes(':')) ? ` – ${c.mgk.text}` : ''}`); }
     });
     if (ok) this.say(full ? 'Plan geprüft: alles in Ordnung.' : '', full ? 'ok' : '');
     else this.say(notes.join(' · '), 'warn');
@@ -363,7 +455,7 @@ export class Szenario {
       el('div', { class: 't-row' }, el('label', {}, 'Steuerkurs MgK'), this.mgkIn, this.btn('Kurs freigeben', 'chip', () => this.setKurs(), 'Dem Steuermann einen neuen Kompasskurs geben (Enter)')),
       el('div', { class: 't-row' }, el('label', {}, 'Zeit'), this.btn('▶ Weiter', 'chip primary', () => this.weiter(), 'Weiterfahren, bis der Steuermann sich meldet')));
     const plan = el('details', { class: 'l-intro' }, el('summary', {}, 'Plan (kommende Strecken lassen sich noch ändern)'),
-      el('table', { class: 'sz-legs' }, el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', {}, 'rwK'), el('th', {}, 'Distanz'), el('th', {}, 'MgK'), el('th', {}, ''))), this.legTable));
+      el('table', { class: 'sz-legs' }, el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', {}, 'KüG'), el('th', {}, 'Distanz'), el('th', {}, 'MgK'), el('th', {}, ''))), this.legTable));
     return [this.briefing(false), status, ...(sm ? [sm] : []), tools, plan,
       el('div', { class: 'm-row l-actions' }, this.btn('Szenario beenden', 'chip', () => this.finish('ende')))];
   }
@@ -586,7 +678,8 @@ export class Szenario {
     const errs = this.results.map((r) => r.err), mean = errs.length ? errs.reduce((a, b) => a + b, 0) / errs.length : 0;
     const planItems = this.handover.map((c, i) => {
       const L = this.legs[i], issues: string[] = [];
-      if (!c.rwk) issues.push(`rwK ${L.rwk || '—'} statt etwa ${fmtCourse(c.trueRwk)}`);
+      if (!c.rwk) issues.push(`KüG ${L.rwk || '—'} statt etwa ${fmtCourse(c.trueRwk)}`);
+      for (const [k, t] of this.checkSchema(i)) issues.push(`Schema ${k}: ${t}`);
       if (!c.dist) issues.push(`Distanz ${L.dist || '—'} statt ${fmtNm(c.trueNm)}`);
       if (c.mgk && !c.mgk.ok) issues.push(c.mgk.text);
       if (c.flach) issues.push('die Strecke führt über zu flaches Wasser');

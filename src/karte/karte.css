@@ -384,3 +384,11 @@ table.tk .tk-moon { text-align: center; }
 .sz-panel .t-tips li.t-ok { color: #6fe09a; }
 .sz-panel .t-tips li.t-bad { color: #ff9a90; }
 .sz-panel .t-row label { min-width: 96px; }
+.sz-mgkcell { display: flex; align-items: center; gap: 3px; }
+.sz-schbtn { border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 5px; padding: 2px 5px; cursor: pointer; font-size: 12px; }
+.sz-schbtn:hover { background: rgba(255,255,255,0.14); }
+.sz-sch td { padding: 2px 4px 8px 18px; }
+.sz-schema { display: grid; grid-template-columns: 1fr; gap: 3px; padding: 6px 8px; border-left: 2px solid rgba(138,31,122,0.6); background: rgba(255,255,255,0.04); border-radius: 0 6px 6px 0; }
+.sz-sch-row { display: grid; grid-template-columns: 34px 58px 1fr 14px; align-items: center; gap: 6px; }
+.sz-sch-row small { color: var(--muted); white-space: normal; }
+.sz-sch-ro { font: 600 13px ui-monospace, Menlo, monospace; text-align: right; padding-right: 6px; color: var(--muted); }
