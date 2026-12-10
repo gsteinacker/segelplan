@@ -319,7 +319,11 @@ function landFromCoast(chains: P[][], R: Rect): P[][] {
   for (const c of chains) {
     const closed = c.length > 3 && c[0][0] === c[c.length - 1][0] && c[0][1] === c[c.length - 1][1];
     if (closed && c.every((p) => inRect(p, R))) { polys.push(c.slice(0, -1)); continue; }
-    for (const piece of clipLine(c, R)) if (piece.length >= 2) pieces.push(piece);
+    // Ring über den Rand: an einem Punkt außerhalb beginnen lassen, sonst entstehen zwei Stücke, die im Inneren
+    // aneinanderstoßen, und das Schließen entlang des Rands verliert die Fläche (so fehlte Spiekeroog)
+    let line = c;
+    if (closed) { const k = c.findIndex((p) => !inRect(p, R)); if (k > 0) line = [...c.slice(k, -1), ...c.slice(0, k + 1)]; }
+    for (const piece of clipLine(line, R)) if (piece.length >= 2) pieces.push(piece);
   }
   const per = 2 * (R.x1 - R.x0 + R.y1 - R.y0);
   const used = new Array(pieces.length).fill(false);
