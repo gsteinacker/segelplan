@@ -146,8 +146,9 @@ export interface Trip {
   lights: { no: number; m: Mark; p: V; text: string }[]; sighted: Map<number, Mark>; lightNo: number;
   /** Nebel: Sichtweite (m); null bei klarer Sicht */
   fog: number | null;
-  /** Rudergänger hält auf ein Objekt in Sicht zu (statt nach MgK); head: zuletzt anliegende wahre Kursrichtung */
-  steer: { p: V; m: Mark; label: string } | null; head: number;
+  /** Rudergänger hält auf ein Objekt in Sicht zu (statt nach MgK); head: zuletzt anliegende wahre Kursrichtung.
+   *  Mit line folgt er auf Sicht dem Tonnenstrich von line nach p: er hält den Weg über Grund auf der Linie (Szenario) */
+  steer: { p: V; m: Mark | null; label: string; line?: V } | null; head: number;
   /** Echolot: Wassertiefe je Minute (die letzten 15) */
   sound: number[];
   /** Minuten nach Kompasskurs gesteuert (nur dafür gelten die Koppel-Hinweise der Nachbesprechung) */
@@ -372,6 +373,20 @@ export class Fahrt {
     return { plan: planTxt, ok: false, text: `MgK ${fmtCourse(mgk)} aus ${planTxt}: passt nicht – ${Math.round(Math.abs(adiff(mgk, right)))}° daneben, kein einzelner typischer Fehler erkennbar. ${ref} Schema Schritt für Schritt prüfen.` };
   }
 
+  /** Auf Sicht dem Tonnenstrich folgen: Kurs über Grund auf einen Punkt 0,1 sm voraus auf der Linie a→b, gegen den wahren
+   *  Strom vorgehalten und mit der Abdrift beschickt – der Rudergänger sieht die Tonnen und korrigiert laufend (Modell) */
+  private holdLine(T: Trip, a: V, b: V, cur: { set: number; rate: number }): number {
+    const P = this.h.proj, mm = P.mmPerNm(T.pos[1]);
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    const u = ((T.pos[0] - a[0]) * dx + (T.pos[1] - a[1]) * dy) / L + 0.1 * mm;
+    const aim: V = u >= L ? b : [a[0] + (dx * Math.max(0, u)) / L, a[1] + (dy * Math.max(0, u)) / L];
+    const kueg = rhumb(P, T.pos[0], T.pos[1], aim[0], aim[1]).course;
+    const kdw = holdAgainst(kueg, T.fdw, cur)?.kdw ?? kueg;
+    let head = kdw;
+    for (let k = 0; k < 3; k++) { const rel = adiff(T.wind.from, head), lw = Math.abs(rel) < 160 ? T.leeway * Math.abs(Math.sin((rel * Math.PI) / 180)) * (Math.abs(rel) < 60 ? 1.3 : 1) : 0; head = norm(kdw - (rel < 0 ? lw : -lw)); }
+    return head;
+  }
+
   /** Zuhalten beenden: der zuletzt anliegende Kompasskurs bleibt stehen; liefert die Meldung für die Wache */
   release(T: Trip, why: string, io: Bord): string {
     T.mgk = this.compassFor(T.head);
@@ -396,15 +411,16 @@ export class Fahrt {
     const step = 1 / 6, n = Math.round(dt / step), t0 = T.t;
     let stop = '', end: Ende | null = null, curNow: { set: number; rate: number } | null = null;
     for (let i = 0; i < n && !stop; i++) {
+      const cur = i % 6 === 0 || !curNow ? (curNow = this.currentAt(T, T.pos, T.t, true)) : curNow;
       // Zuhalten: der Bug zeigt immer auf das Objekt – Abdrift und Strom versetzen trotzdem, der Weg wird ein Bogen
-      if (T.steer) T.head = rhumb(P, T.pos[0], T.pos[1], T.steer.p[0], T.steer.p[1]).course;
+      if (T.steer?.line) T.head = this.holdLine(T, T.steer.line, T.steer.p, cur);
+      else if (T.steer) T.head = rhumb(P, T.pos[0], T.pos[1], T.steer.p[0], T.steer.p[1]).course;
       else T.mgkMin += step;
       const head = T.steer ? T.head : norm(T.mgk! + devCurve(T.mgk!) + variationIn(this.h.meta, this.year));
       if (!T.steer) T.head = head;
       const rel = adiff(T.wind.from, head), lw = Math.abs(rel) < 160 ? T.leeway * Math.abs(Math.sin((rel * Math.PI) / 180)) * (Math.abs(rel) < 60 ? 1.3 : 1) : 0;
       const kdw = norm(head + (rel < 0 ? lw : -lw));
       const k = P.mmPerNm(T.pos[1]) * (step / 60);
-      const cur = i % 6 === 0 || !curNow ? (curNow = this.currentAt(T, T.pos, T.t, true)) : curNow;
       const vx = Math.sin((kdw * Math.PI) / 180) * T.fdw + Math.sin((cur.set * Math.PI) / 180) * cur.rate;
       const vy = -Math.cos((kdw * Math.PI) / 180) * T.fdw - Math.cos((cur.set * Math.PI) / 180) * cur.rate;
       T.pos = [T.pos[0] + vx * k, T.pos[1] + vy * k];
@@ -446,8 +462,10 @@ export class Fahrt {
       if (T.steer) {
         // am Objekt (gut 50 m) angekommen; jede Minute prüfen, ob es noch zu sehen ist
         const r = rhumb(P, T.pos[0], T.pos[1], T.steer.p[0], T.steer.p[1]);
-        if (r.nm < 0.03) stop = this.release(T, 'erreicht', io);
-        else if (i % 6 === 5 && !this.inSight(T, T.steer.m, r.course, r.nm, io)) stop = this.release(T, 'außer Sicht', io);
+        // auf Sicht im Tonnenstrich: am Ende der Linie still übergeben – die Seite schreibt den Eintrag und gibt den nächsten Kurs
+        if (T.steer.line) { if (r.nm < 0.05) { stop = `${T.steer.label} erreicht`; T.mgk = this.compassFor(T.head); T.steer = null; } }
+        else if (r.nm < 0.03) stop = this.release(T, 'erreicht', io);
+        else if (i % 6 === 5 && !this.inSight(T, T.steer.m!, r.course, r.nm, io)) stop = this.release(T, 'außer Sicht', io);
       }
       if (rhumb(P, T.pos[0], T.pos[1], T.to.p[0], T.to.p[1]).nm < 0.15) {
         io.entry('ziel', T.to.see ? `${T.to.name.split(' (')[0]} erreicht.` : `Ansteuerungspunkt ${T.to.harbour} erreicht.`, { truth: T.pos });

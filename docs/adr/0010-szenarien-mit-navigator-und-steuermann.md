@@ -98,3 +98,13 @@ Dänischen Südsee. Gezeiten-Ereignisse und Entscheidungen zum Ausweichhafen fol
   Logge, Abweichung von der Linie (über 0,2 sm und eine Peilung um mindestens 8° daneben, Modell), Nebel mit
   Koppelort, Ortskontrolle nach einer festen Zeit, Echolot-Alarm, Ende des Plans ohne Ziel in Sicht.
 - Noch offen: Gezeiten-Ereignisse, Entscheidung für den Ausweichhafen, Vorlagen für die Gezeitenreviere.
+
+## Nachtrag: Schema, Hilfen und Strecken auf Sicht
+
+- Je Strecke ein Beschickungsschema (KüG → KdW → BW → rwK → Mw → mwK → Abl → MgK). Im Übungsmodus wird jedes
+  ausgefüllte Feld geprüft, ohne den richtigen Wert zu verraten. „?“ bei KdW und BW zeigt den Weg und den ungefähren
+  Wert; die Nachbesprechung nennt, wo Hilfe genutzt wurde.
+- Kurze Strecken (bis 2 sm, Modell) können „auf Sicht“ geplant werden: Der Steuermann folgt dem Tonnenstrich. Im
+  Fahrkern ist das eine dritte Steuerart (`steer.line`): Der Kurs über Grund wird auf der Linie gehalten, gegen den
+  wahren Strom vorgehalten und mit der Abdrift beschickt – wer die Tonnen sieht, korrigiert laufend. Im Nebel geht
+  das nicht: Der Steuermann verlangt einen Kompasskurs, und die Nachbesprechung wertet die Strecke als Planungsfehler.

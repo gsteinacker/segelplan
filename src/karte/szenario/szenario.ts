@@ -28,7 +28,11 @@ export interface SzenarioHost {
 type Phase = 'wahl' | 'plan' | 'ablegen' | 'fahrt' | 'ende';
 type Modus = 'uebung' | 'ernst';
 /** Eingaben je Strecke, wie getippt */
-interface Leg { rwk: string; dist: string; mgk: string; sch: Partial<Record<SchKey, string>> }
+interface Leg { rwk: string; dist: string; mgk: string; sch: Partial<Record<SchKey, string>>;
+  /** auf Sicht dem Tonnenstrich folgen statt Kompasskurs (nur kurze Strecken) */
+  sicht: boolean;
+  /** Hilfen, die der Navigator im Schema aufgerufen hat */
+  help: Set<'KdW' | 'BW'> }
 /** Beschickungsschema von der Karte zum Kompass (KüG ist der Kurs der Strecke, MgK die Spalte MgK) */
 type SchKey = 'KdW' | 'BW' | 'rwK' | 'Mw' | 'mwK' | 'Abl';
 const SCHEMA: { k: SchKey | 'KueG' | 'MgK'; label: string; hint: string; signed?: boolean }[] = [
@@ -54,6 +58,8 @@ const TOL_RWK = 2;
 const tolNm = (nm: number) => Math.max(0.1, nm * 0.03);
 /** Der Steuermann meldet eine Abweichung, wenn das Boot so weit (sm) neben der geplanten Linie steht und eine Peilung um so viele Grad abweicht (Modell) */
 const XTRACK = 0.2, DEV_DEG = 8;
+/** auf Sicht im Tonnenstrich nur Strecken bis zu dieser Länge (sm, Modell: im engen Fahrwasser sind die Tonnen nah beieinander) */
+const SICHT_NM = 2;
 /** Der Steuermann meldet abnehmende Tiefe, wenn unter dem Kiel weniger als so viel (m) ist und das Echolot seit 3 min fällt (Modell) */
 const FLACH_UKC = 1.5;
 
@@ -87,6 +93,8 @@ export class Szenario {
   private meldungen: { t: number; leg: number; art: AufgabeArt; text: string }[] = [];
   private korrekturen: { t: number; leg: number; mgk: number }[] = [];
   private handover: LegCheck[] = [];
+  /** Strecken, die auf Sicht geplant waren und in den Nebel gerieten */
+  private nebelSicht = new Set<number>();
   private picking = false;
 
   private head = el('div', { class: 'sz-head' });
@@ -99,6 +107,7 @@ export class Szenario {
       el('thead', {}, el('tr', {}, el('th', {}, 'Zeit'), el('th', {}, 'Logge'), el('th', {}, 'Eintrag'))), this.logBody)));
   private legTable = el('tbody', {});
   private legInputs: HTMLInputElement[][] = [];
+  private legSicht: HTMLButtonElement[] = [];
   private legStatus: HTMLElement[] = [];
   /** je Strecke: Schema-Zeile, ihre Eingaben und Prüfzeichen */
   private legSchema: { row: HTMLTableRowElement; ins: HTMLInputElement[]; marks: Map<string, HTMLElement>; mgk: HTMLInputElement }[] = [];
@@ -240,8 +249,8 @@ export class Szenario {
   /** Strecken: nur bei geschlossener Route alle, sonst bis zum letzten Wegpunkt */
   private buildLegTable() {
     const n = this.wps.length - 1, old = this.legs;
-    this.legs = Array.from({ length: n }, (_, i) => old[i] ?? { rwk: '', dist: '', mgk: '', sch: {} });
-    this.legInputs = []; this.legStatus = []; this.legSchema = [];
+    this.legs = Array.from({ length: n }, (_, i) => old[i] ?? { rwk: '', dist: '', mgk: '', sch: {}, sicht: false, help: new Set() });
+    this.legInputs = []; this.legStatus = []; this.legSchema = []; this.legSicht = [];
     const field = (ph: string) => el('input', { type: 'text', inputmode: 'decimal', placeholder: ph, autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
     this.legTable.replaceChildren(...this.legs.flatMap((L, i) => {
       const clear = () => { this.legStatus[i].textContent = ''; this.legSchema[i]?.marks.forEach((m) => { m.textContent = ''; m.title = ''; }); };
@@ -271,14 +280,32 @@ export class Szenario {
           x.addEventListener('input', () => { L.sch[key] = x.value; clear(); });
           schIns.push(x); ctl = x;
         }
-        return el('div', { class: 'sz-sch-row' }, el('b', {}, r.label), ctl, el('small', {}, r.hint), mark);
+        const help = r.k === 'KdW' || r.k === 'BW' ? this.btn('?', 'sz-help', () => { const k = r.k as 'KdW' | 'BW'; L.help.add(k); helpBox.textContent = this.hilfe(i, k); helpBox.hidden = false; }, r.k === 'KdW' ? 'Hilfe zum Stromdreieck – wird in der Nachbesprechung erwähnt' : 'Hilfe zur Abdrift – wird in der Nachbesprechung erwähnt') : el('span', {});
+        return el('div', { class: 'sz-sch-row' }, el('b', {}, r.label), ctl, el('small', {}, r.hint), help, mark);
       }));
+      const helpBox = el('div', { class: 'sz-helpbox', hidden: '' });
+      grid.append(helpBox);
       const row = el('tr', { class: 'sz-sch', hidden: '' }, el('td', { colspan: '5' }, grid));
       this.legSchema.push({ row, ins: schIns, marks, mgk: sm });
       const toggle = el('button', { type: 'button', class: 'sz-schbtn', title: 'Beschickungsschema für diese Strecke auf- und zuklappen' }, '✎');
-      toggle.addEventListener('click', () => { row.hidden = !row.hidden; });
+      toggle.addEventListener('click', () => { if (!L.sicht) row.hidden = !row.hidden; });
+      const len = rhumb(this.h.proj, this.wps[i][0], this.wps[i][1], this.wps[i + 1][0], this.wps[i + 1][1]).nm;
+      const eye = el('button', { type: 'button', class: 'sz-schbtn', title: len <= SICHT_NM ? 'Auf Sicht: Der Steuermann folgt dem Tonnenstrich bis zum nächsten Wegpunkt – ohne Kompasskurs. Nur bei Sicht!' : `Auf Sicht nur für Strecken bis ${SICHT_NM} sm (Modell)` }, '👁');
+      const showSicht = () => {
+        eye.classList.toggle('on', L.sicht);
+        ins.forEach((x) => { x.hidden = L.sicht; });
+        toggle.hidden = L.sicht;
+        if (L.sicht) row.hidden = true;
+        sichtTxt.hidden = !L.sicht;
+      };
+      const sichtTxt = el('span', { class: 'sz-sicht', hidden: '' }, 'auf Sicht im Tonnenstrich');
+      eye.disabled = len > SICHT_NM && !L.sicht;
+      eye.addEventListener('click', () => { L.sicht = !L.sicht; showSicht(); clear(); });
+      this.legSicht.push(eye);
       const to = this.closed && i === n - 1 ? 'Ziel' : `WP${i + 1}`;
-      return [el('tr', {}, el('td', {}, `${i === 0 ? 'Start' : `WP${i}`} → ${to}`), el('td', {}, ins[0]), el('td', {}, ins[1]), el('td', { class: 'sz-mgkcell' }, ins[2], toggle), st), row];
+      const tr = el('tr', {}, el('td', {}, `${i === 0 ? 'Start' : `WP${i}`} → ${to}`), el('td', {}, ins[0]), el('td', {}, ins[1]), el('td', { class: 'sz-mgkcell' }, ins[2], sichtTxt, toggle, eye), st);
+      showSicht();
+      return [tr, row];
     }));
     this.lockLegs();
   }
@@ -286,6 +313,7 @@ export class Szenario {
   private lockLegs() {
     this.legInputs.forEach((row, i) => row.forEach((x, k) => { x.disabled = this.phase === 'ende' || (this.phase === 'fahrt' && (k < 2 || i <= this.leg)); }));
     this.legSchema.forEach((sc, i) => [...sc.ins, sc.mgk].forEach((x) => { x.disabled = this.phase === 'ende' || (this.phase === 'fahrt' && i <= this.leg); }));
+    this.legSicht.forEach((b, i) => { if (this.phase === 'ende' || (this.phase === 'fahrt' && i <= this.leg)) b.disabled = true; });
   }
 
   private checkLeg(i: number): LegCheck {
@@ -301,10 +329,10 @@ export class Szenario {
       else if (this.f.chartDepth(q) + (T.tide ? 0 : T.level) < T.draft + 0.3) flach = true;
     }
     return {
-      rwk: rwk !== null && Math.abs(adiff(rwk, r.course)) <= TOL_RWK,
-      dist: dist !== null && Math.abs(dist - r.nm) <= tolNm(r.nm),
-      mgk: mgk === null ? null : this.f.diagnose(T, Math.round(mgk) % 360, Math.round(rwk ?? r.course) % 360, 'KueG', { p: a, t: T.start }),
-      land, flach, trueRwk: r.course, trueNm: r.nm, filled: rwk !== null && dist !== null && mgk !== null,
+      rwk: L.sicht || (rwk !== null && Math.abs(adiff(rwk, r.course)) <= TOL_RWK),
+      dist: L.sicht || (dist !== null && Math.abs(dist - r.nm) <= tolNm(r.nm)),
+      mgk: L.sicht || mgk === null ? null : this.f.diagnose(T, Math.round(mgk) % 360, Math.round(rwk ?? r.course) % 360, 'KueG', { p: a, t: T.start }),
+      land, flach, trueRwk: r.course, trueNm: r.nm, filled: L.sicht || (rwk !== null && dist !== null && mgk !== null),
     };
   }
   /** Schema einer Strecke Schritt für Schritt prüfen – nur ausgefüllte Felder; Rechenschritte gegen die eigenen Werte,
@@ -344,6 +372,21 @@ export class Szenario {
     }
     return out;
   }
+  /** Hilfe im Schema: Weg und ungefährer Wert für KdW (Stromdreieck) oder BW (Abdrift) */
+  private hilfe(i: number, k: 'KdW' | 'BW'): string {
+    const T = this.T!, L = this.legs[i], kueg = parseCourse(L.rwk);
+    if (kueg === null) return 'Erst den Kurs der Strecke (KüG) aus der Karte eintragen.';
+    const cur = this.f.currentAt(T, this.wps[i], T.start, false), ha = holdAgainst(kueg, T.fdw, cur);
+    if (k === 'KdW') {
+      if (!ha) return `Der vorhergesagte Strom (${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn) ist zu stark für ${kn1(T.fdw)} kn Fahrt auf diesem Kurs.`;
+      return `Stromvorhersage: setzt ${fmtCourse(cur.set)} mit ${kn1(cur.rate)} kn; Fahrt durchs Wasser ${kn1(T.fdw)} kn. Stromdreieck: KüG-Linie vom Startpunkt zeichnen, den Stromvektor für eine Stunde am Startpunkt antragen, von seiner Spitze mit ${kn1(T.fdw)} sm im Zirkel auf die KüG-Linie schlagen. Die Linie von der Stromspitze zum Schnittpunkt ist der KdW: etwa ${fmtCourse(ha.kdw)} (Fahrt über Grund ${kn1(ha.fueg)} kn).`;
+    }
+    const kdw = parseCourse(L.sch.KdW ?? '') ?? ha?.kdw ?? kueg, bw = this.f.bwForKdw(T, kdw), rel = adiff(T.wind.from, norm(kdw - bw)), side = rel < 0 ? 'Backbord' : 'Steuerbord';
+    const a = Math.abs(rel), kurs = a < 60 ? 'hoch am Wind' : a < 120 ? 'halber Wind' : a < 160 ? 'raumer Wind' : 'vor dem Wind';
+    if (a >= 160) return `Wind ${windName(T.wind.from)} kommt von achtern (${kurs}) – keine Abdrift, BW 0°.`;
+    return `Wind ${windName(T.wind.from)} fällt etwa ${Math.round(a)}° von ${side} ein (${kurs}). Abdrift laut Briefing ${T.leeway}° bei halbem Wind, hoch am Wind etwas mehr. Wind von ${side} schiebt nach ${side === 'Backbord' ? 'Steuerbord' : 'Backbord'}: BW etwa ${bw > 0 ? '+' : bw < 0 ? '−' : ''}${Math.abs(bw)}°.`;
+  }
+
   /** Prüfzeichen im Schema setzen (✓ für ausgefüllte, richtige Felder) und bei Fehlern aufklappen */
   private markSchema(i: number, errs: Map<string, string>) {
     const sc = this.legSchema[i], L = this.legs[i];
@@ -366,11 +409,11 @@ export class Szenario {
       const bad: string[] = [];
       if (!c.filled) bad.push('Werte fehlen');
       if (c.land) bad.push('führt über Land');
-      if (full) {
+      if (full && c.flach) bad.push('zu flach');
+      if (full && !this.legs[i].sicht) {
         const sch = this.checkSchema(i);
         this.markSchema(i, sch);
         for (const [k, t] of sch) bad.push(`${k}: ${t}`);
-        if (c.flach) bad.push('zu flach');
         if (c.filled && !c.rwk) bad.push('KüG');
         if (c.filled && !c.dist) bad.push('Distanz');
         if (c.mgk && !c.mgk.ok) bad.push('MgK');
@@ -422,21 +465,45 @@ export class Szenario {
     this.devBase = this.legs.map(() => 0);
     this.fogAt = v.nebel ? T.t + rint(v.nebel.ab[0], v.nebel.ab[1]) : null;
     this.addEntry('start', `Ausgelaufen aus ${T.from.harbour}, am ${T.from.name}. Ziel: ${T.to.name}. Wind ${windName(T.wind.from)} ${T.wind.bft} Bft.`, { pos: T.from.p, truth: T.from.p });
-    T.mgk = Math.round(parseCourse(this.legs[0].mgk)!) % 360;
-    this.addEntry('kurs', `Steuermann übernimmt den Plan: Strecke 1, MgK ${fmtCourse(T.mgk)}`);
-    this.mgkIn.value = fmtCourse(T.mgk).replace('°', '');
+    this.nebelSicht.clear();
+    this.startLeg(0, null);
     this.say('Der Steuermann fährt deinen Plan. „▶ Weiter“ lässt die Zeit laufen, bis er sich meldet.');
     this.lockLegs();
     this.render(); this.draw();
   }
 
   // ── Unterwegs ──
+  private wpName(i: number) { return i >= this.wps.length - 1 ? 'Ziel' : `WP${i}`; }
+  /** Strecke i beginnen: auf Sicht im Tonnenstrich oder nach Kompass – mgk: vom Navigator gegeben (sonst Plan) */
+  private startLeg(i: number, mgk: number | null) {
+    const T = this.T!, L = this.legs[i];
+    this.leg = i; this.legLog = T.log;
+    if (L.sicht && !T.fog && mgk === null) {
+      T.steer = { p: this.wps[i + 1], m: null, label: this.wpName(i + 1), line: this.wps[i] };
+      this.addEntry('kurs', `Strecke ${i + 1}: auf Sicht im Tonnenstrich bis ${this.wpName(i + 1)}`);
+    } else {
+      T.steer = null;
+      const plan = parseCourse(L.mgk);
+      T.mgk = Math.round(mgk ?? plan ?? T.mgk ?? 0) % 360;
+      if (L.sicht && T.fog) {
+        this.nebelSicht.add(i);
+        if (mgk === null) this.newTask('nebel', `Die nächste Strecke wollten wir auf Sicht fahren – im Nebel sehe ich die Tonnen nicht. Ich brauche einen Kompasskurs bis ${this.wpName(i + 1)}.`, false, true);
+      }
+      this.addEntry('kurs', `Strecke ${i + 1}: MgK ${fmtCourse(T.mgk)}${mgk !== null && plan !== null && plan !== mgk ? ` (Plan: ${L.mgk})` : ''}${L.sicht ? ' – geplant war auf Sicht' : ''}`);
+      if (mgk !== null && (L.sicht || plan !== mgk)) this.korrekturen.push({ t: T.t, leg: i, mgk });
+    }
+    this.mgkIn.value = T.mgk === null ? '' : fmtCourse(T.mgk).replace('°', '');
+    this.lockLegs();
+  }
+  /** Distanz der Strecke nach Plan; auf Sicht nach der Karte (der Steuermann braucht sie nur, wenn er doch nach Kompass fährt) */
+  private legNm(i: number) { const L = this.legs[i]; return L.sicht ? this.handover[i]?.trueNm ?? 0 : parseNm(L.dist) ?? 0; }
+
   private renderFahrt(): HTMLElement[] {
     const T = this.T!, A = this.task;
     const status = el('div', { class: 't-status' },
       el('span', {}, el('b', {}, fmtTime(T.t)), ' Uhr'),
       el('span', {}, 'Logge ', el('b', {}, `${kn1(T.log)} sm`)),
-      el('span', {}, 'MgK ', el('b', {}, T.mgk === null ? '—' : fmtCourse(T.mgk))),
+      T.steer ? el('span', {}, 'Kurs ', el('b', {}, 'auf Sicht'), ` bis ${T.steer.label}`) : el('span', {}, 'MgK ', el('b', {}, T.mgk === null ? '—' : fmtCourse(T.mgk))),
       el('span', {}, `Strecke ${Math.min(this.leg + 1, this.legs.length)}/${this.legs.length}`),
       T.fog ? el('span', {}, '🌫️ Nebel') : null);
     const sm = A ? el('div', { class: 'sz-steuermann' },
@@ -479,11 +546,20 @@ export class Szenario {
     if (!T || this.phase !== 'fahrt') return;
     const open = this.taskOpen();
     if (open) { this.say(open, 'warn'); return; }
+    const advance = this.task?.art === 'wegpunkt' && !this.task.needKurs;
     this.task = null;
-    if (T.mgk === null) { this.say('Erst einen Kurs freigeben.', 'warn'); return; }
+    if (advance) this.startLeg(this.leg + 1, null);
+    if (this.task) { this.say(this.taskHint((this.task as Aufgabe).art)); this.render(); this.draw(); return; }
+    if (T.mgk === null && !T.steer) { this.say('Erst einen Kurs freigeben.', 'warn'); return; }
     for (let m = 0; m < 240 && !this.task; m++) {
       const r = this.f.run(T, 1, false, this.io);
       if (r.end) { this.finish(r.end); return; }
+      // auf Sicht am Wegpunkt angekommen: der Ort ist bekannt, weiter mit der nächsten Strecke
+      if (r.stop && !T.steer && this.legs[this.leg]?.sicht && !this.nebelSicht.has(this.leg)) {
+        this.addEntry('ort', `${this.wpName(this.leg + 1)} auf Sicht erreicht`, { pos: this.wps[this.leg + 1], truth: T.pos, sym: 'ob' });
+        this.lastOrt = T.t;
+        if (this.leg + 1 < this.legs.length) this.startLeg(this.leg + 1, null);
+      }
       this.depths.push(this.f.waterAt(T, T.pos));
       if (this.depths.length > 10) this.depths.shift();
       if (r.alarm) { this.newTask('alarm', `Echolot-Alarm! Nur noch ${kn1(Math.max(0, T.sound[T.sound.length - 1]))} m. Ich brauche sofort einen neuen Kurs – wohin?`, false, true); break; }
@@ -512,7 +588,11 @@ export class Szenario {
     const T = this.T!, v = this.v!, P = this.h.proj;
     if (this.fogAt !== null && T.t >= this.fogAt && !T.fog && v.nebel) {
       T.fog = v.nebel.sicht; this.fogAt = null;
-      this.newTask('nebel', `Nebel zieht auf, Sicht vielleicht ${v.nebel.sicht} m. Ich steuere weiter nach Kompass. Gib mir einen Koppelort für das Logbuch.`, true, false);
+      if (T.steer?.line) {
+        T.mgk = this.f.compassFor(T.head); T.steer = null; this.nebelSicht.add(this.leg);
+        this.mgkIn.value = fmtCourse(T.mgk).replace('°', '');
+        this.newTask('nebel', `Nebel zieht auf, Sicht vielleicht ${v.nebel.sicht} m – die Tonnen sehe ich nicht mehr! Ich halte erst einmal MgK ${fmtCourse(T.mgk)}. Gib mir einen Koppelort und einen Kompasskurs bis ${this.wpName(this.leg + 1)}.`, true, true);
+      } else this.newTask('nebel', `Nebel zieht auf, Sicht vielleicht ${v.nebel.sicht} m. Ich steuere weiter nach Kompass. Gib mir einen Koppelort für das Logbuch.`, true, false);
       return;
     }
     // Echolot: der Steuermann hat es im Blick und meldet, wenn es flacher wird (höchstens alle 10 min)
@@ -522,13 +602,15 @@ export class Szenario {
       this.newTask('flach', `Das Echolot zeigt nur noch ${kn1(snd[n - 1])} m und es wird flacher. Bleibe ich auf Kurs?`, false, true);
       return;
     }
-    if (this.leg < this.legs.length) {
-      const d = parseNm(this.legs[this.leg].dist) ?? 0;
+    if (this.leg < this.legs.length && !T.steer) {
+      const d = this.legNm(this.leg);
       if (T.log - this.legLog >= d) {
-        const last = this.leg === this.legs.length - 1;
+        const last = this.leg === this.legs.length - 1, next = this.legs[this.leg + 1];
         if (last) { this.leg++; this.newTask('planende', 'Laut Logge sind wir am Ziel – ich sehe die Ansteuerung aber nicht. Wo stehen wir, und welchen Kurs soll ich steuern?', true, true); }
-        else this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}. Bitte Ort bestätigen. Laut Plan geht es weiter mit MgK ${this.legs[this.leg + 1].mgk || '—'}.`, true, true);
-        if (!last) this.mgkIn.value = this.legs[this.leg + 1].mgk;
+        else if (next.sicht && !T.fog) this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}. Bitte Ort bestätigen – danach folge ich auf Sicht dem Tonnenstrich bis ${this.wpName(this.leg + 2)}.`, true, false);
+        else if (next.sicht) this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}. Die nächste Strecke wollten wir auf Sicht fahren – im Nebel sehe ich die Tonnen nicht. Ort bestätigen und einen Kompasskurs bis ${this.wpName(this.leg + 2)}, bitte.`, true, true);
+        else this.newTask('wegpunkt', `Laut Logge sind wir an WP${this.leg + 1}. Bitte Ort bestätigen. Laut Plan geht es weiter mit MgK ${next.mgk || '—'}.`, true, true);
+        if (!last) this.mgkIn.value = next.sicht ? '' : next.mgk;
         return;
       }
       // Abweichung: steht das Boot neben der geplanten Linie, peilt ein Seezeichen in Sicht anders als erwartet
@@ -575,15 +657,13 @@ export class Szenario {
     if (!T || this.phase !== 'fahrt') return;
     const v = parseCourse(this.mgkIn.value);
     if (v === null) { this.say('Kurs dreistellig in Grad, z. B. 047 – als Kompasskurs (MgK).', 'warn'); return; }
-    const mgk = Math.round(v) % 360, A = this.task, prev = T.mgk;
+    const mgk = Math.round(v) % 360, A = this.task, prev = T.steer ? null : T.mgk;
     T.mgk = mgk;
     this.mgkIn.value = fmtCourse(mgk).replace('°', '');
     if (A?.art === 'wegpunkt' && !A.kursDone) {
-      this.leg++; this.legLog = T.log;
-      this.addEntry('kurs', `WP${this.leg} – Strecke ${this.leg + 1}: MgK ${fmtCourse(mgk)}${this.legs[this.leg].mgk && parseCourse(this.legs[this.leg].mgk) !== mgk ? ` (Plan: ${this.legs[this.leg].mgk})` : ''}`);
-      if (parseCourse(this.legs[this.leg].mgk) !== mgk) this.korrekturen.push({ t: T.t, leg: this.leg, mgk });
-      this.lockLegs();
+      this.startLeg(this.leg + 1, mgk);
     } else {
+      T.steer = null;
       if (mgk === prev) { this.addEntry('kurs', `Kurs bleibt: MgK ${fmtCourse(mgk)}`); if (A) A.kursDone = true; this.say(this.taskOpen() ?? 'Erledigt. „▶ Weiter“, wenn du so weit bist.'); this.render(); return; }
       this.addEntry('kurs', `Neuer Kurs: MgK ${fmtCourse(mgk)}`);
       this.korrekturen.push({ t: T.t, leg: this.leg, mgk });
@@ -683,16 +763,20 @@ export class Szenario {
       if (!c.dist) issues.push(`Distanz ${L.dist || '—'} statt ${fmtNm(c.trueNm)}`);
       if (c.mgk && !c.mgk.ok) issues.push(c.mgk.text);
       if (c.flach) issues.push('die Strecke führt über zu flaches Wasser');
+      if (this.nebelSicht.has(i)) issues.push('auf Sicht geplant, aber im Nebel gefahren – den Tonnenstrich sieht dann niemand. Bei Nebelwarnung jede Strecke mit Kompasskurs vorbereiten');
       const seen = this.meldungen.filter((m) => m.leg === i && m.art === 'abweichung');
       const fixed = this.korrekturen.filter((k) => k.leg === i);
       const when = issues.length && this.modus === 'ernst'
         ? (seen.length ? ` Aufgefallen um ${fmtTime(seen[0].t)} Uhr (Meldung des Steuermanns)${fixed.length ? `, korrigiert um ${fmtTime(fixed[0].t)} Uhr` : ', nicht korrigiert'}.` : ' Unterwegs nicht aufgefallen.')
         : '';
-      return el('li', { class: issues.length ? 't-bad' : 't-ok' }, `${issues.length ? '✗' : '✓'} Strecke ${i + 1}: ${issues.length ? issues.join('; ') : 'sauber geplant'}.${when}`);
+      const help = [...L.help].map((k) => (k === 'KdW' ? 'Stromdreieck' : 'Abdrift'));
+      const what = L.sicht ? 'auf Sicht im Tonnenstrich' : 'sauber geplant';
+      return el('li', { class: issues.length ? 't-bad' : 't-ok' }, `${issues.length ? '✗' : '✓'} Strecke ${i + 1}: ${issues.length ? issues.join('; ') : what}.${when}${help.length ? ` Mit Hilfe: ${help.join(', ')}.` : ''}`);
     });
     const taskItems = this.results.map((r) => el('li', { class: r.err <= 0.2 ? 't-ok' : r.err <= 0.5 ? '' : 't-bad' },
       `${fmtTime(r.t)} Uhr, ${r.art === 'frei' ? 'eigener Ort' : ART_TXT[r.art]} (${r.sym === 'ob' ? 'Ob' : r.sym === 'ko' ? 'KO' : 'GO'}): ${fmtNm(r.err)} neben dem wahren Ort`));
     const tips: string[] = [];
+    if (this.legs.some((L) => L.help.size)) tips.push('Du hast im Schema die Hilfe genutzt. Beim nächsten Mal das Stromdreieck und die Abdrift erst selbst versuchen und dann mit „?“ vergleichen.');
     if (T.over === 'grund') tips.push(`Bei Grundberührung oder wenn das Ziel unsicher wird: rechtzeitig den Ausweichhafen ${v.ausweich ?? ''} ansteuern. Strecken vor der Übergabe auf Flachs prüfen und Sicherheitsabstand halten.`);
     if (this.results.some((r) => r.sym === 'ob' && r.err > 0.3)) tips.push('Ein beobachteter Ort sollte auf wenige Kabellängen stimmen. Peilungen beschickt (+ Mw)? Das richtige Objekt in der Karte erwischt?');
     if (this.results.some((r) => r.sym === 'ko' && r.err > 0.5)) tips.push('Beim Koppeln Strom und Abdrift mitnehmen: vom letzten sicheren Ort den KdW mit der Fahrt durchs Wasser, dann den Strom anhängen.');
@@ -706,12 +790,14 @@ export class Szenario {
         el('div', {}, 'Orte', el('b', {}, String(this.results.length))),
         el('div', {}, 'mittlere Abweichung', el('b', {}, errs.length ? fmtNm(mean) : '—')),
         el('div', {}, 'Meldungen', el('b', {}, String(this.meldungen.length))),
-        el('div', {}, 'Kurskorrekturen', el('b', {}, String(this.korrekturen.length)))),
+        el('div', {}, 'Kurskorrekturen', el('b', {}, String(this.korrekturen.length))),
+        el('div', {}, 'Hilfen genutzt', el('b', {}, String(this.legs.reduce((a, L) => a + L.help.size, 0)))),
+        el('div', {}, 'auf Sicht', el('b', {}, `${this.legs.filter((L) => L.sicht).length} Strecken`))),
       el('p', {}, `Der Strom setzte tatsächlich ${fmtCourse(T.current.set)} mit ${fmtKn(T.current.rate)} (Vorhersage ${fmtCourse(T.forecast.set)}, ${kn1(T.forecast.rate)} kn). Wind am Tag ${windName(T.wind.from)} ${T.wind.bft} Bft.`),
       el('div', { class: 'l-head' }, 'Der Plan'), el('ul', { class: 't-tips' }, ...planItems),
       ...(taskItems.length ? [el('div', { class: 'l-head' }, 'Deine Orte'), el('ul', { class: 't-tips' }, ...taskItems)] : []),
       ...(tips.length ? [el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x)))] : []),
-      el('p', { class: 't-legend' }, 'In der Karte: violett dein Plan, rot der wahre Track (Punkte zur vollen Stunde), orange deine Orte mit einer Linie zum wahren Ort zur selben Zeit.'),
+      el('p', { class: 't-legend' }, 'In der Karte: violett dein Plan (grün gestrichelt: auf Sicht), rot der wahre Track (Punkte zur vollen Stunde), orange deine Orte mit einer Linie zum wahren Ort zur selben Zeit.'),
       el('div', { class: 'm-row l-actions' }, this.btn('Neues Szenario', 'chip primary', () => { this.phase = 'wahl'; this.T = null; this.say(''); this.render(); this.draw(); })),
     ];
   }
@@ -728,7 +814,11 @@ export class Szenario {
       this.layer.append(s('circle', { cx: pt.p[0], cy: pt.p[1], r: 3.2, fill: 'none', stroke: MAG, 'stroke-width': 0.45 }), label(pt.p, txt, MAG, -3.8));
     }
     // Plan: Strecken mit Wegpunkten
-    if (this.wps.length > 1) this.layer.append(s('path', { d: `M${this.wps.map((q) => q.join(' ')).join('L')}`, stroke: MAG, 'stroke-width': 0.4, fill: 'none', 'stroke-dasharray': this.closed ? '' : '1.5 1' }));
+    // Plan: Kompass-Strecken violett, Strecken auf Sicht grün gestrichelt
+    for (let i = 0; i + 1 < this.wps.length; i++) {
+      const sicht = this.legs[i]?.sicht, a = this.wps[i], b = this.wps[i + 1];
+      this.layer.append(s('path', { d: `M${a.join(' ')}L${b.join(' ')}`, stroke: sicht ? '#1f7a3a' : MAG, 'stroke-width': 0.4, fill: 'none', 'stroke-dasharray': sicht ? '1.2 0.8' : this.closed ? '' : '1.5 1' }));
+    }
     this.wps.forEach((q, i) => {
       if (i === 0 || (this.closed && i === this.wps.length - 1)) return;
       this.layer.append(s('rect', { x: q[0] - 1.2, y: q[1] - 1.2, width: 2.4, height: 2.4, fill: 'none', stroke: MAG, 'stroke-width': 0.4 }), label(q, `WP${i}`, MAG, -2));
