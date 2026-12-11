@@ -15,6 +15,7 @@ import { Fahrt, kn1, rint, rnd, seenLight, type Bord, type Diag, type Ende, type
 import { VORLAGEN, type Vorlage } from './vorlagen';
 import { abdriftSkizze, stromSkizze, type Skizze } from './skizze';
 import { zaehle } from '../../ui/zaehler';
+import { checkPilot, clear, findGefahren, legBack, pilotBrg, pilotMarks, pilotNm, samples, type Clearing, type Gefahr, type PilotLeg, type PilotMark } from './pilotage';
 
 export interface SzenarioHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
@@ -35,7 +36,9 @@ interface Leg { rwk: string; dist: string; mgk: string; sch: Partial<Record<SchK
   /** auf Sicht dem Tonnenstrich folgen statt Kompasskurs (nur kurze Strecken) */
   sicht: boolean;
   /** Hilfen, die der Navigator im Schema aufgerufen hat */
-  help: Set<'KdW' | 'BW'> }
+  help: Set<'KdW' | 'BW'>;
+  /** Pilotage: Leitmarke und Abbiegepeilung */
+  pilot: PilotLeg }
 /** Beschickungsschema von der Karte zum Kompass (KüG ist der Kurs der Strecke, MgK die Spalte MgK) */
 type SchKey = 'KdW' | 'BW' | 'rwK' | 'Mw' | 'mwK' | 'Abl' | 'FueG' | 'Zeit' | 'ETA';
 const SCHEMA: { k: SchKey | 'KueG' | 'MgK'; label: string; hint: string; signed?: boolean }[] = [
@@ -63,14 +66,14 @@ function parseDauer(x: string): number | null {
   return m ? +m[0] : null;
 }
 const fmtDauer = (min: number) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min`;
-type AufgabeArt = 'wegpunkt' | 'kontrolle' | 'abweichung' | 'nebel' | 'flach' | 'alarm' | 'planende';
+type AufgabeArt = 'wegpunkt' | 'kontrolle' | 'abweichung' | 'nebel' | 'flach' | 'alarm' | 'planende' | 'abbiegen' | 'gefahr';
 /** Was der Steuermann vom Navigator will; die Zeit steht, bis es erledigt ist */
 interface Aufgabe { art: AufgabeArt; t: number; text: string; needOrt: boolean; needKurs: boolean; ortDone: boolean; kursDone: boolean }
 /** Prüfung einer Strecke des Plans */
 interface LegCheck { rwk: boolean; dist: boolean; mgk: Diag | null; land: boolean; flach: boolean; trueRwk: number; trueNm: number; filled: boolean }
 
 const MAG = '#8a1f7a', RED = '#c0271d', BLUE = '#1d4f86', FONT = 'Inter, system-ui, sans-serif';
-const ART_TXT: Record<AufgabeArt, string> = { wegpunkt: 'Wegpunkt', kontrolle: 'Ortskontrolle', abweichung: 'Abweichung gemeldet', nebel: 'Nebel', flach: 'Wasser wird flach', alarm: 'Echolot-Alarm', planende: 'Ende des Plans' };
+const ART_TXT: Record<AufgabeArt, string> = { wegpunkt: 'Wegpunkt', kontrolle: 'Ortskontrolle', abweichung: 'Abweichung gemeldet', nebel: 'Nebel', flach: 'Wasser wird flach', alarm: 'Echolot-Alarm', planende: 'Ende des Plans', abbiegen: 'Abbiegen', gefahr: 'Gefahrenpeilung verletzt' };
 /** Toleranzen der Planprüfung (Modell): KüG ±2°, Distanz ±0,1 sm bzw. 3 %; im Schema KdW ±3°, BW ±2,5°, Rechenschritte ±1° */
 const TOL_RWK = 2;
 const tolNm = (nm: number) => Math.max(0.1, nm * 0.03);
@@ -126,6 +129,17 @@ export class Szenario {
   private picking = false;
   /** gewählter Eintrag in der Szenario-Liste (Vorlage oder FREI) */
   private wahl = '';
+  // ── Pilotage ──
+  private pMarks: PilotMark[] = [];
+  private gefahren: Gefahr[] = [];
+  private clearing: Clearing[] = [];
+  /** Verletzungen der Gefahrenpeilungen unterwegs (je Linie nur einmal je Episode gemeldet) */
+  private verletzt: { t: number; k: number; text: string }[] = [];
+  private verletztAktiv = new Set<number>();
+  /** Abbiegen: Peilung zur Abbiegemarke minus Soll, zuletzt; tatsächliche Abbiegepunkte */
+  private abPrev: number | null = null;
+  private turns: { leg: number; t: number; p: V; auto: boolean }[] = [];
+  private get pilot() { return !!this.v?.pilotage; }
   private head = el('div', { class: 'sz-head' });
   private body = el('div', { class: 'sz-body' });
   private msg = el('div', { class: 'l-summary' });
@@ -321,6 +335,14 @@ export class Szenario {
     this.fogAt = null; this.flachAt = -1e9; this.depths = [];
     this.logBody.replaceChildren();
     this.phase = 'plan';
+    this.clearing = []; this.verletzt = []; this.verletztAktiv.clear(); this.turns = []; this.abPrev = null;
+    if (v.pilotage) {
+      const P = this.h.proj;
+      this.pMarks = pilotMarks(P, this.h.data.marks, T.route);
+      // Gefahr: flacher als Tiefgang (im Watt: fällt mehr als 0,5 m trocken)
+      this.gefahren = findGefahren(P, (q) => this.f.chartDepth(q), T.route, revier.gezeiten ? -0.5 : T.draft, this.pMarks);
+      this.say('Pilotage: Wegpunkte setzen, dann je Strecke eine Leitmarke (voraus oder achteraus) mit ihrer Peilung und die Abbiegemarke mit der Peilung am Wegpunkt. Dazu Gefahrenpeilungen für die Untiefen aus dem Briefing.');
+    } else
     this.say('Plane die Strecke: Wegpunkte setzen, dann je Strecke Kurs (KüG) und Distanz aus der Karte und den MgK für den Steuermann – das Schema dazu öffnet ✎.');
     this.buildLegTable();
     this.render(); this.draw();
@@ -338,7 +360,8 @@ export class Szenario {
         el('p', {}, `Boot: ${T.boat}, Tiefgang ${kn1(T.draft)} m, ${kn1(T.fdw)} kn durchs Wasser. Abdrift bei halbem Wind etwa ${w.bft + 1}°, hoch am Wind etwas mehr, vor dem Wind keine.`),
         el('p', {}, `Wetterbericht (Vorabend): Wind ${windName(w.from)} ${w.bft} Bft (${w.txt}).`),
         el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),
-        el('p', {}, `Wasserstand: ${T.levelFc === 0 ? 'etwa normal (Kartennull)' : `${T.levelFc > 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm gegenüber Kartennull`}. Kompass: Ablenkungstabelle im Bücherschapp.`)));
+        el('p', {}, `Wasserstand: ${T.levelFc === 0 ? 'etwa normal (Kartennull)' : `${T.levelFc > 0 ? '+' : '−'}${Math.round(Math.abs(T.levelFc) * 100)} cm gegenüber Kartennull`}. Kompass: Ablenkungstabelle im Bücherschapp.`),
+        ...(v.pilotage ? [el('p', {}, `Untiefen nahe der Route (in der Karte rot umkreist): ${this.gefahren.map((g) => `${g.name} bei ${fmtLat(this.h.proj.lat(g.p[1]))}, ${fmtLon(this.h.proj.lon(g.p[0]))}`).join('; ') || 'keine auffälligen'}. Halte dich mit Gefahrenpeilungen davon frei.`)] : [])));
   }
 
   private renderPlan(): HTMLElement[] {
@@ -353,6 +376,13 @@ export class Szenario {
       el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', { title: 'Kurs über Grund aus der Karte (KüG)' }, 'KüG'), el('th', { title: 'Distanz in sm' }, 'Distanz'), el('th', { title: 'Steuerkurs für den Steuermann: mit Strom, Abdrift, Missweisung und Ablenkung beschickt. ✎ öffnet das Beschickungsschema.' }, 'MgK ✎'), el('th', {}, ''))),
       this.legTable);
     const out: HTMLElement[] = [this.briefing(true), wpRow, list];
+    if (this.pilot) {
+      out.push(...this.renderPilotPlan());
+      out.push(el('div', { class: 'm-row l-actions' },
+        ...(this.modus === 'uebung' ? [this.btn('Plan prüfen', 'chip', () => this.checkPlan(true))] : []),
+        this.btn('Plan übergeben', 'chip primary', () => this.handOver(), 'Den Plan dem Steuermann übergeben')));
+      return out;
+    }
     if (this.legs.length) out.push(table, el('div', { class: 't-row' }, this.btn('📒', 'chip', () => this.h.openBook('schema'), 'Spickzettel Beschickung'), this.btn('Ablenkungstabelle', 'chip', () => this.h.openBook('abl'))));
     if (this.modus === 'uebung') out.push(el('p', { class: 't-howto' }, `Toleranzen (Modell): KüG ±${TOL_RWK}°, Distanz ±0,1 sm bzw. 3 %, MgK wie im Törn. Mit ✎ öffnest du je Strecke das Beschickungsschema – was du dort einträgst, wird Schritt für Schritt geprüft.`));
     out.push(el('div', { class: 'm-row l-actions' },
@@ -387,7 +417,7 @@ export class Szenario {
   /** Strecken: nur bei geschlossener Route alle, sonst bis zum letzten Wegpunkt */
   private buildLegTable() {
     const n = this.wps.length - 1, old = this.legs;
-    this.legs = Array.from({ length: n }, (_, i) => old[i] ?? { rwk: '', dist: '', mgk: '', sch: {}, sicht: false, help: new Set() });
+    this.legs = Array.from({ length: n }, (_, i) => old[i] ?? { rwk: '', dist: '', mgk: '', sch: {}, sicht: false, help: new Set(), pilot: { mark: -1, rwp: '', ab: -1, abRwp: '' } });
     this.legInputs = []; this.legStatus = []; this.legSchema = []; this.legSicht = [];
     const field = (ph: string) => el('input', { type: 'text', inputmode: 'decimal', placeholder: ph, autocomplete: 'off', spellcheck: 'false', class: 't-mgk' });
     this.legTable.replaceChildren(...this.legs.flatMap((L, i) => {
@@ -606,6 +636,7 @@ export class Szenario {
   /** Plan prüfen; full: alles (Übungsmodus), sonst nur Vollständigkeit und Land (immer) */
   private checkPlan(full: boolean): boolean {
     if (!this.closed) { this.say('Erst die Strecke schließen: „Ziel anhängen“.', 'warn'); return false; }
+    if (this.pilot) return this.checkPilotPlan(full);
     let ok = true;
     const notes: string[] = [];
     this.legs.forEach((_, i) => {
@@ -682,6 +713,7 @@ export class Szenario {
   private startLeg(i: number, mgk: number | null) {
     const T = this.T!, L = this.legs[i];
     this.leg = i; this.legLog = T.log;
+    if (this.pilot && mgk === null) { this.startPilotLeg(i); this.lockLegs(); return; }
     if (L.sicht && !T.fog && mgk === null) {
       T.steer = { p: this.wps[i + 1], m: null, label: this.wpName(i + 1), line: this.wps[i] };
       this.addEntry('kurs', `Strecke ${i + 1}: auf Sicht im Tonnenstrich bis ${this.wpName(i + 1)}`);
@@ -707,7 +739,7 @@ export class Szenario {
     const status = el('div', { class: 't-status' },
       el('span', {}, el('b', {}, fmtTime(T.t)), ' Uhr'),
       el('span', {}, 'Logge ', el('b', {}, `${kn1(T.log)} sm`)),
-      T.steer ? el('span', {}, 'Kurs ', el('b', {}, 'auf Sicht'), ` bis ${T.steer.label}`) : el('span', {}, 'MgK ', el('b', {}, T.mgk === null ? '—' : fmtCourse(T.mgk))),
+      T.steer ? el('span', {}, 'Kurs ', el('b', {}, this.pilot ? 'Leitlinie' : 'auf Sicht'), ` ${this.pilot ? '' : 'bis '}${T.steer.label}`) : el('span', {}, 'MgK ', el('b', {}, T.mgk === null ? '—' : fmtCourse(T.mgk))),
       el('span', {}, `Strecke ${Math.min(this.leg + 1, this.legs.length)}/${this.legs.length}`),
       T.fog ? el('span', {}, '🌫️ Nebel') : null);
     const sm = A ? el('div', { class: 'sz-steuermann' },
@@ -724,6 +756,7 @@ export class Szenario {
         this.btn('🔭', 'chip', () => this.optic('binos'), 'Fernglas 7×50 (G)'),
         this.btn('Lotung', 'chip', () => this.sounding())),
       el('div', { class: 't-row' }, el('label', {}, 'Steuerkurs MgK'), this.mgkIn, this.btn('Kurs freigeben', 'chip', () => this.setKurs(), 'Dem Steuermann einen neuen Kompasskurs geben (Enter)')),
+      ...(this.pilot && !T.steer && this.leg < this.legs.length ? [el('div', { class: 't-row' }, el('label', {}, 'Pilotage'), this.btn('↩ Leitlinie wieder aufnehmen', 'chip', () => { this.task = null; this.startPilotLeg(this.leg); this.say('Der Steuermann hält wieder auf die Leitmarke.'); this.render(); this.draw(); }, 'Der Steuermann steuert zurück auf die Leitlinie dieser Strecke'))] : []),
       el('div', { class: 't-row' }, el('label', {}, 'Zeit'), this.btn('▶ Weiter', 'chip primary', () => this.weiter(), 'Weiterfahren, bis der Steuermann sich meldet')));
     const plan = el('details', { class: 'l-intro' }, el('summary', {}, 'Plan (kommende Strecken lassen sich noch ändern)'),
       el('table', { class: 'sz-legs' }, el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', {}, 'KüG'), el('th', {}, 'Distanz'), el('th', {}, 'MgK'), el('th', {}, ''))), this.legTable));
@@ -750,7 +783,7 @@ export class Szenario {
     if (!T || this.phase !== 'fahrt') return;
     const open = this.taskOpen();
     if (open) { this.say(open, 'warn'); return; }
-    const advance = this.task?.art === 'wegpunkt' && !this.task.needKurs;
+    const advance = (this.task?.art === 'wegpunkt' || this.task?.art === 'abbiegen') && !this.task.needKurs;
     this.task = null;
     if (advance) this.startLeg(this.leg + 1, null);
     if (this.task) { this.say(this.taskHint((this.task as Aufgabe).art)); this.render(); this.draw(); return; }
@@ -766,6 +799,7 @@ export class Szenario {
       }
       this.depths.push(this.f.waterAt(T, T.pos));
       if (this.depths.length > 10) this.depths.shift();
+      if (this.pilot && this.pilotStep()) break;
       if (r.alarm) { this.newTask('alarm', `Echolot-Alarm! Nur noch ${kn1(Math.max(0, T.sound[T.sound.length - 1]))} m. Ich brauche sofort einen neuen Kurs – wohin?`, false, true); break; }
       this.triggers();
     }
@@ -784,6 +818,8 @@ export class Szenario {
       flach: this.T?.steer?.line ? 'Passt die Tiefe zur Karte? Im Tonnenstrich darf es flacher werden – „▶ Weiter“, oder einen Kompasskurs freigeben.' : 'Ort bestimmen oder mit der Lotung abgleichen. Dann Kurs freigeben – den bisherigen bestätigen oder Richtung tieferes Wasser ändern.',
       alarm: 'Neuen Kurs freigeben – Richtung tieferes Wasser.',
       planende: 'Ort bestimmen und eintragen, dann einen Kurs zum Ziel freigeben.',
+      abbiegen: 'Im Rundumblick prüfen, ob Abbiegemarke und neue Leitmarke stimmen. „▶ Weiter“ – der Steuermann hält auf die nächste Leitmarke.',
+      gefahr: 'Kurs freigeben, der vom Flach wegführt (Kompasskurs) – oder „↩ Leitlinie wieder aufnehmen“, wenn das Boot schon wieder frei ist.',
     }[art];
   }
 
@@ -808,7 +844,7 @@ export class Szenario {
       else this.newTask('flach', `Das Echolot zeigt nur noch ${kn1(snd[n - 1])} m und es wird flacher. Bleibe ich auf Kurs?`, false, true);
       return;
     }
-    if (this.leg < this.legs.length && !T.steer) {
+    if (this.leg < this.legs.length && !T.steer && !this.pilot) {
       const d = this.legNm(this.leg);
       if (T.log - this.legLog >= d) {
         const last = this.leg === this.legs.length - 1, next = this.legs[this.leg + 1];
@@ -953,6 +989,153 @@ export class Szenario {
     if (wrap) wrap.scrollTop = wrap.scrollHeight;
   }
 
+  // ── Pilotage ──
+  private renderPilotPlan(): HTMLElement[] {
+    const P = this.h.proj, ad = (x: number) => Math.abs(adiff(x, 0));
+    /** Auswahl: Marken nach Eignung sortiert, mit Peilung und Abstand vom Punkt from */
+    const opt = (sel: HTMLSelectElement, cur: number, from: V | null, score: (m: PilotMark) => number, info: (m: PilotMark) => string) => {
+      const order = this.pMarks.map((m, k) => ({ m, k, sc: score(m) })).sort((a, b) => a.sc - b.sc);
+      sel.replaceChildren(el('option', { value: '-1' }, '– Marke wählen –'), ...order.map(({ m, k }) => el('option', { value: String(k) }, `${m.name} – ${from ? `${String(Math.round(pilotBrg(P, from, m.p)) % 360).padStart(3, '0')}°, ${fmtNm(Math.round(pilotNm(P, from, m.p) * 10) / 10)}` : ''}${info(m)}`)));
+      sel.value = String(cur);
+    };
+    const field = (v: string, f: (x: string) => void, title: string) => { const x = el('input', { type: 'text', inputmode: 'decimal', placeholder: '000', autocomplete: 'off', spellcheck: 'false', class: 't-mgk', title }); x.value = v; x.addEventListener('input', () => f(x.value)); return x; };
+    const blocks = this.legs.map((L, i) => {
+      const last = i === this.legs.length - 1, a = this.wps[i], b = this.wps[i + 1], c = pilotBrg(P, a, b);
+      const off = (m: PilotMark) => { const t = pilotBrg(P, a, m.p); return Math.min(ad(t - c), ad(t - c - 180)); };
+      const mk = el('select', { class: 'sz-select sz-pm' });
+      opt(mk, L.pilot.mark, a, off, (m) => { const t = pilotBrg(P, a, m.p), fwd = ad(t - c) <= ad(t - c - 180); return ` · ${fwd ? 'voraus' : 'achteraus'} ${Math.round(off(m))}° neben der Linie`; });
+      mk.addEventListener('change', () => { L.pilot.mark = +mk.value; this.draw(); });
+      const st = el('span', { class: 'sz-st' });
+      this.legStatus[i] = st;
+      const rows: HTMLElement[] = [
+        el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Leitmarke'), mk, el('span', {}, 'rwP'), field(L.pilot.rwp, (x) => { L.pilot.rwp = x; this.draw(); }, 'rechtweisende Peilung vom Wegpunkt zur Leitmarke')),
+      ];
+      if (!last) {
+        const ab = el('select', { class: 'sz-select sz-pm' });
+        // querab und nah am Wegpunkt zuerst
+        opt(ab, L.pilot.ab, b, (m) => { const x = ad(pilotBrg(P, b, m.p) - c); return Math.abs(Math.min(x, 180 - x) - 90) / 30 + pilotNm(P, b, m.p); }, (m) => { const x = ad(pilotBrg(P, b, m.p) - c); return ` · Schnitt ${Math.round(Math.min(x, 180 - x))}°`; });
+        ab.addEventListener('change', () => { L.pilot.ab = +ab.value; this.draw(); });
+        rows.push(el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Abbiegen bei'), ab, el('span', {}, 'rwP'), field(L.pilot.abRwp, (x) => { L.pilot.abRwp = x; this.draw(); }, 'rechtweisende Peilung vom Wegpunkt zur Abbiegemarke')));
+      } else rows.push(el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Ende'), el('span', { class: 'sz-sicht' }, 'auf der Leitlinie bis zum Ziel')));
+      return el('div', { class: 'sz-pilotleg' }, el('div', { class: 'sz-pilothead' }, `${i === 0 ? 'Start' : `WP${i}`} → ${last ? 'Ziel' : `WP${i + 1}`} · ${String(Math.round(c) % 360).padStart(3, '0')}°, ${fmtNm(Math.round(pilotNm(P, a, b) * 10) / 10)}`, st), ...rows);
+    });
+    const cRows = this.clearing.map((c, k) => {
+      const mk = el('select', { class: 'sz-select sz-pm' });
+      // Marken nahe einer Gefahr zuerst – über sie läuft die Gefahrenpeilung meist knapp am Flach vorbei
+      opt(mk, c.mark, null, (m) => Math.min(99, ...this.gefahren.map((g) => pilotNm(P, g.p, m.p))), (m) => this.gefahren.length ? ` ${fmtNm(Math.round(Math.min(...this.gefahren.map((g) => pilotNm(P, g.p, m.p))) * 10) / 10)} vom nächsten Flach` : '');
+      mk.addEventListener('change', () => { c.mark = +mk.value; this.draw(); });
+      const side = el('select', { class: 'sz-select' }, el('option', { value: 'max' }, 'nicht mehr als'), el('option', { value: 'min' }, 'nicht weniger als'));
+      side.value = c.side; side.addEventListener('change', () => { c.side = side.value as 'max' | 'min'; this.draw(); });
+      return el('div', { class: 'sz-pilotleg' }, el('div', { class: 'sz-pilothead' }, `Gefahrenpeilung ${k + 1}`, this.btn('✕', 'sz-schbtn', () => { this.clearing.splice(k, 1); this.render(); this.draw(); }, 'Gefahrenpeilung löschen')),
+        el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Marke'), mk, el('span', {}, ''), el('span', {})),
+        el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Peilung'), side, el('span', {}, 'rwP'), field(c.rwp, (x) => { c.rwp = x; this.draw(); }, 'rechtweisende Grenzpeilung zur Marke')));
+    });
+    return [
+      ...blocks,
+      el('div', { class: 'l-head' }, 'Gefahrenpeilungen'),
+      ...cRows,
+      el('div', { class: 't-row' }, this.btn('➕ Gefahrenpeilung', 'chip', () => { this.clearing.push({ mark: -1, side: 'max', rwp: '' }); this.render(); }, 'Peilung zu einer Marke, die das Boot von einer Untiefe freihält')),
+      el('p', { class: 't-howto' }, 'So plant man (RYA Pilotage): Je Strecke eine Leitmarke, die genau in Verlängerung liegt – voraus (Bug zeigt auf sie) oder achteraus (Rückpeilung). Abbiegen, wenn eine Marke querab in der vorher bestimmten Peilung steht. Gefahrenpeilung: Liegt das Flach z. B. rechts der Linie zum Feuer, darf die Peilung zum Feuer nicht größer werden als die Linie, die gerade am Flach vorbeiführt („nicht mehr als“). Peilungen rechtweisend, vom Boot zur Marke.'),
+    ];
+  }
+  private checkPilotPlan(full: boolean): boolean {
+    const P = this.h.proj, chk = checkPilot(P, this.wps, this.legs.map((L) => L.pilot), this.pMarks, this.clearing, this.gefahren);
+    let ok = true; const notes: string[] = [];
+    this.legs.forEach((L, i) => {
+      const c = this.checkLeg(i), bad = [...(full ? chk.leg[i] : chk.leg[i].filter((x) => x.endsWith('fehlt')))];
+      if (c.land) bad.push('führt über Land');
+      if (full && c.flach) bad.push('zu flach');
+      const st = this.legStatus[i];
+      if (st) { st.textContent = bad.length ? '✗' : full ? '✓' : ''; st.className = `sz-st ${bad.length ? 't-bad' : 't-ok'}`; st.title = bad.join(', '); }
+      if (bad.length) { ok = false; notes.push(`Strecke ${i + 1}: ${bad.join(', ')}`); }
+      void L;
+    });
+    if (full && chk.global.length) { ok = false; notes.push(...chk.global); }
+    if (ok) this.say(full ? 'Pilotage-Plan geprüft: alles in Ordnung.' : '', full ? 'ok' : ''); else this.say(notes.join(' · '), 'warn');
+    return ok;
+  }
+  /** Strecke i: der Steuermann hält die Leitlinie (Deckpeilung zur Leitmarke bzw. Rückpeilung) */
+  private startPilotLeg(i: number) {
+    const T = this.T!, P = this.h.proj, L = this.legs[i], M = this.pMarks[L.pilot.mark], a = this.wps[i];
+    this.leg = i; this.abPrev = null;
+    if (!M) { T.steer = null; T.mgk = T.mgk ?? 0; this.newTask('gefahr', `Für Strecke ${i + 1} gibt es keine Leitmarke. Gib mir einen Kompasskurs.`, false, true); return; }
+    const back = legBack(P, a, this.wps[i + 1], M);
+    const dir = back ? norm(pilotBrg(P, a, M.p) + 180) : pilotBrg(P, a, M.p), mm = P.mmPerNm(a[1]);
+    const far: V = [a[0] + Math.sin((dir * Math.PI) / 180) * 20 * mm, a[1] - Math.cos((dir * Math.PI) / 180) * 20 * mm];
+    T.steer = back ? { p: far, m: null, label: `${M.name} achteraus`, line: M.p } : { p: M.p, m: M.m, label: `auf ${M.name}`, line: a };
+    this.addEntry('kurs', `Strecke ${i + 1}: Leitlinie ${back ? 'mit Rückpeilung auf' : 'auf'} ${M.name}${L.pilot.rwp ? ` (rwP ${L.pilot.rwp})` : ''}`);
+  }
+  /** je Minute unterwegs: abbiegen bei der geplanten Peilung, Gefahrenpeilungen überwachen. true: Meldung, Zeit anhalten */
+  private pilotStep(): boolean {
+    const T = this.T!, P = this.h.proj, i = this.leg;
+    // Gefahrenpeilungen
+    for (const [k, c] of this.clearing.entries()) {
+      const M = this.pMarks[c.mark], rwp = parseCourse(c.rwp);
+      if (!M || rwp === null) continue;
+      const b = pilotBrg(P, T.pos, M.p), ok = clear(b, { side: c.side, rwp });
+      if (ok) { this.verletztAktiv.delete(k); continue; }
+      if (this.verletztAktiv.has(k)) continue;
+      this.verletztAktiv.add(k);
+      const text = `${M.name} peilt ${fmtCourse(Math.round(b) % 360)} – ${c.side === 'max' ? 'mehr' : 'weniger'} als die Gefahrenpeilung ${c.rwp.padStart(3, '0')}°! Wir sind auf der Seite des Flachs.`;
+      this.verletzt.push({ t: T.t, k, text });
+      if (T.steer) { T.mgk = this.f.compassFor(T.head); T.steer = null; }
+      this.newTask('gefahr', `${text} Ich halte MgK ${fmtCourse(T.mgk!)} – welchen Kurs soll ich steuern?`, false, true);
+      return true;
+    }
+    if (i >= this.legs.length - 1 || !T.steer) return false;
+    const L = this.legs[i], A = this.pMarks[L.pilot.ab], ab = parseCourse(L.pilot.abRwp), b = this.wps[i + 1];
+    const along = (() => { const a = this.wps[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1; return (((T.pos[0] - a[0]) * dx + (T.pos[1] - a[1]) * dy) / L2) * pilotNm(P, a, b) - pilotNm(P, a, b); })();
+    let turn = false, auto = false;
+    if (A && ab !== null) {
+      const d = adiff(pilotBrg(P, T.pos, A.p), ab);
+      if (this.abPrev !== null && Math.sign(d) !== Math.sign(this.abPrev) && Math.abs(d) < 20) turn = true;
+      this.abPrev = d;
+    }
+    if (!turn && along > 0.4) { turn = true; auto = true; }
+    if (!turn) return false;
+    this.turns.push({ leg: i, t: T.t, p: T.pos, auto });
+    this.addEntry('ort', `Abbiegen ${auto ? '(Abbiegepeilung nicht erreicht)' : `bei ${A!.name} in ${L.pilot.abRwp.padStart(3, '0')}°`}`, { pos: T.pos, truth: T.pos, sym: 'ob' });
+    this.lastOrt = T.t;
+    const next = this.pMarks[this.legs[i + 1].pilot.mark];
+    this.newTask('abbiegen', auto ? `Die Abbiegepeilung kommt nicht – wir sind schon gut ${fmtNm(Math.round(along * 10) / 10)} über WP${i + 1} hinaus. Ich biege jetzt ab${next ? ` und halte auf ${next.name}` : ''}.` : `${A!.name} peilt ${L.pilot.abRwp.padStart(3, '0')}° – wir biegen ab${next ? ` und halten auf ${next.name}` : ''}.`, false, false);
+    return true;
+  }
+  private pilotReview(): HTMLLIElement[] {
+    const P = this.h.proj, T = this.T!, chk = checkPilot(P, this.wps, this.legs.map((L) => L.pilot), this.pMarks, this.clearing, this.gefahren);
+    const items = this.legs.map((L, i) => {
+      const issues = [...chk.leg[i]], c = this.handover[i];
+      if (c?.flach) issues.push('die Strecke führt über zu flaches Wasser');
+      const tr = this.turns.find((x) => x.leg === i), off = tr ? pilotNm(P, tr.p, this.wps[i + 1]) : null;
+      const turnTxt = i === this.legs.length - 1 ? '' : !tr ? ' Abgebogen: nie.' : tr.auto ? ` Abbiegepeilung kam nicht – ${fmtNm(Math.round(off! * 10) / 10)} vom Wegpunkt abgebogen.` : ` Abgebogen ${fmtTime(tr.t)} Uhr, ${off! < 0.1 ? 'genau am Wegpunkt' : `${fmtNm(Math.round(off! * 10) / 10)} vom Wegpunkt`}.`;
+      const M = this.pMarks[L.pilot.mark];
+      return el('li', { class: issues.length ? 't-bad' : 't-ok' }, `${issues.length ? '✗' : '✓'} Strecke ${i + 1}${M ? ` (Leitmarke ${M.name})` : ''}: ${issues.length ? issues.join('; ') : 'Leitlinie und Abbiegepeilung passen'}.${turnTxt}`);
+    });
+    for (const g of chk.global) items.push(el('li', { class: 't-bad' }, `✗ ${g}`));
+    for (const g of this.gefahren) {
+      const d = Math.min(...T.track.map((x) => pilotNm(P, x.p, g.p)));
+      items.push(el('li', { class: d < 0.1 ? 't-bad' : 't-ok' }, `${g.name}: am nächsten ${fmtNm(Math.round(d * 100) / 100)}${d < 0.1 ? ' – zu nah!' : ''}`));
+    }
+    for (const v of this.verletzt) items.push(el('li', { class: 't-bad' }, `${fmtTime(v.t)} Uhr: ${v.text}`));
+    return items;
+  }
+  private drawPilot(label: (p: V, text: string, colour: string, dy?: number) => SVGElement) {
+    const P = this.h.proj;
+    for (const g of this.gefahren) this.layer.append(s('circle', { cx: g.p[0], cy: g.p[1], r: 2.6, fill: 'none', stroke: RED, 'stroke-width': 0.5 }), label(g.p, `⚠ ${g.name}`, RED, -3));
+    this.legs.forEach((L, i) => {
+      const M = this.pMarks[L.pilot.mark], a = this.wps[i];
+      if (M) this.layer.append(s('path', { d: `M${a.join(' ')}L${M.p.join(' ')}`, stroke: '#1f7a3a', 'stroke-width': 0.3, 'stroke-dasharray': '0.6 0.8', fill: 'none' }));
+      const A = this.pMarks[L.pilot.ab], b = this.wps[i + 1];
+      if (A && b) this.layer.append(s('path', { d: `M${b.join(' ')}L${A.p.join(' ')}`, stroke: BLUE, 'stroke-width': 0.3, 'stroke-dasharray': '0.4 0.6', fill: 'none' }));
+    });
+    for (const c of this.clearing) {
+      const M = this.pMarks[c.mark], rwp = parseCourse(c.rwp);
+      if (!M || rwp === null) continue;
+      const mm = P.mmPerNm(M.p[1]), back = ((rwp + 180) * Math.PI) / 180, e: V = [M.p[0] + Math.sin(back) * 4 * mm, M.p[1] - Math.cos(back) * 4 * mm];
+      this.layer.append(s('path', { d: `M${M.p.join(' ')}L${e.join(' ')}`, stroke: RED, 'stroke-width': 0.35, 'stroke-dasharray': '1.4 0.5 0.3 0.5', fill: 'none' }), label(e, `${c.side === 'max' ? 'NMT' : 'NLT'} ${String(Math.round(rwp)).padStart(3, '0')}°`, RED, 1.5));
+    }
+    void samples;
+  }
+
   // ── Nachbesprechung ──
   private finish(how: Ende) {
     const T = this.T!;
@@ -991,6 +1174,7 @@ export class Szenario {
       const what = L.sicht ? 'auf Sicht im Tonnenstrich' : 'sauber geplant';
       return el('li', { class: issues.length ? 't-bad' : 't-ok' }, `${issues.length ? '✗' : '✓'} Strecke ${i + 1}: ${issues.length ? issues.join('; ') : what}.${when}${etaTxt}${help.length ? ` Mit Hilfe: ${help.join(', ')}.` : ''}`);
     });
+    if (this.pilot) planItems.splice(0, planItems.length, ...this.pilotReview());
     const taskItems = this.results.map((r) => el('li', { class: r.err <= 0.2 ? 't-ok' : r.err <= 0.5 ? '' : 't-bad' },
       `${fmtTime(r.t)} Uhr, ${r.art === 'frei' ? 'eigener Ort' : ART_TXT[r.art]} (${r.sym === 'ob' ? 'Ob' : r.sym === 'ko' ? 'KO' : 'GO'}): ${fmtNm(r.err)} neben dem wahren Ort`));
     const tips: string[] = [];
@@ -1059,6 +1243,7 @@ export class Szenario {
       const along: V | undefined = e.mgk !== undefined ? [Math.sin((e.mgk * Math.PI) / 180), -Math.cos((e.mgk * Math.PI) / 180)] : undefined;
       this.layer.append(...posSymbol(e.pos!, e.sym ?? 'ob', POS_COLOUR, along, true), label(e.pos!, `${fmtTime(e.t)}`, POS_COLOUR, 4.4));
     }
+    if (this.pilot) this.drawPilot(label);
     for (const l of this.demoLines) this.layer.append(s('path', { d: `M${l.a.join(' ')}L${l.b.join(' ')}`, stroke: BLUE, 'stroke-width': 0.35, fill: 'none' }), label(l.b, l.label, BLUE, 1.5));
     for (const e of T.entries) if (e.kind === 'peil' && e.obj && (!e.blind || T.over)) this.layer.append(s('circle', { cx: e.obj[0], cy: e.obj[1], r: 1.8, fill: 'none', stroke: BLUE, 'stroke-width': 0.35, 'stroke-dasharray': '0.8 0.6' }));
     if (!T.over) return;

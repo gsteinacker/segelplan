@@ -464,3 +464,11 @@ table.tk .tk-moon { text-align: center; }
 .sz-check { display: inline-flex; align-items: center; gap: 4px; color: var(--text); min-width: 0 !important; cursor: pointer; }
 .welcome-karten, .welcome-apps { margin: 6px 0; }
 .welcome a { color: #6fd3ff; }
+
+/* Pilotage im Szenario: je Strecke ein Block */
+.sz-pilotleg { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.sz-pilothead { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
+.sz-pilotrow { display: grid; grid-template-columns: 82px 1fr auto 52px; gap: 6px; align-items: center; margin: 3px 0; }
+.sz-pilotrow .sz-select { min-width: 0; width: 100%; }
+.sz-pilot td { padding: 2px 3px; }
+.sz-pilot .sz-select { max-width: 170px; }

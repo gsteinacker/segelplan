@@ -21,6 +21,8 @@ export interface Vorlage {
   nebel?: { ab: [number, number]; sicht: number };
   /** der Steuermann fragt nach dem Ort, wenn so viele Minuten keiner eingetragen ist (bei Sicht) */
   kontrolle: number;
+  /** Pilotage (RYA): Leitlinien, Abbiegepeilungen und Gefahrenpeilungen statt Kompasskursen */
+  pilotage?: boolean;
 }
 
 export const VORLAGEN: Vorlage[] = [
@@ -47,6 +49,18 @@ export const VORLAGEN: Vorlage[] = [
     text: 'Von Søby an Ærøs Nordküste entlang in den Svendborgsund. Geplant wird am Vorabend nach dem Wetterbericht – am Morgen sieht der Wind anders aus. Prüfe vor dem Ablegen, ob deine Kurse noch stimmen.',
     von: 'Søby', nach: 'Svendborg', ausweich: 'Ærøskøbing', stufe: 2,
     strom: { set: 15, rate: [1.1, 1.5] }, windAmTag: { dreht: 90, bft: 1 }, kontrolle: 40,
+  },
+  {
+    id: 'pilot-marstal-rudkoebing', revier: 'suedsee', titel: 'Pilotage: Marstal → Rudkøbing durch die Rinne', pilotage: true,
+    text: 'Pilotage ohne Kompasskurse: Lege für jede Strecke eine Leitmarke fest, auf die der Steuermann zuhält (voraus oder achteraus), dazu die Peilung, bei der er abbiegt. Gefahrenpeilungen halten dich von den Untiefen frei, die im Briefing stehen. Der Strom versetzt – auf der Leitlinie bleibt das Boot trotzdem.',
+    von: 'Marstal', nach: 'Rudkøbing', ausweich: 'Marstal', stufe: 3,
+    strom: { set: 10, rate: [1, 1.3] }, kontrolle: 60,
+  },
+  {
+    id: 'pilot-dovetief-norderney', revier: 'ostfriesland', titel: 'Pilotage: durchs Dovetief nach Norderney', pilotage: true,
+    text: 'Von See durch das Seegat nach Norderney – nach Sicht mit Leitmarken, Abbiegepeilungen und Gefahrenpeilungen. Die Sände wandern; was die Karte zeigt, ist ein Anhalt. Mit der Tide einlaufen.',
+    von: 'Ansteuerung Dovetief', nach: 'Norderney', ausweich: 'Norderney', stufe: 2,
+    strom: { set: 10, rate: [1, 1.2] }, kontrolle: 60,
   },
 ];
 
