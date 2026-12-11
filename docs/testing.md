@@ -5,7 +5,7 @@ Begründung in [ADR 0011](adr/0011-tests-node-und-browser.md).
 
 ```sh
 npm run check      # TypeScript (nur src/)
-npm test           # Selbsttests in Node, ~35 s: Physik und Fahrkern je Revier
+npm test           # Selbsttests in Node, ~45 s: Physik, Hafenkino und Fahrkern je Revier
 npm run test:e2e   # Browser-Tests mit Chrome, ~2,5 min: Törn, Szenario, Demo, Willkommen, Mausbedienung
 ```
 
@@ -19,9 +19,11 @@ Vor dem Übergeben müssen `npm run check` und `npm test` grün sein; bei Änder
 | Teil | Datei | prüft |
 |---|---|---|
 | Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell |
+| Hafenkino | `scripts/test-hafen.ts` | Leinenmodell (Slip doppelt so stark, Kräftedreieck liegt parallel am Kai, Leine in der Schraube nur dicht an der drehenden Schraube, Anker hält bei 5 : 1 und slippt bei 2 : 1); jede Lektion unter Motor mit ihrer Vorführung bis zum letzten Schritt, ohne Leine in der Schraube (HR 352 und Contessa 32) |
 | Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Radarbild (Echo in Peilung und Entfernung, Schatten hinter Land), KVR-Lichter je Aspekt (Südsee), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
 
-Einzeln: `npm run test:physik`, `npm run test:fahrt -- deutsche-bucht`.
+Einzeln: `npm run test:physik`, `npm run test:hafen`, `npm run test:fahrt -- deutsche-bucht`. Eine Lektion
+mit Protokoll: `npx tsx scripts/hafen-lektionen.ts kraeftedreieck hr352 --trace`.
 
 Der Fahrkern läuft in Node mit der echten Seekarte. `reviere.ts` liest beim Import `location` und `localStorage`;
 der Test stellt dafür Attrappen bereit. Die Landmaske ist im Test die Tiefe (≤ 0 m), nicht die gezeichnete Küste.
@@ -51,6 +53,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `ansteuerung` | Ansteuerung nach Sicht: Beispiel mit vorgemachter Strecke, Marke per Mausklick, Vorführung biegt an jedem Wegpunkt selbst ab |
 | `buecher` | mehrere Bücher gleichzeitig, nach vorn holen, einzeln und alle schließen |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
+| `hafenLeinen` | Hafenkino auf Desktop und Smartphone: Leinenansicht zeigt Hafen und Boot; Klampe antippen öffnet die Leinen daran, Poller antippen lässt die Crew die Vorleine dorthin umlegen; eine Frage in einer Lektion: falsche Antwort mit Begründung, richtige schaltet weiter |
 
 Optionen: `npm run test:e2e -- --only=demo,maus` (nur diese), `-- --update` (Referenzen neu schreiben).
 
@@ -79,4 +82,4 @@ Hinweise zu den Läufen:
 ## Nicht automatisiert
 
 - Aussehen (Layout, Farben, Überdeckungen): Bildschirmfotos mit `scripts/shot.mjs` und von Hand ansehen.
-- Segelplan (`segelplan/`) und Hafenkino (`hafenkino/`) haben außer der Physik und der Verlinkung keine Browser-Tests.
+- Der Segelplan (`segelplan/`) hat außer der Physik und der Verlinkung keine Browser-Tests; das Hafenkino nur `hafenLeinen` (die Lektionen fährt `test-hafen.ts` in Node).

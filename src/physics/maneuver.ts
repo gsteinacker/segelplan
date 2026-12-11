@@ -257,8 +257,8 @@ export function normalCoeff(alpha: number, clAlpha: number, astern: boolean): nu
 }
 
 /** Festmacherleine zwischen einem Punkt am Boot (bootsfest) und einem Festpunkt an Land (Welt).
- *  Mit b2 läuft sie um den Festpunkt herum zurück an Bord (Slip oder Bucht, ADR 0018): Die Leine gleitet
- *  um den Poller, in beiden Schenkeln wirkt dieselbe Zugkraft. */
+ *  Mit b2 läuft sie um den Festpunkt herum zurück an Bord (Slip oder Bucht, ADR 0019); jeder Schenkel zieht
+ *  für sich, um den Poller rutscht sie erst bei deutlich ungleichem Zug (Seilreibung). */
 export interface LineAttach {
   bx: number; by: number;
   ax: number; ay: number;

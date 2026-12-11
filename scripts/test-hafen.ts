@@ -1,0 +1,90 @@
+// Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
+// Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
+import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
+import { buildManeuverParams, forces, initialState, KN, step, type LineAttach } from '../src/physics/maneuver';
+import { buildHarbor, QUAY_Y } from '../src/hafen/harbor';
+import { Mooring } from '../src/hafen/crew';
+import { HARBOR_LESSONS } from '../src/hafen/lessons';
+import { runLesson } from './hafen-lektionen';
+
+const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+const b = cloneBoat(findBoat('hr352', HARBOR_BOATS)!);
+const p = buildManeuverParams(b), h = buildHarbor(b);
+const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
+
+// Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung
+{
+  const s = initialState(0, 0, 0);
+  const single: LineAttach = { bx: 0, by: 1, ax: 0, ay: 6, length: 4.9, tension: 0 };
+  const slip: LineAttach = { bx: 0, by: 1, ax: 0, ay: 6, b2: [0, 1], length: 9.8, tension: 0 };
+  const f1 = forces(p, s, calm, [], undefined, [single]), f2 = forces(p, s, calm, [], undefined, [slip]);
+  report('Leine auf Slip', Math.abs(f2.Y / f1.Y - 2) < 0.05, `Querkraft ${f1.Y.toFixed(0)} N einfach, ${f2.Y.toFixed(0)} N auf Slip`);
+}
+
+// Kräftedreieck: Bucht Heck → Poller zwischen Heck und Mitte → Mittelklampe, ablandig 12 kn, halbe Kraft voraus
+{
+  const z = h.tasks.laengsseits.zone!;
+  const s = initialState(z.x, z.y - 0.4, 0);
+  const m = new Mooring(p, h, 1); m.reset(h.tasks.laengsseits, s, 1);
+  const l = m.lines.bucht; l.side = 1;
+  const want = s.x - 0.2 * b.hull.loa;
+  const a = h.points.filter((q) => q.kind === 'poller').reduce((x, y) => (Math.abs(y.x - want) < Math.abs(x.x - want) ? y : x));
+  (m as unknown as { makeFast: (...x: unknown[]) => void }).makeFast(l, a, false, 0.1);
+  const env = { windSpeed: 12 * KN, windFrom: Math.PI / 2, current: [0, 0] as [number, number] };
+  for (let t = 0; t < 60; t += 1 / 120) {
+    step(p, s, { throttle: 0.5, rudder: Math.max(-0.61, Math.min(0.61, -3 * s.psi - 14 * s.r)) }, env, h.obstacles, 1 / 120, [], m.attachments());
+    m.update(1 / 120);
+  }
+  const gap = Math.min(...p.outline.map(([bx, by]) => QUAY_Y - (s.y + bx * Math.sin(s.psi) + by * Math.cos(s.psi))));
+  report('Kräftedreieck', Math.abs(s.psi) < (8 * Math.PI) / 180 && gap < 0.6, `Boot ${((s.psi * 180) / Math.PI).toFixed(1)}° zum Kai, ${gap.toFixed(2)} m Abstand`);
+}
+
+// Leine in der Schraube: Treibt sie unter der drehenden Schraube, wickelt sie sich; weit weg nicht
+{
+  const s = initialState(0, 0, 0);
+  const m = new Mooring(p, h, 1); m.reset(h.tasks.frei, s, 1);
+  const l = m.lines['achter-bb'];
+  l.wet = { pts: Array.from({ length: 15 }, (_, i) => [p.propX + 0.05 * i, 0.02 * i] as [number, number]), len: 3 };
+  const fouled = m.checkFoul(true, 1, () => 0);
+  const m2 = new Mooring(p, h, 1); m2.reset(h.tasks.frei, s, 1);
+  m2.lines['achter-bb'].wet = { pts: Array.from({ length: 15 }, (_, i) => [-20 - i, 5] as [number, number]), len: 3 };
+  const far = m2.checkFoul(true, 1, () => 0);
+  const idle = new Mooring(p, h, 1); idle.reset(h.tasks.frei, s, 1);
+  idle.lines['achter-bb'].wet = { ...l.wet!, pts: l.wet!.pts.map((q) => [...q] as [number, number]) };
+  const stopped = idle.checkFoul(false, 1, () => 0);
+  report('Leine in der Schraube', !!fouled && !far && !stopped, `unter der Schraube ${fouled ? 'gewickelt' : 'frei'}, weit weg ${far ? 'gewickelt' : 'frei'}, Schraube steht: ${stopped ? 'gewickelt' : 'frei'}`);
+}
+
+// Anker: mit 5 : 1 hält er beim Eindampfen, mit 2 : 1 slippt er
+{
+  const hold = (scope: number) => {
+    const s = initialState(0, -140, Math.PI / 2);
+    const m = new Mooring(p, h, 2); m.reset(h.tasks.frei, s, 2);
+    m.depth = 5;
+    m.dropAnchor(); m.drain();
+    const l = m.lines.anker;
+    let dragged = 0;
+    for (let t = 0; t < 60; t += 1 / 120) {
+      if (l.running && l.att!.length >= scope * 5) m.belay('anker');
+      step(p, s, { throttle: l.running ? -0.4 : -0.8, rudder: 0 }, calm, [], 1 / 120, [], m.attachments());
+      m.update(1 / 120);
+      if (!l.running && m.dragging) dragged += 1 / 120;
+    }
+    return dragged;
+  };
+  const good = hold(5), bad = hold(2);
+  report('Anker', good < 1 && bad > 5, `5 : 1 slippt ${good.toFixed(0)} s, 2 : 1 slippt ${bad.toFixed(0)} s`);
+}
+
+// Lektionen unter Motor: Die Vorführung kommt bis zum Ende, ohne Leine in der Schraube
+{
+  const ids = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob).map((l) => l.id);
+  for (const boat of ['hr352', 'contessa32']) {
+    const bad: string[] = [];
+    for (const id of ids) {
+      const r = runLesson(id, boat, 320);
+      if (!r.done || r.fouls) bad.push(`${id} (Schritt ${r.step}/${r.steps}${r.fail ? ': ' + r.fail : ''})`);
+    }
+    report(`Vorführungen ${boat}`, !bad.length, bad.length ? `nicht geschafft: ${bad.join(', ')}` : `${ids.length} Lektionen bis zum Ende`);
+  }
+}

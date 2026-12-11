@@ -710,6 +710,48 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+
+  // Hafenkino: Leinenansicht (Klampe antippen, dann Poller – Leine wird umgelegt) auf Desktop und Smartphone,
+  // Frage einer Lektion (falsche Antwort mit Begründung, richtige schaltet weiter)
+  async hafenLeinen() {
+    for (const [w, h] of [[1600, 1000], [390, 844]]) {
+      const page = await browser.newPage();
+      const mobile = w < 800;
+      await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+      await page.evaluate(() => { (document.querySelector('#intro button') as HTMLButtonElement)?.click(); const H = (window as any).__hafen; H.lesson('verholen'); H.setCam('leinen'); H.mooring.crewCommand(0); });
+      await sleep(800);
+      ok(await page.evaluate(() => !(document.querySelector('.deckview') as HTMLElement).hidden && document.querySelectorAll('.deckview svg polygon').length > 5), `${w}px: Leinenansicht zeigt Hafen und Boot`);
+      await sleep(6000);
+      const pos = await page.evaluate(() => {
+        const H = (window as any).__hafen, m = H.mooring, l = m.lines['vor-bb'];
+        const target = m.h.points.filter((q: any) => q.kind === 'poller').reduce((a: any, q: any) => (Math.abs(q.x - (l.att.ax + 4)) < Math.abs(a.x - (l.att.ax + 4)) ? q : a));
+        return { cleat: H.deckView.toScreen(...m.toWorld(...m.cleat(l))), poller: H.deckView.toScreen(target.x, target.y), tx: target.x };
+      });
+      const tap = (q: [number, number]) => (mobile ? page.touchscreen.tap(q[0], q[1]) : page.mouse.click(q[0], q[1]));
+      await tap(pos.cleat);
+      await sleep(300);
+      ok(await page.evaluate(() => !(document.querySelector('.deckpop') as HTMLElement).hidden && (document.querySelector('.deckpop') as HTMLElement).innerText.includes('Vorleine Bb')), `${w}px: Klampe antippen zeigt die Vorleine`);
+      await tap(pos.poller);
+      let moved = false;
+      for (let i = 0; i < 40 && !moved; i++) { await sleep(500); moved = await page.evaluate((tx) => Math.abs((window as any).__hafen.mooring.lines['vor-bb'].att?.ax - tx) < 0.1, pos.tx); }
+      ok(moved, `${w}px: Poller antippen – die Crew legt die Vorleine dorthin um`);
+      // Frage: falsch, dann richtig
+      await page.evaluate(() => { (window as any).__hafen.lesson('liegeplatz'); });
+      await sleep(300);
+      await click(page, 'Lücke am Kai', '#lesson');
+      await sleep(200);
+      ok(await page.evaluate(() => /Mauer/.test((document.querySelector('#lesson .fail') as HTMLElement)?.innerText ?? '')), `${w}px: falsche Antwort mit Begründung`);
+      await click(page, 'Box westlich', '#lesson');
+      await sleep(3500);
+      ok(await page.evaluate(() => (window as any).__hafen.ls.step === 1), `${w}px: richtige Antwort schaltet weiter`);
+      ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
 };
 
 // ── Lauf ──

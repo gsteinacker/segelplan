@@ -7,6 +7,7 @@ import { buildHarbor } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
+import { Traffic } from '../src/hafen/traffic';
 
 export interface LessonRun { lesson: string; boat: string; step: number; steps: number; done: boolean; fail: string | null; t: number; bumps: number; maxBump: number; fouls: number; log: string[] }
 
@@ -26,6 +27,9 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   m.reset(task, sim, crew);
   for (const f of l.setup.fixed ?? []) m.fastNow(f.id, f.side);
   const rnd = mulberry(7);
+  const tc = l.setup.traffic;
+  const traffic = tc ? new Traffic(cloneBoat(findBoat(tc.boat !== b.id ? tc.boat : 'contessa32')!), tc) : null;
+  const obstacles = () => (traffic ? [...h.obstacles, traffic.obstacle] : h.obstacles);
   const windFrom = (Math.PI / 180) * (90 - l.setup.wind.fromDeg);
   const cur = l.setup.current, cTo = cur ? (Math.PI / 180) * (90 - cur.toDeg) : 0;
   const env = (): Environment => ({
@@ -43,7 +47,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     const twa = -(180 / Math.PI) * Math.atan2(Math.sin(e.windFrom - sim.psi), Math.cos(e.windFrom - sim.psi));
     return { sim, boat: b, p, harbor: h, mooring: m, steering: 'rad', turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t, twa,
       sheets: { head: null, main: null, mizzen: null }, up: { head: false, main: false, mizzen: false }, gybes: { clean: 0, crash: 0 },
-      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order] };
+      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order], traffic };
   };
   const pilot = PILOTS[l.id];
   for (let t = 0; t < maxT && !ls.done && !ls.fail; t += DT) {
@@ -60,7 +64,8 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     if (pilot) { const o = pilot(a, ls.step, mem, DT); input.throttle = o.throttle; input.rudder = o.rudder; }
     if (engineDead) input.throttle = 0;
     const contacts: Contact[] = [];
-    step(p, sim, input, env(), h.obstacles, DT, contacts, m.attachments());
+    if (traffic) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }
+    step(p, sim, input, env(), obstacles(), DT, contacts, m.attachments());
     for (const c of contacts) if (c.kind !== 'grund' && c.speed > 0.12 && t - lastBump > 1.2) { bumps++; lastBump = t; maxBump = Math.max(maxBump, c.speed); if (trace) log.push(`${t.toFixed(1)} s: ${c.kind} ${(c.speed / KN).toFixed(2)} kn`); }
     const e = env();
     m.drift = [e.current[0] - 0.03 * e.windSpeed * Math.cos(e.windFrom), e.current[1] - 0.03 * e.windSpeed * Math.sin(e.windFrom)];

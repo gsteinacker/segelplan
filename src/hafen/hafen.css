@@ -119,10 +119,12 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 .lesson-list .boat-card { margin-bottom: 4px; }
 .lesson-list .row-label { margin-top: 6px; }
 #lesson { position: absolute; z-index: 4; top: 64px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 640px)); min-width: 360px; padding: 10px 14px; max-height: 46vh; overflow-y: auto; }
-.lesson-head { display: flex; align-items: center; gap: 8px; }
+.lesson-head { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
 .lesson-head .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #04131f; background: var(--gold); border-radius: 6px; padding: 2px 6px; }
-.lesson-head b { font-size: 14px; }
-.lesson-head button { padding: 4px 8px; font-size: 11.5px; }
+.lesson-head b { font-size: 14px; flex: 1 1 150px; }
+.lesson-head .grow { display: none; }
+.lesson-head button { padding: 4px 8px; font-size: 11.5px; white-space: nowrap; }
+.lesson-head .tag.exam { background: var(--gold); }
 #lesson .intro { color: #c4d4e4; font-size: 12px; line-height: 1.5; margin: 6px 0; }
 #lesson .steps { margin: 4px 0; padding-left: 20px; font-size: 12px; line-height: 1.45; }
 #lesson .steps li { color: var(--muted); margin: 3px 0; }
@@ -257,3 +259,44 @@ body.compact .lesson-head { flex-wrap: wrap; row-gap: 4px; }
 /* Leine in der Schraube: Knopf zum Klarieren über dem Steuer */
 .foulbtn { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 212px; padding: 10px 16px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.4); animation: pulse 0.7s infinite alternate; }
 body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
+
+/* Lektion: Fragen, Haltepunkt der Vorführung, Nachbesprechung */
+#lesson .ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+#lesson .askopt { font-size: 12.5px; padding: 6px 10px; }
+#lesson .askopt.right { border-color: var(--acc2); color: var(--acc2); }
+#lesson .askopt.wrong { border-color: var(--warn); color: var(--warn); }
+#lesson .halt { display: flex; gap: 10px; align-items: center; margin: 6px 0; padding: 6px 8px; border: 1px solid var(--gold); border-radius: 8px; font-size: 12px; }
+#lesson .halt span { flex: 1; }
+#lesson .debrief { margin: 6px 0; font-size: 12px; }
+#lesson .debrief b { color: var(--gold); }
+#lesson .debrief ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Leinenansicht (Draufsicht als SVG über dem 3D-Bild) */
+.deckview { position: absolute; inset: 0; z-index: 1; background: #123b5a; }
+.deckview svg { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dzoombox { position: absolute; right: calc(var(--rx) + 4px); top: 50%; display: flex; flex-direction: column; gap: 6px; transform: translateY(-50%); }
+.dzoombox .dzoom { width: 40px; height: 40px; font-size: 20px; padding: 0; background: rgba(8,20,34,0.75); }
+body.compact .dzoombox { right: 8px; }
+body.deck #windgauge { opacity: 0.85; }
+
+/* Kommandos an die Crew: Leiste über dem Steuer, auf dem Smartphone seitlich wischbar */
+#cmdbar { position: absolute; z-index: 3; left: var(--lx); right: var(--rx); bottom: 206px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; }
+#cmdbar .cmd { pointer-events: auto; padding: 7px 12px; border-radius: 999px; background: rgba(8,20,34,0.82); border: 1px solid var(--line); backdrop-filter: blur(8px); font-size: 12.5px; white-space: nowrap; }
+#cmdbar .cmd:hover { border-color: var(--gold); }
+body.compact #cmdbar { left: 0; right: 0; bottom: calc(var(--tab-h) + var(--helm-h) + 10px); flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
+body.compact #cmdbar::-webkit-scrollbar { display: none; }
+body.compact #cmdbar .cmd { padding: 9px 13px; font-size: 13px; }
+body.compact #app:has(.sheet-open) #cmdbar { display: none; }
+
+/* Fenster an der gewählten Klampe */
+.deckpop { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: 250px; width: min(520px, calc(100% - 24px)); padding: 8px 34px 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+.deckpop .dp-hint { font-size: 11.5px; color: var(--muted); }
+.deckpop .dp-row { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 6px; align-items: center; }
+.deckpop .dp-name.on { border-color: var(--gold); color: var(--gold); }
+.deckpop .dp-state { font-size: 11.5px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deckpop .dp-close { position: absolute; top: 4px; right: 4px; padding: 2px 8px; }
+.deckpop .hold { min-width: 38px; min-height: 34px; }
+body.compact .deckpop { bottom: calc(var(--tab-h) + var(--helm-h) + 56px); }
+body.compact .deckpop .dp-row { grid-template-columns: auto 1fr auto auto auto; }
+body.compact .deckpop .dp-state { display: none; }
+body.deck #mobbtn { bottom: 256px; }

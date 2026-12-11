@@ -332,9 +332,10 @@ export const PILOTS: Record<string, Pilot> = {
     const e = wrap(want - a.sim.psi);
     const rud = a.sim.u < -0.25 ? clamp(-3 * e + 6 * a.sim.r, R) : 0;
     if (s === 0) {
-      const vt = gap > 5 ? 1.1 : gap > 2 ? 0.5 : 0;
+      const vt = gap > 5 ? 1.2 : gap > 2 ? 0.7 : 0;
       let thr = clamp(-0.3 + 1.2 * (-vt * KN - a.sim.u), 1);
-      if (gap < 2) thr = a.sim.u < -0.12 ? 0.5 : -0.05;
+      // kurz vor der Pier mit Gas voraus aufstoppen; das Ruder steht dabei im Schraubenstrahl (wirkt wie voraus)
+      if (gap < 2) return { throttle: a.sim.u < -0.12 ? 0.5 : -0.05, rudder: a.sim.u < -0.12 ? clamp(3 * e - 6 * a.sim.r, R) : rud };
       return { throttle: thr, rudder: rud };
     }
     if (s === 1) {
@@ -348,6 +349,16 @@ export const PILOTS: Record<string, Pilot> = {
     }
     if (gap < 0.5) { m.haul('muring', -1, dt); m.haul('achter-bb', 1, dt); m.haul('achter-stb', 1, dt); }
     return STOP;
+  },
+
+  gegenverkehr: (a) => {
+    const t = a.traffic, lane = -48;
+    // früh und deutlich nach Steuerbord (Osten), langsamer; nach der Begegnung zurück zur Mitte
+    if (t && !t.passed) {
+      const near = Math.hypot(t.x - a.sim.x, t.y - a.sim.y) < 70;
+      return goTo(a, lane + (near ? 4.5 : 0), a.sim.y + 18, near ? 1.5 : 2.2);
+    }
+    return goTo(a, lane, a.sim.y + 18, 2);
   },
 
   // Mensch über Bord unter Motor: Ring werfen, Heck weg von der Person, Bogen in Lee von ihr,

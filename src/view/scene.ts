@@ -17,6 +17,8 @@ export interface Stage {
   water: Water;
   sun: THREE.DirectionalLight;
   onFrame: ((t: number, dt: number) => void)[];
+  /** 3D-Bild aussetzen (eine andere Ansicht liegt darüber, z. B. die Leinenansicht im Hafenkino) – spart Rechenzeit */
+  hidden: boolean;
   setView: (name: ViewName, size: number) => void;
   setFocus: (r: { x: number; y: number; w: number; h: number } | null) => void;
 }
@@ -269,11 +271,14 @@ export function createStage(container: HTMLElement): Stage {
     // Wasser von unten: Kamera unter Wasser → durchsichtiger
     const under = camera.position.y < 0;
     (water.mesh.material as THREE.ShaderMaterial).side = under ? THREE.BackSide : THREE.FrontSide;
-    composer.render();
-    labels.render(scene, camera);
+    if (!stage.hidden) {
+      composer.render();
+      labels.render(scene, camera);
+    }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 
-  return { renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus };
+  const stage: Stage = { renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus, hidden: false };
+  return stage;
 }

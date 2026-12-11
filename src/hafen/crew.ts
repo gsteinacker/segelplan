@@ -32,7 +32,7 @@ const ANCHOR_HOLD = 4500;    // N: Haltekraft eines eingefahrenen Ankers bei rei
 
 export interface LineDef {
   id: LineId; label: string; cleat: 'bug' | 'heck' | 'bugseite' | 'heckseite' | 'mitte'; side: 1 | -1 | 0; ideal: (L: number) => [number, number];
-  /** Bucht: läuft um den Festpunkt zurück zu dieser Klampe (Kräftedreieck, ADR 0018) */
+  /** Bucht: läuft um den Festpunkt zurück zu dieser Klampe (Kräftedreieck, ADR 0019) */
   back?: LineDef['cleat'];
   /** nur in Lektionen und Häfen, die sie brauchen (Anker, Muring) */
   extra?: boolean;

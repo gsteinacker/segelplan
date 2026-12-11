@@ -5,6 +5,7 @@ import type { Mooring } from './crew';
 import { linesDone } from './crew';
 import { ENTRANCE_Y, MED_X, QUAY_Y, STEG_X, TURN_PILE, type Harbor, type LineId, type TaskId } from './harbor';
 import type { Steering } from '../view/helmView';
+import type { Traffic, TrafficSetup } from './traffic';
 
 // Lektionen für den Hafen: Jede stellt eine Lage her (Position, Wind, Leinen, Crew) und führt
 // in Schritten durch ein Manöver. Jeder Schritt prüft laufend, ob er erreicht ist.
@@ -41,6 +42,8 @@ export interface LessonApi {
   engineDead: boolean;
   /** Reihenfolge, in der die Leinen zum ersten Mal fest waren */
   order: LineId[];
+  /** Gegenverkehr (nur in dieser Lektion) */
+  traffic: Traffic | null;
 }
 
 export interface MobApi {
@@ -79,6 +82,8 @@ export interface LessonSetup {
   current?: { kn: number; toDeg: number };
   /** Wassertiefe ohne Tiefenkarte (m, Modell) */
   depth?: number;
+  /** ein anderes Boot kommt entgegen */
+  traffic?: TrafficSetup;
   /** Leinen, die zu Beginn fest sind (an Land belegt, nicht auf Slip) */
   fixed?: { id: LineId; side: 1 | -1 }[];
 }
@@ -168,6 +173,8 @@ function sternGap(a: LessonApi) {
   const sx = Math.min(...a.p.outline.map((o) => o[0]));
   return Math.min(...a.p.outline.filter((o) => o[0] < sx + 0.4).map(([bx, by]) => QUAY_Y - pt(a, bx, by)[1]));
 }
+/** Gasse im Westbecken (zwischen Westmole und den Dalben der Boxen) */
+const LANE_X = -48;
 /** Verholen: um so viele Meter nach vorn, Start knapp östlich des Stegs */
 const VERHOL = 4;
 const verholX = (b: BoatPreset) => STEG_X + 2.2 + 0.8 + b.hull.loa / 2;
@@ -686,6 +693,32 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     outro: 'Zum Ankerauf fährt man langsam auf den Anker zu, während die Crew die Kette einholt; senkrecht über ihm bricht er aus dem Grund.',
   },
   {
+    id: 'gegenverkehr',
+    title: 'Gegenverkehr in der Gasse',
+    tag: 'Besondere Lagen',
+    intro: () => 'Im Westbecken kommt dir eine Yacht entgegen. Im engen Fahrwasser hält sich jeder so weit rechts wie möglich (KVR Regel 9) – man begegnet sich Backbord an Backbord. Rechtzeitig und deutlich ausweichen, langsam werden, damit beide Platz haben.',
+    setup: {
+      task: 'frei', crew: 2, wind: { kn: 6, fromDeg: 270, gust: 0.1 }, throttle: 0.35,
+      start: (_h, b) => { const s = initialState(LANE_X, ENTRANCE_Y + 2 + b.hull.loa / 2, Math.PI / 2); s.u = 2.2 * KN; s.throttle = 0.35; return s; },
+      traffic: { boat: 'cruiser2005', from: [LANE_X, 8], psi: -Math.PI / 2, kn: 2.6, dodge: 4, over: 25, run: 70 },
+    },
+    steps: [
+      {
+        text: (a) => `Die Yacht voraus kommt näher. Weich nach Steuerbord aus (${rudderTo(a, 'Steuerbord')}), deutlich, so dass sie es sieht, und nimm Fahrt weg (unter 2 kn). Ihr begegnet euch Backbord an Backbord.`,
+        check: (a) => !!a.traffic && a.traffic.passed !== 0,
+      },
+      { text: () => 'Vorbei. Zurück auf die Mitte der Gasse und weiter nach Norden.', check: (a) => !!a.traffic && a.traffic.passed === 1 && a.sim.y > -10 },
+    ],
+    fail: (a) => {
+      const t = a.traffic;
+      if (!t) return null;
+      if (t.minDist < (a.p.beam + t.boat.hull.beam) / 2 + 1.5) return 'Viel zu nah – fast zusammengestoßen. Früher und deutlicher nach Steuerbord ausweichen.';
+      if (t.passed === -1) return 'Steuerbord an Steuerbord vorbei – im engen Fahrwasser hält man sich rechts. Neu starten.';
+      return null;
+    },
+    outro: 'Früh, deutlich, nach Steuerbord: So sieht der andere sofort, was du vorhast. Wird es zu eng, aufstoppen – ein stehendes Boot ist berechenbar.',
+  },
+  {
     id: 'muring',
     title: 'Muring: rückwärts an die Pier',
     tag: 'Besondere Lagen',
@@ -698,7 +731,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       {
         text: (a) => `Rückwärts in das grüne Feld, das Heck bis knapp 1 m vor die Pier. Achteraus mit genug Fahrt fürs Ruder (≈ 1 kn), kurz vor der Pier mit Gas voraus aufstoppen. ${a.steering === 'pinne' ? 'Pinne zeigt dahin, wohin das Heck nicht gehen soll.' : 'Rad nach Stb → Heck nach Stb.'}`,
-        check: (a) => sternGap(a) < 1.3 && a.sog < 0.3 * KN,
+        check: (a) => sternGap(a) < 1.3 && a.sog < 0.3 * KN && Math.abs(wrap(a.sim.psi + Math.PI / 2)) < rad(25),
         hold: 1,
       },
       { text: () => 'Achterleinen Bb und Stb an Land: Die Crew steigt übers Heck über.', check: (a) => fast(a, 'achter-bb') && fast(a, 'achter-stb') },

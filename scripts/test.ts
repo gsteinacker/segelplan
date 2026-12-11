@@ -1,4 +1,4 @@
-// Alle Selbsttests in Node (ohne Browser): Physik und Fahrkern je Revier. Jeder Teil läuft in einem eigenen Prozess,
+// Alle Selbsttests in Node (ohne Browser): Physik, Hafenkino und Fahrkern je Revier. Jeder Teil läuft in einem eigenen Prozess,
 // weil das Revier beim Import feststeht. Aufruf: `npm test`. Die Browser-Tests laufen getrennt: `npm run test:e2e`.
 
 import { spawnSync } from 'node:child_process';
@@ -11,6 +11,7 @@ const { REVIERE } = await import('../src/karte/reviere');
 
 const parts: [string, string[]][] = [
   ['Physik', ['scripts/test-physics.ts']],
+  ['Hafenkino', ['scripts/test-hafen.ts']],
   ...REVIERE.map((r): [string, string[]] => [`Fahrkern ${r.name}`, ['scripts/test-fahrt.ts', r.id]]),
 ];
 const failed: string[] = [];
