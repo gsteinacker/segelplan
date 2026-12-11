@@ -211,6 +211,33 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
+  /** Bücherschapp: mehrere Bücher gleichzeitig, Klick holt nach vorn, × schließt eines, Esc alle */
+  async buecher() {
+    const { page, errors } = await open({});
+    const books = () => page.evaluate(() => [...document.querySelectorAll('.book-win')].map((b) => (b as HTMLElement).dataset.book));
+    await page.keyboard.press('s');
+    const spine = (t: string) => page.evaluate((t) => ([...document.querySelectorAll('.shelf .spine')].find((s) => s.textContent?.includes(t)) as HTMLElement).click(), t);
+    await spine('Leuchtfeuerverzeichnis');
+    ok(await page.evaluate(() => !document.querySelector('.shelf')!.hasAttribute('hidden')), 'Schapp bleibt offen');
+    await spine('Karte 1');
+    await spine('Ablenkungstabelle');
+    ok((await books()).join() === 'feuer,int1,abl', `drei Bücher offen, das letzte oben (${await books()})`);
+    await page.evaluate(() => document.querySelector('.book-win[data-book=feuer]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    ok((await books()).at(-1) === 'feuer', `Klick holt das Leuchtfeuerverzeichnis nach vorn (${await books()})`);
+    await spine('Karte 1');
+    ok((await books()).join() === 'abl,feuer,int1', `offenes Buch noch einmal gewählt: nach vorn, nicht doppelt (${await books()})`);
+    await page.evaluate(() => (document.querySelector('.book-win[data-book=abl] .book-close') as HTMLElement).click());
+    ok((await books()).join() === 'feuer,int1', '× schließt nur dieses Buch');
+    await page.keyboard.press('l');
+    ok(!(await books()).includes('feuer'), 'L schließt das offene Leuchtfeuerverzeichnis');
+    await page.keyboard.press('l');
+    ok((await books()).at(-1) === 'feuer', 'L öffnet es wieder oben');
+    await page.keyboard.press('Escape');
+    ok((await books()).length === 0, 'Esc schließt alle Bücher');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
+
   /** Szenario im Übungsmodus: richtiger Plan geht durch, typische Fehler werden benannt, Folgefehler der ETA zählen nicht doppelt */
   async planpruefung() {
     const { page, errors } = await open({ seed: 3 });

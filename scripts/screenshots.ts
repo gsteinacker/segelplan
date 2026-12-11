@@ -1,6 +1,7 @@
 // Bilder für die Kacheln der Segelschule (segelschule/bilder/*.webp) neu aufnehmen: `npx tsx scripts/screenshots.ts`.
 // Startet Vite selbst und nimmt Segelplan, Hafenkino und Kartentisch mit Chrome auf (CHROME_PATH wie bei den
 // Browser-Tests). Das Bild der Auguste (auguste.jpg) stammt von der Webseite und wird hier nicht erzeugt.
+// Nur einzelne Bilder: Namen als Argumente, z. B. `npm run screenshots -- kartentisch`.
 
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -13,10 +14,11 @@ const CHROME = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Cont
 if (!CHROME) { console.error('Kein Chrome gefunden – CHROME_PATH setzen.'); process.exit(1); }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const SHOTS: { name: string; path: string; wait: number; prepare?: string }[] = [
+const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: number; klicks: number } }[] = [
   { name: 'segelplan', path: 'segelplan/?boot=auguste', wait: 6000 },
   { name: 'hafenkino', path: 'hafenkino/?boot=auguste', wait: 4000 },
-  { name: 'kartentisch', path: 'kartentisch/?karte=suedsee', wait: 2500 },
+  // etwas hineingezoomt, damit Namen und Seezeichen auf der Kachel lesbar sind
+  { name: 'kartentisch', path: 'kartentisch/?karte=suedsee', wait: 2500, zoom: { x: 640, y: 430, klicks: 3 } },
 ];
 
 mkdirSync(OUT, { recursive: true });
@@ -25,7 +27,7 @@ await server.listen();
 const base = server.resolvedUrls!.local[0];
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
-  for (const s of SHOTS) {
+  for (const s of SHOTS.filter((s) => process.argv.length <= 2 || process.argv.slice(2).includes(s.name))) {
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 800 });
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
@@ -33,6 +35,11 @@ try {
     // Startfenster schließen (wie ein Klick auf „Los“)
     await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button')?.click(); });
     await sleep(s.wait);
+    if (s.zoom) {
+      await page.mouse.move(s.zoom.x, s.zoom.y);
+      for (let i = 0; i < s.zoom.klicks; i++) { await page.mouse.wheel({ deltaY: -100 }); await sleep(300); }
+      await sleep(1500);
+    }
     await page.screenshot({ path: join(OUT, `${s.name}.webp`) as `${string}.webp`, type: 'webp', quality: 78 });
     console.log(`${s.name}.webp`);
     await page.close();

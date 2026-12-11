@@ -77,10 +77,10 @@
 #status .muted { color: var(--muted); }
 
 /* Leuchtfeuerverzeichnis als aufgeschlagenes Heft */
-#book { position: absolute; top: 64px; right: 12px; bottom: 12px; width: min(560px, 46vw); z-index: 3; overflow: auto;
+.book-win { position: absolute; top: 64px; right: 12px; bottom: 12px; width: min(560px, 46vw); z-index: 3; overflow: auto;
   background: #fbf8ef; color: #1b1b1b; border-radius: 4px; box-shadow: 0 12px 40px rgba(0,0,0,0.55), inset 14px 0 18px -14px rgba(0,0,0,0.35);
   font-family: 'Times New Roman', Times, Georgia, serif; padding: 18px 20px 22px 26px; }
-#book[hidden] { display: none; }
+.book-win[hidden] { display: none; }
 .book-close { position: sticky; top: 0; float: right; margin: -8px -8px 0 0; border: 0; background: transparent; font-size: 22px; cursor: pointer; color: #555; }
 .book-head { border-bottom: 2px solid #1b1b1b; padding-bottom: 6px; margin-bottom: 8px; }
 .book-title { font-size: 20px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -177,7 +177,7 @@ body.fenster-zieht, body.fenster-zieht * { user-select: none !important; -webkit
 .dev-table td.dv { border-right: 1px solid #1b1b1b; }
 .dev-table tr td:last-child { border-right: 0; }
 .dev-foot { font-size: 12.5px; font-style: italic; max-width: 440px; line-height: 1.45; }
-#book.left { right: auto; left: 12px; }
+.book-win.left { right: auto; left: 12px; }
 /* Bücherschapp */
 .shelf { position: absolute; top: 64px; left: 50%; transform: translateX(-10%); z-index: 6; padding: 10px 14px 0;
   background: linear-gradient(#5a3a22, #3e2716); border-radius: 6px; box-shadow: 0 12px 30px rgba(0,0,0,0.55), inset 0 -10px 0 #2a1a0e; }
@@ -196,7 +196,7 @@ body.fenster-zieht, body.fenster-zieht * { user-select: none !important; -webkit
 
 @media (max-width: 900px) {
   .karte .tb-tools .chip { padding: 4px 6px; font-size: 11px; }
-  #book { width: auto; left: 12px; }
+  .book-win { width: auto; left: 12px; }
 }
 @media (max-width: 700px) {
   .karte #topbar { overflow-x: auto; scrollbar-width: none; }

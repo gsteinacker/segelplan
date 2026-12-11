@@ -2,7 +2,7 @@
 // (Aufgaben, Szenario, Willkommen …) ohne eigene Verdrahtung greifen. Verschoben wird über die
 // CSS-Eigenschaft `translate`, so bleibt ein vorhandenes `transform` (Zentrierung) unberührt.
 
-const FENSTER = '.measure-panel, .lesson-panel, #book, .pano, .kp, .sz-sketch, .welcome, .demo-bar, .shelf, #hint, #small-notice';
+const FENSTER = '.measure-panel, .lesson-panel, .book-win, .pano, .kp, .sz-sketch, .welcome, .demo-bar, .shelf, #hint, #small-notice';
 const GRIFF = '.m-title, .book-head, .pano-head, .kp-head, .demo-head, .shelf-title';
 const BEDIENT = 'button, input, select, textarea, a, label, [contenteditable]';
 

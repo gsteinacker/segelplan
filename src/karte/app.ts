@@ -263,7 +263,8 @@ function scheduleReadouts() {
 
 // ── Leuchtfeuerverzeichnis ─────────────────────────────────────────────
 const entries = lightEntries(data);
-const bookPanel = document.getElementById('book')!;
+// Bücher liegen in eigenen Fenstern, mehrere gleichzeitig; sie werden vor dieser Marke eingehängt (Stapelung im Dokument)
+const bookAnchor = document.getElementById('book')!;
 const book = lightBook(data, entries, (e) => showLight(e.mark, true));
 // Kennung abspielen: kleines Nachtbild, nur das Feuer im Takt
 const player = new KennungPlayer();
@@ -272,7 +273,7 @@ const int1 = int1Book((l, label, text) => { player.play(l, label, text); placePl
 player.onExplain = (key) => { setBook(true, 'int1'); int1.showChar(key); placePlayer(); };
 /** Film in die freie Kartenfläche neben dem Buch setzen */
 function placePlayer() {
-  const r = bookPanel.hidden ? null : bookPanel.getBoundingClientRect();
+  const r = frontBook()?.getBoundingClientRect() ?? null;
   let a = 0, b = innerWidth;
   if (r && r.width) { if (r.left > innerWidth / 2) b = r.left; else a = r.right; }
   player.root.style.left = `${(a + b) / 2}px`;
@@ -299,22 +300,47 @@ const BOOKS: { id: string; title: string; sub: string; colour: string; root: () 
   ] : []),
 ];
 function lazy(f: () => HTMLElement) { let r: HTMLElement | null = null; return () => (r ??= f()); }
-const bookPage = el('div', { class: 'book-page' });
-const bookClose = el('button', { type: 'button', class: 'book-close', title: 'Zurück in den Bücherschapp (Esc)' }, '×');
-bookClose.addEventListener('click', () => setBook(false));
-bookPanel.append(bookClose, bookPage);
-let bookOpen: string | null = null;
-function setBook(open: boolean, id = 'feuer') {
-  bookOpen = open ? id : null;
-  bookPanel.hidden = !open;
-  if (open) { bookPage.replaceChildren(BOOKS.find((b) => b.id === id)!.root()); bookPanel.scrollTop = 0; setShelf(false); }
-  // liegt das Aufgabenfeld rechts, kommt das Buch nach links
-  bookPanel.classList.toggle('left', !lessons.panel.hidden || !toern.panel.hidden || !szenario.panel.hidden);
+const bookWins = new Map<string, HTMLElement>();
+/** zuletzt geöffnetes bzw. angeklicktes Buch (liegt oben) */
+function frontBook(): HTMLElement | null { return [...bookWins.values()].at(-1) ?? null; }
+function bookToFront(id: string) {
+  const w = bookWins.get(id)!;
+  bookWins.delete(id); bookWins.set(id, w);
+  if (w.nextElementSibling === bookAnchor) return;
+  const top = w.scrollTop;   // Umhängen im Dokument setzt die Rollposition zurück
+  bookAnchor.before(w);
+  w.scrollTop = top;
+}
+/** Buch öffnen (oder nach vorn holen); `setBook(false)` schließt alle, `setBook(false, id)` eines */
+function setBook(open: boolean, id?: string) {
+  if (!open) { for (const k of id ? [id] : [...bookWins.keys()]) { bookWins.get(k)?.remove(); bookWins.delete(k); } return; }
+  id ??= 'feuer';
+  const had = bookWins.has(id);
+  if (!had) {
+    const close = el('button', { type: 'button', class: 'book-close', title: 'Buch schließen (Esc schließt alle)' }, '×');
+    close.addEventListener('click', () => setBook(false, id));
+    const w = el('aside', { class: 'book-win paper' }, close, el('div', { class: 'book-page' }, BOOKS.find((b) => b.id === id)!.root()));
+    w.dataset.book = id;
+    // neue Bücher versetzt auf den Stapel, damit die Kopfzeilen der anderen sichtbar bleiben
+    const n = bookWins.size, links = !lessons.panel.hidden || !toern.panel.hidden || !szenario.panel.hidden;
+    if (n) { w.style.translate = `${(links ? 28 : -28) * (n % 6)}px 0px`; w.style.top = `${64 + 28 * (n % 6)}px`; }
+    w.addEventListener('pointerdown', () => bookToFront(id), true);
+    bookWins.set(id, w);
+  }
+  bookToFront(id);
+  if (!had) bookWins.get(id)!.scrollTop = 0;
+  // liegt das Aufgabenfeld rechts, kommen die Bücher nach links
+  placeBooks();
+}
+function placeBooks() {
+  const left = !lessons.panel.hidden || !toern.panel.hidden || !szenario.panel.hidden;
+  for (const w of bookWins.values()) w.classList.toggle('left', left);
 }
 const shelf = el('div', { class: 'shelf' }, el('div', { class: 'shelf-title' }, 'Bücherschapp'),
   el('div', { class: 'shelf-row' }, ...BOOKS.map((b) => {
     const spine = el('button', { type: 'button', class: 'spine', title: `${b.title} – ${b.sub}` }, el('span', {}, b.title), el('small', {}, b.sub));
     spine.style.setProperty('--spine', b.colour);
+    // der Schapp bleibt offen – so lassen sich mehrere Bücher nacheinander herausnehmen
     spine.addEventListener('click', () => setBook(true, b.id));
     return spine;
   })));
@@ -445,7 +471,7 @@ function setSzenario(v: boolean) {
   szenarioToggle.set(v);
   szenario.panel.hidden = !v;
   if (v) szenario.start(); else { cancelPick(); szenario.hide(); if (demo.isRunning) demo.stop(); }
-  bookPanel.classList.toggle('left', v);
+  placeBooks();
 }
 function setToern(v: boolean) {
   if (v) plan.close();
@@ -456,7 +482,7 @@ function setToern(v: boolean) {
   if (v) toern.start(); else toern.hide();
   dayNightBox.hidden = !v;
   syncToern();
-  bookPanel.classList.toggle('left', v);
+  placeBooks();
 }
 function setLessons(v: boolean) {
   if (v) plan.close();
@@ -465,7 +491,7 @@ function setLessons(v: boolean) {
   lessonToggle.set(v);
   lessons.panel.hidden = !v;
   if (v) lessons.start(); else lessons.hide();
-  bookPanel.classList.toggle('left', v);
+  placeBooks();
 }
 /** Start und Ziel einer Aufgabe ins Bild holen (rechts liegt das Aufgabenfeld) */
 function focusOn(pts: [number, number][]) {
@@ -641,7 +667,7 @@ window.addEventListener('keydown', (e) => {
     if (k === '0') { plan.fit(); e.preventDefault(); return; }
     if (k === '+' || k === '=') { plan.zoomAt(innerWidth / 2, innerHeight / 2, 1.3); e.preventDefault(); return; }
     if (k === '-') { plan.zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3); e.preventDefault(); return; }
-    if (k === 'escape' && bookPanel.hidden && shelf.hidden && player.root.hidden) { plan.close(); e.preventDefault(); return; }
+    if (k === 'escape' && !bookWins.size && shelf.hidden && player.root.hidden) { plan.close(); e.preventDefault(); return; }
   }
   if (k === 'h' || k === 'k') setMode('hand');
   else if (k === 'b') setMode('bleistift');
@@ -659,7 +685,7 @@ window.addEventListener('keydown', (e) => {
   else if ((k === 'g' || k === 'p') && szenario.panel.hidden !== true) szenario.optic(k === 'g' ? 'binos' : 'compass');
   else if (k === 'c') { if (toern.panel.hidden !== true) { toern.cockpit(!toern.cockpitOpen); syncToern(); } }
   else if (k === 'g' || k === 'p') { if (toern.panel.hidden !== true) { const kind = k === 'g' ? 'binos' : 'compass'; toern.optic(kind, !(kind === 'binos' ? toern.pano.binosOn : toern.pano.compassOn)); syncToern(); } }
-  else if (k === 'l') setBook(bookOpen !== 'feuer');
+  else if (k === 'l') setBook(!bookWins.has('feuer'), 'feuer');
   else if (k === 's') setShelf(shelf.hidden === true);
   else if (k === '0') fit();
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
