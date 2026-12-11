@@ -14,7 +14,7 @@ import {
   fmtKn, holdAgainst, overGround, parseKn, type Current,
 } from './course';
 import { zaehle } from '../ui/zaehler';
-import { SCHEINE, scheineVon, type Schein } from './scheine';
+import { HINWEIS_JE_AUFGABE, SCHEINE, scheineVon, scheinInfo, type Schein } from './scheine';
 
 type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
@@ -1307,7 +1307,7 @@ export class Lessons {
   private fillSelect() {
     this.fillScheine();
     const badges = (id: string) => el('span', { class: 'l-badges' }, ...scheineVon(id).map((x) => { const d = SCHEINE.find((y) => y.id === x)!; return el('span', { class: `l-badge${x === this.schein ? ' on' : ''}`, title: d.name }, d.kurz); }));
-    this.badgeRow.replaceChildren(...(this.L ? [el('span', { class: 'l-badges-lbl' }, 'Prüfungsstoff:'), badges(this.L.id)] : []));
+    this.badgeRow.replaceChildren(...(this.L ? [el('span', { class: 'l-badges-lbl' }, 'Prüfungsstoff:'), badges(this.L.id), ...(HINWEIS_JE_AUFGABE[this.L.id] ? [el('span', { class: 'l-badges-note' }, HINWEIS_JE_AUFGABE[this.L.id])] : [])] : []));
     const groups = new Map<string, HTMLOptGroupElement>();
     LESSONS.forEach((l, i) => {
       const g = GROUPS.find(([, ids]) => ids.includes(l.id))?.[0] ?? 'Weitere';
@@ -1325,7 +1325,7 @@ export class Lessons {
     this.pickList.replaceChildren(...[...groups.entries()].flatMap(([g, og]) => {
       const opts = [...og.children].filter((o) => { const l = LESSONS.find((x) => x.id === (o as HTMLOptionElement).value)!; return this.passt(l) || l === this.L; });
       return opts.length ? [el('div', { class: 'l-pickgroup' }, g), ...opts.map((o) => {
-        const opt = o as HTMLOptionElement, b = el('button', { type: 'button', class: `l-pickitem${opt.selected ? ' current' : ''}`, role: 'option', 'aria-selected': String(opt.selected), 'data-id': opt.value }, el('span', {}, opt.textContent ?? ''), badges(opt.value));
+        const opt = o as HTMLOptionElement, b = el('button', { type: 'button', class: `l-pickitem${opt.selected ? ' current' : ''}`, role: 'option', 'aria-selected': String(opt.selected), 'data-id': opt.value }, el('span', {}, opt.textContent ?? ''), el('span', { class: 'l-info', title: scheinInfo(opt.value), 'aria-label': scheinInfo(opt.value), 'data-scheine': scheineVon(opt.value).map((x) => SCHEINE.find((y) => y.id === x)!.kurz).join(',') }, 'i'));
         b.addEventListener('click', () => { this.togglePick(false); if (opt.value !== this.L?.id) { this.lessonSel.value = opt.value; this.lessonSel.dispatchEvent(new Event('change')); } this.pickBtn.focus({ preventScroll: true }); });
         return b;
       })] : [];

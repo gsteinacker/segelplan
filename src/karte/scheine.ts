@@ -35,3 +35,27 @@ export const SCHEINE_JE_AUFGABE: Record<string, Schein[]> = {
 };
 
 export function scheineVon(id: string): Schein[] { return SCHEINE_JE_AUFGABE[id] ?? []; }
+
+/** kurze Erklärung, wo die Zuordnung nicht offensichtlich ist */
+export const HINWEIS_JE_AUFGABE: Record<string, string> = {
+  kurs: 'Grundaufgabe aller Kartenprüfungen.',
+  wind: 'Im SBF wird ohne Wind und Strom gerechnet.',
+  alles: 'Volle Beschickungskette wie in der SKS-Kartenaufgabe.',
+  strom: 'Im SBF ausdrücklich ohne Strom; ab SKS Stromdreieck.',
+  vorhalten: 'Im SBF ausdrücklich ohne Strom; ab SKS Stromdreieck.',
+  stromweg: 'Im SBF ausdrücklich ohne Strom.',
+  stromalles: 'Wie die SKS-Kartenaufgabe: Wind und Strom zusammen.',
+  koppeln: 'Koppelort ist auch im SBF gefragt – dort ohne Strom.',
+  versegelung: 'Im SKS und SSS gefragt; bei der RYA erst ab Coastal Skipper (Running Fix).',
+  deckpeilung: 'Ablenkung prüfen gehört zur SKS-Kartenaufgabe; die RYA übt Deckpeilungen (Transits) in der Pilotage.',
+  'gz-zeit': 'SKS: HW und NW mit Gezeitentafeln; SSS und RYA mit Admiralty-Tafeln.',
+  'gz-hoehe': 'Der SKS rechnet keine Höhe der Gezeit – erst SSS und RYA.',
+  'gz-barre': 'Der SKS rechnet keine Höhe der Gezeit – erst SSS und RYA.',
+  'gz-strom': 'SKS: Gezeitenstromatlas bezogen auf HW Helgoland.',
+};
+
+/** Text für das (i) an einer Aufgabe */
+export function scheinInfo(id: string): string {
+  const namen = scheineVon(id).map((s) => SCHEINE.find((x) => x.id === s)!.name);
+  return `Prüfungsstoff: ${namen.join(', ')}.${HINWEIS_JE_AUFGABE[id] ? ` ${HINWEIS_JE_AUFGABE[id]}` : ''}`;
+}

@@ -216,7 +216,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     for (const revier of ['suedsee', 'deutsche-bucht']) {
       const { page, errors } = await open({ revier });
       await page.keyboard.press('u');
-      const items = () => page.evaluate(() => [...document.querySelectorAll('.l-picklist .l-pickitem')].map((b) => ({ id: (b as HTMLElement).dataset.id!, k: [...b.querySelectorAll('.l-badge')].map((x) => x.textContent) })));
+      const items = () => page.evaluate(() => [...document.querySelectorAll('.l-picklist .l-pickitem')].map((b) => ({ id: (b as HTMLElement).dataset.id!, k: ((b.querySelector('.l-info') as HTMLElement)?.dataset.scheine ?? '').split(',').filter(Boolean) })));
       const alle = await items();
       ok(alle.length > 10 && alle.every((i) => i.k.length > 0), `${revier}: alle ${alle.length} Aufgaben mit Kürzel (ohne: ${alle.filter((i) => !i.k.length).map((i) => i.id).join(', ') || '–'})`);
       const chip = (t: string) => page.evaluate((t) => ([...document.querySelectorAll('.l-schein')].find((b) => b.textContent === t) as HTMLElement).click(), t);
