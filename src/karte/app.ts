@@ -16,6 +16,7 @@ import { siteNav } from '../ui/siteNav';
 import { differencesBook, streamAtlasBook, streamTableBook, tideCalendarBook, tideCurveBook, tideSchemaBook } from './gezeitenbuch';
 import { karte, revier, REVIERE, wechsleRevier } from './reviere';
 import { LINKS } from '../ui/links';
+import { ansteuerungBook } from './ansteuerungbuch';
 import { zaehle } from '../ui/zaehler';
 
 // Kartentisch, Stufe 0: eine Seekarte auf dem Tisch, Kursdreieck, Stechzirkel, Bleistift und
@@ -292,6 +293,7 @@ const BOOKS: { id: string; title: string; sub: string; colour: string; root: () 
   { id: 'int1', title: 'Karte 1 (INT 1)', sub: 'Zeichen und Abkürzungen', colour: '#35602e', root: () => int1.root },
   { id: 'abl', title: 'Ablenkungstabelle', sub: 'Übungsboot', colour: '#7a2e1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= deviationBook()); })() },
   { id: 'schema', title: 'Beschickung', sub: 'Spickzettel', colour: '#5a4a1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= schemaBook()); })() },
+  { id: 'ansteuerung', title: 'Ansteuerung nach Sicht', sub: 'Spickzettel', colour: '#2a5a4a', root: (() => { let r: HTMLElement | null = null; return () => (r ??= ansteuerungBook()); })() },
   ...(revier.gezeiten ? [
     { id: 'tiden', title: 'Gezeitenkalender', sub: 'Helgoland', colour: '#1f4f5a', root: lazy(tideCalendarBook) },
     { id: 'unterschiede', title: 'Gezeitenunterschiede', sub: 'Anschlussorte', colour: '#2f5a3a', root: lazy(differencesBook) },

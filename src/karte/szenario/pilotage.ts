@@ -115,3 +115,75 @@ export function checkPilot(P: Projection, wps: V[], legs: PilotLeg[], marks: Pil
 
 export const legBack = (P: Projection, a: V, b: V, M: PilotMark) => Math.abs(adiff(brg(P, a, M.p), brg(P, a, b) + 180)) < Math.abs(adiff(brg(P, a, M.p), brg(P, a, b)));
 export { brg as pilotBrg, nm as pilotNm, norm };
+
+/** Ein gültiger Plan für Beispiel und Vorführung entlang der Route der Wegsuche: Wegpunkte auf der Route, jede
+ *  Strecke frei von Flachs und mit einer Leitmarke in Verlängerung (voraus oder achteraus), je Wegpunkt eine
+ *  Abbiegemarke querab. null, wenn keiner gefunden wird. */
+export function autoPlan(P: Projection, marks: PilotMark[], route: V[], frei: (a: V, b: V) => boolean, dbg?: string[]): { wps: V[]; legs: PilotLeg[] } | null {
+  const fmt = (b: number) => String(Math.round(norm(b)) % 360).padStart(3, '0');
+  const ok = marks.map((m, k) => ({ m, k })).filter((x) => x.m.name);
+  const abFor = (wp: V, c: number) => {
+    let best = -1, sc = 1e9;
+    for (const { m, k } of ok) { const d = nm(P, wp, m.p), x = Math.abs(adiff(brg(P, wp, m.p), c)), cut = Math.min(x, 180 - x); if (d < 0.2 || d > 3 || cut < 45) continue; const v = Math.abs(cut - 90) / 30 + d; if (v < sc) { sc = v; best = k; } }
+    return best;
+  };
+  /** Leitmarke für die Strecke a → b: höchstens 2,5° neben der Verlängerung (voraus) bzw. der Gegenrichtung (achteraus) */
+  const leit = (a: V, b: V): number => {
+    const c = brg(P, a, b), L = nm(P, a, b);
+    let best = -1, bd = 1e9;
+    for (const { m, k } of ok) {
+      const t = brg(P, a, m.p), d = nm(P, a, m.p);
+      const fwd = Math.abs(adiff(t, c)) <= 2.5 && d > L + 0.1 && d < L + 6, back = Math.abs(adiff(t, c + 180)) <= 2.5 && d > 0.1 && d < 5;
+      if ((fwd || back) && d < bd) { bd = d; best = k; }
+    }
+    return best;
+  };
+  // Kandidaten für Wegpunkte: Punkte der Route alle 0,1 sm und je 0,1 sm seitlich daneben (mehr Linien zu Marken)
+  const base = samples(P, route).filter((q, k, a) => k === 0 || nm(P, a[k - 1], q) > 0.01);
+  const pts: V[] = [], idx: number[] = [];
+  base.forEach((q, k) => {
+    const nx = base[Math.min(base.length - 1, k + 1)], pv = base[Math.max(0, k - 1)], c = brg(P, pv, nx), mm = P.mmPerNm(q[1]);
+    for (const o of k === 0 || k === base.length - 1 ? [0] : [-0.1, 0, 0.1]) {
+      const r = ((c + 90) * Math.PI) / 180, p: V = [q[0] + Math.sin(r) * o * mm, q[1] - Math.cos(r) * o * mm];
+      if (o && !frei(q, p)) continue;
+      pts.push(p); idx.push(k);
+    }
+  });
+  // Suche vom Ziel her: welche Punkte erreichen das Ziel? Je Punkt die weiteste Strecke nach vorn
+  const n = pts.length, next: ({ j: number; leg: PilotLeg } | null)[] = new Array(n).fill(null), reach = new Array(n).fill(false);
+  reach[n - 1] = true;
+  for (let i = n - 2; i >= 0; i--) {
+    for (let j = n - 1; j > i; j--) {
+      if (!reach[j] || idx[j] <= idx[i]) continue;
+      const d = nm(P, pts[i], pts[j]);
+      if (d < 0.25 || d > 6 || !frei(pts[i], pts[j])) continue;
+      const lm = leit(pts[i], pts[j]);
+      if (lm < 0) continue;
+      const last = j === n - 1, ab = last ? -1 : abFor(pts[j], brg(P, pts[i], pts[j]));
+      if (!last && ab < 0) continue;
+      next[i] = { j, leg: { mark: lm, rwp: fmt(brg(P, pts[i], marks[lm].p)), ab, abRwp: ab >= 0 ? fmt(brg(P, pts[j], marks[ab].p)) : '' } };
+      reach[i] = true; break;
+    }
+  }
+  if (!reach[0]) { dbg?.push(`kein Plan: erreichbar ab ${idx[reach.findIndex(Boolean)]} von ${base.length}`); return null; }
+  const wps: V[] = [pts[0]], legs: PilotLeg[] = [];
+  for (let i = 0; i < n - 1;) { const x = next[i]!; legs.push(x.leg); wps.push(pts[x.j]); i = x.j; }
+  return { wps, legs };
+}
+
+/** Gefahrenpeilung für eine Untiefe, die die geplante Strecke frei lässt (für Beispiel und Vorführung) */
+export function autoClearing(P: Projection, marks: PilotMark[], wps: V[], g: Gefahr): Clearing | null {
+  const pts = samples(P, wps);
+  let best = null as { c: Clearing; m: number } | null;
+  marks.forEach((M, k) => {
+    if (!M.name) return;
+    const d = nm(P, g.p, M.p);
+    if (d < 0.3 || d > 5) return;
+    const sg = brg(P, g.p, M.p), rel = pts.map((q) => adiff(brg(P, q, M.p), sg));
+    const lo = Math.max(...rel), hi = Math.min(...rel);
+    // alle Punkte der Strecke auf einer Seite, mit Abstand zur Grenze
+    if (lo < -2) { const c: Clearing = { mark: k, side: 'max', rwp: String(Math.round(norm(sg + lo / 2)) % 360).padStart(3, '0') }; if (!best || -lo > best.m) best = { c, m: -lo }; }
+    else if (hi > 2) { const c: Clearing = { mark: k, side: 'min', rwp: String(Math.round(norm(sg + hi / 2)) % 360).padStart(3, '0') }; if (!best || hi > best.m) best = { c, m: hi }; }
+  });
+  return best?.c ?? null;
+}

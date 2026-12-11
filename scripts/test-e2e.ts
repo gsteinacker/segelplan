@@ -413,59 +413,52 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
-  /** Pilotage: Leitmarke und Abbiegepeilung werden geprüft; ein Plan wird bis zur Nachbesprechung gefahren */
-  async pilotage() {
-    for (const [revier, id] of [['suedsee', 'pilot-marstal-rudkoebing'], ['ostfriesland', 'pilot-dovetief-norderney']]) {
+  /** Ansteuerung nach Sicht: Beispiel mit vorgemachter Strecke, Marke per Mausklick, Prüfung, Vorführung bis zum Ziel */
+  async ansteuerung() {
+    for (const [revier, id, frei] of [['suedsee', 'as-beispiel-suedsee', 'pilot-marstal-rudkoebing'], ['ostfriesland', 'as-beispiel-watt', 'pilot-nessmersiel-norddeich']]) {
       const { page, errors } = await open({ revier, seed: 7 });
-      const r = await page.evaluate(async (id) => {
-        const S = (window as any).karte.szenario, P = S.panel, out: string[] = [];
+      const start = (vid: string) => page.evaluate((vid) => {
+        const S = (window as any).karte.szenario, P = S.panel;
         if (P.hidden) [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
         S.demo.reset();
-        P.querySelectorAll('select.sz-select')[1].value = id; P.querySelectorAll('select.sz-select')[1].dispatchEvent(new Event('change'));
-        P.querySelectorAll('select.sz-select')[0].value = 'ernst'; P.querySelectorAll('select.sz-select')[0].dispatchEvent(new Event('change'));
+        const sel = P.querySelectorAll('select.sz-select');
+        sel[1].value = vid; sel[1].dispatchEvent(new Event('change'));
+        P.querySelectorAll('select.sz-select')[0].value = 'uebung'; P.querySelectorAll('select.sz-select')[0].dispatchEvent(new Event('change'));
         ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim() === 'Beginnen') as HTMLButtonElement).click();
-        const C = await import('/src/karte/chart.ts' as any), Pi = await import('/src/karte/szenario/pilotage.ts' as any);
-        const proj = S.demo.chart().proj, T = S.demo.state().T;
-        if (!S.pMarks.length) out.push('keine Marken für Leitlinien');
-        // Plan: zwei Strecken über den mittleren Routenpunkt; Leitmarke: die Marke am besten in Verlängerung (voraus oder achteraus)
-        const mid = T.route[Math.floor(T.route.length / 2)];
-        S.demo.route([T.from.p, mid, T.to.p]);
-        const brg = (a: any, b: any) => C.rhumb(proj, a[0], a[1], b[0], b[1]).course, ad = (x: number) => Math.abs(((x % 360) + 540) % 360 - 180);
-        S.legs.forEach((L: any, i: number) => {
-          const a = S.wps[i], b = S.wps[i + 1], c = brg(a, b);
-          let best = -1, bd = 1e9;
-          S.pMarks.forEach((M: any, k: number) => { const d = Math.min(ad(brg(a, M.p) - c), ad(brg(a, M.p) - c - 180)); if (d < bd) { bd = d; best = k; } });
-          L.pilot.mark = best; L.pilot.rwp = String(Math.round(brg(a, S.pMarks[best].p)) % 360).padStart(3, '0');
-          if (i < S.legs.length - 1) {
-            let ab = -1, cut = 0;
-            S.pMarks.forEach((M: any, k: number) => { const x = ad(brg(b, M.p) - c); const q = Math.min(x, 180 - x); if (q > cut && C.rhumb(proj, b[0], b[1], M.p[0], M.p[1]).nm < 3) { cut = q; ab = k; } });
-            L.pilot.ab = ab; L.pilot.abRwp = String(Math.round(brg(b, S.pMarks[ab].p)) % 360).padStart(3, '0');
-          }
-        });
-        // die Prüfung erkennt eine falsche Peilung zur Leitmarke
-        const good = Pi.checkPilot(proj, S.wps, S.legs.map((L: any) => L.pilot), S.pMarks, [], []);
-        const wrong = S.legs.map((L: any) => ({ ...L.pilot, rwp: String((Number(L.pilot.rwp) + 20) % 360) }));
-        const bad = Pi.checkPilot(proj, S.wps, wrong, S.pMarks, [], []);
-        if (!bad.leg.every((x: string[], i: number) => x.length > good.leg[i].length)) out.push('falsche Leitpeilung nicht erkannt');
-        // Passage Plan: Gezeitentor so eintragen, wie es das Modell rechnet – dann meldet die Prüfung dazu nichts
-        const g = S.gezeitentor(), hm = (m: number) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
-        if (g === null) S.pp.frei = true; else if (g !== 'nie') { S.pp.ab = hm(g.ab); S.pp.bis = hm(g.bis); }
-        S.pp.flucht = S.fluchtHaefen()[0]?.name ?? '';
-        const pe: string[] = S.checkPassage();
-        if (pe.some((x) => /Gezeitentor am Ziel (etwa|fehlt)|Uhrzeiten|immer genug Wasser – kein/.test(x))) out.push(`Gezeitentor: ${pe.join('; ')}`);
-        S.handOver(); S.castOff();
-        for (let n = 0; n < 60 && S.demo.state().phase === 'fahrt'; n++) {
-          const A = S.demo.state().task;
-          if (A?.needOrt && !A.ortDone) S.demo.ort(S.demo.state().T.pos);
-          if (A?.needKurs && !A.kursDone) S.demo.kurs(Math.round(brg(S.demo.state().T.pos, T.to.p)));
-          S.demo.weiter();
-        }
-        if (S.demo.state().phase === 'fahrt') S.finish('ende');
-        const txt = P.textContent as string;
-        return { out, phase: S.demo.state().phase, review: /Strecke 1/.test(txt), turns: S.turns.length };
+      }, vid);
+      await start(id);
+      const b = await page.evaluate(async () => {
+        const S = (window as any).karte.szenario, Pi = await import('/src/karte/szenario/pilotage.ts' as any), proj = S.demo.chart().proj;
+        const chk = Pi.checkPilot(proj, S.wps, S.legs.map((L: any) => L.pilot), S.pMarks, S.clearing, []);
+        return { legs: S.legs.length, vorgemacht: [...S.vorgemacht], ersteOk: chk.leg[0].length === 0, closed: S.closed };
+      });
+      ok(b.closed && b.legs >= 2 && b.vorgemacht.includes(0), `${revier}: Beispiel mit ${b.legs} Strecken, die erste vorgemacht`);
+      ok(b.ersteOk, `${revier}: die vorgemachte Strecke besteht die Prüfung`);
+      // Schritt 2, Strecke 2: Marke per Mausklick in die Karte wählen
+      await page.evaluate(() => { const S = (window as any).karte.szenario; S.schritt = 1; S.render(); });
+      const ziel: { k: number; x?: number; y?: number } = await page.evaluate(() => {
+        const S = (window as any).karte.szenario, wp2 = S.wps[2], k = S.pMarks.map((m: any, i: number) => ({ i, d: m.name ? Math.hypot(m.p[0] - wp2[0], m.p[1] - wp2[1]) : 1e9 })).sort((a: any, b: any) => a.d - b.d)[0].i;
+        (document.querySelectorAll('.as-marke')[1] as HTMLButtonElement).click();
+        (window as any).karte.centerOn(S.pMarks[k].p[0], S.pMarks[k].p[1]);
+        return { k };
+      });
+      await new Promise((r) => setTimeout(r, 600));
+      Object.assign(ziel, await page.evaluate((k) => { const M = (window as any).karte.szenario.pMarks[k], w = (window as any).karte.toScreen(M.p[0], M.p[1]); return { x: w[0], y: w[1] }; }, ziel.k));
+      await page.mouse.click(ziel.x!, ziel.y!);
+      const gesetzt = await page.evaluate(() => (window as any).karte.szenario.legs[1].pilot.mark);
+      const info = await page.evaluate(() => ({ msg: (window as any).karte.szenario.msg.textContent, el: (() => { const e = document.elementFromPoint(0, 0); return e?.className; })() }));
+      ok(gesetzt >= 0, `${revier}: Marke per Mausklick gewählt (${gesetzt}; ${ziel.x},${ziel.y}; ${info.msg})`);
+      // Vorführung im schnellen Durchlauf: plant, übergibt, biegt selbst ab, kommt an
+      const v = await page.evaluate(async (id) => {
+        const S = (window as any).karte.szenario, V = (await import('/src/karte/szenario/vorlagen.ts' as any)).VORLAGEN.find((x: any) => x.id === id);
+        await S.vorfuehren(V, 0);
+        return { phase: S.demo.state().phase, over: S.demo.state().T.over, turns: S.turns.map((t: any) => t.auto), legs: S.legs.length, text: S.panel.textContent, log: S.T.entries.map((e: any) => e.text).join(' | ') };
       }, id);
-      ok(!r.out.length, `${revier}: ${r.out.join('; ') || 'Leitpeilung geprüft'}`);
-      ok(r.phase === 'ende' && r.review, `${revier}: Pilotage bis zur Nachbesprechung (${r.phase}, ${r.turns} mal abgebogen)`);
+      ok(v.phase === 'ende', `${revier}: Vorführung bis zur Nachbesprechung (${v.over})`);
+      ok(v.turns.length >= v.legs - 1 && v.turns.every((a: boolean) => !a), `${revier}: an jedem Wegpunkt selbst abgebogen (${v.turns.length} von ${v.legs - 1})${v.turns.length >= v.legs - 1 ? '' : ` – ${v.over}: ${v.log}`}`);
+      // die schwereren Szenarien lassen sich beginnen
+      await start(frei);
+      ok(await page.evaluate(() => (window as any).karte.szenario.demo.state().phase === 'plan'), `${revier}: ${frei} beginnt in der Planung`);
       ok(!errors.length, `${revier}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }

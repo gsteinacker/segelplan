@@ -15,7 +15,9 @@ import { Fahrt, kn1, rint, rnd, seenLight, type Bord, type Diag, type Ende, type
 import { VORLAGEN, type Vorlage } from './vorlagen';
 import { abdriftSkizze, stromSkizze, type Skizze } from './skizze';
 import { zaehle } from '../../ui/zaehler';
-import { checkPilot, clear, findGefahren, legBack, pilotBrg, pilotMarks, pilotNm, samples, type Clearing, type Gefahr, type PilotLeg, type PilotMark } from './pilotage';
+import { autoClearing, autoPlan, checkPilot, clear, findGefahren, legBack, pilotBrg, pilotNm, samples, type Clearing, type Gefahr, type PilotLeg, type PilotMark } from './pilotage';
+import { renderAnsteuerung, SCHRITTE } from './ansteuerung-ui';
+import { beschreibe, markeBei, waehlbar } from '../marken';
 
 export interface SzenarioHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
@@ -140,6 +142,12 @@ export class Szenario {
   private abPrev: number | null = null;
   private turns: { leg: number; t: number; p: V; auto: boolean }[] = [];
   private get pilot() { return !!this.v?.pilotage; }
+  /** Ansteuerung nach Sicht: Schritt der Planung, geprüft?, vorgemachte Strecken (Beispiel; −1−k: Gefahr k) */
+  private schritt = 0;
+  private geprueft = false;
+  private vorgemacht = new Set<number>();
+  /** Vorführung läuft (Pausen zwischen den Schritten, ms) */
+  private vorfuehrung: { pause: number } | null = null;
   /** Passage Plan (RYA, SKS-Fahrtplanung): Fluchthafen und – im Gezeitenrevier – Gezeitentor am Ziel */
   private pp = { flucht: '', ab: '', bis: '', frei: false };
   private head = el('div', { class: 'sz-head' });
@@ -251,7 +259,8 @@ export class Szenario {
     } else {
       const v = mine.find((x) => x.id === this.wahl)!;
       out.push(el('p', { class: 't-howto' }, v.text),
-        el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(v, mod.value as Modus))));
+        el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(v, mod.value as Modus)),
+          ...(v.pilotage ? [this.btn('🎬 Vorführen', 'chip', () => void this.vorfuehren(v), 'Ein ganzer Plan wird Schritt für Schritt vorgeführt und gefahren'), this.btn('? Wie geht das', 'chip', () => this.h.openBook('ansteuerung'))] : [])));
     }
     return out;
   }
@@ -341,10 +350,14 @@ export class Szenario {
     this.clearing = []; this.verletzt = []; this.verletztAktiv.clear(); this.turns = []; this.abPrev = null;
     if (v.pilotage) {
       const P = this.h.proj;
-      this.pMarks = pilotMarks(P, this.h.data.marks, T.route);
+      // Marken: gleicher Index wie in den Kartendaten; wählbar sind Seezeichen, Feuer und Landmarken
+      this.pMarks = this.h.data.marks.map((m) => ({ m, p: [P.x(m.lon), P.y(m.lat)] as V, name: waehlbar(m) ? beschreibe(m, false) : '' }));
       // Gefahr: flacher als Tiefgang (im Watt: fällt mehr als 0,5 m trocken)
-      this.gefahren = findGefahren(P, (q) => this.f.chartDepth(q), T.route, revier.gezeiten ? -0.5 : T.draft, this.pMarks);
-      this.say('Pilotage: Wegpunkte setzen, dann je Strecke eine Leitmarke (voraus oder achteraus) mit ihrer Peilung und die Abbiegemarke mit der Peilung am Wegpunkt. Dazu Gefahrenpeilungen für die Untiefen aus dem Briefing.');
+      this.gefahren = findGefahren(P, (q) => this.f.chartDepth(q), T.route, revier.gezeiten ? -0.5 : T.draft, this.pMarks.filter((x) => x.name));
+      this.clearing = this.gefahren.map(() => ({ mark: -1, side: 'max' as const, rwp: '' }));
+      this.schritt = 0; this.geprueft = false; this.vorgemacht.clear();
+      if (v.beispiel) this.beispiel();
+      this.say('');
     } else
     this.say('Plane die Strecke: Wegpunkte setzen, dann je Strecke Kurs (KüG) und Distanz aus der Karte und den MgK für den Steuermann – das Schema dazu öffnet ✎.');
     this.buildLegTable();
@@ -355,6 +368,11 @@ export class Szenario {
   // ── Planung ──
   private briefing(open: boolean): HTMLElement {
     const T = this.T!, v = this.v!, w = this.planWind!;
+    if (v.pilotage) return el('div', { class: 'as-briefing' },
+      el('p', {}, el('b', {}, `${T.from.harbour} → ${T.to.harbour}`), ` – ${v.beispiel ? 'Beispiel: die erste Strecke ist vorgemacht.' : 'ohne Kompasskurse, nur nach Marken.'}`),
+      el('p', {}, this.gefahren.length ? `Untiefen nahe der Route: ${this.gefahren.map((g) => g.name).join(', ')} – in der Karte rot markiert.` : 'Keine Untiefen dicht an der Route.'),
+      el('details', { class: 'l-intro', ...(open ? {} : {}) }, el('summary', {}, 'Boot, Wetter, Strom'),
+        el('p', {}, `${T.date}, Ablegen ${fmtTime(T.start)} Uhr. Boot: ${T.boat}, Tiefgang ${kn1(T.draft)} m, ${kn1(T.fdw)} kn. Wind ${windName(w.from)} ${w.bft} Bft. Strom etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn.${v.ausweich ? ` Ausweichhafen: ${v.ausweich}.` : ''}`)));
     return el('details', { class: 'l-intro t-briefing', ...(open ? { open: '' } : {}) },
       el('summary', {}, `Briefing: ${T.from.harbour} → ${T.to.harbour}`),
       el('div', { class: 'l-given-text' },
@@ -379,13 +397,7 @@ export class Szenario {
       el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', { title: 'Kurs über Grund aus der Karte (KüG)' }, 'KüG'), el('th', { title: 'Distanz in sm' }, 'Distanz'), el('th', { title: 'Steuerkurs für den Steuermann: mit Strom, Abdrift, Missweisung und Ablenkung beschickt. ✎ öffnet das Beschickungsschema.' }, 'MgK ✎'), el('th', {}, ''))),
       this.legTable);
     const out: HTMLElement[] = [this.briefing(true), wpRow, list];
-    if (this.pilot) {
-      out.push(...this.renderPilotPlan(), this.renderPassage());
-      out.push(el('div', { class: 'm-row l-actions' },
-        ...(this.modus === 'uebung' ? [this.btn('Plan prüfen', 'chip', () => this.checkPlan(true))] : []),
-        this.btn('Plan übergeben', 'chip primary', () => this.handOver(), 'Den Plan dem Steuermann übergeben')));
-      return out;
-    }
+    if (this.pilot) return [this.briefing(true), ...this.renderAnsteuerungPlan(wpRow, list)];
     if (this.legs.length) out.push(table, el('div', { class: 't-row' }, this.btn('📒', 'chip', () => this.h.openBook('schema'), 'Spickzettel Beschickung'), this.btn('Ablenkungstabelle', 'chip', () => this.h.openBook('abl'))));
     out.push(this.renderPassage());
     if (this.modus === 'uebung') out.push(el('p', { class: 't-howto' }, `Toleranzen (Modell): KüG ±${TOL_RWK}°, Distanz ±0,1 sm bzw. 3 %, MgK wie im Törn. Mit ✎ öffnest du je Strecke das Beschickungsschema – was du dort einträgst, wird Schritt für Schritt geprüft.`));
@@ -762,8 +774,12 @@ export class Szenario {
         this.btn('🔭', 'chip', () => this.optic('binos'), 'Fernglas 7×50 (G)'),
         this.btn('Lotung', 'chip', () => this.sounding())),
       el('div', { class: 't-row' }, el('label', {}, 'Steuerkurs MgK'), this.mgkIn, this.btn('Kurs freigeben', 'chip', () => this.setKurs(), 'Dem Steuermann einen neuen Kompasskurs geben (Enter)')),
-      ...(this.pilot && !T.steer && this.leg < this.legs.length ? [el('div', { class: 't-row' }, el('label', {}, 'Pilotage'), this.btn('↩ Leitlinie wieder aufnehmen', 'chip', () => { this.task = null; this.startPilotLeg(this.leg); this.say('Der Steuermann hält wieder auf die Leitmarke.'); this.render(); this.draw(); }, 'Der Steuermann steuert zurück auf die Leitlinie dieser Strecke'))] : []),
-      el('div', { class: 't-row' }, el('label', {}, 'Zeit'), this.btn('▶ Weiter', 'chip primary', () => this.weiter(), 'Weiterfahren, bis der Steuermann sich meldet')));
+      ...(this.pilot ? [el('div', { class: 't-row' }, el('label', {}, 'Leitlinie'),
+        ...(T.steer && this.leg < this.legs.length - 1 ? [this.btn('↷ Jetzt abbiegen', 'chip primary', () => this.jetztAbbiegen(), 'Die Abbiegemarke steht in der geplanten Peilung – auf die nächste Leitlinie')] : []),
+        ...(!T.steer && this.leg < this.legs.length ? [this.btn('↩ Leitlinie wieder aufnehmen', 'chip', () => { this.task = null; this.startPilotLeg(this.leg); this.say('Der Steuermann hält wieder auf die Leitmarke.'); this.render(); this.draw(); }, 'Der Steuermann steuert zurück auf die Leitlinie dieser Strecke')] : []))] : []),
+      el('div', { class: 't-row' }, el('label', {}, 'Zeit'),
+        ...(this.pilot ? [this.btn('▶ 1 min', 'chip', () => this.weiter(1), 'Eine Minute weiter – dann die Abbiegemarke peilen'), this.btn('▶ 5 min', 'chip', () => this.weiter(5))] : []),
+        this.btn(this.pilot ? '▶▶ bis Meldung' : '▶ Weiter', 'chip primary', () => this.weiter(), 'Weiterfahren, bis der Steuermann sich meldet')));
     const plan = el('details', { class: 'l-intro' }, el('summary', {}, 'Plan (kommende Strecken lassen sich noch ändern)'),
       el('table', { class: 'sz-legs' }, el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', {}, 'KüG'), el('th', {}, 'Distanz'), el('th', {}, 'MgK'), el('th', {}, ''))), this.legTable));
     return [this.briefing(false), status, ...(sm ? [sm] : []), tools, plan,
@@ -784,7 +800,7 @@ export class Szenario {
   }
 
   /** Zeit laufen lassen, minutenweise, bis der Steuermann etwas meldet (höchstens 4 h) */
-  private weiter() {
+  private weiter(limit = 240) {
     const T = this.T;
     if (!T || this.phase !== 'fahrt') return;
     const open = this.taskOpen();
@@ -794,7 +810,7 @@ export class Szenario {
     if (advance) this.startLeg(this.leg + 1, null);
     if (this.task) { this.say(this.taskHint((this.task as Aufgabe).art)); this.render(); this.draw(); return; }
     if (T.mgk === null && !T.steer) { this.say('Erst einen Kurs freigeben.', 'warn'); return; }
-    for (let m = 0; m < 240 && !this.task; m++) {
+    for (let m = 0; m < limit && !this.task; m++) {
       const r = this.f.run(T, 1, false, this.io);
       if (r.end) { this.finish(r.end); return; }
       // auf Sicht am Wegpunkt angekommen: der Ort ist bekannt, weiter mit der nächsten Strecke
@@ -810,7 +826,8 @@ export class Szenario {
       this.triggers();
     }
     const A = this.task as Aufgabe | null;
-    if (!A) this.say(`${fmtTime(T.t)} Uhr – vier Stunden ohne Meldung. Wo stehst du?`, 'warn');
+    if (!A && limit < 240) this.say(`${fmtTime(T.t)} Uhr.${this.pilot && T.steer && this.leg < this.legs.length - 1 ? ' Abbiegemarke peilen (🎯 in der Karte oder Peilkompass) – steht sie in der geplanten Peilung, „Jetzt abbiegen“.' : ''}`);
+    else if (!A) this.say(`${fmtTime(T.t)} Uhr – vier Stunden ohne Meldung. Wo stehst du?`, 'warn');
     else this.say(this.taskHint(A.art), '');
     this.pano.update(T.pos, this.f.trueHead(T));
     this.render(); this.draw();
@@ -1064,57 +1081,113 @@ export class Szenario {
     return items;
   }
 
-  // ── Pilotage ──
-  private renderPilotPlan(): HTMLElement[] {
-    const P = this.h.proj, ad = (x: number) => Math.abs(adiff(x, 0));
-    /** Auswahl: Marken nach Eignung sortiert, mit Peilung und Abstand vom Punkt from */
-    const opt = (sel: HTMLSelectElement, cur: number, from: V | null, score: (m: PilotMark) => number, info: (m: PilotMark) => string) => {
-      const order = this.pMarks.map((m, k) => ({ m, k, sc: score(m) })).sort((a, b) => a.sc - b.sc);
-      sel.replaceChildren(el('option', { value: '-1' }, '– Marke wählen –'), ...order.map(({ m, k }) => el('option', { value: String(k) }, `${m.name} – ${from ? `${String(Math.round(pilotBrg(P, from, m.p)) % 360).padStart(3, '0')}°, ${fmtNm(Math.round(pilotNm(P, from, m.p) * 10) / 10)}` : ''}${info(m)}`)));
-      sel.value = String(cur);
-    };
-    const field = (v: string, f: (x: string) => void, title: string) => { const x = el('input', { type: 'text', inputmode: 'decimal', placeholder: '000', autocomplete: 'off', spellcheck: 'false', class: 't-mgk', title }); x.value = v; x.addEventListener('input', () => f(x.value)); return x; };
-    const blocks = this.legs.map((L, i) => {
-      const last = i === this.legs.length - 1, a = this.wps[i], b = this.wps[i + 1], c = pilotBrg(P, a, b);
-      const off = (m: PilotMark) => { const t = pilotBrg(P, a, m.p); return Math.min(ad(t - c), ad(t - c - 180)); };
-      const mk = el('select', { class: 'sz-select sz-pm' });
-      opt(mk, L.pilot.mark, a, off, (m) => { const t = pilotBrg(P, a, m.p), fwd = ad(t - c) <= ad(t - c - 180); return ` · ${fwd ? 'voraus' : 'achteraus'} ${Math.round(off(m))}° neben der Linie`; });
-      mk.addEventListener('change', () => { L.pilot.mark = +mk.value; this.draw(); });
-      const st = el('span', { class: 'sz-st' });
-      this.legStatus[i] = st;
-      const rows: HTMLElement[] = [
-        el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Leitmarke'), mk, el('span', {}, 'rwP'), field(L.pilot.rwp, (x) => { L.pilot.rwp = x; this.draw(); }, 'rechtweisende Peilung vom Wegpunkt zur Leitmarke')),
-      ];
-      if (!last) {
-        const ab = el('select', { class: 'sz-select sz-pm' });
-        // querab und nah am Wegpunkt zuerst
-        opt(ab, L.pilot.ab, b, (m) => { const x = ad(pilotBrg(P, b, m.p) - c); return Math.abs(Math.min(x, 180 - x) - 90) / 30 + pilotNm(P, b, m.p); }, (m) => { const x = ad(pilotBrg(P, b, m.p) - c); return ` · Schnitt ${Math.round(Math.min(x, 180 - x))}°`; });
-        ab.addEventListener('change', () => { L.pilot.ab = +ab.value; this.draw(); });
-        rows.push(el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Abbiegen bei'), ab, el('span', {}, 'rwP'), field(L.pilot.abRwp, (x) => { L.pilot.abRwp = x; this.draw(); }, 'rechtweisende Peilung vom Wegpunkt zur Abbiegemarke')));
-      } else rows.push(el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Ende'), el('span', { class: 'sz-sicht' }, 'auf der Leitlinie bis zum Ziel')));
-      return el('div', { class: 'sz-pilotleg' }, el('div', { class: 'sz-pilothead' }, `${i === 0 ? 'Start' : `WP${i}`} → ${last ? 'Ziel' : `WP${i + 1}`} · ${String(Math.round(c) % 360).padStart(3, '0')}°, ${fmtNm(Math.round(pilotNm(P, a, b) * 10) / 10)}`, st), ...rows);
-    });
-    const cRows = this.clearing.map((c, k) => {
-      const mk = el('select', { class: 'sz-select sz-pm' });
-      // Marken nahe einer Gefahr zuerst – über sie läuft die Gefahrenpeilung meist knapp am Flach vorbei
-      opt(mk, c.mark, null, (m) => Math.min(99, ...this.gefahren.map((g) => pilotNm(P, g.p, m.p))), (m) => this.gefahren.length ? ` ${fmtNm(Math.round(Math.min(...this.gefahren.map((g) => pilotNm(P, g.p, m.p))) * 10) / 10)} vom nächsten Flach` : '');
-      mk.addEventListener('change', () => { c.mark = +mk.value; this.draw(); });
-      const side = el('select', { class: 'sz-select' }, el('option', { value: 'max' }, 'nicht mehr als'), el('option', { value: 'min' }, 'nicht weniger als'));
-      side.value = c.side; side.addEventListener('change', () => { c.side = side.value as 'max' | 'min'; this.draw(); });
-      return el('div', { class: 'sz-pilotleg' }, el('div', { class: 'sz-pilothead' }, `Gefahrenpeilung ${k + 1}`, this.btn('✕', 'sz-schbtn', () => { this.clearing.splice(k, 1); this.render(); this.draw(); }, 'Gefahrenpeilung löschen')),
-        el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Marke'), mk, el('span', {}, ''), el('span', {})),
-        el('div', { class: 'sz-pilotrow' }, el('b', {}, 'Peilung'), side, el('span', {}, 'rwP'), field(c.rwp, (x) => { c.rwp = x; this.draw(); }, 'rechtweisende Grenzpeilung zur Marke')));
-    });
-    return [
-      ...blocks,
-      el('div', { class: 'l-head' }, 'Gefahrenpeilungen'),
-      ...cRows,
-      el('div', { class: 't-row' }, this.btn('➕ Gefahrenpeilung', 'chip', () => { this.clearing.push({ mark: -1, side: 'max', rwp: '' }); this.render(); }, 'Peilung zu einer Marke, die das Boot von einer Untiefe freihält')),
-      el('p', { class: 't-howto' }, 'So plant man (RYA Pilotage): Je Strecke eine Leitmarke, die genau in Verlängerung liegt – voraus (Bug zeigt auf sie) oder achteraus (Rückpeilung). Abbiegen, wenn eine Marke querab in der vorher bestimmten Peilung steht. Gefahrenpeilung: Liegt das Flach z. B. rechts der Linie zum Feuer, darf die Peilung zum Feuer nicht größer werden als die Linie, die gerade am Flach vorbeiführt („nicht mehr als“). Peilungen rechtweisend, vom Boot zur Marke.'),
-    ];
+  // ── Ansteuerung nach Sicht: Planung in Schritten ──
+  private renderAnsteuerungPlan(wpRow: HTMLElement, list: HTMLElement): HTMLElement[] {
+    return renderAnsteuerung({
+      P: this.h.proj, wps: this.wps, closed: this.closed, legs: this.legs, marks: this.pMarks, gefahren: this.gefahren, clearing: this.clearing,
+      uebung: this.modus === 'uebung', schritt: this.schritt, vorgemacht: this.vorgemacht,
+      setSchritt: (n) => { this.schritt = Math.max(0, Math.min(SCHRITTE.length - 1, n)); this.render(); this.draw(); },
+      btn: (l, c, f, t) => this.btn(l, c, f, t),
+      pickMark: (cb) => this.pickMarke(cb),
+      routeTools: () => [wpRow, list],
+      passage: () => this.renderPassage(),
+      pruefen: () => this.checkPlan(true),
+      uebergeben: () => this.handOver(),
+      hilfe: () => this.h.openBook('ansteuerung'),
+      redraw: () => { this.draw(); if (this.geprueft) { this.geprueft = false; this.render(); } },
+    }, this.geprueft);
   }
+  /** Marke in der Karte anklicken (wie beim Peilen); bleibt scharf, bis ein Zeichen getroffen ist oder Esc */
+  private pickMarke(cb: (k: number) => void) {
+    this.say('Zeichen in der Karte anklicken (Tonne, Bake, Feuer, Landmarke) – Esc bricht ab.');
+    const go = () => this.h.pick((q) => {
+      const m = markeBei(this.h.proj, this.h.data.marks, q, 4);
+      if (!m) { this.say('Dort ist kein Zeichen – genauer auf das Symbol klicken.', 'warn'); go(); return; }
+      cb(this.h.data.marks.indexOf(m)); this.say(beschreibe(m)); this.render();
+    }, () => this.say(''));
+    go();
+  }
+  /** Beispiel: ein gültiger Plan der ganzen Route; die erste Strecke (und die erste Gefahrenpeilung) ist vorgemacht */
+  private beispiel(full = false) {
+    const T = this.T!, P = this.h.proj, need = revier.gezeiten ? 0.5 : T.draft + 0.8 - Math.min(0, T.level);
+    // nur die Tiefe zählt (die gezeichnete Küste schneidet in Hafeneinfahrten mitunter das Fahrwasser);
+    // geprüft wird ein Streifen von ±0,05 sm um die Linie – der Rudergänger hält sie nicht auf den Meter
+    const linie = (a: V, b: V) => { const n = Math.max(2, Math.ceil(pilotNm(P, a, b) / 0.05)); for (let k = 0; k <= n; k++) { const q: V = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; if (!(this.f.chartDepth(q) >= need)) return false; } return true; };
+    const frei = (a: V, b: V) => {
+      if (!linie(a, b)) return false;
+      const c = ((pilotBrg(P, a, b) + 90) * Math.PI) / 180, o = 0.05 * P.mmPerNm(a[1]), d: V = [Math.sin(c) * o, -Math.cos(c) * o];
+      return linie([a[0] + d[0], a[1] + d[1]], [b[0] + d[0], b[1] + d[1]]) && linie([a[0] - d[0], a[1] - d[1]], [b[0] - d[0], b[1] - d[1]]);
+    };
+    const plan = autoPlan(P, this.pMarks, [T.from.p, ...T.route.slice(1, -1), T.to.p], frei);
+    if (!plan) return false;
+    this.wps = plan.wps; this.closed = true; this.buildLegTable();
+    plan.legs.forEach((L, i) => { if (full || i === 0) { this.legs[i].pilot = { ...L }; this.vorgemacht.add(i); } });
+    if (!full) for (const L of this.legs.slice(1)) L.pilot.ab = L.pilot.ab >= 0 ? L.pilot.ab : -1;
+    // im Beispiel sind nur Strecke 1 und ihr Abbiegen vorgemacht; die Gefahren der ganzen Route bleiben
+    let gemacht = 0;
+    this.gefahren.forEach((g, k) => { if (!full && gemacht) return; const c = autoClearing(P, this.pMarks, this.wps, g); if (c) { this.clearing[k] = c; this.vorgemacht.add(-1 - k); gemacht++; } });
+    if (full) this.vorgemacht.clear();
+    return true;
+  }
+  /** Vorführung: plant alle Schritte, übergibt und fährt bis zur Nachbesprechung – mit Erklärung je Schritt */
+  async vorfuehren(v: Vorlage, pause = 2600) {
+    this.begin(v, 'uebung');
+    this.vorfuehrung = { pause };
+    const warte = (ms = pause) => new Promise((r) => setTimeout(r, ms));
+    const sag = async (t: string) => { this.say(t, ''); await warte(); };
+    try {
+      await sag('Vorführung: Ansteuerung nach Sicht. Zuerst die Route – Wegpunkte so, dass jede Strecke frei ist und auf eine Marke zuläuft.');
+      if (!this.beispiel(true)) { this.say('Für diese Route findet sich kein vorführbarer Plan.', 'warn'); return; }
+      this.render(); this.draw(); this.h.focus(this.wps);
+      await sag(`${this.legs.length} Strecken. Untiefen nahe der Route sind rot markiert.`);
+      for (const [n, t] of [[1, 'Leitlinien: Für jede Strecke die Marke, die genau in Verlängerung liegt – voraus oder achteraus – mit ihrer Peilung vom Wegpunkt.'], [2, 'Abbiegen: An jedem Wegpunkt eine Marke etwa querab. Steht sie in dieser Peilung, wird abgebogen.'], [3, 'Gefahren: Von einer Marke eine Linie knapp am Flach vorbei – solange die Peilung auf der sicheren Seite bleibt, ist das Flach frei.'], [4, 'Passage Plan: Fluchthafen und – im Gezeitenrevier – wann am Ziel genug Wasser steht.']] as [number, string][]) {
+        this.schritt = n; this.render(); this.draw(); await sag(t);
+      }
+      this.pp.flucht = this.fluchtHaefen()[0]?.name ?? '';
+      const g = this.gezeitentor(); if (g === null) this.pp.frei = true; else if (g !== 'nie') { this.pp.ab = fmtTime(g.ab); this.pp.bis = fmtTime(g.bis); }
+      this.handOver(); this.castOff();
+      await sag('Unterwegs hält der Steuermann die Leitlinie. Der Navigator peilt die Abbiegemarke und sagt „Jetzt abbiegen“, wenn sie in der geplanten Peilung steht.');
+      let letzte: { leg: number; d: number } | null = null;
+      for (let n = 0; n < 400 && this.phase === 'fahrt'; n++) {
+        const T = this.T!, P = this.h.proj, i = this.leg;
+        if (this.task) {
+          if (this.task.needOrt && !this.task.ortDone) this.placeOrt(T.pos, 'ob');
+          if (this.task.needKurs && !this.task.kursDone) { this.mgkIn.value = fmtCourse(Math.round(pilotBrg(P, T.pos, T.to.p))).replace('°', ''); this.setKurs(); }
+        }
+        if (T.steer && i < this.legs.length - 1) {
+          // der Navigator peilt jede Minute; wechselt die Abweichung von der Abbiegepeilung das Vorzeichen, ist es so weit
+          const L = this.legs[i], A = this.pMarks[L.pilot.ab], soll = parseCourse(L.pilot.abRwp);
+          if (A && soll !== null) {
+            const d = adiff(pilotBrg(P, T.pos, A.p), soll);
+            if (letzte && letzte.leg === i && Math.sign(d) !== Math.sign(letzte.d) && Math.abs(d) < 30) {
+              this.say(`${A.name} peilt ${L.pilot.abRwp}° – jetzt abbiegen.`); await warte(pause / 2); this.jetztAbbiegen(); letzte = null; continue;
+            }
+            letzte = { leg: i, d };
+          }
+        }
+        this.weiter(1);
+        if (n % 3 === 0) await warte(pause / 8);
+      }
+      if (this.phase === 'fahrt') this.finish('ende');
+    } finally { this.vorfuehrung = null; }
+  }
+  /** Navigator: die Abbiegemarke steht in der Peilung – auf die nächste Leitlinie */
+  private jetztAbbiegen() {
+    const T = this.T!, i = this.leg;
+    if (this.phase !== 'fahrt' || i >= this.legs.length - 1) return;
+    const L = this.legs[i], A = this.pMarks[L.pilot.ab], P = this.h.proj;
+    this.turns.push({ leg: i, t: T.t, p: T.pos, auto: false });
+    this.addEntry('ort', `Abbiegen${A ? ` – ${A.name} peilt ${fmtCourse(Math.round(pilotBrg(P, T.pos, A.p)) % 360)}` : ''}`, { pos: T.pos, truth: T.pos, sym: 'ob' });
+    this.lastOrt = T.t; this.task = null;
+    this.startPilotLeg(i + 1);
+    this.say(`Abgebogen. Der Steuermann hält jetzt ${T.steer?.label ?? ''}.`);
+    this.render(); this.draw();
+  }
+
+  // ── Pilotage ──
   private checkPilotPlan(full: boolean): boolean {
     const P = this.h.proj, chk = checkPilot(P, this.wps, this.legs.map((L) => L.pilot), this.pMarks, this.clearing, this.gefahren);
+    if (full) { this.geprueft = true; if (this.phase === 'plan') this.render(); }
     let ok = true; const notes: string[] = [];
     this.legs.forEach((L, i) => {
       const c = this.checkLeg(i), bad = [...(full ? chk.leg[i] : chk.leg[i].filter((x) => x.endsWith('fehlt')))];
@@ -1127,7 +1200,7 @@ export class Szenario {
     });
     if (full && chk.global.length) { ok = false; notes.push(...chk.global); }
     const pp = full ? this.checkPassage().map((x) => `Passage Plan: ${x}`) : [];
-    if (ok) this.say(full ? (pp.length ? `Pilotage in Ordnung. ${pp.join(' · ')}` : 'Pilotage-Plan geprüft: alles in Ordnung.') : '', full ? (pp.length ? 'warn' : 'ok') : ''); else this.say([...notes, ...pp].join(' · '), 'warn');
+    if (ok) this.say(full ? (pp.length ? `Leitlinien und Gefahrenpeilungen in Ordnung. ${pp.join(' · ')}` : 'Plan geprüft: alles in Ordnung.') : '', full ? (pp.length ? 'warn' : 'ok') : ''); else this.say([...notes, ...pp].join(' · '), 'warn');
     return ok;
   }
   /** Strecke i: der Steuermann hält die Leitlinie (Deckpeilung zur Leitmarke bzw. Rückpeilung) */
@@ -1161,19 +1234,16 @@ export class Szenario {
     if (i >= this.legs.length - 1 || !T.steer) return false;
     const L = this.legs[i], A = this.pMarks[L.pilot.ab], ab = parseCourse(L.pilot.abRwp), b = this.wps[i + 1];
     const along = (() => { const a = this.wps[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1; return (((T.pos[0] - a[0]) * dx + (T.pos[1] - a[1]) * dy) / L2) * pilotNm(P, a, b) - pilotNm(P, a, b); })();
-    let turn = false, auto = false;
-    if (A && ab !== null) {
-      const d = adiff(pilotBrg(P, T.pos, A.p), ab);
-      if (this.abPrev !== null && Math.sign(d) !== Math.sign(this.abPrev) && Math.abs(d) < 20) turn = true;
-      this.abPrev = d;
-    }
-    if (!turn && along > 0.4) { turn = true; auto = true; }
-    if (!turn) return false;
+    void A; void ab;
+    // abbiegen sagt der Navigator („Jetzt abbiegen“); ist der Wegpunkt 0,3 sm überschritten, fragt der Steuermann nach
+    if (along <= 0.3) return false;
+    const turn = true, auto = true;
+    void turn;
     this.turns.push({ leg: i, t: T.t, p: T.pos, auto });
-    this.addEntry('ort', `Abbiegen ${auto ? '(Abbiegepeilung nicht erreicht)' : `bei ${A!.name} in ${L.pilot.abRwp.padStart(3, '0')}°`}`, { pos: T.pos, truth: T.pos, sym: 'ob' });
+    this.addEntry('ort', 'Abbiegen auf Nachfrage des Steuermanns', { pos: T.pos, truth: T.pos, sym: 'ob' });
     this.lastOrt = T.t;
     const next = this.pMarks[this.legs[i + 1].pilot.mark];
-    this.newTask('abbiegen', auto ? `Die Abbiegepeilung kommt nicht – wir sind schon gut ${fmtNm(Math.round(along * 10) / 10)} über WP${i + 1} hinaus. Ich biege jetzt ab${next ? ` und halte auf ${next.name}` : ''}.` : `${A!.name} peilt ${L.pilot.abRwp.padStart(3, '0')}° – wir biegen ab${next ? ` und halten auf ${next.name}` : ''}.`, false, false);
+    this.newTask('abbiegen', `Wollten wir nicht abbiegen? Wir sind laut Karte schon gut ${fmtNm(Math.round(along * 10) / 10)} über WP${i + 1} hinaus. Ich biege jetzt ab${next ? ` und halte auf ${next.name}` : ''}.`, false, false);
     return true;
   }
   private pilotReview(): HTMLLIElement[] {
@@ -1197,6 +1267,9 @@ export class Szenario {
   private drawPilot(label: (p: V, text: string, colour: string, dy?: number) => SVGElement) {
     const P = this.h.proj;
     for (const g of this.gefahren) this.layer.append(s('circle', { cx: g.p[0], cy: g.p[1], r: 2.6, fill: 'none', stroke: RED, 'stroke-width': 0.5 }), label(g.p, `⚠ ${g.name}`, RED, -3));
+    const ring = (k: number, tag: string, col: string) => { const M = this.pMarks[k]; if (M) this.layer.append(s('circle', { cx: M.p[0], cy: M.p[1], r: 2.8, fill: 'none', stroke: col, 'stroke-width': 0.55 }), label(M.p, tag, col, 5)); };
+    this.legs.forEach((L, i) => { ring(L.pilot.mark, `L${i + 1}`, '#1f7a3a'); ring(L.pilot.ab, `A${i + 1}`, BLUE); });
+    this.clearing.forEach((c, k) => ring(c.mark, `G${k + 1}`, RED));
     this.legs.forEach((L, i) => {
       const M = this.pMarks[L.pilot.mark], a = this.wps[i];
       if (M) this.layer.append(s('path', { d: `M${a.join(' ')}L${M.p.join(' ')}`, stroke: '#1f7a3a', 'stroke-width': 0.3, 'stroke-dasharray': '0.6 0.8', fill: 'none' }));
