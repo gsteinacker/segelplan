@@ -3,7 +3,7 @@ import { buildRig, DEFAULT_TRIMS, type SailGeom } from '../src/model/rig';
 import { computeAero, KN } from '../src/physics/aero';
 import { solveVPP, heuristicTrims, optimizeTrim } from '../src/physics/vpp';
 import type { WindState } from '../src/model/types';
-import { extremes, setzeGezeitengebiet, heightAtStation, heightDiffs, helgoland, STATIONS, streamAt, windSetup } from '../src/physics/tide';
+import { extremes, hoeheAmOrt, setzeGezeitengebiet, heightAtStation, heightDiffs, helgoland, STATIONS, streamAt, windSetup } from '../src/physics/tide';
 
 // 1) Validierung: ebene Rechteckplatte AR=5, α=5°
 const boat = cloneBoat(BOATS.find((b) => b.id === 'vindo50')!);
@@ -334,5 +334,10 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   const hw = ex.filter((e) => e.hw)[200], race = Array.from({ length: 30 * 48 }, (_, i) => streamAt(-2.0, 49.69, hw.t + i * 1800e3));
   const ne = race.filter((c) => c.set > 0 && c.set < 90), sw = race.filter((c) => c.set > 180 && c.set < 270), maxR = Math.max(...race.map((c) => c.rate));
   report('Alderney Race', ne.length > 300 && sw.length > 300 && maxR > 6 && maxR < 9, `NE ${ne.length}, SW ${sw.length} von ${race.length} halben Stunden, max ${maxR.toFixed(1)} kn`);
+  // Anschlussort nach Admiralty-Art: Scheitel des Modells = Tabellenrechnung mit skaliertem Hub
+  const spp = STATIONS.find((x) => x.id === 'stpeterport')!, hw2 = ex.filter((e) => e.hw)[300];
+  const se = extremes((t) => heightAtStation(spp, t), hw2.t - 2 * 3600e3, hw2.t + 2 * 3600e3).find((e) => e.hw)!;
+  const dt2 = (se.t - hw2.t) / 60e3 - spp.dHW, dh2 = se.h - hoeheAmOrt(spp, hw2.h);
+  report('Anschlussort St Peter Port', Math.abs(dt2) < 8 && Math.abs(dh2) < 0.1, `HW ${dt2.toFixed(1)} min und ${dh2.toFixed(2)} m neben der Tabellenrechnung`);
   setzeGezeitengebiet('deutsche-bucht');
 }

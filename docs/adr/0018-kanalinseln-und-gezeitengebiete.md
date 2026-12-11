@@ -27,6 +27,9 @@ EMODnet ist für Felsplateaus wie die Minquiers zu grob.
 - **Stromangaben auf HW Dover** wie in den britischen Stromatlanten (Nachtrag): Das Gebiet nennt einen
   Strombezugsort (`strom`, Dover = HW St Helier + 4 h 55 min im Modell); Stromatlas, Rauten und Stromaufgaben
   beziehen sich darauf, Dover steht im Gezeitenkalender. Spring oder Nipp liest man weiter am Hub in St Helier.
+- **Anschlussorte nach Admiralty-Art** (Nachtrag, `skaliert`): Im Kanal skaliert der Hub am Anschlussort mit dem
+  Hub am Bezugsort; die Tabelle nennt Höhenunterschiede zu MHWS, MHWN, MLWN und MLWS, dazwischen wird nach dem
+  Tidenhub eingeschaltet. Die Deutsche Bucht rechnet weiter mit festen Unterschieden wie die BSH-Tafeln.
 - **Aufgabengruppe „Ankunft planen (großer Tidenhub)“**, nur in diesem Revier: Gezeitentor Alderney Race,
   Schwelle (Sill), Stromversatz über eine mehrstündige Überfahrt, Ankern mit Tiefe bei NW.
 

@@ -457,6 +457,5 @@ Radarbilds (Head-up, Seitenpeilung, Abstand, Racon) dazu, im SSS das Plotten.
 
 Karte „Kanalinseln“ (Cap de la Hague bis St-Malo), Gezeitenmodell mit Bezugsort St Helier, Stromrauten an den
 Engstellen. Aufgaben `kn-tor` (Gezeitentor Alderney Race), `kn-schwelle` (Sill St Peter Port, St Helier, Gorey),
-`kn-passage` (Stromversatz über mehrere Stunden), `kn-anker` (Tiefe bei NW). Offen: Bezug auf HW Dover wie in den
-britischen Stromatlanten, Spezialkarten (Little Russel, Alderney Race), Secondary-Port-Rechnung mit Spring/Nipp-
-abhängigen Höhenunterschieden.
+`kn-passage` (Stromversatz über mehrere Stunden), `kn-anker` (Tiefe bei NW). Nachtrag: Stromangaben auf HW Dover,
+Pläne A–C (Alderney Race, Little Russel, St Helier), Anschlussorte nach Admiralty-Art (MHWS/MHWN/MLWN/MLWS).
