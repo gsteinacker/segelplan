@@ -124,6 +124,8 @@ Startfenster, Willkommensfenster und Hilfeseite verweisen ebenfalls auf die ande
 
 ## Querschnittliches
 
+- **Nutzungszählung:** GoatCounter, nur im Auguste-Build (`ui/zaehler.ts`,
+  [ADR 0013](adr/0013-nutzungszaehlung-mit-goatcounter.md)).
 - **Sprache:** Oberfläche, Kommentare, Commits und Doku auf Deutsch, Fachbegriffe der Seemannschaft
   ([ADR 0007](adr/0007-deutsch-als-projektsprache.md)).
 - **Modellannahmen kennzeichnen:** Faustregeln sind im Code kommentiert und in der App als „Modell“ markiert.

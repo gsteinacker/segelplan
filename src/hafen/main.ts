@@ -25,6 +25,9 @@ import { siteNav } from '../ui/siteNav';
 import { ManOverboard, MOB_NAME, MobView } from './mob';
 import { deckHeight } from '../model/rig';
 import { LINKS } from '../ui/links';
+import { starteZaehler, zaehle } from '../ui/zaehler';
+
+starteZaehler('hafenkino');
 
 // Hafenkino: An- und Ablegen. Physik in festen Zeitschritten (1/120 s) im Hauptthread – das Modell ist klein.
 
@@ -278,6 +281,7 @@ function startLesson(l: HarborLesson, showMe = false) {
   // Lektionen spielen im Übungshafen
   if (st.harbor !== 'uebung') { setHarbor('uebung'); harborSel.set('uebung'); }
   demo.on = showMe && !!PILOTS[l.id];
+  zaehle(demo.on ? 'lektion-vorfuehrung' : 'lektion-start', l.id);
   demo.speed = 1;
   lesson = l;
   setMode('lektion');
@@ -398,7 +402,7 @@ function updateLesson(dt: number) {
   if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0;
-    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) markLessonDone(lesson.id); if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
+    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { markLessonDone(lesson.id); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
@@ -692,6 +696,7 @@ const boatSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string
 const harborSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (DK)`] as [string, string])], st.harbor, (id) => setHarbor(id));
 function setHarbor(id: string) {
   st.harbor = id;
+  zaehle('hafen', id);
   if (lesson) endLesson();
   rebuildHarbor();
   mooring.h = harbor;
@@ -723,7 +728,7 @@ function depthHint() {
 }
 const taskSel = select<TaskId>('Aufgabe', [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai'], ['frei', 'Freies Fahren']], st.task, (t) => {
   st.task = t;
-  if (t !== 'frei') lastTask = t;
+  if (t !== 'frei') { lastTask = t; zaehle('aufgabe-start', t); }
   taskDemoBtn.hidden = !TASK_DEMO[t];
   if (lesson) endLesson();
   harborView.setTask(harbor.tasks[t]);
@@ -954,12 +959,14 @@ function setMode(m: Mode) {
 }
 function switchMode(m: Mode) {
   if (m === mode) return;
+  zaehle('modus', m);
   if (m !== 'lektion' && lesson) endLesson();
   if (m === 'frei') {
     if (st.task !== 'frei') lastTask = st.task;
     st.task = 'frei';
   } else if (m === 'aufgabe') {
     st.task = harbor.available.includes(lastTask) && lastTask !== 'frei' ? lastTask : (harbor.available.find((t) => t !== 'frei') ?? 'frei');
+    zaehle('aufgabe-start', st.task);
   }
   setMode(m);
   if (m !== 'lektion') { taskSel.set(st.task); harborView.setTask(harbor.tasks[st.task]); restart(); }
@@ -1494,6 +1501,7 @@ function checkTask(dt: number) {
   doneTimer += dt;
   if (doneTimer < (t.stop ? 2.5 : 0)) return;
   finished = true;
+  if (mode === 'aufgabe' && !demo.on) zaehle('aufgabe-geschafft', st.task, true);
   const grade = (bumps === 0 ? 'Sauber, ohne Berührung.' : `${bumps} Berührung${bumps > 1 ? 'en' : ''}, härteste ${fmt(maxBump / KN)} kn.`)
     + (groundings ? ` ${groundings}× aufgelaufen.` : '');
   resultBox.replaceChildren(el('b', {}, '✓ Geschafft'), el('span', {}, ` in ${fmtTime(simTime)}. ${grade}`));

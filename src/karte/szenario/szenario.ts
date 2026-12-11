@@ -14,6 +14,7 @@ import { heightAt } from '../../physics/tide';
 import { Fahrt, kn1, rint, rnd, seenLight, type Bord, type Diag, type Ende, type Entry, type Point, type Trip, type V } from '../fahrt';
 import { VORLAGEN, type Vorlage } from './vorlagen';
 import { abdriftSkizze, stromSkizze, type Skizze } from './skizze';
+import { zaehle } from '../../ui/zaehler';
 
 export interface SzenarioHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
@@ -120,6 +121,8 @@ export class Szenario {
   private frei: { a: Point | null; b: Point | null; strom: 1 | 2 | 3; nebel: boolean; wind: boolean } = { a: null, b: null, strom: 2, nebel: false, wind: false };
   /** Standlinien, die die Demo vorführt */
   private demoLines: { a: V; b: V; label: string }[] = [];
+  /** von der Demo gestartet – nicht zählen */
+  private ausDemo = false;
   private picking = false;
   /** gewählter Eintrag in der Szenario-Liste (Vorlage oder FREI) */
   private wahl = '';
@@ -162,7 +165,7 @@ export class Szenario {
 
   /** Für die Demo: dieselben Schritte wie die Knöpfe, von außen ausgelöst */
   readonly demo = {
-    begin: (v: Vorlage) => this.begin(v, 'uebung'),
+    begin: (v: Vorlage) => this.begin(v, 'uebung', undefined, true),
     route: (wps: V[]) => { this.wps = wps.slice(0, -1); this.closed = false; this.buildLegTable(); this.closeRoute(); },
     state: () => ({ phase: this.phase, T: this.T!, task: this.task, leg: this.leg, legs: this.legs, wps: this.wps }),
     fields: (i: number) => ({ main: this.legInputs[i], schema: this.legSchema[i] }),
@@ -302,8 +305,9 @@ export class Szenario {
     catch { this.say('Zwischen Start und Ziel findet sich kein Weg mit genug Wasser – anderen Start oder anderes Ziel wählen.', 'warn'); }
   }
 
-  private begin(v: Vorlage, modus: Modus, pts?: { a: Point; b: Point }) {
-    this.v = v; this.modus = modus;
+  private begin(v: Vorlage, modus: Modus, pts?: { a: Point; b: Point }, ausDemo = false) {
+    this.v = v; this.modus = modus; this.ausDemo = ausDemo;
+    if (!ausDemo) zaehle('szenario-start', `${v.id}-${modus}`);
     const T = this.f.create('mittel', 'tag', pts ?? { from: v.von, to: v.nach });
     // Strom am Tag weicht von der Vorhersage ab, wie die Vorlage es will (Richtung mit zufälligem Vorzeichen);
     // im Gezeitenrevier über die Abweichung vom Gezeitenstrom-Modell
@@ -954,6 +958,7 @@ export class Szenario {
     const T = this.T!;
     if (T.over) return;
     T.over = how;
+    if (!this.ausDemo) zaehle('szenario-ende', `${this.v!.id}-${how}`);
     this.phase = 'ende';
     this.task = null;
     this.pano.close();

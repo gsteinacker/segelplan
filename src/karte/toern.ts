@@ -13,6 +13,7 @@ import { Panorama } from './panorama';
 import { heightAt } from '../physics/tide';
 import { checkTss } from './vtg';
 import { BOATS, Fahrt, kn1, rnd, seenLight, type BoatId, type Bord, type Ende, type Entry, type PlanKind, type Sicht, type Sight, type Trip, type V } from './fahrt';
+import { zaehle } from '../ui/zaehler';
 
 export type { Sicht } from './fahrt';
 
@@ -163,6 +164,7 @@ export class Toern {
     const T = this.f.create(this.boatNext, this.weatherNext), a = T.from, b = T.to, night = T.night, fog = T.fog;
     this.logBody.replaceChildren();   // neues Logbuch für den neuen Törn
     this.trip = T;
+    zaehle('toern-start', night ? 'nacht' : fog ? 'nebel' : 'tag');
     this.addEntry('start', a.see ? `Von See: ${a.name}. Ziel: ${b.name}.` : `Ausgelaufen aus ${a.harbour}, jetzt am ${a.name}. Ziel: ${b.name}.`, { pos: a.p, truth: a.p });
     this.mgkIn.value = '';
     this.pano.close();
@@ -403,6 +405,7 @@ export class Toern {
     const T = this.trip!;
     if (T.over) return;
     T.over = how;
+    zaehle('toern-ende', how);
     this.lightRow.replaceChildren();
     this.onChange?.();
     const P = this.h.proj, nm = (a: V, b: V) => rhumb(P, a[0], a[1], b[0], b[1]).nm;

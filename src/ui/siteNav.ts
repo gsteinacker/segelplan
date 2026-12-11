@@ -3,6 +3,7 @@
 // stehen oben auch die Seiten der Webseite, und der Knopf heißt „Auguste von Orust ☰“; sonst nur ☰.
 
 import { LINKS, onAugusteSite } from './links';
+import { zaehleKlick } from './zaehler';
 
 const SITE = [
   ['Startseite', '/'],
@@ -41,6 +42,8 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
     const a = document.createElement('a');
     a.href = href; a.textContent = label;
     if (cls) a.className = cls;
+    const u = new URL(href, location.href);
+    zaehleKlick(a, 'menue', u.origin !== location.origin ? u.hostname : (u.pathname.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'startseite') + (u.searchParams.get('karte') ? `-${u.searchParams.get('karte')}` : ''));
     menu.append(a);
     return a;
   };
@@ -67,6 +70,8 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
   }
   menu.append(document.createElement('hr'));
   link('⌨ Tastatur und Hilfe', `${LINKS.hilfe}#${current}`);
+  link('Impressum', LINKS.impressum, 'small');
+  link('Datenschutz', LINKS.datenschutz, 'small');
 
   const set = (open: boolean) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); root.classList.toggle('open', open); };
   btn.addEventListener('click', (e) => { e.stopPropagation(); set(!root.classList.contains('open')); });

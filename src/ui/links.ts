@@ -17,4 +17,7 @@ export const LINKS = {
   hilfe: `${base}segelschule/hilfe/`,
   /** Webseite der Auguste von Orust: dort Teil der Seite, lokal die öffentliche Adresse */
   auguste: onAugusteSite() ? base : 'https://auguste-von-orust.de/',
+  /** Pflichtangaben stehen auf der Auguste-Webseite und gelten für die Segelschule mit */
+  impressum: 'https://auguste-von-orust.de/impressum/',
+  datenschutz: 'https://auguste-von-orust.de/datenschutz/',
 } as const;

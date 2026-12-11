@@ -337,7 +337,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
-    const want = ['🎓 Segelschule', '⛵ Auguste von Orust', '⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '🗺️ Dänische Südsee', '🗺️ Deutsche Bucht', '🗺️ Ostfriesisches Watt', '⌨ Tastatur und Hilfe'];
+    const want = ['🎓 Segelschule', '⛵ Auguste von Orust', '⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '🗺️ Dänische Südsee', '🗺️ Deutsche Bucht', '🗺️ Ostfriesisches Watt', '⌨ Tastatur und Hilfe', 'Impressum', 'Datenschutz'];
     const hrefs = new Set<string>();
     for (const [path, name] of [['segelplan/', 'Segelplan'], ['hafenkino/', 'Hafenkino'], ['kartentisch/?karte=suedsee', 'Kartentisch']]) {
       await page.goto(base + path, { waitUntil: 'networkidle0' });
@@ -359,6 +359,12 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(tiles.length === 4, `Segelschule: vier Kacheln (${tiles.length})`);
     for (const p of ['/segelplan/', '/hafenkino/', '/kartentisch/']) ok(tiles.some((t) => new URL(t.href).pathname === p), `Segelschule verlinkt ${p}`);
     ok(tiles.some((t) => t.href.startsWith('https://auguste-von-orust.de/')), 'Segelschule verlinkt die Auguste-Webseite');
+    for (const [seite, pfad] of [['segelschule/', 'Startseite'], ['segelschule/hilfe/', 'Hilfe']]) {
+      if (seite !== 'segelschule/') await page.goto(base + seite, { waitUntil: 'networkidle0' });
+      const legal: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.href));
+      for (const z of ['impressum', 'datenschutz']) ok(legal.includes(`https://auguste-von-orust.de/${z}/`), `${pfad} verlinkt ${z}`);
+      if (seite !== 'segelschule/') await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
+    }
     await page.evaluate(() => document.querySelectorAll('a.tile img').forEach((i) => ((i as HTMLImageElement).loading = 'eager')));
     await page.waitForFunction(() => [...document.querySelectorAll('a.tile img')].every((i) => (i as HTMLImageElement).complete));
     ok(await page.evaluate(() => [...document.querySelectorAll('a.tile img')].every((i) => (i as HTMLImageElement).naturalWidth > 0)), 'Segelschule: alle Bilder laden');

@@ -22,6 +22,9 @@ import { Cockpit } from '../ui/cockpit';
 import { LESSONS, type AppApi, type Lesson, type LessonVariant } from '../ui/lessons';
 import { siteNav } from '../ui/siteNav';
 import { LINKS } from '../ui/links';
+import { starteZaehler, zaehle } from '../ui/zaehler';
+
+starteZaehler('segelplan');
 
 // ---------------------------------------------------------------------------------
 // Zustand
@@ -277,7 +280,7 @@ const leftBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', tit
 const displayBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn pro-only', title: 'Segelfarben, Strömung, Kräfte, Telltales …' }, '◐ Darstellung');
 const rightBtn = el('button', { type: 'button', class: 'tb-toggle panel-btn', title: 'Wind, Kompass und Trimm' }, '🧭 ', el('span', { class: 'pro-only' }, 'Wind & Trimm'), el('span', { class: 'simple-only' }, 'Wind & Kurs'));
 const proBtn = el('button', { type: 'button', class: 'tb-toggle pro-btn', title: 'Pro: Rigg- und Rumpfmaße, Einzelregler für jedes Segel, Windkanal, Darstellung, Polardiagramm, Kräfte & Stabilität' }, 'Pro');
-proBtn.addEventListener('click', () => { ui.pro = !ui.pro; applyUi(); applyLevel(); });
+proBtn.addEventListener('click', () => { ui.pro = !ui.pro; zaehle('modus', ui.pro ? 'pro' : 'einfach'); applyUi(); applyLevel(); });
 function applyUi() {
   document.body.classList.toggle('no-left', !ui.left);
   document.body.classList.toggle('no-right', !ui.right);
@@ -732,6 +735,7 @@ const api: AppApi = {
 };
 
 function startLesson(l: Lesson, btn: HTMLElement) {
+  zaehle('lektion-start', l.id);
   activeLesson = l;
   lessonList.querySelectorAll('.lesson').forEach((x) => x.classList.toggle('on', x === btn));
   state.snapshot = null;
@@ -759,6 +763,7 @@ function checkLessonGoal(r: VppLite) {
   if (!g || !activeLesson?.goal) return;
   const ok = activeLesson.goal.check(r);
   g.classList.toggle('ok', ok);
+  if (ok) zaehle('lektion-geschafft', activeLesson.id, true);
   g.textContent = (ok ? '✓ Geschafft! ' : '') + activeLesson.goal.text;
 }
 
@@ -1122,6 +1127,7 @@ function showFeedback(r: VppLite) {
 // ---- Kino-Modus: Panels weg, Kamera kreist langsam ----------------------------------
 let cinema = false;
 function setCinema(on: boolean) {
+  if (on && !cinema) zaehle('modus', 'kino');
   cinema = on;
   document.body.classList.toggle('cinema', on);
   stage.controls.autoRotate = on;

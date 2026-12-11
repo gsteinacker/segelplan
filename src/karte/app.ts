@@ -16,6 +16,7 @@ import { siteNav } from '../ui/siteNav';
 import { differencesBook, streamAtlasBook, tideCalendarBook, tideSchemaBook } from './gezeitenbuch';
 import { karte, revier, REVIERE, wechsleRevier } from './reviere';
 import { LINKS } from '../ui/links';
+import { zaehle } from '../ui/zaehler';
 
 // Kartentisch, Stufe 0: eine Seekarte auf dem Tisch, Kursdreieck, Stechzirkel, Bleistift und
 // das Leuchtfeuerverzeichnis des Reviers. Noch ohne Aufgaben und Fahrt – erst einmal die Optik und das Gefühl.
@@ -591,6 +592,7 @@ function startDemo() {
   if (revier.id !== 'suedsee') { const u = new URL(location.href); u.searchParams.set('karte', 'suedsee'); u.searchParams.set('demo', '1'); location.href = u.toString(); return; }
   if (!lessons.panel.hidden) setLessons(false);
   if (!toern.panel.hidden) setToern(false);
+  zaehle('demo');
   void demo.run();
 }
 const welcome = new Willkommen({ demo: startDemo, szenario: () => setSzenario(true), aufgaben: () => setLessons(true), toern: () => setToern(true), demoHier: revier.id === 'suedsee' });

@@ -13,6 +13,7 @@ import {
   parseCourse, parseNm, parseSigned, parseTime, variationIn, windName, windSide,
   fmtKn, holdAgainst, overGround, parseKn, type Current,
 } from './course';
+import { zaehle } from '../ui/zaehler';
 
 type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
@@ -1337,6 +1338,7 @@ export class Lessons {
     const a = anchor(this.T!);
     if (a) this.recent = [a, ...this.recent].slice(0, 3);
     this.counted = false;
+    zaehle('aufgabe-start', this.L.id);
     this.renderTask();
   }
   /** dieselbe Aufgabe noch einmal, Felder leer */
@@ -1412,6 +1414,7 @@ export class Lessons {
     if (all) {
       if (!this.counted) {
         this.counted = true;
+        zaehle('aufgabe-geschafft', this.L.id);
         this.progress[this.L.id] = (this.progress[this.L.id] ?? 0) + 1;
         localStorage.setItem('karte.lektionen', JSON.stringify(this.progress));
         this.fillSelect();
