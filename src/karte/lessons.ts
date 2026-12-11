@@ -14,6 +14,7 @@ import type { RadarLage } from './radar';
 import { radarZeichen } from './radarbild';
 import { aspekt, aspektName, fahrzeug, FAHRZEUGE, koerperText, lichterText, type Fahrzeug } from './kvr/fahrzeuge';
 import { spiele } from './kvr/schall';
+import { FLAGGEN, flaggenBild } from './kvr/flaggen';
 import {
   ablAt, ablSet, adiff, bwFor, DEVIATION, fmtCourse, fmtEW, fmtNm, fmtSigned, fmtTime, mgkFromMwk, mwFor, norm,
   parseCourse, parseNm, parseSigned, parseTime, variationIn, windName, windSide,
@@ -190,6 +191,10 @@ interface Task {
   pano?: PanoLage;
   /** Schallsignal zur Aufgabe (Folge wie in kvr/fahrzeuge.ts) */
   schall?: string;
+  /** Bild zur Aufgabe (z. B. eine Flagge) */
+  bild?: () => Element;
+  /** Rundumblick zu späteren Zeitpunkten (z. B. Peilen über die Zeit): Knopfbeschriftung und Lage */
+  panoFolge?: { label: string; lage: PanoLage }[];
 }
 interface Lesson {
   id: string; title: string;
@@ -2238,12 +2243,14 @@ const KVR: Lesson[] = [
         const obs = [0, 3, 6].map((m) => { const q: NV = [P0[0] + (Vr[0] * m) / 60, P0[1] + (Vr[1] * m) / 60]; return { b: Math.round(nvDir(q)) % 360, d: r1(nvLen(q)) }; });
         const aend = Math.abs(adiff(obs[2].b, obs[0].b));
         if (obs[0].d > 6 || obs[2].d < 1 || (gefahr && aend > 2) || (!gefahr && aend < 6)) continue;
-        const t0 = rint(9 * 12, 17 * 12) * 5, last = obs[2];
+        const t0 = rint(9 * 12, 17 * 12) * 5, pos = c.water(6).p;
+        const lage = (o: { b: number; d: number }): PanoLage => ({ pos, head, blick: o.b, night: false, fog: null, fahrzeuge: [{ typ, brg: o.b, d: o.d * 1852, kurs: kt }] });
         return {
-          pano: { pos: c.water(6).p, head, blick: last.b, night: false, fog: null, fahrzeuge: [{ typ, brg: last.b, d: last.d * 1852, kurs: kt }] },
-          text: [`Wir steuern rwK ${fmtCourse(head)} mit ${vo} kn. Ein ${typ.name.split(' in Fahrt')[0]} – du peilst es mit dem Handpeilkompass (schon rechtweisend):`, ...obs.map((o, k) => `${fmtTime(t0 + k * 3)} Uhr: ${fmtCourse(o.b)}, Abstand etwa ${fmtNm(o.d)}`), 'Besteht Kollisionsgefahr?'],
+          pano: lage(obs[0]),
+          panoFolge: obs.map((o, k) => ({ label: `${fmtTime(t0 + k * 3)} Uhr`, lage: lage(o) })),
+          text: [`Wir steuern rwK ${fmtCourse(head)} mit ${vo} kn. Voraus ist ein anderes Fahrzeug, Abstand etwa ${fmtNm(obs[0].d)}.`, 'Peile es im Rundumblick mit dem Peilkompass (P, „Peilung nehmen“) – jetzt, nach 3 und nach 6 Minuten (Knöpfe unten). Besteht Kollisionsgefahr?'],
           given: {}, truth: { KG: gefahr ? 0 : 1 }, choices: { KG: ['Ja – die Peilung steht, der Abstand nimmt ab: früh und deutlich handeln', 'Nein – die Peilung wandert deutlich'] },
-          custom: { KG: { check: (v) => v === (gefahr ? 0 : 1) ? { state: 'ok' } : { state: 'wrong', msg: `Peilung in 6 min um ${aend}° geändert – ${aend <= 2 ? 'das ist praktisch stehend' : 'sie wandert'}.` }, explain: `Änderung der Peilung in 6 min: ${aend}°, Abstand ${fmtNm(obs[0].d)} → ${fmtNm(obs[2].d)} – ${gefahr ? 'Kollisionsgefahr (Regel 7)' : 'das Fahrzeug passiert'}` } },
+          custom: { KG: { check: (v) => v === (gefahr ? 0 : 1) ? { state: 'ok' } : { state: 'wrong', msg: `Peilung in 6 min um ${aend}° geändert – ${aend <= 2 ? 'das ist praktisch stehend' : 'sie wandert'}.` }, explain: `Peilungen rechtweisend ${obs.map((o) => fmtCourse(o.b)).join(', ')} (der Peilkompass zeigt missweisend – für die Änderung gleich) – Änderung in 6 min: ${aend}°, Abstand ${fmtNm(obs[0].d)} → ${fmtNm(obs[2].d)} – ${gefahr ? 'Kollisionsgefahr (Regel 7)' : 'das Fahrzeug passiert'}` } },
         };
       }
     },
@@ -2287,6 +2294,21 @@ const KVR: Lesson[] = [
           },
         };
       }
+    },
+  },
+  {
+    id: 'kvr-flagge', title: 'Flaggensignale',
+    intro: [KVR_INTRO, 'Einflaggensignale des Internationalen Signalbuchs: Ein Fahrzeug zeigt mit einer Flagge eine kurze Nachricht. Die Flaggen und ihre Bedeutung stehen im Buch „KVR“.'],
+    buch: { id: 'kvr', anker: 'kvr-flaggen' },
+    rows: ['NZ'], dir: 'down', order: ['NZ'],
+    make() {
+      const f = pick(FLAGGEN), t = auswahl(f.bedeutung, FLAGGEN.map((x) => x.bedeutung), 5);
+      return {
+        bild: () => flaggenBild(f.id, 150),
+        text: ['Ein Fahrzeug in deiner Nähe zeigt diese Flagge. Was bedeutet sie?'],
+        given: {}, truth: { NZ: t.i }, choices: { NZ: t.opts },
+        custom: { NZ: { check: (v) => v === t.i ? { state: 'ok' } : { state: 'wrong', msg: 'Im Buch „KVR“ unter Flaggensignale nachsehen.' }, explain: `Flagge ${f.id}: ${f.bedeutung}` } },
+      };
     },
   },
   {
@@ -2339,7 +2361,7 @@ const SEEMANNSCHAFT: Lesson[] = [
         text: [`Wir segeln mit rwK ${fmtCourse(head)} und wollen ein enges Fahrwasser queren. ${rel > 0 ? 'An Steuerbord' : 'An Backbord'} kommt im Fahrwasser ein großes Schiff auf, Abstand etwa 1,4 sm, die Peilung steht.`, 'Was tust du, und welche Regel ist maßgeblich?'],
         given: {}, truth: { TUN: t.i, REG: 0 }, choices: { TUN: t.opts, REG },
         custom: {
-          TUN: { check: (v) => v === t.i ? { state: 'ok' } : { state: 'wrong', msg: 'Kann der andere überhaupt ausweichen? Im Fahrwasser darf ein Segler die Durchfahrt nicht behindern.' }, explain: `${TUN[0]}. Regel 9 b/d: Segler und Fahrzeuge unter 20 m dürfen die Durchfahrt nicht behindern; SeeSchStrO § 25: Fahrwasser auf dem kürzesten Weg queren, ohne die Schifffahrt im Fahrwasser zu behindern; Regel 2: gute Seemannschaft.` },
+          TUN: { check: (v) => v === t.i ? { state: 'ok' } : { state: 'wrong', msg: 'Kann der andere überhaupt ausweichen? Im Fahrwasser darf ein Segler die Durchfahrt nicht behindern.' }, explain: `${TUN[0]}. Regel 9 b/d: Segler und Fahrzeuge unter 20 m dürfen die Durchfahrt nicht behindern; SeeSchStrO § 25 (2) und (6): Wer das Fahrwasser quert, gewährt den ihm folgenden Fahrzeugen Vorfahrt und zeigt rechtzeitig durch sein Fahrverhalten, dass er wartet; Regel 2: gute Seemannschaft.` },
           REG: { check: (v) => v === 0 ? { state: 'ok' } : { state: 'wrong', msg: 'Die Rangfolge der Regel 18 gilt „sofern in den Regeln 9, 10 und 13 nicht etwas anderes bestimmt ist“.' }, explain: REG[0] },
         },
       };
@@ -2361,6 +2383,15 @@ const SEEMANNSCHAFT: Lesson[] = [
     () => ({ text: ['Du willst mit Wind aus West bei 5 Bft durch einen Sund, in dem der Strom bis 3 kn läuft. Wann fährst du?'], richtig: 'Wenn der Strom nach Osten setzt, also mit dem Wind – oder um Stillwasser', falsch: ['Wenn der Strom nach Westen setzt, gegen den Wind – das bremst das Boot schön', 'Egal, der Strom ändert die Welle nicht', 'Bei Springzeit mit dem stärksten Strom gegen den Wind'], erkl: 'Strom mit dem Wind: flachere See; Stillwasser als Kompromiss.' }),
     () => ({ text: ['Vor Anker, Wind gegen Strom. Wie liegt das Boot?'], richtig: 'Oft unruhig, quer zu Wind und Welle; Kette kann über den Anker laufen – nach dem Kentern prüfen, ob er noch hält', falsch: ['Immer mit dem Bug genau im Wind', 'Völlig ruhig, weil sich Wind und Strom aufheben', 'Immer mit dem Heck zum Anker'], erkl: 'Das Boot richtet sich nach der stärkeren Kraft und schwojt beim Kentern.' }),
   ]),
+  wissen('ssso-fahrwasser', 'Im Fahrwasser (SeeSchStrO)', ['Auf den deutschen Seeschifffahrtsstraßen gilt neben den KVR die Seeschifffahrtsstraßen-Ordnung. Im Fahrwasser geht sie den Ausweichregeln teilweise vor (§ 25). Die wichtigsten Regeln stehen im Buch „KVR“.'], [
+    () => ({ text: ['Du segelst quer über ein Fahrwasser der Elbe. Ein Motorschiff folgt dem Fahrwasser und nähert sich. Wer hat Vorfahrt?'], richtig: 'Das Motorschiff – wer dem Fahrwasser folgt, hat Vorfahrt vor dem, der es quert', falsch: ['Wir – Maschine weicht Segel (Regel 18)', 'Wer von Steuerbord kommt (Regel 15)', 'Keiner, beide weichen nach Steuerbord aus'], erkl: 'SeeSchStrO § 25 (2) – abweichend von den Regeln 15 und 18 KVR.' }),
+    () => ({ text: ['Zwei Segelyachten kreuzen sich im Fahrwasser, keine folgt deutlich dem Fahrwasser. Was gilt untereinander?'], richtig: 'Die KVR (Regel 12) – soweit sie vorfahrtberechtigte Fahrzeuge nicht gefährden oder behindern', falsch: ['Wer näher an der Fahrwassermitte ist, hat Vorfahrt', 'Wer von Backbord kommt, hat Vorfahrt', 'Die größere Yacht hat Vorfahrt'], erkl: 'SeeSchStrO § 25 (3).' }),
+    () => ({ text: ['Vor dir liegt im Tidefahrwasser eine Engstelle, die nicht für zwei reicht. Von der anderen Seite kommt ein Fahrzeug, du fährst gegen den Strom. Wer hat Vorfahrt?'], richtig: 'Das andere Fahrzeug – Vorfahrt hat, wer mit dem Strom fährt; du wartest außerhalb der Engstelle', falsch: ['Du – wer gegen den Strom fährt, kann schlechter stoppen', 'Wer zuerst da ist', 'Das größere Fahrzeug'], erkl: 'SeeSchStrO § 25 (5).' }),
+    () => ({ text: ['Du willst im Fahrwasser ein langsameres Fahrzeug überholen. Auf welcher Seite?'], richtig: 'Grundsätzlich links (an seiner Backbordseite)', falsch: ['Grundsätzlich rechts', 'Auf der Seite mit mehr Wasser', 'Überholen ist im Fahrwasser verboten'], erkl: 'SeeSchStrO § 23 (1); rechts nur, wenn die Umstände es erfordern.' }),
+    () => ({ text: ['Darfst du für eine Mittagspause im Fahrwasser ankern?'], richtig: 'Nein – Ankern im Fahrwasser ist verboten (außer auf Reeden)', falsch: ['Ja, mit Ankerball', 'Ja, wenn das Fahrwasser breiter als 200 m ist', 'Ja, tagsüber bei guter Sicht'], erkl: 'SeeSchStrO § 32 (1).' }),
+    () => ({ text: ['Du fährst neben dem Fahrwasser her. Was verlangt die SeeSchStrO?'], richtig: 'So fahren, dass klar erkennbar ist, dass du das Fahrwasser nicht benutzt', falsch: ['Auf der linken Seite des Fahrwassers bleiben', 'Mindestens 500 m Abstand zur Tonnenreihe', 'Mit Motor fahren'], erkl: 'SeeSchStrO § 22 (2).' }),
+    () => ({ text: ['Außerhalb des Fahrwassers näherst du dich einem Strand mit Badebetrieb. Was gilt innerhalb von 500 m vom Ufer?'], richtig: 'Höchstens 8 km/h (4,3 sm/h) durchs Wasser', falsch: ['Höchstens 15 km/h', 'Keine Beschränkung außerhalb des Fahrwassers', 'Nur unter Segel erlaubt'], erkl: 'SeeSchStrO § 26 (4).' }),
+  ], { id: 'kvr', anker: 'kvr-ssso' }),
 ];
 ALL_LESSONS.push(...SEEMANNSCHAFT);
 function rhumbDeg(c: Ctx, a: V, b: V): number {
@@ -2379,8 +2410,8 @@ const GROUPS: [string, string[]][] = [
   ['Radar', ['radar-peilung', 'radar-ort', 'radarplot']],
   ['Ansteuerung nach Sicht', ['as-leitlinie', 'as-abbiegen', 'as-gefahr']],
   ['Ankunft planen (großer Tidenhub)', ['kn-tor', 'kn-schwelle', 'kn-passage', 'kn-anker']],
-  ['KVR – Kollisionsverhütung', ['kvr-licht', 'kvr-tag', 'kvr-schall', 'kvr-wer', 'kvr-segler', 'kvr-peilung', 'kvr-not']],
-  ['Seemannschaft', ['sm-fahrwasser', 'sm-anker', 'sm-nebel', 'sm-windstrom']],
+  ['KVR – Kollisionsverhütung', ['kvr-licht', 'kvr-tag', 'kvr-schall', 'kvr-wer', 'kvr-segler', 'kvr-peilung', 'kvr-not', 'kvr-flagge']],
+  ['Seemannschaft', ['sm-fahrwasser', 'ssso-fahrwasser', 'sm-anker', 'sm-nebel', 'sm-windstrom']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
   ['Zeichen, Feuer und Ort', ['zeichen', 'feuer', 'kimm', 'leitsektor', 'besteck', 'gps', 'peil-abstand', 'vtg-queren']],
   ['Gezeiten', ['gz-bezugsort', 'gz-zeit', 'gz-springnipp', 'gz-hoehe', 'gz-kurve', 'gz-barre', 'gz-fenster', 'gz-lot', 'gz-stau', 'gz-anker', 'gz-durchfahrt', 'gz-strom', 'gz-raute']],
@@ -2875,6 +2906,12 @@ export class Lessons {
     task.replaceChildren(el('div', { class: 'l-given-text' }, ...this.T.text.map((p) => el('p', {}, p))), table);
     this.h.radar?.(this.T.radar ?? null);
     this.h.rundumblick?.(this.T.pano ?? null);
+    if (this.T.bild) task.querySelector('.l-given-text')!.append(el('div', { class: 'l-bild' }, this.T.bild()));
+    if (this.T.panoFolge) {
+      const knoepfe = this.T.panoFolge.map((f) => { const b = el('button', { type: 'button', class: 'chip' }, f.label); b.addEventListener('click', () => { for (const x of knoepfe) x.classList.toggle('primary', x === b); this.h.rundumblick?.(f.lage); }); return b; });
+      knoepfe[0]?.classList.add('primary');
+      task.querySelector('.l-given-text')!.append(el('div', { class: 'm-row' }, ...knoepfe));
+    }
     if (this.T.schall) {
       const folge = this.T.schall, b = el('button', { type: 'button', class: 'chip' }, '🔊 Signal abspielen');
       b.addEventListener('click', () => spiele(folge));

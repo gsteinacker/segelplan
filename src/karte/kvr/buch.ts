@@ -5,6 +5,7 @@ import { el } from '../../ui/controls';
 import { s } from '../chart';
 import { FAHRZEUGE, koerperText, lichterText, type Fahrzeug, type Koerper } from './fahrzeuge';
 import { spiele } from './schall';
+import { FLAGGEN, flaggenBild } from './flaggen';
 
 const SEE = '#dcebf3', INK = '#1b1b1b', ROT = '#d0302a', GRUEN = '#1f9a45', BLAU = '#1d4f86', GELB = '#e0a800';
 const svg = (h: number, ...kids: SVGElement[]) => { const v = s('svg', { viewBox: `0 0 220 ${h}`, class: 'as-skizze' }); v.append(s('rect', { x: 0, y: 0, width: 220, height: h, fill: SEE }), ...kids); return v; };
@@ -34,7 +35,7 @@ const QUELLE = 'https://www.gesetze-im-internet.de/seestro_1972/';
 function wortlaut(regel: string, datei: string, ...absaetze: string[]): HTMLElement {
   return el('details', { class: 'kvr-wortlaut' }, el('summary', {}, `Wortlaut ${regel}`),
     el('blockquote', {}, ...absaetze.map((x) => el('p', {}, x))),
-    el('a', { href: `${QUELLE}${datei}.html`, target: '_blank', rel: 'noopener' }, `Quelle: gesetze-im-internet.de, ${regel}`));
+    el('a', { href: datei.startsWith('http') ? datei : `${QUELLE}${datei}.html`, target: '_blank', rel: 'noopener' }, `Quelle: gesetze-im-internet.de, ${regel}`));
 }
 const LICHT: Record<string, string> = { W: '#fff7d6', R: '#ff3b30', G: '#2ee66b', Y: '#ffcc00' };
 /** Lichterbild von der Steuerbordseite gesehen (Bug rechts): Rumpf, Mast, alle von dort sichtbaren Lichter */
@@ -126,7 +127,7 @@ export function kvrBook(): HTMLElement {
       el('div', { class: 'book-title' }, 'KVR – Kollisionsverhütungsregeln'),
       el('div', { class: 'book-sub' }, 'Regeln mit Skizzen · Lichter, Signalkörper, Schallsignale · Notzeichen')),
     el('div', { class: 'book-note' }, 'Auszug zum Üben. Maßgeblich sind KVR (COLREGs) und Seeschifffahrtsstraßen-Ordnung im Wortlaut. Ein kurzer Ton dauert etwa 1 Sekunde, ein langer 4 bis 6 Sekunden (Regel 32).'),
-    el('nav', { class: 'kvr-inhalt' }, ...[['kvr-aufbau', 'Aufbau'], ['kvr-r2', 'Verantwortlichkeit'], ['kvr-r3', 'Begriffe'], ['kvr-r5', 'Ausguck, Fahrt, Manöver'], ['kvr-r7', 'Kollisionsgefahr'], ['kvr-r9', 'Enges Fahrwasser'], ['kvr-r10', 'VTG'], ['kvr-r12', 'Segler'], ['kvr-r13', 'Überholen'], ['kvr-r14', 'Entgegenkommen'], ['kvr-r15', 'Kreuzen'], ['kvr-r16', 'Ausweichen/Kurshalten'], ['kvr-r18', 'Rangfolge'], ['kvr-r19', 'Nebel'], ['kvr-r34', 'Manöversignale'], ['kvr-lichter', 'Lichter'], ['kvr-tabelle', 'Fahrzeuge'], ['kvr-not', 'Notzeichen']].map(([a, t]) => el('a', { href: `#${a}` }, t))),
+    el('nav', { class: 'kvr-inhalt' }, ...[['kvr-aufbau', 'Aufbau'], ['kvr-r2', 'Verantwortlichkeit'], ['kvr-r3', 'Begriffe'], ['kvr-r5', 'Ausguck, Fahrt, Manöver'], ['kvr-r7', 'Kollisionsgefahr'], ['kvr-r9', 'Enges Fahrwasser'], ['kvr-r10', 'VTG'], ['kvr-r12', 'Segler'], ['kvr-r13', 'Überholen'], ['kvr-r14', 'Entgegenkommen'], ['kvr-r15', 'Kreuzen'], ['kvr-r16', 'Ausweichen/Kurshalten'], ['kvr-r18', 'Rangfolge'], ['kvr-r19', 'Nebel'], ['kvr-r34', 'Manöversignale'], ['kvr-lichter', 'Lichter'], ['kvr-tabelle', 'Fahrzeuge'], ['kvr-not', 'Notzeichen'], ['kvr-flaggen', 'Flaggen'], ['kvr-ssso', 'SeeSchStrO']].map(([a, t]) => el('a', { href: `#${a}` }, t))),
     abschnitt('kvr-aufbau', 'Aufbau der KVR', null,
       el('ul', { class: 'sb-rules' },
         li('Teil A (Regeln 1–3): Anwendung, Verantwortlichkeit, Begriffe.'),
@@ -215,6 +216,18 @@ export function kvrBook(): HTMLElement {
         el('thead', {}, el('tr', {}, el('th', {}, 'Fahrzeug'), el('th', {}, 'Nachts (Lichter)'), el('th', {}, 'Am Tag (Signalkörper)'), el('th', {}, 'Nebel (Schall)'))),
         el('tbody', {}, ...rows)),
       wortlaut('Regel 35 (Auszug)', 'regel_35', 'a) Ein Maschinenfahrzeug, das Fahrt durchs Wasser macht, muß mindestens alle 2 Minuten einen langen Ton geben.', 'b) Ein Maschinenfahrzeug in Fahrt, das seine Maschine gestoppt hat und keine Fahrt durchs Wasser macht, muß mindestens alle 2 Minuten zwei aufeinanderfolgende lange Töne mit einem Zwischenraum von etwa 2 Sekunden geben.', 'c) Ein manövrierunfähiges Fahrzeug, ein manövrierbehindertes Fahrzeug, ein tiefgangbehindertes Fahrzeug, ein Segelfahrzeug, ein fischendes Fahrzeug und ein Fahrzeug, das ein anderes Fahrzeug schleppt oder schiebt, muß an Stelle der unter Buchstabe a oder b vorgeschriebenen Signale mindestens alle 2 Minuten drei aufeinanderfolgende Töne – lang, kurz, kurz – geben.', 'g) Ein Fahrzeug vor Anker muß mindestens jede Minute etwa 5 Sekunden lang die Glocke rasch läuten. …', 'h) Ein Fahrzeug auf Grund muß das Glockensignal … geben, sowie zusätzlich unmittelbar vor und nach dem raschen Glockenläuten drei scharf voneinander getrennte Glockenschläge. …')),
+    abschnitt('kvr-flaggen', 'Flaggensignale (Internationales Signalbuch)', null,
+      'Einflaggensignale, die man auf See und im Hafen sieht – Bedeutung gekürzt nach dem Internationalen Signalbuch. Lotsenschiffe führen zusätzlich die Lichter bzw. Flagge nach Regel 29 KVR.',
+      el('div', { class: 'kvr-not-tafel' }, ...FLAGGEN.map((f) => el('figure', { class: 'kvr-fig' }, flaggenBild(f.id), el('figcaption', {}, el('b', {}, `${f.id}: `), f.bedeutung))))),
+    abschnitt('kvr-ssso', 'Seeschifffahrtsstraßen-Ordnung: Fahrwasser', null,
+      'Auf den deutschen Seeschifffahrtsstraßen gilt neben den KVR die Seeschifffahrtsstraßen-Ordnung (SeeSchStrO). Im Fahrwasser geht sie den Ausweichregeln teilweise vor.',
+      el('ul', {},
+        el('li', {}, '§ 22: im Fahrwasser rechts fahren (Regel 9 a KVR); außerhalb so fahren, dass klar erkennbar ist, dass man das Fahrwasser nicht benutzt.'),
+        el('li', {}, '§ 23: grundsätzlich links überholen. § 24: Begegnen – nach Steuerbord ausweichen.'),
+        el('li', {}, '§ 25: Wer dem Fahrwasser folgt, hat Vorfahrt vor Fahrzeugen, die einlaufen, queren, drehen oder vom Anker- bzw. Liegeplatz ablegen. Segler, die nicht deutlich dem Fahrwasser folgen, weichen untereinander nach KVR aus, ohne Vorfahrtberechtigte zu behindern. An Engstellen im Tidegewässer hat Vorfahrt, wer mit dem Strom fährt.'),
+        el('li', {}, '§ 26: sichere Geschwindigkeit; vor Badestellen außerhalb des Fahrwassers innerhalb 500 m höchstens 8 km/h.'),
+        el('li', {}, '§ 32: Ankern im Fahrwasser verboten (außer auf Reeden).')),
+      wortlaut('§ 25 SeeSchStrO (Auszug)', 'https://www.gesetze-im-internet.de/seeschstro_1971/__25.html', '(2) Im Fahrwasser haben dem Fahrwasserverlauf folgende Fahrzeuge unabhängig davon, ob sie nur innerhalb des Fahrwassers sicher fahren können, Vorfahrt gegenüber Fahrzeugen, die 1. in das Fahrwasser einlaufen, 2. das Fahrwasser queren, 3. im Fahrwasser drehen, 4. ihre Anker- oder Liegeplätze verlassen.', '(3) Sofern Segelfahrzeuge nicht deutlich der Richtung eines Fahrwassers folgen, haben sie sich untereinander nach den Kollisionsverhütungsregeln zu verhalten, wenn sie dadurch vorfahrtberechtigte Fahrzeuge nicht gefährden oder behindern.', '(6) Ein Fahrzeug, das die Vorfahrt zu gewähren hat, muß rechtzeitig durch sein Fahrverhalten erkennen lassen, daß es warten wird. Es darf nur weiterfahren, wenn es übersehen kann, daß die Schiffahrt nicht beeinträchtigt wird.')),
     abschnitt('kvr-not', 'Notzeichen (Anlage IV)', null,
       'Jedes dieser Signale – allein oder zusammen – bedeutet: Not, Hilfe nötig. Sie dürfen nur dann gegeben werden; Signale, die mit ihnen verwechselt werden können, sind verboten.',
       notzeichenTafel(),
