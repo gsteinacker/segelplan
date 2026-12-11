@@ -144,6 +144,26 @@ export interface OptimizeOptions {
   fine?: boolean;
 }
 
+/** Strafe für Überschreiten der Krängungsgrenze und – falls gesetzt – der Rudergrenze (m/s). */
+export function limitPenalty(r: { heel: number; res: Resistance | null }, wind: WindState): number {
+  const overHeel = Math.max(0, r.heel - (wind.maxHeel ?? 25));
+  const overHelm = wind.maxHelm === undefined ? 0 : Math.max(0, (r.res?.helm ?? 0) - wind.maxHelm);
+  // Rudergrenze schärfer: sie wird nur von Aufgaben gesetzt und soll dort verlässlich gelten
+  return 0.02 * overHeel * overHeel + 0.2 * overHelm * overHelm;
+}
+
+/** Bewertung eines Ergebnisses beim Vergleich zweier Optimierungsläufe (Worker). */
+export function trimScore(r: VppResult, wind: WindState): number {
+  return wind.mode === 'windkanal' ? r.aero.drive : r.speed - limitPenalty(r, wind);
+}
+
+/** „Perfekter Trimm“: zwei Startpunkte (aktueller Trimm und Faustregel), der bessere gewinnt. */
+export function bestTrim(boat: BoatPreset, trims: Trims, wind: WindState): Trims {
+  const a = optimizeTrim(boat, trims, wind);
+  const b = optimizeTrim(boat, heuristicTrims(boat, trims, wind), wind);
+  return trimScore(solveVPP(boat, a, wind), wind) >= trimScore(solveVPP(boat, b, wind), wind) ? a : b;
+}
+
 /** Mustersuche nach dem schnellsten Trimm (max. Bootsgeschwindigkeit bei gegebenem wahren Windwinkel). */
 export function optimizeTrim(boat: BoatPreset, trims: Trims, wind: WindState, o: OptimizeOptions = {}): Trims {
   const keys = o.keys ?? ['sheet', 'twist', 'camber', 'draft'];
@@ -168,9 +188,7 @@ export function optimizeTrim(boat: BoatPreset, trims: Trims, wind: WindState, o:
     if (wind.mode === 'windkanal') return r.aero.drive * (1 - 0.05 * sep) - 0.02 * Math.abs(r.aero.side);
     start = { speed: r.speed, heel: r.heel };
     // kleine Strafe für abgelöste/killende Fläche: bei gleicher Fahrt wird der saubere Trimm bevorzugt
-    const hMax = wind.maxHeel ?? 25;
-    const over = Math.max(0, r.heel - hMax);
-    return r.speed * (1 - 0.03 * sep) - 0.0004 * Math.max(0, Math.abs(r.res?.helm ?? 0) - 4) ** 2 - 0.02 * over * over;
+    return r.speed * (1 - 0.03 * sep) - 0.0004 * Math.max(0, Math.abs(r.res?.helm ?? 0) - 4) ** 2 - limitPenalty(r, wind);
   };
   let bestScore = score(best);
   // Globaler Vorab-Scan: alle Schoten gemeinsam versetzen, Twist gemeinsam setzen (gegen lokale Optima)

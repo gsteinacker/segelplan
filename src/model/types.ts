@@ -124,6 +124,7 @@ export interface WindState {
   awa: number;     // nur Windkanal: scheinbarer Windwinkel (°)
   crew: number;    // Crewgewicht auf der Luvkante (kg)
   maxHeel?: number; // Krängungsgrenze für den optimalen Trimm (°)
+  maxHelm?: number; // Grenze der Ruderlage (luvgierig, °) für den optimalen Trimm; ohne Angabe nur schwache Strafe
 }
 
 export type V3 = [number, number, number];

@@ -3,7 +3,7 @@ import { buildRig } from '../model/rig';
 import { computeAero } from './aero';
 import { sliceField, traceFlow } from './flow';
 import type { FromWorker, ToWorker, VppLite } from './protocol';
-import { heuristicTrims, optimizeTrim, polarPoint, solveVPP, type VppResult } from './vpp';
+import { bestTrim, heuristicTrims, optimizeTrim, polarPoint, solveVPP, trimScore, type VppResult } from './vpp';
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let cancelPolar = 0;
@@ -36,13 +36,7 @@ ctx.onmessage = async (ev: MessageEvent<ToWorker>) => {
         break;
       }
       case 'optimize': {
-        let t = m.trims;
-        // zwei Startpunkte: aktueller Trimm und Faustregel – der bessere gewinnt
-        const a = optimizeTrim(m.boat, t, m.wind);
-        const b = optimizeTrim(m.boat, heuristicTrims(m.boat, t, m.wind), m.wind);
-        const sa = solveVPP(m.boat, a, m.wind), sb = solveVPP(m.boat, b, m.wind);
-        const score = (r: VppResult) => (m.wind.mode === 'windkanal' ? r.aero.drive : r.speed - 0.02 * Math.max(0, r.heel - (m.wind.maxHeel ?? 25)) ** 2);
-        t = score(sa) >= score(sb) ? a : b;
+        const t = bestTrim(m.boat, m.trims, m.wind);
         post({ id: m.id, type: 'optimized', trims: t });
         break;
       }
@@ -73,8 +67,7 @@ ctx.onmessage = async (ev: MessageEvent<ToWorker>) => {
             }
             const a = optimizeTrim(v.boat, start, v.wind, { keys });
             const b = optimizeTrim(v.boat, t, v.wind, { keys });
-            const score = (x: VppResult) => (v.wind.mode === 'windkanal' ? x.aero.drive : x.speed - 0.02 * Math.max(0, x.heel - (v.wind.maxHeel ?? 25)) ** 2);
-            t = score(solveVPP(v.boat, a, v.wind)) >= score(solveVPP(v.boat, b, v.wind)) ? a : b;
+            t = trimScore(solveVPP(v.boat, a, v.wind), v.wind) >= trimScore(solveVPP(v.boat, b, v.wind), v.wind) ? a : b;
           }
           return { label: v.label, result: lite(solveVPP(v.boat, t, v.wind)), trims: t };
         });

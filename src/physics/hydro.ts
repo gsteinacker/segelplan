@@ -122,6 +122,26 @@ export interface Resistance {
   fn: number;
 }
 
+/**
+ * Rumpf unter Krängung – MODELL nach Keuning & Verwerft, „A new Method for the Prediction of the Side Force on
+ * Keel and Rudder of a Sailing Yacht based on the Results of the Delft Systematic Yacht Hull Series“,
+ * 19. Chesapeake Sailing Yacht Symposium 2009:
+ * - cHeel = 1 − 0,382·φ: Kiel und Ruder verlieren mit der Krängung an Auftrieb (Nähe zur Oberfläche).
+ * - β₀ = (0,405 · Bwl/Tc · φ)² in Grad (φ im Bogenmaß; an Abb. 4 nachgeprüft): Der krängende, asymmetrische
+ *   Rumpf braucht diesen Driftwinkel, bevor Querkraft entsteht – breite, flache Rümpfe deutlich mehr.
+ * - Giermoment nach Luv durch die Krängung: Zuwachs gegenüber aufrecht in den DSYHS-Messungen (Abb. 9/10,
+ *   volle Größe, Lwl ≈ 10 m) bei schmalem und breitem Rumpf ähnlich, ΔM/(q·Lwl) ≈ 0,15·φ m²; auf andere
+ *   Längen mit Lwl³ übertragen.
+ */
+export function heelHull(b: BoatPreset, hm: HydroModel, heel: number): { cHeel: number; beta0: number; yawCoef: number } {
+  const ph = (Math.max(0, heel) * Math.PI) / 180;
+  return {
+    cHeel: Math.max(0.5, 1 - 0.382 * ph),
+    beta0: (0.405 * (b.hull.bwl / hm.tc) * ph) ** 2,
+    yawCoef: 0.0015 * ph * b.hull.lwl ** 3,
+  };
+}
+
 export function resistance(b: BoatPreset, hm: HydroModel, V: number, side: number, heel: number, yawMoment: number): Resistance {
   const h = b.hull;
   const v = Math.max(V, 0.05);
@@ -129,6 +149,9 @@ export function resistance(b: BoatPreset, hm: HydroModel, V: number, side: numbe
   const re = (v * 0.7 * h.lwl) / NU_W;
   const cf = 0.075 / Math.pow(Math.log10(re) - 2, 2);
   const ph = (heel * Math.PI) / 180;
+  const hh = heelHull(b, hm, heel);
+  // positiv = leegierig (wie aero.yawMoment); der krängende Rumpf dreht nach Luv
+  const yaw = yawMoment - hh.yawCoef * q;
   const rf = q * hm.sw * cf * 1.08;
   const fn = v / Math.sqrt(G * h.lwl);
   const slFactor = Math.pow(5 / hm.slenderness, 2.2);
@@ -139,11 +162,11 @@ export function resistance(b: BoatPreset, hm: HydroModel, V: number, side: numbe
   const sideMax = q * hm.keelArea * 1.1;
   const sideEff = Math.min(side, sideMax);
   const ri = (sideEff * sideEff) / (2 * Math.PI * q * spanEff * spanEff * hm.e);
-  const leeway = ((side / (q * hm.keelArea * hm.clAlpha)) * 180) / Math.PI;
+  const leeway = ((side / (q * hm.keelArea * hm.clAlpha * hh.cHeel)) * 180) / Math.PI + hh.beta0;
   const lever = Math.max(0.5, hm.xClr - hm.xRudder);
-  const lrMax = q * hm.rudderArea * 1.2;
-  const lr = Math.max(-lrMax, Math.min(lrMax, -yawMoment / lever)); // benötigte Ruderkraft
-  const helmRad = -yawMoment / lever / (q * hm.rudderArea * hm.rudderClAlpha);
+  const lrMax = q * hm.rudderArea * 1.2 * hh.cHeel;
+  const lr = Math.max(-lrMax, Math.min(lrMax, -yaw / lever)); // benötigte Ruderkraft
+  const helmRad = -yaw / lever / (q * hm.rudderArea * hm.rudderClAlpha * hh.cHeel);
   const rRudder = (lr * lr) / (2 * Math.PI * q * hm.rudderSpan * hm.rudderSpan * 0.85);
   const rProp = q * propDragArea(h);
   return {
