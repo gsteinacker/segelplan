@@ -32,6 +32,7 @@ export const SCHEINE_JE_AUFGABE: Record<string, Schein[]> = {
   'gz-hoehe': ['sss', 'rya-ds', 'rya-cs'],
   'gz-barre': ['sss', 'rya-ds', 'rya-cs'],
   'gz-strom': OHNE_SBF,
+  'gz-raute': OHNE_SBF,
 };
 
 export function scheineVon(id: string): Schein[] { return SCHEINE_JE_AUFGABE[id] ?? []; }
@@ -52,6 +53,7 @@ export const HINWEIS_JE_AUFGABE: Record<string, string> = {
   'gz-hoehe': 'Der SKS rechnet keine Höhe der Gezeit – erst SSS und RYA.',
   'gz-barre': 'Der SKS rechnet keine Höhe der Gezeit – erst SSS und RYA.',
   'gz-strom': 'SKS: Gezeitenstromatlas bezogen auf HW Helgoland.',
+  'gz-raute': 'SKS: Gezeitenstromangabe der Karte D 49; RYA: Tidal Diamonds. Im SBF nur als Kartenzeichen.',
 };
 
 /** Text für das (i) an einer Aufgabe */

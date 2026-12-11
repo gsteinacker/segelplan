@@ -35,6 +35,8 @@ export interface ChartMeta {
   markScale?: number;
   /** Bezug der Tiefen für den Kartenrand (Standard: mittlerer Wasserstand) */
   datum?: string;
+  /** Gezeitenstromangaben (Stromrauten) mit Buchstabe; Werte in der Gezeitenstromtabelle (stromrauten.ts) */
+  rauten?: { id: string; lon: number; lat: number }[];
 }
 
 /** CSS-Pixel je Karten-mm in der Welt (vor dem Zoom); Karte und Werkzeuge teilen diesen Maßstab */
@@ -258,6 +260,8 @@ export interface Rendered {
   onLand(lon: number, lat: number): boolean;
   /** Buchstabenfeld der eingetragenen Pläne in mm – zum Anklicken */
   planBoxes: { id: string; x0: number; y0: number; x1: number; y1: number }[];
+  /** Stromrauten: Klickfläche (Karten-mm) */
+  rautenBoxes: { id: string; x0: number; y0: number; x1: number; y1: number }[];
 }
 
 /** Die ganze Karte samt Rand als eigenes SVG (Einheit mm, Ursprung oben links am Kartenrahmen), K px je mm */
@@ -542,6 +546,21 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     planBoxes.push({ id: pl.id, x0, y0, x1: x0 + b, y1: y0 + b });
   }
 
+  // Stromrauten (INT 1 H 46): magentafarbene Raute mit Buchstabe; Klick schlägt die Gezeitenstromtabelle auf
+  const rautenBoxes: Rendered['rautenBoxes'] = [];
+  {
+    const k = Math.max(1.2, meta.markScale ?? 1), hw = 3.2 * k, hh = 4.2 * k;
+    for (const r of meta.rauten ?? []) {
+      const x = p.x(r.lon), y = p.y(r.lat);
+      const g = s('g', { class: 'raute' });
+      g.append(s('title', {}, `Gezeitenstromangabe ${r.id} – Werte in der Gezeitenstromtabelle (anklicken)`));
+      g.append(s('path', { d: `M${f1(x)} ${f1(y - hh)}L${f1(x + hw)} ${f1(y)}L${f1(x)} ${f1(y + hh)}L${f1(x - hw)} ${f1(y)}Z`, fill: COL.paper, stroke: COL.magenta, 'stroke-width': 0.45 * k }));
+      g.append(s('text', { x: f1(x), y: f1(y + 1.35 * k), 'font-size': 3.6 * k, 'font-weight': 700, 'text-anchor': 'middle', fill: COL.magenta }, r.id));
+      inner.append(g);
+      rautenBoxes.push({ id: r.id, x0: x - hw, y0: y - hh, x1: x + hw, y1: y + hh });
+    }
+  }
+
   // Kartenrahmen mit Randskalen
   root.append(frame(data, p, gridMin));
 
@@ -556,7 +575,7 @@ export function renderChart(data: ChartData, meta: ChartMeta, p: Projection, dep
     t.append(s('text', { x: f1(W / 2), y: f1(H + 25.5), 'font-size': 2.2, 'text-anchor': 'middle' }, data.attribution));
     root.append(t);
   }
-  return { root, lights, lightLabels, onLand, planBoxes };
+  return { root, lights, lightLabels, onLand, planBoxes, rautenBoxes };
 }
 
 /** Randskalen: Breite links/rechts, Länge oben/unten, Minuten abwechselnd schwarz/weiß, Zehntel als Striche */

@@ -67,6 +67,12 @@ export const REVIERE: RevierDef[] = [
       subtitle: 'Ems · Jade · Weser · Elbe · Helgoland · Nordfriesische Inseln – Übungskarte Kartentisch',
       grid: 10, roseCount: 2, markScale: 0.5,
       datum: 'Tiefen in Metern unter Seekartennull (SKN ≈ LAT), trockenfallende Höhen über SKN unterstrichen',
+      // Lage frei gewählt (Ansteuerungen von Ems, Jade, Weser, Elbe und um Helgoland, wie auf D 49); Werte aus dem Modell
+      rauten: [
+        { id: 'A', lon: 7.80, lat: 54.00 }, { id: 'B', lon: 7.95, lat: 54.12 }, { id: 'C', lon: 8.22, lat: 53.98 },
+        { id: 'D', lon: 8.40, lat: 53.90 }, { id: 'E', lon: 8.12, lat: 53.83 }, { id: 'F', lon: 8.30, lat: 54.25 },
+        { id: 'G', lon: 7.55, lat: 53.85 }, { id: 'H', lon: 6.75, lat: 53.62 },
+      ],
     },
     harbours: [
       { name: 'Helgoland', lat: 54.178, lon: 7.889, near: 1.5 },
@@ -103,6 +109,8 @@ export const REVIERE: RevierDef[] = [
       subtitle: 'Norderney · Baltrum · Langeoog – Seegats und Wattfahrwasser – Übungskarte Kartentisch',
       grid: 2, roseCount: 2, markScale: 0.75,
       datum: 'Tiefen in Metern unter Seekartennull (SKN ≈ LAT), trockenfallende Höhen über SKN unterstrichen',
+      // Lage frei gewählt (Fahrwasser der Seegats); Werte aus dem Gezeitenstrom-Modell
+      rauten: [{ id: 'A', lon: 7.22, lat: 53.745 }, { id: 'B', lon: 7.30, lat: 53.77 }, { id: 'C', lon: 7.40, lat: 53.755 }],
     },
     harbours: [
       { name: 'Norderney', lat: 53.697, lon: 7.158, near: 2 },

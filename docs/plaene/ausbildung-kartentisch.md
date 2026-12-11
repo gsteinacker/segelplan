@@ -119,11 +119,13 @@ Stunden zu HW), als „Modell“ gekennzeichnet; keine amtlichen Daten. Verfahre
 | `strom-stunden` Kurs gegen Strom über mehrere Stunden | Stromvektoren je Stunde aus dem Atlas addieren, ein Kurs für die ganze Strecke | SSS, RYA CS |
 | `gegisst-gezeiten` Gegisster Ort mit Gezeitenstrom | 2–3 Stunden koppeln, Strom je Stunde aus Atlas oder Stromraute | SKS, RYA DS |
 | `versegelung-strom` Versegelungspeilung mit Strom (Running Fix) | Standlinie mit KüG und FüG versetzen statt mit KdW | SKS (?), SSS, RYA CS |
-| `stromraute` Strom aus der Stromraute (Tidal Diamond) | magentafarbene Raute mit Buchstabe in der Karte, Gezeitenstromtabelle je Stunde zu HW Helgoland, Spring/Nipp | SKS, SSS, RYA DS/CS |
+| `gz-raute` ✅ Strom aus der Stromraute (Tidal Diamond) | magentafarbene Raute mit Buchstabe in der Karte, Gezeitenstromtabelle je Stunde zu HW Helgoland, Spring/Nipp | SKS, SSS, RYA DS/CS |
 | `radar-peilung` Radar-Seitenpeilung | Peilung im Radarbild (Head-up) in rwP umrechnen, Racon erkennen, Standort | SKS |
 | `radarplot` Radarplot | zwei Peilungen und Abstände eines Ziels: relativer Kurs, CPA, TCPA, Kurs und Fahrt des Gegners | SSS, RYA CS/YM |
 
-- **Stromrauten:** magentafarbene Rauten mit Buchstaben (wie auf D 49; Nummer in INT 1 noch prüfen) an 6–10
+- **Stromrauten (umgesetzt):** acht Rauten in der Deutschen Bucht, drei im Ostfriesischen Watt; Gezeitenstromtabelle
+  als Buch im Bücherschapp (Klick auf die Raute schlägt sie auf) statt als Feld am Kartenrand; Zeichen in Karte 1.
+  Ursprünglicher Plan: magentafarbene Rauten mit Buchstaben (wie auf D 49; Nummer in INT 1 noch prüfen) an 6–10
   Punkten der Deutschen Bucht, Werte aus dem Stromfeld des Modells; Gezeitenstromtabelle als Feld am Kartenrand
   wie auf D 49. Neue Kartenzeichen im Renderer `chart.ts`.
 - **Radarplot:** eigenes Werkzeug „Radarschirm“ mit Peilscheibe und Ringen im Navischapp; Aufgabe gibt Ziel-

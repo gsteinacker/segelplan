@@ -211,6 +211,38 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
+  /** Stromrauten: Zeichen in der Karte, Klick schlägt die Tabelle auf, Aufgabe mit richtigen und falschen Werten */
+  async rauten() {
+    const { page, errors } = await open({ revier: 'deutsche-bucht' });
+    ok(await page.evaluate(() => document.querySelectorAll('.raute').length) === 8, 'acht Stromrauten in der Karte');
+    const c = await page.evaluate(() => { const r = document.querySelector('.raute path')!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: document.querySelector('.raute text')!.textContent }; });
+    await page.mouse.click(c.x, c.y);
+    ok(await page.evaluate((id) => !!document.querySelector(`.book-win[data-book=stromtabelle] #raute-${id}.mark`), c.id), `Klick auf Raute ${c.id} schlägt die Gezeitenstromtabelle dort auf`);
+    await page.keyboard.press('Escape');
+    // Aufgabe: zehnmal lösen – richtige Werte gehen durch, Gegenrichtung wird erkannt
+    await page.keyboard.press('u');
+    const r = await page.evaluate(() => {
+      const L = (window as any).karte.lessons, sel = L.panel.querySelector('.l-select') as HTMLSelectElement, out: string[] = [];
+      sel.value = 'gz-raute'; sel.dispatchEvent(new Event('change'));
+      const btn = (t: string) => ([...L.panel.querySelectorAll('button')].find((b: any) => b.textContent.trim() === t) as HTMLButtonElement).click();
+      for (let i = 0; i < 10; i++) {
+        const T = L.T, set = (k: string, v: string) => { const inp = L.inputs.get(k); inp.value = v; };
+        set('StR', String(T.truth.StR).padStart(3, '0')); set('StG', String(T.truth.StG).replace('.', ','));
+        btn('Prüfen');
+        if (!L.summary.classList.contains('ok')) out.push(`richtig nicht erkannt: ${T.text[0]} → ${T.truth.StR}/${T.truth.StG}`);
+        set('StR', String((T.truth.StR + 180) % 360).padStart(3, '0'));
+        btn('Prüfen');
+        const note = L.notes.get('StR').textContent as string;
+        if (!/Gegenrichtung/.test(note)) out.push(`Gegenrichtung nicht erkannt: ${note}`);
+        btn('Neue Aufgabe');
+      }
+      return out;
+    });
+    ok(!r.length, `Aufgabe „Gezeitenstrom aus der Stromraute“ zehnmal geprüft (${r.join('; ') || 'ok'})`);
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
+
   /** Prüfungsstoff: jede Aufgabe hat Kürzel, der Filter nach Schein wirkt und bleibt gemerkt */
   async scheine() {
     for (const revier of ['suedsee', 'deutsche-bucht']) {

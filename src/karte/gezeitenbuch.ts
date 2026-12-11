@@ -5,6 +5,7 @@ import { s, type ChartData } from './chart';
 import {
   extremes, heightDiffs, helgoland, moonElongation, NEAP, STATIONS, streamField, type Extreme,
 } from '../physics/tide';
+import { rautenTabelle, stundeText, type Raute } from './stromrauten';
 
 const MEZ = 3600e3;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -163,3 +164,24 @@ export function tideSchemaBook(): HTMLElement {
       li('Stärke zwischen Nipp und Spring nach dem Tidenhub des Tages schätzen: Spring etwa 2,8 m, Nipp etwa 1,7 m (Helgoland).'),
       li('In Seegats und Flussmündungen kentert der Strom erst nach HW bzw. NW – rechtzeitig vor dem Kentern dort sein, mit dem Strom laufen.')));
 }
+
+/** Gezeitenstromtabelle der Karte: für jede Stromraute Richtung und Stärke je Stunde zu HW Helgoland (wie auf D 49) */
+export function streamTableBook(rauten: Raute[]): HTMLElement {
+  const blocks = rauten.map((r) => el('div', { class: 'gt-block', id: `raute-${r.id}` },
+    el('div', { class: 'gt-head' }, s('svg', { class: 'gt-raute', viewBox: '0 0 20 26', width: 20, height: 26 }, s('path', { d: 'M10 1L19 13L10 25L1 13Z', fill: 'none', stroke: '#b0167a', 'stroke-width': 1.4 }), s('text', { x: 10, y: 17.5, 'font-size': 12, 'font-weight': 700, 'text-anchor': 'middle', fill: '#b0167a' }, r.id)), el('span', { class: 'gt-name' }, `Raute ${r.id}`), el('small', {}, ` ${fmtLatLon(r.lat, r.lon)}`)),
+    el('table', { class: 'lights gt-table' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Std. zu HW Helgoland'), el('th', {}, 'Richtung'), el('th', {}, 'Spring kn'), el('th', {}, 'Nipp kn'))),
+      el('tbody', {}, ...rautenTabelle(r).map((z) => el('tr', { class: z.h === 0 ? 'gt-hw' : '' },
+        el('td', {}, stundeText(z.h)), el('td', { class: 'num' }, `${String(z.set).padStart(3, '0')}°`),
+        el('td', { class: 'num' }, fmtH(z.spring)), el('td', { class: 'num' }, fmtH(z.nipp))))))));
+  return el('div', { class: 'book tide-book' },
+    el('div', { class: 'book-head' },
+      el('div', { class: 'book-title' }, 'Gezeitenstromtabelle'),
+      el('div', { class: 'book-sub' }, 'Gezeitenstromangaben der Karte (Stromrauten) · bezogen auf HW Helgoland')),
+    el('div', { class: 'book-note' }, 'Modell mit gerundeten Werten aus dem Gezeitenstrom-Modell des Kartentischs – nicht zur Navigation. Richtung: wohin der Strom setzt. Stunde zu HW Helgoland auf volle Stunden runden; Springzeit bei großem, Nippzeit bei kleinem Tidenhub, dazwischen schätzen.'),
+    el('div', { class: 'gt-grid' }, ...blocks));
+}
+const fmtLatLon = (lat: number, lon: number) => {
+  const f = (v: number, p: string, n: string, w: number) => `${String(Math.floor(Math.abs(v))).padStart(w, '0')}°${((Math.abs(v) % 1) * 60).toFixed(1).replace('.', ',')}′ ${v < 0 ? n : p}`;
+  return `${f(lat, 'N', 'S', 2)}, ${f(lon, 'E', 'W', 3)}`;
+};

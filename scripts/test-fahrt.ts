@@ -177,5 +177,22 @@ section('Kartenliste im Menü');
   ok(JSON.stringify(KARTEN.map(([id, name]) => [id, name])) === JSON.stringify(R.REVIERE.map((r) => [r.id, r.name])), 'KARTEN in ui/siteNav.ts entspricht REVIERE in karte/reviere.ts');
 }
 
+// ── 8) Stromrauten: im Wasser, Tabelle plausibel ──
+if (R.revier.meta.rauten?.length) {
+  section('Stromrauten');
+  const { rautenTabelle } = await import('../src/karte/stromrauten');
+  const ids = R.revier.meta.rauten.map((r) => r.id);
+  ok(new Set(ids).size === ids.length, `Buchstaben eindeutig (${ids.join(' ')})`);
+  for (const r of R.revier.meta.rauten) {
+    const t = rautenTabelle(r), max = Math.max(...t.map((z) => z.spring));
+    ok(depth.at(r.lon, r.lat) >= 2, `Raute ${r.id} im Wasser (${depth.at(r.lon, r.lat).toFixed(1)} m)`);
+    ok(t.length === 13 && t.every((z) => z.nipp <= z.spring && z.set >= 0 && z.set < 360), `Raute ${r.id}: 13 Stunden, Nipp ≤ Spring, Richtung 0–359°`);
+    ok(max >= 0.8, `Raute ${r.id}: Strom spürbar (max. ${max} kn Spring)`);
+    // Flut und Ebbe setzen etwa entgegengesetzt
+    const a = t[3].set, b = t[9].set, d = Math.abs(((a - b + 540) % 360) - 180);
+    ok(d >= 120, `Raute ${r.id}: 3 h vor und 3 h nach HW gegenläufig (${a}° / ${b}°)`);
+  }
+}
+
 console.log(`${R.revier.name}: ${checks - fails}/${checks} Prüfungen bestanden`);
 if (fails) process.exitCode = 1;

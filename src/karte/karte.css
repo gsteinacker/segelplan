@@ -382,6 +382,13 @@ table.tk tr.tk-sun td.tk-d, table.tk tr.tk-sun td.tk-wd { color: #a0262a; }
 table.tk .tk-moon { text-align: center; }
 .tide-book .sa-map { width: 100%; height: auto; border: 1px solid #1b1b1b; background: #eef5f8; }
 .tide-book .sa-hour { font: inherit; padding: 2px 4px; color: #1b1b1b; background: #fbf8ef; }
+.tide-book .gt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
+.tide-book .gt-head { font-weight: 700; margin: 4px 0 2px; }
+.tide-book .gt-raute { vertical-align: -7px; margin-right: 4px; }
+.tide-book .gt-name { color: #b0167a; }
+.tide-book .gt-table td, .tide-book .gt-table th { padding: 1px 6px; }
+.tide-book .gt-hw td { font-weight: 700; }
+.tide-book .gt-block.mark { outline: 2px solid #b0167a; outline-offset: 3px; }
 
 /* Szenario */
 .sz-phases { display: flex; gap: 4px; margin: 2px 0 6px; font-size: 11px; }

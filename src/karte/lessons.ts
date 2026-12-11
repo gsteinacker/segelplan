@@ -14,6 +14,7 @@ import {
   fmtKn, holdAgainst, overGround, parseKn, type Current,
 } from './course';
 import { zaehle } from '../ui/zaehler';
+import { rautenTabelle, stundeText } from './stromrauten';
 import { HINWEIS_JE_AUFGABE, SCHEINE, scheineVon, scheinInfo, type Schein } from './scheine';
 
 type V = [number, number];
@@ -158,6 +159,8 @@ interface Ctx {
   lat(p: V): number;
   /** zufälliger Punkt im Wasser mit mindestens d m Kartentiefe */
   water(d: number): { lon: number; lat: number; p: V };
+  /** Kartenposition (mm) zu Länge und Breite */
+  at(lon: number, lat: number): V;
   /** Richtfeuerpaar mit freiem Wasser in der Linie */
   deck(): { front: { p: V; name: string }; rear: { p: V; name: string }; brg: number; sea: V };
 }
@@ -922,6 +925,51 @@ const GEZEITEN: Lesson[] = [
       }
     },
   },
+  {
+    id: 'gz-raute', title: 'Gezeitenstrom aus der Stromraute', only: 'tide',
+    intro: [
+      'In der Seekarte stehen an einigen Stellen magentafarbene Rauten mit Buchstaben – Gezeitenstromangaben (engl. Tidal Diamonds). Die Tabelle dazu nennt für jede Stunde vor und nach Hochwasser am Bezugsort, wohin der Strom setzt und wie stark er ist, getrennt für Spring- und Nippzeit.',
+      'So geht es: Im Gezeitenkalender das HW Helgoland suchen, das der gefragten Zeit am nächsten liegt (Tafel in MEZ, im Sommer +1 h). Den Abstand auf volle Stunden runden und in der Gezeitenstromtabelle bei der Raute die Zeile ablesen.',
+      'Spring- oder Nippzeit? Das Alter der Gezeit zeigt der Tidenhub in Helgoland: um 2,8 m Springzeit, um 1,7 m Nippzeit, dazwischen Mittzeit – dann zwischen den beiden Spalten schätzen.',
+      'So steht es auch in der SKS-Kartenaufgabe; die RYA übt dasselbe mit Tidal Diamonds.',
+    ],
+    rule: 'Stunde = Zeit − HW Helgoland (gerundet);  Zeile der Raute;  Spalte nach dem Alter der Gezeit',
+    example: 'Beispiel: HW Helgoland 10:40 MEZ = 11:40 MESZ, gefragt 14:20 MESZ → 2 h 40 min nach HW, gerundet 3 h nach. Tidenhub 2,9 m → Springzeit: Spalte „Spring“.',
+    rows: ['StR', 'StG'], dir: 'down', order: ['StR', 'StG'],
+    make(c) {
+      const rauten = c.meta.rauten ?? [];
+      for (;;) {
+        const r = pick(rauten), day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d), hws = ex.filter((e) => e.hw);
+        if (!hws.length) continue;
+        const hw = pick(hws), hz = mesz(day.y, day.m, day.d, hw.t);
+        const hour = rint(-6, 6), t = hz + hour * 60 + rint(-25, 25);
+        if (t < 6 * 60 || t > 21 * 60) continue;
+        const nws = ex.filter((e) => !e.hw), nw = nws.reduce((a, e) => (Math.abs(e.t - hw.t) < Math.abs(a.t - hw.t) ? e : a), nws[0]);
+        if (!nw) continue;
+        const hub = hw.h - nw.h, f = (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP);
+        const alter = f > 0.66 ? 'spring' : f < 0.33 ? 'nipp' : 'mitt';
+        const z = rautenTabelle(r)[hour + 6];
+        if (z.spring < 0.3) continue;
+        const rate = alter === 'spring' ? z.spring : alter === 'nipp' ? z.nipp : r1((z.spring + z.nipp) / 2);
+        const alterTxt = alter === 'spring' ? 'Springzeit – Spalte „Spring“' : alter === 'nipp' ? 'Nippzeit – Spalte „Nipp“' : 'Mittzeit – zwischen den Spalten';
+        return {
+          a: c.at(r.lon, r.lat),
+          text: [`${day.txt}, ${fmtTime(t)} MESZ. Du stehst bei der Stromraute ${r.id} (${fmtLat(r.lat)}, ${fmtLon(r.lon)}).`, 'Wohin setzt der Strom dort, und wie stark ist er? Gezeitenkalender und Gezeitenstromtabelle im Bücherschapp – ein Klick auf die Raute in der Karte schlägt die Tabelle auf.'],
+          given: {}, truth: { StR: z.set, StG: rate },
+          custom: {
+            StR: { check: (v) => { const d = Math.abs(adiff(v, z.set)); return d <= 10 ? { state: 'ok' } : d >= 150 ? { state: 'wrong', msg: 'Etwa die Gegenrichtung – vor und nach HW verwechselt? HW Helgoland in MEZ, Bordzeit MESZ.' } : { state: 'wrong', msg: 'Andere Zeile? Abstand zu HW Helgoland auf volle Stunden runden (MEZ → MESZ beachten).' }; },
+              explain: `HW Helgoland ${fmtTime(hz - 60)} MEZ = ${fmtTime(hz)} MESZ; ${fmtTime(t)} ist gerundet ${hour === 0 ? 'HW' : `${Math.abs(hour)} h ${hour < 0 ? 'vor' : 'nach'} HW`} → Raute ${r.id}, Zeile „${stundeText(hour)}“: ${String(z.set).padStart(3, '0')}°` },
+            StG: { check: (v) => {
+              if (alter === 'mitt' ? v >= z.nipp - 0.1 && v <= z.spring + 0.1 : near1(v, rate, 0.15)) return { state: 'ok' };
+              if (alter !== 'mitt' && near1(v, alter === 'spring' ? z.nipp : z.spring, 0.1)) return { state: 'wrong', msg: `Andere Spalte – Tidenhub in Helgoland ≈ ${fmtM(r1(hub))}: ${alterTxt}.` };
+              return { state: 'wrong', msg: `Zeile „${stundeText(hour)}“ bei Raute ${r.id}; Tidenhub ≈ ${fmtM(r1(hub))}: ${alterTxt}.` };
+            },
+              explain: `Tidenhub Helgoland ≈ ${fmtM(r1(hub))} → ${alterTxt}: Spring ${kn(z.spring)} kn, Nipp ${kn(z.nipp)} kn → ${kn(rate)} kn` },
+          },
+        };
+      }
+    },
+  },
 ];
 ALL_LESSONS.push(...GEZEITEN);
 const LESSONS = ALL_LESSONS.filter((l) => !l.only || (l.only === 'tide') === !!revier.gezeiten);
@@ -933,7 +981,7 @@ const GROUPS: [string, string[]][] = [
   ['Peilungen und Standort', ['peilung', 'kreuz', 'dreier']],
   ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
-  ['Gezeiten', ['gz-zeit', 'gz-hoehe', 'gz-barre', 'gz-strom']],
+  ['Gezeiten', ['gz-zeit', 'gz-hoehe', 'gz-barre', 'gz-strom', 'gz-raute']],
 ];
 
 // ── Prüfen ─────────────────────────────────────────────────────────────
@@ -1239,6 +1287,7 @@ export class Lessons {
         for (;;) { const lon = rnd(W, E), lat = rnd(S, N); if (h.depth.at(lon, lat) >= d) return { lon, lat, p: [h.proj.x(lon), h.proj.y(lat)] }; }
       },
       deck: () => this.deckSetup(),
+      at: (lon, lat) => [h.proj.x(lon), h.proj.y(lat)],
       where: (p) => whereIs(h.data.places, h.proj, p),
       currentRoute: (fdw) => {
         for (let i = 0; ; i++) {

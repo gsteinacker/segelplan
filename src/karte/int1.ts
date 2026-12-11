@@ -3,6 +3,7 @@
 // in der Karte schlägt die passende Stelle auf.
 import { COL, markSymbol, s, sectorArcs, type Mark } from './chart';
 import { el } from '../ui/controls';
+import { revier } from './reviere';
 
 interface Entry { key: string; title: string; text: string; samples: Partial<Mark>[]; pic?: () => SVGSVGElement }
 interface Section { letter: string; title: string; entries: Entry[] }
@@ -58,6 +59,11 @@ const SECTIONS: Section[] = [
     { key: 'depth', title: 'Lotungen, Tiefenlinien, Flächenfarben', samples: [], pic: depthPic,
       text: 'Tiefen in Metern bei Kartennull; die kleine Ziffer sind Dezimeter: 5₇ = 5,7 m. Tiefenlinien bei 2, 5, 10 und 20 m. Je flacher, desto kräftiger das Blau; tiefes Wasser bleibt ohne Farbe. Der Wasserstand kommt dazu oder geht ab.' },
   ] },
+  // nur in Karten mit Stromrauten (Gezeitenreviere)
+  ...(revier.meta.rauten?.length ? [{ letter: 'H', title: 'Gezeiten, Strom', entries: [
+    { key: 'raute', title: 'Gezeitenstromangabe (Stromraute)', samples: [], pic: rautePic,
+      text: 'Magentafarbene Raute mit Buchstabe: An dieser Stelle gelten die Werte der Gezeitenstromtabelle – Richtung und Stärke des Stroms für jede Stunde vor und nach HW am Bezugsort, für Spring- und Nippzeit. Im Bücherschapp: Gezeitenstromtabelle.' },
+  ] }] : []),
   { letter: 'B', title: 'Richtungen und Kompass', entries: [
     { key: 'rose', title: 'Kompassrose', samples: [], pic: rosePic,
       text: 'Außen rechtweisend (der Stern zeigt geografisch Nord), innen missweisend (der Pfeil zeigt magnetisch Nord). In der Mitte die Missweisung für ein Jahr und ihre jährliche Änderung – für heute hochrechnen.' },
@@ -225,4 +231,10 @@ export function int1Book(onPlay?: (l: Light, label: string, text: string) => voi
   };
   const text = (key: string) => { const c = CHARS.find((x) => x.k.split(' ')[0] === key); return c ? `${c.name} – ${c.text}` : ''; };
   return { root, highlight, showChar, text };
+}
+
+function rautePic(): SVGSVGElement {
+  return pic('0 0 30 30', 46, 46,
+    s('path', { d: 'M15 3L24 15L15 27L6 15Z', fill: COL.paper, stroke: COL.magenta, 'stroke-width': 1.4 }),
+    s('text', { x: 15, y: 19.5, 'font-size': 12, 'font-weight': 700, 'text-anchor': 'middle', fill: COL.magenta }, 'C'));
 }

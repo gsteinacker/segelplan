@@ -13,7 +13,7 @@ import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
 import { charKey, describe, KennungPlayer } from './kennung';
 import { siteNav } from '../ui/siteNav';
-import { differencesBook, streamAtlasBook, tideCalendarBook, tideSchemaBook } from './gezeitenbuch';
+import { differencesBook, streamAtlasBook, streamTableBook, tideCalendarBook, tideSchemaBook } from './gezeitenbuch';
 import { karte, revier, REVIERE, wechsleRevier } from './reviere';
 import { LINKS } from '../ui/links';
 import { zaehle } from '../ui/zaehler';
@@ -296,6 +296,7 @@ const BOOKS: { id: string; title: string; sub: string; colour: string; root: () 
     { id: 'tiden', title: 'Gezeitenkalender', sub: 'Helgoland', colour: '#1f4f5a', root: lazy(tideCalendarBook) },
     { id: 'unterschiede', title: 'Gezeitenunterschiede', sub: 'Anschlussorte', colour: '#2f5a3a', root: lazy(differencesBook) },
     { id: 'strom', title: 'Stromatlas', sub: 'stündlich zu HW Helgoland', colour: '#3a3a6a', root: lazy(() => streamAtlasBook(data, (lon, lat) => depth.at(lon, lat) >= 1 && !chart.onLand(lon, lat))) },
+    ...(META.rauten?.length ? [{ id: 'stromtabelle', title: 'Gezeitenstromtabelle', sub: 'Stromrauten der Karte', colour: '#6a2a4a', root: lazy(() => streamTableBook(META.rauten!)) }] : []),
     { id: 'gezeiten', title: 'Gezeiten', sub: 'Spickzettel', colour: '#6a4a2a', root: lazy(tideSchemaBook) },
   ] : []),
 ];
@@ -348,6 +349,12 @@ shelf.hidden = true;
 document.getElementById('app')!.append(shelf);
 function setShelf(open: boolean) { shelf.hidden = !open; shelfToggle.set(open); }
 
+function showRaute(id: string) {
+  setBook(true, 'stromtabelle');
+  const w = document.querySelector<HTMLElement>('.book-win[data-book=stromtabelle]');
+  w?.querySelectorAll('.gt-block').forEach((b) => b.classList.toggle('mark', b.id === `raute-${id}`));
+  w?.querySelector(`#raute-${id}`)?.scrollIntoView({ block: 'center' });
+}
 function showLight(m: Mark, pan: boolean) {
   const x = proj.x(m.lon), y = proj.y(m.lat);
   hlLayer.replaceChildren(s('circle', { cx: x, cy: y, r: 5, class: 'pulse' }), s('circle', { cx: x, cy: y, r: 5, class: 'pulse late' }));
@@ -358,6 +365,9 @@ function pickAt(cx: number, cy: number) {
   // Buchstabe eines Plans: Plan auflegen
   const pb = chart.planBoxes.find((b) => x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad);
   if (pb) { openPlan(pb.id); return; }
+  // Stromraute: Gezeitenstromtabelle bei diesem Buchstaben aufschlagen
+  const rb = chart.rautenBoxes.find((b) => x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad);
+  if (rb) { showRaute(rb.id); return; }
   pickOn(proj, chart, x, y, view.mmPerPx, (m) => showLight(m, false), () => hlLayer.replaceChildren());
 }
 function openPlan(id: string) {
