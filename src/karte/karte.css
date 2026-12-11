@@ -500,3 +500,5 @@ table.tk .tk-moon { text-align: center; }
 .radar-bed { display: flex; gap: 6px; align-items: center; margin: 6px 0 2px; }
 .radar-anzeige { font-variant-numeric: tabular-nums; color: var(--muted); }
 .radar .t-howto { margin: 4px 0 0; font-size: 11px; }
+
+.sz-title .sz-zurueck { margin-left: 8px; padding: 1px 8px; font-size: 11px; vertical-align: 1px; }

@@ -413,6 +413,27 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
+  /** Szenario: aus Planung und Nachbesprechung zurück zur Auswahl; Schließen und Öffnen behält den Stand */
+  async zurueck() {
+    const { page, errors } = await open({});
+    await page.keyboard.press('n');
+    const r = await page.evaluate(() => {
+      const S = (window as any).karte.szenario, P = S.panel, b = (t: string) => ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith(t)) as HTMLButtonElement).click();
+      b('Beginnen'); const imPlan = S.demo.state().phase;
+      (P.querySelector('.m-close') as HTMLElement).click(); (window as any).karte; return imPlan;
+    });
+    await page.keyboard.press('n');
+    const r2 = await page.evaluate(() => {
+      const S = (window as any).karte.szenario, P = S.panel, nachOeffnen = S.demo.state().phase;
+      ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith('↩ Zur Auswahl')) as HTMLButtonElement).click();
+      return { nachOeffnen, jetzt: S.demo.state().phase, liste: !!P.querySelector('select.sz-select') };
+    });
+    ok(r === 'plan' && r2.nachOeffnen === 'plan', 'Schließen und Öffnen behält die Planung');
+    ok(r2.jetzt === 'wahl' && r2.liste, '„Zur Auswahl“ führt zurück zur Szenario-Liste');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
+
   /** Radar: Aufgabe zeigt das Bild, Klick aufs Echo liefert Seitenpeilung und Abstand; im Törn mit X ein- und aus */
   async radar() {
     const { page, errors } = await open({ revier: 'suedsee', seed: 4 });

@@ -230,10 +230,19 @@ export class Szenario {
     if (this.phase === 'wahl') return [];
     const names: [Phase, string][] = [['plan', 'Planung'], ['ablegen', 'Vor dem Ablegen'], ['fahrt', 'Unterwegs'], ['ende', 'Nachbesprechung']];
     const at = names.findIndex(([p]) => p === this.phase);
+    // zurück zur Auswahl: in Planung und vor dem Ablegen abbrechen, unterwegs erst beenden (Nachbesprechung), danach neu
+    const zurueck = this.phase === 'fahrt' ? null : this.btn('↩ Zur Auswahl', 'chip sz-zurueck', () => this.zurAuswahl(), this.phase === 'ende' ? 'Ein anderes Szenario wählen' : 'Dieses Szenario abbrechen und ein anderes wählen');
     return [el('div', { class: 'sz-phases' }, ...names.map(([, n], i) => el('span', { class: i === at ? 'on' : i < at ? 'done' : '' }, n))),
-      el('div', { class: 'sz-title' }, `${this.v!.titel} · ${this.modus === 'uebung' ? 'Übungsmodus' : 'Ernstfall'}`)];
+      el('div', { class: 'sz-title' }, `${this.v!.titel} · ${this.modus === 'uebung' ? 'Übungsmodus' : 'Ernstfall'}`, ...(zurueck ? [zurueck] : []))];
   }
 
+  /** Szenario verwerfen und zur Auswahl */
+  private zurAuswahl() {
+    if (this.picking) { this.picking = false; this.h.cancelPick(); }
+    this.phase = 'wahl'; this.T = null; this.v = null; this.task = null;
+    this.sketch.hidden = true; this.pano.close(); this.say('');
+    this.render(); this.draw();
+  }
   private renderWahl(): HTMLElement[] {
     const mine = VORLAGEN.filter((x) => x.revier === revier.id);
     const mod = el('select', { class: 'sz-select' },
@@ -1353,7 +1362,7 @@ export class Szenario {
       ...(taskItems.length ? [el('div', { class: 'l-head' }, 'Deine Orte'), el('ul', { class: 't-tips' }, ...taskItems)] : []),
       ...(tips.length ? [el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x)))] : []),
       el('p', { class: 't-legend' }, 'In der Karte: violett dein Plan (grün gestrichelt: auf Sicht), rot der wahre Track (Punkte zur vollen Stunde), orange deine Orte mit einer Linie zum wahren Ort zur selben Zeit.'),
-      el('div', { class: 'm-row l-actions' }, this.btn('Neues Szenario', 'chip primary', () => { this.phase = 'wahl'; this.T = null; this.say(''); this.render(); this.draw(); })),
+      el('div', { class: 'm-row l-actions' }, this.btn('Neues Szenario', 'chip primary', () => this.zurAuswahl())),
     ];
   }
 
