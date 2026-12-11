@@ -216,6 +216,8 @@ export class Szenario {
   };
 
   start() { this.render(); this.draw(); if (this.T) this.h.focus(this.focusPts()); }
+  /** Lage des Boots für das Radar; null außerhalb der Fahrt */
+  lage(): { pos: V; head: number } | null { return this.T && this.phase === 'fahrt' ? { pos: this.T.pos, head: this.f.trueHead(this.T) } : null; }
   hide() { this.layer.replaceChildren(); this.pano.close(); this.sketch.hidden = true; }
 
   // ── Phasen ──

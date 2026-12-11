@@ -194,5 +194,38 @@ if (R.revier.meta.rauten?.length) {
   }
 }
 
+// ── 9) Radarbild: Seezeichen in richtiger Peilung und Entfernung, Schatten hinter Land ──
+section('Radarbild');
+{
+  const { radarBild, radarZeichen } = await import('../src/karte/radarbild');
+  const land = (lon: number, lat: number) => !(depth.at(lon, lat) > 0);
+  const buoys = data.marks.filter(radarZeichen);
+  let geprueft = 0, schatten = 0;
+  for (let i = 0; i < 400 && geprueft < 5; i++) {
+    const m = buoys[(i * 7919) % buoys.length], mp: [number, number] = [proj.x(m.lon), proj.y(m.lat)], mm = proj.mmPerNm(mp[1]);
+    // Schiff 1 sm neben der Tonne, freie Sicht dazwischen
+    const a = (i * 37) % 360, ship: [number, number] = [mp[0] - Math.sin((a * Math.PI) / 180) * mm, mp[1] + Math.cos((a * Math.PI) / 180) * mm];
+    let frei = depth.at(proj.lon(ship[0]), proj.lat(ship[1])) > 2;
+    for (let k = 1; k < 20 && frei; k++) { const q = [ship[0] + ((mp[0] - ship[0]) * k) / 20, ship[1] + ((mp[1] - ship[1]) * k) / 20]; if (land(proj.lon(q[0]), proj.lat(q[1]))) frei = false; }
+    if (!frei) continue;
+    const B = radarBild(proj, ship, 1.5, land, [m]);
+    const e = B.echos[0];
+    ok(!!e && Math.abs(((e.brg - a + 540) % 360) - 180) < 1.5 && Math.abs(e.nm - 1) < 0.03, `Echo der Tonne in ${a}° und 1 sm (${e ? `${e.brg.toFixed(1)}°, ${e.nm.toFixed(2)} sm` : 'kein Echo'})`);
+    geprueft++;
+  }
+  // eine Tonne hinter Land darf kein Echo geben: Schiff so legen, dass Land dazwischen liegt
+  for (let i = 0; i < 2000 && !schatten; i++) {
+    const m = buoys[(i * 104729) % buoys.length], mp: [number, number] = [proj.x(m.lon), proj.y(m.lat)], mm = proj.mmPerNm(mp[1]);
+    const a = (i * 53) % 360, ship: [number, number] = [mp[0] - Math.sin((a * Math.PI) / 180) * 2 * mm, mp[1] + Math.cos((a * Math.PI) / 180) * 2 * mm];
+    if (!(depth.at(proj.lon(ship[0]), proj.lat(ship[1])) > 2)) continue;
+    let landDazwischen = false;
+    for (let k = 2; k < 18; k++) { const q = [ship[0] + ((mp[0] - ship[0]) * k) / 20, ship[1] + ((mp[1] - ship[1]) * k) / 20]; if (land(proj.lon(q[0]), proj.lat(q[1]))) landDazwischen = true; }
+    if (!landDazwischen) continue;
+    ok(radarBild(proj, ship, 3, land, [m]).echos.length === 0, 'kein Echo hinter Land (Radarschatten)');
+    schatten++;
+  }
+  ok(geprueft >= 3, `Echos geprüft (${geprueft})`);
+}
+
 console.log(`${R.revier.name}: ${checks - fails}/${checks} Prüfungen bestanden`);
 if (fails) process.exitCode = 1;

@@ -96,8 +96,9 @@ das sich selbst vorspielt, samt Kursdreieck, Zirkel und Peilkompass.
 Aufgaben stehen in `karte/lessons.ts`, ihr Prüfungsbezug (SBF, SKS, SSS, RYA) zentral in `karte/scheine.ts`
 ([ADR 0014](adr/0014-pruefungsbezug-der-aufgaben.md)). Die Gezeitenbücher (`karte/gezeitenbuch.ts`: Kalender je
 Bezugsort, Tidenkurve, Stromatlas, Gezeitenstromtabelle der Stromrauten aus `karte/stromrauten.ts`) rechnen mit
-demselben Modell wie die Aufgaben ([ADR 0015](adr/0015-gezeitenbuecher-als-modell.md)). Pilotage und Passage Plan
-im Szenario: `karte/szenario/pilotage.ts` ([ADR 0016](adr/0016-pilotage-und-passage-plan.md)).
+demselben Modell wie die Aufgaben ([ADR 0015](adr/0015-gezeitenbuecher-als-modell.md)). Ansteuerung nach Sicht und Passage Plan
+im Szenario: `karte/szenario/pilotage.ts`, `ansteuerung-ui.ts` ([ADR 0016](adr/0016-pilotage-und-passage-plan.md)). Radar: Fenster
+`karte/radar.ts`, Bild aus Küste und Seezeichen `karte/radarbild.ts` (ohne DOM, Modell).
 
 ## Daten
 

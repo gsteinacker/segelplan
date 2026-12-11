@@ -157,6 +157,8 @@ export class Toern {
   }
   private get year() { return this.f.year; }
   private trueHead() { return this.f.trueHead(this.trip!); }
+  /** Lage des Boots für Radar und Co.; null ohne laufenden Törn */
+  lage(): { pos: [number, number]; head: number } | null { return this.trip && !this.trip.over ? { pos: this.trip.pos, head: this.trueHead() } : null; }
   private compassFor(rw: number) { return this.f.compassFor(rw); }
 
   // ── Törn anlegen ──

@@ -407,7 +407,11 @@ Rechts neben jedem Schritt eine kleine Statuszeile (✓ / fehlt / ✗ mit Grund)
 2. Geführtes Beispiel in der Dänischen Südsee **und** im Ostfriesischen Watt.
 3. Neuer Eingabetyp „Marke“ im Aufgabengerüst (Klick in die Karte wie beim Ort).
 
-## Radar an Bord
+## Radar an Bord (umgesetzt)
+
+Stand 2026-12-11: umgesetzt wie unten (Fenster `karte/radar.ts`, Bild `karte/radarbild.ts`, Aufgaben `radar-peilung`,
+`radar-ort`, `radarplot` mit Nachleuchten, Radar im Cockpit-Menü und Taste X). Racon fehlt noch – die Kartendaten
+haben keine Racon-Angaben.
 
 Anlass: Die Radar-Aufgaben (`radar-peilung`, `radarplot`) sind reine Textaufgaben. Im SKS gehört das Ablesen des
 Radarbilds (Head-up, Seitenpeilung, Abstand, Racon) dazu, im SSS das Plotten.

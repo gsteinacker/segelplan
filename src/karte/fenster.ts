@@ -2,8 +2,8 @@
 // (Aufgaben, Szenario, Willkommen …) ohne eigene Verdrahtung greifen. Verschoben wird über die
 // CSS-Eigenschaft `translate`, so bleibt ein vorhandenes `transform` (Zentrierung) unberührt.
 
-const FENSTER = '.measure-panel, .lesson-panel, .book-win, .pano, .kp, .sz-sketch, .welcome, .demo-bar, .shelf, #hint, #small-notice';
-const GRIFF = '.m-title, .book-head, .pano-head, .kp-head, .demo-head, .shelf-title';
+const FENSTER = '.measure-panel, .lesson-panel, .book-win, .pano, .kp, .sz-sketch, .welcome, .demo-bar, .shelf, #hint, #small-notice, .radar';
+const GRIFF = '.m-title, .book-head, .pano-head, .kp-head, .demo-head, .shelf-title, .radar-head';
 const BEDIENT = 'button, input, select, textarea, a, label, [contenteditable]';
 
 export function fensterVerschiebbar() {

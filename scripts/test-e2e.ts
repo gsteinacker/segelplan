@@ -413,6 +413,36 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
+  /** Radar: Aufgabe zeigt das Bild, Klick aufs Echo liefert Seitenpeilung und Abstand; im Törn mit X ein- und aus */
+  async radar() {
+    const { page, errors } = await open({ revier: 'suedsee', seed: 4 });
+    await page.keyboard.press('u');
+    const soll = await page.evaluate(() => {
+      const L = (window as any).karte.lessons, sel = L.panel.querySelector('.l-select'); sel.value = 'radar-peilung'; sel.dispatchEvent(new Event('change'));
+      const T = L.T, P = L.h.proj, C = T.a, S = T.fix, mm = P.mmPerNm(S[1]);
+      const dx = (C[0] - S[0]) / mm, dy = (S[1] - C[1]) / mm, rw = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, nm = Math.hypot(dx, dy);
+      return { sp: (rw - T.radar.head + 360) % 360, nm };
+    });
+    const sichtbar = await page.evaluate(() => !document.querySelector('.radar')!.hasAttribute('hidden'));
+    ok(sichtbar, 'Radar erscheint zur Radaraufgabe');
+    const r = await page.evaluate(() => document.querySelector('.radar-schirm')!.getBoundingClientRect().toJSON());
+    const a = (soll.sp * Math.PI) / 180, rad = (soll.nm / 3) * (200 / 440) * r.width;
+    await page.mouse.click(r.left + r.width / 2 + Math.sin(a) * rad, r.top + r.height / 2 - Math.cos(a) * rad);
+    const txt = await page.evaluate(() => document.querySelector('.radar-anzeige')!.textContent ?? '');
+    const m = txt.match(/EBL (\d{3})° \(vom Bug\) · VRM ([\d,]+) sm/);
+    ok(!!m && Math.abs(((+m[1] - soll.sp + 540) % 360) - 180) <= 2 && Math.abs(parseFloat(m[2].replace(',', '.')) - soll.nm) < 0.08, `Klick aufs Echo: EBL/VRM ${m ? `${m[1]}°/${m[2]} sm` : txt} (soll ${soll.sp.toFixed(0)}°/${soll.nm.toFixed(2)} sm)`);
+    await page.keyboard.press('u');
+    ok(await page.evaluate(() => document.querySelector('.radar')!.hasAttribute('hidden')), 'Radar geht mit den Aufgaben zu');
+    await page.keyboard.press('t');
+    await page.waitForFunction(() => (window as any).karte.toern.lage());
+    await page.keyboard.press('x');
+    ok(await page.evaluate(() => !document.querySelector('.radar')!.hasAttribute('hidden')), 'Radar im Törn mit X');
+    await page.keyboard.press('x');
+    ok(await page.evaluate(() => document.querySelector('.radar')!.hasAttribute('hidden')), 'X schaltet es wieder aus');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
+
   /** Ansteuerung nach Sicht: Beispiel mit vorgemachter Strecke, Marke per Mausklick, Prüfung, Vorführung bis zum Ziel */
   async ansteuerung() {
     for (const [revier, id, frei] of [['suedsee', 'as-beispiel-suedsee', 'pilot-marstal-rudkoebing'], ['ostfriesland', 'as-beispiel-watt', 'pilot-nessmersiel-norddeich']]) {

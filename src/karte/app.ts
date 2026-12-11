@@ -17,6 +17,7 @@ import { differencesBook, streamAtlasBook, streamTableBook, tideCalendarBook, ti
 import { karte, revier, REVIERE, wechsleRevier } from './reviere';
 import { LINKS } from '../ui/links';
 import { ansteuerungBook } from './ansteuerungbuch';
+import { Radar, type RadarLage } from './radar';
 import { zaehle } from '../ui/zaehler';
 
 // Kartentisch, Stufe 0: eine Seekarte auf dem Tisch, Kursdreieck, Stechzirkel, Bleistift und
@@ -98,7 +99,16 @@ const cam = {
 };
 const measure = new Measure(host, bench.dividers, bench.pencil, proj, { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH }, cam, () => setMode('hand'));
 let pickCb: ((p: [number, number]) => void) | null = null, pickCancel: (() => void) | null = null;
+// Radar an Bord: in Aufgaben mit fester Lage, im Törn und im Szenario mit der Lage des Boots
+const radar = new Radar(proj, chart.onLand, data.marks);
+document.getElementById('app')!.append(radar.root);
+let radarQuelle: 'aufgabe' | 'fahrt' | null = null;
+function radarAufgabe(l: RadarLage | null) {
+  if (l) { radarQuelle = 'aufgabe'; radar.show(l); }
+  else if (radarQuelle === 'aufgabe') { radar.hide(); radarQuelle = null; }
+}
 const lessons = new Lessons({
+  radar: radarAufgabe,
   proj, meta: META, data, depth, onLand: chart.onLand, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
   focus: (pts) => focusOn(pts),
   pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
@@ -484,6 +494,7 @@ function setSzenario(v: boolean) {
   szenarioToggle.set(v);
   szenario.panel.hidden = !v;
   if (v) szenario.start(); else { cancelPick(); szenario.hide(); if (demo.isRunning) demo.stop(); }
+  syncToern();
   placeBooks();
 }
 function setToern(v: boolean) {
@@ -541,8 +552,25 @@ const setNaviMenu = dropdown(naviBtn, naviMenu);
 const lookToggle = toggle('👀 Ausguck', false, (v) => { toern.cockpit(v); syncToern(); }, 'Ausguck (C): öffnet den Rundumblick vom Boot, der Ausguck meldet, was in Sicht ist (Tonnen bei Tag, Feuer bei Nacht)');
 const binosToggle = toggle('🔭 Fernglas', false, (v) => { toern.optic('binos', v); syncToern(); }, 'Fernglas 7×50 (G): im Rundumblick vom Boot');
 const compToggle = toggle('🧭 Peilkompass', false, (v) => { toern.optic('compass', v); syncToern(); }, 'Handpeilkompass (P): im Rundumblick ein Objekt oder eine Landkante anvisieren und peilen');
+const radarToggle = toggle('📡 Radar', false, (v) => setRadarFahrt(v), 'Radar (X): Bild aus Küste und Seezeichen, Head-up oder North-up, Peillinie und Messring');
 const cockpitMenu = el('div', { class: 'panel tb-menu', hidden: '', role: 'menu' },
-  menuKey(lookToggle.root, 'C'), el('div', { class: 'tb-menu-group' }, menuKey(binosToggle.root, 'G'), menuKey(compToggle.root, 'P')));
+  menuKey(lookToggle.root, 'C'), el('div', { class: 'tb-menu-group' }, menuKey(binosToggle.root, 'G'), menuKey(compToggle.root, 'P')), el('div', { class: 'tb-menu-group' }, menuKey(radarToggle.root, 'X')));
+/** Radar im Törn bzw. Szenario: folgt der Lage des Boots */
+function fahrtLage() { return (toern.panel.hidden ? null : toern.lage()) ?? (szenario.panel.hidden ? null : szenario.lage()); }
+function setRadarFahrt(on: boolean) {
+  const l = fahrtLage();
+  if (on && l) { radarQuelle = 'fahrt'; radar.show({ ...l, titel: 'Radar' }); }
+  else if (radarQuelle === 'fahrt') { radar.hide(); radarQuelle = null; }
+  radarToggle.set(radar.isOpen && radarQuelle === 'fahrt');
+}
+let radarZuletzt = '';
+setInterval(() => {
+  if (radarQuelle !== 'fahrt' || !radar.isOpen) { if (radarQuelle === 'fahrt') { radarQuelle = null; radarToggle.set(false); } return; }
+  const l = fahrtLage();
+  if (!l) { radar.hide(); radarQuelle = null; radarToggle.set(false); return; }
+  const key = `${l.pos[0].toFixed(2)},${l.pos[1].toFixed(2)},${l.head.toFixed(0)}`;
+  if (key !== radarZuletzt) { radarZuletzt = key; radar.update(l.pos, l.head); }
+}, 500);
 const cockpitBtn = el('button', { type: 'button', class: 'chip', title: 'Cockpit (nur im Törn): Ausguck mit Rundumblick, Fernglas und Peilkompass. Bleibt offen, bis man daneben klickt.', 'aria-haspopup': 'menu' }, '⚓ Cockpit ▾');
 const setCockpitMenu = dropdown(cockpitBtn, cockpitMenu, () => syncToern());
 // Tag oder Nacht – gilt für den Törn (später auch fürs freie Fahren)
@@ -551,12 +579,14 @@ const dayNightBox = el('div', { class: 'tb-daynight', hidden: '', title: 'Törn 
 /** Schalter der Kopfleiste an den Törn angleichen */
 function syncToern() {
   dayNight.set(toern.weather);
-  const inToern = toern.panel.hidden !== true;
-  cockpitBtn.disabled = !inToern;
-  if (!inToern && !cockpitMenu.hidden) setCockpitMenu(false);
+  const inToern = toern.panel.hidden !== true, inFahrt = inToern || szenario.panel.hidden !== true;
+  cockpitBtn.disabled = !inFahrt;
+  if (!inFahrt && !cockpitMenu.hidden) setCockpitMenu(false);
+  (radarToggle.root as HTMLButtonElement).disabled = !fahrtLage() && !(radar.isOpen && radarQuelle === 'fahrt');
+  radarToggle.set(radar.isOpen && radarQuelle === 'fahrt');
   lookToggle.set(toern.cockpitOpen);
   binosToggle.set(toern.pano.binosOn); compToggle.set(toern.pano.compassOn);
-  for (const [b, on] of [[lookToggle.root, toern.cockpitOpen], [binosToggle.root, toern.pano.binosOn], [compToggle.root, toern.pano.compassOn]] as const) (b as HTMLButtonElement).disabled = !on && !toern.canLook;
+  for (const [b, on] of [[lookToggle.root, toern.cockpitOpen], [binosToggle.root, toern.pano.binosOn], [compToggle.root, toern.pano.compassOn]] as const) (b as HTMLButtonElement).disabled = !inToern || (!on && !toern.canLook);
 }
 toern.onChange = syncToern;
 const shelfToggle = toggle('📚 Bücherschapp', false, (v) => setShelf(v), 'Bücherschapp (S): Leuchtfeuerverzeichnis, Karte 1 (INT 1), Ablenkungstabelle … (L öffnet direkt das Leuchtfeuerverzeichnis)');
@@ -575,7 +605,7 @@ const helpBtn = el('a', { class: 'ghost applink only-mouse', href: `${LINKS.hilf
   'Breitenskala: eine Spitze über das Skalenband am linken oder rechten Rand ziehen – sie rastet auf 0,1′ ein, nahe einer vollen Minute auf diese',
   'Strecke abschreiten (M, im Navischapp unter dem Zirkel): Spanne wählen, Startpunkt anklicken, dann die nächsten Punkte – der Zirkel schreitet ab; Doppelklick/Enter beendet die Strecke',
   'Bleistift: an einer Dreieckskante ansetzen – der Strich klebt an der Kante; durch das Dreieck geht er nicht. Weiter innen gegriffen lässt sich das Dreieck auch mit dem Bleistift verschieben und drehen. Radierer: über Linien wischen, daneben „Alles radieren“',
-  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Strecke abschreiten · U Aufgaben · T Törn · N Szenario · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · C Cockpit/Ausguck · G Fernglas · P Peilkompass · K darauf zuhalten (im Törn) · 0 ganze Karte · +/− Zoom',
+  'Tasten: H Karte · B Bleistift · R Radierer · D Kursdreieck · Z Zirkel · F Spanne fest · M Strecke abschreiten · U Aufgaben · T Törn · N Szenario · S Bücherschapp · L Leuchtfeuer · A Ablesehilfe · C Cockpit/Ausguck · G Fernglas · P Peilkompass · K darauf zuhalten (im Törn) · X Radar · 0 ganze Karte · +/− Zoom',
   'Klick: alle Tasten auf der Hilfeseite (neuer Tab)',
   'Klick auf ein Feuer: Eintrag im Leuchtfeuerverzeichnis · Klick auf Tonne, Bake, Landmarke, Fels: Karte 1 (INT 1)',
 ].join('\n') }, '?');
@@ -700,6 +730,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'g' || k === 'p') { if (toern.panel.hidden !== true) { const kind = k === 'g' ? 'binos' : 'compass'; toern.optic(kind, !(kind === 'binos' ? toern.pano.binosOn : toern.pano.compassOn)); syncToern(); } }
   else if (k === 'l') setBook(!bookWins.has('feuer'), 'feuer');
   else if (k === 's') setShelf(shelf.hidden === true);
+  else if (k === 'x') { if (radar.isOpen && radarQuelle === 'fahrt') setRadarFahrt(false); else if (fahrtLage()) setRadarFahrt(true); }
   else if (k === '0') fit();
   else if (k === '+' || k === '=') zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);

@@ -10,6 +10,8 @@ import { heightDiffs, NEAP, STATIONS, streamField } from '../physics/tide';
 import { el } from '../ui/controls';
 import { geoSicht } from './lights';
 import { beschreibe, markeBei, waehlbar } from './marken';
+import type { RadarLage } from './radar';
+import { radarZeichen } from './radarbild';
 import {
   ablAt, ablSet, adiff, bwFor, DEVIATION, fmtCourse, fmtEW, fmtNm, fmtSigned, fmtTime, mgkFromMwk, mwFor, norm,
   parseCourse, parseNm, parseSigned, parseTime, variationIn, windName, windSide,
@@ -164,6 +166,10 @@ interface Task {
   mark?: V;
   /** Untiefe, die frei bleiben soll (Kartenmillimeter) */
   gefahr?: V;
+  /** Radarbild zur Aufgabe: Lage des Schiffs, Ziele, Bereich */
+  radar?: RadarLage;
+  /** Toleranz für den Ort (sm), wenn er abgelesen statt konstruiert wird */
+  posTol?: number;
 }
 interface Lesson {
   id: string; title: string;
@@ -1556,6 +1562,8 @@ const GEZEITEN2: Lesson[] = [
 ALL_LESSONS.push(...GEZEITEN2);
 
 // ── Strom über mehrere Stunden, Radar ──────────────────────────────────
+/** kein Land zwischen a und b (Radarschatten) */
+const sichtfrei = (c: Ctx, a: V, b: V) => { const n = 30; for (let k = 1; k < n; k++) { const q: V = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; if (c.onLand(q) || c.depthAt(q) <= 0) return false; } return true; };
 /** Vektor (Ost, Nord) in sm */
 type NV = [number, number];
 const nv = (deg: number, nm: number): NV => [Math.sin((deg * Math.PI) / 180) * nm, Math.cos((deg * Math.PI) / 180) * nm];
@@ -1672,22 +1680,55 @@ const STROM2: Lesson[] = [
     id: 'radar-peilung', title: 'Radar: Seitenpeilung und Abstand',
     intro: [
       'Im Radarbild „Head-up“ zeigt der Bug nach oben; die Peilung auf dem Schirm ist eine Seitenpeilung – Winkel vom Bug aus im Uhrzeigersinn. Für die Karte brauchst du die rechtweisende Peilung: rwP = rwK + Seitenpeilung (über 360° hinaus: 360° abziehen).',
-      'Dazu kommt der Abstand vom Radar. Mit Peilung und Abstand eines Objekts – Tonne mit Radarreflektor, Racon, Küste – hast du deinen Ort.',
-      'Bei „North-up“ oder „Course-up“ ist die Peilung schon auf Nord bezogen bzw. anders zu lesen – im SKS kommt Head-up vor.',
+      'Ablesen: elektronische Peillinie (EBL) auf das Echo legen, Messring (VRM) an seinen Rand – oder die Entfernungsringe schätzen. Mit Peilung und Abstand eines Objekts – Tonne mit Radarreflektor, Bake, Feuerträger – hast du deinen Ort.',
+      'Bei „North-up“ ist die Peilung schon auf Nord bezogen – im SKS kommt Head-up vor.',
     ],
     rule: 'rwP = rwK + Seitenpeilung;  Ort = vom Objekt aus Abstand in Richtung rwP ± 180°',
     rows: ['rwP', 'pos'], dir: 'down', order: ['rwP', 'pos'],
     posHint: 'Standlinie durch das Objekt zeichnen und den Radarabstand vom Objekt zum Boot hin abtragen',
     posExplain: 'auf der Standlinie den Radarabstand vom Objekt zum Boot hin abgetragen',
     make(c) {
-      const f = c.fix(1), o = f.objs[0], rwP = Math.round(o.brg) % 360, rwK = rint(0, 71) * 5, sp = norm(rwP - rwK);
-      const mmNm = Math.hypot(...c.vec(0, 1, o.p)), d = r1(Math.hypot(f.ship[0] - o.p[0], f.ship[1] - o.p[1]) / mmNm), fix = add(o.p, c.vec(norm(rwP + 180), d, o.p));
-      return {
-        objs: [{ p: o.p, name: o.name, read: sp, hand: true }], fix, sym: 'ob', alt: [{ p: add(o.p, c.vec(rwP, d, o.p)), msg: 'Abstand in Peilrichtung abgetragen – das Boot liegt auf der anderen Seite des Objekts.' }],
-        text: [`Du steuerst rwK ${fmtCourse(rwK)}. Das Radar (Head-up) zeigt P1 – ${o.name} – in Seitenpeilung ${fmtCourse(sp)}, Abstand ${fmtNm(d)}.`, 'Welche rechtweisende Peilung ist das, und wo stehst du?'],
-        given: {}, truth: { rwP },
-        custom: { rwP: { check: (v) => adiff(v, rwP) === 0 ? { state: 'ok' } : adiff(v, sp) === 0 ? { state: 'wrong', msg: 'Das ist die Seitenpeilung – der Kurs kommt dazu.' } : adiff(v, norm(rwK - sp)) === 0 ? { state: 'wrong', msg: 'Seitenpeilung abgezogen – sie wird zum Kurs addiert.' } : { state: 'wrong', msg: 'rwP = rwK + Seitenpeilung.' }, explain: `${fmtCourse(rwK)} + ${fmtCourse(sp)} = ${fmtCourse(rwP)}` } },
-      };
+      for (;;) {
+        const w = c.water(5), ship = w.p, rwK = rint(0, 71) * 5;
+        const cand = c.data.marks.filter(radarZeichen).map((m) => ({ m, p: markP(c, m) })).filter((x) => { const d = nmAB(c, ship, x.p); return d > 0.8 && d < 2.6 && sichtfrei(c, ship, x.p); });
+        if (!cand.length) continue;
+        const o = pick(cand), rwP = Math.round(rhumbDeg(c, ship, o.p)) % 360, sp = norm(rwP - rwK), d = r1(nmAB(c, ship, o.p));
+        return {
+          a: o.p, fix: ship, sym: 'ob', posTol: 0.15,
+          radar: { pos: ship, head: rwK, titel: 'Radar – Head-up', range: 3 },
+          alt: [{ p: add(o.p, c.vec(rwP, d, o.p)), msg: 'Abstand in Peilrichtung abgetragen – das Boot liegt auf der anderen Seite des Objekts.' }],
+          text: [`Du steuerst rwK ${fmtCourse(rwK)}. Das Echo von A – ${beschreibe(o.m)} – siehst du auf dem Radar.`, 'Miss Seitenpeilung und Abstand am Radar: Welche rechtweisende Peilung ist das, und wo stehst du?'],
+          given: {}, truth: { rwP },
+          custom: { rwP: { check: (v) => Math.abs(adiff(v, rwP)) <= 3 ? { state: 'ok' } : Math.abs(adiff(v, sp)) <= 3 ? { state: 'wrong', msg: 'Das ist die Seitenpeilung – der Kurs kommt dazu.' } : Math.abs(adiff(v, norm(rwK - sp))) <= 3 ? { state: 'wrong', msg: 'Seitenpeilung abgezogen – sie wird zum Kurs addiert.' } : { state: 'wrong', msg: 'EBL auf das Echo, Seitenpeilung ablesen; rwP = rwK + Seitenpeilung.' }, explain: `Seitenpeilung etwa ${fmtCourse(sp)}, Abstand etwa ${fmtNm(d)}; ${fmtCourse(rwK)} + ${fmtCourse(sp)} = ${fmtCourse(rwP)}` } },
+        };
+      }
+    },
+  },
+  {
+    id: 'radar-ort', title: 'Radar: Ort aus zwei Abständen',
+    intro: [
+      'Abstände misst das Radar genauer als Peilungen. Zwei Abstände zu zwei Objekten ergeben einen Ort: Um jedes Objekt einen Kreis mit dem gemessenen Abstand schlagen (Zirkel an der Breitenskala) – wo sich die Kreise schneiden, stehst du.',
+      'Zwei Kreise schneiden sich meist zweimal; der richtige Schnittpunkt ist der, von dem aus die Objekte so liegen wie auf dem Schirm (die Peilung grob dazu nehmen).',
+    ],
+    rule: 'Ort = Schnitt zweier Abstandskreise (Radius = VRM)',
+    rows: ['pos'], dir: 'down', order: ['pos'],
+    posHint: 'Um beide Objekte mit dem Zirkel den gemessenen Abstand schlagen, den passenden Schnittpunkt nehmen',
+    posExplain: 'Schnitt der beiden Abstandskreise',
+    make(c) {
+      for (;;) {
+        const w = c.water(5), ship = w.p, head = rint(0, 71) * 5;
+        const cand = c.data.marks.filter(radarZeichen).map((m) => ({ m, p: markP(c, m) })).filter((x) => { const d = nmAB(c, ship, x.p); return d > 0.6 && d < 2.8 && sichtfrei(c, ship, x.p); });
+        let pair: typeof cand = [];
+        for (const a of cand) for (const b of cand) { if (a === b || pair.length) continue; const x = Math.abs(adiff(rhumbDeg(c, ship, a.p), rhumbDeg(c, ship, b.p))); if (x > 50 && x < 130) pair = [a, b]; }
+        if (pair.length < 2) continue;
+        return {
+          a: pair[0].p, b: pair[1].p, fix: ship, sym: 'ob', posTol: 0.15, alt: [],
+          radar: { pos: ship, head, titel: 'Radar – Head-up', range: 3 },
+          text: [`Auf dem Radar siehst du A – ${beschreibe(pair[0].m)} – und B – ${beschreibe(pair[1].m)}.`, 'Miss beide Abstände mit dem Messring (VRM). Wo stehst du?'],
+          sol: { lines: pair.map((x, k) => ({ a: x.p, b: ship, colour: '#1d4f86', dash: true, label: `${k ? 'B' : 'A'} ${fmtNm(r1(nmAB(c, ship, x.p)))}` })), marks: [{ p: ship, label: 'Ort', sym: 'ob' as Sym }] },
+          given: {}, truth: {},
+        };
+      }
     },
   },
   {
@@ -1699,7 +1740,7 @@ const STROM2: Lesson[] = [
     ],
     rule: 'relativ = Lage 2 − Lage 1;  CPA = kleinster Abstand der Relativlinie;  Ziel wahr = relativ + eigener Weg',
     rows: ['CPA', 'TCPA', 'GK', 'GF'], dir: 'down', order: ['CPA', 'TCPA', 'GK', 'GF'],
-    make() {
+    make(c) {
       for (;;) {
         const ko = rint(0, 71) * 5, vo = pick([5, 5.5, 6, 6.5]), kt = rint(0, 71) * 5, vt = pick([8, 10, 12, 14, 16]);
         const Vo = nv(ko, vo), Vt = nv(kt, vt), Vr: NV = [Vt[0] - Vo[0], Vt[1] - Vo[1]];
@@ -1716,7 +1757,8 @@ const STROM2: Lesson[] = [
         const cp: NV = [Q2[0] + R[0] * along, Q2[1] + R[1] * along], cpa = r1(nvLen(cp)), T: NV = [R[0] + Vo[0], R[1] + Vo[1]];
         const t0 = rint(8 * 12, 18 * 12) * 5, t2 = t0 + Math.round(dt * 60), tcpa = Math.round(t2 + along * 60), gk = Math.round(nvDir(T)) % 360, gf = r1(nvLen(T));
         return {
-          text: [`Du steuerst rwK ${fmtCourse(ko)} mit ${kn(vo)} kn. Ein Radarziel:`, `${fmtTime(t0)} Uhr – rwP ${fmtCourse(b1)}, Abstand ${fmtNm(d1)}`, `${fmtTime(t2)} Uhr – rwP ${fmtCourse(b2)}, Abstand ${fmtNm(d2)}`, 'Wie nah kommt es dir (CPA), wann, und welchen Kurs und welche Fahrt hat es?'],
+          radar: { pos: c.water(5).p, head: ko, titel: 'Radar – Ziel mit Nachleuchten', range: nvLen(P1) > 5.5 ? 12 : 6, ziele: [{ brg: b1, nm: d1, alt: true }, { brg: b2, nm: d2 }] },
+          text: [`Du steuerst rwK ${fmtCourse(ko)} mit ${kn(vo)} kn. Ein Radarziel (blasses Echo: erste Messung):`, `${fmtTime(t0)} Uhr – rwP ${fmtCourse(b1)}, Abstand ${fmtNm(d1)}`, `${fmtTime(t2)} Uhr – rwP ${fmtCourse(b2)}, Abstand ${fmtNm(d2)}`, 'Wie nah kommt es dir (CPA), wann, und welchen Kurs und welche Fahrt hat es?'],
           given: {}, truth: { CPA: cpa, TCPA: tcpa, GK: gk, GF: gf },
           custom: {
             CPA: { check: (v) => near1(v, cpa, 0.2) ? { state: 'ok' } : { state: 'wrong', msg: 'Beide Lagen vom eigenen Ort aus zeichnen, Linie durchziehen, kleinsten Abstand zum eigenen Ort messen.' }, explain: `kleinster Abstand der Relativlinie: ${fmtNm(cpa)}${cpa < 0.5 ? ' – zu nah: Kollisionsgefahr, ausweichen!' : ''}` },
@@ -1867,7 +1909,7 @@ const GROUPS: [string, string[]][] = [
   ['Strom', ['strom', 'vorhalten', 'stromweg', 'stromalles']],
   ['Peilungen und Standort', ['peilung', 'kreuz', 'dreier']],
   ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung', 'versegelung-strom', 'gegisst-gezeiten', 'strom-stunden']],
-  ['Radar', ['radar-peilung', 'radarplot']],
+  ['Radar', ['radar-peilung', 'radar-ort', 'radarplot']],
   ['Ansteuerung nach Sicht', ['as-leitlinie', 'as-abbiegen', 'as-gefahr']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
   ['Zeichen, Feuer und Ort', ['zeichen', 'feuer', 'kimm', 'leitsektor', 'besteck', 'gps', 'peil-abstand', 'vtg-queren']],
@@ -2046,7 +2088,7 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
           : { state: 'wrong', msg: `Sicher, aber unnötig weit draußen – schon die ${f}-m-Linie reicht.` };
       }
     } else if (kind === 'pos' && (T.alt || !T.objs)) {
-      const u = text.split(',').map(Number) as V, tol = 0.08, d = nmDist(u, T.fix!);
+      const u = text.split(',').map(Number) as V, tol = T.posTol ?? 0.08, d = nmDist(u, T.fix!);
       const wrong = (T.alt ?? []).filter((a) => nmDist(u, a.p) <= tol && nmDist(u, a.p) < d).sort((a, b) => nmDist(u, a.p) - nmDist(u, b.p))[0];
       res = wrong ? { state: 'wrong', msg: wrong.msg } : d <= tol ? { state: 'ok' }
         : { state: 'wrong', msg: `${d.toFixed(2).replace('.', ',')} sm daneben – ${L.posHint ?? 'nachzeichnen'}` };
@@ -2131,6 +2173,8 @@ export interface LessonHost {
   pick(cb: (p: V) => void, onCancel?: () => void): void;
   onClose(): void;
   openBook(id: string): void;
+  /** Radar zur Aufgabe zeigen bzw. (null) wegräumen */
+  radar?(l: RadarLage | null): void;
 }
 
 export class Lessons {
@@ -2250,7 +2294,7 @@ export class Lessons {
     };
     this.scheinRow.replaceChildren(chip(null, 'Alle', ''), ...SCHEINE.filter((x) => LESSONS.some((l) => scheineVon(l.id).includes(x.id))).map((x) => chip(x.id, x.kurz, x.name)));
   }
-  hide() { this.layer.replaceChildren(); }
+  hide() { this.layer.replaceChildren(); this.h.radar?.(null); }
 
   private fillSelect() {
     this.fillScheine();
@@ -2351,6 +2395,7 @@ export class Lessons {
         i), note);
     }
     task.replaceChildren(el('div', { class: 'l-given-text' }, ...this.T.text.map((p) => el('p', {}, p))), table);
+    this.h.radar?.(this.T.radar ?? null);
     this.solution.replaceChildren();
     this.intro.open = false;
     this.summary.textContent = '';

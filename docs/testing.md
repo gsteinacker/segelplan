@@ -19,7 +19,7 @@ Vor dem Übergeben müssen `npm run check` und `npm test` grün sein; bei Änder
 | Teil | Datei | prüft |
 |---|---|---|
 | Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell |
-| Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
+| Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Radarbild (Echo in Peilung und Entfernung, Schatten hinter Land), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
 
 Einzeln: `npm run test:physik`, `npm run test:fahrt -- deutsche-bucht`.
 
@@ -47,7 +47,8 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `aufgaben` | jede Aufgabe in jedem Revier sechsmal mit den richtigen Werten gelöst – Lösung und Prüfung passen zueinander |
 | `scheine` | Prüfungskürzel an jeder Aufgabe, Filter nach Schein, Filter bleibt gemerkt |
 | `rauten` | Stromrauten in der Karte, Klick schlägt die Gezeitenstromtabelle auf; Aufgabe mit richtigen und gegenläufigen Werten |
-| `pilotage` | Pilotage-Szenario je Gezeiten- und Ostseerevier: falsche Leitpeilung wird erkannt, Gezeitentor des Passage Plans wie im Modell, Fahrt bis zur Nachbesprechung |
+| `radar` | Radaraufgabe zeigt das Bild, Klick aufs Echo liefert Seitenpeilung und Abstand, Radar im Törn mit X |
+| `ansteuerung` | Ansteuerung nach Sicht: Beispiel mit vorgemachter Strecke, Marke per Mausklick, Vorführung biegt an jedem Wegpunkt selbst ab |
 | `buecher` | mehrere Bücher gleichzeitig, nach vorn holen, einzeln und alle schließen |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
 
