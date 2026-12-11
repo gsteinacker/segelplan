@@ -518,3 +518,6 @@ table.tk .tk-moon { text-align: center; }
 .kvr-book .kvr-kurz { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #1b1b1b; }
 .kvr-book .kvr-glocke { font-size: 15px; }
 .kvr-book .kvr-laeuten { font-size: 13px; padding: 1px 6px; border: 1px solid #1b1b1b; border-radius: 10px; white-space: nowrap; }
+
+.kvr-book .kvr-zelle .kvr-bild { display: block; margin: 2px 0 3px; }
+.kvr-book .kvr-zelle div { font-size: 12.5px; }

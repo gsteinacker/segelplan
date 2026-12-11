@@ -100,4 +100,4 @@ export function lichterText(f: Fahrzeug): string {
   return teile.join('; ');
 }
 const KOERPER: Record<Koerper, string> = { ball: 'Ball', 'kegel-oben': 'Kegel Spitze oben', 'kegel-unten': 'Kegel Spitze unten', zylinder: 'Zylinder', rhombus: 'Rhombus' };
-export const koerperText = (f: Fahrzeug) => f.koerper.length ? f.koerper.map((k) => KOERPER[k]).join(' über ') : '–';
+export const koerperText = (f: Fahrzeug) => f.koerper.join() === 'kegel-unten,kegel-oben' ? 'zwei Kegel Spitze an Spitze' : f.koerper.length ? f.koerper.map((k) => KOERPER[k]).join(' über ') : '–';

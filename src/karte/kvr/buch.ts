@@ -3,7 +3,7 @@
 
 import { el } from '../../ui/controls';
 import { s } from '../chart';
-import { FAHRZEUGE, koerperText, lichterText } from './fahrzeuge';
+import { FAHRZEUGE, koerperText, lichterText, type Fahrzeug, type Koerper } from './fahrzeuge';
 import { spiele } from './schall';
 
 const SEE = '#dcebf3', INK = '#1b1b1b', ROT = '#d0302a', GRUEN = '#1f9a45', BLAU = '#1d4f86', GELB = '#e0a800';
@@ -36,6 +36,38 @@ function wortlaut(regel: string, datei: string, ...absaetze: string[]): HTMLElem
     el('blockquote', {}, ...absaetze.map((x) => el('p', {}, x))),
     el('a', { href: `${QUELLE}${datei}.html`, target: '_blank', rel: 'noopener' }, `Quelle: gesetze-im-internet.de, ${regel}`));
 }
+const LICHT: Record<string, string> = { W: '#fff7d6', R: '#ff3b30', G: '#2ee66b', Y: '#ffcc00' };
+/** Lichterbild von der Steuerbordseite gesehen (Bug rechts): Rumpf, Mast, alle von dort sichtbaren Lichter */
+function lichterBild(f: Fahrzeug): SVGSVGElement {
+  const W = 120, H = 64, w = 50, L = f.laenge, maxH = Math.max(8, ...f.lichter.map((l) => l.h));
+  const X = (x: number) => 60 + x * 90, Y = (h: number) => w - (h / maxH) * (w - 8);
+  const v = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'kvr-bild', width: '120', height: '64' });
+  v.append(s('rect', { x: 0, y: 0, width: W, height: H, fill: '#0d1824', rx: 4 }), s('path', { d: `M${X(-0.5)} ${w}L${X(0.5) + 4} ${w - 4}L${X(0.5)} ${w + 5}H${X(-0.5) + 2}Z`, fill: '#3a4654' }));
+  void L;
+  for (const l of f.lichter) {
+    if (l.s === 'bb' || l.s === 'heck' || l.s === 'schlepp') continue; // querab von Steuerbord nicht zu sehen
+    const x = X(l.x), y = Y(l.h);
+    v.append(s('path', { d: `M${x} ${w}V${y}`, stroke: '#3a4654', 'stroke-width': 1 }), s('circle', { cx: x, cy: y, r: 6, fill: LICHT[l.f], opacity: 0.25 }), s('circle', { cx: x, cy: y, r: 2.6, fill: LICHT[l.f] }));
+  }
+  v.append(s('text', { x: 4, y: H - 4, 'font-size': 7, fill: '#9fb3c8', 'font-family': 'Inter, system-ui, sans-serif' }, 'querab von Stb · Bug rechts'));
+  return v;
+}
+/** Signalkörper am Mast, von oben nach unten */
+function koerperBild(f: Fahrzeug): SVGSVGElement | string {
+  if (!f.koerper.length) return '';
+  const n = f.koerper.length, H = 16 + n * 22, v = s('svg', { viewBox: `0 0 44 ${H}`, class: 'kvr-bild', width: '44', height: String(H) });
+  v.append(s('path', { d: `M22 2V${H}`, stroke: '#555', 'stroke-width': 1.4 }));
+  f.koerper.forEach((k, i) => v.append(koerperForm(k, 22, 15 + i * 22, 17)));
+  return v;
+}
+function koerperForm(k: Koerper, x: number, y: number, d: number): SVGElement {
+  const r = d / 2;
+  if (k === 'ball') return s('circle', { cx: x, cy: y, r, fill: INK });
+  if (k === 'kegel-oben') return s('path', { d: `M${x} ${y - r}L${x + r} ${y + r}H${x - r}Z`, fill: INK });
+  if (k === 'kegel-unten') return s('path', { d: `M${x} ${y + r}L${x + r} ${y - r}H${x - r}Z`, fill: INK });
+  if (k === 'zylinder') return s('rect', { x: x - r * 0.7, y: y - r, width: r * 1.4, height: d, fill: INK });
+  return s('path', { d: `M${x} ${y - r}L${x + r * 0.7} ${y}L${x} ${y + r}L${x - r * 0.7} ${y}Z`, fill: INK });
+}
 /** Schallsignal als Zeichen: langer Ton als Balken, kurzer als Punkt, Glockenschläge einzeln, rasches Läuten als Band */
 function schallZeichen(folge: string): HTMLElement {
   const out = el('span', { class: 'kvr-schall' });
@@ -58,7 +90,7 @@ export function kvrBook(): HTMLElement {
     const play = el('button', { type: 'button', class: 'chip kvr-play', title: 'Schallsignal abspielen' }, '🔊');
     play.addEventListener('click', () => spiele(f.schall.folge));
     return el('tr', {}, el('td', { class: 'name' }, el('b', {}, f.name), el('div', { class: 'pos' }, f.regel)),
-      el('td', {}, lichterText(f)), el('td', {}, koerperText(f)), el('td', {}, schallZeichen(f.schall.folge), play));
+      el('td', { class: 'kvr-zelle' }, lichterBild(f), el('div', {}, lichterText(f))), el('td', { class: 'kvr-zelle' }, koerperBild(f), el('div', {}, koerperText(f))), el('td', {}, schallZeichen(f.schall.folge), play));
   });
   const li = (t: string) => el('li', {}, t);
   return el('div', { class: 'book kvr-book as-book' },
