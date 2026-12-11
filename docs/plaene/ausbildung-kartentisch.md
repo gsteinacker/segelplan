@@ -452,3 +452,11 @@ Radarbilds (Head-up, Seitenpeilung, Abstand, Racon) dazu, im SSS das Plotten.
 
 1. Reihenfolge: erst Ansteuerung nach Sicht überarbeiten, dann Radar – oder Radar zuerst?
 2. Andere Fahrzeuge auf dem Radar erst mit Stufe 2 – einverstanden?
+
+## Kanalinseln – Ankunft planen bei großem Tidenhub (umgesetzt, ADR 0018)
+
+Karte „Kanalinseln“ (Cap de la Hague bis St-Malo), Gezeitenmodell mit Bezugsort St Helier, Stromrauten an den
+Engstellen. Aufgaben `kn-tor` (Gezeitentor Alderney Race), `kn-schwelle` (Sill St Peter Port, St Helier, Gorey),
+`kn-passage` (Stromversatz über mehrere Stunden), `kn-anker` (Tiefe bei NW). Offen: Bezug auf HW Dover wie in den
+britischen Stromatlanten, Spezialkarten (Little Russel, Alderney Race), Secondary-Port-Rechnung mit Spring/Nipp-
+abhängigen Höhenunterschieden.

@@ -3,7 +3,7 @@ import { buildRig, DEFAULT_TRIMS, type SailGeom } from '../src/model/rig';
 import { computeAero, KN } from '../src/physics/aero';
 import { solveVPP, heuristicTrims, optimizeTrim } from '../src/physics/vpp';
 import type { WindState } from '../src/model/types';
-import { extremes, heightAtStation, heightDiffs, helgoland, STATIONS, streamAt, windSetup } from '../src/physics/tide';
+import { extremes, setzeGezeitengebiet, heightAtStation, heightDiffs, helgoland, STATIONS, streamAt, windSetup } from '../src/physics/tide';
 
 // 1) Validierung: ebene Rechteckplatte AR=5, α=5°
 const boat = cloneBoat(BOATS.find((b) => b.id === 'vindo50')!);
@@ -320,4 +320,19 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   const maxR = Math.max(...rates.map((c) => c.rate));
   report('Strom Elbe', flood.length > 5 && ebb.length > 5 && maxR > 1.8 && maxR < 4, `Flut ${flood.length}, Ebbe ${ebb.length} von 25 halben Stunden, max ${maxR.toFixed(1)} kn`);
   report('Windstau', windSetup(300, 6) > 0.4 && windSetup(120, 6) < -0.4 && Math.abs(windSetup(300, 2)) < 0.05, `NW 6 Bft ${windSetup(300, 6).toFixed(2)} m, SE 6 Bft ${windSetup(120, 6).toFixed(2)} m`);
+}
+
+// Gezeitenmodell Kanalinseln (Modell): Hub St Helier, Kartennull, Alderney Race
+{
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  setzeGezeitengebiet('kanalinseln');
+  const t0 = Date.UTC(2027, 0, 1), t1 = Date.UTC(2028, 0, 1), ex = extremes(helgoland, t0, t1);
+  const hubs = ex.slice(1).map((e, i) => Math.abs(e.h - ex[i].h)), maxHub = Math.max(...hubs), minHub = Math.min(...hubs);
+  const low = Math.min(...ex.filter((e) => !e.hw).map((e) => e.h));
+  report('St Helier', maxHub > 9.5 && maxHub < 12.5 && minHub > 1.2 && minHub < 5, `Tidenhub ${minHub.toFixed(1)} … ${maxHub.toFixed(1)} m`);
+  report('Kartennull St Helier', low > -0.3 && low < 0.6, `niedrigstes NW ${low.toFixed(2)} m über SKN (≈ LAT)`);
+  const hw = ex.filter((e) => e.hw)[200], race = Array.from({ length: 30 * 48 }, (_, i) => streamAt(-2.0, 49.69, hw.t + i * 1800e3));
+  const ne = race.filter((c) => c.set > 0 && c.set < 90), sw = race.filter((c) => c.set > 180 && c.set < 270), maxR = Math.max(...race.map((c) => c.rate));
+  report('Alderney Race', ne.length > 300 && sw.length > 300 && maxR > 6 && maxR < 9, `NE ${ne.length}, SW ${sw.length} von ${race.length} halben Stunden, max ${maxR.toFixed(1)} kn`);
+  setzeGezeitengebiet('deutsche-bucht');
 }

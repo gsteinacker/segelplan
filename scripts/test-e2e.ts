@@ -121,7 +121,7 @@ const TESTS: Record<string, () => Promise<void>> = {
   /** Törn: 45 Läufe mit fester Bedienfolge gegen die Referenz (Panel-Text und Kartenebene) */
   async toern() {
     const got: Record<string, string> = {};
-    for (const karte of ['suedsee', 'deutsche-bucht', 'ostfriesland']) for (const wetter of ['tag', 'nacht', 'nebel']) for (const seed of [1, 2, 3, 4, 5]) {
+    for (const karte of ['suedsee', 'deutsche-bucht', 'ostfriesland', 'kanalinseln']) for (const wetter of ['tag', 'nacht', 'nebel']) for (const seed of [1, 2, 3, 4, 5]) {
       const { page, errors } = await open({ revier: karte, seed });
       const r = await page.evaluate(async (wetter) => {
         const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -213,7 +213,7 @@ const TESTS: Record<string, () => Promise<void>> = {
 
   /** Alle Aufgaben in allen Revieren: die richtigen Werte gehen durch die Prüfung (je Aufgabe mehrere Zufallsaufgaben) */
   async aufgaben() {
-    for (const revier of ['suedsee', 'deutsche-bucht', 'ostfriesland']) {
+    for (const revier of ['suedsee', 'deutsche-bucht', 'ostfriesland', 'kanalinseln']) {
       const { page, errors } = await open({ revier });
       await page.keyboard.press('u');
       const r: { fails: string[]; n: number } = await page.evaluate(() => {
@@ -591,7 +591,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
     await page.goto(base + 'segelschule/hilfe/', { waitUntil: 'networkidle0' });
     const help: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => (a as HTMLAnchorElement).href).filter((h) => h.startsWith(location.origin)));
-    for (const k of ['suedsee', 'deutsche-bucht', 'ostfriesland']) ok(help.some((h) => h.endsWith(`/kartentisch/?karte=${k}`)), `Hilfe verlinkt die Karte ${k}`);
+    for (const k of ['suedsee', 'deutsche-bucht', 'ostfriesland', 'kanalinseln']) ok(help.some((h) => h.endsWith(`/kartentisch/?karte=${k}`)), `Hilfe verlinkt die Karte ${k}`);
     for (const h of help) hrefs.add(h);
     // Startseite der Segelschule: vier Kacheln mit Bild, drei Apps und die Auguste-Webseite
     await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });

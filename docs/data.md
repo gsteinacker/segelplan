@@ -9,7 +9,8 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Küste, Molen, Stege, Gebäude, Seezeichen, Orte | OpenStreetMap / OpenSeaMap (`seamark:*`) über Overpass | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino, Kartentisch |
 | Tiefen Kartentisch | Danmarks Dybdemodel 50 m (DDM50), Geodatastyrelsen | frei mit Quellenangabe, siehe [`scripts/data/DDM50-VILKAAR.md`](../scripts/data/DDM50-VILKAAR.md) | Kartentisch |
 | Tiefen Deutsche Bucht, Ostfriesisches Watt | EasyGSH-DB Bathymetrie 2016, Bundesanstalt für Wasserbau (WCS, Höhen über NHN) | CC BY 4.0, „nicht tauglich für Navigation“ | Kartentisch |
-| Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`), gerundete Richtwerte, abgestimmt auf das Hochwasserintervall Helgoland | – (nicht amtlich) | Kartentisch |
+| Tiefen Kanalinseln | Shom, MNT bathymétrique de façade Atlantique (HOMONIM), 0,001°, Bezug PBMA | Licence Ouverte 2.0, Quellenangabe Shom | Kartentisch |
+| Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`) je Gezeitengebiet, gerundete Richtwerte (Helgoland, St Helier) | – (nicht amtlich) | Kartentisch |
 | Tiefen Hafenkino, Landhöhen, Lücken | EMODnet Bathymetry (WCS) | frei mit Quellenangabe | Hafenkino, Kartentisch |
 | Hafentiefen | Richtwerte nach Hafenhandbüchern (`HARBORS` in `import-harbors.ts`) | – | Hafenkino |
 | Bootsdaten | auguste-von-orust.de, Keel Index, sonst Richtwerte | – | alle |
@@ -51,6 +52,10 @@ npx tsx scripts/import-chart.ts --nur-emodnet   # bewusst grobe Tiefen, nur zum 
   `.cache/chart/<id>-egsh2016-*.txt`. Umgerechnet wird von UTM 32N und NHN auf geografische Koordinaten und
   Seekartennull: Tiefe unter SKN = −Höhe(NHN) − Mittelwasser des Gezeitenmodells (`z0At`). Negative Tiefen sind
   trockenfallende Flächen; gespeichert wird mit Versatz `depth.off` (dm). Außerhalb der Abdeckung: EMODnet.
+- **Tiefen aus HOMONIM** (`depth: 'homonim'`, Kanalinseln): Ausschnitt eingecheckt in
+  `scripts/data/homonim-<id>.bin.gz` (Höhe über PBMA in cm, Int16). Für neue Ausschnitte die 7z-Datei des Shom
+  laden (Adresse in `import-chart.ts`) und in `.cache/chart/` mit `bsdtar -xf` entpacken. PBMA ≈ LAT = SKN,
+  keine Umrechnung.
 - Übersichtskarten (`overview: true`) übernehmen nur befeuerte Zeichen, Ansteuerungs-, Kardinal- und
   Einzelgefahrenzeichen, Landmarken (ohne unbefeuerte Windräder) und größere Orte.
 - Verkehrstrennungsgebiete (`tss`) kommen aus OpenSeaMap (`seamark:type=separation_*`); Einbahnwege ohne

@@ -19,6 +19,7 @@ export const KARTEN = [
   ['suedsee', 'Dänische Südsee'],
   ['deutsche-bucht', 'Deutsche Bucht'],
   ['ostfriesland', 'Ostfriesisches Watt'],
+  ['kanalinseln', 'Kanalinseln'],
 ] as const;
 
 export { onAugusteSite };

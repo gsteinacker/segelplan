@@ -20,15 +20,18 @@ import { z0At } from '../src/physics/tide';
 type P = [number, number];
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 /** bbox: S, W, N, E; cell: Rasterweite der Tiefen (m); depth: Quelle der Tiefen (Standard Danmarks Dybdemodel) */
-interface Def { id: string; name: string; bbox: [number, number, number, number]; cell: number; depth?: 'ddm' | 'easygsh'; overview?: boolean }
+interface Def { id: string; name: string; bbox: [number, number, number, number]; cell: number; depth?: 'ddm' | 'easygsh' | 'homonim'; overview?: boolean }
 
 const CHARTS: Def[] = [
   { id: 'suedsee', name: 'Dänische Südsee – Ærø bis Svendborg', bbox: [54.78, 10.03, 55.12, 10.87], cell: 50 },
   { id: 'deutsche-bucht', name: 'Deutsche Bucht – Ems bis Sylt', bbox: [53.40, 6.30, 55.10, 9.20], cell: 200, depth: 'easygsh', overview: true },
+  { id: 'kanalinseln', name: 'Kanalinseln – Cap de la Hague bis St-Malo', bbox: [48.60, -2.95, 49.80, -1.35], cell: 100, depth: 'homonim', overview: true },
   { id: 'ostfriesland', name: 'Ostfriesisches Wattenmeer – Norderney bis Langeoog', bbox: [53.58, 7.05, 53.82, 7.80], cell: 40, depth: 'easygsh' },
 ];
 /** Wassertiefen werden mit diesem Versatz (dm) gespeichert, damit auch trockenfallende Flächen (bis −10 m) Platz haben */
 const DM_OFFSET = 100;
+/** Versatz für HOMONIM (dm): trockenfallende Höhen bis 15 m über SKN (Minquiers, Chausey) */
+const HOMONIM_OFFSET = 150;
 const MARGIN = 0.02;
 const DDM_FILE = '.cache/chart/ddm_50m.dybde.tiff';
 const ONLY_EMODNET = process.argv.includes('--nur-emodnet');
@@ -39,7 +42,7 @@ async function fetchOsm(d: Def): Promise<any> {
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   const [s, w, n, e] = d.bbox;
   const bb = `${s - MARGIN},${w - MARGIN},${n + MARGIN},${e + MARGIN}`;
-  const q = `[out:json][timeout:180];(way["natural"="coastline"](${bb});node["seamark:type"](${bb});node["place"~"^(town|village|island|islet|hamlet)$"](${bb});way["place"~"^(island|islet)$"](${bb});${d.depth === 'easygsh' ? `way["seamark:type"~"^separation_"](${bb});` : ''});out geom;rel["place"~"^(island|islet)$"](${bb});out geom(${bb});`;
+  const q = `[out:json][timeout:180];(way["natural"="coastline"](${bb});node["seamark:type"](${bb});node["place"~"^(town|village|island|islet|hamlet)$"](${bb});way["place"~"^(island|islet)$"](${bb});${d.depth === 'easygsh' || d.depth === 'homonim' ? `way["seamark:type"~"^separation_"](${bb});` : ''});out geom;rel["place"~"^(island|islet)$"](${bb});out geom(${bb});`;
   let wait = 20;
   for (let i = 0; i < 6; i++) {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: UA });
@@ -262,6 +265,59 @@ function egshSampler(g: Egsh) {
   };
 }
 
+// ── SHOM HOMONIM (MNT bathymétrique de façade Atlantique, 0,001°, Bezug PBMA ≈ LAT, Licence Ouverte 2.0) ──
+// Die ganze Datei (7z, 460 MB) liegt nur lokal in .cache/chart; eingecheckt ist je Karte ein Ausschnitt
+// (Höhe über PBMA in cm, Int16, −32768 = keine Angabe), gzip, unter scripts/data/homonim-<id>.bin.gz.
+const HOMONIM_FILE = '.cache/chart/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/DONNEES/MNT_ATL100m_HOMONIM_WGS84_PBMA_ZNEG.asc';
+const HOMONIM_URL = 'https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup/MNT_ATL100m_HOMONIM_PBMA_4326_PACK_DL/prepackage/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA/file/MNT_FACADE_ATLANTIQUE_HOMONIM_PBMA.7z';
+interface Homonim { w: number; n: number; R: number; W: number; H: number; cm: Int16Array }
+const homonimFile = (id: string) => `scripts/data/homonim-${id}.bin.gz`;
+async function homonimFor(d: Def): Promise<Homonim> {
+  if (existsSync(homonimFile(d.id)) && !existsSync(HOMONIM_FILE)) {
+    const b = gunzipSync(readFileSync(homonimFile(d.id))), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n).toString());
+    const raw = b.subarray(4 + n), cm = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+    console.log(`HOMONIM-Ausschnitt aus ${homonimFile(d.id)}`);
+    return { ...h, cm };
+  }
+  if (!existsSync(HOMONIM_FILE)) throw new Error(`HOMONIM fehlt: weder ${homonimFile(d.id)} noch ${HOMONIM_FILE}.\nHerunterladen: ${HOMONIM_URL}, mit bsdtar -xf in .cache/chart entpacken.`);
+  const { createReadStream } = await import('node:fs'), { createInterface } = await import('node:readline');
+  const [s, w, n, e] = d.bbox, pad = 0.01, head: Record<string, number> = {};
+  let row = -1, c0 = 0, W = 0, r0 = 0, H = 0, R = 0, cm = new Int16Array(0);
+  for await (const line of createInterface({ input: createReadStream(HOMONIM_FILE) })) {
+    if (row < 0) {
+      const m = line.match(/^([A-Z_]+)\s+(-?[\d.]+)/);
+      if (m) { head[m[1]] = Number(m[2]); continue; }
+      R = head.CELLSIZE; const top = head.YLLCORNER + head.NROWS * R; // Oberkante
+      c0 = Math.floor((w - pad - head.XLLCORNER) / R); W = Math.ceil((e + pad - head.XLLCORNER) / R) - c0;
+      r0 = Math.floor((top - (n + pad)) / R); H = Math.ceil((top - (s - pad)) / R) - r0;
+      cm = new Int16Array(W * H).fill(-32768); row = 0;
+    }
+    if (row >= r0 && row < r0 + H) {
+      const v = line.trim().split(/\s+/);
+      for (let c = 0; c < W; c++) { const x = Number(v[c0 + c]); if (x > -9999) cm[(row - r0) * W + c] = Math.max(-32767, Math.min(32767, Math.round(x * 100))); }
+    }
+    if (++row >= r0 + H) break;
+  }
+  // Zellmitten: Spalte c bei w0 + (c + 0,5)·R, Zeile r bei n0 − (r + 0,5)·R
+  const out: Homonim = { w: head.XLLCORNER + c0 * R, n: head.YLLCORNER + head.NROWS * R - r0 * R, R, W, H, cm };
+  const hd = Buffer.from(JSON.stringify({ w: out.w, n: out.n, R, W, H })), len = Buffer.alloc(4); len.writeUInt32LE(hd.length);
+  writeFileSync(homonimFile(d.id), gzipSync(Buffer.concat([len, hd, Buffer.from(cm.buffer)]), { level: 9 }));
+  console.log(`HOMONIM-Ausschnitt ${W} × ${H} → ${homonimFile(d.id)}`);
+  return out;
+}
+/** Höhe über PBMA (m, Tiefen negativ) bilinear über gültige Nachbarn; NaN außerhalb */
+function homonimSampler(g: Homonim) {
+  const px = (c: number, r: number) => { if (c < 0 || r < 0 || c >= g.W || r >= g.H) return NaN; const v = g.cm[r * g.W + c]; return v === -32768 ? NaN : v / 100; };
+  return (lon: number, lat: number) => {
+    const fc = (lon - g.w) / g.R - 0.5, fr = (g.n - lat) / g.R - 0.5, cc = Math.floor(fc), rr = Math.floor(fr), tx = fc - cc, ty = fr - rr;
+    let sum = 0, wsum = 0;
+    for (const [dc, dr, w] of [[0, 0, (1 - tx) * (1 - ty)], [1, 0, tx * (1 - ty)], [0, 1, (1 - tx) * ty], [1, 1, tx * ty]] as const) {
+      const v = px(cc + dc, rr + dr); if (!Number.isNaN(v) && w > 0) { sum += v * w; wsum += w; }
+    }
+    return wsum > 0.25 ? sum / wsum : NaN;
+  };
+}
+
 // ── Geometrie (wie in import-harbors.ts) ───────────────────────────────
 function simplify(pts: P[], tol: number): P[] {
   if (pts.length < 3) return pts;
@@ -381,7 +437,7 @@ function lightOf(t: Record<string, string>): Light | undefined {
   };
 }
 
-function convert(d: Def, raw: any, depthRaw: DepthRaw, egsh: Egsh | null) {
+function convert(d: Def, raw: any, depthRaw: DepthRaw, egsh: Egsh | null, homo: Homonim | null = null) {
   const [s, w, n, e] = d.bbox;
   const lat0 = (s + n) / 2, lon0 = (w + e) / 2;
   const kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
@@ -555,8 +611,23 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw, egsh: Egsh | null) {
   };
   // Danmarks Dybdemodel (50 m), wo vorhanden: feineres Raster; EMODnet nur noch als Lückenfüller und für Landhöhen
   let hmGrid = hmRaw, ddmDate = '', offset = 0;
-  const crop = ONLY_EMODNET || d.depth === 'easygsh' ? null : ddmFor(d), ddm = crop && ddmSampler(crop);
-  if (egsh) {
+  const crop = ONLY_EMODNET || d.depth === 'easygsh' || d.depth === 'homonim' ? null : ddmFor(d), ddm = crop && ddmSampler(crop);
+  if (homo) {
+    // HOMONIM ist schon auf PBMA (≈ LAT ≈ Seekartennull) bezogen: Tiefe = −Höhe; trockenfallende Flächen negativ
+    const sample = homonimSampler(homo);
+    const nx2 = Math.round(((B.e - B.w) * kx) / d.cell) + 1, ny2 = Math.round(((B.n - B.s) * ky) / d.cell) + 1;
+    const g2 = new Float32Array(nx2 * ny2), h2 = new Float32Array(nx2 * ny2);
+    let from = 0;
+    for (let j = 0; j < ny2; j++) for (let i = 0; i < nx2; i++) {
+      const lon = B.w + ((B.e - B.w) * i) / (nx2 - 1), lat = B.s + ((B.n - B.s) * j) / (ny2 - 1), k = j * nx2 + i;
+      const z = sample(lon, lat), h = bil(hmRaw, nx, ny, lon, lat);
+      h2[k] = h;
+      if (!Number.isNaN(z)) { g2[k] = Math.max(-HOMONIM_OFFSET / 10, -z); from++; }
+      else g2[k] = h > 0.5 ? -HOMONIM_OFFSET / 10 : bil(grid, nx, ny, lon, lat);
+    }
+    console.log(`HOMONIM: ${nx2} × ${ny2}, ${Math.round((100 * from) / (nx2 * ny2))} % der Zellen aus HOMONIM`);
+    grid = g2; hmGrid = h2; nx = nx2; ny = ny2; offset = HOMONIM_OFFSET;
+  } else if (egsh) {
     // EasyGSH: Höhe über NHN → Tiefe unter SKN mit dem Mittelwasser des Gezeitenmodells (Modell, siehe src/physics/tide.ts);
     // negative Tiefen sind trockenfallende Flächen (Watt). Außerhalb der Abdeckung EMODnet (Tiefen dort etwa auf LAT bezogen).
     const sample = egshSampler(egsh);
@@ -598,7 +669,9 @@ function convert(d: Def, raw: any, depthRaw: DepthRaw, egsh: Egsh | null) {
 
   return {
     id: d.id, name: d.name,
-    attribution: egsh
+    attribution: homo
+      ? 'Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL) · Tiefen: Shom, MNT bathymétrique de façade Atlantique (projet HOMONIM), Bezug PBMA, Licence Ouverte 2.0 – nicht zur Navigation · Landhöhen und Lücken: EMODnet Bathymetry'
+      : egsh
       ? `Küste und Seezeichen © OpenStreetMap-Mitwirkende (ODbL) · Tiefen: EasyGSH-DB Bathymetrie ${EGSH_YEAR}, Bundesanstalt für Wasserbau (CC BY 4.0), umgerechnet auf SKN mit einem Gezeitenmodell – nicht zur Navigation · Landhöhen und Lücken: EMODnet Bathymetry`
       : ddmDate
       // Wortlaut nach den Nutzungsbedingungen der Geodatastyrelsen: Quelle, Datum des Bezugs, Hinweis zur Navigation
@@ -637,7 +710,8 @@ for (const d of CHARTS) {
   const raw = await fetchOsm(d);
   const depth = await fetchDepth(d);
   const egsh = d.depth === 'easygsh' && !ONLY_EMODNET ? await fetchEasyGsh(d) : null;
-  const chart = convert(d, raw, depth, egsh);
+  const homo = d.depth === 'homonim' && !ONLY_EMODNET ? await homonimFor(d) : null;
+  const chart = convert(d, raw, depth, egsh, homo);
   writeFileSync(`src/karte/charts/${d.id}.json`, JSON.stringify(chart));
   const lights = chart.marks.filter((m) => m.light).length;
   console.log(`${d.name}: Land ${chart.land.length} Flächen (${chart.land.reduce((a, p) => a + p.length / 2, 0)} Punkte), Seezeichen ${chart.marks.length} (davon ${lights} mit Feuer), Namen ${chart.places.length}, Tiefen ${chart.depth.nx} × ${chart.depth.ny}`);

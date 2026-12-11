@@ -1,4 +1,7 @@
-// Gezeiten der Deutschen Bucht als Modell (nicht amtlich, nicht zur Navigation).
+// Gezeiten als Modell (nicht amtlich, nicht zur Navigation) – je Gezeitengebiet ein Bezugsort mit Teiltiden,
+// Anschlussorten und Stromgebieten. Aktiv ist immer ein Gebiet (setzeGezeitengebiet); Standard: Deutsche Bucht.
+//
+// Deutsche Bucht:
 //
 // Bezugsort Helgoland: harmonische Synthese aus sieben Teiltiden mit astronomischen Argumenten (Mondlauf, Sonnenlauf,
 // Knotenumlauf). Amplituden und Phasen sind gerundete Richtwerte, abgestimmt auf das Hochwasserintervall von
@@ -23,16 +26,33 @@
 const D2R = Math.PI / 180;
 const HOUR = 3600e3;
 
-/** Teiltiden Helgoland (Modell): Amplitude (m), Phase g (Grad, bezogen auf Greenwich, UTC) */
-const HELGOLAND = {
-  z0: 1.80,
-  M2: { a: 1.12, g: 306.7 }, S2: { a: 0.30, g: 356 }, N2: { a: 0.18, g: 282 }, K2: { a: 0.08, g: 356 },
-  K1: { a: 0.08, g: 190 }, O1: { a: 0.11, g: 30 }, M4: { a: 0.06, g: 200 },
-};
-/** mittlerer Tidenhub Helgoland im Modell (m) */
-export const HUB_HELGOLAND = 2.3;
-/** Mittelwasser über SKN je Tidenhub (Modell, damit SKN etwa beim niedrigsten Gezeitenwasser liegt) */
-export const z0ForHub = (hub: number) => HELGOLAND.z0 + 0.85 * (hub - HUB_HELGOLAND);
+type Teiltide = { a: number; g: number };
+/** Teiltiden des Bezugsorts (Modell): Mittelwasser z0 über SKN, Amplitude (m), Phase g (Grad, Greenwich, UTC) */
+interface Teiltiden { z0: number; M2: Teiltide; S2: Teiltide; N2: Teiltide; K2: Teiltide; K1: Teiltide; O1: Teiltide; M4: Teiltide }
+export interface Gezeitengebiet {
+  id: string;
+  /** Bezugsort der Gezeitentafel (Station mit dHW = 0) */
+  bezug: { id: string; name: string };
+  tiden: Teiltiden;
+  /** mittlerer Tidenhub am Bezugsort im Modell (m) */
+  hub: number;
+  /** Anstieg des Mittelwassers über SKN je Meter Tidenhub (damit SKN etwa beim niedrigsten Gezeitenwasser liegt) */
+  z0Steigung: number;
+  stations: TideStation[];
+  streams: StreamZone[];
+  /** Windstau: Faktor (m je (m/s)²) und Windrichtung mit dem größten Stau */
+  stau: { k: number; von: number };
+  /** Bezugsorte mit eigenem Gezeitenkalender (erster = Bezugsort) */
+  bezugsorte: string[];
+  /** für Texte: „der Deutschen Bucht“, Herausgeber der amtlichen Tafeln, auflandiger/ablandiger Wind */
+  im: string; amt: string; auflandig: string; ablandig: string;
+}
+let G: Gezeitengebiet;
+let HELGOLAND: Teiltiden;
+/** mittlerer Tidenhub am Bezugsort im Modell (m) */
+export let HUB_HELGOLAND = 2.3;
+/** Mittelwasser über SKN je Tidenhub (Modell) */
+export const z0ForHub = (hub: number) => HELGOLAND.z0 + G.z0Steigung * (hub - HUB_HELGOLAND);
 
 /** astronomische Grundgrößen (Grad) zum Zeitpunkt t (ms UTC) */
 function astro(t: number) {
@@ -47,7 +67,7 @@ function astro(t: number) {
   };
 }
 
-/** Gezeitenhöhe Helgoland über SKN zur Zeit t (ms UTC), ohne Wetter */
+/** Gezeitenhöhe am Bezugsort (Helgoland bzw. St Helier) über SKN zur Zeit t (ms UTC), ohne Wetter */
 export function helgoland(t: number): number {
   const { T, s, h, p, N } = astro(t), n = N * D2R, H = HELGOLAND;
   const c = (a: number, f: number, v: number, u: number, g: number) => a * f * Math.cos((v + u - g) * D2R);
@@ -91,8 +111,8 @@ export interface TideStation {
   hidden?: boolean;
 }
 
-/** Anschlussorte (Modell, gerundete Richtwerte – nicht die amtlichen Unterschiede) */
-export const STATIONS: TideStation[] = [
+/** Anschlussorte Deutsche Bucht (Modell, gerundete Richtwerte – nicht die amtlichen Unterschiede) */
+const STATIONS_DB: TideStation[] = [
   { id: 'helgoland', name: 'Helgoland', lat: 54.178, lon: 7.889, dHW: 0, dNW: 0, hub: 2.3 },
   { id: 'borkum', name: 'Borkum, Fischerbalje', lat: 53.557, lon: 6.748, dHW: -45, dNW: -50, hub: 2.35 },
   { id: 'norderney', name: 'Norderney, Riffgat', lat: 53.696, lon: 7.158, dHW: -30, dNW: -35, hub: 2.45 },
@@ -178,8 +198,8 @@ export interface StreamZone {
   /** Flutstrommaximum: Stunden relativ zum örtlichen HW (negativ = vorher) */
   peak: number;
 }
-/** Stromgebiete (Modell, Faustwerte) */
-export const STREAMS: StreamZone[] = [
+/** Stromgebiete Deutsche Bucht (Modell, Faustwerte) */
+const STREAMS_DB: StreamZone[] = [
   { name: 'See West', lat: 54.0, lon: 6.5, flood: 75, rate: 0.9, peak: -0.5 },
   { name: 'See Nordwest', lat: 54.9, lon: 6.7, flood: 40, rate: 0.5, peak: -0.5 },
   { name: 'See Mitte', lat: 54.45, lon: 7.3, flood: 70, rate: 0.7, peak: -0.5 },
@@ -201,8 +221,8 @@ export const STREAMS: StreamZone[] = [
 
 const M2H = 12.42;
 /** Faktor der Stromstärke heute gegenüber der Springzeit: mittlere Springzeit ≙ 1 */
-const SPRING = (HELGOLAND.M2.a + HELGOLAND.S2.a) / HELGOLAND.M2.a;
-export const streamScale = (t: number) => springFactor(t) / SPRING;
+const SPRING = () => (HELGOLAND.M2.a + HELGOLAND.S2.a) / HELGOLAND.M2.a;
+export const streamScale = (t: number) => springFactor(t) / SPRING();
 
 /** Strom am Ort bei `hwH` Stunden nach HW Helgoland, Stärke × scale (1 = mittlere Springzeit) */
 export function streamField(lon: number, lat: number, hwH: number, scale: number): { set: number; rate: number } {
@@ -221,16 +241,111 @@ export function streamField(lon: number, lat: number, hwH: number, scale: number
 /** Strom (setzt nach set, rate kn) am Ort zur Zeit t (ms UTC) */
 export const streamAt = (lon: number, lat: number, t: number) => streamField(lon, lat, hoursSinceHwHelgoland(t), streamScale(t));
 /** Nippzeit im Verhältnis zur Springzeit (Strom) */
-export const NEAP = (HELGOLAND.M2.a - HELGOLAND.S2.a) / (HELGOLAND.M2.a + HELGOLAND.S2.a);
+export let NEAP = 0;
+/** mittlerer Tidenhub am Bezugsort zur Spring- und Nippzeit im Modell (m) */
+export let HUB_SPRING = 0, HUB_NEAP = 0;
 
 // ── Windstau ────────────────────────────────────────────────────────────
 /** Windgeschwindigkeit (m/s) zur Beaufortstärke (Mitte der Stufe) */
 const BFT_MS = [0, 1, 2.5, 4.4, 6.7, 9.3, 12.3, 15.5, 18.9, 22.6];
-/** Windstau (m) an der Küste der Deutschen Bucht bei Wind aus `from` (Grad) mit `bft` (Modell, Faustregel) */
+/** Windstau (m) an der Küste bei Wind aus `from` (Grad) mit `bft` (Modell, Faustregel) */
 export function windSetup(from: number, bft: number): number {
   const v = BFT_MS[Math.max(0, Math.min(9, Math.round(bft)))];
-  return 0.004 * v * v * Math.cos((from - 300) * D2R);
+  return G.stau.k * v * v * Math.cos((from - G.stau.von) * D2R);
 }
+
+// ── Gezeitengebiete ─────────────────────────────────────────────────────
+export const DEUTSCHE_BUCHT: Gezeitengebiet = {
+  id: 'deutsche-bucht', bezug: { id: 'helgoland', name: 'Helgoland' },
+  tiden: {
+    z0: 1.80,
+    M2: { a: 1.12, g: 306.7 }, S2: { a: 0.30, g: 356 }, N2: { a: 0.18, g: 282 }, K2: { a: 0.08, g: 356 },
+    K1: { a: 0.08, g: 190 }, O1: { a: 0.11, g: 30 }, M4: { a: 0.06, g: 200 },
+  },
+  hub: 2.3, z0Steigung: 0.85, stations: STATIONS_DB, streams: STREAMS_DB,
+  // Wind aus West bis Nordwest staut Wasser in die Deutsche Bucht (etwa 0,6 m bei 6 Bft aus NW)
+  stau: { k: 0.004, von: 300 },
+  bezugsorte: ['helgoland', 'cuxhaven', 'buesum', 'norderney'],
+  im: 'der Deutschen Bucht', amt: 'BSH', auflandig: 'West bis Nordwest', ablandig: 'Ost bis Südost',
+};
+
+// Kanalinseln und Golf von St-Malo (Modell, gerundete Richtwerte nach allgemein zugänglichen Angaben: mittlerer
+// Springtidenhub St Helier um 9,6 m, Nipp um 4 m; Hochwasserintervall um 6 h 20 min; HW Braye etwa 40 min, Cherbourg
+// etwa 1 h 30 min nach St Helier; Granville und die Baie du Mont-Saint-Michel mit dem größten Hub). Die amtlichen
+// Konstanten und Tafeln (UKHO, SHOM) sind nicht frei; die Werte sind bewusst gerundet.
+//
+// Ströme: Alderney Race bis etwa 7 kn zur Springzeit (örtlich mehr), The Swinge um 5–6 kn, Little Russel um 5 kn;
+// im Golf drehende Ströme mit dem Maximum um Halbtide. Flutstrom = der in den Kanal nach Nordost bzw. in den Golf
+// nach Südost setzende Strom; Maximum relativ zum örtlichen HW (Modell, Faustwerte).
+export const KANALINSELN: Gezeitengebiet = {
+  id: 'kanalinseln', bezug: { id: 'sthelier', name: 'St Helier' },
+  tiden: {
+    z0: 6.1,
+    M2: { a: 3.42, g: 183.5 }, S2: { a: 1.38, g: 228 }, N2: { a: 0.66, g: 160 }, K2: { a: 0.38, g: 228 },
+    K1: { a: 0.09, g: 90 }, O1: { a: 0.07, g: 340 }, M4: { a: 0.14, g: 120 },
+  },
+  hub: 6.85, z0Steigung: 0.8,
+  stations: [
+    { id: 'sthelier', name: 'St Helier (Jersey)', lat: 49.178, lon: -2.115, dHW: 0, dNW: 0, hub: 6.85 },
+    { id: 'gorey', name: 'Gorey (Jersey)', lat: 49.199, lon: -2.017, dHW: 5, dNW: 10, hub: 7.1 },
+    { id: 'stpeterport', name: 'St Peter Port (Guernsey)', lat: 49.457, lon: -2.530, dHW: -10, dNW: -10, hub: 5.8 },
+    { id: 'sark', name: 'Sark, Maseline', lat: 49.433, lon: -2.343, dHW: -5, dNW: -5, hub: 6.0 },
+    { id: 'braye', name: 'Braye (Alderney)', lat: 49.723, lon: -2.195, dHW: 40, dNW: 50, hub: 4.2 },
+    { id: 'cherbourg', name: 'Cherbourg', lat: 49.645, lon: -1.620, dHW: 90, dNW: 85, hub: 3.9 },
+    { id: 'goury', name: 'Goury', lat: 49.715, lon: -1.945, dHW: 65, dNW: 60, hub: 4.8 },
+    { id: 'dielette', name: 'Diélette', lat: 49.553, lon: -1.862, dHW: 40, dNW: 35, hub: 6.0 },
+    { id: 'carteret', name: 'Carteret', lat: 49.373, lon: -1.792, dHW: 15, dNW: 20, hub: 7.4 },
+    { id: 'granville', name: 'Granville', lat: 48.833, lon: -1.597, dHW: 10, dNW: 20, hub: 9.0 },
+    { id: 'chausey', name: 'Îles Chausey', lat: 48.873, lon: -1.825, dHW: 5, dNW: 15, hub: 8.6 },
+    { id: 'stmalo', name: 'St-Malo', lat: 48.640, lon: -2.025, dHW: 0, dNW: 10, hub: 8.0 },
+    { id: 'minquiers', name: 'Les Minquiers', lat: 48.975, lon: -2.130, dHW: 0, dNW: 5, hub: 7.4, hidden: true },
+    // Stützstellen auf See: nach Nordwesten nimmt der Hub ab, das HW kommt in der Kanalmitte später
+    { id: 'see-w', name: 'See West von Guernsey', lat: 49.40, lon: -2.90, dHW: -20, dNW: -20, hub: 4.8, hidden: true },
+    { id: 'see-nw', name: 'See Nordwest', lat: 49.80, lon: -2.80, dHW: 30, dNW: 30, hub: 3.6, hidden: true },
+    { id: 'see-n', name: 'See Nord', lat: 49.80, lon: -1.90, dHW: 75, dNW: 70, hub: 3.6, hidden: true },
+    { id: 'see-sw', name: 'See Südwest', lat: 48.80, lon: -2.80, dHW: -10, dNW: -5, hub: 6.8, hidden: true },
+  ],
+  streams: [
+    { name: 'Alderney Race', lat: 49.69, lon: -2.00, flood: 40, rate: 7.0, peak: 0 },
+    { name: 'The Swinge', lat: 49.72, lon: -2.24, flood: 60, rate: 5.5, peak: 0 },
+    { name: 'Nördlich von Alderney', lat: 49.80, lon: -2.15, flood: 75, rate: 3.0, peak: 0 },
+    { name: 'Casquets', lat: 49.72, lon: -2.45, flood: 70, rate: 3.5, peak: 0 },
+    { name: 'Vor Cherbourg', lat: 49.72, lon: -1.60, flood: 90, rate: 2.5, peak: 0.5 },
+    { name: 'Westküste Cotentin', lat: 49.55, lon: -1.95, flood: 15, rate: 3.5, peak: -0.5 },
+    { name: 'Little Russel', lat: 49.48, lon: -2.49, flood: 30, rate: 5.0, peak: -0.5 },
+    { name: 'Big Russel', lat: 49.45, lon: -2.42, flood: 35, rate: 4.0, peak: -0.5 },
+    { name: 'Westlich von Guernsey', lat: 49.45, lon: -2.75, flood: 20, rate: 2.5, peak: -1 },
+    { name: 'Zwischen Guernsey und Jersey', lat: 49.33, lon: -2.35, flood: 60, rate: 2.5, peak: -1.5 },
+    { name: 'Nördlich von Jersey', lat: 49.28, lon: -2.10, flood: 90, rate: 3.0, peak: -2 },
+    { name: 'Passage de la Déroute', lat: 49.25, lon: -1.85, flood: 160, rate: 3.5, peak: -2.5 },
+    { name: 'Südöstlich von Jersey', lat: 49.12, lon: -1.95, flood: 110, rate: 3.5, peak: -2.5 },
+    { name: 'Corbière (Südwest-Jersey)', lat: 49.17, lon: -2.27, flood: 130, rate: 3.0, peak: -2 },
+    { name: 'Les Minquiers', lat: 48.98, lon: -2.10, flood: 110, rate: 2.5, peak: -2.5 },
+    { name: 'Chausey und Granville', lat: 48.88, lon: -1.70, flood: 120, rate: 2.0, peak: -3 },
+    { name: 'Vor St-Malo', lat: 48.72, lon: -2.10, flood: 150, rate: 2.0, peak: -3 },
+    { name: 'Offene See Südwest', lat: 49.00, lon: -2.80, flood: 70, rate: 1.5, peak: -2 },
+  ],
+  // kaum Windstau im Modell: Faustregel, Südwest drückt etwas Wasser in den Golf
+  stau: { k: 0.001, von: 240 },
+  bezugsorte: ['sthelier', 'stpeterport', 'stmalo', 'cherbourg'],
+  im: 'der Kanalinseln', amt: 'UKHO bzw. SHOM', auflandig: 'Südwest bis West', ablandig: 'Nordost bis Ost',
+};
+export const GEZEITENGEBIETE = [DEUTSCHE_BUCHT, KANALINSELN];
+
+export let STATIONS: TideStation[] = [];
+export let STREAMS: StreamZone[] = [];
+/** Bezugsort des aktiven Gebiets */
+export let BEZUG = DEUTSCHE_BUCHT.bezug;
+/** Gezeitengebiet wählen (App beim Laden des Reviers, Import je Karte, Tests) */
+export function setzeGezeitengebiet(id: string) {
+  G = GEZEITENGEBIETE.find((g) => g.id === id) ?? DEUTSCHE_BUCHT;
+  HELGOLAND = G.tiden; HUB_HELGOLAND = G.hub; STATIONS = G.stations; STREAMS = G.streams; BEZUG = G.bezug;
+  NEAP = (HELGOLAND.M2.a - HELGOLAND.S2.a) / (HELGOLAND.M2.a + HELGOLAND.S2.a);
+  HUB_SPRING = Math.round(2 * (HELGOLAND.M2.a + HELGOLAND.S2.a) * 100) / 100;
+  HUB_NEAP = Math.round(2 * (HELGOLAND.M2.a - HELGOLAND.S2.a) * 100) / 100;
+}
+export const gezeitengebiet = () => G;
+setzeGezeitengebiet('deutsche-bucht');
 
 // ── Zeit ────────────────────────────────────────────────────────────────
 /** Mitteleuropäische Sommerzeit? (letzter Sonntag im März 01 UTC bis letzter Sonntag im Oktober 01 UTC) */

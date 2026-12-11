@@ -3,6 +3,7 @@
 // die Seite neu – so liegen nie zwei Karten gleichzeitig im Speicher, und Törn, Aufgaben und Zeichnungen müssen nicht
 // umziehen.
 import type { ChartData, ChartMeta } from './chart';
+import { setzeGezeitengebiet } from '../physics/tide';
 
 /** Hafen; angesteuert wird ein Punkt vor der Einfahrt. near: Ansteuerungspunkt höchstens so viele sm vor dem Hafen, Rinnen bis zum Dreifachen */
 export interface Harbour { name: string; lat: number; lon: number; near?: number }
@@ -24,6 +25,8 @@ export interface RevierDef {
   einstiege?: Einstieg[];
   /** Gezeitenrevier: Tide, Gezeitenströme, Windstau, Tidenkalender */
   gezeiten?: boolean;
+  /** Gezeitengebiet des Modells (src/physics/tide.ts), Standard Deutsche Bucht */
+  tidegebiet?: string;
   /** Länge der Törns in sm */
   toernNm: [number, number];
   load: () => Promise<{ default: unknown }>;
@@ -132,6 +135,46 @@ export const REVIERE: RevierDef[] = [
     toernNm: [4, 18],
     load: () => import('./charts/ostfriesland.json'),
   },
+  {
+    id: 'kanalinseln', name: 'Kanalinseln',
+    meta: {
+      scale: 200000,
+      // Missweisung als Richtwert (nach dem Weltmagnetfeldmodell, gerundet, nicht amtlich): knapp westlich, nimmt ab
+      variation: -0.4, variationYear: 2026, annualChange: 0.2,
+      title: 'Kanalinseln und Golf von St-Malo',
+      subtitle: 'Alderney · Guernsey · Sark · Jersey · Cotentin · St-Malo – Übungskarte Kartentisch',
+      grid: 5, roseCount: 2, markScale: 0.6,
+      datum: 'Tiefen in Metern unter Seekartennull (SKN ≈ LAT, PBMA), trockenfallende Höhen über SKN unterstrichen',
+      // Lage frei gewählt an den Engstellen mit starkem Strom; Werte aus dem Modell
+      rauten: [
+        { id: 'A', lon: -2.00, lat: 49.68 }, { id: 'B', lon: -2.25, lat: 49.715 }, { id: 'C', lon: -2.48, lat: 49.48 },
+        { id: 'D', lon: -2.10, lat: 49.30 }, { id: 'E', lon: -1.85, lat: 49.25 }, { id: 'F', lon: -2.28, lat: 49.15 },
+        { id: 'G', lon: -1.65, lat: 49.72 }, { id: 'H', lon: -2.10, lat: 49.05 },
+      ],
+    },
+    harbours: [
+      { name: 'St Peter Port', lat: 49.457, lon: -2.530, near: 2 },
+      { name: 'St Helier', lat: 49.178, lon: -2.115, near: 2 },
+      { name: 'Braye (Alderney)', lat: 49.723, lon: -2.195, near: 2 },
+      { name: 'Gorey', lat: 49.199, lon: -2.017, near: 2 },
+      { name: 'Cherbourg', lat: 49.645, lon: -1.620, near: 2 },
+      { name: 'Diélette', lat: 49.553, lon: -1.862, near: 2 },
+      { name: 'Carteret', lat: 49.373, lon: -1.792, near: 2 },
+      { name: 'Granville', lat: 48.833, lon: -1.597, near: 2 },
+      { name: 'St-Malo', lat: 48.640, lon: -2.025, near: 2 },
+    ],
+    einstiege: [
+      { name: 'Von Norden über den Kanal', lat: 49.78, lon: -2.05,
+        von: 'Nach der Nachtüberfahrt von Poole stehst du nördlich von Alderney. Vor dir liegen Alderney Race und The Swinge – wann du dort bist, entscheidet der Strom.',
+        nach: 'Weiter geht es nordwärts über den Kanal nach Poole.' },
+      { name: 'Von Westen aus der Bretagne', lat: 49.00, lon: -2.85,
+        von: 'Von Tréguier kommend stehst du westlich der Plateaus zwischen Guernsey und Jersey.',
+        nach: 'Weiter geht es westwärts in die Bretagne.' },
+    ],
+    gezeiten: true, tidegebiet: 'kanalinseln',
+    toernNm: [12, 50],
+    load: () => import('./charts/kanalinseln.json'),
+  },
 ];
 
 const key = 'karte.revier';
@@ -141,6 +184,7 @@ export const revier: RevierDef = (() => {
   return REVIERE.find((r) => r.id === want) ?? REVIERE[0];
 })();
 localStorage.setItem(key, revier.id);
+setzeGezeitengebiet(revier.tidegebiet ?? 'deutsche-bucht');
 
 let loaded: ChartData | null = null;
 export async function ladeKarte(): Promise<ChartData> { return (loaded ??= (await revier.load()).default as ChartData); }
