@@ -33,6 +33,9 @@ export const SCHEINE_JE_AUFGABE: Record<string, Schein[]> = {
   'gz-barre': ['sss', 'rya-ds', 'rya-cs'],
   'gz-strom': OHNE_SBF,
   'gz-raute': OHNE_SBF,
+  'gz-bezugsort': ['sks', 'sss'], 'gz-springnipp': ['sks', 'sss', 'rya-ds'],
+  'gz-kurve': ['sss', 'rya-ds', 'rya-cs'], 'gz-fenster': ['sss', 'rya-ds', 'rya-cs'], 'gz-lot': ['sss', 'rya-ds', 'rya-cs'],
+  'gz-stau': ['sss'], 'gz-anker': ['sss', 'rya-ds'], 'gz-durchfahrt': ['sss', 'rya-cs'],
   // Lücken im Stoff von SBF und SKS (Fragetypen der SBF-Navigationsaufgabe, SKS-Musteraufgaben)
   besteck: ['sbf', 'sks', 'sss'], gps: ['sbf', 'sks', 'rya-ds'], 'peil-abstand': ['sbf', 'sks', 'sss', 'rya-ds'],
   zeichen: ALLE, feuer: ['sbf', 'sks', 'sss', 'rya-ds'], kimm: ['sks', 'sss', 'rya-ds'],
@@ -64,6 +67,14 @@ export const HINWEIS_JE_AUFGABE: Record<string, string> = {
   kimm: 'SKS: Kimmabstand aus der Tabelle im Leuchtfeuerverzeichnis.',
   leitsektor: 'SKS-Musteraufgaben: Leitsektor nutzen; RYA: Pilotage mit Sektorenfeuern.',
   'vtg-queren': 'Regel 10 KVR: rechtwinklig queren – in allen Prüfungen.',
+  'gz-bezugsort': 'SKS: HW/NW für Bezugsorte wie Cuxhaven oder Norderney aus dem Begleitheft.',
+  'gz-springnipp': 'SKS-Formblatt Gezeiten: Steigdauer, Tidenstieg, Alter der Gezeit.',
+  'gz-kurve': 'SSS und RYA: Höhe nach dem Admiralty-Verfahren mit Tidenkurve; im SKS nicht gefragt.',
+  'gz-fenster': 'SSS: Passieren einer Barre; RYA: tidal window.',
+  'gz-lot': 'SSS: Lotungsbeschickung; RYA: Lotung zur Ortsprüfung.',
+  'gz-stau': 'SSS: Abweichungen durch Wind; in der Praxis immer wichtig.',
+  'gz-anker': 'SSS: Trockenfallen; RYA: Ankerplatz und Kettenlänge.',
+  'gz-durchfahrt': 'RYA Coastal Skipper/Yachtmaster: clearance under bridges; SSS (Brücken in Fahrwassern).',
   'gz-raute': 'SKS: Gezeitenstromangabe der Karte D 49; RYA: Tidal Diamonds. Im SBF nur als Kartenzeichen.',
 };
 

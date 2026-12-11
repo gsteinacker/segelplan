@@ -3,7 +3,7 @@
 import { el } from '../ui/controls';
 import { s, type ChartData } from './chart';
 import {
-  extremes, heightDiffs, helgoland, moonElongation, NEAP, STATIONS, streamField, type Extreme,
+  extremes, heightAtStation, heightDiffs, helgoland, moonElongation, NEAP, springFactor, STATIONS, streamField, type Extreme,
 } from '../physics/tide';
 import { rautenTabelle, stundeText, type Raute } from './stromrauten';
 
@@ -23,6 +23,66 @@ export function tidesOfDay(y: number, m: number, d: number): Extreme[] {
   return extremes(helgoland, t0, t0 + 86400e3);
 }
 
+/** Bezugsorte mit eigenem Gezeitenkalender (wie im SKS-Begleitheft) */
+export const BEZUGSORTE = ['helgoland', 'cuxhaven', 'buesum', 'norderney'] as const;
+export type Bezugsort = typeof BEZUGSORTE[number];
+export const bezugsName = (id: Bezugsort) => STATIONS.find((x) => x.id === id)!.name.split(',')[0];
+/** Hoch- und Niedrigwasser eines Bezugsorts an einem MEZ-Tag */
+export function tidesOfDayAt(id: Bezugsort, y: number, m: number, d: number): Extreme[] {
+  if (id === 'helgoland') return tidesOfDay(y, m, d);
+  const st = STATIONS.find((x) => x.id === id)!, t0 = Date.UTC(y, m, d) - MEZ;
+  return extremes((t) => heightAtStation(st, t), t0, t0 + 86400e3);
+}
+
+/** Tidenkurven Helgoland (Admiralty-Art): Anteil des Tidenhubs über NW je halbe Stunde von −6 h bis +6 h zu HW,
+ *  für einen Spring- und einen Nipptag des Modells; dazu deren Tidenhub. Modell, nicht amtlich. */
+export interface Tidenkurven { h: number[]; spring: number[]; nipp: number[]; hubSpring: number; hubNipp: number }
+let kurven: Tidenkurven | null = null;
+export function tidenkurven(): Tidenkurven {
+  if (kurven) return kurven;
+  const y = new Date().getFullYear(), days = Array.from({ length: 60 }, (_, i) => Date.UTC(y, 3, 1) + i * 86400e3 + 12 * 3600e3);
+  const sp = days.reduce((a, t) => (springFactor(t) > springFactor(a) ? t : a)), np = days.reduce((a, t) => (springFactor(t) < springFactor(a) ? t : a));
+  const hs = Array.from({ length: 25 }, (_, i) => -6 + i * 0.5);
+  const curve = (t: number) => {
+    const ex = extremes(helgoland, t - 18 * 3600e3, t + 18 * 3600e3);
+    const i = ex.findIndex((e, j) => e.hw && j > 0 && ex[j - 1] && !ex[j - 1].hw && ex[j + 1] && !ex[j + 1].hw);
+    const hw = ex[i], lw = (ex[i - 1].h + ex[i + 1].h) / 2, hub = hw.h - lw;
+    return { f: hs.map((h) => Math.max(0, Math.min(1, (helgoland(hw.t + h * 3600e3) - lw) / hub))), hub };
+  };
+  const a = curve(sp), b = curve(np);
+  return (kurven = { h: hs, spring: a.f.map((x) => Math.round(x * 100) / 100), nipp: b.f.map((x) => Math.round(x * 100) / 100), hubSpring: Math.round(a.hub * 10) / 10, hubNipp: Math.round(b.hub * 10) / 10 });
+}
+/** Faktor der Tidenkurve h Stunden zu HW bei Tidenhub hub (zwischen Spring- und Nippkurve linear) */
+export function kurvenFaktor(h: number, hub: number): number {
+  const K = tidenkurven(), x = Math.max(0, Math.min(24, (h + 6) * 2)), i = Math.min(23, Math.floor(x)), u = x - i;
+  const at = (c: number[]) => c[i] + (c[i + 1] - c[i]) * u;
+  const f = Math.max(0, Math.min(1, (hub - K.hubNipp) / (K.hubSpring - K.hubNipp)));
+  return at(K.nipp) + (at(K.spring) - at(K.nipp)) * f;
+}
+
+/** Tidenkurve als Buch: Spring- (durchgezogen) und Nippkurve (gestrichelt), Faktor über Stunden zu HW */
+export function tideCurveBook(): HTMLElement {
+  const K = tidenkurven(), W = 460, H = 300, l = 40, r = 12, t = 14, b = 34;
+  const X = (h: number) => l + ((h + 6) / 12) * (W - l - r), Y = (f: number) => t + (1 - f) * (H - t - b);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'tc-svg' });
+  for (let f = 0; f <= 10; f++) svg.append(s('path', { d: `M${l} ${Y(f / 10)}H${W - r}`, stroke: f % 5 ? '#d9d2bd' : '#9a917a', 'stroke-width': f % 5 ? 0.5 : 0.8 }), ...(f % 2 ? [] : [s('text', { x: l - 4, y: Y(f / 10) + 3, 'font-size': 9, 'text-anchor': 'end' }, (f / 10).toFixed(1).replace('.', ','))]));
+  for (let h = -6; h <= 6; h++) svg.append(s('path', { d: `M${X(h)} ${t}V${H - b}`, stroke: h ? '#d9d2bd' : '#9a917a', 'stroke-width': h ? 0.5 : 1 }), s('text', { x: X(h), y: H - b + 13, 'font-size': 9, 'text-anchor': 'middle' }, h === 0 ? 'HW' : `${h > 0 ? '+' : '−'}${Math.abs(h)}`));
+  for (let h = -5.5; h <= 5.5; h += 1) svg.append(s('path', { d: `M${X(h)} ${t}V${H - b}`, stroke: '#ebe5d2', 'stroke-width': 0.4 }));
+  for (let f = 0.05; f < 1; f += 0.1) svg.append(s('path', { d: `M${l} ${Y(f)}H${W - r}`, stroke: '#ebe5d2', 'stroke-width': 0.4 }));
+  const line = (c: number[], dash: string, col: string) => s('path', { d: `M${c.map((f, i) => `${X(K.h[i]).toFixed(1)} ${Y(f).toFixed(1)}`).join('L')}`, fill: 'none', stroke: col, 'stroke-width': 1.6, 'stroke-dasharray': dash });
+  svg.append(line(K.spring, '', '#1d4f86'), line(K.nipp, '5 3', '#b0167a'),
+    s('text', { x: l, y: H - 6, 'font-size': 9 }, 'Stunden vor (−) und nach (+) HW Helgoland · Faktor = Anteil des Tidenhubs über NW'));
+  const rows = K.h.map((h, i) => el('tr', {}, el('td', {}, h === 0 ? 'HW' : `${h > 0 ? '+' : '−'}${fmtH(Math.abs(h))} h`), el('td', { class: 'num' }, fmtH2(K.spring[i])), el('td', { class: 'num' }, fmtH2(K.nipp[i]))));
+  return el('div', { class: 'book tide-book' },
+    el('div', { class: 'book-head' },
+      el('div', { class: 'book-title' }, 'Tidenkurve Helgoland'),
+      el('div', { class: 'book-sub' }, 'Höhe der Gezeit nach Admiralty-Art (engl. tidal curve) · Bezugsort Helgoland')),
+    el('div', { class: 'book-note' }, `Modell aus dem Gezeitenmodell des Kartentischs, nicht amtlich – nicht zur Navigation. Blau: Springzeit (Tidenhub etwa ${fmtH(K.hubSpring)} m), magenta gestrichelt: Nippzeit (etwa ${fmtH(K.hubNipp)} m); dazwischen nach dem Tidenhub des Tages schätzen. Höhe = NW-Höhe + Faktor × Tidenhub. Vor HW gilt das NW davor, nach HW das NW danach.`),
+    svg,
+    el('table', { class: 'lights tc-table' }, el('thead', {}, el('tr', {}, el('th', {}, 'zu HW'), el('th', {}, 'Faktor Spring'), el('th', {}, 'Faktor Nipp'))), el('tbody', {}, ...rows)));
+}
+const fmtH2 = (v: number) => v.toFixed(2).replace('.', ',');
+
 /** Mondphasen eines Monats: Tag (1…) → Zeichen */
 function moonPhases(y: number, m: number): Map<number, string> {
   const out = new Map<number, string>(), sym = ['●', '◐', '○', '◑'];
@@ -36,7 +96,9 @@ function moonPhases(y: number, m: number): Map<number, string> {
 
 export function tideCalendarBook(): HTMLElement {
   const now = new Date();
-  const st = { y: now.getFullYear(), m: now.getMonth() };
+  const st: { y: number; m: number; ort: Bezugsort } = { y: now.getFullYear(), m: now.getMonth(), ort: 'helgoland' };
+  const ortSel = el('select', { class: 'sa-hour tk-ort', title: 'Bezugsort' }, ...BEZUGSORTE.map((id) => el('option', { value: id }, bezugsName(id))));
+  ortSel.addEventListener('change', () => { st.ort = ortSel.value as Bezugsort; render(); });
   const body = el('div', {});
   const title = el('b', { class: 'tk-month' }, '');
   const nav = (dm: number) => { st.m += dm; if (st.m < 0) { st.m = 11; st.y--; } if (st.m > 11) { st.m = 0; st.y++; } render(); };
@@ -44,10 +106,11 @@ export function tideCalendarBook(): HTMLElement {
   prev.addEventListener('click', () => nav(-1)); next.addEventListener('click', () => nav(1));
   function render() {
     title.textContent = `${MONTHS[st.m]} ${st.y}`;
+    bookTitle.textContent = `Gezeitenkalender ${bezugsName(st.ort)}`;
     const phases = moonPhases(st.y, st.m), days = new Date(Date.UTC(st.y, st.m + 1, 0)).getUTCDate();
     const rows: HTMLElement[] = [];
     for (let d = 1; d <= days; d++) {
-      const ex = tidesOfDay(st.y, st.m, d), wd = new Date(Date.UTC(st.y, st.m, d)).getUTCDay();
+      const ex = tidesOfDayAt(st.ort, st.y, st.m, d), wd = new Date(Date.UTC(st.y, st.m, d)).getUTCDay();
       const cells = ex.map((e) => el('td', { class: e.hw ? 'tk-hw' : 'tk-nw' }, el('span', { class: 'tk-kind' }, e.hw ? 'HW ' : 'NW '), fmtMez(e.t), el('span', { class: 'tk-h' }, ` ${fmtH(e.h)}`)));
       while (cells.length < 4) cells.push(el('td', {}, ''));
       rows.push(el('tr', { class: wd === 0 ? 'tk-sun' : '' }, el('td', { class: 'tk-d' }, `${d}`), el('td', { class: 'tk-wd' }, DAYS[wd]), el('td', { class: 'tk-moon' }, phases.get(d) ?? ''), ...cells));
@@ -56,13 +119,14 @@ export function tideCalendarBook(): HTMLElement {
       el('thead', {}, el('tr', {}, el('th', {}, 'Tag'), el('th', {}, ''), el('th', {}, 'Mond'), el('th', { colspan: '4' }, 'Zeit (MEZ) und Höhe über SKN (m)'))),
       el('tbody', {}, ...rows)));
   }
+  const bookTitle = el('div', { class: 'book-title' }, 'Gezeitenkalender Helgoland');
   render();
   return el('div', { class: 'book tide-book' },
     el('div', { class: 'book-head' },
-      el('div', { class: 'book-title' }, 'Gezeitenkalender Helgoland'),
-      el('div', { class: 'book-sub' }, 'Bezugsort für die Deutsche Bucht · Hoch- und Niedrigwasser · Kartentisch-Übungsausgabe')),
+      bookTitle,
+      el('div', { class: 'book-sub' }, 'Bezugsorte der Deutschen Bucht · Hoch- und Niedrigwasser · Kartentisch-Übungsausgabe')),
     el('div', { class: 'book-note' }, 'Modell: aus einer Gezeitenrechnung mit gerundeten Teiltiden, nicht die amtlichen Gezeitentafeln des BSH – nicht zur Navigation. Zeiten in MEZ: während der Sommerzeit (MESZ) eine Stunde addieren! Höhen in m über Seekartennull (SKN). Wetter (Windstau) ist nicht enthalten. ● Neumond ◐ erstes Viertel ○ Vollmond ◑ letztes Viertel – rund zwei Tage danach ist Springzeit, etwa eine Woche später Nippzeit.'),
-    el('div', { class: 'tk-nav' }, prev, title, next),
+    el('div', { class: 'tk-nav' }, prev, title, next, el('label', { class: 'tk-ortlbl' }, 'Bezugsort ', ortSel)),
     body);
 }
 

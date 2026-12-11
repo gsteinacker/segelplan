@@ -13,7 +13,7 @@ import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
 import { charKey, describe, KennungPlayer } from './kennung';
 import { siteNav } from '../ui/siteNav';
-import { differencesBook, streamAtlasBook, streamTableBook, tideCalendarBook, tideSchemaBook } from './gezeitenbuch';
+import { differencesBook, streamAtlasBook, streamTableBook, tideCalendarBook, tideCurveBook, tideSchemaBook } from './gezeitenbuch';
 import { karte, revier, REVIERE, wechsleRevier } from './reviere';
 import { LINKS } from '../ui/links';
 import { zaehle } from '../ui/zaehler';
@@ -297,6 +297,7 @@ const BOOKS: { id: string; title: string; sub: string; colour: string; root: () 
     { id: 'unterschiede', title: 'Gezeitenunterschiede', sub: 'Anschlussorte', colour: '#2f5a3a', root: lazy(differencesBook) },
     { id: 'strom', title: 'Stromatlas', sub: 'stündlich zu HW Helgoland', colour: '#3a3a6a', root: lazy(() => streamAtlasBook(data, (lon, lat) => depth.at(lon, lat) >= 1 && !chart.onLand(lon, lat))) },
     ...(META.rauten?.length ? [{ id: 'stromtabelle', title: 'Gezeitenstromtabelle', sub: 'Stromrauten der Karte', colour: '#6a2a4a', root: lazy(() => streamTableBook(META.rauten!)) }] : []),
+    { id: 'tidenkurve', title: 'Tidenkurve', sub: 'Helgoland, Spring und Nipp', colour: '#2a4a6a', root: lazy(tideCurveBook) },
     { id: 'gezeiten', title: 'Gezeiten', sub: 'Spickzettel', colour: '#6a4a2a', root: lazy(tideSchemaBook) },
   ] : []),
 ];

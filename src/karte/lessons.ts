@@ -5,7 +5,7 @@ import { DepthGrid, fmtLat, fmtLon, lightLabel, rhumb, s, type ChartData, type C
 import { spriteSvg } from './tools';
 import { flowAxis, whereIs } from './revier';
 import { karte, revier } from './reviere';
-import { tidesOfDay } from './gezeitenbuch';
+import { bezugsName, BEZUGSORTE, kurvenFaktor, tidesOfDay, tidesOfDayAt } from './gezeitenbuch';
 import { heightDiffs, NEAP, STATIONS, streamField } from '../physics/tide';
 import { el } from '../ui/controls';
 import { geoSicht } from './lights';
@@ -1302,6 +1302,245 @@ const GEZEITEN: Lesson[] = [
   },
 ];
 ALL_LESSONS.push(...GEZEITEN);
+
+/** NW → HW → NW am Anschlussort (Bordzeit MESZ in Minuten, Höhen über SKN auf 0,1 m) – für Höhen- und Zeitaufgaben */
+function tideAt(st: { dHW: number; dNW: number; hub: number }, from: 'nw' | 'hw', minStart = 4 * 60) {
+  const { dHWH, dNWH } = heightDiffs(st.hub);
+  for (;;) {
+    const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d);
+    const i = ex.findIndex((e, j) => e.hw === (from === 'hw') && ex[j + 1] && ex[j + 2] && mesz(day.y, day.m, day.d, e.t) > minStart);
+    if (i < 0) continue;
+    const pt = (e: { t: number; h: number; hw: boolean }) => ({ t: mesz(day.y, day.m, day.d, e.t) + (e.hw ? st.dHW : st.dNW), h: r1(r1(e.h) + (e.hw ? dHWH : dNWH)), hw: e.hw });
+    return { day, a: pt(ex[i]), b: pt(ex[i + 1]), c: pt(ex[i + 2]) };
+  }
+}
+const ortTxt = (name: string, ...ps: { t: number; h: number; hw: boolean }[]) => `${name}: ${ps.map((p) => `${p.hw ? 'HW' : 'NW'} ${fmtTime(p.t)} MESZ ${fmtM(p.h)}`).join(', ')} (schon auf den Ort umgerechnet).`;
+const fmtMezMin = (t: number) => { const m = Math.floor((t + 3600e3) / 60e3) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const clockOk = (v: number, truth: number, tol: number) => Math.abs(adiff(v / 4, truth / 4)) * 4 <= tol;
+
+const GEZEITEN2: Lesson[] = [
+  {
+    id: 'gz-bezugsort', title: 'Hoch- und Niedrigwasser am Bezugsort', only: 'tide',
+    intro: [
+      'Für die wichtigsten Häfen gibt es eigene Vorausberechnungen – die Bezugsorte. Im SKS-Begleitheft sind das Helgoland, Cuxhaven, Büsum und Norderney; ihre HW- und NW-Zeiten und -Höhen liest man direkt aus dem Gezeitenkalender.',
+      'Im Gezeitenkalender oben rechts den Bezugsort wählen, den Tag suchen, HW und NW ablesen. Zeiten in MEZ – im Sommer eine Stunde addieren.',
+    ],
+    rule: 'HW/NW direkt aus dem Kalender des Bezugsorts;  MESZ = MEZ + 1 h',
+    rows: ['HWZ', 'HWH', 'NWZ', 'NWH'], dir: 'down', order: ['HWZ', 'HWH', 'NWZ', 'NWH'],
+    make() {
+      for (;;) {
+        const id = pick(BEZUGSORTE.filter((x) => x !== 'helgoland')), day = seasonDay(), ex = tidesOfDayAt(id, day.y, day.m, day.d);
+        const i = ex.findIndex((e, j) => { const z = mesz(day.y, day.m, day.d, e.t); return e.hw && z >= 8 * 60 && z <= 15 * 60 && ex[j + 1] && !ex[j + 1].hw; });
+        if (i < 0) continue;
+        const hw = ex[i], nw = ex[i + 1], tH = mesz(day.y, day.m, day.d, hw.t), tN = mesz(day.y, day.m, day.d, nw.t), hH = r1(hw.h), hN = r1(nw.h);
+        const clock = (truth: number) => (v: number): Res => clockOk(v, truth, 3) ? { state: 'ok' } : clockOk(v, truth - 60, 3) ? { state: 'wrong', msg: 'Eine Stunde daneben – der Kalender rechnet in MEZ, an Bord gilt MESZ = MEZ + 1 h.' } : { state: 'wrong', msg: `Gezeitenkalender, Bezugsort ${bezugsName(id)} wählen, den Tag suchen.` };
+        const height = (truth: number) => (v: number): Res => near1(v, truth, 0.05) ? { state: 'ok' } : { state: 'wrong', msg: `Höhe direkt aus dem Kalender von ${bezugsName(id)} – kein Unterschied dazurechnen.` };
+        return {
+          text: [`${day.txt}. Du liegst in ${bezugsName(id)}.`, 'Wann ist dort zwischen 8 und 15 Uhr Hochwasser, wie hoch – und wann und wie hoch ist das folgende Niedrigwasser? Zeiten in Bordzeit (MESZ).'],
+          given: {}, truth: { HWZ: tH, HWH: hH, NWZ: tN, NWH: hN },
+          custom: {
+            HWZ: { check: clock(tH), explain: `Kalender ${bezugsName(id)}: HW ${fmtTime(tH - 60)} MEZ = ${fmtTime(tH)} MESZ` },
+            HWH: { check: height(hH), explain: `${fmtM(hH)} über SKN` },
+            NWZ: { check: clock(tN), explain: `NW ${fmtTime(tN - 60)} MEZ = ${fmtTime(tN)} MESZ` },
+            NWH: { check: height(hN), explain: `${fmtM(hN)} über SKN` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'gz-springnipp', title: 'Alter der Gezeit, Steigdauer und Tidenstieg', only: 'tide',
+    intro: [
+      'Der Tidenhub schwankt mit dem Mond: Rund zwei Tage nach Voll- und Neumond ist Springzeit (großer Hub, starker Strom), rund zwei Tage nach den Vierteln Nippzeit (kleiner Hub, schwacher Strom), dazwischen Mittzeit. Den Abstand zur Springzeit nennt man das Alter der Gezeit.',
+      'Für die Planung braucht man außerdem Steigdauer (NW → HW) und Tidenstieg (HW-Höhe − NW-Höhe) – im SKS-Formblatt Gezeiten stehen sie neben Falldauer und Tidenfall.',
+      'In Helgoland gilt im Modell: Tidenhub um 2,8 m Springzeit, um 1,7 m Nippzeit. Die Mondphasen stehen im Gezeitenkalender.',
+    ],
+    rule: 'Steigdauer = HW-Zeit − NW-Zeit;  Tidenstieg = HW-Höhe − NW-Höhe;  Alter nach Mondphase bzw. Tidenhub',
+    rows: ['TS', 'SD', 'AG'], dir: 'down', order: ['TS', 'SD', 'AG'],
+    make() {
+      for (;;) {
+        const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d);
+        const i = ex.findIndex((e, j) => !e.hw && ex[j + 1]?.hw);
+        if (i < 0) continue;
+        const nw = ex[i], hw = ex[i + 1], minute = (t: number) => Math.floor((t + 3600e3) / 60e3);
+        const ts = r1(r1(hw.h) - r1(nw.h)), sd = minute(hw.t) - minute(nw.t);
+        const f = (ts - HUB_NEAP) / (HUB_SPRING - HUB_NEAP), ag = f > 0.66 ? 0 : f < 0.33 ? 2 : 1;
+        const okAg = (v: number) => v === ag || (Math.abs(f - 0.66) < 0.1 && (v === 0 || v === 1)) || (Math.abs(f - 0.33) < 0.1 && (v === 1 || v === 2));
+        return {
+          text: [`${day.txt}, Gezeitenkalender Helgoland.`, 'Vom ersten Niedrigwasser des Tages bis zum folgenden Hochwasser: Wie groß ist der Tidenstieg, wie lange die Steigdauer – und welches Alter hat die Gezeit?'],
+          given: {}, truth: { TS: ts, SD: sd, AG: ag },
+          choices: { AG: ['Springzeit', 'Mittzeit', 'Nippzeit'] },
+          custom: {
+            TS: { check: (v) => near1(v, ts, 0.05) ? { state: 'ok' } : { state: 'wrong', msg: 'HW-Höhe − NW-Höhe aus dem Kalender.' }, explain: `${fmtM(r1(hw.h))} − ${fmtM(r1(nw.h))} = ${fmtM(ts)}` },
+            SD: { check: (v) => Math.abs(v - sd) <= 3 ? { state: 'ok' } : { state: 'wrong', msg: 'HW-Zeit − NW-Zeit (Stunden und Minuten).' }, explain: `${fmtMezMin(hw.t)} − ${fmtMezMin(nw.t)} MEZ = ${fmtHM(sd)} h` },
+            AG: { check: (v) => okAg(v) ? { state: 'ok' } : { state: 'wrong', msg: `Tidenhub ${fmtM(ts)}: Springzeit um 2,8 m, Nippzeit um 1,7 m – oder Mondphase im Kalender ansehen (Springzeit rund 2 Tage nach Voll- und Neumond).` }, explain: `Tidenhub ${fmtM(ts)} → ${['Springzeit', 'Mittzeit', 'Nippzeit'][ag]}` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'gz-kurve', title: 'Höhe der Gezeit mit der Tidenkurve', only: 'tide',
+    intro: [
+      'Genauer als die Zwölferregel ist die Tidenkurve des Bezugsorts (Admiralty-Verfahren, engl. tidal curve) – so rechnen SSS und RYA. Sie zeigt für jede Stunde vor und nach HW, welcher Anteil des Tidenhubs über NW erreicht ist (Faktor 0 bis 1).',
+      'So geht es: HW und die NW davor bzw. danach aus dem Kalender. Tidenhub = HW-Höhe − NW-Höhe. Abstand der Uhrzeit zum HW ablesen, in der Tidenkurve den Faktor (zwischen Spring- und Nippkurve nach dem Tidenhub schätzen). Höhe = NW-Höhe + Faktor × Tidenhub.',
+      'Vor HW gilt das NW davor, nach HW das NW danach. Zeiten im Kalender in MEZ – an Bord im Sommer MESZ.',
+    ],
+    rule: 'Höhe = NW-Höhe + Faktor (aus der Tidenkurve) × Tidenhub',
+    example: 'Beispiel: HW 3,2 m, NW 0,6 m → Hub 2,6 m. 2 h vor HW zeigt die Kurve 0,7 → 0,6 + 0,7 × 2,6 = 2,4 m.',
+    rows: ['GH'], dir: 'down', order: ['GH'],
+    make() {
+      for (;;) {
+        const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d), j = rint(0, ex.length - 1), hw = ex[j];
+        if (!hw?.hw) continue;
+        const h = Math.round(rnd(-5.5, 5.5) * 12) / 12, lw = h < 0 ? ex[j - 1] : ex[j + 1];
+        if (!lw || lw.hw) continue;
+        const t = mesz(day.y, day.m, day.d, hw.t) + Math.round(h * 60);
+        if (t < 6 * 60 || t > 21 * 60) continue;
+        const H = r1(hw.h), N = r1(lw.h), hub = r1(H - N), F = kurvenFaktor(h, hub), gh = r1(N + F * hub);
+        const lin = r1(N + hub * (1 - Math.abs(h) / 6.2));
+        return {
+          text: [`${day.txt}. Wie hoch steht die Gezeit in Helgoland um ${fmtTime(t)} MESZ?`, 'Gezeitenkalender und Tidenkurve im Bücherschapp.'],
+          given: {}, truth: { GH: gh },
+          custom: {
+            GH: { check: (v) => near1(v, gh, 0.2) ? { state: 'ok' } : near1(v, lin, 0.1) && Math.abs(lin - gh) > 0.2 ? { state: 'wrong', msg: 'Gleichmäßig gerechnet – die Tidenkurve ist nicht gerade.' } : { state: 'wrong', msg: `Stunden zu HW: ${h < 0 ? 'vor' : 'nach'} HW – ${h < 0 ? 'das NW davor' : 'das NW danach'} nehmen; Faktor aus der Kurve × Tidenhub + NW-Höhe.` },
+              explain: `HW ${fmtTime(mesz(day.y, day.m, day.d, hw.t))} MESZ ${fmtM(H)}, NW ${h < 0 ? 'davor' : 'danach'} ${fmtM(N)} → Hub ${fmtM(hub)}; ${fmtTime(t)} ist ${fmtHM(Math.abs(h * 60))} h ${h < 0 ? 'vor' : 'nach'} HW → Faktor ≈ ${F.toFixed(2).replace('.', ',')} → ${fmtM(N)} + ${F.toFixed(2).replace('.', ',')} × ${fmtM(hub)} = ${fmtM(gh)} (±0,2 m)` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'gz-fenster', title: 'Zeitfenster über die Barre', only: 'tide',
+    intro: [
+      'Über eine flache Stelle kommst du nur, solange genug Wasser steht – ab einer Uhrzeit mit steigendem Wasser bis zu einer Uhrzeit mit fallendem. Dazwischen liegt das Zeitfenster (engl. tidal window).',
+      'Erst die benötigte Höhe der Gezeit: Tiefgang + Sicherheit − Kartentiefe (bei trockenfallender Stelle + trockenfallende Höhe). Dann mit der Zwölferregel vorwärts (steigend, NW → HW) und rückwärts (fallend, HW → NW) die Zeiten suchen.',
+      'Wer durch will, plant die Durchfahrt in die Mitte des Fensters – und weiß, wann er spätestens zurück sein muss.',
+    ],
+    rule: 'H min = Tiefgang + Sicherheit − Kartentiefe;  ab: steigend, bis: fallend (Zwölferregel)',
+    rows: ['BH', 'TZ', 'TB'], dir: 'down', order: ['BH', 'TZ', 'TB'],
+    make() {
+      for (;;) {
+        const st = anschluss(), { day, a, b, c } = tideAt(st, 'nw'), draft = pick([1.4, 1.9, 2.5]), sec = pick([0.3, 0.5]);
+        const kt = r1(rnd(-1, 1.5)), bh = r1(draft + sec - kt);
+        if (bh <= Math.max(a.h, c.h) + 0.2 || bh >= b.h - 0.3) continue;
+        const tz = Math.round(twelfthsTime(a.t, a.h, b.t, b.h, bh)), tb = Math.round(twelfthsTime(b.t, b.h, c.t, c.h, bh));
+        const where = kt < 0 ? `fällt laut Karte ${fmtM(-kt)} trocken` : `hat ${fmtM(kt)} Kartentiefe`;
+        return {
+          text: [`${day.txt}. Die flachste Stelle der Barre vor ${st.name} ${where}. Tiefgang ${fmtM(draft)}, du willst ${fmtM(sec)} Wasser unter dem Kiel.`, ortTxt(st.name, a, b, c), 'Welche Höhe der Gezeit brauchst du – und von wann bis wann kommst du darüber (Zwölferregel)?'],
+          given: {}, truth: { BH: bh, TZ: tz, TB: tb },
+          custom: {
+            BH: { check: (v) => near1(v, bh, 0.05) ? { state: 'ok' } : { state: 'wrong', msg: kt < 0 ? 'Tiefgang + Sicherheit + trockenfallende Höhe.' : 'Tiefgang + Sicherheit − Kartentiefe.' }, explain: kt < 0 ? `${fmtM(draft)} + ${fmtM(sec)} + ${fmtM(-kt)} = ${fmtM(bh)}` : `${fmtM(draft)} + ${fmtM(sec)} − ${fmtM(kt)} = ${fmtM(bh)}` },
+            TZ: { check: (v) => clockOk(v, tz, 12) ? { state: 'ok' } : { state: 'wrong', msg: 'Steigendes Wasser: NW → HW, Zwölftel bis zur benötigten Höhe zählen.' }, explain: `steigend ${fmtTime(a.t)}–${fmtTime(b.t)}: ${kn(r1(((bh - a.h) / (b.h - a.h)) * 12))} Zwölftel → etwa ${fmtTime(tz)} (±10 min)` },
+            TB: { check: (v) => clockOk(v, tb, 12) ? { state: 'ok' } : { state: 'wrong', msg: 'Fallendes Wasser: HW → NW, wann ist die Höhe wieder unterschritten?' }, explain: `fallend ${fmtTime(b.t)}–${fmtTime(c.t)}: ${kn(r1(((b.h - bh) / (b.h - c.h)) * 12))} Zwölftel gefallen → etwa ${fmtTime(tb)} (±10 min)` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'gz-lot', title: 'Lotung beschicken', only: 'tide',
+    intro: [
+      'Das Echolot zeigt die Wassertiefe jetzt. Um sie mit der Karte zu vergleichen, rechnest du sie auf Kartennull zurück: Kartentiefe = gelotete Tiefe − Höhe der Gezeit. Das heißt Lotung beschicken.',
+      'Mit der beschickten Lotung prüfst du deinen Ort: Liegt der gegisste Ort an einer Stelle mit dieser Kartentiefe, passt er; sonst suchst du die Tiefenlinie, auf der du wirklich stehst.',
+      'Die Höhe der Gezeit nimmst du aus HW und NW des Orts mit der Zwölferregel. Das Echolot misst ab dem Geber – hier ist es auf die Wasseroberfläche eingestellt.',
+    ],
+    rule: 'Kartentiefe = Lotung − Höhe der Gezeit',
+    rows: ['GH', 'KT'], dir: 'down', order: ['GH', 'KT'],
+    make() {
+      for (;;) {
+        const st = anschluss(), rising = Math.random() < 0.5, { day, a, b } = tideAt(st, rising ? 'nw' : 'hw');
+        const t = a.t + Math.round(((b.t - a.t) * rint(4, 20)) / 24 / 5) * 5, gh = r1(twelfths(a.t, a.h, b.t, b.h, t));
+        const kt = r1(rnd(2, 12)), echo = r1(kt + gh);
+        if (gh < 0.3) continue;
+        return {
+          text: [`${day.txt}, ${fmtTime(t)} MESZ, in der Nähe von ${st.name}. Das Echolot zeigt ${fmtM(echo)}.`, ortTxt(st.name, a, b), 'Wie hoch steht die Gezeit (Zwölferregel), und welche Kartentiefe entspricht der Lotung?'],
+          given: {}, truth: { GH: gh, KT: kt },
+          custom: {
+            GH: { check: (v) => near1(v, gh, 0.1) ? { state: 'ok' } : { state: 'wrong', msg: 'Zwölferregel zwischen den beiden Scheiteln.' }, explain: `Zwölferregel ${fmtTime(a.t)} → ${fmtTime(b.t)}, um ${fmtTime(t)}: ${fmtM(gh)}` },
+            KT: { check: (v) => near1(v, kt, 0.15) ? { state: 'ok' } : near1(v, r1(echo + gh), 0.1) ? { state: 'wrong', msg: 'Höhe der Gezeit addiert – sie steckt schon in der Lotung und wird abgezogen.' } : { state: 'wrong', msg: 'Kartentiefe = Lotung − Höhe der Gezeit.' }, explain: `${fmtM(echo)} − ${fmtM(gh)} = ${fmtM(kt)}` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'gz-stau', title: 'Windstau', only: 'tide',
+    intro: [
+      'Die Gezeitentafeln rechnen ohne Wetter. Anhaltender auflandiger Wind (West bis Nordwest in der Deutschen Bucht) drückt Wasser an die Küste – Windstau, das Wasser steht höher. Ablandiger Wind (Ost bis Südost) senkt es, manchmal unter Kartennull.',
+      'Die Abweichung meldet die Wasserstandsvorhersage des BSH, z. B. „HW 0,5 m höher als vorausberechnet“. Sie wird zur Höhe der Gezeit addiert bzw. abgezogen – vor allem ablandiger Wind ist für Barren und Watt gefährlich.',
+    ],
+    rule: 'Höhe mit Wind = vorausberechnete Höhe + Abweichung;  Wassertiefe = Kartentiefe + Höhe',
+    rows: ['HWH', 'wt'], dir: 'down', order: ['HWH', 'wt'],
+    make() {
+      for (;;) {
+        const st = anschluss(), { day, a, b } = tideAt(st, 'nw'), stau = pick([0.4, 0.6, 0.8, -0.4, -0.6, -0.8]);
+        const kt = r1(rnd(-0.5, 1.5)), hwh = r1(b.h + stau), wt = r1(kt + hwh);
+        if (wt < 0.5) continue;
+        const wind = stau > 0 ? 'nach zwei Tagen Nordwest 7' : 'nach zwei Tagen Ost 6';
+        return {
+          text: [`${day.txt}. ${ortTxt(st.name, a, b)}`, `Wasserstandsvorhersage ${wind}: HW ${Math.abs(stau).toFixed(1).replace('.', ',')} m ${stau > 0 ? 'höher' : 'niedriger'} als vorausberechnet.`, `Wie hoch steht das HW wirklich, und wie viel Wasser ist dann über einer Barre, die ${kt < 0 ? `${fmtM(-kt)} trockenfällt` : `${fmtM(kt)} Kartentiefe hat`}?`],
+          given: {}, truth: { HWH: hwh, wt },
+          custom: {
+            HWH: { check: (v) => near1(v, hwh, 0.05) ? { state: 'ok' } : near1(v, b.h, 0.05) ? { state: 'wrong', msg: 'Das ist die vorausberechnete Höhe – die Abweichung fehlt.' } : near1(v, r1(b.h - stau), 0.05) ? { state: 'wrong', msg: `Vorzeichen verdreht: ${stau > 0 ? 'höher' : 'niedriger'} heißt ${stau > 0 ? '+' : '−'}.` } : { state: 'wrong', msg: 'Vorausberechnete HW-Höhe + Abweichung.' }, explain: `${fmtM(b.h)} ${stau > 0 ? '+' : '−'} ${fmtM(Math.abs(stau))} = ${fmtM(hwh)}` },
+            wt: { check: (v) => near1(v, wt, 0.1) ? { state: 'ok' } : { state: 'wrong', msg: kt < 0 ? 'Höhe − trockenfallende Höhe.' : 'Kartentiefe + Höhe.' }, explain: kt < 0 ? `${fmtM(hwh)} − ${fmtM(-kt)} = ${fmtM(wt)}` : `${fmtM(kt)} + ${fmtM(hwh)} = ${fmtM(wt)}` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'gz-anker', title: 'Trockenfallen und Ankern', only: 'tide',
+    intro: [
+      'Im Watt kann man trockenfallen: Bei Hochwasser ankern, mit dem fallenden Wasser setzt das Boot auf, beim nächsten Hochwasser schwimmt es wieder auf. Wann es aufsitzt, ergibt die Zwölferregel rückwärts: wenn die Höhe der Gezeit auf Tiefgang − Kartentiefe gefallen ist.',
+      'Die Ankerkette muss für das höchste Wasser reichen: mindestens dreimal die Wassertiefe bei Hochwasser (bei Leine oder Wind mehr, fünfmal).',
+    ],
+    rule: 'Aufsitzen bei Höhe = Tiefgang − Kartentiefe (fallend);  Kette ≥ 3 × Wassertiefe bei HW',
+    rows: ['TA', 'KL'], dir: 'down', order: ['TA', 'KL'],
+    make() {
+      for (;;) {
+        const st = anschluss(), { day, a, b } = tideAt(st, 'hw'), draft = pick([1.2, 1.4, 1.9]), kt = r1(rnd(-0.4, 0.8));
+        const hs = r1(draft - kt);
+        if (hs <= b.h + 0.2 || hs >= a.h - 0.2) continue;
+        const ta = Math.round(twelfthsTime(a.t, a.h, b.t, b.h, hs)), wHW = r1(kt + a.h), kl = Math.ceil(3 * wHW);
+        return {
+          text: [`${day.txt}. Du ankerst bei Hochwasser vor ${st.name} an einer Stelle, die ${kt < 0 ? `${fmtM(-kt)} trockenfällt` : `${fmtM(kt)} Kartentiefe hat`}. Tiefgang ${fmtM(draft)}.`, ortTxt(st.name, a, b), 'Wann sitzt das Boot auf, und wie viel Kette steckst du mindestens?'],
+          given: {}, truth: { TA: ta, KL: kl },
+          custom: {
+            TA: { check: (v) => clockOk(v, ta, 12) ? { state: 'ok' } : { state: 'wrong', msg: 'Fallendes Wasser: Zwölftel ab HW zählen, bis die Höhe Tiefgang − Kartentiefe erreicht ist.' }, explain: `aufsitzen bei ${fmtM(draft)} − (${fmtM(kt)}) = ${fmtM(hs)} Höhe; fallend ${fmtTime(a.t)} → ${fmtTime(b.t)} → etwa ${fmtTime(ta)} (±10 min)` },
+            KL: { check: (v) => v >= kl - 1 && v <= Math.ceil(5 * wHW) + 1 ? { state: 'ok' } : v < kl ? { state: 'wrong', msg: `Zu kurz – Wassertiefe bei HW ${fmtM(wHW)}, mindestens das Dreifache.` } : { state: 'wrong', msg: 'Mehr als das Fünffache – das schwoit weit herum.' }, explain: `Wassertiefe bei HW ${fmtM(kt)} + ${fmtM(a.h)} = ${fmtM(wHW)}; × 3 = ${kl} m (bei Wind bis 5 ×)` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'gz-durchfahrt', title: 'Durchfahrtshöhe unter einer Brücke', only: 'tide',
+    intro: [
+      'Die Durchfahrtshöhe einer Brücke oder Freileitung steht in der Karte – bezogen auf ein hohes Wasser, in Deutschland meist mittleres Hochwasser (MHW), bei der RYA das höchste Springhochwasser (HAT bzw. MHWS). Steht das Wasser niedriger, ist mehr Platz.',
+      'Platz über dem Mast = Durchfahrtshöhe + (Höhe des Bezugs − Höhe der Gezeit jetzt) − Masthöhe über Wasser. Antenne und Windex gehören zur Masthöhe, und ein Sicherheitsabstand auch.',
+    ],
+    rule: 'Luft = Durchfahrtshöhe + (MHW − Höhe der Gezeit) − Masthöhe',
+    rows: ['GH', 'LH'], dir: 'down', order: ['GH', 'LH'],
+    make() {
+      for (;;) {
+        const st = anschluss(), rising = Math.random() < 0.5, { day, a, b } = tideAt(st, rising ? 'nw' : 'hw');
+        const t = a.t + Math.round(((b.t - a.t) * rint(4, 20)) / 24 / 5) * 5, gh = r1(twelfths(a.t, a.h, b.t, b.h, t));
+        const mhw = r1(Math.max(a.h, b.h) - rnd(0, 0.3)), dh = pick([12, 14, 15, 16, 18]), mast = r1(rnd(dh - 1.5, dh + 1.5));
+        const lh = r1(dh + mhw - gh - mast);
+        return {
+          text: [`${day.txt}, ${fmtTime(t)} MESZ, vor ${st.name}. Eine Brücke hat ${dh} m Durchfahrtshöhe über MHW; MHW liegt dort ${fmtM(mhw)} über SKN. Dein Mast ragt ${fmtM(mast)} über die Wasserlinie.`, ortTxt(st.name, a, b), 'Wie hoch steht die Gezeit (Zwölferregel), und wie viel Luft bleibt über dem Mast?'],
+          given: {}, truth: { GH: gh, LH: lh },
+          custom: {
+            GH: { check: (v) => near1(v, gh, 0.1) ? { state: 'ok' } : { state: 'wrong', msg: 'Zwölferregel zwischen den beiden Scheiteln.' }, explain: `Zwölferregel ${fmtTime(a.t)} → ${fmtTime(b.t)}, um ${fmtTime(t)}: ${fmtM(gh)}` },
+            LH: { check: (v) => near1(v, lh, 0.15) ? { state: 'ok' } : near1(v, r1(dh - mast), 0.1) ? { state: 'wrong', msg: 'Ohne Gezeit gerechnet – das Wasser steht nicht auf MHW.' } : near1(v, r1(dh - (mhw - gh) - mast), 0.1) ? { state: 'wrong', msg: 'Vorzeichen: steht das Wasser unter MHW, ist mehr Platz.' } : { state: 'wrong', msg: 'Durchfahrtshöhe + (MHW − Höhe der Gezeit) − Masthöhe.' }, explain: `${dh} + (${fmtM(mhw)} − ${fmtM(gh)}) − ${fmtM(mast)} = ${fmtM(lh)}${lh < 1 ? ' – zu knapp, warten!' : ''}` },
+          },
+        };
+      }
+    },
+  },
+];
+ALL_LESSONS.push(...GEZEITEN2);
 const LESSONS = ALL_LESSONS.filter((l) => (!l.only || (l.only === 'tide') === !!revier.gezeiten) && (!l.needs || (() => { try { return l.needs!(karte()); } catch { return true; } })()));
 
 /** Themen für die Auswahlliste */
@@ -1312,7 +1551,7 @@ const GROUPS: [string, string[]][] = [
   ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
   ['Zeichen, Feuer und Ort', ['zeichen', 'feuer', 'kimm', 'leitsektor', 'besteck', 'gps', 'peil-abstand', 'vtg-queren']],
-  ['Gezeiten', ['gz-zeit', 'gz-hoehe', 'gz-barre', 'gz-strom', 'gz-raute']],
+  ['Gezeiten', ['gz-bezugsort', 'gz-zeit', 'gz-springnipp', 'gz-hoehe', 'gz-kurve', 'gz-barre', 'gz-fenster', 'gz-lot', 'gz-stau', 'gz-anker', 'gz-durchfahrt', 'gz-strom', 'gz-raute']],
 ];
 
 // ── Prüfen ─────────────────────────────────────────────────────────────
