@@ -20,6 +20,7 @@ import { bars, drawPolar, drawStability } from '../ui/charts';
 import { makeInsights } from '../ui/insights';
 import { Cockpit } from '../ui/cockpit';
 import { LESSONS, type AppApi, type Lesson, type LessonVariant } from '../ui/lessons';
+import { AufgabenPanel } from '../ui/aufgabenPanel';
 import { siteNav } from '../ui/siteNav';
 import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
@@ -207,6 +208,7 @@ function onResult(r: VppLite) {
   updateCompass(r);
   updatePolarMarker();
   checkLessonGoal(r);
+  aufgaben.onResult(r);
   updateLegend();
   cockpit.update(r);
   showFeedback(r);
@@ -545,12 +547,15 @@ function runOptimize(silent: boolean) {
   autoBtn.disabled = true;
   autoBtn.textContent = 'Suche …';
   const before = state.result;
+  const boatAtStart = state.boat;
   const id = ++msgId;
   send({ id, type: 'optimize', boat: state.boat, trims: state.trims, wind: state.wind }, (m) => {
     if (m.type !== 'optimized') return;
     pending.delete(id);
     autoBtn.disabled = false;
     autoBtn.textContent = '✦ Perfekter Trimm';
+    // inzwischen anderes Boot geladen (z. B. eine Aufgabe gestartet): Ergebnis passt nicht mehr
+    if (state.boat !== boatAtStart) return;
     if (before && !silent) state.snapshot = { label: 'vor Auto-Trimm', r: before };
     state.trims = m.trims;
     syncTrimUi();
@@ -560,7 +565,7 @@ function runOptimize(silent: boolean) {
       : '<b>Trimm optimiert.</b> Der vorherige Zustand ist als Vergleich gespeichert (Δ-Werte in der Anzeige).';
   });
 }
-autoBtn.addEventListener('click', () => runOptimize(false));
+autoBtn.addEventListener('click', () => { aufgaben.perfekterTrimm(); runOptimize(false); });
 snapBtn.addEventListener('click', () => {
   if (state.result) {
     state.snapshot = { label: 'gemerkt', r: state.result };
@@ -660,7 +665,7 @@ function updateHud(r: VppLite) {
 }
 
 // ---- Dock: Einsichten / Experimente / Polare / Kräfte ----------------------------------
-const dockTabs = tabs([['insights', 'Was passiert gerade?'], ['lessons', 'Experimente'], ['polar', 'Polardiagramm'], ['forces', 'Kräfte & Stabilität'], ['about', 'Modell']], (id) => {
+const dockTabs = tabs([['insights', 'Was passiert gerade?'], ['lessons', 'Experimente'], ['aufgaben', 'Aufgaben'], ['polar', 'Polardiagramm'], ['forces', 'Kräfte & Stabilität'], ['about', 'Modell']], (id) => {
   if (id === dockTab && !dock.classList.contains('collapsed') && !compact) { dock.classList.add('collapsed'); dockToggle.textContent = '▴'; setTimeout(updateFocus, 350); }
   else showDock(id);
 }, 'insights');
@@ -677,15 +682,63 @@ const paneLessons = el('div', { class: 'dpane lessons' });
 const panePolar = el('div', { class: 'dpane polar' });
 const paneForces = el('div', { class: 'dpane forces' });
 const paneAbout = el('div', { class: 'dpane about' });
-dockBody.append(paneInsights, paneLessons, panePolar, paneForces, paneAbout);
+const aufgaben = new AufgabenPanel({
+  lade: (z, a) => {
+    activeLesson = null;
+    lessonList.querySelectorAll('.lesson').forEach((x) => x.classList.remove('on'));
+    const url = new URL(location.href);
+    url.searchParams.set('boot', z.boat.id);
+    history.replaceState(null, '', url);
+    state.boat = z.boat;
+    state.wind = { ...state.wind, ...z.wind, maxHeel: state.wind.maxHeel };
+    state.trims = z.trims;
+    state.snapshot = null;
+    syncAll();
+    rebuildBoat();
+    setView(a.lage.ansicht ?? 'perspektive');
+    if (a.lage.farbe) setColorMode(a.lage.farbe);
+    requestSolve();
+  },
+  zustand: () => ({ boat: state.boat, wind: state.wind, result: state.result }),
+  optimiere: (boat, trims, wind) => new Promise((resolve) => {
+    const target = pool[++aufgabenWorker % POOL];
+    const id = ++msgId;
+    send({ id, type: 'optimize', boat, trims, wind }, (m) => {
+      if (m.type !== 'optimized') return;
+      pending.delete(id);
+      const id2 = ++msgId;
+      send({ id: id2, type: 'solve', boat, trims: m.trims, wind, flow: null }, (m2) => {
+        if (m2.type !== 'solved') return;
+        pending.delete(id2);
+        resolve({ trims: m.trims, result: m2.result });
+      }, target);
+    }, target);
+  }),
+  zeige: (reff, trims) => {
+    state.boat.rig.mainReef = reff;
+    state.trims = JSON.parse(JSON.stringify(trims));
+    syncAll();
+    rebuildBoat();
+    requestSolve();
+  },
+  experiment: (id) => {
+    const i = LESSONS.findIndex((l) => l.id === id);
+    if (i < 0) return null;
+    return { titel: LESSONS[i].title, starte: () => { showDock('lessons'); startLesson(LESSONS[i], lessonList.children[i] as HTMLElement); } };
+  },
+  zaehle: (art, detail, nurEinmal) => zaehle(art, detail, nurEinmal),
+});
+let aufgabenWorker = 0;
+const paneAufgaben = aufgaben.root;
+dockBody.append(paneInsights, paneLessons, paneAufgaben, panePolar, paneForces, paneAbout);
 let dockTab = 'insights';
 function showDock(id: string) {
   dockTab = id;
   dock.classList.remove('collapsed');
   dockToggle.textContent = '▾';
-  dock.classList.toggle('tall', id === 'polar' || id === 'lessons');
+  dock.classList.toggle('tall', id === 'polar' || id === 'lessons' || id === 'aufgaben');
   setTimeout(updateFocus, 350);
-  for (const [p, n] of [[paneInsights, 'insights'], [paneLessons, 'lessons'], [panePolar, 'polar'], [paneForces, 'forces'], [paneAbout, 'about']] as const) p.hidden = n !== id;
+  for (const [p, n] of [[paneInsights, 'insights'], [paneLessons, 'lessons'], [paneAufgaben, 'aufgaben'], [panePolar, 'polar'], [paneForces, 'forces'], [paneAbout, 'about']] as const) p.hidden = n !== id;
   if (id === 'polar') { redrawPolar(); setTimeout(redrawPolar, 350); }
   if (id === 'forces' && state.result) updateForcesTab(state.result);
 }
@@ -736,6 +789,7 @@ const api: AppApi = {
 
 function startLesson(l: Lesson, btn: HTMLElement) {
   zaehle('lektion-start', l.id);
+  if (aufgaben.aktiv) aufgaben.stop();
   activeLesson = l;
   lessonList.querySelectorAll('.lesson').forEach((x) => x.classList.toggle('on', x === btn));
   state.snapshot = null;
@@ -953,6 +1007,8 @@ paneAbout.innerHTML = `
   <li><b>Perfekter Trimm</b>: Mustersuche über Schot, Twist, Profiltiefe und Bauchlage mit Krängungsgrenze (einstellbar, Standard 25°) – wie in Rennwert-VPPs wird oberhalb depowert.</li>
   <li><b>Trimm am Boot</b>: Jede Leine wirkt über Faustregeln auf Schotwinkel, Twist, Profiltiefe und Bauchlage (z. B. Holepunkt achtern = mehr Twist, unten flacher). Das Achterstag biegt den Mast nach vorn (Fraktionalrigg stark, Topprigg schwächer, Holzmast kaum), macht das Groß flacher, öffnet das Achterliek und strafft das Vorstag.</li>
   <li><b>Propeller</b>: Widerstand unter Segeln über eine Widerstandsfläche je Bauart, abgestimmt auf veröffentlichte Schleppversuche (bei 6 kn und ≈ 38 cm: fest 3-flügelig ≈ 220 N, fest 2-flügelig ≈ 130 N, Drehflügel ≈ 25 N, Falt ≈ 15 N); Durchmesser aus der Wasserlinie geschätzt, im Langkiel-Ausschnitt teilweise abgeschirmt. Standard „ohne“ (idealisiert).</li>
+  <li><b>Rumpf unter Krängung</b>: Kiel und Ruder verlieren an Wirkung, der asymmetrische Rumpf treibt mehr ab (breite, flache Rümpfe am meisten) und dreht nach Luv – nach Messungen der Delfter Serie (Keuning &amp; Verwerft 2009). Daher steigt die Ruderlage mit der Krängung.</li>
+  <li><b>Aufgaben</b>: Grenzen für Krängung (je Bootstyp) und Ruder (6°) sind Faustregeln fürs Fahrtensegeln; der „beste Trimm“ zum Vergleich ist die Optimierung innerhalb dieser Grenzen.</li>
   <li><b>Rumpfform</b> wird aus Hauptmaßen erzeugt; Bootsdaten teils Richtwerte (siehe Datenblatt).</li></ul></div>
   <div><h4>Validierung</h4><ul>
   <li>Rechteckflügel AR 5, α = 5°: CL ≈ 0,40 (Theorie ≈ 0,37–0,39), induzierter Widerstand passend zu CL²/(π·AR).</li>

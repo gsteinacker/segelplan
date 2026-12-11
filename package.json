@@ -14,7 +14,8 @@
     "test:physik": "tsx scripts/test-physics.ts",
     "test:hafen": "tsx scripts/test-hafen.ts",
     "test:fahrt": "tsx scripts/test-fahrt.ts",
-    "test:e2e": "tsx scripts/test-e2e.ts"
+    "test:e2e": "tsx scripts/test-e2e.ts",
+    "test:aufgaben": "tsx scripts/test-aufgaben.ts"
   },
   "type": "module",
   "dependencies": {

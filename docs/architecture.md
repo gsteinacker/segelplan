@@ -35,7 +35,7 @@ src/
   physics/   Aero (VLM), Hydro, VPP, Strömung, Manövriermodell,
              Windabdeckung, Kennmanöver, Gezeiten, Worker + Protokoll – rein rechnend, kein DOM, auch in Node lauffähig
   view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen
-  ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Seitennavigation
+  ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Aufgaben, Seitennavigation
   segelplan/ Seite Segelplan
   hafen/     Seite Hafenkino: Hafenlogik, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
   karte/     Seite Kartentisch: Reviere, SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Szenario, Rundumblick,
@@ -67,6 +67,10 @@ Nachricht hinterher. Auf Touch-Geräten werden weniger Worker gestartet ([ADR 00
 
 Rechenkette: Boot + Trimm → Riggeometrie (`model/rig.ts`) → Segelkräfte per Wirbelgitter (`physics/aero.ts`,
 `vlm.ts`) → Rumpf (`physics/hydro.ts`) → Gleichgewicht (`physics/vpp.ts`) → Anzeige.
+
+Aufgaben (Reiter „Aufgaben“, [ADR 0021](adr/0021-aufgaben-im-segelplan.md)): `ui/aufgaben.ts` beschreibt Lage, Ziele und
+Bewertung ohne DOM, `ui/aufgabenPanel.ts` die Oberfläche. Der Bestwert kommt aus `optimize` im Worker-Pool mit den
+Grenzen aus `model/grenzen.ts`; Krängung und Ruder des Rumpfes unter Krängung nach [ADR 0020](adr/0020-rumpf-unter-kraengung.md).
 
 ### Hafenkino
 

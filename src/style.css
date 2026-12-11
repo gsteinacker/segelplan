@@ -179,6 +179,22 @@ button.ghost:hover { border-color: var(--acc); }
 .lesson-detail ul { padding-left: 18px; margin: 6px 0; }
 .goal { display: inline-block; padding: 6px 10px; border-radius: 8px; border: 1px dashed var(--gold); color: var(--gold); margin: 4px 0 8px; font-size: 12px; }
 .goal.ok { border-style: solid; border-color: var(--acc2); color: var(--acc2); background: rgba(61,255,139,0.08); box-shadow: 0 0 18px rgba(61,255,139,0.25); }
+/* Aufgaben */
+.aufgaben .lesson { flex-wrap: wrap; }
+.aufgaben .lesson b { flex: 1; }
+.auf-sterne { color: var(--gold); letter-spacing: 1px; font-size: 11px; white-space: nowrap; }
+.auf-sterne.gross { font-size: 24px; letter-spacing: 3px; }
+.auf-summe { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.auf-gruppe { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 8px 0 2px; }
+.auf-ziele { display: flex; flex-direction: column; align-items: flex-start; margin: 4px 0; }
+.auf-ziele .goal { margin: 2px 0; }
+.goal.nah { border-style: solid; }
+.auf-warn p { color: var(--gold); font-size: 12px; margin: 4px 0; }
+.auf-hinweise p { margin: 4px 0; }
+.auf-grenzen { font-size: 11px; }
+.auf-exp { margin: 2px 0 6px; }
+.auf-ergebnis { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--acc); border-radius: 10px; background: rgba(51,225,255,0.06); }
+.auf-ergebnis table { margin: 6px 0; }
 .compare-out { margin-top: 8px; }
 table.cmp { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
 table.cmp th, table.cmp td { padding: 4px 8px; text-align: right; border-bottom: 1px solid rgba(140,190,240,0.1); }

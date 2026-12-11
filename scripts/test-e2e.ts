@@ -752,6 +752,62 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+
+  /** Segelplan, Reiter „Aufgaben“: Lage laden, Ziele live, Abgabe mit Bewertung, „Perfekter Trimm“ zählt wie alle Hinweise */
+  async segelplanAufgaben() {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1600, height: 1000 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text()); });
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f; if (!sessionStorage.getItem("e2e")) { localStorage.clear(); sessionStorage.setItem("e2e", "1"); }');
+    await page.goto(base + 'segelplan/', { waitUntil: 'networkidle0' });
+    await page.evaluate(() => (document.querySelector('#dock button[data-id="aufgaben"]') as HTMLButtonElement).click());
+    ok(await page.evaluate(() => document.querySelectorAll('.aufgaben .lesson').length >= 6), 'Aufgabenliste mit mindestens sechs Aufgaben');
+    const ziele = () => page.evaluate(() => [...document.querySelectorAll('.auf-ziele .goal')].map((g) => ({ ok: g.classList.contains('ok'), text: (g.textContent ?? '').trim() })));
+    // Bestwert (Optimierung im Worker) abwarten: dann steht beim Fahrt-Ziel ein Prozentwert statt „wird berechnet“
+    const bereit = () => page.waitForFunction(() => [...document.querySelectorAll('.auf-ziele .goal')].some((g) => /Fahrt .*jetzt \d+ %/.test(g.textContent ?? '')), { timeout: 90000 });
+
+    await click(page, 'Segeltrimm', '.aufgaben .lesson-list');
+    await bereit();
+    // die Optimierung vom Seitenstart darf den falschen Trimm der Aufgabe nicht überschreiben
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => (b.textContent ?? '').startsWith('✦ Perfekter Trimm') && !(b as HTMLButtonElement).disabled), { timeout: 90000 });
+    await sleep(1500);
+    let z = await ziele();
+    ok(z.length === 2 && z.every((x) => !x.ok), `Genua: Startlage verfehlt die Ziele (${z.map((x) => x.text).join(' | ')})`);
+    ok(await page.evaluate(() => new URL(location.href).searchParams.get('boot') === 'cruiser2022'), 'Genua: Boot der Aufgabe geladen');
+    await click(page, 'Abgeben', '.aufgaben');
+    await sleep(200);
+    ok(await page.evaluate(() => (document.querySelector('.auf-ergebnis .auf-sterne')?.textContent ?? '') === '☆☆☆'), 'Abgabe ohne Trimmen: keine Sterne');
+    ok(await page.evaluate(() => document.querySelectorAll('.auf-ergebnis table tr').length >= 5), 'Ergebnis mit Vergleichstabelle');
+
+    // Nochmal, diesmal „Perfekter Trimm“: Ziele erreicht, aber höchstens ein Stern
+    await click(page, 'Nochmal', '.aufgaben');
+    await bereit();
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => (b.textContent ?? '').startsWith('✦ Perfekter Trimm') && !(b as HTMLButtonElement).disabled), { timeout: 90000 });
+    await click(page, '✦ Perfekter Trimm');
+    await page.waitForFunction(() => [...document.querySelectorAll('.auf-ziele .goal')].every((g) => g.classList.contains('ok')), { timeout: 90000 });
+    z = await ziele();
+    ok(z.every((x) => x.ok), 'Perfekter Trimm erreicht alle Ziele');
+    ok(await page.evaluate(() => /Perfekter Trimm benutzt/.test(document.querySelector('.auf-hinweise')?.textContent ?? '')), 'Perfekter Trimm wird als Hilfe vermerkt');
+    await click(page, 'Abgeben', '.aufgaben');
+    await sleep(200);
+    ok(await page.evaluate(() => (document.querySelector('.auf-ergebnis .auf-sterne')?.textContent ?? '') === '★☆☆'), 'Perfekter Trimm: höchstens ein Stern');
+    const f = await page.evaluate(() => JSON.parse(localStorage.getItem('segelschule.fortschritt.segelplan') ?? '{}'));
+    ok(f?.aufgaben?.['a-genua']?.sterne === 1 && f.aufgaben['a-genua'].versuche === 2, `Fortschritt gespeichert (${JSON.stringify(f?.aufgaben?.['a-genua'])})`);
+    ok(await page.evaluate(() => /★☆☆/.test(document.querySelector('.aufgaben .lesson.on')?.textContent ?? '')), 'Liste zeigt die Sterne');
+
+    // Lage verlassen: Kurs ändern → Hinweis, Abgabe gesperrt
+    await click(page, 'Nochmal', '.aufgaben');
+    await bereit();
+    await page.evaluate(() => { const s = [...document.querySelectorAll('.slider')].find((x) => /Wahrer Windwinkel/.test(x.textContent ?? '')); const i = s?.querySelector('input') as HTMLInputElement; i.value = '70'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.waitForFunction(() => /Kurs verändert/.test(document.querySelector('.auf-warn')?.textContent ?? ''), { timeout: 30000 });
+    await click(page, 'Abgeben', '.aufgaben');
+    await sleep(200);
+    ok(await page.evaluate(() => !document.querySelector('.auf-ergebnis')), 'Abgabe nach verändertem Kurs gesperrt');
+    ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+    await page.close();
+  },
 };
 
 // ── Lauf ──

@@ -1,0 +1,464 @@
+we<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototyp: Aufgaben im Segelplan</title>
+<style>
+  :root { --bg:#0f1b26; --pane:#172634; --line:#2b4054; --fg:#e6eef5; --muted:#8aa0b4; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#4aa3ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); display:grid; grid-template-columns: 260px 1fr 320px; height:100vh; }
+  @media (max-width: 900px) { body { grid-template-columns: 1fr; height:auto; } }
+  aside, section { padding:12px; overflow:auto; }
+  aside { background:var(--pane); border-right:1px solid var(--line); }
+  #side { background:var(--pane); border-left:1px solid var(--line); }
+  h1 { font-size:15px; margin:0 0 4px; } h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 6px; }
+  .muted { color:var(--muted); font-size:12px; }
+  button { font:inherit; color:inherit; background:#22374a; border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  button:hover { border-color:var(--acc); } button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#04121f; font-weight:600; }
+  .task { display:flex; width:100%; text-align:left; justify-content:space-between; gap:6px; margin:3px 0; }
+  .task.on { border-color:var(--acc); background:#1c3550; }
+  .tag { font-size:10px; color:var(--muted); display:block; }
+  .stars { color:#f2cc60; letter-spacing:1px; white-space:nowrap; }
+  #stage { display:flex; flex-direction:column; align-items:center; }
+  svg { width:100%; max-width:560px; height:auto; background:#123049; border-radius:10px; }
+  .instr { display:flex; gap:18px; margin:8px 0; flex-wrap:wrap; justify-content:center; }
+  .instr div { text-align:center; } .instr b { display:block; font-size:20px; }
+  .ctrl { margin:8px 0; } .ctrl label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); }
+  .ctrl input { width:100%; }
+  .covered .val { filter:blur(5px); }
+  .goal { padding:6px 8px; border-radius:6px; margin:4px 0; border-left:4px solid var(--bad); background:#1d2b38; font-size:13px; }
+  .goal.ok { border-color:var(--ok); } .goal.mid { border-color:var(--warn); }
+  .bubble { background:#fff3; border-radius:8px; padding:8px 10px; margin:6px 0; min-height:2.6em; }
+  .opts button { display:block; width:100%; text-align:left; margin:4px 0; }
+  .opts button.right { border-color:var(--ok); background:#173d26; } .opts button.wrong { border-color:var(--bad); background:#3d1a1a; }
+  .result { background:#1c3550; border:1px solid var(--acc); border-radius:8px; padding:10px; margin-top:10px; }
+  table { border-collapse:collapse; width:100%; font-size:12px; } td,th { padding:2px 4px; border-bottom:1px solid var(--line); text-align:right; } td:first-child,th:first-child { text-align:left; }
+  .timeline { width:100%; max-width:560px; height:26px; position:relative; background:#1d2b38; border-radius:6px; margin-top:6px; }
+  .timeline .ev { position:absolute; top:0; bottom:0; width:2px; background:var(--warn); }
+  .timeline .now { position:absolute; top:0; bottom:0; width:3px; background:var(--acc); }
+  .modell { font-size:11px; color:var(--warn); }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Aufgaben</h1>
+  <div class="muted">Prototyp für den Segelplan – eigenes Spielzeugmodell, nicht die echte Physik.</div>
+  <div id="list"></div>
+  <h2>Boot</h2>
+  <select id="boat" style="width:100%"></select>
+  <div id="boatInfo" class="muted"></div>
+  <h2>Fortschritt</h2>
+  <div id="total" class="muted"></div>
+  <button id="reset" style="margin-top:8px">Fortschritt löschen</button>
+</aside>
+
+<section id="stage">
+  <svg id="svg" viewBox="-200 -200 400 400" aria-label="Boot von oben"></svg>
+  <div class="instr">
+    <div><span class="muted">Fahrt</span><b id="iV">–</b></div>
+    <div><span class="muted">Krängung</span><b id="iH">–</b></div>
+    <div><span class="muted">Ruder</span><b id="iR">–</b></div>
+    <div><span class="muted">wahrer Wind</span><b id="iT">–</b></div>
+    <div><span class="muted">scheinbar</span><b id="iA">–</b></div>
+  </div>
+  <div id="tl" class="timeline" hidden></div>
+  <div class="modell">Modell: vereinfachter Zusammenhang Anstellwinkel → Telltales/Kraft → Krängung/Fahrt; nur zum Ausprobieren des Ablaufs.</div>
+</section>
+
+<section id="side">
+  <h1 id="title">Wähle links eine Aufgabe</h1>
+  <div id="intro" class="muted"></div>
+  <div id="body"></div>
+</section>
+
+<script>
+// ---------- Spielzeugmodell (nur Prototyp) ----------
+const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
+function tellOf(aoa) { return aoa < 5 ? 'killt' : aoa < 11 ? 'luv' : aoa > 25 ? 'lee' : 'gut'; }
+function effOf(aoa) { if (aoa < 5) return Math.max(0, aoa / 5) * 0.35; const e = Math.exp(-(((aoa - 17) / 10) ** 2)); return aoa > 17 ? Math.max(0.55, e) : e; }
+// Bootstypen mit Grenzen (Faustregeln, siehe Plan „Grenzen je Boot“)
+const BOATS = {
+  lang:    { name: 'Langkiel, schmal (Folkeboot)', heelMax: 28, helmMax: 6, helmPerHeel: 0.12, stiff: 0.034 },
+  klass:   { name: 'Kurzkiel, klassisch (Contessa 32)', heelMax: 24, helmMax: 5, helmPerHeel: 0.17, stiff: 0.03 },
+  modern:  { name: 'Moderner Fahrtenkreuzer 38 ft', heelMax: 20, helmMax: 5, helmPerHeel: 0.26, stiff: 0.026 },
+};
+let boat = BOATS.lang;
+function solve(s) {
+  let v = 3;
+  let out;
+  for (let i = 0; i < 25; i++) {
+    const x = s.tws * Math.cos(rad(s.twa)) + v, y = s.tws * Math.sin(rad(s.twa));
+    const aws = Math.hypot(x, y), awa = deg(Math.atan2(y, x));
+    const aj = awa - s.jib, am = awa - s.main - 4;
+    const Aj = 0.8 * [1, 0.9, 0.75][s.reef], Am = [1, 0.75, 0.5][s.reef];
+    const F = aws * aws * 1.2 * (Aj * effOf(aj) + Am * effOf(am));
+    // überzogen: Vortrieb bricht ein, Seitenkraft bleibt hoch
+    const sj = Aj * Math.max(effOf(aj), aj > 17 ? 1 : 0), sm = Am * Math.max(effOf(am), am > 17 ? 1 : 0);
+    const Fs = aws * aws * 1.2 * (sj + sm);
+    const side = Fs * Math.cos(rad(awa)), drive = F * Math.sin(rad(awa));
+    const heel = Math.min(55, boat.stiff * side);
+    // Ruderlage: Krängung versetzt den Vortrieb nach Lee, viel Groß gegenüber Genua dreht in den Wind
+    const helm = boat.helmPerHeel * heel + 7 * (sm - sj) / (sm + sj + 0.01) * Math.min(1, side / 300);
+    const pen = (heel > boat.heelMax - 5 ? Math.max(0.3, 1 - (heel - boat.heelMax + 5) * 0.018) : 1) * (helm > 4 ? Math.max(0.5, 1 - (helm - 4) * 0.02) : 1);
+    const vn = 7 * Math.tanh(drive / 260) * pen;
+    v = 0.6 * v + 0.4 * vn;
+    out = { v, heel, helm, aws, awa, tj: tellOf(aj), tm: tellOf(am) };
+  }
+  return out;
+}
+const limits = () => ({ heel: task?.maxHeel ?? boat.heelMax, helm: task?.maxHelm ?? boat.helmMax });
+const refCache = new Map();
+function reference(s) {
+  const L = limits();
+  const k = [boat.name, s.tws, s.twa, L.heel, L.helm].join('/');
+  if (refCache.has(k)) return refCache.get(k);
+  let best = { v: 0 };
+  for (let reef = 0; reef <= 2; reef++) for (let jib = 0; jib <= 80; jib += 2) for (let main = 0; main <= 80; main += 2) {
+    const r = solve({ ...s, jib, main, reef });
+    if (r.heel <= L.heel && r.helm <= L.helm && r.v > best.v) best = { ...r, jib, main, reef };
+  }
+  refCache.set(k, best);
+  return best;
+}
+
+// ---------- Aufgaben ----------
+const TASKS = [
+  { id: 'genua', group: 'Trimmen', form: 'trimm', title: 'Genua nach Telltales',
+    intro: 'Am Wind bei 12 kn. Die Genua ist viel zu dicht geholt. Trimme sie, bis die Fäden glatt strömen.',
+    state: { tws: 12, twa: 45, jib: 0, main: 12, reef: 0 }, lock: ['twa', 'main', 'reef'],
+    goals: [{ art: 'tell', sail: 'tj' }, { art: 'fahrt', pct: 90 }],
+    hints: ['Schau auf die Leefäden der Genua (rot).', 'Es geht nur um die Genuaschot.', 'Genuaschot fieren, bis die Luvfäden gerade anfangen zu steigen – dann ein Stück zurück.'] },
+  { id: 'halb', group: 'Trimmen', form: 'trimm', title: 'Halber Wind',
+    intro: 'Du bist von Am Wind auf Halben Wind abgefallen, die Schoten sind noch dicht. Fahrt aufnehmen!',
+    state: { tws: 12, twa: 90, jib: 10, main: 8, reef: 0 }, lock: ['twa', 'reef'],
+    goals: [{ art: 'tell', sail: 'tj' }, { art: 'tell', sail: 'tm' }, { art: 'fahrt', pct: 92 }],
+    hints: ['Faustregel: Im Zweifel fieren.', 'Beide Schoten.', 'Beide Schoten fieren, bis die Segel gerade nicht killen.'] },
+  { id: 'kraengung', group: 'Starkwind', form: 'trimm', title: 'Zu viel Krängung',
+    intro: '20 kn Wind, das Boot liegt stark auf der Seite. Bring Krängung und Ruderdruck unter die Grenzen deines Bootes, ohne viel Fahrt zu verlieren. Probiere auch die anderen Bootstypen!',
+    state: { tws: 20, twa: 50, jib: 12, main: 8, reef: 0 }, lock: ['twa'],
+    goals: [{ art: 'heel' }, { art: 'ruder' }, { art: 'fahrt', pct: 85 }],
+    hints: ['Krängung kommt aus der Seitenkraft.', 'Großschot und Reff.', 'Groß fieren (darf etwas killen) oder ein Reff einbinden.'] },
+  { id: 'luvgierig', group: 'Starkwind', form: 'trimm', title: 'Luvgierig!', boat: 'modern',
+    intro: 'Moderner Fahrtenkreuzer, 16 kn. Die Krängung ist noch ok, aber du musst kräftig Gegenruder geben – das Boot will in den Wind schießen.',
+    state: { tws: 16, twa: 50, jib: 34, main: 2, reef: 0 }, lock: ['twa'],
+    goals: [{ art: 'ruder' }, { art: 'heel' }, { art: 'fahrt', pct: 90 }],
+    hints: ['Luvgierigkeit kommt von zu viel Druck im Groß im Verhältnis zur Genua.', 'Großschot, Genuaschot und Reff.', 'Groß fieren, Genua dichter – bei mehr Wind ein Reff ins Groß.'] },
+  { id: 'diag-gross', group: 'Erkennen', form: 'diagnose', title: 'Was stimmt nicht?',
+    intro: 'Das Boot läuft langsam. Die Reglerwerte sind verdeckt. Was ist der Fehler?',
+    state: { tws: 12, twa: 50, jib: 14, main: 0, reef: 0 }, lock: ['twa', 'reef'],
+    question: { q: 'Welche Diagnose passt?', opts: ['Genua zu offen – Luvfäden steigen', 'Großsegel zu dicht – Strömung am Groß reißt ab', 'Zu viel Reff', 'Kurs zu hoch am Wind'], right: 1,
+      why: 'Die Genua-Fäden sind gut, am Groß wehen die Leefäden nicht mehr nach achtern: Das Groß ist überzogen.' },
+    goals: [{ art: 'tell', sail: 'tm' }, { art: 'fahrt', pct: 90 }],
+    hints: ['Vergleiche die Farbe der Fäden an beiden Segeln.', 'Ein Segel ist auffällig.', 'Großschot fieren.'] },
+  { id: 'quiz-grund', group: 'Grundlagen', form: 'quiz', title: 'Kurse und Telltales',
+    intro: 'Fünf kurze Fragen an der Szene.',
+    questions: [
+      { set: { tws: 12, twa: 45, jib: 14, main: 12, reef: 0 }, thema: 'Kurse zum Wind', q: 'Welcher Kurs zum Wind ist das?', opts: ['Am Wind', 'Halber Wind', 'Raumschots', 'Vorwind'], right: 0 },
+      { set: { tws: 12, twa: 120, jib: 60, main: 60, reef: 0 }, thema: 'Kurse zum Wind', q: 'Und dieser?', opts: ['Am Wind', 'Halber Wind', 'Raumschots', 'Vorwind'], right: 2 },
+      { set: { tws: 12, twa: 45, jib: 30, main: 12, reef: 0 }, thema: 'Segeltrimm', q: 'Die Luvfäden der Genua steigen. Was tun?', opts: ['Genuaschot fieren', 'Genuaschot dichtholen', 'Reffen'], right: 1, why: 'Luvfäden steigen = Segel zu offen (oder Kurs zu hoch). Dichtholen oder abfallen.' },
+      { set: { tws: 12, twa: 45, jib: 14, main: 12, reef: 0 }, thema: 'Wind (wahr/scheinbar)', q: 'Schätze den scheinbaren Wind (kn).', estimate: true, tol: 2, why: 'Am Wind addiert sich der Fahrtwind: der scheinbare Wind ist stärker als der wahre.' },
+      { set: { tws: 22, twa: 50, jib: 12, main: 10, reef: 0 }, thema: 'Starkwind und Reffen', q: 'Viel Krängung und Ruderdruck bei 22 kn. Was hilft am nachhaltigsten?', opts: ['Crew nach Lee', 'Reffen', 'Höher an den Wind ohne Trimm'], right: 1 },
+    ] },
+  { id: 'szen-boe', group: 'Unterwegs', form: 'szenario', title: 'Bö und Auffrischen',
+    intro: '60 s am Wind. Es kommen eine Bö und ein Winddreher, dann frischt der Wind auf. Halte Krängung und Ruderdruck unter den Grenzen deines Bootes und das Boot in Fahrt.',
+    state: { tws: 12, twa: 45, jib: 14, main: 12, reef: 0 }, lock: ['twa'], duration: 60,
+    events: [
+      { t: 0, text: 'Am Wind bei 12 kn. Trimm prüfen.' },
+      { t: 10, text: 'Dunkle Fläche auf dem Wasser in Luv – Bö kommt!', warn: true },
+      { t: 13, wind: { tws: 19 }, dauer: 8, text: 'Bö: 19 kn!' },
+      { t: 25, wind: { twa: 60 }, text: 'Der Wind dreht raum (+15°). Die Fäden zeigen es.' },
+      { t: 38, text: 'Am Horizont baut sich Bewölkung auf – der Wind wird zunehmen.', warn: true },
+      { t: 42, wind: { tws: 22 }, text: 'Wind frischt auf: 22 kn.' },
+    ],
+    hints: ['In der Bö: Großschot fieren, danach wieder dicht.', 'Nach dem Dreher: beide Schoten etwas fieren.', 'Bei 22 kn: Reff einbinden, nicht nur fieren.'] },
+];
+
+// ---------- Fortschritt ----------
+const KEY = 'segelplan.aufgaben.prototyp';
+const prog = (() => { try { const p = JSON.parse(localStorage.getItem(KEY)); return p && p.v === 1 ? p : { v: 1, t: {} }; } catch { return { v: 1, t: {} }; } })();
+const save = () => localStorage.setItem(KEY, JSON.stringify(prog));
+const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+// ---------- Zustand und Anzeige ----------
+let task = null, s = null, run = null;
+const $ = (id) => document.getElementById(id);
+const COLORS = { gut: '#3fb950', luv: '#d29922', lee: '#f85149', killt: '#a371f7' };
+const TELL_TXT = { gut: 'strömt', luv: 'Luv steigt', lee: 'Lee flattert', killt: 'killt' };
+
+function draw(r, hide) {
+  const sv = $('svg');
+  const sailPath = (len, ang, bulge) => {
+    const ex = -Math.sin(rad(ang)) * len, ey = Math.cos(rad(ang)) * len;
+    const mx = ex / 2 - Math.cos(rad(ang)) * bulge, my = ey / 2 - Math.sin(rad(ang)) * bulge;
+    return `M0 0 Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  };
+  const killing = (t) => t === 'killt' ? 2 : 14;
+  const arrows = [-120, -40, 40, 120].map((x) => `<line x1="${x}" y1="-195" x2="${x}" y2="-150" stroke="#9cc9ff" stroke-width="2" marker-end="url(#ah)"/>`).join('');
+  const gust = run && run.gust ? `<ellipse cx="-60" cy="-140" rx="140" ry="40" fill="#0006"/>` : '';
+  sv.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9cc9ff"/></marker></defs>
+    ${gust}${arrows}<text x="-190" y="-160" fill="#9cc9ff" font-size="12">Wind ${s.tws} kn</text>
+    <g transform="rotate(${-s.twa})">
+      <path d="M0 -110 C40 -60 40 60 26 100 L-26 100 C-40 60 -40 -60 0 -110z" fill="#e8e2d0" stroke="#8a7f62"/>
+      <g transform="translate(0 -100)"><path d="${sailPath(95, s.jib, killing(r.tj))}" fill="none" stroke="#f4f4f4" stroke-width="4"/>
+        <circle cx="${(-Math.sin(rad(s.jib)) * 14).toFixed(1)}" cy="${(Math.cos(rad(s.jib)) * 14).toFixed(1)}" r="7" fill="${COLORS[r.tj]}"/></g>
+      <g transform="translate(0 -10)"><path d="${sailPath(100 * [1, .85, .7][s.reef], s.main, killing(r.tm))}" fill="none" stroke="#f4f4f4" stroke-width="5"/>
+        <circle cx="${(-Math.sin(rad(s.main)) * 90 * [1, .85, .7][s.reef]).toFixed(1)}" cy="${(Math.cos(rad(s.main)) * 90 * [1, .85, .7][s.reef]).toFixed(1)}" r="7" fill="${COLORS[r.tm]}"/></g>
+      <circle cx="0" cy="-10" r="4" fill="#333"/>
+    </g>
+    <text x="80" y="170" fill="#ddd" font-size="11">Genua: ${TELL_TXT[r.tj]}</text>
+    <text x="80" y="186" fill="#ddd" font-size="11">Groß: ${TELL_TXT[r.tm]}</text>`;
+  $('iV').textContent = r.v.toFixed(1) + ' kn';
+  $('iH').textContent = r.heel.toFixed(0) + '°';
+  $('iH').style.color = r.heel > limits().heel ? 'var(--bad)' : '';
+  $('iR').textContent = (r.helm >= 0 ? r.helm.toFixed(1) + '° Luv' : (-r.helm).toFixed(1) + '° Lee');
+  $('iR').style.color = r.helm > limits().helm ? 'var(--bad)' : '';
+  $('iT').textContent = `${s.tws} kn / ${s.twa}°`;
+  $('iA').textContent = hide ? '?' : `${r.aws.toFixed(1)} kn / ${r.awa.toFixed(0)}°`;
+}
+
+function renderList() {
+  const groups = {};
+  for (const t of TASKS) (groups[t.group] ??= []).push(t);
+  $('list').innerHTML = '';
+  for (const [g, ts] of Object.entries(groups)) {
+    const h = document.createElement('h2'); h.textContent = g; $('list').append(h);
+    for (const t of ts) {
+      const b = document.createElement('button');
+      b.className = 'task' + (task === t ? ' on' : '');
+      b.innerHTML = `<span><span class="tag">${{ trimm: 'Trimm', diagnose: 'Diagnose', quiz: 'Quiz', szenario: 'Szenario' }[t.form]}</span>${t.title}</span><span class="stars">${starStr(prog.t[t.id]?.sterne ?? 0)}</span>`;
+      b.onclick = () => start(t);
+      $('list').append(b);
+    }
+  }
+  const sum = TASKS.reduce((a, t) => a + (prog.t[t.id]?.sterne ?? 0), 0);
+  $('total').textContent = `${sum} von ${TASKS.length * 3} Sternen`;
+}
+
+function finish(stars, extra) {
+  const p = prog.t[task.id] ?? { sterne: 0, versuche: 0 };
+  p.versuche++; p.sterne = Math.max(p.sterne, stars); p.zuletzt = new Date().toISOString().slice(0, 10);
+  prog.t[task.id] = p; save(); renderList();
+  const d = document.createElement('div'); d.className = 'result';
+  d.innerHTML = `<div class="stars" style="font-size:22px">${starStr(stars)}</div>${extra}`;
+  const again = document.createElement('button'); again.textContent = 'Nochmal'; again.onclick = () => start(task);
+  const i = TASKS.indexOf(task), next = document.createElement('button'); next.textContent = 'Nächste Aufgabe'; next.className = 'primary';
+  next.disabled = i >= TASKS.length - 1; next.onclick = () => start(TASKS[i + 1]);
+  const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '8px'; row.append(again, next);
+  d.append(row); $('body').append(d);
+}
+
+// ---------- Regler ----------
+function controls(opts = {}) {
+  const wrap = document.createElement('div');
+  if (opts.covered) wrap.classList.add('covered');
+  const defs = [['twa', 'Kurs zum Wind (TWA)', 35, 150, 1, '°'], ['jib', 'Genuaschot (Winkel)', 0, 80, 1, '°'], ['main', 'Großschot (Winkel)', 0, 80, 1, '°']];
+  for (const [k, label, min, max, step, unit] of defs) {
+    if (task.lock?.includes(k) && k === 'twa') continue;
+    const c = document.createElement('div'); c.className = 'ctrl';
+    c.innerHTML = `<label><span>${label}</span><span class="val">${s[k]}${unit}</span></label><input type="range" min="${min}" max="${max}" step="${step}" value="${s[k]}">`;
+    const inp = c.querySelector('input'); inp.disabled = !!opts.disabled;
+    inp.oninput = () => { s[k] = +inp.value; c.querySelector('.val').textContent = s[k] + unit; update(); };
+    wrap.append(c);
+  }
+  if (!task.lock?.includes('reef')) {
+    const c = document.createElement('div'); c.className = 'ctrl';
+    c.innerHTML = '<label><span>Reff</span></label>';
+    const row = document.createElement('div'); row.className = 'row';
+    for (const n of [0, 1, 2]) {
+      const b = document.createElement('button'); b.textContent = n ? n + '. Reff' : 'volles Groß'; b.disabled = !!opts.disabled;
+      b.onclick = () => { s.reef = n; row.querySelectorAll('button').forEach((x, j) => x.classList.toggle('primary', j === n)); update(); };
+      if (n === s.reef) b.classList.add('primary');
+      row.append(b);
+    }
+    c.append(row); wrap.append(c);
+  }
+  return wrap;
+}
+
+function goalState(g, r, ref) {
+  if (g.art === 'tell') { const t = r[g.sail]; return { ok: t === 'gut', mid: t === 'luv', text: `${g.sail === 'tj' ? 'Genua' : 'Groß'}: Telltales strömen (jetzt: ${TELL_TXT[t]})` }; }
+  if (g.art === 'fahrt') { const p = (100 * r.v) / ref.v; return { ok: p >= g.pct, mid: p >= g.pct - 10, text: `Fahrt ≥ ${g.pct} % des Bestwerts (jetzt ${p.toFixed(0)} %)` }; }
+  if (g.art === 'heel') { const m = g.max ?? limits().heel; return { ok: r.heel <= m, mid: r.heel <= m + 5, text: `Krängung ≤ ${m}° (jetzt ${r.heel.toFixed(0)}°)` }; }
+  if (g.art === 'ruder') { const m = g.max ?? limits().helm; return { ok: r.helm <= m, mid: r.helm <= m + 2, text: `Ruderlage ≤ ${m}° luvgierig (jetzt ${r.helm.toFixed(1)}°)` }; }
+}
+
+let goalBox = null, hideAws = false;
+function update() {
+  const r = solve(s);
+  draw(r, hideAws);
+  if (goalBox && task.goals) {
+    const ref = reference(s);
+    goalBox.innerHTML = '';
+    for (const g of task.goals) {
+      const st = goalState(g, r, ref);
+      const d = document.createElement('div'); d.className = 'goal' + (st.ok ? ' ok' : st.mid ? ' mid' : ''); d.textContent = (st.ok ? '✓ ' : '') + st.text;
+      goalBox.append(d);
+    }
+  }
+  return r;
+}
+
+function hintBlock(onUse) {
+  const box = document.createElement('div'); let used = 0;
+  const b = document.createElement('button'); b.textContent = 'Hinweis (kostet einen Stern)';
+  const out = document.createElement('div'); out.className = 'muted';
+  b.onclick = () => { if (used >= 3) return; out.innerHTML += `<div>💡 ${task.hints[used]}</div>`; used++; onUse(used); if (used >= 3) b.disabled = true; };
+  box.append(b, out); return box;
+}
+
+// ---------- Ablauf je Form ----------
+function start(t) {
+  if (run) { cancelAnimationFrame(run.raf); run = null; }
+  if (t.boat && BOATS[t.boat] !== boat) { boat = BOATS[t.boat]; $('boat').value = t.boat; showBoat(); }
+  task = t; s = { ...(t.state ?? t.questions[0].set) }; hideAws = false; goalBox = null;
+  $('tl').hidden = true;
+  $('title').textContent = t.title; $('intro').textContent = t.intro; $('body').innerHTML = '';
+  renderList();
+  ({ trimm: startTrimm, diagnose: startDiag, quiz: startQuiz, szenario: startSzen })[t.form]();
+  update();
+}
+
+function trimmPart(afterDiag) {
+  let hintsUsed = 0;
+  const body = $('body');
+  const h = document.createElement('h2'); h.textContent = 'Ziele'; body.append(h);
+  goalBox = document.createElement('div'); body.append(goalBox);
+  body.append(controls());
+  body.append(hintBlock((n) => (hintsUsed = n)));
+  const sub = document.createElement('button'); sub.className = 'primary'; sub.textContent = 'Abgeben'; sub.style.marginTop = '10px';
+  sub.onclick = () => {
+    const r = solve(s), ref = reference(s);
+    const all = task.goals.every((g) => goalState(g, r, ref).ok);
+    const pct = (100 * r.v) / ref.v;
+    let stars = all ? (pct >= 98 ? 3 : pct >= 95 ? 2 : 1) : 0;
+    stars = Math.max(0, stars - hintsUsed + (afterDiag === false ? -1 : 0));
+    sub.disabled = true; body.querySelectorAll('input,button.task').forEach((x) => (x.disabled = true));
+    finish(stars, `<p>${all ? 'Ziele erreicht.' : 'Noch nicht alle Ziele erreicht.'} Fahrt ${pct.toFixed(0)} % des Bestwerts.</p>
+      <table><tr><th></th><th>du</th><th>Bestwert (Modell)</th></tr>
+      <tr><td>Genuaschot</td><td>${s.jib}°</td><td>${ref.jib}°</td></tr>
+      <tr><td>Großschot</td><td>${s.main}°</td><td>${ref.main}°</td></tr>
+      <tr><td>Reff</td><td>${s.reef}</td><td>${ref.reef}</td></tr>
+      <tr><td>Fahrt</td><td>${r.v.toFixed(2)} kn</td><td>${ref.v.toFixed(2)} kn</td></tr>
+      <tr><td>Krängung</td><td>${r.heel.toFixed(0)}°</td><td>${ref.heel.toFixed(0)}°</td></tr>
+      <tr><td>Ruderlage</td><td>${r.helm.toFixed(1)}°</td><td>${ref.helm.toFixed(1)}°</td></tr></table>
+      <p class="muted">Hinweise genutzt: ${hintsUsed}. Bewertet relativ zum besten Trimm für ${boat.name}: Krängung ≤ ${limits().heel}°, Ruder ≤ ${limits().helm}° (Modell).</p>`);
+  };
+  body.append(sub);
+}
+
+function startTrimm() { trimmPart(); }
+
+function startDiag() {
+  hideAws = true;
+  const body = $('body'), q = task.question;
+  body.append(controls({ covered: true, disabled: true }));
+  const h = document.createElement('h2'); h.textContent = q.q; body.append(h);
+  const opts = document.createElement('div'); opts.className = 'opts';
+  q.opts.forEach((o, i) => {
+    const b = document.createElement('button'); b.textContent = o;
+    b.onclick = () => {
+      const right = i === q.right;
+      opts.querySelectorAll('button').forEach((x, j) => { x.disabled = true; if (j === q.right) x.classList.add('right'); });
+      if (!right) b.classList.add('wrong');
+      const p = document.createElement('p'); p.innerHTML = (right ? '✓ Richtig. ' : '✗ Nicht ganz. ') + q.why + '<br><b>Jetzt korrigieren:</b>'; opts.after(p);
+      body.querySelector('.covered')?.remove(); hideAws = false;
+      trimmPart(right);
+      update();
+    };
+    opts.append(b);
+  });
+  body.append(opts);
+}
+
+function startQuiz() {
+  let i = 0, right = 0; const per = {};
+  const body = $('body');
+  const step = () => {
+    body.innerHTML = '';
+    if (i >= task.questions.length) {
+      const stars = right === task.questions.length ? 3 : right >= task.questions.length - 1 ? 2 : right >= 3 ? 1 : 0;
+      finish(stars, `<p>${right} von ${task.questions.length} richtig.</p><table><tr><th>SKS-Thema</th><th>richtig</th></tr>${Object.entries(per).map(([t, [a, n]]) => `<tr><td>${t}</td><td>${a}/${n}</td></tr>`).join("")}</table><p class="muted">Falsch beantwortete Fragen kämen in der App bei der nächsten Runde zuerst (Wiederholung).</p>`);
+      return;
+    }
+    const q = task.questions[i]; s = { ...q.set }; hideAws = !!q.estimate; update();
+    const h = document.createElement('h2'); h.textContent = `Frage ${i + 1}/${task.questions.length} · SKS: ${q.thema}`; body.append(h);
+    const p = document.createElement('p'); p.textContent = q.q; body.append(p);
+    const fb = document.createElement('p');
+    const nextBtn = document.createElement('button'); nextBtn.className = 'primary'; nextBtn.textContent = 'Weiter'; nextBtn.hidden = true; nextBtn.onclick = () => { i++; step(); };
+    const answered = (ok, txt) => { if (ok) right++; const p = (per[q.thema] ??= [0, 0]); p[1]++; if (ok) p[0]++; fb.innerHTML = (ok ? '✓ Richtig. ' : '✗ ') + (txt ?? '') + (q.why ? ' ' + q.why : ''); hideAws = false; update(); nextBtn.hidden = false; };
+    if (q.estimate) {
+      const truth = solve(s).aws;
+      const row = document.createElement('div'); row.className = 'row';
+      const inp = document.createElement('input'); inp.type = 'number'; inp.step = '0.5'; inp.style.width = '80px';
+      const ok = document.createElement('button'); ok.textContent = 'Prüfen';
+      ok.onclick = () => { ok.disabled = true; const v = +inp.value; answered(Math.abs(v - truth) <= q.tol, `Modellwert: ${truth.toFixed(1)} kn (Toleranz ± ${q.tol}).`); };
+      row.append(inp, document.createTextNode(' kn '), ok); body.append(row);
+    } else {
+      const opts = document.createElement('div'); opts.className = 'opts';
+      q.opts.forEach((o, j) => {
+        const b = document.createElement('button'); b.textContent = o;
+        b.onclick = () => { opts.querySelectorAll('button').forEach((x, k) => { x.disabled = true; if (k === q.right) x.classList.add('right'); }); if (j !== q.right) b.classList.add('wrong'); answered(j === q.right); };
+        opts.append(b);
+      });
+      body.append(opts);
+    }
+    body.append(fb, nextBtn);
+  };
+  step();
+}
+
+function startSzen() {
+  const body = $('body'), base = { ...task.state };
+  const tl = $('tl'); tl.hidden = false;
+  tl.innerHTML = task.events.map((e) => `<div class="ev" style="left:${(100 * e.t) / task.duration}%" title="${e.text}"></div>`).join('') + '<div class="now"></div>';
+  const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = 'Start drücken. Das Boot läuft, der Wind ändert sich.';
+  const row = document.createElement('div'); row.className = 'row';
+  const go = document.createElement('button'); go.className = 'primary'; go.textContent = 'Start';
+  const sp = document.createElement('button'); sp.textContent = 'Tempo 0,5×';
+  const stat = document.createElement('div'); stat.className = 'muted';
+  row.append(go, sp);
+  body.append(bubble, row, stat, controls());
+  let hintsUsed = 0; body.append(hintBlock((n) => (hintsUsed = n)));
+  run = { t: 0, speed: 0.5, paused: true, dist: 0, refDist: 0, over: 0, overHelm: 0, fired: new Set(), gust: null, last: 0, raf: 0 };
+  sp.onclick = () => { run.speed = run.speed === 0.5 ? 1 : 0.5; sp.textContent = `Tempo ${run.speed === 1 ? '1' : '0,5'}×`; };
+  go.onclick = () => { run.paused = !run.paused; go.textContent = run.paused ? 'Weiter' : 'Pause'; run.last = performance.now(); if (!run.paused) loop(); };
+  const loop = () => {
+    if (!run || run.paused) return;
+    const now = performance.now(), dt = Math.min(0.1, (now - run.last) / 1000) * run.speed; run.last = now;
+    run.t += dt;
+    for (const e of task.events) if (run.t >= e.t && !run.fired.has(e)) {
+      run.fired.add(e); bubble.textContent = e.text; bubble.style.background = e.warn ? '#d2992244' : '#fff3';
+      if (e.wind) { if (e.dauer) run.gust = { until: e.t + e.dauer, prev: { tws: s.tws } }; Object.assign(s, e.wind); }
+    }
+    if (run.gust && run.t >= run.gust.until) { Object.assign(s, run.gust.prev); run.gust = null; bubble.textContent = 'Bö vorbei – wieder dichtholen.'; }
+    const r = update(), ref = reference(s), L = limits();
+    run.dist += (r.v * dt) / 3600; run.refDist += (ref.v * dt) / 3600;
+    if (r.heel > L.heel) run.over += dt;
+    if (r.helm > L.helm) run.overHelm += dt;
+    tl.querySelector('.now').style.left = `${Math.min(100, (100 * run.t) / task.duration)}%`;
+    stat.textContent = `Zeit ${run.t.toFixed(0)}/${task.duration} s · Strecke ${(run.dist * 1852).toFixed(0)} m (Bestwert ${(run.refDist * 1852).toFixed(0)} m) · über ${L.heel}° Krängung: ${run.over.toFixed(1)} s · Ruder > ${L.helm}°: ${run.overHelm.toFixed(1)} s`;
+    if (run.t >= task.duration) {
+      const pct = (100 * run.dist) / run.refDist;
+      let stars = pct >= 90 && run.over + run.overHelm <= 4 ? 3 : pct >= 80 && run.over + run.overHelm <= 10 ? 2 : 1;
+      stars = Math.max(0, stars - hintsUsed);
+      go.disabled = true; body.querySelectorAll('input').forEach((x) => (x.disabled = true));
+      finish(stars, `<p>Strecke ${pct.toFixed(0)} % des Bestwerts, ${run.over.toFixed(1)} s über ${L.heel}° Krängung, ${run.overHelm.toFixed(1)} s mit Ruder über ${L.helm}°, Reff am Ende: ${s.reef}.</p><p class="muted">Modell: quasistationär – das Boot reagiert sofort, ohne Trägheit.</p>`);
+      run = null; Object.assign(task.state, base); return;
+    }
+    run.raf = requestAnimationFrame(loop);
+  };
+}
+
+for (const [k, b] of Object.entries(BOATS)) $('boat').append(new Option(b.name, k));
+function showBoat() { $('boatInfo').textContent = `Grenzen (Modell): Krängung ${boat.heelMax}°, Ruderlage ${boat.helmMax}°`; }
+$('boat').onchange = () => { boat = BOATS[$('boat').value]; showBoat(); if (task) start(task); else draw(solve(s), false); };
+showBoat();
+$('reset').onclick = () => { prog.t = {}; save(); renderList(); };
+renderList();
+s = { tws: 12, twa: 45, jib: 14, main: 12, reef: 0 }; task = null; draw(solve(s), false); renderList();
+</script>
+</body>
+</html>

@@ -27,3 +27,5 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0017](0017-kvr-im-rundumblick.md) | KVR im Rundumblick: Fahrzeuge als Modell | angenommen |
 | [0018](0018-kanalinseln-und-gezeitengebiete.md) | Kanalinseln: Tiefen aus SHOM HOMONIM, Gezeitengebiete im Modell | angenommen |
 | [0019](0019-leinenmodell-und-leinenansicht.md) | Hafenkino: Leinen mit Umlenkung, Leinen im Wasser, Leinenansicht | angenommen |
+| [0020](0020-rumpf-unter-kraengung.md) | Rumpf unter Krängung: Abdrift und Luvgierigkeit nach der Delfter Serie | angenommen |
+| [0021](0021-aufgaben-im-segelplan.md) | Aufgaben im Segelplan: bewertet relativ zum besten Trimm | angenommen |
