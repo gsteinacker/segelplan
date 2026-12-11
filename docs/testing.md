@@ -41,6 +41,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 |---|---|
 | `toern` | 45 Törns (3 Reviere × Tag/Nacht/Nebel × 5 Seeds) mit fester Bedienfolge; Panel-Text und Kartenebene gegen die Referenz `scripts/golden/toern.json` |
 | `demo` | Willkommensfenster erscheint; die Demo spielt sich bis zur Ankunft durch, misst Kurs und Distanz, zeigt eine Kreuzpeilung, nennt nur vorhandene Knöpfe; die Meldungen des Steuermanns gegen `scripts/golden/demo.json` |
+| `trainer` | Smartphone: Hinweis „braucht Platz“ statt Willkommensfenster, „Zum Trainer“ öffnet den Trainer; Kennungen und Tonnen mit vier Antworten, eine richtig markiert, alles in der Breite |
 | `demoNavigation` | ◀ hält an und blättert zurück, ▶ kehrt zur aktuellen Erklärung zurück und läuft weiter |
 | `willkommen` | abwählbar, über „Kartentisch“ zurück, Esc schließt |
 | `planpruefung` | Übungsmodus: ein richtig ausgefüllter Plan (Schema mit ETA) geht durch; verdrehte Vorzeichen, fehlendes Vorzeichen, falsche FüG und ETA werden benannt; eine falsche ETA zieht keinen Folgefehler nach sich |

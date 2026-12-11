@@ -13,6 +13,7 @@ export interface WillkommenHost {
   szenario(): void;
   aufgaben(): void;
   toern(): void;
+  trainer(): void;
   /** Demo in diesem Revier möglich? Sonst führt der Knopf in die Dänische Südsee */
   demoHier: boolean;
 }
@@ -34,15 +35,18 @@ export class Willkommen {
         item('🧭', 'Szenario', 'du bist Navigator: Route planen, Kurse beschicken, ETA rechnen. Der Steuermann fährt deinen Plan und meldet sich, wenn ihm etwas auffällt.'),
         item('📝', 'Aufgaben', 'einzelne Übungen von der Missweisung bis zum Stromdreieck, jede mit Prüfung und Lösung.'),
         item('⛵', 'Törn', 'frei fahren mit Logbuch, Ausguck und Rundumblick – bei Tag, Nacht oder Nebel.'),
+        item('💡', 'Trainer', 'Kennungen der Feuer bei Nacht und Tonnen erkennen – kurz zwischendurch, auch auf dem Smartphone.'),
         item('📚', 'Bücherschapp', 'Leuchtfeuerverzeichnis, Karte 1, Ablenkungstabelle, Spickzettel.')),
       el('p', { class: 'welcome-karten' }, '🗺️ Karten: ', ...KARTEN.flatMap(([id, name], i) => [i ? ' · ' : '', id === revier.id ? el('b', {}, name) : el('a', { href: `${LINKS.karte}?karte=${id}` }, name)]),
         ' – auch oben über 🗺️ oder das Menü ☰.'),
       el('p', { class: 'welcome-apps' }, 'Auch hier: ', el('a', { href: LINKS.segelplan }, '⛵ Segelplan'), ' – Segel trimmen im Windkanal · ', el('a', { href: LINKS.hafen }, '⚓ Hafenkino'), ' – An- und Ablegen.'),
-      el('p', { class: 'welcome-demo' }, 'Neu hier? Die Demo zeigt in drei Minuten, wie ein Szenario abläuft – an einer kurzen Beispielstrecke.'),
       el('div', { class: 'welcome-actions' },
-        go('▶ Demo ansehen', 'chip primary', () => h.demo(), h.demoHier ? 'Ein Beispielszenario spielt sich selbst vor' : 'Die Demo läuft in der Dänischen Südsee – die Seite lädt mit dieser Karte neu'),
+        go('🗺️ Zur Karte', 'chip primary', () => {}),
         go('🧭 Szenario', 'chip', () => h.szenario()), go('📝 Aufgaben', 'chip', () => h.aufgaben()), go('⛵ Törn', 'chip', () => h.toern()),
-        go('Nur die Karte', 'chip', () => {})),
+        go('💡 Trainer', 'chip', () => h.trainer())),
+      el('p', { class: 'welcome-demo' }, 'Neu hier? ',
+        go('▶ Demo ansehen', 'linkish', () => h.demo(), h.demoHier ? 'Ein Beispielszenario spielt sich selbst vor' : 'Die Demo läuft in der Dänischen Südsee – die Seite lädt mit dieser Karte neu'),
+        ' – in drei Minuten, wie ein Szenario abläuft.'),
       el('label', { class: 'welcome-never' }, never, ' Beim Öffnen nicht mehr zeigen – ein Klick auf „Kartentisch“ oben links holt dieses Fenster zurück.'),
       el('p', { class: 'welcome-note' }, 'Übungskarte aus OpenStreetMap/OpenSeaMap und Tiefendaten – nicht zur Navigation.'));
   }

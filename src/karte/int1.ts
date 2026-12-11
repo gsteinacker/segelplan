@@ -177,6 +177,18 @@ export function int1Key(m: Mark): string | null {
   return null;
 }
 
+/** Tonnen aus Abschnitt Q als Fragen für den Trainer: je Eintrag ein Zeichen, Name und Erklärung */
+export function zeichenProben(): { key: string; title: string; text: string; sample: Partial<Mark> }[] {
+  return SECTIONS[0].entries.filter((e) => e.samples.length && e.key !== 'colours' && e.key !== 'bake')
+    .map((e) => ({ key: e.key, title: e.title, text: e.text, sample: e.samples[0] }));
+}
+/** Zeichen groß gezeichnet, wie in der Karte */
+export function zeichenBild(m: Partial<Mark>, w = 96): SVGSVGElement {
+  const svg = s('svg', { viewBox: '-4.5 -7 9 10', width: w, height: Math.round(w * 10 / 9), class: 'int1-sym' });
+  svg.append(markSymbol({ lon: 0, lat: 0, ...m } as Mark, 0, 0));
+  return svg;
+}
+
 const WRECK: Record<string, string> = { 'non-dangerous': 'nicht gefährlich', dangerous: 'gefährlich', hull_showing: 'Rumpf sichtbar' };
 
 export interface Int1Book { root: HTMLElement; highlight: (m: Mark) => void; showChar: (key: string, clicked?: { light: Light; label: string; text: string }) => void; text: (key: string) => string }

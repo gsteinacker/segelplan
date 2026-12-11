@@ -211,6 +211,33 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
+  /** Smartphone: Hinweis „braucht Platz“ statt Willkommen, führt in den Trainer; Kennung und Tonne beantworten */
+  async trainer() {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+    await page.goto(`${base}kartentisch/?karte=deutsche-bucht`, { waitUntil: 'networkidle0' });
+    const sicht = (sel: string) => page.evaluate((s) => !document.querySelector(s)!.hasAttribute('hidden'), sel);
+    ok(await sicht('#small-notice') && !(await sicht('.welcome')), 'Handy: Hinweis statt Willkommensfenster');
+    await page.evaluate(() => (document.querySelector('[data-klein=trainer]') as HTMLElement).click());
+    ok(await sicht('.trainer') && !(await sicht('#small-notice')), 'Handy: „Zum Trainer“ öffnet den Trainer');
+    for (const tab of ['💡 Kennungen', '🛟 Tonnen']) {
+      await click(page, tab, '.tr-tabs');
+      const r = await page.evaluate(() => {
+        const opts = [...document.querySelectorAll<HTMLButtonElement>('.tr-option')];
+        const breit = Math.max(...opts.map((o) => o.getBoundingClientRect().right));
+        opts[0].click();
+        return { n: opts.length, eine: document.querySelectorAll('.tr-option.tr-ok').length, text: document.querySelector('.tr-ergebnis')!.textContent ?? '', breit };
+      });
+      ok(r.n === 4 && r.eine === 1 && /Richtig|richtig ist/.test(r.text), `Trainer ${tab}: vier Antworten, eine richtig markiert (${JSON.stringify(r)})`);
+      ok(r.breit <= 390, `Trainer ${tab}: Antworten passen in die Breite (${r.breit})`);
+    }
+    ok(!errors.length, `Trainer: keine Fehler (${errors[0] ?? ''})`);
+    await page.close();
+  },
+
   /** Alle Aufgaben in allen Revieren: die richtigen Werte gehen durch die Prüfung (je Aufgabe mehrere Zufallsaufgaben) */
   async aufgaben() {
     for (const revier of ['suedsee', 'deutsche-bucht', 'ostfriesland', 'kanalinseln']) {

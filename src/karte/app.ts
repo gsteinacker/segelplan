@@ -24,6 +24,7 @@ import type { PanoLage } from './lessons';
 import { kvrBook } from './kvr/buch';
 import { seenLight } from './fahrt';
 import { zaehle } from '../ui/zaehler';
+import { Trainer } from './trainer';
 
 // Kartentisch, Stufe 0: eine Seekarte auf dem Tisch, Kursdreieck, Stechzirkel, Bleistift und
 // das Leuchtfeuerverzeichnis des Reviers. Noch ohne Aufgaben und Fahrt – erst einmal die Optik und das Gefühl.
@@ -683,8 +684,9 @@ function startDemo() {
   zaehle('demo');
   void demo.run();
 }
-const welcome = new Willkommen({ demo: startDemo, szenario: () => setSzenario(true), aufgaben: () => setLessons(true), toern: () => setToern(true), demoHier: revier.id === 'suedsee' });
-document.getElementById('app')!.append(welcome.root, demo.bar);
+const trainer = new Trainer(data);
+const welcome = new Willkommen({ demo: startDemo, szenario: () => setSzenario(true), aufgaben: () => setLessons(true), toern: () => setToern(true), trainer: () => trainer.show(), demoHier: revier.id === 'suedsee' });
+document.getElementById('app')!.append(welcome.root, demo.bar, trainer.root);
 const brand = el('div', { class: 'brand', title: 'Willkommen – Einstieg und Demo' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit')));
 brand.addEventListener('click', () => { if (!demo.isRunning) welcome.show(); });
 topbar.append(
@@ -755,6 +757,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '-') zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
   else if (k === '[' || k === ']') { if (bench.kurs.visible) bench.turn((k === ']' ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); }
   else if (k === 'escape' && welcome.isOpen) welcome.hide();
+  else if (k === 'escape' && trainer.isOpen) trainer.hide();
   else if (k === 'escape') { player.close(); setNaviMenu(false); setCockpitMenu(false); pickCancel?.(); pickCb = null; pickCancel = null; viewport.classList.remove('picking'); setBook(false); setShelf(false); hlLayer.replaceChildren(); hintEl.hidden = true; if (st.mode === 'messen') setMode('hand'); }
   else return;
   e.preventDefault();
@@ -765,7 +768,10 @@ const small = Math.min(screen.width, screen.height) < 600 || innerWidth < 700;
 const notice = document.getElementById('small-notice')!;
 if (small && sessionStorage.getItem('karte.klein') !== 'ok') {
   notice.hidden = false;
-  notice.querySelector('button')!.addEventListener('click', () => { notice.hidden = true; sessionStorage.setItem('karte.klein', 'ok'); });
+  zaehle('klein', 'hinweis');
+  const weg = (was: string) => { notice.hidden = true; sessionStorage.setItem('karte.klein', 'ok'); zaehle('klein', was); };
+  notice.querySelector('[data-klein=trotzdem]')!.addEventListener('click', () => weg('trotzdem'));
+  notice.querySelector('[data-klein=trainer]')!.addEventListener('click', () => { weg('trainer'); welcome.hide(); trainer.show(); });
 }
 
 // ── Start ──────────────────────────────────────────────────────────────
@@ -781,7 +787,7 @@ setLod();
 {
   const u = new URL(location.href);
   if (u.searchParams.has('demo')) { u.searchParams.delete('demo'); history.replaceState(null, '', u.toString()); startDemo(); }
-  else if (Willkommen.wanted()) welcome.show();
+  else if (Willkommen.wanted() && notice.hidden) welcome.show();
 }
 // nur in der Entwicklung: Ansicht für Bildschirmfotos und Tests steuern
 if (import.meta.env.DEV) Object.assign(window, { karte: { centerOn, proj, bench, measure, lessons, toern, szenario, demo, welcome, setBook, setHelper, view, toScreen, chart, player, plan, openPlan } });
