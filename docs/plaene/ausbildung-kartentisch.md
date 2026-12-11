@@ -314,3 +314,90 @@ Noch offen:
 4. RYA: Wortlaut des Syllabus (G158) nicht frei verfügbar – Zuordnung RYA DS/CS bleibt vorläufig.
 5. Nummer der Stromraute in INT 1 (H 46?) am BSH-Original prüfen.
 6. DWD: vollständige Liste der Seegebiete mit Gebietskarte.
+
+## Überarbeitung: Ansteuerung nach Sicht (bisher „Pilotage“)
+
+Stand 2026-12-11, Konzept – noch nicht umgesetzt. Anlass: Der Begriff ist in Deutschland kaum bekannt, der Dialog
+ist überladen, die Marken in der Auswahlliste sind in der Karte oft nicht benannt, und die Aufgabe ist ohne
+Vorwissen nicht zu verstehen.
+
+### Entscheidungen
+
+| Frage | Entscheidung |
+|---|---|
+| Name | „Ansteuerung nach Sicht“, einmal „(engl. Pilotage)“ in Erklärung und Hilfe |
+| Marken wählen | Klick in die Karte statt Liste |
+| Dialog | Schritte mit je einem Satz Anleitung und „?“ zur Erklärung |
+| Erklärungen | Spickzettel mit Skizzen, geführtes Beispiel, eigene Demo, Einzelaufgaben vorab |
+
+### Begriffe (Oberfläche)
+
+| bisher | neu | Erklärung in einem Satz |
+|---|---|---|
+| Pilotage | Ansteuerung nach Sicht | Ohne Kompasskurs, nur mit Marken, die man sieht. |
+| Leitmarke | Leitmarke (voraus) / Rückmarke (achteraus) | Die Marke, die genau in Verlängerung der Strecke liegt – der Bug zeigt auf sie bzw. das Heck. |
+| Abbiegemarke | Abbiegemarke | Steht sie in der geplanten Peilung, ist der Wegpunkt erreicht. |
+| Gefahrenpeilung | Gefahrenpeilung (bleibt) | Solange die Peilung zur Marke nicht größer (bzw. kleiner) wird, bleibt das Flach frei. |
+
+### Ablauf der Planung (Schritte)
+
+Oben eine Schrittleiste; immer nur ein Schritt offen, „Weiter“ erst, wenn er vollständig ist. Jeder Schritt hat
+einen Satz Anleitung, ein „?“ (öffnet den Spickzettel an der passenden Stelle) und im Übungsmodus „Prüfen“.
+
+1. **Route** – „Setze Wegpunkte so, dass jede Strecke auf eine gut sichtbare Marke zuläuft.“ Untiefen aus dem
+   Briefing sind in der Karte rot markiert.
+2. **Leitlinien** – je Strecke: „Klick die Marke an, die genau in Verlängerung liegt.“ Die gewählte Marke wird
+   hervorgehoben und beschrieben (z. B. „grüne Spitztonne, Fl G 4s, 54°52,3′ N 010°33,1′ E“); die Linie Wegpunkt →
+   Marke erscheint gestrichelt. Dann: „Peilung mit dem Kursdreieck abnehmen.“ Feld rwP.
+3. **Abbiegen** – je Wegpunkt: „Klick eine Marke möglichst querab vom Wegpunkt an und miss ihre Peilung vom
+   Wegpunkt.“
+4. **Gefahren** – je Untiefe aus dem Briefing: „Wähle eine Marke, deren Peilung am Flach vorbeiführt, und miss die
+   Grenzpeilung.“ Seite „nicht mehr als / nicht weniger als“ zeigt eine Skizze, welche Seite frei ist.
+5. **Passage Plan** – Fluchthafen, im Gezeitenrevier das Gezeitentor.
+
+Rechts neben jedem Schritt eine kleine Statuszeile (✓ / fehlt / ✗ mit Grund) statt langer Meldungstexte unten.
+
+### Marken per Klick
+
+- Wie „🎯 in der Karte“ beim Peilen: Klick nahe ein Zeichen wählt das nächste peilbare Objekt (Tonne, Bake,
+  Feuer, Landmarke). Unbenannte Tonnen werden beschrieben: Art und Farbe aus Karte 1, Kennung, Lage.
+- Die gewählte Marke bekommt in der Karte einen Ring mit Kürzel (L1, A1, G1 …), damit Plan und Karte zusammenpassen.
+- Kein Vorrechnen der Peilung mehr in der Oberfläche (die bisherige Liste zeigte sie an – das nahm die Aufgabe weg).
+
+### Erklärungen
+
+- **Spickzettel „Ansteuerung nach Sicht“** im Bücherschapp: vier Skizzen mit je zwei Sätzen – Leitlinie voraus,
+  Rückmarke achteraus, Abbiegen bei Peilung querab, Gefahrenpeilung (Flach rechts → „nicht mehr als“). Dazu ein
+  kurzer Absatz, wozu man das braucht (enge Fahrwasser, Hafeneinfahrten, wenn der Kompasskurs nicht reicht) und dass
+  RYA es „Pilotage“ nennt.
+- **Einzelaufgaben vorab** (Gruppe „Ansteuerung nach Sicht“ in der Aufgabenliste):
+  - `as-leitlinie`: Wegpunkt und Strecke gegeben – welche Marke liegt in Verlängerung, welche Peilung?
+  - `as-abbiegen`: Wegpunkt gegeben – Peilung einer Marke querab bestimmen.
+  - `as-gefahr`: Flach und Marke gegeben – Grenzpeilung und Seite.
+  - Prüfungskürzel: RYA DS, RYA CS/YM; SKS für Leitlinie (Leitsektor, Deckpeilung).
+- **Geführtes Beispiel:** neue Vorlage, kurze Strecke (2 Strecken, 1 Untiefe). Die erste Strecke ist vorgemacht
+  (Marken gesetzt, Peilungen eingetragen, Erklärung daneben), die zweite macht man selbst.
+- **Demo:** wie die Kartentisch-Demo, an der Vorlage des geführten Beispiels: plant alle Schritte mit Kursdreieck in
+  der Karte und fährt bis zur Nachbesprechung (Szenario-Demo-Gerüst wiederverwenden).
+
+### Briefing und Texte
+
+- Briefing in drei Zeilen: Ziel, Untiefen (Verweis auf die rote Markierung), „Plane ohne Kompasskurse“ mit Link „Wie
+  geht das?“ (Spickzettel). Wetter, Strom, Boot zugeklappt darunter.
+- Hinweise wie „So plant man (RYA Pilotage): …“ und Toleranzen wandern in den Spickzettel.
+- Meldungen bei der Prüfung je Schritt in der Statuszeile, nicht als langer Sammeltext.
+
+### Technik
+
+- `szenario/pilotage.ts` bleibt für Rechnung und Prüfung; neu `szenario/ansteuerung-ui.ts` für die Schritte, damit
+  `szenario.ts` nicht weiter wächst.
+- Markenbeschreibung aus `int1.ts`/`chart.ts` wiederverwenden (eine Funktion `beschreibe(m: Mark)`).
+- Tests: Browser-Test klickt Marken in der Karte an (echte Mausklicks wie `maus`), führt das geführte Beispiel
+  durch und prüft, dass jeder Schritt ohne vollständige Eingaben nicht weitergeht.
+
+### Offene Punkte
+
+1. Soll die Steuerung unterwegs gleich bleiben (Steuermann hält die Leitlinie, ADR 0016) – oder darf der Navigator im
+   geführten Beispiel selbst „Jetzt abbiegen“ sagen?
+2. Reicht für das geführte Beispiel eine Vorlage in der Dänischen Südsee, oder auch eine im Watt?
+3. Einzelaufgaben mit Klick in die Karte: neuer Eingabetyp „Marke“ im Aufgabengerüst (wie „Ort“) – einverstanden?
