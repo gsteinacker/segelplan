@@ -44,9 +44,11 @@ function lichterBild(f: Fahrzeug): SVGSVGElement {
   const v = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'kvr-bild', width: '120', height: '64' });
   v.append(s('rect', { x: 0, y: 0, width: W, height: H, fill: '#0d1824', rx: 4 }), s('path', { d: `M${X(-0.5)} ${w}L${X(0.5) + 4} ${w - 4}L${X(0.5)} ${w + 5}H${X(-0.5) + 2}Z`, fill: '#3a4654' }));
   void L;
+  // senkrechte Rundumlichter mit festem Abstand übereinander, damit man sie unterscheidet (im Bild nicht maßstäblich)
+  const senk = f.lichter.filter((l) => l.s === 'rund' && Math.abs(l.x) < 0.3).sort((a, b) => b.h - a.h);
   for (const l of f.lichter) {
     if (l.s === 'bb' || l.s === 'heck' || l.s === 'schlepp') continue; // querab von Steuerbord nicht zu sehen
-    const x = X(l.x), y = Y(l.h);
+    const k = senk.indexOf(l), x = X(l.x), y = k >= 0 ? 8 + k * 9 : Math.max(8 + senk.length * 9, Y(l.h));
     v.append(s('path', { d: `M${x} ${w}V${y}`, stroke: '#3a4654', 'stroke-width': 1 }), s('circle', { cx: x, cy: y, r: 6, fill: LICHT[l.f], opacity: 0.25 }), s('circle', { cx: x, cy: y, r: 2.6, fill: LICHT[l.f] }));
   }
   v.append(s('text', { x: 4, y: H - 4, 'font-size': 7, fill: '#9fb3c8', 'font-family': 'Inter, system-ui, sans-serif' }, 'querab von Stb · Bug rechts'));
@@ -67,6 +69,32 @@ function koerperForm(k: Koerper, x: number, y: number, d: number): SVGElement {
   if (k === 'kegel-unten') return s('path', { d: `M${x} ${y + r}L${x + r} ${y - r}H${x - r}Z`, fill: INK });
   if (k === 'zylinder') return s('rect', { x: x - r * 0.7, y: y - r, width: r * 1.4, height: d, fill: INK });
   return s('path', { d: `M${x} ${y - r}L${x + r * 0.7} ${y}L${x} ${y + r}L${x - r * 0.7} ${y}Z`, fill: INK });
+}
+/** Notzeichen der Anlage IV als Bildtafel, je Zeichen eine kleine Zeichnung mit Buchstabe der Anlage */
+function notzeichenTafel(): HTMLElement {
+  const K = (...kids: SVGElement[]) => { const v = s('svg', { viewBox: '0 0 80 60', class: 'kvr-not-bild' }); v.append(s('rect', { x: 0, y: 0, width: 80, height: 60, fill: '#eaf2f7', rx: 4 }), ...kids); return v; };
+  const t = (x: number, y: number, z: string, size = 8, col = INK) => txt(x, y, z, col, 'middle', size);
+  const flaggeN = (x: number, y: number, w: number) => { const g = s('g', {}), c = w / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) g.append(s('rect', { x: x + i * c, y: y + j * c * 0.66, width: c, height: c * 0.66, fill: (i + j) % 2 ? '#fff' : '#1d4f86' })); g.append(s('rect', { x, y, width: w, height: w * 0.66, fill: 'none', stroke: INK, 'stroke-width': 0.5 })); return g; };
+  const flaggeC = (x: number, y: number, w: number) => { const g = s('g', {}), h = (w * 0.66) / 5; ['#1d4f86', '#fff', ROT, '#fff', '#1d4f86'].forEach((f, i) => g.append(s('rect', { x, y: y + i * h, width: w, height: h, fill: f }))); g.append(s('rect', { x, y, width: w, height: w * 0.66, fill: 'none', stroke: INK, 'stroke-width': 0.5 })); return g; };
+  const stern = (x: number, y: number, r: number, col: string) => s('path', { d: Array.from({ length: 10 }, (_, k) => { const a = (k * Math.PI) / 5, rr = k % 2 ? r * 0.45 : r; return `${k ? 'L' : 'M'}${(x + Math.sin(a) * rr).toFixed(1)} ${(y - Math.cos(a) * rr).toFixed(1)}`; }).join('') + 'Z', fill: col });
+  const z: [string, SVGSVGElement, string][] = [
+    ['a', K(stern(40, 26, 14, '#ffb300'), t(40, 30, 'BUMM', 8), t(40, 54, 'etwa jede Minute', 7)), 'Knallsignale in Abständen von etwa einer Minute'],
+    ['b', K(s('path', { d: 'M14 24h8l12-8v28l-12-8h-8z', fill: INK }), s('path', { d: 'M40 30h30', stroke: INK, 'stroke-width': 5, 'stroke-linecap': 'round' }), t(40, 54, 'Dauerton', 7)), 'anhaltendes Ertönen eines Nebelsignalgeräts'],
+    ['c', K(s('path', { d: 'M20 56Q30 30 40 12', stroke: '#888', 'stroke-width': 1.5, fill: 'none', 'stroke-dasharray': '2 2' }), stern(46, 12, 5, ROT), stern(56, 20, 4, ROT), stern(36, 8, 4, ROT)), 'Raketen oder Leuchtkugeln mit roten Sternen, einzeln in kurzen Abständen'],
+    ['d', K(t(40, 30, '···  –––  ···', 12), t(40, 48, 'SOS', 9)), 'Morsesignal SOS (· · · – – – · · ·), mit Licht, Schall oder Funk'],
+    ['e', K(s('rect', { x: 22, y: 14, width: 14, height: 34, rx: 3, fill: '#333' }), s('path', { d: 'M29 14V6', stroke: '#333', 'stroke-width': 2 }), t(58, 32, 'MAYDAY', 9, ROT)), 'Sprechfunk: „Mayday“'],
+    ['f', K(flaggeN(24, 6, 32), flaggeC(24, 30, 32), t(14, 18, 'N', 9), t(14, 42, 'C', 9)), 'Flaggensignal NC des Internationalen Signalbuchs'],
+    ['g', K(s('path', { d: 'M30 4V58', stroke: INK }), s('rect', { x: 31, y: 8, width: 26, height: 18, fill: '#1d4f86' }), s('circle', { cx: 30, cy: 38, r: 8, fill: INK })), 'viereckige Flagge, darüber oder darunter ein Ball'],
+    ['h', K(s('path', { d: 'M10 48h60l-6 8H16z', fill: '#6b4a2a' }), s('path', { d: 'M32 48c-6-8 2-14 4-22 4 8 10 12 6 22zM44 48c-4-6 2-10 3-16 3 6 7 10 4 16z', fill: '#ff6a00' })), 'Flammensignale auf dem Fahrzeug (z. B. brennende Teer- oder Öltonne)'],
+    ['i', K(s('path', { d: 'M28 56l6-22h8l-2 22z', fill: '#c9a27a' }), s('rect', { x: 34, y: 20, width: 6, height: 16, fill: '#b71c1c' }), s('circle', { cx: 37, cy: 16, r: 7, fill: ROT, opacity: 0.85 }), s('circle', { cx: 37, cy: 16, r: 3, fill: '#fff6c2' }), s('path', { d: 'M60 52V20', stroke: '#888', 'stroke-dasharray': '2 2' }), stern(60, 14, 5, ROT)), 'rote Fallschirm-Leuchtrakete oder rote Handfackel'],
+    ['j', K(s('rect', { x: 34, y: 40, width: 10, height: 16, fill: '#333' }), s('path', { d: 'M39 40c-10-6-4-14 4-16 0-8 14-10 16-2 8 0 10 10 2 14-6 6-18 6-22 4z', fill: '#ff8a1e' })), 'Rauchsignal mit orangefarbenem Rauch'],
+    ['k', K(s('circle', { cx: 40, cy: 12, r: 5, fill: INK }), s('path', { d: 'M40 17V40M40 40L33 56M40 40L47 56', stroke: INK, 'stroke-width': 3, fill: 'none' }), s('path', { d: 'M40 22L16 14M40 22L64 14', stroke: INK, 'stroke-width': 3 }), s('path', { d: 'M40 22L16 32M40 22L64 32', stroke: INK, 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }), s('path', { d: 'M12 10Q7 22 12 34M68 10Q73 22 68 34', stroke: ROT, fill: 'none' })), 'langsames, wiederholtes Heben und Senken der seitlich ausgestreckten Arme'],
+    ['l', K(s('rect', { x: 18, y: 14, width: 44, height: 30, rx: 4, fill: '#333' }), s('rect', { x: 24, y: 19, width: 20, height: 10, fill: '#9fd49f' }), s('circle', { cx: 52, cy: 34, r: 6, fill: ROT }), t(40, 54, 'DSC · Kanal 70', 7)), 'Notalarm über DSC (UKW-Kanal 70 bzw. Grenz-/Kurzwelle)'],
+    ['m', K(s('path', { d: 'M20 40a20 20 0 0 1 30-26', stroke: '#555', 'stroke-width': 3, fill: 'none' }), s('path', { d: 'M30 44L36 30', stroke: '#555', 'stroke-width': 2 }), s('rect', { x: 52, y: 6, width: 14, height: 8, fill: '#777' }), s('path', { d: 'M46 10h26', stroke: '#1d4f86', 'stroke-width': 2 }), t(40, 56, 'Satellit', 7)), 'Notalarm Schiff–Land über Satellit (Inmarsat u. a.)'],
+    ['n', K(s('path', { d: 'M30 50h20l-4-30h-12z', fill: '#ffcc00', stroke: INK, 'stroke-width': 0.6 }), s('path', { d: 'M40 20V4', stroke: INK, 'stroke-width': 1.5 }), s('path', { d: 'M48 8a10 10 0 0 1 0 12M52 4a16 16 0 0 1 0 20', stroke: ROT, fill: 'none' }), t(40, 58, 'EPIRB', 7)), 'Funksignale einer Seenotfunkbake (EPIRB)'],
+    ['o', K(s('circle', { cx: 40, cy: 30, r: 24, fill: '#0b1a12' }), ...Array.from({ length: 6 }, (_, k) => s('circle', { cx: 40, cy: 26 - k * 3.2, r: 1.4, fill: '#9fff9f' })), t(40, 58, 'SART', 7)), 'Signale über Funksysteme von Überlebensfahrzeugen, z. B. Radartransponder (SART)'],
+  ];
+  return el('div', { class: 'kvr-not-tafel' }, ...z.map(([b, bild, text]) => el('figure', { class: 'kvr-fig' }, bild, el('figcaption', {}, el('b', {}, `${b}) `), text))));
 }
 /** Schallsignal als Zeichen: langer Ton als Balken, kurzer als Punkt, Glockenschläge einzeln, rasches Läuten als Band */
 function schallZeichen(folge: string): HTMLElement {
@@ -187,16 +215,10 @@ export function kvrBook(): HTMLElement {
         el('thead', {}, el('tr', {}, el('th', {}, 'Fahrzeug'), el('th', {}, 'Nachts (Lichter)'), el('th', {}, 'Am Tag (Signalkörper)'), el('th', {}, 'Nebel (Schall)'))),
         el('tbody', {}, ...rows)),
       wortlaut('Regel 35 (Auszug)', 'regel_35', 'a) Ein Maschinenfahrzeug, das Fahrt durchs Wasser macht, muß mindestens alle 2 Minuten einen langen Ton geben.', 'b) Ein Maschinenfahrzeug in Fahrt, das seine Maschine gestoppt hat und keine Fahrt durchs Wasser macht, muß mindestens alle 2 Minuten zwei aufeinanderfolgende lange Töne mit einem Zwischenraum von etwa 2 Sekunden geben.', 'c) Ein manövrierunfähiges Fahrzeug, ein manövrierbehindertes Fahrzeug, ein tiefgangbehindertes Fahrzeug, ein Segelfahrzeug, ein fischendes Fahrzeug und ein Fahrzeug, das ein anderes Fahrzeug schleppt oder schiebt, muß an Stelle der unter Buchstabe a oder b vorgeschriebenen Signale mindestens alle 2 Minuten drei aufeinanderfolgende Töne – lang, kurz, kurz – geben.', 'g) Ein Fahrzeug vor Anker muß mindestens jede Minute etwa 5 Sekunden lang die Glocke rasch läuten. …', 'h) Ein Fahrzeug auf Grund muß das Glockensignal … geben, sowie zusätzlich unmittelbar vor und nach dem raschen Glockenläuten drei scharf voneinander getrennte Glockenschläge. …')),
-    abschnitt('kvr-not', 'Notzeichen (Anhang IV)', svg(80, s('path', { d: 'M40 70L40 20', stroke: '#777' }), s('circle', { cx: 40, cy: 16, r: 6, fill: ROT }), txt(40, 78, 'rote Fackel'), s('rect', { x: 92, y: 30, width: 34, height: 26, fill: '#ff8a1e' }), txt(110, 78, 'orange Rauch'), s('circle', { cx: 180, cy: 22, r: 4, fill: INK }), s('path', { d: 'M180 27V52M180 52L174 66M180 52L186 66', stroke: INK, 'stroke-width': 2.5, fill: 'none' }),
-      s('path', { d: 'M180 32L158 26M180 32L202 26', stroke: INK, 'stroke-width': 2.5 }), s('path', { d: 'M180 32L158 40M180 32L202 40', stroke: INK, 'stroke-width': 1.2, 'stroke-dasharray': '2 2' }),
-      s('path', { d: 'M154 22Q150 33 154 44M206 22Q210 33 206 44', stroke: ROT, 'stroke-width': 1, fill: 'none' }), txt(180, 78, 'Arme seitlich heben, senken'), s('circle', { cx: 210, cy: 14, r: 2, fill: GELB })),
-      el('ul', { class: 'sb-rules' },
-        li('rote Fallschirmleuchtrakete oder rote Handfackel; orangefarbener Rauch'),
-        li('SOS (· · · – – – · · ·) mit Licht oder Schall; „Mayday“ über Funk; DSC-Alarm'),
-        li('langsames Heben und Senken der seitlich ausgestreckten Arme'),
-        li('Flaggensignal NC; ein Ball über oder unter einer viereckigen Flagge'),
-        li('anhaltendes Ertönen eines Nebelsignalgeräts; Knallsignale in Abständen von etwa einer Minute; Raketen oder Leuchtkugeln mit roten Sternen einzeln in kurzen Abständen'),
-        li('Kein Notzeichen: ein einzelnes weißes Licht, gelbe Blitze (Sonderzeichen), ein grünes Licht.')),
+    abschnitt('kvr-not', 'Notzeichen (Anlage IV)', null,
+      'Jedes dieser Signale – allein oder zusammen – bedeutet: Not, Hilfe nötig. Sie dürfen nur dann gegeben werden; Signale, die mit ihnen verwechselt werden können, sind verboten.',
+      notzeichenTafel(),
+      el('p', { class: 'kvr-quelle' }, 'Zeichnungen: eigene Darstellung nach Anlage IV der KVR; Vorlage für die Auswahl war die gemeinfreie Bildtafel „Distress Signals“ der US Navy (Wikimedia Commons). Signalflaggen N und C nach dem Internationalen Signalbuch.'),
       wortlaut('Anlage IV Nr. 1 (Auszug)', 'anlage_iv', 'Die folgenden Signale, die zusammen oder einzeln verwendet oder gezeigt werden, bedeuten Not und die Notwendigkeit der Hilfe: a) Kanonenschüsse oder andere Knallsignale in Zwischenräumen von ungefähr einer Minute; b) anhaltendes Ertönen eines Nebelsignalgeräts; c) Raketen oder Leuchtkugeln mit roten Sternen einzeln in kurzen Zwischenräumen; d) das durch eine beliebige Signalart gegebene Morsesignal ...---... (SOS); e) das Sprechfunksignal aus dem gesprochenen Wort "Mayday"; f) das Notzeichen NC des Internationalen Signalbuchs; g) ein Signal aus einer viereckigen Flagge, darüber oder darunter ein Ball oder etwas, das einem Ball ähnlich sieht; h) Flammensignale auf dem Fahrzeug …; i) eine rote Fallschirm-Leuchtrakete oder eine rote Handfackel; j) ein Rauchsignal mit orangefarbenem Rauch; k) langsames und wiederholtes Heben und Senken der nach beiden Seiten ausgestreckten Arme; l) ein Notalarm über das Digitale Selektivrufsystem (DSC) … UKW-Kanal 70 …; … n) von einer Seenotfunkboje ausgestrahlte Funksignale …')),
   );
 }
