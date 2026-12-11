@@ -625,7 +625,7 @@ function metric(id: string, label: string, unit: string, hint: string) {
   hud.append(d);
 }
 metric('speed', 'Fahrt', 'kn', 'Bootsgeschwindigkeit im Gleichgewicht Vortrieb = Widerstand');
-metric('vmg', 'VMG', 'kn', 'Geschwindigkeitskomponente in bzw. gegen die Windrichtung');
+metric('vmg', 'VMG', 'kn', 'Fahrt in bzw. gegen die Windrichtung über Grund – mit Abdrift: Das Boot läuft um den Abdriftwinkel tiefer, als der Bug zeigt');
 metric('heel', 'Krängung', '°', 'Gleichgewicht krängendes = aufrichtendes Moment');
 metric('leeway', 'Abdrift', '°', 'Anstellwinkel des Kiels, um die Seitenkraft zu erzeugen');
 metric('helm', 'Ruder', '°', 'Ruderlage, damit das Boot geradeaus läuft. Luv = das Boot will in den Wind (luvgierig), Lee = es will abfallen. 2–4° Luv sind gut, darüber bremst das Ruder.');
@@ -1024,7 +1024,7 @@ paneAbout.innerHTML = `
   <div class="about-grid">
   <div><h4>Berechnet</h4><ul>
   <li><b>Segel: Wirbelgitter-Verfahren (VLM)</b> – alle Segel gemeinsam, mit gegenseitiger Beeinflussung, Windgradient (Potenzgesetz), Krängung und Spiegelung an der Wasseroberfläche. Liefert Druckverteilung, Auftrieb, induzierten Widerstand und das Strömungsfeld (Stromlinien, Randwirbel).</li>
-  <li><b>Gleichgewicht (VPP)</b>: Fahrt aus Vortrieb = Widerstand, Krängung aus krängendem = aufrichtendem Moment, Abdrift aus Kiel-Querkraft, Ruderlage aus dem Giermoment.</li>
+  <li><b>Gleichgewicht (VPP)</b>: Fahrt aus Vortrieb = Widerstand, Krängung aus krängendem = aufrichtendem Moment, Abdrift aus Kiel-Querkraft, Ruderlage aus dem Giermoment. VMG über Grund, also mit Abdrift.</li>
   <li><b>Rumpf</b>: Reibung nach ITTC-57, Restwiderstand über Froude-Zahl/Schlankheit, induzierter Kielwiderstand, Stabilität aus Wasserlinienfläche und Gewichtsschwerpunkt.</li></ul></div>
   <div><h4>Modell (abgeschätzt)</h4><ul>
   <li><b>Strömungsablösung</b> und <b>Killen</b>: aus effektivem Anstellwinkel am Vorliek und maximalem Auftriebsbeiwert je Profiltiefe. Bestimmt Telltales, die Farbe „Strömung“ und die orangen Verwirbelungs-Partikel – diese sind <b>nicht</b> berechnet.</li>

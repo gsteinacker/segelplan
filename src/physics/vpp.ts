@@ -9,7 +9,7 @@ export interface VppResult {
   res: Resistance | null;
   speed: number;   // m/s
   heel: number;    // Grad
-  vmg: number;     // m/s (positiv = Höhe/Raum gutmachend, Richtung Wind)
+  vmg: number;     // m/s über Grund (mit Abdrift; positiv = Höhe gutmachend, Richtung Wind)
   rightingMoment: number;
   heelMomentTotal: number;
   converged: boolean;
@@ -117,7 +117,8 @@ function solveVPPOnce(boat: BoatPreset, trims: Trims, wind: WindState, opt: VppO
     V = Math.min(V, Vc);
   }
   res = resistance(boat, hydro, V, Math.max(0, aero.side), phi, aero.yawMoment);
-  const vmg = V * Math.cos((wind.twa * Math.PI) / 180);
+  // VMG über Grund: Das Boot läuft um die Abdrift tiefer, als es durchs Wasser zeigt (wahrer Windwinkel + Abdrift)
+  const vmg = V * Math.cos(((wind.twa + (res.leeway ?? 0)) * Math.PI) / 180);
   return { aero, hydro, res, speed: V, heel: phi, vmg, rightingMoment: rm, heelMomentTotal: mh, converged, trims };
 }
 
@@ -271,12 +272,12 @@ export function heuristicTrims(boat: BoatPreset, trims: Trims, wind: WindState):
   return t;
 }
 
-export interface PolarPoint { tws: number; twa: number; speed: number; heel: number }
+export interface PolarPoint { tws: number; twa: number; speed: number; heel: number; leeway: number }
 
 export function polarPoint(boat: BoatPreset, trims: Trims, tws: number, twa: number, crew: number): PolarPoint {
   const wind: WindState = { mode: 'segeln', tws, twa, aws: 0, awa: 0, crew };
   let t = heuristicTrims(boat, trims, wind);
   t = optimizeTrim(boat, t, wind, { keys: ['sheet', 'twist'], passes: 2, fine: false });
   const r = solveVPP(boat, t, wind, { mesh: MESH_OPT, maxIter: 10 });
-  return { tws, twa, speed: r.speed / KN, heel: r.heel };
+  return { tws, twa, speed: r.speed / KN, heel: r.heel, leeway: r.res?.leeway ?? 0 };
 }

@@ -50,12 +50,12 @@ export function drawPolar(canvas: HTMLCanvasElement, pts: PolarPoint[], current:
       c.stroke();
       c.setLineDash([]);
       if (!dashed) {
-        // beste VMG am Wind / vor dem Wind
+        // beste VMG am Wind / vor dem Wind (über Grund, mit Abdrift)
+        const vmg = (p: PolarPoint) => p.speed * Math.cos(((p.twa + (p.leeway ?? 0)) * Math.PI) / 180);
         let bu = ps[0], bd = ps[0];
         for (const p of ps) {
-          const v = p.speed * Math.cos((p.twa * Math.PI) / 180);
-          if (v > bu.speed * Math.cos((bu.twa * Math.PI) / 180)) bu = p;
-          if (v < bd.speed * Math.cos((bd.twa * Math.PI) / 180)) bd = p;
+          if (vmg(p) > vmg(bu)) bu = p;
+          if (vmg(p) < vmg(bd)) bd = p;
         }
         for (const p of [bu, bd]) {
           const ar = (p.twa * Math.PI) / 180, r = (p.speed / maxV) * R;
