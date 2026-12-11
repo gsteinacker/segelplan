@@ -1541,6 +1541,187 @@ const GEZEITEN2: Lesson[] = [
   },
 ];
 ALL_LESSONS.push(...GEZEITEN2);
+
+// ── Strom über mehrere Stunden, Radar ──────────────────────────────────
+/** Vektor (Ost, Nord) in sm */
+type NV = [number, number];
+const nv = (deg: number, nm: number): NV => [Math.sin((deg * Math.PI) / 180) * nm, Math.cos((deg * Math.PI) / 180) * nm];
+const nvDir = (v: NV) => norm((Math.atan2(v[0], v[1]) * 180) / Math.PI);
+const nvLen = (v: NV) => Math.hypot(v[0], v[1]);
+/** Gezeitenstrom je Stunde an einem Ort ab einer Stunde zu HW Helgoland, auf ganze Grad und 0,1 kn gerundet */
+function stundenStrom(c: Ctx, p: V, h0: number, n: number, fac: number): Current[] {
+  const { lon, lat } = c.ll(p);
+  return Array.from({ length: n }, (_, i) => { const sp = streamField(lon, lat, h0 + i + 0.5, 1); return { set: Math.round(sp.set) % 360, rate: r1(sp.rate * fac) }; });
+}
+const stromText = (cs: Current[], h0: number) => cs.map((x, i) => `${i + 1}. Stunde (${stundeText(h0 + i)} bis ${stundeText(h0 + i + 1)} HW Helgoland): ${fmtCourse(x.set)} mit ${kn(x.rate)} kn`);
+
+const STROM2: Lesson[] = [
+  {
+    id: 'strom-stunden', title: 'Kurs gegen den Strom über mehrere Stunden', only: 'tide',
+    intro: [
+      'Dauert die Strecke mehrere Stunden, ändert der Gezeitenstrom unterwegs Richtung und Stärke. Statt für jede Stunde neu vorzuhalten, rechnet man einen Kurs für die ganze Strecke: Die Ströme aller Stunden werden hintereinander angetragen.',
+      'Konstruktion (engl. course to steer over several hours): Von A die Stromvektoren der ersten, zweiten, dritten Stunde aneinanderhängen. Vom Endpunkt zum Ziel B zeichnen – das ist der Weg durchs Wasser. Seine Richtung ist der KdW, seine Länge geteilt durch die Stunden die nötige Fahrt.',
+      'Ergebnis: Das Boot läuft nicht auf der Kurslinie, sondern versetzt mal hierhin, mal dorthin – und kommt nach der geplanten Zeit in B an. Fahrt über Grund im Mittel = Distanz A–B ÷ Zeit.',
+    ],
+    rule: 'Weg durchs Wasser = (B − A) − Summe der Ströme;  KdW = seine Richtung;  FüG = Distanz ÷ Zeit',
+    rows: ['KdW', 'FueG'], dir: 'down', order: ['KdW', 'FueG'],
+    make(c) {
+      for (;;) {
+        const r = c.route(), n = pick([2, 3]), h0 = rint(-6, 6 - n), fac = rnd(0.7, 1);
+        const cs = stundenStrom(c, r.a, h0, n, fac), C = cs.reduce<NV>((acc, x) => { const v = nv(x.set, x.rate); return [acc[0] + v[0], acc[1] + v[1]]; }, [0, 0]);
+        const AB = nv(r.course, r.nm), W: NV = [AB[0] - C[0], AB[1] - C[1]], fdw = nvLen(W) / n;
+        if (fdw < 3.5 || fdw > 7 || nvLen(C) < 0.8) continue;
+        const kdw = Math.round(nvDir(W)) % 360, fueg = r1(r.nm / n);
+        const lines: NonNullable<Task['sol']>['lines'] = [];
+        let p = r.a;
+        for (const x of cs) { const q = add(p, c.vec(x.set, x.rate, p)); lines.push({ a: p, b: q, colour: '#1d4f86', arrow: true, heads: 3 }); p = q; }
+        lines.push({ a: p, b: r.b, colour: '#1f7a3a', arrow: true, label: `KdW ${fmtCourse(kdw)}` }, { a: r.a, b: r.b, colour: '#8a1f7a', dash: true });
+        return {
+          a: r.a, b: r.b,
+          text: [`Von A (${r.aName}) nach B (${r.bName}) willst du in ${n} Stunden. Dein Boot macht dafür ${kn(r1(fdw))} kn durchs Wasser, kein Wind. Strom laut Gezeitenstromtabelle:`, ...stromText(cs, h0), 'Welchen Kurs durchs Wasser steuerst du die ganze Zeit, und wie schnell bist du im Mittel über Grund?'],
+          given: {}, truth: { KdW: kdw, FueG: fueg },
+          custom: {
+            KdW: { check: (v) => { const x = Math.abs(adiff(v, kdw)); return x <= 3 ? { state: 'ok' } : Math.abs(adiff(v, nvDir([AB[0] + C[0], AB[1] + C[1]]))) <= 4 ? { state: 'wrong', msg: 'Ströme in die falsche Richtung verrechnet: Sie werden von A aus angetragen, der Weg durchs Wasser führt vom Ende der Ströme nach B.' } : Math.abs(adiff(v, r.course)) <= 2 ? { state: 'wrong', msg: 'Das ist der Kurs über Grund – gegen den Strom muss vorgehalten werden.' } : { state: 'wrong', msg: `${Math.round(x)}° daneben – Stromvektoren aller ${n} Stunden von A aus aneinanderhängen, vom Endpunkt nach B.` }; },
+              explain: `Ströme von A aus aneinander (zusammen ${fmtCourse(Math.round(nvDir(C)))} ${fmtNm(r1(nvLen(C)))}); vom Endpunkt nach B: ${fmtCourse(kdw)}, ${fmtNm(r1(nvLen(W)))} in ${n} h = ${kn(r1(fdw))} kn` },
+            FueG: { check: (v) => near1(v, fueg, 0.2) ? { state: 'ok' } : { state: 'wrong', msg: 'Distanz A–B ÷ Zeit.' }, explain: `${fmtNm(r.nm)} ÷ ${n} h = ${kn(fueg)} kn` },
+          },
+          sol: { lines, marks: [] },
+        };
+      }
+    },
+  },
+  {
+    id: 'gegisst-gezeiten', title: 'Gegisster Ort mit Gezeitenstrom', only: 'tide',
+    intro: [
+      'Wie beim gegissten Ort mit Strom – nur ändert sich der Gezeitenstrom jede Stunde. Am Koppelort trägst du deshalb den Strom jeder Stunde einzeln an, hintereinander.',
+      'Woher der Strom kommt: Stromatlas oder Gezeitenstromtabelle, Stunde für Stunde zu HW Helgoland. Dauert die letzte Spanne keine volle Stunde, nur den Anteil antragen.',
+    ],
+    rule: 'GO = KO + Strom 1. Stunde + Strom 2. Stunde + …',
+    rows: ['dist', 'pos'], dir: 'down', order: ['dist', 'pos'],
+    distHint: 'Strecke durchs Wasser = Logge neu − Logge alt', distExplain: 'Logge neu − Logge alt (Strecke durchs Wasser)',
+    posHint: 'Koppelort aus KdW und Logge, dann die Ströme der einzelnen Stunden nacheinander antragen',
+    posExplain: 'Koppelort, daran die Ströme Stunde für Stunde',
+    make(c) {
+      for (;;) {
+        const r = c.route(), k = Math.round(r.course) % 360, n = pick([2, 3]), fdw = pick([4, 4.5, 5, 5.5]), d = r1(fdw * n);
+        const h0 = rint(-6, 6 - n), cs = stundenStrom(c, r.a, h0, n, rnd(0.7, 1));
+        const ko = add(r.a, c.vec(k, d, r.a));
+        let go = ko; const lines: NonNullable<Task['sol']>['lines'] = [{ a: r.a, b: ko, colour: '#1f7a3a', arrow: true, label: `KdW ${fmtCourse(k)} · ${fmtNm(d)}` }];
+        for (const x of cs) { const q = add(go, c.vec(x.set, x.rate, go)); lines.push({ a: go, b: q, colour: '#1d4f86', arrow: true, heads: 3 }); go = q; }
+        if (c.depthAt(go) < 1 || c.depthAt(ko) < 1) continue;
+        const log0 = r1(rnd(3, 45)), t0 = rint(8, 14) * 60;
+        const first = add(ko, c.vec(cs[0].set, cs[0].rate, ko));
+        return {
+          a: r.a, fix: go, sym: 'go',
+          text: [`Um ${fmtTime(t0)} Uhr warst du genau bei A (${r.aName}) und steuerst seitdem KdW ${fmtCourse(k)}. Strom laut Gezeitenstromtabelle:`, ...stromText(cs, h0), `Logge um ${fmtTime(t0)} Uhr: ${logNm(log0)} sm, um ${fmtTime(t0 + n * 60)} Uhr: ${logNm(log0 + d)} sm.`, `Wo stehst du um ${fmtTime(t0 + n * 60)} Uhr?`],
+          given: {}, truth: { dist: d },
+          alt: [{ p: ko, msg: 'Das ist der Koppelort – die Ströme fehlen noch.' }, { p: first, msg: 'Nur der Strom der ersten Stunde – die weiteren Stunden ebenfalls antragen.' }],
+          sol: { lines: [...lines, { a: r.a, b: go, colour: '#8a1f7a', dash: true, arrow: true, heads: 2, label: 'über Grund' }], marks: [{ p: ko, label: 'KO', sym: 'ko', along: [ko[0] - r.a[0], ko[1] - r.a[1]] }, { p: go, label: `GO ${fmtTime(t0 + n * 60)}`, sym: 'go' }] },
+        };
+      }
+    },
+  },
+  {
+    id: 'versegelung-strom', title: 'Versegelungspeilung mit Strom',
+    intro: [
+      'Bei der Versegelungspeilung wird die erste Standlinie um den Weg zwischen den Peilungen versetzt. Setzt Strom, ist das der Weg über Grund: Kurs und Strecke durchs Wasser plus Strom × Zeit (engl. running fix with tide).',
+      'Konstruktion: von einem Punkt der ersten Standlinie KdW und Logge-Strecke abtragen, daran den Strom für die verstrichene Zeit – durch den Endpunkt die Parallele zur ersten Standlinie. Ihr Schnitt mit der zweiten Standlinie ist der Ort.',
+    ],
+    rule: 'Standlinie 1 um (KdW × Logge + Strom × Zeit) versetzen;  Ort = Schnitt mit Standlinie 2',
+    rows: ['dist', 'pos'], dir: 'down', order: ['dist', 'pos'],
+    distHint: 'Strecke durchs Wasser = Logge neu − Logge alt', distExplain: 'Logge neu − Logge alt',
+    posHint: 'Standlinie 1 um Weg durchs Wasser und Strom versetzen, mit Standlinie 2 schneiden',
+    posExplain: 'Schnitt der um den Weg über Grund versetzten ersten Standlinie mit der zweiten',
+    make(c) {
+      for (let i = 0; ; i++) {
+        const R = c.running(), fdw = pick([4, 5, 6]), dt = Math.max(15, Math.round(((R.nm / fdw) * 60) / 5) * 5);
+        const cur = c.flowAt(R.s0, pick([1, 1.5, 2])), cd = (cur.rate * dt) / 60;
+        const water = c.vec(R.course, R.nm, R.s0), drift = c.vec(cur.set, cd, R.s0), s1 = add(add(R.s0, water), drift);
+        if (c.depthAt(s1) < 2) continue;
+        const b1 = Math.round(R.o1.brg) % 360, b2 = Math.round(rhumbDeg(c, s1, R.o2.p)) % 360;
+        const fix = crossAt(add(add(R.o1.p, water), drift), b1, R.o2.p, b2);
+        const noCur = crossAt(add(R.o1.p, water), b1, R.o2.p, b2);
+        if (!fix || (noCur && Math.hypot(fix[0] - noCur[0], fix[1] - noCur[1]) < Math.hypot(...c.vec(0, 0.25, fix)))) { if (i < 50) continue; }
+        if (!fix) continue;
+        const log0 = r1(rnd(3, 45)), t0 = rint(8 * 12, 16 * 12) * 5;
+        return {
+          objs: R.same ? [{ p: R.o1.p, name: R.o1.name, read: b1, hand: true }] : [{ p: R.o1.p, name: R.o1.name, read: b1, hand: true }, { p: R.o2.p, name: R.o2.name, read: b2, hand: true }],
+          fix, current: cur,
+          text: [`Du steuerst KdW ${fmtCourse(R.course)}, kein Wind. Der Strom setzt ${fmtCourse(cur.set)} mit ${kn(cur.rate)} kn. Um ${fmtTime(t0)} Uhr peilst du P1 – ${R.o1.name} – rechtweisend in ${fmtCourse(b1)}. Logge ${logNm(log0)} sm.`,
+            `Um ${fmtTime(t0 + dt)} Uhr peilst du ${R.same ? 'dasselbe Objekt' : `P2 – ${R.o2.name} –`} in ${fmtCourse(b2)}. Logge ${logNm(log0 + R.nm)} sm.`, `Wo stehst du um ${fmtTime(t0 + dt)} Uhr?`],
+          given: {}, truth: { dist: R.nm },
+          alt: noCur ? [{ p: noCur, msg: 'Ohne Strom versetzt – der Strom hat das Boot in der Zeit zusätzlich versetzt; ihn an den Weg durchs Wasser anhängen.' }] : [],
+        };
+      }
+    },
+  },
+  {
+    id: 'radar-peilung', title: 'Radar: Seitenpeilung und Abstand',
+    intro: [
+      'Im Radarbild „Head-up“ zeigt der Bug nach oben; die Peilung auf dem Schirm ist eine Seitenpeilung – Winkel vom Bug aus im Uhrzeigersinn. Für die Karte brauchst du die rechtweisende Peilung: rwP = rwK + Seitenpeilung (über 360° hinaus: 360° abziehen).',
+      'Dazu kommt der Abstand vom Radar. Mit Peilung und Abstand eines Objekts – Tonne mit Radarreflektor, Racon, Küste – hast du deinen Ort.',
+      'Bei „North-up“ oder „Course-up“ ist die Peilung schon auf Nord bezogen bzw. anders zu lesen – im SKS kommt Head-up vor.',
+    ],
+    rule: 'rwP = rwK + Seitenpeilung;  Ort = vom Objekt aus Abstand in Richtung rwP ± 180°',
+    rows: ['rwP', 'pos'], dir: 'down', order: ['rwP', 'pos'],
+    posHint: 'Standlinie durch das Objekt zeichnen und den Radarabstand vom Objekt zum Boot hin abtragen',
+    posExplain: 'auf der Standlinie den Radarabstand vom Objekt zum Boot hin abgetragen',
+    make(c) {
+      const f = c.fix(1), o = f.objs[0], rwP = Math.round(o.brg) % 360, rwK = rint(0, 71) * 5, sp = norm(rwP - rwK);
+      const mmNm = Math.hypot(...c.vec(0, 1, o.p)), d = r1(Math.hypot(f.ship[0] - o.p[0], f.ship[1] - o.p[1]) / mmNm), fix = add(o.p, c.vec(norm(rwP + 180), d, o.p));
+      return {
+        objs: [{ p: o.p, name: o.name, read: sp, hand: true }], fix, sym: 'ob', alt: [{ p: add(o.p, c.vec(rwP, d, o.p)), msg: 'Abstand in Peilrichtung abgetragen – das Boot liegt auf der anderen Seite des Objekts.' }],
+        text: [`Du steuerst rwK ${fmtCourse(rwK)}. Das Radar (Head-up) zeigt P1 – ${o.name} – in Seitenpeilung ${fmtCourse(sp)}, Abstand ${fmtNm(d)}.`, 'Welche rechtweisende Peilung ist das, und wo stehst du?'],
+        given: {}, truth: { rwP },
+        custom: { rwP: { check: (v) => adiff(v, rwP) === 0 ? { state: 'ok' } : adiff(v, sp) === 0 ? { state: 'wrong', msg: 'Das ist die Seitenpeilung – der Kurs kommt dazu.' } : adiff(v, norm(rwK - sp)) === 0 ? { state: 'wrong', msg: 'Seitenpeilung abgezogen – sie wird zum Kurs addiert.' } : { state: 'wrong', msg: 'rwP = rwK + Seitenpeilung.' }, explain: `${fmtCourse(rwK)} + ${fmtCourse(sp)} = ${fmtCourse(rwP)}` } },
+      };
+    },
+  },
+  {
+    id: 'radarplot', title: 'Radarplot: Kollisionsgefahr',
+    intro: [
+      'Ein Radarziel zweimal im Abstand von einigen Minuten peilen und messen. Die beiden Lagen vom eigenen Schiff aus in die Karte oder auf eine Plotspinne zeichnen: Die Linie durch beide Punkte ist die relative Bewegung des Ziels.',
+      'Der nächste Passierabstand (CPA) ist der kleinste Abstand dieser Linie vom eigenen Schiff, die Zeit bis dahin (TCPA) folgt aus der Geschwindigkeit entlang der Linie. Bleibt die Peilung stehen und nimmt der Abstand ab, ist der CPA null – Kollisionsgefahr (Regel 7 KVR).',
+      'Den wahren Kurs und die Fahrt des Ziels erhältst du, indem du an die relative Bewegung den eigenen Weg anhängst: Ziel wahr = relativ + eigenes Schiff (Vektoren für dieselbe Zeit).',
+    ],
+    rule: 'relativ = Lage 2 − Lage 1;  CPA = kleinster Abstand der Relativlinie;  Ziel wahr = relativ + eigener Weg',
+    rows: ['CPA', 'TCPA', 'GK', 'GF'], dir: 'down', order: ['CPA', 'TCPA', 'GK', 'GF'],
+    make() {
+      for (;;) {
+        const ko = rint(0, 71) * 5, vo = pick([5, 5.5, 6, 6.5]), kt = rint(0, 71) * 5, vt = pick([8, 10, 12, 14, 16]);
+        const Vo = nv(ko, vo), Vt = nv(kt, vt), Vr: NV = [Vt[0] - Vo[0], Vt[1] - Vo[1]];
+        if (nvLen(Vr) < 4) continue;
+        const cpa0 = pick([0, 0.2, 0.4, 0.6, 1, 1.5]) * pick([-1, 1]), tc = rint(15, 30) / 60, dt = pick([6, 6, 12]) / 60;
+        const u: NV = [Vr[0] / nvLen(Vr), Vr[1] / nvLen(Vr)], perp: NV = [-u[1] * cpa0, u[0] * cpa0];
+        const P2: NV = [perp[0] - Vr[0] * tc, perp[1] - Vr[1] * tc], P1: NV = [P2[0] - Vr[0] * dt, P2[1] - Vr[1] * dt];
+        if (nvLen(P1) > 9 || nvLen(P1) < 2) continue;
+        // gerundete Beobachtungen – daraus die Wahrheit, wie sie auch der Prüfling rechnet
+        const b1 = Math.round(nvDir(P1)) % 360, d1 = r1(nvLen(P1)), b2 = Math.round(nvDir(P2)) % 360, d2 = r1(nvLen(P2));
+        const Q1 = nv(b1, d1), Q2 = nv(b2, d2), R: NV = [(Q2[0] - Q1[0]) / dt, (Q2[1] - Q1[1]) / dt];
+        const along = -(Q2[0] * R[0] + Q2[1] * R[1]) / (nvLen(R) ** 2);
+        if (along <= 0) continue;
+        const cp: NV = [Q2[0] + R[0] * along, Q2[1] + R[1] * along], cpa = r1(nvLen(cp)), T: NV = [R[0] + Vo[0], R[1] + Vo[1]];
+        const t0 = rint(8 * 12, 18 * 12) * 5, t2 = t0 + Math.round(dt * 60), tcpa = Math.round(t2 + along * 60), gk = Math.round(nvDir(T)) % 360, gf = r1(nvLen(T));
+        return {
+          text: [`Du steuerst rwK ${fmtCourse(ko)} mit ${kn(vo)} kn. Ein Radarziel:`, `${fmtTime(t0)} Uhr – rwP ${fmtCourse(b1)}, Abstand ${fmtNm(d1)}`, `${fmtTime(t2)} Uhr – rwP ${fmtCourse(b2)}, Abstand ${fmtNm(d2)}`, 'Wie nah kommt es dir (CPA), wann, und welchen Kurs und welche Fahrt hat es?'],
+          given: {}, truth: { CPA: cpa, TCPA: tcpa, GK: gk, GF: gf },
+          custom: {
+            CPA: { check: (v) => near1(v, cpa, 0.2) ? { state: 'ok' } : { state: 'wrong', msg: 'Beide Lagen vom eigenen Ort aus zeichnen, Linie durchziehen, kleinsten Abstand zum eigenen Ort messen.' }, explain: `kleinster Abstand der Relativlinie: ${fmtNm(cpa)}${cpa < 0.5 ? ' – zu nah: Kollisionsgefahr, ausweichen!' : ''}` },
+            TCPA: { check: (v) => clockOk(v, tcpa, 4) ? { state: 'ok' } : { state: 'wrong', msg: 'Relative Strecke in der Plotzeit → Geschwindigkeit; Strecke bis zum CPA ÷ diese Geschwindigkeit.' }, explain: `relative Fahrt ${kn(r1(nvLen(R)))} kn, bis zum CPA ${fmtNm(r1(along * nvLen(R)))} → ${fmtTime(tcpa)} Uhr` },
+            GK: { check: (v) => Math.abs(adiff(v, gk)) <= 6 ? { state: 'ok' } : Math.abs(adiff(v, Math.round(nvDir(R)))) <= 6 ? { state: 'wrong', msg: 'Das ist die relative Bewegung – der eigene Weg kommt dazu.' } : { state: 'wrong', msg: 'Ziel wahr = relative Bewegung + eigener Weg (für dieselbe Zeit).' }, explain: `relativ ${fmtCourse(Math.round(nvDir(R)))} ${kn(r1(nvLen(R)))} kn + eigen ${fmtCourse(ko)} ${kn(vo)} kn → ${fmtCourse(gk)}` },
+            GF: { check: (v) => near1(v, gf, 1) ? { state: 'ok' } : { state: 'wrong', msg: 'Länge des wahren Zielvektors für eine Stunde.' }, explain: `${kn(gf)} kn (±1 kn)` },
+          },
+        };
+      }
+    },
+  },
+];
+ALL_LESSONS.push(...STROM2);
+function rhumbDeg(c: Ctx, a: V, b: V): number {
+  const A = c.ll(a), B = c.ll(b);
+  const dy = Math.log(Math.tan(Math.PI / 4 + (B.lat * Math.PI) / 360) / Math.tan(Math.PI / 4 + (A.lat * Math.PI) / 360)), dx = ((B.lon - A.lon) * Math.PI) / 180;
+  return norm((Math.atan2(dx, dy) * 180) / Math.PI);
+}
 const LESSONS = ALL_LESSONS.filter((l) => (!l.only || (l.only === 'tide') === !!revier.gezeiten) && (!l.needs || (() => { try { return l.needs!(karte()); } catch { return true; } })()));
 
 /** Themen für die Auswahlliste */
@@ -1548,7 +1729,8 @@ const GROUPS: [string, string[]][] = [
   ['Kursbeschickung', ['kurs', 'mw', 'abl', 'kompass', 'karte', 'wind', 'alles']],
   ['Strom', ['strom', 'vorhalten', 'stromweg', 'stromalles']],
   ['Peilungen und Standort', ['peilung', 'kreuz', 'dreier']],
-  ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung']],
+  ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung', 'versegelung-strom', 'gegisst-gezeiten', 'strom-stunden']],
+  ['Radar', ['radar-peilung', 'radarplot']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
   ['Zeichen, Feuer und Ort', ['zeichen', 'feuer', 'kimm', 'leitsektor', 'besteck', 'gps', 'peil-abstand', 'vtg-queren']],
   ['Gezeiten', ['gz-bezugsort', 'gz-zeit', 'gz-springnipp', 'gz-hoehe', 'gz-kurve', 'gz-barre', 'gz-fenster', 'gz-lot', 'gz-stau', 'gz-anker', 'gz-durchfahrt', 'gz-strom', 'gz-raute']],
@@ -1677,8 +1859,9 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       if (v === null) { out[k] = { state: 'wrong', msg: 'Distanz in sm, z. B. 3,4' }; continue; }
       val[k] = v;
       if (k === 'dw') {
-        const f = (b: (k: Key) => number) => (b('dist') / b('FueG')) * T.fdw!, near = (x: number) => Math.abs(v - x) <= 0.15;
-        res = near(f(B)) ? (Math.abs(f(B) - f(R)) <= 0.3 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – der Fehler liegt weiter vorn (richtig wäre ${fmtNm(f(R))})` })
+        // Spielraum wächst mit der Strecke: FüG wird auf 0,1 kn gerundet eingegeben
+        const f = (b: (k: Key) => number) => (b('dist') / b('FueG')) * T.fdw!, near = (x: number) => Math.abs(v - x) <= Math.max(0.15, x * 0.03);
+        res = near(f(B)) || near(f(R)) ? (Math.abs(f(B) - f(R)) <= 0.3 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – der Fehler liegt weiter vorn (richtig wäre ${fmtNm(f(R))})` })
           : near(B('dist')) ? { state: 'wrong', msg: 'Das ist die Strecke über Grund. Die Logge misst durchs Wasser: FdW × Fahrzeit.' }
           : { state: 'wrong', msg: `Strecke durchs Wasser = FdW × Fahrzeit; mit deinen Werten ${fmtNm(f(B))}` };
         out[k] = res; continue;
