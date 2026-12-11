@@ -222,6 +222,8 @@ export interface StreamZone {
   rate: number;
   /** Flutstrommaximum: Stunden relativ zum örtlichen HW (negativ = vorher) */
   peak: number;
+  /** Drehstrom: Querstrom im Verhältnis zum Hauptstrom (0 = nur hin und her), dreht im Uhrzeigersinn (Nordhalbkugel, offene See) */
+  quer?: number;
 }
 /** Stromgebiete Deutsche Bucht (Modell, Faustwerte) */
 const STREAMS_DB: StreamZone[] = [
@@ -257,8 +259,9 @@ export function streamField(lon: number, lat: number, hwH: number, scale: number
   let w = 0, vx = 0, vy = 0;
   for (const z of STREAMS) {
     const dx = (z.lon - lon) * Math.cos(lat * D2R) * 60, dy = (z.lat - lat) * 60, d2 = Math.max(1, dx * dx + dy * dy), k = 1 / (d2 * d2);
-    const v = z.rate * Math.cos(((hrs - z.peak) / M2H) * 2 * Math.PI);
-    vx += Math.sin(z.flood * D2R) * v * k; vy += Math.cos(z.flood * D2R) * v * k; w += k;
+    // Stromellipse: Hauptstrom entlang der Flutrichtung, Querstrom eine Viertelperiode später rechts davon (Drehung im Uhrzeigersinn)
+    const ph = ((hrs - z.peak) / M2H) * 2 * Math.PI, v = z.rate * Math.cos(ph), q = z.rate * (z.quer ?? 0) * Math.sin(ph);
+    vx += (Math.sin(z.flood * D2R) * v + Math.sin((z.flood + 90) * D2R) * q) * k; vy += (Math.cos(z.flood * D2R) * v + Math.cos((z.flood + 90) * D2R) * q) * k; w += k;
   }
   vx = (vx / w) * scale; vy = (vy / w) * scale;
   return { set: ((Math.atan2(vx, vy) / D2R) + 360) % 360, rate: Math.hypot(vx, vy) };
@@ -300,7 +303,8 @@ export const DEUTSCHE_BUCHT: Gezeitengebiet = {
 // Konstanten und Tafeln (UKHO, SHOM) sind nicht frei; die Werte sind bewusst gerundet.
 //
 // Ströme: Alderney Race bis etwa 7 kn zur Springzeit (örtlich mehr), The Swinge um 5–6 kn, Little Russel um 5 kn;
-// im Golf drehende Ströme mit dem Maximum um Halbtide. Flutstrom = der in den Kanal nach Nordost bzw. in den Golf
+// im offenen Wasser Drehströme (Ellipse, im Uhrzeigersinn, Querstrom 30–60 % des Hauptstroms), in den Engstellen
+// fast nur hin und her; im Golf mit dem Maximum um Halbtide. Flutstrom = der in den Kanal nach Nordost bzw. in den Golf
 // nach Südost setzende Strom; Maximum relativ zum örtlichen HW (Modell, Faustwerte).
 export const KANALINSELN: Gezeitengebiet = {
   id: 'kanalinseln', bezug: { id: 'sthelier', name: 'St Helier' },
@@ -333,24 +337,24 @@ export const KANALINSELN: Gezeitengebiet = {
     { id: 'see-sw', name: 'See Südwest', lat: 48.80, lon: -2.80, dHW: -10, dNW: -5, hub: 6.8, hidden: true },
   ],
   streams: [
-    { name: 'Alderney Race', lat: 49.69, lon: -2.00, flood: 40, rate: 7.0, peak: 0 },
-    { name: 'The Swinge', lat: 49.72, lon: -2.24, flood: 60, rate: 5.5, peak: 0 },
-    { name: 'Nördlich von Alderney', lat: 49.80, lon: -2.15, flood: 75, rate: 3.0, peak: 0 },
-    { name: 'Casquets', lat: 49.72, lon: -2.45, flood: 70, rate: 3.5, peak: 0 },
-    { name: 'Vor Cherbourg', lat: 49.72, lon: -1.60, flood: 90, rate: 2.5, peak: 0.5 },
-    { name: 'Westküste Cotentin', lat: 49.55, lon: -1.95, flood: 15, rate: 3.5, peak: -0.5 },
-    { name: 'Little Russel', lat: 49.48, lon: -2.49, flood: 30, rate: 5.0, peak: -0.5 },
-    { name: 'Big Russel', lat: 49.45, lon: -2.42, flood: 35, rate: 4.0, peak: -0.5 },
-    { name: 'Westlich von Guernsey', lat: 49.45, lon: -2.75, flood: 20, rate: 2.5, peak: -1 },
-    { name: 'Zwischen Guernsey und Jersey', lat: 49.33, lon: -2.35, flood: 60, rate: 2.5, peak: -1.5 },
-    { name: 'Nördlich von Jersey', lat: 49.28, lon: -2.10, flood: 90, rate: 3.0, peak: -2 },
-    { name: 'Passage de la Déroute', lat: 49.25, lon: -1.85, flood: 160, rate: 3.5, peak: -2.5 },
-    { name: 'Südöstlich von Jersey', lat: 49.12, lon: -1.95, flood: 110, rate: 3.5, peak: -2.5 },
-    { name: 'Corbière (Südwest-Jersey)', lat: 49.17, lon: -2.27, flood: 130, rate: 3.0, peak: -2 },
-    { name: 'Les Minquiers', lat: 48.98, lon: -2.10, flood: 110, rate: 2.5, peak: -2.5 },
-    { name: 'Chausey und Granville', lat: 48.88, lon: -1.70, flood: 120, rate: 2.0, peak: -3 },
-    { name: 'Vor St-Malo', lat: 48.72, lon: -2.10, flood: 150, rate: 2.0, peak: -3 },
-    { name: 'Offene See Südwest', lat: 49.00, lon: -2.80, flood: 70, rate: 1.5, peak: -2 },
+    { name: 'Alderney Race', lat: 49.69, lon: -2.00, flood: 40, rate: 7.0, peak: 0, quer: 0.05 },
+    { name: 'The Swinge', lat: 49.72, lon: -2.24, flood: 60, rate: 5.5, peak: 0, quer: 0.1 },
+    { name: 'Nördlich von Alderney', lat: 49.80, lon: -2.15, flood: 75, rate: 3.0, peak: 0, quer: 0.35 },
+    { name: 'Casquets', lat: 49.72, lon: -2.45, flood: 70, rate: 3.5, peak: 0, quer: 0.3 },
+    { name: 'Vor Cherbourg', lat: 49.72, lon: -1.60, flood: 90, rate: 2.5, peak: 0.5, quer: 0.2 },
+    { name: 'Westküste Cotentin', lat: 49.55, lon: -1.95, flood: 15, rate: 3.5, peak: -0.5, quer: 0.25 },
+    { name: 'Little Russel', lat: 49.48, lon: -2.49, flood: 30, rate: 5.0, peak: -0.5, quer: 0.15 },
+    { name: 'Big Russel', lat: 49.45, lon: -2.42, flood: 35, rate: 4.0, peak: -0.5, quer: 0.2 },
+    { name: 'Westlich von Guernsey', lat: 49.45, lon: -2.75, flood: 20, rate: 2.5, peak: -1, quer: 0.5 },
+    { name: 'Zwischen Guernsey und Jersey', lat: 49.33, lon: -2.35, flood: 60, rate: 2.5, peak: -1.5, quer: 0.55 },
+    { name: 'Nördlich von Jersey', lat: 49.28, lon: -2.10, flood: 90, rate: 3.0, peak: -2, quer: 0.45 },
+    { name: 'Passage de la Déroute', lat: 49.25, lon: -1.85, flood: 160, rate: 3.5, peak: -2.5, quer: 0.2 },
+    { name: 'Südöstlich von Jersey', lat: 49.12, lon: -1.95, flood: 110, rate: 3.5, peak: -2.5, quer: 0.4 },
+    { name: 'Corbière (Südwest-Jersey)', lat: 49.17, lon: -2.27, flood: 130, rate: 3.0, peak: -2, quer: 0.4 },
+    { name: 'Les Minquiers', lat: 48.98, lon: -2.10, flood: 110, rate: 2.5, peak: -2.5, quer: 0.5 },
+    { name: 'Chausey und Granville', lat: 48.88, lon: -1.70, flood: 120, rate: 2.0, peak: -3, quer: 0.4 },
+    { name: 'Vor St-Malo', lat: 48.72, lon: -2.10, flood: 150, rate: 2.0, peak: -3, quer: 0.35 },
+    { name: 'Offene See Südwest', lat: 49.00, lon: -2.80, flood: 70, rate: 1.5, peak: -2, quer: 0.6 },
   ],
   // kaum Windstau im Modell: Faustregel, Südwest drückt etwas Wasser in den Golf
   stau: { k: 0.001, von: 240 },

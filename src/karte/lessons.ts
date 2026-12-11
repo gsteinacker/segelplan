@@ -1988,6 +1988,49 @@ const KANAL: Lesson[] = [
     },
   },
   {
+    id: 'kn-race', title: 'Durch die Race – jetzt oder später?', only: 'tide', needs: imKanal,
+    intro: [
+      'Im Gezeitentor zählt nicht nur die Richtung: Bei 7 kn Strom macht ein Boot mit 6 kn Fahrt gegen den Strom keine Fahrt über Grund, mit dem Strom die doppelte. Und steht der Wind gegen den Strom, baut sich in der Race schon bei 4–5 Bft eine kurze, steile, brechende See auf (Overfalls) – gefährlich für kleine Yachten.',
+      'Darum: Ankunftszeit an der Race ausrechnen, dort den Strom aus der Gezeitenstromtabelle (Raute A, Stunde zu HW Dover, Spring oder Nipp nach dem Tidenhub in St Helier) ablesen, die Fahrt über Grund bestimmen – und dann mit dem Wind entscheiden.',
+      'Faustregel (Modell, nach Revierführern): Bei Wind gegen Strom ab 4–5 Bft die Race meiden oder um das Kentern herum passieren, solange der Strom noch schwach ist.',
+    ],
+    buch: { id: 'stromtabelle', anker: 'raute-A' },
+    rows: ['StG', 'FueG', 'TUN'], dir: 'down', order: ['StG', 'FueG', 'TUN'],
+    make(c) {
+      const A = rautePos('A'), tab = rautenTabelle(A), TUN = ['Fahren wie geplant – der Strom schiebt, die See bleibt ruhig', 'Nicht jetzt: Gegenstrom – später fahren bzw. die nächste günstige Tide abwarten', 'Nicht jetzt: Wind gegen Strom – steile See; um das Kentern herum oder bei anderem Wind passieren'];
+      for (;;) {
+        const nachSued = Math.random() < 0.5, kurs = nachSued ? 225 : 45, start = nachSued ? gpos(c, 'Cherbourg') : gpos(c, 'St Peter Port');
+        const { day, hw, hz } = hwBezug(7 * 60, 17 * 60);
+        const dist = r1(smZwischen(start, A)), fueg0 = pick([5, 5.5, 6]), fdw = pick([5, 6]);
+        const ab = hz + rint(-9, 6) * 30, eta = ab + (dist / fueg0) * 60, x = (eta - hz) / 60, hour = Math.round(x);
+        if (Math.abs(x - hour) > 0.35 || hour < -6 || hour > 6 || ab < 5 * 60 || eta > 22 * 60) continue;
+        const z = tab[hour + 6], hub = hubAm(hw.t), f = Math.max(0, Math.min(1, (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP)));
+        const alter = f > 0.66 ? 'spring' : f < 0.33 ? 'nipp' : 'mitt', rate = alter === 'spring' ? z.spring : alter === 'nipp' ? z.nipp : r1((z.spring + z.nipp) / 2);
+        const mit = r1(rate * Math.cos(((z.set - kurs) * Math.PI) / 180)), fueg = r1(Math.max(0, fdw + mit)); // gegen stärkeren Strom: keine Fahrt, man treibt zurück
+        const windVon = pick([z.set, norm(z.set + 180), norm(z.set + 90)]), bft = pick([3, 4, 5, 6]);
+        const gegenWind = Math.abs(adiff(windVon, z.set)) < 45 && bft >= 4 && rate >= 2.5;
+        const tun = mit < -1 ? 1 : gegenWind ? 2 : mit > 0 ? 0 : 1;
+        const windName = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(norm(windVon) / 45) % 8];
+        const alterTxt = alter === 'spring' ? 'Springzeit' : alter === 'nipp' ? 'Nippzeit' : 'Mittzeit (zwischen den Spalten)';
+        return {
+          a: start.p, b: c.at(A.lon, A.lat),
+          text: [`${day.txt}. Du legst um ${fmtTime(ab)} MESZ in ${start.name} ab, um ${nachSued ? 'südwärts' : 'nordwärts'} durch die Alderney Race zu fahren (Kurs etwa ${fmtCourse(kurs)}). Bis zur Race (Raute A) sind es ${fmtNm(dist)} bei ${kn(fueg0)} kn über Grund.`,
+            `In der Race machst du ${fdw} kn durchs Wasser. Wetterbericht: Wind aus ${windName}, ${bft} Bft.`,
+            `Wie stark ist der Strom bei Raute A, wenn du ankommst? Welche Fahrt über Grund machst du dort (Strom längs zum Kurs: + mit, − gegen) – und fährst du so? ${KANAL_BUCH}`],
+          given: {}, truth: { StG: rate, FueG: fueg, TUN: tun }, choices: { TUN },
+          custom: {
+            StG: { check: (v) => near1(v, rate, 0.6) ? { state: 'ok' } : { state: 'wrong', msg: `Ankunft = Abfahrt + ${fmtNm(dist)} ÷ ${kn(fueg0)} kn; Stunde zu HW ${STROM.name} runden; Spalte nach dem Tidenhub in ${BEZUG.name}.` },
+              explain: `Ankunft etwa ${fmtTime(eta)} MESZ; HW ${STROM.name} ${fmtTime(hz)} MESZ → ${stundeText(hour)} HW. Raute A: ${String(z.set).padStart(3, '0')}°, Spring ${kn(z.spring)} / Nipp ${kn(z.nipp)} kn; Tidenhub ${BEZUG.name} ${fmtM(r1(hub))} → ${alterTxt}: ${kn(rate)} kn` },
+            FueG: { check: (v) => near1(v, fueg, 0.8) ? { state: 'ok' } : near1(v, fdw - mit, 0.8) && Math.abs(mit) > 0.5 ? { state: 'wrong', msg: 'Vorzeichen: Setzt der Strom in deine Richtung (mit) oder dagegen?' } : { state: 'wrong', msg: 'Fahrt durchs Wasser ± Strom längs zum Kurs.' },
+              explain: `Strom ${String(z.set).padStart(3, '0')}° zu Kurs ${fmtCourse(kurs)}: ${mit >= 0 ? 'mit' : 'gegen'} etwa ${kn(Math.abs(mit))} kn → ${fdw} ${mit >= 0 ? '+' : '−'} ${kn(Math.abs(mit))} = ${kn(r1(fdw + mit))} kn${fdw + mit < 0 ? ' – also keine Fahrt über Grund (0), das Boot treibt zurück' : ''}` },
+            TUN: { check: (v) => v === tun ? { state: 'ok' } : { state: 'wrong', msg: 'Erst Gegenstrom prüfen, dann: Kommt der Wind aus der Richtung, in die der Strom setzt (Wind gegen Strom)?' },
+              explain: `${TUN[tun]}${gegenWind ? ` – Wind aus ${windName} gegen den nach ${fmtCourse(z.set)} setzenden Strom von ${kn(rate)} kn` : ''}` },
+          },
+        };
+      }
+    },
+  },
+  {
     id: 'kn-schwelle', title: 'Ankunft über eine Schwelle (Sill)', only: 'tide', needs: imKanal,
     intro: [
       'Viele Marinas auf den Kanalinseln halten das Wasser mit einer Schwelle (engl. sill) im Hafenbecken; über die Schwelle kommt man nur, wenn die Gezeit hoch genug steht. Die Höhe der Schwelle über SKN steht in Karte und Hafenhandbuch, am Tor zeigt ein Pegel die Wassertiefe darüber.',
@@ -2409,7 +2452,7 @@ const GROUPS: [string, string[]][] = [
   ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung', 'versegelung-strom', 'gegisst-gezeiten', 'strom-stunden']],
   ['Radar', ['radar-peilung', 'radar-ort', 'radarplot']],
   ['Ansteuerung nach Sicht', ['as-leitlinie', 'as-abbiegen', 'as-gefahr']],
-  ['Ankunft planen (großer Tidenhub)', ['kn-tor', 'kn-schwelle', 'kn-passage', 'kn-anker']],
+  ['Ankunft planen (großer Tidenhub)', ['kn-tor', 'kn-race', 'kn-schwelle', 'kn-passage', 'kn-anker']],
   ['KVR – Kollisionsverhütung', ['kvr-licht', 'kvr-tag', 'kvr-schall', 'kvr-wer', 'kvr-segler', 'kvr-peilung', 'kvr-not', 'kvr-flagge']],
   ['Seemannschaft', ['sm-fahrwasser', 'ssso-fahrwasser', 'sm-anker', 'sm-nebel', 'sm-windstrom']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],

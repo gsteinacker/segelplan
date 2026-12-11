@@ -334,6 +334,12 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   const hw = ex.filter((e) => e.hw)[200], race = Array.from({ length: 30 * 48 }, (_, i) => streamAt(-2.0, 49.69, hw.t + i * 1800e3));
   const ne = race.filter((c) => c.set > 0 && c.set < 90), sw = race.filter((c) => c.set > 180 && c.set < 270), maxR = Math.max(...race.map((c) => c.rate));
   report('Alderney Race', ne.length > 300 && sw.length > 300 && maxR > 6 && maxR < 9, `NE ${ne.length}, SW ${sw.length} von ${race.length} halben Stunden, max ${maxR.toFixed(1)} kn`);
+  // offenes Wasser zwischen Guernsey und Jersey: Drehstrom, im Uhrzeigersinn, ohne volles Stillwasser
+  const dreh = Array.from({ length: 25 }, (_, i) => streamAt(-2.35, 49.33, hw.t + i * 1800e3));
+  let summe = 0, rechts = 0;
+  for (let i = 1; i < dreh.length; i++) { const d = ((dreh[i].set - dreh[i - 1].set + 540) % 360) - 180; summe += d; if (d > 0) rechts++; }
+  const minR = Math.min(...dreh.map((c) => c.rate));
+  report('Drehstrom', summe > 300 && rechts > 18 && minR > 0.3, `Richtung dreht in 12 h um ${summe.toFixed(0)}°, ${rechts} von 24 Schritten rechtsherum, kleinste Stärke ${minR.toFixed(1)} kn`);
   // Anschlussort nach Admiralty-Art: Scheitel des Modells = Tabellenrechnung mit skaliertem Hub
   const spp = STATIONS.find((x) => x.id === 'stpeterport')!, hw2 = ex.filter((e) => e.hw)[300];
   const se = extremes((t) => heightAtStation(spp, t), hw2.t - 2 * 3600e3, hw2.t + 2 * 3600e3).find((e) => e.hw)!;

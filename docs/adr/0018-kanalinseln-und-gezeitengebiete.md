@@ -30,6 +30,9 @@ EMODnet ist für Felsplateaus wie die Minquiers zu grob.
 - **Anschlussorte nach Admiralty-Art** (Nachtrag, `skaliert`): Im Kanal skaliert der Hub am Anschlussort mit dem
   Hub am Bezugsort; die Tabelle nennt Höhenunterschiede zu MHWS, MHWN, MLWN und MLWS, dazwischen wird nach dem
   Tidenhub eingeschaltet. Die Deutsche Bucht rechnet weiter mit festen Unterschieden wie die BSH-Tafeln.
+- **Drehströme** (Nachtrag): Jedes Stromgebiet ist eine Ellipse (`quer` = Querstrom im Verhältnis zum Hauptstrom,
+  dreht im Uhrzeigersinn). In den Engstellen fast 0 (hin und her), im offenen Wasser 0,3–0,6 – der Strom dreht
+  dort einmal herum und kentert nicht ganz. Deutsche Bucht unverändert (ohne `quer`).
 - **Aufgabengruppe „Ankunft planen (großer Tidenhub)“**, nur in diesem Revier: Gezeitentor Alderney Race,
   Schwelle (Sill), Stromversatz über eine mehrstündige Überfahrt, Ankern mit Tiefe bei NW.
 
