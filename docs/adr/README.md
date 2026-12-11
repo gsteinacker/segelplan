@@ -21,3 +21,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0011](0011-tests-node-und-browser.md) | Tests: Selbsttests in Node, Browser-Tests mit Referenzwerten | angenommen |
 | [0012](0012-eigene-verzeichnisse-und-segelschule.md) | Eigene Verzeichnisse je App und Startseite „Segelschule“ | angenommen |
 | [0013](0013-nutzungszaehlung-mit-goatcounter.md) | Nutzungszählung mit GoatCounter | angenommen |
+| [0014](0014-pruefungsbezug-der-aufgaben.md) | Prüfungsbezug der Aufgaben (Kürzel und Filter nach Schein) | angenommen |

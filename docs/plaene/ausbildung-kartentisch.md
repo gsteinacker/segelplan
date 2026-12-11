@@ -63,13 +63,12 @@ Quellen:
 [RYA Coastal/Yachtmaster Syllabus (Schule)](https://www.endeavour-sailing.co.uk/training_information/rya-coastal-skipper-and-yachtmaster-offshore-theory-syllabus/),
 [DWD Seewetterbericht](https://www.wettergefahren.de/wetter/seewetter/bericht_nord_ostsee.html).
 
-## Stufe 0 – Prüfungskürzel und Filter
+## Stufe 0 – Prüfungskürzel und Filter (umgesetzt)
 
 **Ziel:** Jede Aufgabe zeigt, für welche Scheine sie übt; die Liste lässt sich nach Schein filtern.
 
-- `Lesson` (in `src/karte/lessons.ts`) bekommt `scheine: Schein[]` mit
-  `type Schein = 'sbf' | 'sks' | 'sss' | 'rya-ds' | 'rya-cs'`. Kürzel in der Oberfläche: SBF, SKS, SSS, RYA DS,
-  RYA CS/YM; Titel als Tooltip.
+- **Umgesetzt** (ADR 0014): Zuordnung zentral in `src/karte/scheine.ts` (`SCHEINE_JE_AUFGABE`) statt als Feld
+  an jeder Aufgabe. Kürzel in der Oberfläche: SBF, SKS, SSS, RYA DS, RYA CS/YM; voller Name als Tooltip.
 - Filter als Auswahl über der Aufgabenliste („alle“, je Schein); gemerkt in `localStorage` (`karte.schein`),
   in der Datenschutzerklärung der Webseite nachtragen.
 - Zuordnung der bestehenden Aufgaben nach den Originalen:
@@ -91,7 +90,7 @@ Quellen:
 | gz-strom | | ✓ | ✓ | ✓ | ✓ |
 
 - Törn und Szenario bekommen kein Kürzel; die Hilfe erklärt, wofür sie sind (Fahrtplanung, Pilotage).
-- Tests: Selbsttest prüft, dass jede Aufgabe mindestens ein Kürzel hat; Browser-Test filtert einmal.
+- Tests: Browser-Test `scheine` prüft Kürzel an jeder Aufgabe, Filter und Merken (beide Reviere).
 - Zählung: Filterwechsel als Ereignis `kartentisch/schein/<id>` (ADR 0013 nachtragen).
 
 ## Stufe 1 – Navigation, Gezeiten, Pilotage, Passage Plan
@@ -296,4 +295,3 @@ Noch offen:
 4. RYA: Wortlaut des Syllabus (G158) nicht frei verfügbar – Zuordnung RYA DS/CS bleibt vorläufig.
 5. Nummer der Stromraute in INT 1 (H 46?) am BSH-Original prüfen.
 6. DWD: vollständige Liste der Seegebiete mit Gebietskarte.
-7. Datenschutzerklärung der Webseite: `localStorage`-Eintrag `karte.schein` nachtragen.

@@ -17,7 +17,7 @@ in der Datenschutzerklärung beschrieben.
 - Seitenaufruf je Seite (Pfad ohne Suchparameter). Ereignisse als Pfad `<app>/<art>/<detail>`:
   - `lektion-start`, `lektion-vorfuehrung`, `lektion-geschafft` (Segelplan, Hafenkino), `aufgabe-start`,
     `aufgabe-geschafft` (Hafenkino, Kartentisch), `toern-start`/`toern-ende`, `szenario-start`/`szenario-ende`,
-    `demo`, `revier` (Kartentisch)
+    `demo`, `revier` (Kartentisch), `schein` (Filter der Aufgabenliste, Kartentisch)
   - `modus` (Segelplan: pro, einfach, kino; Hafenkino: frei, aufgabe, lektion), `hafen` (Hafenkino)
   - `dauer`: sichtbare Zeit der Seite bis zum ersten Verlassen (Tab im Hintergrund oder geschlossen) in Stufen
     (`unter-1-min` … `ueber-60-min`). GoatCounter kennt keine Sitzungen; das ist der nächstbeste Wert.

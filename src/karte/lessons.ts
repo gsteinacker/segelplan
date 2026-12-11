@@ -14,6 +14,7 @@ import {
   fmtKn, holdAgainst, overGround, parseKn, type Current,
 } from './course';
 import { zaehle } from '../ui/zaehler';
+import { SCHEINE, scheineVon, type Schein } from './scheine';
 
 type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
@@ -1210,6 +1211,10 @@ export class Lessons {
   private lessonSel: HTMLSelectElement;
   private pickBtn = el('button', { type: 'button', class: 'l-pick', title: 'Lektion wählen', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' });
   private pickList = el('div', { class: 'l-picklist', role: 'listbox', hidden: '' });
+  /** Filter nach Schein (null: alle), gemerkt im Browser */
+  private schein: Schein | null = (SCHEINE.find((x) => x.id === localStorage.getItem('karte.schein'))?.id) ?? null;
+  private scheinRow = el('div', { class: 'l-scheine', role: 'group', 'aria-label': 'Aufgaben nach Schein filtern' });
+  private badgeRow = el('div', { class: 'l-badges' });
   private summary: HTMLElement;
   private probeBtn: HTMLButtonElement;
   private devBtn: HTMLButtonElement;
@@ -1262,7 +1267,7 @@ export class Lessons {
     this.devBtn = btn('📚 Ablenkungstabelle', 'chip', () => h.openBook('abl'), 'aus dem Bücherschapp holen');
     this.panel = el('div', { class: 'panel lesson-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
-      this.lessonSel, this.pickBtn, this.pickList, this.body, this.summary,
+      this.scheinRow, this.lessonSel, this.pickBtn, this.pickList, this.badgeRow, this.body, this.summary,
       el('div', { class: 'm-row l-actions' },
         btn('Prüfen', 'chip primary', () => this.check(), 'Enter'),
         btn('Lösung', 'chip', () => this.solve()),
@@ -1277,12 +1282,32 @@ export class Lessons {
   /** beim ersten Öffnen mit der ersten noch nicht gelösten Lektion beginnen */
   start() {
     if (this.T) { this.drawTask(); return; }
-    const i = LESSONS.findIndex((l) => !this.progress[l.id]);
-    this.open(LESSONS[i < 0 ? 0 : i]);
+    const pool = LESSONS.filter((l) => this.passt(l));
+    this.open(pool.find((l) => !this.progress[l.id]) ?? pool[0] ?? LESSONS[0]);
+  }
+  private passt(l: Lesson) { return !this.schein || scheineVon(l.id).includes(this.schein); }
+  private setSchein(s: Schein | null) {
+    this.schein = s;
+    try { if (s) localStorage.setItem('karte.schein', s); else localStorage.removeItem('karte.schein'); } catch { /* privater Modus */ }
+    zaehle('schein', s ?? 'alle');
+    // passt die offene Aufgabe nicht zum Schein, die erste passende öffnen
+    if (this.L && !this.passt(this.L)) { const l = LESSONS.find((x) => this.passt(x)); if (l) { this.open(l); return; } }
+    this.fillSelect();
+  }
+  private fillScheine() {
+    const chip = (id: Schein | null, kurz: string, name: string) => {
+      const b = el('button', { type: 'button', class: `l-schein${this.schein === id ? ' on' : ''}`, title: id ? `nur Aufgaben für den ${name}` : 'alle Aufgaben', 'aria-pressed': String(this.schein === id) }, kurz);
+      b.addEventListener('click', () => this.setSchein(id));
+      return b;
+    };
+    this.scheinRow.replaceChildren(chip(null, 'Alle', ''), ...SCHEINE.filter((x) => LESSONS.some((l) => scheineVon(l.id).includes(x.id))).map((x) => chip(x.id, x.kurz, x.name)));
   }
   hide() { this.layer.replaceChildren(); }
 
   private fillSelect() {
+    this.fillScheine();
+    const badges = (id: string) => el('span', { class: 'l-badges' }, ...scheineVon(id).map((x) => { const d = SCHEINE.find((y) => y.id === x)!; return el('span', { class: `l-badge${x === this.schein ? ' on' : ''}`, title: d.name }, d.kurz); }));
+    this.badgeRow.replaceChildren(...(this.L ? [el('span', { class: 'l-badges-lbl' }, 'Prüfungsstoff:'), badges(this.L.id)] : []));
     const groups = new Map<string, HTMLOptGroupElement>();
     LESSONS.forEach((l, i) => {
       const g = GROUPS.find(([, ids]) => ids.includes(l.id))?.[0] ?? 'Weitere';
@@ -1296,13 +1321,15 @@ export class Lessons {
     // sichtbare Liste aus denselben Einträgen
     const cur = this.L ? LESSONS.indexOf(this.L) : -1;
     this.pickBtn.replaceChildren(el('span', {}, cur >= 0 ? `${cur + 1} · ${this.L.title}` : 'Lektion wählen'), el('span', { class: 'l-pickarrow' }, '▾'));
-    this.pickList.replaceChildren(...[...groups.entries()].flatMap(([g, og]) => [
-      el('div', { class: 'l-pickgroup' }, g),
-      ...[...og.children].map((o) => {
-        const opt = o as HTMLOptionElement, b = el('button', { type: 'button', class: `l-pickitem${opt.selected ? ' current' : ''}`, role: 'option', 'aria-selected': String(opt.selected) }, opt.textContent ?? '');
+    // im Filter nur passende Aufgaben (die offene bleibt sichtbar); Gruppen ohne Eintrag fallen weg
+    this.pickList.replaceChildren(...[...groups.entries()].flatMap(([g, og]) => {
+      const opts = [...og.children].filter((o) => { const l = LESSONS.find((x) => x.id === (o as HTMLOptionElement).value)!; return this.passt(l) || l === this.L; });
+      return opts.length ? [el('div', { class: 'l-pickgroup' }, g), ...opts.map((o) => {
+        const opt = o as HTMLOptionElement, b = el('button', { type: 'button', class: `l-pickitem${opt.selected ? ' current' : ''}`, role: 'option', 'aria-selected': String(opt.selected), 'data-id': opt.value }, el('span', {}, opt.textContent ?? ''), badges(opt.value));
         b.addEventListener('click', () => { this.togglePick(false); if (opt.value !== this.L?.id) { this.lessonSel.value = opt.value; this.lessonSel.dispatchEvent(new Event('change')); } this.pickBtn.focus({ preventScroll: true }); });
         return b;
-      })]));
+      })] : [];
+    }));
   }
 
   private togglePick(open: boolean) {
