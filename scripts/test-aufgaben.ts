@@ -5,7 +5,7 @@
 import { cloneBoat } from '../src/model/boats';
 import { bestTrim, solveVPP, trimScore } from '../src/physics/vpp';
 import type { VppLite } from '../src/physics/protocol';
-import { AUFGABEN, bestwertWind, bewerte, grenzenFuer, lageZustand, leseFortschritt, pruefeZiel, reffStufen, trageEin } from '../src/ui/aufgaben';
+import { AUFGABEN, bestwertWind, bewerte, grenzenFuer, kursStufen, lageZustand, leseFortschritt, pruefeZiel, reffStufen, trageEin } from '../src/ui/aufgaben';
 import { LESSONS } from '../src/ui/lessons';
 
 let fails = 0, checks = 0;
@@ -17,16 +17,22 @@ for (const a of AUFGABEN) {
   const { boat, wind, trims } = lageZustand(a);
   const g = grenzenFuer(a, boat);
   const start = solveVPP(boat, trims, wind) as unknown as VppLite;
-  let best: VppLite | null = null, bestReff = 0, bestScore = -Infinity;
-  const bw = bestwertWind(wind, g);
-  for (const reff of reffStufen(a, boat)) {
+  let best: VppLite | null = null, bestReff = 0, bestTwa = wind.twa, bestScore = -Infinity;
+  const vmg = a.ziele.some((z) => z.art === 'vmg');
+  for (const twa of kursStufen(a, wind)) for (const reff of reffStufen(a, boat)) {
+    const bw = bestwertWind({ ...wind, twa }, g);
     const b = cloneBoat(boat); b.rig.mainReef = reff;
     const r = solveVPP(b, bestTrim(b, trims, bw), bw);
-    const sc = trimScore(r, bw);
-    if (sc > bestScore) { bestScore = sc; best = r as unknown as VppLite; bestReff = reff; }
+    // wie in der App: Maßstab (Fahrt oder VMG) abzüglich der Strafe für überschrittene Grenzen
+    const sc = (vmg ? Math.abs(r.vmg) : r.speed) - (r.speed - trimScore(r, bw));
+    if (sc > bestScore) { bestScore = sc; best = r as unknown as VppLite; bestReff = reff; bestTwa = twa; }
+  }
+  if (a.kursWahl) {
+    console.log(`    bester Kurs ${bestTwa}°`);
+    check(bestTwa !== a.kursWahl[0] && bestTwa !== a.kursWahl[a.kursWahl.length - 1], `${a.id}: bester Kurs am Rand der Suchliste (${bestTwa}°)`);
   }
   const zs = (r: VppLite) => a.ziele.map((z) => pruefeZiel(z, r, best, g));
-  console.log(`${a.id}: Start ${kn(start.speed)} kn ${start.heel.toFixed(0)}° Ruder ${start.res?.helm.toFixed(1)}° | Bestwert ${kn(best!.speed)} kn ${best!.heel.toFixed(0)}° Ruder ${best!.res?.helm.toFixed(1)}° Reff ${bestReff}  [${((Date.now() - t0) / 1000).toFixed(1)} s]`);
+  console.log(`${a.id}: Start ${kn(start.speed)} kn VMG ${kn(Math.abs(start.vmg))} ${start.heel.toFixed(0)}° Ruder ${start.res?.helm.toFixed(1)}° | Bestwert ${kn(best!.speed)} kn ${best!.heel.toFixed(0)}° Ruder ${best!.res?.helm.toFixed(1)}° Reff ${bestReff}  [${((Date.now() - t0) / 1000).toFixed(1)} s]`);
   for (const [i, z] of zs(start).entries()) console.log(`    Start:    ${z.ok ? '✓' : '·'} ${z.text}`), void i;
   for (const z of zs(best!)) console.log(`    Bestwert: ${z.ok ? '✓' : '·'} ${z.text}`);
   check(!zs(start).every((z) => z.ok), `${a.id}: Startlage erfüllt schon alle Ziele`);

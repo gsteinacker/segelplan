@@ -629,6 +629,12 @@ metric('vmg', 'VMG', 'kn', 'Geschwindigkeitskomponente in bzw. gegen die Windric
 metric('heel', 'Krängung', '°', 'Gleichgewicht krängendes = aufrichtendes Moment');
 metric('leeway', 'Abdrift', '°', 'Anstellwinkel des Kiels, um die Seitenkraft zu erzeugen');
 metric('helm', 'Ruder', '°', 'Ruderlage, damit das Boot geradeaus läuft. Luv = das Boot will in den Wind (luvgierig), Lee = es will abfallen. 2–4° Luv sind gut, darüber bremst das Ruder.');
+// Pinne als Bild: Heck von oben, Wind von Steuerbord (rechts = Luv); Ausschlag dreifach überhöht
+const pinne = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+pinne.setAttribute('viewBox', '-16 -16 32 32');
+pinne.setAttribute('class', 'pinne');
+pinne.innerHTML = '<path d="M-11 14 Q-12 -2 -6 -14 M11 14 Q12 -2 6 -14" class="p-rumpf"/><line x1="-11" y1="14" x2="11" y2="14" class="p-rumpf"/><g class="p-arm"><line x1="0" y1="11" x2="0" y2="-9" class="p-pinne"/><line x1="0" y1="11" x2="0" y2="17" class="p-blatt"/></g><text x="15" y="-11" class="p-luv">Luv</text>';
+document.getElementById('m-helm')!.append(pinne);
 metric('aws', 'Schein. Wind', 'kn', 'Scheinbarer Wind in halber Masthöhe');
 metric('awa', 'Schein. Winkel', '°', 'Scheinbarer Windwinkel in halber Masthöhe');
 metric('drive', 'Vortrieb', 'N', 'Kraftkomponente in Fahrtrichtung (alle Segel)');
@@ -658,6 +664,12 @@ function updateHud(r: VppLite) {
   setMetric('leeway', r.res?.leeway ?? 0, 1, s && s.res && r.res ? r.res.leeway - s.res.leeway : undefined, false);
   setMetric('helm', r.res?.helm ?? 0, 1, s && s.res && r.res ? Math.abs(r.res.helm) - Math.abs(s.res.helm) : undefined, false);
   { const h = r.res?.helm ?? 0; const mu = document.querySelector('#m-helm .mu'); if (mu) mu.textContent = h > 0.5 ? '° Luv' : h < -0.5 ? '° Lee' : '°'; }
+  {
+    const h = r.res?.helm ?? 0;
+    // Luvruder (luvgierig): Pinne nach Luv (rechts), Blatt nach Lee
+    pinne.querySelector('.p-arm')!.setAttribute('transform', `rotate(${Math.max(-50, Math.min(50, 3 * h)).toFixed(1)} 0 11)`);
+    pinne.dataset.stufe = Math.abs(h) <= 4 ? 'gut' : Math.abs(h) <= 6 ? 'mittel' : 'hoch';
+  }
   setMetric('aws', r.aero.aws, 1);
   setMetric('awa', r.aero.awa, 0);
   setMetric('drive', r.aero.drive, 0, s ? r.aero.drive - s.aero.drive : undefined);
@@ -707,8 +719,10 @@ const aufgaben = new AufgabenPanel({
     requestSolve();
   },
   zustand: () => ({ boat: state.boat, wind: state.wind, result: state.result }),
-  optimiere: (boat, trims, wind) => new Promise((resolve) => {
-    const target = pool[++aufgabenWorker % POOL];
+  // pool[0] rechnet „Perfekter Trimm“; der automatische Trimm (eilig) hat den letzten Worker für sich und wartet nicht
+  // hinter den Bestwert-Läufen, die sich auf die Worker dazwischen verteilen
+  optimiere: (boat, trims, wind, eilig) => new Promise((resolve) => {
+    const target = eilig ? pool[POOL - 1] : pool[1 + (aufgabenWorker++ % Math.max(1, POOL - 2))];
     const id = ++msgId;
     send({ id, type: 'optimize', boat, trims, wind }, (m) => {
       if (m.type !== 'optimized') return;
@@ -721,11 +735,13 @@ const aufgaben = new AufgabenPanel({
       }, target);
     }, target);
   }),
-  zeige: (reff, trims) => {
+  zeige: (reff, trims, twa) => {
+    const rigNeu = (state.boat.rig.mainReef ?? 0) !== reff;
     state.boat.rig.mainReef = reff;
+    if (twa !== undefined) state.wind.twa = twa;
     state.trims = JSON.parse(JSON.stringify(trims));
     syncAll();
-    rebuildBoat();
+    if (rigNeu) rebuildBoat();
     requestSolve();
   },
   experiment: (id) => {

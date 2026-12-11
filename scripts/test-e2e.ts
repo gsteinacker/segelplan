@@ -837,6 +837,40 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
     await page.close();
 
+    // Kreuzen: Kurs gehört zur Lösung – Kurs ändern ist erlaubt, der Trimm folgt automatisch, VMG wird bewertet
+    {
+      const p2 = await browser.newPage();
+      await p2.setViewport({ width: 1600, height: 1000 });
+      const err2: string[] = [];
+      p2.on('pageerror', (e) => err2.push(String((e as Error).message ?? e)));
+      await p2.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+      await p2.goto(base + 'segelplan/', { waitUntil: 'networkidle0' });
+      await p2.evaluate(() => (document.querySelector('#dock button[data-id="aufgaben"]') as HTMLButtonElement).click());
+      await click(p2, 'Kreuzen', '.aufgaben .lesson-list');
+      await p2.waitForFunction(() => /VMG.*jetzt \d+ %/.test(document.querySelector('.auf-ziele')?.textContent ?? ''), { timeout: 120000 });
+      const vmg = () => p2.evaluate(() => Number(/VMG.*jetzt (\d+) %/.exec(document.querySelector('.auf-ziele')?.textContent ?? '')?.[1] ?? 0));
+      const v0 = await vmg();
+      ok(v0 < 70, `Kreuzen: Start bei 75° weit unter der besten VMG (${v0} %)`);
+      const trimVorher = await p2.evaluate(() => document.querySelector('.cockpit')?.textContent ?? '');
+      await p2.evaluate(() => { const s = [...document.querySelectorAll('.slider')].find((x) => /Wahrer Windwinkel/.test(x.textContent ?? '')); const i = s?.querySelector('input') as HTMLInputElement; i.value = '45'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+      // automatischer Trimm: Schotwinkel im Cockpit ändern sich, VMG steigt deutlich
+      await p2.waitForFunction((vor) => (document.querySelector('.cockpit')?.textContent ?? '') !== vor, { timeout: 60000 }, trimVorher);
+      const t1 = Date.now();
+      await p2.waitForFunction(() => Number(/VMG.*jetzt (\d+) %/.exec(document.querySelector('.auf-ziele')?.textContent ?? '')?.[1] ?? 0) >= 90, { timeout: 90000 }).catch(() => {});
+      console.log(`  automatischer Trimm nach ${((Date.now() - t1) / 1000).toFixed(1)} s`);
+      const v1 = await vmg();
+      ok(v1 >= 90, `Kreuzen: nach Anluven auf 45° und automatischem Trimm VMG ${v1} %`);
+      ok(await p2.evaluate(() => !(document.querySelector('.auf-warn')?.textContent ?? '').trim()), 'Kreuzen: Kursänderung ist erlaubt');
+      await click(p2, 'Abgeben', '.aufgaben');
+      await sleep(200);
+      ok(await p2.evaluate(() => /Kurs zum wahren Wind/.test(document.querySelector('.auf-ergebnis')?.textContent ?? '')), 'Kreuzen: Ergebnis zeigt den besten Kurs');
+      // Pinne: Ausschlag und Farbe folgen der Ruderlage
+      const pinne = await p2.evaluate(() => { const s = document.querySelector('#m-helm .pinne') as SVGElement | null; return { da: !!s, rot: s?.querySelector('.p-arm')?.getAttribute('transform') ?? '', stufe: s?.dataset.stufe ?? '' }; });
+      ok(pinne.da && /rotate\(-?\d/.test(pinne.rot) && ['gut', 'mittel', 'hoch'].includes(pinne.stufe), `Pinne in der Ruderanzeige (${JSON.stringify(pinne)})`);
+      ok(!err2.length, `Kreuzen: keine Fehler (${err2[0] ?? ''})`);
+      await p2.close();
+    }
+
     // Smartphone: eigener Eintrag „Aufgaben“ in der Leiste unten, Zielleiste unter den Messwerten
     const handy = await browser.newPage();
     await handy.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });

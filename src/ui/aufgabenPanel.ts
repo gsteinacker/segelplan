@@ -9,7 +9,7 @@ import { KN } from '../physics/aero';
 import type { VppLite } from '../physics/protocol';
 import { limitPenalty } from '../physics/vpp';
 import {
-  AUFGABEN, FORTSCHRITT_KEY, GRUPPEN, bestwertWind, bewerte, grenzenFuer, lageZustand, leseFortschritt, pruefeZiel,
+  AUFGABEN, FORTSCHRITT_KEY, GRUPPEN, bestwertWind, bewerte, grenzenFuer, kursStufen, lageZustand, leseFortschritt, mass, pruefeZiel,
   reffStufen, segelName, trageEin, type Aufgabe, type Bewertung, type Fortschritt,
 } from './aufgaben';
 import { el } from './controls';
@@ -19,9 +19,9 @@ export interface AufgabenHost {
   lade(z: { boat: BoatPreset; wind: WindState; trims: Trims }, a: Aufgabe): void;
   zustand(): { boat: BoatPreset; wind: WindState; result: VppLite | null };
   /** bester Trimm für Boot und Wind (im Hintergrund), mit Ergebnis */
-  optimiere(boat: BoatPreset, trims: Trims, wind: WindState): Promise<{ trims: Trims; result: VppLite }>;
-  /** Trimm und Reff übernehmen (Bestwert ansehen) */
-  zeige(reff: number, trims: Trims): void;
+  optimiere(boat: BoatPreset, trims: Trims, wind: WindState, eilig?: boolean): Promise<{ trims: Trims; result: VppLite }>;
+  /** Trimm, Reff und ggf. Kurs übernehmen (Bestwert ansehen, automatischer Trimm bei Kurswahl) */
+  zeige(reff: number, trims: Trims, twa?: number): void;
   /** Reiter „Aufgaben“ zeigen (auf dem Smartphone als Blatt) */
   oeffne(): void;
   /** Smartphone-Layout (Blätter statt Panels)? */
@@ -36,7 +36,10 @@ interface Lauf {
   boot: string;
   wind: Pick<WindState, 'tws' | 'twa'>;
   reff: number;
-  best: { result: VppLite; trims: Trims; reff: number } | null;
+  best: { result: VppLite; trims: Trims; reff: number; twa: number } | null;
+  /** Kurs, für den zuletzt automatisch getrimmt wurde (Aufgaben mit Kurswahl) */
+  trimTwa: number;
+  autoLaeuft: boolean;
   hinweise: number;
   ergebnis: Bewertung | null;
   nr: number;
@@ -71,7 +74,8 @@ export class AufgabenPanel {
   /** „Perfekter Trimm“ während der Aufgabe: zählt wie alle Hinweise */
   perfekterTrimm() {
     const l = this.lauf;
-    if (!l || l.ergebnis || l.hinweise >= l.a.hinweise.length) return;
+    // bei Kurswahl trimmt das Modell ohnehin selbst – kein Abzug
+    if (!l || l.ergebnis || l.a.kursWahl || l.hinweise >= l.a.hinweise.length) return;
     l.hinweise = l.a.hinweise.length;
     this.host.zaehle('aufgabe-hinweis', `${l.a.id}:auto`);
     this.hints.append(el('p', {}, '✦ Perfekter Trimm benutzt – zählt wie alle Hinweise (höchstens ein Stern).'));
@@ -87,8 +91,46 @@ export class AufgabenPanel {
   }
 
   onResult(r: VppLite) {
-    if (!this.lauf || this.lauf.ergebnis) return;
+    const l = this.lauf;
+    if (!l || l.ergebnis) return;
     this.renderZiele(r);
+    if (l.a.kursWahl) this.trimmeAuto();
+  }
+
+  /** Aufgaben mit Kurswahl: nach jedem Kurswechsel den Trimm optimieren (es geht um die Höhe, nicht um den Trimm) */
+  private trimmeAuto() {
+    const l = this.lauf!;
+    const { boat, wind } = this.host.zustand();
+    // immer nur eine Optimierung zugleich; beim Ziehen am Kursregler danach für den dann aktuellen Kurs
+    if (l.autoLaeuft || this.lageVerlassen() || Math.abs(wind.twa - l.trimTwa) < 0.5) return;
+    const twa = wind.twa, nr = l.nr;
+    l.trimTwa = twa;
+    l.autoLaeuft = true;
+    this.zeigeAuto();
+    const trims = JSON.parse(JSON.stringify(this.host.zustand().result?.trims ?? {})) as Trims;
+    const fertig = () => {
+      if (this.lauf?.nr !== nr) return;
+      this.lauf.autoLaeuft = false;
+      this.zeigeAuto();
+      if (!this.lauf.ergebnis) this.trimmeAuto();
+    };
+    this.host.optimiere(cloneBoat(boat), trims, bestwertWind({ ...wind }, l.g), true).then((x) => {
+      const jetzt = this.host.zustand().wind;
+      if (this.lauf?.nr === nr && !this.lauf.ergebnis && Math.abs(jetzt.twa - twa) <= 0.01) this.host.zeige(boat.rig.mainReef ?? 0, x.trims);
+      fertig();
+    }).catch(fertig);
+  }
+
+  /** Hinweis, solange der automatische Trimm läuft */
+  private zeigeAuto() {
+    const an = !!this.lauf?.autoLaeuft && !this.lauf.ergebnis;
+    for (const box of [this.detail, this.leiste]) {
+      box.querySelector('.auf-auto')?.remove();
+      if (!an) continue;
+      const t = el('span', { class: 'auf-auto' }, el('span', { class: 'auf-spin' }), box === this.leiste ? 'trimmt …' : 'Segel werden für den neuen Kurs getrimmt …');
+      if (box === this.leiste) this.leiste.querySelector('.auf-l-ab')?.before(t);
+      else this.goals.after(t);
+    }
   }
 
   private leer() {
@@ -125,7 +167,7 @@ export class AufgabenPanel {
     const g = grenzenFuer(a, z.boat);
     const nr = ++this.laufNr;
     this.root.classList.add('laeuft');
-    this.lauf = { a, g, boot: z.boat.id, wind: { tws: z.wind.tws, twa: z.wind.twa }, reff: z.boat.rig.mainReef ?? 0, best: null, hinweise: 0, ergebnis: null, nr };
+    this.lauf = { a, g, boot: z.boat.id, wind: { tws: z.wind.tws, twa: z.wind.twa }, reff: z.boat.rig.mainReef ?? 0, best: null, hinweise: 0, ergebnis: null, nr, trimTwa: z.wind.twa, autoLaeuft: false };
     this.renderList();
     this.renderDetail();
     this.host.lade(z, a);
@@ -135,14 +177,15 @@ export class AufgabenPanel {
   private berechneBestwert(boat: BoatPreset, trims: Trims, wind: WindState, g: Grenzen, nr: number) {
     const l = this.lauf!;
     const bw = bestwertWind(wind, g);
-    const laeufe = reffStufen(l.a, boat).map((reff) => {
+    const laeufe = kursStufen(l.a, wind).flatMap((twa) => reffStufen(l.a, boat).map((reff) => {
       const b = cloneBoat(boat);
       b.rig.mainReef = reff;
-      return this.host.optimiere(b, trims, bw).then((x) => ({ ...x, reff }));
-    });
+      return this.host.optimiere(b, trims, { ...bw, twa }).then((x) => ({ ...x, reff, twa }));
+    }));
     Promise.all(laeufe).then((rs) => {
       if (this.lauf?.nr !== nr) return;
-      const score = (r: VppLite) => r.speed - limitPenalty(r, bw);
+      // Maßstab (Fahrt oder VMG) abzüglich der Strafe für überschrittene Grenzen
+      const score = (r: VppLite) => mass(l.a, r) - limitPenalty(r, bw);
       this.lauf.best = rs.reduce((a, b) => (score(b.result) > score(a.result) ? b : a));
       const r = this.host.zustand().result;
       if (r && !this.lauf.ergebnis) this.renderZiele(r);
@@ -155,7 +198,8 @@ export class AufgabenPanel {
     const { boat, wind } = this.host.zustand();
     if (boat.id !== l.boot) return 'Du hast das Boot gewechselt.';
     if (wind.mode !== 'segeln') return 'Die Aufgabe gilt im Modus „Segeln“, nicht im Windkanal.';
-    if (Math.abs(wind.tws - l.wind.tws) > 0.01 || Math.abs(wind.twa - l.wind.twa) > 0.01) return 'Du hast Wind oder Kurs verändert – die Aufgabe gilt für die Ausgangslage.';
+    if (Math.abs(wind.tws - l.wind.tws) > 0.01) return 'Du hast die Windstärke verändert – die Aufgabe gilt für die Ausgangslage.';
+    if (!l.a.kursWahl && Math.abs(wind.twa - l.wind.twa) > 0.01) return 'Du hast den Kurs verändert – die Aufgabe gilt für die Ausgangslage.';
     if (!l.a.reffWahl && (boat.rig.mainReef ?? 0) !== l.reff) return 'In dieser Aufgabe bleibt das Reff, wie es ist.';
     return null;
   }
@@ -168,9 +212,9 @@ export class AufgabenPanel {
     this.goals.innerHTML = '';
     this.warn.innerHTML = '';
     this.detail.append(el('h3', {}, a.titel), el('p', {}, a.intro));
-    const wo = this.host.kompakt()
+    const wo = a.wie ?? (this.host.kompakt()
       ? 'Trimmen: unten auf „⛵ Segel“, Segel wählen (oder im Bild antippen) und mit dicht/fieren verstellen. Die Ziele stehen oben über dem Boot.'
-      : 'Trimmen: im Panel „Trimm am Boot“ oben das Segel wählen (oder im Bild anklicken) und mit dicht/fieren verstellen.';
+      : 'Trimmen: im Panel „Trimm am Boot“ oben das Segel wählen (oder im Bild anklicken) und mit dicht/fieren verstellen.');
     this.detail.append(el('p', { class: 'auf-wie' }, wo));
     const exp = a.experiment ? this.host.experiment(a.experiment) : null;
     if (exp) {
@@ -241,6 +285,7 @@ export class AufgabenPanel {
     const ab = el('button', { type: 'button', class: 'primary auf-l-ab' }, 'Abgeben');
     ab.addEventListener('click', () => { this.abgeben(); this.host.oeffne(); });
     this.leiste.append(ab);
+    this.zeigeAuto();
   }
 
   private abgeben() {
@@ -264,6 +309,7 @@ export class AufgabenPanel {
       ['Krängung', `${r.heel.toFixed(0)}°`, `${best.result.heel.toFixed(0)}°`],
       ['Ruder', `${(r.res?.helm ?? 0).toFixed(1)}°`, `${(best.result.res?.helm ?? 0).toFixed(1)}°`],
     ];
+    if (l.a.kursWahl) rows.unshift(['Kurs zum wahren Wind', `${this.host.zustand().wind.twa.toFixed(0)}°`, `${best.twa}°`], ['VMG (nach Luv)', `${kn(Math.abs(r.vmg))} kn`, `${kn(Math.abs(best.result.vmg))} kn`]);
     if (l.a.reffWahl) rows.push(['Reff im Groß', String(boat.rig.mainReef ?? 0), String(best.reff)]);
     for (const s of r.aero.sails) {
       const role = s.geom.role;
@@ -276,7 +322,7 @@ export class AufgabenPanel {
     const offen = l.a.ziele.map((z) => pruefeZiel(z, r, best.result, l.g)).filter((s) => !s.ok).map((s) => s.text);
     const text = !b.alleOk ? 'Noch nicht alle Ziele erreicht:' : b.sterne === 3 ? 'Ausgezeichnet getrimmt!' : 'Ziele erreicht.';
     const zeige = el('button', { type: 'button', class: 'ghost' }, 'Besten Trimm ansehen');
-    zeige.addEventListener('click', () => this.host.zeige(best.reff, best.trims));
+    zeige.addEventListener('click', () => this.host.zeige(best.reff, best.trims, l.a.kursWahl ? best.twa : undefined));
     const nochmal = el('button', { type: 'button', class: b.alleOk ? 'ghost' : 'primary' }, 'Nochmal');
     nochmal.addEventListener('click', () => this.start(l.a));
     const i = AUFGABEN.indexOf(l.a);
@@ -285,9 +331,10 @@ export class AufgabenPanel {
     weiter.addEventListener('click', () => this.start(AUFGABEN[i + 1]));
     const box = el('div', { class: 'auf-ergebnis' },
       el('div', { class: 'auf-sterne gross' }, STERNE(b.sterne)),
-      el('p', {}, `${text} Fahrt ${Math.round(b.prozent)} % des Möglichen${l.hinweise ? `, ${l.hinweise} Hinweis${l.hinweise > 1 ? 'e' : ''} genutzt` : ''}.`),
+      el('p', {}, `${text} ${l.a.kursWahl ? 'VMG' : 'Fahrt'} ${Math.round(b.prozent)} % des Möglichen${l.hinweise ? `, ${l.hinweise} Hinweis${l.hinweise > 1 ? 'e' : ''} genutzt` : ''}.`),
     );
     if (offen.length) box.append(el('ul', {}, ...offen.map((t) => el('li', {}, t))));
+    if (l.a.kursWahl) box.append(el('p', { class: 'muted' }, `Bester Kurs im Modell: ${best.twa}° zum wahren Wind. Rund um den besten Kurs ändert sich die VMG kaum – ein paar Grad tiefer kosten wenig Höhe, bringen aber Fahrt und Ruhe ins Boot. Zu hoch dagegen bricht die Fahrt schnell ein.`));
     box.append(
       el('div', { class: 'btnrow' }, ...(b.alleOk ? [weiter, nochmal] : [nochmal, weiter]), zeige),
       tab,

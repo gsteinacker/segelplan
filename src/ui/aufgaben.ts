@@ -10,8 +10,8 @@ import type { VppLite } from '../physics/protocol';
 import type { SailColorMode } from '../view/rigView';
 import type { ViewName } from '../view/scene';
 
-export type Gruppe = 'trimmen' | 'starkwind';
-export const GRUPPEN: [Gruppe, string][] = [['trimmen', 'Trimmen'], ['starkwind', 'Starkwind']];
+export type Gruppe = 'trimmen' | 'starkwind' | 'kurs';
+export const GRUPPEN: [Gruppe, string][] = [['trimmen', 'Trimmen'], ['starkwind', 'Starkwind'], ['kurs', 'Kurs wählen']];
 
 /** Themen angelehnt an die SKS-Theorie (Seemannschaft); auch für das spätere Quiz */
 export type Thema = 'Kurse zum Wind' | 'Wind (wahr/scheinbar)' | 'Segeltrimm' | 'Segel und Rigg' | 'Starkwind und Reffen' | 'Gewichtstrimm und Stabilität';
@@ -19,6 +19,7 @@ export type Thema = 'Kurse zum Wind' | 'Wind (wahr/scheinbar)' | 'Segeltrimm' | 
 export type Ziel =
   | { art: 'telltales'; segel: SailRole; anteil: number }
   | { art: 'fahrt'; prozent: number }
+  | { art: 'vmg'; prozent: number }
   | { art: 'kraengung'; max?: number }
   | { art: 'ruder'; max?: number };
 
@@ -49,6 +50,10 @@ export interface Aufgabe {
   experiment?: string;
   /** Segel, das im Cockpit vorausgewählt wird (um das es vor allem geht) */
   segel?: SailRole;
+  /** Kurs gehört zur Lösung: Bestwert über diese wahren Windwinkel suchen; der Trimm folgt dann automatisch */
+  kursWahl?: number[];
+  /** eigener Satz „So geht's“ statt des Standards */
+  wie?: string;
 }
 
 export const AUFGABEN: Aufgabe[] = [
@@ -148,6 +153,22 @@ export const AUFGABEN: Aufgabe[] = [
     experiment: 'reffen',
     segel: 'main',
   },
+  {
+    id: 'a-kreuzen',
+    titel: 'Kreuzen: Höhe oder Fahrt?',
+    gruppe: 'kurs',
+    thema: 'Kurse zum Wind',
+    intro: 'Du willst zur Tonne genau in Luv, 12 kn Wind. Wie hoch an den Wind? Zu hoch – das Boot wird langsam und treibt ab. Zu tief – schnell, aber du kommst kaum nach Luv. Gesucht ist der Kurs mit der besten Fahrt gegen den Wind (VMG).',
+    lage: { boot: 'cruiser2022', wind: { tws: 12, twa: 75 }, ansicht: 'oben', farbe: 'stroemung' },
+    ziele: [{ art: 'vmg', prozent: 96 }],
+    kursWahl: [33, 36, 39, 42, 45, 48, 51, 54, 57, 60],
+    wie: 'Kurs ändern: Windwinkel unter „Wind & Kurs“ bzw. „🧭 Wind“ (oder Tasten ←/→). Die Segel trimmt das Modell bei jedem Kurs automatisch – es geht nur um die Höhe. Achte oben auf VMG.',
+    hinweise: [
+      'VMG = Fahrt × cos(Windwinkel). Ein paar Grad tiefer bringt oft so viel Fahrt, dass mehr Höhe herauskommt.',
+      'Bei 75° bist du viel zu tief – geh deutlich höher, aber nicht so hoch, dass die Fahrt einbricht.',
+      'Probier in kleinen Schritten zwischen 40° und 50° und vergleiche die VMG.',
+    ],
+  },
 ];
 
 /** Grenzen der Aufgabe: Bootstyp, mit Ausnahmen aus den Zielen */
@@ -174,6 +195,16 @@ export function lageZustand(a: Aufgabe): { boat: BoatPreset; wind: WindState; tr
  *  weil der Optimierer die Grenzen nur über eine weiche Strafe einhält und sonst knapp darüber landet. */
 export function bestwertWind(wind: WindState, g: Grenzen): WindState {
   return { ...wind, maxHeel: g.heel - 1, maxHelm: g.helm - 0.5 };
+}
+
+/** Kurse (wahre Windwinkel), unter denen der Bestwert gesucht wird */
+export function kursStufen(a: Aufgabe, wind: WindState): number[] {
+  return a.kursWahl ?? [wind.twa];
+}
+
+/** Woran gemessen wird: Fahrt oder VMG */
+export function mass(a: Aufgabe, r: VppLite): number {
+  return a.ziele.some((z) => z.art === 'vmg') ? Math.abs(r.vmg) : r.speed;
 }
 
 /** Reffstufen, unter denen der Bestwert gesucht wird */
@@ -217,6 +248,12 @@ export function pruefeZiel(z: Ziel, r: VppLite, best: VppLite | null, g: Grenzen
       const p = Math.round((100 * r.speed) / Math.max(1e-6, best.speed));
       return { ok: p >= z.prozent, nah: p >= z.prozent - 8, text: `Fahrt: fast so schnell wie möglich – mindestens ${z.prozent} % (jetzt ${p} %)`, kurz: `Fahrt ${p} %`, erklaerung };
     }
+    case 'vmg': {
+      const erklaerung = 'VMG: wie schnell du dem Ziel in Luv näherkommst (Fahrt × cos Windwinkel). Verglichen mit dem besten Kurs und Trimm, den das Modell findet.';
+      if (!best) return { ok: false, nah: false, rechnet: true, text: 'VMG: so schnell wie möglich nach Luv – bester Kurs wird berechnet …', kurz: 'VMG …', erklaerung };
+      const p = Math.round((100 * Math.abs(r.vmg)) / Math.max(1e-6, Math.abs(best.vmg)));
+      return { ok: p >= z.prozent, nah: p >= z.prozent - 8, text: `VMG: so schnell wie möglich nach Luv – mindestens ${z.prozent} % (jetzt ${p} %)`, kurz: `VMG ${p} %`, erklaerung };
+    }
     case 'kraengung':
       return {
         ok: r.heel <= g.heel, nah: r.heel <= g.heel + 5,
@@ -238,7 +275,7 @@ export interface Bewertung { sterne: 0 | 1 | 2 | 3; alleOk: boolean; prozent: nu
 
 export function bewerte(a: Aufgabe, r: VppLite, best: VppLite, g: Grenzen, hinweise: number): Bewertung {
   const alleOk = a.ziele.every((z) => pruefeZiel(z, r, best, g).ok);
-  const prozent = (100 * r.speed) / Math.max(1e-6, best.speed);
+  const prozent = (100 * mass(a, r)) / Math.max(1e-6, mass(a, best));
   const [s2, s3] = a.sterne ?? [95, 98];
   const roh = !alleOk ? 0 : prozent >= s3 ? 3 : prozent >= s2 ? 2 : 1;
   return { sterne: Math.max(alleOk ? 1 : 0, roh - hinweise) as Bewertung['sterne'], alleOk, prozent };

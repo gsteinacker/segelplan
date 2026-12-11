@@ -238,7 +238,7 @@ Regler zu verstellen).
 | Stufe | Inhalt | Auslieferbar |
 |---|---|---|
 | 0 | ✓ ADR 0020/0021, Physik „Rumpf unter Krängung“, `maxHelm` und Grenzen je Bootstyp, Reiter „Aufgaben“, Fortschritt, Bewertung relativ zum besten Trimm | ja |
-| 1 | ✓ Trimm-Aufgaben 4–7, 10, 18 mit Sternen und Hilfe; Node-Test „verfehlt/erreicht/kein Treibzustand“; Browser-Test. **Offen:** 16 (VMG – braucht Bestwert über den Kurs), Pinne/Rad als Grafik | ja |
+| 1 | ✓ Trimm-Aufgaben 4–7, 10, 18 mit Sternen und Hilfe; ✓ 16 „Kreuzen“ (Bestwert über Kurs und Trimm, Trimm folgt dem Kurs automatisch, bewertet nach VMG); ✓ Pinne in der Ruderanzeige; Usability-Durchgang (Zielleiste, Smartphone); Node- und Browser-Tests. **Offen:** VMG ohne Abdrift (siehe unten) | ja |
 | 2 | Fehlerdiagnose (8, 9, 11, 19), Regler abdecken, Fehlerbausteine | ja |
 | 3 | Quiz mit Auswahl und Schätzfrage (1, 2), SKS-Themen, Wiederholung | ja |
 | 4 | Szenario-Ablauf (12–15), Zeitleiste, Bewertung über die Zeit | ja |
@@ -267,6 +267,8 @@ Fahrt), nicht die echte Physik. Er soll nur Ablauf und Bedienung prüfen:
   Ausschlag und den Satz „2–4° sind gut, das Ruder trägt mit“.
 
 ## Offene Fragen
+
+- VMG rechnet bisher Fahrt × cos(Windwinkel) ohne Abdrift. Beim Kreuzen fehlen damit 5–7°, hoch am Wind mehr als tiefer. Mit Abdrift (Kurs über Grund) würde die Kreuz-Aufgabe realistischer – betrifft aber auch die VMG-Anzeige und das Polardiagramm.
 
 Alle ursprünglichen Fragen sind geklärt (siehe oben). Noch zu prüfen bei der Umsetzung:
 

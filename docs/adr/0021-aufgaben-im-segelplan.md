@@ -17,7 +17,9 @@ Der Segelplan hatte nur Experimente (Lage laden, beobachten, Varianten vergleich
   Lage (`lageZustand`).
 - **Bezugswert ist der beste Trimm** für diese Lage, zur Laufzeit im Worker berechnet (`bestTrim`, wie
   „Perfekter Trimm“), mit den Grenzen der Aufgabe: Krängung je Bootstyp, Ruder für alle gleich
-  (`model/grenzen.ts`, Faustregel). Gehört Reffen zur Lösung, wird unter allen Reffstufen gesucht.
+  (`model/grenzen.ts`, Faustregel). Gehört Reffen zur Lösung, wird unter allen Reffstufen gesucht. Gehört der Kurs
+  dazu (Kreuzen), wird unter einer Liste von Kursen gesucht; dann trimmt das Modell nach jedem Kurswechsel
+  automatisch, und die VMG ist der Maßstab.
 - Ziele: Telltales (unteres und mittleres Drittel), Fahrt in % des Bestwerts, Krängung, Ruder. Sterne: ★ alle Ziele,
   ★★ ≥ 95 %, ★★★ ≥ 98 % der Bestfahrt; jeder Hinweis kostet einen Stern, „Perfekter Trimm“ zählt wie alle Hinweise.
   Man gibt selbst ab; wer Boot, Wind oder Kurs verändert, kann nicht abgeben.

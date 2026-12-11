@@ -18,9 +18,9 @@ Vor dem Übergeben müssen `npm run check` und `npm test` grün sein; bei Änder
 
 | Teil | Datei | prüft |
 |---|---|---|
-| Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell |
+| Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell; Tunnelöffnungen des Bugstrahlruders liegen auf der Rumpfhaut |
 | Hafenkino | `scripts/test-hafen.ts` | Leinenmodell (Slip doppelt so stark, Kräftedreieck liegt parallel am Kai, Leine in der Schraube nur dicht an der drehenden Schraube, Anker hält bei 5 : 1 und slippt bei 2 : 1); jede Lektion unter Motor mit ihrer Vorführung bis zum letzten Schritt, ohne Leine in der Schraube (HR 352 und Contessa 32) |
-| Aufgaben Segelplan | `scripts/test-aufgaben.ts` | jede Aufgabe: Startlage verfehlt die Ziele und ist kein Treibzustand, der beste Trimm (mit den Grenzen der Aufgabe, ggf. über alle Reffstufen) erfüllt sie mit drei Sternen, Hinweise kosten Sterne; Fortschritt lesen/schreiben |
+| Aufgaben Segelplan | `scripts/test-aufgaben.ts` | jede Aufgabe: Startlage verfehlt die Ziele und ist kein Treibzustand, der beste Trimm (mit den Grenzen der Aufgabe, ggf. über alle Reffstufen und Kurse; bester Kurs nicht am Rand der Suchliste) erfüllt sie mit drei Sternen, Hinweise kosten Sterne; Fortschritt lesen/schreiben |
 | Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Radarbild (Echo in Peilung und Entfernung, Schatten hinter Land), KVR-Lichter je Aspekt (Südsee), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
 
 Einzeln: `npm run test:physik`, `npm run test:hafen`, `npm run test:aufgaben`, `npm run test:fahrt -- deutsche-bucht`. Eine Lektion
@@ -56,7 +56,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `buecher` | mehrere Bücher gleichzeitig, nach vorn holen, einzeln und alle schließen |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
 | `hafenLeinen` | Hafenkino auf Desktop und Smartphone, im 3D-Bild: Klampe antippen öffnet die Leinen daran, Poller antippen lässt die Crew die Vorleine dorthin umlegen; eine Frage in einer Lektion: falsche Antwort mit Begründung, richtige schaltet weiter |
-| `segelplanAufgaben` | Segelplan, Reiter „Aufgaben“: Lage lädt (auch während die Optimierung vom Seitenstart noch läuft), Ziele live, Abgabe ohne Trimmen ohne Sterne, „Perfekter Trimm“ höchstens ein Stern, Fortschritt gespeichert, nach verändertem Kurs keine Abgabe |
+| `segelplanAufgaben` | Segelplan, Reiter „Aufgaben“: Lage lädt (auch während die Optimierung vom Seitenstart noch läuft), Zielleiste und Segelnamen wie am Boot, Ziele live, Abgabe ohne Trimmen ohne Sterne, „Perfekter Trimm“ höchstens ein Stern, Fortschritt gespeichert, nach verändertem Kurs keine Abgabe; Kreuzen: Kurs ändern erlaubt, Trimm folgt automatisch, VMG steigt; Pinne in der Ruderanzeige; Smartphone: 🎯 in der Leiste, Zielleiste unter den Messwerten |
 
 Optionen: `npm run test:e2e -- --only=demo,maus` (nur diese), `-- --update` (Referenzen neu schreiben).
 
