@@ -53,6 +53,10 @@ export class Willkommen {
   get isOpen() { return !this.root.hidden; }
   show() { this.root.hidden = false; }
   hide() { this.root.hidden = true; }
-  /** beim Öffnen der Seite zeigen, wenn nicht abgewählt */
-  static wanted() { return localStorage.getItem(KEY) !== 'aus'; }
+  /** beim Öffnen der Seite zeigen, wenn nicht abgewählt – je Sitzung nur einmal, nicht nach jedem Kartenwechsel */
+  static wanted() {
+    if (localStorage.getItem(KEY) === 'aus' || sessionStorage.getItem(`${KEY}.gezeigt`)) return false;
+    sessionStorage.setItem(`${KEY}.gezeigt`, '1');
+    return true;
+  }
 }

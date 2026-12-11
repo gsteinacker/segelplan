@@ -201,6 +201,9 @@ const TESTS: Record<string, () => Promise<void>> = {
     const { page } = await open({ welcome: true });
     const shown = () => page.evaluate(() => !document.querySelector('.welcome')!.hasAttribute('hidden'));
     ok(await shown(), 'sichtbar beim ersten Öffnen');
+    await page.evaluate(() => { const s = document.querySelector('#topbar select') as HTMLSelectElement; s.value = 'deutsche-bucht'; s.dispatchEvent(new Event('change')); });
+    await page.waitForNavigation({ waitUntil: 'networkidle0' }).catch(() => {});
+    ok(!(await shown()), 'nach dem Kartenwechsel nicht wieder');
     await page.evaluate(() => { const c = document.querySelector('.welcome input[type=checkbox]') as HTMLInputElement; c.click(); });
     await page.reload({ waitUntil: 'networkidle0' });
     ok(!(await shown()), 'nach „nicht mehr zeigen“ beim Öffnen verborgen');
