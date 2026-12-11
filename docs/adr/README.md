@@ -24,3 +24,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0014](0014-pruefungsbezug-der-aufgaben.md) | Prüfungsbezug der Aufgaben (Kürzel und Filter nach Schein) | angenommen |
 | [0015](0015-gezeitenbuecher-als-modell.md) | Gezeitenbücher als Modell: Bezugsorte, Tidenkurve, Stromrauten | angenommen |
 | [0016](0016-pilotage-und-passage-plan.md) | Ansteuerung nach Sicht (Pilotage) und Passage Plan im Szenario | angenommen |
+| [0017](0017-kvr-im-rundumblick.md) | KVR im Rundumblick: Fahrzeuge als Modell | angenommen |

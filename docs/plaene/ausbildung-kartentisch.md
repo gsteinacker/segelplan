@@ -197,7 +197,13 @@ Erweiterung des Szenarios um ein Planungsformular, wie es die RYA verlangt und d
 - **Feuer der Nacht:** welche Feuer werden wann sichtbar (Leuchtfeuerverzeichnis, Tragweite)
 - Prüfung im Übungsmodus wie bisher, Nachbesprechung vergleicht Plan und Fahrt
 
-## Stufe 2 – KVR im Rundumblick (Erkennen und Entscheiden)
+## Stufe 2 – KVR im Rundumblick (Erkennen und Entscheiden) – umgesetzt
+
+Stand 2026-12-11 (ADR 0017): Aufgaben `kvr-licht`, `kvr-tag`, `kvr-schall`, `kvr-wer`, `kvr-peilung`; das Queren
+eines VTG übt schon `vtg-queren` (Stufe 1). Buch „KVR“, Schallsignale mit Ton, Fahrzeuge im Rundumblick.
+Noch offen: SeeSchStrO-Inhalte (Sonderzeichen, Fahrwasserregeln, Sichtzeichen an Land), Flaggensignale (Lotse „H“),
+Peilen über die Zeit im Rundumblick selbst (heute: Peilungen im Text, Bild zur letzten).
+
 
 Kein laufender Verkehr: Jede Aufgabe stellt eine Lage fest und fragt nach Erkennen oder Entscheidung. Der
 Rundumblick zeigt das andere Fahrzeug in Peilung und Abstand – bei Tag Rumpf, Aufbauten, Segel und

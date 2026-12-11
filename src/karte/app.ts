@@ -18,6 +18,10 @@ import { karte, revier, REVIERE, wechsleRevier } from './reviere';
 import { LINKS } from '../ui/links';
 import { ansteuerungBook } from './ansteuerungbuch';
 import { Radar, type RadarLage } from './radar';
+import { Panorama } from './panorama';
+import type { PanoLage } from './lessons';
+import { kvrBook } from './kvr/buch';
+import { seenLight } from './fahrt';
 import { zaehle } from '../ui/zaehler';
 
 // Kartentisch, Stufe 0: eine Seekarte auf dem Tisch, Kursdreieck, Stechzirkel, Bleistift und
@@ -107,8 +111,19 @@ function radarAufgabe(l: RadarLage | null) {
   if (l) { radarQuelle = 'aufgabe'; radar.show(l); }
   else if (radarQuelle === 'aufgabe') { radar.hide(); radarQuelle = null; }
 }
+// Rundumblick zu KVR-Aufgaben: feste Lage, andere Fahrzeuge, Tag, Nacht oder Nebel
+let panoLage: PanoLage | null = null;
+const aufgabenPano = new Panorama({ proj, data, depth, onLand: chart.onLand,
+  variation: () => META.variation, night: () => !!panoLage?.night, fog: () => panoLage?.fog ?? null,
+  lightSeen: (m, brg, nm) => seenLight(m, brg, nm)?.colour ?? null, fahrzeuge: () => panoLage?.fahrzeuge ?? [] });
+document.getElementById('app')!.append(aufgabenPano.root);
+function rundumblickAufgabe(l: PanoLage | null) {
+  panoLage = l;
+  if (!l) { aufgabenPano.close(); return; }
+  aufgabenPano.open(l.pos, l.head); aufgabenPano.setFov(l.fov ?? 45); aufgabenPano.aimAt(l.blick);
+}
 const lessons = new Lessons({
-  radar: radarAufgabe,
+  radar: radarAufgabe, rundumblick: rundumblickAufgabe,
   proj, meta: META, data, depth, onLand: chart.onLand, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
   focus: (pts) => focusOn(pts),
   pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
@@ -303,6 +318,7 @@ const BOOKS: { id: string; title: string; sub: string; colour: string; root: () 
   { id: 'int1', title: 'Karte 1 (INT 1)', sub: 'Zeichen und Abkürzungen', colour: '#35602e', root: () => int1.root },
   { id: 'abl', title: 'Ablenkungstabelle', sub: 'Übungsboot', colour: '#7a2e1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= deviationBook()); })() },
   { id: 'schema', title: 'Beschickung', sub: 'Spickzettel', colour: '#5a4a1f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= schemaBook()); })() },
+  { id: 'kvr', title: 'KVR', sub: 'Lichter, Signalkörper, Schall', colour: '#1f3f2f', root: (() => { let r: HTMLElement | null = null; return () => (r ??= kvrBook()); })() },
   { id: 'ansteuerung', title: 'Ansteuerung nach Sicht', sub: 'Spickzettel', colour: '#2a5a4a', root: (() => { let r: HTMLElement | null = null; return () => (r ??= ansteuerungBook()); })() },
   ...(revier.gezeiten ? [
     { id: 'tiden', title: 'Gezeitenkalender', sub: 'Helgoland', colour: '#1f4f5a', root: lazy(tideCalendarBook) },

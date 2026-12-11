@@ -227,5 +227,17 @@ section('Radarbild');
   ok(geprueft >= 3, `Echos geprüft (${geprueft})`);
 }
 
+// ── 10) KVR: Lichter je Aspekt (Regel 21) ──
+if (R.revier.id === 'suedsee') {
+  section('KVR-Lichter');
+  const { fahrzeug, sichtbar, aspekt } = await import('../src/karte/kvr/fahrzeuge');
+  const m = fahrzeug('motor'), farben = (asp: number) => m.lichter.filter((l) => sichtbar(l, asp)).map((l) => `${l.f}${l.s}`).sort().join(' ');
+  ok(farben(0) === 'Gbb Gstb Rbb Wheck Wtop'.split(' ').filter((x) => ['Gstb', 'Rbb', 'Wtop'].includes(x)).sort().join(' '), `von vorn: Topplicht, grün und rot (${farben(0)})`);
+  ok(farben(60) === 'Gstb Wtop', `von Steuerbord: Topplicht und grün (${farben(60)})`);
+  ok(farben(-60) === 'Rbb Wtop', `von Backbord: Topplicht und rot (${farben(-60)})`);
+  ok(farben(170) === 'Wheck', `von achtern: nur das Hecklicht (${farben(170)})`);
+  ok(Math.abs(aspekt(0, 90) - 90) < 1e-9 && Math.abs(aspekt(90, 0) + 90) < 1e-9, 'Aspekt: Beobachter an Steuerbord positiv');
+}
+
 console.log(`${R.revier.name}: ${checks - fails}/${checks} Prüfungen bestanden`);
 if (fails) process.exitCode = 1;

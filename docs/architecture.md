@@ -98,7 +98,8 @@ Aufgaben stehen in `karte/lessons.ts`, ihr Prüfungsbezug (SBF, SKS, SSS, RYA) z
 Bezugsort, Tidenkurve, Stromatlas, Gezeitenstromtabelle der Stromrauten aus `karte/stromrauten.ts`) rechnen mit
 demselben Modell wie die Aufgaben ([ADR 0015](adr/0015-gezeitenbuecher-als-modell.md)). Ansteuerung nach Sicht und Passage Plan
 im Szenario: `karte/szenario/pilotage.ts`, `ansteuerung-ui.ts` ([ADR 0016](adr/0016-pilotage-und-passage-plan.md)). Radar: Fenster
-`karte/radar.ts`, Bild aus Küste und Seezeichen `karte/radarbild.ts` (ohne DOM, Modell).
+`karte/radar.ts`, Bild aus Küste und Seezeichen `karte/radarbild.ts` (ohne DOM, Modell). KVR: Fahrzeugkatalog
+`karte/kvr/fahrzeuge.ts`, im Rundumblick gezeichnet ([ADR 0017](adr/0017-kvr-im-rundumblick.md)).
 
 ## Daten
 

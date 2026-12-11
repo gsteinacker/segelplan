@@ -19,7 +19,7 @@ Vor dem Übergeben müssen `npm run check` und `npm test` grün sein; bei Änder
 | Teil | Datei | prüft |
 |---|---|---|
 | Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell |
-| Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Radarbild (Echo in Peilung und Entfernung, Schatten hinter Land), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
+| Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Radarbild (Echo in Peilung und Entfernung, Schatten hinter Land), KVR-Lichter je Aspekt (Südsee), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
 
 Einzeln: `npm run test:physik`, `npm run test:fahrt -- deutsche-bucht`.
 

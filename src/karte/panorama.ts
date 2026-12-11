@@ -5,6 +5,8 @@ import type { ChartData, DepthGrid, Mark, Projection } from './chart';
 import { el } from '../ui/controls';
 import { lightSequence } from './kennung';
 
+import { aspekt, sichtbar, type Fahrzeug, type Koerper } from './kvr/fahrzeuge';
+
 type V = [number, number];
 
 export interface PanoHost {
@@ -24,6 +26,8 @@ export interface PanoHost {
   fog?: () => number | null;
   /** auf das Objekt im Peilstrich zuhalten (nur Seezeichen, Landmarken, Feuer – keine Landkanten) */
   onSteer?: (b: { at: [number, number]; mark: Mark; label: string }) => void;
+  /** andere Fahrzeuge in Sicht: Typ, Peilung vom Boot (rw), Abstand (m), Kurs (rw) */
+  fahrzeuge?: () => { typ: Fahrzeug; brg: number; d: number; kurs: number }[];
 }
 
 const NIGHT_GLOW: Record<string, string> = { W: '#fff6dc', R: '#ff4b3a', G: '#46ff86', Y: '#ffd84a' };
@@ -201,6 +205,8 @@ export class Panorama {
     if (this.binos) this.setBinos(false);   // −/+ nehmen das Fernglas herunter
     this.fov = Math.max(6, Math.min(140, this.fov * f)); this.render();
   }
+  /** Sichtfeld setzen (Grad, 6 … 140) */
+  setFov(deg: number) { if (this.binos) this.setBinos(false); this.fov = Math.max(6, Math.min(140, deg)); this.render(); }
   setBinos(on: boolean) {
     if (on === this.binos) return;
     this.binos = on;
@@ -463,6 +469,25 @@ export class Panorama {
       lights.push({ x, y: yOf(elev(o.ground + topOf(o.m), o.d)), glow: NIGHT_GLOW[c] ?? NIGHT_GLOW.W, seq,
         phase: hash(Math.round(o.m.lon * 1e4), Math.round(o.m.lat * 1e4), 7) * per, size: (1.2 + 2.2 * near) * Math.min(2.2, Math.sqrt(45 / this.fov)) });
     }
+    // andere Fahrzeuge: am Tag Silhouette mit Signalkörpern, nachts ihre Lichter, im Nebel erst nah zu sehen
+    for (const v of this.h.fahrzeuge?.() ?? []) {
+      if (fog !== null && v.d > fog) continue;
+      const rel = ((v.brg - this.centre + 540) % 360) - 180, x = W / 2 + (rel / this.fov) * W;
+      if (x < -200 || x > W + 200) continue;
+      const asp = aspekt(v.kurs, v.brg + 180), k = ppr / v.d;
+      // Lage eines Punkts am Fahrzeug (längs lx, quer ly in m) quer zur Sichtlinie → Bildpunkte
+      const quer = (lx: number, ly: number) => { const a = (v.kurs - v.brg) * D2R; return (lx * Math.sin(a) + ly * Math.cos(a)) * k; };
+      if (night) {
+        for (const l of v.typ.lichter) {
+          if (!sichtbar(l, asp)) continue;
+          const lx = l.x * v.typ.laenge, ly = (l.y ?? 0) * Math.max(2, v.typ.laenge / 8);
+          // Modell: Abstände der Lichter gespreizt (kleine Fahrzeuge dreifach, große anderthalbfach) – sonst verschmelzen sie
+          // schon auf eine halbe Meile zu einem Punkt
+          const y0 = yOf(elev(0, v.d)), E = v.typ.laenge > 50 ? 1.5 : 3;
+          lights.push({ x: x + quer(lx, ly) * E, y: y0 - (y0 - yOf(elev(l.h, v.d))) * E, glow: NIGHT_GLOW[l.f], seq: [], phase: 0, size: Math.max(1, Math.min(2.6, 2 * (1 - v.d / 1852 / 8))) * Math.min(2, Math.sqrt(45 / this.fov)) });
+        }
+      } else items.push({ d: v.d, draw: () => zeichneFahrzeug(g, v.typ, x, (h) => yOf(elev(h, v.d)), k, quer, asp) });
+    }
     items.sort((a, b) => b.d - a.d);
     for (const it of items) it.draw();
     this.nightLights = lights;
@@ -711,4 +736,39 @@ export class Panorama {
     else if (tm.includes('x-shape')) { g.strokeStyle = hz(tc); g.lineWidth = Math.max(0.18, minW); g.beginPath(); g.moveTo(-0.5, -y); g.lineTo(0.5, -y - 1); g.moveTo(0.5, -y); g.lineTo(-0.5, -y - 1); g.stroke(); }
     else if (tm.includes('triangle')) cone(y, !tm.includes('down'));
   }
+}
+
+
+/** Silhouette eines Fahrzeugs am Tag: Rumpf, Aufbau oder Segel, Mast mit Signalkörpern (Regeln 24–30) */
+function zeichneFahrzeug(g: CanvasRenderingContext2D, f: Fahrzeug, x: number, y: (h: number) => number, k: number, quer: (lx: number, ly: number) => number, asp: number) {
+  const L = f.laenge, bug = quer(L / 2, 0), heck = quer(-L / 2, 0), breit = Math.max(3, L / 6) * k * Math.abs(Math.cos(asp * D2R)) * 0.5;
+  const x0 = x + Math.min(bug, heck) - breit, x1 = x + Math.max(bug, heck) + breit, hRumpf = Math.max(1.5, L / 14), w = y(0);
+  g.save();
+  g.fillStyle = f.art === 'gross' ? '#3a3f45' : f.art === 'fischer' ? '#2d5a7a' : f.art === 'segel' ? '#f4f4f0' : '#e9e6df';
+  g.strokeStyle = '#30353a'; g.lineWidth = 0.8;
+  g.beginPath(); g.moveTo(x0, w); g.lineTo(x1, w); g.lineTo(x1 + (bug > heck ? 2 : 0), y(hRumpf)); g.lineTo(x0 - (bug < heck ? 2 : 0), y(hRumpf)); g.closePath(); g.fill(); g.stroke();
+  // Aufbau bzw. Segel
+  const xm = x + quer(f.art === 'segel' ? 0.05 * L : -0.15 * L, 0), mast = f.art === 'segel' ? L * 1.3 : f.art === 'gross' ? L / 6 : L / 3;
+  if (f.art === 'segel') {
+    if (f.id === 'segler') { g.fillStyle = '#fbfaf5'; g.beginPath(); g.moveTo(xm, y(hRumpf + 1)); g.lineTo(xm, y(mast)); g.lineTo(xm + (bug > heck ? -1 : 1) * Math.max(4, L * 0.45 * k), y(hRumpf + 1)); g.closePath(); g.fill(); g.stroke(); }
+  } else {
+    g.fillStyle = f.art === 'gross' ? '#d9d6cf' : '#f1efe9';
+    const ax = x + quer(-0.3 * L, 0), bx = x + quer(0.05 * L, 0);
+    g.fillRect(Math.min(ax, bx) - 1, y(hRumpf + L / 18), Math.abs(bx - ax) + 2, y(hRumpf) - y(hRumpf + L / 18)); g.strokeRect(Math.min(ax, bx) - 1, y(hRumpf + L / 18), Math.abs(bx - ax) + 2, y(hRumpf) - y(hRumpf + L / 18));
+  }
+  g.strokeStyle = '#30353a'; g.lineWidth = 1; g.beginPath(); g.moveTo(xm, y(hRumpf)); g.lineTo(xm, y(mast)); g.stroke();
+  // Signalkörper untereinander, oben am Mast (Größe nach Regel: Ball 0,6 m – hier etwas größer, damit man sie sieht)
+  const s = Math.max(3, 1.2 * k);
+  let top = y(mast) + s * 0.6;
+  for (const kk of f.koerper) { koerper(g, kk, xm, top, s); top += s * 1.5; }
+  g.restore();
+}
+function koerper(g: CanvasRenderingContext2D, k: Koerper, x: number, y: number, s: number) {
+  g.fillStyle = '#111'; g.beginPath();
+  if (k === 'ball') g.arc(x, y, s / 2, 0, 7);
+  else if (k === 'kegel-oben') { g.moveTo(x, y - s / 2); g.lineTo(x + s / 2, y + s / 2); g.lineTo(x - s / 2, y + s / 2); }
+  else if (k === 'kegel-unten') { g.moveTo(x, y + s / 2); g.lineTo(x + s / 2, y - s / 2); g.lineTo(x - s / 2, y - s / 2); }
+  else if (k === 'zylinder') g.rect(x - s / 3, y - s / 2, (2 * s) / 3, s);
+  else { g.moveTo(x, y - s / 2); g.lineTo(x + s / 3, y); g.lineTo(x, y + s / 2); g.lineTo(x - s / 3, y); }
+  g.closePath(); g.fill();
 }
