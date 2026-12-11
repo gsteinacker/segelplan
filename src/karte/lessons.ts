@@ -3021,7 +3021,22 @@ export function deviationBook(): HTMLElement {
     el('table', { class: 'dev-table' },
       el('thead', {}, el('tr', {}, el('th', {}, 'MgK'), el('th', {}, 'Abl'), el('th', {}, 'MgK'), el('th', {}, 'Abl'))),
       el('tbody', {}, ...rows)),
+    ablenkungsKurve(),
     el('p', { class: 'dev-foot' }, 'E = östlich (+), W = westlich (−). Die Ablenkung gilt für den anliegenden Magnetkompasskurs (MgK); zwischen den Einträgen den nächstgelegenen Wert nehmen. Gilt nur, solange an Bord nichts Magnetisches umgestellt wird (Lautsprecher, Werkzeug, Konserven nahe dem Kompass).'));
+}
+
+/** Ablenkungskurve: Ablenkung (y) über MgK (x), durch die Werte der Tabelle */
+function ablenkungsKurve(): SVGSVGElement {
+  const W = 360, H = 170, l = 30, r = 8, t = 10, b = 26, max = Math.max(4, ...DEVIATION.map((d) => Math.abs(d.abl))) + 1;
+  const X = (mgk: number) => l + (mgk / 360) * (W - l - r), Y = (a: number) => t + ((max - a) / (2 * max)) * (H - t - b);
+  const v = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'dev-kurve' });
+  for (let a = -max + 1; a < max; a++) v.append(s('path', { d: `M${l} ${Y(a)}H${W - r}`, stroke: a === 0 ? '#1b1b1b' : '#d9d2bd', 'stroke-width': a === 0 ? 0.8 : 0.5 }), s('text', { x: l - 4, y: Y(a) + 3, 'font-size': 8, 'text-anchor': 'end' }, a === 0 ? '0°' : `${Math.abs(a)}° ${a > 0 ? 'E' : 'W'}`));
+  for (let m = 0; m <= 360; m += 45) v.append(s('path', { d: `M${X(m)} ${t}V${H - b}`, stroke: '#d9d2bd', 'stroke-width': 0.5 }), s('text', { x: X(m), y: H - b + 11, 'font-size': 8, 'text-anchor': 'middle' }, `${String(m).padStart(3, '0')}°`));
+  const pts = [...DEVIATION, { mgk: 360, abl: DEVIATION[0].abl }];
+  v.append(s('path', { d: `M${pts.map((d) => `${X(d.mgk).toFixed(1)} ${Y(d.abl).toFixed(1)}`).join('L')}`, fill: 'none', stroke: '#7a2e1f', 'stroke-width': 1.4 }));
+  for (const d of pts) v.append(s('circle', { cx: X(d.mgk), cy: Y(d.abl), r: 1.8, fill: '#7a2e1f' }));
+  v.append(s('text', { x: W - r, y: H - 4, 'font-size': 8, 'text-anchor': 'end' }, 'MgK →'), s('text', { x: l, y: t - 2, 'font-size': 8 }, 'Abl'));
+  return v;
 }
 
 /** Spickzettel fürs Beschicken: Kurs und Peilung als gleich gebaute Tabellen, dazu die Merkregeln – wie die Karte am Kartentisch */

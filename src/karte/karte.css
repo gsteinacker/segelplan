@@ -502,3 +502,5 @@ table.tk .tk-moon { text-align: center; }
 .radar .t-howto { margin: 4px 0 0; font-size: 11px; }
 
 .sz-title .sz-zurueck { margin-left: 8px; padding: 1px 8px; font-size: 11px; vertical-align: 1px; }
+
+.dev-book .dev-kurve { width: 100%; max-width: 420px; height: auto; display: block; margin: 10px 0 4px; border: 1px solid #1b1b1b; background: #fffdf6; font-family: inherit; }
