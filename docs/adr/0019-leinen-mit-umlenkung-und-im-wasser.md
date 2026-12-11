@@ -1,4 +1,4 @@
-# 0019 – Leinen mit Umlenkung, Leinen im Wasser und eine Leinenansicht im Hafenkino
+# 0019 – Leinen mit Umlenkung, Leinen im Wasser, Leinenarbeit direkt im Bild
 
 - Status: angenommen
 - Datum: 2026-12-11
@@ -29,10 +29,11 @@ und auf dem Smartphone ist neben Steuer und Leinenliste wenig Platz.
   (3 : 1 schwach, 5 : 1 gut – Faustregel). Die Muringleine nimmt die Crew an der Pier auf; losgeworfen sinkt sie
   einige Sekunden lang.
 - **Verholen:** Jemand an Land trägt eine belegte Leine zu einem anderen Festpunkt (`Mooring.shift`).
-- **Leinenansicht:** eine zweite Darstellung neben 3D (Kameraleiste „Leinen“, Taste 4): Draufsicht als SVG,
-  Norden oben, das Boot in der Mitte des freien Bereichs. Bedient wird direkt: Klampe antippen, dann einen
-  Festpunkt. Das 3D-Bild wird dabei nicht gerechnet (`Stage.hidden`). Dazu Kommandos an die Crew als Leiste
-  über dem Steuer („Vorleine über!“) – auf dem Smartphone seitlich wischbar.
+- **Leinenarbeit im 3D-Bild:** Klampe am Boot antippen (Trefferfläche für den Finger großzügiger, goldener
+  Ring), dann einen Festpunkt – die Crew bringt die Leine dorthin oder legt sie um. Ein Fenster an der Klampe
+  zeigt deren Leinen mit fest/los, dichtholen und fieren; „Von oben“ zoomt dabei heran. Kraftpfeile zeigen
+  auch den Zug jeder Leine und die Summe aller Kräfte. Dazu Kommandos an die Crew als Leiste über dem Steuer
+  („Vorleine über!“) – auf dem Smartphone seitlich wischbar.
 - **Lektionen** bekommen Fragen (`ask`), eine Prüfung ohne Anleitung mit verändertem Wind, eine
   Nachbesprechung mit Sternen und Haltepunkte in der Vorführung. Ein entgegenkommendes Boot fährt kinematisch
   (`traffic.ts`), ohne eigenes Physikmodell.
@@ -45,8 +46,10 @@ und auf dem Smartphone ist neben Steuer und Leinenliste wenig Platz.
 - Bucht als zwei unabhängige Leinen: Dann rutscht nichts um den Poller, und das Ablegen (ein Ende lösen,
   durchholen) ließe sich nicht abbilden.
 - Bucht ohne Reibung: physikalisch zu einfach, das Boot dreht mit dem Bug vom Kai weg (siehe oben).
-- Leinenansicht in three.js (orthografische Kamera von oben): Die Leinen wären auch dort schlecht zu treffen,
-  und auf schwachen Smartphones bliebe die 3D-Last. SVG wie im Kartentisch (ADR 0005) ist leicht und scharf.
+- Eine eigene Leinenansicht (Draufsicht als SVG neben 3D): war kurz umgesetzt und wurde wieder entfernt. Alles,
+  was sie konnte (Klampe antippen, Fenster, Kommandos, Leinenkräfte), geht auch im 3D-Bild; eine zweite
+  Darstellung hätte bei jeder Änderung am Hafen mitgepflegt werden müssen und das Boot aus dem 3D-Erlebnis
+  genommen.
 
 ## Konsequenzen
 

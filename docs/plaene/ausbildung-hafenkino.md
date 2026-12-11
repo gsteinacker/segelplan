@@ -122,7 +122,11 @@ Statt nur „fest/los“ je Leine: Kommandoleiste mit Standardkommandos, die die
 
 Zusätzlich zur 3D-Ansicht: eine **schematische, aber realistische Draufsicht** auf Boot und Steg, maßstäblich,
 bei der die Leinenarbeit im Mittelpunkt steht. Umschaltbar in der Kameraleiste („Leinen“) und mit Taste `4`
-(`L` dreht schon den Wind). Umgesetzt in `src/hafen/deckView.ts`.
+(`L` dreht schon den Wind).
+
+> **Entschieden (2026-12-11): wieder entfernt.** Nach dem Ausprobieren ist die eigene Ansicht überflüssig:
+> Klampe antippen, das Fenster an der Klampe, die Kommandos und die Leinenkräfte gibt es jetzt direkt im
+> 3D-Bild („Von oben“ zoomt dabei heran). Begründung in ADR 0019. Der Abschnitt bleibt als Entwurf stehen.
 
 Inhalt:
 
@@ -177,7 +181,7 @@ umgesetzt):
 |---|---|---|
 | 0 | ADR Leinenmodell; Mittelklampe in Physik und 3D | umgesetzt (ADR 0019) |
 | 1 | Leinenführung mit Umlenkung (Slip, Bucht mit Seilreibung), Selbsttests (Kräftedreieck, Slip-Kraft) | umgesetzt |
-| 2 | Leinenansicht (SVG) als Darstellungsvariante, inkl. Smartphone-Layout | umgesetzt |
+| 2 | Leinenarbeit im 3D-Bild (Klampe antippen, Festpunkt antippen, Fenster, Kommandos, Leinenkräfte), Smartphone | umgesetzt (statt eigener Leinenansicht) |
 | 3 | Leine im Wasser, Leine in der Schraube („Schraube klarieren“) | umgesetzt |
 | 4 | Lektionen Leinenarbeit: Mittelleine zuerst, Kräftedreieck, Slip-Ablegen, Verholen, Wenden am Dalben | umgesetzt |
 | 5 | Lektionen Planen: Liegeplatz wählen, Fender und Leinen klarmachen, Manöverplan, Reihenfolge (Strom) | umgesetzt |
@@ -207,4 +211,4 @@ Direktbedienung auf schmalem Viewport.
 - Reibung am Poller: modelliert (Eytelwein, halbe Umschlingung) – ohne sie funktioniert das Kräftedreieck nicht.
 - Lage der Mittelklampe: Faustregel mittschiffs für alle Boote.
 - „Leine in der Schraube“: überall, auch beim freien Fahren und in Aufgaben; „Schraube klarieren“ löst sie.
-- Leinenansicht: für alle Boote – der Umriss kommt aus den Manöverdaten (`outline`), die jedes Boot hat.
+- Leinenansicht: entfernt, die Bedienung liegt im 3D-Bild.

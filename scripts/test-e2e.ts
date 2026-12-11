@@ -711,7 +711,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
 
-  // Hafenkino: Leinenansicht (Klampe antippen, dann Poller – Leine wird umgelegt) auf Desktop und Smartphone,
+  // Hafenkino: im 3D-Bild Klampe antippen, dann Poller – die Leine wird umgelegt (Desktop und Smartphone),
   // Frage einer Lektion (falsche Antwort mit Begründung, richtige schaltet weiter)
   async hafenLeinen() {
     for (const [w, h] of [[1600, 1000], [390, 844]]) {
@@ -722,18 +722,18 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
       await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
-      await page.evaluate(() => { (document.querySelector('#intro button') as HTMLButtonElement)?.click(); const H = (window as any).__hafen; H.lesson('verholen'); H.setCam('leinen'); H.mooring.crewCommand(0); });
-      await sleep(800);
-      ok(await page.evaluate(() => !(document.querySelector('.deckview') as HTMLElement).hidden && document.querySelectorAll('.deckview svg polygon').length > 5), `${w}px: Leinenansicht zeigt Hafen und Boot`);
+      await page.evaluate(() => { (document.querySelector('#intro button') as HTMLButtonElement)?.click(); const H = (window as any).__hafen; H.lesson('verholen'); H.setCam('oben'); H.mooring.crewCommand(0); });
       await sleep(6000);
       const pos = await page.evaluate(() => {
         const H = (window as any).__hafen, m = H.mooring, l = m.lines['vor-bb'];
         const target = m.h.points.filter((q: any) => q.kind === 'poller').reduce((a: any, q: any) => (Math.abs(q.x - (l.att.ax + 4)) < Math.abs(a.x - (l.att.ax + 4)) ? q : a));
-        return { cleat: H.deckView.toScreen(...m.toWorld(...m.cleat(l))), poller: H.deckView.toScreen(target.x, target.y), tx: target.x };
+        return { cleat: H.cleatScreen('vor-bb'), poller: H.screenOf(target.x, target.y, target.z), tx: target.x };
       });
       const tap = (q: [number, number]) => (mobile ? page.touchscreen.tap(q[0], q[1]) : page.mouse.click(q[0], q[1]));
       await tap(pos.cleat);
-      await sleep(300);
+      await sleep(1500);
+      // nach der Wahl der Klampe zoomt die Kamera „von oben“ heran – Poller neu bestimmen
+      pos.poller = await page.evaluate((tx) => { const H = (window as any).__hafen; const t = H.mooring.h.points.find((q: any) => q.kind === 'poller' && q.x === tx); return H.screenOf(t.x, t.y, t.z); }, pos.tx);
       ok(await page.evaluate(() => !(document.querySelector('.deckpop') as HTMLElement).hidden && (document.querySelector('.deckpop') as HTMLElement).innerText.includes('Vorleine Bb')), `${w}px: Klampe antippen zeigt die Vorleine`);
       await tap(pos.poller);
       let moved = false;

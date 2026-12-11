@@ -99,7 +99,7 @@ export class HarborView {
     }
     // Poller auf dem Kai
     const bollardMat = new THREE.MeshStandardMaterial({ color: '#2a2d33', metalness: 0.4, roughness: 0.5 });
-    // genau dort, wo die Crew belegt (auch in der Leinenansicht)
+    // genau dort, wo die Crew belegt
     for (const pt of h.points) {
       if (pt.kind !== 'poller') continue;
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);

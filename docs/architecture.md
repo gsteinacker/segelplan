@@ -82,8 +82,8 @@ mit den Kennmanövern (`physics/trials.ts`).
 Leinen (ADR 0019): Eine Leine kann um den Festpunkt zurück an Bord laufen (Slip, Bucht), jeder Schenkel mit
 eigener Länge und Seilreibung am Poller. Losgeworfene Leinen treiben im Wasser, bis die Crew sie einholt, und
 können sich in die Schraube wickeln. Anker, Muring und Verholen (`Mooring.shift`) stecken ebenfalls in
-`hafen/crew.ts`. Gegenverkehr fährt kinematisch (`hafen/traffic.ts`). Neben 3D gibt es die Leinenansicht
-(`hafen/deckView.ts`, SVG von oben); solange sie offen ist, rechnet die Szene kein Bild (`Stage.hidden`).
+`hafen/crew.ts`. Gegenverkehr fährt kinematisch (`hafen/traffic.ts`). Leinen bedient man auch direkt im
+3D-Bild: Klampe antippen (Projektion der Deck-Klampen auf den Bildschirm), dann den Festpunkt.
 `scripts/hafen-lektionen.ts` fährt jede Lektion in Node mit ihrer Vorführung (Selbsttest `scripts/test-hafen.ts`).
 
 ### Kartentisch
