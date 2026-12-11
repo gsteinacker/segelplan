@@ -315,9 +315,11 @@ Noch offen:
 5. Nummer der Stromraute in INT 1 (H 46?) am BSH-Original prüfen.
 6. DWD: vollständige Liste der Seegebiete mit Gebietskarte.
 
-## Überarbeitung: Ansteuerung nach Sicht (bisher „Pilotage“)
+## Überarbeitung: Ansteuerung nach Sicht (bisher „Pilotage“) – umgesetzt
 
-Stand 2026-12-11, Konzept – noch nicht umgesetzt. Anlass: Der Begriff ist in Deutschland kaum bekannt, der Dialog
+Stand 2026-12-11, umgesetzt (ADR 0016). Abweichung: Die Beispiele laufen Søby → Ærøskøbing und Accumer Ee →
+Langeoog (dort findet der Planer sicher einen gültigen Plan); das schwerere Watt-Szenario ist Neßmersiel → Norddeich.
+Ursprüngliches Konzept: Anlass: Der Begriff ist in Deutschland kaum bekannt, der Dialog
 ist überladen, die Marken in der Auswahlliste sind in der Karte oft nicht benannt, und die Aufgabe ist ohne
 Vorwissen nicht zu verstehen.
 
