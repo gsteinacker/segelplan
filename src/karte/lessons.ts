@@ -1,13 +1,14 @@
 // Lektionen zur Kursbeschickung: Erklärung, Beispiel, Übungsaufgaben mit Prüfung je Feld (mit Diagnose typischer
 // Fehler und Folgefehlern) und – wo es passt – einer Probefahrt, die den eingegebenen Steuerkurs wirklich fährt.
 
-import { fmtLat, fmtLon, rhumb, s, type ChartData, type ChartMeta, type DepthGrid, type Mark, type Projection } from './chart';
+import { DepthGrid, fmtLat, fmtLon, lightLabel, rhumb, s, type ChartData, type ChartMeta, type Mark, type Projection } from './chart';
 import { spriteSvg } from './tools';
 import { flowAxis, whereIs } from './revier';
-import { revier } from './reviere';
+import { karte, revier } from './reviere';
 import { tidesOfDay } from './gezeitenbuch';
 import { heightDiffs, NEAP, STATIONS, streamField } from '../physics/tide';
 import { el } from '../ui/controls';
+import { geoSicht } from './lights';
 import {
   ablAt, ablSet, adiff, bwFor, DEVIATION, fmtCourse, fmtEW, fmtNm, fmtSigned, fmtTime, mgkFromMwk, mwFor, norm,
   parseCourse, parseNm, parseSigned, parseTime, variationIn, windName, windSide,
@@ -21,8 +22,11 @@ type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
   | 'MgP' | 'mwP' | 'rwP' | 'rwP1' | 'rwP2' | 'rwP3' | 'pos' | 'Abl1' | 'Abl2' | 'Abl3' | 'Abl4'
   | 'wt' | 'uk' | 'mk' | 'sl' | 'dw' | 'StR' | 'StG'
-  | 'HWZ' | 'HWH' | 'NWZ' | 'NWH' | 'GH' | 'BH' | 'TZ';
-type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos' | 'm' | 'clock';
+  | 'HWZ' | 'HWH' | 'NWZ' | 'NWH' | 'GH' | 'BH' | 'TZ'
+  | 'VR' | 'VB' | 'FH' | 'NT' | 'KA' | 'SW' | 'ART' | 'SEITE' | 'KEN' | 'GPS' | 'LS'
+  | 'TB' | 'KT' | 'LINIE' | 'AG' | 'TS' | 'SD' | 'TA' | 'KL' | 'LH'
+  | 'CPA' | 'TCPA' | 'GK' | 'GF';
+type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos' | 'm' | 'clock' | 'choice';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
   MgK: { short: 'MgK', long: 'Magnetkompasskurs (Steuerkurs)', kind: 'course', ph: '000' },
   Abl: { short: 'Abl', long: 'Ablenkung', kind: 'signed', ph: '±0' },
@@ -61,6 +65,30 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   GH: { short: 'H', long: 'Höhe der Gezeit über SKN', kind: 'm', ph: '0,0' },
   BH: { short: 'H min', long: 'benötigte Höhe der Gezeit', kind: 'm', ph: '0,0' },
   TZ: { short: 'ab', long: 'frühestens ab (Bordzeit)', kind: 'clock', ph: 'hh:mm' },
+  VR: { short: 'Vers.', long: 'Besteckversetzung: Richtung', kind: 'course', ph: '000' },
+  VB: { short: 'Betrag', long: 'Besteckversetzung: Betrag', kind: 'nm', ph: '0,0' },
+  FH: { short: 'Höhe', long: 'Feuerhöhe', kind: 'm', ph: '0' },
+  NT: { short: 'Trw.', long: 'Nenntragweite', kind: 'nm', ph: '0' },
+  KA: { short: 'geogr.', long: 'geografische Sichtweite (Kimmabstand)', kind: 'nm', ph: '0,0' },
+  SW: { short: 'Sicht', long: 'ab welchem Abstand das Feuer zu sehen ist', kind: 'nm', ph: '0,0' },
+  ART: { short: 'Art', long: 'Art des Zeichens', kind: 'choice', ph: '' },
+  SEITE: { short: 'passieren', long: 'wie du es passierst', kind: 'choice', ph: '' },
+  KEN: { short: 'Kennung', long: 'Kennung', kind: 'choice', ph: '' },
+  GPS: { short: 'GPS', long: 'Passt die GPS-Position?', kind: 'choice', ph: '' },
+  LS: { short: 'Sektor', long: 'Wo bist du – und wohin?', kind: 'choice', ph: '' },
+  TB: { short: 'bis', long: 'spätestens bis (Bordzeit)', kind: 'clock', ph: 'hh:mm' },
+  KT: { short: 'KT', long: 'Kartentiefe der Lotung', kind: 'm', ph: '0,0' },
+  LINIE: { short: 'Linie', long: 'Tiefenlinie, an der du stehst', kind: 'choice', ph: '' },
+  AG: { short: 'Alter', long: 'Alter der Gezeit', kind: 'choice', ph: '' },
+  TS: { short: 'Stieg', long: 'Tidenstieg (NW → HW)', kind: 'm', ph: '0,0' },
+  SD: { short: 'Dauer', long: 'Steigdauer (NW → HW)', kind: 'time', ph: 'h:mm' },
+  TA: { short: 'auf', long: 'Boot sitzt auf (Bordzeit)', kind: 'clock', ph: 'hh:mm' },
+  KL: { short: 'Kette', long: 'Kettenlänge mindestens', kind: 'm', ph: '0' },
+  LH: { short: 'Luft', long: 'Luft zwischen Mast und Brücke', kind: 'm', ph: '0,0' },
+  CPA: { short: 'CPA', long: 'nächster Passierabstand (CPA)', kind: 'nm', ph: '0,0' },
+  TCPA: { short: 'TCPA', long: 'Zeitpunkt des CPA (Bordzeit)', kind: 'clock', ph: 'hh:mm' },
+  GK: { short: 'KüG Ziel', long: 'Kurs des anderen Fahrzeugs', kind: 'course', ph: '000' },
+  GF: { short: 'FüG Ziel', long: 'Fahrt des anderen Fahrzeugs', kind: 'kn', ph: '0,0' },
 };
 const RUNS: Key[] = ['Abl1', 'Abl2', 'Abl3', 'Abl4'];
 /** Ortssymbole der Kartenarbeit: beobachteter Ort (Kreis mit Punkt), Koppelort (Strich quer zur Kurslinie), gegisster Ort (Dreieck) */
@@ -121,6 +149,10 @@ interface Task {
   sol?: { lines: { a: V; b: V; colour: string; label?: string; dash?: boolean; arrow?: boolean; heads?: number }[]; marks?: { p: V; label: string; sym?: Sym; along?: V; off?: V }[] };
   /** eigene Prüfung und Erklärung je Feld (Gezeitenaufgaben) */
   custom?: Partial<Record<Key, { check: (v: number) => Res; explain: string }>>;
+  /** Auswahlfelder: Antworten (Index ist der Wert) */
+  choices?: Partial<Record<Key, string[]>>;
+  /** hervorgehobenes Zeichen in der Karte (Kartenmillimeter) */
+  mark?: V;
 }
 interface Lesson {
   id: string; title: string;
@@ -142,6 +174,8 @@ interface Lesson {
   make(c: Ctx): Task;
   /** nur im Gezeitenrevier (tide) bzw. nur ohne Gezeiten (ostsee) */
   only?: 'tide' | 'ostsee';
+  /** nur, wenn die Karte das hergibt (z. B. ein Verkehrstrennungsgebiet) */
+  needs?: (d: ChartData) => boolean;
 }
 interface Ctx {
   meta: ChartMeta; year: number; date: string; route(): Route; fix(n: number): Fix;
@@ -161,6 +195,12 @@ interface Ctx {
   water(d: number): { lon: number; lat: number; p: V };
   /** Kartenposition (mm) zu Länge und Breite */
   at(lon: number, lat: number): V;
+  /** Kartendaten des Reviers */
+  data: ChartData;
+  /** Kartentiefe (m) an einem Kartenpunkt */
+  depthAt(p: V): number;
+  /** Länge und Breite eines Kartenpunkts */
+  ll(p: V): { lon: number; lat: number };
   /** Richtfeuerpaar mit freiem Wasser in der Linie */
   deck(): { front: { p: V; name: string }; rear: { p: V; name: string }; brg: number; sea: V };
 }
@@ -672,6 +712,8 @@ const ALL_LESSONS: Lesson[] = [
   },
   {
     id: 'deckpeilung', title: 'Ablenkung bestimmen mit Deckpeilung',
+    // nur mit Richtfeuerpaar in der Karte (im Ostfriesischen Watt keins)
+    needs: (d) => leadingPairs(d).length > 0,
     intro: [
       'Die Ablenkung ist bei jedem Kompass anders und ändert sich, wenn an Bord etwas Eisernes umgeräumt wird. Darum bestimmt man sie selbst – am einfachsten mit einer Deckpeilung: zwei Objekte aus der Karte, die von See aus genau hintereinander stehen, etwa ein Richtfeuerpaar (Unterfeuer vorn, Oberfeuer dahinter).',
       'Die rechtweisende Richtung dieser Linie nimmst du aus der Karte: Kursdreieck durch beide Objekte legen und die Richtung ablesen, in der du sie von See aus siehst. Mit der Missweisung wird daraus die mwP.',
@@ -730,6 +772,294 @@ const ALL_LESSONS: Lesson[] = [
     },
   },
 ];
+
+// ── Zeichen, Feuer und Ortsbestimmung (Stoff von SBF und SKS) ───────────
+const ART = ['Lateralzeichen Backbord', 'Lateralzeichen Steuerbord', 'Kardinalzeichen Nord', 'Kardinalzeichen Ost', 'Kardinalzeichen Süd', 'Kardinalzeichen West', 'Einzelgefahrenzeichen', 'Zeichen für sicheres Wasser', 'Sonderzeichen'];
+const SEITE = ['einlaufend an Backbord lassen', 'einlaufend an Steuerbord lassen', 'nördlich davon passieren', 'östlich davon passieren', 'südlich davon passieren', 'westlich davon passieren', 'mit Abstand umfahren – die Gefahr liegt beim Zeichen', 'frei passieren – rundum befahrbares Wasser, oft Ansteuerung oder Mitte des Fahrwassers', 'kein Fahrwasserzeichen – Bedeutung in Karte oder Seehandbuch nachsehen'];
+/** Art (Index in ART) eines Zeichens nach IALA A; null: nicht eindeutig */
+function artOf(m: Mark): number | null {
+  if (m.type.endsWith('_lateral')) return m.cat === 'port' ? 0 : m.cat === 'starboard' ? 1 : null;
+  if (m.type.endsWith('_cardinal')) return ({ north: 2, east: 3, south: 4, west: 5 } as Record<string, number>)[m.cat ?? ''] ?? null;
+  if (m.type.endsWith('_isolated_danger')) return 6;
+  if (m.type.endsWith('_safe_water')) return 7;
+  if (m.type.endsWith('_special_purpose') && m.cat !== 'leading') return 8;
+  return null;
+}
+const ART_TEXT = [
+  'rot, Toppzeichen Zylinder; Feuer rot – einlaufend (von See kommend) an Backbord lassen',
+  'grün, Toppzeichen Kegel Spitze oben; Feuer grün – einlaufend an Steuerbord lassen',
+  'schwarz über gelb, zwei Kegel Spitzen oben – das befahrbare Wasser liegt nördlich',
+  'schwarz-gelb-schwarz, Kegel Grund an Grund – das befahrbare Wasser liegt östlich',
+  'gelb über schwarz, zwei Kegel Spitzen unten – das befahrbare Wasser liegt südlich',
+  'gelb-schwarz-gelb, Kegel Spitze an Spitze – das befahrbare Wasser liegt westlich',
+  'schwarz-rot-schwarz, zwei Bälle; Feuer Fl(2) weiß – kleine Gefahr mit befahrbarem Wasser rundum',
+  'rot-weiß senkrecht gestreift, Ball; Feuer Iso, Oc, LFl 10s oder Mo(A) weiß – Ansteuerung oder Fahrwassermitte',
+  'gelb, Toppzeichen liegendes Kreuz; Feuer gelb – Sperrgebiet, Kabel, Messtonne u. Ä.',
+];
+/** Sektor eines Feuers, in dem eine Peilung (von See zum Feuer) liegt */
+function sectorAt(m: Mark, brg: number) {
+  return (m.light?.sectors ?? []).find((x) => {
+    if (x.start === undefined || x.end === undefined) return false;
+    const a = norm(x.start), b = norm(x.end), v = norm(brg);
+    return a <= b ? v >= a && v < b : v >= a || v < b;
+  });
+}
+/** Leitfeuer: Feuer mit schmalem weißem Sektor zwischen einem roten und einem grünen */
+function leitfeuer(d: ChartData): { m: Mark; w: { start: number; end: number } }[] {
+  const out: { m: Mark; w: { start: number; end: number } }[] = [];
+  for (const m of d.marks) for (const x of m.light?.sectors ?? []) {
+    if (x.colour !== 'white' || x.start === undefined || x.end === undefined) continue;
+    const w = norm(x.end - x.start);
+    if (w <= 0 || w > 8) continue;
+    const lo = sectorAt(m, x.start - 0.5), hi = sectorAt(m, x.end + 0.5);
+    if (lo && hi && lo.colour !== 'white' && hi.colour !== 'white' && lo.colour !== hi.colour) out.push({ m, w: { start: x.start, end: x.end } });
+  }
+  return out;
+}
+/** Richtfeuerpaare (Unter- und Oberfeuer), deren Linie seewärts über tiefes Wasser führt */
+let pairCache: { d: ChartData; pairs: { f: Mark; r: Mark; brg: number }[] } | null = null;
+function leadingPairs(d: ChartData): { f: Mark; r: Mark; brg: number }[] {
+  if (pairCache?.d === d) return pairCache.pairs;
+  const D = new DepthGrid(d.depth), ms = d.marks.filter((m) => m.light && m.name);
+  const nmTo = (a: Mark, b: Mark) => { const dy = (b.lat - a.lat) * 60, dx = (b.lon - a.lon) * 60 * Math.cos((a.lat * Math.PI) / 180); return { nm: Math.hypot(dx, dy), brg: norm((Math.atan2(dx, dy) * 180) / Math.PI) }; };
+  const at = (m: Mark, brg: number, nm: number) => { const la = m.lat + (Math.cos((brg * Math.PI) / 180) * nm) / 60; return { lat: la, lon: m.lon + (Math.sin((brg * Math.PI) / 180) * nm) / 60 / Math.cos((la * Math.PI) / 180) }; };
+  const pairs = ms.filter((m) => /forfyr/i.test(m.name!) || m.light!.category === 'front')
+    .flatMap((f) => ms.filter((r) => r !== f && (/bagfyr/i.test(r.name!) || r.light!.category === 'rear')).map((r) => ({ f, r, ...nmTo(f, r) })))
+    .filter((x) => x.nm > 0.05 && x.nm < 0.5)
+    .filter((x) => [0.6, 1, 1.4].every((nm) => { const q = at(x.f, norm(x.brg + 180), nm); return D.at(q.lon, q.lat) >= 3; }))
+    .map(({ f, r, brg }) => ({ f, r, brg }));
+  pairCache = { d, pairs };
+  return pairs;
+}
+const lanes = (d: ChartData) => (d.tss ?? []).filter((t) => t.type === 'lane' && t.orient !== undefined);
+
+const ZEICHEN_ORT: Lesson[] = [
+  {
+    id: 'besteck', title: 'Besteckversetzung',
+    intro: [
+      'Koppelort und beobachteter Ort liegen fast nie aufeinander. Der Unterschied heißt Besteckversetzung: Richtung und Betrag vom Koppelort zum beobachteten Ort.',
+      'Sie zeigt, wie gut Kurs und Logge waren – und ob Wind oder Strom stärker wirkten als gedacht. Wer sie notiert, kann den nächsten Koppelort besser einschätzen.',
+      'Abnehmen: Kursdreieck an die Linie vom Koppelort zum beobachteten Ort legen – Richtung immer vom Koppelort aus. Den Abstand mit dem Zirkel an der Breitenskala messen.',
+    ],
+    rule: 'Besteckversetzung = Richtung und Abstand vom Koppelort zum beobachteten Ort',
+    example: 'Beispiel: Der beobachtete Ort liegt 0,8 sm in 135° vom Koppelort → Besteckversetzung 135°, 0,8 sm.',
+    rows: ['VR', 'VB'], dir: 'down', order: ['VR', 'VB'],
+    make(c) {
+      const r = c.route(), k = Math.round(r.course) % 360, d = r1(Math.min(r.nm * 0.8, rnd(2, 5)));
+      const ko = add(r.a, c.vec(k, d, r.a));
+      for (;;) {
+        const vr = rint(0, 71) * 5, vb = r1(rnd(0.4, 1.5)), ob = add(ko, c.vec(vr, vb, ko));
+        if (c.depthAt(ob) < 2) continue;
+        const t = someTime();
+        return {
+          a: ko, b: ob,
+          text: [`Um ${t} Uhr hast du den Koppelort A gezeichnet, ${c.where(ko)}. Eine Kreuzpeilung zur selben Zeit ergibt den beobachteten Ort B.`, 'Wie groß ist die Besteckversetzung – Richtung und Betrag?'],
+          given: {}, truth: { VR: vr, VB: vb },
+          custom: {
+            VR: { check: (v) => { const x = Math.abs(adiff(v, vr)); return x <= 3 ? { state: 'ok' } : Math.abs(x - 180) <= 4 ? { state: 'wrong', msg: 'Gegenrichtung – die Versetzung zeigt vom Koppelort (A) zum beobachteten Ort (B).' } : { state: 'wrong', msg: `${Math.round(x)}° daneben – Kursdreieck an die Linie A–B, Richtung von A nach B ablesen.` }; }, explain: `Richtung von A (Koppelort) nach B (beobachteter Ort): ${fmtCourse(vr)}` },
+            VB: { check: (v) => near1(v, vb, 0.1) ? { state: 'ok' } : { state: 'wrong', msg: 'Abstand A–B mit dem Zirkel an der Breitenskala abgreifen (1′ = 1 sm).' }, explain: `Abstand A–B: ${fmtNm(vb)}` },
+          },
+          sol: { lines: [{ a: ko, b: ob, colour: '#1d4f86', arrow: true, label: `${fmtCourse(vr)} · ${fmtNm(vb)}` }], marks: [{ p: ko, label: 'KO', sym: 'ko' }, { p: ob, label: 'Ort', sym: 'ob' }] },
+        };
+      }
+    },
+  },
+  {
+    id: 'gps', title: 'GPS-Position prüfen',
+    intro: [
+      'Das GPS ist meist genau – aber nicht immer: falsches Kartendatum, Störung, Abschattung oder ein Tippfehler beim Übertragen. Darum trägt man die GPS-Position in die Karte ein und prüft sie mit einer zweiten, unabhängigen Angabe.',
+      'Einfach und immer zur Hand ist das Echolot: Die gelotete Wassertiefe muss zur Kartentiefe am eingetragenen Ort passen (plus Wasserstand bzw. Höhe der Gezeit). Passt sie gar nicht, stimmt der Ort nicht – dann mit Peilungen nachprüfen.',
+      'Eintragen: Breite an der Seitenskala, Länge an der oberen oder unteren Skala abgreifen; mit dem Kursdreieck parallel zu Breitenkreis und Meridian ziehen, wo sie sich treffen, ist der Ort.',
+    ],
+    rule: 'GPS-Ort eintragen;  Echolot ≈ Kartentiefe + Wasserstand?',
+    rows: ['pos', 'GPS'], dir: 'down', order: ['pos', 'GPS'],
+    posHint: 'Breite an der Seitenskala, Länge an der oberen oder unteren Skala abgreifen',
+    posExplain: 'Breite und Länge aus der GPS-Anzeige an den Randskalen eingetragen',
+    make(c) {
+      for (;;) {
+        const w = c.water(4), kt = c.depthAt(w.p);
+        const tide = revier.gezeiten ? r1(rnd(0.5, 3)) : 0;
+        const falsch = Math.random() < 0.5;
+        const echo = falsch ? r1(kt + tide + pick([-1, 1]) * rnd(Math.max(4, kt * 0.5), Math.max(6, kt))) : r1(kt + tide + rnd(-0.4, 0.4));
+        if (echo < 1.5) continue;
+        const ll = c.ll(w.p);
+        return {
+          fix: w.p, sym: 'ob',
+          text: [`Das GPS zeigt ${fmtLat(ll.lat)}, ${fmtLon(ll.lon)}. Das Echolot zeigt ${fmtM(echo)} Wassertiefe${tide ? `, die Höhe der Gezeit beträgt gerade ${fmtM(tide)}` : ''}.`, 'Trag den GPS-Ort in die Karte ein. Passt er zum Echolot?'],
+          given: {}, truth: { GPS: falsch ? 1 : 0 },
+          choices: { GPS: ['passt – Tiefe stimmt mit der Karte überein', 'passt nicht – Ort mit Peilungen prüfen'] },
+          custom: {
+            GPS: { check: (v) => v === (falsch ? 1 : 0) ? { state: 'ok' } : { state: 'wrong', msg: `Kartentiefe am Ort nachsehen (Lotungen ringsum): etwa ${fmtM(r1(kt))}${tide ? ` + ${fmtM(tide)} Gezeit` : ''} = ${fmtM(r1(kt + tide))} – das Echolot zeigt ${fmtM(echo)}.` },
+              explain: `Kartentiefe am Ort etwa ${fmtM(r1(kt))}${tide ? ` + ${fmtM(tide)} Gezeit` : ''} = ${fmtM(r1(kt + tide))}; Echolot ${fmtM(echo)} → ${falsch ? 'passt nicht' : 'passt'}` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'peil-abstand', title: 'Peilung und Abstand',
+    intro: [
+      'Ein Objekt reicht für einen Ort, wenn du außer der Peilung auch den Abstand kennst – vom Radar, aus einem Höhenwinkel oder weil ein Feuer gerade über die Kimm kommt.',
+      'Die Peilung wird beschickt wie immer (Handpeilkompass: rwP = mwP + Mw) und durch das Objekt gezeichnet. Auf dieser Standlinie trägst du vom Objekt aus den Abstand ab – zum Boot hin, also in Gegenrichtung der Peilung.',
+    ],
+    rule: 'rwP = mwP + Mw;  Ort = vom Objekt aus Abstand in Richtung rwP ± 180°',
+    rows: ['mwP', 'Mw', 'rwP', 'pos'], dir: 'up', order: ['Mw', 'rwP', 'pos'],
+    posHint: 'Standlinie durch das Objekt zeichnen und den Abstand vom Objekt aus zum Boot hin abtragen',
+    posExplain: 'auf der Standlinie den Abstand vom Objekt zum Boot hin abgetragen',
+    make(c) {
+      const f = c.fix(1), o = f.objs[0], rwP = Math.round(o.brg) % 360, Mw = mwFor(c.meta, c.year), mwP = norm(rwP - Mw);
+      const d = r1(Math.hypot(...c.vec(0, 1, o.p)) ? Math.hypot(f.ship[0] - o.p[0], f.ship[1] - o.p[1]) / Math.hypot(...c.vec(0, 1, o.p)) : 1);
+      const fix = add(o.p, c.vec(norm(rwP + 180), d, o.p));
+      return {
+        objs: [{ p: o.p, name: o.name, read: mwP, hand: true }], fix, sym: 'ob',
+        text: [`Du segelst ${c.where(f.ship)}. Mit dem Handpeilkompass peilst du P1 – ${o.name} – in ${fmtCourse(mwP)}. Das Radar zeigt es in ${fmtNm(d)} Abstand.`, 'Wo stehst du?'],
+        given: { mwP }, truth: { Mw, rwP },
+        alt: [{ p: add(o.p, c.vec(rwP, d, o.p)), msg: 'Abstand in Peilrichtung abgetragen – das Boot liegt auf der anderen Seite: vom Objekt aus in Richtung rwP ± 180°.' }],
+      };
+    },
+  },
+  {
+    id: 'zeichen', title: 'Schifffahrtszeichen bestimmen',
+    intro: [
+      'In der Prüfung und an Bord: Was ist das für ein Zeichen, und wie passiere ich es? Die Antwort steht in der Karte (Form, Farbe, Toppzeichen, Kennung) und in Karte 1 (INT 1) – für Leuchtfeuer zusätzlich im Leuchtfeuerverzeichnis (Feuerhöhe, Tragweite).',
+      'Lateralzeichen (Region A): rot an Backbord, grün an Steuerbord – von See kommend, in Richtung der Betonnung. Kardinalzeichen nennen die Himmelsrichtung, in der das befahrbare Wasser liegt: Die Spitzen der Toppzeichen zeigen auf Schwarz.',
+      'Einzelgefahrenzeichen (schwarz-rot, zwei Bälle) stehen auf einer kleinen Gefahr – Abstand halten. Rot-weiße Zeichen für sicheres Wasser stehen in der Ansteuerung oder Fahrwassermitte. Gelbe Sonderzeichen sind keine Fahrwasserzeichen.',
+    ],
+    rule: 'Form, Farbe, Toppzeichen, Kennung aus der Karte; Bedeutung aus Karte 1',
+    rows: ['ART', 'SEITE'], dir: 'down', order: ['ART', 'SEITE'],
+    make(c) {
+      const ms = c.data.marks.filter((m) => artOf(m) !== null);
+      const want = pick([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      const pool = ms.filter((m) => artOf(m) === want);
+      const m = pick(pool.length ? pool : ms), art = artOf(m)!, seite = art;
+      const p = c.at(m.lon, m.lat);
+      return {
+        a: p,
+        text: [`Das Zeichen bei A (${fmtLat(m.lat)}, ${fmtLon(m.lon)})${m.name ? ` – „${m.name}“` : ''}: Was ist es, und wie passierst du es? Hineinzoomen, ein Klick aufs Zeichen schlägt Karte 1 auf.`],
+        given: {}, truth: { ART: art, SEITE: seite },
+        choices: { ART, SEITE },
+        custom: {
+          ART: { check: (v) => v === art ? { state: 'ok' } : { state: 'wrong', msg: 'Form, Farbe und Toppzeichen in der Karte ansehen und in Karte 1 nachschlagen.' }, explain: `${ART[art]}: ${ART_TEXT[art]}` },
+          SEITE: { check: (v) => v === seite ? { state: 'ok' } : { state: 'wrong', msg: art >= 2 && art <= 5 ? 'Kardinalzeichen: das befahrbare Wasser liegt in der Himmelsrichtung, die das Zeichen nennt.' : 'Die Bedeutung folgt aus der Art des Zeichens.' }, explain: SEITE[seite] },
+        },
+      };
+    },
+  },
+  {
+    id: 'feuer', title: 'Leuchtfeuer beschreiben',
+    intro: [
+      'Ein Leuchtfeuer beschreibt man mit Kennung (Art, Gruppe, Farbe, Wiederkehr), Feuerhöhe und Nenntragweite. Kennung und Farbe stehen an der Karte, die genauen Werte im Leuchtfeuerverzeichnis.',
+      'Feuerhöhe: Höhe des Feuers über dem Wasserstand des Kartenbezugs (in der Regel mittleres Hochwasser bzw. Mittelwasser) in Metern. Nenntragweite: wie weit das Feuer bei klarer Sicht (10 sm meteorologische Sicht) zu sehen ist, in sm.',
+      'Im Verzeichnis findest du das Feuer über die Lage (Breite, Länge) oder den Namen; ein Klick auf das Feuer in der Karte schlägt es auf.',
+    ],
+    rule: 'Kennung aus der Karte;  Feuerhöhe und Nenntragweite aus dem Leuchtfeuerverzeichnis',
+    rows: ['KEN', 'FH', 'NT'], dir: 'down', order: ['KEN', 'FH', 'NT'],
+    make(c) {
+      const ls = c.data.marks.filter((m) => m.light?.height && m.light.range && !m.type.startsWith('buoy') && !(m.light.sectors ?? []).some((x) => x.range && x.range !== m.light!.range));
+      const m = pick(ls), l = m.light!, ken = lightLabel(l, false), fh = Math.round(l.height!), nt = l.range!;
+      const others = shuffle([...new Set(ls.map((x) => lightLabel(x.light!, false)).filter((k) => k !== ken))]).slice(0, 3);
+      const opts = shuffle([ken, ...others]), truthK = opts.indexOf(ken);
+      return {
+        a: c.at(m.lon, m.lat),
+        text: [`Das Feuer bei A (${fmtLat(m.lat)}, ${fmtLon(m.lon)})${m.name ? ` – ${m.name}` : ''}.`, 'Welche Kennung hat es, wie hoch steht es und wie weit trägt es? Leuchtfeuerverzeichnis im Bücherschapp.'],
+        given: {}, truth: { KEN: truthK, FH: fh, NT: nt },
+        choices: { KEN: opts },
+        custom: {
+          KEN: { check: (v) => v === truthK ? { state: 'ok' } : { state: 'wrong', msg: 'Die Kennung steht an der Karte neben dem Feuer und im Verzeichnis.' }, explain: `${ken} – ${lightLabel(l)}` },
+          FH: { check: (v) => near1(v, fh, 0.5) ? { state: 'ok' } : near1(v, nt, 0.5) ? { state: 'wrong', msg: 'Das ist die Tragweite (sm) – gefragt ist die Höhe in m.' } : { state: 'wrong', msg: 'Spalte „Höhe m“ im Leuchtfeuerverzeichnis.' }, explain: `${fh} m (Leuchtfeuerverzeichnis)` },
+          NT: { check: (v) => near1(v, nt, 0.2) ? { state: 'ok' } : near1(v, fh, 0.5) ? { state: 'wrong', msg: 'Das ist die Feuerhöhe (m) – gefragt ist die Tragweite in sm.' } : { state: 'wrong', msg: 'Spalte „Trw. sm“ im Leuchtfeuerverzeichnis.' }, explain: `${kn(nt)} sm (Leuchtfeuerverzeichnis)` },
+        },
+      };
+    },
+  },
+  {
+    id: 'kimm', title: 'Kimmabstand: Wann taucht das Feuer auf?',
+    intro: [
+      'Die Erde ist rund: Ein Feuer taucht erst über der Kimm auf, wenn du nah genug bist. Wie nah, hängt von der Feuerhöhe und deiner Augeshöhe ab – die geografische Sichtweite. Das Leuchtfeuerverzeichnis hat dafür eine Tabelle.',
+      'Ob du es dann auch siehst, entscheidet die Lichtstärke: Mehr als die Tragweite geht nicht. Zu sehen ist das Feuer also ab dem kleineren der beiden Werte.',
+      'Taucht ein Feuer genau an der Kimm auf („in der Kimm“), kennst du damit deinen Abstand – zusammen mit einer Peilung ein Ort.',
+    ],
+    rule: 'geografische Sichtweite ≈ 2,075 · (√Feuerhöhe + √Augeshöhe);  sichtbar ab min(geografisch, Tragweite)',
+    example: 'Beispiel: Feuerhöhe 40 m, Augeshöhe 2,5 m → 13,1 + 3,3 = 16,4 sm; Tragweite 12 sm → zu sehen ab 12 sm.',
+    rows: ['FH', 'KA', 'SW'], dir: 'down', order: ['FH', 'KA', 'SW'],
+    make(c) {
+      const ls = c.data.marks.filter((m) => m.light?.height && m.light.range && m.light.height >= 8 && !m.type.startsWith('buoy') && !(m.light.sectors ?? []).some((x) => x.range && x.range !== m.light!.range));
+      const m = pick(ls), l = m.light!, fh = Math.round(l.height!), A = pick([2, 2.5, 3]), ka = geoSicht(fh, A), sw = Math.min(ka, l.range!);
+      return {
+        a: c.at(m.lon, m.lat),
+        text: [`Nachts hältst du Ausschau nach dem Feuer bei A${m.name ? ` (${m.name})` : ''}. Deine Augeshöhe ist ${kn(A)} m.`, 'Wie hoch steht das Feuer, ab welchem Abstand kommt es über die Kimm – und ab welchem Abstand siehst du es wirklich?'],
+        given: {}, truth: { FH: fh, KA: ka, SW: sw },
+        custom: {
+          FH: { check: (v) => near1(v, fh, 0.5) ? { state: 'ok' } : { state: 'wrong', msg: 'Spalte „Höhe m“ im Leuchtfeuerverzeichnis.' }, explain: `${fh} m (Leuchtfeuerverzeichnis)` },
+          KA: { check: (v) => near1(v, ka, 0.4) ? { state: 'ok' } : near1(v, r1(2.075 * Math.sqrt(fh)), 0.3) ? { state: 'wrong', msg: 'Nur der Kimmabstand des Feuers – deine Augeshöhe kommt dazu.' } : { state: 'wrong', msg: 'Tabelle „Geografische Sichtweite“ im Leuchtfeuerverzeichnis: Zeile Feuerhöhe, Spalte Augeshöhe (dazwischen schätzen).' }, explain: `2,075 · (√${fh} + √${kn(A)}) = ${kn(ka)} sm` },
+          SW: { check: (v) => near1(v, sw, 0.4) ? { state: 'ok' } : { state: 'wrong', msg: `Der kleinere Wert zählt: geografisch ${kn(ka)} sm, Tragweite ${kn(l.range!)} sm.` }, explain: `kleinerer Wert von ${kn(ka)} sm (Kimm) und ${kn(l.range!)} sm (Tragweite) = ${kn(sw)} sm` },
+        },
+      };
+    },
+  },
+  {
+    id: 'leitsektor', title: 'Im Leitsektor fahren',
+    intro: [
+      'Ein Leitfeuer hat einen schmalen weißen Sektor genau über dem Fahrwasser, daneben rot und grün. Solange du weiß siehst, bist du auf dem Leitstrahl. Die Sektorgrenzen stehen im Leuchtfeuerverzeichnis – von See aus gepeilt, rechtweisend.',
+      'Siehst du eine Farbe, bist du seitlich davon. Welche Seite, verrät die Peilung: Ist sie kleiner als der weiße Sektor, stehst du – zum Feuer hin gesehen – rechts der Leitlinie, ist sie größer, links.',
+      'Zurück auf die Linie: zum Feuer hin von rechts nach Backbord, von links nach Steuerbord. Auf der Linie steuerst du die Mitte des weißen Sektors an (ohne Strom und Wind).',
+    ],
+    rule: 'Peilung < weißer Sektor: rechts der Linie;  > weißer Sektor: links;  Kurs auf der Linie = Mitte des Sektors',
+    rows: ['LS', 'rwK'], dir: 'down', order: ['LS', 'rwK'],
+    needs: (d) => leitfeuer(d).length > 0,
+    make(c) {
+      for (;;) {
+        const { m, w } = pick(leitfeuer(c.data)), lp = c.at(m.lon, m.lat), wid = norm(w.end - w.start), mid = norm(w.start + wid / 2);
+        const lage = pick([0, 1, 2]), b = lage === 0 ? norm(mid + rnd(-wid / 3, wid / 3)) : lage === 1 ? norm(w.start - rnd(1, 3)) : norm(w.end + rnd(1, 3));
+        const sec = sectorAt(m, b), range = Math.min(4, (m.light?.range ?? 5) * 0.6);
+        const boat = add(lp, c.vec(norm(b + 180), rnd(1.2, range), lp));
+        if (!sec || c.depthAt(boat) < 2.5) continue;
+        const truth = lage, rwK = Math.round(mid) % 360, peil = Math.round(b) % 360, col = { white: 'weiß', red: 'rot', green: 'grün' }[sec.colour ?? ''] ?? sec.colour;
+        return {
+          a: lp, fix: boat,
+          text: [`Du läufst auf das Leitfeuer bei A zu${m.name ? ` (${m.name})` : ''}. Es zeigt dir ${col}; du peilst es rechtweisend in ${fmtCourse(peil)}.`, 'Wo stehst du zur Leitlinie, und welchen rechtweisenden Kurs steuerst du auf der Linie (ohne Wind und Strom)?'],
+          given: {}, truth: { LS: truth, rwK },
+          choices: { LS: ['im weißen Sektor – auf der Leitlinie', 'rechts der Leitlinie – nach Backbord zurück', 'links der Leitlinie – nach Steuerbord zurück'] },
+          custom: {
+            LS: { check: (v) => v === truth ? { state: 'ok' } : { state: 'wrong', msg: `Weißer Sektor ${fmtCourse(Math.round(w.start * 10) / 10)}–${fmtCourse(Math.round(w.end * 10) / 10)} (Leuchtfeuerverzeichnis); deine Peilung ${fmtCourse(peil)} ist ${lage === 0 ? 'darin' : lage === 1 ? 'kleiner' : 'größer'}.` }, explain: `Peilung ${fmtCourse(peil)}, weißer Sektor ${fmtCourse(Math.round(w.start))}–${fmtCourse(Math.round(w.end))} → ${['auf der Linie', 'rechts davon', 'links davon'][lage]}` },
+            rwK: { check: (v) => Math.abs(adiff(v, mid)) <= Math.max(1, wid / 2) ? { state: 'ok' } : Math.abs(adiff(v, mid + 180)) <= 3 ? { state: 'wrong', msg: 'Das ist die Richtung vom Feuer weg – zum Feuer hin steuern.' } : { state: 'wrong', msg: 'Auf der Linie zum Feuer hin: Mitte des weißen Sektors.' }, explain: `Mitte des weißen Sektors: ${fmtCourse(rwK)}` },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'vtg-queren', title: 'Verkehrstrennungsgebiet queren',
+    intro: [
+      'Ein Verkehrstrennungsgebiet (VTG) hat Einbahnwege für die Großschifffahrt, getrennt durch eine Trennzone. Sportboote nutzen die Küstenverkehrszone oder queren – und dann nach Regel 10 KVR: auf einem Kurs möglichst rechtwinklig zur allgemeinen Verkehrsrichtung.',
+      'Rechtwinklig heißt: der Steuerkurs (Kiellinie) steht senkrecht zum Einbahnweg – so ist man am schnellsten hinüber und für die Großschifffahrt eindeutig als Querer zu erkennen. Versetzt der Strom, wird nicht vorgehalten.',
+      'Die Verkehrsrichtung zeigen die Pfeile im Einbahnweg; ihre Richtung nimmst du mit dem Kursdreieck ab und addierst bzw. subtrahierst 90°.',
+    ],
+    rule: 'Querungskurs = Verkehrsrichtung ± 90° (Steuerkurs rechtwinklig, Regel 10 KVR)',
+    rows: ['rwK'], dir: 'down', order: ['rwK'],
+    needs: (d) => lanes(d).length > 0,
+    make(c) {
+      for (;;) {
+        const L = pick(lanes(c.data)), n = L.pts.length / 2;
+        let lon = 0, lat = 0; for (let i = 0; i < n; i++) { lon += L.pts[2 * i]; lat += L.pts[2 * i + 1]; }
+        const ctr = c.at(lon / n, lat / n), side = pick([90, -90]), off = norm(L.orient! + side);
+        const boat = add(ctr, c.vec(off, rnd(2.5, 4), ctr));
+        if (c.depthAt(boat) < 5) continue;
+        const rwK = norm(off + 180);
+        return {
+          a: boat, b: ctr,
+          text: [`Du stehst bei A, ${c.where(boat)}, und willst über das Verkehrstrennungsgebiet zur anderen Seite (Richtung B).`, 'Welchen rechtweisenden Kurs steuerst du zum Queren?'],
+          given: {}, truth: { rwK },
+          custom: {
+            rwK: { check: (v) => { const x = Math.abs(adiff(v, rwK)); const along = Math.min(Math.abs(adiff(v, L.orient!)), Math.abs(adiff(v, L.orient! + 180))); return x <= 3 ? { state: 'ok' } : along <= 15 ? { state: 'wrong', msg: 'Das ist die Verkehrsrichtung – gequert wird rechtwinklig dazu.' } : Math.abs(x - 180) <= 3 ? { state: 'wrong', msg: 'Rechtwinklig, aber in die falsche Richtung – hinüber zur anderen Seite.' } : { state: 'wrong', msg: `Verkehrsrichtung ${fmtCourse(L.orient!)} (Pfeil im Einbahnweg) ± 90°, zur anderen Seite hin.` }; },
+              explain: `Verkehrsrichtung im Einbahnweg ${fmtCourse(L.orient!)} → rechtwinklig hinüber ${fmtCourse(rwK)}` },
+          },
+        };
+      }
+    },
+  },
+];
+ALL_LESSONS.push(...ZEICHEN_ORT);
 
 // ── Gezeiten (nur im Gezeitenrevier) ───────────────────────────────────
 /** Zwölferregel: kumulierte Zwölftel des Tidenhubs nach 0 … 6 „Stunden“ der Steig- bzw. Falldauer */
@@ -972,7 +1302,7 @@ const GEZEITEN: Lesson[] = [
   },
 ];
 ALL_LESSONS.push(...GEZEITEN);
-const LESSONS = ALL_LESSONS.filter((l) => !l.only || (l.only === 'tide') === !!revier.gezeiten);
+const LESSONS = ALL_LESSONS.filter((l) => (!l.only || (l.only === 'tide') === !!revier.gezeiten) && (!l.needs || (() => { try { return l.needs!(karte()); } catch { return true; } })()));
 
 /** Themen für die Auswahlliste */
 const GROUPS: [string, string[]][] = [
@@ -981,6 +1311,7 @@ const GROUPS: [string, string[]][] = [
   ['Peilungen und Standort', ['peilung', 'kreuz', 'dreier']],
   ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
+  ['Zeichen, Feuer und Ort', ['zeichen', 'feuer', 'kimm', 'leitsektor', 'besteck', 'gps', 'peil-abstand', 'vtg-queren']],
   ['Gezeiten', ['gz-zeit', 'gz-hoehe', 'gz-barre', 'gz-strom', 'gz-raute']],
 ];
 
@@ -1018,8 +1349,9 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
     let res: Res;
     const cu = T.custom?.[k];
     if (cu) {
-      const v = kind === 'clock' ? parseTime(text) : kind === 'm' ? parseM(text) : kind === 'kn' ? parseKn(text) : kind === 'course' ? parseCourse(text) : null;
-      out[k] = v === null ? { state: 'wrong', msg: kind === 'clock' ? 'Uhrzeit als hh:mm' : kind === 'm' ? 'in Metern, z. B. 2,4' : kind === 'kn' ? 'Fahrt in kn, z. B. 1,5' : 'Richtung dreistellig, z. B. 095' } : cu.check(v);
+      const v = kind === 'clock' || kind === 'time' ? parseTime(text) : kind === 'm' ? parseM(text) : kind === 'kn' ? parseKn(text) : kind === 'course' ? parseCourse(text)
+        : kind === 'nm' ? parseNm(text) : kind === 'signed' ? parseSigned(text)?.v ?? null : kind === 'choice' ? (/^\d+$/.test(text) ? Number(text) : null) : null;
+      out[k] = v === null ? { state: 'wrong', msg: kind === 'clock' ? 'Uhrzeit als hh:mm' : kind === 'time' ? 'Dauer als h:mm' : kind === 'm' ? 'in Metern, z. B. 2,4' : kind === 'kn' ? 'Fahrt in kn, z. B. 1,5' : kind === 'nm' ? 'in sm, z. B. 2,5' : kind === 'signed' ? 'mit Vorzeichen, z. B. +3' : kind === 'choice' ? 'bitte auswählen' : 'Richtung dreistellig, z. B. 095' } : cu.check(v);
       continue;
     }
     if (kind === 'course') {
@@ -1057,7 +1389,7 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       } else if (PEIL.includes(k)) {
         const o = T.objs![PEIL.indexOf(k)];
         const corr = (b: (k: Key) => number) => (o.hand ? 0 : b('Abl')) + b('Mw');
-        res = adiff(v0, o.read) === 0 ? { state: 'wrong', msg: 'Das ist die abgelesene Peilung – sie muss noch beschickt werden.' }
+        res = adiff(v0, o.read) === 0 && adiff(o.read + corr(R), o.read) !== 0 ? { state: 'wrong', msg: 'Das ist die abgelesene Peilung – sie muss noch beschickt werden.' }
           : derived(k, v0, (b) => o.read + corr(b), (b) => o.read - corr(b), `Beschickung abgezogen statt addiert: vom Kompass zur Karte – rwP = ${o.hand ? 'mwP + Mw' : 'MgP + Abl + Mw'}.`);
       } else res = { state: 'wrong' };
     } else if (kind === 'signed') {
@@ -1153,9 +1485,9 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
           : v < need ? { state: 'wrong', msg: `Zu flach: an der ${v}-m-Linie hast du weniger als die nötigen ${fmtM(need)}.` }
           : { state: 'wrong', msg: `Sicher, aber unnötig weit draußen – schon die ${f}-m-Linie reicht.` };
       }
-    } else if (kind === 'pos' && T.alt) {
+    } else if (kind === 'pos' && (T.alt || !T.objs)) {
       const u = text.split(',').map(Number) as V, tol = 0.08, d = nmDist(u, T.fix!);
-      const wrong = T.alt.filter((a) => nmDist(u, a.p) <= tol && nmDist(u, a.p) < d).sort((a, b) => nmDist(u, a.p) - nmDist(u, b.p))[0];
+      const wrong = (T.alt ?? []).filter((a) => nmDist(u, a.p) <= tol && nmDist(u, a.p) < d).sort((a, b) => nmDist(u, a.p) - nmDist(u, b.p))[0];
       res = wrong ? { state: 'wrong', msg: wrong.msg } : d <= tol ? { state: 'ok' }
         : { state: 'wrong', msg: `${d.toFixed(2).replace('.', ',')} sm daneben – ${L.posHint ?? 'nachzeichnen'}` };
     } else if (kind === 'pos') {
@@ -1178,7 +1510,8 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       const speed = (b: (k: Key) => number) => (L.rows.includes('FueG') ? b('FueG') : T.fdw!);
       const f = (b: (k: Key) => number) => T.dep! + (b('dist') / speed(b)) * 60;
       const d = Math.abs(adiff(v / 4, f(B) / 4)) * 4; // Minuten, über Mitternacht hinweg
-      res = d <= 2 ? (Math.abs(f(B) - f(R)) <= 2 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen Distanz ${fmtTime(f(R))}` })
+      // 3 min Spielraum: FüG und Distanz werden auf 0,1 gerundet eingegeben
+      res = d <= 3 ? (Math.abs(f(B) - f(R)) <= 3 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen Distanz ${fmtTime(f(R))}` })
         : { state: 'wrong', msg: `Fahrzeit = Distanz ÷ ${L.rows.includes('FueG') ? 'Fahrt über Grund' : 'Fahrt'}; mit deinen Werten ${Math.round((B('dist') / speed(B)) * 60)} min, Ankunft ${fmtTime(f(B))}` };
     }
     out[k] = res;
@@ -1197,7 +1530,7 @@ function workOrder(L: Lesson): Key[] {
 
 function fmtValue(k: Key, v: number): string {
   const kind = ROWS[k].kind;
-  return kind === 'm' ? (k === 'sl' ? `${v}-m-Linie` : fmtM(v)) : kind === 'course' ? fmtCourse(v) : kind === 'signed' ? `${fmtSigned(v)}${v && (k === 'Mw' || k === 'Abl') ? ` (${fmtEW(v).split(' ')[1]})` : ''}` : kind === 'nm' ? fmtNm(v) : kind === 'kn' ? fmtKn(v) : `${fmtTime(v)} Uhr`;
+  return kind === 'm' ? (k === 'sl' ? `${v}-m-Linie` : fmtM(v)) : kind === 'course' ? fmtCourse(v) : kind === 'signed' ? `${fmtSigned(v)}${v && (k === 'Mw' || k === 'Abl') ? ` (${fmtEW(v).split(' ')[1]})` : ''}` : kind === 'nm' ? fmtNm(v) : kind === 'kn' ? fmtKn(v) : k === 'SD' ? `${fmtHM(v)} h` : `${fmtTime(v)} Uhr`;
 }
 
 // ── Seezeichen als Start und Ziel ──────────────────────────────────────
@@ -1288,6 +1621,9 @@ export class Lessons {
       },
       deck: () => this.deckSetup(),
       at: (lon, lat) => [h.proj.x(lon), h.proj.y(lat)],
+      data: h.data,
+      depthAt: (p) => h.depth.at(h.proj.lon(p[0]), h.proj.lat(p[1])),
+      ll: (p) => ({ lon: h.proj.lon(p[0]), lat: h.proj.lat(p[1]) }),
       where: (p) => whereIs(h.data.places, h.proj, p),
       currentRoute: (fdw) => {
         for (let i = 0; ; i++) {
@@ -1431,7 +1767,10 @@ export class Lessons {
     const table = el('div', { class: 'l-schema' }, el('div', { class: 'l-head' }, 'Gesucht'));
     for (const k of asked) {
       const R = ROWS[k];
-      const i = el('input', { type: 'text', inputmode: R.kind === 'signed' ? 'text' : 'decimal', placeholder: R.ph, autocomplete: 'off', spellcheck: 'false' });
+      const opts = this.T.choices?.[k];
+      const i = (R.kind === 'choice' && opts
+        ? el('select', { class: 'l-choice' }, el('option', { value: '' }, '– wählen –'), ...opts.map((o, n) => el('option', { value: String(n) }, o)))
+        : el('input', { type: 'text', inputmode: R.kind === 'signed' ? 'text' : 'decimal', placeholder: R.ph, autocomplete: 'off', spellcheck: 'false' })) as HTMLInputElement;
       if (R.kind === 'pos') {
         i.readOnly = true; i.classList.add('l-pos'); i.title = 'Klicken, dann den Ort in der Karte setzen';
         i.addEventListener('click', () => this.pickPos(i));
@@ -1525,7 +1864,7 @@ export class Lessons {
       ? '↑ Von der Karte (unten) zum Kompass (oben) wird gerechnet: die Beschickungen werden abgezogen.'
       : '↓ Vom Kompass (oben) zur Karte (unten) wird gerechnet: die Beschickungen werden addiert.') : null;
     const steps = el('ol', { class: 'l-steps' }, ...workOrder(L).filter((k) => L.rows.includes(k) && T.given[k] === undefined)
-      .map((k) => el('li', {}, el('b', {}, k === 'pos' ? `Ort ${fmtLat(this.h.proj.lat(T.fix![1]))}, ${fmtLon(this.h.proj.lon(T.fix![0]))}` : `${ROWS[k].short} = ${fmtValue(k, T.truth[k]!)}`), ` – ${this.explain(k)}`)));
+      .map((k) => el('li', {}, el('b', {}, k === 'pos' ? `Ort ${fmtLat(this.h.proj.lat(T.fix![1]))}, ${fmtLon(this.h.proj.lon(T.fix![0]))}` : ROWS[k].kind === 'choice' ? `${ROWS[k].short}: ${T.choices?.[k]?.[T.truth[k]!] ?? ''}` : `${ROWS[k].short} = ${fmtValue(k, T.truth[k]!)}`), ` – ${this.explain(k)}`)));
     const more = el('button', { type: 'button', class: 'linkish' }, 'Grundlagen dazu lesen');
     more.addEventListener('click', () => { this.intro.open = true; this.scrollPanelTo(this.intro); });
     this.solution.replaceChildren(...[el('div', { class: 'l-head' }, 'Lösung'),
@@ -1720,15 +2059,10 @@ export class Lessons {
 
   /** Richtfeuerpaar (Unter- und Oberfeuer), dessen Linie seewärts über tiefes Wasser führt */
   private deckSetup() {
-    const P = this.h.proj, D = this.h.depth, ms = this.h.data.marks.filter((m) => m.light && m.name);
-    const front = ms.filter((m) => /forfyr/i.test(m.name!) || m.light!.category === 'front');
-    const pairs = front.flatMap((f) => ms.filter((r) => r !== f && (/bagfyr/i.test(r.name!) || r.light!.category === 'rear')).map((r) => ({ f, r })))
-      .map(({ f, r }) => ({ f, r, fp: [P.x(f.lon), P.y(f.lat)] as V, rp: [P.x(r.lon), P.y(r.lat)] as V }))
-      .filter(({ fp, rp }) => { const d = rhumb(P, fp[0], fp[1], rp[0], rp[1]).nm; return d > 0.05 && d < 0.5; })
-      .map((x) => ({ ...x, brg: rhumb(P, x.fp[0], x.fp[1], x.rp[0], x.rp[1]).course }))
-      .filter((x) => [0.6, 1, 1.4].every((nm) => { const q = add(x.fp, this.mmVec(norm(x.brg + 180), nm, x.fp)); return D.at(P.lon(q[0]), P.lat(q[1])) >= 3; }));
-    const x = pick(pairs);
-    return { front: { p: x.fp, name: x.f.name! }, rear: { p: x.rp, name: x.r.name! }, brg: x.brg, sea: add(x.fp, this.mmVec(norm(x.brg + 180), 1, x.fp)) };
+    const P = this.h.proj, x = pick(leadingPairs(this.h.data));
+    const fp: V = [P.x(x.f.lon), P.y(x.f.lat)], rp: V = [P.x(x.r.lon), P.y(x.r.lat)];
+    const brg = rhumb(P, fp[0], fp[1], rp[0], rp[1]).course;
+    return { front: { p: fp, name: x.f.name! }, rear: { p: rp, name: x.r.name! }, brg, sea: add(fp, this.mmVec(norm(brg + 180), 1, fp)) };
   }
 
   /** Lösungszeichnung aus Linien und Orten */
@@ -1808,9 +2142,10 @@ export class Lessons {
       if (!(D.at(lon, lat) >= 3)) continue;
       const ship: V = [P.x(lon), P.y(lat)];
       const near = this.peilObjs.map((o) => ({ ...o, brg: rhumb(P, ship[0], ship[1], o.p[0], o.p[1]).course, nm: rhumb(P, ship[0], ship[1], o.p[0], o.p[1]).nm }))
-        .filter((o) => o.nm >= 0.7 && o.nm <= 5).map((o) => ({ o, r: o.rank + Math.random() * 0.8 })).sort((a, b) => b.r - a.r).map((x) => x.o);
+        .filter((o) => o.nm >= 0.7 && o.nm <= (tries > 4000 ? 7 : 5)).map((o) => ({ o, r: o.rank + Math.random() * 0.8 })).sort((a, b) => b.r - a.r).map((x) => x.o);
       const apart = (a: { p: V }, b: { p: V }) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) > P.mmPerNm(ship[1]) * 0.4;
-      const minCut = n === 2 ? 50 : 35;
+      // in zeichenarmen Revieren (Watt) nach vielen Versuchen auch spitzere Schnitte zulassen
+      const minCut = (n === 2 ? 50 : 35) - (tries > 4000 ? 10 : 0);
       const pickSet = (k: number, from: typeof near, chosen: typeof near): typeof near | null => {
         if (chosen.length === k) return chosen;
         for (const o of from) {

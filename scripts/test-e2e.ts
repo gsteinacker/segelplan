@@ -211,6 +211,54 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
+  /** Alle Aufgaben in allen Revieren: die richtigen Werte gehen durch die Prüfung (je Aufgabe mehrere Zufallsaufgaben) */
+  async aufgaben() {
+    for (const revier of ['suedsee', 'deutsche-bucht', 'ostfriesland']) {
+      const { page, errors } = await open({ revier });
+      await page.keyboard.press('u');
+      const r: { fails: string[]; n: number } = await page.evaluate(() => {
+        const L = (window as any).karte.lessons, sel = L.panel.querySelector('.l-select') as HTMLSelectElement, fails: string[] = [];
+        const btn = (t: string) => ([...L.panel.querySelectorAll('button')].find((b: any) => b.textContent.trim() === t) as HTMLButtonElement).click();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const ids = [...sel.querySelectorAll('option')].map((o) => o.value);
+        let n = 0;
+        for (const id of ids) {
+          try { sel.value = id; sel.dispatchEvent(new Event('change')); } catch (e) { fails.push(`${id}: Fehler beim Öffnen ${e}`); continue; }
+          for (let i = 0; i < 6; i++) {
+            const T = L.T;
+            if (L.L.id !== id) { fails.push(`${id}: ließ sich nicht öffnen`); break; }
+            for (const [k, inp] of L.inputs as Map<string, HTMLInputElement>) {
+              const v = T.truth[k];
+              if (k === 'pos') { inp.dataset.mm = `${T.fix[0]},${T.fix[1]}`; continue; }
+              if (v === undefined) continue;
+              const tag = inp.tagName;
+              const kind = inp.closest('.l-row')?.querySelector('.l-key')?.textContent ?? '';
+              void kind;
+              if (tag === 'SELECT') { inp.value = String(v); continue; }
+              const ph = inp.placeholder;
+              inp.value = ph === '000' ? String(Math.round(v) % 360).padStart(3, '0')
+                : ph === '±0' ? `${v >= 0 ? '+' : '-'}${Math.abs(v)}`
+                : ph === 'hh:mm' || ph === 'h:mm' ? (() => { const m = ((Math.round(v) % 1440) + 1440) % 1440; return `${Math.floor(m / 60)}:${pad(m % 60)}`; })()
+                : String(Math.round(v * 10) / 10).replace('.', ',');
+            }
+            btn('Prüfen'); n++;
+            if (!L.summary.classList.contains('ok')) {
+              const bad = [...(L.notes as Map<string, HTMLElement>)].filter(([k]) => (L.inputs.get(k) as HTMLElement).dataset.state !== 'ok').map(([k, el]) => `${k}=${(L.inputs.get(k) as HTMLInputElement).value}: ${el.textContent}`);
+              fails.push(`${id}: ${bad.join(' | ')}`);
+            }
+            const vorher = L.T;
+            try { btn('Neue Aufgabe'); } catch (e) { fails.push(`${id}: Fehler bei neuer Aufgabe ${e}`); break; }
+            if (L.T === vorher) { fails.push(`${id}: neue Aufgabe ließ sich nicht erzeugen`); break; }
+          }
+        }
+        return { fails, n };
+      });
+      ok(!r.fails.length, `${revier}: ${r.n} Aufgaben mit richtigen Werten bestanden${r.fails.length ? ` – ${r.fails.length} nicht: ${r.fails.join(' ;; ')}` : ''}`);
+      ok(!errors.length, `${revier}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
+
   /** Stromrauten: Zeichen in der Karte, Klick schlägt die Tabelle auf, Aufgabe mit richtigen und falschen Werten */
   async rauten() {
     const { page, errors } = await open({ revier: 'deutsche-bucht' });

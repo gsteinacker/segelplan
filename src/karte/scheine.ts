@@ -33,6 +33,10 @@ export const SCHEINE_JE_AUFGABE: Record<string, Schein[]> = {
   'gz-barre': ['sss', 'rya-ds', 'rya-cs'],
   'gz-strom': OHNE_SBF,
   'gz-raute': OHNE_SBF,
+  // Lücken im Stoff von SBF und SKS (Fragetypen der SBF-Navigationsaufgabe, SKS-Musteraufgaben)
+  besteck: ['sbf', 'sks', 'sss'], gps: ['sbf', 'sks', 'rya-ds'], 'peil-abstand': ['sbf', 'sks', 'sss', 'rya-ds'],
+  zeichen: ALLE, feuer: ['sbf', 'sks', 'sss', 'rya-ds'], kimm: ['sks', 'sss', 'rya-ds'],
+  leitsektor: ['sks', 'rya-ds', 'rya-cs'], 'vtg-queren': ALLE,
 };
 
 export function scheineVon(id: string): Schein[] { return SCHEINE_JE_AUFGABE[id] ?? []; }
@@ -53,6 +57,13 @@ export const HINWEIS_JE_AUFGABE: Record<string, string> = {
   'gz-hoehe': 'Der SKS rechnet keine Höhe der Gezeit – erst SSS und RYA.',
   'gz-barre': 'Der SKS rechnet keine Höhe der Gezeit – erst SSS und RYA.',
   'gz-strom': 'SKS: Gezeitenstromatlas bezogen auf HW Helgoland.',
+  besteck: 'Fragetyp „Besteckversetzung“ der SBF-Navigationsaufgabe.',
+  gps: 'SBF: „GPS-Position prüfen“; RYA: Fix by GNSS mit Plausibilitätsprüfung.',
+  'peil-abstand': 'SBF: Ort aus Peilung und Abstand; SKS auch mit Radar.',
+  feuer: 'SBF: Kennung, Nenntragweite, Feuerhöhe beschreiben; SKS mit Leuchtfeuerverzeichnis.',
+  kimm: 'SKS: Kimmabstand aus der Tabelle im Leuchtfeuerverzeichnis.',
+  leitsektor: 'SKS-Musteraufgaben: Leitsektor nutzen; RYA: Pilotage mit Sektorenfeuern.',
+  'vtg-queren': 'Regel 10 KVR: rechtwinklig queren – in allen Prüfungen.',
   'gz-raute': 'SKS: Gezeitenstromangabe der Karte D 49; RYA: Tidal Diamonds. Im SBF nur als Kartenzeichen.',
 };
 

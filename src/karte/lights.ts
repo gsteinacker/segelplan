@@ -8,6 +8,13 @@ export interface LightEntry { no: number; mark: Mark; title: string }
 
 const D2R = Math.PI / 180;
 
+/** Kimmabstand (sm) bei Augeshöhe h (m) mit normaler Refraktion: 2,075 · √h – Faustformel der Navigationstafeln */
+export const kimm = (h: number) => 2.075 * Math.sqrt(h);
+/** geografische Sichtweite eines Feuers der Höhe H für ein Auge in Höhe A (sm, eine Nachkommastelle) */
+export const geoSicht = (H: number, A: number) => Math.round((kimm(H) + kimm(A)) * 10) / 10;
+const TAB_H = [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100];
+const TAB_A = [1, 2, 2.5, 3, 4, 5];
+
 export function lightEntries(data: ChartData): LightEntry[] {
   const towns = data.places.filter((p) => p.kind === 'town' || p.kind === 'village' || p.kind === 'island');
   const nearest = (m: Mark) => {
@@ -79,6 +86,11 @@ export function lightBook(data: ChartData, entries: LightEntry[], onPick: (e: Li
       tbody),
     el('div', { class: 'book-legend' },
       el('b', {}, 'Kennungen'), ' F fest · Fl Blitz · LFl langer Blitz · Q Funkel · VQ schnelles Funkel · Oc unterbrochen · Iso Gleichtakt · Mo Morse · (2) Gruppe · W weiß, R rot, G grün, Y gelb · 5s Wiederkehr'),
+    el('div', { class: 'book-legend', id: 'lf-kimm' },
+      el('b', {}, 'Geografische Sichtweite (sm)'), ' – ab welchem Abstand ein Feuer über der Kimm auftaucht, nach Feuerhöhe (Zeilen, m) und Augeshöhe (Spalten, m); mit normaler Refraktion, 2,075 · (√H + √A). Zu sehen ist das Feuer erst, wenn es auch hell genug ist: höchstens bis zur Tragweite.',
+      el('table', { class: 'lights lf-kimm' },
+        el('thead', {}, el('tr', {}, el('th', {}, 'H \\ A'), ...TAB_A.map((a) => el('th', {}, String(a).replace('.', ','))))),
+        el('tbody', {}, ...TAB_H.map((h) => el('tr', {}, el('td', { class: 'num' }, el('b', {}, String(h))), ...TAB_A.map((a) => el('td', { class: 'num' }, geoSicht(h, a).toFixed(1).replace('.', ',')))))))),
   );
   const highlight = (m: Mark) => {
     for (const r of rows.values()) r.classList.remove('hl');
