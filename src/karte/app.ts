@@ -98,7 +98,7 @@ const cam = {
 const measure = new Measure(host, bench.dividers, bench.pencil, proj, { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH }, cam, () => setMode('hand'));
 let pickCb: ((p: [number, number]) => void) | null = null, pickCancel: (() => void) | null = null;
 const lessons = new Lessons({
-  proj, meta: META, data, depth, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
+  proj, meta: META, data, depth, onLand: chart.onLand, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
   focus: (pts) => focusOn(pts),
   pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setLessons(false),

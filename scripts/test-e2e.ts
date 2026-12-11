@@ -230,6 +230,7 @@ const TESTS: Record<string, () => Promise<void>> = {
             for (const [k, inp] of L.inputs as Map<string, HTMLInputElement>) {
               const v = T.truth[k];
               if (k === 'pos') { inp.dataset.mm = `${T.fix[0]},${T.fix[1]}`; continue; }
+              if (inp.classList.contains('l-mark')) { inp.dataset.mark = String(v); continue; }
               if (v === undefined) continue;
               const tag = inp.tagName;
               const kind = inp.closest('.l-row')?.querySelector('.l-key')?.textContent ?? '';

@@ -9,6 +9,7 @@ import { bezugsName, BEZUGSORTE, kurvenFaktor, tidesOfDay, tidesOfDayAt } from '
 import { heightDiffs, NEAP, STATIONS, streamField } from '../physics/tide';
 import { el } from '../ui/controls';
 import { geoSicht } from './lights';
+import { beschreibe, markeBei, waehlbar } from './marken';
 import {
   ablAt, ablSet, adiff, bwFor, DEVIATION, fmtCourse, fmtEW, fmtNm, fmtSigned, fmtTime, mgkFromMwk, mwFor, norm,
   parseCourse, parseNm, parseSigned, parseTime, variationIn, windName, windSide,
@@ -25,8 +26,9 @@ type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' |
   | 'HWZ' | 'HWH' | 'NWZ' | 'NWH' | 'GH' | 'BH' | 'TZ'
   | 'VR' | 'VB' | 'FH' | 'NT' | 'KA' | 'SW' | 'ART' | 'SEITE' | 'KEN' | 'GPS' | 'LS'
   | 'TB' | 'KT' | 'LINIE' | 'AG' | 'TS' | 'SD' | 'TA' | 'KL' | 'LH'
-  | 'CPA' | 'TCPA' | 'GK' | 'GF';
-type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos' | 'm' | 'clock' | 'choice';
+  | 'CPA' | 'TCPA' | 'GK' | 'GF'
+  | 'LM' | 'LP' | 'AM' | 'AP' | 'GM' | 'GS' | 'GP';
+type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos' | 'm' | 'clock' | 'choice' | 'mark';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
   MgK: { short: 'MgK', long: 'Magnetkompasskurs (Steuerkurs)', kind: 'course', ph: '000' },
   Abl: { short: 'Abl', long: 'Ablenkung', kind: 'signed', ph: '±0' },
@@ -89,6 +91,13 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   TCPA: { short: 'TCPA', long: 'Zeitpunkt des CPA (Bordzeit)', kind: 'clock', ph: 'hh:mm' },
   GK: { short: 'KüG Ziel', long: 'Kurs des anderen Fahrzeugs', kind: 'course', ph: '000' },
   GF: { short: 'FüG Ziel', long: 'Fahrt des anderen Fahrzeugs', kind: 'kn', ph: '0,0' },
+  LM: { short: 'Leitmarke', long: 'Leitmarke', kind: 'mark', ph: '🎯 in der Karte' },
+  LP: { short: 'rwP', long: 'Peilung zur Leitmarke', kind: 'course', ph: '000' },
+  AM: { short: 'Abbiegen', long: 'Abbiegemarke', kind: 'mark', ph: '🎯 in der Karte' },
+  AP: { short: 'rwP', long: 'Peilung zur Abbiegemarke am Wegpunkt', kind: 'course', ph: '000' },
+  GM: { short: 'Marke', long: 'Marke für die Gefahrenpeilung', kind: 'mark', ph: '🎯 in der Karte' },
+  GS: { short: 'Seite', long: 'Gefahrenpeilung', kind: 'choice', ph: '' },
+  GP: { short: 'rwP', long: 'Grenzpeilung', kind: 'course', ph: '000' },
 };
 const RUNS: Key[] = ['Abl1', 'Abl2', 'Abl3', 'Abl4'];
 /** Ortssymbole der Kartenarbeit: beobachteter Ort (Kreis mit Punkt), Koppelort (Strich quer zur Kurslinie), gegisster Ort (Dreieck) */
@@ -153,6 +162,8 @@ interface Task {
   choices?: Partial<Record<Key, string[]>>;
   /** hervorgehobenes Zeichen in der Karte (Kartenmillimeter) */
   mark?: V;
+  /** Untiefe, die frei bleiben soll (Kartenmillimeter) */
+  gefahr?: V;
 }
 interface Lesson {
   id: string; title: string;
@@ -201,6 +212,8 @@ interface Ctx {
   depthAt(p: V): number;
   /** Länge und Breite eines Kartenpunkts */
   ll(p: V): { lon: number; lat: number };
+  /** liegt der Punkt an Land (gezeichnete Küste)? */
+  onLand(p: V): boolean;
   /** Richtfeuerpaar mit freiem Wasser in der Linie */
   deck(): { front: { p: V; name: string }; rear: { p: V; name: string }; brg: number; sea: V };
 }
@@ -1717,6 +1730,130 @@ const STROM2: Lesson[] = [
   },
 ];
 ALL_LESSONS.push(...STROM2);
+
+// ── Ansteuerung nach Sicht (engl. Pilotage) ─────────────────────────────
+const nmAB = (c: Ctx, a: V, b: V) => Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.hypot(...c.vec(0, 1, a));
+/** Wasser auf der ganzen Linie a–b mindestens d m tief */
+const freiLinie = (c: Ctx, a: V, b: V, d: number) => { const n = Math.max(2, Math.ceil(nmAB(c, a, b) / 0.05)); for (let k = 0; k <= n; k++) { const q: V = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; if (!(c.depthAt(q) >= d)) return false; } return true; };
+const markP = (c: Ctx, m: Mark): V => c.at(m.lon, m.lat);
+const marken = (c: Ctx) => c.data.marks.filter(waehlbar);
+const AS_INTRO = 'In engen Fahrwassern und Hafeneinfahrten reicht ein Kompasskurs oft nicht – Strom und Abdrift versetzen schneller, als man koppeln kann. Dann navigiert man nach Marken, die man sieht: Ansteuerung nach Sicht (engl. Pilotage, so heißt es bei der RYA). Den Plan macht man vorher in der Karte; der Spickzettel „Ansteuerung nach Sicht“ im Bücherschapp zeigt die Skizzen.';
+
+const ANSTEUERUNG: Lesson[] = [
+  {
+    id: 'as-leitlinie', title: 'Leitmarke für eine Strecke',
+    intro: [AS_INTRO,
+      'Eine Leitmarke liegt genau in Verlängerung der Strecke: Hält der Rudergänger den Bug auf sie, bleibt das Boot auf der Linie – auch wenn Strom versetzt, denn dann wandert die Marke sofort zur Seite aus. Noch besser sind zwei Marken hintereinander (Deckpeilung).',
+      'So geht es: Kursdreieck an die Strecke legen und über den Wegpunkt hinaus verlängern. Welche gut sichtbare Marke liegt auf dieser Linie, möglichst weit hinter dem Ziel der Strecke? Ihre Peilung vom Wegpunkt ist die Leitpeilung.',
+    ],
+    rule: 'Leitmarke: in Verlängerung der Strecke (±3°), hinter dem Wegpunkt;  Leitpeilung = Kurs der Strecke',
+    rows: ['LM', 'LP'], dir: 'down', order: ['LM', 'LP'],
+    make(c) {
+      for (let i = 0; ; i++) {
+        const M = pick(marken(c)), mp = markP(c, M), w = c.water(3), dist = nmAB(c, w.p, mp);
+        if (dist < 1 || dist > 4) continue;
+        const t = rnd(0.4, 0.7), b: V = [w.p[0] + (mp[0] - w.p[0]) * t, w.p[1] + (mp[1] - w.p[1]) * t];
+        if (!freiLinie(c, w.p, b, 2.5)) continue;
+        const kurs = rhumbDeg(c, w.p, b), ok = (k: number) => { const m = c.data.marks[k]; if (!m || !waehlbar(m)) return false; const p = markP(c, m); return Math.abs(adiff(rhumbDeg(c, w.p, p), kurs)) <= 3 && nmAB(c, w.p, p) > nmAB(c, w.p, b) - 0.05; };
+        const lp = Math.round(kurs) % 360;
+        return {
+          a: w.p, b,
+          text: [`Die Strecke führt von A nach B (${c.where(b)}).`, 'Welche Marke kann der Rudergänger als Leitmarke nehmen – und in welcher Peilung steht sie vom Wegpunkt A aus?'],
+          given: {}, truth: { LM: c.data.marks.indexOf(M), LP: lp },
+          custom: {
+            LM: { check: (k) => ok(k) ? { state: 'ok' } : { state: 'wrong', msg: 'Diese Marke liegt nicht in Verlängerung der Strecke A–B (mehr als 3° daneben) oder schon vor B. Kursdreieck an die Strecke legen und über B hinaus verlängern.' }, explain: `zum Beispiel ${beschreibe(M)}` },
+            LP: { check: (v) => Math.abs(adiff(v, kurs)) <= 3 ? { state: 'ok' } : Math.abs(adiff(v, kurs + 180)) <= 3 ? { state: 'wrong', msg: 'Gegenrichtung – die Peilung geht vom Boot zur Marke, also in Fahrtrichtung.' } : { state: 'wrong', msg: 'Die Leitpeilung ist die Richtung der Strecke – mit dem Kursdreieck abnehmen.' }, explain: `Richtung A → B: ${fmtCourse(lp)}` },
+          },
+          sol: { lines: [{ a: w.p, b: mp, colour: '#1f7a3a', dash: true, label: `Leitlinie ${fmtCourse(lp)}` }], marks: [] },
+        };
+      }
+    },
+  },
+  {
+    id: 'as-abbiegen', title: 'Abbiegemarke am Wegpunkt',
+    intro: [AS_INTRO,
+      'Wann ist der Wegpunkt erreicht? Am sichersten, wenn eine Marke etwa querab in einer vorher bestimmten Peilung steht – dann wird abgebogen. Querab, weil sich ihre Peilung dort am schnellsten ändert: ein paar Meter Fahrt, ein paar Grad.',
+      'So geht es: Eine Marke suchen, die vom Wegpunkt aus etwa rechtwinklig zur Strecke liegt (nicht weiter als 2–3 sm). Ihre Peilung vom Wegpunkt mit dem Kursdreieck abnehmen – das ist die Abbiegepeilung.',
+    ],
+    rule: 'Abbiegemarke: möglichst querab (Schnitt mit der Strecke ≥ 45°);  Abbiegepeilung = Peilung vom Wegpunkt zur Marke',
+    rows: ['AM', 'AP'], dir: 'down', order: ['AM', 'AP'],
+    make(c) {
+      for (;;) {
+        const r = c.route(), kurs = rhumbDeg(c, r.a, r.b);
+        const gut = marken(c).filter((m) => { const p = markP(c, m), d = nmAB(c, r.b, p), x = Math.abs(adiff(rhumbDeg(c, r.b, p), kurs)); return d >= 0.2 && d <= 3 && Math.min(x, 180 - x) >= 45; });
+        if (!gut.length) continue;
+        let gewaehlt: Mark | null = null;
+        const ex = gut.sort((a, b) => nmAB(c, r.b, markP(c, a)) - nmAB(c, r.b, markP(c, b)))[0];
+        return {
+          a: r.a, b: r.b,
+          text: [`Die Strecke führt von A nach B (${c.where(r.b)}); an B soll abgebogen werden.`, 'Welche Marke nimmst du als Abbiegemarke, und in welcher Peilung steht sie, wenn du an B bist?'],
+          given: {}, truth: { AM: c.data.marks.indexOf(ex), AP: Math.round(rhumbDeg(c, r.b, markP(c, ex))) % 360 },
+          custom: {
+            AM: { check: (k) => {
+              const m = c.data.marks[k]; gewaehlt = m && waehlbar(m) ? m : null;
+              if (!gewaehlt) return { state: 'wrong', msg: 'Das ist keine Marke.' };
+              const p = markP(c, gewaehlt), x = Math.abs(adiff(rhumbDeg(c, r.b, p), kurs)), d = nmAB(c, r.b, p);
+              return d > 4 ? { state: 'wrong', msg: 'Zu weit weg – auf mehr als 3–4 sm ist die Peilung ungenau und die Marke schlecht zu sehen.' } : Math.min(x, 180 - x) < 30 ? { state: 'wrong', msg: 'Sie liegt fast in Richtung der Strecke – ihre Peilung ändert sich beim Vorbeifahren kaum. Eine Marke querab nehmen.' } : { state: 'ok' };
+            }, explain: `zum Beispiel ${beschreibe(ex)} – querab von B` },
+            AP: { check: (v) => {
+              if (!gewaehlt) return { state: 'wrong', msg: 'Erst die Abbiegemarke wählen.' };
+              const want = rhumbDeg(c, r.b, markP(c, gewaehlt));
+              return Math.abs(adiff(v, want)) <= 2 ? { state: 'ok' } : Math.abs(adiff(v, want + 180)) <= 3 ? { state: 'wrong', msg: 'Gegenrichtung – vom Wegpunkt B zur Marke peilen.' } : { state: 'wrong', msg: 'Kursdreieck von B zur Marke legen und die Richtung ablesen.' };
+            }, explain: 'Peilung von B zur gewählten Marke' },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'as-gefahr', title: 'Gefahrenpeilung',
+    intro: [AS_INTRO,
+      'Eine Gefahrenpeilung (engl. clearing line) hält dich von einem Flach frei, ohne dass du den Ort bestimmen musst: Du peilst immer wieder eine Marke. Solange die Peilung nicht über eine Grenze steigt (oder unter sie fällt), bist du auf der sicheren Seite.',
+      'So geht es: Eine Marke wählen und mit dem Kursdreieck eine Linie von ihr knapp am Flach vorbeiziehen – mit etwas Abstand. Die Richtung dieser Linie (zur Marke hin) ist die Grenzpeilung. Dann überlegen: Auf der sicheren Seite – ist die Peilung dort kleiner („nicht mehr als“) oder größer („nicht weniger als“)?',
+    ],
+    rule: 'Grenzpeilung = Linie von der Marke knapp am Flach vorbei;  Seite: wie peilt die Marke vom sicheren Wasser aus?',
+    rows: ['GM', 'GS', 'GP'], dir: 'down', order: ['GM', 'GS', 'GP'],
+    make(c) {
+      for (let i = 0; ; i++) {
+        // ein Flach: im Watt trockenfallend, in der Ostsee unter 1,2 m – aber kein Land
+        const w = c.water(-2), g = w.p, gd = c.depthAt(g);
+        if (gd > (revier.gezeiten ? -0.3 : 1.2) || gd < (revier.gezeiten ? -2 : 0.2) || c.onLand(g)) continue;
+        // sicheres Wasser 0,3–0,6 sm daneben
+        const dir = rint(0, 11) * 30, a = add(g, c.vec(dir, rnd(0.3, 0.6), g));
+        if (!(c.depthAt(a) >= 4)) continue;
+        const cands = marken(c).filter((m) => { const p = markP(c, m), d = nmAB(c, a, p); return d > 0.5 && d < 5 && Math.abs(adiff(rhumbDeg(c, a, p), rhumbDeg(c, g, p))) >= 6; });
+        if (!cands.length) continue;
+        const ex = cands[0], ep = markP(c, ex), exSide = adiff(rhumbDeg(c, a, ep), rhumbDeg(c, g, ep)) < 0 ? 0 : 1;
+        let M: Mark | null = null, side = -1;
+        const lim = () => { const p = markP(c, M!); return { sa: rhumbDeg(c, a, p), sg: rhumbDeg(c, g, p) }; };
+        return {
+          a, gefahr: g,
+          text: [`Du fährst durch sicheres Wasser bei A. Das Flach (rot) soll frei bleiben.`, 'Welche Marke nimmst du für eine Gefahrenpeilung, auf welcher Seite liegt das sichere Wasser – und wie lautet die Grenzpeilung?'],
+          given: {}, truth: { GM: c.data.marks.indexOf(ex), GS: exSide, GP: Math.round(norm(rhumbDeg(c, a, ep) + adiff(rhumbDeg(c, g, ep), rhumbDeg(c, a, ep)) / 2)) % 360 },
+          choices: { GS: ['nicht mehr als … (sicher bei kleinerer Peilung)', 'nicht weniger als … (sicher bei größerer Peilung)'] },
+          custom: {
+            GM: { check: (k) => {
+              const m = c.data.marks[k]; M = m && waehlbar(m) ? m : null;
+              if (!M) return { state: 'wrong', msg: 'Das ist keine Marke.' };
+              const { sa, sg } = lim();
+              return Math.abs(adiff(sa, sg)) < 4 ? { state: 'wrong', msg: 'Von A und vom Flach aus peilt diese Marke fast gleich – sie trennt das Flach nicht vom sicheren Wasser. Eine Marke seitlich davon wählen.' } : nmAB(c, a, markP(c, M)) > 6 ? { state: 'wrong', msg: 'Zu weit weg für eine genaue Peilung.' } : { state: 'ok' };
+            }, explain: `zum Beispiel ${beschreibe(ex)}` },
+            GS: { check: (v) => { if (!M) return { state: 'wrong', msg: 'Erst die Marke wählen.' }; const { sa, sg } = lim(); side = adiff(sa, sg) < 0 ? 0 : 1; return v === side ? { state: 'ok' } : { state: 'wrong', msg: `Von A aus peilt die Marke ${fmtCourse(Math.round(sa) % 360)}, vom Flach aus ${fmtCourse(Math.round(sg) % 360)} – auf welcher Seite ist es sicher?` }; },
+              explain: 'vom sicheren Wasser (A) aus peilt die Marke kleiner bzw. größer als vom Flach aus' },
+            GP: { check: (v) => {
+              if (!M || side < 0) return { state: 'wrong', msg: 'Erst Marke und Seite.' };
+              const { sa, sg } = lim(), da = adiff(v, sa), dg = adiff(v, sg);
+              // die Grenze muss A frei lassen und das Flach ausschließen
+              const okLine = side === 0 ? da >= -0.5 && dg < 0 : da <= 0.5 && dg > 0;
+              return okLine ? { state: 'ok' } : { state: 'wrong', msg: `Die Grenzpeilung liegt zwischen der Peilung von A (${fmtCourse(Math.round(sa) % 360)}) und der vom Flach (${fmtCourse(Math.round(sg) % 360)}) – Linie von der Marke knapp am Flach vorbei.` };
+            }, explain: 'zwischen der Peilung von A und der vom Flach aus, mit etwas Abstand zum Flach' },
+          },
+        };
+      }
+    },
+  },
+];
+ALL_LESSONS.push(...ANSTEUERUNG);
 function rhumbDeg(c: Ctx, a: V, b: V): number {
   const A = c.ll(a), B = c.ll(b);
   const dy = Math.log(Math.tan(Math.PI / 4 + (B.lat * Math.PI) / 360) / Math.tan(Math.PI / 4 + (A.lat * Math.PI) / 360)), dx = ((B.lon - A.lon) * Math.PI) / 180;
@@ -1731,6 +1868,7 @@ const GROUPS: [string, string[]][] = [
   ['Peilungen und Standort', ['peilung', 'kreuz', 'dreier']],
   ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung', 'versegelung-strom', 'gegisst-gezeiten', 'strom-stunden']],
   ['Radar', ['radar-peilung', 'radarplot']],
+  ['Ansteuerung nach Sicht', ['as-leitlinie', 'as-abbiegen', 'as-gefahr']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
   ['Zeichen, Feuer und Ort', ['zeichen', 'feuer', 'kimm', 'leitsektor', 'besteck', 'gps', 'peil-abstand', 'vtg-queren']],
   ['Gezeiten', ['gz-bezugsort', 'gz-zeit', 'gz-springnipp', 'gz-hoehe', 'gz-kurve', 'gz-barre', 'gz-fenster', 'gz-lot', 'gz-stau', 'gz-anker', 'gz-durchfahrt', 'gz-strom', 'gz-raute']],
@@ -1771,8 +1909,8 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
     const cu = T.custom?.[k];
     if (cu) {
       const v = kind === 'clock' || kind === 'time' ? parseTime(text) : kind === 'm' ? parseM(text) : kind === 'kn' ? parseKn(text) : kind === 'course' ? parseCourse(text)
-        : kind === 'nm' ? parseNm(text) : kind === 'signed' ? parseSigned(text)?.v ?? null : kind === 'choice' ? (/^\d+$/.test(text) ? Number(text) : null) : null;
-      out[k] = v === null ? { state: 'wrong', msg: kind === 'clock' ? 'Uhrzeit als hh:mm' : kind === 'time' ? 'Dauer als h:mm' : kind === 'm' ? 'in Metern, z. B. 2,4' : kind === 'kn' ? 'Fahrt in kn, z. B. 1,5' : kind === 'nm' ? 'in sm, z. B. 2,5' : kind === 'signed' ? 'mit Vorzeichen, z. B. +3' : kind === 'choice' ? 'bitte auswählen' : 'Richtung dreistellig, z. B. 095' } : cu.check(v);
+        : kind === 'nm' ? parseNm(text) : kind === 'signed' ? parseSigned(text)?.v ?? null : kind === 'choice' || kind === 'mark' ? (/^\d+$/.test(text) ? Number(text) : null) : null;
+      out[k] = v === null ? { state: 'wrong', msg: kind === 'clock' ? 'Uhrzeit als hh:mm' : kind === 'time' ? 'Dauer als h:mm' : kind === 'm' ? 'in Metern, z. B. 2,4' : kind === 'kn' ? 'Fahrt in kn, z. B. 1,5' : kind === 'nm' ? 'in sm, z. B. 2,5' : kind === 'signed' ? 'mit Vorzeichen, z. B. +3' : kind === 'choice' ? 'bitte auswählen' : kind === 'mark' ? 'Marke in der Karte anklicken' : 'Richtung dreistellig, z. B. 095' } : cu.check(v);
       continue;
     }
     if (kind === 'course') {
@@ -1986,6 +2124,8 @@ export function peilName(m: Mark): string | null {
 export interface LessonHost {
   proj: Projection; meta: ChartMeta; data: ChartData; depth: DepthGrid;
   sheet: { x0: number; y0: number; w: number; h: number };
+  /** gezeichnete Küste (optional; sonst zählt nur die Tiefe) */
+  onLand?(lon: number, lat: number): boolean;
   focus(pts: V[]): void;
   /** nächsten Klick in die Karte als Punkt melden */
   pick(cb: (p: V) => void, onCancel?: () => void): void;
@@ -2046,6 +2186,7 @@ export class Lessons {
       data: h.data,
       depthAt: (p) => h.depth.at(h.proj.lon(p[0]), h.proj.lat(p[1])),
       ll: (p) => ({ lon: h.proj.lon(p[0]), lat: h.proj.lat(p[1]) }),
+      onLand: (p) => h.onLand?.(h.proj.lon(p[0]), h.proj.lat(p[1])) ?? false,
       where: (p) => whereIs(h.data.places, h.proj, p),
       currentRoute: (fdw) => {
         for (let i = 0; ; i++) {
@@ -2183,7 +2324,7 @@ export class Lessons {
     if (!this.T) return;
     this.probing++;
     const task = this.body.querySelector('.l-task')!;
-    this.inputs.clear(); this.notes.clear(); this.userPos = null;
+    this.inputs.clear(); this.notes.clear(); this.userPos = null; this.userMarks.clear();
     // gesucht: nur die gesuchten Werte, in der Reihenfolge, in der man sie ermittelt – kein Schema, keine Rechenrichtung
     const asked = workOrder(this.L).filter((k) => this.L.rows.includes(k) && this.T!.given[k] === undefined);
     const table = el('div', { class: 'l-schema' }, el('div', { class: 'l-head' }, 'Gesucht'));
@@ -2196,6 +2337,10 @@ export class Lessons {
       if (R.kind === 'pos') {
         i.readOnly = true; i.classList.add('l-pos'); i.title = 'Klicken, dann den Ort in der Karte setzen';
         i.addEventListener('click', () => this.pickPos(i));
+      }
+      if (R.kind === 'mark') {
+        i.readOnly = true; i.classList.add('l-pos', 'l-mark'); i.title = 'Klicken, dann das Zeichen in der Karte anklicken';
+        i.addEventListener('click', () => this.pickMark(k, i));
       }
       this.inputs.set(k, i);
       const note = el('div', { class: 'l-note' });
@@ -2219,6 +2364,21 @@ export class Lessons {
     if (first && !first.readOnly) first.focus({ preventScroll: true });
   }
 
+  /** Marke (Seezeichen, Landmarke) in der Karte anklicken; ihr Index in den Kartendaten ist der Wert */
+  private userMarks = new Map<Key, Mark>();
+  private pickMark(k: Key, i: HTMLInputElement) {
+    i.value = ''; i.placeholder = 'Zeichen in der Karte anklicken …'; i.dataset.state = 'picking';
+    const go = () => this.h.pick((q) => {
+      const m = markeBei(this.h.proj, this.h.data.marks, q, 4);
+      if (!m) { i.placeholder = 'Dort ist kein Zeichen – genauer klicken'; go(); return; }
+      i.dataset.mark = String(this.h.data.marks.indexOf(m)); i.dataset.state = ''; i.placeholder = ROWS[k].ph;
+      i.value = beschreibe(m, false); i.title = beschreibe(m);
+      this.userMarks.set(k, m);
+      this.drawTask();
+    }, () => { i.dataset.state = ''; i.placeholder = ROWS[k].ph; });
+    go();
+  }
+
   /** Ort in der Karte setzen */
   private pickPos(i: HTMLInputElement) {
     i.value = ''; i.placeholder = 'Klick in die Karte …'; i.dataset.state = 'picking';
@@ -2235,7 +2395,7 @@ export class Lessons {
   private check() {
     if (!this.T) return;
     const raw: Partial<Record<Key, string>> = {};
-    for (const [k, i] of this.inputs) raw[k] = k === 'pos' ? (i.dataset.mm ?? '') : i.value;
+    for (const [k, i] of this.inputs) raw[k] = k === 'pos' ? (i.dataset.mm ?? '') : ROWS[k].kind === 'mark' ? (i.dataset.mark ?? '') : i.value;
     const P = this.h.proj;
     const res = check(this.L, this.T, raw, this.h.meta, this.ctx.year, (a, b) => rhumb(P, a[0], a[1], b[0], b[1]).nm);
     let all = true, any = false;
@@ -2360,6 +2520,13 @@ export class Lessons {
       // mit eingeblendeter Lösung reicht die Farbe – die Beschriftung läge sonst oft auf der der Lösung
       if (!this.solution.childElementCount) this.layer.append(s('text', { x: u[0] - 3, y: u[1] - 2.4, 'text-anchor': 'end', 'font-size': 3, 'font-weight': 700, fill: POS_COLOUR, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': 'Inter, system-ui, sans-serif' }, `dein ${sym === 'ko' ? 'KO' : sym === 'go' ? 'GO' : 'Ort'}`));
     }
+    for (const [k, m] of this.userMarks) {
+      const p: V = [this.h.proj.x(m.lon), this.h.proj.y(m.lat)], tag = k === 'LM' ? 'L' : k === 'AM' ? 'Ab' : 'G';
+      this.layer.append(s('circle', { cx: p[0], cy: p[1], r: 2.6, fill: 'none', stroke: POS_COLOUR, 'stroke-width': 0.5 }),
+        s('text', { x: p[0] + 3, y: p[1] + 4.5, 'font-size': 3.6, 'font-weight': 700, fill: POS_COLOUR, stroke: '#fff', 'stroke-width': 0.6, 'paint-order': 'stroke', 'font-family': font }, tag));
+    }
+    if (T.gefahr) this.layer.append(s('circle', { cx: T.gefahr[0], cy: T.gefahr[1], r: 2.4, fill: 'rgba(192,39,29,0.15)', stroke: '#c0271d', 'stroke-width': 0.5 }),
+      s('text', { x: T.gefahr[0] + 3, y: T.gefahr[1] - 2.6, 'font-size': 4, 'font-weight': 700, fill: '#c0271d', 'font-family': font }, '⚠ Flach'));
     if (!T.a) { this.layer.append(...extra); return; }
     for (const [p, label] of ([[T.a, 'A'], [T.b, 'B']] as const).filter(([q]) => q)) {
       if (!p) continue;
