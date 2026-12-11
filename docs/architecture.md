@@ -93,6 +93,12 @@ Navigator plant, der Steuermann fährt den Plan und meldet sich unterwegs ([ADR 
 (`karte/willkommen.ts`) bietet eine Demo (`karte/szenario/demo.ts`) an: ein eigenes Beispielszenario mit festem Zufall,
 das sich selbst vorspielt, samt Kursdreieck, Zirkel und Peilkompass.
 
+Aufgaben stehen in `karte/lessons.ts`, ihr Prüfungsbezug (SBF, SKS, SSS, RYA) zentral in `karte/scheine.ts`
+([ADR 0014](adr/0014-pruefungsbezug-der-aufgaben.md)). Die Gezeitenbücher (`karte/gezeitenbuch.ts`: Kalender je
+Bezugsort, Tidenkurve, Stromatlas, Gezeitenstromtabelle der Stromrauten aus `karte/stromrauten.ts`) rechnen mit
+demselben Modell wie die Aufgaben ([ADR 0015](adr/0015-gezeitenbuecher-als-modell.md)). Pilotage und Passage Plan
+im Szenario: `karte/szenario/pilotage.ts` ([ADR 0016](adr/0016-pilotage-und-passage-plan.md)).
+
 ## Daten
 
 Geodaten werden **offline** von Skripten erzeugt und als JSON eingecheckt; die App lädt zur Laufzeit nichts

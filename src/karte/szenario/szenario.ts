@@ -140,6 +140,8 @@ export class Szenario {
   private abPrev: number | null = null;
   private turns: { leg: number; t: number; p: V; auto: boolean }[] = [];
   private get pilot() { return !!this.v?.pilotage; }
+  /** Passage Plan (RYA, SKS-Fahrtplanung): Fluchthafen und – im Gezeitenrevier – Gezeitentor am Ziel */
+  private pp = { flucht: '', ab: '', bis: '', frei: false };
   private head = el('div', { class: 'sz-head' });
   private body = el('div', { class: 'sz-body' });
   private msg = el('div', { class: 'l-summary' });
@@ -335,6 +337,7 @@ export class Szenario {
     this.fogAt = null; this.flachAt = -1e9; this.depths = [];
     this.logBody.replaceChildren();
     this.phase = 'plan';
+    this.pp = { flucht: '', ab: '', bis: '', frei: false };
     this.clearing = []; this.verletzt = []; this.verletztAktiv.clear(); this.turns = []; this.abPrev = null;
     if (v.pilotage) {
       const P = this.h.proj;
@@ -377,13 +380,14 @@ export class Szenario {
       this.legTable);
     const out: HTMLElement[] = [this.briefing(true), wpRow, list];
     if (this.pilot) {
-      out.push(...this.renderPilotPlan());
+      out.push(...this.renderPilotPlan(), this.renderPassage());
       out.push(el('div', { class: 'm-row l-actions' },
         ...(this.modus === 'uebung' ? [this.btn('Plan prüfen', 'chip', () => this.checkPlan(true))] : []),
         this.btn('Plan übergeben', 'chip primary', () => this.handOver(), 'Den Plan dem Steuermann übergeben')));
       return out;
     }
     if (this.legs.length) out.push(table, el('div', { class: 't-row' }, this.btn('📒', 'chip', () => this.h.openBook('schema'), 'Spickzettel Beschickung'), this.btn('Ablenkungstabelle', 'chip', () => this.h.openBook('abl'))));
+    out.push(this.renderPassage());
     if (this.modus === 'uebung') out.push(el('p', { class: 't-howto' }, `Toleranzen (Modell): KüG ±${TOL_RWK}°, Distanz ±0,1 sm bzw. 3 %, MgK wie im Törn. Mit ✎ öffnest du je Strecke das Beschickungsschema – was du dort einträgst, wird Schritt für Schritt geprüft.`));
     out.push(el('div', { class: 'm-row l-actions' },
       ...(this.modus === 'uebung' ? [this.btn('Plan prüfen', 'chip', () => this.checkPlan(true))] : []),
@@ -659,8 +663,10 @@ export class Szenario {
       // stimmt das Schema nicht, zeigt es den Fehler genauer als die Diagnose des MgK
       if (bad.length) { ok = false; notes.push(`${name}: ${bad.join(', ')}${full && c.mgk && !c.mgk.ok && !bad.some((b) => b.includes(':')) ? ` – ${c.mgk.text}` : ''}`); }
     });
-    if (ok) this.say(full ? 'Plan geprüft: alles in Ordnung.' : '', full ? 'ok' : '');
-    else this.say(notes.join(' · '), 'warn');
+    // Passage Plan: Hinweise, die die Übergabe nicht aufhalten (die Nachbesprechung führt sie auf)
+    const pp = full ? this.checkPassage().map((x) => `Passage Plan: ${x}`) : [];
+    if (ok) this.say(full ? (pp.length ? `Kurse in Ordnung. ${pp.join(' · ')}` : 'Plan geprüft: alles in Ordnung.') : '', full ? (pp.length ? 'warn' : 'ok') : '');
+    else this.say([...notes, ...pp].join(' · '), 'warn');
     return ok;
   }
 
@@ -989,6 +995,75 @@ export class Szenario {
     if (wrap) wrap.scrollTop = wrap.scrollHeight;
   }
 
+  // ── Passage Plan ──
+  /** Häfen des Reviers außer Start und Ziel */
+  private fluchtHaefen() { const T = this.T!; return revier.harbours.filter((x) => x.name !== T.from.harbour && x.name !== T.to.harbour); }
+  /** Zeitfenster (Bordzeit, min), in dem am Ziel mindestens Tiefgang + 0,5 m Wasser stehen, um die geplante Ankunft; null: immer genug */
+  private gezeitentor(): { ab: number; bis: number; eta: number } | null | 'nie' {
+    const T = this.T!;
+    if (!T.tide) return null;
+    const P = this.h.proj, q = T.to.p, need = T.draft + 0.5, kt = this.f.chartDepth(q);
+    const eta = this.planEta();
+    const ok = (t: number) => kt + heightAt(P.lon(q[0]), P.lat(q[1]), this.f.abs(T, t)) >= need;
+    const span: number[] = []; for (let t = eta - 8 * 60; t <= eta + 8 * 60; t += 5) span.push(t);
+    if (span.every(ok)) return null;
+    // Fenster, das der geplanten Ankunft am nächsten liegt
+    let best: { ab: number; bis: number } | null = null;
+    for (let k = 0; k < span.length; k++) if (ok(span[k]) && (k === 0 || !ok(span[k - 1]))) {
+      let e = k; while (e + 1 < span.length && ok(span[e + 1])) e++;
+      const w = { ab: span[k], bis: span[e] }, dist = (x: { ab: number; bis: number }) => eta < x.ab ? x.ab - eta : eta > x.bis ? eta - x.bis : 0;
+      if (!best || dist(w) < dist(best)) best = w;
+    }
+    return best ? { ...best, eta } : 'nie';
+  }
+  /** geplante Ankunft: ETA der letzten Strecke, sonst Abfahrt + Route ÷ Fahrt durchs Wasser */
+  private planEta(): number {
+    const T = this.T!, last = this.legs[this.legs.length - 1], eta = last ? parseTime(last.sch.ETA ?? '') : null;
+    if (eta !== null) return eta;
+    const P = this.h.proj, len = this.wps.slice(1).reduce((a, q, i) => a + rhumb(P, this.wps[i][0], this.wps[i][1], q[0], q[1]).nm, 0);
+    return T.start + (len / T.fdw) * 60;
+  }
+  private renderPassage(): HTMLElement {
+    const T = this.T!, flucht = el('select', { class: 'sz-select' }, el('option', { value: '' }, '– wählen –'), ...this.fluchtHaefen().map((x) => el('option', { value: x.name }, x.name)));
+    flucht.value = this.pp.flucht; flucht.addEventListener('change', () => { this.pp.flucht = flucht.value; });
+    const clk = (k: 'ab' | 'bis') => { const x = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'hh:mm', class: 't-mgk', autocomplete: 'off' }); x.value = this.pp[k]; x.addEventListener('input', () => { this.pp[k] = x.value; }); return x; };
+    const frei = el('input', { type: 'checkbox' }); frei.checked = this.pp.frei; frei.addEventListener('change', () => { this.pp.frei = frei.checked; });
+    return el('details', { class: 'l-intro sz-passage', open: '' }, el('summary', {}, 'Passage Plan'),
+      el('p', { class: 't-howto' }, 'Zum Plan gehört mehr als Kurse: Wohin, wenn es nicht weitergeht? Wann ist am Ziel genug Wasser? (RYA Passage Planning, SKS-Fahrtplanung)'),
+      el('div', { class: 't-row' }, el('label', {}, 'Fluchthafen'), flucht),
+      ...(T.tide ? [el('div', { class: 't-row' }, el('label', { title: `Wann stehen am Ziel mindestens Tiefgang + 0,5 m = ${kn1(T.draft + 0.5)} m Wasser? Kartentiefe dort + Höhe der Gezeit.` }, 'Ziel erreichbar'), clk('ab'), el('span', {}, 'bis'), clk('bis')),
+        el('div', { class: 't-row' }, el('label', {}, ''), el('label', { class: 'sz-check' }, frei, ' immer genug Wasser – kein Gezeitentor'))] : []));
+  }
+  private checkPassage(): string[] {
+    const T = this.T!, P = this.h.proj, out: string[] = [];
+    const H = revier.harbours.find((x) => x.name === this.pp.flucht);
+    if (!H) out.push('Fluchthafen fehlt');
+    else {
+      const hp: V = [P.x(H.lon), P.y(H.lat)], d = Math.min(...samples(P, this.wps).map((q) => pilotNm(P, q, hp)));
+      const len = this.wps.slice(1).reduce((a, q, i) => a + pilotNm(P, this.wps[i], q), 0);
+      if (d > Math.max(4, len / 2)) out.push(`${H.name} liegt ${Math.round(d)} sm abseits der Route – als Fluchthafen zu weit`);
+    }
+    if (T.tide) {
+      const g = this.gezeitentor(), ab = parseTime(this.pp.ab), bis = parseTime(this.pp.bis);
+      if (g === null) { if (!this.pp.frei && (ab !== null || bis !== null)) out.push('am Ziel ist zur geplanten Zeit immer genug Wasser – kein Gezeitentor'); else if (!this.pp.frei) out.push('Gezeitentor am Ziel fehlt (oder „immer genug Wasser“)'); }
+      else if (g === 'nie') out.push('am Ziel ist um die geplante Ankunft nie genug Wasser – andere Abfahrtszeit oder anderes Ziel');
+      else if (this.pp.frei) out.push(`am Ziel ist nicht immer genug Wasser – etwa ${fmtTime(g.ab)} bis ${fmtTime(g.bis)}`);
+      else if (ab === null || bis === null) out.push('Gezeitentor am Ziel: Uhrzeiten „von“ und „bis“ eintragen');
+      else {
+        if (Math.abs(adiffMin(ab, g.ab)) > 25 || Math.abs(adiffMin(bis, g.bis)) > 25) out.push(`Gezeitentor am Ziel etwa ${fmtTime(g.ab)} bis ${fmtTime(g.bis)} (Kartentiefe + Höhe der Gezeit ≥ Tiefgang + 0,5 m)`);
+        if (adiffMin(g.eta, g.ab) < 0 || adiffMin(g.eta, g.bis) > 0) out.push(`die geplante Ankunft ${fmtTime(g.eta)} liegt außerhalb des Gezeitentors`);
+      }
+    }
+    return out;
+  }
+  private passageReview(): HTMLLIElement[] {
+    const errs = this.checkPassage(), T = this.T!;
+    const items = errs.map((x) => el('li', { class: 't-bad' }, `✗ ${x}`));
+    if (!errs.length) items.push(el('li', { class: 't-ok' }, `✓ Fluchthafen ${this.pp.flucht}${T.tide ? `, Gezeitentor ${this.pp.frei ? 'nicht nötig' : `${this.pp.ab}–${this.pp.bis}`}` : ''}.`));
+    if (T.over === 'grund' && this.pp.flucht) items.push(el('li', {}, `Nach der Grundberührung wäre ${this.pp.flucht} der geplante Fluchthafen gewesen.`));
+    return items;
+  }
+
   // ── Pilotage ──
   private renderPilotPlan(): HTMLElement[] {
     const P = this.h.proj, ad = (x: number) => Math.abs(adiff(x, 0));
@@ -1051,7 +1126,8 @@ export class Szenario {
       void L;
     });
     if (full && chk.global.length) { ok = false; notes.push(...chk.global); }
-    if (ok) this.say(full ? 'Pilotage-Plan geprüft: alles in Ordnung.' : '', full ? 'ok' : ''); else this.say(notes.join(' · '), 'warn');
+    const pp = full ? this.checkPassage().map((x) => `Passage Plan: ${x}`) : [];
+    if (ok) this.say(full ? (pp.length ? `Pilotage in Ordnung. ${pp.join(' · ')}` : 'Pilotage-Plan geprüft: alles in Ordnung.') : '', full ? (pp.length ? 'warn' : 'ok') : ''); else this.say([...notes, ...pp].join(' · '), 'warn');
     return ok;
   }
   /** Strecke i: der Steuermann hält die Leitlinie (Deckpeilung zur Leitmarke bzw. Rückpeilung) */
@@ -1198,6 +1274,7 @@ export class Szenario {
         el('div', {}, 'auf Sicht', el('b', {}, `${this.legs.filter((L) => L.sicht).length} Strecken`))),
       el('p', {}, `Der Strom setzte tatsächlich ${fmtCourse(T.current.set)} mit ${fmtKn(T.current.rate)} (Vorhersage ${fmtCourse(T.forecast.set)}, ${kn1(T.forecast.rate)} kn). Wind am Tag ${windName(T.wind.from)} ${T.wind.bft} Bft.`),
       el('div', { class: 'l-head' }, 'Der Plan'), el('ul', { class: 't-tips' }, ...planItems),
+      el('div', { class: 'l-head' }, 'Passage Plan'), el('ul', { class: 't-tips' }, ...this.passageReview()),
       ...(taskItems.length ? [el('div', { class: 'l-head' }, 'Deine Orte'), el('ul', { class: 't-tips' }, ...taskItems)] : []),
       ...(tips.length ? [el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x)))] : []),
       el('p', { class: 't-legend' }, 'In der Karte: violett dein Plan (grün gestrichelt: auf Sicht), rot der wahre Track (Punkte zur vollen Stunde), orange deine Orte mit einer Linie zum wahren Ort zur selben Zeit.'),

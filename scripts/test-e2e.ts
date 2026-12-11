@@ -365,6 +365,9 @@ const TESTS: Record<string, () => Promise<void>> = {
         L.sch = { KdW: p3(kdw), BW: sg(bw), rwK: p3(rwk), Mw: sg(mw), mwK: p3(mwk), Abl: sg(abl), FueG: String(fueg).replace('.', ','), Zeit: `${Math.floor(zeit / 60)}:${String(zeit % 60).padStart(2, '0')}`, ETA: C.fmtTime(eta) }; L.mgk = p3(mgk);
       });
       S.buildLegTable(); b('Plan prüfen');
+      const ohnePP = S.msg.textContent;
+      // Passage Plan: ohne Fluchthafen ein Hinweis, mit einem Hafen an der Route alles in Ordnung
+      S.pp.flucht = 'Søby'; b('Plan prüfen');
       const right = S.msg.textContent;
       // Fehler in Strecke 2: Vorzeichen BW und Mw verdreht, Abl ohne Vorzeichen, FüG = Fahrt durchs Wasser, ETA falsch
       const L = S.legs[1], flip = (x: string) => (x.startsWith('+') ? '-' + x.slice(1) : '+' + x.slice(1));
@@ -373,8 +376,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       S.buildLegTable(); b('Plan prüfen');
       const wrong = S.msg.textContent;
       L.sch = keep; S.buildLegTable();
-      return { right, wrong, bw0: keep.BW === '+0' };
+      return { right, wrong, bw0: keep.BW === '+0', ohnePP };
     });
+    ok(/Passage Plan: Fluchthafen fehlt/.test(r.ohnePP), `ohne Fluchthafen ein Hinweis („${r.ohnePP}“)`);
     ok(r.right === 'Plan geprüft: alles in Ordnung.', `richtiger Plan geht durch („${r.right}“)`);
     for (const [k, t] of [['Mw', 'Vorzeichen verdreht'], ['Abl', 'Vorzeichen fehlt'], ['FueG', 'passt nicht zum Stromdreieck'], ['ETA', 'nachrechnen']] as const) ok(r.wrong.includes(`${k}: ${t}`), `Fehler „${k}: ${t}“ wird benannt`);
     if (!r.bw0) ok(r.wrong.includes('BW: Vorzeichen verdreht'), 'BW mit falschem Vorzeichen wird benannt');
@@ -442,6 +446,12 @@ const TESTS: Record<string, () => Promise<void>> = {
         const wrong = S.legs.map((L: any) => ({ ...L.pilot, rwp: String((Number(L.pilot.rwp) + 20) % 360) }));
         const bad = Pi.checkPilot(proj, S.wps, wrong, S.pMarks, [], []);
         if (!bad.leg.every((x: string[], i: number) => x.length > good.leg[i].length)) out.push('falsche Leitpeilung nicht erkannt');
+        // Passage Plan: Gezeitentor so eintragen, wie es das Modell rechnet – dann meldet die Prüfung dazu nichts
+        const g = S.gezeitentor(), hm = (m: number) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+        if (g === null) S.pp.frei = true; else if (g !== 'nie') { S.pp.ab = hm(g.ab); S.pp.bis = hm(g.bis); }
+        S.pp.flucht = S.fluchtHaefen()[0]?.name ?? '';
+        const pe: string[] = S.checkPassage();
+        if (pe.some((x) => /Gezeitentor am Ziel (etwa|fehlt)|Uhrzeiten|immer genug Wasser – kein/.test(x))) out.push(`Gezeitentor: ${pe.join('; ')}`);
         S.handOver(); S.castOff();
         for (let n = 0; n < 60 && S.demo.state().phase === 'fahrt'; n++) {
           const A = S.demo.state().task;

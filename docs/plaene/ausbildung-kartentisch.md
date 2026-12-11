@@ -93,7 +93,24 @@ Quellen:
 - Tests: Browser-Test `scheine` prüft Kürzel an jeder Aufgabe, Filter und Merken (beide Reviere).
 - Zählung: Filterwechsel als Ereignis `kartentisch/schein/<id>` (ADR 0013 nachtragen).
 
-## Stufe 1 – Navigation, Gezeiten, Pilotage, Passage Plan
+## Stufe 1 – Navigation, Gezeiten, Pilotage, Passage Plan (umgesetzt)
+
+Stand 2026-12-11 – umgesetzt mit diesen Abweichungen vom Entwurf unten:
+
+- **1a Gezeiten:** alle Aufgaben außer `gz-anschluss` (Spring/Nipp-Unterschiede der Anschlussorte): Das Modell hat
+  konstante Höhenunterschiede, dafür müsste es umgebaut werden – zurückgestellt (ADR 0015). `gz-stauwasser` heißt
+  `gz-stau`; `gz-springnipp` fragt zusätzlich Steigdauer und Tidenstieg wie das SKS-Formblatt. Neu: Gezeitenkalender
+  mit Bezugsort-Auswahl, Buch „Tidenkurve“.
+- **1b Strom und Ort:** wie geplant; die Stromraute heißt `gz-raute`, die Tabelle ist ein Buch (Klick auf die Raute).
+- **1c SBF/SKS:** wie geplant; „Schifffahrtszeichen bestimmen“ (`zeichen`) und „Leuchtfeuer beschreiben“ (`feuer`)
+  sind getrennte Aufgaben. Die Tragweitentabelle steht im Leuchtfeuerverzeichnis.
+- **1d Pilotage:** Planen wie geplant; gefahren wird nach ADR 0010 vom Steuermann – er hält die Leitlinie und biegt
+  bei der geplanten Peilung ab (ADR 0016). Untiefen sucht der Code selbst. Vorlagen: Marstal → Rudkøbing,
+  Dovetief → Norderney.
+- **1e Passage Plan:** Fluchthafen und Gezeitentor am Ziel in jedem Szenario (Hinweise, keine Sperre). Wetterfenster
+  und Feuer der Nacht kommen mit Stufe 3.
+- **Tests:** `aufgaben` löst jede Aufgabe in jedem Revier mit den richtigen Werten; `rauten`, `pilotage`.
+
 
 ### 1a Gezeiten (Einzelaufgaben)
 

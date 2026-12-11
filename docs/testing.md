@@ -19,7 +19,7 @@ Vor dem Übergeben müssen `npm run check` und `npm test` grün sein; bei Änder
 | Teil | Datei | prüft |
 |---|---|---|
 | Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell |
-| Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
+| Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
 
 Einzeln: `npm run test:physik`, `npm run test:fahrt -- deutsche-bucht`.
 
@@ -44,6 +44,11 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `szenarien` | alle Vorlagen in Übung und Ernstfall (mit `E2E_LOG=<vorlage>` das Logbuch dazu ausgeben): ein Navigator-Bot plant (kurze Strecken auf Sicht) und fährt bis zur Nachbesprechung; „auf Sicht im Nebel“ steht genau dann in der Nachbesprechung, wenn es vorkam |
 | `frei` | freies Szenario: Start aus der Liste, Ziel per Mausklick (rastet auf freies Wasser ein), mit Nebel bis zur Nachbesprechung; im Gezeitenrevier Cuxhaven → Helgoland |
 | `verlinkung` | jede App hat das Menü ☰ mit allen Apps, Karten und der Hilfe; Startfenster und Hilfe verweisen auf die anderen Apps und Karten; jeder Link lädt; über das Menü vom Hafenkino direkt in die Deutsche Bucht |
+| `aufgaben` | jede Aufgabe in jedem Revier sechsmal mit den richtigen Werten gelöst – Lösung und Prüfung passen zueinander |
+| `scheine` | Prüfungskürzel an jeder Aufgabe, Filter nach Schein, Filter bleibt gemerkt |
+| `rauten` | Stromrauten in der Karte, Klick schlägt die Gezeitenstromtabelle auf; Aufgabe mit richtigen und gegenläufigen Werten |
+| `pilotage` | Pilotage-Szenario je Gezeiten- und Ostseerevier: falsche Leitpeilung wird erkannt, Gezeitentor des Passage Plans wie im Modell, Fahrt bis zur Nachbesprechung |
+| `buecher` | mehrere Bücher gleichzeitig, nach vorn holen, einzeln und alle schließen |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
 
 Optionen: `npm run test:e2e -- --only=demo,maus` (nur diese), `-- --update` (Referenzen neu schreiben).
