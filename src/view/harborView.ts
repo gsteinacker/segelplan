@@ -99,19 +99,12 @@ export class HarborView {
     }
     // Poller auf dem Kai
     const bollardMat = new THREE.MeshStandardMaterial({ color: '#2a2d33', metalness: 0.4, roughness: 0.5 });
-    if (h.blocks.length) {
-      for (let x = -60; x <= 60; x += 6) {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);
-        p.position.set(x, 1.55, -(h.blocks[0].y0 + 0.6));
-        this.group.add(p);
-      }
-    } else {
-      for (const pt of h.points) {
-        if (pt.kind !== 'poller') continue;
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);
-        p.position.set(pt.x, pt.z - 0.05, -pt.y);
-        this.group.add(p);
-      }
+    // genau dort, wo die Crew belegt (auch in der Leinenansicht)
+    for (const pt of h.points) {
+      if (pt.kind !== 'poller') continue;
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);
+      p.position.set(pt.x, pt.z - 0.05, -pt.y);
+      this.group.add(p);
     }
     // Klampen auf Stegen (und auf dem Päckchen-Nachbarn): Fuß mit zwei Hörnern, längs zur Kante
     const cleats = h.points.filter((pt) => pt.kind === 'klampe');

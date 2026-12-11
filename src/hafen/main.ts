@@ -257,7 +257,7 @@ function rebuildBoat() {
   boatGroup.add(sailView.group);
   sailShown = '';
   stage.scene.add(boatGroup);
-  mooringView.rebuild(mooring);
+  mooringView.rebuild(mooring, st.boat);
 }
 
 function rebuildHarbor() {
@@ -290,7 +290,8 @@ function startLesson(l: HarborLesson, showMe = false) {
   st.windKn = l.setup.wind.kn; windSl.set(st.windKn);
   st.windFromDeg = l.setup.wind.fromDeg; dirSl.set(st.windFromDeg);
   st.gust = l.setup.wind.gust ?? st.gust; gustSl.set(st.gust);
-  st.currentKn = 0; curSl.set(0);
+  st.currentKn = l.setup.current?.kn ?? 0; curSl.set(st.currentKn);
+  if (l.setup.current) st.currentToDeg = l.setup.current.toDeg;
   if (l.setup.crew) { st.crew = l.setup.crew; crewSel.set(String(st.crew)); }
   restart();
   lessonCard.hidden = false;
@@ -322,7 +323,8 @@ function lessonApi(): LessonApi {
   const env = environment(simTime);
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
   return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
-    twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi() };
+    twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi(),
+    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order] };
 }
 function mobApi(): LessonApi['mob'] {
   if (!lesson?.setup.mob) return null;
@@ -477,11 +479,13 @@ function restart() {
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null });
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
-  mooringView.rebuild(mooring);
+  for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side);
+  mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
   crewWarned = false;
   input.throttle = 0; input.rudder = 0;
   simTime = 0; bumps = 0; maxBump = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
+  engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
   track.reset();
   taskText.textContent = harbor.tasks[st.task].text;
@@ -1024,7 +1028,7 @@ function lineNote(id: LineId, text: string, kind: 'warn' | 'ok' | 'info' = 'warn
 // Festpunkt in der 3D-Ansicht wählen: alle erreichbaren Punkte bekommen einen Ring, der Klick nimmt den nächsten
 let aiming: LineId | null = null;
 let aimCands: ShorePoint[] = [];
-const KIND_LABEL: Record<ShorePoint['kind'], string> = { dalbe: 'Dalben', klampe: 'Klampe', poller: 'Poller', boje: 'Boje' };
+const KIND_LABEL: Record<ShorePoint['kind'], string> = { dalbe: 'Dalben', klampe: 'Klampe', poller: 'Poller', boje: 'Boje', anker: 'Anker', muring: 'Muring' };
 const aimMarker = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.12, 8, 28), new THREE.MeshBasicMaterial({ color: '#ffd23f', depthTest: false }));
 aimMarker.rotation.x = -Math.PI / 2; aimMarker.renderOrder = 10; aimMarker.visible = false;
 stage.scene.add(aimMarker);
@@ -1512,6 +1516,39 @@ function checkTask(dt: number) {
 }
 function fmtTime(s: number) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
+// ── Leinen im Wasser und Schraube ─────────────────────────────────────
+/** Leine in der Schraube: Motor steht, bis die Schraube klariert ist */
+let engineDead = false;
+/** fürs Debriefing: eingekuppelt mit Leine im Wasser (Sekunden), Leinen in der Schraube */
+const care = { wetGear: 0, fouls: 0, warnT: 0 };
+/** Wassertiefe am Bug: Tiefenkarte, sonst die Annahme der Lektion bzw. 4 m im Übungshafen (Modell) */
+function waterDepth() {
+  if (harbor.depth) { const [bx, by] = mooring.toWorld(st.boat.hull.loa / 2, 0); return Math.max(0.5, depthAt(harbor.depth, bx, by)); }
+  return lesson?.setup.depth ?? 4;
+}
+function updateLineSafety(dt: number) {
+  const turning = !engineDead && Math.abs(sim.throttle) > 0.08;
+  const wet = mooring.wetCount();
+  care.warnT = Math.max(0, care.warnT - dt);
+  if (wet && turning) {
+    care.wetGear += dt;
+    if (!care.warnT) { showToast('Achtung: Leine im Wasser und die Schraube dreht! Erst einholen, dann einkuppeln.', 'warn'); care.warnT = 6; }
+  }
+  const fl = mooring.checkFoul(turning, dt);
+  if (fl) {
+    engineDead = true; care.fouls++;
+    input.throttle = 0; helm.throttle.set(0);
+    sound.bang();
+    showToast(`${fl.def.label} in der Schraube! Der Motor ist abgewürgt. In echt: Taucher oder Leine kappen – hier „Schraube klarieren“.`, 'warn');
+    renderFoul();
+  }
+}
+const foulBtn = el('button', { type: 'button', class: 'primary foulbtn', title: 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' }, '🤿 Schraube klarieren');
+foulBtn.hidden = true;
+document.getElementById('app')!.append(foulBtn);
+foulBtn.addEventListener('click', () => { mooring.clearFoul(); engineDead = false; renderFoul(); showToast('Schraube klar – der Motor läuft wieder', 'ok'); });
+function renderFoul() { foulBtn.hidden = !engineDead; }
+
 function renderHud() {
   updateDemoLine();
   const cp = Math.cos(sim.psi), sp = Math.sin(sim.psi);
@@ -1656,6 +1693,8 @@ stage.onFrame.push((t, dt) => {
         if (o.ring) throwRing();
       }
       if (testHook.ctl && lesson && !ls.done && !ls.fail) testHook.ctl(DT);
+      // Leine in der Schraube: Der Motor steht, bis sie klariert ist
+      if (engineDead) input.throttle = 0;
       if (mp.sails) { sim.sheets = { ...st.sheet }; sim.jibHold = backHeld; }
       lastForces = step(mp, sim, input, environment(simTime), harbor.obstacles, DT, contacts, mooring.attachments());
       checkGybe();
@@ -1664,7 +1703,14 @@ stage.onFrame.push((t, dt) => {
     }
     if (demo.on && lesson && (ls.done || ls.fail)) { input.throttle = 0; input.rudder = 0; }
     if (hauling) mooring.haul(hauling.id, hauling.dir, sdt);
+    {
+      // treibende Leinen wandern mit dem Strom und ein wenig mit dem Wind (Faustregel: ≈ 3 % der Windgeschwindigkeit)
+      const env = environment(simTime);
+      mooring.drift = [env.current[0] - 0.03 * env.windSpeed * Math.cos(env.windFrom), env.current[1] - 0.03 * env.windSpeed * Math.sin(env.windFrom)];
+      mooring.depth = waterDepth();
+    }
     mooring.update(sdt);
+    updateLineSafety(sdt);
     for (const e of mooring.drain()) {
       if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
       showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');

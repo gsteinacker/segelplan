@@ -49,13 +49,36 @@ export class MooringView {
     return g;
   }
 
-  rebuild(m: Mooring) {
+  /** Klampen an Deck (Bug, Mitte, Heck je Seite) – hängen am Boot */
+  private cleats = new THREE.Group();
+
+  rebuild(m: Mooring, boat?: BoatPreset) {
     disposeGroup(this.group);
     this.group.clear();
     this.lines.clear();
     for (const c of this.crew) c.removeFromParent();
     this.crew = m.crew.map((c) => this.figure(c.color));
     for (const f of this.crew) this.group.add(f);
+    this.cleats.removeFromParent();
+    disposeGroup(this.cleats);
+    this.cleats = new THREE.Group();
+    if (boat) {
+      const L = boat.hull.loa;
+      const geo = new THREE.BoxGeometry(0.26, 0.06, 0.07);
+      const horn = new THREE.BoxGeometry(0.05, 0.07, 0.05);
+      const mat = new THREE.MeshStandardMaterial({ color: '#c9ced4', metalness: 0.7, roughness: 0.35 });
+      for (const kind of ['bug', 'mitte', 'heck'] as const) for (const side of [1, -1] as const) {
+        const [x, y] = m.cleatAt(kind, side);
+        const g = new THREE.Group();
+        const bar = new THREE.Mesh(geo, mat); bar.position.y = 0.07;
+        const h1 = new THREE.Mesh(horn, mat); h1.position.set(0.06, 0.03, 0);
+        const h2 = new THREE.Mesh(horn, mat); h2.position.set(-0.06, 0.03, 0);
+        g.add(bar, h1, h2);
+        g.position.set(x, deckHeight(boat, L / 2 - x), -y);
+        this.cleats.add(g);
+      }
+      this.boatGroup().add(this.cleats);
+    }
     for (const id of Object.keys(m.lines)) {
       const line = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: C_SLACK.clone(), roughness: 0.7 }));
       line.castShadow = true;
@@ -78,26 +101,45 @@ export class MooringView {
     for (const [id, line] of this.lines) {
       const l = m.lines[id as keyof typeof m.lines];
       const att = l.att;
-      line.visible = !!att;
+      line.visible = !!(att && l.anchor) || !!l.wet;
+      const mat = line.material as THREE.MeshStandardMaterial;
+      if (l.wet && !att) {
+        // treibt an der Oberfläche (eine sinkende Muring liegt etwas tiefer); in der Schraube rot
+        const y = l.wet.sink !== undefined ? -0.25 : 0.03;
+        const pts = l.wet.pts.map(([x, z]) => new THREE.Vector3(x, y, -z));
+        const [cx, cy] = [pts[0].x, -pts[0].z];
+        pts[0].y = deckAt(m.toBoat(cx, cy)[0]) + 0.12;
+        line.geometry.dispose();
+        line.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SEG * 2, 0.035, 5, false);
+        mat.color.copy(l.fouled ? C_HIGH : C_SLACK);
+        continue;
+      }
       if (!att || !l.anchor) continue;
       const ax = s.x + att.bx * c - att.by * n, ay = s.y + att.bx * n + att.by * c;
       const p0 = new THREE.Vector3(ax, deckAt(att.bx) + 0.12, -ay);
       const p1 = new THREE.Vector3(att.ax, l.anchor.z, -att.ay);
-      const dist = p0.distanceTo(p1);
-      const slack = Math.max(0, att.length - dist);
-      const sag = Math.min(2.5, Math.sqrt((3 * dist * slack) / 8));
+      const legs: [THREE.Vector3, THREE.Vector3][] = [[p0, p1]];
+      if (att.b2) {
+        const bx = s.x + att.b2[0] * c - att.b2[1] * n, by = s.y + att.b2[0] * n + att.b2[1] * c;
+        legs.push([p1, new THREE.Vector3(bx, deckAt(att.b2[0]) + 0.12, -by)]);
+      }
+      const total = legs.reduce((a, [u, v]) => a + u.distanceTo(v), 0);
+      const slack = Math.max(0, att.length - total) / legs.length;
       const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= SEG; i++) {
-        const t = i / SEG;
-        const v = new THREE.Vector3().lerpVectors(p0, p1, t);
-        v.y = Math.max(0.02, v.y - 4 * sag * t * (1 - t));
-        pts.push(v);
+      for (const [u, v] of legs) {
+        const dist = u.distanceTo(v);
+        const sag = Math.min(2.5, Math.sqrt((3 * dist * slack) / 8));
+        for (let i = pts.length ? 1 : 0; i <= SEG; i++) {
+          const t = i / SEG;
+          const w = new THREE.Vector3().lerpVectors(u, v, t);
+          w.y = Math.max(l.anchor.z < 0 ? l.anchor.z : 0.02, w.y - 4 * sag * t * (1 - t));
+          pts.push(w);
+        }
       }
       // Leine als dünne Röhre (Linien wären in WebGL nur 1 Pixel breit); etwas dicker als echt, damit sichtbar
       line.geometry.dispose();
-      line.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SEG * 2, 0.035, 5, false);
+      line.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SEG * 2 * legs.length, 0.035, 5, false);
       const T = att.tension;
-      const mat = line.material as THREE.MeshStandardMaterial;
       if (T < 300) mat.color.copy(C_SLACK);
       else if (T < 6000) mat.color.copy(C_SLACK).lerp(C_LOAD, (T - 300) / 5700);
       else mat.color.copy(C_LOAD).lerp(C_HIGH, Math.min(1, (T - 6000) / 14000));

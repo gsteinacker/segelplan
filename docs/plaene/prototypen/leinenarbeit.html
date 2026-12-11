@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prototyp: Leinenarbeit – Hafenkino</title>
+<!--
+  UI-Prototyp für die Darstellungsvariante „Leinenarbeit“ (Plan: ../ausbildung-hafenkino.md).
+  Eigenständig, nicht Teil des Builds. Physik stark vereinfacht (Modell), nur zum Ausprobieren der Bedienung:
+  Leinen als Folge von Punkten mit gleicher Zugkraft in allen Schenkeln (Bucht, Slip), Mittelklampe,
+  Leine im Wasser und Leine in der Schraube.
+-->
+<style>
+  :root { --bg:#0f1a24; --panel:#16222e; --line:#2a3a4a; --fg:#e6edf3; --mut:#8aa0b4; --acc:#4fb3ff; --gold:#f2c14e; --ok:#5ad17a; --warn:#ff8a4c; --water:#174a6b; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.35 system-ui, sans-serif; }
+  body { display:grid; grid-template-rows:auto 1fr; height:100dvh; overflow:hidden; }
+  header { display:flex; gap:.5rem; align-items:center; padding:.4rem .6rem; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:1rem; margin:0 .5rem 0 0; white-space:nowrap; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; }
+  button { background:#22313f; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:.4rem .7rem; font:inherit; cursor:pointer; touch-action:manipulation; }
+  button.on { background:var(--acc); color:#04121e; }
+  button:disabled { opacity:.45; cursor:default; }
+  .sp { flex:1; }
+  main { display:grid; grid-template-columns:260px 1fr 300px; min-height:0; }
+  aside { background:var(--panel); padding:.7rem; overflow:auto; border-right:1px solid var(--line); }
+  aside.r { border-right:0; border-left:1px solid var(--line); }
+  h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:.8rem 0 .4rem; }
+  h2:first-child { margin-top:0; }
+  #stage { position:relative; min-height:0; background:var(--water); }
+  svg { width:100%; height:100%; display:block; touch-action:none; user-select:none; }
+  .lesson { position:absolute; top:.5rem; left:50%; transform:translateX(-50%); width:min(520px, calc(100% - 1rem)); background:rgba(22,34,46,.94); border:1px solid var(--line); border-radius:10px; padding:.5rem .7rem; }
+  .lesson b { color:var(--gold); }
+  .lesson ol { margin:.3rem 0 0; padding-left:1.2rem; }
+  .lesson li.done { color:var(--ok); }
+  .lesson li.cur { font-weight:600; }
+  .lesson li:not(.cur):not(.done) { color:var(--mut); }
+  .lesson .row { display:flex; gap:.4rem; align-items:center; }
+  .lesson .why { margin-top:.35rem; color:var(--mut); font-size:.85rem; }
+  .lesson.mini ol, .lesson.mini .why { display:none; }
+  .lesson.mini .curtxt { display:inline; }
+  .curtxt { display:none; color:var(--fg); font-size:.9rem; }
+  .prompt { position:absolute; left:50%; transform:translateX(-50%); bottom:.6rem; background:rgba(22,34,46,.96); border:1px solid var(--gold); border-radius:10px; padding:.4rem .6rem; display:none; gap:.4rem; align-items:center; flex-wrap:wrap; justify-content:center; max-width:calc(100% - 1rem); }
+  .prompt.show { display:flex; }
+  .toast { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:#3a1d12; border:1px solid var(--warn); color:#ffd7c4; border-radius:12px; padding:.8rem 1rem; max-width:340px; display:none; text-align:center; }
+  .toast.ok { background:#12301c; border-color:var(--ok); color:#d4f7de; }
+  .toast.show { display:block; }
+  .chips { display:flex; flex-wrap:wrap; gap:.35rem; }
+  .chips button { padding:.35rem .6rem; border-radius:999px; font-size:.85rem; }
+  .chips button.hot { border-color:var(--gold); }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  td { padding:.2rem .15rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  button.lb { padding:.3rem .55rem; margin-left:.15rem; min-width:2.2rem; touch-action:none; }
+  .st { font-size:.75rem; padding:.05rem .35rem; border-radius:6px; background:#22313f; white-space:nowrap; }
+  .st.fest { background:#1e4a2c; } .st.wasser { background:#5a3a12; } .st.schraube { background:#6a1d1d; }
+  .ctl { display:grid; grid-template-columns:1fr auto; gap:.6rem; align-items:center; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .thr { writing-mode:vertical-lr; direction:rtl; height:140px; width:2.2rem; }
+  .mut { color:var(--mut); font-size:.85rem; }
+  label.tg { display:flex; gap:.4rem; align-items:center; margin:.25rem 0; }
+  .lessonlist button { display:block; width:100%; text-align:left; margin:.25rem 0; }
+  .lessonlist .lrow { display:flex; gap:.3rem; }
+  .lessonlist .lrow button:first-child { flex:1; }
+  .lessonlist .demo { width:auto; flex:0 0 auto; }
+  .src { font-size:.7rem; color:var(--mut); margin-top:1rem; }
+  /* Steuer über der Ansicht – nur auf dem Smartphone sichtbar */
+  .thumbs, .mchips, .sheetbtns, .sheet { display:none; }
+
+  /* ── Smartphone ───────────────────────────────────────────── */
+  @media (max-width: 820px) {
+    header h1 { display:none; }
+    header { padding:.3rem .4rem; gap:.3rem; }
+    main { grid-template-columns:1fr; }
+    aside { display:none; }
+    .lesson { top:.35rem; padding:.35rem .55rem; }
+    /* Steuer als Daumenbereiche unten: Ruder links, Hebel rechts */
+    .thumbs { display:flex; position:absolute; left:0; right:0; bottom:0; padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); justify-content:space-between; align-items:flex-end; pointer-events:none; }
+    .thumbs > * { pointer-events:auto; background:rgba(15,26,36,.72); border:1px solid var(--line); border-radius:12px; padding:.35rem .5rem; }
+    .thumbs .rud { width:44%; }
+    .thumbs .rud input { height:44px; }
+    .thumbs .thr { height:120px; }
+    .thumbs .lbl { font-size:.7rem; color:var(--mut); text-align:center; }
+    /* Kommandos als scrollende Chips direkt über dem Steuer */
+    .mchips { display:flex; position:absolute; left:0; right:0; bottom:calc(150px + env(safe-area-inset-bottom)); gap:.35rem; overflow-x:auto; padding:0 .5rem; scrollbar-width:none; }
+    .mchips button { flex:0 0 auto; border-radius:999px; padding:.5rem .8rem; background:rgba(34,49,63,.92); }
+    .mchips button.hot { border-color:var(--gold); }
+    .prompt { bottom:calc(200px + env(safe-area-inset-bottom)); }
+    .sheetbtns { display:inline-flex; gap:.3rem; }
+    .sheet { position:fixed; left:0; right:0; bottom:0; max-height:70dvh; overflow:auto; background:var(--panel); border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:.6rem .8rem calc(.8rem + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .2s; z-index:5; }
+    .sheet.open { display:block; transform:none; }
+    .sheet .grab { width:40px; height:4px; background:var(--line); border-radius:2px; margin:0 auto .5rem; }
+  }
+  /* Smartphone quer: Steuer an die Seiten, Chips oben unter der Lektion */
+  @media (max-width: 920px) and (max-height: 500px) and (orientation: landscape) {
+    main { grid-template-columns:1fr; } aside { display:none; } header h1 { display:none; }
+    .thumbs { display:flex; position:absolute; inset:auto 0 0 0; padding:.3rem .5rem; justify-content:space-between; align-items:flex-end; pointer-events:none; }
+    .thumbs > * { pointer-events:auto; background:rgba(15,26,36,.72); border:1px solid var(--line); border-radius:12px; padding:.3rem .45rem; }
+    .thumbs .rud { width:30%; } .thumbs .thr { height:90px; } .thumbs .lbl { font-size:.7rem; color:var(--mut); }
+    .mchips { display:flex; position:absolute; left:0; right:0; top:3.2rem; gap:.35rem; overflow-x:auto; padding:0 .5rem; }
+    .mchips button { flex:0 0 auto; border-radius:999px; padding:.4rem .7rem; background:rgba(34,49,63,.92); }
+    .lesson { width:min(420px, 60%); }
+    .prompt { bottom:.4rem; }
+    .sheetbtns { display:inline-flex; gap:.3rem; }
+    .sheet { position:fixed; top:0; right:0; bottom:0; width:min(360px, 70vw); overflow:auto; background:var(--panel); border-left:1px solid var(--line); padding:.6rem .8rem; transform:translateX(100%); transition:transform .2s; z-index:5; display:block; }
+    .sheet.open { transform:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚓ Hafenkino · Prototyp Leinenarbeit</h1>
+  <div class="seg" title="Darstellung (Taste L)">
+    <button id="v3d" title="3D-Ansicht (im Prototyp nicht enthalten)">3D</button>
+    <button id="vlein" class="on" title="Draufsicht für die Leinenarbeit">Leinen</button>
+  </div>
+  <span class="sp"></span>
+  <span class="sheetbtns">
+    <button id="sbMenu" title="Lektionen und Wind">☰</button>
+    <button id="sbLines" title="Leinen und Crew">⚓</button>
+  </span>
+</header>
+<main>
+  <aside id="left">
+    <h2>Lektionen</h2>
+    <div class="lessonlist" id="lessonList"></div>
+    <h2>Wind</h2>
+    <label class="tg"><input type="radio" name="wind" value="ab" checked> ablandig 12 kn</label>
+    <label class="tg"><input type="radio" name="wind" value="auf"> auflandig 12 kn</label>
+    <label class="tg"><input type="radio" name="wind" value="null"> still</label>
+    <h2>Anzeige</h2>
+    <label class="tg"><input type="checkbox" id="forces" checked> Kraftpfeile (Modell)</label>
+    <label class="tg"><input type="checkbox" id="names" checked> Namen der Klampen</label>
+    <p class="mut">Tastatur: ↑/↓ Hebel, ←/→ Ruder, Leertaste Hebel auf neutral, L Ansicht.</p>
+  </aside>
+
+  <div id="stage">
+    <svg id="svg"></svg>
+    <div class="lesson" id="lesson"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="toast" id="toast"></div>
+    <div class="mchips" id="mchips"></div>
+    <div class="thumbs">
+      <div class="rud"><input type="range" id="rudM" min="-35" max="35" value="0"><div class="lbl">Ruder</div></div>
+      <div><input type="range" class="thr" id="thrM" min="-100" max="100" value="0"><div class="lbl">Hebel</div></div>
+    </div>
+  </div>
+
+  <aside class="r" id="right">
+    <h2>Kommandos</h2>
+    <div class="chips" id="chips"></div>
+    <p class="mut">Oder direkt im Bild: Klampe antippen → Poller antippen → „fest“ oder eine Klampe für Bucht/Slip. Eine belegte Klampe antippen: diese Leine dicht, fieren, los.</p>
+    <h2>Leinen</h2>
+    <table id="lineTable"></table>
+    <h2>Steuer</h2>
+    <div class="ctl">
+      <div><input type="range" id="rud" min="-35" max="35" value="0"><div class="mut">Ruder <span id="rudV">0°</span></div></div>
+      <div><input type="range" class="thr" id="thr" min="-100" max="100" value="0"><div class="mut" style="text-align:center">Hebel<br><span id="thrV">0</span></div></div>
+    </div>
+    <p class="mut" id="motorState"></p>
+    <p class="src">Prototyp. Physik vereinfacht (Modell), nicht zur Ausbildung am echten Boot verbindlich.</p>
+  </aside>
+</main>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+
+<script>
+'use strict';
+// ── Geometrie (Meter). Welt: x nach rechts, y nach unten (Steg oben bei y < 0). Boot: x voraus, y nach Steuerbord.
+const L = 10.5, B = 3.5;
+const HULL = [[5.25,0],[4.3,-1.1],[2,-1.68],[-2,-1.75],[-5.0,-1.5],[-5.25,-1.3],[-5.25,1.3],[-5.0,1.5],[-2,1.75],[2,1.68],[4.3,1.1]];
+const CLEATS = {
+  bugBb:  { x:4.3,  y:-1.0, name:'Bug Bb' },   bugStb:  { x:4.3,  y:1.0, name:'Bug Stb' },
+  mitBb:  { x:-0.4, y:-1.74, name:'Mitte Bb' }, mitStb:  { x:-0.4, y:1.74, name:'Mitte Stb' },
+  heckBb: { x:-4.9, y:-1.45, name:'Heck Bb' },  heckStb: { x:-4.9, y:1.45, name:'Heck Stb' },
+};
+const PROP = { x:-3.8, y:0 };
+const POLLERS = [-11, -5, 1, 7, 13].map((x, i) => ({ id:'p'+i, x, y:-0.35 }));
+const MASS = 5200, IZ = MASS * L * L / 11, ADD_SWAY = 1.6;
+const EA = 120000, BREAK = 32000;   // wie LINE_EA/LINE_BREAK in maneuver.ts
+
+// ── Zustand
+const S = {
+  x: -2.8, y: 2.6, psi: 0, vx: 0, vy: 0, r: 0,
+  thr: 0, rud: 0, motor: true, wind: 'ab',
+  lines: [],       // { id, pts:[{boat:cleatId}|{poller}|…], L0, kind:'fest'|'bucht'|'slip', state, T, water:[] }
+  sel: null,       // Auswahl in der Direktbedienung: { cleat, poller }
+  t: 0, lesson: null, step: 0, demo: false, hold: 0,
+};
+let nextLine = 1;
+
+const $ = (id) => document.getElementById(id);
+const rot = (bx, by) => { const c = Math.cos(S.psi), s = Math.sin(S.psi); return [S.x + bx*c - by*s, S.y + bx*s + by*c]; };
+const cleatW = (id) => rot(CLEATS[id].x, CLEATS[id].y);
+const pollerW = (id) => { const p = POLLERS.find(q => q.id === id); return [p.x, p.y]; };
+const ptW = (p) => p.cleat ? cleatW(p.cleat) : pollerW(p.poller);
+const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+const lineLen = (ln) => { let s = 0; for (let i = 1; i < ln.pts.length; i++) s += dist(ptW(ln.pts[i-1]), ptW(ln.pts[i])); return s; };
+const lineName = (ln) => ln.pts.map(p => p.cleat ? CLEATS[p.cleat].name : 'Poller').join(' → ');
+
+// ── Physik (Modell): starrer Körper, Rumpfwiderstand längs/quer, Wind, Schub mit Ruder und Radeffekt, Leinen, Steg
+function step(dt) {
+  const c = Math.cos(S.psi), s = Math.sin(S.psi);
+  const u = S.vx*c + S.vy*s, v = -S.vx*s + S.vy*c;
+  let X = 0, Y = 0, N = 0;
+  // Rumpf: quer viel steifer als längs; Drehung gedämpft
+  X += -60*u - 260*u*Math.abs(u);
+  Y += -900*v - 2600*v*Math.abs(v);
+  N += -26000*S.r - 160000*S.r*Math.abs(S.r);
+  // Wind: 12 kn ≈ 6 m/s; Seitenfläche ≈ 14 m² → ≈ 0,5·1,2·36·14·1 ≈ 300 N, Druckpunkt leicht vorn (Bug fällt ab)
+  const wy = S.wind === 'ab' ? 1 : S.wind === 'auf' ? -1 : 0;
+  if (wy) { const Fy = 320*wy; X += Fy*s; Y += Fy*c; N += Fy*c*0.9; }
+  // Schub (Faustregel: 30 PS Saildrive ≈ 1,6 kN Pfahlzug voraus, achteraus ≈ 60 %)
+  const thr = S.motor ? S.thr : 0;
+  const T = thr >= 0 ? 1600*thr : 950*thr;
+  const rad = S.rud * Math.PI/180;
+  X += T;
+  // Ruder: angeströmt vom Schraubenwasser (nur voraus) und von der Fahrt
+  const flow = Math.max(0, T)*0.55 + 380*u*Math.abs(u);
+  const Fr = -flow*Math.sin(rad);
+  Y += Fr; N += Fr*(-5.0);
+  // Radeffekt achteraus: rechtsgängig → Heck nach Backbord
+  if (thr < 0) { const W = 160*-thr; Y -= W; N += W*4; }
+  // Leinen: Polylinie, gleiche Zugkraft in allen Schenkeln (reibungsfreie Umlenkung, siehe Plan)
+  for (const ln of S.lines) {
+    ln.T = 0;
+    if (ln.state !== 'fest') continue;
+    const len = lineLen(ln), ext = len - ln.L0;
+    const rate = ln.prevLen == null ? 0 : (len - ln.prevLen)/dt; ln.prevLen = len;
+    if (ext <= 0) continue;
+    // Dehnung plus Dämpfung (Polyamid dämpft stark; ohne Dämpfung springt das Boot in der Leine)
+    const k = EA/ln.L0;
+    ln.T = Math.min(Math.max(0, k*ext + 2*Math.sqrt(k*MASS)*0.7*rate), BREAK*1.2);
+    if (ln.T > BREAK) { ln.state = 'wasser'; ln.since = S.t; toast(`Leine gebrochen: ${lineName(ln)}`); continue; }
+    // an jedem Bootspunkt wirkt Zug in Richtung des Nachbarpunkts
+    ln.pts.forEach((p, i) => {
+      if (!p.cleat) return;
+      const a = cleatW(p.cleat);
+      const nb = [ln.pts[i-1], ln.pts[i+1]].filter(Boolean);
+      for (const q of nb) {
+        const b = ptW(q), d = dist(a, b) || 1;
+        const fx = ln.T*(b[0]-a[0])/d, fy = ln.T*(b[1]-a[1])/d;
+        const bx = fx*c + fy*s, by = -fx*s + fy*c;
+        X += bx; Y += by; N += CLEATS[p.cleat].x*by - CLEATS[p.cleat].y*bx;
+      }
+    });
+  }
+  // Steg (Fender): Rumpfpunkte unter y = 0 werden weich zurückgedrückt
+  for (const [hx, hy] of HULL) {
+    const [wx, wy2] = rot(hx, hy);
+    const pen = 0.0 - wy2 + 0.15;   // Fender 15 cm
+    if (pen > 0) {
+      const vy = S.vy + S.r*(wx - S.x);
+      const F = 60000*pen - 9000*Math.min(0, vy);
+      const fy = Math.max(0, F), fx = -0.4*Math.sign(S.vx - S.r*(wy2 - S.y))*fy*0.3;
+      const bx = fx*c + fy*s, by = -fx*s + fy*c;
+      X += bx; Y += by; N += hx*by - hy*bx;
+    }
+  }
+  // Leine in der Schraube (Gimmick): Leine im Wasser nahe der Schraube und Schraube dreht
+  if (S.motor && Math.abs(S.thr) > 0.05) {
+    const pw = rot(PROP.x, PROP.y);
+    for (const ln of S.lines) if (ln.state === 'wasser' && ln.water.some(w => dist(w, pw) < 1.6) && Math.random() < dt*1.2) {
+      ln.state = 'schraube'; S.motor = false; S.thr = 0; syncCtl();
+      toast('Leine in der Schraube! Der Motor ist stehen geblieben. Leinen erst an Bord holen, dann einkuppeln. (Modell)');
+    }
+  }
+  // Integration (bootsfest → Welt)
+  const au = X/MASS, av = Y/(MASS*ADD_SWAY), ar = N/IZ;
+  S.vx += (au*c - av*s)*dt; S.vy += (au*s + av*c)*dt; S.r += ar*dt;
+  S.x += S.vx*dt; S.y += S.vy*dt; S.psi += S.r*dt;
+  // Leinen im Wasser treiben aus und sinken nach einer Weile
+  for (const ln of S.lines) if (ln.state === 'wasser' || ln.state === 'ein') updateWater(ln);
+  S.t += dt;
+}
+
+function updateWater(ln) {
+  const a = cleatW(ln.pts[0].cleat);
+  const n = 14, len = ln.state === 'ein' ? Math.max(0.3, ln.wlen) : ln.wlen;
+  if (!ln.water.length) ln.water = Array.from({ length:n }, (_, i) => [a[0], a[1]]);
+  // Kette mit fester Gliedlänge, die achteraus und nach Lee treibt
+  const seg = len/n, drift = [-(Math.cos(S.psi))*0.02 + 0.0, (S.wind === 'ab' ? 0.012 : S.wind === 'auf' ? -0.008 : 0)];
+  ln.water[0] = a;
+  for (let i = 1; i < n; i++) {
+    const p = ln.water[i]; p[0] += drift[0] + Math.sin(S.t*1.3 + i)*0.004; p[1] += drift[1];
+    const q = ln.water[i-1], d = dist(p, q) || 1;
+    if (d > seg) { p[0] = q[0] + (p[0]-q[0])*seg/d; p[1] = q[1] + (p[1]-q[1])*seg/d; }
+    if (p[1] < 0.2) p[1] = 0.2;
+  }
+}
+
+// ── Leinenbefehle
+function addLine(pts, kind, slack = 0.4) {
+  const ln = { id: nextLine++, pts, kind, state:'fest', T:0, water:[] };
+  ln.L0 = lineLen(ln) + slack;
+  // nicht zu weit: Crew kann höchstens ≈ 4 m überbrücken (werfen/übersteigen) – gemessen von der nächsten Klampe
+  const reach = Math.min(...Object.keys(CLEATS).map(c => dist(cleatW(c), ptW(pts[1]))));
+  if (reach > 4.5) { note(`Zu weit vom Poller (${reach.toFixed(1)} m) – erst näher heran, höchstens ≈ 4 m.`); return null; }
+  S.lines.push(ln); return ln;
+}
+function nearestPoller(cleat) {
+  const a = cleatW(cleat); let best = null, bd = 1e9;
+  for (const p of POLLERS) { const d = dist(a, [p.x, p.y]); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function pollerAhead(cleat, ahead) {
+  // Poller voraus (bzw. achteraus) der Klampe, nächster in dieser Richtung
+  const a = cleatW(cleat), dirx = Math.cos(S.psi);
+  const c = POLLERS.filter(p => (p.x - a[0])*dirx*(ahead ? 1 : -1) > -1).sort((p, q) => dist(a,[p.x,p.y]) - dist(a,[q.x,q.y]));
+  return c[0] || nearestPoller(cleat);
+}
+const lineAt = (cleat) => S.lines.find(l => l.state !== 'weg' && l.pts.some(p => p.cleat === cleat));
+const CMD = {
+  'Mittelleine über': () => { const p = pollerAhead('mitBb', false); return addLine([{cleat:'mitBb'},{poller:p.id}], 'fest'); },
+  'Bucht Heck → Mitte': () => { const p = pollerAhead('mitBb', false); return addLine([{cleat:'heckBb'},{poller:p.id},{cleat:'mitBb'}], 'bucht', 0.25); },
+  'Vorleine über': () => { const p = pollerAhead('bugBb', true); return addLine([{cleat:'bugBb'},{poller:p.id}], 'fest', 0.8); },
+  'Achterleine über': () => { const p = pollerAhead('heckBb', false); return addLine([{cleat:'heckBb'},{poller:p.id}], 'fest', 0.8); },
+  'Vorspring': () => { const p = pollerAhead('mitBb', false); return addLine([{cleat:'bugBb'},{poller:p.id}], 'fest', 0.3); },
+  'Achterleine auf Slip': () => { const p = pollerAhead('heckBb', false); return addLine([{cleat:'heckBb'},{poller:p.id},{cleat:'heckBb'}], 'slip', 0.6); },
+  'Alle dicht': () => haul(-0.5),
+  'Alle fieren': () => haul(+0.5),
+  'Los alle': () => { for (const l of S.lines) if (l.state === 'fest') loose(l); },
+  'Leinen ein': () => { for (const l of S.lines) if (l.state === 'wasser') { l.state = 'ein'; l.since = S.t; } },
+};
+function haul(d) { for (const l of S.lines) if (l.state === 'fest') l.L0 = Math.max(0.5, l.L0 + d); }
+function loose(l) {
+  // Slip: von Bord loswerfen und einholen; an Land belegt: der Hafenhelfer wirft sie herüber – sie landet im Wasser
+  if (l.kind === 'slip') { l.state = 'ein'; l.wlen = l.L0/2; l.since = S.t; }
+  else { l.state = 'wasser'; l.wlen = Math.max(4, l.L0); l.since = S.t; }
+}
+
+// ── Direktbedienung
+function tapCleat(id) {
+  if (S.sel?.poller) { // zweite Klampe: Bucht bzw. Slip
+    const ln = addLine([{cleat:S.sel.cleat},{poller:S.sel.poller},{cleat:id}], id === S.sel.cleat ? 'slip' : 'bucht', 0.5);
+    S.sel = null; showPrompt(); if (ln) progress(); return;
+  }
+  const ex = lineAt(id);
+  if (ex && ex.state === 'fest') { S.sel = { cleat:id, existing:ex.id }; showPrompt(); return; }
+  S.sel = { cleat:id }; showPrompt();
+}
+function tapPoller(id) {
+  if (!S.sel?.cleat || S.sel.existing) return;
+  S.sel.poller = id; showPrompt();
+}
+function showPrompt() {
+  const el = $('prompt'); el.innerHTML = '';
+  if (!S.sel) { el.classList.remove('show'); render(); return; }
+  el.classList.add('show');
+  const b = (t, f, cls) => { const x = document.createElement('button'); x.textContent = t; if (cls) x.className = cls; x.onclick = f; el.append(x); };
+  const span = (t) => { const x = document.createElement('span'); x.textContent = t; el.append(x); };
+  const nm = CLEATS[S.sel.cleat].name;
+  if (S.sel.existing) {
+    const ln = S.lines.find(l => l.id === S.sel.existing);
+    span(lineName(ln));
+    b('− dicht', () => { ln.L0 = Math.max(.5, ln.L0 - .4); });
+    b('+ fieren', () => { ln.L0 += .4; });
+    b('los', () => { loose(ln); S.sel = null; showPrompt(); });
+    b('✕', () => { S.sel = null; showPrompt(); });
+  } else if (!S.sel.poller) {
+    span(`${nm}: Poller antippen`); b('✕', () => { S.sel = null; showPrompt(); });
+  } else {
+    span(`${nm} → Poller:`);
+    b('fest an Land', () => { const ln = addLine([{cleat:S.sel.cleat},{poller:S.sel.poller}], 'fest'); S.sel = null; showPrompt(); if (ln) progress(); }, 'on');
+    span('oder Klampe antippen (Bucht/Slip)');
+    b('✕', () => { S.sel = null; showPrompt(); });
+  }
+  render();
+}
+
+// ── Lektionen (Auszug) mit Vorführung
+const LESSONS = [
+  { id:'dreieck', title:'Kräftedreieck: Bucht Heck → Mitte',
+    why:'Eine Leine von der Heckklampe um den Poller zurück zur Mittelklampe. Mit wenig Gas voraus ziehen beide Schenkel das Boot an den Steg – es legt sich parallel an, auch einhand und bei ablandigem Wind.',
+    chips:['Bucht Heck → Mitte','Alle dicht','Alle fieren','Los alle','Leinen ein'],
+    steps:[
+      { t:'Bucht legen: Heck Bb → Poller (zwischen Heck und Mittelklampe) → Mitte Bb', ok:() => S.lines.some(l => l.kind === 'bucht' && l.state === 'fest') },
+      { t:'Hebel langsam voraus (≈ 30 %); geht der Bug weg, Ruder leicht zum Steg', ok:() => S.thr > 0.15 && S.motor },
+      { t:'Boot liegt parallel am Steg (Abstand < 0,7 m, Winkel < 6°) – 3 s halten', ok:() => parallel(), hold:3 },
+      { t:'Vor dem Auskuppeln: Vor- und Achterleine belegen', ok:() => ['bugBb'].some(c => S.lines.some(l => l.state==='fest' && l.pts[0].cleat===c)) },
+    ],
+    demo:[
+      { at:0.5, do:() => CMD['Bucht Heck → Mitte'](), say:'Crew legt die Bucht: Heck → Poller → Mitte' },
+      { at:2.5, do:() => { setThr(0.35); setRud(-15); }, say:'Wenig Gas voraus: die Bucht nimmt den Schub auf. Ruder leicht zum Steg hält den Bug heran' },
+      { at:4.5, do:() => haul(-0.4), say:'Lose dichtholen – beide Schenkel ziehen zum Steg' },
+      { at:7, do:() => haul(-0.4), say:'Noch etwas dicht: das Boot legt sich parallel an' },
+      { at:12, do:() => CMD['Vorleine über'](), say:'Jetzt liegt das Boot ruhig: Vorleine über' },
+      { at:13.5, do:() => CMD['Achterleine über'](), say:'Achterleine über' },
+      { at:15, do:() => { setThr(0); setRud(0); }, say:'Fertig – auskuppeln, Ruder mittschiffs' },
+    ] },
+  { id:'mitte', title:'Mittelklampe als erste Leine',
+    why:'Eine kurze Leine von der Mittelklampe zum Poller hält das Boot nahe am Steg. Mit Ruder und wenig Gas lässt sich Bug oder Heck gezielt heranholen; dann Vor- und Achterleine in Ruhe.',
+    chips:['Mittelleine über','Vorleine über','Achterleine über','Alle dicht','Los alle','Leinen ein'],
+    steps:[
+      { t:'Mittelleine über', ok:() => S.lines.some(l => l.state==='fest' && l.pts[0].cleat==='mitBb' && l.pts.length===2) },
+      { t:'Wenig Gas voraus, Ruder vom Steg weg: Heck kommt heran', ok:() => S.thr > 0.1 && S.rud > 5 },
+      { t:'Vor- und Achterleine belegen', ok:() => ['bugBb','heckBb'].every(c => S.lines.some(l => l.state==='fest' && l.pts[0].cleat===c)) },
+    ],
+    demo:[
+      { at:0.5, do:() => CMD['Mittelleine über'](), say:'Mittelleine über – kurz und dicht' },
+      { at:2, do:() => { setThr(0.3); setRud(12); }, say:'Gas voraus, Ruder vom Steg weg: das Heck schwenkt heran' },
+      { at:3.5, do:() => haul(-0.4), say:'Mittelleine dichtholen' },
+      { at:6, do:() => { haul(-0.4); setRud(4); }, say:'Noch etwas dicht, Ruder zurücknehmen – das Boot liegt parallel' },
+      { at:9, do:() => CMD['Vorleine über'](), say:'Vorleine über' },
+      { at:10.5, do:() => CMD['Achterleine über'](), say:'Achterleine über' },
+      { at:12, do:() => { setThr(0); setRud(0); }, say:'Auskuppeln, Ruder mittschiffs' },
+    ] },
+  { id:'schraube', title:'Ablegen: erst Leinen ein, dann Gang rein',
+    why:'Eine losgeworfene Leine treibt im Wasser. Wer einkuppelt, bevor sie an Bord ist, riskiert eine Leine in der Schraube – der Motor bleibt stehen, mitten im Hafen.',
+    setup:() => { CMD['Vorleine über'](); CMD['Achterleine über'](); },
+    chips:['Los alle','Leinen ein','Achterleine auf Slip'],
+    steps:[
+      { t:'Leinen loswerfen', ok:() => !S.lines.some(l => l.state==='fest') },
+      { t:'Alle Leinen an Bord holen (keine im Wasser)', ok:() => !S.lines.some(l => l.state==='wasser' || l.state==='ein') },
+      { t:'Jetzt einkuppeln und ablegen (Abstand zum Steg > 4 m)', ok:() => S.y > 6.5 && S.motor },
+    ],
+    demo:[
+      { at:0.5, do:() => CMD['Los alle'](), say:'Los alle – die Leinen fallen ins Wasser' },
+      { at:1.5, do:() => CMD['Leinen ein'](), say:'Erst einholen … Hebel bleibt neutral' },
+      { at:8, do:() => { setThr(0.3); setRud(10); }, say:'Leinen an Bord – jetzt einkuppeln' },
+    ] },
+];
+function parallel() {
+  const d = Math.min(...HULL.filter(h => h[1] < 0).map(h => rot(h[0], h[1])[1]));
+  return d < 0.7 && Math.abs(((S.psi + Math.PI) % (2*Math.PI)) - Math.PI) < 6*Math.PI/180;
+}
+function startLesson(id, demo) {
+  reset(); S.lesson = LESSONS.find(l => l.id === id); S.demo = demo; S.step = 0; S.hold = 0; S.demoI = 0; S.t0 = S.t; S.say = '';
+  S.lesson.setup?.(); buildChips(); renderLesson(); closeSheet();
+}
+function progress() {
+  const ls = S.lesson; if (!ls || S.step >= ls.steps.length) return;
+  const st = ls.steps[S.step];
+  if (st.ok()) {
+    if (st.hold && (S.hold += 1/30) < st.hold) return;
+    S.step++; S.hold = 0; renderLesson();
+    if (S.step >= ls.steps.length) toast(`${ls.title} ✓`, true);
+  } else S.hold = 0;
+}
+function renderLesson() {
+  const el = $('lesson'), ls = S.lesson;
+  if (!ls) { el.innerHTML = '<div class="row"><b>Freies Üben</b><span class="sp"></span></div><div class="why">Wähle eine Lektion (☰) oder lege Leinen direkt im Bild.</div>'; return; }
+  const cur = ls.steps[S.step]?.t ?? 'geschafft ✓';
+  el.innerHTML = `<div class="row"><b>${ls.title}</b>${S.demo ? ' <span class="st">Vorführung</span>' : ''}<span class="sp"></span>
+    ${S.demo ? '<button id="takeover">Steuer übernehmen</button>' : '<button id="showDemo" title="Vorführen">▶</button>'}
+    <button id="again" title="Neu">↺</button><button id="fold" title="klein/groß">▴</button></div>
+    <span class="curtxt">${S.step+1 > ls.steps.length ? '' : (S.step+1)+'. '}${cur}</span>
+    <ol>${ls.steps.map((s, i) => `<li class="${i < S.step ? 'done' : i === S.step ? 'cur' : ''}">${s.t}</li>`).join('')}</ol>
+    <div class="why">${S.demo && S.say ? '🗣 ' + S.say : ls.why}</div>`;
+  if (window.innerWidth < 820 && S.mini !== false) el.classList.add('mini');
+  $('fold').onclick = () => { el.classList.toggle('mini'); S.mini = el.classList.contains('mini'); };
+  $('again').onclick = () => startLesson(ls.id, S.demo);
+  if ($('takeover')) $('takeover').onclick = () => { S.demo = false; renderLesson(); };
+  if ($('showDemo')) $('showDemo').onclick = () => startLesson(ls.id, true);
+}
+function runDemo() {
+  const ls = S.lesson; if (!ls || !S.demo) return;
+  const t = S.t - S.t0;
+  while (S.demoI < ls.demo.length && ls.demo[S.demoI].at <= t) { const d = ls.demo[S.demoI++]; d.do(); S.say = d.say; renderLesson(); }
+}
+
+// ── Bedienung
+function setThr(v) { S.thr = v; syncCtl(); }
+function setRud(v) { S.rud = v; syncCtl(); }
+function syncCtl() {
+  for (const id of ['thr','thrM']) $(id).value = Math.round(S.thr*100);
+  for (const id of ['rud','rudM']) $(id).value = S.rud;
+  $('thrV').textContent = S.thr === 0 ? 'neutral' : (S.thr > 0 ? 'voraus ' : 'zurück ') + Math.abs(Math.round(S.thr*100)) + ' %';
+  $('rudV').textContent = `${S.rud > 0 ? 'Stb ' : S.rud < 0 ? 'Bb ' : ''}${Math.abs(S.rud)}°`;
+  $('motorState').innerHTML = S.motor ? '' : '⛔ Motor steht – Leine in der Schraube. <button id="diver">Taucher holen</button>';
+  if (!S.motor) $('diver').onclick = () => { S.motor = true; S.lines = S.lines.filter(l => l.state !== 'schraube'); syncCtl(); };
+}
+for (const id of ['thr','thrM']) $(id).addEventListener('input', (e) => { if (S.motor) S.thr = e.target.value/100; else e.target.value = 0; if (S.demo) { S.demo = false; renderLesson(); } syncCtl(); });
+for (const id of ['rud','rudM']) $(id).addEventListener('input', (e) => { S.rud = +e.target.value; if (S.demo) { S.demo = false; renderLesson(); } syncCtl(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp') setThr(Math.min(1, +(S.thr + .1).toFixed(2)));
+  else if (e.key === 'ArrowDown') setThr(Math.max(-1, +(S.thr - .1).toFixed(2)));
+  else if (e.key === 'ArrowLeft') setRud(Math.max(-35, S.rud - 5));
+  else if (e.key === 'ArrowRight') setRud(Math.min(35, S.rud + 5));
+  else if (e.key === ' ') setThr(0);
+  else if (e.key === 'l' || e.key === 'L') toast('Hier ist nur die Leinenansicht enthalten – im Hafenkino schaltet L zwischen 3D und Leinen um.', true);
+  else return;
+  e.preventDefault();
+});
+document.querySelectorAll('input[name=wind]').forEach(r => r.addEventListener('change', () => { S.wind = r.value; }));
+$('v3d').onclick = () => toast('Im Prototyp gibt es nur die Leinenansicht. Im Hafenkino: 3D ↔ Leinen, in Leinen-Lektionen startet die Leinenansicht.', true);
+
+function buildChips() {
+  const names = S.lesson?.chips ?? Object.keys(CMD);
+  const all = [...names, ...Object.keys(CMD).filter(n => !names.includes(n))];
+  for (const [box, list] of [[$('chips'), all], [$('mchips'), names]]) {
+    box.innerHTML = '';
+    list.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; if (S.lesson && i < names.length) b.className = 'hot';
+      b.onclick = () => { if (S.demo) { S.demo = false; renderLesson(); } CMD[n](); progress(); }; box.append(b); });
+  }
+}
+function buildLessonList(box) {
+  box.innerHTML = '';
+  for (const l of LESSONS) {
+    const row = document.createElement('div'); row.className = 'lrow';
+    const b = document.createElement('button'); b.textContent = l.title; b.title = 'Lektion starten und selbst fahren';
+    const d = document.createElement('button'); d.className = 'demo'; d.textContent = '▶'; d.title = 'Vorführen';
+    d.onclick = () => startLesson(l.id, true); b.onclick = () => startLesson(l.id, false);
+    row.append(b, d); box.append(row);
+  }
+  const f = document.createElement('button'); f.textContent = 'Freies Üben'; f.onclick = () => { reset(); S.lesson = null; buildChips(); renderLesson(); closeSheet(); }; box.append(f);
+}
+
+// ── Sheets (Smartphone)
+function openSheet(which) {
+  const body = $('sheetBody'); body.innerHTML = ''; S.lastRows = '';
+  if (which === 'menu') {
+    body.innerHTML = '<h2>Lektionen</h2><div class="lessonlist" id="ll2"></div><h2>Anzeige</h2>';
+    buildLessonList($('ll2'));
+    const lab = document.createElement('label'); lab.className = 'tg';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = $('forces').checked; cb.onchange = () => { $('forces').checked = cb.checked; };
+    lab.append(cb, ' Kraftpfeile (Modell)'); body.append(lab);
+  } else {
+    body.innerHTML = '<h2>Alle Kommandos</h2><div class="chips" id="ch2"></div><h2>Leinen</h2><table id="lt2"></table>';
+    $('ch2').append(...[...$('chips').children].map(b => { const c = b.cloneNode(true); c.onclick = () => { b.click(); closeSheet(); }; return c; }));
+    S.sheetTable = true;
+  }
+  $('sheet').classList.add('open'); S.sheet = which;
+}
+function closeSheet() { $('sheet').classList.remove('open'); S.sheet = null; S.sheetTable = false; }
+$('sbMenu').onclick = () => S.sheet === 'menu' ? closeSheet() : openSheet('menu');
+$('sbLines').onclick = () => S.sheet === 'lines' ? closeSheet() : openSheet('lines');
+$('stage').addEventListener('pointerdown', () => { if (S.sheet) closeSheet(); });
+
+// ── Zeichnen (SVG, Meter)
+const svg = $('svg');
+function fit() {
+  const w = svg.clientWidth, h = svg.clientHeight, mob = w < 820;
+  // auf dem Smartphone mehr Wasser unten (dort liegen Chips und Steuer)
+  const vw = mob ? 17 : 26, cx = S.x, mpp = vw/w;
+  // Lektionskarte oben freihalten: Steg beginnt unter ihr
+  const card = $('lesson').offsetHeight + 12;
+  const top = -2.2 - card*mpp;
+  const vh = vw*h/w;
+  svg.setAttribute('viewBox', `${cx - vw/2} ${top} ${vw} ${Math.max(vh, 10)}`);
+  return vw/w; // Meter pro Pixel
+}
+const pts = (a) => a.map(p => p.join(',')).join(' ');
+function arrow(x, y, fx, fy, color, scale) {
+  const l = Math.hypot(fx, fy)*scale; if (l < 0.15) return '';
+  const ux = fx/Math.hypot(fx,fy), uy = fy/Math.hypot(fx,fy), ex = x+ux*l, ey = y+uy*l;
+  return `<line x1="${x}" y1="${y}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width=".09"/><polygon points="${ex},${ey} ${ex-ux*.35-uy*.18},${ey-uy*.35+ux*.18} ${ex-ux*.35+uy*.18},${ey-uy*.35-ux*.18}" fill="${color}"/>`;
+}
+function tensionColor(T) { const f = Math.min(1, T/ (BREAK*0.6)); return f < .5 ? `hsl(${130 - f*2*80},70%,55%)` : `hsl(${50 - (f-.5)*2*50},85%,55%)`; }
+function render() {
+  const mpp = fit(), hit = Math.max(0.6, 22*mpp); // Trefferfläche ≥ 44 px
+  let s = '';
+  // Steg mit Planken
+  s += `<rect x="-60" y="-6" width="120" height="6" fill="#6b5a45"/>`;
+  for (let x = -60; x < 60; x += .5) s += `<line x1="${x}" y1="-6" x2="${x}" y2="0" stroke="#5a4b39" stroke-width=".03"/>`;
+  s += `<line x1="-60" y1="0" x2="60" y2="0" stroke="#3a2f24" stroke-width=".12"/>`;
+  // Wind
+  if (S.wind !== 'null') { const d = S.wind === 'ab' ? 1 : -1; for (const x of [-8, 0, 8]) s += arrow(S.x + x, d > 0 ? 5 : 9, 0, d, 'rgba(255,255,255,.35)', 1.6); s += `<text x="${S.x - 8.6}" y="${d > 0 ? 4.6 : 11.4}" font-size=".55" fill="rgba(255,255,255,.55)">Wind ${d > 0 ? 'ablandig' : 'auflandig'} 12 kn</text>`; }
+  // Leinen im Wasser
+  for (const ln of S.lines) if (ln.water.length && (ln.state === 'wasser' || ln.state === 'ein' || ln.state === 'schraube'))
+    s += `<polyline points="${pts(ln.water)}" fill="none" stroke="${ln.state === 'schraube' ? '#ff5a5a' : '#e8d9a8'}" stroke-width=".07" stroke-dasharray="${ln.state === 'ein' ? '.2 .12' : ''}" opacity=".85"/>`;
+  // Rumpf
+  const hull = HULL.map(([x, y]) => rot(x, y));
+  s += `<polygon points="${pts(hull)}" fill="#f4f1ea" stroke="#9aa5b1" stroke-width=".06"/>`;
+  const cock = [[-1.2,-1.1],[-4.6,-1.1],[-4.6,1.1],[-1.2,1.1]].map(([x,y]) => rot(x,y));
+  s += `<polygon points="${pts(cock)}" fill="#d8d2c4"/>`;
+  const house = [[2.6,-1.0],[-1.2,-1.2],[-1.2,1.2],[2.6,1.0]].map(([x,y]) => rot(x,y));
+  s += `<polygon points="${pts(house)}" fill="#e7e2d6" stroke="#c9c2b2" stroke-width=".04"/>`;
+  // Fender (Backbord)
+  for (const fx of [2, -0.8, -3.4]) { const [a, b] = rot(fx, -1.82); s += `<ellipse cx="${a}" cy="${b}" rx=".32" ry=".14" fill="#1d4e89" transform="rotate(${S.psi*180/Math.PI} ${a} ${b})"/>`; }
+  // Schraube
+  { const [a, b] = rot(PROP.x, PROP.y); s += `<circle cx="${a}" cy="${b}" r=".28" fill="none" stroke="${S.motor ? (Math.abs(S.thr) > .05 ? '#4fb3ff' : '#7d8b99') : '#ff5a5a'}" stroke-width=".08" stroke-dasharray=".15 .1"/>`; }
+  // Leinen fest/Bucht/Slip
+  for (const ln of S.lines) if (ln.state === 'fest') {
+    const P = ln.pts.map(ptW), len = lineLen(ln), slack = Math.max(0, ln.L0 - len);
+    let d = `M${P[0][0]},${P[0][1]}`;
+    for (let i = 1; i < P.length; i++) { // lose Leine hängt durch (Draufsicht: Bogen nach Lee)
+      const sag = Math.min(1.2, slack*0.9), mx = (P[i-1][0]+P[i][0])/2, my = (P[i-1][1]+P[i][1])/2 + sag;
+      d += ` Q${mx},${my} ${P[i][0]},${P[i][1]}`;
+    }
+    s += `<path d="${d}" fill="none" stroke="${tensionColor(ln.T)}" stroke-width="${ln.T > 50 ? .1 : .07}" stroke-linecap="round"/>`;
+  }
+  // Poller
+  for (const p of POLLERS) {
+    const sel = S.sel?.poller === p.id, can = S.sel?.cleat && !S.sel.poller && !S.sel.existing;
+    s += `<circle cx="${p.x}" cy="${p.y}" r=".22" fill="#2b2b2b" stroke="${sel ? 'var(--gold)' : can ? 'var(--acc)' : '#111'}" stroke-width="${sel || can ? .1 : .04}"/>`;
+    if (can || sel) s += `<circle cx="${p.x}" cy="${p.y}" r=".55" fill="none" stroke="${sel ? 'var(--gold)' : 'var(--acc)'}" stroke-width=".05" opacity=".8"/>`;
+    s += `<circle data-poller="${p.id}" cx="${p.x}" cy="${p.y}" r="${hit}" fill="transparent"/>`;
+  }
+  // Klampen
+  const showNames = $('names').checked;
+  for (const [id, c] of Object.entries(CLEATS)) {
+    const [a, b] = cleatW(id), used = lineAt(id), sel = S.sel?.cleat === id;
+    const mid = id.startsWith('mit');
+    s += `<rect x="${a-.2}" y="${b-.07}" width=".4" height=".14" rx=".05" fill="${mid ? '#c0c8d2' : '#a9b2bc'}" stroke="${sel ? 'var(--gold)' : used ? '#5ad17a' : '#5d6873'}" stroke-width="${sel ? .08 : .04}" transform="rotate(${S.psi*180/Math.PI} ${a} ${b})"/>`;
+    if (sel) s += `<circle cx="${a}" cy="${b}" r=".5" fill="none" stroke="var(--gold)" stroke-width=".06"/>`;
+    if (S.sel?.poller && !sel) s += `<circle cx="${a}" cy="${b}" r=".45" fill="none" stroke="var(--acc)" stroke-width=".05"/>`;
+    if (showNames && (mid || c.y < 0)) s += `<text x="${a}" y="${b + (c.y < 0 ? .75 : -.35)}" font-size=".38" text-anchor="middle" fill="#334">${c.name}${mid ? ' ★' : ''}</text>`;
+    s += `<circle data-cleat="${id}" cx="${a}" cy="${b}" r="${hit}" fill="transparent"/>`;
+  }
+  // Kraftpfeile (Modell): Leinen am Boot, Schub, Wind, Resultierende
+  if ($('forces').checked) {
+    const sc = 1/900; let RX = 0, RY = 0;
+    for (const ln of S.lines) if (ln.state === 'fest' && ln.T > 30) ln.pts.forEach((p, i) => {
+      if (!p.cleat) return; const a = cleatW(p.cleat);
+      for (const q of [ln.pts[i-1], ln.pts[i+1]].filter(Boolean)) { const b = ptW(q), d = dist(a,b); const fx = ln.T*(b[0]-a[0])/d, fy = ln.T*(b[1]-a[1])/d; RX += fx; RY += fy; s += arrow(a[0], a[1], fx, fy, '#f2c14e', sc); }
+    });
+    const T = S.motor ? (S.thr >= 0 ? 1600*S.thr : 950*S.thr) : 0;
+    if (Math.abs(T) > 30) { const [a, b] = rot(PROP.x, PROP.y); const fx = T*Math.cos(S.psi), fy = T*Math.sin(S.psi); RX += fx; RY += fy; s += arrow(a, b, fx, fy, '#4fb3ff', sc); }
+    if (S.wind !== 'null') { const fy = S.wind === 'ab' ? 320 : -320; RY += fy; s += arrow(S.x, S.y, 0, fy, '#cfd8e3', sc*1.5); }
+    if (Math.hypot(RX, RY) > 60) s += arrow(S.x, S.y, RX, RY, '#ff6bd6', sc);
+  }
+  svg.innerHTML = s;
+  renderTable();
+}
+const STATE_TXT = { fest:'fest', wasser:'im Wasser', ein:'wird eingeholt', schraube:'in der Schraube', weg:'an Bord' };
+function renderTable() {
+  const rows = S.lines.filter(l => l.state !== 'weg').map(l => `<tr><td>${lineName(l)}${l.kind !== 'fest' ? ` <span class="mut">(${l.kind === 'bucht' ? 'Bucht' : 'Slip'})</span>` : ''}</td>
+    <td><span class="st ${l.state}">${STATE_TXT[l.state]}</span><br><span class="mut">${l.state === 'fest' ? (l.T/1000).toFixed(1) + ' kN · ' + l.L0.toFixed(1) + ' m' : ''}</span></td>
+    <td class="n">${l.state === 'fest' ? `<button class="lb" data-l="${l.id}" data-a="dicht" title="dichtholen (gedrückt halten)">−</button><button class="lb" data-l="${l.id}" data-a="fieren" title="fieren (gedrückt halten)">+</button><button class="lb" data-l="${l.id}" data-a="los" title="loswerfen">los</button>`
+      : l.state === 'wasser' ? `<button class="lb" data-l="${l.id}" data-a="ein">ein</button>` : ''}</td></tr>`).join('') || '<tr><td class="mut">keine Leine draußen</td></tr>';
+  if (rows !== S.lastRows) { S.lastRows = rows; $('lineTable').innerHTML = rows; if (S.sheetTable && $('lt2')) $('lt2').innerHTML = rows; }
+}
+svg.addEventListener('pointerdown', (e) => {
+  const t = e.target;
+  if (t.dataset.cleat) { tapCleat(t.dataset.cleat); e.stopPropagation(); }
+  else if (t.dataset.poller) { tapPoller(t.dataset.poller); e.stopPropagation(); }
+});
+
+// Leinen einzeln: dichtholen/fieren gedrückt halten, los, ein
+let lineHold = null;
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest?.('button.lb'); if (!b) return;
+  const ln = S.lines.find(l => l.id === +b.dataset.l); if (!ln) return;
+  if (S.demo) { S.demo = false; renderLesson(); }
+  const a = b.dataset.a;
+  if (a === 'los') { loose(ln); progress(); }
+  else if (a === 'ein') { ln.state = 'ein'; ln.since = S.t; }
+  else lineHold = { ln, d: a === 'dicht' ? -1 : 1 };
+});
+document.addEventListener('pointerup', () => { lineHold = null; });
+document.addEventListener('pointercancel', () => { lineHold = null; });
+
+let toastT = 0;
+function toast(text, ok) { const el = $('toast'); el.textContent = text; el.className = 'toast show' + (ok ? ' ok' : ''); clearTimeout(toastT); toastT = setTimeout(() => el.className = 'toast', 4200); }
+function note(text) { toast(text); }
+
+function reset() {
+  Object.assign(S, { x:-2.8, y:2.6, psi:0, vx:0, vy:0, r:0, thr:0, rud:0, motor:true, lines:[], sel:null, say:'' });
+  syncCtl(); showPrompt();
+}
+
+// ── Schleife
+let last = performance.now(), frame = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  const n = Math.ceil(dt/0.004);
+  for (let i = 0; i < n; i++) step(dt/n);
+  // eingeholte Leinen sind nach ≈ 4 s an Bord
+  for (const ln of S.lines) if (ln.state === 'ein' && S.t - ln.since > 4) ln.state = 'weg';
+  S.lines = S.lines.filter(l => l.state !== 'weg');
+  // Crew holt ≈ 0,3 m/s dicht bzw. fiert
+  if (lineHold && lineHold.ln.state === 'fest') lineHold.ln.L0 = Math.max(0.5, lineHold.ln.L0 + lineHold.d*0.3*dt);
+  runDemo();
+  if (++frame % 2 === 0) progress();
+  render();
+  requestAnimationFrame(loop);
+}
+buildLessonList($('lessonList')); buildChips(); renderLesson(); syncCtl();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

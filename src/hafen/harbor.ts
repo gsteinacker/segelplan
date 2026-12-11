@@ -12,6 +12,10 @@ import type { Shelter } from '../physics/shelter';
 export const QUAY_Y = 30;
 export const STEG_X = -20;   // Westkante des Stegs
 export const ENTRANCE_Y = -60;
+/** Dalben zum Wenden an der Leine (Übungshafen) */
+export const TURN_PILE = { x: -38, y: -32 };
+/** Mitte des Muring-Liegeplatzes am Kai (Übungshafen) */
+export const MED_X = -9;
 
 /** Tiefenraster: Zellen ab (x0,y0), Kantenlänge cell, Werte in m (zeilenweise von Süd nach Nord) */
 export interface DepthGrid { x0: number; y0: number; cell: number; nx: number; ny: number; m: Float32Array; harbourDepth: number; source: string }
@@ -29,10 +33,10 @@ export function depthAt(g: DepthGrid, x: number, y: number): number {
 export interface Neighbor { boat: BoatPreset; x: number; y: number; psi: number }
 export interface Pile { x: number; y: number }
 /** Festpunkt zum Belegen einer Leine; z = Höhe über Wasser */
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje'; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'anker' | 'muring'; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
-export type LineId = 'vor-bb' | 'vor-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring';
+export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'bucht' | 'anker' | 'muring';
 
 export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'frei';
 
@@ -147,6 +151,12 @@ export function buildHarbor(own: BoatPreset): Harbor {
     obstacles.push({ pts: rect(p.x - 0.2, p.y - 0.2, p.x + 0.2, p.y + 0.2), closed: true, kind: 'dalbe' });
     points.push({ x: p.x, y: p.y, z: 1.2, kind: 'dalbe' });
   }
+  // einzelner Dalben im Westbecken zum Wenden an der Leine (rundum frei)
+  obstacles.push({ pts: rect(TURN_PILE.x - 0.2, TURN_PILE.y - 0.2, TURN_PILE.x + 0.2, TURN_PILE.y + 0.2), closed: true, kind: 'dalbe' });
+  points.push({ x: TURN_PILE.x, y: TURN_PILE.y, z: 1.2, kind: 'dalbe' });
+  piles.push({ ...TURN_PILE });
+  // Muring-Liegeplatz am Kai östlich des Stegs: Heck zur Pier, das Grundgewicht 1,7 Bootslängen davor
+  points.push({ x: MED_X, y: QUAY_Y - 1.7 * loa, z: -2, kind: 'muring' });
   const freeBox = 3;
 
   // Nachbarn: andere Boote der Sammlung

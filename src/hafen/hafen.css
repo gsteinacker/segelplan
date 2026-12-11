@@ -253,3 +253,7 @@ body.compact #app:has(.sheet-open) #mobbtn { display: none; }
 #lesson .fold { padding: 3px 8px; font-size: 12px; }
 .sheetbtn.latched { border-color: var(--gold); color: var(--gold); background: rgba(255,210,63,0.14); }
 body.compact .lesson-head { flex-wrap: wrap; row-gap: 4px; }
+
+/* Leine in der Schraube: Knopf zum Klarieren über dem Steuer */
+.foulbtn { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 212px; padding: 10px 16px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.4); animation: pulse 0.7s infinite alternate; }
+body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }

@@ -3,7 +3,7 @@ import type { ManeuverParams, ManeuverState } from '../physics/maneuver';
 import { initialState, KN } from '../physics/maneuver';
 import type { Mooring } from './crew';
 import { linesDone } from './crew';
-import { ENTRANCE_Y, QUAY_Y, STEG_X, type Harbor, type LineId, type TaskId } from './harbor';
+import { ENTRANCE_Y, MED_X, QUAY_Y, STEG_X, TURN_PILE, type Harbor, type LineId, type TaskId } from './harbor';
 import type { Steering } from '../view/helmView';
 
 // Lektionen für den Hafen: Jede stellt eine Lage her (Position, Wind, Leinen, Crew) und führt
@@ -35,6 +35,12 @@ export interface LessonApi {
   jibBack: boolean;
   /** Mensch über Bord (nur in diesen Lektionen) */
   mob: MobApi | null;
+  /** Leinen im Wasser, Leinen in der Schraube seit Beginn, Motor steht */
+  wet: number;
+  fouls: number;
+  engineDead: boolean;
+  /** Reihenfolge, in der die Leinen zum ersten Mal fest waren */
+  order: LineId[];
 }
 
 export interface MobApi {
@@ -69,16 +75,30 @@ export interface LessonSetup {
   sails?: boolean;
   /** Mensch über Bord: nach at Sekunden fällt Carla vom Heck, nach Seite side (+1 = Bb) */
   mob?: { at: number; side: 1 | -1 };
+  /** Strom (kn, setzt nach °) */
+  current?: { kn: number; toDeg: number };
+  /** Wassertiefe ohne Tiefenkarte (m, Modell) */
+  depth?: number;
+  /** Leinen, die zu Beginn fest sind (an Land belegt, nicht auf Slip) */
+  fixed?: { id: LineId; side: 1 | -1 }[];
 }
+
+/** Entscheidungsfrage vor dem Manöver: eine Antwort ist richtig, jede hat eine Begründung */
+export interface LessonAsk { q: string; options: { text: string; ok: boolean; why: string }[] }
 
 export interface LessonStep {
   text: (a: LessonApi) => string;
   check: (a: LessonApi) => boolean;
   /** so lange muss die Bedingung erfüllt sein (s) */
   hold?: number;
+  /** Frage statt Fahraufgabe: Der Schritt ist geschafft, sobald die richtige Antwort gewählt ist */
+  ask?: LessonAsk;
 }
 
-export const LESSON_TAGS = ['Grundlagen', 'Ablegen', 'Anlegen', 'Segeln', 'Mensch über Bord'] as const;
+/** Schritt mit Frage (check bleibt aus: das Hafenkino schaltet weiter, wenn die Antwort stimmt) */
+const ask = (q: string, options: LessonAsk['options']): LessonStep => ({ text: () => q, check: () => false, ask: { q, options } });
+
+export const LESSON_TAGS = ['Grundlagen', 'Ablegen', 'Anlegen', 'Leinenarbeit', 'Planen', 'Besondere Lagen', 'Segeln', 'Mensch über Bord'] as const;
 export type LessonTag = (typeof LESSON_TAGS)[number];
 
 export interface HarborLesson {
@@ -134,6 +154,30 @@ function raftHost(a: LessonApi) {
   return `der ${n.boat.name}`;
 }
 const noLines = (a: LessonApi) => !Object.values(a.mooring.lines).some((l) => l.att);
+/** Start neben der Kai-Lücke: dx längs (Bootslängen, + = Ost), off vom Liegeplatz ins Becken (m), Kurs (° nach Nord), Fahrt (kn) */
+function alongside(dx: number, off: number, deg: number, kn: number) {
+  return (h: Harbor, b: BoatPreset): ManeuverState => {
+    const z = h.tasks.laengsseits.zone!;
+    const s = initialState(z.x + dx * b.hull.loa, z.y - off, rad(deg));
+    s.u = kn * KN; s.throttle = 0.12;
+    return s;
+  };
+}
+/** Abstand des Hecks (Spiegel) zur Kaikante */
+function sternGap(a: LessonApi) {
+  const sx = Math.min(...a.p.outline.map((o) => o[0]));
+  return Math.min(...a.p.outline.filter((o) => o[0] < sx + 0.4).map(([bx, by]) => QUAY_Y - pt(a, bx, by)[1]));
+}
+/** Verholen: um so viele Meter nach vorn, Start knapp östlich des Stegs */
+const VERHOL = 4;
+const verholX = (b: BoatPreset) => STEG_X + 2.2 + 0.8 + b.hull.loa / 2;
+/** Ankerplatz vor dem Hafen */
+const ANCHOR_ZONE: LessonZone = { x: 0, y: -135, l: 8, w: 8, psi: Math.PI / 2 };
+function anchorStart(_h: Harbor, b: BoatPreset) {
+  const s = initialState(ANCHOR_ZONE.x, ANCHOR_ZONE.y - 40 - b.hull.loa, Math.PI / 2);
+  s.u = 2 * KN; s.throttle = 0.3;
+  return s;
+}
 
 // ── Segeln: freies Wasser südlich des Übungshafens, Wind aus Nord ─────────────
 const SEA_Y = -150;
@@ -210,6 +254,24 @@ function motoring(kn: number) {
     return s;
   };
 }
+
+/** Längsseits bei ablandigem Wind (auch nach dem Manöverplan) */
+const ABLANDIG_STEPS: LessonStep[] = [
+  {
+    text: () => 'Lauf die Lücke langsam (≤ 1,5 kn) mit etwa 30° zum Kai an und schick schon jetzt jemanden zur Vorspring („fest“ bei Vorspring).',
+    check: (a) => quayGap(a) < 2.5 && a.sog < 0.8,
+  },
+  { text: () => 'Vorspring fest: Die Crew steigt vorn über, sobald die Bordwand höchstens 1 m vom Kai entfernt ist.', check: (a) => fast(a, 'vorspring') },
+  {
+    text: (a) => {
+      const side = a.mooring.lines.vorspring.side > 0 ? 'Steuerbord' : 'Backbord';
+      return `In die Vorspring eindampfen: langsam voraus, Ruder vom Kai weg (${rudderTo(a, side)}). Das Heck kommt an den Kai.`;
+    },
+    check: (a) => fast(a, 'vorspring') && Math.abs(Math.sin(a.sim.psi)) < 0.14 && quayGap(a) < 0.6,
+    hold: 1,
+  },
+  { text: () => 'Vor- und Achterleine fest, dann auskuppeln.', check: (a) => linesDone(a.mooring, a.harbor.tasks.laengsseits).ok && Math.abs(a.sim.throttle) < 0.04 },
+];
 
 export const HARBOR_LESSONS: HarborLesson[] = [
   {
@@ -314,22 +376,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     tag: 'Anlegen',
     intro: () => 'Der Wind weht vom Kai weg. Sobald das Boot steht, treibt es ab – die Crew kommt nicht mehr an Land. Lösung: steiler anlaufen, die Vorspring zuerst und das Heck mit der Maschine heranholen.',
     setup: { task: 'laengsseits', wind: { kn: 12, fromDeg: 0, gust: 0.15 } },
-    steps: [
-      {
-        text: () => 'Lauf die Lücke langsam (≤ 1,5 kn) mit etwa 30° zum Kai an und schick schon jetzt jemanden zur Vorspring („fest“ bei Vorspring).',
-        check: (a) => quayGap(a) < 2.5 && a.sog < 0.8,
-      },
-      { text: () => 'Vorspring fest: Die Crew steigt vorn über, sobald die Bordwand höchstens 1 m vom Kai entfernt ist.', check: (a) => fast(a, 'vorspring') },
-      {
-        text: (a) => {
-          const side = a.mooring.lines.vorspring.side > 0 ? 'Steuerbord' : 'Backbord';
-          return `In die Vorspring eindampfen: langsam voraus, Ruder vom Kai weg (${rudderTo(a, side)}). Das Heck kommt an den Kai.`;
-        },
-        check: (a) => fast(a, 'vorspring') && Math.abs(Math.sin(a.sim.psi)) < 0.14 && quayGap(a) < 0.6,
-        hold: 1,
-      },
-      { text: () => 'Vor- und Achterleine fest, dann auskuppeln.', check: (a) => linesDone(a.mooring, a.harbor.tasks.laengsseits).ok && Math.abs(a.sim.throttle) < 0.04 },
-    ],
+    steps: ABLANDIG_STEPS,
     outro: 'Mit der Vorspring hält die Maschine das Boot am Kai, so lange du willst – die Crew hat alle Zeit für die übrigen Leinen.',
   },
   {
@@ -421,6 +468,244 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       },
     ],
     outro: 'Wer außen im Päckchen liegt, bringt bei mehr Wind zusätzlich eigene Leinen an Land. Sonst hält das ganze Päckchen nur an den Klampen des Nachbarn.',
+  },
+
+  // ── Leinenarbeit ─────────────────────────────────────────────────────
+  {
+    id: 'mittelklampe',
+    title: 'Mittelleine zuerst',
+    tag: 'Leinenarbeit',
+    intro: () => 'Ablandiger Wind, eine Person an Deck. Die kurze Leine von der Mittelklampe zu einem Poller etwas achteraus hält das Boot sofort: Sie greift nahe dem Drehpunkt an, wirkt wie eine Spring, und mit etwas Gas voraus legt sich das Boot an den Kai. Vor- und Achterleine kommen dann in Ruhe.',
+    setup: { task: 'laengsseits', crew: 1, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
+    steps: [
+      {
+        text: () => 'Schick die Crew mit der Mittelleine Bb los („fest“) und lauf langsam, leicht schräg an den Kai heran. Sie steigt mittschiffs über, sobald die Bordwand höchstens 1 m vom Kai ist.',
+        check: (a) => fast(a, 'mittel-bb'),
+      },
+      {
+        text: (a) => `Eindampfen: langsam voraus (20–30 %). Die Leine hält, das Boot zieht sich an den Kai. Geht der Bug weg, ${rudderTo(a, 'Backbord')} – zum Kai; geht das Heck weg, Ruder vom Kai weg.`,
+        check: (a) => fast(a, 'mittel-bb') && a.sim.throttle > 0.1 && quayGap(a) < 0.6 && Math.abs(Math.sin(a.sim.psi)) < 0.17,
+        hold: 3,
+      },
+      {
+        text: () => 'Das Boot liegt. Jetzt Vor- und Achterleine Bb – die Crew ist an Land, du wirfst ihr die Leinen zu. Dann auskuppeln.',
+        check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04,
+        hold: 1,
+      },
+    ],
+    outro: 'Die Mittelklampe ist die Einhand-Klampe: eine Leine, ein Poller, etwas Gas – und das Boot liegt, auch bei ablandigem Wind. Der Poller sollte etwas achteraus der Klampe liegen, sonst zieht die Leine das Boot nach vorn statt an den Kai.',
+  },
+  {
+    id: 'kraeftedreieck',
+    title: 'Kräftedreieck: Bucht Heck–Mitte',
+    tag: 'Leinenarbeit',
+    intro: () => 'Eine Leine von der Heckklampe um einen Poller und zurück zur Mittelklampe. Gibst du wenig Gas voraus, ziehen beide Schenkel zum Kai: der achtere hält das Heck, der vordere nimmt den Schub auf. Zusammen mit dem Schub bilden sie ein Kräftedreieck, und das Boot liegt parallel am Kai – ohne dass jemand an Land bleiben muss.',
+    setup: { task: 'laengsseits', crew: 1, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
+    steps: [
+      {
+        text: () => 'Lauf leicht schräg an den Kai und schick die Crew mit der Bucht los („fest“ bei Bucht Heck–Mitte). Sie legt die Bucht um einen Poller zwischen Heck und Mittelklampe; beide Enden bleiben an Bord.',
+        check: (a) => fast(a, 'bucht'),
+      },
+      {
+        text: (a) => `Langsam voraus (20–35 %). Die Bucht stemmt sich gegen den Schub und zieht das Boot an den Kai. Bug geht weg: ${rudderTo(a, 'Backbord')}; Heck geht weg: Ruder vom Kai weg. Halte das Boot ein paar Sekunden parallel am Kai.`,
+        check: (a) => fast(a, 'bucht') && a.sim.throttle > 0.1 && quayGap(a) < 0.6 && Math.abs(Math.sin(a.sim.psi)) < 0.17,
+        hold: 3,
+      },
+      {
+        text: () => 'Vor- und Achterleine Bb dazu, dann auskuppeln.',
+        check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04,
+        hold: 1,
+      },
+    ],
+    outro: 'Liegt der Poller voraus der Mittelklampe, kann die Bucht den Schub voraus nicht halten – das Boot fährt nach vorn. Darum: Poller zwischen Heck und Mitte. Zum Ablegen löst man ein Ende an Bord und holt die Bucht ein (wie eine Leine auf Slip).',
+  },
+  {
+    id: 'slip-ablegen',
+    title: 'Ablegen: erst Leinen ein, dann Gang rein',
+    tag: 'Leinenarbeit',
+    intro: () => 'Alle Leinen liegen auf Slip und lassen sich von Bord loswerfen. Eine losgeworfene Leine rauscht um den Poller und treibt im Wasser, bis sie eingeholt ist. Wer vorher einkuppelt, riskiert eine Leine in der Schraube – mitten im Hafen ohne Motor.',
+    setup: { task: 'ablegen', crew: 2, wind: { kn: 8, fromDeg: 0, gust: 0.1 } },
+    steps: [
+      { text: () => 'Beide Springs los – die Crew holt sie ein.', check: (a) => !fast(a, 'vorspring') && !fast(a, 'achterspring') },
+      { text: () => 'Vor- und Achterleine Stb los. Der ablandige Wind treibt das Boot langsam vom Kai.', check: (a) => noLines(a) },
+      { text: () => 'Warte, bis keine Leine mehr im Wasser ist (rechts „im Wasser“). Erst dann einkuppeln.', check: (a) => noLines(a) && a.wet === 0 },
+      { text: () => 'Jetzt langsam voraus und frei vom Kai (mehr als 4 m).', check: (a) => quayGap(a) > 4 && a.wet === 0 },
+    ],
+    fail: (a) => (a.fouls > 0 ? 'Leine in der Schraube! Eingekuppelt, während noch eine Leine im Wasser trieb. Neu starten mit „Lektion neu“.' : null),
+    outro: 'Vor dem Einkuppeln ein Blick über die Bordwand: Sind alle Leinen an Bord? Wer allein ist, sagt laut „Leinen an Bord“, bevor er den Hebel anfasst.',
+  },
+  {
+    id: 'verholen',
+    title: 'Verholen ohne Motor',
+    tag: 'Leinenarbeit',
+    intro: (a) => `Der Hafenmeister will dich ${VERHOL} m weiter vorn haben. Für ein paar Meter wirft man nicht den Motor an: Die Crew trägt die Vorleine an Land nach vorn, an Bord holst du sie dicht und fierst die Achterleine. Kein Wind, die ${a.boat.name} liegt mit Vor- und Achterleine Bb am Kai.`,
+    setup: {
+      task: 'laengsseits', crew: 2, wind: { kn: 0, fromDeg: 0, gust: 0 },
+      start: (h, b) => initialState(verholX(b), QUAY_Y - b.hull.beam / 2 - 0.35, 0),
+      fixed: [{ id: 'vor-bb', side: 1 }, { id: 'achter-bb', side: 1 }],
+    },
+    steps: [
+      { text: () => 'Eine Person an Land schicken („an Land“ bei der Crew).', check: (a) => a.mooring.crew.some((c) => !c.aboard) },
+      {
+        text: () => `Vorleine umlegen: bei der Vorleine „Wohin“ einen Poller etwa ${VERHOL} m weiter vorn wählen, dann „umlegen“. Die Person an Land trägt sie hin.`,
+        check: (a) => { const l = a.mooring.lines['vor-bb']; return !!l.att && !l.busy && l.att.ax > a.sim.x + a.p.loa / 2 + VERHOL - 2; },
+      },
+      {
+        text: () => `Achterleine fieren und Vorleine dichtholen (gedrückt halten), bis das Boot ${VERHOL} m weiter vorn liegt.`,
+        check: (a) => a.sim.x > verholX(a.boat) + VERHOL - 0.6,
+      },
+      {
+        text: () => 'Achterleine nachholen: umlegen an einen Poller nahe dem Heck, beide Leinen dicht.',
+        check: (a) => { const l = a.mooring.lines['achter-bb']; return !!l.att && !l.busy && Math.abs(l.att.ax - (a.sim.x - a.p.loa / 2)) < 3.5 && quayGap(a) < 0.8; },
+        hold: 1,
+      },
+    ],
+    fail: (a) => (Math.abs(a.throttle) > 0.05 ? 'Ohne Motor! Verholen geht mit Leinen – der Motor bleibt aus. Neu starten mit „Lektion neu“.' : null),
+    outro: 'Verholen spart den Motor und ist bei wenig Wind sicherer als jedes Manöver: Das Boot hängt immer an mindestens einer Leine.',
+  },
+  {
+    id: 'wenden-dalben',
+    title: 'Wenden am Dalben mit Leine',
+    tag: 'Leinenarbeit',
+    intro: (a) => `Zu eng für einen Drehkreis (die ${a.boat.name} braucht gut ${Math.round(a.p.loa * 1.2)} m)? Dann dreht man an einer Leine: Die Vorleine auf Slip um einen Dalben, wenig Gas voraus und Ruder zum Dalben – das Boot läuft im Kreis um ihn herum, der Radius ist kaum länger als die Leine.`,
+    setup: {
+      task: 'frei', crew: 2, wind: { kn: 4, fromDeg: 270, gust: 0.1 }, throttle: 0.2,
+      start: (_h, b) => { const s = initialState(TURN_PILE.x + b.hull.beam / 2 + 0.9, TURN_PILE.y - 1.6 * b.hull.loa, Math.PI / 2); s.u = 0.4; s.throttle = 0.2; return s; },
+    },
+    steps: [
+      {
+        text: () => 'Langsam am Dalben vorbei, ihn an Backbord. Vorleine Bb: „Wohin“ auf den Dalben, dann „fest“ – die Crew legt sie im Vorbeifahren mit dem Lasso über (höchstens 3 m, langsam). Sobald sie läuft: „belegen“.',
+        check: (a) => fast(a, 'vor-bb') && !a.mooring.lines['vor-bb'].running,
+      },
+      {
+        text: (a) => `Ruder hart zum Dalben (${rudderTo(a, 'Backbord')}) und wenig Gas voraus (20–35 %). Das Boot dreht um den Dalben. Weiter bis auf Gegenkurs.`,
+        check: (a) => Math.abs(a.turned) > rad(160) && fast(a, 'vor-bb'),
+      },
+      { text: () => 'Auskuppeln, Vorleine los (auf Slip – die Crew holt sie ein). Erst wenn sie an Bord ist, voraus wegfahren.', check: (a) => noLines(a) && a.wet === 0 && a.sim.u > 0.3 },
+    ],
+    fail: (a) => (a.fouls > 0 ? 'Leine in der Schraube! Erst einkuppeln, wenn die Leine an Bord ist.' : null),
+    outro: 'Die Leine ersetzt den Drehkreis. Kurze Leine, kleiner Kreis – aber genug Abstand, dass das Heck beim Herumschwingen nicht an den Dalben schlägt.',
+  },
+
+  // ── Planen ───────────────────────────────────────────────────────────
+  {
+    id: 'liegeplatz',
+    title: 'Liegeplatz wählen',
+    tag: 'Planen',
+    intro: () => 'Wind 14 kn aus Süd. Du willst über Nacht bleiben, abends an Land und morgen früh bei gleichem Wind wieder los. Frei sind: die Lücke am Kai (Nordseite), eine Box westlich des Stegs (Bug nach Osten), ein Platz im Päckchen und die Mooringboje.',
+    setup: { task: 'box', crew: 2, wind: { kn: 14, fromDeg: 180, gust: 0.15 } },
+    steps: [
+      ask('Wo legst du dich hin?', [
+        { text: 'Lücke am Kai', ok: false, why: 'Der Wind drückt dich die ganze Nacht gegen die Mauer (auflandig): Fender scheuern, das Boot ruckt. Und morgen kommst du nur mit Eindampfen in die Spring weg.' },
+        { text: 'Box westlich des Stegs', ok: true, why: 'Richtig. Das Boot liegt zwischen Dalben und Steg ruhig, der Steg ist zu Fuß erreichbar. Seitenwind beim Einfahren: Die Luv-Achterleine (Steuerbord) kommt zuerst über den Dalben. Morgen geht es einfach rückwärts heraus.' },
+        { text: 'Im Päckchen', ok: false, why: 'Möglich, aber außen hängst du mit am Nachbarn, über dessen Deck du an Land musst – und morgen früh legt er vielleicht vor dir ab.' },
+        { text: 'An der Mooringboje', ok: false, why: 'Liegt ruhig im Wind, aber ohne Beiboot kommst du abends nicht an Land.' },
+      ]),
+      {
+        text: () => 'Dann los: langsam vorwärts in die Box, die Crew legt zuerst die Achterleine Stb (Luv) über den Dalben.',
+        check: (a) => fast(a, 'achter-stb'),
+      },
+      { text: () => 'Achterleine Bb über den Lee-Dalben, weiter zum Steg und Vorleine fest.', check: (a) => fast(a, 'achter-bb') && (fast(a, 'vor-bb') || fast(a, 'vor-stb')) },
+      { text: () => 'Achterleinen belegen und auskuppeln.', check: (a) => !a.mooring.lines['achter-stb'].running && !a.mooring.lines['achter-bb'].running && Math.abs(a.sim.throttle) < 0.04, hold: 1 },
+    ],
+    outro: 'Fragen für jeden Liegeplatz: Woher kommt der Wind heute Nacht und morgen? Wie komme ich an Land? Wie komme ich wieder weg? Ist der Platz tief und lang genug?',
+  },
+  {
+    id: 'manoeverplan',
+    title: 'Manöverplan vor dem Anlegen',
+    tag: 'Planen',
+    intro: () => 'Ablandiger Wind 12 kn, Lücke am Kai. Bevor es losgeht, sagt der Skipper der Crew, was passiert: Fender, welche Leine zuerst, wer wo steht – und was geschieht, wenn es nicht klappt.',
+    setup: { task: 'laengsseits', crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.15 } },
+    steps: [
+      ask('Fender: auf welche Seite?', [
+        { text: 'Backbord', ok: true, why: 'Richtig – der Kai liegt im Norden, du läufst mit Kurs Ost an: Backbord ist die Kaiseite. Höhe: so, dass sie an der Kaikante liegen.' },
+        { text: 'Steuerbord', ok: false, why: 'Steuerbord zeigt bei Kurs Ost ins Becken. Fender gehören auf die Seite, die an Land kommt.' },
+        { text: 'Beide Seiten', ok: false, why: 'Geht, kostet aber Zeit, und die Fender auf der freien Seite stören beim Ablegen. Plane die Seite.' },
+      ]),
+      ask('Welche Leine kommt zuerst?', [
+        { text: 'Vorspring', ok: true, why: 'Richtig. Bei ablandigem Wind hält die Vorspring das Boot, und mit Gas voraus und Ruder vom Kai weg holt die Maschine das Heck heran.' },
+        { text: 'Vorleine', ok: false, why: 'Mit der Vorleine allein treibt das Heck sofort ab, und Gas voraus zieht nur den Bug weiter nach vorn.' },
+        { text: 'Achterleine', ok: false, why: 'Dann treibt der Bug ab – der Windangriffspunkt liegt vorn, der Bug fällt zuerst ab.' },
+      ]),
+      ask('Die Crew kommt nicht an Land, das Boot treibt ab. Was tust du?', [
+        { text: 'Abbrechen, frei fahren, neu anlaufen', ok: true, why: 'Richtig. Ein abgebrochener Anlauf ist kein Fehler. Niemand springt, niemand hält das Boot mit Hand oder Fuß ab.' },
+        { text: 'Crew springen lassen', ok: false, why: 'Gefährlich: Zwischen Bordwand und Kai wird man eingeklemmt oder fällt ins Wasser.' },
+        { text: 'Mit viel Gas an den Kai drücken', ok: false, why: 'Mit Fahrt in die Mauer – das gibt Schäden, und die Crew kann bei Fahrt nicht übersteigen.' },
+      ]),
+      ...ABLANDIG_STEPS,
+    ],
+    outro: 'Ein Plan in drei Sätzen reicht: Fender Backbord, Vorspring zuerst – Anna mittschiffs, Ben am Heck; klappt es nicht, fahren wir eine Runde.',
+  },
+  {
+    id: 'leinen-reihenfolge',
+    title: 'Reihenfolge der Leinen: Strom von vorn',
+    tag: 'Planen',
+    intro: () => 'Am Kai setzt der Strom mit 0,8 kn nach Westen. Man legt gegen den Strom an: Bug nach Osten, dann ist der Strom die Bremse, und das Boot lässt sich fast auf der Stelle halten.',
+    setup: { task: 'laengsseits', crew: 2, wind: { kn: 0, fromDeg: 0, gust: 0 }, current: { kn: 0.8, toDeg: 270 }, start: alongside(-1.35, 6, 10, 0.6) },
+    steps: [
+      ask('Welche Leine muss zuerst fest sein?', [
+        { text: 'Vorleine', ok: true, why: 'Richtig. Der Strom drückt das Boot nach achtern (Westen); die Vorleine zum Poller voraus hält dagegen. Danach ist Zeit für den Rest.' },
+        { text: 'Achterleine', ok: false, why: 'Die Achterleine hält das Boot nur gegen Vorausfahrt – den Strom von vorn hält sie nicht, das Boot treibt achteraus.' },
+        { text: 'Vorspring', ok: false, why: 'Die Vorspring läuft vom Bug nach achtern und hält gegen Vorausfahrt – gegen den Strom von vorn hilft sie nicht.' },
+      ]),
+      {
+        text: () => 'Langsam gegen den Strom an den Kai (über Grund fast stehen), Crew an die Vorleine Bb („fest“).',
+        check: (a) => fast(a, 'vor-bb'),
+      },
+      { text: () => 'Dann Achterleine Bb, auskuppeln.', check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04, hold: 2 },
+    ],
+    fail: (a) => (a.order.length && a.order[0] !== 'vor-bb' ? 'Zuerst war nicht die Vorleine fest – gegen den Strom hält nur sie. Neu starten mit „Lektion neu“.' : null),
+    outro: 'Grundregel: Zuerst die Leine, die gegen die stärkste Kraft hält – Strom oder Wind. Bei Strom von achtern wäre es die Achterleine.',
+  },
+
+  // ── Besondere Lagen ──────────────────────────────────────────────────
+  {
+    id: 'ankern',
+    title: 'Ankern',
+    tag: 'Besondere Lagen',
+    intro: () => 'Vor dem Hafen, 5 m Wasser, Sandgrund, Wind 12 kn aus Nord. Ein Anker hält durch die Kette: Je flacher sie am Grund ankommt, desto besser greift er. Faustregel: Kettenlänge 3 bis 5 Mal die Wassertiefe.',
+    setup: { task: 'frei', crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.15 }, depth: 5, start: anchorStart, throttle: 0.3, zone: () => ANCHOR_ZONE },
+    steps: [
+      {
+        text: () => 'Gegen den Wind zum Ankerplatz (grünes Feld) und dort aufstoppen, bis das Boot steht.',
+        check: (a) => bowIn(a, ANCHOR_ZONE) && a.sog < 0.25 * KN,
+        hold: 1,
+      },
+      {
+        text: () => 'Anker fallen lassen („fest“ bei Anker). Das Boot treibt zurück, die Kette läuft aus. Bei 15–25 m (3–5 × 5 m) „belegen“.',
+        check: (a) => { const l = a.mooring.lines.anker; return !!l.att && !l.running && l.att.length >= 14.5; },
+      },
+      {
+        text: () => 'Einfahren: langsam zurück (30–50 %). Hält der Anker, steht das Boot trotz Gas – die Kette steht steif.',
+        check: (a) => { const l = a.mooring.lines.anker; return !!l.att && !l.running && a.sim.throttle < -0.25 && l.att.tension > 250 && a.sog < 0.2 * KN && !a.mooring.dragging; },
+        hold: 4,
+      },
+      { text: () => 'Auskuppeln. Das Boot liegt vor Anker und schwojt um ihn herum.', check: (a) => a.mooring.isFast('anker') && Math.abs(a.sim.throttle) < 0.04, hold: 1 },
+    ],
+    fail: (a) => (a.mooring.dragging && a.mooring.lines.anker.att && !a.mooring.lines.anker.running && a.mooring.lines.anker.att.length < 12 && a.sim.throttle < -0.2 ? 'Der Anker slippt – zu wenig Kette. Neu starten und mehr Kette stecken.' : null),
+    outro: 'Zum Ankerauf fährt man langsam auf den Anker zu, während die Crew die Kette einholt; senkrecht über ihm bricht er aus dem Grund.',
+  },
+  {
+    id: 'muring',
+    title: 'Muring: rückwärts an die Pier',
+    tag: 'Besondere Lagen',
+    intro: (a) => `Im Mittelmeer liegt man mit dem Heck zur Pier. Den Bug hält keine Boje, sondern eine Muringleine, die zu einem Gewicht am Grund führt. Eine dünne Leitleine liegt an der Pier; die Crew nimmt sie am Heck auf und holt die Muring an Deck nach vorn. Achteraus zieht der Radeffekt das Heck nach ${walkSide(a)}.`,
+    setup: {
+      task: 'frei', crew: 2, wind: { kn: 5, fromDeg: 90, gust: 0.1 },
+      start: (_h, b) => initialState(MED_X, QUAY_Y - b.hull.loa / 2 - 16, -Math.PI / 2),
+      zone: (_h, b) => ({ x: MED_X, y: QUAY_Y - b.hull.loa / 2 - 0.6, l: b.hull.loa, w: b.hull.beam + 0.8, psi: Math.PI / 2 }),
+    },
+    steps: [
+      {
+        text: (a) => `Rückwärts in das grüne Feld, das Heck bis knapp 1 m vor die Pier. Achteraus mit genug Fahrt fürs Ruder (≈ 1 kn), kurz vor der Pier mit Gas voraus aufstoppen. ${a.steering === 'pinne' ? 'Pinne zeigt dahin, wohin das Heck nicht gehen soll.' : 'Rad nach Stb → Heck nach Stb.'}`,
+        check: (a) => sternGap(a) < 1.3 && a.sog < 0.3 * KN,
+        hold: 1,
+      },
+      { text: () => 'Achterleinen Bb und Stb an Land: Die Crew steigt übers Heck über.', check: (a) => fast(a, 'achter-bb') && fast(a, 'achter-stb') },
+      { text: () => 'Muringleine aufnehmen („fest“ bei Muringleine), am Bug dichtholen, bis sie Zug hat.', check: (a) => { const l = a.mooring.lines.muring; return !!l.att && l.att.tension > 200; }, hold: 1 },
+      { text: () => 'Achterleinen dicht, auskuppeln. Das Heck bleibt einen Schritt vor der Pier.', check: (a) => Math.abs(a.sim.throttle) < 0.04 && sternGap(a) > 0.05 && sternGap(a) < 1.6, hold: 2 },
+    ],
+    outro: 'Beim Ablegen fällt die Muringleine zuerst – und sinkt langsam. Wer sofort einkuppelt, fängt sie mit der Schraube. Also: Muring los, ein paar Sekunden warten, dann voraus.',
   },
 
   // ── Segeln ────────────────────────────────────────────────────────────

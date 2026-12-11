@@ -256,19 +256,29 @@ export function normalCoeff(alpha: number, clAlpha: number, astern: boolean): nu
   return lift * stall + 1.5 * s * Math.abs(s);
 }
 
-/** Festmacherleine zwischen einem Punkt am Boot (bootsfest) und einem Festpunkt an Land (Welt) */
+/** Festmacherleine zwischen einem Punkt am Boot (bootsfest) und einem Festpunkt an Land (Welt).
+ *  Mit b2 läuft sie um den Festpunkt herum zurück an Bord (Slip oder Bucht, ADR 0018): Die Leine gleitet
+ *  um den Poller, in beiden Schenkeln wirkt dieselbe Zugkraft. */
 export interface LineAttach {
   bx: number; by: number;
   ax: number; ay: number;
-  /** Länge der Leine zwischen Klampe und Festpunkt (m) */
+  /** zweites Ende an Bord (bootsfest): Slip (gleiche Klampe) oder Bucht (andere Klampe) */
+  b2?: [number, number];
+  /** Länge der Leine zwischen Klampe und Festpunkt (m), mit b2 die ganze Länge beider Schenkel */
   length: number;
-  /** Ergebnis: aktuelle Zugkraft (N) */
+  /** mit b2: Länge des ersten Schenkels (ergibt sich aus dem Rutschen um den Poller) */
+  split?: number;
+  /** läuft gerade aus (Ankerkette rauscht): zieht nur mit dieser festen Kraft (N), ohne Länge */
+  pull?: number;
+  /** Ergebnis: aktuelle Zugkraft (N), mit b2 die des stärker ziehenden Schenkels */
   tension: number;
 }
 
 /** Polyamid-Festmacher (≈ 14 mm): Dehnsteifigkeit EA und Bruchlast */
 export const LINE_EA = 120_000;
 export const LINE_BREAK = 32_000;
+/** Seilreibung um einen Poller (Eytelwein e^(μ·θ), μ ≈ 0,3 auf Stahl, halbe Umschlingung θ = π) – Faustregel, Modell */
+export const LINE_GRIP = Math.exp(0.3 * Math.PI);
 
 export interface Forces {
   X: number; Y: number; N: number;
@@ -506,26 +516,44 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     }
   }
 
-  // Festmacherleinen: elastisch (Polyamid dehnt sich bei Last ≈ 10–15 %), nur Zug, gedämpft
+  // Festmacherleinen: elastisch (Polyamid dehnt sich bei Last ≈ 10–15 %), nur Zug, gedämpft.
+  // Läuft eine Leine um den Festpunkt zurück an Bord, hat jeder Schenkel seine eigene Länge. Sie rutscht
+  // erst um den Poller, wenn ein Schenkel mehr als GRIP-mal so stark zieht wie der andere (Seilreibung).
   let lineSum = 0;
   if (lines) {
     for (const l of lines) {
-      const wx = s.x + l.bx * cp - l.by * sp, wy = s.y + l.bx * sp + l.by * cp;
-      const dx = l.ax - wx, dy = l.ay - wy;
-      const d = Math.hypot(dx, dy) || 1e-6;
-      const ext = d - l.length;
-      if (ext <= 0) { l.tension = 0; continue; }
-      const ex = dx / d, ey = dy / d; // Richtung zum Festpunkt (Welt)
-      const pu = s.u - s.r * l.by, pv = s.v + s.r * l.bx;
-      const vwx = pu * cp - pv * sp, vwy = pu * sp + pv * cp;
-      const rate = -(vwx * ex + vwy * ey); // Dehnrate (> 0: Leine wird länger)
-      const k = LINE_EA / Math.max(0.5, l.length);
-      const c = 0.5 * Math.sqrt(k * p.mass);
-      const T = Math.max(0, k * ext + c * rate);
-      l.tension = T;
-      lineSum += T;
-      const fbx = T * (ex * cp + ey * sp), fby = T * (-ex * sp + ey * cp);
-      X += fbx; Y += fby; N += l.bx * fby - l.by * fbx;
+      const legs: [number, number][] = l.b2 ? [[l.bx, l.by], l.b2] : [[l.bx, l.by]];
+      const geo = legs.map(([bx, by]) => {
+        const wx = s.x + bx * cp - by * sp, wy = s.y + bx * sp + by * cp;
+        const dx = l.ax - wx, dy = l.ay - wy;
+        const d = Math.hypot(dx, dy) || 1e-6;
+        const ex = dx / d, ey = dy / d; // Richtung zum Festpunkt (Welt)
+        const pu = s.u - s.r * by, pv = s.v + s.r * bx;
+        const vwx = pu * cp - pv * sp, vwy = pu * sp + pv * cp;
+        return { bx, by, d, ex, ey, rate: -(vwx * ex + vwy * ey) }; // Dehnrate (> 0: Leine wird länger)
+      });
+      if (l.b2) {
+        // Aufteilung auf die Schenkel: anfangs nach der Geometrie, danach rutscht nur der Überschuss
+        if (l.split === undefined) l.split = (l.length * geo[0].d) / (geo[0].d + geo[1].d);
+        const e1 = geo[0].d - l.split, e2 = geo[1].d - (l.length - l.split);
+        if (e1 > LINE_GRIP * Math.max(0, e2)) l.split += (e1 - LINE_GRIP * Math.max(0, e2)) / (1 + LINE_GRIP);
+        else if (e2 > LINE_GRIP * Math.max(0, e1)) l.split -= (e2 - LINE_GRIP * Math.max(0, e1)) / (1 + LINE_GRIP);
+        l.split = Math.max(0.2, Math.min(l.length - 0.2, l.split));
+      }
+      let Tmax = 0;
+      geo.forEach((g, i) => {
+        const len = l.b2 ? (i === 0 ? l.split! : l.length - l.split!) : l.length;
+        const ext = g.d - len;
+        if (ext <= 0 && l.pull === undefined) return;
+        const k = LINE_EA / Math.max(0.5, len);
+        const c = 0.5 * Math.sqrt(k * p.mass);
+        const T = l.pull ?? Math.max(0, k * ext + c * g.rate);
+        Tmax = Math.max(Tmax, T);
+        lineSum += T;
+        const fbx = T * (g.ex * cp + g.ey * sp), fby = T * (-g.ex * sp + g.ey * cp);
+        X += fbx; Y += fby; N += g.bx * fby - g.by * fbx;
+      });
+      l.tension = Tmax;
     }
   }
 

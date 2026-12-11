@@ -1,7 +1,7 @@
 import { KN, RUDDER_MAX as R } from '../physics/maneuver';
 import { runTrial } from '../physics/trials';
 import { linesDone } from './crew';
-import { ENTRANCE_Y, QUAY_Y, STEG_X } from './harbor';
+import { ENTRANCE_Y, MED_X, QUAY_Y, STEG_X, TURN_PILE, type LineId } from './harbor';
 import type { LessonApi } from './lessons';
 
 // Autopiloten für die Vorführungen: je Lektion einer. Sie fahren das Manöver so, wie es die
@@ -52,6 +52,41 @@ function every(mem: Record<string, any>, key: string, k: number, dt: number) {
   return true;
 }
 
+/** Verholen: so viele Meter (wie in der Lektion) */
+const VERHOL_P = 4;
+
+/**
+ * Längsseits mit einer ersten Leine, die das Boot allein hält (Mittelleine, Bucht): schräg heran, Crew steigt
+ * mittschiffs über, dann wenig Gas voraus und mit dem Ruder parallel halten; zum Schluss Vor- und Achterleine.
+ */
+function alongsidePilot(a: LessonApi, s: number, mem: Record<string, any>, dt: number, first: LineId): PilotOut {
+  const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!;
+  // kleinster Abstand des Rumpfs zur Kaikante
+  const c = Math.cos(a.sim.psi), sn = Math.sin(a.sim.psi);
+  const gap = Math.min(...a.p.outline.map(([bx, by]) => QUAY_Y - (a.sim.y + bx * sn + by * c)));
+  if (s === 0) {
+    if (!mem.c) { mem.c = true; m.command(first, 'fest'); }
+    // gut 20° schräg auf den Platz zu; liegt der Bug am Kai, aufstoppen – die Crew steigt über
+    const L = a.p.loa;
+    if (gap < 0.9 || a.sim.x > z.x + 0.15 * L || mem.stop) {
+      mem.stop = true;
+      // steht das Boot noch zu weit weg (der Wind drückt es ab), mit wenig Gas nachschieben
+      mem.still = Math.abs(a.sim.u) < 0.06 ? (mem.still ?? 0) + dt : 0;
+      if (gap > 1.0 && mem.still > 3) return { throttle: 0.12, rudder: 0.3 * R };
+      return { throttle: a.sim.u > 0.12 ? -0.4 : 0, rudder: 0 };
+    }
+    return goTo(a, z.x - 0.1 * L, QUAY_Y, Math.min(1.0, 0.25 + 0.2 * gap));
+  }
+  // eindampfen (Kurs Ost, Kai an Backbord): Bug zum Kai → Ruder nach Stb (negativ), Bug weg → nach Bb.
+  // Die Mittelleine verträgt kräftiges Gegenruder, die Bucht nur sanftes, sonst fällt der Bug ab.
+  const l = m.lines[first];
+  const k = first === 'bucht' ? 3 : 8;
+  const rudder = clamp(-k * wrap(a.sim.psi) - 14 * a.sim.r, R);
+  if (s === 1) { if (l.att && l.att.tension < 600 && gap > 0.35) m.haul(first, -1, dt); return { throttle: 0.5, rudder }; }
+  if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
+  return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.5, rudder };
+}
+
 export const PILOTS: Record<string, Pilot> = {
   radeffekt: (a, s) =>
     s === 0 ? { throttle: -0.5, rudder: 0 }
@@ -81,7 +116,8 @@ export const PILOTS: Record<string, Pilot> = {
     // Gas langsam steigern, bis das Heck kommt (ein Langkiel braucht deutlich mehr als 30 %)
     if (s === 2) { mem.t2 = (mem.t2 ?? 0) + dt; return { throttle: Math.min(0.8, 0.35 + 0.02 * mem.t2), rudder: -R }; }
     if (m.isFast('vorspring')) { m.command('vorspring', 'los'); return STOP; }
-    return { throttle: -0.6, rudder: 0 };
+    // erst einkuppeln, wenn die Leine an Bord ist
+    return a.wet ? STOP : { throttle: -0.6, rudder: 0 };
   },
 
   achterspring: (a, s) => {
@@ -90,7 +126,7 @@ export const PILOTS: Record<string, Pilot> = {
     if (s === 1) { m.command('vorspring', 'los'); return STOP; }
     if (s === 2) return { throttle: -1, rudder: 0 };
     if (m.isFast('achterspring')) { m.command('achterspring', 'los'); return STOP; }
-    return { throttle: 0.5, rudder: 0.2 };
+    return a.wet ? STOP : { throttle: 0.5, rudder: 0.2 };
   },
 
   ablandig: (a, s, mem, dt) => {
@@ -203,6 +239,115 @@ export const PILOTS: Record<string, Pilot> = {
       if (!m.isFast(id) && (id !== 'vorspring' || Math.abs(d) < 3)) m.command(id, 'fest');
     }
     return held ? STOP : g;
+  },
+
+  mittelklampe: (a, s, mem, dt) => alongsidePilot(a, s, mem, dt, 'mittel-bb'),
+  kraeftedreieck: (a, s, mem, dt) => alongsidePilot(a, s, mem, dt, 'bucht'),
+
+  'slip-ablegen': (a, s) => {
+    const m = a.mooring;
+    if (s === 0) { m.command('vorspring', 'los'); m.command('achterspring', 'los'); return STOP; }
+    if (s === 1) { if (!m.lines.vorspring.wet && !m.lines.achterspring.wet) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); } return STOP; }
+    if (s === 2 || a.wet) return STOP;
+    // Kurs West, Kai an Steuerbord: voraus und mit etwas Ruder nach Backbord vom Kai weg
+    return goTo(a, a.sim.x - 20, QUAY_Y - 14, 1.5);
+  },
+
+  verholen: (a, s, mem, dt) => {
+    const m = a.mooring, L = a.p.loa;
+    const poller = (x: number) => a.harbor.points.filter((p) => p.kind === 'poller').reduce((b, p) => (Math.abs(p.x - x) < Math.abs(b.x - x) ? p : b));
+    if (s === 0) { if (!mem.c) { mem.c = true; m.crewCommand(0); } return STOP; }
+    if (s === 1) { if (!m.lines['vor-bb'].busy && every(mem, 'k', 2, dt)) m.shift('vor-bb', poller(a.sim.x + L / 2 + VERHOL_P + 1)); return STOP; }
+    if (s === 2) {
+      m.haul('vor-bb', -1, dt);
+      if ((m.lines['achter-bb'].att?.tension ?? 0) > 80) m.haul('achter-bb', 1, dt);
+      return STOP;
+    }
+    if (!mem.d) { mem.d = true; m.shift('achter-bb', poller(a.sim.x - L / 2)); }
+    if (!m.lines['achter-bb'].busy) { m.haul('achter-bb', -1, dt); m.haul('vor-bb', -1, dt); }
+    return STOP;
+  },
+
+  'wenden-dalben': (a, s, mem) => {
+    const m = a.mooring;
+    const pile = a.harbor.points.find((p) => p.kind === 'dalbe' && Math.hypot(p.x - TURN_PILE.x, p.y - TURN_PILE.y) < 0.1)!;
+    const l = m.lines['vor-bb'];
+    if (s === 0) {
+      if (!mem.c) { mem.c = true; m.command('vor-bb', 'fest', { anchor: pile }); }
+      // die Leine läuft aus: belegen, sobald gut drei Meter draußen sind
+      if (l.att && l.running && l.att.length > 3.2) m.belay('vor-bb');
+      if (l.att) return { throttle: 0, rudder: 0 };
+      // auf einer Linie dicht am Dalben vorbei (er liegt an Backbord)
+      return follow(a, TURN_PILE.x + a.p.beam / 2 + 0.9, TURN_PILE.y, Math.PI / 2, 0.6, false);
+    }
+    if (s === 1) return { throttle: 0.3, rudder: R };
+    if (l.att && !mem.los) { mem.los = true; m.command('vor-bb', 'los'); }
+    if (l.att || a.wet) return STOP;
+    return { throttle: 0.4, rudder: clamp(-2 * a.sim.r, R) };
+  },
+
+  liegeplatz: (a, s, mem, dt) => (s === 0 ? STOP : PILOTS['box-seitenwind'](a, s - 1, mem, dt)),
+  manoeverplan: (a, s, mem, dt) => (s < 3 ? STOP : PILOTS.ablandig(a, s - 3, mem, dt)),
+
+  'leinen-reihenfolge': (a, s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!;
+    if (s === 0) return STOP;
+    if (!mem.c) { mem.c = true; m.command('vor-bb', 'fest'); }
+    if (!m.isFast('vor-bb')) {
+      // gegen den Strom auf den Liegeplatz zu: über Grund langsam, das Ziel etwas am Kai
+      const d = z.x - a.sim.x;
+      return goTo(a, z.x + 4, z.y + 0.4, clamp(0.12 * d, 0.6) + 0.05, undefined, false);
+    }
+    if (every(mem, 'k', 2, dt) && !m.isFast('achter-bb')) m.command('achter-bb', 'fest');
+    if (m.isFast('achter-bb')) return STOP;
+    return { throttle: 0.15, rudder: clamp(-2.5 * wrap(a.sim.psi) - 6 * a.sim.r + 0.4, R) };
+  },
+
+  ankern: (a, s, mem) => {
+    const m = a.mooring, z = { x: 0, y: -135 };
+    const bowY = a.sim.y + Math.sin(a.sim.psi) * a.p.loa / 2;
+    if (s === 0) {
+      if (bowY > z.y - 6 || mem.stop) { mem.stop = true; return { throttle: a.sim.u > 0.1 ? -0.6 : 0, rudder: 0 }; }
+      return goTo(a, z.x, z.y, Math.min(2, 0.1 * (z.y - bowY) + 0.6), Math.PI / 2);
+    }
+    // achteraus vom Anker weg: Bug zeigt zum Anker (Ruder wirkt erst mit Fahrt achteraus, Pinne andersherum)
+    const l = m.lines.anker;
+    const toAnchor = l.att ? Math.atan2(l.att.ay - a.sim.y, l.att.ax - a.sim.x) : Math.PI / 2;
+    const e = wrap(toAnchor - a.sim.psi);
+    const rudder = a.sim.u < -0.2 ? clamp(-3 * e + 6 * a.sim.r, R) : 0;
+    if (s === 1) {
+      if (!mem.c) { mem.c = true; m.command('anker', 'fest'); }
+      if (l.att && l.running && l.att.length >= 20) m.belay('anker');
+      return { throttle: -0.4, rudder };
+    }
+    if (s === 2) return { throttle: -0.45, rudder };
+    return STOP;
+  },
+
+  muring: (a, s, mem, dt) => {
+    const m = a.mooring, L = a.p.loa;
+    // Heckabstand zur Pier, gemessen am Spiegel
+    const gap = QUAY_Y - (a.sim.y - Math.sin(a.sim.psi) * L / 2);
+    const want = -Math.PI / 2 + clamp(0.15 * (a.sim.x - MED_X), 0.4);
+    const e = wrap(want - a.sim.psi);
+    const rud = a.sim.u < -0.25 ? clamp(-3 * e + 6 * a.sim.r, R) : 0;
+    if (s === 0) {
+      const vt = gap > 5 ? 1.1 : gap > 2 ? 0.5 : 0;
+      let thr = clamp(-0.3 + 1.2 * (-vt * KN - a.sim.u), 1);
+      if (gap < 2) thr = a.sim.u < -0.12 ? 0.5 : -0.05;
+      return { throttle: thr, rudder: rud };
+    }
+    if (s === 1) {
+      if (every(mem, 'k', 2, dt)) for (const id of ['achter-bb', 'achter-stb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
+      return { throttle: a.sim.u < -0.05 ? 0.2 : 0, rudder: 0 };
+    }
+    if (s === 2) {
+      if (!m.isFast('muring') && every(mem, 'm', 2, dt)) m.command('muring', 'fest');
+      if (m.isFast('muring')) m.haul('muring', -1, dt);
+      return STOP;
+    }
+    if (gap < 0.5) { m.haul('muring', -1, dt); m.haul('achter-bb', 1, dt); m.haul('achter-stb', 1, dt); }
+    return STOP;
   },
 
   // Mensch über Bord unter Motor: Ring werfen, Heck weg von der Person, Bogen in Lee von ihr,

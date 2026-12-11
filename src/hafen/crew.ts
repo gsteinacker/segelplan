@@ -22,18 +22,41 @@ const WALK_DECK = 1.3;       // m/s an Deck (zügig, beim Manöver)
 const WALK_LAND = 1.6;       // m/s an Land (zügig)
 const RUN_LAND = 2.5;        // m/s – herbeilaufen, um eine Leine anzunehmen
 const HAUL_MAX = 1500;       // N: mehr kann die Crew (mit Winsch) nicht dichtholen
+const MID_CLEAT = 0.0;      // Mittelklampe: mittschiffs, an der breitesten Stelle (Anteil der Länge vor der Mitte)
+const TAKE_IN = 0.9;         // m/s: so schnell holt die Crew eine Leine aus dem Wasser
+const FOUL_DIST = 0.9;       // m: so nah an der drehenden Schraube wickelt sich eine treibende Leine (Modell)
+const FOUL_RATE = 2.5;       // 1/s: Wahrscheinlichkeit je Sekunde, solange sie so nah ist (Modell)
+const ANCHOR_CHAIN = 50;     // m Kette
+const CHAIN_PULL = 60;       // N: so stark zieht auslaufende Kette am Bug (Gewicht, Reibung am Bugbeschlag – Schätzung)
+const ANCHOR_HOLD = 4500;    // N: Haltekraft eines eingefahrenen Ankers bei reichlich Kette (Modell, Größenordnung 10–15-kg-Anker in Sand)
 
-export interface LineDef { id: LineId; label: string; cleat: 'bug' | 'heck' | 'bugseite' | 'heckseite'; side: 1 | -1 | 0; ideal: (L: number) => [number, number] }
+export interface LineDef {
+  id: LineId; label: string; cleat: 'bug' | 'heck' | 'bugseite' | 'heckseite' | 'mitte'; side: 1 | -1 | 0; ideal: (L: number) => [number, number];
+  /** Bucht: läuft um den Festpunkt zurück zu dieser Klampe (Kräftedreieck, ADR 0018) */
+  back?: LineDef['cleat'];
+  /** nur in Lektionen und Häfen, die sie brauchen (Anker, Muring) */
+  extra?: boolean;
+}
 
 export const LINE_DEFS: LineDef[] = [
   { id: 'vor-bb', label: 'Vorleine Bb', cleat: 'bug', side: 1, ideal: () => [2.0, 2.0] },
   { id: 'vor-stb', label: 'Vorleine Stb', cleat: 'bug', side: -1, ideal: () => [2.0, 2.0] },
+  // Mittelklampe: kurze Leine zum Poller etwas achteraus – wirkt wie eine Spring und hält das Boot am Steg
+  { id: 'mittel-bb', label: 'Mittelleine Bb', cleat: 'mitte', side: 1, ideal: (L) => [-0.12 * L, 1.4] },
+  { id: 'mittel-stb', label: 'Mittelleine Stb', cleat: 'mitte', side: -1, ideal: (L) => [-0.12 * L, 1.4] },
   { id: 'achter-bb', label: 'Achterleine Bb', cleat: 'heck', side: 1, ideal: () => [-2.5, 2.0] },
   { id: 'achter-stb', label: 'Achterleine Stb', cleat: 'heck', side: -1, ideal: () => [-2.5, 2.0] },
   // Springs gehen zur Landseite: Vorspring vom Vorschiff nach achtern, Achterspring vom Achterschiff nach vorn
   { id: 'vorspring', label: 'Vorspring', cleat: 'bugseite', side: 0, ideal: (L) => [-0.45 * L, 1.6] },
   { id: 'achterspring', label: 'Achterspring', cleat: 'heckseite', side: 0, ideal: (L) => [0.45 * L, 1.6] },
+  // Kräftedreieck: von der Heckklampe um einen Poller zwischen Heck und Mitte zurück zur Mittelklampe
+  { id: 'bucht', label: 'Bucht Heck–Mitte', cleat: 'heck', side: 0, back: 'mitte', ideal: (L) => [0.3 * L, 1.4] },
+  { id: 'anker', label: 'Anker', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
+  { id: 'muring', label: 'Muringleine', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
 ];
+
+/** Leine im Wasser: treibende Kette ab der Klampe (Weltpunkte), Länge noch draußen */
+export interface WetLine { pts: [number, number][]; len: number; /** sinkt (Muring): Sekunden, bis sie unten ist */ sink?: number }
 
 export interface LineState {
   def: LineDef;
@@ -51,12 +74,18 @@ export interface LineState {
   /** vom Skipper vorgegeben: Festpunkt und/oder Person (Index in crew) für „fest“ */
   target: ShorePoint | null;
   who: number | null;
+  /** im Wasser (losgeworfen und noch nicht eingeholt, oder gerissen) */
+  wet: WetLine | null;
+  /** in der Schraube gewickelt */
+  fouled: boolean;
 }
 
-type Phase = 'gehen' | 'warten' | 'lasso' | 'werfen' | 'steigen' | 'anLand' | 'belegen' | 'loesen';
+type Phase = 'gehen' | 'warten' | 'lasso' | 'werfen' | 'steigen' | 'anLand' | 'belegen' | 'loesen' | 'einholen';
 type Job =
   | { kind: 'fest'; line: LineId; phase: Phase; t: number; anchor: ShorePoint | null }
   | { kind: 'los'; line: LineId; phase: Phase; t: number }
+  | { kind: 'einholen'; line: LineId; phase: Phase; t: number }
+  | { kind: 'umlegen'; line: LineId; phase: Phase; t: number; anchor: ShorePoint }
   | { kind: 'anLand'; phase: Phase; t: number }
   | { kind: 'anBord'; phase: Phase; t: number }
   | { kind: 'belegen'; line: LineId; phase: Phase; t: number; anchor: ShorePoint; skipper?: boolean };
@@ -86,12 +115,14 @@ export class Mooring {
   private events: string[] = [];
   /** Reihenfolge der vorgemerkten Leinen */
   private queue: LineId[] = [];
+  /** Reihenfolge, in der die Leinen seit dem Start zum ersten Mal fest waren (ohne die Startleinen) */
+  order: LineId[] = [];
 
   constructor(p: ManeuverParams, h: Harbor, crewCount: number) {
     this.p = p;
     this.h = h;
     this.setCrew(crewCount);
-    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null, target: null, who: null };
+    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null, target: null, who: null, wet: null, fouled: false };
   }
 
   setCrew(n: number) {
@@ -118,16 +149,28 @@ export class Mooring {
     this.setCrew(crewCount);
     this.queue = [];
     this.gather = false;
-    for (const l of Object.values(this.lines)) { l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.side = l.def.side === 0 ? -1 : l.def.side; }
+    this.dragging = false;
+    for (const l of Object.values(this.lines)) { l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.wet = null; l.fouled = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
     for (const sl of task.startLines ?? []) {
       const l = this.lines[sl.id];
       l.side = sl.side;
       const a = this.pickAnchor(l, false);
       if (a) this.makeFast(l, a, true, 0.05);
     }
+    this.order = [];
   }
 
   setSim(sim: ManeuverState) { this.sim = sim; }
+
+  /** Leine sofort an Land belegen (Startlage einer Lektion), zählt nicht zur Reihenfolge */
+  fastNow(id: LineId, side: 1 | -1) {
+    const l = this.lines[id];
+    l.side = side;
+    const a = this.pickAnchor(l, false);
+    if (!a) return;
+    this.makeFast(l, a, false, 0.05);
+    this.order = this.order.filter((x) => x !== id);
+  }
 
   // ── Geometrie ───────────────────────────────────────────────────────
   halfBeamAt(x: number): number {
@@ -142,13 +185,27 @@ export class Mooring {
   }
 
   cleat(l: LineState): [number, number] {
-    const L = this.p.loa, s = l.side;
-    switch (l.def.cleat) {
+    return this.cleatAt(l.def.cleat, l.side);
+  }
+
+  /** Klampe an Deck (bootsfest); die Mittelklampe sitzt etwas hinter der Mitte, nahe dem Lateralschwerpunkt (Faustregel) */
+  cleatAt(kind: LineDef['cleat'], s: 1 | -1): [number, number] {
+    const L = this.p.loa;
+    switch (kind) {
       case 'bug': return [L / 2 - 0.4, s * 0.3];
       case 'heck': return [-L / 2 + 0.45, s * this.halfBeamAt(-L / 2 + 0.45) * 0.8];
       case 'bugseite': return [L / 2 - 1.1, s * this.halfBeamAt(L / 2 - 1.1) * 0.85];
       case 'heckseite': return [-L / 2 + 0.9, s * this.halfBeamAt(-L / 2 + 0.9) * 0.85];
+      case 'mitte': return [MID_CLEAT * L, s * this.halfBeamAt(MID_CLEAT * L) * 0.92];
     }
+  }
+
+  /** Länge der Leine heute zwischen Klampe(n) und Festpunkt (ohne Lose) */
+  pathLength(att: LineAttach): number {
+    const [wx, wy] = this.toWorld(att.bx, att.by);
+    let d = Math.hypot(att.ax - wx, att.ay - wy);
+    if (att.b2) { const [x2, y2] = this.toWorld(...att.b2); d += Math.hypot(att.ax - x2, att.ay - y2); }
+    return d;
   }
 
   toWorld(bx: number, by: number): [number, number] {
@@ -234,6 +291,7 @@ export class Mooring {
       const fromBoat = pt.kind === 'dalbe' || pt.kind === 'boje';
       if (pilesOnly === true && !fromBoat) continue;
       if (pilesOnly === false && fromBoat) continue;
+      if (pt.kind === 'muring' || pt.kind === 'anker') continue;
       if (Math.hypot(pt.x - wx, pt.y - wy) > MAX_LINE) continue;
       const [, by] = this.toBoat(pt.x, pt.y);
       if (by * l.side < -0.8) continue; // nicht quer übers Boot
@@ -262,22 +320,37 @@ export class Mooring {
   }
 
   /** auslaufende Leine belegen (Länge bleibt, ab jetzt hält sie) */
-  belay(id: LineId) { this.lines[id].running = false; }
+  belay(id: LineId) {
+    const l = this.lines[id];
+    l.running = false;
+    // die Kette steht: ab jetzt hält sie mit der gesteckten Länge
+    if (l.att) { delete l.att.pull; if (id === 'anker') l.att.length = Math.max(this.depth + 0.5, this.pathLength(l.att)); }
+  }
 
   private makeFast(l: LineState, a: ShorePoint, slip: boolean, slack = 0.3) {
     l.running = false;
+    l.wet = null;
     const [cx, cy] = this.cleat(l);
-    const [wx, wy] = this.toWorld(cx, cy);
     l.anchor = a;
-    l.slip = slip;
-    l.att = { bx: cx, by: cy, ax: a.x, ay: a.y, length: Math.hypot(a.x - wx, a.y - wy) + slack, tension: 0 };
+    // Bucht: zurück zur zweiten Klampe; Slip: um den Festpunkt zurück zur selben Klampe
+    const back = l.def.back ? this.cleatAt(l.def.back, l.side) : slip ? [cx, cy] as [number, number] : undefined;
+    l.slip = slip || !!back;
+    l.att = { bx: cx, by: cy, ax: a.x, ay: a.y, b2: back, length: 0, tension: 0 };
+    l.att.length = this.pathLength(l.att) + slack;
+    if (!this.order.includes(l.def.id)) this.order.push(l.def.id);
   }
+
+  /** Höchstlänge einer Leine (Slip und Bucht: beide Schenkel) */
+  private maxLen(l: LineState) { return l.def.id === 'anker' ? ANCHOR_CHAIN : (l.att?.b2 ? 2 : 1) * MAX_LINE + 3; }
 
   // ── Befehle ─────────────────────────────────────────────────────────
   /** Leine festmachen oder loswerfen. Gibt eine Meldung zurück, wenn es nicht geht. */
   command(id: LineId, what: 'fest' | 'los', opts?: { anchor?: ShorePoint | null; who?: number | null }): string | null {
     const l = this.lines[id];
     if (l.busy || l.queued) return `${l.def.label}: Crew ist schon dabei`;
+    if (l.fouled) return `${l.def.label} hängt in der Schraube – erst klarieren`;
+    if (id === 'anker' && what === 'fest') return this.dropAnchor();
+    if (what === 'fest' && l.wet) return `${l.def.label} liegt im Wasser – erst einholen`;
     if (what === 'fest') {
       l.target = opts?.anchor ?? null;
       l.who = opts?.who ?? null;
@@ -289,7 +362,7 @@ export class Mooring {
     if (what === 'fest' && l.att) return null;
     if (what === 'los' && !l.att) return null;
     // los, aber an Land belegt und niemand an Land: das kann auch später niemand erledigen
-    if (what === 'los' && !l.slip && !this.crew.some((m) => !m.aboard)) {
+    if (what === 'los' && !l.slip && !this.fromAboard(l) && !this.crew.some((m) => !m.aboard)) {
       return `${l.def.label} ist an Land belegt (nicht auf Slip) – erst muss jemand an Land gehen („an Land“ bei der Crew), um sie loszuwerfen`;
     }
     if (this.assign(l, what)) return null;
@@ -327,12 +400,15 @@ export class Mooring {
       }
       return false;
     }
-    const c = l.slip ? this.freeCrew(true, this.cleat(l)[0]) : this.freeCrew(false, 0, l.anchor);
+    const c = l.slip || this.fromAboard(l) ? this.freeCrew(true, this.cleat(l)[0]) : this.freeCrew(false, 0, l.anchor);
     if (!c) return false;
     c.job = { kind: 'los', line: id, phase: 'gehen', t: 0 };
     l.busy = true;
     return true;
   }
+
+  /** Leinen, die man von Bord löst: Anker, Muring (fällt auf den Grund) */
+  private fromAboard(l: LineState) { return l.def.id === 'anker' || l.def.id === 'muring'; }
 
   /** Auftrag abbrechen (vorgemerkt oder noch nicht an Land/über dem Dalben) */
   cancel(id: LineId): boolean {
@@ -354,6 +430,23 @@ export class Mooring {
     return !!c?.job && c.job.kind === 'fest' && (c.job.phase === 'gehen' || c.job.phase === 'warten');
   }
 
+  /**
+   * Verholen: Jemand an Land nimmt die belegte Leine vom Festpunkt und trägt sie zu einem anderen
+   * (Lose behält sie in der Hand). Das Boot zieht man dann mit „dichtholen“ heran.
+   */
+  shift(id: LineId, to: ShorePoint): string | null {
+    const l = this.lines[id];
+    if (!l.att || !l.anchor) return `${l.def.label} ist nicht fest`;
+    if (l.slip) return `${l.def.label} liegt auf Slip – erst los, dann neu belegen`;
+    if (isFromBoat(to) || to.kind === 'muring' || to.kind === 'anker') return 'Umlegen geht nur an Land (Poller, Klampe)';
+    if (l.busy || l.queued) return `${l.def.label}: Crew ist schon dabei`;
+    const c = this.freeCrew(false, 0, l.anchor);
+    if (!c) return 'Niemand an Land – erst jemanden an Land schicken';
+    c.job = { kind: 'umlegen', line: id, phase: 'gehen', t: 0, anchor: to };
+    l.busy = true;
+    return null;
+  }
+
   crewCommand(i: number): string | null {
     const c = this.crew[i];
     if (!c || c.job) return c ? `${c.name} ist beschäftigt` : null;
@@ -365,9 +458,11 @@ export class Mooring {
   haul(id: LineId, dir: number, dt: number) {
     const l = this.lines[id];
     if (!l.att) return;
-    if (dir < 0) l.running = false; // dichtholen heißt: die Crew hält die Leine
+    if (dir < 0 && l.running) this.belay(id); // dichtholen heißt: die Crew hält die Leine
     if (dir < 0 && l.att.tension > HAUL_MAX) return;
-    l.att.length = Math.max(0.3, Math.min(MAX_LINE + 3, l.att.length + dir * (dir < 0 ? 0.3 : 0.5) * dt));
+    // Anker: die Kette läuft nicht kürzer als bis senkrecht unter den Bug
+    const min = l.def.id === 'anker' ? this.depth + 0.5 : 0.3;
+    l.att.length = Math.max(min, Math.min(this.maxLen(l), l.att.length + dir * (dir < 0 ? 0.3 : 0.5) * dt));
   }
 
   private freeCrew(aboard: boolean, x: number, near?: ShorePoint | null): CrewMember | null {
@@ -394,18 +489,34 @@ export class Mooring {
   drain(): string[] { const e = this.events; this.events = []; return e; }
 
   // ── Ablauf ──────────────────────────────────────────────────────────
+  /** Wassertiefe am Bug (m) – für Anker und Kettenlänge; ohne Tiefenkarte eine feste Annahme (Modell) */
+  depth = 4;
+  /** Drift der Oberfläche (m/s, Welt): Strom und ein wenig Wind – treibende Leinen wandern damit */
+  drift: [number, number] = [0, 0];
+  /** Anker slippt gerade (Haltekraft überschritten) */
+  dragging = false;
+
   update(dt: number) {
     // Leinen reißen bei Überlast; auslaufende Leinen geben nach
     for (const l of Object.values(this.lines)) {
       if (l.att && l.running) {
-        const [wx, wy] = this.toWorld(l.att.bx, l.att.by);
-        l.att.length = Math.max(l.att.length, Math.hypot(l.att.ax - wx, l.att.ay - wy) + 0.3);
-        if (l.att.length > MAX_LINE + 3) { l.att = null; l.anchor = null; l.running = false; this.events.push(`${l.def.label}: Leine ausgerauscht`); continue; }
+        // Ankerkette läuft mit etwas Zug aus (ihr Gewicht zieht den Bug zum Anker), eine Leine ohne
+        l.att.length = Math.max(l.att.length, this.pathLength(l.att) + 0.3);
+        if (l.def.id === 'anker') l.att.pull = CHAIN_PULL;
+        if (l.att.length > this.maxLen(l)) {
+          this.events.push(`${l.def.label}: Leine ausgerauscht`);
+          this.toWater(l, MAX_LINE);
+          continue;
+        }
       }
       if (l.att && l.att.tension > LINE_BREAK) {
         this.events.push(`${l.def.label} gerissen! (${fmt(l.att.tension / 1000, 0)} kN)`);
-        l.att = null; l.anchor = null; l.broken = true;
+        const len = Math.min(MAX_LINE, this.pathLength(l.att) / 2);
+        this.toWater(l, len);
+        l.broken = true;
       }
+      if (l.def.id === 'anker' && l.att) { if (l.running) this.dragging = false; else this.anchorHold(l, dt); }
+      if (l.wet) this.floatLine(l, dt);
     }
     for (const c of this.crew) this.updateCrew(c, dt);
     // Anlegebier: freie Crew kommt an Bord und geht ins Cockpit (nur wenn keine Leine mehr wartet)
@@ -423,6 +534,106 @@ export class Mooring {
       if ((l.queued === 'fest' && l.att) || (l.queued === 'los' && !l.att)) { l.queued = null; continue; }
       if (this.assign(l, l.queued)) { l.queued = null; this.queue = this.queue.filter((q) => q !== id); }
     }
+    // Leinen im Wasser: wer an Bord frei ist, holt sie ein (eine in der Schraube muss erst klariert werden)
+    for (const l of Object.values(this.lines)) {
+      if (!l.wet || l.wet.sink !== undefined || l.fouled || l.busy) continue;
+      const c = this.freeCrew(true, this.cleat(l)[0]);
+      if (!c) continue;
+      c.job = { kind: 'einholen', line: l.def.id, phase: 'gehen', t: 0 };
+      l.busy = true;
+    }
+  }
+
+  /** Leine geht über Bord: treibt ab der Klampe in Richtung des bisherigen Festpunkts */
+  private toWater(l: LineState, len: number) {
+    const [cx, cy] = this.toWorld(...this.cleat(l));
+    const tx = l.att?.ax ?? cx, ty = l.att?.ay ?? cy;
+    const d = Math.hypot(tx - cx, ty - cy) || 1;
+    const n = 14, seg = len / n;
+    // zum Festpunkt hin ausgelegt; was länger ist als der Weg dorthin, liegt in Schlaufen davor
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= n; i++) {
+      const s = Math.min(i * seg, d * 0.95);
+      pts.push([cx + ((tx - cx) / d) * s + (i * seg > d ? Math.sin(i) * 0.5 : 0), cy + ((ty - cy) / d) * s + (i * seg > d ? Math.cos(i) * 0.5 : 0)]);
+    }
+    l.att = null; l.anchor = null; l.running = false; l.slip = false;
+    l.wet = { pts, len };
+  }
+
+  /** treibende Leine: Kette mit fester Gliedlänge, das erste Glied hängt an der Klampe */
+  private floatLine(l: LineState, dt: number) {
+    const w = l.wet!, n = w.pts.length - 1, seg = Math.max(0.02, w.len / n);
+    if (w.sink !== undefined && !l.fouled && (w.sink -= dt) <= 0) { l.wet = null; return; }
+    w.pts[0] = this.toWorld(...this.cleat(l));
+    for (let i = 1; i <= n; i++) {
+      const p = w.pts[i], q = w.pts[i - 1];
+      p[0] += this.drift[0] * dt; p[1] += this.drift[1] * dt;
+      const d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+      if (d > seg) { p[0] = q[0] + ((p[0] - q[0]) * seg) / d; p[1] = q[1] + ((p[1] - q[1]) * seg) / d; }
+    }
+  }
+
+  /** Leinen im Wasser (Anzahl) */
+  wetCount() { return Object.values(this.lines).filter((l) => l.wet).length; }
+  /** Leine in der Schraube? */
+  fouledLine(): LineState | null { return Object.values(this.lines).find((l) => l.fouled) ?? null; }
+
+  /**
+   * Schraube dreht: Liegt eine treibende Leine dicht an ihr, kann sie sich wickeln (Modell: Abstand und
+   * Wahrscheinlichkeit je Sekunde geschätzt). Gibt die gewickelte Leine zurück.
+   */
+  checkFoul(turning: boolean, dt: number, rnd = Math.random): LineState | null {
+    if (!turning) return null;
+    const [px, py] = this.toWorld(this.p.propX, 0);
+    for (const l of Object.values(this.lines)) {
+      if (!l.wet || l.fouled) continue;
+      if (!l.wet.pts.some(([x, y]) => Math.hypot(x - px, y - py) < FOUL_DIST)) continue;
+      if (rnd() < FOUL_RATE * dt) {
+        l.fouled = true;
+        // die Leine wickelt sich auf: sie hängt jetzt straff zwischen Klampe und Schraube
+        l.wet.pts = l.wet.pts.map((_, i, a) => { const f = i / (a.length - 1); const [cx, cy] = a[0]; return [cx + (px - cx) * f, cy + (py - cy) * f]; });
+        const c = this.crew.find((m) => m.job?.kind === 'einholen' && m.job.line === l.def.id);
+        if (c) { c.job = null; l.busy = false; }
+        this.events.push(`${l.def.label} in der Schraube! Der Motor ist stehen geblieben`);
+        return l;
+      }
+    }
+    return null;
+  }
+
+  /** Schraube klariert (Taucher, Leine gekappt): die Leine ist weg, der Motor läuft wieder */
+  clearFoul() {
+    for (const l of Object.values(this.lines)) if (l.fouled) { l.fouled = false; l.wet = null; l.busy = false; }
+  }
+
+  /**
+   * Anker: hält bis zu einer Kraft, die mit dem Verhältnis Kettenlänge zu Wassertiefe wächst
+   * (Faustregel: unter 3 : 1 hält er schlecht, ab 5 : 1 gut – Modell). Darüber slippt er Richtung Boot.
+   */
+  private anchorHold(l: LineState, dt: number) {
+    const att = l.att!;
+    const scope = att.length / Math.max(1, this.depth);
+    const hold = ANCHOR_HOLD * Math.max(0.05, Math.min(1, (scope - 1.5) / 3.5));
+    this.dragging = att.tension > hold;
+    if (!this.dragging) return;
+    const [bx, by] = this.toWorld(att.bx, att.by);
+    const d = Math.hypot(bx - att.ax, by - att.ay) || 1, v = 0.6 * Math.min(1, (att.tension - hold) / hold + 0.3);
+    att.ax += ((bx - att.ax) / d) * v * dt; att.ay += ((by - att.ay) / d) * v * dt;
+    if (l.anchor) { l.anchor.x = att.ax; l.anchor.y = att.ay; }
+  }
+
+  /** Anker fallen lassen: liegt unter dem Bug, Kette läuft aus, bis „belegen“ */
+  dropAnchor(): string | null {
+    const l = this.lines.anker;
+    if (l.att || l.busy) return 'Der Anker ist schon unten';
+    const [cx, cy] = this.cleat(l);
+    if (this.pointSpeed(cx, cy) > 1.0) return 'Zu viel Fahrt – erst aufstoppen, dann den Anker fallen lassen';
+    const [wx, wy] = this.toWorld(cx, cy);
+    const pt: ShorePoint = { x: wx, y: wy, z: -this.depth, kind: 'anker' };
+    this.makeFast(l, pt, false, this.depth + 0.5);
+    l.running = true;
+    this.events.push(`Anker fällt (${fmt(this.depth)} m Wassertiefe) – Kette läuft aus bis „belegen“`);
+    return null;
   }
 
   private walkDeck(c: CrewMember, x: number, side: 1 | -1, dt: number): boolean {
@@ -469,6 +680,30 @@ export class Mooring {
     c.aboard = false;
   }
 
+  /**
+   * Muring (Mittelmeer-Liegeplatz): Die Leitleine liegt an der Pier. Die Crew nimmt sie am Heck auf,
+   * holt sie an Deck nach vorn und belegt die Muringleine am Bug – dann hält sie den Bug gegen die Pier.
+   */
+  private muringJob(c: CrewMember, l: LineState, j: Extract<Job, { kind: 'fest' }>, dt: number) {
+    const L = this.p.loa, sternX = -L / 2 + 0.5;
+    const sinker = this.h.points.find((pt) => pt.kind === 'muring' && Math.hypot(pt.x - this.sim.x, pt.y - this.sim.y) < 3 * L);
+    if (!sinker) { c.job = null; l.busy = false; this.events.push('Hier liegt keine Muring'); return; }
+    if (j.phase === 'gehen') {
+      c.status = 'geht nach achtern zur Leitleine';
+      if (!this.walkDeck(c, sternX, c.side, dt)) return;
+      const [sx, sy] = this.toWorld(-L / 2, 0);
+      const gap = this.nearestLand(sx, sy).d;
+      if (gap > 1.6) { c.status = `wartet am Heck: Pier ${fmt(gap)} m weg – erst mit dem Heck heran`; return; }
+      j.phase = 'belegen'; j.t = 0;
+      return;
+    }
+    c.status = 'holt die Muringleine an Deck nach vorn';
+    if (!this.walkDeck(c, this.cleat(l)[0], c.side, dt * 0.6)) return;
+    this.makeFast(l, sinker, false, 2.5);
+    l.busy = false; c.job = null;
+    this.events.push('Muringleine am Bug ✓ – jetzt dichtholen');
+  }
+
   private updateCrew(c: CrewMember, dt: number) {
     const j = c.job;
     if (!j) { c.status = c.aboard ? 'an Bord, frei' : 'an Land, frei'; return; }
@@ -476,6 +711,7 @@ export class Mooring {
     if (j.kind === 'fest') {
       const l = this.lines[j.line];
       const [cx] = this.cleat(l);
+      if (l.def.id === 'muring') { this.muringJob(c, l, j, dt); return; }
       if (j.phase === 'gehen') {
         if (l.def.side === 0) l.side = this.landSide().side;
         c.status = `geht zur Klampe (${l.def.label})`;
@@ -649,7 +885,82 @@ export class Mooring {
       }
       j.t += dt;
       c.status = c.aboard ? `holt die ${l.def.label} ein` : `wirft die ${l.def.label} los`;
-      if (j.t > 2) { l.att = null; l.anchor = null; l.busy = false; c.job = null; this.events.push(`${l.def.label} los`); }
+      // Anker auf: Kette einholen, bis der Anker ausbricht (geht nur, wenn das Boot nicht zu stark zieht)
+      if (l.def.id === 'anker') {
+        c.status = l.att.tension > HAUL_MAX ? 'Anker auf: Kette steht steif – langsam voraus zum Anker' : `Anker auf: holt die Kette ein (${fmt(l.att.length, 0)} m)`;
+        if (l.att.tension <= HAUL_MAX) l.att.length -= 0.35 * dt;
+        if (l.att.length <= this.depth + 0.6) { l.att = null; l.anchor = null; l.running = false; l.busy = false; c.job = null; this.dragging = false; this.events.push('Anker ist aus dem Grund ✓'); }
+        return;
+      }
+      if (j.t > 2) {
+        if (l.def.id === 'muring') {
+          // Muringleine los: Sie sinkt langsam zum Grundgewicht – bis dahin Vorsicht mit der Schraube
+          this.toWater(l, Math.min(MAX_LINE, this.pathLength(l.att)));
+          l.wet!.sink = 10;
+          l.busy = false; c.job = null;
+          this.events.push('Muringleine los – sie sinkt, ein paar Sekunden noch nicht einkuppeln');
+        } else if (c.aboard) {
+          // auf Slip: die Leine rauscht um den Festpunkt und wird eingeholt – solange treibt ihr Ende im Wasser
+          const len = l.att.b2 ? this.pathLength(l.att) / 2 : 1;
+          this.toWater(l, len);
+          c.job = { kind: 'einholen', line: l.def.id, phase: 'einholen', t: 0 };
+          this.events.push(`${l.def.label} los – wird eingeholt`);
+        } else {
+          // an Land losgeworfen: Die Leine fällt ins Wasser, bis jemand an Bord sie einholt
+          const len = Math.min(MAX_LINE, this.pathLength(l.att) + 1);
+          this.toWater(l, len);
+          l.busy = false; c.job = null;
+          this.events.push(`${l.def.label} los – liegt im Wasser, bis sie jemand an Bord einholt`);
+        }
+      }
+      return;
+    }
+    if (j.kind === 'umlegen') {
+      const l = this.lines[j.line];
+      if (!l.att) { l.busy = false; c.job = null; return; }
+      if (j.phase === 'gehen') {
+        c.status = `geht zum Festpunkt der ${l.def.label}`;
+        if (this.walkLand(c, l.att.ax, l.att.ay, dt)) { j.phase = 'loesen'; j.t = 0; }
+        return;
+      }
+      if (j.phase === 'loesen') {
+        c.status = `nimmt die ${l.def.label} vom ${l.anchor?.kind === 'klampe' ? 'Klampe' : 'Poller'}`;
+        if ((j.t += dt) > 1.5) { j.phase = 'anLand'; l.anchor = { x: c.wx, y: c.wy, z: 1.2, kind: 'poller' }; }
+        return;
+      }
+      if (j.phase === 'anLand') {
+        // die Leine in der Hand: Festpunkt wandert mit, Lose wird nicht weniger
+        c.status = `trägt die ${l.def.label} zum neuen Festpunkt`;
+        const done = this.walkLand(c, j.anchor.x, j.anchor.y, dt);
+        l.att.ax = c.wx; l.att.ay = c.wy;
+        if (l.anchor) { l.anchor.x = c.wx; l.anchor.y = c.wy; }
+        l.att.length = Math.max(l.att.length, this.pathLength(l.att) + 0.2);
+        if (l.att.length > this.maxLen(l)) { c.status = `${l.def.label} reicht nicht weiter`; return; }
+        if (done) { j.phase = 'belegen'; j.t = 0; }
+        return;
+      }
+      c.status = `belegt die ${l.def.label} neu`;
+      if ((j.t += dt) > 2) {
+        const len = l.att.length;
+        this.makeFast(l, j.anchor, false, 0);
+        l.att!.length = Math.max(len, this.pathLength(l.att!) + 0.2);
+        l.busy = false; c.job = null;
+        this.events.push(`${l.def.label} umgelegt ✓ – jetzt dichtholen`);
+      }
+      return;
+    }
+    if (j.kind === 'einholen') {
+      const l = this.lines[j.line];
+      if (!l.wet || l.fouled) { l.busy = false; c.job = null; return; }
+      if (!c.aboard) { l.busy = false; c.job = null; return; }
+      if (j.phase === 'gehen') {
+        c.status = `geht zur ${l.def.label} im Wasser`;
+        if (this.walkDeck(c, this.cleat(l)[0], l.side, dt)) j.phase = 'einholen';
+        return;
+      }
+      l.wet.len -= TAKE_IN * dt;
+      c.status = `holt die ${l.def.label} ein – noch ${fmt(Math.max(0, l.wet.len))} m im Wasser`;
+      if (l.wet.len <= 0.3) { l.wet = null; l.busy = false; c.job = null; this.events.push(`${l.def.label} an Bord ✓`); }
       return;
     }
     if (j.kind === 'anLand') {
