@@ -25,7 +25,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   const crew = l.setup.crew ?? 2;
   const m = new Mooring(p, h, crew);
   m.reset(task, sim, crew);
-  for (const f of l.setup.fixed ?? []) m.fastNow(f.id, f.side);
+  for (const f of l.setup.fixed ?? []) m.fastNow(f.id, f.side, f.slip);
   const rnd = mulberry(7);
   const tc = l.setup.traffic;
   const traffic = tc ? new Traffic(cloneBoat(findBoat(tc.boat !== b.id ? tc.boat : 'contessa32')!), tc) : null;

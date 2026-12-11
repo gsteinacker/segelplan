@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-11
 - Geltungsbereich: Hafenkino (`src/hafen`, `src/physics/maneuver.ts`, `src/view/harborView.ts`)
-- Status: Ideensammlung, abgestimmt in der Richtung; Umsetzung in Stufen, jede Stufe einzeln auslieferbar
+- Status: umgesetzt (Stufen 0–7, ADR 0019); offen sind nur die unten genannten Grenzen
 - Prototyp der Leinenansicht: [`prototypen/leinenarbeit.html`](prototypen/leinenarbeit.html) (eigenständig, im
   Browser öffnen; nicht Teil des Builds)
 
@@ -73,12 +73,12 @@ Verholen). Jede Lektion hat wie bisher einen optionalen Vorführmodus.
 
 ## Neu: Leinenmodell
 
-Grundlage fast aller neuen Lektionen. Grundlegende Entscheidung → **eigener ADR** (Entwurf unten).
+Grundlage fast aller neuen Lektionen. Umgesetzt mit [ADR 0019](../adr/0019-leinenmodell-und-leinenansicht.md).
 
 ### Belegpunkte am Boot
 
-- Neue **Mittelklampe** je Seite, etwa auf halber Länge, leicht hinter dem Lateralschwerpunkt (Lage je Boot aus
-  den Bootsdaten, Rumpfmitte als Vorgabe). Auch in `harborView.ts` zeichnen.
+- Neue **Mittelklampe** je Seite mittschiffs an der breitesten Stelle (Faustregel für alle Boote), in 3D an Deck
+  gezeichnet (`mooringView.ts`).
 - Belegpunkte am Boot damit: Bug, Mitte, Heck je Seite (6). Springs dürfen auch von der Mittelklampe gehen.
 
 ### Leinenführung
@@ -94,7 +94,9 @@ Belegpunkt am Boot → [Umlenkpunkte an Land oder an Bord] → Ende (belegt an L
   Enden; von Bord loswerfbar (holt durch).
 - **Bucht über Poller (Kräftedreieck):** Heckklampe → Poller → Mittelklampe. Die Leine gleitet um den Poller
   (Reibung vereinfacht), Zug in beiden Schenkeln gleich.
-- **Länge** = Summe der Teilstrecken; Zug nach Dehnung wie bisher (`LINE_EA`, `LINE_BREAK`).
+- **Länge** je Schenkel; um den Poller rutscht die Leine erst, wenn ein Schenkel mehr als e^(μ·π) ≈ 2,6-mal so
+  stark zieht wie der andere (Seilreibung, `LINE_GRIP`). Ohne Reibung fällt beim Kräftedreieck der Bug ab
+  (im Modell ausprobiert). Zug nach Dehnung wie bisher (`LINE_EA`, `LINE_BREAK`).
 - Kräfte am Boot greifen an den jeweiligen Belegpunkten an, Richtung jeweils zum nächsten Punkt.
 
 ### Leinenzustände
@@ -119,8 +121,8 @@ Statt nur „fest/los“ je Leine: Kommandoleiste mit Standardkommandos, die die
 ## Neu: Darstellungsvariante „Leinenarbeit“ (Deck von oben)
 
 Zusätzlich zur 3D-Ansicht: eine **schematische, aber realistische Draufsicht** auf Boot und Steg, maßstäblich,
-bei der die Leinenarbeit im Mittelpunkt steht. Umschaltbar per Knopf (Taste `L`), in Lektionen mit Leinen als
-Vorgabe wählbar.
+bei der die Leinenarbeit im Mittelpunkt steht. Umschaltbar in der Kameraleiste („Leinen“) und mit Taste `4`
+(`L` dreht schon den Wind). Umgesetzt in `src/hafen/deckView.ts`.
 
 Inhalt:
 
@@ -171,22 +173,27 @@ umgesetzt):
 
 ## Stufen
 
-| Stufe | Inhalt | Abhängig von |
+| Stufe | Inhalt | Stand |
 |---|---|---|
-| 0 | ADR Leinenmodell; Mittelklampe in Bootsdaten, Physik, 3D | – |
-| 1 | Leinenführung mit Umlenkpunkten (Slip, Bucht) in `maneuver.ts`, Selbsttests (Kräftedreieck, Slip-Kraft) | 0 |
-| 2 | Leinenansicht (SVG) als Darstellungsvariante, inkl. Smartphone-Layout | 1 |
-| 3 | Leine im Wasser, Leine in der Schraube | 1 |
-| 4 | Lektionen: Kräftedreieck, Mittelklampe zuerst, Wenden mit Leine, Verholen, Slip-Ablegen | 1, 2 |
-| 5 | Entscheidungs-Lektionen: Liegeplatz wählen, Manöverplan, Reihenfolge der Leinen | 4 |
-| 6 | Didaktik: drei Stufen, Haltepunkte in der Vorführung, Debriefing, Kommandos | 4 |
-| 7 | Besondere Situationen: Muring, Strom, Lücke, Gegenverkehr, Ankern | 1 |
+| 0 | ADR Leinenmodell; Mittelklampe in Physik und 3D | umgesetzt (ADR 0019) |
+| 1 | Leinenführung mit Umlenkung (Slip, Bucht mit Seilreibung), Selbsttests (Kräftedreieck, Slip-Kraft) | umgesetzt |
+| 2 | Leinenansicht (SVG) als Darstellungsvariante, inkl. Smartphone-Layout | umgesetzt |
+| 3 | Leine im Wasser, Leine in der Schraube („Schraube klarieren“) | umgesetzt |
+| 4 | Lektionen Leinenarbeit: Mittelleine zuerst, Kräftedreieck, Slip-Ablegen, Verholen, Wenden am Dalben | umgesetzt |
+| 5 | Lektionen Planen: Liegeplatz wählen, Fender und Leinen klarmachen, Manöverplan, Reihenfolge (Strom) | umgesetzt |
+| 6 | Didaktik: Vorführen/Üben/Prüfung, Haltepunkte in der Vorführung, Nachbesprechung, Kommandos, „kurz erklärt“ | umgesetzt |
+| 7 | Besondere Lagen: Ankern, Muring an und ab, Gegenverkehr; Ablegen: „So nicht“, rückwärts aus der Box | umgesetzt |
 
+Nicht umgesetzt (bewusst): „Schritt zurück“ in der Vorführung (dafür müsste der ganze Zustand mit Crew und
+Leinen gesichert werden – die Vorführung hält stattdessen nach jedem Schritt an); eigene Lektion „Lücke
+längsseits“ (deckt „Längsseits bei ablandigem Wind“ ab). Grenzen der Vorführungen: Bei sehr langen Langkielern
+(Vindö 50) gelingen Kräftedreieck und Muring nicht immer; der Selbsttest fährt alle Lektionen mit HR 352 und
+Contessa 32.
 Tests: neue Selbsttests in Node (Gleichgewicht im Kräftedreieck: Boot liegt bei Schub X parallel; Slip-Leine
 verdoppelt Pollerlast; Leine in der Schraube stoppt den Motor), E2E für Umschalten der Ansicht und
 Direktbedienung auf schmalem Viewport.
 
-## ADR-Entwurf (für Stufe 0)
+## ADR (Entwurf, umgesetzt als ADR 0019)
 
 > **Leinen als Folge von Punkten mit Umlenkung.** Bisher ist eine Leine eine gerade Strecke Klampe → Festpunkt.
 > Für Slip, Bucht (Kräftedreieck), Verholen und Wenden mit Leine muss eine Leine über Umlenkpunkte laufen und an
@@ -195,9 +202,9 @@ Direktbedienung auf schmalem Viewport.
 > Seil als Massenpunktkette (zu teuer im Worker, kein Mehrwert für die Lektionen); Bucht als zwei unabhängige
 > Leinen (falsche Kräfte, keine gleitende Leine).
 
-## Offene Fragen
+## Geklärte Fragen
 
-- Reibung am Poller (Umschlingung, Eytelwein) modellieren oder bewusst weglassen?
-- Lage der Mittelklampe je Boot: aus Daten oder Faustregel (z. B. 45 % der Länge von vorn)?
-- „Leine in der Schraube“ auch beim freien Fahren oder nur in Lektionen?
-- Leinenansicht auch für Segelplan-Boote ohne `outline`-Daten?
+- Reibung am Poller: modelliert (Eytelwein, halbe Umschlingung) – ohne sie funktioniert das Kräftedreieck nicht.
+- Lage der Mittelklampe: Faustregel mittschiffs für alle Boote.
+- „Leine in der Schraube“: überall, auch beim freien Fahren und in Aufgaben; „Schraube klarieren“ löst sie.
+- Leinenansicht: für alle Boote – der Umriss kommt aus den Manöverdaten (`outline`), die jedes Boot hat.

@@ -241,6 +241,43 @@ export const PILOTS: Record<string, Pilot> = {
     return held ? STOP : g;
   },
 
+  'eindampfen-fehler': (a, s, mem, dt) => {
+    const m = a.mooring;
+    if (s === 0) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); if (!m.isFast('vor-stb') && !m.isFast('achter-stb')) m.command('achterspring', 'los'); return STOP; }
+    if (s === 1) return { throttle: 0.35, rudder: R };
+    if (s === 2) { mem.t2 = (mem.t2 ?? 0) + dt; return { throttle: Math.min(0.8, 0.35 + 0.02 * mem.t2), rudder: -R }; }
+    if (m.isFast('vorspring')) { m.command('vorspring', 'los'); return STOP; }
+    return a.wet ? STOP : { throttle: -0.6, rudder: 0 };
+  },
+
+  'box-raus': (a, s, mem, dt) => {
+    const m = a.mooring;
+    // rückwärts gerade aus der Box (Kurs Ost halten), achteraus steuert das Ruder andersherum
+    const back = (thr: number) => ({ throttle: thr, rudder: a.sim.u < -0.2 ? clamp(3 * wrap(a.sim.psi) + 6 * a.sim.r, R) : 0 });
+    if (s === 0) { m.command('vor-bb', 'los'); m.command('achter-bb', 'los'); return STOP; }
+    if (s === 1) { if (m.isFast('achter-stb')) m.haul('achter-stb', 1, dt); return back(a.wet ? 0 : -0.35); }
+    if (m.isFast('achter-stb') && !mem.l) { mem.l = true; m.command('achter-stb', 'los'); }
+    return back(a.wet || m.isFast('achter-stb') ? (a.sim.u < -0.2 ? 0.3 : 0) : -0.4);
+  },
+
+  klarmachen: (a, s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!;
+    if (s < 2) return STOP;
+    if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
+    if (m.isFast('vor-bb') && m.isFast('achter-bb')) return STOP;
+    // parallel zum Kai auf Höhe der Lücke aufstoppen, den Rest macht der Wind
+    if (a.sim.x > z.x - 1 || mem.stop) { mem.stop = true; return { throttle: a.sim.u > 0.1 ? -0.4 : 0, rudder: clamp(-2.5 * wrap(a.sim.psi) - 6 * a.sim.r, R) }; }
+    return follow(a, z.x, a.sim.y, 0, Math.min(1.5, 0.15 * (z.x - a.sim.x) + 0.3), false);
+  },
+
+  'muring-ab': (a, s) => {
+    const m = a.mooring;
+    if (s === 0) { m.command('muring', 'los'); return STOP; }
+    if (s === 1) { m.command('achter-bb', 'los'); m.command('achter-stb', 'los'); return STOP; }
+    if (a.wet) return STOP;
+    return goTo(a, MED_X, QUAY_Y - 40, 1.5);
+  },
+
   mittelklampe: (a, s, mem, dt) => alongsidePilot(a, s, mem, dt, 'mittel-bb'),
   kraeftedreieck: (a, s, mem, dt) => alongsidePilot(a, s, mem, dt, 'bucht'),
 

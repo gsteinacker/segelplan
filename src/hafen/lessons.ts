@@ -85,7 +85,7 @@ export interface LessonSetup {
   /** ein anderes Boot kommt entgegen */
   traffic?: TrafficSetup;
   /** Leinen, die zu Beginn fest sind (an Land belegt, nicht auf Slip) */
-  fixed?: { id: LineId; side: 1 | -1 }[];
+  fixed?: { id: LineId; side: 1 | -1; slip?: boolean }[];
 }
 
 /** Entscheidungsfrage vor dem Manöver: eine Antwort ist richtig, jede hat eine Begründung */
@@ -378,6 +378,49 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     outro: 'Welche Spring besser passt, hängt vom Radeffekt und vom Platz ab: Zum Rückwärtsausfahren die Vorspring, zum Vorwärtsausfahren die Achterspring.',
   },
   {
+    id: 'eindampfen-fehler',
+    title: 'So nicht: Eindampfen mit falschem Ruder',
+    tag: 'Ablegen',
+    intro: () => 'Wie „Eindampfen in die Vorspring“ – aber erst einmal falsch. Liegt das Ruder vom Kai weg, drückt der Schraubenstrahl das Heck an den Kai statt weg; der Bug reibt am Fender, und nichts passiert. Erst mit dem Ruder zum Kai schwenkt das Heck ab.',
+    setup: { task: 'ablegen', wind: { kn: 10, fromDeg: 180, gust: 0.1 } },
+    steps: [
+      { text: () => 'Vor- und Achterleine Stb los, dann die Achterspring – nur die Vorspring bleibt.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') && !fast(a, 'achterspring') && fast(a, 'vorspring') },
+      {
+        text: (a) => `So nicht: langsam voraus (≈ 30 %), aber ${rudderTo(a, 'Backbord')} – vom Kai weg. Beobachte zehn Sekunden: Das Heck bleibt am Kai.`,
+        check: (a) => a.sim.throttle > 0.2 && a.sim.rudder > 0.3 && wrap(Math.PI - a.sim.psi) < rad(10),
+        hold: 10,
+      },
+      {
+        text: (a) => `Jetzt richtig: ${rudderTo(a, 'Steuerbord')} – zum Kai. Der Schraubenstrahl trifft das Ruder und schiebt das Heck vom Kai weg. Warte auf etwa 30°.`,
+        check: (a) => fast(a, 'vorspring') && wrap(Math.PI - a.sim.psi) > rad(25),
+      },
+      { text: () => 'Auskuppeln, Vorspring los, warten, bis sie an Bord ist, dann rückwärts aus der Lücke.', check: (a) => noLines(a) && a.wet === 0 && quayGap(a) > 4 },
+    ],
+    fail: (a) => (a.fouls > 0 ? 'Leine in der Schraube – erst einkuppeln, wenn die Spring an Bord ist.' : null),
+    outro: 'Merksatz: Beim Eindampfen in die Vorspring zeigt das Ruder zum Kai. Das Ruder lenkt den Schraubenstrahl – und der schiebt das Heck in die andere Richtung.',
+  },
+  {
+    id: 'box-raus',
+    title: 'Rückwärts aus der Box bei Seitenwind',
+    tag: 'Ablegen',
+    intro: () => 'Wind 12 kn quer zur Box. Werfen alle Leinen auf einmal los, treibt das Boot beim Rückwärtsfahren auf den Lee-Nachbarn. Darum bleibt die Luv-Achterleine bis zuletzt: Sie hält das Heck, während das Boot zwischen den Dalben rückwärts läuft.',
+    setup: {
+      task: 'box', crew: 2, wind: { kn: 12, fromDeg: 180, gust: 0.15 },
+      start: (h, b) => { const z = h.tasks.box.zone!; return initialState(z.x, z.y, 0); },
+      fixed: [{ id: 'vor-bb', side: 1, slip: true }, { id: 'achter-bb', side: 1, slip: true }, { id: 'achter-stb', side: -1, slip: true }],
+    },
+    steps: [
+      { text: () => 'Vorleine los (auf Slip, die Crew holt sie ein) und die Lee-Achterleine (Bb) los.', check: (a) => !fast(a, 'vor-bb') && !fast(a, 'achter-bb') && fast(a, 'achter-stb') },
+      {
+        text: () => 'Langsam zurück (≈ 30 %). Die Luv-Achterleine (Stb) hält das Heck gegen den Wind – die Crew fiert sie (gedrückt halten „+ fieren“), damit sie nicht bremst.',
+        check: (a) => pt(a, -a.p.loa / 2)[0] < a.harbor.piles[0].x + 0.5,
+      },
+      { text: () => 'Das Heck ist zwischen den Dalben: jetzt auch die Luv-Achterleine los. Warten, bis sie an Bord ist, dann frei vom Dalben weiter.', check: (a) => noLines(a) && a.wet === 0 && a.sim.x < a.harbor.piles[0].x - a.p.loa / 2 - 2 },
+    ],
+    fail: (a) => (a.fouls > 0 ? 'Leine in der Schraube! Beim Rückwärtsfahren treibt eine losgeworfene Achterleine direkt unter das Heck.' : null),
+    outro: 'Die Luvleine zuletzt – beim Ab- wie beim Anlegen. Und: Achterleinen auf Slip holt die Crew zügig ein, bevor das Boot rückwärts darüberfährt.',
+  },
+  {
     id: 'ablandig',
     title: 'Längsseits bei ablandigem Wind',
     tag: 'Anlegen',
@@ -618,6 +661,31 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     outro: 'Fragen für jeden Liegeplatz: Woher kommt der Wind heute Nacht und morgen? Wie komme ich an Land? Wie komme ich wieder weg? Ist der Platz tief und lang genug?',
   },
   {
+    id: 'klarmachen',
+    title: 'Fender und Leinen klarmachen',
+    tag: 'Planen',
+    intro: () => 'Vor dem Einlaufen wird klargemacht: Fender raus, Leinen an die Klampen, die Enden aufgeschossen bereit. Wind 8 kn aus Süd drückt das Boot sanft an den Kai (auflandig) – ein leichter Anleger, wenn alles bereit ist.',
+    setup: { task: 'laengsseits', crew: 2, wind: { kn: 8, fromDeg: 180, gust: 0.1 }, start: alongside(-1.2, 7, 0, 1.2) },
+    steps: [
+      ask('Wie hoch hängen die Fender?', [
+        { text: 'An der Kaikante', ok: true, why: 'Richtig. Die Fender sollen dort liegen, wo Bordwand und Kaikante sich berühren – bei einer hohen Mauer tiefer, bei einem niedrigen Steg kurz unter dem Deck.' },
+        { text: 'Knapp über dem Wasser', ok: false, why: 'Dann rutscht die Bordwand oberhalb der Fender über die Kaikante.' },
+        { text: 'An der Reling', ok: false, why: 'Fender an der Reling verbiegen die Relingsstützen. Sie gehören an die Fußreling oder eine Klampe, in der Höhe der Kaikante.' },
+      ]),
+      ask('Wie liegen die Leinen bereit?', [
+        { text: 'An der Klampe belegt, außen um die Reling geführt, Ende aufgeschossen', ok: true, why: 'Richtig. So kann die Crew mit der Leine übersteigen oder sie zuwerfen, ohne dass sie sich irgendwo verfängt.' },
+        { text: 'In der Backskiste, bis man am Kai ist', ok: false, why: 'Dann sucht die Crew im entscheidenden Moment – das Boot treibt derweil.' },
+        { text: 'Lose an Deck, damit sie schnell zur Hand ist', ok: false, why: 'Lose Leinen an Deck sind Stolperfallen und rutschen über Bord – direkt in die Schraube.' },
+      ]),
+      {
+        text: () => 'Jetzt anlegen: parallel neben die Lücke, aufstoppen – der Wind schiebt das Boot an den Kai. Vor- und Achterleine Bb fest, auskuppeln.',
+        check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04,
+        hold: 1,
+      },
+    ],
+    outro: 'Bei auflandigem Wind ist Anlegen leicht – nur zu schnell darf man nicht sein: Das Boot treibt quer an den Kai, die Fender müssen den Stoß nehmen.',
+  },
+  {
     id: 'manoeverplan',
     title: 'Manöverplan vor dem Anlegen',
     tag: 'Planen',
@@ -739,6 +807,24 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       { text: () => 'Achterleinen dicht, auskuppeln. Das Heck bleibt einen Schritt vor der Pier.', check: (a) => Math.abs(a.sim.throttle) < 0.04 && sternGap(a) > 0.05 && sternGap(a) < 1.6, hold: 2 },
     ],
     outro: 'Beim Ablegen fällt die Muringleine zuerst – und sinkt langsam. Wer sofort einkuppelt, fängt sie mit der Schraube. Also: Muring los, ein paar Sekunden warten, dann voraus.',
+  },
+  {
+    id: 'muring-ab',
+    title: 'Ablegen von der Muring',
+    tag: 'Besondere Lagen',
+    intro: () => 'Das Boot liegt mit dem Heck an der Pier, der Bug an der Muring. Die Achterleinen liegen auf Slip. Die Muringleine führt vom Bug schräg nach vorn zum Grund – genau dorthin, wo du gleich hinfährst.',
+    setup: {
+      task: 'frei', crew: 2, wind: { kn: 5, fromDeg: 90, gust: 0.1 },
+      start: (_h, b) => initialState(MED_X, QUAY_Y - b.hull.loa / 2 - 0.7, -Math.PI / 2),
+      fixed: [{ id: 'achter-bb', side: 1, slip: true }, { id: 'achter-stb', side: -1, slip: true }, { id: 'muring', side: 1 }],
+    },
+    steps: [
+      { text: () => 'Muringleine los (vorn). Sie sinkt zum Grund – das dauert ein paar Sekunden.', check: (a) => !fast(a, 'muring') },
+      { text: () => 'Achterleinen los (auf Slip), die Crew holt sie ein.', check: (a) => noLines(a) },
+      { text: () => 'Erst wenn keine Leine mehr im Wasser ist und die Muring unten liegt: langsam voraus, 10 m von der Pier.', check: (a) => a.wet === 0 && sternGap(a) > 10 },
+    ],
+    fail: (a) => (a.fouls > 0 ? 'Muring- oder Achterleine in der Schraube. Erst warten, bis alles unten bzw. an Bord ist.' : null),
+    outro: 'Die Muring des Nachbarn liegt ebenso im Wasser: Beim Ein- und Auslaufen nicht über fremde Muringleinen fahren – lieber gerade und langsam.',
   },
 
   // ── Segeln ────────────────────────────────────────────────────────────

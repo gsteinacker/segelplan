@@ -163,12 +163,13 @@ export class Mooring {
   setSim(sim: ManeuverState) { this.sim = sim; }
 
   /** Leine sofort an Land belegen (Startlage einer Lektion), zählt nicht zur Reihenfolge */
-  fastNow(id: LineId, side: 1 | -1) {
+  fastNow(id: LineId, side: 1 | -1, slip = false) {
     const l = this.lines[id];
     l.side = side;
-    const a = this.pickAnchor(l, false);
+    const a = id === 'muring' ? this.h.points.find((pt) => pt.kind === 'muring' && Math.hypot(pt.x - this.sim.x, pt.y - this.sim.y) < 3 * this.p.loa)
+      : this.pickAnchor(l, slip ? null : false);
     if (!a) return;
-    this.makeFast(l, a, false, 0.05);
+    this.makeFast(l, a, slip, 0.05);
     this.order = this.order.filter((x) => x !== id);
   }
 

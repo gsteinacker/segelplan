@@ -547,7 +547,7 @@ function restart() {
   demo.halted = false;
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
-  for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side);
+  for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip);
   setupTraffic();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
@@ -904,6 +904,8 @@ function updateDemoLine() {
   const steer = `Ruder ${rudderText(rd)}${st.steering === 'pinne' && Math.abs(rd) >= 0.5 ? ` (Pinne nach ${rd > 0 ? 'Stb' : 'Bb'})` : ''}`;
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
+/** Lektionen mit einem Abschnitt „kurz erklärt“ auf der Hilfeseite */
+const THEORY = new Set(['mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr']);
 /** Lektionskarte klein: nur Kopf und aktueller Schritt (gespeichert; auf dem Smartphone anfangs klein) */
 let lessonMini = (localStorage.getItem('hafen.lektion.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderLesson() {
@@ -936,7 +938,7 @@ function renderLesson() {
   const steps = el('ol', { class: 'steps' }, ...lesson.steps.map((s0, i) => el('li', { class: i < ls.step ? 'done' : i === ls.step && !ls.done ? 'now' : '' }, stepText(s0, i))));
   const parts: Node[] = [
     el('div', { class: 'lesson-head' }, ...head),
-    el('p', { class: 'intro' }, lesson.intro(a)),
+    el('p', { class: 'intro' }, lesson.intro(a), ...(THEORY.has(lesson.id) ? [' ', el('a', { href: `${LINKS.hilfe}#lektion-${lesson.id}`, target: '_blank', rel: 'noopener', class: 'theory' }, 'Kurz erklärt ↗')] : [])),
     steps,
   ];
   // Frage im aktuellen Schritt: Antworten als Knöpfe, nach der Wahl die Begründung
@@ -1105,6 +1107,10 @@ const crewHelp = el('details', { class: 'crew-help' }, el('summary', {}, 'So arb
     el('li', {}, el('b', {}, 'Wer'), ' und ', el('b', {}, 'Wohin'), ' (optional, vor „fest“): ', el('i', {}, 'auto'), ' nimmt, wer frei ist – oder du bestimmst die Person. „wählen“ markiert alle erreichbaren Dalben, Klampen, Poller und Bojen mit blauen Ringen; ein Klick auf einen Ring legt den Festpunkt fest (goldener Ring). Dann „fest“.'),
     el('li', {}, 'Ist die Leine fest: ', el('b', {}, '− dichtholen'), ' bzw. ', el('b', {}, '+ fieren'), ' gedrückt halten.'),
     el('li', {}, 'Was gerade passiert und warum etwas nicht geht, steht direkt unter der Leine.'),
+    el('li', {}, el('b', {}, 'Mittelleine'), ' und ', el('b', {}, 'Bucht'), ' (Heck um den Poller zur Mittelklampe, „Kräftedreieck“) gehen von der Mittelklampe. Slip und Bucht laufen um den Festpunkt zurück an Bord.'),
+    el('li', {}, 'Losgeworfene Leinen treiben im Wasser, bis jemand an Bord sie einholt. Wer vorher einkuppelt, riskiert eine Leine in der Schraube (Modell).'),
+    el('li', {}, el('b', {}, 'umlegen'), ': Ist die Leine fest und jemand an Land, bringt diese Person sie zum gewählten Festpunkt („Wohin“) – so verholt man das Boot.'),
+    el('li', {}, 'Leinenansicht (oben „Leinen“, Taste 4): Klampe im Bild antippen, dann den Festpunkt – kürzer geht es nicht.'),
   ));
 right.append(section('Leinen', crewHelp, linesBox), section('Crew', crewBox), section('Antrieb', boatInfo), section('Kräfte jetzt', toggle('Kraftpfeile im Bild', st.showForces, (v) => { st.showForces = v; }).root, forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
   'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
