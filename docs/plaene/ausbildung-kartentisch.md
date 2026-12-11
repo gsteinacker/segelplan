@@ -204,6 +204,11 @@ eines VTG übt schon `vtg-queren` (Stufe 1). Buch „KVR“, Schallsignale mit T
 Noch offen: SeeSchStrO-Inhalte (Sonderzeichen, Fahrwasserregeln, Sichtzeichen an Land), Flaggensignale (Lotse „H“),
 Peilen über die Zeit im Rundumblick selbst (heute: Peilungen im Text, Bild zur letzten).
 
+Nachtrag: `kvr-segler` (Regel 12 a i–iii) und `kvr-not` (Anlage IV). Aufgabentexte nennen das Fahrzeug nicht mehr und
+erklären keine Signale; „📖 Im Buch nachlesen“ schlägt den passenden Abschnitt auf, Erkennungsaufgaben beginnen
+mit dem Fernglas. Neue Gruppe „Seemannschaft“: `sm-fahrwasser` (Regel 9, SeeSchStrO § 25, Regel 2), `sm-anker`,
+`sm-nebel`, `sm-windstrom` als Auswahlfragen.
+
 
 Kein laufender Verkehr: Jede Aufgabe stellt eine Lage fest und fragt nach Erkennen oder Entscheidung. Der
 Rundumblick zeigt das andere Fahrzeug in Peilung und Abstand – bei Tag Rumpf, Aufbauten, Segel und

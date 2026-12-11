@@ -120,7 +120,7 @@ document.getElementById('app')!.append(aufgabenPano.root);
 function rundumblickAufgabe(l: PanoLage | null) {
   panoLage = l;
   if (!l) { aufgabenPano.close(); return; }
-  aufgabenPano.open(l.pos, l.head); aufgabenPano.setFov(l.fov ?? 45); aufgabenPano.aimAt(l.blick);
+  aufgabenPano.open(l.pos, l.head); aufgabenPano.setFov(l.fov ?? 45); aufgabenPano.aimAt(l.blick); aufgabenPano.setBinos(!!l.binos);
 }
 const lessons = new Lessons({
   radar: radarAufgabe, rundumblick: rundumblickAufgabe,
@@ -128,7 +128,7 @@ const lessons = new Lessons({
   focus: (pts) => focusOn(pts),
   pick: (cb, cancel) => { pickCancel?.(); pickCb = cb; pickCancel = cancel ?? null; viewport.classList.add('picking'); if (st.mode !== 'hand') setMode('hand'); },
   onClose: () => setLessons(false),
-  openBook: (id) => setBook(true, id),
+  openBook: (id, anker) => setBook(true, id, anker),
 });
 const toern = new Toern({
   proj, meta: META, data, depth, onLand: chart.onLand, sheet: { x0: -MARGIN.l, y0: -MARGIN.t, w: sheetW, h: sheetH },
@@ -342,7 +342,7 @@ function bookToFront(id: string) {
   w.scrollTop = top;
 }
 /** Buch öffnen (oder nach vorn holen); `setBook(false)` schließt alle, `setBook(false, id)` eines */
-function setBook(open: boolean, id?: string) {
+function setBook(open: boolean, id?: string, anker?: string) {
   if (!open) { for (const k of id ? [id] : [...bookWins.keys()]) { bookWins.get(k)?.remove(); bookWins.delete(k); } return; }
   id ??= 'feuer';
   const had = bookWins.has(id);
@@ -358,7 +358,9 @@ function setBook(open: boolean, id?: string) {
     bookWins.set(id, w);
   }
   bookToFront(id);
-  if (!had) bookWins.get(id)!.scrollTop = 0;
+  const w = bookWins.get(id)!, ziel = anker ? w.querySelector<HTMLElement>(`#${anker}`) : null;
+  if (ziel) w.scrollTop += ziel.getBoundingClientRect().top - w.getBoundingClientRect().top - 10;
+  else if (!had) w.scrollTop = 0;
   // liegt das Aufgabenfeld rechts, kommen die Bücher nach links
   placeBooks();
 }

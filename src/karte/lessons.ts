@@ -31,7 +31,7 @@ type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' |
   | 'VR' | 'VB' | 'FH' | 'NT' | 'KA' | 'SW' | 'ART' | 'SEITE' | 'KEN' | 'GPS' | 'LS'
   | 'TB' | 'KT' | 'LINIE' | 'AG' | 'TS' | 'SD' | 'TA' | 'KL' | 'LH'
   | 'CPA' | 'TCPA' | 'GK' | 'GF'
-  | 'LM' | 'LP' | 'AM' | 'AP' | 'GM' | 'GS' | 'GP'
+  | 'LM' | 'LP' | 'AM' | 'AP' | 'GM' | 'GS' | 'GP' | 'TUN' | 'NZ'
   | 'TYP' | 'ASP' | 'PF' | 'REG' | 'KG';
 type Kind = 'course' | 'signed' | 'nm' | 'kn' | 'time' | 'pos' | 'm' | 'clock' | 'choice' | 'mark';
 const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }> = {
@@ -108,6 +108,8 @@ const ROWS: Record<Key, { short: string; long: string; kind: Kind; ph: string }>
   PF: { short: 'Wer', long: 'Wer weicht aus?', kind: 'choice', ph: '' },
   REG: { short: 'Regel', long: 'Nach welcher Regel?', kind: 'choice', ph: '' },
   KG: { short: 'Gefahr', long: 'Besteht Kollisionsgefahr?', kind: 'choice', ph: '' },
+  TUN: { short: 'Was tun', long: 'Was tust du?', kind: 'choice', ph: '' },
+  NZ: { short: 'Signal', long: 'Welches Signal?', kind: 'choice', ph: '' },
 };
 const RUNS: Key[] = ['Abl1', 'Abl2', 'Abl3', 'Abl4'];
 /** Ortssymbole der Kartenarbeit: beobachteter Ort (Kreis mit Punkt), Koppelort (Strich quer zur Kurslinie), gegisster Ort (Dreieck) */
@@ -186,6 +188,8 @@ interface Task {
 interface Lesson {
   id: string; title: string;
   intro: string[]; rule?: string; example?: string;
+  /** Abschnitt im Bücherschapp zum Nachlesen */
+  buch?: { id: string; anker: string };
   rows: Key[];
   /** von der Karte zum Kompass (down) oder umgekehrt (up) */
   dir: 'down' | 'up';
@@ -1930,9 +1934,9 @@ const KVR: Lesson[] = [
   {
     id: 'kvr-licht', title: 'Lichter bei Nacht: Was ist das?',
     intro: [KVR_INTRO,
-      'Nachts erkennt man Fahrzeuge an ihren Lichtern: Topplicht(er) weiß nach vorn, Seitenlichter grün (Steuerbord) und rot (Backbord), Hecklicht weiß nach achtern – und Rundumlichter, die sagen, was das Fahrzeug tut (z. B. rot über weiß: Fischer, grün über weiß: Trawler, zwei rote: manövrierunfähig).',
-      'Aus den Seitenlichtern liest man den Aspekt: Rot und grün zugleich – es kommt genau auf uns zu. Nur grün – wir sehen seine Steuerbordseite. Nur ein weißes Licht tief – vermutlich das Hecklicht.',
+      'Nachts erkennt man Fahrzeuge an ihren Lichtern. Mit dem Fernglas (G) genau hinsehen: Farben, Anzahl und Anordnung übereinander zählen. Was welches Lichterbild bedeutet, steht im Buch „KVR“.',
     ],
+    buch: { id: 'kvr', anker: 'kvr-lichter' },
     rule: 'Rundumlichter: was es ist;  Seitenlichter und Hecklicht: welche Seite wir sehen',
     rows: ['TYP', 'ASP'], dir: 'down', order: ['TYP', 'ASP'],
     make(c) {
@@ -1940,7 +1944,7 @@ const KVR: Lesson[] = [
       const nurRund = typ.lichter.every((l) => l.s === 'rund'), seite = ASP_IDX[aspektName(aspekt(lage.fahrzeuge[0].kurs, lage.fahrzeuge[0].brg + 180))];
       const t = auswahl(typ.name, FAHRZEUGE.map((f) => f.name));
       return {
-        pano: { ...lage, fov: 12 },
+        pano: { ...lage, fov: 12, binos: true },
         text: ['Nachts im Rundumblick: Voraus sind Lichter eines anderen Fahrzeugs zu sehen.', 'Was ist das für ein Fahrzeug, und welche Seite von ihm siehst du?'],
         given: {}, truth: { TYP: t.i, ASP: seite }, choices: { TYP: t.opts, ASP: ASP_TEXT },
         custom: {
@@ -1953,17 +1957,17 @@ const KVR: Lesson[] = [
   {
     id: 'kvr-tag', title: 'Signalkörper am Tag: Was ist das?',
     intro: [KVR_INTRO,
-      'Am Tag zeigen Fahrzeuge mit schwarzen Signalkörpern, was sie tun: Ball (vor Anker), zwei Bälle (manövrierunfähig), drei Bälle (auf Grund), Ball–Rhombus–Ball (manövrierbehindert), Zylinder (tiefgangbehindert), zwei Kegel Spitze an Spitze (Fischer), Kegel Spitze unten (Segler unter Motor), Rhombus (langer Schleppverband).',
-      'Im Rundumblick hineinzoomen oder das Fernglas nehmen – die Körper sind klein.',
+      'Am Tag zeigen Fahrzeuge mit schwarzen Signalkörpern am Mast, was sie tun. Die Körper sind klein – das Fernglas (G) hilft. Welche Form was bedeutet, steht im Buch „KVR“.',
     ],
+    buch: { id: 'kvr', anker: 'kvr-tabelle' },
     rule: 'Signalkörper von oben nach unten lesen',
     rows: ['TYP'], dir: 'down', order: ['TYP'],
     make(c) {
       const typ = pick(FAHRZEUGE.filter((f) => f.koerper.length)), lage = kvrLage(c, typ, r1(Math.min(2, typ.laenge / 150 + rnd(0.3, 0.6))), rnd(50, 130) * pick([1, -1]), false, null, rint(-25, 25));
       const t = auswahl(typ.name, FAHRZEUGE.filter((f) => f.koerper.length).map((f) => f.name));
       return {
-        pano: { ...lage, fov: 8 },
-        text: ['Im Rundumblick siehst du ein Fahrzeug mit Signalkörpern am Mast (Sichtfeld wie im Fernglas; mit − weiter).', 'Was ist das für ein Fahrzeug?'],
+        pano: { ...lage, fov: 8, binos: true },
+        text: ['Im Rundumblick siehst du ein Fahrzeug mit Signalkörpern am Mast (durchs Fernglas; G legt es weg).', 'Was ist das für ein Fahrzeug?'],
         given: {}, truth: { TYP: t.i }, choices: { TYP: t.opts },
         custom: { TYP: { check: (v) => koerperText(FAHRZEUGE.find((f) => f.name === t.opts[v])!) === koerperText(typ) ? { state: 'ok' } : { state: 'wrong', msg: 'Signalkörper von oben nach unten lesen und im Buch „KVR“ nachschlagen.' }, explain: `${koerperText(typ)}: ${typ.name} (${typ.regel})` } },
       };
@@ -1972,10 +1976,11 @@ const KVR: Lesson[] = [
   {
     id: 'kvr-schall', title: 'Schallsignale im Nebel',
     intro: [KVR_INTRO,
-      'Bei verminderter Sicht geben Fahrzeuge Schallsignale (Regel 35): Maschinenfahrzeug mit Fahrt ein langer Ton alle 2 min, ohne Fahrt zwei lange; Segler, Fischer, manövrierunfähige und -behinderte lang–kurz–kurz; Ankerlieger läuten die Glocke, Festgekommene mit drei Schlägen davor und danach; Lotsen geben zusätzlich vier kurze.',
+      'Bei verminderter Sicht geben Fahrzeuge Schallsignale (Regel 35). Lange und kurze Töne zählen, auf Glocke achten; was welche Folge bedeutet, steht im Buch „KVR“.',
       'Woher ein Signal kommt, kann man im Nebel kaum sagen – darum Fahrt so verringern, dass man rechtzeitig stoppen kann (Regel 19).',
     ],
-    rule: '– lang, · kurz:  –  Fahrt · –– ohne Fahrt · –·· behindert/Segler · Glocke: Anker',
+    buch: { id: 'kvr', anker: 'kvr-tabelle' },
+    rule: '– langer Ton (4–6 s), · kurzer Ton (etwa 1 s)',
     rows: ['TYP'], dir: 'down', order: ['TYP'],
     make(c) {
       const pool = ['motor', 'motor-stopp', 'segler', 'fischer', 'anker', 'fest', 'lotse'].map(fahrzeug), typ = pick(pool);
@@ -1992,10 +1997,9 @@ const KVR: Lesson[] = [
   {
     id: 'kvr-wer', title: 'Wer weicht aus?',
     intro: [KVR_INTRO,
-      'Erst klären, was beide sind und wie sie zueinander fahren: überholen (Regel 13), entgegenkommen (14), kreuzen (15) – Segler untereinander nach Regel 12, verschiedene Fahrzeugarten nach der Rangfolge in Regel 18.',
-      'Wer ausweicht, tut es früh und deutlich (Regel 16); der andere hält Kurs und Geschwindigkeit (Regel 17).',
+      'Erst im Rundumblick klären, was das andere Fahrzeug ist (Fernglas!), dann wie beide zueinander fahren. Die Ausweichregeln stehen im Buch „KVR“.',
     ],
-    rule: 'Überholer weicht immer · Maschine weicht Segel · Segel weicht Fischer · alle weichen manövrierunfähigen und -behinderten',
+    buch: { id: 'kvr', anker: 'kvr-r18' },
     rows: ['PF', 'REG'], dir: 'down', order: ['PF', 'REG'],
     make(c) {
       const PF = ['Wir weichen aus', 'Das andere Fahrzeug weicht aus – wir halten Kurs und Geschwindigkeit', 'Beide weichen nach Steuerbord aus'];
@@ -2026,13 +2030,13 @@ const KVR: Lesson[] = [
         } else { // beide Maschine
           if (lage === 'entgegen') { pf = 2; reg = 2; } else { pf = rel > 0 ? 0 : 1; reg = 3; }
         }
-        const pano: PanoLage = { pos: c.water(6).p, head, blick: brg, night: false, fog: null, fahrzeuge: [{ typ, brg, d: (lage === 'ueberholen' ? 0.4 : 1) * 1852, kurs }] };
+        const pano: PanoLage = { pos: c.water(6).p, head, blick: brg, night: false, fog: null, fov: 10, binos: true, fahrzeuge: [{ typ, brg, d: (lage === 'ueberholen' ? 0.4 : 1) * 1852, kurs }] };
         const wo = rel > 5 ? `an Steuerbord voraus (${Math.abs(rel)}°)` : rel < -5 ? `an Backbord voraus (${Math.abs(rel)}°)` : 'recht voraus';
         const wirTxt = wir === 'segel' ? `Wir segeln mit rwK ${fmtCourse(head)}, Wind aus ${fmtCourse(Math.round(wind / 10) * 10 % 360)} (${bug(head) === 'bb' ? 'Wind von Backbord' : 'Wind von Steuerbord'}).` : `Wir laufen unter Motor mit rwK ${fmtCourse(head)}${wind ? '' : ''}.`;
         const sein = lage === 'ueberholen' ? `Es fährt fast denselben Kurs (${fmtCourse(kurs)}) und ist deutlich langsamer – wir holen auf.` : `Sein Kurs ist etwa ${fmtCourse(Math.round(kurs / 5) * 5 % 360)}.`;
         return {
           pano,
-          text: [wirTxt, `${wo} siehst du: ${typ.name}${typ.id === 'segler' ? `, ${bug(kurs) === 'bb' ? 'Wind von Backbord' : 'Wind von Steuerbord'}` : ''}. ${sein}`, 'Wer muss ausweichen, und nach welcher Regel?'],
+          text: [wirTxt, `${wo} siehst du ein Fahrzeug – was es ist, zeigt der Rundumblick${typ.id === 'segler' ? `; sein Großbaum steht nach ${bug(kurs) === 'bb' ? 'Steuerbord' : 'Backbord'} aus` : ''}. ${sein}`, 'Wer muss ausweichen, und nach welcher Regel?'],
           given: {}, truth: { PF: pf, REG: reg }, choices: { PF, REG },
           custom: {
             PF: { check: (v) => v === pf ? { state: 'ok' } : { state: 'wrong', msg: 'Erst die Lage bestimmen (überholen, entgegen, kreuzen), dann die Fahrzeugarten vergleichen.' }, explain: PF[pf] },
@@ -2045,9 +2049,9 @@ const KVR: Lesson[] = [
   {
     id: 'kvr-peilung', title: 'Kollisionsgefahr: Steht die Peilung?',
     intro: [KVR_INTRO,
-      'Ob Kollisionsgefahr besteht, zeigt der Peilkompass (Regel 7): Ein Fahrzeug mehrmals im Abstand von ein paar Minuten peilen. Ändert sich die Peilung kaum, während der Abstand abnimmt, läuft man auf Kollisionskurs – auch wenn es weit weg scheint.',
-      'Bei großen Schiffen und auf kurze Entfernung kann trotz sich ändernder Peilung Gefahr bestehen – im Zweifel gilt Gefahr.',
+      'Ob Kollisionsgefahr besteht, zeigt der Peilkompass: ein Fahrzeug mehrmals im Abstand von ein paar Minuten peilen und die Peilungen vergleichen. Wann Gefahr anzunehmen ist, steht in Regel 7 im Buch „KVR“.',
     ],
+    buch: { id: 'kvr', anker: 'kvr-r7' },
     rule: 'Peilung steht (Änderung unter etwa 2–3°) und Abstand nimmt ab → Kollisionsgefahr',
     rows: ['KG'], dir: 'down', order: ['KG'],
     make(c) {
@@ -2069,8 +2073,121 @@ const KVR: Lesson[] = [
       }
     },
   },
+  {
+    id: 'kvr-segler', title: 'Segler untereinander',
+    intro: [KVR_INTRO,
+      'Zwei Segelfahrzeuge: Wer ausweicht, hängt von der Windseite beider Boote ab und davon, wer in Luv liegt. Die Windseite erkennt man am Großbaum – der Wind kommt von der anderen Seite. Die Fälle stehen mit Skizzen im Buch „KVR“ bei Regel 12.',
+    ],
+    buch: { id: 'kvr', anker: 'kvr-r12' },
+    rows: ['PF', 'REG'], dir: 'down', order: ['PF', 'REG'],
+    make(c) {
+      const PF = ['Wir weichen aus', 'Das andere Fahrzeug weicht aus – wir halten Kurs und Geschwindigkeit'];
+      const REG = ['Regel 12 a i – Wind von verschiedenen Seiten', 'Regel 12 a ii – Wind von derselben Seite', 'Regel 12 a iii – Windseite des anderen nicht sicher erkennbar', 'Regel 13 – Überholen', 'Regel 18 – Rangfolge'];
+      const seite = (wind: number, k: number) => (adiff(wind, k) < 0 ? 'bb' : 'stb');
+      for (;;) {
+        const wind = rint(0, 35) * 10, fall = pick([0, 0, 1, 1, 2] as const), wir = fall === 2 ? 'bb' : pick(['bb', 'stb'] as const);
+        const head = norm(wind + (wir === 'bb' ? 1 : -1) * rint(45, 140));
+        let kurs: number, brg: number;
+        if (fall === 2) { kurs = norm(wind + 180 + rint(-4, 4)); brg = norm(wind + rint(-50, 50)); } // er läuft platt vor dem Wind, in unserem Luv
+        else {
+          const er = fall === 0 ? (wir === 'bb' ? 'stb' : 'bb') : wir;
+          kurs = norm(wind + (er === 'bb' ? 1 : -1) * rint(45, 140));
+          brg = norm(head + pick([1, -1]) * rint(20, 80));
+        }
+        const rel = adiff(brg, head);
+        if (Math.abs(rel) > 85 || Math.abs(adiff(kurs, head)) < 30) continue; // voraus, kein Überholen
+        if (Math.abs(adiff(kurs, brg + 180)) > 75) continue; // er kommt uns näher
+        const erInLuv = Math.abs(adiff(brg, wind)) < 90;
+        const pf = fall === 0 ? (wir === 'bb' ? 0 : 1) : fall === 1 ? (erInLuv ? 1 : 0) : 0;
+        if (fall === 1 && Math.abs(Math.abs(adiff(brg, wind)) - 90) < 20) continue; // Luv/Lee eindeutig
+        const wo = `${rel > 0 ? 'an Steuerbord' : 'an Backbord'} voraus (${Math.round(Math.abs(rel))}°)`;
+        const baum = fall === 2 ? 'Es läuft genau vor dem Wind; von hier ist nicht zu erkennen, auf welcher Seite sein Großbaum steht.' : `Sein Großbaum steht nach ${seite(wind, kurs) === 'bb' ? 'Steuerbord' : 'Backbord'} aus.`;
+        return {
+          pano: { pos: c.water(6).p, head, blick: brg, night: false, fog: null, fov: 20, fahrzeuge: [{ typ: fahrzeug('segler'), brg, d: 0.8 * 1852, kurs }] },
+          text: [`Wir segeln mit rwK ${fmtCourse(head)}, der Wind kommt aus ${fmtCourse(wind)}; unser Großbaum steht nach ${wir === 'bb' ? 'Steuerbord' : 'Backbord'} aus.`, `${wo} ein anderes Segelfahrzeug, die Peilung steht. ${baum}`, 'Wer muss ausweichen, und nach welcher Regel?'],
+          given: {}, truth: { PF: pf, REG: fall }, choices: { PF, REG },
+          custom: {
+            PF: { check: (v) => v === pf ? { state: 'ok' } : { state: 'wrong', msg: 'Erst die eigene Windseite bestimmen (Wind kommt gegenüber dem Großbaum), dann die des anderen; bei gleicher Seite: Wer liegt in Luv?' }, explain: `${PF[pf]} – wir haben Wind von ${wir === 'bb' ? 'Backbord' : 'Steuerbord'}${fall === 0 ? ', er von der anderen Seite' : fall === 1 ? `, er von derselben; ${erInLuv ? 'er liegt in Luv' : 'wir liegen in Luv'}` : ', er liegt in Luv und seine Windseite ist unklar'}` },
+            REG: { check: (v) => v === fall ? { state: 'ok' } : { state: 'wrong', msg: 'Beide segeln – also Regel 12; welcher Buchstabe passt?' }, explain: REG[fall] },
+          },
+        };
+      }
+    },
+  },
+  {
+    id: 'kvr-not', title: 'Notzeichen erkennen',
+    intro: [KVR_INTRO, 'Die Notzeichen stehen abschließend in Anlage IV der KVR – nur sie bedeuten „Not, Hilfe nötig“. Im Buch „KVR“ sind sie gezeichnet.'],
+    buch: { id: 'kvr', anker: 'kvr-not' },
+    rows: ['NZ'], dir: 'down', order: ['NZ'],
+    make() {
+      const NOT = ['Rote Handfackel', 'Orangefarbener Rauch', 'Seitlich ausgestreckte Arme langsam und wiederholt heben und senken', 'Anhaltender Ton eines Nebelhorns', 'Rote Sterne aus Raketen oder Leuchtkugeln, einzeln in kurzen Abständen', 'Morsesignal SOS mit dem Scheinwerfer', 'Flaggen N über C', 'Viereckige Flagge mit einem Ball darüber oder darunter', 'Knallsignale etwa jede Minute', '„Mayday“ über UKW-Sprechfunk', 'Flammen an Bord, z. B. eine brennende Öltonne'];
+      const KEIN = ['Grüner Stern aus einer Leuchtkugel', 'Weiße Leuchtkugel', 'Gelbes Blitzlicht', 'Ein langer Ton alle zwei Minuten', 'Fünf kurze Töne', 'Ein schwarzer Ball im Vorschiff', 'Zwei rote Rundumlichter übereinander', 'Flagge A (Taucher)', 'Rot über weiß als Rundumlichter', 'Arme über dem Kopf kreuzen', 'Blaues Funkellicht'];
+      const kein = Math.random() < 0.35, t = kein ? auswahl(pick(KEIN), shuffle(NOT), 5) : auswahl(pick(NOT), shuffle(KEIN), 5);
+      return {
+        text: [kein ? 'Welches dieser Signale ist KEIN Notzeichen?' : 'Welches dieser Signale ist ein Notzeichen?'],
+        given: {}, truth: { NZ: t.i }, choices: { NZ: t.opts },
+        custom: { NZ: { check: (v) => v === t.i ? { state: 'ok' } : { state: 'wrong', msg: 'Nur was in Anlage IV steht, ist ein Notzeichen – im Buch nachsehen.' }, explain: `${t.opts[t.i]} – ${kein ? 'kein Notzeichen' : 'Notzeichen nach Anlage IV'}` } },
+      };
+    },
+  },
 ];
 ALL_LESSONS.push(...KVR);
+
+// ── Seemannschaft ──────────────────────────────────────────────────────
+interface Wissensfrage { text: string[]; richtig: string; falsch: string[]; erkl: string }
+/** Wissensaufgabe mit mehreren Fragen; jede Aufgabe zieht eine davon */
+function wissen(id: string, title: string, intro: string[], fragen: (() => Wissensfrage)[], buch?: { id: string; anker: string }): Lesson {
+  return {
+    id, title, intro, buch, rows: ['TUN'], dir: 'down', order: ['TUN'],
+    make() {
+      const f = pick(fragen)(), t = auswahl(f.richtig, f.falsch, 5);
+      return {
+        text: f.text, given: {}, truth: { TUN: t.i }, choices: { TUN: t.opts },
+        custom: { TUN: { check: (v) => v === t.i ? { state: 'ok' } : { state: 'wrong', msg: 'Noch einmal überlegen: Was ist sicher, auch wenn sich die Lage ändert?' }, explain: `${f.richtig} – ${f.erkl}` } },
+      };
+    },
+  };
+}
+const SEEMANNSCHAFT: Lesson[] = [
+  {
+    id: 'sm-fahrwasser', title: 'Fahrwasser queren mit Großschifffahrt',
+    intro: ['Gute Seemannschaft heißt: nicht auf ein Recht pochen, sondern so fahren, dass niemand in Gefahr kommt (Regel 2). Große Schiffe können im Fahrwasser weder ausweichen noch rasch stoppen.', 'Die Regeln für enge Fahrwasser stehen im Buch „KVR“ bei Regel 9; in deutschen Seeschifffahrtsstraßen gilt zusätzlich die SeeSchStrO.'],
+    buch: { id: 'kvr', anker: 'kvr-r9' },
+    rows: ['TUN', 'REG'], dir: 'down', order: ['TUN', 'REG'],
+    make(c) {
+      const head = rint(0, 71) * 5, rel = pick([1, -1]) * rint(50, 80), brg = norm(head + rel), kurs = norm(head - Math.sign(rel) * 90 + rint(-5, 5));
+      const TUN = ['Abwarten (Fahrt wegnehmen oder abdrehen), den Frachter passieren lassen und hinter seinem Heck zügig und möglichst rechtwinklig queren', 'Kurs halten – als Segelfahrzeug haben wir Vorrang vor dem Maschinenfahrzeug', 'Schnell noch vor seinem Bug queren, solange der Abstand reicht', 'Ins Fahrwasser hinein und parallel zu ihm weitersegeln, bis er vorbei ist', 'Fünf kurze Töne geben und Kurs halten'];
+      const REG = ['Regel 9 – enges Fahrwasser (geht der Rangfolge vor)', 'Regel 12 – Segler untereinander', 'Regel 15 – Kreuzende Kurse', 'Regel 18 – Rangfolge der Fahrzeuge'];
+      const t = auswahl(TUN[0], TUN.slice(1), 5);
+      return {
+        pano: { pos: c.water(6).p, head, blick: brg, night: false, fog: null, fov: 30, fahrzeuge: [{ typ: fahrzeug('motor-gross'), brg, d: 1.4 * 1852, kurs }] },
+        text: [`Wir segeln mit rwK ${fmtCourse(head)} und wollen ein enges Fahrwasser queren. ${rel > 0 ? 'An Steuerbord' : 'An Backbord'} kommt im Fahrwasser ein großes Schiff auf, Abstand etwa 1,4 sm, die Peilung steht.`, 'Was tust du, und welche Regel ist maßgeblich?'],
+        given: {}, truth: { TUN: t.i, REG: 0 }, choices: { TUN: t.opts, REG },
+        custom: {
+          TUN: { check: (v) => v === t.i ? { state: 'ok' } : { state: 'wrong', msg: 'Kann der andere überhaupt ausweichen? Im Fahrwasser darf ein Segler die Durchfahrt nicht behindern.' }, explain: `${TUN[0]}. Regel 9 b/d: Segler und Fahrzeuge unter 20 m dürfen die Durchfahrt nicht behindern; SeeSchStrO § 25: Fahrwasser auf dem kürzesten Weg queren, ohne die Schifffahrt im Fahrwasser zu behindern; Regel 2: gute Seemannschaft.` },
+          REG: { check: (v) => v === 0 ? { state: 'ok' } : { state: 'wrong', msg: 'Die Rangfolge der Regel 18 gilt „sofern in den Regeln 9, 10 und 13 nicht etwas anderes bestimmt ist“.' }, explain: REG[0] },
+        },
+      };
+    },
+  },
+  wissen('sm-anker', 'Ankern', ['Ein guter Ankerplatz schützt vor Wind und Seegang – auch vor dem, der in der Nacht kommt –, hat haltenden Grund und genug Wasser bei Niedrigwasser. Faustregeln (Modell, verbreitete Lehrbuchwerte): Kette etwa 3- bis 5-mal die Wassertiefe, Leine mindestens 5- bis 8-mal.'], [
+    () => ({ text: ['Für die Nacht ist Wind aus West angesagt, später drehend auf Nordwest. Welcher Ankerplatz ist am besten?'], richtig: 'In einer Bucht, die nach Westen und Nordwesten durch Land geschützt ist, auf Sand in 5 m Tiefe, frei vom Fahrwasser', falsch: ['Vor der Ostküste einer Insel, die nach Osten offen ist', 'Direkt im Fahrwasser, weil dort die Tiefe sicher reicht', 'Auf steinigem Grund dicht unter der Westküste (Legerwall)', 'Zwischen anderen Ankerliegern, ohne Platz zum Schwojen', 'Im Seegrasfeld, weil das Wasser dort ruhig ist'], erkl: 'Schutz vor dem erwarteten Wind und seiner Drehung, haltender Grund (Sand, Schlick), Schwojkreis frei, nicht im Fahrwasser.' }),
+    () => { const d = rint(3, 8); return { text: [`Wassertiefe am Ankerplatz ${d} m (bei Hochwasser), der Anker hängt an Kette. Wie viel Kette steckst du mindestens?`], richtig: `etwa ${3 * d}–${5 * d} m (3- bis 5-mal die Wassertiefe)`, falsch: [`${d} m – genau die Wassertiefe`, `${Math.round(1.5 * d)} m – anderthalbmal die Tiefe`, `${12 * d} m – je mehr, desto besser, ohne Rücksicht auf den Schwojkreis`, '10 m, unabhängig von der Tiefe'], erkl: 'Die Kette soll waagerecht am Anker ziehen; bei Wind und Welle eher mehr. Faustregel (Modell).' }; },
+    () => ({ text: ['Der Anker ist gefallen und die Kette gesteckt. Wie prüfst du, ob er hält?'], richtig: 'Rückwärts einfahren und an zwei Deckpeilungen querab prüfen, dass das Boot nicht wandert', falsch: ['Gar nicht – der Anker gräbt sich mit der Zeit selbst ein', 'Mit der Hand an der Kette fühlen, ob sie straff ist', 'Den Kartenplotter-Track nach einer Stunde ansehen', 'Die Maschine ausmachen und sofort Landgang machen'], erkl: 'Erst einfahren, dann mit Deckpeilungen (oder dem Ankeralarm) überwachen.' }),
+  ]),
+  wissen('sm-nebel', 'Nebel zieht auf', ['Bei Nebel zählt: gesehen und gehört werden, selbst gut hören, langsam fahren, wissen wo man ist. Die Regeln dazu: Regel 19 und Regel 35 im Buch „KVR“.'], [
+    () => ({ text: ['Die Sicht sinkt rasch unter eine halbe Seemeile. Was tust du als Erstes?'], richtig: 'Ort bestimmen und eintragen, Fahrt verringern, Ausguck verstärken, Schallsignal geben und Rettungswesten anlegen', falsch: ['Fahrt erhöhen, um schneller aus dem Nebel zu kommen', 'Ins Fahrwasser fahren, weil man dort an den Tonnen entlang findet', 'Die Positionslichter ausschalten, weil sie am Tag nichts bringen', 'Den Motor abstellen, um Diesel zu sparen'], erkl: 'Regel 19: sichere Geschwindigkeit, Ausguck; Regel 35: Schallsignale; Ort kennen, falls Sicht ganz weg ist.' }),
+    () => ({ text: ['Nebel, wir segeln. Welches Schallsignal geben wir, und wie oft?'], richtig: 'lang – kurz – kurz, mindestens alle 2 Minuten', falsch: ['ein langer Ton alle 2 Minuten', 'zwei lange Töne alle 2 Minuten', 'fünf kurze Töne jede Minute', 'Glocke läuten jede Minute'], erkl: 'Regel 35 c: Segelfahrzeuge geben lang–kurz–kurz.' }),
+    () => ({ text: ['Nebel. Vorlicher als querab hörst du ein Nebelsignal, siehst aber nichts. Was tust du?'], richtig: 'Fahrt auf das zum Steuern nötige Mindestmaß verringern, notfalls stoppen, und vorsichtig manövrieren, bis die Gefahr vorüber ist', falsch: ['Kurs und Fahrt halten – ohne Sicht gibt es keine Ausweichpflicht', 'Sofort hart nach Backbord drehen', 'Mit voller Fahrt in Richtung des Signals, um es zu sehen', 'Eigene Schallsignale einstellen, um besser zu hören'], erkl: 'Regel 19 e.' }),
+    () => ({ text: ['Nebel, kein Radar an Bord. Wo bist du sicherer?'], richtig: 'Außerhalb des Fahrwassers in flacherem Wasser, wo Großschifffahrt nicht fahren kann – ggf. ankern', falsch: ['Mitten im Fahrwasser, dort ist das Wasser am tiefsten', 'Im Verkehrstrennungsgebiet auf dem Einbahnweg', 'Dicht hinter einem großen Schiff herfahren', 'Quer zum Fahrwasser hin und her kreuzen'], erkl: 'Gute Seemannschaft: Wege der Großschifffahrt meiden.' }),
+  ], { id: 'kvr', anker: 'kvr-r19' }),
+  wissen('sm-windstrom', 'Wind gegen Strom', ['Läuft der Strom gegen den Wind, werden die Wellen kürzer und steiler, in Flussmündungen und über Barren oft gefährlich. Läuft er mit dem Wind, wird die See glatter (Modell: allgemeine Seemannschaftsregel, z. B. in Lehrbüchern zum SKS).'], [
+    () => ({ text: ['Frischer Nordwestwind steht auf eine nach Nordwesten offene Flussmündung. Wann ist die Ausfahrt über die Barre am ruppigsten?'], richtig: 'Bei ablaufendem Wasser – der Ebbstrom läuft gegen den Wind', falsch: ['Bei auflaufendem Wasser – der Flutstrom läuft mit dem Wind', 'Zu jeder Tidezeit gleich', 'Nur bei Stillwasser', 'Nur nachts'], erkl: 'Wind gegen Strom macht kurze, steile See.' }),
+    () => ({ text: ['Du willst mit Wind aus West bei 5 Bft durch einen Sund, in dem der Strom bis 3 kn läuft. Wann fährst du?'], richtig: 'Wenn der Strom nach Osten setzt, also mit dem Wind – oder um Stillwasser', falsch: ['Wenn der Strom nach Westen setzt, gegen den Wind – das bremst das Boot schön', 'Egal, der Strom ändert die Welle nicht', 'Bei Springzeit mit dem stärksten Strom gegen den Wind'], erkl: 'Strom mit dem Wind: flachere See; Stillwasser als Kompromiss.' }),
+    () => ({ text: ['Vor Anker, Wind gegen Strom. Wie liegt das Boot?'], richtig: 'Oft unruhig, quer zu Wind und Welle; Kette kann über den Anker laufen – nach dem Kentern prüfen, ob er noch hält', falsch: ['Immer mit dem Bug genau im Wind', 'Völlig ruhig, weil sich Wind und Strom aufheben', 'Immer mit dem Heck zum Anker'], erkl: 'Das Boot richtet sich nach der stärkeren Kraft und schwojt beim Kentern.' }),
+  ]),
+];
+ALL_LESSONS.push(...SEEMANNSCHAFT);
 function rhumbDeg(c: Ctx, a: V, b: V): number {
   const A = c.ll(a), B = c.ll(b);
   const dy = Math.log(Math.tan(Math.PI / 4 + (B.lat * Math.PI) / 360) / Math.tan(Math.PI / 4 + (A.lat * Math.PI) / 360)), dx = ((B.lon - A.lon) * Math.PI) / 180;
@@ -2086,7 +2203,8 @@ const GROUPS: [string, string[]][] = [
   ['Koppeln', ['koppeln', 'gegisst', 'stromermitteln', 'versegelung', 'versegelung-strom', 'gegisst-gezeiten', 'strom-stunden']],
   ['Radar', ['radar-peilung', 'radar-ort', 'radarplot']],
   ['Ansteuerung nach Sicht', ['as-leitlinie', 'as-abbiegen', 'as-gefahr']],
-  ['KVR – Kollisionsverhütung', ['kvr-licht', 'kvr-tag', 'kvr-schall', 'kvr-wer', 'kvr-peilung']],
+  ['KVR – Kollisionsverhütung', ['kvr-licht', 'kvr-tag', 'kvr-schall', 'kvr-wer', 'kvr-segler', 'kvr-peilung', 'kvr-not']],
+  ['Seemannschaft', ['sm-fahrwasser', 'sm-anker', 'sm-nebel', 'sm-windstrom']],
   ['Kompass und Flachwasser', ['deckpeilung', 'flach']],
   ['Zeichen, Feuer und Ort', ['zeichen', 'feuer', 'kimm', 'leitsektor', 'besteck', 'gps', 'peil-abstand', 'vtg-queren']],
   ['Gezeiten', ['gz-bezugsort', 'gz-zeit', 'gz-springnipp', 'gz-hoehe', 'gz-kurve', 'gz-barre', 'gz-fenster', 'gz-lot', 'gz-stau', 'gz-anker', 'gz-durchfahrt', 'gz-strom', 'gz-raute']],
@@ -2348,14 +2466,14 @@ export interface LessonHost {
   /** nächsten Klick in die Karte als Punkt melden */
   pick(cb: (p: V) => void, onCancel?: () => void): void;
   onClose(): void;
-  openBook(id: string): void;
+  openBook(id: string, anker?: string): void;
   /** Radar zur Aufgabe zeigen bzw. (null) wegräumen */
   radar?(l: RadarLage | null): void;
   /** Rundumblick zur Aufgabe zeigen bzw. (null) schließen */
   rundumblick?(l: PanoLage | null): void;
 }
 /** Rundumblick einer Aufgabe: Bootsort, Kurs, Blickrichtung, Tag/Nacht/Nebel, Fahrzeuge (Peilung rw, Abstand m, Kurs) */
-export interface PanoLage { pos: V; head: number; blick: number; night: boolean; fog: number | null; fov?: number; fahrzeuge: { typ: Fahrzeug; brg: number; d: number; kurs: number }[] }
+export interface PanoLage { pos: V; head: number; blick: number; night: boolean; fog: number | null; fov?: number; binos?: boolean; fahrzeuge: { typ: Fahrzeug; brg: number; d: number; kurs: number }[] }
 
 export class Lessons {
   readonly layer: SVGSVGElement;
@@ -2385,6 +2503,7 @@ export class Lessons {
   private summary: HTMLElement;
   private probeBtn: HTMLButtonElement;
   private devBtn: HTMLButtonElement;
+  private buchBtn: HTMLButtonElement;
   private probing = 0;
   private userPos: V | null = null;
   private peilObjs: { p: V; name: string; rank: number }[] | null = null;
@@ -2437,6 +2556,7 @@ export class Lessons {
     const btn = (label: string, cls: string, f: () => void, title = '') => { const b = el('button', { type: 'button', class: cls, title }, label); b.addEventListener('click', f); return b; };
     this.probeBtn = btn('⛵ Probefahrt', 'chip', () => void this.probe(), 'Das Boot steuert deinen MgK – wo kommt es an?');
     this.devBtn = btn('📚 Ablenkungstabelle', 'chip', () => h.openBook('abl'), 'aus dem Bücherschapp holen');
+    this.buchBtn = btn('📖 Im Buch nachlesen', 'chip', () => this.L.buch && h.openBook(this.L.buch.id, this.L.buch.anker), 'passenden Abschnitt im Bücherschapp aufschlagen');
     this.panel = el('div', { class: 'panel lesson-panel' },
       el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
       this.scheinRow, this.lessonSel, this.pickBtn, this.pickList, this.badgeRow, this.body, this.summary,
@@ -2445,7 +2565,7 @@ export class Lessons {
         btn('Lösung', 'chip', () => this.solve()),
         btn('Wiederholen', 'chip', () => this.retry(), 'Dieselbe Aufgabe noch einmal, Felder leer'),
         btn('Neue Aufgabe', 'chip', () => this.next()),
-        this.probeBtn, this.devBtn),
+        this.probeBtn, this.devBtn, this.buchBtn),
       this.solution, this.intro);
     this.panel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); this.check(); } });
     this.fillSelect();
@@ -2525,6 +2645,7 @@ export class Lessons {
     this.intro.open = false;
     this.body.replaceChildren(el('div', { class: 'l-task' }));
     this.devBtn.hidden = !L.dev;
+    this.buchBtn.hidden = !L.buch;
     this.next();
   }
 
