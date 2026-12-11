@@ -6,7 +6,7 @@ import { spriteSvg } from './tools';
 import { flowAxis, whereIs } from './revier';
 import { karte, revier } from './reviere';
 import { anschlussBeispielText, bezugsName, BEZUGSORTE, kurvenFaktor, tidesOfDay, tidesOfDayAt } from './gezeitenbuch';
-import { BEZUG, STROM, gezeitengebiet, heightDiffs, HUB_NEAP, HUB_SPRING, NEAP, STATIONS, streamField } from '../physics/tide';
+import { BEZUG, STROM, gezeitengebiet, heightDiffs, hoeheAmOrt, type TideStation, HUB_NEAP, HUB_SPRING, NEAP, STATIONS, streamField } from '../physics/tide';
 import { el } from '../ui/controls';
 import { geoSicht } from './lights';
 import { beschreibe, markeBei, waehlbar } from './marken';
@@ -1126,7 +1126,7 @@ function seasonDay(): { y: number; m: number; d: number; txt: string } {
 const mesz = (y: number, m: number, d: number, t: number) => Math.round((t - (Date.UTC(y, m, d) - 3600e3)) / 60e3) + 60;
 const near1 = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
 const fmtHM = (min: number) => `${Math.floor(Math.abs(min) / 60)}:${String(Math.round(Math.abs(min) % 60)).padStart(2, '0')}`;
-const anschluss = () => pick(STATIONS.filter((x) => !x.hidden && x.id !== BEZUG.id));
+const anschluss = () => pick(STATIONS.filter((x) => !x.hidden && !x.fern && x.id !== BEZUG.id));
 
 const GEZEITEN: Lesson[] = [
   {
@@ -1136,12 +1136,13 @@ const GEZEITEN: Lesson[] = [
       `So geht es: Im Gezeitenkalender ${BEZUG.name} den Tag aufschlagen und das gesuchte HW bzw. NW heraussuchen. In der Tabelle der Gezeitenunterschiede den Ort suchen. Zeitunterschied zur Zeit addieren, Höhenunterschied zur Höhe.`,
       'Achtung Uhrzeit: Die Gezeitentafeln rechnen in MEZ. Im Sommer gilt an Bord die Sommerzeit (MESZ) – dann eine Stunde addieren.',
       'Höhen gelten über Seekartennull (SKN), dem Bezug der Kartentiefen.',
+      ...(gezeitengebiet().skaliert ? ['Bei großem Tidenhub (Admiralty-Art, wie hier) gibt die Tabelle den Höhenunterschied für Spring- und Nippzeit an: Wo die HW-Höhe des Tages zwischen MHWN und MHWS liegt, im selben Verhältnis zwischen den beiden Unterschieden einschalten (für NW entsprechend zwischen MLWN und MLWS).'] : []),
     ],
     rule: `Zeit = Zeit ${BEZUG.name} + Zeitunterschied (+1 h MESZ);  Höhe = Höhe ${BEZUG.name} + Höhenunterschied`,
     example: anschlussBeispielText(),
     rows: ['HWZ', 'HWH', 'NWZ', 'NWH'], dir: 'down', order: ['HWZ', 'HWH', 'NWZ', 'NWH'],
     make() {
-      const st = anschluss(), { dHWH, dNWH } = heightDiffs(st.hub);
+      const st = anschluss();
       for (;;) {
         const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d);
         // HW am Anschlussort zwischen 8 und 14 Uhr Bordzeit, mit einem NW danach am selben Tag
@@ -1149,7 +1150,7 @@ const GEZEITEN: Lesson[] = [
         if (i < 0) continue;
         const hw = ex[i], nw = ex[i + 1];
         const hz = mesz(day.y, day.m, day.d, hw.t), nz = mesz(day.y, day.m, day.d, nw.t);
-        const tHW = hz + st.dHW, tNW = nz + st.dNW, hHW = r1(r1(hw.h) + dHWH), hNW = r1(r1(nw.h) + dNWH);
+        const tHW = hz + st.dHW, tNW = nz + st.dNW, hHW = r1(hoeheAmOrt(st, r1(hw.h))), hNW = r1(hoeheAmOrt(st, r1(nw.h))), dHWH = r1(hHW - r1(hw.h)), dNWH = r1(hNW - r1(nw.h));
         const clock = (truth: number, base: number, diff: number) => (v: number): Res => {
           const d = Math.abs(adiff(v / 4, truth / 4)) * 4;
           if (d <= 3) return { state: 'ok' };
@@ -1158,7 +1159,8 @@ const GEZEITEN: Lesson[] = [
           if (Math.abs(adiff(v / 4, (base - diff) / 4)) * 4 <= 3) return { state: 'wrong', msg: 'Zeitunterschied mit falschem Vorzeichen.' };
           return { state: 'wrong', msg: 'Im Gezeitenkalender das HW bzw. NW des Tages suchen (MEZ), Zeitunterschied addieren, dann +1 h für MESZ.' };
         };
-        const height = (truth: number, base: number) => (v: number): Res => near1(v, truth, 0.05) ? { state: 'ok' }
+        const htol = gezeitengebiet().skaliert ? 0.15 : 0.05; // eingeschaltete Unterschiede runden anders
+        const height = (truth: number, base: number) => (v: number): Res => near1(v, truth, htol) ? { state: 'ok' }
           : near1(v, base, 0.05) ? { state: 'wrong', msg: `Das ist die Höhe von ${BEZUG.name} – der Höhenunterschied fehlt.` }
           : { state: 'wrong', msg: `Höhe = Höhe ${BEZUG.name} + Höhenunterschied aus der Tabelle.` };
         const sg = (x: number) => `${x < 0 ? '−' : '+'}${fmtM(Math.abs(x)).replace(' m', '')}`;
@@ -1187,14 +1189,14 @@ const GEZEITEN: Lesson[] = [
     example: 'Beispiel: NW 08:00 0,6 m, HW 14:00 3,0 m → Hub 2,4 m, 1 Zwölftel = 0,2 m. Um 11:00 (3. Stunde vorbei): 1 + 2 + 3 = 6 Zwölftel → 0,6 + 1,2 = 1,8 m.',
     rows: ['GH', 'wt', 'uk'], dir: 'down', order: ['GH', 'wt', 'uk'],
     make() {
-      const st = anschluss(), { dHWH, dNWH } = heightDiffs(st.hub);
+      const st = anschluss();
       for (;;) {
         const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d);
         const rising = Math.random() < 0.5, i = ex.findIndex((e, j) => e.hw !== rising && ex[j + 1]);
         if (i < 0) continue;
         const a = ex[i], b = ex[i + 1];
         const t0 = mesz(day.y, day.m, day.d, a.t) + (a.hw ? st.dHW : st.dNW), t1 = mesz(day.y, day.m, day.d, b.t) + (b.hw ? st.dHW : st.dNW);
-        const h0 = r1(r1(a.h) + (a.hw ? dHWH : dNWH)), h1 = r1(r1(b.h) + (b.hw ? dHWH : dNWH));
+        const h0 = r1(hoeheAmOrt(st, r1(a.h))), h1 = r1(hoeheAmOrt(st, r1(b.h)));
         const t = t0 + Math.round(((t1 - t0) * rint(4, 20)) / 24 / 5) * 5;
         const gh = r1(twelfths(t0, h0, t1, h1, t)), lin = r1(h0 + ((h1 - h0) * (t - t0)) / (t1 - t0));
         const draft = pick([1.4, 1.9, 2.5]), dry = Math.random() < 0.4, kt = dry ? -r1(rnd(0.3, 1.2)) : r1(rnd(0.4, 2.5));
@@ -1228,14 +1230,14 @@ const GEZEITEN: Lesson[] = [
     example: 'Beispiel: Tiefgang 1,9 m, Sicherheit 0,5 m, trockenfallend 0,4 m → H min = 2,8 m. NW 07:00 0,4 m, HW 13:00 3,4 m: Hub 3,0 m, gebraucht 2,4 m = 9,6 Zwölftel → nach gut 4 Abschnitten: etwa 11:10.',
     rows: ['BH', 'TZ'], dir: 'down', order: ['BH', 'TZ'],
     make() {
-      const st = anschluss(), { dHWH, dNWH } = heightDiffs(st.hub);
+      const st = anschluss();
       for (;;) {
         const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d);
         const i = ex.findIndex((e, j) => !e.hw && ex[j + 1]?.hw && mesz(day.y, day.m, day.d, e.t) > 4 * 60);
         if (i < 0) continue;
         const a = ex[i], b = ex[i + 1];
         const t0 = mesz(day.y, day.m, day.d, a.t) + st.dNW, t1 = mesz(day.y, day.m, day.d, b.t) + st.dHW;
-        const h0 = r1(r1(a.h) + dNWH), h1 = r1(r1(b.h) + dHWH);
+        const h0 = r1(hoeheAmOrt(st, r1(a.h))), h1 = r1(hoeheAmOrt(st, r1(b.h)));
         const draft = pick([1.4, 1.9, 2.5]), sec = pick([0.3, 0.5]);
         const kt = r1(rnd(h0 + sec + 0.4 - draft - 1.2 * (h1 - h0) * 0.85, draft + sec - h0 - 0.3));
         const bh = r1(draft + sec - kt);
@@ -1353,13 +1355,12 @@ function hubAm(t: number): number {
   return hw.h - nw.h;
 }
 /** NW → HW → NW am Anschlussort (Bordzeit MESZ in Minuten, Höhen über SKN auf 0,1 m) – für Höhen- und Zeitaufgaben */
-function tideAt(st: { dHW: number; dNW: number; hub: number }, from: 'nw' | 'hw', minStart = 4 * 60) {
-  const { dHWH, dNWH } = heightDiffs(st.hub);
+function tideAt(st: TideStation, from: 'nw' | 'hw', minStart = 4 * 60) {
   for (;;) {
     const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d);
     const i = ex.findIndex((e, j) => e.hw === (from === 'hw') && ex[j + 1] && ex[j + 2] && mesz(day.y, day.m, day.d, e.t) > minStart);
     if (i < 0) continue;
-    const pt = (e: { t: number; h: number; hw: boolean }) => ({ t: mesz(day.y, day.m, day.d, e.t) + (e.hw ? st.dHW : st.dNW), h: r1(r1(e.h) + (e.hw ? dHWH : dNWH)), hw: e.hw });
+    const pt = (e: { t: number; h: number; hw: boolean }) => ({ t: mesz(day.y, day.m, day.d, e.t) + (e.hw ? st.dHW : st.dNW), h: r1(hoeheAmOrt(st, r1(e.h))), hw: e.hw });
     return { day, a: pt(ex[i]), b: pt(ex[i + 1]), c: pt(ex[i + 2]) };
   }
 }

@@ -3,7 +3,7 @@
 import { el } from '../ui/controls';
 import { s, type ChartData } from './chart';
 import {
-  BEZUG, STROM, extremes, gezeitengebiet, heightAtStation, heightDiffs, helgoland, HUB_NEAP, HUB_SPRING, moonElongation, NEAP, springFactor, STATIONS, streamField, type Extreme,
+  admiraltyDiffs, BEZUG, hoeheAmOrt, niveaus, STROM, extremes, gezeitengebiet, heightAtStation, heightDiffs, helgoland, HUB_NEAP, HUB_SPRING, moonElongation, NEAP, springFactor, STATIONS, streamField, type Extreme,
 } from '../physics/tide';
 import { rautenTabelle, stundeText, type Raute } from './stromrauten';
 
@@ -24,6 +24,7 @@ export function anschlussBeispiel(): { st: string; hwH: number; d: number; dh: n
   return { st: x.name.split(/[,(]/)[0].trim(), hwH, d: x.dHW, dh: dHWH, hw: `${pad(Math.floor(t / 60))}:${pad(t % 60)}`, h: Math.round((hwH + dHWH) * 10) / 10 };
 }
 export function anschlussBeispielText(): string {
+  if (gezeitengebiet().skaliert) return anschlussBeispielAdmiralty();
   const b = anschlussBeispiel(), t = Number(b.hw.slice(0, 2)) + 1;
   return `Beispiel: HW ${BEZUG.name} 12:28 MEZ, ${fmtH(b.hwH)} m. ${b.st}: Zeit HW ${fmtDiff(b.d)} → ${b.hw} MEZ; Höhe HW ${fmtSignedM(b.dh)} m → ${fmtH(b.h)} m über SKN. Im Sommer: ${pad(t)}:${b.hw.slice(3)} MESZ.`;
 }
@@ -141,6 +142,7 @@ export function tideCalendarBook(): HTMLElement {
 }
 
 export function differencesBook(): HTMLElement {
+  if (gezeitengebiet().skaliert) return admiraltyBook();
   const H = STATIONS[0];
   const rows = STATIONS.filter((x) => !x.hidden && x !== H).map((x) => {
     const { dHWH, dNWH } = heightDiffs(x.hub);
@@ -161,6 +163,33 @@ export function differencesBook(): HTMLElement {
     el('div', { class: 'book-legend' }, anschlussBeispielText()));
 }
 
+/** Gezeitenunterschiede nach Admiralty-Art (Secondary Ports): Höhenunterschiede zu MHWS, MHWN, MLWN, MLWS */
+function admiraltyBook(): HTMLElement {
+  const N = niveaus(), m = (v: number) => fmtSignedM(v);
+  const rows = STATIONS.filter((x) => !x.hidden && !x.fern && x.id !== BEZUG.id).map((x) => {
+    const d = admiraltyDiffs(x);
+    return el('tr', {}, el('td', { class: 'name' }, el('b', {}, x.name)), el('td', { class: 'num' }, fmtDiff(x.dHW)), el('td', { class: 'num' }, fmtDiff(x.dNW)),
+      el('td', { class: 'num' }, m(d.mhws)), el('td', { class: 'num' }, m(d.mhwn)), el('td', { class: 'num' }, m(d.mlwn)), el('td', { class: 'num' }, m(d.mlws)));
+  });
+  const b = anschlussBeispielAdmiralty();
+  return el('div', { class: 'book tide-book' },
+    el('div', { class: 'book-head' },
+      el('div', { class: 'book-title' }, 'Gezeitenunterschiede'),
+      el('div', { class: 'book-sub' }, `Anschlussorte ${gezeitengebiet().im} nach Admiralty-Art (Secondary Ports) · Bezugsort ${BEZUG.name}`)),
+    el('div', { class: 'book-note' }, `Modell mit gerundeten Richtwerten, nicht die amtlichen Werte (${gezeitengebiet().amt}) – nicht zur Navigation. Bei großem Tidenhub hängt der Höhenunterschied vom Tidenhub des Tages ab: Die Tabelle nennt ihn für Spring- (MHWS, MLWS) und Nippzeit (MHWN, MLWN); dazwischen nach dem Tidenhub am Bezugsort linear einschalten. Zeitunterschiede wie gewohnt addieren.`),
+    el('table', { class: 'lights' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Ort'), el('th', {}, 'Zeit HW'), el('th', {}, 'Zeit NW'), el('th', {}, 'MHWS'), el('th', {}, 'MHWN'), el('th', {}, 'MLWN'), el('th', {}, 'MLWS'))),
+      el('tbody', {}, el('tr', {}, el('td', { class: 'name' }, el('b', {}, `${BEZUG.name} (Bezugsort, Höhen über SKN)`)), el('td', { class: 'num' }, '0:00'), el('td', { class: 'num' }, '0:00'),
+        el('td', { class: 'num' }, fmtH(N.mhws)), el('td', { class: 'num' }, fmtH(N.mhwn)), el('td', { class: 'num' }, fmtH(N.mlwn)), el('td', { class: 'num' }, fmtH(N.mlws))), ...rows)),
+    el('div', { class: 'book-legend' }, b));
+}
+/** Rechenbeispiel Admiralty-Art: HW am Bezugsort zwischen Nipp und Spring, Höhenunterschied eingeschaltet */
+export function anschlussBeispielAdmiralty(): string {
+  const G = gezeitengebiet(), x = STATIONS.find((s) => s.id === G.bezugsorte[1])!, N = niveaus(), d = admiraltyDiffs(x);
+  const hw = Math.round(((N.mhws + N.mhwn) / 2) * 10) / 10, f = (hw - N.mhwn) / (N.mhws - N.mhwn), dh = d.mhwn + f * (d.mhws - d.mhwn);
+  const name = x.name.split(/[,(]/)[0].trim(), r = (v: number) => Math.round(v * 10) / 10;
+  return `Beispiel: HW ${BEZUG.name} ${fmtH(hw)} m – zwischen MHWN ${fmtH(N.mhwn)} und MHWS ${fmtH(N.mhws)} (Anteil ${fmtH2(f)}). ${name}: Unterschied MHWN ${fmtSignedM(d.mhwn)}, MHWS ${fmtSignedM(d.mhws)} → ${fmtSignedM(d.mhwn)} ${f >= 0 ? '+' : '−'} ${fmtH2(f)} × ${fmtH(Math.abs(r(d.mhws - d.mhwn)))} = ${fmtSignedM(r(dh))} m → HW ${name} ${fmtH(r(hw + dh))} m (Modell: ${fmtH(r(hoeheAmOrt(x, hw)))} m).`;
+}
 /** Stromatlas: je Stunde vor bzw. nach HW Helgoland eine Übersichtskarte mit Strompfeilen */
 export function streamAtlasBook(data: ChartData, water: (lon: number, lat: number) => boolean): HTMLElement {
   const [S, W, N, E] = data.bbox, k = Math.cos(((S + N) / 2) * Math.PI / 180);

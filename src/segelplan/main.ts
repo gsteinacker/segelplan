@@ -628,7 +628,7 @@ metric('speed', 'Fahrt', 'kn', 'Bootsgeschwindigkeit im Gleichgewicht Vortrieb =
 metric('vmg', 'VMG', 'kn', 'Geschwindigkeitskomponente in bzw. gegen die Windrichtung');
 metric('heel', 'Krängung', '°', 'Gleichgewicht krängendes = aufrichtendes Moment');
 metric('leeway', 'Abdrift', '°', 'Anstellwinkel des Kiels, um die Seitenkraft zu erzeugen');
-metric('helm', 'Ruder', '°', '+ = luvgierig (Ruder nach Luv nötig)');
+metric('helm', 'Ruder', '°', 'Ruderlage, damit das Boot geradeaus läuft. Luv = das Boot will in den Wind (luvgierig), Lee = es will abfallen. 2–4° Luv sind gut, darüber bremst das Ruder.');
 metric('aws', 'Schein. Wind', 'kn', 'Scheinbarer Wind in halber Masthöhe');
 metric('awa', 'Schein. Winkel', '°', 'Scheinbarer Windwinkel in halber Masthöhe');
 metric('drive', 'Vortrieb', 'N', 'Kraftkomponente in Fahrtrichtung (alle Segel)');
@@ -657,6 +657,7 @@ function updateHud(r: VppLite) {
   setMetric('heel', r.heel, 1, s ? r.heel - s.heel : undefined, false);
   setMetric('leeway', r.res?.leeway ?? 0, 1, s && s.res && r.res ? r.res.leeway - s.res.leeway : undefined, false);
   setMetric('helm', r.res?.helm ?? 0, 1, s && s.res && r.res ? Math.abs(r.res.helm) - Math.abs(s.res.helm) : undefined, false);
+  { const h = r.res?.helm ?? 0; const mu = document.querySelector('#m-helm .mu'); if (mu) mu.textContent = h > 0.5 ? '° Luv' : h < -0.5 ? '° Lee' : '°'; }
   setMetric('aws', r.aero.aws, 1);
   setMetric('awa', r.aero.awa, 0);
   setMetric('drive', r.aero.drive, 0, s ? r.aero.drive - s.aero.drive : undefined);
@@ -697,6 +698,12 @@ const aufgaben = new AufgabenPanel({
     rebuildBoat();
     setView(a.lage.ansicht ?? 'perspektive');
     if (a.lage.farbe) setColorMode(a.lage.farbe);
+    if (a.segel && rig.sails.some((x) => x.role === a.segel)) cockpit.select(a.segel);
+    // auf dem Desktop gleich die Leinen zeigen; auf dem Smartphone bleibt die Aufgabe offen (Hinweis „unten auf Segel“)
+    if (!compact) openCockpit();
+    // eine noch laufende Optimierung gilt dem alten Boot und wird verworfen – Knopf wieder freigeben
+    autoBtn.disabled = false;
+    autoBtn.textContent = '✦ Perfekter Trimm';
     requestSolve();
   },
   zustand: () => ({ boat: state.boat, wind: state.wind, result: state.result }),
@@ -726,14 +733,18 @@ const aufgaben = new AufgabenPanel({
     if (i < 0) return null;
     return { titel: LESSONS[i].title, starte: () => { showDock('lessons'); startLesson(LESSONS[i], lessonList.children[i] as HTMLElement); } };
   },
+  oeffne: () => { if (compact) setSheet('aufgaben'); else showDock('aufgaben'); },
+  kompakt: () => compact,
   zaehle: (art, detail, nurEinmal) => zaehle(art, detail, nurEinmal),
 });
+app.append(aufgaben.leiste);
 let aufgabenWorker = 0;
 const paneAufgaben = aufgaben.root;
 dockBody.append(paneInsights, paneLessons, paneAufgaben, panePolar, paneForces, paneAbout);
 let dockTab = 'insights';
 function showDock(id: string) {
   dockTab = id;
+  dockTabs.set(id);
   dock.classList.remove('collapsed');
   dockToggle.textContent = '▾';
   dock.classList.toggle('tall', id === 'polar' || id === 'lessons' || id === 'aufgaben');
@@ -1252,8 +1263,8 @@ dock.addEventListener('transitionend', updateFocus);
 
 // ---- Kompaktes Layout (Smartphone, Tablet hochkant) ---------------------------------
 // Ein Panel zur Zeit als Sheet (unten bzw. im Querformat rechts), umgeschaltet über die Tab-Leiste.
-type SheetId = 'segel' | 'wind' | 'boot' | 'ansicht' | 'analyse';
-const sheetEls: Record<SheetId, HTMLElement> = { segel: cockpit.root, wind: right, boot: left, ansicht: displayBar, analyse: dock };
+type SheetId = 'segel' | 'wind' | 'boot' | 'ansicht' | 'aufgaben' | 'analyse';
+const sheetEls: Record<SheetId, HTMLElement> = { segel: cockpit.root, wind: right, boot: left, ansicht: displayBar, aufgaben: dock, analyse: dock };
 let compact = false;
 let sideSheet = false;
 let sheet: SheetId | null = 'segel';
@@ -1265,6 +1276,7 @@ for (const [id, icon, label, cls] of [
   ['wind', '🧭', 'Wind', ''],
   ['boot', '⚙', 'Boot', ''],
   ['ansicht', '◐', 'Ansicht', 'pro-only'],
+  ['aufgaben', '🎯', 'Aufgaben', ''],
   ['analyse', '💡', 'Tipps', ''],
 ] as [SheetId, string, string, string][]) {
   const b = el('button', { type: 'button', class: cls }, el('i', {}, icon), el('span', {}, label));
@@ -1278,10 +1290,12 @@ for (const [id, icon, label, cls] of [
 }
 function setSheet(id: SheetId | null) {
   sheet = id;
-  for (const [k, e] of Object.entries(sheetEls)) e.classList.toggle('sheet-open', k === id);
+  // mehrere Blätter teilen sich ein Element (Aufgaben und Tipps liegen beide im Dock)
+  for (const e of new Set(Object.values(sheetEls))) e.classList.toggle('sheet-open', id !== null && sheetEls[id] === e);
   for (const [k, b] of tabBtns) b.classList.toggle('on', k === id);
   if (id === 'segel') cockpit.setCollapsed(false);
-  if (id === 'analyse') showDock(dockTab);
+  if (id === 'aufgaben') showDock('aufgaben');
+  if (id === 'analyse') showDock(dockTab === 'aufgaben' ? 'insights' : dockTab);
   if (id === 'wind' && state.result) updateCompass(state.result);
   setTimeout(updateFocus, 30);
 }

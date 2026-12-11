@@ -47,23 +47,26 @@ export interface Aufgabe {
   hinweise: [string, string, string];
   /** Lektion zum Ansehen vorher (ID aus ui/lessons.ts) */
   experiment?: string;
+  /** Segel, das im Cockpit vorausgewählt wird (um das es vor allem geht) */
+  segel?: SailRole;
 }
 
 export const AUFGABEN: Aufgabe[] = [
   {
     id: 'a-genua',
-    titel: 'Genua nach Telltales',
+    titel: 'Vorsegel nach Telltales',
     gruppe: 'trimmen',
     thema: 'Segeltrimm',
-    intro: 'Am Wind bei 12 kn. Die Genua ist viel zu dicht geholt. Trimme sie, bis die Fäden glatt nach achtern strömen.',
+    intro: 'Am Wind bei 12 kn. Das Vorsegel ist viel zu dicht geholt. Trimme es, bis die Fäden glatt nach achtern strömen.',
     lage: { boot: 'cruiser2022', wind: { tws: 12, twa: 45 }, trimm: { jib: { sheet: 6 } }, ansicht: 'lee', farbe: 'stroemung' },
     ziele: [{ art: 'telltales', segel: 'jib', anteil: 0.8 }, { art: 'fahrt', prozent: 92 }],
     hinweise: [
-      'Schau auf die Leefäden der Genua: Wehen sie unruhig oder zeigen nach oben, ist die Strömung abgerissen.',
-      'Es geht nur um die Genuaschot.',
-      'Genuaschot fieren, bis die Luvfäden gerade anfangen zu steigen – dann ein kleines Stück zurück.',
+      'Schau auf die Leefäden des Vorsegels: Wehen sie unruhig oder zeigen nach oben, ist die Strömung abgerissen.',
+      'Es geht nur um die Vorsegelschot.',
+      'Vorsegelschot fieren, bis die Luvfäden gerade anfangen zu steigen – dann ein kleines Stück zurück.',
     ],
     experiment: 'telltales',
+    segel: 'jib',
   },
   {
     id: 'a-gross',
@@ -79,6 +82,7 @@ export const AUFGABEN: Aufgabe[] = [
       'Groß etwas fieren und oben öffnen (mehr Twist), bis die Fäden am Achterliek wieder wehen.',
     ],
     experiment: 'twist',
+    segel: 'main',
   },
   {
     id: 'a-halbwind',
@@ -93,6 +97,7 @@ export const AUFGABEN: Aufgabe[] = [
       'Beide Schoten.',
       'Beide Schoten fieren, bis die Segel am Vorliek gerade nicht killen.',
     ],
+    segel: 'jib',
   },
   {
     id: 'a-raum',
@@ -107,6 +112,7 @@ export const AUFGABEN: Aufgabe[] = [
       'Beide Schoten, das Groß bis fast an die Wanten.',
       'Fieren, bis das Segel am Vorliek einfällt, dann ein kleines Stück dicht.',
     ],
+    segel: 'main',
   },
   {
     id: 'a-kraengung',
@@ -123,22 +129,24 @@ export const AUFGABEN: Aufgabe[] = [
       'Groß fieren und oben öffnen, flacher trimmen; reicht das nicht, ein Reff einbinden.',
     ],
     experiment: 'reffen',
+    segel: 'main',
   },
   {
     id: 'a-luvgierig',
     titel: 'Luvgierig!',
     gruppe: 'starkwind',
     thema: 'Starkwind und Reffen',
-    intro: 'HR 352 bei 20 kn am Wind. Du musst kräftig Gegenruder geben, das Boot will in jeder Bö in den Wind schießen. Bring den Ruderdruck herunter.',
+    intro: 'HR 352 bei 20 kn am Wind. Du musst kräftig Gegenruder geben, das Boot will in jeder Bö in den Wind schießen (luvgierig). Bring den Ruderdruck herunter.',
     lage: { boot: 'hr352', wind: { tws: 20, twa: 50 }, trimm: { main: { sheet: 3, twist: 5, camber: 0.14 }, jib: { sheet: 24 } }, ansicht: 'oben', farbe: 'druck' },
     ziele: [{ art: 'ruder' }, { art: 'kraengung' }, { art: 'fahrt', prozent: 90 }],
     reffWahl: true,
     hinweise: [
-      'Luvgierigkeit kommt aus zu viel Druck im Groß im Verhältnis zur Genua – und aus der Krängung.',
-      'Großschot/Traveller, Genuaschot und das Reff im Groß.',
-      'Groß fieren (Traveller nach Lee), Genua dichter; bei mehr Wind ein Reff ins Groß.',
+      'Luvgierigkeit kommt aus zu viel Druck im Groß im Verhältnis zum Vorsegel – und aus der Krängung.',
+      'Großschot/Traveller, Vorsegelschot und das Reff im Groß.',
+      'Groß fieren (Traveller nach Lee), Vorsegel dichter; bei mehr Wind ein Reff ins Groß.',
     ],
     experiment: 'reffen',
+    segel: 'main',
   },
 ];
 
@@ -173,9 +181,14 @@ export function reffStufen(a: Aufgabe, boat: BoatPreset): number[] {
   return a.reffWahl ? [0, 1, 2] : [boat.rig.mainReef ?? 0];
 }
 
-export interface ZielStand { ok: boolean; nah: boolean; text: string }
+export interface ZielStand { ok: boolean; nah: boolean; text: string; kurz: string; erklaerung: string; rechnet?: boolean }
 
-const segelName = (r: SailRole) => ({ main: 'Groß', jib: 'Genua', jib2: 'Fock', mizzen: 'Besan', foresail: 'Schonersegel' } as const)[r];
+/** Name des Segels, wie das Boot es nennt („Fock 88 %“ → „Fock“) */
+export function segelName(r: VppLite | null, role: SailRole): string {
+  const label = r?.aero.sails.find((s) => s.geom.role === role)?.geom.label;
+  if (label) return label.replace(/\s+\d+\s*%$/, '').replace(/\s*\(.*\)$/, '');
+  return ({ main: 'Großsegel', jib: 'Vorsegel', jib2: 'Fock', mizzen: 'Besan', foresail: 'Schonersegel' } as const)[role];
+}
 
 /** Anteil anliegender Telltales im unteren und mittleren Drittel (getrimmt wird nach diesen Fäden; oben bricht die
  *  Strömung wegen des Twists bewusst zuerst – das zeigt auch der beste Trimm im Modell) */
@@ -189,19 +202,34 @@ export function telltaleAnteil(r: VppLite, role: SailRole): number {
 export function pruefeZiel(z: Ziel, r: VppLite, best: VppLite | null, g: Grenzen): ZielStand {
   switch (z.art) {
     case 'telltales': {
-      const p = telltaleAnteil(r, z.segel);
-      return { ok: p >= z.anteil, nah: p >= z.anteil - 0.2, text: `${segelName(z.segel)}: Telltales unten und in der Mitte strömen, ≥ ${Math.round(z.anteil * 100)} % (jetzt ${Math.round(p * 100)} %)` };
+      const p = Math.round(telltaleAnteil(r, z.segel) * 100);
+      const n = segelName(r, z.segel);
+      return {
+        ok: p >= z.anteil * 100, nah: p >= z.anteil * 100 - 20,
+        text: `${n}: Fäden unten und in der Mitte strömen – mindestens ${Math.round(z.anteil * 100)} % (jetzt ${p} %)`,
+        kurz: `${n}-Fäden ${p} %`,
+        erklaerung: 'Telltales (Wollfäden) am Vorliek: Wehen beide Seiten glatt nach achtern, liegt die Strömung an. Oben bricht sie wegen des Twists zuerst – darum zählen die unteren zwei Drittel.',
+      };
     }
     case 'fahrt': {
-      if (!best) return { ok: false, nah: false, text: `Fahrt ≥ ${z.prozent} % der Bestfahrt (Bestwert wird berechnet …)` };
-      const p = (100 * r.speed) / Math.max(1e-6, best.speed);
-      return { ok: p >= z.prozent, nah: p >= z.prozent - 8, text: `Fahrt ≥ ${z.prozent} % der Bestfahrt (jetzt ${Math.round(p)} %)` };
+      const erklaerung = 'Verglichen mit dem besten Trimm, den das Modell für genau diese Lage findet (innerhalb der Grenzen des Bootes).';
+      if (!best) return { ok: false, nah: false, rechnet: true, text: 'Fahrt: fast so schnell wie möglich – bester Trimm wird berechnet …', kurz: 'Fahrt …', erklaerung };
+      const p = Math.round((100 * r.speed) / Math.max(1e-6, best.speed));
+      return { ok: p >= z.prozent, nah: p >= z.prozent - 8, text: `Fahrt: fast so schnell wie möglich – mindestens ${z.prozent} % (jetzt ${p} %)`, kurz: `Fahrt ${p} %`, erklaerung };
     }
     case 'kraengung':
-      return { ok: r.heel <= g.heel, nah: r.heel <= g.heel + 5, text: `Krängung ≤ ${g.heel}° (jetzt ${r.heel.toFixed(0)}°)` };
+      return {
+        ok: r.heel <= g.heel, nah: r.heel <= g.heel + 5,
+        text: `Krängung höchstens ${g.heel}° (jetzt ${r.heel.toFixed(0)}°)`, kurz: `Krängung ${r.heel.toFixed(0)}°`,
+        erklaerung: `Schräglage des Bootes. Grenze für einen ${g.typ} (Faustregel): darüber wird es langsamer und unruhig.`,
+      };
     case 'ruder': {
       const h = r.res?.helm ?? 0;
-      return { ok: h <= g.helm, nah: h <= g.helm + 3, text: `Ruder ≤ ${g.helm}° nach Luv (jetzt ${h.toFixed(1)}°)` };
+      return {
+        ok: h <= g.helm, nah: h <= g.helm + 3,
+        text: `Wenig Ruderdruck: höchstens ${g.helm}° Gegenruder (jetzt ${h.toFixed(1)}°)`, kurz: `Ruder ${h.toFixed(1)}°`,
+        erklaerung: 'So weit musst du das Ruder legen, damit das Boot nicht in den Wind dreht (luvgierig). 2–4° sind gut, darüber bremst das Ruder.',
+      };
     }
   }
 }

@@ -42,6 +42,8 @@ export interface Gezeitengebiet {
   streams: StreamZone[];
   /** Windstau: Faktor (m je (m/s)²) und Windrichtung mit dem größten Stau */
   stau: { k: number; von: number };
+  /** Anschlussorte nach Admiralty-Art: Hub skaliert mit dem Tidenhub am Bezugsort, Höhenunterschiede je MHWS/MHWN/MLWN/MLWS */
+  skaliert?: boolean;
   /** Bezugsort der Stromangaben (Stromatlas, Rauten), falls nicht der Bezugsort der Tafel; dt: dessen HW nach HW Bezugsort (min) */
   strom?: { id: string; name: string; dt: number };
   /** Bezugsorte mit eigenem Gezeitenkalender (erster = Bezugsort) */
@@ -171,7 +173,25 @@ export function heightWith(L: Local, t: number): number {
   let tt = t - L.dHW * 60e3;
   for (let i = 0; i < 2; i++) { const w = hwWeight(tt); tt = t - (L.dHW * w + L.dNW * (1 - w)) * 60e3; }
   const w = hwWeight(tt);
+  // Admiralty-Art: Abweichung vom Mittelwasser im Verhältnis der Tidenhübe, Mittelwasser verschoben
+  if (G.skaliert) return z0ForHub(L.hub) + (helgoland(tt) - HELGOLAND.z0) * (L.hub / HUB_HELGOLAND);
   return helgoland(tt) + L.dHWH * w + L.dNWH * (1 - w);
+}
+/** Höhe eines Scheitels am Anschlussort aus der Scheitelhöhe am Bezugsort (so rechnet man mit der Tabelle) */
+export function hoeheAmOrt(st: TideStation, hBezug: number): number {
+  if (G.skaliert) return z0ForHub(st.hub) + (hBezug - HELGOLAND.z0) * (st.hub / HUB_HELGOLAND);
+  const { dHWH, dNWH } = heightDiffs(st.hub);
+  return hBezug + (hBezug > HELGOLAND.z0 ? dHWH : dNWH);
+}
+/** mittlere Spring- und Nipphöhen am Bezugsort (MHWS, MHWN, MLWN, MLWS; m über SKN, Modell) */
+export function niveaus(): { mhws: number; mhwn: number; mlwn: number; mlws: number } {
+  const z = HELGOLAND.z0, s = HELGOLAND.M2.a + HELGOLAND.S2.a, n = HELGOLAND.M2.a - HELGOLAND.S2.a, r = (v: number) => Math.round(v * 10) / 10;
+  return { mhws: r(z + s), mhwn: r(z + n), mlwn: r(z - n), mlws: r(z - s) };
+}
+/** Höhenunterschiede eines Anschlussorts zu MHWS, MHWN, MLWN, MLWS (Admiralty-Art, Modell) */
+export function admiraltyDiffs(st: TideStation) {
+  const N = niveaus(), d = (h: number) => Math.round((hoeheAmOrt(st, h) - h) * 10) / 10;
+  return { mhws: d(N.mhws), mhwn: d(N.mhwn), mlwn: d(N.mlwn), mlws: d(N.mlws) };
 }
 export const heightAt = (lon: number, lat: number, t: number) => heightWith(localAt(lon, lat), t);
 export const heightAtStation = (st: TideStation, t: number) => heightWith(localOf(st), t);
@@ -289,7 +309,7 @@ export const KANALINSELN: Gezeitengebiet = {
     M2: { a: 3.42, g: 183.5 }, S2: { a: 1.38, g: 228 }, N2: { a: 0.66, g: 160 }, K2: { a: 0.38, g: 228 },
     K1: { a: 0.09, g: 90 }, O1: { a: 0.07, g: 340 }, M4: { a: 0.14, g: 120 },
   },
-  hub: 6.85, z0Steigung: 0.8,
+  hub: 6.85, z0Steigung: 0.8, skaliert: true,
   stations: [
     // Dover: Bezugsort der britischen Stromatlanten (Tidal Stream Atlas); HW St Helier etwa 4 h 55 min vor HW Dover (Modell)
     { id: 'dover', name: 'Dover', lat: 51.114, lon: 1.322, dHW: 295, dNW: 300, hub: 4.7, fern: true },

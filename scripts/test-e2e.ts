@@ -766,9 +766,9 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(await page.evaluate(() => document.querySelectorAll('.aufgaben .lesson').length >= 6), 'Aufgabenliste mit mindestens sechs Aufgaben');
     const ziele = () => page.evaluate(() => [...document.querySelectorAll('.auf-ziele .goal')].map((g) => ({ ok: g.classList.contains('ok'), text: (g.textContent ?? '').trim() })));
     // Bestwert (Optimierung im Worker) abwarten: dann steht beim Fahrt-Ziel ein Prozentwert statt „wird berechnet“
-    const bereit = () => page.waitForFunction(() => [...document.querySelectorAll('.auf-ziele .goal')].some((g) => /Fahrt .*jetzt \d+ %/.test(g.textContent ?? '')), { timeout: 90000 });
+    const bereit = () => page.waitForFunction(() => [...document.querySelectorAll('.auf-ziele .goal')].some((g) => /Fahrt.*jetzt \d+ %/.test(g.textContent ?? '')), { timeout: 90000 });
 
-    await click(page, 'Segeltrimm', '.aufgaben .lesson-list');
+    await click(page, 'Vorsegel nach Telltales', '.aufgaben .lesson-list');
     await bereit();
     // die Optimierung vom Seitenstart darf den falschen Trimm der Aufgabe nicht überschreiben
     await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => (b.textContent ?? '').startsWith('✦ Perfekter Trimm') && !(b as HTMLButtonElement).disabled), { timeout: 90000 });
@@ -776,6 +776,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     let z = await ziele();
     ok(z.length === 2 && z.every((x) => !x.ok), `Genua: Startlage verfehlt die Ziele (${z.map((x) => x.text).join(' | ')})`);
     ok(await page.evaluate(() => new URL(location.href).searchParams.get('boot') === 'cruiser2022'), 'Genua: Boot der Aufgabe geladen');
+    ok(await page.evaluate(() => { const l = document.querySelector('.auf-leiste') as HTMLElement; return !l.hidden && l.querySelectorAll('.auf-l-ziel').length === 2 && /Abgeben/.test(l.textContent ?? ''); }), 'Zielleiste über der Szene mit zwei Zielen und Abgeben');
+    ok(await page.evaluate(() => /Fock/.test(document.querySelector('.auf-ziele')?.textContent ?? '') && !/Genua/.test(document.querySelector('.auf-ziele')?.textContent ?? '')), 'Ziel nennt das Segel wie das Boot (Fock)');
     await click(page, 'Abgeben', '.aufgaben');
     await sleep(200);
     ok(await page.evaluate(() => (document.querySelector('.auf-ergebnis .auf-sterne')?.textContent ?? '') === '☆☆☆'), 'Abgabe ohne Trimmen: keine Sterne');
@@ -807,6 +809,21 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(await page.evaluate(() => !document.querySelector('.auf-ergebnis')), 'Abgabe nach verändertem Kurs gesperrt');
     ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
     await page.close();
+
+    // Smartphone: eigener Eintrag „Aufgaben“ in der Leiste unten, Zielleiste unter den Messwerten
+    const handy = await browser.newPage();
+    await handy.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await handy.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+    await handy.goto(base + 'segelplan/', { waitUntil: 'networkidle0' });
+    await click(handy, '🎯', '#tabbar');
+    await sleep(300);
+    ok(await handy.evaluate(() => (document.querySelector('.aufgaben') as HTMLElement).getBoundingClientRect().height > 100), 'Handy: 🎯 öffnet die Aufgaben');
+    await click(handy, 'Luvgierig', '.aufgaben .lesson-list');
+    await sleep(800);
+    const lage = await handy.evaluate(() => { const l = (document.querySelector('.auf-leiste') as HTMLElement).getBoundingClientRect(); const h = document.getElementById('hud')!.getBoundingClientRect(); return { sichtbar: l.height > 0, unterHud: l.top >= h.bottom - 1, imBild: l.right <= 390 }; });
+    ok(lage.sichtbar && lage.unterHud && lage.imBild, `Handy: Zielleiste unter den Messwerten (${JSON.stringify(lage)})`);
+    ok(await handy.evaluate(() => /unten auf „⛵ Segel“/.test(document.querySelector('.auf-wie')?.textContent ?? '')), 'Handy: Hinweis, wo getrimmt wird');
+    await handy.close();
   },
 };
 
