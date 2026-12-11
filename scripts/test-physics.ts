@@ -341,3 +341,29 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   report('Anschlussort St Peter Port', Math.abs(dt2) < 8 && Math.abs(dh2) < 0.1, `HW ${dt2.toFixed(1)} min und ${dh2.toFixed(2)} m neben der Tabellenrechnung`);
   setzeGezeitengebiet('deutsche-bucht');
 }
+
+// Darstellung: Tunnelöffnungen des Bugstrahlruders liegen auf der Rumpfhaut (nicht unter dem Bugüberhang oder daneben)
+{
+  const THREE = await import('three');
+  const { buildHull } = await import('../src/view/hull');
+  const { buildHydro } = await import('../src/physics/hydro');
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Rumpf ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const ray = new THREE.Raycaster();
+  for (const b of HARBOR_BOATS.filter((x) => x.hull.bowThruster)) {
+    const g = buildHull(b, buildHydro(b));
+    g.updateMatrixWorld(true);
+    const hull = g.children[0] as InstanceType<typeof THREE.Mesh>;
+    const discs: InstanceType<typeof THREE.Mesh>[] = [];
+    g.traverse((o) => { const m = o as InstanceType<typeof THREE.Mesh>; if (m.isMesh && m.geometry.type === 'CircleGeometry') discs.push(m); });
+    const abst = discs.map((d) => {
+      const p = d.getWorldPosition(new THREE.Vector3());
+      let best = Infinity;
+      for (const s of [1, -1]) {
+        ray.set(p.clone().setZ(p.z - s * 0.5), new THREE.Vector3(0, 0, s));
+        for (const h of ray.intersectObject(hull, false)) best = Math.min(best, Math.abs(h.distance - 0.5));
+      }
+      return best;
+    });
+    report(`${b.id} Bugstrahlruder`, discs.length === 2 && abst.every((x) => x < 0.02), `${discs.length} Öffnungen, Abstand zur Rumpfhaut ${abst.map((x) => (x * 100).toFixed(1)).join(' / ')} cm`);
+  }
+}

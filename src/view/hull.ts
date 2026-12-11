@@ -176,6 +176,7 @@ export function buildHull(boat: BoatPreset, hm: HydroModel): THREE.Group {
 
   // Kiel & Ruder
   group.add(buildAppendages(boat, hm));
+  if (h.bowThruster) group.add(bowThruster(boat, hull));
   return group;
 }
 
@@ -232,6 +233,37 @@ function foil(root: { xle: number; xte: number; y: number }, tip: { xle: number;
   return m;
 }
 
+/** Tunnelöffnungen des Bugstrahlruders – auf die Rumpfhaut gesetzt (Strahlen gegen den erzeugten Rumpf). Der Tunnel
+ *  sitzt so weit vorn wie möglich, aber dort, wo der Rumpf tief genug ist, dass er ganz im Rumpf liegt (Öffnung in halber
+ *  Rumpftiefe) – sonst hinge die Öffnung im Überhang unter dem Rumpf. */
+function bowThruster(boat: BoatPreset, hull: THREE.Mesh): THREE.Group {
+  const g = new THREE.Group();
+  const h = boat.hull;
+  hull.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const r = 0.11;
+  const hit = (o: THREE.Vector3, d: THREE.Vector3) => { ray.set(o, d); return ray.intersectObject(hull, false)[0]; };
+  for (let frac = 0.12; frac <= 0.3; frac += 0.01) {
+    const x = h.loa / 2 - frac * h.loa;
+    const kiel = hit(new THREE.Vector3(x, -10, 0), new THREE.Vector3(0, 1, 0));
+    if (!kiel || kiel.point.y > -(3 * r + 0.06)) continue;
+    const y = kiel.point.y / 2;
+    const mat = new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const sd of [-1, 1]) {
+      const s = hit(new THREE.Vector3(x, y, sd * h.beam), new THREE.Vector3(0, 0, -sd));
+      if (!s || !s.face) continue;
+      const n = s.face.normal.clone();
+      if (n.z * sd < 0) n.negate();
+      const o = new THREE.Mesh(new THREE.CircleGeometry(r, 18), mat);
+      o.position.copy(s.point).addScaledVector(n, 0.004);
+      o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      g.add(o);
+    }
+    break;
+  }
+  return g;
+}
+
 function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
   const g = new THREE.Group();
   const h = boat.hull;
@@ -240,16 +272,6 @@ function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
   const T = h.draft;
   const tc = hm.tc;
   const rootY = -tc * 0.8;
-  if (h.bowThruster) {
-    // Tunnelöffnungen des Bugstrahlruders knapp unter der Wasserlinie
-    const tx = h.loa / 2 - 0.12 * h.loa;
-    for (const sd of [-1, 1]) {
-      const o = new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.9, side: THREE.DoubleSide }));
-      o.position.set(tx, -0.22, sd * Math.max(0.12, h.bwl * 0.18));
-      o.rotation.y = sd > 0 ? 0 : Math.PI;
-      g.add(o);
-    }
-  }
   switch (h.keel) {
     case 'flach': {
       // durchgehender flacher Kiel, Propeller dahinter, Spatenruder im Strahl
