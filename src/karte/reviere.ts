@@ -144,6 +144,12 @@ export const REVIERE: RevierDef[] = [
       title: 'Kanalinseln und Golf von St-Malo',
       subtitle: 'Alderney · Guernsey · Sark · Jersey · Cotentin · St-Malo – Übungskarte Kartentisch',
       grid: 5, roseCount: 2, markScale: 0.6,
+      // Pläne der Engstellen; das Tiefenraster (100 m) bleibt dasselbe wie in der Karte
+      plans: [
+        { id: 'A', title: 'Alderney Race und The Swinge', bbox: [49.62, -2.36, 49.78, -1.88], scale: 75000 },
+        { id: 'B', title: 'Little Russel – St Peter Port', bbox: [49.40, -2.60, 49.53, -2.37], scale: 50000 },
+        { id: 'C', title: 'St Helier – Südküste Jersey', bbox: [49.13, -2.28, 49.22, -1.99], scale: 50000 },
+      ],
       datum: 'Tiefen in Metern unter Seekartennull (SKN ≈ LAT, PBMA), trockenfallende Höhen über SKN unterstrichen',
       // Lage frei gewählt an den Engstellen mit starkem Strom; Werte aus dem Modell
       rauten: [
