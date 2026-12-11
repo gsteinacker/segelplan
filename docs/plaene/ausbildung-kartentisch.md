@@ -1,0 +1,299 @@
+# Plan: Ausbildung am Kartentisch – Prüfungsbezug, Navigation, KVR, Wetter
+
+- Stand: 2026-12-11
+- Geltungsbereich: nur Kartentisch (Hafenkino und Segelplan später)
+- Status: Plan, abgestimmt; Umsetzung in Stufen, jede Stufe einzeln auslieferbar
+
+## Ziel
+
+Der Kartentisch soll den Navigationsstoff der üblichen Scheine abdecken und zeigen, wofür eine Aufgabe übt:
+SBF See, SKS, SSS sowie RYA Day Skipper und Coastal Skipper/Yachtmaster. Neben Einzelaufgaben bleibt das
+Besondere des Kartentischs erhalten: planen und dann fahren (Törn, Szenario) mit Rundumblick bei Tag, Nacht
+und Nebel.
+
+## Entscheidungen (geklärt am 2026-12-11)
+
+| Frage | Entscheidung |
+|---|---|
+| Prüfungsbezug | Kürzel an jeder Aufgabe und Filter nach Schein in der Aufgabenliste |
+| Gezeitenverfahren | Zwölferregel bleibt; dazu Tidenkurve (Admiralty-Art) und Interpolation Spring/Nipp |
+| KVR | nur Erkennungs- und Entscheidungsaufgaben, kein laufender Verkehr in Törn und Szenario |
+| Wetter | voller Umfang: Wissensaufgaben, Seewetterbericht, Bodendruckkarten, Wetter im Rundumblick, Wetter in der Planung |
+| Fortgeschritten | Radarplot, Tidal Diamonds und Versegelungspeilung mit Strom kommen in den Plan |
+| Pilotage | planen in der Karte und danach fahren, als neue Art von Szenario |
+| Reihenfolge | Prüfungskürzel → Navigation, Gezeiten, Pilotage, Passage Plan → KVR → Wetter |
+| Bezugsorte | Helgoland, Cuxhaven, Büsum, Norderney (wie im SKS-Begleitheft) |
+| Wetter im Fahrkern | zuerst nur vor der Abfahrt; veränderliches Wetter unterwegs später |
+| Fachbegriffe | deutsch, englisch in Klammern |
+
+## Grundlage: Prüfungsstoff
+
+Geprüft am 2026-12-11 an den Originalen, soweit frei verfügbar (ELWIS-Kataloge und -Musteraufgaben,
+Durchführungsrichtlinien, DWD). Die RYA-Syllabi (Logbuch G158) sind nicht frei verfügbar; dort stützen wir uns
+auf Wiedergaben von RYA-Schulen. **(?)** = nicht belegt.
+
+| Schein | Navigation (belegt) | Karte, Hilfsmittel |
+|---|---|---|
+| SBF See | Navigationsaufgabe: 9 aus 15 Fragetypen (Aufgaben 286–300, Katalog seit 1.8.2023): rwK bestimmen und eintragen, MgK, Peilungen, Position entnehmen/eintragen, Distanz, Koppelort, Besteckversetzung, Zeit und Fahrt, Schifffahrtszeichen beschreiben (Farbe, Kennung, Toppzeichen, Nenntragweite, Feuerhöhe), Karteneintragung deuten. Typisch: Kreuzpeilung, Peilung und Abstand, GPS-Position prüfen, VTG rechtwinklig queren. **Kein Strom, keine Gezeitenrechnung** („kein Versatz durch Strom und Wind“, Fahrt über Grund); Stromraute und Gezeitentafel nur als Begriff | Übungskarte D 49 (INT 1463, Jade/Weser/Elbe), 8 feste Ausschnitte |
+| SKS | Kartenaufgabe 90 min, 30 Punkte (ab 20 bestanden). Beschickungskette MgK → Abl → mwK → Mw → rwK → BW → KdW → BS → KüG nach DIN 13312; Stromdreieck (1 cm = 1 kn); Strom aus der **Gezeitenstromtabelle der Karte (Stromraute)** und aus dem Gezeitenstromatlas, bezogen auf HW Helgoland, Spring/Nipp; HW/NW am Bezugsort (Cuxhaven, Helgoland, Norderney, Büsum) und am Anschlussort mit Formblatt Gezeiten; Falldauer, Tidenstieg/-fall, Alter der Gezeit; Leuchtfeuer nach Karte und Leuchtfeuerverzeichnis, Leitsektor, Kimmabstand aus Tabelle; Ablenkung prüfen; Radar-Seitenpeilung (Head-up) → rwP, Racon; Kartenzeichen, Trockenfallen, VTG queren. Richtlinie: „Gebrauch der Gezeitentafeln **(ohne Berechnung der Höhe der Gezeit)**“ | Übungskarte 49 (INT 1463), Karte 1, Begleitheft (Ausgabe 2013: Gezeitentafeln, Gezeitenunterschiede, Stromatlas, Leuchtfeuer mit Tragweitentabelle, Steuertafel, Formblatt Gezeiten – Inhaltsverzeichnis ?), Taschenrechner |
+| SSS | Navigation 120 min: Stromnavigation, Kompasskontrolle, Gezeitentafeln und Gezeitenstromatlanten, **Lotungsbeschickung, Passieren einer Barre, Trockenfallen**, GPS/Radar/AIS; Gezeiten nach **Admiralty Tide Tables** (Formular, Tidenkurven im Begleitheft). KVR mit **Radarplotten** | Üb INT 2656 (Ärmelkanal), INT 1, Begleitheft SSS; vorher Ü 36 (seit wann ?) |
+| RYA Day Skipper | Chartwork (DR, EP mit Abdrift, Sichtpeilungen, GNSS, Course to Steer); Höhe im Standardhafen nach Admiralty-Methode, Nebenhäfen nur zum Kennenlernen; **Tidal Diamonds und Tidal Stream Atlas**; Pilotage (Deckpeilungen, Leitlinien, **Clearing Lines**, IALA, Pilotage-Pläne, Hafenansteuerung); Passage Planning für kurze Küstenfahrten mit Wetter und Wegpunkten mit Sichtkontrolle; IRPCS 5, 7–10, 12–19; Shipping Forecast, Beaufort, Hoch/Tief/Fronten | RYA-Ausbildungskarten |
+| RYA Coastal Skipper / Yachtmaster Offshore | Standard- und Nebenhäfen vollständig, Kurs zu steuern über mehrere Stunden, Races; Pilotage mit Lotungen und Hafensignalen; Passage Planning mit Strategie und Wetter; Luftmassen, Fronten, Wetterfax/Satellitenbilder, Seenebel; IRPCS vollständig (ohne Anhang 1, 3) | dito |
+
+Folgerungen für den Kartentisch:
+
+- Die Karte D 49 von SBF und SKS liegt in unserem Revier „Deutsche Bucht“. Dort sind Aufgaben nah an der
+  deutschen Prüfung, ohne die amtliche Karte nachzubauen.
+- **Stromrauten gehören auf die Karte der Deutschen Bucht** – sie sind SKS-Stoff auf D 49, nicht nur RYA.
+- Die **Höhe der Gezeit** (Zwölferregel, Tidenkurve, Lotung, Barre) ist **SSS- und RYA-Stoff, nicht SKS**.
+- Der SKS rechnet HW/NW an mehreren **Bezugsorten** (Cuxhaven, Helgoland, Norderney, Büsum); unser Modell kennt
+  nur Helgoland als Bezugsort.
+- Stoff von SBF und SKS, der noch fehlt: Besteckversetzung, GPS-Position prüfen, Peilung und Abstand,
+  Schifffahrtszeichen vollständig beschreiben, Leitsektor, Kimmabstand aus Tabelle, Radar-Seitenpeilung,
+  Alter der Gezeit, Falldauer/Tidenstieg.
+
+Quellen:
+[SBF-Katalog](https://www.elwis.de/DE/Sportschifffahrt/Sportbootfuehrerscheine/Fragenkatalog-See/Fragenkatalog-See-August-2023.pdf?__blob=publicationFile&v=11),
+[SKS-Musteraufgaben](https://www.elwis.de/DE/Sportschifffahrt/Sportbootfuehrerscheine/Navigationsaufgaben-SKS.pdf?__blob=publicationFile&v=3),
+[SKS-Katalog](https://www.elwis.de/DE/Sportschifffahrt/Sportbootfuehrerscheine/Fragenkatalog-SKS/Fragenkatalog-SKS.pdf?__blob=publicationFile&v=2),
+[SKS-Richtlinien (Spiegel, Stand 2011)](https://www.ralfuka.de/images/pics/downloads/POSKS.pdf),
+[SSS/SHS-Richtlinien](https://www.elwis.de/DE/Sportschifffahrt/Sportbootfuehrerscheine/SportSeeSchiffV/Richtlinien-SSS-SHS.pdf?__blob=publicationFile&v=2),
+[PA Bremen SSS](https://www.pa-bremen.de/scheine/see/sportseeschifferschein.html),
+[RYA Day Skipper Syllabus (Schule)](https://www.staffordcoastalcruising.org/wp-content/uploads/2024/12/Day-Skipper-Theory-Syllabus-Click-to-Download.pdf),
+[RYA Coastal/Yachtmaster Syllabus (Schule)](https://www.endeavour-sailing.co.uk/training_information/rya-coastal-skipper-and-yachtmaster-offshore-theory-syllabus/),
+[DWD Seewetterbericht](https://www.wettergefahren.de/wetter/seewetter/bericht_nord_ostsee.html).
+
+## Stufe 0 – Prüfungskürzel und Filter
+
+**Ziel:** Jede Aufgabe zeigt, für welche Scheine sie übt; die Liste lässt sich nach Schein filtern.
+
+- `Lesson` (in `src/karte/lessons.ts`) bekommt `scheine: Schein[]` mit
+  `type Schein = 'sbf' | 'sks' | 'sss' | 'rya-ds' | 'rya-cs'`. Kürzel in der Oberfläche: SBF, SKS, SSS, RYA DS,
+  RYA CS/YM; Titel als Tooltip.
+- Filter als Auswahl über der Aufgabenliste („alle“, je Schein); gemerkt in `localStorage` (`karte.schein`),
+  in der Datenschutzerklärung der Webseite nachtragen.
+- Zuordnung der bestehenden Aufgaben nach den Originalen:
+
+| Aufgabe | SBF | SKS | SSS | RYA DS | RYA CS/YM |
+|---|---|---|---|---|---|
+| kurs, mw, abl, kompass, karte | ✓ | ✓ | ✓ | ✓ | ✓ |
+| wind, alles | | ✓ | ✓ | ✓ | ✓ |
+| strom, vorhalten, stromweg, stromalles | | ✓ | ✓ | ✓ | ✓ |
+| peilung, kreuz | ✓ | ✓ | ✓ | ✓ | ✓ |
+| dreier | | ✓ | ✓ | ✓ | ✓ |
+| koppeln | ✓ | ✓ | ✓ | ✓ | ✓ |
+| gegisst, stromermitteln | | ✓ | ✓ | ✓ | ✓ |
+| versegelung | | ✓ | ✓ | | ✓ |
+| deckpeilung (Ablenkung prüfen) | | ✓ | ✓ | ✓ (Transit) | ✓ |
+| flach | | ✓ | | ✓ | |
+| gz-zeit | | ✓ | ✓ (ATT) | ✓ | ✓ |
+| gz-hoehe, gz-barre | | | ✓ | ✓ | ✓ |
+| gz-strom | | ✓ | ✓ | ✓ | ✓ |
+
+- Törn und Szenario bekommen kein Kürzel; die Hilfe erklärt, wofür sie sind (Fahrtplanung, Pilotage).
+- Tests: Selbsttest prüft, dass jede Aufgabe mindestens ein Kürzel hat; Browser-Test filtert einmal.
+- Zählung: Filterwechsel als Ereignis `kartentisch/schein/<id>` (ADR 0013 nachtragen).
+
+## Stufe 1 – Navigation, Gezeiten, Pilotage, Passage Plan
+
+### 1a Gezeiten (Einzelaufgaben)
+
+| Aufgabe | Inhalt | Scheine | Daten/Modell |
+|---|---|---|---|
+| `gz-fenster` Zeitfenster über die Barre | früheste Zeit mit steigendem, späteste mit fallendem Wasser | SSS, RYA DS | vorhanden (`twelfthsTime`), fallender Ast ergänzen |
+| `gz-lot` Lotung beschicken | Echolot zeigt x m zur Uhrzeit t: Höhe der Gezeit abziehen → Kartentiefe; passt sie zum gegissten Ort, welche Tiefenlinie? | SSS, RYA DS | vorhanden; Ort mit Tiefenlinie aus der Karte wählen |
+| `gz-kurve` Höhe mit der Tidenkurve | Höhe über die Tidenkurve des Bezugsorts statt Zwölferregel, Spring/Nipp-Kurve interpolieren | SSS, RYA DS/CS | **neu:** Buch „Tidenkurve Helgoland“ (Spring- und Nippkurve, Faktor aus dem Tidenhub) |
+| `gz-anschluss` Anschlussort mit Spring/Nipp | Zeit- und Höhenunterschiede zwischen Spring- und Nippwerten interpolieren | SSS, RYA CS | Tabelle der Gezeitenunterschiede um Spring/Nipp-Spalten erweitern (Modell) |
+| `gz-springnipp` Alter der Gezeit | Spring-, Mitt- oder Nippzeit aus Gezeitentafel und Mondphase; Falldauer, Tidenstieg und -fall; Vergleich mit mittlerem Springhochwasser (wie im SKS-Formblatt) | SKS, RYA DS | Mondphase im Gezeitenkalender ergänzen |
+| `gz-stauwasser` Windstau | Vorhersage „+0,8 m“: Höhe und Zeitfenster korrigieren | SSS | `windSetup` vorhanden |
+| `gz-anker` Trockenfallen und Ankern | wann sitzt man auf, wann schwimmt man auf; Kettenlänge bei HW | SSS, RYA DS | vorhanden |
+| `gz-bezugsort` HW/NW an weiteren Bezugsorten | Gezeitenkalender für Cuxhaven, Büsum, Norderney neben Helgoland; Anschlussort wahlweise von dort | SKS | Bezugsorte im Gezeitenmodell ergänzen (Modell) |
+| `gz-durchfahrt` Durchfahrtshöhe | Masthöhe unter Brücke oder Leitung, Höhe über einem höheren Bezug (MHWS/HAT) | RYA CS/YM | abstrakt (keine Brücke im Revier) oder Leitung aus OSM, falls vorhanden |
+
+Tidenkurve: eigenes Modell aus dem vorhandenen Gezeitenmodell abgeleitet (Kurve für Spring und Nipp, in
+Stunden zu HW), als „Modell“ gekennzeichnet; keine amtlichen Daten. Verfahren und Grenzen in ADR (siehe unten).
+
+### 1b Strom und Ort (fortgeschritten)
+
+| Aufgabe | Inhalt | Scheine |
+|---|---|---|
+| `strom-stunden` Kurs gegen Strom über mehrere Stunden | Stromvektoren je Stunde aus dem Atlas addieren, ein Kurs für die ganze Strecke | SSS, RYA CS |
+| `gegisst-gezeiten` Gegisster Ort mit Gezeitenstrom | 2–3 Stunden koppeln, Strom je Stunde aus Atlas oder Stromraute | SKS, RYA DS |
+| `versegelung-strom` Versegelungspeilung mit Strom (Running Fix) | Standlinie mit KüG und FüG versetzen statt mit KdW | SKS (?), SSS, RYA CS |
+| `stromraute` Strom aus der Stromraute (Tidal Diamond) | magentafarbene Raute mit Buchstabe in der Karte, Gezeitenstromtabelle je Stunde zu HW Helgoland, Spring/Nipp | SKS, SSS, RYA DS/CS |
+| `radar-peilung` Radar-Seitenpeilung | Peilung im Radarbild (Head-up) in rwP umrechnen, Racon erkennen, Standort | SKS |
+| `radarplot` Radarplot | zwei Peilungen und Abstände eines Ziels: relativer Kurs, CPA, TCPA, Kurs und Fahrt des Gegners | SSS, RYA CS/YM |
+
+- **Stromrauten:** magentafarbene Rauten mit Buchstaben (wie auf D 49; Nummer in INT 1 noch prüfen) an 6–10
+  Punkten der Deutschen Bucht, Werte aus dem Stromfeld des Modells; Gezeitenstromtabelle als Feld am Kartenrand
+  wie auf D 49. Neue Kartenzeichen im Renderer `chart.ts`.
+- **Radarplot:** eigenes Werkzeug „Radarschirm“ mit Peilscheibe und Ringen im Navischapp; Aufgabe gibt Ziel-
+  Peilungen und -Abstände, gezeichnet wird auf der Plotscheibe. Gehört inhaltlich auch zu KVR (Regel 7, 19).
+
+### 1c Lücken im Stoff von SBF und SKS
+
+| Aufgabe | Inhalt | Scheine |
+|---|---|---|
+| `besteck` Besteckversetzung | Koppelort gegen beobachteten Ort: Richtung und Betrag der Versetzung | SBF, SKS |
+| `gps` GPS-Position prüfen | Position aus dem GPS eintragen und mit Peilung oder Tiefe abgleichen | SBF, SKS, RYA DS |
+| `peil-abstand` Peilung und Abstand | Ort aus einer Peilung und dem Radar- oder Kimmabstand | SBF, SKS |
+| `zeichen` Schifffahrtszeichen beschreiben | Tonne oder Feuer: Farbe, Form, Toppzeichen, Kennung, Nenntragweite, Feuerhöhe, Bedeutung – aus Karte und Leuchtfeuerverzeichnis | SBF, SKS, RYA DS |
+| `kimm` Kimmabstand und Tragweite | Feuer aus der Kimm tauchen sehen: Abstand aus Tabelle im Leuchtfeuerverzeichnis (Feuer- und Augeshöhe) | SKS, RYA DS |
+| `leitsektor` Im Leitsektor fahren | Kurs im weißen Sektor eines Leitfeuers, Farbe zeigt die Seite | SKS, RYA DS |
+| `vtg-queren` VTG queren | rechtwinklig zur Verkehrsrichtung: Steuerkurs so, dass der rwK senkrecht steht (Regel 10) | SBF, SKS, SSS, RYA |
+
+- Leuchtfeuerverzeichnis bekommt die **Tragweitentabelle** (Kimmabstand aus Feuer- und Augeshöhe), als Modell
+  nach der bekannten Formel 2,075 · (√h + √a) sm, gekennzeichnet.
+
+### 1d Pilotage (neue Szenario-Art)
+
+Nach RYA Day Skipper: vorher einen Pilotage-Plan machen, dann ohne Kartenarbeit am Ruder nach Sicht fahren.
+
+1. **Planen in der Karte** (Zeichenwerkzeuge vorhanden, neue Linientypen):
+   - **Leitlinie / Deckpeilung (Transit, Leading Line):** zwei Objekte in Linie, Peilung notieren
+   - **Gefahrenpeilung (Clearing Line):** „nicht mehr als 045° auf Feuer X“, Seite der Gefahr markieren
+   - **Rückpeilung (Back Bearing)** beim Auslaufen
+   - **Abbiegemarken:** Tonne oder Deckpeilung, an der der Kurs wechselt
+   - **Tiefenlinie folgen** mit dem Echolot
+   - Ergebnis: ein Pilotage-Plan als Liste (Strecke, Leitmarke, Peilung, Gefahrenpeilung, Abbiegemarke),
+     wie die Skizze, die die RYA verlangt
+2. **Prüfen vor der Fahrt** (Übungsmodus): Linien frei von Gefahren? Leitmarken im Rundumblick sichtbar
+   (Höhe, Abstand, nachts befeuert)? Gefahrenpeilung auf der richtigen Seite?
+3. **Fahren:** Steuern nach Sicht im Rundumblick, Peilkompass und Echolot; Strom versetzt. Der Steuermann
+   meldet nichts von selbst – du sagst „Kurs auf …“, „Abbiegen an …“.
+4. **Nachbesprechung:** wahrer Track neben dem Plan, Verletzungen der Gefahrenpeilungen, Grundberührungen,
+   wie lange außerhalb der Leitlinie.
+
+Reviere: Svendborgsund und Rudkøbing Løb (Pläne A und C, Dänische Südsee), Zufahrt Norderney/Dovetief
+(Ostfriesisches Watt, mit Gezeiten). Bausteine aus Szenario und „auf Sicht“ (ADR 0008, 0010) wiederverwenden.
+
+### 1e Passage Plan
+
+Erweiterung des Szenarios um ein Planungsformular, wie es die RYA verlangt und die SKS-Fahrtplanung übt:
+
+- Wegpunkte, Kurse, Distanzen, ETA (vorhanden)
+- **Gezeitentor (Tidal Gate):** Engstelle, an der der Strom mitlaufen soll oder das Wasser reichen muss →
+  Ablegezeit; vorhandene Gezeitenaufgaben dienen als Schritte
+- **Fluchthäfen** mit Zufahrtsbedingungen (Tiefe, Tide, Wind)
+- **Wetterfenster** aus dem Seewetterbericht (Stufe 3), Wind gegen Strom
+- **Feuer der Nacht:** welche Feuer werden wann sichtbar (Leuchtfeuerverzeichnis, Tragweite)
+- Prüfung im Übungsmodus wie bisher, Nachbesprechung vergleicht Plan und Fahrt
+
+## Stufe 2 – KVR im Rundumblick (Erkennen und Entscheiden)
+
+Kein laufender Verkehr: Jede Aufgabe stellt eine Lage fest und fragt nach Erkennen oder Entscheidung. Der
+Rundumblick zeigt das andere Fahrzeug in Peilung und Abstand – bei Tag Rumpf, Aufbauten, Segel und
+Signalkörper, bei Nacht nur die Lichter (mit richtigen Sektoren je nach Aspekt), im Nebel nur Schallsignale.
+
+### Inhalte
+
+| Bereich | Regeln | Scheine |
+|---|---|---|
+| Lichter von Fahrzeugen nach Typ, Länge und Aspekt | 20–31 | alle |
+| Signalkörper am Tag (Ball, Kegel, Zylinder, Rhombus, Ball–Rhombus–Ball) | 20–31 | alle |
+| Schallsignale: Manöver, Warnung, Überholen, verminderte Sicht | 32–37 | alle |
+| Ausweichregeln: Segler untereinander, Überholen, Entgegenkommen, Kreuzen, Rangfolge | 12–18 | alle |
+| Kollisionsgefahr: stehende Peilung bei abnehmendem Abstand | 7 | alle, Plot SSS/RYA CS |
+| Verkehrstrennungsgebiete, enges Fahrwasser | 9, 10 | SKS, SSS, RYA |
+| verminderte Sicht | 19 | SKS, SSS, RYA |
+| SeeSchStrO (Fahrwasser, Vorfahrt der Berufsschifffahrt, Sonderzeichen, Sichtzeichen an Land) | SKS: §§ 1–35, 37, 41–53; SSS: §§ 1–35, 37; SBF: ohne Paragrafenliste | SBF, SKS, SSS |
+| Radarplotten | 7, 19 | SSS (laut Richtlinie), RYA CS/YM; im SKS ausdrücklich nicht |
+
+### Aufgabentypen
+
+| Aufgabe | Ablauf | Antwort |
+|---|---|---|
+| `kvr-licht` Was ist das? (Nacht) | ein Fahrzeug in Peilung, Lichter blinken nicht, Nachtsicht wie heute | Typ (Auswahl), Aspekt (wir sehen es von Bb/Stb/vorn/achtern), ungefähre Länge (< / > 50 m) |
+| `kvr-tag` Was ist das? (Tag) | Silhouette mit Signalkörpern, ggf. Flaggen | Typ, Zustand (manövrierbehindert, vor Anker, festgekommen …) |
+| `kvr-schall` Was höre ich? (Nebel) | Ton in Folge, Peilung nur grob | Typ und Zustand |
+| `kvr-wer` Wer weicht aus? | eigenes Boot und Fahrzeug mit Kurs, Wind; Rundumblick und Kartenskizze | Ausweichpflichtig/Kurshalter, Regel, richtiges Manöver (Auswahl) |
+| `kvr-peilung` Kollisionsgefahr? | zwei bis drei Peilungen im Abstand von Minuten selbst nehmen (Peilkompass im Rundumblick) | steht die Peilung? Gefahr ja/nein, Maßnahme |
+| `kvr-vtg` Verkehrstrennungsgebiet | Lage an einem VTG der Deutschen Bucht | Kurs zur Querung (rechtwinklig über Grund bzw. Steuerkurs), wo nicht fahren |
+
+### Umsetzung
+
+- **Fahrzeugkatalog** `src/karte/kvr/fahrzeuge.ts` (ohne DOM): Typ, Länge, Lichter (Farbe, Höhe, Sektor,
+  Rundum), Signalkörper, Schallsignale, Silhouette als Vektor – mit Herkunft (KVR-Regel) im Kommentar.
+- **Darstellung** im Rundumblick: neue Objektart „Fahrzeug“ in `panorama.ts`, sichtbar nach Aspekt;
+  Lichter mit Tragweite nach Regel 22, Kimmabstand wie bei Feuern. Tag: einfache Silhouette, keine 3D-Modelle.
+- **Ton** für Schallsignale (Web Audio, wie `hafen/sound.ts`, aber im Kartentisch neu).
+- **Buch „KVR“** im Bücherschapp: Lichter, Signalkörper und Schallsignale zum Nachschlagen; von dort wie bei
+  Karte 1 aus der Aufgabe aufschlagbar.
+- **Begriffe** deutsch nach KVR, englischer Begriff in Klammern, wo die RYA ihn anders nennt.
+- Tests: Selbsttest für Sichtbarkeit der Lichter je Aspekt (Sektorgrenzen, Regel 21); Browser-Test pro
+  Aufgabentyp einmal mit fester Zufallszahl.
+
+## Stufe 3 – Wetterkunde
+
+### Inhalte
+
+- Seewetterbericht des DWD: Hinweise auf Starkwind/Sturm, Wetterlage, Vorhersagen (je Gebiet Wind,
+  Sicht/Wetter, Seegang), Aussichten, Stationsmeldungen; Gebiete Südwestliche Nordsee, Deutsche Bucht, Fischer,
+  Skagerrak, Kattegat, Belte und Sund, Westliche, Südliche und Südöstliche Ostsee (weitere Gebiete ?);
+  Starkwind 6–7 Bft, Sturm ab 8 Bft; kennzeichnende Wellenhöhe, Einzelwellen bis 1,5-fach; „diesig“ u. Ä.
+- Shipping Forecast (RYA) zum Vergleich: Aufbau und Begriffe
+- SSS zusätzlich: Wetterfax und Wetterkarten auswerten, regionale Winde
+- Druckgebilde, Isobaren, Buys-Ballot, Windstärke aus dem Isobarenabstand, Winddrehung beim Frontdurchgang
+- Fronten und Wolkenfolge, Barometertendenz
+- Nebelarten (Strahlung, Advektion/Seenebel), Gewitter und Böenwalze, Land- und Seewind
+- Beaufort und Seegang, Wind gegen Strom
+
+### Aufgabentypen
+
+| Aufgabe | Ablauf | Scheine |
+|---|---|---|
+| `wx-bericht` Seewetterbericht lesen | erzeugter Bericht im DWD-Stil, eigenes Gebiet heraussuchen | SKS, SSS, RYA DS |
+| `wx-karte` Bodendruckkarte | Karte mit Isobaren und Fronten: Wind am Ort (Richtung, Stärke), was kommt in 12 h? | SSS, RYA CS/YM, SKS (Grundzüge) |
+| `wx-himmel` Was zieht auf? | Himmel im Rundumblick (Wolkenfolge), Barometerverlauf im Logbuch | SKS, SSS, RYA |
+| `wx-bft` Wie viel Wind? | Seegangsbild im Rundumblick (Schaumkronen, Gischt) | alle |
+| `wx-nebel` Kommt Nebel? | Wassertemperatur, Taupunkt, Wind, Uhrzeit | SKS, SSS, RYA |
+| `wx-auslaufen` Auslaufen? | Bericht und Karte vor dem Szenario: auslaufen, warten, anderer Hafen – Begründung | Passage Plan |
+
+### Umsetzung
+
+- **Wettermodell** `src/physics/wetter.ts` (ohne DOM): einfache Lagen (Tief zieht durch, Hochlage, Gewitter,
+  Seenebel), daraus Wind, Druck, Sicht, Wolken je Ort und Stunde – deutlich als „Modell“ gekennzeichnet.
+- **Seewetterbericht** als erzeugter Text im DWD-Stil, Bücherschapp oder eigene Funkdurchsage im Törn.
+- **Bodendruckkarte** als SVG-Buch mit Isobaren und Frontsymbolen.
+- **Rundumblick:** Himmel mit Wolkengattungen (Ci, Cs, As, Ns, Cu, Cb) als einfache Schichten,
+  Seegang an der Kimm, Gischt; nachts nur Wetterleuchten bzw. keine Sterne bei Bedeckung.
+- **Törn und Szenario:** zuerst Wetter vor der Abfahrt (Bericht, Karte, Entscheidung auslaufen/warten).
+  Später: Wetter ändert sich unterwegs nach der Lage – größte Änderung am Fahrkern, eigener ADR.
+- **Begriffe** wie im Seewetterbericht des DWD.
+
+## Querschnitt
+
+- **Neue ADRs:** Prüfungskürzel und Zuordnung (Stufe 0, kurz); Tidenkurve und Tidal Diamonds als eigenes
+  Modell (Stufe 1); Pilotage-Szenario (Stufe 1); KVR-Darstellung im Rundumblick (Stufe 2); Wettermodell und
+  Wetter im Fahrkern (Stufe 3).
+- **Modell kennzeichnen:** Tidenkurve, Diamonds, Fahrzeuge, Wetter – überall Hinweis „Modell, nicht zur
+  Navigation“; Quellenangaben in der Hilfe.
+- **Hilfe** (`segelschule/hilfe/`): je Stufe Tasten und Bedienung nachtragen.
+- **Zählung** (ADR 0013): neue Aufgaben zählen über ihre Kennung automatisch; neue Arten (Filter, Pilotage)
+  nachtragen.
+- **Tests:** je Stufe Selbsttests für das Modell (Node) und mindestens ein Browser-Test pro neuem Ablauf.
+
+## Offene Punkte
+
+Geklärt durch die Prüfung der Originale:
+
+- ~~BSH-Verfahren im SKS?~~ Im SKS wird die Höhe der Gezeit nicht gerechnet; Höhenaufgaben sind SSS/RYA.
+- ~~Stromrauten auf deutscher Karte?~~ Ja, D 49 hat Stromrauten mit Gezeitenstromtabelle – sie kommen in die
+  Deutsche Bucht.
+- Weitere Bezugsorte: ja, Cuxhaven, Büsum und Norderney neben Helgoland (`gz-bezugsort`).
+- Wetter in Törn und Szenario: zuerst nur vor der Abfahrt (Bericht, Karte, Entscheidung); veränderliches
+  Wetter unterwegs später.
+- Englische Fachbegriffe: in Klammern, wo die RYA anders spricht; kein Schalter.
+- ~~Umfang SeeSchStrO?~~ SKS §§ 1–35, 37, 41–53; SSS §§ 1–35, 37.
+
+Noch offen:
+
+1. SKS-Begleitheft (Ausgabe 2013): vollständiges Inhaltsverzeichnis, um unsere Bücher daran auszurichten.
+2. SKS-Fragenkatalog auf ELWIS trägt „Stand 2006“, Richtlinien nur als Spiegel (2011) gesehen – neuere amtliche
+   Fassungen suchen.
+3. SSS: Verfahren der Höhenrechnung im Begleitheft (Admiralty-Tidenkurve vermutlich), Stromrauten oder Atlas,
+   seit wann INT 2656.
+4. RYA: Wortlaut des Syllabus (G158) nicht frei verfügbar – Zuordnung RYA DS/CS bleibt vorläufig.
+5. Nummer der Stromraute in INT 1 (H 46?) am BSH-Original prüfen.
+6. DWD: vollständige Liste der Seegebiete mit Gebietskarte.
+7. Datenschutzerklärung der Webseite: `localStorage`-Eintrag `karte.schein` nachtragen.
