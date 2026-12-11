@@ -42,6 +42,8 @@ export interface Gezeitengebiet {
   streams: StreamZone[];
   /** Windstau: Faktor (m je (m/s)²) und Windrichtung mit dem größten Stau */
   stau: { k: number; von: number };
+  /** Bezugsort der Stromangaben (Stromatlas, Rauten), falls nicht der Bezugsort der Tafel; dt: dessen HW nach HW Bezugsort (min) */
+  strom?: { id: string; name: string; dt: number };
   /** Bezugsorte mit eigenem Gezeitenkalender (erster = Bezugsort) */
   bezugsorte: string[];
   /** für Texte: „der Deutschen Bucht“, Herausgeber der amtlichen Tafeln, auflandiger/ablandiger Wind */
@@ -109,6 +111,8 @@ export interface TideStation {
   hub: number;
   /** nur Stützstelle des Modells auf See, nicht in den Tafeln */
   hidden?: boolean;
+  /** außerhalb des Reviers (nur Kalender, z. B. Dover): zählt nicht für die Tide im Revier */
+  fern?: boolean;
 }
 
 /** Anschlussorte Deutsche Bucht (Modell, gerundete Richtwerte – nicht die amtlichen Unterschiede) */
@@ -147,6 +151,7 @@ function localOf(st: TideStation): Local { return { dHW: st.dHW, dNW: st.dNW, hu
 export function localAt(lon: number, lat: number): Local {
   let w = 0; const acc = { dHW: 0, dNW: 0, dHWH: 0, dNWH: 0, hub: 0 };
   for (const st of STATIONS) {
+    if (st.fern) continue;
     const dx = (st.lon - lon) * Math.cos(lat * D2R) * 60, dy = (st.lat - lat) * 60, d2 = dx * dx + dy * dy;
     if (d2 < 0.25) return localOf(st);
     const k = 1 / d2, L = localOf(st);
@@ -224,11 +229,11 @@ const M2H = 12.42;
 const SPRING = () => (HELGOLAND.M2.a + HELGOLAND.S2.a) / HELGOLAND.M2.a;
 export const streamScale = (t: number) => springFactor(t) / SPRING();
 
-/** Strom am Ort bei `hwH` Stunden nach HW Helgoland, Stärke × scale (1 = mittlere Springzeit) */
+/** Strom am Ort bei `hwH` Stunden nach HW am Strombezugsort (STROM), Stärke × scale (1 = mittlere Springzeit) */
 export function streamField(lon: number, lat: number, hwH: number, scale: number): { set: number; rate: number } {
   const L = localAt(lon, lat);
   // Stunden seit dem örtlichen HW
-  const hrs = (((hwH - L.dHW / 60) % M2H) + M2H) % M2H;
+  const hrs = (((hwH + STROM.dt / 60 - L.dHW / 60) % M2H) + M2H) % M2H;
   let w = 0, vx = 0, vy = 0;
   for (const z of STREAMS) {
     const dx = (z.lon - lon) * Math.cos(lat * D2R) * 60, dy = (z.lat - lat) * 60, d2 = Math.max(1, dx * dx + dy * dy), k = 1 / (d2 * d2);
@@ -239,7 +244,7 @@ export function streamField(lon: number, lat: number, hwH: number, scale: number
   return { set: ((Math.atan2(vx, vy) / D2R) + 360) % 360, rate: Math.hypot(vx, vy) };
 }
 /** Strom (setzt nach set, rate kn) am Ort zur Zeit t (ms UTC) */
-export const streamAt = (lon: number, lat: number, t: number) => streamField(lon, lat, hoursSinceHwHelgoland(t), streamScale(t));
+export const streamAt = (lon: number, lat: number, t: number) => streamField(lon, lat, hoursSinceHwHelgoland(t) - STROM.dt / 60, streamScale(t));
 /** Nippzeit im Verhältnis zur Springzeit (Strom) */
 export let NEAP = 0;
 /** mittlerer Tidenhub am Bezugsort zur Spring- und Nippzeit im Modell (m) */
@@ -286,6 +291,8 @@ export const KANALINSELN: Gezeitengebiet = {
   },
   hub: 6.85, z0Steigung: 0.8,
   stations: [
+    // Dover: Bezugsort der britischen Stromatlanten (Tidal Stream Atlas); HW St Helier etwa 4 h 55 min vor HW Dover (Modell)
+    { id: 'dover', name: 'Dover', lat: 51.114, lon: 1.322, dHW: 295, dNW: 300, hub: 4.7, fern: true },
     { id: 'sthelier', name: 'St Helier (Jersey)', lat: 49.178, lon: -2.115, dHW: 0, dNW: 0, hub: 6.85 },
     { id: 'gorey', name: 'Gorey (Jersey)', lat: 49.199, lon: -2.017, dHW: 5, dNW: 10, hub: 7.1 },
     { id: 'stpeterport', name: 'St Peter Port (Guernsey)', lat: 49.457, lon: -2.530, dHW: -10, dNW: -10, hub: 5.8 },
@@ -327,7 +334,8 @@ export const KANALINSELN: Gezeitengebiet = {
   ],
   // kaum Windstau im Modell: Faustregel, Südwest drückt etwas Wasser in den Golf
   stau: { k: 0.001, von: 240 },
-  bezugsorte: ['sthelier', 'stpeterport', 'stmalo', 'cherbourg'],
+  bezugsorte: ['sthelier', 'stpeterport', 'stmalo', 'cherbourg', 'dover'],
+  strom: { id: 'dover', name: 'Dover', dt: 295 },
   im: 'der Kanalinseln', amt: 'UKHO bzw. SHOM', auflandig: 'Südwest bis West', ablandig: 'Nordost bis Ost',
 };
 export const GEZEITENGEBIETE = [DEUTSCHE_BUCHT, KANALINSELN];
@@ -336,10 +344,13 @@ export let STATIONS: TideStation[] = [];
 export let STREAMS: StreamZone[] = [];
 /** Bezugsort des aktiven Gebiets */
 export let BEZUG = DEUTSCHE_BUCHT.bezug;
+/** Bezugsort der Stromangaben (meist = BEZUG; Kanalinseln: Dover), dt in min nach HW BEZUG */
+export let STROM: { id: string; name: string; dt: number } = { ...DEUTSCHE_BUCHT.bezug, dt: 0 };
 /** Gezeitengebiet wählen (App beim Laden des Reviers, Import je Karte, Tests) */
 export function setzeGezeitengebiet(id: string) {
   G = GEZEITENGEBIETE.find((g) => g.id === id) ?? DEUTSCHE_BUCHT;
   HELGOLAND = G.tiden; HUB_HELGOLAND = G.hub; STATIONS = G.stations; STREAMS = G.streams; BEZUG = G.bezug;
+  STROM = G.strom ?? { ...G.bezug, dt: 0 };
   NEAP = (HELGOLAND.M2.a - HELGOLAND.S2.a) / (HELGOLAND.M2.a + HELGOLAND.S2.a);
   HUB_SPRING = Math.round(2 * (HELGOLAND.M2.a + HELGOLAND.S2.a) * 100) / 100;
   HUB_NEAP = Math.round(2 * (HELGOLAND.M2.a - HELGOLAND.S2.a) * 100) / 100;

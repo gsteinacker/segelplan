@@ -15,7 +15,7 @@ import { charKey, describe, KennungPlayer } from './kennung';
 import { siteNav } from '../ui/siteNav';
 import { differencesBook, streamAtlasBook, streamTableBook, tideCalendarBook, tideCurveBook, tideSchemaBook } from './gezeitenbuch';
 import { karte, revier, REVIERE, wechsleRevier } from './reviere';
-import { BEZUG } from '../physics/tide';
+import { BEZUG, STROM } from '../physics/tide';
 import { LINKS } from '../ui/links';
 import { ansteuerungBook } from './ansteuerungbuch';
 import { Radar, type RadarLage } from './radar';
@@ -324,7 +324,7 @@ const BOOKS: { id: string; title: string; sub: string; colour: string; root: () 
   ...(revier.gezeiten ? [
     { id: 'tiden', title: 'Gezeitenkalender', sub: `${BEZUG.name}`, colour: '#1f4f5a', root: lazy(tideCalendarBook) },
     { id: 'unterschiede', title: 'Gezeitenunterschiede', sub: 'Anschlussorte', colour: '#2f5a3a', root: lazy(differencesBook) },
-    { id: 'strom', title: 'Stromatlas', sub: `stündlich zu HW ${BEZUG.name}`, colour: '#3a3a6a', root: lazy(() => streamAtlasBook(data, (lon, lat) => depth.at(lon, lat) >= 1 && !chart.onLand(lon, lat))) },
+    { id: 'strom', title: 'Stromatlas', sub: `stündlich zu HW ${STROM.name}`, colour: '#3a3a6a', root: lazy(() => streamAtlasBook(data, (lon, lat) => depth.at(lon, lat) >= 1 && !chart.onLand(lon, lat))) },
     ...(META.rauten?.length ? [{ id: 'stromtabelle', title: 'Gezeitenstromtabelle', sub: 'Stromrauten der Karte', colour: '#6a2a4a', root: lazy(() => streamTableBook(META.rauten!)) }] : []),
     { id: 'tidenkurve', title: 'Tidenkurve', sub: `${BEZUG.name}, Spring und Nipp`, colour: '#2a4a6a', root: lazy(tideCurveBook) },
     { id: 'gezeiten', title: 'Gezeiten', sub: 'Spickzettel', colour: '#6a4a2a', root: lazy(tideSchemaBook) },

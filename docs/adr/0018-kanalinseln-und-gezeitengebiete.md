@@ -24,14 +24,15 @@ EMODnet ist für Felsplateaus wie die Minquiers zu grob.
   abgestimmt (Springhub um 9,6 m, Nipp um 4 m, Hochwasserintervall um 6 h 20 min), Anschlussorte mit gerundeten
   Unterschieden, Ströme als Faustwerte. Zeiten wie bisher in MEZ (wie die französischen Tafeln, UT + 1); die
   britische Ortszeit der Inseln ist im Kalender vermerkt.
+- **Stromangaben auf HW Dover** wie in den britischen Stromatlanten (Nachtrag): Das Gebiet nennt einen
+  Strombezugsort (`strom`, Dover = HW St Helier + 4 h 55 min im Modell); Stromatlas, Rauten und Stromaufgaben
+  beziehen sich darauf, Dover steht im Gezeitenkalender. Spring oder Nipp liest man weiter am Hub in St Helier.
 - **Aufgabengruppe „Ankunft planen (großer Tidenhub)“**, nur in diesem Revier: Gezeitentor Alderney Race,
   Schwelle (Sill), Stromversatz über eine mehrstündige Überfahrt, Ankern mit Tiefe bei NW.
 
 ## Alternativen
 
 - **Amtliche Tafeln oder Admiralty-Stromatlas abschreiben:** urheberrechtlich nicht zulässig (UKHO, SHOM).
-- **Bezugsort Dover** (wie die britischen Stromatlanten): realistischer für RYA, aber ein zweiter Bezug in einem
-  Revier hätte Kalender, Rauten und Aufgaben verdoppelt; zurückgestellt.
 - **SHOM MNT 20 m Golfe normand-breton:** feiner, deckt aber nur Minquiers bis Mont-Saint-Michel ab.
 
 ## Konsequenzen

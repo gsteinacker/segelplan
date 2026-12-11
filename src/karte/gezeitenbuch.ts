@@ -3,7 +3,7 @@
 import { el } from '../ui/controls';
 import { s, type ChartData } from './chart';
 import {
-  BEZUG, extremes, gezeitengebiet, heightAtStation, heightDiffs, helgoland, HUB_NEAP, HUB_SPRING, moonElongation, NEAP, springFactor, STATIONS, streamField, type Extreme,
+  BEZUG, STROM, extremes, gezeitengebiet, heightAtStation, heightDiffs, helgoland, HUB_NEAP, HUB_SPRING, moonElongation, NEAP, springFactor, STATIONS, streamField, type Extreme,
 } from '../physics/tide';
 import { rautenTabelle, stundeText, type Raute } from './stromrauten';
 
@@ -181,7 +181,7 @@ export function streamAtlasBook(data: ChartData, water: (lon: number, lat: numbe
   const grid: [number, number][] = [];
   for (let lat = S + gstep * k * 0.5; lat < N; lat += gstep * k) for (let lon = W + gstep * 0.5; lon < E; lon += gstep) if (water(lon, lat)) grid.push([lon, lat]);
   const body = el('div', {});
-  const sel = el('select', { class: 'sa-hour' }, ...Array.from({ length: 13 }, (_, i) => i - 6).map((h) => el('option', { value: String(h) }, h === 0 ? `HW ${BEZUG.name}` : `${Math.abs(h)} h ${h < 0 ? 'vor' : 'nach'} HW ${BEZUG.name}`)));
+  const sel = el('select', { class: 'sa-hour' }, ...Array.from({ length: 13 }, (_, i) => i - 6).map((h) => el('option', { value: String(h) }, h === 0 ? `HW ${STROM.name}` : `${Math.abs(h)} h ${h < 0 ? 'vor' : 'nach'} HW ${STROM.name}`)));
   sel.value = '0';
   const render = () => {
     const h = Number(sel.value);
@@ -205,7 +205,7 @@ export function streamAtlasBook(data: ChartData, water: (lon: number, lat: numbe
   return el('div', { class: 'book tide-book' },
     el('div', { class: 'book-head' },
       el('div', { class: 'book-title' }, 'Stromatlas'),
-      el('div', { class: 'book-sub' }, `${data.name} · Gezeitenströme stündlich, bezogen auf HW ${BEZUG.name}`)),
+      el('div', { class: 'book-sub' }, `${data.name} · Gezeitenströme stündlich, bezogen auf HW ${STROM.name}`)),
     el('div', { class: 'book-note' }, `Modell, nicht der amtliche Gezeitenstromatlas (${gezeitengebiet().amt}) – nicht zur Navigation. Pfeil: wohin der Strom setzt. Zahlen: Geschwindigkeit in kn bei Nipp- und Springzeit, z. B. „1,2–1,9“ = 1,2 kn Nipp, 1,9 kn Spring. Dazwischen nach dem Tidenhub des Tages einschätzen (Gezeitenkalender). Punkt: Stillwasser (Kentern).`),
     el('div', { class: 'tk-nav' }, prev, sel, next),
     body);
@@ -236,7 +236,7 @@ export function tideSchemaBook(): HTMLElement {
       li('Kartennull (SKN ≈ LAT) ist der niedrigste rein astronomische Wasserstand. Ablandiger Wind und hoher Luftdruck können das Wasser darunter drücken – Wasserstandsvorhersage beachten.')),
     el('h4', { class: 'sb-h' }, 'Strom'),
     el('ol', { class: 'sb-rules' },
-      li(`HW ${BEZUG.name} bestimmen, dann die Stunde davor bzw. danach im Stromatlas aufschlagen.`),
+      li(`HW ${STROM.name} bestimmen, dann die Stunde davor bzw. danach im Stromatlas aufschlagen.`),
       li(`Stärke zwischen Nipp und Spring nach dem Tidenhub des Tages schätzen: Spring etwa ${fmtH(HUB_SPRING)} m, Nipp etwa ${fmtH(HUB_NEAP)} m (${BEZUG.name}).`),
       li('In Seegats und Flussmündungen kentert der Strom erst nach HW bzw. NW – rechtzeitig vor dem Kentern dort sein, mit dem Strom laufen.')));
 }
@@ -246,15 +246,15 @@ export function streamTableBook(rauten: Raute[]): HTMLElement {
   const blocks = rauten.map((r) => el('div', { class: 'gt-block', id: `raute-${r.id}` },
     el('div', { class: 'gt-head' }, s('svg', { class: 'gt-raute', viewBox: '0 0 20 26', width: 20, height: 26 }, s('path', { d: 'M10 1L19 13L10 25L1 13Z', fill: 'none', stroke: '#b0167a', 'stroke-width': 1.4 }), s('text', { x: 10, y: 17.5, 'font-size': 12, 'font-weight': 700, 'text-anchor': 'middle', fill: '#b0167a' }, r.id)), el('span', { class: 'gt-name' }, `Raute ${r.id}`), el('small', {}, ` ${fmtLatLon(r.lat, r.lon)}`)),
     el('table', { class: 'lights gt-table' },
-      el('thead', {}, el('tr', {}, el('th', {}, `Std. zu HW ${BEZUG.name}`), el('th', {}, 'Richtung'), el('th', {}, 'Spring kn'), el('th', {}, 'Nipp kn'))),
+      el('thead', {}, el('tr', {}, el('th', {}, `Std. zu HW ${STROM.name}`), el('th', {}, 'Richtung'), el('th', {}, 'Spring kn'), el('th', {}, 'Nipp kn'))),
       el('tbody', {}, ...rautenTabelle(r).map((z) => el('tr', { class: z.h === 0 ? 'gt-hw' : '' },
         el('td', {}, stundeText(z.h)), el('td', { class: 'num' }, `${String(z.set).padStart(3, '0')}°`),
         el('td', { class: 'num' }, fmtH(z.spring)), el('td', { class: 'num' }, fmtH(z.nipp))))))));
   return el('div', { class: 'book tide-book' },
     el('div', { class: 'book-head' },
       el('div', { class: 'book-title' }, 'Gezeitenstromtabelle'),
-      el('div', { class: 'book-sub' }, `Gezeitenstromangaben der Karte (Stromrauten) · bezogen auf HW ${BEZUG.name}`)),
-    el('div', { class: 'book-note' }, `Modell mit gerundeten Werten aus dem Gezeitenstrom-Modell des Kartentischs – nicht zur Navigation. Richtung: wohin der Strom setzt. Stunde zu HW ${BEZUG.name} auf volle Stunden runden; Springzeit bei großem, Nippzeit bei kleinem Tidenhub, dazwischen schätzen.`),
+      el('div', { class: 'book-sub' }, `Gezeitenstromangaben der Karte (Stromrauten) · bezogen auf HW ${STROM.name}`)),
+    el('div', { class: 'book-note' }, `Modell mit gerundeten Werten aus dem Gezeitenstrom-Modell des Kartentischs – nicht zur Navigation. Richtung: wohin der Strom setzt. Stunde zu HW ${STROM.name} auf volle Stunden runden; Springzeit bei großem, Nippzeit bei kleinem Tidenhub, dazwischen schätzen.`),
     el('div', { class: 'gt-grid' }, ...blocks));
 }
 const fmtLatLon = (lat: number, lon: number) => {

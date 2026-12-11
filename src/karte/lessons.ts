@@ -6,7 +6,7 @@ import { spriteSvg } from './tools';
 import { flowAxis, whereIs } from './revier';
 import { karte, revier } from './reviere';
 import { anschlussBeispielText, bezugsName, BEZUGSORTE, kurvenFaktor, tidesOfDay, tidesOfDayAt } from './gezeitenbuch';
-import { BEZUG, gezeitengebiet, heightDiffs, HUB_NEAP, HUB_SPRING, NEAP, STATIONS, streamField } from '../physics/tide';
+import { BEZUG, STROM, gezeitengebiet, heightDiffs, HUB_NEAP, HUB_SPRING, NEAP, STATIONS, streamField } from '../physics/tide';
 import { el } from '../ui/controls';
 import { geoSicht } from './lights';
 import { beschreibe, markeBei, waehlbar } from './marken';
@@ -1260,23 +1260,23 @@ const GEZEITEN: Lesson[] = [
   {
     id: 'gz-strom', title: 'Gezeitenstrom aus dem Stromatlas', only: 'tide',
     intro: [
-      `Der Gezeitenstrom wechselt mit der Tide Richtung und Stärke. Der Stromatlas zeigt ihn für jede Stunde vor und nach Hochwasser ${BEZUG.name}.`,
-      `So geht es: Im Gezeitenkalender das HW ${BEZUG.name} suchen, das der gefragten Zeit am nächsten liegt (MEZ, im Sommer +1 h). Den Zeitunterschied auf volle Stunden runden und die Seite im Stromatlas aufschlagen. Am Ort die Pfeilrichtung abnehmen.`,
+      `Der Gezeitenstrom wechselt mit der Tide Richtung und Stärke. Der Stromatlas zeigt ihn für jede Stunde vor und nach Hochwasser ${STROM.name}.`,
+      `So geht es: Im Gezeitenkalender das HW ${STROM.name} suchen, das der gefragten Zeit am nächsten liegt (MEZ, im Sommer +1 h). Den Zeitunterschied auf volle Stunden runden und die Seite im Stromatlas aufschlagen. Am Ort die Pfeilrichtung abnehmen.`,
       `Die Stärke steht für Nipp- und Springzeit da. Wo der Tag dazwischen liegt, zeigt der Tidenhub in ${BEZUG.name}: um ${fmtM(r1(HUB_SPRING))} Springzeit, um ${fmtM(r1(HUB_NEAP))} Nippzeit. Dazwischen anteilig schätzen.`,
     ],
-    rule: `Stunde = Zeit − HW ${BEZUG.name} (gerundet);  Stärke zwischen Nipp und Spring nach dem Tidenhub`,
+    rule: `Stunde = Zeit − HW ${STROM.name} (gerundet);  Stärke zwischen Nipp und Spring nach dem Tidenhub`,
     rows: ['StR', 'StG'], dir: 'down', order: ['StR', 'StG'],
     make(c) {
       for (;;) {
         const { lon, lat, p: a } = c.water(4);
-        const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d), hws = ex.filter((e) => e.hw);
+        const day = seasonDay(), ex = tidesOfDayStrom(day.y, day.m, day.d), hws = ex.filter((e) => e.hw);
         if (!hws.length) continue;
         const hw = pick(hws), hz = mesz(day.y, day.m, day.d, hw.t);
         const hour = rint(-5, 5), t = hz + hour * 60 + rint(-20, 20);
         if (t < 6 * 60 || t > 21 * 60) continue;
-        const nws = ex.filter((e) => !e.hw), nw = nws.reduce((a, e) => (Math.abs(e.t - hw.t) < Math.abs(a.t - hw.t) ? e : a), nws[0]);
-        if (!nw) continue;
-        const hub = hw.h - nw.h, f = Math.max(0, Math.min(1, (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP)));
+        const hub = hubAm(hw.t);
+        if (!hub) continue;
+        const f = Math.max(0, Math.min(1, (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP)));
         const sp = streamField(lon, lat, hour, 1), rate = r1(sp.rate * (NEAP + f * (1 - NEAP)));
         if (sp.rate < 0.4) continue;
         const set = Math.round(sp.set);
@@ -1285,8 +1285,8 @@ const GEZEITEN: Lesson[] = [
           text: [`${day.txt}, ${fmtTime(t)} MESZ. Du stehst bei A (${fmtLat(lat)}, ${fmtLon(lon)}).`, 'Wohin setzt der Strom dort, und wie stark ist er? Gezeitenkalender und Stromatlas im Bücherschapp.'],
           given: {}, truth: { StR: set, StG: rate },
           custom: {
-            StR: { check: (v) => { const d = Math.abs(adiff(v, set)); return d <= 20 ? { state: 'ok' } : d >= 160 ? { state: 'wrong', msg: `Gegenrichtung – Flut statt Ebbe oder umgekehrt? HW ${BEZUG.name} und Stunde prüfen; der Pfeil zeigt, wohin der Strom setzt.` } : { state: 'wrong', msg: `${d}° daneben – Stunde vor/nach HW ${BEZUG.name} richtig bestimmt (MEZ → MESZ)?` }; },
-              explain: `HW ${BEZUG.name} ${fmtTime(hz - 60)} MEZ = ${fmtTime(hz)} MESZ; ${fmtTime(t)} ist ${hour === 0 ? 'HW' : `${Math.abs(hour)} h ${hour < 0 ? 'vor' : 'nach'} HW`} → Seite „${hour === 0 ? `HW ${BEZUG.name}` : `${Math.abs(hour)} h ${hour < 0 ? 'vor' : 'nach'} HW ${BEZUG.name}`}“, Pfeil ≈ ${fmtCourse(set)}` },
+            StR: { check: (v) => { const d = Math.abs(adiff(v, set)); return d <= 20 ? { state: 'ok' } : d >= 160 ? { state: 'wrong', msg: `Gegenrichtung – Flut statt Ebbe oder umgekehrt? HW ${STROM.name} und Stunde prüfen; der Pfeil zeigt, wohin der Strom setzt.` } : { state: 'wrong', msg: `${d}° daneben – Stunde vor/nach HW ${STROM.name} richtig bestimmt (MEZ → MESZ)?` }; },
+              explain: `HW ${STROM.name} ${fmtTime(hz - 60)} MEZ = ${fmtTime(hz)} MESZ; ${fmtTime(t)} ist ${hour === 0 ? 'HW' : `${Math.abs(hour)} h ${hour < 0 ? 'vor' : 'nach'} HW`} → Seite „${hour === 0 ? `HW ${STROM.name}` : `${Math.abs(hour)} h ${hour < 0 ? 'vor' : 'nach'} HW ${STROM.name}`}“, Pfeil ≈ ${fmtCourse(set)}` },
             StG: { check: (v) => near1(v, rate, 0.4) ? { state: 'ok' } : { state: 'wrong', msg: `Tidenhub des Tages in ${BEZUG.name} ≈ ${fmtM(r1(hub))}: ${f > 0.66 ? 'nahe Springzeit' : f < 0.33 ? 'nahe Nippzeit' : 'zwischen Nipp und Spring'} – entsprechend zwischen den beiden Zahlen am Pfeil schätzen.` },
               explain: `Hub ≈ ${fmtM(r1(hub))} (Nipp ${fmtM(r1(HUB_NEAP))} … Spring ${fmtM(r1(HUB_SPRING))}) → zwischen ${kn(r1(sp.rate * NEAP))} und ${kn(r1(sp.rate))} kn: ≈ ${kn(rate)} kn` },
           },
@@ -1298,24 +1298,24 @@ const GEZEITEN: Lesson[] = [
     id: 'gz-raute', title: 'Gezeitenstrom aus der Stromraute', only: 'tide',
     intro: [
       'In der Seekarte stehen an einigen Stellen magentafarbene Rauten mit Buchstaben – Gezeitenstromangaben (engl. Tidal Diamonds). Die Tabelle dazu nennt für jede Stunde vor und nach Hochwasser am Bezugsort, wohin der Strom setzt und wie stark er ist, getrennt für Spring- und Nippzeit.',
-      `So geht es: Im Gezeitenkalender das HW ${BEZUG.name} suchen, das der gefragten Zeit am nächsten liegt (Tafel in MEZ, im Sommer +1 h). Den Abstand auf volle Stunden runden und in der Gezeitenstromtabelle bei der Raute die Zeile ablesen.`,
+      `So geht es: Im Gezeitenkalender das HW ${STROM.name} suchen, das der gefragten Zeit am nächsten liegt (Tafel in MEZ, im Sommer +1 h). Den Abstand auf volle Stunden runden und in der Gezeitenstromtabelle bei der Raute die Zeile ablesen.`,
       `Spring- oder Nippzeit? Das Alter der Gezeit zeigt der Tidenhub in ${BEZUG.name}: um ${fmtM(r1(HUB_SPRING))} Springzeit, um ${fmtM(r1(HUB_NEAP))} Nippzeit, dazwischen Mittzeit – dann zwischen den beiden Spalten schätzen.`,
       'So steht es auch in der SKS-Kartenaufgabe; die RYA übt dasselbe mit Tidal Diamonds.',
     ],
-    rule: `Stunde = Zeit − HW ${BEZUG.name} (gerundet);  Zeile der Raute;  Spalte nach dem Alter der Gezeit`,
-    example: `Beispiel: HW ${BEZUG.name} 10:40 MEZ = 11:40 MESZ, gefragt 14:20 MESZ → 2 h 40 min nach HW, gerundet 3 h nach. Tidenhub 2,9 m → Springzeit: Spalte „Spring“.`,
+    rule: `Stunde = Zeit − HW ${STROM.name} (gerundet);  Zeile der Raute;  Spalte nach dem Alter der Gezeit`,
+    example: `Beispiel: HW ${STROM.name} 10:40 MEZ = 11:40 MESZ, gefragt 14:20 MESZ → 2 h 40 min nach HW, gerundet 3 h nach. Tidenhub 2,9 m → Springzeit: Spalte „Spring“.`,
     rows: ['StR', 'StG'], dir: 'down', order: ['StR', 'StG'],
     make(c) {
       const rauten = c.meta.rauten ?? [];
       for (;;) {
-        const r = pick(rauten), day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d), hws = ex.filter((e) => e.hw);
+        const r = pick(rauten), day = seasonDay(), ex = tidesOfDayStrom(day.y, day.m, day.d), hws = ex.filter((e) => e.hw);
         if (!hws.length) continue;
         const hw = pick(hws), hz = mesz(day.y, day.m, day.d, hw.t);
         const hour = rint(-6, 6), t = hz + hour * 60 + rint(-25, 25);
         if (t < 6 * 60 || t > 21 * 60) continue;
-        const nws = ex.filter((e) => !e.hw), nw = nws.reduce((a, e) => (Math.abs(e.t - hw.t) < Math.abs(a.t - hw.t) ? e : a), nws[0]);
-        if (!nw) continue;
-        const hub = hw.h - nw.h, f = (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP);
+        const hub = hubAm(hw.t);
+        if (!hub) continue;
+        const f = (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP);
         const alter = f > 0.66 ? 'spring' : f < 0.33 ? 'nipp' : 'mitt';
         const z = rautenTabelle(r)[hour + 6];
         if (z.spring < 0.3) continue;
@@ -1326,8 +1326,8 @@ const GEZEITEN: Lesson[] = [
           text: [`${day.txt}, ${fmtTime(t)} MESZ. Du stehst bei der Stromraute ${r.id} (${fmtLat(r.lat)}, ${fmtLon(r.lon)}).`, 'Wohin setzt der Strom dort, und wie stark ist er? Gezeitenkalender und Gezeitenstromtabelle im Bücherschapp – ein Klick auf die Raute in der Karte schlägt die Tabelle auf.'],
           given: {}, truth: { StR: z.set, StG: rate },
           custom: {
-            StR: { check: (v) => { const d = Math.abs(adiff(v, z.set)); return d <= 10 ? { state: 'ok' } : d >= 150 ? { state: 'wrong', msg: `Etwa die Gegenrichtung – vor und nach HW verwechselt? HW ${BEZUG.name} in MEZ, Bordzeit MESZ.` } : { state: 'wrong', msg: `Andere Zeile? Abstand zu HW ${BEZUG.name} auf volle Stunden runden (MEZ → MESZ beachten).` }; },
-              explain: `HW ${BEZUG.name} ${fmtTime(hz - 60)} MEZ = ${fmtTime(hz)} MESZ; ${fmtTime(t)} ist gerundet ${hour === 0 ? 'HW' : `${Math.abs(hour)} h ${hour < 0 ? 'vor' : 'nach'} HW`} → Raute ${r.id}, Zeile „${stundeText(hour)}“: ${String(z.set).padStart(3, '0')}°` },
+            StR: { check: (v) => { const d = Math.abs(adiff(v, z.set)); return d <= 10 ? { state: 'ok' } : d >= 150 ? { state: 'wrong', msg: `Etwa die Gegenrichtung – vor und nach HW verwechselt? HW ${STROM.name} in MEZ, Bordzeit MESZ.` } : { state: 'wrong', msg: `Andere Zeile? Abstand zu HW ${STROM.name} auf volle Stunden runden (MEZ → MESZ beachten).` }; },
+              explain: `HW ${STROM.name} ${fmtTime(hz - 60)} MEZ = ${fmtTime(hz)} MESZ; ${fmtTime(t)} ist gerundet ${hour === 0 ? 'HW' : `${Math.abs(hour)} h ${hour < 0 ? 'vor' : 'nach'} HW`} → Raute ${r.id}, Zeile „${stundeText(hour)}“: ${String(z.set).padStart(3, '0')}°` },
             StG: { check: (v) => {
               if (alter === 'mitt' ? v >= z.nipp - 0.1 && v <= z.spring + 0.1 : near1(v, rate, 0.15)) return { state: 'ok' };
               if (alter !== 'mitt' && near1(v, alter === 'spring' ? z.nipp : z.spring, 0.1)) return { state: 'wrong', msg: `Andere Spalte – Tidenhub in ${BEZUG.name} ≈ ${fmtM(r1(hub))}: ${alterTxt}.` };
@@ -1342,6 +1342,16 @@ const GEZEITEN: Lesson[] = [
 ];
 ALL_LESSONS.push(...GEZEITEN);
 
+/** HW und NW des Strombezugsorts eines MEZ-Tages (Kanalinseln: Dover, sonst der Bezugsort) */
+const tidesOfDayStrom = (y: number, m: number, d: number) => (STROM.id === BEZUG.id ? tidesOfDay(y, m, d) : tidesOfDayAt(STROM.id, y, m, d));
+/** Tidenhub am Bezugsort um die Zeit t (ms UTC): HW minus nächstes NW – für Spring oder Nipp */
+function hubAm(t: number): number {
+  const d = new Date(t + 3600e3), ex = [-1, 0, 1].flatMap((k) => tidesOfDay(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + k));
+  const hws = ex.filter((e) => e.hw), nws = ex.filter((e) => !e.hw);
+  if (!hws.length || !nws.length) return 0;
+  const hw = hws.reduce((a, e) => (Math.abs(e.t - t) < Math.abs(a.t - t) ? e : a)), nw = nws.reduce((a, e) => (Math.abs(e.t - hw.t) < Math.abs(a.t - hw.t) ? e : a));
+  return hw.h - nw.h;
+}
 /** NW → HW → NW am Anschlussort (Bordzeit MESZ in Minuten, Höhen über SKN auf 0,1 m) – für Höhen- und Zeitaufgaben */
 function tideAt(st: { dHW: number; dNW: number; hub: number }, from: 'nw' | 'hw', minStart = 4 * 60) {
   const { dHWH, dNWH } = heightDiffs(st.hub);
@@ -1594,7 +1604,7 @@ function stundenStrom(c: Ctx, p: V, h0: number, n: number, fac: number): Current
   const { lon, lat } = c.ll(p);
   return Array.from({ length: n }, (_, i) => { const sp = streamField(lon, lat, h0 + i + 0.5, 1); return { set: Math.round(sp.set) % 360, rate: r1(sp.rate * fac) }; });
 }
-const stromText = (cs: Current[], h0: number) => cs.map((x, i) => `${i + 1}. Stunde (${stundeText(h0 + i)} bis ${stundeText(h0 + i + 1)} HW ${BEZUG.name}): ${fmtCourse(x.set)} mit ${kn(x.rate)} kn`);
+const stromText = (cs: Current[], h0: number) => cs.map((x, i) => `${i + 1}. Stunde (${stundeText(h0 + i)} bis ${stundeText(h0 + i + 1)} HW ${STROM.name}): ${fmtCourse(x.set)} mit ${kn(x.rate)} kn`);
 
 const STROM2: Lesson[] = [
   {
@@ -1635,7 +1645,7 @@ const STROM2: Lesson[] = [
     id: 'gegisst-gezeiten', title: 'Gegisster Ort mit Gezeitenstrom', only: 'tide',
     intro: [
       'Wie beim gegissten Ort mit Strom – nur ändert sich der Gezeitenstrom jede Stunde. Am Koppelort trägst du deshalb den Strom jeder Stunde einzeln an, hintereinander.',
-      `Woher der Strom kommt: Stromatlas oder Gezeitenstromtabelle, Stunde für Stunde zu HW ${BEZUG.name}. Dauert die letzte Spanne keine volle Stunde, nur den Anteil antragen.`,
+      `Woher der Strom kommt: Stromatlas oder Gezeitenstromtabelle, Stunde für Stunde zu HW ${STROM.name}. Dauert die letzte Spanne keine volle Stunde, nur den Anteil antragen.`,
     ],
     rule: 'GO = KO + Strom 1. Stunde + Strom 2. Stunde + …',
     rows: ['dist', 'pos'], dir: 'down', order: ['dist', 'pos'],
@@ -1923,10 +1933,10 @@ const gpos = (c: Ctx, name: string) => { const h = revier.harbours.find((x) => x
 const rautePos = (id: string) => revier.meta.rauten!.find((x) => x.id === id)!;
 /** Abstand zweier Orte in sm (Loxodrome genügt hier) */
 const smZwischen = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.hypot((b.lon - a.lon) * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180), b.lat - a.lat) * 60;
-/** ein HW des Bezugsorts am Saisontag zwischen from und to (Bordzeit-Minuten) */
+/** ein HW des Strombezugsorts (Kanalinseln: Dover) am Saisontag zwischen from und to (Bordzeit-Minuten) */
 function hwBezug(from: number, to: number) {
   for (;;) {
-    const day = seasonDay(), ex = tidesOfDay(day.y, day.m, day.d), hw = ex.find((e) => e.hw && mesz(day.y, day.m, day.d, e.t) >= from && mesz(day.y, day.m, day.d, e.t) <= to);
+    const day = seasonDay(), ex = tidesOfDayStrom(day.y, day.m, day.d), hw = ex.find((e) => e.hw && mesz(day.y, day.m, day.d, e.t) >= from && mesz(day.y, day.m, day.d, e.t) <= to);
     if (!hw) continue;
     const i = ex.indexOf(hw);
     return { day, ex, i, hw, hz: mesz(day.y, day.m, day.d, hw.t) };
@@ -1939,10 +1949,10 @@ const KANAL: Lesson[] = [
     id: 'kn-tor', title: 'Gezeitentor: Alderney Race', only: 'tide', needs: imKanal,
     intro: [
       'In der Alderney Race zwischen Alderney und dem Cap de la Hague setzt der Strom zur Springzeit mit 7 kn und mehr; gegen Wind wird die See dort gefährlich steil. Eine Segelyacht kommt nur mit dem Strom durch – die Race ist ein Gezeitentor (engl. tidal gate).',
-      'Planung rückwärts: Erst bestimmen, wann der Strom in der Race in die gewünschte Richtung kentert (Gezeitenkalender: HW St Helier; Gezeitenstromtabelle: Raute A, Stunde für Stunde). Dann die Abfahrt so legen, dass man zu Beginn des günstigen Stroms dort ist – man hat dann die ganze Tide vor sich.',
+      'Planung rückwärts: Erst bestimmen, wann der Strom in der Race in die gewünschte Richtung kentert (Gezeitenkalender: HW Dover – darauf beziehen sich wie in den britischen Stromatlanten alle Stromangaben dieser Karte; Gezeitenstromtabelle: Raute A, Stunde für Stunde). Dann die Abfahrt so legen, dass man zu Beginn des günstigen Stroms dort ist – man hat dann die ganze Tide vor sich.',
       'Kentert der Strom zwischen zwei Tabellenzeilen, liegt das Kentern etwa in der Mitte dazwischen.',
     ],
-    rule: 'Kentern = HW St Helier + Stunde aus der Tabelle (±½ h);  Abfahrt = Kentern − Distanz ÷ Fahrt über Grund',
+    rule: 'Kentern = HW Dover + Stunde aus der Tabelle (±½ h);  Abfahrt = Kentern − Distanz ÷ Fahrt über Grund',
     buch: { id: 'stromtabelle', anker: 'raute-A' },
     rows: ['KE', 'AB'], dir: 'down', order: ['KE', 'AB'],
     make(c) {
@@ -1962,8 +1972,8 @@ const KANAL: Lesson[] = [
             'Wann kentert der Strom dort für dich, und wann musst du ablegen? Bordzeit MESZ. ' + KANAL_BUCH],
           given: {}, truth: { KE: Math.round(ke), AB: Math.round(ab) },
           custom: {
-            KE: { check: (v) => clockOk(v, ke, 40) ? { state: 'ok' } : clockOk(v, ke + 60, 30) || clockOk(v, ke - 60, 30) ? { state: 'wrong', msg: 'Eine Stunde daneben – MEZ aus dem Kalender in MESZ umgerechnet? Kentern zwischen zwei Zeilen = Mitte.' } : { state: 'wrong', msg: `In Raute A die erste Zeile suchen, in der der Strom ${nachSued ? 'nach SW' : 'nach NE'} setzt, und zu HW St Helier addieren.` },
-              explain: `HW St Helier ${fmtTime(hz - 60)} MEZ = ${fmtTime(hz)} MESZ (${fmtM(r1(hw.h))}). Raute A: ${stundeText(tab[k - 1].h)} HW ${String(tab[k - 1].set).padStart(3, '0')}°, ${stundeText(tab[k].h)} HW ${String(tab[k].set).padStart(3, '0')}° → kentert etwa ${fmtTime(ke)} MESZ` },
+            KE: { check: (v) => clockOk(v, ke, 40) ? { state: 'ok' } : clockOk(v, ke + 60, 30) || clockOk(v, ke - 60, 30) ? { state: 'wrong', msg: 'Eine Stunde daneben – MEZ aus dem Kalender in MESZ umgerechnet? Kentern zwischen zwei Zeilen = Mitte.' } : { state: 'wrong', msg: `In Raute A die erste Zeile suchen, in der der Strom ${nachSued ? 'nach SW' : 'nach NE'} setzt, und zu HW ${STROM.name} addieren.` },
+              explain: `HW ${STROM.name} ${fmtTime(hz - 60)} MEZ = ${fmtTime(hz)} MESZ. Raute A: ${stundeText(tab[k - 1].h)} HW ${String(tab[k - 1].set).padStart(3, '0')}°, ${stundeText(tab[k].h)} HW ${String(tab[k].set).padStart(3, '0')}° → kentert etwa ${fmtTime(ke)} MESZ` },
             AB: { check: (v) => clockOk(v, ab, 45) ? { state: 'ok' } : { state: 'wrong', msg: `Fahrzeit ${fmtNm(dist)} ÷ ${kn(fueg)} kn von der Kenterzeit abziehen.` },
               explain: `${fmtNm(dist)} ÷ ${kn(fueg)} kn = ${fmtHM((dist / fueg) * 60)} h → ablegen etwa ${fmtTime(ab)} MESZ. Wer zu spät kommt, steht im Gegenstrom: lieber warten bis zur nächsten Tide.` },
           },
@@ -2011,7 +2021,7 @@ const KANAL: Lesson[] = [
     id: 'kn-passage', title: 'Stromverlauf über die Überfahrt', only: 'tide', needs: imKanal,
     intro: [
       'Zwischen den Inseln dreht der Strom während einer Überfahrt von wenigen Stunden oft ganz herum. Statt jede Stunde neu vorzuhalten, die Ströme aller Stunden aufsummieren und einmal für die ganze Strecke vorhalten – dann setzt der Strom das Boot erst hin und dann wieder zurück.',
-      'Die Werte für jede Stunde aus der Gezeitenstromtabelle (Raute nahe der Strecke); die Stunde zu HW St Helier aus dem Gezeitenkalender. Zwischen Nipp und Spring nach dem Tidenhub schätzen.',
+      'Die Werte für jede Stunde aus der Gezeitenstromtabelle (Raute nahe der Strecke); die Stunde zu HW Dover aus dem Gezeitenkalender. Spring oder Nipp nach dem Tidenhub in St Helier schätzen.',
       'Gute Planung legt die Abfahrt so, dass sich die Ströme weitgehend aufheben – oder dass sie in der Summe mitlaufen.',
     ],
     rule: 'Versatz = Summe der Stromvektoren;  Weg durchs Wasser = (B − A) − Versatz;  KdW = dessen Richtung',
@@ -2021,8 +2031,8 @@ const KANAL: Lesson[] = [
       const wege = [['St Peter Port', 'St Helier', 'D'], ['St Helier', 'St Peter Port', 'D'], ['Braye', 'St Peter Port', 'C'], ['St Peter Port', 'Braye', 'C'], ['Carteret', 'St Helier', 'E']] as const;
       for (;;) {
         const [von, nach, rid] = pick([...wege]), A = gpos(c, von), B = gpos(c, nach), R = rautePos(rid), tab = rautenTabelle(R);
-        const { day, ex, i, hw, hz } = hwBezug(7 * 60, 17 * 60);
-        const nw = ex[i + 1] ?? ex[i - 1], hub = hw.h - nw.h, f = Math.max(0, Math.min(1, (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP)));
+        const { day, hw, hz } = hwBezug(7 * 60, 17 * 60);
+        const hub = hubAm(hw.t), f = Math.max(0, Math.min(1, (hub - HUB_NEAP) / (HUB_SPRING - HUB_NEAP)));
         const dist = smZwischen(A, B), n = Math.max(3, Math.min(5, Math.round(dist / 6))), h0 = rint(-6, 6 - n);
         const cs = Array.from({ length: n }, (_, k) => { const z = tab[h0 + k + 6]; return { set: z.set, rate: r1(z.nipp + (z.spring - z.nipp) * f) }; });
         const C = cs.reduce<NV>((acc, x) => { const v = nv(x.set, x.rate); return [acc[0] + v[0], acc[1] + v[1]]; }, [0, 0]);
@@ -2037,7 +2047,7 @@ const KANAL: Lesson[] = [
           given: {}, truth: { VS: vs, VSR: vsr, KdW: kdw },
           custom: {
             VS: { check: (v) => near1(v, vs, Math.max(0.5, vs * 0.2)) ? { state: 'ok' } : { state: 'wrong', msg: 'Stromvektoren Stunde für Stunde aneinanderhängen (nicht die Zahlen addieren – die Richtungen ändern sich!).' },
-              explain: `HW St Helier ${fmtTime(hz)} MESZ, Tidenhub ${fmtM(r1(hub))} (${f > 0.66 ? 'Spring' : f < 0.33 ? 'Nipp' : 'Mittzeit'}). Raute ${rid}: ${cs.map((x, k) => `${stundeText(h0 + k)} ${String(x.set).padStart(3, '0')}° ${kn(x.rate)} kn`).join('; ')} → zusammen ${fmtNm(vs)}` },
+              explain: `HW ${STROM.name} ${fmtTime(hz)} MESZ, Tidenhub ${BEZUG.name} ${fmtM(r1(hub))} (${f > 0.66 ? 'Spring' : f < 0.33 ? 'Nipp' : 'Mittzeit'}). Raute ${rid}: ${cs.map((x, k) => `${stundeText(h0 + k)} ${String(x.set).padStart(3, '0')}° ${kn(x.rate)} kn`).join('; ')} → zusammen ${fmtNm(vs)}` },
             VSR: { check: (v) => vs < 0.5 || Math.abs(adiff(v, vsr)) <= 15 ? { state: 'ok' } : { state: 'wrong', msg: 'Richtung vom Anfang des ersten zum Ende des letzten Stromvektors.' }, explain: vs < 0.5 ? 'die Ströme heben sich fast auf' : fmtCourse(vsr) },
             KdW: { check: (v) => Math.abs(adiff(v, kdw)) <= 5 ? { state: 'ok' } : Math.abs(adiff(v, kueg)) <= 2 ? { state: 'wrong', msg: 'Das ist der Kurs über Grund – um den Gesamtversatz vorhalten.' } : { state: 'wrong', msg: 'Vom Ende der Stromvektoren nach B zeichnen.' },
               explain: `KüG ${fmtCourse(Math.round(kueg))}; Weg durchs Wasser vom Ende der Ströme nach B: ${fmtCourse(kdw)}, ${kn(r1(fdw))} kn nötig` },
@@ -2571,8 +2581,9 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       const speed = (b: (k: Key) => number) => (L.rows.includes('FueG') ? b('FueG') : T.fdw!);
       const f = (b: (k: Key) => number) => T.dep! + (b('dist') / speed(b)) * 60;
       const d = Math.abs(adiff(v / 4, f(B) / 4)) * 4; // Minuten, über Mitternacht hinweg
-      // 3 min Spielraum: FüG und Distanz werden auf 0,1 gerundet eingegeben
-      res = d <= 3 ? (Math.abs(f(B) - f(R)) <= 3 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen Distanz ${fmtTime(f(R))}` })
+      // Spielraum 3 min bzw. 3 % der Fahrzeit: FüG und Distanz werden auf 0,1 gerundet eingegeben
+      const tol = Math.max(3, 0.03 * (f(B) - T.dep!));
+      res = d <= tol ? (Math.abs(f(B) - f(R)) <= 3 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen Distanz ${fmtTime(f(R))}` })
         : { state: 'wrong', msg: `Fahrzeit = Distanz ÷ ${L.rows.includes('FueG') ? 'Fahrt über Grund' : 'Fahrt'}; mit deinen Werten ${Math.round((B('dist') / speed(B)) * 60)} min, Ankunft ${fmtTime(f(B))}` };
     }
     out[k] = res;
