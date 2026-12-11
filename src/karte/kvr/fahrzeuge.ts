@@ -35,8 +35,8 @@ const SCHALL = {
   motor: { folge: LANG, alle: 120, text: 'ein langer Ton mindestens alle 2 min (Maschinenfahrzeug mit Fahrt durchs Wasser)' },
   motorStopp: { folge: LANG + LANG, alle: 120, text: 'zwei lange Töne mindestens alle 2 min (Maschinenfahrzeug in Fahrt, ohne Fahrt durchs Wasser)' },
   behindert: { folge: LANG + KURZ + KURZ, alle: 120, text: 'lang – kurz – kurz mindestens alle 2 min (Segler, Fischer, manövrierunfähig, -behindert, tiefgangbehindert, schleppend)' },
-  anker: { folge: 'GGGGG', alle: 60, text: 'rasches Läuten der Glocke etwa 5 s, mindestens jede Minute (vor Anker)' },
-  fest: { folge: 'GGG' + 'GGGGG' + 'GGG', alle: 60, text: 'drei Glockenschläge, rasches Läuten, drei Glockenschläge, jede Minute (auf Grund)' },
+  anker: { folge: 'G'.repeat(25), alle: 60, text: 'rasches Läuten der Glocke etwa 5 s, mindestens jede Minute (vor Anker)' },
+  fest: { folge: 'G__G__G__' + 'G'.repeat(25) + '__G__G__G', alle: 60, text: 'drei Glockenschläge, rasches Läuten, drei Glockenschläge, jede Minute (auf Grund)' },
   lotse: { folge: KURZ + KURZ + KURZ + KURZ, alle: 120, text: 'vier kurze Töne als Erkennung, zusätzlich zum Signal des Fahrzeugs (Lotsenfahrzeug im Dienst)' },
 };
 

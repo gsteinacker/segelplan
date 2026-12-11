@@ -504,3 +504,11 @@ table.tk .tk-moon { text-align: center; }
 .sz-title .sz-zurueck { margin-left: 8px; padding: 1px 8px; font-size: 11px; vertical-align: 1px; }
 
 .dev-book .dev-kurve { width: 100%; max-width: 420px; height: auto; display: block; margin: 10px 0 4px; border: 1px solid #1b1b1b; background: #fffdf6; font-family: inherit; }
+
+.kvr-book .kvr-wortlaut { margin: 4px 0 10px; font-size: 13px; }
+.kvr-book .kvr-wortlaut summary { cursor: pointer; color: #1d4f86; }
+.kvr-book .kvr-wortlaut blockquote { margin: 4px 0 4px 6px; padding: 4px 10px; border-left: 3px solid #c9bf9f; background: #f5f0e2; }
+.kvr-book .kvr-wortlaut blockquote p { margin: 3px 0; }
+.kvr-book .kvr-r12 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.kvr-book .kvr-fig { margin: 0; font-size: 12.5px; }
+.kvr-book .kvr-inhalt { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 10px; font-size: 13px; }

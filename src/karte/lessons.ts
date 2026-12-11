@@ -2580,7 +2580,7 @@ export class Lessons {
     if (this.T.schall) {
       const folge = this.T.schall, b = el('button', { type: 'button', class: 'chip' }, '🔊 Signal abspielen');
       b.addEventListener('click', () => spiele(folge));
-      task.querySelector('.l-given-text')!.append(el('div', { class: 'm-row' }, b, el('small', {}, ' – lang 2 s, kurz 0,7 s; Glocke: helle Schläge')));
+      task.querySelector('.l-given-text')!.append(el('div', { class: 'm-row' }, b, el('small', {}, ' – ein kurzer Ton dauert etwa 1 s, ein langer 4 bis 6 s (Regel 32); Glocke: helle Schläge')));
     }
     this.solution.replaceChildren();
     this.intro.open = false;
