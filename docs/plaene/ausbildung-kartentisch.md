@@ -395,9 +395,43 @@ Rechts neben jedem Schritt eine kleine Statuszeile (✓ / fehlt / ✗ mit Grund)
 - Tests: Browser-Test klickt Marken in der Karte an (echte Mausklicks wie `maus`), führt das geführte Beispiel
   durch und prüft, dass jeder Schritt ohne vollständige Eingaben nicht weitergeht.
 
+### Geklärt
+
+1. **Abbiegen sagt der Navigator** (in allen Szenarien „Ansteuerung nach Sicht“, nicht nur im Beispiel): Der Steuermann
+   hält die Leitlinie, der Navigator peilt die Abbiegemarke im Rundumblick und sagt „Jetzt abbiegen“. Das ist die
+   eigentliche Fertigkeit – und so ist auch die Arbeitsteilung an Bord. Der Steuermann meldet sich nur, wenn die
+   Abbiegemarke querab ist bzw. der Wegpunkt laut Karte 0,3 sm überschritten ist („Wollten wir nicht abbiegen?“).
+   Die Nachbesprechung misst, wie weit vom Wegpunkt abgebogen wurde. ADR 0016 wird entsprechend ergänzt.
+2. Geführtes Beispiel in der Dänischen Südsee **und** im Ostfriesischen Watt.
+3. Neuer Eingabetyp „Marke“ im Aufgabengerüst (Klick in die Karte wie beim Ort).
+
+## Radar an Bord
+
+Anlass: Die Radar-Aufgaben (`radar-peilung`, `radarplot`) sind reine Textaufgaben. Im SKS gehört das Ablesen des
+Radarbilds (Head-up, Seitenpeilung, Abstand, Racon) dazu, im SSS das Plotten.
+
+### Vorschlag
+
+- **Radargerät als eigenes Fenster** (wie Rundumblick, verschiebbar), nicht als Overlay in der Karte: Die Prüfung
+  fragt nach dem, was man auf dem Schirm sieht – Ausrichtung Head-up, Ringe, Seitenpeilung –, und genau das
+  unterscheidet sich vom Kartenbild. Ein Overlay würde die Aufgabe verraten.
+- **Bild** aus den Kartendaten (Modell): Landechos (Küstenlinie im Radarhorizont, Abschattung hinter Land), Tonnen
+  und Baken als Punktechos (mit Radarreflektor stärker), Racon als Morsestrich hinter dem Echo, Seegangsechos nahe
+  dem Schiff; Bereich 0,75 / 1,5 / 3 / 6 / 12 sm, Ringe.
+- **Bedienung:** Head-up / North-up, Bereich, elektronische Peillinie (EBL) und Messring (VRM) mit Anzeige – im
+  SKS-Modus lässt sich die Anzeige ausblenden (dann Ringe schätzen).
+- **Einsatz:**
+  - Aufgaben `radar-peilung` und neue `radar-ort` (zwei Echos → Ort) zeigen das Radarbild statt der Zahlen im Text.
+  - `radarplot`: andere Fahrzeuge als bewegte Echos (zwei Bilder im Abstand von 6 min, mit Nachleuchten); erst mit
+    Stufe 2 (KVR) als Fahrzeugmodell vorhanden – bis dahin ein Punktziel.
+  - Törn und Szenario: Radar im Cockpit-Menü, vor allem bei Nebel und Nacht nützlich; Peilung und Abstand ins
+    Logbuch wie beim Peilkompass.
+- **Technik:** Canvas-Fenster `karte/radar.ts`, Echo-Berechnung ohne DOM in `karte/radarbild.ts` (testbar in Node).
+  Kennzeichnung „Modell“: keine Nebenkeulen, Mehrfachechos oder Regenechos.
+- **Tests:** Node – Echo einer Tonne in richtiger Peilung und Entfernung, Abschattung hinter einer Insel; Browser –
+  Aufgabe mit Radarbild lösen, EBL/VRM ablesen.
+
 ### Offene Punkte
 
-1. Soll die Steuerung unterwegs gleich bleiben (Steuermann hält die Leitlinie, ADR 0016) – oder darf der Navigator im
-   geführten Beispiel selbst „Jetzt abbiegen“ sagen?
-2. Reicht für das geführte Beispiel eine Vorlage in der Dänischen Südsee, oder auch eine im Watt?
-3. Einzelaufgaben mit Klick in die Karte: neuer Eingabetyp „Marke“ im Aufgabengerüst (wie „Ort“) – einverstanden?
+1. Reihenfolge: erst Ansteuerung nach Sicht überarbeiten, dann Radar – oder Radar zuerst?
+2. Andere Fahrzeuge auf dem Radar erst mit Stufe 2 – einverstanden?
