@@ -36,6 +36,16 @@ function wortlaut(regel: string, datei: string, ...absaetze: string[]): HTMLElem
     el('blockquote', {}, ...absaetze.map((x) => el('p', {}, x))),
     el('a', { href: `${QUELLE}${datei}.html`, target: '_blank', rel: 'noopener' }, `Quelle: gesetze-im-internet.de, ${regel}`));
 }
+/** Schallsignal als Zeichen: langer Ton als Balken, kurzer als Punkt, Glockenschläge einzeln, rasches Läuten als Band */
+function schallZeichen(folge: string): HTMLElement {
+  const out = el('span', { class: 'kvr-schall' });
+  for (const teil of folge.match(/–|·|G+|_+/g) ?? []) {
+    if (teil === '–') out.append(el('span', { class: 'kvr-lang', title: 'langer Ton (4–6 s)' }));
+    else if (teil === '·') out.append(el('span', { class: 'kvr-kurz', title: 'kurzer Ton (etwa 1 s)' }));
+    else if (teil.startsWith('G')) out.append(teil.length > 3 ? el('span', { class: 'kvr-laeuten', title: 'Glocke rasch läuten (etwa 5 s)' }, '🔔 läuten') : el('span', { class: 'kvr-glocke', title: 'Glockenschlag' }, '🔔'));
+  }
+  return out;
+}
 function figur(titel: string, bild: SVGSVGElement, text: string): HTMLElement {
   return el('figure', { class: 'kvr-fig' }, bild, el('figcaption', {}, el('b', {}, titel), el('br'), text));
 }
@@ -48,7 +58,7 @@ export function kvrBook(): HTMLElement {
     const play = el('button', { type: 'button', class: 'chip kvr-play', title: 'Schallsignal abspielen' }, '🔊');
     play.addEventListener('click', () => spiele(f.schall.folge));
     return el('tr', {}, el('td', { class: 'name' }, el('b', {}, f.name), el('div', { class: 'pos' }, f.regel)),
-      el('td', {}, lichterText(f)), el('td', {}, koerperText(f)), el('td', {}, f.schall.folge.replace(/_/g, '').replace(/G+/g, (g) => (g.length > 3 ? ' Läuten ' : '•'.repeat(g.length))).trim(), ' ', play));
+      el('td', {}, lichterText(f)), el('td', {}, koerperText(f)), el('td', {}, schallZeichen(f.schall.folge), play));
   });
   const li = (t: string) => el('li', {}, t);
   return el('div', { class: 'book kvr-book as-book' },

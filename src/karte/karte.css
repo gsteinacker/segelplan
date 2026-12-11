@@ -512,3 +512,9 @@ table.tk .tk-moon { text-align: center; }
 .kvr-book .kvr-r12 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .kvr-book .kvr-fig { margin: 0; font-size: 12.5px; }
 .kvr-book .kvr-inhalt { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 10px; font-size: 13px; }
+
+.kvr-book .kvr-schall { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; vertical-align: middle; }
+.kvr-book .kvr-lang { display: inline-block; width: 34px; height: 8px; border-radius: 4px; background: #1b1b1b; }
+.kvr-book .kvr-kurz { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #1b1b1b; }
+.kvr-book .kvr-glocke { font-size: 15px; }
+.kvr-book .kvr-laeuten { font-size: 13px; padding: 1px 6px; border: 1px solid #1b1b1b; border-radius: 10px; white-space: nowrap; }
