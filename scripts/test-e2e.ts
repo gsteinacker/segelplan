@@ -949,7 +949,17 @@ browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args:
     p.on('console', (m) => { konsole.push(`[${m.type()}] ${m.text()}`.slice(0, 200)); if (konsole.length > 8) konsole.shift(); });
     const goto = p.goto.bind(p);
     p.goto = async (...g: Parameters<Page['goto']>) => {
-      try { return await goto(...g); } catch (e) {
+      try {
+        // networkidle0 wird in der CI auf den three.js-Seiten nie erreicht, obwohl die Seite fertig geladen ist –
+        // darum auf „load“ warten und danach höchstens kurz auf Ruhe im Netz
+        const [url, opt] = g;
+        if (opt?.waitUntil === 'networkidle0') {
+          const res = await goto(url, { ...opt, waitUntil: 'load' });
+          await p.waitForNetworkIdle({ idleTime: 500, timeout: 15_000 }).catch(() => {});
+          return res;
+        }
+        return await goto(...g);
+      } catch (e) {
         const zustand = await Promise.race([p.evaluate(() => document.readyState).catch((x) => `Fehler ${x}`), sleep(5000).then(() => 'Seite antwortet nicht')]);
         console.log(`  offene Anfragen bei ${g[0]}: ${[...offen].slice(0, 10).join(' | ')} · readyState: ${zustand} · Konsole: ${konsole.join(' ‖ ')}`);
         throw e;
