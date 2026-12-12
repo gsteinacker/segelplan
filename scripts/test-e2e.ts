@@ -936,7 +936,7 @@ const TESTS: Record<string, () => Promise<void>> = {
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 base = server.resolvedUrls!.local[0];
-browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000'] });
+browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000', '--enable-unsafe-swiftshader'] });
 // der CI-Rechner übersetzt beim ersten Aufruf einer Seite (three.js) deutlich langsamer als 30 s – mehr Zeit geben
 {
   const neu = browser.newPage.bind(browser);
@@ -945,8 +945,16 @@ browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args:
     // hängt ein Aufruf, die offenen Anfragen nennen (Fehlersuche in der CI)
     const offen = new Set<string>();
     p.on('request', (r) => offen.add(r.url())); p.on('requestfinished', (r) => offen.delete(r.url())); p.on('requestfailed', (r) => offen.delete(r.url()));
+    const konsole: string[] = [];
+    p.on('console', (m) => { konsole.push(`[${m.type()}] ${m.text()}`.slice(0, 200)); if (konsole.length > 8) konsole.shift(); });
     const goto = p.goto.bind(p);
-    p.goto = async (...g: Parameters<Page['goto']>) => { try { return await goto(...g); } catch (e) { console.log(`  offene Anfragen bei ${g[0]}: ${[...offen].slice(0, 10).join(' | ')}`); throw e; } };
+    p.goto = async (...g: Parameters<Page['goto']>) => {
+      try { return await goto(...g); } catch (e) {
+        const zustand = await Promise.race([p.evaluate(() => document.readyState).catch((x) => `Fehler ${x}`), sleep(5000).then(() => 'Seite antwortet nicht')]);
+        console.log(`  offene Anfragen bei ${g[0]}: ${[...offen].slice(0, 10).join(' | ')} · readyState: ${zustand} · Konsole: ${konsole.join(' ‖ ')}`);
+        throw e;
+      }
+    };
     return p;
   };
 }
