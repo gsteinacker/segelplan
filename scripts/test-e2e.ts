@@ -940,7 +940,15 @@ browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args:
 // der CI-Rechner übersetzt beim ersten Aufruf einer Seite (three.js) deutlich langsamer als 30 s – mehr Zeit geben
 {
   const neu = browser.newPage.bind(browser);
-  browser.newPage = async (...a: Parameters<Browser['newPage']>) => { const p = await neu(...a); p.setDefaultNavigationTimeout(120_000); return p; };
+  browser.newPage = async (...a: Parameters<Browser['newPage']>) => {
+    const p = await neu(...a); p.setDefaultNavigationTimeout(120_000);
+    // hängt ein Aufruf, die offenen Anfragen nennen (Fehlersuche in der CI)
+    const offen = new Set<string>();
+    p.on('request', (r) => offen.add(r.url())); p.on('requestfinished', (r) => offen.delete(r.url())); p.on('requestfailed', (r) => offen.delete(r.url()));
+    const goto = p.goto.bind(p);
+    p.goto = async (...g: Parameters<Page['goto']>) => { try { return await goto(...g); } catch (e) { console.log(`  offene Anfragen bei ${g[0]}: ${[...offen].slice(0, 10).join(' | ')}`); throw e; } };
+    return p;
+  };
 }
 const t0 = Date.now();
 try {
