@@ -802,9 +802,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       });
       const tap = (q: [number, number]) => (mobile ? page.touchscreen.tap(q[0], q[1]) : page.mouse.click(q[0], q[1]));
       await tap(pos.cleat);
+      // nach der Wahl der Klampe zoomt die Kamera „von oben“ heran – warten, bis der Poller still steht (die CI
+      // rendert ohne Grafikkarte und braucht dafür deutlich länger als 1,5 s), dann neu bestimmen
+      const pollerAt = () => page.evaluate((tx) => { const H = (window as any).__hafen; const t = H.mooring.h.points.find((q: any) => q.kind === 'poller' && q.x === tx); return H.screenOf(t.x, t.y, t.z); }, pos.tx) as Promise<[number, number]>;
       await sleep(1500);
-      // nach der Wahl der Klampe zoomt die Kamera „von oben“ heran – Poller neu bestimmen
-      pos.poller = await page.evaluate((tx) => { const H = (window as any).__hafen; const t = H.mooring.h.points.find((q: any) => q.kind === 'poller' && q.x === tx); return H.screenOf(t.x, t.y, t.z); }, pos.tx);
+      for (let i = 0, prev = await pollerAt(); i < 30; i++) { await sleep(400); const q = await pollerAt(); if (Math.hypot(q[0] - prev[0], q[1] - prev[1]) < 0.5) break; prev = q; }
+      pos.poller = await pollerAt();
       ok(await page.evaluate(() => !(document.querySelector('.deckpop') as HTMLElement).hidden && (document.querySelector('.deckpop') as HTMLElement).innerText.includes('Vorleine Bb')), `${w}px: Klampe antippen zeigt die Vorleine`);
       await tap(pos.poller);
       let moved = false;
@@ -817,8 +820,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       await sleep(200);
       ok(await page.evaluate(() => /Mauer/.test((document.querySelector('#lesson .fail') as HTMLElement)?.innerText ?? '')), `${w}px: falsche Antwort mit Begründung`);
       await click(page, 'Box westlich', '#lesson');
-      await sleep(3500);
-      ok(await page.evaluate(() => (window as any).__hafen.ls.step === 1), `${w}px: richtige Antwort schaltet weiter`);
+      let weiter = false;
+      for (let i = 0; i < 40 && !weiter; i++) { await sleep(500); weiter = await page.evaluate(() => (window as any).__hafen.ls.step === 1); }
+      ok(weiter, `${w}px: richtige Antwort schaltet weiter`);
       ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
       await page.close();
     }
