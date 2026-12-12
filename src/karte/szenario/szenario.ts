@@ -85,6 +85,18 @@ const XTRACK = 0.2, DEV_DEG = 8;
 const SICHT_NM = 2;
 /** Der Steuermann meldet abnehmende Tiefe, wenn unter dem Kiel weniger als so viel (m) ist und das Echolot seit 3 min fällt (Modell) */
 const FLACH_UKC = 1.5;
+const STUFE = { 1: 'leicht', 2: 'mittel', 3: 'schwer' } as const;
+/** Schritte der Planung klassischer Szenarien (wie die Ansteuerung nach Sicht) */
+const SCHRITTE_KL = ['Briefing', 'Route', 'Kurse', 'Passage Plan', 'Übergeben'] as const;
+/** wie oft je Vorlage das Ziel erreicht wurde (Ende „ziel“: angekommen, ohne Grundberührung) */
+const ERFOLGE_KEY = 'kt-szenario-erfolge';
+function szErfolge(): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem(ERFOLGE_KEY) ?? '{}') as Record<string, number>; } catch { return {}; }
+}
+function zaehleErfolg(id: string) {
+  const e = szErfolge(); e[id] = (e[id] ?? 0) + 1;
+  try { localStorage.setItem(ERFOLGE_KEY, JSON.stringify(e)); } catch { /* privater Modus */ }
+}
 
 export class Szenario {
   readonly layer: SVGSVGElement;
@@ -144,6 +156,8 @@ export class Szenario {
   private get pilot() { return !!this.v?.pilotage; }
   /** Ansteuerung nach Sicht: Schritt der Planung, geprüft?, vorgemachte Strecken (Beispiel; −1−k: Gefahr k) */
   private schritt = 0;
+  /** Start und Ziel des freien Szenarios (für „Nochmal“) */
+  private pts: { a: Point; b: Point } | undefined;
   private geprueft = false;
   private vorgemacht = new Set<number>();
   /** Vorführung läuft (Pausen zwischen den Schritten, ms) */
@@ -190,12 +204,12 @@ export class Szenario {
   /** Für die Demo: dieselben Schritte wie die Knöpfe, von außen ausgelöst */
   readonly demo = {
     begin: (v: Vorlage) => this.begin(v, 'uebung', undefined, true),
-    route: (wps: V[]) => { this.wps = wps.slice(0, -1); this.closed = false; this.buildLegTable(); this.closeRoute(); },
+    route: (wps: V[]) => { this.wps = wps.slice(0, -1); this.closed = false; this.buildLegTable(); this.schritt = 2; this.closeRoute(); },
     state: () => ({ phase: this.phase, T: this.T!, task: this.task, leg: this.leg, legs: this.legs, wps: this.wps }),
     fields: (i: number) => ({ main: this.legInputs[i], schema: this.legSchema[i] }),
     sicht: (i: number) => this.legSicht[i].click(),
     leg: (i: number) => this.checkLeg(i),
-    check: () => this.checkPlan(true),
+    check: () => { if (!this.pilot && this.schritt < 4) { this.schritt = 4; this.render(); } return this.checkPlan(true); },
     handOver: () => this.handOver(),
     castOff: () => this.castOff(),
     weiter: () => this.weiter(),
@@ -230,10 +244,17 @@ export class Szenario {
     if (this.phase === 'wahl') return [];
     const names: [Phase, string][] = [['plan', 'Planung'], ['ablegen', 'Vor dem Ablegen'], ['fahrt', 'Unterwegs'], ['ende', 'Nachbesprechung']];
     const at = names.findIndex(([p]) => p === this.phase);
-    // zurück zur Auswahl: in Planung und vor dem Ablegen abbrechen, unterwegs erst beenden (Nachbesprechung), danach neu
-    const zurueck = this.phase === 'fahrt' ? null : this.btn('↩ Zur Auswahl', 'chip sz-zurueck', () => this.zurAuswahl(), this.phase === 'ende' ? 'Ein anderes Szenario wählen' : 'Dieses Szenario abbrechen und ein anderes wählen');
+    // Abbrechen: in Planung, vor dem Ablegen und unterwegs; in der Nachbesprechung stehen die Knöpfe unten
+    const abbrechen = this.phase === 'ende' || this.vorfuehrung ? null : this.btn('✕ Abbrechen', 'chip sz-abbrechen', () => this.abbrechen(), 'Dieses Szenario abbrechen und ein anderes wählen');
     return [el('div', { class: 'sz-phases' }, ...names.map(([, n], i) => el('span', { class: i === at ? 'on' : i < at ? 'done' : '' }, n))),
-      el('div', { class: 'sz-title' }, `${this.v!.titel} · ${this.modus === 'uebung' ? 'Übungsmodus' : 'Ernstfall'}`, ...(zurueck ? [zurueck] : []))];
+      el('div', { class: 'sz-title' }, el('span', {}, `${this.v!.titel} · ${this.modus === 'uebung' ? 'Übungsmodus' : 'Ernstfall'}`), ...(abbrechen ? [abbrechen] : []))];
+  }
+
+  /** Abbrechen mit Rückfrage, wenn schon etwas geplant oder gefahren ist */
+  private abbrechen() {
+    const geplant = this.phase !== 'plan' || (!this.v?.beispiel && this.wps.length > 1) || this.legs.some((L) => L.rwk || L.dist || L.mgk) || !!this.pp.flucht;
+    if (geplant && !confirm(this.phase === 'fahrt' ? 'Fahrt abbrechen? Es gibt dann keine Nachbesprechung.' : 'Szenario abbrechen? Die Planung geht verloren.')) return;
+    this.zurAuswahl();
   }
 
   /** Szenario verwerfen und zur Auswahl */
@@ -245,39 +266,44 @@ export class Szenario {
   }
   private renderWahl(): HTMLElement[] {
     const mine = VORLAGEN.filter((x) => x.revier === revier.id);
-    const mod = el('select', { class: 'sz-select' },
-      el('option', { value: 'uebung' }, 'Übungsmodus – Planung wird vor dem Ablegen geprüft'),
-      el('option', { value: 'ernst' }, 'Ernstfall – der Steuermann fährt deinen Plan, wie er ist'));
-    mod.value = this.modus;
-    mod.addEventListener('change', () => { this.modus = mod.value as Modus; });
+    const radio = (name: string, value: string, checked: boolean, f: () => void) => {
+      const r = el('input', { type: 'radio', name, value }); r.checked = checked;
+      r.addEventListener('change', () => { if (r.checked) f(); });
+      return r;
+    };
+    const mod = el('div', { class: 'sz-modus' }, ...([['uebung', 'Übung', 'Planung wird vor dem Ablegen geprüft'], ['ernst', 'Ernstfall', 'der Steuermann fährt deinen Plan, wie er ist']] as const).map(([m, n, t]) =>
+      el('label', { class: 'sz-radio', title: t }, radio('sz-modus', m, this.modus === m, () => { this.modus = m; }), ` ${n}`, el('small', {}, ` – ${t}`))));
     const out: HTMLElement[] = [
-      el('p', {}, 'Du bist Navigator. Du planst den Törn, der Steuermann fährt deinen Plan. Unterwegs meldet er sich, wenn ein Wegpunkt erreicht ist, wenn ihm etwas auffällt oder wenn er einen Ort braucht – dann steht die Zeit, bis du entschieden hast.'),
-      el('p', { class: 't-howto' }, `Modell: Den Wegpunkt meldet der Steuermann nach der Logge. Abnehmende Tiefe meldet er ab ${kn1(FLACH_UKC)} m unter dem Kiel. Eine Abweichung fällt ihm auf, wenn das Boot mehr als ${kn1(XTRACK)} sm neben der geplanten Linie steht und ein Seezeichen in Sicht um ${DEV_DEG}° oder mehr anders peilt als erwartet.`),
+      el('p', {}, 'Du planst als Navigator den Törn, der Steuermann fährt ihn und meldet sich, wenn er dich braucht.'),
+      el('details', { class: 'l-intro' }, el('summary', {}, 'Wie der Steuermann reagiert (Modell)'),
+        el('p', { class: 't-howto' }, `Modell: Den Wegpunkt meldet der Steuermann nach der Logge. Abnehmende Tiefe meldet er ab ${kn1(FLACH_UKC)} m unter dem Kiel. Eine Abweichung fällt ihm auf, wenn das Boot mehr als ${kn1(XTRACK)} sm neben der geplanten Linie steht und ein Seezeichen in Sicht um ${DEV_DEG}° oder mehr anders peilt als erwartet. Bei jeder Meldung steht die Zeit, bis du entschieden hast.`)),
       el('div', { class: 't-row' }, el('label', {}, 'Modus'), mod),
     ];
     // vorbereitete Szenarien des Reviers und das freie Szenario in einer Liste
     const FREI = '__frei';
     if (this.wahl !== FREI && !mine.some((x) => x.id === this.wahl)) this.wahl = mine[0]?.id ?? FREI;
-    const sel = el('select', { class: 'sz-select' },
-      ...mine.map((x) => el('option', { value: x.id }, `${'●'.repeat(x.stufe)}${'○'.repeat(3 - x.stufe)} ${x.titel}`)),
-      el('option', { value: FREI }, '✎ Freies Szenario – Start, Ziel und Bedingungen selbst wählen'));
-    sel.value = this.wahl;
-    sel.addEventListener('change', () => { this.wahl = sel.value; this.say(''); this.render(); this.draw(); });
-    out.push(el('div', { class: 't-row' }, el('label', {}, 'Szenario'), sel));
+    const erfolge = szErfolge();
+    const pick = (id: string) => () => { this.wahl = id; this.say(''); this.render(); this.draw(); };
+    const liste = el('div', { class: 'sz-liste' },
+      ...mine.map((x) => el('label', { class: `sz-radio sz-zeile${x.id === this.wahl ? ' on' : ''}` }, radio('sz-wahl', x.id, x.id === this.wahl, pick(x.id)),
+        el('span', {}, x.titel, el('small', { class: 'sz-meta' }, `${'●'.repeat(x.stufe)}${'○'.repeat(3 - x.stufe)} ${STUFE[x.stufe]}${erfolge[x.id] ? ` · ${erfolge[x.id]}× geschafft` : ''}`)))),
+      el('label', { class: `sz-radio sz-zeile${this.wahl === FREI ? ' on' : ''}` }, radio('sz-wahl', FREI, this.wahl === FREI, pick(FREI)),
+        el('span', {}, '✎ Freies Szenario', el('small', { class: 'sz-meta' }, 'Start, Ziel und Bedingungen selbst wählen'))));
+    out.push(el('div', { class: 'l-head' }, 'Szenario'), liste);
     if (this.wahl === FREI) {
       if (!mine.length) out.push(el('p', { class: 't-howto' }, `Für das Revier „${revier.name}“ gibt es noch keine vorbereiteten Szenarien – lege ein freies an.`));
-      out.push(...this.renderFrei(mod));
+      out.push(...this.renderFrei());
     } else {
       const v = mine.find((x) => x.id === this.wahl)!;
       out.push(el('p', { class: 't-howto' }, v.text),
-        el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(v, mod.value as Modus)),
+        el('div', { class: 'm-row l-actions' }, this.btn('Beginnen', 'chip primary', () => this.begin(v, this.modus)),
           ...(v.pilotage ? [this.btn('🎬 Vorführen', 'chip', () => void this.vorfuehren(v), 'Ein ganzer Plan wird Schritt für Schritt vorgeführt und gefahren'), this.btn('? Wie geht das', 'chip', () => this.h.openBook('ansteuerung'))] : [])));
     }
     return out;
   }
 
   /** Freies Szenario: Start und Ziel aus den Häfen des Reviers oder per Klick in die Karte, dazu die Bedingungen */
-  private renderFrei(mod: HTMLSelectElement): HTMLElement[] {
+  private renderFrei(): HTMLElement[] {
     const ap = this.f.approachPoints(), F = this.frei;
     const pointSel = (which: 'a' | 'b') => {
       const cur = F[which], wer = which === 'a' ? 'Start' : 'Ziel';
@@ -318,7 +344,7 @@ export class Szenario {
       el('div', { class: 't-row' }, el('label', {}, 'Ziel'), pointSel('b')),
       el('div', { class: 't-row' }, el('label', {}, 'Strom weicht ab'), strom),
       el('div', { class: 't-row' }, el('label', {}, 'Bedingungen'), box('Nebel unterwegs', 'nebel'), box('Wind dreht über Nacht', 'wind')),
-      el('div', { class: 'm-row l-actions' }, this.btn('Freies Szenario beginnen', 'chip primary', () => this.beginFrei(mod.value as Modus))),
+      el('div', { class: 'm-row l-actions' }, this.btn('Freies Szenario beginnen', 'chip primary', () => this.beginFrei(this.modus))),
     ];
   }
 
@@ -332,7 +358,7 @@ export class Szenario {
     const v: Vorlage = {
       id: 'frei', revier: revier.id, titel: `Frei: ${F.a.harbour} → ${F.b.harbour}`,
       text: `Dein eigenes Szenario von ${F.a.name} nach ${F.b.name}. Strom weicht ${['', 'gering', 'mittel', 'stark'][F.strom]} von der Vorhersage ab${F.nebel ? ', unterwegs kann Nebel aufziehen' : ''}${F.wind ? ', der Wind kann über Nacht drehen' : ''}.`,
-      von: F.a.harbour, nach: F.b.harbour, ausweich: F.a.eigen || F.a.see ? undefined : F.a.harbour, stufe: F.strom,
+      von: F.a.harbour, nach: F.b.harbour, stufe: F.strom,
       strom: dev, kontrolle: 30,
       ...(F.nebel ? { nebel: { ab: [30, 80] as [number, number], sicht: 200 } } : {}),
       ...(F.wind ? { windAmTag: { dreht: 70, bft: 1 } } : {}),
@@ -342,7 +368,7 @@ export class Szenario {
   }
 
   private begin(v: Vorlage, modus: Modus, pts?: { a: Point; b: Point }, ausDemo = false) {
-    this.v = v; this.modus = modus; this.ausDemo = ausDemo;
+    this.v = v; this.modus = modus; this.ausDemo = ausDemo; this.pts = pts;
     if (!ausDemo) zaehle('szenario-start', `${v.id}-${modus}`);
     const T = this.f.create('mittel', 'tag', pts ?? { from: v.von, to: v.nach });
     // Strom am Tag weicht von der Vorhersage ab, wie die Vorlage es will (Richtung mit zufälligem Vorzeichen);
@@ -359,6 +385,7 @@ export class Szenario {
     this.phase = 'plan';
     this.pp = { flucht: '', ab: '', bis: '', frei: false };
     this.clearing = []; this.verletzt = []; this.verletztAktiv.clear(); this.turns = []; this.abPrev = null;
+    this.schritt = 0;
     if (v.pilotage) {
       const P = this.h.proj;
       // Marken: gleicher Index wie in den Kartendaten; wählbar sind Seezeichen, Feuer und Landmarken
@@ -370,7 +397,7 @@ export class Szenario {
       if (v.beispiel) this.beispiel();
       this.say('');
     } else
-    this.say('Plane die Strecke: Wegpunkte setzen, dann je Strecke Kurs (KüG) und Distanz aus der Karte und den MgK für den Steuermann – das Schema dazu öffnet ✎.');
+    this.say('');
     this.buildLegTable();
     this.render(); this.draw();
     this.h.focus([T.from.p, T.to.p]);
@@ -383,12 +410,12 @@ export class Szenario {
       el('p', {}, el('b', {}, `${T.from.harbour} → ${T.to.harbour}`), ` – ${v.beispiel ? 'Beispiel: die erste Strecke ist vorgemacht.' : 'ohne Kompasskurse, nur nach Marken.'}`),
       el('p', {}, this.gefahren.length ? `Untiefen nahe der Route: ${this.gefahren.map((g) => g.name).join(', ')} – in der Karte rot markiert.` : 'Keine Untiefen dicht an der Route.'),
       el('details', { class: 'l-intro', ...(open ? {} : {}) }, el('summary', {}, 'Boot, Wetter, Strom'),
-        el('p', {}, `${T.date}, Ablegen ${fmtTime(T.start)} Uhr. Boot: ${T.boat}, Tiefgang ${kn1(T.draft)} m, ${kn1(T.fdw)} kn. Wind ${windName(w.from)} ${w.bft} Bft. Strom etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn.${v.ausweich ? ` Ausweichhafen: ${v.ausweich}.` : ''}`)));
+        el('p', {}, `${T.date}, Ablegen ${fmtTime(T.start)} Uhr. Boot: ${T.boat}, Tiefgang ${kn1(T.draft)} m, ${kn1(T.fdw)} kn. Wind ${windName(w.from)} ${w.bft} Bft. Strom etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn.`)));
     return el('details', { class: 'l-intro t-briefing', ...(open ? { open: '' } : {}) },
       el('summary', {}, `Briefing: ${T.from.harbour} → ${T.to.harbour}`),
       el('div', { class: 'l-given-text' },
         el('p', {}, v.text),
-        el('p', {}, `${T.date}, Ablegen ${fmtTime(T.start)} Uhr am ${T.from.name}. Ziel: ${T.to.name}.${v.ausweich ? ` Ausweichhafen: ${v.ausweich}.` : ''}`),
+        el('p', {}, `${T.date}, Ablegen ${fmtTime(T.start)} Uhr am ${T.from.name}. Ziel: ${T.to.name}. Einen Fluchthafen wählst du im Passage Plan.`),
         el('p', {}, `Boot: ${T.boat}, Tiefgang ${kn1(T.draft)} m, ${kn1(T.fdw)} kn durchs Wasser. Abdrift bei halbem Wind etwa ${w.bft + 1}°, hoch am Wind etwas mehr, vor dem Wind keine.`),
         el('p', {}, `Wetterbericht (Vorabend): Wind ${windName(w.from)} ${w.bft} Bft (${w.txt}).`),
         el('p', {}, `Stromvorhersage: setzt etwa ${fmtCourse(T.forecast.set)} mit ${kn1(T.forecast.rate)} kn – Angaben ohne Gewähr.`),
@@ -399,28 +426,60 @@ export class Szenario {
   private renderPlan(): HTMLElement[] {
     const P = this.h.proj;
     const wpRow = el('div', { class: 't-row' },
-      this.btn(this.picking ? '✋ Setzen beenden' : '➕ Wegpunkte setzen', 'chip', () => this.togglePick(), 'In die Karte klicken setzt Wegpunkte nacheinander; Esc beendet'),
-      this.btn('↶ Letzten löschen', 'chip', () => this.dropWp()),
-      this.btn('🏁 Ziel anhängen', 'chip', () => this.closeRoute(), 'Die letzte Strecke führt zum Ziel'));
-    const list = el('p', { class: 't-howto' }, this.wps.length < 2 && !this.closed ? 'Noch keine Wegpunkte. Start ist der Ansteuerungspunkt – setze Wegpunkte, die du sicher erkennen kannst (Tonnen, Leitfeuer), und hänge zum Schluss das Ziel an.'
-      : `Wegpunkte: ${this.wps.slice(1, this.closed ? -1 : undefined).map((p, i) => `WP${i + 1} ${fmtLat(P.lat(p[1]))} ${fmtLon(P.lon(p[0]))}`).join(' · ') || '–'}${this.closed ? ' · Ziel' : ''}`);
-    const table = el('table', { class: 'sz-legs' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', { title: 'Kurs über Grund aus der Karte (KüG)' }, 'KüG'), el('th', { title: 'Distanz in sm' }, 'Distanz'), el('th', { title: 'Steuerkurs für den Steuermann: mit Strom, Abdrift, Missweisung und Ablenkung beschickt. ✎ öffnet das Beschickungsschema.' }, 'MgK ✎'), el('th', {}, ''))),
-      this.legTable);
-    const out: HTMLElement[] = [this.briefing(true), wpRow, list];
+      ...(this.closed ? [] : [
+        ...(this.picking ? [] : [this.btn('➕ Wegpunkte setzen', 'chip', () => this.togglePick(), 'In die Karte klicken setzt Wegpunkte nacheinander; Esc unterbricht')]),
+        this.btn('✓ Route fertig', 'chip primary', () => this.closeRoute(), 'Setzen beenden – die letzte Strecke führt zum Ziel')]),
+      this.btn('↶ Letzten löschen', 'chip', () => this.dropWp(), this.closed ? 'Das Ziel wieder abhängen, um die Route zu ändern' : 'Den letzten Wegpunkt löschen'));
+    const list = el('p', { class: 't-howto' }, this.wps.length < 2 && !this.closed ? 'Noch keine Wegpunkte. Start ist der Ansteuerungspunkt – setze Wegpunkte, die du sicher erkennen kannst (Tonnen, Leitfeuer). „✓ Route fertig“ hängt das Ziel an.'
+      : `Wegpunkte: ${this.wps.slice(1, this.closed ? -1 : undefined).map((p, i) => `WP${i + 1} ${fmtLat(P.lat(p[1]))} ${fmtLon(P.lon(p[0]))}`).join(' · ') || '–'}${this.closed ? ' · Ziel' : this.picking ? ' – weiter in die Karte klicken, dann „✓ Route fertig“' : ''}`);
     if (this.pilot) return [this.briefing(true), ...this.renderAnsteuerungPlan(wpRow, list)];
-    if (this.legs.length) out.push(table, el('div', { class: 't-row' }, this.btn('📒', 'chip', () => this.h.openBook('schema'), 'Spickzettel Beschickung'), this.btn('Ablenkungstabelle', 'chip', () => this.h.openBook('abl'))));
-    out.push(this.renderPassage());
-    if (this.modus === 'uebung') out.push(el('p', { class: 't-howto' }, `Toleranzen (Modell): KüG ±${TOL_RWK}°, Distanz ±0,1 sm bzw. 3 %, MgK wie im Törn. Mit ✎ öffnest du je Strecke das Beschickungsschema – was du dort einträgst, wird Schritt für Schritt geprüft.`));
-    out.push(el('div', { class: 'm-row l-actions' },
-      ...(this.modus === 'uebung' ? [this.btn('Plan prüfen', 'chip', () => this.checkPlan(true))] : []),
-      this.btn('Plan übergeben', 'chip primary', () => this.handOver(), 'Den Plan dem Steuermann übergeben')));
-    return out;
+    return this.renderKlassischPlan(wpRow, list);
+  }
+
+  /** Klassisches Szenario: Planung in Schritten Briefing → Route → Kurse → Passage Plan → Übergeben; zurück jederzeit */
+  private renderKlassischPlan(wpRow: HTMLElement, list: HTMLElement): HTMLElement[] {
+    const n = SCHRITTE_KL.length, at = Math.min(this.schritt, n - 1);
+    const go = (k: number) => { if (this.picking) { this.picking = false; this.h.cancelPick(); } this.schritt = Math.max(0, Math.min(n - 1, k)); this.render(); this.draw(); };
+    const leiste = el('div', { class: 'as-schritte' }, ...SCHRITTE_KL.map((name, i) => {
+      const b = this.btn(`${i + 1} ${name}`, `as-schritt${i === at ? ' on' : ''}`, () => go(i));
+      b.disabled = i > 1 && !this.closed;
+      return b;
+    }));
+    let inhalt: HTMLElement[];
+    switch (at) {
+      case 0:
+        inhalt = [this.briefing(true)];
+        break;
+      case 1:
+        inhalt = [el('p', { class: 'as-anleitung' }, 'Wegpunkte in die Karte setzen – frei von Land und Flachs, an Stellen, die du sicher erkennst. Dann „✓ Route fertig“.'), wpRow, list];
+        break;
+      case 2: {
+        const table = el('table', { class: 'sz-legs' },
+          el('thead', {}, el('tr', {}, el('th', {}, 'Strecke'), el('th', { title: 'Kurs über Grund aus der Karte (KüG)' }, 'KüG'), el('th', { title: 'Distanz in sm' }, 'Distanz'), el('th', { title: 'Steuerkurs für den Steuermann: mit Strom, Abdrift, Missweisung und Ablenkung beschickt. ✎ öffnet das Beschickungsschema.' }, 'MgK ✎'), el('th', {}, ''))),
+          this.legTable);
+        inhalt = [el('p', { class: 'as-anleitung' }, 'Je Strecke Kurs (KüG) und Distanz aus der Karte, dazu den MgK für den Steuermann – das Schema dazu öffnet ✎. Kurze Strecken im Tonnenstrich mit 👁 auf Sicht.'),
+          table, el('div', { class: 't-row' }, this.btn('📒', 'chip', () => this.h.openBook('schema'), 'Spickzettel Beschickung'), this.btn('Ablenkungstabelle', 'chip', () => this.h.openBook('abl'))),
+          ...(this.modus === 'uebung' ? [el('p', { class: 't-howto' }, `Toleranzen (Modell): KüG ±${TOL_RWK}°, Distanz ±0,1 sm bzw. 3 %, MgK wie im Törn. Was du im Schema einträgst, wird Schritt für Schritt geprüft.`)] : [])];
+        break;
+      }
+      case 3:
+        inhalt = [this.renderPassage()];
+        break;
+      default:
+        inhalt = [el('p', { class: 'as-anleitung' }, this.modus === 'uebung' ? '„Plan prüfen“ zeigt, was noch nicht stimmt – über die Schritte oben springst du zurück und besserst nach. Dann den Plan übergeben.' : 'Im Ernstfall prüft niemand deinen Plan – der Steuermann fährt ihn, wie er ist. Im Zweifel über die Schritte oben noch einmal nachsehen.')];
+    }
+    const weiter = at < n - 1 ? this.btn('Weiter ▶', 'chip primary', () => go(at + 1)) : this.btn('Plan übergeben', 'chip primary', () => this.handOver(), 'Den Plan dem Steuermann übergeben');
+    if (at === 1) weiter.disabled = !this.closed;
+    return [leiste, el('div', { class: 'as-inhalt' }, ...inhalt),
+      el('div', { class: 'm-row l-actions' },
+        ...(at > 0 ? [this.btn('◀ Zurück', 'chip', () => go(at - 1))] : []),
+        ...(this.modus === 'uebung' && at === n - 1 ? [this.btn('Plan prüfen', 'chip', () => this.checkPlan(true))] : []),
+        weiter)];
   }
 
   private togglePick() {
     if (this.picking) { this.picking = false; this.h.cancelPick(); this.render(); return; }
-    if (this.closed) { this.say('Die Strecke ist schon geschlossen – erst den letzten Wegpunkt löschen.', 'warn'); return; }
+    if (this.closed) { this.say('Die Route ist fertig – zum Ändern erst mit „↶ Letzten löschen“ das Ziel abhängen.', 'warn'); return; }
     this.picking = true; this.render();
     const next = () => this.h.pick((q) => {
       if (!this.picking) return;
@@ -662,7 +721,7 @@ export class Szenario {
 
   /** Plan prüfen; full: alles (Übungsmodus), sonst nur Vollständigkeit und Land (immer) */
   private checkPlan(full: boolean): boolean {
-    if (!this.closed) { this.say('Erst die Strecke schließen: „Ziel anhängen“.', 'warn'); return false; }
+    if (!this.closed) { this.say('Erst die Route fertigstellen: „✓ Route fertig“.', 'warn'); return false; }
     if (this.pilot) return this.checkPilotPlan(full);
     let ok = true;
     const notes: string[] = [];
@@ -1059,6 +1118,7 @@ export class Szenario {
     return el('details', { class: 'l-intro sz-passage', open: '' }, el('summary', {}, 'Passage Plan'),
       el('p', { class: 't-howto' }, 'Zum Plan gehört mehr als Kurse: Wohin, wenn es nicht weitergeht? Wann ist am Ziel genug Wasser? (RYA Passage Planning, SKS-Fahrtplanung)'),
       el('div', { class: 't-row' }, el('label', {}, 'Fluchthafen'), flucht),
+      el('p', { class: 't-howto' }, 'Ein Hafen nahe der Route, den du unterwegs erreichst, wenn es nicht weitergeht (Wetter, Schaden, Gezeit) – nicht Start oder Ziel. Modell: höchstens 4 sm oder die halbe Streckenlänge von der Route entfernt.'),
       ...(T.tide ? [el('div', { class: 't-row' }, el('label', { title: `Wann stehen am Ziel mindestens Tiefgang + 0,5 m = ${kn1(T.draft + 0.5)} m Wasser? Kartentiefe dort + Höhe der Gezeit.` }, 'Ziel erreichbar'), clk('ab'), el('span', {}, 'bis'), clk('bis')),
         el('div', { class: 't-row' }, el('label', {}, ''), el('label', { class: 'sz-check' }, frei, ' immer genug Wasser – kein Gezeitentor'))] : []));
   }
@@ -1097,7 +1157,7 @@ export class Szenario {
     return renderAnsteuerung({
       P: this.h.proj, wps: this.wps, closed: this.closed, legs: this.legs, marks: this.pMarks, gefahren: this.gefahren, clearing: this.clearing,
       uebung: this.modus === 'uebung', schritt: this.schritt, vorgemacht: this.vorgemacht,
-      setSchritt: (n) => { this.schritt = Math.max(0, Math.min(SCHRITTE.length - 1, n)); this.render(); this.draw(); },
+      setSchritt: (n) => { if (this.picking) { this.picking = false; this.h.cancelPick(); } this.schritt = Math.max(0, Math.min(SCHRITTE.length - 1, n)); this.render(); this.draw(); },
       btn: (l, c, f, t) => this.btn(l, c, f, t),
       pickMark: (cb) => this.pickMarke(cb),
       routeTools: () => [wpRow, list],
@@ -1302,6 +1362,7 @@ export class Szenario {
     if (T.over) return;
     T.over = how;
     if (!this.ausDemo) zaehle('szenario-ende', `${this.v!.id}-${how}`);
+    if (!this.ausDemo && !this.vorfuehrung && how === 'ziel' && this.v!.id !== 'frei') zaehleErfolg(this.v!.id);
     this.phase = 'ende';
     this.task = null;
     this.pano.close();
@@ -1339,7 +1400,7 @@ export class Szenario {
       `${fmtTime(r.t)} Uhr, ${r.art === 'frei' ? 'eigener Ort' : ART_TXT[r.art]} (${r.sym === 'ob' ? 'Ob' : r.sym === 'ko' ? 'KO' : 'GO'}): ${fmtNm(r.err)} neben dem wahren Ort`));
     const tips: string[] = [];
     if (this.legs.some((L) => L.help.size)) tips.push('Du hast im Schema die Skizzen auf dem Schmierzettel genutzt. Beim nächsten Mal das Stromdreieck und die Abdrift erst selbst zeichnen und dann mit 📐 vergleichen.');
-    if (T.over === 'grund') tips.push(`Bei Grundberührung oder wenn das Ziel unsicher wird: rechtzeitig den Ausweichhafen ${v.ausweich ?? ''} ansteuern. Strecken vor der Übergabe auf Flachs prüfen und Sicherheitsabstand halten.`);
+    if (T.over === 'grund') tips.push(`Bei Grundberührung oder wenn das Ziel unsicher wird: rechtzeitig einen Fluchthafen ansteuern${this.pp.flucht ? ` – geplant war ${this.pp.flucht}` : ''}. Strecken vor der Übergabe auf Flachs prüfen und Sicherheitsabstand halten.`);
     if (this.results.some((r) => r.sym === 'ob' && r.err > 0.3)) tips.push('Ein beobachteter Ort sollte auf wenige Kabellängen stimmen. Peilungen beschickt (+ Mw)? Das richtige Objekt in der Karte erwischt?');
     if (this.results.some((r) => r.sym === 'ko' && r.err > 0.5)) tips.push('Beim Koppeln Strom und Abdrift mitnehmen: vom letzten sicheren Ort den KdW mit der Fahrt durchs Wasser, dann den Strom anhängen.');
     if (this.meldungen.some((m) => m.art === 'abweichung') && !this.korrekturen.length) tips.push('Der Steuermann hat eine Abweichung gemeldet, der Kurs wurde aber nicht geändert. Wer neben der Linie fährt, kommt nicht am Wegpunkt an.');
@@ -1362,7 +1423,9 @@ export class Szenario {
       ...(taskItems.length ? [el('div', { class: 'l-head' }, 'Deine Orte'), el('ul', { class: 't-tips' }, ...taskItems)] : []),
       ...(tips.length ? [el('ul', { class: 't-tips' }, ...tips.map((x) => el('li', {}, x)))] : []),
       el('p', { class: 't-legend' }, 'In der Karte: violett dein Plan (grün gestrichelt: auf Sicht), rot der wahre Track (Punkte zur vollen Stunde), orange deine Orte mit einer Linie zum wahren Ort zur selben Zeit.'),
-      el('div', { class: 'm-row l-actions' }, this.btn('Neues Szenario', 'chip primary', () => this.zurAuswahl())),
+      el('div', { class: 'm-row l-actions' },
+        ...(this.ausDemo ? [] : [this.btn('↻ Nochmal', 'chip', () => this.begin(v, this.modus, this.pts), 'Dasselbe Szenario noch einmal – Wind und Strom werden neu gewürfelt')]),
+        this.btn('Anderes Szenario', 'chip primary', () => this.zurAuswahl(), 'Zurück zur Auswahl der Szenarien')),
     ];
   }
 

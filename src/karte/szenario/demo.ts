@@ -1,15 +1,40 @@
 // Demo im Willkommensfenster: Ein Beispielszenario (nicht aus der Auswahl) spielt sich selbst vor – Planung mit
 // Schema, Schmierzettel und Rechenhilfe, Übergabe, Fahrt mit Meldungen des Steuermanns, Nachbesprechung. Mit festem
 // Zufall, damit die Demo immer gleich verläuft. Die Bildunterschrift erklärt, was gerade passiert.
+// Zwei Teile: „Karte & Aufgaben“ (Kopfleiste, Aufgabenfeld) und „Szenario“ – nacheinander oder einzeln. Was die Demo
+// anklickt, zeigt kurz vorher ein Pulsring. Die Strecke des Szenarios hängt vom Revier ab.
 
 import { el } from '../../ui/controls';
 import { rhumb } from '../chart';
 import { adiff, fmtTime, holdAgainst, mgkFromMwk, mwFor, norm, variationIn } from '../course';
 import { markName, peilName } from '../lessons';
 import { revier } from '../reviere';
+import type { DemoTeil } from '../willkommen';
 import type { V } from '../fahrt';
 import type { Szenario } from './szenario';
-import { DEMO } from './vorlagen';
+import { DEMO, type Vorlage } from './vorlagen';
+
+/** Demo-Strecke je Revier: kurz, bei gutem Wetter, mit einem Ort unterwegs */
+const STRECKEN: Record<string, { von: string; nach: string; text: string }> = {
+  suedsee: { von: 'Ærøskøbing', nach: 'Søby', text: DEMO.text },
+  'deutsche-bucht': { von: 'Cuxhaven', nach: 'Helgoland', text: 'Von Cuxhaven die Elbe hinaus nach Helgoland, bei gutem Wetter. Der Gezeitenstrom setzt etwas anders als vorhergesagt.' },
+  ostfriesland: { von: 'Ansteuerung Accumer Ee', nach: 'Langeoog', text: 'Durchs Seegat Accumer Ee nach Langeoog, bei gutem Wetter und genug Wasser. Der Gezeitenstrom setzt etwas anders als vorhergesagt.' },
+  kanalinseln: { von: 'St Helier', nach: 'Gorey', text: 'An der Südostküste von Jersey entlang von St Helier nach Gorey, bei gutem Wetter. Der Gezeitenstrom setzt etwas anders als vorhergesagt.' },
+};
+/** Demo-Vorlage für das gewählte Revier – ohne eigene Strecke die ersten beiden Häfen */
+export function demoVorlage(): Vorlage {
+  const s = STRECKEN[revier.id] ?? { von: revier.harbours[0].name, nach: revier.harbours[1].name, text: 'Eine kurze Strecke bei gutem Wetter.' };
+  const v = { ...DEMO, revier: revier.id, von: s.von, nach: s.nach, titel: `Demo: ${s.von} → ${s.nach}`, text: s.text,
+    // im Gezeitenstrom öfter nach dem Ort fragen, damit die Demo rechtzeitig nachsteuert
+    kontrolle: revier.gezeiten ? 10 : DEMO.kontrolle,
+    // Gezeitenstrom ist schon stark – nur wenig Abweichung von der Vorhersage
+    strom: revier.gezeiten ? { set: 10, rate: [1, 1.1] } : DEMO.strom } as Vorlage & Record<string, unknown>;
+  // Ausweich- bzw. Fluchthafen der Vorlage: der Abgangshafen (feste Südsee-Angabe nicht übernehmen)
+  for (const k of ['ausweich', 'flucht', 'fluchthafen']) if (k in v) v[k] = revier.harbours.some((x) => x.name === s.von) ? s.von : s.nach;
+  return v;
+}
+/** Seite: Aufgabenfeld öffnen bzw. schließen */
+export interface DemoHost { aufgaben(open: boolean): void }
 
 const STOP = Symbol('stop');
 /** Zeichengeräte auf dem Kartentisch, von der Seite bereitgestellt */
@@ -45,7 +70,7 @@ export class Demo {
   seed = 10;
 
   /** open: Szenario-Feld zeigen; done: Demo zu Ende (own: der Nutzer will gleich selbst ein Szenario) */
-  constructor(private sz: Szenario, private open: () => void, private done: (own: boolean) => void, private tools: DemoTools) {
+  constructor(private sz: Szenario, private open: () => void, private done: (own: boolean) => void, private tools: DemoTools, private host: DemoHost) {
     const btn = (label: string, title: string, f: () => void) => { const b = el('button', { type: 'button', class: 'chip', title }, label); b.addEventListener('click', f); return b; };
     this.pauseBtn = btn('⏸ Pause', 'Anhalten / weiter', () => this.setPaused(!this.paused));
     this.bar = el('div', { class: 'panel demo-bar', hidden: '' },
@@ -81,7 +106,7 @@ export class Demo {
   }
   stop() { this.stopped = true; this.paused = false; }
 
-  async run() {
+  async run(teil: DemoTeil = 'alle') {
     if (this.running) return;
     this.running = true; this.stopped = false; this.history = []; this.view = null;
     this.setPaused(false);
@@ -89,8 +114,18 @@ export class Demo {
     const random = Math.random;
     Math.random = seeded(this.seed);
     let own = false;
-    try { own = await this.script(); } catch (e) { if (e !== STOP) throw e; } finally {
+    try {
+      if (teil !== 'szenario') {
+        const weiter = await this.karte(teil === 'alle');
+        if (!weiter) return;
+        this.history = []; this.view = null;
+        Math.random = seeded(this.seed);
+      }
+      own = await this.script();
+    } catch (e) { if (e !== STOP) throw e; } finally {
       Math.random = random;
+      this.ring.remove();
+      for (const x of document.querySelectorAll('.demo-hl')) x.classList.remove('demo-hl');
       this.bar.hidden = true;
       this.running = false;
       this.sz.demo.reset();
@@ -127,16 +162,81 @@ export class Demo {
     if (!fast) await this.wait(250);
     x.classList.remove('demo-hl');
   }
+  /** Pulsring um ein Element: zeigt, wohin die Demo schaut bzw. was sie gleich anklickt */
+  private ring = el('div', { class: 'demo-ring', 'aria-hidden': 'true' });
+  private mark(x: Element | null | undefined, klick = false) {
+    if (!x) { this.ring.remove(); return; }
+    (x as HTMLElement).scrollIntoView?.({ block: 'nearest' });
+    const r = x.getBoundingClientRect(), m = 4;
+    Object.assign(this.ring.style, { left: `${r.left - m}px`, top: `${r.top - m}px`, width: `${r.width + 2 * m}px`, height: `${r.height + 2 * m}px` });
+    this.ring.classList.toggle('klick', klick);
+    document.body.append(this.ring);
+    this.ring.classList.remove('puls'); void this.ring.offsetWidth; this.ring.classList.add('puls');
+  }
+  /** sichtbar klicken: erst der Ring, dann der Klick */
+  private async klick(x: Element | null | undefined, ms = 900) {
+    if (!x) return;
+    this.mark(x, true);
+    await this.wait(ms);
+    (x as HTMLElement).click();
+    await this.wait(350);
+    this.mark(null);
+  }
   private sketchButton(label: string) { return [...this.sz.sketch.querySelectorAll('button')].find((b) => b.textContent?.startsWith(label)); }
 
-  // ── Ablauf ──
+  // ── Teil 1: Karte & Aufgaben ──
+  /** liefert true, wenn es mit dem Szenario weitergehen soll */
+  private async karte(weiter: boolean): Promise<boolean> {
+    const top = document.getElementById('topbar'), knopf = (t: string) => [...(top?.querySelectorAll('button, select') ?? [])].find((b) => (b.textContent ?? '').includes(t));
+    await this.say(`Teil 1: Karte & Aufgaben. Vor dir liegt die Seekarte „${revier.name}“. Ziehen verschiebt sie, Mausrad oder zwei Finger zoomen. Oben an dieser Erklärung: ◀ blättert zurück, ▶ geht vor, „Pause“ hält an, ✕ beendet die Demo.`, 7000);
+    this.mark(top?.querySelector('.tb-revier')); await this.say('Hier wechselst du das Revier – die Seite lädt dann mit der anderen Karte.', 3500);
+    this.mark(knopf('Navischapp')); await this.say('Im Navischapp liegen die Zeichengeräte: Bleistift, Radierer, Kursdreieck, Zirkel und die Ablesehilfe.', 4000);
+    this.mark(knopf('Bücherschapp')); await this.say('Im Bücherschapp: Leuchtfeuerverzeichnis, Karte 1 mit allen Zeichen, Ablenkungstabelle und Spickzettel.', 4000);
+    this.mark(null);
+    await this.say('Zum Üben gibt es Aufgaben – einzelne Übungen von der Missweisung bis zum Stromdreieck.', 3500);
+    const aufg = knopf('Aufgaben');
+    if (aufg) await this.klick(aufg); else this.host.aufgaben(true);
+    const P = document.querySelector('.lesson-panel');
+    await this.wait(600);
+    const wahl = P?.querySelector('.l-wahl');
+    if (wahl) { this.mark(wahl); await this.say('Das Aufgabenfeld beginnt mit der Auswahl. Oben filterst du nach Schein; das „i“ sagt, wofür eine Aufgabe gebraucht wird.', 4500); }
+    const item = P?.querySelector('.l-pickitem[data-id="kurs"]') ?? P?.querySelector('.l-pickitem');
+    if (item) { this.mark(item); await this.say(`Zum Beispiel: „${item.firstElementChild?.textContent ?? ''}“.`, 3000); await this.klick(item, 500); }
+    else this.mark(null);
+    await this.wait(600);
+    this.mark(P?.querySelector('input'));
+    await this.say('Darunter die Aufgabe selbst: lesen, in der Karte messen und zeichnen, das Ergebnis in die Felder eintragen. Start und Ziel holt die Karte ins Bild.', 5500);
+    const btn = (t: string) => [...(P?.querySelectorAll('button') ?? [])].find((b) => (b.textContent ?? '').includes(t));
+    this.mark(btn('Prüfen')); await this.say('„Prüfen“ sagt, ob es stimmt – und wenn nicht, wo es hakt.', 3500);
+    const hilfe = btn('Lösung') ?? btn('Hilfe');
+    if (hilfe) { this.mark(hilfe); await this.say('Kommst du nicht weiter, zeigt die Lösung den Rechenweg; die Grundlagen stehen gleich dabei.', 3500); }
+    const neu = P?.querySelector('.l-nochmal') ?? P?.querySelector('.l-naechste');
+    if (neu) { this.mark(neu); await this.say('Dieselbe Aufgabe mit neuen Werten oder gleich die nächste – so oft du willst.', 3000); }
+    const zur = P?.querySelector('.l-zurueck');
+    if (zur) { this.mark(zur); await this.say('„↩ Zur Auswahl“ bringt dich zurück zur Liste.', 2500); await this.klick(zur, 600); }
+    this.mark(null);
+    this.host.aufgaben(false);
+    if (weiter) { await this.say('Weiter mit Teil 2: ein ganzes Szenario – planen, übergeben, fahren.', 3500); return true; }
+    this.view = null; this.where.textContent = ''; this.caption.classList.remove('old');
+    this.choice = null;
+    const b = (label: string, v: string, cls = 'chip') => { const x = el('button', { type: 'button', class: cls }, label); x.addEventListener('click', () => { this.choice = v; }); return x; };
+    this.caption.replaceChildren(el('span', {}, 'Das war Teil 1. '), b('▶ Teil 2: Szenario', 'weiter', 'chip primary'), b('📝 Selbst üben', 'aufgaben'), b('Schließen', 'zu'));
+    for (;;) {
+      if (this.stopped) throw STOP;
+      if (this.choice === 'aufgaben') this.host.aufgaben(true);
+      if (this.choice !== null) return this.choice === 'weiter';
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+
+  // ── Teil 2: Szenario ──
   private async script(): Promise<boolean> {
-    const D = this.sz.demo;
+    const D = this.sz.demo, v = demoVorlage();
     this.open();
-    D.begin(DEMO);
+    D.begin(v);
     const { T } = D.state(), f = D.fahrt();
-    await this.say('Willkommen zur Demo. Du bist Navigator auf einer Fahrtenyacht und sollst von Ærøskøbing nach Søby. Erst planst du, dann fährt der Steuermann deinen Plan. Oben an dieser Erklärung: ◀ blättert zurück, ▶ geht vor, „Pause“ hält an, ✕ beendet die Demo.', 7000);
-    await this.say('Rechts steht das Briefing: Boot, Wind, Stromvorhersage, Wasserstand. Daraus entsteht der Plan.', 5000);
+    await this.say(`Teil 2: Szenario. Du bist Navigator auf einer Fahrtenyacht und sollst von ${v.von} nach ${v.nach}. Erst planst du, dann fährt der Steuermann deinen Plan. Oben an dieser Erklärung: ◀ blättert zurück, ▶ geht vor, „Pause“ hält an, ✕ beendet die Demo.`, 7000);
+    await this.say(`Rechts steht das Briefing: Boot, Wind, Stromvorhersage, Wasserstand. Daraus entsteht der Plan.${revier.gezeiten ? ' Im Gezeitenrevier gehören Hoch- und Niedrigwasser dazu: Wann ist genug Wasser, wann setzt der Strom günstig?' : ''}`, 5000);
 
     // Wegpunkte
     await this.say('Zuerst die Route: Wegpunkte in die Karte setzen – dort, wo man sie sicher erkennt und mit Abstand zum Flachen. Hier nimmt die Demo eine fertige Route.', 5000);
@@ -193,12 +293,12 @@ export class Demo {
       await this.wait(1200);
       await this.say('Der Strom versetzt das Boot. Darum zeichnet man das Stromdreieck – auf dem Schmierzettel mit 📐 Schritt für Schritt.', 4000);
       D.sketch(n, 'KdW');
-      for (let k = 0; k < 3; k++) { await this.wait(3500); this.sketchButton('Schritt ▶')?.click(); }
+      for (let k = 0; k < 3; k++) { await this.wait(2600); await this.klick(this.sketchButton('Schritt ▶')); }
       await this.say('Ergebnis: der Kurs durchs Wasser (KdW) und die Fahrt über Grund (FüG). Wer die Skizze nutzt, findet das in der Nachbesprechung wieder – erst selbst zeichnen ist besser.', 5500);
       await this.type(kdwIn, v.KdW);
       await this.say('Der Wind schiebt das Boot zur Seite: die Abdrift BW. Auch dafür gibt es eine Skizze.', 3500);
       D.sketch(n, 'BW');
-      for (let k = 0; k < 2; k++) { await this.wait(3000); this.sketchButton('Schritt ▶')?.click(); }
+      for (let k = 0; k < 2; k++) { await this.wait(2100); await this.klick(this.sketchButton('Schritt ▶')); }
       await this.wait(3500);
       await this.type(bwIn, v.BW); await this.type(rwkIn, v.rwK);
       await this.say('Missweisung aus der Kompassrose der Karte, Ablenkung aus der Tabelle des Boots (Bücherschapp). Am Ende steht der MgK – der Kompasskurs für den Steuermann.', 5000);
@@ -224,7 +324,7 @@ export class Demo {
 
     // Fahrt
     let fixes = 0;
-    for (let n = 0; n < 40 && D.state().phase === 'fahrt'; n++) {
+    for (let n = 0; n < 100 && D.state().phase === 'fahrt'; n++) {
       D.weiter();
       const S = D.state(), A = S.task;
       if (S.phase !== 'fahrt' || !A) continue;
@@ -253,12 +353,12 @@ export class Demo {
     this.view = null; this.where.textContent = ''; this.caption.classList.remove('old');
     this.caption.replaceChildren(el('span', {}, 'Das war die Demo. Jetzt du: Wähle ein Szenario – im Übungsmodus wird dein Plan vorher geprüft. '),
       ...this.endButtons());
-    for (;;) { if (this.stopped) throw STOP; if (this.choice !== null) return this.choice; await new Promise((r) => setTimeout(r, 100)); }
+    for (;;) { if (this.stopped) throw STOP; if (this.choice !== null) return this.choice === 'own'; await new Promise((r) => setTimeout(r, 100)); }
   }
-  private choice: boolean | null = null;
+  private choice: string | null = null;
   private endButtons() {
     this.choice = null;
-    const b = (label: string, own: boolean) => { const x = el('button', { type: 'button', class: own ? 'chip primary' : 'chip' }, label); x.addEventListener('click', () => { this.choice = own; }); return x; };
+    const b = (label: string, own: boolean) => { const x = el('button', { type: 'button', class: own ? 'chip primary' : 'chip' }, label); x.addEventListener('click', () => { this.choice = own ? 'own' : 'zu'; }); return x; };
     return [b('🧭 Eigenes Szenario', true), b('Schließen', false)];
   }
 

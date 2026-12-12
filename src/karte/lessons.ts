@@ -21,8 +21,9 @@ import {
   fmtKn, holdAgainst, overGround, parseKn, type Current,
 } from './course';
 import { zaehle } from '../ui/zaehler';
+import { stromSkizze, stromSkizzeVor } from './szenario/skizze';
 import { rautenTabelle, stundeText } from './stromrauten';
-import { HINWEIS_JE_AUFGABE, SCHEINE, scheineVon, scheinInfo, type Schein } from './scheine';
+import { SCHEINE, scheineVon, scheinInfo, type Schein } from './scheine';
 
 type V = [number, number];
 type Key = 'MgK' | 'Abl' | 'mwK' | 'Mw' | 'rwK' | 'BW' | 'KdW' | 'BS' | 'KueG' | 'FueG' | 'dist' | 'eta'
@@ -144,6 +145,18 @@ const fmtM = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1).repla
 function parseM(s: string): number | null {
   const m = s.trim().replace('−', '-').match(/^([+-]?\d+(?:[.,]\d+)?)\s*m?$/);
   return m ? parseFloat(m[1].replace(',', '.')) : null;
+}
+/** gegebener Wert in der Schreibweise seines Felds (für den Notizzettel) */
+function fmtWert(k: Key, v: number): string {
+  switch (ROWS[k].kind) {
+    case 'course': return fmtCourse(v);
+    case 'signed': return fmtSigned(v);
+    case 'kn': return `${kn(r1(v))} kn`;
+    case 'nm': return fmtNm(v);
+    case 'time': return fmtTime(v);
+    case 'm': return fmtM(v);
+    default: return String(v);
+  }
 }
 const PEIL: Key[] = ['rwP1', 'rwP2', 'rwP3'];
 const SCHEMA: Key[] = ['MgK', 'Abl', 'mwK', 'Mw', 'rwK', 'BW', 'KdW', 'BS', 'KueG', 'FueG', 'dist', 'eta'];
@@ -2745,12 +2758,14 @@ export class Lessons {
   /** Auswahl als Modell (versteckt); sichtbar ist eine eigene Liste, die immer nach unten aufklappt –
    *  die native Liste von macOS legt den gewählten Eintrag über das Feld und ragt dann oben aus dem Bild */
   private lessonSel: HTMLSelectElement;
-  private pickBtn = el('button', { type: 'button', class: 'l-pick', title: 'Lektion wählen', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' });
-  private pickList = el('div', { class: 'l-picklist', role: 'listbox', hidden: '' });
+  /** Auswahlansicht: Liste aller Aufgaben; Aufgabenansicht: nur die offene Aufgabe (wie bei den Szenarien) */
+  private pickList = el('div', { class: 'l-picklist', role: 'listbox', 'aria-label': 'Aufgabe wählen' });
+  private wahl: HTMLElement;
+  private aufgabe: HTMLElement;
+  private aufgTitel = el('div', { class: 'l-aufg-title' });
   /** Filter nach Schein (null: alle), gemerkt im Browser */
   private schein: Schein | null = (SCHEINE.find((x) => x.id === localStorage.getItem('karte.schein'))?.id) ?? null;
   private scheinRow = el('div', { class: 'l-scheine', role: 'group', 'aria-label': 'Aufgaben nach Schein filtern' });
-  private badgeRow = el('div', { class: 'l-badges' });
   private summary: HTMLElement;
   private probeBtn: HTMLButtonElement;
   private devBtn: HTMLButtonElement;
@@ -2793,13 +2808,10 @@ export class Lessons {
     };
     this.lessonSel = el('select', { class: 'l-select', title: 'Lektion wählen', hidden: '' });
     this.lessonSel.addEventListener('change', () => this.open(LESSONS.find((l) => l.id === this.lessonSel.value)!));
-    this.pickBtn.addEventListener('click', () => this.togglePick(this.pickList.hidden === true));
     this.pickList.addEventListener('keydown', (e) => {
       const items = [...this.pickList.querySelectorAll<HTMLButtonElement>('.l-pickitem')], i = items.indexOf(document.activeElement as HTMLButtonElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus(); }
-      else if (e.key === 'Escape') { e.stopPropagation(); this.togglePick(false); this.pickBtn.focus(); }
     });
-    document.addEventListener('pointerdown', (e) => { if (this.pickList.hidden !== true && !this.pickList.contains(e.target as Node) && !this.pickBtn.contains(e.target as Node)) this.togglePick(false); });
     const close = el('button', { type: 'button', class: 'm-close', title: 'Aufgaben schließen (U)' }, '×');
     close.addEventListener('click', () => h.onClose());
     this.body = el('div', { class: 'l-body' });
@@ -2808,33 +2820,58 @@ export class Lessons {
     this.probeBtn = btn('⛵ Probefahrt', 'chip', () => void this.probe(), 'Das Boot steuert deinen MgK – wo kommt es an?');
     this.devBtn = btn('📚 Ablenkungstabelle', 'chip', () => h.openBook('abl'), 'aus dem Bücherschapp holen');
     this.buchBtn = btn('📖 Im Buch nachlesen', 'chip', () => this.L.buch && h.openBook(this.L.buch.id, this.L.buch.anker), 'passenden Abschnitt im Bücherschapp aufschlagen');
-    this.panel = el('div', { class: 'panel lesson-panel' },
-      el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
-      this.scheinRow, this.lessonSel, this.pickBtn, this.pickList, this.badgeRow, this.body, this.summary,
+    this.wahl = el('div', { class: 'l-wahl' },
+      el('p', { class: 'l-wahl-hint' }, 'Wähle eine Aufgabe. Jede kannst du beliebig oft mit neuen Werten üben.'),
+      this.pickList,
+      el('div', { class: 'l-filter' }, el('span', { class: 'l-filter-lbl' }, 'Nur Prüfungsstoff für:'), this.scheinRow));
+    this.aufgabe = el('div', { class: 'l-aufgabe', hidden: '' },
+      el('div', { class: 'l-aufg-head' }, btn('↩ Zur Auswahl', 'chip l-zurueck', () => this.auswahl(), 'Eine andere Aufgabe wählen'), this.aufgTitel),
+      this.body, this.summary,
       el('div', { class: 'm-row l-actions' },
         btn('Prüfen', 'chip primary', () => this.check(), 'Enter'),
         btn('Lösung', 'chip', () => this.solve()),
-        btn('Wiederholen', 'chip', () => this.retry(), 'Dieselbe Aufgabe noch einmal, Felder leer'),
-        btn('Neue Aufgabe', 'chip', () => this.next()),
-        this.probeBtn, this.devBtn, this.buchBtn),
+        btn('⌫ Felder leeren', 'chip', () => this.retry(), 'Dieselbe Aufgabe noch einmal, Felder leer')),
+      el('div', { class: 'm-row l-actions l-weiter' },
+        btn('↻ Nochmal (neue Werte)', 'chip l-nochmal', () => this.next(), 'Dieselbe Aufgabe mit neuen Werten'),
+        btn('Nächste Aufgabe ▶', 'chip l-naechste', () => this.naechste(), 'Die nächste Aufgabe aus der Liste')),
+      el('div', { class: 'm-row l-actions l-hilfen' }, this.probeBtn, this.devBtn, this.buchBtn),
       this.solution, this.intro);
+    this.panel = el('div', { class: 'panel lesson-panel' },
+      el('div', { class: 'm-title' }, el('span', {}, 'Aufgaben'), close),
+      this.lessonSel, this.wahl, this.aufgabe);
     this.panel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); this.check(); } });
     this.fillSelect();
   }
 
-  /** beim ersten Öffnen mit der ersten noch nicht gelösten Lektion beginnen */
+  /** beim Öffnen: die laufende Aufgabe weiterzeigen, sonst die Auswahl */
   start() {
-    if (this.T) { this.drawTask(); return; }
-    const pool = LESSONS.filter((l) => this.passt(l));
-    this.open(pool.find((l) => !this.progress[l.id]) ?? pool[0] ?? LESSONS[0]);
+    if (this.T && this.aufgabe.hidden === false) { this.drawTask(); return; }
+    this.auswahl();
+  }
+  /** Auswahlansicht zeigen */
+  auswahl() {
+    this.hide();
+    this.fillSelect();
+    this.wahl.hidden = false; this.aufgabe.hidden = true;
+    const cur = this.pickList.querySelector<HTMLButtonElement>('.l-pickitem.current') ?? this.pickList.querySelector<HTMLButtonElement>('.l-pickitem');
+    cur?.scrollIntoView({ block: 'nearest' });
+    cur?.focus({ preventScroll: true });
+  }
+  /** Aufgabe mit dieser id starten (auch für die Demo: karte.lessons.starte('kurs')) */
+  starte(id: string) {
+    const L = LESSONS.find((l) => l.id === id);
+    if (L) this.open(L);
+  }
+  /** die nächste Aufgabe der Liste (im Filter), am Ende wieder von vorn */
+  private naechste() {
+    const pool = LESSONS.filter((l) => this.passt(l) || l === this.L);
+    this.open(pool[(pool.indexOf(this.L) + 1) % pool.length] ?? LESSONS[0]);
   }
   private passt(l: Lesson) { return !this.schein || scheineVon(l.id).includes(this.schein); }
   private setSchein(s: Schein | null) {
     this.schein = s;
     try { if (s) localStorage.setItem('karte.schein', s); else localStorage.removeItem('karte.schein'); } catch { /* privater Modus */ }
     zaehle('schein', s ?? 'alle');
-    // passt die offene Aufgabe nicht zum Schein, die erste passende öffnen
-    if (this.L && !this.passt(this.L)) { const l = LESSONS.find((x) => this.passt(x)); if (l) { this.open(l); return; } }
     this.fillSelect();
   }
   private fillScheine() {
@@ -2845,12 +2882,58 @@ export class Lessons {
     };
     this.scheinRow.replaceChildren(chip(null, 'Alle', ''), ...SCHEINE.filter((x) => LESSONS.some((l) => scheineVon(l.id).includes(x.id))).map((x) => chip(x.id, x.kurz, x.name)));
   }
-  hide() { this.layer.replaceChildren(); this.h.radar?.(null); this.h.rundumblick?.(null); }
+  hide() { this.layer.replaceChildren(); this.h.radar?.(null); this.h.rundumblick?.(null); this.sketch.hidden = true; }
+
+  /** Schmierzettel: Stromdreieck Schritt für Schritt (links neben der Karte) */
+  readonly sketch = el('div', { class: 'panel sz-sketch', hidden: '' });
+
+  /** Notizzettel: die Angaben der Aufgabe, die man beim Rechnen weiter unten wieder braucht – bleibt beim Scrollen oben */
+  private notizzettel(): HTMLElement[] {
+    const T = this.T!, items: string[] = [];
+    if (T.dep !== undefined) items.push(`Abfahrt ${fmtTime(T.dep)}`);
+    if (T.fdw !== undefined) items.push(`FdW ${kn(T.fdw)} kn`);
+    for (const [k, v] of Object.entries(T.given) as [Key, number][]) items.push(`${ROWS[k].short} ${fmtWert(k, v)}`);
+    if (T.wind) items.push(`Wind aus ${windName(T.wind.from)}, Abdrift ${T.wind.leeway}°`);
+    if (T.current) items.push(`Strom setzt ${fmtCourse(T.current.set)}, ${kn(T.current.rate)} kn`);
+    if (T.dt !== undefined) items.push(`Zeit ${T.dt} min`);
+    if (items.length < 2) return [];
+    const out: HTMLElement[] = [el('div', { class: 'l-notiz', title: 'Notiert aus der Aufgabe' }, el('span', { class: 'l-notiz-lbl' }, '📝'), ...items.map((x) => el('span', {}, x)))];
+    if (T.current && T.fdw) {
+      const b = el('button', { type: 'button', class: 'chip l-spick' }, '📐 Stromdreieck');
+      b.title = 'Spickzettel: das Stromdreieck zu dieser Aufgabe Schritt für Schritt auf dem Schmierzettel';
+      b.addEventListener('click', () => this.stromdreieck());
+      out.push(el('div', { class: 'm-row' }, b));
+    }
+    return out;
+  }
+
+  /** Stromdreieck zur Aufgabe: vorwärts (KdW bekannt → KüG, FüG) oder zum Vorhalten (KüG bekannt → KdW, FüG) */
+  private stromdreieck() {
+    const T = this.T!, cur = T.current!, fdw = T.fdw!;
+    const kueg = T.given.KueG ?? T.truth.KueG ?? (T.course !== undefined ? Math.round(T.course) % 360 : undefined);
+    const vor = T.given.KdW !== undefined || kueg === undefined;
+    const sk = vor ? stromSkizzeVor(T.given.KdW ?? T.truth.KdW ?? 0, fdw, cur) : stromSkizze(kueg!, fdw, cur);
+    const text = el('p', { class: 'sz-steptext' });
+    const btn = (l: string, c: string, f: () => void) => { const b = el('button', { type: 'button', class: c }, l); b.addEventListener('click', f); return b; };
+    let at = 0;
+    const show = () => {
+      sk!.steps.forEach((st, n) => st.show.forEach((e) => { e.style.display = n <= at ? '' : 'none'; }));
+      text.textContent = sk!.steps[at].text;
+      prev.disabled = at === 0; next.disabled = at === sk!.steps.length - 1;
+    };
+    const prev = btn('◀ Schritt', 'chip', () => { at--; show(); }), next = btn('Schritt ▶', 'chip primary', () => { at++; show(); });
+    this.sketch.replaceChildren(
+      el('div', { class: 'm-title' }, el('span', {}, `📐 Stromdreieck${vor ? '' : ' – vorhalten'}`), btn('×', 'm-close', () => { this.sketch.hidden = true; })),
+      el('p', { class: 't-howto' }, vor ? 'Gegeben ist der Kurs durchs Wasser; gesucht, wohin das Boot über Grund läuft.' : 'Gegeben ist der Kurs über Grund, den du machen willst; gesucht, welchen Kurs durchs Wasser du dafür steuerst.'),
+      ...(sk ? [el('div', { class: 'sz-paperwrap' }, sk.svg), text, el('div', { class: 'm-row l-actions' }, prev, next, btn('Alles', 'chip', () => { at = sk.steps.length - 1; show(); }))]
+        : [el('p', {}, `Der Strom (${kn(cur.rate)} kn) ist zu stark für ${kn(fdw)} kn Fahrt auf diesem Kurs.`)]),
+      el('p', { class: 't-howto' }, 'Die Skizze verrät das Ergebnis – erst selbst zeichnen (in der Karte mit Kursdreieck und Zirkel), dann vergleichen.'));
+    this.sketch.hidden = false;
+    if (sk) show();
+  }
 
   private fillSelect() {
     this.fillScheine();
-    const badges = (id: string) => el('span', { class: 'l-badges' }, ...scheineVon(id).map((x) => { const d = SCHEINE.find((y) => y.id === x)!; return el('span', { class: `l-badge${x === this.schein ? ' on' : ''}`, title: d.name }, d.kurz); }));
-    this.badgeRow.replaceChildren(...(this.L ? [el('span', { class: 'l-badges-lbl' }, 'Prüfungsstoff:'), badges(this.L.id), ...(HINWEIS_JE_AUFGABE[this.L.id] ? [el('span', { class: 'l-badges-note' }, HINWEIS_JE_AUFGABE[this.L.id])] : [])] : []));
     const groups = new Map<string, HTMLOptGroupElement>();
     LESSONS.forEach((l, i) => {
       const g = GROUPS.find(([, ids]) => ids.includes(l.id))?.[0] ?? 'Weitere';
@@ -2861,34 +2944,23 @@ export class Lessons {
       groups.get(g)!.append(o);
     });
     this.lessonSel.replaceChildren(...groups.values());
-    // sichtbare Liste aus denselben Einträgen
-    const cur = this.L ? LESSONS.indexOf(this.L) : -1;
-    this.pickBtn.replaceChildren(el('span', {}, cur >= 0 ? `${cur + 1} · ${this.L.title}` : 'Lektion wählen'), el('span', { class: 'l-pickarrow' }, '▾'));
-    // im Filter nur passende Aufgaben (die offene bleibt sichtbar); Gruppen ohne Eintrag fallen weg
+    // sichtbare Liste aus denselben Einträgen; im Filter nur passende Aufgaben, Gruppen ohne Eintrag fallen weg
     this.pickList.replaceChildren(...[...groups.entries()].flatMap(([g, og]) => {
-      const opts = [...og.children].filter((o) => { const l = LESSONS.find((x) => x.id === (o as HTMLOptionElement).value)!; return this.passt(l) || l === this.L; });
+      const opts = [...og.children].filter((o) => { const l = LESSONS.find((x) => x.id === (o as HTMLOptionElement).value)!; return this.passt(l); });
       return opts.length ? [el('div', { class: 'l-pickgroup' }, g), ...opts.map((o) => {
         const opt = o as HTMLOptionElement, b = el('button', { type: 'button', class: `l-pickitem${opt.selected ? ' current' : ''}`, role: 'option', 'aria-selected': String(opt.selected), 'data-id': opt.value }, el('span', {}, opt.textContent ?? ''), el('span', { class: 'l-info', title: scheinInfo(opt.value), 'aria-label': scheinInfo(opt.value), 'data-scheine': scheineVon(opt.value).map((x) => SCHEINE.find((y) => y.id === x)!.kurz).join(',') }, 'i'));
-        b.addEventListener('click', () => { this.togglePick(false); if (opt.value !== this.L?.id) { this.lessonSel.value = opt.value; this.lessonSel.dispatchEvent(new Event('change')); } this.pickBtn.focus({ preventScroll: true }); });
+        b.addEventListener('click', () => { this.lessonSel.value = opt.value; this.lessonSel.dispatchEvent(new Event('change')); });
         return b;
       })] : [];
     }));
   }
 
-  private togglePick(open: boolean) {
-    this.pickList.hidden = !open;
-    this.pickBtn.setAttribute('aria-expanded', String(open));
-    this.pickBtn.classList.toggle('open', open);
-    if (open) {
-      const cur = this.pickList.querySelector<HTMLButtonElement>('.l-pickitem.current');
-      cur?.scrollIntoView({ block: 'nearest' });
-      cur?.focus({ preventScroll: true });
-    }
-  }
-
   private open(L: Lesson) {
     this.L = L;
     this.fillSelect();
+    this.aufgTitel.textContent = `${LESSONS.indexOf(L) + 1} · ${L.title}`;
+    this.wahl.hidden = true; this.aufgabe.hidden = false;
+    this.panel.scrollTop = 0;
     this.intro.replaceChildren(...[el('summary', {}, `Grundlagen: ${L.title}`),
       ...L.intro.map((p) => el('p', {}, p)),
       L.rule ? el('p', { class: 'l-rule' }, L.rule) : null,
@@ -2946,7 +3018,8 @@ export class Lessons {
         el('b', { class: 'l-key' }, R.short),
         i), note);
     }
-    task.replaceChildren(el('div', { class: 'l-given-text' }, ...this.T.text.map((p) => el('p', {}, p))), table);
+    this.sketch.hidden = true;
+    task.replaceChildren(el('div', { class: 'l-given-text' }, ...this.T.text.map((p) => el('p', {}, p))), ...this.notizzettel(), table);
     this.h.radar?.(this.T.radar ?? null);
     this.h.rundumblick?.(this.T.pano ?? null);
     if (this.T.bild) task.querySelector('.l-given-text')!.append(el('div', { class: 'l-bild' }, this.T.bild()));
@@ -3361,22 +3434,7 @@ export class Lessons {
   // ── Startpunkte ──
   private route(): Route {
     const P = this.h.proj, D = this.h.depth;
-    if (!this.pairs) {
-      const ms = this.h.data.marks.filter((m) => markName(m) && D.at(m.lon, m.lat) >= 2);
-      const pairs: { a: Mark; b: Mark }[] = [];
-      for (const a of ms) for (const b of ms) {
-        if (a === b) continue;
-        const r = rhumb(P, P.x(a.lon), P.y(a.lat), P.x(b.lon), P.y(b.lat));
-        if (r.nm < 1.5 || r.nm > 6) continue;
-        let clear = true;
-        for (let i = 1; i < 40 && clear; i++) {
-          const t = i / 40, d = D.at(a.lon + (b.lon - a.lon) * t, a.lat + (b.lat - a.lat) * t);
-          if (!(d >= 2.5)) clear = false;
-        }
-        if (clear) pairs.push({ a, b });
-      }
-      this.pairs = pairs;
-    }
+    this.pairs ??= streckenPaare(P, D, this.h.data.marks);
     const { a, b } = pick(this.pairs);
     const A: V = [P.x(a.lon), P.y(a.lat)], Bp: V = [P.x(b.lon), P.y(b.lat)];
     const r = rhumb(P, A[0], A[1], Bp[0], Bp[1]);
@@ -3384,6 +3442,52 @@ export class Lessons {
     return { a: A, b: Bp, aName: `${markName(a)!}, ${w(A)}`, bName: `${markName(b)!}, ${w(Bp)}`, course: r.course, nm: r.nm };
   }
 
+}
+
+/** Mindest-Kartentiefe auf einer Übungsstrecke (Modell): Tiefgang + rund 1 m unter dem Kiel – Faustregel für offene
+ *  Strecken mit Seegang (Squat, alte Lotungen), wie in der Aufgabe „Flachwasser“ erklärt */
+const STRECKE_TIEFE = Math.ceil(DRAFT + 1);
+/** so nah (sm) an der Strecke zählt eine Lateraltonne als „am Weg“ (Modell) */
+const TONNE_AM_WEG = 0.3;
+
+/** Liegt der Tonnenstrich quer zur Strecke? Im Fahrwasser liegen alle roten Tonnen auf der einen, alle grünen auf der
+ *  anderen Seite. Liegen rote und grüne auf derselben Seite oder eine Farbe auf beiden, verlässt die gerade Linie das
+ *  Fahrwasser oder schneidet es – in der Praxis führe man den Tonnen nach (Modell). Endpunkte bleiben außen vor. */
+export function quertTonnenstrich(P: Projection, a: Mark, b: Mark, marks: Mark[]): boolean {
+  const A: V = [P.x(a.lon), P.y(a.lat)], B: V = [P.x(b.lon), P.y(b.lat)];
+  const L = Math.hypot(B[0] - A[0], B[1] - A[1]), k = rhumb(P, A[0], A[1], B[0], B[1]).nm / L;
+  const seiten = { port: new Set<number>(), starboard: new Set<number>() };
+  for (const m of marks) {
+    if (m === a || m === b || !/lateral/.test(m.type) || (m.cat !== 'port' && m.cat !== 'starboard')) continue;
+    const p: V = [P.x(m.lon), P.y(m.lat)];
+    const t = ((p[0] - A[0]) * (B[0] - A[0]) + (p[1] - A[1]) * (B[1] - A[1])) / (L * L);
+    if (t * L * k < TONNE_AM_WEG || (1 - t) * L * k < TONNE_AM_WEG) continue;
+    const x = (p[0] - A[0]) * (B[1] - A[1]) - (p[1] - A[1]) * (B[0] - A[0]);
+    if (Math.abs(x) / L * k < TONNE_AM_WEG) seiten[m.cat].add(Math.sign(x));
+  }
+  return seiten.port.size > 1 || seiten.starboard.size > 1 || [...seiten.port].some((x) => seiten.starboard.has(x));
+}
+
+/** Übungsstrecken A → B zwischen benannten Tonnen: 1,5–6 sm, durchweg tief genug und ohne einen Tonnenstrich zu
+ *  queren. Strecken mit einer Ansteuerungs-, Kardinal- oder Einzelgefahrentonne zählen doppelt – solche Tonnen nimmt
+ *  man in der Praxis als Wegpunkt; zwischen zwei Fahrwassertonnen fährt man meist den Tonnen nach. */
+export function streckenPaare(P: Projection, D: { at(lon: number, lat: number): number }, marks: Mark[]): { a: Mark; b: Mark }[] {
+  const ms = marks.filter((m) => markName(m) && D.at(m.lon, m.lat) >= 2);
+  const pairs: { a: Mark; b: Mark }[] = [];
+  for (const a of ms) for (const b of ms) {
+    if (a === b) continue;
+    const r = rhumb(P, P.x(a.lon), P.y(a.lat), P.x(b.lon), P.y(b.lat));
+    if (r.nm < 1.5 || r.nm > 6) continue;
+    let clear = true;
+    for (let i = 1; i < 40 && clear; i++) {
+      const t = i / 40, d = D.at(a.lon + (b.lon - a.lon) * t, a.lat + (b.lat - a.lat) * t);
+      if (!(d >= STRECKE_TIEFE)) clear = false;
+    }
+    if (!clear || quertTonnenstrich(P, a, b, marks)) continue;
+    pairs.push({ a, b });
+    if (a.type !== 'buoy_lateral' || b.type !== 'buoy_lateral') pairs.push({ a, b });
+  }
+  return pairs;
 }
 
 /** Ablenkungstabelle des Übungsboots als Blatt für den Bücherschapp */

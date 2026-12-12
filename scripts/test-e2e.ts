@@ -95,6 +95,7 @@ async function botPlay(page: Page): Promise<any> {
       L.mgk = m ? m[1] : '000';
     });
     fill(); S.buildLegTable();
+    S.schritt = 4; S.render();
     b('Plan übergeben');
     if (S.phase === 'plan') return { err: 'Plan nicht übergeben: ' + S.msg.textContent };
     if (P.innerText.includes('anders als')) { b('Plan anpassen'); fill(); S.buildLegTable(); b('Plan übergeben'); }
@@ -175,6 +176,34 @@ const TESTS: Record<string, () => Promise<void>> = {
     await click(page, '🧭 Eigenes Szenario', '.demo-bar');
     ok(!errors.length, `Demo: keine Fehler auf der Seite (${errors[0] ?? ''})`);
     await page.close();
+  },
+
+  /** Demo in jedem Revier: Teil 1 öffnet Aufgaben und wählt eine, Teil 2 kommt an */
+  async demoReviere() {
+    for (const r of process.env.REV?.split(',') ?? ['suedsee', 'deutsche-bucht', 'ostfriesland', 'kanalinseln']) {
+      const { page, errors } = await open({ revier: r });
+      await page.evaluate(() => { void (window as any).karte.demo.run('karte'); });
+      let ring = false, aufg = false;
+      for (let n = 0; n < 200; n++) {
+        const s = await page.evaluate(() => ({ c: document.querySelector('.demo-caption')?.textContent ?? '', ring: !!document.querySelector('.demo-ring'), aufg: !document.querySelector('.lesson-panel')!.hasAttribute('hidden') }));
+        ring ||= s.ring; aufg ||= s.aufg;
+        if (s.c.startsWith('Das war Teil 1')) break;
+        await click(page, '▶', '.demo-bar', true); await sleep(120);
+      }
+      ok(ring && aufg, `${r}: Teil 1 zeigt Pulsring und Aufgabenfeld`);
+      await click(page, '▶ Teil 2', '.demo-bar');
+      let c = '';
+      for (let n = 0; n < 800 && !c.startsWith('Das war die Demo'); n++) {
+        c = await page.evaluate(() => document.querySelector('.demo-caption')?.textContent ?? '');
+        if (c.startsWith('Das war die Demo') || await page.evaluate(() => document.querySelector('.demo-bar')!.hasAttribute('hidden'))) break;
+        await click(page, '▶', '.demo-bar', true); await sleep(120);
+      }
+      const [over, info] = await page.evaluate(() => { const S = (window as any).karte.szenario.demo.state(); return [S.T?.over, `${S.phase} ${(S.T?.entries ?? []).slice(-4).map((e: any) => e.text).join(' | ')}`]; });
+      ok(c.startsWith("Das war die Demo") && over === "ziel", `${r}: Szenario-Demo kommt an (${over}) ${info}`);
+      await page.evaluate(() => (window as any).karte.demo.stop());
+      ok(!errors.length, `${r}: Demo ohne Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
   },
 
   /** Demo: ◀ hält an und blättert zurück, ▶ blättert vor und läuft an der aktuellen Erklärung weiter */
@@ -278,7 +307,7 @@ const TESTS: Record<string, () => Promise<void>> = {
               fails.push(`${id}: ${bad.join(' | ')}`);
             }
             const vorher = L.T;
-            try { btn('Neue Aufgabe'); } catch (e) { fails.push(`${id}: Fehler bei neuer Aufgabe ${e}`); break; }
+            try { btn('↻ Nochmal (neue Werte)'); } catch (e) { fails.push(`${id}: Fehler bei neuer Aufgabe ${e}`); break; }
             if (L.T === vorher) { fails.push(`${id}: neue Aufgabe ließ sich nicht erzeugen`); break; }
           }
         }
@@ -313,7 +342,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         btn('Prüfen');
         const note = L.notes.get('StR').textContent as string;
         if (!/Gegenrichtung/.test(note)) out.push(`Gegenrichtung nicht erkannt: ${note}`);
-        btn('Neue Aufgabe');
+        btn('↻ Nochmal (neue Werte)');
       }
       return out;
     });
@@ -335,8 +364,17 @@ const TESTS: Record<string, () => Promise<void>> = {
       const sbf = await items();
       ok(sbf.length < alle.length && sbf.every((i) => i.k.includes('SBF')), `${revier}: Filter SBF zeigt nur SBF-Aufgaben (${sbf.length} von ${alle.length})`);
       ok(!sbf.some((i) => i.id.startsWith('strom')), `${revier}: keine Stromaufgaben im SBF`);
-      const badge = await page.evaluate(() => [...document.querySelectorAll('div.l-badges .l-badge')].map((x) => x.textContent));
-      ok(badge.includes('SBF'), `${revier}: offene Aufgabe passt zum Filter (${badge.join(' ')})`);
+      // Auswahl → Aufgabe → „Nächste Aufgabe“ → „Zur Auswahl“
+      const ansicht = await page.evaluate((erste) => {
+        const P = (window as any).karte.lessons, q = (s: string) => P.panel.querySelector(s) as HTMLElement;
+        (q(`.l-pickitem[data-id="${erste}"]`)).click();
+        const inAufgabe = q('.l-wahl').hidden && !q('.l-aufgabe').hidden && P.L.id === erste && !q('.l-aufgabe .l-schein, .l-aufgabe .l-info');
+        (q('.l-naechste')).click();
+        const weiter = P.L.id !== erste;
+        (q('.l-zurueck')).click();
+        return { inAufgabe, weiter, zurueck: !q('.l-wahl').hidden && q('.l-aufgabe').hidden };
+      }, sbf[0].id);
+      ok(ansicht.inAufgabe && ansicht.weiter && ansicht.zurueck, `${revier}: Auswahl und Aufgabe getrennt, „Nächste Aufgabe“ und „Zur Auswahl“ wirken (${JSON.stringify(ansicht)})`);
       await page.reload({ waitUntil: 'networkidle0' });
       await page.waitForFunction(() => (window as any).karte?.lessons);
       await page.keyboard.press('u');
@@ -382,7 +420,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       const K = (window as any).karte, S = K.szenario, P = S.panel;
       const b = (t: string) => ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith(t)) as HTMLButtonElement).click();
       [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
-      P.querySelectorAll('select.sz-select')[1].value = 'aeroeskoebing-faaborg'; P.querySelectorAll('select.sz-select')[0].value = 'uebung'; b('Beginnen');
+      (P.querySelector('input[name="sz-wahl"][value="aeroeskoebing-faaborg"]') as HTMLInputElement).click(); (P.querySelector('input[name="sz-modus"][value="uebung"]') as HTMLInputElement).click(); b('Beginnen');
       const C = await import('/src/karte/course.ts' as any);
       const T = S.T, f = S.f;
       S.wps = T.route.slice(0, -1); S.buildLegTable(); S.closeRoute();
@@ -395,7 +433,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const fueg = Math.round(ha.fueg * 10) / 10, zeit = Math.round((parseFloat(L.dist.replace(',', '.')) / fueg) * 60); eta += zeit;
         L.sch = { KdW: p3(kdw), BW: sg(bw), rwK: p3(rwk), Mw: sg(mw), mwK: p3(mwk), Abl: sg(abl), FueG: String(fueg).replace('.', ','), Zeit: `${Math.floor(zeit / 60)}:${String(zeit % 60).padStart(2, '0')}`, ETA: C.fmtTime(eta) }; L.mgk = p3(mgk);
       });
-      S.buildLegTable(); b('Plan prüfen');
+      S.buildLegTable(); S.schritt = 4; S.render(); b('Plan prüfen');
       const ohnePP = S.msg.textContent;
       // Passage Plan: ohne Fluchthafen ein Hinweis, mit einem Hafen an der Route alles in Ordnung
       S.pp.flucht = 'Søby'; b('Plan prüfen');
@@ -427,7 +465,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const S = (window as any).karte.szenario, P = S.panel;
         if (P.hidden) [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
         S.demo.reset();
-        P.querySelectorAll('select.sz-select')[1].value = id; P.querySelectorAll('select.sz-select')[0].value = modus; P.querySelectorAll('select.sz-select')[0].dispatchEvent(new Event('change'));
+        (P.querySelector(`input[name="sz-wahl"][value="${id}"]`) as HTMLInputElement).click(); (P.querySelector(`input[name="sz-modus"][value="${modus}"]`) as HTMLInputElement).click();
         ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim() === 'Beginnen') as HTMLButtonElement).click();
       }, id, modus);
       const r = await botPlay(page);
@@ -455,11 +493,11 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.keyboard.press('n');
     const r2 = await page.evaluate(() => {
       const S = (window as any).karte.szenario, P = S.panel, nachOeffnen = S.demo.state().phase;
-      ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith('↩ Zur Auswahl')) as HTMLButtonElement).click();
-      return { nachOeffnen, jetzt: S.demo.state().phase, liste: !!P.querySelector('select.sz-select') };
+      ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim().startsWith('✕ Abbrechen')) as HTMLButtonElement).click();
+      return { nachOeffnen, jetzt: S.demo.state().phase, liste: !!P.querySelector('input[name="sz-wahl"]') };
     });
     ok(r === 'plan' && r2.nachOeffnen === 'plan', 'Schließen und Öffnen behält die Planung');
-    ok(r2.jetzt === 'wahl' && r2.liste, '„Zur Auswahl“ führt zurück zur Szenario-Liste');
+    ok(r2.jetzt === 'wahl' && r2.liste, '„Abbrechen“ führt zurück zur Szenario-Liste');
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
@@ -502,9 +540,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         const S = (window as any).karte.szenario, P = S.panel;
         if (P.hidden) [...document.querySelectorAll('button')].find((x) => x.textContent?.trim().startsWith('🧭 Szenario'))!.dispatchEvent(new MouseEvent('click'));
         S.demo.reset();
-        const sel = P.querySelectorAll('select.sz-select');
-        sel[1].value = vid; sel[1].dispatchEvent(new Event('change'));
-        P.querySelectorAll('select.sz-select')[0].value = 'uebung'; P.querySelectorAll('select.sz-select')[0].dispatchEvent(new Event('change'));
+        (P.querySelector(`input[name="sz-wahl"][value="${vid}"]`) as HTMLInputElement).click();
+        (P.querySelector('input[name="sz-modus"][value="uebung"]') as HTMLInputElement).click();
         ([...P.querySelectorAll('button')].find((x: any) => x.textContent.trim() === 'Beginnen') as HTMLButtonElement).click();
       }, vid);
       await start(id);
@@ -553,13 +590,13 @@ const TESTS: Record<string, () => Promise<void>> = {
       const sel = await page.evaluate(() => {
         const S = () => [...(window as any).karte.szenario.panel.querySelectorAll('select.sz-select')] as HTMLSelectElement[];
         // Szenario-Liste: freies Szenario wählen, dann Modus, Szenario, Start, Ziel, Strom – Start: Marstal
-        const wahl = S()[1]; wahl.value = '__frei'; wahl.dispatchEvent(new Event('change'));
-        const sels = S(), start = sels[2], opt = [...start.options].find((o) => o.textContent!.includes('Marstal'))!;
+        ((window as any).karte.szenario.panel.querySelector('input[name="sz-wahl"][value="__frei"]') as HTMLInputElement).click();
+        const sels = S(), start = sels[0], opt = [...start.options].find((o) => o.textContent!.includes('Marstal'))!;
         start.value = opt.value; start.dispatchEvent(new Event('change'));
         ([...(window as any).karte.szenario.panel.querySelectorAll('.sz-point button')] as HTMLButtonElement[])[1].click();
         return sels.length;
       });
-      ok(sel === 5, `Auswahlfelder für Modus, Vorlage, Start, Ziel, Strom (${sel})`);
+      ok(sel === 3, `Auswahlfelder für Start, Ziel, Strom (${sel})`);
       // Ziel: in die Bucht zwischen Ærø und Langeland klicken (südöstlich von Marstal ist offenes Wasser)
       const target = await page.evaluate(() => { const P = (window as any).karte.proj; return [P.x(10.62), P.y(54.88)]; });
       const [x, y] = await screenOf(page, target as [number, number]);
@@ -585,7 +622,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => {
         const P = (window as any).karte.szenario.panel, sels = [...P.querySelectorAll('select.sz-select')] as HTMLSelectElement[];
         const set = (s: HTMLSelectElement, name: string) => { s.value = [...s.options].find((o) => o.textContent!.includes(name))!.value; s.dispatchEvent(new Event('change')); };
-        set(sels[2], 'Cuxhaven'); set(sels[3], 'Helgoland');
+        set(sels[0], 'Cuxhaven'); set(sels[1], 'Helgoland');
       });
       await click(page, 'Freies Szenario beginnen', '.sz-panel');
       const st = await page.evaluate(() => { const S = (window as any).karte.szenario; return { phase: S.phase, tide: !!S.T?.tide, msg: S.msg.textContent }; });
@@ -672,12 +709,13 @@ const TESTS: Record<string, () => Promise<void>> = {
     {
       const { page, errors } = await open({ seed: 2 });
       await click(page, '🧭 Szenario');
-      await page.evaluate(() => { const P = (window as any).karte.szenario.panel; P.querySelectorAll('select.sz-select')[1].value = 'soeby-svendborg'; });
+      await page.evaluate(() => { const P = (window as any).karte.szenario.panel; (P.querySelector('input[name="sz-wahl"][value="soeby-svendborg"]') as HTMLInputElement).click(); });
       await click(page, 'Beginnen', '.sz-panel');
+      await click(page, 'Weiter ▶', '.sz-panel');
       const route: [number, number][] = await page.evaluate(() => (window as any).karte.szenario.T.route);
       await click(page, '➕ Wegpunkte setzen', '.sz-panel');
       for (const p of [route[2], route[4]]) { const [x, y] = await screenOf(page, p); await page.mouse.click(x, y); await sleep(200); }
-      await click(page, '🏁 Ziel anhängen', '.sz-panel');
+      await click(page, '✓ Route fertig', '.sz-panel');
       const wps: [number, number][] = await page.evaluate(() => (window as any).karte.szenario.wps);
       ok(wps.length === 4, `zwei Wegpunkte per Klick, dazu Start und Ziel (${wps.length})`);
       ok(wps.length === 4 && Math.hypot(wps[1][0] - route[2][0], wps[1][1] - route[2][1]) < 0.5 && Math.hypot(wps[2][0] - route[4][0], wps[2][1] - route[4][1]) < 0.5, 'Wegpunkte liegen, wo geklickt wurde');

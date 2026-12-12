@@ -7,7 +7,7 @@ import { deviationBook, Lessons, schemaBook } from './lessons';
 import { Toern, type Sicht } from './toern';
 import { Szenario } from './szenario/szenario';
 import { Demo } from './szenario/demo';
-import { Willkommen } from './willkommen';
+import { Willkommen, type DemoTeil } from './willkommen';
 import { fensterVerschiebbar } from './fenster';
 import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
@@ -374,13 +374,18 @@ const shelf = el('div', { class: 'shelf' }, el('div', { class: 'shelf-title' }, 
   el('div', { class: 'shelf-row' }, ...BOOKS.map((b) => {
     const spine = el('button', { type: 'button', class: 'spine', title: `${b.title} – ${b.sub}` }, el('span', {}, b.title), el('small', {}, b.sub));
     spine.style.setProperty('--spine', b.colour);
-    // der Schapp bleibt offen – so lassen sich mehrere Bücher nacheinander herausnehmen
+    // schließt der Schapp beim Klick daneben, bleibt er beim Herausnehmen eines Buchs trotzdem offen
     spine.addEventListener('click', () => setBook(true, b.id));
     return spine;
   })));
 shelf.hidden = true;
 document.getElementById('app')!.append(shelf);
 function setShelf(open: boolean) { shelf.hidden = !open; shelfToggle.set(open); }
+// wie die Aufklappmenüs: schließt, wenn man daneben klickt (der Knopf schaltet selbst um)
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target as Node;
+  if (!shelf.hidden && !shelf.contains(t) && !shelfToggle.root.contains(t)) setShelf(false);
+});
 
 function showRaute(id: string) {
   setBook(true, 'stromtabelle');
@@ -465,7 +470,7 @@ function setMode(m: Mode) {
   measureToggle.root.hidden = !bench.dividers.visible;
 }
 document.getElementById('app')!.append(measure.panel);
-document.getElementById('app')!.append(lessons.panel, toern.panel, toern.pano.root, szenario.panel, szenario.pano.root, szenario.sketch);
+document.getElementById('app')!.append(lessons.panel, lessons.sketch, toern.panel, toern.pano.root, szenario.panel, szenario.pano.root, szenario.sketch);
 lessons.panel.hidden = true;
 szenario.panel.hidden = true;
 toern.panel.hidden = true;
@@ -676,16 +681,18 @@ const demoTools = {
   },
   focus: (pts: [number, number][]) => focusOn(pts),
 };
-const demo = new Demo(szenario, () => setSzenario(true), (own) => { if (!own) setSzenario(false); }, demoTools);
-function startDemo() {
-  if (revier.id !== 'suedsee') { const u = new URL(location.href); u.searchParams.set('karte', 'suedsee'); u.searchParams.set('demo', '1'); location.href = u.toString(); return; }
+const demo = new Demo(szenario, () => setSzenario(true), (own) => { if (!own) setSzenario(false); }, demoTools, { aufgaben: (v) => setLessons(v) });
+function startDemo(teil: DemoTeil = 'alle') {
   if (!lessons.panel.hidden) setLessons(false);
   if (!toern.panel.hidden) setToern(false);
-  zaehle('demo');
-  void demo.run();
+  zaehle('demo', teil);
+  void demo.run(teil);
 }
 const trainer = new Trainer(data);
-const welcome = new Willkommen({ demo: startDemo, szenario: () => setSzenario(true), aufgaben: () => setLessons(true), toern: () => setToern(true), trainer: () => trainer.show(), demoHier: revier.id === 'suedsee' });
+const welcome = new Willkommen({
+  demo: startDemo, revier: (id) => wechsleRevier(id), planer: () => setSzenario(true), simulator: () => setToern(true), trainer: () => trainer.show(),
+  boot: () => { setToern(true); const b = toern.panel.querySelector<HTMLSelectElement>('.t-boat'); b?.focus(); b?.classList.add('demo-hl'); setTimeout(() => b?.classList.remove('demo-hl'), 2500); },
+});
 document.getElementById('app')!.append(welcome.root, demo.bar, trainer.root);
 const brand = el('div', { class: 'brand', title: 'Willkommen – Einstieg und Demo' }, el('span', { class: 'logo' }, '🧭'), el('div', {}, el('b', {}, 'Kartentisch'), el('small', {}, 'Navigation und Kartenarbeit')));
 brand.addEventListener('click', () => { if (!demo.isRunning) welcome.show(); });

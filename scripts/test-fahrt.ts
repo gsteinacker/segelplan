@@ -241,5 +241,21 @@ if (R.revier.id === 'suedsee') {
   ok(Math.abs(aspekt(0, 90) - 90) < 1e-9 && Math.abs(aspekt(90, 0) + 90) < 1e-9, 'Aspekt: Beobachter an Steuerbord positiv');
 }
 
+// ── 11) Übungsstrecken der Aufgaben: genug Auswahl, keine quert einen Tonnenstrich ──
+section('Übungsstrecken');
+{
+  const { streckenPaare, quertTonnenstrich } = await import('../src/karte/lessons');
+  const paare = streckenPaare(proj, depth, data.marks);
+  console.log(`  ${paare.length} Strecken (mit Gewichtung)`);
+  ok(paare.length >= 40, `zu wenige Übungsstrecken (${paare.length})`);
+  ok(paare.every((p) => !quertTonnenstrich(proj, p.a, p.b, data.marks)), 'Strecke quert einen Tonnenstrich');
+  // Beispiel aus der Praxis: im Rudkøbing Løb nicht quer zur Biegung von Tonne zu Tonne
+  if (revierId === 'suedsee') {
+    const bei = (lat: number, lon: number) => data.marks.find((m) => Math.abs(m.lat - lat) < 0.002 && Math.abs(m.lon - lon) < 0.003 && m.cat === 'starboard');
+    const a = bei(54 + 58.7 / 60, 10 + 42.8 / 60), b = bei(54 + 56.7 / 60, 10 + 42.4 / 60);
+    ok(!!a && !!b && quertTonnenstrich(proj, a, b, data.marks), 'Rudkøbing Løb: Strecke quer zur Biegung wird nicht erkannt');
+  }
+}
+
 console.log(`${R.revier.name}: ${checks - fails}/${checks} Prüfungen bestanden`);
 if (fails) process.exitCode = 1;

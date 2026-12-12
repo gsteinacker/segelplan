@@ -4,9 +4,10 @@
 
 import { s } from '../chart';
 import { adiff, fmtCourse, norm } from '../course';
-import { kn1 } from '../fahrt';
 
 type P2 = [number, number];
+// wie kn1 in fahrt.ts – hier nachgebildet, weil die Aufgaben (lessons.ts) die Skizzen nutzen und fahrt.ts lessons.ts importiert
+const kn1 = (v: number) => v.toFixed(1).replace('.', ',');
 const BLUE = '#1d4f86', RED = '#c0271d', GREEN = '#1f7a3a', INK = '#2a2a2a', FONT = 'Inter, system-ui, sans-serif';
 const dir = (d: number): P2 => [Math.sin((d * Math.PI) / 180), -Math.cos((d * Math.PI) / 180)];
 const add = (a: P2, b: P2, k = 1): P2 => [a[0] + b[0] * k, a[1] + b[1] * k];
@@ -74,6 +75,28 @@ export function stromSkizze(kueg: number, fdw: number, cur: { set: number; rate:
     { text: `2. Am Startpunkt den Strom für eine Stunde antragen: ${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn = ${kn1(cur.rate * k / 10)} cm (drei Pfeilspitzen).`, show: step2 },
     { text: `3. Zirkel auf die Fahrt durchs Wasser spreizen (${kn1(fdw)} kn = ${kn1(fdw * k / 10)} cm), in die Stromspitze stechen und auf die KüG-Linie schlagen: Punkt B.`, show: step3 },
     { text: `4. Die Linie von der Stromspitze nach B ist der Kurs durchs Wasser: KdW ${fmtCourse(kdw)} (eine Pfeilspitze) – mit dem Kursdreieck ablesen. A bis B ist die Fahrt über Grund: ${kn1(t)} kn.`, show: step4 },
+  ];
+  for (const st of steps) for (const e of st.show) svg.append(e);
+  svg.append(label([x0 + 3, y0 + Math.max(h, 60) - 3], `Maßstab 1 kn = ${k === 10 ? '1 cm' : '5 mm'}`, INK));
+  return { svg, steps };
+}
+
+/** Stromdreieck vorwärts: KdW und FdW bekannt, Strom am Ende antragen → KüG und FüG */
+export function stromSkizzeVor(kdw: number, fdw: number, cur: { set: number; rate: number }): Skizze {
+  const u = dir(kdw), c = dir(cur.set);
+  const big = Math.max(fdw, cur.rate) > 9, k = big ? 5 : 10;
+  const A: P2 = [0, 0], W = add(A, u, fdw * k), G = add(W, c, cur.rate * k);
+  const kueg = course(A, G), fueg = Math.hypot(G[0] - A[0], G[1] - A[1]) / k;
+  const [x0, y0, w, h] = frame([A, W, G]);
+  const svg = paper(x0, y0, Math.max(w, 70), Math.max(h, 60), G[0] > x0 + Math.max(w, 70) / 2);
+  const gu = dir(kueg), nrm: P2 = [-u[1], u[0]], sgn = Math.sign((G[0] - W[0]) * nrm[0] + (G[1] - W[1]) * nrm[1]) || 1;
+  const step1 = [vec(A, W, RED, 1), label(add(add(A, u, fdw * k * 0.5), nrm, -sgn * 4), `KdW ${fmtCourse(kdw)}, ${kn1(fdw)} kn`, RED, 'middle'), ...dot(A, 'A')];
+  const step2 = [vec(W, G, BLUE, 3), label(add(G, c, 3), `Strom ${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn`, BLUE)];
+  const step3 = [vec(A, G, GREEN, 2), label(add(add(A, gu, fueg * k * 0.5), nrm, sgn * 5), `KüG ${fmtCourse(kueg)}, FüG ${kn1(fueg)} kn`, GREEN, 'middle')];
+  const steps = [
+    { text: `1. Von A den Kurs durchs Wasser zeichnen: KdW ${fmtCourse(kdw)}, Länge = Fahrt durchs Wasser in einer Stunde (${kn1(fdw)} kn = ${kn1(fdw * k / 10)} cm), eine Pfeilspitze.`, show: step1 },
+    { text: `2. An dessen Ende den Strom für eine Stunde antragen: wohin er setzt, ${fmtCourse(cur.set)}, ${kn1(cur.rate)} kn = ${kn1(cur.rate * k / 10)} cm (drei Pfeilspitzen).`, show: step2 },
+    { text: `3. Von A zur Stromspitze: das ist der Kurs über Grund, KüG ${fmtCourse(kueg)} (zwei Pfeilspitzen); seine Länge ist die Fahrt über Grund, FüG ${kn1(fueg)} kn.`, show: step3 },
   ];
   for (const st of steps) for (const e of st.show) svg.append(e);
   svg.append(label([x0 + 3, y0 + Math.max(h, 60) - 3], `Maßstab 1 kn = ${k === 10 ? '1 cm' : '5 mm'}`, INK));
