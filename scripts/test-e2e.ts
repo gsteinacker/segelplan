@@ -143,7 +143,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         for (let i = 0; i < 3; i++) { click(P, '▶ bis Meldung'); snap(); }
         set('.t-mgk:not(.t-plan)', '200'); click(P, 'Kurs anlegen'); click(P, '+30'); snap();
         click(P, 'Törn beenden'); await wait(200); snap();
-        return { snaps, layer: document.querySelector('svg.tool.toern')!.innerHTML };
+        // Kommazahlen der Kartenebene runden: Intel (CI) und Apple Silicon rechnen in der letzten Stelle verschieden
+        return { snaps, layer: document.querySelector('svg.tool.toern')!.innerHTML.replace(/-?\d+\.\d+/g, (x) => (+x).toFixed(3)) };
       }, wetter);
       got[`${karte}/${wetter}/${seed}`] = sha(r);
       // zum Vergleich zwischen Rechnern: Rohdaten ablegen (E2E_DUMP=1)
