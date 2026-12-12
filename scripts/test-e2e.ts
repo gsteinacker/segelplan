@@ -146,6 +146,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         return { snaps, layer: document.querySelector('svg.tool.toern')!.innerHTML };
       }, wetter);
       got[`${karte}/${wetter}/${seed}`] = sha(r);
+      // zum Vergleich zwischen Rechnern: Rohdaten ablegen (E2E_DUMP=1)
+      if (process.env.E2E_DUMP) { mkdirSync(join(OUT, 'toern'), { recursive: true }); writeFileSync(join(OUT, 'toern', `${karte}-${wetter}-${seed}.json`), JSON.stringify(r, null, 1)); }
       ok(!errors.length, `Törn ${karte}/${wetter}/${seed}: keine Fehler auf der Seite (${errors[0] ?? ''})`);
       await page.close();
     }
