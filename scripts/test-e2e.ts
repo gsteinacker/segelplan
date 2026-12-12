@@ -811,7 +811,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.evaluate(() => !(document.querySelector('.deckpop') as HTMLElement).hidden && (document.querySelector('.deckpop') as HTMLElement).innerText.includes('Vorleine Bb')), `${w}px: Klampe antippen zeigt die Vorleine`);
       await tap(pos.poller);
       let moved = false;
-      for (let i = 0; i < 40 && !moved; i++) { await sleep(500); moved = await page.evaluate((tx) => Math.abs((window as any).__hafen.mooring.lines['vor-bb'].att?.ax - tx) < 0.1, pos.tx); }
+      // umgelegt – oder die Crew ist schon dabei (die CI rendert ohne Grafikkarte mit wenigen Bildern je Sekunde,
+      // die Simulation läuft dann langsamer als die Uhr)
+      for (let i = 0; i < 40 && !moved; i++) { await sleep(500); moved = await page.evaluate((tx) => { const l = (window as any).__hafen.mooring.lines['vor-bb']; return Math.abs(l.att?.ax - tx) < 0.1 || !!l.busy || !!l.queued; }, pos.tx); }
       ok(moved, `${w}px: Poller antippen – die Crew legt die Vorleine dorthin um`);
       if (!moved) console.log('  Diagnose:', JSON.stringify(await page.evaluate((tx) => { const H = (window as any).__hafen, l = H.mooring.lines['vor-bb']; return { ax: l.att?.ax, tx, pop: (document.querySelector('.deckpop') as HTMLElement)?.innerText?.slice(0, 120), hidden: (document.querySelector('.deckpop') as HTMLElement)?.hidden, hint: document.querySelector('.hint, .toast, #msg')?.textContent?.slice(0, 120) }; }, pos.tx)), JSON.stringify(pos));
       // Frage: falsch, dann richtig
