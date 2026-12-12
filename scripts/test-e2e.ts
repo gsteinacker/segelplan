@@ -937,6 +937,11 @@ const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.con
 await server.listen();
 base = server.resolvedUrls!.local[0];
 browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000'] });
+// der CI-Rechner übersetzt beim ersten Aufruf einer Seite (three.js) deutlich langsamer als 30 s – mehr Zeit geben
+{
+  const neu = browser.newPage.bind(browser);
+  browser.newPage = async (...a: Parameters<Browser['newPage']>) => { const p = await neu(...a); p.setDefaultNavigationTimeout(120_000); return p; };
+}
 const t0 = Date.now();
 try {
   for (const [name, test] of Object.entries(TESTS)) {
