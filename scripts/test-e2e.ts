@@ -17,7 +17,7 @@ const GOLDEN = join(ROOT, 'scripts/golden');
 const OUT = join(tmpdir(), 'segelplan-e2e');
 const args = process.argv.slice(2);
 const UPDATE = args.includes('--update');
-const ONLY = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+const ONLY = (args.find((a) => a.startsWith('--only='))?.slice(7) || process.env.E2E_ONLY || undefined)?.split(',');
 
 const CHROME = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync);
 if (!CHROME) { console.error('Kein Chrome gefunden – CHROME_PATH setzen.'); process.exit(1); }
@@ -813,6 +813,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       let moved = false;
       for (let i = 0; i < 40 && !moved; i++) { await sleep(500); moved = await page.evaluate((tx) => Math.abs((window as any).__hafen.mooring.lines['vor-bb'].att?.ax - tx) < 0.1, pos.tx); }
       ok(moved, `${w}px: Poller antippen – die Crew legt die Vorleine dorthin um`);
+      if (!moved) console.log('  Diagnose:', JSON.stringify(await page.evaluate((tx) => { const H = (window as any).__hafen, l = H.mooring.lines['vor-bb']; return { ax: l.att?.ax, tx, pop: (document.querySelector('.deckpop') as HTMLElement)?.innerText?.slice(0, 120), hidden: (document.querySelector('.deckpop') as HTMLElement)?.hidden, hint: document.querySelector('.hint, .toast, #msg')?.textContent?.slice(0, 120) }; }, pos.tx)), JSON.stringify(pos));
       // Frage: falsch, dann richtig
       await page.evaluate(() => { (window as any).__hafen.lesson('liegeplatz'); });
       await sleep(300);

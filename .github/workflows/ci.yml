@@ -7,6 +7,11 @@ on:
     branches: ["main"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'nur diese Browser-Tests (Komma-Liste, leer: alle) – zur Fehlersuche'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -35,6 +40,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
           E2E_DUMP: "1"
+          E2E_ONLY: ${{ github.event.inputs.only }}
         run: npm run test:e2e
       - name: Rohdaten der Törn-Läufe aufheben (zum Vergleich mit dem eigenen Rechner)
         if: failure()
