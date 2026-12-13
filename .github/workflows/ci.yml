@@ -35,19 +35,12 @@ jobs:
         run: npm run build:auguste
       - name: Selbsttests (Physik, Fahrkern je Revier)
         run: npm test
-      - name: Browser-Tests (Kartentisch mit Chrome)
+      - name: Browser-Tests mit Chrome (ohne 3D-Bild und Referenzläufe – die laufen lokal vor dem Push, ADR 0022)
         # Chrome ist auf den Ubuntu-Runnern vorinstalliert
         env:
           CHROME_PATH: /usr/bin/google-chrome
-          E2E_DUMP: "1"
           E2E_ONLY: ${{ github.event.inputs.only }}
         run: npm run test:e2e
-      - name: Rohdaten der Törn-Läufe aufheben (zum Vergleich mit dem eigenen Rechner)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: toern-rohdaten
-          path: /tmp/segelplan-e2e/toern
       - name: Auguste-Webseite neu bauen lassen
         # bei jedem Push auf main und beim Start von Hand („Run workflow“ auf main)
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && env.DISPATCH_TOKEN != ''

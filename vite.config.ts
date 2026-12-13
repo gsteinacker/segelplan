@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 // Seiten in eigenen Verzeichnissen (ADR 0012): Startseite der Segelschule (segelschule/), Segelplan (segelplan/),
@@ -7,7 +8,13 @@ import { resolve } from 'node:path';
 // in geteilten Chunks. Gebaut wird direkt in die Wurzel der Auguste-Webseite; die Skripte und Bilder liegen deshalb
 // unter segelschule/assets/ und nicht unter assets/ (das gehört der Webseite).
 const page = (p: string) => resolve(import.meta.dirname, p);
+/** ausgelieferter Commit – `npm run ausliefern` wartet, bis die Webseite ihn nennt (ADR 0022) */
+const commit = (() => { try { return execSync('git rev-parse HEAD', { encoding: 'utf8', cwd: import.meta.dirname }).trim(); } catch { return 'unbekannt'; } })();
 export default defineConfig({
+  plugins: [{
+    name: 'version',
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'segelschule/version.json', source: JSON.stringify({ commit, gebaut: new Date().toISOString() }) }); },
+  }],
   server: { open: '/segelschule/' },
   build: {
     assetsDir: 'segelschule/assets',

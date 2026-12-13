@@ -24,3 +24,5 @@ der *Auguste von Orust*, die auf GitHub Pages liegt. Eine Pages-Site kann nur au
   live – der gepushte Stand von `main` muss immer auslieferbar sein (vorher `npm run check` und `npm test`).
 - Pfade müssen unter dem Unterpfad funktionieren (relative URLs, `import.meta.env.BASE_URL`).
 - Das Token läuft ab und muss erneuert werden; Fehler fallen nur in der CI auf.
+- Ergänzt durch [ADR 0022](0022-pruefen-vor-dem-push-und-ausliefern.md): Prüfung vor dem Push, `npm run ausliefern`
+  verfolgt den Stand bis auf die Webseite.

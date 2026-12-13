@@ -1,0 +1,34 @@
+# Nächtlich: alle Seiten in Chromium, Firefox, WebKit (Safari-Engine) und WebKit als iPhone (ADR 0022).
+# Blockiert nichts; schlägt der Lauf fehl, schickt GitHub eine Mail. Ohne neue Commits seit dem letzten Tag
+# wird übersprungen. Von Hand: „Run workflow“.
+name: Browser nachts
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Neue Commits seit gestern?
+        id: neu
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -lt 90000 ]; then echo "los=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v5
+        if: steps.neu.outputs.los
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.neu.outputs.los
+      - run: npx playwright install chromium firefox webkit
+        if: steps.neu.outputs.los
+      - name: Seiten in allen Browsern
+        if: steps.neu.outputs.los
+        run: npm run test:browser

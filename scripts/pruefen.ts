@@ -1,0 +1,67 @@
+// Vor dem Push prüfen, was die Änderung braucht (ADR 0022): TypeScript immer, dazu die Node-Teile und
+// Browser-Tests, die zu den geänderten Dateien gehören (scripts/testplan.ts).
+//
+//   npm run pruefen                 Änderungen gegenüber dem Stand auf GitHub (origin/main), auch ungespeicherte
+//   npm run pruefen -- --alles      alles
+//   npm run pruefen -- --basis=REF  gegenüber REF
+//   (Git-Hook vor dem Push)         --hook: liest die zu pushenden Commits von stdin
+//
+// Ist der Stand schon geprüft (`npm run ausliefern` setzt SEGELPLAN_GEPRUEFT auf den Commit), prüft der Hook nicht
+// noch einmal.
+
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { alles, plane, type Plan } from './testplan';
+
+const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8' }).trim();
+const args = process.argv.slice(2);
+const NULL = /^0+$/;
+
+/** geänderte Dateien; null: unbekannt (dann alles) */
+function geaendert(): string[] | null {
+  if (args.includes('--alles')) return null;
+  if (args.includes('--hook')) {
+    const zeilen = readFileSync(0, 'utf8').trim().split('\n').filter(Boolean);
+    const out = new Set<string>();
+    for (const z of zeilen) {
+      const [, lokal, , fern] = z.split(' ');
+      if (NULL.test(lokal)) continue;                  // Zweig löschen
+      if (NULL.test(fern)) return null;                // neuer Zweig: alles
+      for (const f of git('diff', '--name-only', `${fern}..${lokal}`).split('\n').filter(Boolean)) out.add(f);
+    }
+    return [...out];
+  }
+  const basis = args.find((a) => a.startsWith('--basis='))?.slice(8) ?? (() => { try { return git('rev-parse', '--abbrev-ref', '@{u}'); } catch { return null; } })();
+  if (!basis) return null;
+  // gegen den Arbeitsstand: auch noch nicht committete Änderungen
+  return [...new Set([...git('diff', '--name-only', basis).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean))];
+}
+
+export function pruefe(plan: Plan): boolean {
+  const lauf = (name: string, cmd: string, a: string[]) => {
+    const t0 = Date.now();
+    console.log(`\n▶ ${name}`);
+    const r = spawnSync(cmd, a, { stdio: 'inherit' });
+    console.log(`${r.status === 0 ? '✓' : '✗'} ${name} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+    return r.status === 0;
+  };
+  if (!lauf('TypeScript', 'npx', ['tsc'])) return false;
+  if (plan.node.size && !lauf(`Selbsttests: ${[...plan.node].join(', ')}`, 'npx', ['tsx', 'scripts/test.ts', ...plan.node])) return false;
+  if (plan.e2e.size && !lauf(`Browser-Tests (${plan.e2e.size})`, 'npx', ['tsx', 'scripts/test-e2e.ts', `--only=${[...plan.e2e].join(',')}`])) return false;
+  return true;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  if (args.includes('--hook') && process.env.SEGELPLAN_GEPRUEFT === git('rev-parse', 'HEAD')) {
+    console.log('Schon geprüft (npm run ausliefern).');
+    process.exit(0);
+  }
+  const files = geaendert();
+  const plan = files ? plane(files) : alles();
+  console.log(files ? `Geändert: ${files.length} Dateien` : 'Prüfe alles.');
+  for (const g of plan.grund.slice(0, 12)) console.log(`  ${g}`);
+  if (plan.grund.length > 12) console.log(`  … und ${plan.grund.length - 12} weitere`);
+  const ok = pruefe(plan);
+  console.log(ok ? '\nAlles grün.' : '\nNicht grün – nicht pushen.');
+  process.exit(ok ? 0 : 1);
+}

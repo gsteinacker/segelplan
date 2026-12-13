@@ -1,5 +1,6 @@
 // Alle Selbsttests in Node (ohne Browser): Physik, Hafenkino, Aufgaben im Segelplan und Fahrkern je Revier. Jeder Teil läuft in einem eigenen Prozess,
-// weil das Revier beim Import feststeht. Aufruf: `npm test`. Die Browser-Tests laufen getrennt: `npm run test:e2e`.
+// weil das Revier beim Import feststeht. Aufruf: `npm test`, nur einzelne Teile: `npm test -- physik fahrt`
+// (physik, hafen, aufgaben, fahrt). Die Browser-Tests laufen getrennt: `npm run test:e2e`.
 
 import { spawnSync } from 'node:child_process';
 
@@ -9,12 +10,13 @@ g.location = { search: '', href: 'http://test/' };
 g.localStorage = { getItem: () => null, setItem: () => {} };
 const { REVIERE } = await import('../src/karte/reviere');
 
-const parts: [string, string[]][] = [
-  ['Physik', ['scripts/test-physics.ts']],
-  ['Hafenkino', ['scripts/test-hafen.ts']],
-  ['Aufgaben Segelplan', ['scripts/test-aufgaben.ts']],
-  ...REVIERE.map((r): [string, string[]] => [`Fahrkern ${r.name}`, ['scripts/test-fahrt.ts', r.id]]),
-];
+const wahl = process.argv.slice(2);
+const parts: [string, string[]][] = ([
+  ['physik', 'Physik', ['scripts/test-physics.ts']],
+  ['hafen', 'Hafenkino', ['scripts/test-hafen.ts']],
+  ['aufgaben', 'Aufgaben Segelplan', ['scripts/test-aufgaben.ts']],
+  ...REVIERE.map((r): [string, string, string[]] => ['fahrt', `Fahrkern ${r.name}`, ['scripts/test-fahrt.ts', r.id]]),
+] as [string, string, string[]][]).filter(([id]) => !wahl.length || wahl.includes(id)).map(([, name, a]) => [name, a]);
 const failed: string[] = [];
 for (const [name, args] of parts) {
   const t0 = Date.now();

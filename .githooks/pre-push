@@ -1,0 +1,4 @@
+#!/bin/sh
+# Vor jedem Push prüfen, was die Änderung braucht (ADR 0022). Eingerichtet über `npm install` (prepare).
+# Notfalls überspringen: git push --no-verify
+exec npx tsx scripts/pruefen.ts --hook

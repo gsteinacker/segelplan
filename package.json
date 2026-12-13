@@ -15,7 +15,11 @@
     "test:hafen": "tsx scripts/test-hafen.ts",
     "test:fahrt": "tsx scripts/test-fahrt.ts",
     "test:e2e": "tsx scripts/test-e2e.ts",
-    "test:aufgaben": "tsx scripts/test-aufgaben.ts"
+    "test:aufgaben": "tsx scripts/test-aufgaben.ts",
+    "test:browser": "tsx scripts/test-browser.ts",
+    "pruefen": "tsx scripts/pruefen.ts",
+    "ausliefern": "tsx scripts/ausliefern.ts",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "type": "module",
   "dependencies": {
@@ -23,6 +27,7 @@
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "playwright": "^1.66.0",
     "puppeteer-core": "^26.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

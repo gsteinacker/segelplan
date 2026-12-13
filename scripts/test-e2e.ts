@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { createServer } from 'vite';
+import { NUR_LOKAL } from './testplan';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ROOT = resolve(import.meta.dirname, '..');
@@ -785,9 +786,6 @@ const TESTS: Record<string, () => Promise<void>> = {
   // Hafenkino: im 3D-Bild Klampe antippen, dann Poller – die Leine wird umgelegt (Desktop und Smartphone),
   // Frage einer Lektion (falsche Antwort mit Begründung, richtige schaltet weiter)
   async hafenLeinen() {
-    // In der CI (ohne Grafikkarte, wenige Bilder je Sekunde) kommt das Antippen im 3D-Bild nicht zuverlässig an –
-    // dieser Test läuft darum nur auf dem eigenen Rechner (vor jedem Push, siehe AGENTS.md)
-    if (process.env.CI) { console.log('  übersprungen in der CI (3D-Bild ohne Grafikkarte)'); return; }
     for (const [w, h] of [[1600, 1000], [390, 844]]) {
       const page = await browser.newPage();
       const mobile = w < 800;
@@ -981,6 +979,8 @@ const t0 = Date.now();
 try {
   for (const [name, test] of Object.entries(TESTS)) {
     if (ONLY && !ONLY.includes(name)) continue;
+    // 3D-Bild und Referenzläufe nur auf dem eigenen Rechner (ADR 0022, scripts/testplan.ts)
+    if (process.env.CI && NUR_LOKAL.includes(name)) { console.log(`${name}: nur lokal – übersprungen`); continue; }
     const t = Date.now(), f0 = fails;
     console.log(`${name}`);
     try { await test(); } catch (e) { ok(false, `${name}: ${(e as Error).message}`); }

@@ -1,16 +1,28 @@
 # Tests
 
-Zwei Stufen, beide automatisch in der CI (`.github/workflows/ci.yml`) vor jeder Auslieferung (ADR 0006) –
-Begründung in [ADR 0011](adr/0011-tests-node-und-browser.md).
+Drei Stufen – Begründung in [ADR 0011](adr/0011-tests-node-und-browser.md) und
+[ADR 0022](adr/0022-pruefen-vor-dem-push-und-ausliefern.md):
+
+| Wo | Was | Wann |
+|---|---|---|
+| eigener Rechner | `npm run pruefen`: TypeScript, dazu Node-Teile und Browser-Tests passend zu den geänderten Dateien (`scripts/testplan.ts`) | vor jedem Push (Git-Hook `.githooks/pre-push`) und in `npm run ausliefern` |
+| CI (`ci.yml`) | TypeScript, Build, `npm test`, Browser-Tests mit Chrome ohne 3D-Bild und Referenzläufe | bei jedem Push; grün → Neubau der Webseite (ADR 0006) |
+| nachts (`browser-nacht.yml`) | `npm run test:browser`: jede Seite in Chromium, Firefox, WebKit (Safari) und als iPhone | 2:30 UTC, nur nach neuen Commits; Fehler per Mail |
 
 ```sh
-npm run check      # TypeScript (nur src/)
-npm test           # Selbsttests in Node, ~1,5 min: Physik, Hafenkino, Aufgaben im Segelplan, Fahrkern je Revier
-npm run test:e2e   # Browser-Tests mit Chrome, ~2,5 min: Törn, Szenario, Demo, Willkommen, Mausbedienung
+npm run ausliefern          # prüfen, pushen, im Hintergrund bis live verfolgen (Mitteilung am Mac)
+npm run pruefen             # nur prüfen, was die Änderungen gegenüber origin/main brauchen
+npm run pruefen -- --alles  # alles
+npm run check               # TypeScript (nur src/)
+npm test                    # Selbsttests in Node, ~3 min; einzeln: npm test -- physik hafen aufgaben fahrt
+npm run test:e2e            # Browser-Tests mit Chrome, ~10 min; einzeln: npm run test:e2e -- --only=toern,demo
+npm run test:browser        # andere Browser (einmalig: npx playwright install); einzeln: -- webkit iphone
 ```
 
-Vor dem Übergeben müssen `npm run check` und `npm test` grün sein; bei Änderungen am Kartentisch auch
-`npm run test:e2e`.
+Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
+letzten Stelle verschieden), `hafenLeinen` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
+`git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
 ## Selbsttests in Node (`npm test`)
 

@@ -26,11 +26,12 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Kartentisch `kartentisch/`, Hilf
 ## Vor dem Übergeben
 
 ```sh
-npm run check      # TypeScript
-npm test           # Selbsttests in Node: Physik, Fahrkern je Revier
-npm run test:e2e   # Browser-Tests (Chrome) – bei Änderungen am Kartentisch
+npm run pruefen    # TypeScript und die Tests, die zu den Änderungen gehören (scripts/testplan.ts)
+npm run ausliefern # prüfen, pushen und im Hintergrund verfolgen, bis es live ist
 ```
 
 Wie getestet wird, Referenzwerte und bekannte Grenzen: `docs/testing.md`.
 
-Ein Push auf `main` ist kurz darauf live (siehe ADR 0006); Committen ist unkritisch, vor dem Push müssen beide Prüfungen grün sein.
+Ein Push auf `main` ist kurz darauf live (ADR 0006, 0022). Der Git-Hook prüft vor jedem Push; manche Tests (3D-Bild,
+Törn-Referenzläufe) laufen nur dort, nicht in der CI – darum nicht mit `--no-verify` pushen. Neue Browser-Tests einer
+Gruppe in `scripts/testplan.ts` zuordnen.
