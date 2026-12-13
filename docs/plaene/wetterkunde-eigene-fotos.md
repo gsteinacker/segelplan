@@ -63,7 +63,17 @@
 | IMG_7738 | 2024-08-05 | Ac (oben, kleine Ballen) und Cu mediocris (unten) | zwei Stockwerke vergleichen | 2 | Ac vs. Cu ★ |
 | IMG_9226 | 2025-02-15 | Sc-Feld mit scharfer Kante, Kondensstreifen; Strand mit Flugsand | Wolkenfeld zieht auf, Wind treibt Sand | (5–6 an Land) | Sc |
 
+## Seegang (inbox/wind, nachgereicht 2026-12-13)
+
+| Foto | Datum | Was zu sehen ist | Was man lernen kann | Bft | für Aufgabe |
+|---|---|---|---|---|---|
+| IMG_3527 | 2022-07-16 | Von der Steinpackung über eine Bucht mit kurzem Fetch: kurze, steile Windsee, Schaumköpfe weit verbreitet, erste Schaumstreifen, Spritzwasser an den Steinen; Himmel klar mit wenig Cu | **Schaumköpfe zählen, nicht Wellenhöhe:** Wellen klein, Wind trotzdem 6 – geschützte Förde/Bucht | 6 (5–7) | Bft schätzen ★, „Wellenhöhe trügt“ |
+| IMG_4121 | 2020-07-03 | Von Bord im Regenschauer: dunkle, kurze Windsee, Kämme brechen vereinzelt, Regentropfen auf dem Wasser; Sc/Cb-Basis, heller Rand am Horizont | **Böe unter dem Schauer;** Regen dämpft die Schaumköpfe – Schätzen wird schwer | 5–6 | Bft schätzen, Schauerböe |
+
+Beide stammen nicht von offener See; als Beispiele für Förden und Bodden passen sie gerade deshalb – dort segelt
+die Schule.
+
 ## Lücken in den eigenen Fotos
 
-Kein Ns, kein reiner As, kein Cs mit Halo, kein Nebel auf See, keine hohe See (ab 6 Bft) – dafür Commons und die
-NOAA-Beaufort-Serie.
+Kein Ns, kein reiner As, kein Cs mit Halo, kein Nebel auf See, keine hohe See ab 7 Bft – dafür Commons
+(Seegang-Auswahl, 23 Fotos) und die gezeichneten Seegangsbildchen. NOAA-Heft entfällt (siehe wetterkunde.md).
