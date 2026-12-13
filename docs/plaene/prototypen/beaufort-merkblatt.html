@@ -18,8 +18,10 @@ h1 { font-size: 17pt; margin: 0; color: #0b3d6e; }
 header p { margin: 0; color: #555; font-size: 8.5pt; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 7.8pt; font-weight: 600; color: #555; border-bottom: 1px solid #999; padding: 1mm 1.2mm; vertical-align: bottom; }
-td { padding: 1.3mm 1.2mm; border-bottom: 1px solid #ddd; vertical-align: top; }
+td { padding: 1mm 1.2mm; vertical-align: middle; border-bottom: 1px solid #ddd; vertical-align: top; }
 td.bft { font-size: 15pt; font-weight: 700; text-align: center; width: 9mm; color: #fff; }
+td.bild { width: 30mm; padding: 0.6mm 1.2mm; }
+td.bild svg { display: block; width: 100%; height: auto; border-radius: 1.2mm; }
 td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
 td.name { font-weight: 600; width: 27mm; }
 td.see { width: auto; }
@@ -46,21 +48,21 @@ footer { margin-top: 3mm; font-size: 7pt; color: #666; border-top: 1px solid #cc
 </header>
 
 <table>
-  <thead><tr><th>Bft</th><th>Bezeichnung</th><th>kn</th><th>m/s</th><th>So sieht die See aus</th><th>Welle*</th></tr></thead>
+  <thead><tr><th>Bft</th><th></th><th>Bezeichnung</th><th>kn</th><th>m/s</th><th>So sieht die See aus</th><th>Welle*</th></tr></thead>
   <tbody>
-    <tr><td class="bft b0">0</td><td class="name">Windstille</td><td class="n">&lt; 1</td><td class="n">0–0,2</td><td class="see">Spiegelglatt</td><td class="wh">0 m</td></tr>
-    <tr><td class="bft b1">1</td><td class="name">leiser Zug</td><td class="n">1–3</td><td class="n">0,3–1,5</td><td class="see">Kleine schuppenförmige Kräuselwellen, keine Schaumköpfe</td><td class="wh">0,1 m</td></tr>
-    <tr><td class="bft b2">2</td><td class="name">leichte Brise</td><td class="n">4–6</td><td class="n">1,6–3,3</td><td class="see">Kleine, kurze Wellen; Kämme glasig, brechen nicht</td><td class="wh">0,2 m</td></tr>
-    <tr><td class="bft b3">3</td><td class="name">schwache Brise</td><td class="n">7–10</td><td class="n">3,4–5,4</td><td class="see">Kämme beginnen zu brechen; <b>vereinzelt kleine Schaumköpfe</b></td><td class="wh">0,6 m</td></tr>
-    <tr><td class="bft b4">4</td><td class="name">mäßige Brise</td><td class="n">11–16</td><td class="n">5,5–7,9</td><td class="see">Wellen länger; <b>Schaumköpfe ziemlich verbreitet</b></td><td class="wh">1 m</td></tr>
-    <tr><td class="bft b5">5</td><td class="name">frische Brise</td><td class="n">17–21</td><td class="n">8,0–10,7</td><td class="see">Mäßig lange Wellen; <b>überall Schaumköpfe</b>, vereinzelt Gischt</td><td class="wh">2 m</td></tr>
-    <tr class="warn"><td class="bft b6">6</td><td class="name">starker Wind</td><td class="n">22–27</td><td class="n">10,8–13,8</td><td class="see">Große Wellen; Kämme brechen, <b>ausgedehnte weiße Schaumflächen</b>, etwas Gischt</td><td class="wh">3 m</td></tr>
-    <tr><td class="bft b7">7</td><td class="name">steifer Wind</td><td class="n">28–33</td><td class="n">13,9–17,1</td><td class="see">See türmt sich; Schaum legt sich in <b>Streifen in Windrichtung</b></td><td class="wh">4 m</td></tr>
-    <tr class="sturm"><td class="bft b8">8</td><td class="name">stürmischer Wind</td><td class="n">34–40</td><td class="n">17,2–20,7</td><td class="see">Mäßig hohe Wellenberge mit langen Kämmen; <b>Gischt weht ab</b>, deutliche Schaumstreifen</td><td class="wh">5,5 m</td></tr>
-    <tr><td class="bft b9">9</td><td class="name">Sturm</td><td class="n">41–47</td><td class="n">20,8–24,4</td><td class="see">Hohe Wellenberge, dichte Schaumstreifen; See beginnt zu „rollen“; Gischt mindert die Sicht</td><td class="wh">7 m</td></tr>
-    <tr><td class="bft b10">10</td><td class="name">schwerer Sturm</td><td class="n">48–55</td><td class="n">24,5–28,4</td><td class="see">Sehr hohe Wellenberge mit überbrechenden Kämmen; <b>See weiß</b>, schweres Rollen, Sicht eingeschränkt</td><td class="wh">9 m</td></tr>
-    <tr><td class="bft b11">11</td><td class="name">orkanartiger Sturm</td><td class="n">56–63</td><td class="n">28,5–32,6</td><td class="see">Außergewöhnlich hohe Wellenberge; Kämme überall zu Gischt verweht</td><td class="wh">11,5 m</td></tr>
-    <tr><td class="bft b12">12</td><td class="name">Orkan</td><td class="n">≥ 64</td><td class="n">≥ 32,7</td><td class="see">Luft voller Schaum und Gischt; See vollständig weiß; kaum Sicht</td><td class="wh">&gt; 14 m</td></tr>
+    <tr><td class="bft b0">0</td><td class="bild" data-b="0"></td><td class="name">Windstille</td><td class="n">&lt; 1</td><td class="n">0–0,2</td><td class="see">Spiegelglatt</td><td class="wh">0 m</td></tr>
+    <tr><td class="bft b1">1</td><td class="bild" data-b="1"></td><td class="name">leiser Zug</td><td class="n">1–3</td><td class="n">0,3–1,5</td><td class="see">Kleine schuppenförmige Kräuselwellen, keine Schaumköpfe</td><td class="wh">0,1 m</td></tr>
+    <tr><td class="bft b2">2</td><td class="bild" data-b="2"></td><td class="name">leichte Brise</td><td class="n">4–6</td><td class="n">1,6–3,3</td><td class="see">Kleine, kurze Wellen; Kämme glasig, brechen nicht</td><td class="wh">0,2 m</td></tr>
+    <tr><td class="bft b3">3</td><td class="bild" data-b="3"></td><td class="name">schwache Brise</td><td class="n">7–10</td><td class="n">3,4–5,4</td><td class="see">Kämme beginnen zu brechen; <b>vereinzelt kleine Schaumköpfe</b></td><td class="wh">0,6 m</td></tr>
+    <tr><td class="bft b4">4</td><td class="bild" data-b="4"></td><td class="name">mäßige Brise</td><td class="n">11–16</td><td class="n">5,5–7,9</td><td class="see">Wellen länger; <b>Schaumköpfe ziemlich verbreitet</b></td><td class="wh">1 m</td></tr>
+    <tr><td class="bft b5">5</td><td class="bild" data-b="5"></td><td class="name">frische Brise</td><td class="n">17–21</td><td class="n">8,0–10,7</td><td class="see">Mäßig lange Wellen; <b>überall Schaumköpfe</b>, vereinzelt Gischt</td><td class="wh">2 m</td></tr>
+    <tr class="warn"><td class="bft b6">6</td><td class="bild" data-b="6"></td><td class="name">starker Wind</td><td class="n">22–27</td><td class="n">10,8–13,8</td><td class="see">Große Wellen; Kämme brechen, <b>ausgedehnte weiße Schaumflächen</b>, etwas Gischt</td><td class="wh">3 m</td></tr>
+    <tr><td class="bft b7">7</td><td class="bild" data-b="7"></td><td class="name">steifer Wind</td><td class="n">28–33</td><td class="n">13,9–17,1</td><td class="see">See türmt sich; Schaum legt sich in <b>Streifen in Windrichtung</b></td><td class="wh">4 m</td></tr>
+    <tr class="sturm"><td class="bft b8">8</td><td class="bild" data-b="8"></td><td class="name">stürmischer Wind</td><td class="n">34–40</td><td class="n">17,2–20,7</td><td class="see">Mäßig hohe Wellenberge mit langen Kämmen; <b>Gischt weht ab</b>, deutliche Schaumstreifen</td><td class="wh">5,5 m</td></tr>
+    <tr><td class="bft b9">9</td><td class="bild" data-b="9"></td><td class="name">Sturm</td><td class="n">41–47</td><td class="n">20,8–24,4</td><td class="see">Hohe Wellenberge, dichte Schaumstreifen; See beginnt zu „rollen“; Gischt mindert die Sicht</td><td class="wh">7 m</td></tr>
+    <tr><td class="bft b10">10</td><td class="bild" data-b="10"></td><td class="name">schwerer Sturm</td><td class="n">48–55</td><td class="n">24,5–28,4</td><td class="see">Sehr hohe Wellenberge mit überbrechenden Kämmen; <b>See weiß</b>, schweres Rollen, Sicht eingeschränkt</td><td class="wh">9 m</td></tr>
+    <tr><td class="bft b11">11</td><td class="bild" data-b="11"></td><td class="name">orkanartiger Sturm</td><td class="n">56–63</td><td class="n">28,5–32,6</td><td class="see">Außergewöhnlich hohe Wellenberge; Kämme überall zu Gischt verweht</td><td class="wh">11,5 m</td></tr>
+    <tr><td class="bft b12">12</td><td class="bild" data-b="12"></td><td class="name">Orkan</td><td class="n">≥ 64</td><td class="n">≥ 32,7</td><td class="see">Luft voller Schaum und Gischt; See vollständig weiß; kaum Sicht</td><td class="wh">&gt; 14 m</td></tr>
   </tbody>
 </table>
 
@@ -89,9 +91,71 @@ footer { margin-top: 3mm; font-size: 7pt; color: #666; border-top: 1px solid #cc
 </div>
 
 <footer>
+  Bildchen: zeichnerische Andeutung der Merkmale, nicht maßstäblich; Windpfeil wie in der Wetterkarte (kurze Feder 5 kn, lange 10 kn, Dreieck 50 kn).
   * Wahrscheinliche Wellenhöhe auf offener See nach der Beaufort-Tabelle der WMO, nach längerem Wehen – Richtwert (Modell).
   Bezeichnungen nach dem Deutschen Wetterdienst. Segelschule Auguste · Wetterkunde · Nicht zur Navigation.
 </footer>
 </div>
+
+<script>
+{
+  // Seegangsbildchen je Bft-Stufe im Stil des Wolken-Merkblatts: Profil der See mit Himmel.
+  // Zeichnerische Andeutung nach den Merkmalen der Tabelle, nicht maßstäblich (Modell).
+  const NS = 'http://www.w3.org/2000/svg', TINTE = '#3d4d5c';
+  const mk = (tag, a, parent) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); parent.append(e); return e; };
+  const HIMMEL = ['#cfe6f4', '#cfe6f4', '#cfe4f2', '#cde1ef', '#cadeec', '#c6d8e6', '#bfcfdc', '#b5c4d0', '#a9b6c1', '#9ca8b2', '#8f99a2', '#848c94', '#7a8189'];
+  const SEE1 = ['#4f8fbe', '#4a8aba', '#4485b5', '#3f7fae', '#3a78a6', '#36719d', '#326a93', '#2f6389', '#2c5c7f', '#295575', '#274f6c', '#254a64', '#23455d'];
+  for (const td of document.querySelectorAll('td.bild')) {
+    const b = +td.dataset.b, W = 120, H = 40;
+    const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Seegang bei Windstärke ${b}` }, td);
+    const id = `g${b}`, defs = mk('defs', {}, svg), lg = mk('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    mk('stop', { offset: 0, 'stop-color': SEE1[b] }, lg); mk('stop', { offset: 1, 'stop-color': '#1d3f5c' }, lg);
+    mk('rect', { x: 0, y: 0, width: W, height: H, fill: HIMMEL[b] }, svg);
+    // Wolken am Himmel: ab 5 Haufen, ab 8 tiefe Fetzen
+    if (b >= 4 && b < 8) for (const [x, y] of [[18, 8], [84, 6]]) { mk('ellipse', { cx: x, cy: y, rx: 9, ry: 3.4, fill: '#fff', stroke: TINTE, 'stroke-width': 0.5 }, svg); mk('ellipse', { cx: x + 4, cy: y - 2.4, rx: 5, ry: 3, fill: '#fff', stroke: TINTE, 'stroke-width': 0.5 }, svg); }
+    if (b >= 8) for (const [x, y] of [[10, 6], [52, 4], [96, 7]]) mk('path', { d: `M${x - 12} ${y} q6 -4 12 -1 q8 -3 14 1 q-12 3 -26 0 z`, fill: '#6e7780', opacity: 0.8 }, svg);
+    // Wellenprofil: Höhe, Länge und Steilheit wachsen mit der Stufe
+    const A = [0, 0.4, 0.9, 1.5, 2.2, 3.0, 3.8, 4.6, 5.3, 6.0, 6.6, 7.2, 7.8][b];
+    const L = [40, 8, 11, 15, 19, 23, 27, 30, 33, 36, 40, 44, 48][b];
+    const base = b >= 8 ? 27 : 24, spitz = Math.min(0.85, 0.15 + b * 0.06);
+    const yAt = (x) => { const ph = ((x / L) % 1 + 1) % 1, u = Math.abs(Math.cos(Math.PI * ph)); return base - A * (Math.pow(u, 1 + spitz * 3) * 2 - 0.6); };
+    let d = `M0 ${H} L0 ${yAt(0)}`; for (let x = 1; x <= W; x += 1) d += ` L${x} ${yAt(x).toFixed(2)}`; d += ` L${W} ${H} Z`;
+    mk('path', { d, fill: `url(#${id})`, stroke: TINTE, 'stroke-width': 0.7, 'stroke-linejoin': 'round' }, svg);
+    // Schaumstreifen und weiße See nur auf dem Wasser
+    const cp = mk('clipPath', { id: `w${b}` }, defs); mk('path', { d }, cp);
+    const wasser = mk('g', { 'clip-path': `url(#w${b})` }, svg);
+    const kaemme = []; for (let x = 0; x <= W + L; x += L) kaemme.push(x);
+    // 0: Spiegelung; 1: Kräuselschuppen; 2: glasige Kämme
+    if (b === 0) { mk('line', { x1: 6, x2: 114, y1: base + 4, y2: base + 4, stroke: '#cfe6f4', 'stroke-width': 0.8, opacity: 0.8 }, svg); mk('ellipse', { cx: 60, cy: base + 8, rx: 10, ry: 1.2, fill: '#ffe48a', opacity: 0.7 }, svg); }
+    if (b === 1) for (let i = 0; i < 18; i++) mk('path', { d: `M${(i * 23) % 116 + 2} ${base + 4 + (i * 7) % 10} q2 -1.2 4 0`, fill: 'none', stroke: '#bcd9ee', 'stroke-width': 0.7 }, svg);
+    if (b === 2) for (const x of kaemme) mk('path', { d: `M${x - 3} ${yAt(x) + 0.6} q3 -1.5 6 0`, fill: 'none', stroke: '#d9eefa', 'stroke-width': 0.8 }, svg);
+    // Schaumköpfe: vereinzelt (3), ziemlich verbreitet (4), überall (5+)
+    const anteil = [0, 0, 0, 0.3, 0.55, 0.85, 1, 1, 1, 1, 1, 1, 1][b];
+    kaemme.forEach((x, i) => {
+      if (anteil === 0 || ((i * 0.618) % 1) > anteil) return;
+      const w = 2 + b * 0.9, y = yAt(x);
+      mk('path', { d: `M${x - w} ${y + 1.5} q${w * 0.5} ${-2.5 - b * 0.15} ${w} ${-1.5} q${w * 0.5} 1 ${w} ${1.5} q${-w} 1.3 ${-2 * w} 0 z`, fill: '#fff', stroke: TINTE, 'stroke-width': 0.4 }, svg);
+      if (b >= 6) mk('path', { d: `M${x + w * 0.2} ${y + 2} q${w * 0.6} 3 ${w * 1.6} 4`, fill: 'none', stroke: '#fff', 'stroke-width': 0.9, opacity: 0.85 }, svg);
+    });
+    // Schaumstreifen in Windrichtung ab 7, dichter ab 9
+    if (b >= 7) { const n = b >= 9 ? 9 : 5; for (let i = 0; i < n; i++) { const y = base + 1 + (i * 5.3) % (H - base - 2), x = (i * 37) % 100; mk('line', { x1: x, x2: x + 14 + b, y1: y, y2: y + 0.6, stroke: '#fff', 'stroke-width': 0.8, opacity: 0.85, 'stroke-dasharray': '4 1.5' }, wasser); } }
+    // Gischt weht ab ab 8: Punkte in Windrichtung (von links)
+    if (b >= 8) kaemme.forEach((x) => { const y = yAt(x); for (let k = 0; k < (b - 6) * 2; k++) mk('circle', { cx: x + 2 + k * 1.8, cy: y - 1.5 - ((k * 5) % 4) - (b - 8) * 0.4, r: 0.55, fill: '#fff' }, svg); });
+    // See weiß ab 10, Luft voller Gischt bei 12
+    if (b >= 10) mk('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff', opacity: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.35, 0.5, 0.62][b] }, wasser);
+    if (b === 12) mk('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff', opacity: 0.35 }, svg);
+    // Windpfeil oben rechts: Federn wie in der Wetterkarte (kurz = 5 kn, lang = 10 kn, Dreieck = 50 kn), aus Mittelwert der Stufe
+    const kn = [0, 2, 5, 9, 13, 19, 24, 30, 37, 44, 52, 60, 68][b];
+    if (b > 0) {
+      const g = mk('g', { transform: `translate(${W - 26} 5)` }, svg);
+      mk('line', { x1: 0, y1: 0, x2: 20, y2: 0, stroke: TINTE, 'stroke-width': 0.9 }, g);
+      let rest = Math.round(kn / 5) * 5, x = 0;
+      while (rest >= 50) { mk('path', { d: `M${x} 0 l0 -5 l4 5 z`, fill: TINTE }, g); x += 5; rest -= 50; }
+      while (rest >= 10) { mk('line', { x1: x, y1: 0, x2: x - 1.5, y2: -5, stroke: TINTE, 'stroke-width': 0.9 }, g); x += 2.6; rest -= 10; }
+      if (rest >= 5) mk('line', { x1: x + (x === 0 ? 2.6 : 0), y1: 0, x2: x - 0.8 + (x === 0 ? 2.6 : 0), y2: -2.6, stroke: TINTE, 'stroke-width': 0.9 }, g);
+    }
+  }
+}
+</script>
 </body>
 </html>
