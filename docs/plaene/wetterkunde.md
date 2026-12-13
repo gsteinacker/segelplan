@@ -122,13 +122,16 @@ mitkommen – bei Variante A unter neuem Schlüssel, also Übernahme beim ersten
 
 ## Beaufort-Serie (Vorrang, Wunsch des Nutzers 2026-12-13)
 
-- Commons „Beaufort scale 0–12.jpg“: gemeinfrei (NWS), aber nur **400 px** – zu klein für ein realistisches Bild.
-- NOAA-Heft „Guide to Sea State, Wind and Clouds“ (weather.gov SeaState.pdf, Scan von 2023): dieselben Fotos in
-  ~2000 px, dazu Wolkenbilder. Nachteile: Scan eines Ringbuchs (Ringe oben im Bild, Druckraster), und die
-  **Bildnachweise im Heft sind noch zu prüfen** – nicht jedes Foto in NOAA-Heften stammt von NOAA.
-- Weg: Nachweisseite des Heftes lesen; wenn die Fotos NOAA/NWS gehören, je Stufe das beste Bild aus dem Scan
-  zuschneiden (Ringe weg), sonst Commons-400-px als Notlösung und je Stufe weitere Fotos von Commons und eigene.
-- Ziel je Stufe mehrere Fotos (Schätzen lernen, nicht ein Bild auswendig).
+- **Entschieden 2026-12-13: keine Fotos aus dem NOAA-Heft** „Guide to Sea State, Wind, and Clouds“ und keine
+  Commons-Kopien davon („Beaufort scale 0–12.jpg“). Das Heft nennt keine Fotografen; ob die Bilder NOAA gehören,
+  ist nicht belegt.
+- Fotos aus der NOAA Photo Library mit NOAA-Mitarbeiter als Fotograf sind dagegen gemeinfrei und erlaubt.
+- Commons-Kategorien „Oceanic whitecaps“, „Ocean surface waves“, „Sea spray“ zeigten fast nur Brandung –
+  vom Nutzer abgewählt. Gesucht sind Fotos **von Bord auf offener See**.
+- Quellen für den Seegang: gezielte Commons-Suche (Schiff, schwere See, Beaufort in der Beschreibung),
+  NOAA Photo Library, eigene Fotos des Nutzers (Bft 0–5), dazu die gezeichneten Bildchen als Modell der Skala.
+- Bft-Angabe je Foto: aus der Beschreibung, sonst geschätzt und als „geschätzt“ markiert; in Aufgaben gilt ±1 Bft
+  als richtig.
 
 ## Merkblätter (in der App, zum Ausdrucken)
 
