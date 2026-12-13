@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wolken erkennen – Merkblatt</title>
+<!-- Entwurf für die Wetterkunde-App (docs/plaene/wetterkunde.md): eine A4-Seite zum Ausdrucken.
+     Gattungen, Stockwerke und Höhen nach dem Internationalen Wolkenatlas der WMO (mittlere Breiten).
+     Die Bedeutungen („kündigt an …“) sind Lehrbuch-Faustregeln, keine Vorhersage – in der App als Modell gekennzeichnet.
+     Faustregel Elementgröße (WMO): Cc < 1°, Ac 1–5°, Sc > 5° Winkelbreite; ein Finger am ausgestreckten Arm ≈ 1–2°. -->
+<style>
+@page { size: A4 portrait; margin: 9mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 8.4pt/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; background: #fff; }
+.blatt { width: 192mm; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0b3d6e; padding-bottom: 1.5mm; margin-bottom: 2mm; }
+h1 { font-size: 16pt; margin: 0; color: #0b3d6e; }
+header p { margin: 0; color: #555; font-size: 8pt; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+table { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+th { text-align: left; font-size: 7.4pt; font-weight: 600; color: #555; border-bottom: 1px solid #999; padding: 0.8mm 1.2mm; }
+td { padding: 0.85mm 1.2mm; border-bottom: 1px solid #ddd; vertical-align: top; }
+td.k { font-weight: 700; font-size: 11pt; width: 9mm; color: #0b3d6e; }
+td.name { width: 30mm; }
+td.name b { display: block; }
+td.name span { color: #555; font-size: 7.6pt; }
+tr.stock td { background: #eef3f8; font-weight: 600; color: #0b3d6e; font-size: 7.8pt; padding: 0.7mm 1.2mm; border-bottom: 1px solid #c9d6e3; }
+td.wx { width: 56mm; }
+.unten { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin-top: 2.5mm; }
+.kasten { border: 1px solid #bbb; border-radius: 2mm; padding: 1.6mm 2.4mm; }
+.kasten h2 { font-size: 9pt; margin: 0 0 0.8mm; color: #0b3d6e; }
+.kasten ol, .kasten ul { margin: 0; padding-left: 4mm; }
+.kasten li { margin: 0.3mm 0; }
+.rot h2 { color: #a3201b; }
+footer { margin-top: 2mm; font-size: 6.8pt; color: #666; border-top: 1px solid #ccc; padding-top: 1.2mm; }
+@media screen { body { background: #e9ecef; } .blatt { background: #fff; padding: 9mm; margin: 8mm auto; box-shadow: 0 1px 6px #0003; width: 210mm; } }
+</style>
+</head>
+<body>
+<div class="blatt">
+<header>
+  <h1>Wolken erkennen – die zehn Gattungen</h1>
+  <p>Merkblatt Wetterkunde · Faustregeln (Modell), keine Vorhersage</p>
+</header>
+
+<svg id="skizze" viewBox="0 0 760 206" role="img" aria-label="Skizze der Wolkenstockwerke mit den zehn Gattungen"></svg>
+
+<table>
+  <thead><tr><th></th><th>Gattung</th><th>So erkennst du sie</th><th>Was sie oft bedeutet</th></tr></thead>
+  <tbody>
+    <tr class="stock"><td colspan="4">Hohe Wolken · etwa 5–13 km · aus Eis, weiß, ohne Eigenschatten</td></tr>
+    <tr><td class="k">Ci</td><td class="name"><b>Cirrus</b><span>Federwolke</span></td><td>Weiße Fasern, Strähnen, Haken („Windbäume“); Himmel dazwischen blau</td><td class="wx">Einzeln harmlos. <b>Nimmt zu und verdichtet sich</b> → Warmfront in etwa 12–24 h möglich</td></tr>
+    <tr><td class="k">Cc</td><td class="name"><b>Cirrocumulus</b><span>feine Schäfchen</span></td><td>Sehr kleine Körnchen oder Rippen, <b>kleiner als ein Finger</b> am ausgestreckten Arm, ohne Schatten</td><td class="wx">Feuchte in großer Höhe; oft Übergang Ci → Cs</td></tr>
+    <tr><td class="k">Cs</td><td class="name"><b>Cirrostratus</b><span>Schleierwolke</span></td><td>Dünner, milchiger Schleier; <b>Halo</b> (Ring um Sonne oder Mond); Gegenstände werfen noch Schatten</td><td class="wx"><b>Ci, dann Cs, Halo</b> → Warmfront naht, Wind frischt auf, Regen in etwa 6–12 h</td></tr>
+    <tr class="stock"><td colspan="4">Mittelhohe Wolken · etwa 2–7 km · Namen mit „Alto“</td></tr>
+    <tr><td class="k">Ac</td><td class="name"><b>Altocumulus</b><span>grobe Schäfchen</span></td><td>Ballen oder Walzen mit grauen Schattenseiten, <b>etwa 1–3 Finger</b> breit, oft in Reihen</td><td class="wx">Meist ohne Folgen. <b>Türmchen oder Flocken am Morgen</b> (castellanus, floccus) → Gewitter am Nachmittag möglich</td></tr>
+    <tr><td class="k">As</td><td class="name"><b>Altostratus</b><span>mittelhohe Schicht</span></td><td>Grau bis bläulich, gleichmäßig; Sonne <b>wie durch Milchglas</b>, kein Halo, keine Schatten</td><td class="wx">Nach Cs: Warmfront nah – <b>Regen in wenigen Stunden</b></td></tr>
+    <tr class="stock"><td colspan="4">Tiefe Wolken · Basis unter etwa 2 km</td></tr>
+    <tr><td class="k">Sc</td><td class="name"><b>Stratocumulus</b><span>Haufenschicht</span></td><td>Graue und weiße Ballen oder Walzen, <b>größer als drei Finger</b>, dicht an dicht, oft mit Lücken</td><td class="wx">Meist trocken, höchstens leichter Regen; häufigste Wolke über der Ostsee</td></tr>
+    <tr><td class="k">St</td><td class="name"><b>Stratus</b><span>Hochnebel</span></td><td>Einheitlich graue, tiefe Schicht ohne Struktur; verdeckt Hügel und Kräne</td><td class="wx">Nieselregen, <b>schlechte Sicht</b>; liegt St auf dem Wasser, ist es Nebel</td></tr>
+    <tr><td class="k">Ns</td><td class="name"><b>Nimbostratus</b><span>Regenschicht</span></td><td>Dunkelgrau, dick, konturlos; Sonne nicht zu sehen; darunter oft dunkle Fetzen</td><td class="wx"><b>Dauerregen</b> über Stunden, mäßige Sicht; endet mit dem Durchzug der Front</td></tr>
+    <tr class="stock"><td colspan="4">Quellwolken · Basis tief, Gipfel bis in große Höhe</td></tr>
+    <tr><td class="k">Cu</td><td class="name"><b>Cumulus</b><span>Haufenwolke</span></td><td>Flache Basis, oben <b>blumenkohlartig</b>, scharf begrenzt, weiß in der Sonne</td><td class="wx">Flach und klein: Schönwetter. <b>Wächst hoch</b> (congestus) → Schauer, Böen unter der Wolke</td></tr>
+    <tr><td class="k">Cb</td><td class="name"><b>Cumulonimbus</b><span>Gewitterwolke</span></td><td>Riesiger Turm, oben faserig, oft <b>Amboss</b>; dunkle Basis, Regenvorhang, an der Vorderseite manchmal eine <b>Böenwalze</b></td><td class="wx"><b>Gewitter, Schauer, Hagel, Sturmböen</b> mit plötzlichem Winddreher – <b>vorher reffen</b>, Ort notieren</td></tr>
+  </tbody>
+</table>
+
+<div class="unten">
+  <div class="kasten">
+    <h2>Warmfront zieht auf</h2>
+    <ol>
+      <li><b>Ci</b> nimmt zu, kommt aus West bis Südwest</li>
+      <li><b>Cs</b>, Halo; Barometer beginnt zu fallen</li>
+      <li><b>As</b>, Sonne verschwindet; Wind frischt auf, dreht rück</li>
+      <li><b>Ns</b>, Dauerregen</li>
+      <li>Danach: Regen hört auf, Wind dreht rechts, oft St und diesig (Warmsektor)</li>
+    </ol>
+  </div>
+  <div class="kasten rot">
+    <h2>Kaltfront und Gewitter</h2>
+    <ul>
+      <li><b>Cb</b> oder dunkle Wolkenwand im Westen, oft mit <b>Böenwalze</b></li>
+      <li>Kurz heftiger Regen oder Hagel, <b>Böen</b>, Wind dreht kräftig rechts (z. B. SW → NW)</li>
+      <li>Barometer springt nach oben, Luft wird kühler</li>
+      <li>Danach: klare Luft, <b>Cu</b> und Schauer (Rückseitenwetter)</li>
+    </ul>
+  </div>
+  <div class="kasten">
+    <h2>Bestimmen in drei Fragen</h2>
+    <ol>
+      <li><b>Haufen oder Schicht?</b> Haufen: Cu, Cb, Sc, Ac, Cc. Schicht: St, Ns, As, Cs.</li>
+      <li><b>Wie hoch?</b> Schatten in den Ballen, grau → mittel oder tief; rein weiß, fein → hoch.</li>
+      <li><b>Wie groß?</b> Ballen am ausgestreckten Arm messen: &lt; 1 Finger Cc · 1–3 Finger Ac · größer Sc.</li>
+    </ol>
+  </div>
+</div>
+
+<footer>
+  Gattungen, Abkürzungen und Höhen nach dem Internationalen Wolkenatlas der WMO (mittlere Breiten, Höhen gerundet).
+  Bedeutungen und Zeiten sind Lehrbuch-Faustregeln (Modell) – sie treffen oft, aber nicht immer. Segelschule Auguste · Wetterkunde · Nicht zur Navigation.
+</footer>
+</div>
+
+<script>
+{
+  // Skizze: Höhe 0–13 km links, Stockwerke als Bänder, je Gattung ein einfaches Zeichen mit Beschriftung daneben
+  const svg = document.getElementById('skizze');
+  const NS = 'http://www.w3.org/2000/svg';
+  const Y = (km) => 188 - km * 13.6;
+  const mk = (tag, a, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); parent.append(e); return e; };
+  const txt = (x, y, s, a = {}) => { const t = mk('text', { x, y, 'font-size': 10, fill: '#333', ...a }); t.textContent = s; return t; };
+  const LINIE = { stroke: '#8e9aa6', 'stroke-width': 0.8 };
+  // Himmel, Stockwerke, Höhenlinien
+  mk('rect', { x: 40, y: Y(13), width: 718, height: Y(0) - Y(13), fill: '#f3f7fb' });
+  for (const [a, b, n, f] of [[5, 13, 'hoch', '#6f92b5'], [2, 7, 'mittel', '#9fb8d0'], [0, 2, 'tief', '#6f92b5']]) {
+    mk('rect', { x: 40, y: Y(b), width: 7, height: Y(a) - Y(b), fill: f });
+    txt(35, (Y(a) + Y(b)) / 2 + 3, n, { 'text-anchor': 'end', 'font-size': 9.5, fill: '#0b3d6e' });
+  }
+  for (const km of [2, 5, 7, 13]) { mk('line', { x1: 47, x2: 758, y1: Y(km), y2: Y(km), stroke: '#c9d6e3', 'stroke-dasharray': '3 4' }); txt(50, Y(km) - 2, `${km} km`, { 'font-size': 8, fill: '#789' }); }
+  // Wasser
+  mk('rect', { x: 40, y: Y(0), width: 718, height: 14, fill: '#2f5d84' });
+  for (let x = 50; x < 752; x += 16) mk('path', { d: `M${x} ${Y(0) + 6} q4 -3 8 0 t8 0`, fill: 'none', stroke: '#8fb3d3', 'stroke-width': 1 });
+  // Kürzel fett, Stichwort klein – rechts neben dem Zeichen
+  const marke = (x, y, k, w, a = {}) => { txt(x, y, k, { 'font-weight': 700, 'font-size': 11.5, fill: '#0b3d6e', ...a }); txt(x, y + 10, w, { 'font-size': 8, fill: '#555', ...a }); };
+
+  // ── hoch ──
+  for (let i = 0; i < 4; i++) { const x = 92 + i * 12, y = Y(10.8) + (i % 2) * 6, d = `M${x} ${y} q16 -2 22 -12 q2 -4 -3 -3`; mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round' }); mk('path', { d, fill: 'none', stroke: '#8e9aa6', 'stroke-width': 0.6 }); }
+  marke(144, Y(10.6), 'Ci', 'Fasern, Haken');
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) mk('ellipse', { cx: 200 + c * 6.5 + (r % 2) * 3, cy: Y(11.6) + r * 5, rx: 2.4, ry: 1.6, fill: '#fff', ...LINIE, 'stroke-width': 0.5 });
+  marke(258, Y(10.6), 'Cc', 'feine Körnchen');
+  mk('rect', { x: 330, y: Y(11.9), width: 96, height: 22, rx: 11, fill: '#fff', opacity: 0.85 });
+  mk('circle', { cx: 378, cy: Y(11.9) + 11, r: 4.5, fill: '#ffd34d' });
+  mk('circle', { cx: 378, cy: Y(11.9) + 11, r: 13, fill: 'none', stroke: '#e0a800', 'stroke-width': 1.1 });
+  marke(432, Y(10.6), 'Cs', 'Schleier, Halo');
+
+  // ── mittel ──
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { const x = 96 + c * 15 + r * 7, y = Y(5.2) + r * 9; mk('ellipse', { cx: x, cy: y, rx: 6.5, ry: 4, fill: '#fff', ...LINIE, 'stroke-width': 0.6 }); mk('path', { d: `M${x - 5} ${y + 1.4} q5 3.5 10 0`, fill: 'none', stroke: '#a9b6c2', 'stroke-width': 1.5 }); }
+  marke(180, Y(5.0), 'Ac', 'Ballen mit Schatten');
+  mk('rect', { x: 276, y: Y(5.6), width: 100, height: 20, rx: 3, fill: '#a7b3bf' });
+  mk('circle', { cx: 322, cy: Y(5.6) + 10, r: 6, fill: '#ece6cc', opacity: 0.9 });
+  marke(382, Y(5.0), 'As', 'Sonne wie Milchglas');
+
+  // ── tief ──
+  for (let c = 0; c < 4; c++) { const x = 98 + c * 23; mk('ellipse', { cx: x, cy: Y(1.3), rx: 11.5, ry: 6, fill: '#e8edf1', ...LINIE }); mk('path', { d: `M${x - 9} ${Y(1.3) + 2.5} q9 5 18 0`, fill: 'none', stroke: '#9aa6b2', 'stroke-width': 2 }); }
+  marke(178, Y(1.25), 'Sc', 'große Ballen');
+  mk('rect', { x: 238, y: Y(1.0), width: 50, height: 9, fill: '#b9c1c8' });
+  marke(294, Y(1.15), 'St', 'Hochnebel');
+  // Ns: dicke dunkle Schicht von tief bis mittel, Regen
+  mk('rect', { x: 466, y: Y(4.3), width: 76, height: Y(0.9) - Y(4.3), rx: 3, fill: '#6b7580' });
+  for (let x = 472; x < 541; x += 6) mk('line', { x1: x, y1: Y(0.9), x2: x - 3, y2: Y(0) - 1, stroke: '#6b88a3', 'stroke-width': 1 });
+  txt(504, Y(2.9), 'Ns', { 'font-weight': 700, 'font-size': 11.5, fill: '#fff', 'text-anchor': 'middle' });
+  txt(504, Y(2.9) + 10, 'Dauerregen', { 'font-size': 8, fill: '#fff', 'text-anchor': 'middle' });
+
+  // ── Quellwolken ──
+  const haufen = (cx, base, r) => {
+    for (const [dx, dy, rr] of [[-r, 0.55, 0.62], [0, 0.95, 0.8], [r * 0.95, 0.6, 0.65], [-r * 0.45, 1.25, 0.55], [r * 0.4, 1.35, 0.6]]) mk('circle', { cx: cx + dx, cy: base - dy * r, r: rr * r, fill: '#fff', ...LINIE });
+    mk('rect', { x: cx - r * 1.55, y: base - r * 0.35, width: r * 3.1, height: r * 0.35, fill: '#fff' });
+    mk('line', { x1: cx - r * 1.55, x2: cx + r * 1.55, y1: base, y2: base, stroke: '#8e9aa6', 'stroke-width': 1 });
+  };
+  haufen(366, Y(0.8), 11); haufen(400, Y(0.8), 7);
+  marke(414, Y(1.25), 'Cu', 'flache Basis');
+  // Cb: Turm aus Haufen, oben Amboss, unten dunkle Basis, Regen, Böenwalze an der Vorderseite (links)
+  const cx = 655;
+  mk('path', { d: `M${cx - 30} ${Y(9.6)} Q${cx - 40} ${Y(11.4)} ${cx - 70} ${Y(11.7)} L${cx + 92} ${Y(12.2)} Q${cx + 100} ${Y(11.6)} ${cx + 88} ${Y(11.3)} Q${cx + 40} ${Y(10.9)} ${cx + 30} ${Y(9.6)} Z`, fill: '#fff', ...LINIE });
+  const seite = (dir) => { let d = ''; for (let km = 1.05; km < 9.6; km += 1.5) { const w = 38 - km * 1.6, k2 = Math.min(km + 1.5, 9.6), w2 = 38 - k2 * 1.6; d += ` Q${cx + dir * (w + 12)} ${Y((km + k2) / 2)} ${cx + dir * w2} ${Y(k2)}`; } return d; };
+  const rechts = seite(1), links = seite(-1);
+  // links von oben nach unten: Punkte der linken Seite rückwärts ablaufen
+  const lp = []; for (let km = 1.05; km < 9.6; km += 1.5) { const w = 38 - km * 1.6, k2 = Math.min(km + 1.5, 9.6), w2 = 38 - k2 * 1.6; lp.push([cx - (w + 12), Y((km + k2) / 2), cx - (38 - km * 1.6), Y(km)]); }
+  const linksAb = lp.reverse().map(([qx, qy, x, y]) => ` Q${qx} ${qy} ${x} ${y}`).join('');
+  mk('path', { d: `M${cx - 36.3} ${Y(1.05)} L${cx + 36.3} ${Y(1.05)}${rechts} L${cx - (38 - 9.6 * 1.6)} ${Y(9.6)}${linksAb} Z`, fill: '#fff', ...LINIE });
+  mk('rect', { x: cx - 38, y: Y(1.05), width: 76, height: Y(0.75) - Y(1.05) + 2, fill: '#58636e' });
+  mk('path', { d: `M${cx - 38} ${Y(1.05)} q-22 2 -28 ${Y(0.45) - Y(1.05)} q16 3 28 -3 z`, fill: '#3f4953' });
+  for (let x = cx - 18; x < cx + 36; x += 5.5) mk('line', { x1: x, y1: Y(0.75) + 2, x2: x - 5, y2: Y(0) - 1, stroke: '#516b85', 'stroke-width': 1.3 });
+  marke(cx + 34, Y(6.4), 'Cb', 'Gewitter', { 'text-anchor': 'start' });
+  txt(cx + 70, Y(12.4), 'Amboss', { 'font-size': 8, fill: '#555' });
+  txt(cx - 64, Y(1.9), 'Böenwalze', { 'font-size': 8, fill: '#a3201b', 'text-anchor': 'end' });
+  mk('path', { d: `M${cx - 66} ${Y(1.75)} L${cx - 56} ${Y(0.85)}`, stroke: '#a3201b', 'stroke-width': 0.8 });
+}
+</script>
+</body>
+</html>

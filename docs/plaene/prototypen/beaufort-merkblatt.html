@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beaufort-Skala – Merkblatt</title>
+<!-- Entwurf für die Wetterkunde-App (docs/plaene/wetterkunde.md): eine A4-Seite zum Ausdrucken.
+     Werte nach der Beaufort-Skala der WMO (Windgeschwindigkeit, wahrscheinliche Wellenhöhe auf offener See)
+     und den Begriffen des DWD-Seewetterberichts. Die Wellenhöhen sind Richtwerte der WMO für offene See
+     (Modell); in Förden, Belten und der Ostsee ist die See kürzer und meist niedriger, aber steiler. -->
+<style>
+@page { size: A4 portrait; margin: 10mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 9.2pt/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; background: #fff; }
+.blatt { width: 190mm; margin: 0 auto; padding: 6mm 0; }
+header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0b3d6e; padding-bottom: 2mm; margin-bottom: 3mm; }
+h1 { font-size: 17pt; margin: 0; color: #0b3d6e; }
+header p { margin: 0; color: #555; font-size: 8.5pt; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 7.8pt; font-weight: 600; color: #555; border-bottom: 1px solid #999; padding: 1mm 1.2mm; vertical-align: bottom; }
+td { padding: 1.3mm 1.2mm; border-bottom: 1px solid #ddd; vertical-align: top; }
+td.bft { font-size: 15pt; font-weight: 700; text-align: center; width: 9mm; color: #fff; }
+td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.name { font-weight: 600; width: 27mm; }
+td.see { width: auto; }
+td.wh { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+tr.warn td.name::after { content: " – ab hier Starkwind"; font-weight: 400; color: #b35900; font-size: 7.5pt; }
+tr.sturm td.name::after { content: " – ab hier Sturm"; font-weight: 400; color: #b00020; font-size: 7.5pt; }
+/* Farbe der Zahl von ruhig (blau) bis Orkan (dunkelrot) */
+.b0{background:#7fb3d5}.b1{background:#5d9cc9}.b2{background:#3f86bd}.b3{background:#2a73ad}.b4{background:#1f6a8f}.b5{background:#2e7d5b}
+.b6{background:#c98a00}.b7{background:#c76a00}.b8{background:#c0392b}.b9{background:#a93226}.b10{background:#8e1b1b}.b11{background:#6e1111}.b12{background:#4a0909}
+.unten { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 3.5mm; }
+.kasten { border: 1px solid #bbb; border-radius: 2mm; padding: 2mm 3mm; }
+.kasten h2 { font-size: 9.5pt; margin: 0 0 1mm; color: #0b3d6e; }
+.kasten ul { margin: 0; padding-left: 4mm; }
+.kasten li { margin: 0.4mm 0; }
+footer { margin-top: 3mm; font-size: 7pt; color: #666; border-top: 1px solid #ccc; padding-top: 1.5mm; }
+@media screen { body { background: #e9ecef; } .blatt { background: #fff; padding: 10mm; margin: 8mm auto; box-shadow: 0 1px 6px #0003; width: 210mm; } }
+</style>
+</head>
+<body>
+<div class="blatt">
+<header>
+  <h1>Beaufort-Skala – Wind und Seegang</h1>
+  <p>Merkblatt Wetterkunde · Modell, nicht zur Navigation</p>
+</header>
+
+<table>
+  <thead><tr><th>Bft</th><th>Bezeichnung</th><th>kn</th><th>m/s</th><th>So sieht die See aus</th><th>Welle*</th></tr></thead>
+  <tbody>
+    <tr><td class="bft b0">0</td><td class="name">Windstille</td><td class="n">&lt; 1</td><td class="n">0–0,2</td><td class="see">Spiegelglatt</td><td class="wh">0 m</td></tr>
+    <tr><td class="bft b1">1</td><td class="name">leiser Zug</td><td class="n">1–3</td><td class="n">0,3–1,5</td><td class="see">Kleine schuppenförmige Kräuselwellen, keine Schaumköpfe</td><td class="wh">0,1 m</td></tr>
+    <tr><td class="bft b2">2</td><td class="name">leichte Brise</td><td class="n">4–6</td><td class="n">1,6–3,3</td><td class="see">Kleine, kurze Wellen; Kämme glasig, brechen nicht</td><td class="wh">0,2 m</td></tr>
+    <tr><td class="bft b3">3</td><td class="name">schwache Brise</td><td class="n">7–10</td><td class="n">3,4–5,4</td><td class="see">Kämme beginnen zu brechen; <b>vereinzelt kleine Schaumköpfe</b></td><td class="wh">0,6 m</td></tr>
+    <tr><td class="bft b4">4</td><td class="name">mäßige Brise</td><td class="n">11–16</td><td class="n">5,5–7,9</td><td class="see">Wellen länger; <b>Schaumköpfe ziemlich verbreitet</b></td><td class="wh">1 m</td></tr>
+    <tr><td class="bft b5">5</td><td class="name">frische Brise</td><td class="n">17–21</td><td class="n">8,0–10,7</td><td class="see">Mäßig lange Wellen; <b>überall Schaumköpfe</b>, vereinzelt Gischt</td><td class="wh">2 m</td></tr>
+    <tr class="warn"><td class="bft b6">6</td><td class="name">starker Wind</td><td class="n">22–27</td><td class="n">10,8–13,8</td><td class="see">Große Wellen; Kämme brechen, <b>ausgedehnte weiße Schaumflächen</b>, etwas Gischt</td><td class="wh">3 m</td></tr>
+    <tr><td class="bft b7">7</td><td class="name">steifer Wind</td><td class="n">28–33</td><td class="n">13,9–17,1</td><td class="see">See türmt sich; Schaum legt sich in <b>Streifen in Windrichtung</b></td><td class="wh">4 m</td></tr>
+    <tr class="sturm"><td class="bft b8">8</td><td class="name">stürmischer Wind</td><td class="n">34–40</td><td class="n">17,2–20,7</td><td class="see">Mäßig hohe Wellenberge mit langen Kämmen; <b>Gischt weht ab</b>, deutliche Schaumstreifen</td><td class="wh">5,5 m</td></tr>
+    <tr><td class="bft b9">9</td><td class="name">Sturm</td><td class="n">41–47</td><td class="n">20,8–24,4</td><td class="see">Hohe Wellenberge, dichte Schaumstreifen; See beginnt zu „rollen“; Gischt mindert die Sicht</td><td class="wh">7 m</td></tr>
+    <tr><td class="bft b10">10</td><td class="name">schwerer Sturm</td><td class="n">48–55</td><td class="n">24,5–28,4</td><td class="see">Sehr hohe Wellenberge mit überbrechenden Kämmen; <b>See weiß</b>, schweres Rollen, Sicht eingeschränkt</td><td class="wh">9 m</td></tr>
+    <tr><td class="bft b11">11</td><td class="name">orkanartiger Sturm</td><td class="n">56–63</td><td class="n">28,5–32,6</td><td class="see">Außergewöhnlich hohe Wellenberge; Kämme überall zu Gischt verweht</td><td class="wh">11,5 m</td></tr>
+    <tr><td class="bft b12">12</td><td class="name">Orkan</td><td class="n">≥ 64</td><td class="n">≥ 32,7</td><td class="see">Luft voller Schaum und Gischt; See vollständig weiß; kaum Sicht</td><td class="wh">&gt; 14 m</td></tr>
+  </tbody>
+</table>
+
+<div class="unten">
+  <div class="kasten">
+    <h2>Schätzen an Bord</h2>
+    <ul>
+      <li><b>Schaumköpfe</b> sind das beste Merkmal: keine → bis 2, vereinzelt → 3, verbreitet → 4, überall → 5.</li>
+      <li><b>Schaumstreifen</b> in Windrichtung: ab 7. <b>Gischt weht ab</b>: ab 8.</li>
+      <li>Wellenhöhe trügt: in Förden und Belten kurze, steile See; auf offener See braucht sie Zeit und Fahrt (Fetch).</li>
+      <li><b>Wind gegen Strom</b> macht die See steiler und höher, <b>Wind mit Strom</b> glatter.</li>
+      <li>Böen unter Schauern und Gewitterwolken: 1–2 Bft mehr als der mittlere Wind.</li>
+      <li>Gemessener Wind an Bord ist <b>scheinbarer Wind</b> – bei Fahrt gegenan zu viel, vor dem Wind zu wenig.</li>
+    </ul>
+  </div>
+  <div class="kasten">
+    <h2>Im Seewetterbericht (DWD)</h2>
+    <ul>
+      <li><b>Starkwind</b> 6–7 Bft · <b>Sturm</b> 8–9 · <b>schwerer Sturm</b> 10 · <b>orkanartiger Sturm</b> 11 · <b>Orkan</b> 12.</li>
+      <li>„Südwest 5, zunehmend 6, Böen 7“ – der Wind kommt <b>aus</b> Südwest.</li>
+      <li>„Seegang 1,5 m“ = <b>kennzeichnende</b> Wellenhöhe (Mittel des höchsten Drittels); einzelne Wellen bis etwa 1,5-mal so hoch.</li>
+      <li>„drehend“ = Richtung ändert sich; „rechtdrehend“ im Uhrzeigersinn (z. B. SW → W → NW).</li>
+      <li>Merkhilfe Umrechnung: <b>kn ≈ 2 × m/s</b>; 1 kn = 1 sm/h = 1,852 km/h.</li>
+    </ul>
+  </div>
+</div>
+
+<footer>
+  * Wahrscheinliche Wellenhöhe auf offener See nach der Beaufort-Tabelle der WMO, nach längerem Wehen – Richtwert (Modell).
+  Bezeichnungen nach dem Deutschen Wetterdienst. Segelschule Auguste · Wetterkunde · Nicht zur Navigation.
+</footer>
+</div>
+</body>
+</html>
