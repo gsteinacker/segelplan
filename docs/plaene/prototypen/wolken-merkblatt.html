@@ -9,9 +9,9 @@
      Die Bedeutungen („kündigt an …“) sind Lehrbuch-Faustregeln, keine Vorhersage – in der App als Modell gekennzeichnet.
      Faustregel Elementgröße (WMO): Cc < 1°, Ac 1–5°, Sc > 5° Winkelbreite; ein Finger am ausgestreckten Arm ≈ 1–2°. -->
 <style>
-@page { size: A4 portrait; margin: 9mm; }
+@page { size: A4 portrait; margin: 8mm; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 8.4pt/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; background: #fff; }
+body { margin: 0; font: 7.7pt/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; background: #fff; }
 .blatt { width: 192mm; margin: 0 auto; }
 header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0b3d6e; padding-bottom: 1.5mm; margin-bottom: 2mm; }
 h1 { font-size: 16pt; margin: 0; color: #0b3d6e; }
@@ -20,14 +20,14 @@ svg { display: block; width: 100%; height: auto; }
 svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 table { width: 100%; border-collapse: collapse; margin-top: 2mm; }
 th { text-align: left; font-size: 7.4pt; font-weight: 600; color: #555; border-bottom: 1px solid #999; padding: 0.8mm 1.2mm; }
-td { padding: 0.85mm 1.2mm; border-bottom: 1px solid #ddd; vertical-align: top; }
-td.k { font-weight: 700; font-size: 11pt; width: 9mm; color: #0b3d6e; }
-td.name { width: 30mm; }
+td { padding: 0.55mm 1.2mm; border-bottom: 1px solid #ddd; vertical-align: top; }
+td.k { font-weight: 700; font-size: 10pt; width: 9mm; color: #0b3d6e; }
+td.name { width: 25mm; }
 td.name b { display: block; }
 td.name span { color: #555; font-size: 7.6pt; }
 tr.stock td { background: #eef3f8; font-weight: 600; color: #0b3d6e; font-size: 7.8pt; padding: 0.7mm 1.2mm; border-bottom: 1px solid #c9d6e3; }
-td.wx { width: 56mm; }
-.unten { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin-top: 2.5mm; }
+td.wx { width: 62mm; }
+.unten { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin-top: 2mm; }
 .kasten { border: 1px solid #bbb; border-radius: 2mm; padding: 1.6mm 2.4mm; }
 .kasten h2 { font-size: 9pt; margin: 0 0 0.8mm; color: #0b3d6e; }
 .kasten ol, .kasten ul { margin: 0; padding-left: 4mm; }
@@ -44,7 +44,7 @@ footer { margin-top: 2mm; font-size: 6.8pt; color: #666; border-top: 1px solid #
   <p>Merkblatt Wetterkunde · Faustregeln (Modell), keine Vorhersage</p>
 </header>
 
-<svg id="skizze" viewBox="0 0 760 206" role="img" aria-label="Skizze der Wolkenstockwerke mit den zehn Gattungen"></svg>
+<svg id="skizze" viewBox="0 0 1000 454" role="img" aria-label="Skizze der Wolkenstockwerke mit den zehn Gattungen"></svg>
 
 <table>
   <thead><tr><th></th><th>Gattung</th><th>So erkennst du sie</th><th>Was sie oft bedeutet</th></tr></thead>
@@ -104,78 +104,153 @@ footer { margin-top: 2mm; font-size: 6.8pt; color: #666; border-top: 1px solid #
 
 <script>
 {
-  // Skizze: Höhe 0–13 km links, Stockwerke als Bänder, je Gattung ein einfaches Zeichen mit Beschriftung daneben
+  // Illustration im flachen Stil (Himmelsbänder je Stockwerk, weiße Wolken mit hellblauer Schattierung),
+  // eigene Zeichnung – angelehnt an verbreitete Wolkentafeln, maritim: See, Insel, Yacht.
   const svg = document.getElementById('skizze');
   const NS = 'http://www.w3.org/2000/svg';
-  const Y = (km) => 188 - km * 13.6;
+  const W = 1000, SEE = 420;
+  const Y = (km) => SEE - km * 28.5;
   const mk = (tag, a, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); parent.append(e); return e; };
-  const txt = (x, y, s, a = {}) => { const t = mk('text', { x, y, 'font-size': 10, fill: '#333', ...a }); t.textContent = s; return t; };
-  const LINIE = { stroke: '#8e9aa6', 'stroke-width': 0.8 };
-  // Himmel, Stockwerke, Höhenlinien
-  mk('rect', { x: 40, y: Y(13), width: 718, height: Y(0) - Y(13), fill: '#f3f7fb' });
-  for (const [a, b, n, f] of [[5, 13, 'hoch', '#6f92b5'], [2, 7, 'mittel', '#9fb8d0'], [0, 2, 'tief', '#6f92b5']]) {
-    mk('rect', { x: 40, y: Y(b), width: 7, height: Y(a) - Y(b), fill: f });
-    txt(35, (Y(a) + Y(b)) / 2 + 3, n, { 'text-anchor': 'end', 'font-size': 9.5, fill: '#0b3d6e' });
-  }
-  for (const km of [2, 5, 7, 13]) { mk('line', { x1: 47, x2: 758, y1: Y(km), y2: Y(km), stroke: '#c9d6e3', 'stroke-dasharray': '3 4' }); txt(50, Y(km) - 2, `${km} km`, { 'font-size': 8, fill: '#789' }); }
-  // Wasser
-  mk('rect', { x: 40, y: Y(0), width: 718, height: 14, fill: '#2f5d84' });
-  for (let x = 50; x < 752; x += 16) mk('path', { d: `M${x} ${Y(0) + 6} q4 -3 8 0 t8 0`, fill: 'none', stroke: '#8fb3d3', 'stroke-width': 1 });
-  // Kürzel fett, Stichwort klein – rechts neben dem Zeichen
-  const marke = (x, y, k, w, a = {}) => { txt(x, y, k, { 'font-weight': 700, 'font-size': 11.5, fill: '#0b3d6e', ...a }); txt(x, y + 10, w, { 'font-size': 8, fill: '#555', ...a }); };
+  const txt = (x, y, s, a = {}, parent = svg) => { const t = mk('text', { x, y, 'font-size': 15, fill: '#2b3a48', ...a }, parent); t.textContent = s; return t; };
+  const defs = mk('defs', {});
+  let nid = 0;
+  const TINTE = '#3d4d5c', SCHATTEN = '#dde9f3', GRAU = '#b9c2ca', DUNKEL = '#7d8892';
+  // kleiner Zufall mit festem Startwert, damit das Blatt immer gleich aussieht
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-  // ── hoch ──
-  for (let i = 0; i < 4; i++) { const x = 92 + i * 12, y = Y(10.8) + (i % 2) * 6, d = `M${x} ${y} q16 -2 22 -12 q2 -4 -3 -3`; mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round' }); mk('path', { d, fill: 'none', stroke: '#8e9aa6', 'stroke-width': 0.6 }); }
-  marke(144, Y(10.6), 'Ci', 'Fasern, Haken');
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) mk('ellipse', { cx: 200 + c * 6.5 + (r % 2) * 3, cy: Y(11.6) + r * 5, rx: 2.4, ry: 1.6, fill: '#fff', ...LINIE, 'stroke-width': 0.5 });
-  marke(258, Y(10.6), 'Cc', 'feine Körnchen');
-  mk('rect', { x: 330, y: Y(11.9), width: 96, height: 22, rx: 11, fill: '#fff', opacity: 0.85 });
-  mk('circle', { cx: 378, cy: Y(11.9) + 11, r: 4.5, fill: '#ffd34d' });
-  mk('circle', { cx: 378, cy: Y(11.9) + 11, r: 13, fill: 'none', stroke: '#e0a800', 'stroke-width': 1.1 });
-  marke(432, Y(10.6), 'Cs', 'Schleier, Halo');
+  // ── Himmel: drei Bänder mit weichen Grenzen ──
+  const band = (top, bottom, fill) => mk('path', { d: `M0 ${bottom} C250 ${bottom - 14} 500 ${bottom + 12} 1000 ${bottom - 6} V${top} H0 Z`, fill });
+  mk('rect', { x: 0, y: 0, width: W, height: SEE, fill: '#e6f1f7' });
+  band(0, Y(1.9), '#d6e8f2');
+  band(0, Y(6.4), '#c5dfee');
+  band(0, Y(12.6), '#b5d6ea');
 
-  // ── mittel ──
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { const x = 96 + c * 15 + r * 7, y = Y(5.2) + r * 9; mk('ellipse', { cx: x, cy: y, rx: 6.5, ry: 4, fill: '#fff', ...LINIE, 'stroke-width': 0.6 }); mk('path', { d: `M${x - 5} ${y + 1.4} q5 3.5 10 0`, fill: 'none', stroke: '#a9b6c2', 'stroke-width': 1.5 }); }
-  marke(180, Y(5.0), 'Ac', 'Ballen mit Schatten');
-  mk('rect', { x: 276, y: Y(5.6), width: 100, height: 20, rx: 3, fill: '#a7b3bf' });
-  mk('circle', { cx: 322, cy: Y(5.6) + 10, r: 6, fill: '#ece6cc', opacity: 0.9 });
-  marke(382, Y(5.0), 'As', 'Sonne wie Milchglas');
-
-  // ── tief ──
-  for (let c = 0; c < 4; c++) { const x = 98 + c * 23; mk('ellipse', { cx: x, cy: Y(1.3), rx: 11.5, ry: 6, fill: '#e8edf1', ...LINIE }); mk('path', { d: `M${x - 9} ${Y(1.3) + 2.5} q9 5 18 0`, fill: 'none', stroke: '#9aa6b2', 'stroke-width': 2 }); }
-  marke(178, Y(1.25), 'Sc', 'große Ballen');
-  mk('rect', { x: 238, y: Y(1.0), width: 50, height: 9, fill: '#b9c1c8' });
-  marke(294, Y(1.15), 'St', 'Hochnebel');
-  // Ns: dicke dunkle Schicht von tief bis mittel, Regen
-  mk('rect', { x: 466, y: Y(4.3), width: 76, height: Y(0.9) - Y(4.3), rx: 3, fill: '#6b7580' });
-  for (let x = 472; x < 541; x += 6) mk('line', { x1: x, y1: Y(0.9), x2: x - 3, y2: Y(0) - 1, stroke: '#6b88a3', 'stroke-width': 1 });
-  txt(504, Y(2.9), 'Ns', { 'font-weight': 700, 'font-size': 11.5, fill: '#fff', 'text-anchor': 'middle' });
-  txt(504, Y(2.9) + 10, 'Dauerregen', { 'font-size': 8, fill: '#fff', 'text-anchor': 'middle' });
-
-  // ── Quellwolken ──
-  const haufen = (cx, base, r) => {
-    for (const [dx, dy, rr] of [[-r, 0.55, 0.62], [0, 0.95, 0.8], [r * 0.95, 0.6, 0.65], [-r * 0.45, 1.25, 0.55], [r * 0.4, 1.35, 0.6]]) mk('circle', { cx: cx + dx, cy: base - dy * r, r: rr * r, fill: '#fff', ...LINIE });
-    mk('rect', { x: cx - r * 1.55, y: base - r * 0.35, width: r * 3.1, height: r * 0.35, fill: '#fff' });
-    mk('line', { x1: cx - r * 1.55, x2: cx + r * 1.55, y1: base, y2: base, stroke: '#8e9aa6', 'stroke-width': 1 });
+  // ── Wolkenbausteine ──
+  // Umriss mit Quellbuckeln oben und flacher Basis; Schattierung hellblau, auf den Umriss beschnitten
+  const buckel = (cx, base, w, h, n) => {
+    let d = `M${cx - w / 2} ${base}`; let px = cx - w / 2, py = base;
+    for (let i = 1; i <= n; i++) {
+      const a = Math.PI - (i / n) * Math.PI, x = cx + Math.cos(a) * w / 2, y = base - Math.sin(a) * h * (0.86 + 0.28 * rnd());
+      const r = Math.hypot(x - px, y - py) * (0.55 + 0.1 * rnd());
+      d += ` A${r} ${r} 0 0 1 ${x} ${y}`; px = x; py = y;
+    }
+    return d + ' Z';
   };
-  haufen(366, Y(0.8), 11); haufen(400, Y(0.8), 7);
-  marke(414, Y(1.25), 'Cu', 'flache Basis');
-  // Cb: Turm aus Haufen, oben Amboss, unten dunkle Basis, Regen, Böenwalze an der Vorderseite (links)
-  const cx = 655;
-  mk('path', { d: `M${cx - 30} ${Y(9.6)} Q${cx - 40} ${Y(11.4)} ${cx - 70} ${Y(11.7)} L${cx + 92} ${Y(12.2)} Q${cx + 100} ${Y(11.6)} ${cx + 88} ${Y(11.3)} Q${cx + 40} ${Y(10.9)} ${cx + 30} ${Y(9.6)} Z`, fill: '#fff', ...LINIE });
-  const seite = (dir) => { let d = ''; for (let km = 1.05; km < 9.6; km += 1.5) { const w = 38 - km * 1.6, k2 = Math.min(km + 1.5, 9.6), w2 = 38 - k2 * 1.6; d += ` Q${cx + dir * (w + 12)} ${Y((km + k2) / 2)} ${cx + dir * w2} ${Y(k2)}`; } return d; };
-  const rechts = seite(1), links = seite(-1);
-  // links von oben nach unten: Punkte der linken Seite rückwärts ablaufen
-  const lp = []; for (let km = 1.05; km < 9.6; km += 1.5) { const w = 38 - km * 1.6, k2 = Math.min(km + 1.5, 9.6), w2 = 38 - k2 * 1.6; lp.push([cx - (w + 12), Y((km + k2) / 2), cx - (38 - km * 1.6), Y(km)]); }
-  const linksAb = lp.reverse().map(([qx, qy, x, y]) => ` Q${qx} ${qy} ${x} ${y}`).join('');
-  mk('path', { d: `M${cx - 36.3} ${Y(1.05)} L${cx + 36.3} ${Y(1.05)}${rechts} L${cx - (38 - 9.6 * 1.6)} ${Y(9.6)}${linksAb} Z`, fill: '#fff', ...LINIE });
-  mk('rect', { x: cx - 38, y: Y(1.05), width: 76, height: Y(0.75) - Y(1.05) + 2, fill: '#58636e' });
-  mk('path', { d: `M${cx - 38} ${Y(1.05)} q-22 2 -28 ${Y(0.45) - Y(1.05)} q16 3 28 -3 z`, fill: '#3f4953' });
-  for (let x = cx - 18; x < cx + 36; x += 5.5) mk('line', { x1: x, y1: Y(0.75) + 2, x2: x - 5, y2: Y(0) - 1, stroke: '#516b85', 'stroke-width': 1.3 });
-  marke(cx + 34, Y(6.4), 'Cb', 'Gewitter', { 'text-anchor': 'start' });
-  txt(cx + 70, Y(12.4), 'Amboss', { 'font-size': 8, fill: '#555' });
-  txt(cx - 64, Y(1.9), 'Böenwalze', { 'font-size': 8, fill: '#a3201b', 'text-anchor': 'end' });
-  mk('path', { d: `M${cx - 66} ${Y(1.75)} L${cx - 56} ${Y(0.85)}`, stroke: '#a3201b', 'stroke-width': 0.8 });
+  const wolke = (cx, base, w, h, n, { fill = '#fff', shade = SCHATTEN, stroke = TINTE, sw = 1.3 } = {}) => {
+    const d = buckel(cx, base, w, h, n), id = `c${nid++}`;
+    mk('path', { d, fill, stroke, 'stroke-width': sw, 'stroke-linejoin': 'round' });
+    const cp = mk('clipPath', { id }, defs); mk('path', { d }, cp);
+    seed += 3; mk('path', { d: buckel(cx + w * 0.1, base + 2, w * 0.85, h * 0.5, Math.max(3, n - 2)), fill: shade, 'clip-path': `url(#${id})` });
+    mk('path', { d, fill: 'none', stroke, 'stroke-width': sw, 'stroke-linejoin': 'round' });
+  };
+  const regen = (x1, x2, y1, y2, farbe = '#8fa6bb', dicht = 11) => {
+    for (let x = x1; x < x2; x += dicht) for (let y = y1 + (x % 3) * 6; y < y2 - 8; y += 20) mk('line', { x1: x, y1: y, x2: x - 3, y2: y + 9, stroke: farbe, 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+  };
+  // Beschriftung als Schild mit Linie und Punkt
+  const schild = (lx, ly, px, py, k, name) => {
+    mk('line', { x1: lx, y1: ly, x2: px, y2: py, stroke: TINTE, 'stroke-width': 1.3 });
+    mk('circle', { cx: px, cy: py, r: 4.5, fill: TINTE });
+    const g = mk('g', {});
+    const t = txt(lx, ly + 5, '', { 'text-anchor': 'middle', 'font-size': 14.5 }, g);
+    const tb = document.createElementNS(NS, 'tspan'); tb.setAttribute('font-weight', '700'); tb.setAttribute('fill', '#0b3d6e'); tb.textContent = k + ' '; t.append(tb);
+    const tn = document.createElementNS(NS, 'tspan'); tn.textContent = name; t.append(tn);
+    const bb = t.getBBox();
+    const r = mk('rect', { x: bb.x - 7, y: bb.y - 3, width: bb.width + 14, height: bb.height + 6, rx: 4, fill: '#f7fbfd', stroke: TINTE, 'stroke-width': 1.2 });
+    g.insertBefore(r, t);
+  };
+
+  // ── Sonne (hinter Cs mit Halo) ──
+  const sonne = { x: 700, y: Y(10.2) };
+  mk('circle', { cx: sonne.x, cy: sonne.y, r: 16, fill: '#ffd95a' });
+
+  // ── hoch: Ci, Cc, Cs ──
+  // Ci: schmale weiße Fasern mit Haken
+  for (const [x, y, l, k] of [[835, Y(11.7), 80, 1], [850, Y(11.0), 95, 1], [880, Y(12.2), 70, -1], [900, Y(11.4), 80, 1], [925, Y(10.6), 60, 1], [870, Y(10.3), 55, -1], [948, Y(12.0), 40, 1]]) {
+    const d = `M${x} ${y} c${l * 0.3} ${4} ${l * 0.7} ${2} ${l} ${-14 * k} c2 ${-4 * k} -4 ${-6 * k} -6 ${-2 * k}`;
+    mk('path', { d, fill: 'none', stroke: TINTE, 'stroke-width': 4.4, 'stroke-linecap': 'round' });
+    mk('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round' });
+  }
+
+  // Cc: viele winzige Wölkchen
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { seed += 1; wolke(468 + c * 15 + (r % 2) * 7, Y(11.4) + r * 9, 11, 6, 3, { sw: 0.9 }); }
+  // Cs: dünner Schleier vor der Sonne, Halo
+  mk('path', { d: `M600 ${Y(10.0)} C640 ${Y(10.6)} 760 ${Y(10.7)} 800 ${Y(10.2)} C820 ${Y(9.8)} 790 ${Y(9.5)} 760 ${Y(9.6)} C700 ${Y(9.3)} 640 ${Y(9.7)} 600 ${Y(10.0)} Z`, fill: '#fff', opacity: 0.78, stroke: TINTE, 'stroke-width': 1.1 });
+  mk('circle', { cx: sonne.x, cy: sonne.y, r: 44, fill: 'none', stroke: '#f0b400', 'stroke-width': 3, opacity: 0.75 });
+
+  // ── Cb: Turm mit Amboss, dunkle Basis, Regen, Blitz, Böenwalze ──
+  seed = 9; wolke(215, Y(10.2), 110, 60, 5);
+  mk('path', { d: `M120 ${Y(10.4)} C150 ${Y(11.9)} 260 ${Y(12.4)} 330 ${Y(12.1)} C390 ${Y(12.0)} 430 ${Y(11.8)} 455 ${Y(11.5)} C430 ${Y(11.2)} 380 ${Y(11.0)} 320 ${Y(10.6)} C260 ${Y(10.2)} 180 ${Y(10.0)} 120 ${Y(10.4)} Z`, fill: '#fff', stroke: TINTE, 'stroke-width': 1.3 });
+  mk('path', { d: `M150 ${Y(10.5)} C220 ${Y(10.3)} 300 ${Y(10.6)} 360 ${Y(10.9)} C300 ${Y(11.0)} 220 ${Y(10.9)} 150 ${Y(10.5)} Z`, fill: SCHATTEN });
+  seed = 11;
+  wolke(205, Y(8.2), 140, 80, 6);
+  wolke(215, Y(5.8), 160, 95, 6);
+  wolke(200, Y(3.4), 175, 95, 7);
+  wolke(210, Y(1.05), 230, 85, 8, { fill: '#fff' });
+  // dunkle Basis und Regen
+  mk('path', { d: `M100 ${Y(1.05)} H320 C318 ${Y(0.7)} 300 ${Y(0.55)} 280 ${Y(0.6)} H120 C105 ${Y(0.6)} 98 ${Y(0.8)} 100 ${Y(1.05)} Z`, fill: DUNKEL, stroke: TINTE, 'stroke-width': 1.2 });
+  regen(120, 280, Y(0.6), SEE, '#6f8aa3', 10);
+  // Böenwalze an der Vorderseite (Zugrichtung nach rechts)
+  mk('path', { d: `M318 ${Y(1.05)} C345 ${Y(1.0)} 372 ${Y(0.7)} 378 ${Y(0.45)} C360 ${Y(0.3)} 320 ${Y(0.35)} 290 ${Y(0.6)} Z`, fill: '#5d6873', stroke: TINTE, 'stroke-width': 1.2 });
+  // Blitz
+  mk('path', { d: `M235 ${Y(0.62)} l-14 22 h10 l-10 22 l26 -30 h-11 l11 -14 z`, fill: '#ffd23f', stroke: '#b38b00', 'stroke-width': 1 });
+
+  // ── mittel: Ac, As ──
+  seed = 21;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) wolke(470 + c * 30 + r * 14, Y(5.6) + r * 18, 24, 13, 4, { sw: 1.1 });
+  // As: graublaue Schicht, Sonne wie durch Milchglas
+  mk('path', { d: `M640 ${Y(5.9)} C700 ${Y(6.5)} 820 ${Y(6.4)} 880 ${Y(6.0)} C905 ${Y(5.8)} 900 ${Y(5.1)} 860 ${Y(5.0)} C780 ${Y(4.8)} 690 ${Y(4.9)} 650 ${Y(5.2)} C630 ${Y(5.4)} 628 ${Y(5.7)} 640 ${Y(5.9)} Z`, fill: '#c9d3dc', stroke: TINTE, 'stroke-width': 1.2 });
+  mk('circle', { cx: 735, cy: Y(5.55), r: 12, fill: '#f4eed3', opacity: 0.95 });
+
+  // ── Ns: dicke graue Schicht rechts, Dauerregen ──
+  seed = 31;
+  mk('path', { d: `M845 ${Y(4.9)} C870 ${Y(5.2)} 900 ${Y(5.05)} 925 ${Y(5.25)} C950 ${Y(5.4)} 980 ${Y(5.2)} 1000 ${Y(5.3)} V${Y(1.0)} C985 ${Y(0.8)} 970 ${Y(1.1)} 955 ${Y(0.9)} C940 ${Y(0.75)} 925 ${Y(1.1)} 905 ${Y(0.95)} C885 ${Y(0.8)} 870 ${Y(1.2)} 852 ${Y(1.15)} C838 ${Y(2.2)} 834 ${Y(3.9)} 845 ${Y(4.9)} Z`, fill: '#a3adb7', stroke: TINTE, 'stroke-width': 1.2 });
+  mk('path', { d: `M852 ${Y(1.9)} C900 ${Y(1.6)} 960 ${Y(1.7)} 1000 ${Y(1.8)} V${Y(1.0)} C985 ${Y(0.8)} 970 ${Y(1.1)} 955 ${Y(0.9)} C940 ${Y(0.75)} 925 ${Y(1.1)} 905 ${Y(0.95)} C885 ${Y(0.8)} 870 ${Y(1.2)} 852 ${Y(1.15)} Z`, fill: '#8c97a2' });
+  regen(858, 1000, Y(1.0), SEE, '#8197ad', 9);
+
+  // ── tief: Sc, St, Cu ──
+  seed = 41;
+  for (let c = 0; c < 6; c++) wolke(560 + c * 42, Y(1.55) + (c % 2) * 4, 54, 24, 5, { shade: '#d3dde6' });
+  // Insel mit Leuchtturm, darüber Stratus (Hochnebel)
+  mk('path', { d: `M660 ${SEE} C690 ${SEE - 26} 760 ${SEE - 34} 810 ${SEE - 18} C830 ${SEE - 10} 845 ${SEE - 4} 850 ${SEE} Z`, fill: '#7fa36f', stroke: TINTE, 'stroke-width': 1.1 });
+  mk('rect', { x: 780, y: SEE - 52, width: 9, height: 30, fill: '#fff', stroke: TINTE, 'stroke-width': 1 });
+  mk('rect', { x: 780, y: SEE - 44, width: 9, height: 6, fill: '#c0392b' });
+  mk('path', { d: `M778 ${SEE - 52} h13 l-6.5 -8 z`, fill: '#c0392b', stroke: TINTE, 'stroke-width': 1 });
+  mk('path', { d: `M640 ${Y(0.75)} C690 ${Y(0.95)} 800 ${Y(0.95)} 860 ${Y(0.75)} C870 ${Y(0.6)} 850 ${Y(0.5)} 820 ${Y(0.52)} C740 ${Y(0.45)} 680 ${Y(0.5)} 650 ${Y(0.55)} C632 ${Y(0.6)} 630 ${Y(0.7)} 640 ${Y(0.75)} Z`, fill: '#d5dbe0', opacity: 0.92, stroke: TINTE, 'stroke-width': 1.1 });
+  // Cu: Haufenwolken mit flacher Basis
+  seed = 51;
+  wolke(470, Y(0.95), 90, 62, 6);
+  wolke(555, Y(0.95), 50, 30, 5);
+
+  // ── See ──
+  const g = mk('linearGradient', { id: 'see', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+  mk('stop', { offset: 0, 'stop-color': '#3f7ca8' }, g); mk('stop', { offset: 1, 'stop-color': '#1f4e74' }, g);
+  mk('rect', { x: 0, y: SEE, width: W, height: 34, fill: 'url(#see)' });
+  for (let i = 0; i < 46; i++) { const x = (i * 97) % W, y = SEE + 7 + ((i * 37) % 22); mk('path', { d: `M${x} ${y} q6 -4 12 0`, fill: 'none', stroke: '#9cc3df', 'stroke-width': 1.4, 'stroke-linecap': 'round' }); }
+  // Yacht
+  mk('path', { d: `M455 ${SEE + 6} h44 l-6 8 h-32 z`, fill: '#fff', stroke: TINTE, 'stroke-width': 1.2 });
+  mk('line', { x1: 474, y1: SEE + 6, x2: 474, y2: SEE - 44, stroke: TINTE, 'stroke-width': 1.4 });
+  mk('path', { d: `M476 ${SEE - 42} L476 ${SEE + 2} L503 ${SEE + 2} Z`, fill: '#fff', stroke: TINTE, 'stroke-width': 1.1 });
+  mk('path', { d: `M472 ${SEE - 38} L472 ${SEE + 2} L454 ${SEE + 2} Z`, fill: '#f3f6f8', stroke: TINTE, 'stroke-width': 1.1 });
+
+  // ── Höhenskala links ──
+  mk('rect', { x: 0, y: 0, width: 58, height: SEE, fill: '#f7fbfd', opacity: 0.85 });
+  mk('line', { x1: 58, y1: 0, x2: 58, y2: SEE, stroke: '#5b7d98', 'stroke-width': 1.5 });
+  for (const km of [2, 5, 7, 13]) { mk('line', { x1: 52, x2: 64, y1: Y(km), y2: Y(km), stroke: '#5b7d98', 'stroke-width': 1.5 }); txt(48, Y(km) + 5, `${km} km`, { 'text-anchor': 'end', 'font-size': 12.5, fill: '#5b7d98' }); }
+  for (const [km, n] of [[9.5, 'hoch'], [4.5, 'mittel'], [1, 'tief']]) txt(29, Y(km) + 5, n, { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 600, fill: '#0b3d6e' });
+
+  // ── Schilder ──
+  schild(905, Y(13.0), 900, Y(11.6), 'Ci', 'Cirrus');
+  schild(530, Y(12.7), 530, Y(11.4), 'Cc', 'Cirrocumulus');
+  schild(745, Y(12.5), 760, Y(10.0), 'Cs', 'Cirrostratus · Halo');
+  schild(300, Y(7.9), 240, Y(7.4), 'Cb', 'Cumulonimbus');
+  schild(392, Y(12.95), 380, Y(11.65), '', 'Amboss');
+  schild(530, Y(7.3), 530, Y(5.8), 'Ac', 'Altocumulus');
+  schild(770, Y(7.2), 770, Y(5.9), 'As', 'Altostratus');
+  schild(915, Y(6.2), 925, Y(4.4), 'Ns', 'Nimbostratus');
+  schild(690, Y(3.0), 690, Y(1.8), 'Sc', 'Stratocumulus');
+  schild(610, Y(0.15) , 700, Y(0.7), 'St', 'Stratus');
+  schild(415, Y(3.2), 465, Y(2.2), 'Cu', 'Cumulus');
+  schild(405, Y(1.9), 362, Y(0.62), '', 'Böenwalze');
 }
 </script>
 </body>
