@@ -958,11 +958,11 @@ browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args:
     p.goto = async (...g: Parameters<Page['goto']>) => {
       try {
         // networkidle0 wird in der CI auf den three.js-Seiten nie erreicht, obwohl die Seite fertig geladen ist –
-        // darum auf „load“ warten und danach höchstens kurz auf Ruhe im Netz
+        // darum auf „load“ warten und danach höchstens 3 s auf Ruhe im Netz
         const [url, opt] = g;
         if (opt?.waitUntil === 'networkidle0') {
           const res = await goto(url, { ...opt, waitUntil: 'load' });
-          await p.waitForNetworkIdle({ idleTime: 500, timeout: 15_000 }).catch(() => {});
+          await p.waitForNetworkIdle({ idleTime: 500, timeout: 3_000 }).catch(() => {});
           return res;
         }
         return await goto(...g);
