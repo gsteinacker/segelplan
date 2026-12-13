@@ -1,8 +1,21 @@
 # Plan: Ausbildung am Kartentisch – Prüfungsbezug, Navigation, KVR, Wetter
 
-- Stand: 2026-12-11
+- Stand: 2026-12-13
 - Geltungsbereich: nur Kartentisch (Hafenkino und Segelplan später)
-- Status: Plan, abgestimmt; Umsetzung in Stufen, jede Stufe einzeln auslieferbar
+- Status: Stufen 0–2, Radar, Ansteuerung nach Sicht und Kanalinseln umgesetzt; offen sind Stufe 3 (Wetter) und
+  die Reste unten
+
+## Offen (Stand 2026-12-13)
+
+1. **Stufe 3 – Wetterkunde** vollständig: Wettermodell `src/physics/wetter.ts`, Seewetterbericht, Bodendruckkarte,
+   Aufgaben `wx-*`, Himmel und Seegang im Rundumblick, Wetter vor der Abfahrt in Törn und Szenario.
+2. **Passage Plan (1e):** Wetterfenster, Wind gegen Strom und Feuer der Nacht – kommen mit Stufe 3.
+3. **`gz-anschluss`** (Spring/Nipp-Unterschiede am Anschlussort): zurückgestellt, braucht Umbau des
+   Gezeitenmodells (ADR 0015).
+4. **Racon** im Radarbild: Kartendaten haben keine Racon-Angaben.
+5. **KVR-Reste:** SeeSchStrO-Sonderzeichen und Sichtzeichen an Land; Flaggen als Aufgabe (im Buch vorhanden,
+   siehe auch [trainer-erweitern.md](trainer-erweitern.md)); Peilen über die Zeit im Rundumblick selbst prüfen.
+6. **Quellen klären:** siehe „Noch offen“ unter „Offene Punkte“.
 
 ## Ziel
 
@@ -110,7 +123,8 @@ Stand 2026-12-11 – umgesetzt mit diesen Abweichungen vom Entwurf unten:
 - **1e Passage Plan:** Fluchthafen und Gezeitentor am Ziel in jedem Szenario (Hinweise, keine Sperre). Wetterfenster
   und Feuer der Nacht kommen mit Stufe 3.
 - **Tests:** `aufgaben` löst jede Aufgabe in jedem Revier mit den richtigen Werten; `rauten`, `pilotage`.
-
+- Alle Aufgaben der Tabellen 1a–1c sind umgesetzt außer `gz-anschluss`; die Tabellen unten sind der ursprüngliche
+  Entwurf.
 
 ### 1a Gezeiten (Einzelaufgaben)
 
@@ -252,7 +266,7 @@ Signalkörper, bei Nacht nur die Lichter (mit richtigen Sektoren je nach Aspekt)
 - Tests: Selbsttest für Sichtbarkeit der Lichter je Aspekt (Sektorgrenzen, Regel 21); Browser-Test pro
   Aufgabentyp einmal mit fester Zufallszahl.
 
-## Stufe 3 – Wetterkunde
+## Stufe 3 – Wetterkunde (offen)
 
 ### Inhalte
 
@@ -448,10 +462,11 @@ Radarbilds (Head-up, Seitenpeilung, Abstand, Racon) dazu, im SSS das Plotten.
 - **Tests:** Node – Echo einer Tonne in richtiger Peilung und Entfernung, Abschattung hinter einer Insel; Browser –
   Aufgabe mit Radarbild lösen, EBL/VRM ablesen.
 
-### Offene Punkte
+### Geklärt
 
-1. Reihenfolge: erst Ansteuerung nach Sicht überarbeiten, dann Radar – oder Radar zuerst?
-2. Andere Fahrzeuge auf dem Radar erst mit Stufe 2 – einverstanden?
+1. ~~Reihenfolge Ansteuerung nach Sicht / Radar?~~ Beides umgesetzt.
+2. ~~Andere Fahrzeuge auf dem Radar erst mit Stufe 2?~~ Ja; Stufe 2 ist umgesetzt, `radarplot` zeigt Echos mit
+   Nachleuchten.
 
 ## Kanalinseln – Ankunft planen bei großem Tidenhub (umgesetzt, ADR 0018)
 
