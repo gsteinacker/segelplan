@@ -4,8 +4,7 @@
 /* Hafen: eigene Anordnung auf Basis von style.css */
 /* Steuerstand in den unteren Ecken, Instrumente dazwischen */
 .hafen { --stand: 250px; }
-.hafen #left, .hafen #right { top: 64px; bottom: calc(var(--stand) + 24px); }
-.hafen:has(#helm.motor) #left { bottom: 12px; }
+.hafen #right { top: 64px; bottom: calc(var(--stand) + 24px); }
 .hafen #hud { bottom: 12px; }
 .hafen .viewbar { margin-left: 8px; }
 .hafen a.applink { font: inherit; color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
@@ -79,7 +78,6 @@
 .result { padding: 8px 10px; border-radius: 10px; background: rgba(61,255,139,0.12); border: 1px solid rgba(61,255,139,0.5); font-size: 12px; }
 .result b { color: var(--acc2); }
 .hint { color: var(--muted); font-size: 11.5px; line-height: 1.5; margin: 4px 0; }
-.windrose { display: block; margin: 2px auto 4px; }
 
 #toast { position: absolute; top: 74px; left: 50%; transform: translate(-50%, -10px); z-index: 5; opacity: 0; pointer-events: none;
   padding: 10px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; background: var(--bg2); border: 1px solid var(--line);
@@ -107,8 +105,8 @@ body.compact .tb-lbl { display: none; }
 body.compact .hafen .viewbar button { padding: 5px 7px; font-size: 12px; }
 body.compact .hafen a.applink, body.compact #topbar .ghost { padding: 5px 9px; }
 body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); right: 6px; transform: scale(.8); transform-origin: top right; }
-body.compact #lesson { top: calc(104px + env(safe-area-inset-top)); left: 6px; right: 92px; width: auto; min-width: 0; transform: none; max-height: 32dvh; }
-body.compact #app:has(.sheet-open) #lesson { display: none; }
+body.compact :is(#lesson, #aufgabe) { top: calc(104px + env(safe-area-inset-top)); left: 6px; right: 126px; width: auto; max-height: 32dvh; }
+body.compact #app:has(.sheet-open) :is(#lesson, #aufgabe) { display: none; }
 
 /* Leinen und Crew */
 .crow { display: grid; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px dashed rgba(140,190,240,0.1); font-size: 11.5px; }
@@ -163,30 +161,25 @@ input.num.small { width: 40px; }
 button.ghost.full { width: 100%; margin: 6px 0 2px; }
 
 /* Lektionen */
-.lesson-list .boat-card { margin-bottom: 4px; }
-.lesson-list .row-label { margin-top: 6px; }
-#lesson { position: absolute; z-index: 4; top: 64px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 640px)); min-width: 360px; padding: 10px 14px; max-height: 46vh; overflow-y: auto; }
+:is(#lesson, #aufgabe) { position: absolute; z-index: 4; top: 64px; right: calc(var(--rx) + 146px); width: min(560px, calc(100% - var(--rx) - 158px)); padding: 10px 14px; max-height: 46vh; overflow-y: auto; }
 .lesson-head { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
 .lesson-head .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #04131f; background: var(--gold); border-radius: 6px; padding: 2px 6px; }
 .lesson-head b { font-size: 14px; flex: 1 1 150px; }
 .lesson-head .grow { display: none; }
 .lesson-head button { padding: 4px 8px; font-size: 11.5px; white-space: nowrap; }
 .lesson-head .tag.exam { background: var(--gold); }
-#lesson .intro { color: #c4d4e4; font-size: 12px; line-height: 1.5; margin: 6px 0; }
-#lesson .steps { margin: 4px 0; padding-left: 20px; font-size: 12px; line-height: 1.45; }
-#lesson .steps li { color: var(--muted); margin: 3px 0; }
-#lesson .steps li.now { color: var(--text); font-weight: 600; }
-#lesson .steps li.done { color: var(--acc2); text-decoration: line-through; text-decoration-color: rgba(61,255,139,0.4); }
-#lesson .fail { color: var(--warn); font-size: 12px; margin: 4px 0; }
-#lesson .outro { color: var(--acc2); font-size: 12px; line-height: 1.5; margin: 6px 0 2px; }
+:is(#lesson, #aufgabe) .intro { color: #c4d4e4; font-size: 12px; line-height: 1.5; margin: 6px 0; }
+:is(#lesson, #aufgabe) .steps { margin: 4px 0; padding-left: 20px; font-size: 12px; line-height: 1.45; }
+:is(#lesson, #aufgabe) .steps li { color: var(--muted); margin: 3px 0; }
+:is(#lesson, #aufgabe) .steps li.now { color: var(--text); font-weight: 600; }
+:is(#lesson, #aufgabe) .steps li.done { color: var(--acc2); text-decoration: line-through; text-decoration-color: rgba(61,255,139,0.4); }
+:is(#lesson, #aufgabe) .fail { color: var(--warn); font-size: 12px; margin: 4px 0; }
+:is(#lesson, #aufgabe) .outro { color: var(--acc2); font-size: 12px; line-height: 1.5; margin: 6px 0 2px; }
 .attribution { font-size: 10.5px; color: var(--muted); margin: 4px 0; }
 .attribution a { color: var(--muted); }
-.lesson-row { display: flex; gap: 6px; align-items: stretch; }
-.lesson-row .boat-card { flex: 1; }
-.lesson-row .show-btn { padding: 0 10px; font-size: 12px; }
 .lesson-head .tag.demo { background: var(--acc); }
 .lesson-head .demo-speed button { padding: 3px 7px; font-size: 11px; }
-#lesson .demo-line { font-size: 12px; color: var(--gold); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+:is(#lesson, #aufgabe) .demo-line { font-size: 12px; color: var(--gold); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
 .crew-help { font-size: 11.5px; color: var(--muted); margin: 0 0 6px; }
 .crew-help summary { cursor: pointer; color: var(--acc); }
 .crew-help ul { margin: 4px 0 2px; padding-left: 16px; line-height: 1.45; }
@@ -209,36 +202,6 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 #windgauge .wg-btn:hover { border-color: var(--gold); color: var(--gold); }
 
 
-/* Linkes Panel: Modus-Reiter, Bootszeile, Lektionsliste, Umwelt */
-.modetabs { flex: none; }
-.boatbox { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.03); }
-.boatbox > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
-.boatbox > summary::-webkit-details-marker { display: none; }
-.boatbox .bs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.boatbox .bs-main b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.boatbox .bs-main small { color: var(--muted); font-size: 11.5px; }
-.boatbox .bs-edit { color: var(--acc); font-size: 12px; }
-.boatbox[open] .bs-edit { visibility: hidden; }
-.boatbox-body { padding: 0 10px 8px; }
-.chiprow { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
-.lesson-list .lgroup { border-bottom: 1px solid var(--line); }
-.lesson-list .lgroup > summary { list-style: none; display: flex; justify-content: space-between; align-items: baseline; padding: 7px 2px; cursor: pointer; font-size: 13px; font-weight: 600; }
-.lesson-list .lgroup > summary::-webkit-details-marker { display: none; }
-.lesson-list .lgroup > summary::before { content: '▸'; color: var(--muted); margin-right: 6px; transition: transform .15s; display: inline-block; }
-.lesson-list .lgroup[open] > summary::before { transform: rotate(90deg); }
-.lesson-list .lgroup > summary span { flex: 1; }
-.lesson-list .lgroup > summary small { color: var(--muted); font-weight: 400; font-size: 11.5px; }
-.lesrow { display: flex; gap: 4px; margin: 0 0 4px 14px; }
-.lesrow button { background: rgba(255,255,255,0.04); border: 1px solid transparent; border-radius: 8px; color: var(--text); font-size: 12.5px; padding: 5px 8px; cursor: pointer; }
-.lesrow button:hover:not(:disabled) { border-color: var(--line); background: rgba(255,255,255,0.08); }
-.lesrow button:disabled { opacity: .4; cursor: default; }
-.lesrow .lgo { flex: 1; text-align: left; display: flex; gap: 6px; align-items: center; }
-.lesrow .lgo .mark { width: 12px; color: var(--ok, #5be3a0); font-weight: 700; flex: none; }
-.lesrow .ldemo { flex: none; width: 30px; color: var(--acc); }
-.lesrow.on .lgo { border-color: rgba(51,225,255,0.6); background: rgba(51,225,255,0.12); }
-.env-note { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
-details.more > summary { cursor: pointer; color: var(--acc); font-size: 12.5px; margin: 8px 0 4px; }
-.harbor-pick { margin-top: 8px; }
 body.compact .hafen .brand > div { display: none; }
 /* Querformat: Sheet rechts über die ganze Höhe, Steuerstand flach links daneben */
 body.compact.side-sheet #helm { height: 140px; }
@@ -284,9 +247,9 @@ body.compact #app:has(.sheet-open) #mobbtn { display: none; }
 #mobtag.edge { flex-direction: row; gap: 4px; }
 #mobtag.edge .arrow { order: 0; font-size: 18px; }
 /* Lektionskarte klein: nur der aktuelle Schritt */
-#lesson.mini .intro, #lesson.mini .steps li:not(.now) { display: none; }
-#lesson.mini .steps { list-style: none; padding-left: 0; }
-#lesson .fold { padding: 3px 8px; font-size: 12px; }
+:is(#lesson, #aufgabe).mini .intro, :is(#lesson, #aufgabe).mini .steps li:not(.now) { display: none; }
+:is(#lesson, #aufgabe).mini .steps { list-style: none; padding-left: 0; }
+:is(#lesson, #aufgabe) .fold { padding: 3px 8px; font-size: 12px; }
 body.compact .lesson-head { flex-wrap: wrap; row-gap: 4px; }
 
 /* Leine in der Schraube: Knopf zum Klarieren über dem Steuer */
@@ -294,15 +257,15 @@ body.compact .lesson-head { flex-wrap: wrap; row-gap: 4px; }
 body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 
 /* Lektion: Fragen, Haltepunkt der Vorführung, Nachbesprechung */
-#lesson .ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-#lesson .askopt { font-size: 12.5px; padding: 6px 10px; }
-#lesson .askopt.right { border-color: var(--acc2); color: var(--acc2); }
-#lesson .askopt.wrong { border-color: var(--warn); color: var(--warn); }
-#lesson .halt { display: flex; gap: 10px; align-items: center; margin: 6px 0; padding: 6px 8px; border: 1px solid var(--gold); border-radius: 8px; font-size: 12px; }
-#lesson .halt span { flex: 1; }
-#lesson .debrief { margin: 6px 0; font-size: 12px; }
-#lesson .debrief b { color: var(--gold); }
-#lesson .debrief ul { margin: 4px 0 0; padding-left: 18px; }
+:is(#lesson, #aufgabe) .ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+:is(#lesson, #aufgabe) .askopt { font-size: 12.5px; padding: 6px 10px; }
+:is(#lesson, #aufgabe) .askopt.right { border-color: var(--acc2); color: var(--acc2); }
+:is(#lesson, #aufgabe) .askopt.wrong { border-color: var(--warn); color: var(--warn); }
+:is(#lesson, #aufgabe) .halt { display: flex; gap: 10px; align-items: center; margin: 6px 0; padding: 6px 8px; border: 1px solid var(--gold); border-radius: 8px; font-size: 12px; }
+:is(#lesson, #aufgabe) .halt span { flex: 1; }
+:is(#lesson, #aufgabe) .debrief { margin: 6px 0; font-size: 12px; }
+:is(#lesson, #aufgabe) .debrief b { color: var(--gold); }
+:is(#lesson, #aufgabe) .debrief ul { margin: 4px 0 0; padding-left: 18px; }
 
 /* Kommandos an die Crew: Leiste über dem Steuer, auf dem Smartphone seitlich wischbar */
 #cmdbar { position: absolute; z-index: 3; left: var(--lx); right: var(--rx); bottom: 68px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; }
@@ -324,4 +287,91 @@ body.compact #app:has(.sheet-open) #cmdbar { display: none; }
 body.compact .deckpop { bottom: calc(var(--tab-h) + var(--helm-h) + 56px); }
 body.compact .deckpop .dp-row { grid-template-columns: auto 1fr auto auto auto; }
 body.compact .deckpop .dp-state { display: none; }
-#lesson a.theory { color: var(--acc); white-space: nowrap; }
+:is(#lesson, #aufgabe) a.theory { color: var(--acc); white-space: nowrap; }
+
+
+/* ── Startleiste: Einstellungen vor dem Start, flach unter dem Bild ── */
+#startleiste { display: none; position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 12px; padding: 14px 16px; transform-origin: 0 0;
+  grid-template-columns: 270px 250px 190px minmax(0, 1fr) auto; gap: 0 22px; align-items: center; background: rgba(10, 27, 44, 0.9); }
+body.einstellen #startleiste { display: grid; }
+body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Solange sie offen ist, bleibt alles andere weg – das Bild soll zu sehen sein */
+body.einstellen :is(#right, #hud, #helm, #windgauge, #cmdbar, #mobbtn, #mobtag, #tabbar, #lesson, #aufgabe, #quelle, .deckpop, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
+body.einstellen #topbar :is(.viewbar, #neubtn) { display: none; }
+body.einstellen #topbar button:has(> .tb-lbl), body.einstellen #topbar .only-mouse { display: none; }
+body:not(.einstellen) :is(#weiterbtn, #hilfelink), body:not(.laeuft) #weiterbtn { display: none; }
+#neubtn, #hilfelink { white-space: nowrap; flex: none; }
+body.compact #topbar { gap: 6px; }
+body.compact #topbar .only-mouse { display: none; }
+#helm, #hud, #right, #windgauge { transition: opacity .5s ease; }
+body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
+#weiterbtn { border-color: var(--acc); }
+/* Der Knopf, in dem die Leiste verschwunden ist, meldet sich kurz */
+#neubtn.da { animation: neu-da 1s ease-out 3; }
+@keyframes neu-da { 0% { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 0 rgba(255,210,63,.75); } 70% { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 12px rgba(255,210,63,0); } 100% { box-shadow: 0 0 0 0 rgba(255,210,63,0); } }
+@media (prefers-reduced-motion: reduce) { #neubtn.da { animation: neu-da-ruhig 4s step-end 1; } }
+@keyframes neu-da-ruhig { 0% { border-color: var(--gold); color: var(--gold); } 100% { border-color: var(--line); color: inherit; } }
+
+#startleiste > div { min-width: 0; }
+#startleiste select { width: 100%; min-width: 0; padding: 8px; }
+#startleiste select:disabled { opacity: .55; }
+#startleiste .seg { display: flex; }
+#startleiste .seg button { flex: 1; padding: 7px 6px; }
+#startleiste .seg button:disabled { opacity: .45; cursor: default; }
+#startleiste :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sl-was > * + * { margin-top: 8px; }
+.sl-hin { margin: 8px 2px 0; min-height: 34px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.sl-hin.warn { color: var(--gold); }
+.sl-boot { display: grid; gap: 8px; }
+.sl-boot .select { margin: 0; display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; }
+.sl-feld > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+.sl-wetter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.sl-wetter .slider { margin: 4px 0 8px; }
+.sl-wind { font-weight: 600; color: var(--gold); }
+.sl-rose { width: 124px; height: 124px; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 50%; }
+.sl-rose:active { cursor: grabbing; }
+.sl-rose.fest { cursor: default; }
+.r-ring { fill: rgba(255,255,255,.04); stroke: rgba(140,190,240,.35); }
+.r-strich { stroke: var(--muted); }
+.r-text { fill: var(--muted); font-size: 14px; text-anchor: middle; }
+.r-griff { fill: var(--gold); stroke: #0a1b2c; stroke-width: 2; }
+.sl-mehrbtn { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; width: 100%; text-align: left; padding: 5px 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sl-mehrbtn::after { content: '▴'; color: var(--acc); }
+.sl-mehrbtn[aria-expanded=true] { border-color: var(--acc); }
+.sl-mehr { position: absolute; right: 130px; bottom: calc(100% + 8px); width: 330px; padding: 14px; background: #0d2237; }
+#startleiste .los { padding: 12px 22px; font-size: 15px; }
+.sl-fuss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
+.sl-fuss > p { margin: 0; min-height: 0; }
+@media (max-width: 1180px) { #startleiste { grid-template-columns: 1.1fr 1fr 1fr; gap: 12px 18px; } .sl-wetter { grid-column: 1 / 3; } #startleiste .los { justify-self: stretch; } .sl-mehr { right: auto; left: 16px; } }
+
+/* Smartphone: Blatt am unteren Rand */
+body.compact #startleiste { left: 0; right: 0; bottom: 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+body.compact .sl-wetter { grid-column: auto; }
+body.compact .sl-was .sl-hin { display: none; }
+body.compact .sl-boot { grid-template-columns: 1fr 1fr; }
+body.compact .sl-boot .select { display: flex; }
+body.compact .sl-antrieb .sl-feld { display: grid; grid-template-columns: 76px 1fr; align-items: center; }
+body.compact .sl-antrieb .sl-feld > span { margin: 0; }
+body.compact .sl-antrieb .sl-hin { min-height: 0; margin: 4px 2px 0; font-size: 12px; }
+body.compact .sl-rose { width: 92px; height: 92px; }
+body.compact .sl-fuss { margin: 0; }
+body.compact .sl-fuss .attribution { font-size: 10px; }
+body.compact .sl-mehr { left: 8px; right: 8px; width: auto; }
+body.compact.side-sheet #startleiste { left: 6px; right: 6px; bottom: 6px; border-radius: 14px; padding: 8px 12px; grid-template-columns: 1.1fr 1fr 1fr; gap: 6px 14px; }
+body.compact.side-sheet .sl-boot { grid-template-columns: 1fr; gap: 4px; }
+body.compact.side-sheet .sl-boot .select { display: grid; }
+body.compact.side-sheet #startleiste select, body.compact.side-sheet #startleiste .seg button { padding: 5px 6px; }
+body.compact.side-sheet .sl-wetter { grid-column: 1 / 3; }
+body.compact.side-sheet .sl-rose { width: 76px; height: 76px; }
+body.compact.side-sheet .sl-antrieb .sl-feld { grid-template-columns: 1fr; }
+body.compact.side-sheet .sl-mehr { left: auto; right: 8px; width: 320px; bottom: 8px; z-index: 1; }
+body.compact.side-sheet .sl-mehr .slider { margin: 4px 0; }
+
+/* Quelle der Hafenpläne im Bild */
+#quelle { position: absolute; z-index: 1; left: 14px; bottom: calc(var(--stand) + 18px); margin: 0; font-size: 11px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+#quelle a { color: inherit; }
+body.compact #quelle { left: 8px; right: 130px; font-size: 10px; bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
+body.compact.side-sheet #quelle { bottom: calc(var(--tab-h) + var(--helm-h) + 8px); }
+body.compact #app:has(.sheet-open) #quelle { visibility: hidden; }
+#aufgabe .result { margin-top: 4px; }
+#aufgabe .btnrow { margin-top: 8px; }

@@ -5,6 +5,9 @@ import { buildManeuverParams, forces, initialState, KN, step, type LineAttach } 
 import { buildHarbor, QUAY_Y } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS } from '../src/hafen/lessons';
+import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
+import { buildPlanHarbor } from '../src/hafen/planHarbor';
+import { PLANS } from '../src/hafen/plans';
 import { runLesson } from './hafen-lektionen';
 
 const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
@@ -87,4 +90,20 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
     }
     report(`Vorführungen ${boat}`, !bad.length, bad.length ? `nicht geschafft: ${bad.join(', ')}` : `${ids.length} Lektionen bis zum Ende`);
   }
+}
+
+// Windlage zum Kai (Startleiste): In jedem Hafen passt die gewählte Lage, und „Zufall“ bringt alle drei vor –
+// mit festem Westwind wehte es in vier von acht echten Häfen immer ablandig
+{
+  const bad: string[] = [];
+  const b = findBoat('hr352')!;
+  for (const h of [buildHarbor(b), ...PLANS.map((p) => buildPlanHarbor(b, p))]) {
+    const k = ablandigAus(h, b);
+    if (k === null) { bad.push(`${h.name}: kein Land am Ablegeplatz`); continue; }
+    for (const l of ['ablandig', 'auflandig', 'laengs'] as const) if (windlage(k, richtungZurLage(k, l)) !== l) bad.push(`${h.name}: ${l}`);
+    if (!wehtVomKai(h, b, richtungZurLage(k, 'ablandig')) || wehtVomKai(h, b, richtungZurLage(k, 'auflandig'))) bad.push(`${h.name}: Absegeln`);
+    const z = new Set(Array.from({ length: 200 }, () => windlage(k, richtungZurLage(k, 'zufall'))));
+    if (z.size !== 3) bad.push(`${h.name}: Zufall nur ${[...z].join(', ')}`);
+  }
+  report('Windlage zum Kai', !bad.length, bad.join('; ') || `${PLANS.length + 1} Häfen`);
 }

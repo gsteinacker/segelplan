@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenLeinen`, `hafenSteuerstand` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenSteuerstand` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -31,7 +31,7 @@ Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst l�
 | Teil | Datei | prüft |
 |---|---|---|
 | Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell; Tunnelöffnungen des Bugstrahlruders liegen auf der Rumpfhaut |
-| Hafenkino | `scripts/test-hafen.ts` | Leinenmodell (Slip doppelt so stark, Kräftedreieck liegt parallel am Kai, Leine in der Schraube nur dicht an der drehenden Schraube, Anker hält bei 5 : 1 und slippt bei 2 : 1); jede Lektion unter Motor mit ihrer Vorführung bis zum letzten Schritt, ohne Leine in der Schraube (HR 352 und Contessa 32) |
+| Hafenkino | `scripts/test-hafen.ts` | Leinenmodell (Slip doppelt so stark, Kräftedreieck liegt parallel am Kai, Leine in der Schraube nur dicht an der drehenden Schraube, Anker hält bei 5 : 1 und slippt bei 2 : 1); Windlage zum Kai in jedem Hafen (ablandig, auflandig, längs, Zufall); jede Lektion unter Motor mit ihrer Vorführung bis zum letzten Schritt, ohne Leine in der Schraube (HR 352 und Contessa 32) |
 | Aufgaben Segelplan | `scripts/test-aufgaben.ts` | jede Aufgabe: Startlage verfehlt die Ziele und ist kein Treibzustand, der beste Trimm (mit den Grenzen der Aufgabe, ggf. über alle Reffstufen und Kurse; bester Kurs nicht am Rand der Suchliste) erfüllt sie mit drei Sternen, Hinweise kosten Sterne; Fortschritt lesen/schreiben |
 | Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Radarbild (Echo in Peilung und Entfernung, Schatten hinter Land), KVR-Lichter je Aspekt (Südsee), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
 
@@ -67,6 +67,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `ansteuerung` | Ansteuerung nach Sicht: Beispiel mit vorgemachter Strecke, Marke per Mausklick, Vorführung biegt an jedem Wegpunkt selbst ab |
 | `buecher` | mehrere Bücher gleichzeitig, nach vorn holen, einzeln und alle schließen |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
+| `hafenStart` | Hafenkino auf Desktop, Smartphone hoch und quer: Startleiste mit Vorgaben (frei fahren, unter Segeln), Bild zeigt Hafen und Antrieb sofort, auflandig kein Absegeln, „Leinen los“ lässt die Leiste zu „↺ Neu“ verschwinden, Quelle im Bild, Windanzeige frei, im Spiel gilt der Entwurf erst mit „Neu starten“, Lektion mit eigener Crew |
 | `hafenLeinen` | Hafenkino auf Desktop und Smartphone, im 3D-Bild: Klampe antippen öffnet die Leinen daran, Poller antippen lässt die Crew die Vorleine dorthin umlegen; eine Frage in einer Lektion: falsche Antwort mit Begründung, richtige schaltet weiter |
 | `hafenSteuerstand` | Hafenkino auf Desktop, Smartphone hoch und quer: Gashebel (oben voraus), Rad und Pinne mit richtigem Drehsinn, Segel wählen, fieren/auto/bergen, Schot im Bild ziehen (nur Maus), Motorboot ohne Segelrahmen, nichts ragt aus den Rahmen |
 | `segelplanAufgaben` | Segelplan, Reiter „Aufgaben“: Lage lädt (auch während die Optimierung vom Seitenstart noch läuft), Zielleiste und Segelnamen wie am Boot, Ziele live, Abgabe ohne Trimmen ohne Sterne, „Perfekter Trimm“ höchstens ein Stern, Fortschritt gespeichert, nach verändertem Kurs keine Abgabe; Kreuzen: Kurs ändern erlaubt, Trimm folgt automatisch, VMG steigt; Pinne in der Ruderanzeige; Smartphone: 🎯 in der Leiste, Zielleiste unter den Messwerten |
@@ -98,4 +99,4 @@ Hinweise zu den Läufen:
 ## Nicht automatisiert
 
 - Aussehen (Layout, Farben, Überdeckungen): Bildschirmfotos mit `scripts/shot.mjs` und von Hand ansehen.
-- Der Segelplan (`segelplan/`) hat außer der Physik und der Verlinkung keine Browser-Tests; das Hafenkino nur `hafenLeinen` und `hafenSteuerstand` (die Lektionen fährt `test-hafen.ts` in Node).
+- Der Segelplan (`segelplan/`) hat außer der Physik und der Verlinkung keine Browser-Tests; das Hafenkino nur `hafenStart`, `hafenLeinen` und `hafenSteuerstand` (die Lektionen fährt `test-hafen.ts` in Node).

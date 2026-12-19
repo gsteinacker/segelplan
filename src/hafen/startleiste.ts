@@ -1,0 +1,240 @@
+import { el, segmented, select, slider } from '../ui/controls';
+import { HARBOR_BOATS, findBoat } from '../model/boats';
+import { PLANS } from './plans';
+import { HARBOR_LESSONS, LESSON_TAGS } from './lessons';
+import { PILOTS } from './pilots';
+import type { Harbor, TaskId } from './harbor';
+import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
+
+// Startleiste: Was vor dem Ablegen feststeht (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom), als flacher Streifen unter
+// dem Bild. Im Spiel ist sie weg; „↺ Neu“ holt sie zurück. Sie hält nur einen Entwurf – erst „Leinen los“ gilt.
+
+export type Modus = 'frei' | 'aufgabe' | 'lektion';
+export interface Wahl {
+  modus: Modus;
+  /** gewählte Aufgabe (gilt nur im Modus „aufgabe“) */
+  aufgabe: TaskId;
+  lektion: string | null;
+  /** Lektion erst vorführen lassen */
+  vorfuehren: boolean;
+  boot: string;
+  hafen: string;
+  antrieb: 'segel' | 'motor';
+  windKn: number;
+  windFromDeg: number;
+  lage: LageWahl;
+  gust: number;
+  currentKn: number;
+  currentToDeg: number;
+}
+
+const AUFGABEN: [TaskId, string][] = [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai']];
+
+const fmt = (v: number) => v.toFixed(1).replace('.', ',');
+const rad = (d: number) => (d * Math.PI) / 180;
+export function bft(kn: number) { const lim = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64]; let i = 0; while (i < lim.length && kn >= lim[i]) i++; return i; }
+export function compassName(d: number) { return ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(((d % 360) + 360) % 360 / 45) % 8]; }
+
+export interface StartleisteOpts {
+  /** Hafen zum Entwurf (Liegeplätze, Tiefe), gebaut für das gewählte Boot */
+  hafen: (id: string, boot: string) => Harbor;
+  /** Quellenangabe der Hafenpläne; gebraucht, solange das Bild oder der Entwurf einen echten Hafen zeigt */
+  quelle: HTMLElement;
+  quelleNoetig: () => boolean;
+  /** Entwurf geändert (fertig: Regler losgelassen bzw. Auswahl getroffen) */
+  geaendert: (w: Wahl, fertig: boolean) => void;
+  los: (w: Wahl) => void;
+}
+
+export function startleiste(anfang: Wahl, o: StartleisteOpts) {
+  let w: Wahl = { ...anfang };
+  const boot = () => findBoat(w.boot, HARBOR_BOATS)!;
+  const lektion = () => (w.modus === 'lektion' ? HARBOR_LESSONS.find((l) => l.id === w.lektion) ?? null : null);
+  const hafen = () => o.hafen(lektion() ? 'uebung' : w.hafen, w.boot);
+  const aufgabe = (): TaskId => lektion()?.setup.task ?? (w.modus === 'aufgabe' ? w.aufgabe : 'frei');
+  /** Kai im Spiel: nur dann ist „ablandig“ eine sinnvolle Wahl */
+  const kai = () => (['laengsseits', 'ablegen'].includes(aufgabe()) ? ablandigAus(hafen(), boot()) : null);
+  function auslosen() {
+    if (w.lage === 'eigen' || w.modus === 'lektion') return;
+    const k = kai();
+    if (k !== null) w.windFromDeg = richtungZurLage(k, w.lage);
+    else if (w.lage === 'zufall') w.windFromDeg = Math.floor(Math.random() * 72) * 5;
+  }
+  auslosen();
+
+  const melde = (fertig = true) => { zeichne(); o.geaendert({ ...w }, fertig); };
+  /** Änderung an Aufgabe, Boot oder Hafen: Entwurf stimmig machen, Wind passend zum neuen Liegeplatz */
+  function setze(teil: Partial<Wahl>) {
+    const platz = `${w.hafen}/${aufgabe()}`;
+    w = { ...w, ...teil };
+    if (boot().motor && HARBOR_LESSONS.find((l) => l.id === w.lektion)?.setup.sails) w.lektion = null;
+    const da = hafen().available;
+    if (!da.includes(w.aufgabe)) w.aufgabe = da.find((t) => t !== 'frei') ?? 'laengsseits';
+    if (platz !== `${w.hafen}/${aufgabe()}`) auslosen();
+    melde();
+  }
+
+  // Aufgabe
+  const modusSeg = segmented<Modus>([['frei', 'Frei fahren'], ['aufgabe', 'Aufgabe'], ['lektion', 'Lektion']], w.modus, (m) => setze({ modus: m }), 'sl-modus');
+  const aufgabeSel = el('select', { 'aria-label': 'Aufgabe', class: 'sl-aufgabe' });
+  aufgabeSel.addEventListener('change', () => setze({ aufgabe: aufgabeSel.value as TaskId }));
+  const lektionSel = el('select', { 'aria-label': 'Lektion', class: 'sl-lektion' });
+  lektionSel.addEventListener('change', () => setze({ lektion: lektionSel.value || null }));
+  const vorSeg = segmented<string>([['nein', 'Selbst fahren'], ['ja', 'Vorführen']], 'nein', (v) => setze({ vorfuehren: v === 'ja' }));
+  const freiText = el('p', { class: 'sl-hin' }, 'Ohne Aufgabe: Ruder, Gas und Segel ausprobieren.');
+  // Boot und Hafen
+  const bootSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string, string]), w.boot, (id) => setze({ boot: id }));
+  const hafenSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (DK)`] as [string, string])], w.hafen, (id) => setze({ hafen: id }));
+  const hafenSelect = hafenSel.root.querySelector('select')!;
+  // Antrieb
+  const antriebSeg = segmented<'segel' | 'motor'>([['segel', 'Segeln'], ['motor', 'Maschine']], w.antrieb, (a) => setze({ antrieb: a }));
+  const antriebHin = el('p', { class: 'sl-hin' });
+  // Wind und Strom
+  const rose = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  rose.setAttribute('viewBox', '0 0 200 200'); rose.setAttribute('class', 'sl-rose');
+  const windText = el('div', { class: 'sl-wind' });
+  const windFest = el('p', { class: 'sl-hin' });
+  const regler = (label: string, min: number, max: number, step: number, value: number, f: (v: number) => string, setzeWert: (v: number) => void) => {
+    const s = slider({ label, min, max, step, value, fmt: f, onInput: (v) => { setzeWert(v); melde(false); } });
+    s.input.addEventListener('change', () => melde());
+    return s;
+  };
+  const kn = regler('Windstärke', 0, 30, 1, w.windKn, (v) => `${v} kn (${bft(v)} Bft)`, (v) => { w.windKn = v; });
+  const gust = regler('Böen', 0, 0.5, 0.05, w.gust, (v) => `±${Math.round(v * 100)} %`, (v) => { w.gust = v; });
+  const strom = regler('Strom', 0, 2, 0.1, w.currentKn, (v) => (v ? `${fmt(v)} kn` : 'kein Strom'), (v) => { w.currentKn = v; });
+  const stromNach = regler('Strom setzt nach', 0, 355, 5, w.currentToDeg, (v) => `${compassName(v)}, ${v}°`, (v) => { w.currentToDeg = v; });
+  const lageSeg = segmented<LageWahl>([['zufall', 'Zufall'], ['ablandig', 'Ablandig'], ['auflandig', 'Auflandig'], ['laengs', 'Längs']], w.lage, (l) => { w.lage = l; auslosen(); melde(); });
+  const lageFeld = el('div', { class: 'sl-feld' }, el('span', {}, 'Wind zum Kai'), lageSeg.root);
+  const losen = el('button', { type: 'button', class: 'ghost full' }, 'Windrichtung auslosen');
+  losen.addEventListener('click', () => { w.lage = 'zufall'; auslosen(); melde(); });
+  const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root);
+  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom und Windlage zum Kai' });
+  const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
+  mehrBtn.addEventListener('click', () => zeigeMehr(!!mehr.hidden));
+  const windCtl = el('div', {}, windText, kn.root, mehrBtn);
+
+  const losBtn = el('button', { type: 'button', class: 'primary los' });
+  losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); o.los({ ...w }); } });
+  const tiefe = el('p', { class: 'sl-hin warn' });
+  const fuss = el('div', { class: 'sl-fuss' }, tiefe, o.quelle);
+
+  const root = el('section', { id: 'startleiste', class: 'panel', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' },
+    el('div', { class: 'sl-was' }, modusSeg.root, freiText, aufgabeSel, lektionSel, vorSeg.root),
+    el('div', { class: 'sl-boot' }, bootSel.root, hafenSel.root),
+    el('div', { class: 'sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root), antriebHin),
+    el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
+    losBtn, fuss, mehr);
+
+  // Windrose: goldener Pfeil = woher der Wind kommt, zum Ziehen; blauer Pfeil = wohin der Strom setzt
+  const winkel = (e: PointerEvent) => { const r = rose.getBoundingClientRect(); return (Math.round((Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180) / Math.PI / 5) * 5 + 360) % 360; };
+  const drehe = (d: number, fertig: boolean) => { w.windFromDeg = (d + 360) % 360; w.lage = 'eigen'; melde(fertig); };
+  let zieht = false;
+  rose.addEventListener('pointerdown', (e) => { if (w.modus === 'lektion') return; zieht = true; rose.setPointerCapture(e.pointerId); drehe(winkel(e), false); });
+  rose.addEventListener('pointermove', (e) => { if (zieht) drehe(winkel(e), false); });
+  for (const ev of ['pointerup', 'pointercancel'] as const) rose.addEventListener(ev, () => { if (zieht) { zieht = false; melde(); } });
+  rose.addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key];
+    if (!d || w.modus === 'lektion') return;
+    e.preventDefault(); drehe(w.windFromDeg + d, true);
+  });
+  function zeichneRose(v: { kn: number; from: number; cur: number; to: number }, fest: boolean) {
+    const p = (a: number, r: number): [number, number] => [100 + Math.sin(rad(a)) * r, 100 - Math.cos(rad(a)) * r];
+    const pfeil = ([x0, y0]: [number, number], [x1, y1]: [number, number], f: string) => {
+      const l = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l;
+      return `<line x1="${x0}" y1="${y0}" x2="${x1 - ux * 10}" y2="${y1 - uy * 10}" stroke="${f}" stroke-width="5" stroke-linecap="round"/>`
+        + `<polygon points="${x1},${y1} ${x1 - ux * 15 - uy * 8},${y1 - uy * 15 + ux * 8} ${x1 - ux * 15 + uy * 8},${y1 - uy * 15 - ux * 8}" fill="${f}"/>`;
+    };
+    let s = '<circle cx="100" cy="100" r="74" class="r-ring"/>';
+    for (let a = 0; a < 360; a += 15) { const [x0, y0] = p(a, 74), [x1, y1] = p(a, a % 45 ? 70 : 66); s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" class="r-strich"/>`; }
+    ['N', 'O', 'S', 'W'].forEach((n, i) => { const [x, y] = p(i * 90, 89); s += `<text x="${x}" y="${y + 5}" class="r-text">${n}</text>`; });
+    if (v.cur) s += pfeil(p(v.to, 20), p(v.to, 64), '#33e1ff');
+    if (v.kn) s += pfeil(p(v.from, 74), p(v.from, 26), '#ffd23f');
+    if (!fest) { const [x, y] = p(v.from, 74); s += `<circle cx="${x}" cy="${y}" r="10" class="r-griff"/>`; }
+    rose.innerHTML = s;
+    rose.setAttribute('aria-label', 'Windrichtung');
+    rose.setAttribute('role', fest ? 'img' : 'slider');
+    rose.classList.toggle('fest', fest);
+    if (fest) rose.removeAttribute('tabindex');
+    else { rose.setAttribute('tabindex', '0'); rose.setAttribute('aria-valuemin', '0'); rose.setAttribute('aria-valuemax', '355'); rose.setAttribute('aria-valuenow', String(v.from)); rose.setAttribute('aria-valuetext', `aus ${compassName(v.from)}`); }
+  }
+
+  let laeuft = false;
+  function zeichne() {
+    const b = boot(), l = lektion(), h = hafen(), t = aufgabe(), inLektion = w.modus === 'lektion';
+    modusSeg.set(w.modus);
+    freiText.hidden = w.modus !== 'frei';
+    aufgabeSel.hidden = w.modus !== 'aufgabe';
+    lektionSel.hidden = !inLektion;
+    aufgabeSel.replaceChildren(...AUFGABEN.filter(([id]) => h.available.includes(id)).map(([id, n]) => el('option', { value: id }, n)));
+    aufgabeSel.value = w.aufgabe;
+    const leer = el('option', { value: '', disabled: '' }, 'Lektion wählen …');
+    const geschafft = lektionenGeschafft();
+    lektionSel.replaceChildren(leer, ...LESSON_TAGS.map((tag) => el('optgroup', { label: tag }, ...HARBOR_LESSONS.filter((x) => x.tag === tag).map((x) => {
+      const op = el('option', { value: x.id }, `${geschafft.has(x.id) ? '✓ ' : ''}${x.title}${x.setup.sails && b.motor ? ' (nur Segelboot)' : ''}`);
+      op.disabled = !!x.setup.sails && !!b.motor;
+      return op;
+    }))));
+    lektionSel.value = w.lektion ?? '';
+    vorSeg.root.hidden = !l || !PILOTS[l.id];
+    vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
+    bootSel.set(w.boot);
+    hafenSel.set(inLektion ? 'uebung' : w.hafen);
+    hafenSelect.disabled = inLektion;
+    hafenSelect.title = inLektion ? 'Lektionen spielen im Übungshafen' : '';
+    // Antrieb: vom Kai unter Segeln nur bei ablandigem Wind
+    const vomKai: boolean = t !== 'ablegen' || (w.windKn >= 4 && wehtVomKai(h, b, w.windFromDeg));
+    const segel = l ? !!l.setup.sails : !b.motor && w.antrieb === 'segel';
+    antriebSeg.set(segel ? 'segel' : 'motor');
+    antriebSeg.root.querySelectorAll('button').forEach((x) => { x.disabled = inLektion || !!b.motor; });
+    const nein = !l && segel && !vomKai;
+    antriebHin.classList.toggle('warn', nein);
+    antriebHin.textContent = b.motor ? 'Motorboot: Start unter Maschine.'
+      : inLektion ? (l ? `Die Lektion startet ${segel ? 'unter Segeln' : 'unter Maschine'}.` : 'Das legt die Lektion fest.')
+      : nein ? (w.windKn < 4 ? 'Zu wenig Wind zum Absegeln. Du startest unter Maschine.' : `Bei Wind aus ${compassName(w.windFromDeg)} kommst du unter Segeln nicht vom Kai weg. Du startest unter Maschine.`)
+      : t === 'ablegen' ? (segel ? 'Der Wind weht vom Land, Absegeln geht.' : 'Du liegst mit geborgenen Segeln am Kai.')
+      : segel ? 'Du startest mit gesetzten Segeln weiter draußen.' : 'Du startest mit geborgenen Segeln näher am Ziel.';
+    // Wind und Strom: in der Lektion fest
+    const lw = l?.setup.wind;
+    zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, cur: inLektion ? 0 : w.currentKn, to: w.currentToDeg }, inLektion);
+    windCtl.hidden = inLektion;
+    windFest.hidden = !inLektion;
+    windFest.textContent = !lw ? 'Wind und Strom legt die Lektion fest.' : lw.kn ? `Wind ${lw.kn} kn aus ${compassName(lw.fromDeg)}, legt die Lektion fest.` : 'Kein Wind, legt die Lektion fest.';
+    const k = kai();
+    const lage = k === null ? '' : `, ${{ ablandig: 'ablandig', auflandig: 'auflandig', laengs: 'längs zum Kai' }[windlage(k, w.windFromDeg)]}`;
+    windText.textContent = w.windKn ? `aus ${compassName(w.windFromDeg)}, ${w.windFromDeg}°${lage}` : 'kein Wind';
+    kn.set(w.windKn); gust.set(w.gust); strom.set(w.currentKn); stromNach.set(w.currentToDeg);
+    stromNach.root.hidden = !w.currentKn;
+    mehrBtn.textContent = `Böen ±${Math.round(w.gust * 100)} %, ${w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : 'kein Strom'}`;
+    lageFeld.hidden = k === null; losen.hidden = k !== null;
+    lageSeg.set(w.lage);
+    if (inLektion) zeigeMehr(false);
+    // Tiefe und Quelle
+    const d = h.depth?.harbourDepth, tg = b.hull.draft;
+    tiefe.hidden = d === undefined || tg <= d - 0.3;
+    if (d !== undefined) tiefe.textContent = `${h.name}: etwa ${fmt(d)} m Wassertiefe, mit ${fmt(tg)} m Tiefgang wird es ${tg >= d ? 'nichts' : 'knapp'}.`;
+    o.quelle.hidden = !h.attribution && !o.quelleNoetig();
+    fuss.hidden = tiefe.hidden && o.quelle.hidden;
+    losBtn.textContent = laeuft ? 'Neu starten' : 'Leinen los';
+    losBtn.disabled = inLektion && !l;
+  }
+  zeigeMehr(false);
+  zeichne();
+  return {
+    root,
+    get wahl(): Wahl { return { ...w }; },
+    /** Entwurf neu setzen (beim Öffnen im Spiel) */
+    setze: (neu: Wahl, imSpiel: boolean) => { w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); zeichne(); },
+    /** offenes „Böen und Strom“ schließen; true, wenn etwas zu schließen war */
+    schliesseMehr: () => { const offen = !mehr.hidden; zeigeMehr(false); return offen; },
+    fokus: () => losBtn.focus({ preventScroll: true }),
+  };
+}
+
+const DONE_KEY = 'hafen.lektionen.geschafft';
+export function lektionenGeschafft(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]') as string[]); } catch { return new Set(); }
+}
+export function merkeGeschafft(id: string) {
+  const d = lektionenGeschafft().add(id);
+  try { localStorage.setItem(DONE_KEY, JSON.stringify([...d])); } catch { /* privater Modus */ }
+}

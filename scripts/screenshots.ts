@@ -33,7 +33,7 @@ try {
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
     await page.goto(base + s.path, { waitUntil: 'networkidle0' });
     // Startfenster schließen (wie ein Klick auf „Los“)
-    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button')?.click(); });
+    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button, #startleiste .los')?.click(); });
     await sleep(s.wait);
     if (s.zoom) {
       await page.mouse.move(s.zoom.x, s.zoom.y);

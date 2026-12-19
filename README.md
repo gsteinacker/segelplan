@@ -9,7 +9,8 @@ Live: <https://auguste-von-orust.de/segelplan/> – alle Apps auf der Startseite
 
 Dazu gehört **Hafenkino** (`/hafenkino/`): An- und Ablegen und Manövrieren unter Motor mit denselben
 Booten – längsseits an den Kai, in die Box zwischen Dalben, ins Päckchen, an die Mooringboje,
-Ablegen aus einer Lücke, freies Fahren. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
+Ablegen aus einer Lücke, freies Fahren. Vor dem Start stellt man in einer Leiste unter dem Bild Aufgabe, Boot, Hafen,
+Wind, Strom und „unter Segeln“ oder „unter Maschine“ ein; „↺ Neu“ holt sie im Spiel zurück. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
 Pinne oder Rad. Neben den Segelbooten gibt es einen Motorkreuzer (34 ft, Verdränger mit Flybridge), und jedes
 Boot kann ein Bugstrahlruder bekommen (Q/E). Zehn Lektionen führen Schritt für Schritt durch typische Manöver (Radeffekt,
 Aufstoppen, Wenden auf engem Raum, Eindampfen in die Spring, ablandiger Wind, Box bei Seitenwind,

@@ -658,7 +658,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       // Startfenster bzw. Willkommen verweist auf die anderen Apps
       const intro: string[] = await page.evaluate(() => [...document.querySelectorAll('#intro a, .welcome a')].map((a) => (a as HTMLAnchorElement).href));
       for (const h of intro) hrefs.add(h);
-      ok(intro.some((h) => /\/kartentisch\//.test(h)) || path.startsWith('kartentisch'), `${name}: Startfenster verlinkt den Kartentisch`);
+      // das Hafenkino hat kein Startfenster, dort steht die Startleiste und das Menü genügt
+      ok(intro.some((h) => /\/kartentisch\//.test(h)) || !path.startsWith('segelplan'), `${name}: Startfenster verlinkt den Kartentisch`);
     }
     await page.goto(base + 'segelschule/hilfe/', { waitUntil: 'networkidle0' });
     const help: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => (a as HTMLAnchorElement).href).filter((h) => h.startsWith(location.origin)));
@@ -794,7 +795,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
       await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
-      await page.evaluate(() => { (document.querySelector('#intro button') as HTMLButtonElement)?.click(); const H = (window as any).__hafen; H.lesson('verholen'); H.setCam('oben'); H.mooring.crewCommand(0); });
+      await page.evaluate(() => { (document.querySelector('#startleiste .los') as HTMLButtonElement).click(); const H = (window as any).__hafen; H.lesson('verholen'); H.setCam('oben'); H.mooring.crewCommand(0); });
       await sleep(6000);
       const pos = await page.evaluate(() => {
         const H = (window as any).__hafen, m = H.mooring, l = m.lines['vor-bb'];
@@ -831,6 +832,67 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
 
+  /** Hafenkino, Startleiste: Vorgaben, Vorschau, Start, „↺ Neu“, Weiterfahren verwirft, Segeln/Maschine, Windlage, Lektion */
+  async hafenStart() {
+    for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
+      const page = await browser.newPage();
+      const mobile = w < 900;
+      await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+      const stand = () => page.evaluate(() => { const H = (window as any).__hafen, s = H.st; return { offen: document.body.classList.contains('einstellen'), pause: s.paused, task: s.task, hafen: s.harbor, boot: s.boat.id, wind: s.windFromDeg, kn: s.windKn, segel: s.up.main, crew: s.crew, x: H.sim.x, y: H.sim.y }; });
+      const tu = (text: string) => click(page, text, '#startleiste');
+      const waehle = (sel: string, v: string) => page.evaluate((s, x) => { const q = document.querySelector(s) as HTMLSelectElement; q.value = x; q.dispatchEvent(new Event('change', { bubbles: true })); }, sel, v);
+      const hafen = '.sl-boot .select:nth-child(2) select';
+      let s = await stand();
+      ok(s.offen && s.pause && s.task === 'frei' && s.segel && s.crew === 2, `${w}px: Vorgabe frei fahren unter Segeln, Spiel steht (${JSON.stringify(s)})`);
+      ok(await page.evaluate(() => !/Crew außer|Pinne/.test((document.querySelector('#startleiste') as HTMLElement).innerText)), `${w}px: Crew und Steuerung nicht wählbar`);
+      const raus = await page.evaluate(() => [...document.querySelectorAll('#startleiste button, #startleiste select, #startleiste input, #topbar button')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < 0 || q.right > innerWidth || q.bottom > innerHeight || q.top < 0); }).map((e) => e.textContent));
+      ok(!raus.length, `${w}px: Startleiste ganz im Bild (${raus.join(', ')})`);
+      // Vorschau vor dem ersten Start
+      await waehle(hafen, 'marstal');
+      ok((await stand()).hafen === 'marstal', `${w}px: Bild zeigt den gewählten Hafen sofort`);
+      await tu('Maschine');
+      ok(!(await stand()).segel, `${w}px: unter Maschine sind die Segel geborgen`);
+      await tu('Segeln'); await tu('Aufgabe'); await waehle('.sl-aufgabe', 'ablegen');
+      await page.click('.sl-mehrbtn');
+      await tu('Auflandig');
+      ok(await page.evaluate(() => /auflandig/.test(document.querySelector('.sl-wind')!.textContent!) && /nicht vom Kai weg/.test(document.querySelector('.sl-antrieb .sl-hin')!.textContent!)), `${w}px: auflandig – Hinweis, dass Absegeln nicht geht`);
+      ok(!(await stand()).segel, `${w}px: auflandig startet unter Maschine`);
+      await tu('Ablandig');
+      ok((await stand()).segel, `${w}px: ablandig startet unter Segeln`);
+      // Start: Die Leiste fliegt zum Knopf „↺ Neu“ und ist dann weg
+      await tu('Leinen los');
+      await page.waitForFunction(() => !document.body.classList.contains('leiste-fliegt') && getComputedStyle(document.querySelector('#startleiste')!).display === 'none', { timeout: 20000 });
+      s = await stand();
+      ok(!s.offen && !s.pause && s.task === 'ablegen', `${w}px: Spiel läuft`);
+      ok(await page.evaluate(() => { const r = document.querySelector('#neubtn')!.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth && r.height < 44; }), `${w}px: Knopf „↺ Neu“ zu sehen`);
+      ok(await page.evaluate(() => { const q = document.querySelector('#quelle') as HTMLElement; return !q.hidden && /OpenStreetMap/.test(q.innerText) && /nicht zur Navigation/.test(q.innerText); }), `${w}px: Quelle des Hafenplans im Bild`);
+      ok(await page.evaluate(() => { const a = document.querySelector('#aufgabe')!.getBoundingClientRect(), b = document.querySelector('#windgauge')!.getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top; }), `${w}px: Aufgabenkarte lässt die Windanzeige frei`);
+      // Wieder öffnen: Änderungen gelten erst mit „Neu starten“
+      await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
+      ok((await stand()).pause, `${w}px: „↺ Neu“ hält das Spiel an`);
+      await waehle(hafen, 'faaborg');
+      ok((await stand()).hafen === 'marstal', `${w}px: im Spiel ändert der Entwurf nichts`);
+      await page.evaluate(() => (document.querySelector('#weiterbtn') as HTMLElement).click());
+      s = await stand();
+      ok(!s.pause && s.hafen === 'marstal' && s.task === 'ablegen', `${w}px: Weiterfahren verwirft den Entwurf`);
+      await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
+      ok(await page.evaluate((q) => (document.querySelector(q) as HTMLSelectElement).value === 'marstal', hafen), `${w}px: Leiste zeigt wieder, was gefahren wird`);
+      await tu('Lektion');
+      ok(await page.evaluate(() => (document.querySelector('#startleiste .los') as HTMLButtonElement).disabled), `${w}px: ohne gewählte Lektion kein Start`);
+      await waehle('.sl-lektion', 'mittelklampe');
+      await tu('Neu starten');
+      s = await stand();
+      ok(s.hafen === 'uebung' && s.crew === 1 && !s.pause && await page.evaluate(() => /Mittelleine/.test((document.querySelector('#lesson') as HTMLElement).innerText)), `${w}px: Lektion läuft im Übungshafen mit ihrer Crew`);
+      await page.keyboard.press('r');
+      ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
+
   /** Hafenkino, Steuerstand: Gashebel senkrecht, Rad und Pinne ziehen, Segel wählen, Schot mit Knopf und im Bild */
   async hafenSteuerstand() {
     for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
@@ -841,7 +903,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
       await page.goto(`${base}hafenkino/?boot=auguste`, { waitUntil: 'networkidle0' });
-      await page.evaluate(() => { (document.querySelector('#intro button') as HTMLButtonElement)?.click(); });
+      // Wind ist beim Öffnen ausgelost – hier fest aus West, damit die Segel immer gleich stehen
+      await page.evaluate(() => { (document.querySelector('#startleiste .los') as HTMLButtonElement).click(); const H = (window as any).__hafen; H.st.windFromDeg = 270; H.restart(); });
       await sleep(1500);
       const raus = () => page.evaluate(() => [...document.querySelectorAll('#helm > .panel')].flatMap((p) => { const a = p.getBoundingClientRect(); return [...p.querySelectorAll('button, .gas, .rud, .segelbild')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < a.left || q.right > a.right || q.top < a.top || q.bottom > a.bottom || a.left < 0 || a.right > innerWidth || a.bottom > innerHeight); }).map((e) => e.className + e.textContent); }));
       ok(!(await raus()).length, `${w}px: alles im Rahmen (${(await raus()).join(', ')})`);
@@ -860,9 +923,11 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await rad() < -0.1, `${w}px: Rad nach rechts dreht den Bug nach Stb`);
       await page.click('#helm .mid');
       ok(Math.abs((await stand()).ruder) < 1e-6, `${w}px: mittschiffs`);
-      await page.evaluate(() => { const s = [...document.querySelectorAll('select')].find((q) => [...q.options].some((o) => o.value === 'pinne'))!; s.value = 'pinne'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+// Rad oder Pinne kommt vom Boot
+      await page.evaluate(() => (window as any).__hafen.setBoat('contessa32')); await sleep(600);
       ok(await page.evaluate(() => !!document.querySelector('.rud-pinne') && !document.querySelector('.rud-rad')), `${w}px: Pinne statt Rad`);
       ok(await rad() > 0.1, `${w}px: Pinne nach rechts dreht den Bug nach Bb`);
+      await page.evaluate(() => (window as any).__hafen.setBoat('auguste')); await sleep(1000);
       // Schot: wählen, fieren (gedrückt halten), zurück an die Crew
       const knopf = async (text: string) => { const q = await page.evaluate((t) => { const b = [...document.querySelectorAll('#helm button')].find((e) => e.textContent === t)!.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, text); return q as [number, number]; };
       await page.click('.sailrow:last-child');
