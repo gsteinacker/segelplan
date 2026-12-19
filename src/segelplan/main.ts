@@ -1225,10 +1225,6 @@ function setCinema(on: boolean) {
 const cinemaBtn = el('button', { type: 'button', class: 'tb-toggle cinema-btn', title: 'Kino-Modus (K) – Panels ausblenden, Kamera kreist' }, '🎬', el('span', { class: 'cinema-lbl' }, ' Kino'));
 cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
-// Wechsel in die Manövriersimulation mit demselben Boot
-const hafenLink = el('a', { class: 'tb-toggle applink', href: LINKS.hafen, title: 'An- und Ablegen mit diesem Boot' }, '⚓', el('span', { class: 'cinema-lbl' }, ' Hafenkino'));
-hafenLink.addEventListener('click', () => { hafenLink.setAttribute('href', `${LINKS.hafen}?boot=${state.boat.id}`); });
-topbar.append(hafenLink);
 topbar.prepend(siteNav('segelplan', () => state.boat.id));
 topbar.append(el('a', { class: 'tb-toggle applink', href: `${LINKS.hilfe}#segelplan`, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
 window.addEventListener('keydown', (e) => {

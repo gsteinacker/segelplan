@@ -789,11 +789,9 @@ soundBtn.addEventListener('click', () => setSound(!sound.enabled));
 // Browser erlauben Ton erst nach einer Bedienung
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.start(), { capture: true });
 function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '▶' : '⏸', el('span', { class: 'tb-lbl' }, p ? ' Weiter' : ' Pause')); }
-const toSegelplan = el('a', { class: 'ghost applink', href: './' }, '⛵', el('span', { class: 'tb-lbl' }, ' Segelplan'));
-toSegelplan.addEventListener('click', () => { toSegelplan.setAttribute('href', `./?boot=${st.boat.id}`); });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, el('div', { class: 'grow' }), soundBtn, helpBtn, pauseBtn, toSegelplan,
+  camSeg.root, el('div', { class: 'grow' }), soundBtn, helpBtn, pauseBtn,
 );
 topbar.prepend(siteNav('hafen', () => st.boat.id));
 
