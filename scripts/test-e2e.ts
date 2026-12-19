@@ -831,6 +831,69 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
 
+  /** Hafenkino, Steuerstand: Gashebel senkrecht, Rad und Pinne ziehen, Segel wählen, Schot mit Knopf und im Bild */
+  async hafenSteuerstand() {
+    for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
+      const page = await browser.newPage();
+      const mobile = w < 900;
+      await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+      await page.goto(`${base}hafenkino/?boot=auguste`, { waitUntil: 'networkidle0' });
+      await page.evaluate(() => { (document.querySelector('#intro button') as HTMLButtonElement)?.click(); });
+      await sleep(1500);
+      const raus = () => page.evaluate(() => [...document.querySelectorAll('#helm > .panel')].flatMap((p) => { const a = p.getBoundingClientRect(); return [...p.querySelectorAll('button, .gas, .rud, .segelbild')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < a.left || q.right > a.right || q.top < a.top || q.bottom > a.bottom || a.left < 0 || a.right > innerWidth || a.bottom > innerHeight); }).map((e) => e.className + e.textContent); }));
+      ok(!(await raus()).length, `${w}px: alles im Rahmen (${(await raus()).join(', ')})`);
+      const box = (sel: string) => page.evaluate((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
+      const stand = () => page.evaluate(() => { const H = (window as any).__hafen; return { gas: H.input.throttle, ruder: H.input.rudder, sheet: { ...H.st.sheet }, up: { ...H.st.up } }; });
+      const ziehe = async (x0: number, y0: number, x1: number, y1: number) => { await page.mouse.move(x0, y0); await page.mouse.down(); await page.mouse.move(x1, y1, { steps: 4 }); await page.mouse.up(); };
+      const g = await box('.gas'), gx = g.x + g.w / 2, gm = g.y + g.h / 2;
+      await ziehe(gx, gm, gx, g.y + g.h * 0.2);
+      ok((await stand()).gas > 0.4, `${w}px: Gashebel nach oben = voraus`);
+      await ziehe(gx, g.y + g.h * 0.2, gx, g.y + g.h * 0.8);
+      ok((await stand()).gas < -0.4, `${w}px: Gashebel nach unten = zurück`);
+      await page.click('#helm .neutral');
+      ok((await stand()).gas === 0, `${w}px: N stellt auf Neutral`);
+      // Rad nach Stb → Bug nach Stb (Ruderlage negativ), Pinne nach Stb → Bug nach Bb
+      const rad = async () => { const r = await box('.rud'); await ziehe(r.x + r.w / 2, r.y + r.h / 2, r.x + r.w / 2 + r.w * 0.3, r.y + r.h / 2); return (await stand()).ruder; };
+      ok(await rad() < -0.1, `${w}px: Rad nach rechts dreht den Bug nach Stb`);
+      await page.click('#helm .mid');
+      ok(Math.abs((await stand()).ruder) < 1e-6, `${w}px: mittschiffs`);
+      await page.evaluate(() => { const s = [...document.querySelectorAll('select')].find((q) => [...q.options].some((o) => o.value === 'pinne'))!; s.value = 'pinne'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+      ok(await page.evaluate(() => !!document.querySelector('.rud-pinne') && !document.querySelector('.rud-rad')), `${w}px: Pinne statt Rad`);
+      ok(await rad() > 0.1, `${w}px: Pinne nach rechts dreht den Bug nach Bb`);
+      // Schot: wählen, fieren (gedrückt halten), zurück an die Crew
+      const knopf = async (text: string) => { const q = await page.evaluate((t) => { const b = [...document.querySelectorAll('#helm button')].find((e) => e.textContent === t)!.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, text); return q as [number, number]; };
+      await page.click('.sailrow:last-child');
+      await page.mouse.move(...await knopf('fieren')); await page.mouse.down(); await sleep(500); await page.mouse.up();
+      let s = await stand();
+      ok(s.sheet.head !== null && s.sheet.main === null, `${w}px: fieren wirkt auf die gewählte Fock`);
+      const vor = s.sheet.head; await sleep(300);
+      ok((await stand()).sheet.head === vor, `${w}px: nach dem Loslassen bleibt die Schot stehen`);
+      await page.mouse.click(...await knopf('auto'));
+      ok((await stand()).sheet.head === null, `${w}px: auto gibt die Schot zurück`);
+      await page.mouse.click(...await knopf('bergen'));
+      ok(!(await stand()).up.head, `${w}px: bergen rollt die Fock ein`);
+      // Bild von oben: Großbaum ziehen (Maus), mit dem Finger nur wählen
+      const enden = () => page.evaluate(() => { const svg = document.querySelector('.segelbild') as SVGSVGElement, p = svg.querySelector('.sb-segel.on') as SVGPathElement; const e = p.getPointAtLength(p.getTotalLength()), m = svg.getScreenCTM()!; const q = new DOMPoint(e.x, e.y).matrixTransform(m); return [q.x, q.y] as [number, number]; });
+      await page.click('.sailrow:first-child'); await sleep(200);
+      const e = await enden();
+      if (mobile) { await page.touchscreen.tap(...e); ok((await stand()).sheet.main === null, `${w}px: Antippen im Bild verstellt nichts`); }
+      else {
+        await ziehe(e[0], e[1], e[0] + 12, e[1] - 22);
+        s = await stand();
+        ok(s.sheet.main !== null && s.sheet.main > 45, `${w}px: Groß im Bild gefiert (${s.sheet.main?.toFixed(0)}°)`);
+      }
+      // Motorboot: kein Segelrahmen
+      await page.evaluate(() => (window as any).__hafen.setBoat('motorkreuzer34')); await sleep(600);
+      ok(await page.evaluate(() => (document.querySelector('.hs-sail') as HTMLElement).hidden), `${w}px: Motorboot ohne Segelrahmen`);
+      ok(!(await raus()).length, `${w}px: Motorboot im Rahmen`);
+      ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
+
   /** Segelplan, Reiter „Aufgaben“: Lage laden, Ziele live, Abgabe mit Bewertung, „Perfekter Trimm“ zählt wie alle Hinweise */
   async segelplanAufgaben() {
     const page = await browser.newPage();

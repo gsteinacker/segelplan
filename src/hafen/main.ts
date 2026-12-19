@@ -15,6 +15,7 @@ import { LINE_DEFS, linesDone, Mooring } from './crew';
 import { MooringView } from '../view/mooringView';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
+import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { PLANS } from './plans';
 import { buildPlanHarbor } from './planHarbor';
@@ -1042,7 +1043,7 @@ function updateMobTag() {
   if (behind) { sx = r.width - sx; sy = r.height * 2; }
   // freier Bereich: unter Kopfleiste und Anzeigen, über dem Steuer
   const compact = document.body.classList.contains('compact');
-  const top = 120, bottom = r.height - helmEl.offsetHeight - (compact ? 70 : 100), left = 70, right = r.width - 70;
+  const top = 120, bottom = r.height - (compact ? helmEl.offsetHeight + 70 : 130), left = 70, right = r.width - 70;
   const inside = !behind && sx > left && sx < right && sy > top && sy < bottom;
   const arrow = mobTag.firstChild as HTMLElement;
   if (inside) {
@@ -1546,11 +1547,11 @@ function renderBoatInfo() {
   );
 }
 
-// Steuerstand unten: Gashebel und Ruder
+// Steuerstand unten: links die Segel, rechts Motor und Ruder – die Bildmitte bleibt frei
 const helmEl = document.getElementById('helm')!;
 const helm = {
-  throttle: slider({ label: 'Gashebel', min: -1, max: 1, step: 0.05, value: 0, fmt: gearText, onInput: (v) => { takeOver(); input.throttle = Math.abs(v) < 0.04 ? 0 : v; } }),
-  rudder: null as unknown as ReturnType<typeof slider>,
+  throttle: gashebel({ text: gearText, onInput: (v) => { takeOver(); input.throttle = v; } }),
+  rudder: null as unknown as Regler,
 };
 // Regler = Stellung von Rad bzw. Pinne, rechts = nach Steuerbord. Ruderlage intern positiv = Bug nach Backbord:
 // Rad nach Stb → Bug nach Stb (Ruderlage negativ), Pinne nach Stb → Bug nach Bb (Ruderlage positiv).
@@ -1558,15 +1559,14 @@ const steerSign = () => (st.steering === 'pinne' ? 1 : -1);
 function setRudderFromSlider(v: number) { takeOver(); input.rudder = steerSign() * rad(v); }
 function rudderSliderValue() { return steerSign() * deg(input.rudder); }
 function steerText(v: number) {
-  const short = document.body.classList.contains('compact');
-  if (Math.abs(v) < 0.5) return short ? 'mittschiffs' : st.steering === 'pinne' ? 'Pinne mittschiffs' : 'Rad mittschiffs';
-  const side = v > 0 ? 'Stb' : 'Bb';
-  if (short) return st.steering === 'pinne' ? `${Math.round(Math.abs(v))}° ${side} → Bug ${v > 0 ? 'Bb' : 'Stb'}` : `${side} → Bug ${side}`;
-  return st.steering === 'pinne' ? `Pinne ${Math.round(Math.abs(v))}° ${side} → Bug ${v > 0 ? 'Bb' : 'Stb'}` : `Rad nach ${side} → Bug ${side}`;
+  const name = st.steering === 'pinne' ? 'Pinne' : 'Rad';
+  if (Math.abs(v) < 0.5) return `${name} mittschiffs`;
+  const side = v > 0 ? 'Stb' : 'Bb', other = v > 0 ? 'Bb' : 'Stb';
+  return st.steering === 'pinne' ? `Pinne ${Math.round(Math.abs(v))}° ${side} → Bug ${other}` : `Rad nach ${side} → Bug ${side}`;
 }
 // Bugstrahlruder: gedrückt halten
-const bowBtn = (dir: 1 | -1, label: string, title: string) => {
-  const b = el('button', { type: 'button', class: 'ghost bowbtn', title }, label);
+const bowBtn = (dir: 1 | -1, title: string) => {
+  const b = el('button', { type: 'button', class: 'ghost bowbtn', title, 'aria-label': title }, bugZeichen(dir === 1 ? 'bb' : 'stb'));
   const on = (e: PointerEvent) => { e.preventDefault(); takeOver(); input.bow = dir; b.classList.add('on'); b.setPointerCapture(e.pointerId); };
   const off = () => { if (input.bow === dir) input.bow = 0; b.classList.remove('on'); };
   b.addEventListener('pointerdown', on);
@@ -1575,20 +1575,21 @@ const bowBtn = (dir: 1 | -1, label: string, title: string) => {
   b.addEventListener('lostpointercapture', off);
   return b;
 };
-const bowBox = el('div', { class: 'bowbox', title: 'Bugstrahlruder (gedrückt halten)' },
-  el('span', { class: 'bowlbl' }, 'Bugstrahl'),
-  el('div', { class: 'bowbtns' }, bowBtn(1, '◀ Bb', 'Bug nach Backbord (Taste Q)'), bowBtn(-1, 'Stb ▶', 'Bug nach Steuerbord (Taste E)')));
-const rudderCol = el('div', { class: 'helm-col' });
-function buildRudderControl() {
-  helm.rudder = slider({ label: st.steering === 'pinne' ? 'Pinne' : 'Rad', min: -35, max: 35, step: 1, value: rudderSliderValue(), fmt: steerText, onInput: (v) => setRudderFromSlider(v) });
-  rudderCol.replaceChildren(helm.rudder.root, midBtn, ...(st.boat.hull.bowThruster ? [bowBox] : []));
-}
-const neutralBtn = el('button', { type: 'button', class: 'ghost zero', title: 'Gashebel auf Neutral' }, ...longShort('Neutral', 'N'));
+const bowBox = el('div', { class: 'bowbox' },
+  bowBtn(1, 'Bugstrahlruder: Bug nach Backbord (Taste Q, gedrückt halten)'), bowBtn(-1, 'Bugstrahlruder: Bug nach Steuerbord (Taste E, gedrückt halten)'));
+const neutralBtn = el('button', { type: 'button', class: 'ghost zero neutral', title: 'Gashebel auf Neutral (N)', 'aria-label': 'Gashebel auf Neutral' }, 'N');
 neutralBtn.addEventListener('click', () => { takeOver(); input.throttle = 0; helm.throttle.set(0); });
-const midBtn = el('button', { type: 'button', class: 'ghost zero', title: 'Ruder mittschiffs' }, ...longShort('Mittschiffs', 'M'));
+const midBtn = el('button', { type: 'button', class: 'ghost zero mid', title: 'Ruder mittschiffs (M)', 'aria-label': 'Ruder mittschiffs' }, ...longShort('Mittschiffs', 'M'));
 midBtn.addEventListener('click', () => { takeOver(); input.rudder = 0; helm.rudder.set(0); });
+const motorBox = el('section', { class: 'panel hs-motor', 'aria-label': 'Motor und Ruder' });
+/** Rad oder Pinne, Bugstrahlruder nur wo eins an Bord ist – nach Bootswechsel und Wahl der Steuerung */
+function buildRudderControl() {
+  helm.rudder = ruder(st.steering, { text: steerText, max: 35, onInput: setRudderFromSlider });
+  helm.rudder.set(rudderSliderValue());
+  bowBox.hidden = !st.boat.hull.bowThruster;
+  motorBox.replaceChildren(helm.rudder.root, midBtn, neutralBtn, helm.throttle.root, bowBox);
+}
 buildRudderControl();
-helmEl.append(el('div', { class: 'helm-col' }, helm.throttle.root, neutralBtn), rudderCol);
 
 // Schoten (nur unter Segeln): dichtholen/fieren gedrückt halten, „auto“ gibt sie an die Crew zurück
 const SHEET_RATE = 14; // °/s
@@ -1596,9 +1597,9 @@ let backHeld = false, backBtnHeld = false, jibLatched = false, cDown = 0;
 function trimSheet(g: SheetGroup, d: number) {
   takeOver();
   const cur = st.sheet[g] ?? lastForces?.sail?.[g]?.sheet ?? 25;
-  const v = Math.max(g === 'head' ? 4 : 0, Math.min(g === 'head' ? 90 : 88, Math.max(0, cur) + d));
-  st.sheet[g] = v;
+  setSheet(g, Math.max(0, cur) + d);
 }
+function setSheet(g: SheetGroup, v: number) { st.sheet[g] = Math.max(g === 'head' ? 4 : 0, Math.min(g === 'head' ? 90 : 88, v)); }
 const sheetBtn = (label: string, title: string, on: () => void, off: () => void) => {
   const b = el('button', { type: 'button', class: 'ghost sheetbtn', title }, label);
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); takeOver(); on(); b.classList.add('on'); b.setPointerCapture(e.pointerId); });
@@ -1607,19 +1608,15 @@ const sheetBtn = (label: string, title: string, on: () => void, off: () => void)
   return b;
 };
 const sheetHold: Record<SheetGroup, number> = { head: 0, main: 0, mizzen: 0 };
-function sheetRow(g: SheetGroup, name: string, keysTxt: string) {
-  const val = el('span', { class: 'sheetval' }, 'auto');
-  const auto = el('button', { type: 'button', class: 'chip' }, 'auto');
-  auto.title = 'Die Crew trimmt die Schot nach dem Wind';
-  auto.addEventListener('click', () => { st.sheet[g] = null; });
-  const up = el('button', { type: 'button', class: 'chip upchip' }, 'gesetzt');
-  up.title = `${name} setzen bzw. bergen (Taste ${g === 'main' ? 'H' : 'J'})`;
-  up.addEventListener('click', () => toggleSail(g));
-  const row = el('div', { class: 'sheetrow' }, el('span', { class: 'sheetname' }, name), up,
-    sheetBtn('dicht', `${name} dichtholen (${keysTxt.split('/')[0]})`, () => { sheetHold[g] = -1; }, () => { sheetHold[g] = 0; }),
-    sheetBtn('fieren', `${name} fieren (${keysTxt.split('/')[1]})`, () => { sheetHold[g] = 1; }, () => { sheetHold[g] = 0; }),
-    auto, val);
-  return { row, val, auto, up };
+/** Segel, auf das „dicht“, „fieren“, „auto“ und „bergen“ wirken */
+let sailSel: SheetGroup = 'main';
+const releaseSheets = () => { sheetHold.head = sheetHold.main = sheetHold.mizzen = 0; };
+function selectSail(g: SheetGroup) { if (g !== sailSel) { releaseSheets(); sailSel = g; renderSheets(); } }
+function sailRow(g: SheetGroup, name: string) {
+  const val = el('span', { class: 'sheetval' }, '–');
+  const row = el('button', { type: 'button', class: 'ghost sailrow', 'aria-pressed': 'false' }, el('b', {}, name), val);
+  row.addEventListener('click', () => selectSail(g));
+  return { row, val, name };
 }
 // Halse: Der Wind geht übers Heck, Groß und Baum schlagen auf die andere Seite. Mit weit offener Schot
 // (Patenthalse) fliegt der Baum über das ganze Boot – Ruck, Krängung, das Boot schießt in den Wind.
@@ -1685,53 +1682,72 @@ function toggleSail(g: SheetGroup) {
   applySails();
   showToast(`${g === 'main' ? 'Groß' : g === 'mizzen' ? 'Besan' : 'Vorsegel'} ${st.up[g] ? 'gesetzt' : 'geborgen'}`, 'info');
 }
-const sheetMain = sheetRow('main', 'Groß', 'G/B');
-const sheetHead = sheetRow('head', 'Fock', 'F/V');
+const sailRows = { main: sailRow('main', 'Groß'), mizzen: sailRow('mizzen', 'Besan'), head: sailRow('head', 'Fock') };
+const SAIL_KEYS: Record<SheetGroup, [string, string, string]> = { main: ['G', 'B', 'H'], mizzen: ['U', 'I', 'O'], head: ['F', 'V', 'J'] };
+const tightBtn = sheetBtn('dicht', '', () => { sheetHold[sailSel] = -1; }, releaseSheets);
+const easeBtn = sheetBtn('fieren', '', () => { sheetHold[sailSel] = 1; }, releaseSheets);
+const autoBtn = el('button', { type: 'button', class: 'ghost', title: 'Die Crew trimmt die Schot nach dem Wind' }, 'auto');
+autoBtn.addEventListener('click', () => { takeOver(); st.sheet[sailSel] = null; });
+const hoistBtn = el('button', { type: 'button', class: 'ghost hoist' }, 'bergen');
+hoistBtn.addEventListener('click', () => toggleSail(sailSel));
+const sailPic = segelbild({ waehle: selectSail, schot: (g, v) => { takeOver(); setSheet(g, v); } });
 let backDown = 0;
-const backBtn = sheetBtn('halten', 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum. Gedrückt halten, oder kurz antippen, um sie back zu belegen (Taste C)',
+const backBtn = sheetBtn('back', 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum. Gedrückt halten, oder kurz antippen, um sie back zu belegen (Taste C)',
   () => { backBtnHeld = true; backDown = performance.now(); },
   () => { backBtnHeld = false; if (performance.now() - backDown < 300) setJibLatch(!jibLatched); });
-/** Fock back belegt (Beiliegen): bleibt, bis man „halten“ oder C noch einmal antippt */
+/** Fock back belegt (Beiliegen): bleibt, bis man „back“ oder C noch einmal antippt */
 function setJibLatch(on: boolean) {
   if (on === jibLatched) return;
   jibLatched = on;
   backBtn.classList.toggle('latched', on);
   showToast(on ? 'Fock back belegt – sie bleibt auf ihrer Seite (noch einmal antippen zum Freigeben)' : 'Fock wieder frei', 'info');
 }
-sheetHead.row.insertBefore(backBtn, sheetHead.auto);
-const sheetMiz = sheetRow('mizzen', 'Besan', 'U/I');
-const sheetCol = el('div', { class: 'helm-col sheetcol' }, sheetMain.row, sheetMiz.row, sheetHead.row);
-helmEl.append(sheetCol);
-function sheetText(g: SheetGroup): string {
+const sailBox = el('section', { class: 'panel hs-sail', 'aria-label': 'Segel' });
+sailBox.append(sailPic.root,
+  el('div', { class: 'sailrows' }, sailRows.main.row, sailRows.mizzen.row, sailRows.head.row),
+  el('div', { class: 'winsch' }, tightBtn, easeBtn),
+  el('div', { class: 'sailacts' }, autoBtn, backBtn, hoistBtn));
+helmEl.append(sailBox, motorBox);
+
+/** Wie das Segel steht. Vor dem Wind reißt die Strömung immer ab – „zu dicht“ nur, solange sich die Schot noch fieren lässt */
+function sailState(g: SheetGroup): Segelzustand {
   const f = lastForces?.sail?.[g];
-  if (!f) return '–';
-  const manual = st.sheet[g] !== null || (g === 'head' && backHeld);
-  // Vor dem Wind reißt die Strömung immer ab – „zu dicht“ nur, solange sich die Schot noch fieren lässt
-  const state = f.sheet < 0 ? 'back' : f.luff > 0.35 ? 'killt' : f.sep > 0.3 && f.sheet < 75 ? 'zu dicht' : 'steht';
-  // Auf dem Smartphone zeigt der hervorgehobene „auto“-Knopf, wer trimmt
-  const short = document.body.classList.contains('compact');
-  const by = manual || short ? '' : ' (auto)';
-  return `${f.sheet < 0 ? '' : Math.round(f.sheet) + (short ? '° ' : '° · ')}${state}${by}`;
+  if (!st.up[g]) return 'unten';
+  return !f ? 'steht' : f.sheet < 0 ? 'back' : f.luff > 0.35 ? 'killt' : f.sep > 0.3 && f.sheet < 75 ? 'dicht' : 'steht';
 }
+const STATE_TEXT: Record<Segelzustand, string> = { steht: 'steht', dicht: 'zu dicht', killt: 'killt', back: 'back', unten: 'geborgen' };
+const setTitle = (e: HTMLElement, t: string) => { if (e.title !== t) { e.title = t; e.setAttribute('aria-label', t); } };
 function renderSheets() {
   const on = !st.boat.motor;
-  sheetCol.hidden = !on;
-  helmEl.classList.toggle('with-sheets', on);
+  sailBox.hidden = !on;
+  helmEl.classList.toggle('motor', !on);
   if (!on) return;
-  sheetMiz.row.hidden = !hasMizzen();
-  for (const [g, r] of [['main', sheetMain], ['mizzen', sheetMiz], ['head', sheetHead]] as const) {
-    const isUp = st.up[g];
-    // Nur bei Änderung schreiben: Ersetzt man den Text eines Knopfs zwischen Drücken und Loslassen,
-    // verwirft Safari den Klick (die Leiste wird jedes Bild aufgefrischt)
-    const upTxt = isUp ? 'gesetzt' : 'geborgen';
-    if (r.up.textContent !== upTxt) r.up.textContent = upTxt;
-    r.up.classList.toggle('on', isUp);
-    r.row.classList.toggle('down', !isUp);
-    const valTxt = isUp ? sheetText(g) : '–';
-    if (r.val.textContent !== valTxt) r.val.textContent = valTxt;
-    const manual = st.sheet[g] !== null;
-    r.auto.classList.toggle('on', !manual);
+  if (sailSel === 'mizzen' && !hasMizzen()) sailSel = 'main';
+  const short = document.body.classList.contains('compact');
+  const lagen = {} as Record<SheetGroup, SegelLage>;
+  for (const g of ['main', 'mizzen', 'head'] as const) {
+    const { row, val, name } = sailRows[g], da = g !== 'mizzen' || hasMizzen();
+    const zustand = sailState(g), winkel = lastForces?.sail?.[g]?.sheet ?? st.sheet[g] ?? 25;
+    lagen[g] = { da, winkel, zustand };
+    row.hidden = !da;
+    const grad = `${Math.round(winkel)}°`;
+    // Auf dem Smartphone ist nur Platz für die Gradzahl, den Zustand zeigen dort Farbe und Bild
+    setText(val, zustand === 'unten' ? (short ? '–' : 'geborgen') : zustand === 'back' ? 'back' : short ? grad : `${grad} ${STATE_TEXT[zustand]}`);
+    const cls = `sheetval z-${zustand}`;
+    if (val.className !== cls) val.className = cls;
+    setTitle(row, `${name}: ${zustand === 'unten' ? 'geborgen' : `${zustand === 'back' ? '' : `${grad}, `}${STATE_TEXT[zustand]}, ${st.sheet[g] === null ? 'die Crew trimmt' : 'Schot von Hand'}`}`);
+    row.classList.toggle('on', g === sailSel);
+    row.setAttribute('aria-pressed', String(g === sailSel));
   }
+  sailPic.update(apparentWindAngle(environment(simTime)), lagen, sailSel);
+  const isUp = st.up[sailSel], name = sailRows[sailSel].name, [kd, kf, kh] = SAIL_KEYS[sailSel];
+  for (const b of [tightBtn, easeBtn, autoBtn, backBtn]) b.disabled = !isUp;
+  setTitle(tightBtn, `${name} dichtholen (${kd}, gedrückt halten)`);
+  setTitle(easeBtn, `${name} fieren (${kf}, gedrückt halten)`);
+  autoBtn.classList.toggle('on', isUp && st.sheet[sailSel] === null);
+  backBtn.hidden = sailSel !== 'head';
+  setText(hoistBtn, isUp ? 'bergen' : 'setzen');
+  setTitle(hoistBtn, `${name} ${isUp ? 'bergen' : 'setzen'} (${kh})`);
 }
 
 /** Beschriftung in zwei Längen: die kurze für das kompakte Layout (CSS blendet um) */
@@ -2114,11 +2130,19 @@ function applyHafenLayout() {
   document.body.classList.toggle('side-sheet', c && w > h * 1.25);
   helm.rudder.set(rudderSliderValue()); helm.throttle.set(input.throttle);
   if (!c) setHafenSheet(null);
+  focusView();
 }
 window.addEventListener('resize', applyHafenLayout);
 applyHafenLayout();
 // Höhe des Steuers als CSS-Variable: Instrumente und Sheets liegen darüber
-new ResizeObserver(() => document.body.style.setProperty('--helm-h', `${helmEl.offsetHeight}px`)).observe(helmEl);
+new ResizeObserver(() => { document.body.style.setProperty('--helm-h', `${helmEl.offsetHeight}px`); focusView(); }).observe(helmEl);
+/** Hochkant reicht der Steuerstand über die ganze Breite: Das Bild rückt in den freien Teil darüber, sonst liegt das Boot dahinter */
+function focusView() {
+  const b = document.body.classList;
+  if (!b.contains('compact') || b.contains('side-sheet')) { stage.setFocus(null); return; }
+  const vr = stage.renderer.domElement.getBoundingClientRect(), top = hud.getBoundingClientRect().bottom, bottom = helmEl.getBoundingClientRect().top;
+  stage.setFocus({ x: 0, y: top - vr.top, w: vr.width, h: Math.max(100, bottom - top) });
+}
 
 // Start
 rebuildHarbor();

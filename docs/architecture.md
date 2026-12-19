@@ -37,7 +37,7 @@ src/
   view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen
   ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Aufgaben, Seitennavigation
   segelplan/ Seite Segelplan
-  hafen/     Seite Hafenkino: Hafenlogik, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
+  hafen/     Seite Hafenkino: Hafenlogik, Steuerstand, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
   karte/     Seite Kartentisch: Reviere, SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Szenario, Rundumblick,
              Gezeitenbücher, Verkehrstrennungsgebiete, Karten (charts/*.json)
 scripts/

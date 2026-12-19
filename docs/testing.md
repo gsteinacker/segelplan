@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenLeinen` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenLeinen`, `hafenSteuerstand` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -68,6 +68,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `buecher` | mehrere Bücher gleichzeitig, nach vorn holen, einzeln und alle schließen |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
 | `hafenLeinen` | Hafenkino auf Desktop und Smartphone, im 3D-Bild: Klampe antippen öffnet die Leinen daran, Poller antippen lässt die Crew die Vorleine dorthin umlegen; eine Frage in einer Lektion: falsche Antwort mit Begründung, richtige schaltet weiter |
+| `hafenSteuerstand` | Hafenkino auf Desktop, Smartphone hoch und quer: Gashebel (oben voraus), Rad und Pinne mit richtigem Drehsinn, Segel wählen, fieren/auto/bergen, Schot im Bild ziehen (nur Maus), Motorboot ohne Segelrahmen, nichts ragt aus den Rahmen |
 | `segelplanAufgaben` | Segelplan, Reiter „Aufgaben“: Lage lädt (auch während die Optimierung vom Seitenstart noch läuft), Zielleiste und Segelnamen wie am Boot, Ziele live, Abgabe ohne Trimmen ohne Sterne, „Perfekter Trimm“ höchstens ein Stern, Fortschritt gespeichert, nach verändertem Kurs keine Abgabe; Kreuzen: Kurs ändern erlaubt, Trimm folgt automatisch, VMG steigt; Pinne in der Ruderanzeige; Smartphone: 🎯 in der Leiste, Zielleiste unter den Messwerten |
 
 Optionen: `npm run test:e2e -- --only=demo,maus` (nur diese), `-- --update` (Referenzen neu schreiben).
@@ -97,4 +98,4 @@ Hinweise zu den Läufen:
 ## Nicht automatisiert
 
 - Aussehen (Layout, Farben, Überdeckungen): Bildschirmfotos mit `scripts/shot.mjs` und von Hand ansehen.
-- Der Segelplan (`segelplan/`) hat außer der Physik und der Verlinkung keine Browser-Tests; das Hafenkino nur `hafenLeinen` (die Lektionen fährt `test-hafen.ts` in Node).
+- Der Segelplan (`segelplan/`) hat außer der Physik und der Verlinkung keine Browser-Tests; das Hafenkino nur `hafenLeinen` und `hafenSteuerstand` (die Lektionen fährt `test-hafen.ts` in Node).

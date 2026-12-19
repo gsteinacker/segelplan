@@ -1,34 +1,76 @@
 /* Hafen: eigene Anordnung auf Basis von style.css */
-.hafen #left, .hafen #right { top: 64px; bottom: 150px; }
-.hafen #hud { bottom: 150px; }
+/* Steuerstand in den unteren Ecken, Instrumente dazwischen */
+.hafen { --stand: 250px; }
+.hafen #left, .hafen #right { top: 64px; bottom: calc(var(--stand) + 24px); }
+.hafen:has(#helm.motor) #left { bottom: 12px; }
+.hafen #hud { bottom: 12px; }
 .hafen .viewbar { margin-left: 8px; }
 .hafen a.applink { font: inherit; color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
 .hafen a.applink:hover { border-color: var(--acc); }
 
-#helm { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 126px; z-index: 2;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 12px 24px; }
-.helm-col { display: flex; align-items: center; gap: 14px; }
-.helm-col .slider { flex: 1; margin: 0; }
-.helm-col .slider .row { font-size: 13px; }
-.helm-col .slider .val { font-size: 15px; color: var(--gold); }
-.helm-col input[type=range] { height: 8px; }
-.helm-col input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; }
-.helm-col input[type=range]::-moz-range-thumb { width: 26px; height: 26px; }
-.helm-col button { flex: none; }
-#helm.with-sheets { grid-template-columns: 1fr 1fr auto; }
-.sheetcol { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
-.sheetrow { display: flex; align-items: center; gap: 5px; font-size: 12px; }
-.sheetname { width: 38px; color: var(--muted); text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
-.sheetbtn { padding: 4px 8px; font-size: 12px; }
-.sheetbtn.on { border-color: var(--acc); color: var(--text); }
-.sheetrow.down .sheetbtn, .sheetrow.down .chip:not(.upchip) { opacity: .35; pointer-events: none; }
-.upchip { min-width: 64px; }
-.sheetval { min-width: 112px; color: var(--gold); font-variant-numeric: tabular-nums; }
-.bowbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.bowlbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.bowbtns { display: flex; gap: 4px; }
-.bowbtn { touch-action: none; user-select: none; -webkit-user-select: none; padding: 6px 9px; }
-.bowbtn.on { border-color: #c77dff; color: #c77dff; background: rgba(199,125,255,0.12); }
+#helm { position: absolute; left: 12px; right: 12px; bottom: 12px; height: var(--stand); z-index: 2; pointer-events: none;
+  display: flex; justify-content: space-between; align-items: stretch; gap: 6px; }
+#helm.motor { justify-content: flex-end; }
+#helm > .panel { pointer-events: auto; width: var(--side); min-width: 0; padding: 12px; display: grid; user-select: none; -webkit-user-select: none; }
+#helm button { padding: 0 2px; min-width: 0; min-height: 0; touch-action: none; }
+#helm button:disabled { opacity: .35; cursor: default; }
+#helm button.on { border-color: var(--acc); background: rgba(51,225,255,0.16); }
+#helm button.latched { border-color: var(--gold); color: var(--gold); background: rgba(255,210,63,0.14); }
+#helm :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Segel: Bild, Wahl, Schot, auto/back/bergen */
+.hs-sail { grid-template: 'bild wahl' 1fr 'bild winsch' 46px 'bild acts' 36px / 112px minmax(0, 1fr); gap: 8px; }
+.segelbild { grid-area: bild; width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: pointer; }
+.sailrows { grid-area: wahl; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+#helm .sailrow { flex: 1; max-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.winsch, .sailacts { display: flex; gap: 6px; }
+.winsch { grid-area: winsch; }
+.sailacts { grid-area: acts; font-size: 12px; }
+.winsch button { flex: 1; font-weight: 600; }
+.sailacts button { flex: 1; }
+.sailacts .hoist { flex: 1.3; }
+.sheetval { font-variant-numeric: tabular-nums; }
+.z-steht { color: var(--acc2); stroke: var(--acc2); }
+.z-killt, .z-back { color: var(--gold); stroke: var(--gold); }
+.z-dicht { color: #ff9a80; stroke: #ff9a80; }
+.z-unten { color: var(--muted); stroke: var(--muted); }
+.sb-rumpf { fill: rgba(207,224,240,0.10); stroke: var(--muted); stroke-width: 1.5; }
+.sb-wind { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.sb-segel { fill: none; stroke-width: 3; stroke-linecap: round; }
+.sb-segel.on { stroke-width: 5.5; }
+.sb-segel.z-killt { stroke-dasharray: 7 6; }
+.sb-segel.z-unten { stroke-dasharray: 2 5; }
+.sb-griff { fill: #fff; cursor: grab; }
+@media (pointer: coarse) { .sb-griff { visibility: hidden; } }
+
+/* Motor und Ruder */
+.hs-motor { grid-template: 'rud neutral gas' minmax(0, 1fr) 'mid bow bow' 44px / minmax(0, 1fr) 58px 52px; gap: 10px 6px; }
+.rud { grid-area: rud; display: grid; place-items: center; min-height: 0; touch-action: none; cursor: grab; }
+.rud:active, .gas:active { cursor: grabbing; }
+.rud svg { width: 100%; height: 100%; max-width: 150px; overflow: visible; pointer-events: none; }
+.rd-kranz { fill: rgba(255,255,255,0.04); stroke: #cfe0f0; stroke-width: 6; }
+.rd-speiche { stroke: #cfe0f0; stroke-width: 3.5; stroke-linecap: round; }
+.rd-speiche.koenig { stroke: var(--gold); stroke-width: 5; }
+.rd-nabe, .pn-lager { fill: #cfe0f0; }
+.pn-heck { fill: rgba(207,224,240,0.10); stroke: var(--muted); stroke-width: 1.5; }
+.pn-arm { fill: #cfe0f0; stroke: #cfe0f0; stroke-width: 3; stroke-linejoin: round; }
+.pn-griff { stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
+.pn-blatt { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; }
+#helm .mid { grid-area: mid; justify-self: center; padding: 0 12px; }
+#helm .neutral { grid-area: neutral; place-self: center; width: 40px; height: 40px; }
+#helm .neutral:has(+ .neutral-lage) { border-color: var(--acc); color: var(--acc); }
+.gas { --v: 0; --griff: 24px; grid-area: gas; position: relative; touch-action: none; cursor: grab; }
+.gas-bahn { position: absolute; left: 50%; top: 0; bottom: 0; width: 10px; margin-left: -5px; border-radius: 5px; background: rgba(255,255,255,0.18); }
+.gas-weg { position: absolute; left: 0; right: 0; bottom: 50%; height: calc(max(var(--v), 0) * 50%); background: var(--acc); }
+.gas.zurueck .gas-weg { bottom: auto; top: 50%; height: calc(var(--v) * -50%); background: var(--gold); }
+.gas-griff { position: absolute; left: 4px; right: 4px; height: var(--griff); border-radius: 8px; background: #fff;
+  top: calc((100% - var(--griff)) * (1 - var(--v)) / 2); box-shadow: 0 0 0 3px rgba(51,225,255,0.35), 0 2px 8px rgba(0,0,0,0.5); }
+.bowbox { grid-area: bow; display: flex; gap: 6px; }
+.bowbtn { flex: 1; display: grid; place-items: center; }
+.bowbtn.on { border-color: #c77dff; background: rgba(199,125,255,0.35) !important; }
+.bug-zeichen { width: 32px; height: 30px; }
+.bz-rumpf { fill: rgba(207,224,240,0.12); stroke: #a9bfd4; stroke-width: 1.6; stroke-linejoin: round; }
+.bz-pfeil { fill: none; stroke: #d9a6ff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .task-text { color: #c4d4e4; font-size: 12px; line-height: 1.5; margin: 6px 0; }
 .result { padding: 8px 10px; border-radius: 10px; background: rgba(61,255,139,0.12); border: 1px solid rgba(61,255,139,0.5); font-size: 12px; }
@@ -44,11 +86,13 @@
 #toast.ok { border-color: var(--acc2); color: var(--acc2); }
 
 /* Kompaktes Layout (body.compact, per JS): Tab-Leiste unten, darüber das Steuer, Panels als Sheet über dem Steuer */
-body.compact { --helm-h: 150px; }
-body.compact #helm, body.compact #helm.with-sheets { left: 6px; right: 6px; bottom: calc(var(--tab-h) + 6px); grid-template-columns: 1fr; gap: 6px; height: auto; padding: 8px 12px; }
-body.compact .helm-col { gap: 8px; }
-body.compact .helm-col .slider .row { font-size: 12px; }
-body.compact .sheetrow { flex-wrap: wrap; row-gap: 3px; }
+body.compact { --helm-h: 232px; }
+body.compact #helm { left: 6px; right: 6px; bottom: calc(var(--tab-h) + 6px); height: 232px; }
+body.compact #helm > .panel { padding: 8px; }
+body.compact .hs-sail { flex: 0 1 46%; max-width: 260px; grid-template: 'bild wahl' minmax(0, 1fr) 'winsch winsch' 48px 'acts acts' 36px / 58px minmax(0, 1fr); gap: 8px 6px; }
+body.compact .sailrows { gap: 4px; }
+body.compact .hs-motor { flex: 0 1 54%; max-width: 300px; grid-template-columns: minmax(0, 1fr) 42px 48px; gap: 8px 4px; }
+body.compact #helm .neutral { width: 36px; }
 body.compact #app .sheet-open {
   bottom: calc(var(--tab-h) + var(--helm-h) + 12px) !important;
   height: min(var(--sheet-h), calc(100dvh - var(--tab-h) - var(--helm-h) - 120px)) !important;
@@ -193,15 +237,20 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 details.more > summary { cursor: pointer; color: var(--acc); font-size: 12.5px; margin: 8px 0 4px; }
 .harbor-pick { margin-top: 8px; }
 body.compact .hafen .brand > div { display: none; }
-/* Querformat: Sheet rechts über die ganze Höhe, Steuer links daneben; Gas und Rad nebeneinander, Schoten darunter */
-body.compact.side-sheet #helm, body.compact.side-sheet #helm.with-sheets { grid-template-columns: 1fr 1fr; column-gap: 16px; }
-body.compact.side-sheet #helm .sheetcol { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; }
+/* Querformat: Sheet rechts über die ganze Höhe, Steuerstand flach links daneben */
+body.compact.side-sheet #helm { height: 140px; }
+body.compact.side-sheet #helm > .hs-sail { flex: 0 1 auto; width: 330px; max-width: none; grid-template: 'bild wahl winsch' minmax(0, 1fr) 'bild wahl acts' 40px / 72px minmax(88px, 1fr) minmax(118px, 1.3fr); }
+body.compact.side-sheet #helm > .hs-motor { flex: 0 0 auto; width: 264px; max-width: none; grid-template: 'rud mid gas bow' 1fr 'rud neutral gas bow' 1fr / minmax(0, 1fr) 42px 48px 44px; }
+body.compact.side-sheet #helm .mid { place-self: center; width: 36px; height: 40px; padding: 0; }
+body.compact.side-sheet .bowbox { flex-direction: column; }
+body.compact.side-sheet #app:has(.sheet-open) .hs-sail { grid-template: 'wahl winsch' minmax(0, 1fr) 'wahl acts' 40px / minmax(80px, 1fr) minmax(110px, 1.3fr); }
+body.compact.side-sheet #app:has(.sheet-open) .segelbild { display: none; }
+@media (max-width: 800px) { body.compact.side-sheet #app:has(.sheet-open) .hs-sail { display: none; } }
+@media (max-width: 350px) { body.compact .segelbild { display: none; } body.compact .hs-sail { grid-template: 'wahl' minmax(0, 1fr) 'winsch' 48px 'acts' 36px / minmax(0, 1fr); } }
 body.compact.side-sheet #app .sheet-open { bottom: calc(var(--tab-h) + 6px) !important; }
 body.compact.side-sheet #app:has(.sheet-open) #helm { right: calc(var(--sheet-w) + 12px); }
 body.compact.side-sheet #app:has(.sheet-open) #windgauge { display: none; }
 body.compact.side-sheet { --sheet-w: min(330px, 42vw); }
-body.compact.side-sheet .helm-col { flex-wrap: wrap; row-gap: 4px; }
-body.compact.side-sheet .helm-col .slider { min-width: 140px; }
 
 /* Beschriftungen in zwei Längen (longShort in main.ts) */
 .lbl-short { display: none; }
@@ -212,36 +261,18 @@ body.compact #topbar:has(.sitenav) .brand { display: none; }
 body.compact .metric { min-width: 0; padding: 4px 8px 3px; }
 body.compact .metric b { font-size: 16px; }
 
-/* Smartphone hochkant: Gas und Rad nebeneinander, je Segel eine Zeile – das Steuer nimmt
-   so nur ein Viertel des Bildschirms ein */
-body.compact:not(.side-sheet) #helm, body.compact:not(.side-sheet) #helm.with-sheets { grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 4px; padding: 6px 10px 8px; }
-body.compact:not(.side-sheet) #helm { align-items: start; }
-body.compact:not(.side-sheet) #helm .sheetcol { grid-column: 1 / -1; gap: 4px; }
-body.compact:not(.side-sheet) .helm-col { flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
-body.compact:not(.side-sheet) .helm-col .slider { min-width: 0; }
-body.compact:not(.side-sheet) .helm-col .slider .row { gap: 6px; }
-body.compact:not(.side-sheet) .helm-col .slider .val { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-body.compact:not(.side-sheet) .helm-col .slider .lbl { flex: none; }
-body.compact:not(.side-sheet) button.zero { min-width: 34px; padding: 6px 0; align-self: flex-end; }
-body.compact:not(.side-sheet) .bowbox { flex: 1 1 100%; flex-direction: row; justify-content: flex-end; gap: 6px; }
-body.compact:not(.side-sheet) .bowbtns { flex: 1; }
-body.compact:not(.side-sheet) .bowbtn { flex: 1; padding: 5px 0; }
-body.compact:not(.side-sheet) .sheetrow { flex-wrap: nowrap; gap: 4px; }
-body.compact .sheetname { width: 34px; flex: none; font-size: 9.5px; }
-body.compact .sheetrow .chip, body.compact .sheetbtn { flex: none; padding: 5px 7px; font-size: 12px; min-height: 30px; }
-body.compact .upchip { min-width: 0; }
-body.compact .sheetval { flex: 1; min-width: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Querformat: Windanzeige rechts neben dem Steuer statt darüber */
 body.compact.side-sheet #helm { right: 104px; }
 body.compact.side-sheet #app:has(.sheet-open) #helm { right: calc(var(--sheet-w) + 12px); }
-body.compact.side-sheet .sheetrow { gap: 4px; }
-body.compact.side-sheet .sheetval { flex: none; width: 72px; }
 
 /* Mensch über Bord: Knopf im Bild und Schild über der Person */
-#mobbtn { position: absolute; z-index: 3; right: calc(var(--rx) + 4px); bottom: 212px; padding: 9px 14px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
+#mobbtn { position: absolute; z-index: 3; right: calc(var(--rx) + 4px); bottom: 110px; padding: 9px 14px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
 #mobbtn:not(.quiet) { animation: pulse 0.7s infinite alternate; }
 #mobbtn.quiet { font-weight: 600; color: var(--text); background: rgba(8,20,34,0.75); border: 1px solid var(--line); backdrop-filter: blur(8px); }
 body.compact #mobbtn { right: 8px; bottom: calc(var(--tab-h) + var(--helm-h) + 12px); padding: 7px 11px; font-size: 13px; }
+/* Querformat: neben der Windanzeige; sehr schmale Geräte: links, sonst läge der Knopf auf ihr */
+body.compact.side-sheet #mobbtn { right: 108px; }
+@media (max-width: 350px) { body.compact #mobbtn { right: auto; left: 6px; } }
 body.compact #app:has(.sheet-open) #mobbtn { display: none; }
 #mobtag { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 1px;
   font-size: 12px; font-weight: 700; color: #1a0b05; will-change: transform; }
@@ -253,11 +284,10 @@ body.compact #app:has(.sheet-open) #mobbtn { display: none; }
 #lesson.mini .intro, #lesson.mini .steps li:not(.now) { display: none; }
 #lesson.mini .steps { list-style: none; padding-left: 0; }
 #lesson .fold { padding: 3px 8px; font-size: 12px; }
-.sheetbtn.latched { border-color: var(--gold); color: var(--gold); background: rgba(255,210,63,0.14); }
 body.compact .lesson-head { flex-wrap: wrap; row-gap: 4px; }
 
 /* Leine in der Schraube: Knopf zum Klarieren über dem Steuer */
-.foulbtn { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 212px; padding: 10px 16px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.4); animation: pulse 0.7s infinite alternate; }
+.foulbtn { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 110px; padding: 10px 16px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.4); animation: pulse 0.7s infinite alternate; }
 body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 
 /* Lektion: Fragen, Haltepunkt der Vorführung, Nachbesprechung */
@@ -272,7 +302,7 @@ body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 #lesson .debrief ul { margin: 4px 0 0; padding-left: 18px; }
 
 /* Kommandos an die Crew: Leiste über dem Steuer, auf dem Smartphone seitlich wischbar */
-#cmdbar { position: absolute; z-index: 3; left: var(--lx); right: var(--rx); bottom: 206px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; }
+#cmdbar { position: absolute; z-index: 3; left: var(--lx); right: var(--rx); bottom: 68px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; }
 #cmdbar .cmd { pointer-events: auto; padding: 7px 12px; border-radius: 999px; background: rgba(8,20,34,0.82); border: 1px solid var(--line); backdrop-filter: blur(8px); font-size: 12.5px; white-space: nowrap; }
 #cmdbar .cmd:hover { border-color: var(--gold); }
 body.compact #cmdbar { left: 0; right: 0; bottom: calc(var(--tab-h) + var(--helm-h) + 10px); flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
@@ -281,7 +311,7 @@ body.compact #cmdbar .cmd { padding: 9px 13px; font-size: 13px; }
 body.compact #app:has(.sheet-open) #cmdbar { display: none; }
 
 /* Fenster an der gewählten Klampe */
-.deckpop { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: 250px; width: min(520px, calc(100% - 24px)); padding: 8px 34px 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+.deckpop { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: 112px; width: min(520px, calc(100% - 24px)); padding: 8px 34px 8px 10px; display: flex; flex-direction: column; gap: 5px; }
 .deckpop .dp-hint { font-size: 11.5px; color: var(--muted); }
 .deckpop .dp-row { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 6px; align-items: center; }
 .deckpop .dp-name.on { border-color: var(--gold); color: var(--gold); }
