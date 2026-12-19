@@ -13,6 +13,9 @@ sich die Bühne `src/view/scene.ts`, soll aber unverändert bleiben.
 
 - `createStage` bekommt `setQualitaet('einfach' | 'normal' | 'hoch')`. Ohne Aufruf bleibt es bei „einfach“: Das ist das
   bisherige Bild, der Segelplan ruft es nie auf.
+- Der Segelplan übernimmt nur, was der Lehre nicht im Weg ist: das Boot aus `schoenesBoot.ts` (ohne Fender),
+  Kantenglättung und ziehende Wolken (`createStage(…, { kantenglaettung, wolken })`). Keine Wellen, keine Spiegelung:
+  Unterwasseransicht und Strömungsbild bleiben frei.
 - Die Bühne ist aufgeteilt: `sky.ts` (Himmel, Umgebungskarte), `water.ts`, `postprocessing.ts`, `quality.ts`.
 - **Normal:** Gerstner-Wellen aus der Windrichtung, Wasser spiegelt den gerechneten Himmel (Schlick-Fresnel), Schaum auf
   den Kämmen, Haufenwolken ziehen mit dem Wind, Nebel in Horizontfarbe (exponentiell), SMAA, zurückhaltender Bloom.

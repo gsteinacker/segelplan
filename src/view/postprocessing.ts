@@ -32,7 +32,7 @@ export interface Nachbearbeitung {
 
 /** einfach: Bild → Bloom → Ausgabe (wie bisher). normal: + Kantenglättung. hoch: + Umgebungsverdeckung. */
 export function makeNachbearbeitung(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera,
-  w: number, h: number): Nachbearbeitung {
+  w: number, h: number, smaaImmer = false): Nachbearbeitung {
   const composer = new EffectComposer(renderer);
   const render = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.6, 0.45, 0.92);
@@ -62,7 +62,7 @@ export function makeNachbearbeitung(renderer: THREE.WebGLRenderer, scene: THREE.
     composer.addPass(sauber);
     composer.addPass(bloom);
     // Der EffectComposer rendert in ein Ziel ohne MSAA; antialias am Renderer greift hier nicht
-    if (q !== 'einfach') { smaa ??= new SMAAPass(); composer.addPass(smaa); }
+    if (q !== 'einfach' || smaaImmer) { smaa ??= new SMAAPass(); composer.addPass(smaa); }
     composer.addPass(output);
     composer.setSize(size.w, size.h);
   };

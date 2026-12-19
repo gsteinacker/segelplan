@@ -9,7 +9,7 @@ import type { FromWorker, ToWorker, Variant, VariantResult, VppLite } from '../p
 import type { PolarPoint } from '../physics/vpp';
 import type { Streamline } from '../physics/flow';
 import { createStage, type ViewName } from '../view/scene';
-import { buildHull } from '../view/hull';
+import { buildSchoenesBoot } from '../view/schoenesBoot';
 import { RigView, disposeGroup, type SailColorMode } from '../view/rigView';
 import { FlowView } from '../view/flowView';
 import { ForceView, WakeView, fmtN } from '../view/forceView';
@@ -134,7 +134,7 @@ function requestSolve() {
 // ---------------------------------------------------------------------------------
 const app = document.getElementById('app')!;
 const viewport = document.getElementById('viewport')!;
-const stage = createStage(viewport);
+const stage = createStage(viewport, { kantenglaettung: true, wolken: true });
 const boatGroup = new THREE.Group();
 const hullHolder = new THREE.Group();
 const rigView = new RigView();
@@ -165,6 +165,10 @@ stage.onFrame.push((t, dt) => {
   const v = state.wind.mode === 'segeln' ? (state.result?.speed ?? 0) : 0;
   speedVis += (v - speedVis) * Math.min(1, dt * 2);
   const lw = state.result?.res?.leeway ?? 0;
+  // Wolken ziehen mit dem wahren Wind (im Windkanal mit dem scheinbaren), Richtung wie die Windpfeile
+  const wa = ((state.wind.mode === 'windkanal' ? state.wind.awa : state.wind.twa) * Math.PI) / 180;
+  const wkn = state.wind.mode === 'windkanal' ? state.wind.aws : state.wind.tws;
+  stage.wind.set(-Math.cos(wa), -Math.sin(wa)).multiplyScalar(wkn * 0.5144);
   stage.water.uniforms.uFlow.value.x += speedVis * dt;
   stage.water.uniforms.uFlow.value.y -= speedVis * Math.sin((lw * Math.PI) / 180) * dt;
   wake.speed = speedVis;
@@ -178,8 +182,9 @@ function rebuildBoat() {
   hydro = buildHydro(state.boat);
   rig = buildRig(state.boat, state.trims);
   disposeGroup(hullHolder);
-  hullHolder.add(buildHull(state.boat, hydro));
-  hullHolder.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+  hullHolder.add(buildSchoenesBoot(state.boat, hydro));
+  // unter Segeln hängen keine Fender außenbords
+  hullHolder.traverse((o) => { if (o.name === 'fender') o.visible = false; if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
   rigView.buildStatic(state.boat, rig);
   lastBend = rig.masts[0]?.bend ?? 0;
   wake.setBoat(state.boat.hull.loa, state.boat.hull.beam);

@@ -38,7 +38,14 @@ export interface Stage {
 
 export type ViewName = 'perspektive' | 'seite' | 'vorn' | 'achtern' | 'oben' | 'lee' | 'unterwasser';
 
-export function createStage(container: HTMLElement): Stage {
+export interface StageOptionen {
+  /** Kantenglättung (SMAA) auch in Stufe „einfach“: dünne Leinen und Windfäden flimmern sonst */
+  kantenglaettung?: boolean;
+  /** Haufenwolken, die mit `stage.wind` ziehen, auch in Stufe „einfach“ */
+  wolken?: boolean;
+}
+
+export function createStage(container: HTMLElement, opt: StageOptionen = {}): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   // Touch-Geräte: etwas geringere Auflösung und kleinere Schattenkarte schonen Akku und GPU
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -61,6 +68,7 @@ export function createStage(container: HTMLElement): Stage {
 
   const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(140));
   const sky = makeSky(sunDir);
+  if (opt.wolken) sky.material.defines.FOTOREAL = '';
   scene.add(sky.mesh);
   scene.environment = himmelsUmgebung(renderer, sky.material);
   scene.environmentIntensity = 0.8;
@@ -91,7 +99,7 @@ export function createStage(container: HTMLElement): Stage {
   controls.maxDistance = 220;
   controls.minDistance = 2;
 
-  const post = makeNachbearbeitung(renderer, scene, camera, container.clientWidth, container.clientHeight);
+  const post = makeNachbearbeitung(renderer, scene, camera, container.clientWidth, container.clientHeight, opt.kantenglaettung);
   const { composer, bloom } = post;
 
   let qualitaet: Qualitaet = 'einfach';
@@ -115,7 +123,7 @@ export function createStage(container: HTMLElement): Stage {
     applyPixelRatio();
     const foto = q !== 'einfach';
     water.setFotoreal(foto);
-    if (foto) sky.material.defines.FOTOREAL = ''; else delete sky.material.defines.FOTOREAL;
+    if (foto || opt.wolken) sky.material.defines.FOTOREAL = ''; else delete sky.material.defines.FOTOREAL;
     sky.material.needsUpdate = true;
     scene.environment?.dispose();
     scene.environment = himmelsUmgebung(renderer, sky.material);
@@ -190,7 +198,7 @@ export function createStage(container: HTMLElement): Stage {
     }
     controls.update();
     water.uniforms.uTime.value = t;
-    if (qualitaet !== 'einfach') {
+    if (qualitaet !== 'einfach' || opt.wolken) {
       // Wolken in rund 1 km Höhe: in der Ebene der Wolkenschicht (Maßstab 0,9 je Einheit) ziehen sie langsam
       sky.uniforms.uDrift.value.addScaledVector(wind, -dt * 0.0009);
       water.uniforms.uDrift.value.copy(sky.uniforms.uDrift.value);
