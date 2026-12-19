@@ -271,7 +271,7 @@ const ABLANDIG_STEPS: LessonStep[] = [
   { text: () => 'Vorspring fest: Die Crew steigt vorn über, sobald die Bordwand höchstens 1 m vom Kai entfernt ist.', check: (a) => fast(a, 'vorspring') },
   {
     text: (a) => {
-      const side = a.mooring.lines.vorspring.side > 0 ? 'Steuerbord' : 'Backbord';
+      const l = a.mooring.lines, side = (l.vorspring2.att ? l.vorspring2 : l.vorspring).side > 0 ? 'Steuerbord' : 'Backbord';
       return `In die Vorspring eindampfen: langsam voraus, Ruder vom Kai weg (${rudderTo(a, side)}). Das Heck kommt an den Kai.`;
     },
     check: (a) => fast(a, 'vorspring') && Math.abs(Math.sin(a.sim.psi)) < 0.14 && quayGap(a) < 0.6,

@@ -1159,6 +1159,12 @@ function lineNote(id: LineId, text: string, kind: 'warn' | 'ok' | 'info' = 'warn
 }
 function waehleLeine(id: LineId | null, ausDemBild = false) {
   if (id !== leine) hauling = null;
+  // Springs: die angetippte Seite gilt, auch wenn sich inzwischen die Landseite ändert
+  const l = id && mooring.lines[id], p = l && mooring.partner(l);
+  if (l && p && !mooring.inGebrauch(l)) {
+    l.fix = l.side = leinenSeite(l);
+    if (!mooring.inGebrauch(p)) p.fix = p.side = -l.side as 1 | -1;
+  }
   leine = id;
   nah = !!id && (ausDemBild || nah);
   if (id) setAnsicht('leinen');
@@ -1254,8 +1260,8 @@ function lineAction(id: LineId, anchor: ShorePoint | null = null) {
   if (l.busy || l.queued) { mooring.cancel(id); lineNote(id, 'Auftrag abgebrochen', 'info', 3000); return; }
   notiz = null;
   // Wer schon an Land ist, kann keine Leine bringen, nur annehmen – dann geht, wer frei ist
-  const fest = mooring.isFast(id), who = wer !== null && mooring.crew[wer]?.aboard ? wer : null;
-  const msg = fest ? mooring.command(id, 'los') : mooring.command(id, 'fest', { who, anchor });
+  const fest = !!l.att, who = wer !== null && mooring.crew[wer]?.aboard ? wer : null;
+  const msg = fest ? mooring.command(id, 'los') : mooring.command(id, 'fest', { who, anchor, side: leinenSeite(l) });
   if (msg) lineNote(id, msg, 'warn', 7000);
   else {
     if (!fest && who !== null) wer = null; // die Wahl gilt für eine Leine
@@ -1274,7 +1280,7 @@ function bringeZu(id: LineId, pt: ShorePoint) {
     lineAction(id, pt);
     if (!l.busy && !l.queued) return;
   }
-  showToast(`${l.def.label} → ${KIND_LABEL[pt.kind]}`, 'info');
+  showToast(`${leinenName(l)} → ${KIND_LABEL[pt.kind]}`, 'info');
   renderMooringUI();
 }
 /** Anker und Muring nur zeigen, wo es sie gibt */
@@ -1291,6 +1297,7 @@ function cleatSpots(): { bx: number; by: number; lines: LineId[] }[] {
   const map = new Map<string, { bx: number; by: number; lines: LineId[] }>();
   for (const d of LINE_DEFS) {
     const bow0 = d.id === 'anker' || d.id === 'muring';
+    if (d.id.endsWith('2')) continue; // zweite Spring: gleiche Klampen, die Seite entscheidet (selectCleat)
     for (const side of (d.side === 0 && !bow0 ? [1, -1] : [d.side === 0 ? 1 : d.side]) as (1 | -1)[]) {
       const [bx, by] = mooring.cleatAt(d.cleat, side);
       const key = `${d.cleat}:${bow0 ? 0 : side}`;
@@ -1310,7 +1317,10 @@ function spotPos(bx: number, by: number) {
 function cleatUnderMouse(e: MouseEvent): { ids: LineId[]; d: number } | null {
   let best: LineId[] | null = null, bd = touchTap ? 34 : 24;
   for (const c of cleatSpots()) {
-    const ids = c.lines.filter(lineRelevant);
+    const ids = c.lines.filter(lineRelevant).map((id) => {
+      const p = mooring.partner(mooring.lines[id]);
+      return p && leinenSeite(p) === Math.sign(c.by) ? p.def.id : id;
+    });
     if (!ids.length) continue;
     const d = abstandVomZeiger(spotPos(c.bx, c.by), e);
     if (d < bd) { bd = d; best = ids; }
@@ -1327,8 +1337,8 @@ const selRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 24), new T
 selRing.rotation.x = -Math.PI / 2; selRing.renderOrder = 10; selRing.visible = false;
 stage.scene.add(selRing);
 function updateSelRing() {
-  const l = leine && mooring.lines[leine], seite = l && (l.def.side || l.side);
-  const sp = l && (cleatSpots().find((c) => c.lines.includes(leine!) && Math.sign(c.by) === seite) ?? cleatSpots().find((c) => c.lines.includes(leine!)));
+  const l = leine && mooring.lines[leine], seite = l && leinenSeite(l);
+  const sp = l && (cleatSpots().find((c) => c.lines.includes(leine!.replace('2', '') as LineId) && Math.sign(c.by) === seite) ?? cleatSpots().find((c) => c.lines.includes(leine!)));
   selRing.visible = !!sp;
   if (sp) selRing.position.copy(spotPos(sp.bx, sp.by));
 }
@@ -1347,9 +1357,16 @@ function findeLand() {
 /** Seite, auf der eine Leine liegt; Springs und Bucht gehen zur Landseite */
 function leinenSeite(l: LineState): 1 | -1 {
   if (l.def.side) return l.def.side;
-  if (l.att || l.busy || l.queued || l.wet || (landLage !== 'bb' && landLage !== 'stb')) return l.side;
+  if (mooring.inGebrauch(l)) return l.side;
+  const p = mooring.partner(l);
+  if (p && mooring.inGebrauch(p)) return -p.side as 1 | -1;
+  if (p && l.fix) return l.fix;
+  if (l.def.id.endsWith('2')) return -leinenSeite(p!) as 1 | -1;
+  if (landLage !== 'bb' && landLage !== 'stb') return l.side;
   return landLage === 'bb' ? 1 : -1;
 }
+/** Name mit Seite: Springs gibt es an Backbord und an Steuerbord */
+const leinenName = (l: LineState) => (mooring.partner(l) ? `${l.def.label} ${leinenSeite(l) > 0 ? 'Bb' : 'Stb'}` : l.def.label);
 const WARN_ZUG = 6000; // N
 function leinenZustand(l: LineState): Leinenzustand {
   if (l.fouled) return 'schraube';
@@ -1384,7 +1401,7 @@ function renderMooringUI() {
   const plan = {} as Record<LineId, PlanLeine>;
   for (const d of LINE_DEFS) {
     const l = mooring.lines[d.id], [kurz] = leinenText(l);
-    plan[d.id] = { da: lineRelevant(d.id), seite: leinenSeite(l), zustand: leinenZustand(l), lose: !!l.att && l.att.tension < 50, titel: `${d.label}: ${kurz}` };
+    plan[d.id] = { da: lineRelevant(d.id), seite: leinenSeite(l), zustand: leinenZustand(l), lose: !!l.att && l.att.tension < 50, titel: `${leinenName(l)}: ${kurz}` };
     const ring = l.target && !l.att && (l.busy || l.queued) ? targetRing(d.id) : targetRings.get(d.id);
     if (ring) { ring.visible = !!l.target && !l.att && (l.busy || !!l.queued); if (l.target) ring.position.set(l.target.x, l.target.z + 0.06, -l.target.y); }
   }
@@ -1405,7 +1422,7 @@ function renderMooringUI() {
   for (const e of [u.name, u.kurz]) setFlag(e, 'hidden', !w);
   if (w) {
     const id = w.def.id, [kurz, lang] = leinenText(w), zustand = leinenZustand(w);
-    setText(u.name, w.def.label); setText(u.kurz, kurz);
+    setText(u.name, leinenName(w)); setText(u.kurz, kurz);
     setAttr(u.kurz, 'class', `ln-kurz z-${zustand}`);
     const n = notiz && notiz.id === id && now < notiz.bis ? notiz : null;
     setText(u.notiz, n ? n.text : lang); setAttr(u.notiz, 'class', `ln-notiz ${n ? n.kind : ''}`);

@@ -120,3 +120,26 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   })).length);
   report('Poller in Birkholm', anzahl.length === 4 && anzahl.every((n) => n >= 3), `je Steg ${anzahl.join(', ')}`);
 }
+
+// Springs an beiden Seiten: unabhängig voneinander, als fest zählt jede; auf der Seeseite geht die Crew nicht an Land
+{
+  const t = h.tasks.laengsseits, z = t.zone!;
+  const lauf = (seiten: (1 | -1)[]) => {
+    const s = initialState(z.x, z.y, 0), m = new Mooring(p, h, 2); m.reset(t, s, 2);
+    (['vorspring', 'vorspring2'] as const).slice(0, seiten.length).forEach((id, i) => m.command(id, 'fest', { side: seiten[i] }));
+    for (let i = 0; i < 60 * 60; i++) m.update(1 / 60);
+    return m;
+  };
+  const land = lauf([1]), see = lauf([-1]), beide = lauf([1, -1]);
+  report('Springs an beiden Seiten', land.isFast('vorspring') && land.isFast('vorspring2') && land.lines.vorspring.side === 1
+    && !see.isFast('vorspring') && !!beide.lines.vorspring.att && beide.lines.vorspring2.side === -1 && !beide.lines.vorspring2.att,
+  `Landseite ${land.isFast('vorspring') ? 'fest' : 'lose'}, Seeseite ${see.isFast('vorspring') ? 'fest' : 'lose'}`);
+}
+
+// Poller stehen auf Steg, Mole oder Land dort, wo angelegt wird – in Birkholm keiner daneben an Land
+{
+  const bh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'birkholm')!);
+  const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
+  const daneben = bh.points.filter((q) => q.kind === 'poller' && !bh.areas.some((a) => a.kind === 'steg' && innen(a.pts, q.x, q.y))).length;
+  report('Birkholm: Poller nur auf Stegen', !daneben, `${daneben} daneben`);
+}

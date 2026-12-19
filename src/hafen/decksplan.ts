@@ -10,9 +10,9 @@ const B = 262, H = 146, MY = H / 2;
 const RUMPF_X = 126, RUMPF_L = 222;
 /** Klampe (x, y) und Festpunkt (x) der Leinen, für Backbord gezeichnet; Steuerbord gespiegelt */
 const LAGE: Record<LineId, [number, number, number]> = {
-  'achter-bb': [34.8, 52.3, 20], 'achter-stb': [34.8, 52.3, 20], achterspring: [46, 51.4, 78],
+  'achter-bb': [34.8, 52.3, 20], 'achter-stb': [34.8, 52.3, 20], achterspring: [46, 51.4, 78], achterspring2: [46, 51.4, 78],
   'mittel-bb': [121.3, 42.9, 131], 'mittel-stb': [121.3, 42.9, 131],
-  vorspring: [194.6, 55.1, 184], 'vor-bb': [204, 58.9, 242], 'vor-stb': [204, 58.9, 242],
+  vorspring: [194.6, 55.1, 184], vorspring2: [194.6, 55.1, 184], 'vor-bb': [204, 58.9, 242], 'vor-stb': [204, 58.9, 242],
   bucht: [34.8, 52.3, 104], anker: [228, MY, 251], muring: [228, MY, 251],
 };
 const RAND_Y = 13;

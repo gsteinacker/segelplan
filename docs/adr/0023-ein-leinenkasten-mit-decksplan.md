@@ -32,5 +32,7 @@ Leinen ließen sich an drei Stellen bedienen: in der Liste im rechten Panel, im 
 ## Konsequenzen
 
 - Neue Leinen brauchen neben `LINE_DEFS` einen Platz in `LAGE` (`decksplan.ts`).
+- Vor- und Achterspring gibt es je Seite einmal (`vorspring`/`vorspring2`, `achterspring`/`achterspring2`), immer einander
+  gegenüber. Lektionen und Vorführungen nennen nur die erste; als fest zählt jede der beiden (`Mooring.isFast`).
 - Lektionstexte nennen „Leine wählen“ und „blauer Ring“ statt „Wohin“ und „umlegen“.
 - Kommandos als Wortlaut („Vorleine über!“) stehen nicht mehr auf Knöpfen.

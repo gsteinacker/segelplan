@@ -49,11 +49,17 @@ export const LINE_DEFS: LineDef[] = [
   // Springs gehen zur Landseite: Vorspring vom Vorschiff nach achtern, Achterspring vom Achterschiff nach vorn
   { id: 'vorspring', label: 'Vorspring', cleat: 'bugseite', side: 0, ideal: (L) => [-0.45 * L, 1.6] },
   { id: 'achterspring', label: 'Achterspring', cleat: 'heckseite', side: 0, ideal: (L) => [0.45 * L, 1.6] },
+  // je eine zweite Spring für die andere Seite (immer gegenüber der ersten, siehe seiteWaehlen)
+  { id: 'vorspring2', label: 'Vorspring', cleat: 'bugseite', side: 0, ideal: (L) => [-0.45 * L, 1.6] },
+  { id: 'achterspring2', label: 'Achterspring', cleat: 'heckseite', side: 0, ideal: (L) => [0.45 * L, 1.6] },
   // Kräftedreieck: von der Heckklampe um einen Poller zwischen Heck und Mitte zurück zur Mittelklampe
   { id: 'bucht', label: 'Bucht Heck–Mitte', cleat: 'heck', side: 0, back: 'mitte', ideal: (L) => [0.3 * L, 1.4] },
   { id: 'anker', label: 'Anker', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
   { id: 'muring', label: 'Muringleine', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
 ];
+
+/** Die beiden Springs derselben Art, je eine pro Seite */
+const PARTNER: Partial<Record<LineId, LineId>> = { vorspring: 'vorspring2', vorspring2: 'vorspring', achterspring: 'achterspring2', achterspring2: 'achterspring' };
 
 /** Leine im Wasser: treibende Kette ab der Klampe (Weltpunkte), Länge noch draußen */
 export interface WetLine { pts: [number, number][]; len: number; /** sinkt (Muring): Sekunden, bis sie unten ist */ sink?: number }
@@ -61,6 +67,8 @@ export interface WetLine { pts: [number, number][]; len: number; /** sinkt (Muri
 export interface LineState {
   def: LineDef;
   side: 1 | -1;
+  /** Spring: vom Skipper gewählte Seite (null = Landseite) */
+  fix: 1 | -1 | null;
   att: LineAttach | null;
   anchor: ShorePoint | null;
   slip: boolean;
@@ -122,7 +130,7 @@ export class Mooring {
     this.p = p;
     this.h = h;
     this.setCrew(crewCount);
-    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null, target: null, who: null, wet: null, fouled: false };
+    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, fix: null, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null, target: null, who: null, wet: null, fouled: false };
   }
 
   setCrew(n: number) {
@@ -150,7 +158,7 @@ export class Mooring {
     this.queue = [];
     this.gather = false;
     this.dragging = false;
-    for (const l of Object.values(this.lines)) { l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.wet = null; l.fouled = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
+    for (const l of Object.values(this.lines)) { l.fix = null; l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.wet = null; l.fouled = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
     for (const sl of task.startLines ?? []) {
       const l = this.lines[sl.id];
       l.side = sl.side;
@@ -279,9 +287,21 @@ export class Mooring {
     return best;
   }
 
+  /** die Spring derselben Art auf der anderen Seite */
+  partner(l: LineState): LineState | null { const id = PARTNER[l.def.id]; return id ? this.lines[id] : null; }
+  /** ist die Leine nicht mehr einfach an Bord? */
+  inGebrauch(l: LineState) { return !!(l.att || l.busy || l.queued || l.wet); }
+
+  /** Springs und Bucht gehen zur Landseite – außer die andere Spring liegt schon dort oder der Skipper wählt die Seite */
+  private seiteWaehlen(l: LineState) {
+    if (l.def.side !== 0) return;
+    const p = this.partner(l);
+    l.side = p && this.inGebrauch(p) ? (-p.side as 1 | -1) : l.fix ?? this.landSide().side;
+  }
+
   /** passender Festpunkt für eine Leine (nächster zum Ideal, in Reichweite, auf der richtigen Seite) */
   pickAnchor(l: LineState, pilesOnly: boolean | null): ShorePoint | null {
-    if (l.def.side === 0) l.side = this.landSide().side;
+    this.seiteWaehlen(l);
     const [cx, cy] = this.cleat(l);
     const [ix, iy] = l.def.ideal(this.p.loa);
     const [gx, gy] = this.toWorld(cx + ix, cy + iy * l.side);
@@ -338,7 +358,8 @@ export class Mooring {
     l.slip = slip || !!back;
     l.att = { bx: cx, by: cy, ax: a.x, ay: a.y, b2: back, length: 0, tension: 0 };
     l.att.length = this.pathLength(l.att) + slack;
-    if (!this.order.includes(l.def.id)) this.order.push(l.def.id);
+    const id = l.def.id.replace('2', '') as LineId; // für die Reihenfolge zählt die Art, nicht die Seite
+    if (!this.order.includes(id)) this.order.push(id);
   }
 
   /** Höchstlänge einer Leine (Slip und Bucht: beide Schenkel) */
@@ -346,7 +367,7 @@ export class Mooring {
 
   // ── Befehle ─────────────────────────────────────────────────────────
   /** Leine festmachen oder loswerfen. Gibt eine Meldung zurück, wenn es nicht geht. */
-  command(id: LineId, what: 'fest' | 'los', opts?: { anchor?: ShorePoint | null; who?: number | null }): string | null {
+  command(id: LineId, what: 'fest' | 'los', opts?: { anchor?: ShorePoint | null; who?: number | null; side?: 1 | -1 }): string | null {
     const l = this.lines[id];
     if (l.busy || l.queued) return `${l.def.label}: Crew ist schon dabei`;
     if (l.fouled) return `${l.def.label} hängt in der Schraube – erst klarieren`;
@@ -355,6 +376,7 @@ export class Mooring {
     if (what === 'fest') {
       l.target = opts?.anchor ?? null;
       l.who = opts?.who ?? null;
+      if (!l.att && this.partner(l)) { l.fix = opts?.side ?? null; this.seiteWaehlen(l); }
       if (l.target) {
         const [cwx, cwy] = this.toWorld(...this.cleat(l));
         if (Math.hypot(l.target.x - cwx, l.target.y - cwy) > 120) return `${l.def.label}: Der Festpunkt ist zu weit weg`;
@@ -482,7 +504,8 @@ export class Mooring {
     return out;
   }
 
-  isFast(id: LineId) { return !!this.lines[id].att; }
+  /** fest? Bei Springs zählt jede der beiden Seiten */
+  isFast(id: LineId) { return !!this.lines[id].att || !!this.partner(this.lines[id])?.att; }
   anyFast() { return Object.values(this.lines).some((l) => l.att); }
   allAboard() { return this.crew.every((c) => c.aboard); }
 
@@ -714,7 +737,7 @@ export class Mooring {
       const [cx] = this.cleat(l);
       if (l.def.id === 'muring') { this.muringJob(c, l, j, dt); return; }
       if (j.phase === 'gehen') {
-        if (l.def.side === 0) l.side = this.landSide().side;
+        this.seiteWaehlen(l);
         c.status = `geht zur Klampe (${l.def.label})`;
         if (this.walkDeck(c, cx, l.side, dt)) j.phase = 'warten';
         return;
@@ -758,9 +781,9 @@ export class Mooring {
         const best = this.landSide(l.side);
         const other = this.landSide((-l.side) as 1 | -1);
         // falsche Seite: an der anderen Bordwand könnte man jetzt übersteigen, an dieser nicht
-        if (!fixed && l.def.side !== 0 && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile) {
+        if (!fixed && (l.def.side !== 0 || l.fix) && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile) {
           const otherLine = LINE_DEFS.find((d) => d.cleat === l.def.cleat && d.side === -l.side);
-          this.events.push(`${l.def.label}: Das Land liegt an ${l.side > 0 ? 'Steuerbord' : 'Backbord'} – nimm die ${otherLine?.label ?? 'andere Leine'}`);
+          this.events.push(`${l.def.label}: Das Land liegt an ${l.side > 0 ? 'Steuerbord' : 'Backbord'} – nimm die ${otherLine?.label ?? (l.fix ? `${l.def.label} dort` : 'andere Leine')}`);
           c.job = null; l.busy = false;
           return;
         }

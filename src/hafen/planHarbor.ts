@@ -150,7 +150,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     // Poller hinter der Kante
     for (let s = -30; s <= 30; s += 4) {
       const x = q.foot[0] + q.d[0] * s - q.n[0] * 0.6, y = q.foot[1] + q.d[1] * s - q.n[1] * 0.6;
-      if (areas.some((a) => a.kind !== 'steg' && pip(a.pts, x, y)) || q.top < 1.2) points.push({ x, y, z: q.top + 0.3, kind: 'poller' });
+      // am Steg (niedriger als Land und Mole) nur auf dem Steg selbst, nicht dahinter an Land
+      if (areas.some((a) => (a.kind === 'steg') === q.top < 1.2 && pip(a.pts, x, y))) points.push({ x, y, z: q.top + 0.3, kind: 'poller' });
     }
   }
   // Flächige Stege (in OSM als Umriss statt als Linie, z. B. ganz Birkholm): Poller an allen Kanten zum Wasser.

@@ -987,6 +987,14 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.evaluate(() => !!(window as any).__hafen.mooring.crew[0].job), `${g}: Anna geht an Land`);
       await punkt('achter-bb'); await sleep(200); await tippe('Bucht');
       ok(await page.evaluate(() => /^Bucht/.test((document.querySelector('.ln-name') as HTMLElement).innerText)), `${g}: Bucht wählbar`);
+      // Springs an beiden Seiten, jede für sich wählbar
+      const springs = await page.evaluate(() => ['vorspring', 'vorspring2', 'achterspring', 'achterspring2'].map((id) => { const q = document.querySelector(`[data-leine="${id}"]`) as HTMLElement; return q.hidden ? 0 : parseFloat(q.style.top) < 50 ? 1 : -1; }));
+      ok(springs[0] * springs[1] === -1 && springs[2] * springs[3] === -1, `${g}: Springs an Backbord und Steuerbord (${springs.join(', ')})`);
+      for (const id of ['vorspring', 'vorspring2']) {
+        await punkt(id); await sleep(150);
+        const [n, soll] = await page.evaluate((i) => [(document.querySelector('.ln-name') as HTMLElement).innerText, parseFloat((document.querySelector(`[data-leine="${i}"]`) as HTMLElement).style.top) < 50 ? 'Vorspring Bb' : 'Vorspring Stb'], id);
+        ok(n === soll, `${g}: ${soll} gewählt (${n})`);
+      }
       // Info-Kasten
       await page.evaluate(() => ([...document.querySelectorAll('.infobtn')].find((e) => e.getBoundingClientRect().width) as HTMLElement).click());
       ok(await page.evaluate(() => { const q = document.querySelector('#right')!.getBoundingClientRect(); return q.width > 200 && q.height > 80 && /So arbeitet die Crew/.test((document.querySelector('#right') as HTMLElement).innerText); }), `${g}: Info-Kasten offen`);
