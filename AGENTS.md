@@ -15,7 +15,7 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Kartentisch `kartentisch/`, Hilf
 ## Regeln
 
 - `src/model` und `src/physics` ohne DOM und ohne three.js (laufen im Web Worker und in Node).
-- Seiten (`src/segelplan`, `src/hafen`, `src/karte`) importieren sich nicht gegenseitig.
+- Seiten (`src/segelplan`, `src/hafen`, `src/karte`, `src/segelschule`) importieren sich nicht gegenseitig.
 - Geodaten nie zur Laufzeit laden; nur über `scripts/import-*.ts` erzeugen und die JSON einchecken.
   `src/**/plans/*.json` und `src/karte/charts/*.json` sind generiert und sehr groß – nicht lesen, nicht von Hand ändern.
 - Faustregeln im Code mit Herkunft kommentieren und in der App als „Modell“ kennzeichnen.
@@ -27,7 +27,7 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Kartentisch `kartentisch/`, Hilf
 
 ```sh
 npm run pruefen    # TypeScript und die Tests, die zu den Änderungen gehören (scripts/testplan.ts)
-npm run ausliefern # prüfen, pushen und im Hintergrund verfolgen, bis es live ist
+npm run ausliefern # nur auf ausdrückliche Bitte: prüfen, pushen und im Hintergrund verfolgen, bis es live ist
 ```
 
 Wie getestet wird, Referenzwerte und bekannte Grenzen: `docs/testing.md`.
