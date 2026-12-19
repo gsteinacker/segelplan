@@ -68,6 +68,8 @@ export interface Harbor {
   name: string;
   /** Quellenangabe (Kartendaten) */
   attribution?: string;
+  /** Molen als Holzbollwerk statt Steinschüttung (nur Darstellung) */
+  molen?: 'holz';
   /** Aufgaben, die es in diesem Hafen gibt (Reihenfolge der Auswahl) */
   available: TaskId[];
   /** echte Umrisse (statt blocks) */

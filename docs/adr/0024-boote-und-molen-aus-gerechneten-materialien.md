@@ -15,6 +15,9 @@ nutzten denselben Rumpf aus `src/view/hull.ts`. Es stand zur Wahl, Holz und Stei
 - Holz (`src/view/holz.ts`) und Stein (`src/view/steinmole.ts`) werden gerechnet, nicht geladen.
 - Ebenso Kaimauern, Pflaster, Fassaden und Dächer (`src/view/mauerwerk.ts`). Fenster und Türen sind erfunden; aus den Daten
   kommen nur Umriss und Höhe.
+- Häfen mit `molen: 'holz'` in `src/hafen/plans/index.ts` (nach Fotos: Sønderborg, Birkholm) bekommen statt der
+  Steinschüttung ein Holzbollwerk (`src/view/holzmole.ts`): Pfahlwand mit Gurtholz, schmal mit Bohlendeck, breit mit
+  Findlingen dazwischen. Scheuerleisten sind an allen Booten aus Teak.
 - Aussehen steht als `hull.optik` in den Bootsdaten und hat keinen Einfluss auf die Physik.
 - Molen sind geschüttete Blöcke mit gelben Flechten. Die Böschung steigt vom Umriss nach innen an, der Umriss bleibt das
   Hindernis. Molen mit Pollern, an denen man anlegt, bleiben Mauern.

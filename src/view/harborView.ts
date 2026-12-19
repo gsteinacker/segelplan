@@ -9,6 +9,7 @@ const NAMEN = ['Möwe', 'Seeschwalbe', 'Albatros', 'Brise', 'Nordlicht', 'Lütte
 const HAEFEN = ['Kiel', 'Flensburg', 'Lübeck', 'Rostock', 'Stralsund', 'Eckernförde', 'Wismar', 'Kappeln', 'Heiligenhafen', 'Hamburg'];
 export function bootsName(n: number): [string, string] { return [NAMEN[n % NAMEN.length], HAEFEN[(n * 7 + 3) % HAEFEN.length]]; }
 import { buildSteinmole } from './steinmole';
+import { buildHolzmole } from './holzmole';
 import { SEE } from './brandung';
 import { dachMaterial, dalbenMaterial, kaiMaterial, stegMaterial, wandGeometrie, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
@@ -252,7 +253,10 @@ export class HarborView {
     const poller = h.points.filter((p) => p.kind === 'poller');
     for (const a of h.areas) {
       // Wo man anlegt (Poller), bleibt die Mole eine Mauer; sonst geschüttete Steine
-      if (a.kind === 'mole' && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) this.group.add(buildSteinmole(a.pts, a.top, festes.filter((q) => q !== a).map((q) => q.pts)));
+      if (a.kind === 'mole' && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) {
+        const fest = festes.filter((q) => q !== a).map((q) => q.pts);
+        this.group.add(h.molen === 'holz' ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
+      }
       else groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
     }
     for (const [k, gs] of Object.entries(groups)) {

@@ -40,6 +40,8 @@ export interface PlanConfig {
   /** Beschreibung für die Aufgabentexte */
   boxText: string;
   quayText: string;
+  /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
+  molen?: 'holz';
 }
 
 export const PLANS: PlanConfig[] = [
@@ -74,7 +76,7 @@ export const PLANS: PlanConfig[] = [
     quay: [20, -186], quayText: 'am langen Steg an der Südmole des mittleren Beckens',
   },
   {
-    id: 'soenderborg', name: 'Sønderborg', data: soenderborg as unknown as PlanData,
+    id: 'soenderborg', name: 'Sønderborg', data: soenderborg as unknown as PlanData, molen: 'holz',
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
     start: { x: -320, y: -75, psiDeg: 5 },
     box: [-110, -35], boxText: 'an einem der langen Stege vom Ufer aus',
@@ -88,7 +90,7 @@ export const PLANS: PlanConfig[] = [
     quay: [15, -110], quayText: 'an der Südkaje des Yachtbeckens',
   },
   {
-    id: 'birkholm', name: 'Birkholm', data: birkholm as unknown as PlanData,
+    id: 'birkholm', name: 'Birkholm', data: birkholm as unknown as PlanData, molen: 'holz',
     // winziger Inselhafen: schmale betonnte Rinne von Südwest, im Hafen nur etwa 2 m
     start: { x: -75, y: -140, psiDeg: 58 },
     fairways: [{ line: [[-110, -210], [-43, -91], [-19, -52], [3, -33], [0, 10]], w: 14, depth: 2.2 }],

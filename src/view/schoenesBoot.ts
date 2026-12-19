@@ -278,7 +278,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     }
   };
   kantenleiste(leiste, 0.02, L * 0.995, 0.005, 0, 0.035, 0.07);       // Fußreling
-  kantenleiste(leiste, 0.06, L * 0.995, 0.035, -0.11, 0.05, 0.05);    // Scheuerleiste
+  kantenleiste(M.teak(), 0.06, L * 0.995, 0.035, -0.11, 0.05, 0.05);  // Scheuerleiste: immer Teak
   if (o.deck === 'teak') {
     kantenleiste(M.teak(), 0.1, L * 0.99, -0.03, 0.002, 0.1, 0.012);  // Leibholz
     const n = new Netz(), a1 = motor ? boat.motor!.cabinFromBow : 0.3 * L; // Fischung in der Mitte des Vordecks
