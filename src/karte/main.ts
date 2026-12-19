@@ -1,5 +1,3 @@
-import '../style.css';
-import './karte.css';
 import { ladeKarte, revier } from './reviere';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 

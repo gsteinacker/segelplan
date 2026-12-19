@@ -1,5 +1,3 @@
-import '../style.css';
-import './hafen.css';
 import * as THREE from 'three';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';

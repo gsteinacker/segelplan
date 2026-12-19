@@ -1,3 +1,6 @@
+/* Grundlage zuerst – per @import, denn als zwei <link> vertauscht der Build die Reihenfolge */
+@import '../style.css';
+
 /* Kartentisch: Holztisch, Papierkarte, Werkzeuge; Kopfleiste wie in den anderen Apps (style.css) */
 .karte #viewport, .karte .plan-view {
   background:

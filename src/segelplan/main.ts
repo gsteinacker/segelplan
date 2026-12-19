@@ -1,4 +1,3 @@
-import '../style.css';
 import * as THREE from 'three';
 import { BOATS, cloneBoat, findBoat } from '../model/boats';
 import { buildRig, DEFAULT_TRIMS, sailArea, type RigGeom } from '../model/rig';
