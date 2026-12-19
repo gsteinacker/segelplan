@@ -810,7 +810,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await sleep(1500);
       for (let i = 0, prev = await pollerAt(); i < 30; i++) { await sleep(400); const q = await pollerAt(); if (Math.hypot(q[0] - prev[0], q[1] - prev[1]) < 0.5) break; prev = q; }
       pos.poller = await pollerAt();
-      ok(await page.evaluate(() => !(document.querySelector('.deckpop') as HTMLElement).hidden && (document.querySelector('.deckpop') as HTMLElement).innerText.includes('Vorleine Bb')), `${w}px: Klampe antippen zeigt die Vorleine`);
+      ok(await page.evaluate(() => (document.querySelector('.hs-leinen .ln-name') as HTMLElement).innerText === 'Vorleine Bb'), `${w}px: Klampe antippen wählt die Vorleine im Leinenkasten`);
       await tap(pos.poller);
       let moved = false;
       // umgelegt – oder die Crew ist schon dabei (die CI rendert ohne Grafikkarte mit wenigen Bildern je Sekunde,
@@ -830,6 +830,109 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
       await page.close();
     }
+  },
+
+  /** Hafenkino, Decksplan: Leine wählen, dicht/fieren, los und wieder fest, Person bestimmen und an Land schicken,
+   *  Bucht, alle los, Info-Kasten; Kai auf der richtigen Seite, Pinne, Motorboot */
+  async hafenBoote() {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1200, height: 760 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    page.on('console', (m) => { if (['error', 'warn'].includes(m.type()) && /THREE|WebGL|shader/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+    await page.goto(`${base}hafenkino/?boot=vindo50ketch&hafen=marstal`, { waitUntil: 'networkidle0' });
+    await sleep(800);
+    ok(errors.length === 0, `Marstal mit Steinmolen: ${errors[0] ?? 'ohne Fehler'}`);
+    await page.goto(`${base}hafenkino/?boot=vindo50ketch`, { waitUntil: 'networkidle0' });
+    await page.evaluate(() => { document.querySelector<HTMLElement>('#startleiste .los')!.click(); });
+    for (const id of ['vindo50ketch', 'vindo50', 'folkeboot', 'contessa32', 'fellowship28', 'hr352', 'cruiser2005', 'cruiser2022', 'performance36', 'schoner', 'motorkreuzer34']) {
+      errors.length = 0;
+      await page.evaluate((b) => (window as any).__hafen.setBoat(b), id);
+      // zwei Bilder abwarten: Erst dann sind Segel und Fender des neuen Boots gestellt
+      await page.evaluate(() => new Promise<void>((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r()))); }));
+      const z = await page.evaluate(() => {
+        const g = (window as any).__hafen.boot as { rotation: { x: number; z: number }; getObjectByName(n: string): { visible: boolean } | undefined };
+        return { boot: (window as any).__hafen.st.boat.id as string, fender: g.getObjectByName('fender')?.visible, segel: !!(window as any).__hafen.segelOben, z: Math.abs(g.rotation.z) };
+      });
+      ok(z.boot === id && errors.length === 0, `${id}: ${errors[0] ?? 'gezeichnet ohne Fehler'}`);
+      ok(z.fender === !z.segel && z.z < 0.0175, `${id}: Fender ${z.fender ? 'draußen' : 'an Deck'}, Segel ${z.segel ? 'oben' : 'geborgen'}, wiegt unter 1°`);
+    }
+    const neigung: number[] = [];
+    for (let i = 0; i < 8; i++) { neigung.push(await page.evaluate(() => (window as any).__hafen.nachbarNeigung)); await sleep(150); }
+    ok(Math.max(...neigung) > 0.02 && Math.max(...neigung) < 1, `Nachbarboote wiegen sich unter 1° (${Math.max(...neigung).toFixed(2)}°)`);
+    await page.close();
+  },
+
+  async hafenDecksplan() {
+    await Promise.all([[1440, 900], [1280, 680], [390, 844], [844, 390]].map(async ([w, h]) => {
+      // eigenes Fenster je Größe: Hintergrund-Tabs bekommen keine Bilder und stünden still
+      const page = await (await browser.createBrowserContext()).newPage();
+      const mobile = w < 900, g = `${w}×${h}`;
+      await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+      await page.evaluate(() => { (document.querySelector('#startleiste .los') as HTMLButtonElement).click(); (window as any).__hafen.lesson('verholen'); });
+      await page.waitForFunction(() => !document.body.classList.contains('leiste-fliegt'), { timeout: 20000 });
+      await sleep(1200);
+      const raus = () => page.evaluate(() => [...document.querySelectorAll('#helm > .panel, .hs-um')].flatMap((p) => { const a = p.getBoundingClientRect(); return [...p.querySelectorAll('button:not(.dk-punkt), .dk, .dk-punkt > i')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < a.left - 1 || q.right > a.right + 1 || q.top < a.top - 1 || q.bottom > a.bottom + 1 || a.left < 0 || a.right > innerWidth || a.top < 56 || a.bottom > innerHeight || (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1)); }).map((e) => e.className + e.textContent); }));
+      const L = (id: string) => page.evaluate((i) => { const l = (window as any).__hafen.mooring.lines[i]; return { fest: !!l.att, len: l.att?.length ?? 0, dran: l.busy || !!l.queued, wer: l.who }; }, id);
+      const knopf = (text: string) => page.evaluate((t) => { const b = [...document.querySelectorAll('.hs-leinen button, .hs-um button')].find((e) => e.textContent === t && e.getBoundingClientRect().width) as HTMLButtonElement | undefined; if (!b) return null; const q = b.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2] as [number, number]; }, text);
+      const tippe = async (text: string) => { const q = await knopf(text); if (!q) { ok(false, `${g}: Knopf „${text}“ fehlt`); return; } await page.mouse.click(...q); };
+      const punkt = (id: string) => page.click(`.dk-punkt[data-leine="${id}"]`);
+      const halte = async (text: string) => { const q = await knopf(text); await page.mouse.move(...q!); await page.mouse.down(); await sleep(900); await page.mouse.up(); };
+      ok(!(await raus()).length, `${g}: nichts ragt heraus (${(await raus()).join(', ')})`);
+      ok(await page.evaluate(() => document.querySelector('.dk svg')!.getAttribute('data-land') === 'bb'), `${g}: Kai an Backbord`);
+      ok(await page.evaluate(() => document.querySelector('[data-leine="vor-bb"]')!.classList.contains('z-fest') && document.querySelector('[data-leine="vor-stb"]')!.classList.contains('z-bord')), `${g}: Plan zeigt, welche Leine fest ist`);
+      await punkt('vor-bb');
+      ok(!(await raus()).length, `${g}: mit gewählter Leine im Rahmen (${(await raus()).join(', ')})`);
+      const l0 = (await L('vor-bb')).len;
+      await halte('fieren');
+      const l1 = (await L('vor-bb')).len;
+      ok(l1 > l0 + 0.05, `${g}: fieren verlängert die gewählte Leine`);
+      await halte('dicht');
+      const l2 = (await L('vor-bb')).len;
+      ok(l2 < l1 - 0.03, `${g}: dicht verkürzt sie`);
+      await sleep(300);
+      ok((await L('vor-bb')).len === l2, `${g}: nach dem Loslassen bleibt die Länge`);
+      // Person bestimmen: gilt für die nächste Leine, danach wieder frei
+      await punkt('mittel-bb'); await tippe('Ben'); await sleep(200);
+      ok(!!(await knopf('an Land')) && !(await raus()).length, `${g}: gewählte Person kann an Land gehen (${(await raus()).join(', ')})`);
+      await tippe('fest');
+      const m = await L('mittel-bb');
+      ok(m.dran && m.wer === 1 && !(await page.evaluate(() => !!document.querySelector('.person.on'))), `${g}: Ben bringt die Mittelleine`);
+      await sleep(200); await tippe('stopp');
+      ok(!(await L('mittel-bb')).dran, `${g}: stopp bricht ab`);
+      await tippe('Anna'); await sleep(200); await tippe('an Land');
+      ok(await page.evaluate(() => !!(window as any).__hafen.mooring.crew[0].job), `${g}: Anna geht an Land`);
+      await punkt('achter-bb'); await sleep(200); await tippe('Bucht');
+      ok(await page.evaluate(() => /^Bucht/.test((document.querySelector('.ln-name') as HTMLElement).innerText)), `${g}: Bucht wählbar`);
+      // Info-Kasten
+      await page.evaluate(() => ([...document.querySelectorAll('.infobtn')].find((e) => e.getBoundingClientRect().width) as HTMLElement).click());
+      ok(await page.evaluate(() => { const q = document.querySelector('#right')!.getBoundingClientRect(); return q.width > 200 && q.height > 80 && /So arbeitet die Crew/.test((document.querySelector('#right') as HTMLElement).innerText); }), `${g}: Info-Kasten offen`);
+      await page.click('.info-zu');
+      ok(await page.evaluate(() => !document.querySelector('#right')!.getBoundingClientRect().width), `${g}: Info-Kasten zu`);
+      await page.evaluate(() => (document.querySelector('[data-leine="vor-bb"]') as HTMLElement).click());
+      await page.evaluate(() => { if (document.querySelector('.hs-leinen.wahl')) (document.querySelector('[data-leine="vor-bb"]') as HTMLElement).click(); });
+      await sleep(200);
+      ok(!!(await knopf('Alle los')), `${g}: ohne gewählte Leine „Alle los“`);
+      if (mobile) {
+        await tippe('Segel');
+        ok(await page.evaluate(() => !!document.querySelector('.hs-sail')!.getBoundingClientRect().width && !document.querySelector('.hs-leinen')!.getBoundingClientRect().width), `${g}: Umschalter zeigt die Segel`);
+      }
+      // Kai an Steuerbord, dann Pinne, dann Motorboot
+      await page.evaluate(() => { const s = (window as any).__hafen.sim; s.psi += Math.PI; }); await sleep(1000);
+      ok(await page.evaluate(() => document.querySelector('.dk svg')!.getAttribute('data-land') === 'stb'), `${g}: gedreht liegt der Kai an Steuerbord`);
+      await page.evaluate(() => (window as any).__hafen.setBoat('contessa32')); await sleep(600);
+      ok(await page.evaluate(() => !!document.querySelector('.dk .mit-pinne')), `${g}: Pinne im Plan`);
+      await page.evaluate(() => (window as any).__hafen.setBoat('motorkreuzer34')); await sleep(600);
+      ok(await page.evaluate(() => !!document.querySelector('.dk .mit-motor') && !!document.querySelector('.hs-leinen')!.getBoundingClientRect().width), `${g}: Motorboot ohne Rigg, Leinen zu sehen`);
+      ok(!(await raus()).length, `${g}: Motorboot im Rahmen (${(await raus()).join(', ')})`);
+      ok(!errors.length, `${g}: keine Fehler (${errors[0] ?? ''})`);
+      await page.browserContext().close();
+    }));
   },
 
   /** Hafenkino, Startleiste: Vorgaben, Vorschau, Start, „↺ Neu“, Weiterfahren verwirft, Segeln/Maschine, Windlage, Lektion */
@@ -906,7 +1009,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       // Wind ist beim Öffnen ausgelost – hier fest aus West, damit die Segel immer gleich stehen
       await page.evaluate(() => { (document.querySelector('#startleiste .los') as HTMLButtonElement).click(); const H = (window as any).__hafen; H.st.windFromDeg = 270; H.restart(); });
       await sleep(1500);
-      const raus = () => page.evaluate(() => [...document.querySelectorAll('#helm > .panel')].flatMap((p) => { const a = p.getBoundingClientRect(); return [...p.querySelectorAll('button, .gas, .rud, .segelbild')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < a.left || q.right > a.right || q.top < a.top || q.bottom > a.bottom || a.left < 0 || a.right > innerWidth || a.bottom > innerHeight); }).map((e) => e.className + e.textContent); }));
+      const raus = () => page.evaluate(() => [...document.querySelectorAll('#helm > .panel')].flatMap((p) => { const a = p.getBoundingClientRect(); return [...p.querySelectorAll('button:not(.dk-punkt), .gas, .rud, .segelbild')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < a.left || q.right > a.right || q.top < a.top || q.bottom > a.bottom || a.left < 0 || a.right > innerWidth || a.bottom > innerHeight); }).map((e) => e.className + e.textContent); }));
       ok(!(await raus()).length, `${w}px: alles im Rahmen (${(await raus()).join(', ')})`);
       const box = (sel: string) => page.evaluate((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
       const stand = () => page.evaluate(() => { const H = (window as any).__hafen; return { gas: H.input.throttle, ruder: H.input.rudder, sheet: { ...H.st.sheet }, up: { ...H.st.up } }; });

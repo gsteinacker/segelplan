@@ -350,7 +350,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     intro: () => 'Auflandiger Wind drückt das Boot an den Kai, vorn und achtern liegen Nachbarn. Einfach losfahren geht nicht. Mit der Vorspring schwenkt das Heck ab, dann geht es rückwärts heraus.',
     setup: { task: 'ablegen', wind: { kn: 12, fromDeg: 180, gust: 0.15 } },
     steps: [
-      { text: () => 'Vorleine Stb und Achterleine Stb loswerfen (rechts „los“). Die Springs halten das Boot.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
+      { text: () => 'Vorleine Stb und Achterleine Stb loswerfen (im Decksplan antippen, dann „los“). Die Springs halten das Boot.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
       { text: () => 'Achterspring los – nur die Vorspring bleibt.', check: (a) => !fast(a, 'achterspring') && fast(a, 'vorspring') },
       {
         text: (a) => `Langsam voraus (≈ 30 %${a.boat.hull.keel === 'langkiel' ? ', ein Langkiel braucht deutlich mehr – Gas steigern, bis das Heck kommt' : ''}), ${rudderTo(a, 'Steuerbord')} – zum Kai. Das Boot stemmt sich in die Spring, der Bug liegt am Fender, das Heck schwenkt ab. Warte, bis das Boot etwa 30° absteht.`,
@@ -578,7 +578,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       { text: () => 'Beide Springs los – die Crew holt sie ein.', check: (a) => !fast(a, 'vorspring') && !fast(a, 'achterspring') },
       { text: () => 'Vor- und Achterleine Stb los. Der ablandige Wind treibt das Boot langsam vom Kai.', check: (a) => noLines(a) },
-      { text: () => 'Warte, bis keine Leine mehr im Wasser ist (rechts „im Wasser“). Erst dann einkuppeln.', check: (a) => noLines(a) && a.wet === 0 },
+      { text: () => 'Warte, bis keine Leine mehr im Wasser ist (im Decksplan treibt sie hellblau neben dem Boot). Erst dann einkuppeln.', check: (a) => noLines(a) && a.wet === 0 },
       { text: () => 'Jetzt langsam voraus und frei vom Kai (mehr als 4 m).', check: (a) => quayGap(a) > 4 && a.wet === 0 },
     ],
     fail: (a) => (a.fouls > 0 ? 'Leine in der Schraube! Eingekuppelt, während noch eine Leine im Wasser trieb. Neu starten mit „Lektion neu“.' : null),
@@ -595,9 +595,9 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       fixed: [{ id: 'vor-bb', side: 1 }, { id: 'achter-bb', side: 1 }],
     },
     steps: [
-      { text: () => 'Eine Person an Land schicken („an Land“ bei der Crew).', check: (a) => a.mooring.crew.some((c) => !c.aboard) },
+      { text: () => 'Eine Person an Land schicken (Anna oder Ben antippen, dann „an Land“).', check: (a) => a.mooring.crew.some((c) => !c.aboard) },
       {
-        text: () => `Vorleine umlegen: bei der Vorleine „Wohin“ einen Poller etwa ${VERHOL} m weiter vorn wählen, dann „umlegen“. Die Person an Land trägt sie hin.`,
+        text: () => `Vorleine umlegen: Vorleine wählen, dann im Bild den blauen Ring an einem Poller etwa ${VERHOL} m weiter vorn antippen. Die Person an Land trägt sie hin.`,
         check: (a) => { const l = a.mooring.lines['vor-bb']; return !!l.att && !l.busy && l.att.ax > a.sim.x + a.p.loa / 2 + VERHOL - 2; },
       },
       {
@@ -624,7 +624,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: () => 'Langsam am Dalben vorbei, ihn an Backbord. Vorleine Bb: „Wohin“ auf den Dalben, dann „fest“ – die Crew legt sie im Vorbeifahren mit dem Lasso über (höchstens 3 m, langsam). Sobald sie läuft: „belegen“.',
+        text: () => 'Langsam am Dalben vorbei, ihn an Backbord. Vorleine Bb wählen und den blauen Ring am Dalben antippen – die Crew legt sie im Vorbeifahren mit dem Lasso über (höchstens 3 m, langsam). Sobald sie läuft: „belegen“.',
         check: (a) => fast(a, 'vor-bb') && !a.mooring.lines['vor-bb'].running,
       },
       {

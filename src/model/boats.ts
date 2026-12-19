@@ -16,7 +16,8 @@ export const BOATS: BoatPreset[] = [
       loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
       displacement: 6800, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
       bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
-      clrFromBow: 0.58, hullColor: '#f4f1e8', sectionFullness: 2.0,
+      clrFromBow: 0.58, hullColor: '#f4f1e8',
+      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', dach: 'teak', leisten: 'mahagoni', fenster: 'einzeln', reling: true, spiegel: 'mahagoni', streifen: '#7a2f1a', wasserpass: '#7a2f1a' }, sectionFullness: 2.0,
       prop: 'drehfluegel4', propDiameter: 15 * 0.0254,
       enginePower: 30 * 0.7355, propHand: 'rechts', // 30 PS, rechtsdrehend
     },
@@ -45,7 +46,8 @@ export const BOATS: BoatPreset[] = [
       loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
       displacement: 6600, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
       bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
-      clrFromBow: 0.58, hullColor: '#f4f1e8', sectionFullness: 2.0,
+      clrFromBow: 0.58, hullColor: '#f4f1e8',
+      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', dach: 'teak', leisten: 'mahagoni', fenster: 'einzeln', reling: true, spiegel: 'mahagoni', streifen: '#7a2f1a', wasserpass: '#7a2f1a' }, sectionFullness: 2.0,
     },
     rig: {
       rigType: 'slup_topp', I: 38.6 * ft, J: 13.6 * ft, P: 35.3 * ft, E: 13.3 * ft,
@@ -60,10 +62,11 @@ export const BOATS: BoatPreset[] = [
     year: '1942',
     designer: 'Tord Sundén / Jac Iversen',
     source: 'Richtwerte',
-    note: 'Klinkergebaut, 3/4-Rigg, Langkiel mit angehängtem Ruder, Spitzgatt.',
+    note: 'Klinkergebaut, 3/4-Rigg, Langkiel, geneigter Spiegel mit angehängtem Ruder.',
     hull: {
       loa: 7.64, lwl: 5.9, beam: 2.2, bwl: 1.85, draft: 1.2, displacement: 1930, ballast: 1000,
-      freeboard: 0.75, keel: 'langkiel', stern: 'spitzgatt', clrFromBow: 0.55, hullColor: '#e8dcc4',
+      freeboard: 0.75, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#e8dcc4',
+      optik: { rumpf: 'klinker', deck: 'teak', aufbau: 'mahagoni', leisten: 'mahagoni', fenster: 'einzeln', reling: false, spiegel: 'mahagoni', heckruder: true, wasserpass: '#f2efe4', unterwasser: '#7a2418' },
       sectionFullness: 1.8,
     },
     rig: {
@@ -82,6 +85,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 9.75, lwl: 7.32, beam: 2.9, bwl: 2.4, draft: 1.68, displacement: 4300, ballast: 1950,
       freeboard: 0.95, keel: 'kurzkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#1f3b63',
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, streifen: '#e9e6dc', unterwasser: '#7a1c1c' },
       sectionFullness: 2.1,
     },
     rig: {
@@ -100,6 +104,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 8.6, lwl: 7.2, beam: 2.65, bwl: 2.2, draft: 1.1, displacement: 3600, ballast: 1600,
       freeboard: 0.85, keel: 'flossenkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#e9e4d6',
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, streifen: '#8a5a2c', wasserpass: '#8a5a2c' },
       sectionFullness: 2.2,
     },
     rig: {
@@ -118,6 +123,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.38, lwl: 8.0, beam: 3.36, bwl: 2.85, draft: 1.7, displacement: 6300, ballast: 2800,
       freeboard: 1.15, keel: 'kurzkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#f6f6f2',
+      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'mahagoni', fenster: 'einzeln', reling: true, streifen: '#1f3f86', wasserpass: '#1f3f86' },
       bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
       sectionFullness: 2.2,
     },
@@ -137,6 +143,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.4, lwl: 9.1, beam: 3.42, bwl: 3.0, draft: 1.95, displacement: 5300, ballast: 1550,
       freeboard: 1.25, keel: 'flossenkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, streifen: '#2c4c86', wasserpass: '#2c4c86' },
       sectionFullness: 2.8,
     },
     rig: {
@@ -155,6 +162,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 11.4, lwl: 10.6, beam: 3.9, bwl: 3.4, draft: 1.95, displacement: 7400, ballast: 2200,
       freeboard: 1.35, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#d9dde2',
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, wasserpass: '#39424c', unterwasser: '#23272c' },
       sectionFullness: 3.4,
     },
     rig: {
@@ -173,6 +181,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.9, lwl: 9.9, beam: 3.5, bwl: 2.9, draft: 2.2, displacement: 4400, ballast: 1700,
       freeboard: 1.0, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.48, hullColor: '#22262b',
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, wasserpass: '#c8252c', unterwasser: '#1a1c20' },
       sectionFullness: 2.6,
     },
     rig: {
@@ -191,6 +200,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 12.2, lwl: 9.6, beam: 3.5, bwl: 3.1, draft: 1.8, displacement: 11000, ballast: 4200,
       freeboard: 1.1, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#20352a',
+      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', leisten: 'mahagoni', fenster: 'einzeln', reling: true, spiegel: 'mahagoni', streifen: '#c9a227', wasserpass: '#efe9d6', unterwasser: '#7a2418' },
       sectionFullness: 1.9,
     },
     rig: {
@@ -226,6 +236,7 @@ export const MOTOR_BOATS: BoatPreset[] = [
     hull: {
       loa: 10.5, lwl: 9.6, beam: 3.6, bwl: 3.3, draft: 1.05, displacement: 8500, ballast: 0,
       freeboard: 1.35, keel: 'flach', stern: 'modern', clrFromBow: 0.55, hullColor: '#eef1f3',
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, streifen: '#20324e', wasserpass: '#20324e' },
       sectionFullness: 3.2, prop: 'fest3', propDiameter: 0.56, enginePower: 90, propHand: 'rechts', steering: 'rad',
       bowThruster: true,
     },

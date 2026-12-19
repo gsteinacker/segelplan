@@ -20,11 +20,12 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
   const wood = new THREE.MeshStandardMaterial({ color: '#9a6a3c', roughness: 0.55 });
   if (type === 'pinne') {
     // Ruderkopf achtern, Pinne zeigt nach vorn ins Cockpit
-    const x = Math.max(-L / 2 + 0.35, rudderX + 0.2);
+    const heckruder = !!b.hull.optik?.heckruder; // Pinne greift über den Spiegel bis in die Plicht
+    const x = heckruder ? -L / 2 - 0.08 : Math.max(-L / 2 + 0.35, rudderX + 0.2);
     const y = deckHeight(b, L / 2 - x) + 0.15;
     const pivot = new THREE.Group();
     pivot.position.set(x, y, 0);
-    const len = Math.min(1.6, 0.14 * L);
+    const len = heckruder ? 1.9 : Math.min(1.6, 0.14 * L);
     const tiller = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, len, 10), wood);
     tiller.rotation.z = -Math.PI / 2 + 0.12; // leicht nach oben
     tiller.position.set(len / 2, 0.08, 0);
@@ -48,6 +49,11 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
   const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steel);
   pedestal.position.set(x, y + 0.37, 0);
   group.add(pedestal);
+  if (!mo) { // Sockel bis auf den Plichtboden (schoenesBoot.ts: 46 cm unter Deck)
+    const sockel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.28, 14), steel);
+    sockel.position.set(x, y - 0.13, 0);
+    group.add(sockel);
+  }
   const wheel = new THREE.Group();
   wheel.position.set(x + 0.05, y + 0.6 + R * 0.6, 0);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 8, 40), steel);

@@ -1,6 +1,6 @@
 # 0019 – Leinen mit Umlenkung, Leinen im Wasser, Leinenarbeit direkt im Bild
 
-- Status: angenommen
+- Status: angenommen; Bedienung (Klampenfenster, Kommandoleiste) ersetzt durch [0023](0023-ein-leinenkasten-mit-decksplan.md)
 - Datum: 2026-12-11
 
 ## Kontext

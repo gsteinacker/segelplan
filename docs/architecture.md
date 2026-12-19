@@ -34,7 +34,7 @@ src/
   model/     Boote (boats.ts), Typen, Riggeometrie            – reine Daten/Geometrie, kein DOM
   physics/   Aero (VLM), Hydro, VPP, Strömung, Manövriermodell,
              Windabdeckung, Kennmanöver, Gezeiten, Worker + Protokoll – rein rechnend, kein DOM, auch in Node lauffähig
-  view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen
+  view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen; nur Hafenkino: Boote mit Holz (schoenesBoot, holz), Steinmolen (steinmole, brandung), Kai und Häuser (mauerwerk)
   ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Aufgaben, Seitennavigation
   segelplan/ Seite Segelplan
   hafen/     Seite Hafenkino: Hafenlogik, Steuerstand, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
@@ -86,8 +86,9 @@ mit den Kennmanövern (`physics/trials.ts`).
 Leinen (ADR 0019): Eine Leine kann um den Festpunkt zurück an Bord laufen (Slip, Bucht), jeder Schenkel mit
 eigener Länge und Seilreibung am Poller. Losgeworfene Leinen treiben im Wasser, bis die Crew sie einholt, und
 können sich in die Schraube wickeln. Anker, Muring und Verholen (`Mooring.shift`) stecken ebenfalls in
-`hafen/crew.ts`. Gegenverkehr fährt kinematisch (`hafen/traffic.ts`). Leinen bedient man auch direkt im
-3D-Bild: Klampe antippen (Projektion der Deck-Klampen auf den Bildschirm), dann den Festpunkt.
+`hafen/crew.ts`. Gegenverkehr fährt kinematisch (`hafen/traffic.ts`). Bedient werden sie
+in einem Kasten (ADR 0023): `hafen/decksplan.ts` zeichnet das Schema, `renderMooringUI` in `main.ts` füllt es. Es gibt
+eine gewählte Leine (`leine`), gleich ob im Plan oder an der Klampe im 3D-Bild angetippt; ein angetippter Festpunkt gilt ihr.
 `scripts/hafen-lektionen.ts` fährt jede Lektion in Node mit ihrer Vorführung (Selbsttest `scripts/test-hafen.ts`).
 
 ### Kartentisch

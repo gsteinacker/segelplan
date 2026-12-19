@@ -1,0 +1,201 @@
+import * as THREE from 'three';
+
+// Kai, Fassaden und Dächer im Hafenkino: Fugen, Steine, Fenster und Dachpfannen im Shader gerechnet, in Metern und
+// Weltkoordinaten. Keine Bilddateien. Fenster und Türen sind erfunden, echt sind nur Umriss und Höhe der Gebäude.
+
+type P = [number, number];
+
+const RAUSCHEN = /* glsl */ `
+  varying vec3 vOrt; varying vec3 vWeltN; varying vec4 vWand;
+  float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1237)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+  float r2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+  float matt, nass;
+  // Fuge eines Verbands mit versetzten Reihen: 1 = Fuge. Wird sie feiner als ein Bildpunkt, geht sie in den Mittelwert über
+  float fuge(vec2 q, vec2 stein, float breit, out vec2 id) {
+    vec2 s = q / stein; float reihe = floor(s.y);
+    s.x += 0.5 * mod(reihe, 2.0);
+    id = vec2(floor(s.x), reihe);
+    vec2 f = fract(s), w = fwidth(q) + 1e-4, rand = min(f, 1.0 - f) * stein;
+    vec2 l = 1.0 - smoothstep(vec2(breit * 0.5), vec2(breit * 0.5) + w, rand);
+    vec2 mittel = vec2(breit) / stein, weg = smoothstep(0.25, 0.7, w / stein);
+    l = mix(l, mittel, weg);
+    return max(l.x, l.y);
+  }
+  float feld(vec2 p, vec2 a, vec2 b) { vec2 w = fwidth(p) + 1e-4; vec2 k = smoothstep(a - w, a + w, p) * (1.0 - smoothstep(b - w, b + w, p)); return k.x * k.y; }
+  vec2 wandOrt() { vec2 t = normalize(vec2(-vWeltN.z, vWeltN.x) + 1e-5); return vec2(dot(vOrt.xz, t), vOrt.y); }
+`;
+
+const KAI = /* glsl */ `
+  vec3 farbe = diffuseColor.rgb; vec2 id; matt = 0.94; nass = 0.0;
+  if (vWeltN.y > 0.5) {
+    // oben: Pflaster, dazwischen Flächen aus gegossenem Beton und Flicken
+    float f = fuge(vOrt.xz, vec2(0.24, 0.12), 0.012, id);
+    float stein = mix(h2(id), 0.5, smoothstep(0.06, 0.2, fwidth(vOrt.x) + fwidth(vOrt.z)));
+    vec3 pflaster = farbe * (0.86 + 0.24 * stein) * (1.0 - 0.45 * f);
+    vec2 id3; float g = fuge(vOrt.xz, vec2(3.0, 3.0), 0.03, id3);
+    vec3 beton = farbe * vec3(1.02, 1.0, 0.96) * (0.94 + 0.12 * r2(vOrt.xz * 5.0)) * (1.0 - 0.4 * g);
+    farbe = mix(pflaster, beton, smoothstep(0.5, 0.54, r2(vOrt.xz * 0.045 + 5.0)));
+    farbe *= 0.8 + 0.3 * r2(vOrt.xz * 0.35) + 0.1 * r2(vOrt.xz * 1.9);   // Schmutz, ausgetretene Wege
+  } else {
+    // Kaimauer: Quader im Verband, oben ein Deckstein aus Beton
+    vec2 q = wandOrt(); float f = fuge(q + vec2(0.0, 0.2), vec2(1.3, 0.5), 0.035, id);
+    float ton = h2(id);
+    farbe *= (0.72 + 0.36 * ton) * (0.85 + 0.3 * r2(q * 6.0)) * mix(vec3(1.0), vec3(1.07, 0.97, 0.88), h2(id + 9.0));
+    farbe *= 1.0 - 0.6 * f;
+    farbe = mix(farbe, vec3(0.5, 0.49, 0.46) * (0.9 + 0.2 * r2(q * 3.0)), smoothstep(1.04, 1.06, vOrt.y) * 0.9);
+    farbe *= 1.0 - 0.3 * smoothstep(0.55, 0.85, r2(vec2(q.x * 2.2, q.y * 0.25)));  // Laufspuren
+    // Wasserlinie: nass, dann grüner Bewuchs
+    float rand = (r2(q * vec2(2.5, 1.5)) - 0.5) * 0.3;
+    nass = 1.0 - smoothstep(0.3, 0.6, vOrt.y + rand);
+    farbe *= mix(1.0, 0.5, nass);
+    farbe = mix(farbe, vec3(0.045, 0.075, 0.025) * (0.6 + r2(q * 14.0)), (1.0 - smoothstep(0.08, 0.34, vOrt.y + rand)) * 0.85);
+  }
+  matt = mix(matt, 0.35, nass);
+  diffuseColor.rgb = farbe;
+`;
+
+/** vWand: Lage auf der Wand (m), Wandlänge, Höhe über Boden, Wandhöhe */
+const WAND = /* glsl */ `
+  vec3 farbe = diffuseColor.rgb; vec2 id, q = vec2(vWand.x, vWand.z); matt = 0.92; nass = 0.0;
+  if (uZiegel > 0.5) {
+    float f = fuge(q, vec2(0.25, 0.077), 0.012, id);
+    float ton = mix(h2(id), 0.5, smoothstep(0.04, 0.12, fwidth(q.y)));
+    farbe = mix(farbe * (0.72 + 0.5 * ton), vec3(0.55, 0.52, 0.47), f * 0.75);
+  } else {
+    // senkrechte Holzschalung mit Deckleisten, Farbe leicht verwittert
+    vec2 b = vec2(q.x, 0.0); float f = fuge(vec2(q.x, 0.5), vec2(0.2, 1e3), 0.03, id);
+    farbe *= (0.92 + 0.12 * mix(h2(vec2(floor(q.x / 0.2), 4.0)), 0.5, smoothstep(0.06, 0.2, fwidth(q.x)))) * (1.0 - 0.4 * f);
+    farbe *= 0.92 + 0.12 * r2(vec2(q.x * 14.0, q.y * 0.8));
+  }
+  farbe *= 0.86 + 0.2 * r2(q * 0.7);
+  farbe = mix(farbe, vec3(0.3, 0.29, 0.27), (1.0 - smoothstep(0.32, 0.36, q.y)) * 0.85);   // Sockel
+  farbe *= 1.0 - 0.3 * smoothstep(0.6, 0.0, vWand.w - q.y);                                 // Schatten unter der Traufe
+  float stock = 2.9, spalten = floor((vWand.y - 0.6) / 2.5), reihen = max(1.0, floor((vWand.w + 0.2) / stock));
+  if (spalten >= 1.0 && vWand.w > 2.1) {
+    float breit = vWand.y / spalten, sp = floor(q.x / breit), re = min(reihen - 1.0, floor(q.y / stock));
+    vec2 l = vec2((fract(q.x / breit) - 0.5) * breit, q.y - re * stock);
+    float z = h2(vec2(sp + floor(vWand.y * 7.0), re)), oben = min(2.15, vWand.w - re * stock - 0.2);
+    bool tuer = re < 0.5 && z < 0.2;
+    vec2 a = tuer ? vec2(-0.5, 0.05) : vec2(-0.55, 0.95), b = vec2(-a.x, oben);
+    float rahmen = feld(l, a - 0.09, b + 0.09), innen = feld(l, a, b);
+    if (tuer) {
+      vec3 blatt = mix(vec3(0.09, 0.2, 0.16), vec3(0.28, 0.11, 0.07), step(0.1, z)) * (0.85 + 0.2 * step(0.5, fract(l.x * 4.0)));
+      farbe = mix(farbe, vec3(0.8, 0.79, 0.75), rahmen); farbe = mix(farbe, blatt, innen);
+    } else if (z < 0.9) {
+      vec2 w = fwidth(l) + 1e-4;
+      float sprosse = max(1.0 - smoothstep(0.025, 0.025 + w.x, abs(l.x)), 1.0 - smoothstep(0.02, 0.02 + w.y, abs(l.y - oben + 0.38)));
+      vec3 glas = mix(vec3(0.02, 0.035, 0.05), vec3(0.16, 0.22, 0.28), 0.5 * h2(vec2(sp, re) + 3.0) + 0.5 * smoothstep(a.y, b.y, l.y));
+      glas = mix(glas, vec3(0.55, 0.52, 0.46), step(0.72, h2(vec2(sp, re) + 8.0)) * smoothstep(0.3, 0.45, abs(l.x)) * 0.7);  // Gardine
+      farbe = mix(farbe, vec3(0.82, 0.81, 0.78), rahmen);
+      farbe = mix(farbe, mix(glas, vec3(0.82, 0.81, 0.78), sprosse), innen);
+      matt = mix(matt, 0.12, innen * (1.0 - sprosse));
+    }
+  }
+  diffuseColor.rgb = farbe;
+`;
+
+const DACH = /* glsl */ `
+  vec3 farbe = diffuseColor.rgb; vec2 id; matt = 0.85; nass = 0.0;
+  float steil = length(vWeltN.xz);
+  if (steil > 0.97) { // Giebel: Bretter
+    vec2 q = wandOrt(); farbe *= 0.9 * (1.0 - 0.4 * fuge(vec2(q.x, 0.5), vec2(0.2, 1e3), 0.03, id));
+  } else if (steil > 0.08) { // Pfannen, jede Reihe wirft einen Schatten auf die nächste
+    vec2 q = wandOrt(); q.y /= steil;
+    float weg = smoothstep(0.08, 0.25, fwidth(q.x) + fwidth(q.y));
+    vec2 f = fract(q / vec2(0.24, 0.34));
+    float pfanne = (0.72 + 0.4 * sin(f.x * 3.1416)) * mix(0.55, 1.0, smoothstep(0.0, 0.22, f.y));
+    farbe *= mix(pfanne, 0.9, weg) * (0.86 + 0.28 * mix(h2(floor(q / vec2(0.24, 0.34))), 0.5, weg));
+    farbe = mix(farbe, vec3(0.2, 0.22, 0.12), 0.35 * smoothstep(0.6, 0.85, r2(q * 0.8))); // Moos
+  } else { // flach: Dachbahnen mit Stößen, helle Wasserränder
+    farbe = mix(farbe, vec3(0.2, 0.2, 0.2), 0.45) * (0.8 + 0.35 * r2(vOrt.xz * 0.6)) * (1.0 - 0.3 * fuge(vOrt.xz, vec2(8.0, 1.0), 0.04, id));
+  }
+  diffuseColor.rgb = farbe;
+`;
+
+/** Steg: verwitterte Bohlen längs x, 14 cm breit mit 1 cm Spalt (übliche Maße, Faustregel), Schraubenreihen */
+const STEG = /* glsl */ `
+  vec3 farbe = diffuseColor.rgb; vec2 id; matt = 0.9; nass = 0.0;
+  if (vWeltN.y > 0.5) {
+    float f = fuge(vec2(vOrt.x, -vOrt.z), vec2(2.4, 0.15), 0.012, id);
+    float weg = smoothstep(0.05, 0.15, fwidth(vOrt.z));
+    float ton = mix(h2(id), 0.5, weg);
+    // grau verwittert, einzelne neuere Bohlen bräunlicher
+    farbe = mix(farbe, vec3(0.42, 0.4, 0.37), 0.45 + 0.3 * ton) * (0.85 + 0.25 * ton);
+    farbe = mix(farbe, diffuseColor.rgb * 1.1, step(0.88, h2(id + 4.0)) * (1.0 - weg));
+    farbe *= 0.9 + 0.16 * r2(vec2(vOrt.x * 0.7, -vOrt.z * 30.0));                      // Faser
+    farbe *= 1.0 - 0.75 * f;
+    vec2 sc = vec2(fract(vOrt.x / 0.6) - 0.5, fract(-vOrt.z / 0.15) - 0.5) * vec2(0.6, 0.15);
+    farbe *= 1.0 - 0.6 * (1.0 - smoothstep(0.006, 0.012, length(sc - vec2(0.0, 0.035)))) * (1.0 - weg);  // Schrauben
+  } else {
+    farbe *= 0.55 * (0.9 + 0.2 * r2(vOrt.xz * 3.0 + vOrt.y));
+    nass = 1.0 - smoothstep(0.2, 0.35, vOrt.y);
+  }
+  matt = mix(matt, 0.4, nass);
+  diffuseColor.rgb = farbe;
+`;
+
+/** Dalbe: senkrecht gemasertes Holz, oben grau, an der Wasserlinie nass mit Bewuchs und Seepocken */
+const DALBE = /* glsl */ `
+  vec3 farbe = diffuseColor.rgb; matt = 0.9; nass = 0.0;
+  float um = atan(vWeltN.z, vWeltN.x) * 0.19;
+  farbe *= 0.82 + 0.3 * r2(vec2(um * 40.0, vOrt.y * 1.2)) + 0.08 * r2(vec2(um * 120.0, vOrt.y * 6.0));
+  farbe = mix(farbe, vec3(0.45, 0.44, 0.41), smoothstep(1.0, 3.0, vOrt.y) * 0.5);
+  float rand = (r2(vec2(um * 30.0, vOrt.y)) - 0.5) * 0.25;
+  nass = 1.0 - smoothstep(0.35, 0.7, vOrt.y + rand);
+  farbe *= mix(1.0, 0.45, nass);
+  float bewuchs = 1.0 - smoothstep(0.05, 0.3, vOrt.y + rand);
+  farbe = mix(farbe, vec3(0.05, 0.08, 0.03) * (0.6 + r2(vec2(um * 60.0, vOrt.y * 20.0))), bewuchs * 0.85);
+  float pocken = step(0.7, r2(vec2(um * 90.0, vOrt.y * 30.0))) * (1.0 - smoothstep(-0.1, 0.25, vOrt.y)) * smoothstep(-1.5, -0.5, vOrt.y);
+  farbe = mix(farbe, vec3(0.62, 0.6, 0.55), pocken * 0.7);
+  matt = mix(matt, 0.35, nass * (1.0 - bewuchs));
+  diffuseColor.rgb = farbe;
+`;
+
+function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe', farbe: string, ziegel = false): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.9 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uZiegel = { value: ziegel ? 1 : 0 };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      varying vec3 vOrt; varying vec3 vWeltN; varying vec4 vWand; ${art === 'wand' ? 'attribute vec4 aWand;' : ''}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vOrt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWeltN = normalize(mat3(modelMatrix) * objectNormal);
+        vWand = ${art === 'wand' ? 'aWand' : 'vec4(0.0)'};`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel;\n${RAUSCHEN}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${{ kai: KAI, wand: WAND, dach: DACH, steg: STEG, dalbe: DALBE }[art]}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
+  };
+  m.customProgramCacheKey = () => `mauerwerk-${art}`;
+  return m;
+}
+export const kaiMaterial = (farbe: string) => material('kai', farbe);
+export const dachMaterial = (farbe: string) => material('dach', farbe);
+export const stegMaterial = (farbe: string) => material('steg', farbe);
+export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);
+/** Rote und braune Häuser aus Ziegeln, helle und blaue mit Holzschalung */
+export function wandMaterial(farbe: string): THREE.MeshStandardMaterial {
+  const c = new THREE.Color(farbe);
+  return material('wand', farbe, c.r > 2.2 * c.b && c.r > 1.6 * c.g);
+}
+
+/** Außenwände eines Umrisses von bottom bis top; aWand für Fenster und Türen: Lage, Wandlänge, Höhe, Wandhöhe */
+export function wandGeometrie(pts: P[], bottom: number, top: number): THREE.BufferGeometry {
+  let f = 0;
+  pts.forEach(([ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; f += ax * by - bx * ay; });
+  const p = f > 0 ? pts : [...pts].reverse(), pos: number[] = [], nrm: number[] = [], wand: number[] = [], idx: number[] = [], h = top - bottom;
+  p.forEach(([ax, ay], i) => {
+    const [bx, by] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, by - ay);
+    if (l < 0.01) return;
+    const k = pos.length / 3;
+    for (const [x, y, u] of [[ax, ay, 0], [bx, by, l]]) for (const z of [0, h]) {
+      pos.push(x, bottom + z, -y); nrm.push((by - ay) / l, 0, (bx - ax) / l); wand.push(u, l, z, h);
+    }
+    idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('aWand', new THREE.Float32BufferAttribute(wand, 4));
+  g.setIndex(idx);
+  return g;
+}

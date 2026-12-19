@@ -364,7 +364,7 @@ export class Mooring {
     if (what === 'los' && !l.att) return null;
     // los, aber an Land belegt und niemand an Land: das kann auch später niemand erledigen
     if (what === 'los' && !l.slip && !this.fromAboard(l) && !this.crew.some((m) => !m.aboard)) {
-      return `${l.def.label} ist an Land belegt (nicht auf Slip) – erst muss jemand an Land gehen („an Land“ bei der Crew), um sie loszuwerfen`;
+      return `${l.def.label} ist an Land belegt (nicht auf Slip) – erst muss jemand an Land gehen (Person antippen, dann „an Land“), um sie loszuwerfen`;
     }
     if (this.assign(l, what)) return null;
     // niemand frei: vormerken, wird erledigt, sobald jemand frei ist

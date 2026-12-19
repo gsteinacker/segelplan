@@ -2,7 +2,15 @@ import * as THREE from 'three';
 import type { BoatPreset, SailRole } from '../model/types';
 import { buildRig, DEFAULT_TRIMS } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
-import { buildHull } from './hull';
+import { buildSchoenesBoot, type BootsBild } from './schoenesBoot';
+
+// Erfundene Namen und Heimathäfen für die Spiegel, je Boot fest gewählt
+const NAMEN = ['Möwe', 'Seeschwalbe', 'Albatros', 'Brise', 'Nordlicht', 'Lütte Deern', 'Kormoran', 'Undine', 'Windspiel', 'Halunder', 'Freya', 'Swantje'];
+const HAEFEN = ['Kiel', 'Flensburg', 'Lübeck', 'Rostock', 'Stralsund', 'Eckernförde', 'Wismar', 'Kappeln', 'Heiligenhafen', 'Hamburg'];
+export function bootsName(n: number): [string, string] { return [NAMEN[n % NAMEN.length], HAEFEN[(n * 7 + 3) % HAEFEN.length]]; }
+import { buildSteinmole } from './steinmole';
+import { SEE } from './brandung';
+import { dachMaterial, dalbenMaterial, kaiMaterial, stegMaterial, wandGeometrie, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Harbor, Task } from '../hafen/harbor';
@@ -12,10 +20,10 @@ import type { Harbor, Task } from '../hafen/harbor';
 const ALL_SAILS: SailRole[] = ['main', 'jib', 'jib2', 'mizzen', 'foresail'];
 
 /** Boot im Hafen: Rumpf, Masten und Wanten, Segel geborgen */
-export function buildMooredBoat(b: BoatPreset): THREE.Group {
+export function buildMooredBoat(b: BoatPreset, bild: BootsBild = {}): THREE.Group {
   const g = new THREE.Group();
   const hm = buildHydro(b);
-  g.add(buildHull(b, hm));
+  g.add(buildSchoenesBoot(b, hm, bild));
   if (b.motor) { g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; }); return g; } // Motorboot: kein Rigg
   const clone: BoatPreset = { ...b, rig: { ...b.rig, hidden: ALL_SAILS } };
   const rig = buildRig(clone, DEFAULT_TRIMS);
@@ -46,22 +54,54 @@ export function placeBoat(g: THREE.Object3D, x: number, y: number, psi: number) 
   g.rotation.set(0, psi, 0);
 }
 
+function imUmriss(p: [number, number][], x: number, y: number) {
+  let r = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) r = !r;
+  return r;
+}
+
 export class HarborView {
   group = new THREE.Group();
   private zone: THREE.Group | null = null;
+  /** was schwimmt: Nachbarboote, Mooringbojen, Tonnen – mit größtem Ausschlag (rad), Periode (s) und Hub (m) */
+  private schwimmt: { g: THREE.Object3D; psi: number; neigung: number; periode: number; hub: number; phase: number }[] = [];
+  private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number) {
+    this.schwimmt.push({ g, psi, neigung, periode, hub, phase: this.schwimmt.length * 2.4 });
+  }
+
+  /** Schwell fürs Auge (das Fahrmodell kennt keine Wellen): Boote wiegen, Tonnen tanzen, Schaum an den Molen.
+   *  wind: Stärke in kn und Richtung, aus der er kommt (mathematisch, rad); ruhig: Bewegung reduzieren */
+  bewege(t: number, wind: { kn: number; from: number }, ruhig: boolean) {
+    const k = Math.min(1, 0.25 + wind.kn / 20), w = Math.min(1, wind.kn / 20);
+    SEE.uWind.value.set(Math.cos(wind.from) * w, -Math.sin(wind.from) * w);
+    if (ruhig) return;
+    SEE.uZeit.value = t;
+    for (const s of this.schwimmt) {
+      const p = (6.2832 * t) / s.periode + s.phase;
+      s.g.rotation.order = 'YXZ';
+      s.g.rotation.set(s.neigung * k * (0.7 * Math.sin(p) + 0.3 * Math.sin(p * 1.63 + 1)), s.psi, s.neigung * k * 0.35 * Math.sin(p * 0.81 + 2));
+      s.g.position.y = s.hub * k * Math.sin(p * 0.9 + 1);
+    }
+  }
+  /** größte Neigung eines Nachbarboots in Grad (für Tests) */
+  get nachbarNeigung() { return Math.max(0, ...this.schwimmt.filter((s) => s.periode > 2.5).map((s) => Math.abs(s.g.rotation.x) * 57.3)); }
 
   build(h: Harbor) {
     disposeGroup(this.group);
     this.group.clear();
-    const stone = new THREE.MeshStandardMaterial({ color: '#8d8a82', roughness: 0.92 });
-    const stoneTop = new THREE.MeshStandardMaterial({ color: '#a7a399', roughness: 0.85 });
-    const wood = new THREE.MeshStandardMaterial({ color: '#8a6a45', roughness: 0.8 });
-    const pileMat = new THREE.MeshStandardMaterial({ color: '#5a4630', roughness: 0.9 });
+    this.schwimmt = [];
+    const stone = kaiMaterial('#9a968d');
+    const stoneTop = kaiMaterial('#a7a399');
+    const wood = stegMaterial('#8a6a45');
+    const pileMat = dalbenMaterial('#6a5338');
     const fender = new THREE.MeshStandardMaterial({ color: '#20242a', roughness: 0.6 });
 
     for (const b of h.blocks) {
       const w = b.x1 - b.x0, d = b.y1 - b.y0;
-      if (b.kind === 'kai') {
+      if (b.mole) {
+        const eck = (q: typeof b): [number, number][] => [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]];
+        this.group.add(buildSteinmole(eck(b), b.mole, h.blocks.filter((q) => q !== b && q.kind === 'kai').map(eck)));
+      } else if (b.kind === 'kai') {
         const top = 1.3, bottom = -3;
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, top - bottom, d), stone);
         m.position.set(b.x0 + w / 2, (top + bottom) / 2, -(b.y0 + d / 2));
@@ -80,12 +120,6 @@ export class HarborView {
         const floats = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.5, d), new THREE.MeshStandardMaterial({ color: '#c9c6bd', roughness: 0.7 }));
         floats.position.set(b.x0 + w / 2, 0.08, -(b.y0 + d / 2));
         this.group.add(floats);
-        // Planken
-        const lines: number[] = [];
-        for (let y = b.y0; y < b.y1; y += 0.25) lines.push(b.x0, 0.515, -y, b.x1, 0.515, -y);
-        const lg = new THREE.BufferGeometry();
-        lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-        this.group.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#5e4a33', transparent: true, opacity: 0.5 })));
       }
     }
     if (h.areas.length) this.buildAreas(h);
@@ -129,24 +163,16 @@ export class HarborView {
     for (const b of h.buildings) {
       if (b.pts) continue; // echte Umrisse: in buildAreas
       const w = b.x1 - b.x0, d = b.y1 - b.y0, top = 1.36;
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, b.h, d), new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.9 }));
-      wall.position.set(b.x0 + w / 2, top + b.h / 2, -(b.y0 + d / 2));
+      const wall = new THREE.Mesh(wandGeometrie([[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]], top, top + b.h), wandMaterial(b.color));
       wall.castShadow = true; wall.receiveShadow = true;
       this.group.add(wall);
       const roofH = Math.min(3, d * 0.3);
       const shape = new THREE.Shape([new THREE.Vector2(-d / 2 - 0.3, 0), new THREE.Vector2(d / 2 + 0.3, 0), new THREE.Vector2(0, roofH)]);
-      const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: w + 0.4, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.7 }));
+      const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: w + 0.4, bevelEnabled: false }), dachMaterial(b.roof));
       roof.rotation.y = Math.PI / 2;
       roof.position.set(b.x0 - 0.2, top + b.h, -(b.y0 + d / 2));
       roof.castShadow = true;
       this.group.add(roof);
-      // Fensterreihe
-      const win = new THREE.MeshStandardMaterial({ color: '#2b3a48', roughness: 0.3, metalness: 0.4 });
-      for (let x = b.x0 + 2; x < b.x1 - 1.5; x += 3.2) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 0.05), win);
-        m.position.set(x + 0.7, top + Math.min(b.h - 1.5, 2.2), -b.y0 + 0.03);
-        this.group.add(m);
-      }
     }
     // Dalben
     for (const p of h.piles) {
@@ -166,14 +192,18 @@ export class HarborView {
       ring.position.y = 0.5;
       g.add(ring);
       g.position.set(b.x, 0, -b.y);
+      this.schwimmer(g, 0, 0.1, 2.1, 0.04);
       this.group.add(g);
     }
     // Nachbarboote
-    for (const n of h.neighbors) {
-      const g = buildMooredBoat(n.boat);
+    h.neighbors.forEach((n, i) => {
+      // jedes dritte Nachbarboot mit vergrautem Teak
+      const g = buildMooredBoat(n.boat, { nachbar: true, name: bootsName(i + 1), vergraut: i % 3 === 1 });
       placeBoat(g, n.x, n.y, n.psi);
+      // Rollperiode wächst mit der Breite (Faustregel rund 1 s je Meter)
+      this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02);
       this.group.add(g);
-    }
+    });
   }
 
   /** Flachwasser wie auf der Seekarte: je flacher, desto heller (sandig-türkis) getönt */
@@ -213,12 +243,18 @@ export class HarborView {
       return g;
     };
     const mats = {
-      land: new THREE.MeshStandardMaterial({ color: '#a29d92', roughness: 0.92 }),
-      mole: new THREE.MeshStandardMaterial({ color: '#7d7a74', roughness: 0.95 }),
-      steg: new THREE.MeshStandardMaterial({ color: '#8a6a45', roughness: 0.8 }),
+      land: kaiMaterial('#a29d92'),
+      mole: kaiMaterial('#8d8a83'),
+      steg: stegMaterial('#8a6a45'),
     };
     const groups: Record<string, THREE.BufferGeometry[]> = { land: [], mole: [], steg: [] };
-    for (const a of h.areas) groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
+    const festes = h.areas.filter((a) => a.kind !== 'steg');
+    const poller = h.points.filter((p) => p.kind === 'poller');
+    for (const a of h.areas) {
+      // Wo man anlegt (Poller), bleibt die Mole eine Mauer; sonst geschüttete Steine
+      if (a.kind === 'mole' && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) this.group.add(buildSteinmole(a.pts, a.top, festes.filter((q) => q !== a).map((q) => q.pts)));
+      else groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
+    }
     for (const [k, gs] of Object.entries(groups)) {
       if (!gs.length) continue;
       const m = new THREE.Mesh(mergeGeometries(gs), mats[k as keyof typeof mats]);
@@ -231,13 +267,13 @@ export class HarborView {
     for (const b of h.buildings) {
       if (!b.pts) continue;
       const e = byColor.get(b.color) ?? { walls: [], roofs: [], roof: b.roof };
-      e.walls.push(extrude(b.pts, 1.3, b.h - 0.25));
+      e.walls.push(wandGeometrie(b.pts, 1.3, b.h - 0.25));
       e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
       byColor.set(b.color, e);
     }
     for (const [color, e] of byColor) {
-      const w = new THREE.Mesh(mergeGeometries(e.walls), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
-      const r = new THREE.Mesh(mergeGeometries(e.roofs), new THREE.MeshStandardMaterial({ color: e.roof, roughness: 0.7 }));
+      const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color));
+      const r = new THREE.Mesh(mergeGeometries(e.roofs), dachMaterial(e.roof));
       w.castShadow = r.castShadow = true; w.receiveShadow = true;
       this.group.add(w, r);
       [...e.walls, ...e.roofs].forEach((g) => g.dispose());
@@ -260,6 +296,7 @@ export class HarborView {
         g.add(body);
       }
       g.position.set(m.x, 0, -m.y);
+      if (!m.kind.startsWith('bake')) this.schwimmer(g, 0, 0.12, 2.4, 0.06);
       this.group.add(g);
     }
   }

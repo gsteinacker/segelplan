@@ -11,6 +11,29 @@ export type RigType = 'slup_topp' | 'slup_frak' | 'kutter' | 'ketsch' | 'yawl' |
 export type SecondJib = 'keine' | 'kutterstag' | 'passat';
 export type SailRole = 'main' | 'jib' | 'jib2' | 'mizzen' | 'foresail';
 
+/** Aussehen im Hafenkino (ohne Einfluss auf die Physik) */
+export interface BootsOptik {
+  /** Rumpf: lackiert in `hullColor` oder geklinkerte Mahagoniplanken */
+  rumpf: 'lack' | 'klinker';
+  deck: 'teak' | 'hell';
+  aufbau: 'mahagoni' | 'weiss';
+  /** Kajütdach mit Teakstäben in einem Mahagonirahmen (sonst weiß) */
+  dach?: 'teak';
+  /** Fußreling, Scheuerleiste, Handläufe */
+  leisten: 'mahagoni' | 'teak' | 'alu';
+  fenster: 'einzeln' | 'band';
+  reling: boolean;
+  /** Teak auf den Duchten, auch wenn das Deck keins hat */
+  plichtTeak?: boolean;
+  spiegel?: 'mahagoni';
+  /** geneigter Spiegel mit außen angehängtem Ruder, Pinne darüber */
+  heckruder?: boolean;
+  /** Farben von Zierstreifen, Wasserpass und Antifouling */
+  streifen?: string;
+  wasserpass?: string;
+  unterwasser?: string;
+}
+
 export interface HullParams {
   loa: number;          // Länge über alles
   lwl: number;          // Wasserlinienlänge
@@ -25,6 +48,8 @@ export interface HullParams {
   /** Abstand Lateralschwerpunkt (Kielmitte) vom Bug, als Anteil der LOA */
   clrFromBow: number;
   hullColor: string;
+  /** Holz, Leisten und Farben im Hafenkino; ohne Angabe nach Bauart */
+  optik?: BootsOptik;
   sectionFullness: number; // Exponent Spantform 2 = rund, 3–4 = kastig/modern
   /** Propeller beim Segeln; ohne Angabe „ohne“ (kein Propellerwiderstand) */
   prop?: PropType;

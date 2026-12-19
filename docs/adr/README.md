@@ -30,3 +30,6 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0020](0020-rumpf-unter-kraengung.md) | Rumpf unter Krängung: Abdrift und Luvgierigkeit nach der Delfter Serie | angenommen |
 | [0021](0021-aufgaben-im-segelplan.md) | Aufgaben im Segelplan: bewertet relativ zum besten Trimm | angenommen |
 | [0022](0022-pruefen-vor-dem-push-und-ausliefern.md) | Prüfen vor dem Push, Ausliefern mit Rückmeldung, Browser nachts | angenommen |
+| [0023](0023-ein-leinenkasten-mit-decksplan.md) | Hafenkino: ein Leinenkasten mit Decksplan | angenommen |
+| [0024](0024-boote-und-molen-aus-gerechneten-materialien.md) | Hafenkino: Boote und Molen aus gerechneten Materialien | angenommen |
+| [0025](0025-darstellungsstufen-im-hafenkino.md) | Hafenkino: Darstellungsstufen Einfach, Normal, Hoch | angenommen |

@@ -5,6 +5,10 @@
 /* Steuerstand in den unteren Ecken, Instrumente dazwischen */
 .hafen { --stand: 250px; }
 .hafen #right { top: 64px; bottom: calc(var(--stand) + 24px); }
+.hafen #right:not(.offen) { display: none; }
+/* Info-Kasten am Desktop an der Stelle des Leinenkastens */
+body:not(.compact) #app:has(#right.offen) .hs-leinen { visibility: hidden; }
+.info-zu { position: sticky; top: 6px; align-self: flex-end; margin-bottom: -30px; z-index: 1; width: 32px; height: 30px; padding: 0; background: #14344a; }
 .hafen #hud { bottom: 12px; }
 .hafen .viewbar { margin-left: 8px; }
 .hafen a.applink { font: inherit; color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
@@ -74,6 +78,70 @@
 .bz-rumpf { fill: rgba(207,224,240,0.12); stroke: #a9bfd4; stroke-width: 1.6; stroke-linejoin: round; }
 .bz-pfeil { fill: none; stroke: #d9a6ff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Leinen: Decksplan, gewählte Leine, Crew */
+#helm > .hs-leinen { position: absolute; right: 0; bottom: calc(var(--stand) + 12px); grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.hs-um { display: none; }
+.dk { position: relative; width: 100%; aspect-ratio: 262 / 146; justify-self: center; }
+.dk > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 10px; }
+.dk-wasser { fill: #14495e; }
+.dk-schatten { fill: #04161f; opacity: .4; }
+.dk-land, .dk-pinne, .dk-besan { display: none; }
+svg[data-land=bb] [data-land=bb], svg[data-land=stb] [data-land=stb], svg[data-land=bug] [data-land=bug], svg[data-land=heck] [data-land=heck],
+.mit-pinne .dk-pinne, .mit-besan .dk-besan { display: inline; }
+.mit-pinne .dk-rad, .mit-motor :is(.dk-rigg, .dk-besan) { display: none; }
+.dk-leine { fill: none; stroke: #9fc0d6; stroke-width: 1.5; stroke-dasharray: 1 5; stroke-linecap: round; opacity: .55; vector-effect: non-scaling-stroke; }
+.dk-leine.an { stroke: var(--acc); opacity: 1; }
+.dk-leine:is(.z-fest, .z-zug, .z-arbeit, .z-vorgemerkt, .z-laeuft, .z-wasser, .z-schraube) { opacity: 1; stroke-width: 2.5; }
+.dk-leine.an:is(.z-fest, .z-zug, .z-arbeit, .z-vorgemerkt, .z-laeuft) { stroke-width: 3.5; }
+.dk-leine.z-fest { stroke: var(--acc2); stroke-dasharray: none; }
+.dk-leine.z-zug { stroke: #ff9a80; stroke-dasharray: none; }
+.dk-leine:is(.z-arbeit, .z-laeuft) { stroke: var(--gold); stroke-dasharray: 5 5; }
+.dk-leine.z-vorgemerkt { stroke: var(--gold); stroke-dasharray: 1 5; }
+.dk-leine.z-wasser { stroke: #a9dcff; stroke-dasharray: none; }
+.dk-leine.z-schraube { stroke: #ff5a5a; stroke-dasharray: none; }
+.dk-crew > g { stroke: #10222f; stroke-width: 1.5; transition: transform .5s ease; }
+.dk-crew .kopf { fill: #10222f; stroke: none; opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .dk-crew > g { transition: none; } }
+#helm .dk-punkt { position: absolute; width: 50px; height: 42px; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.dk-punkt > i { width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; border: 2px solid #b5cbdc; background: #142c3d; display: grid; place-items: center; }
+.dk-punkt > i svg { width: 9px; height: 9px; fill: none; stroke: #d8e6f2; stroke-width: 1.3; stroke-linecap: round; }
+.dk-punkt:hover > i { border-color: #fff; }
+.dk-punkt:not(.z-bord, .z-wasser) > i { --f: var(--gold); border-color: #0b2231; background: var(--f); box-shadow: 0 0 9px var(--f); }
+.dk-punkt.z-fest > i { --f: var(--acc2) !important; }
+.dk-punkt.z-zug > i { --f: #ff9a80 !important; }
+.dk-punkt.z-schraube > i { --f: #ff5a5a !important; }
+.dk-punkt.z-wasser > i { border-color: #a9dcff; }
+#helm .dk-punkt[aria-pressed=true] > i { border-color: #fff; box-shadow: 0 0 0 3px rgba(51,225,255,.75); }
+
+.ln-kopf { display: flex; align-items: center; min-height: 20px; }
+.ln-titel { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.ln-name { font-size: 14px; }
+.ln-kurz { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.ln-kurz.z-fest { color: var(--acc2); }
+.ln-kurz.z-zug { color: #ff9a80; }
+.ln-kurz.z-schraube { color: #ff7a7a; }
+.ln-kurz:is(.z-arbeit, .z-laeuft, .z-vorgemerkt) { color: var(--gold); }
+.ln-kurz.z-wasser { color: #a9dcff; }
+.ln-leer { color: var(--muted); font-size: 12px; white-space: normal; }
+.ln-notiz { margin: 0; height: 30px; overflow: hidden; font-size: 11.5px; line-height: 15px; color: var(--muted); }
+.ln-notiz.warn { color: var(--warn); }
+.ln-notiz.ok { color: var(--acc2); }
+.ln-notiz.info { color: var(--acc); }
+.ln-tat, .ln-crew, .ln-mehr { display: flex; gap: 6px; }
+.ln-tat { height: 44px; font-weight: 600; }
+.ln-crew, .ln-mehr { height: 34px; font-size: 12.5px; }
+.hs-leinen:not(.wahl) .ln-tat { visibility: hidden; }
+:is(.ln-tat, .ln-crew, .ln-mehr) > button { flex: 1; }
+#helm .tat:not(.los) { border-color: var(--acc); background: rgba(51,225,255,.16); }
+#helm .person { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.person > i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+#helm .person.on { border-color: var(--pc); background: rgba(255,255,255,.14); }
+#helm .infobtn { flex: 0 0 34px; }
+.ln-kopf > .bucht { display: none; }
+/* niedrige Fenster: ohne Erklärzeile, flacher Plan */
+@media (max-height: 735px) { body:not(.compact) .hs-leinen { gap: 6px !important; padding: 8px 12px !important; } body:not(.compact) .hs-leinen .ln-notiz { display: none; }
+  body:not(.compact) .dk { width: auto; height: clamp(56px, calc(100vh - 540px), 146px); } body:not(.compact) .ln-tat { height: 36px; } body:not(.compact) :is(.ln-crew, .ln-mehr) { height: 28px; } }
+
 .task-text { color: #c4d4e4; font-size: 12px; line-height: 1.5; margin: 6px 0; }
 .result { padding: 8px 10px; border-radius: 10px; background: rgba(61,255,139,0.12); border: 1px solid rgba(61,255,139,0.5); font-size: 12px; }
 .result b { color: var(--acc2); }
@@ -88,10 +156,35 @@
 
 /* Kompaktes Layout (body.compact, per JS): Tab-Leiste unten, darüber das Steuer, Panels als Sheet über dem Steuer */
 body.compact { --helm-h: 232px; }
+body.compact #app.hafen { --tab-h: env(safe-area-inset-bottom, 0px); }
 body.compact #helm { left: 6px; right: 6px; bottom: calc(var(--tab-h) + 6px); height: 232px; }
 body.compact #helm > .panel { padding: 8px; }
 body.compact .hs-sail { flex: 0 1 46%; max-width: 260px; grid-template: 'bild wahl' minmax(0, 1fr) 'winsch winsch' 48px 'acts acts' 36px / 58px minmax(0, 1fr); gap: 8px 6px; }
 body.compact .sailrows { gap: 4px; }
+body.compact #helm.motor { justify-content: space-between; }
+/* Segel und Leinen teilen sich den Platz links, darüber der Umschalter */
+body.compact #helm.zeig-leinen .hs-sail, body.compact #helm:not(.zeig-leinen, .motor) .hs-leinen, body.compact #helm.motor .hs-um > :first-child { display: none; }
+body.compact #helm > .hs-leinen { position: static; flex: 0 1 46%; max-width: 260px; grid-template: 'plan' auto 'kopf' minmax(0, 1fr) 'tat' 44px 'crew' 34px / minmax(0, 1fr); gap: 5px; background: #0f2c40; }
+body.compact .dk { grid-area: plan; max-height: 88px; }
+body.compact #helm .dk-punkt { width: 32px; height: 28px; }
+body.compact .dk-punkt > i { width: 12px; height: 12px; }
+body.compact .dk-punkt > i svg { width: 7px; height: 7px; }
+body.compact .ln-kopf { grid-area: kopf; min-height: 0; gap: 4px; }
+body.compact .ln-titel { flex-direction: column; justify-content: center; align-items: stretch; gap: 0; line-height: 1.25; }
+body.compact .ln-name { font-size: 13px; }
+body.compact .ln-kurz { font-size: 11.5px; }
+body.compact .ln-notiz, body.compact .ln-mehr > :not(.alle), body.compact .hs-leinen.wahl .ln-mehr, body.compact .hs-leinen:not(.wahl) .ln-tat { display: none; }
+body.compact .ln-mehr { grid-area: tat; height: auto; }
+body.compact .ln-tat { grid-area: tat; height: auto; font-size: 12px; gap: 5px; }
+body.compact .ln-crew { grid-area: crew; font-size: 11.5px; gap: 4px; }
+body.compact #helm .person { gap: 3px; }
+body.compact .person > i { width: 7px; height: 7px; }
+body.compact .heck .ln-kopf > .bucht { display: block; height: 30px; padding: 0 7px; font-size: 11px; }
+body.compact .hs-um { display: flex; gap: 6px; position: absolute; left: 0; bottom: calc(100% + 6px); width: min(46%, 260px); box-sizing: border-box; padding: 5px; pointer-events: auto;
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(10px); }
+body.compact .hs-um button { flex: 1; height: 36px; font-size: 12.5px; }
+body.compact #helm .hs-um .infobtn { flex: 0 0 30px; }
+body.compact #app:has(.sheet-open) .hs-um { visibility: hidden; }
 body.compact .hs-motor { flex: 0 1 54%; max-width: 300px; grid-template-columns: minmax(0, 1fr) 42px 48px; gap: 8px 4px; }
 body.compact #helm .neutral { width: 36px; }
 body.compact #app .sheet-open {
@@ -108,53 +201,7 @@ body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); right: 6p
 body.compact :is(#lesson, #aufgabe) { top: calc(104px + env(safe-area-inset-top)); left: 6px; right: 126px; width: auto; max-height: 32dvh; }
 body.compact #app:has(.sheet-open) :is(#lesson, #aufgabe) { display: none; }
 
-/* Leinen und Crew */
-.crow { display: grid; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px dashed rgba(140,190,240,0.1); font-size: 11.5px; }
-.lrow { display: flex; flex-direction: column; gap: 5px; padding: 7px 8px; margin-bottom: 6px; font-size: 11.5px;
-  background: rgba(255,255,255,0.03); border: 1px solid rgba(140,190,240,0.12); border-left: 3px solid rgba(140,190,240,0.25); border-radius: 8px; }
-.lrow.busy { border-left-color: var(--gold); }
-.lrow.fast { border-left-color: var(--acc2); }
-.lhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.lrow .lname { color: var(--text); font-weight: 600; font-size: 12px; }
-.lrow .lstate { text-align: left; white-space: normal; overflow: visible; font-size: 11px; line-height: 1.35; }
-.lcfg { display: grid; grid-template-columns: 42px 1fr; align-items: center; gap: 4px 6px; }
-.lcfg .lbl { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
-.lcfg .segs { display: flex; gap: 3px; }
-button.seg-mini { flex: 1; font: inherit; font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; cursor: pointer; }
-button.seg-mini:hover { border-color: var(--acc); color: var(--text); }
-button.seg-mini.on { color: #04131f; background: var(--pc, var(--acc)); border-color: var(--pc, var(--acc)); font-weight: 700; }
-.lcfg .tgt { display: flex; gap: 3px; }
-.lcfg button.target { flex: 1; text-align: left; padding: 3px 7px; color: var(--muted); }
-.lcfg button.target.set { color: var(--gold); border-color: rgba(255,210,63,0.5); }
-.lcfg button.target.on { background: var(--gold); color: #04131f; border-color: var(--gold); animation: pulse 1s infinite alternate; }
-.lcfg button.clear { width: 24px; }
-@keyframes pulse { from { opacity: 1; } to { opacity: .65; } }
-.lhaul { display: flex; gap: 4px; }
-.lhaul button.hold { flex: 1; padding: 4px 0; }
-.lnote { font-size: 11px; line-height: 1.35; padding: 4px 7px; border-radius: 6px; }
-.lnote.warn { background: rgba(255,120,90,0.14); color: var(--warn); }
-.lnote.ok { background: rgba(80,230,160,0.12); color: var(--acc2); }
-.lnote.info { background: rgba(51,225,255,0.10); color: var(--acc); }
-button.mini.act { min-width: 64px; padding: 4px 10px; font-weight: 700; font-size: 12px; }
-button.mini.act.go { background: rgba(51,225,255,0.16); border-color: var(--acc); }
-button.mini.act.stop { background: rgba(255,210,63,0.14); border-color: var(--gold); color: var(--gold); }
-button.mini.act.loose { background: rgba(255,255,255,0.06); }
-button.mini.flash { animation: flash .35s ease-out; }
-@keyframes flash { from { box-shadow: 0 0 0 4px rgba(51,225,255,0.6); } to { box-shadow: 0 0 0 0 rgba(51,225,255,0); } }
 [hidden] { display: none !important; }
-.lstate.running { color: var(--gold); }
-.crow { grid-template-columns: 10px auto 1fr 58px; gap: 6px; }
-.lname { color: var(--muted); }
-.lstate { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.lstate.fast { color: var(--acc2); }
-.lstate.load { color: var(--warn); }
-.cstatus { color: var(--muted); font-size: 11px; line-height: 1.3; }
-.crow .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-button.mini { font: inherit; font-size: 11px; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 7px; padding: 3px 0; cursor: pointer; touch-action: none; user-select: none; }
-button.mini:hover { border-color: var(--acc); }
-button.mini:active { background: rgba(51,225,255,0.25); }
-button.mini:disabled, button.ghost:disabled { opacity: .45; cursor: default; }
-
 input.num { font: inherit; width: 62px; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; text-align: right; }
 input.num.small { width: 40px; }
 
@@ -187,7 +234,6 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 .crew-help b { color: var(--text); }
 #hud .metric.warn b { color: var(--gold); }
 #hud .metric.alarm b { color: #ff5a5a; }
-.lcfg.locked { opacity: .5; }
 
 /* Windanzeige im Bild */
 #windgauge { position: absolute; z-index: 2; top: 70px; right: calc(var(--rx) + 4px); display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -210,6 +256,12 @@ body.compact.side-sheet #helm > .hs-motor { flex: 0 0 auto; width: 264px; max-wi
 body.compact.side-sheet #helm .mid { place-self: center; width: 36px; height: 40px; padding: 0; }
 body.compact.side-sheet .bowbox { flex-direction: column; }
 body.compact.side-sheet #app:has(.sheet-open) .hs-sail { grid-template: 'wahl winsch' minmax(0, 1fr) 'wahl acts' 40px / minmax(80px, 1fr) minmax(110px, 1.3fr); }
+/* Querformat: Umschalter als Spalte zwischen Leinen und Motor, Plan links neben den Knöpfen */
+body.compact.side-sheet #helm > .hs-leinen { flex: 0 1 auto; width: 330px; max-width: none; grid-template: 'plan kopf' minmax(0, 1fr) 'plan tat' 44px 'plan crew' 34px / 148px minmax(0, 1fr); gap: 5px 8px; }
+body.compact.side-sheet .dk { align-self: center; }
+body.compact.side-sheet .hs-um { position: static; width: 56px; flex: none; margin-right: auto; flex-direction: column; gap: 5px; }
+body.compact.side-sheet .hs-um button, body.compact.side-sheet #helm .hs-um .infobtn { flex: 1; height: auto; font-size: 11.5px; }
+@media (max-width: 800px) { body.compact.side-sheet #app:has(.sheet-open) .hs-leinen { display: none; } }
 body.compact.side-sheet #app:has(.sheet-open) .segelbild { display: none; }
 @media (max-width: 800px) { body.compact.side-sheet #app:has(.sheet-open) .hs-sail { display: none; } }
 @media (max-width: 350px) { body.compact .segelbild { display: none; } body.compact .hs-sail { grid-template: 'wahl' minmax(0, 1fr) 'winsch' 48px 'acts' 36px / minmax(0, 1fr); } }
@@ -267,26 +319,6 @@ body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 :is(#lesson, #aufgabe) .debrief b { color: var(--gold); }
 :is(#lesson, #aufgabe) .debrief ul { margin: 4px 0 0; padding-left: 18px; }
 
-/* Kommandos an die Crew: Leiste über dem Steuer, auf dem Smartphone seitlich wischbar */
-#cmdbar { position: absolute; z-index: 3; left: var(--lx); right: var(--rx); bottom: 68px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: none; }
-#cmdbar .cmd { pointer-events: auto; padding: 7px 12px; border-radius: 999px; background: rgba(8,20,34,0.82); border: 1px solid var(--line); backdrop-filter: blur(8px); font-size: 12.5px; white-space: nowrap; }
-#cmdbar .cmd:hover { border-color: var(--gold); }
-body.compact #cmdbar { left: 0; right: 0; bottom: calc(var(--tab-h) + var(--helm-h) + 10px); flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
-body.compact #cmdbar::-webkit-scrollbar { display: none; }
-body.compact #cmdbar .cmd { padding: 9px 13px; font-size: 13px; }
-body.compact #app:has(.sheet-open) #cmdbar { display: none; }
-
-/* Fenster an der gewählten Klampe */
-.deckpop { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: 112px; width: min(520px, calc(100% - 24px)); padding: 8px 34px 8px 10px; display: flex; flex-direction: column; gap: 5px; }
-.deckpop .dp-hint { font-size: 11.5px; color: var(--muted); }
-.deckpop .dp-row { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 6px; align-items: center; }
-.deckpop .dp-name.on { border-color: var(--gold); color: var(--gold); }
-.deckpop .dp-state { font-size: 11.5px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deckpop .dp-close { position: absolute; top: 4px; right: 4px; padding: 2px 8px; }
-.deckpop .hold { min-width: 38px; min-height: 34px; }
-body.compact .deckpop { bottom: calc(var(--tab-h) + var(--helm-h) + 56px); }
-body.compact .deckpop .dp-row { grid-template-columns: auto 1fr auto auto auto; }
-body.compact .deckpop .dp-state { display: none; }
 :is(#lesson, #aufgabe) a.theory { color: var(--acc); white-space: nowrap; }
 
 
@@ -296,7 +328,7 @@ body.compact .deckpop .dp-state { display: none; }
 body.einstellen #startleiste { display: grid; }
 body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Solange sie offen ist, bleibt alles andere weg – das Bild soll zu sehen sein */
-body.einstellen :is(#right, #hud, #helm, #windgauge, #cmdbar, #mobbtn, #mobtag, #tabbar, #lesson, #aufgabe, #quelle, .deckpop, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
+body.einstellen :is(#right, #hud, #helm, #windgauge, #mobbtn, #mobtag, #lesson, #aufgabe, #quelle, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
 body.einstellen #topbar :is(.viewbar, #neubtn) { display: none; }
 body.einstellen #topbar button:has(> .tb-lbl), body.einstellen #topbar .only-mouse { display: none; }
 body:not(.einstellen) :is(#weiterbtn, #hilfelink), body:not(.laeuft) #weiterbtn { display: none; }

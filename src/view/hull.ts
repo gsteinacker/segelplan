@@ -5,9 +5,9 @@ import type { HydroModel } from '../physics/hydro';
 
 // Parametrischer Rumpf aus den Hauptmaßen. Kein Linienriss, aber stimmige Proportionen.
 
-interface Station { a: number; x: number; b: number; f: number; yb: number }
+export interface Station { a: number; x: number; b: number; f: number; yb: number }
 
-function stations(boat: BoatPreset, tc: number, n: number): Station[] {
+export function stations(boat: BoatPreset, tc: number, n: number): Station[] {
   const h = boat.hull;
   const over = h.loa - h.lwl;
   const bowOver = h.stern === 'modern' ? over * 0.75 : h.stern === 'spitzgatt' ? over * 0.5 : over * 0.55;
@@ -236,7 +236,7 @@ function foil(root: { xle: number; xte: number; y: number }, tip: { xle: number;
 /** Tunnelöffnungen des Bugstrahlruders – auf die Rumpfhaut gesetzt (Strahlen gegen den erzeugten Rumpf). Der Tunnel
  *  sitzt so weit vorn wie möglich, aber dort, wo der Rumpf tief genug ist, dass er ganz im Rumpf liegt (Öffnung in halber
  *  Rumpftiefe) – sonst hinge die Öffnung im Überhang unter dem Rumpf. */
-function bowThruster(boat: BoatPreset, hull: THREE.Mesh): THREE.Group {
+export function bowThruster(boat: BoatPreset, hull: THREE.Mesh): THREE.Group {
   const g = new THREE.Group();
   const h = boat.hull;
   hull.updateMatrixWorld(true);
@@ -264,7 +264,7 @@ function bowThruster(boat: BoatPreset, hull: THREE.Mesh): THREE.Group {
   return g;
 }
 
-function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
+export function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
   const g = new THREE.Group();
   const h = boat.hull;
   const anti = h.hullColor === '#1f3b63' ? '#7a1c1c' : '#1c2b4a';
@@ -325,12 +325,12 @@ function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
 }
 
 /** Motorboot: Salon mit großen Fenstern, Vordeck, Achterdeck mit Badeplattform, Flybridge mit Bimini */
-function buildMotorSuperstructure(boat: BoatPreset): THREE.Group {
+export function buildMotorSuperstructure(boat: BoatPreset, stoffe?: { weiss: THREE.Material; glas: THREE.Material; teak: THREE.Material; chrom: THREE.Material }): THREE.Group {
   const g = new THREE.Group();
   const h = boat.hull, m = boat.motor!;
-  const white = new THREE.MeshPhysicalMaterial({ color: m.color, roughness: 0.35, clearcoat: 0.6 });
-  const glass = new THREE.MeshStandardMaterial({ color: '#0b1520', roughness: 0.08, metalness: 0.7 });
-  const teak = new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.8 });
+  const white = stoffe?.weiss ?? new THREE.MeshPhysicalMaterial({ color: m.color, roughness: 0.35, clearcoat: 0.6 });
+  const glass = stoffe?.glas ?? new THREE.MeshStandardMaterial({ color: '#0b1520', roughness: 0.08, metalness: 0.7 });
+  const teak = stoffe?.teak ?? new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.8 });
   const canvas = new THREE.MeshStandardMaterial({ color: '#1d2b3f', roughness: 0.9, side: THREE.DoubleSide });
   const a0 = m.cabinFromBow, L = m.cabinLength, H = m.cabinHeight, W = h.beam * m.cabinWidth;
   const xMid = xFromBow(h.loa, a0 + L / 2);
@@ -340,8 +340,14 @@ function buildMotorSuperstructure(boat: BoatPreset): THREE.Group {
   salon.position.set(xMid, deck + H / 2, 0);
   salon.rotation.y = Math.PI; // abgerundete Seite nach vorn
   g.add(salon);
-  // Fensterband rundum
-  for (const sd of [-1, 1]) {
+  // Fensterband rundum: im Hafenkino ein Band, das der abgerundeten Wand folgt, sonst drei Scheiben
+  if (stoffe) {
+    const band = new THREE.Mesh(roundedBox(L + 0.05, H * 0.36, W + 0.05, 0.25), glass);
+    band.position.set(xMid, deck + H * 0.62, 0);
+    band.rotation.y = Math.PI;
+    g.add(band);
+  }
+  for (const sd of stoffe ? [] : [-1, 1]) {
     const win = new THREE.Mesh(new THREE.BoxGeometry(L * 0.82, H * 0.38, 0.02), glass);
     win.position.set(xMid - 0.1, deck + H * 0.62, sd * (W / 2 + 0.06));
     g.add(win);
@@ -349,18 +355,18 @@ function buildMotorSuperstructure(boat: BoatPreset): THREE.Group {
   const front = new THREE.Mesh(new THREE.BoxGeometry(0.02, H * 0.4, W * 0.8), glass);
   front.position.set(xMid + L / 2 + 0.06, deck + H * 0.64, 0);
   front.rotation.z = -0.35;
-  g.add(front);
+  if (!stoffe) g.add(front);
   // Achterdeck (Teak) und Badeplattform
   const aftA = a0 + L, aftL = h.loa - aftA;
   const aft = new THREE.Mesh(new THREE.BoxGeometry(aftL * 0.9, 0.05, h.beam * 0.84), teak);
-  aft.position.set(xFromBow(h.loa, aftA + aftL * 0.48), deckHeight(boat, aftA + aftL / 2) - 0.1, 0);
+  aft.position.set(xFromBow(h.loa, aftA + aftL * 0.48), deckHeight(boat, aftA + aftL / 2) + (stoffe ? 0.13 : -0.1), 0);
   g.add(aft);
   const plat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, h.beam * 0.86), teak);
   plat.position.set(-h.loa / 2 - 0.3, 0.32, 0);
   g.add(plat);
   // Reling am Vordeck
-  const rail = new THREE.MeshStandardMaterial({ color: '#d9dde2', metalness: 0.8, roughness: 0.25 });
-  for (const sd of [-1, 1]) {
+  const rail = stoffe?.chrom ?? new THREE.MeshStandardMaterial({ color: '#d9dde2', metalness: 0.8, roughness: 0.25 });
+  for (const sd of stoffe ? [] : [-1, 1]) {
     const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, a0 + 0.4, 6), rail);
     r.rotation.z = Math.PI / 2;
     r.position.set(xFromBow(h.loa, (a0 + 0.4) / 2 + 0.3), deckHeight(boat, a0 / 2) + 0.6, sd * h.beam * 0.4);

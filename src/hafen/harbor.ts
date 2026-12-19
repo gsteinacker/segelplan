@@ -90,7 +90,7 @@ export interface Harbor {
   /** Gebäude zum Zeichnen */
   buildings: (Shelter & { color: string; roof: string })[];  // pts gesetzt: Umriss mit Flachdach
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
-  blocks: { kind: 'kai' | 'steg'; x0: number; y0: number; x1: number; y1: number }[];
+  blocks: { kind: 'kai' | 'steg'; /** Höhe einer Steinmole (nur Darstellung) */ mole?: number; x0: number; y0: number; x1: number; y1: number }[];
   tasks: Record<TaskId, Task>;
 }
 
@@ -111,10 +111,10 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const loa = own.hull.loa, beam = own.hull.beam;
   const blocks: Harbor['blocks'] = [
     { kind: 'kai', x0: -75, y0: QUAY_Y, x1: 75, y1: QUAY_Y + 12 },          // Kaimauer
-    { kind: 'kai', x0: -75, y0: ENTRANCE_Y, x1: -64, y1: QUAY_Y },          // Westmole
-    { kind: 'kai', x0: 64, y0: ENTRANCE_Y, x1: 75, y1: QUAY_Y },            // Ostmole
-    { kind: 'kai', x0: -75, y0: ENTRANCE_Y - 8, x1: -14, y1: ENTRANCE_Y },  // Südmole West
-    { kind: 'kai', x0: 14, y0: ENTRANCE_Y - 8, x1: 75, y1: ENTRANCE_Y },    // Südmole Ost
+    { kind: 'kai', mole: 2.5, x0: -75, y0: ENTRANCE_Y, x1: -64, y1: QUAY_Y }, // Westmole
+    { kind: 'kai', mole: 2.5, x0: 64, y0: ENTRANCE_Y, x1: 75, y1: QUAY_Y }, // Ostmole
+    { kind: 'kai', mole: 2.5, x0: -75, y0: ENTRANCE_Y - 8, x1: -14, y1: ENTRANCE_Y }, // Südmole West
+    { kind: 'kai', mole: 2.5, x0: 14, y0: ENTRANCE_Y - 8, x1: 75, y1: ENTRANCE_Y }, // Südmole Ost
     { kind: 'steg', x0: STEG_X, y0: -2, x1: STEG_X + 2.2, y1: QUAY_Y },     // Steg
   ];
   const obstacles: Obstacle[] = blocks.map((b) => ({ pts: rect(b.x0, b.y0, b.x1, b.y1), closed: true, kind: b.kind }));

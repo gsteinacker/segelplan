@@ -1,0 +1,213 @@
+import * as THREE from 'three';
+import { HIMMEL_GLSL } from './sky';
+
+export interface Water {
+  mesh: THREE.Mesh;
+  uniforms: {
+    uTime: { value: number };
+    uFlow: { value: THREE.Vector2 };
+    uOpacity: { value: number };
+    uSun: { value: THREE.Vector3 };
+    uWave: { value: number };
+    /** Richtung, in die der Wind weht (Weltebene x/z); nur Stufe „normal“ und „hoch“ */
+    uWind: { value: THREE.Vector2 };
+    uDrift: { value: THREE.Vector2 };
+    tSpiegel: { value: THREE.Texture | null };
+    uSpiegelMat: { value: THREE.Matrix4 };
+  };
+  /** Gerstner-Wellen und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
+  setFotoreal: (an: boolean) => void;
+  /** Spiegelbild von Booten und Kai statt nur des Himmels (Stufe „hoch“) */
+  setSpiegel: (tex: THREE.Texture | null, mat: THREE.Matrix4) => void;
+}
+
+// Gerstner-Wellen (Trochoiden): acht Wellen, um die Windrichtung gestreut, Tiefwasser-Dispersion ω² = g·k.
+// Modell: Längen und Höhen sind Faustregeln für kurzen Windseegang im Hafen, kein Spektrum aus Messdaten;
+// Steilheit nach dem Pierson-Moskowitz-Gedanken mit der Wellenlänge abnehmend.
+const GERSTNER_GLSL = /* glsl */ `
+  const int NW = 8;
+  const float LAENGE[NW] = float[NW](9.0, 6.3, 4.6, 3.4, 2.5, 1.9, 1.4, 1.05);
+  const float WINKEL[NW] = float[NW](0.0, 0.45, -0.38, 0.8, -0.7, 0.2, -1.0, 1.1);
+  const float ANTEIL[NW] = float[NW](1.0, 0.75, 0.62, 0.48, 0.36, 0.27, 0.2, 0.15);
+  vec3 gerstner(vec2 p, float t, vec2 wind, float amp, out vec3 nrm, out float jac) {
+    vec3 v = vec3(0.0);
+    vec3 dx = vec3(1.0, 0.0, 0.0), dz = vec3(0.0, 0.0, 1.0);
+    float wa = atan(wind.y, wind.x);
+    for (int i = 0; i < NW; i++) {
+      float a = wa + WINKEL[i];
+      vec2 d = vec2(cos(a), sin(a));
+      float k = 6.2831853 / LAENGE[i];
+      float w = sqrt(9.81 * k);
+      float A = amp * ANTEIL[i];
+      float Q = min(0.55, 0.35 / max(k * A * float(NW), 1e-4)) ;
+      float f = k * dot(d, p) - w * t + float(i) * 1.7;
+      float c = cos(f), s = sin(f);
+      v += vec3(Q * A * d.x * c, A * s, Q * A * d.y * c);
+      float wa2 = k * A;
+      dx += vec3(-Q * d.x * d.x * wa2 * s, d.x * wa2 * c, -Q * d.x * d.y * wa2 * s);
+      dz += vec3(-Q * d.x * d.y * wa2 * s, d.y * wa2 * c, -Q * d.y * d.y * wa2 * s);
+    }
+    nrm = normalize(cross(dz, dx));
+    jac = dx.x * dz.z - dx.z * dz.x;
+    return v;
+  }
+`;
+
+export function makeWater(): Water {
+  const geo = new THREE.PlaneGeometry(600, 600, 240, 240);
+  geo.rotateX(-Math.PI / 2);
+  const uniforms: Water['uniforms'] = {
+    uTime: { value: 0 },
+    uFlow: { value: new THREE.Vector2(0, 0) },
+    uOpacity: { value: 0.72 },
+    uSun: { value: new THREE.Vector3(0.4, 0.6, 0.3).normalize() },
+    uWave: { value: 0.12 },
+    uWind: { value: new THREE.Vector2(1, 0) },
+    uDrift: { value: new THREE.Vector2() },
+    tSpiegel: { value: null },
+    uSpiegelMat: { value: new THREE.Matrix4() },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: /* glsl */ `
+      uniform float uTime; uniform vec2 uFlow; uniform float uWave; uniform vec2 uWind;
+      varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying float vJac;
+      #ifdef FOTOREAL
+        ${GERSTNER_GLSL}
+      #endif
+      float h(vec2 p) {
+        float t = uTime;
+        float s = 0.0;
+        s += sin(dot(p, vec2(0.21, 0.13)) * 1.0 + t * 1.1) * 0.55;
+        s += sin(dot(p, vec2(-0.17, 0.27)) * 1.3 + t * 1.4) * 0.35;
+        s += sin(dot(p, vec2(0.43, -0.31)) * 1.7 + t * 2.1) * 0.18;
+        s += sin(dot(p, vec2(0.9, 0.7)) * 2.3 + t * 2.9) * 0.08;
+        return s * uWave;
+      }
+      void main() {
+        vec3 p = position;
+        vec2 q = p.xz + uFlow;
+        float fade = 1.0 - smoothstep(60.0, 260.0, length(p.xz));
+        vJac = 1.0;
+        #ifdef FOTOREAL
+          vec3 n; float jac;
+          vec2 wq = (modelMatrix * vec4(p, 1.0)).xz + uFlow;
+          vec3 g = gerstner(wq, uTime, normalize(uWind), uWave * 2.2, n, jac);
+          p += g * fade;
+          vNormal = normalize(mix(vec3(0.0, 1.0, 0.0), n, fade));
+          vJac = mix(1.0, jac, fade);
+        #else
+          p.y = h(q) * fade;
+          float e = 0.15;
+          float hx = h(q + vec2(e, 0.0)) - h(q - vec2(e, 0.0));
+          float hz = h(q + vec2(0.0, e)) - h(q - vec2(0.0, e));
+          vNormal = normalize(vec3(-hx * fade, 2.0 * e, -hz * fade));
+        #endif
+        vec4 w = modelMatrix * vec4(p, 1.0);
+        vWorld = w.xyz;
+        vDist = length(position.xz);
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uSun; uniform float uOpacity; uniform float uTime; uniform vec2 uFlow; uniform vec2 uWind; uniform vec2 uDrift;
+      varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying float vJac;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        float a = hash(i), b = hash(i + vec2(1, 0)), c = hash(i + vec2(0, 1)), d = hash(i + vec2(1, 1));
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+      #ifdef FOTOREAL
+        // im Wasser genügen drei Lagen Wolkenrauschen: das Spiegelbild ist ohnehin verzerrt
+        #define HIMMEL_OKTAVEN 3
+        ${HIMMEL_GLSL}
+        #ifdef SPIEGEL
+          uniform sampler2D tSpiegel; uniform mat4 uSpiegelMat;
+        #endif
+        // Kräuselwellen: Steigung aus Rauschen, zwei Lagen gegenläufig
+        vec2 kraeusel(vec2 q) {
+          vec2 w = normalize(uWind);
+          vec2 a = q * 2.3 + w * uTime * 0.9, b = q * 3.7 - vec2(-w.y, w.x) * uTime * 0.6;
+          float e = 0.05;
+          vec2 g1 = vec2(noise(a + vec2(e, 0.0)) - noise(a - vec2(e, 0.0)), noise(a + vec2(0.0, e)) - noise(a - vec2(0.0, e)));
+          vec2 g2 = vec2(noise(b + vec2(e, 0.0)) - noise(b - vec2(e, 0.0)), noise(b + vec2(0.0, e)) - noise(b - vec2(0.0, e)));
+          return (g1 * 2.3 + g2 * 3.7 * 0.6) / (2.0 * e) * 0.035;
+        }
+      #endif
+      void main() {
+        vec3 V = normalize(cameraPosition - vWorld);
+        vec2 q = vWorld.xz + uFlow;
+      #ifdef FOTOREAL
+        vec2 k = kraeusel(q) * (1.0 - smoothstep(30.0, 140.0, length(cameraPosition - vWorld)));
+        vec3 n = normalize(vNormal + vec3(-k.x, 0.0, -k.y));
+        float ndv = max(dot(n, V), 0.0);
+        // Schlick mit F0 = 0,02 (Wasser)
+        float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+        vec3 R = reflect(-V, n); R.y = abs(R.y);
+        #ifdef SPIEGEL
+          // Spiegelbild der Szene, mit den Wellennormalen verzerrt; je weiter weg, desto ruhiger
+          vec4 sp = uSpiegelMat * vec4(vWorld.x, 0.0, vWorld.z, 1.0);
+          sp.xy += n.xz * 0.06 * sp.w;
+          vec3 spiegel = texture2DProj(tSpiegel, sp).rgb;
+        #else
+          vec3 spiegel = himmel(normalize(R), normalize(uSun), uDrift);
+        #endif
+        vec3 deep = vec3(0.012, 0.075, 0.12);
+        vec3 shallow = vec3(0.035, 0.24, 0.30);
+        // Streulicht im Wasser: Wellenkämme, die Licht durchlassen, schimmern grünlich
+        float sss = pow(max(dot(V, -normalize(uSun + vec3(0.0, -0.4, 0.0))), 0.0), 3.0) * max(vWorld.y, 0.0) * 6.0;
+        vec3 col = mix(shallow, deep, clamp(1.0 - ndv, 0.0, 1.0)) + vec3(0.05, 0.2, 0.17) * sss;
+        col = mix(col, spiegel, clamp(fres * 1.15, 0.0, 1.0));
+        vec3 H = normalize(uSun + V);
+        col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 600.0) * 4.0;
+        col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 60.0) * 0.08;
+        // Schaumkämme, wo die Welle sich zusammenschiebt (Jacobi-Determinante), dazu feiner Schaum im Rauschen
+        float kamm = smoothstep(0.92, 0.6, vJac) * (0.6 + 0.4 * noise(q * 3.0 + uTime));
+        float foam = smoothstep(0.8, 0.96, noise(q * 0.6 + vec2(uTime * 0.2, 0.0))) * 0.06 + kamm * 0.5;
+        col = mix(col, vec3(0.9, 0.94, 0.96), clamp(foam, 0.0, 0.8));
+      #else
+        vec3 n = normalize(vNormal + vec3(noise(q * 1.7 + uTime * 0.4) - 0.5, 0.0, noise(q * 1.9 - uTime * 0.3) - 0.5) * 0.18);
+        float fres = pow(1.0 - max(dot(n, V), 0.0), 4.0);
+        vec3 deep = vec3(0.01, 0.09, 0.16);
+        vec3 shallow = vec3(0.04, 0.32, 0.42);
+        vec3 sky = vec3(0.62, 0.78, 0.92);
+        vec3 col = mix(shallow, deep, clamp(fres * 1.2, 0.0, 1.0));
+        col = mix(col, sky, fres * 0.85);
+        vec3 H = normalize(uSun + V);
+        float spec = pow(max(dot(n, H), 0.0), 220.0);
+        col += vec3(1.0, 0.95, 0.85) * spec * 2.5;
+        // feine Gischtlinien
+        float foam = smoothstep(0.78, 0.95, noise(q * 0.6 + vec2(uTime * 0.2, 0.0))) * 0.12;
+        col += foam;
+      #endif
+        // Gitter für Maßstab (Meter) dezent
+        vec2 g = abs(fract(vWorld.xz / 5.0) - 0.5);
+        float grid = (1.0 - smoothstep(0.0, 0.02, min(g.x, g.y))) * 0.06 * (1.0 - smoothstep(10.0, 40.0, vDist));
+        col += grid;
+        float alpha = mix(uOpacity, 0.97, fres);
+        alpha *= 1.0 - smoothstep(200.0, 290.0, vDist);
+        gl_FragColor = vec4(col, alpha);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 2;
+  const setFotoreal = (an: boolean) => {
+    if (('FOTOREAL' in mat.defines) === an) return;
+    if (an) mat.defines.FOTOREAL = ''; else delete mat.defines.FOTOREAL;
+    mat.needsUpdate = true;
+  };
+  const setSpiegel = (tex: THREE.Texture | null, m: THREE.Matrix4) => {
+    uniforms.tSpiegel.value = tex;
+    uniforms.uSpiegelMat.value = m;
+    if (('SPIEGEL' in mat.defines) === !!tex) return;
+    if (tex) mat.defines.SPIEGEL = ''; else delete mat.defines.SPIEGEL;
+    mat.needsUpdate = true;
+  };
+  return { mesh, uniforms, setFotoreal, setSpiegel };
+}
