@@ -5,3 +5,4 @@ dist
 
 # Fotos des Nutzers zum Sichten (Wetterkunde); ausgewählte Bilder kommen per Importskript ins Projekt
 inbox/
+.DS_Store
