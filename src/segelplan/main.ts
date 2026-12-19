@@ -10,6 +10,7 @@ import type { PolarPoint } from '../physics/vpp';
 import type { Streamline } from '../physics/flow';
 import { createStage, type ViewName } from '../view/scene';
 import { buildSchoenesBoot } from '../view/schoenesBoot';
+import { SCHOT_MAX } from '../model/rig';
 import { RigView, disposeGroup, type SailColorMode } from '../view/rigView';
 import { FlowView } from '../view/flowView';
 import { ForceView, WakeView, fmtN } from '../view/forceView';
@@ -604,7 +605,7 @@ function ensureTrimPanel() {
       return sl;
     };
     const head = s.headsail;
-    const sheet = mk('sheet', head ? 'Schot / Holepunkt quer' : 'Schot / Traveller', passat ? -100 : -5, passat ? 0 : 95, 0.5, (v) => `${v.toFixed(1)}°`, 'Winkel des Unterlieks zur Mittschiffslinie. Größer = gefiert.');
+    const sheet = mk('sheet', head ? 'Schot / Holepunkt quer' : 'Schot / Traveller', passat ? -100 : -5, passat ? 0 : head ? SCHOT_MAX.vorn : SCHOT_MAX.achtern, 0.5, (v) => `${v.toFixed(1)}°`, 'Winkel des Unterlieks zur Mittschiffslinie. Größer = gefiert.');
     const twist = mk('twist', head ? 'Twist (Holepunkt längs)' : 'Twist (Kicker / Großschot)', 0, 35, 0.5, (v) => `${v.toFixed(1)}°`, 'Wie viel weiter das Segel oben öffnet als unten.');
     const camber = mk('camber', head ? 'Profiltiefe (Schotzug, Vorstagspannung)' : 'Profiltiefe (Unterliek, Achterstag)', 0.03, 0.22, 0.005, (v) => `${(v * 100).toFixed(1)} %`, 'Wölbung des Profils: tief = Kraft, flach = Höhe & wenig Krängung.');
     const draft = mk('draft', head ? 'Bauchlage (Fallspannung)' : 'Bauchlage (Cunningham)', 0.28, 0.6, 0.01, (v) => `${Math.round(v * 100)} %`, 'Wo die größte Tiefe sitzt (Anteil der Sehne vom Vorliek).');

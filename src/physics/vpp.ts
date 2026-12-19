@@ -1,5 +1,5 @@
 import type { BoatPreset, SailRole, Trims, WindState } from '../model/types';
-import { buildRig } from '../model/rig';
+import { buildRig, SCHOT_MAX } from '../model/rig';
 import { computeAero, KN, MESH_FINE, type AeroResult, type Mesh } from './aero';
 import { buildHydro, resistance, rightingMoment, type HydroModel, type Resistance } from './hydro';
 
@@ -131,7 +131,7 @@ const STEP: Record<Key, number> = { sheet: 5, twist: 5, camber: 0.025, draft: 0.
 
 function limits(role: SailRole, key: Key, passat: boolean): [number, number] {
   switch (key) {
-    case 'sheet': return role === 'jib2' && passat ? [-100, 0] : [-3, 95];
+    case 'sheet': return role === 'jib2' && passat ? [-100, 0] : [-3, role === 'jib' || role === 'jib2' || role === 'foresail' ? SCHOT_MAX.vorn : SCHOT_MAX.achtern];
     case 'twist': return [0, 32];
     case 'camber': return [0.04, 0.2];
     case 'draft': return [0.3, 0.55];
@@ -265,7 +265,7 @@ export function heuristicTrims(boat: BoatPreset, trims: Trims, wind: WindState):
   for (const r of Object.keys(t) as SailRole[]) {
     const head = r === 'jib' || r === 'jib2';
     const off = head ? offHead : r === 'foresail' ? offHead + 3 : offAft;
-    t[r].sheet = Math.max(head ? 10 : 2, Math.min(head ? 92 : 88, awa - off));
+    t[r].sheet = Math.max(head ? 10 : 2, Math.min(head ? SCHOT_MAX.vorn : SCHOT_MAX.achtern, awa - off));
     t[r].twist = twist;
   }
   if (boat.rig.secondJib === 'passat') t.jib2.sheet = -Math.max(10, Math.min(95, awa - 20));

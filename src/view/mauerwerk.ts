@@ -152,23 +152,63 @@ const DALBE = /* glsl */ `
   diffuseColor.rgb = farbe;
 `;
 
-function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe', farbe: string, ziegel = false): THREE.MeshStandardMaterial {
+
+/** Land: Pflaster nur am Hafen (Maske Rot), sonst Gras, am Wasser Sand und Strandgras (Maske Grün); Böschung statt Mauer */
+const LAND = /* glsl */ `
+  vec3 farbe = diffuseColor.rgb; vec2 id; matt = 0.94; nass = 0.0;
+  vec4 mk = texture2D(tMaske, (vec2(vOrt.x, -vOrt.z) - uMaske.xy) / uMaske.zw);
+  float hafen = mk.r, sand = mk.g;
+  float fl = r2(vOrt.xz * 0.11), fein = r2(vOrt.xz * 2.7), grob = r2(vOrt.xz * 0.023 + 3.0);
+  // Gras: Flecken in Grün und Gelbgrün, Strandgras zum Sand hin trocken und heller
+  vec3 gras = mix(vec3(0.16, 0.27, 0.09), vec3(0.30, 0.38, 0.13), fl) * (0.82 + 0.3 * fein) * mix(0.9, 1.1, grob);
+  gras = mix(gras, vec3(0.50, 0.48, 0.28) * (0.85 + 0.3 * fein), smoothstep(0.15, 0.7, sand + (fl - 0.5) * 0.4) * 0.8);
+  vec3 sandF = vec3(0.74, 0.67, 0.52) * (0.9 + 0.12 * fein) * (0.95 + 0.1 * sin(vOrt.x * 2.1 + vOrt.z * 1.3 + fl * 6.0));
+  vec3 boden = mix(gras, sandF, smoothstep(0.55, 0.85, sand + (fein - 0.5) * 0.2));
+  if (vWeltN.y > 0.5) {
+    float f = fuge(vOrt.xz, vec2(0.24, 0.12), 0.012, id);
+    float stein = mix(h2(id), 0.5, smoothstep(0.06, 0.2, fwidth(vOrt.x) + fwidth(vOrt.z)));
+    vec3 pflaster = diffuseColor.rgb * (0.86 + 0.24 * stein) * (1.0 - 0.45 * f);
+    pflaster *= 0.8 + 0.3 * r2(vOrt.xz * 0.35) + 0.1 * r2(vOrt.xz * 1.9);
+    // Rand des Pflasters ausgefranst: Gras wächst in die Fugen
+    farbe = mix(boden, pflaster, smoothstep(0.35, 0.65, hafen + (fl - 0.5) * 0.3));
+  } else {
+    // Uferböschung aus Erde und Steinen, wo kein Hafen ist; sonst Kaimauer
+    vec2 q = wandOrt(); float f = fuge(q + vec2(0.0, 0.2), vec2(1.3, 0.5), 0.035, id);
+    vec3 mauer = diffuseColor.rgb * (0.72 + 0.36 * h2(id)) * (0.85 + 0.3 * r2(q * 6.0)) * (1.0 - 0.6 * f);
+    vec3 erde = mix(vec3(0.33, 0.28, 0.2), vec3(0.5, 0.48, 0.44), step(0.55, r2(q * 3.5))) * (0.75 + 0.4 * r2(q * 9.0));
+    erde = mix(erde, boden, smoothstep(0.8, 1.25, vOrt.y));
+    farbe = mix(erde, mauer, smoothstep(0.3, 0.6, hafen));
+    float rand = (r2(q * vec2(2.5, 1.5)) - 0.5) * 0.3;
+    nass = 1.0 - smoothstep(0.3, 0.6, vOrt.y + rand);
+    farbe *= mix(1.0, 0.5, nass);
+    farbe = mix(farbe, vec3(0.045, 0.075, 0.025) * (0.6 + r2(q * 14.0)), (1.0 - smoothstep(0.08, 0.34, vOrt.y + rand)) * 0.85);
+  }
+  matt = mix(matt, 0.35, nass);
+  diffuseColor.rgb = farbe;
+`;
+
+function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farbe: string, ziegel = false,
+  extra: Record<string, THREE.IUniform> = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.9 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uZiegel = { value: ziegel ? 1 : 0 };
+    Object.assign(s.uniforms, extra);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       varying vec3 vOrt; varying vec3 vWeltN; varying vec4 vWand; ${art === 'wand' ? 'attribute vec4 aWand;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vOrt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWeltN = normalize(mat3(modelMatrix) * objectNormal);
         vWand = ${art === 'wand' ? 'aWand' : 'vec4(0.0)'};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel;\n${RAUSCHEN}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${{ kai: KAI, wand: WAND, dach: DACH, steg: STEG, dalbe: DALBE }[art]}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel;\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske;' : ''}\n${RAUSCHEN}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${{ kai: KAI, wand: WAND, dach: DACH, steg: STEG, dalbe: DALBE, land: LAND }[art]}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
   };
   m.customProgramCacheKey = () => `mauerwerk-${art}`;
   return m;
 }
 export const kaiMaterial = (farbe: string) => material('kai', farbe);
+/** Land mit Maske (Rot: Hafenpflaster, Grün: Sand) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m */
+export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4) =>
+  material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck } });
 export const dachMaterial = (farbe: string) => material('dach', farbe);
 export const stegMaterial = (farbe: string) => material('steg', farbe);
 export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);

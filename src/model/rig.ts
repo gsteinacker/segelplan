@@ -329,3 +329,7 @@ export function sailArea(s: SailGeom): number {
   for (let i = 0; i < n; i++) a += chordAt(s, (i + 0.5) / n);
   return (a / n) * h;
 }
+
+/** Weiter öffnet keine Schot (Faustregel): Der Großbaum liegt bei rund 80° an Wanten und Salingen an; das Schothorn
+ *  eines Vorsegels kommt nicht weiter als etwa 75° nach außen. Gilt auch für losgeworfene, auswehende Segel. */
+export const SCHOT_MAX = { vorn: 75, achtern: 80 } as const;

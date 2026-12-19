@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenSteuerstand` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenSteuerstand` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -70,6 +70,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenStart` | Hafenkino auf Desktop, Smartphone hoch und quer: Startleiste mit Vorgaben (frei fahren, unter Segeln), Bild zeigt Hafen und Antrieb sofort, auflandig kein Absegeln, „Leinen los“ lässt die Leiste zu „↺ Neu“ verschwinden, Quelle im Bild, Windanzeige frei, im Spiel gilt der Entwurf erst mit „Neu starten“, Lektion mit eigener Crew |
 | `hafenLeinen` | Hafenkino auf Desktop und Smartphone, im 3D-Bild: Klampe antippen wählt die Leine daran, Poller antippen lässt die Crew die Vorleine dorthin umlegen; eine Frage in einer Lektion: falsche Antwort mit Begründung, richtige schaltet weiter |
 | `hafenBoote` | Hafenkino: jedes Boot wird ohne Shader- und Skriptfehler gezeichnet, Fender nur ohne Segel, Wiegen unter 1° (auch Nachbarboote), Marstal mit Steinmolen |
+| `hafenStufen` | Hafenkino in jeder Darstellungsstufe (ADR 0025), Marstal und Birkholm auf dem Desktop, Marstal auf dem Smartphone: keine Shader- und GL-Fehler, Bild weder schwarz noch überstrahlt noch leer, Spiegelbild nur in „hoch“; Knopf ✨ schaltet reihum und merkt sich die Wahl; bei vorgespielten 10 Bildern/s sinkt erst die Auflösung, dann die Stufe, ohne das zu speichern. Misst nicht, wie flüssig das Bild wirklich ist (`E2E_LOG=1` zeigt die Bildwerte) |
 | `hafenDecksplan` | Hafenkino auf Desktop, flachem Fenster, Smartphone hoch und quer: Leine im Decksplan wählen, dicht/fieren (gedrückt halten), Person bestimmen, fest/stopp, an Land, Bucht, „Alle los“, Info-Kasten, Umschalter Segel/Leinen; Kai an Bb und Stb, Pinne, Motorboot, nichts ragt aus den Rahmen |
 | `hafenSteuerstand` | Hafenkino auf Desktop, Smartphone hoch und quer: Gashebel (oben voraus), Rad und Pinne mit richtigem Drehsinn, Segel wählen, fieren/auto/bergen, Schot im Bild ziehen (nur Maus), Motorboot ohne Segelrahmen, nichts ragt aus den Rahmen |
 | `segelplanAufgaben` | Segelplan, Reiter „Aufgaben“: Lage lädt (auch während die Optimierung vom Seitenstart noch läuft), Zielleiste und Segelnamen wie am Boot, Ziele live, Abgabe ohne Trimmen ohne Sterne, „Perfekter Trimm“ höchstens ein Stern, Fortschritt gespeichert, nach verändertem Kurs keine Abgabe; Kreuzen: Kurs ändern erlaubt, Trimm folgt automatisch, VMG steigt; Pinne in der Ruderanzeige; Smartphone: 🎯 in der Leiste, Zielleiste unter den Messwerten |

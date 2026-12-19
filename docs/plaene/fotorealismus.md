@@ -194,7 +194,12 @@ Abnahme: Sichtbar weniger Treppenstufen an Wanten und Kanten; Boote „sitzen“
 Abnahme: Gesamtgröße zusätzlicher Assets unter ca. 5 MB; Ladezeit der Seiten im Mobilnetz nicht spürbar schlechter
 (Texturen nachladen, erst ohne, dann mit Textur darstellen).
 
-### Schritt 6 – Hafenumgebung
+### Schritt 6 – Hafenumgebung – teilweise umgesetzt
+
+Umgesetzt ohne neue Daten (`src/view/landschaft.ts`, erfunden aus Ufer, Häusern, Stegen und Pollern): Pflaster nur
+um Häuser und am Hafen, sonst Gras, am Ufer Sand und Strandgras mit Böschung statt Kaimauer, flache Hügel landeinwärts,
+Baumgruppen. Offen: echte Bäume, Wiesen und Satteldächer aus OSM über die Import-Skripte; Bäume als Windschutz.
+
 
 - Gebäude: Satteldächer, wo OSM `roof:shape` liefert (Import-Skript erweitern, JSON neu erzeugen – nicht von Hand),
   Fensterreihen per Shader statt Geometrie.
@@ -259,8 +264,7 @@ Nummer 1 bis 5 sind für später festgehalten. Vorschlag: mit 1 und 2 als einer 
 
 - `npm run pruefen` wie immer; Physik ist nicht betroffen, solange die Bootslage auf Seegang nur
   dargestellt wird.
-- Browser-Tests (`npm run test:e2e`) um einen Rauchtest je Qualitätsstufe ergänzen: Seite lädt, WebGL-Kontext
-  vorhanden, keine Shader-Kompilierfehler in der Konsole.
+- **Umgesetzt:** Rauchtest je Darstellungsstufe (`hafenStufen`, siehe `docs/testing.md`).
 - Vergleichsbilder (Screenshots) je Ansicht und Stufe für die manuelle Durchsicht; keine pixelgenauen
   Vergleiche, da GPU-abhängig.
 - Leistung manuell auf einem älteren Smartphone und einem Laptop mit integrierter Grafik prüfen; Ergebnis in

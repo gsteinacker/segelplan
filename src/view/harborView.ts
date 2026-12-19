@@ -10,8 +10,9 @@ const HAEFEN = ['Kiel', 'Flensburg', 'Lübeck', 'Rostock', 'Stralsund', 'Eckernf
 export function bootsName(n: number): [string, string] { return [NAMEN[n % NAMEN.length], HAEFEN[(n * 7 + 3) % HAEFEN.length]]; }
 import { buildSteinmole } from './steinmole';
 import { buildHolzmole } from './holzmole';
+import { buildLandschaft } from './landschaft';
 import { SEE } from './brandung';
-import { dachMaterial, dalbenMaterial, kaiMaterial, stegMaterial, wandGeometrie, wandMaterial } from './mauerwerk';
+import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Harbor, Task } from '../hafen/harbor';
@@ -243,8 +244,12 @@ export class HarborView {
       g.translate(0, bottom, 0);
       return g;
     };
+    const ls = buildLandschaft(h);
+    const land = landMaterial('#a29d92', ls.maske, ls.rechteck);
+    if (ls.huegel) ls.huegel.material = land;
+    this.group.add(ls.group);
     const mats = {
-      land: kaiMaterial('#a29d92'),
+      land,
       mole: kaiMaterial('#8d8a83'),
       steg: stegMaterial('#8a6a45'),
     };

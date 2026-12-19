@@ -864,6 +864,84 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
+  /** Hafenkino, Darstellungsstufen (ADR 0025): jede Stufe zeichnet ohne Shader- und GL-Fehler ein brauchbares Bild, der
+   *  Knopf schaltet reihum, die Wahl bleibt gespeichert, bei Ruckeln sinkt erst die Auflösung, dann die Stufe */
+  async hafenStufen() {
+    const STUFEN = ['einfach', 'normal', 'hoch'];
+    const oeffne = async (ziel: string, mobil: boolean) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport(mobil ? { width: 390, height: 844, isMobile: true, hasTouch: true } : { width: 1200, height: 760 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      // „GPU stall“ meldet Chrome, weil der Test das Bild ausliest
+      page.on('console', (m) => { if (['error', 'warn'].includes(m.type()) && /THREE|WebGL|shader/i.test(m.text()) && !/GPU stall/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+      await lade(page, ziel);
+      return { page, errors };
+    };
+    // Bildratenmessung abklemmen: Auf einem langsamen Rechner sänke die Stufe sonst mitten im Test
+    const lade = async (page: Page, ziel: string) => {
+      await page.goto(`${base}hafenkino/?boot=vindo50ketch&hafen=${ziel}`, { waitUntil: 'load', timeout: 120_000 });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring, { timeout: 60_000 });
+      await page.evaluate(() => { (window as any).__rate = (window as any).__hafen.stage.onRawFrame.splice(0); });
+    };
+    const stand = (page: Page) => page.evaluate(() => ({ stufe: (window as any).__hafen.stage.qualitaet as string, knopf: document.getElementById('qualbtn')!.textContent!.trim(), gemerkt: localStorage.getItem('hafen.qualitaet') }));
+    /** drei Bilder abwarten, dann eines zeichnen und verkleinert auslesen (gleich danach, sonst ist der Puffer leer) */
+    const bild = (page: Page) => page.evaluate(async () => {
+      for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+      const S = (window as any).__hafen.stage, gl = S.renderer.getContext() as WebGL2RenderingContext;
+      S.composer.render();
+      const c = document.createElement('canvas'); c.width = 96; c.height = 60;
+      const x = c.getContext('2d')!; x.drawImage(S.renderer.domElement, 0, 0, 96, 60);
+      const d = x.getImageData(0, 0, 96, 60).data, hell: number[] = [];
+      for (let i = 0; i < d.length; i += 4) hell.push(0.21 * d[i] + 0.72 * d[i + 1] + 0.07 * d[i + 2]);
+      const mittel = hell.reduce((a, b) => a + b, 0) / hell.length;
+      return {
+        mittel, streuung: Math.sqrt(hell.reduce((a, b) => a + (b - mittel) ** 2, 0) / hell.length),
+        schwarz: hell.filter((h) => h < 6).length / hell.length, weiss: hell.filter((h) => h > 250).length / hell.length,
+        gl: gl.getError(), verloren: gl.isContextLost(), kaputt: S.renderer.info.programs.filter((p: any) => p.diagnostics && !p.diagnostics.runnable).map((p: any) => p.name),
+        durchgaenge: S.composer.passes.length as number, spiegel: !!S.water.uniforms.tSpiegel.value,
+      };
+    });
+    await Promise.all(([['marstal', false], ['birkholm', false], ['marstal', true]] as [string, boolean][]).map(async ([ziel, mobil]) => {
+      const wo = `${ziel}${mobil ? ' (Smartphone)' : ''}`, { page, errors } = await oeffne(ziel, mobil);
+      const start = await stand(page), textur = await page.evaluate(() => (window as any).__hafen.stage.renderer.capabilities.maxTextureSize as number);
+      ok(start.stufe === (!mobil && textur >= 16384 ? 'hoch' : 'normal') && start.gemerkt === null, `${wo}: Voreinstellung passt zum Gerät, nichts gespeichert (${JSON.stringify(start)})`);
+      const durchgaenge: Record<string, number> = {};
+      // vier Klicks: jede Stufe und zurück zum Anfang, denn beim zweiten Mal werden Durchgänge und Texturen wiederverwendet
+      for (let i = 0, soll = start.stufe; i <= 3; i++) {
+        if (i) { await page.evaluate(() => document.getElementById('qualbtn')!.click()); soll = STUFEN[(STUFEN.indexOf(soll) + 1) % 3]; }
+        const s = await stand(page), b = await bild(page), was = `${wo}, ${soll}`;
+        durchgaenge[soll] = b.durchgaenge;
+        ok(s.stufe === soll && s.knopf.toLowerCase().endsWith(soll) && (!i || s.gemerkt === soll), `${was}: Knopf schaltet weiter und merkt sich die Wahl (${JSON.stringify(s)})`);
+        ok(!errors.length && !b.gl && !b.verloren && !b.kaputt.length, `${was}: ohne Shader- und GL-Fehler (${errors[0] ?? ''} GL ${b.gl} ${b.kaputt})`);
+        ok(b.mittel > 40 && b.mittel < 225 && b.streuung > 10 && b.schwarz < 0.05 && b.weiss < 0.2, `${was}: Bild weder schwarz noch überstrahlt noch leer (${JSON.stringify(b)})`);
+        ok(b.spiegel === (soll === 'hoch'), `${was}: Spiegelbild im Wasser nur in „hoch“`);
+        if (process.env.E2E_LOG) console.log(`  ${was}: ${JSON.stringify(b)}`);
+        errors.length = 0;
+      }
+      ok(durchgaenge.einfach < durchgaenge.normal && durchgaenge.normal < durchgaenge.hoch, `${wo}: jede Stufe hat mehr Durchgänge (${JSON.stringify(durchgaenge)})`);
+
+      if (ziel === 'marstal') {
+        // gespeicherte Wahl gilt nach dem Neuladen
+        await page.evaluate(() => localStorage.setItem('hafen.qualitaet', 'hoch'));
+        await lade(page, ziel);
+        ok((await stand(page)).stufe === 'hoch', `${wo}: gespeicherte Stufe gilt nach dem Neuladen`);
+        // 10 Bilder/s vorspielen
+        const weg = await page.evaluate(() => {
+          const S = (window as any).__hafen.stage, w: string[] = [];
+          for (let i = 0; i < 3000; i++) { for (const f of (window as any).__rate) f(0.1); const s = `${S.qualitaet} ${Math.round(S.aufloesung * 100)}`; if (w.at(-1) !== s) w.push(s); }
+          return w;
+        });
+        ok(weg.join(', ') === 'hoch 100, hoch 85, hoch 70, normal 100, normal 85, normal 70, einfach 100', `${wo}: bei Ruckeln erst die Auflösung, dann die Stufe (${weg.join(', ')})`);
+        const s = await stand(page), b = await bild(page);
+        ok(s.gemerkt === 'hoch' && s.knopf.endsWith('Einfach'), `${wo}: Herunterschalten wird angezeigt, aber nicht gespeichert (${JSON.stringify(s)})`);
+        ok(!errors.length && !b.gl && b.streuung > 10, `${wo}: danach weiter ein Bild ohne Fehler (${errors[0] ?? ''})`);
+      }
+      await page.close();
+    }));
+  },
+
   async hafenDecksplan() {
     await Promise.all([[1440, 900], [1280, 680], [390, 844], [844, 390]].map(async ([w, h]) => {
       // eigenes Fenster je Größe: Hintergrund-Tabs bekommen keine Bilder und stünden still

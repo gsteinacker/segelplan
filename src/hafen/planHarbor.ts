@@ -8,6 +8,7 @@ import type { PlanConfig } from './plans';
 // Echter Hafen aus einem Plan (OpenStreetMap-Umrisse): Land, Molen und Stege als Hindernisse und
 // begehbares Land, Gebäude als Windschutz. Liegeplätze werden erzeugt: Boxen mit Dalben an den
 // Stegen (soweit Platz ist), am Kai eine Lücke zwischen zwei Booten mit Pollern.
+// Klampen stehen an den Linien-Stegen, Poller an den flächigen.
 
 type P = [number, number];
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -151,6 +152,27 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
       const x = q.foot[0] + q.d[0] * s - q.n[0] * 0.6, y = q.foot[1] + q.d[1] * s - q.n[1] * 0.6;
       if (areas.some((a) => a.kind !== 'steg' && pip(a.pts, x, y)) || q.top < 1.2) points.push({ x, y, z: q.top + 0.3, kind: 'poller' });
     }
+  }
+  // Flächige Stege (in OSM als Umriss statt als Linie, z. B. ganz Birkholm): Poller an allen Kanten zum Wasser.
+  // Abstand 4 m und 0,6 m hinter der Kante wie am Kai (Faustregel, nicht aus den Daten)
+  for (const p of D.piers) {
+    if (!('pts' in p)) continue;
+    p.pts.forEach((a, i) => {
+      const b = p.pts[(i + 1) % p.pts.length];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 2.5) return;
+      const dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L;
+      const inward = pip(p.pts, (a[0] + b[0]) / 2 - dy * 0.05, (a[1] + b[1]) / 2 + dx * 0.05) ? 1 : -1;
+      const nx = -dy * inward, ny = dx * inward; // in den Steg hinein
+      const n = Math.max(1, Math.round(L / 4));
+      for (let k = 0; k < n; k++) {
+        const s = ((k + 0.5) * L) / n, ex = a[0] + dx * s, ey = a[1] + dy * s;
+        const x = ex + nx * 0.6, y = ey + ny * 0.6;
+        if (!pip(p.pts, x, y) || areas.some((q) => q.kind !== 'steg' && pip(q.pts, x, y))) continue;
+        if (areas.some((q) => pip(q.pts, ex - nx * 0.5, ey - ny * 0.5))) continue; // grenzt an Land oder einen anderen Steg
+        if (points.some((q) => q.kind !== 'dalbe' && Math.hypot(q.x - x, q.y - y) < 2)) continue;
+        points.push({ x, y, z: p.h + 0.3, kind: 'poller' });
+      }
+    });
   }
   const inBerth = (x: number, y: number) => !!berth && pip(berth.rect, x, y);
 

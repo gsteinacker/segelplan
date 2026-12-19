@@ -107,3 +107,16 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   }
   report('Windlage zum Kai', !bad.length, bad.join('; ') || `${PLANS.length + 1} Häfen`);
 }
+
+// Birkholm: alle Stege sind in OSM Flächen statt Linien – auch dort braucht jeder Steg Poller zum Belegen
+{
+  const cfg = PLANS.find((q) => q.id === 'birkholm')!;
+  const poller = buildPlanHarbor(b, cfg).points.filter((q) => q.kind === 'poller');
+  // je Steg: liegt ein Poller höchstens 1 m hinter einer seiner Kanten?
+  const anzahl = cfg.data.piers.map((s) => !('pts' in s) ? 0 : poller.filter((q) => s.pts.some(([ax, ay], i) => {
+    const [bx, by] = s.pts[(i + 1) % s.pts.length], dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.y - ay) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(q.x - ax - t * dx, q.y - ay - t * dy) < 1;
+  })).length);
+  report('Poller in Birkholm', anzahl.length === 4 && anzahl.every((n) => n >= 3), `je Steg ${anzahl.join(', ')}`);
+}

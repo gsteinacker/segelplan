@@ -3,7 +3,7 @@ import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';
 import { buildManeuverParams, KN, RUDDER_MAX, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
-import { buildSailModel, type SailModel } from '../physics/sailForces';
+import { buildSailModel, SCHOT_MAX, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
 import { Bildrate, merkeQualitaet, QUALITAETEN, startQualitaet, type Qualitaet } from '../view/quality';
 import { bootsName, buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
@@ -1504,7 +1504,7 @@ function trimSheet(g: SheetGroup, d: number) {
   const cur = st.sheet[g] ?? lastForces?.sail?.[g]?.sheet ?? 25;
   setSheet(g, Math.max(0, cur) + d);
 }
-function setSheet(g: SheetGroup, v: number) { st.sheet[g] = Math.max(g === 'head' ? 4 : 0, Math.min(g === 'head' ? 90 : 88, v)); }
+function setSheet(g: SheetGroup, v: number) { st.sheet[g] = Math.max(g === 'head' ? 4 : 0, Math.min(g === 'head' ? SCHOT_MAX.vorn : SCHOT_MAX.achtern, v)); }
 const sheetBtn = (label: string, title: string, on: () => void, off: () => void) => {
   const b = el('button', { type: 'button', class: 'ghost sheetbtn', title }, label);
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); takeOver(); on(); b.classList.add('on'); b.setPointerCapture(e.pointerId); });

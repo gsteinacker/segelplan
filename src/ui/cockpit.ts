@@ -5,6 +5,7 @@ import type { BoatPreset, SailRole, SailTrim, Trims, WindState } from '../model/
 import type { SailGeom } from '../model/rig';
 import type { VppLite } from '../physics/protocol';
 import { el } from './controls';
+import { SCHOT_MAX } from '../model/rig';
 
 export type ChangeKind = 'trim' | 'wind' | 'rig';
 
@@ -147,7 +148,7 @@ export class Cockpit {
     const role = this.role;
     const T = () => this.host.trims()[role];
     const passat = role === 'jib2' && this.host.boat().rig.secondJib === 'passat';
-    const sheetLim: [number, number] = passat ? [-100, 0] : LIM.sheet;
+    const sheetLim: [number, number] = passat ? [-100, 0] : [LIM.sheet[0], sail.headsail ? SCHOT_MAX.vorn : SCHOT_MAX.achtern];
     const deg = (v: number) => `${v.toFixed(1)}°`;
     const pct = (v: number) => `${(v * 100).toFixed(1)} %`;
     const name = shortName(sail);

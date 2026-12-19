@@ -1,4 +1,6 @@
 import type { BoatPreset, SailRole, WindState } from '../model/types';
+import { SCHOT_MAX } from '../model/rig';
+export { SCHOT_MAX };
 import { buildRig, DEFAULT_TRIMS, type RigGeom } from '../model/rig';
 import { computeAero, KN, MESH_COARSE, type SailResult } from './aero';
 import { hydroCenterX } from './hydro';
@@ -59,6 +61,7 @@ const STEP_TWA = 2, STEP_TWS = 0.5, STEP_U = 0.2, STEP_HEEL = 2, STEP_SHEET = 2;
 const BACK_SHEET = 12;
 /** so viele Grad vor dem scheinbaren Wind fängt ein Segel an auszuwehen */
 const FLAG_MARGIN = 4;
+const schotMax = (r: SailRole) => ((HEAD as readonly string[]).includes(r) ? SCHOT_MAX.vorn : SCHOT_MAX.achtern);
 /** unter LOW_U·Rumpfgeschwindigkeit lässt die Crew am Wind das achterste Segel auswehen */
 const LOW_U = 0.15;
 /** scheinbarer Windwinkel hoch am Wind (°): so dicht stehen die Schoten höchstens */
@@ -98,8 +101,8 @@ export function buildSailModel(boat: BoatPreset): SailModel {
     const free = Math.max(0, awa) - FLAG_MARGIN;
     const flog = new Set<SailRole>();
     const set = (r: SailRole, sheet: number) => {
-      if (sheet >= free) { trims[r].sheet = Math.max(0, awa); trims[r].camber = 0.03; flog.add(r); }
-      else trims[r].sheet = sheet;
+      if (sheet >= free) { trims[r].sheet = Math.min(schotMax(r), Math.max(0, awa)); trims[r].camber = 0.03; flog.add(r); }
+      else trims[r].sheet = Math.min(schotMax(r), sheet);
     };
     if (sh.head !== null && !sh.back) for (const r of HEAD) set(r, sh.head);
     if (sh.back) for (const r of HEAD) trims[r].sheet = -BACK_SHEET;
@@ -113,8 +116,9 @@ export function buildSailModel(boat: BoatPreset): SailModel {
     for (const r of AFT) {
       const man = sheetOf(sh, r);
       if (man !== null) set(r, man);
-      else if (noHead && !flog.has(r)) trims[r].sheet = Math.max(trims[r].sheet, awa - 17);
+      else if (noHead && !flog.has(r)) trims[r].sheet = Math.min(schotMax(r), Math.max(trims[r].sheet, awa - 17));
     }
+    for (const r of [...HEAD, ...AFT]) if (trims[r] && trims[r].sheet > schotMax(r)) trims[r].sheet = schotMax(r);
     const rig = buildRig(boat, trims);
     for (const g of rig.sails) if (flog.has(g.role)) g.flog = true;
     const a = computeAero({ boat, rig, wind, heel: heelDeg, speed: u, mesh: MESH_COARSE });
