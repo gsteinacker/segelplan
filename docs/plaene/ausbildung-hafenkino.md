@@ -3,6 +3,7 @@
 - Stand: 2026-12-11
 - Geltungsbereich: Hafenkino (`src/hafen`, `src/physics/maneuver.ts`, `src/view/harborView.ts`)
 - Status: umgesetzt (Stufen 0–7, ADR 0019); offen sind nur die unten genannten Grenzen
+- Weiter geht es mit: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), [offene Ideen](hafenkino-ideen.md)
 - Prototyp der Leinenansicht: [`prototypen/leinenarbeit.html`](prototypen/leinenarbeit.html) (eigenständig, im
   Browser öffnen; nicht Teil des Builds)
 

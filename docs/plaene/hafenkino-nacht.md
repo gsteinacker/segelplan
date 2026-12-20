@@ -1,0 +1,66 @@
+# Plan: Hafenkino bei Nacht
+
+- Stand: 2026-12-20
+- Geltungsbereich: Hafenkino (`src/hafen`), `src/view`, `scripts/import-harbors.ts`
+- Status: offen, nach dem [Seegang](hafenkino-seegang.md); davon unabhängig, kann auch vorgezogen werden
+- Bezug: ADR 0004 (Geodaten), ADR 0017 (Lichterführung im Kartentisch), ADR 0025 (Darstellungsstufen)
+
+## Ziel
+
+Nachts einlaufen und anlegen. Geübt wird, was nachts anders ist:
+
+- **Molenfeuer finden:** rot an Backbord, grün an Steuerbord beim Einlaufen, vor den Lichtern der Stadt.
+- **Entfernungen schätzen:** Ein Licht verrät nicht, wie weit es weg ist. Man kommt schneller an, als man denkt.
+- **Unbeleuchtetes sehen:** Dalben, Stegköpfe und Leinen erst im Schein der Handlampe.
+- **Langsam fahren**, weil man nur so weit schauen kann, wie die Lampe reicht.
+
+## Ausgangslage
+
+- Der Himmel hat feste Tagfarben (`src/view/sky.ts`), auch das Wasser spiegelt sie. Sonne und Himmelslicht stehen fest in
+  `src/view/scene.ts`. Der Sonnenstand als Parameter ist im [Fotorealismus-Plan](fotorealismus.md) noch offen.
+- Die Hafenpläne kennen Tonnen und Baken mit Farbe, aber **keine Feuer**: `scripts/import-harbors.ts` übernimmt die
+  Lichtangaben aus OpenStreetMap nicht. Wie vollständig sie dort sind, ist noch nicht geprüft.
+- Der Kartentisch spielt Kennungen schon ab (`lightSequence` in `src/karte/kennung.ts`). Seiten dürfen sich nicht
+  gegenseitig importieren, der gemeinsame Teil muss also nach `src/model`.
+
+## Umsetzung
+
+| Stufe | Inhalt | Fertig, wenn |
+|---|---|---|
+| 0 | **Nachtbild:** Himmel, Wasser, Licht und Nebel mit Tag und Nacht als Parameter, vom Übungshafen aus | der Tag genau aussieht wie bisher und man nachts Wasser, Kai und Boot gerade noch unterscheidet |
+| 1 | **Lichter:** Molenfeuer mit Kennung im Übungshafen, Laternen am Kai, einige Fenster, eigene Laternen; Spiegelung im Wasser | Rot und Grün aus 150 m sicher zu erkennen sind, auch in „einfach“ und auf dem Smartphone |
+| 2 | **Handlampe:** zeigt dorthin, wo man hinschaut oder tippt | Dalben und Klampen im Lichtkegel auftauchen |
+| 3 | Lektion **„Einlaufen bei Nacht“** mit Vorführung | siehe unten |
+| 4 | **Echte Häfen:** Feuer aus OpenStreetMap ergänzen, Nacht in der Startleiste wählbar | die Feuer je Hafen mit einer zweiten Quelle verglichen sind |
+
+**Lichter sparsam zeichnen:** Punkte mit Schein statt echter Lichtquellen, sonst wird es auf dem Smartphone zu langsam.
+Echte Lichtquellen nur für Handlampe und wenige Laternen in der Nähe.
+
+**Feuer nachtragen:** nur die Lichtangaben in die vorhandenen Pläne ergänzen. Ein voller Neuimport würde auch Stege und
+Boxen ändern, auf die Lektionen und Tests abgestimmt sind. Herkunft in `docs/data.md`; der Hinweis auf OpenStreetMap bleibt
+sichtbar. Fehlt ein Feuer in den Daten, wird keines erfunden; stattdessen „Feuer unvollständig, nicht zur Navigation“.
+
+### Lektion „Einlaufen bei Nacht“
+
+1. Molenfeuer zwischen den Lichtern an Land suchen: Welches ist welches? (Frage)
+2. Zwischen Rot und Grün einlaufen, höchstens 3 kn.
+3. Entfernung zum Kai schätzen, dann zeigen, wie weit es wirklich ist.
+4. Mit der Handlampe Dalben und Platz suchen, anlegen. Nicht ins Gesicht der Crew leuchten, die Augen brauchen lange, bis
+   sie sich wieder an die Dunkelheit gewöhnt haben.
+
+## Bedienung
+
+Die Schrift bleibt gut lesbar, die Flächen werden dunkler. Kein Rotlicht wie im Kartentisch: Rot und Grün müssen im Bild
+unterscheidbar bleiben. Zielbereich und Festpunkt-Ringe bleiben in der Übung sichtbar, in der Prüfung nicht.
+
+## Tests
+
+- Node: Kennung nach dem Umzug unverändert; Rot und Grün liegen auf der richtigen Seite (Einlaufen, IALA-Region A).
+- Browser: Tag unverändert, Nacht startet in allen drei Darstellungsstufen, Lektion läuft in der Vorführung durch.
+- Von Hand: Smartphone bei Tageslicht und im Dunkeln, Rot und Grün auch bei Farbfehlsichtigkeit (Kennung und Beschriftung
+  beim Antippen helfen).
+
+## Offene Fragen
+
+- Dämmerung als dritte Stufe? Erst entscheiden, wenn das Nachtbild steht.
+- Braucht es einen ADR? Nur, wenn das Nachtbild die Darstellungsstufen (ADR 0025) ändert.

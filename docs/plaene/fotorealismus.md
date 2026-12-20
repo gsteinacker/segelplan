@@ -214,29 +214,13 @@ Baumgruppen. Offen: echte Bäume, Wiesen und Satteldächer aus OSM über die Imp
 - Fertige Bootsmodelle als glTF kommen **nicht** in Frage: Der Rumpf entsteht aus den Bootsdaten und muss zur
   Hydrodynamik passen. Boote werden über Schritt 1 schöner.
 
-### Später: Kamera nicht unter Deck
+### Später
 
-Beim Heranzoomen darf die Kamera nicht in den Rumpf und nicht unter Deck geraten (heute begrenzt nur `minDistance`). Lösung:
-je Bild die Kameralage bootsfest umrechnen und aus einer Hülle um Rumpf und Aufbau nach außen schieben, auch bei
-Nachbarbooten, Kai und Molen.
-
-### Später: Was Wellen im Hafenkino leisten könnten
-
-Wellen nur als Bild ändern nichts an der Übung. Interessant werden sie mit Wirkung im Modell (eigener ADR, da die Physik
-heute keine Wellen kennt). Nach Nutzen fürs Lernen:
-
-1. **Schwell am Liegeplatz:** Das Boot ruckt an den Leinen. Zu kurze Leinen bekommen Lastspitzen, lange Leinen und Springs
-   federn; Fender arbeiten. Passt direkt zum Leinenmodell.
-2. **Welle eines vorbeifahrenden Schiffs:** kommt nach der Durchfahrt als Wellengruppe an; Leinen und Fender vorher richten.
-3. **Einfahrt bei Seegang:** von achtern anlaufen, Boot giert, Ruder wird weich, vor der Mole steht kabbelige See; dahinter
-   wird es ruhig. Macht sichtbar, wozu die Mole da ist.
-4. **Aufstoppen und Boje bei Welle:** Das Boot verliert Fahrt gegen die See, die Boje tanzt, der Bug steigt.
-5. **Mann über Bord:** Die Person verschwindet im Wellental; Ausguck halten.
+Kamera nicht unter Deck: siehe [offene Ideen](hafenkino-ideen.md). Wellen mit Wirkung im Modell: siehe
+[Seegang](hafenkino-seegang.md). Nachtbild und Sonnenstand: siehe [Nacht](hafenkino-nacht.md).
 
 **Umgesetzt** (nur fürs Bild): Schaum an den Steinmolen, je nach Wind und freiem Wasser davor; Nachbarboote, Bojen und
 Tonnen wiegen sich.
-
-Nummer 1 bis 5 sind für später festgehalten. Vorschlag: mit 1 und 2 als einer Lektion „Schwell im Hafen“ anfangen.
 
 ### Ausblick, nicht in diesem Plan
 
