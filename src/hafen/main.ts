@@ -31,7 +31,7 @@ import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Traffic, type TrafficSetup } from './traffic';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { compassName, merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
+import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
 
 starteZaehler('hafenkino');
 
@@ -483,6 +483,8 @@ function pickAnswer(i: number) {
   if (!o) return;
   if (ls.picked !== null && stp.ask.options[ls.picked].ok) return;
   ls.picked = i; ls.pickedT = 0;
+  // Vorführung: selbst antworten geht auch, sie läuft dann weiter; nach einer falschen Antwort bleibt Zeit zum Lesen
+  ls.askT = 0; demo.halted = false;
   if (!o.ok) { ls.wrong++; sound.bump(0.2); } else sound.creak();
   renderLesson();
 }
@@ -518,16 +520,18 @@ function updateLesson(dt: number) {
   if (why) { ls.fail = why; showToast(why, 'warn'); renderLesson(); return; }
   const stp = lesson.steps[ls.step];
   if (stp.ask) {
-    // Vorführung: kurz nachdenken, dann die richtige Antwort mit Begründung zeigen
+    // Vorführung: Zeit zum Selbstantworten lassen, dann die richtige Antwort mit Begründung zeigen
     ls.askT += dt;
-    if (demo.on && ls.picked === null && ls.askT > 2.5) pickAnswer(stp.ask.options.findIndex((o) => o.ok));
+    const richtig = ls.picked !== null && stp.ask.options[ls.picked].ok;
+    if (demo.on && !richtig && ls.askT > 12) pickAnswer(stp.ask.options.findIndex((o) => o.ok));
     if (ls.picked !== null && stp.ask.options[ls.picked].ok && (ls.pickedT += dt) > (demo.on ? 6 : 2.5)) ls.hold = Infinity;
   } else if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0; ls.picked = null; ls.pickedT = 0; ls.askT = 0;
     const naechstes = lesson.steps[ls.step]?.traffic;
     if (naechstes) setupTraffic(naechstes);
-    if (demo.on && demo.stops && ls.step < lesson.steps.length) demo.halted = true;
+    // vor einer Frage nicht anhalten: Sie wartet ohnehin auf eine Antwort
+    if (demo.on && demo.stops && ls.step < lesson.steps.length && !lesson.steps[ls.step].ask) demo.halted = true;
     if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
@@ -1028,7 +1032,7 @@ function schliesseLeiste(w?: Wahl) {
 }
 document.body.classList.add('einstellen');
 
-// Lektionskarte mit den Schritten, oben in der Mitte
+// Lektionskarte mit den Schritten, oben links neben der Windanzeige: Die Mitte bleibt frei, dorthin fährt man
 const lessonCard = el('section', { id: 'lesson', class: 'panel' });
 lessonCard.hidden = true;
 document.getElementById('app')!.append(lessonCard);
@@ -1045,6 +1049,7 @@ function updateDemoLine() {
   // Ruderlage wie in der Anzeige unten (Ruderblatt nach Bb/Stb); bei der Pinne zeigt die Pinne zur anderen Seite
   const rd = deg(input.rudder);
   const steer = `Ruder ${rudderText(rd)}${st.steering === 'pinne' && Math.abs(rd) >= 0.5 ? ` (Pinne nach ${rd > 0 ? 'Stb' : 'Bb'})` : ''}`;
+  if (!ls.done && lesson?.steps[ls.step]?.ask) { demoLine.textContent = 'Antworte selbst, oder warte: Die Vorführung löst gleich auf.'; return; }
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
 /** Lektionen mit einem Abschnitt „kurz erklärt“ auf der Hilfeseite */
@@ -1089,7 +1094,7 @@ function renderLesson() {
   if (cur?.ask && !ls.done && !ls.fail) {
     const opts = el('div', { class: 'ask' }, ...cur.ask.options.map((o, i) => {
       const b = el('button', { type: 'button', class: `ghost askopt${ls.picked === i ? (o.ok ? ' right' : ' wrong') : ''}` }, o.text) as HTMLButtonElement;
-      b.disabled = demo.on || (ls.picked !== null && cur.ask!.options[ls.picked].ok);
+      b.disabled = ls.picked !== null && cur.ask!.options[ls.picked].ok;
       b.addEventListener('click', () => pickAnswer(i));
       return b;
     }));
@@ -1120,6 +1125,8 @@ function renderLesson() {
     }
   }
   lessonCard.replaceChildren(...parts);
+  // passt nicht alles in die Karte, dann wenigstens das, worum es gerade geht
+  if (lessonCard.scrollHeight > lessonCard.clientHeight) [...lessonCard.querySelectorAll('.steps li.now, .ask, .fail, .outro, .halt')].at(-1)?.scrollIntoView({ block: 'nearest' });
 }
 // Mensch über Bord: ein Knopf im Bild (Boje über Bord / Ring werfen) und ein Schild, wo die Person treibt
 const mobBtn = el('button', { type: 'button', id: 'mobbtn', class: 'primary' });
@@ -1987,18 +1994,8 @@ function drawWindGauge(env: Environment) {
     const [hx, hy] = at(rel, R - 1 - len - 9), [px, py] = [-(by - hy) * 0.6, (bx - hx) * 0.6];
     c.beginPath(); c.moveTo(hx, hy); c.lineTo(bx + px, by + py); c.lineTo(bx - px, by - py); c.fill();
   }
-  // Text: Stärke, Seite und Einfallswinkel
-  let side = '', sector = '';
-  if (kn >= 0.5) {
-    const rel = Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi));
-    const a = Math.abs(deg(rel));
-    sector = a < 25 ? 'von vorn' : a < 65 ? 'vorlich' : a < 115 ? 'querab' : a < 155 ? 'achterlich' : 'von achtern';
-    side = a < 25 || a > 155 ? '' : rel > 0 ? 'Bb ' : 'Stb ';
-  }
-  const fromDeg = ((90 - deg(env.windFrom)) % 360 + 360) % 360;
   gaugeText.replaceChildren(
     el('b', {}, kn < 0.5 ? 'kein Wind' : `${fmt(kn)} kn`),
-    el('span', { class: 'wg-seite' }, kn < 0.5 ? '' : `${side}${sector} · aus ${compassName(Math.round(fromDeg))}`),
     ...(shelter < 0.9 ? [el('span', { class: 'wg-lee' }, `abgedeckt: ${Math.round(shelter * 100)} %`)] : []),
   );
 }

@@ -202,9 +202,9 @@ body.compact .tb-lbl { display: none; }
 body.compact .hafen .viewbar, body:not(.compact) #cambtn { display: none; }
 #cambtn { white-space: nowrap; }
 body.compact .hafen a.applink, body.compact #topbar .ghost { padding: 5px 9px; }
-body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); right: 6px; padding: 5px 6px; gap: 0; }
+body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); left: auto; right: 6px; width: auto; padding: 5px 6px; gap: 0; }
 /* klein: nur Ring und Windstärke; Antippen zeigt alles */
-body.compact #windgauge:not(.offen) :is(.wg-row, .wg-seite, .wg-lee) { display: none; }
+body.compact #windgauge:not(.offen) :is(.wg-row, .wg-lee) { display: none; }
 body.compact #windgauge:not(.offen) canvas { touch-action: auto; cursor: pointer; }
 body.compact #windgauge:not(.offen) .wg-text { font-size: 10px; }
 body.compact #windgauge.offen { z-index: 5; padding: 8px 10px; }
@@ -219,8 +219,8 @@ input.num.small { width: 40px; }
 
 button.ghost.full { width: 100%; margin: 6px 0 2px; }
 
-/* Lektionen */
-:is(#lesson, #aufgabe) { position: absolute; z-index: 4; top: 64px; right: calc(var(--rx) + 146px); width: min(560px, calc(100% - var(--rx) - 158px)); padding: 10px 14px; max-height: 46vh; overflow-y: auto; }
+/* Lektionen: links neben der Windanzeige und über dem Segelkasten; die Bildmitte mit Boot und Weg voraus bleibt frei */
+:is(#lesson, #aufgabe) { position: absolute; z-index: 4; top: 64px; left: 148px; width: max(270px, min(400px, calc(50% - 220px))); padding: 10px 14px; max-height: calc(100% - var(--stand) - 88px); overflow-y: auto; }
 .lesson-head { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
 .lesson-head .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #04131f; background: var(--gold); border-radius: 6px; padding: 2px 6px; }
 .lesson-head b { font-size: 14px; flex: 1 1 150px; }
@@ -248,7 +248,7 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 #hud .metric.alarm b { color: #ff5a5a; }
 
 /* Windanzeige im Bild */
-#windgauge { position: absolute; z-index: 2; top: 70px; right: calc(var(--rx) + 4px); display: flex; flex-direction: column; align-items: center; gap: 2px;
+#windgauge { position: absolute; z-index: 2; top: 64px; left: 12px; width: 126px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 8px 10px 7px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); backdrop-filter: blur(10px); pointer-events: auto; }
 #windgauge .wg-text { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); line-height: 1.3; }
 #windgauge .wg-text b { color: var(--gold); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -329,7 +329,7 @@ body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 
 /* Lektion: Fragen, Haltepunkt der Vorführung, Nachbesprechung */
 :is(#lesson, #aufgabe) .ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-:is(#lesson, #aufgabe) .askopt { font-size: 12.5px; padding: 6px 10px; }
+:is(#lesson, #aufgabe) .askopt { text-align: left; font-size: 12.5px; padding: 6px 10px; }
 :is(#lesson, #aufgabe) .askopt.right { border-color: var(--acc2); color: var(--acc2); }
 :is(#lesson, #aufgabe) .askopt.wrong { border-color: var(--warn); color: var(--warn); }
 :is(#lesson, #aufgabe) .halt { display: flex; gap: 10px; align-items: center; margin: 6px 0; padding: 6px 8px; border: 1px solid var(--gold); border-radius: 8px; font-size: 12px; }

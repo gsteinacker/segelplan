@@ -8,8 +8,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import puppeteer, { type Browser, type Page } from 'puppeteer-core';
+import type { Browser, Page } from 'puppeteer-core';
 import { createServer } from 'vite';
+import { starteChrome } from './chrome';
 import { NUR_LOKAL } from './testplan';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -987,6 +988,9 @@ const TESTS: Record<string, () => Promise<void>> = {
         await page.evaluate(() => localStorage.setItem('hafen.qualitaet', 'hoch'));
         await lade(page, ziel);
         ok((await stand(page)).stufe === 'hoch', `${wo}: gespeicherte Stufe gilt nach dem Neuladen`);
+        // 30 Bilder/s (Safari im Stromsparmodus): nichts darf sinken, es würde auch nichts helfen
+        const ruhig = await page.evaluate(() => { const S = (window as any).__hafen.stage; for (let i = 0; i < 3000; i++) for (const f of (window as any).__rate) f(1 / 30); return `${S.qualitaet} ${Math.round(S.aufloesung * 100)}`; });
+        ok(ruhig === 'hoch 100', `${wo}: bei 30 Bildern/s bleibt die Stufe (${ruhig})`);
         // 10 Bilder/s vorspielen
         const weg = await page.evaluate(() => {
           const S = (window as any).__hafen.stage, w: string[] = [];
@@ -1119,7 +1123,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!s.offen && !s.pause && s.task === 'ablegen', `${w}px: Spiel läuft`);
       ok(await page.evaluate(() => { const r = document.querySelector('#neubtn')!.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth && r.height < 44; }), `${w}px: Knopf „↺ Neu“ zu sehen`);
       ok(await page.evaluate(() => { const q = document.querySelector('#quelle') as HTMLElement; return !q.hidden && /OpenStreetMap/.test(q.innerText) && /nicht zur Navigation/.test(q.innerText); }), `${w}px: Quelle des Hafenplans im Bild`);
-      ok(await page.evaluate(() => { const a = document.querySelector('#aufgabe')!.getBoundingClientRect(), b = document.querySelector('#windgauge')!.getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top; }), `${w}px: Aufgabenkarte lässt die Windanzeige frei`);
+      ok(await page.evaluate(() => { const a = document.querySelector('#aufgabe')!.getBoundingClientRect(), b = document.querySelector('#windgauge')!.getBoundingClientRect(); return a.right <= b.left || a.left >= b.right || a.bottom <= b.top; }), `${w}px: Aufgabenkarte lässt die Windanzeige frei`);
+      if (!mobile) ok(await page.evaluate(() => document.querySelector('#aufgabe')!.getBoundingClientRect().right < innerWidth / 2 - 60 && document.querySelector('#windgauge')!.getBoundingClientRect().right < innerWidth / 4), `${w}px: Karte und Windanzeige links, der Weg voraus bleibt frei`);
       const leisteRaus = () => page.evaluate(() => { const t = document.getElementById('topbar')!, i = t.getBoundingClientRect(); return [...t.querySelectorAll(':scope > *, .viewbar button')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < i.left || q.right > i.right - 4); }).map((e) => (e.textContent ?? '').trim().slice(0, 12)); });
       if (mobile) {
         // Kopfleiste: alle Knöpfe ganz im Bild, auch auf schmalen Geräten (Pause war auf dem iPhone angeschnitten)
@@ -1318,21 +1323,26 @@ const TESTS: Record<string, () => Promise<void>> = {
       const see = Math.max(...[0, 5, 10, 15].map((x) => Math.abs(H.wellen(x, -110, 0).h)));
       ([...document.querySelectorAll('.lesson-head button')].find((b) => b.textContent === '4×') as HTMLButtonElement).click();
       const texte = new Set<string>(), ende = performance.now() + 60000;
+      const antworten: string[] = [];
       let karte = '';
       while (performance.now() < ende) {
         await new Promise(requestAnimationFrame);
         const t = document.querySelector('.steps li.now')?.textContent; if (t) texte.add(t);
         karte = document.querySelector('#lesson')?.textContent ?? '';
+        // die Frage selbst beantworten, erst falsch, dann richtig: Das geht auch in der Vorführung
+        const opt = [...document.querySelectorAll('#lesson .askopt')] as HTMLButtonElement[];
+        if (opt.length && !antworten.length) { opt[1].click(); antworten.push(document.querySelector('#lesson .fail')?.textContent ?? ''); (document.querySelectorAll('#lesson .askopt')[0] as HTMLButtonElement).click(); antworten.push(document.querySelector('#lesson .outro')?.textContent ?? ''); }
         if (karte.includes('Fertig')) break;
       }
       const lauf = H.lessonApi.lauf as { gier: number; hub: number; kn: number }[], link = !!document.querySelector('a[href$="#lektion-einfahrt-seegang"]');
       ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLButtonElement).click(); // ✕ beendet die Lektion
-      return { see, texte: texte.size, lauf, link, karte: karte.slice(-900), weg: H.wellen === undefined };
+      return { see, antworten, texte: texte.size, lauf, link, karte: karte.slice(-900), weg: H.wellen === undefined };
     });
     ok(r.see > 0.05, `Seegang läuft mit der Lektion (${r.see.toFixed(2)} m)`);
     ok(r.karte.includes('Fertig') && !r.karte.includes('zu langsam'), `Vorführung bis zum Ende, kein Fahrthinweis mehr (${r.karte})`);
     ok(r.texte > 5, `der Schritt nennt laufende Werte (${r.texte} Texte)`);
     ok(r.lauf[2]?.hub < r.lauf[1]?.hub, `hinter der Mole flachere Wellen (${JSON.stringify(r.lauf)})`);
+    ok(r.antworten[0]?.startsWith('✗') && r.antworten[1]?.startsWith('✓'), `Antworten in der Vorführung wirken (${r.antworten.map((x) => x.slice(0, 30)).join(' | ')})`);
     ok(r.link, 'Link zur Kurzerklärung');
     ok(r.weg, 'danach kein Seegang mehr');
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
@@ -1529,7 +1539,7 @@ process.env.VITE_FEEDBACK_URL = 'https://feedback.test/s/pruefung';
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 base = server.resolvedUrls!.local[0];
-browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000', '--enable-unsafe-swiftshader'] });
+browser = await starteChrome({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000', '--enable-unsafe-swiftshader'] });
 // der CI-Rechner übersetzt beim ersten Aufruf einer Seite (three.js) deutlich langsamer als 30 s – mehr Zeit geben
 {
   const neu = browser.newPage.bind(browser);
