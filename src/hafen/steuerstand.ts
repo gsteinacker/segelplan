@@ -117,13 +117,15 @@ export interface SegelLage { da: boolean; winkel: number; zustand: Segelzustand 
 const LAGE: Record<Segel, { y: number; len: number }> = { head: { y: 22, len: 54 }, main: { y: 78, len: 54 }, mizzen: { y: 142, len: 34 } };
 const MX = 65;
 /** Ausschnitt des Bilds: x, y, Breite, Höhe */
-const BILD = [8, 2, 114, 196];
+const BILD = [8, 2, 114, 210];
 
 /** Boot von oben: zeigt die Segel; antippen wählt, mit der Maus zieht man die Schot */
 export function segelbild(o: { waehle: (g: Segel) => void; schot: (g: Segel, winkel: number) => void }) {
   const wind = svg('path', { class: 'sb-wind', d: 'M0 -15 L0 0 M-5 -5 L0 0 L5 -5' });
-  const root = svg('svg', { class: 'segelbild', viewBox: BILD.join(' '), role: 'img', 'aria-label': 'Segelstellung von oben' });
-  root.append(svg('path', { class: 'sb-rumpf', d: 'M65 18 C82 44 89 82 87 118 C86 146 82 168 79 182 L51 182 C48 168 44 146 43 118 C41 82 48 44 65 18 Z' }), wind);
+  const root = svg('svg', { class: 'segelbild', viewBox: BILD.join(' '), role: 'img', 'aria-label': 'Segelstellung von oben, der Pfeil zeigt den scheinbaren Wind' });
+  const hinweis = svg('text', { class: 'sb-hinweis', x: 65, y: 209, 'text-anchor': 'middle' });
+  hinweis.textContent = 'Pfeil: scheinbarer Wind';
+  root.append(svg('path', { class: 'sb-rumpf', d: 'M65 18 C82 44 89 82 87 118 C86 146 82 168 79 182 L51 182 C48 168 44 146 43 118 C41 82 48 44 65 18 Z' }), wind, hinweis);
   const teile = {} as Record<Segel, { linie: SVGElement; griff: SVGElement }>;
   for (const g of ['mizzen', 'head', 'main'] as Segel[]) {
     teile[g] = { linie: svg('path', {}), griff: svg('circle', { class: 'sb-griff', r: 5 }) };

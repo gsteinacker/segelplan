@@ -696,3 +696,11 @@ function heelFor(p: ManeuverParams, M: number): number {
 export function initialState(x = 0, y = 0, psi = 0): ManeuverState {
   return { x, y, psi, u: 0, v: 0, r: 0, throttle: 0, rudder: 0 };
 }
+
+/** Scheinbarer Wind am Boot: Stärke (m/s) und Winkel zum Bug (rad, + = von Steuerbord).
+ *  u und v gelten über Grund, der Strom steckt also schon darin und darf nicht noch einmal dazu. */
+export function scheinbarerWind(s: Pick<ManeuverState, 'psi' | 'u' | 'v'>, env: Pick<Environment, 'windSpeed' | 'windFrom'>) {
+  const rel = env.windFrom - s.psi; // > 0: Wind von Backbord
+  const voraus = env.windSpeed * Math.cos(rel) + s.u, quer = env.windSpeed * Math.sin(rel) + s.v;
+  return { speed: Math.hypot(voraus, quer), winkel: -Math.atan2(quer, voraus) };
+}

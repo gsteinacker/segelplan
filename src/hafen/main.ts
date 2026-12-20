@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';
-import { buildManeuverParams, KN, RUDDER_MAX, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
+import { buildManeuverParams, KN, RUDDER_MAX, scheinbarerWind, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
 import { buildSailModel, SCHOT_MAX, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
@@ -1603,15 +1603,6 @@ function hasMizzen() { return !!st.boat.rig.mizzen && ['ketsch', 'yawl'].include
 const DOUSE_CALM = 2.6;
 /** Groß und Besan setzen: Bug so nah am scheinbaren Wind (°) */
 const HOIST_AWA = 35;
-/** scheinbarer Windwinkel am Bug (°, + = von Stb), aus wahrem Wind und Fahrt über Grund */
-function apparentWindAngle(env: { windSpeed: number; windFrom: number; current: [number, number] }) {
-  const c = Math.cos(sim.psi), sn = Math.sin(sim.psi);
-  const vx = sim.u * c - sim.v * sn + env.current[0], vy = sim.u * sn + sim.v * c + env.current[1];
-  // Luft relativ zum Boot strömt mit (w − v); der scheinbare Wind kommt aus der Gegenrichtung
-  const ax = -env.windSpeed * Math.cos(env.windFrom) - vx, ay = -env.windSpeed * Math.sin(env.windFrom) - vy;
-  const from = Math.atan2(-ay, -ax);
-  return -deg(Math.atan2(Math.sin(from - sim.psi), Math.cos(from - sim.psi)));
-}
 function toggleSail(g: SheetGroup) {
   takeOver();
   // Groß und Besan kommen nur herunter, wenn sie keinen Druck haben: Das Tuch klemmt sonst in der
@@ -1626,7 +1617,7 @@ function toggleSail(g: SheetGroup) {
         showToast(`${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${g === 'main' ? 'B' : 'I'}), bis es killt.`, 'warn');
         return;
       }
-    } else if (env.windSpeed > DOUSE_CALM && Math.abs(apparentWindAngle(env)) > HOIST_AWA) {
+    } else if (env.windSpeed > DOUSE_CALM && Math.abs(deg(scheinbarerWind(sim, env).winkel)) > HOIST_AWA) {
       showToast(`${name} lässt sich so nicht setzen – es füllt sich beim Hochziehen und klemmt. Erst in den Wind gehen (Bug höchstens ${HOIST_AWA}° vom scheinbaren Wind), dann setzen.`, 'warn');
       return;
     }
@@ -1754,7 +1745,7 @@ function renderSheets() {
     row.classList.toggle('on', g === sailSel);
     row.setAttribute('aria-pressed', String(g === sailSel));
   }
-  sailPic.update(apparentWindAngle(environment(simTime)), lagen, sailSel);
+  sailPic.update(deg(scheinbarerWind(sim, environment(simTime)).winkel), lagen, sailSel);
   const isUp = st.up[sailSel], name = sailRows[sailSel].name, [kd, kf, kh] = SAIL_KEYS[sailSel];
   for (const b of [tightBtn, easeBtn, autoBtn]) b.disabled = !isUp;
   setTitle(tightBtn, `${name} dichtholen (${kd}, gedrückt halten)`);
@@ -2042,13 +2033,10 @@ stage.onFrame.push((t, dt) => {
     if (gear !== lastGear && !st.paused) sound.clunk();
     lastGear = gear;
     const env = environment(simTime);
-    const c = Math.cos(sim.psi), sn = Math.sin(sim.psi);
-    const ax = -env.windSpeed * Math.cos(env.windFrom) - (sim.u * c - sim.v * sn + env.current[0]);
-    const ay = -env.windSpeed * Math.sin(env.windFrom) - (sim.u * sn + sim.v * c + env.current[1]);
     const sf = lastForces?.sail;
     sound.update({
       throttle: input.throttle, engineOn: !!st.boat.motor || !mp.sails || input.throttle !== 0,
-      speed: Math.hypot(sim.u, sim.v), aws: Math.hypot(ax, ay),
+      speed: Math.hypot(sim.u, sim.v), aws: scheinbarerWind(sim, env).speed,
       flog: sf ? Math.max(0, (Math.max(sf.main?.luff ?? 0, sf.head?.luff ?? 0, sf.mizzen?.luff ?? 0) - 0.2) / 0.6) : 0,
       bow: st.boat.hull.bowThruster ? input.bow : 0, paused: st.paused,
     });

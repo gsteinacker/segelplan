@@ -43,6 +43,8 @@ body.compact .sailacts button { padding-left: 2px; padding-right: 2px; font-size
 .z-dicht { color: #ff9a80; stroke: #ff9a80; }
 .z-unten { color: var(--muted); stroke: var(--muted); }
 .sb-rumpf { fill: rgba(207,224,240,0.10); stroke: var(--muted); stroke-width: 1.5; }
+.sb-hinweis { fill: var(--muted); font-size: 9px; }
+body.compact .sb-hinweis { display: none; } /* zu klein zum Lesen, steht in der Hilfe */
 .sb-wind { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .sb-segel { fill: none; stroke-width: 3; stroke-linecap: round; }
 .sb-segel.on { stroke-width: 5.5; }

@@ -1,7 +1,7 @@
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
-import { buildManeuverParams, forces, initialState, KN, step, type LineAttach } from '../src/physics/maneuver';
+import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
 import { buildHarbor, QUAY_Y } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS } from '../src/hafen/lessons';
@@ -22,6 +22,19 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   const slip: LineAttach = { bx: 0, by: 1, ax: 0, ay: 6, b2: [0, 1], length: 9.8, tension: 0 };
   const f1 = forces(p, s, calm, [], undefined, [single]), f2 = forces(p, s, calm, [], undefined, [slip]);
   report('Leine auf Slip', Math.abs(f2.Y / f1.Y - 2) < 0.05, `Querkraft ${f1.Y.toFixed(0)} N einfach, ${f2.Y.toFixed(0)} N auf Slip`);
+}
+
+// Scheinbarer Wind: Fahrtwind macht den halben Wind vorlicher; treibt das Boot bei Flaute mit dem Strom, weht genau der
+// Strom als Fahrtwind (einmal, nicht doppelt)
+{
+  const halb = scheinbarerWind({ psi: 0, u: 5 * KN, v: 0 }, { windSpeed: 10 * KN, windFrom: -Math.PI / 2 });
+  const grad = (halb.winkel * 180) / Math.PI;
+  report('Scheinbarer Wind, halber Wind von Steuerbord', Math.abs(grad - 63.4) < 0.1 && Math.abs(halb.speed / KN - 11.18) < 0.01, `10 kn bei 5 kn Fahrt → ${(halb.speed / KN).toFixed(1)} kn aus ${grad.toFixed(0)}°`);
+  const strom = { ...calm, current: [2 * KN, 0] as [number, number] };
+  const s = initialState(0, 0, 0);
+  for (let i = 0; i < 60000; i++) step(p, s, { throttle: 0, rudder: 0, bow: 0 }, strom, [], 0.02);
+  const drift = scheinbarerWind(s, strom);
+  report('Scheinbarer Wind im Strom', Math.abs(drift.speed / KN - 2) < 0.1 && Math.abs(drift.winkel) < 0.05, `Flaute, 2 kn Strom → ${(drift.speed / KN).toFixed(2)} kn von vorn`);
 }
 
 // Kräftedreieck: Bucht Heck → Poller zwischen Heck und Mitte → Mittelklampe, ablandig 12 kn, halbe Kraft voraus
