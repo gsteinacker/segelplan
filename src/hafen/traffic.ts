@@ -1,7 +1,7 @@
 import type { BoatPreset } from '../model/types';
 import type { Obstacle } from '../physics/maneuver';
 import { KN } from '../physics/maneuver';
-import { gespiegelt, type SchiffsWelle } from '../physics/seegang';
+import { gespiegelt, vorbei, type SchiffsWelle } from '../physics/seegang';
 
 // Gegenverkehr: ein anderes Boot fährt eine feste Linie und weicht dabei nach Steuerbord aus (wie es die
 // Regel im engen Fahrwasser verlangt). Kein eigenes Physikmodell – es fährt einfach ab (Kinematik).
@@ -21,6 +21,8 @@ export interface TrafficSetup {
   /** Wellen, die es zieht: Höhe (m, Tal bis Kamm, in 20 m Abstand) und y der Kaimauer, die sie zurückwirft.
    *  Nur bei gerader Fahrt (dodge = 0) */
   welle?: { hoehe: number; kaiY?: number };
+  /** zuerst auf der Stelle wenden (s), dann anfahren und am Ende sanft aufstoppen */
+  wende?: number;
 }
 
 export class Traffic {
@@ -29,18 +31,30 @@ export class Traffic {
   s = 0;
   /** Weg, den der Wellenkeil gelaufen ist: läuft weiter, wenn das Boot schon steht */
   private keil = 0;
+  private t = 0;
   obstacle: Obstacle;
   constructor(public boat: BoatPreset, private cfg: TrafficSetup) {
     [this.x, this.y] = cfg.from;
-    this.psi = cfg.psi;
+    this.psi = cfg.psi + (cfg.wende ? Math.PI : 0);
     this.obstacle = this.poly();
   }
 
   update(dt: number) {
     const c = this.cfg;
-    this.keil += c.kn * KN * dt;
+    this.t += dt;
+    if (c.wende && this.t < c.wende) {
+      const k = this.t / c.wende;
+      this.psi = c.psi + Math.PI * (1 - k * k * (3 - 2 * k));
+      this.obstacle = this.poly();
+      return;
+    }
+    // Wellen ziehende Boote fahren sanft an und stoppen sanft auf; ihr Wellenkeil läuft danach mit voller Fahrt weiter
+    const voll = c.kn * KN, rest = c.run - this.s;
+    const an = c.welle ? Math.min(1, 0.1 + (this.t - (c.wende ?? 0)) / 3) : 1;
+    const v = voll * Math.min(an, c.welle ? Math.max(0.05, Math.sqrt(rest / 15)) : 1);
+    this.keil += voll * an * dt;
     if (this.s >= c.run) return;
-    this.s = Math.min(c.run, this.s + c.kn * KN * dt);
+    this.s = Math.min(c.run, this.s + v * dt);
     // Ausweichen: sanfte S-Kurve nach Steuerbord, danach parallel weiter
     const k = Math.min(1, this.s / c.over), lat = c.dodge * (3 * k * k - 2 * k * k * k);
     const dLat = this.s < c.over ? (c.dodge * 6 * k * (1 - k)) / c.over : 0;
@@ -58,6 +72,12 @@ export class Traffic {
     if (!w) return [];
     const s = { x: from[0] + Math.cos(psi) * this.keil, y: from[1] + Math.sin(psi) * this.keil, kurs: psi, fahrt: kn * KN, hoehe: w.hoehe, von: -this.keil, bis: run - this.keil, mauerY: w.kaiY };
     return w.kaiY === undefined ? [s] : [s, gespiegelt(s, w.kaiY)];
+  }
+
+  /** Sind die Wellen an diesem Ort durch? (auch die vom Kai zurückgeworfenen) */
+  wellenVorbei(x: number, y: number): boolean {
+    const w = this.wellen();
+    return w.length > 0 && w.every((s) => vorbei(s, x, y));
   }
 
   get moving() { return this.s < this.cfg.run; }

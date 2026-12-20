@@ -171,14 +171,20 @@ export class Mooring {
   setSim(sim: ManeuverState) { this.sim = sim; }
 
   /** Leine sofort an Land belegen (Startlage einer Lektion), zählt nicht zur Reihenfolge */
-  fastNow(id: LineId, side: 1 | -1, slip = false) {
+  fastNow(id: LineId, side: 1 | -1, slip = false, kurz = false) {
     const l = this.lines[id];
     l.side = side;
     const a = id === 'muring' ? this.h.points.find((pt) => pt.kind === 'muring' && Math.hypot(pt.x - this.sim.x, pt.y - this.sim.y) < 3 * this.p.loa)
-      : this.pickAnchor(l, slip ? null : false);
+      : kurz ? this.naechsterPoller(l) : this.pickAnchor(l, slip ? null : false);
     if (!a) return;
     this.makeFast(l, a, slip, 0.05);
     this.order = this.order.filter((x) => x !== id);
+  }
+
+  /** Poller, der einer Klampe am nächsten steht: ergibt eine sehr kurze Leine */
+  private naechsterPoller(l: LineState): ShorePoint | null {
+    const [x, y] = this.toWorld(...this.cleat(l)), d = (p: ShorePoint) => Math.hypot(p.x - x, p.y - y);
+    return this.h.points.filter((p) => p.kind === 'poller').reduce<ShorePoint | null>((b, p) => (!b || d(p) < d(b) ? p : b), null);
   }
 
   // ── Geometrie ───────────────────────────────────────────────────────

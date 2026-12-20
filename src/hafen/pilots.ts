@@ -305,6 +305,26 @@ export const PILOTS: Record<string, Pilot> = {
     return STOP;
   },
 
+  schwell: (a, s, mem, dt) => {
+    const m = a.mooring;
+    if (s === 2 && !mem.c) { mem.c = true; m.crewCommand(0); }
+    if (s === 3 && every(mem, 'k', 1, dt)) {
+      // nächster Poller, der wenigstens gut 3 m weiter vorn bzw. achtern steht
+      for (const [id, v] of [['vor-bb', 1], ['achter-bb', -1]] as const) {
+        const l = m.lines[id], kx = a.sim.x + m.cleat(l)[0];
+        if (l.busy || !l.att || (l.att.ax - kx) * v > 3) continue;
+        const z = a.harbor.points.filter((p) => p.kind === 'poller' && (p.x - kx) * v > 3.2).reduce((b, p) => (Math.abs(p.x - kx) < Math.abs(b.x - kx) ? p : b));
+        if (!m.shift(id, z)) break;
+      }
+    }
+    if (s === 4) {
+      for (const id of ['vorspring', 'achterspring'] as const) if (!m.isFast(id) && !m.lines[id].busy && !m.lines[id].queued) m.command(id, 'fest', { side: 1 });
+      // dichtholen, bis nur noch gut 20 cm Lose bleiben
+      for (const l of Object.values(m.lines)) if (l.att && !l.busy && l.att.length - m.pathLength(l.att) > 0.22) m.haul(l.def.id, -1, dt);
+    }
+    return STOP;
+  },
+
   'wenden-dalben': (a, s, mem) => {
     const m = a.mooring;
     const pile = a.harbor.points.find((p) => p.kind === 'dalbe' && Math.hypot(p.x - TURN_PILE.x, p.y - TURN_PILE.y) < 0.1)!;

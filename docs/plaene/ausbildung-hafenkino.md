@@ -57,6 +57,7 @@ Verholen). Jede Lektion hat wie bisher einen optionalen Vorführmodus.
 - Anlegen mit Strom: gegen den Strom anlegen, Strom von vorn nutzen.
 - Längsseits in eine Lücke zwischen zwei Booten (mit Spring).
 - Gegenverkehr in der Gasse: Steuerbordseite, Aufstoppen.
+- Schwell im Hafen: kurze gegen lange Leinen mit Springs (umgesetzt, `hafenkino-seegang.md`).
 - Ankern: Platz wählen, Kettenlänge 3–5 × Wassertiefe (Faustregel, als „Modell“ kennzeichnen), in den Anker
   eindampfen, Schwojkreis.
 

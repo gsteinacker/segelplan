@@ -1238,6 +1238,34 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenSchwellLektion() {
+    // Vorführung der Lektion: Das Boot fährt dreimal (schnell, langsam zurück, schnell), der Schritt nennt die laufende Last
+    const page = await browser.newPage();
+    await page.setViewport({ width: 900, height: 600 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); localStorage.setItem('hafen.vorfuehrung.halt', 'aus'); });
+    await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+    const r = await page.evaluate(async () => {
+      (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
+      const H = (window as any).__hafen;
+      H.lesson('schwell', true); H.setPaused(false);
+      ([...document.querySelectorAll('.lesson-head button')].find((b) => b.textContent === '4×') as HTMLButtonElement).click();
+      const texte = new Set<string>(), fahrten = new Set<unknown>(), ende = performance.now() + 60000;
+      while (performance.now() < ende) {
+        await new Promise(requestAnimationFrame);
+        const t = document.querySelector('.steps li.now')?.textContent; if (t) texte.add(t);
+        fahrten.add(H.lessonApi.traffic);
+        if (H.lessonApi.spitzen.length === 6 && H.lessonApi.traffic.wellenVorbei(H.lessonApi.sim.x, H.lessonApi.sim.y)) break;
+      }
+      return { spitzen: H.lessonApi.spitzen as number[], texte: texte.size, fahrten: fahrten.size };
+    });
+    ok(r.fahrten === 3, `drei Fahrten des Motorboots (${r.fahrten})`);
+    ok(r.texte > 8, `der Schritt nennt laufende Werte (${r.texte} Texte)`);
+    ok(r.spitzen[5] < 0.8 * r.spitzen[0], `lange Leinen tragen weniger (${r.spitzen.map((x) => Math.round(x)).join(', ')} N)`);
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
   async hafenSteuerstand() {
     for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
       const page = await browser.newPage();

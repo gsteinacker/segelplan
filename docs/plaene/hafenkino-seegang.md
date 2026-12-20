@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
-- Status: in Arbeit; Stufen 0 und 1 erledigt (ADR 0027), als Nächstes die Lektion „Schwell im Hafen“
+- Status: in Arbeit; Stufen 0 bis 2 erledigt (ADR 0027), als Nächstes Seegang vor dem Übungshafen
 - Bezug: ADR 0003 (eigene Physikmodelle), ADR 0019 (Leinen), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -52,7 +52,7 @@ Ohne Seegang muss das Fahrmodell **genau** dieselben Werte liefern wie heute. Al
 |---|---|---|
 | 0 ✓ | **Machbarkeit:** `seegang.ts`, Anbindung an `maneuver.ts`, Versuch in Node: Boot längsseits, Schiffswelle, kurze und lange Leinen | die kurze Leine deutlich höhere Spitzen hat als die lange und nichts aufschwingt; sonst Modell überdenken, bevor Oberfläche entsteht |
 | 1 ✓ | ADR „Wellen im Fahrmodell“; Bild und Modell nutzen dasselbe Wellenfeld, Boot hebt und neigt sich | die sichtbare Welle das Boot im passenden Moment trifft |
-| 2 | Lektion **„Schwell im Hafen“** mit Vorführung | siehe unten |
+| 2 ✓ | Lektion **„Schwell im Hafen“** mit Vorführung | siehe unten |
 | 3 | Seegang vor dem Übungshafen, Ruhe hinter der Mole | das Boot vor der Mole giert und dahinter ruhig läuft |
 | 4 | Lektion **„Einfahrt bei Seegang“** mit Vorführung | siehe unten |
 | 5 | Freies Fahren: Schwell und Seegang in „mehr“ der Startleiste wählbar | nur, wenn 2 und 4 überzeugen |
@@ -83,8 +83,13 @@ Mittlere Spitzenlast der HR 352 (alle Leinen dicht):
 2. Leinen fieren, Springs ausbringen, Fender prüfen.
 3. Das Schiff kommt noch einmal. Nachbesprechung: höchste Last vorher und nachher.
 
-Auch zu lange Leinen sind falsch: Das Boot wandert dann und stößt an. Es gibt also einen guten Bereich, kein „je länger,
+Auch zu viel Lose ist falsch: Das Boot wandert dann und stößt an. Es gibt also einen guten Bereich, kein „je länger,
 desto besser“.
+
+Umgesetzt (2026-12-20): Motorboot mit 10 kn, Welle 0,6 m in 20 m Abstand, 36 m vor dem Kai. Es fährt beide Male von Ost
+nach West und dazwischen mit 5 kn zurück. Von West nach Ost wäre der Vergleich ungleich: Dort ist der Anlauf im Becken zu
+kurz, am Liegeplatz kommt nur ein Teil der Wellen an. Höchste Last in der Vorführung: HR 352 9,1 → 1,4 kN, Contessa 32
+8,0 → 3,3 kN, Folkeboot 8,1 → 5,8 kN (der kleinste Gewinn). „Fender prüfen“ steht nur im Schlusstext, nicht als Aufgabe.
 
 ### Lektion „Einfahrt bei Seegang“
 

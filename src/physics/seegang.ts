@@ -25,6 +25,9 @@ const SCHRAEG = Math.atan(Math.SQRT1_2);
 const RAND = 8;
 const weich = (x: number) => { const q = Math.max(0, Math.min(1, x / RAND)); return q * q * (3 - 2 * q); };
 
+/** Länge der Wellengruppe (σ, m): 1,2 Querwellen – Annahme */
+const gruppe = (fahrt: number) => (1.2 * 2 * Math.PI * fahrt * fahrt) / G;
+
 /** Maße der Wellen am Rand des Keils, dort sind sie am höchsten */
 export function keilWelle(fahrt: number) {
   const c = fahrt * Math.cos(SCHRAEG), k = G / (c * c);
@@ -41,7 +44,7 @@ export function gespiegelt(s: SchiffsWelle, mauerY: number): SchiffsWelle { retu
 export function schiffsWellen(s: SchiffsWelle, t: number): WellenAn {
   const { k, omega } = keilWelle(s.fahrt);
   const c = Math.cos(s.kurs), n = Math.sin(s.kurs);
-  const sigma = (1.2 * 2 * Math.PI * s.fahrt * s.fahrt) / G;
+  const sigma = gruppe(s.fahrt);
   return (x, y, tiefe) => {
     if (y > (s.mauerY ?? Infinity)) return GLATT;
     const laengs = (x - s.x) * c + (y - s.y) * n, quer = -(x - s.x) * n + (y - s.y) * c;
@@ -57,6 +60,13 @@ export function schiffsWellen(s: SchiffsWelle, t: number): WellenAn {
     const ph = k * (kl * laengs + kq * quer) - omega * t;
     return welle(a, k, omega, ph, kl * c - kq * n, kl * n + kq * c, tiefe);
   };
+}
+
+/** Ist die Wellengruppe des Schiffs (Lage jetzt) an diesem Ort durch? Ab 2,5 σ ist sie unter 5 % der Höhe */
+export function vorbei(s: SchiffsWelle, x: number, y: number): boolean {
+  const c = Math.cos(s.kurs), n = Math.sin(s.kurs);
+  const laengs = (x - s.x) * c + (y - s.y) * n, quer = -(x - s.x) * n + (y - s.y) * c;
+  return -laengs - Math.abs(quer) / KEIL > 2.5 * gruppe(s.fahrt);
 }
 
 /** Wellen überlagern (z. B. einlaufende und an der Kaimauer zurückgeworfene) */
@@ -111,5 +121,5 @@ export const KEIL_FEST = { jeAbstand: 1 / KEIL, herkunft: Math.SQRT2, laengs: Ma
  *  src/view/water.ts). Das Muster steht relativ zum Schiff still, darum braucht der Shader keine Zeit. */
 export function schwellWerte(s: SchiffsWelle) {
   const { k } = keilWelle(s.fahrt);
-  return { lage: [s.x, s.y, Math.cos(s.kurs), Math.sin(s.kurs)], mass: [k, (1.2 * 2 * Math.PI * s.fahrt * s.fahrt) / G, 0.5 * s.hoehe], strecke: [s.von ?? -1e6, s.bis ?? 1e6, s.mauerY ?? 1e6] };
+  return { lage: [s.x, s.y, Math.cos(s.kurs), Math.sin(s.kurs)], mass: [k, gruppe(s.fahrt), 0.5 * s.hoehe], strecke: [s.von ?? -1e6, s.bis ?? 1e6, s.mauerY ?? 1e6] };
 }

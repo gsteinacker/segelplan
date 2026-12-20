@@ -9,14 +9,14 @@ export type NodeTeil = 'physik' | 'hafen' | 'aufgaben' | 'fahrt';
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['verlinkung', 'feedback'],
-  hafen: ['hafenStart', 'hafenLeinen', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenSteuerstand', 'hafenSchwell'],
+  hafen: ['hafenStart', 'hafenLeinen', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSchwellLektion'],
   segelplan: ['segelplanAufgaben'],
 } as const;
 const ALLE_E2E = Object.values(E2E).flat();
 
 /** Browser-Tests, die nur auf dem eigenen Rechner laufen, nicht in der CI: 3D-Bild (dort ohne Grafikkarte zu
  *  langsam und unzuverlässig) und Referenzläufe, deren Kartenebene je Prozessor in der letzten Stelle abweicht */
-export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenLeinen', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenSteuerstand', 'hafenSchwell', 'segelplanAufgaben'];
+export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenLeinen', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSchwellLektion', 'segelplanAufgaben'];
 
 export interface Plan { node: Set<NodeTeil>; e2e: Set<string>; grund: string[] }
 

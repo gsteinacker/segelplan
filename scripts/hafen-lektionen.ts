@@ -7,9 +7,10 @@ import { buildHarbor } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
-import { Traffic } from '../src/hafen/traffic';
+import { schiffsWellen, ueberlagert } from '../src/physics/seegang';
+import { Traffic, type TrafficSetup } from '../src/hafen/traffic';
 
-export interface LessonRun { lesson: string; boat: string; step: number; steps: number; done: boolean; fail: string | null; t: number; bumps: number; maxBump: number; fouls: number; log: string[] }
+export interface LessonRun { lesson: string; boat: string; step: number; steps: number; done: boolean; fail: string | null; t: number; bumps: number; maxBump: number; fouls: number; spitzen: number[]; log: string[] }
 
 function mulberry(seed: number) {
   return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -25,16 +26,18 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   const crew = l.setup.crew ?? 2;
   const m = new Mooring(p, h, crew);
   m.reset(task, sim, crew);
-  for (const f of l.setup.fixed ?? []) m.fastNow(f.id, f.side, f.slip);
+  for (const f of l.setup.fixed ?? []) m.fastNow(f.id, f.side, f.slip, f.kurz);
   const rnd = mulberry(7);
-  const tc = l.setup.traffic;
-  const traffic = tc ? new Traffic(cloneBoat(findBoat(tc.boat !== b.id ? tc.boat : 'contessa32')!), tc) : null;
+  const verkehr = (tc?: TrafficSetup) => (tc ? new Traffic(cloneBoat(findBoat(tc.boat !== b.id ? tc.boat : 'contessa32', HARBOR_BOATS)!), tc) : null);
+  let traffic = verkehr(l.setup.traffic);
+  const spitzen: number[] = [];
   const obstacles = () => (traffic ? [...h.obstacles, traffic.obstacle] : h.obstacles);
   const windFrom = (Math.PI / 180) * (90 - l.setup.wind.fromDeg);
   const cur = l.setup.current, cTo = cur ? (Math.PI / 180) * (90 - cur.toDeg) : 0;
   const env = (): Environment => ({
     windSpeed: l.setup.wind.kn * KN * shelterFactor(h.shelters, sim.x, sim.y, windFrom, p.windH), windFrom,
     current: cur ? [cur.kn * KN * Math.cos(cTo), cur.kn * KN * Math.sin(cTo)] : [0, 0],
+    wellen: traffic?.wellen().length ? ueberlagert(traffic.wellen().map((w) => schiffsWellen(w, 0))) : undefined,
   });
   const input = { throttle: l.setup.throttle ?? 0, rudder: 0, bow: 0 };
   const mem: Record<string, any> = { windFrom };
@@ -47,7 +50,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     const twa = -(180 / Math.PI) * Math.atan2(Math.sin(e.windFrom - sim.psi), Math.cos(e.windFrom - sim.psi));
     return { sim, boat: b, p, harbor: h, mooring: m, steering: 'rad', turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t, twa,
       sheets: { head: null, main: null, mizzen: null }, up: { head: false, main: false, mizzen: false }, gybes: { clean: 0, crash: 0 },
-      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order], traffic };
+      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order], traffic, spitzen };
   };
   const pilot = PILOTS[l.id];
   for (let t = 0; t < maxT && !ls.done && !ls.fail; t += DT) {
@@ -57,6 +60,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
       // Vorführung: nach einer Sekunde die richtige Antwort
       if ((ls.askT += DT) > 1) { ls.step++; ls.askT = 0; ls.hold = 0; if (ls.step >= l.steps.length) ls.done = true; }
       input.throttle = 0;
+      traffic?.update(DT);
       step(p, sim, input, env(), h.obstacles, DT, [], m.attachments());
       m.update(DT);
       continue;
@@ -77,18 +81,20 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     ls.t += DT;
     ls.turned += Math.atan2(Math.sin(sim.psi - ls.lastPsi), Math.cos(sim.psi - ls.lastPsi));
     ls.lastPsi = sim.psi;
+    spitzen[ls.step] = Math.max(spitzen[ls.step] ?? 0, ...m.attachments().map((x) => x.tension));
     const a2 = api();
     const why = l.fail?.(a2) ?? null;
     if (why) { ls.fail = why; break; }
     if (l.steps[ls.step].check(a2)) ls.hold += DT; else ls.hold = 0;
     if (ls.hold >= (l.steps[ls.step].hold ?? 0.4)) {
       ls.step++; ls.hold = 0;
+      if (l.steps[ls.step]?.traffic) traffic = verkehr(l.steps[ls.step].traffic);
       if (trace) log.push(`${t.toFixed(1)} s: Schritt ${ls.step} ✓`);
       if (ls.step >= l.steps.length) ls.done = true;
     }
     if (trace && Math.abs(t % 5) < DT) log.push(`${t.toFixed(1)} s: x ${sim.x.toFixed(1)} y ${sim.y.toFixed(1)} ψ ${(sim.psi * 57.3).toFixed(0)}° u ${(sim.u / KN).toFixed(2)} kn thr ${input.throttle.toFixed(2)} rud ${(input.rudder * 57.3).toFixed(0)} · ${Object.values(m.lines).filter((x) => x.att || x.wet).map((x) => `${x.def.id}${x.att ? ':' + Math.round(x.att.tension) + 'N/' + x.att.length.toFixed(1) : ''}${x.wet ? '~' + x.wet.len.toFixed(1) : ''}`).join(' ')} · ${m.crew.map((c) => c.status).join(' | ')}`);
   }
-  return { lesson: l.id, boat: b.id, step: ls.step, steps: l.steps.length, done: ls.done, fail: ls.fail, t: ls.t, bumps, maxBump: maxBump / KN, fouls, log };
+  return { lesson: l.id, boat: b.id, step: ls.step, steps: l.steps.length, done: ls.done, fail: ls.fail, t: ls.t, bumps, maxBump: maxBump / KN, fouls, spitzen, log };
 }
 
 // direkt aufgerufen: npx tsx scripts/hafen-lektionen.ts <lektion> [boot] [--trace]

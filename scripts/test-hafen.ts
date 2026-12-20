@@ -140,6 +140,13 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   }
 }
 
+// Lektion „Schwell im Hafen“: Lange Leinen mit Springs tragen bei jedem Boot deutlich weniger als die kurzen
+{
+  const werte = HARBOR_BOATS.map((b) => ({ id: b.id, r: runLesson('schwell', b.id, 320) }));
+  const bad = werte.filter(({ r }) => !r.done || r.spitzen[0] < 3000 || r.spitzen[5] > 0.8 * r.spitzen[0]);
+  report('Schwell: kurze gegen lange Leinen', !bad.length, (bad.length ? bad : werte).map(({ id, r }) => `${id} ${(r.spitzen[0] / 1000).toFixed(1)} → ${((r.spitzen[5] ?? 0) / 1000).toFixed(1)} kN`).join(', '));
+}
+
 // Windlage zum Kai (Startleiste): In jedem Hafen passt die gewählte Lage, und „Zufall“ bringt alle drei vor –
 // mit festem Westwind wehte es in vier von acht echten Häfen immer ablandig
 {

@@ -340,7 +340,9 @@ const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: 0, done: false, fail: n
   /** falsche Antworten seit Beginn */
   wrong: 0,
   /** Prüfung: ohne Hilfen, Wind leicht verändert, Bewertung am Ende */
-  exam: false };
+  exam: false,
+  /** höchste Leinenlast je Schritt (N) */
+  spitzen: [] as number[] };
 
 // Vorführung: Ein Autopilot fährt die Lektion vor, Hebel und Ruder bewegen sich mit
 const demo = { on: false, speed: 1, mem: {} as Record<string, any>,
@@ -402,7 +404,7 @@ function lessonApi(): LessonApi {
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
   return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
     twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi(),
-    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic };
+    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, spitzen: ls.spitzen };
 }
 function mobApi(): LessonApi['mob'] {
   if (!lesson?.setup.mob) return null;
@@ -488,12 +490,15 @@ function grade(): { stars: number; notes: string[] } {
   let stars = 3;
   const hard = maxBump / KN;
   if (bumps === 0) notes.push('✓ ohne Berührung');
+  else if (lesson?.setup.traffic?.welle) { /* Der Schwell drückt das Boot in die Fender: nicht dem Skipper anrechnen */ }
   else { notes.push(`${bumps} Berührung${bumps > 1 ? 'en' : ''}, härteste ${fmt(hard)} kn${hard > 0.6 ? ' – zu schnell, unter 0,5 kn bleiben' : ''}`); if (hard > 0.6) stars--; }
   if (care.fouls) { notes.push(`${care.fouls}× Leine in der Schraube`); stars -= 2; }
   else if (care.wetGear > 0.5) { notes.push(`${fmt(care.wetGear, 0)} s eingekuppelt, während eine Leine im Wasser lag`); stars--; }
   else notes.push('✓ nie mit Leine im Wasser eingekuppelt');
   if (ls.wrong) { notes.push(`${ls.wrong} falsche Antwort${ls.wrong > 1 ? 'en' : ''}`); stars--; }
   if (groundings) { notes.push(`${groundings}× aufgelaufen`); stars--; }
+  const werte = lesson?.werte?.(lessonApi());
+  if (werte) notes.push(werte);
   notes.push(`Zeit ${fmtTime(ls.t)}`);
   return { stars: Math.max(1, stars), notes };
 }
@@ -503,6 +508,7 @@ function updateLesson(dt: number) {
   ls.t += dt;
   ls.turned += Math.atan2(Math.sin(sim.psi - ls.lastPsi), Math.cos(sim.psi - ls.lastPsi));
   ls.lastPsi = sim.psi;
+  ls.spitzen[ls.step] = Math.max(ls.spitzen[ls.step] ?? 0, ...mooring.attachments().map((l) => l.tension));
   const a = lessonApi();
   const why = lesson.fail?.(a) ?? null;
   if (why) { ls.fail = why; showToast(why, 'warn'); renderLesson(); return; }
@@ -515,6 +521,8 @@ function updateLesson(dt: number) {
   } else if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0; ls.picked = null; ls.pickedT = 0; ls.askT = 0;
+    const naechstes = lesson.steps[ls.step]?.traffic;
+    if (naechstes) setupTraffic(naechstes);
     if (demo.on && demo.stops && ls.step < lesson.steps.length) demo.halted = true;
     if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
@@ -569,7 +577,7 @@ function setupTraffic(cfg: TrafficSetup | undefined = lesson?.setup.traffic) {
   if (trafficGroup) { stage.scene.remove(trafficGroup); disposeGroup(trafficGroup); trafficGroup = null; }
   traffic = null;
   if (!cfg) return;
-  const b = findBoat(cfg.boat) && cfg.boat !== st.boat.id ? findBoat(cfg.boat)! : findBoat('contessa32')!;
+  const b = findBoat(cfg.boat !== st.boat.id ? cfg.boat : 'contessa32', HARBOR_BOATS) ?? findBoat('contessa32')!;
   traffic = new Traffic(b, cfg);
   trafficGroup = buildMooredBoat(b, { nachbar: true, name: bootsName(5) });
   stage.scene.add(trafficGroup);
@@ -604,11 +612,11 @@ function restart() {
   drill.on = false;
   jibLatched = false;
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
-  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0 });
+  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, spitzen: [] });
   demo.halted = false;
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
-  for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip);
+  for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   setupTraffic();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
@@ -1017,6 +1025,12 @@ lessonCard.hidden = true;
 document.getElementById('app')!.append(lessonCard);
 /** Vorführung: was gerade am Steuer passiert, laufend aktualisiert */
 const demoLine = el('p', { class: 'demo-line' });
+/** Text des aktuellen Schritts nachführen: Manche nennen laufende Werte (Leinenlast, was noch fehlt) */
+function updateLessonLine() {
+  if (!lesson || ls.done || ls.fail || ls.exam) return;
+  const li = lessonCard.querySelector('.steps li.now'), txt = lesson.steps[ls.step].text(lessonApi());
+  if (li && li.textContent !== txt) li.textContent = txt;
+}
 function updateDemoLine() {
   if (!demo.on) return;
   // Ruderlage wie in der Anzeige unten (Ruderblatt nach Bb/Stb); bei der Pinne zeigt die Pinne zur anderen Seite
@@ -1025,7 +1039,7 @@ function updateDemoLine() {
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
 /** Lektionen mit einem Abschnitt „kurz erklärt“ auf der Hilfeseite */
-const THEORY = new Set(['mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr']);
+const THEORY = new Set(['mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'schwell']);
 /** Lektionskarte klein: nur Kopf und aktueller Schritt (gespeichert; auf dem Smartphone anfangs klein) */
 let lessonMini = (localStorage.getItem('hafen.lektion.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderLesson() {
@@ -1887,6 +1901,7 @@ function renderFoul() { foulBtn.hidden = !engineDead; }
 
 function renderHud() {
   updateDemoLine();
+  updateLessonLine();
   const cp = Math.cos(sim.psi), sp = Math.sin(sim.psi);
   const env = environment(simTime);
   const cu = env.current[0] * cp + env.current[1] * sp;
@@ -2165,7 +2180,7 @@ uebernimm(leiste.wahl, true);
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
   get mob() { return mob.st; }, get lessonApi() { return lessonApi(); },
   get boot() { return boatGroup; }, get nachbarNeigung() { return harborView.nachbarNeigung; }, get segelOben() { return sailView.group.visible; },
-  /** Boot vorbeifahren lassen, das Wellen zieht (bis es dafür eine Lektion gibt) */
+  /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */
   schwell: (c: TrafficSetup) => setupTraffic(c), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   test: testHook, throwRing, setJibLatch, toggleSail,
 };
