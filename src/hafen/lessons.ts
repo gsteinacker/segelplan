@@ -132,6 +132,8 @@ export interface HarborLesson {
   id: string;
   title: string;
   tag: LessonTag;
+  /** worum es geht, ein kurzer Satz für die Auswahl */
+  kurz: string;
   intro: (a: LessonApi) => string;
   setup: LessonSetup;
   steps: LessonStep[];
@@ -367,6 +369,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'radeffekt',
     title: 'Radeffekt kennenlernen',
     tag: 'Grundlagen',
+    kurz: 'Wohin der Propeller das Heck beim Rückwärtsfahren zieht',
     intro: (a) => `Ein Propeller schiebt nicht nur, er dreht auch: Achteraus zieht er das Heck seitlich weg. Bei ${a.boat.name} (${hand(a) > 0 ? 'rechtsgängig' : 'linksgängig'}) läuft das Heck nach ${walkSide(a)} aus. Kein Wind, das Boot steht im Becken.`,
     setup: { task: 'frei', wind: { kn: 0, fromDeg: 270, gust: 0 }, start: basin },
     steps: [
@@ -391,6 +394,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'aufstoppen',
     title: 'Aufstoppen vor der Linie',
     tag: 'Grundlagen',
+    kurz: 'Wie viel Platz das Boot zum Anhalten braucht',
     intro: () => 'Ein Boot hat keine Bremse: Bei gut 3 kn braucht es mit vollem Rückwärtsgang mehrere Meter. Hier läufst du auf eine Linie zu und musst rechtzeitig aufstoppen.',
     setup: {
       task: 'frei', wind: { kn: 0, fromDeg: 270, gust: 0 }, throttle: 0.55,
@@ -411,6 +415,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'teller',
     title: 'Wenden auf engem Raum',
     tag: 'Grundlagen',
+    kurz: 'Mit Gasstößen fast auf der Stelle drehen',
     intro: (a) => `In der Hafengasse ist kein Platz für einen Drehkreis. Mit Gasstößen voraus und zurück dreht das Boot fast auf der Stelle – am besten nach ${otherSide(a)}, denn dahin hilft der Radeffekt achteraus.`,
     setup: {
       task: 'frei', wind: { kn: 0, fromDeg: 270, gust: 0 }, start: basin,
@@ -429,6 +434,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'vorspring',
     title: 'Eindampfen in die Vorspring',
     tag: 'Ablegen',
+    kurz: 'Bei auflandigem Wind zuerst das Heck vom Kai drücken',
     intro: () => 'Auflandiger Wind drückt das Boot an den Kai, vorn und achtern liegen Nachbarn. Einfach losfahren geht nicht. Mit der Vorspring schwenkt das Heck ab, dann geht es rückwärts heraus.',
     setup: { task: 'ablegen', wind: { kn: 12, fromDeg: 180, gust: 0.15 } },
     steps: [
@@ -446,6 +452,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'achterspring',
     title: 'Eindampfen in die Achterspring',
     tag: 'Ablegen',
+    kurz: 'Zuerst den Bug vom Kai drücken, dann vorwärts raus',
     intro: () => 'Wie vorher, aber diesmal soll der Bug abschwenken, damit du vorwärts aus der Lücke kommst.',
     setup: { task: 'ablegen', wind: { kn: 10, fromDeg: 180, gust: 0.15 } },
     steps: [
@@ -463,6 +470,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'eindampfen-fehler',
     title: 'So nicht: Eindampfen mit falschem Ruder',
     tag: 'Ablegen',
+    kurz: 'Was passiert, wenn das Ruder falsch herum liegt',
     intro: () => 'Wie „Eindampfen in die Vorspring“ – aber erst einmal falsch. Liegt das Ruder vom Kai weg, drückt der Schraubenstrahl das Heck an den Kai statt weg; der Bug reibt am Fender, und nichts passiert. Erst mit dem Ruder zum Kai schwenkt das Heck ab.',
     setup: { task: 'ablegen', wind: { kn: 10, fromDeg: 180, gust: 0.1 } },
     steps: [
@@ -485,6 +493,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'box-raus',
     title: 'Rückwärts aus der Box bei Seitenwind',
     tag: 'Ablegen',
+    kurz: 'Die Luv-Achterleine hält das Heck bis zuletzt',
     intro: () => 'Wind 12 kn quer zur Box. Werfen alle Leinen auf einmal los, treibt das Boot beim Rückwärtsfahren auf den Lee-Nachbarn. Darum bleibt die Luv-Achterleine bis zuletzt: Sie hält das Heck, während das Boot zwischen den Dalben rückwärts läuft.',
     setup: {
       task: 'box', crew: 2, wind: { kn: 12, fromDeg: 180, gust: 0.15 },
@@ -506,6 +515,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'ablandig',
     title: 'Längsseits bei ablandigem Wind',
     tag: 'Anlegen',
+    kurz: 'Der Wind drückt dich weg: erst die Vorspring, dann eindampfen',
     intro: () => 'Der Wind weht vom Kai weg. Sobald das Boot steht, treibt es ab – die Crew kommt nicht mehr an Land. Lösung: steiler anlaufen, die Vorspring zuerst und das Heck mit der Maschine heranholen.',
     setup: { task: 'laengsseits', wind: { kn: 12, fromDeg: 0, gust: 0.15 } },
     steps: ABLANDIG_STEPS,
@@ -515,6 +525,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'box-seitenwind',
     title: 'Box mit Seitenwind',
     tag: 'Anlegen',
+    kurz: 'Erst die Luvleine über den Dalben, dann zum Steg',
     intro: () => 'Wind quer zur Box: Das Boot treibt beim Einfahren nach Lee. Deshalb kommt zuerst die Luv-Achterleine über den Dalben – sie hält das Heck, während du weiter zum Steg fährst.',
     setup: { task: 'box', wind: { kn: 12, fromDeg: 180, gust: 0.15 } },
     steps: [
@@ -531,6 +542,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'box-rueckwaerts',
     title: 'Rückwärts in die Box',
     tag: 'Anlegen',
+    kurz: 'Heck zum Steg, den Radeffekt einplanen',
     intro: (a) => `Heck zum Steg: bequemer Ein- und Ausstieg, aber rückwärts steuert das Boot erst mit Fahrt. Der Radeffekt zieht das Heck nach ${walkSide(a)} – plane die Anfahrt so, dass er hilft.`,
     setup: {
       task: 'box', wind: { kn: 6, fromDeg: 270, gust: 0.1 },
@@ -559,6 +571,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'boje',
     title: 'An die Mooringboje',
     tag: 'Anlegen',
+    kurz: 'Gegen den Wind anlaufen und am Bug aufnehmen',
     intro: () => 'Eine Boje nimmt man gegen den Wind auf. Dann bremst der Wind das Boot, und es lässt sich fast auf der Stelle halten. Der Bug muss an der Boje stehen. Vom Steuerstand verschwindet sie zuletzt unter dem Bug, deshalb zeigt die Crew vorn die Entfernung an.',
     setup: { task: 'boje', wind: { kn: 10, fromDeg: BOJE_WIND, gust: 0.1 } },
     steps: [
@@ -582,6 +595,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'paeckchen',
     title: 'Ins Päckchen',
     tag: 'Anlegen',
+    kurz: 'An ein anderes Boot anlegen und dort belegen',
     intro: (a) => `Im Päckchen liegst du längsseits an einem anderen Boot, hier an ${raftHost(a)}. Die Crew steigt aufs Nachbarboot über und belegt an dessen Klampen. Weil das Nachbarboot selbst nur an Leinen hängt, braucht es Springs, sonst schiebt sich das Päckchen längs.`,
     setup: { task: 'paeckchen', wind: { kn: 10, fromDeg: 270, gust: 0.1 } },
     steps: [
@@ -607,6 +621,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mittelklampe',
     title: 'Mittelleine zuerst',
     tag: 'Leinenarbeit',
+    kurz: 'Eine kurze Leine hält das Boot sofort am Kai',
     intro: () => 'Ablandiger Wind, eine Person an Deck. Die kurze Leine von der Mittelklampe zu einem Poller etwas achteraus hält das Boot sofort: Sie greift nahe dem Drehpunkt an, wirkt wie eine Spring, und mit etwas Gas voraus legt sich das Boot an den Kai. Vor- und Achterleine kommen dann in Ruhe.',
     setup: { task: 'laengsseits', crew: 1, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
     steps: [
@@ -631,6 +646,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'kraeftedreieck',
     title: 'Kräftedreieck: Bucht Heck–Mitte',
     tag: 'Leinenarbeit',
+    kurz: 'Eine Leine und wenig Gas halten das Boot parallel',
     intro: () => 'Eine Leine von der Heckklampe um einen Poller und zurück zur Mittelklampe. Gibst du wenig Gas voraus, ziehen beide Schenkel zum Kai: der achtere hält das Heck, der vordere nimmt den Schub auf. Zusammen mit dem Schub bilden sie ein Kräftedreieck, und das Boot liegt parallel am Kai – ohne dass jemand an Land bleiben muss.',
     setup: { task: 'laengsseits', crew: 1, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
     steps: [
@@ -655,6 +671,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'slip-ablegen',
     title: 'Ablegen: erst Leinen ein, dann Gang rein',
     tag: 'Leinenarbeit',
+    kurz: 'Keine Leine in die Schraube bekommen',
     intro: () => 'Alle Leinen liegen auf Slip und lassen sich von Bord loswerfen. Eine losgeworfene Leine rauscht um den Poller und treibt im Wasser, bis sie eingeholt ist. Wer vorher einkuppelt, riskiert eine Leine in der Schraube – mitten im Hafen ohne Motor.',
     setup: { task: 'ablegen', crew: 2, wind: { kn: 8, fromDeg: 0, gust: 0.1 } },
     steps: [
@@ -670,6 +687,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'verholen',
     title: 'Verholen ohne Motor',
     tag: 'Leinenarbeit',
+    kurz: 'Das Boot nur mit Leinen nach vorn ziehen',
     intro: (a) => `Der Hafenmeister will dich ${VERHOL} m weiter vorn haben. Für ein paar Meter wirft man nicht den Motor an: Die Crew trägt die Vorleine an Land nach vorn, an Bord holst du sie dicht und fierst die Achterleine. Kein Wind, die ${a.boat.name} liegt mit Vor- und Achterleine Bb am Kai.`,
     setup: {
       task: 'laengsseits', crew: 2, wind: { kn: 0, fromDeg: 0, gust: 0 },
@@ -699,6 +717,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'wenden-dalben',
     title: 'Wenden am Dalben mit Leine',
     tag: 'Leinenarbeit',
+    kurz: 'An einer Leine drehen, wenn der Platz nicht reicht',
     intro: (a) => `Zu eng für einen Drehkreis (die ${a.boat.name} braucht gut ${Math.round(a.p.loa * 1.2)} m)? Dann dreht man an einer Leine: Die Vorleine auf Slip um einen Dalben, wenig Gas voraus und Ruder zum Dalben – das Boot läuft im Kreis um ihn herum, der Radius ist kaum länger als die Leine.`,
     setup: {
       task: 'frei', crew: 2, wind: { kn: 4, fromDeg: 270, gust: 0.1 }, throttle: 0.2,
@@ -724,6 +743,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'liegeplatz',
     title: 'Liegeplatz wählen',
     tag: 'Planen',
+    kurz: 'Vier Plätze, ein Wind: Wo liegst du gut?',
     intro: () => 'Wind 14 kn aus Süd. Du willst über Nacht bleiben, abends an Land und morgen früh bei gleichem Wind wieder los. Frei sind: die Lücke am Kai (Nordseite), eine Box westlich des Stegs (Bug nach Osten), ein Platz im Päckchen und die Mooringboje.',
     setup: { task: 'box', crew: 2, wind: { kn: 14, fromDeg: 180, gust: 0.15 } },
     steps: [
@@ -746,6 +766,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'klarmachen',
     title: 'Fender und Leinen klarmachen',
     tag: 'Planen',
+    kurz: 'Was vor dem Einlaufen bereitliegen muss',
     intro: () => 'Vor dem Einlaufen wird klargemacht: Fender raus, Leinen an die Klampen, die Enden aufgeschossen bereit. Wind 8 kn aus Süd drückt das Boot sanft an den Kai (auflandig) – ein leichter Anleger, wenn alles bereit ist.',
     setup: { task: 'laengsseits', crew: 2, wind: { kn: 8, fromDeg: 180, gust: 0.1 }, start: alongside(-1.2, 7, 0, 1.2) },
     steps: [
@@ -771,6 +792,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'manoeverplan',
     title: 'Manöverplan vor dem Anlegen',
     tag: 'Planen',
+    kurz: 'Mit der Crew absprechen, was zuerst kommt',
     intro: () => 'Ablandiger Wind 12 kn, Lücke am Kai. Bevor es losgeht, sagt der Skipper der Crew, was passiert: Fender, welche Leine zuerst, wer wo steht – und was geschieht, wenn es nicht klappt.',
     setup: { task: 'laengsseits', crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.15 } },
     steps: [
@@ -797,6 +819,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'leinen-reihenfolge',
     title: 'Reihenfolge der Leinen: Strom von vorn',
     tag: 'Planen',
+    kurz: 'Gegen den Strom anlegen, welche Leine zuerst?',
     intro: () => 'Am Kai setzt der Strom mit 0,8 kn nach Westen. Man legt gegen den Strom an: Bug nach Osten, dann ist der Strom die Bremse, und das Boot lässt sich fast auf der Stelle halten.',
     setup: { task: 'laengsseits', crew: 2, wind: { kn: 0, fromDeg: 0, gust: 0 }, current: { kn: 0.8, toDeg: 270 }, start: alongside(-1.35, 6, 10, 0.6) },
     steps: [
@@ -820,6 +843,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'ankern',
     title: 'Ankern',
     tag: 'Besondere Lagen',
+    kurz: 'Platz, Kettenlänge und Eingraben des Ankers',
     intro: () => 'Vor dem Hafen, 5 m Wasser, Sandgrund, Wind 12 kn aus Nord. Ein Anker hält durch die Kette: Je flacher sie am Grund ankommt, desto besser greift er. Faustregel: Kettenlänge 3 bis 5 Mal die Wassertiefe.',
     setup: { task: 'frei', crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.15 }, depth: 5, start: anchorStart, throttle: 0.3, zone: () => ANCHOR_ZONE },
     steps: [
@@ -846,6 +870,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'gegenverkehr',
     title: 'Gegenverkehr in der Gasse',
     tag: 'Besondere Lagen',
+    kurz: 'Rechts halten und rechtzeitig ausweichen',
     intro: () => 'Im Westbecken kommt dir eine Yacht entgegen. Im engen Fahrwasser hält sich jeder so weit rechts wie möglich (KVR Regel 9) – man begegnet sich Backbord an Backbord. Rechtzeitig und deutlich ausweichen, langsam werden, damit beide Platz haben.',
     setup: {
       task: 'frei', crew: 2, wind: { kn: 6, fromDeg: 270, gust: 0.1 }, throttle: 0.35,
@@ -872,6 +897,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'schwell',
     title: 'Schwell im Hafen',
     tag: 'Besondere Lagen',
+    kurz: 'Warum lange Leinen mit Springs besser halten',
     intro: (a) => `Die ${a.boat.name} liegt mit Vor- und Achterleine am Kai. Beide sind ganz kurz und dicht. Da kommt ein Motorboot mit 10 kn durch den Hafen, viel zu schnell. Seine Wellen treffen erst ein, wenn es längst vorbei ist. Wellen und Leinenkräfte sind ein Modell.`,
     setup: {
       task: 'laengsseits', crew: 2, wind: { kn: 0, fromDeg: 0, gust: 0 },
@@ -910,6 +936,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'einfahrt-seegang',
     title: 'Einfahrt bei Seegang',
     tag: 'Besondere Lagen',
+    kurz: 'Früh ausrichten und mit genug Fahrt hinein',
     intro: () => 'Draußen steht knapp ein Meter See, sie läuft schräg von achtern auf die Einfahrt zu. Jede Welle schiebt das Heck zur Seite, und wenn sie unter dem Boot durchläuft, wird das Ruder kurz weich. Die Mole hält den größten Teil der Wellen ab. Wellen und Schutz der Mole sind ein Modell.',
     setup: {
       task: 'frei', crew: 2, wind: { kn: 14, fromDeg: 200, gust: 0.1 }, see: { hoehe: 0.9, nachDeg: 20 }, throttle: 0.4,
@@ -948,6 +975,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'einlaufen-nacht',
     title: 'Einlaufen bei Nacht',
     tag: 'Besondere Lagen',
+    kurz: 'Molenfeuer erkennen, mit der Lampe den Platz suchen',
     intro: () => 'Es ist dunkel, du willst in den Übungshafen und längsseits an den Kai. Die Molenfeuer stehen vor den Lichtern der Stadt, und im Hafen ist nicht alles beleuchtet. Feuer und Lichter sind erfunden.',
     setup: {
       task: 'laengsseits', crew: 2, nacht: true, wind: { kn: 5, fromDeg: 190, gust: 0.1 }, throttle: 0,
@@ -988,6 +1016,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'muring',
     title: 'Muring: rückwärts an die Pier',
     tag: 'Besondere Lagen',
+    kurz: 'Liegen wie im Mittelmeer, der Bug hängt an der Muring',
     intro: (a) => `Im Mittelmeer liegt man mit dem Heck zur Pier. Den Bug hält keine Boje, sondern eine Muringleine, die zu einem Gewicht am Grund führt. Eine dünne Leitleine liegt an der Pier; die Crew nimmt sie am Heck auf und holt die Muring an Deck nach vorn. Achteraus zieht der Radeffekt das Heck nach ${walkSide(a)}.`,
     setup: {
       task: 'frei', crew: 2, wind: { kn: 5, fromDeg: 90, gust: 0.1 },
@@ -1010,6 +1039,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'muring-ab',
     title: 'Ablegen von der Muring',
     tag: 'Besondere Lagen',
+    kurz: 'Erst die Muring sinken lassen, dann losfahren',
     intro: () => 'Das Boot liegt mit dem Heck an der Pier, der Bug an der Muring. Die Achterleinen liegen auf Slip. Die Muringleine führt vom Bug schräg nach vorn zum Grund – genau dorthin, wo du gleich hinfährst.',
     setup: {
       task: 'frei', crew: 2, wind: { kn: 5, fromDeg: 90, gust: 0.1 },
@@ -1030,6 +1060,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'kurse',
     title: 'Kurse zum Wind',
     tag: 'Segeln',
+    kurz: 'Am Wind, halber Wind, raumschots, vor dem Wind',
     intro: () => 'Draußen vor dem Hafen, Wind aus Nord, die Segel stehen. Die Crew trimmt die Schoten, du steuerst. Wie das Boot segelt, hängt vom Winkel zum Wind ab – die Windanzeige rechts oben zeigt ihn.',
     setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-90, 4) },
     steps: [
@@ -1055,6 +1086,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'wende',
     title: 'Wende',
     tag: 'Segeln',
+    kurz: 'Mit dem Bug durch den Wind',
     intro: (a) => `Gegen den Wind kommt man nur im Zickzack: Bei der Wende geht der Bug durch den Wind, die Segel wechseln die Seite. ${longKeel(a) ? `Die ${a.boat.name} ist ein Langkiel – sie braucht Schwung und Hilfe von der Fock.` : 'Mit Schwung ist das schnell erledigt.'}`,
     setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4.5) },
     steps: [
@@ -1075,6 +1107,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'halse',
     title: 'Halse',
     tag: 'Segeln',
+    kurz: 'Mit dem Heck durch den Wind, das Groß vorher dicht',
     intro: () => 'Bei der Halse geht das Heck durch den Wind. Der Baum schlägt dabei über das ganze Boot. Damit das kontrolliert geschieht, holt man das Groß vorher dicht.',
     setup: { task: 'frei', sails: true, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: sailing(-140, 5) },
     steps: [
@@ -1099,6 +1132,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'aufschiesser',
     title: 'Aufschießer',
     tag: 'Segeln',
+    kurz: 'Im Wind anhalten und den Auslauf abschätzen',
     intro: (a) => `Ein Segelboot bremst man, indem man in den Wind dreht: Die Segel killen, das Boot läuft aus. Wie weit, hängt vom Gewicht ab – die ${a.boat.name} schießt etwa ${a.boat.hull.keel === 'langkiel' ? 'drei bis vier' : 'zwei bis drei'} Bootslängen auf. So steuert man Bojen und Anleger unter Segeln an.`,
     setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.05 }, start: sailing(-90, 4), zone: (_h, b) => shootZone(b) },
     steps: [
@@ -1114,6 +1148,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'boje-segel',
     title: 'Boje unter Segeln',
     tag: 'Segeln',
+    kurz: 'Mit einem Aufschießer an der Boje stehen bleiben',
     intro: () => 'Ohne Motor an die Mooringboje: mit einem Aufschießer. Der Bug muss genau dann an der Boje stehen, wenn das Boot keine Fahrt mehr macht – zu früh, und man treibt zurück, zu spät, und man fährt drüber.',
     setup: {
       task: 'boje', sails: true, wind: { kn: 10, fromDeg: BOJE_WIND, gust: 0.05 },
@@ -1142,6 +1177,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-motor',
     title: 'Unter Motor',
     tag: 'Mensch über Bord',
+    kurz: 'Heck weg von der Person, bei ihr auskuppeln',
     intro: () => 'Unter Motor ist das Boot schnell wieder bei der Person – aber die Schraube ist die größte Gefahr für sie. Darum: Heck von ihr weg, und in ihrer Nähe immer ausgekuppelt.',
     setup: { task: 'frei', crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: motoring(5), throttle: 0.6, mob: { at: MOB_FALL, side: -1 } },
     steps: [
@@ -1159,6 +1195,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-williamson',
     title: 'Williamson-Turn',
     tag: 'Mensch über Bord',
+    kurz: 'Genau auf der eigenen Spur zurück, auch ohne Sicht',
     intro: () => 'Aus der Berufsschifffahrt: Der Williamson-Turn bringt ein Schiff unter Maschine genau auf die eigene Kiellinie zurück – auch nachts oder im Nebel, wenn niemand mehr sieht, wo die Person ist. Er dauert länger als ein enger Kreis, findet aber sicher zurück.',
     setup: { task: 'frei', crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: motoring(5), throttle: 0.6, mob: { at: MOB_FALL, side: -1 } },
     steps: [
@@ -1181,6 +1218,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-q-wende',
     title: 'Q-Wende',
     tag: 'Mensch über Bord',
+    kurz: 'Abfallen, wenden, zurück: ganz ohne Halse',
     intro: () => 'Die Q-Wende (auch Kuhwende) braucht keine Halse und keinen Motor: sofort abfallen, um Raum zu gewinnen, dann wenden und mit halbem Wind zurück. Der Kurs sieht aus wie ein Q.',
     setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4.5), mob: { at: MOB_FALL, side: -1 } },
     steps: [
@@ -1202,6 +1240,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-rya',
     title: 'RYA: Reach – Tack – Reach',
     tag: 'Mensch über Bord',
+    kurz: 'Erst beidrehen, dann unter Segeln zurück',
     intro: () => 'So lehrt es die britische RYA (Day Skipper bis Yachtmaster): erst beidrehen, damit das Boot bei der Person bleibt und alle Luft holen, dann ohne Halse auf einem Raumschotskurs weg, wenden und auf einem Anliegerkurs (close reach) zurück – dort lässt sich das Groß füllen zum Beschleunigen und killen zum Bremsen. Aufgenommen wird in Lee, achtern des Mastes.',
     setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: sailing(-55, 4.5), mob: { at: MOB_FALL, side: -1 } },
     steps: [
@@ -1232,6 +1271,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-quickstop',
     title: 'Quick-Stop (US Sailing)',
     tag: 'Mensch über Bord',
+    kurz: 'Sofort in den Wind und eng um die Person herum',
     intro: () => 'Der Quick-Stop der US Naval Academy (auch bei US Sailing und RORC) hält das Boot so nah wie möglich an der Person: sofort in den Wind, wenden mit backer Fock, im engen Bogen um sie herum, Vorsegel weg, halsen, zurück – vor allem raumschots und unter Spinnaker, wenn sonst in Sekunden Abstand entsteht.',
     setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: sailing(-140, 5), mob: { at: MOB_FALL, side: 1 } },
     steps: [
@@ -1265,6 +1305,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-halbwind',
     title: 'Halsemanöver bei halbem Wind',
     tag: 'Mensch über Bord',
+    kurz: 'Kurz ablaufen, halsen und aufschießen',
     intro: () => 'Bei halbem Wind und raumschots geht es schneller über eine Halse zurück: kurz ablaufen, halsen und gegen den Wind aufschießen.',
     setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-90, 5), mob: { at: MOB_FALL, side: -1 } },
     steps: [
@@ -1286,6 +1327,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-hamburger',
     title: 'Hamburger Manöver',
     tag: 'Mensch über Bord',
+    kurz: 'Mit backer Fock bremsen, keine Halse',
     intro: () => 'Ohne Halse und ohne Fockschot: mit halbem Wind weiter, wenden und mit backer Fock Fahrt abbauen, mit halbem Wind zurück und kurz vor der Person anluven. Das Groß bleibt dicht, das Boot krängt nach Lee – dort ist der Freibord niedriger, und Carla kommt leichter an Bord.',
     setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-90, 4.5), mob: { at: MOB_FALL, side: -1 } },
     steps: [
@@ -1311,6 +1353,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     id: 'mob-muenchner',
     title: 'Münchner Manöver',
     tag: 'Mensch über Bord',
+    kurz: 'Beigedreht zur Person treiben, auch einhand',
     intro: () => 'Beigedreht zur Person treiben: wenden, die Fock back stehen lassen, das Groß weit auffieren und das Ruder nach Luv. Das Boot liegt dann fast still und treibt langsam nach Lee – auf Carla zu. Auch einhand machbar.',
     setup: { task: 'frei', sails: true, crew: 2, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4), mob: { at: MOB_FALL, side: -1 } },
     steps: [

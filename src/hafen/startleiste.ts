@@ -1,7 +1,8 @@
+import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
 import { PLANS } from './plans';
-import { HARBOR_LESSONS, LESSON_TAGS } from './lessons';
+import { HARBOR_LESSONS } from './lessons';
 import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
@@ -34,7 +35,6 @@ export interface Wahl {
   nacht: boolean;
 }
 
-const AUFGABEN: [TaskId, string][] = [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai']];
 
 const fmt = (v: number) => v.toFixed(1).replace('.', ',');
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -74,6 +74,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     const platz = `${w.hafen}/${aufgabe()}`;
     w = { ...w, ...teil };
     if (boot().motor && HARBOR_LESSONS.find((l) => l.id === w.lektion)?.setup.sails) w.lektion = null;
+    if (w.modus === 'lektion' && !w.lektion) w.modus = 'aufgabe';
     const da = hafen().available;
     if (!da.includes(w.aufgabe)) w.aufgabe = da.find((t) => t !== 'frei') ?? 'laengsseits';
     if (platz !== `${w.hafen}/${aufgabe()}`) auslosen();
@@ -81,11 +82,34 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   }
 
   // Aufgabe
-  const modusSeg = segmented<Modus>([['frei', 'Frei fahren'], ['aufgabe', 'Aufgabe'], ['lektion', 'Lektion']], w.modus, (m) => setze({ modus: m }), 'sl-modus');
-  const aufgabeSel = el('select', { 'aria-label': 'Aufgabe', class: 'sl-aufgabe' });
-  aufgabeSel.addEventListener('change', () => setze({ aufgabe: aufgabeSel.value as TaskId }));
-  const lektionSel = el('select', { 'aria-label': 'Lektion', class: 'sl-lektion' });
-  lektionSel.addEventListener('change', () => setze({ lektion: lektionSel.value || null }));
+  // „Üben“ fasst Aufgaben und Lektionen zusammen; welche von beiden es ist, entscheidet der gewählte Eintrag
+  const modusSeg = segmented<'frei' | 'ueben'>([['frei', 'Frei fahren'], ['ueben', 'Üben']], w.modus === 'frei' ? 'frei' : 'ueben', (m) => {
+    if (m === 'frei') { zeigeUebungen(false); setze({ modus: 'frei' }); return; }
+    if (w.modus === 'frei') setze({ modus: w.lektion && w.hafen === 'uebung' ? 'lektion' : 'aufgabe' });
+    zeigeUebungen(true);
+  }, 'sl-modus');
+  const uebTitel = el('span', { class: 'ue-titel' }), uebKurz = el('span', { class: 'ue-kurz' });
+  const uebBtn = el('button', { type: 'button', class: 'ghost sl-uebung', 'aria-controls': 'uebungen', 'aria-haspopup': 'dialog' }, el('span', {}, uebTitel, uebKurz));
+  uebBtn.addEventListener('click', () => zeigeUebungen(!!kasten.root.hidden));
+  const kasten = uebungsKasten({
+    waehle: (x) => { setze('lektion' in x ? { modus: 'lektion', lektion: x.lektion } : { modus: 'aufgabe', aufgabe: x.aufgabe }); zeigeUebungen(false); },
+    zumUebungshafen: () => { setze({ hafen: 'uebung' }); zeigeUebungen(true); },
+    zu: () => zeigeUebungen(false),
+  });
+  function zeigeUebungen(an: boolean) {
+    const war = !kasten.root.hidden;
+    if (an) {
+      zeigeMehr(false);
+      const l = lektion();
+      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', motorboot: !!boot().motor, geschafft: lektionenGeschafft(),
+        aufgabe: w.modus === 'aufgabe' ? w.aufgabe : null, lektion: l?.id ?? null }, document.body.classList.contains('compact'));
+      root.style.setProperty('--leiste', `${root.offsetHeight}px`);
+    }
+    kasten.root.hidden = !an;
+    uebBtn.setAttribute('aria-expanded', String(an));
+    if (an) kasten.fokus(); else if (war) uebBtn.focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', (e) => { if (!kasten.root.hidden && !root.contains(e.target as Node)) zeigeUebungen(false); });
   const vorSeg = segmented<string>([['nein', 'Selbst fahren'], ['ja', 'Vorführen']], 'nein', (v) => setze({ vorfuehren: v === 'ja' }));
   const freiText = el('p', { class: 'sl-hin' }, 'Ohne Aufgabe: Ruder, Gas und Segel ausprobieren.');
   // Boot und Hafen
@@ -123,21 +147,21 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root, wellenFeld, wellenHin);
   const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom, Verkehr und Windlage zum Kai' });
   const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
-  mehrBtn.addEventListener('click', () => zeigeMehr(!!mehr.hidden));
+  mehrBtn.addEventListener('click', () => { if (mehr.hidden) zeigeUebungen(false); zeigeMehr(!!mehr.hidden); });
   const windCtl = el('div', {}, windText, kn.root, mehrBtn);
 
   const losBtn = el('button', { type: 'button', class: 'primary los' });
-  losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); o.los({ ...w }); } });
+  losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); kasten.root.hidden = true; o.los({ ...w }); } });
   const tiefe = el('p', { class: 'sl-hin warn' });
   const fuss = el('div', { class: 'sl-fuss' }, tiefe, o.quelle);
 
   const root = el('section', { id: 'startleiste', class: 'panel', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' },
-    el('div', { class: 'sl-was' }, modusSeg.root, freiText, aufgabeSel, lektionSel, vorSeg.root),
+    el('div', { class: 'sl-was' }, modusSeg.root, freiText, uebBtn, vorSeg.root),
     el('div', { class: 'sl-boot' }, bootSel.root, hafenSel.root),
     el('div', { class: 'sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root), antriebHin),
     el('div', { class: 'sl-boot sl-lage' }, zeitSel.root, seeSel.root),
     el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
-    losBtn, fuss, mehr);
+    losBtn, fuss, mehr, kasten.root);
 
   // Windrose: goldener Pfeil = woher der Wind kommt, zum Ziehen; blauer Pfeil = wohin der Strom setzt
   const winkel = (e: PointerEvent) => { const r = rose.getBoundingClientRect(); return (Math.round((Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180) / Math.PI / 5) * 5 + 360) % 360; };
@@ -175,20 +199,11 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   let laeuft = false;
   function zeichne() {
     const b = boot(), l = lektion(), h = hafen(), t = aufgabe(), inLektion = w.modus === 'lektion';
-    modusSeg.set(w.modus);
+    modusSeg.set(w.modus === 'frei' ? 'frei' : 'ueben');
     freiText.hidden = w.modus !== 'frei';
-    aufgabeSel.hidden = w.modus !== 'aufgabe';
-    lektionSel.hidden = !inLektion;
-    aufgabeSel.replaceChildren(...AUFGABEN.filter(([id]) => h.available.includes(id)).map(([id, n]) => el('option', { value: id }, n)));
-    aufgabeSel.value = w.aufgabe;
-    const leer = el('option', { value: '', disabled: '' }, 'Lektion wählen …');
-    const geschafft = lektionenGeschafft();
-    lektionSel.replaceChildren(leer, ...LESSON_TAGS.map((tag) => el('optgroup', { label: tag }, ...HARBOR_LESSONS.filter((x) => x.tag === tag).map((x) => {
-      const op = el('option', { value: x.id }, `${geschafft.has(x.id) ? '✓ ' : ''}${x.title}${x.setup.sails && b.motor ? ' (nur Segelboot)' : ''}`);
-      op.disabled = !!x.setup.sails && !!b.motor;
-      return op;
-    }))));
-    lektionSel.value = w.lektion ?? '';
+    uebBtn.hidden = w.modus === 'frei';
+    uebTitel.textContent = l?.title ?? AUFGABEN.find((a) => a.id === w.aufgabe)!.name;
+    uebKurz.textContent = l?.kurz ?? AUFGABE_KURZ;
     vorSeg.root.hidden = !l || !PILOTS[l.id];
     vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
     bootSel.set(w.boot);
@@ -251,9 +266,9 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     root,
     get wahl(): Wahl { return { ...w }; },
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
-    setze: (neu: Wahl, imSpiel: boolean) => { w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); zeichne(); },
-    /** offenes Feld für Böen, Strom und Wellen schließen; true, wenn etwas zu schließen war */
-    schliesseMehr: () => { const offen = !mehr.hidden; zeigeMehr(false); return offen; },
+    setze: (neu: Wahl, imSpiel: boolean) => { w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = true; zeichne(); },
+    /** offenes Feld (Übungen; Böen, Strom und Wellen) schließen; true, wenn etwas zu schließen war */
+    schliesseMehr: () => { if (!kasten.root.hidden) { zeigeUebungen(false); return true; } const offen = !mehr.hidden; zeigeMehr(false); return offen; },
     fokus: () => losBtn.focus({ preventScroll: true }),
   };
 }

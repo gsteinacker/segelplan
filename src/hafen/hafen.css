@@ -389,6 +389,40 @@ body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 .sl-boot { display: grid; gap: 8px; }
 .sl-boot .select { margin: 0; display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; }
 .sl-feld > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+/* Übung wählen: Knopf mit zwei Zeilen, darüber der Kasten mit allen Themen */
+.sl-uebung { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 6px 10px; }
+.sl-uebung > span { min-width: 0; }
+.sl-uebung::after { content: '▴'; color: var(--acc); }
+.sl-uebung[aria-expanded=true] { border-color: var(--acc); }
+.ue-titel, .ue-kurz { display: block; }
+.ue-titel { font-weight: 600; line-height: 1.3; }
+.ue-kurz { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.sl-uebung :is(.ue-titel, .ue-kurz) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#uebungen { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(100% + 8px); max-height: calc(100dvh - var(--leiste, 150px) - 84px); padding: 14px 16px; overflow-y: auto; overscroll-behavior: contain; background: #0d2237; text-align: left; }
+.ue-kopf { display: flex; justify-content: space-between; align-items: center; font-size: 15px; margin-bottom: 8px; }
+.ue-zu { width: 34px; height: 32px; padding: 0; }
+.ue-hin { margin: 0 0 10px; color: var(--gold); line-height: 1.6; }
+.ue-liste { columns: 235px; column-gap: 18px; }
+.ue-gruppe { margin-bottom: 12px; }
+.ue-gruppe summary { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 8px; cursor: pointer; list-style: none; font-size: 12px; font-weight: 700; color: var(--acc); break-after: avoid; }
+.ue-gruppe summary::-webkit-details-marker { display: none; }
+.ue-zahl { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+#startleiste .ue { display: block; width: 100%; padding: 4px 8px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; text-align: left; border: 1px solid transparent; border-radius: 8px; background: none; break-inside: avoid; }
+#startleiste .ue:hover:not(:disabled) { background: rgba(255,255,255,0.06); }
+#startleiste .ue.frei { border-color: var(--line); margin-bottom: 3px; }
+#startleiste .ue.an { border-color: var(--acc); background: rgba(51,225,255,0.14); }
+#startleiste .ue:disabled { opacity: .45; cursor: default; }
+.ue-ok { color: var(--acc2); }
+body.compact #uebungen { bottom: 0; max-height: none; height: calc(100dvh - 60px); padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
+body.compact .ue-kopf { position: sticky; top: -10px; z-index: 1; margin: -10px -12px 6px; padding: 10px 12px 8px; background: #0d2237; }
+body.compact .ue-zu { width: 44px; height: 40px; }
+body.compact .ue-gruppe { margin-bottom: 4px; break-inside: avoid; }
+body.compact .ue-gruppe summary { padding: 12px 8px; font-size: 14px; border-bottom: 1px solid var(--line); }
+body.compact .ue-gruppe summary span:first-child::before { content: '▸ '; }
+body.compact .ue-gruppe[open] summary span:first-child::before { content: '▾ '; }
+body.compact #startleiste .ue { padding: 8px; }
+body.compact.side-sheet .sl-uebung .ue-kurz { display: none; }
+
 #startleiste .sl-lage .select { grid-template-columns: 62px minmax(0, 1fr); }
 .sl-wetter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
 .sl-wetter .slider { margin: 4px 0 8px; }

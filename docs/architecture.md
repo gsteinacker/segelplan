@@ -76,7 +76,8 @@ Grenzen aus `model/grenzen.ts`; Krängung und Ruder des Rumpfes unter Krängung 
 
 Läuft im Hauptthread mit festem Zeitschritt (`DT = 1/120 s`): `physics/maneuver.ts#step` (3 Freiheitsgrade),
 dazu Segelkräfte (`sailForces.ts`), Windabdeckung (`shelter.ts`), Leinen und Crew (`hafen/crew.ts`).
-Einstellungen (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom) stehen nur in der Startleiste (`hafen/startleiste.ts`). Sie
+Einstellungen (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom) stehen nur in der Startleiste (`hafen/startleiste.ts`). Aufgaben und Lektionen
+wählt man dort gemeinsam unter „Üben“ (`hafen/uebungen.ts`, Kurztext je Lektion in `lessons.ts`); im Code bleiben sie getrennt. Sie
 hält einen Entwurf (`Wahl`): Vor dem ersten Start zeigt das Bild ihn sofort, im Spiel gilt er erst mit „Neu starten“
 (`uebernimm` in `main.ts`). Offen trägt `body` die Klasse `einstellen`, alles andere ist dann ausgeblendet und das Spiel
 steht. `hafen/kai.ts` bestimmt je Hafen, woher es ablandig weht – zum Auslosen des Winds und für das Absegeln vom Kai.

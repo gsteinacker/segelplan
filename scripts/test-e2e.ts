@@ -1109,7 +1109,22 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok((await stand()).hafen === 'marstal', `${w}px: Bild zeigt den gewählten Hafen sofort`);
       await tu('Maschine');
       ok(!(await stand()).segel, `${w}px: unter Maschine sind die Segel geborgen`);
-      await tu('Segeln'); await tu('Aufgabe'); await waehle('.sl-aufgabe', 'ablegen');
+      await tu('Segeln'); await tu('Üben');
+      // Auswahlkasten: ganz im Bild; im echten Hafen nur die freien Aufgaben wählbar
+      const kasten = () => page.evaluate(() => {
+        const k = document.querySelector('#uebungen') as HTMLElement, q = k.getBoundingClientRect(), e = [...k.querySelectorAll<HTMLButtonElement>('.ue')];
+        return { offen: !k.hidden, imBild: q.top >= 0 && q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight + 1, breit: k.scrollWidth <= k.clientWidth + 1, alle: e.length, frei: e.filter((b) => !b.disabled && !b.classList.contains('frei')).length, aufgaben: e.filter((b) => !b.disabled && b.classList.contains('frei')).length, ohneText: e.filter((b) => !b.querySelector('.ue-kurz')!.textContent).length, offeneThemen: k.querySelectorAll('details[open]').length };
+      });
+      // über den Text wählen; auf dem Smartphone erst das Thema aufklappen
+      const uebung = (titel: string) => page.evaluate((x) => { const b = [...document.querySelectorAll<HTMLButtonElement>('#uebungen .ue')].find((e) => e.querySelector('.ue-titel')!.textContent!.startsWith(x))!; (b.closest('details') as HTMLDetailsElement).open = true; b.click(); }, titel);
+      let k = await kasten();
+      ok(k.offen && k.imBild && k.breit && k.alle === 46 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
+      ok(k.frei === 0 && k.aufgaben > 0, `${w}px: in Marstal nur freie Aufgaben wählbar`);
+      ok(mobile ? k.offeneThemen === 1 : k.offeneThemen === 8, `${w}px: ${k.offeneThemen} Themen aufgeklappt`);
+      await page.keyboard.press('Escape');
+      ok(!(await kasten()).offen && (await stand()).offen, `${w}px: Escape schließt nur den Kasten`);
+      await page.click('.sl-uebung'); await uebung('Ablegen vom Kai');
+      ok(!(await kasten()).offen && (await stand()).task === 'ablegen', `${w}px: Aufgabe gewählt, Kasten zu`);
       await page.click('.sl-mehrbtn');
       await tu('Auflandig');
       ok(await page.evaluate(() => /auflandig/.test(document.querySelector('.sl-wind')!.textContent!) && /nicht vom Kai weg/.test(document.querySelector('.sl-antrieb .sl-hin')!.textContent!)), `${w}px: auflandig – Hinweis, dass Absegeln nicht geht`);
@@ -1188,9 +1203,11 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.evaluate(() => !(document.querySelector('#aufgabe') as HTMLElement).hidden), `${w}px: „Frei fahren“ steht nach dem Start da`);
       ok(await page.waitForFunction(() => (document.querySelector('#aufgabe') as HTMLElement).hidden, { timeout: 20000 }).then(() => true, () => false), `${w}px: „Frei fahren“ verschwindet von selbst`);
       await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
-      await tu('Lektion');
-      ok(await page.evaluate(() => (document.querySelector('#startleiste .los') as HTMLButtonElement).disabled), `${w}px: ohne gewählte Lektion kein Start`);
-      await waehle('.sl-lektion', 'mittelklampe');
+      await tu('Üben'); await tu('Zum Übungshafen');
+      k = await kasten();
+      ok(k.offen && k.frei === 41 && k.aufgaben === 5, `${w}px: im Übungshafen alles wählbar (${JSON.stringify(k)})`);
+      await uebung('Mittelleine zuerst');
+      ok(await page.evaluate((x) => document.querySelector('.sl-uebung')!.textContent!.startsWith(x), 'Mittelleine zuerst'), `${w}px: Knopf zeigt die gewählte Lektion`);
       await tu('Neu starten');
       s = await stand();
       ok(s.hafen === 'uebung' && s.crew === 1 && !s.pause && await page.evaluate(() => /Mittelleine/.test((document.querySelector('#lesson') as HTMLElement).innerText)), `${w}px: Lektion läuft im Übungshafen mit ihrer Crew`);
