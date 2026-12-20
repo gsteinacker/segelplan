@@ -1352,6 +1352,68 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }));
   },
+  async hafenLampe() {
+    // Handlampe: nur nachts, Maus und Antippen treffen den angezeigten Dalben, er wird sichtbar heller
+    await Promise.all(([['Maus', 1200, 760], ['Finger', 390, 844]] as const).map(async ([art, w, h]) => {
+      const finger = art === 'Finger', page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: w, height: h, isMobile: finger, hasTouch: finger });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      const tags = await page.evaluate(() => {
+        const H = (window as any).__hafen;
+        (document.querySelector('#startleiste .los') as HTMLElement).click();
+        const weg = (document.querySelector('#lampbtn') as HTMLElement).hidden;
+        // einzelner Dalben im Westbecken, eigenes Boot 20 m davor, Kamera fest
+        H.nacht(true); H.sim.x = -60; H.sim.y = -32; H.sim.psi = 0; H.sim.u = 0; H.st.cam = 'frei'; H.setPaused(true);
+        const c = H.stage.controls; c.enableDamping = false;
+        return weg;
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      const ort = await page.evaluate(async () => {
+        const H = (window as any).__hafen, c = H.stage.controls, V = c.target.constructor;
+        c.target.set(-38, 1, 32); H.stage.camera.position.set(-52, 9, 44); c.update();
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        const r = H.stage.renderer.domElement.getBoundingClientRect(), p = new V(-38, 2, 32).project(H.stage.camera);
+        return [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height] as [number, number];
+      });
+      const hell = async () => {
+        const bild = await page.screenshot({ encoding: 'base64', clip: { x: ort[0] - 2, y: ort[1] - 4, width: 4, height: 8 } });
+        return page.evaluate(async (b) => {
+          const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+          const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+          const x = c.getContext('2d')!; x.drawImage(i, 0, 0);
+          const d = x.getImageData(0, 0, i.width, i.height).data; let s = 0;
+          for (let k = 0; k < d.length; k += 4) s += d[k] + d[k + 1] + d[k + 2];
+          return s / (d.length / 4) / 3;
+        }, bild as string);
+      };
+      const dunkel = await hell();
+      await page.evaluate(() => (document.querySelector('#lampbtn') as HTMLElement).click());
+      if (finger) await page.touchscreen.tap(...ort); else await page.mouse.move(...ort);
+      await new Promise((r) => setTimeout(r, 1500));
+      const an = await hell();
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, l = H.lampe.licht, V = l.position.constructor;
+        const fehler = () => l.target.position.clone().sub(l.position).angleTo(new V(-38, 1.5, 32).sub(l.position)) * 57.3;
+        const vorher = fehler();
+        H.sim.y = -26; await new Promise((f) => setTimeout(f, 1200)); // Boot versetzt: Licht bleibt am Ziel
+        const nachher = fehler(), knopf = document.querySelector('#lampbtn') as HTMLElement, text = knopf.textContent;
+        H.lesson('verholen'); for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        return { vorher, nachher, text, lektion: knopf.hidden, aus: !H.lampe.an };
+      });
+      const txt = JSON.stringify({ tags, dunkel, an, ...r });
+      ok(tags && r.lektion && r.aus, `${art}: Lampe nur bei Nacht (${txt})`);
+      // angetippt bleibt das Licht am Dalben; mit der Maus folgt es dem Zeiger, und die Kamera wandert mit dem Boot
+      ok(r.vorher < 5 && (!finger || r.nachher < 5), `${art}: Licht trifft den Dalben${finger ? ' und bleibt darauf' : ''} (${txt})`);
+      ok(an > 40 && an > 2.5 * dunkel, `${art}: Dalben wird sichtbar (${dunkel.toFixed(0)} → ${an.toFixed(0)} von 255)`);
+      ok(!errors.length, `${art}: keine Fehler (${errors.join('; ')})`);
+      console.log(`  ${art}: Dalben ${dunkel.toFixed(0)} → ${an.toFixed(0)}, daneben ${r.vorher.toFixed(1)}° / ${r.nachher.toFixed(1)}°`);
+      await page.close();
+    }));
+  },
   async hafenFreieWellen() {
     // Seegang und Schwell über die Startleiste im freien Fahren: wirken, gelten nicht in Lektionen und nur im Übungshafen
     await Promise.all(([[1200, 800], [390, 844], [844, 390]] as const).map(async ([w, h]) => {

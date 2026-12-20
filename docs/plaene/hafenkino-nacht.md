@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/view`, `scripts/import-harbors.ts`
-- Status: in Arbeit; Stufen 0 und 1 umgesetzt, als Nächstes Stufe 2 (Handlampe)
+- Status: in Arbeit; Stufen 0 bis 2 umgesetzt, als Nächstes Stufe 3 (Lektion)
 - Bezug: ADR 0004 (Geodaten), ADR 0017 (Lichterführung im Kartentisch), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -29,7 +29,7 @@ Nachts einlaufen und anlegen. Geübt wird, was nachts anders ist:
 |---|---|---|
 | 0 ✓ | **Nachtbild:** Himmel, Wasser, Licht und Nebel mit Tag und Nacht als Parameter, vom Übungshafen aus | der Tag genau aussieht wie bisher und man nachts Wasser, Kai und Boot gerade noch unterscheidet |
 | 1 ✓ | **Lichter:** Molenfeuer mit Kennung im Übungshafen, Laternen am Kai, einige Fenster, eigene Laternen; Spiegelung im Wasser | Rot und Grün aus 150 m sicher zu erkennen sind, auch in „einfach“ und auf dem Smartphone |
-| 2 | **Handlampe:** zeigt dorthin, wo man hinschaut oder tippt | Dalben und Klampen im Lichtkegel auftauchen |
+| 2 ✓ | **Handlampe:** zeigt dorthin, wo man hinschaut oder tippt | Dalben und Klampen im Lichtkegel auftauchen |
 | 3 | Lektion **„Einlaufen bei Nacht“** mit Vorführung | siehe unten |
 | 4 | **Echte Häfen:** Feuer aus OpenStreetMap ergänzen, Nacht in der Startleiste wählbar | die Feuer je Hafen mit einer zweiten Quelle verglichen sind |
 
@@ -51,6 +51,15 @@ sichtbar. Fehlt ein Feuer in den Daten, wird keines erfunden; stattdessen „Feu
 - **Positionslaternen** nach KVR mit Sektoren; Topplicht nur unter Maschine. Nachbarboote sind unbeleuchtet.
 - Code: `src/view/nachtlichter.ts`, Kennung jetzt in `src/model/kennung.ts` (auch für den Kartentisch).
 - Auf einem echten Smartphone noch nicht angesehen.
+
+### Handlampe (2026-12-20)
+
+- Knopf „Handlampe“ oder Y. Mit der Maus folgt das Licht dem Zeiger, auf dem Smartphone bleibt es, wo man hintippt; vorher
+  zeigt es voraus.
+- Eine einzige gerichtete Lichtquelle vom Vorschiff, ohne Schatten: Das Licht geht durch Segel und Boote hindurch. Reichweite
+  rund 50 m und Helligkeit sind Darstellung.
+- Wasser hat einen eigenen Shader und bekommt den Lichtfleck dort.
+- Blendung ist nicht nachgebildet; in der Lektion wird sie erklärt.
 
 ### Lektion „Einlaufen bei Nacht“
 

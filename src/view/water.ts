@@ -9,6 +9,9 @@ export interface Water {
     uFlow: { value: THREE.Vector2 };
     uOpacity: { value: number };
     uSun: { value: THREE.Vector3 };
+    /** Handlampe bei Nacht: Ort und Helligkeit (0 = aus), Richtung */
+    uLampe: { value: THREE.Vector4 };
+    uLampeNach: { value: THREE.Vector3 };
     uWave: { value: number };
     /** Richtung, in die der Wind weht (Weltebene x/z); nur Stufe „normal“ und „hoch“ */
     uWind: { value: THREE.Vector2 };
@@ -130,6 +133,8 @@ export function makeWater(): Water {
     uFlow: { value: new THREE.Vector2(0, 0) },
     uOpacity: { value: 0.72 },
     uSun: { value: new THREE.Vector3(0.4, 0.6, 0.3).normalize() },
+    uLampe: { value: new THREE.Vector4() },
+    uLampeNach: { value: new THREE.Vector3(1, 0, 0) },
     uWave: { value: 0.12 },
     uWind: { value: new THREE.Vector2(1, 0) },
     uDrift: { value: new THREE.Vector2() },
@@ -204,7 +209,7 @@ export function makeWater(): Water {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uSun; uniform float uOpacity; uniform float uTime; uniform vec2 uFlow; uniform vec2 uWind; uniform vec2 uDrift;
+      uniform vec3 uSun; uniform vec4 uLampe; uniform vec3 uLampeNach; uniform float uOpacity; uniform float uTime; uniform vec2 uFlow; uniform vec2 uWind; uniform vec2 uDrift;
       varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying float vJac;
       #ifdef SCHWELL
         ${SCHWELL_GLSL}
@@ -316,6 +321,15 @@ export function makeWater(): Water {
           // Schaumkämme auf den höchsten Wellen (nur Darstellung)
           float spitze = smoothstep(1.3, 2.1, sg.x / max(uSee[1].z, 0.01)) * smoothstep(0.35, 0.75, noise(q * vec2(0.9, 1.3)) * 0.6 + noise(q * 4.0) * 0.4);
           col = mix(col, vec3(0.9, 0.94, 0.96) * TAGLICHT, spitze * 0.75);
+        #endif
+        #ifdef NACHT
+          // Lichtfleck der Handlampe: Das meiste spiegelt Wasser weg, ein wenig streut es zurück, dazu Glitzern
+          if (uLampe.w > 0.0) {
+            vec3 zur = vWorld - uLampe.xyz; float ld = length(zur); zur /= ld;
+            float kegel = smoothstep(0.9885, 0.9965, dot(zur, uLampeNach)) * (1.0 - smoothstep(35.0, 55.0, ld)) / (1.0 + ld * 0.09);
+            float glitzer = pow(max(dot(n, normalize(V - zur)), 0.0), 90.0);
+            col += kegel * (vec3(0.05, 0.13, 0.13) * (0.75 + 0.5 * noise(q * 2.5 + uTime * 0.3)) + vec3(0.9, 0.95, 1.0) * glitzer * 1.5);
+          }
         #endif
         // Gitter für Maßstab (Meter) dezent
         vec2 g = abs(fract(vWorld.xz / 5.0) - 0.5);

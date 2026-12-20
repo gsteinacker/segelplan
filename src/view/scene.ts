@@ -132,9 +132,9 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     if (an) sky.material.defines.NACHT = ''; else delete sky.material.defines.NACHT;
     sky.material.needsUpdate = true;
     water.setNacht(an);
-    hemi.intensity = an ? 0.1 : 0.6;
+    hemi.intensity = an ? 0.15 : 0.6;
     sun.color.set(an ? 0x9fb8e6 : 0xfff2dd);
-    sun.intensity = an ? 0.1 : 2.4;
+    sun.intensity = an ? 0.14 : 2.4;
     stelleLicht();
   };
   const setQualitaet = (q: Qualitaet) => {

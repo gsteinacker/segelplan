@@ -16,6 +16,7 @@ import { MooringView } from '../view/mooringView';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
 import { Nachtlichter } from '../view/nachtlichter';
+import { Handlampe } from '../view/handlampe';
 import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { PLANS } from './plans';
@@ -175,6 +176,8 @@ const windStreaks = new WindStreaks();
 stage.scene.add(windStreaks.mesh);
 const nachtlichter = new Nachtlichter();
 stage.scene.add(nachtlichter.group);
+const lampe = new Handlampe(stage.water);
+nachtlichter.group.add(lampe.licht, lampe.licht.target);
 /** Nacht nach der Startleiste; nur wo Feuer und Laternen bekannt sind, Lektionen laufen bei Tag */
 function stelleNacht(an = st.nacht && !lesson) {
   an &&= !!harbor.feuer;
@@ -183,6 +186,7 @@ function stelleNacht(an = st.nacht && !lesson) {
   windStreaks.setNacht(an);
   (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
   document.body.classList.toggle('nacht', an);
+  setLampe(an && lampe.an);
 }
 const isWater = (x: number, y: number) => istWasser(harbor, x, y);
 
@@ -745,6 +749,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'r') restart();
   if (k === 'x') throwRing();
   if (k === 'z') dropBuoy();
+  if (k === 'y' && stage.nacht) setLampe(!lampe.an);
   if (k === 'c') cDown = performance.now();
   if (k === '1') setCam('oben');
   if (k === '2') setCam('achtern');
@@ -1160,6 +1165,23 @@ mobBtn.addEventListener('click', () => {
   else dropBuoy();
 });
 document.getElementById('app')!.append(mobBtn);
+// Handlampe: nur nachts. Mit der Maus folgt das Licht dem Zeiger, auf dem Smartphone bleibt es, wo man hintippt
+const lampBtn = el('button', { type: 'button', id: 'lampbtn', hidden: '', title: 'Handlampe: leuchtet dorthin, wo der Zeiger steht oder du hintippst (Y)' });
+lampBtn.addEventListener('click', () => setLampe(!lampe.an));
+document.getElementById('app')!.append(lampBtn);
+function setLampe(an: boolean) {
+  if (an && !lampe.an) lampe.voraus();
+  lampe.an = an;
+  lampBtn.hidden = !stage.nacht;
+  lampBtn.textContent = an ? '🔦 Lampe aus (Y)' : '🔦 Handlampe (Y)';
+  lampBtn.classList.toggle('an', an);
+  lampBtn.setAttribute('aria-pressed', String(an));
+}
+/** Zeiger im Bild von −1 bis 1 */
+function zeigerImBild(e: MouseEvent): [number, number] {
+  const r = stage.renderer.domElement.getBoundingClientRect();
+  return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
+}
 function renderMobBtn() {
   const k = mobKind(), inWater = !!k && mob.st.inWater;
   let txt = '';
@@ -1320,6 +1342,7 @@ function pointUnderMouse(e: MouseEvent): { pt: ShorePoint; d: number } | null {
   return best && { pt: best, d: bd };
 }
 stage.renderer.domElement.addEventListener('pointermove', (e) => {
+  if (lampe.an && e.pointerType === 'mouse') lampe.folge(...zeigerImBild(e));
   if (!aiming) return;
   const pt = pointUnderMouse(e)?.pt;
   aimMarker.visible = !!pt;
@@ -1331,6 +1354,7 @@ let downAt: [number, number] | null = null, touchTap = false;
 stage.renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; touchTap = e.pointerType !== 'mouse'; });
 stage.renderer.domElement.addEventListener('click', (e) => {
   if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
+  if (lampe.an && touchTap) lampe.tippe(...zeigerImBild(e), stage.camera, harborView.group);
   const cl = cleatUnderMouse(e), ziel = pointUnderMouse(e);
   // liegen Klampe und Festpunkt dicht beieinander, gilt, was näher am Finger ist
   if (cl && !(ziel && ziel.d < cl.d)) { selectCleat(cl.ids); return; }
@@ -2115,6 +2139,7 @@ stage.onFrame.push((t, dt) => {
       { boot: st.boat, group: boatGroup, maschine },
       ...(traffic && trafficGroup ? [{ boot: traffic.boat, group: trafficGroup, maschine: true }] : []),
     ]);
+    lampe.bewege(dt, stage.camera, harborView.group, boatGroup, st.boat.hull.loa * 0.3, st.boat.hull.freeboard + 1.4);
   }
   // leichte Krängung durch Querwind und Drehung (nur Optik)
   // unter Segeln: gerechnete Krängung (sim.heel > 0 = nach Bb, Drehung um die Längsachse des Boots)
@@ -2226,7 +2251,7 @@ uebernimm(leiste.wahl, true);
   /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */
   schwell: (c: TrafficSetup) => setupTraffic(c),
   /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (Browser-Test) */
-  nacht: (an: boolean) => stelleNacht(an), lichter: nachtlichter,
+  nacht: (an: boolean) => stelleNacht(an), lichter: nachtlichter, lampe,
   seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   test: testHook, throwRing, setJibLatch, toggleSail,
 };

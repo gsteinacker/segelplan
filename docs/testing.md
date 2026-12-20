@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenSteuerstand`, `hafenSchwell`, `hafenSchwellLektion`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenSteuerstand`, `hafenSchwell`, `hafenSchwellLektion`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -81,6 +81,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenEinfahrtLektion` | Hafenkino: Vorführung „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach kein Seegang mehr |
 | `hafenFreieWellen` | Hafenkino: Seegang und Schwell aus der Startleiste wirken im freien Fahren, nicht in Lektionen und nur im Übungshafen; das Feld passt auf Desktop und Smartphone |
 | `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar nur im Übungshafen, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
+| `hafenLampe` | Handlampe: nur nachts, trifft mit Maus und Finger den angezeigten Dalben, bleibt nach dem Antippen darauf, wenn das Boot sich bewegt, und macht ihn sichtbar heller |
 | `hafenSchwellLektion` | Hafenkino: Vorführung „Schwell im Hafen“ im Zeitraffer, drei Fahrten des Motorboots, laufende Last im Schritt, vorher/nachher |
 | `hafenSeegang` | Hafenkino: Seegang vor dem Übungshafen, je Darstellungsstufe; draußen hoch, hinter der Mole flach; „Bewegung reduzieren“ hält nur das Bild ruhig |
 | `segelplanAufgaben` | Segelplan, Reiter „Aufgaben“: Lage lädt (auch während die Optimierung vom Seitenstart noch läuft), Zielleiste und Segelnamen wie am Boot, Ziele live, Abgabe ohne Trimmen ohne Sterne, „Perfekter Trimm“ höchstens ein Stern, Fortschritt gespeichert, nach verändertem Kurs keine Abgabe; Kreuzen: Kurs ändern erlaubt, Trimm folgt automatisch, VMG steigt; Pinne in der Ruderanzeige; Smartphone: 🎯 in der Leiste, Zielleiste unter den Messwerten |

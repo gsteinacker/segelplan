@@ -309,6 +309,11 @@ body.compact.side-sheet #app:has(.sheet-open) #helm { right: calc(var(--sheet-w)
 #mobbtn { position: absolute; z-index: 3; right: calc(var(--rx) + 4px); bottom: 110px; padding: 9px 14px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
 #mobbtn:not(.quiet) { animation: pulse 0.7s infinite alternate; }
 #mobbtn.quiet { font-weight: 600; color: var(--text); background: rgba(8,20,34,0.75); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+#lampbtn { position: absolute; z-index: 3; right: calc(var(--rx) + 4px); bottom: 154px; padding: 9px 14px; border-radius: 12px; font-weight: 600; color: var(--text); background: rgba(8,20,34,0.75); border: 1px solid var(--line); }
+#lampbtn.an { border-color: var(--gold); color: var(--gold); }
+body.compact #lampbtn { right: 8px; bottom: calc(var(--tab-h) + var(--helm-h) + 54px); padding: 7px 11px; font-size: 13px; }
+body.compact.side-sheet #lampbtn { right: 108px; }
+body.compact #app:has(.sheet-open) #lampbtn { display: none; }
 body.compact #mobbtn { right: 8px; bottom: calc(var(--tab-h) + var(--helm-h) + 12px); padding: 7px 11px; font-size: 13px; }
 /* Querformat: neben der Windanzeige; sehr schmale Geräte: links, sonst läge der Knopf auf ihr */
 body.compact.side-sheet #mobbtn { right: 108px; }
@@ -350,7 +355,7 @@ body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 body.einstellen #startleiste { display: grid; }
 body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Solange sie offen ist, bleibt alles andere weg – das Bild soll zu sehen sein */
-body.einstellen :is(#right, #hud, #helm, #windgauge, #mobbtn, #mobtag, #lesson, #aufgabe, #quelle, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
+body.einstellen :is(#right, #hud, #helm, #windgauge, #mobbtn, #lampbtn, #mobtag, #lesson, #aufgabe, #quelle, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
 body.einstellen #topbar :is(.viewbar, #cambtn, #neubtn) { display: none; }
 body.einstellen #topbar button:has(> .tb-lbl), body.einstellen #topbar .only-mouse { display: none; }
 /* Smartphone: Bildqualität vor dem Losfahren einstellen – während der Fahrt ist neben Pause kein Platz dafür */

@@ -44,6 +44,8 @@ export const HIMMEL_GLSL = /* glsl */ `
     float h = max(d.y, 0.0);
     vec3 col = mix(vec3(0.020, 0.030, 0.050), vec3(0.004, 0.008, 0.020), smoothstep(0.0, 0.5, h));
     col += vec3(0.050, 0.032, 0.016) * exp(-h * 9.0) * smoothstep(-0.2, 1.0, -d.z);
+    // unter dem Horizont dunkel: scheint sonst durchs Wasser und hört an der Kaimauer mit einer Kante auf
+    col = mix(col, vec3(0.002, 0.004, 0.006), smoothstep(0.0, 0.06, -d.y));
     vec2 p = vec2(atan(d.z, d.x) * 60.0, d.y * 75.0), i = floor(p), f = fract(p) - 0.5;
     vec2 o = vec2(hHash(i + 3.1), hHash(i + 7.7)) - 0.5;
     float stern = step(0.86, hHash(i)) * smoothstep(0.12, 0.02, length(f - o * 0.7)) * smoothstep(0.04, 0.25, d.y) * (1.0 - smoothstep(0.85, 0.97, d.y));
