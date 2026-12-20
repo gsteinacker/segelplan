@@ -1349,7 +1349,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const birkholm = H.stage.nacht && H.lichter.feuer.length === 0 && /kein Feuer verzeichnet/.test(quelle());
         hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change')); await bilder(3);
         (q('#startleiste .los') as HTMLButtonElement).click(); await bilder(5);
-        const nacht = H.stage.nacht;
+        const nacht = H.stage.nacht, schattenNachts = H.stage.sun.castShadow;
         // eigene Laternen: von achtern nur das Hecklicht, von voraus Rot und Grün
         const wert = H.lichter.wert, n = H.lichter.n, eigene = () => [0, 1, 2].map((i) => (wert.getX(n + i) > 0 ? 1 : 0)).join('');
         H.setPaused(true); H.st.cam = 'frei'; H.stage.controls.enableDamping = false;
@@ -1360,14 +1360,15 @@ const TESTS: Record<string, () => Promise<void>> = {
         };
         const achtern = await schau(-40, 0), steuerbord = await schau(20, 25), backbord = await schau(20, -25);
         H.lesson('verholen'); await bilder(3);
-        const lektion = H.stage.nacht;
+        const lektion = H.stage.nacht, schattenTag = H.stage.sun.castShadow;
         ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLElement).click(); await bilder(3);
-        return { text, marstal, birkholm, nacht, achtern, steuerbord, backbord, lektion, danach: H.stage.nacht, dunkel: document.body.classList.contains('nacht') };
+        return { text, marstal, birkholm, schattenNachts, schattenTag, nacht, achtern, steuerbord, backbord, lektion, danach: H.stage.nacht, dunkel: document.body.classList.contains('nacht') };
       });
       const txt = JSON.stringify(r);
       ok(/Nacht/.test(r.text ?? '') && r.nacht && r.dunkel, `${stufe}: Nacht wählbar (${txt})`);
       ok(r.marstal.nacht && r.marstal.wahl && r.marstal.seeZu && r.marstal.feuer === 5 && r.marstal.quelle, `${stufe}: Nacht in Marstal mit Feuern und Hinweis (${txt})`);
       ok(r.birkholm, `${stufe}: Birkholm ohne Feuer, mit Hinweis (${txt})`);
+      ok(!r.schattenNachts && r.schattenTag, `${stufe}: Sonnenschatten nur bei Tag (${txt})`);
       ok(!r.lektion && r.danach, `${stufe}: Lektionen bei Tag, danach wieder Nacht (${txt})`);
       ok(r.achtern === '001' && r.steuerbord === '010' && r.backbord === '100', `${stufe}: Laternen nur im eigenen Sektor (${txt})`);
       ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);

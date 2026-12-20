@@ -28,6 +28,8 @@ export interface Nachbearbeitung {
   bloom: UnrealBloomPass;
   setQualitaet: (q: Qualitaet) => void;
   setSize: (w: number, h: number) => void;
+  /** Umgebungsverdeckung aus (nachts sieht man sie nicht) */
+  ohneVerdeckung: (aus: boolean) => void;
 }
 
 /** einfach: Bild → Bloom → Ausgabe (wie bisher). normal: + Kantenglättung. hoch: + Umgebungsverdeckung. */
@@ -40,7 +42,7 @@ export function makeNachbearbeitung(renderer: THREE.WebGLRenderer, scene: THREE.
   const sauber = new ShaderPass(SAUBER);
   let smaa: SMAAPass | null = null;
   let gtao: GTAOPass | null = null;
-  let size = { w, h };
+  let size = { w, h }, keineVerdeckung = false;
 
   const setQualitaet = (q: Qualitaet) => {
     for (const p of [...composer.passes]) composer.removePass(p);
@@ -54,6 +56,7 @@ export function makeNachbearbeitung(renderer: THREE.WebGLRenderer, scene: THREE.
         gtao.setSize = (w2, h2) => voll(Math.max(1, Math.round(w2 / 2)), Math.max(1, Math.round(h2 / 2)));
       }
       gtao.blendIntensity = 0.85;
+      gtao.enabled = !keineVerdeckung;
       composer.addPass(gtao);
     }
     // Fotostufen: Bloom nur für Glanzlichter auf dem Wasser und Laternen
@@ -68,5 +71,6 @@ export function makeNachbearbeitung(renderer: THREE.WebGLRenderer, scene: THREE.
   };
   const setSize = (nw: number, nh: number) => { size = { w: nw, h: nh }; composer.setSize(nw, nh); };
   setQualitaet('einfach');
-  return { composer, bloom, setQualitaet, setSize };
+  const ohneVerdeckung = (aus: boolean) => { keineVerdeckung = aus; if (gtao) gtao.enabled = !aus; };
+  return { composer, bloom, setQualitaet, setSize, ohneVerdeckung };
 }

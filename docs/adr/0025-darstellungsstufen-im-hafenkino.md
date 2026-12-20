@@ -48,5 +48,7 @@ sich die Bühne `src/view/scene.ts`, soll aber unverändert bleiben.
 
 ## Konsequenzen
 
+- Nachts (Hafenkino bei Nacht) sind Sonnenschatten und Umgebungsverdeckung aus, weil man sie nicht sieht; das spart in „hoch“
+  rund ein Viertel der Bildzeit. Das Spiegelbild bleibt (`sparen` in `scene.ts`).
 - Neue Effekte gehören in eine Stufe; „einfach“ darf sich nicht ändern, sonst ändert sich auch der Segelplan.
 - Shader-Änderungen in Safari (WebKit) prüfen, z. B. mit Playwright `webkit`; Chrome zeigt manche Fehler nicht.

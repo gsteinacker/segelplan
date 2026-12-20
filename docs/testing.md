@@ -80,7 +80,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenSchwell` | Hafenkino: Wellen eines vorbeifahrenden Boots bewegen Boot, Nachbarn und Leinen, je Darstellungsstufe; „Bewegung reduzieren“ hält nur das Bild ruhig |
 | `hafenEinfahrtLektion` | Hafenkino: Vorführung „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach kein Seegang mehr |
 | `hafenFreieWellen` | Hafenkino: Seegang und Schwell aus der Startleiste wirken im freien Fahren, nicht in Lektionen und nur im Übungshafen; das Feld passt auf Desktop und Smartphone |
-| `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar auch in echten Häfen (Marstal mit Feuern und Hinweis, Birkholm ohne Feuer), Seegang dort gesperrt, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
+| `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar auch in echten Häfen (Marstal mit Feuern und Hinweis, Birkholm ohne Feuer), Seegang dort gesperrt, Sonnenschatten nur bei Tag, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
 | `hafenLampe` | Handlampe: nur nachts, trifft mit Maus und Finger den angezeigten Dalben, bleibt nach dem Antippen darauf, wenn das Boot sich bewegt, und macht ihn sichtbar heller |
 | `hafenNachtLektion` | Vorführung „Einlaufen bei Nacht“ im Zeitraffer: dunkel, Fragen, Lampe findet den Dalben, Anlegen; danach wieder Tag |
 | `hafenSchwellLektion` | Hafenkino: Vorführung „Schwell im Hafen“ im Zeitraffer, drei Fahrten des Motorboots, laufende Last im Schritt, vorher/nachher |

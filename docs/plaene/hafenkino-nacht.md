@@ -94,4 +94,4 @@ unterscheidbar bleiben. Zielbereich und Festpunkt-Ringe bleiben in der Übung si
 ## Offene Fragen
 
 - Dämmerung als dritte Stufe? Erst entscheiden, wenn das Nachtbild steht.
-- Braucht es einen ADR? Nur, wenn das Nachtbild die Darstellungsstufen (ADR 0025) ändert.
+- ~~Braucht es einen ADR?~~ Nein; dass nachts Schatten und Umgebungsverdeckung aus sind, steht als Konsequenz in ADR 0025.

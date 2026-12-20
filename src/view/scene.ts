@@ -28,6 +28,8 @@ export interface Stage {
   setQualitaet: (q: Qualitaet) => void;
   readonly qualitaet: Qualitaet;
   /** Tag oder Nacht: Himmel, Wasser, Licht und Nebel (nur Hafenkino) */
+  /** Nachtsparen neu anwenden (Messung) */
+  sparen: () => void;
   setNacht: (an: boolean) => void;
   readonly nacht: boolean;
   /** Anteil der vollen Auflösung (1 = Stufe voll); erste Stellschraube, wenn das Bild ruckelt */
@@ -126,9 +128,20 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     scene.environment = himmelsUmgebung(renderer, sky.material);
     scene.fog = nacht ? nebelNacht : qualitaet !== 'einfach' ? nebelFoto : nebelEinfach;
   };
+  /** Nachts aus, weil man es im Dunkeln nicht sieht: Sonnenschatten (1) und Umgebungsverdeckung (4); spart in „hoch“ rund ein
+   *  Viertel der Bildzeit. Das Spiegelbild (2) bleibt: Ohne fehlen die Spiegelungen der Fenster und Laternen, es brächte nur
+   *  6 bis 12 %. Zum Messen: window.__nachtSpar = Bitmaske, dann stage.sparen() */
+  const sparen = () => {
+    const m = nacht ? ((globalThis as any).__nachtSpar ?? 5) : 0;
+    if (sun.castShadow !== !(m & 1)) { sun.castShadow = !(m & 1); scene.traverse((o) => { const x = (o as THREE.Mesh).material; for (const y of Array.isArray(x) ? x : x ? [x] : []) y.needsUpdate = true; }); }
+    spiegel.an = qualitaet === 'hoch' && !(m & 2);
+    water.setSpiegel(spiegel.an ? spiegel.ziel.texture : null, spiegel.texturMatrix);
+    post.ohneVerdeckung(!!(m & 4));
+  };
   const setNacht = (an: boolean) => {
     if (an === nacht) return;
     nacht = an;
+    sparen();
     if (an) sky.material.defines.NACHT = ''; else delete sky.material.defines.NACHT;
     sky.material.needsUpdate = true;
     water.setNacht(an);
@@ -140,8 +153,6 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
   const setQualitaet = (q: Qualitaet) => {
     if (q === qualitaet) return;
     qualitaet = q;
-    spiegel.an = q === 'hoch';
-    water.setSpiegel(spiegel.an ? spiegel.ziel.texture : null, spiegel.texturMatrix);
     applyPixelRatio();
     const foto = q !== 'einfach';
     water.setFotoreal(foto);
@@ -151,6 +162,7 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     const m = q === 'hoch' && !touch ? 4096 : touch ? 1024 : 2048;
     if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     post.setQualitaet(q);
+    sparen();
   };
   const wind = new THREE.Vector2();
   const onRawFrame: Stage['onRawFrame'] = [];
@@ -242,6 +254,6 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
 
   return {
     renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus, setQualitaet,
-    get qualitaet() { return qualitaet; }, setNacht, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
+    get qualitaet() { return qualitaet; }, setNacht, sparen, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
   };
 }
