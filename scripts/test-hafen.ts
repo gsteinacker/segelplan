@@ -168,6 +168,16 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   report('Schutz der Mole', Math.abs(aussen - 1) < 0.05 && becken < 0.5 && west < 0.1 && molenSchutz(UEBUNG_MOLE, w, 120, -40) > 0.6, `Wellenhöhe draußen ${aussen.toFixed(2)} m, Beckenmitte ${becken.toFixed(2)} m, Westbecken ${west.toFixed(2)} m`);
 }
 
+// Seegang bis 2 m: höher heißt länger, nicht steiler; durch die Einfahrt läuft Schwell, wohin, hängt vom Wind ab
+{
+  const see = (hoehe: number, wind: number) => ({ hoehe, nach: ((90 - seeNach(wind)) * Math.PI) / 180, mole: UEBUNG_MOLE });
+  const hs = (wind: number, x: number, y: number) => { let q = 0; for (let t = 0; t < 600; t += 0.25) q += seegang(see(2, wind), t)(x, y, 0).h ** 2; return 4 * Math.sqrt(q / 2400); };
+  const steil = [0.5, 0.9, 1.2, 1.5, 2].map((h) => (h * seeWellen(see(h, 180))[1].k) / (2 * Math.PI));
+  const ost = [hs(225, 42, -22), hs(225, -27, 12)], west = [hs(145, 42, -22), hs(145, -27, 12)];
+  report('Seegang 2 m', Math.abs(hs(180, 0, -110) - 2) < 0.1 && Math.max(...steil) < 0.056 && ost[0] > 5 * ost[1] && west[1] > 5 * west[0],
+    `steilste See 1:${(1 / Math.max(...steil)).toFixed(0)}; Schwell an Bojen und Boxen: Wind SW ${ost.map((v) => v.toFixed(2)).join(' / ')} m, Wind SO ${west.map((v) => v.toFixed(2)).join(' / ')} m`);
+}
+
 // Lektion „Einfahrt bei Seegang“: gelingt jedem Boot auf verschiedenen Wellen ohne Berührung; hinter der Mole ist es ruhiger.
 // Wer draußen nicht ausrichtet, trifft die Mole
 {
@@ -183,6 +193,18 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const r = runLesson(id, 'hr352', 200);
   PILOTS[id] = gut;
   report('Einfahrt ohne Ausrichten', !!r.fail?.startsWith('Mole berührt'), r.fail ?? 'kein Abbruch');
+}
+
+// Lektion „Einlaufen bei Nacht“: gelingt jedem Boot, höchstens ein sanfter Kontakt am Fender; ohne Lampe geht es nicht weiter
+{
+  const id = 'einlaufen-nacht', gut = PILOTS[id];
+  const werte = HARBOR_BOATS.map((b) => ({ id: b.id, r: runLesson(id, b.id, 320) }));
+  const bad = werte.filter(({ r }) => !r.done || r.fouls || r.bumps > 1 || r.maxBump > 0.5);
+  report('Einlaufen bei Nacht', !bad.length, bad.length ? bad.map(({ id: b, r }) => `${b}: Schritt ${r.step} ${r.fail ?? ''} ${r.bumps}× ${r.maxBump.toFixed(2)} kn`).join(', ') : `${werte.length} Boote, stärkste Berührung ${Math.max(...werte.map(({ r }) => r.maxBump)).toFixed(2)} kn`);
+  PILOTS[id] = (a, s, m, dt) => ({ ...gut(a, s, m, dt), lampe: undefined });
+  const ohne = runLesson(id, 'hr352', 130);
+  PILOTS[id] = gut;
+  report('Dalben nur mit Lampe', ohne.step === 3, `ohne Lampe bleibt es bei Schritt ${ohne.step}`);
 }
 
 // Motorboot mit Schwell im freien Fahren: pendelt durch den Hafen, wartet auf freie Bahn und fährt das eigene Boot nicht an

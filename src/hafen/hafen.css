@@ -351,7 +351,7 @@ body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 
 /* ── Startleiste: Einstellungen vor dem Start, flach unter dem Bild ── */
 #startleiste { display: none; position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 12px; padding: 14px 16px; transform-origin: 0 0;
-  grid-template-columns: 270px 250px 190px minmax(0, 1fr) auto; gap: 0 22px; align-items: center; background: rgba(10, 27, 44, 0.9); }
+  grid-template-columns: 270px 240px 180px 170px minmax(0, 1fr) auto; gap: 0 18px; align-items: center; background: rgba(10, 27, 44, 0.9); }
 body.einstellen #startleiste { display: grid; }
 body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Solange sie offen ist, bleibt alles andere weg – das Bild soll zu sehen sein */
@@ -389,6 +389,7 @@ body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 .sl-boot { display: grid; gap: 8px; }
 .sl-boot .select { margin: 0; display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; }
 .sl-feld > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+#startleiste .sl-lage .select { grid-template-columns: 62px minmax(0, 1fr); }
 .sl-wetter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
 .sl-wetter .slider { margin: 4px 0 8px; }
 .sl-wind { font-weight: 600; color: var(--gold); }
@@ -408,7 +409,7 @@ body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 #startleiste .los { padding: 12px 22px; font-size: 15px; }
 .sl-fuss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
 .sl-fuss > p { margin: 0; min-height: 0; }
-@media (max-width: 1180px) { #startleiste { grid-template-columns: 1.1fr 1fr 1fr; gap: 12px 18px; } .sl-wetter { grid-column: 1 / 3; } #startleiste .los { justify-self: stretch; } .sl-mehr { right: auto; left: 16px; } }
+@media (max-width: 1180px) { #startleiste { grid-template-columns: 1.2fr 1fr 1fr .9fr; gap: 12px 18px; } .sl-wetter { grid-column: 1 / 4; } #startleiste .los { justify-self: stretch; } .sl-mehr { right: auto; left: 16px; } }
 
 /* Smartphone: Blatt am unteren Rand */
 body.compact #startleiste { left: 0; right: 0; bottom: 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; grid-template-columns: minmax(0, 1fr); gap: 9px; }
@@ -423,11 +424,11 @@ body.compact .sl-rose { width: 92px; height: 92px; }
 body.compact .sl-fuss { margin: 0; }
 body.compact .sl-fuss .attribution { font-size: 10px; }
 body.compact .sl-mehr { left: 8px; right: 8px; width: auto; }
-body.compact.side-sheet #startleiste { left: 6px; right: 6px; bottom: 6px; border-radius: 14px; padding: 8px 12px; grid-template-columns: 1.1fr 1fr 1fr; gap: 6px 14px; }
+body.compact.side-sheet #startleiste { left: 6px; right: 6px; bottom: 6px; border-radius: 14px; padding: 8px 12px; grid-template-columns: 1.2fr 1fr .9fr .9fr; gap: 6px 12px; }
 body.compact.side-sheet .sl-boot { grid-template-columns: 1fr; gap: 4px; }
 body.compact.side-sheet .sl-boot .select { display: grid; }
 body.compact.side-sheet #startleiste select, body.compact.side-sheet #startleiste .seg button { padding: 5px 6px; }
-body.compact.side-sheet .sl-wetter { grid-column: 1 / 3; }
+body.compact.side-sheet .sl-wetter { grid-column: 1 / 4; }
 body.compact.side-sheet .sl-rose { width: 76px; height: 76px; }
 body.compact.side-sheet .sl-antrieb .sl-feld { grid-template-columns: 1fr; }
 body.compact.side-sheet .sl-mehr { left: auto; right: 8px; width: 320px; bottom: 8px; z-index: 1; }

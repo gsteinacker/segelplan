@@ -80,15 +80,15 @@ export interface Seegang {
 }
 export interface SeeWelle { k: number; omega: number; a: number; dx: number; dy: number; phase: number }
 
-/** Vier Wellen statt eines Spektrums (Modell): Längen um 22 m (3,8 s) wie in kurzer
- *  Küstensee, unabhängig von der Höhe – gedacht für Hs 0,4 bis 1,2 m, darüber wäre die See zu steil. Richtungen gestreut. Durch die
+/** Vier Wellen statt eines Spektrums (Modell): Längen um 22 m (3,8 s) wie in kurzer Küstensee. Über Hs 1,2 m wachsen sie mit
+ *  der Höhe, damit die See nicht steiler als 1:18 wird (Annahme; 2 m: 37 m, 4,8 s). Gedacht für 0,4 bis 2 m. Richtungen gestreut. Durch die
  *  Streuung läuft keine Welle genau längs des Boots – das bringt es zum Gieren. Summe der Energien ergibt Hs = 4·√(Σa²/2). */
-const SEE_LAENGE = 22;
+const SEE_LAENGE = 22, SEE_STEIL_AB = 1.2;
 const SEE_ANTEILE = [[1.25, 8, 0.8], [1, -12, 1], [0.8, 20, 0.75], [0.62, -25, 0.5]] as const;
 export function seeWellen(s: Seegang): SeeWelle[] {
   const norm = (s.hoehe / 4) * Math.SQRT2 / Math.hypot(...SEE_ANTEILE.map(([, , a]) => a));
   return SEE_ANTEILE.map(([laenge, grad, a], i) => {
-    const k = (2 * Math.PI) / (SEE_LAENGE * laenge), r = s.nach + (grad * Math.PI) / 180;
+    const k = (2 * Math.PI) / (SEE_LAENGE * Math.max(1, s.hoehe / SEE_STEIL_AB) * laenge), r = s.nach + (grad * Math.PI) / 180;
     return { k, omega: Math.sqrt(G * k), a: a * norm, dx: Math.cos(r), dy: Math.sin(r), phase: i * 1.7 };
   });
 }

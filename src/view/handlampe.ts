@@ -26,6 +26,8 @@ export class Handlampe {
   tippe(x: number, y: number, cam: THREE.Camera, szene: THREE.Object3D) {
     this.zeiger = null; this.ziel = this.triff(new THREE.Vector2(x, y), cam, szene);
   }
+  /** auf einen Ort (Szene) */
+  zeige(ort: THREE.Vector3) { this.zeiger = null; this.ziel = ort; }
   voraus() { this.zeiger = null; this.ziel = null; }
 
   /** Was der Blick trifft: Land, Dalben, Boote, sonst das Wasser; über dem Horizont weit voraus in Blickrichtung */

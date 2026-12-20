@@ -1322,9 +1322,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       const r = await page.evaluate(async () => {
         const H = (window as any).__hafen, q = (s: string) => document.querySelector(s) as HTMLElement;
         const bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
-        q('.sl-mehrbtn').click();
-        ([...document.querySelectorAll('#sl-mehr button')].find((b) => b.textContent === 'Nacht') as HTMLElement).click();
-        const text = q('.sl-mehrbtn').textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
+        const zeit = q('#startleiste .sl-lage').querySelectorAll('select')[0];
+        zeit.value = 'nacht'; zeit.dispatchEvent(new Event('change'));
+        const text = zeit.selectedOptions[0].textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
         hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change')); await bilder(3);
         const marstal = H.stage.nacht;
         hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change')); await bilder(3);
@@ -1351,6 +1351,41 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }));
+  },
+  async hafenNachtLektion() {
+    // Vorführung „Einlaufen bei Nacht“ im Zeitraffer bis zum Ende: dunkel, Lampe findet den Dalben, danach wieder Tag
+    const page = await browser.newPage();
+    await page.setViewport({ width: 900, height: 600 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); localStorage.setItem('hafen.vorfuehrung.halt', 'aus'); });
+    await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+    const r = await page.evaluate(async () => {
+      (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
+      const H = (window as any).__hafen;
+      H.lesson('einlaufen-nacht', true); H.setPaused(false);
+      const nacht = H.stage.nacht;
+      ([...document.querySelectorAll('.lesson-head button')].find((b) => b.textContent === '4×') as HTMLButtonElement).click();
+      const ende = performance.now() + 110000;
+      let karte = '', lampe = false;
+      while (performance.now() < ende) {
+        await new Promise(requestAnimationFrame);
+        lampe ||= H.lampe.an;
+        karte = document.querySelector('#lesson')?.textContent ?? '';
+        const opt = [...document.querySelectorAll('#lesson .askopt:not([disabled])')] as HTMLButtonElement[];
+        if (opt.length) opt[opt.findIndex((b) => /kurz ausgehen|80 m|Kaikante/.test(b.textContent!))].click();
+        if (karte.includes('Fertig') || document.querySelector('#lesson > .fail')) break;
+      }
+      const link = !!document.querySelector('a[href$="#lektion-einlaufen-nacht"]');
+      ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLButtonElement).click();
+      await new Promise(requestAnimationFrame);
+      return { nacht, lampe, link, karte: karte.slice(-700), danach: H.stage.nacht, schritt: H.ls.step };
+    });
+    ok(r.nacht && r.lampe, `dunkel, die Lampe wird benutzt (${JSON.stringify(r)})`);
+    ok(r.karte.includes('Fertig') && !/noch \d+ m weg|zu schnell/.test(r.karte), `Vorführung bis zum Ende (${r.karte})`);
+    ok(r.link && !r.danach, 'Erklärung verlinkt, danach wieder Tag');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
   },
   async hafenLampe() {
     // Handlampe: nur nachts, Maus und Antippen treffen den angezeigten Dalben, er wird sichtbar heller
@@ -1429,10 +1464,10 @@ const TESTS: Record<string, () => Promise<void>> = {
         const knopf = (t: string) => ([...document.querySelectorAll('#sl-mehr button')].find((b) => b.textContent === t) as HTMLElement);
         q('.sl-mehrbtn').click();
         const feld = q('#sl-mehr').getBoundingClientRect(), passt = feld.top >= 0 && feld.left >= 0 && feld.right <= innerWidth;
-        knopf('0,9 m').click(); knopf('Motorboot fährt durch').click();
+        const see0 = q('#startleiste .sl-lage').querySelectorAll('select')[1]; see0.value = '0.9'; see0.dispatchEvent(new Event('change')); knopf('Motorboot').click();
         const text = q('.sl-mehrbtn').textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
         hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change'));
-        const marstal = { felder: q('.sl-wellen').hidden, wellen: H.wellen !== undefined };
+        const marstal = { felder: q('.sl-wellen').hidden && see0.disabled && see0.value === '0', wellen: H.wellen !== undefined };
         hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change'));
         (q('#startleiste .los') as HTMLButtonElement).click();
         H.test.warp = 8;
@@ -1447,7 +1482,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       });
       const txt = JSON.stringify(r);
       ok(r.passt, `${w}px: Feld ganz im Bild (${txt})`);
-      ok(/See 0,9 m, Schwell/.test(r.text ?? ''), `${w}px: Knopf nennt die Wahl (${r.text})`);
+      ok(/Motorboot/.test(r.text ?? ''), `${w}px: Knopf nennt die Wahl (${r.text})`);
       ok(r.marstal.felder && !r.marstal.wellen, `${w}px: in Marstal nicht wählbar und keine Wellen`);
       ok(r.see > 0.1 && r.boot > 0.2 && r.ok, `${w}px: See draußen, Schwell am Kai (${txt})`);
       ok(!r.lektion && r.danach > 0.05, `${w}px: in der Lektion aus, danach wieder da (${txt})`);

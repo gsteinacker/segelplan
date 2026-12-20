@@ -178,15 +178,17 @@ const nachtlichter = new Nachtlichter();
 stage.scene.add(nachtlichter.group);
 const lampe = new Handlampe(stage.water);
 nachtlichter.group.add(lampe.licht, lampe.licht.target);
-/** Nacht nach der Startleiste; nur wo Feuer und Laternen bekannt sind, Lektionen laufen bei Tag */
-function stelleNacht(an = st.nacht && !lesson) {
+/** Nacht nach der Startleiste bzw. nach der Lektion; nur wo Feuer und Laternen bekannt sind */
+function stelleNacht(an = lesson ? !!lesson.setup.nacht : st.nacht) {
   an &&= !!harbor.feuer;
+  const neu = an !== stage.nacht;
   stage.setNacht(an);
   nachtlichter.setNacht(an, harbor);
   windStreaks.setNacht(an);
   (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
   document.body.classList.toggle('nacht', an);
   setLampe(an && lampe.an);
+  if (neu && st.cam !== 'frei') snapCamera();
 }
 const isWater = (x: number, y: number) => istWasser(harbor, x, y);
 
@@ -427,7 +429,8 @@ function lessonApi(): LessonApi {
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
   return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
     twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi(),
-    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, spitzen: ls.spitzen, lauf: ls.lauf };
+    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, spitzen: ls.spitzen, lauf: ls.lauf,
+    lampe: { an: lampe.an, ort: [lampe.licht.target.position.x, -lampe.licht.target.position.z] } };
 }
 function mobApi(): LessonApi['mob'] {
   if (!lesson?.setup.mob) return null;
@@ -820,6 +823,8 @@ function camGoal(): { pos: THREE.Vector3; tgt: THREE.Vector3 } {
   // bei der Leinenarbeit (Klampe gewählt) näher heran, damit Klampen und Poller gut zu treffen sind
   if (st.cam === 'oben') return { pos: p.clone().add(new THREE.Vector3(0, nah ? Math.max(22, L * 2.4) : Math.max(55, L * 5.5), nah ? 3 : 6)), tgt: p };
   const fwd = new THREE.Vector3(Math.cos(sim.psi), 0, -Math.sin(sim.psi));
+  // nachts flacher: Der Horizont mit Feuern und Lichtern gehört ins Bild
+  if (stage.nacht) return { pos: p.clone().addScaledVector(fwd, -L * 2.6).add(new THREE.Vector3(0, L * 1.15, 0)), tgt: p.clone().addScaledVector(fwd, L * 2.4).setY(0) };
   return { pos: p.clone().addScaledVector(fwd, -L * 2.6).add(new THREE.Vector3(0, L * 1.5, 0)), tgt: p.clone().addScaledVector(fwd, L * 1.2).setY(0) };
 }
 function snapCamera() {
@@ -1083,7 +1088,7 @@ function updateDemoLine() {
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
 /** Lektionen mit einem Abschnitt „kurz erklärt“ auf der Hilfeseite */
-const THEORY = new Set(['mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'schwell', 'einfahrt-seegang']);
+const THEORY = new Set(['einlaufen-nacht', 'mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'schwell', 'einfahrt-seegang']);
 /** Lektionskarte klein: nur Kopf und aktueller Schritt (gespeichert; auf dem Smartphone anfangs klein) */
 let lessonMini = (localStorage.getItem('hafen.lektion.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderLesson() {
@@ -2066,6 +2071,7 @@ stage.onFrame.push((t, dt) => {
         const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
         input.throttle = o.throttle; input.rudder = o.rudder;
         if (o.ring) throwRing();
+        if (o.lampe) { if (!lampe.an) setLampe(true); lampe.zeige(new THREE.Vector3(o.lampe[0], 1, -o.lampe[1])); }
       }
       if (testHook.ctl && lesson && !ls.done && !ls.fail) testHook.ctl(DT);
       // Leine in der Schraube: Der Motor steht, bis sie klariert ist

@@ -124,11 +124,13 @@ Die Frage zur brechenden See steht am Schluss, weil das Boot während einer Frag
 
 ### Freies Fahren (2026-12-20)
 
-Im Feld hinter „Böen …“ der Startleiste, für freies Fahren und Aufgaben, nicht in Lektionen:
+Seegang direkt in der Startleiste, Motorboot im Feld hinter „Böen …“; für freies Fahren und Aufgaben, nicht in Lektionen:
 
-- **Seegang vor der Mole:** keiner, 0,5, 0,9 oder 1,2 m. Er läuft mit dem Wind, höchstens 35° schräg zur Einfahrt; bei Wind
+- **Seegang vor der Mole:** keiner bis 2 m (über 1,2 m mit längeren Wellen). Er läuft mit dem Wind, höchstens 35° schräg zur Einfahrt; bei Wind
   vom Land oder längs der Mole ist es Dünung aus Süd. Die Richtung steht beim Start fest.
-- **Schwell:** Ein Motorboot pendelt mit 10 kn durch den Hafen, in beide Richtungen mit Wellen, weil an der Lücke am Kai nur die
+- **Schwell durch die Einfahrt** kommt ohne eigene Wahl aus Seegang und Windrichtung: bei Südwest an den Bojen, bei Südost in den
+  Boxen und am Päckchenplatz, bei Süd auch in der Lücke am Kai.
+- **Verkehr im Hafen:** Ein Motorboot pendelt mit 10 kn durch den Hafen, in beide Richtungen mit Wellen, weil an der Lücke am Kai nur die
   Fahrt von Westen her ankommt. Es wartet, bis das eigene Boot aus der Bahn ist, und stoppt davor auf.
 - **Nur im Übungshafen:** Für die echten Häfen fehlt dem Modell, wo die Molen die See abhalten.
 - Im Stromsparmodus hält die Stufe „Hoch“ mit 1,2 m See 30 Bilder/s (MacBook M4 Pro, Safari-Engine). Auf einem Smartphone

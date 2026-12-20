@@ -52,12 +52,13 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   let fouls = 0, engineDead = false, bumps = 0, maxBump = 0, lastBump = -9;
   const log: string[] = [];
   const DT = 1 / 120;
+  const lampe: LessonApi['lampe'] = { an: false, ort: [0, 0] };
   const api = (): LessonApi => {
     const e = env();
     const twa = -(180 / Math.PI) * Math.atan2(Math.sin(e.windFrom - sim.psi), Math.cos(e.windFrom - sim.psi));
     return { sim, boat: b, p, harbor: h, mooring: m, steering: 'rad', turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t, twa,
       sheets: { head: null, main: null, mizzen: null }, up: { head: false, main: false, mizzen: false }, gybes: { clean: 0, crash: 0 },
-      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order], traffic, spitzen, lauf };
+      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order], traffic, spitzen, lauf, lampe };
   };
   const pilot = PILOTS[l.id];
   for (let t = 0; t < maxT && !ls.done && !ls.fail; t += DT) {
@@ -73,7 +74,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
       m.update(DT);
       continue;
     }
-    if (pilot) { const o = pilot(a, ls.step, mem, DT); input.throttle = o.throttle; input.rudder = o.rudder; }
+    if (pilot) { const o = pilot(a, ls.step, mem, DT); input.throttle = o.throttle; input.rudder = o.rudder; if (o.lampe) { lampe.an = true; lampe.ort = o.lampe; } }
     if (engineDead) input.throttle = 0;
     const contacts: Contact[] = [];
     if (traffic) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }

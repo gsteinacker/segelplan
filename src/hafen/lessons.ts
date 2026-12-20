@@ -49,6 +49,8 @@ export interface LessonApi {
   spitzen: number[];
   /** Gieren, Wellen und Fahrt je Schritt bisher */
   lauf: Laufwerte[];
+  /** Handlampe bei Nacht: an, und der Ort (m), auf den sie zeigt */
+  lampe: { an: boolean; ort: [number, number] };
 }
 
 /** größte Drehrate (°/s), höchste Welle am Boot (m über oder unter Ruhe) und mittlere Fahrt (kn) in einem Schritt */
@@ -100,6 +102,8 @@ export interface LessonSetup {
   traffic?: TrafficSetup;
   /** Seegang vor dem Hafen: Höhe Hs (m), läuft nach (°) */
   see?: { hoehe: number; nachDeg: number };
+  /** bei Nacht */
+  nacht?: boolean;
   /** Leinen, die zu Beginn fest sind (an Land belegt, nicht auf Slip) */
   fixed?: { id: LineId; side: 1 | -1; slip?: boolean; /** am nächsten Poller: sehr kurz */ kurz?: boolean }[];
 }
@@ -240,6 +244,21 @@ function anDerMole(a: LessonApi): boolean {
   return a.p.outline.some(([bx, by]) => { const [x, y] = pt(a, bx, by); return y > aussen - 0.1 && y < innen + 0.1 && (x < l + 0.1 || x > r - 0.1); });
 }
 const komma = (n: number) => n.toFixed(1).replace('.', ',');
+
+/** Handlampe auf einen Punkt: wie weit daneben (°, + = Ziel liegt links vom Licht) und wie weit weg (m) */
+function lampeZu(a: LessonApi, x: number, y: number): { ab: number; d: number } {
+  const [lx, ly] = pt(a, a.p.loa * 0.3), [ox, oy] = a.lampe.ort;
+  return { ab: (wrap(Math.atan2(y - ly, x - lx) - Math.atan2(oy - ly, ox - lx)) * 180) / Math.PI, d: Math.hypot(x - lx, y - ly) };
+}
+const LAMPE_WEIT = 50;
+const dalbenImLicht = (a: LessonApi) => { const l = lampeZu(a, TURN_PILE.x, TURN_PILE.y); return a.lampe.an && Math.abs(l.ab) < 5 && l.d < LAMPE_WEIT; };
+/** Rat beim Suchen des Dalbens */
+function lampenRat(a: LessonApi): string {
+  if (!a.lampe.an) return 'Schalte die Handlampe ein (Knopf „Handlampe“ oder Y).';
+  const l = lampeZu(a, TURN_PILE.x, TURN_PILE.y);
+  if (l.d >= LAMPE_WEIT) return `Er ist noch ${Math.round(l.d)} m weg, so weit reicht die Lampe nicht. Langsam näher heran.`;
+  return Math.abs(l.ab) < 5 ? 'Da ist er. Licht kurz darauf halten.' : `Weiter nach ${l.ab > 0 ? 'links' : 'rechts'} leuchten.`;
+}
 
 /** Ankerplatz vor dem Hafen */
 const ANCHOR_ZONE: LessonZone = { x: 0, y: -135, l: 8, w: 8, psi: Math.PI / 2 };
@@ -924,6 +943,46 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       return vor && innen ? `Einlaufen: im Mittel ${komma(vor.kn)} kn, größte Drehrate ${komma(vor.gier)} °/s. Wellen am Boot: vor und in der Einfahrt bis ${komma(vor.hub)} m über oder unter Ruhe, dahinter ${komma(innen.hub)} m (Modell)` : '';
     },
     outro: 'Früh ausrichten, genug Fahrt, kleine Ruderausschläge, erst hinter der Mole bremsen. Vorher gehört dazu: Fender und Leinen klarmachen, solange es draußen noch Platz gibt, Luken zu, alle eingepickt. Läuft Strom aus der Einfahrt gegen die See, wird sie kürzer und steiler. Das bildet die App nicht ab, ebenso wenig das Querschlagen in brechender See.',
+  },
+  {
+    id: 'einlaufen-nacht',
+    title: 'Einlaufen bei Nacht',
+    tag: 'Besondere Lagen',
+    intro: () => 'Es ist dunkel, du willst in den Übungshafen und längsseits an den Kai. Die Molenfeuer stehen vor den Lichtern der Stadt, und im Hafen ist nicht alles beleuchtet. Feuer und Lichter sind erfunden.',
+    setup: {
+      task: 'laengsseits', crew: 2, nacht: true, wind: { kn: 5, fromDeg: 190, gust: 0.1 }, throttle: 0,
+      start: () => initialState(0, -150, Math.PI / 2),
+    },
+    steps: [
+      ask('Voraus liegen viele Lichter. Welche zeigen dir die Einfahrt?', [
+        { text: 'Das rote und das grüne, die immer wieder kurz ausgehen', ok: true, why: 'Richtig. Am Takt, der Kennung, erkennst du ein Feuer. Beim Einlaufen liegt hier Rot an Backbord und Grün an Steuerbord. In der Seekarte steht, welche Kennung zu welchem Feuer gehört, hier Oc.R.4s und Oc(2)G.6s.' },
+        { text: 'Die hellsten weißen und gelben Lichter', ok: false, why: 'Das sind Laternen und Fenster. Sie sind oft heller als die Feuer, zeigen aber nur, wo Land ist.' },
+        { text: 'Jedes rote oder grüne Licht', ok: false, why: 'In der Stadt gibt es auch rote und grüne Lichter, etwa Ampeln und Reklame. Erst der Takt macht ein Licht zum Feuer.' },
+      ]),
+      {
+        text: (a) => `Lauf zwischen Rot (Backbord) und Grün (Steuerbord) ein, mit höchstens 3 kn. So kannst du stoppen, bevor du etwas Unbeleuchtetes triffst.${a.lauf.length === 2 && a.sog > 3.3 * KN ? ` ${komma(a.sog / KN)} kn sind zu schnell, Gas weg.` : ''}`,
+        check: (a) => hinterDerMole(a) && a.sog < 3.3 * KN,
+      },
+      ask('Gerade eben, in der Einfahrt: Wie weit war es da vom Bug noch bis zur Kaimauer?', [
+        { text: 'Rund 40 m', ok: false, why: 'Es war etwa doppelt so weit. Nachts fehlt fast alles, woran man sonst Entfernungen abliest. Nur nach Gefühl kann man sich stark verschätzen.' },
+        { text: 'Rund 80 m', ok: true, why: 'Richtig. Bei 3 kn sind das nur gut 50 Sekunden. Ein Licht verrät nicht, wie weit es weg ist: Ein schwaches nahes sieht aus wie ein helles fernes. Darum Karte und Plotter nutzen und langsam fahren.' },
+        { text: 'Rund 200 m', ok: false, why: 'So viel Platz war nicht mehr, es war weniger als die Hälfte. Wer sich so verschätzt, ist viel früher am Kai als gedacht.' },
+      ]),
+      {
+        text: (a) => `Im Westbecken, links von dir, steht ein einzelner Dalben ohne Licht. Such ihn mit der Handlampe.${a.lauf.length === 4 ? ' ' + lampenRat(a) : ''}`,
+        check: dalbenImLicht, hold: 1.2,
+      },
+      ask('Ben steht auf dem Vorschiff und will gleich mit der Leine übersteigen. Wohin leuchtest du?', [
+        { text: 'Auf die Kaikante und die Poller, an Ben vorbei', ok: true, why: 'Richtig. Ben sieht, wohin er tritt, und wird nicht geblendet. Nach hellem Licht brauchen die Augen bis zu einer halben Stunde, bis sie im Dunkeln wieder voll sehen.' },
+        { text: 'Auf Ben, damit ich ihn gut sehe', ok: false, why: 'Dann ist Ben geblendet und sieht den Schritt an Land nicht mehr. Das gilt auch für dich, wenn jemand ins Cockpit leuchtet.' },
+        { text: 'Aufs helle Deck vor mir', ok: false, why: 'Das weiße Deck wirft das Licht zurück und blendet dich selbst.' },
+      ]),
+      { text: () => 'Leg langsam in der Lücke zwischen den beiden Booten am Kai an, Backbordseite an die Mauer, und mach Vor- und Achterleine fest.', check: (a) => (fast(a, 'vor-bb') || fast(a, 'vor-stb')) && (fast(a, 'achter-bb') || fast(a, 'achter-stb')) },
+      { text: () => 'Auskuppeln und stehen bleiben.', check: (a) => Math.abs(a.sim.throttle) < 0.04 && a.sog < 0.2 * KN, hold: 1 },
+    ],
+    fail: (a) => (anDerMole(a) ? 'Mole berührt. Halte dich in der Mitte zwischen Rot und Grün.' : null),
+    outro: 'Erst die Feuer am Takt erkennen, dann langsam in der Mitte einlaufen, und Unbeleuchtetes mit der Lampe suchen. Vorher gehört dazu: Hafenplan ansehen, Leinen und Fender klar, Instrumente dunkel stellen. Ist ein Hafen fremd oder eng und das Wetter gut, kann man draußen auf das Tageslicht warten.',
+    werte: (a) => (a.lauf[1] ? `Einlaufen: im Mittel ${komma(a.lauf[1].kn)} kn` : ''),
   },
   {
     id: 'muring',

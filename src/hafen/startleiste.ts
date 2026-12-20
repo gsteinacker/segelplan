@@ -114,16 +114,14 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const losen = el('button', { type: 'button', class: 'ghost full' }, 'Windrichtung auslosen');
   losen.addEventListener('click', () => { w.lage = 'zufall'; auslosen(); melde(); });
   // Wellen: Die Mole kennt das Modell nur im Übungshafen
-  const seeSeg = segmented<string>([['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m']], String(w.see), (v) => setze({ see: Number(v) }));
-  const schwellSeg = segmented<string>([['nein', 'keiner'], ['ja', 'Motorboot fährt durch']], w.schwell ? 'ja' : 'nein', (v) => setze({ schwell: v === 'ja' }));
-  const nachtSeg = segmented<string>([['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
+  const seeSel = select('Seegang', [['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m'], ['1.5', '1,5 m'], ['2', '2 m']], String(w.see), (v) => setze({ see: Number(v) }));
+  const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
+  const schwellSeg = segmented<string>([['nein', 'kein Verkehr'], ['ja', 'Motorboot']], w.schwell ? 'ja' : 'nein', (v) => setze({ schwell: v === 'ja' }));
   const wellenFeld = el('div', { class: 'sl-wellen' },
-    el('div', { class: 'sl-feld' }, el('span', {}, 'Seegang vor der Mole (Modell)'), seeSeg.root),
-    el('div', { class: 'sl-feld' }, el('span', {}, 'Schwell im Hafen (Modell)'), schwellSeg.root),
-    el('div', { class: 'sl-feld' }, el('span', {}, 'Tageszeit'), nachtSeg.root));
-  const wellenHin = el('p', { class: 'sl-hin' }, 'Seegang, Schwell und Nacht gibt es nur im Übungshafen.');
+    el('div', { class: 'sl-feld' }, el('span', {}, 'Verkehr im Hafen: macht Wellen (Modell)'), schwellSeg.root));
+  const wellenHin = el('p', { class: 'sl-hin' }, 'Das Motorboot im Hafen gibt es nur im Übungshafen.');
   const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root, wellenFeld, wellenHin);
-  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom, Wellen, Tageszeit und Windlage zum Kai' });
+  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom, Verkehr und Windlage zum Kai' });
   const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
   mehrBtn.addEventListener('click', () => zeigeMehr(!!mehr.hidden));
   const windCtl = el('div', {}, windText, kn.root, mehrBtn);
@@ -137,6 +135,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     el('div', { class: 'sl-was' }, modusSeg.root, freiText, aufgabeSel, lektionSel, vorSeg.root),
     el('div', { class: 'sl-boot' }, bootSel.root, hafenSel.root),
     el('div', { class: 'sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root), antriebHin),
+    el('div', { class: 'sl-boot sl-lage' }, zeitSel.root, seeSel.root),
     el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
     losBtn, fuss, mehr);
 
@@ -221,8 +220,18 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     stromNach.root.hidden = !w.currentKn;
     const wellen = w.hafen === 'uebung';
     wellenFeld.hidden = !wellen; wellenHin.hidden = wellen;
-    seeSeg.set(String(w.see)); schwellSeg.set(w.schwell ? 'ja' : 'nein'); nachtSeg.set(w.nacht ? 'nacht' : 'tag');
-    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : '', wellen && w.see ? `See ${fmt(w.see)} m` : '', wellen && w.schwell ? 'Schwell' : '', wellen && w.nacht ? 'Nacht' : ''].filter(Boolean);
+    // Nacht und Seegang: Feuer und Molen kennt das Modell nur im Übungshafen; in der Lektion stehen sie fest
+    const fest = inLektion || !wellen;
+    const see = l ? l.setup.see?.hoehe ?? 0 : fest ? 0 : w.see;
+    zeitSel.set((l ? l.setup.nacht : !fest && w.nacht) ? 'nacht' : 'tag');
+    seeSel.set(String(see));
+    for (const x of [zeitSel, seeSel]) {
+      const s = x.root.querySelector('select')!;
+      s.disabled = fest;
+      s.title = inLektion ? 'Das legt die Lektion fest' : fest ? 'Nur im Übungshafen' : x === seeSel ? 'Wellenhöhe vor der Mole (Modell). Durch die Einfahrt läuft Schwell in den Hafen, je nach Windrichtung an einen anderen Platz.' : '';
+    }
+    schwellSeg.set(w.schwell ? 'ja' : 'nein');
+    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : '', wellen && w.schwell ? 'Motorboot' : ''].filter(Boolean);
     mehrBtn.replaceChildren(el('span', {}, [`Böen ±${Math.round(w.gust * 100)} %`, ...(dazu.length ? dazu : ['kein Strom'])].join(', ')));
     lageFeld.hidden = k === null; losen.hidden = k !== null;
     lageSeg.set(w.lage);

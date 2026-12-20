@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/view`, `scripts/import-harbors.ts`
-- Status: in Arbeit; Stufen 0 bis 2 umgesetzt, als Nächstes Stufe 3 (Lektion)
+- Status: in Arbeit; Stufen 0 bis 3 umgesetzt, offen ist Stufe 4 (echte Häfen)
 - Bezug: ADR 0004 (Geodaten), ADR 0017 (Lichterführung im Kartentisch), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -30,7 +30,7 @@ Nachts einlaufen und anlegen. Geübt wird, was nachts anders ist:
 | 0 ✓ | **Nachtbild:** Himmel, Wasser, Licht und Nebel mit Tag und Nacht als Parameter, vom Übungshafen aus | der Tag genau aussieht wie bisher und man nachts Wasser, Kai und Boot gerade noch unterscheidet |
 | 1 ✓ | **Lichter:** Molenfeuer mit Kennung im Übungshafen, Laternen am Kai, einige Fenster, eigene Laternen; Spiegelung im Wasser | Rot und Grün aus 150 m sicher zu erkennen sind, auch in „einfach“ und auf dem Smartphone |
 | 2 ✓ | **Handlampe:** zeigt dorthin, wo man hinschaut oder tippt | Dalben und Klampen im Lichtkegel auftauchen |
-| 3 | Lektion **„Einlaufen bei Nacht“** mit Vorführung | siehe unten |
+| 3 ✓ | Lektion **„Einlaufen bei Nacht“** mit Vorführung | siehe unten |
 | 4 | **Echte Häfen:** Feuer aus OpenStreetMap ergänzen, Nacht in der Startleiste wählbar | die Feuer je Hafen mit einer zweiten Quelle verglichen sind |
 
 **Lichter sparsam zeichnen:** Punkte mit Schein statt echter Lichtquellen, sonst wird es auf dem Smartphone zu langsam.
@@ -42,7 +42,7 @@ sichtbar. Fehlt ein Feuer in den Daten, wird keines erfunden; stattdessen „Feu
 
 ### Stand nach Stufe 0 und 1 (2026-12-20)
 
-- **Wählbar** im Feld hinter „Böen …“ der Startleiste, vorerst nur im Übungshafen und nicht in Lektionen.
+- **Wählbar** direkt in der Startleiste neben dem Seegang, vorerst nur im Übungshafen. In Lektionen legt sie die Lektion fest.
 - **Schalter statt Überblendung:** `NACHT` ist ein `#define` in Himmel und Wasser. Der Tag-Shader bleibt, wie er war; im
   Bildvergleich sind „Einfach“ und „Normal“ am Tag Punkt für Punkt gleich.
 - **Sternklar ohne Mond,** heller als in Wirklichkeit, sonst wäre am Bildschirm nichts zu unterscheiden.
@@ -61,7 +61,10 @@ sichtbar. Fehlt ein Feuer in den Daten, wird keines erfunden; stattdessen „Feu
 - Wasser hat einen eigenen Shader und bekommt den Lichtfleck dort.
 - Blendung ist nicht nachgebildet; in der Lektion wird sie erklärt.
 
-### Lektion „Einlaufen bei Nacht“
+### Lektion „Einlaufen bei Nacht“ (umgesetzt 2026-12-20)
+
+Angelegt wird längsseits am Kai; der unbeleuchtete Dalben im Westbecken ist die Suchaufgabe für die Lampe. Das Blenden ist eine
+Frage, kein Modell. Nachts steht die Kamera „Von achtern“ flacher, damit Horizont und Feuer im Bild sind.
 
 1. Molenfeuer zwischen den Lichtern an Land suchen: Welches ist welches? (Frage)
 2. Zwischen Rot und Grün einlaufen, höchstens 3 kn.

@@ -8,12 +8,13 @@ import type { LessonApi } from './lessons';
 // Schritte der Lektion beschreiben – mit Gashebel, Ruder und Kommandos an die Crew – damit man
 // zusehen und es danach selbst nachfahren kann. Aufgerufen in jedem Physikschritt.
 
-export interface PilotOut { throttle: number; rudder: number; /** Rettungsring werfen */ ring?: boolean }
+export interface PilotOut { throttle: number; rudder: number; /** Rettungsring werfen */ ring?: boolean; /** Handlampe auf diesen Ort (m) */ lampe?: [number, number] }
 /** step: aktueller Lektionsschritt, mem: Gedächtnis des Piloten, dt: Zeitschritt */
 export type Pilot = (a: LessonApi, step: number, mem: Record<string, any>, dt: number) => PilotOut;
 
 const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const rad = (d: number) => (d * Math.PI) / 180;
 const STOP: PilotOut = { throttle: 0, rudder: 0 };
 
 /** Wegpunktsteuerung voraus: Kurs auf (tx,ty), Fahrt vt (kn); psi erzwingt einen Kurs */
@@ -335,6 +336,32 @@ export const PILOTS: Record<string, Pilot> = {
     const rudder = clamp(1.8 * (err + clamp(0.03 * a.sim.x, 0.25)) - 2.5 * a.sim.r, R);
     if (s < 2) return { throttle: Math.max(0, clamp(0.5 + 0.9 * (5.2 * KN - a.sim.u), 1)), rudder };
     return { throttle: a.sim.u > 0.5 * KN ? -0.5 : 0, rudder: a.sim.u > KN ? rudder : 0 };
+  },
+
+  'einlaufen-nacht': (a, s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!;
+    if (s === 0 || s === 2 || s === 4) return STOP;
+    if (s === 1) return follow(a, 0, 0, Math.PI / 2, 2.8, false, 15);
+    if (s === 3) {
+      // langsam weiter nach Norden, bis die Lampe hinreicht; sie schwenkt vom Bug aus zum Dalben
+      mem.t = (mem.t ?? 0) + dt;
+      const k = Math.min(1, mem.t / 4), vorX = a.sim.x, vorY = a.sim.y + 35;
+      return { ...follow(a, 0, 0, Math.PI / 2, 1.2, false), lampe: [vorX + (TURN_PILE.x - vorX) * k, vorY + (TURN_PILE.y - vorY) * k] };
+    }
+    const licht: { lampe: [number, number] } = { lampe: [z.x, QUAY_Y + 0.3] };
+    if (s === 5) {
+      // früh auf eine schräge Linie (30°) zur Lücke einschwenken, so bleibt Abstand zum hinteren Nachbarn; in der Lücke gerade legen
+      const schraeg = rad(30), d = z.x - a.sim.x, L = a.p.loa;
+      if (!mem.linie && a.sim.y < z.y - 0.58 * (z.x - 2) - 1.8 * L) return { ...follow(a, 0, 0, Math.PI / 2, 1.8, false), ...licht };
+      mem.linie = true;
+      if (every(mem, 'k', 2, dt) && d < 2 * L) for (const id of ['vor-bb', 'achter-bb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
+      const halt = { throttle: a.sim.u > 0.1 ? -0.4 : 0, rudder: clamp(-2.5 * wrap(a.sim.psi) - 6 * a.sim.r, R), ...licht };
+      // Bremsweg: die Strecke wächst mit der Fahrt
+      if (d < 0.3 + 4 * a.sim.u || mem.stop) { mem.stop = true; return halt; }
+      if (d < 0.6 * L) return { ...goTo(a, 0, 0, Math.min(0.9, 0.15 * d + 0.2), 0), ...licht };
+      return { ...follow(a, z.x, z.y - 0.9, schraeg, Math.min(1.6, 0.08 * d + 0.35), true, 10), ...licht };
+    }
+    return { ...STOP, ...licht };
   },
 
   'wenden-dalben': (a, s, mem) => {
