@@ -195,10 +195,18 @@ body.compact #app .sheet-open {
 body.compact.side-sheet #app .sheet-open { left: auto !important; height: auto !important; top: calc(56px + env(safe-area-inset-top)) !important; }
 body.compact #tabbar button span { font-size: 11px; }
 body.compact .tb-lbl { display: none; }
-body.compact .hafen .viewbar button { padding: 5px 7px; font-size: 12px; }
+body.compact .hafen .viewbar { margin-left: 0; }
+body.compact .hafen .viewbar button { padding: 5px 5px; font-size: 12px; }
 body.compact .hafen a.applink, body.compact #topbar .ghost { padding: 5px 9px; }
-body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); right: 6px; transform: scale(.8); transform-origin: top right; }
-body.compact :is(#lesson, #aufgabe) { top: calc(104px + env(safe-area-inset-top)); left: 6px; right: 126px; width: auto; max-height: 32dvh; }
+body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); right: 6px; padding: 5px 6px; gap: 0; }
+/* klein: nur Ring und Windstärke; Antippen zeigt alles */
+body.compact #windgauge:not(.offen) :is(.wg-row, .wg-seite, .wg-lee) { display: none; }
+body.compact #windgauge:not(.offen) canvas { touch-action: auto; cursor: pointer; }
+body.compact #windgauge:not(.offen) .wg-text { font-size: 10px; }
+body.compact #windgauge.offen { z-index: 5; padding: 8px 10px; }
+body.compact #windgauge.offen .wg-btn { width: 44px; height: 36px; }
+body.compact :is(#lesson, #aufgabe) { top: calc(104px + env(safe-area-inset-top)); left: 6px; right: 96px; width: auto; max-height: 32dvh; }
+body.compact #app:has(#windgauge.offen) :is(#lesson, #aufgabe) { right: 150px; }
 body.compact #app:has(.sheet-open) :is(#lesson, #aufgabe) { display: none; }
 
 [hidden] { display: none !important; }
@@ -331,6 +339,9 @@ body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: non
 body.einstellen :is(#right, #hud, #helm, #windgauge, #mobbtn, #mobtag, #lesson, #aufgabe, #quelle, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
 body.einstellen #topbar :is(.viewbar, #neubtn) { display: none; }
 body.einstellen #topbar button:has(> .tb-lbl), body.einstellen #topbar .only-mouse { display: none; }
+/* Smartphone: Bildqualität vor dem Losfahren einstellen – während der Fahrt ist neben Pause kein Platz dafür */
+body.compact.einstellen #topbar #qualbtn { display: block; }
+body.compact:not(.einstellen) #topbar #qualbtn { display: none; }
 body:not(.einstellen) :is(#weiterbtn, #hilfelink), body:not(.laeuft) #weiterbtn { display: none; }
 #neubtn, #hilfelink { white-space: nowrap; flex: none; }
 body.compact #topbar { gap: 6px; }

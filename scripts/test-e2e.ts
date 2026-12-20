@@ -1119,6 +1119,29 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.evaluate(() => { const r = document.querySelector('#neubtn')!.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth && r.height < 44; }), `${w}px: Knopf „↺ Neu“ zu sehen`);
       ok(await page.evaluate(() => { const q = document.querySelector('#quelle') as HTMLElement; return !q.hidden && /OpenStreetMap/.test(q.innerText) && /nicht zur Navigation/.test(q.innerText); }), `${w}px: Quelle des Hafenplans im Bild`);
       ok(await page.evaluate(() => { const a = document.querySelector('#aufgabe')!.getBoundingClientRect(), b = document.querySelector('#windgauge')!.getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top; }), `${w}px: Aufgabenkarte lässt die Windanzeige frei`);
+      const leisteRaus = () => page.evaluate(() => { const t = document.getElementById('topbar')!, i = t.getBoundingClientRect(); return [...t.querySelectorAll(':scope > *, .viewbar button')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < i.left || q.right > i.right - 4); }).map((e) => (e.textContent ?? '').trim().slice(0, 12)); });
+      if (mobile) {
+        // Kopfleiste: alle Knöpfe ganz im Bild, auch auf schmalen Geräten (Pause war auf dem iPhone angeschnitten)
+        for (const b of w < h ? [360, 375, 393] : [667]) {
+          await page.setViewport({ width: b, height: w < h ? h : 375, isMobile: true, hasTouch: true });
+          await sleep(200);
+          const r = await leisteRaus();
+          ok(!r.length && await page.evaluate(() => [...document.querySelectorAll('#topbar button')].some((x) => /Pause/.test(x.textContent!) && x.getBoundingClientRect().width > 0)), `${b}px: Kopfleiste samt Pause ganz im Bild (${r.join(', ')})`);
+        }
+        await page.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+        await sleep(200);
+        // Windanzeige: klein, verstellt beim Antippen nichts, klappt auf und wieder zu
+        const wg = () => page.evaluate(() => { const g = document.querySelector('#windgauge')!.getBoundingClientRect(), b = document.querySelector('.wg-btn')!.getBoundingClientRect(), a = document.querySelector('#aufgabe')!.getBoundingClientRect(); return { b: Math.round(g.width), h: Math.round(g.height), knopf: b.width > 0, frei: a.right <= g.left || a.bottom <= g.top, von: (window as any).__hafen.st.windFromDeg }; });
+        const zu = await wg();
+        ok(zu.b <= 86 && zu.h <= 96 && !zu.knopf, `${w}px: Windanzeige klein (${zu.b} × ${zu.h})`);
+        await page.tap('#windgauge canvas');
+        await sleep(200);
+        const auf = await wg();
+        ok(auf.knopf && auf.frei && auf.von === zu.von, `${w}px: Antippen klappt die Windanzeige auf, ohne den Wind zu drehen (${JSON.stringify(auf)})`);
+        await page.touchscreen.tap(w / 2, h * 0.45);
+        await sleep(200);
+        ok(!(await wg()).knopf, `${w}px: daneben tippen klappt sie zu`);
+      }
       // Wieder öffnen: Änderungen gelten erst mit „Neu starten“
       await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
       ok((await stand()).pause, `${w}px: „↺ Neu“ hält das Spiel an`);
@@ -1129,6 +1152,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!s.pause && s.hafen === 'marstal' && s.task === 'ablegen', `${w}px: Weiterfahren verwirft den Entwurf`);
       await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
       ok(await page.evaluate((q) => (document.querySelector(q) as HTMLSelectElement).value === 'marstal', hafen), `${w}px: Leiste zeigt wieder, was gefahren wird`);
+      // Frei fahren: Die Karte oben verschwindet von selbst
+      await tu('Frei');
+      await tu('Neu starten');
+      ok(await page.evaluate(() => !(document.querySelector('#aufgabe') as HTMLElement).hidden), `${w}px: „Frei fahren“ steht nach dem Start da`);
+      ok(await page.waitForFunction(() => (document.querySelector('#aufgabe') as HTMLElement).hidden, { timeout: 20000 }).then(() => true, () => false), `${w}px: „Frei fahren“ verschwindet von selbst`);
+      await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
       await tu('Lektion');
       ok(await page.evaluate(() => (document.querySelector('#startleiste .los') as HTMLButtonElement).disabled), `${w}px: ohne gewählte Lektion kein Start`);
       await waehle('.sl-lektion', 'mittelklampe');

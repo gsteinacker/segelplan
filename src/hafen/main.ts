@@ -196,7 +196,16 @@ function gaugeAim(e: PointerEvent) {
   const rel = Math.atan2(-x, -y);
   setWindFrom(90 - deg(rel + sim.psi));
 }
-gaugeCanvas.addEventListener('pointerdown', (e) => { gaugeDrag = true; gaugeCanvas.setPointerCapture(e.pointerId); gaugeAim(e); e.preventDefault(); });
+// Smartphone: klein nur Anzeige; Antippen klappt sie auf (Text, −/+, Ring ziehen), noch einmal oder daneben tippen klappt zu
+const gaugeKlein = () => document.body.classList.contains('compact') && !windGauge.classList.contains('offen');
+windGauge.addEventListener('click', (e) => {
+  if (!document.body.classList.contains('compact') || (e.target as HTMLElement).closest('.wg-row')) return;
+  // aufgeklappt gehört der Ring dem Ziehen; zu geht es über den Text oder daneben
+  if (windGauge.classList.contains('offen') && e.target === gaugeCanvas) return;
+  windGauge.classList.toggle('offen');
+});
+document.addEventListener('pointerdown', (e) => { if (!windGauge.contains(e.target as Node)) windGauge.classList.remove('offen'); }, { capture: true });
+gaugeCanvas.addEventListener('pointerdown', (e) => { if (gaugeKlein()) return; gaugeDrag = true; gaugeCanvas.setPointerCapture(e.pointerId); gaugeAim(e); e.preventDefault(); });
 gaugeCanvas.addEventListener('pointermove', (e) => { if (gaugeDrag) gaugeAim(e); });
 const endGaugeDrag = () => { gaugeDrag = false; };
 gaugeCanvas.addEventListener('pointerup', endGaugeDrag);
@@ -868,6 +877,14 @@ document.getElementById('app')!.append(aufgabeCard);
 let ergebnis: string | null = null;
 /** Text zum freien Fahren weggeklickt */
 let freiZu = false;
+/** Beim freien Fahren verschwindet die Karte nach dem Start von selbst; wer sie auf- oder zuklappt, behält sie */
+let freiUhr = 0;
+function freiAusblenden() {
+  clearTimeout(freiUhr);
+  if (mode !== 'frei' || lesson) return;
+  // eingeklappt steht nur die Überschrift da, sonst Zeit zum Lesen lassen
+  freiUhr = window.setTimeout(() => { if (mode === 'frei' && !lesson && !einstellen) { freiZu = true; renderAufgabe(); } }, aufgabeMini ? 4000 : 12000);
+}
 let aufgabeMini = (localStorage.getItem('hafen.aufgabe.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderAufgabe() {
   aufgabeCard.hidden = !!lesson || (mode === 'frei' && freiZu);
@@ -879,7 +896,7 @@ function renderAufgabe() {
   aufgabeCard.replaceChildren(
     el('div', { class: 'lesson-head' }, ...(frei ? [] : [el('span', { class: 'tag' }, 'Aufgabe')]), el('b', {}, frei ? 'Frei fahren' : harbor.tasks[st.task].title),
       ...(!frei && vor ? [knopf('▶ Vorführen', () => startLesson(vor, true), 'ghost', 'Das Boot fährt die Aufgabe einmal selbst vor, mit Erklärung zum Nachmachen (im Übungshafen)')] : []),
-      knopf(aufgabeMini ? '▾' : '▴', () => { aufgabeMini = !aufgabeMini; localStorage.setItem('hafen.aufgabe.klein', aufgabeMini ? '1' : '0'); renderAufgabe(); }, 'ghost fold', aufgabeMini ? 'Text zeigen' : 'Text einklappen – mehr Sicht'),
+      knopf(aufgabeMini ? '▾' : '▴', () => { clearTimeout(freiUhr); aufgabeMini = !aufgabeMini; localStorage.setItem('hafen.aufgabe.klein', aufgabeMini ? '1' : '0'); renderAufgabe(); }, 'ghost fold', aufgabeMini ? 'Text zeigen' : 'Text einklappen – mehr Sicht'),
       ...(frei ? [knopf('✕', () => { freiZu = true; renderAufgabe(); }, 'ghost fold', 'Schließen')] : [])),
     el('p', { class: 'intro' }, harbor.tasks[st.task].text),
     ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`), el('div', { class: 'btnrow' }, knopf('↺ Nochmal', restart, 'primary'), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
@@ -975,6 +992,7 @@ function schliesseLeiste(w?: Wahl) {
   (document.activeElement as HTMLElement | null)?.blur();
   if (w) uebernimm(w, false);
   setPaused(false);
+  freiAusblenden();
   focusView(true);
   fliege(neuBtn.getBoundingClientRect(), false, () => { neuBtn.classList.remove('da'); void neuBtn.offsetWidth; neuBtn.classList.add('da'); });
 }
@@ -1897,24 +1915,30 @@ function renderHud() {
 }
 
 function drawWindGauge(env: Environment) {
-  const size = 104, dpr = Math.min(2, devicePixelRatio || 1);
+  const klein = gaugeKlein(), size = klein ? 66 : 104, dpr = Math.min(2, devicePixelRatio || 1);
   if (gaugeCanvas.width !== size * dpr) { gaugeCanvas.width = gaugeCanvas.height = size * dpr; gaugeCanvas.style.width = gaugeCanvas.style.height = size + 'px'; }
   const c = gaugeCanvas.getContext('2d')!;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, size, size);
-  const R = size / 2 - 10;
+  // klein: dieselbe Zeichnung, nur ohne Beschriftung der Seiten und mit kräftigerem Ring
+  const k = klein ? 0.72 : 1, R = (size / 2 - (klein ? 5 : 10)) / k;
   c.translate(size / 2, size / 2);
+  c.scale(k, k);
   // Bezugsrichtungen bootsfest: rel = 0 voraus, > 0 nach Backbord (links)
   const at = (rel: number, r: number): [number, number] => [-Math.sin(rel) * r, -Math.cos(rel) * r];
   c.strokeStyle = 'rgba(140,190,240,0.35)'; c.lineWidth = 1;
   c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
   for (let k = 0; k < 12; k++) { const [x0, y0] = at((k * Math.PI) / 6, R - 3), [x1, y1] = at((k * Math.PI) / 6, R); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
   // Bb rot / Stb grün an der Seite
+  if (klein) {
+    c.lineWidth = 3;
+    c.strokeStyle = '#ff6b6b'; c.beginPath(); c.arc(0, 0, R, Math.PI - 0.45, Math.PI + 0.45); c.stroke();
+    c.strokeStyle = '#3dff8b'; c.beginPath(); c.arc(0, 0, R, -0.45, 0.45); c.stroke();
+  }
   c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ff6b6b'; c.fillText('Bb', -R + 10, 0);
-  c.fillStyle = '#3dff8b'; c.fillText('Stb', R - 11, 0);
-  const [nx, ny] = at(Math.PI / 2 - sim.psi, R + 1);
-  c.fillStyle = '#8fa8c0'; c.font = 'bold 10px sans-serif'; c.fillText('N', nx, ny);
+  if (!klein) { c.fillStyle = '#ff6b6b'; c.fillText('Bb', -R + 10, 0); c.fillStyle = '#3dff8b'; c.fillText('Stb', R - 11, 0); }
+  const [nx, ny] = at(Math.PI / 2 - sim.psi, klein ? R - 5 : R + 1);
+  c.fillStyle = '#8fa8c0'; c.font = `bold ${klein ? 12 : 10}px sans-serif`; c.fillText('N', nx, ny);
   // Boot, Bug oben
   c.fillStyle = '#e6f0fa';
   c.beginPath(); c.moveTo(0, -17); c.quadraticCurveTo(8, -3, 6, 14); c.lineTo(-6, 14); c.quadraticCurveTo(-8, -3, 0, -17); c.fill();
@@ -1939,7 +1963,7 @@ function drawWindGauge(env: Environment) {
   const fromDeg = ((90 - deg(env.windFrom)) % 360 + 360) % 360;
   gaugeText.replaceChildren(
     el('b', {}, kn < 0.5 ? 'kein Wind' : `${fmt(kn)} kn`),
-    el('span', {}, kn < 0.5 ? '' : `${side}${sector} · aus ${compassName(Math.round(fromDeg))}`),
+    el('span', { class: 'wg-seite' }, kn < 0.5 ? '' : `${side}${sector} · aus ${compassName(Math.round(fromDeg))}`),
     ...(shelter < 0.9 ? [el('span', { class: 'wg-lee' }, `abgedeckt: ${Math.round(shelter * 100)} %`)] : []),
   );
 }
