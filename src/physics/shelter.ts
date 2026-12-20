@@ -1,13 +1,29 @@
 // Windabdeckung im Hafen: Hinter einem Hindernis der Höhe H ist der Wind geschwächt –
-// direkt dahinter auf etwa 40 %, nach ≈ 12·H wieder voll (Faustregel für Windschutz durch
-// Gebäude und Mauern). Abgedeckt wird nur, was niedriger als das Hindernis ist: Eine Kaimauer
+// direkt dahinter auf etwa 40 %, hinter einer langen Mauer nach ≈ 12·H wieder voll (Faustregel für
+// Windschutz durch Gebäude und Mauern). Ein schmales Hindernis umströmt der Wind auch seitlich, der
+// Schatten ist kürzer: Breite B quer zum Wind, Verkürzung 0,24·B/H / (1 + 0,24·B/H) wie bei der Länge des
+// Rückströmgebiets hinter Gebäuden (nach Fackrell 1984; Zahlenwert nicht am
+// Original geprüft), hier auf den ganzen Windschatten übertragen (Modell).
+// Abgedeckt wird nur, was niedriger als das Hindernis ist: Eine Kaimauer
 // schützt den Rumpf, kaum das Rigg; eine Halle schützt beides.
 
 /** Rechteck (achsparallel) mit Höhe; optional ein beliebiger Umriss (z. B. schräge Mole), dann zählt der Umriss */
 export interface Shelter { x0: number; y0: number; x1: number; y1: number; h: number; pts?: [number, number][] }
 
-const LEE_RANGE = 12;   // Abdeckung reicht 12·H weit
+const LEE_RANGE = 12;   // hinter einer langen Mauer reicht die Abdeckung 12·H weit
+const LEE_WIDTH = 0.24; // Einfluss der Breite (Fackrell)
 const LEE_MIN = 0.4;    // direkt hinter dem Hindernis 40 % Windgeschwindigkeit
+
+/** So weit (m) reicht der Windschatten: je schmaler das Hindernis quer zum Wind, desto kürzer */
+export function leeRange(s: Shelter, ux: number, uy: number): number {
+  let lo = Infinity, hi = -Infinity;
+  for (const [x, y] of s.pts ?? [[s.x0, s.y0], [s.x1, s.y0], [s.x1, s.y1], [s.x0, s.y1]]) {
+    const q = y * ux - x * uy;
+    lo = Math.min(lo, q); hi = Math.max(hi, q);
+  }
+  const w = (LEE_WIDTH * (hi - lo)) / s.h;
+  return (LEE_RANGE * s.h * w) / (1 + w);
+}
 
 /** Abstand (≥ 0) vom Punkt gegen den Wind bis zum Rechteck, oder Infinity */
 function rayToRect(px: number, py: number, ux: number, uy: number, r: Shelter): number {
@@ -46,9 +62,10 @@ export function shelterFactor(shelters: Shelter[], x: number, y: number, windFro
   const ux = Math.cos(windFrom), uy = Math.sin(windFrom);
   let f = 1;
   for (const s of shelters) {
-    const range = LEE_RANGE * s.h;
     // schnelle Vorprüfung am umschließenden Rechteck
     let t = rayToRect(x, y, ux, uy, s);
+    if (t > LEE_RANGE * s.h) continue;
+    const range = leeRange(s, ux, uy);
     if (t > range) continue;
     if (s.pts) { t = rayToPoly(x, y, ux, uy, s.pts); if (t > range) continue; }
     const local = LEE_MIN + (1 - LEE_MIN) * (t / range);

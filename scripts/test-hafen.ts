@@ -8,6 +8,7 @@ import { HARBOR_LESSONS } from '../src/hafen/lessons';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { PLANS } from '../src/hafen/plans';
+import { shelterFactor } from '../src/physics/shelter';
 import { runLesson } from './hafen-lektionen';
 import { FAELLE, versuch } from './seegang-versuch';
 
@@ -145,6 +146,13 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const werte = HARBOR_BOATS.map((b) => ({ id: b.id, r: runLesson('schwell', b.id, 320) }));
   const bad = werte.filter(({ r }) => !r.done || r.spitzen[0] < 3000 || r.spitzen[5] > 0.8 * r.spitzen[0]);
   report('Schwell: kurze gegen lange Leinen', !bad.length, (bad.length ? bad : werte).map(({ id, r }) => `${id} ${(r.spitzen[0] / 1000).toFixed(1)} → ${((r.spitzen[5] ?? 0) / 1000).toFixed(1)} kN`).join(', '));
+}
+
+// Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich
+{
+  const f = (breite: number, d: number) => shelterFactor([{ x0: -breite / 2, y0: 0, x1: breite / 2, y1: 6, h: 7 }], 0, -d, Math.PI / 2, 6);
+  const schmal = f(24, 30), lang = f(600, 30);
+  report('Windschatten', schmal > lang + 0.2 && f(24, 45) === 1 && Math.abs(f(24, 0.1) - f(600, 0.1)) < 0.01, `30 m hinter 7 m hohem Gebäude: 24 m breit ${(100 * schmal).toFixed(0)} %, lange Mauer ${(100 * lang).toFixed(0)} % des Winds`);
 }
 
 // Windlage zum Kai (Startleiste): In jedem Hafen passt die gewählte Lage, und „Zufall“ bringt alle drei vor –
