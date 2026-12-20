@@ -2,7 +2,7 @@
 // Vergleicht Leinenlasten und Bootsbewegung je nach Länge und Lose der Leinen. Aufruf: npx tsx scripts/seegang-versuch.ts
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, initialState, KN, LINE_BREAK, step, type LineAttach, type Obstacle } from '../src/physics/maneuver';
-import { keilWelle, schiffsWellen, ueberlagert } from '../src/physics/seegang';
+import { gespiegelt, keilWelle, schiffsWellen, ueberlagert } from '../src/physics/seegang';
 
 /** Poller je Leine: so weit voraus/achteraus (m) von der Klampe, 1 m hinter der Kaikante */
 export interface Fall { name: string; leinen: { klampe: 'bug' | 'heck'; voraus: number }[]; lose: number }
@@ -31,7 +31,7 @@ export function versuch(bootId: string, f: Fall, o: { kn: number; hoehe: number;
   });
   const v = o.kn * KN, schiff = { x: -150, y: -o.abstand, kurs: 0, fahrt: v, hoehe: o.hoehe };
   // Kaimauer wirft die Wellen zurück: gespiegeltes Schiff auf der anderen Seite
-  const spiegel = { ...schiff, y: 2 * kaiY - schiff.y };
+  const spiegel = gespiegelt(schiff, kaiY);
   let last = 0, stoss = 0, minX = 0, maxX = 0, minY = 0, gier = 0, ende = 0;
   const lasten = f.leinen.map(() => 0);
   for (let t = 0; t < 110; t += dt) {

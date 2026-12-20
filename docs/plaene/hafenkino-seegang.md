@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
-- Status: in Arbeit; Stufe 0 (Versuch) erledigt, das Modell trägt
+- Status: in Arbeit; Stufen 0 und 1 erledigt (ADR 0027), als Nächstes die Lektion „Schwell im Hafen“
 - Bezug: ADR 0003 (eigene Physikmodelle), ADR 0019 (Leinen), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -51,7 +51,7 @@ Ohne Seegang muss das Fahrmodell **genau** dieselben Werte liefern wie heute. Al
 | Stufe | Inhalt | Fertig, wenn |
 |---|---|---|
 | 0 ✓ | **Machbarkeit:** `seegang.ts`, Anbindung an `maneuver.ts`, Versuch in Node: Boot längsseits, Schiffswelle, kurze und lange Leinen | die kurze Leine deutlich höhere Spitzen hat als die lange und nichts aufschwingt; sonst Modell überdenken, bevor Oberfläche entsteht |
-| 1 | ADR „Wellen im Fahrmodell“; Bild und Modell nutzen dasselbe Wellenfeld, Boot hebt und neigt sich | die sichtbare Welle das Boot im passenden Moment trifft |
+| 1 ✓ | ADR „Wellen im Fahrmodell“; Bild und Modell nutzen dasselbe Wellenfeld, Boot hebt und neigt sich | die sichtbare Welle das Boot im passenden Moment trifft |
 | 2 | Lektion **„Schwell im Hafen“** mit Vorführung | siehe unten |
 | 3 | Seegang vor dem Übungshafen, Ruhe hinter der Mole | das Boot vor der Mole giert und dahinter ruhig läuft |
 | 4 | Lektion **„Einfahrt bei Seegang“** mit Vorführung | siehe unten |

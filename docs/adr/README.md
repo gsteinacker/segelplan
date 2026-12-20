@@ -34,3 +34,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0024](0024-boote-und-molen-aus-gerechneten-materialien.md) | Hafenkino: Boote und Molen aus gerechneten Materialien | angenommen |
 | [0025](0025-darstellungsstufen-im-hafenkino.md) | Hafenkino: Darstellungsstufen Einfach, Normal, Hoch | angenommen |
 | [0026](0026-feedback-ueber-formulardienst.md) | Feedback über den Formulardienst Form.taxi | angenommen |
+| [0027](0027-wellen-im-fahrmodell.md) | Hafenkino: Wellen im Fahrmodell | angenommen |

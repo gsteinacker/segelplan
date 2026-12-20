@@ -1,3 +1,4 @@
+import { rumpfWelle, type WellenAn } from '../physics/seegang';
 import * as THREE from 'three';
 import type { BoatPreset, SailRole } from '../model/types';
 import { buildRig, DEFAULT_TRIMS } from '../model/rig';
@@ -65,15 +66,15 @@ function imUmriss(p: [number, number][], x: number, y: number) {
 export class HarborView {
   group = new THREE.Group();
   private zone: THREE.Group | null = null;
-  /** was schwimmt: Nachbarboote, Mooringbojen, Tonnen – mit größtem Ausschlag (rad), Periode (s) und Hub (m) */
-  private schwimmt: { g: THREE.Object3D; psi: number; neigung: number; periode: number; hub: number; phase: number }[] = [];
-  private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number) {
-    this.schwimmt.push({ g, psi, neigung, periode, hub, phase: this.schwimmt.length * 2.4 });
+  /** was schwimmt: Nachbarboote, Mooringbojen, Tonnen – mit größtem Ausschlag (rad), Periode (s), Hub (m), Länge und Breite (m) */
+  private schwimmt: { g: THREE.Object3D; psi: number; mass: [number, number]; neigung: number; periode: number; hub: number; phase: number }[] = [];
+  private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number, mass: [number, number] = [0.6, 0.6]) {
+    this.schwimmt.push({ g, psi, mass, neigung, periode, hub, phase: this.schwimmt.length * 2.4 });
   }
 
-  /** Schwell fürs Auge (das Fahrmodell kennt keine Wellen): Boote wiegen, Tonnen tanzen, Schaum an den Molen.
+  /** Was schwimmt, bewegt sich: Wiegen fürs Auge, dazu die Wellen eines vorbeifahrenden Schiffs; Schaum an den Molen.
    *  wind: Stärke in kn und Richtung, aus der er kommt (mathematisch, rad); ruhig: Bewegung reduzieren */
-  bewege(t: number, wind: { kn: number; from: number }, ruhig: boolean) {
+  bewege(t: number, wind: { kn: number; from: number }, ruhig: boolean, wellen?: WellenAn) {
     const k = Math.min(1, 0.25 + wind.kn / 20), w = Math.min(1, wind.kn / 20);
     SEE.uWind.value.set(Math.cos(wind.from) * w, -Math.sin(wind.from) * w);
     if (ruhig) return;
@@ -83,6 +84,9 @@ export class HarborView {
       s.g.rotation.order = 'YXZ';
       s.g.rotation.set(s.neigung * k * (0.7 * Math.sin(p) + 0.3 * Math.sin(p * 1.63 + 1)), s.psi, s.neigung * k * 0.35 * Math.sin(p * 0.81 + 2));
       s.g.position.y = s.hub * k * Math.sin(p * 0.9 + 1);
+      if (!wellen) continue;
+      const w = rumpfWelle(wellen, { x: s.g.position.x, y: -s.g.position.z, psi: s.psi }, s.mass[0], s.mass[1], 0);
+      s.g.rotation.x += w.quer; s.g.rotation.z += w.laengs; s.g.position.y += w.h;
     }
   }
   /** größte Neigung eines Nachbarboots in Grad (für Tests) */
@@ -203,7 +207,7 @@ export class HarborView {
       const g = buildMooredBoat(n.boat, { nachbar: true, name: bootsName(i + 1), vergraut: i % 3 === 1 });
       placeBoat(g, n.x, n.y, n.psi);
       // Rollperiode wächst mit der Breite (Faustregel rund 1 s je Meter)
-      this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02);
+      this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam]);
       this.group.add(g);
     });
   }

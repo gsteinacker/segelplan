@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HIMMEL_GLSL } from './sky';
+import { KEIL_FEST } from '../physics/seegang';
 
 export interface Water {
   mesh: THREE.Mesh;
@@ -14,12 +15,20 @@ export interface Water {
     uDrift: { value: THREE.Vector2 };
     tSpiegel: { value: THREE.Texture | null };
     uSpiegelMat: { value: THREE.Matrix4 };
+    /** Schiffswellen: Lage und Kurs, Wellenzahl/Breite/Höhe, Anfang/Ende der Fahrt und Kaimauer; z = −y (siehe setSchwell) */
+    uSchiffLage: { value: THREE.Vector4[] };
+    uSchiffMass: { value: THREE.Vector3[] };
+    uSchiffStrecke: { value: THREE.Vector3[] };
   };
   /** Gerstner-Wellen und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
   setFotoreal: (an: boolean) => void;
   /** Spiegelbild von Booten und Kai statt nur des Himmels (Stufe „hoch“) */
   setSpiegel: (tex: THREE.Texture | null, mat: THREE.Matrix4) => void;
+  /** Wellen vorbeifahrender Schiffe (höchstens zwei: Schiff und sein Spiegelbild an der Kaimauer); leer = aus */
+  setSchwell: (s: SchwellWerte[]) => void;
 }
+/** Welle eines Schiffs, Maße wie schwellWerte() in src/physics/seegang.ts */
+export interface SchwellWerte { lage: number[]; mass: number[]; strecke: number[] }
 
 // Gerstner-Wellen (Trochoiden): acht Wellen, um die Windrichtung gestreut, Tiefwasser-Dispersion ω² = g·k.
 // Modell: Längen und Höhen sind Faustregeln für kurzen Windseegang im Hafen, kein Spektrum aus Messdaten;
@@ -53,6 +62,32 @@ const GERSTNER_GLSL = /* glsl */ `
   }
 `;
 
+// Schiffswellen: dieselbe Formel wie schiffsWellen() in src/physics/seegang.ts – bei Änderungen beide anpassen.
+// Die Festwerte kommen von dort. Ergebnis: Höhe und Steigung in Weltkoordinaten x und y (y = −z).
+const F = (n: number) => n.toFixed(6);
+const SCHWELL_GLSL = /* glsl */ `
+  uniform vec4 uSchiffLage[2]; uniform vec3 uSchiffMass[2]; uniform vec3 uSchiffStrecke[2];
+  vec3 schwell(vec2 p) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 2; i++) {
+      vec4 l = uSchiffLage[i]; vec3 m = uSchiffMass[i];
+      if (m.z <= 0.0 || p.y > uSchiffStrecke[i].z) continue;
+      vec2 r = p - l.xy;
+      float laengs = dot(r, l.zw), quer = dot(r, vec2(-l.w, l.z));
+      float d = abs(quer), seite = quer < 0.0 ? -1.0 : 1.0;
+      float e = (-laengs - d * ${F(KEIL_FEST.jeAbstand)}) / m.y;
+      if (abs(e) > 4.0) continue;
+      float her = laengs - d * ${F(KEIL_FEST.herkunft)};
+      float aktiv = smoothstep(0.0, ${F(KEIL_FEST.rand)}, her - uSchiffStrecke[i].x) * smoothstep(0.0, ${F(KEIL_FEST.rand)}, uSchiffStrecke[i].y - her);
+      float a = aktiv * m.z * pow(20.0 / max(5.0, d), 0.333333) * exp(-0.5 * e * e);
+      vec2 dir = ${F(KEIL_FEST.laengs)} * l.zw + seite * ${F(KEIL_FEST.quer)} * vec2(-l.w, l.z);
+      float ph = m.x * dot(dir, r);
+      sum += vec3(a * cos(ph), -a * m.x * sin(ph) * dir);
+    }
+    return sum;
+  }
+`;
+
 export function makeWater(): Water {
   const geo = new THREE.PlaneGeometry(600, 600, 240, 240);
   geo.rotateX(-Math.PI / 2);
@@ -66,6 +101,9 @@ export function makeWater(): Water {
     uDrift: { value: new THREE.Vector2() },
     tSpiegel: { value: null },
     uSpiegelMat: { value: new THREE.Matrix4() },
+    uSchiffLage: { value: [new THREE.Vector4(), new THREE.Vector4()] },
+    uSchiffMass: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    uSchiffStrecke: { value: [new THREE.Vector3(), new THREE.Vector3()] },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -76,6 +114,9 @@ export function makeWater(): Water {
       varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying float vJac;
       #ifdef FOTOREAL
         ${GERSTNER_GLSL}
+      #endif
+      #ifdef SCHWELL
+        ${SCHWELL_GLSL}
       #endif
       float h(vec2 p) {
         float t = uTime;
@@ -106,6 +147,9 @@ export function makeWater(): Water {
           vNormal = normalize(vec3(-hx * fade, 2.0 * e, -hz * fade));
         #endif
         vec4 w = modelMatrix * vec4(p, 1.0);
+        #ifdef SCHWELL
+          w.y += schwell(vec2(w.x, -w.z)).x;
+        #endif
         vWorld = w.xyz;
         vDist = length(position.xz);
         gl_Position = projectionMatrix * viewMatrix * w;
@@ -114,6 +158,9 @@ export function makeWater(): Water {
     fragmentShader: /* glsl */ `
       uniform vec3 uSun; uniform float uOpacity; uniform float uTime; uniform vec2 uFlow; uniform vec2 uWind; uniform vec2 uDrift;
       varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying float vJac;
+      #ifdef SCHWELL
+        ${SCHWELL_GLSL}
+      #endif
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p); vec2 f = fract(p);
@@ -141,9 +188,15 @@ export function makeWater(): Water {
       void main() {
         vec3 V = normalize(cameraPosition - vWorld);
         vec2 q = vWorld.xz + uFlow;
+        vec3 nw = vNormal;
+        #ifdef SCHWELL
+          // je Bildpunkt, weil das Wassernetz (2,5 m) für die kurzen Wellen zu grob ist
+          vec3 sw = schwell(vec2(vWorld.x, -vWorld.z));
+          nw = normalize(nw + vec3(-sw.y, 0.0, sw.z));
+        #endif
       #ifdef FOTOREAL
         vec2 k = kraeusel(q) * (1.0 - smoothstep(30.0, 140.0, length(cameraPosition - vWorld)));
-        vec3 n = normalize(vNormal + vec3(-k.x, 0.0, -k.y));
+        vec3 n = normalize(nw + vec3(-k.x, 0.0, -k.y));
         float ndv = max(dot(n, V), 0.0);
         // Schlick mit F0 = 0,02 (Wasser)
         float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
@@ -170,7 +223,7 @@ export function makeWater(): Water {
         float foam = smoothstep(0.8, 0.96, noise(q * 0.6 + vec2(uTime * 0.2, 0.0))) * 0.06 + kamm * 0.5;
         col = mix(col, vec3(0.9, 0.94, 0.96), clamp(foam, 0.0, 0.8));
       #else
-        vec3 n = normalize(vNormal + vec3(noise(q * 1.7 + uTime * 0.4) - 0.5, 0.0, noise(q * 1.9 - uTime * 0.3) - 0.5) * 0.18);
+        vec3 n = normalize(nw + vec3(noise(q * 1.7 + uTime * 0.4) - 0.5, 0.0, noise(q * 1.9 - uTime * 0.3) - 0.5) * 0.18);
         float fres = pow(1.0 - max(dot(n, V), 0.0), 4.0);
         vec3 deep = vec3(0.01, 0.09, 0.16);
         vec3 shallow = vec3(0.04, 0.32, 0.42);
@@ -184,6 +237,10 @@ export function makeWater(): Water {
         float foam = smoothstep(0.78, 0.95, noise(q * 0.6 + vec2(uTime * 0.2, 0.0))) * 0.12;
         col += foam;
       #endif
+        #ifdef SCHWELL
+          // Flanke zur Sonne heller, abgewandte dunkler: Von oben sind die flachen Wellen sonst kaum zu sehen (nur Darstellung)
+          col *= 1.0 + clamp(dot(vec2(-sw.y, sw.z), normalize(uSun.xz)) * 3.0, -0.4, 0.5);
+        #endif
         // Gitter für Maßstab (Meter) dezent
         vec2 g = abs(fract(vWorld.xz / 5.0) - 0.5);
         float grid = (1.0 - smoothstep(0.0, 0.02, min(g.x, g.y))) * 0.06 * (1.0 - smoothstep(10.0, 40.0, vDist));
@@ -209,5 +266,16 @@ export function makeWater(): Water {
     if (tex) mat.defines.SPIEGEL = ''; else delete mat.defines.SPIEGEL;
     mat.needsUpdate = true;
   };
-  return { mesh, uniforms, setFotoreal, setSpiegel };
+  const setSchwell = (s: SchwellWerte[]) => {
+    for (let i = 0; i < 2; i++) {
+      if (!s[i]) { uniforms.uSchiffMass.value[i].set(0, 0, 0); continue; }
+      uniforms.uSchiffLage.value[i].fromArray(s[i].lage);
+      uniforms.uSchiffMass.value[i].fromArray(s[i].mass);
+      uniforms.uSchiffStrecke.value[i].fromArray(s[i].strecke);
+    }
+    if (('SCHWELL' in mat.defines) === s.length > 0) return;
+    if (s.length) mat.defines.SCHWELL = ''; else delete mat.defines.SCHWELL;
+    mat.needsUpdate = true;
+  };
+  return { mesh, uniforms, setFotoreal, setSpiegel, setSchwell };
 }

@@ -1,6 +1,7 @@
 import type { BoatPreset } from '../model/types';
 import type { Obstacle } from '../physics/maneuver';
 import { KN } from '../physics/maneuver';
+import { gespiegelt, type SchiffsWelle } from '../physics/seegang';
 
 // Gegenverkehr: ein anderes Boot fährt eine feste Linie und weicht dabei nach Steuerbord aus (wie es die
 // Regel im engen Fahrwasser verlangt). Kein eigenes Physikmodell – es fährt einfach ab (Kinematik).
@@ -17,12 +18,17 @@ export interface TrafficSetup {
   over: number;
   /** nach so vielen Metern bleibt es stehen (Ende der Gasse) */
   run: number;
+  /** Wellen, die es zieht: Höhe (m, Tal bis Kamm, in 20 m Abstand) und y der Kaimauer, die sie zurückwirft.
+   *  Nur bei gerader Fahrt (dodge = 0) */
+  welle?: { hoehe: number; kaiY?: number };
 }
 
 export class Traffic {
   x: number; y: number; psi: number;
   /** zurückgelegter Weg (m) */
   s = 0;
+  /** Weg, den der Wellenkeil gelaufen ist: läuft weiter, wenn das Boot schon steht */
+  private keil = 0;
   obstacle: Obstacle;
   constructor(public boat: BoatPreset, private cfg: TrafficSetup) {
     [this.x, this.y] = cfg.from;
@@ -32,6 +38,7 @@ export class Traffic {
 
   update(dt: number) {
     const c = this.cfg;
+    this.keil += c.kn * KN * dt;
     if (this.s >= c.run) return;
     this.s = Math.min(c.run, this.s + c.kn * KN * dt);
     // Ausweichen: sanfte S-Kurve nach Steuerbord, danach parallel weiter
@@ -43,6 +50,14 @@ export class Traffic {
     this.y = c.from[1] + uy * this.s - ux * lat;
     this.psi = c.psi - Math.atan(dLat);
     this.obstacle = this.poly();
+  }
+
+  /** Wellen im Augenblick (Schiff, dazu ggf. sein Spiegelbild an der Mauer); leer, wenn es keine zieht */
+  wellen(): SchiffsWelle[] {
+    const { welle: w, from, psi, kn, run } = this.cfg;
+    if (!w) return [];
+    const s = { x: from[0] + Math.cos(psi) * this.keil, y: from[1] + Math.sin(psi) * this.keil, kurs: psi, fahrt: kn * KN, hoehe: w.hoehe, von: -this.keil, bis: run - this.keil, mauerY: w.kaiY };
+    return w.kaiY === undefined ? [s] : [s, gespiegelt(s, w.kaiY)];
   }
 
   get moving() { return this.s < this.cfg.run; }

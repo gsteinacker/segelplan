@@ -1,0 +1,35 @@
+# 0027 – Wellen im Fahrmodell des Hafenkinos
+
+- Status: angenommen
+- Datum: 2026-12-20
+
+## Kontext
+
+Das Fahrmodell (ADR 0003) kannte nur glattes Wasser, Wellen gab es allein im Bild. Für die Lektionen „Schwell im Hafen“ und
+„Einfahrt bei Seegang“ ([Plan](../plaene/hafenkino-seegang.md)) müssen Wellen Boot und Leinen bewegen. Ein Versuch
+(`scripts/seegang-versuch.ts`) zeigte, dass ein einfaches Modell den Unterschied zwischen kurzen und langen Leinen am Kai
+wiedergibt, aber nur, wenn sich das Boot auch hebt.
+
+## Entscheidung
+
+- `src/physics/seegang.ts` beschreibt Wellen als lineare Wellen in tiefem Wasser. Schiffe ziehen einen Kelvin-Keil; gerechnet
+  werden nur seine Randwellen. Eine Kaimauer wirft sie als gespiegeltes Schiff zurück.
+- Das Fahrmodell bleibt eben. Wellen wirken als Strömung und Beschleunigung des Wassers, gemittelt über den Rumpf. Heben und
+  Neigen folgen der Wasserfläche ohne eigenes Nachschwingen und wirken nur über die Leinen zurück.
+- Wellen sind eine Option (`Environment.wellen`). Ohne sie rechnet das Modell wie vorher.
+- **Bild und Modell benutzen dieselben Wellen:** Der Shader (`src/view/water.ts`) rechnet dieselbe Formel mit denselben
+  Festwerten. Der kleine Windseegang im Hafen bleibt reine Darstellung.
+- Mit „Bewegung reduzieren“ bleibt das Bild ruhig, das Modell rechnet die Wellen trotzdem.
+
+## Alternativen
+
+- **Wellen nur im Bild:** lehrt nichts, die Leinen blieben unberührt.
+- **Sechs Freiheitsgrade mit Nachschwingen:** bräuchte Werte je Boot, die wir nicht haben, und müsste alle Manöver neu abstimmen.
+- **Gerstner-Wellen des Windseegangs auch im Modell:** sie sind für das Bild gewählt und im Hafen zu klein, um zu wirken.
+
+## Konsequenzen
+
+- Alles ist Faustregel und in der App als „Modell“ zu kennzeichnen. Mit Messungen ist nichts verglichen.
+- Die Formel steht zweimal da (TypeScript und GLSL). Änderungen gehören in beide.
+- Schwimmstege heben sich nicht mit; Lektionen mit Schwell gehören darum an den Kai.
+- Wellen laufen in tiefem Wasser geradeaus. Beugung an Molen und flaches Wasser sind nicht enthalten.

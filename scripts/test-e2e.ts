@@ -1196,6 +1196,48 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
 
   /** Hafenkino, Steuerstand: Gashebel senkrecht, Rad und Pinne ziehen, Segel wählen, Schot mit Knopf und im Bild */
+  async hafenSchwell() {
+    // Ein Boot fährt vorbei, seine Wellen kommen am Kai an: Boot, Nachbarn und Leinen rucken; mit „Bewegung reduzieren“
+    // bleibt das Bild ruhig, die Leinen spüren die Wellen trotzdem. Je Darstellungsstufe, damit der Shader überall läuft.
+    for (const [stufe, ruhig] of [['einfach', false], ['normal', true], ['hoch', false]] as const) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 900, height: 600 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (m.type() === 'error' && /shader|program/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: ruhig ? 'reduce' : 'no-preference' }]);
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+      const r = await page.evaluate(async () => {
+        (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
+        const H = (window as any).__hafen;
+        H.st.windKn = 0; H.setTask('ablegen'); H.setPaused(false);
+        const miss = async (sekunden: number) => { // in Simulationszeit, unabhängig von der Bildrate
+          let y = 0, n = 0, zug = 0; const t0 = H.zeit, ende = performance.now() + 25000;
+          while (H.zeit - t0 < sekunden && performance.now() < ende) {
+            await new Promise(requestAnimationFrame);
+            y = Math.max(y, Math.abs(H.boot.position.y)); n = Math.max(n, H.nachbarNeigung);
+            for (const l of Object.values(H.mooring.lines) as any[]) if (l.att) zug = Math.max(zug, l.att.tension);
+          }
+          return { y, n, zug };
+        };
+        H.test.warp = 6;
+        await miss(8);
+        const vorher = await miss(5);
+        H.schwell({ boat: 'cruiser2005', from: [-58, -8], psi: 0, kn: 10, dodge: 0, over: 1, run: 108, welle: { hoehe: 0.5, kaiY: 30 } });
+        // gut 37 s, bis die Wellen da sind: Vorbeifahrt und Laufzeit des Keils
+        const nachher = await miss(55);
+        H.restart();
+        return { vorher, nachher, weg: H.wellen === undefined };
+      });
+      const txt = JSON.stringify(r, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v));
+      ok(r.nachher.zug > r.vorher.zug + 500, `${stufe}: Leinen rucken (${txt})`);
+      ok(ruhig ? r.nachher.y < 0.005 && r.nachher.n < 0.1 : r.nachher.y > 0.07 && r.nachher.n > 1.5, `${stufe}: Boot und Nachbarn ${ruhig ? 'bleiben im Bild ruhig' : 'bewegen sich mit'}`);
+      ok(r.weg, `${stufe}: nach dem Neustart keine Wellen`);
+      ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
   async hafenSteuerstand() {
     for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
       const page = await browser.newPage();
