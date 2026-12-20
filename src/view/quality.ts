@@ -16,8 +16,7 @@ export function startQualitaet(maxTextur: number): Qualitaet {
 export const merkeQualitaet = (q: Qualitaet) => localStorage.setItem(SCHLUESSEL, q);
 
 /**
- * Bildrate als gleitender Mittelwert. Liegt sie 4 s am Stück unter dem Richtwert (60 fps Desktop, 30 fps Touch,
- * mit Spielraum), meldet `zuLangsam` einmal; danach wartet sie auf `neu()`. Die ersten 3 s zählen nicht.
+ * Bildrate als gleitender Mittelwert. Liegt sie 4 s am Stück unter 24 fps, meldet `zuLangsam` einmal; danach wartet sie auf `neu()`. Die ersten 3 s zählen nicht.
  */
 export class Bildrate {
   private mittel = 60;
@@ -25,7 +24,9 @@ export class Bildrate {
   private aus = false;
   /** Anlaufzeit ohne Messung: Shader übersetzen und Texturen rechnen ruckelt kurz */
   private anlauf = 3;
-  readonly richtwert = matchMedia('(pointer: coarse)').matches ? 24 : 45;
+  /** 30 fps reichen für Hafenmanöver. Höher darf die Grenze nicht liegen: Im Stromsparmodus gibt Safari auch einer leeren
+   *  Seite nur 30 fps, eine einfachere Stufe ändert daran nichts. */
+  readonly richtwert = 24;
   constructor(private zuLangsam: () => void) {}
   /** dt in Sekunden; im Hintergrund (Tab verdeckt, dt groß) nicht zählen */
   tick(dt: number) {

@@ -182,6 +182,7 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     camTween = { from: camera.position.clone(), to: pos, tFrom: controls.target.clone(), tTo: tgt, t: 0 };
   };
 
+  let bildNr = 0;
   const clock = new THREE.Timer();
   const loop = () => {
     clock.update();
@@ -207,7 +208,12 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     // Wasser von unten: Kamera unter Wasser → durchsichtiger
     const under = camera.position.y < 0;
     (water.mesh.material as THREE.ShaderMaterial).side = under ? THREE.BackSide : THREE.FrontSide;
-    spiegel.bild++;
+    // „hoch“ zeichnet die Szene je Bild mehrfach. Schatten und Spiegelbild wechseln sich darum ab, jedes in jedem zweiten Bild;
+    // ohne autoUpdate rechnet auch die Umgebungsverdeckung die Schattenkarte nicht noch einmal (ADR 0025)
+    const hoch = qualitaet === 'hoch', gerade = bildNr++ % 2 === 0;
+    renderer.shadowMap.autoUpdate = !hoch;
+    if (!hoch || gerade) renderer.shadowMap.needsUpdate = true;
+    if (!hoch || !gerade || !spiegel.bild) spiegel.bild++;
     composer.render();
     labels.render(scene, camera);
     requestAnimationFrame(loop);

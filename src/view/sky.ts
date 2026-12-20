@@ -80,7 +80,8 @@ export function makeSky(sunDir: THREE.Vector3): Himmel {
       }`,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), material);
-  mesh.renderOrder = -1;
+  // nach Booten und Land zeichnen: Der Wolken-Shader rechnet dann nur, wo Himmel zu sehen ist
+  mesh.renderOrder = 0.5;
   // Himmel wandert mit der Kamera: sonst fährt man in großen Häfen (Ausschnitt über 1,8 km) aus der Kugel heraus
   mesh.onBeforeRender = (_r, _s, cam) => { mesh.position.copy(cam.position); mesh.updateMatrixWorld(); };
   mesh.frustumCulled = false;

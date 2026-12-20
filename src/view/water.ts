@@ -226,13 +226,17 @@ export function makeWater(): Water {
           uniform sampler2D tSpiegel; uniform mat4 uSpiegelMat;
         #endif
         // Kräuselwellen: Steigung aus Rauschen, zwei Lagen gegenläufig
+        /** Steigung des Rauschens, exakt abgeleitet: eine Auswertung statt vier */
+        vec2 noiseGrad(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          float a = hash(i), b = hash(i + vec2(1, 0)), c = hash(i + vec2(0, 1)), d = hash(i + vec2(1, 1));
+          vec2 u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+          return du * vec2(mix(b - a, d - c, u.y), mix(c - a, d - b, u.x));
+        }
         vec2 kraeusel(vec2 q) {
           vec2 w = normalize(uWind);
           vec2 a = q * 2.3 + w * uTime * 0.9, b = q * 3.7 - vec2(-w.y, w.x) * uTime * 0.6;
-          float e = 0.05;
-          vec2 g1 = vec2(noise(a + vec2(e, 0.0)) - noise(a - vec2(e, 0.0)), noise(a + vec2(0.0, e)) - noise(a - vec2(0.0, e)));
-          vec2 g2 = vec2(noise(b + vec2(e, 0.0)) - noise(b - vec2(e, 0.0)), noise(b + vec2(0.0, e)) - noise(b - vec2(0.0, e)));
-          return (g1 * 2.3 + g2 * 3.7 * 0.6) / (2.0 * e) * 0.035;
+          return (noiseGrad(a) * 2.3 + noiseGrad(b) * 3.7 * 0.6) * 0.035;
         }
       #endif
       void main() {
@@ -249,7 +253,8 @@ export function makeWater(): Water {
           nw = normalize(nw + vec3(-sg.y, 0.0, sg.z));
         #endif
       #ifdef FOTOREAL
-        vec2 k = kraeusel(q) * (1.0 - smoothstep(30.0, 140.0, length(cameraPosition - vWorld)));
+        float nah = 1.0 - smoothstep(30.0, 140.0, length(cameraPosition - vWorld));
+        vec2 k = nah > 0.0 ? kraeusel(q) * nah : vec2(0.0);
         vec3 n = normalize(nw + vec3(-k.x, 0.0, -k.y));
         float ndv = max(dot(n, V), 0.0);
         // Schlick mit F0 = 0,02 (Wasser)
