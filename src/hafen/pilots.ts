@@ -319,8 +319,11 @@ export const PILOTS: Record<string, Pilot> = {
     }
     if (s === 4) {
       for (const id of ['vorspring', 'achterspring'] as const) if (!m.isFast(id) && !m.lines[id].busy && !m.lines[id].queued) m.command(id, 'fest', { side: 1 });
-      // dichtholen, bis nur noch gut 20 cm Lose bleiben
-      for (const l of Object.values(m.lines)) if (l.att && !l.busy && l.att.length - m.pathLength(l.att) > 0.22) m.haul(l.def.id, -1, dt);
+      // dichtholen oder fieren, bis gut 35 cm Lose bleiben
+      for (const l of Object.values(m.lines)) if (l.att && !l.busy) {
+        const zuViel = l.att.length - m.pathLength(l.att) - 0.37;
+        if (Math.abs(zuViel) > 0.04) m.haul(l.def.id, zuViel > 0 ? -1 : 1, dt);
+      }
     }
     return STOP;
   },

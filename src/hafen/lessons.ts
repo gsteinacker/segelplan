@@ -194,6 +194,8 @@ const schwellBoot = (wende: boolean): TrafficSetup => ({
 const SCHWELL_ZURUECK: TrafficSetup = { boat: 'motorkreuzer34', from: [-57, -6], psi: 0, kn: 5, dodge: 0, over: 1, run: 114, wende: 6 };
 const schwellDurch = (a: LessonApi) => !!a.traffic?.wellenVorbei(a.sim.x, a.sim.y);
 const SCHWELL_LEINEN: LineId[] = ['vor-bb', 'achter-bb', 'vorspring', 'achterspring'];
+/** gute Lose (m): darunter ruckt es bei leichten Booten fast wie mit kurzen Leinen, darüber wandert das Boot (Versuch, Modell) */
+const LOSE_GUT = [0.25, 0.5];
 /** Lose einer festen Leine (m); fehlt sie oder ist die Crew noch dabei: unendlich */
 function lose(a: LessonApi, id: LineId): number {
   const l = a.mooring.lines[id], p = a.mooring.partner(l), f = l.att ? l : p?.att ? p : l;
@@ -840,17 +842,17 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       },
       {
         text: (a) => {
-          const offen = SCHWELL_LEINEN.filter((id) => lose(a, id) === Infinity), zuLose = SCHWELL_LEINEN.filter((id) => lose(a, id) >= 0.3 && lose(a, id) < Infinity);
+          const offen = SCHWELL_LEINEN.filter((id) => lose(a, id) === Infinity), zuLose = SCHWELL_LEINEN.filter((id) => lose(a, id) > LOSE_GUT[1] && lose(a, id) < Infinity), zuDicht = SCHWELL_LEINEN.filter((id) => lose(a, id) < LOSE_GUT[0]);
           const n = (ids: LineId[]) => ids.map((id) => a.mooring.lines[id].def.label).join(', ');
-          return `Vorspring und Achterspring ausbringen („fest“). Dann jede Leine dichtholen, bis sie höchstens 30 cm Lose hat.${offen.length ? ` Es fehlt: ${n(offen)}.` : ''}${zuLose.length ? ` Noch zu lose: ${n(zuLose)}.` : ''}`;
+          return `Vorspring und Achterspring ausbringen („fest“). Dann jede Leine dichtholen oder fieren, bis sie 25 bis 50 cm Lose hat: Sie hängt leicht durch, das Boot kann steigen, ohne zu rucken.${offen.length ? ` Es fehlt: ${n(offen)}.` : ''}${zuLose.length ? ` Noch zu lose: ${n(zuLose)}.` : ''}${zuDicht.length ? ` Zu dicht: ${n(zuDicht)}.` : ''}`;
         },
-        check: (a) => SCHWELL_LEINEN.every((id) => lose(a, id) < 0.3), hold: 1,
+        check: (a) => SCHWELL_LEINEN.every((id) => lose(a, id) >= LOSE_GUT[0] && lose(a, id) <= LOSE_GUT[1]), hold: 1,
       },
       { text: (a) => `Das Motorboot kommt noch einmal, so schnell wie beim ersten Mal. Zusehen und vergleichen.${a.spitzen[5] === undefined ? '' : ` Vorher ${kN(a.spitzen[0] ?? 0)}, jetzt bisher ${kN(a.spitzen[5])}.`}`, check: schwellDurch, traffic: schwellBoot(true) },
     ],
     fail: (a) => (Math.abs(a.throttle) > 0.05 ? 'Der Motor bleibt aus: Hier geht es nur um die Leinen. Neu starten mit „Lektion neu“.' : null),
     werte: (a) => `Höchste Leinenlast: kurze Leinen ${kN(a.spitzen[0] ?? 0)}, lange Leinen mit Springs ${kN(a.spitzen[5] ?? 0)} (Modell)`,
-    outro: 'Lange Leinen, Springs und wenig Lose: So fängt das Boot Schwell ab. Dazu gehören genug Fender in der richtigen Höhe und Schutz gegen Schamfilen, wo die Leine über eine Kante läuft. Und im Hafen selbst so langsam fahren, dass keiner an seinen Leinen ruckt.',
+    outro: 'Lange Leinen, Springs und etwas Lose: So fängt das Boot Schwell ab. Dazu gehören genug Fender in der richtigen Höhe und Schutz gegen Schamfilen, wo die Leine über eine Kante läuft. Und im Hafen selbst so langsam fahren, dass keiner an seinen Leinen ruckt.',
   },
   {
     id: 'muring',
