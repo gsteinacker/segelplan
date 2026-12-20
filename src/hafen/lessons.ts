@@ -3,9 +3,10 @@ import type { ManeuverParams, ManeuverState } from '../physics/maneuver';
 import { initialState, KN } from '../physics/maneuver';
 import type { Mooring } from './crew';
 import { linesDone } from './crew';
-import { ENTRANCE_Y, MED_X, QUAY_Y, STEG_X, TURN_PILE, type Harbor, type LineId, type TaskId } from './harbor';
+import { ENTRANCE_Y, MED_X, QUAY_Y, STEG_X, TURN_PILE, UEBUNG_MOLE, type Harbor, type LineId, type TaskId } from './harbor';
 import type { Steering } from '../view/helmView';
 import type { Traffic, TrafficSetup } from './traffic';
+import type { WellenAn } from '../physics/seegang';
 
 // Lektionen für den Hafen: Jede stellt eine Lage her (Position, Wind, Leinen, Crew) und führt
 // in Schritten durch ein Manöver. Jeder Schritt prüft laufend, ob er erreicht ist.
@@ -46,6 +47,17 @@ export interface LessonApi {
   traffic: Traffic | null;
   /** höchste Leinenlast (N) je Schritt bisher */
   spitzen: number[];
+  /** Gieren, Wellen und Fahrt je Schritt bisher */
+  lauf: Laufwerte[];
+}
+
+/** größte Drehrate (°/s), höchste Welle am Boot (m über oder unter Ruhe) und mittlere Fahrt (kn) in einem Schritt */
+export interface Laufwerte { gier: number; hub: number; kn: number; n: number }
+export function merkeLauf(lauf: Laufwerte[], schritt: number, s: ManeuverState, wellen: WellenAn | undefined) {
+  const w = (lauf[schritt] ??= { gier: 0, hub: 0, kn: 0, n: 0 });
+  w.gier = Math.max(w.gier, (Math.abs(s.r) * 180) / Math.PI);
+  w.hub = Math.max(w.hub, Math.abs(wellen?.(s.x, s.y, 0).h ?? 0));
+  w.kn += (s.u / KN - w.kn) / ++w.n;
 }
 
 export interface MobApi {
@@ -86,6 +98,8 @@ export interface LessonSetup {
   depth?: number;
   /** ein anderes Boot kommt entgegen */
   traffic?: TrafficSetup;
+  /** Seegang vor dem Hafen: Höhe Hs (m), läuft nach (°) */
+  see?: { hoehe: number; nachDeg: number };
   /** Leinen, die zu Beginn fest sind (an Land belegt, nicht auf Slip) */
   fixed?: { id: LineId; side: 1 | -1; slip?: boolean; /** am nächsten Poller: sehr kurz */ kurz?: boolean }[];
 }
@@ -207,6 +221,23 @@ function laengsWeg(a: LessonApi, id: LineId): number {
   return l.att && !l.busy ? Math.abs(l.att.ax - pt(a, l.att.bx, l.att.by)[0]) : 0;
 }
 const kN = (n: number) => `${(n / 1000).toFixed(1).replace('.', ',')} kN`;
+
+// ── Einfahrt bei Seegang ───────────────────────────────────────────────
+/** Ansteuerung: auf der Mittellinie der Einfahrt, von hier an gerade hinein */
+const ANSTEUERUNG: LessonZone = { x: 0, y: -125, l: 70, w: 10, psi: Math.PI / 2 };
+/** ab hier (kn) Hinweis „zu langsam“: Um 5 kn schwankt die Fahrt in den Wellen etwa 1 kn, bei 3 kn giert das Boot deutlich
+ *  stärker (scripts/einfahrt-versuch.ts, Modell) */
+const EINLAUF_KN = 3.5;
+/** Abweichung vom Einlaufkurs Nord (rad, + = Bug nach Backbord) */
+const kursAb = (a: LessonApi) => wrap(a.sim.psi - Math.PI / 2);
+/** Das Heck liegt hinter der Innenkante der Mole */
+const hinterDerMole = (a: LessonApi) => a.sim.y - a.p.loa / 2 > UEBUNG_MOLE.innen;
+/** Rumpf an einem Molenkopf oder an der Außenseite der Südmole */
+function anDerMole(a: LessonApi): boolean {
+  const { aussen, innen, einfahrt: [l, r] } = UEBUNG_MOLE;
+  return a.p.outline.some(([bx, by]) => { const [x, y] = pt(a, bx, by); return y > aussen - 0.1 && y < innen + 0.1 && (x < l + 0.1 || x > r - 0.1); });
+}
+const komma = (n: number) => n.toFixed(1).replace('.', ',');
 
 /** Ankerplatz vor dem Hafen */
 const ANCHOR_ZONE: LessonZone = { x: 0, y: -135, l: 8, w: 8, psi: Math.PI / 2 };
@@ -853,6 +884,44 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     fail: (a) => (Math.abs(a.throttle) > 0.05 ? 'Der Motor bleibt aus: Hier geht es nur um die Leinen. Neu starten mit „Lektion neu“.' : null),
     werte: (a) => `Höchste Leinenlast: kurze Leinen ${kN(a.spitzen[0] ?? 0)}, lange Leinen mit Springs ${kN(a.spitzen[5] ?? 0)} (Modell)`,
     outro: 'Lange Leinen, Springs und etwas Lose: So fängt das Boot Schwell ab. Dazu gehören genug Fender in der richtigen Höhe und Schutz gegen Schamfilen, wo die Leine über eine Kante läuft. Und im Hafen selbst so langsam fahren, dass keiner an seinen Leinen ruckt.',
+  },
+  {
+    id: 'einfahrt-seegang',
+    title: 'Einfahrt bei Seegang',
+    tag: 'Besondere Lagen',
+    intro: () => 'Draußen steht knapp ein Meter See, sie läuft schräg von achtern auf die Einfahrt zu. Jede Welle schiebt das Heck zur Seite, und wenn sie unter dem Boot durchläuft, wird das Ruder kurz weich. Die Mole hält den größten Teil der Wellen ab. Wellen und Schutz der Mole sind ein Modell.',
+    setup: {
+      task: 'frei', crew: 2, wind: { kn: 14, fromDeg: 200, gust: 0.1 }, see: { hoehe: 0.9, nachDeg: 20 }, throttle: 0.4,
+      start: () => { const s = initialState(-28, -205, Math.PI / 2); s.u = 4 * KN; s.throttle = 0.4; return s; },
+      zone: () => ANSTEUERUNG,
+    },
+    steps: [
+      {
+        text: (a) => `Früh ausrichten: Fahr in das markierte Feld und dreh auf Nord, so dass die Einfahrt genau voraus liegt.${a.sim.y > UEBUNG_MOLE.aussen ? '' : Math.abs(a.sim.x) > 4 ? ` Du bist noch ${Math.round(Math.abs(a.sim.x))} m ${a.sim.x < 0 ? 'westlich' : 'östlich'} der Mitte.` : ' Auf der Mitte. Jetzt Kurs Nord halten.'}`,
+        check: (a) => (Math.abs(a.sim.x) < 4 && Math.abs(kursAb(a)) < rad(12) && a.sim.y > ANSTEUERUNG.y - ANSTEUERUNG.l / 2) || a.sim.y > UEBUNG_MOLE.aussen, hold: 1.5,
+      },
+      {
+        text: (a) => `Mit etwa 5 kn gerade hinein. Gegen das Gieren früh und nur wenig Ruder geben, dann gleich wieder zurück.${hinterDerMole(a) ? '' : a.sim.u < EINLAUF_KN * KN ? ` Nur ${komma(a.sim.u / KN)} kn: zu langsam, das Ruder wirkt kaum. Mehr Gas.` : ' Fahrt ist gut, nicht vor der Mole bremsen.'}`,
+        check: hinterDerMole,
+      },
+      { text: () => 'Hinter der Mole wird es ruhig. Jetzt Fahrt wegnehmen, auf unter 2 kn.', check: (a) => a.sog < 2 * KN, hold: 1.5 },
+      ask('Geschafft. Beim nächsten Mal ist die See höher, und vor der Einfahrt brechen die Wellen. Was tust du?', [
+        { text: 'Draußen in tiefem Wasser bleiben, abwarten oder einen anderen Hafen anlaufen', ok: true, why: 'Richtig. Eine brechende Welle kann das Boot querschlagen und auf die Mole oder auf Grund werfen. In tiefem Wasser mit Abstand zum Land ist es sicherer, auch wenn es unbequem ist.' },
+        { text: 'Mit Vollgas hinein, dann ist es schnell vorbei', ok: false, why: 'Eine Yacht ist langsamer als die Brecher. Sie holen das Boot ein, es surft los, und das Ruder wirkt nicht mehr.' },
+        { text: 'Ganz langsam hinein und jede Welle einzeln abwarten', ok: false, why: 'Ohne Fahrt wirkt das Ruder nicht. Die nächste Welle dreht das Boot quer, gerade in der engen Einfahrt.' },
+      ]),
+    ],
+    fail: (a) => {
+      if (anDerMole(a)) return 'Mole berührt. Früher auf die Mitte der Einfahrt gehen und mit genug Fahrt gerade hineinlaufen.';
+      const vorn = a.sim.y + a.p.loa / 2;
+      if (vorn > UEBUNG_MOLE.aussen && !hinterDerMole(a) && Math.abs(kursAb(a)) > rad(30)) return 'Zu schräg in der Einfahrt. Draußen früher ausrichten und das Gieren sofort mit wenig Ruder ausgleichen.';
+      return null;
+    },
+    werte: (a) => {
+      const [, vor, innen] = a.lauf;
+      return vor && innen ? `Einlaufen: im Mittel ${komma(vor.kn)} kn, größte Drehrate ${komma(vor.gier)} °/s. Wellen am Boot: vor und in der Einfahrt bis ${komma(vor.hub)} m über oder unter Ruhe, dahinter ${komma(innen.hub)} m (Modell)` : '';
+    },
+    outro: 'Früh ausrichten, genug Fahrt, kleine Ruderausschläge, erst hinter der Mole bremsen. Vorher gehört dazu: Fender und Leinen klarmachen, solange es draußen noch Platz gibt, Luken zu, alle eingepickt. Läuft Strom aus der Einfahrt gegen die See, wird sie kürzer und steiler. Das bildet die App nicht ab, ebenso wenig das Querschlagen in brechender See.',
   },
   {
     id: 'muring',

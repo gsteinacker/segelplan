@@ -1303,6 +1303,41 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenEinfahrtLektion() {
+    // Vorführung der Lektion „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach ist der Seegang wieder weg
+    const page = await browser.newPage();
+    await page.setViewport({ width: 900, height: 600 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); localStorage.setItem('hafen.vorfuehrung.halt', 'aus'); });
+    await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+    const r = await page.evaluate(async () => {
+      (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
+      const H = (window as any).__hafen;
+      H.lesson('einfahrt-seegang', true); H.setPaused(false);
+      const see = Math.max(...[0, 5, 10, 15].map((x) => Math.abs(H.wellen(x, -110, 0).h)));
+      ([...document.querySelectorAll('.lesson-head button')].find((b) => b.textContent === '4×') as HTMLButtonElement).click();
+      const texte = new Set<string>(), ende = performance.now() + 60000;
+      let karte = '';
+      while (performance.now() < ende) {
+        await new Promise(requestAnimationFrame);
+        const t = document.querySelector('.steps li.now')?.textContent; if (t) texte.add(t);
+        karte = document.querySelector('#lesson')?.textContent ?? '';
+        if (karte.includes('Fertig')) break;
+      }
+      const lauf = H.lessonApi.lauf as { gier: number; hub: number; kn: number }[], link = !!document.querySelector('a[href$="#lektion-einfahrt-seegang"]');
+      ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLButtonElement).click(); // ✕ beendet die Lektion
+      return { see, texte: texte.size, lauf, link, karte: karte.slice(-900), weg: H.wellen === undefined };
+    });
+    ok(r.see > 0.05, `Seegang läuft mit der Lektion (${r.see.toFixed(2)} m)`);
+    ok(r.karte.includes('Fertig') && !r.karte.includes('zu langsam'), `Vorführung bis zum Ende, kein Fahrthinweis mehr (${r.karte})`);
+    ok(r.texte > 5, `der Schritt nennt laufende Werte (${r.texte} Texte)`);
+    ok(r.lauf[2]?.hub < r.lauf[1]?.hub, `hinter der Mole flachere Wellen (${JSON.stringify(r.lauf)})`);
+    ok(r.link, 'Link zur Kurzerklärung');
+    ok(r.weg, 'danach kein Seegang mehr');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
   async hafenSteuerstand() {
     for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
       const page = await browser.newPage();

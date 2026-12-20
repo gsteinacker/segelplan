@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
-- Status: in Arbeit; Stufen 0 bis 3 erledigt (ADR 0027), als Nächstes die Lektion „Einfahrt bei Seegang“
+- Status: in Arbeit; Stufen 0 bis 4 erledigt (ADR 0027), offen ist Stufe 5 (freies Fahren)
 - Bezug: ADR 0003 (eigene Physikmodelle), ADR 0019 (Leinen), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -54,7 +54,7 @@ Ohne Seegang muss das Fahrmodell **genau** dieselben Werte liefern wie heute. Al
 | 1 ✓ | ADR „Wellen im Fahrmodell“; Bild und Modell nutzen dasselbe Wellenfeld, Boot hebt und neigt sich | die sichtbare Welle das Boot im passenden Moment trifft |
 | 2 ✓ | Lektion **„Schwell im Hafen“** mit Vorführung | siehe unten |
 | 3 ✓ | Seegang vor dem Übungshafen, Ruhe hinter der Mole | das Boot vor der Mole giert und dahinter ruhig läuft |
-| 4 | Lektion **„Einfahrt bei Seegang“** mit Vorführung | siehe unten |
+| 4 ✓ | Lektion **„Einfahrt bei Seegang“** mit Vorführung | siehe unten |
 | 5 | Freies Fahren: Schwell und Seegang in „mehr“ der Startleiste wählbar | nur, wenn 2 und 4 überzeugen |
 
 ### Ergebnis Stufe 0 (2026-12-20)
@@ -110,6 +110,17 @@ lange Leinen, bei leichten Booten fast wie kurze, und das Ergebnis hängt dann a
 
 Abbruchgrund: zu schräg in der Einfahrt oder Berührung der Mole. Hinweis in der Lektion: Bei brechender See läuft man
 nicht ein, sondern bleibt draußen oder sucht einen anderen Hafen.
+
+Umgesetzt (2026-12-20): Lektion `einfahrt-seegang`, See 0,9 m schräg von achtern, Wind 14 kn. Start 28 m neben der Mitte und
+gut 130 m vor der Mole. Die Vorführung gelingt mit allen elf Booten auf je sechs verschiedenen Wellenlagen ohne Berührung.
+Falsche Fahrweisen in je sechs Versuchen (HR 352, Folkeboot, Cruiser 2022):
+
+- **Nicht ausrichten:** Alle treffen die Mole.
+- **Ruder loslassen:** Das Folkeboot scheitert in fünf von sechs Fällen, die HR 352 in einem.
+- **Zu langsam (2,5 kn):** giert stärker (HR 352 4,6 statt 3,0 °/s), scheitert aber nur selten. Die Lektion bricht darum nicht
+  ab, sondern weist darauf hin und nennt am Ende Fahrt und Drehrate.
+
+Die Frage zur brechenden See steht am Schluss, weil das Boot während einer Frage draußen weitertreiben würde.
 
 ## Tests
 

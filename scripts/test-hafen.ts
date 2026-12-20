@@ -4,7 +4,8 @@ import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
 import { buildHarbor, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
-import { HARBOR_LESSONS } from '../src/hafen/lessons';
+import { HARBOR_LESSONS, type LessonApi } from '../src/hafen/lessons';
+import { PILOTS } from '../src/hafen/pilots';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { PLANS } from '../src/hafen/plans';
@@ -163,6 +164,23 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const hs = (x: number, y: number) => { let q = 0; for (let t = 0; t < 600; t += 0.25) q += seegang(see, t)(x, y, 0).h ** 2; return 4 * Math.sqrt(q / 2400); };
   const aussen = hs(0, -110), becken = hs(0, -5), west = hs(-48, -20);
   report('Schutz der Mole', Math.abs(aussen - 1) < 0.05 && becken < 0.5 && west < 0.1 && molenSchutz(UEBUNG_MOLE, w, 120, -40) > 0.6, `Wellenhöhe draußen ${aussen.toFixed(2)} m, Beckenmitte ${becken.toFixed(2)} m, Westbecken ${west.toFixed(2)} m`);
+}
+
+// Lektion „Einfahrt bei Seegang“: gelingt jedem Boot auf verschiedenen Wellen ohne Berührung; hinter der Mole ist es ruhiger.
+// Wer draußen nicht ausrichtet, trifft die Mole
+{
+  const werte = HARBOR_BOATS.flatMap((b) => [0, 11, 23].map((phase) => ({ id: b.id, r: runLesson('einfahrt-seegang', b.id, 200, false, phase) })));
+  const bad = werte.filter(({ r }) => !r.done || r.bumps || r.lauf[1].kn < 4);
+  // Wellenhöhe im Mittel über alle Fahrten: Die höchste Welle einer einzelnen Fahrt ist Zufall
+  const hub = (i: number) => werte.reduce((q, { r }) => q + (r.lauf[i]?.hub ?? 0), 0) / werte.length;
+  const gier = werte.map(({ r }) => r.lauf[1]?.gier ?? 0);
+  report('Einfahrt bei Seegang', !bad.length && hub(2) < 0.75 * hub(1), bad.length ? bad.map(({ id, r }) => `${id}: Schritt ${r.step} ${r.fail ?? ''} ${JSON.stringify(r.lauf)}`).join(', ') : `${werte.length} Fahrten, größte Drehrate ${Math.min(...gier).toFixed(1)} bis ${Math.max(...gier).toFixed(1)} °/s, Wellen am Boot ${hub(1).toFixed(2)} → ${hub(2).toFixed(2)} m`);
+  const id = 'einfahrt-seegang', gut = PILOTS[id], werteText = HARBOR_LESSONS.find((l) => l.id === id)!.werte!({ lauf: werte[0].r.lauf } as LessonApi);
+  report('Einfahrt: Nachbesprechung', /Mittel \d,\d kn.*Drehrate \d,\d/.test(werteText), werteText);
+  PILOTS[id] = (a) => ({ throttle: 0.5, rudder: Math.max(-0.6, Math.min(0.6, 1.8 * (Math.PI / 2 - a.sim.psi) - 2.5 * a.sim.r)) });
+  const r = runLesson(id, 'hr352', 200);
+  PILOTS[id] = gut;
+  report('Einfahrt ohne Ausrichten', !!r.fail?.startsWith('Mole berührt'), r.fail ?? 'kein Abbruch');
 }
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich

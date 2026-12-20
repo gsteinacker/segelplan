@@ -328,6 +328,15 @@ export const PILOTS: Record<string, Pilot> = {
     return STOP;
   },
 
+  'einfahrt-seegang': (a, s) => {
+    // auf die Mittellinie einschwenken, dann Kurs halten: früh stützen (Drehrate), sachte zur Mitte zurück
+    if (s === 0 && Math.abs(a.sim.x) > 5) return follow(a, 0, 0, Math.PI / 2, 5, false, 25);
+    const err = wrap(Math.PI / 2 - a.sim.psi);
+    const rudder = clamp(1.8 * (err + clamp(0.03 * a.sim.x, 0.25)) - 2.5 * a.sim.r, R);
+    if (s < 2) return { throttle: Math.max(0, clamp(0.5 + 0.9 * (5.2 * KN - a.sim.u), 1)), rudder };
+    return { throttle: a.sim.u > 0.5 * KN ? -0.5 : 0, rudder: a.sim.u > KN ? rudder : 0 };
+  },
+
   'wenden-dalben': (a, s, mem) => {
     const m = a.mooring;
     const pile = a.harbor.points.find((p) => p.kind === 'dalbe' && Math.hypot(p.x - TURN_PILE.x, p.y - TURN_PILE.y) < 0.1)!;

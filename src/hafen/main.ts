@@ -20,7 +20,7 @@ import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { PLANS } from './plans';
 import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
-import { HARBOR_LESSONS, type HarborLesson, type LessonApi } from './lessons';
+import { HARBOR_LESSONS, merkeLauf, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
 import { feedbackKnopf } from '../ui/feedback';
 import { siteNav } from '../ui/siteNav';
@@ -342,7 +342,9 @@ const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: 0, done: false, fail: n
   /** Prüfung: ohne Hilfen, Wind leicht verändert, Bewertung am Ende */
   exam: false,
   /** höchste Leinenlast je Schritt (N) */
-  spitzen: [] as number[] };
+  spitzen: [] as number[],
+  /** Gieren, Wellen und Fahrt je Schritt */
+  lauf: [] as Laufwerte[] };
 
 // Vorführung: Ein Autopilot fährt die Lektion vor, Hebel und Ruder bewegen sich mit
 const demo = { on: false, speed: 1, mem: {} as Record<string, any>,
@@ -392,6 +394,7 @@ function endLesson() {
   lesson = null;
   mode = st.task === 'frei' ? 'frei' : 'aufgabe';
   setupTraffic();
+  setSee();
   lessonCard.hidden = true;
   harborView.setTask(harbor.tasks[st.task]);
   mob.reset();
@@ -404,7 +407,7 @@ function lessonApi(): LessonApi {
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
   return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
     twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi(),
-    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, spitzen: ls.spitzen };
+    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, spitzen: ls.spitzen, lauf: ls.lauf };
 }
 function mobApi(): LessonApi['mob'] {
   if (!lesson?.setup.mob) return null;
@@ -509,6 +512,7 @@ function updateLesson(dt: number) {
   ls.turned += Math.atan2(Math.sin(sim.psi - ls.lastPsi), Math.cos(sim.psi - ls.lastPsi));
   ls.lastPsi = sim.psi;
   ls.spitzen[ls.step] = Math.max(ls.spitzen[ls.step] ?? 0, ...mooring.attachments().map((l) => l.tension));
+  merkeLauf(ls.lauf, ls.step, sim, wellenJetzt());
   const a = lessonApi();
   const why = lesson.fail?.(a) ?? null;
   if (why) { ls.fail = why; showToast(why, 'warn'); renderLesson(); return; }
@@ -585,6 +589,7 @@ function setupTraffic(cfg: TrafficSetup | undefined = lesson?.setup.traffic) {
 }
 /** Seegang vor dem Übungshafen (Modell, ADR 0027); null = keiner */
 let see: Seegang | null = null;
+function setSee(s?: HarborLesson['setup']['see']) { see = s?.hoehe ? { hoehe: s.hoehe, nach: rad(90 - s.nachDeg), mole: UEBUNG_MOLE } : null; }
 /** Wellen im Augenblick (Modell, ADR 0027): vorbeifahrendes Boot und Seegang; ohne beides keine */
 function wellenJetzt(t = simTime): WellenAn | undefined {
   const w = (traffic?.wellen() ?? []).map((s) => schiffsWellen(s, 0));
@@ -615,13 +620,13 @@ function restart() {
   drill.on = false;
   jibLatched = false;
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
-  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, spitzen: [] });
+  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, spitzen: [], lauf: [] });
   demo.halted = false;
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   setupTraffic();
-  see = null;
+  setSee(lesson?.setup.see);
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
   crewWarned = false;
@@ -1043,7 +1048,7 @@ function updateDemoLine() {
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
 /** Lektionen mit einem Abschnitt „kurz erklärt“ auf der Hilfeseite */
-const THEORY = new Set(['mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'schwell']);
+const THEORY = new Set(['mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'schwell', 'einfahrt-seegang']);
 /** Lektionskarte klein: nur Kopf und aktueller Schritt (gespeichert; auf dem Smartphone anfangs klein) */
 let lessonMini = (localStorage.getItem('hafen.lektion.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderLesson() {
@@ -2187,8 +2192,8 @@ uebernimm(leiste.wahl, true);
   get boot() { return boatGroup; }, get nachbarNeigung() { return harborView.nachbarNeigung; }, get segelOben() { return sailView.group.visible; },
   /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */
   schwell: (c: TrafficSetup) => setupTraffic(c),
-  /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (bis es dafür eine Lektion gibt) */
-  seegang: (hoehe: number, nachDeg = 20) => { see = hoehe ? { hoehe, nach: rad(90 - nachDeg), mole: UEBUNG_MOLE } : null; }, get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
+  /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (Browser-Test) */
+  seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   test: testHook, throwRing, setJibLatch, toggleSail,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });
