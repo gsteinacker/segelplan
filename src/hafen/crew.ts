@@ -678,6 +678,13 @@ export class Mooring {
     return false;
   }
 
+  /** Stelle an der Bordwand einer Seite, die einem Dalben am nächsten ist; null, wenn er auf der anderen Seite steht */
+  private bordwandNah(p: ShorePoint, side: 1 | -1): { x: number; d: number } | null {
+    const [bx, by] = this.toBoat(p.x, p.y), ende = this.p.loa / 2 - 0.45;
+    const x = Math.max(-ende, Math.min(ende, bx)), quer = by * side - this.halfBeamAt(x);
+    return by * side < 0 ? null : { x, d: Math.hypot(bx - x, Math.max(0, quer)) };
+  }
+
   /** kann die Crew an Deckposition x/side jetzt an Land steigen? */
   private stepCheck(x: number, side: 1 | -1): { ok: boolean; why: string; land: { x: number; y: number } } {
     // über die Bordwand – oder vorn/achtern über Bug bzw. Heck (Box, Heck zum Steg)
@@ -760,6 +767,18 @@ export class Mooring {
           const d = dPile;
           const v = this.pointSpeed(...this.cleat(l));
           const what = buoy ? 'mit dem Bootshaken: Boje' : 'mit dem Lasso: Dalben';
+          // Der Dalben steht nicht an der Klampe, aber weiter vorn oder achtern nah an der Bordwand: mit der Leine dorthin
+          // gehen und sie da überlegen. Sie läuft außen an der Bordwand zurück zu ihrer Klampe.
+          const an = d > reach && !buoy ? this.bordwandNah(pile, l.side) : null;
+          if (an && an.d <= reach) {
+            const da = this.walkDeck(c, an.x, l.side, dt) || Math.abs(c.x - an.x) < 0.5;
+            const fahrt = this.pointSpeed(an.x, l.side * this.halfBeamAt(an.x));
+            if (!da) c.status = `${l.def.label}: geht mit der Leine zum Dalben (${an.x < cx ? 'nach achtern' : 'nach vorn'})`;
+            else if (fahrt > LASSO_SPEED) c.status = `wartet mit dem Lasso: zu viel Fahrt (${fmt(fahrt / KN)} kn)`;
+            else { j.anchor = pile; j.phase = 'lasso'; j.t = 0; }
+            return;
+          }
+          if (d > reach && Math.abs(c.x - cx) > 0.05) this.walkDeck(c, cx, l.side, dt); // Dalben außer Reichweite: zurück zur Klampe
           if (d > reach) { c.status = `wartet ${what} ${fmt(d)} m entfernt (wirft ab ${fmt(reach, 0)} m)`; return; }
           if (v > (buoy ? HOOK_SPEED : LASSO_SPEED)) { c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(v / KN)} kn)`; return; }
           j.anchor = pile; j.phase = 'lasso'; j.t = 0;

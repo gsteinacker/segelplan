@@ -2,7 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
-import { buildHarbor, QUAY_Y } from '../src/hafen/harbor';
+import { buildHarbor, QUAY_Y, TURN_PILE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS } from '../src/hafen/lessons';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
@@ -64,6 +64,30 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   }
   const gap = Math.min(...p.outline.map(([bx, by]) => QUAY_Y - (s.y + bx * Math.sin(s.psi) + by * Math.cos(s.psi))));
   report('Kräftedreieck', Math.abs(s.psi) < (8 * Math.PI) / 180 && gap < 0.6, `Boot ${((s.psi * 180) / Math.PI).toFixed(1)}° zum Kai, ${gap.toFixed(2)} m Abstand`);
+}
+
+// Vorleine über einen Dalben, der nicht am Bug steht: Die Crew geht mit der Leine dorthin; zu weit ab bleibt sie an der Klampe
+for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4.2, 1.5, true], ['mittschiffs, 5 m ab', 0, 5, false]] as const) {
+  const s = initialState(TURN_PILE.x - x, TURN_PILE.y - p.beam / 2 - quer, 0);
+  const m = new Mooring(p, h, 1); m.reset(h.tasks.frei, s, 1);
+  const dalben = h.points.find((q) => q.kind === 'dalbe' && Math.hypot(q.x - TURN_PILE.x, q.y - TURN_PILE.y) < 0.1)!;
+  m.command('vor-bb', 'fest', { anchor: dalben });
+  for (let t = 0; t < 25; t += 0.05) m.update(0.05);
+  const l = m.lines['vor-bb'];
+  report(`Vorleine, Dalben ${wo}`, !!l.att === soll && (!soll || (l.anchor === dalben && l.att!.bx > 4)), l.att ? `liegt über, ${l.att.length.toFixed(1)} m` : m.crew[0].status);
+}
+
+// Rückwärts in die Box, kein Dalben gewählt: Die Vorleine geht über den Dalben, sobald er am Heck bzw. mittschiffs vorbeikommt
+{
+  const z = h.tasks.box.zone!, s = initialState(z.x, z.y, z.psi + Math.PI);
+  const ex = Math.cos(s.psi), ey = Math.sin(s.psi), m = new Mooring(p, h, 1);
+  const dalben = h.points.filter((q) => q.kind === 'dalbe').sort((c, d) => Math.hypot(c.x - z.x, c.y - z.y) - Math.hypot(d.x - z.x, d.y - z.y))[0];
+  const lx = (dalben.x - z.x) * ex + (dalben.y - z.y) * ey, side = -(dalben.x - z.x) * ey + (dalben.y - z.y) * ex > 0 ? 'bb' : 'stb';
+  s.x = z.x + ex * lx; s.y = z.y + ey * lx; // der Dalben steht mittschiffs querab
+  m.reset(h.tasks.frei, s, 1);
+  m.command(`vor-${side}`, 'fest');
+  for (let t = 0; t < 25; t += 0.05) m.update(0.05);
+  report('Vorleine rückwärts in die Box', m.lines[`vor-${side}`].anchor?.kind === 'dalbe', m.lines[`vor-${side}`].att ? 'liegt über dem Dalben' : m.crew[0].status);
 }
 
 // Leine in der Schraube: Treibt sie unter der drehenden Schraube, wickelt sie sich; weit weg nicht
