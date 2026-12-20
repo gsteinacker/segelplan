@@ -100,6 +100,9 @@ interface Telltale {
   seed: number;
 }
 
+/** Glas der Toplaterne; nachts dunkel, denn im Hafen und auf See brennt das Ankerlicht nicht */
+export const TOPLICHT = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+
 export class RigView {
   group = new THREE.Group();
   private static = new THREE.Group();
@@ -146,7 +149,7 @@ export class RigView {
         this.static.add(sp);
       }
       // Toplicht
-      const light = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+      const light = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), TOPLICHT);
       light.position.set(m.x, m.top + 0.05, 0);
       this.static.add(light);
     }

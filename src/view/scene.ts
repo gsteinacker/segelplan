@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import type { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { makeSky, himmelsUmgebung, HORIZONT } from './sky';
+import { makeSky, himmelsUmgebung, HORIZONT, HORIZONT_NACHT } from './sky';
 import { makeWater, type Water } from './water';
 import { makeNachbearbeitung } from './postprocessing';
 import type { Qualitaet } from './quality';
@@ -27,6 +27,9 @@ export interface Stage {
   /** Darstellungsstufe ohne Neuladen wechseln; ohne Aufruf bleibt es bei „einfach“ (Segelplan) */
   setQualitaet: (q: Qualitaet) => void;
   readonly qualitaet: Qualitaet;
+  /** Tag oder Nacht: Himmel, Wasser, Licht und Nebel (nur Hafenkino) */
+  setNacht: (an: boolean) => void;
+  readonly nacht: boolean;
   /** Anteil der vollen Auflösung (1 = Stufe voll); erste Stellschraube, wenn das Bild ruckelt */
   setAufloesung: (f: number) => void;
   readonly aufloesung: number;
@@ -115,6 +118,25 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     spiegel.setSize(v.x, v.y);
   };
   const setAufloesung = (f: number) => { aufloesung = f; applyPixelRatio(); };
+  let nacht = false;
+  const nebelNacht = new THREE.FogExp2(HORIZONT_NACHT.getHex(), 0.0022);
+  /** Umgebungslicht und Nebel nach Stufe und Tageszeit */
+  const stelleLicht = () => {
+    scene.environment?.dispose();
+    scene.environment = himmelsUmgebung(renderer, sky.material);
+    scene.fog = nacht ? nebelNacht : qualitaet !== 'einfach' ? nebelFoto : nebelEinfach;
+  };
+  const setNacht = (an: boolean) => {
+    if (an === nacht) return;
+    nacht = an;
+    if (an) sky.material.defines.NACHT = ''; else delete sky.material.defines.NACHT;
+    sky.material.needsUpdate = true;
+    water.setNacht(an);
+    hemi.intensity = an ? 0.1 : 0.6;
+    sun.color.set(an ? 0x9fb8e6 : 0xfff2dd);
+    sun.intensity = an ? 0.1 : 2.4;
+    stelleLicht();
+  };
   const setQualitaet = (q: Qualitaet) => {
     if (q === qualitaet) return;
     qualitaet = q;
@@ -125,9 +147,7 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     water.setFotoreal(foto);
     if (foto || opt.wolken) sky.material.defines.FOTOREAL = ''; else delete sky.material.defines.FOTOREAL;
     sky.material.needsUpdate = true;
-    scene.environment?.dispose();
-    scene.environment = himmelsUmgebung(renderer, sky.material);
-    scene.fog = foto ? nebelFoto : nebelEinfach;
+    stelleLicht();
     const m = q === 'hoch' && !touch ? 4096 : touch ? 1024 : 2048;
     if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     post.setQualitaet(q);
@@ -222,6 +242,6 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
 
   return {
     renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus, setQualitaet,
-    get qualitaet() { return qualitaet; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
+    get qualitaet() { return qualitaet; }, setNacht, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
   };
 }

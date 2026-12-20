@@ -3,7 +3,7 @@
 // Maßstab echt: flache Inseln sind auf einigen Seemeilen nur schmale Streifen – zum Erkennen hineinzoomen.
 import type { ChartData, DepthGrid, Mark, Projection } from './chart';
 import { el } from '../ui/controls';
-import { lightSequence } from './kennung';
+import { lightSequence } from '../model/kennung';
 
 import { aspekt, sichtbar, type Fahrzeug, type Koerper } from './kvr/fahrzeuge';
 

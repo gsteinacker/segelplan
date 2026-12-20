@@ -26,6 +26,7 @@ export interface Water {
   };
   /** Gerstner-Wellen und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
   setFotoreal: (an: boolean) => void;
+  setNacht: (an: boolean) => void;
   /** Spiegelbild von Booten und Kai statt nur des Himmels (Stufe „hoch“) */
   setSpiegel: (tex: THREE.Texture | null, mat: THREE.Matrix4) => void;
   /** Wellen vorbeifahrender Schiffe (höchstens zwei: Schiff und sein Spiegelbild an der Kaimauer); leer = aus */
@@ -218,6 +219,14 @@ export function makeWater(): Water {
         vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
       }
+      // Nacht: Wasser und Schaum leuchten nicht selbst, nur der dunkle Himmel spiegelt sich
+      #ifdef NACHT
+        #define TAGLICHT 0.035
+        #define SONNE 0.0
+      #else
+        #define TAGLICHT 1.0
+        #define SONNE 1.0
+      #endif
       #ifdef FOTOREAL
         // im Wasser genügen drei Lagen Wolkenrauschen: das Spiegelbild ist ohnehin verzerrt
         #define HIMMEL_OKTAVEN 3
@@ -273,28 +282,30 @@ export function makeWater(): Water {
         // Streulicht im Wasser: Wellenkämme, die Licht durchlassen, schimmern grünlich
         float sss = pow(max(dot(V, -normalize(uSun + vec3(0.0, -0.4, 0.0))), 0.0), 3.0) * max(vWorld.y, 0.0) * 6.0;
         vec3 col = mix(shallow, deep, clamp(1.0 - ndv, 0.0, 1.0)) + vec3(0.05, 0.2, 0.17) * sss;
+        col *= TAGLICHT;
         col = mix(col, spiegel, clamp(fres * 1.15, 0.0, 1.0));
         vec3 H = normalize(uSun + V);
-        col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 600.0) * 4.0;
-        col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 60.0) * 0.08;
+        col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 600.0) * 4.0 * SONNE;
+        col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 60.0) * 0.08 * SONNE;
         // Schaumkämme, wo die Welle sich zusammenschiebt (Jacobi-Determinante), dazu feiner Schaum im Rauschen
         float kamm = smoothstep(0.92, 0.6, vJac) * (0.6 + 0.4 * noise(q * 3.0 + uTime));
         float foam = smoothstep(0.8, 0.96, noise(q * 0.6 + vec2(uTime * 0.2, 0.0))) * 0.06 + kamm * 0.5;
-        col = mix(col, vec3(0.9, 0.94, 0.96), clamp(foam, 0.0, 0.8));
+        col = mix(col, vec3(0.9, 0.94, 0.96) * TAGLICHT, clamp(foam, 0.0, 0.8));
       #else
         vec3 n = normalize(nw + vec3(noise(q * 1.7 + uTime * 0.4) - 0.5, 0.0, noise(q * 1.9 - uTime * 0.3) - 0.5) * 0.18);
         float fres = pow(1.0 - max(dot(n, V), 0.0), 4.0);
         vec3 deep = vec3(0.01, 0.09, 0.16);
         vec3 shallow = vec3(0.04, 0.32, 0.42);
-        vec3 sky = vec3(0.62, 0.78, 0.92);
+        vec3 sky = vec3(0.62, 0.78, 0.92) * TAGLICHT;
         vec3 col = mix(shallow, deep, clamp(fres * 1.2, 0.0, 1.0));
+        col *= TAGLICHT;
         col = mix(col, sky, fres * 0.85);
         vec3 H = normalize(uSun + V);
         float spec = pow(max(dot(n, H), 0.0), 220.0);
-        col += vec3(1.0, 0.95, 0.85) * spec * 2.5;
+        col += vec3(1.0, 0.95, 0.85) * spec * 2.5 * SONNE;
         // feine Gischtlinien
         float foam = smoothstep(0.78, 0.95, noise(q * 0.6 + vec2(uTime * 0.2, 0.0))) * 0.12;
-        col += foam;
+        col += foam * TAGLICHT;
       #endif
         #ifdef SCHWELL
           // Flanke zur Sonne heller, abgewandte dunkler: Von oben sind die flachen Wellen sonst kaum zu sehen (nur Darstellung)
@@ -304,12 +315,12 @@ export function makeWater(): Water {
           col *= 1.0 + clamp(dot(vec2(-sg.y, sg.z), normalize(uSun.xz)) * 3.0, -0.4, 0.45);
           // Schaumkämme auf den höchsten Wellen (nur Darstellung)
           float spitze = smoothstep(1.3, 2.1, sg.x / max(uSee[1].z, 0.01)) * smoothstep(0.35, 0.75, noise(q * vec2(0.9, 1.3)) * 0.6 + noise(q * 4.0) * 0.4);
-          col = mix(col, vec3(0.9, 0.94, 0.96), spitze * 0.75);
+          col = mix(col, vec3(0.9, 0.94, 0.96) * TAGLICHT, spitze * 0.75);
         #endif
         // Gitter für Maßstab (Meter) dezent
         vec2 g = abs(fract(vWorld.xz / 5.0) - 0.5);
         float grid = (1.0 - smoothstep(0.0, 0.02, min(g.x, g.y))) * 0.06 * (1.0 - smoothstep(10.0, 40.0, vDist));
-        col += grid;
+        col += grid * TAGLICHT;
         float alpha = mix(uOpacity, 0.97, fres);
         alpha *= 1.0 - smoothstep(200.0, 290.0, vDist);
         gl_FragColor = vec4(col, alpha);
@@ -322,6 +333,11 @@ export function makeWater(): Water {
   const setFotoreal = (an: boolean) => {
     if (('FOTOREAL' in mat.defines) === an) return;
     if (an) mat.defines.FOTOREAL = ''; else delete mat.defines.FOTOREAL;
+    mat.needsUpdate = true;
+  };
+  const setNacht = (an: boolean) => {
+    if (('NACHT' in mat.defines) === an) return;
+    if (an) mat.defines.NACHT = ''; else delete mat.defines.NACHT;
     mat.needsUpdate = true;
   };
   const setSpiegel = (tex: THREE.Texture | null, m: THREE.Matrix4) => {
@@ -349,5 +365,5 @@ export function makeWater(): Water {
     if (s) mat.defines.SEEGANG = ''; else delete mat.defines.SEEGANG;
     mat.needsUpdate = true;
   };
-  return { mesh, uniforms, setFotoreal, setSpiegel, setSchwell, setSeegang };
+  return { mesh, uniforms, setFotoreal, setNacht, setSpiegel, setSchwell, setSeegang };
 }

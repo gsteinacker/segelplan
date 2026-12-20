@@ -90,6 +90,8 @@ const WAND = /* glsl */ `
       farbe = mix(farbe, vec3(0.82, 0.81, 0.78), rahmen);
       farbe = mix(farbe, mix(glas, vec3(0.82, 0.81, 0.78), sprosse), innen);
       matt = mix(matt, 0.12, innen * (1.0 - sprosse));
+      // nachts brennt in gut jedem dritten Fenster Licht (erfunden wie die Fenster selbst)
+      schein = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.78, 0.5), h2(vec2(sp, re) + 31.0)) * innen * (1.0 - sprosse) * step(0.64, h2(vec2(sp + floor(vWand.y * 3.0), re) + 21.0));
     }
   }
   diffuseColor.rgb = farbe;
@@ -187,19 +189,24 @@ const LAND = /* glsl */ `
   diffuseColor.rgb = farbe;
 `;
 
+/** Licht in den Fenstern: 0 am Tag */
+export const FENSTERLICHT = { value: 0 };
+
 function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farbe: string, ziegel = false,
   extra: Record<string, THREE.IUniform> = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.9 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uZiegel = { value: ziegel ? 1 : 0 };
+    s.uniforms.uNacht = FENSTERLICHT;
     Object.assign(s.uniforms, extra);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       varying vec3 vOrt; varying vec3 vWeltN; varying vec4 vWand; ${art === 'wand' ? 'attribute vec4 aWand;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vOrt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWeltN = normalize(mat3(modelMatrix) * objectNormal);
         vWand = ${art === 'wand' ? 'aWand' : 'vec4(0.0)'};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel;\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske;' : ''}\n${RAUSCHEN}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel; uniform float uNacht; vec3 schein = vec3(0.0);\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske;' : ''}\n${RAUSCHEN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${{ kai: KAI, wand: WAND, dach: DACH, steg: STEG, dalbe: DALBE, land: LAND }[art]}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += schein * uNacht;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
   };
   m.customProgramCacheKey = () => `mauerwerk-${art}`;

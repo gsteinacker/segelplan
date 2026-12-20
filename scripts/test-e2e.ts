@@ -1308,6 +1308,50 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenNacht() {
+    // Nacht über die Startleiste in allen Stufen: Feuer und Laternen leuchten, Lektionen und echte Häfen bleiben bei Tag
+    await Promise.all((['einfach', 'normal', 'hoch'] as const).map(async (stufe) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 1000, height: 640 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, q = (s: string) => document.querySelector(s) as HTMLElement;
+        const bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+        q('.sl-mehrbtn').click();
+        ([...document.querySelectorAll('#sl-mehr button')].find((b) => b.textContent === 'Nacht') as HTMLElement).click();
+        const text = q('.sl-mehrbtn').textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
+        hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change')); await bilder(3);
+        const marstal = H.stage.nacht;
+        hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change')); await bilder(3);
+        (q('#startleiste .los') as HTMLButtonElement).click(); await bilder(5);
+        const nacht = H.stage.nacht;
+        // eigene Laternen: von achtern nur das Hecklicht, von voraus Rot und Grün
+        const wert = H.lichter.wert, n = H.lichter.n, eigene = () => [0, 1, 2].map((i) => (wert.getX(n + i) > 0 ? 1 : 0)).join('');
+        H.setPaused(true); H.st.cam = 'frei'; H.stage.controls.enableDamping = false;
+        const schau = async (vor: number, quer: number) => {
+          const g = H.stage.controls.target.constructor, s = H.sim, c = Math.cos(s.psi), d = Math.sin(s.psi);
+          H.stage.controls.target.set(s.x, 2, -s.y);
+          H.stage.camera.position.copy(new g(s.x + vor * c + quer * d, 4, -(s.y + vor * d - quer * c))); await bilder(4); return eigene();
+        };
+        const achtern = await schau(-40, 0), steuerbord = await schau(20, 25), backbord = await schau(20, -25);
+        H.lesson('verholen'); await bilder(3);
+        const lektion = H.stage.nacht;
+        ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLElement).click(); await bilder(3);
+        return { text, marstal, nacht, achtern, steuerbord, backbord, lektion, danach: H.stage.nacht, dunkel: document.body.classList.contains('nacht') };
+      });
+      const txt = JSON.stringify(r);
+      ok(/Nacht/.test(r.text ?? '') && r.nacht && r.dunkel, `${stufe}: Nacht wählbar (${txt})`);
+      ok(!r.marstal && !r.lektion && r.danach, `${stufe}: Marstal und Lektionen bei Tag, danach wieder Nacht (${txt})`);
+      ok(r.achtern === '001' && r.steuerbord === '010' && r.backbord === '100', `${stufe}: Laternen nur im eigenen Sektor (${txt})`);
+      ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }));
+  },
   async hafenFreieWellen() {
     // Seegang und Schwell über die Startleiste im freien Fahren: wirken, gelten nicht in Lektionen und nur im Übungshafen
     await Promise.all(([[1200, 800], [390, 844], [844, 390]] as const).map(async ([w, h]) => {

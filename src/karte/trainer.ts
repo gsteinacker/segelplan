@@ -1,7 +1,8 @@
 // Trainer: kurze Abfragen ohne Karte – Kennungen der Feuer dieses Reviers bei Nacht erkennen und Tonnen nach Karte 1
 // benennen. Für zwischendurch und für kleine Bildschirme, auf denen die Kartenarbeit keinen Platz hat.
 import { colAbbr, lightLabel, type ChartData, type Mark } from './chart';
-import { describe, lightSequence } from './kennung';
+import { lightSequence } from '../model/kennung';
+import { describe } from './kennung';
 import { zeichenBild, zeichenProben } from './int1';
 import { el } from '../ui/controls';
 import { zaehle } from '../ui/zaehler';

@@ -1,0 +1,172 @@
+import * as THREE from 'three';
+import type { Harbor } from '../hafen/harbor';
+import { leuchtet, lightSequence } from '../model/kennung';
+import type { BoatPreset } from '../model/types';
+import { SEE } from './brandung';
+import { FENSTERLICHT } from './mauerwerk';
+import { TOPLICHT, disposeGroup } from './rigView';
+
+// Lichter bei Nacht: Molenfeuer mit Kennung, Laternen am Kai, Lichter der Stadt, Positionslaternen der Boote. Gezeichnet als
+// leuchtende Punkte mit Schein und als Streifen auf dem Wasser (zwei Zeichenaufrufe), nicht als echte Lichtquellen; nur die
+// vier nächsten Laternen beleuchten Kai und Boote wirklich. Größe und Helligkeit sind Darstellung, keine Tragweiten.
+
+const FARBE = { R: [1, 0.05, 0.03], G: [0.03, 1, 0.32], W: [1, 0.93, 0.8], warm: [1, 0.6, 0.26] } as const;
+const MAX = 96, NAH = 4;
+
+/** Laterne eines Boots: Ort im Boot (x voraus, y hoch, z nach Steuerbord), sichtbar von … bis … Grad rechtweisend zum Bug */
+interface Laterne { ort: THREE.Vector3; farbe: keyof typeof FARBE; von: number; bis: number; nurMaschine?: boolean }
+
+/** Lichterführung nach KVR Regel 21, 23 und 25: Seitenlichter 112,5°, Hecklicht 135°, Topplicht 225° nur unter Maschine */
+export function laternen(b: BoatPreset): Laterne[] {
+  const l = b.hull.loa / 2, f = b.hull.freeboard;
+  const topp = b.motor ? new THREE.Vector3(0, f + 3, 0) : new THREE.Vector3(l - b.rig.mastFromBow + 0.2, f + b.rig.boomHeight + b.rig.P * 0.55, 0);
+  return [
+    { ort: new THREE.Vector3(l - 0.5, f + 0.6, -0.2), farbe: 'R', von: -112.5, bis: 0 },
+    { ort: new THREE.Vector3(l - 0.5, f + 0.6, 0.2), farbe: 'G', von: 0, bis: 112.5 },
+    { ort: new THREE.Vector3(-l, f + 0.6, 0), farbe: 'W', von: 112.5, bis: 247.5 },
+    { ort: topp, farbe: 'W', von: -112.5, bis: 112.5, nurMaschine: true },
+  ];
+}
+/** Sieht man die Laterne aus der Seitenpeilung `peil` (Grad, Steuerbord positiv)? */
+export const imSektor = (l: { von: number; bis: number }, peil: number) => (((peil - l.von) % 360) + 360) % 360 <= l.bis - l.von;
+
+export interface Fahrzeug { boot: BoatPreset; group: THREE.Object3D; maschine: boolean }
+
+export class Nachtlichter {
+  readonly group = new THREE.Group();
+  private gebaut: Harbor | null = null;
+  private fest = new THREE.Group();
+  private geo = new THREE.BufferGeometry();
+  private ort = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3);
+  private farbe = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3);
+  /** Helligkeit, Größe, Grenze des Wassers (Szene z): Dahinter liegt Land, dort spiegelt sich nichts */
+  private wert = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3);
+  private uniforms = { uPx: { value: 1 }, uZeit: { value: 0 } };
+  private n = 0;
+  private feuer: { i: number; seq: number[] }[] = [];
+  private kai: THREE.Vector3[] = [];
+  private lampen: THREE.PointLight[] = [];
+
+  constructor() {
+    this.group.visible = false;
+    this.geo.setAttribute('position', this.ort);
+    this.geo.setAttribute('aFarbe', this.farbe);
+    this.geo.setAttribute('aWert', this.wert);
+    const gemeinsam = { uniforms: this.uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+    const kopf = 'attribute vec3 aFarbe; attribute vec3 aWert; uniform float uPx; varying vec3 vFarbe; varying float vFlach;';
+    const licht = new THREE.Points(this.geo, new THREE.ShaderMaterial({
+      ...gemeinsam,
+      vertexShader: `${kopf}
+        void main() {
+          vFarbe = aFarbe * aWert.x; vFlach = 1.0;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float d = max(-mv.z, 1.0);
+          gl_Position = projectionMatrix * mv;
+          // ein Stück zur Kamera, sonst verdeckt das eigene Gehäuse das Licht
+          vec4 vorn = projectionMatrix * vec4(mv.xyz * (1.0 - 0.35 / d), 1.0);
+          gl_Position.z = vorn.z / vorn.w * gl_Position.w;
+          gl_PointSize = aWert.x <= 0.0 ? 0.0 : uPx * aWert.y * (15.0 + 260.0 / d);
+        }`,
+      fragmentShader: `varying vec3 vFarbe;
+        void main() {
+          float r = length(gl_PointCoord * 2.0 - 1.0);
+          if (r > 1.0) discard;
+          gl_FragColor = vec4(vFarbe * (2.2 * smoothstep(0.30, 0.16, r) + 0.5 * pow(1.0 - r, 3.0)), 1.0);
+        }`,
+    }));
+    // Spiegelbild: dort aufs Wasser gezeichnet, wo der Blick zum gespiegelten Licht die Oberfläche trifft
+    const spiegel = new THREE.Points(this.geo, new THREE.ShaderMaterial({
+      ...gemeinsam,
+      vertexShader: `${kopf} varying float vNr;
+        void main() {
+          vFarbe = aFarbe * aWert.x; vNr = position.x;
+          float hoch = cameraPosition.y;
+          vec3 p = mix(cameraPosition, vec3(position.x, -position.y, position.z), hoch / (hoch + position.y));
+          vec3 weg = cameraPosition - p; float d = length(weg);
+          vFlach = clamp(hoch / d, 0.13, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+          vec4 vorn = projectionMatrix * viewMatrix * vec4(p + weg / d * 0.6, 1.0);
+          gl_Position.z = vorn.z / vorn.w * gl_Position.w;
+          bool weglassen = aWert.x <= 0.0 || hoch <= 0.1 || p.z < aWert.z;
+          gl_PointSize = weglassen ? 0.0 : uPx * aWert.y * (46.0 + 500.0 / d);
+        }`,
+      fragmentShader: `varying vec3 vFarbe; varying float vFlach; varying float vNr; uniform float uZeit;
+        void main() {
+          vec2 q = gl_PointCoord * 2.0 - 1.0;
+          q.x += (sin(q.y * 17.0 + uZeit * 2.3 + vNr) + sin(q.y * 29.0 - uZeit * 3.1)) * 0.035;
+          float breit = mix(0.14, 0.6, smoothstep(0.13, 0.9, vFlach));
+          float a = max(0.0, 1.0 - length(vec2(q.x / breit, q.y)));
+          float kraus = 0.6 + 0.4 * sin(q.y * 38.0 + uZeit * 4.0 + vNr * 3.0);
+          gl_FragColor = vec4(vFarbe * a * a * kraus * mix(0.6, 0.2, vFlach), 1.0);
+        }`,
+    }));
+    for (const [o, r] of [[spiegel, 4], [licht, 5]] as const) { o.frustumCulled = false; o.renderOrder = r; this.group.add(o); }
+    for (let i = 0; i < NAH; i++) { const l = new THREE.PointLight(0xffa45c, 0, 34, 2); this.lampen.push(l); this.group.add(l); }
+    this.group.add(this.fest);
+  }
+
+  private setze(i: number, x: number, y: number, z: number, f: readonly number[], hell: number, gross: number, grenze = -1e9) {
+    this.ort.setXYZ(i, x, y, z); this.farbe.setXYZ(i, f[0], f[1], f[2]); this.wert.setXYZ(i, hell, gross, grenze);
+  }
+
+  setNacht(an: boolean, h: Harbor) {
+    this.group.visible = an;
+    FENSTERLICHT.value = an ? 0.9 : 0;
+    SEE.uLicht.value = an ? 0.035 : 1;
+    TOPLICHT.color.set(an ? '#0b0d10' : '#ffffff');
+    if (!an || this.gebaut === h) return;
+    this.gebaut = h;
+    disposeGroup(this.fest); this.fest.clear();
+    this.n = 0; this.feuer = []; this.kai = [];
+    const mast = new THREE.MeshStandardMaterial({ color: '#5c646c', roughness: 0.6, metalness: 0.4 });
+    const saeule = (x: number, y: number, unten: number, oben: number, r: number, m: THREE.Material) => {
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, oben - unten, 10), m);
+      s.position.set(x, (oben + unten) / 2, -y); this.fest.add(s);
+    };
+    for (const f of h.feuer ?? []) {
+      saeule(f.x, f.y, 1.5, f.z - 0.2, 0.35, new THREE.MeshStandardMaterial({ color: f.farbe === 'R' ? '#b3261e' : '#1d7a45', roughness: 0.6 }));
+      this.feuer.push({ i: this.n, seq: lightSequence(f.kennung) });
+      this.setze(this.n++, f.x, f.z, -f.y, FARBE[f.farbe], 1, 1.35);
+    }
+    for (const [x, y] of h.laternen ?? []) {
+      saeule(x, y, 1.3, 5.6, 0.07, mast);
+      this.kai.push(new THREE.Vector3(x, 5.5, -y));
+      this.setze(this.n++, x, 5.7, -y, FARBE.warm, 0.75, 0.9);
+    }
+    // Lichter der Stadt hinter dem Hafen: erfunden, dazwischen ein paar rote und grüne, die keine Feuer sind
+    const kante = h.bounds.y1, zufall = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
+    for (let k = 0; k < 54; k++) {
+      const x = (zufall(k) - 0.5) * 620, y = kante + 25 + zufall(k + 100) * 260, z = 4 + zufall(k + 200) * 13;
+      const f = k % 18 === 5 ? FARBE.R : k % 18 === 11 ? FARBE.G : zufall(k + 300) < 0.6 ? FARBE.warm : FARBE.W;
+      this.setze(this.n++, x, z, -y, f, 0.22 + 0.3 * zufall(k + 400), 0.45, -kante + 12);
+    }
+  }
+
+  /** je Bild: Kennung, Laternen der Boote, nächste Kailaternen */
+  bewege(t: number, cam: THREE.Camera, px: number, boote: Fahrzeug[]) {
+    this.uniforms.uPx.value = px; this.uniforms.uZeit.value = t;
+    for (const f of this.feuer) this.wert.setX(f.i, leuchtet(f.seq, t) ? 1 : 0);
+    let i = this.n;
+    const p = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const b of boote) {
+      b.group.updateMatrixWorld();
+      c.copy(cam.position); b.group.worldToLocal(c);
+      const peil = THREE.MathUtils.radToDeg(Math.atan2(c.z, c.x));
+      for (const l of laternen(b.boot)) {
+        p.copy(l.ort); b.group.localToWorld(p);
+        this.setze(i++, p.x, p.y, p.z, FARBE[l.farbe], imSektor(l, peil) && (b.maschine || !l.nurMaschine) ? 0.8 : 0, 0.55);
+      }
+    }
+    this.geo.setDrawRange(0, i);
+    this.ort.needsUpdate = this.farbe.needsUpdate = this.wert.needsUpdate = true;
+    // die vier Laternen, die dem ersten Boot am nächsten sind; ferne blenden aus, damit beim Wechsel nichts springt
+    const mitte = boote[0].group.position;
+    const nah = this.kai.map((k) => ({ k, d: Math.hypot(k.x - mitte.x, k.z - mitte.z) })).sort((a, b) => a.d - b.d);
+    const grenze = nah[NAH]?.d ?? Infinity;
+    this.lampen.forEach((l, j) => {
+      const q = nah[j];
+      l.intensity = q ? 14 * Math.min(1, (grenze - q.d) / 6) : 0;
+      if (q) l.position.copy(q.k);
+    });
+  }
+}

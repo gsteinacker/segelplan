@@ -15,6 +15,7 @@ import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type Plan
 import { MooringView } from '../view/mooringView';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
+import { Nachtlichter } from '../view/nachtlichter';
 import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { PLANS } from './plans';
@@ -61,6 +62,7 @@ const st = {
   /** Seegang vor der Mole (Hs in m, 0 = keiner) und Motorboot mit Schwell; nur Übungshafen, nicht in Lektionen */
   see: 0,
   schwell: false,
+  nacht: false,
   cam: 'achtern' as CamMode,
   showForces: true,
   paused: false,
@@ -171,6 +173,17 @@ const mobView = new MobView();
 stage.scene.add(mobView.group);
 const windStreaks = new WindStreaks();
 stage.scene.add(windStreaks.mesh);
+const nachtlichter = new Nachtlichter();
+stage.scene.add(nachtlichter.group);
+/** Nacht nach der Startleiste; nur wo Feuer und Laternen bekannt sind, Lektionen laufen bei Tag */
+function stelleNacht(an = st.nacht && !lesson) {
+  an &&= !!harbor.feuer;
+  stage.setNacht(an);
+  nachtlichter.setNacht(an, harbor);
+  windStreaks.setNacht(an);
+  (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
+  document.body.classList.toggle('nacht', an);
+}
 const isWater = (x: number, y: number) => istWasser(harbor, x, y);
 
 // Windanzeige im Bild: bezogen aufs Boot (Bug oben) – woher der Wind kommt, wie stark, wie abgedeckt
@@ -397,6 +410,7 @@ function endLesson() {
   lesson = null;
   mode = st.task === 'frei' ? 'frei' : 'aufgabe';
   freieWellen();
+  stelleNacht();
   lessonCard.hidden = true;
   harborView.setTask(harbor.tasks[st.task]);
   mob.reset();
@@ -641,6 +655,7 @@ function restart() {
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
+  stelleNacht();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
   crewWarned = false;
@@ -961,7 +976,7 @@ function hafenFuer(id: string, bootId: string): Harbor {
 let letzteWahl: Wahl = {
   modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
-  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, see: st.see, schwell: st.schwell,
+  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
 const leiste = startleiste(letzteWahl, {
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
@@ -969,7 +984,7 @@ const leiste = startleiste(letzteWahl, {
   los: (w) => { schliesseLeiste(w); },
 });
 document.getElementById('app')!.append(leiste.root);
-function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.see = w.see; st.schwell = w.schwell; }
+function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.see = w.see; st.schwell = w.schwell; st.nacht = w.nacht; }
 /** Wahl der Startleiste ins Spiel übernehmen und an den Start setzen */
 function uebernimm(w: Wahl, vorschau: boolean) {
   const l = w.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === w.lektion) : undefined;
@@ -2094,6 +2109,13 @@ stage.onFrame.push((t, dt) => {
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
   if (traffic && trafficGroup) placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
   updateSailView(t);
+  if (stage.nacht) {
+    const maschine = !!st.boat.motor || !mp.sails || input.throttle !== 0;
+    nachtlichter.bewege(simTime, stage.camera, stage.renderer.getPixelRatio(), [
+      { boot: st.boat, group: boatGroup, maschine },
+      ...(traffic && trafficGroup ? [{ boot: traffic.boat, group: trafficGroup, maschine: true }] : []),
+    ]);
+  }
   // leichte Krängung durch Querwind und Drehung (nur Optik)
   // unter Segeln: gerechnete Krängung (sim.heel > 0 = nach Bb, Drehung um die Längsachse des Boots)
   const heel = mp.sails ? -(sim.heel ?? 0)
@@ -2204,6 +2226,7 @@ uebernimm(leiste.wahl, true);
   /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */
   schwell: (c: TrafficSetup) => setupTraffic(c),
   /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (Browser-Test) */
+  nacht: (an: boolean) => stelleNacht(an), lichter: nachtlichter,
   seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   test: testHook, throwRing, setJibLatch, toggleSail,
 };

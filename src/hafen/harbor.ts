@@ -1,3 +1,4 @@
+import type { Kennung } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
 import { findBoat } from '../model/boats';
 import type { ManeuverState, Obstacle } from '../physics/maneuver';
@@ -14,6 +15,12 @@ export const STEG_X = -20;   // Westkante des Stegs
 export const ENTRANCE_Y = -60;
 /** Südmole mit der Einfahrt: Kanten (y), Öffnung und Enden (x) – für den Seegang davor */
 export const UEBUNG_MOLE = { aussen: ENTRANCE_Y - 8, innen: ENTRANCE_Y, einfahrt: [-14, 14] as [number, number], enden: [-75, 75] as [number, number] };
+/** Molenfeuer des Übungshafens (erfunden): beim Einlaufen rot an Backbord, grün an Steuerbord (IALA-Region A). Unterbrochenes
+ *  Feuer, weil man es länger sieht als einen Blitz; verschiedene Gruppen, damit Rot und Grün auch ohne Farbe zu trennen sind */
+export const UEBUNG_FEUER: Feuer[] = [
+  { x: UEBUNG_MOLE.einfahrt[0] - 2, y: ENTRANCE_Y - 4, z: 6, farbe: 'R', name: 'Molenfeuer West', kennung: { char: 'Oc', period: 4 } },
+  { x: UEBUNG_MOLE.einfahrt[1] + 2, y: ENTRANCE_Y - 4, z: 6, farbe: 'G', name: 'Molenfeuer Ost', kennung: { char: 'Oc', group: 2, period: 6 } },
+];
 /** Dalben zum Wenden an der Leine (Übungshafen) */
 export const TURN_PILE = { x: -38, y: -32 };
 /** Mitte des Muring-Liegeplatzes am Kai (Übungshafen) */
@@ -65,6 +72,8 @@ export interface Task {
 export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number }
 export interface Mark { x: number; y: number; kind: string }
 
+/** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
+export interface Feuer { x: number; y: number; z: number; farbe: 'R' | 'G' | 'W'; name: string; kennung: Kennung }
 export interface Harbor {
   id: string;
   name: string;
@@ -79,6 +88,9 @@ export interface Harbor {
   marks: Mark[];
   /** Ausdehnung des Plans (für Kamera und Wasser) */
   bounds: { x0: number; y0: number; x1: number; y1: number };
+  /** Molenfeuer und Laternen auf dem Kai (x, y); fehlt beides, gibt es den Hafen nur bei Tag */
+  feuer?: Feuer[];
+  laternen?: [number, number][];
   /** Wassertiefe (m); ohne Angabe überall tief genug (Übungshafen) */
   depth?: DepthGrid;
   obstacles: Obstacle[];
@@ -281,5 +293,6 @@ export function buildHarbor(own: BoatPreset): Harbor {
     areas: [], marks: [], // Süden offen bis auf die Übungsfläche vor dem Hafen (Start unter Segeln, Segel-Lektionen)
     bounds: { x0: -75, y0: ENTRANCE_Y - 140, x1: 75, y1: QUAY_Y + 12 },
     obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks,
+    feuer: UEBUNG_FEUER, laternen: [-69, -48, -17, 4, 25, 46, 69].map((x) => [x, QUAY_Y + 2]),
   };
 }

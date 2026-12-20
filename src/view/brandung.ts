@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // auf die Mole steht und davor freies Wasser liegt; im Hafenbecken plätschert es nur.
 
 /** gemeinsame Werte für alle Molen; HarborView.bewege setzt sie je Bild */
-export const SEE = { uZeit: { value: 0 }, /** Richtung, aus der der Wind kommt (Szene x/z), Länge = Stärke 0…1 */ uWind: { value: new THREE.Vector2() } };
+export const SEE = { uZeit: { value: 0 }, /** Richtung, aus der der Wind kommt (Szene x/z), Länge = Stärke 0…1 */ uWind: { value: new THREE.Vector2() }, /** 1 am Tag */ uLicht: { value: 1 } };
 
 /** Kantenstück der Mole: Anfang, Ende (Hafen-Koordinaten), Normale zum Wasser, freies Wasser davor 0…1 */
 export interface Ufer { a: [number, number]; b: [number, number]; n: [number, number]; offen: number }
@@ -45,7 +45,7 @@ export function buildBrandung(ufer: Ufer[]): THREE.Mesh {
         vKraft = 0.34 + 0.14 * length(uWind) + 0.5 * max(0.0, dot(aN, uWind)) * aSaum.z;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: `uniform float uZeit; varying vec3 vSaum; varying vec2 vOrt; varying float vKraft;
+    fragmentShader: `uniform float uZeit; uniform float uLicht; varying vec3 vSaum; varying vec2 vOrt; varying float vKraft;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float r(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -57,7 +57,7 @@ export function buildBrandung(ufer: Ufer[]): THREE.Mesh {
         float n = r(vOrt * 2.3 + uZeit * 0.15) * 0.6 + r(vOrt * 6.5 - uZeit * 0.25) * 0.4;
         float rand = 1.0 - smoothstep(breite * 0.45, breite, vSaum.y + (n - 0.5) * 0.45);
         float a = rand * smoothstep(0.62 - 0.45 * vKraft - 0.12 * lauf, 0.8 - 0.25 * vKraft, n) * (0.35 + 0.6 * vKraft);
-        gl_FragColor = vec4(vec3(0.86, 0.91, 0.92), clamp(a, 0.0, 0.9));
+        gl_FragColor = vec4(vec3(0.86, 0.91, 0.92) * uLicht, clamp(a, 0.0, 0.9));
         #include <colorspace_fragment>
       }`,
   });

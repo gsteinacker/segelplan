@@ -6,6 +6,7 @@ import { buildHarbor, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
+import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
@@ -207,6 +208,16 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     `am Kai ${kai.fahrten} Fahrten, Welle ${kai.welle.toFixed(2)} m; Bahn besetzt: ${imWeg.fahrten} Fahrten; in die Bahn getrieben: kleinster Abstand ${quer.nah.toFixed(0)} m, ${quer.fahrten} Fahrten`);
   const richtung = [180, 200, 240, 140, 0, 270].map(seeNach);
   report('Laufrichtung des Seegangs', richtung.join() === '0,20,35,-35,20,20', `Wind aus 180, 200, 240, 140, 0, 270° → See nach ${richtung.join(', ')}°`);
+}
+
+// Nacht: Molenfeuer auf der richtigen Seite (Einlaufen nach Norden, IALA-Region A), Takt der Kennung
+{
+  const f = buildHarbor(HARBOR_BOATS[0]).feuer!, rot = f.find((a) => a.farbe === 'R')!, gruen = f.find((a) => a.farbe === 'G')!;
+  const an = (k: typeof rot) => { const s = lightSequence(k.kennung); let n = 0; for (let t = 0; t < 12; t += 0.01) if (leuchtet(s, t)) n++; return n / 1200; };
+  const folgen = [{ char: 'F' }, { char: 'Oc', period: 4 }, { char: 'Oc', group: 2, period: 6 }, { char: 'Fl', group: 3, period: 10 }, { char: 'Iso', period: 4 }].map((k) => lightSequence(k).join(' '));
+  report('Molenfeuer', rot.x < gruen.x && rot.x < UEBUNG_MOLE.einfahrt[0] && gruen.x > UEBUNG_MOLE.einfahrt[1] && an(rot) > 0.6 && an(gruen) > 0.6
+    && folgen.join('|') === '|3 1|3 1 1 1|0.5 1 0.5 1 0.5 6.5|2 2',
+    `Rot bei x = ${rot.x} m, Grün bei ${gruen.x} m; an ${(an(rot) * 100).toFixed(0)} % und ${(an(gruen) * 100).toFixed(0)} % der Zeit; Folgen ${folgen.join(' | ')}`);
 }
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich

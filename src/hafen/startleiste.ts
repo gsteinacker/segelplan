@@ -30,6 +30,8 @@ export interface Wahl {
   see: number;
   /** Ein Motorboot zieht Schwell durch den Übungshafen */
   schwell: boolean;
+  /** Nacht statt Tag, nur im Übungshafen */
+  nacht: boolean;
 }
 
 const AUFGABEN: [TaskId, string][] = [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai']];
@@ -114,12 +116,14 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   // Wellen: Die Mole kennt das Modell nur im Übungshafen
   const seeSeg = segmented<string>([['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m']], String(w.see), (v) => setze({ see: Number(v) }));
   const schwellSeg = segmented<string>([['nein', 'keiner'], ['ja', 'Motorboot fährt durch']], w.schwell ? 'ja' : 'nein', (v) => setze({ schwell: v === 'ja' }));
+  const nachtSeg = segmented<string>([['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
   const wellenFeld = el('div', { class: 'sl-wellen' },
     el('div', { class: 'sl-feld' }, el('span', {}, 'Seegang vor der Mole (Modell)'), seeSeg.root),
-    el('div', { class: 'sl-feld' }, el('span', {}, 'Schwell im Hafen (Modell)'), schwellSeg.root));
-  const wellenHin = el('p', { class: 'sl-hin' }, 'Seegang und Schwell gibt es nur im Übungshafen.');
+    el('div', { class: 'sl-feld' }, el('span', {}, 'Schwell im Hafen (Modell)'), schwellSeg.root),
+    el('div', { class: 'sl-feld' }, el('span', {}, 'Tageszeit'), nachtSeg.root));
+  const wellenHin = el('p', { class: 'sl-hin' }, 'Seegang, Schwell und Nacht gibt es nur im Übungshafen.');
   const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root, wellenFeld, wellenHin);
-  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom, Wellen und Windlage zum Kai' });
+  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom, Wellen, Tageszeit und Windlage zum Kai' });
   const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
   mehrBtn.addEventListener('click', () => zeigeMehr(!!mehr.hidden));
   const windCtl = el('div', {}, windText, kn.root, mehrBtn);
@@ -217,8 +221,8 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     stromNach.root.hidden = !w.currentKn;
     const wellen = w.hafen === 'uebung';
     wellenFeld.hidden = !wellen; wellenHin.hidden = wellen;
-    seeSeg.set(String(w.see)); schwellSeg.set(w.schwell ? 'ja' : 'nein');
-    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : '', wellen && w.see ? `See ${fmt(w.see)} m` : '', wellen && w.schwell ? 'Schwell' : ''].filter(Boolean);
+    seeSeg.set(String(w.see)); schwellSeg.set(w.schwell ? 'ja' : 'nein'); nachtSeg.set(w.nacht ? 'nacht' : 'tag');
+    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : '', wellen && w.see ? `See ${fmt(w.see)} m` : '', wellen && w.schwell ? 'Schwell' : '', wellen && w.nacht ? 'Nacht' : ''].filter(Boolean);
     mehrBtn.replaceChildren(el('span', {}, [`Böen ±${Math.round(w.gust * 100)} %`, ...(dazu.length ? dazu : ['kein Strom'])].join(', ')));
     lageFeld.hidden = k === null; losen.hidden = k !== null;
     lageSeg.set(w.lage);

@@ -1,6 +1,9 @@
 /* Grundlage zuerst – per @import, denn als zwei <link> vertauscht der Build die Reihenfolge */
 @import '../style.css';
 
+/* Nacht: dunklere Flächen, Schrift bleibt gut lesbar. Kein Rotlicht: Rot und Grün müssen im Bild unterscheidbar bleiben */
+body.nacht { --bg: rgba(3, 9, 16, 0.8); --bg2: rgba(5, 14, 23, 0.84); --text: #cfdcea; }
+
 /* Hafen: eigene Anordnung auf Basis von style.css */
 /* Steuerstand in den unteren Ecken, Instrumente dazwischen */
 .hafen { --stand: 250px; }

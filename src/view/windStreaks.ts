@@ -29,6 +29,8 @@ export class WindStreaks {
     for (let i = 0; i < N; i++) this.streaks.push({ x: 0, y: 0, age: 0, life: 0, gain: 0 });
   }
 
+  setNacht(an: boolean) { (this.mesh.material as THREE.MeshBasicMaterial).opacity = an ? 0.07 : 0.9; }
+
   /**
    * @param cx,cy Mitte (Boot), Welt-m
    * @param windFrom Richtung, aus der der Wind kommt (rad, mathematisch)

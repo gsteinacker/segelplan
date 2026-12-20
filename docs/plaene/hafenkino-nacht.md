@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/view`, `scripts/import-harbors.ts`
-- Status: offen, nach dem [Seegang](hafenkino-seegang.md); davon unabhängig, kann auch vorgezogen werden
+- Status: in Arbeit; Stufen 0 und 1 umgesetzt, als Nächstes Stufe 2 (Handlampe)
 - Bezug: ADR 0004 (Geodaten), ADR 0017 (Lichterführung im Kartentisch), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -27,8 +27,8 @@ Nachts einlaufen und anlegen. Geübt wird, was nachts anders ist:
 
 | Stufe | Inhalt | Fertig, wenn |
 |---|---|---|
-| 0 | **Nachtbild:** Himmel, Wasser, Licht und Nebel mit Tag und Nacht als Parameter, vom Übungshafen aus | der Tag genau aussieht wie bisher und man nachts Wasser, Kai und Boot gerade noch unterscheidet |
-| 1 | **Lichter:** Molenfeuer mit Kennung im Übungshafen, Laternen am Kai, einige Fenster, eigene Laternen; Spiegelung im Wasser | Rot und Grün aus 150 m sicher zu erkennen sind, auch in „einfach“ und auf dem Smartphone |
+| 0 ✓ | **Nachtbild:** Himmel, Wasser, Licht und Nebel mit Tag und Nacht als Parameter, vom Übungshafen aus | der Tag genau aussieht wie bisher und man nachts Wasser, Kai und Boot gerade noch unterscheidet |
+| 1 ✓ | **Lichter:** Molenfeuer mit Kennung im Übungshafen, Laternen am Kai, einige Fenster, eigene Laternen; Spiegelung im Wasser | Rot und Grün aus 150 m sicher zu erkennen sind, auch in „einfach“ und auf dem Smartphone |
 | 2 | **Handlampe:** zeigt dorthin, wo man hinschaut oder tippt | Dalben und Klampen im Lichtkegel auftauchen |
 | 3 | Lektion **„Einlaufen bei Nacht“** mit Vorführung | siehe unten |
 | 4 | **Echte Häfen:** Feuer aus OpenStreetMap ergänzen, Nacht in der Startleiste wählbar | die Feuer je Hafen mit einer zweiten Quelle verglichen sind |
@@ -39,6 +39,18 @@ Echte Lichtquellen nur für Handlampe und wenige Laternen in der Nähe.
 **Feuer nachtragen:** nur die Lichtangaben in die vorhandenen Pläne ergänzen. Ein voller Neuimport würde auch Stege und
 Boxen ändern, auf die Lektionen und Tests abgestimmt sind. Herkunft in `docs/data.md`; der Hinweis auf OpenStreetMap bleibt
 sichtbar. Fehlt ein Feuer in den Daten, wird keines erfunden; stattdessen „Feuer unvollständig, nicht zur Navigation“.
+
+### Stand nach Stufe 0 und 1 (2026-12-20)
+
+- **Wählbar** im Feld hinter „Böen …“ der Startleiste, vorerst nur im Übungshafen und nicht in Lektionen.
+- **Schalter statt Überblendung:** `NACHT` ist ein `#define` in Himmel und Wasser. Der Tag-Shader bleibt, wie er war; im
+  Bildvergleich sind „Einfach“ und „Normal“ am Tag Punkt für Punkt gleich.
+- **Sternklar ohne Mond,** heller als in Wirklichkeit, sonst wäre am Bildschirm nichts zu unterscheiden.
+- **Molenfeuer:** Oc.R.4s und Oc(2)G.6s, erfunden. Verschiedene Kennungen, damit man sie auch ohne Farbe trennen kann. Die Türme
+  erscheinen nur bei Nacht, damit das Tagbild bleibt.
+- **Positionslaternen** nach KVR mit Sektoren; Topplicht nur unter Maschine. Nachbarboote sind unbeleuchtet.
+- Code: `src/view/nachtlichter.ts`, Kennung jetzt in `src/model/kennung.ts` (auch für den Kartentisch).
+- Auf einem echten Smartphone noch nicht angesehen.
 
 ### Lektion „Einlaufen bei Nacht“
 
