@@ -2669,9 +2669,11 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
       const speed = (b: (k: Key) => number) => (L.rows.includes('FueG') ? b('FueG') : T.fdw!);
       const f = (b: (k: Key) => number) => T.dep! + (b('dist') / speed(b)) * 60;
       const d = Math.abs(adiff(v / 4, f(B) / 4)) * 4; // Minuten, über Mitternacht hinweg
-      // Spielraum 3 min bzw. 3 % der Fahrzeit: FüG und Distanz werden auf 0,1 gerundet eingegeben
-      const tol = Math.max(3, 0.03 * (f(B) - T.dep!));
-      res = d <= tol ? (Math.abs(f(B) - f(R)) <= 3 ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen Distanz ${fmtTime(f(R))}` })
+      // Spielraum 3 min bzw. 3 % der Fahrzeit; mehr, wenn das Runden von Distanz und FüG auf 0,1 bei kurzer Strecke oder
+      // langsamer Fahrt mehr ausmacht (je 0,05 daneben, dazu eine halbe Minute für die ganze Uhrzeit)
+      const fahrzeit = f(B) - T.dep!, rund = 0.05 / B('dist') + (L.rows.includes('FueG') ? 0.05 / speed(B) : 0);
+      const tol = Math.max(3, 0.03 * fahrzeit, fahrzeit * rund * 1.05 + 0.5);
+      res = d <= tol ? (Math.abs(f(B) - f(R)) <= tol ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – mit der richtigen Distanz ${fmtTime(f(R))}` })
         : { state: 'wrong', msg: `Fahrzeit = Distanz ÷ ${L.rows.includes('FueG') ? 'Fahrt über Grund' : 'Fahrt'}; mit deinen Werten ${Math.round((B('dist') / speed(B)) * 60)} min, Ankunft ${fmtTime(f(B))}` };
     }
     out[k] = res;

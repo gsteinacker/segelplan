@@ -287,7 +287,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         let n = 0;
         for (const id of ids) {
           try { sel.value = id; sel.dispatchEvent(new Event('change')); } catch (e) { fails.push(`${id}: Fehler beim Öffnen ${e}`); continue; }
-          for (let i = 0; i < 6; i++) {
+          // Ankunftszeiten hängen am Runden von Distanz und Fahrt – dort mehr Aufgaben würfeln
+          for (let i = 0; i < (L.L.rows.includes('eta') ? 60 : 6); i++) {
             const T = L.T;
             if (L.L.id !== id) { fails.push(`${id}: ließ sich nicht öffnen`); break; }
             for (const [k, inp] of L.inputs as Map<string, HTMLInputElement>) {
