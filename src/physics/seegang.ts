@@ -69,6 +69,57 @@ export function vorbei(s: SchiffsWelle, x: number, y: number): boolean {
   return -laengs - Math.abs(quer) / KEIL > 2.5 * gruppe(s.fahrt);
 }
 
+/** Seegang, der von See her auf eine Mole mit Einfahrt läuft. Die Mole liegt längs der x-Achse. */
+export interface Seegang {
+  /** kennzeichnende Wellenhöhe Hs (m) draußen */
+  hoehe: number;
+  /** Laufrichtung (rad, 0 = Ost); muss nach Norden zeigen, auf die Mole zu */
+  nach: number;
+  /** Außen- und Innenkante der Mole (y), Einfahrt und Enden der Mole (x) */
+  mole: { aussen: number; innen: number; einfahrt: [number, number]; enden: [number, number] };
+}
+export interface SeeWelle { k: number; omega: number; a: number; dx: number; dy: number; phase: number }
+
+/** Vier Wellen statt eines Spektrums (Modell): Längen um 22 m (3,8 s) wie in kurzer
+ *  Küstensee, unabhängig von der Höhe – gedacht für Hs 0,4 bis 1,2 m, darüber wäre die See zu steil. Richtungen gestreut. Durch die
+ *  Streuung läuft keine Welle genau längs des Boots – das bringt es zum Gieren. Summe der Energien ergibt Hs = 4·√(Σa²/2). */
+const SEE_LAENGE = 22;
+const SEE_ANTEILE = [[1.25, 8, 0.8], [1, -12, 1], [0.8, 20, 0.75], [0.62, -25, 0.5]] as const;
+export function seeWellen(s: Seegang): SeeWelle[] {
+  const norm = (s.hoehe / 4) * Math.SQRT2 / Math.hypot(...SEE_ANTEILE.map(([, , a]) => a));
+  return SEE_ANTEILE.map(([laenge, grad, a], i) => {
+    const k = (2 * Math.PI) / (SEE_LAENGE * laenge), r = s.nach + (grad * Math.PI) / 180;
+    return { k, omega: Math.sqrt(G * k), a: a * norm, dx: Math.cos(r), dy: Math.sin(r), phase: i * 1.7 };
+  });
+}
+
+/** Anteil der Wellenhöhe, der an einem Ort ankommt (0 … 1). Faustregel, keine Beugungsrechnung: Was die Welle durch die
+ *  Einfahrt lässt, läuft geradeaus weiter; die Ränder werden mit dem Weg s dahinter weich, Breite √(λ·s/π) wie bei der
+ *  Beugung an einer Kante. Rückwurf an den Steinmolen und am Kai ist nicht enthalten. Gleiche Formel im Shader (water.ts). */
+export function molenSchutz(m: Seegang['mole'], w: SeeWelle, x: number, y: number): number {
+  const weg = y - m.aussen;
+  if (weg <= 0) return 1;
+  const x0 = x - (w.dx / w.dy) * weg, b = SCHUTZ_RAND + Math.sqrt((2 * weg) / (w.k * w.dy));
+  const durch = ([l, r]: [number, number]) => 0.5 * (Math.tanh((x0 - l) / b) - Math.tanh((x0 - r) / b));
+  // im Hafen zählt nur die Einfahrt, außen neben den Molen alles, was nicht hinter der Mole liegt
+  return x > m.enden[0] && x < m.enden[1] ? durch(m.einfahrt) : 1 - durch(m.enden);
+}
+/** weicher Rand (m) schon in der Einfahrt */
+export const SCHUTZ_RAND = 3;
+
+/** Seegang zur Zeit t (s) */
+export function seegang(s: Seegang, t: number): WellenAn {
+  const wellen = seeWellen(s);
+  return (x, y, tiefe) => {
+    const r = { h: 0, vh: 0, vx: 0, vy: 0, ax: 0, ay: 0 };
+    for (const w of wellen) {
+      const p = welle(w.a * molenSchutz(s.mole, w, x, y), w.k, w.omega, w.k * (w.dx * x + w.dy * y) - w.omega * t + w.phase, w.dx, w.dy, tiefe);
+      r.h += p.h; r.vh += p.vh; r.vx += p.vx; r.vy += p.vy; r.ax += p.ax; r.ay += p.ay;
+    }
+    return r;
+  };
+}
+
 /** Wellen überlagern (z. B. einlaufende und an der Kaimauer zurückgeworfene) */
 export function ueberlagert(felder: WellenAn[]): WellenAn {
   return (x, y, tiefe) => {
@@ -92,12 +143,14 @@ export interface RumpfWelle {
   ar: number;
   /** Höhe des Boots über Ruhelage und Neigungen (Bug hoch, Backbord hoch; rad), mit Änderungsraten */
   h: number; vh: number; laengs: number; vLaengs: number; quer: number; vQuer: number;
+  /** Geschwindigkeit des Wassers am Ruder (bootsfest): Läuft es dort mit, wird das Ruder weich */
+  uRuder: number; vRuder: number;
 }
 
 /** Heben und Neigen quasistatisch: Das Boot folgt der gemittelten Wasserfläche ohne eigenes Nachschwingen */
-export function rumpfWelle(an: WellenAn, s: { x: number; y: number; psi: number }, lwl: number, breite: number, tiefe: number): RumpfWelle {
+export function rumpfWelle(an: WellenAn, s: { x: number; y: number; psi: number }, lwl: number, breite: number, tiefe: number, ruderX?: number): RumpfWelle {
   const c = Math.cos(s.psi), n = Math.sin(s.psi);
-  const r: RumpfWelle = { u: 0, v: 0, au: 0, av: 0, ar: 0, h: 0, vh: 0, laengs: 0, vLaengs: 0, quer: 0, vQuer: 0 };
+  const r: RumpfWelle = { u: 0, v: 0, au: 0, av: 0, ar: 0, h: 0, vh: 0, laengs: 0, vLaengs: 0, quer: 0, vQuer: 0, uRuder: 0, vRuder: 0 };
   let xx = 0, yy = 0, N = 0;
   for (const fx of [-0.4, -0.2, 0, 0.2, 0.4]) for (const fy of [-0.25, 0.25]) {
     const bx = fx * lwl, by = fy * breite;
@@ -111,6 +164,10 @@ export function rumpfWelle(an: WellenAn, s: { x: number; y: number; psi: number 
   }
   r.u /= N; r.v /= N; r.au /= N; r.av /= N; r.h /= N; r.vh /= N;
   r.ar /= xx; r.laengs /= xx; r.vLaengs /= xx; r.quer /= yy; r.vQuer /= yy;
+  if (ruderX !== undefined) {
+    const w = an(s.x + ruderX * c, s.y + ruderX * n, tiefe);
+    r.uRuder = w.vx * c + w.vy * n; r.vRuder = -w.vx * n + w.vy * c;
+  }
   return r;
 }
 
@@ -122,4 +179,10 @@ export const KEIL_FEST = { jeAbstand: 1 / KEIL, herkunft: Math.SQRT2, laengs: Ma
 export function schwellWerte(s: SchiffsWelle) {
   const { k } = keilWelle(s.fahrt);
   return { lage: [s.x, s.y, Math.cos(s.kurs), Math.sin(s.kurs)], mass: [k, gruppe(s.fahrt), 0.5 * s.hoehe], strecke: [s.von ?? -1e6, s.bis ?? 1e6, s.mauerY ?? 1e6] };
+}
+
+/** Derselbe Seegang für den Wasser-Shader (SEE_GLSL in src/view/water.ts): je Welle kx, ky, Höhe, Phase jetzt; dazu die Mole */
+export function seeWerte(s: Seegang, t: number) {
+  const { aussen, einfahrt, enden } = s.mole;
+  return { wellen: seeWellen(s).map((w) => [w.k * w.dx, w.k * w.dy, w.a, (w.phase - w.omega * t) % (2 * Math.PI)]), mole: [aussen, ...einfahrt], enden: [...enden] };
 }

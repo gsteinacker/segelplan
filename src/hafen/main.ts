@@ -9,7 +9,7 @@ import { Bildrate, merkeQualitaet, QUALITAETEN, startQualitaet, type Qualitaet }
 import { bootsName, buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
-import { buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
+import { buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
 import { LINE_DEFS, linesDone, Mooring, type LineState } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
@@ -29,7 +29,7 @@ import { deckHeight } from '../model/rig';
 import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Traffic, type TrafficSetup } from './traffic';
-import { rumpfWelle, schiffsWellen, schwellWerte, ueberlagert, type WellenAn } from '../physics/seegang';
+import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { compassName, merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
 
@@ -583,10 +583,13 @@ function setupTraffic(cfg: TrafficSetup | undefined = lesson?.setup.traffic) {
   stage.scene.add(trafficGroup);
   placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
 }
-/** Wellen des vorbeifahrenden Boots im Augenblick (Modell, ADR 0027); ohne solche Boote keine */
-function wellenJetzt(): WellenAn | undefined {
-  const w = traffic?.wellen() ?? [];
-  return w.length ? ueberlagert(w.map((s) => schiffsWellen(s, 0))) : undefined;
+/** Seegang vor dem Übungshafen (Modell, ADR 0027); null = keiner */
+let see: Seegang | null = null;
+/** Wellen im Augenblick (Modell, ADR 0027): vorbeifahrendes Boot und Seegang; ohne beides keine */
+function wellenJetzt(t = simTime): WellenAn | undefined {
+  const w = (traffic?.wellen() ?? []).map((s) => schiffsWellen(s, 0));
+  if (see) w.push(seegang(see, t));
+  return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
 const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : harbor.obstacles);
@@ -618,6 +621,7 @@ function restart() {
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   setupTraffic();
+  see = null;
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
   crewWarned = false;
@@ -673,7 +677,7 @@ function environment(t: number): Environment {
   const cTo = rad(90 - st.currentToDeg);
   const c = st.currentKn * KN;
   const dg = harbor.depth;
-  return { windSpeed: speed, windFrom: dir, current: [c * Math.cos(cTo), c * Math.sin(cTo)], depthAt: dg ? (x, y) => depthAt(dg, x, y) : undefined, wellen: wellenJetzt() };
+  return { windSpeed: speed, windFrom: dir, current: [c * Math.cos(cTo), c * Math.sin(cTo)], depthAt: dg ? (x, y) => depthAt(dg, x, y) : undefined, wellen: wellenJetzt(t) };
 }
 
 // ── Steuerung ─────────────────────────────────────────────────────────
@@ -2064,6 +2068,7 @@ stage.onFrame.push((t, dt) => {
   harborView.bewege(t, { kn: st.windKn, from: rad(90 - st.windFromDeg) }, ruhig(), wellenJetzt());
   // Bewegung reduzieren: Das Bild bleibt ruhig, das Fahrmodell rechnet die Wellen trotzdem
   stage.water.setSchwell(ruhig() ? [] : (traffic?.wellen() ?? []).map(schwellWerte));
+  stage.water.setSeegang(see && !ruhig() ? seeWerte(see, simTime) : null);
   // Wohin der Wind weht, in der Weltebene (x, z = −y): Wolken ziehen und Wellen laufen damit.
   // Modell: Wellenhöhe im Hafenbecken als Faustregel aus dem Wind (kurzer Anlauf, kaum Seegang), nicht gemessen.
   const wf = rad(90 - st.windFromDeg), ms = st.windKn * 0.5144;
@@ -2181,7 +2186,9 @@ uebernimm(leiste.wahl, true);
   get mob() { return mob.st; }, get lessonApi() { return lessonApi(); },
   get boot() { return boatGroup; }, get nachbarNeigung() { return harborView.nachbarNeigung; }, get segelOben() { return sailView.group.visible; },
   /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */
-  schwell: (c: TrafficSetup) => setupTraffic(c), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
+  schwell: (c: TrafficSetup) => setupTraffic(c),
+  /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (bis es dafür eine Lektion gibt) */
+  seegang: (hoehe: number, nachDeg = 20) => { see = hoehe ? { hoehe, nach: rad(90 - nachDeg), mole: UEBUNG_MOLE } : null; }, get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   test: testHook, throwRing, setJibLatch, toggleSail,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

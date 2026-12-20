@@ -308,7 +308,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   const cu = env.current[0] * cp + env.current[1] * sp;
   const cv = -env.current[0] * sp + env.current[1] * cp;
   // Wellen: Das Wasser schiebt das Boot hin und her (Geschwindigkeit wie Strom) und beschleunigt es mit
-  const we = env.wellen ? rumpfWelle(env.wellen, s, p.lwl, p.beam, 0.4 * p.boat.hull.draft) : null;
+  const we = env.wellen ? rumpfWelle(env.wellen, s, p.lwl, p.beam, 0.4 * p.boat.hull.draft, p.rudderX) : null;
   const u = s.u - cu - (we?.u ?? 0), v = s.v - cv - (we?.v ?? 0), r = s.r;
   let X = 0, Y = 0, N = 0;
   if (we) {
@@ -386,7 +386,8 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   // Ruder: Teil im Schraubenstrahl, Teil in freier Anströmung
   let rudderY = 0;
   {
-    const vl = v + r * p.rudderX;
+    // In Wellen zählt das Wasser am Heck, nicht das Mittel über den Rumpf
+    const uh = we ? u + we.u - we.uRuder : u, vl = (we ? v + we.v - we.vRuder : v) + r * p.rudderX;
     const slip2 = thrust > 0 ? (8 * thrust) / (RHO_W * Math.PI * p.propD * p.propD) : 0;
     const flap = !!p.sails && p.boat.hull.keel === 'langkiel' && Math.abs(s.throttle) < 0.02;
     // freier Teil: normale Anströmung; Strahlteil: Schraubenstrahl (auch bei leichter Fahrt achteraus)
@@ -394,7 +395,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
       const frac = inSlip ? p.rudderInSlip : 1 - p.rudderInSlip;
       // Nachstrom nur voraus: achteraus liegt das Ruder vorn. Unter Segeln (ohne Schraubenstrahl) wirkt das
       // Ruder am Langkiel als Klappe der Kielflosse: Es wölbt den ganzen Kiel und hat volle Anströmung.
-      const ur = u > 0 ? u * (1 - (flap ? 0 : p.rudderWake)) : u;
+      const ur = uh > 0 ? uh * (1 - (flap ? 0 : p.rudderWake)) : uh;
       const ux = inSlip && slip2 > 0 ? Math.sqrt(Math.max(0, Math.sign(ur) * ur * ur + slip2)) : ur;
       const q = 0.5 * RHO_W * (ux * ux + vl * vl);
       // Anströmwinkel relativ zum Ruderblatt; achteraus wirkt das Ruder mit vertauschter Kante

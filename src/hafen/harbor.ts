@@ -12,6 +12,8 @@ import type { Shelter } from '../physics/shelter';
 export const QUAY_Y = 30;
 export const STEG_X = -20;   // Westkante des Stegs
 export const ENTRANCE_Y = -60;
+/** Südmole mit der Einfahrt: Kanten (y), Öffnung und Enden (x) – für den Seegang davor */
+export const UEBUNG_MOLE = { aussen: ENTRANCE_Y - 8, innen: ENTRANCE_Y, einfahrt: [-14, 14] as [number, number], enden: [-75, 75] as [number, number] };
 /** Dalben zum Wenden an der Leine (Übungshafen) */
 export const TURN_PILE = { x: -38, y: -32 };
 /** Mitte des Muring-Liegeplatzes am Kai (Übungshafen) */

@@ -2,13 +2,15 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
-import { buildHarbor, QUAY_Y, TURN_PILE } from '../src/hafen/harbor';
+import { buildHarbor, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS } from '../src/hafen/lessons';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { PLANS } from '../src/hafen/plans';
 import { shelterFactor } from '../src/physics/shelter';
+import { einfahrt } from './einfahrt-versuch';
+import { molenSchutz, seegang, seeWellen } from '../src/physics/seegang';
 import { runLesson } from './hafen-lektionen';
 import { FAELLE, versuch } from './seegang-versuch';
 
@@ -144,8 +146,23 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 // Lektion „Schwell im Hafen“: Lange Leinen mit Springs tragen bei jedem Boot deutlich weniger als die kurzen
 {
   const werte = HARBOR_BOATS.map((b) => ({ id: b.id, r: runLesson('schwell', b.id, 320) }));
-  const bad = werte.filter(({ r }) => !r.done || r.spitzen[0] < 3000 || r.spitzen[5] > 0.8 * r.spitzen[0]);
+  const bad = werte.filter(({ r }) => !r.done || r.spitzen[0] < 3000 || r.spitzen[5] > 0.6 * r.spitzen[0]);
   report('Schwell: kurze gegen lange Leinen', !bad.length, (bad.length ? bad : werte).map(({ id, r }) => `${id} ${(r.spitzen[0] / 1000).toFixed(1)} → ${((r.spitzen[5] ?? 0) / 1000).toFixed(1)} kN`).join(', '));
+}
+
+// Seegang vor der Einfahrt: draußen giert das Boot, hinter der Mole nicht mehr; höhere See giert mehr, und nichts schwingt auf.
+// Gemittelt über mehrere Zeitpunkte, weil der Zufall entscheidet, auf welcher Welle man einläuft
+{
+  for (const boot of ['hr352', 'contessa32', 'motorkreuzer34']) {
+    const m = (hoehe: number) => { const r = [0, 7, 14, 21].map((phase) => einfahrt(boot, hoehe, 20, 5, { phase })); return { vor: r.reduce((a, q) => a + q.vor.gier, 0) / 4, innen: r.reduce((a, q) => a + q.innen.gier, 0) / 4, quer: Math.max(...r.map((q) => q.quer)) }; };
+    const ohne = m(0), mittel = m(0.6), hoch = m(1.2);
+    report(`Seegang ${boot}`, ohne.vor < 0.01 && mittel.vor > 1 && hoch.vor > 1.5 * mittel.vor && hoch.innen < 0.35 * hoch.vor && hoch.quer < 4,
+      `Gieren bei 1,2 m: draußen ${hoch.vor.toFixed(1)}, innen ${hoch.innen.toFixed(1)} °/s; bei 0,6 m ${mittel.vor.toFixed(1)}; in der Einfahrt höchstens ${hoch.quer.toFixed(1)} m neben der Mitte`);
+  }
+  const see = { hoehe: 1, nach: Math.PI / 2 - 0.35, mole: UEBUNG_MOLE }, w = seeWellen(see)[1];
+  const hs = (x: number, y: number) => { let q = 0; for (let t = 0; t < 600; t += 0.25) q += seegang(see, t)(x, y, 0).h ** 2; return 4 * Math.sqrt(q / 2400); };
+  const aussen = hs(0, -110), becken = hs(0, -5), west = hs(-48, -20);
+  report('Schutz der Mole', Math.abs(aussen - 1) < 0.05 && becken < 0.5 && west < 0.1 && molenSchutz(UEBUNG_MOLE, w, 120, -40) > 0.6, `Wellenhöhe draußen ${aussen.toFixed(2)} m, Beckenmitte ${becken.toFixed(2)} m, Westbecken ${west.toFixed(2)} m`);
 }
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { HIMMEL_GLSL } from './sky';
-import { KEIL_FEST } from '../physics/seegang';
+import { KEIL_FEST, SCHUTZ_RAND } from '../physics/seegang';
 
 export interface Water {
   mesh: THREE.Mesh;
@@ -19,6 +19,10 @@ export interface Water {
     uSchiffLage: { value: THREE.Vector4[] };
     uSchiffMass: { value: THREE.Vector3[] };
     uSchiffStrecke: { value: THREE.Vector3[] };
+    /** Seegang: je Welle kx, ky, Höhe, Phase; Mole (Außenkante, Einfahrt) und ihre Enden (siehe setSeegang) */
+    uSee: { value: THREE.Vector4[] };
+    uSeeMole: { value: THREE.Vector3 };
+    uSeeEnden: { value: THREE.Vector2 };
   };
   /** Gerstner-Wellen und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
   setFotoreal: (an: boolean) => void;
@@ -26,7 +30,11 @@ export interface Water {
   setSpiegel: (tex: THREE.Texture | null, mat: THREE.Matrix4) => void;
   /** Wellen vorbeifahrender Schiffe (höchstens zwei: Schiff und sein Spiegelbild an der Kaimauer); leer = aus */
   setSchwell: (s: SchwellWerte[]) => void;
+  /** Seegang von See her, hinter der Mole schwächer; null = aus */
+  setSeegang: (s: SeeWerte | null) => void;
 }
+/** Seegang, Maße wie seeWerte() in src/physics/seegang.ts */
+export interface SeeWerte { wellen: number[][]; mole: number[]; enden: number[] }
 /** Welle eines Schiffs, Maße wie schwellWerte() in src/physics/seegang.ts */
 export interface SchwellWerte { lage: number[]; mass: number[]; strecke: number[] }
 
@@ -88,6 +96,31 @@ const SCHWELL_GLSL = /* glsl */ `
   }
 `;
 
+// Seegang mit Schutz durch die Mole: dieselbe Formel wie seegang() und molenSchutz() in src/physics/seegang.ts –
+// bei Änderungen beide anpassen. Ergebnis wie schwell(): Höhe und Steigung in x und y.
+const SEE_GLSL = /* glsl */ `
+  uniform vec4 uSee[4]; uniform vec3 uSeeMole; uniform vec2 uSeeEnden;
+  float molenSchutz(vec2 p, vec4 w) {
+    float weg = p.y - uSeeMole.x;
+    if (weg <= 0.0) return 1.0;
+    bool innen = p.x > uSeeEnden.x && p.x < uSeeEnden.y;
+    vec2 tor = innen ? uSeeMole.yz : uSeeEnden;
+    float x0 = p.x - w.x / w.y * weg, b = ${F(SCHUTZ_RAND)} + sqrt(2.0 * weg / w.y);
+    float durch = 0.5 * (tanh((x0 - tor.x) / b) - tanh((x0 - tor.y) / b));
+    return innen ? durch : 1.0 - durch;
+  }
+  vec3 seegang(vec2 p) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 4; i++) {
+      vec4 w = uSee[i];
+      float a = w.z * molenSchutz(p, w);
+      float ph = dot(w.xy, p) + w.w;
+      sum += vec3(a * cos(ph), -a * sin(ph) * w.xy);
+    }
+    return sum;
+  }
+`;
+
 export function makeWater(): Water {
   const geo = new THREE.PlaneGeometry(600, 600, 240, 240);
   geo.rotateX(-Math.PI / 2);
@@ -104,6 +137,9 @@ export function makeWater(): Water {
     uSchiffLage: { value: [new THREE.Vector4(), new THREE.Vector4()] },
     uSchiffMass: { value: [new THREE.Vector3(), new THREE.Vector3()] },
     uSchiffStrecke: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    uSee: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1, 0, 0)) },
+    uSeeMole: { value: new THREE.Vector3() },
+    uSeeEnden: { value: new THREE.Vector2() },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -117,6 +153,9 @@ export function makeWater(): Water {
       #endif
       #ifdef SCHWELL
         ${SCHWELL_GLSL}
+      #endif
+      #ifdef SEEGANG
+        ${SEE_GLSL}
       #endif
       float h(vec2 p) {
         float t = uTime;
@@ -135,6 +174,11 @@ export function makeWater(): Water {
         #ifdef FOTOREAL
           vec3 n; float jac;
           vec2 wq = (modelMatrix * vec4(p, 1.0)).xz + uFlow;
+          #ifdef SEEGANG
+            // auch die kleinen Windwellen sind hinter der Mole flacher (nur Darstellung)
+            vec4 wm = modelMatrix * vec4(p, 1.0);
+            fade *= 0.3 + 0.7 * molenSchutz(vec2(wm.x, -wm.z), uSee[1]);
+          #endif
           vec3 g = gerstner(wq, uTime, normalize(uWind), uWave * 2.2, n, jac);
           p += g * fade;
           vNormal = normalize(mix(vec3(0.0, 1.0, 0.0), n, fade));
@@ -150,6 +194,9 @@ export function makeWater(): Water {
         #ifdef SCHWELL
           w.y += schwell(vec2(w.x, -w.z)).x;
         #endif
+        #ifdef SEEGANG
+          w.y += seegang(vec2(w.x, -w.z)).x;
+        #endif
         vWorld = w.xyz;
         vDist = length(position.xz);
         gl_Position = projectionMatrix * viewMatrix * w;
@@ -160,6 +207,9 @@ export function makeWater(): Water {
       varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying float vJac;
       #ifdef SCHWELL
         ${SCHWELL_GLSL}
+      #endif
+      #ifdef SEEGANG
+        ${SEE_GLSL}
       #endif
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -193,6 +243,10 @@ export function makeWater(): Water {
           // je Bildpunkt, weil das Wassernetz (2,5 m) für die kurzen Wellen zu grob ist
           vec3 sw = schwell(vec2(vWorld.x, -vWorld.z));
           nw = normalize(nw + vec3(-sw.y, 0.0, sw.z));
+        #endif
+        #ifdef SEEGANG
+          vec3 sg = seegang(vec2(vWorld.x, -vWorld.z));
+          nw = normalize(nw + vec3(-sg.y, 0.0, sg.z));
         #endif
       #ifdef FOTOREAL
         vec2 k = kraeusel(q) * (1.0 - smoothstep(30.0, 140.0, length(cameraPosition - vWorld)));
@@ -241,6 +295,12 @@ export function makeWater(): Water {
           // Flanke zur Sonne heller, abgewandte dunkler: Von oben sind die flachen Wellen sonst kaum zu sehen (nur Darstellung)
           col *= 1.0 + clamp(dot(vec2(-sw.y, sw.z), normalize(uSun.xz)) * 3.0, -0.4, 0.5);
         #endif
+        #ifdef SEEGANG
+          col *= 1.0 + clamp(dot(vec2(-sg.y, sg.z), normalize(uSun.xz)) * 3.0, -0.4, 0.45);
+          // Schaumkämme auf den höchsten Wellen (nur Darstellung)
+          float spitze = smoothstep(1.3, 2.1, sg.x / max(uSee[1].z, 0.01)) * smoothstep(0.35, 0.75, noise(q * vec2(0.9, 1.3)) * 0.6 + noise(q * 4.0) * 0.4);
+          col = mix(col, vec3(0.9, 0.94, 0.96), spitze * 0.75);
+        #endif
         // Gitter für Maßstab (Meter) dezent
         vec2 g = abs(fract(vWorld.xz / 5.0) - 0.5);
         float grid = (1.0 - smoothstep(0.0, 0.02, min(g.x, g.y))) * 0.06 * (1.0 - smoothstep(10.0, 40.0, vDist));
@@ -277,5 +337,12 @@ export function makeWater(): Water {
     if (s.length) mat.defines.SCHWELL = ''; else delete mat.defines.SCHWELL;
     mat.needsUpdate = true;
   };
-  return { mesh, uniforms, setFotoreal, setSpiegel, setSchwell };
+  const setSeegang = (s: SeeWerte | null) => {
+    s?.wellen.forEach((w, i) => uniforms.uSee.value[i].fromArray(w));
+    if (s) { uniforms.uSeeMole.value.fromArray(s.mole); uniforms.uSeeEnden.value.fromArray(s.enden); }
+    if (('SEEGANG' in mat.defines) === !!s) return;
+    if (s) mat.defines.SEEGANG = ''; else delete mat.defines.SEEGANG;
+    mat.needsUpdate = true;
+  };
+  return { mesh, uniforms, setFotoreal, setSpiegel, setSchwell, setSeegang };
 }

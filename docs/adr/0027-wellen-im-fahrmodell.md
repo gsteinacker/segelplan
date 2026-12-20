@@ -32,4 +32,6 @@ wiedergibt, aber nur, wenn sich das Boot auch hebt.
 - Alles ist Faustregel und in der App als „Modell“ zu kennzeichnen. Mit Messungen ist nichts verglichen.
 - Die Formel steht zweimal da (TypeScript und GLSL). Änderungen gehören in beide.
 - Schwimmstege heben sich nicht mit; Lektionen mit Schwell gehören darum an den Kai.
-- Wellen laufen in tiefem Wasser geradeaus. Beugung an Molen und flaches Wasser sind nicht enthalten.
+- Wellen laufen in tiefem Wasser geradeaus. Flaches Wasser (höher, steiler, brechend) und Rückwurf an Steinmolen fehlen.
+- Seegang vor dem Übungshafen besteht aus vier Wellen um 22 m Länge statt eines Spektrums. Hinter der Mole nimmt er nach einer
+  Faustregel ab (`molenSchutz`), keine Beugungsrechnung. Das Ruder spürt das Wasser am Heck, nicht das Mittel am Rumpf.

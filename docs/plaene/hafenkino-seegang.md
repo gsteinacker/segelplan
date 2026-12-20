@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
-- Status: in Arbeit; Stufen 0 bis 2 erledigt (ADR 0027), als Nächstes Seegang vor dem Übungshafen
+- Status: in Arbeit; Stufen 0 bis 3 erledigt (ADR 0027), als Nächstes die Lektion „Einfahrt bei Seegang“
 - Bezug: ADR 0003 (eigene Physikmodelle), ADR 0019 (Leinen), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -53,7 +53,7 @@ Ohne Seegang muss das Fahrmodell **genau** dieselben Werte liefern wie heute. Al
 | 0 ✓ | **Machbarkeit:** `seegang.ts`, Anbindung an `maneuver.ts`, Versuch in Node: Boot längsseits, Schiffswelle, kurze und lange Leinen | die kurze Leine deutlich höhere Spitzen hat als die lange und nichts aufschwingt; sonst Modell überdenken, bevor Oberfläche entsteht |
 | 1 ✓ | ADR „Wellen im Fahrmodell“; Bild und Modell nutzen dasselbe Wellenfeld, Boot hebt und neigt sich | die sichtbare Welle das Boot im passenden Moment trifft |
 | 2 ✓ | Lektion **„Schwell im Hafen“** mit Vorführung | siehe unten |
-| 3 | Seegang vor dem Übungshafen, Ruhe hinter der Mole | das Boot vor der Mole giert und dahinter ruhig läuft |
+| 3 ✓ | Seegang vor dem Übungshafen, Ruhe hinter der Mole | das Boot vor der Mole giert und dahinter ruhig läuft |
 | 4 | Lektion **„Einfahrt bei Seegang“** mit Vorführung | siehe unten |
 | 5 | Freies Fahren: Schwell und Seegang in „mehr“ der Startleiste wählbar | nur, wenn 2 und 4 überzeugen |
 
@@ -76,6 +76,16 @@ Mittlere Spitzenlast der HR 352 (alle Leinen dicht):
 - **Nicht geprüft:** Vergleich mit Messwerten. Boot und Wasser heben sich ohne Nachschwingen, die Länge der Wellengruppe
   ist eine Annahme. Ein Schwimmsteg hebt sich mit; das ist nicht abgebildet.
 
+### Ergebnis Stufe 3 (2026-12-20)
+
+`npx tsx scripts/einfahrt-versuch.ts`: vier Boote laufen mit Rudergänger vor der See ein, je Fall acht Zeitpunkte.
+
+- **HR 352, See 0,9 m schräg von achtern (20°), 5 kn:** größte Drehrate draußen 3,1 °/s, innen 0,4 °/s; Ruder bis 10° gegen 1°.
+- **Langsam giert es stärker:** bei 3 kn 4,5 °/s und Ruder bis 15°. Genug Fahrt ist also der Lehrpunkt der Lektion.
+- **Ohne Rudergänger** läuft die HR 352 in der Einfahrt im Mittel 6 m neben der Mitte, bei 14 m bis zum Molenkopf.
+- **Schutz:** in der Beckenmitte noch gut ein Drittel der Höhe, im Westbecken fast nichts, an der Kai-Lücke ein Viertel.
+- **Nicht geprüft:** Vergleich mit Messwerten. Querschlagen (Broaching) in hoher See bildet das Modell nicht ab.
+
 ### Lektion „Schwell im Hafen“
 
 1. Das Boot liegt längsseits am Kai an zu kurzen, dichten Leinen. Ein Schiff fährt vorbei: Die Leinen rucken, die Anzeige der
@@ -89,7 +99,8 @@ desto besser“.
 Umgesetzt (2026-12-20): Motorboot mit 10 kn, Welle 0,6 m in 20 m Abstand, 36 m vor dem Kai. Es fährt beide Male von Ost
 nach West und dazwischen mit 5 kn zurück. Von West nach Ost wäre der Vergleich ungleich: Dort ist der Anlauf im Becken zu
 kurz, am Liegeplatz kommt nur ein Teil der Wellen an. Höchste Last in der Vorführung: HR 352 9,1 → 1,4 kN, Contessa 32
-8,0 → 3,3 kN, Folkeboot 8,1 → 5,8 kN (der kleinste Gewinn). „Fender prüfen“ steht nur im Schlusstext, nicht als Aufgabe.
+7,8 → 0,6 kN, Folkeboot 8,0 → 3,6 kN (der kleinste Gewinn). Die Lektion verlangt 25 bis 50 cm Lose: Ganz dicht rucken auch
+lange Leinen, bei leichten Booten fast wie kurze, und das Ergebnis hängt dann am Zufall. „Fender prüfen“ steht nur im Schlusstext, nicht als Aufgabe.
 
 ### Lektion „Einfahrt bei Seegang“
 

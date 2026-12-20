@@ -1266,6 +1266,43 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenSeegang() {
+    // Seegang vor dem Übungshafen je Darstellungsstufe: Shader läuft, das Boot stampft draußen und liegt hinter der Mole ruhiger
+    for (const [stufe, ruhig] of [['einfach', false], ['normal', true], ['hoch', false]] as const) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 900, height: 600 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (m.type() === 'error' && /shader|program/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: ruhig ? 'reduce' : 'no-preference' }]);
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+      const r = await page.evaluate(async () => {
+        (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
+        const H = (window as any).__hafen;
+        H.setTask('frei'); H.st.windKn = 0; H.setPaused(false); H.seegang(0.9, 20);
+        const miss = async (x: number, y: number) => { // 12 s Simulationszeit an diesem Ort, größte Höhe des Boots über Ruhe
+          let bild = 0, modell = 0; const t0 = H.zeit, ende = performance.now() + 15000;
+          while (H.zeit - t0 < 12 && performance.now() < ende) {
+            H.sim.x = x; H.sim.y = y; H.sim.psi = Math.PI / 2;
+            await new Promise(requestAnimationFrame);
+            bild = Math.max(bild, Math.abs(H.boot.position.y)); modell = Math.max(modell, Math.abs(H.wellen(x, y, 0).h));
+          }
+          return { bild, modell };
+        };
+        H.test.warp = 4;
+        const draussen = await miss(0, -110), innen = await miss(-48, -20);
+        H.restart();
+        return { draussen, innen, weg: H.wellen === undefined };
+      });
+      const txt = JSON.stringify(r, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v));
+      ok(r.draussen.modell > 0.3 && r.innen.modell < 0.1, `${stufe}: See draußen hoch, im Westbecken flach (${txt})`);
+      ok(ruhig ? r.draussen.bild < 0.005 : r.draussen.bild > 0.15 && r.innen.bild < 0.1, `${stufe}: Boot im Bild ${ruhig ? 'ruhig' : 'bewegt sich mit'}`);
+      ok(r.weg, `${stufe}: nach dem Neustart kein Seegang`);
+      ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
   async hafenSteuerstand() {
     for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
       const page = await browser.newPage();
