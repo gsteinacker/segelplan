@@ -658,6 +658,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     const info = (t: string) => page.waitForFunction((x) => document.querySelector('.fb-info')!.textContent!.includes(x), { timeout: 5000 }, t).then(() => true, () => false);
     const TEXT = 'Zeile 1 & mehr\nkrs 100 % ä?';
     for (const [pfad, app, knopf] of [['segelschule/', 'Startseite', '[data-feedback]'], ['segelschule/hilfe/', 'Hilfe', '[data-feedback]'], ['segelplan/', 'Segelplan', '.fb-knopf'], ['hafenkino/', 'Hafenkino', '.fb-knopf'], ['kartentisch/?karte=suedsee', 'Kartentisch', '.fb-knopf']]) {
+      // 3D-Bild ohne Grafikkarte zu zäh (ADR 0022) – diese beiden Seiten nur auf dem eigenen Rechner
+      if (process.env.CI && /^(segelplan|hafenkino)/.test(pfad)) continue;
       for (const [breite, hoehe] of [[1600, 1000], [1024, 768], [390, 844]]) {
         await page.setViewport({ width: breite, height: hoehe });
         await page.goto(base + pfad, { waitUntil: 'networkidle0' });
