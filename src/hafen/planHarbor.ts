@@ -344,6 +344,23 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   tasks.frei = frei;
   for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
 
+  // Laternen auf Stegen und am Kai: erfunden, etwa alle 24 m, die nächsten am Liegeplatz zuerst
+  const laternen: P[] = [];
+  {
+    const orte: P[] = [];
+    for (const p of pierLines) for (let i = 0; i + 1 < p.line.length; i++) {
+      const [ax, ay] = p.line[i], [bx, by] = p.line[i + 1], L = Math.hypot(bx - ax, by - ay), q = p.w / 2 - 0.3;
+      for (let s = 1; s < L; s += 4) orte.push([ax + ((bx - ax) * s - (by - ay) * q) / L, ay + ((by - ay) * s + (bx - ax) * q) / L]);
+    }
+    for (const p of points) if (p.kind === 'poller') orte.push([p.x, p.y]);
+    const ziel = target ? [target.cx, target.cy] : cfg.box;
+    const weit = ([x, y]: P) => Math.min(Math.hypot(x - ziel[0], y - ziel[1]), berth ? Math.hypot(x - berth.x, y - berth.y) : Infinity);
+    for (const o of orte.map((p) => ({ p, d: weit(p) })).sort((a, b) => a.d - b.d)) {
+      if (laternen.length >= 28) break;
+      if (laternen.every(([x, y]) => Math.hypot(x - o.p[0], y - o.p[1]) > 24)) laternen.push(o.p);
+    }
+  }
+
   // Tiefenraster entpacken (dm → m)
   let depth: DepthGrid | undefined;
   if (D.depth) {
@@ -391,7 +408,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
 
   return {
     id: cfg.id, name: cfg.name, attribution: D.attribution, available, molen: cfg.molen,
-    areas, marks: D.marks, bounds: D.bounds, depth,
+    areas, marks: D.marks, bounds: D.bounds, depth, feuer: D.feuer, laternen,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, blocks: [], tasks,
   };
 }

@@ -73,7 +73,20 @@ export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][];
 export interface Mark { x: number; y: number; kind: string }
 
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
-export interface Feuer { x: number; y: number; z: number; farbe: 'R' | 'G' | 'W'; name: string; kennung: Kennung }
+export type FeuerFarbe = 'R' | 'G' | 'W';
+export interface Feuer {
+  x: number; y: number; z: number; farbe: FeuerFarbe; name: string; kennung: Kennung;
+  /** Sektoren: Peilung vom Schiff zum Feuer, von … bis im Uhrzeigersinn (°); außerhalb ist es dunkel */
+  sektoren?: { farbe: FeuerFarbe; von: number; bis: number }[];
+  /** sitzt auf einer Tonne; internationale Nummer der Feuerliste */
+  tonne?: boolean; nr?: string;
+}
+/** Farbe, die ein Schiff aus (x, y) sieht; null = dunkler Sektor */
+export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
+  if (!f.sektoren) return f.farbe;
+  const peil = (Math.atan2(f.x - x, f.y - y) * 180) / Math.PI, um = (w: number) => ((w % 360) + 360) % 360;
+  return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
+}
 export interface Harbor {
   id: string;
   name: string;
@@ -88,7 +101,7 @@ export interface Harbor {
   marks: Mark[];
   /** Ausdehnung des Plans (für Kamera und Wasser) */
   bounds: { x0: number; y0: number; x1: number; y1: number };
-  /** Molenfeuer und Laternen auf dem Kai (x, y); fehlt beides, gibt es den Hafen nur bei Tag */
+  /** Feuer und Laternen auf Kai und Stegen (x, y); ohne `feuer` gibt es den Hafen nur bei Tag */
   feuer?: Feuer[];
   laternen?: [number, number][];
   /** Wassertiefe (m); ohne Angabe überall tief genug (Übungshafen) */

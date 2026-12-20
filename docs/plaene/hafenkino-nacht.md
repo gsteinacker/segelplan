@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/view`, `scripts/import-harbors.ts`
-- Status: in Arbeit; Stufen 0 bis 3 umgesetzt, offen ist Stufe 4 (echte Häfen)
+- Status: Stufen 0 bis 4 umgesetzt
 - Bezug: ADR 0004 (Geodaten), ADR 0017 (Lichterführung im Kartentisch), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -31,7 +31,7 @@ Nachts einlaufen und anlegen. Geübt wird, was nachts anders ist:
 | 1 ✓ | **Lichter:** Molenfeuer mit Kennung im Übungshafen, Laternen am Kai, einige Fenster, eigene Laternen; Spiegelung im Wasser | Rot und Grün aus 150 m sicher zu erkennen sind, auch in „einfach“ und auf dem Smartphone |
 | 2 ✓ | **Handlampe:** zeigt dorthin, wo man hinschaut oder tippt | Dalben und Klampen im Lichtkegel auftauchen |
 | 3 ✓ | Lektion **„Einlaufen bei Nacht“** mit Vorführung | siehe unten |
-| 4 | **Echte Häfen:** Feuer aus OpenStreetMap ergänzen, Nacht in der Startleiste wählbar | die Feuer je Hafen mit einer zweiten Quelle verglichen sind |
+| 4 ✓ | **Echte Häfen:** Feuer aus OpenStreetMap ergänzen, Nacht in der Startleiste wählbar | die Feuer je Hafen mit einer zweiten Quelle verglichen sind |
 
 **Lichter sparsam zeichnen:** Punkte mit Schein statt echter Lichtquellen, sonst wird es auf dem Smartphone zu langsam.
 Echte Lichtquellen nur für Handlampe und wenige Laternen in der Nähe.
@@ -42,7 +42,7 @@ sichtbar. Fehlt ein Feuer in den Daten, wird keines erfunden; stattdessen „Feu
 
 ### Stand nach Stufe 0 und 1 (2026-12-20)
 
-- **Wählbar** direkt in der Startleiste neben dem Seegang, vorerst nur im Übungshafen. In Lektionen legt sie die Lektion fest.
+- **Wählbar** direkt in der Startleiste neben dem Seegang (seit Stufe 4 in allen Häfen). In Lektionen legt sie die Lektion fest.
 - **Schalter statt Überblendung:** `NACHT` ist ein `#define` in Himmel und Wasser. Der Tag-Shader bleibt, wie er war; im
   Bildvergleich sind „Einfach“ und „Normal“ am Tag Punkt für Punkt gleich.
 - **Sternklar ohne Mond,** heller als in Wirklichkeit, sonst wäre am Bildschirm nichts zu unterscheiden.
@@ -71,6 +71,13 @@ Frage, kein Modell. Nachts steht die Kamera „Von achtern“ flacher, damit Hor
 3. Entfernung zum Kai schätzen, dann zeigen, wie weit es wirklich ist.
 4. Mit der Handlampe Dalben und Platz suchen, anlegen. Nicht ins Gesicht der Crew leuchten, die Augen brauchen lange, bis
    sie sich wieder an die Dunkelheit gewöhnt haben.
+
+### Echte Häfen (2026-12-20)
+
+- Nacht ist in allen acht Häfen wählbar. Feuer aus OpenStreetMap mit Kennung und Sektoren, verglichen mit der Dansk Fyrliste 2022;
+  Ergebnis und Abweichungen in [`docs/data.md`](../data.md).
+- Im Bild steht „Feuer vielleicht unvollständig, Laternen erfunden“, in Birkholm „Hier ist kein Feuer verzeichnet“.
+- Straßenlaternen an Häusern sind nur warm und weiß, damit niemand sie für ein Feuer hält. Tragweiten werden nicht gerechnet.
 
 ## Bedienung
 

@@ -63,6 +63,9 @@ function imUmriss(p: [number, number][], x: number, y: number) {
   return r;
 }
 
+/** Helligkeit der Tiefenfarben auf dem Wasser, gemeinsam für alle Häfen; nachts fast aus (nachtlichter.ts) */
+export const TIEFENFARBE = new THREE.Color(1, 1, 1);
+
 export class HarborView {
   group = new THREE.Group();
   private zone: THREE.Group | null = null;
@@ -233,6 +236,7 @@ export class HarborView {
     tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
     const w = g.nx * g.cell, hgt = g.ny * g.cell;
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    plane.material.color = TIEFENFARBE;
     plane.rotation.x = -Math.PI / 2;
     plane.position.set(g.x0 + w / 2, 0.06, -(g.y0 + hgt / 2));
     plane.renderOrder = 1;

@@ -2,7 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
-import { buildHarbor, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
+import { buildHarbor, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
@@ -230,6 +230,43 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     `am Kai ${kai.fahrten} Fahrten, Welle ${kai.welle.toFixed(2)} m; Bahn besetzt: ${imWeg.fahrten} Fahrten; in die Bahn getrieben: kleinster Abstand ${quer.nah.toFixed(0)} m, ${quer.fahrten} Fahrten`);
   const richtung = [180, 200, 240, 140, 0, 270].map(seeNach);
   report('Laufrichtung des Seegangs', richtung.join() === '0,20,35,-35,20,20', `Wind aus 180, 200, 240, 140, 0, 270° → See nach ${richtung.join(', ')}°`);
+}
+
+// Feuer der echten Häfen (aus OpenStreetMap) gegen die Dansk Fyrliste 2022 (Søfartsstyrelsen, 39. Ausgabe), von Hand
+// abgeschrieben: Nummer (ohne: nächstes Feuer am Ort), Breite und Länge in Minuten, Farbe, Art, Wiederkehr
+{
+  type Zeile = [nr: string, breite: number, laenge: number, farbe: string, art: string, s?: number];
+  const LISTE: Record<string, [grad: [number, number], Zeile[]]> = {
+    aeroeskoebing: [[54, 10], [['C1078', 53.50, 24.84, 'R', 'Fl', 5], ['', 53.67, 24.63, 'G', 'Fl', 3], ['', 53.65, 24.65, 'R', 'Fl', 3], ['', 53.42, 24.78, 'G', 'F']]],
+    marstal: [[54, 10], [['C1087.8', 51.43, 31.30, 'G', 'Oc', 5], ['C1088', 51.38, 31.33, 'G', 'F'], ['C1088.1', 51.25, 31.34, 'G', 'F'], ['C1087', 51.46, 31.56, 'W', 'Iso', 2], ['C1087.1', 51.58, 31.39, 'W', 'Iso', 4]]],
+    faaborg: [[55, 10], [['C1004', 5.57, 14.34, 'R', 'F'], ['C1004.1', 5.67, 14.27, 'R', 'F'], ['C1005', 5.56, 14.27, 'G', 'Fl', 3], ['C1006', 5.54, 14.48, 'G', 'F']]],
+    soenderborg: [[54, 9], [['C1115.5', 53.87, 47.47, 'G', 'F']]],
+    bagenkop: [[54, 10], [['C1708', 45.19, 40.18, 'G', 'Fl', 3], ['C1708.5', 45.17, 40.30, 'R', 'Fl', 3], ['C1710', 45.18, 40.40, 'W', 'Iso', 4], ['C1710.1', 45.17, 40.46, 'W', 'Iso', 4]]],
+    birkholm: [[54, 10], []],
+    svendborg: [[55, 10], [['C1595.6', 3.01, 36.91, 'G', 'F'], ['C1595.8', 3.16, 36.81, 'R', 'F'], ['C1596', 3.27, 36.83, 'G', 'Oc', 5], ['C1598', 3.45, 37.13, 'W', 'Q+LFl', 15], ['C1600', 3.54, 37.29, 'R', 'Fl', 3],
+      ['C1595', 2.81, 36.61, 'G', 'F'], ['C1595.1', 2.74, 36.55, 'G', 'F'], ['C1594.3', 2.77, 36.40, 'G', 'Iso', 4], ['C1594.6', 3.16, 37.36, 'W', 'Iso', 2], ['C1594.7', 3.22, 37.53, 'W', 'Iso', 4]]],
+    lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
+  };
+  const fehler: string[] = []; let n = 0, weitest = 0;
+  for (const p of PLANS) {
+    const [[gb, gl], zeilen] = LISTE[p.id], o = p.data.origin;
+    if (!zeilen.length && p.data.feuer.length) fehler.push(`${p.id}: Feuer, das die Liste nicht kennt`);
+    for (const [nr, b, l, farbe, art, s] of zeilen) {
+      const x = (gl + l / 60 - o.lon) * Math.cos((o.lat * Math.PI) / 180) * 111320, y = (gb + b / 60 - o.lat) * 110540;
+      const weg = (f: { x: number; y: number }) => Math.hypot(f.x - x, f.y - y);
+      const f = p.data.feuer.filter((q) => !nr || q.nr === nr).sort((a, c) => weg(a) - weg(c))[0];
+      if (!f) { fehler.push(`${p.id} ${nr} fehlt`); continue; }
+      n++; weitest = Math.max(weitest, weg(f));
+      if (weg(f) > 40 || f.farbe !== farbe || f.kennung.char !== art || f.kennung.period !== s) fehler.push(`${p.id} ${nr}: ${f.farbe} ${f.kennung.char} ${f.kennung.period}, ${weg(f).toFixed(0)} m daneben`);
+    }
+  }
+  report('Feuer echter Häfen', !fehler.length, fehler.length ? fehler.join('; ') : `${n} wie in der Feuerliste, höchstens ${weitest.toFixed(0)} m daneben`);
+  // Sektorenfeuer Marstal: von See (Ost-Südost) auf 288° weiß, zu weit südlich rot, zu weit nördlich grün, dahinter dunkel
+  const m = PLANS.find((p) => p.id === 'marstal')!.data.feuer.find((f) => f.nr === 'C1087.8')!;
+  const aus = (peil: number) => feuerFarbe(m, m.x - 900 * Math.sin((peil * Math.PI) / 180), m.y - 900 * Math.cos((peil * Math.PI) / 180));
+  report('Sektoren Marstal', aus(288) === 'W' && aus(292) === 'R' && aus(284) === 'G' && aus(90) === null, `${[284, 288, 292, 90].map((q) => `${q}° ${aus(q) ?? 'dunkel'}`).join(', ')}`);
+  const ohne = PLANS.filter((p) => { const h = buildPlanHarbor(findBoat('hr352')!, p); return (h.laternen?.length ?? 0) < 2; });
+  report('Laternen echter Häfen', !ohne.length, ohne.length ? `zu wenige: ${ohne.map((p) => p.id).join(', ')}` : PLANS.map((p) => buildPlanHarbor(findBoat('hr352')!, p).laternen!.length).join(', '));
 }
 
 // Nacht: Molenfeuer auf der richtigen Seite (Einlaufen nach Norden, IALA-Region A), Takt der Kennung

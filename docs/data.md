@@ -13,6 +13,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`) je Gezeitengebiet, gerundete Richtwerte (Helgoland, St Helier) | – (nicht amtlich) | Kartentisch |
 | Tiefen Hafenkino, Landhöhen, Lücken | EMODnet Bathymetry (WCS) | frei mit Quellenangabe | Hafenkino, Kartentisch |
 | Hafentiefen | Richtwerte nach Hafenhandbüchern (`HARBORS` in `import-harbors.ts`) | – | Hafenkino |
+| Leuchtfeuer Hafenkino | OpenStreetMap / OpenSeaMap (`seamark:light:*`), verglichen mit Dansk Fyrliste 2022 (Søfartsstyrelsen) | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino bei Nacht |
 | Bootsdaten | auguste-von-orust.de, Keel Index, sonst Richtwerte | – | alle |
 
 Die Quellenangaben stehen sichtbar im Kartenrand, in den Hafenplänen (`attribution`) und auf der Hilfeseite.
@@ -29,6 +30,13 @@ npx tsx scripts/import-harbors.ts [id …]
 - Ausgabe `src/hafen/plans/<id>.json` in lokalen Metern (x Osten, y Norden, Ursprung Mitte des Ausschnitts):
   Land, Molen, Stege, Gebäude (nur nahe am Wasser), Seezeichen, Dalben, Tiefenraster 10 m.
 - Im Hafen – wo das grobe Raster nichts taugt – wird die Hafentiefe als Richtwert eingesetzt, mit Übergang nach außen.
+- **Feuer** (`feuer`): Ort, Höhe, Farbe, Kennung und Sektoren, auch knapp außerhalb des Ausschnitts. `--nur-feuer` trägt nur sie in
+  die vorhandenen Pläne ein; ein voller Neuimport ändert Stege und Boxen, auf die Tests abgestimmt sind. Höhe ohne Angabe: 3,5 m.
+  Laternen an Stegen, Kai und Häusern sind erfunden (`planHarbor.ts`, `nachtlichter.ts`).
+- **Abgleich mit der Dansk Fyrliste 2022** (Test „Feuer echter Häfen“): 30 Feuer stimmen in Farbe, Art und Wiederkehr überein und
+  liegen höchstens 32 m daneben. Abweichungen, so belassen wie in OpenStreetMap: In Ærøskøbing fehlt das feste grüne Unterfeuer
+  (C1076, F.G auf 11 m), dort steht nur das Blitzfeuer am selben Mast. In Marstal endet der weiße Sektor bei 289,4° statt 290,4°.
+  Birkholm hat in beiden Quellen kein Feuer. Befeuerte Tonnen stehen nicht in der Liste und sind nicht verglichen.
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
 
 ## Seekarte (`scripts/import-chart.ts`)

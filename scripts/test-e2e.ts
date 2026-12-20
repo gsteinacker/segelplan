@@ -1326,7 +1326,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenNacht() {
-    // Nacht über die Startleiste in allen Stufen: Feuer und Laternen leuchten, Lektionen und echte Häfen bleiben bei Tag
+    // Nacht über die Startleiste in allen Stufen: Feuer und Laternen leuchten, auch in echten Häfen; Lektionen bleiben bei Tag
     await Promise.all((['einfach', 'normal', 'hoch'] as const).map(async (stufe) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });
@@ -1343,7 +1343,10 @@ const TESTS: Record<string, () => Promise<void>> = {
         zeit.value = 'nacht'; zeit.dispatchEvent(new Event('change'));
         const text = zeit.selectedOptions[0].textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
         hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change')); await bilder(3);
-        const marstal = H.stage.nacht;
+        const quelle = () => q('#quelle').textContent!, see = q('#startleiste .sl-lage').querySelectorAll('select')[1];
+        const marstal = { nacht: H.stage.nacht, wahl: !zeit.disabled && zeit.value === 'nacht', seeZu: see.disabled, feuer: H.lichter.feuer.length, quelle: /nicht zur Navigation.*unvollständig/.test(quelle()) };
+        hafen.value = 'birkholm'; hafen.dispatchEvent(new Event('change')); await bilder(3);
+        const birkholm = H.stage.nacht && H.lichter.feuer.length === 0 && /kein Feuer verzeichnet/.test(quelle());
         hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change')); await bilder(3);
         (q('#startleiste .los') as HTMLButtonElement).click(); await bilder(5);
         const nacht = H.stage.nacht;
@@ -1359,11 +1362,13 @@ const TESTS: Record<string, () => Promise<void>> = {
         H.lesson('verholen'); await bilder(3);
         const lektion = H.stage.nacht;
         ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLElement).click(); await bilder(3);
-        return { text, marstal, nacht, achtern, steuerbord, backbord, lektion, danach: H.stage.nacht, dunkel: document.body.classList.contains('nacht') };
+        return { text, marstal, birkholm, nacht, achtern, steuerbord, backbord, lektion, danach: H.stage.nacht, dunkel: document.body.classList.contains('nacht') };
       });
       const txt = JSON.stringify(r);
       ok(/Nacht/.test(r.text ?? '') && r.nacht && r.dunkel, `${stufe}: Nacht wählbar (${txt})`);
-      ok(!r.marstal && !r.lektion && r.danach, `${stufe}: Marstal und Lektionen bei Tag, danach wieder Nacht (${txt})`);
+      ok(r.marstal.nacht && r.marstal.wahl && r.marstal.seeZu && r.marstal.feuer === 5 && r.marstal.quelle, `${stufe}: Nacht in Marstal mit Feuern und Hinweis (${txt})`);
+      ok(r.birkholm, `${stufe}: Birkholm ohne Feuer, mit Hinweis (${txt})`);
+      ok(!r.lektion && r.danach, `${stufe}: Lektionen bei Tag, danach wieder Nacht (${txt})`);
       ok(r.achtern === '001' && r.steuerbord === '010' && r.backbord === '100', `${stufe}: Laternen nur im eigenen Sektor (${txt})`);
       ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
@@ -1423,6 +1428,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         const c = H.stage.controls; c.enableDamping = false;
         return weg;
       });
+      // erst wenn die Startleiste weggeflogen ist: Unter Last lag sie sonst noch über dem Dalben
+      await page.waitForFunction(() => !document.body.classList.contains('leiste-fliegt') && getComputedStyle(document.querySelector('#startleiste')!).display === 'none', { timeout: 20000 });
       await new Promise((r) => setTimeout(r, 300));
       const ort = await page.evaluate(async () => {
         const H = (window as any).__hafen, c = H.stage.controls, V = c.target.constructor;

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import type { Harbor } from '../hafen/harbor';
+import { feuerFarbe, type Feuer, type Harbor } from '../hafen/harbor';
 import { leuchtet, lightSequence } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
 import { SEE } from './brandung';
+import { TIEFENFARBE } from './harborView';
 import { FENSTERLICHT } from './mauerwerk';
 import { TOPLICHT, disposeGroup } from './rigView';
 
@@ -11,7 +12,7 @@ import { TOPLICHT, disposeGroup } from './rigView';
 // vier nächsten Laternen beleuchten Kai und Boote wirklich. Größe und Helligkeit sind Darstellung, keine Tragweiten.
 
 const FARBE = { R: [1, 0.05, 0.03], G: [0.03, 1, 0.32], W: [1, 0.93, 0.8], warm: [1, 0.6, 0.26] } as const;
-const MAX = 96, NAH = 4;
+const MAX = 160, NAH = 4;
 
 /** Laterne eines Boots: Ort im Boot (x voraus, y hoch, z nach Steuerbord), sichtbar von … bis … Grad rechtweisend zum Bug */
 interface Laterne { ort: THREE.Vector3; farbe: keyof typeof FARBE; von: number; bis: number; nurMaschine?: boolean }
@@ -43,7 +44,7 @@ export class Nachtlichter {
   private wert = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3);
   private uniforms = { uPx: { value: 1 }, uZeit: { value: 0 } };
   private n = 0;
-  private feuer: { i: number; seq: number[] }[] = [];
+  private feuer: { i: number; seq: number[]; f: Feuer }[] = [];
   private kai: THREE.Vector3[] = [];
   private lampen: THREE.PointLight[] = [];
 
@@ -113,6 +114,7 @@ export class Nachtlichter {
     this.group.visible = an;
     FENSTERLICHT.value = an ? 0.9 : 0;
     SEE.uLicht.value = an ? 0.035 : 1;
+    TIEFENFARBE.setScalar(an ? 0.035 : 1);
     TOPLICHT.color.set(an ? '#0b0d10' : '#ffffff');
     if (!an || this.gebaut === h) return;
     this.gebaut = h;
@@ -123,15 +125,29 @@ export class Nachtlichter {
       const s = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, oben - unten, 10), m);
       s.position.set(x, (oben + unten) / 2, -y); this.fest.add(s);
     };
+    const echt = h.areas.length > 0;
     for (const f of h.feuer ?? []) {
-      saeule(f.x, f.y, 1.5, f.z - 0.2, 0.35, new THREE.MeshStandardMaterial({ color: f.farbe === 'R' ? '#b3261e' : '#1d7a45', roughness: 0.6 }));
-      this.feuer.push({ i: this.n, seq: lightSequence(f.kennung) });
+      // Träger nur im Plan und nur, wo nicht schon Tonne oder Bake hoch genug steht
+      const B = h.bounds, imPlan = f.x > B.x0 && f.x < B.x1 && f.y > B.y0 && f.y < B.y1;
+      const bake = h.marks.some((m) => Math.hypot(m.x - f.x, m.y - f.y) < 1);
+      if (imPlan && !f.tonne && !(bake && f.z <= 4)) saeule(f.x, f.y, echt ? 0 : 1.5, f.z - 0.2, echt ? 0.2 : 0.35, f.sektoren || echt && bake || f.farbe === 'W' ? mast : new THREE.MeshStandardMaterial({ color: f.farbe === 'R' ? '#b3261e' : '#1d7a45', roughness: 0.6 }));
+      this.feuer.push({ i: this.n, seq: lightSequence(f.kennung), f });
       this.setze(this.n++, f.x, f.z, -f.y, FARBE[f.farbe], 1, 1.35);
     }
     for (const [x, y] of h.laternen ?? []) {
-      saeule(x, y, 1.3, 5.6, 0.07, mast);
+      saeule(x, y, echt ? 0.8 : 1.3, 5.6, 0.07, mast);
       this.kai.push(new THREE.Vector3(x, 5.5, -y));
       this.setze(this.n++, x, 5.7, -y, FARBE.warm, 0.75, 0.9);
+    }
+    if (echt) {
+      // Straßenlaternen an den Häusern des Plans: erfunden, nur warm und weiß, damit niemand sie für ein Feuer hält
+      const z = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
+      const haeuser = h.buildings.map((b, k) => ({ b, r: z(k) })).sort((a, b) => a.r - b.r).slice(0, 60);
+      haeuser.forEach(({ b }, k) => {
+        const [x, y] = b.pts?.[0] ?? [b.x0, b.y0], mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, d = Math.hypot(x - mx, y - my) || 1;
+        this.setze(this.n++, x + (x - mx) / d * 2, 5.5, -(y + (y - my) / d * 2), z(k + 300) < 0.6 ? FARBE.warm : FARBE.W, 0.3 + 0.25 * z(k + 400), 0.5);
+      });
+      return;
     }
     // Lichter der Stadt hinter dem Hafen: erfunden, dazwischen ein paar rote und grüne, die keine Feuer sind
     const kante = h.bounds.y1, zufall = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
@@ -145,7 +161,11 @@ export class Nachtlichter {
   /** je Bild: Kennung, Laternen der Boote, nächste Kailaternen */
   bewege(t: number, cam: THREE.Camera, px: number, boote: Fahrzeug[]) {
     this.uniforms.uPx.value = px; this.uniforms.uZeit.value = t;
-    for (const f of this.feuer) this.wert.setX(f.i, leuchtet(f.seq, t) ? 1 : 0);
+    for (const { i, seq, f } of this.feuer) {
+      const farbe = leuchtet(seq, t) ? feuerFarbe(f, cam.position.x, -cam.position.z) : null;
+      this.wert.setX(i, farbe ? 1 : 0);
+      if (farbe && f.sektoren) { const [r, g, b] = FARBE[farbe]; this.farbe.setXYZ(i, r, g, b); }
+    }
     let i = this.n;
     const p = new THREE.Vector3(), c = new THREE.Vector3();
     for (const b of boote) {

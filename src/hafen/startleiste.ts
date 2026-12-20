@@ -31,7 +31,7 @@ export interface Wahl {
   see: number;
   /** Ein Motorboot zieht Schwell durch den Übungshafen */
   schwell: boolean;
-  /** Nacht statt Tag, nur im Übungshafen */
+  /** Nacht statt Tag */
   nacht: boolean;
 }
 
@@ -235,15 +235,15 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     stromNach.root.hidden = !w.currentKn;
     const wellen = w.hafen === 'uebung';
     wellenFeld.hidden = !wellen; wellenHin.hidden = wellen;
-    // Nacht und Seegang: Feuer und Molen kennt das Modell nur im Übungshafen; in der Lektion stehen sie fest
+    // Seegang rechnet das Modell nur vor dem Übungshafen; in der Lektion stehen Nacht und Seegang fest
     const fest = inLektion || !wellen;
     const see = l ? l.setup.see?.hoehe ?? 0 : fest ? 0 : w.see;
-    zeitSel.set((l ? l.setup.nacht : !fest && w.nacht) ? 'nacht' : 'tag');
+    zeitSel.set((l ? l.setup.nacht : !inLektion && w.nacht) ? 'nacht' : 'tag');
     seeSel.set(String(see));
     for (const x of [zeitSel, seeSel]) {
       const s = x.root.querySelector('select')!;
-      s.disabled = fest;
-      s.title = inLektion ? 'Das legt die Lektion fest' : fest ? 'Nur im Übungshafen' : x === seeSel ? 'Wellenhöhe vor der Mole (Modell). Durch die Einfahrt läuft Schwell in den Hafen, je nach Windrichtung an einen anderen Platz.' : '';
+      s.disabled = x === zeitSel ? inLektion : fest;
+      s.title = inLektion ? 'Das legt die Lektion fest' : x === zeitSel ? '' : fest ? 'Nur im Übungshafen' : 'Wellenhöhe vor der Mole (Modell). Durch die Einfahrt läuft Schwell in den Hafen, je nach Windrichtung an einen anderen Platz.';
     }
     schwellSeg.set(w.schwell ? 'ja' : 'nein');
     const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : '', wellen && w.schwell ? 'Motorboot' : ''].filter(Boolean);

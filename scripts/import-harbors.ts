@@ -6,10 +6,12 @@
 //   piers    Stege als Flächen (Linien bekommen eine Breite) samt Mittellinie
 //   buildings Gebäude mit Höhe (nur nahe am Wasser)
 //   marks    Seezeichen (Tonnen, Baken), piles: Dalben
+//   feuer    Leuchtfeuer mit Kennung und Sektoren, auch knapp außerhalb des Ausschnitts
 //   depth    Wassertiefe im 10-m-Raster (dm, base64): draußen aus EMODnet Bathymetry (DDM 50 m,
 //            zwischengespeichert in .cache/depth/), im Hafen – nahe an Stegen, Molen und Kaimauern,
 //            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen
-// Aufruf: npx tsx scripts/import-harbors.ts [id …]   (lädt fehlende Rohdaten selbst)
+// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer] [id …]   (lädt fehlende Rohdaten selbst)
+// --nur-feuer trägt nur die Feuer in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 type P = [number, number];
@@ -154,6 +156,30 @@ function buffer(line: P[], w: number): P[][] {
   return out;
 }
 
+const FARBEN: Record<string, string> = { red: 'R', green: 'G', white: 'W' };
+/** Leuchtfeuer aus seamark:light:*; Sektoren sind Peilungen von See zum Feuer (° rechtweisend), wie in der Feuerliste */
+function feuerAus(d: Def, raw: any) {
+  const [s, w, n, e] = d.bbox, lat0 = (s + n) / 2, lon0 = (w + e) / 2, kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
+  const out: any[] = [];
+  for (const nd of raw.elements.filter((el: any) => el.type === 'node')) {
+    const t = nd.tags ?? {}, L = (k: string) => t[`seamark:light:${k}`];
+    const nrn = [1, 2, 3, 4, 5, 6, 7, 8].filter((i) => L(`${i}:colour`)), p = nrn.length ? '1:' : '';
+    if (!FARBEN[L(`${p}colour`)]) continue;
+    const tonne = /^buoy/.test(t['seamark:type'] ?? ''), num = (v?: string) => (v === undefined ? undefined : parseFloat(v));
+    const sektoren = (nrn.length ? nrn.map((i) => `${i}:`) : ['']).filter((q) => L(`${q}sector_start`) !== undefined)
+      .map((q) => ({ farbe: FARBEN[L(`${q}colour`)], von: num(L(`${q}sector_start`)), bis: num(L(`${q}sector_end`)) }));
+    out.push({
+      x: r1((nd.lon - lon0) * kx), y: r1((nd.lat - lat0) * 110540),
+      z: num(L(`${p}height`)) ?? (tonne ? 2 : 3.5), // ohne Angabe: übliche Höhe (Annahme)
+      farbe: FARBEN[L(`${p}colour`)],
+      kennung: { char: L(`${p}character`) ?? 'F', ...(L(`${p}group`) ? { group: L(`${p}group`) } : {}), ...(L(`${p}period`) ? { period: num(L(`${p}period`)) } : {}) },
+      ...(sektoren.length ? { sektoren } : {}), ...(tonne ? { tonne } : {}),
+      name: t['seamark:name'] ?? '', nr: (L('reference') ?? '').replace(/\s+/g, ''),
+    });
+  }
+  return out.sort((a, b) => a.x - b.x);
+}
+
 function convert(d: Def, raw: any) {
   const [s, w, n, e] = d.bbox;
   const lat0 = (s + n) / 2, lon0 = (w + e) / 2;
@@ -234,7 +260,7 @@ function convert(d: Def, raw: any) {
     moles: moles.map((m) => ({ pts: rp(m.pts), h: m.h })),
     piers: piers.map((p) => (p.line ? { line: rp(p.line), w: p.w, h: p.h } : { pts: rp(p.pts), h: p.h })),
     buildings: buildings.map((b) => ({ pts: rp(b.pts), h: b.h, c: b.c })),
-    marks, piles: piles.map(([x, y]) => [r1(x), r1(y)]),
+    marks, piles: piles.map(([x, y]) => [r1(x), r1(y)]), feuer: feuerAus(d, raw),
   };
 }
 
@@ -348,10 +374,17 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
   return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
 }
 
-const want = process.argv.slice(2);
+const nurFeuer = process.argv.includes('--nur-feuer'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
   const raw = await fetchRaw(d);
+  if (nurFeuer) {
+    const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
+    const feuer = feuerAus(d, raw);
+    writeFileSync(datei, JSON.stringify({ ...alt, feuer, depth }));
+    console.log(`${d.name}: ${feuer.length} Feuer`);
+    continue;
+  }
   const plan = convert(d, raw);
   const depth = depthGrid(d, plan, await fetchDepth(d));
   writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, depth }));

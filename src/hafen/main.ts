@@ -187,6 +187,7 @@ function stelleNacht(an = lesson ? !!lesson.setup.nacht : st.nacht) {
   windStreaks.setNacht(an);
   (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
   document.body.classList.toggle('nacht', an);
+  quelleFeuer.textContent = !an || !harbor.attribution ? '' : harbor.feuer?.length ? ' · Feuer vielleicht unvollständig, Laternen erfunden' : ' · Hier ist kein Feuer verzeichnet, Laternen erfunden';
   setLampe(an && lampe.an);
   if (neu && st.cam !== 'frei') snapCamera();
 }
@@ -928,8 +929,9 @@ function setHarbor(id: string) {
 }
 const attribution = el('p', { class: 'attribution' }, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Boxen und Nachbarboote erzeugt. Tiefen: ',
   el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte – nicht zur Navigation.');
+const quelleFeuer = el('span', {});
 /** kurze Quellenangabe im Bild, solange ein echter Hafen zu sehen ist */
-const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen EMODnet – nicht zur Navigation');
+const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen EMODnet – nicht zur Navigation', quelleFeuer);
 document.getElementById('app')!.append(quelleBild);
 /** Hinweis, wenn der Hafen für den Tiefgang knapp ist */
 function depthHint() {
