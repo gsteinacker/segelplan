@@ -598,7 +598,6 @@ function restart() {
   mob.reset();
   drill.on = false;
   jibLatched = false;
-  backBtn.classList.remove('latched');
   harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0 });
   demo.halted = false;
@@ -744,7 +743,7 @@ function applyKeys(dt: number) {
     if (dm || sheetHold.main) trimSheet('main', (dm || sheetHold.main) * SHEET_RATE * dt);
     if (dh || sheetHold.head) trimSheet('head', (dh || sheetHold.head) * SHEET_RATE * dt);
     if (dz || sheetHold.mizzen) trimSheet('mizzen', (dz || sheetHold.mizzen) * SHEET_RATE * dt);
-    backHeld = keys.has('c') || backBtnHeld || jibLatched;
+    backHeld = keys.has('c') || jibLatched;
   }
   const left = keys.has('arrowleft') || keys.has('a');
   const right = keys.has('arrowright') || keys.has('d');
@@ -776,6 +775,7 @@ function snapCamera() {
 function setCam(m: CamMode) {
   st.cam = m;
   camSeg.set(m);
+  renderCamBtn();
   if (m !== 'frei') snapCamera();
 }
 let userOrbit = 0; // Sekunden seit der letzten Kamerabewegung durch den Nutzer
@@ -805,8 +805,16 @@ function updateCamera(dt: number) {
 // ── Oberfläche ────────────────────────────────────────────────────────
 const topbar = document.getElementById('topbar')!;
 const camSeg = segmented<CamMode>([['oben', 'Von oben'], ['achtern', 'Von achtern'], ['frei', 'Frei']], st.cam, (v) => setCam(v), 'viewbar');
-// Auf dem Smartphone kurze Beschriftungen („Oben“ statt „Von oben“), siehe .lbl-long/.lbl-short
-camSeg.root.querySelectorAll('button').forEach((b) => { const t = b.textContent ?? ''; b.replaceChildren(...longShort(t, t.replace(/^Von (\w)/, (_, c: string) => c.toUpperCase()))); });
+// Smartphone: statt der drei Knöpfe einer, der die Ansicht nennt und beim Antippen weiterschaltet
+const KAMERAS: [CamMode, string][] = [['achtern', 'Achtern'], ['oben', 'Oben'], ['frei', 'Frei']];
+const camBtn = el('button', { type: 'button', class: 'ghost', id: 'cambtn' });
+function renderCamBtn() {
+  const i = KAMERAS.findIndex(([c]) => c === st.cam), name = KAMERAS[i][1], naechste = KAMERAS[(i + 1) % KAMERAS.length][1];
+  camBtn.textContent = `🎥 ${name}`;
+  camBtn.setAttribute('aria-label', `Ansicht: ${name}. Antippen für ${naechste}`);
+}
+camBtn.addEventListener('click', () => setCam(KAMERAS[(KAMERAS.findIndex(([c]) => c === st.cam) + 1) % KAMERAS.length][0]));
+renderCamBtn();
 const pauseBtn = el('button', { type: 'button', class: 'ghost' });
 // Darstellungsstufe: Knopf schaltet reihum, gespeichert im Browser
 const qualTitel = 'Bildqualität: Einfach, Normal (Wellen und Wolken als Modell, Kantenglättung) oder Hoch (dazu Spiegelbilder im Wasser, Schatten in Ecken und Kontakten, weiter reichende Schatten)';
@@ -844,7 +852,7 @@ const feedbackBtn = feedbackKnopf({
 });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
+  camSeg.root, camBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
 );
 topbar.prepend(siteNav('hafen', () => st.boat.id));
 
@@ -1540,7 +1548,7 @@ buildRudderControl();
 
 // Schoten (nur unter Segeln): dichtholen/fieren gedrückt halten, „auto“ gibt sie an die Crew zurück
 const SHEET_RATE = 14; // °/s
-let backHeld = false, backBtnHeld = false, jibLatched = false, cDown = 0;
+let backHeld = false, jibLatched = false, cDown = 0;
 function trimSheet(g: SheetGroup, d: number) {
   takeOver();
   const cur = st.sheet[g] ?? lastForces?.sail?.[g]?.sheet ?? 25;
@@ -1625,7 +1633,7 @@ function toggleSail(g: SheetGroup) {
   }
   st.up[g] = !st.up[g];
   // eingerollte Fock steht nicht mehr back
-  if (g === 'head' && !st.up.head && jibLatched) { jibLatched = false; backBtn.classList.remove('latched'); }
+  if (g === 'head' && !st.up.head && jibLatched) jibLatched = false;
   applySails();
   showToast(`${g === 'main' ? 'Groß' : g === 'mizzen' ? 'Besan' : 'Vorsegel'} ${st.up[g] ? 'gesetzt' : 'geborgen'}`, 'info');
 }
@@ -1638,16 +1646,17 @@ autoBtn.addEventListener('click', () => { takeOver(); st.sheet[sailSel] = null; 
 const hoistBtn = el('button', { type: 'button', class: 'ghost hoist' }, 'bergen');
 hoistBtn.addEventListener('click', () => toggleSail(sailSel));
 const sailPic = segelbild({ waehle: selectSail, schot: (g, v) => { takeOver(); setSheet(g, v); } });
-let backDown = 0;
-const backBtn = sheetBtn('back', 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum. Gedrückt halten, oder kurz antippen, um sie back zu belegen (Taste C)',
-  () => { backBtnHeld = true; backDown = performance.now(); },
-  () => { backBtnHeld = false; if (performance.now() - backDown < 300) setJibLatch(!jibLatched); });
-/** Fock back belegt (Beiliegen): bleibt, bis man „back“ oder C noch einmal antippt */
+/** Schaltet um: einmal tippen – Fock bleibt auf ihrer Seite (back), noch einmal – Fock über. Nicht gedrückt halten müssen,
+ *  damit die Finger für Ruder und Schoten frei sind; auch bei gewähltem Groß oder Besan zu sehen */
+const backBtn = el('button', { type: 'button', class: 'ghost backbtn', 'aria-pressed': 'false' }, 'Fock back');
+// schon beim Berühren: Ein „click“ bleibt auf dem Smartphone aus, wenn ein anderer Finger etwas hält
+backBtn.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); takeOver(); setJibLatch(!jibLatched); });
+backBtn.addEventListener('click', (e) => { if (e.detail === 0) { takeOver(); setJibLatch(!jibLatched); } });
+/** Fock back belegt (Wende, Beiliegen): bleibt, bis man „Fock über“ oder C antippt */
 function setJibLatch(on: boolean) {
   if (on === jibLatched) return;
   jibLatched = on;
-  backBtn.classList.toggle('latched', on);
-  showToast(on ? 'Fock back belegt – sie bleibt auf ihrer Seite (noch einmal antippen zum Freigeben)' : 'Fock wieder frei', 'info');
+  showToast(on ? 'Fock bleibt back, bis du „Fock über“ antippst' : 'Fock geht über', 'info');
 }
 const sailBox = el('section', { class: 'panel hs-sail', 'aria-label': 'Segel' });
 sailBox.append(sailPic.root,
@@ -1747,11 +1756,15 @@ function renderSheets() {
   }
   sailPic.update(apparentWindAngle(environment(simTime)), lagen, sailSel);
   const isUp = st.up[sailSel], name = sailRows[sailSel].name, [kd, kf, kh] = SAIL_KEYS[sailSel];
-  for (const b of [tightBtn, easeBtn, autoBtn, backBtn]) b.disabled = !isUp;
+  for (const b of [tightBtn, easeBtn, autoBtn]) b.disabled = !isUp;
   setTitle(tightBtn, `${name} dichtholen (${kd}, gedrückt halten)`);
   setTitle(easeBtn, `${name} fieren (${kf}, gedrückt halten)`);
   autoBtn.classList.toggle('on', isUp && st.sheet[sailSel] === null);
-  backBtn.hidden = sailSel !== 'head';
+  backBtn.hidden = !st.up.head;
+  setText(backBtn, jibLatched ? 'Fock über' : 'Fock back');
+  backBtn.classList.toggle('latched', jibLatched);
+  backBtn.setAttribute('aria-pressed', String(jibLatched));
+  setTitle(backBtn, jibLatched ? 'Fockschot loswerfen: Die Fock geht auf die neue Leeseite (C antippen)' : 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum (C antippen oder gedrückt halten)');
   setText(hoistBtn, isUp ? 'bergen' : 'setzen');
   setTitle(hoistBtn, `${name} ${isUp ? 'bergen' : 'setzen'} (${kh})`);
 }
@@ -1766,14 +1779,16 @@ function rudderText(v: number) { return Math.abs(v) < 0.5 ? 'mittschiffs' : `${M
 
 // HUD
 const hud = document.getElementById('hud')!;
-function metric(label: string) {
+/** kurz: Beschriftung auf dem Smartphone, null: dort weglassen (Rad und Gashebel zeigen Ruder und Gang selbst) */
+const schmal = matchMedia('(max-width: 640px)');
+function metric(label: string, kurz: string | null = label) {
   const b = el('b', {}, '–'), u = el('span', { class: 'mu' });
-  hud.append(el('div', { class: 'metric' }, el('span', { class: 'ml' }, label), b, u));
+  hud.append(el('div', { class: kurz === null ? 'metric nur-gross' : 'metric' }, el('span', { class: 'ml', title: label }, ...longShort(label, kurz ?? label)), b, u));
   return (v: string, unit = '') => { b.textContent = v; u.textContent = unit; };
 }
 const m = {
-  sog: metric('Fahrt ü. Grund'), stw: metric('durchs Wasser'), hdg: metric('Kurs'), rot: metric('Drehrate'),
-  gear: metric('Gang'), rudder: metric('Ruderlage'), depth: metric('Wassertiefe'), time: metric('Zeit'),
+  sog: metric('Fahrt ü. Grund', 'FüG'), stw: metric('durchs Wasser', 'FdW'), hdg: metric('Kurs'), rot: metric('Drehrate', null),
+  gear: metric('Gang', null), rudder: metric('Ruderlage', null), depth: metric('Wassertiefe', 'Tiefe'), time: metric('Zeit'),
 };
 const depthMetric = hud.children[hud.children.length - 2] as HTMLElement;
 
@@ -1881,7 +1896,7 @@ function renderHud() {
   const cu = env.current[0] * cp + env.current[1] * sp;
   m.sog(fmt(Math.hypot(sim.u, sim.v) / KN), 'kn');
   m.stw(fmt((sim.u - cu) / KN), 'kn');
-  m.hdg(String(Math.round(((90 - deg(sim.psi)) % 360 + 360) % 360)).padStart(3, '0'), '°');
+  m.hdg(String(Math.round(((90 - deg(sim.psi)) % 360 + 360) % 360) % 360).padStart(3, '0'), '°');
   m.rot(fmt(deg(sim.r) * 60, 0), '°/min');
   m.gear(gearText(sim.throttle));
   m.rudder(rudderText(deg(sim.rudder)));
@@ -1889,7 +1904,7 @@ function renderHud() {
   if (harbor.depth) {
     const d = depthAt(harbor.depth, sim.x, sim.y);
     const under = d - st.boat.hull.draft;
-    m.depth(fmt(d), under < 0.05 ? 'm · auf Grund' : `m · ${fmt(under)} unterm Kiel`);
+    m.depth(fmt(d), schmal.matches ? 'm' : under < 0.05 ? 'm · auf Grund' : `m · ${fmt(under)} unterm Kiel`);
     depthMetric.classList.toggle('warn', under < 0.5);
     depthMetric.classList.toggle('alarm', under < 0.05);
   } else m.depth('tief', '');

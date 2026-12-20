@@ -35,6 +35,8 @@ body:not(.compact) #app:has(#right.offen) .hs-leinen { visibility: hidden; }
 .winsch button { flex: 1; font-weight: 600; }
 .sailacts button { flex: 1; }
 .sailacts .hoist { flex: 1.3; }
+.sailacts .backbtn { flex: 1; padding: 0 2px; line-height: 1.1; }
+body.compact .sailacts button { padding-left: 2px; padding-right: 2px; font-size: 11.5px; line-height: 1.1; }
 .sheetval { font-variant-numeric: tabular-nums; }
 .z-steht { color: var(--acc2); stroke: var(--acc2); }
 .z-killt, .z-back { color: var(--gold); stroke: var(--gold); }
@@ -195,8 +197,8 @@ body.compact #app .sheet-open {
 body.compact.side-sheet #app .sheet-open { left: auto !important; height: auto !important; top: calc(56px + env(safe-area-inset-top)) !important; }
 body.compact #tabbar button span { font-size: 11px; }
 body.compact .tb-lbl { display: none; }
-body.compact .hafen .viewbar { margin-left: 0; }
-body.compact .hafen .viewbar button { padding: 5px 5px; font-size: 12px; }
+body.compact .hafen .viewbar, body:not(.compact) #cambtn { display: none; }
+#cambtn { white-space: nowrap; }
 body.compact .hafen a.applink, body.compact #topbar .ghost { padding: 5px 9px; }
 body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); right: 6px; padding: 5px 6px; gap: 0; }
 /* klein: nur Ring und Windstärke; Antippen zeigt alles */
@@ -286,6 +288,13 @@ body.compact .lbl-long { display: none; }
 body.compact #topbar:has(.sitenav) .brand { display: none; }
 body.compact .metric { min-width: 0; padding: 4px 8px 3px; }
 body.compact .metric b { font-size: 16px; }
+/* Smartphone: Drehrate, Gang und Ruderlage fehlen, der Rest steht hochkant ohne Wischen in einer Zeile */
+body.compact .metric.nur-gross { display: none; }
+body.compact .metric .ml { text-transform: none; font-size: 10px; letter-spacing: .02em; }
+@media (max-width: 640px) {
+  body.compact #hud { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  body.compact .metric { white-space: nowrap; }
+}
 
 /* Querformat: Windanzeige rechts neben dem Steuer statt darüber */
 body.compact.side-sheet #helm { right: 104px; }
@@ -337,7 +346,7 @@ body.einstellen #startleiste { display: grid; }
 body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Solange sie offen ist, bleibt alles andere weg – das Bild soll zu sehen sein */
 body.einstellen :is(#right, #hud, #helm, #windgauge, #mobbtn, #mobtag, #lesson, #aufgabe, #quelle, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
-body.einstellen #topbar :is(.viewbar, #neubtn) { display: none; }
+body.einstellen #topbar :is(.viewbar, #cambtn, #neubtn) { display: none; }
 body.einstellen #topbar button:has(> .tb-lbl), body.einstellen #topbar .only-mouse { display: none; }
 /* Smartphone: Bildqualität vor dem Losfahren einstellen – während der Fahrt ist neben Pause kein Platz dafür */
 body.compact.einstellen #topbar #qualbtn { display: block; }

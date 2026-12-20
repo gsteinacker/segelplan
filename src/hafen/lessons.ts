@@ -32,7 +32,7 @@ export interface LessonApi {
   gybes: { clean: number; crash: number };
   /** Gashebel (−1 … 1) */
   throttle: number;
-  /** Fock wird back gehalten (Taste C bzw. „back“) */
+  /** Fock wird back gehalten (Taste C bzw. „Fock back“) */
   jibBack: boolean;
   /** Mensch über Bord (nur in diesen Lektionen) */
   mob: MobApi | null;
@@ -861,7 +861,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4.5) },
     steps: [
       {
-        text: (a) => `Erst Fahrt aufnehmen (über 3 kn), dann „Klar zur Wende – Ree!“: ${rudderLuff(a, true)} und zwar kräftig. Die Crew lässt die Fock back stehen, bis der Bug herum ist${longKeel(a) ? ' – halte dazu „back“ bzw. Taste C gedrückt, bis der Wind gut 30° auf der neuen Seite steht' : ''}. Fertig, wenn du auf dem neuen Bug wieder am Wind segelst.`,
+        text: (a) => `Erst Fahrt aufnehmen (über 3 kn), dann „Klar zur Wende – Ree!“: ${rudderLuff(a, true)} und zwar kräftig. Die Crew lässt die Fock back stehen, bis der Bug herum ist${longKeel(a) ? ' – tipp dazu „Fock back“ an (oder halte C) und erst dann „Fock über“, wenn der Wind gut 30° auf der neuen Seite steht' : ''}. Fertig, wenn du auf dem neuen Bug wieder am Wind segelst.`,
         check: (a) => a.twa > 35 && a.twa < 70 && a.sog > 1.5 * KN,
         hold: 3,
       },
@@ -992,7 +992,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => !!a.mob && a.mob.dist > 2.5 * a.p.loa && absTwa(a) > 100,
       },
       {
-        text: (a) => `Anluven und wenden (${rudderLuff(a, true)}). ${longKeel(a) ? 'Die Fock dabei back halten (C), damit der Langkiel herumkommt.' : 'Mit Schwung geht das von allein.'}`,
+        text: (a) => `Anluven und wenden (${rudderLuff(a, true)}). ${longKeel(a) ? 'Die Fock dabei back halten (C bzw. „Fock back“), damit der Langkiel herumkommt.' : 'Mit Schwung geht das von allein.'}`,
         check: (a) => a.twa > 25,
       },
       { text: (a) => `Mit halbem Wind zurück, Carla schräg voraus in Luv halten, dann ein „Beinahe-Aufschießer“: ${pickupText(true)(a)}`, check: (a) => pickedUp(a), hold: 2 },
@@ -1009,7 +1009,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       ringStep(() => 'Dann beidrehen.'),
       {
-        text: (a) => `Beidrehen: Groß dichtholen und wenden (${rudderLuff(a, true)}), ohne die Fockschot zu lösen – „back“ bzw. C kurz antippen, die Fock bleibt back. Das Boot verliert Fahrt und bleibt in Carlas Nähe.`,
+        text: (a) => `Beidrehen: Groß dichtholen und wenden (${rudderLuff(a, true)}), ohne die Fockschot zu lösen – „Fock back“ bzw. C kurz antippen, die Fock bleibt back. Das Boot verliert Fahrt und bleibt in Carlas Nähe.`,
         check: (a) => a.twa > 15 && a.jibBack && a.sog < 2 * KN,
         hold: 2,
       },
@@ -1043,7 +1043,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => absTwa(a) < 30,
       },
       {
-        text: () => 'Weiterdrehen durch den Wind, die Fock bleibt back wie beim Beidrehen (C kurz antippen oder „back“). Weiter abfallen, bis der Wind achterlicher als querab einfällt.',
+        text: () => 'Weiterdrehen durch den Wind, die Fock bleibt back wie beim Beidrehen (C kurz antippen oder „Fock back“). Weiter abfallen, bis der Wind achterlicher als querab einfällt.',
         check: (a) => a.twa > 95 && a.jibBack,
       },
       {
@@ -1097,7 +1097,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => !!a.mob && a.mob.dist > 3.5 * a.p.loa && absTwa(a) > 65 && absTwa(a) < 115,
       },
       {
-        text: (a) => `Wenden (${rudderLuff(a, true)}), die Fock bleibt dabei back (C bzw. „back“) – sie nimmt Fahrt aus dem Boot.`,
+        text: (a) => `Wenden (${rudderLuff(a, true)}), die Fock bleibt dabei back (C bzw. „Fock back“) – sie nimmt Fahrt aus dem Boot.`,
         check: (a) => a.twa > 25,
       },
       {
@@ -1118,7 +1118,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       ringStep(() => 'Dann sofort wenden.'),
       {
-        text: (a) => `Wenden (${rudderLuff(a, true)}) und die Fockschot nicht lösen: „back“ antippen (bleibt belegt) oder C gedrückt halten. Die Fock steht back.`,
+        text: (a) => `Wenden (${rudderLuff(a, true)}) und die Fockschot nicht lösen: „Fock back“ antippen (bleibt belegt) oder C gedrückt halten. Die Fock steht back.`,
         check: (a) => a.twa > 20 && a.jibBack,
       },
       {

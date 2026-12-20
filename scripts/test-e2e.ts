@@ -1131,6 +1131,30 @@ const TESTS: Record<string, () => Promise<void>> = {
         }
         await page.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
         await sleep(200);
+        // Instrumente: fünf Werte ohne Wischen im Bild, hochkant auch mit langen Werten
+        for (const b of w < h ? [360, 393] : [w]) {
+          await page.setViewport({ width: b, height: h, isMobile: true, hasTouch: true });
+          await sleep(200);
+          const r = await page.evaluate((hoch) => {
+            const teile = [...document.querySelectorAll<HTMLElement>('#hud .metric')].filter((e) => e.offsetWidth);
+            const lang = ['12,3', '12,3', '359', '12,3', '12:34'];
+            const raus = teile.filter((e, i) => {
+              if (e.getBoundingClientRect().right > innerWidth) return true;
+              const k = e.cloneNode(true) as HTMLElement;
+              if (hoch) k.querySelector('b')!.textContent = lang[i];
+              e.replaceWith(k); const x = k.scrollWidth > k.clientWidth; k.replaceWith(e); return x;
+            });
+            return { namen: teile.map((e) => (e.querySelector('.lbl-short') as HTMLElement).innerText).join(' '), raus: raus.map((e) => e.innerText) };
+          }, w < h);
+          ok(r.namen === 'FüG FdW Kurs Tiefe Zeit' && !r.raus.length, `${b}px: Instrumente ganz im Bild (${JSON.stringify(r)})`);
+        }
+        await page.setViewport({ width: w, height: h, isMobile: true, hasTouch: true });
+        await sleep(200);
+        // Ansicht: ein Knopf, der reihum schaltet
+        const ansicht: string[] = [];
+        for (let i = 0; i < 4; i++) { ansicht.push(await page.evaluate(() => `${(window as any).__hafen.st.cam}:${document.querySelector('#cambtn')!.textContent}`)); await page.tap('#cambtn'); }
+        ok(new Set(ansicht.slice(0, 3)).size === 3 && ansicht[3] === ansicht[0] && ansicht.every((x) => x.split(':')[1].toLowerCase().endsWith(x.split(':')[0])), `${w}px: Ansicht schaltet reihum (${ansicht.join(', ')})`);
+        while (!(await page.evaluate(() => (window as any).__hafen.st.cam === 'achtern'))) await page.tap('#cambtn');
         // Windanzeige: klein, verstellt beim Antippen nichts, klappt auf und wieder zu
         const wg = () => page.evaluate(() => { const g = document.querySelector('#windgauge')!.getBoundingClientRect(), b = document.querySelector('.wg-btn')!.getBoundingClientRect(), a = document.querySelector('#aufgabe')!.getBoundingClientRect(); return { b: Math.round(g.width), h: Math.round(g.height), knopf: b.width > 0, frei: a.right <= g.left || a.bottom <= g.top, von: (window as any).__hafen.st.windFromDeg }; });
         const zu = await wg();
@@ -1220,7 +1244,19 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!(await stand()).up.head, `${w}px: bergen rollt die Fock ein`);
       // Bild von oben: Großbaum ziehen (Maus), mit dem Finger nur wählen
       const enden = () => page.evaluate(() => { const svg = document.querySelector('.segelbild') as SVGSVGElement, p = svg.querySelector('.sb-segel.on') as SVGPathElement; const e = p.getPointAtLength(p.getTotalLength()), m = svg.getScreenCTM()!; const q = new DOMPoint(e.x, e.y).matrixTransform(m); return [q.x, q.y] as [number, number]; });
+      // Fock back: einmal tippen hält sie, noch einmal lässt sie über – auch bei gewähltem Groß und ohne Gedrückthalten
+      const fock = () => page.evaluate(() => { const b = document.querySelector('.backbtn') as HTMLElement; return { text: b.innerText, an: b.getAttribute('aria-pressed'), da: b.offsetWidth > 0, passt: b.scrollWidth <= b.clientWidth, hold: !!(window as any).__hafen.sim.jibHold }; });
+      await sleep(400);
+      ok(!(await fock()).da, `${w}px: eingerollt gibt es kein „Fock back“`);
+      await page.mouse.click(...await knopf('setzen')); await sleep(400);
       await page.click('.sailrow:first-child'); await sleep(200);
+      const tippe = () => (mobile ? page.tap('.backbtn') : page.click('.backbtn'));
+      const f0 = await fock();
+      await tippe(); await sleep(500);
+      const f1 = await fock();
+      await tippe(); await sleep(500);
+      const f2 = await fock();
+      ok(f0.da && f0.passt && f1.passt && f0.text.replace(/\s+/g, ' ') === 'Fock back' && !f0.hold && f1.text.replace(/\s+/g, ' ') === 'Fock über' && f1.an === 'true' && f1.hold && f2.text.replace(/\s+/g, ' ') === 'Fock back' && !f2.hold, `${w}px: Fock back und über je ein Tipp (${JSON.stringify([f0, f1, f2])})`);
       const e = await enden();
       if (mobile) { await page.touchscreen.tap(...e); ok((await stand()).sheet.main === null, `${w}px: Antippen im Bild verstellt nichts`); }
       else {
