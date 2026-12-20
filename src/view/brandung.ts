@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Schaumsaum am Fuß der Steinmolen. Nur Bild: Das Fahrmodell kennt keine Wellen. Stark ist der Saum dort, wo der Wind
+// Schaumsaum am Fuß der Steinmolen. Nur Bild, ohne Wirkung im Fahrmodell. Stark ist der Saum dort, wo der Wind
 // auf die Mole steht und davor freies Wasser liegt; im Hafenbecken plätschert es nur.
 
 /** gemeinsame Werte für alle Molen; HarborView.bewege setzt sie je Bild */
@@ -34,6 +34,8 @@ export function buildBrandung(ufer: Ufer[]): THREE.Mesh {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aSaum', new THREE.Float32BufferAttribute(saum, 3));
   g.setAttribute('aN', new THREE.Float32BufferAttribute(nrm, 2));
+  // nach oben gerichtet: Der eigene Shader braucht das nicht, die Umgebungsverdeckung (Stufe „hoch“) malt den Saum sonst schwarz
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   g.setIndex(idx);
   const mat = new THREE.ShaderMaterial({
     uniforms: SEE, transparent: true, depthWrite: false, side: THREE.DoubleSide,
