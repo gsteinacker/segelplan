@@ -9,6 +9,9 @@ export function onAugusteSite(): boolean {
   return import.meta.env?.MODE === 'auguste';
 }
 
+/** Formular bei Form.taxi (ADR 0026); die Adresse ist kein Geheimnis. Die Tests setzen VITE_FEEDBACK_URL */
+export const FEEDBACK_URL: string = import.meta.env?.VITE_FEEDBACK_URL ?? 'https://form.taxi/s/i60as31w';
+
 export const LINKS = {
   segelschule: `${base}segelschule/`,
   segelplan: `${base}segelplan/`,
@@ -20,4 +23,6 @@ export const LINKS = {
   /** Pflichtangaben stehen auf der Auguste-Webseite und gelten für die Segelschule mit */
   impressum: 'https://auguste-von-orust.de/impressum/',
   datenschutz: 'https://auguste-von-orust.de/datenschutz/',
+  /** Empfänger des Feedbacks (ui/feedback.ts): die Adresse aus dem Impressum */
+  feedbackMail: 'volkstanz.43.spielzeug@icloud.com',
 } as const;

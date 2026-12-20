@@ -12,6 +12,7 @@ import { fensterVerschiebbar } from './fenster';
 import { el, segmented, toggle } from '../ui/controls';
 import { int1Book, int1Key } from './int1';
 import { charKey, describe, KennungPlayer } from './kennung';
+import { feedbackKnopf } from '../ui/feedback';
 import { siteNav } from '../ui/siteNav';
 import { differencesBook, streamAtlasBook, streamTableBook, tideCalendarBook, tideCurveBook, tideSchemaBook } from './gezeitenbuch';
 import { karte, revier, REVIERE, wechsleRevier } from './reviere';
@@ -702,7 +703,9 @@ topbar.append(
   el('div', { class: 'tb-tools' }, lessonToggle.root, toernToggle.root, szenarioToggle.root),
   el('div', { class: 'tb-tools' }, cockpitBtn),
   el('div', { class: 'tb-tools' }, naviBtn, shelfToggle.root),
-  el('div', { class: 'grow' }), dayNightBox, helpBtn,
+  el('div', { class: 'grow' }), dayNightBox,
+  feedbackKnopf({ app: 'Kartentisch', angaben: () => ({ Karte: revier.name, Aufgabe: lessons.panel.hidden ? null : lessons.titel, Offen: !toern.panel.hidden ? 'Törn' : !szenario.panel.hidden ? 'Szenario' : null }) }),
+  helpBtn,
 );
 topbar.prepend(siteNav('karte'));
 

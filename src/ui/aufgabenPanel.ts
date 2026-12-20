@@ -70,6 +70,8 @@ export class AufgabenPanel {
 
   /** Läuft gerade eine Aufgabe? (z. B. um sie beim Start eines Experiments zu beenden) */
   get aktiv(): boolean { return !!this.lauf; }
+  /** Titel der laufenden Aufgabe (Feedback) */
+  get titel(): string | undefined { return this.lauf?.a.titel; }
 
   /** „Perfekter Trimm“ während der Aufgabe: zählt wie alle Hinweise */
   perfekterTrimm() {

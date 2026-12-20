@@ -8,7 +8,7 @@ export type NodeTeil = 'physik' | 'hafen' | 'aufgaben' | 'fahrt';
 /** Browser-Tests aus scripts/test-e2e.ts, nach Seite gruppiert */
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
-  seiten: ['verlinkung'],
+  seiten: ['verlinkung', 'feedback'],
   hafen: ['hafenStart', 'hafenLeinen', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenSteuerstand'],
   segelplan: ['segelplanAufgaben'],
 } as const;

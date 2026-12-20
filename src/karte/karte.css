@@ -203,6 +203,8 @@ body.fenster-zieht, body.fenster-zieht * { user-select: none !important; -webkit
 }
 @media (max-width: 700px) {
   .karte #topbar { overflow-x: auto; scrollbar-width: none; }
+  /* die Leiste rollt seitlich – das Feedback bleibt am rechten Rand stehen */
+  .karte .fb-knopf { position: sticky; right: 0; z-index: 1; background: #10202f; }
   .karte .brand > div { display: none; }
   .karte .brand { min-width: 0; }
 }

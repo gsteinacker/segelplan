@@ -21,6 +21,7 @@ import { makeInsights } from '../ui/insights';
 import { Cockpit } from '../ui/cockpit';
 import { LESSONS, type AppApi, type Lesson, type LessonVariant } from '../ui/lessons';
 import { AufgabenPanel } from '../ui/aufgabenPanel';
+import { feedbackKnopf } from '../ui/feedback';
 import { siteNav } from '../ui/siteNav';
 import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
@@ -1231,6 +1232,7 @@ const cinemaBtn = el('button', { type: 'button', class: 'tb-toggle cinema-btn', 
 cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
 topbar.prepend(siteNav('segelplan', () => state.boat.id));
+topbar.append(feedbackKnopf({ app: 'Segelplan', angaben: () => ({ Boot: state.boat.name, Lektion: activeLesson?.title, Aufgabe: aufgaben.titel }) }));
 topbar.append(el('a', { class: 'tb-toggle applink', href: `${LINKS.hilfe}#segelplan`, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
 window.addEventListener('keydown', (e) => {
   const tg = (e.target as HTMLElement).tagName;

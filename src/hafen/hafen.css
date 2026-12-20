@@ -335,6 +335,8 @@ body:not(.einstellen) :is(#weiterbtn, #hilfelink), body:not(.laeuft) #weiterbtn 
 #neubtn, #hilfelink { white-space: nowrap; flex: none; }
 body.compact #topbar { gap: 6px; }
 body.compact #topbar .only-mouse { display: none; }
+/* Smartphone, während der Fahrt: kein Platz neben „↺ Neu“ – Feedback dann über das Menü ☰ */
+body.compact:not(.einstellen) #topbar .fb-knopf { display: none; }
 #helm, #hud, #right, #windgauge { transition: opacity .5s ease; }
 body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 #weiterbtn { border-color: var(--acc); }

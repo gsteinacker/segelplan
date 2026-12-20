@@ -22,6 +22,7 @@ import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
 import { HARBOR_LESSONS, type HarborLesson, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
+import { feedbackKnopf } from '../ui/feedback';
 import { siteNav } from '../ui/siteNav';
 import { ManOverboard, MOB_NAME, MobView } from './mob';
 import { deckHeight } from '../model/rig';
@@ -826,9 +827,15 @@ neuBtn.addEventListener('click', () => oeffneLeiste());
 const weiterBtn = el('button', { type: 'button', class: 'ghost', id: 'weiterbtn' }, 'Weiterfahren');
 weiterBtn.addEventListener('click', () => schliesseLeiste());
 const hilfeLink = el('a', { class: 'ghost applink', id: 'hilfelink', href: `${LINKS.hilfe}#hafen`, target: '_blank', rel: 'noopener' }, 'So geht’s');
+const feedbackBtn = feedbackKnopf({
+  app: 'Hafenkino',
+  angaben: () => ({ Boot: st.boat.name, Hafen: harbor.name, Lektion: lesson?.title, Aufgabe: mode === 'aufgabe' ? st.task : null }),
+  // das Boot soll beim Schreiben nicht weiterfahren
+  anhalten: () => { const vorher = st.paused; setPaused(true); return () => setPaused(vorher); },
+});
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, neuBtn, pauseBtn, weiterBtn,
+  camSeg.root, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
 );
 topbar.prepend(siteNav('hafen', () => st.boat.id));
 

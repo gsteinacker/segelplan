@@ -16,8 +16,9 @@
     header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     h1 { font-size: 26px; margin: 0; flex: 1; }
     nav a, .back { color: var(--acc); text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 14px; }
-    nav { display: flex; gap: 8px; }
-    nav a:hover { background: rgba(51, 225, 255, 0.1); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav button { font: inherit; font-size: 14px; color: var(--acc); background: none; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+    nav :is(a, button):hover { background: rgba(51, 225, 255, 0.1); }
     p.lead { color: var(--muted); margin: 8px 0 24px; }
     p.legal { color: var(--muted); font-size: 13px; margin: 32px 0 8px; }
     section.app { margin-top: 34px; scroll-margin-top: 16px; }
@@ -43,7 +44,7 @@
   <main>
     <header>
       <h1>⌨️ Tastatur</h1>
-      <nav><a href="/segelschule/">🎓 Segelschule</a><a href="#hafen">⚓ Hafenkino</a><a href="#segelplan">⛵ Segelplan</a><a href="#karte">🧭 Kartentisch</a></nav>
+      <nav><a href="/segelschule/">🎓 Segelschule</a><a href="#hafen">⚓ Hafenkino</a><a href="#segelplan">⛵ Segelplan</a><a href="#karte">🧭 Kartentisch</a><button type="button" data-feedback>💬 Feedback geben</button></nav>
     </header>
     <p class="lead">Alle Tasten auf einen Blick. Tasten mit „halten“ wirken, solange sie gedrückt sind. In Eingabefeldern und Auswahllisten sind die Tasten aus – ein Klick ins Bild gibt sie wieder frei.</p>
 

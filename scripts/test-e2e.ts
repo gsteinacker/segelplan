@@ -641,6 +641,63 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
 
+  /** Feedback: Knopf auf jeder Seite sichtbar, Dialog sendet und meldet Fehler, Tasten gehen nicht an die App */
+  async feedback() {
+    const page = await browser.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
+    // Form.taxi nachstellen: erst Ablehnung (Status 200, success: false), danach Erfolg
+    let gesendet: string[] = [], annehmen = false;
+    await page.setRequestInterception(true);
+    page.on('request', async (q) => {
+      if (!q.url().startsWith('https://feedback.test/')) { void q.continue(); return; }
+      gesendet.push(q.postData() ?? (await q.fetchPostData()) ?? '');
+      void q.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(annehmen ? { success: true } : { success: false, error_msg: 'nein' }) });
+    });
+    const info = (t: string) => page.waitForFunction((x) => document.querySelector('.fb-info')!.textContent!.includes(x), { timeout: 5000 }, t).then(() => true, () => false);
+    const TEXT = 'Zeile 1 & mehr\nkrs 100 % ä?';
+    for (const [pfad, app, knopf] of [['segelschule/', 'Startseite', '[data-feedback]'], ['segelschule/hilfe/', 'Hilfe', '[data-feedback]'], ['segelplan/', 'Segelplan', '.fb-knopf'], ['hafenkino/', 'Hafenkino', '.fb-knopf'], ['kartentisch/?karte=suedsee', 'Kartentisch', '.fb-knopf']]) {
+      for (const [breite, hoehe] of [[1600, 1000], [1024, 768], [390, 844]]) {
+        await page.setViewport({ width: breite, height: hoehe });
+        await page.goto(base + pfad, { waitUntil: 'networkidle0' });
+        await page.waitForSelector(knopf);
+        const r = await page.$eval(knopf, (b) => { const x = b.getBoundingClientRect(); return { l: x.left, r: x.right, b: x.width }; });
+        ok(r.b > 0 && r.l >= 0 && r.r <= breite, `${app} (${breite}): Knopf im Bild (${Math.round(r.l)}–${Math.round(r.r)})`);
+      }
+      await page.setViewport({ width: 1600, height: 1000 });
+      await page.goto(base + pfad, { waitUntil: 'networkidle0' });
+      // Startfenster des Segelplans liegt darüber – hier zählt der Dialog
+      await page.$eval(knopf, (b) => (b as HTMLElement).click());
+      ok(await page.$eval('dialog.fb', (d) => (d as HTMLDialogElement).open), `${app}: Dialog offen`);
+      await page.$eval('.fb-los', (b) => (b as HTMLElement).click());
+      ok(!gesendet.length, `${app}: ohne Text wird nichts gesendet`);
+      await page.evaluate(() => { (window as any).tasten = 0; window.addEventListener('keydown', () => (window as any).tasten++); });
+      await page.type('#fb-text', TEXT);
+      ok(await page.evaluate(() => (window as any).tasten === 0), `${app}: Tasten bleiben im Dialog`);
+      await page.type('#fb-email', 'keine-adresse');
+      await page.$eval('.fb-los', (b) => (b as HTMLElement).click());
+      ok(!gesendet.length && await info('sieht nicht richtig aus'), `${app}: falsche Adresse wird nicht gesendet`);
+      await page.$eval('#fb-email', (x) => { (x as HTMLInputElement).value = 'a@example.org'; });
+      annehmen = false;
+      await page.$eval('.fb-los', (b) => (b as HTMLElement).click());
+      ok(await info('nicht geklappt'), `${app}: Ablehnung wird gemeldet`);
+      ok(await page.$eval('#fb-text', (x) => (x as HTMLTextAreaElement).value) === TEXT, `${app}: Text bleibt nach Fehler stehen`);
+      ok(gesendet.length === 1 && ['Zeile 1 & mehr', 'a@example.org', `Feedback ${app}: Fehler`, `Seite: /${pfad}`, 'Browser: '].every((t) => gesendet[0].includes(t)), `${app}: Nachricht, Adresse, Betreff und Angaben gesendet`);
+      await page.$eval('.fb-mit input', (b) => (b as HTMLElement).click());
+      gesendet = []; annehmen = true;
+      await page.$eval('.fb-los', (b) => (b as HTMLElement).click());
+      ok(await info('Danke'), `${app}: Erfolg wird gemeldet`);
+      ok(gesendet.length === 1 && !gesendet[0].includes('Browser: '), `${app}: Angaben abwählbar`);
+      ok(await page.$eval('#fb-text', (x) => (x as HTMLTextAreaElement).value) === '', `${app}: Text nach dem Senden geleert`);
+      gesendet = [];
+      await page.keyboard.press('Escape');
+      ok(await page.$eval('dialog.fb', (d) => !(d as HTMLDialogElement).open), `${app}: Esc schließt`);
+    }
+    ok(!errors.length, `keine Fehler (${errors.join(' | ')})`);
+    await page.close();
+  },
+
   /** Verlinkung: jede App hat das Menü mit allen Apps, Karten und der Hilfe; jeder Link führt auf eine geladene Seite */
   async verlinkung() {
     const page = await browser.newPage();
@@ -1257,6 +1314,8 @@ const TESTS: Record<string, () => Promise<void>> = {
 };
 
 // ── Lauf ──
+// Feedback im Test an eine Adresse, die es nicht gibt; der Test „feedback“ fängt sie ab
+process.env.VITE_FEEDBACK_URL = 'https://feedback.test/s/pruefung';
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 base = server.resolvedUrls!.local[0];

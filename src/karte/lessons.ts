@@ -2755,6 +2755,8 @@ export class Lessons {
   private recent: V[] = [];
   private pairs: { a: Mark; b: Mark }[] | null = null;
   private ctx: Ctx;
+  /** Titel der gewählten Aufgabe (Feedback) */
+  get titel(): string { return this.L.title; }
   /** Auswahl als Modell (versteckt); sichtbar ist eine eigene Liste, die immer nach unten aufklappt –
    *  die native Liste von macOS legt den gewählten Eintrag über das Feld und ragt dann oben aus dem Bild */
   private lessonSel: HTMLSelectElement;

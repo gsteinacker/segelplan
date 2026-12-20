@@ -2,6 +2,7 @@
 // des Kartentischs, die Hilfe, ganz oben die Startseite der Segelschule und die Auguste-Webseite. Auf der Auguste-Webseite (Build im Modus „auguste“)
 // stehen oben auch die Seiten der Webseite, und der Knopf heißt „Auguste von Orust ☰“; sonst nur ☰.
 
+import { oeffneFeedback } from './feedback';
 import { LINKS, onAugusteSite } from './links';
 import { zaehleKlick } from './zaehler';
 
@@ -71,6 +72,10 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
   }
   menu.append(document.createElement('hr'));
   link('⌨ Tastatur und Hilfe', `${LINKS.hilfe}#${current}`);
+  const fb = document.createElement('button');
+  fb.type = 'button'; fb.textContent = '💬 Feedback geben';
+  fb.addEventListener('click', () => { set(false); oeffneFeedback(); });
+  menu.append(fb);
   link('Impressum', LINKS.impressum, 'small');
   link('Datenschutz', LINKS.datenschutz, 'small');
 
