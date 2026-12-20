@@ -1308,6 +1308,47 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenFreieWellen() {
+    // Seegang und Schwell über die Startleiste im freien Fahren: wirken, gelten nicht in Lektionen und nur im Übungshafen
+    await Promise.all(([[1200, 800], [390, 844], [844, 390]] as const).map(async ([w, h]) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: w, height: h });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, q = (s: string) => document.querySelector(s) as HTMLElement;
+        const knopf = (t: string) => ([...document.querySelectorAll('#sl-mehr button')].find((b) => b.textContent === t) as HTMLElement);
+        q('.sl-mehrbtn').click();
+        const feld = q('#sl-mehr').getBoundingClientRect(), passt = feld.top >= 0 && feld.left >= 0 && feld.right <= innerWidth;
+        knopf('0,9 m').click(); knopf('Motorboot fährt durch').click();
+        const text = q('.sl-mehrbtn').textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
+        hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change'));
+        const marstal = { felder: q('.sl-wellen').hidden, wellen: H.wellen !== undefined };
+        hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change'));
+        (q('#startleiste .los') as HTMLButtonElement).click();
+        H.test.warp = 8;
+        const hoehe = () => Math.max(...[0, 4, 8, 12, 16, 20].map((x) => Math.abs(H.wellen?.(x, -110, 0).h ?? 0)));
+        const see = hoehe(), ende = performance.now() + 40000; let boot = 0, ok = true;
+        H.sim.x = 28; H.sim.y = 24; H.sim.u = 0; H.sim.psi = 0; H.st.windKn = 0; H.toggleSail?.('main');
+        while (performance.now() < ende && H.zeit < 100) { await new Promise(requestAnimationFrame); boot = Math.max(boot, Math.abs(H.wellen(28, 24, 0).h)); ok &&= Number.isFinite(H.sim.x + H.sim.y + H.sim.psi); }
+        H.lesson('verholen');
+        const lektion = H.wellen !== undefined;
+        ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLElement).click();
+        return { passt, text, marstal, see, boot, ok, lektion, danach: hoehe() };
+      });
+      const txt = JSON.stringify(r);
+      ok(r.passt, `${w}px: Feld ganz im Bild (${txt})`);
+      ok(/See 0,9 m, Schwell/.test(r.text ?? ''), `${w}px: Knopf nennt die Wahl (${r.text})`);
+      ok(r.marstal.felder && !r.marstal.wellen, `${w}px: in Marstal nicht wählbar und keine Wellen`);
+      ok(r.see > 0.1 && r.boot > 0.2 && r.ok, `${w}px: See draußen, Schwell am Kai (${txt})`);
+      ok(!r.lektion && r.danach > 0.05, `${w}px: in der Lektion aus, danach wieder da (${txt})`);
+      ok(!errors.length, `${w}px: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }));
+  },
   async hafenEinfahrtLektion() {
     // Vorführung der Lektion „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach ist der Seegang wieder weg
     const page = await browser.newPage();

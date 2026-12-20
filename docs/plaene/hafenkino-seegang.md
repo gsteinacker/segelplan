@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
-- Status: in Arbeit; Stufen 0 bis 4 erledigt (ADR 0027), offen ist Stufe 5 (freies Fahren)
+- Status: umgesetzt, Stufen 0 bis 5 (ADR 0027)
 - Bezug: ADR 0003 (eigene Physikmodelle), ADR 0019 (Leinen), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -55,7 +55,7 @@ Ohne Seegang muss das Fahrmodell **genau** dieselben Werte liefern wie heute. Al
 | 2 ✓ | Lektion **„Schwell im Hafen“** mit Vorführung | siehe unten |
 | 3 ✓ | Seegang vor dem Übungshafen, Ruhe hinter der Mole | das Boot vor der Mole giert und dahinter ruhig läuft |
 | 4 ✓ | Lektion **„Einfahrt bei Seegang“** mit Vorführung | siehe unten |
-| 5 | Freies Fahren: Schwell und Seegang in „mehr“ der Startleiste wählbar | nur, wenn 2 und 4 überzeugen |
+| 5 ✓ | Freies Fahren: Schwell und Seegang in „mehr“ der Startleiste wählbar | nur, wenn 2 und 4 überzeugen |
 
 ### Ergebnis Stufe 0 (2026-12-20)
 
@@ -121,6 +121,18 @@ Falsche Fahrweisen in je sechs Versuchen (HR 352, Folkeboot, Cruiser 2022):
   ab, sondern weist darauf hin und nennt am Ende Fahrt und Drehrate.
 
 Die Frage zur brechenden See steht am Schluss, weil das Boot während einer Frage draußen weitertreiben würde.
+
+### Freies Fahren (2026-12-20)
+
+Im Feld hinter „Böen …“ der Startleiste, für freies Fahren und Aufgaben, nicht in Lektionen:
+
+- **Seegang vor der Mole:** keiner, 0,5, 0,9 oder 1,2 m. Er läuft mit dem Wind, höchstens 35° schräg zur Einfahrt; bei Wind
+  vom Land oder längs der Mole ist es Dünung aus Süd. Die Richtung steht beim Start fest.
+- **Schwell:** Ein Motorboot pendelt mit 10 kn durch den Hafen, in beide Richtungen mit Wellen, weil an der Lücke am Kai nur die
+  Fahrt von Westen her ankommt. Es wartet, bis das eigene Boot aus der Bahn ist, und stoppt davor auf.
+- **Nur im Übungshafen:** Für die echten Häfen fehlt dem Modell, wo die Molen die See abhalten.
+- Im Stromsparmodus hält die Stufe „Hoch“ mit 1,2 m See 30 Bilder/s (MacBook M4 Pro, Safari-Engine). Auf einem Smartphone
+  nicht gemessen.
 
 ## Tests
 

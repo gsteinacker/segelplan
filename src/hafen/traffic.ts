@@ -69,7 +69,7 @@ export class Traffic {
   /** Wellen im Augenblick (Schiff, dazu ggf. sein Spiegelbild an der Mauer); leer, wenn es keine zieht */
   wellen(): SchiffsWelle[] {
     const { welle: w, from, psi, kn, run } = this.cfg;
-    if (!w) return [];
+    if (!w || !this.keil) return [];
     const s = { x: from[0] + Math.cos(psi) * this.keil, y: from[1] + Math.sin(psi) * this.keil, kurs: psi, fahrt: kn * KN, hoehe: w.hoehe, von: -this.keil, bis: run - this.keil, mauerY: w.kaiY };
     return w.kaiY === undefined ? [s] : [s, gespiegelt(s, w.kaiY)];
   }
@@ -79,6 +79,9 @@ export class Traffic {
     const w = this.wellen();
     return w.length > 0 && w.every((s) => vorbei(s, x, y));
   }
+
+  /** Vor einem Hindernis sanft aufstoppen; die schon gemachten Wellen laufen weiter */
+  stoppe() { this.cfg = { ...this.cfg, run: Math.min(this.cfg.run, this.s + 12) }; }
 
   get moving() { return this.s < this.cfg.run; }
 
@@ -101,5 +104,49 @@ export class Traffic {
     const local: [number, number][] = [[L, 0], [L * 0.55, B * 0.85], [0, B], [-L * 0.8, B * 0.92], [-L, B * 0.7], [-L, -B * 0.7], [-L * 0.8, -B * 0.92], [0, -B], [L * 0.55, -B * 0.85]];
     const c = Math.cos(this.psi), s = Math.sin(this.psi);
     return { pts: local.map(([a, b]) => [this.x + a * c - b * s, this.y + a * s + b * c]), closed: true, kind: 'boot' };
+  }
+}
+
+/** Motorboot, das im freien Fahren durch den Hafen pendelt, hin und zurück mit Schwell. Es fährt erst los, wenn
+ *  das eigene Boot aus dem Weg ist, und stoppt davor auf – ein Modell des Schwells, kein Verkehrsteilnehmer mit Regeln. */
+export class Pendler {
+  cfg: TrafficSetup;
+  faehrt = false;
+  private aufHinweg = true;
+  private warte = 10;
+  private ziel: number;
+  constructor(private hin: TrafficSetup, private zurueck: TrafficSetup) { this.cfg = hin; this.ziel = hin.run; }
+
+  /** je Schritt aufrufen, vor Traffic.update. Liefert die nächste Fahrt, wenn das Boot neu aufgesetzt werden muss.
+   *  ich: eigenes Boot, vy = Geschwindigkeit nach Norden (m/s) */
+  update(dt: number, t: Traffic, ich: { x: number; y: number; vy: number; loa: number }): TrafficSetup | null {
+    const bahn = this.cfg.from[1], ab = Math.abs(ich.y - bahn), hinzu = Math.max(0, ich.vy * Math.sign(bahn - ich.y));
+    const platz = 7 + ich.loa / 2, dauer = this.cfg.run / (this.cfg.kn * KN) + (this.cfg.wende ?? 0);
+    if (!this.faehrt) {
+      this.warte -= dt;
+      if (this.warte <= 0 && ab > platz + hinzu * dauer) this.faehrt = true;
+      return null;
+    }
+    if (t.moving) {
+      const voraus = (ich.x - t.x) * Math.cos(this.cfg.psi);
+      if (ab < platz && voraus > 0 && voraus < 24 + ich.loa) t.stoppe();
+      return null;
+    }
+    // steht: erst weiter, wenn die Wellen am eigenen Boot durch sind
+    if (this.cfg.welle && !t.wellenVorbei(ich.x, ich.y)) return null;
+    this.faehrt = false;
+    const rest = this.ziel - t.s;
+    if (rest > 15) {
+      // unterwegs aufgestoppt: von hier aus zu Ende fahren
+      this.cfg = { ...this.cfg, from: [t.x, t.y], run: rest, wende: undefined };
+      this.warte = 3;
+    } else {
+      // am Ende des Hinwegs nur kurz warten: Dort liegt es nahe an der Gasse zu den Boxen
+      this.aufHinweg = !this.aufHinweg;
+      this.cfg = { ...(this.aufHinweg ? this.hin : this.zurueck), wende: 6 };
+      this.warte = this.aufHinweg ? 30 : 5;
+    }
+    this.ziel = this.cfg.run;
+    return this.cfg;
   }
 }

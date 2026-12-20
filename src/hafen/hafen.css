@@ -392,9 +392,11 @@ body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 .r-text { fill: var(--muted); font-size: 14px; text-anchor: middle; }
 .r-griff { fill: var(--gold); stroke: #0a1b2c; stroke-width: 2; }
 .sl-mehrbtn { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; width: 100%; text-align: left; padding: 5px 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sl-mehrbtn > span { overflow: hidden; text-overflow: ellipsis; }
 .sl-mehrbtn::after { content: '▴'; color: var(--acc); }
 .sl-mehrbtn[aria-expanded=true] { border-color: var(--acc); }
-.sl-mehr { position: absolute; right: 130px; bottom: calc(100% + 8px); width: 330px; padding: 14px; background: #0d2237; }
+.sl-mehr { position: absolute; right: 130px; bottom: calc(100% + 8px); width: 330px; padding: 14px; background: #0d2237; max-height: calc(100dvh - 24px); overflow-y: auto; }
+.sl-wellen { display: grid; gap: 10px; margin-top: 10px; }
 #startleiste .los { padding: 12px 22px; font-size: 15px; }
 .sl-fuss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
 .sl-fuss > p { margin: 0; min-height: 0; }

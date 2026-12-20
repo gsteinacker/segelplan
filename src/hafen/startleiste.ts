@@ -26,6 +26,10 @@ export interface Wahl {
   gust: number;
   currentKn: number;
   currentToDeg: number;
+  /** Seegang vor der Mole des Übungshafens: Höhe Hs (m), 0 = keiner */
+  see: number;
+  /** Ein Motorboot zieht Schwell durch den Übungshafen */
+  schwell: boolean;
 }
 
 const AUFGABEN: [TaskId, string][] = [['laengsseits', 'Längsseits an den Kai'], ['box', 'In die Box'], ['paeckchen', 'Ins Päckchen'], ['boje', 'An die Mooringboje'], ['ablegen', 'Ablegen vom Kai']];
@@ -107,8 +111,15 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const lageFeld = el('div', { class: 'sl-feld' }, el('span', {}, 'Wind zum Kai'), lageSeg.root);
   const losen = el('button', { type: 'button', class: 'ghost full' }, 'Windrichtung auslosen');
   losen.addEventListener('click', () => { w.lage = 'zufall'; auslosen(); melde(); });
-  const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root);
-  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom und Windlage zum Kai' });
+  // Wellen: Die Mole kennt das Modell nur im Übungshafen
+  const seeSeg = segmented<string>([['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m']], String(w.see), (v) => setze({ see: Number(v) }));
+  const schwellSeg = segmented<string>([['nein', 'keiner'], ['ja', 'Motorboot fährt durch']], w.schwell ? 'ja' : 'nein', (v) => setze({ schwell: v === 'ja' }));
+  const wellenFeld = el('div', { class: 'sl-wellen' },
+    el('div', { class: 'sl-feld' }, el('span', {}, 'Seegang vor der Mole (Modell)'), seeSeg.root),
+    el('div', { class: 'sl-feld' }, el('span', {}, 'Schwell im Hafen (Modell)'), schwellSeg.root));
+  const wellenHin = el('p', { class: 'sl-hin' }, 'Seegang und Schwell gibt es nur im Übungshafen.');
+  const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root, wellenFeld, wellenHin);
+  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom, Wellen und Windlage zum Kai' });
   const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
   mehrBtn.addEventListener('click', () => zeigeMehr(!!mehr.hidden));
   const windCtl = el('div', {}, windText, kn.root, mehrBtn);
@@ -204,7 +215,11 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     windText.textContent = w.windKn ? `aus ${compassName(w.windFromDeg)}, ${w.windFromDeg}°${lage}` : 'kein Wind';
     kn.set(w.windKn); gust.set(w.gust); strom.set(w.currentKn); stromNach.set(w.currentToDeg);
     stromNach.root.hidden = !w.currentKn;
-    mehrBtn.textContent = `Böen ±${Math.round(w.gust * 100)} %, ${w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : 'kein Strom'}`;
+    const wellen = w.hafen === 'uebung';
+    wellenFeld.hidden = !wellen; wellenHin.hidden = wellen;
+    seeSeg.set(String(w.see)); schwellSeg.set(w.schwell ? 'ja' : 'nein');
+    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : '', wellen && w.see ? `See ${fmt(w.see)} m` : '', wellen && w.schwell ? 'Schwell' : ''].filter(Boolean);
+    mehrBtn.replaceChildren(el('span', {}, [`Böen ±${Math.round(w.gust * 100)} %`, ...(dazu.length ? dazu : ['kein Strom'])].join(', ')));
     lageFeld.hidden = k === null; losen.hidden = k !== null;
     lageSeg.set(w.lage);
     if (inLektion) zeigeMehr(false);
@@ -224,7 +239,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     get wahl(): Wahl { return { ...w }; },
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
     setze: (neu: Wahl, imSpiel: boolean) => { w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); zeichne(); },
-    /** offenes „Böen und Strom“ schließen; true, wenn etwas zu schließen war */
+    /** offenes Feld für Böen, Strom und Wellen schließen; true, wenn etwas zu schließen war */
     schliesseMehr: () => { const offen = !mehr.hidden; zeigeMehr(false); return offen; },
     fokus: () => losBtn.focus({ preventScroll: true }),
   };

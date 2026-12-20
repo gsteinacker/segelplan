@@ -104,6 +104,12 @@ export function molenSchutz(m: Seegang['mole'], w: SeeWelle, x: number, y: numbe
   // im Hafen zählt nur die Einfahrt, außen neben den Molen alles, was nicht hinter der Mole liegt
   return x > m.enden[0] && x < m.enden[1] ? durch(m.einfahrt) : 1 - durch(m.enden);
 }
+/** Laufrichtung (° nach) des Seegangs zum Wind: Weht er von See auf die Mole zu, läuft die See mit (höchstens 35° schräg, sonst
+ *  passt das Modell der Einfahrt nicht); bei anderem Wind ist es Dünung, schräg aus Süd */
+export function seeNach(windFromDeg: number): number {
+  const nach = ((windFromDeg + 180 + 180) % 360 + 360) % 360 - 180; // −180 … 180, 0 = nach Nord
+  return Math.abs(nach) > 70 ? 20 : Math.max(-35, Math.min(35, nach));
+}
 /** weicher Rand (m) schon in der Einfahrt */
 export const SCHUTZ_RAND = 3;
 

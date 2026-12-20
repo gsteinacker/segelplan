@@ -4,14 +4,15 @@ import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
 import { buildHarbor, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
-import { HARBOR_LESSONS, type LessonApi } from '../src/hafen/lessons';
+import { HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
+import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { PLANS } from '../src/hafen/plans';
 import { shelterFactor } from '../src/physics/shelter';
 import { einfahrt } from './einfahrt-versuch';
-import { molenSchutz, seegang, seeWellen } from '../src/physics/seegang';
+import { molenSchutz, schiffsWellen, seegang, seeNach, seeWellen, ueberlagert } from '../src/physics/seegang';
 import { runLesson } from './hafen-lektionen';
 import { FAELLE, versuch } from './seegang-versuch';
 
@@ -181,6 +182,31 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const r = runLesson(id, 'hr352', 200);
   PILOTS[id] = gut;
   report('Einfahrt ohne Ausrichten', !!r.fail?.startsWith('Mole berührt'), r.fail ?? 'kein Abbruch');
+}
+
+// Motorboot mit Schwell im freien Fahren: pendelt durch den Hafen, wartet auf freie Bahn und fährt das eigene Boot nicht an
+{
+  const fahre = (ich: (t: number) => { x: number; y: number; vy: number }, dauer: number) => {
+    const p = new Pendler(...SCHWELL_PENDEL), boot = HARBOR_BOATS.find((b) => b.id === 'motorkreuzer34')!;
+    let t = new Traffic(boot, p.cfg), fahrten = 0, nah = Infinity, welle = 0, lief = false;
+    for (let z = 0; z < dauer; z += 1 / 30) {
+      const e = { ...ich(z), loa: 11 }, neu = p.update(1 / 30, t, e);
+      if (neu) t = new Traffic(boot, neu);
+      if (p.faehrt) t.update(1 / 30);
+      if (p.faehrt && !lief) fahrten++;
+      lief = p.faehrt;
+      nah = Math.min(nah, Math.hypot(t.x - e.x, t.y - e.y));
+      const w = t.wellen(); if (w.length) welle = Math.max(welle, Math.abs(ueberlagert(w.map((s) => schiffsWellen(s, 0)))(e.x, e.y, 0).h));
+    }
+    return { fahrten, nah, welle };
+  };
+  const kai = fahre(() => ({ x: 28, y: 28, vy: 0 }), 300), imWeg = fahre(() => ({ x: 0, y: -8, vy: 0 }), 200);
+  // losgefahren, dann treibt das eigene Boot in die Bahn und nach 60 s wieder heraus
+  const quer = fahre((t) => ({ x: -20, y: t < 12 ? 20 : t < 22 ? 20 - 2.6 * (t - 12) : t < 80 ? -6 : 25, vy: t < 12 ? 0 : t < 22 ? -2.6 : 0 }), 240);
+  report('Motorboot mit Schwell', kai.fahrten >= 4 && kai.welle > 0.15 && imWeg.fahrten === 0 && quer.nah > 11 && quer.fahrten >= 3,
+    `am Kai ${kai.fahrten} Fahrten, Welle ${kai.welle.toFixed(2)} m; Bahn besetzt: ${imWeg.fahrten} Fahrten; in die Bahn getrieben: kleinster Abstand ${quer.nah.toFixed(0)} m, ${quer.fahrten} Fahrten`);
+  const richtung = [180, 200, 240, 140, 0, 270].map(seeNach);
+  report('Laufrichtung des Seegangs', richtung.join() === '0,20,35,-35,20,20', `Wind aus 180, 200, 240, 140, 0, 270° → See nach ${richtung.join(', ')}°`);
 }
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich

@@ -20,7 +20,7 @@ import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { PLANS } from './plans';
 import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
-import { HARBOR_LESSONS, merkeLauf, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
+import { HARBOR_LESSONS, merkeLauf, SCHWELL_PENDEL, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
 import { feedbackKnopf } from '../ui/feedback';
 import { siteNav } from '../ui/siteNav';
@@ -28,8 +28,8 @@ import { ManOverboard, MOB_NAME, MobView } from './mob';
 import { deckHeight } from '../model/rig';
 import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
-import { Traffic, type TrafficSetup } from './traffic';
-import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
+import { Pendler, Traffic, type TrafficSetup } from './traffic';
+import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
 
@@ -58,6 +58,9 @@ const st = {
   gust: 0.2,
   currentKn: 0,
   currentToDeg: 90,
+  /** Seegang vor der Mole (Hs in m, 0 = keiner) und Motorboot mit Schwell; nur Übungshafen, nicht in Lektionen */
+  see: 0,
+  schwell: false,
   cam: 'achtern' as CamMode,
   showForces: true,
   paused: false,
@@ -393,8 +396,7 @@ function endLesson() {
   ls.exam = false;
   lesson = null;
   mode = st.task === 'frei' ? 'frei' : 'aufgabe';
-  setupTraffic();
-  setSee();
+  freieWellen();
   lessonCard.hidden = true;
   harborView.setTask(harbor.tasks[st.task]);
   mob.reset();
@@ -594,6 +596,15 @@ function setupTraffic(cfg: TrafficSetup | undefined = lesson?.setup.traffic) {
 /** Seegang vor dem Übungshafen (Modell, ADR 0027); null = keiner */
 let see: Seegang | null = null;
 function setSee(s?: HarborLesson['setup']['see']) { see = s?.hoehe ? { hoehe: s.hoehe, nach: rad(90 - s.nachDeg), mole: UEBUNG_MOLE } : null; }
+/** Motorboot, das im freien Fahren und in Aufgaben Schwell macht (Startleiste) */
+let pendler: Pendler | null = null;
+/** Seegang und Schwell nach der Startleiste, ohne Lektion; nur im Übungshafen, denn nur dort kennt das Modell die Mole */
+function freieWellen() {
+  const hier = st.harbor === 'uebung';
+  pendler = hier && st.schwell ? new Pendler(...SCHWELL_PENDEL) : null;
+  setupTraffic(pendler?.cfg);
+  setSee(hier ? { hoehe: st.see, nachDeg: seeNach(st.windFromDeg) } : undefined);
+}
 /** Wellen im Augenblick (Modell, ADR 0027): vorbeifahrendes Boot und Seegang; ohne beides keine */
 function wellenJetzt(t = simTime): WellenAn | undefined {
   const w = (traffic?.wellen() ?? []).map((s) => schiffsWellen(s, 0));
@@ -629,8 +640,7 @@ function restart() {
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
-  setupTraffic();
-  setSee(lesson?.setup.see);
+  if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
   crewWarned = false;
@@ -951,7 +961,7 @@ function hafenFuer(id: string, bootId: string): Harbor {
 let letzteWahl: Wahl = {
   modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
-  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg,
+  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, see: st.see, schwell: st.schwell,
 };
 const leiste = startleiste(letzteWahl, {
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
@@ -959,7 +969,7 @@ const leiste = startleiste(letzteWahl, {
   los: (w) => { schliesseLeiste(w); },
 });
 document.getElementById('app')!.append(leiste.root);
-function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; }
+function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.see = w.see; st.schwell = w.schwell; }
 /** Wahl der Startleiste ins Spiel übernehmen und an den Start setzen */
 function uebernimm(w: Wahl, vorschau: boolean) {
   const l = w.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === w.lektion) : undefined;
@@ -2022,7 +2032,11 @@ stage.onFrame.push((t, dt) => {
       // Leine in der Schraube: Der Motor steht, bis sie klariert ist
       if (engineDead) input.throttle = 0;
       if (mp.sails) { sim.sheets = { ...st.sheet }; sim.jibHold = backHeld; }
-      if (traffic) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }
+      if (pendler && traffic) {
+        const neu = pendler.update(DT, traffic, { x: sim.x, y: sim.y, vy: sim.u * Math.sin(sim.psi) + sim.v * Math.cos(sim.psi), loa: st.boat.hull.loa });
+        if (neu) setupTraffic(neu);
+      }
+      if (traffic && (!pendler || pendler.faehrt)) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }
       lastForces = step(mp, sim, input, environment(simTime), obstacles(), DT, contacts, mooring.attachments());
       checkGybe();
       simTime += DT;

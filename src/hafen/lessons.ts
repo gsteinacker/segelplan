@@ -206,6 +206,8 @@ const schwellBoot = (wende: boolean): TrafficSetup => ({
   boat: 'motorkreuzer34', from: [57, -6], psi: Math.PI, kn: 10, dodge: 0, over: 1, run: 114, wende: wende ? 6 : undefined, welle: { hoehe: 0.6, kaiY: QUAY_Y },
 });
 const SCHWELL_ZURUECK: TrafficSetup = { boat: 'motorkreuzer34', from: [-57, -6], psi: 0, kn: 5, dodge: 0, over: 1, run: 114, wende: 6 };
+/** Freies Fahren: hin und zurück schnell. Nur von Westen her reicht der Anlauf, damit Wellen an der Lücke am Kai ankommen */
+export const SCHWELL_PENDEL: [TrafficSetup, TrafficSetup] = [schwellBoot(false), { ...schwellBoot(false), from: [-57, -6], psi: 0 }];
 const schwellDurch = (a: LessonApi) => !!a.traffic?.wellenVorbei(a.sim.x, a.sim.y);
 const SCHWELL_LEINEN: LineId[] = ['vor-bb', 'achter-bb', 'vorspring', 'achterspring'];
 /** gute Lose (m): darunter ruckt es bei leichten Booten fast wie mit kurzen Leinen, darüber wandert das Boot (Versuch, Modell) */
