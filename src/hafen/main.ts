@@ -15,6 +15,7 @@ import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type Plan
 import { MooringView } from '../view/mooringView';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
+import { geladen } from '../ui/laden';
 import { Nachtlichter } from '../view/nachtlichter';
 import { Handlampe } from '../view/handlampe';
 import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
@@ -2061,6 +2062,9 @@ let acc = 0;
 let hudT = 0;
 /** Testhaken für Skripte: Regler je Rechenschritt (DT) und Zeitraffer – im normalen Betrieb leer */
 const testHook = { ctl: null as null | ((dt: number) => void), warp: 1 };
+// erstes Bild steht: Ladeanzeige weg
+let ersterRahmen = true;
+stage.onFrame.push(() => { if (ersterRahmen) { ersterRahmen = false; geladen(); } });
 stage.onFrame.push((t, dt) => {
   applyKeys(dt);
   if (!st.paused) {

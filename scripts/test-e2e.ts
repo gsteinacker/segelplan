@@ -703,6 +703,23 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
 
   /** Verlinkung: jede App hat das Menü mit allen Apps, Karten und der Hilfe; jeder Link führt auf eine geladene Seite */
+  async ladeanzeige() {
+    // Hafenkino und Kartentisch: Ladeanzeige steht samt Stil im HTML (ohne Skript zu sehen; Modulskripte laufen erst danach)
+    // und ist nach dem Aufbau weg
+    for (const [pfad, wort] of [['hafenkino/?boot=hr352', 'Hafen'], ['kartentisch/?karte=suedsee', 'Seekarte']] as const) {
+      const html = await (await fetch(base + pfad)).text();
+      ok(/id="laden"/.test(html) && html.includes(wort) && /<style>[^<]*#laden \{/.test(html), `${pfad}: Ladeanzeige samt Stil im HTML`);
+      const page = await browser.newPage();
+      await page.setViewport({ width: 900, height: 700 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
+      await page.goto(base + pfad, { waitUntil: 'load' });
+      const weg = await page.waitForFunction(() => !document.getElementById('laden'), { timeout: 30000 }).then(() => true, () => false);
+      ok(weg && !errors.length, `${pfad}: Ladeanzeige verschwindet nach dem Aufbau (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
   async verlinkung() {
     const page = await browser.newPage();
     await page.setViewport({ width: 1600, height: 1000 });
