@@ -2,6 +2,7 @@ import type { BoatPreset, PropType } from '../model/types';
 import { buildHydro, G, propDiameter, resistance, rightingMoment, RHO_W, type HydroModel } from './hydro';
 import { windAtHeight } from './aero';
 import type { SailForce, SailModel, SheetSet } from './sailForces';
+import { rumpfWelle, type WellenAn } from './seegang';
 
 // Manövriermodell: ebene Bewegung mit drei Freiheitsgraden (Längs-, Querfahrt, Gieren),
 // zeitlich integriert. Anders als die VPP des Segelplans gibt es hier kein Gleichgewicht,
@@ -52,6 +53,8 @@ export interface Environment {
   current: [number, number];
   /** Wassertiefe (m) an einem Weltpunkt – ohne Angabe ist es überall tief genug */
   depthAt?: (x: number, y: number) => number;
+  /** Wellen im Augenblick – ohne Angabe ist das Wasser glatt und das Modell rechnet genau wie ohne Wellen */
+  wellen?: WellenAn;
 }
 
 /** Hindernis als Polygonzug (Kaimauer, Steg, Dalben) in Weltkoordinaten */
@@ -280,6 +283,9 @@ export const LINE_BREAK = 32_000;
 /** Seilreibung um einen Poller (Eytelwein e^(μ·θ), μ ≈ 0,3 auf Stahl, halbe Umschlingung θ = π) – Faustregel, Modell */
 export const LINE_GRIP = Math.exp(0.3 * Math.PI);
 
+/** Höhenunterschied Klampe zu Poller in Ruhe (m): Faustregel, nur für das Heben in der Welle */
+const KLAMPE_UEBER = 0.5;
+
 export interface Forces {
   X: number; Y: number; N: number;
   thrust: number; walk: number; rudderY: number; windY: number; contact: number;
@@ -301,8 +307,14 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   // Fahrt durchs Wasser = über Grund minus Strom
   const cu = env.current[0] * cp + env.current[1] * sp;
   const cv = -env.current[0] * sp + env.current[1] * cp;
-  const u = s.u - cu, v = s.v - cv, r = s.r;
+  // Wellen: Das Wasser schiebt das Boot hin und her (Geschwindigkeit wie Strom) und beschleunigt es mit
+  const we = env.wellen ? rumpfWelle(env.wellen, s, p.lwl, p.beam, 0.4 * p.boat.hull.draft) : null;
+  const u = s.u - cu - (we?.u ?? 0), v = s.v - cv - (we?.v ?? 0), r = s.r;
   let X = 0, Y = 0, N = 0;
+  if (we) {
+    // Druck der Welle auf den Rumpf (Froude-Krylow) und mitbewegtes Wasser: (Masse + hydrodynamische Masse) · Beschleunigung
+    X += (p.mass + p.mx) * we.au; Y += (p.mass + p.my) * we.av; N += (p.iz + p.jz) * we.ar;
+  }
 
   // Rumpf-Querströmung, streifenweise
   for (const st of p.strips) {
@@ -526,11 +538,21 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
       const geo = legs.map(([bx, by]) => {
         const wx = s.x + bx * cp - by * sp, wy = s.y + bx * sp + by * cp;
         const dx = l.ax - wx, dy = l.ay - wy;
-        const d = Math.hypot(dx, dy) || 1e-6;
-        const ex = dx / d, ey = dy / d; // Richtung zum Festpunkt (Welt)
+        let d = Math.hypot(dx, dy) || 1e-6;
+        let ex = dx / d, ey = dy / d; // Richtung zum Festpunkt (Welt)
         const pu = s.u - s.r * by, pv = s.v + s.r * bx;
         const vwx = pu * cp - pv * sp, vwy = pu * sp + pv * cp;
-        return { bx, by, d, ex, ey, rate: -(vwx * ex + vwy * ey) }; // Dehnrate (> 0: Leine wird länger)
+        let rate = -(vwx * ex + vwy * ey); // Dehnrate (> 0: Leine wird länger)
+        if (we) {
+          // Das Boot hebt sich mit der Welle: Die Klampe liegt um dz höher, die Leine läuft schräger und wird länger.
+          // Ohne Welle (dz = 0) bleibt die Länge genau die waagerechte wie bisher.
+          const dz = we.h + bx * we.laengs + by * we.quer, vz = we.vh + bx * we.vLaengs + by * we.vQuer;
+          const schraeg = Math.hypot(d, KLAMPE_UEBER + dz), ruhe = Math.hypot(d, KLAMPE_UEBER);
+          const w = d / schraeg;
+          rate = rate * w + (vz * (KLAMPE_UEBER + dz)) / schraeg;
+          d += schraeg - ruhe; ex *= w; ey *= w;
+        }
+        return { bx, by, d, ex, ey, rate };
       });
       if (l.b2) {
         // Aufteilung auf die Schenkel: anfangs nach der Geometrie, danach rutscht nur der Überschuss

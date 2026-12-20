@@ -9,6 +9,7 @@ import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { PLANS } from '../src/hafen/plans';
 import { runLesson } from './hafen-lektionen';
+import { FAELLE, versuch } from './seegang-versuch';
 
 const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
 const b = cloneBoat(findBoat('hr352', HARBOR_BOATS)!);
@@ -35,6 +36,16 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   for (let i = 0; i < 60000; i++) step(p, s, { throttle: 0, rudder: 0, bow: 0 }, strom, [], 0.02);
   const drift = scheinbarerWind(s, strom);
   report('Scheinbarer Wind im Strom', Math.abs(drift.speed / KN - 2) < 0.1 && Math.abs(drift.winkel) < 0.05, `Flaute, 2 kn Strom → ${(drift.speed / KN).toFixed(2)} kn von vorn`);
+}
+
+// Schwell am Kai: Eine Schiffswelle belastet kurze, dichte Leinen deutlich stärker als lange mit Springs; danach wird es ruhig
+{
+  const lage = { kn: 10, hoehe: 0.4, wand: true }, mittel = (name: string) => {
+    const f = FAELLE.find((q) => q.name === name)!, r = [16, 20, 24, 28].map((abstand) => versuch('hr352', f, { ...lage, abstand }));
+    return { last: r.reduce((n, q) => n + q.last, 0) / r.length, ende: Math.max(...r.map((q) => q.ende)) };
+  };
+  const kurz = mittel('kurz (0,5 m voraus), dicht'), lang = mittel('lang + Springs, dicht');
+  report('Schwell am Kai', kurz.last > 2 * lang.last && Math.max(kurz.ende, lang.ende) < 0.02, `${(kurz.last / 1000).toFixed(1)} kN kurz, ${(lang.last / 1000).toFixed(1)} kN lang mit Springs`);
 }
 
 // Kräftedreieck: Bucht Heck → Poller zwischen Heck und Mitte → Mittelklampe, ablandig 12 kn, halbe Kraft voraus

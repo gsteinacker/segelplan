@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
-- Status: offen, als Nächstes
+- Status: in Arbeit; Stufe 0 (Versuch) erledigt, das Modell trägt
 - Bezug: ADR 0003 (eigene Physikmodelle), ADR 0019 (Leinen), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -37,9 +37,10 @@ Neu `src/physics/seegang.ts`, ohne DOM und three.js. Alles ist **Faustregel** un
   Anströmung, das Ruder wird weich. Das ergibt sich aus dem Modell und braucht keine Sonderregel.
 - **Heben und Neigen:** nur Darstellung, aus demselben Wellenfeld. Die Leinenlänge folgt der Höhe der Klampe, weil sonst
   der Ruck nach oben fehlt.
-- **Wellen eines Schiffs:** Querwellen laufen so schnell wie das Schiff, also λ = 2πV²/g: bei 8 kn rund 11 m und 2,6 s,
-  bei 10 kn rund 17 m und 3,3 s. Der Wellenkeil öffnet sich auf jeder Seite um 19,5° (Kelvin). 20 m neben der Fahrlinie
-  kommt er bei 8 kn rund 14 s nach dem Schiff an. Höhe und Abklingen mit dem Abstand: Faustregel, Quelle noch suchen.
+- **Wellen eines Schiffs:** Der Wellenkeil öffnet sich auf jeder Seite um 19,5° (Kelvin). Abseits der Fahrlinie sind die
+  Wellen an seinem Rand am höchsten. Sie laufen 35° zum Kurs: bei 8 kn rund 7 m lang und 2,2 s, bei 10 kn rund 11 m und
+  2,7 s. 20 m neben der Fahrlinie kommen sie bei 8 kn rund 14 s nach dem Schiff an. Höhe mit Abstand^(−1/3).
+- **Kaimauer:** wirft die Wellen zurück (gespiegeltes Schiff). Vor der Mauer hebt sich das Boot dadurch stärker.
 - **Schutz durch Molen:** Faustregel wie beim Windschatten (`shelterFactor`): freie Sicht nach Luv = volle Höhe, dahinter
   Abnahme mit weichem Übergang an der Einfahrt. Keine Beugungsrechnung.
 
@@ -49,16 +50,35 @@ Ohne Seegang muss das Fahrmodell **genau** dieselben Werte liefern wie heute. Al
 
 | Stufe | Inhalt | Fertig, wenn |
 |---|---|---|
-| 0 | **Machbarkeit:** `seegang.ts`, Anbindung an `maneuver.ts`, Versuch in Node: Boot längsseits, Schiffswelle, kurze und lange Leinen | die kurze Leine deutlich höhere Spitzen hat als die lange und nichts aufschwingt; sonst Modell überdenken, bevor Oberfläche entsteht |
+| 0 ✓ | **Machbarkeit:** `seegang.ts`, Anbindung an `maneuver.ts`, Versuch in Node: Boot längsseits, Schiffswelle, kurze und lange Leinen | die kurze Leine deutlich höhere Spitzen hat als die lange und nichts aufschwingt; sonst Modell überdenken, bevor Oberfläche entsteht |
 | 1 | ADR „Wellen im Fahrmodell“; Bild und Modell nutzen dasselbe Wellenfeld, Boot hebt und neigt sich | die sichtbare Welle das Boot im passenden Moment trifft |
 | 2 | Lektion **„Schwell im Hafen“** mit Vorführung | siehe unten |
 | 3 | Seegang vor dem Übungshafen, Ruhe hinter der Mole | das Boot vor der Mole giert und dahinter ruhig läuft |
 | 4 | Lektion **„Einfahrt bei Seegang“** mit Vorführung | siehe unten |
 | 5 | Freies Fahren: Schwell und Seegang in „mehr“ der Startleiste wählbar | nur, wenn 2 und 4 überzeugen |
 
+### Ergebnis Stufe 0 (2026-12-20)
+
+`npx tsx scripts/seegang-versuch.ts`: HR 352 und Contessa 32 längsseits, je Fall 18 Vorbeifahrten in 15 bis 32 m Abstand.
+Mittlere Spitzenlast der HR 352 (alle Leinen dicht):
+
+| Schiff, Welle | Kai: kurz | Kai: lang + Springs | offener Steg: kurz | offener Steg: lang + Springs |
+|---|---|---|---|---|
+| 8 kn, 0,3 m | 2,6 kN | 0,8 kN | 3,6 kN | 1,3 kN |
+| 10 kn, 0,4 m | 7,9 kN | 2,6 kN | 4,1 kN | 3,2 kN |
+| 12 kn, 0,6 m | 14,9 kN | 6,3 kN | 6,2 kN | 4,3 kN |
+
+- **Am Kai** tragen kurze Leinen das 2,4- bis 4-Fache, am offenen Steg nur das 1,3- bis 2,8-Fache. Die Lektion gehört an den Kai.
+- **Das Heben entscheidet:** Ohne das Auf und Ab verschwindet der Unterschied am Kai bei hoher Welle.
+- **Leinen reißen nicht:** höchstens 21 kN bei 32 kN Bruchlast. Die Lektion zeigt also Last und Rucken, keinen Bruch.
+- **Zu lose Leinen** (1 m) tragen fast nichts, aber das Boot treibt bis 2 m ab und giert bis 23°.
+- Nichts schwingt auf, feinere Zeitschritte ändern unter 1 %. Ohne Wellen rechnet das Modell wie vorher.
+- **Nicht geprüft:** Vergleich mit Messwerten. Boot und Wasser heben sich ohne Nachschwingen, die Länge der Wellengruppe
+  ist eine Annahme. Ein Schwimmsteg hebt sich mit; das ist nicht abgebildet.
+
 ### Lektion „Schwell im Hafen“
 
-1. Das Boot liegt längsseits an zu kurzen, dichten Leinen. Ein Schiff fährt vorbei: Die Leinen rucken, die Anzeige der
+1. Das Boot liegt längsseits am Kai an zu kurzen, dichten Leinen. Ein Schiff fährt vorbei: Die Leinen rucken, die Anzeige der
    Leinenkräfte schlägt aus.
 2. Leinen fieren, Springs ausbringen, Fender prüfen.
 3. Das Schiff kommt noch einmal. Nachbesprechung: höchste Last vorher und nachher.
@@ -84,5 +104,5 @@ nicht ein, sondern bleibt draußen oder sucht einen anderen Hafen.
 
 ## Offene Fragen
 
-- Reicht ein ebenes Modell für glaubwürdige Leinenkräfte? Das klärt Stufe 0.
+- Welche Wellenhöhe ist im Hafen glaubwürdig? 0,6 m von einem Schiff mit 12 kn ist für einen Hafen viel.
 - In der Stufe „einfach“ zeichnet der Shader keine Gerstner-Wellen. Die Schiffswelle muss dort trotzdem zu sehen sein.
