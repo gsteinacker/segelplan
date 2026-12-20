@@ -5,8 +5,8 @@
 
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
+import { starteChrome } from './chrome';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'segelschule/bilder');
@@ -25,7 +25,7 @@ mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 const base = server.resolvedUrls!.local[0];
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await starteChrome({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   for (const s of SHOTS.filter((s) => process.argv.length <= 2 || process.argv.slice(2).includes(s.name))) {
     const page = await browser.newPage();

@@ -1,7 +1,7 @@
 // Screenshot-Werkzeug: node scripts/shot.mjs <out.png> [js-to-eval-before] [waitMs]
-import puppeteer from 'puppeteer-core';
+import { starteChrome } from './chrome.ts';
 const [,, out = '/tmp/shot.png', pre = '', wait = '6000', w = '1600', h = '1000', textSel = ''] = process.argv;
-const browser = await puppeteer.launch({
+const browser = await starteChrome({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: 'new',
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', `--window-size=${w},${h}`],

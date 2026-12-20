@@ -38,6 +38,9 @@ Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst l�
 Einzeln: `npm run test:physik`, `npm run test:hafen`, `npm run test:aufgaben`, `npm run test:fahrt -- deutsche-bucht`. Eine Lektion
 mit Protokoll: `npx tsx scripts/hafen-lektionen.ts kraeftedreieck hr352 --trace`.
 
+Skripte starten Chrome immer über `starteChrome` (`scripts/chrome.ts`). Ein Wächter beendet den Browser auch dann, wenn das
+Skript hart abgebrochen wird; sonst bleibt er unsichtbar übrig und bremst tagelang die Grafikkarte.
+
 Der Fahrkern läuft in Node mit der echten Seekarte. `reviere.ts` liest beim Import `location` und `localStorage`;
 der Test stellt dafür Attrappen bereit. Die Landmaske ist im Test die Tiefe (≤ 0 m), nicht die gezeichnete Küste.
 
