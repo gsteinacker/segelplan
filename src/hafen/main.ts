@@ -1279,7 +1279,7 @@ const crewHelp = el('details', { class: 'crew-help' }, el('summary', {}, 'So arb
 const infoZu = el('button', { type: 'button', class: 'ghost info-zu', title: 'schließen', 'aria-label': 'Info schließen' }, '×');
 infoZu.addEventListener('click', () => setInfo(false));
 right.append(infoZu, section('Leinen und Crew', crewHelp), section('Antrieb', boatInfo), section('Kräfte jetzt', toggle('Kraftpfeile im Bild', st.showForces, (v) => { st.showForces = v; }).root, forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
-  'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Mit Saildrive ist er nur etwa halb so stark wie mit Welle (Modell). Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei Doppelrudern läuft der Strahl zwischen den Blättern durch: Sie wirken erst mit Fahrt. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
+  'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Mit Saildrive ist er nur etwa halb so stark wie mit Welle (Modell). Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Unter etwa 1 kn greift es kaum, ab 2 kn gut (Modell); rückwärts steuert es schlechter als vorwärts. Bei Doppelrudern läuft der Strahl zwischen den Blättern durch: Sie wirken erst mit Fahrt. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
   el('br'), el('br'),
   'Eindampfen in die Vorspring: Spring belegt, langsam voraus, Ruder zum Kai – das Heck schwenkt ab. In die Achterspring: langsam zurück, der Bug schwenkt ab. Leinen auf Slip (↺) lassen sich von Bord loswerfen.',
 )));

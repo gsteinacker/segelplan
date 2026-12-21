@@ -161,6 +161,39 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   report('Doppelruder', zwei < 0.4 * eins && fahrt > 3 * zwei, `Gasstoß 4 s mit Hartruder: ${zwei.toFixed(0)}° statt ${eins.toFixed(0)}° mit einem Ruder; mit 4 kn Fahrt ${fahrt.toFixed(0)}°`);
 }
 
+// Ruder und Fahrt: Bei wenig Fahrt greift das Ruder schlechter, und rückwärts dreht kein Boot auf einer Bootslänge
+{
+  const ruhe = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] }, dt = 1 / 60;
+  const grundlage = (id: string) => ({ ...buildManeuverParams(cloneBoat(findBoat(id, HARBOR_BOATS)!)), walkAstern: 0, walkAhead: 0 });
+  // Kursänderung auf der ersten Bootslänge, ausgekuppelt, Ruder hart
+  const jeLaenge = (id: string, kn: number) => {
+    const p = grundlage(id), s = initialState(); s.u = kn * KN;
+    for (let t = 0, weg = 0; t < 60 && weg < p.loa; t += dt) { step(p, s, { throttle: 0, rudder: 0.61 }, ruhe, [], dt); weg += Math.hypot(s.u, s.v) * dt; }
+    return (Math.abs(s.psi) * 180) / Math.PI;
+  };
+  // Drehkreis rückwärts mit rund 2 kn Anlauf, in Bootslängen
+  const kreis = (id: string) => {
+    const p = grundlage(id); let x0 = Infinity, x1 = -Infinity, lo = -1, hi = 0;
+    // Gas, mit dem das Boot geradeaus 2 kn hält (eingabeln: ein schweres Boot braucht lange, bis die Fahrt steht)
+    for (let i = 0; i < 8; i++) {
+      const g = (lo + hi) / 2, v = initialState(); v.u = -2 * KN;
+      for (let t = 0; t < 20; t += dt) step(p, v, { throttle: g, rudder: 0 }, ruhe, [], dt);
+      if (v.u > -2 * KN) hi = g; else lo = g;
+    }
+    const gas = (lo + hi) / 2, s = initialState(); s.u = -2 * KN;
+    for (let t = 0; t < 140; t += dt) { step(p, s, { throttle: gas, rudder: 0.61 }, ruhe, [], dt); if (t > 50) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); } }
+    return (x1 - x0) / p.loa;
+  };
+  for (const id of ['so349', 'hr352']) {
+    const l = jeLaenge(id, 1), s = jeLaenge(id, 4);
+    report(`Ruder bei wenig Fahrt ${id}`, l < 0.6 * s, `erste Bootslänge mit 1 kn ${l.toFixed(0)}°, mit 4 kn ${s.toFixed(0)}°`);
+  }
+  for (const [id, von, bis] of [['so349', 1.5, 2.5], ['hr352', 1.5, 2.5], ['vindo50ketch', 3, 6]] as const) {
+    const k = kreis(id);
+    report(`Drehkreis rückwärts ${id}`, k > von && k < bis, `${k.toFixed(1)} Bootslängen (Modell: ${von}–${bis})`);
+  }
+}
+
 // Saildrive: höchstens halb so viel Radeffekt wie mit Welle
 {
   const heck = (saildrive: boolean) => {

@@ -80,11 +80,11 @@ export const BOATS: BoatPreset[] = [
     name: 'Contessa 32',
     year: '1971',
     designer: 'David Sadler',
-    source: 'Richtwerte',
+    source: 'Richtwerte; Kiellänge geschätzt',
     note: 'Seegängige Toppslup, Kurzkiel mit Skeg-Ruder.',
     hull: {
       loa: 9.75, lwl: 7.32, beam: 2.9, bwl: 2.4, draft: 1.68, displacement: 4300, ballast: 1950,
-      freeboard: 0.95, keel: 'kurzkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#1f3b63',
+      freeboard: 0.95, keel: 'kurzkiel', kielSehne: 2.6, stern: 'spiegel', clrFromBow: 0.54, hullColor: '#1f3b63',
       optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, streifen: '#e9e6dc', unterwasser: '#7a1c1c' },
       sectionFullness: 2.1,
     },

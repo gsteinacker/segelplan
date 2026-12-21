@@ -76,14 +76,18 @@ function alongsidePilot(a: LessonApi, s: number, mem: Record<string, any>, dt: n
       if (gap > 1.0 && mem.still > 3) return { throttle: 0.12, rudder: 0.3 * R };
       return { throttle: a.sim.u > 0.12 ? -0.4 : 0, rudder: 0 };
     }
-    return goTo(a, z.x - 0.1 * L, QUAY_Y, Math.min(1.0, 0.25 + 0.2 * gap));
+    // mit gut 1,5 kn: darunter greift das Ruder kaum, und der Wind nimmt den Bug mit
+    return goTo(a, z.x - 0.1 * L, QUAY_Y, Math.min(1.4, 0.6 + 0.3 * gap));
   }
   // eindampfen (Kurs Ost, Kai an Backbord): Bug zum Kai → Ruder nach Stb (negativ), Bug weg → nach Bb.
   // Die Mittelleine verträgt kräftiges Gegenruder, die Bucht nur sanftes, sonst fällt der Bug ab.
   const l = m.lines[first];
   const k = first === 'bucht' ? 3 : 8;
   const rudder = clamp(-k * wrap(a.sim.psi) - 14 * a.sim.r, R);
-  if (s === 1) { if (l.att && l.att.tension < 600 && gap > 0.35) m.haul(first, -1, dt); return { throttle: 0.5, rudder }; }
+  if (s === 1) { if (l.att && l.att.tension < 600 && gap > 0.35 && a.sim.u > -0.1) m.haul(first, -1, dt);
+    // zieht die Leine das Boot zurück (Poller achterlicher als die Klampe), mehr Gas statt weiter dichtholen
+    return { throttle: 0.5 + clamp(Math.max(0, -a.sim.u - 0.05) * 2, 0.4), rudder };
+  }
   if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
   return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.5, rudder };
 }
@@ -106,7 +110,7 @@ export const PILOTS: Record<string, Pilot> = {
   teller: (a, _s, mem) => {
     mem.ph ??= 0;
     if (mem.ph === 0 && a.sim.u > 0.3) mem.ph = 1;
-    if (mem.ph === 1 && a.sim.u < -0.15) mem.ph = 0;
+    if (mem.ph === 1 && a.sim.u < (a.boat.hull.doppelruder ? -0.3 : -0.15)) mem.ph = 0;
     return { throttle: mem.ph === 0 ? 1 : -1, rudder: -R * a.p.hand };
   },
 
@@ -134,13 +138,18 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!;
     // Anlaufpunkt mit Abstand zum Heck des hinteren Nachbarn
     mem.wp ??= 0;
-    if (mem.wp === 0) { if (near(a, z.x - 18, QUAY_Y - 14, 4)) mem.wp = 1; return goTo(a, z.x - 18, QUAY_Y - 14, 2.5); }
+    if (mem.wp === 0) { if (near(a, z.x - 18, QUAY_Y - 14, 8)) mem.wp = 1; return goTo(a, z.x - 18, QUAY_Y - 14, 2.5); }
     if (s === 0) {
       if (!mem.cmd) { mem.cmd = true; m.command('vorspring', 'fest'); }
-      const d = Math.hypot(z.x + 2 - a.sim.x, QUAY_Y - 1 - a.sim.y);
-      return goTo(a, z.x + 2, QUAY_Y - 1, Math.min(1.5, 0.1 * d));
+      const d = Math.hypot(z.x - 2 - a.sim.x, QUAY_Y - 1 - a.sim.y);
+      return goTo(a, z.x - 2, QUAY_Y - 1, Math.min(1.5, 0.1 * d));
     }
-    if (s === 1) return goTo(a, a.sim.x + 6, QUAY_Y + 1, 0.3);
+    // Mit Fahrt bis an den Kai (sonst greift das Ruder nicht), dort aufstoppen, damit die Crew übersteigen kann
+    if (s === 1) {
+      const c = Math.cos(a.sim.psi), sn = Math.sin(a.sim.psi);
+      const gap = Math.min(...a.p.outline.map(([bx, by]) => QUAY_Y - (a.sim.y + bx * sn + by * c)));
+      return goTo(a, a.sim.x + 6, QUAY_Y + 1, gap > 1 ? 0.8 : 0.3);
+    }
     // langsam einkuppeln, damit der Bug sanft in den Fender drückt; kommt das Heck nicht, Gas weiter steigern (Langkiel)
     if (s === 2) { mem.ramp = Math.min(3, (mem.ramp ?? 0) + ((mem.ramp ?? 0) < 1 ? dt / 4 : dt / 15)); return { throttle: 0.1 + 0.3 * mem.ramp, rudder: -R }; }
     if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as const) if (!m.isFast(id)) m.command(id, 'fest');
@@ -175,7 +184,8 @@ export const PILOTS: Record<string, Pilot> = {
     const gap = STEG_X - (a.sim.x - Math.cos(a.sim.psi) * a.p.loa / 2);
     const e = wrap(Math.PI - clamp(0.12 * (a.sim.y - z.y), 0.5) - a.sim.psi);
     const rud = a.sim.u < -0.3 ? clamp(-3 * e + 6 * a.sim.r, R) : 0;
-    const vt = gap > 4 ? 1.3 : gap > 1.5 ? 0.6 : 0;
+    // flott anfahren: Unter 1 kn steuert das Boot rückwärts kaum
+    const vt = gap > 4 ? clamp(0.7 + 0.15 * gap, 2) : gap > 1.5 ? 0.6 : 0;
     let thr = clamp(-0.3 + 1.2 * (-vt * KN - a.sim.u), 1);
     if (gap < 1.5) {
       thr = a.sim.u < -0.25 ? 0.6 : -0.12;

@@ -571,7 +571,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       // von der der Radeffekt das Heck in die Box zieht (rechtsgängig: Heck nach Bb = Süden)
       start: (h, b) => {
         const z = h.tasks.box.zone!; const pileX = h.piles[0].x;
-        return initialState(pileX - b.hull.loa / 2 - 5, z.y + (b.hull.propHand === 'links' ? -1 : 1) * (b.hull.saildrive ? 0.3 : 2), Math.PI);
+        return initialState(pileX - b.hull.loa / 2 - 9, z.y + (b.hull.propHand === 'links' ? -1 : 1) * (b.hull.saildrive ? 0.3 : 2), Math.PI);
       },
     },
     steps: [

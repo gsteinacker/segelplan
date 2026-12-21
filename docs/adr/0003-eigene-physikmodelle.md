@@ -27,6 +27,10 @@ Rumpfhydrodynamik.
 - Volle Kontrolle und Erklärbarkeit, geringe Rechenzeit.
 - Änderungen an der Physik müssen `npm test` bestehen; ändern sich Referenzwerte, gehört die Begründung in den Commit.
 - Unbekannte Bootsdaten (Motorleistung, Drehsinn) werden geschätzt; Korrekturfaktoren je Boot über `hull.manoeuvre`.
+- Das Ruder greift erst mit Fahrt: Unter etwa 1 kn wirkt der gelegte Winkel nur noch zur Hälfte (`RUDER_GREIFT`, Faustregel),
+  der Schraubenstrahl ist davon ausgenommen. Vorher drehte ein Boot mit 0,5 kn je Bootslänge so weit wie mit 5 kn.
+- Achteraus trägt das Ruder 30 % weniger, und das Munk-Moment des Rumpfs entfällt (Faustregel). Vorher drehte jedes Boot rückwärts
+  auf rund einer Bootslänge; jetzt etwa 2, Langkieler mehr. Gemessene Drehkreise haben wir dafür nicht.
 - Doppelruder (`hull.doppelruder`) stehen außerhalb des Schraubenstrahls und wirken nur mit Fahrt. Lektionen, die den Strahl
   brauchen, tragen `strahl: true` und sind mit solchen Booten gesperrt.
 - Ist ein Riss bekannt, ersetzt die abgelesene Kiellänge (`hull.kielSehne`) die Faustregel je Kielart (HR 352: 3,7 m statt 2,2 m,

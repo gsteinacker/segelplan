@@ -252,6 +252,14 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   };
 }
 
+/** Fahrt (m/s), bei der das Ruder nur noch halb so gut greift (≈ 1 kn). Faustregel nach dem Alltag im Hafen („ohne Fahrt kein
+ *  Ruder“): Die Kräfte an Ruder, Kiel und Rumpf wachsen alle mit dem Quadrat der Fahrt, ohne diese Schwelle drehte ein Boot mit
+ *  0,5 kn auf derselben Strecke so weit wie mit 5 kn. Profilmessungen bei kleinen Reynoldszahlen (NACA 0018, 80 000/160 000:
+ *  rund 20 % weniger Auftrieb bei halber Geschwindigkeit) erklären davon nur einen Teil. */
+const RUDER_GREIFT = 0.5;
+/** Achteraus kommt das Wasser von der scharfen Hinterkante: Das Ruder trägt weniger (Faustregel, zusätzlich zu normalCoeff) */
+const RUDER_ACHTERAUS = 0.7;
+
 /** Normalkraftbeiwert einer Fläche bei Anströmwinkel α (rad), für alle Winkel (auch achteraus):
  *  Auftrieb bei kleinen Winkeln, Querwiderstand einer Platte bei großen. */
 export function normalCoeff(alpha: number, clAlpha: number, astern: boolean): number {
@@ -402,9 +410,11 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
       const ur = uh > 0 ? uh * (1 - (flap ? 0 : p.rudderWake)) : uh;
       const ux = inSlip && slip2 > 0 ? Math.sqrt(Math.max(0, Math.sign(ur) * ur * ur + slip2)) : ur;
       const q = 0.5 * RHO_W * (ux * ux + vl * vl);
-      // Anströmwinkel relativ zum Ruderblatt; achteraus wirkt das Ruder mit vertauschter Kante
-      const a = Math.atan2(vl, Math.abs(ux) + 1e-6) + (ux >= 0 ? s.rudder : -s.rudder);
-      let n = -q * p.rudderArea * frac * normalCoeff(a, p.rudderClAlpha * (flap ? FLAP_GAIN : 1), ux < 0);
+      // Bei wenig Fahrt greift das gelegte Ruder schlechter; als Flosse dämpft das Blatt weiter. Der Schraubenstrahl ist schnell genug.
+      const greift = inSlip && slip2 > 0 ? 1 : 1 / (1 + (RUDER_GREIFT / Math.max(1e-3, Math.hypot(ux, vl))) ** 3);
+      const lage = s.rudder * greift;
+      const a = Math.atan2(vl, Math.abs(ux) + 1e-6) + (ux >= 0 ? lage : -lage);
+      let n = -q * p.rudderArea * frac * (ux < 0 ? RUDER_ACHTERAUS : 1) * normalCoeff(a, p.rudderClAlpha * (flap ? FLAP_GAIN : 1), ux < 0);
       // Im Strahl kann das Ruder nicht mehr Kraft erzeugen als der Strahl Impuls hat
       if (inSlip && slip2 > 0) {
         const cap = p.jetEff * thrust * Math.abs(Math.sin(a)) + 0.5 * RHO_W * ur * ur * p.rudderArea * frac * 1.2;
@@ -687,11 +697,13 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   const dv = (f.Y - (m + p.mx) * s.u * s.r) / (m + p.my);
   // Munk-Moment: in idealer Strömung (my − mx)·u·v; die Ablösung am Heck nimmt ihm real etwa
   // die Hälfte (Schiffsmanöver-Messungen), sonst drehen Boote mit großem Lateralplan zu eng.
+  // Achteraus (Faustregel): Hinter Ruder, Skeg und Kiel ist die Strömung am Rumpf überall abgelöst, das Moment entfällt.
+  // Voll gezählt drehte jedes Boot rückwärts auf einer Bootslänge, auch der Langkieler, der vorwärts drei braucht.
   // Unter Segeln zählt das vom Kiel mitbewegte Wasser nur zu MUNK_KEEL: Die Querkraft des Kiels rechnet
   // schon das Tragflächenmodell – voll gezählt wäre ein Langkiel am Wind doppelt luvgierig und käme nicht
   // auf Fahrt (an der Polare des Segelplans abgestimmt). Unter Motor bleibt es vorerst beim vollen Wert,
   // an dem Drehkreise und Vorführungen abgestimmt sind. OFFEN: beides in ein Modell bringen.
-  const drr = (f.N - 0.5 * (p.myHull + (p.sails ? MUNK_KEEL : 1) * (p.my - p.myHull) - p.mx) * s.u * s.v) / (p.iz + p.jz);
+  const drr = (f.N - (s.u < 0 ? 0 : 0.5) * (p.myHull + (p.sails ? MUNK_KEEL : 1) * (p.my - p.myHull) - p.mx) * s.u * s.v) / (p.iz + p.jz);
   s.u += du * dt; s.v += dv * dt; s.r += drr * dt;
   const cp = Math.cos(s.psi), sp = Math.sin(s.psi);
   s.x += (s.u * cp - s.v * sp) * dt;
