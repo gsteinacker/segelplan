@@ -1261,14 +1261,14 @@ const boatInfo = el('div');
 const forceBox = el('div');
 const crewHelp = el('details', { class: 'crew-help' }, el('summary', {}, 'So arbeitet die Crew'),
   el('ul', {},
-    el('li', {}, el('b', {}, 'fest'), ' schickt die nächste freie Person mit der Leine los. Sie geht zur Bordwand auf der Landseite und steigt über, sobald dort höchstens 1 m bis zum Land ist und das Boot fast steht (unter 0,9 kn). Dann belegt sie die Leine am Poller.'),
+    el('li', {}, el('b', {}, 'ausbringen'), ' schickt die nächste freie Person mit der Leine los. Sie geht zur Bordwand auf der Landseite und steigt über, sobald dort höchstens 1 m bis zum Land ist und das Boot fast steht (unter 0,9 kn). Dann belegt sie die Leine am Poller.'),
     el('li', {}, 'Steht schon jemand an Land, wirft die Person an Bord die Leine zu. Ist niemand mehr an Bord frei, wirft der Skipper.'),
     el('li', {}, 'Dalben: Lasso im Vorbeifahren (höchstens 3 m, langsam). Die Leine läuft aus, bis du ', el('b', {}, 'belegen'), ' drückst. Boje: mit dem Bootshaken, höchstens 2 m vom Bug, fast ohne Fahrt.'),
     el('li', {}, 'Vor- und Achterleinen gibt es für jede Seite: Nimm die Seite, an der das Land liegt. Die Springs gehen automatisch zur Landseite.'),
     el('li', {}, 'Ist gerade niemand frei, wird die Leine ', el('i', {}, 'vorgemerkt'), '. ', el('b', {}, 'stopp'), ' bricht einen Auftrag ab, solange die Leine noch an Bord ist.'),
     el('li', {}, el('b', {}, 'los'), ': Leinen auf Slip ↺ (um Dalben oder Poller und zurück) holt die Crew von Bord ein. An Land belegte Leinen muss jemand an Land loswerfen. Danach mit ', el('b', {}, 'an Bord'), ' zurückholen, solange das Boot noch am Kai liegt.'),
     el('li', {}, el('b', {}, 'Wer'), ': Es geht, wer frei ist. Tippst du vorher eine Person an, bringt sie die nächste Leine.'),
-    el('li', {}, el('b', {}, 'Wohin'), ': „fest“ nimmt den passenden Festpunkt. Oder du tippst im Bild einen der blauen Ringe an – dann geht die gewählte Leine genau dorthin.'),
+    el('li', {}, el('b', {}, 'Wohin'), ': „ausbringen“ nimmt den passenden Festpunkt. Oder du tippst im Bild einen der blauen Ringe an – dann geht die gewählte Leine genau dorthin.'),
     el('li', {}, 'Ist die Leine fest: ', el('b', {}, 'dicht'), ' bzw. ', el('b', {}, 'fieren'), ' gedrückt halten.'),
     el('li', {}, el('b', {}, 'Mittelleine'), ' und ', el('b', {}, 'Bucht'), ' (Heck um den Poller zur Mittelklampe, „Kräftedreieck“) gehen von der Mittelklampe. Slip und Bucht laufen um den Festpunkt zurück an Bord.'),
     el('li', {}, 'Losgeworfene Leinen treiben im Wasser, bis jemand an Bord sie einholt. Wer vorher einkuppelt, riskiert eine Leine in der Schraube (Modell).'),
@@ -1392,7 +1392,7 @@ function setFlag(e: HTMLElement, k: 'hidden' | 'disabled', v: boolean) { if ((e 
 function setAttr(e: HTMLElement, k: string, v: string) { if (e.getAttribute(k) !== v) e.setAttribute(k, v); }
 /** kurzes Aufleuchten als Rückmeldung auf einen Klick */
 function flash(b: HTMLElement) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
-const LINE_BTN_TITLE = 'fest: Ein freies Crewmitglied nimmt die Leine, geht damit zur Bordwand auf der Landseite und steigt über, sobald sie höchstens 1 m vom Land ist und das Boot kaum Fahrt macht. Steht schon jemand an Land, wird die Leine zugeworfen; an Dalben und Bojen mit Lasso bzw. Bootshaken. Ist gerade niemand frei, wird die Leine vorgemerkt. – los: Leine loswerfen (auf Slip von Bord, sonst von jemandem an Land).';
+const LINE_BTN_TITLE = 'ausbringen: Ein freies Crewmitglied nimmt die Leine, geht damit zur Bordwand auf der Landseite und steigt über, sobald sie höchstens 1 m vom Land ist und das Boot kaum Fahrt macht. Steht schon jemand an Land, wird die Leine zugeworfen; an Dalben und Bojen mit Lasso bzw. Bootshaken. Ist gerade niemand frei, wird die Leine vorgemerkt. – los: Leine loswerfen (auf Slip von Bord, sonst von jemandem an Land).';
 /** Leinenknopf: fest, los, stopp oder belegen – je nach Zustand */
 function lineAction(id: LineId, anchor: ShorePoint | null = null) {
   takeOver();
@@ -1531,7 +1531,7 @@ function leinenText(l: LineState): [string, string] {
     l.slip ? `Auf Slip ↺ um ${l.anchor ? KIND_LABEL[l.anchor.kind] : 'den Festpunkt'} – von Bord zu lösen.` : `Fest an ${KIND_LABEL[l.anchor?.kind ?? 'poller']}. Blauer Ring im Bild: umlegen.`];
   if (l.wet) return l.wet.sink !== undefined ? ['sinkt', 'Noch nicht einkuppeln.'] : [`${m(Math.max(0, l.wet.len))} im Wasser`, 'Wird eingeholt – noch nicht einkuppeln.'];
   if (id === 'anker') return ['an Bord', 'Aufstoppen, dann „fallen“.'];
-  return [l.broken ? 'gerissen' : 'an Bord', id === 'muring' ? '„fest“: Die Crew nimmt sie an der Pier auf.' : '„fest“ – oder blauen Ring im Bild antippen.'];
+  return [l.broken ? 'gerissen' : 'an Bord', id === 'muring' ? '„aufnehmen“: Die Crew nimmt sie an der Pier auf.' : '„ausbringen“ – oder blauen Ring im Bild antippen.'];
 }
 
 function renderMooringUI() {
@@ -1568,7 +1568,7 @@ function renderMooringUI() {
     const n = notiz && notiz.id === id && now < notiz.bis ? notiz : null;
     setText(u.notiz, n ? n.text : lang); setAttr(u.notiz, 'class', `ln-notiz ${n ? n.kind : ''}`);
     const stop = (w.busy || !!w.queued) && mooring.cancelable(id);
-    setText(u.tat, w.running ? 'belegen' : stop ? 'stopp' : w.att ? (id === 'anker' ? 'auf' : 'los') : w.busy ? '…' : id === 'anker' ? 'fallen' : 'fest');
+    setText(u.tat, w.running ? 'belegen' : stop ? 'stopp' : w.att ? (id === 'anker' ? 'auf' : 'los') : w.busy ? '…' : id === 'anker' ? 'fallen' : id === 'muring' ? 'aufnehmen' : 'ausbringen');
     u.tat.classList.toggle('los', !w.running && (stop || !!w.att));
     setAttr(u.tat, 'title', stop ? 'Auftrag abbrechen – die Crew bleibt mit der Leine an Bord' : LINE_BTN_TITLE);
     setFlag(u.tat, 'disabled', w.busy && !stop);
@@ -1773,7 +1773,7 @@ function baueLeinenkasten() {
   const plan = decksplan(LINE_DEFS.map((d) => d.id), (id) => waehleLeine(id === leine ? null : id));
   const zieh = (text: string, title: string, dir: number) => sheetBtn(text, title, () => { if (leine) hauling = { id: leine, dir }; }, () => { hauling = null; });
   const winsch = [zieh('dicht', 'Leine dichtholen (gedrückt halten)', -1), zieh('fieren', 'Leine fieren (gedrückt halten)', 1)];
-  const tat = knopf('fest', LINE_BTN_TITLE, () => { if (leine) { lineAction(leine); renderMooringUI(); } }, 'tat');
+  const tat = knopf('ausbringen', LINE_BTN_TITLE, () => { if (leine) { lineAction(leine); renderMooringUI(); } }, 'tat');
   const buchtKnopf = () => knopf('Bucht', 'Bucht: vom Heck um den Poller zurück zur Mittelklampe (Kräftedreieck)', () => waehleLeine(leine === 'bucht' ? null : 'bucht'), 'bucht');
   const bucht = [buchtKnopf(), buchtKnopf()];
   const alleLos = knopf('Alle los', 'Alle Leinen loswerfen', () => {

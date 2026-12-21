@@ -1059,7 +1059,10 @@ const TESTS: Record<string, () => Promise<void>> = {
       // Person bestimmen: gilt für die nächste Leine, danach wieder frei
       await punkt('mittel-bb'); await tippe('Ben'); await sleep(200);
       ok(!!(await knopf('an Land')) && !(await raus()).length, `${g}: gewählte Person kann an Land gehen (${(await raus()).join(', ')})`);
-      await tippe('fest');
+      const eng = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ln-tat button')].filter((b) => b.scrollWidth > b.clientWidth || b.offsetHeight > 60).map((b) => `${b.textContent} ${b.scrollWidth}/${b.clientWidth}`));
+      ok(!eng.length, `${g}: Beschriftung passt auf die Leinenknöpfe (${eng.join(', ')})`);
+      if (process.env.BILD) await page.screenshot({ path: `${OUT}/leinen-${w}.png`, clip: { x: 0, y: h / 2 - 60, width: Math.min(w, 844), height: h / 2 + 60 } });
+      await tippe('ausbringen');
       const m = await L('mittel-bb');
       ok(m.dran && m.wer === 1 && !(await page.evaluate(() => !!document.querySelector('.person.on'))), `${g}: Ben bringt die Mittelleine`);
       await sleep(200); await tippe('stopp');

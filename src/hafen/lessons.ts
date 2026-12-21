@@ -349,7 +349,7 @@ function motoring(kn: number) {
 /** Längsseits bei ablandigem Wind (auch nach dem Manöverplan) */
 const ABLANDIG_STEPS: LessonStep[] = [
   {
-    text: () => 'Lauf die Lücke langsam (≤ 1,5 kn) mit etwa 30° zum Kai an und schick schon jetzt jemanden zur Vorspring („fest“ bei Vorspring).',
+    text: () => 'Lauf die Lücke langsam (≤ 1,5 kn) mit etwa 30° zum Kai an und schick schon jetzt jemanden zur Vorspring („ausbringen“ bei Vorspring).',
     check: (a) => quayGap(a) < 2.5 && a.sog < 0.8,
   },
   { text: () => 'Vorspring fest: Die Crew steigt vorn über, sobald die Bordwand höchstens 1 m vom Kai entfernt ist.', check: (a) => fast(a, 'vorspring') },
@@ -576,7 +576,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'boje', wind: { kn: 10, fromDeg: BOJE_WIND, gust: 0.1 } },
     steps: [
       {
-        text: () => 'Fahr in Lee der roten Boje und dreh auf Gegenwindkurs, bis der Wind genau von vorn kommt. Schick die Crew mit dem Bootshaken nach vorn: „fest“ bei Vorleine Stb.',
+        text: () => 'Fahr in Lee der roten Boje und dreh auf Gegenwindkurs, bis der Wind genau von vorn kommt. Schick die Crew mit dem Bootshaken nach vorn: „ausbringen“ bei Vorleine Stb.',
         check: (a) => buoyDist(a) < 22 && Math.abs(wrap(a.sim.psi - rad(90 - BOJE_WIND))) < 0.35,
       },
       {
@@ -626,7 +626,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'laengsseits', crew: 1, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
     steps: [
       {
-        text: () => 'Schick die Crew mit der Mittelleine Bb los („fest“) und lauf langsam, leicht schräg an den Kai heran. Sie steigt mittschiffs über, sobald die Bordwand höchstens 1 m vom Kai ist.',
+        text: () => 'Schick die Crew mit der Mittelleine Bb los („ausbringen“) und lauf langsam, leicht schräg an den Kai heran. Sie steigt mittschiffs über, sobald die Bordwand höchstens 1 m vom Kai ist.',
         check: (a) => fast(a, 'mittel-bb'),
       },
       {
@@ -651,7 +651,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'laengsseits', crew: 1, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
     steps: [
       {
-        text: () => 'Lauf leicht schräg an den Kai und schick die Crew mit der Bucht los („fest“ bei Bucht Heck–Mitte). Sie legt die Bucht um einen Poller zwischen Heck und Mittelklampe; beide Enden bleiben an Bord.',
+        text: () => 'Lauf leicht schräg an den Kai und schick die Crew mit der Bucht los („ausbringen“ bei Bucht Heck–Mitte). Sie legt die Bucht um einen Poller zwischen Heck und Mittelklampe; beide Enden bleiben an Bord.',
         check: (a) => fast(a, 'bucht'),
       },
       {
@@ -829,7 +829,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         { text: 'Vorspring', ok: false, why: 'Die Vorspring läuft vom Bug nach achtern und hält gegen Vorausfahrt – gegen den Strom von vorn hilft sie nicht.' },
       ]),
       {
-        text: () => 'Langsam gegen den Strom an den Kai (über Grund fast stehen), Crew an die Vorleine Bb („fest“).',
+        text: () => 'Langsam gegen den Strom an den Kai (über Grund fast stehen), Crew an die Vorleine Bb („ausbringen“).',
         check: (a) => fast(a, 'vor-bb'),
       },
       { text: () => 'Dann Achterleine Bb, auskuppeln.', check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04, hold: 2 },
@@ -853,7 +853,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         hold: 1,
       },
       {
-        text: () => 'Anker fallen lassen („fest“ bei Anker). Das Boot treibt zurück, die Kette läuft aus. Bei 15–25 m (3–5 × 5 m) „belegen“.',
+        text: () => 'Anker fallen lassen („fallen“ bei Anker). Das Boot treibt zurück, die Kette läuft aus. Bei 15–25 m (3–5 × 5 m) „belegen“.',
         check: (a) => { const l = a.mooring.lines.anker; return !!l.att && !l.running && l.att.length >= 14.5; },
       },
       {
@@ -922,7 +922,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         text: (a) => {
           const offen = SCHWELL_LEINEN.filter((id) => lose(a, id) === Infinity), zuLose = SCHWELL_LEINEN.filter((id) => lose(a, id) > LOSE_GUT[1] && lose(a, id) < Infinity), zuDicht = SCHWELL_LEINEN.filter((id) => lose(a, id) < LOSE_GUT[0]);
           const n = (ids: LineId[]) => ids.map((id) => a.mooring.lines[id].def.label).join(', ');
-          return `Vorspring und Achterspring ausbringen („fest“). Dann jede Leine dichtholen oder fieren, bis sie 25 bis 50 cm Lose hat: Sie hängt leicht durch, das Boot kann steigen, ohne zu rucken.${offen.length ? ` Es fehlt: ${n(offen)}.` : ''}${zuLose.length ? ` Noch zu lose: ${n(zuLose)}.` : ''}${zuDicht.length ? ` Zu dicht: ${n(zuDicht)}.` : ''}`;
+          return `Vorspring und Achterspring an Land geben („ausbringen“). Dann jede Leine dichtholen oder fieren, bis sie 25 bis 50 cm Lose hat: Sie hängt leicht durch, das Boot kann steigen, ohne zu rucken.${offen.length ? ` Es fehlt: ${n(offen)}.` : ''}${zuLose.length ? ` Noch zu lose: ${n(zuLose)}.` : ''}${zuDicht.length ? ` Zu dicht: ${n(zuDicht)}.` : ''}`;
         },
         check: (a) => SCHWELL_LEINEN.every((id) => lose(a, id) >= LOSE_GUT[0] && lose(a, id) <= LOSE_GUT[1]), hold: 1,
       },
@@ -1030,7 +1030,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         hold: 1,
       },
       { text: () => 'Achterleinen Bb und Stb an Land: Die Crew steigt übers Heck über.', check: (a) => fast(a, 'achter-bb') && fast(a, 'achter-stb') },
-      { text: () => 'Muringleine aufnehmen („fest“ bei Muringleine), am Bug dichtholen, bis sie Zug hat.', check: (a) => { const l = a.mooring.lines.muring; return !!l.att && l.att.tension > 200; }, hold: 1 },
+      { text: () => 'Muringleine aufnehmen („aufnehmen“ bei Muringleine), am Bug dichtholen, bis sie Zug hat.', check: (a) => { const l = a.mooring.lines.muring; return !!l.att && l.att.tension > 200; }, hold: 1 },
       { text: () => 'Achterleinen dicht, auskuppeln. Das Heck bleibt einen Schritt vor der Pier.', check: (a) => Math.abs(a.sim.throttle) < 0.04 && sternGap(a) > 0.05 && sternGap(a) < 1.6, hold: 2 },
     ],
     outro: 'Beim Ablegen fällt die Muringleine zuerst – und sinkt langsam. Wer sofort einkuppelt, fängt sie mit der Schraube. Also: Muring los, ein paar Sekunden warten, dann voraus.',
@@ -1157,7 +1157,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: () => 'Lauf mit halbem Wind unterhalb (in Lee) der roten Boje entlang und schick die Crew mit dem Bootshaken nach vorn: „fest“ bei Vorleine Stb.',
+        text: () => 'Lauf mit halbem Wind unterhalb (in Lee) der roten Boje entlang und schick die Crew mit dem Bootshaken nach vorn: „ausbringen“ bei Vorleine Stb.',
         check: (a) => buoyDist(a) < 4 * a.p.loa,
       },
       {

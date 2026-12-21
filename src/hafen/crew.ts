@@ -79,7 +79,7 @@ export interface LineState {
   busy: boolean;
   /** vorgemerkt: wird erledigt, sobald jemand frei ist */
   queued: 'fest' | 'los' | null;
-  /** vom Skipper vorgegeben: Festpunkt und/oder Person (Index in crew) für „fest“ */
+  /** vom Skipper vorgegeben: Festpunkt und/oder Person (Index in crew) für „ausbringen“ */
   target: ShorePoint | null;
   who: number | null;
   /** im Wasser (losgeworfen und noch nicht eingeholt, oder gerissen) */
