@@ -83,6 +83,8 @@ hält einen Entwurf (`Wahl`): Vor dem ersten Start zeigt das Bild ihn sofort, im
 steht. `hafen/kai.ts` bestimmt je Hafen, woher es ablandig weht – zum Auslosen des Winds und für das Absegeln vom Kai.
 Autopiloten (`hafen/pilots.ts`) greifen in jedem Schritt ein und fahren Lektionen vor; ihre Wege bemessen sie
 mit den Kennmanövern (`physics/trials.ts`).
+Der Hafenplan (`hafen/hafenplan.ts`, Taste 4) zeichnet dieselben Daten wie die Simulation als 2D-Skizze: den
+Hintergrund einmal je Hafen, Ziel oder Fenstergröße auf eine eigene Leinwand, je Bild nur das eigene Boot darüber und nur, solange er offen ist.
 
 Leinen (ADR 0019): Eine Leine kann um den Festpunkt zurück an Bord laufen (Slip, Bucht), jeder Schenkel mit
 eigener Länge und Seilreibung am Poller. Losgeworfene Leinen treiben im Wasser, bis die Crew sie einholt, und

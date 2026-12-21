@@ -128,7 +128,7 @@ function rect(x0: number, y0: number, x1: number, y1: number): [number, number][
 }
 
 /** Umriss eines Nachbarboots als einfaches Achteck in Weltkoordinaten */
-function boatPoly(b: BoatPreset, x: number, y: number, psi: number): [number, number][] {
+export function boatPoly(b: BoatPreset, x: number, y: number, psi: number): [number, number][] {
   const L = b.hull.loa / 2, B = b.hull.beam / 2;
   const local: [number, number][] = [[L, 0], [L * 0.55, B * 0.85], [0, B], [-L * 0.8, B * 0.92], [-L, B * 0.7], [-L, -B * 0.7], [-L * 0.8, -B * 0.92], [0, -B], [L * 0.55, -B * 0.85]];
   const c = Math.cos(psi), s = Math.sin(psi);

@@ -1427,6 +1427,49 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenPlan() {
+    // Hafenplan: Taste 4 und Knopf öffnen ihn, Esc schließt; das eigene Boot (rot) fährt mit; Smartphone über die ganze Breite
+    await Promise.all(([['Maus', 1280, 800, 'marstal'], ['Finger', 390, 844, 'uebung']] as const).map(async ([art, w, h, hafen]) => {
+      const finger = art === 'Finger', page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: w, height: h, isMobile: finger, hasTouch: finger });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      await page.evaluate(() => (document.querySelector('#startleiste .los') as HTMLElement).click());
+      await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 });
+      const zu = () => page.evaluate(() => (document.querySelector('#hafenplan') as HTMLElement).hidden);
+      ok(await zu(), `${art}: Plan anfangs zu`);
+      await page.keyboard.press('4');
+      await new Promise((r) => setTimeout(r, 300));
+      const rot = () => page.evaluate(() => {
+        const c = document.querySelector('#hafenplan canvas') as HTMLCanvasElement, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+        let n = 0, sx = 0, sy = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] < 90 && d[i + 2] > 70 && d[i + 2] < 120) { n++; sx += (i / 4) % c.width; sy += Math.floor(i / 4 / c.width); }
+        const r = document.querySelector('#hafenplan')!.getBoundingClientRect();
+        return { n, x: sx / n, y: sy / n, w: c.width, breite: r.width, rechts: innerWidth - r.right };
+      });
+      const a = await rot();
+      ok(!(await zu()) && a.w > 150 && a.n > 10, `${art}: Taste 4 öffnet den Plan, eigenes Boot zu sehen (${a.n} Punkte, ${a.w} px breit)`);
+      if (finger) ok(a.breite > w - 20, `${art}: Plan über die ganze Breite (${Math.round(a.breite)} px)`);
+      await page.evaluate(() => { const H = (window as any).__hafen; H.setPaused(true); H.sim.x += 25; });
+      await new Promise((r) => setTimeout(r, 300));
+      const b = await rot();
+      ok(b.x - a.x > 3 && Math.abs(b.y - a.y) < 2, `${art}: Boot fährt im Plan mit nach Osten (${(b.x - a.x).toFixed(1)} px)`);
+      await page.screenshot({ path: `${OUT}/hafenplan-${art.toLowerCase()}.png` });
+      await page.keyboard.press('Escape');
+      ok(await zu(), `${art}: Esc schließt den Plan`);
+      if (!finger) {
+        await page.click('#planbtn');
+        ok(!(await zu()), `${art}: Knopf 🗺 Plan öffnet ihn`);
+        await page.keyboard.press('4');
+        ok(await zu(), `${art}: Taste 4 schließt ihn wieder`);
+      }
+      ok(!errors.length, `${art}: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }));
+  },
   async hafenLampe() {
     // Handlampe: nur nachts, Maus und Antippen treffen den angezeigten Dalben, er wird sichtbar heller
     await Promise.all(([['Maus', 1200, 760], ['Finger', 390, 844]] as const).map(async ([art, w, h]) => {

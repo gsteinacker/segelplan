@@ -15,6 +15,7 @@ import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type Plan
 import { MooringView } from '../view/mooringView';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
+import { hafenplan } from './hafenplan';
 import { geladen } from '../ui/laden';
 import { Nachtlichter } from '../view/nachtlichter';
 import { Handlampe } from '../view/handlampe';
@@ -115,6 +116,10 @@ function makeHarbor(): Harbor {
   return plan ? buildPlanHarbor(st.boat, plan) : buildHarbor(st.boat);
 }
 let harbor: Harbor = makeHarbor();
+// Hafenplan (Taste 4): Skizze von oben, das Boot fährt mit
+const plan = hafenplan((an) => planBtn.classList.toggle('on', an));
+plan.setHafen(harbor, st.boat.hull.draft);
+document.getElementById('app')!.append(plan.root);
 if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
 let sim: ManeuverState = { ...harbor.tasks[st.task].start };
 let mooring = new Mooring(mp, harbor, st.crew);
@@ -354,6 +359,7 @@ function rebuildHarbor() {
   quelleBild.hidden = !harbor.attribution;
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
+  plan.setHafen(harbor, st.boat.hull.draft);
 }
 
 // ── Lektionen ─────────────────────────────────────────────────────────
@@ -657,7 +663,9 @@ function restart() {
   mob.reset();
   drill.on = false;
   jibLatched = false;
-  harborView.setZone(lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null));
+  const zone = lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null);
+  harborView.setZone(zone);
+  plan.setZone(zone);
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, spitzen: [], lauf: [] });
   demo.halted = false;
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
@@ -759,6 +767,8 @@ window.addEventListener('keydown', (e) => {
   if (k === '1') setCam('oben');
   if (k === '2') setCam('achtern');
   if (k === '3') setCam('frei');
+  if (k === '4') plan.umschalten();
+  if (k === 'escape' && plan.offen) plan.umschalten(false);
   // Wind: , / . schwächer/stärker, K / L Richtung 10° gegen/mit dem Uhrzeigersinn
   if (k === ',') setWindKn(st.windKn - 1);
   if (k === '.') setWindKn(st.windKn + 1);
@@ -878,6 +888,8 @@ function renderCamBtn() {
 }
 camBtn.addEventListener('click', () => setCam(KAMERAS[(KAMERAS.findIndex(([c]) => c === st.cam) + 1) % KAMERAS.length][0]));
 renderCamBtn();
+const planBtn = el('button', { type: 'button', class: 'ghost', id: 'planbtn', title: 'Hafenplan ein/aus (4)' }, '🗺', el('span', { class: 'tb-lbl' }, ' Plan'));
+planBtn.addEventListener('click', () => plan.umschalten());
 const pauseBtn = el('button', { type: 'button', class: 'ghost' });
 // Darstellungsstufe: Knopf schaltet reihum, gespeichert im Browser
 const qualTitel = 'Bildqualität: Einfach, Normal (Wellen und Wolken als Modell, Kantenglättung) oder Hoch (dazu Spiegelbilder im Wasser, Schatten in Ecken und Kontakten, weiter reichende Schatten)';
@@ -915,7 +927,7 @@ const feedbackBtn = feedbackKnopf({
 });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, camBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
+  camSeg.root, camBtn, planBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
 );
 topbar.prepend(siteNav('hafen', () => st.boat.id));
 
@@ -2064,7 +2076,7 @@ let hudT = 0;
 const testHook = { ctl: null as null | ((dt: number) => void), warp: 1 };
 // erstes Bild steht: Ladeanzeige weg
 let ersterRahmen = true;
-stage.onFrame.push(() => { if (ersterRahmen) { ersterRahmen = false; geladen(); } });
+stage.onFrame.push(() => { if (ersterRahmen) { ersterRahmen = false; geladen(); } plan.zeichne(st.boat, sim); });
 stage.onFrame.push((t, dt) => {
   applyKeys(dt);
   if (!st.paused) {
