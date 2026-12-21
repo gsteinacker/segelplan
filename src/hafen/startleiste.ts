@@ -2,7 +2,7 @@ import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
 import { PLANS } from './plans';
-import { HARBOR_LESSONS } from './lessons';
+import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
@@ -75,7 +75,8 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   function setze(teil: Partial<Wahl>) {
     const platz = `${w.hafen}/${aufgabe()}`;
     w = { ...w, ...teil };
-    if (boot().motor && HARBOR_LESSONS.find((l) => l.id === w.lektion)?.setup.sails) w.lektion = null;
+    const gewaehlt = HARBOR_LESSONS.find((l) => l.id === w.lektion);
+    if (gewaehlt && gehtNicht(gewaehlt, boot())) w.lektion = null;
     if (w.modus === 'lektion' && !w.lektion) w.modus = 'aufgabe';
     const da = hafen().available;
     if (!da.includes(w.aufgabe)) w.aufgabe = da.find((t) => t !== 'frei') ?? 'laengsseits';
@@ -103,7 +104,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (an) {
       zeigeMehr(false);
       const l = lektion();
-      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', motorboot: !!boot().motor, geschafft: lektionenGeschafft(),
+      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', boot: boot(), geschafft: lektionenGeschafft(),
         aufgabe: w.modus === 'aufgabe' ? w.aufgabe : null, lektion: l?.id ?? null }, document.body.classList.contains('compact'));
       root.style.setProperty('--leiste', `${root.offsetHeight}px`);
     }
@@ -227,7 +228,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     antriebHin.textContent = w.windKn < 4 ? 'Zu wenig Wind zum Absegeln. Du startest unter Maschine.' : `Bei Wind aus ${compassName(w.windFromDeg)} kommst du unter Segeln nicht vom Kai weg. Du startest unter Maschine.`;
     antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : '';
     // Wind und Strom: in der Lektion fest
-    const lw = l?.setup.wind;
+    const lw = l && { ...l.setup.wind, kn: lektionsWind(l, b) };
     zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, cur: inLektion ? 0 : w.currentKn, to: w.currentToDeg }, inLektion);
     windCtl.hidden = inLektion;
     windFest.hidden = !inLektion;

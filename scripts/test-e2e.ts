@@ -924,7 +924,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(errors.length === 0, `Marstal mit Steinmolen: ${errors[0] ?? 'ohne Fehler'}`);
     await page.goto(`${base}hafenkino/?boot=vindo50ketch`, { waitUntil: 'networkidle0' });
     await page.evaluate(() => { document.querySelector<HTMLElement>('#startleiste .los')!.click(); });
-    for (const id of ['vindo50ketch', 'vindo50', 'folkeboot', 'contessa32', 'fellowship28', 'hr352', 'cruiser2005', 'cruiser2022', 'performance36', 'schoner', 'motorkreuzer34']) {
+    for (const id of ['vindo50ketch', 'vindo50', 'folkeboot', 'contessa32', 'fellowship28', 'hr352', 'so349', 'cruiser2005', 'cruiser2022', 'performance36', 'schoner', 'motorkreuzer34']) {
       errors.length = 0;
       await page.evaluate((b) => (window as any).__hafen.setBoat(b), id);
       // zwei Bilder abwarten: Erst dann sind Segel und Fender des neuen Boots gestellt
@@ -936,6 +936,14 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(z.boot === id && errors.length === 0, `${id}: ${errors[0] ?? 'gezeichnet ohne Fehler'}`);
       ok(z.fender === !z.segel && z.z < 0.0175, `${id}: Fender ${z.fender ? 'draußen' : 'an Deck'}, Segel ${z.segel ? 'oben' : 'geborgen'}, wiegt unter 1°`);
     }
+    // Doppelruder: Übungen, die den Schraubenstrahl auf dem Ruder brauchen, sind mit Begründung gesperrt
+    await page.goto(`${base}hafenkino/?boot=so349`, { waitUntil: 'networkidle0' });
+    const gesperrt = await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#startleiste [aria-haspopup]')?.click();
+      return [...document.querySelectorAll('#startleiste .ue')].filter((e) => e.textContent!.includes('Doppelruder')).length;
+    });
+    ok(gesperrt === 5, `Sun Odyssey 349: ${gesperrt} Übungen wegen Doppelruder gesperrt`);
+    await page.evaluate(() => { document.querySelector<HTMLElement>('#startleiste .los')!.click(); });
     const neigung: number[] = [];
     for (let i = 0; i < 8; i++) { neigung.push(await page.evaluate(() => (window as any).__hafen.nachbarNeigung)); await sleep(150); }
     ok(Math.max(...neigung) > 0.02 && Math.max(...neigung) < 1, `Nachbarboote wiegen sich unter 1° (${Math.max(...neigung).toFixed(2)}°)`);

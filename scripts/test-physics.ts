@@ -64,7 +64,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       [`Vollgas ${full.toFixed(1)} kn (4–${b.motor ? 10 : 8})`, full > 4 && full < (b.motor ? 10 : 8)],
       // Langkieler drehen bewusst weit (Ruder als Klappe am Kiel, Gierdämpfung): bis 2 LüA Radius
       [`Drehkreisradius ${radius.toFixed(1)} m (0,3–${b.hull.keel === 'langkiel' ? '2' : '1,5'} LüA)`, radius > 0.3 * b.hull.loa && radius < (b.hull.keel === 'langkiel' ? 2 : 1.5) * b.hull.loa],
-      [`Radeffekt achteraus ${(walk.psi * 180 / Math.PI).toFixed(0)}° (Bug nach Stb)`, walk.psi < -0.02],
+      [`Radeffekt achteraus ${(walk.psi * 180 / Math.PI).toFixed(0)}° (Bug nach Stb${b.hull.saildrive ? ', Saildrive: schwach' : ''})`, b.hull.saildrive ? walk.psi < -0.005 && walk.psi > -0.06 : walk.psi < -0.02],
       [`Wind quer: Bug fällt ab ${(wind.psi * 180 / Math.PI).toFixed(0)}°`, wind.psi > 0.05],
     ];
     // Bugstrahlruder (bei allen Booten zugeschaltet): dreht ohne Fahrt, mit Fahrt kaum noch
@@ -279,7 +279,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
         if (through < 0 && wrap(w.psi - windFrom) < -40 * D) through = t;
         step(p, w, { throttle: 0, rudder: through < 0 ? -RUDDER_MAX : hold(w, -55) }, env7, [], dt);
       }
-      const lim7 = b.hull.keel === 'langkiel' ? 25 : 15;
+      const lim7 = b.hull.keel === 'langkiel' ? 25 : b.hull.kielSehne ? 20 : 15; // lange Flosse (HR 352): dazwischen
       report(`Segeln ${b.name}: Wende bei 7 kn`, through >= 0 && through < lim7 && w.u > 0.5 * v0,
         through < 0 ? 'nicht durch den Wind' : `durch nach ${through.toFixed(0)} s (< ${lim7} s), 60 s später ${(w.u / KN).toFixed(1)} von ${(v0 / KN).toFixed(1)} kn`);
     }

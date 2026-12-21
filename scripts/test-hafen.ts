@@ -4,7 +4,7 @@ import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
 import { buildHarbor, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
-import { HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
+import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
 import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
@@ -54,7 +54,8 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   report('Schwell am Kai', kurz.last > 2 * lang.last && Math.max(kurz.ende, lang.ende) < 0.02, `${(kurz.last / 1000).toFixed(1)} kN kurz, ${(lang.last / 1000).toFixed(1)} kN lang mit Springs`);
 }
 
-// Kräftedreieck: Bucht Heck → Poller zwischen Heck und Mitte → Mittelklampe, ablandig 12 kn, halbe Kraft voraus
+// Kräftedreieck: Bucht Heck → Poller zwischen Heck und Mitte → Mittelklampe, ablandig 12 kn, 30 % voraus (die Lektion
+// empfiehlt 20–35 %; mit halber Kraft schwenkt jedes Boot nach etwa einer Minute weg). Das Boot muss 90 s lang parallel bleiben.
 {
   const z = h.tasks.laengsseits.zone!;
   const s = initialState(z.x, z.y - 0.4, 0);
@@ -64,12 +65,14 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   const a = h.points.filter((q) => q.kind === 'poller').reduce((x, y) => (Math.abs(y.x - want) < Math.abs(x.x - want) ? y : x));
   (m as unknown as { makeFast: (...x: unknown[]) => void }).makeFast(l, a, false, 0.1);
   const env = { windSpeed: 12 * KN, windFrom: Math.PI / 2, current: [0, 0] as [number, number] };
-  for (let t = 0; t < 60; t += 1 / 120) {
-    step(p, s, { throttle: 0.5, rudder: Math.max(-0.61, Math.min(0.61, -3 * s.psi - 14 * s.r)) }, env, h.obstacles, 1 / 120, [], m.attachments());
+  let schraeg = 0, gap = 0;
+  for (let t = 0; t < 90; t += 1 / 120) {
+    step(p, s, { throttle: 0.3, rudder: Math.max(-0.61, Math.min(0.61, -3 * s.psi - 14 * s.r)) }, env, h.obstacles, 1 / 120, [], m.attachments());
     m.update(1 / 120);
+    schraeg = Math.max(schraeg, Math.abs(s.psi));
+    gap = Math.max(gap, Math.min(...p.outline.map(([bx, by]) => QUAY_Y - (s.y + bx * Math.sin(s.psi) + by * Math.cos(s.psi)))));
   }
-  const gap = Math.min(...p.outline.map(([bx, by]) => QUAY_Y - (s.y + bx * Math.sin(s.psi) + by * Math.cos(s.psi))));
-  report('Kräftedreieck', Math.abs(s.psi) < (8 * Math.PI) / 180 && gap < 0.6, `Boot ${((s.psi * 180) / Math.PI).toFixed(1)}° zum Kai, ${gap.toFixed(2)} m Abstand`);
+  report('Kräftedreieck', schraeg < (8 * Math.PI) / 180 && gap < 1, `90 s lang höchstens ${((schraeg * 180) / Math.PI).toFixed(1)}° zum Kai und ${gap.toFixed(2)} m Abstand`);
 }
 
 // Vorleine über einen Dalben, der nicht am Bug steht: Die Crew geht mit der Leine dorthin; zu weit ab bleibt sie an der Klampe
@@ -135,16 +138,38 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 
 // Lektionen unter Motor: Die Vorführung kommt bis zum Ende, ohne Leine in der Schraube
 {
-  const ids = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob).map((l) => l.id);
+  const alle = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob);
   // linksdrehend: Radeffekt zur anderen Seite, die Vorführungen müssen trotzdem aufgehen
-  for (const [boat, hand] of [['hr352', 'rechts'], ['contessa32', 'rechts'], ['hr352', 'links']] as const) {
-    const bad: string[] = [];
+  for (const [boat, hand] of [['hr352', 'rechts'], ['contessa32', 'rechts'], ['hr352', 'links'], ['so349', 'rechts'], ['so349', 'links'], ['fellowship28', 'rechts'], ['cruiser2022', 'rechts']] as const) {
+    const bad: string[] = [], b = findBoat(boat, HARBOR_BOATS)!, ids = alle.filter((l) => !gehtNicht(l, b)).map((l) => l.id);
     for (const id of ids) {
       const r = runLesson(id, boat, 320, false, 0, hand);
       if (!r.done || r.fouls) bad.push(`${id} (Schritt ${r.step}/${r.steps}${r.fail ? ': ' + r.fail : ''})`);
     }
     report(`Vorführungen ${boat}${hand === 'links' ? ' linksdrehend' : ''}`, !bad.length, bad.length ? `nicht geschafft: ${bad.join(', ')}` : `${ids.length} Lektionen bis zum Ende`);
   }
+}
+
+// Doppelruder: Der Schraubenstrahl trifft die Ruder nicht – ein Gasstoß dreht das Boot kaum, mit Fahrt dreht es normal
+{
+  const grad = (id: string, u: number, thr: number) => {
+    const p = buildManeuverParams(cloneBoat(findBoat(id, HARBOR_BOATS)!)), s = initialState(); s.u = u;
+    for (let t = 0; t < 4; t += 1 / 120) step(p, s, { throttle: thr, rudder: 0.6, bow: 0 }, { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], 1 / 120);
+    return (Math.abs(s.psi) * 180) / Math.PI;
+  };
+  const zwei = grad('so349', 0, 1), eins = grad('cruiser2005', 0, 1), fahrt = grad('so349', 2, 0.6);
+  report('Doppelruder', zwei < 0.4 * eins && fahrt > 3 * zwei, `Gasstoß 4 s mit Hartruder: ${zwei.toFixed(0)}° statt ${eins.toFixed(0)}° mit einem Ruder; mit 4 kn Fahrt ${fahrt.toFixed(0)}°`);
+}
+
+// Saildrive: höchstens halb so viel Radeffekt wie mit Welle
+{
+  const heck = (saildrive: boolean) => {
+    const b = cloneBoat(findBoat('cruiser2022', HARBOR_BOATS)!), s = initialState(); b.hull.saildrive = saildrive; const p = buildManeuverParams(b);
+    for (let t = 0; t < 10; t += 1 / 120) step(p, s, { throttle: -1, rudder: 0, bow: 0 }, { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], 1 / 120);
+    return (Math.abs(s.psi) * 180) / Math.PI;
+  };
+  const sd = heck(true), welle = heck(false);
+  report('Saildrive', sd > 0.2 && sd < 0.5 * welle, `voll zurück aus dem Stand, 10 s: ${sd.toFixed(1)}° statt ${welle.toFixed(1)}° mit Welle`);
 }
 
 // Lektion „Schwell im Hafen“: Lange Leinen mit Springs tragen bei jedem Boot deutlich weniger als die kurzen

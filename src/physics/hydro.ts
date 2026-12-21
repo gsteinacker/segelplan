@@ -51,14 +51,16 @@ export function buildHydro(b: BoatPreset): HydroModel {
   const k = KEEL[h.keel];
   const tc = Math.min(h.draft * 0.6, (0.85 * vol) / (0.42 * h.lwl * h.bwl));
   const fin = Math.max(0.1, h.draft - tc);
-  const keelOnly = k.fin * h.lwl * fin;
+  const keelOnly = (h.kielSehne ?? k.fin * h.lwl) * fin;
   const keelArea = keelOnly + k.hull * h.lwl * tc;
   const span = h.draft;
   const ar = (2 * span * span) / Math.max(keelOnly, 0.5 * keelArea);
   const cm = 0.7;
   const swCanoe = (1.97 + 0.171 * (h.bwl / tc)) * Math.pow(0.65 / cm, 1 / 3) * Math.sqrt(vol * h.lwl);
-  const rudderArea = 0.045 * h.lwl * h.draft * (h.keel === 'langkiel' ? 0.8 : 1);
-  const rudderSpan = h.keel === 'langkiel' ? 0.8 * h.draft : 0.85 * h.draft;
+  // Doppelruder (Faustregel): zwei kürzere Blätter mit zusammen etwa 20 % mehr Fläche; rudderSpan ist die gleichwertige Spannweite eines
+  // einzelnen Blatts (√2 · Blattlänge), damit Streckung und induzierter Widerstand für beide zusammen stimmen
+  const rudderArea = 0.045 * h.lwl * h.draft * (h.keel === 'langkiel' ? 0.8 : h.doppelruder ? 1.2 : 1);
+  const rudderSpan = (h.keel === 'langkiel' ? 0.8 : h.doppelruder ? Math.SQRT2 * 0.65 : 0.85) * h.draft;
   const rudderAr = (2 * rudderSpan * rudderSpan) / rudderArea;
   const sw = swCanoe + 2.04 * keelOnly + 2.04 * rudderArea;
   const xClrGeom = h.loa / 2 - h.clrFromBow * h.loa;
@@ -78,7 +80,7 @@ export function buildHydro(b: BoatPreset): HydroModel {
     vol, tc, sw, swCanoe, keelArea, span, ar, clAlpha: clAlphaLowAR(ar), e: k.e,
     rudderArea, rudderClAlpha: clAlphaLowAR(rudderAr), rudderSpan, xClr, xClrGeom, xRudder, ballastY,
     kg, kb, bm, gm, slenderness: h.lwl / Math.cbrt(vol),
-    hullSpeed: 0.4 * Math.sqrt(G * h.lwl), keelLabel: k.label,
+    hullSpeed: 0.4 * Math.sqrt(G * h.lwl), keelLabel: h.kielSehne ? (h.keel === 'kurzkiel' ? 'Langer Flossenkiel mit Skeg' : 'Gemäßigter Langkiel, freies Ruder') : k.label,
   };
 }
 

@@ -82,6 +82,8 @@ export interface MobApi {
 export interface LessonZone { x: number; y: number; l: number; w: number; psi: number }
 
 export interface LessonSetup {
+  /** Windstärke (kn) mit Doppelruder, wenn sie von `wind` abweicht */
+  windDoppelruder?: number;
   task: TaskId;
   /** eigene Startlage statt der Aufgabe (sonst Start der Aufgabe) */
   start?: (h: Harbor, b: BoatPreset) => ManeuverState;
@@ -139,10 +141,22 @@ export interface HarborLesson {
   steps: LessonStep[];
   /** Abbruchbedingung: gibt den Grund zurück */
   fail?: (a: LessonApi) => string | null;
-  outro: string;
+  outro: string | ((a: LessonApi) => string);
+  /** lebt vom Schraubenstrahl auf dem Ruder: mit Doppelruder nicht zu schaffen */
+  strahl?: boolean;
   /** Messwerte für die Nachbesprechung */
   werte?: (a: LessonApi) => string;
 }
+
+/** Warum die Lektion mit diesem Boot nicht geht; null = sie geht */
+export function gehtNicht(l: HarborLesson, b: BoatPreset): string | null {
+  if (l.setup.sails && b.motor) return 'Nur mit einem Segelboot';
+  if (l.id === 'radeffekt' && b.hull.saildrive) return 'Nicht mit Saildrive: Der Radeffekt ist kaum zu spüren';
+  if (l.strahl && b.hull.doppelruder) return 'Nicht mit Doppelruder: Der Schraubenstrahl trifft die Ruder nicht';
+  return null;
+}
+/** Wind der Lektion (kn); mit Doppelruder und kleiner Maschine manchmal weniger */
+export const lektionsWind = (l: HarborLesson, b: BoatPreset) => (b.hull.doppelruder ? l.setup.windDoppelruder : undefined) ?? l.setup.wind.kn;
 
 // ── Hilfen ─────────────────────────────────────────────────────────────
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -281,6 +295,8 @@ function sailing(twa: number, kn: number, x = -60, y = SEA_Y) {
   };
 }
 const absTwa = (a: LessonApi) => Math.abs(a.twa);
+/** zwei Ruder neben dem Schraubenstrahl */
+const zweiRuder = (a: LessonApi) => !!a.boat.hull.doppelruder;
 const longKeel = (a: LessonApi) => a.boat.hull.keel === 'langkiel';
 const tackSide = (a: LessonApi) => (a.twa >= 0 ? 'Steuerbord' : 'Backbord');
 /** Ruder so, dass der Bug zum Wind (anluven) bzw. vom Wind weg (abfallen) geht */
@@ -416,22 +432,24 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     title: 'Wenden auf engem Raum',
     tag: 'Grundlagen',
     kurz: 'Mit Gasstößen fast auf der Stelle drehen',
-    intro: (a) => `In der Hafengasse ist kein Platz für einen Drehkreis. Mit Gasstößen voraus und zurück dreht das Boot fast auf der Stelle – am besten nach ${otherSide(a)}, denn dahin hilft der Radeffekt achteraus.`,
+    intro: (a) => `In der Hafengasse ist kein Platz für einen Drehkreis. Mit Gasstößen voraus und zurück dreht das Boot fast auf der Stelle – am besten nach ${otherSide(a)}, denn dahin hilft der Radeffekt achteraus.${zweiRuder(a) ? ' Mit Doppelruder dauert es länger: Der Schraubenstrahl läuft zwischen den Rudern durch, fast nur der Radeffekt dreht.' : a.boat.hull.saildrive ? ' Mit Saildrive ist der Radeffekt schwach: Hier dreht fast nur der Gasstoß voraus.' : ''}`,
     setup: {
       task: 'frei', wind: { kn: 0, fromDeg: 270, gust: 0 }, start: basin,
       zone: (_h, b) => ({ x: 0, y: -25, l: 2 * b.hull.loa, w: 2 * b.hull.loa, psi: 0 }),
     },
     steps: [
       {
-        text: (a) => `Dreh das Boot um 180°, ohne dass seine Mitte das Feld um mehr als eine halbe Bootslänge verlässt. ${rudderTo(a, otherSide(a) as 'Steuerbord' | 'Backbord')} lassen. Kurze, kräftige Stöße: voll voraus, bis das Boot knapp ½ kn macht (der Schraubenstrahl dreht das Heck), dann voll zurück, bis es steht (der Radeffekt dreht weiter) – und wieder von vorn.`,
+        text: (a) => `Dreh das Boot um 180°, ohne dass seine Mitte das Feld um mehr als eine halbe Bootslänge verlässt. ${rudderTo(a, otherSide(a) as 'Steuerbord' | 'Backbord')} lassen. Kurze, kräftige Stöße: voll voraus, bis das Boot knapp ½ kn macht (${zweiRuder(a) ? 'die Ruder wirken erst mit dieser Fahrt' : 'der Schraubenstrahl dreht das Heck'}), dann voll zurück, bis es steht (der Radeffekt dreht weiter) – und wieder von vorn.`,
         check: (a) => Math.abs(a.turned) > (170 * Math.PI) / 180,
       },
     ],
     fail: (a) => (Math.abs(a.sim.x) > a.p.loa / 2 || Math.abs(a.sim.y + 25) > a.p.loa / 2 ? 'Zu weit aus dem Feld gelaufen – kürzere Gasstöße.' : null),
-    outro: 'Der Trick: Voraus wirkt das Ruder sofort im Schraubenstrahl, achteraus der Radeffekt. Beide drehen in dieselbe Richtung, die Fahrt hebt sich auf.',
+    outro: (a) => (zweiRuder(a) ? 'Mit Doppelruder dreht vor allem der Radeffekt, der Gasstoß voraus fängt nur die Fahrt ab. Schneller geht es mit etwas Fahrt und Platz: Dann drehen zwei Ruder gut.'
+      : 'Der Trick: Voraus wirkt das Ruder sofort im Schraubenstrahl, achteraus der Radeffekt. Beide drehen in dieselbe Richtung, die Fahrt hebt sich auf.'),
   },
   {
     id: 'vorspring',
+    strahl: true,
     title: 'Eindampfen in die Vorspring',
     tag: 'Ablegen',
     kurz: 'Bei auflandigem Wind zuerst das Heck vom Kai drücken',
@@ -453,8 +471,9 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     title: 'Eindampfen in die Achterspring',
     tag: 'Ablegen',
     kurz: 'Zuerst den Bug vom Kai drücken, dann vorwärts raus',
-    intro: () => 'Wie vorher, aber diesmal soll der Bug abschwenken, damit du vorwärts aus der Lücke kommst.',
-    setup: { task: 'ablegen', wind: { kn: 10, fromDeg: 180, gust: 0.15 } },
+    intro: (a) => (zweiRuder(a) ? 'Auflandiger Wind, vorn und achtern liegen Nachbarn. Mit Doppelruder ist das der Weg vom Kai: Für die Vorspring fehlt der Schraubenstrahl auf dem Ruder, rückwärts in die Achterspring braucht das Boot kein Ruder.'
+      : 'Wie vorher, aber diesmal soll der Bug abschwenken, damit du vorwärts aus der Lücke kommst.'),
+    setup: { task: 'ablegen', wind: { kn: 10, fromDeg: 180, gust: 0.15 }, windDoppelruder: 7 },
     steps: [
       { text: () => 'Vorleine Stb und Achterleine Stb loswerfen.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
       { text: () => 'Vorspring los – nur die Achterspring bleibt.', check: (a) => !fast(a, 'vorspring') && fast(a, 'achterspring') },
@@ -468,6 +487,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
   },
   {
     id: 'eindampfen-fehler',
+    strahl: true,
     title: 'So nicht: Eindampfen mit falschem Ruder',
     tag: 'Ablegen',
     kurz: 'Was passiert, wenn das Ruder falsch herum liegt',
@@ -513,6 +533,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
   },
   {
     id: 'ablandig',
+    strahl: true,
     title: 'Längsseits bei ablandigem Wind',
     tag: 'Anlegen',
     kurz: 'Der Wind drückt dich weg: erst die Vorspring, dann eindampfen',
@@ -543,14 +564,14 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     title: 'Rückwärts in die Box',
     tag: 'Anlegen',
     kurz: 'Heck zum Steg, den Radeffekt einplanen',
-    intro: (a) => `Heck zum Steg: bequemer Ein- und Ausstieg, aber rückwärts steuert das Boot erst mit Fahrt. Der Radeffekt zieht das Heck nach ${walkSide(a)} – plane die Anfahrt so, dass er hilft.`,
+    intro: (a) => `Heck zum Steg: bequemer Ein- und Ausstieg, aber rückwärts steuert das Boot erst mit Fahrt. ${a.boat.hull.saildrive ? 'Mit Saildrive ist der Radeffekt kaum zu spüren: Fahr gerade vor der Box an.' : `Der Radeffekt zieht das Heck nach ${walkSide(a)} – plane die Anfahrt so, dass er hilft.`}`,
     setup: {
       task: 'box', wind: { kn: 6, fromDeg: 270, gust: 0.1 },
       // Boot liegt westlich der Dalben gestoppt, Heck zur Box, seitlich versetzt – auf der Seite,
       // von der der Radeffekt das Heck in die Box zieht (rechtsgängig: Heck nach Bb = Süden)
       start: (h, b) => {
         const z = h.tasks.box.zone!; const pileX = h.piles[0].x;
-        return initialState(pileX - b.hull.loa / 2 - 5, z.y + (b.hull.propHand === 'links' ? -2 : 2), Math.PI);
+        return initialState(pileX - b.hull.loa / 2 - 5, z.y + (b.hull.propHand === 'links' ? -1 : 1) * (b.hull.saildrive ? 0.3 : 2), Math.PI);
       },
     },
     steps: [
@@ -619,6 +640,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
   // ── Leinenarbeit ─────────────────────────────────────────────────────
   {
     id: 'mittelklampe',
+    strahl: true,
     title: 'Mittelleine zuerst',
     tag: 'Leinenarbeit',
     kurz: 'Eine kurze Leine hält das Boot sofort am Kai',
@@ -698,7 +720,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       { text: () => 'Eine Person an Land schicken (Anna oder Ben antippen, dann „an Land“).', check: (a) => a.mooring.crew.some((c) => !c.aboard) },
       {
         text: () => `Vorleine umlegen: Vorleine wählen, dann im Bild den blauen Ring an einem Poller etwa ${VERHOL} m weiter vorn antippen. Die Person an Land trägt sie hin.`,
-        check: (a) => { const l = a.mooring.lines['vor-bb']; return !!l.att && !l.busy && l.att.ax > a.sim.x + a.p.loa / 2 + VERHOL - 2; },
+        check: (a) => { const l = a.mooring.lines['vor-bb']; return !!l.att && !l.busy && l.att.ax > verholX(a.boat) + a.p.loa / 2 + VERHOL - 1; /* der Poller vom Anfang zählt nicht, auch nicht bei kurzen Booten */ },
       },
       {
         text: () => `Achterleine fieren und Vorleine dichtholen (gedrückt halten), bis das Boot ${VERHOL} m weiter vorn liegt.`,
@@ -790,6 +812,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
   },
   {
     id: 'manoeverplan',
+    strahl: true,
     title: 'Manöverplan vor dem Anlegen',
     tag: 'Planen',
     kurz: 'Mit der Crew absprechen, was zuerst kommt',

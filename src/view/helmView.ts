@@ -35,7 +35,7 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     // Ruderlage positiv = Bug nach Backbord: Blatt nach Bb, Pinne nach Stb (+Z in Three)
     return { group, update: (r) => { pivot.rotation.y = -r; } };
   }
-  let x = -L / 2 + Math.min(2.2, 0.2 * L);
+  let x = b.hull.optik?.mittelcockpit ? -0.265 * L : -L / 2 + Math.min(2.2, 0.2 * L);
   let y = deckHeight(b, L / 2 - x) - 0.2;
   const mo = b.motor;
   if (mo) {
@@ -45,37 +45,46 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     if (mo.flybridge) { x = xMid - 0.1 * mo.cabinLength + 0.225 * mo.cabinLength - 0.35; y = deck + mo.cabinHeight - 0.15; }
     else { x = xMid + 0.3 * mo.cabinLength; y = deck - 0.2; }
   }
-  const R = Math.min(0.5, 0.045 * L);
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steel);
-  pedestal.position.set(x, y + 0.37, 0);
-  group.add(pedestal);
-  if (!mo) { // Sockel bis auf den Plichtboden (schoenesBoot.ts: 46 cm unter Deck)
-    const sockel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.28, 14), steel);
-    sockel.position.set(x, y - 0.13, 0);
-    group.add(sockel);
+  const klassisch = !!b.hull.optik?.klassisch; // hölzernes Speichenrad mit Griffen, Holzkasten statt Säule
+  const R = klassisch ? 0.36 : Math.min(0.5, 0.045 * L);
+  // Doppelruder: zwei Räder nebeneinander, dazwischen der Weg zum Heck
+  const raeder: THREE.Group[] = [];
+  for (const z of b.hull.doppelruder ? [-0.27 * b.hull.beam, 0.27 * b.hull.beam] : [0]) {
+    const halb = new THREE.Group();
+    halb.position.z = z;
+    group.add(halb);
+    const pedestal = klassisch ? new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.75, 0.42), wood) : new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steel);
+    pedestal.position.set(x, y + 0.37, 0);
+    halb.add(pedestal);
+    if (!mo) { // Sockel bis auf den Plichtboden (schoenesBoot.ts: 46 cm unter Deck)
+      const sockel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.28, 14), steel);
+      sockel.position.set(x, y - 0.13, 0);
+      halb.add(sockel);
+    }
+    const wheel = new THREE.Group();
+    wheel.position.set(x + 0.05, y + 0.6 + R * 0.6, 0);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, klassisch ? 0.035 : 0.022, 8, 40), klassisch ? wood : steel);
+    wheel.add(rim);
+    for (let i = 0; i < 6; i++) {
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(klassisch ? 0.016 : 0.01, klassisch ? 0.016 : 0.01, klassisch ? R * 2 + 0.26 : R * 2, 6), klassisch ? wood : steel);
+      spoke.rotation.z = (i * Math.PI) / 6;
+      wheel.add(spoke);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), steel);
+    hub.rotation.x = Math.PI / 2;
+    wheel.add(hub);
+    // Rad steht quer zur Bootsachse, der Rudergänger steht dahinter (achtern)
+    const mount = new THREE.Group();
+    mount.add(wheel);
+    mount.rotation.y = Math.PI / 2;
+    wheel.position.set(0, wheel.position.y, 0);
+    mount.position.set(x + (klassisch ? -0.22 : 0.05), 0, 0);
+    halb.add(mount);
+    raeder.push(wheel);
   }
-  const wheel = new THREE.Group();
-  wheel.position.set(x + 0.05, y + 0.6 + R * 0.6, 0);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 8, 40), steel);
-  wheel.add(rim);
-  for (let i = 0; i < 6; i++) {
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, R * 2, 6), steel);
-    spoke.rotation.z = (i * Math.PI) / 6;
-    wheel.add(spoke);
-  }
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), steel);
-  hub.rotation.x = Math.PI / 2;
-  wheel.add(hub);
-  // Rad steht quer zur Bootsachse, der Rudergänger steht dahinter (achtern)
-  const mount = new THREE.Group();
-  mount.add(wheel);
-  mount.rotation.y = Math.PI / 2;
-  wheel.position.set(0, wheel.position.y, 0);
-  mount.position.set(x + 0.05, 0, 0);
-  group.add(mount);
   group.traverse((o) => { (o as THREE.Mesh).castShadow = true; });
   // Rad nach Stb (vom Rudergänger achtern aus im Uhrzeigersinn) = Bug nach Stb = Ruderlage negativ.
   // Nach der Drehung des Halters um +90° blickt der Rudergänger entlang −z des Rads: Uhrzeigersinn
   // für ihn ist eine positive Drehung um z – also Vorzeichen umkehren.
-  return { group, update: (r) => { wheel.rotation.z = -r * WHEEL_RATIO; } };
+  return { group, update: (r) => { for (const w of raeder) w.rotation.z = -r * WHEEL_RATIO; } };
 }

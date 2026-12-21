@@ -5,7 +5,7 @@ import { buildManeuverParams, initialState, KN, step, type Contact, type Environ
 import { shelterFactor } from '../src/physics/shelter';
 import { buildHarbor, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
-import { HARBOR_LESSONS, merkeLauf, type Laufwerte, type LessonApi } from '../src/hafen/lessons';
+import { HARBOR_LESSONS, lektionsWind, merkeLauf, type Laufwerte, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
 import { schiffsWellen, seegang, ueberlagert, type Seegang, type WellenAn } from '../src/physics/seegang';
 import { Traffic, type TrafficSetup } from '../src/hafen/traffic';
@@ -43,7 +43,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   const windFrom = (Math.PI / 180) * (90 - l.setup.wind.fromDeg);
   const cur = l.setup.current, cTo = cur ? (Math.PI / 180) * (90 - cur.toDeg) : 0;
   const env = (): Environment => ({
-    windSpeed: l.setup.wind.kn * KN * shelterFactor(h.shelters, sim.x, sim.y, windFrom, p.windH), windFrom,
+    windSpeed: lektionsWind(l, b) * KN * shelterFactor(h.shelters, sim.x, sim.y, windFrom, p.windH), windFrom,
     current: cur ? [cur.kn * KN * Math.cos(cTo), cur.kn * KN * Math.sin(cTo)] : [0, 0],
     wellen: wellen(),
   });

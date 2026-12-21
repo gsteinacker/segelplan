@@ -149,7 +149,7 @@ export function buildHull(boat: BoatPreset, hm: HydroModel): THREE.Group {
     const cabinLen = h.loa * 0.32;
     const cabinA = h.loa * 0.3;
     const cabinW = h.beam * 0.58;
-    const cabinH = 0.42 + h.loa * 0.012;
+    const cabinH = (0.42 + h.loa * 0.012) * (h.optik?.kajuete?.hoehe ?? 1);
     const cab = new THREE.Mesh(
       roundedBox(cabinLen, cabinH, cabinW, 0.12),
       new THREE.MeshPhysicalMaterial({ color: classic ? '#8a5530' : '#f2f2ee', roughness: 0.4, clearcoat: 0.6 }),
@@ -163,9 +163,17 @@ export function buildHull(boat: BoatPreset, hm: HydroModel): THREE.Group {
       win.position.set(cab.position.x, cab.position.y + 0.04, s * (cabinW / 2 + 0.005));
       group.add(win);
     }
+    // zweite Stufe im Dach bzw. Achterkajüte
+    const klotz = (a0: number, a1: number, hoch: number, breit: number) => {
+      const a = ((a0 + a1) / 2) * h.loa, m = new THREE.Mesh(roundedBox((a1 - a0) * h.loa, hoch, breit, 0.12), cab.material);
+      m.position.set(xFromBow(h.loa, a), deckHeight(boat, a) + hoch / 2, 0); m.castShadow = true; group.add(m);
+    };
+    const stufe = h.optik?.kajuete?.stufe, mitte = !!h.optik?.mittelcockpit;
+    if (stufe) klotz(stufe, 0.62, cabinH + 0.2, cabinW * 0.96);
+    if (mitte) klotz(0.81, 0.94, 0.27, h.beam * 0.5);
     // Cockpit-Süll
-    const cockA = h.loa * 0.68;
-    const cockL = h.loa * 0.2;
+    const cockL = h.loa * (mitte ? 0.17 : 0.2);
+    const cockA = h.loa * (mitte ? 0.715 : 0.68);
     const coam = new THREE.Mesh(new THREE.BoxGeometry(cockL, 0.25, h.beam * 0.62), new THREE.MeshStandardMaterial({ color: classic ? '#6b4426' : '#cfcac0', roughness: 0.6 }));
     coam.position.set(xFromBow(h.loa, cockA), deckHeight(boat, cockA) + 0.1, 0);
     group.add(coam);
@@ -295,7 +303,7 @@ export function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
       break;
     }
     case 'kurzkiel': {
-      const c = 0.3 * h.lwl;
+      const c = h.kielSehne ?? 0.3 * h.lwl;
       g.add(foil({ xle: xc + c * 0.6, xte: xc - c * 0.4, y: rootY }, { xle: xc + c * 0.15, xte: xc - c * 0.45, y: -T }, 0.13, anti));
       // Skeg + Ruder
       const xr = hm.xRudder;
@@ -305,7 +313,7 @@ export function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
     }
     case 'flossenkiel':
     case 'bulbkiel': {
-      const c = (h.keel === 'bulbkiel' ? 0.15 : 0.2) * h.lwl;
+      const c = h.kielSehne ?? (h.keel === 'bulbkiel' ? 0.15 : 0.2) * h.lwl;
       const tipC = c * (h.keel === 'bulbkiel' ? 0.7 : 0.6);
       g.add(foil({ xle: xc + c * 0.5, xte: xc - c * 0.5, y: rootY }, { xle: xc + tipC * 0.2, xte: xc - tipC * 0.8, y: -T * (h.keel === 'bulbkiel' ? 0.9 : 1) }, 0.12, anti));
       if (h.keel === 'bulbkiel') {
@@ -317,6 +325,16 @@ export function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
         g.add(bulb);
       }
       const xr = hm.xRudder;
+      if (h.doppelruder) {
+        // zwei kürzere Blätter seitlich, leicht nach außen geneigt
+        for (const s of [1, -1]) {
+          const blatt = foil({ xle: xr + 0.2, xte: xr - 0.26, y: 0.02 }, { xle: xr + 0.1, xte: xr - 0.18, y: -T * 0.65 }, 0.11, '#5b6b7a');
+          blatt.position.z = s * 0.3 * h.beam;
+          blatt.rotation.x = -s * 0.2;
+          g.add(blatt);
+        }
+        break;
+      }
       g.add(foil({ xle: xr + 0.22, xte: xr - 0.32, y: -0.1 }, { xle: xr + 0.1, xte: xr - 0.24, y: -T * 0.82 }, 0.11, '#5b6b7a'));
       break;
     }

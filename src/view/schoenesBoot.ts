@@ -62,6 +62,7 @@ const M = {
   hell: () => stoff('hell', () => new THREE.MeshStandardMaterial({ color: '#d6d2c6', roughness: 0.92 })),
   glas: () => stoff('glas', () => new THREE.MeshPhysicalMaterial({ color: '#0c1822', roughness: 0.06, metalness: 0.2, clearcoat: 1 })),
   chrom: () => stoff('chrom', () => new THREE.MeshStandardMaterial({ color: '#d7dce0', metalness: 0.92, roughness: 0.2 })),
+  messing: () => stoff('messing', () => new THREE.MeshStandardMaterial({ color: '#c79a45', metalness: 0.9, roughness: 0.28 })),
   alu: () => stoff('alu', () => new THREE.MeshStandardMaterial({ color: '#b9bfc5', metalness: 0.75, roughness: 0.38 })),
   fender: () => stoff('fender', () => new THREE.MeshStandardMaterial({ color: '#eef0ef', roughness: 0.5 })),
   dunkel: () => stoff('dunkel', () => new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.9 })),
@@ -236,7 +237,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
 
   // ── Plicht und Deck ──
   const motor = !!boat.motor;
-  const pa0 = 0.625 * L, pa1 = (h.stern === 'spitzgatt' ? 0.86 : 0.88) * L;
+  const pa0 = 0.625 * L, pa1 = (o.mittelcockpit ? 0.81 : h.stern === 'spitzgatt' ? 0.86 : 0.88) * L;
   let pw = 0.29 * h.beam;
   for (let a = pa0; a <= pa1; a += 0.2) pw = Math.min(pw, an(a).b - 0.38);
   const as = [...st.map((s) => s.a), ...(motor ? [] : [pa0, pa1])].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-4);
@@ -295,6 +296,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     group.add(g);
   } else {
     plicht(); kajuete(); decksbeschlaege();
+    if (o.mittelcockpit) { achterkajuete(); windschutzscheibe(); }
   }
 
   function plicht() {
@@ -330,11 +332,11 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   }
 
   function kajuete() {
-    const a0 = 0.29 * L, a1 = pa0, H = 0.3 + 0.02 * L, N = 28, modern = h.stern === 'modern';
-    const schraege = modern ? 1.5 : 0.55;
+    const kj = o.kajuete ?? {}, a0 = (kj.von ?? 0.29) * L, a1 = pa0, H = (0.3 + 0.02 * L) * (kj.hoehe ?? 1), N = 28, modern = h.stern === 'modern';
+    const schraege = kj.schraege ?? (modern ? 1.5 : 0.55), as = kj.stufe ? kj.stufe * L : Infinity;
     /** Hülle: s = Seite, w = 0 unten … 1 oben */
     const p = (a: number, s: number, w: number, vor = 0) => {
-      const q = weich((a - a0) / schraege), hoch = H * (0.22 + 0.78 * q);
+      const q = weich((a - a0) / schraege), hoch = H * (0.22 + 0.78 * q) + 0.2 * weich((a - as) / 0.3); // Stufe: 20 cm höher
       const breit = Math.min(0.29 * h.beam, an(a).b - 0.36) * (0.72 + 0.28 * Math.sqrt(grenze((a - a0) / 0.8, 0, 1)));
       return v(X(a), an(a).f - 0.01 + hoch * w, s * (breit - 0.09 * w + vor));
     };
@@ -382,7 +384,24 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     };
     const fa = a0 + (modern ? 0.9 : 0.75), fl = a1 - 0.3 - fa;
     for (const s of [-1, 1]) {
-      if (o.fenster === 'band') feld(M.glas(), s, fa, a1 - 0.25, 0.36, 0.76, 0.016);
+      if (o.fenster === 'bullaugen') {
+        // runde Fenster mit Messingring, flach auf der leicht geneigten Wand
+        const anzahl = Math.max(3, Math.round(fl / 0.75));
+        for (let i = 0; i < anzahl; i++) {
+          const a = fa + (fl * (i + 0.5)) / anzahl, m = p(a, s, 0.55, 0.006), e = 0.09 / H, r = Math.min(0.105, 0.3 * H);
+          const lage = (g: THREE.BufferGeometry) => { g.rotateX(-s * Math.atan(e)); g.translate(m.x, m.y, m.z); return g; };
+          t.add(M.messing(), lage(new THREE.TorusGeometry(r, 0.018, 8, 24)));
+          const g = new THREE.CylinderGeometry(r, r, 0.012, 24); g.rotateX(Math.PI / 2); t.add(M.glas(), lage(g));
+        }
+      } else if (o.fenster === 'rumpf') { /* sitzen in der Bordwand, siehe rumpffenster */ }
+      else if (kj.stufe) {
+        // vorn kleine Fenster, hinter der Stufe zwei große
+        for (const [von, bis, w0, w1] of [[fa, as - 0.1, 0.36, 0.72], [as + 0.32, a1 - 0.12, 0.36, 0.8]]) for (let i = 0; i < 2; i++) {
+          const l = (bis - von) / 2, m = von + l * (i + 0.5), breit = l * 0.74;
+          feld(M.chrom(), s, m - breit / 2 - 0.025, m + breit / 2 + 0.025, w0 - 0.05, w1 + 0.05, 0.007);
+          feld(M.glas(), s, m - breit / 2, m + breit / 2, w0, w1, 0.013);
+        }
+      } else if (o.fenster === 'band') feld(M.glas(), s, fa, a1 - 0.25, 0.36, 0.76, 0.016);
       else {
         const anzahl = L < 8 ? 2 : 3, breit = (fl / anzahl) * 0.72;
         for (let i = 0; i < anzahl; i++) {
@@ -396,11 +415,64 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (let i = 0; i <= 6; i++) { const a = ha + ((hb - ha) * i) / 6; pts.push(v(X(a), obenY(a, hz(a)) + 0.07, hz(a))); if (i % 2 === 0) t.rohr(o.leisten === 'alu' ? M.chrom() : M.teak(), [v(X(a), obenY(a, hz(a)) - 0.01, hz(a)), v(X(a), obenY(a, hz(a)) + 0.07, hz(a))], 0.014); }
       t.rohr(o.leisten === 'alu' ? M.chrom() : M.teak(), pts, 0.017);
     }
+    if (o.klassisch) {
+      // Oberlicht: satteldachförmig aus Mahagoni, Glas mit Messingstäben; daneben zwei Lüfter
+      const am = a0 + 0.36 * (a1 - a0), l = 0.95, w = 0.36, y = obenY(am, 0) + 0.02, xm = X(am);
+      t.kasten(M.mahagoni(), l, 0.12, 2 * w, xm, y + 0.03, 0);
+      for (const s of [-1, 1]) {
+        const neig = 0.45, tief = w / Math.cos(neig), platte = (m: THREE.Material, dx: number, lx: number, wz: number, dick: number, hoch: number) => {
+          const g = new THREE.BoxGeometry(lx, dick, wz); g.rotateX(s * neig); g.translate(xm + dx, y + 0.09 + (w / 2) * Math.tan(neig) + hoch, (s * w) / 2); t.add(m, g);
+        };
+        platte(M.mahagoni(), 0, l, tief, 0.03, 0);
+        for (const d of [-0.23, 0.23]) platte(M.glas(), d, 0.36, tief * 0.68, 0.012, 0.018);
+        for (let i = 0; i < 7; i++) platte(M.messing(), -0.39 + 0.13 * i, 0.012, tief * 0.78, 0.012, 0.034);
+      }
+      const al = a0 + 0.45;
+      for (const s of [-1, 1]) {
+        const z = s * 0.45, yl = obenY(al, z);
+        t.rohr(M.messing(), [v(X(al), yl - 0.02, z), v(X(al), yl + 0.16, z), v(X(al) + 0.05, yl + 0.25, z), v(X(al) + 0.15, yl + 0.28, z)], 0.045, 10);
+        const g = new THREE.CylinderGeometry(0.09, 0.05, 0.08, 16); g.rotateZ(-Math.PI / 2); g.translate(X(al) + 0.18, yl + 0.28, z); t.add(M.messing(), g);
+      }
+    }
     // Schiebeluk, Steckschott
     const luk = o.aufbau === 'mahagoni' ? M.mahagoni() : o.leisten === 'alu' ? M.glas() : M.teak(), ly = obenY(a1 - 0.4, 0);
     t.kasten(luk, 0.8, 0.06, 0.64, X(a1 - 0.38), ly + 0.035, 0);
     for (const s of [-1, 1]) t.kasten(o.leisten === 'alu' ? M.alu() : M.teak(), 1.35, 0.045, 0.04, X(a1 - 0.68), ly + 0.02, s * 0.35);
     t.kasten(o.leisten === 'alu' ? M.glas() : M.mahagoni(), 0.03, H * 0.92, 0.56, X(a1) - 0.02, an(a1).f + H * 0.5, 0);
+  }
+
+  /** niedriger Aufbau hinter der Plicht (Mittelcockpit), mit Luk */
+  function achterkajuete() {
+    const a0 = pa1 + 0.02, a1 = 0.945 * L, H = 0.27, N = 10, n = new Netz(), d = new Netz();
+    const p = (a: number, s: number, w: number) => v(X(a), an(a).f - 0.01 + H * w * (1 - 0.35 * weich((a - a1 + 0.5) / 0.5)), s * (Math.min(0.31 * h.beam, an(a).b - 0.36) - 0.06 * w));
+    const oben = (a: number, k: number) => { const r = p(a, 1, 1), q = k / 3 - 1; return v(r.x, r.y + 0.05 * (1 - q * q), r.z * q); };
+    for (let i = 0; i < N; i++) {
+      const a = a0 + ((a1 - a0) * i) / N, b = a0 + ((a1 - a0) * (i + 1)) / N, innen = v(X((a + b) / 2), an(a).f - 0.2, 0);
+      for (const s of [-1, 1]) n.quad(p(a, s, 0), p(b, s, 0), p(b, s, 1), p(a, s, 1), innen);
+      for (let k = 0; k < 6; k++) d.quad(oben(a, k), oben(b, k), oben(b, k + 1), oben(a, k + 1), innen);
+    }
+    const m = v(X((a0 + a1) / 2), an(a1).f + 0.1, 0);
+    for (const a of [a0, a1]) { n.quad(p(a, -1, 0), p(a, 1, 0), p(a, 1, 1), p(a, -1, 1), m); for (let k = 0; k < 6; k++) { const q = oben(a, k), r = oben(a, k + 1), y = p(a, 1, 1).y; n.quad(q, r, v(r.x, y, r.z), v(q.x, y, q.z), m); } }
+    t.add(aufbau, n.geo()); t.add(M.weiss(), d.geo());
+    const al = (a0 + a1) / 2, yl = oben(al, 3).y;
+    t.kasten(M.weiss(), 0.52, 0.07, 0.52, X(al), yl + 0.03, 0); t.kasten(M.glas(), 0.42, 0.012, 0.42, X(al), yl + 0.07, 0);
+  }
+
+  /** feste Scheibe vor der Plicht: drei Felder vorn, je eins an der Seite, das zum Süll ausläuft */
+  function windschutzscheibe() {
+    const H = (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1), bu = Math.min(0.29 * h.beam, an(pa0).b - 0.36), fu = an(pa0).f + H, au = pa0 - 0.6, ao = pa0 - 0.2, ho = 0.46;
+    const u = (q: number) => v(X(au + 0.12 * q * q), fu + 0.05 * (1 - q * q), q * (bu - 0.06)), ob = (q: number) => v(X(ao + 0.1 * q * q), fu + ho + 0.03 * (1 - q * q), q * (bu - 0.2));
+    const n = new Netz(), scheibe = (a: V, b: V, c: V, d: V) => { const m = a.clone().add(c).multiplyScalar(0.5); for (const y of [-3, 3]) for (const x of [-3]) n.quad(a, b, c, d, v(m.x + x * Math.sign(y), m.y - y, 0)); };
+    const Q = [-1, -0.36, 0.36, 1];
+    for (let i = 0; i < 3; i++) scheibe(u(Q[i]), u(Q[i + 1]), ob(Q[i + 1]), ob(Q[i]));
+    for (const q of Q) t.rohr(M.alu(), [u(q), ob(q)], 0.018);
+    t.rohr(M.alu(), Q.map(u), 0.02); t.rohr(M.alu(), Q.map(ob), 0.02);
+    for (const s of [-1, 1]) {
+      const e = v(X(pa0 + 0.95), an(pa0 + 0.95).f + 0.26, s * (pw + 0.05)), k = v(X(pa0), fu, s * (bu - 0.07));
+      scheibe(u(s), k, e, ob(s));
+      t.rohr(M.alu(), [ob(s), e], 0.018); t.rohr(M.alu(), [u(s), k, e], 0.018);
+    }
+    t.add(M.glas(), n.geo());
   }
 
   function decksbeschlaege() {
@@ -411,8 +483,22 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     t.kasten(M.chrom(), 0.34, 0.03, 0.09, X(0.1), an(0.1).f + 0.075, 0);
   }
 
+  if (o.fenster === 'rumpf') {
+    // vier Fenster in der Bordwand (Lage nach dem Segelriss der HR 352), auf die Rumpfhaut gesetzt
+    const ray = new THREE.Raycaster(); rumpf.updateMatrixWorld(true);
+    for (const q of [0.335, 0.475, 0.62, 0.825]) for (const s of [-1, 1]) {
+      const a = q * L; ray.set(v(X(a), an(a).f - 0.3, s * h.beam), v(0, 0, -s));
+      const r = ray.intersectObject(rumpf, false)[0]; if (!r?.face) continue;
+      const n = r.face.normal.clone(); if (n.z * s < 0) n.negate();
+      for (const [m, l, hoch, vor] of [[M.chrom(), 0.4, 0.17, 0.004], [M.glas(), 0.34, 0.11, 0.009]] as const) {
+        const g = new THREE.BoxGeometry(l, hoch, 0.012); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 0, s), n)); g.translate(r.point.x + n.x * vor, r.point.y + n.y * vor, r.point.z + n.z * vor);
+        t.add(m, g);
+      }
+    }
+  }
+
   if (o.reling) {
-    const rz = (a: number) => an(a).b - 0.06, hoch = 0.6, av = 1.1, ah = L - 0.9, m = M.chrom();
+    const rz = (a: number) => an(a).b - 0.06, hoch = 0.6, av = 1.1, ah = L - 0.9, m = o.klassisch ? M.messing() : M.chrom();
     for (const s of [-1, 1]) {
       const p = (a: number, y: number) => v(X(a), an(a).f + y, s * rz(a));
       const n = Math.max(3, Math.round((ah - av) / 1.9)), stuetzen: number[] = [];

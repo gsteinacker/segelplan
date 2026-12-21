@@ -24,7 +24,7 @@ import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { PLANS } from './plans';
 import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
-import { HARBOR_LESSONS, merkeLauf, SCHWELL_PENDEL, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
+import { gehtNicht, HARBOR_LESSONS, lektionsWind, merkeLauf, SCHWELL_PENDEL, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
 import { feedbackKnopf } from '../ui/feedback';
 import { siteNav } from '../ui/siteNav';
@@ -388,7 +388,8 @@ const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', bo
 
 /** vorschau: nur Boot, Hafen und Wind der Lektion zeigen (Startleiste), noch nicht zählen */
 function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = false) {
-  if (l.setup.sails && st.boat.motor) { showToast('Segel-Lektionen gehen nur mit einem Segelboot – wähle über „↺ Neu“ ein anderes Boot.', 'warn'); return; }
+  const nein = gehtNicht(l, st.boat);
+  if (nein) { showToast(`${nein}. Wähle über „↺ Neu“ ein anderes Boot.`, 'warn'); return; }
   // Segel nach Lektion: gesetzt (Schoten bei der Crew) oder geborgen
   // Lektionen spielen im Übungshafen
   if (st.harbor !== 'uebung') setHarbor('uebung');
@@ -401,8 +402,8 @@ function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = f
   mode = 'lektion';
   st.task = l.setup.task;
   // Prüfung: Wind etwas anders als in der Übung (± 20°, ± 25 %), damit man nicht nur auswendig fährt
-  const jitter = ls.exam && l.setup.wind.kn > 0;
-  st.windKn = Math.round(l.setup.wind.kn * (jitter ? 0.75 + 0.5 * Math.random() : 1));
+  const jitter = ls.exam && l.setup.wind.kn > 0, kn = lektionsWind(l, st.boat);
+  st.windKn = Math.round(kn * (jitter ? 0.75 + 0.5 * Math.random() : 1));
   st.windFromDeg = (l.setup.wind.fromDeg + (jitter ? Math.round((Math.random() * 40 - 20) / 5) * 5 : 0) + 360) % 360;
   st.gust = l.setup.wind.gust ?? st.gust;
   st.currentKn = l.setup.current?.kn ?? 0;
@@ -979,7 +980,7 @@ function renderAufgabe() {
   if (aufgabeCard.hidden) return;
   const frei = mode === 'frei';
   const knopf = (text: string, tu: () => void, cls = 'ghost', title = '') => { const b = el('button', { type: 'button', class: cls, title }, text); b.addEventListener('click', tu); return b; };
-  const vor = HARBOR_LESSONS.find((l) => l.id === TASK_DEMO[st.task]);
+  const vor = HARBOR_LESSONS.find((l) => l.id === (st.task === 'ablegen' && st.boat.hull.doppelruder ? 'achterspring' : TASK_DEMO[st.task]) && !gehtNicht(l, st.boat));
   aufgabeCard.classList.toggle('mini', aufgabeMini);
   aufgabeCard.replaceChildren(
     el('div', { class: 'lesson-head' }, ...(frei ? [] : [el('span', { class: 'tag' }, 'Aufgabe')]), el('b', {}, frei ? 'Frei fahren' : harbor.tasks[st.task].title),
@@ -1157,7 +1158,7 @@ function renderLesson() {
   }
   if (ls.fail) parts.push(el('p', { class: 'fail' }, ls.fail));
   if (ls.done) {
-    parts.push(el('p', { class: 'outro' }, '✓ ', lesson.outro));
+    parts.push(el('p', { class: 'outro' }, '✓ ', typeof lesson.outro === 'string' ? lesson.outro : lesson.outro(lessonApi())));
     if (!demo.on) {
       const g = grade();
       parts.push(el('div', { class: 'debrief' }, el('b', {}, `Nachbesprechung ${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}`), el('ul', {}, ...g.notes.map((n) => el('li', {}, n)))));
@@ -1278,7 +1279,7 @@ const crewHelp = el('details', { class: 'crew-help' }, el('summary', {}, 'So arb
 const infoZu = el('button', { type: 'button', class: 'ghost info-zu', title: 'schließen', 'aria-label': 'Info schließen' }, '×');
 infoZu.addEventListener('click', () => setInfo(false));
 right.append(infoZu, section('Leinen und Crew', crewHelp), section('Antrieb', boatInfo), section('Kräfte jetzt', toggle('Kraftpfeile im Bild', st.showForces, (v) => { st.showForces = v; }).root, forceBox), section('Gut zu wissen', el('p', { class: 'hint' },
-  'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
+  'Der Radeffekt ist achteraus am stärksten und verschwindet mit zunehmender Fahrt. Mit Saildrive ist er nur etwa halb so stark wie mit Welle (Modell). Ruder wirkt ohne Fahrt durchs Wasser nur im Schraubenstrahl, also nur bei eingekuppeltem Gang voraus. Bei Doppelrudern läuft der Strahl zwischen den Blättern durch: Sie wirken erst mit Fahrt. Bei wenig Fahrt treibt der Bug zuerst ab: Der Windangriffspunkt liegt vor dem Lateraldruckpunkt. ',
   el('br'), el('br'),
   'Eindampfen in die Vorspring: Spring belegt, langsam voraus, Ruder zum Kai – das Heck schwenkt ab. In die Achterspring: langsam zurück, der Bug schwenkt ab. Leinen auf Slip (↺) lassen sich von Bord loswerfen.',
 )));
@@ -1602,9 +1603,11 @@ function renderBoatInfo() {
     kv('Motor', `${fmt(mp.enginePower / 1000, 0)} kW${est ? ' (geschätzt)' : ''}`, est ? 'Keine Angabe in den Bootsdaten: Faustregel nach Verdrängung' : ''),
     kv('Propeller', `${PROP_NAME[mp.propType]}, ${Math.round(propDiameter(h) / 0.0254)}″`),
     kv('Drehsinn', `${hand}${vorbild === h.propHand ? '' : h.propHand === 'links' ? ' (gewählt)' : ' (angenommen)'}`),
+    ...(h.doppelruder ? [kv('Ruder', 'zwei, neben dem Schraubenstrahl', 'Ein Gasstoß dreht das Boot kaum, es braucht erst Fahrt')] : []),
     kv('Pfahlzug voraus', `${fmt(mp.bollard / 1000, 2)} kN`),
     kv('Schub achteraus', `${Math.round(mp.asternEff * 100)} %`),
-    kv('Radeffekt achteraus', `Heck nach ${(mp.hand > 0) ? 'Backbord' : 'Steuerbord'}`),
+    kv('Antrieb', h.saildrive ? 'Saildrive' : 'Welle'),
+    kv('Radeffekt achteraus', `Heck nach ${(mp.hand > 0) ? 'Backbord' : 'Steuerbord'}${h.saildrive ? ', schwach' : ''}`),
     kv('Verdrängung', `${fmt(h.displacement / 1000, 1)} t`),
     kv('Bugstrahlruder', mp.bowThrust > 0 ? `${Math.round(mp.bowThrust / 9.81)} kp` : 'keins'),
   );

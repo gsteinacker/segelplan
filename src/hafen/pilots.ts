@@ -207,7 +207,7 @@ export const PILOTS: Record<string, Pilot> = {
     // nach Osten und im Linksbogen auf die Windlinie unter der Boje (Wind aus Nord wie in der Lektion).
     const o: { v?: PilotOut } = {};
     const R = Math.min(0.6 * mem.turnD, 18); // Bogenradius mit Zuschlag (der Wind versetzt im Bogen), begrenzt durch das Becken
-    const wps: [number, number, number][] = mem.turnD > 16 && Math.abs(wrap(up - Math.PI / 2)) < 0.3
+    const wps: [number, number, number][] = mem.turnD > 15 && Math.abs(wrap(up - Math.PI / 2)) < 0.3
       ? [[Math.max(-2 * R, -46), -40, 2], [bz.x - R, ENTRANCE_Y + 7, 1.8], [bz.x, ENTRANCE_Y + 7 + R, 1.5]]
       : [[ax, ay, 2.5]];
     if (route(a, mem, wps, o)) return o.v!;
@@ -295,7 +295,11 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring, L = a.p.loa;
     const poller = (x: number) => a.harbor.points.filter((p) => p.kind === 'poller').reduce((b, p) => (Math.abs(p.x - x) < Math.abs(b.x - x) ? p : b));
     if (s === 0) { if (!mem.c) { mem.c = true; m.crewCommand(0); } return STOP; }
-    if (s === 1) { if (!m.lines['vor-bb'].busy && every(mem, 'k', 2, dt)) m.shift('vor-bb', poller(a.sim.x + L / 2 + VERHOL_P + 1)); return STOP; }
+    if (s === 1) { if (!m.lines['vor-bb'].busy && every(mem, 'k', 2, dt)) {
+      // der nächste Poller, der weit genug vorn steht – sonst reicht die Leine nicht für die ganze Strecke
+      const vorn = a.harbor.points.filter((p) => p.kind === 'poller' && p.x > a.sim.x + L / 2 + VERHOL_P - 0.5).sort((p, q) => p.x - q.x)[0];
+      m.shift('vor-bb', vorn ?? poller(a.sim.x + L / 2 + VERHOL_P + 1));
+    } return STOP; }
     if (s === 2) {
       m.haul('vor-bb', -1, dt);
       if ((m.lines['achter-bb'].att?.tension ?? 0) > 80) m.haul('achter-bb', 1, dt);
@@ -399,7 +403,7 @@ export const PILOTS: Record<string, Pilot> = {
     return { throttle: 0.15, rudder: clamp(-2.5 * wrap(a.sim.psi) - 6 * a.sim.r + 0.4, R) };
   },
 
-  ankern: (a, s, mem) => {
+  ankern: (a, s, mem, dt) => {
     const m = a.mooring, z = { x: 0, y: -135 };
     const bowY = a.sim.y + Math.sin(a.sim.psi) * a.p.loa / 2;
     if (s === 0) {
@@ -416,7 +420,8 @@ export const PILOTS: Record<string, Pilot> = {
       if (l.att && l.running && l.att.length >= 20) m.belay('anker');
       return { throttle: -0.4, rudder };
     }
-    if (s === 2) return { throttle: -0.45, rudder };
+    // Anker einfahren: Gas langsam steigern, eine kleine Maschine braucht mehr
+    if (s === 2) { mem.zug = Math.min(0.9, (mem.zug ?? 0.45) + 0.02 * dt); return { throttle: -mem.zug, rudder }; }
     return STOP;
   },
 

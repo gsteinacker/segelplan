@@ -100,11 +100,12 @@ export const BOATS: BoatPreset[] = [
     year: '1976',
     designer: 'Gebr. de Kloet',
     source: 'listingsport.com (Fellowship 28): LOA 28,22 ft, LWL 23,62 ft, Breite 8,69 ft, Verdrängung 7937 lb, Ballast 3527 lb Eisen, Segelfläche 283 ft²; Tiefgang 1,10 m nach Verkaufsanzeigen (boatauction.com). I/J/P/E geschätzt.',
-    note: 'Niederländische Toppslup der Werft Gebr. de Kloet (1976–1994): schmal, schwer und mit 44 % Ballastanteil steif, flacher Flossenkiel mit Spatenruder – ein Küstenkreuzer fürs Wattenmeer und IJsselmeer. Riggmaße sind nicht veröffentlicht und so geschätzt, dass sie die Nennsegelfläche von 26,3 m² ergeben. Freibord, Mastposition und Lateralschwerpunkt geschätzt.',
+    note: 'Niederländische Toppslup der Werft Gebr. de Kloet (1976–1994): schmal, schwer und mit 44 % Ballastanteil steif, gemäßigter Langkiel mit freistehendem Ruder und Wellenantrieb: Mit dem Radeffekt dreht sie auf engem Raum sehr gut – ein Küstenkreuzer fürs Wattenmeer und IJsselmeer. Riggmaße sind nicht veröffentlicht und so geschätzt, dass sie die Nennsegelfläche von 26,3 m² ergeben. Freibord, Mastposition, Kiellänge und Lateralschwerpunkt geschätzt, Radeffekt nach Erfahrung eines Seglers eingestellt.',
     hull: {
       loa: 8.6, lwl: 7.2, beam: 2.65, bwl: 2.2, draft: 1.1, displacement: 3600, ballast: 1600,
+      kielSehne: 2.9, enginePower: 10, prop: 'fest3', manoeuvre: { walk: 2 }, // Volvo MD7 bzw. Yanmar 2GM20, Welle
       freeboard: 0.85, keel: 'flossenkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#e9e4d6',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, streifen: '#8a5a2c', wasserpass: '#8a5a2c' },
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, kajuete: { von: 0.27, hoehe: 0.8, stufe: 0.45 }, streifen: '#8a5a2c', wasserpass: '#8a5a2c' },
       sectionFullness: 2.2,
     },
     rig: {
@@ -118,19 +119,39 @@ export const BOATS: BoatPreset[] = [
     name: 'Hallberg-Rassy 352',
     year: '1978',
     designer: 'Olle Enderlein',
-    source: 'Richtwerte',
-    note: 'Mittelcockpit-Fahrtenyacht, Kurzkiel mit Skeg.',
+    source: 'Hallberg-Rassy (Datenblatt und Segelriss), Yachting Monthly; Kiellänge, Mast, Baum und Vorsegeldreieck aus dem Riss abgelesen, Freibord und Wasserlinienbreite geschätzt',
+    note: 'Fahrtenyacht mit Mittelcockpit und Achterkajüte. Langer Flossenkiel mit Skeg: kursstabil, aber mit kräftigem Radeffekt und träge auf engem Raum.',
     hull: {
-      loa: 10.38, lwl: 8.0, beam: 3.36, bwl: 2.85, draft: 1.7, displacement: 6300, ballast: 2800,
-      freeboard: 1.15, keel: 'kurzkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#f6f6f2',
-      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'mahagoni', fenster: 'einzeln', reling: true, streifen: '#1f3f86', wasserpass: '#1f3f86' },
+      loa: 10.54, lwl: 8.7, beam: 3.38, bwl: 2.85, draft: 1.67, displacement: 6700, ballast: 3000,
+      freeboard: 1.15, keel: 'kurzkiel', kielSehne: 3.7, stern: 'spiegel', clrFromBow: 0.56, hullColor: '#f6f6f2',
+      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'mahagoni', fenster: 'rumpf', reling: true, mittelcockpit: true, kajuete: { hoehe: 0.8 }, streifen: '#1f3f86', wasserpass: '#1f3f86' },
       bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
+      enginePower: 32, manoeuvre: { walk: 1.8 }, // Volvo 2003T, 43 PS; „copious prop walk“ (Yachting Monthly), Propeller im Ausschnitt vor dem Skeg
       sectionFullness: 2.2,
     },
     rig: {
-      rigType: 'slup_topp', I: 12.6, J: 4.15, P: 11.0, E: 3.7, mastFromBow: 4.5, boomHeight: 1.1,
-      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.35, handling: 'rollfock', furl: 0,
-      secondJib: 'keine', cloth: 'dacron_alt', mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+      rigType: 'slup_topp', I: 13.1, J: 4.0, P: 11.7, E: 4.2, mastFromBow: 4.25, boomHeight: 1.35,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.4, handling: 'rollfock', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_alt', mainReef: 0, mainRoach: 0, bowsprit: 0,
+    },
+  },
+  {
+    id: 'so349',
+    name: 'Sun Odyssey 349',
+    year: '2014',
+    designer: 'Marc Lombard',
+    source: 'Jeanneau, Boat-Specs, Wikipedia und Tests (Yachting Monthly, YACHT, Sail); Wasserlinienbreite, Freibord, Rudergröße und Propellerdurchmesser geschätzt',
+    note: 'Fahrtenyacht mit breitem Heck, Kimmkante und tiefem Kiel (1,98 m). Zwei Ruder: Der Schraubenstrahl trifft sie nicht, das Boot dreht erst mit Fahrt.',
+    hull: {
+      loa: 10.34, lwl: 9.4, beam: 3.44, bwl: 3.0, draft: 1.98, displacement: 5340, ballast: 1580,
+      freeboard: 1.25, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, kajuete: { schraege: 2.2 }, streifen: '#5b6670', wasserpass: '#5b6670', unterwasser: '#23272c' },
+      sectionFullness: 3.2, prop: 'falt', manoeuvre: { astern: 1.35 }, enginePower: 21 * 0.7355, steering: 'rad', doppelruder: true, // Yanmar 3YM20, 21 PS, Welle
+    },
+    rig: {
+      rigType: 'slup_frak', I: 13.28, J: 3.77, P: 12.4, E: 4.15, mastFromBow: 4.1, boomHeight: 1.2,
+      mastHeightFactor: 1, fractional: 0.9, headsailOverlap: 1, handling: 'rollfock', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0.13, bowsprit: 0,
     },
   },
   {
@@ -144,6 +165,7 @@ export const BOATS: BoatPreset[] = [
       loa: 10.4, lwl: 9.1, beam: 3.42, bwl: 3.0, draft: 1.95, displacement: 5300, ballast: 1550,
       freeboard: 1.25, keel: 'flossenkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
       optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, streifen: '#2c4c86', wasserpass: '#2c4c86' },
+      saildrive: true,
       sectionFullness: 2.8,
     },
     rig: {
@@ -163,6 +185,7 @@ export const BOATS: BoatPreset[] = [
       loa: 11.4, lwl: 10.6, beam: 3.9, bwl: 3.4, draft: 1.95, displacement: 7400, ballast: 2200,
       freeboard: 1.35, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#d9dde2',
       optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, wasserpass: '#39424c', unterwasser: '#23272c' },
+      saildrive: true,
       sectionFullness: 3.4,
     },
     rig: {
@@ -181,7 +204,8 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.9, lwl: 9.9, beam: 3.5, bwl: 2.9, draft: 2.2, displacement: 4400, ballast: 1700,
       freeboard: 1.0, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.48, hullColor: '#22262b',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, wasserpass: '#c8252c', unterwasser: '#1a1c20' },
+      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, kajuete: { von: 0.33, hoehe: 0.75, schraege: 2.4 }, wasserpass: '#c8252c', unterwasser: '#1a1c20' },
+      saildrive: true,
       sectionFullness: 2.6,
     },
     rig: {
@@ -200,7 +224,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 12.2, lwl: 9.6, beam: 3.5, bwl: 3.1, draft: 1.8, displacement: 11000, ballast: 4200,
       freeboard: 1.1, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#20352a',
-      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', leisten: 'mahagoni', fenster: 'einzeln', reling: true, spiegel: 'mahagoni', streifen: '#c9a227', wasserpass: '#efe9d6', unterwasser: '#7a2418' },
+      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', leisten: 'mahagoni', fenster: 'bullaugen', klassisch: true, kajuete: { von: 0.345, hoehe: 0.82, schraege: 0.12 }, reling: true, spiegel: 'mahagoni', streifen: '#c9a227', wasserpass: '#efe9d6', unterwasser: '#7a2418' },
       sectionFullness: 1.9,
     },
     rig: {

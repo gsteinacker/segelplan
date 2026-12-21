@@ -1,7 +1,8 @@
 // Auswahl „Üben“ über der Startleiste: alle Aufgaben und Lektionen nach Themen, je Eintrag zwei Zeilen.
 // Aufgaben (Wind und Hafen frei) stehen als erster Eintrag ihres Themas, darunter die Lektionen (alles vorgegeben).
 import { el } from '../ui/controls';
-import { HARBOR_LESSONS, LESSON_TAGS, type LessonTag } from './lessons';
+import type { BoatPreset } from '../model/types';
+import { gehtNicht, HARBOR_LESSONS, LESSON_TAGS, type LessonTag } from './lessons';
 import type { TaskId } from './harbor';
 
 export const AUFGABEN: { id: TaskId; name: string; tag: LessonTag }[] = [
@@ -18,7 +19,7 @@ export interface UebungStand {
   verfuegbar: TaskId[]; hafen: string;
   /** Lektionen spielen nur im Übungshafen */
   uebungshafen: boolean;
-  motorboot: boolean;
+  boot: BoatPreset;
   geschafft: Set<string>;
   /** Auswahl: Aufgabe oder Lektion */
   aufgabe: TaskId | null; lektion: string | null;
@@ -57,7 +58,7 @@ export function uebungsKasten(o: { waehle: (w: { aufgabe: TaskId } | { lektion: 
       const gruppe = el('details', { class: 'ue-gruppe' },
         el('summary', {}, el('span', {}, tag), el('span', { class: 'ue-zahl' }, `${fertig} von ${lektionen.length}`)),
         ...aufgaben.map((a) => eintrag(a.name, AUFGABE_KURZ, { an: s.aufgabe === a.id, frei: true, gesperrt: s.verfuegbar.includes(a.id) ? undefined : `Gibt es in ${s.hafen} nicht` }, () => o.waehle({ aufgabe: a.id }))),
-        ...lektionen.map((l) => eintrag(l.title, l.kurz, { an: s.lektion === l.id, fertig: s.geschafft.has(l.id), gesperrt: !s.uebungshafen ? 'Nur im Übungshafen' : l.setup.sails && s.motorboot ? 'Nur mit einem Segelboot' : undefined }, () => o.waehle({ lektion: l.id }))));
+        ...lektionen.map((l) => eintrag(l.title, l.kurz, { an: s.lektion === l.id, fertig: s.geschafft.has(l.id), gesperrt: !s.uebungshafen ? 'Nur im Übungshafen' : gehtNicht(l, s.boot) ?? undefined }, () => o.waehle({ lektion: l.id }))));
       (gruppe as HTMLDetailsElement).open = !schmal || gewaehlt;
       return gruppe;
     }));

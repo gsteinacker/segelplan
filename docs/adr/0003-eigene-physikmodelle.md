@@ -27,3 +27,8 @@ Rumpfhydrodynamik.
 - Volle Kontrolle und Erklärbarkeit, geringe Rechenzeit.
 - Änderungen an der Physik müssen `npm test` bestehen; ändern sich Referenzwerte, gehört die Begründung in den Commit.
 - Unbekannte Bootsdaten (Motorleistung, Drehsinn) werden geschätzt; Korrekturfaktoren je Boot über `hull.manoeuvre`.
+- Doppelruder (`hull.doppelruder`) stehen außerhalb des Schraubenstrahls und wirken nur mit Fahrt. Lektionen, die den Strahl
+  brauchen, tragen `strahl: true` und sind mit solchen Booten gesperrt.
+- Ist ein Riss bekannt, ersetzt die abgelesene Kiellänge (`hull.kielSehne`) die Faustregel je Kielart (HR 352: 3,7 m statt 2,2 m,
+  Drehkreis 18 m statt 11 m); je länger der Kiel, desto stärker bremst er das Drehen auf der Stelle.
+- Saildrive (`hull.saildrive`): halber Radeffekt und Propeller dicht hinter dem Kiel (Faustregel). Die Lektion „Radeffekt“ ist damit gesperrt.

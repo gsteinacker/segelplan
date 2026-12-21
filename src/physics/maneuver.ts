@@ -125,6 +125,8 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   const hm = buildHydro(b);
   const mass = h.displacement;
   const langkiel = h.keel === 'langkiel';
+  // Faustregel: Lange Flossenkiele (HR 352) liegen beim Drehen auf der Stelle zwischen Flosse (¼ der Wasserlinie: 0) und Langkiel (55 %: 1)
+  const langAnteil = langkiel ? 1 : h.kielSehne ? Math.max(0, Math.min(1, (h.kielSehne / h.lwl - 0.25) / 0.3)) : 0;
   const kz = 0.25 * h.loa;
   const iz = mass * kz * kz;
 
@@ -160,16 +162,17 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
 
   const propD = propDiameter(h);
   const propType = h.prop ?? 'fest3';
-  const propX = langkiel ? hm.xRudder + 0.35 : hm.xRudder + 0.12 * h.lwl;
+  const propX = langkiel ? hm.xRudder + 0.35 : hm.xRudder + (h.saildrive ? 0.25 : 0.12) * h.lwl; // Saildrive dicht hinter dem Kiel
   const tr = h.manoeuvre ?? {};
   const P = enginePower(b) * (tr.power ?? 1);
   // Impulstheorie: Pfahlzug T = (2ρA P²)^(1/3), mit Gütegrad ≈ 0,5 (Reibung, Wirbel, Nachstrom)
   const A = (Math.PI * propD * propD) / 4;
   const bollard = 0.5 * Math.cbrt(2 * RHO_W * A * P * P);
 
-  // Radeffekt: Langkiel mit Propeller im Ausschnitt und feste Propeller stark, Saildrive schwächer
+  // Radeffekt: Langkiel mit Propeller im Ausschnitt und feste Propeller stark. Saildrive (Faustregel): halb so stark, weil die Achse
+  // waagerecht liegt und der Propeller weiter vom Rumpf weg ist; Erfahrungsberichte reichen von „kaum“ bis „gar nicht“ spürbar
   const fixed = propType === 'fest2' || propType === 'fest3';
-  const walkAstern = (langkiel ? 0.2 : 0.1) * (fixed ? 1.15 : 1) * (tr.walk ?? 1);
+  const walkAstern = (langkiel ? 0.2 : 0.1) * (fixed ? 1.15 : 1) * (h.saildrive ? 0.5 : 1) * (tr.walk ?? 1);
   const walkAhead = 0.25 * walkAstern;
 
   // Windangriff: Rumpf + Aufbau seitlich, Masten, aufgerolltes Vorsegel – jeweils mit Höhe (z)
@@ -231,14 +234,15 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
     // Deshalb drehen Langkieler langsam und weit und lassen sich auf der Stelle kaum wenden.
     rudderArea: hm.rudderArea * (tr.rudder ?? 1), rudderX: hm.xRudder,
     rudderClAlpha: langkiel ? Math.min(hm.rudderClAlpha, 1.3 * hm.clAlpha) : hm.rudderClAlpha,
-    rudderInSlip: Math.min(0.6, propD / hm.rudderSpan) * (langkiel ? 1 : 0.8),
-    rudderWake: langkiel ? 0.3 : h.keel === 'kurzkiel' ? 0.15 : 0.08,
+    // Doppelruder stehen seitlich neben Schraubenstrahl und Kielnachlauf: Ein Gasstoß bewirkt am Ruder nichts, es braucht Fahrt
+    rudderInSlip: h.doppelruder ? 0 : Math.min(0.6, propD / hm.rudderSpan) * (langkiel ? 1 : 0.8),
+    rudderWake: langkiel ? 0.3 : h.keel === 'kurzkiel' ? 0.15 : h.doppelruder ? 0 : 0.08,
     jetEff: langkiel ? 0.6 : 0.85,
     bowThrust, bowX: h.loa / 2 - 0.12 * h.loa,
     // Beim langsamen Drehen auf der Stelle ist die quadratische Querströmung fast null; ein durchgehender
     // Langkiel bremst das Drehen trotzdem spürbar (Wirbel an Vor- und Hinterkante, mitbewegtes Wasser).
     // Wirkt nur auf die Drehung, nicht auf das Gleichgewicht an der Spring.
-    yawDamp: langkiel ? (iz + jz) / YAW_TAU : 0,
+    yawDamp: (langAnteil * (iz + jz)) / YAW_TAU,
     propX, propD, propType, bollard,
     asternEff: Math.min(1.2, PROP_ASTERN[propType] * (tr.astern ?? 1)), walkAstern, walkAhead, hand: h.propHand === 'links' ? -1 : 1,
     // Motorboote haben Propeller mit mehr Steigung (für Rumpfgeschwindigkeit und etwas darüber)

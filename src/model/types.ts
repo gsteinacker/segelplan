@@ -21,13 +21,27 @@ export interface BootsOptik {
   dach?: 'teak';
   /** Fußreling, Scheuerleiste, Handläufe */
   leisten: 'mahagoni' | 'teak' | 'alu';
-  fenster: 'einzeln' | 'band';
+  /** rumpf = kleine Fenster in der Bordwand statt im Aufbau */
+  fenster: 'einzeln' | 'band' | 'rumpf' | 'bullaugen';
+  /** Beschläge aus Messing, Oberlicht und Lüfter auf dem Deckshaus, hölzernes Speichenrad */
+  klassisch?: boolean;
   reling: boolean;
   /** Teak auf den Duchten, auch wenn das Deck keins hat */
   plichtTeak?: boolean;
   spiegel?: 'mahagoni';
   /** geneigter Spiegel mit außen angehängtem Ruder, Pinne darüber */
   heckruder?: boolean;
+  /** Form der Kajüte; ohne Angabe eine durchgehende Kajüte vom Vorschiff bis zur Plicht */
+  kajuete?: {
+    /** Vorderkante (Anteil der Länge vom Bug, sonst 0,29) */
+    von?: number;
+    /** Höhe gegenüber der Regel, Länge der schrägen Vorderseite (m) */
+    hoehe?: number; schraege?: number;
+    /** Ab hier (Anteil der Länge) eine Stufe höher */
+    stufe?: number;
+  };
+  /** Plicht in der Mitte mit fester Windschutzscheibe, dahinter die Achterkajüte */
+  mittelcockpit?: boolean;
   /** Farben von Zierstreifen, Wasserpass und Antifouling */
   streifen?: string;
   wasserpass?: string;
@@ -53,12 +67,18 @@ export interface HullParams {
   sectionFullness: number; // Exponent Spantform 2 = rund, 3–4 = kastig/modern
   /** Propeller beim Segeln; ohne Angabe „ohne“ (kein Propellerwiderstand) */
   prop?: PropType;
+  /** Saildrive: Propeller waagerecht und tief unter dem Rumpf, dicht hinter dem Kiel; ohne Angabe Welle */
+  saildrive?: boolean;
   /** Propellerdurchmesser (m); ohne Angabe aus der Wasserlinienlänge geschätzt */
   propDiameter?: number;
   /** Motorleistung (kW); ohne Angabe aus der Verdrängung geschätzt */
   enginePower?: number;
   /** Propellerdrehsinn voraus, von achtern gesehen; ohne Angabe rechtsgängig (Radeffekt achteraus: Heck nach Backbord) */
   propHand?: 'rechts' | 'links';
+  /** mittlere Länge der Kielflosse unter dem Rumpf (m), aus dem Riss abgelesen; ohne Angabe Faustregel je Kielart */
+  kielSehne?: number;
+  /** Zwei Ruderblätter seitlich neben der Mittellinie (und zwei Steuerräder): Der Schraubenstrahl läuft zwischen ihnen durch */
+  doppelruder?: boolean;
   /** Steuerung: Pinne oder Rad; ohne Angabe nach Bootsgröße geschätzt */
   steering?: 'pinne' | 'rad';
   /** Bugstrahlruder: true = Schub aus der Bootslänge geschätzt, Zahl = Schub in kp; ohne Angabe keins */
