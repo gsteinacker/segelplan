@@ -136,13 +136,14 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 // Lektionen unter Motor: Die Vorführung kommt bis zum Ende, ohne Leine in der Schraube
 {
   const ids = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob).map((l) => l.id);
-  for (const boat of ['hr352', 'contessa32']) {
+  // linksdrehend: Radeffekt zur anderen Seite, die Vorführungen müssen trotzdem aufgehen
+  for (const [boat, hand] of [['hr352', 'rechts'], ['contessa32', 'rechts'], ['hr352', 'links']] as const) {
     const bad: string[] = [];
     for (const id of ids) {
-      const r = runLesson(id, boat, 320);
+      const r = runLesson(id, boat, 320, false, 0, hand);
       if (!r.done || r.fouls) bad.push(`${id} (Schritt ${r.step}/${r.steps}${r.fail ? ': ' + r.fail : ''})`);
     }
-    report(`Vorführungen ${boat}`, !bad.length, bad.length ? `nicht geschafft: ${bad.join(', ')}` : `${ids.length} Lektionen bis zum Ende`);
+    report(`Vorführungen ${boat}${hand === 'links' ? ' linksdrehend' : ''}`, !bad.length, bad.length ? `nicht geschafft: ${bad.join(', ')}` : `${ids.length} Lektionen bis zum Ende`);
   }
 }
 

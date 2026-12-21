@@ -52,8 +52,11 @@ type CamMode = 'oben' | 'achtern' | 'frei';
 const CREW = 2;
 
 const params = new URLSearchParams(location.search);
+/** Drehsinn des Propellers: in der Startleiste gewählt, gilt für jedes Boot */
+let propeller: 'rechts' | 'links' = params.get('propeller') === 'links' ? 'links' : 'rechts';
+const mitPropeller = (b: BoatPreset) => { const c = cloneBoat(b); c.hull.propHand = propeller; return c; };
 const st = {
-  boat: cloneBoat(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
+  boat: mitPropeller(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
   harbor: PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
@@ -693,7 +696,7 @@ function restart() {
 }
 
 function setBoat(b: BoatPreset) {
-  st.boat = cloneBoat(b);
+  st.boat = mitPropeller(b);
   st.steering = steeringOf(st.boat);
   buildRudderControl();
   mp = buildManeuverParams(st.boat);
@@ -711,6 +714,7 @@ function schreibeAdresse() {
   const u = new URL(location.href);
   u.searchParams.set('boot', st.boat.id);
   if (st.harbor === 'uebung') u.searchParams.delete('hafen'); else u.searchParams.set('hafen', st.harbor);
+  if (propeller === 'rechts') u.searchParams.delete('propeller'); else u.searchParams.set('propeller', propeller);
   history.replaceState(null, '', u);
 }
 
@@ -999,7 +1003,7 @@ function hafenFuer(id: string, bootId: string): Harbor {
   return haefen.get(key)!;
 }
 let letzteWahl: Wahl = {
-  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb,
+  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
@@ -1020,7 +1024,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   st.crew = CREW;
   st.task = l ? l.setup.task : w.modus === 'aufgabe' ? w.aufgabe : 'frei';
   const hafenId = l ? 'uebung' : w.hafen, neuerHafen = hafenId !== st.harbor;
-  if (w.boot !== st.boat.id) { st.harbor = hafenId; setBoat(findBoat(w.boot, HARBOR_BOATS)!); }
+  if (w.boot !== st.boat.id || w.propeller !== propeller) { propeller = w.propeller; st.harbor = hafenId; setBoat(findBoat(w.boot, HARBOR_BOATS)!); }
   else if (neuerHafen) setHarbor(hafenId);
   else if (!l) { harborView.setTask(harbor.tasks[st.task]); restart(); }
   if (l) startLesson(l, !vorschau && w.vorfuehren, false, vorschau);
@@ -1593,11 +1597,11 @@ function kv(k: string, v: string, title?: string) {
 function renderBoatInfo() {
   const h = st.boat.hull;
   const est = h.enginePower == null;
-  const hand = h.propHand === 'links' ? 'linksgängig' : 'rechtsgängig';
+  const hand = h.propHand === 'links' ? 'linksdrehend' : 'rechtsdrehend', vorbild = findBoat(st.boat.id, HARBOR_BOATS)?.hull.propHand;
   boatInfo.replaceChildren(
     kv('Motor', `${fmt(mp.enginePower / 1000, 0)} kW${est ? ' (geschätzt)' : ''}`, est ? 'Keine Angabe in den Bootsdaten: Faustregel nach Verdrängung' : ''),
     kv('Propeller', `${PROP_NAME[mp.propType]}, ${Math.round(propDiameter(h) / 0.0254)}″`),
-    kv('Drehsinn', `${hand}${h.propHand ? '' : ' (angenommen)'}`),
+    kv('Drehsinn', `${hand}${vorbild === h.propHand ? '' : h.propHand === 'links' ? ' (gewählt)' : ' (angenommen)'}`),
     kv('Pfahlzug voraus', `${fmt(mp.bollard / 1000, 2)} kN`),
     kv('Schub achteraus', `${Math.round(mp.asternEff * 100)} %`),
     kv('Radeffekt achteraus', `Heck nach ${(mp.hand > 0) ? 'Backbord' : 'Steuerbord'}`),

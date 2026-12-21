@@ -21,6 +21,8 @@ export interface Wahl {
   boot: string;
   hafen: string;
   antrieb: 'segel' | 'motor';
+  /** Drehsinn voraus, von achtern gesehen: bestimmt, wohin der Radeffekt das Heck achteraus zieht */
+  propeller: 'rechts' | 'links';
   windKn: number;
   windFromDeg: number;
   lage: LageWahl;
@@ -118,7 +120,9 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const hafenSelect = hafenSel.root.querySelector('select')!;
   // Antrieb
   const antriebSeg = segmented<'segel' | 'motor'>([['segel', 'Segeln'], ['motor', 'Maschine']], w.antrieb, (a) => setze({ antrieb: a }));
-  const antriebHin = el('p', { class: 'sl-hin' });
+  const antriebHin = el('p', { class: 'sl-hin warn', id: 'sl-antriebhin' });
+  const propSeg = segmented<'rechts' | 'links'>([['rechts', 'rechts'], ['links', 'links']], w.propeller, (p) => setze({ propeller: p }), 'sl-prop');
+  propSeg.root.title = 'Drehrichtung voraus, von achtern gesehen. Rückwärts zieht der Radeffekt das Heck bei rechtsdrehendem Propeller nach Backbord, bei linksdrehendem nach Steuerbord.';
   // Wind und Strom
   const rose = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   rose.setAttribute('viewBox', '0 0 200 200'); rose.setAttribute('class', 'sl-rose');
@@ -153,13 +157,14 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const losBtn = el('button', { type: 'button', class: 'primary los' });
   losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); kasten.root.hidden = true; o.los({ ...w }); } });
   const tiefe = el('p', { class: 'sl-hin warn' });
-  const fuss = el('div', { class: 'sl-fuss' }, tiefe, o.quelle);
+  const fuss = el('div', { class: 'sl-fuss' }, antriebHin, tiefe, o.quelle);
 
   const root = el('section', { id: 'startleiste', class: 'panel', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' },
-    el('div', { class: 'sl-was' }, modusSeg.root, freiText, uebBtn, vorSeg.root),
-    el('div', { class: 'sl-boot' }, bootSel.root, hafenSel.root),
-    el('div', { class: 'sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root), antriebHin),
-    el('div', { class: 'sl-boot sl-lage' }, zeitSel.root, seeSel.root),
+    el('div', { class: 'sl-paar sl-was' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Was möchtest du tun?'), modusSeg.root), freiText, uebBtn, vorSeg.root),
+    el('div', { class: 'sl-paar sl-boot' }, bootSel.root, hafenSel.root),
+    el('div', { class: 'sl-paar sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root),
+      el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), propSeg.root)),
+    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root),
     el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
     losBtn, fuss, mehr, kasten.root);
 
@@ -215,13 +220,12 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     const segel = l ? !!l.setup.sails : !b.motor && w.antrieb === 'segel';
     antriebSeg.set(segel ? 'segel' : 'motor');
     antriebSeg.root.querySelectorAll('button').forEach((x) => { x.disabled = inLektion || !!b.motor; });
+    propSeg.set(w.propeller);
     const nein = !l && segel && !vomKai;
-    antriebHin.classList.toggle('warn', nein);
-    antriebHin.textContent = b.motor ? 'Motorboot: Start unter Maschine.'
-      : inLektion ? (l ? `Die Lektion startet ${segel ? 'unter Segeln' : 'unter Maschine'}.` : 'Das legt die Lektion fest.')
-      : nein ? (w.windKn < 4 ? 'Zu wenig Wind zum Absegeln. Du startest unter Maschine.' : `Bei Wind aus ${compassName(w.windFromDeg)} kommst du unter Segeln nicht vom Kai weg. Du startest unter Maschine.`)
-      : t === 'ablegen' ? (segel ? 'Der Wind weht vom Land, Absegeln geht.' : 'Du liegst mit geborgenen Segeln am Kai.')
-      : segel ? 'Du startest mit gesetzten Segeln weiter draußen.' : 'Du startest mit geborgenen Segeln näher am Ziel.';
+    // nur Warnungen; warum etwas gesperrt ist, steht am Knopf
+    antriebHin.hidden = !nein;
+    antriebHin.textContent = w.windKn < 4 ? 'Zu wenig Wind zum Absegeln. Du startest unter Maschine.' : `Bei Wind aus ${compassName(w.windFromDeg)} kommst du unter Segeln nicht vom Kai weg. Du startest unter Maschine.`;
+    antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : '';
     // Wind und Strom: in der Lektion fest
     const lw = l?.setup.wind;
     zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, cur: inLektion ? 0 : w.currentKn, to: w.currentToDeg }, inLektion);
@@ -256,7 +260,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     tiefe.hidden = d === undefined || tg <= d - 0.3;
     if (d !== undefined) tiefe.textContent = `${h.name}: etwa ${fmt(d)} m Wassertiefe, mit ${fmt(tg)} m Tiefgang wird es ${tg >= d ? 'nichts' : 'knapp'}.`;
     o.quelle.hidden = !h.attribution && !o.quelleNoetig();
-    fuss.hidden = tiefe.hidden && o.quelle.hidden;
+    fuss.hidden = antriebHin.hidden && tiefe.hidden && o.quelle.hidden;
     losBtn.textContent = laeuft ? 'Neu starten' : 'Leinen los';
     losBtn.disabled = inLektion && !l;
   }

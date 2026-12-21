@@ -1126,6 +1126,13 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok((await stand()).hafen === 'marstal', `${w}px: Bild zeigt den gewählten Hafen sofort`);
       await tu('Maschine');
       ok(!(await stand()).segel, `${w}px: unter Maschine sind die Segel geborgen`);
+      // Propeller: gilt für das Boot, bleibt beim Bootswechsel und steht in der Adresse
+      const prop = () => page.evaluate(() => { const b = (window as any).__hafen.st.boat; return `${b.id} ${b.hull.propHand} ${new URL(location.href).searchParams.get('propeller')}`; });
+      const boot = '.sl-boot .select:nth-child(1) select';
+      const p0 = await prop(); await tu('links');
+      const p1 = await prop(); await waehle(boot, 'contessa32');
+      const p2 = await prop(); await waehle(boot, 'hr352'); await tu('rechts');
+      ok(p0 === 'hr352 rechts null' && p1 === 'hr352 links links' && p2 === 'contessa32 links links' && (await prop()) === p0, `${w}px: Propeller wählbar (${p0} → ${p1} → ${p2})`);
       await tu('Segeln'); await tu('Üben');
       // Auswahlkasten: ganz im Bild; im echten Hafen nur die freien Aufgaben wählbar
       const kasten = () => page.evaluate(() => {
@@ -1144,7 +1151,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!(await kasten()).offen && (await stand()).task === 'ablegen', `${w}px: Aufgabe gewählt, Kasten zu`);
       await page.click('.sl-mehrbtn');
       await tu('Auflandig');
-      ok(await page.evaluate(() => /auflandig/.test(document.querySelector('.sl-wind')!.textContent!) && /nicht vom Kai weg/.test(document.querySelector('.sl-antrieb .sl-hin')!.textContent!)), `${w}px: auflandig – Hinweis, dass Absegeln nicht geht`);
+      ok(await page.evaluate(() => /auflandig/.test(document.querySelector('.sl-wind')!.textContent!) && /nicht vom Kai weg/.test(document.querySelector('#sl-antriebhin')!.textContent!)), `${w}px: auflandig – Hinweis, dass Absegeln nicht geht`);
       ok(!(await stand()).segel, `${w}px: auflandig startet unter Maschine`);
       await tu('Ablandig');
       ok((await stand()).segel, `${w}px: ablandig startet unter Segeln`);
