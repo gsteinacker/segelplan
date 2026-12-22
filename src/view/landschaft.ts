@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Harbor } from '../hafen/harbor';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
-// (Faustregeln), aus den Daten kommen nur Uferlinie, Gebäude, Stege und Poller: Pflaster rund um Häuser, Poller und
+// (Faustregeln), aus den Daten kommen Uferlinie, Gebäude, Stege, Poller und – soweit in OpenStreetMap verzeichnet –
+// einzelne Bäume, Wald, Gebüsch, Äcker und Strände (h.umgebung). Erfunden: Pflaster rund um Häuser, Poller und
 // Stegwurzeln, Sand und Strandgras am Ufer, Hügel und Bäume nur weiter landeinwärts. Nur Darstellung, keine Physik.
 
 type P = [number, number];
@@ -35,8 +37,22 @@ function abstand(start: Uint8Array, nx: number, ny: number, zelle: number): Floa
   return d;
 }
 
+/** Baumkrone: fein aus vier ungleichen Ballen, sonst einer – bei vielen Bäumen zählt jede Fläche */
+function kroneGeometrie(fein: boolean): THREE.BufferGeometry {
+  if (!fein) return new THREE.IcosahedronGeometry(1, 1).scale(1, 1.15, 1);
+  const g = mergeGeometries(([[0, 0.3, 0, 0.85], [0.42, -0.2, 0.2, 0.72], [-0.38, -0.12, 0.34, 0.7], [-0.12, -0.25, -0.42, 0.74]] as const)
+    .map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)));
+  // Ecken nach dem Ort verrücken (gleiche Orte gleich), damit der Umriss unruhig wird
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const q = 0.9 + 0.22 * hash(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50 + p.getZ(i) * 977)); p.setXYZ(i, p.getX(i) * q, p.getY(i) * q, p.getZ(i) * q); }
+  // Lichtkante über die ganze Krone statt je Dreieck: Normalen zeigen von der Mitte weg
+  const n = new THREE.Vector3(), nr = g.getAttribute('normal');
+  for (let i = 0; i < p.count; i++) { n.fromBufferAttribute(p, i).setY(p.getY(i) + 0.15).normalize(); nr.setXYZ(i, n.x, n.y, n.z); }
+  return g;
+}
+
 export interface Landschaft {
-  /** Maske für landMaterial: Rot Pflaster, Grün Sand */
+  /** Maske für landMaterial: Rot Pflaster, Grün Sand, Blau Acker */
   maske: THREE.Texture;
   rechteck: THREE.Vector4;
   /** Hügel und Bäume */
@@ -67,6 +83,15 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const hafenStart = lies();
   for (let i = 0; i < haus.length; i++) if (haus[i]) hafenStart[i] = 1;
 
+  // Flächen aus OpenStreetMap: je Art ein Raster
+  const flaeche = (...arten: string[]) => {
+    c.clearRect(0, 0, nx, ny);
+    for (const f of h.umgebung?.flaechen ?? []) if (arten.includes(f.art)) { pfad(f.pts); c.fill(); }
+    return lies();
+  };
+  const wald = flaeche('wald'), busch = flaeche('busch'), acker = flaeche('acker'), strand = flaeche('sand');
+  const erfasst = flaeche('wald', 'busch', 'gras', 'acker', 'sand');
+
   const wasser = new Uint8Array(nx * ny);
   for (let i = 0; i < land.length; i++) wasser[i] = land[i] ? 0 : 1;
   const dWasser = abstand(wasser, nx, ny, zelle), dHafen = abstand(hafenStart, nx, ny, zelle), dHaus = abstand(haus, nx, ny, zelle);
@@ -80,7 +105,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const pflaster = 1 - glatt(5, 9, Math.min(dHaus[k] + stoer * 0.6, dHafen[k] + stoer - 5));
     const sand = (1 - glatt(1.5, 4 + rauschen(x / 25, y / 25) * 5, dWasser[k])) * (1 - pflaster);
     bild.data[k * 4] = Math.round(pflaster * 255);
-    bild.data[k * 4 + 1] = Math.round(sand * 255);
+    bild.data[k * 4 + 1] = strand[k] ? 255 : Math.round(sand * 255);
+    bild.data[k * 4 + 2] = acker[k] && dWasser[k] > 6 ? 255 : 0;
     bild.data[k * 4 + 3] = 255;
     // Hügel: erst 20 m hinter dem Ufer und weg vom Hafen, bis gut 5 m hoch (Faustregel für flache Inseln)
     if (land[k]) huegel[k] = glatt(18, 60, dWasser[k]) * glatt(18, 40, dHafen[k]) * glatt(6, 14, dHaus[k])
@@ -122,27 +148,36 @@ export function buildLandschaft(h: Harbor): Landschaft {
   }
 
   // Bäume: Gruppen auf Gras, nicht am Ufer, nicht im Hafen, nicht in Häusern
+  // Wo Bäume oder Flächen eingetragen sind, wachsen erfundene nur in Wald und Gebüsch; abseits davon weiß OpenStreetMap nichts,
+  // dort bleibt der erfundene Bewuchs in halber Dichte
   const baeume: { x: number; y: number; z: number; s: number; t: number }[] = [];
+  const echte = h.umgebung?.baeume ?? [];
+  for (const [x, y] of echte) { const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle); if (i >= 0 && j >= 0 && i < nx && j < ny) erfasst[j * nx + i] = 1; }
+  const dErfasst = abstand(erfasst, nx, ny, zelle);
+  for (const [x, y] of echte) {
+    const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle), k = j * nx + i;
+    if (i >= 0 && j >= 0 && i < nx && j < ny && land[k] && !haus[k]) baeume.push({ x, y, z: LAND_TOP + huegel[k], s: 0.6 + hash(x, y * 2) * 0.6, t: hash(x * 3, y) });
+  }
   const raster = 7;
   for (let y = b.y0; y < b.y1; y += raster) for (let x = b.x0; x < b.x1; x += raster) {
     const jx = x + (hash(x, y) - 0.5) * raster, jy = y + (hash(y, x) - 0.5) * raster;
     const i = Math.floor((jx - b.x0) / zelle), j = Math.floor((jy - b.y0) / zelle);
     if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
     const k = j * nx + i;
-    if (!land[k] || haus[k] || dWasser[k] < 9 || dHafen[k] < 14 || dHaus[k] < 4) continue;
-    const dichte = glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04;
+    if (!land[k] || haus[k] || dWasser[k] < 9 || dHafen[k] < 14 || dHaus[k] < 4 || acker[k] || strand[k]) continue;
+    const dichte = wald[k] ? 0.95 : busch[k] ? 0.6 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
     if (hash(jx * 1.3, jy * 0.7) > dichte) continue;
-    baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0.7 + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
+    baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: busch[k] ? 0 : 0.7 + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
     if (baeume.length >= 2500) break;
   }
   if (baeume.length) {
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
-    const krone = new THREE.IcosahedronGeometry(1, 1); krone.scale(1, 1.15, 1);
+    const krone = kroneGeometrie(baeume.length < 900);
     const ms = new THREE.InstancedMesh(stamm, new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 0.95 }), baeume.length);
-    const mk = new THREE.InstancedMesh(krone, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }), baeume.length);
+    const mk = new THREE.InstancedMesh(krone, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: baeume.length >= 900 }), baeume.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color();
     baeume.forEach((t, n) => {
-      const hoch = 5 + t.s * 5, r = 1.6 + t.s * 1.6;
+      const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5;
       m4.compose(new THREE.Vector3(t.x, t.z - 0.2, -t.y), q.identity(), new THREE.Vector3(1, hoch * 0.45, 1));
       ms.setMatrixAt(n, m4);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.t * 6.28);

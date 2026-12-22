@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Figur, HALTUNG } from '../view/figur';
+import { AUSSEHEN } from '../view/mooringView';
 import type { ManeuverParams, ManeuverState } from '../physics/maneuver';
 
 // Mensch über Bord: eine Person (Carla), die vom Heck ins Wasser fällt und dort treibt. Sie treibt
@@ -86,7 +88,9 @@ export class ManOverboard {
 /** 3D: Carla am Heck bzw. im Wasser, Rettungsring mit Danboje, ein Kreis auf dem Wasser als Markierung */
 export class MobView {
   group = new THREE.Group();
-  private person = new THREE.Group();
+  private figur = new Figur({ jacke: MOB_COLOR, ...AUSSEHEN[2] });
+  private person = this.figur.group;
+  private zuletzt = 0;
   private ring = new THREE.Group();
   private marker: THREE.Mesh;
   /** Übungsboje (freie Fahrt): ein Fender mit Fähnchen statt einer Person */
@@ -94,19 +98,6 @@ export class MobView {
 
   constructor() {
     const mat = (color: string, r = 0.6) => new THREE.MeshStandardMaterial({ color, roughness: r });
-    const vest = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.55, 4, 10), mat(MOB_COLOR));
-    vest.position.y = 0.6;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), mat('#e0b48c', 0.7));
-    head.position.y = 1.18;
-    const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.4, 4, 8), mat('#1f2a3a', 0.8));
-    legs.position.y = 0.25;
-    // Arm, der im Wasser winkt
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.4, 4, 8), mat(MOB_COLOR));
-    arm.position.set(0, 1.25, 0.22);
-    arm.name = 'arm';
-    this.person.add(vest, head, legs, arm);
-    this.person.traverse((o) => { (o as THREE.Mesh).castShadow = true; });
-
     const torus = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.08, 8, 24), mat('#ff6a1a', 0.5));
     torus.rotation.x = Math.PI / 2;
     torus.position.y = 0.04;
@@ -149,20 +140,19 @@ export class MobView {
       if (m.ring) this.ring.position.set(m.ring.x, 0, -m.ring.y);
       return;
     }
-    const arm = this.person.getObjectByName('arm')!;
+    const dt = Math.min(0.1, Math.max(0, t - this.zuletzt)); this.zuletzt = t;
     if (!m.inWater) {
       if (this.person.parent !== boatGroup) boatGroup.add(this.person);
       this.person.position.set(aboard.x, aboard.z, -aboard.y);
       this.person.rotation.set(0, 0, 0);
-      arm.visible = false;
+      this.figur.bewege(HALTUNG.stehen(t), dt);
       this.ring.visible = false; this.marker.visible = false;
       return;
     }
     if (this.person.parent !== this.group) this.group.add(this.person);
     // im Wasser: nur Kopf und Schultern schauen heraus, leichtes Auf und Ab, ein Arm winkt
-    this.person.position.set(m.x, -0.85 + 0.05 * Math.sin(t * 1.7), -m.y);
-    arm.visible = true;
-    arm.rotation.x = 0.5 * Math.sin(t * 4);
+    this.person.position.set(m.x, -1.3 + 0.05 * Math.sin(t * 1.7), -m.y);
+    this.figur.bewege(HALTUNG.winken(t), dt);
     this.marker.visible = true;
     this.marker.position.set(m.x, 0.05, -m.y);
     const k = 1 + 0.15 * Math.sin(t * 3);

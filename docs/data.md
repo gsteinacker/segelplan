@@ -29,6 +29,8 @@ npx tsx scripts/import-harbors.ts [id …]
 - Rohdaten werden in `.cache/osm/` und `.cache/depth/` zwischengespeichert (nicht eingecheckt).
 - Ausgabe `src/hafen/plans/<id>.json` in lokalen Metern (x Osten, y Norden, Ursprung Mitte des Ausschnitts):
   Land, Molen, Stege, Gebäude (nur nahe am Wasser), Seezeichen, Dalben, Tiefenraster 10 m.
+- `--nur-umgebung` trägt nur Bäume, Baumreihen und Flächen (Wald, Gebüsch, Gras, Acker, Strand) nach, allein fürs Bild. Stege,
+  Boxen und Windschutz, auf die Tests abgestimmt sind, bleiben unverändert.
 - Im Hafen – wo das grobe Raster nichts taugt – wird die Hafentiefe als Richtwert eingesetzt, mit Übergang nach außen.
 - **Feuer** (`feuer`): Ort, Höhe, Farbe, Kennung und Sektoren, auch knapp außerhalb des Ausschnitts. `--nur-feuer` trägt nur sie in
   die vorhandenen Pläne ein; ein voller Neuimport ändert Stege und Boxen, auf die Tests abgestimmt sind. Höhe ohne Angabe: 3,5 m.

@@ -11,7 +11,7 @@ import lyoe from './lyoe.json';
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
 // Koordinaten in m, x Osten, y Norden, Ursprung in der Mitte des Ausschnitts.
 
-import type { Feuer } from '../harbor';
+import type { Feuer, Umgebung } from '../harbor';
 
 type P = [number, number];
 export interface PlanData {
@@ -26,6 +26,8 @@ export interface PlanData {
   piles: P[];
   /** Leuchtfeuer aus OpenStreetMap; leer: keines verzeichnet */
   feuer: Feuer[];
+  /** Bäume und Grünflächen aus OpenStreetMap, nur fürs Bild (Import mit --nur-umgebung) */
+  umgebung?: Umgebung;
   /** Tiefen in dm (base64, Uint8), siehe scripts/import-harbors.ts */
   depth?: { x0: number; y0: number; cell: number; nx: number; ny: number; harbourDepth: number; source: string; dm: string };
 }

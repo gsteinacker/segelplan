@@ -2195,7 +2195,7 @@ stage.onFrame.push((t, dt) => {
     setArrow(arrows.wind, mp.windX, st.boat.hull.freeboard + 1.5, 0, f.windY);
     setArrow(arrows.bow, mp.bowX, -0.2, 0, f.bow);
   }
-  mooringView.update(mooring, st.boat, sim, landZ);
+  mooringView.update(mooring, st.boat, sim, landZ, stage.qualitaet !== 'einfach');
   {
     // Carla steht vor dem Sturz im Cockpit an der Seite, nach der sie fällt
     const L = st.boat.hull.loa, bx = -0.22 * L, side = lesson?.setup.mob?.side ?? 1;
@@ -2284,6 +2284,8 @@ uebernimm(leiste.wahl, true);
   /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (Browser-Test) */
   nacht: (an: boolean) => stelleNacht(an), lichter: nachtlichter, lampe,
   seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
+  /** Figuren der Crew (Browser-Test) */
+  crewBild: () => mooringView.figuren(),
   test: testHook, throwRing, setJibLatch, toggleSail,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

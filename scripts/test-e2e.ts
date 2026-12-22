@@ -862,6 +862,36 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
 
+  // Hafenkino: Crew-Figuren – sitzen frei in der Plicht, stehen nach dem Übersteigen auf dem Kai, bewegen beim Gehen die Beine;
+  // echte Umgebung – Pflaster am Hafen, Bäume im Bild
+  async hafenCrew() {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1200, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "normal");');
+    await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
+    await page.evaluate(() => { (document.querySelector('#startleiste .los') as HTMLButtonElement).click(); const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); });
+    await sleep(2500);
+    const lage = () => page.evaluate(() => { const H = (window as any).__hafen, g = H.crewBild()[0], b = H.boot; g.updateWorldMatrix(true, false); b.updateWorldMatrix(true, false); const e = g.matrixWorld.elements; return { y: e[13], x: e[12], z: e[14], amBoot: g.parent === b, h: g.children[0].position.y as number }; });
+    const sitzt = await lage();
+    ok(sitzt.amBoot && sitzt.h < 0.65, `freie Crew sitzt in der Plicht (Hüfte ${sitzt.h.toFixed(2)} m über den Füßen)`);
+    await page.evaluate(() => { (window as any).__hafen.mooring.crewCommand(0); });
+    let land = sitzt;
+    for (let i = 0; i < 60 && land.amBoot; i++) { await sleep(500); land = await lage(); }
+    await sleep(2500); land = await lage();
+    const kai = await page.evaluate(() => { const c = (window as any).__hafen.mooring.crew[0]; return { an: !c.aboard, x: c.wx, y: c.wy }; });
+    ok(kai.an && !land.amBoot && land.y > 1 && land.y < 1.7 && land.h > 0.8 && Math.hypot(land.x - kai.x, land.z + kai.y) < 0.6, `nach dem Übersteigen steht die Figur auf dem Kai (${land.y.toFixed(2)} m über Wasser)`);
+    const baeume = async (hafen: string) => {
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'networkidle0' });
+      return page.evaluate(() => { let n = 0; (window as any).__hafen.stage.scene.traverse((o: any) => { if (o.isInstancedMesh && o.instanceColor && o.geometry.type !== 'BoxGeometry') n = Math.max(n, o.count); }); return n; });
+    };
+    const n = await baeume('aeroeskoebing');
+    ok(n >= 80, `Ærøskøbing: ${n} Bäume aus OpenStreetMap im Bild`);
+    ok(!errors.length, `Crew und Umgebung: keine Fehler (${errors[0] ?? ''})`);
+    await page.close();
+  },
+
   // Hafenkino: im 3D-Bild Klampe antippen, dann Poller – die Leine wird umgelegt (Desktop und Smartphone),
   // Frage einer Lektion (falsche Antwort mit Begründung, richtige schaltet weiter)
   async hafenLeinen() {

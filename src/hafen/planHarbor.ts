@@ -409,6 +409,6 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   return {
     id: cfg.id, name: cfg.name, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth, feuer: D.feuer, laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, blocks: [], tasks,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, blocks: [], tasks,
   };
 }

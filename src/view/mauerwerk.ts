@@ -108,7 +108,10 @@ const DACH = /* glsl */ `
     vec2 f = fract(q / vec2(0.24, 0.34));
     float pfanne = (0.72 + 0.4 * sin(f.x * 3.1416)) * mix(0.55, 1.0, smoothstep(0.0, 0.22, f.y));
     farbe *= mix(pfanne, 0.9, weg) * (0.86 + 0.28 * mix(h2(floor(q / vec2(0.24, 0.34))), 0.5, weg));
-    farbe = mix(farbe, vec3(0.2, 0.22, 0.12), 0.35 * smoothstep(0.6, 0.85, r2(q * 0.8))); // Moos
+    // rote Pfannen sind gebrannter Ton, kein Signalrot; Wetter und Moos nur als feiner Schleier
+    farbe = mix(farbe, vec3(dot(farbe, vec3(0.4, 0.5, 0.1))) * vec3(2.3, 1.15, 0.8) + vec3(0.05, 0.03, 0.02), step(farbe.g * 1.8, farbe.r) * 0.6);
+    farbe *= 0.86 + 0.22 * r2(vec2(q.x * 0.5, q.y * 1.7));
+    farbe = mix(farbe, vec3(0.17, 0.18, 0.11), 0.22 * smoothstep(0.45, 0.95, r2(q * 2.3) * 0.6 + r2(q * 0.4) * 0.5));
   } else { // flach: Dachbahnen mit Stößen, helle Wasserränder
     farbe = mix(farbe, vec3(0.2, 0.2, 0.2), 0.45) * (0.8 + 0.35 * r2(vOrt.xz * 0.6)) * (1.0 - 0.3 * fuge(vOrt.xz, vec2(8.0, 1.0), 0.04, id));
   }
@@ -165,6 +168,10 @@ const LAND = /* glsl */ `
   vec3 gras = mix(vec3(0.16, 0.27, 0.09), vec3(0.30, 0.38, 0.13), fl) * (0.82 + 0.3 * fein) * mix(0.9, 1.1, grob);
   gras = mix(gras, vec3(0.50, 0.48, 0.28) * (0.85 + 0.3 * fein), smoothstep(0.15, 0.7, sand + (fl - 0.5) * 0.4) * 0.8);
   vec3 sandF = vec3(0.74, 0.67, 0.52) * (0.9 + 0.12 * fein) * (0.95 + 0.1 * sin(vOrt.x * 2.1 + vOrt.z * 1.3 + fl * 6.0));
+  // Acker: Winterstoppeln in Reihen; die Richtung wechselt nicht je Feld (Faustregel)
+  float reihe = 0.5 + 0.5 * sin((vOrt.x * 0.8 + vOrt.z * 0.6) * 5.2);
+  vec3 feldF = mix(vec3(0.46, 0.41, 0.22), vec3(0.36, 0.38, 0.16), fl) * (0.86 + 0.14 * fein) * (1.0 - 0.18 * reihe * (1.0 - smoothstep(0.2, 0.9, fwidth(vOrt.x) + fwidth(vOrt.z))));
+  gras = mix(gras, feldF, smoothstep(0.35, 0.65, mk.b));
   vec3 boden = mix(gras, sandF, smoothstep(0.55, 0.85, sand + (fein - 0.5) * 0.2));
   if (vWeltN.y > 0.5) {
     float f = fuge(vOrt.xz, vec2(0.24, 0.12), 0.012, id);
@@ -213,7 +220,7 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
   return m;
 }
 export const kaiMaterial = (farbe: string) => material('kai', farbe);
-/** Land mit Maske (Rot: Hafenpflaster, Grün: Sand) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m */
+/** Land mit Maske (Rot: Hafenpflaster, Grün: Sand, Blau: Acker) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m */
 export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4) =>
   material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck } });
 export const dachMaterial = (farbe: string) => material('dach', farbe);
@@ -223,6 +230,38 @@ export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);
 export function wandMaterial(farbe: string): THREE.MeshStandardMaterial {
   const c = new THREE.Color(farbe);
   return material('wand', farbe, c.r > 2.2 * c.b && c.r > 1.6 * c.g);
+}
+
+/** Satteldach über einem annähernd rechteckigen Umriss: Traufhöhe und Geometrie samt Giebeln; null, wenn der Umriss zu verwinkelt oder zu
+ *  breit ist (dann Flachdach). Dachformen stehen kaum in OpenStreetMap; Faustregel: schmale Häuser tragen Satteldächer mit gut 40°. */
+export function satteldach(pts: P[], top: number): { traufe: number; g: THREE.BufferGeometry } | null {
+  let f = 0, best = { flaeche: Infinity, c: 1, s: 0, u0: 0, u1: 0, v0: 0, v1: 0 };
+  pts.forEach(([ax, ay], i) => {
+    const [bx, by] = pts[(i + 1) % pts.length], l = Math.hypot(bx - ax, by - ay);
+    f += (ax * by - bx * ay) / 2;
+    if (l < 1) return;
+    const c = (bx - ax) / l, s = (by - ay) / l, u = pts.map(([x, y]) => x * c + y * s), v = pts.map(([x, y]) => -x * s + y * c);
+    const [u0, u1, v0, v1] = [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)], fl = (u1 - u0) * (v1 - v0);
+    if (fl < best.flaeche) best = { flaeche: fl, c, s, u0, u1, v0, v1 };
+  });
+  if (!isFinite(best.flaeche) || Math.abs(f) < 0.86 * best.flaeche) return null;
+  if (best.u1 - best.u0 < best.v1 - best.v0) best = { ...best, c: -best.s, s: best.c, u0: best.v0, u1: best.v1, v0: -best.u1, v1: -best.u0 };
+  const { c, s, u0, u1, v0, v1 } = best, breit = v1 - v0;
+  if (breit > 13 || breit < 2.5) return null;
+  // Die Windabdeckung rechnet mit der Haushöhe top: First etwas darüber, Traufe darunter
+  const h = Math.min(0.45 * breit, 0.55 * (top - 1.3)), first = top + 0.35 * h, traufe = first - h, uu = 0.35, vm = (v0 + v1) / 2, tief = (uu * h) / (breit / 2);
+  const o = (u: number, v: number, z: number) => [u * c - v * s, z, -(u * s + v * c)], pos: number[] = [];
+  const dreieck = (...p: number[][]) => p.forEach((q) => pos.push(...q));
+  for (const [v, vz] of [[v0, -1], [v1, 1]] as const) {
+    const a = o(u0 - uu, v + vz * uu, traufe - tief), b = o(u1 + uu, v + vz * uu, traufe - tief), d = o(u0 - uu, vm, first), e = o(u1 + uu, vm, first);
+    if (vz < 0) dreieck(a, b, e, a, e, d); else dreieck(b, a, d, b, d, e);
+  }
+  dreieck(o(u0, v1, traufe), o(u0, v0, traufe), o(u0, vm, first - 0.03));
+  dreieck(o(u1, v0, traufe), o(u1, v1, traufe), o(u1, vm, first - 0.03));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return { traufe, g };
 }
 
 /** Außenwände eines Umrisses von bottom bis top; aWand für Fenster und Türen: Lage, Wandlänge, Höhe, Wandhöhe */

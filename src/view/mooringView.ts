@@ -4,6 +4,7 @@ import { deckHeight } from '../model/rig';
 import type { ManeuverState } from '../physics/maneuver';
 import type { Mooring } from '../hafen/crew';
 import { disposeGroup } from './rigView';
+import { Figur, HALTUNG, type Aussehen } from './figur';
 
 // Leinen (durchhängend, Farbe nach Last) und Crew-Figuren.
 
@@ -12,42 +13,20 @@ const C_SLACK = new THREE.Color('#e8e4d8');
 const C_LOAD = new THREE.Color('#ff9a3c');
 const C_HIGH = new THREE.Color('#ff2b2b');
 
+/** Bild einer Person: Figur, Leine in der Hand und was sich nur im Bild bewegt (Ort, Blick, Schritt) */
+interface CrewBild { figur: Figur; leine: THREE.Mesh; ort: THREE.Vector3; blick: number; tempo: number; phase: number; /** 1 → 0: Schritt über die Bordwand */ sprung: number }
+/** Reihenfolge wie CREW_NAMES in crew.ts: Anna, Ben, Carla */
+export const AUSSEHEN: Omit<Aussehen, 'jacke'>[] = [{ haar: '#6b3f22', lang: true }, { haar: '#2c241d', muetze: '#22364f' }, { haar: '#c9a15c', lang: true, haut: '#e3b592' }];
+
 export class MooringView {
   group = new THREE.Group();
   private lines = new Map<string, THREE.Mesh>();
-  private crew: THREE.Group[] = [];
+  private crew: CrewBild[] = [];
+  private zuletzt = 0;
 
   constructor(private boatGroup: () => THREE.Object3D) {}
 
-  private figure(color: string): THREE.Group {
-    const g = new THREE.Group();
-    const vest = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.55, 4, 10), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
-    vest.position.y = 0.6;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshStandardMaterial({ color: '#e0b48c', roughness: 0.7 }));
-    head.position.y = 1.18;
-    const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.4, 4, 8), new THREE.MeshStandardMaterial({ color: '#1f2a3a', roughness: 0.8 }));
-    legs.position.y = 0.25;
-    // Arm mit Bierflasche (fürs Anlegebier, sonst versteckt): Drehpunkt an der Schulter
-    const arm = new THREE.Group();
-    arm.position.set(0, 0.95, 0.25); // rechte Schulter; die Figur blickt nach +x
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.38, 4, 8), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
-    sleeve.position.y = -0.22;
-    const bottle = new THREE.Group();
-    const glass = new THREE.MeshStandardMaterial({ color: '#5a3410', roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 10), glass);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.03, 0.08, 8), glass);
-    neck.position.y = 0.12;
-    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.06, 10), new THREE.MeshStandardMaterial({ color: '#e9dcb0', roughness: 0.8 }));
-    bottle.add(body, neck, label);
-    bottle.position.set(0.02, -0.46, 0);
-    bottle.scale.setScalar(1.5);
-    arm.add(sleeve, bottle);
-    arm.visible = false;
-    g.add(vest, head, legs, arm);
-    g.userData.arm = arm;
-    g.traverse((o) => { (o as THREE.Mesh).castShadow = true; });
-    return g;
-  }
+  figuren() { return this.crew.map((c) => c.figur.group); }
 
   /** Klampen an Deck (Bug, Mitte, Heck je Seite) – hängen am Boot */
   private cleats = new THREE.Group();
@@ -56,9 +35,13 @@ export class MooringView {
     disposeGroup(this.group);
     this.group.clear();
     this.lines.clear();
-    for (const c of this.crew) c.removeFromParent();
-    this.crew = m.crew.map((c) => this.figure(c.color));
-    for (const f of this.crew) this.group.add(f);
+    for (const c of this.crew) { c.figur.group.removeFromParent(); disposeGroup(c.figur.group); }
+    this.crew = m.crew.map((c, i) => {
+      const leine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: C_SLACK.clone(), roughness: 0.7 }));
+      leine.castShadow = true; leine.frustumCulled = false; leine.visible = false;
+      this.group.add(leine);
+      return { figur: new Figur({ jacke: c.color, ...AUSSEHEN[i % AUSSEHEN.length] }), leine, ort: new THREE.Vector3(), blick: 0, tempo: 0, phase: 0, sprung: 0 };
+    });
     this.cleats.removeFromParent();
     disposeGroup(this.cleats);
     this.cleats = new THREE.Group();
@@ -94,7 +77,7 @@ export class MooringView {
   /** Beginn des Zuprostens (s), sobald alle im Cockpit sitzen */
   private cheersAt: number | null = null;
 
-  update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number) {
+  update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number, sitzen = false) {
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
     const L = boat.hull.loa;
     const deckAt = (bx: number) => deckHeight(boat, L / 2 - bx);
@@ -144,38 +127,121 @@ export class MooringView {
       else if (T < 6000) mat.color.copy(C_SLACK).lerp(C_LOAD, (T - 300) / 5700);
       else mat.color.copy(C_LOAD).lerp(C_HIGH, Math.min(1, (T - 6000) / 14000));
     }
-    m.crew.forEach((cm, i) => {
-      const f = this.crew[i];
-      if (!f) return;
-      if (cm.aboard) {
-        const parent = this.boatGroup();
-        if (f.parent !== parent) parent.add(f);
-        const hb = m.halfBeamAt(cm.x);
-        // beim Anlegebier rücken alle im Cockpit zusammen, sonst stehen sie an der Bordwand
-        const off = this.cheers && !cm.job ? Math.min(hb - 0.35, 0.6) : hb - 0.35;
-        f.position.set(cm.x, deckAt(cm.x), -cm.side * Math.max(0.2, off));
-        f.rotation.set(0, 0, 0);
-      } else {
-        if (f.parent !== this.group) this.group.add(f);
-        f.position.set(cm.wx, landZ(cm.wx, cm.wy), -cm.wy);
-      }
-      // Anlegebier: erst wenn alle im Cockpit sind – einmal anstoßen, ein Schluck, dann Flasche aufrecht in der Hand
-      const arm = f.userData.arm as THREE.Group;
-      const bottle = arm.children[1] as THREE.Group;
-      arm.visible = this.cheers && cm.aboard;
-      if (arm.visible) {
-        const t = this.cheersAt == null ? 0 : performance.now() / 1000 - this.cheersAt;
-        const ease = (a: number, b: number) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
-        const clink = ease(0, 0.8) * (1 - ease(1.4, 2.0));   // Arm nach vorn zur Mitte heben, anstoßen
-        const drink = ease(2.0, 2.7) * (1 - ease(3.6, 4.3)); // Flasche zum Mund
-        const armZ = 0.35 + 1.4 * clink + 2.0 * drink;      // 0 = Arm hängt, π/2 = waagerecht nach vorn
-        arm.rotation.set(0, -0.35 * clink - 0.3 * drink, armZ);
-        // Flasche gegen die Armdrehung aufrecht halten; nur beim Trinken kippt sie zum Mund (Boden nach oben)
-        bottle.rotation.z = -armZ - 0.25 * clink + 1.9 * drink;
-        f.rotation.y = (-Math.PI / 2) * cm.side;              // Blick zur Bootsmitte – man prostet sich zu
-      }
-    });
+    this.bewegeCrew(m, boat, s, landZ, sitzen);
     if (!this.cheers) this.cheersAt = null;
     else if (this.cheersAt == null && m.inCockpit()) this.cheersAt = performance.now() / 1000;
   }
+
+  /** Crew: Lage und Aufgabe kommen aus dem Modell (crew.ts), Haltung, Blick und Schritte rechnet das Bild dazu */
+  private bewegeCrew(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number, sitzen: boolean) {
+    const jetzt = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, jetzt - this.zuletzt));
+    this.zuletzt = jetzt;
+    const L = boat.hull.loa, parent = this.boatGroup();
+    const deckAt = (bx: number) => deckHeight(boat, L / 2 - bx);
+    const plicht = sitzen ? plichtMasse(boat) : null;
+    m.crew.forEach((cm, i) => {
+      const c = this.crew[i];
+      if (!c) return;
+      const f = c.figur, g = f.group, job = cm.job, t = jetzt + 1.7 * i;
+      const l = job && 'line' in job ? m.lines[job.line] : null;
+      const h = m.home(i), daheim = cm.aboard && !job && cm.side === h.side && Math.abs(cm.x - h.x) < 0.05;
+      const sitzt = !!plicht && daheim && -cm.x > plicht.vorn && -cm.x < plicht.hinten;
+      // Zielort: an Deck an der Bordwand, in der Plicht auf der Bank, an Land einen Schritt hinter dem Poller
+      const ziel = new THREE.Vector3();
+      let boot = s.psi; // Blickrichtung zu Hause (Welt)
+      if (cm.aboard) {
+        const x = Math.max(-L / 2 + 0.8, Math.min(L / 2 - 1.1, cm.x)), quer = m.halfBeamAt(x) - 0.35; // vor Bug- und Heckkorb bleiben
+        if (sitzt) ziel.set(cm.x, deckAt(cm.x) - 0.45, -cm.side * plicht!.bank);
+        else ziel.set(x, deckAt(x), -cm.side * Math.max(0.2, this.cheers && !job ? Math.min(quer, 0.6) : quer));
+      } else {
+        const [bx, by] = m.toBoat(cm.wx, cm.wy), seite = Math.abs(bx) < L / 2 + 0.3;
+        const [ax, ay] = seite ? [0, Math.sign(by)] : [Math.sign(bx), 0], co = Math.cos(s.psi), si = Math.sin(s.psi);
+        ziel.set(cm.wx + 0.4 * (ax * co - ay * si), landZ(cm.wx, cm.wy), -(cm.wy + 0.4 * (ax * si + ay * co)));
+        boot = Math.atan2(s.y - cm.wy, s.x - cm.wx);
+      }
+      // Wechsel zwischen Boot und Land: am alten Ort bleiben und den Schritt hinüber zeigen
+      const eltern = cm.aboard ? parent : this.group;
+      if (g.parent !== eltern) {
+        const war = !!g.parent;
+        if (war) {
+          g.parent!.updateWorldMatrix(true, false); eltern.updateWorldMatrix(true, false);
+          c.ort.applyMatrix4(g.parent!.matrixWorld); eltern.worldToLocal(c.ort);
+          c.sprung = 1;
+        } else c.ort.copy(ziel);
+        eltern.add(g);
+      }
+      // dem Ziel folgen, höchstens mit Laufschritt; bei einem Neustart springen
+      const vor = c.ort.clone(), weg = Math.hypot(ziel.x - vor.x, ziel.z - vor.z);
+      if (weg > 6) { c.ort.copy(ziel); vor.copy(ziel); } else {
+        const k = weg > 1e-6 ? Math.min(1, (3 * dt) / weg) : 1;
+        c.ort.x += (ziel.x - c.ort.x) * k; c.ort.z += (ziel.z - c.ort.z) * k;
+        c.ort.y += (ziel.y - c.ort.y) * (weg > 0.05 ? k : 1 - Math.exp(-dt * 10));
+      }
+      const dx = c.ort.x - vor.x, dz = c.ort.z - vor.z, schritt = Math.hypot(dx, dz);
+      const v = dt > 0 ? schritt / dt : 0;
+      c.tempo += (v - c.tempo) * (1 - Math.exp(-dt * 12));
+      if (c.sprung > 0) c.sprung = Math.max(0, c.sprung - dt / 0.5);
+      // quer über das Vordeck geht es über den Aufbau: Dort nicht durch die Kajüte laufen
+      const ueber = cm.aboard && !sitzt && -c.ort.x < 0.125 * L && -c.ort.x > -0.2 * L ? 0.42 * Math.max(0, 1 - (Math.abs(c.ort.z) / (0.32 * boat.hull.beam)) ** 4) : 0;
+      g.position.set(c.ort.x, c.ort.y + ueber + 0.25 * Math.sin(Math.PI * c.sprung), c.ort.z);
+      // Blick: in Gehrichtung, bei der Arbeit zum Festpunkt oder zur Klampe, sonst nach vorn (sitzend zur Bootsmitte)
+      const eigen = cm.aboard ? s.psi : 0, geht = c.tempo > 0.35 && !sitzt;
+      const phase = job?.phase, anker = job && 'anchor' in job ? job.anchor : null;
+      let blick = boot;
+      if (geht) blick = Math.atan2(-dz, dx) + eigen;
+      else if (sitzt || (this.cheers && cm.aboard && !job)) blick = s.psi - (cm.side * Math.PI) / 2;
+      else if (job && cm.aboard) blick = anker && phase !== 'gehen' ? Math.atan2(anker.y - m.toWorld(cm.x, 0)[1], anker.x - m.toWorld(cm.x, 0)[0]) : s.psi + (cm.side * Math.PI) / 2;
+      const dreh = Math.atan2(Math.sin(blick - eigen - c.blick), Math.cos(blick - eigen - c.blick));
+      c.blick += dreh * (1 - Math.exp(-dt * 9));
+      g.rotation.set(0, c.blick, 0);
+
+      const helfer = job?.kind === 'belegen' && l ? m.crew.some((o) => o.job?.kind === 'fest' && o.job.line === job.line && o.job.phase === 'werfen') : false;
+      const boje = job?.kind === 'fest' && ((phase === 'lasso' && anker?.kind === 'boje') || (phase === 'warten' && cm.status.includes('Bootshaken')));
+      const mitLeine = !!l && ((job!.kind === 'fest' && phase !== 'belegen' && !boje) || (job!.kind === 'belegen' && phase === 'gehen'));
+      const prost = this.cheers && cm.aboard && !job && !geht;
+      f.zubehoer({ flasche: prost, haken: boje, bund: mitLeine && !(phase === 'werfen' && job!.t > 1.2) && !(phase === 'lasso' && job!.t > 2.2) });
+      if (geht) {
+        c.phase += (schritt * 2 * Math.PI) / (1.15 + 0.35 * Math.min(1, c.tempo / 2.5));
+        f.bewege(HALTUNG.gehen(c.phase, Math.max(0, Math.min(1, (c.tempo - 1.7) / 0.8))), dt, 16);
+      } else if (prost) f.bewege(f.prost(this.cheersAt == null ? 0 : jetzt - this.cheersAt, sitzt), dt);
+      else if (boje) f.bewege(phase === 'lasso' ? HALTUNG.haken(t) : HALTUNG.bereit(t), dt);
+      else if (phase === 'steigen') f.bewege(HALTUNG.steigen(job!.t), dt, 12);
+      else if (phase === 'werfen') f.bewege(HALTUNG.werfen(job!.t), dt, 20);
+      else if (phase === 'lasso') f.bewege(HALTUNG.lasso(job!.t), dt, 20);
+      else if (phase === 'einholen' || (phase === 'loesen' && l?.def.id === 'anker')) f.bewege(HALTUNG.holen(t), dt, 14);
+      else if (phase === 'belegen' || phase === 'loesen') f.bewege(HALTUNG.belegen(t), dt, 12);
+      else if (job?.kind === 'belegen' && phase === 'warten') f.bewege(HALTUNG.fangen(t), dt);
+      else if (mitLeine) f.bewege(HALTUNG.bereit(t), dt);
+      else f.bewege(sitzt ? HALTUNG.sitzen(t) : HALTUNG.stehen(t), dt, 6);
+
+      // Leine zwischen Klampe und Hand: beim Tragen und Belegen an Land, beim Werfen als Bogen durch die Luft
+      const leine = c.leine;
+      leine.visible = false;
+      if (!l || l.att || !job) return;
+      const [kx, ky] = m.cleatAt(l.def.cleat, l.side), [wx, wy] = m.toWorld(kx, ky);
+      const a = new THREE.Vector3(wx, deckAt(kx) + 0.12, -wy);
+      let e: THREE.Vector3 | null = null, hang = 0;
+      const wurf = phase === 'werfen' ? (job.t - 1.2) / 0.6 : phase === 'lasso' && !boje ? (job.t - 2.2) / 0.6 : -1;
+      if (!cm.aboard && ((job.kind === 'fest' && (phase === 'anLand' || phase === 'belegen')) || (job.kind === 'belegen' && !helfer && phase !== 'anLand' && phase !== 'warten'))) {
+        g.updateWorldMatrix(true, true); e = f.handR.getWorldPosition(new THREE.Vector3());
+        hang = 0.08 * a.distanceTo(e);
+      } else if (wurf > 0 && anker) {
+        g.updateWorldMatrix(true, true); a.copy(f.handL.getWorldPosition(new THREE.Vector3()));
+        const w = Math.min(1, wurf), fern = new THREE.Vector3(anker.x, phase === 'lasso' ? anker.z : anker.z + 0.9, -anker.y);
+        e = a.clone().lerp(fern, w); e.y += 1.2 * 4 * w * (1 - w); hang = -0.35 * w * (1 - 0.6 * w);
+      }
+      if (!e) return;
+      const pts = Array.from({ length: 9 }, (_, n) => { const q = n / 8, p = a.clone().lerp(e!, q); p.y = Math.max(0.03, p.y - 4 * hang * q * (1 - q)); return p; });
+      leine.geometry.dispose();
+      leine.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.028, 5, false);
+      leine.visible = true;
+    });
+  }
+}
+
+/** Plicht des schönen Boots (schoenesBoot.ts): Länge hinter der Bootsmitte und Abstand der Bankmitte; null ohne Plicht */
+function plichtMasse(b: BoatPreset): { vorn: number; hinten: number; bank: number } | null {
+  if (b.motor) return null;
+  const pw = 0.29 * b.hull.beam;
+  return { vorn: 0.14 * b.hull.loa, hinten: 0.3 * b.hull.loa, bank: pw - 0.2 };
 }

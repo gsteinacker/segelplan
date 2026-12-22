@@ -72,6 +72,9 @@ export interface Task {
 export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number }
 export interface Mark { x: number; y: number; kind: string }
 
+/** Umgebung eines echten Hafens: Bäume, Flächen und Häuser mit eingetragenem Flachdach (Mittelpunkte) */
+export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][] }
+
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
 export type FeuerFarbe = 'R' | 'G' | 'W';
 export interface Feuer {
@@ -117,6 +120,8 @@ export interface Harbor {
   /** Windschutz: Mauern, Gebäude, Nachbarboote (Rechteck + Höhe) */
   shelters: Shelter[];
   /** Gebäude zum Zeichnen */
+  /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
+  umgebung?: Umgebung;
   buildings: (Shelter & { color: string; roof: string })[];  // pts gesetzt: Umriss mit Flachdach
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
   blocks: { kind: 'kai' | 'steg'; /** Höhe einer Steinmole (nur Darstellung) */ mole?: number; x0: number; y0: number; x1: number; y1: number }[];

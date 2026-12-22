@@ -198,7 +198,10 @@ Abnahme: Gesamtgröße zusätzlicher Assets unter ca. 5 MB; Ladezeit der Seiten 
 
 Umgesetzt ohne neue Daten (`src/view/landschaft.ts`, erfunden aus Ufer, Häusern, Stegen und Pollern): Pflaster nur
 um Häuser und am Hafen, sonst Gras, am Ufer Sand und Strandgras mit Böschung statt Kaimauer, flache Hügel landeinwärts,
-Baumgruppen. Offen: echte Bäume, Wiesen und Satteldächer aus OSM über die Import-Skripte; Bäume als Windschutz.
+Baumgruppen. Seit 2026-12-21 dazu echte Bäume, Wald, Gebüsch, Äcker und Strände aus OSM (`--nur-umgebung`, siehe
+[Daten](../data.md)); erfundene Bäume nur noch dort, wo OSM nichts verzeichnet. Satteldächer auf schmalen, annähernd rechteckigen
+Häusern als Faustregel, denn `roof:shape` ist kaum eingetragen. Gemessen in Stufe „normal“: Svendborg 5,9 ms und Ærøskøbing knapp
+10 ms je Bild, vorher wie nachher (MacBook). Offen: Bäume als Windschutz, Kleinteile.
 
 
 - Gebäude: Satteldächer, wo OSM `roof:shape` liefert (Import-Skript erweitern, JSON neu erzeugen – nicht von Hand),
@@ -207,10 +210,11 @@ Baumgruppen. Offen: echte Bäume, Wiesen und Satteldächer aus OSM über die Imp
   (`natural=tree`, `landuse=grass`) – ebenfalls über `scripts/import-*.ts`.
 - Kleinteile: Laternen, Bänke, Rettungsringe, Leitern – instanziert, wenige Modelle.
 
-### Schritt 7 – Figuren (optional)
+### Schritt 7 – Figuren – umgesetzt
 
-- Crew als einfach geriggte glTF-Figuren (Draco/Meshopt komprimiert) statt Kapseln, mit wenigen Animationen
-  (stehen, Leine werfen, an Land springen). Zusammenspiel mit `src/hafen/crew.ts` prüfen.
+- Crew als Gelenkfiguren aus gerechneten Formen (`src/view/figur.ts`), nicht als glTF: keine fremde Quelle, keine Lizenz, keine
+  Ladezeit, passend zu ADR 0024. Zehn Glieder je Person, Haltungen als Winkellisten (gehen, warten, werfen, Lasso, übersteigen,
+  belegen, einholen, sitzen, Anlegebier). Ort und Aufgabe kommen weiter allein aus `src/hafen/crew.ts`.
 - Fertige Bootsmodelle als glTF kommen **nicht** in Frage: Der Rumpf entsteht aus den Bootsdaten und muss zur
   Hydrodynamik passen. Boote werden über Schritt 1 schöner.
 
@@ -278,6 +282,6 @@ Darstellungsstufen: ADR 0025.
 | 4 Nachbearbeitung | erledigt | mittel |
 | 5 Materialien im Hafen | mittel | mittel |
 | 6 Hafenumgebung | groß (Import-Skripte) | mittel |
-| 7 Figuren | offen | gering |
+| 7 Figuren | umgesetzt | gering |
 
 Als Nächstes empfohlen: Leistung auf einem älteren Smartphone messen; Holzmolen an Hafeneinfahrten (Birkholm, Sønderborg).

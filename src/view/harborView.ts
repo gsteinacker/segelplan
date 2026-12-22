@@ -13,7 +13,7 @@ import { buildSteinmole } from './steinmole';
 import { buildHolzmole } from './holzmole';
 import { buildLandschaft } from './landschaft';
 import { SEE } from './brandung';
-import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, wandMaterial } from './mauerwerk';
+import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Harbor, Task } from '../hafen/harbor';
@@ -279,21 +279,27 @@ export class HarborView {
       this.group.add(m);
       gs.forEach((g) => g.dispose());
     }
-    // Gebäude: Wände in Farbe, Flachdach dunkler (je Farbe eine zusammengefasste Geometrie)
-    const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; roof: string }>();
+    // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)
+    const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; sattel: THREE.BufferGeometry[]; roof: string }>();
     for (const b of h.buildings) {
       if (!b.pts) continue;
-      const e = byColor.get(b.color) ?? { walls: [], roofs: [], roof: b.roof };
-      e.walls.push(wandGeometrie(b.pts, 1.3, b.h - 0.25));
-      e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
+      const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof };
+      const flach = h.umgebung?.flach.some(([x, y]) => imUmriss(b.pts!, x, y));
+      const sattel = flach ? null : satteldach(b.pts, b.h);
+      e.walls.push(wandGeometrie(b.pts, 1.3, sattel ? sattel.traufe : b.h - 0.25));
+      if (sattel) e.sattel.push(sattel.g); else e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
       byColor.set(b.color, e);
     }
     for (const [color, e] of byColor) {
       const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color));
-      const r = new THREE.Mesh(mergeGeometries(e.roofs), dachMaterial(e.roof));
-      w.castShadow = r.castShadow = true; w.receiveShadow = true;
-      this.group.add(w, r);
-      [...e.walls, ...e.roofs].forEach((g) => g.dispose());
+      w.castShadow = w.receiveShadow = true;
+      this.group.add(w);
+      for (const gs of [e.roofs, e.sattel]) if (gs.length) {
+        const r = new THREE.Mesh(mergeGeometries(gs), dachMaterial(e.roof));
+        r.castShadow = true;
+        this.group.add(r);
+      }
+      [...e.walls, ...e.roofs, ...e.sattel].forEach((g) => g.dispose());
     }
     // Seezeichen: rote Tonne (Zylinder), grüne Spitztonne (Kegel), Baken als Stange mit Toppzeichen
     for (const m of h.marks) {

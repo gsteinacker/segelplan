@@ -7,11 +7,12 @@
 //   buildings Gebäude mit Höhe (nur nahe am Wasser)
 //   marks    Seezeichen (Tonnen, Baken), piles: Dalben
 //   feuer    Leuchtfeuer mit Kennung und Sektoren, auch knapp außerhalb des Ausschnitts
+//   umgebung Bäume, Baumreihen, Wald, Gebüsch, Grünflächen und Dachformen (nur fürs Bild)
 //   depth    Wassertiefe im 10-m-Raster (dm, base64): draußen aus EMODnet Bathymetry (DDM 50 m,
 //            zwischengespeichert in .cache/depth/), im Hafen – nahe an Stegen, Molen und Kaimauern,
 //            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen
-// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer] [id …]   (lädt fehlende Rohdaten selbst)
-// --nur-feuer trägt nur die Feuer in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
+// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-umgebung] [id …]   (lädt fehlende Rohdaten selbst)
+// --nur-feuer und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 type P = [number, number];
@@ -31,21 +32,23 @@ const HARBORS: Def[] = [
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
 
-async function fetchRaw(d: Def): Promise<any> {
-  const file = `.cache/osm/${d.id}.json`;
+async function fetchRaw(d: Def, teil: '' | '-umgebung' = ''): Promise<any> {
+  const file = `.cache/osm/${d.id}${teil}.json`;
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   const [s, w, n, e] = d.bbox;
   const bb = `${s - FETCH_MARGIN},${w - FETCH_MARGIN},${n + FETCH_MARGIN},${e + FETCH_MARGIN}`;
-  const q = `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
+  const flaechen = ['["natural"~"^(wood|scrub|grassland|heath|beach|sand|wetland)$"]', '["landuse"~"^(forest|grass|meadow|farmland|recreation_ground|village_green|cemetery|orchard|allotments)$"]', '["leisure"~"^(park|garden|pitch|playground)$"]'];
+  const q = teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
   let wait = 20;
   for (let i = 0; i < 6; i++) {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'segelplan-harbour-import' } });
     const txt = await r.text();
     if (txt.startsWith('{')) { mkdirSync('.cache/osm', { recursive: true }); writeFileSync(file, txt); return JSON.parse(txt); }
+    if (r.status === 400) throw new Error(`${d.id}: Abfrage ungültig\n${txt.replace(/<[^>]+>/g, ' ').slice(0, 600)}`);
     console.log(`${d.id}: Overpass ausgelastet, neuer Versuch in ${wait} s`);
     await new Promise((res) => setTimeout(res, wait * 1000)); wait *= 2;
   }
-  throw new Error(`${d.id}: keine Daten`);
+  throw new Error(`${d.id}${teil}: keine Daten`);
 }
 
 // ── Geometrie ──────────────────────────────────────────────────────────
@@ -178,6 +181,43 @@ function feuerAus(d: Def, raw: any) {
     });
   }
   return out.sort((a, b) => a.x - b.x);
+}
+
+/** Art einer Grünfläche fürs Bild */
+const FLAECHE: Record<string, 'wald' | 'busch' | 'gras' | 'acker' | 'sand'> = {
+  wood: 'wald', forest: 'wald', scrub: 'busch', heath: 'busch', orchard: 'busch', beach: 'sand', sand: 'sand', farmland: 'acker',
+  grassland: 'gras', wetland: 'gras', grass: 'gras', meadow: 'gras', recreation_ground: 'gras', village_green: 'gras', cemetery: 'gras', allotments: 'gras', park: 'gras', garden: 'gras', pitch: 'gras', playground: 'gras',
+};
+/** Umgebung: Bäume als Punkte (Baumreihen alle 8 m einer), Flächen als Umrisse, Häuser mit eingetragenem Flachdach als Mittelpunkte */
+function umgebungAus(d: Def, raw: any) {
+  const [s, w, n, e] = d.bbox, lat0 = (s + n) / 2, lon0 = (w + e) / 2, kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
+  const xy = (p: { lat: number; lon: number }): P => [(p.lon - lon0) * kx, (p.lat - lat0) * ky];
+  const R: Rect = { x0: (w - lon0) * kx, y0: (s - lat0) * ky, x1: (e - lon0) * kx, y1: (n - lat0) * ky };
+  const baeume: P[] = [], flaechen: { art: string; pts: P[] }[] = [], flach: P[] = [];
+  const flaeche = (art: string | undefined, pts: P[]) => {
+    if (!art || pts.length < 4 || Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) > 0.5) return;
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    if (Math.max(...xs) < R.x0 || Math.min(...xs) > R.x1 || Math.max(...ys) < R.y0 || Math.min(...ys) > R.y1) return;
+    flaechen.push({ art, pts: simplify(pts.slice(0, -1), 1).map(([x, y]) => [Math.round(x), Math.round(y)]) });
+  };
+  for (const x of raw.elements) {
+    const t = x.tags ?? {}, art = FLAECHE[t.natural] ?? FLAECHE[t.landuse] ?? FLAECHE[t.leisure];
+    if (x.type === 'node') { const p = xy(x); if (inRect(p, R)) baeume.push(p); continue; }
+    if (x.type === 'relation') { for (const m of x.members ?? []) if (m.role === 'outer' && m.geometry) flaeche(art, m.geometry.map(xy)); continue; }
+    if (!x.geometry) continue;
+    const pts: P[] = x.geometry.map(xy);
+    if (t.building) { if (t['roof:shape'] === 'flat') flach.push([pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length]); continue; }
+    if (t.natural === 'tree_row') {
+      let rest = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay);
+        for (; rest <= l; rest += 8) { const p: P = [ax + ((bx - ax) * rest) / l, ay + ((by - ay) * rest) / l]; if (inRect(p, R)) baeume.push(p); }
+        rest -= l;
+      }
+    } else flaeche(art, pts);
+  }
+  const rund = (l: P[]) => l.map(([x, y]) => [r1(x), r1(y)]);
+  return { baeume: rund(baeume), flaechen, flach: rund(flach) };
 }
 
 function convert(d: Def, raw: any) {
@@ -374,9 +414,16 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
   return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
 }
 
-const nurFeuer = process.argv.includes('--nur-feuer'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
+  const umgebung = nurFeuer ? null : umgebungAus(d, await fetchRaw(d, '-umgebung'));
+  if (nurUmgebung) {
+    const datei = `src/hafen/plans/${d.id}.json`, { depth, umgebung: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
+    writeFileSync(datei, JSON.stringify({ ...alt, umgebung, depth }));
+    console.log(`${d.name}: ${umgebung!.baeume.length} Bäume, ${umgebung!.flaechen.length} Flächen`);
+    continue;
+  }
   const raw = await fetchRaw(d);
   if (nurFeuer) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
@@ -387,7 +434,7 @@ for (const d of HARBORS) {
   }
   const plan = convert(d, raw);
   const depth = depthGrid(d, plan, await fetchDepth(d));
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, depth }));
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, umgebung, depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

@@ -1,17 +1,33 @@
 # Hafenkino: offene Ideen
 
-Stand: 2026-12-20. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
-und verschwindet hier. In Arbeit: [Seegang](hafenkino-seegang.md) und [Nacht](hafenkino-nacht.md).
+Stand: 2026-12-21. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
+und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), Crew-Figuren (`src/view/figur.ts`).
 
 | Idee | Nutzen | Aufwand | Anmerkung |
 |---|---|---|---|
-| Manöver-Rückblick | hoch | mittel | empfohlen als Nächstes nach Seegang und Nacht |
+| Manöver-Rückblick | hoch | mittel | empfohlen als Nächstes |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
 | Kamera nicht unter Deck | mittel | klein | |
-| Bewegliche Crew-Figuren | gering | groß | Fotorealismus, Schritt 7 |
-| Hafenumgebung und Materialien | gering | groß | Fotorealismus, Schritte 5 und 6 |
+| Dämmerung als dritte Tageszeit | offen | offen | offene Frage aus dem Nacht-Plan |
+| Kleinteile im Hafen, Segeltuch und Metall | gering | mittel | Fotorealismus, Schritte 5 und 6 |
+
+## Gebäude vor dem Boot
+
+Dicht am Kai verdecken Häuser den Blick. Vorschlag: Wände, Dächer und Bäume in einem Sichtkegel zwischen Kamera und Boot im
+Shader weich auflösen; Schatten, Windschutz und Kollision bleiben. Noch nicht beauftragt.
+
+## Kleine offene Punkte
+
+- **Startleiste** bei rund 1300 px Breite: Die Windstärke bricht um, „Böen“ ist abgeschnitten.
+- **iPhone:** Startleiste, Hafenplan und Ladeanzeige sind nur im verkleinerten Browserfenster geprüft, nicht auf einem echten Gerät.
+- **Radeffekt der *Auguste*:** Bisher ein Schätzwert. Nach Erfahrung einstellen: Wie weit wandert das Heck beim Rückwärtsgang?
+- **Vindö 50 Ketsch:** Die Vorführungen „Kräftedreieck“ und „Muringleine“ schafften es zuletzt nicht; nach der Änderung am
+  Ruder bei wenig Fahrt (ADR 0003) nicht neu geprüft. Die Ketsch gehört nicht zu den Testbooten der Lektionen.
+- **Sunbeam 40:** Nur auf Wunsch. Sie verhielte sich fast wie der 38-Fuß-Fahrtenkreuzer.
+- **Kiel unter Motor und unter Segeln** in einem Modell zusammenführen (`OFFEN` in `src/physics/maneuver.ts`). Verändert alle
+  Boote und Vorführungen, darum erst, wenn etwas auffällt.
 
 ## Manöver-Rückblick
 
@@ -37,9 +53,10 @@ Das Boot verliert gegen die See schneller Fahrt, die Boje tanzt, der Bug steigt.
 Beim Heranzoomen darf die Kamera nicht in den Rumpf geraten (heute begrenzt nur `minDistance`). Lösung: je Bild die Kameralage
 bootsfest umrechnen und aus einer Hülle um Rumpf und Aufbau nach außen schieben, auch bei Nachbarbooten, Kai und Molen.
 
-## Figuren, Umgebung, Materialien
+## Umgebung und Materialien
 
-Beschrieben im [Fotorealismus-Plan](fotorealismus.md), Schritte 5 bis 7.
+Beschrieben im [Fotorealismus-Plan](fotorealismus.md), Schritte 5 und 6. Echte Bäume, Flächen und Satteldächer sind umgesetzt;
+offen sind Kleinteile (Laternen, Bänke, Leitern), Bäume als Windschutz sowie Segeltuch und Metall.
 
 ## Geprüft und verworfen
 
