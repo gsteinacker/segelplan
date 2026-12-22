@@ -140,7 +140,8 @@ svg[data-land=bb] [data-land=bb], svg[data-land=stb] [data-land=stb], svg[data-l
 .hs-leinen:not(.wahl) .ln-tat { visibility: hidden; }
 :is(.ln-tat, .ln-crew, .ln-mehr) > button { flex: 1; }
 /* auf Slip: neben „ausbringen“, solange die Leine an Bord ist; Anlegebier klein und unauffällig in der unteren Zeile */
-.ln-tat > .slip { flex: 0 0 auto; padding: 0 10px; font-weight: 500; }
+.ln-tat > .slip { flex: 0 0 84px; font-weight: 500; }
+body.compact .ln-tat > .slip { flex-basis: 60px; }
 .ln-mehr > .bier { flex: 0 0 auto; padding: 0 9px; font-size: 15px; opacity: .75; }
 .ln-mehr > .bier:hover, .ln-mehr > .bier.on { opacity: 1; }
 .ln-mehr > .bier.on { border-color: var(--gold); }
@@ -453,7 +454,6 @@ body.compact.side-sheet .sl-uebung .ue-kurz { display: none; }
 .sl-mehrbtn::after { content: '▴'; color: var(--acc); }
 .sl-mehrbtn[aria-expanded=true] { border-color: var(--acc); }
 .sl-mehr { position: absolute; right: 130px; bottom: calc(100% + 8px); width: 330px; padding: 14px; background: #0d2237; max-height: calc(100dvh - 24px); overflow-y: auto; }
-.sl-wellen { display: grid; gap: 10px; margin-top: 10px; }
 #startleiste .los { padding: 12px 22px; font-size: 15px; }
 .sl-fuss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
 .sl-fuss > p { margin: 0; min-height: 0; }

@@ -145,12 +145,10 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   // Wellen: Die Mole kennt das Modell nur im Übungshafen
   const seeSel = select('Seegang', [['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m'], ['1.5', '1,5 m'], ['2', '2 m']], String(w.see), (v) => setze({ see: Number(v) }));
   const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
-  const schwellSeg = segmented<string>([['nein', 'kein Verkehr'], ['ja', 'Motorboot']], w.schwell ? 'ja' : 'nein', (v) => setze({ schwell: v === 'ja' }));
-  const wellenFeld = el('div', { class: 'sl-wellen' },
-    el('div', { class: 'sl-feld' }, el('span', {}, 'Verkehr im Hafen: macht Wellen (Modell)'), schwellSeg.root));
-  const wellenHin = el('p', { class: 'sl-hin' }, 'Das Motorboot im Hafen gibt es nur im Übungshafen.');
-  const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root, wellenFeld, wellenHin);
-  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom, Verkehr und Windlage zum Kai' });
+  // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
+  // dahinter (Pendler in main.ts, w.schwell) bleibt für die Lektion „Schwell im Hafen“ und ein späteres Wiedereinschalten.
+  const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root);
+  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom und Windlage zum Kai' });
   const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
   mehrBtn.addEventListener('click', () => { if (mehr.hidden) zeigeUebungen(false); zeigeMehr(!!mehr.hidden); });
   const windCtl = el('div', {}, windText, kn.root, mehrBtn);
@@ -239,7 +237,6 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     kn.set(w.windKn); gust.set(w.gust); strom.set(w.currentKn); stromNach.set(w.currentToDeg);
     stromNach.root.hidden = !w.currentKn;
     const wellen = w.hafen === 'uebung';
-    wellenFeld.hidden = !wellen; wellenHin.hidden = wellen;
     // Seegang rechnet das Modell nur vor dem Übungshafen; in der Lektion stehen Nacht und Seegang fest
     const fest = inLektion || !wellen;
     const see = l ? l.setup.see?.hoehe ?? 0 : fest ? 0 : w.see;
@@ -250,8 +247,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
       s.disabled = x === zeitSel ? inLektion : fest;
       s.title = inLektion ? 'Das legt die Lektion fest' : x === zeitSel ? '' : fest ? 'Nur im Übungshafen' : 'Wellenhöhe vor der Mole (Modell). Durch die Einfahrt läuft Schwell in den Hafen, je nach Windrichtung an einen anderen Platz.';
     }
-    schwellSeg.set(w.schwell ? 'ja' : 'nein');
-    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : '', wellen && w.schwell ? 'Motorboot' : ''].filter(Boolean);
+    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : ''].filter(Boolean);
     mehrBtn.replaceChildren(el('span', {}, [`Böen ±${Math.round(w.gust * 100)} %`, ...(dazu.length ? dazu : ['kein Strom'])].join(', ')));
     lageFeld.hidden = k === null; losen.hidden = k !== null;
     lageSeg.set(w.lage);
