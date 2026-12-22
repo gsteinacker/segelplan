@@ -1,12 +1,13 @@
 # Hafenkino: offene Ideen
 
-Stand: 2026-12-22. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
+Stand: 2026-12-23. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
 und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), Crew-Figuren (`src/view/figur.ts`), Sichtkegel gegen
 verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anlegebier-Knopf, Sunbeam 40.
 
 | Idee | Nutzen | Aufwand | Anmerkung |
 |---|---|---|---|
 | Manöver-Rückblick | hoch | mittel | empfohlen als Nächstes |
+| Bewertung von Manövern | hoch | mittel | Nutzerwunsch vom 2026-12-23; baut auf den Aufzeichnungen des Rückblicks auf |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
@@ -31,6 +32,12 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 Nach dem Manöver die eigene Fahrt von oben: Spur mit Bootsumrissen alle paar Sekunden, dazu Gas, Ruder und Fahrt, Berührungen
 und Leinen als Marken. Man zieht an einer Zeitleiste und sieht, wo es schiefging. Ergänzt die Nachbesprechung, braucht keine
 neue Physik. Später denkbar: die Spur der Vorführung zum Vergleich daneben.
+
+## Bewertung von Manövern
+
+Wunsch aus einer Rückmeldung (2026-12-23): Nach dem Anlegen oder Ablegen eine Bewertung des Manövers. Noch nicht ausgearbeitet. Denkbare
+Maßstäbe: Berührungen und Aufprallfahrt, Abstand zu Nachbarn, Zahl der Gas- und Ruderstöße, Zeit, Lage am Platz, Reihenfolge der
+Leinen. Offen: Punkte, Sterne oder nur Worte, und ob der Maßstab wie im Segelplan (ADR 0021) relativ ist, etwa zur Vorführung.
 
 ## Leistung auf älteren Smartphones
 
