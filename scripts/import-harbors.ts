@@ -11,8 +11,8 @@
 //   depth    Wassertiefe im 10-m-Raster (dm, base64): draußen aus EMODnet Bathymetry (DDM 50 m,
 //            zwischengespeichert in .cache/depth/), im Hafen – nahe an Stegen, Molen und Kaimauern,
 //            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen
-// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-umgebung] [id …]   (lädt fehlende Rohdaten selbst)
-// --nur-feuer und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
+// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung] [id …]   (lädt fehlende Rohdaten selbst)
+// --nur-feuer, --nur-zeichen (Tonnen und Baken) und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 type P = [number, number];
@@ -169,6 +169,9 @@ function buffer(line: P[], w: number): P[][] {
 
 const FARBEN: Record<string, string> = { red: 'R', green: 'G', white: 'W' };
 /** Leuchtfeuer aus seamark:light:*; Sektoren sind Peilungen von See zum Feuer (° rechtweisend), wie in der Feuerliste */
+/** so weit (m) außerhalb des Ausschnitts kommen Tonnen und Baken noch mit */
+const ZEICHEN_RAND = 450;
+
 function feuerAus(d: Def, raw: any) {
   const [s, w, n, e] = d.bbox, lat0 = (s + n) / 2, lon0 = (w + e) / 2, kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
   const out: any[] = [];
@@ -290,15 +293,16 @@ function convert(d: Def, raw: any) {
   const piles: P[] = [];
   for (const nd of raw.elements.filter((el: any) => el.type === 'node')) {
     const t = nd.tags ?? {}; const p = xy(nd);
-    if (!inRect(p, R)) continue;
     const st = t['seamark:type'];
+    // Tonnen auch knapp außerhalb: Man sieht sie vom Hafen aus und fährt an ihnen vorbei
+    if (!inRect(p, /buoy|beacon/.test(st ?? '') ? { x0: R.x0 - ZEICHEN_RAND, y0: R.y0 - ZEICHEN_RAND, x1: R.x1 + ZEICHEN_RAND, y1: R.y1 + ZEICHEN_RAND } : R)) continue;
     if (st === 'pile' || t.mooring === 'pile') { piles.push(p); continue; }
     if (/buoy|beacon/.test(st ?? '')) {
       const col = t[`seamark:${st}:colour`] ?? '';
       const cat = t[`seamark:${st}:category`] ?? '';
       // Kardinalzeichen heißen nach der Seite, auf der das tiefe Wasser liegt
       const kardinal = /cardinal/.test(st) ? ({ north: 'nord', east: 'ost', south: 'sued', west: 'west' } as Record<string, string>)[cat] : undefined;
-      const kind = kardinal ?? (/red/.test(col) || cat === 'port' ? 'rot' : /green/.test(col) || cat === 'starboard' ? 'gruen' : /yellow/.test(col) ? 'gelb' : 'sonst');
+      const kind = kardinal ?? (cat === 'leading' ? 'sonst' : /red/.test(col) || cat === 'port' ? 'rot' : /green/.test(col) || cat === 'starboard' ? 'gruen' : /yellow/.test(col) ? 'gelb' : 'sonst');
       marks.push({ x: r1(p[0]), y: r1(p[1]), kind: `${st.startsWith('beacon') ? 'bake' : 'tonne'}-${kind}` });
     }
   }
@@ -450,10 +454,10 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
 }
 
-const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
-  const umgebung = nurFeuer ? null : umgebungAus(d, await fetchRaw(d, '-umgebung'));
+  const umgebung = nurFeuer || nurZeichen ? null : umgebungAus(d, await fetchRaw(d, '-umgebung'));
   if (nurUmgebung) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, umgebung: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
     writeFileSync(datei, JSON.stringify({ ...alt, umgebung, depth }));
@@ -469,6 +473,12 @@ for (const d of HARBORS) {
     continue;
   }
   const plan = convert(d, raw);
+  if (nurZeichen) {
+    const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
+    writeFileSync(datei, JSON.stringify({ ...alt, marks: plan.marks, depth }));
+    console.log(`${d.name}: ${plan.marks.length} Seezeichen (vorher ${alt.marks.length})`);
+    continue;
+  }
   const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile);
   writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);

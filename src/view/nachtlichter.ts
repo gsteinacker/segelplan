@@ -127,10 +127,7 @@ export class Nachtlichter {
     };
     const echt = h.areas.length > 0;
     for (const f of h.feuer ?? []) {
-      // Träger nur im Plan und nur, wo nicht schon Tonne oder Bake hoch genug steht
-      const B = h.bounds, imPlan = f.x > B.x0 && f.x < B.x1 && f.y > B.y0 && f.y < B.y1;
-      const bake = h.marks.some((m) => Math.hypot(m.x - f.x, m.y - f.y) < 1);
-      if (imPlan && !f.tonne && !(bake && f.z <= 4)) saeule(f.x, f.y, echt ? 0 : 1.5, f.z - 0.2, echt ? 0.2 : 0.35, f.sektoren || echt && bake || f.farbe === 'W' ? mast : new THREE.MeshStandardMaterial({ color: f.farbe === 'R' ? '#b3261e' : '#1d7a45', roughness: 0.6 }));
+      // der Träger steht auch bei Tag da (seezeichen.ts)
       this.feuer.push({ i: this.n, seq: lightSequence(f.kennung), f });
       this.setze(this.n++, f.x, f.z, -f.y, FARBE[f.farbe], 1, 1.35);
     }

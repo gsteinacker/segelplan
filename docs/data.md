@@ -40,6 +40,8 @@ npx tsx scripts/import-harbors.ts [id …]
   liegen höchstens 32 m daneben. Abweichungen, so belassen wie in OpenStreetMap: In Ærøskøbing fehlt das feste grüne Unterfeuer
   (C1076, F.G auf 11 m), dort steht nur das Blitzfeuer am selben Mast. In Marstal endet der weiße Sektor bei 289,4° statt 290,4°.
   Birkholm hat in beiden Quellen kein Feuer. Befeuerte Tonnen stehen nicht in der Liste und sind nicht verglichen.
+- **Seezeichen** (`marks`): Tonnen und Baken, auch bis 450 m außerhalb des Ausschnitts; `--nur-zeichen` trägt nur sie nach. Gezeichnet mit
+  Farben und Toppzeichen nach IALA A, Größe und Bauform sind Darstellung (`src/view/seezeichen.ts`).
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
 - **Pula, Herkunft:** Küste, Stege, Häuser, Feuer und die vier unbefeuerten Kardinalzeichen aus OpenStreetMap. Tiefen des Fahrwassers nach

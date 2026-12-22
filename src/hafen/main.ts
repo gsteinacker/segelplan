@@ -903,7 +903,7 @@ renderCamBtn();
 const planBtn = el('button', { type: 'button', class: 'ghost', id: 'planbtn', title: 'Hafenplan ein/aus (4)' }, '🗺', el('span', { class: 'tb-lbl' }, ' Plan'));
 planBtn.addEventListener('click', () => plan.umschalten());
 // Zeitraffer für lange Wege in großen Häfen: nur im freien Fahren, und nur mit Platz ringsum
-const RAFFER = 4, RAFFER_PLATZ = 25, RAFFER_TIEFE = 0.8;
+const RAFFER = 4, RAFFER_PLATZ = 20, RAFFER_TIEFE = 0.8;
 let raffer = false, rafferT = 0;
 const rafferBtn = el('button', { type: 'button', class: 'ghost', id: 'rafferbtn', title: `Zeitraffer ${RAFFER}× ein/aus (5)`, 'aria-label': `Zeitraffer ${RAFFER}×`, 'aria-pressed': 'false' }, '⏩', el('span', { class: 'tb-lbl' }, ` ${RAFFER}×`));
 rafferBtn.addEventListener('click', () => { setRaffer(!raffer); rafferBtn.blur(); });

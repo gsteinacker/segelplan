@@ -14,6 +14,7 @@ import { buildHolzmole } from './holzmole';
 import { buildLandschaft } from './landschaft';
 import { Bootsfeld, FELD_AB, flaggenOrt } from './bootsfeld';
 import { buildFlagge } from './flagge';
+import { buildFeuertraeger, buildSeezeichen } from './seezeichen';
 import { buildWahrzeichen } from './wahrzeichen';
 import { SEE } from './brandung';
 import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
@@ -68,12 +69,6 @@ function imUmriss(p: [number, number][], x: number, y: number) {
 
 /** Helligkeit der Tiefenfarben auf dem Wasser, gemeinsam für alle Häfen; nachts fast aus (nachtlichter.ts) */
 export const TIEFENFARBE = new THREE.Color(1, 1, 1);
-
-/** Kardinalzeichen (IALA): Bänder von oben (s schwarz, g gelb), Kegel oben und unten (true: Spitze nach oben) */
-const KARDINAL: Record<string, { baender: string; kegel: [boolean, boolean] }> = {
-  nord: { baender: 'sg', kegel: [true, true] }, sued: { baender: 'gs', kegel: [false, false] },
-  ost: { baender: 'sgs', kegel: [true, false] }, west: { baender: 'gsg', kegel: [false, true] },
-};
 
 export class HarborView {
   group = new THREE.Group();
@@ -142,6 +137,7 @@ export class HarborView {
       }
     }
     if (h.areas.length) this.buildAreas(h);
+    if (h.feuer?.length) this.group.add(buildFeuertraeger(h));
     if (h.depth) this.buildDepthTint(h);
     // Fenderleiste an der Kaikante (schwarzer Gummi)
     if (h.blocks.length) {
@@ -322,32 +318,7 @@ export class HarborView {
     }
     // Seezeichen: rote Tonne (Zylinder), grüne Spitztonne (Kegel), Baken als Stange mit Toppzeichen
     for (const m of h.marks) {
-      const col = m.kind.includes('rot') ? '#d12b22' : m.kind.includes('gruen') ? '#1d8a3a' : m.kind.includes('gelb') ? '#e8c31c' : '#dddddd';
-      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 });
-      const g = new THREE.Group(), kard = KARDINAL[m.kind.split('-')[1]];
-      if (kard) {
-        // Kardinalzeichen: schwarz-gelbe Bänder und zwei Kegel übereinander (Spitzen je nach Seite)
-        const schwarz = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.6 }), gelb = new THREE.MeshStandardMaterial({ color: '#f0c419', roughness: 0.6 });
-        const tonne = !m.kind.startsWith('bake'), r = tonne ? 0.42 : 0.24, hoch = 3.3, teil = hoch / kard.baender.length;
-        [...kard.baender].forEach((b, i) => {
-          const z = new THREE.Mesh(new THREE.CylinderGeometry(r, r, teil, 14), b === 's' ? schwarz : gelb);
-          z.position.y = hoch - (i + 0.5) * teil; z.castShadow = true; g.add(z);
-        });
-        const fuss = new THREE.Mesh(new THREE.CylinderGeometry(tonne ? 0.9 : 0.5, tonne ? 0.7 : 0.6, 1.2, 14), kard.baender.endsWith('s') ? schwarz : gelb);
-        fuss.position.y = -0.1; g.add(fuss);
-        kard.kegel.forEach((auf, i) => { const k = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 12), schwarz); k.position.y = 4.65 - i * 0.75; if (!auf) k.rotation.x = Math.PI; g.add(k); });
-      } else if (m.kind.startsWith('bake')) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4, 8), new THREE.MeshStandardMaterial({ color: '#3a3a3a' }));
-        pole.position.y = 1.5;
-        const top = new THREE.Mesh(m.kind.includes('gruen') ? new THREE.ConeGeometry(0.35, 0.6, 12) : new THREE.CylinderGeometry(0.3, 0.3, 0.6, 12), mat);
-        top.position.y = 3.7;
-        g.add(pole, top);
-      } else {
-        const body = new THREE.Mesh(m.kind.includes('gruen') ? new THREE.ConeGeometry(0.6, 1.6, 16) : new THREE.CylinderGeometry(0.5, 0.55, 1.4, 16), mat);
-        body.position.y = 0.6;
-        body.castShadow = true;
-        g.add(body);
-      }
+      const g = buildSeezeichen(m.kind); g.name = 'seezeichen';
       g.position.set(m.x, 0, -m.y);
       if (!m.kind.startsWith('bake')) this.schwimmer(g, 0, 0.12, 2.4, 0.06);
       this.group.add(g);

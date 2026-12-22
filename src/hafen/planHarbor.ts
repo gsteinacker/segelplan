@@ -127,6 +127,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     const r = m.kind.startsWith('bake') ? 0.25 : 0.6;
     obstacles.push({ pts: orientedRect(m.x, m.y, 0, 2 * r, 2 * r), closed: true, kind: 'boje' });
   }
+  // Feuerträger im Wasser: auch dagegen fährt man
+  for (const f of D.feuer) {
+    if (f.tonne || !pip([[D.bounds.x0, D.bounds.y0], [D.bounds.x1, D.bounds.y0], [D.bounds.x1, D.bounds.y1], [D.bounds.x0, D.bounds.y1]], f.x, f.y)) continue;
+    if (D.marks.some((m) => Math.hypot(m.x - f.x, m.y - f.y) < 1) || areas.some((a) => polyDist(a.pts, f.x, f.y) < 3)) continue;
+    obstacles.push({ pts: orientedRect(f.x, f.y, 0, 2, 2), closed: true, kind: 'boje' });
+  }
   // Gebäude (stehen auf dem Kai: Windschutz bis Oberkante über Wasser)
   let hoehen: HoehenGrid | undefined;
   if (D.hoehen) {

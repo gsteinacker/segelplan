@@ -1476,13 +1476,17 @@ const TESTS: Record<string, () => Promise<void>> = {
         const aufrufe = async () => { await bilder(2); info.reset(); await bilder(4); return Math.round(info.render.calls / 4); };
         const land = document.querySelector('#startleiste .sl-boot')!.textContent!, quelle = document.querySelector('#startleiste')!.textContent!;
         const start = await aufrufe();
-        H.nacht(true); await bilder(3);
+        // bei Tag zu sehen: Tonnen, Baken und die Träger der Leuchtfeuer
+        const zeichen = () => { let tonnen = 0, traeger = 0; H.stage.scene.traverseVisible((o: any) => { if (o.name === 'seezeichen') tonnen++; if (o.name === 'feuertraeger') traeger = o.children.length; }); return [tonnen, traeger].join('/'); };
+        H.nacht(false); await bilder(3); const tags = zeichen();
+        H.nacht(true); await bilder(3); const nachts = zeichen();
         const feuer = H.lichter.feuer.length; H.nacht(false);
         H.setTask('box');
         H.sim.x = 590; H.sim.y = -150; await bilder(60);
-        return { land: /Pula \(HR\)/.test(land) && /Marstal \(DK\)/.test(land), quelle: /OpenStreetMap/.test(quelle) && /geschätzt/.test(quelle) && /nicht zur Navigation/.test(quelle), start, marina: await aufrufe(), feuer };
+        return { land: /Pula \(HR\)/.test(land) && /Marstal \(DK\)/.test(land), quelle: /OpenStreetMap/.test(quelle) && /geschätzt/.test(quelle) && /nicht zur Navigation/.test(quelle), start, marina: await aufrufe(), feuer, tags, nachts };
       });
       ok(r.land && r.quelle, `Pula ${stufe}: Land am Namen, Quellen und Geschätztes genannt`);
+      ok(r.tags === '6/7' && r.nachts === r.tags, `Pula ${stufe}: Seezeichen/Feuerträger bei Tag ${r.tags}, bei Nacht ${r.nachts}`);
       ok(r.feuer === 9, `Pula ${stufe}: 9 Feuer (${r.feuer})`);
       ok(r.start < 2500 && r.marina < 4000, `Pula ${stufe}: Zeichenaufrufe je Bild ${r.start} am Start, ${r.marina} in der Marina`);
       // Zeitraffer: viermal so schnell, aus an der Untiefe, in der Marina und bei „Neu starten“
