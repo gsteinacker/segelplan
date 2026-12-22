@@ -23,6 +23,10 @@ interface Def {
   holen?: [number, number, number, number];
   /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
   stadt?: number;
+  /** Häuser (Way-Nummer), die als Wahrzeichen eigens gebaut sind (src/hafen/plans/index.ts) */
+  ohne?: number[];
+  /** Stege, die als ein verzweigter Umriss eingetragen sind (Way-Nummer): Mittellinien mit Breite, aus dem Umriss abgelesen – nur an Linien entstehen Liegeplätze */
+  mitten?: Record<number, { w: number; line: P[] }[]>;
 }
 
 const HARBORS: Def[] = [
@@ -36,6 +40,13 @@ const HARBORS: Def[] = [
   { id: 'lyoe', name: 'Lyø', bbox: [55.0485, 10.1515, 55.0550, 10.1645], harbourDepth: 2.5 },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
+  { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
+    mitten: {
+      // ACI-Marina, Weststeg (zugleich Wellenbrecher) mit zwei Fingern
+      228027343: [{ w: 11.5, line: [[199, -588], [80.5, -461.5]] }, { w: 15, line: [[83, -462.5], [51, -368.5]] }, { w: 11, line: [[50, -373.5], [87, -346.5]] }, { w: 4.3, line: [[80, -430], [121.4, -387.6]] }, { w: 4.2, line: [[120.7, -495.5], [177.3, -441.4]] }],
+      // Oststeg mit zwei Fingern und dem Zugang vom Ufer
+      681362926: [{ w: 9, line: [[137.5, -340.5], [155, -304]] }, { w: 8, line: [[154, -304], [278, -232]] }, { w: 8, line: [[211.6, -276.7], [239.7, -323]] }, { w: 5, line: [[304, -354.5], [243, -326]] }, { w: 4.5, line: [[243.5, -323], [284, -281.4]] }, { w: 3.5, line: [[238.6, -327.3], [185, -382.2]] }],
+    } },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -266,7 +277,9 @@ function convert(d: Def, raw: any) {
       if (closed) moles.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 2.5 });
       else for (const q of buffer(simplify(pts, 0.2), widthOf(t, 5))) moles.push({ pts: q, h: 2.5 });
     } else if (t.man_made === 'pier' || t.man_made === 'quay') {
-      if (closed) piers.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 1.0 });
+      const mitten = d.mitten?.[x.id];
+      if (mitten) for (const m of mitten) piers.push({ pts: [], line: m.line, w: m.w, h: 1.0 });
+      else if (closed) piers.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 1.0 });
       else {
         const line = simplify(pts, 0.2), wd = widthOf(t, 2.2);
         piers.push({ pts: [], line, w: wd, h: 0.9 });
@@ -278,13 +291,13 @@ function convert(d: Def, raw: any) {
   const nearWater = (pts: P[]) => pts.some(([x, y]) => coastPts.some(([cx, cy]) => Math.abs(cx - x) < 120 && Math.abs(cy - y) < 120 && Math.hypot(cx - x, cy - y) < 120));
   const buildings: { pts: P[]; h: number; c: number }[] = [], stadt: typeof buildings = [];
   for (const x of ways) {
-    const t = x.tags ?? {}; if (!t.building) continue;
+    const t = x.tags ?? {}; if (!t.building || d.ohne?.includes(x.id)) continue;
     const pts: P[] = x.geometry.map(xy);
     if (!pts.every((p) => inRect(p, R))) continue;
     const fern = !nearWater(pts);
     if (fern && (!d.stadt || Math.abs(area(pts)) < d.stadt)) continue;
     const lv = parseFloat(t['building:levels']); const hh = parseFloat(t.height);
-    const h = isFinite(hh) ? hh : isFinite(lv) ? lv * 3 + 2 : t.building === 'industrial' || t.building === 'warehouse' ? 9 : 6.5;
+    const h = isFinite(hh) ? hh : isFinite(lv) ? lv * 3 + 2 : t.building === 'industrial' || t.building === 'warehouse' ? 9 : d.stadt && t.building === 'church' ? 16 : 6.5; // ohne Angabe geschätzt
     let c = 0; for (const ch of String(x.id)) c = (c * 31 + ch.charCodeAt(0)) % 997;
     (fern ? stadt : buildings).push({ pts: simplify(pts.slice(0, -1), fern ? 0.8 : 0.3), h: r1(h), c: c % 6 });
   }
@@ -302,7 +315,7 @@ function convert(d: Def, raw: any) {
       const cat = t[`seamark:${st}:category`] ?? '';
       // Kardinalzeichen heißen nach der Seite, auf der das tiefe Wasser liegt
       const kardinal = /cardinal/.test(st) ? ({ north: 'nord', east: 'ost', south: 'sued', west: 'west' } as Record<string, string>)[cat] : undefined;
-      const kind = kardinal ?? (cat === 'leading' ? 'sonst' : /red/.test(col) || cat === 'port' ? 'rot' : /green/.test(col) || cat === 'starboard' ? 'gruen' : /yellow/.test(col) ? 'gelb' : 'sonst');
+      const kind = kardinal ?? (cat === 'leading' ? 'sonst' : /^green/.test(col) ? 'gruen' : /red/.test(col) || cat === 'port' ? 'rot' : /green/.test(col) || cat === 'starboard' ? 'gruen' : /yellow/.test(col) ? 'gelb' : 'sonst');
       marks.push({ x: r1(p[0]), y: r1(p[1]), kind: `${st.startsWith('beacon') ? 'bake' : 'tonne'}-${kind}` });
     }
   }

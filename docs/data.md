@@ -42,7 +42,7 @@ npx tsx scripts/import-harbors.ts [id …]
   Birkholm hat in beiden Quellen kein Feuer. Befeuerte Tonnen stehen nicht in der Liste und sind nicht verglichen.
 - **Seezeichen** (`marks`): Tonnen und Baken, auch bis 450 m außerhalb des Ausschnitts; `--nur-zeichen` trägt nur sie nach. Gezeichnet mit
   Farben und Toppzeichen nach IALA A, Größe und Bauform sind Darstellung (`src/view/seezeichen.ts`).
-- **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
+- **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula und Rovinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
 - **Pula, Herkunft:** Küste, Stege, Häuser, Feuer und die vier unbefeuerten Kardinalzeichen aus OpenStreetMap. Tiefen des Fahrwassers nach
   Echolot-Spuren aus OpenSeaMap (Upload-Lizenz PDDL; WMS `https://depth.openseamap.org/geoserver/openseamap/wms`, Layer
@@ -50,6 +50,9 @@ npx tsx scripts/import-harbors.ts [id …]
   Höhe der acht Werftkräne, Ausdehnung und Tiefe der Untiefe vor der Marina. **Erfunden:** Liegeplätze, Boote, Flaggen, Stadtlichter.
   Amtliche kroatische Tiefen sind nicht frei verfügbar.
 - Feuer von Pula: Rt Kumpar und Rt Kristo stimmen mit dem Führer der ACI-Marinas überein, die übrigen sind nicht unabhängig geprüft.
+- **Rovinj, Herkunft:** Küste, Stege, Häuser, Feuer, Seezeichen und Glockenturm (Lage, Höhe 61 m) aus OpenStreetMap. Die Marina-Stege sind dort zwei
+  verzweigte Umrisse; ihre Mittellinien stehen in `HARBORS` (`mitten`), denn Liegeplätze entstehen nur an Linien. Echolot-Spuren gibt es keine.
+  **Geschätzt:** Tiefe und Breite der Rinnen, Ausdehnung der Untiefe am Ost-Kardinalzeichen, Höhe des Kirchenschiffs. Feuer nicht unabhängig geprüft.
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
 
 ## Seekarte (`scripts/import-chart.ts`)

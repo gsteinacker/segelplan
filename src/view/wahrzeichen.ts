@@ -4,7 +4,7 @@ import type { Wahrzeichen } from '../hafen/harbor';
 import { SEE } from './brandung';
 import { FENSTERLICHT } from './mauerwerk';
 
-// Wahrzeichen, an denen man einen Hafen erkennt: Amphitheater und Werftkräne. Maße nach veröffentlichten Angaben, soweit im
+// Wahrzeichen, an denen man einen Hafen erkennt: Amphitheater, Werftkräne, Glockenturm. Maße nach veröffentlichten Angaben, soweit im
 // Plan vermerkt (plans/index.ts), Form stark vereinfacht. Nachts angestrahlt; Farben und Helligkeit sind Darstellung.
 
 /** nachts von selbst leuchtend; `farbe` ist ein GLSL-Ausdruck */
@@ -79,10 +79,28 @@ function kran(w: Extract<Wahrzeichen, { art: 'kran' }>, nr: number): THREE.Mesh 
   return k;
 }
 
+/** Glockenturm nach venezianischem Vorbild: Schaft, offene Glockenstube, Würfel, Pyramide, Figur auf der Spitze */
+function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
+  const teile: THREE.BufferGeometry[] = [], b = w.b, h = w.h;
+  const quader = (br: number, y0: number, y1: number, x = 0, z = 0) => teile.push(new THREE.BoxGeometry(br, y1 - y0, br).translate(x, (y0 + y1) / 2, z).toNonIndexed());
+  quader(b, 0, h * 0.56);
+  // Lisenen an den Kanten
+  for (const x of [-1, 1]) for (const z of [-1, 1]) quader(b * 0.2, 0, h * 0.55, x * b * 0.44, z * b * 0.44);
+  quader(b * 1.12, h * 0.555, h * 0.575);
+  for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || z) quader(b * 0.14, h * 0.575, h * 0.67, x * b * 0.43, z * b * 0.43);
+  quader(b * 1.12, h * 0.67, h * 0.69); quader(b * 0.86, h * 0.69, h * 0.76); quader(b * 0.96, h * 0.76, h * 0.77);
+  teile.push(new THREE.ConeGeometry(b * 0.6, h * 0.17, 4).rotateY(Math.PI / 4).translate(0, h * 0.855, 0).toNonIndexed());
+  teile.push(new THREE.CylinderGeometry(0.35, 0.6, h * 0.06, 8).translate(0, h * 0.97, 0).toNonIndexed());
+  const m = new THREE.Mesh(mergeGeometries(teile), angestrahlt(new THREE.MeshStandardMaterial({ color: '#d9c9a8', roughness: 0.9 }), 'diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * 0.4', 'turm'));
+  teile.forEach((g) => g.dispose());
+  m.castShadow = true;
+  return m;
+}
+
 export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
   const g = new THREE.Group();
   liste.forEach((w, i) => {
-    const o = w.art === 'arena' ? arena(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

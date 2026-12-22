@@ -7,6 +7,7 @@ import birkholm from './birkholm.json';
 import svendborg from './svendborg.json';
 import lyoe from './lyoe.json';
 import pula from './pula.json';
+import rovinj from './rovinj.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
@@ -175,5 +176,25 @@ export const PLANS: PlanConfig[] = [
       // acht Krane der Werft Uljanik, nachts bunt beleuchtet („Lighting Giants“); Lage und Höhe geschätzt
       ...KRANE_PULA,
     ],
+  },
+  {
+    id: 'rovinj', name: 'Rovinj', land: 'HR', data: rovinj as unknown as PlanData, bauart: 'adria', liegen: 'muring', schutz: 400, dunst: 0.0008,
+    // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
+    start: { x: -330, y: 80, psiDeg: -8 },
+    // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
+    // Tiefen sind Richtwerte, Linien und Breiten geschätzt
+    fairways: [
+      { line: [[-330, 80], [60, 0], [205, -25]], w: 60, depth: 8 },
+      { line: [[205, -25], [215, -130], [122, -270], [112, -345], [125, -372]], w: 30, depth: 6 },
+    ],
+    startAufgabe: { x: 200, y: -165, psiDeg: -122 },
+    box: [110, -425], boxText: 'an einem der Stege der ACI-Marina',
+    quay: [95, -455], quayText: 'innen am langen Außensteg der Marina',
+    // Das Zeichen heißt in OpenStreetMap „Untiefe Sv. Katarina“, tiefes Wasser liegt östlich davon. Ausdehnung und Tiefe geschätzt
+    untiefen: [{ x: 122, y: -84, r: 32, depth: 0.8 }],
+    hinweis: 'Östlich der Insel Sv. Katarina liegt eine Untiefe. Das Ost-Kardinalzeichen lässt du an Steuerbord, wenn du von der Altstadt zur Marina fährst.',
+    flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'IT', 'SI', 'DE'],
+    // Glockenturm von Sv. Eufemija: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
+    wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }],
   },
 ];

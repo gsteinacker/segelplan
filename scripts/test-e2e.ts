@@ -1459,6 +1459,35 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenRovinj() {
+    // Rovinj bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Glockenturm, Seezeichen und Feuerträger, Liegeplatz in der Marina
+    await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 1000, height: 640 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=so349&hafen=rovinj`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+        const info = H.stage.renderer.info; info.autoReset = false;
+        const aufrufe = async () => { await bilder(2); info.reset(); await bilder(4); return Math.round(info.render.calls / 4); };
+        const zeichen = () => { let tonnen = 0, traeger = 0; H.stage.scene.traverseVisible((o: any) => { if (o.name === 'seezeichen') tonnen++; if (o.name === 'feuertraeger') traeger = o.children.length; }); return [tonnen, traeger].join('/'); };
+        const start = await aufrufe();
+        H.nacht(false); await bilder(3); const tags = zeichen();
+        H.nacht(true); await bilder(3); const nachts = zeichen(), feuer = H.lichter.feuer.length; H.nacht(false);
+        H.setTask('box'); H.sim.x = 130; H.sim.y = -395; await bilder(60);
+        return { start, marina: await aufrufe(), feuer, tags, nachts };
+      });
+      ok(r.tags === r.nachts && /^6\/[1-9]/.test(r.tags), `Rovinj ${stufe}: Seezeichen/Feuerträger bei Tag ${r.tags}, bei Nacht ${r.nachts}`);
+      ok(r.feuer === 7, `Rovinj ${stufe}: 7 Feuer (${r.feuer})`);
+      ok(r.start < 2500 && r.marina < 4000, `Rovinj ${stufe}: Zeichenaufrufe je Bild ${r.start} am Start, ${r.marina} in der Marina`);
+      ok(!errors.length, `Rovinj ${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
+      await page.close();
+    }));
+  },
   async hafenPula() {
     // Pula bei Tag und Nacht: große Marina aus einfachen und ausgearbeiteten Booten, Flaggen, Wahrzeichen, Stadtlichter, Muringplatz
     await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {

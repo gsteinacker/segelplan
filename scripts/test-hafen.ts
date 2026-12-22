@@ -337,6 +337,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     // übrigen stehen hier wie in OpenStreetMap; der Test hält nur fest, dass der Import sie richtig übernimmt
     pula: [[44, 13], [['E2720', 53.202, 47.412, 'G', 'Fl', 3], ['E2718', 53.424, 47.670, 'R', 'Fl', 3], ['E2721', 52.440, 49.464, 'R', 'Fl', 2], ['E2724', 52.410, 49.488, 'G', 'Fl', 2], ['E2721.2', 52.460, 49.518, 'R', 'Fl', 2],
       ['E2724.2', 52.428, 49.542, 'G', 'Fl', 2], ['E2726', 52.212, 49.494, 'R', 'Fl', 5], ['E2727', 52.566, 50.346, 'G', 'Fl', 2], ['E2728', 52.494, 50.778, 'W', 'Fl', 5]]],
+    // Rovinj: nicht unabhängig geprüft, Webquellen zum Molenfeuer widersprechen sich; hält nur den Import aus OpenStreetMap fest
+    rovinj: [[45, 13], [['E2680', 5.037, 37.767, 'W', 'Fl', 4], ['E2682', 5.081, 38.066, 'G', 'Fl', 3], ['E2684', 4.793, 38.014, 'R', 'Fl', 3], ['E2686', 4.581, 38.013, 'G', 'Fl', 5]]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;
