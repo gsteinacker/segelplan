@@ -12,6 +12,7 @@ import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { PLANS } from '../src/hafen/plans';
 import { shelterFactor } from '../src/physics/shelter';
+import { buildSailModel } from '../src/physics/sailForces';
 import { einfahrt } from './einfahrt-versuch';
 import { molenSchutz, schiffsWellen, seegang, seeNach, seeWellen, ueberlagert } from '../src/physics/seegang';
 import { runLesson } from './hafen-lektionen';
@@ -42,6 +43,29 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   for (let i = 0; i < 60000; i++) step(p, s, { throttle: 0, rudder: 0, bow: 0 }, strom, [], 0.02);
   const drift = scheinbarerWind(s, strom);
   report('Scheinbarer Wind im Strom', Math.abs(drift.speed / KN - 2) < 0.1 && Math.abs(drift.winkel) < 0.05, `Flaute, 2 kn Strom → ${(drift.speed / KN).toFixed(2)} kn von vorn`);
+}
+
+// Gleichmäßiger Strom trägt Boot und Wasser gemeinsam: Bei gleichem Wind über dem Wasser muss jedes Manöver genauso ablaufen
+// wie ohne Strom. Vorher rechneten die Bewegungsgleichungen mit Fahrt über Grund, die Vindö kam bei 1,2 kn nicht mehr herum.
+for (const id of ['vindo50ketch', 'hr352']) for (const segel of [false, true]) {
+  const boot = cloneBoat(findBoat(id, HARBOR_BOATS)!), q = buildManeuverParams(boot);
+  if (segel) q.sails = buildSailModel(boot);
+  // unter Segeln: am Wind anlaufen, dann Ruder hart zur Wende; unter Maschine: aus der Ruhe im Wasser hart drehen
+  const fahre = (c: [number, number]) => {
+    const wx = (segel ? 12 * KN : 0) - c[0], wy = -c[1];
+    const env = { windSpeed: segel ? Math.hypot(wx, wy) : 0, windFrom: Math.atan2(wy, wx), current: c };
+    const s = initialState(0, 0, segel ? (-50 * Math.PI) / 180 : 0), u0 = segel ? 2.5 : 0;
+    s.u = u0 + c[0] * Math.cos(s.psi) + c[1] * Math.sin(s.psi); s.v = -c[0] * Math.sin(s.psi) + c[1] * Math.cos(s.psi);
+    for (let i = 0; i < 1500; i++) step(q, s, { throttle: segel ? 0 : 0.5, rudder: segel && i < 250 ? 0 : 0.6 }, env, [], 0.02);
+    return { psi: (s.psi * 180) / Math.PI, x: s.x - c[0] * 30, y: s.y - c[1] * 30 };
+  };
+  const ohne = fahre([0, 0]);
+  let dPsi = 0, dOrt = 0;
+  for (let k = 0; k < 8; k++) {
+    const m = fahre([1.2 * KN * Math.cos((k * Math.PI) / 4), 1.2 * KN * Math.sin((k * Math.PI) / 4)]);
+    dPsi = Math.max(dPsi, Math.abs(m.psi - ohne.psi)); dOrt = Math.max(dOrt, Math.hypot(m.x - ohne.x, m.y - ohne.y));
+  }
+  report(`Manöver im Strom, ${boot.name}, ${segel ? 'Segel' : 'Maschine'}`, dPsi < 3 && dOrt < 1 && Math.abs(ohne.psi) > 30, `Kurs nach 30 s ${ohne.psi.toFixed(0)}°, mit 1,2 kn Strom aus acht Richtungen höchstens ${dPsi.toFixed(1)}° und ${dOrt.toFixed(2)} m anders`);
 }
 
 // Schwell am Kai: Eine Schiffswelle belastet kurze, dichte Leinen deutlich stärker als lange mit Springs; danach wird es ruhig

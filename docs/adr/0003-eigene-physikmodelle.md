@@ -36,3 +36,5 @@ Rumpfhydrodynamik.
 - Ist ein Riss bekannt, ersetzt die abgelesene Kiellänge (`hull.kielSehne`) die Faustregel je Kielart (HR 352: 3,7 m statt 2,2 m,
   Drehkreis 18 m statt 11 m); je länger der Kiel, desto stärker bremst er das Drehen auf der Stelle.
 - Saildrive (`hull.saildrive`): halber Radeffekt und Propeller dicht hinter dem Kiel (Faustregel). Die Lektion „Radeffekt“ ist damit gesperrt.
+- Strom: Kräfte, Bewegungsgleichungen und Segel rechnen mit Fahrt und Wind gegenüber dem Wasser. Gleichmäßiger Strom versetzt das Boot,
+  dreht und bremst es aber nicht (geprüft in `scripts/test-hafen.ts`).

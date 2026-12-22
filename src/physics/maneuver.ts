@@ -448,13 +448,14 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     X += fx; Y += windY; N += windY * xce;
   }
 
-  // Segel (Autotrimm): wahrer Wind relativ zur Bootsachse, Fahrt voraus über Grund
+  // Segel (Autotrimm): Wind über dem Wasser relativ zur Bootsachse, Fahrt voraus durchs Wasser
   let sail: SailForce | null = null;
-  if (p.sails && env.windSpeed > 0.05) {
-    const rel = Math.atan2(Math.sin(env.windFrom - s.psi), Math.cos(env.windFrom - s.psi)); // > 0: Wind von Backbord
+  const wind = windUeberWasser(env);
+  if (p.sails && wind.speed > 0.05) {
+    const rel = Math.atan2(Math.sin(wind.from - s.psi), Math.cos(wind.from - s.psi)); // > 0: Wind von Backbord
     const lee: 1 | -1 = rel <= 0 ? 1 : -1; // Wind von Stb → Lee ist Backbord
     const back = (s.jibSide ?? lee) !== lee;
-    sail = p.sails.at(-rel, env.windSpeed, s.u, heel, { head: s.sheets?.head ?? null, main: s.sheets?.main ?? null, mizzen: s.sheets?.mizzen ?? null, back });
+    sail = p.sails.at(-rel, wind.speed, s.u - cu, heel, { head: s.sheets?.head ?? null, main: s.sheets?.main ?? null, mizzen: s.sheets?.mizzen ?? null, back });
     X += sail.X; Y += sail.Y; N += sail.N;
   }
 
@@ -676,7 +677,8 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   if (p.sails) {
     // Fock: Die Crew nimmt sie erst rüber, wenn der Bug JIB_OVER durch den Wind ist (bis dahin steht sie
     // back und drückt den Bug herum); vor dem Wind (Halse) sofort. Mit jibHold bleibt sie, wo sie ist.
-    const rel = Math.atan2(Math.sin(env.windFrom - s.psi), Math.cos(env.windFrom - s.psi));
+    const wind = windUeberWasser(env);
+    const rel = Math.atan2(Math.sin(wind.from - s.psi), Math.cos(wind.from - s.psi));
     const lee: 1 | -1 = rel <= 0 ? 1 : -1;
     // Bleibt das Boot in der Wende stehen, wartet die Crew nicht ewig (sonst liegt es beigedreht)
     if (s.jibSide === undefined) s.jibSide = lee;
@@ -693,8 +695,13 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   // Unter Segeln wie beim Munk-Moment: Den Kielanteil der Kopplung (Querströmung × Drehung) bringt schon
   // das Tragflächenmodell des Kiels mit; voll gezählt bremst jede Drehung (Wende!) einen Langkiel zu stark.
   const myC = p.sails ? p.myHull + MUNK_KEEL * (p.my - p.myHull) : p.my;
-  const du = (f.X + (m + myC) * s.v * s.r) / (m + p.mx);
-  const dv = (f.Y - (m + p.mx) * s.u * s.r) / (m + p.my);
+  // Gerechnet wird mit der Fahrt durchs Wasser: Gleichmäßiger Strom trägt Boot und mitbewegtes Wasser gemeinsam, er darf
+  // weder drehen noch bremsen. Über Grund kommt nur hinzu, dass der Strom in Bootskoordinaten mitdreht (± r · Strom).
+  const c0 = Math.cos(s.psi), s0 = Math.sin(s.psi);
+  const cu = env.current[0] * c0 + env.current[1] * s0, cv = -env.current[0] * s0 + env.current[1] * c0;
+  const uw = s.u - cu, vw = s.v - cv;
+  const du = (f.X + (m + myC) * vw * s.r) / (m + p.mx) + s.r * cv;
+  const dv = (f.Y - (m + p.mx) * uw * s.r) / (m + p.my) - s.r * cu;
   // Munk-Moment: in idealer Strömung (my − mx)·u·v; die Ablösung am Heck nimmt ihm real etwa
   // die Hälfte (Schiffsmanöver-Messungen), sonst drehen Boote mit großem Lateralplan zu eng.
   // Achteraus (Faustregel): Hinter Ruder, Skeg und Kiel ist die Strömung am Rumpf überall abgelöst, das Moment entfällt.
@@ -703,7 +710,7 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   // schon das Tragflächenmodell – voll gezählt wäre ein Langkiel am Wind doppelt luvgierig und käme nicht
   // auf Fahrt (an der Polare des Segelplans abgestimmt). Unter Motor bleibt es vorerst beim vollen Wert,
   // an dem Drehkreise und Vorführungen abgestimmt sind. OFFEN: beides in ein Modell bringen.
-  const drr = (f.N - (s.u < 0 ? 0 : 0.5) * (p.myHull + (p.sails ? MUNK_KEEL : 1) * (p.my - p.myHull) - p.mx) * s.u * s.v) / (p.iz + p.jz);
+  const drr = (f.N - (uw < 0 ? 0 : 0.5) * (p.myHull + (p.sails ? MUNK_KEEL : 1) * (p.my - p.myHull) - p.mx) * uw * vw) / (p.iz + p.jz);
   s.u += du * dt; s.v += dv * dt; s.r += drr * dt;
   const cp = Math.cos(s.psi), sp = Math.sin(s.psi);
   s.x += (s.u * cp - s.v * sp) * dt;
@@ -730,6 +737,14 @@ function heelFor(p: ManeuverParams, M: number): number {
   if (rightingMoment(p.boat, p.hm, hi, 0) < a) return Math.sign(M) * (hi * Math.PI) / 180;
   for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (rightingMoment(p.boat, p.hm, mid, 0) < a) lo = mid; else hi = mid; }
   return (Math.sign(M) * ((lo + hi) / 2) * Math.PI) / 180;
+}
+
+/** Wahrer Wind über dem Wasser: Wind über Grund minus Strom. Ein treibendes Boot spürt nur diesen; ohne Strom der Wind selbst. */
+function windUeberWasser(env: Environment): { speed: number; from: number } {
+  const [cx, cy] = env.current;
+  if (!cx && !cy) return { speed: env.windSpeed, from: env.windFrom };
+  const x = env.windSpeed * Math.cos(env.windFrom) + cx, y = env.windSpeed * Math.sin(env.windFrom) + cy;
+  return { speed: Math.hypot(x, y), from: Math.atan2(y, x) };
 }
 
 export function initialState(x = 0, y = 0, psi = 0): ManeuverState {
