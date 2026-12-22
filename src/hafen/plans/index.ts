@@ -8,6 +8,7 @@ import svendborg from './svendborg.json';
 import lyoe from './lyoe.json';
 import pula from './pula.json';
 import rovinj from './rovinj.json';
+import losinj from './losinj.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
@@ -48,7 +49,7 @@ export interface PlanConfig {
   /** Punkt an der Kaikante (oder Steg), an dem die Lücke zum Längsseitsgehen liegt */
   quay: P;
   /** gebaggerte Fahrwasser, die das 50-m-Tiefenraster nicht auflöst: Mittellinie, Breite (m), Tiefe (m) */
-  fairways?: { line: P[]; w: number; depth: number }[];
+  fairways?: { line: P[]; w: number; depth: number; /** füllt nur eine Lücke im Raster, liegt nicht auf dem Weg vom Start zum Liegeplatz */ luecke?: boolean }[];
   /** Beschreibung für die Aufgabentexte */
   boxText: string;
   quayText: string;
@@ -196,5 +197,27 @@ export const PLANS: PlanConfig[] = [
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'IT', 'SI', 'DE'],
     // Glockenturm von Sv. Eufemija: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
     wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }],
+  },
+  {
+    id: 'losinj', name: 'Mali Lošinj', land: 'HR', data: losinj as unknown as PlanData, bauart: 'adria', liegen: 'muring', schutz: 700, dunst: 0.0008,
+    // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
+    start: { x: -760, y: 690, psiDeg: -22 },
+    // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
+    // Marina knapp 9 m. Breiten geschätzt, letztes Stück zur Stadt nach dem flachsten Wert dort
+    fairways: [
+      // EMODnet hat mitten in der Bucht eine Lücke (Tiefe 0): die Breite mit den Werten der Spuren gefüllt, zum Ufer hin geschätzt
+      { line: [[-900, 780], [-760, 690], [-620, 620], [-380, 470], [-60, 90]], w: 260, depth: 29 },
+      { line: [[-600, 380], [-480, 330], [-180, 40], [20, -140]], w: 200, depth: 12, luecke: true },
+      { line: [[-380, 570], [-180, 590]], w: 60, depth: 12, luecke: true },
+      { line: [[-60, 90], [117, -207], [190, -300]], w: 80, depth: 17 },
+      { line: [[190, -300], [235, -400], [330, -470]], w: 60, depth: 12 },
+    ],
+    startAufgabe: { x: 150, y: -290, psiDeg: -50 },
+    box: [335, -515], boxText: 'an einem der Stege vor der Altstadt',
+    quay: [430, -470], quayText: 'an der Riva im Osten des Hafenbeckens',
+    hinweis: 'Die Durchfahrt Privlaka im Norden mit ihrer Drehbrücke ist nicht nachgebildet.',
+    flaggen: ['AT', 'AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    // Schwimmdock der Werft: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt
+    wahrzeichen: [{ art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
   },
 ];

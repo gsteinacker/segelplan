@@ -339,6 +339,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
       ['E2724.2', 52.428, 49.542, 'G', 'Fl', 2], ['E2726', 52.212, 49.494, 'R', 'Fl', 5], ['E2727', 52.566, 50.346, 'G', 'Fl', 2], ['E2728', 52.494, 50.778, 'W', 'Fl', 5]]],
     // Rovinj: nicht unabhängig geprüft, Webquellen zum Molenfeuer widersprechen sich; hält nur den Import aus OpenStreetMap fest
     rovinj: [[45, 13], [['E2680', 5.037, 37.767, 'W', 'Fl', 4], ['E2682', 5.081, 38.066, 'G', 'Fl', 3], ['E2684', 4.793, 38.014, 'R', 'Fl', 3], ['E2686', 4.581, 38.013, 'G', 'Fl', 5]]],
+    // Mali Lošinj: wie in OpenStreetMap, nicht unabhängig geprüft
+    losinj: [[44, 14], [['E3014', 31.994, 28.730, 'R', 'F'], ['E3019', 31.552, 26.909, 'G', 'Fl', 3], ['E3022', 33.000, 25.274, 'W', 'LFl', 8], ['E3024', 33.459, 25.799, 'G', 'Fl', 3], ['E3026', 33.651, 25.567, 'W', 'Fl', 3], ['E3028', 33.215, 26.576, 'R', 'Fl', 3], ['E3029', 32.131, 27.953, 'R', 'Fl', 4]]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;

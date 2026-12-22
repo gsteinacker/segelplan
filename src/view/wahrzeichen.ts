@@ -97,10 +97,23 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   return m;
 }
 
+/** Schwimmdock: Ponton mit zwei Seitenkästen, an den Enden offen */
+function dock(w: Extract<Wahrzeichen, { art: 'dock' }>): THREE.Mesh {
+  const teile = [new THREE.BoxGeometry(w.l, 2.4, w.b).translate(0, 0.4, 0)];
+  for (const s of [-1, 1]) {
+    teile.push(new THREE.BoxGeometry(w.l * 0.94, w.h, 3.6).translate(0, w.h / 2 + 1, s * (w.b / 2 - 1.9)));
+    teile.push(new THREE.BoxGeometry(w.l * 0.94, 0.25, 4.4).translate(0, w.h + 1.1, s * (w.b / 2 - 1.9)));
+  }
+  const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: '#6d7f8c', roughness: 0.8 }));
+  teile.forEach((g) => g.dispose());
+  m.castShadow = true;
+  return m;
+}
+
 export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
   const g = new THREE.Group();
   liste.forEach((w, i) => {
-    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

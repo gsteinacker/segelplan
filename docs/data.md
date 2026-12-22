@@ -11,7 +11,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Tiefen Deutsche Bucht, Ostfriesisches Watt | EasyGSH-DB Bathymetrie 2016, Bundesanstalt für Wasserbau (WCS, Höhen über NHN) | CC BY 4.0, „nicht tauglich für Navigation“ | Kartentisch |
 | Tiefen Kanalinseln | Shom, MNT bathymétrique de façade Atlantique (HOMONIM), 0,001°, Bezug PBMA | Licence Ouverte 2.0, Quellenangabe Shom | Kartentisch |
 | Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`) je Gezeitengebiet, gerundete Richtwerte (Helgoland, St Helier) | – (nicht amtlich) | Kartentisch |
-| Tiefen Fahrwasser Pula | OpenSeaMap Water Depth | PDDL | Hafenkino |
+| Tiefen Fahrwasser Pula, Mali Lošinj | OpenSeaMap Water Depth | PDDL | Hafenkino |
 | Tiefen Hafenkino, Landhöhen, Lücken | EMODnet Bathymetry (WCS) | frei mit Quellenangabe | Hafenkino, Kartentisch |
 | Hafentiefen | Richtwerte nach Hafenhandbüchern (`HARBORS` in `import-harbors.ts`) | – | Hafenkino |
 | Leuchtfeuer Hafenkino | OpenStreetMap / OpenSeaMap (`seamark:light:*`), verglichen mit Dansk Fyrliste 2022 (Søfartsstyrelsen) | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino bei Nacht |
@@ -42,7 +42,7 @@ npx tsx scripts/import-harbors.ts [id …]
   Birkholm hat in beiden Quellen kein Feuer. Befeuerte Tonnen stehen nicht in der Liste und sind nicht verglichen.
 - **Seezeichen** (`marks`): Tonnen und Baken, auch bis 450 m außerhalb des Ausschnitts; `--nur-zeichen` trägt nur sie nach. Gezeichnet mit
   Farben und Toppzeichen nach IALA A, Größe und Bauform sind Darstellung (`src/view/seezeichen.ts`).
-- **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula und Rovinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
+- **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
 - **Pula, Herkunft:** Küste, Stege, Häuser, Feuer und die vier unbefeuerten Kardinalzeichen aus OpenStreetMap. Tiefen des Fahrwassers nach
   Echolot-Spuren aus OpenSeaMap (Upload-Lizenz PDDL; WMS `https://depth.openseamap.org/geoserver/openseamap/wms`, Layer
@@ -53,6 +53,9 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Rovinj, Herkunft:** Küste, Stege, Häuser, Feuer, Seezeichen und Glockenturm (Lage, Höhe 61 m) aus OpenStreetMap. Die Marina-Stege sind dort zwei
   verzweigte Umrisse; ihre Mittellinien stehen in `HARBORS` (`mitten`), denn Liegeplätze entstehen nur an Linien. Echolot-Spuren gibt es keine.
   **Geschätzt:** Tiefe und Breite der Rinnen, Ausdehnung der Untiefe am Ost-Kardinalzeichen, Höhe des Kirchenschiffs. Feuer nicht unabhängig geprüft.
+- **Mali Lošinj, Herkunft:** Küste, Stege, Häuser, Feuer und Schwimmdock aus OpenStreetMap. EMODnet hat mitten in der Bucht eine Lücke (Tiefe 0);
+  sie ist mit Werten aus 34 Echolot-Punkten (OpenSeaMap, PDDL) gefüllt, zum Ufer hin geschätzt. Die Durchfahrt Privlaka mit ihrer Brücke ist
+  nicht nachgebildet, die Höhe des Schwimmdocks geschätzt. Feuer nicht unabhängig geprüft.
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
 
 ## Seekarte (`scripts/import-chart.ts`)

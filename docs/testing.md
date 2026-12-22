@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenPula`, `hafenRovinj` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenPula`, `hafenAdria` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -84,7 +84,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar auch in echten Häfen (Marstal mit Feuern und Hinweis, Birkholm ohne Feuer), Seegang dort gesperrt, Sonnenschatten nur bei Tag, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
 | `hafenPlan` | Hafenplan: Taste 4 und Knopf öffnen ihn, Esc schließt; eigenes Boot zu sehen und fährt mit; Smartphone über die ganze Breite |
 | `hafenPula` | Pula in „einfach“ und „normal“: Land am Hafennamen, Quellen und Geschätztes genannt, 9 Feuer bei Nacht, Tonnen und Feuerträger bei Tag und Nacht zu sehen, Zahl der Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler; Zeitraffer: nur in echten Häfen beim freien Fahren, viermal so schnell, geht an der Untiefe und in der Marina von selbst aus; Kopfleiste bei 360 px ganz im Bild |
-| `hafenRovinj` | Rovinj in „einfach“ und „normal“: 7 Feuer, Seezeichen und Feuerträger bei Tag und Nacht, Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler |
+| `hafenAdria` | Rovinj und Mali Lošinj in „einfach“ und „normal“: je 7 Feuer, Seezeichen und Feuerträger bei Tag und Nacht, Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler |
 | `hafenLampe` | Handlampe: nur nachts, trifft mit Maus und Finger den angezeigten Dalben, bleibt nach dem Antippen darauf, wenn das Boot sich bewegt, und macht ihn sichtbar heller |
 | `hafenNachtLektion` | Vorführung „Einlaufen bei Nacht“ im Zeitraffer: dunkel, Fragen, Lampe findet den Dalben, Anlegen; danach wieder Tag |
 | `hafenSeegang` | Hafenkino: Seegang vor dem Übungshafen, je Darstellungsstufe; draußen hoch, hinter der Mole flach; „Bewegung reduzieren“ hält nur das Bild ruhig |

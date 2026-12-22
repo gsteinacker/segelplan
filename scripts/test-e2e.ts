@@ -1459,18 +1459,19 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
-  async hafenRovinj() {
-    // Rovinj bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Glockenturm, Seezeichen und Feuerträger, Liegeplatz in der Marina
-    await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
+  async hafenAdria() {
+    // Rovinj und Mali Lošinj bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
+    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }];
+    for (const hafen of haefen) await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
       await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
-      await page.goto(`${base}hafenkino/?boot=so349&hafen=rovinj`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=so349&hafen=${hafen.id}`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen?.mooring);
-      const r = await page.evaluate(async () => {
+      const r = await page.evaluate(async ([bx, by]) => {
         const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
         const info = H.stage.renderer.info; info.autoReset = false;
         const aufrufe = async () => { await bilder(2); info.reset(); await bilder(4); return Math.round(info.render.calls / 4); };
@@ -1478,13 +1479,13 @@ const TESTS: Record<string, () => Promise<void>> = {
         const start = await aufrufe();
         H.nacht(false); await bilder(3); const tags = zeichen();
         H.nacht(true); await bilder(3); const nachts = zeichen(), feuer = H.lichter.feuer.length; H.nacht(false);
-        H.setTask('box'); H.sim.x = 130; H.sim.y = -395; await bilder(60);
+        H.setTask('box'); H.sim.x = bx; H.sim.y = by; await bilder(60);
         return { start, marina: await aufrufe(), feuer, tags, nachts };
-      });
-      ok(r.tags === r.nachts && /^6\/[1-9]/.test(r.tags), `Rovinj ${stufe}: Seezeichen/Feuerträger bei Tag ${r.tags}, bei Nacht ${r.nachts}`);
-      ok(r.feuer === 7, `Rovinj ${stufe}: 7 Feuer (${r.feuer})`);
-      ok(r.start < 2500 && r.marina < 4000, `Rovinj ${stufe}: Zeichenaufrufe je Bild ${r.start} am Start, ${r.marina} in der Marina`);
-      ok(!errors.length, `Rovinj ${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
+      }, hafen.ort);
+      ok(r.tags === r.nachts && new RegExp(`^${hafen.tonnen}/[1-9]`).test(r.tags), `${hafen.name} ${stufe}: Seezeichen/Feuerträger bei Tag ${r.tags}, bei Nacht ${r.nachts}`);
+      ok(r.feuer === hafen.feuer, `${hafen.name} ${stufe}: ${hafen.feuer} Feuer (${r.feuer})`);
+      ok(r.start < 2500 && r.marina < 4000, `${hafen.name} ${stufe}: Zeichenaufrufe je Bild ${r.start} am Start, ${r.marina} in der Marina`);
+      ok(!errors.length, `${hafen.name} ${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
       await page.close();
     }));
   },

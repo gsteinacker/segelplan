@@ -45,9 +45,10 @@ export interface Neighbor {
   /** erfunden: Flagge am Heck, Name und Heimathafen am Spiegel */
   flagge?: Land; name?: [string, string];
 }
-/** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm (Breite, Höhe); psi: lange Achse bzw. Ausleger */
+/** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm (Breite, Höhe), Schwimmdock; psi: lange Achse bzw. Ausleger */
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
-  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number };
+  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number }
+  | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number };
 /** Geländehöhe über der Landfläche in m (nur Bild) */
 export interface HoehenGrid { x0: number; y0: number; cell: number; nx: number; ny: number; m: Float32Array }
 export function hoeheAt(g: HoehenGrid | undefined, x: number, y: number): number {

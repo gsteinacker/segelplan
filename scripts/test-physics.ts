@@ -223,7 +223,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
           ok = held > 2;
         }
         // Weg vom Start zum Liegeplatz: überall genug Wasser, auch vorbei an der Untiefe
-        const weg = [[cfg.start.x, cfg.start.y], ...(cfg.fairways ?? []).flatMap((f) => f.line).slice(2)];
+        const weg = [[cfg.start.x, cfg.start.y], ...(cfg.fairways ?? []).filter((f) => !f.luecke).flatMap((f) => f.line).slice(2)];
         let flach = Infinity;
         for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 40; k++) flach = Math.min(flach, depthAt(g, weg[i - 1][0] + ((weg[i][0] - weg[i - 1][0]) * k) / 40, weg[i - 1][1] + ((weg[i][1] - weg[i - 1][1]) * k) / 40));
         const riff = (cfg.untiefen ?? []).every((u) => depthAt(g, u.x, u.y) < 1.2);

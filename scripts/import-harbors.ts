@@ -47,6 +47,8 @@ const HARBORS: Def[] = [
       // Oststeg mit zwei Fingern und dem Zugang vom Ufer
       681362926: [{ w: 9, line: [[137.5, -340.5], [155, -304]] }, { w: 8, line: [[154, -304], [278, -232]] }, { w: 8, line: [[211.6, -276.7], [239.7, -323]] }, { w: 5, line: [[304, -354.5], [243, -326]] }, { w: 4.5, line: [[243.5, -323], [284, -281.4]] }, { w: 3.5, line: [[238.6, -327.3], [185, -382.2]] }],
     } },
+  // ferne Feuer an der Einfahrt der Bucht im Nordwesten
+  { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -293,6 +295,8 @@ function convert(d: Def, raw: any) {
   for (const x of ways) {
     const t = x.tags ?? {}; if (!t.building || d.ohne?.includes(x.id)) continue;
     const pts: P[] = x.geometry.map(xy);
+    // Schwimmdock: kein Haus, sondern eine feste Fläche im Wasser
+    if (t.dock === 'floating') { piers.push({ pts: simplify(pts.slice(0, -1), 0.3), h: 1.0 }); continue; }
     if (!pts.every((p) => inRect(p, R))) continue;
     const fern = !nearWater(pts);
     if (fern && (!d.stadt || Math.abs(area(pts)) < d.stadt)) continue;
