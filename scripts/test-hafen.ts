@@ -185,6 +185,18 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   report('Doppelruder', zwei < 0.4 * eins && fahrt > 3 * zwei, `Gasstoß 4 s mit Hartruder: ${zwei.toFixed(0)}° statt ${eins.toFixed(0)}° mit einem Ruder; mit 4 kn Fahrt ${fahrt.toFixed(0)}°`);
 }
 
+// Treiben ohne Fahrt: Die Sun Odyssey 349 dreht nach Erfahrung eines Seglers zügig mit dem Heck in den Wind
+{
+  const p = buildManeuverParams(cloneBoat(findBoat('so349', HARBOR_BOATS)!)), s = initialState();
+  const env = { windSpeed: 15 * KN, windFrom: Math.PI / 2, current: [0, 0] as [number, number] };
+  const winkel = () => ((env.windFrom - s.psi) * 180) / Math.PI; // Wind zum Bug, 180° = Heck im Wind
+  let t = 0;
+  for (; t < 60 && winkel() < 140; t += 1 / 60) step(p, s, { throttle: 0, rudder: 0 }, env, [], 1 / 60);
+  const bis = t;
+  for (; t < 90; t += 1 / 60) step(p, s, { throttle: 0, rudder: 0 }, env, [], 1 / 60);
+  report('Heck in den Wind so349', bis > 8 && bis < 22 && winkel() > 160 && winkel() < 200, `15 kn querab: 140° nach ${bis.toFixed(0)} s, nach 90 s ${winkel().toFixed(0)}°`);
+}
+
 // Ruder und Fahrt: Bei wenig Fahrt greift das Ruder schlechter, und rückwärts dreht kein Boot auf einer Bootslänge
 {
   const ruhe = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] }, dt = 1 / 60;

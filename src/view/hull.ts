@@ -249,9 +249,9 @@ export function bowThruster(boat: BoatPreset, hull: THREE.Mesh): THREE.Group {
   const h = boat.hull;
   hull.updateMatrixWorld(true);
   const ray = new THREE.Raycaster();
-  const r = 0.11;
   const hit = (o: THREE.Vector3, d: THREE.Vector3) => { ray.set(o, d); return ray.intersectObject(hull, false)[0]; };
-  for (let frac = 0.12; frac <= 0.3; frac += 0.01) {
+  // flache moderne Rümpfe haben vorn nicht genug Tiefe für 22 cm: dann ein engerer Tunnel
+  for (const r of [0.11, 0.0925, 0.075]) for (let frac = 0.12; frac <= 0.3; frac += 0.01) {
     const x = h.loa / 2 - frac * h.loa;
     const kiel = hit(new THREE.Vector3(x, -10, 0), new THREE.Vector3(0, 1, 0));
     if (!kiel || kiel.point.y > -(3 * r + 0.06)) continue;
@@ -267,7 +267,7 @@ export function bowThruster(boat: BoatPreset, hull: THREE.Mesh): THREE.Group {
       o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
       g.add(o);
     }
-    break;
+    return g;
   }
   return g;
 }

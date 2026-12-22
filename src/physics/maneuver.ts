@@ -200,7 +200,8 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   }
   const gq = (z: number) => windAtHeight(1, z) ** 2; // Staudruck relativ zu 10 m
   const windAreaSide = parts.reduce((s, p) => s + p.a * gq(p.z), 0) * (tr.windage ?? 1);
-  const windX = (parts.reduce((s, p) => s + p.a * gq(p.z) * p.x, 0) * (tr.windage ?? 1)) / windAreaSide;
+  const windX = (parts.reduce((s, p) => s + p.a * gq(p.z) * p.x, 0) * (tr.windage ?? 1)) / windAreaSide
+    + (tr.windHebel ?? 0) * h.loa; // Korrektur nach Erfahrung an Bord, wo es eine gibt
   const windH = 2 * parts.reduce((s, p) => s + p.a * gq(p.z) * p.z, 0) / parts.reduce((s, p) => s + p.a * gq(p.z), 0);
   const windAreaFront = (h.beam * h.freeboard * 1.3 * gq(deck * 0.6) + (mo
     ? h.beam * mo.cabinWidth * (mo.cabinHeight * gq(deck + mo.cabinHeight / 2) + (mo.flybridge ? 1.1 * gq(deck + mo.cabinHeight + 0.7) : 0))

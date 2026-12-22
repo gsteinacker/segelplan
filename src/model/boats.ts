@@ -141,12 +141,15 @@ export const BOATS: BoatPreset[] = [
     year: '2014',
     designer: 'Marc Lombard',
     source: 'Jeanneau, Boat-Specs, Wikipedia und Tests (Yachting Monthly, YACHT, Sail); Wasserlinienbreite, Freibord, Rudergröße und Propellerdurchmesser geschätzt',
-    note: 'Fahrtenyacht mit breitem Heck, Kimmkante und tiefem Kiel (1,98 m). Zwei Ruder: Der Schraubenstrahl trifft sie nicht, das Boot dreht erst mit Fahrt.',
+    note: 'Fahrtenyacht mit breitem Heck, Kimmkante und tiefem Kiel (1,98 m). Zwei Ruder: Der Schraubenstrahl trifft sie nicht, das Boot dreht erst mit Fahrt. Ohne Fahrt dreht der Wind sie schnell mit dem Heck in den Wind; das und der kräftige Radeffekt sind nach Erfahrung eines Seglers eingestellt.',
     hull: {
       loa: 10.34, lwl: 9.4, beam: 3.44, bwl: 3.0, draft: 1.98, displacement: 5340, ballast: 1580,
       freeboard: 1.25, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
       optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, kajuete: { schraege: 2.2 }, streifen: '#5b6670', wasserpass: '#5b6670', unterwasser: '#23272c' },
-      sectionFullness: 3.2, prop: 'falt', manoeuvre: { astern: 1.35 }, enginePower: 21 * 0.7355, steering: 'rad', doppelruder: true, // Yanmar 3YM20, 21 PS, Welle
+      sectionFullness: 3.2, prop: 'falt', enginePower: 21 * 0.7355, steering: 'rad', doppelruder: true, // Yanmar 3YM20, 21 PS, Welle
+      bowThruster: true, // Zusatzausstattung, Schub geschätzt
+      // walk und windHebel nach Rückmeldung eines Seglers mit SO 349 (Dezember 2026), geschätzt und nicht gemessen
+      manoeuvre: { astern: 1.35, walk: 1.6, windHebel: 0.1 },
     },
     rig: {
       rigType: 'slup_frak', I: 13.28, J: 3.77, P: 12.4, E: 4.15, mastFromBow: 4.1, boomHeight: 1.2,

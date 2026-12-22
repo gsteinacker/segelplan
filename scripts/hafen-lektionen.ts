@@ -75,7 +75,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
       m.update(DT);
       continue;
     }
-    if (pilot) { const o = pilot(a, ls.step, mem, DT); input.throttle = o.throttle; input.rudder = o.rudder; if (o.lampe) { lampe.an = true; lampe.ort = o.lampe; } }
+    if (pilot) { const o = pilot(a, ls.step, mem, DT); input.throttle = o.throttle; input.rudder = o.rudder; input.bow = o.bow ?? 0; if (o.lampe) { lampe.an = true; lampe.ort = o.lampe; } }
     if (engineDead) input.throttle = 0;
     const contacts: Contact[] = [];
     if (traffic) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }

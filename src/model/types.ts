@@ -102,6 +102,8 @@ export interface ManoeuvreTrim {
   astern?: number;
   /** Windangriff */
   windage?: number;
+  /** Winddruckpunkt so viel weiter vorn (Anteil der LüA, 0 = Modell unverändert): Das Boot dreht schneller mit dem Heck in den Wind */
+  windHebel?: number;
 }
 
 export interface RigParams {

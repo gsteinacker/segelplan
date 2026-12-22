@@ -35,6 +35,9 @@ Rumpfhydrodynamik.
   brauchen, tragen `strahl: true` und sind mit solchen Booten gesperrt.
 - Ist ein Riss bekannt, ersetzt die abgelesene Kiellänge (`hull.kielSehne`) die Faustregel je Kielart (HR 352: 3,7 m statt 2,2 m,
   Drehkreis 18 m statt 11 m); je länger der Kiel, desto stärker bremst er das Drehen auf der Stelle.
+- Heck in den Wind: Wie schnell ein Boot ohne Fahrt abfällt, hängt am Winddruckpunkt. `hull.manoeuvre.windHebel` schiebt ihn je Boot
+  nach vorn, wenn es Erfahrung von Bord gibt (Sun Odyssey 349: 10 % der LüA, geschätzt). Abgebremst wird das Abfallen auch vom
+  Munk-Moment, in dem der Kiel unter Motor doppelt zählt (`OFFEN` in `maneuver.ts`); das zu ändern verschiebt die Drehkreise aller Boote.
 - Saildrive (`hull.saildrive`): halber Radeffekt und Propeller dicht hinter dem Kiel (Faustregel). Die Lektion „Radeffekt“ ist damit gesperrt.
 - Strom: Kräfte, Bewegungsgleichungen und Segel rechnen mit Fahrt und Wind gegenüber dem Wasser. Gleichmäßiger Strom versetzt das Boot,
   dreht und bremst es aber nicht (geprüft in `scripts/test-hafen.ts`).

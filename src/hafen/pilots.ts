@@ -8,7 +8,7 @@ import type { LessonApi } from './lessons';
 // Schritte der Lektion beschreiben – mit Gashebel, Ruder und Kommandos an die Crew – damit man
 // zusehen und es danach selbst nachfahren kann. Aufgerufen in jedem Physikschritt.
 
-export interface PilotOut { throttle: number; rudder: number; /** Rettungsring werfen */ ring?: boolean; /** Handlampe auf diesen Ort (m) */ lampe?: [number, number] }
+export interface PilotOut { throttle: number; rudder: number; /** Bugstrahlruder −1 … 1, + = Bug nach Bb */ bow?: number; /** Rettungsring werfen */ ring?: boolean; /** Handlampe auf diesen Ort (m) */ lampe?: [number, number] }
 /** step: aktueller Lektionsschritt, mem: Gedächtnis des Piloten, dt: Zeitschritt */
 export type Pilot = (a: LessonApi, step: number, mem: Record<string, any>, dt: number) => PilotOut;
 
@@ -16,6 +16,12 @@ const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const rad = (d: number) => (d * Math.PI) / 180;
 const STOP: PilotOut = { throttle: 0, rudder: 0 };
+
+/** Bugstrahlruder, wo eins an Bord ist: Kurs psi halten, wenn das Ruder ohne Fahrt nichts ausrichtet; unter 5° Abweichung bleibt es aus */
+function bug(a: LessonApi, psi: number): number {
+  const e = wrap(psi - a.sim.psi);
+  return a.p.bowThrust > 0 && Math.abs(e) > rad(5) ? clamp(4 * e - 8 * a.sim.r, 1) : 0;
+}
 
 /** Wegpunktsteuerung voraus: Kurs auf (tx,ty), Fahrt vt (kn); psi erzwingt einen Kurs */
 function goTo(a: LessonApi, tx: number, ty: number, vt: number, psi?: number, kick = false): PilotOut {
@@ -86,10 +92,10 @@ function alongsidePilot(a: LessonApi, s: number, mem: Record<string, any>, dt: n
   const rudder = clamp(-k * wrap(a.sim.psi) - 14 * a.sim.r, R);
   if (s === 1) { if (l.att && l.att.tension < 600 && gap > 0.35 && a.sim.u > -0.1) m.haul(first, -1, dt);
     // zieht die Leine das Boot zurück (Poller achterlicher als die Klampe), mehr Gas statt weiter dichtholen
-    return { throttle: 0.5 + clamp(Math.max(0, -a.sim.u - 0.05) * 2, 0.4), rudder };
+    return { throttle: 0.5 + clamp(Math.max(0, -a.sim.u - 0.05) * 2, 0.4), rudder, bow: bug(a, 0) };
   }
   if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
-  return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.5, rudder };
+  return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.5, rudder, bow: bug(a, 0) };
 }
 
 export const PILOTS: Record<string, Pilot> = {
@@ -428,7 +434,9 @@ export const PILOTS: Record<string, Pilot> = {
     }
     if (s === 1) {
       if (every(mem, 'k', 2, dt)) for (const id of ['achter-bb', 'achter-stb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
-      return { throttle: a.sim.u < -0.05 ? 0.2 : 0, rudder: 0 };
+      // Bug mit dem Bugstrahlruder halten; treibt das Boot von der Pier weg, sacht zurück
+      const weg = a.p.bowThrust > 0 && gap > 1 && a.sim.u > -0.1;
+      return { throttle: weg ? -0.2 : a.sim.u < -0.05 ? 0.2 : 0, rudder: 0, bow: bug(a, -Math.PI / 2) };
     }
     if (s === 2) {
       if (!m.isFast('muring') && every(mem, 'm', 2, dt)) m.command('muring', 'fest');

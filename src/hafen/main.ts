@@ -417,12 +417,14 @@ function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = f
 function takeOver() {
   if (!demo.on) return;
   demo.on = false;
+  input.bow = 0; // das Bugstrahlruder läuft nur, solange jemand drückt
   showToast('Du hast das Ruder', 'info');
   renderLesson();
 }
 
 function endLesson() {
   demo.on = false;
+  input.bow = 0;
   ls.exam = false;
   lesson = null;
   mode = st.task === 'frei' ? 'frei' : 'aufgabe';
@@ -678,7 +680,7 @@ function restart() {
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
   crewWarned = false;
-  input.throttle = 0; input.rudder = 0;
+  input.throttle = 0; input.rudder = 0; input.bow = 0;
   simTime = 0; bumps = 0; maxBump = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
@@ -2112,7 +2114,7 @@ stage.onFrame.push((t, dt) => {
     while (acc >= DT) {
       if (demo.on && lesson && !ls.done && !ls.fail) {
         const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
-        input.throttle = o.throttle; input.rudder = o.rudder;
+        input.throttle = o.throttle; input.rudder = o.rudder; input.bow = o.bow ?? 0;
         if (o.ring) throwRing();
         if (o.lampe) { if (!lampe.an) setLampe(true); lampe.zeige(new THREE.Vector3(o.lampe[0], 1, -o.lampe[1])); }
       }
@@ -2130,7 +2132,7 @@ stage.onFrame.push((t, dt) => {
       simTime += DT;
       acc -= DT;
     }
-    if (demo.on && lesson && (ls.done || ls.fail)) { input.throttle = 0; input.rudder = 0; }
+    if (demo.on && lesson && (ls.done || ls.fail)) { input.throttle = 0; input.rudder = 0; input.bow = 0; }
     if (hauling) mooring.haul(hauling.id, hauling.dir, sdt);
     {
       // treibende Leinen wandern mit dem Strom und ein wenig mit dem Wind (Faustregel: ≈ 3 % der Windgeschwindigkeit)
