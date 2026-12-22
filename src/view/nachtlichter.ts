@@ -12,7 +12,7 @@ import { TOPLICHT, disposeGroup } from './rigView';
 // vier nächsten Laternen beleuchten Kai und Boote wirklich. Größe und Helligkeit sind Darstellung, keine Tragweiten.
 
 const FARBE = { R: [1, 0.05, 0.03], G: [0.03, 1, 0.32], W: [1, 0.93, 0.8], warm: [1, 0.6, 0.26] } as const;
-const MAX = 160, NAH = 4;
+const MAX = 620, NAH = 4;
 
 /** Laterne eines Boots: Ort im Boot (x voraus, y hoch, z nach Steuerbord), sichtbar von … bis … Grad rechtweisend zum Bug */
 interface Laterne { ort: THREE.Vector3; farbe: keyof typeof FARBE; von: number; bis: number; nurMaschine?: boolean }
@@ -145,8 +145,11 @@ export class Nachtlichter {
       const haeuser = h.buildings.map((b, k) => ({ b, r: z(k) })).sort((a, b) => a.r - b.r).slice(0, 60);
       haeuser.forEach(({ b }, k) => {
         const [x, y] = b.pts?.[0] ?? [b.x0, b.y0], mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, d = Math.hypot(x - mx, y - my) || 1;
-        this.setze(this.n++, x + (x - mx) / d * 2, 5.5, -(y + (y - my) / d * 2), z(k + 300) < 0.6 ? FARBE.warm : FARBE.W, 0.3 + 0.25 * z(k + 400), 0.5);
+        this.setze(this.n++, x + (x - mx) / d * 2, (b.boden ?? 1.3) + 4.2, -(y + (y - my) / d * 2), z(k + 300) < 0.6 ? FARBE.warm : FARBE.W, 0.3 + 0.25 * z(k + 400), 0.5);
       });
+      // Lichter der Stadt am Hang: vor ihnen muss man die Feuer finden
+      const oben = (h.stadt ?? []).map((b, k) => ({ b, r: z(k + 1000) * (b.h > 12 ? 0.6 : 1) })).sort((a, b) => a.r - b.r).slice(0, 480);
+      oben.forEach(({ b }, k) => this.setze(this.n++, b.x0, (b.boden ?? 1.3) + 5 + 4 * z(k + 1300), -b.y0, z(k + 1100) < 0.65 ? FARBE.warm : FARBE.W, 0.8 + 0.8 * z(k + 1200), 0.75, 1e9));
       return;
     }
     // Lichter der Stadt hinter dem Hafen: erfunden, dazwischen ein paar rote und grüne, die keine Feuer sind

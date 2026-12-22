@@ -1459,6 +1459,63 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenPula() {
+    // Pula bei Tag und Nacht: große Marina aus einfachen und ausgearbeiteten Booten, Flaggen, Wahrzeichen, Stadtlichter, Muringplatz
+    await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 1000, height: 640 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=so349&hafen=pula`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+        const info = H.stage.renderer.info; info.autoReset = false;
+        const aufrufe = async () => { await bilder(2); info.reset(); await bilder(4); return Math.round(info.render.calls / 4); };
+        const land = document.querySelector('#startleiste .sl-boot')!.textContent!, quelle = document.querySelector('#startleiste')!.textContent!;
+        const start = await aufrufe();
+        H.nacht(true); await bilder(3);
+        const feuer = H.lichter.feuer.length; H.nacht(false);
+        H.setTask('box');
+        H.sim.x = 590; H.sim.y = -150; await bilder(60);
+        return { land: /Pula \(HR\)/.test(land) && /Marstal \(DK\)/.test(land), quelle: /OpenStreetMap/.test(quelle) && /geschätzt/.test(quelle) && /nicht zur Navigation/.test(quelle), start, marina: await aufrufe(), feuer };
+      });
+      ok(r.land && r.quelle, `Pula ${stufe}: Land am Namen, Quellen und Geschätztes genannt`);
+      ok(r.feuer === 9, `Pula ${stufe}: 9 Feuer (${r.feuer})`);
+      ok(r.start < 2500 && r.marina < 4000, `Pula ${stufe}: Zeichenaufrufe je Bild ${r.start} am Start, ${r.marina} in der Marina`);
+      // Zeitraffer: viermal so schnell, aus an der Untiefe, in der Marina und bei „Neu starten“
+      const z = await page.evaluate(async () => {
+        const H = (window as any).__hafen, knopf = document.querySelector('#rafferbtn') as HTMLButtonElement;
+        const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        H.setTask('frei'); (document.querySelector('#startleiste .los') as HTMLElement).click(); await warte(600);
+        const tempo = async () => { const a = performance.now(), b = H.zeit; await warte(1500); return (H.zeit - b) / ((performance.now() - a) / 1000); };
+        H.sim.x = -400; H.sim.y = 130;
+        const eins = await tempo(); knopf.click(); await warte(50);
+        const an = H.raffer, vier = await tempo();
+        H.sim.x = 355; H.sim.y = -35; await warte(500); const flach = H.raffer;
+        H.sim.x = -400; H.sim.y = 130; knopf.click(); await warte(50); const wieder = H.raffer;
+        H.sim.x = 600; H.sim.y = -165; await warte(500); const eng = H.raffer;
+        knopf.click(); const gesperrt = !H.raffer;
+        return { sichtbar: knopf.offsetWidth > 0, eins, vier, an, flach, wieder, eng, gesperrt };
+      });
+      ok(z.sichtbar && z.an && z.vier / z.eins > 3 && z.vier / z.eins < 5, `Pula ${stufe}: Zeitraffer an, ${(z.vier / z.eins).toFixed(1)}-mal so schnell`);
+      ok(!z.flach && z.wieder && !z.eng && z.gesperrt, `Pula ${stufe}: Zeitraffer aus an der Untiefe (${!z.flach}) und in der Marina (${!z.eng}), dort gesperrt (${z.gesperrt})`);
+      if (stufe === 'einfach') {
+        await page.setViewport({ width: 360, height: 740, isMobile: true, hasTouch: true });
+        await page.goto(`${base}hafenkino/?boot=so349&hafen=pula`, { waitUntil: 'load' });
+        await page.waitForFunction(() => (window as any).__hafen?.mooring);
+        await page.evaluate(() => (document.querySelector('#startleiste .los') as HTMLElement).click());
+        await new Promise((r) => setTimeout(r, 1500));
+        ok(await page.evaluate(() => (document.querySelector('#rafferbtn') as HTMLElement).offsetWidth > 0), 'Pula Smartphone 360 px: Zeitraffer-Knopf zu sehen');
+        const ueber = await page.evaluate(() => [...document.querySelectorAll('#topbar button, #topbar a')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).map((e) => e.id || e.textContent));
+        ok(!ueber.length, `Pula Smartphone 360 px: Kopfleiste ganz im Bild ${ueber.join(', ')}`);
+      }
+      ok(!errors.length, `Pula ${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
+      await page.close();
+    }));
+  },
   async hafenPlan() {
     // Hafenplan: Taste 4 und Knopf öffnen ihn, Esc schließt; das eigene Boot (rot) fährt mit; Smartphone über die ganze Breite
     await Promise.all(([['Maus', 1280, 800, 'marstal'], ['Finger', 390, 844, 'uebung']] as const).map(async ([art, w, h, hafen]) => {

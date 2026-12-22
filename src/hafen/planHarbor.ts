@@ -2,8 +2,9 @@ import type { BoatPreset } from '../model/types';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
-import type { Area, DepthGrid, Harbor, LineId, Neighbor, Pile, ShorePoint, Task, TaskId } from './harbor';
+import { hoeheAt, type Haus, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
 import type { PlanConfig } from './plans';
+import type { Land } from '../view/flagge';
 
 // Echter Hafen aus einem Plan (OpenStreetMap-Umrisse): Land, Molen und Stege als Hindernisse und
 // begehbares Land, Gebäude als Windschutz. Liegeplätze werden erzeugt: Boxen mit Dalben an den
@@ -13,7 +14,19 @@ import type { PlanConfig } from './plans';
 type P = [number, number];
 const rad = (d: number) => (d * Math.PI) / 180;
 
+/** umschließendes Rechteck großer Umrisse, einmal gerechnet: Bei Hunderten Häusern und Booten entscheidet es fast jede Abfrage */
+const rahmen = new WeakMap<P[], [number, number, number, number]>();
+function ausserhalb(pts: P[], x: number, y: number, r = 0): boolean {
+  let k = rahmen.get(pts);
+  if (!k) {
+    k = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [a, b] of pts) { k[0] = Math.min(k[0], a); k[1] = Math.min(k[1], b); k[2] = Math.max(k[2], a); k[3] = Math.max(k[3], b); }
+    rahmen.set(pts, k);
+  }
+  return x < k[0] - r || y < k[1] - r || x > k[2] + r || y > k[3] + r;
+}
 function pip(pts: P[], x: number, y: number): boolean {
+  if (pts.length > 8 && ausserhalb(pts, x, y)) return false;
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [xi, yi] = pts[i], [xj, yj] = pts[j];
@@ -54,6 +67,20 @@ const BUILDING_COLORS: [string, string][] = [
   ['#e4c35a', '#8b2f24'], ['#b8452f', '#3f3a38'], ['#efe8d8', '#2f3a44'],
   ['#d97f3b', '#4a3b30'], ['#f2f0ea', '#a33a2c'], ['#8fa7b8', '#3b4650'],
 ];
+
+/** Adria: heller Putz und Ziegeldächer (Farben erfunden) */
+const FARBEN_ADRIA: [string, string][] = [
+  ['#f0dcae', '#c0623a'], ['#ecc88a', '#b05430'], ['#f6ead2', '#c46a40'], ['#e8ae86', '#a94f30'], ['#eadfc6', '#b85c38'], ['#f0cf98', '#a54c2c'],
+];
+/** erfundene Bootsnamen und Heimathäfen je Flagge */
+const TAUFE: Record<Land, [string[], string[]]> = {
+  AT: [['Sisi', 'Donauwelle', 'Edelweiss', 'Gspusi', 'Servus', 'Walzer', 'Jause'], ['Wien', 'Linz', 'Graz', 'Klagenfurt', 'Bregenz']],
+  HR: [['Bura', 'Galeb', 'Maestral', 'Lanterna'], ['Pula', 'Rijeka', 'Zadar', 'Split']],
+  IT: [['Stella Marina', 'Gabbiano', 'Allegra'], ['Trieste', 'Venezia', 'Monfalcone']],
+  SI: [['Morska Zvezda', 'Burja'], ['Koper', 'Izola', 'Piran']],
+  DE: [['Windspiel', 'Seestern'], ['München', 'Hamburg']],
+  NL: [['Zeemeeuw', 'Vrijheid', 'Noorderlicht'], ['Enkhuizen', 'Harlingen', 'Amsterdam']],
+};
 
 export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   const D = cfg.data;
@@ -101,10 +128,18 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     obstacles.push({ pts: orientedRect(m.x, m.y, 0, 2 * r, 2 * r), closed: true, kind: 'boje' });
   }
   // Gebäude (stehen auf dem Kai: Windschutz bis Oberkante über Wasser)
-  const buildings: Harbor['buildings'] = D.buildings.map((b) => {
-    const [color, roof] = BUILDING_COLORS[b.c % BUILDING_COLORS.length];
-    return { ...bboxOf(b.pts), pts: b.pts, h: b.h + 1.3, color, roof };
-  });
+  let hoehen: HoehenGrid | undefined;
+  if (D.hoehen) {
+    const bin = atob(D.hoehen.m), m = new Float32Array(bin.length);
+    for (let i = 0; i < bin.length; i++) m[i] = bin.charCodeAt(i) / 4;
+    hoehen = { ...D.hoehen, m };
+  }
+  const farben = cfg.bauart === 'adria' ? FARBEN_ADRIA : BUILDING_COLORS;
+  const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
+    const [color, roof] = farben[b.c % farben.length], boden = 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
+    return { ...bboxOf(b.pts), pts: b.pts, h: b.h + boden, color, roof, ...(hoehen ? { boden } : {}), ...(cfg.bauart ? { putz: true } : {}) };
+  };
+  const buildings = D.buildings.map(haus), stadt = D.stadt?.map(haus);
   shelters.push(...buildings);
 
   const solidBoxes = () => solids.map((pts) => ({ pts, ...bboxOf(pts) }));
@@ -178,12 +213,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   const inBerth = (x: number, y: number) => !!berth && pip(berth.rect, x, y);
 
   // ── Boxen an den Stegen ──────────────────────────────────────────────
-  const boxW = Math.max(3.9, beam + 1.1), boxL = Math.max(11, loa + 1.5);
+  // Muringplätze liegen enger als Boxen mit Dalben, Fender an Fender (Faustregel)
+  const muring = cfg.liegen === 'muring', schutz = cfg.schutz ?? 150;
+  const boxW = Math.max(3.9, beam + (muring ? 0.8 : 1.1)), boxL = Math.max(11, loa + 1.5);
   interface Box { cx: number; cy: number; psi: number; pierX: number; pierY: number; pile: [P, P]; slot: number; pier: number; side: number; rect: P[] }
   const boxes: Box[] = [];
   const boxRects: P[][] = [];
   // Liegt eine Stelle im geschützten Hafen? Strahlen in 16 Richtungen: mindestens 11 treffen
-  // innerhalb von 150 m auf Land, Mole oder Steg (sonst offene See – dort keine Boxen)
+  // innerhalb von 150 m (je Hafen anders: cfg.schutz) auf Land, Mole oder Steg (sonst offene See – dort keine Boxen)
   const edges: [P, P][] = [];
   for (const ar of areas) for (let i = 0; i < ar.pts.length; i++) edges.push([ar.pts[i], ar.pts[(i + 1) % ar.pts.length]]);
   const sheltered = (x: number, y: number) => {
@@ -194,10 +231,17 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
         const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
         if (Math.abs(den) < 1e-9) continue;
         const t = ((ax - x) * ey - (ay - y) * ex) / den, u = ((ax - x) * dy - (ay - y) * dx) / den;
-        if (t > 0 && t < 150 && u >= 0 && u <= 1) { hits++; break; }
+        if (t > 0 && t < schutz && u >= 0 && u <= 1) { hits++; break; }
       }
     }
     return hits >= 11;
+  };
+  /** trifft ein Prüfpunkt eine schon vorhandene Box? Erst grob am Abstand der Mitten, dann genau */
+  const boxNah = (probe: P[]) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of probe) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const weit = Math.hypot(boxL, boxW) + 1;
+    return boxRects.some((r) => r[0][0] > x0 - weit && r[0][0] < x1 + weit && r[0][1] > y0 - weit && r[0][1] < y1 + weit && probe.some(([x, y]) => pip(r, x, y)));
   };
   pierLines.forEach((p, pi) => {
     // vom Land aus nach außen
@@ -223,13 +267,13 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
           ];
           // Prüffläche ohne den Streifen direkt am eigenen Steg
           // dicht abgetastet, damit auch schmale Molen nicht zwischen zwei Prüfpunkte fallen
-          const probe: P[] = [...pile];
+          const probe: P[] = muring ? [] : [...pile];
           for (let a = 1.0; a <= boxL; a += 1.5) for (const b of [-0.45, 0, 0.45]) {
             probe.push([ex + nx * a + ux * b * boxW, ey + ny * a + uy * b * boxW]);
           }
           if (probe.some(([x, y]) => solidNear(x, y, 0.25) || inBerth(x, y))) continue;
-          if (pile.some(([x, y]) => solidNear(x, y, 1.0))) continue;
-          if (probe.some(([x, y]) => boxRects.some((r) => pip(r, x, y)))) continue;
+          if (!muring && pile.some(([x, y]) => solidNear(x, y, 1.0))) continue;
+          if (boxNah(probe)) continue;
           // Fahrwasser vor den Dalben frei halten (mindestens 14 m bis zu Land, Steg oder anderer Box)
           const fx = ex + nx * (boxL + 7), fy = ey + ny * (boxL + 7);
           if (solidNear(fx, fy, 6) || boxRects.some((r) => polyDist(r, fx, fy) < 6)) continue;
@@ -246,7 +290,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     for (const b of boxes) { const d = Math.hypot(b.cx - cfg.box[0], b.cy - cfg.box[1]); if (d < bd) { bd = d; target = b; } }
   }
   // Dalben (doppelte zusammenfassen)
-  for (const b of boxes) for (const [x, y] of b.pile) {
+  if (!muring) for (const b of boxes) for (const [x, y] of b.pile) {
     if (piles.some((q) => Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
     piles.push({ x, y });
     obstacles.push({ pts: orientedRect(x, y, 0, 0.4, 0.4), closed: true, kind: 'dalbe' });
@@ -257,14 +301,20 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'motorkreuzer34', 'fellowship28', 'performance36', 'cruiser2022', 'vindo50ketch']
     .map((id) => findBoat(id, HARBOR_BOATS)!).filter((b) => b && b.id !== own.id);
   const neighbors: Neighbor[] = [];
+  /** Flagge und Name: an jedem zweiten bis dritten Boot weht eine */
+  const taufe = (i: number): Pick<Neighbor, 'flagge' | 'name'> => {
+    if (!cfg.flaggen) return {};
+    const f = cfg.flaggen[Math.floor(hash(i, 5) * cfg.flaggen.length)], [namen, orte] = TAUFE[f];
+    return { name: [namen[Math.floor(hash(i, 6) * namen.length)], orte[Math.floor(hash(i, 7) * orte.length)]], ...(hash(i, 8) < 0.75 ? { flagge: f } : {}) };
+  };
   boxes.forEach((b, i) => {
     if (b === target) return;
     const adjacent = target && b.pier === target.pier && b.side === target.side && Math.abs(b.slot - target.slot) === 1;
-    if (!adjacent && hash(i, b.pier) > 0.68) return;
+    if (!adjacent && hash(i, b.pier) > (muring ? 0.8 : 0.68)) return;
     const nb = fleet[Math.floor(hash(b.pier, i) * fleet.length)];
     if (nb.hull.beam > boxW - 0.5 || nb.hull.loa > boxL - 0.8) return;
     const off = 0.6 + nb.hull.loa / 2;
-    neighbors.push({ boat: nb, x: b.pierX - Math.cos(b.psi) * off, y: b.pierY - Math.sin(b.psi) * off, psi: b.psi });
+    neighbors.push({ boat: nb, x: b.pierX - Math.cos(b.psi) * off, y: b.pierY - Math.sin(b.psi) * off, psi: muring ? b.psi + Math.PI : b.psi, ...taufe(i) });
   });
   if (berth) {
     const nbs = [findBoat('hr352')!, findBoat('cruiser2005')!].map((b) => (b.id === own.id ? findBoat('contessa32')! : b));
@@ -275,7 +325,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
       const x = quay!.foot[0] + quay!.d[0] * along + quay!.n[0] * off, y = quay!.foot[1] + quay!.d[1] * along + quay!.n[1] * off;
       const poly = boatPoly(nb, x, y, berth!.psi);
       if (poly.some(([px, py]) => solidNear(px, py, 0.1))) return;
-      neighbors.push({ boat: nb, x, y, psi: k === 0 ? berth!.psi : berth!.psi + Math.PI });
+      neighbors.push({ boat: nb, x, y, psi: k === 0 ? berth!.psi : berth!.psi + Math.PI, ...taufe(900 + k) });
     });
   }
   for (const n of neighbors) {
@@ -286,11 +336,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
 
   // ── Aufgaben ───────────────────────────────────────────────────────
   const start = initialState(cfg.start.x, cfg.start.y, rad(cfg.start.psiDeg));
+  const vorn = cfg.startAufgabe ? initialState(cfg.startAufgabe.x, cfg.startAufgabe.y, rad(cfg.startAufgabe.psiDeg)) : start;
   const tasks = {} as Record<TaskId, Task>;
   const available: TaskId[] = [];
   const frei: Task = {
     id: 'frei', title: 'Freies Fahren',
-    text: `Freies Fahren in ${cfg.name}. Die Umrisse von Kai, Molen und Stegen stammen aus OpenStreetMap, Boxen und Nachbarboote sind erzeugt.`,
+    text: `Freies Fahren in ${cfg.name}. Die Umrisse von Kai, Molen und Stegen stammen aus OpenStreetMap, ${muring ? 'Muringplätze' : 'Boxen'} und Nachbarboote sind erzeugt.${cfg.hinweis ? ' ' + cfg.hinweis : ''}`,
     start, done: () => false, stop: false,
   };
   if (berth) {
@@ -301,7 +352,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
       id: 'laengsseits', title: 'Längsseits an den Kai',
       text: `Leg ${cfg.quayText} längsseits an, in der Lücke zwischen zwei Booten (${gap.toFixed(1)} m). Die Crew steigt über, wenn die Bordwand nah genug am Kai ist. Fest bist du mit Vor- und Achterleine.`,
       needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb']],
-      start, zone: { x: b.x, y: b.y, l: gap, w: beam + 0.8, psi: b.psi },
+      start: vorn, zone: { x: b.x, y: b.y, l: gap, w: beam + 0.8, psi: b.psi },
       done: (st) => { const [u, v] = local(st); return Math.abs(u) < (gap - loa) / 2 + 0.3 && Math.abs(v) < 0.5 && Math.abs(Math.sin(st.psi - b.psi)) < 0.2; },
       stop: true,
     };
@@ -322,11 +373,23 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   if (target) {
     const t = target;
     const c = Math.cos(t.psi), s = Math.sin(t.psi);
-    tasks.box = {
+    // Grundgewicht der Muring 1,7 Bootslängen vor dem Steg wie im Übungshafen
+    if (muring) points.push({ x: t.pierX - c * 1.7 * loa, y: t.pierY - s * 1.7 * loa, z: -2, kind: 'muring' });
+    tasks.box = muring ? {
+      id: 'box', title: 'Rückwärts an die Muring',
+      text: `Fahr rückwärts an den freien Platz ${cfg.boxText} (${boxW.toFixed(1)} m breit, grün markiert). Dalben gibt es hier nicht: Erst die Achterleinen an den Steg, dann nimmt die Crew die Muringleine auf und holt sie am Bug dicht.`,
+      needLines: [['achter-bb'], ['achter-stb'], ['muring']],
+      start: vorn, zone: { x: t.cx, y: t.cy, l: loa + 0.8, w: boxW - 0.4, psi: t.psi },
+      done: (st) => {
+        const along = (st.x - t.pierX) * c + (st.y - t.pierY) * s, lat = -(st.x - t.cx) * s + (st.y - t.cy) * c, end = along + loa / 2;
+        return Math.cos(st.psi - t.psi) < -0.985 && Math.abs(lat) < 0.7 && end > -1.8 && end < 0.1;
+      },
+      stop: true,
+    } : {
       id: 'box', title: 'In die Box',
       text: `Fahr in die freie Box ${cfg.boxText} (${boxW.toFixed(1)} m breit, grün markiert), vorwärts oder rückwärts. Beim Durchfahren legt die Crew die Leinen über die Dalben, am Steg steigt sie mit der anderen Leine über.`,
       needLines: [['achter-bb'], ['achter-stb'], ['vor-bb', 'vor-stb']],
-      start, zone: { x: t.cx, y: t.cy, l: loa + 0.8, w: boxW - 0.4, psi: t.psi },
+      start: vorn, zone: { x: t.cx, y: t.cy, l: loa + 0.8, w: boxW - 0.4, psi: t.psi },
       done: (st) => {
         const along = (st.x - t.pierX) * c + (st.y - t.pierY) * s;     // ≤ 0: Abstand der Mitte zum Steg
         const lat = -(st.x - t.cx) * s + (st.y - t.cy) * c;
@@ -406,8 +469,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     }
   }
 
+  // Untiefen, die das Raster nicht kennt: flach in der Mitte, zum Rand hin auslaufend
+  if (depth) for (const u of cfg.untiefen ?? []) for (let j = 0; j < depth.ny; j++) for (let i = 0; i < depth.nx; i++) {
+    const k = j * depth.nx + i, d = Math.hypot(depth.x0 + (i + 0.5) * depth.cell - u.x, depth.y0 + (j + 0.5) * depth.cell - u.y) / u.r;
+    if (d < 1 && depth.m[k] > 0) depth.m[k] = Math.min(depth.m[k], u.depth + (depth.m[k] - u.depth) * d * d);
+  }
+
   return {
-    id: cfg.id, name: cfg.name, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth, feuer: D.feuer, laternen,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, blocks: [], tasks,
   };

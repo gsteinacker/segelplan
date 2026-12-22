@@ -17,7 +17,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 type P = [number, number];
 /** bbox: S, W, N, E; harbourDepth: Wassertiefe im Hafen (m, Richtwert nach Hafenhandbüchern) */
-interface Def { id: string; name: string; bbox: [number, number, number, number]; harbourDepth: number }
+interface Def {
+  id: string; name: string; bbox: [number, number, number, number]; harbourDepth: number;
+  /** größerer Ausschnitt für die Rohdaten, damit auch Feuer weit vor dem Hafen dabei sind */
+  holen?: [number, number, number, number];
+  /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
+  stadt?: number;
+}
 
 const HARBORS: Def[] = [
   { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8889, 10.4069, 54.8955, 10.4184], harbourDepth: 3.0 },
@@ -28,6 +34,8 @@ const HARBORS: Def[] = [
   { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9305, 10.5060], harbourDepth: 2.0 },
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.6010, 55.0590, 10.6220], harbourDepth: 3.0 },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0485, 10.1515, 55.0550, 10.1645], harbourDepth: 2.5 },
+  // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
+  { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -36,7 +44,7 @@ async function fetchRaw(d: Def, teil: '' | '-umgebung' = ''): Promise<any> {
   const file = `.cache/osm/${d.id}${teil}.json`;
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   const [s, w, n, e] = d.bbox;
-  const bb = `${s - FETCH_MARGIN},${w - FETCH_MARGIN},${n + FETCH_MARGIN},${e + FETCH_MARGIN}`;
+  const bb = d.holen && !teil ? d.holen.join(',') : `${s - FETCH_MARGIN},${w - FETCH_MARGIN},${n + FETCH_MARGIN},${e + FETCH_MARGIN}`;
   const flaechen = ['["natural"~"^(wood|scrub|grassland|heath|beach|sand|wetland)$"]', '["landuse"~"^(forest|grass|meadow|farmland|recreation_ground|village_green|cemetery|orchard|allotments)$"]', '["leisure"~"^(park|garden|pitch|playground)$"]'];
   const q = teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
   let wait = 20;
@@ -265,15 +273,17 @@ function convert(d: Def, raw: any) {
   // Gebäude: nur nahe am Wasser (≤ 120 m von der Küstenlinie), Höhe aus height/levels
   const coastPts = land.flat();
   const nearWater = (pts: P[]) => pts.some(([x, y]) => coastPts.some(([cx, cy]) => Math.abs(cx - x) < 120 && Math.abs(cy - y) < 120 && Math.hypot(cx - x, cy - y) < 120));
-  const buildings: { pts: P[]; h: number; c: number }[] = [];
+  const buildings: { pts: P[]; h: number; c: number }[] = [], stadt: typeof buildings = [];
   for (const x of ways) {
     const t = x.tags ?? {}; if (!t.building) continue;
     const pts: P[] = x.geometry.map(xy);
-    if (!pts.every((p) => inRect(p, R)) || !nearWater(pts)) continue;
+    if (!pts.every((p) => inRect(p, R))) continue;
+    const fern = !nearWater(pts);
+    if (fern && (!d.stadt || Math.abs(area(pts)) < d.stadt)) continue;
     const lv = parseFloat(t['building:levels']); const hh = parseFloat(t.height);
     const h = isFinite(hh) ? hh : isFinite(lv) ? lv * 3 + 2 : t.building === 'industrial' || t.building === 'warehouse' ? 9 : 6.5;
     let c = 0; for (const ch of String(x.id)) c = (c * 31 + ch.charCodeAt(0)) % 997;
-    buildings.push({ pts: simplify(pts.slice(0, -1), 0.3), h: r1(h), c: c % 6 });
+    (fern ? stadt : buildings).push({ pts: simplify(pts.slice(0, -1), fern ? 0.8 : 0.3), h: r1(h), c: c % 6 });
   }
   // Seezeichen und Dalben
   const marks: { x: number; y: number; kind: string }[] = [];
@@ -286,7 +296,9 @@ function convert(d: Def, raw: any) {
     if (/buoy|beacon/.test(st ?? '')) {
       const col = t[`seamark:${st}:colour`] ?? '';
       const cat = t[`seamark:${st}:category`] ?? '';
-      const kind = /red/.test(col) || cat === 'port' ? 'rot' : /green/.test(col) || cat === 'starboard' ? 'gruen' : /yellow/.test(col) ? 'gelb' : 'sonst';
+      // Kardinalzeichen heißen nach der Seite, auf der das tiefe Wasser liegt
+      const kardinal = /cardinal/.test(st) ? ({ north: 'nord', east: 'ost', south: 'sued', west: 'west' } as Record<string, string>)[cat] : undefined;
+      const kind = kardinal ?? (/red/.test(col) || cat === 'port' ? 'rot' : /green/.test(col) || cat === 'starboard' ? 'gruen' : /yellow/.test(col) ? 'gelb' : 'sonst');
       marks.push({ x: r1(p[0]), y: r1(p[1]), kind: `${st.startsWith('beacon') ? 'bake' : 'tonne'}-${kind}` });
     }
   }
@@ -300,6 +312,7 @@ function convert(d: Def, raw: any) {
     moles: moles.map((m) => ({ pts: rp(m.pts), h: m.h })),
     piers: piers.map((p) => (p.line ? { line: rp(p.line), w: p.w, h: p.h } : { pts: rp(p.pts), h: p.h })),
     buildings: buildings.map((b) => ({ pts: rp(b.pts), h: b.h, c: b.c })),
+    ...(d.stadt ? { stadt: stadt.map((b) => ({ pts: rp(b.pts), h: b.h, c: b.c })) } : {}),
     marks, piles: piles.map(([x, y]) => [r1(x), r1(y)]), feuer: feuerAus(d, raw),
   };
 }
@@ -409,9 +422,32 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
     const dd = dist(x, y);
     const w = dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
     v = Math.max(v, d.harbourDepth * w);
-    out[k] = Math.max(0, Math.min(255, Math.round(v * 10)));
+    // 0 heißt Land: Wasser bleibt mindestens 0,1 m, auch wo das grobe Raster ein Inselchen verschmiert
+    out[k] = Math.max(1, Math.min(255, Math.round(v * 10)));
   }
-  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
+  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: d.stadt ? 'EMODnet Bathymetry, im Hafen Richtwert' : 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
+}
+
+/** Geländehöhe über Wasser (m · 4, 15-m-Raster) aus denselben EMODnet-Profilen; am Ufer auf null auslaufend, dort ist Kai */
+function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number[]; rows: (number | null)[][] }) {
+  const B = plan.bounds, cell = 15, nx = Math.ceil((B.x1 - B.x0) / cell) + 1, ny = Math.ceil((B.y1 - B.y0) / cell) + 1;
+  const kanten = plan.land.flatMap((pts) => pts.map((a, i) => [a, pts[(i + 1) % pts.length]])).filter(([a, b]) => {
+    // Schnittkanten am Ausschnitt sind kein Ufer
+    const rand = (p: number[]) => [p[0] <= B.x0 + 0.2, p[0] >= B.x1 - 0.2, p[1] <= B.y0 + 0.2, p[1] >= B.y1 - 0.2];
+    const ra = rand(a), rb = rand(b); return !ra.some((v, i) => v && rb[i]);
+  });
+  const out = new Uint8Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = Math.min(B.x1, B.x0 + i * cell), y = Math.min(B.y1, B.y0 + j * cell);
+    if (!plan.land.some((pts) => pointIn(pts, x, y))) continue;
+    const fy = Math.min(raw.rows.length - 1.001, (y - B.y0) / 25), fx = ((x - B.x0) / (B.x1 - B.x0)) * 998.9;
+    const r0 = Math.floor(fy), c0 = Math.floor(fx), h = (r: number, c: number) => Math.max(0, raw.rows[r]?.[c] ?? 0);
+    const z = (h(r0, c0) * (1 - fx + c0) + h(r0, c0 + 1) * (fx - c0)) * (1 - fy + r0) + (h(r0 + 1, c0) * (1 - fx + c0) + h(r0 + 1, c0 + 1) * (fx - c0)) * (fy - r0);
+    let dd = Infinity; for (const [a, b] of kanten) dd = Math.min(dd, segD(a[0], a[1], b[0], b[1], x, y));
+    const t = Math.max(0, Math.min(1, (dd - 25) / 75));
+    out[j * nx + i] = Math.min(255, Math.round(4 * Math.max(0, z - 1.3) * t * t * (3 - 2 * t)));
+  }
+  return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
 }
 
 const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -433,8 +469,8 @@ for (const d of HARBORS) {
     continue;
   }
   const plan = convert(d, raw);
-  const depth = depthGrid(d, plan, await fetchDepth(d));
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, umgebung, depth }));
+  const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile);
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Harbor } from '../hafen/harbor';
+import { hoeheAt, type Harbor } from '../hafen/harbor';
 import { mitSichtkegel } from './sichtkegel';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
@@ -76,7 +76,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   for (const a of h.areas) if (a.kind !== 'steg') { pfad(a.pts); c.fill(); }
   const land = lies();
   c.clearRect(0, 0, nx, ny);
-  for (const g of h.buildings) if (g.pts) { pfad(g.pts as P[]); c.fill(); }
+  for (const g of [...h.buildings, ...(h.stadt ?? [])]) if (g.pts) { pfad(g.pts as P[]); c.fill(); }
   const haus = lies();
   c.clearRect(0, 0, nx, ny);
   for (const a of h.areas) if (a.kind === 'steg') { pfad(a.pts); c.fill(); }
@@ -110,7 +110,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     bild.data[k * 4 + 2] = acker[k] && dWasser[k] > 6 ? 255 : 0;
     bild.data[k * 4 + 3] = 255;
     // Hügel: erst 20 m hinter dem Ufer und weg vom Hafen, bis gut 5 m hoch (Faustregel für flache Inseln)
-    if (land[k]) huegel[k] = glatt(18, 60, dWasser[k]) * glatt(18, 40, dHafen[k]) * glatt(6, 14, dHaus[k])
+    if (land[k]) huegel[k] = h.hoehen ? hoeheAt(h.hoehen, x, y) : glatt(18, 60, dWasser[k]) * glatt(18, 40, dHafen[k]) * glatt(6, 14, dHaus[k])
       * Math.max(0, rauschen(x / 70, y / 70) * 0.8 + rauschen(x / 23, y / 23) * 0.35 - 0.3) * 6;
   }
   c.putImageData(bild, 0, 0);

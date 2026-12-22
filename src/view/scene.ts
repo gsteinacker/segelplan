@@ -31,6 +31,8 @@ export interface Stage {
   /** Nachtsparen neu anwenden (Messung) */
   sparen: () => void;
   setNacht: (an: boolean) => void;
+  /** Dunst in der Ferne (Dichte je m); ohne Angabe wie bisher */
+  setDunst: (dichte?: number) => void;
   readonly nacht: boolean;
   /** Anteil der vollen Auflösung (1 = Stufe voll); erste Stellschraube, wenn das Bild ruckelt */
   setAufloesung: (f: number) => void;
@@ -138,6 +140,11 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     water.setSpiegel(spiegel.an ? spiegel.ziel.texture : null, spiegel.texturMatrix);
     post.ohneVerdeckung(!!(m & 4));
   };
+  const setDunst = (d = 0.0022) => {
+    nebelFoto.density = nebelNacht.density = d;
+    nebelEinfach.far = (520 * 0.0022) / d;
+    water.setWeite(d < 0.0022);
+  };
   const setNacht = (an: boolean) => {
     if (an === nacht) return;
     nacht = an;
@@ -220,7 +227,7 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     clock.update();
     const raw = clock.getDelta();
     for (const f of onRawFrame) f(raw);
-    const dt = Math.min(0.05, raw);
+    const dt = Math.min(0.1, raw); // bis herab zu 10 Bildern/s in Echtzeit, darunter Zeitlupe statt Sprüngen
     const t = clock.getElapsed();
     if (camTween) {
       camTween.t = Math.min(1, camTween.t + dt * 1.6);
@@ -254,6 +261,6 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
 
   return {
     renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus, setQualitaet,
-    get qualitaet() { return qualitaet; }, setNacht, sparen, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
+    get qualitaet() { return qualitaet; }, setNacht, setDunst, sparen, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
   };
 }

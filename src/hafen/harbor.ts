@@ -1,3 +1,4 @@
+import type { Land } from '../view/flagge';
 import type { Kennung } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
 import { findBoat } from '../model/boats';
@@ -39,7 +40,21 @@ export function depthAt(g: DepthGrid, x: number, y: number): number {
   return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
 }
 
-export interface Neighbor { boat: BoatPreset; x: number; y: number; psi: number }
+export interface Neighbor {
+  boat: BoatPreset; x: number; y: number; psi: number;
+  /** erfunden: Flagge am Heck, Name und Heimathafen am Spiegel */
+  flagge?: Land; name?: [string, string];
+}
+/** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran; psi: lange Achse bzw. Ausleger */
+export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number };
+/** Geländehöhe über der Landfläche in m (nur Bild) */
+export interface HoehenGrid { x0: number; y0: number; cell: number; nx: number; ny: number; m: Float32Array }
+export function hoeheAt(g: HoehenGrid | undefined, x: number, y: number): number {
+  if (!g) return 0;
+  const fx = Math.max(0, Math.min(g.nx - 1.001, (x - g.x0) / g.cell)), fy = Math.max(0, Math.min(g.ny - 1.001, (y - g.y0) / g.cell));
+  const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * g.nx + i;
+  return (g.m[k] * (1 - u) + g.m[k + 1] * u) * (1 - v) + (g.m[k + g.nx] * (1 - u) + g.m[k + g.nx + 1] * u) * v;
+}
 export interface Pile { x: number; y: number }
 /** Festpunkt zum Belegen einer Leine; z = Höhe über Wasser */
 export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'anker' | 'muring'; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
@@ -90,6 +105,9 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   const peil = (Math.atan2(f.x - x, f.y - y) * 180) / Math.PI, um = (w: number) => ((w % 360) + 360) % 360;
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
+/** Haus: h Oberkante, boden Gelände (beide über Wasser); putz: verputzt statt Holz oder Ziegel */
+export type Haus = Shelter & { color: string; roof: string; boden?: number; putz?: boolean };
+
 export interface Harbor {
   id: string;
   name: string;
@@ -122,7 +140,13 @@ export interface Harbor {
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;
-  buildings: (Shelter & { color: string; roof: string })[];  // pts gesetzt: Umriss mit Flachdach
+  buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach
+  /** Häuser weiter weg vom Wasser: nur Bild, ohne Windschutz */
+  stadt?: Haus[];
+  hoehen?: HoehenGrid;
+  wahrzeichen?: Wahrzeichen[];
+  /** Sicht in der Ferne: Dichte des Dunstes je m (nur Bild) */
+  dunst?: number;
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
   blocks: { kind: 'kai' | 'steg'; /** Höhe einer Steinmole (nur Darstellung) */ mole?: number; x0: number; y0: number; x1: number; y1: number }[];
   tasks: Record<TaskId, Task>;

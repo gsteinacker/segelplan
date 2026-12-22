@@ -35,3 +35,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0025](0025-darstellungsstufen-im-hafenkino.md) | Hafenkino: Darstellungsstufen Einfach, Normal, Hoch | angenommen |
 | [0026](0026-feedback-ueber-formulardienst.md) | Feedback über den Formulardienst Form.taxi | angenommen |
 | [0027](0027-wellen-im-fahrmodell.md) | Hafenkino: Wellen im Fahrmodell | angenommen |
+| [0028](0028-grosse-haefen-mit-stadt.md) | Hafenkino: große Häfen mit Stadt, Bootsfeld und Muringplätzen | angenommen |

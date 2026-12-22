@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Wahrzeichen } from '../hafen/harbor';
+import { SEE } from './brandung';
+import { FENSTERLICHT } from './mauerwerk';
+
+// Wahrzeichen, an denen man einen Hafen erkennt: Amphitheater und Werftkräne. Maße nach veröffentlichten Angaben, soweit im
+// Plan vermerkt (plans/index.ts), Form stark vereinfacht. Nachts angestrahlt; Farben und Helligkeit sind Darstellung.
+
+/** nachts von selbst leuchtend; `farbe` ist ein GLSL-Ausdruck */
+function angestrahlt(m: THREE.MeshStandardMaterial, farbe: string, schluessel: string): THREE.MeshStandardMaterial {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uNacht = FENSTERLICHT; s.uniforms.uZeit = SEE.uZeit;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHoehe;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vHoehe = position.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHoehe; uniform float uNacht; uniform float uZeit;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += (${farbe}) * uNacht;`);
+  };
+  m.customProgramCacheKey = () => `wahrzeichen-${schluessel}`;
+  return m;
+}
+
+/** Außenmauer aus 72 Jochen: je zwei Bogenreihen und darüber ein Rechteckfenster, alles echte Öffnungen (man sieht hindurch) */
+function arena(w: Extract<Wahrzeichen, { art: 'arena' }>): THREE.Group {
+  const g = new THREE.Group(), n = 72, dick = 2.2, teile: THREE.BufferGeometry[] = [];
+  const ort = (t: number) => new THREE.Vector2((w.l / 2) * Math.cos(t), (w.b / 2) * Math.sin(t));
+  for (let i = 0; i < n; i++) {
+    const a = ort((i / n) * 2 * Math.PI), b = ort(((i + 1) / n) * 2 * Math.PI), l = a.distanceTo(b), m = l / 2, r = l * 0.29;
+    const s = new THREE.Shape([[0, 0], [l, 0], [l, w.h], [0, w.h]].map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const [unten, hoch] of [[0.04, 0.27], [0.37, 0.25]]) {
+      const p = new THREE.Path(), y0 = w.h * unten, y1 = y0 + w.h * hoch - r;
+      p.moveTo(m - r, y0); p.lineTo(m - r, y1); p.absarc(m, y1, r, Math.PI, 0, true); p.lineTo(m + r, y0); p.closePath();
+      s.holes.push(p);
+    }
+    const f = new THREE.Path(), y = w.h * 0.76, br = l * 0.18, ho = w.h * 0.11;
+    f.moveTo(m - br, y); f.lineTo(m - br, y + ho); f.lineTo(m + br, y + ho); f.lineTo(m + br, y); f.closePath();
+    s.holes.push(f);
+    const joch = new THREE.ExtrudeGeometry(s, { depth: dick, bevelEnabled: false, curveSegments: 5 });
+    joch.rotateY(Math.atan2(b.y - a.y, b.x - a.x)); joch.translate(a.x, 0, -a.y);
+    teile.push(joch);
+    // Gesimse zwischen den Geschossen
+    for (const h of [0.34, 0.68, 0.985]) {
+      const q = new THREE.BoxGeometry(l + 0.3, 0.55, 0.7).toNonIndexed(); q.translate(m, w.h * h, 0);
+      q.rotateY(Math.atan2(b.y - a.y, b.x - a.x)); q.translate(a.x, 0, -a.y); teile.push(q);
+    }
+  }
+  // von unten angestrahlt: am Fuß jedes Geschosses am hellsten
+  const stein = angestrahlt(new THREE.MeshStandardMaterial({ color: '#ddd0b2', side: THREE.DoubleSide, roughness: 0.95 }),
+    `diffuseColor.rgb * vec3(1.0, 0.66, 0.34) * (0.22 + 0.5 * pow(1.0 - fract(vHoehe / ${(w.h * 0.34).toFixed(2)}), 1.5))`, 'arena');
+  const mauer = new THREE.Mesh(mergeGeometries(teile.map((q) => (q.index ? q.toNonIndexed() : q))), stein);
+  teile.forEach((q) => q.dispose());
+  mauer.castShadow = true;
+  g.add(mauer);
+  return g;
+}
+
+/** Portalkran: Beine, Turm, schräger Ausleger, Gegengewicht; Ausleger zeigt nach +x */
+function kran(w: Extract<Wahrzeichen, { art: 'kran' }>, nr: number): THREE.Mesh {
+  const teile: THREE.BufferGeometry[] = [];
+  const stab = (a: [number, number, number], b: [number, number, number], d: number) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), l = A.distanceTo(B);
+    const q = new THREE.BoxGeometry(d, l, d);
+    q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()));
+    q.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+    teile.push(q);
+  };
+  const p = w.h * 0.3, t = w.h * 0.62, s = 4.5;
+  for (const x of [-s, s]) for (const z of [-s, s]) { stab([x, 0, z], [x * 0.55, p, z * 0.55], 0.9); stab([x * 0.45, p, z * 0.45], [x * 0.25, t, z * 0.25], 0.5); }
+  teile.push(new THREE.BoxGeometry(6.5, 1.2, 6.5).translate(0, p, 0), new THREE.BoxGeometry(5, 3.4, 4).translate(-0.5, t + 1.7, 0), new THREE.BoxGeometry(3.5, 2.5, 3.5).translate(-6.5, t + 2, 0));
+  const spitze: [number, number, number] = [w.h * 0.72, w.h, 0];
+  for (const z of [-1, 1]) { stab([1.5, t + 2, z], [spitze[0], spitze[1], z * 0.3], 0.5); stab([1.5, t + 4.2, z], [spitze[0], spitze[1], z * 0.3], 0.3); }
+  stab([-2, t + 3, 0], [-1, t + 9, 0], 0.6); stab([-1, t + 9, 0], spitze, 0.18); stab([-1, t + 9, 0], [-6.5, t + 3, 0], 0.25);
+  const f = (nr * 0.137) % 1;
+  // langsamer Farbwechsel, jeder Kran versetzt
+  const m = angestrahlt(new THREE.MeshStandardMaterial({ color: ['#c9a227', '#4d7fa8', '#b9bdc0'][nr % 3], roughness: 0.7 }),
+    `(0.55 + 0.45 * cos(6.2832 * (uZeit * 0.02 + ${f.toFixed(3)} + vec3(0.0, 0.33, 0.67)))) * 0.9`, `kran-${nr}`);
+  const k = new THREE.Mesh(mergeGeometries(teile), m);
+  k.castShadow = true;
+  teile.forEach((q) => q.dispose());
+  return k;
+}
+
+export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
+  const g = new THREE.Group();
+  liste.forEach((w, i) => {
+    const o = w.art === 'arena' ? arena(w) : kran(w, i);
+    o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
+    o.rotation.y = (w.psiDeg * Math.PI) / 180;
+    g.add(o);
+  });
+  return g;
+}

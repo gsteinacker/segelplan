@@ -115,10 +115,14 @@ function applySails() {
   }
   mp.sails = m;
 }
-function makeHarbor(): Harbor {
-  const plan = PLANS.find((p) => p.id === st.harbor);
-  return plan ? buildPlanHarbor(st.boat, plan) : buildHarbor(st.boat);
+/** je Hafen und Boot nur einmal gebaut: große Häfen kosten spürbar Zeit; am fertigen Hafen ändert niemand etwas */
+const haefen = new Map<string, Harbor>();
+function hafenFuer(id: string, bootId: string): Harbor {
+  const key = `${id}/${bootId}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : buildHarbor(b));
+  return haefen.get(key)!;
 }
+const makeHarbor = () => hafenFuer(st.harbor, st.boat.id);
 let harbor: Harbor = makeHarbor();
 // Hafenplan (Taste 4): Skizze von oben, das Boot fährt mit
 const plan = hafenplan((an) => planBtn.classList.toggle('on', an));
@@ -193,6 +197,7 @@ function stelleNacht(an = lesson ? !!lesson.setup.nacht : st.nacht) {
   an &&= !!harbor.feuer;
   const neu = an !== stage.nacht;
   stage.setNacht(an);
+  stage.setDunst(harbor.dunst);
   nachtlichter.setNacht(an, harbor);
   windStreaks.setNacht(an);
   (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
@@ -648,6 +653,7 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
 const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : harbor.obstacles);
 
 function restart() {
+  setRaffer(false);
   const lz = lesson?.setup.zone?.(harbor, st.boat);
   sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
   // Segelboote starten mit gesetzten Segeln vor dem Hafen in Fahrt – so bleibt Zeit, sie vor der Einfahrt
@@ -766,6 +772,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 't') setSound(!sound.enabled);
   if (k === 'r') restart();
   if (k === 'x') throwRing();
+  if (k === '5' && (raffer || rafferGeht())) setRaffer(!raffer);
   if (k === 'z') dropBuoy();
   if (k === 'y' && stage.nacht) setLampe(!lampe.an);
   if (k === 'c') cDown = performance.now();
@@ -888,13 +895,49 @@ const KAMERAS: [CamMode, string][] = [['achtern', 'Achtern'], ['oben', 'Oben'], 
 const camBtn = el('button', { type: 'button', class: 'ghost', id: 'cambtn' });
 function renderCamBtn() {
   const i = KAMERAS.findIndex(([c]) => c === st.cam), name = KAMERAS[i][1], naechste = KAMERAS[(i + 1) % KAMERAS.length][1];
-  camBtn.textContent = `🎥 ${name}`;
+  camBtn.replaceChildren('🎥', el('span', {}, ` ${name}`));
   camBtn.setAttribute('aria-label', `Ansicht: ${name}. Antippen für ${naechste}`);
 }
 camBtn.addEventListener('click', () => setCam(KAMERAS[(KAMERAS.findIndex(([c]) => c === st.cam) + 1) % KAMERAS.length][0]));
 renderCamBtn();
 const planBtn = el('button', { type: 'button', class: 'ghost', id: 'planbtn', title: 'Hafenplan ein/aus (4)' }, '🗺', el('span', { class: 'tb-lbl' }, ' Plan'));
 planBtn.addEventListener('click', () => plan.umschalten());
+// Zeitraffer für lange Wege in großen Häfen: nur im freien Fahren, und nur mit Platz ringsum
+const RAFFER = 4, RAFFER_PLATZ = 25, RAFFER_TIEFE = 0.8;
+let raffer = false, rafferT = 0;
+const rafferBtn = el('button', { type: 'button', class: 'ghost', id: 'rafferbtn', title: `Zeitraffer ${RAFFER}× ein/aus (5)`, 'aria-label': `Zeitraffer ${RAFFER}×`, 'aria-pressed': 'false' }, '⏩', el('span', { class: 'tb-lbl' }, ` ${RAFFER}×`));
+rafferBtn.addEventListener('click', () => { setRaffer(!raffer); rafferBtn.blur(); });
+const rafferGeht = () => mode === 'frei' && !lesson && !!harbor.attribution;
+/** Warum es für den Zeitraffer zu eng ist (null: genug Platz) */
+function rafferSperre(): string | null {
+  if (mob.st.inWater) return 'Mensch über Bord';
+  if (harbor.depth && depthAt(harbor.depth, sim.x, sim.y) < st.boat.hull.draft + RAFFER_TIEFE) return 'wenig Wasser unter dem Kiel';
+  const grenze = RAFFER_PLATZ + st.boat.hull.loa / 2;
+  for (const o of obstacles()) for (let i = 0; i + (o.closed ? 0 : 1) < o.pts.length; i++) {
+    const [ax, ay] = o.pts[i], [bx, by] = o.pts[(i + 1) % o.pts.length], dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((sim.x - ax) * dx + (sim.y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    if (Math.hypot(ax + t * dx - sim.x, ay + t * dy - sim.y) < grenze) return 'es wird eng';
+  }
+  return null;
+}
+function setRaffer(an: boolean) {
+  const warum = an ? (rafferGeht() ? rafferSperre() : 'nur im freien Fahren') : null;
+  if (warum) showToast(`Zeitraffer geht hier nicht: ${warum}`, 'warn');
+  raffer = an && !warum; rafferT = 0;
+  rafferBtn.classList.toggle('on', raffer);
+  rafferBtn.setAttribute('aria-pressed', String(raffer));
+}
+/** je Bild: Knopf nur zeigen, wo er wirkt; schaltet sich ab, bevor es eng wird */
+function updateRaffer(dt: number) {
+  const geht = rafferGeht();
+  if (rafferBtn.hidden === geht) rafferBtn.hidden = !geht;
+  if (!raffer) return;
+  if (!geht) { setRaffer(false); return; }
+  if ((rafferT += dt) < 0.2) return;
+  rafferT = 0;
+  const warum = rafferSperre();
+  if (warum) { setRaffer(false); showToast(`Zeitraffer aus: ${warum}`, 'info'); }
+}
 const pauseBtn = el('button', { type: 'button', class: 'ghost' });
 // Darstellungsstufe: Knopf schaltet reihum, gespeichert im Browser
 const qualTitel = 'Bildqualität: Einfach, Normal (Wellen und Wolken als Modell, Kantenglättung) oder Hoch (dazu Spiegelbilder im Wasser, Schatten in Ecken und Kontakten, weiter reichende Schatten)';
@@ -932,7 +975,7 @@ const feedbackBtn = feedbackKnopf({
 });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, camBtn, planBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
+  camSeg.root, camBtn, planBtn, rafferBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
 );
 topbar.prepend(siteNav('hafen', () => st.boat.id));
 
@@ -945,8 +988,8 @@ function setHarbor(id: string) {
   depthHint();
   schreibeAdresse();
 }
-const attribution = el('p', { class: 'attribution' }, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Boxen und Nachbarboote erzeugt. Tiefen: ',
-  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte – nicht zur Navigation.');
+const attribution = el('p', { class: 'attribution' }, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Liegeplätze, Nachbarboote, Flaggen und Stadtlichter erfunden, Werftkräne und Ausdehnung einzelner Untiefen geschätzt. Tiefen: ',
+  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte (Pula: Echolot-Spuren aus ', el('a', { href: 'https://www.openseamap.org/', target: '_blank', rel: 'noopener' }, 'OpenSeaMap'), ') – nicht zur Navigation.');
 const quelleFeuer = el('span', {});
 /** kurze Quellenangabe im Bild, solange ein echter Hafen zu sehen ist */
 const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen EMODnet – nicht zur Navigation', quelleFeuer);
@@ -997,12 +1040,6 @@ function renderAufgabe() {
 let einstellen = true;
 /** schon einmal gestartet: Änderungen gelten dann erst mit „Neu starten“, sonst zeigt das Bild sie sofort */
 let laeuft = false;
-const haefen = new Map<string, Harbor>();
-function hafenFuer(id: string, bootId: string): Harbor {
-  const key = `${id}/${bootId}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : buildHarbor(b));
-  return haefen.get(key)!;
-}
 let letzteWahl: Wahl = {
   modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
@@ -2106,9 +2143,10 @@ let ersterRahmen = true;
 stage.onFrame.push(() => { if (ersterRahmen) { ersterRahmen = false; geladen(); } plan.zeichne(st.boat, sim); });
 stage.onFrame.push((t, dt) => {
   applyKeys(dt);
+  updateRaffer(dt);
   if (!st.paused) {
     // Zeitraffer nur in der Vorführung
-    const sdt = demo.on && demo.halted ? 0 : Math.min(dt, 0.1) * (demo.on ? demo.speed : testHook.warp);
+    const sdt = demo.on && demo.halted ? 0 : Math.min(dt, 0.1) * (demo.on ? demo.speed : testHook.warp * (raffer ? RAFFER : 1));
     acc += sdt;
     const contacts: Contact[] = [];
     while (acc >= DT) {
@@ -2227,6 +2265,7 @@ stage.onFrame.push((t, dt) => {
   // Sichtkegel: Häuser und Bäume vor dem Boot lösen sich auf (nur das Bild)
   SICHT.uSichtAn.value = (window as unknown as { __hafen?: { sichtAus?: boolean } }).__hafen?.sichtAus ? 0 : 1;
   SICHT.uSichtKamera.value.copy(stage.camera.position);
+  harborView.setKamera(stage.camera.position);
   SICHT.uSichtZiel.value.set(sim.x, st.boat.hull.freeboard + 0.8, -sim.y);
   SICHT.uSichtRadius.value = 0.55 * st.boat.hull.loa + 2;
   updateSelRing();
@@ -2307,6 +2346,7 @@ uebernimm(leiste.wahl, true);
   /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */
   schwell: (c: TrafficSetup) => setupTraffic(c),
   /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (Browser-Test) */
+  get raffer() { return raffer; },
   nacht: (an: boolean) => stelleNacht(an), lichter: nachtlichter, lampe,
   seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   /** Figuren der Crew (Browser-Test) */

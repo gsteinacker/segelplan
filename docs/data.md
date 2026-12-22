@@ -11,6 +11,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Tiefen Deutsche Bucht, Ostfriesisches Watt | EasyGSH-DB Bathymetrie 2016, Bundesanstalt für Wasserbau (WCS, Höhen über NHN) | CC BY 4.0, „nicht tauglich für Navigation“ | Kartentisch |
 | Tiefen Kanalinseln | Shom, MNT bathymétrique de façade Atlantique (HOMONIM), 0,001°, Bezug PBMA | Licence Ouverte 2.0, Quellenangabe Shom | Kartentisch |
 | Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`) je Gezeitengebiet, gerundete Richtwerte (Helgoland, St Helier) | – (nicht amtlich) | Kartentisch |
+| Tiefen Fahrwasser Pula | OpenSeaMap Water Depth | PDDL | Hafenkino |
 | Tiefen Hafenkino, Landhöhen, Lücken | EMODnet Bathymetry (WCS) | frei mit Quellenangabe | Hafenkino, Kartentisch |
 | Hafentiefen | Richtwerte nach Hafenhandbüchern (`HARBORS` in `import-harbors.ts`) | – | Hafenkino |
 | Leuchtfeuer Hafenkino | OpenStreetMap / OpenSeaMap (`seamark:light:*`), verglichen mit Dansk Fyrliste 2022 (Søfartsstyrelsen) | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino bei Nacht |
@@ -39,6 +40,14 @@ npx tsx scripts/import-harbors.ts [id …]
   liegen höchstens 32 m daneben. Abweichungen, so belassen wie in OpenStreetMap: In Ærøskøbing fehlt das feste grüne Unterfeuer
   (C1076, F.G auf 11 m), dort steht nur das Blitzfeuer am selben Mast. In Marstal endet der weiße Sektor bei 289,4° statt 290,4°.
   Birkholm hat in beiden Quellen kein Feuer. Befeuerte Tonnen stehen nicht in der Liste und sind nicht verglichen.
+- **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
+  Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
+- **Pula, Herkunft:** Küste, Stege, Häuser, Feuer und die vier unbefeuerten Kardinalzeichen aus OpenStreetMap. Tiefen des Fahrwassers nach
+  Echolot-Spuren aus OpenSeaMap (Upload-Lizenz PDDL; WMS `https://depth.openseamap.org/geoserver/openseamap/wms`, Layer
+  `tracks_10m`, `GetFeatureInfo`; unkorrigiert, eine Yacht, nur entlang ihrer Spur). Arena nach veröffentlichten Maßen. **Geschätzt:** Lage und
+  Höhe der acht Werftkräne, Ausdehnung und Tiefe der Untiefe vor der Marina. **Erfunden:** Liegeplätze, Boote, Flaggen, Stadtlichter.
+  Amtliche kroatische Tiefen sind nicht frei verfügbar.
+- Feuer von Pula: Rt Kumpar und Rt Kristo stimmen mit dem Führer der ACI-Marinas überein, die übrigen sind nicht unabhängig geprüft.
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
 
 ## Seekarte (`scripts/import-chart.ts`)

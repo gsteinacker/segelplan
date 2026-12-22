@@ -426,6 +426,12 @@ export class Mooring {
         l.busy = true;
         return true;
       }
+      // Die Muringleine wird an Bord nach vorn geholt: Stehen alle an Land, kommt jemand dafür zurück
+      if (id === 'muring') {
+        const land = this.crew.some((m) => m.aboard || m.job?.kind === 'anBord') ? null : this.crew.find((m) => !m.job);
+        if (land) land.job = { kind: 'anBord', phase: 'gehen', t: 0 };
+        return false;
+      }
       // niemand mehr an Bord frei, aber jemand an Land: der Skipper wirft die Leine zu
       if (!this.crew.some((m) => m.aboard && !m.job)) {
         const [cwx, cwy] = this.toWorld(...this.cleat(l));
@@ -1057,6 +1063,11 @@ export class Mooring {
         const gap = this.nearestLand(wx, wy).d;
         const score = Math.max(0, gap - 0.5) * 20 + Math.hypot(wx - c.wx, wy - c.wy) * 0.1;
         if (score < bestScore) { bestScore = score; best = { x, side, d: Math.hypot(wx - c.wx, wy - c.wy), wx, wy }; }
+      }
+      // liegt das Boot mit dem Heck zum Steg (Muring), steigt man über den Spiegel
+      if (this.nearestLand(best.wx, best.wy).d > STEP_GAP) {
+        const [wx, wy] = this.toWorld(-L / 2, 0);
+        if (this.nearestLand(wx, wy).d <= STEP_GAP) best = { x: -0.45 * L, side: best.side, d: Math.hypot(wx - c.wx, wy - c.wy), wx, wy };
       }
       if (j.phase === 'gehen' || j.phase === 'warten') {
         const n = this.nearestLand(best.wx, best.wy);

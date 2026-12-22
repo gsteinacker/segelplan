@@ -6,12 +6,14 @@ import bagenkop from './bagenkop.json';
 import birkholm from './birkholm.json';
 import svendborg from './svendborg.json';
 import lyoe from './lyoe.json';
+import pula from './pula.json';
 
-// Hafenpläne aus der dänischen Südsee (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
+// Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
 // Koordinaten in m, x Osten, y Norden, Ursprung in der Mitte des Ausschnitts.
 
-import type { Feuer, Umgebung } from '../harbor';
+import type { Land } from '../../view/flagge';
+import type { Feuer, Umgebung, Wahrzeichen } from '../harbor';
 
 type P = [number, number];
 export interface PlanData {
@@ -22,6 +24,9 @@ export interface PlanData {
   moles: { pts: P[]; h: number }[];
   piers: ({ line: P[]; w: number; h: number } | { pts: P[]; h: number })[];
   buildings: { pts: P[]; h: number; c: number }[];
+  /** Häuser weiter weg vom Wasser und Geländehöhen (m · 4, base64), nur fürs Bild */
+  stadt?: { pts: P[]; h: number; c: number }[];
+  hoehen?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string };
   marks: { x: number; y: number; kind: string }[];
   piles: P[];
   /** Leuchtfeuer aus OpenStreetMap; leer: keines verzeichnet */
@@ -48,7 +53,28 @@ export interface PlanConfig {
   quayText: string;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
   molen?: 'holz';
+  /** Land (Kürzel in der Auswahl), ohne Angabe Dänemark */
+  land?: string;
+  /** näherer Start für die Anlege-Aufgaben, wo der Weg vom Startpunkt weit ist */
+  startAufgabe?: { x: number; y: number; psiDeg: number };
+  /** Muring statt Dalben: Heck zum Steg, der Bug hängt an einer Grundleine */
+  liegen?: 'muring';
+  /** so weit (m) reicht die Suche nach Land ringsum, wenn Liegeplätze nur im Geschützten entstehen (sonst 150) */
+  schutz?: number;
+  /** Untiefen, die das Tiefenraster nicht kennt: Mitte, Radius (m), Tiefe in der Mitte (m) */
+  untiefen?: { x: number; y: number; r: number; depth: number }[];
+  /** Hinweis im Text zum freien Fahren */
+  hinweis?: string;
+  /** Farben und Putz der Häuser */
+  bauart?: 'adria';
+  /** Flaggen der Nachbarboote; mehrfach genannte kommen öfter vor */
+  flaggen?: Land[];
+  wahrzeichen?: Wahrzeichen[];
+  dunst?: number;
 }
+
+const KRANE_PULA: Wahrzeichen[] = ([[-60, -60, 100, 42], [150, -40, 80, 45], [160, -170, 60, 42], [-150, -230, 120, 38], [420, -720, 160, 45], [380, -830, 140, 48], [300, -890, 150, 45], [240, -900, 120, 42]] as const)
+  .map(([x, y, psiDeg, h]) => ({ art: 'kran', x, y, psiDeg, h }));
 
 export const PLANS: PlanConfig[] = [
   {
@@ -117,5 +143,37 @@ export const PLANS: PlanConfig[] = [
     fairways: [{ line: [[70, 190], [32, 60], [18, 22], [-10, 0]], w: 16, depth: 2.6 }],
     box: [-25, -30], boxText: 'am Mittelsteg im Hafenbecken',
     quay: [10, -40], quayText: 'am Steg an der Ostmole',
+  },
+  {
+    id: 'pula', name: 'Pula', land: 'HR', data: pula as unknown as PlanData, bauart: 'adria', liegen: 'muring', schutz: 700, dunst: 0.0008,
+    // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
+    start: { x: -1046, y: -183, psiDeg: 28 },
+    // Weg durch das Tor, nördlich um die Werftinsel und an der Nordbake vorbei zur Marina. EMODnet löst das Tor (rund 60 m zwischen
+    // den Feuern) nicht auf und zeigt innen nur 6–8 m. Tiefen darum nach Echolot-Spuren einer Yacht (OpenSeaMap, PDDL, abgelesen am
+    // 2026-12-22): vor dem Tor 12–19 m, im Tor 8–12 m, innen 17–18 m, ab der Werftinsel auf 7 m abnehmend. Breiten und das
+    // letzte Stück zur Marina geschätzt
+    fairways: [
+      { line: [[-1250, -292], [-1046, -183]], w: 80, depth: 14 },
+      { line: [[-1046, -183], [-916, -112], [-848, -75], [-780, -38]], w: 40, depth: 8.5 },
+      { line: [[-780, -38], [-600, 60], [-429, 137], [-146, 179], [14, 190]], w: 110, depth: 16.5 },
+      { line: [[14, 190], [108, 203]], w: 100, depth: 14.5 },
+      { line: [[108, 203], [250, 205]], w: 80, depth: 11 },
+      { line: [[250, 205], [392, 173]], w: 70, depth: 8 },
+      { line: [[392, 173], [492, 141], [545, 40], [600, -120]], w: 60, depth: 7 },
+    ],
+    // nordwestlich der Untiefe: Der gerade Weg zur Marina führt genau darüber
+    startAufgabe: { x: 215, y: 240, psiDeg: -22 },
+    box: [610, -190], boxText: 'an einem der Stege der Marina vor der Altstadt',
+    quay: [500, -340], quayText: 'an der Riva westlich der Marina',
+    // Vier Kardinalzeichen ohne Feuer umstellen einen Felsen vor der Marina. Lage aus OpenStreetMap, Ausdehnung und Tiefe geschätzt
+    untiefen: [{ x: 355, y: -35, r: 60, depth: 0.5 }],
+    hinweis: 'Vor der Marina liegt eine Untiefe zwischen vier Kardinalzeichen. Sie sind nicht befeuert: Nachts brauchst du die Handlampe oder viel Abstand.',
+    flaggen: ['AT', 'AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    wahrzeichen: [
+      // Achsen 132 × 105 m, Mauer 32 m hoch (Wikipedia „Pula Arena“)
+      { art: 'arena', x: 1100, y: -171, psiDeg: 110, l: 132, b: 105, h: 30 },
+      // acht Krane der Werft Uljanik, nachts bunt beleuchtet („Lighting Giants“); Lage und Höhe geschätzt
+      ...KRANE_PULA,
+    ],
   },
 ];

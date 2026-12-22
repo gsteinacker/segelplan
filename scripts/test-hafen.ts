@@ -333,6 +333,10 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     birkholm: [[54, 10], []],
     svendborg: [[55, 10], [['C1595.6', 3.01, 36.91, 'G', 'F'], ['C1595.8', 3.16, 36.81, 'R', 'F'], ['C1596', 3.27, 36.83, 'G', 'Oc', 5], ['C1598', 3.45, 37.13, 'W', 'Q+LFl', 15], ['C1600', 3.54, 37.29, 'R', 'Fl', 3],
       ['C1595', 2.81, 36.61, 'G', 'F'], ['C1595.1', 2.74, 36.55, 'G', 'F'], ['C1594.3', 2.77, 36.40, 'G', 'Iso', 4], ['C1594.6', 3.16, 37.36, 'W', 'Iso', 2], ['C1594.7', 3.22, 37.53, 'W', 'Iso', 4]]],
+    // Pula: kein amtliches Verzeichnis frei verfügbar. Rt Kumpar und Rt Kristo stimmen mit dem Führer der ACI-Marinas überein, die
+    // übrigen stehen hier wie in OpenStreetMap; der Test hält nur fest, dass der Import sie richtig übernimmt
+    pula: [[44, 13], [['E2720', 53.202, 47.412, 'G', 'Fl', 3], ['E2718', 53.424, 47.670, 'R', 'Fl', 3], ['E2721', 52.440, 49.464, 'R', 'Fl', 2], ['E2724', 52.410, 49.488, 'G', 'Fl', 2], ['E2721.2', 52.460, 49.518, 'R', 'Fl', 2],
+      ['E2724.2', 52.428, 49.542, 'G', 'Fl', 2], ['E2726', 52.212, 49.494, 'R', 'Fl', 5], ['E2727', 52.566, 50.346, 'G', 'Fl', 2], ['E2728', 52.494, 50.778, 'W', 'Fl', 5]]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;

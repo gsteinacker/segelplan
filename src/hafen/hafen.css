@@ -210,6 +210,8 @@ body.compact #tabbar button span { font-size: 11px; }
 body.compact .tb-lbl { display: none; }
 body.compact .hafen .viewbar, body:not(.compact) #cambtn { display: none; }
 #cambtn { white-space: nowrap; }
+/* schmales Smartphone mit Zeitraffer-Knopf: von der Ansicht bleibt nur das Symbol */
+@media (max-width: 400px) { #topbar:has(#rafferbtn:not([hidden])) #cambtn span { display: none; } }
 body.compact .hafen a.applink, body.compact #topbar .ghost { padding: 5px 9px; }
 body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); left: auto; right: 6px; width: auto; padding: 5px 6px; gap: 0; }
 /* klein: nur Ring und Windstärke; Antippen zeigt alles */
@@ -363,6 +365,7 @@ body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: non
 /* Solange sie offen ist, bleibt alles andere weg – das Bild soll zu sehen sein */
 body.einstellen :is(#right, #hud, #helm, #windgauge, #mobbtn, #lampbtn, #mobtag, #lesson, #aufgabe, #quelle, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
 body.einstellen #topbar :is(.viewbar, #cambtn, #neubtn) { display: none; }
+#rafferbtn[hidden] { display: none !important; }
 body.einstellen #topbar button:has(> .tb-lbl), body.einstellen #topbar .only-mouse { display: none; }
 /* Smartphone: Bildqualität vor dem Losfahren einstellen – während der Fahrt ist neben Pause kein Platz dafür */
 body.compact.einstellen #topbar #qualbtn { display: block; }
@@ -498,6 +501,6 @@ body.compact #app:has(.sheet-open) #quelle { visibility: hidden; }
 .hp-kopf .grow { flex: 1; }
 .hp-zu { padding: 2px 8px; }
 .hp-fuss { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
-#planbtn.on { background: rgba(51, 225, 255, .18); color: var(--acc); }
+#planbtn.on, #rafferbtn.on { background: rgba(51, 225, 255, .18); color: var(--acc); }
 body.compact #hafenplan { left: 6px; right: 6px; width: auto; }
 body.einstellen #hafenplan { display: none; }

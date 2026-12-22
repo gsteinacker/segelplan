@@ -12,11 +12,14 @@ export function bootsName(n: number): [string, string] { return [NAMEN[n % NAMEN
 import { buildSteinmole } from './steinmole';
 import { buildHolzmole } from './holzmole';
 import { buildLandschaft } from './landschaft';
+import { Bootsfeld, FELD_AB, flaggenOrt } from './bootsfeld';
+import { buildFlagge } from './flagge';
+import { buildWahrzeichen } from './wahrzeichen';
 import { SEE } from './brandung';
 import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Harbor, Task } from '../hafen/harbor';
+import { hoeheAt, type Harbor, type Neighbor, type Task } from '../hafen/harbor';
 
 // Darstellung des Hafens. Weltkoordinaten der Simulation (x Ost, y Nord) → Three.js (X, −Z).
 
@@ -66,6 +69,12 @@ function imUmriss(p: [number, number][], x: number, y: number) {
 /** Helligkeit der Tiefenfarben auf dem Wasser, gemeinsam für alle Häfen; nachts fast aus (nachtlichter.ts) */
 export const TIEFENFARBE = new THREE.Color(1, 1, 1);
 
+/** Kardinalzeichen (IALA): Bänder von oben (s schwarz, g gelb), Kegel oben und unten (true: Spitze nach oben) */
+const KARDINAL: Record<string, { baender: string; kegel: [boolean, boolean] }> = {
+  nord: { baender: 'sg', kegel: [true, true] }, sued: { baender: 'gs', kegel: [false, false] },
+  ost: { baender: 'sgs', kegel: [true, false] }, west: { baender: 'gsg', kegel: [false, true] },
+};
+
 export class HarborView {
   group = new THREE.Group();
   private zone: THREE.Group | null = null;
@@ -96,6 +105,7 @@ export class HarborView {
   get nachbarNeigung() { return Math.max(0, ...this.schwimmt.filter((s) => s.periode > 2.5).map((s) => Math.abs(s.g.rotation.x) * 57.3)); }
 
   build(h: Harbor) {
+    this.feld?.leeren(disposeGroup); this.feld = null;
     disposeGroup(this.group);
     this.group.clear();
     this.schwimmt = [];
@@ -205,15 +215,23 @@ export class HarborView {
       this.group.add(g);
     }
     // Nachbarboote
-    h.neighbors.forEach((n, i) => {
+    const baue = (n: Neighbor, i: number) => {
       // jedes dritte Nachbarboot mit vergrautem Teak
-      const g = buildMooredBoat(n.boat, { nachbar: true, name: bootsName(i + 1), vergraut: i % 3 === 1 });
+      const g = buildMooredBoat(n.boat, { nachbar: true, name: n.name ?? bootsName(i + 1), vergraut: i % 3 === 1 });
+      if (n.flagge) { const f = buildFlagge(n.flagge); f.position.copy(flaggenOrt(n.boat)); g.add(f); }
       placeBoat(g, n.x, n.y, n.psi);
-      // Rollperiode wächst mit der Breite (Faustregel rund 1 s je Meter)
-      this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam]);
-      this.group.add(g);
-    });
+      return g;
+    };
+    // Rollperiode wächst mit der Breite (Faustregel rund 1 s je Meter)
+    const schwimmt = (g: THREE.Group, n: Neighbor) => this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam]);
+    if (h.neighbors.length >= FELD_AB) {
+      this.feld = new Bootsfeld(h.neighbors, baue, schwimmt, (g) => { this.schwimmt = this.schwimmt.filter((s) => s.g !== g); });
+      this.group.add(this.feld.group);
+    } else h.neighbors.forEach((n, i) => { const g = baue(n, i); schwimmt(g, n); this.group.add(g); });
   }
+  private feld: Bootsfeld | null = null;
+  /** Kamera hat sich bewegt: in großen Häfen nur die Boote in der Nähe ausarbeiten */
+  setKamera(p: THREE.Vector3) { this.feld?.update(p); }
 
   /** Flachwasser wie auf der Seekarte: je flacher, desto heller (sandig-türkis) getönt */
   private buildDepthTint(h: Harbor) {
@@ -279,19 +297,20 @@ export class HarborView {
       this.group.add(m);
       gs.forEach((g) => g.dispose());
     }
+    if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)
-    const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; sattel: THREE.BufferGeometry[]; roof: string }>();
-    for (const b of h.buildings) {
+    const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; sattel: THREE.BufferGeometry[]; roof: string; putz?: boolean }>();
+    for (const b of [...h.buildings, ...(h.stadt ?? [])]) {
       if (!b.pts) continue;
-      const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof };
+      const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof, putz: b.putz };
       const flach = h.umgebung?.flach.some(([x, y]) => imUmriss(b.pts!, x, y));
       const sattel = flach ? null : satteldach(b.pts, b.h);
-      e.walls.push(wandGeometrie(b.pts, 1.3, sattel ? sattel.traufe : b.h - 0.25));
+      e.walls.push(wandGeometrie(b.pts, b.boden === undefined ? 1.3 : b.boden - 0.05, sattel ? sattel.traufe : b.h - 0.25));
       if (sattel) e.sattel.push(sattel.g); else e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
       byColor.set(b.color, e);
     }
     for (const [color, e] of byColor) {
-      const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color));
+      const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color, e.putz));
       w.castShadow = w.receiveShadow = true;
       this.group.add(w);
       for (const gs of [e.roofs, e.sattel]) if (gs.length) {
@@ -305,8 +324,19 @@ export class HarborView {
     for (const m of h.marks) {
       const col = m.kind.includes('rot') ? '#d12b22' : m.kind.includes('gruen') ? '#1d8a3a' : m.kind.includes('gelb') ? '#e8c31c' : '#dddddd';
       const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 });
-      const g = new THREE.Group();
-      if (m.kind.startsWith('bake')) {
+      const g = new THREE.Group(), kard = KARDINAL[m.kind.split('-')[1]];
+      if (kard) {
+        // Kardinalzeichen: schwarz-gelbe Bänder und zwei Kegel übereinander (Spitzen je nach Seite)
+        const schwarz = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.6 }), gelb = new THREE.MeshStandardMaterial({ color: '#f0c419', roughness: 0.6 });
+        const tonne = !m.kind.startsWith('bake'), r = tonne ? 0.42 : 0.24, hoch = 3.3, teil = hoch / kard.baender.length;
+        [...kard.baender].forEach((b, i) => {
+          const z = new THREE.Mesh(new THREE.CylinderGeometry(r, r, teil, 14), b === 's' ? schwarz : gelb);
+          z.position.y = hoch - (i + 0.5) * teil; z.castShadow = true; g.add(z);
+        });
+        const fuss = new THREE.Mesh(new THREE.CylinderGeometry(tonne ? 0.9 : 0.5, tonne ? 0.7 : 0.6, 1.2, 14), kard.baender.endsWith('s') ? schwarz : gelb);
+        fuss.position.y = -0.1; g.add(fuss);
+        kard.kegel.forEach((auf, i) => { const k = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 12), schwarz); k.position.y = 4.65 - i * 0.75; if (!auf) k.rotation.x = Math.PI; g.add(k); });
+      } else if (m.kind.startsWith('bake')) {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4, 8), new THREE.MeshStandardMaterial({ color: '#3a3a3a' }));
         pole.position.y = 1.5;
         const top = new THREE.Mesh(m.kind.includes('gruen') ? new THREE.ConeGeometry(0.35, 0.6, 12) : new THREE.CylinderGeometry(0.3, 0.3, 0.6, 12), mat);

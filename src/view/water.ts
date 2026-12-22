@@ -3,6 +3,8 @@ import { HIMMEL_GLSL } from './sky';
 import { KEIL_FEST, SCHUTZ_RAND } from '../physics/seegang';
 
 export interface Water {
+  /** Wasser bis weit hinaus statt nur 300 m ums Boot (Häfen mit weiter Sicht) */
+  setWeite: (weit: boolean) => void;
   mesh: THREE.Mesh;
   uniforms: {
     uTime: { value: number };
@@ -128,6 +130,12 @@ const SEE_GLSL = /* glsl */ `
 export function makeWater(): Water {
   const geo = new THREE.PlaneGeometry(600, 600, 240, 240);
   geo.rotateX(-Math.PI / 2);
+  const ort = geo.getAttribute('position') as THREE.BufferAttribute, netz = Float32Array.from(ort.array);
+  // äußerste Reihe des Netzes nach außen ziehen: Dort ist das Wasser ohnehin glatt, es reicht dann bis in den Dunst
+  const setWeite = (weit: boolean) => {
+    for (let i = 0; i < netz.length; i++) (ort.array as Float32Array)[i] = netz[i] * (weit && i % 3 !== 1 && Math.abs(netz[i]) > 299 ? 7 : 1);
+    ort.needsUpdate = true; geo.computeBoundingSphere();
+  };
   const uniforms: Water['uniforms'] = {
     uTime: { value: 0 },
     uFlow: { value: new THREE.Vector2(0, 0) },
@@ -379,5 +387,5 @@ export function makeWater(): Water {
     if (s) mat.defines.SEEGANG = ''; else delete mat.defines.SEEGANG;
     mat.needsUpdate = true;
   };
-  return { mesh, uniforms, setFotoreal, setNacht, setSpiegel, setSchwell, setSeegang };
+  return { mesh, uniforms, setFotoreal, setNacht, setSpiegel, setSchwell, setSeegang, setWeite };
 }

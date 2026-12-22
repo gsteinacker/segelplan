@@ -207,6 +207,30 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       report(`${cfg.name}: Tiefe`, !shallow.length, shallow.length ? `zu flach: ${shallow.map(([n, d]) => `${n} ${d.toFixed(1)} m`).join(', ')}` : `Start, Box und Kai ≥ ${need.toFixed(1)} m`);
       if (!hh.available.includes('box')) { report(`${cfg.name}: Liegeplätze`, hh.available.includes('laengsseits'), `keine Boxen, Längsseits ${hh.available.includes('laengsseits') ? 'ja' : 'nein'}`); continue; }
       const t = hh.tasks.box, z = t.zone!, c = Math.cos(z.psi), sn = Math.sin(z.psi);
+      if (cfg.liegen === 'muring') {
+        // rückwärts an den Steg: aus 6 m Abstand achteraus, erst beide Achterleinen, dann die Muring
+        const s = { ...t.start, x: z.x - c * 6, y: z.y - sn * 6, psi: z.psi + Math.PI, u: -0.4, v: 0, r: 0 };
+        const m = new Mooring(p, hh, 2); m.reset(t, s, 2);
+        m.command('achter-bb', 'fest'); m.command('achter-stb', 'fest');
+        let muring = false, ok = false;
+        for (let T = 0, held = 0; T < 150 && !ok; T += dt) {
+          const gap = 6 - ((s.x - z.x) * c + (s.y - z.y) * sn + 6), lat = -(s.x - z.x) * sn + (s.y - z.y) * c;
+          const thr = gap > 0.6 ? (s.u < -0.35 ? 0.1 : -0.25) : s.u < -0.05 ? 0.3 : 0;
+          step(p, s, { throttle: thr, rudder: Math.max(-0.5, Math.min(0.5, 3 * wrap(s.psi - z.psi - Math.PI) + 0.2 * lat)) }, env, hh.obstacles, dt, [], m.attachments());
+          m.update(dt);
+          if (!muring && m.isFast('achter-bb') && m.isFast('achter-stb')) { muring = true; m.command('muring', 'fest'); }
+          held = t.done(s) && linesDone(m, t).ok && Math.hypot(s.u, s.v) < 0.12 ? held + dt : 0;
+          ok = held > 2;
+        }
+        // Weg vom Start zum Liegeplatz: überall genug Wasser, auch vorbei an der Untiefe
+        const weg = [[cfg.start.x, cfg.start.y], ...(cfg.fairways ?? []).flatMap((f) => f.line).slice(2)];
+        let flach = Infinity;
+        for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 40; k++) flach = Math.min(flach, depthAt(g, weg[i - 1][0] + ((weg[i][0] - weg[i - 1][0]) * k) / 40, weg[i - 1][1] + ((weg[i][1] - weg[i - 1][1]) * k) / 40));
+        const riff = (cfg.untiefen ?? []).every((u) => depthAt(g, u.x, u.y) < 1.2);
+        report(`${cfg.name}: Muring`, ok && hh.available.includes('laengsseits') && !hh.piles.length, `${hh.neighbors.length} Nachbarboote, Heck am Steg, Bug an der Muring ${ok ? 'fest' : `NICHT fest (fehlt: ${linesDone(m, t).missing.join(', ') || 'Lage'})`}`);
+        report(`${cfg.name}: Fahrwasser`, flach >= need - 0.05 && riff, `flachste Stelle ${flach.toFixed(1)} m, Untiefe ${riff ? 'flach' : 'FEHLT'}`);
+        continue;
+      }
       const s = { ...t.start, x: z.x - c * 14, y: z.y - sn * 14, psi: z.psi, u: 0.5, v: 0, r: 0 };
       const m = new Mooring(p, hh, 2); m.reset(t, s, 2);
       m.command('achter-bb', 'fest'); m.command('achter-stb', 'fest');

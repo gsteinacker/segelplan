@@ -102,6 +102,12 @@ export function hafenplan(onToggle?: (offen: boolean) => void): Hafenplan {
   /** Tonne: Rot stumpf, Grün spitz, sonst rund; Bake: Punkt am Stiel */
   function seezeichen(c: CanvasRenderingContext2D, x: number, y: number, kind: string) {
     const [art, f] = kind.split('-');
+    const kegel = ({ nord: [1, 1], sued: [0, 0], ost: [1, 0], west: [0, 1] } as Record<string, number[]>)[f];
+    if (kegel) { // Kardinalzeichen: nur die Kegel, wie auf der Seekarte
+      c.fillStyle = FARBE.tinte;
+      kegel.forEach((auf, i) => { const u = y - 6 + i * 6, s = auf ? 1 : -1; c.beginPath(); c.moveTo(x - 3, u + 2.5 * s); c.lineTo(x + 3, u + 2.5 * s); c.lineTo(x, u - 2.5 * s); c.closePath(); c.fill(); });
+      return;
+    }
     c.fillStyle = f === 'rot' ? FARBE.rot : f === 'gruen' ? FARBE.gruen : f === 'gelb' ? FARBE.gelb : FARBE.sonst;
     c.strokeStyle = FARBE.tinte; c.lineWidth = 0.7;
     c.beginPath();
@@ -145,7 +151,7 @@ export function hafenplan(onToggle?: (offen: boolean) => void): Hafenplan {
     c.lineJoin = 'round'; c.lineCap = 'round';
     for (const a of h.areas) { poly(c, a.pts); c.fillStyle = FARBE[a.kind]; c.fill(); }
     for (const k of h.blocks) { c.fillStyle = k.kind === 'steg' ? FARBE.steg : k.mole ? FARBE.mole : FARBE.land; c.fillRect(px(k.x0), py(k.y1), (k.x1 - k.x0) / mpp, (k.y1 - k.y0) / mpp); }
-    for (const s of h.buildings) {
+    for (const s of [...h.buildings, ...(h.stadt ?? [])]) {
       c.fillStyle = FARBE.haus;
       if (s.pts) { poly(c, s.pts); c.fill(); } else c.fillRect(px(s.x0), py(s.y1), (s.x1 - s.x0) / mpp, (s.y1 - s.y0) / mpp);
     }

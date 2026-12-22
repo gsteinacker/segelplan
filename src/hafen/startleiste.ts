@@ -117,7 +117,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const freiText = el('p', { class: 'sl-hin' }, 'Ohne Aufgabe: Ruder, Gas und Segel ausprobieren.');
   // Boot und Hafen
   const bootSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string, string]), w.boot, (id) => setze({ boot: id }));
-  const hafenSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (DK)`] as [string, string])], w.hafen, (id) => setze({ hafen: id }));
+  const hafenSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (${p.land ?? 'DK'})`] as [string, string])], w.hafen, (id) => setze({ hafen: id }));
   const hafenSelect = hafenSel.root.querySelector('select')!;
   // Antrieb
   const antriebSeg = segmented<'segel' | 'motor'>([['segel', 'Segeln'], ['motor', 'Maschine']], w.antrieb, (a) => setze({ antrieb: a }));
