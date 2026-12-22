@@ -375,8 +375,6 @@ const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: 0, done: false, fail: n
   wrong: 0,
   /** Prüfung: ohne Hilfen, Wind leicht verändert, Bewertung am Ende */
   exam: false,
-  /** höchste Leinenlast je Schritt (N) */
-  spitzen: [] as number[],
   /** Gieren, Wellen und Fahrt je Schritt */
   lauf: [] as Laufwerte[] };
 
@@ -442,7 +440,7 @@ function lessonApi(): LessonApi {
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
   return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
     twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi(),
-    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, spitzen: ls.spitzen, lauf: ls.lauf,
+    wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, lauf: ls.lauf,
     lampe: { an: lampe.an, ort: [lampe.licht.target.position.x, -lampe.licht.target.position.z] } };
 }
 function mobApi(): LessonApi['mob'] {
@@ -549,7 +547,6 @@ function updateLesson(dt: number) {
   ls.t += dt;
   ls.turned += Math.atan2(Math.sin(sim.psi - ls.lastPsi), Math.cos(sim.psi - ls.lastPsi));
   ls.lastPsi = sim.psi;
-  ls.spitzen[ls.step] = Math.max(ls.spitzen[ls.step] ?? 0, ...mooring.attachments().map((l) => l.tension));
   merkeLauf(ls.lauf, ls.step, sim, wellenJetzt());
   const a = lessonApi();
   const why = lesson.fail?.(a) ?? null;
@@ -671,7 +668,7 @@ function restart() {
   const zone = lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null);
   harborView.setZone(zone);
   plan.setZone(zone);
-  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, spitzen: [], lauf: [] });
+  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, lauf: [] });
   demo.halted = false;
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
@@ -1109,7 +1106,7 @@ function updateDemoLine() {
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
 /** Lektionen mit einem Abschnitt „kurz erklärt“ auf der Hilfeseite */
-const THEORY = new Set(['einlaufen-nacht', 'mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'schwell', 'einfahrt-seegang']);
+const THEORY = new Set(['einlaufen-nacht', 'mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'einfahrt-seegang']);
 /** Lektionskarte klein: nur Kopf und aktueller Schritt (gespeichert; auf dem Smartphone anfangs klein) */
 let lessonMini = (localStorage.getItem('hafen.lektion.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderLesson() {

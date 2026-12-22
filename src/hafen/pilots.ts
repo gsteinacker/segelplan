@@ -320,29 +320,6 @@ export const PILOTS: Record<string, Pilot> = {
     return STOP;
   },
 
-  schwell: (a, s, mem, dt) => {
-    const m = a.mooring;
-    if (s === 2 && !mem.c) { mem.c = true; m.crewCommand(0); }
-    if (s === 3 && every(mem, 'k', 1, dt)) {
-      // nächster Poller, der wenigstens gut 3 m weiter vorn bzw. achtern steht
-      for (const [id, v] of [['vor-bb', 1], ['achter-bb', -1]] as const) {
-        const l = m.lines[id], kx = a.sim.x + m.cleat(l)[0];
-        if (l.busy || !l.att || (l.att.ax - kx) * v > 3) continue;
-        const z = a.harbor.points.filter((p) => p.kind === 'poller' && (p.x - kx) * v > 3.2).reduce((b, p) => (Math.abs(p.x - kx) < Math.abs(b.x - kx) ? p : b));
-        if (!m.shift(id, z)) break;
-      }
-    }
-    if (s === 4) {
-      for (const id of ['vorspring', 'achterspring'] as const) if (!m.isFast(id) && !m.lines[id].busy && !m.lines[id].queued) m.command(id, 'fest', { side: 1 });
-      // dichtholen oder fieren, bis gut 35 cm Lose bleiben
-      for (const l of Object.values(m.lines)) if (l.att && !l.busy) {
-        const zuViel = l.att.length - m.pathLength(l.att) - 0.37;
-        if (Math.abs(zuViel) > 0.04) m.haul(l.def.id, zuViel > 0 ? -1 : 1, dt);
-      }
-    }
-    return STOP;
-  },
-
   'einfahrt-seegang': (a, s) => {
     // auf die Mittellinie einschwenken, dann Kurs halten: früh stützen (Drehrate), sachte zur Mitte zurück
     if (s === 0 && Math.abs(a.sim.x) > 5) return follow(a, 0, 0, Math.PI / 2, 5, false, 25);

@@ -1195,7 +1195,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       // über den Text wählen; auf dem Smartphone erst das Thema aufklappen
       const uebung = (titel: string) => page.evaluate((x) => { const b = [...document.querySelectorAll<HTMLButtonElement>('#uebungen .ue')].find((e) => e.querySelector('.ue-titel')!.textContent!.startsWith(x))!; (b.closest('details') as HTMLDetailsElement).open = true; b.click(); }, titel);
       let k = await kasten();
-      ok(k.offen && k.imBild && k.breit && k.alle === 46 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
+      ok(k.offen && k.imBild && k.breit && k.alle === 45 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
       ok(k.frei === 0 && k.aufgaben > 0, `${w}px: in Marstal nur freie Aufgaben wählbar`);
       ok(mobile ? k.offeneThemen === 1 : k.offeneThemen === 8, `${w}px: ${k.offeneThemen} Themen aufgeklappt`);
       await page.keyboard.press('Escape');
@@ -1282,7 +1282,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
       await tu('Üben'); await tu('Zum Übungshafen');
       k = await kasten();
-      ok(k.offen && k.frei === 41 && k.aufgaben === 5, `${w}px: im Übungshafen alles wählbar (${JSON.stringify(k)})`);
+      ok(k.offen && k.frei === 40 && k.aufgaben === 5, `${w}px: im Übungshafen alles wählbar (${JSON.stringify(k)})`);
       await uebung('Mittelleine zuerst');
       ok(await page.evaluate((x) => document.querySelector('.sl-uebung')!.textContent!.startsWith(x), 'Mittelleine zuerst'), `${w}px: Knopf zeigt die gewählte Lektion`);
       await tu('Neu starten');
@@ -1336,34 +1336,6 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }
-  },
-  async hafenSchwellLektion() {
-    // Vorführung der Lektion: Das Boot fährt dreimal (schnell, langsam zurück, schnell), der Schritt nennt die laufende Last
-    const page = await browser.newPage();
-    await page.setViewport({ width: 900, height: 600 });
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
-    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); localStorage.setItem('hafen.vorfuehrung.halt', 'aus'); });
-    await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'networkidle0' });
-    const r = await page.evaluate(async () => {
-      (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
-      const H = (window as any).__hafen;
-      H.lesson('schwell', true); H.setPaused(false);
-      ([...document.querySelectorAll('.lesson-head button')].find((b) => b.textContent === '4×') as HTMLButtonElement).click();
-      const texte = new Set<string>(), fahrten = new Set<unknown>(), ende = performance.now() + 60000;
-      while (performance.now() < ende) {
-        await new Promise(requestAnimationFrame);
-        const t = document.querySelector('.steps li.now')?.textContent; if (t) texte.add(t);
-        fahrten.add(H.lessonApi.traffic);
-        if (H.lessonApi.spitzen.length === 6 && H.lessonApi.traffic.wellenVorbei(H.lessonApi.sim.x, H.lessonApi.sim.y)) break;
-      }
-      return { spitzen: H.lessonApi.spitzen as number[], texte: texte.size, fahrten: fahrten.size };
-    });
-    ok(r.fahrten === 3, `drei Fahrten des Motorboots (${r.fahrten})`);
-    ok(r.texte > 8, `der Schritt nennt laufende Werte (${r.texte} Texte)`);
-    ok(r.spitzen[5] < 0.8 * r.spitzen[0], `lange Leinen tragen weniger (${r.spitzen.map((x) => Math.round(x)).join(', ')} N)`);
-    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
-    await page.close();
   },
   async hafenSeegang() {
     // Seegang vor dem Übungshafen je Darstellungsstufe: Shader läuft, das Boot stampft draußen und liegt hinter der Mole ruhiger

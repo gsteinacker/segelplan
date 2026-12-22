@@ -146,7 +146,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const seeSel = select('Seegang', [['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m'], ['1.5', '1,5 m'], ['2', '2 m']], String(w.see), (v) => setze({ see: Number(v) }));
   const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
-  // dahinter (Pendler in main.ts, w.schwell) bleibt für die Lektion „Schwell im Hafen“ und ein späteres Wiedereinschalten.
+  // dahinter (Pendler in main.ts, w.schwell) bleibt für ein späteres Wiedereinschalten.
   const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root);
   const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom und Windlage zum Kai' });
   const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };

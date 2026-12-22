@@ -45,8 +45,6 @@ export interface LessonApi {
   order: LineId[];
   /** Gegenverkehr (nur in dieser Lektion) */
   traffic: Traffic | null;
-  /** höchste Leinenlast (N) je Schritt bisher */
-  spitzen: number[];
   /** Gieren, Wellen und Fahrt je Schritt bisher */
   lauf: Laufwerte[];
   /** Handlampe bei Nacht: an, und der Ort (m), auf den sie zeigt */
@@ -218,31 +216,10 @@ const LANE_X = -48;
 /** Verholen: um so viele Meter nach vorn, Start knapp östlich des Stegs */
 const VERHOL = 4;
 const verholX = (b: BoatPreset) => STEG_X + 2.2 + 0.8 + b.hull.loa / 2;
-/** Schwell: Liegeplatz am Kai östlich des Stegs, so dass Bug- und Heckklampe dicht an einem Poller liegen (alle 4 m) */
-const schwellX = (b: BoatPreset) => (Math.round((b.hull.loa - 0.85) / 4) % 2 ? 0 : -2);
-/** Das Motorboot fährt zweimal schnell von Ost nach West (gleiche Wellen, sonst hinkt der Vergleich), dazwischen langsam
- *  und fast ohne Wellen zurück. Wellenhöhe 0,6 m in 20 m Abstand: kräftig, Modell (docs/plaene/hafenkino-seegang.md) */
-const schwellBoot = (wende: boolean): TrafficSetup => ({
-  boat: 'motorkreuzer34', from: [57, -6], psi: Math.PI, kn: 10, dodge: 0, over: 1, run: 114, wende: wende ? 6 : undefined, welle: { hoehe: 0.6, kaiY: QUAY_Y },
-});
-const SCHWELL_ZURUECK: TrafficSetup = { boat: 'motorkreuzer34', from: [-57, -6], psi: 0, kn: 5, dodge: 0, over: 1, run: 114, wende: 6 };
-/** Freies Fahren: hin und zurück schnell. Nur von Westen her reicht der Anlauf, damit Wellen an der Lücke am Kai ankommen */
-export const SCHWELL_PENDEL: [TrafficSetup, TrafficSetup] = [schwellBoot(false), { ...schwellBoot(false), from: [-57, -6], psi: 0 }];
-const schwellDurch = (a: LessonApi) => !!a.traffic?.wellenVorbei(a.sim.x, a.sim.y);
-const SCHWELL_LEINEN: LineId[] = ['vor-bb', 'achter-bb', 'vorspring', 'achterspring'];
-/** gute Lose (m): darunter ruckt es bei leichten Booten fast wie mit kurzen Leinen, darüber wandert das Boot (Versuch, Modell) */
-const LOSE_GUT = [0.25, 0.5];
-/** Lose einer festen Leine (m); fehlt sie oder ist die Crew noch dabei: unendlich */
-function lose(a: LessonApi, id: LineId): number {
-  const l = a.mooring.lines[id], p = a.mooring.partner(l), f = l.att ? l : p?.att ? p : l;
-  return f.att && !f.busy && !f.running ? f.att.length - a.mooring.pathLength(f.att) : Infinity;
-}
-/** so weit (m) läuft die Leine längs von ihrer Klampe weg */
-function laengsWeg(a: LessonApi, id: LineId): number {
-  const l = a.mooring.lines[id];
-  return l.att && !l.busy ? Math.abs(l.att.ax - pt(a, l.att.bx, l.att.by)[0]) : 0;
-}
-const kN = (n: number) => `${(n / 1000).toFixed(1).replace('.', ',')} kN`;
+/** Motorboot, das im freien Fahren Schwell macht: hin und zurück schnell. Nur von Westen her reicht der Anlauf, damit Wellen an der
+ *  Lücke am Kai ankommen. Wellenhöhe 0,6 m in 20 m Abstand: kräftig, Modell (docs/plaene/hafenkino-seegang.md) */
+const SCHWELL_HIN: TrafficSetup = { boat: 'motorkreuzer34', from: [57, -6], psi: Math.PI, kn: 10, dodge: 0, over: 1, run: 114, welle: { hoehe: 0.6, kaiY: QUAY_Y } };
+export const SCHWELL_PENDEL: [TrafficSetup, TrafficSetup] = [SCHWELL_HIN, { ...SCHWELL_HIN, from: [-57, -6], psi: 0 }];
 
 // ── Einfahrt bei Seegang ───────────────────────────────────────────────
 /** Ansteuerung: auf der Mittellinie der Einfahrt, von hier an gerade hinein */
@@ -915,45 +892,6 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       return null;
     },
     outro: 'Früh, deutlich, nach Steuerbord: So sieht der andere sofort, was du vorhast. Wird es zu eng, aufstoppen – ein stehendes Boot ist berechenbar.',
-  },
-  {
-    id: 'schwell',
-    title: 'Schwell im Hafen',
-    tag: 'Besondere Lagen',
-    kurz: 'Warum lange Leinen mit Springs besser halten',
-    intro: (a) => `Die ${a.boat.name} liegt mit Vor- und Achterleine am Kai. Beide sind ganz kurz und dicht. Da kommt ein Motorboot mit 10 kn durch den Hafen, viel zu schnell. Seine Wellen treffen erst ein, wenn es längst vorbei ist. Wellen und Leinenkräfte sind ein Modell.`,
-    setup: {
-      task: 'laengsseits', crew: 2, wind: { kn: 0, fromDeg: 0, gust: 0 },
-      start: (_h, b) => initialState(schwellX(b), QUAY_Y - b.hull.beam / 2 - 0.1, 0),
-      zone: () => null,
-      fixed: [{ id: 'vor-bb', side: 1, kurz: true }, { id: 'achter-bb', side: 1, kurz: true }],
-      traffic: schwellBoot(false),
-    },
-    steps: [
-      { text: (a) => `Nichts tun, nur zusehen: Das Boot hebt sich, die kurzen Leinen rucken. Höchste Last bisher: ${kN(a.spitzen[0] ?? 0)}.`, check: schwellDurch },
-      { ...ask('Das Motorboot fährt langsam zurück: Jetzt macht es kaum Wellen. Gleich kommt es noch einmal schnell vorbei. Was hilft gegen das Rucken?', [
-        { text: 'Längere Leinen weit nach vorn und achtern, dazu beide Springs', ok: true, why: 'Richtig. Eine lange, flach laufende Leine muss sich kaum strecken, wenn das Boot steigt, und sie federt mehr. Die Springs halten das Boot dabei an seinem Platz.' },
-        { text: 'Die kurzen Leinen noch dichter holen', ok: false, why: 'Dann ruckt es noch härter: Das Boot will nach oben, die kurze, steile Leine lässt es nicht.' },
-        { text: 'Alle Leinen viel Lose geben', ok: false, why: 'Die Last sinkt, aber das Boot wandert am Kai, dreht sich und stößt an. Etwas Lose ist gut, ein Meter ist zu viel.' },
-      ]), traffic: SCHWELL_ZURUECK },
-      { text: () => 'Eine Person an Land schicken (Anna oder Ben antippen, dann „an Land“).', check: (a) => a.mooring.crew.some((c) => !c.aboard) },
-      {
-        text: () => 'Beide Leinen umlegen: Vorleine wählen und den blauen Ring am nächsten Poller weiter vorn antippen, mindestens 3 m vor dem Bug. Achterleine genauso, 3 m hinter dem Heck.',
-        check: (a) => laengsWeg(a, 'vor-bb') > 3 && laengsWeg(a, 'achter-bb') > 3,
-      },
-      {
-        text: (a) => {
-          const offen = SCHWELL_LEINEN.filter((id) => lose(a, id) === Infinity), zuLose = SCHWELL_LEINEN.filter((id) => lose(a, id) > LOSE_GUT[1] && lose(a, id) < Infinity), zuDicht = SCHWELL_LEINEN.filter((id) => lose(a, id) < LOSE_GUT[0]);
-          const n = (ids: LineId[]) => ids.map((id) => a.mooring.lines[id].def.label).join(', ');
-          return `Vorspring und Achterspring an Land geben („ausbringen“). Dann jede Leine dichtholen oder fieren, bis sie 25 bis 50 cm Lose hat: Sie hängt leicht durch, das Boot kann steigen, ohne zu rucken.${offen.length ? ` Es fehlt: ${n(offen)}.` : ''}${zuLose.length ? ` Noch zu lose: ${n(zuLose)}.` : ''}${zuDicht.length ? ` Zu dicht: ${n(zuDicht)}.` : ''}`;
-        },
-        check: (a) => SCHWELL_LEINEN.every((id) => lose(a, id) >= LOSE_GUT[0] && lose(a, id) <= LOSE_GUT[1]), hold: 1,
-      },
-      { text: (a) => `Das Motorboot kommt noch einmal, so schnell wie beim ersten Mal. Zusehen und vergleichen.${a.spitzen[5] === undefined ? '' : ` Vorher ${kN(a.spitzen[0] ?? 0)}, jetzt bisher ${kN(a.spitzen[5])}.`}`, check: schwellDurch, traffic: schwellBoot(true) },
-    ],
-    fail: (a) => (Math.abs(a.throttle) > 0.05 ? 'Der Motor bleibt aus: Hier geht es nur um die Leinen. Neu starten mit „Lektion neu“.' : null),
-    werte: (a) => `Höchste Leinenlast: kurze Leinen ${kN(a.spitzen[0] ?? 0)}, lange Leinen mit Springs ${kN(a.spitzen[5] ?? 0)} (Modell)`,
-    outro: 'Lange Leinen, Springs und etwas Lose: So fängt das Boot Schwell ab. Dazu gehören genug Fender in der richtigen Höhe und Schutz gegen Schamfilen, wo die Leine über eine Kante läuft. Und im Hafen selbst so langsam fahren, dass keiner an seinen Leinen ruckt.',
   },
   {
     id: 'einfahrt-seegang',

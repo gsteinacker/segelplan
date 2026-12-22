@@ -36,3 +36,4 @@ wiedergibt, aber nur, wenn sich das Boot auch hebt.
 - Seegang vor dem Übungshafen besteht aus vier Wellen um 22 m Länge statt eines Spektrums; über
   1,2 m Höhe werden sie länger, damit sie nicht steiler werden (bis 2 m, Annahme). Hinter der Mole nimmt er nach einer
   Faustregel ab (`molenSchutz`), keine Beugungsrechnung. Das Ruder spürt das Wasser am Heck, nicht das Mittel am Rumpf.
+- Die Lektion „Schwell im Hafen“ ist seit 2026-12-22 entfernt. Schiffswellen und ihre Tests bleiben, auch für den Verkehr im freien Fahren.

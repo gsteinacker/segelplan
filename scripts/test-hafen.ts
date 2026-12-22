@@ -229,13 +229,6 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   report('Saildrive', sd > 0.2 && sd < 0.5 * welle, `voll zurück aus dem Stand, 10 s: ${sd.toFixed(1)}° statt ${welle.toFixed(1)}° mit Welle`);
 }
 
-// Lektion „Schwell im Hafen“: Lange Leinen mit Springs tragen bei jedem Boot deutlich weniger als die kurzen
-{
-  const werte = HARBOR_BOATS.map((b) => ({ id: b.id, r: runLesson('schwell', b.id, 320) }));
-  const bad = werte.filter(({ r }) => !r.done || r.spitzen[0] < 3000 || r.spitzen[5] > 0.6 * r.spitzen[0]);
-  report('Schwell: kurze gegen lange Leinen', !bad.length, (bad.length ? bad : werte).map(({ id, r }) => `${id} ${(r.spitzen[0] / 1000).toFixed(1)} → ${((r.spitzen[5] ?? 0) / 1000).toFixed(1)} kN`).join(', '));
-}
-
 // Seegang vor der Einfahrt: draußen giert das Boot, hinter der Mole nicht mehr; höhere See giert mehr, und nichts schwingt auf.
 // Gemittelt über mehrere Zeitpunkte, weil der Zufall entscheidet, auf welcher Welle man einläuft
 {

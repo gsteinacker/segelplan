@@ -2,7 +2,7 @@
 
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
-- Status: umgesetzt, Stufen 0 bis 5 (ADR 0027)
+- Status: umgesetzt, Stufen 0 bis 5 (ADR 0027); die Lektion „Schwell im Hafen“ ist seit 2026-12-22 wieder entfernt, das Wellenmodell bleibt
 - Bezug: ADR 0003 (eigene Physikmodelle), ADR 0019 (Leinen), ADR 0025 (Darstellungsstufen)
 
 ## Ziel
@@ -86,7 +86,7 @@ Mittlere Spitzenlast der HR 352 (alle Leinen dicht):
 - **Schutz:** in der Beckenmitte noch gut ein Drittel der Höhe, im Westbecken fast nichts, an der Kai-Lücke ein Viertel.
 - **Nicht geprüft:** Vergleich mit Messwerten. Querschlagen (Broaching) in hoher See bildet das Modell nicht ab.
 
-### Lektion „Schwell im Hafen“
+### Lektion „Schwell im Hafen“ (entfernt am 2026-12-22)
 
 1. Das Boot liegt längsseits am Kai an zu kurzen, dichten Leinen. Ein Schiff fährt vorbei: Die Leinen rucken, die Anzeige der
    Leinenkräfte schlägt aus.
