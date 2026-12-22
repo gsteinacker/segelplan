@@ -876,6 +876,18 @@ const TESTS: Record<string, () => Promise<void>> = {
     const lage = () => page.evaluate(() => { const H = (window as any).__hafen, g = H.crewBild()[0], b = H.boot; g.updateWorldMatrix(true, false); b.updateWorldMatrix(true, false); const e = g.matrixWorld.elements; return { y: e[13], x: e[12], z: e[14], amBoot: g.parent === b, h: g.children[0].position.y as number }; });
     const sitzt = await lage();
     ok(sitzt.amBoot && sitzt.h < 0.65, `freie Crew sitzt in der Plicht (Hüfte ${sitzt.h.toFixed(2)} m über den Füßen)`);
+    // Anlegebier erst ab zwei festen Leinen (beim Ablegen liegen vier auf Slip); „auf Slip“ nur für eine Leine an Bord
+    const knopf = (sel: string) => page.evaluate((sel: string) => { const e = document.querySelector<HTMLElement>(sel)!; return !e.hidden && !!e.offsetParent; }, sel);
+    ok(await knopf('.hs-leinen .bier'), 'Anlegebier-Knopf sichtbar, wenn Leinen fest sind');
+    await page.click('.hs-leinen .bier'); await sleep(200);
+    ok(await page.evaluate(() => (window as any).__hafen.mooring.gather), 'Anlegebier-Knopf ruft die Crew ins Cockpit');
+    await page.click('.hs-leinen .bier'); await sleep(200);
+    await page.click('.dk-punkt[data-leine="vorspring"]'); await sleep(200);
+    const amKai = await knopf('.hs-leinen .slip');
+    await page.click('.dk-punkt[data-leine="vorspring"]'); await sleep(200);
+    await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200);
+    ok(!amKai && await knopf('.hs-leinen .slip'), '„auf Slip“ nur bei einer Leine an Bord');
+    await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200);
     await page.evaluate(() => { (window as any).__hafen.mooring.crewCommand(0); });
     let land = sitzt;
     for (let i = 0; i < 60 && land.amBoot; i++) { await sleep(500); land = await lage(); }
@@ -954,7 +966,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(errors.length === 0, `Marstal mit Steinmolen: ${errors[0] ?? 'ohne Fehler'}`);
     await page.goto(`${base}hafenkino/?boot=vindo50ketch`, { waitUntil: 'networkidle0' });
     await page.evaluate(() => { document.querySelector<HTMLElement>('#startleiste .los')!.click(); });
-    for (const id of ['vindo50ketch', 'vindo50', 'folkeboot', 'contessa32', 'fellowship28', 'hr352', 'so349', 'cruiser2005', 'cruiser2022', 'performance36', 'schoner', 'motorkreuzer34']) {
+    for (const id of ['vindo50ketch', 'vindo50', 'folkeboot', 'contessa32', 'fellowship28', 'hr352', 'so349', 'sunbeam40', 'cruiser2005', 'cruiser2022', 'performance36', 'schoner', 'motorkreuzer34']) {
       errors.length = 0;
       await page.evaluate((b) => (window as any).__hafen.setBoat(b), id);
       // zwei Bilder abwarten: Erst dann sind Segel und Fender des neuen Boots gestellt

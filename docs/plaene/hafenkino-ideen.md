@@ -1,7 +1,8 @@
 # Hafenkino: offene Ideen
 
-Stand: 2026-12-21. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
-und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), Crew-Figuren (`src/view/figur.ts`).
+Stand: 2026-12-22. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
+und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), Crew-Figuren (`src/view/figur.ts`), Sichtkegel gegen
+verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anlegebier-Knopf, Sunbeam 40.
 
 | Idee | Nutzen | Aufwand | Anmerkung |
 |---|---|---|---|
@@ -13,11 +14,6 @@ und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafen
 | Dämmerung als dritte Tageszeit | offen | offen | offene Frage aus dem Nacht-Plan |
 | Kleinteile im Hafen, Segeltuch und Metall | gering | mittel | Fotorealismus, Schritte 5 und 6 |
 
-## Gebäude vor dem Boot
-
-Dicht am Kai verdecken Häuser den Blick. Vorschlag: Wände, Dächer und Bäume in einem Sichtkegel zwischen Kamera und Boot im
-Shader weich auflösen; Schatten, Windschutz und Kollision bleiben. Noch nicht beauftragt.
-
 ## Kleine offene Punkte
 
 - **Startleiste** bei rund 1300 px Breite: Die Windstärke bricht um, „Böen“ ist abgeschnitten.
@@ -25,7 +21,8 @@ Shader weich auflösen; Schatten, Windschutz und Kollision bleiben. Noch nicht b
 - **Radeffekt der *Auguste*:** Bisher ein Schätzwert. Nach Erfahrung einstellen: Wie weit wandert das Heck beim Rückwärtsgang?
 - **Vindö 50 Ketsch:** Die Vorführungen „Kräftedreieck“ und „Muringleine“ schafften es zuletzt nicht; nach der Änderung am
   Ruder bei wenig Fahrt (ADR 0003) nicht neu geprüft. Die Ketsch gehört nicht zu den Testbooten der Lektionen.
-- **Sunbeam 40:** Nur auf Wunsch. Sie verhielte sich fast wie der 38-Fuß-Fahrtenkreuzer.
+- **Sunbeam 40:** Rigg aus Segelflächen und Durchfahrtshöhe abgeleitet; Sprayhood, Bimini und Heckbügel kann das Modell
+  noch nicht zeigen, der Wasserpass ist schmaler als auf dem Foto.
 - **Kiel unter Motor und unter Segeln** in einem Modell zusammenführen (`OFFEN` in `src/physics/maneuver.ts`). Verändert alle
   Boote und Vorführungen, darum erst, wenn etwas auffällt.
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Harbor } from '../hafen/harbor';
+import { mitSichtkegel } from './sichtkegel';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
 // (Faustregeln), aus den Daten kommen Uferlinie, Gebäude, Stege, Poller und – soweit in OpenStreetMap verzeichnet –
@@ -173,8 +174,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (baeume.length) {
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
     const krone = kroneGeometrie(baeume.length < 900);
-    const ms = new THREE.InstancedMesh(stamm, new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 0.95 }), baeume.length);
-    const mk = new THREE.InstancedMesh(krone, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: baeume.length >= 900 }), baeume.length);
+    const ms = new THREE.InstancedMesh(stamm, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 0.95 })), baeume.length);
+    const mk = new THREE.InstancedMesh(krone, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: baeume.length >= 900 })), baeume.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color();
     baeume.forEach((t, n) => {
       const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5;

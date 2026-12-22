@@ -139,6 +139,11 @@ svg[data-land=bb] [data-land=bb], svg[data-land=stb] [data-land=stb], svg[data-l
 .ln-crew, .ln-mehr { height: 34px; font-size: 12.5px; }
 .hs-leinen:not(.wahl) .ln-tat { visibility: hidden; }
 :is(.ln-tat, .ln-crew, .ln-mehr) > button { flex: 1; }
+/* auf Slip: neben „ausbringen“, solange die Leine an Bord ist; Anlegebier klein und unauffällig in der unteren Zeile */
+.ln-tat > .slip { flex: 0 0 auto; padding: 0 10px; font-weight: 500; }
+.ln-mehr > .bier { flex: 0 0 auto; padding: 0 9px; font-size: 15px; opacity: .75; }
+.ln-mehr > .bier:hover, .ln-mehr > .bier.on { opacity: 1; }
+.ln-mehr > .bier.on { border-color: var(--gold); }
 #helm .tat:not(.los) { border-color: var(--acc); background: rgba(51,225,255,.16); }
 #helm .person { display: flex; align-items: center; justify-content: center; gap: 5px; }
 .person > i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
@@ -180,7 +185,7 @@ body.compact .ln-kopf { grid-area: kopf; min-height: 0; gap: 4px; }
 body.compact .ln-titel { flex-direction: column; justify-content: center; align-items: stretch; gap: 0; line-height: 1.25; }
 body.compact .ln-name { font-size: 13px; }
 body.compact .ln-kurz { font-size: 11.5px; }
-body.compact .ln-notiz, body.compact .ln-mehr > :not(.alle), body.compact .hs-leinen.wahl .ln-mehr, body.compact .hs-leinen:not(.wahl) .ln-tat { display: none; }
+body.compact .ln-notiz, body.compact .ln-mehr > :not(.alle, .bier), body.compact .hs-leinen.wahl .ln-mehr, body.compact .hs-leinen:not(.wahl) .ln-tat { display: none; }
 body.compact .ln-mehr { grid-area: tat; height: auto; }
 body.compact .ln-tat { grid-area: tat; height: auto; font-size: 12px; gap: 5px; }
 body.compact .ln-crew { grid-area: crew; font-size: 11.5px; gap: 4px; }

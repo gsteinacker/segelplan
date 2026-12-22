@@ -105,7 +105,7 @@ function rumpfMaterial(o: BootsOptik, farbe: string): THREE.MeshPhysicalMaterial
   const m = new THREE.MeshPhysicalMaterial({ color: holz ? '#ffffff' : farbe, roughness: holz ? 0.34 : 0.26, clearcoat: 0.9, clearcoatRoughness: 0.08, side: THREE.DoubleSide });
   const u = {
     uAnti: { value: new THREE.Color(o.unterwasser ?? '#1c2b4a') }, uPass: { value: new THREE.Color(o.wasserpass ?? '#e9e6dc') },
-    uStreifen: { value: new THREE.Color(o.streifen ?? farbe) }, uMitStreifen: { value: o.streifen ? 1 : 0 },
+    uStreifen: { value: new THREE.Color(o.streifen ?? farbe) }, uMitStreifen: { value: o.streifen ? 1 : 0 }, uStreifenLage: { value: new THREE.Vector2(...(o.streifenLage ?? [0.13, 0.2])) },
     uHolz: { value: holz ? mahagoniTextur() : null },
   };
   m.onBeforeCompile = (s) => {
@@ -115,7 +115,7 @@ function rumpfMaterial(o: BootsOptik, farbe: string): THREE.MeshPhysicalMaterial
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vRumpf = aRumpf; vHoehe = position.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRumpf; varying float vHoehe; // vRumpf: Abstand vom Bug (m), Abwicklung unter der Deckskante (m), Gang
-      uniform vec3 uAnti, uPass, uStreifen; uniform float uMitStreifen;
+      uniform vec3 uAnti, uPass, uStreifen; uniform float uMitStreifen; uniform vec2 uStreifenLage;
       ${holz ? 'uniform sampler2D uHolz;' : ''}
       float kante(float x, float k) { float w = max(fwidth(x), 1e-4); return smoothstep(k - w, k + w, x); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -123,7 +123,7 @@ function rumpfMaterial(o: BootsOptik, farbe: string): THREE.MeshPhysicalMaterial
       vec3 rumpf = texture2D(uHolz, vec2(vRumpf.x / 2.4 + gang * 0.37, vRumpf.y / 0.6 + gang * 0.21)).rgb * (0.88 + 0.24 * fract(gang * 0.618));
       // Schattenfuge unter der überlappenden Plankenkante
       rumpf *= mix(0.4, 1.0, smoothstep(0.0, 0.1 + fwidth(vRumpf.z), imGang));` : 'vec3 rumpf = diffuseColor.rgb;'}
-      rumpf = mix(rumpf, uStreifen, uMitStreifen * kante(vRumpf.y, 0.13) * (1.0 - kante(vRumpf.y, 0.2)));
+      rumpf = mix(rumpf, uStreifen, uMitStreifen * kante(vRumpf.y, uStreifenLage.x) * (1.0 - kante(vRumpf.y, uStreifenLage.y)));
       float ueber = kante(vHoehe, 0.03);
       diffuseColor.rgb = mix(uAnti, mix(uPass, rumpf, kante(vHoehe, 0.11)), ueber);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(0.85, roughnessFactor, ueber);');
@@ -486,7 +486,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   if (o.fenster === 'rumpf') {
     // vier Fenster in der Bordwand (Lage nach dem Segelriss der HR 352), auf die Rumpfhaut gesetzt
     const ray = new THREE.Raycaster(); rumpf.updateMatrixWorld(true);
-    for (const q of [0.335, 0.475, 0.62, 0.825]) for (const s of [-1, 1]) {
+    for (const q of o.rumpffenster ?? [0.335, 0.475, 0.62, 0.825]) for (const s of [-1, 1]) {
       const a = q * L; ray.set(v(X(a), an(a).f - 0.3, s * h.beam), v(0, 0, -s));
       const r = ray.intersectObject(rumpf, false)[0]; if (!r?.face) continue;
       const n = r.face.normal.clone(); if (n.z * s < 0) n.negate();

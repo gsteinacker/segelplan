@@ -44,6 +44,10 @@ export interface BootsOptik {
   mittelcockpit?: boolean;
   /** Farben von Zierstreifen, Wasserpass und Antifouling */
   streifen?: string;
+  /** Zierstreifen von–bis unter der Deckskante (m), sonst 0,13–0,2; breit = Farbband */
+  streifenLage?: [number, number];
+  /** Rumpffenster: Lage als Anteil der Länge vom Bug (sonst vier nach der HR 352) */
+  rumpffenster?: number[];
   wasserpass?: string;
   unterwasser?: string;
 }

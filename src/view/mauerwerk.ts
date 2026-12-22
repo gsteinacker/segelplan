@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mitSichtkegel } from './sichtkegel';
 
 // Kai, Fassaden und Dächer im Hafenkino: Fugen, Steine, Fenster und Dachpfannen im Shader gerechnet, in Metern und
 // Weltkoordinaten. Keine Bilddateien. Fenster und Türen sind erfunden, echt sind nur Umriss und Höhe der Gebäude.
@@ -217,7 +218,8 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
   };
   m.customProgramCacheKey = () => `mauerwerk-${art}`;
-  return m;
+  // Häuser dürfen das eigene Boot nicht verdecken
+  return art === 'wand' || art === 'dach' ? mitSichtkegel(m) : m;
 }
 export const kaiMaterial = (farbe: string) => material('kai', farbe);
 /** Land mit Maske (Rot: Hafenpflaster, Grün: Sand, Blau: Acker) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m */

@@ -155,6 +155,27 @@ export const BOATS: BoatPreset[] = [
     },
   },
   {
+    id: 'sunbeam40',
+    name: 'Sunbeam 40',
+    year: '≈1988',
+    designer: 'Miglitsch',
+    source: 'Maklerangebote (De Valk, Baujahre 1988 und 1990: Maße, Gewicht, Ballast, Motor, Genua 45,3 m², Durchfahrtshöhe 18 m); Kiel, Ruder und Farben nach einem Foto an Land; Rigg aus Segelflächen und Durchfahrtshöhe abgeleitet, Wasserlinienbreite und Freibord geschätzt',
+    note: 'Österreichische Fahrtenyacht der Werft Schöchl: Rundspant, langer Flossenkiel mit 2,9 t Gusseisen und freistehendes Spatenruder, toppgetakelt mit großer Genua, Achterkajüte. Schwerer als moderne Boote gleicher Länge: trägt die Fahrt weit, braucht Raum zum Drehen.',
+    hull: {
+      loa: 12.1, lwl: 9.7, beam: 3.45, bwl: 2.9, draft: 1.8, displacement: 7500, ballast: 2900,
+      freeboard: 1.25, keel: 'flossenkiel', kielSehne: 2.8, stern: 'spiegel', clrFromBow: 0.5, hullColor: '#f7f7f3',
+      // nach einem Foto an Land: weißer Rumpf mit breitem dunkelblauem Band, darin zwei Rumpffenster je Seite, dunkelblaues
+      // Unterwasserschiff, flacher Aufbau; Teakdeck laut Angebot
+      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'alu', fenster: 'rumpf', rumpffenster: [0.5, 0.6], reling: true, kajuete: { von: 0.3, hoehe: 0.75 }, streifen: '#1b2d6b', streifenLage: [0.2, 0.52], wasserpass: '#1b2d6b', unterwasser: '#1b2d6b' },
+      sectionFullness: 2.6, prop: 'fest2', enginePower: 31.6, steering: 'rad', // Yanmar 4JHE, 43 PS, Welle, Zweiblattpropeller
+    },
+    rig: {
+      rigType: 'slup_topp', I: 15.2, J: 4.3, P: 13.6, E: 4.1, mastFromBow: 4.3, boomHeight: 1.3,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.4, handling: 'rollfock', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_alt', mainReef: 0, mainRoach: 0.06, bowsprit: 0,
+    },
+  },
+  {
     id: 'cruiser2005',
     name: 'Serien-Fahrtenyacht 34 ft (generisch)',
     year: '≈2005',

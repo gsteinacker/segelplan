@@ -13,6 +13,7 @@ import { buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, typ
 import { LINE_DEFS, linesDone, Mooring, type LineState } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
+import { SICHT } from '../view/sichtkegel';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
 import { hafenplan } from './hafenplan';
@@ -1395,7 +1396,9 @@ function setAttr(e: HTMLElement, k: string, v: string) { if (e.getAttribute(k) !
 function flash(b: HTMLElement) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
 const LINE_BTN_TITLE = 'ausbringen: Ein freies Crewmitglied nimmt die Leine, geht damit zur Bordwand auf der Landseite und steigt über, sobald sie höchstens 1 m vom Land ist und das Boot kaum Fahrt macht. Steht schon jemand an Land, wird die Leine zugeworfen; an Dalben und Bojen mit Lasso bzw. Bootshaken. Ist gerade niemand frei, wird die Leine vorgemerkt. – los: Leine loswerfen (auf Slip von Bord, sonst von jemandem an Land).';
 /** Leinenknopf: fest, los, stopp oder belegen – je nach Zustand */
-function lineAction(id: LineId, anchor: ShorePoint | null = null) {
+function lineAction(id: LineId, anchor: ShorePoint | null = null, slip = false) {
+  // in der Schraube: Hier hilft nur Klarieren (Taucher, Leine kappen) – derselbe Weg wie der Knopf im Bild
+  if (mooring.lines[id].fouled) { klariereSchraube(); return; }
   takeOver();
   const l = mooring.lines[id];
   if (l.running) { mooring.belay(id); lineNote(id, 'wird belegt', 'ok', 2000); return; }
@@ -1403,7 +1406,7 @@ function lineAction(id: LineId, anchor: ShorePoint | null = null) {
   notiz = null;
   // Wer schon an Land ist, kann keine Leine bringen, nur annehmen – dann geht, wer frei ist
   const fest = !!l.att, who = wer !== null && mooring.crew[wer]?.aboard ? wer : null;
-  const msg = fest ? mooring.command(id, 'los') : mooring.command(id, 'fest', { who, anchor, side: leinenSeite(l) });
+  const msg = fest ? mooring.command(id, 'los') : mooring.command(id, 'fest', { who, anchor, side: leinenSeite(l), slip });
   if (msg) lineNote(id, msg, 'warn', 7000);
   else {
     if (!fest && who !== null) wer = null; // die Wahl gilt für eine Leine
@@ -1523,7 +1526,7 @@ function leinenText(l: LineState): [string, string] {
   const id = l.def.id, m = (v: number, n = 1) => `${fmt(v, n)} m`;
   const helfer = mooring.crew.find((c) => c.job && 'line' in c.job && c.job.line === id);
   const soll = l.who !== null ? mooring.crew[l.who] : null;
-  if (l.fouled) return ['in der Schraube!', 'Erst „Schraube klarieren“.'];
+  if (l.fouled) return ['in der Schraube!', 'Der Motor steht. „Schraube klarieren“: Ein Taucher schneidet sie frei.'];
   if (l.queued) return [`wartet auf ${soll && l.queued === 'fest' ? soll.name : 'Crew'}`, l.queued === 'los' ? 'Loswerfen ist vorgemerkt.' : soll && !soll.aboard ? `${soll.name} ist an Land – mit „an Bord“ zurückholen oder „stopp“.` : 'Vorgemerkt, sobald jemand frei ist.'];
   if (l.busy) return [helfer ? `${helfer.name} ist dabei` : 'Crew ist dabei', helfer ? helfer.status.replace(`${l.def.label}: `, '') : ''];
   if (id === 'anker' && l.att) return [`${m(l.att.length, 0)} · ${fmt(l.att.length / Math.max(1, mooring.depth))} : 1`, mooring.dragging ? 'Der Anker slippt!' : l.running ? 'Kette läuft aus – bei 3–5 × Wassertiefe „belegen“.' : `Kette bei ${m(mooring.depth)} Wassertiefe.`];
@@ -1532,7 +1535,7 @@ function leinenText(l: LineState): [string, string] {
     l.slip ? `Auf Slip ↺ um ${l.anchor ? KIND_LABEL[l.anchor.kind] : 'den Festpunkt'} – von Bord zu lösen.` : `Fest an ${KIND_LABEL[l.anchor?.kind ?? 'poller']}. Blauer Ring im Bild: umlegen.`];
   if (l.wet) return l.wet.sink !== undefined ? ['sinkt', 'Noch nicht einkuppeln.'] : [`${m(Math.max(0, l.wet.len))} im Wasser`, 'Wird eingeholt – noch nicht einkuppeln.'];
   if (id === 'anker') return ['an Bord', 'Aufstoppen, dann „fallen“.'];
-  return [l.broken ? 'gerissen' : 'an Bord', id === 'muring' ? '„aufnehmen“: Die Crew nimmt sie an der Pier auf.' : '„ausbringen“ – oder blauen Ring im Bild antippen.'];
+  return [l.broken ? 'gerissen' : 'an Bord', id === 'muring' ? '„aufnehmen“: Die Crew nimmt sie an der Pier auf.' : l.def.back ? '„ausbringen“ – oder blauen Ring im Bild antippen.' : '„ausbringen“, „auf Slip“ – oder blauen Ring im Bild antippen.'];
 }
 
 function renderMooringUI() {
@@ -1569,15 +1572,20 @@ function renderMooringUI() {
     const n = notiz && notiz.id === id && now < notiz.bis ? notiz : null;
     setText(u.notiz, n ? n.text : lang); setAttr(u.notiz, 'class', `ln-notiz ${n ? n.kind : ''}`);
     const stop = (w.busy || !!w.queued) && mooring.cancelable(id);
-    setText(u.tat, w.running ? 'belegen' : stop ? 'stopp' : w.att ? (id === 'anker' ? 'auf' : 'los') : w.busy ? '…' : id === 'anker' ? 'fallen' : id === 'muring' ? 'aufnehmen' : 'ausbringen');
+    setText(u.tat, w.fouled ? 'Schraube klarieren' : w.running ? 'belegen' : stop ? 'stopp' : w.att ? (id === 'anker' ? 'auf' : 'los') : w.busy ? '…' : id === 'anker' ? 'fallen' : id === 'muring' ? 'aufnehmen' : 'ausbringen');
     u.tat.classList.toggle('los', !w.running && (stop || !!w.att));
-    setAttr(u.tat, 'title', stop ? 'Auftrag abbrechen – die Crew bleibt mit der Leine an Bord' : LINE_BTN_TITLE);
+    setAttr(u.tat, 'title', w.fouled ? 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' : stop ? 'Auftrag abbrechen – die Crew bleibt mit der Leine an Bord' : LINE_BTN_TITLE);
     setFlag(u.tat, 'disabled', w.busy && !stop);
     for (const b of u.winsch) setFlag(b, 'hidden', !w.att || w.busy);
-  } else { setText(u.notiz, ''); setAttr(u.notiz, 'class', 'ln-notiz'); }
+    setFlag(u.slip, 'hidden', !!w.att || w.busy || !!w.queued || !!w.wet || w.fouled || id === 'anker' || id === 'muring' || !!w.def.back);
+  } else { setText(u.notiz, ''); setAttr(u.notiz, 'class', 'ln-notiz'); setFlag(u.slip, 'hidden', true); }
   for (const b of u.bucht) { b.classList.toggle('on', leine === 'bucht'); setAttr(b, 'aria-pressed', String(leine === 'bucht')); }
   u.root.classList.toggle('heck', !!w && (w.def.cleat === 'heck'));
   setFlag(u.alleLos, 'disabled', !mooring.anyFast());
+  const fest = Object.values(mooring.lines).filter((l) => l.att && !l.running && !l.busy).length;
+  setFlag(u.bier, 'hidden', fest < 2);
+  u.bier.classList.toggle('on', mooringView.cheers);
+  setAttr(u.bier, 'aria-pressed', String(mooringView.cheers));
   mooring.crew.forEach((c, i) => {
     const b = u.crewBtns[i];
     b.classList.toggle('on', wer === i);
@@ -1777,6 +1785,11 @@ function baueLeinenkasten() {
   const zieh = (text: string, title: string, dir: number) => sheetBtn(text, title, () => { if (leine) hauling = { id: leine, dir }; }, () => { hauling = null; });
   const winsch = [zieh('dicht', 'Leine dichtholen (gedrückt halten)', -1), zieh('fieren', 'Leine fieren (gedrückt halten)', 1)];
   const tat = knopf('ausbringen', LINE_BTN_TITLE, () => { if (leine) { lineAction(leine); renderMooringUI(); } }, 'tat');
+  // nur solange die Leine an Bord ist (dann sind „dicht“ und „fieren“ ausgeblendet, der Platz ist frei)
+  const slip = knopf('auf Slip', 'Auf Slip ausbringen: an Land um Poller oder Klampe und zurück an Bord belegen – zum Ablegen von Bord zu lösen', () => { if (leine) { lineAction(leine, null, true); renderMooringUI(); } }, 'slip');
+  // Anlegebier: etwas versteckt in der unteren Zeile, erst wenn mindestens zwei Leinen fest sind
+  const bier = knopf('🍺', 'Anlegebier: Die Crew kommt ins Cockpit und stößt an', () => anlegebier(), 'bier');
+  bier.setAttribute('aria-label', 'Anlegebier');
   const buchtKnopf = () => knopf('Bucht', 'Bucht: vom Heck um den Poller zurück zur Mittelklampe (Kräftedreieck)', () => waehleLeine(leine === 'bucht' ? null : 'bucht'), 'bucht');
   const bucht = [buchtKnopf(), buchtKnopf()];
   const alleLos = knopf('Alle los', 'Alle Leinen loswerfen', () => {
@@ -1798,10 +1811,10 @@ function baueLeinenkasten() {
   const infoBtn = () => { const b = knopf('ⓘ', 'Antrieb, Kräfte und wie die Crew arbeitet', () => setInfo(true), 'infobtn'); b.setAttribute('aria-label', 'Info'); return b; };
   const root = el('section', { class: 'panel hs-leinen', 'aria-label': 'Leinen und Crew' }, plan.root,
     el('div', { class: 'ln-kopf' }, el('div', { class: 'ln-titel' }, name, kurz, leer), bucht[0]), notizZeile,
-    el('div', { class: 'ln-tat' }, ...winsch, tat), crewZeile, el('div', { class: 'ln-mehr' }, bucht[1], alleLos, infoBtn()));
+    el('div', { class: 'ln-tat' }, ...winsch, slip, tat), crewZeile, el('div', { class: 'ln-mehr' }, bucht[1], alleLos, bier, infoBtn()));
   const reiter = { segel: knopf('Segel', 'Segel bedienen', () => setAnsicht('segel')), leinen: knopf('Leinen', 'Leinen und Crew bedienen', () => setAnsicht('leinen')) };
   const wahl = el('div', { class: 'hs-um' }, reiter.segel, reiter.leinen, infoBtn());
-  return { root, wahl, reiter, plan, winsch, tat, bucht, alleLos, name, kurz, notiz: notizZeile, leer, crewZeile, crewBtns: [] as HTMLButtonElement[], wechsel };
+  return { root, wahl, reiter, plan, winsch, tat, slip, bier, bucht, alleLos, name, kurz, notiz: notizZeile, leer, crewZeile, crewBtns: [] as HTMLButtonElement[], wechsel };
 }
 const leinenUI = baueLeinenkasten();
 /** nach Neustart oder Bootswechsel: andere Crew, anderes Boot */
@@ -1988,7 +2001,15 @@ function updateLineSafety(dt: number) {
 const foulBtn = el('button', { type: 'button', class: 'primary foulbtn', title: 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' }, '🤿 Schraube klarieren');
 foulBtn.hidden = true;
 document.getElementById('app')!.append(foulBtn);
-foulBtn.addEventListener('click', () => { mooring.clearFoul(); engineDead = false; renderFoul(); showToast('Schraube klar – der Motor läuft wieder', 'ok'); });
+/** Anlegebier von Hand (sonst nach geschaffter Aufgabe): alle ins Cockpit, anstoßen; noch einmal tippen beendet es */
+function anlegebier() {
+  const an = !mooringView.cheers;
+  mooringView.cheers = an; mooring.gather = an;
+  if (an) showToast('Anlegebier 🍺 – die Crew kommt ins Cockpit', 'ok');
+  renderMooringUI();
+}
+function klariereSchraube() { mooring.clearFoul(); engineDead = false; renderFoul(); showToast('Schraube klar – der Motor läuft wieder', 'ok'); }
+foulBtn.addEventListener('click', klariereSchraube);
 function renderFoul() { foulBtn.hidden = !engineDead; }
 
 function renderHud() {
@@ -2204,6 +2225,11 @@ stage.onFrame.push((t, dt) => {
   helm3d?.update(sim.rudder);
   harborView.animate(t);
   updateCamera(dt);
+  // Sichtkegel: Häuser und Bäume vor dem Boot lösen sich auf (nur das Bild)
+  SICHT.uSichtAn.value = (window as unknown as { __hafen?: { sichtAus?: boolean } }).__hafen?.sichtAus ? 0 : 1;
+  SICHT.uSichtKamera.value.copy(stage.camera.position);
+  SICHT.uSichtZiel.value.set(sim.x, st.boat.hull.freeboard + 0.8, -sim.y);
+  SICHT.uSichtRadius.value = 0.55 * st.boat.hull.loa + 2;
   updateSelRing();
   updateLineArrows();
   updateMobTag();

@@ -72,6 +72,8 @@ export interface LineState {
   att: LineAttach | null;
   anchor: ShorePoint | null;
   slip: boolean;
+  /** „auf Slip ausbringen“: an Land um den Festpunkt und zurück an Bord belegen, damit man sie von Bord lösen kann */
+  slipWunsch: boolean;
   /** läuft aus: die Crew fiert die Leine (auf Slip), während das Boot weiterfährt – bis „belegen“ */
   running: boolean;
   broken: boolean;
@@ -130,7 +132,7 @@ export class Mooring {
     this.p = p;
     this.h = h;
     this.setCrew(crewCount);
-    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, fix: null, att: null, anchor: null, slip: false, running: false, broken: false, busy: false, queued: null, target: null, who: null, wet: null, fouled: false };
+    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, fix: null, att: null, anchor: null, slip: false, slipWunsch: false, running: false, broken: false, busy: false, queued: null, target: null, who: null, wet: null, fouled: false };
   }
 
   setCrew(n: number) {
@@ -158,7 +160,7 @@ export class Mooring {
     this.queue = [];
     this.gather = false;
     this.dragging = false;
-    for (const l of Object.values(this.lines)) { l.fix = null; l.att = null; l.anchor = null; l.slip = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.wet = null; l.fouled = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
+    for (const l of Object.values(this.lines)) { l.fix = null; l.att = null; l.anchor = null; l.slip = false; l.slipWunsch = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.wet = null; l.fouled = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
     for (const sl of task.startLines ?? []) {
       const l = this.lines[sl.id];
       l.side = sl.side;
@@ -368,12 +370,20 @@ export class Mooring {
     if (!this.order.includes(id)) this.order.push(id);
   }
 
+  /** an Land belegt – oder auf Slip um den Festpunkt zurück an Bord, wenn so ausgebracht */
+  private belegtAnLand(l: LineState, a: ShorePoint) {
+    const slip = l.slipWunsch;
+    this.makeFast(l, a, slip, slip ? 0.6 : 0.3);
+    l.busy = false; l.slipWunsch = false;
+    this.events.push(slip ? `${l.def.label} auf Slip ✓ – von Bord zu lösen` : `${l.def.label} belegt ✓`);
+  }
+
   /** Höchstlänge einer Leine (Slip und Bucht: beide Schenkel) */
   private maxLen(l: LineState) { return l.def.id === 'anker' ? ANCHOR_CHAIN : (l.att?.b2 ? 2 : 1) * MAX_LINE + 3; }
 
   // ── Befehle ─────────────────────────────────────────────────────────
   /** Leine festmachen oder loswerfen. Gibt eine Meldung zurück, wenn es nicht geht. */
-  command(id: LineId, what: 'fest' | 'los', opts?: { anchor?: ShorePoint | null; who?: number | null; side?: 1 | -1 }): string | null {
+  command(id: LineId, what: 'fest' | 'los', opts?: { anchor?: ShorePoint | null; who?: number | null; side?: 1 | -1; slip?: boolean }): string | null {
     const l = this.lines[id];
     if (l.busy || l.queued) return `${l.def.label}: Crew ist schon dabei`;
     if (l.fouled) return `${l.def.label} hängt in der Schraube – erst klarieren`;
@@ -382,6 +392,7 @@ export class Mooring {
     if (what === 'fest') {
       l.target = opts?.anchor ?? null;
       l.who = opts?.who ?? null;
+      l.slipWunsch = !!opts?.slip && !this.fromAboard(l) && !l.def.back;
       if (!l.att && this.partner(l)) { l.fix = opts?.side ?? null; this.seiteWaehlen(l); }
       if (l.target) {
         const [cwx, cwy] = this.toWorld(...this.cleat(l));
@@ -892,7 +903,7 @@ export class Mooring {
         c.status = `belegt die ${l.def.label}`;
         const [bx, by] = this.toWorld(...this.cleat(l));
         if (Math.hypot(j.anchor!.x - bx, j.anchor!.y - by) > MAX_LINE) { c.status = `${l.def.label} reicht nicht bis hier (${fmt(MAX_LINE, 0)} m) – wartet`; j.t = 0; return; }
-        if (j.t > 2.5) { this.makeFast(l, j.anchor!, false); l.busy = false; c.job = null; this.events.push(`${l.def.label} belegt ✓`); }
+        if (j.t > 2.5) { this.belegtAnLand(l, j.anchor!); c.job = null; }
         return;
       }
       return;
@@ -916,7 +927,7 @@ export class Mooring {
       }
       j.t += dt;
       c.status = `belegt die ${l.def.label}`;
-      if (j.t > 2.5) { this.makeFast(l, j.anchor, false); l.busy = false; c.job = null; this.events.push(`${l.def.label} belegt ✓`); }
+      if (j.t > 2.5) { this.belegtAnLand(l, j.anchor); c.job = null; }
       return;
     }
     if (j.kind === 'los') {
