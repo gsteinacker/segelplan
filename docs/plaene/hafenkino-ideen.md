@@ -2,11 +2,10 @@
 
 Stand: 2026-12-23. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
 und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), Crew-Figuren (`src/view/figur.ts`), Sichtkegel gegen
-verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anlegebier-Knopf, Sunbeam 40, Drehzahl statt Prozent (`src/model/drehzahl.ts`).
+verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anlegebier-Knopf, Sunbeam 40, Drehzahl statt Prozent (`src/model/drehzahl.ts`), Manöver-Rückblick (`src/hafen/rueckblick.ts`; denkbar bleibt die Spur der Vorführung daneben).
 
 | Idee | Nutzen | Aufwand | Anmerkung |
 |---|---|---|---|
-| Manöver-Rückblick | hoch | mittel | empfohlen als Nächstes |
 | Bewertung von Manövern | hoch | mittel | Nutzerwunsch vom 2026-12-23; Prototyp mit Werftrechnung und Zuschauern hinter `?zuschauer` |
 | Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
 | Weitere Häfen: Cadzand/Zeeland, IJsselmeer, Cuxhaven, Helgoland, Borkum | mittel | mittel je Hafen | Wunsch aus dem segeln-forum; als Einstimmung auf neue Häfen |
@@ -28,12 +27,6 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
   noch nicht zeigen, der Wasserpass ist schmaler als auf dem Foto.
 - **Kiel unter Motor und unter Segeln** in einem Modell zusammenführen (`OFFEN` in `src/physics/maneuver.ts`). Verändert alle
   Boote und Vorführungen, darum erst, wenn etwas auffällt.
-
-## Manöver-Rückblick
-
-Nach dem Manöver die eigene Fahrt von oben: Spur mit Bootsumrissen alle paar Sekunden, dazu Gas, Ruder und Fahrt, Berührungen
-und Leinen als Marken. Man zieht an einer Zeitleiste und sieht, wo es schiefging. Ergänzt die Nachbesprechung, braucht keine
-neue Physik. Später denkbar: die Spur der Vorführung zum Vergleich daneben.
 
 ## Bewertung von Manövern
 

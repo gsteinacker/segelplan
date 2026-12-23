@@ -1471,6 +1471,44 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close(); await direkt.close();
   },
+  async hafenRueckblick() {
+    // Rückblick (Taste 6): eigene Fahrt von oben mit Zeitleiste; das Spiel steht solange
+    await Promise.all(([['Maus', 1280, 800], ['Finger', 390, 844]] as const).map(async ([art, w, h]) => {
+      const finger = art === 'Finger', page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: w, height: h, isMobile: finger, hasTouch: finger });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      await page.evaluate(() => (document.querySelector('#startleiste .los') as HTMLElement).click());
+      await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 });
+      // zwei Marken und gut 20 s Fahrt in vierfachem Tempo
+      await page.evaluate(() => { const H = (window as any).__hafen; H.input.throttle = 0.5; H.test.warp = 4; });
+      await page.waitForFunction(() => (window as any).__hafen.aufzeichnung.proben.length > 45, { timeout: 30000 });
+      const st = () => page.evaluate(() => { const H = (window as any).__hafen, r = document.querySelector('#rueckblick') as HTMLElement, b = r.getBoundingClientRect(); return { zu: r.hidden, pause: H.st.paused as boolean, werte: r.querySelector('.rb-werte')!.textContent!, wert: Number((r.querySelector('input') as HTMLInputElement).value), raus: b.left < 0 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1, marken: r.querySelectorAll('.rb-marken button').length, zeit: H.zeit as number }; });
+      await page.evaluate(() => { const H = (window as any).__hafen; H.test.warp = 1; H.aufzeichnung.merke(8, 'stoss', 'Steg 0,9 kn', H.sim, true); });
+      await page.keyboard.press('6');
+      await sleep(300);
+      const a = await st();
+      ok(!a.zu && a.pause && a.wert === 1000 && a.marken >= 1 && !a.raus, `${art}: Taste 6 zeigt die Fahrt, das Spiel steht (${JSON.stringify(a)})`);
+      ok(/U\/min/.test(a.werte) && /kn/.test(a.werte), `${art}: Fahrt und Drehzahl genannt (${a.werte})`);
+      await page.evaluate(() => ([...document.querySelectorAll('.rb-marken button')].find((b) => /Steg/.test(b.textContent!)) as HTMLElement).click());
+      const b = await st();
+      ok(/0:08/.test(b.werte) && b.wert < 900, `${art}: Marke springt zu ihrem Zeitpunkt (${b.werte})`);
+      await page.evaluate(() => (document.querySelector('.rb-spiel') as HTMLElement).click());
+      await sleep(700);
+      const c = await st();
+      ok(c.wert > b.wert && c.zeit === a.zeit, `${art}: Abspielen läuft, das Spiel nicht (${b.wert} → ${c.wert})`);
+      await page.screenshot({ path: `${OUT}/rueckblick-${art.toLowerCase()}.png` });
+      await page.keyboard.press('Escape');
+      await sleep(400);
+      const d = await st();
+      ok(d.zu && !d.pause && d.zeit > a.zeit, `${art}: Schließen fährt weiter`);
+      ok(!errors.length, `${art}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }));
+  },
   async hafenHaeuser() {
     // Landestypische Häuser (ADR 0029): je Land ein Hafen ohne Shaderfehler; 3DBAG mit Quellenangabe; lassen sich die gemessenen Formen nicht laden, stehen dort Umrisse
     await Promise.all(([['aeroeskoebing', false, 'umriss'], ['losinj', false, 'umriss'], ['vlieland', true, 'gemessen'], ['vlieland', true, 'ersatz']] as const).map(async ([hafen, quelle, weg]) => {

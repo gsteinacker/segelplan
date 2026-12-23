@@ -29,17 +29,32 @@ export interface Hafenplan {
   umschalten(an?: boolean): void;
   setHafen(h: Harbor, tiefgang: number): void;
   setZone(z: Zone | null): void;
+  /** Skizze mit der eigenen Zeichnung aus den Optionen */
+  male(): void;
   /** eigenes Boot zeichnen; nur wenn der Plan offen ist */
   zeichne(boot: BoatPreset, s: { x: number; y: number; psi: number }): void;
 }
 
-export function hafenplan(onToggle?: (offen: boolean) => void): Hafenplan {
+type Rahmen = { x0: number; y0: number; x1: number; y1: number };
+/** Dieselbe Skizze für einen anderen Zweck (Rückblick): eigener Ausschnitt, eigene Zeichnung darüber, Bedienung darunter */
+export interface PlanOptionen {
+  id?: string; zeichen?: string; titel?: string; taste?: string;
+  /** höchstens dieser Teil der Fensterhöhe */
+  maxHoehe?: number;
+  ausschnitt?: () => Rahmen;
+  male?: (c: CanvasRenderingContext2D, px: (x: number) => number, py: (y: number) => number) => void;
+  /** Knöpfe im Kopf, Bedienung unter dem Bild */
+  kopf?: HTMLElement; unten?: HTMLElement;
+}
+
+export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen = {}): Hafenplan {
+  const name = opt.titel ?? 'Hafenplan', taste = opt.taste ?? '4';
   const canvas = el('canvas', { 'aria-hidden': 'true' }) as HTMLCanvasElement;
   const titel = el('b', {});
   const fuss = el('small', { class: 'hp-fuss' });
-  const zu = el('button', { type: 'button', class: 'ghost hp-zu', 'aria-label': 'Hafenplan schließen (4)', title: 'Schließen (4 oder Esc)' }, '✕');
-  const root = el('div', { id: 'hafenplan', class: 'panel', role: 'dialog', 'aria-label': 'Hafenplan', hidden: '' },
-    el('div', { class: 'hp-kopf' }, el('span', {}, '🗺 '), titel, el('span', { class: 'grow' }), zu), canvas, fuss);
+  const zu = el('button', { type: 'button', class: 'ghost hp-zu', 'aria-label': `${name} schließen (${taste})`, title: `Schließen (${taste} oder Esc)` }, '✕');
+  const root = el('div', { id: opt.id ?? 'hafenplan', class: 'panel hplan', role: 'dialog', 'aria-label': name, hidden: '' },
+    el('div', { class: 'hp-kopf' }, el('span', {}, `${opt.zeichen ?? '🗺'} `), titel, el('span', { class: 'grow' }), ...(opt.kopf ? [opt.kopf] : []), zu), canvas, ...(opt.unten ? [opt.unten] : []), fuss);
   const grund = document.createElement('canvas');
   let h: Harbor | null = null, tiefgang = 1.5, zone: Zone | null = null, neu = true, offen = false;
   // Weltausschnitt und Maßstab
@@ -120,10 +135,10 @@ export function hafenplan(onToggle?: (offen: boolean) => void): Hafenplan {
 
   function grundZeichnen() {
     if (!h) return;
-    const b = h.bounds;
+    const b = opt.ausschnitt?.() ?? h.bounds;
     const w = b.x1 - b.x0 + 2 * RAND, hh = b.y1 - b.y0 + 2 * RAND;
     // Platz: Breite aus dem CSS, Höhe höchstens 62 % des Fensters
-    const breite = canvas.parentElement!.clientWidth - 16 || 400, maxH = window.innerHeight * 0.62;
+    const breite = canvas.parentElement!.clientWidth - 16 || 400, maxH = window.innerHeight * (opt.maxHoehe ?? 0.62);
     mpp = Math.max(w / breite, hh / maxH);
     const cw = Math.round(w / mpp), ch = Math.round(hh / mpp);
     x0 = b.x0 - RAND; y1 = b.y1 + RAND;
@@ -199,15 +214,23 @@ export function hafenplan(onToggle?: (offen: boolean) => void): Hafenplan {
     c.fillText('N', cw - 17, 37);
     c.beginPath(); c.moveTo(10, ch - 14); c.lineTo(10 + l, ch - 14); c.moveTo(10, ch - 18); c.lineTo(10, ch - 10); c.moveTo(10 + l, ch - 18); c.lineTo(10 + l, ch - 10); c.stroke();
     c.textAlign = 'left'; c.fillText(`${meter} m`, 14 + l, ch - 10);
-    titel.textContent = h.name;
+    titel.textContent = opt.titel ? `${opt.titel}: ${h.name}` : h.name;
     fuss.textContent = (h.attribution ? 'Skizze nach OpenStreetMap' : 'Übungshafen, erfunden')
       + (g ? `, Tiefen in Metern nach EMODnet, im Hafen Richtwert (Modell) · dicke Linie: ${(tiefgang + 0.3).toFixed(1).replace('.', ',')} m, dein Tiefgang + 0,3 m` : ' · überall tief genug')
       + ' · nicht zur Navigation';
     neu = false;
   }
 
+  function male() {
+    if (!offen || !h || !opt.male) return;
+    if (neu) grundZeichnen();
+    const c = canvas.getContext('2d')!;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(grund, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    opt.male(c, px, py);
+  }
+
   function zeichne(boot: BoatPreset, s: { x: number; y: number; psi: number }) {
-    if (!offen || !h) return;
+    if (!offen || !h || opt.male) return;
     if (neu) grundZeichnen();
     const c = canvas.getContext('2d')!;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -227,6 +250,6 @@ export function hafenplan(onToggle?: (offen: boolean) => void): Hafenplan {
     umschalten,
     setHafen(nh, t) { h = nh; tiefgang = t; neu = true; },
     setZone(z) { zone = z; neu = true; },
-    zeichne,
+    zeichne, male,
   };
 }

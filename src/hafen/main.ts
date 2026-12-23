@@ -16,7 +16,9 @@ import { MooringView } from '../view/mooringView';
 import { SICHT } from '../view/sichtkegel';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
+import { Aufzeichnung } from './aufzeichnung';
 import { hafenplan } from './hafenplan';
+import { rueckblick } from './rueckblick';
 import { geladen } from '../ui/laden';
 import { Nachtlichter } from '../view/nachtlichter';
 import { Handlampe } from '../view/handlampe';
@@ -131,9 +133,21 @@ await ladePlan(st.harbor).catch(() => { st.harbor = 'uebung'; });
 const makeHarbor = () => hafenFuer(st.harbor, st.boat.id);
 let harbor: Harbor = makeHarbor();
 // Hafenplan (Taste 4): Skizze von oben, das Boot fährt mit
-const plan = hafenplan((an) => planBtn.classList.toggle('on', an));
+const rbKnopf = el('button', { type: 'button', class: 'ghost', title: 'Eigene Fahrt von oben ansehen (6)' }, '⏱ Rückblick');
+const plan = hafenplan((an) => planBtn.classList.toggle('on', an), { kopf: rbKnopf });
+/** Manöver-Rückblick (Taste 6): die Fahrt seit dem Start; das Spiel steht, solange er offen ist */
+const aufzeichnung = new Aufzeichnung();
+let rbPause = false;
+const rueck = rueckblick(aufzeichnung, (an) => { if (an) { rbPause = st.paused; setPaused(true); } else setPaused(rbPause); });
+function zeigeRueckblick() {
+  if (aufzeichnung.proben.length < 2) { showToast('Noch nichts gefahren – der Rückblick beginnt mit der Fahrt', 'info'); return; }
+  if (plan.offen) plan.umschalten(false);
+  rueck.oeffne(harbor, st.boat, st.boat.hull.draft);
+}
+rbKnopf.addEventListener('click', zeigeRueckblick);
+function rueckblickKnopf(cls = 'ghost') { const b = el('button', { type: 'button', class: cls, title: 'Eigene Fahrt von oben ansehen (6)' }, '⏱ Rückblick'); b.addEventListener('click', zeigeRueckblick); return b; }
 plan.setHafen(harbor, st.boat.hull.draft);
-document.getElementById('app')!.append(plan.root);
+document.getElementById('app')!.append(plan.root, rueck.root);
 if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
 let sim: ManeuverState = { ...harbor.tasks[st.task].start };
 let mooring = new Mooring(mp, harbor, st.crew);
@@ -710,7 +724,7 @@ function restart() {
   mooringView.cheers = false;
   schaeden.length = 0; vergeblich = 0;
   zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : null)));
-  track.reset();
+  track.reset(); aufzeichnung.neu(); rueck.schliesse();
   ergebnis = null;
   freiZu = false;
   renderAufgabe();
@@ -799,7 +813,9 @@ window.addEventListener('keydown', (e) => {
   if (k === '1') setCam('oben');
   if (k === '2') setCam('achtern');
   if (k === '3') setCam('frei');
-  if (k === '4') plan.umschalten();
+  if (k === '4') { rueck.schliesse(); plan.umschalten(); }
+  if (k === '6') { if (rueck.offen) rueck.schliesse(); else zeigeRueckblick(); }
+  if (k === 'escape') rueck.schliesse();
   if (k === 'escape' && plan.offen) plan.umschalten(false);
   // Wind: , / . schwächer/stärker, K / L Richtung 10° gegen/mit dem Uhrzeigersinn
   if (k === ',') setWindKn(st.windKn - 1);
@@ -1052,7 +1068,7 @@ function renderAufgabe() {
       knopf(aufgabeMini ? '▾' : '▴', () => { clearTimeout(freiUhr); aufgabeMini = !aufgabeMini; localStorage.setItem('hafen.aufgabe.klein', aufgabeMini ? '1' : '0'); renderAufgabe(); }, 'ghost fold', aufgabeMini ? 'Text zeigen' : 'Text einklappen – mehr Sicht'),
       ...(frei ? [knopf('✕', () => { freiZu = true; renderAufgabe(); }, 'ghost fold', 'Schließen')] : [])),
     el('p', { class: 'intro' }, harbor.tasks[st.task].text),
-    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`), el('div', { class: 'btnrow' }, knopf('↺ Nochmal', restart, 'primary'), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
+    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`), el('div', { class: 'btnrow' }, knopf('↺ Nochmal', restart, 'primary'), rueckblickKnopf(), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
   );
 }
 
@@ -1222,6 +1238,7 @@ function renderLesson() {
       parts.push(el('div', { class: 'debrief' }, el('b', {}, `Nachbesprechung ${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}`), el('ul', {}, ...g.notes.map((n) => el('li', {}, n)))));
     }
   }
+  if ((ls.done || ls.fail) && !demo.on) parts.push(el('div', { class: 'btnrow' }, rueckblickKnopf()));
   if (demo.on) {
     parts.push(demoLine);
     const stops = toggle('Nach jedem Schritt anhalten', demo.stops, (v) => { demo.stops = v; localStorage.setItem('hafen.vorfuehrung.halt', v ? 'an' : 'aus'); if (!v) demo.halted = false; });
@@ -1980,6 +1997,7 @@ function handleContacts(cs: Contact[]) {
   const nowAground = (lastForces?.ground ?? 0) > 0;
   if (nowAground && !aground) {
     groundings++;
+    aufzeichnung.merke(simTime, 'grund', 'aufgelaufen', sim, true);
     sound.scrape();
     const d = harbor.depth ? depthAt(harbor.depth, sim.x, sim.y) : 0;
     const v = g.length ? Math.max(...g.map((c) => c.speed)) / KN : 0;
@@ -1996,6 +2014,7 @@ function handleContacts(cs: Contact[]) {
   sound.bump(worst.speed / KN / 1.5);
   maxBump = Math.max(maxBump, worst.speed);
   const kn = worst.speed / KN;
+  aufzeichnung.merke(simTime, 'stoss', `${KIND_NAME[worst.kind]} ${fmt(kn)} kn`, worst, kn > 0.6 || (worst.kind === 'boot' && kn > 0.3));
   // Schwell drückt das Boot in die Fender: wie in der Nachbesprechung nicht dem Skipper anrechnen
   const schaden = zuschauer && !lesson?.setup.traffic?.welle ? stossSchaden(worst.kind, kn, st.boat.hull.displacement) : null;
   if (schaden) schaeden.push(schaden);
@@ -2026,6 +2045,7 @@ function checkTask(dt: number) {
     + (groundings ? ` ${groundings}× aufgelaufen.` : '');
   ergebnis = `in ${fmtTime(simTime)}. ${grade}${zuschauer ? ` ${rechnung(schaeden)}` : ''}`;
   zuschauer?.reagiere(summe(schaeden).euro ? 'teuer' : 'sauber');
+  aufzeichnung.merke(simTime, 'ziel', st.task === 'ablegen' ? 'Hafen verlassen' : 'fest', sim);
   renderAufgabe();
   sound.chime();
   showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
@@ -2213,12 +2233,14 @@ stage.onFrame.push((t, dt) => {
       if (vergeblich > 4) { vergeblich = -25; zuschauer.reagiere('leine'); }
     }
     for (const e of mooring.drain()) {
+      aufzeichnung.merke(simTime, e.includes('in der Schraube') ? 'schraube' : 'leine', e.replace(/ ✓.*| – .*|!.*/, ''), sim, /gerissen|in der Schraube/.test(e));
       if (e.includes('gerissen')) { schaeden.push(LEINE_GERISSEN); zuschauer?.reagiere('gerissen'); }
       else if (e.includes('in der Schraube')) { schaeden.push(TAUCHER); zuschauer?.reagiere('schraube'); }
       else if (/zu weit|kein Festpunkt|verloren|ausgerauscht/.test(e)) zuschauer?.reagiere('leine');
       if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
       showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
     }
+    aufzeichnung.nimm(simTime, sim);
     handleContacts(contacts);
     checkTask(sdt);
     {
@@ -2393,6 +2415,6 @@ uebernimm(leiste.wahl, true);
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   zuschauer, schaeden,
-  test: testHook, throwRing, setJibLatch, toggleSail,
+  aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });
