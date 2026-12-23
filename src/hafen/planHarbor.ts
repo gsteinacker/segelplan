@@ -285,6 +285,15 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     points.push({ x, y, z: 1.2, kind: 'dalbe' });
   }
 
+  // Schleusenkammer: Poller auf beiden Mauern, alle 4 m
+  if (cfg.schleuse) {
+    const k = cfg.schleuse, c = Math.cos(k.psi), s = Math.sin(k.psi);
+    for (let a = -k.l / 2 + 5; a <= k.l / 2 - 5; a += 4) for (const v of [-1, 1]) for (let q = 2; q < 14; q += 0.25) {
+      const x = k.x + a * c - v * q * s, y = k.y + a * s + v * q * c;
+      if (land.some((o) => punktIn(o.pts, x, y))) { points.push({ x: x - v * 0.5 * s, y: y + v * 0.5 * c, z: 1.6, kind: 'poller' }); break; }
+    }
+  }
+
   // ── Nachbarboote ────────────────────────────────────────────────────
   const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'motorkreuzer34', 'fellowship28', 'performance36', 'cruiser2022', 'vindo50ketch']
     .map((id) => findBoat(id, HARBOR_BOATS)!).filter((b) => b && b.id !== own.id);
@@ -464,7 +473,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   }
 
   return {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, schleuse: cfg.schleuse, klapp: cfg.klapp, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth, feuer: D.feuer, laternen,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, blocks: [], tasks,
   };

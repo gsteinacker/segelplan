@@ -65,6 +65,8 @@ const HARBORS: Def[] = [
   { id: 'medemblik', name: 'Medemblik', bbox: [52.7672, 5.1025, 52.7770, 5.1235], harbourDepth: 3.0, see: 945096, auchWasser: [90326545], bruecken: { 1013202369: 1.7 }, stadt: 60,
     // Fingerstege im Middenhaven
     mitten: { 115704319: [{ w: 1.7, line: [[-196.2, -264.8], [-231.4, -213.2]] }], 115704320: [{ w: 1.6, line: [[-220.6, -281.5], [-255.0, -231.1]] }], 849075935: [{ w: 1.7, line: [[-169.1, -246.3], [-205.5, -193.5]] }], 849075936: [{ w: 1.7, line: [[-107.3, -204.1], [-145.9, -148.0]] }], 849075937: [{ w: 1.6, line: [[-139.7, -226.3], [-177.2, -171.7]] }], 1105069062: [{ w: 1.4, line: [[-37.9, -157.3], [-78.9, -97.5]] }], 1105069063: [{ w: 1.5, line: [[-1.2, -131.9], [-43.4, -71.2]] }], 1105069064: [{ w: 1.5, line: [[-73.3, -181.5], [-112.9, -123.1]] }] } },
+  // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
+  { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -112,6 +114,20 @@ const inRect = ([x, y]: P, R: Rect) => x >= R.x0 && x <= R.x1 && y >= R.y0 && y 
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 /** Polylinie am Rechteck in Stücke zerlegen (Liang-Barsky je Segment) */
+/** Fläche am Rechteck abschneiden (Sutherland-Hodgman) */
+function clipFlaeche(pts: P[], R: Rect): P[] {
+  let q = pts;
+  for (const [k, w, s] of [[0, R.x0, 1], [0, R.x1, -1], [1, R.y0, 1], [1, R.y1, -1]] as const) {
+    const out: P[] = [], drin = (v: P) => (v[k] - w) * s >= 0;
+    q.forEach((b, i) => {
+      const a = q[(i + q.length - 1) % q.length];
+      if (drin(a) !== drin(b)) { const u = (w - a[k]) / (b[k] - a[k]); out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
+      if (drin(b)) out.push(b);
+    });
+    q = out;
+  }
+  return q;
+}
 function clipLine(pts: P[], R: Rect): P[][] {
   const out: P[][] = []; let cur: P[] | null = null;
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -348,7 +364,12 @@ function convert(d: Def, raw: any, wasser?: any) {
   for (const x of wasser?.elements ?? []) {
     if (x.tags?.water !== 'harbour' && !(x.type === 'way' && (d.auchWasser?.includes(x.id) || d.bruecken?.[x.id]))) continue;
     const teile: P[][] = (x.type === 'way' ? [x.geometry] : (x.members ?? []).filter((m: any) => m.role === 'outer').map((m: any) => m.geometry)).filter(Boolean).map((g: any) => g.map(xy));
-    becken.push(...ringe(teile));
+    // Becken über den Rand hinaus knapp innerhalb abschneiden: sonst schneidet sich der Landumriss, und beim Zeichnen verlandet der Kanal (Lemmer)
+    for (const q of ringe(teile)) {
+      if (q.every((v) => inRect(v, R))) { becken.push(q); continue; }
+      const k = clipFlaeche(q, { x0: R.x0 + 2, y0: R.y0 + 2, x1: R.x1 - 2, y1: R.y1 - 2 });
+      if (k.length > 2) becken.push(k);
+    }
   }
   const kueste = landFromCoast(chains, R);
   const land = (becken.length ? ohneBecken(kueste, becken) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);

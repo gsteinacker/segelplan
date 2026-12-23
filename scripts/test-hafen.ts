@@ -2,6 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
+import { Klappbruecke } from '../src/hafen/klappbruecke';
 import { Schleuse, UEBUNGSKAMMER } from '../src/hafen/schleuse';
 import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
@@ -133,6 +134,14 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   // Zug in einer 3 m langen Leine, wenn der Poller 1,5 m höher rückt
   const p0 = buildManeuverParams(findBoat('hr352')!), zug = (hoehe?: number) => { const l: LineAttach = { bx: 4, by: 1, ax: 4, ay: 3.9, length: 3, tension: 0, ...(hoehe === undefined ? {} : { hoehe, hoehe0: 0.5 }) }; forces(p0, initialState(0, 0, 0), { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], undefined, [l]); return l.tension; };
   report('Leine beim Absinken', zug() === 0 && zug(0.5) === 0 && zug(2) > 2000, `${Math.round(zug(2))} N`);
+}
+
+// Klappbrücke (ADR 0033): öffnet für ein langsames Boot davor, nicht für ein schnelles; nie über dem Boot schließen
+{
+  const plan = { name: 'Probe', x: 0, y: 0, psi: Math.PI / 2, weite: 8, bahn: 5, hoch: 1.8, gesamt: 20 }, boot = (y: number): [number, number][] => [[-1.5, y - 5], [1.5, y - 5], [1.5, y + 5], [-1.5, y + 5]];
+  const lauf = (k: Klappbruecke, y: number, v: number, s: number) => { for (let t = 0; t < s; t += 0.1) k.update(0.1, boot(y), v); return k.auf; };
+  const k = new Klappbruecke(plan), schnell = lauf(k, -40, 3, 10), zu = k.hindernisse().length, auf = lauf(k, -40, 0.5, 20), offen = k.hindernisse().length, drunter = lauf(k, 0, 0, 60), danach = lauf(k, 90, 2.5, 30);
+  report('Klappbrücke', schnell === 0 && zu === 3 && auf === 1 && offen === 2 && drunter === 1 && danach === 0, `schnell ${schnell}, wartend ${auf}, darunter ${drunter}, danach ${danach}`);
 }
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung
@@ -464,6 +473,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     // Medemblik: wie in OpenStreetMap, nicht unabhängig geprüft; Stadthafen und Marina teilen sich einen Plan
     medemblik: [[52, 5], [['', 46.477, 6.791, 'G', 'F'], ['', 46.462, 6.826, 'R', 'F'], ['', 46.430, 6.752, 'W', 'Oc', 5], ['', 46.286, 7.108, 'R', 'F'], ['', 46.310, 7.109, 'G', 'F']]],
     'medemblik-marina': [[52, 5], [['', 46.477, 6.791, 'G', 'F'], ['', 46.462, 6.826, 'R', 'F'], ['', 46.430, 6.752, 'W', 'Oc', 5], ['', 46.286, 7.108, 'R', 'F'], ['', 46.310, 7.109, 'G', 'F']]],
+    // Lemmer: wie in OpenStreetMap, nicht unabhängig geprüft
+    lemmer: [[52, 5], [['', 50.147, 42.016, 'G', 'Iso', 8], ['', 50.155, 42.204, 'G', 'Iso', 4], ['', 50.133, 42.210, 'W', 'Iso', 8], ['', 50.173, 42.764, 'W', 'Iso', 8]]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;
@@ -479,6 +490,16 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
       if (weg(f) > 40 || f.farbe !== farbe || f.kennung.char !== art || f.kennung.period !== s) fehler.push(`${p.id} ${nr}: ${f.farbe} ${f.kennung.char} ${f.kennung.period}, ${weg(f).toFixed(0)} m daneben`);
     }
   }
+  // Landumrisse schneiden sich nicht selbst: sonst füllt das Zerlegen in Dreiecke Wasser mit Land (so geschehen beim Kanal in Lemmer)
+  const schnitte: string[] = [], quer = (a: number[], b: number[], c: number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (const p of PLANS) for (const l of p.data.land) {
+    const q = l as unknown as number[][], m = q.length;
+    for (let i = 0; i < m; i++) for (let j = i + 2; j < m; j++) {
+      const a = q[i], b = q[i + 1], c = q[j], e = q[(j + 1) % m];
+      if (i + m - 1 !== j && Math.max(a[0], b[0]) >= Math.min(c[0], e[0]) && Math.max(c[0], e[0]) >= Math.min(a[0], b[0]) && quer(a, b, c) * quer(a, b, e) < 0 && quer(c, e, a) * quer(c, e, b) < 0) schnitte.push(`${p.id} bei ${a.map(Math.round)}`);
+    }
+  }
+  report('Landumrisse ohne Überschneidung', !schnitte.length, schnitte.slice(0, 3).join('; ') || `${PLANS.length} Häfen`);
   report('Feuer echter Häfen', !fehler.length, fehler.length ? fehler.join('; ') : `${n} wie in der Feuerliste, höchstens ${weitest.toFixed(0)} m daneben`);
   // Sektorenfeuer Marstal: von See (Ost-Südost) auf 288° weiß, zu weit südlich rot, zu weit nördlich grün, dahinter dunkel
   const m = PLANS.find((p) => p.id === 'marstal')!.data.feuer.find((f) => f.nr === 'C1087.8')!;

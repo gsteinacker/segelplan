@@ -1,5 +1,6 @@
 import type { TidePlan } from './tide';
 import type { Kammer } from './schleuse';
+import type { BrueckenPlan } from './klappbruecke';
 import type { Land } from '../view/flagge';
 import type { Kennung } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
@@ -153,6 +154,8 @@ export interface Harbor {
   tide?: TidePlan;
   /** Schleusenkammer (ADR 0033) */
   schleuse?: Kammer;
+  /** Klappbrücken, die für wartende Boote öffnen */
+  klapp?: BrueckenPlan[];
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;

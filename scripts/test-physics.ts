@@ -196,11 +196,12 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const { buildPlanHarbor } = await import('../src/hafen/planHarbor');
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const { depthAt } = await import('../src/hafen/harbor');
+    const { istWasser } = await import('../src/hafen/kai');
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
-    // Weg durch die Einfahrt von Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
-    for (const id of ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'medemblik-marina']) {
+    // Weg durch die Einfahrt von Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik bis zur Box, in Lemmer durch Schleuse und Brücken in den Ort: nirgends ein Hindernis im Weg, überall genug Wasser
+    for (const id of ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'medemblik-marina', 'lemmer']) {
       const cfg = PLANS.find((p) => p.id === id)!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
-      const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.filter((f) => !f.luecke).flatMap((f) => f.line)];
+      const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.filter((f) => !f.luecke).slice(0, id === 'lemmer' ? 3 : undefined).flatMap((f) => f.line)];
       let eng = Infinity, flach = Infinity, daneben = Infinity;
       // auch 25 m neben dem Weg, solange dort freies Wasser ist (> 15 m bis zum Ufer): keine Untiefen, die nur das grobe Raster erfindet
       const ufer = (x: number, y: number) => Math.min(...hh.areas.flatMap((a) => a.pts.map(([ax, ay], i) => {
@@ -210,7 +211,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 10; k++) for (const s of [-25, 25]) {
         const dx = weg[i][0] - weg[i - 1][0], dy = weg[i][1] - weg[i - 1][1], l = Math.hypot(dx, dy); if (l < 1) continue;
         const x = weg[i - 1][0] + (dx * k) / 10 - (dy / l) * s, y = weg[i - 1][1] + (dy * k) / 10 + (dx / l) * s, d = depthAt(hh.depth!, x, y);
-        if (d > 0 && d < daneben && ufer(x, y) > 15) daneben = d;
+        if (d > 0 && d < daneben && istWasser(hh, x, y) && ufer(x, y) > 15) daneben = d;
       }
       for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 20; k++) {
         const x = weg[i - 1][0] + ((weg[i][0] - weg[i - 1][0]) * k) / 20, y = weg[i - 1][1] + ((weg[i][1] - weg[i - 1][1]) * k) / 20;

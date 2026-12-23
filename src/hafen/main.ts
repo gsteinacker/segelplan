@@ -38,6 +38,8 @@ import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { drehzahl } from '../model/drehzahl';
+import { Klappbruecke } from './klappbruecke';
+import { KlappbrueckeView } from '../view/klappbrueckeView';
 import { Schleuse, uebungsschleuse } from './schleuse';
 import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
@@ -690,7 +692,7 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
   return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
-const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse ? [...harbor.obstacles, ...schleuse.hindernisse()] : harbor.obstacles);
+const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse())] : harbor.obstacles);
 
 function restart() {
   setRaffer(false);
@@ -785,8 +787,13 @@ function stelleTide() {
 let festTiefer = 0;
 /** Schleusenkammer des Hafens (ADR 0033) und ihre Tore im Bild */
 let schleuse: Schleuse | null = null, tore: Schleusentore | null = null;
+/** Klappbrücken des Hafens mit ihrem Bild */
+let klapp: { b: Klappbruecke; v: KlappbrueckeView }[] = [];
+const wegDamit = (g: THREE.Group) => { stage.scene.remove(g); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); };
 function stelleSchleuse() {
-  if (tore) { stage.scene.remove(tore.group); tore.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); }
+  for (const k of klapp) wegDamit(k.v.group);
+  klapp = (harbor.klapp ?? []).map((p) => { const b = new Klappbruecke(p), v = new KlappbrueckeView(b); stage.scene.add(v.group); return { b, v }; });
+  if (tore) wegDamit(tore.group);
   schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
   tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
   if (tore) tore.group.position.y = -schleuse!.stand;
@@ -794,9 +801,17 @@ function stelleSchleuse() {
   mooring.wasser = schleuse?.ueber ?? null;
 }
 function updateSchleuse(dt: number) {
+  if (!schleuse && !klapp.length) return;
+  const c = Math.cos(sim.psi), s = Math.sin(sim.psi), umriss = mp.outline.map(([x, y]): [number, number] => [sim.x + x * c - y * s, sim.y + x * s + y * c]);
+  for (const k of klapp) {
+    const vor = k.b.auf, wort = k.b.update(dt, umriss, Math.hypot(sim.u, sim.v));
+    if (wort) showToast(wort, 'info');
+    if (wort || k.b.auf !== vor) k.v.update();
+    k.v.group.position.y = -festTiefer;
+  }
   if (!schleuse) return;
-  const c = Math.cos(sim.psi), s = Math.sin(sim.psi), fest = (x: 'vor' | 'achter') => mooring.isFast(`${x}-bb`) || mooring.isFast(`${x}-stb`);
-  const e = schleuse.update(dt, mp.outline.map(([x, y]) => [sim.x + x * c - y * s, sim.y + x * s + y * c]), Math.hypot(sim.u, sim.v), fest('vor') && fest('achter'));
+  const fest = (x: 'vor' | 'achter') => mooring.isFast(`${x}-bb`) || mooring.isFast(`${x}-stb`);
+  const e = schleuse.update(dt, umriss, Math.hypot(sim.u, sim.v), fest('vor') && fest('achter'));
   if (e) showToast(e, 'info');
   mooring.wasser = festTiefer = mooringView.tiefer = schleuse.ueber;
   // Bild nur bei Änderung nachstellen
@@ -2467,7 +2482,7 @@ uebernimm(leiste.wahl, true);
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
-  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; },
+  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); },
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };

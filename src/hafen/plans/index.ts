@@ -4,6 +4,8 @@
 // Koordinaten in m, x Osten, y Norden, Ursprung in der Mitte des Ausschnitts.
 
 import type { TidePlan } from '../tide';
+import type { Kammer } from '../schleuse';
+import type { BrueckenPlan } from '../klappbruecke';
 import type { Land } from '../../view/flagge';
 import type { Feuer, Haeuser3d, Umgebung, Wahrzeichen } from '../harbor';
 
@@ -69,6 +71,9 @@ export interface PlanConfig {
   flaggen?: Land[];
   wahrzeichen?: Wahrzeichen[];
   dunst?: number;
+  /** Schleuse und Klappbrücken (ADR 0033) */
+  schleuse?: Kammer;
+  klapp?: BrueckenPlan[];
   /** Tide (geschätzt, ADR 0032) */
   tide?: TidePlan;
 }
@@ -329,6 +334,31 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [430, -285], boxText: 'in der Marina an einem der langen Stege',
     quay: [267, -118], quayText: 'am Steg an der Westseite der Marina',
     hinweis: MEDEMBLIK,
+  },
+  {
+    id: 'lemmer', name: 'Lemmer', land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
+    // an der Lemstersluis, in der Zijlroede und an den Zufahrten bleiben die Ufer frei
+    ohnePlaetze: [{ x0: 225, y0: -420, x1: 480, y1: 330 }, { x0: -900, y0: 330, x1: 480, y1: 720 }],
+    // vom IJsselmeer auf die Einfahrt zwischen roter Tonne und grüner Bake
+    start: { x: -330, y: -605, psiDeg: 4 },
+    // Tiefen sind Richtwerte (geschätzt); das grobe Tiefenraster kennt Zufahrt, Schleuse und Kanal nicht
+    fairways: [
+      { line: [[-330, -605], [-110, -591], [120, -645], [255, -645], [290, -570], [253, -453]], w: 70, depth: 3 },
+      { line: [[253, -453], [235, -370], [239, -326], [245, -307], [334, -52], [357, 20]], w: 34, depth: 3 },
+      { line: [[357, 20], [375, 84], [379, 95.5], [388, 112], [406, 150], [401, 205], [389.4, 235], [385, 249.5], [376.3, 275], [371, 292], [365, 311], [355, 326], [336, 343], [308, 357], [253, 379], [149, 389], [60, 392], [-60, 435], [-200, 495], [-333, 554], [-500, 600], [-660, 645]], w: 40, depth: 2.6 },
+      { line: [[120, -645], [178, -625], [172, -540], [171, -480], [166, -400]], w: 24, depth: 3 },
+    ],
+    startAufgabe: { x: 140, y: -640, psiDeg: 100 },
+    box: [120, -430], boxText: 'im Yachthafen westlich der langen Mole', quay: [178, -440], quayText: 'am Steg an der langen Mole',
+    // Lemstersluis: Lage, Torabstand und Breiten aus OpenStreetMap. Das IJsselmeer steht im Sommer rund 0,3 m höher als die Kanäle (gerundet)
+    schleuse: { x: 365.9, y: 52.2, psi: (254.4 * Math.PI) / 180, l: 66.3, w: 7.9, breit: 14.6, hub: 0.3, tiefe: 2.6, bezug: 0.3 },
+    // Durchfahrtshöhen und -breiten aus OpenStreetMap
+    klapp: [
+      { name: 'Oude Sluisbrug', x: 389.4, y: 235, psi: (106 * Math.PI) / 180, weite: 7.9, bahn: 5, hoch: 1.8 },
+      { name: 'Flevobrug', x: 148.5, y: 388.3, psi: Math.PI, weite: 8, bahn: 8, hoch: 0.8, gesamt: 27 },
+      { name: 'Zijlroedebrug', x: -333.4, y: 554.9, psi: (158.5 * Math.PI) / 180, weite: 8, bahn: 11, hoch: 1.45, gesamt: 38 },
+    ],
+    hinweis: 'Durch die Lemstersluis geht es in den Ort: Bei Grün einlaufen, Vor- und Achterleine fest, dann schleust sie dich rund 30 cm nach unten. Dahinter öffnen drei Klappbrücken, wenn du langsam davor wartest. Schleusenzeiten und Brückengeld fehlen.',
   },
 ];
 

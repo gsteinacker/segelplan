@@ -1,4 +1,4 @@
-# 0033 – Hafenkino: Schleusen mit beweglichem Bild statt beweglichem Wasser
+# 0033 – Hafenkino: Schleusen und Klappbrücken
 
 - Status: angenommen
 - Datum: 2026-12-23
@@ -18,6 +18,11 @@ des Spiels ändert, Strömung in der Kammer und Leinen, die man bedienen muss.
 - Leinen zu Pollern an Land werden mit dem Höhenunterschied länger oder kürzer: Aufwärts muss man dichtholen, abwärts fieren.
 - Die Schleusung dauert anderthalb Minuten statt fünf bis zehn (Modell).
 - Geübt wird in einer erfundenen **Übungsschleuse** mit eigener Lektion; echte Schleusen bekommen ihre Maße aus OpenStreetMap.
+- Erste echte Schleuse ist die **Lemstersluis** im Ort Lemmer samt Zijlroede (nicht die große Prinses Margrietsluis). Den Höhenunterschied von
+  0,3 m haben wir gerundet; im Winter und bei Sturm ist er anders.
+- **Klappbrücken** (`src/hafen/klappbruecke.ts`) öffnen von selbst für ein langsames Boot davor und schließen dahinter. Höhe und Breite stammen
+  aus OpenStreetMap, das Aussehen (Portal mit Waagebalken) ist für alle gleich und erfunden. Zu ist die Brücke immer ein Hindernis, auch für
+  Boote ohne Mast.
 
 ## Alternativen
 

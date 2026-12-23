@@ -40,4 +40,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0030](0030-hafenplaene-erst-bei-bedarf-laden.md) | Hafenkino: Hafenpläne erst bei Bedarf laden | angenommen |
 | [0031](0031-bewertung-von-manoevern.md) | Hafenkino: Manöver nach festen Faustregeln bewerten | angenommen |
 | [0032](0032-tide-und-querstrom.md) | Hafenkino: Tide und Querstrom als feste Lage | angenommen |
-| [0033](0033-schleusen.md) | Hafenkino: Schleusen mit beweglichem Bild statt beweglichem Wasser | angenommen |
+| [0033](0033-schleusen.md) | Hafenkino: Schleusen und Klappbrücken | angenommen |

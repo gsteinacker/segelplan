@@ -1598,6 +1598,30 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenKlappbruecke() {
+    // Lemmer (ADR 0033): Oude Sluisbrug öffnet für das wartende Boot, danach ist der Weg frei
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=lemmer`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.klapp?.length && !document.getElementById('laden'));
+    const r = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+      (document.querySelector('#startleiste .los') as HTMLElement).click();
+      await warte(0.5);
+      const weit = H.klapp.map((k: any) => k.auf).join(), hin = () => Object.assign(H.sim, { x: 396, y: 212, psi: (106 * Math.PI) / 180, u: 0, v: 0, r: 0 });
+      hin(); H.test.warp = 4;
+      for (let i = 0; i < 60 && H.klapp[0].auf < 1; i++) { await warte(0.2); hin(); }
+      H.test.warp = 1;
+      return { weit, nah: H.klapp.map((k: any) => k.auf).join(), schleuse: [H.schleuse.seite, H.schleuse.stand].join(), kammer: H.mooring.h.points.filter((p: any) => Math.hypot(p.x - 365.9, p.y - 52.2) < 34).length };
+    });
+    ok(r.weit === '0,0,0' && r.nah === '1,0,0', `nur die nahe Brücke öffnet (${JSON.stringify(r)})`);
+    ok(r.kammer >= 20, `Poller an beiden Kammerwänden (${r.kammer})`);
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
   async hafenHaeuser() {
     // Landestypische Häuser (ADR 0029): je Land ein Hafen ohne Shaderfehler; 3DBAG mit Quellenangabe; lassen sich die gemessenen Formen nicht laden, stehen dort Umrisse
     await Promise.all(([['aeroeskoebing', false, 'umriss'], ['losinj', false, 'umriss'], ['vlieland', true, 'gemessen'], ['vlieland', true, 'ersatz']] as const).map(async ([hafen, quelle, weg]) => {
@@ -1658,8 +1682,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
   async hafenGross() {
-    // Rovinj, Mali Lošinj, Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik (Stadthafen und Marina) bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
-    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }, { id: 'oudeschild', name: 'Oudeschild', tonnen: 11, feuer: 4, ort: [205, 335] }, { id: 'vlieland', name: 'Vlieland', tonnen: 19, feuer: 7, ort: [40, 138] }, { id: 'terschelling', name: 'Terschelling', tonnen: 23, feuer: 13, ort: [325, 745] }, { id: 'enkhuizen', name: 'Enkhuizen', tonnen: 24, feuer: 15, ort: [83, 245] }, { id: 'medemblik', name: 'Medemblik (Stadthafen)', tonnen: 13, feuer: 6, ort: [-110, -140] }, { id: 'medemblik-marina', name: 'Medemblik (Marina)', tonnen: 13, feuer: 6, ort: [430, -290] }];
+    // Rovinj, Mali Lošinj, Oudeschild, Vlieland, Terschelling, Enkhuizen, Medemblik (Stadthafen und Marina) und Lemmer bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
+    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }, { id: 'oudeschild', name: 'Oudeschild', tonnen: 11, feuer: 4, ort: [205, 335] }, { id: 'vlieland', name: 'Vlieland', tonnen: 19, feuer: 7, ort: [40, 138] }, { id: 'terschelling', name: 'Terschelling', tonnen: 23, feuer: 13, ort: [325, 745] }, { id: 'enkhuizen', name: 'Enkhuizen', tonnen: 24, feuer: 15, ort: [83, 245] }, { id: 'medemblik', name: 'Medemblik (Stadthafen)', tonnen: 13, feuer: 6, ort: [-110, -140] }, { id: 'medemblik-marina', name: 'Medemblik (Marina)', tonnen: 13, feuer: 6, ort: [430, -290] }, { id: 'lemmer', name: 'Lemmer', tonnen: 13, feuer: 4, ort: [140, -430] }];
     for (const hafen of haefen) await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });
