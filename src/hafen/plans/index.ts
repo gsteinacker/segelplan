@@ -61,6 +61,8 @@ export interface PlanConfig {
   ohnePlaetze?: { x0: number; y0: number; x1: number; y1: number }[];
   /** Untiefen, die das Tiefenraster nicht kennt: Mitte, Radius (m), Tiefe in der Mitte (m) */
   untiefen?: { x: number; y: number; r: number; depth: number }[];
+  /** alter Stadthafen: Poller an allen bebauten Kais, nicht nur an der Lücke der Aufgabe; Zahl: so weit (m) dürfen die Häuser weg sein, sonst 45 */
+  stadtkai?: boolean | number;
   /** Hinweis im Text zum freien Fahren */
   hinweis?: string;
   /** Geschosse der Häuser ohne Angabe in der Karte, von … bis (geschätzt, nur Bild); sonst nach Land */
@@ -87,7 +89,7 @@ const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich ab
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'),
+    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'),
     // Start am Abzweig vom Møllegab: geradeaus nach Südwest durch die betonnte Rinne zur Marina (rote Tonnen an Backbord, die
     // grüne an Steuerbord, dann zwischen den Molenfeuern hindurch), nach Süden auf der Richtlinie 196° in den alten Hafen.
     // Tiefe der Rinne ist ein Richtwert (geschätzt); die Lage folgt den Tonnen aus OpenStreetMap
@@ -97,7 +99,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [55, -196], quayText: 'im alten Hafen an der Südkaje',
   },
   {
-    id: 'marstal', name: 'Marstal', laden: () => import('./marstal.json'),
+    id: 'marstal', stadtkai: true, name: 'Marstal', laden: () => import('./marstal.json'),
     // Einfahrt im Norden an der Werft, zwischen dem Kopf der langen Mole (≈ −430/880) und der Landzunge (≈ −470/880). Start im betonnten
     // Fahrwasser östlich davor, Kurs West auf die Einfahrt zu
     start: { x: -330, y: 900, psiDeg: 175 },
@@ -111,7 +113,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [-414.5, 68.5], quayText: 'am Kai zwischen zwei Stegen',
   },
   {
-    id: 'faaborg', name: 'Faaborg', laden: () => import('./faaborg.json'),
+    id: 'faaborg', stadtkai: true, name: 'Faaborg', laden: () => import('./faaborg.json'),
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
     fairways: [{ line: [[0, -340], [-12, -262], [-38, -175], [-25, -130]], w: 30, depth: 3.5 }],
@@ -119,7 +121,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [20, -186], quayText: 'am langen Steg an der Südmole des mittleren Beckens',
   },
   {
-    id: 'soenderborg', name: 'Sønderborg', laden: () => import('./soenderborg.json'), molen: 'holz',
+    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), molen: 'holz',
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
     start: { x: -320, y: -75, psiDeg: 5 },
     box: [-110, -35], boxText: 'an einem der langen Stege vom Ufer aus',
@@ -141,7 +143,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [-8, 20], quayText: 'an der Westmole im Hafenbecken',
   },
   {
-    id: 'svendborg', name: 'Svendborg', laden: () => import('./svendborg.json'),
+    id: 'svendborg', stadtkai: true, name: 'Svendborg', laden: () => import('./svendborg.json'),
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
     box: [-8, -70], boxText: 'im runden Becken hinter der Bogenmole',
@@ -156,7 +158,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [10, -40], quayText: 'am Steg an der Ostmole',
   },
   {
-    id: 'pula', name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'pula', stadtkai: true, name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
     start: { x: -1046, y: -183, psiDeg: 28 },
     // Weg durch das Tor, nördlich um die Werftinsel und an der Nordbake vorbei zur Marina. EMODnet löst das Tor (rund 60 m zwischen
@@ -188,7 +190,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'rovinj', name: 'Rovinj', land: 'HR', laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -208,7 +210,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }],
   },
   {
-    id: 'losinj', name: 'Mali Lošinj', land: 'HR', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },
     // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
@@ -230,7 +232,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
   },
   {
-    id: 'oudeschild', name: 'Oudeschild (Texel)', land: 'NL', laden: () => import('./oudeschild.json'), gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'oudeschild', stadtkai: 135, name: 'Oudeschild (Texel)', land: 'NL', laden: () => import('./oudeschild.json'), gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Werk- und Fischereihafen im Westen, Leitwand an der Einfahrt
     ohnePlaetze: [{ x0: -520, y0: -640, x1: -60, y1: 170 }],
     // im Fahrwasser vor der Einfahrt, zwischen den Tonnen OS 2 und OS 3, Kurs auf die Lücke zwischen rotem und grünem Molenfeuer
@@ -243,13 +245,13 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
     startAufgabe: { x: -115, y: 8, psiDeg: 0 },
     box: [180, 350], boxText: 'im Nordbecken der Marina an einem der langen Stege',
-    quay: [80, -15], quayText: 'am Ufer des Südbeckens der Marina',
+    quay: [55, 12], quayText: 'am Ufer des Südbeckens der Marina',
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Ohne Tide gilt ein fester Wasserstand ohne Strom.',
     // Der Texelstrom läuft an der Küste entlang: Flut nach Nordosten
     tide: { hub: 1.4, strom: 1.5, flutNach: 40, still: [[-210, -345], [-185, -300], [-240, -210], [-100, -170], [20, -150], [205, 130], [300, 480], [365, 620], [-700, 700], [-700, -700], [-430, -660], [-290, -385]] },
   },
   {
-    id: 'vlieland', name: 'Vlieland', land: 'NL', laden: () => import('./vlieland.json'), gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'vlieland', stadtkai: true, name: 'Vlieland', land: 'NL', laden: () => import('./vlieland.json'), gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Leitwand an der Einfahrt und Laufsteg am Damm: Dort bleibt die Fahrgasse vor den Stegköpfen frei
     ohnePlaetze: [{ x0: 60, y0: -120, x1: 200, y1: 25 }, { x0: 0, y0: 0, x1: 76, y1: 85 }, { x0: -60, y0: 85, x1: 8, y1: 132 }, { x0: 8, y0: 85, x1: 31, y1: 106 }],
     // vor den Molenköpfen, Kurs auf die Lücke zwischen rotem und grünem Feuer
@@ -267,7 +269,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 1.9, strom: 1.3, flutNach: 250, still: [[140, -100], [176, -98], [235, 0], [300, 35], [480, 280], [700, 640], [-700, 640], [-700, 105], [-150, 105], [0, 45], [100, -100]] },
   },
   {
-    id: 'terschelling', name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'terschelling', stadtkai: true, name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur in der Marina im Norden, nicht an Fähranleger, Fischerei und Leitdamm
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: 690 }],
     // vor der Einfahrt zwischen Hafendamm (rotes Feuer) und Leitdamm (grünes)
@@ -287,7 +289,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }],
   },
   {
-    id: 'enkhuizen', name: 'Enkhuizen', land: 'NL', laden: () => import('./enkhuizen.json'), gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'enkhuizen', stadtkai: true, name: 'Enkhuizen', land: 'NL', laden: () => import('./enkhuizen.json'), gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur im Compagnieshaven
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: -30 }, { x0: -900, y0: -30, x1: -100, y1: 900 }],
     // im betonnten Fahrwasser zwischen KG 11 und KG 13, frei nach allen Seiten; die Einfahrt liegt hinter KG 13 an Steuerbord
@@ -307,7 +309,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'stadttor', x: -407, y: -247.4, psiDeg: -35, b: 15, h: 33 }],
   },
   {
-    id: 'medemblik', name: 'Medemblik (Stadthafen)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik', stadtkai: true, name: 'Medemblik (Stadthafen)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Einfahrt und Oosterhaven bleiben frei: Liegeplätze im Middenhaven, im Westerhaven und in der Marina
     ohnePlaetze: [{ x0: -90, y0: 60, x1: 80, y1: 300 }],
     // nordöstlich der Einfahrt, Kurs auf die Lücke zwischen grünem und rotem Feuer
@@ -323,7 +325,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: MEDEMBLIK,
   },
   {
-    id: 'medemblik-marina', name: 'Medemblik (Marina)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik-marina', stadtkai: true, name: 'Medemblik (Marina)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // vor den Molen des Regatta Centers, Kurs auf die Lücke zwischen grünem und rotem Feuer
     start: { x: 560, y: 80, psiDeg: 212 },
     fairways: [
@@ -336,7 +338,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: MEDEMBLIK,
   },
   {
-    id: 'lemmer', name: 'Lemmer', land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
+    id: 'lemmer', stadtkai: true, name: 'Lemmer', land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
     // an der Lemstersluis, in der Zijlroede und an den Zufahrten bleiben die Ufer frei
     ohnePlaetze: [{ x0: 225, y0: -420, x1: 480, y1: 330 }, { x0: -900, y0: 330, x1: 480, y1: 720 }],
     // vom IJsselmeer auf die Einfahrt zwischen roter Tonne und grüner Bake

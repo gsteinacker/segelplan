@@ -2,6 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
+import { istWasser } from '../src/hafen/kai';
 import { Klappbruecke } from '../src/hafen/klappbruecke';
 import { Schleuse, UEBUNGSKAMMER } from '../src/hafen/schleuse';
 import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
@@ -498,6 +499,13 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
       const a = q[i], b = q[i + 1], c = q[j], e = q[(j + 1) % m];
       if (i + m - 1 !== j && Math.max(a[0], b[0]) >= Math.min(c[0], e[0]) && Math.max(c[0], e[0]) >= Math.min(a[0], b[0]) && quer(a, b, c) * quer(a, b, e) < 0 && quer(c, e, a) * quer(c, e, b) < 0) schnitte.push(`${p.id} bei ${a.map(Math.round)}`);
     }
+  }
+  // Stadtkais (Modell): Poller rund um den alten Hafen von Oudeschild, alle an Land und an der Kante; Anlegeplatz auf der Hafenseite des Deichs
+  {
+    const h = buildPlanHarbor(HARBOR_BOATS[0], PLANS.find((p) => p.id === 'oudeschild')!), po = h.points.filter((q) => q.kind === 'poller'), luecken: string[] = [];
+    for (const [x, y] of [[-120, 157], [-250, 40], [-290, -100], [-400, -190], [-400, -350], [-120, -90], [-30, 100]]) if (!po.some((q) => Math.hypot(q.x - x, q.y - y) < 20)) luecken.push(`${x}/${y}`);
+    const imWasser = po.filter((q) => istWasser(h, q.x, q.y)).length, z = h.tasks.laengsseits.zone!;
+    report('Poller an Stadtkais', !luecken.length && !imWasser && z.x < 75 && z.y > -5, `${po.length} in Oudeschild${luecken.length ? `, leer bei ${luecken.join(', ')}` : ''}, ${imWasser} im Wasser, Anlegeplatz ${z.x.toFixed(0)}/${z.y.toFixed(0)}`);
   }
   report('Landumrisse ohne Überschneidung', !schnitte.length, schnitte.slice(0, 3).join('; ') || `${PLANS.length} Häfen`);
   report('Feuer echter Häfen', !fehler.length, fehler.length ? fehler.join('; ') : `${n} wie in der Feuerliste, höchstens ${weitest.toFixed(0)} m daneben`);

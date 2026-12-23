@@ -223,6 +223,28 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     }
     return hits >= 11;
   };
+  // Stadtkai: Poller an allen Ufermauern, die im Schutz des Hafens liegen und an denen Häuser stehen. OpenStreetMap kennt die wenigsten Poller;
+  // Abstand 6 m, 0,6 m hinter der Kante, höchstens 45 m (oder wie angegeben) vom nächsten Haus (Faustregeln, Modell)
+  if (cfg.stadtkai) {
+    const weit = cfg.stadtkai === true ? 45 : cfg.stadtkai;
+    const haeuser = D.buildings.map((h) => h.pts), schon = points.filter((p) => p.kind === 'poller'), neu: ShorePoint[] = [];
+    const drin = haeuser.map((h) => { const b = bboxOf(h); return { h, x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, r: Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / 2 }; });
+    for (const ar of areas) if (ar.kind === 'land') for (let i = 0; i < ar.pts.length; i++) {
+      const [ax, ay] = ar.pts[i], [bx, by] = ar.pts[(i + 1) % ar.pts.length], L = Math.hypot(bx - ax, by - ay);
+      if (L < 7) continue;
+      const ux = (bx - ax) / L, uy = (by - ay) / L, s = pip(ar.pts, (ax + bx) / 2 + uy * 0.3, (ay + by) / 2 - ux * 0.3) ? 1 : -1, nx = uy * s, ny = -ux * s; // n zeigt an Land
+      const n = Math.max(1, Math.round((L - 3) / 6));
+      for (let k = 0; k < n; k++) {
+        const w = (L * (k + 0.5)) / n, x = ax + ux * w + nx * 0.6, y = ay + uy * w + ny * 0.6;
+        const nah = drin.filter((h) => Math.hypot(h.x - x, h.y - y) < h.r + weit);
+        if (!nah.some((h) => polyDist(h.h, x, y) < weit) || nah.some((h) => pip(h.h, x, y) || polyDist(h.h, x, y) < 0.8)) continue;
+        if (schon.some((p) => Math.hypot(p.x - x, p.y - y) < 5) || areas.some((q) => q !== ar && (pip(q.pts, x, y) || pip(q.pts, x - nx * 2, y - ny * 2)))) continue;
+        if (!pip(ar.pts, x, y) || pip(ar.pts, x - nx * 4, y - ny * 4) || !sheltered(x - nx * 5, y - ny * 5)) continue;
+        neu.push({ x, y, z: ar.top + 0.3, kind: 'poller' });
+      }
+    }
+    points.push(...neu);
+  }
   /** trifft ein Prüfpunkt eine schon vorhandene Box? Erst grob am Abstand der Mitten, dann genau */
   const boxNah = (probe: P[]) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
