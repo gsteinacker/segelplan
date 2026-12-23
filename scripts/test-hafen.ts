@@ -1,5 +1,6 @@
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
+import { LEINE_GERISSEN, rechnung, stossSchaden, summe } from '../src/hafen/werft';
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
 import { istWasser, pointIn } from '../src/hafen/kai';
@@ -589,6 +590,12 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich
 {
+// Werftrechnung: Lack und Gelcoat brauchen immer mehrere Termine mit Anfahrt, zwei Schäden zusammen sparen Anfahrten
+{
+  const klein = stossSchaden('kai', 0.8, 6000)!, gross = stossSchaden('kai', 2, 6000)!, einzeln = summe([klein]).euro + summe([gross]).euro, texte = [[], [klein], [klein, gross], [LEINE_GERISSEN]].map(rechnung);
+  report('Werftrechnung', summe([klein]).termine === 2 && summe([gross]).termine === 3 && summe([klein, gross]).euro < einzeln && !summe([LEINE_GERISSEN]).termine && !texte.some((x) => /Modell/.test(x)), texte.join(' | '));
+}
+
   const f = (breite: number, d: number) => shelterFactor([{ x0: -breite / 2, y0: 0, x1: breite / 2, y1: 6, h: 7 }], 0, -d, Math.PI / 2, 6);
   const schmal = f(24, 30), lang = f(600, 30);
   report('Windschatten', schmal > lang + 0.2 && f(24, 45) === 1 && Math.abs(f(24, 0.1) - f(600, 0.1)) < 0.01, `30 m hinter 7 m hohem Gebäude: 24 m breit ${(100 * schmal).toFixed(0)} %, lange Mauer ${(100 * lang).toFixed(0)} % des Winds`);
