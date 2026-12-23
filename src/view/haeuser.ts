@@ -1,0 +1,246 @@
+import * as THREE from 'three';
+import { hoeheAt, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
+import { FENSTERLICHT, satteldach } from './mauerwerk';
+import { mitSichtkegel } from './sichtkegel';
+
+// Landestypische Häuser in echten Häfen (ADR 0029). Echt sind Umriss und Lage, in den Niederlanden auch Dachform, Höhe und Baujahr (3DBAG).
+// Farben, Fenster, Türen und Läden sind erfunden, nach Faustregeln für das Land. Geschosszahlen in Dänemark und Kroatien sind geschätzt und
+// gelten nur im Bild: Windabdeckung und Kollision rechnen mit den Höhen aus dem Hafen weiter.
+// Alle Häuser eines Hafens stecken in zwei Netzen (Wände, Dächer), der Stil steht an jeder Ecke: zwei Zeichenaufrufe statt vierzig.
+
+type P = [number, number];
+type P3 = [number, number, number];
+
+interface Stil {
+  /** Ziegel oder Putz */
+  ziegel: boolean;
+  /** Fenster: Breite, Höhe, Achsabstand; Geschosshöhe (m) */
+  fenster: [number, number, number, number];
+  /** Anteil der Fenster mit Läden; Scheiben nebeneinander und übereinander */
+  laeden: number; scheiben: [number, number];
+  wand: string[]; dach: string[]; sockel: string; laden: string; tuer: [string, string]; rahmen: string;
+}
+const STILE = {
+  // vor 1850: dunkler Backstein, hohe Schiebefenster mit vielen Scheiben, einzelne Läden
+  nlAlt: { ziegel: true, fenster: [1.15, 1.95, 2.3, 3.1], laeden: 0.35, scheiben: [3, 4], wand: ['#7a4334', '#6b3a2e', '#87503c', '#74463a', '#8d5a43', '#e6e0d2'], dach: ['#a8563a', '#9c4a33', '#4a4b4d', '#b0603f'], sockel: '#4a4642', laden: '#1f4a35', tuer: ['#17402e', '#1c3550'], rahmen: '#e8e5da' },
+  nlMitte: { ziegel: true, fenster: [1.1, 1.8, 2.5, 3.1], laeden: 0, scheiben: [2, 2], wand: ['#8a4a36', '#96553d', '#7d4a3c', '#a06a4c', '#8f5744'], dach: ['#a8563a', '#8f4731', '#505154'], sockel: '#55504a', laden: '#1f4a35', tuer: ['#17402e', '#3b2a22'], rahmen: '#e8e5da' },
+  // ab 1945: hellerer Stein, breite Fenster
+  nlNeu: { ziegel: true, fenster: [1.9, 1.5, 3.4, 2.8], laeden: 0, scheiben: [2, 1], wand: ['#a87a5a', '#b08a68', '#98654c', '#8a6a58'], dach: ['#5a4a44', '#8a4c38', '#4b4c4e'], sockel: '#6a645c', laden: '#444444', tuer: ['#2c4a5a', '#7d7a72'], rahmen: '#e8e5da' },
+  // Dänemark: gekalkt oder verputzt, schwarzer Sockel, rote Pfannen, farbige Türen
+  dk: { ziegel: false, fenster: [0.95, 1.2, 2.1, 2.6], laeden: 0, scheiben: [2, 3], wand: ['#d9a441', '#e3b75c', '#f1ece0', '#c9795a', '#efe6d2', '#d98f6a', '#b9c4c4', '#e8c987'], dach: ['#a94f33', '#b45a3a', '#9a4630'], sockel: '#23211f', laden: '#444444', tuer: ['#1f5a4a', '#24476b'], rahmen: '#eeece4' },
+  // Istrien und Kvarner: verwitterter Putz, Läden, Fenster mit Steinrahmen, flach geneigte Ziegeldächer
+  hr: { ziegel: false, fenster: [0.85, 1.45, 2.4, 2.9], laeden: 0.8, scheiben: [2, 2], wand: ['#e2bd84', '#d99f78', '#ead9b4', '#cf8f6c', '#e6cfa2', '#d8b58e', '#c9a58a', '#efe3c8'], dach: ['#b87850', '#a9643f', '#c08a62'], sockel: '#a89c86', laden: '#4a6654', tuer: ['#4a3626', '#3f5f4a'], rahmen: '#cbc0a8' },
+} satisfies Record<string, Stil>;
+type StilName = keyof typeof STILE;
+const NAMEN = Object.keys(STILE) as StilName[];
+const nachJahr = (jahr: number): StilName => (jahr > 0 && jahr < 1850 ? 'nlAlt' : jahr > 0 && jahr < 1945 ? 'nlMitte' : 'nlNeu');
+
+/** Dachneigung gegenüber `satteldach` (gut 40°): Dänemark steiler, Mittelmeer flach (Faustregel) */
+const NEIGUNG: Record<Hausland, number> = { dk: 1.15, nl: 1.1, hr: 0.5 };
+/** Höhe, die der Import ohne Angabe einträgt (scripts/import-harbors.ts): nur dann werden Geschosse geschätzt */
+const OHNE_ANGABE = 6.5;
+
+const zufall = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
+const wahl = <T,>(l: readonly T[], k: number) => l[Math.floor(zufall(k) * l.length)];
+
+const RAUSCHEN = /* glsl */ `
+  float hz(vec2 p) { p = fract(p * vec2(0.1031, 0.1237)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+  float rz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hz(i), hz(i + vec2(1, 0)), f.x), mix(hz(i + vec2(0, 1)), hz(i + vec2(1, 1)), f.x), f.y); }
+  // w: Größe eines Bildpunkts; wird von der stetigen Lage auf der Wand genommen, sonst entstehen Striche an den Fensterachsen
+  float feld(vec2 p, vec2 a, vec2 b, vec2 w) { vec2 k = smoothstep(a - w, a + w, p) * (1.0 - smoothstep(b - w, b + w, p)); return k.x * k.y; }
+  float matt;
+`;
+
+/** vWand: Lage auf der Wand, Wandlänge, Höhe über Boden, Traufhöhe (m); vStil: Stil, Zufallszahl des Hauses */
+const WAND = /* glsl */ `
+  vec3 c = diffuseColor.rgb; matt = 0.92;
+  int id = int(vStil.x + 0.5); vec4 fe = FENSTER[id], ar = ART[id];
+  vec2 q = vec2(vWand.x, vWand.z), px = fwidth(q) + 1e-4; float traufe = vWand.w;
+  bool ziegel = ar.x > 0.5 && dot(c, vec3(0.33)) < 0.45; // helle Häuser in Holland sind geschlämmt
+  if (ziegel) {
+    vec2 st = q / vec2(0.23, 0.066); st.x += 0.5 * mod(floor(st.y), 2.0);
+    vec2 rd = min(fract(st), 1.0 - fract(st)) * vec2(0.23, 0.066);
+    float fuge = max(1.0 - smoothstep(0.005, 0.005 + px.x, rd.x), 1.0 - smoothstep(0.005, 0.005 + px.y, rd.y)), weg = smoothstep(0.02, 0.05, px.y);
+    c = mix(c * (0.75 + 0.5 * mix(hz(floor(st)), 0.5, weg)), vec3(0.5, 0.47, 0.42), mix(fuge, 0.2, weg) * 0.6);
+  } else {
+    c *= 0.92 + 0.13 * rz(q * 1.3) - 0.05 * rz(q * 7.0);
+    if (id == HR) c = mix(c, vec3(0.52, 0.47, 0.4), 0.4 * smoothstep(0.62, 0.8, rz(q * vec2(0.5, 0.8) + vStil.y * 40.0))); // abgeplatzt, ausgeblichen
+  }
+  c *= 0.88 + 0.16 * rz(q * 0.6 + vStil.y * 9.0);
+  c *= 1.0 - 0.22 * smoothstep(0.7, 0.0, traufe - q.y) * step(q.y, traufe);                       // Schatten unter der Traufe
+  c = mix(c, SOCKEL[id], (1.0 - smoothstep(0.42 - px.y, 0.42 + px.y, q.y)) * 0.9);
+  if (id <= NL_MITTE) c = mix(c, vec3(0.78, 0.76, 0.7), feld(vec2(0.0, q.y), vec2(-1.0, traufe - 0.28), vec2(1.0, traufe - 0.02), px)); // Holzgesims
+  float achsen = floor((vWand.y - fe.x - 0.35) / fe.z) + 1.0, reihen = max(1.0, floor((traufe + 0.1) / fe.w));
+  if (achsen >= 1.0 && vWand.y > fe.x + 0.35 && traufe > 2.2 && q.y < traufe) {
+    float breit = vWand.y / achsen, i = min(achsen - 1.0, floor(q.x / breit)), j = min(reihen - 1.0, floor(q.y / fe.w));
+    vec2 l = vec2(q.x - (i + 0.5) * breit, q.y - j * fe.w);
+    float z = hz(vec2(i + floor(vWand.y * 7.0) + vStil.y * 31.0, j)), hoch = fe.y * (j > 0.5 && id <= NL_MITTE ? 0.82 : 1.0), unten = min(0.85, fe.w - hoch - 0.35);
+    bool tuer = j < 0.5 && (z < 0.22 || (achsen < 1.5 && z < 0.5));
+    vec2 a = tuer ? vec2(-0.5, 0.05) : vec2(-fe.x * 0.5, unten), b = tuer ? vec2(0.5, min(2.3, traufe - 0.3)) : vec2(fe.x * 0.5, min(unten + hoch, traufe - j * fe.w - 0.3));
+    if (b.y - a.y > 0.5 && (tuer || z < 0.93)) {
+      float rahmen = feld(l, a - 0.1, b + 0.1, px), innen = feld(l, a, b, px);
+      vec3 laden = LADEN[id] * (0.6 + 0.8 * vStil.y) * (0.7 + 0.3 * mix(step(0.35, fract(l.y * 11.0)), 0.65, smoothstep(0.02, 0.06, px.y)));
+      if (!tuer && z < ar.y) c = mix(c, laden, feld(vec2(abs(l.x), l.y), vec2(fe.x * 0.5 + 0.08, a.y), vec2(fe.x * 0.98 + 0.08, b.y), px) * step(fe.x * 1.96 + 0.2, breit));
+      c = mix(c, RAHMEN[id], rahmen);
+      if (tuer) c = mix(c, mix(TUER_A[id], TUER_B[id], step(0.5, vStil.y)) * (0.8 + 0.25 * step(0.5, fract(l.x * 3.0))), innen);
+      else if (id == HR && hz(vec2(i * 3.0 + vStil.y * 17.0, j + 5.0)) < 0.35) c = mix(c, laden, innen); // zugezogen gegen die Sonne
+      else {
+        vec2 g = (l - a) / (b - a) * ar.zw, gw = px / (b - a) * ar.zw, d = min(fract(g), 1.0 - fract(g));
+        float sprosse = max(1.0 - smoothstep(0.05, 0.05 + gw.x, d.x), 1.0 - smoothstep(0.05, 0.05 + gw.y, d.y));
+        vec3 glas = mix(vec3(0.02, 0.03, 0.045), vec3(0.17, 0.23, 0.28), 0.4 * hz(vec2(i, j) + 3.0) + 0.5 * smoothstep(a.y, b.y, l.y));
+        c = mix(c, mix(glas, RAHMEN[id], sprosse), innen);
+        matt = mix(0.92, 0.14, innen * (1.0 - sprosse));
+        // nachts brennt in gut jedem dritten Fenster Licht
+        schein = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.78, 0.5), hz(vec2(i, j) + 31.0)) * innen * (1.0 - sprosse) * step(0.64, hz(vec2(i + floor(vWand.y * 3.0) + vStil.y * 13.0, j) + 21.0));
+      }
+    }
+  }
+  diffuseColor.rgb = c;
+`;
+
+const DACH = /* glsl */ `
+  vec3 c = diffuseColor.rgb; matt = 0.86; float steil = length(vNorm.xz); vec2 q = vOrt.xz;
+  if (steil < 0.08) c = mix(c, vec3(0.2), 0.7);  // Flachdach: Dachbahnen
+  else {
+    vec2 t = normalize(vec2(-vNorm.z, vNorm.x) + 1e-5); q = vec2(dot(vOrt.xz, t), vOrt.y / max(0.2, steil));
+    vec2 z = q / vec2(0.24, 0.34), f = fract(z); float weg = smoothstep(0.08, 0.25, fwidth(q.x) + fwidth(q.y));
+    float pfanne = (0.72 + 0.4 * sin(f.x * 3.1416)) * mix(0.55, 1.0, smoothstep(0.0, 0.22, f.y)); // jede Reihe wirft Schatten auf die nächste
+    c *= mix(pfanne, 0.9, weg) * (0.84 + 0.3 * mix(hz(floor(z)), 0.5, weg));
+  }
+  c *= 0.84 + 0.26 * rz(q * vec2(0.5, 1.3));
+  c = mix(c, vec3(0.13, 0.13, 0.08), 0.25 * smoothstep(0.5, 0.9, rz(q * 0.45)));  // Moos
+  diffuseColor.rgb = c;
+`;
+
+const rgb = (hex: string) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+const tafel = (name: string, f: (s: Stil) => number[], art: 'vec3' | 'vec4') =>
+  `const ${art} ${name}[${NAMEN.length}] = ${art}[${NAMEN.length}](${NAMEN.map((n) => `${art}(${f(STILE[n]).map((v) => v.toFixed(4)).join(', ')})`).join(', ')});`;
+const TAFELN = [
+  tafel('FENSTER', (s) => s.fenster, 'vec4'), tafel('ART', (s) => [+s.ziegel, s.laeden, ...s.scheiben], 'vec4'),
+  tafel('SOCKEL', (s) => rgb(s.sockel), 'vec3'), tafel('LADEN', (s) => rgb(s.laden), 'vec3'), tafel('RAHMEN', (s) => rgb(s.rahmen), 'vec3'),
+  tafel('TUER_A', (s) => rgb(s.tuer[0]), 'vec3'), tafel('TUER_B', (s) => rgb(s.tuer[1]), 'vec3'),
+  `const int HR = ${NAMEN.indexOf('hr')}; const int NL_MITTE = ${NAMEN.indexOf('nlMitte')};`,
+].join('\n');
+
+function material(art: 'wand' | 'dach'): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), wand = art === 'wand';
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uNacht = FENSTERLICHT;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vOrt; varying vec3 vNorm; ${wand ? 'attribute vec4 aWand; attribute vec2 aStil; varying vec4 vWand; varying vec2 vStil;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvOrt = position; vNorm = normal; ${wand ? 'vWand = aWand; vStil = aStil;' : ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOrt; varying vec3 vNorm; uniform float uNacht; vec3 schein = vec3(0.0); ${wand ? `varying vec4 vWand; varying vec2 vStil;\n${TAFELN}` : ''}\n${RAUSCHEN}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${wand ? WAND : DACH}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += schein * uNacht;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
+  };
+  m.customProgramCacheKey = () => `haeuser-${art}`;
+  return mitSichtkegel(m); // Häuser dürfen das eigene Boot nicht verdecken
+}
+
+/** Sammelt Wände und Dächer; Koordinaten der Simulation (x Ost, y Nord, Höhe) */
+class Netz {
+  private w = { p: [] as number[], n: [] as number[], c: [] as number[], wand: [] as number[], stil: [] as number[] };
+  private d = { p: [] as number[], n: [] as number[], c: [] as number[] };
+  private farbe = new THREE.Color();
+
+  /** senkrechtes Vieleck, von außen gegen den Uhrzeigersinn; k: Nummer des Hauses für den Zufall */
+  wand(poly: P3[], boden: number, traufe: number, stil: StilName, k: number) {
+    let nx = 0, ny = 0;
+    poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] + b[2]) * (b[0] - a[0]); });
+    const l = Math.hypot(nx, ny); if (l < 1e-3) return;
+    nx /= l; ny /= l;
+    const u = poly.map((v) => -v[0] * ny + v[1] * nx), u0 = Math.min(...u), lang = Math.max(...u) - u0, kontur = poly.map((v, i) => new THREE.Vector2(u[i] - u0, v[2]));
+    this.farbe.set(wahl(STILE[stil].wand, k));
+    const { r, g, b } = this.farbe, id = NAMEN.indexOf(stil), z = zufall(k + 7);
+    for (const [i0, i1, i2] of THREE.ShapeUtils.triangulateShape(kontur, [])) {
+      const [a, e, f] = [kontur[i0], kontur[i1], kontur[i2]], links = (e.x - a.x) * (f.y - a.y) - (e.y - a.y) * (f.x - a.x) > 0;
+      for (const i of links ? [i0, i1, i2] : [i0, i2, i1]) {
+        const v = poly[i];
+        this.w.p.push(v[0], v[2], -v[1]); this.w.n.push(nx, 0, -ny); this.w.c.push(r, g, b);
+        this.w.wand.push(u[i] - u0, lang, v[2] - boden, traufe - boden); this.w.stil.push(id, z);
+      }
+    }
+  }
+
+  /** Dachfläche: im Grundriss zerlegt, Dächer stehen nie ganz senkrecht. Eine Neigung für die ganze Fläche, sonst springen die Pfannen an den Dreiecken */
+  dach(poly: P3[], farbe: string) {
+    const { r, g, b } = this.farbe.set(farbe), n = new THREE.Vector3();
+    poly.forEach((a, i) => { const e = poly[(i + 1) % poly.length]; n.x += (a[1] - e[1]) * (a[2] + e[2]); n.z -= (a[2] - e[2]) * (a[0] + e[0]); n.y += (a[0] - e[0]) * (a[1] + e[1]); });
+    if (n.lengthSq() < 1e-6) return;
+    n.normalize(); if (n.y < 0) n.negate();
+    for (const t of poly.length === 3 ? [[0, 1, 2]] : THREE.ShapeUtils.triangulateShape(poly.map((v) => new THREE.Vector2(v[0], v[1])), [])) {
+      const [a, e, f] = t.map((i) => poly[i]), links = (e[0] - a[0]) * (f[1] - a[1]) - (e[1] - a[1]) * (f[0] - a[0]) > 0;
+      for (const v of links ? [a, e, f] : [a, f, e]) { this.d.p.push(v[0], v[2], -v[1]); this.d.n.push(n.x, n.y, n.z); this.d.c.push(r, g, b); }
+    }
+  }
+
+  bauen(gruppe: THREE.Group) {
+    const netz = (o: { p: number[]; n: number[]; c: number[] }, art: 'wand' | 'dach') => {
+      if (!o.p.length) return;
+      const g = new THREE.BufferGeometry(), f = (name: string, werte: number[], k: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(werte, k));
+      f('position', o.p, 3); f('normal', o.n, 3); f('color', o.c, 3);
+      if (art === 'wand') { f('aWand', this.w.wand, 4); f('aStil', this.w.stil, 2); }
+      const m = new THREE.Mesh(g, material(art));
+      m.castShadow = m.receiveShadow = true;
+      gruppe.add(m);
+    };
+    netz(this.w, 'wand'); netz(this.d, 'dach');
+  }
+}
+
+const flaeche = (p: P[]) => p.reduce((s, [ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; return s + ax * by - bx * ay; }, 0) / 2;
+function innen(p: P[], x: number, y: number) {
+  let r = false;
+  p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) r = !r; });
+  return r;
+}
+
+/** Bildhöhe eines Hauses über Boden: Angabe aus der Karte, sonst Geschosse nach Land und Grundfläche geschätzt */
+function bildhoehe(h: number, grund: number, land: Hausland, geschosse: [number, number], k: number): number {
+  if (Math.abs(h - OHNE_ANGABE) > 0.05 || grund > 600) return h;   // Hallen bleiben, wie sie sind
+  if (grund < 25) return 3;                                         // Schuppen, Garagen
+  const n = geschosse[0] + Math.floor(zufall(k + 50) * (geschosse[1] - geschosse[0] + 1)), stock = STILE[land === 'nl' ? 'nlMitte' : land].fenster[3];
+  return (grund < 50 ? Math.min(n, 2) : n) * stock + (land === 'hr' ? 1 : 2.4);
+}
+
+/** Häuser aus den Umrissen der Karte */
+export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, number]): THREE.Group {
+  const gruppe = new THREE.Group(), netz = new Netz();
+  gruppe.name = 'haeuser';
+  [...h.buildings, ...(h.stadt ?? [])].forEach((b, k) => {
+    if (!b.pts || b.pts.length < 3) return;
+    const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
+    const top = boden + bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
+    const s = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)) ? null : satteldach(p, top), traufe = s ? s.traufe : top - 0.25, dach = wahl(STILE[stil].dach, k + 500), fuss = boden - 0.05;
+    p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k); });
+    if (!s) { netz.dach(p.map(([x, y]) => [x, y, traufe]), dach); return; }
+    const g = s.g.getAttribute('position'), ecke = (i: number): P3 => [g.getX(i), -g.getZ(i), traufe + (g.getY(i) - traufe) * NEIGUNG[land]];
+    // satteldach: erst vier Dreiecke Dach, dann die beiden Giebel
+    for (let i = 0; i < g.count; i += 3) { const t = [ecke(i), ecke(i + 1), ecke(i + 2)]; if (i < 12) netz.dach(t, dach); else netz.wand(t, boden, traufe, stil, k); }
+    s.g.dispose();
+  });
+  netz.bauen(gruppe);
+  return gruppe;
+}
+
+/** Gemessene Häuser (Niederlande); Wahrzeichen, die eigens gebaut sind, werden ausgespart */
+export function haeuserGemessen(h: Harbor, daten: Haeuser3d): THREE.Group {
+  const gruppe = new THREE.Group(), netz = new Netz();
+  gruppe.name = 'haeuser';
+  const eigene = (h.wahrzeichen ?? []).filter((w) => w.art === 'leuchtturm' || w.art === 'stadttor');
+  daten.haeuser.forEach(([jahr, x, y, e, waende, daecher], k) => {
+    const lese = (a: number[]) => a.map((i): P3 => [(x + e[3 * i]) / 10, (y + e[3 * i + 1]) / 10, e[3 * i + 2] / 10]);
+    const dach = daecher.map(lese), alle = dach.flat(), mx = alle.reduce((s, v) => s + v[0], 0) / alle.length, my = alle.reduce((s, v) => s + v[1], 0) / alle.length;
+    if (!alle.length || eigene.some((w) => Math.hypot(w.x - mx, w.y - my) < w.b * 0.7)) return;
+    const boden = 1.3 + Math.min(...alle.map((v) => hoeheAt(h.hoehen, v[0], v[1]))), hebe = (v: P3): P3 => [v[0], v[1], v[2] + boden], tief = Math.min(...alle.map((v) => v[2])), stil = nachJahr(jahr);
+    for (const a of waende) {
+      const w = lese(a), z = w.map((v) => v[2]).sort((p, q) => q - p);
+      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand
+      netz.wand(w.map(hebe), boden, boden + Math.max(2.4, Math.min(z[1], tief + 3)), stil, k);
+    }
+    for (const d of dach) netz.dach(d.map(hebe), wahl(STILE[stil].dach, k + 500));
+  });
+  netz.bauen(gruppe);
+  return gruppe;
+}

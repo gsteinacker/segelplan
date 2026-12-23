@@ -16,6 +16,7 @@ import { Bootsfeld, FELD_AB, flaggenOrt } from './bootsfeld';
 import { buildFlagge } from './flagge';
 import { buildFeuertraeger, buildSeezeichen } from './seezeichen';
 import { buildWahrzeichen } from './wahrzeichen';
+import { haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
 import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
@@ -100,6 +101,7 @@ export class HarborView {
   get nachbarNeigung() { return Math.max(0, ...this.schwimmt.filter((s) => s.periode > 2.5).map((s) => Math.abs(s.g.rotation.x) * 57.3)); }
 
   build(h: Harbor) {
+    this.hafen = h;
     this.feld?.leeren(disposeGroup); this.feld = null;
     disposeGroup(this.group);
     this.group.clear();
@@ -294,11 +296,12 @@ export class HarborView {
       gs.forEach((g) => g.dispose());
     }
     if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
+    if (h.haeuser) this.buildHaeuser(h, h.haeuser);
     // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)
-    const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; sattel: THREE.BufferGeometry[]; roof: string; putz?: boolean }>();
-    for (const b of [...h.buildings, ...(h.stadt ?? [])]) {
+    const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; sattel: THREE.BufferGeometry[]; roof: string }>();
+    for (const b of h.haeuser ? [] : [...h.buildings, ...(h.stadt ?? [])]) {
       if (!b.pts) continue;
-      const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof, putz: b.putz };
+      const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof };
       const flach = h.umgebung?.flach.some(([x, y]) => imUmriss(b.pts!, x, y));
       const sattel = flach ? null : satteldach(b.pts, b.h);
       e.walls.push(wandGeometrie(b.pts, b.boden === undefined ? 1.3 : b.boden - 0.05, sattel ? sattel.traufe : b.h - 0.25));
@@ -306,7 +309,7 @@ export class HarborView {
       byColor.set(b.color, e);
     }
     for (const [color, e] of byColor) {
-      const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color, e.putz));
+      const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color));
       w.castShadow = w.receiveShadow = true;
       this.group.add(w);
       for (const gs of [e.roofs, e.sattel]) if (gs.length) {
@@ -323,6 +326,14 @@ export class HarborView {
       if (!m.kind.startsWith('bake')) this.schwimmer(g, 0, 0.12, 2.4, 0.06);
       this.group.add(g);
     }
+  }
+
+  private hafen: Harbor | null = null;
+  /** Landestypische Häuser. Gemessene Formen kommen nach; lassen sie sich nicht laden, stehen dort Häuser aus den Umrissen der Karte */
+  private buildHaeuser(h: Harbor, stil: NonNullable<Harbor['haeuser']>) {
+    const umrisse = () => haeuserAusUmriss(h, stil.land, stil.geschosse);
+    if (!stil.gemessen) { this.group.add(umrisse()); return; }
+    stil.gemessen().then((d) => haeuserGemessen(h, d), umrisse).then((g) => { if (this.hafen === h) this.group.add(g); else disposeGroup(g); });
   }
 
   /** Zielbereich als leuchtender Rahmen auf dem Wasser */

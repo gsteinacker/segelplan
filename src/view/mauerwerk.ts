@@ -63,9 +63,6 @@ const WAND = /* glsl */ `
     float f = fuge(q, vec2(0.25, 0.077), 0.012, id);
     float ton = mix(h2(id), 0.5, smoothstep(0.04, 0.12, fwidth(q.y)));
     farbe = mix(farbe * (0.72 + 0.5 * ton), vec3(0.55, 0.52, 0.47), f * 0.75);
-  } else if (uZiegel < -0.5) {
-    // Putz: fleckig verwittert
-    farbe *= 0.9 + 0.16 * r2(q * 1.3) - 0.06 * r2(q * 7.0);
   } else {
     // senkrechte Holzschalung mit Deckleisten, Farbe leicht verwittert
     vec2 b = vec2(q.x, 0.0); float f = fuge(vec2(q.x, 0.5), vec2(0.2, 1e3), 0.03, id);
@@ -203,7 +200,7 @@ const LAND = /* glsl */ `
 /** Licht in den Fenstern: 0 am Tag */
 export const FENSTERLICHT = { value: 0 };
 
-function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farbe: string, ziegel: boolean | -1 = false,
+function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farbe: string, ziegel = false,
   extra: Record<string, THREE.IUniform> = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.9 });
   m.onBeforeCompile = (s) => {
@@ -232,10 +229,8 @@ export const dachMaterial = (farbe: string) => material('dach', farbe);
 export const stegMaterial = (farbe: string) => material('steg', farbe);
 export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);
 /** Rote und braune Häuser aus Ziegeln, helle und blaue mit Holzschalung */
-/** putz: verputzte Wand wie am Mittelmeer */
-export function wandMaterial(farbe: string, putz = false): THREE.MeshStandardMaterial {
+export function wandMaterial(farbe: string): THREE.MeshStandardMaterial {
   const c = new THREE.Color(farbe);
-  if (putz) return material('wand', farbe, -1);
   return material('wand', farbe, c.r > 2.2 * c.b && c.r > 1.6 * c.g);
 }
 

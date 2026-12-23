@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -76,6 +76,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenLeinen` | Hafenkino auf Desktop und Smartphone, im 3D-Bild: Klampe antippen wählt die Leine daran, Poller antippen lässt die Crew die Vorleine dorthin umlegen; eine Frage in einer Lektion: falsche Antwort mit Begründung, richtige schaltet weiter |
 | `hafenBoote` | Hafenkino: jedes Boot wird ohne Shader- und Skriptfehler gezeichnet, Fender nur ohne Segel, Wiegen unter 1° (auch Nachbarboote), Marstal mit Steinmolen |
 | `hafenStufen` | Hafenkino in jeder Darstellungsstufe (ADR 0025), Marstal und Birkholm auf dem Desktop, Marstal auf dem Smartphone: keine Shader- und GL-Fehler, Bild weder schwarz noch überstrahlt noch leer, Spiegelbild nur in „hoch“; Knopf ✨ schaltet reihum und merkt sich die Wahl; bei vorgespielten 10 Bildern/s sinkt erst die Auflösung, dann die Stufe, ohne das zu speichern. Misst nicht, wie flüssig das Bild wirklich ist (`E2E_LOG=1` zeigt die Bildwerte) |
+| `hafenHaeuser` | Hafenkino: landestypische Häuser in Dänemark, Kroatien und den Niederlanden (ADR 0029) ohne Shaderfehler, Quelle 3DBAG sichtbar, Ersatz aus den Umrissen, wenn die gemessenen Formen nicht laden |
 | `hafenDecksplan` | Hafenkino auf Desktop, flachem Fenster, Smartphone hoch und quer: Leine im Decksplan wählen, dicht/fieren (gedrückt halten), Person bestimmen, fest/stopp, an Land, Bucht, „Alle los“, Info-Kasten, Umschalter Segel/Leinen; Kai an Bb und Stb, Pinne, Motorboot, nichts ragt aus den Rahmen |
 | `hafenSteuerstand` | Hafenkino auf Desktop, Smartphone hoch und quer: Gashebel (oben voraus), Rad und Pinne mit richtigem Drehsinn, Segel wählen, fieren/auto/bergen, Schot im Bild ziehen (nur Maus), Motorboot ohne Segelrahmen, nichts ragt aus den Rahmen; „Fock back“ / „Fock über“ je ein Tipp, auch bei gewähltem Groß |
 | `hafenSchwell` | Hafenkino: Wellen eines vorbeifahrenden Boots bewegen Boot, Nachbarn und Leinen, je Darstellungsstufe; „Bewegung reduzieren“ hält nur das Bild ruhig |

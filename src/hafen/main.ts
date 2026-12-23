@@ -375,6 +375,7 @@ function rebuildHarbor() {
   harbor = makeHarbor();
   if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
   quelleBild.hidden = !harbor.attribution;
+  quelleHaeuser.hidden = !harbor.haeuser?.gemessen;
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
   plan.setHafen(harbor, st.boat.hull.draft);
@@ -999,11 +1000,12 @@ function setHarbor(id: string) {
   depthHint();
   schreibeAdresse();
 }
-const attribution = el('p', { class: 'attribution' }, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Liegeplätze, Nachbarboote, Flaggen und Stadtlichter erfunden, Werftkräne und Ausdehnung einzelner Untiefen geschätzt. Tiefen: ',
-  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte (Pula, Mali Lošinj: Echolot-Spuren aus ', el('a', { href: 'https://www.openseamap.org/', target: '_blank', rel: 'noopener' }, 'OpenSeaMap'), ') – nicht zur Navigation.');
+const attribution = el('p', { class: 'attribution' }, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Liegeplätze, Nachbarboote, Flaggen, Stadtlichter sowie Farben und Fenster der Häuser erfunden, Werftkräne und Ausdehnung einzelner Untiefen geschätzt. Tiefen: ',
+  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte (Pula, Mali Lošinj: Echolot-Spuren aus ', el('a', { href: 'https://www.openseamap.org/', target: '_blank', rel: 'noopener' }, 'OpenSeaMap'), '). Häuser in den Niederlanden: © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (CC BY 4.0, vereinfacht) – nicht zur Navigation.');
 const quelleFeuer = el('span', {});
 /** kurze Quellenangabe im Bild, solange ein echter Hafen zu sehen ist */
-const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen EMODnet – nicht zur Navigation', quelleFeuer);
+const quelleHaeuser = el('span', {}, ', Häuser © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ', vereinfacht)');
+const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen EMODnet', quelleHaeuser, ' – nicht zur Navigation', quelleFeuer);
 document.getElementById('app')!.append(quelleBild);
 /** Hinweis, wenn der Hafen für den Tiefgang knapp ist */
 function depthHint() {

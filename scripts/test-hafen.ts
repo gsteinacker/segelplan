@@ -377,6 +377,21 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const ou = PLANS.find((p) => p.id === 'oudeschild')!, st = ou.data.feuer.find((f) => f.name === 'STUURLICHT')!;
   const ab = (peil: number) => feuerFarbe(st, st.x - 500 * Math.sin((peil * Math.PI) / 180), st.y - 500 * Math.cos((peil * Math.PI) / 180));
   report('Richtfeuer Oudeschild', ab(291) === 'W' && ab(280) === null && ab(302) === null && feuerFarbe(st, ou.start.x, ou.start.y) === 'W' && ou.data.feuer.length === 4, `291° ${ab(291)}, 280° ${ab(280) ?? 'dunkel'}, 302° ${ab(302) ?? 'dunkel'}, ${ou.data.feuer.length} Feuer`);
+  // Gemessene Häuser (3DBAG) stehen auf den Umrissen aus OpenStreetMap: prüft die Umrechnung aus dem niederländischen Gitter
+  const lage: string[] = []; let daneben = false;
+  for (const p of PLANS.filter((q) => q.gemessen)) {
+    const d = await p.gemessen!(), kasten = (u: number[], v: number[]) => ({ x0: Math.min(...u), x1: Math.max(...u), y0: Math.min(...v), y1: Math.max(...v) });
+    const mitte = (b: ReturnType<typeof kasten>) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], median = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
+    const mitten = d.haeuser.map(([, x, y, e]) => mitte(kasten(e.filter((_, i) => i % 3 === 0).map((v) => (x + v) / 10), e.filter((_, i) => i % 3 === 1).map((v) => (y + v) / 10))));
+    // größere Häuser der Karte (kleine Schuppen kennt 3DBAG oft nicht): am selben Ort steht ein gemessenes, und im Mittel ist nichts verschoben
+    const karte = p.data.buildings.map((b) => kasten(b.pts.map((q) => q[0]), b.pts.map((q) => q[1]))).filter((b) => (b.x1 - b.x0) * (b.y1 - b.y0) > 80);
+    const paare = karte.flatMap((b) => { const m = mitte(b), n = mitten.filter(([x, y]) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1).map(([x, y]) => [x - m[0], y - m[1]]).sort((q, r) => Math.hypot(q[0], q[1]) - Math.hypot(r[0], r[1])); return n.length ? [n[0]] : []; });
+    const auf = paare.length / karte.length, versatz = Math.hypot(median(paare.map((q) => q[0])), median(paare.map((q) => q[1])));
+    const jahr = d.haeuser.filter(([j]) => j > 1300 && j < 2030).length / d.haeuser.length;
+    lage.push(`${p.name} ${mitten.length}, ${(auf * 100).toFixed(0)} % der ${karte.length} Häuser aus der Karte getroffen, im Mittel ${versatz.toFixed(1)} m verschoben, ${(jahr * 100).toFixed(0)} % mit Baujahr`);
+    if (auf < 0.8 || versatz > 0.6 || jahr < 0.9 || !/3DBAG.*CC BY 4\.0/.test(d.quelle)) daneben = true;
+  }
+  report('Gemessene Häuser', !daneben, lage.join('; '));
   const ohne = PLANS.filter((p) => { const h = buildPlanHarbor(findBoat('hr352')!, p); return (h.laternen?.length ?? 0) < 2; });
   report('Laternen echter Häfen', !ohne.length, ohne.length ? `zu wenige: ${ohne.map((p) => p.id).join(', ')}` : PLANS.map((p) => buildPlanHarbor(findBoat('hr352')!, p).laternen!.length).join(', '));
 }

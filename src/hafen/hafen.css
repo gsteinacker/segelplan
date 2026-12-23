@@ -493,7 +493,7 @@ body.compact.side-sheet .sl-mehr .slider { margin: 4px 0; }
 /* Quelle der Hafenpläne im Bild */
 #quelle { position: absolute; z-index: 1; left: 14px; bottom: calc(var(--stand) + 18px); margin: 0; font-size: 11px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
 #quelle a { color: inherit; }
-body.compact #quelle { left: 8px; right: 130px; font-size: 10px; bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
+body.compact #quelle { left: 8px; right: 8px; font-size: 10px; bottom: calc(var(--tab-h) + var(--helm-h) + 64px); }
 body.compact.side-sheet #quelle { bottom: calc(var(--tab-h) + var(--helm-h) + 8px); }
 body.compact #app:has(.sheet-open) #quelle { visibility: hidden; }
 #aufgabe .result { margin-top: 4px; }

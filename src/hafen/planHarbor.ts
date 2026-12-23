@@ -2,7 +2,7 @@ import type { BoatPreset } from '../model/types';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
-import { hoeheAt, type Haus, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
+import { hoeheAt, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
 import type { PlanConfig } from './plans';
 import type { Land } from '../view/flagge';
 
@@ -68,10 +68,10 @@ const BUILDING_COLORS: [string, string][] = [
   ['#d97f3b', '#4a3b30'], ['#f2f0ea', '#a33a2c'], ['#8fa7b8', '#3b4650'],
 ];
 
-/** Adria: heller Putz und Ziegeldächer (Farben erfunden) */
-const FARBEN_ADRIA: [string, string][] = [
-  ['#f0dcae', '#c0623a'], ['#ecc88a', '#b05430'], ['#f6ead2', '#c46a40'], ['#e8ae86', '#a94f30'], ['#eadfc6', '#b85c38'], ['#f0cf98', '#a54c2c'],
-];
+/** Bauweise und übliche Geschosse je Land (Faustregel) */
+const BAUWEISE: Record<string, { land: Hausland; geschosse: [number, number] } | undefined> = {
+  DK: { land: 'dk', geschosse: [1, 2] }, NL: { land: 'nl', geschosse: [1, 2] }, HR: { land: 'hr', geschosse: [2, 3] },
+};
 /** erfundene Bootsnamen und Heimathäfen je Flagge */
 const TAUFE: Record<Land, [string[], string[]]> = {
   AT: [['Sisi', 'Donauwelle', 'Edelweiss', 'Gspusi', 'Servus', 'Walzer', 'Jause'], ['Wien', 'Linz', 'Graz', 'Klagenfurt', 'Bregenz']],
@@ -140,10 +140,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     for (let i = 0; i < bin.length; i++) m[i] = bin.charCodeAt(i) / 4;
     hoehen = { ...D.hoehen, m };
   }
-  const farben = cfg.bauart === 'adria' ? FARBEN_ADRIA : BUILDING_COLORS;
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
-    const [color, roof] = farben[b.c % farben.length], boden = 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: b.h + boden, color, roof, ...(hoehen ? { boden } : {}), ...(cfg.bauart ? { putz: true } : {}) };
+    const [color, roof] = BUILDING_COLORS[b.c % BUILDING_COLORS.length], boden = 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
+    return { ...bboxOf(b.pts), pts: b.pts, h: b.h + boden, color, roof, ...(hoehen ? { boden } : {}) };
   };
   const buildings = D.buildings.map(haus), stadt = D.stadt?.map(haus);
   shelters.push(...buildings);
@@ -483,7 +482,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   }
 
   return {
-    id: cfg.id, name: cfg.name, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth, feuer: D.feuer, laternen,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, blocks: [], tasks,
   };

@@ -15,6 +15,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Tiefen Hafenkino, Landhöhen, Lücken | EMODnet Bathymetry (WCS) | frei mit Quellenangabe | Hafenkino, Kartentisch |
 | Hafentiefen | Richtwerte nach Hafenhandbüchern (`HARBORS` in `import-harbors.ts`) | – | Hafenkino |
 | Leuchtfeuer Hafenkino | OpenStreetMap / OpenSeaMap (`seamark:light:*`), verglichen mit Dansk Fyrliste 2022 (Søfartsstyrelsen) | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino bei Nacht |
+| Häuser der niederländischen Häfen (Form, Höhe, Baujahr) | 3DBAG, LoD 2.2 | © 3DBAG by tudelft3d and 3DGI, CC BY 4.0 (vereinfacht) | Hafenkino |
 | Bootsdaten | auguste-von-orust.de, Keel Index, sonst Richtwerte | – | alle |
 
 Die Quellenangaben stehen sichtbar im Kartenrand, in den Hafenplänen (`attribution`) und auf der Hilfeseite.
@@ -69,6 +70,19 @@ npx tsx scripts/import-harbors.ts [id …]
   Import als Küste (`see` in `scripts/import-harbors.ts`). Tiefen draußen aus EMODnet, im Hafen Richtwerte. Drommedaris: Lage, Grundriss und Höhe aus
   OpenStreetMap, Bauform vereinfacht. Windstau ist nicht nachgebildet.
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
+
+## Häuser der niederländischen Häfen (`scripts/import-haeuser.ts`)
+
+```sh
+npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in .cache/3dbag
+```
+
+- Quelle ist die Schnittstelle von [3DBAG](https://docs.3dbag.nl/en/) (TU Delft, 3DGI): gemessene Wände und Dachflächen, Baujahr. Ergebnis:
+  `src/hafen/haeuser/<id>.json`, je Hafen 9 bis 256 KB gepackt, geladen erst beim Öffnen des Hafens ([ADR 0029](adr/0029-landestypische-haeuser.md)).
+- Vereinfacht: ganze Dezimeter, Zwischenpunkte und Wandstücke unter 0,5 m weggelassen, weiter als 150 m vom Ufer nur Häuser ab 80 m².
+- Umrechnung aus dem niederländischen Gitter (EPSG:28992) mit Näherungspolynomen; `npm run test:hafen` prüft, dass die Häuser auf den Umrissen
+  aus OpenStreetMap stehen.
+- Farben, Fenster, Türen und Läden sind erfunden (`STILE` in `src/view/haeuser.ts`), ebenso die Geschosszahl in Dänemark und Kroatien.
 
 ## Seekarte (`scripts/import-chart.ts`)
 

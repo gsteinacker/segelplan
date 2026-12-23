@@ -19,7 +19,7 @@ import enkhuizen from './enkhuizen.json';
 // Koordinaten in m, x Osten, y Norden, Ursprung in der Mitte des Ausschnitts.
 
 import type { Land } from '../../view/flagge';
-import type { Feuer, Umgebung, Wahrzeichen } from '../harbor';
+import type { Feuer, Haeuser3d, Umgebung, Wahrzeichen } from '../harbor';
 
 type P = [number, number];
 export interface PlanData {
@@ -73,8 +73,10 @@ export interface PlanConfig {
   untiefen?: { x: number; y: number; r: number; depth: number }[];
   /** Hinweis im Text zum freien Fahren */
   hinweis?: string;
-  /** Farben und Putz der Häuser */
-  bauart?: 'adria';
+  /** Geschosse der Häuser ohne Angabe in der Karte, von … bis (geschätzt, nur Bild); sonst nach Land */
+  geschosse?: [number, number];
+  /** gemessene Häuser aus 3DBAG, werden erst beim Öffnen des Hafens geladen (ADR 0029) */
+  gemessen?: () => Promise<Haeuser3d>;
   /** Flaggen der Nachbarboote; mehrfach genannte kommen öfter vor */
   flaggen?: Land[];
   wahrzeichen?: Wahrzeichen[];
@@ -83,6 +85,8 @@ export interface PlanConfig {
 
 const KRANE_PULA: Wahrzeichen[] = ([[-60, -60, 100, 42], [150, -40, 80, 45], [160, -170, 60, 42], [-150, -230, 120, 38], [420, -720, 160, 45], [380, -830, 140, 48], [300, -890, 150, 45], [240, -900, 120, 42]] as const)
   .map(([x, y, psiDeg, h]) => ({ art: 'kran', x, y, psiDeg, h }));
+
+const haeuser = (m: { default: unknown }) => m.default as Haeuser3d;
 
 export const PLANS: PlanConfig[] = [
   {
@@ -155,7 +159,7 @@ export const PLANS: PlanConfig[] = [
     quay: [10, -40], quayText: 'am Steg an der Ostmole',
   },
   {
-    id: 'pula', name: 'Pula', land: 'HR', data: pula as unknown as PlanData, bauart: 'adria', liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'pula', name: 'Pula', land: 'HR', data: pula as unknown as PlanData, geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
     start: { x: -1046, y: -183, psiDeg: 28 },
     // Weg durch das Tor, nördlich um die Werftinsel und an der Nordbake vorbei zur Marina. EMODnet löst das Tor (rund 60 m zwischen
@@ -187,7 +191,7 @@ export const PLANS: PlanConfig[] = [
     ],
   },
   {
-    id: 'rovinj', name: 'Rovinj', land: 'HR', data: rovinj as unknown as PlanData, bauart: 'adria', liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'rovinj', name: 'Rovinj', land: 'HR', data: rovinj as unknown as PlanData, geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -207,7 +211,7 @@ export const PLANS: PlanConfig[] = [
     wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }],
   },
   {
-    id: 'losinj', name: 'Mali Lošinj', land: 'HR', data: losinj as unknown as PlanData, bauart: 'adria', liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'losinj', name: 'Mali Lošinj', land: 'HR', data: losinj as unknown as PlanData, geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },
     // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
@@ -229,7 +233,7 @@ export const PLANS: PlanConfig[] = [
     wahrzeichen: [{ art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
   },
   {
-    id: 'oudeschild', name: 'Oudeschild (Texel)', land: 'NL', data: oudeschild as unknown as PlanData, schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'oudeschild', name: 'Oudeschild (Texel)', land: 'NL', data: oudeschild as unknown as PlanData, gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Werk- und Fischereihafen im Westen, Leitwand an der Einfahrt
     ohnePlaetze: [{ x0: -520, y0: -640, x1: -60, y1: 170 }],
     // im Fahrwasser vor der Einfahrt, zwischen den Tonnen OS 2 und OS 3, Kurs auf die Lücke zwischen rotem und grünem Molenfeuer
@@ -246,7 +250,7 @@ export const PLANS: PlanConfig[] = [
     hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der Einfahrt setzt der Strom quer.',
   },
   {
-    id: 'vlieland', name: 'Vlieland', land: 'NL', data: vlieland as unknown as PlanData, schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'vlieland', name: 'Vlieland', land: 'NL', data: vlieland as unknown as PlanData, gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Leitwand an der Einfahrt und Laufsteg am Damm: Dort bleibt die Fahrgasse vor den Stegköpfen frei
     ohnePlaetze: [{ x0: 60, y0: -120, x1: 200, y1: 25 }, { x0: 0, y0: 0, x1: 76, y1: 85 }, { x0: -60, y0: 85, x1: 8, y1: 132 }, { x0: 8, y0: 85, x1: 31, y1: 106 }],
     // vor den Molenköpfen, Kurs auf die Lücke zwischen rotem und grünem Feuer
@@ -262,7 +266,7 @@ export const PLANS: PlanConfig[] = [
     hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der schmalen Einfahrt setzt der Strom quer.',
   },
   {
-    id: 'terschelling', name: 'Terschelling', land: 'NL', data: terschelling as unknown as PlanData, schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'terschelling', name: 'Terschelling', land: 'NL', data: terschelling as unknown as PlanData, gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur in der Marina im Norden, nicht an Fähranleger, Fischerei und Leitdamm
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: 690 }],
     // vor der Einfahrt zwischen Hafendamm (rotes Feuer) und Leitdamm (grünes)
@@ -280,7 +284,7 @@ export const PLANS: PlanConfig[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }],
   },
   {
-    id: 'enkhuizen', name: 'Enkhuizen', land: 'NL', data: enkhuizen as unknown as PlanData, schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'enkhuizen', name: 'Enkhuizen', land: 'NL', data: enkhuizen as unknown as PlanData, gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur im Compagnieshaven
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: -30 }, { x0: -900, y0: -30, x1: -100, y1: 900 }],
     // im betonnten Fahrwasser zwischen KG 11 und KG 13, frei nach allen Seiten; die Einfahrt liegt hinter KG 13 an Steuerbord

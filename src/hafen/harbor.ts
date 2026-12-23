@@ -110,8 +110,13 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   const peil = (Math.atan2(f.x - x, f.y - y) * 180) / Math.PI, um = (w: number) => ((w % 360) + 360) % 360;
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
-/** Haus: h Oberkante, boden Gelände (beide über Wasser); putz: verputzt statt Holz oder Ziegel */
-export type Haus = Shelter & { color: string; roof: string; boden?: number; putz?: boolean };
+/** Haus: h Oberkante, boden Gelände (beide über Wasser) */
+export type Haus = Shelter & { color: string; roof: string; boden?: number };
+
+/** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
+export type Hausland = 'dk' | 'nl' | 'hr';
+/** gemessene Häuser in dm: Baujahr, Lage, Ecken (relativ, Höhe über Gelände), Wände und Dachflächen als Nummern der Ecken */
+export interface Haeuser3d { quelle: string; haeuser: [jahr: number, x: number, y: number, ecken: number[], waende: number[][], daecher: number[][]][] }
 
 export interface Harbor {
   id: string;
@@ -148,6 +153,8 @@ export interface Harbor {
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach
   /** Häuser weiter weg vom Wasser: nur Bild, ohne Windschutz */
   stadt?: Haus[];
+  /** landestypische Häuser: Bauweise, geschätzte Geschosszahl (nur Bild), gemessene Formen zum Nachladen */
+  haeuser?: { land: Hausland; geschosse: [number, number]; gemessen?: () => Promise<Haeuser3d> };
   hoehen?: HoehenGrid;
   wahrzeichen?: Wahrzeichen[];
   /** Sicht in der Ferne: Dichte des Dunstes je m (nur Bild) */

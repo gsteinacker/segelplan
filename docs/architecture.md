@@ -37,11 +37,12 @@ src/
   view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen; nur Hafenkino: Boote mit Holz (schoenesBoot, holz), Steinmolen (steinmole, brandung), Kai und Häuser (mauerwerk)
   ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Aufgaben, Seitennavigation
   segelplan/ Seite Segelplan
-  hafen/     Seite Hafenkino: Hafenlogik, Steuerstand, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json)
+  hafen/     Seite Hafenkino: Hafenlogik, Steuerstand, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json), gemessene Häuser (haeuser/*.json)
   karte/     Seite Kartentisch: Reviere, SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Szenario, Rundumblick,
              Gezeitenbücher, Verkehrstrennungsgebiete, Karten (charts/*.json)
 scripts/
   import-harbors.ts   OSM + EMODnet → src/hafen/plans/<id>.json
+  import-haeuser.ts   3DBAG → src/hafen/haeuser/<id>.json (nur niederländische Häfen)
   import-chart.ts     OSM/OpenSeaMap + DDM50 bzw. EasyGSH-DB (+ EMODnet) → src/karte/charts/<id>.json
   test-physics.ts     Physik-Selbsttest (npm test)
   data/               eingecheckte Rohdaten-Ausschnitte (DDM50) mit Nutzungsbedingungen

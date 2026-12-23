@@ -1431,6 +1431,30 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }));
   },
+  async hafenHaeuser() {
+    // Landestypische Häuser (ADR 0029): je Land ein Hafen ohne Shaderfehler; 3DBAG mit Quellenangabe; lassen sich die gemessenen Formen nicht laden, stehen dort Umrisse
+    await Promise.all(([['aeroeskoebing', false, 'umriss'], ['losinj', false, 'umriss'], ['vlieland', true, 'gemessen'], ['vlieland', true, 'ersatz']] as const).map(async ([hafen, quelle, weg]) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 900, height: 600 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      if (weg === 'ersatz') { await page.setRequestInterception(true); page.on('request', (q) => { if (q.url().includes('/hafen/haeuser/')) void q.abort(); else void q.continue(); }); }
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'normal'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.stage.scene.getObjectByName('haeuser'), { timeout: 40000 }).catch(() => {});
+      const r = await page.evaluate(async () => {
+        (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
+        for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+        const g = (window as any).__hafen.stage.scene.getObjectByName('haeuser'), q = document.querySelector('#quelle') as HTMLElement;
+        return { netze: g?.children.length ?? 0, ecken: (g?.children ?? []).map((m: any) => m.geometry.getAttribute('position').count), quelle: q.innerText };
+      });
+      ok(r.netze === 2 && r.ecken.every((n: number) => n > 500), `${hafen} (${weg}): Wände und Dächer in zwei Netzen (${JSON.stringify(r.ecken)})`);
+      ok(/3DBAG.*CC BY 4\.0/.test(r.quelle) === quelle && /nicht zur Navigation/.test(r.quelle), `${hafen} (${weg}): Quellen (${r.quelle})`);
+      ok(!errors.length, `${hafen} (${weg}): keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }));
+  },
   async hafenNachtLektion() {
     // Vorführung „Einlaufen bei Nacht“ im Zeitraffer bis zum Ende: dunkel, Lampe findet den Dalben, danach wieder Tag
     const page = await browser.newPage();

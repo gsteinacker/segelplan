@@ -17,7 +17,7 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Kartentisch `kartentisch/`, Hilf
 - `src/model` und `src/physics` ohne DOM und ohne three.js (laufen im Web Worker und in Node).
 - Seiten (`src/segelplan`, `src/hafen`, `src/karte`, `src/segelschule`) importieren sich nicht gegenseitig.
 - Geodaten nie zur Laufzeit laden; nur über `scripts/import-*.ts` erzeugen und die JSON einchecken.
-  `src/**/plans/*.json` und `src/karte/charts/*.json` sind generiert und sehr groß – nicht lesen, nicht von Hand ändern.
+  `src/**/plans/*.json`, `src/hafen/haeuser/*.json` und `src/karte/charts/*.json` sind generiert und sehr groß – nicht lesen, nicht von Hand ändern.
 - Faustregeln im Code mit Herkunft kommentieren und in der App als „Modell“ kennzeichnen.
 - Quellenangaben (OSM/ODbL, DDM50 und EasyGSH-DB/BAW mit „nicht zur Navigation“) müssen sichtbar bleiben.
 - Deutsch in Oberfläche, Kommentaren, Commits und Doku.
