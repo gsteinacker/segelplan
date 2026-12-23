@@ -108,6 +108,11 @@ export class HarborView {
       s.g.rotation.order = 'YXZ';
       s.g.rotation.set(s.neigung * k * (0.7 * Math.sin(p) + 0.3 * Math.sin(p * 1.63 + 1)), s.psi, s.neigung * k * 0.35 * Math.sin(p * 0.81 + 2));
       s.g.position.y = s.hub * k * Math.sin(p * 0.9 + 1);
+      if (this.strom && s.g.name === 'seezeichen') {
+        // Tonne legt sich in den Strom, rund 7° bei 1 kn (geschätzt), und zittert
+        const [cx, cy] = this.strom(s.g.position.x, -s.g.position.z), f = 0.24 * (1 + 0.12 * Math.sin(t * 2.3 + s.phase));
+        s.g.rotation.z -= f * cx; s.g.rotation.x -= f * cy;
+      }
       if (!wellen) continue;
       const w = rumpfWelle(wellen, { x: s.g.position.x, y: -s.g.position.z, psi: s.psi }, s.mass[0], s.mass[1], 0);
       s.g.rotation.x += w.quer; s.g.rotation.z += w.laengs; s.g.position.y += w.h;
@@ -186,7 +191,7 @@ export class HarborView {
         m4.compose(new THREE.Vector3(pt.x, pt.z - 0.12, -pt.y), q, one);
         mesh.setMatrixAt(i, m4);
       });
-      mesh.castShadow = true;
+      mesh.castShadow = true; mesh.userData.schwimmt = true;
       this.group.add(mesh);
     }
     // Gebäude: Wände und flaches Satteldach
@@ -240,8 +245,21 @@ export class HarborView {
     const beweglich = new Set(this.schwimmt.map((s) => s.g));
     for (const c of this.group.children) { steh(c); if (!beweglich.has(c)) { c.updateMatrix(); c.matrixAutoUpdate = false; } }
     this.group.matrixAutoUpdate = false;
+    const steht = this.tiefer; this.tiefer = 0; this.setWasserstand(steht);
   }
   private feld: Bootsfeld | null = null;
+  /** um so viel (m) liegen Land, Kaimauern und Pfähle tiefer als bei mittlerem Wasserstand (Tide) */
+  private tiefer = 0;
+  /** Wasserstand im Bild: Boote, Tonnen und Schwimmstege bleiben auf dem Wasser, alles Feste rückt nach unten oder oben */
+  setWasserstand(ueber: number) { if (ueber === this.tiefer) return; const d = this.tiefer - ueber; this.tiefer = ueber; for (const c of this.group.children) this.hebe(c, d); }
+  private hebe(c: THREE.Object3D, d: number) {
+    if (c === this.zone || c === this.feld?.group || c.userData.schwimmt || this.schwimmt.some((s) => s.g === c)) return;
+    c.position.y += d; c.updateMatrix();
+    // Schaum an der Wasserlinie bleibt auf dem Wasser
+    c.traverse((o) => { if (o.name === 'brandung') { o.position.y -= d; o.updateMatrix(); } });
+  }
+  /** Strom an einem Ort (m/s, x Ost, y Nord): Tonnen legen sich davon schräg; null: keiner */
+  strom: ((x: number, y: number) => [number, number]) | null = null;
   private stufe: Qualitaet = 'einfach';
   setStufe(q: Qualitaet) { this.stufe = q; }
   /** Kamera hat sich bewegt: in großen Häfen nur die Boote in der Nähe ausarbeiten */
@@ -271,7 +289,7 @@ export class HarborView {
     plane.material.color = TIEFENFARBE;
     plane.rotation.x = -Math.PI / 2;
     plane.position.set(g.x0 + w / 2, 0.06, -(g.y0 + hgt / 2));
-    plane.renderOrder = 1;
+    plane.renderOrder = 1; plane.userData.schwimmt = true;
     this.group.add(plane);
   }
 
@@ -307,7 +325,7 @@ export class HarborView {
     for (const [k, gs] of Object.entries(groups)) {
       if (!gs.length) continue;
       const m = new THREE.Mesh(mergeGeometries(gs), mats[k as keyof typeof mats]);
-      m.receiveShadow = true; m.castShadow = k !== 'land';
+      m.receiveShadow = true; m.castShadow = k !== 'land'; m.userData.schwimmt = k === 'steg';
       this.group.add(m);
       gs.forEach((g) => g.dispose());
     }
@@ -349,7 +367,7 @@ export class HarborView {
   private buildHaeuser(h: Harbor, stil: NonNullable<Harbor['haeuser']>) {
     const umrisse = () => haeuserAusUmriss(h, stil.land, stil.geschosse);
     if (!stil.gemessen) { this.group.add(umrisse()); return; }
-    stil.gemessen().then((d) => haeuserGemessen(h, d), umrisse).then((g) => { if (this.hafen === h) this.group.add(g); else disposeGroup(g); });
+    stil.gemessen().then((d) => haeuserGemessen(h, d), umrisse).then((g) => { if (this.hafen === h) { this.group.add(g); this.hebe(g, -this.tiefer); } else disposeGroup(g); });
   }
 
   /** Zielbereich als leuchtender Rahmen auf dem Wasser */

@@ -52,6 +52,8 @@ export interface Environment {
   windFrom: number;
   /** Strom (m/s) in Weltkoordinaten, Richtung in die er setzt */
   current: [number, number];
+  /** Strom, der von Ort zu Ort verschieden ist (m/s); dann zählt er statt `current` an Bug, Mitte und Heck */
+  strom?: (x: number, y: number) => [number, number];
   /** Wassertiefe (m) an einem Weltpunkt – ohne Angabe ist es überall tief genug */
   depthAt?: (x: number, y: number) => number;
   /** Wellen im Augenblick – ohne Angabe ist das Wasser glatt und das Modell rechnet genau wie ohne Wellen */
@@ -316,14 +318,24 @@ export interface Forces {
 export interface Contact { speed: number; kind: Obstacle['kind'] | 'grund'; x: number; y: number }
 
 /** Kräfte (bootsfest) im Zustand s */
+/**
+ * Strom in Bootskoordinaten: Mittel über den Rumpf und Drehung (rad/s). Liegt der Bug schon im stillen Hafen und das Heck noch im Strom,
+ * dreht das Wasser das Boot – das ist der Querstrom in der Einfahrt. Bei gleichmäßigem Strom ist rw = 0.
+ */
+export function stromAmRumpf(p: { lwl: number }, s: { x: number; y: number; psi: number }, env: Pick<Environment, 'current' | 'strom'>): { cu: number; cv: number; rw: number } {
+  const c = Math.cos(s.psi), n = Math.sin(s.psi), quer = (q: readonly number[]) => -q[0] * n + q[1] * c, laengs = (q: readonly number[]) => q[0] * c + q[1] * n;
+  if (!env.strom) return { cu: laengs(env.current), cv: quer(env.current), rw: 0 };
+  const a = 0.35 * p.lwl, bug = env.strom(s.x + a * c, s.y + a * n), mitte = env.strom(s.x, s.y), heck = env.strom(s.x - a * c, s.y - a * n);
+  return { cu: (laengs(bug) + laengs(mitte) + laengs(heck)) / 3, cv: (quer(bug) + quer(mitte) + quer(heck)) / 3, rw: (quer(bug) - quer(heck)) / (2 * a) };
+}
+
 export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, obstacles: Obstacle[], contacts?: Contact[], lines?: LineAttach[]): Forces {
   const cp = Math.cos(s.psi), sp = Math.sin(s.psi);
   // Fahrt durchs Wasser = über Grund minus Strom
-  const cu = env.current[0] * cp + env.current[1] * sp;
-  const cv = -env.current[0] * sp + env.current[1] * cp;
+  const { cu, cv, rw } = stromAmRumpf(p, s, env);
   // Wellen: Das Wasser schiebt das Boot hin und her (Geschwindigkeit wie Strom) und beschleunigt es mit
   const we = env.wellen ? rumpfWelle(env.wellen, s, p.lwl, p.beam, 0.4 * p.boat.hull.draft, p.rudderX) : null;
-  const u = s.u - cu - (we?.u ?? 0), v = s.v - cv - (we?.v ?? 0), r = s.r;
+  const u = s.u - cu - (we?.u ?? 0), v = s.v - cv - (we?.v ?? 0), r = s.r - rw;
   let X = 0, Y = 0, N = 0;
   if (we) {
     // Druck der Welle auf den Rumpf (Froude-Krylow) und mitbewegtes Wasser: (Masse + hydrodynamische Masse) · Beschleunigung
@@ -477,7 +489,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         const hit = penetration(o, wxp, wyp);
         if (!hit) continue;
         // Geschwindigkeit des Umrisspunkts (Welt)
-        const pu = s.u - r * by, pv = s.v + r * bx;
+        const pu = s.u - s.r * by, pv = s.v + s.r * bx;
         const vwx = pu * cp - pv * sp, vwy = pu * sp + pv * cp;
         const vn = vwx * hit.nx + vwy * hit.ny; // < 0: auf das Hindernis zu
         const fn = Math.max(0, k * hit.depth - c * vn);
@@ -510,7 +522,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         }
         const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
         // Geschwindigkeit des Rumpfs an der Stelle (bootsfest), positiv = tiefer hinein
-        const pu = s.u - r * ly, pv = s.v + r * lx;
+        const pu = s.u - s.r * ly, pv = s.v + s.r * lx;
         const vin = pu * mx + pv * my;
         const fn = Math.max(0, k * best + c * vin);
         const vt = -pu * my + pv * mx;
@@ -536,7 +548,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
       if (pen <= 0) continue;
       // etwa die Hälfte geht in Krängung und Trimm, der Rest liegt auf dem Grund
       const nG = 0.5 * Math.min(pen, 0.6) * RHO_W * 9.81 * awp * k.frac;
-      const pu = s.u, pv = s.v + r * k.x;
+      const pu = s.u, pv = s.v + s.r * k.x;
       const vm = Math.hypot(pu, pv);
       const f = (0.3 * nG) / Math.max(vm, 0.04); // Coulomb-Reibung (Sand, Schlick), bei Stillstand weich
       const fx = -f * pu, fy = -f * pv;
@@ -691,8 +703,7 @@ export function step(p: ManeuverParams, s: ManeuverState, inp: ManeuverInput, en
   const myC = p.sails ? p.myHull + MUNK_KEEL * (p.my - p.myHull) : p.my;
   // Gerechnet wird mit der Fahrt durchs Wasser: Gleichmäßiger Strom trägt Boot und mitbewegtes Wasser gemeinsam, er darf
   // weder drehen noch bremsen. Über Grund kommt nur hinzu, dass der Strom in Bootskoordinaten mitdreht (± r · Strom).
-  const c0 = Math.cos(s.psi), s0 = Math.sin(s.psi);
-  const cu = env.current[0] * c0 + env.current[1] * s0, cv = -env.current[0] * s0 + env.current[1] * c0;
+  const { cu, cv } = stromAmRumpf(p, s, env);
   const uw = s.u - cu, vw = s.v - cv;
   const du = (f.X + (m + myC) * vw * s.r) / (m + p.mx) + s.r * cv;
   const dv = (f.Y - (m + p.mx) * uw * s.r) / (m + p.my) - s.r * cu;

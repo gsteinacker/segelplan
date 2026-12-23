@@ -2,6 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
+import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
@@ -91,6 +92,29 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   report('Bewertung beim Ablegen', ab.sterne === 3 && !ab.urteile.some((u) => /Platz/.test(u.name)), ab.urteile.map((u) => u.name).join(', '));
   const q = fahrt(1.2, 1).bei(10.25)!;
   report('Aufzeichnung zwischen zwei Proben', Math.abs(q.x - (-30 + 1.2 * KN * 10.25)) < 0.01, `x ${q.x.toFixed(2)} m nach 10,25 s`);
+}
+
+// Tide (ADR 0032): vor der Einfahrt setzt der Strom, im Hafen steht das Wasser; Querstrom versetzt und dreht
+{
+  const schlecht: string[] = [], mit = PLANS.filter((q) => q.tide), boot = findBoat('hr352')!, mp = buildManeuverParams(boot);
+  for (const q of mit) {
+    const t = q.tide!, h = buildPlanHarbor(boot, q), flut = tidenstrom(t, 'flut')!, ebbe = tidenstrom(t, 'ebbe')!, kn = (v: number[]) => Math.hypot(v[0], v[1]) / KN;
+    const start = flut(q.start.x, q.start.y), gegen = ebbe(q.start.x, q.start.y), platz = (['laengsseits', 'box'] as const).map((a) => h.tasks[a].zone!).map((z) => kn(flut(z.x, z.y)));
+    if (kn(start) < 0.9 * t.strom || Math.hypot(start[0] + gegen[0], start[1] + gegen[1]) > 1e-9) schlecht.push(`${q.id}: Strom am Start ${kn(start).toFixed(2)} kn`);
+    if (Math.max(...platz) > 0) schlecht.push(`${q.id}: Strom am Liegeplatz`);
+    if (h.neighbors.some((n) => kn(flut(n.x, n.y)) > 0)) schlecht.push(`${q.id}: Nachbarboot im Strom`);
+    if (wasserstand(t, 'hoch') !== t.hub || wasserstand(t, 'niedrig') !== 0 || ueberMittel(t, 'hoch') > 0.7 || tidenstrom(t, 'hoch')) schlecht.push(`${q.id}: Wasserstand`);
+  }
+  report('Tide', mit.length >= 3 && !schlecht.length, schlecht.join('; ') || mit.map((q) => `${q.id} ${q.tide!.hub} m`).join(', '));
+  // gleichmäßiger Strom über `strom` rechnet wie `current`
+  const lauf = (env: object) => { const s = { ...initialState(0, 0, 0.3), u: 1.5 }; for (let i = 0; i < 1200; i++) step(mp, s, { throttle: 0.3, rudder: 0.05, bow: 0 }, { windSpeed: 4, windFrom: 1, current: [0, 0], ...env }, [], 1 / 120); return s; };
+  const a = lauf({ current: [0.4, 0.5] }), g = lauf({ strom: () => [0.4, 0.5] });
+  report('Strom als Feld wie als Zahl', Math.hypot(a.x - g.x, a.y - g.y) < 1e-6 && Math.abs(a.psi - g.psi) < 1e-9, `Abstand ${Math.hypot(a.x - g.x, a.y - g.y).toExponential(1)} m`);
+  // Bug läuft aus dem Querstrom ins stille Wasser: Das Heck wird weitergeschoben, das Boot dreht gegen den Strom auf
+  const s = { ...initialState(0, 0, Math.PI / 2), u: 1.5 }, feld = (_x: number, y: number): [number, number] => [y < 6 ? 0.75 : 0, 0];
+  let dreh = 0;
+  for (let i = 0; i < 1200; i++) { step(mp, s, { throttle: 0.3, rudder: 0, bow: 0 }, { windSpeed: 0, windFrom: 0, current: [0, 0], strom: feld }, [], 1 / 120); dreh = Math.max(dreh, s.psi - Math.PI / 2); }
+  report('Querstrom in der Einfahrt', dreh > 0.05 && s.x > 0.3, `dreht ${(dreh * 57.3).toFixed(0)}° nach Backbord, versetzt ${s.x.toFixed(1)} m`);
 }
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung

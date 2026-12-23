@@ -38,6 +38,7 @@ import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { drehzahl } from '../model/drehzahl';
+import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { bankPlatz } from './zuschauer';
@@ -73,6 +74,8 @@ const st = {
   gust: 0.2,
   currentKn: 0,
   currentToDeg: 90,
+  /** Tide (Modell, ADR 0032), nur in Häfen mit Tide und nicht in Lektionen */
+  tide: 'keine' as TideLage,
   /** Seegang vor der Mole (Hs in m, 0 = keiner) und Motorboot mit Schwell; nur Übungshafen, nicht in Lektionen */
   see: 0,
   schwell: false,
@@ -230,7 +233,7 @@ function stelleNacht(an = lesson ? !!lesson.setup.nacht : st.nacht) {
   const neu = an !== stage.nacht;
   stage.setNacht(an);
   stage.setDunst(harbor.dunst);
-  nachtlichter.setNacht(an, harbor);
+  nachtlichter.setNacht(an, harbor, festTiefer);
   windStreaks.setNacht(an);
   (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
   document.body.classList.toggle('nacht', an);
@@ -286,7 +289,7 @@ function landZ(x: number, y: number) {
   if (harbor.areas.length) {
     // Stege zuerst (liegen über dem Wasser, oft neben dem Land)
     const a = harbor.areas.find((ar) => ar.kind === 'steg' && pointIn(ar.pts, x, y)) ?? harbor.areas.find((ar) => pointIn(ar.pts, x, y));
-    return (a?.top ?? 1.3) + 0.06;
+    return (a?.top ?? 1.3) + 0.06 - (a?.kind === 'steg' ? 0 : festTiefer);
   }
   const steg = harbor.blocks.find((b) => b.kind === 'steg' && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1);
   if (steg) return 0.51;
@@ -622,7 +625,7 @@ function sailStart(start: ManeuverState): { sim: ManeuverState; sailable: boolea
   const L = st.boat.hull.loa, need = st.boat.hull.draft + 0.6;
   const b = harbor.bounds;
   const free = (x: number, y: number) => x > b.x0 + L && x < b.x1 - L && y > b.y0 + L && y < b.y1 - L && isWater(x, y)
-    && (!harbor.depth || depthAt(harbor.depth, x, y) >= need);
+    && tiefeHier(x, y) >= need;
   // Rumpf breit genug frei: Mitte und beide Seiten
   const clear = (x: number, y: number, psi: number) => {
     const ox = -Math.sin(psi) * st.boat.hull.beam, oy = Math.cos(psi) * st.boat.hull.beam;
@@ -715,6 +718,7 @@ function restart() {
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
+  stelleTide();
   stelleNacht();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
@@ -763,6 +767,17 @@ function schreibeAdresse() {
 // ── Umwelt ────────────────────────────────────────────────────────────
 let gustPhase = Math.random() * 100;
 let shelter = 1;
+/** Wassertiefe (m): Karte und Tide */
+const tiefeHier = (x: number, y: number) => (harbor.depth ? depthAt(harbor.depth, x, y) + pegel : Infinity);
+/** Wasser über Kartentiefe (m) und Strom vor der Einfahrt, aus der gewählten Tide */
+let pegel = 0, tideStrom: ReturnType<typeof tidenstrom> = null;
+function stelleTide() {
+  const p = lesson ? undefined : harbor.tide, l = p ? st.tide : 'keine', ueber = p ? ueberMittel(p, l) : 0;
+  pegel = p ? wasserstand(p, l) : 0;
+  tideStrom = p ? tidenstrom(p, l) : null;
+  harborView.setWasserstand(ueber); harborView.strom = tideStrom; mooringView.tiefer = ueber; festTiefer = ueber;
+}
+let festTiefer = 0;
 function environment(t: number): Environment {
   // Böen: langsame Schwankung aus überlagerten Sinuswellen (Stärke und etwas Richtung)
   const g = st.gust;
@@ -773,8 +788,7 @@ function environment(t: number): Environment {
   const speed = st.windKn * KN * Math.max(0, 1 + g * n) * shelter;
   const cTo = rad(90 - st.currentToDeg);
   const c = st.currentKn * KN;
-  const dg = harbor.depth;
-  return { windSpeed: speed, windFrom: dir, current: [c * Math.cos(cTo), c * Math.sin(cTo)], depthAt: dg ? (x, y) => depthAt(dg, x, y) : undefined, wellen: wellenJetzt(t) };
+  return { windSpeed: speed, windFrom: dir, current: tideStrom ? tideStrom(sim.x, sim.y) : harbor.tide && st.tide !== 'keine' && !lesson ? [0, 0] : [c * Math.cos(cTo), c * Math.sin(cTo)], strom: tideStrom ?? undefined, depthAt: harbor.depth ? tiefeHier : undefined, wellen: wellenJetzt(t) };
 }
 
 // ── Steuerung ─────────────────────────────────────────────────────────
@@ -948,7 +962,7 @@ const rafferGeht = () => mode === 'frei' && !lesson && !!harbor.attribution;
 /** Warum es für den Zeitraffer zu eng ist (null: genug Platz) */
 function rafferSperre(): string | null {
   if (mob.st.inWater) return 'Mensch über Bord';
-  if (harbor.depth && depthAt(harbor.depth, sim.x, sim.y) < st.boat.hull.draft + RAFFER_TIEFE) return 'wenig Wasser unter dem Kiel';
+  if (tiefeHier(sim.x, sim.y) < st.boat.hull.draft + RAFFER_TIEFE) return 'wenig Wasser unter dem Kiel';
   const grenze = RAFFER_PLATZ + st.boat.hull.loa / 2;
   for (const o of obstacles()) for (let i = 0; i + (o.closed ? 0 : 1) < o.pts.length; i++) {
     const [ax, ay] = o.pts[i], [bx, by] = o.pts[(i + 1) % o.pts.length], dx = bx - ax, dy = by - ay;
@@ -1087,7 +1101,7 @@ let laeuft = false;
 let letzteWahl: Wahl = {
   modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
-  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, see: st.see, schwell: st.schwell, nacht: st.nacht,
+  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
 const leiste = startleiste(letzteWahl, {
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
@@ -1095,7 +1109,7 @@ const leiste = startleiste(letzteWahl, {
   los: (w) => { schliesseLeiste(w); },
 });
 document.getElementById('app')!.append(leiste.root);
-function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.see = w.see; st.schwell = w.schwell; st.nacht = w.nacht; }
+function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.tide = w.tide; st.see = w.see; st.schwell = w.schwell; st.nacht = w.nacht; }
 /** Wahl der Startleiste ins Spiel übernehmen und an den Start setzen */
 function uebernimm(w: Wahl, vorschau: boolean) {
   const l = w.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === w.lektion) : undefined;
@@ -2006,7 +2020,7 @@ function handleContacts(cs: Contact[]) {
     groundings++;
     aufzeichnung.merke(simTime, 'grund', 'aufgelaufen', sim, true);
     sound.scrape();
-    const d = harbor.depth ? depthAt(harbor.depth, sim.x, sim.y) : 0;
+    const d = harbor.depth ? tiefeHier(sim.x, sim.y) : 0;
     const v = g.length ? Math.max(...g.map((c) => c.speed)) / KN : 0;
     showToast(`Aufgelaufen${v > 0.3 ? ` mit ${fmt(v)} kn` : ''}! Wassertiefe ${fmt(d)} m, Tiefgang ${fmt(st.boat.hull.draft)} m`, 'warn');
     if (zuschauer) { const s = stossSchaden('grund', v, st.boat.hull.displacement); if (s) schaeden.push(s); zuschauer.reagiere('grund'); }
@@ -2071,7 +2085,7 @@ let engineDead = false;
 const care = { wetGear: 0, fouls: 0, warnT: 0 };
 /** Wassertiefe am Bug: Tiefenkarte, sonst die Annahme der Lektion bzw. 4 m im Übungshafen (Modell) */
 function waterDepth() {
-  if (harbor.depth) { const [bx, by] = mooring.toWorld(st.boat.hull.loa / 2, 0); return Math.max(0.5, depthAt(harbor.depth, bx, by)); }
+  if (harbor.depth) { const [bx, by] = mooring.toWorld(st.boat.hull.loa / 2, 0); return Math.max(0.5, tiefeHier(bx, by)); }
   return lesson?.setup.depth ?? 4;
 }
 function updateLineSafety(dt: number) {
@@ -2121,7 +2135,7 @@ function renderHud() {
   m.rudder(rudderText(deg(sim.rudder)));
   // Echolot: Wassertiefe am Kiel; gelb unter 0,5 m Wasser unterm Kiel, rot bei Grundberührung
   if (harbor.depth) {
-    const d = depthAt(harbor.depth, sim.x, sim.y);
+    const d = tiefeHier(sim.x, sim.y);
     const under = d - st.boat.hull.draft;
     m.depth(fmt(d), schmal.matches ? 'm' : under < 0.05 ? 'm · auf Grund' : `m · ${fmt(under)} unterm Kiel`);
     depthMetric.classList.toggle('warn', under < 0.5);
@@ -2285,6 +2299,8 @@ stage.onFrame.push((t, dt) => {
   // Modell: Wellenhöhe im Hafenbecken als Faustregel aus dem Wind (kurzer Anlauf, kaum Seegang), nicht gemessen.
   const wf = rad(90 - st.windFromDeg), ms = st.windKn * 0.5144;
   stage.wind.set(-Math.cos(wf) * ms, Math.sin(wf) * ms);
+  // Kräuseln treibt mit dem Strom am Ort des Boots
+  if (!st.paused) { const [cx, cy] = environment(simTime).current; stage.water.uniforms.uFlow.value.x -= cx * dt; stage.water.uniforms.uFlow.value.y += cy * dt; }
   stage.water.uniforms.uWind.value.set(-Math.cos(wf), Math.sin(wf));
   stage.water.uniforms.uWave.value = stage.qualitaet === 'einfach' ? 0.04 : ruhig() ? 0.01 : Math.min(0.09, 0.012 + st.windKn * 0.0025);
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
@@ -2412,7 +2428,7 @@ uebernimm(leiste.wahl, true);
   cleatScreen: (id: LineId) => { const sp = cleatSpots().find((c) => c.lines.includes(id) && (mooring.lines[id].def.side === 0 || Math.sign(c.by) === mooring.lines[id].def.side))!; const r = stage.renderer.domElement.getBoundingClientRect(); const v = spotPos(sp.bx, sp.by).project(stage.camera); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; }, mooringView, stage, demo, get ls() { return ls; },
   setTask: (t: TaskId) => { st.task = t; mode = t === 'frei' ? 'frei' : 'aufgabe'; harborView.setTask(harbor.tasks[t]); restart(); },
   setBoat: (id: string) => { setBoat(findBoat(id, HARBOR_BOATS)!); },
-  depthAt: (x: number, y: number) => (harbor.depth ? depthAt(harbor.depth, x, y) : Infinity),
+  depthAt: (x: number, y: number) => tiefeHier(x, y),
   isWater: (x: number, y: number) => isWater(x, y),
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
   get mob() { return mob.st; }, get lessonApi() { return lessonApi(); },
@@ -2425,6 +2441,8 @@ uebernimm(leiste.wahl, true);
   seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
+  /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
+  harborView, environment: () => environment(simTime),
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };

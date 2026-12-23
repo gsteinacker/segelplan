@@ -110,14 +110,17 @@ export class Nachtlichter {
     this.ort.setXYZ(i, x, y, z); this.farbe.setXYZ(i, f[0], f[1], f[2]); this.wert.setXYZ(i, hell, gross, grenze);
   }
 
-  setNacht(an: boolean, h: Harbor) {
+  private tiefer = 0;
+  /** tiefer: Land und Kai liegen um so viel unter dem mittleren Stand (Tide) */
+  setNacht(an: boolean, h: Harbor, tiefer = 0) {
     this.group.visible = an;
     FENSTERLICHT.value = an ? 0.9 : 0;
     SEE.uLicht.value = an ? 0.035 : 1;
     TIEFENFARBE.setScalar(an ? 0.035 : 1);
     TOPLICHT.color.set(an ? '#0b0d10' : '#ffffff');
-    if (!an || this.gebaut === h) return;
-    this.gebaut = h;
+    if (!an || (this.gebaut === h && this.tiefer === tiefer)) return;
+    this.gebaut = h; this.tiefer = tiefer;
+    this.fest.position.y = -tiefer;
     disposeGroup(this.fest); this.fest.clear();
     this.n = 0; this.feuer = []; this.kai = [];
     const mast = new THREE.MeshStandardMaterial({ color: '#5c646c', roughness: 0.6, metalness: 0.4 });
@@ -129,12 +132,12 @@ export class Nachtlichter {
     for (const f of h.feuer ?? []) {
       // der Träger steht auch bei Tag da (seezeichen.ts)
       this.feuer.push({ i: this.n, seq: lightSequence(f.kennung), f });
-      this.setze(this.n++, f.x, f.z, -f.y, FARBE[f.farbe], 1, 1.35);
+      this.setze(this.n++, f.x, f.z - tiefer, -f.y, FARBE[f.farbe], 1, 1.35);
     }
     for (const [x, y] of h.laternen ?? []) {
       saeule(x, y, echt ? 0.8 : 1.3, 5.6, 0.07, mast);
-      this.kai.push(new THREE.Vector3(x, 5.5, -y));
-      this.setze(this.n++, x, 5.7, -y, FARBE.warm, 0.75, 0.9);
+      this.kai.push(new THREE.Vector3(x, 5.5 - tiefer, -y));
+      this.setze(this.n++, x, 5.7 - tiefer, -y, FARBE.warm, 0.75, 0.9);
     }
     if (echt) {
       // Straßenlaternen an den Häusern des Plans: erfunden, nur warm und weiß, damit niemand sie für ein Feuer hält
@@ -142,11 +145,11 @@ export class Nachtlichter {
       const haeuser = h.buildings.map((b, k) => ({ b, r: z(k) })).sort((a, b) => a.r - b.r).slice(0, 60);
       haeuser.forEach(({ b }, k) => {
         const [x, y] = b.pts?.[0] ?? [b.x0, b.y0], mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, d = Math.hypot(x - mx, y - my) || 1;
-        this.setze(this.n++, x + (x - mx) / d * 2, (b.boden ?? 1.3) + 4.2, -(y + (y - my) / d * 2), z(k + 300) < 0.6 ? FARBE.warm : FARBE.W, 0.3 + 0.25 * z(k + 400), 0.5);
+        this.setze(this.n++, x + (x - mx) / d * 2, (b.boden ?? 1.3) + 4.2 - tiefer, -(y + (y - my) / d * 2), z(k + 300) < 0.6 ? FARBE.warm : FARBE.W, 0.3 + 0.25 * z(k + 400), 0.5);
       });
       // Lichter der Stadt am Hang: vor ihnen muss man die Feuer finden
       const oben = (h.stadt ?? []).map((b, k) => ({ b, r: z(k + 1000) * (b.h > 12 ? 0.6 : 1) })).sort((a, b) => a.r - b.r).slice(0, 480);
-      oben.forEach(({ b }, k) => this.setze(this.n++, b.x0, (b.boden ?? 1.3) + 5 + 4 * z(k + 1300), -b.y0, z(k + 1100) < 0.65 ? FARBE.warm : FARBE.W, 0.8 + 0.8 * z(k + 1200), 0.75, 1e9));
+      oben.forEach(({ b }, k) => this.setze(this.n++, b.x0, (b.boden ?? 1.3) + 5 + 4 * z(k + 1300) - tiefer, -b.y0, z(k + 1100) < 0.65 ? FARBE.warm : FARBE.W, 0.8 + 0.8 * z(k + 1200), 0.75, 1e9));
       return;
     }
     // Lichter der Stadt hinter dem Hafen: erfunden, dazwischen ein paar rote und grüne, die keine Feuer sind

@@ -1,3 +1,4 @@
+import { TIDEN, type TideLage } from './tide';
 import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
@@ -29,6 +30,8 @@ export interface Wahl {
   gust: number;
   currentKn: number;
   currentToDeg: number;
+  /** Tide, nur in Häfen mit Tide */
+  tide: TideLage;
   /** Seegang vor der Mole des Übungshafens: Höhe Hs (m), 0 = keiner */
   see: number;
   /** Ein Motorboot zieht Schwell durch den Übungshafen */
@@ -157,6 +160,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   losen.addEventListener('click', () => { w.lage = 'zufall'; auslosen(); melde(); });
   // Wellen: Die Mole kennt das Modell nur im Übungshafen
   const seeSel = select('Seegang', [['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m'], ['1.5', '1,5 m'], ['2', '2 m']], String(w.see), (v) => setze({ see: Number(v) }));
+  const tideSel = select('Tide', TIDEN, w.tide, (v) => setze({ tide: v as TideLage }));
   const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
   // dahinter (Pendler in main.ts, w.schwell) bleibt für ein späteres Wiedereinschalten.
@@ -177,7 +181,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     el('div', { class: 'sl-paar sl-boot' }, bootSel.root, hafenSel.root),
     el('div', { class: 'sl-paar sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root),
       el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), propSeg.root)),
-    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root),
+    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root),
     el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
     losBtn, fuss, mehr, kasten.root);
 
@@ -243,7 +247,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : '';
     // Wind und Strom: in der Lektion fest
     const lw = l && { ...l.setup.wind, kn: lektionsWind(l, b) };
-    zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, cur: inLektion ? 0 : w.currentKn, to: w.currentToDeg }, inLektion);
+    zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, ...(inLektion ? { cur: 0, to: 0 } : h.tide && w.tide !== 'keine' ? { cur: w.tide === 'flut' || w.tide === 'ebbe' ? h.tide.strom : 0, to: (h.tide.flutNach + (w.tide === 'ebbe' ? 180 : 0)) % 360 } : { cur: w.currentKn, to: w.currentToDeg }) }, inLektion);
     windCtl.hidden = inLektion;
     windFest.hidden = !inLektion;
     windFest.textContent = !lw ? 'Wind und Strom legt die Lektion fest.' : lw.kn ? `Wind ${lw.kn} kn aus ${compassName(lw.fromDeg)}, legt die Lektion fest.` : 'Kein Wind, legt die Lektion fest.';
@@ -263,7 +267,13 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
       s.disabled = x === zeitSel ? inLektion : fest;
       s.title = inLektion ? 'Das legt die Lektion fest' : x === zeitSel ? '' : fest ? 'Nur im Übungshafen' : 'Wellenhöhe vor der Mole (Modell). Durch die Einfahrt läuft Schwell in den Hafen, je nach Windrichtung an einen anderen Platz.';
     }
-    const dazu = [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : ''].filter(Boolean);
+    // Häfen mit Tide: Der Strom folgt aus der Tide statt aus dem Regler; Seegang gibt es dort nicht
+    const mitTide = !inLektion && !!h.tide, tide: TideLage = mitTide ? w.tide : 'keine';
+    tideSel.root.hidden = !mitTide; seeSel.root.hidden = mitTide;
+    tideSel.set(tide);
+    tideSel.root.querySelector('select')!.title = h.tide ? `Modell, geschätzt: Hub ${fmt(h.tide.hub)} m, Strom vor der Einfahrt bis ${fmt(h.tide.strom)} kn` : '';
+    if (tide !== 'keine') { strom.root.hidden = stromNach.root.hidden = true; } else strom.root.hidden = false;
+    const dazu = tide !== 'keine' ? [tide === 'flut' || tide === 'ebbe' ? `Strom ${fmt(h.tide!.strom)} kn` : 'Stauwasser'] : [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : ''].filter(Boolean);
     mehrBtn.replaceChildren(el('span', {}, [`Böen ±${Math.round(w.gust * 100)} %`, ...(dazu.length ? dazu : ['kein Strom'])].join(', ')));
     lageFeld.hidden = k === null; losen.hidden = k !== null;
     lageSeg.set(w.lage);

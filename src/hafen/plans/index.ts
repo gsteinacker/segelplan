@@ -3,6 +3,7 @@
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
 // Koordinaten in m, x Osten, y Norden, Ursprung in der Mitte des Ausschnitts.
 
+import type { TidePlan } from '../tide';
 import type { Land } from '../../view/flagge';
 import type { Feuer, Haeuser3d, Umgebung, Wahrzeichen } from '../harbor';
 
@@ -68,6 +69,8 @@ export interface PlanConfig {
   flaggen?: Land[];
   wahrzeichen?: Wahrzeichen[];
   dunst?: number;
+  /** Tide (geschätzt, ADR 0032) */
+  tide?: TidePlan;
 }
 
 const KRANE_PULA: Wahrzeichen[] = ([[-60, -60, 100, 42], [150, -40, 80, 45], [160, -170, 60, 42], [-150, -230, 120, 38], [420, -720, 160, 45], [380, -830, 140, 48], [300, -890, 150, 45], [240, -900, 120, 42]] as const)
@@ -236,7 +239,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: -115, y: 8, psiDeg: 0 },
     box: [180, 350], boxText: 'im Nordbecken der Marina an einem der langen Stege',
     quay: [80, -15], quayText: 'am Ufer des Südbeckens der Marina',
-    hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der Einfahrt setzt der Strom quer.',
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Ohne Tide gilt ein fester Wasserstand ohne Strom.',
+    // Der Texelstrom läuft an der Küste entlang: Flut nach Nordosten
+    tide: { hub: 1.4, strom: 1.5, flutNach: 40, still: [[-210, -345], [-185, -300], [-240, -210], [-100, -170], [20, -150], [205, 130], [300, 480], [365, 620], [-700, 700], [-700, -700], [-430, -660], [-290, -385]] },
   },
   {
     id: 'vlieland', name: 'Vlieland', land: 'NL', laden: () => import('./vlieland.json'), gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
@@ -252,7 +257,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: 106, y: -18, psiDeg: 112 },
     box: [30, 150], boxText: 'in der Marina an einem der langen Stege',
     quay: [140, 60], quayText: 'am Kai an der Ostseite des Hafens',
-    hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der schmalen Einfahrt setzt der Strom quer.',
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Ohne Tide gilt ein fester Wasserstand ohne Strom.',
+    // Die Flut kommt vom Vliestrom und läuft unter der Küste nach Westen
+    tide: { hub: 1.9, strom: 1.3, flutNach: 250, still: [[140, -100], [176, -98], [235, 0], [300, 35], [480, 280], [700, 640], [-700, 640], [-700, 105], [-150, 105], [0, 45], [100, -100]] },
   },
   {
     id: 'terschelling', name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
@@ -268,7 +275,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: 200, y: 600, psiDeg: 50 },
     box: [317, 765], boxText: 'in der Marina an einem der langen Stege',
     quay: [112, 575], quayText: 'am Kai südlich der Marina',
-    hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, vor der Einfahrt setzt der Strom quer. Wie hoch die Dämme aus dem Wasser ragen, ist geschätzt.',
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Ohne Tide gilt ein fester Wasserstand ohne Strom. Wie hoch die Dämme aus dem Wasser ragen, ist geschätzt.',
+    // vor den Dämmen läuft die Flut nach Osten ins Watt
+    tide: { hub: 2.0, strom: 1.5, flutNach: 95, still: [[-25, -412], [90, -396], [230, -325], [330, -280], [830, 180], [1100, 230], [1100, 950], [-950, 950], [-950, -760], [-600, -480], [-430, -260], [-180, -398]] },
     // Brandaris: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
     wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }],
   },

@@ -1,3 +1,4 @@
+import type { TidePlan } from './tide';
 import type { Land } from '../view/flagge';
 import type { Kennung } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
@@ -147,6 +148,8 @@ export interface Harbor {
   land: Obstacle[];
   /** Windschutz: Mauern, Gebäude, Nachbarboote (Rechteck + Höhe) */
   shelters: Shelter[];
+  /** Tide (Modell), nur wo es eine gibt */
+  tide?: TidePlan;
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;

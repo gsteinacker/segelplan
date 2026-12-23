@@ -77,6 +77,8 @@ export class MooringView {
   /** Beginn des Zuprostens (s), sobald alle im Cockpit sitzen */
   private cheersAt: number | null = null;
 
+  /** Kaimauern stehen bei Hochwasser um so viel tiefer (Tide), Poller auf Schwimmstegen nicht */
+  tiefer = 0;
   update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number, sitzen = false) {
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
     const L = boat.hull.loa;
@@ -100,7 +102,7 @@ export class MooringView {
       if (!att || !l.anchor) continue;
       const ax = s.x + att.bx * c - att.by * n, ay = s.y + att.bx * n + att.by * c;
       const p0 = new THREE.Vector3(ax, deckAt(att.bx) + 0.12, -ay);
-      const p1 = new THREE.Vector3(att.ax, l.anchor.z, -att.ay);
+      const p1 = new THREE.Vector3(att.ax, l.anchor.z - (l.anchor.kind === 'poller' && l.anchor.z >= 1.2 ? this.tiefer : 0), -att.ay);
       const legs: [THREE.Vector3, THREE.Vector3][] = [[p0, p1]];
       if (att.b2) {
         const bx = s.x + att.b2[0] * c - att.b2[1] * n, by = s.y + att.b2[0] * n + att.b2[1] * c;

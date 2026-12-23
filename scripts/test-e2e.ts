@@ -1521,6 +1521,48 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }));
   },
+  async hafenTide() {
+    // Tide (ADR 0032): Lage beim Start wählen, Strom vor der Einfahrt, Wasserstand in Tiefe und Bild
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=vlieland`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
+    const lage = (l: string) => page.evaluate(async (wert) => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
+      const sel = [...document.querySelectorAll('#startleiste select')].find((s) => [...(s as HTMLSelectElement).options].some((o) => o.value === 'niedrig')) as HTMLSelectElement;
+      sel.value = wert; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await warte(0.3);
+      (document.querySelector('#startleiste .los') as HTMLElement).click();
+      await warte(1.2);
+      const x = H.sim.x, y = H.sim.y, tiefe = H.depthAt(x, y);
+      // Höhe der Landfläche und eines Schwimmstegs im Bild
+      let kai = -9, steg = -9;
+      H.stage.scene.traverse((o: any) => { if (!o.isMesh || !o.receiveShadow) return; if (o.userData.schwimmt && steg === -9) steg = o.position.y; });
+      H.harborView.group.children.forEach((o: any) => { if (o.isMesh && o.userData.schwimmt === false && kai === -9) kai = o.position.y; });
+      H.sim.u = H.sim.v = H.sim.r = 0;
+      const strom = H.environment().current as number[];
+      return { sichtbar: !(sel.closest('label') ?? sel.parentElement)!.hidden, tiefe, kai, steg, strom: Math.hypot(strom[0], strom[1]) / 0.5144 };
+    }, l);
+    const flut = await lage('flut');
+    await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click()); await sleep(700);
+    const niedrig = await lage('niedrig');
+    const txt = JSON.stringify({ flut, niedrig });
+    ok(flut.sichtbar && Math.abs(flut.strom - 1.3) < 0.1 && niedrig.strom === 0, `Strom nur bei laufender Tide (${txt})`);
+    ok(niedrig.kai > flut.kai + 0.5 && niedrig.steg === flut.steg, `Kai ragt bei Niedrigwasser höher auf, Schwimmstege nicht (${txt})`);
+    await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click()); await sleep(700);
+    ok(await page.evaluate(async () => {
+      const sels = () => [...document.querySelectorAll('#startleiste select')] as HTMLSelectElement[], h = sels().find((s) => [...s.options].some((o) => o.value === 'marstal'))!;
+      h.value = 'marstal'; h.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 2500));
+      const t = sels().find((s) => [...s.options].some((o) => o.value === 'niedrig'))!;
+      return (t.closest('label') ?? t.parentElement)!.hidden;
+    }), 'keine Tide in Marstal zur Wahl');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
   async hafenHaeuser() {
     // Landestypische Häuser (ADR 0029): je Land ein Hafen ohne Shaderfehler; 3DBAG mit Quellenangabe; lassen sich die gemessenen Formen nicht laden, stehen dort Umrisse
     await Promise.all(([['aeroeskoebing', false, 'umriss'], ['losinj', false, 'umriss'], ['vlieland', true, 'gemessen'], ['vlieland', true, 'ersatz']] as const).map(async ([hafen, quelle, weg]) => {
