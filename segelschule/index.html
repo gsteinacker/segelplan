@@ -41,6 +41,15 @@
       a.tile .txt { position: static; padding: 14px 18px 18px; background: none; }
     }
     @media (min-width: 761px) and (max-width: 980px) { a.tile p { display: none; } }
+    .spende { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-top: 26px; padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+    .spende p { flex: 1 1 320px; margin: 0; color: #b9cde0; font-size: 14.5px; }
+    .spende small { display: block; color: var(--muted); font-size: 12.5px; }
+    /* PayPal-Gelb, aber eigener Knopf: PayPals Button-Code lüde schon beim Öffnen der Seite ein Bild von dort */
+    .spende a { color: #142c5c; background: #ffc439; text-decoration: none; font-size: 16px; font-weight: 700; border-radius: 999px; padding: 11px 24px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
+    .spende a:hover { background: #ffd163; }
+    .spende a:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+    .spende b { display: block; font-size: 17px; color: var(--text); }
+    .danke { margin: 22px 0 0; padding: 12px 18px; border: 1px solid rgba(51, 225, 255, 0.5); border-radius: 14px; background: rgba(51, 225, 255, 0.1); }
     footer { margin-top: 40px; color: var(--muted); font-size: 13.5px; }
     footer a { color: var(--acc); }
     @media (max-width: 480px) { main { padding: 16px 14px 40px; } h1 { margin-top: 26px; } }
@@ -52,8 +61,11 @@
       <a href="https://auguste-von-orust.de/" data-auguste>← Auguste von Orust</a>
       <span class="sp"></span>
       <a href="/segelschule/hilfe/">⌨ Tastatur und Hilfe</a>
+      <a href="#unterstuetzen">☕ Unterstützen</a>
       <button type="button" data-feedback>💬 Feedback geben</button>
     </header>
+
+    <p class="danke" role="status" hidden>💙 Danke für deine Unterstützung! Viel Spaß beim Üben.</p>
 
     <h1>🎓 Segelschule Auguste</h1>
     <p class="lead">Segeln üben im Browser: Segel trimmen, An- und Ablegen, Navigation auf der Seekarte. Gerechnet wird mit echter Physik und echten Seekarten-Daten – kostenlos, ohne Anmeldung, auf dem Rechner oder Tablet.</p>
@@ -92,6 +104,12 @@
         </span>
       </a>
     </div>
+
+    <section class="spende" id="unterstuetzen" aria-label="Segelschule unterstützen">
+      <p><b>☕ Gefällt dir die Segelschule?</b> Sie ist kostenlos und bleibt es. Wenn du magst, kannst du sie freiwillig unterstützen.
+        <small>Öffnet PayPal in einem neuen Tab. Privates Projekt, daher keine Spendenquittung.</small></p>
+      <a href="https://www.paypal.com/donate/?hosted_button_id=ZD9Z2XABKEBJ4" target="_blank" rel="noopener" data-spende>Mit PayPal unterstützen</a>
+    </section>
 
     <footer>
       Modelle zum Üben, nicht zur Navigation. Quellen der Karten- und Tiefendaten (OpenStreetMap, Danmarks Dybdemodel, EasyGSH-DB/BAW, EMODnet) in der <a href="/segelschule/hilfe/">Hilfe</a>.

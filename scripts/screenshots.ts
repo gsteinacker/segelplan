@@ -35,6 +35,9 @@ try {
     // Startfenster schließen (wie ein Klick auf „Los“)
     await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button, #startleiste .los')?.click(); });
     await sleep(s.wait);
+    // Segelplan: Die Suche nach dem perfekten Trimm läuft im Worker, erst danach steht der Knopf wieder richtig
+    await page.waitForFunction(() => !document.querySelector('#busy.on') && ![...document.querySelectorAll('button')].some((b) => /^Suche\s*(…|\.\.\.)/.test(b.textContent ?? '')), { timeout: 60000 });
+    await sleep(600); // „rechnet“ blendet aus
     if (s.zoom) {
       await page.mouse.move(s.zoom.x, s.zoom.y);
       for (let i = 0; i < s.zoom.klicks; i++) { await page.mouse.wheel({ deltaY: -100 }); await sleep(300); }
