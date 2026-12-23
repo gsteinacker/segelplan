@@ -135,6 +135,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'bagenkop', name: 'Bagenkop', laden: () => import('./bagenkop.json'),
     // von Nordwest zwischen Westmole und Nordmole in den Vorhafen, dann ins Yachtbecken im Osten
     start: { x: -190, y: 190, psiDeg: -60 },
+    // Einfahrt zwischen den Molen: Das 50-m-Raster verwischt die Westmole und erfindet dort Untiefen von 0,3 bis 2 m. Tiefe geschätzt
+    fairways: [{ line: [[-190, 190], [-165, 105], [-163, 60], [-150, 30]], w: 100, depth: 3.5 }],
     box: [45, -15], boxText: 'im Yachtbecken an einem der Stege',
     quay: [15, -110], quayText: 'an der Südkaje des Yachtbeckens',
   },
