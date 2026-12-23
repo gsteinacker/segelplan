@@ -434,6 +434,29 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 3.8, strom: 1.5, flutNach: 65, still: [[125, 0], [160, 100], [222, 118], [245, 45], [330, 0], [330, -90], [938, 110], [938, -700], [-300, -700], [-270, -497], [130, -205]] },
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Zwischen den Buhnen am Strand ist es flach.',
   },
+  {
+    id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
+    // von der Elbe auf die Einfahrt neben der Seebäderbrücke
+    start: { x: 330, y: 330, psiDeg: 228 },
+    fairways: [{ line: [[330, 330], [150, 125], [75, 45], [20, 5], [-20, 20]], w: 34, depth: 3.5 }, { line: [[-20, 20], [-45, 70], [-150, 205]], w: 24, depth: 3 }, { line: [[75, 45], [20, 5], [5, -20], [-50, 5], [-45, 70]], w: 60, depth: 3, luecke: true }],
+    startAufgabe: { x: 10, y: -20, psiDeg: 110 },
+    box: [-80, 130], boxText: 'an einem der langen Stege', quay: [-60, 0], quayText: 'an der Südwestmauer', stadtkai: 135,
+    // die Flut läuft die Elbe hinauf (geschätzt)
+    tide: { hub: 3.0, strom: 2.5, flutNach: 145, still: [[52, 92], [120, 15], [250, -95], [345, -185], [430, -310], [500, -400], [984, -900], [984, -1200], [-984, -1200], [-984, 420], [-700, 450], [-480, 450], [-400, 400], [-170, 390], [-120, 330]] },
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Auf der Elbe läuft der Strom hier kräftig, dicht vor der Einfahrt setzt er quer. Berufsschifffahrt und Fähren fehlen.',
+  },
+  {
+    id: 'borkum', name: 'Borkum (Schutzhafen)', land: 'DE', laden: () => import('./borkum.json'), schutz: 220, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'],
+    // von Süden auf die Einfahrt des Schutzhafens
+    start: { x: 180, y: -540, psiDeg: 100 },
+    // Einfahrt zwischen Molenkopf und Land; Tiefen geschätzt
+    fairways: [{ line: [[180, -540], [135, -270], [116, -185], [112, -60], [60, 60], [60, 160]], w: 34, depth: 3.5 }, { line: [[150, -310], [135, -270], [116, -185], [112, -100]], w: 60, depth: 3.5, luecke: true }],
+    startAufgabe: { x: 90, y: -20, psiDeg: 115 },
+    box: [-50, 100], boxText: 'an einem der Stege am Westufer', quay: [282, 130], quayText: 'an der Ostmauer', stadtkai: 60,
+    // Flutstrom in der Fischerbalje nach Osten (geschätzt)
+    tide: { hub: 2.4, strom: 1.5, flutNach: 100, still: [[90, -140], [60, -240], [0, -285], [-320, -310], [-480, -405], [-530, -410], [-893, -470], [-893, 900], [700, 900], [700, 250], [640, 170], [460, 60], [290, -60], [150, -218]] },
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Die Fähren am Anleger im Osten fehlen.',
+  },
 ];
 
 const daten = new Map<string, PlanData>();
