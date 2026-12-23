@@ -69,6 +69,9 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Enkhuizen, Herkunft:** Das IJsselmeer hat in OpenStreetMap keine Küstenlinie, sondern ist eine Seefläche (Relation 945096); ihr Rand dient beim
   Import als Küste (`see` in `scripts/import-harbors.ts`). Tiefen draußen aus EMODnet, im Hafen Richtwerte. Drommedaris: Lage, Grundriss und Höhe aus
   OpenStreetMap, Bauform vereinfacht. Windstau ist nicht nachgebildet.
+- **Medemblik, Herkunft:** alles aus OpenStreetMap, See wie Enkhuizen. Ein Plan für zwei Einträge: Stadthafen (Oosterhaven, Middenhaven) und Marina
+  (Regatta Center). Der Westerhaven ist als Kanal eingetragen (`auchWasser`); die Kwikkelsbrug davor (`bruecken`, 1,7 m) bleibt geschlossen und ist
+  ein festes Hindernis. Tiefen im Hafen sind Richtwerte (geschätzt).
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
 
 ## Häuser der niederländischen Häfen (`scripts/import-haeuser.ts`)

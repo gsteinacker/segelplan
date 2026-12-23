@@ -349,6 +349,9 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     terschelling: [[53, 5], [['B0904', 21.619, 12.854, 'W', 'Fl', 5], ['B0908', 21.259, 13.088, 'R', 'F'], ['B0912', 21.269, 13.193, 'G', 'F'], ['', 21.858, 13.326, 'R', 'F'], ['', 21.832, 13.349, 'G', 'F']]],
     // Enkhuizen: wie in OpenStreetMap, nicht unabhängig geprüft
     enkhuizen: [[52, 5], [['', 42.287, 18.231, 'R', 'F'], ['', 42.321, 18.303, 'G', 'F'], ['', 42.300, 18.357, 'G', 'Iso', 8], ['', 41.930, 17.762, 'R', 'Iso', 2]]],
+    // Medemblik: wie in OpenStreetMap, nicht unabhängig geprüft; Stadthafen und Marina teilen sich einen Plan
+    medemblik: [[52, 5], [['', 46.477, 6.791, 'G', 'F'], ['', 46.462, 6.826, 'R', 'F'], ['', 46.430, 6.752, 'W', 'Oc', 5], ['', 46.286, 7.108, 'R', 'F'], ['', 46.310, 7.109, 'G', 'F']]],
+    'medemblik-marina': [[52, 5], [['', 46.477, 6.791, 'G', 'F'], ['', 46.462, 6.826, 'R', 'F'], ['', 46.430, 6.752, 'W', 'Oc', 5], ['', 46.286, 7.108, 'R', 'F'], ['', 46.310, 7.109, 'G', 'F']]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;

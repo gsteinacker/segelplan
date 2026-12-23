@@ -12,6 +12,7 @@ import losinj from './losinj.json';
 import oudeschild from './oudeschild.json';
 import vlieland from './vlieland.json';
 import terschelling from './terschelling.json';
+import medemblik from './medemblik.json';
 import enkhuizen from './enkhuizen.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
@@ -87,6 +88,8 @@ const KRANE_PULA: Wahrzeichen[] = ([[-60, -60, 100, 42], [150, -40, 80, 45], [16
   .map(([x, y, psiDeg, h]) => ({ art: 'kran', x, y, psiDeg, h }));
 
 const haeuser = (m: { default: unknown }) => m.default as Haeuser3d;
+
+const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich aber, dann stimmt der Wasserstand nicht; das ist hier nicht nachgebildet. Die Brücke zum Westerhaven bleibt geschlossen.';
 
 export const PLANS: PlanConfig[] = [
   {
@@ -302,5 +305,34 @@ export const PLANS: PlanConfig[] = [
     hinweis: 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich aber, dann stimmt der Wasserstand nicht; das ist hier nicht nachgebildet.',
     // Drommedaris am alten Hafen: Lage, Grundriss und Höhe der Spitze aus OpenStreetMap, Bauform vereinfacht
     wahrzeichen: [{ art: 'stadttor', x: -407, y: -247.4, psiDeg: -35, b: 15, h: 33 }],
+  },
+  {
+    id: 'medemblik', name: 'Medemblik (Stadthafen)', land: 'NL', data: medemblik as unknown as PlanData, gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // Einfahrt und Oosterhaven bleiben frei: Liegeplätze im Middenhaven, im Westerhaven und in der Marina
+    ohnePlaetze: [{ x0: -90, y0: 60, x1: 80, y1: 300 }],
+    // nordöstlich der Einfahrt, Kurs auf die Lücke zwischen grünem und rotem Feuer
+    start: { x: 170, y: 400, psiDeg: 225 },
+    // Einfahrt, Oosterhaven, dann um die Ecke in den Middenhaven. Tiefen sind Richtwerte (geschätzt)
+    fairways: [
+      { line: [[170, 400], [31, 264]], w: 40, depth: 3.5 },
+      { line: [[31, 264], [4, 215], [-37, 140], [-66, 75], [-55, 30], [-38, -10], [-31, -40], [-47, -61], [-82, -88]], w: 14, depth: 3 },
+    ],
+    startAufgabe: { x: -15, y: 180, psiDeg: 240 },
+    box: [-110, -150], boxText: 'im Middenhaven an einem der Fingerstege',
+    quay: [-130, 68], quayText: 'am Stadtkai im Oosterhaven',
+    hinweis: MEDEMBLIK,
+  },
+  {
+    id: 'medemblik-marina', name: 'Medemblik (Marina)', land: 'NL', data: medemblik as unknown as PlanData, gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // vor den Molen des Regatta Centers, Kurs auf die Lücke zwischen grünem und rotem Feuer
+    start: { x: 560, y: 80, psiDeg: 212 },
+    fairways: [
+      { line: [[560, 80], [440, 5], [400, -38], [345, -66]], w: 40, depth: 3.5 },
+      { line: [[345, -66], [343, -108], [385, -113], [440, -127], [500, -170], [532, -225], [550, -290]], w: 18, depth: 3 },
+    ],
+    startAufgabe: { x: 345, y: -80, psiDeg: 270 },
+    box: [430, -285], boxText: 'in der Marina an einem der langen Stege',
+    quay: [267, -118], quayText: 'am Steg an der Westseite der Marina',
+    hinweis: MEDEMBLIK,
   },
 ];

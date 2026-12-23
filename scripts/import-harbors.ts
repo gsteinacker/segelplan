@@ -29,6 +29,10 @@ interface Def {
   becken?: boolean;
   /** Hafen an einem See ohne Küstenlinie (IJsselmeer): Nummer der Seefläche (Relation); ihr Rand dient als Küste, Becken wie bei `becken` */
   see?: number;
+  /** weitere Wasserflächen (Way-Nummer), die zum Hafen gehören, aber nicht als Hafenbecken eingetragen sind */
+  auchWasser?: number[];
+  /** Klappbrücken: Wasserfläche darunter (Way-Nummer) und Höhe über Wasser (m); immer geschlossen, also ein festes Hindernis */
+  bruecken?: Record<number, number>;
   /** Stege, die als ein verzweigter Umriss eingetragen sind (Way-Nummer): Mittellinien mit Breite, aus dem Umriss abgelesen – nur an Linien entstehen Liegeplätze */
   mitten?: Record<number, { w: number; line: P[] }[]>;
 }
@@ -57,6 +61,10 @@ const HARBORS: Def[] = [
   { id: 'vlieland', name: 'Vlieland', bbox: [53.2900, 5.0800, 53.3010, 5.0985], harbourDepth: 2.8 },
   { id: 'terschelling', name: 'West-Terschelling', bbox: [53.3500, 5.2050, 53.3660, 5.2320], harbourDepth: 2.8, stadt: 40, ohne: [270707952] },
   { id: 'enkhuizen', name: 'Enkhuizen', bbox: [52.6975, 5.2880, 52.7085, 5.3100], harbourDepth: 3.0, see: 945096, stadt: 60, ohne: [276265474] },
+  // Oosterhaven, Middenhaven, Westerhaven (hinter der Kwikkelsbrug, 1,7 m) und die Marina im Regatta Center
+  { id: 'medemblik', name: 'Medemblik', bbox: [52.7672, 5.1025, 52.7770, 5.1235], harbourDepth: 3.0, see: 945096, auchWasser: [90326545], bruecken: { 1013202369: 1.7 }, stadt: 60,
+    // Fingerstege im Middenhaven
+    mitten: { 115704319: [{ w: 1.7, line: [[-196.2, -264.8], [-231.4, -213.2]] }], 115704320: [{ w: 1.6, line: [[-220.6, -281.5], [-255.0, -231.1]] }], 849075935: [{ w: 1.7, line: [[-169.1, -246.3], [-205.5, -193.5]] }], 849075936: [{ w: 1.7, line: [[-107.3, -204.1], [-145.9, -148.0]] }], 849075937: [{ w: 1.6, line: [[-139.7, -226.3], [-177.2, -171.7]] }], 1105069062: [{ w: 1.4, line: [[-37.9, -157.3], [-78.9, -97.5]] }], 1105069063: [{ w: 1.5, line: [[-1.2, -131.9], [-43.4, -71.2]] }], 1105069064: [{ w: 1.5, line: [[-73.3, -181.5], [-112.9, -123.1]] }] } },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -338,7 +346,7 @@ function convert(d: Def, raw: any, wasser?: any) {
     chains.push([...g.slice(k), ...g.slice(0, k), g[k]]);
   }
   for (const x of wasser?.elements ?? []) {
-    if (x.tags?.water !== 'harbour') continue;
+    if (x.tags?.water !== 'harbour' && !(x.type === 'way' && (d.auchWasser?.includes(x.id) || d.bruecken?.[x.id]))) continue;
     const teile: P[][] = (x.type === 'way' ? [x.geometry] : (x.members ?? []).filter((m: any) => m.role === 'outer').map((m: any) => m.geometry)).filter(Boolean).map((g: any) => g.map(xy));
     becken.push(...ringe(teile));
   }
@@ -366,6 +374,7 @@ function convert(d: Def, raw: any, wasser?: any) {
       }
     }
   }
+  for (const x of wasser?.elements ?? []) if (x.type === 'way' && d.bruecken?.[x.id]) piers.push({ pts: simplify(x.geometry.map(xy).slice(0, -1), 0.2), h: d.bruecken[x.id] });
   // Dämme, die als Linie und als Fläche eingetragen sind (Leitdamm von Terschelling): die Fläche genügt
   const flaechig = moles.filter((m) => m.pts.length > 4);
   for (let i = moles.length - 1; i >= 0; i--) {
