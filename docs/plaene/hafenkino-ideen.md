@@ -52,6 +52,10 @@ Leinen. Offen: Punkte, Sterne oder nur Worte, und ob der Maßstab wie im Segelpl
 - **Zuschauer** (`src/hafen/zuschauer.ts`, `src/view/zuschauerView.ts`): Hinnerk und Fiete, zwei alte Herren auf der Bank am Liegeplatz. Sie lachen,
   wenn es rummst oder die Leine nicht hinkommt, und klatschen, wenn alles sauber ist. Eigene, erfundene Figuren.
 
+Idee (2026-12-23): Wenn die beiden etwas sagen, erscheinen sie groß eingeblendet, sitzend auf der Bank oder in einem Cockpit, mit Pfeife und
+Bier in der Hand. So sieht man sie auch, wenn die Bank weit weg oder verdeckt ist. Die Bierflasche hat die Figur schon
+(`src/view/figur.ts`), die Pfeife fehlt.
+
 Offen: in den Boxen am Steg sitzen sie weit weg (Bank nur an Land); weitere Sprüche, auch je Land; Schalter zum Abstellen; nachts;
 Werftrechnung in der Nachbesprechung der Lektionen; Test in `scripts/test-hafen.ts`.
 
