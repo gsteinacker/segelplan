@@ -5,7 +5,7 @@ import type { BoatPreset } from '../model/types';
 import { deckHeight } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
 import { buildFlagge, type Land } from './flagge';
-import { stations } from './hull';
+import { buildMotorSuperstructure, stations } from './hull';
 import type { Qualitaet } from './quality';
 
 // Große Marinas: Hunderte ausgearbeiteter Boote brauchen Tausende Zeichenaufrufe. Darum zeigt das Feld alle Boote als
@@ -19,8 +19,11 @@ const NAH: Record<Qualitaet, { nah: number; hoechstens: number }> = {
   hoch: { nah: 60, hoechstens: 40 }, normal: { nah: 45, hoechstens: 20 }, einfach: { nah: 30, hoechstens: 8 },
 };
 
-/** einfache Form: gleiche Umrisse und Farben wie das ausgearbeitete Boot, rund 500 Dreiecke */
-function einfach(b: BoatPreset): THREE.BufferGeometry {
+/**
+ * einfache Form: gleiche Umrisse und Farben wie das ausgearbeitete Boot, wenige Tausend Ecken. Beim Motorboot ist der Aufbau derselbe wie am
+ * ausgearbeiteten (Fensterband, Flybridge, Bimini): Er prägt das Bild, und ein bloßer Kasten sprang beim Näherkommen sichtbar um.
+ */
+export function einfach(b: BoatPreset): THREE.BufferGeometry {
   const h = b.hull, st = stations(b, buildHydro(b).tc, 14), teile: THREE.BufferGeometry[] = [];
   const farbig = (g: THREE.BufferGeometry, farbe: string) => {
     const q = g.index ? g.toNonIndexed() : g, c = new THREE.Color(farbe), n = q.getAttribute('position').count, f = new Float32Array(n * 3);
@@ -41,11 +44,23 @@ function einfach(b: BoatPreset): THREE.BufferGeometry {
   }
   const e = st[st.length - 1];
   viereck(rumpf, [e.x, unten(e), e.b * 0.75], [e.x, e.f, e.b], [e.x, e.f, -e.b], [e.x, unten(e), -e.b * 0.75]);
-  flaeche(rumpf, h.hullColor); flaeche(deck, '#cfc4ac');
+  flaeche(rumpf, h.hullColor); flaeche(deck, h.optik?.deck === 'hell' ? '#e6e3d8' : '#cfc4ac');
   const L = h.loa, quader = (l: number, ho: number, br: number, x: number, y: number, farbe: string) => farbig(new THREE.BoxGeometry(l, ho, br).translate(x, y, 0), farbe);
-  const aufbau = b.motor ? 1.5 : 0.42;
-  quader(L * 0.34, aufbau, h.beam * 0.55, L * 0.04, deckHeight(b, L * 0.46) + aufbau / 2 - 0.05, '#ece9e0');
-  if (!b.motor) {
+  if (b.motor) {
+    const stoff = (color: string) => new THREE.MeshBasicMaterial({ color }), stoffe = { weiss: stoff(b.motor.color), glas: stoff('#16222e'), teak: stoff('#b08a5a'), chrom: stoff('#d9dde2') };
+    const oben = buildMotorSuperstructure(b, stoffe);
+    oben.updateMatrixWorld(true);
+    oben.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld);
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      farbig(g, `#${(m.material as THREE.MeshBasicMaterial).color.getHexString()}`); m.geometry.dispose();
+    });
+  } else {
+    const y = deckHeight(b, L * 0.46) - 0.05;
+    quader(L * 0.34, 0.42, h.beam * 0.55, L * 0.04, y + 0.21, '#ece9e0');
+    // Fensterband
+    quader(L * 0.24, 0.13, h.beam * 0.55 + 0.03, L * 0.05, y + 0.26, '#1c2833');
     const mast = (vomBug: number, hoch: number, baum: number) => {
       const x = L / 2 - vomBug, y = deckHeight(b, vomBug);
       farbig(new THREE.CylinderGeometry(0.06, 0.08, hoch, 5).translate(x, y + hoch / 2, 0), '#d4d6d8');

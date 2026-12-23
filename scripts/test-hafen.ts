@@ -1,5 +1,6 @@
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
+import { einfach as fernform } from '../src/view/bootsfeld';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe } from '../src/hafen/werft';
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
@@ -594,6 +595,13 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   report('Molenfeuer', rot.x < gruen.x && rot.x < UEBUNG_MOLE.einfahrt[0] && gruen.x > UEBUNG_MOLE.einfahrt[1] && an(rot) > 0.6 && an(gruen) > 0.6
     && folgen.join('|') === '|3 1|3 1 1 1|0.5 1 0.5 1 0.5 6.5|2 2',
     `Rot bei x = ${rot.x} m, Grün bei ${gruen.x} m; an ${(an(rot) * 100).toFixed(0)} % und ${(an(gruen) * 100).toFixed(0)} % der Zeit; Folgen ${folgen.join(' | ')}`);
+}
+
+// Fernform der Nachbarboote: Das Motorboot trägt schon von weitem Fensterband, Flybridge und Bimini, sonst springt es beim Näherkommen um
+{
+  const form = (id: string) => { const g = fernform(findBoat(id, HARBOR_BOATS)!), p = g.getAttribute('position'), c = g.getAttribute('color'); let oben = 0, dunkel = 0; for (let i = 0; i < p.count; i++) { oben = Math.max(oben, p.getY(i)); if (c.getX(i) + c.getY(i) + c.getZ(i) < 0.15) dunkel++; } return { oben, dunkel, dreiecke: p.count / 3 }; };
+  const m = form('motorkreuzer34'), s = form('hr352');
+  report('Fernform der Boote', m.oben > 3.8 && m.dunkel > 30 && s.dunkel > 30 && m.dreiecke < 4000 && s.dreiecke < 1000, `Motorboot ${m.oben.toFixed(1)} m hoch, ${m.dreiecke} Dreiecke; Segler ${s.dreiecke} Dreiecke`);
 }
 
 // Werftrechnung: Lack und Gelcoat brauchen immer mehrere Termine mit Anfahrt, zwei Schäden zusammen sparen Anfahrten
