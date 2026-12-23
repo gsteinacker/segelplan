@@ -59,6 +59,7 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Oudeschild, Herkunft:** Küste, Becken, Stege, Häuser, Feuer und Tonnen aus OpenStreetMap. Die Küstenlinie läuft dort außen am Hafen vorbei; `becken`
   schneidet die Hafenbecken (`natural=water`, `water=harbour`) aus dem Land. Notlichter (`category=emergency`) werden weggelassen, Richtfeuer sind
   nur ± 5° um ihre Peilung zu sehen (Annahme). **Geschätzt:** Tiefen im Hafen und in der Rinne. **Vereinfacht:** fester Wasserstand, kein Strom.
+- **Vlieland, Herkunft:** alles aus OpenStreetMap; Tiefen im Hafen und in der Einfahrt sind Richtwerte (geschätzt). Fester Wasserstand, kein Strom.
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
 
 ## Seekarte (`scripts/import-chart.ts`)

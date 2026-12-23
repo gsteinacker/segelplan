@@ -10,8 +10,8 @@ import { stations } from './hull';
 // Große Marinas: Hunderte ausgearbeiteter Boote brauchen Tausende Zeichenaufrufe. Darum zeigt das Feld alle Boote als
 // einfache Form (Rumpf, Aufbau, Mast, Flagge), je Bootstyp in einem Aufruf, und nur nahe der Kamera die ausgearbeiteten.
 
-/** ab so vielen Nachbarbooten lohnt sich das Feld (Marstal, Sønderborg, Faaborg, Pula, Rovinj; je nach eigenem Boot sind es mehr oder weniger) */
-export const FELD_AB = 120;
+/** ab so vielen Nachbarbooten lohnt sich das Feld: Svendborg und Vlieland brauchten mit rund 100 einzeln gezeichneten Booten über 20 s bis zum ersten Bild */
+export const FELD_AB = 40;
 /** ausgearbeitet bis zu dieser Entfernung von der Kamera (m); zurück zur einfachen Form erst etwas weiter weg */
 const NAH = 60, FERN = 75, HOECHSTENS = 40;
 

@@ -343,6 +343,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     losinj: [[44, 14], [['E3014', 31.994, 28.730, 'R', 'F'], ['E3019', 31.552, 26.909, 'G', 'Fl', 3], ['E3022', 33.000, 25.274, 'W', 'LFl', 8], ['E3024', 33.459, 25.799, 'G', 'Fl', 3], ['E3026', 33.651, 25.567, 'W', 'Fl', 3], ['E3028', 33.215, 26.576, 'R', 'Fl', 3], ['E3029', 32.131, 27.953, 'R', 'Fl', 4]]],
     // Oudeschild: wie in OpenStreetMap, nicht unabhängig geprüft; die weißen Notlichter an der Einfahrt fehlen mit Absicht
     oudeschild: [[53, 4], [['B0881', 2.332, 51.174, 'R', 'F'], ['', 2.362, 51.194, 'G', 'F'], ['', 2.401, 50.953, 'W', 'Oc', 6], ['', 2.230, 51.527, 'R', 'Iso', 8]]],
+    // Vlieland: wie in OpenStreetMap, nicht unabhängig geprüft
+    vlieland: [[53, 5], [['B0898', 17.678, 5.483, 'R', 'F'], ['B0896', 17.682, 5.512, 'G', 'F'], ['', 17.629, 5.205, 'R', 'Fl', 10], ['', 17.582, 5.617, 'R', 'Iso', 4], ['', 17.842, 5.905, 'G', 'Q']]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;

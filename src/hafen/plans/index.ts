@@ -10,6 +10,7 @@ import pula from './pula.json';
 import rovinj from './rovinj.json';
 import losinj from './losinj.json';
 import oudeschild from './oudeschild.json';
+import vlieland from './vlieland.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
@@ -239,5 +240,21 @@ export const PLANS: PlanConfig[] = [
     box: [180, 350], boxText: 'im Nordbecken der Marina an einem der langen Stege',
     quay: [80, -15], quayText: 'am Ufer des Südbeckens der Marina',
     hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der Einfahrt setzt der Strom quer.',
+  },
+  {
+    id: 'vlieland', name: 'Vlieland', land: 'NL', data: vlieland as unknown as PlanData, schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // Leitwand an der Einfahrt und Laufsteg am Damm: Dort bleibt die Fahrgasse vor den Stegköpfen frei
+    ohnePlaetze: [{ x0: 60, y0: -120, x1: 200, y1: 25 }, { x0: 0, y0: 0, x1: 76, y1: 85 }, { x0: -60, y0: 85, x1: 8, y1: 132 }, { x0: 8, y0: 85, x1: 31, y1: 106 }],
+    // vor den Molenköpfen, Kurs auf die Lücke zwischen rotem und grünem Feuer
+    start: { x: 230, y: -210, psiDeg: 122 },
+    // Tiefen im Hafen und in der Rinne sind Richtwerte (geschätzt)
+    fairways: [
+      { line: [[230, -210], [158, -96], [112, -36]], w: 20, depth: 4 },
+      { line: [[112, -36], [98, 5], [66, 40], [40, 66], [14, 96], [9, 110], [16, 117], [47, 144]], w: 16, depth: 2.8 },
+    ],
+    startAufgabe: { x: 106, y: -18, psiDeg: 112 },
+    box: [30, 150], boxText: 'in der Marina an einem der langen Stege',
+    quay: [140, 60], quayText: 'am Kai an der Ostseite des Hafens',
+    hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der schmalen Einfahrt setzt der Strom quer.',
   },
 ];

@@ -196,9 +196,9 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const { depthAt } = await import('../src/hafen/harbor');
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
-    // Weg durch die Einfahrt von Oudeschild bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
-    {
-      const cfg = PLANS.find((p) => p.id === 'oudeschild')!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
+    // Weg durch die Einfahrt von Oudeschild und Vlieland bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
+    for (const id of ['oudeschild', 'vlieland']) {
+      const cfg = PLANS.find((p) => p.id === id)!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
       const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.flatMap((f) => f.line)];
       let eng = Infinity, flach = Infinity;
       for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 20; k++) {
@@ -209,7 +209,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
           eng = Math.min(eng, Math.hypot(ax + t * dx - x, ay + t * dy - y));
         }
       }
-      report('Oudeschild: Weg in die Marina', eng > 2 && flach >= 2.9, `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m`);
+      report(`${cfg.name}: Weg in die Marina`, eng > 2 && flach >= hh.depth!.harbourDepth - 0.1, `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m`);
     }
     for (const cfg of PLANS) {
       const hh = buildPlanHarbor(b, cfg);

@@ -11,7 +11,7 @@ Stadt nach 700 m, und Boxen mit Dalben gibt es dort nicht.
 
 ## Entscheidung
 
-- **Bootsfeld** (`src/view/bootsfeld.ts`) ab 120 Nachbarbooten: alle als einfache Form, je Bootstyp ein Zeichenaufruf; ausgearbeitet nur
+- **Bootsfeld** (`src/view/bootsfeld.ts`) ab 40 Nachbarbooten: alle als einfache Form, je Bootstyp ein Zeichenaufruf; ausgearbeitet nur
   bis 60 m um die Kamera, höchstens 40, je Bild eines neu.
 - **Stadt** nur fürs Bild: Häuser und Geländehöhen im Plan, ohne Windschutz und Hindernisse. Dunst und Wasserweite je Hafen (`dunst`).
 - **Muringplätze** (`liegen: 'muring'`): keine Dalben, Boote mit Heck oder Bug zum Steg, Aufgabe „Rückwärts an die Muring“.
@@ -26,5 +26,5 @@ Stadt nach 700 m, und Boxen mit Dalben gibt es dort nicht.
 
 - Weitere große Häfen brauchen vor allem Daten und einen Eintrag in `plans/index.ts`.
 - Ferne Boote wiegen sich nicht; der Wechsel zur ausgearbeiteten Form ist bei 60 m kurz zu sehen.
-- Die Schwelle lag zuerst bei 200. Rovinj blieb mit bis zu 190 Booten darunter und lud über 30 s, darum 120. Damit gilt das Bootsfeld je nach
-  eigenem Boot auch in Faaborg, Marstal und Sønderborg; die übrigen dänischen Häfen sehen aus wie bisher.
+- Die Schwelle lag zuerst bei 200, dann bei 120. Gemessen brauchten Rovinj (190 Boote) über 30 s, Svendborg und Vlieland (rund 100) über 20 s bis
+  zum ersten Bild; mit Bootsfeld sind es 2 bis 4 s. Darum 40. Damit gilt es in fast allen echten Häfen, Boote bis 60 m bleiben ausgearbeitet.

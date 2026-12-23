@@ -52,6 +52,7 @@ const HARBORS: Def[] = [
   // ferne Feuer an der Einfahrt der Bucht im Nordwesten
   { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
   { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, becken: true },
+  { id: 'vlieland', name: 'Vlieland', bbox: [53.2900, 5.0800, 53.3010, 5.0985], harbourDepth: 2.8 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
