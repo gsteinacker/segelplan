@@ -12,6 +12,7 @@ import losinj from './losinj.json';
 import oudeschild from './oudeschild.json';
 import vlieland from './vlieland.json';
 import terschelling from './terschelling.json';
+import enkhuizen from './enkhuizen.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
@@ -232,8 +233,8 @@ export const PLANS: PlanConfig[] = [
     // im Fahrwasser vor der Einfahrt, zwischen den Tonnen OS 2 und OS 3, Kurs auf die Lücke zwischen rotem und grünem Molenfeuer
     start: { x: 60, y: -425, psiDeg: 158 },
     fairways: [
-      { line: [[60, -425], [-60, -375], [-203, -324], [-290, -278], [-310, -235]], w: 26, depth: 5 },
-      { line: [[-310, -235], [-255, -90], [-215, -25], [-125, 5], [-66, 9]], w: 40, depth: 4 },
+      { line: [[60, -425], [-60, -375], [-203, -324], [-290, -278], [-310, -235]], w: 60, depth: 5 },
+      { line: [[-310, -235], [-255, -90], [-215, -25], [-125, 5], [-66, 9]], w: 90, depth: 4 },
       // zwischen den Stegköpfen und dem Damm ins Nordbecken. Tiefen im Hafen und in der Rinne sind Richtwerte (geschätzt)
       { line: [[-66, 9], [-45, -3], [-10, -17], [28, -8], [52, 32], [80, 70], [128, 150], [129, 222], [155, 253], [193, 277], [221, 315], [200, 345]], w: 18, depth: 3 },
     ],
@@ -275,5 +276,25 @@ export const PLANS: PlanConfig[] = [
     hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, vor der Einfahrt setzt der Strom quer. Wie hoch die Dämme aus dem Wasser ragen, ist geschätzt.',
     // Brandaris: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
     wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }],
+  },
+  {
+    id: 'enkhuizen', name: 'Enkhuizen', land: 'NL', data: enkhuizen as unknown as PlanData, schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // Liegeplätze nur im Compagnieshaven
+    ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: -30 }, { x0: -900, y0: -30, x1: -100, y1: 900 }],
+    // im betonnten Fahrwasser zwischen KG 11 und KG 13, frei nach allen Seiten; die Einfahrt liegt hinter KG 13 an Steuerbord
+    start: { x: 650, y: 300, psiDeg: 219 },
+    // Tiefen sind Richtwerte (geschätzt). Das grobe Tiefenraster verwischt Molen und Leitdamm mit dem Wasser und zeigt dort Untiefen, wo
+    // das Fahrwasser läuft: darum in voller Breite eingeprägt
+    fairways: [
+      { line: [[650, 300], [500, 180], [420, 150], [367, 228], [330, 292]], w: 70, depth: 3.5 },
+      { line: [[780, 420], [650, 300], [500, 165], [300, 10], [100, -150], [-60, -290], [-230, -420]], w: 130, depth: 3.5, luecke: true },
+      { line: [[330, 292], [230, 325], [120, 318], [76, 298], [69, 277], [80, 261], [86, 252]], w: 18, depth: 3 },
+    ],
+    startAufgabe: { x: 415, y: 160, psiDeg: 124 },
+    box: [82, 240], boxText: 'im Compagnieshaven an einem der nördlichen Stege',
+    quay: [-50, 175], quayText: 'am Ufer westlich der Marina',
+    hinweis: 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich aber, dann stimmt der Wasserstand nicht; das ist hier nicht nachgebildet.',
+    // Drommedaris am alten Hafen: Lage, Grundriss und Höhe der Spitze aus OpenStreetMap, Bauform vereinfacht
+    wahrzeichen: [{ art: 'stadttor', x: -407, y: -247.4, psiDeg: -35, b: 15, h: 33 }],
   },
 ];

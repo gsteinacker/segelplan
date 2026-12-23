@@ -27,6 +27,8 @@ interface Def {
   ohne?: number[];
   /** Hafenbecken sind eigene Wasserflächen (natural=water, water=harbour) hinter der Küstenlinie */
   becken?: boolean;
+  /** Hafen an einem See ohne Küstenlinie (IJsselmeer): Nummer der Seefläche (Relation); ihr Rand dient als Küste, Becken wie bei `becken` */
+  see?: number;
   /** Stege, die als ein verzweigter Umriss eingetragen sind (Way-Nummer): Mittellinien mit Breite, aus dem Umriss abgelesen – nur an Linien entstehen Liegeplätze */
   mitten?: Record<number, { w: number; line: P[] }[]>;
 }
@@ -54,6 +56,7 @@ const HARBORS: Def[] = [
   { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, becken: true },
   { id: 'vlieland', name: 'Vlieland', bbox: [53.2900, 5.0800, 53.3010, 5.0985], harbourDepth: 2.8 },
   { id: 'terschelling', name: 'West-Terschelling', bbox: [53.3500, 5.2050, 53.3660, 5.2320], harbourDepth: 2.8, stadt: 40, ohne: [270707952] },
+  { id: 'enkhuizen', name: 'Enkhuizen', bbox: [52.6975, 5.2880, 52.7085, 5.3100], harbourDepth: 3.0, see: 945096, stadt: 60, ohne: [276265474] },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -314,19 +317,30 @@ function convert(d: Def, raw: any, wasser?: any) {
   }
   // Hafenbecken als eigene Wasserflächen, Ringe aus Teilstücken zusammengesetzt
   const becken: P[][] = [];
-  for (const x of wasser?.elements ?? []) {
-    if (x.tags?.water !== 'harbour') continue;
-    const teile: P[][] = (x.type === 'way' ? [x.geometry] : (x.members ?? []).filter((m: any) => m.role === 'outer').map((m: any) => m.geometry)).filter(Boolean).map((g: any) => g.map(xy));
-    const gleich = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+  const ringe = (teile: P[][]) => {
+    const out: P[][] = [], gleich = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
     while (teile.length) {
-      const ring = teile.shift()!;
+      const ring = [...teile.shift()!];
       for (let i = 0; !gleich(ring[0], ring[ring.length - 1]) && i < teile.length; i++) {
         const e = ring[ring.length - 1];
         if (gleich(teile[i][0], e)) ring.push(...teile[i].slice(1)); else if (gleich(teile[i][teile[i].length - 1], e)) ring.push(...[...teile[i]].reverse().slice(1)); else continue;
         teile.splice(i, 1); i = -1;
       }
-      becken.push(ring.slice(0, -1));
+      out.push(ring.slice(0, -1));
     }
+    return out;
+  };
+  const see = d.see && wasser?.elements.find((x: any) => x.type === 'relation' && x.id === d.see);
+  if (d.see && !see) throw new Error(`${d.id}: Seefläche ${d.see} fehlt in den Rohdaten`);
+  if (see) for (const rolle of ['outer', 'inner']) for (const q of ringe(see.members.filter((m: any) => m.role === rolle && m.geometry).map((m: any) => m.geometry.map(xy)))) {
+    // Land links wie bei einer Küstenlinie: außen im Uhrzeigersinn, Inseln dagegen; Anfang außerhalb des Ausschnitts, damit nichts zerschnitten wird
+    const g = area(q) > 0 === (rolle === 'inner') ? q : [...q].reverse(), k = Math.max(0, g.findIndex((p) => !inRect(p, R)));
+    chains.push([...g.slice(k), ...g.slice(0, k), g[k]]);
+  }
+  for (const x of wasser?.elements ?? []) {
+    if (x.tags?.water !== 'harbour') continue;
+    const teile: P[][] = (x.type === 'way' ? [x.geometry] : (x.members ?? []).filter((m: any) => m.role === 'outer').map((m: any) => m.geometry)).filter(Boolean).map((g: any) => g.map(xy));
+    becken.push(...ringe(teile));
   }
   const kueste = landFromCoast(chains, R);
   const land = (becken.length ? ohneBecken(kueste, becken) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
@@ -560,7 +574,7 @@ for (const d of HARBORS) {
     console.log(`${d.name}: ${feuer.length} Feuer`);
     continue;
   }
-  const plan = convert(d, raw, d.becken ? await fetchRaw(d, '-wasser') : undefined);
+  const plan = convert(d, raw, d.becken || d.see ? await fetchRaw(d, '-wasser') : undefined);
   if (nurZeichen) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
     writeFileSync(datei, JSON.stringify({ ...alt, marks: plan.marks, depth }));

@@ -347,6 +347,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     vlieland: [[53, 5], [['B0898', 17.678, 5.483, 'R', 'F'], ['B0896', 17.682, 5.512, 'G', 'F'], ['', 17.629, 5.205, 'R', 'Fl', 10], ['', 17.582, 5.617, 'R', 'Iso', 4], ['', 17.842, 5.905, 'G', 'Q']]],
     // Terschelling: Hafenfeuer wie in OpenStreetMap; der Brandaris stimmt in Kennung und Höhe mit veröffentlichten Angaben überein (Fl 5 s, rund 56 m)
     terschelling: [[53, 5], [['B0904', 21.619, 12.854, 'W', 'Fl', 5], ['B0908', 21.259, 13.088, 'R', 'F'], ['B0912', 21.269, 13.193, 'G', 'F'], ['', 21.858, 13.326, 'R', 'F'], ['', 21.832, 13.349, 'G', 'F']]],
+    // Enkhuizen: wie in OpenStreetMap, nicht unabhängig geprüft
+    enkhuizen: [[52, 5], [['', 42.287, 18.231, 'R', 'F'], ['', 42.321, 18.303, 'G', 'F'], ['', 42.300, 18.357, 'G', 'Iso', 8], ['', 41.930, 17.762, 'R', 'Iso', 2]]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;

@@ -196,11 +196,21 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const { depthAt } = await import('../src/hafen/harbor');
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
-    // Weg durch die Einfahrt von Oudeschild, Vlieland und Terschelling bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
-    for (const id of ['oudeschild', 'vlieland', 'terschelling']) {
+    // Weg durch die Einfahrt von Oudeschild, Vlieland, Terschelling und Enkhuizen bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
+    for (const id of ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen']) {
       const cfg = PLANS.find((p) => p.id === id)!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
-      const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.flatMap((f) => f.line)];
-      let eng = Infinity, flach = Infinity;
+      const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.filter((f) => !f.luecke).flatMap((f) => f.line)];
+      let eng = Infinity, flach = Infinity, daneben = Infinity;
+      // auch 25 m neben dem Weg, solange dort freies Wasser ist (> 15 m bis zum Ufer): keine Untiefen, die nur das grobe Raster erfindet
+      const ufer = (x: number, y: number) => Math.min(...hh.areas.flatMap((a) => a.pts.map(([ax, ay], i) => {
+        const [bx, by] = a.pts[(i + 1) % a.pts.length], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(ax + t * dx - x, ay + t * dy - y);
+      })));
+      for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 10; k++) for (const s of [-25, 25]) {
+        const dx = weg[i][0] - weg[i - 1][0], dy = weg[i][1] - weg[i - 1][1], l = Math.hypot(dx, dy); if (l < 1) continue;
+        const x = weg[i - 1][0] + (dx * k) / 10 - (dy / l) * s, y = weg[i - 1][1] + (dy * k) / 10 + (dx / l) * s, d = depthAt(hh.depth!, x, y);
+        if (d > 0 && d < daneben && ufer(x, y) > 15) daneben = d;
+      }
       for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 20; k++) {
         const x = weg[i - 1][0] + ((weg[i][0] - weg[i - 1][0]) * k) / 20, y = weg[i - 1][1] + ((weg[i][1] - weg[i - 1][1]) * k) / 20;
         flach = Math.min(flach, depthAt(hh.depth!, x, y));
@@ -209,7 +219,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
           eng = Math.min(eng, Math.hypot(ax + t * dx - x, ay + t * dy - y));
         }
       }
-      report(`${cfg.name}: Weg in die Marina`, eng > 2 && flach >= hh.depth!.harbourDepth - 0.1, `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m`);
+      report(`${cfg.name}: Weg in die Marina`, eng > 2 && flach >= hh.depth!.harbourDepth - 0.1 && daneben >= 2.2, `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m, 25 m daneben ${daneben.toFixed(1)} m`);
     }
     for (const cfg of PLANS) {
       const hh = buildPlanHarbor(b, cfg);

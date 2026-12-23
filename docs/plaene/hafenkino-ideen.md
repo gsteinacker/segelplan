@@ -17,6 +17,10 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 
 ## Kleine offene Punkte
 
+- **Drehzahl statt Prozent** (Nutzerwunsch vom 2026-12-23): Die Anzeige „Gang voraus 100 %“ ist unschiffig, an Bord liest man die
+  Drehzahl ab. Besser etwa „Voraus, 2200 U/min“ mit Leerlaufdrehzahl im Neutral. Braucht je Boot Leerlauf- und Höchstdrehzahl (Datenblatt oder als
+  „Modell“ gekennzeichnet) und sollte dem Hebel träge folgen wie der Schub. Betrifft die Anzeige (`src/hafen/main.ts`) und die Prozentangaben in den
+  Lektionen („≈ 30 %“, `src/hafen/lessons.ts`), damit beides zusammenpasst.
 - **Startleiste** bei rund 1300 px Breite: Die Windstärke bricht um, „Böen“ ist abgeschnitten.
 - **iPhone:** Startleiste, Hafenplan und Ladeanzeige sind nur im verkleinerten Browserfenster geprüft, nicht auf einem echten Gerät.
 - **Radeffekt der *Auguste*:** Bisher ein Schätzwert. Nach Erfahrung einstellen: Wie weit wandert das Heck beim Rückwärtsgang?

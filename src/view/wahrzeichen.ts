@@ -121,6 +121,26 @@ function leuchtturm(w: Extract<Wahrzeichen, { art: 'leuchtturm' }>): THREE.Group
   return g;
 }
 
+/** Rundes Stadttor aus Backstein mit Kegeldach und Glockentürmchen (Drommedaris in Enkhuizen). Aufteilung der Höhe geschätzt */
+function stadttor(w: Extract<Wahrzeichen, { art: 'stadttor' }>): THREE.Group {
+  const g = new THREE.Group(), r = w.b / 2, h = w.h;
+  const zyl = (ro: number, ru: number, y0: number, y1: number, n: number) => new THREE.CylinderGeometry(ro, ru, y1 - y0, n).translate(0, (y0 + y1) / 2, 0);
+  const fenster: THREE.BufferGeometry[] = [];
+  for (const y of [h * 0.16, h * 0.32]) for (let k = 0; k < 10; k++) fenster.push(new THREE.BoxGeometry(0.15, 1.8, 1.1).translate(r, y, 0).rotateY((k * Math.PI) / 5));
+  for (const [teile, color] of [
+    [[zyl(r, r * 1.02, 0, h * 0.44, 32), zyl(r * 1.03, r * 1.03, h * 0.425, h * 0.445, 32),
+      // kleiner Rundbau daneben, in Richtung psi
+      zyl(r * 0.54, r * 0.56, 0, h * 0.3, 24).translate(r * 1.64, 0, 0), new THREE.BoxGeometry(r * 1.2, h * 0.3, r * 0.75).translate(r * 1.05, h * 0.15, 0)], '#8d5a43'],
+    [[zyl(r * 0.24, r * 1.06, h * 0.445, h * 0.66, 32), zyl(r * 0.3, r * 0.3, h * 0.8, h * 0.815, 8), zyl(0.05, r * 0.27, h * 0.815, h, 8), zyl(0.05, r * 0.6, h * 0.3, h * 0.42, 24).translate(r * 1.64, 0, 0)], '#4a4d52'],
+    [[zyl(r * 0.22, r * 0.22, h * 0.64, h * 0.8, 8)], '#e4dfd2'],
+    [fenster, '#2f2f30'],
+  ] as [THREE.BufferGeometry[], string][]) {
+    const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+    teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m);
+  }
+  return g;
+}
+
 /** Schwimmdock: Ponton mit zwei Seitenkästen, an den Enden offen */
 function dock(w: Extract<Wahrzeichen, { art: 'dock' }>): THREE.Mesh {
   const teile = [new THREE.BoxGeometry(w.l, 2.4, w.b).translate(0, 0.4, 0)];
@@ -137,7 +157,7 @@ function dock(w: Extract<Wahrzeichen, { art: 'dock' }>): THREE.Mesh {
 export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
   const g = new THREE.Group();
   liste.forEach((w, i) => {
-    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

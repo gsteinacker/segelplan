@@ -753,12 +753,19 @@ const TESTS: Record<string, () => Promise<void>> = {
       if (seite !== 'segelschule/') await page.goto(base + seite, { waitUntil: 'networkidle0' });
       const legal: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.href));
       for (const z of ['impressum', 'datenschutz']) ok(legal.includes(`https://auguste-von-orust.de/${z}/`), `${pfad} verlinkt ${z}`);
+      // Spende: nur ein Link; vor dem Klick darf nichts von PayPal geladen werden
+      const spende = await page.evaluate(() => ({ links: [...document.querySelectorAll<HTMLAnchorElement>('a[data-spende]')].map((a) => a.href), geladen: performance.getEntriesByType('resource').some((r) => /paypal/i.test(r.name)) }));
+      ok(spende.links.length === 1 && spende.links[0].startsWith('https://www.paypal.com/donate/?hosted_button_id='), `${pfad} verlinkt die Spende`);
+      ok(!spende.geladen, `${pfad} lädt nichts von PayPal`);
       if (seite !== 'segelschule/') await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
     }
     await page.evaluate(() => document.querySelectorAll('a.tile img').forEach((i) => ((i as HTMLImageElement).loading = 'eager')));
     await page.waitForFunction(() => [...document.querySelectorAll('a.tile img')].every((i) => (i as HTMLImageElement).complete));
     ok(await page.evaluate(() => [...document.querySelectorAll('a.tile img')].every((i) => (i as HTMLImageElement).naturalWidth > 0)), 'Segelschule: alle Bilder laden');
     for (const t of tiles) hrefs.add(t.href);
+    ok(await page.$eval('.danke', (e) => (e as HTMLElement).offsetHeight === 0), 'Segelschule: ohne Spende kein Dank');
+    await page.goto(base + 'segelschule/?danke', { waitUntil: 'networkidle0' });
+    ok(await page.$eval('.danke', (e) => (e as HTMLElement).offsetHeight > 0) && !page.url().includes('danke'), 'Segelschule: Dank nach der Rückkehr von PayPal');
     // alte Adressen leiten mit Suchparametern und Anker weiter
     for (const [alt, neu] of [['segelplan/karte.html?karte=ostfriesland', '/kartentisch/?karte=ostfriesland'], ['segelplan/hafen.html?boot=auguste', '/hafenkino/?boot=auguste'], ['segelplan/hilfe.html#karte', '/segelschule/hilfe/#karte']]) {
       await page.goto(base + alt, { waitUntil: 'networkidle0' });
@@ -1460,8 +1467,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
   async hafenGross() {
-    // Rovinj, Mali Lošinj, Oudeschild, Vlieland und Terschelling bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
-    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }, { id: 'oudeschild', name: 'Oudeschild', tonnen: 11, feuer: 4, ort: [205, 335] }, { id: 'vlieland', name: 'Vlieland', tonnen: 19, feuer: 7, ort: [40, 138] }, { id: 'terschelling', name: 'Terschelling', tonnen: 23, feuer: 13, ort: [325, 745] }];
+    // Rovinj, Mali Lošinj, Oudeschild, Vlieland, Terschelling und Enkhuizen bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
+    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }, { id: 'oudeschild', name: 'Oudeschild', tonnen: 11, feuer: 4, ort: [205, 335] }, { id: 'vlieland', name: 'Vlieland', tonnen: 19, feuer: 7, ort: [40, 138] }, { id: 'terschelling', name: 'Terschelling', tonnen: 23, feuer: 13, ort: [325, 745] }, { id: 'enkhuizen', name: 'Enkhuizen', tonnen: 24, feuer: 15, ort: [83, 245] }];
     for (const hafen of haefen) await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });

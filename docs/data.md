@@ -62,6 +62,9 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Vlieland, Herkunft:** alles aus OpenStreetMap; Tiefen im Hafen und in der Einfahrt sind Richtwerte (geschätzt). Fester Wasserstand, kein Strom.
 - **Terschelling, Herkunft:** alles aus OpenStreetMap, auch Lage, Höhe und Feuer des Brandaris (B 0904; er ist dort als Gebäude eingetragen, nicht als Punkt).
   Geschätzt sind die Tiefen im Hafen, die Höhe der Dämme und die Bauform des Turms. Fester Wasserstand, kein Strom.
+- **Enkhuizen, Herkunft:** Das IJsselmeer hat in OpenStreetMap keine Küstenlinie, sondern ist eine Seefläche (Relation 945096); ihr Rand dient beim
+  Import als Küste (`see` in `scripts/import-harbors.ts`). Tiefen draußen aus EMODnet, im Hafen Richtwerte. Drommedaris: Lage, Grundriss und Höhe aus
+  OpenStreetMap, Bauform vereinfacht. Windstau ist nicht nachgebildet.
 - Von Hand in `src/hafen/plans/index.ts`: Startpunkt, Box, Kai-Lücke, ggf. Fahrwasser.
 
 ## Seekarte (`scripts/import-chart.ts`)
