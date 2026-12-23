@@ -130,6 +130,15 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   let u = 0, rauf = 0, t = 0;
   for (; t < 200 && !(s.phase === 'offen' && s.seite === 'oben'); t += 0.1) { s.update(0.1, kasten(0), 0, true); if (s.steigt) { u = Math.max(u, Math.hypot(...s.strom(0, 15))); rauf = Math.max(rauf, s.steigt); } }
   const zurueck = (() => { for (let q = 0; q < 60; q += 0.1) s.update(0.1, kasten(0), 0, true); return s.phase; })();
+  // Einfahrt von unten mit fester Fahrt (m/s) bis in die Kammer und wieder hinaus: höchstens ein Kommentar
+  const ein = (v: number) => {
+    const e = new Schleuse(k), out: string[] = [];
+    for (let y = -70; y < 0; y += v * 0.1) { const w = e.einfahrt(0.1, kasten(y), v); if (w) out.push(w); }
+    for (let y = 0; y > -70; y -= 0.2) { const w = e.einfahrt(0.1, kasten(y), 2); if (w) out.push(`hinaus ${w}`); }
+    return out.join();
+  };
+  const tempo = [ein(1.8), ein(0.8), ein(0.2)];
+  report('Schleuse: Tempo der Einfahrt', tempo.join('|') === 'schnell||zoegerlich', `3,5 kn „${tempo[0]}“, 1,6 kn „${tempo[1]}“, 0,4 kn „${tempo[2]}“`);
   report('Schleuse: Ablauf', lose && s.stand === k.hub && zurueck === 'offen' && t > 90 && t < 160, `ohne Leinen mahnt er und schließt trotzdem, mit Leine oben nach ${t.toFixed(0)} s, dann wartet sie auf die Ausfahrt`);
   report('Schleuse: Strömung', u > 0.1 && u < 0.6, `am Obertor bis ${u.toFixed(2)} m/s bei ${(rauf * 100).toFixed(1)} cm/s Anstieg`);
   const im = new Schleuse(k); im.update(0.1, kasten(k.l / 2 * -1), 0, true);

@@ -1628,6 +1628,17 @@ const TESTS: Record<string, () => Promise<void>> = {
       H.test.warp = 1;
       return { phase: k.phase, seite: k.seite, start, heel: +heel.toFixed(1), zug: Math.round(zug), gerissen: ['vor-stb', 'achter-stb'].filter((id) => m.lines[id].broken).length, worte: [...worte] };
     }, art);
+    // Einfahrt von oben: zu schnell fällt den Alten auf
+    const schnell = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startleiste .los') as HTMLElement;
+      if (los.offsetParent) los.click();
+      H.st.antrieb = 'motor'; H.setTask('frei'); await warte(0.3);
+      Object.assign(H.sim, { x: 0, y: 34, psi: -Math.PI / 2, u: 2.2, v: 0, r: 0 });
+      const worte = new Set<string>();
+      for (let i = 0; i < 100 && !worte.size; i++) { const s = H.zuschauer.spricht; if (s) worte.add(s.join(' ')); await warte(0.05); }
+      return [...worte];
+    });
+    ok(schnell.some((w) => /eilig|Bremst|durch|Mütze|Tempo/.test(w)), `zu schnelle Einfahrt wird kommentiert (${schnell.join(' / ')})`);
     const h = await lauf('haengt'), e = await lauf('eine'), f = await lauf('fiert'), q = await lauf('quer'), txt = JSON.stringify({ h, e, f, q });
     ok(e.start === 'oben' && e.seite === 'unten', `mit nur einer Leine geschleust (${txt})`);
     ok(h.heel > 4 && h.worte.some((w) => /Hähähä/.test(w)), `hängt in den Leinen, krängt, und die Alten feiern (${txt})`);

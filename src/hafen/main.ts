@@ -827,6 +827,8 @@ function updateSchleuse(dt: number) {
   aufhaengen(dt);
   // glatt geschleust: vorsichtiges Lob
   if (e?.startsWith('Grün') && schleuse.drin(umriss) && maxBump < 0.8 * KN && !gehangen) zuschauer?.reagiere('lob');
+  const tempo = schleuse.einfahrt(dt, umriss, Math.hypot(sim.u, sim.v));
+  if (tempo) zuschauer?.reagiere(tempo);
   // Die Alten sehen, wer quer in der Kammer liegt oder die Leinen überkreuz hat
   if (zuschauer && schleuse.drin(umriss)) {
     querT = Math.abs(Math.sin(sim.psi - schleuse.k.psi)) > 0.42 ? querT + dt : Math.min(0, querT + dt);

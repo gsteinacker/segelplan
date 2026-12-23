@@ -5,13 +5,13 @@ import { pointIn } from './kai';
 // Sprüche (ohne DOM), das Bild rechnet src/view/zuschauerView.ts. Hinnerk und Fiete sind erfunden.
 
 export const NAMEN = ['Hinnerk', 'Fiete'] as const;
-export type Anlass = 'fender' | 'rums' | 'krach' | 'nachbar' | 'leine' | 'gerissen' | 'schraube' | 'grund' | 'quer' | 'kreuz' | 'haengt' | 'lob' | 'sauber' | 'teuer';
+export type Anlass = 'fender' | 'rums' | 'krach' | 'nachbar' | 'leine' | 'gerissen' | 'schraube' | 'grund' | 'quer' | 'kreuz' | 'haengt' | 'schnell' | 'zoegerlich' | 'lob' | 'sauber' | 'teuer';
 export type Regung = 'lachen' | 'klatschen' | 'zeigen' | 'schuetteln';
 /** Wichtigeres unterbricht Unwichtigeres */
-export const RANG: Record<Anlass, number> = { fender: 0, leine: 1, kreuz: 1, quer: 2, haengt: 4, lob: 1, rums: 2, grund: 3, schraube: 3, gerissen: 3, nachbar: 4, krach: 4, sauber: 5, teuer: 5 };
+export const RANG: Record<Anlass, number> = { fender: 0, leine: 1, kreuz: 1, quer: 2, haengt: 4, schnell: 2, zoegerlich: 1, lob: 1, rums: 2, grund: 3, schraube: 3, gerissen: 3, nachbar: 4, krach: 4, sauber: 5, teuer: 5 };
 export const REGUNG: Record<Anlass, [Regung, Regung]> = {
   fender: ['schuetteln', 'schuetteln'], leine: ['zeigen', 'lachen'], rums: ['lachen', 'lachen'], krach: ['lachen', 'lachen'], nachbar: ['zeigen', 'lachen'],
-  quer: ['zeigen', 'lachen'], kreuz: ['schuetteln', 'lachen'], haengt: ['lachen', 'klatschen'], lob: ['schuetteln', 'klatschen'],
+  schnell: ['zeigen', 'schuetteln'], zoegerlich: ['schuetteln', 'lachen'], quer: ['zeigen', 'lachen'], kreuz: ['schuetteln', 'lachen'], haengt: ['lachen', 'klatschen'], lob: ['schuetteln', 'klatschen'],
   gerissen: ['lachen', 'schuetteln'], schraube: ['zeigen', 'lachen'], grund: ['lachen', 'schuetteln'], sauber: ['klatschen', 'klatschen'], teuer: ['schuetteln', 'lachen'],
 };
 /** Rede und Gegenrede */
@@ -48,6 +48,20 @@ export const SPRUECHE: Record<Anlass, [string, string][]> = {
     ['Wollen wir ihm helfen?', 'Und dann? Dann ist es ja vorbei.'],
     ['Schöner Wurf.', 'Schade, dass da kein Poller steht.'],
     ['Früher sind wir gesprungen.', 'Und wie oft waren wir nass?'],
+  ],
+  schnell: [
+    ['Der hat es aber eilig.', 'Das hintere Tor ist zu. Weiß er das?'],
+    ['Bremst der noch?', 'Das Tor bremst.'],
+    ['Will der durch?', 'Durch schon. Nur nicht so.'],
+    ['Halt deine Mütze fest!', 'Und den Kaffee!'],
+    ['Früher gab’s hier Tempo sechs.', 'Für die Radfahrer.'],
+  ],
+  zoegerlich: [
+    ['Kommt der noch?', 'Der kommt. Diese Woche.'],
+    ['Will er rein oder guckt er nur?', 'Er guckt, ob er rein will.'],
+    ['Ist der Motor an?', 'Doch, doch. Man hört ihn zweifeln.'],
+    ['Als er losfuhr, war ich noch jung.', 'Da warst du auch schon alt.'],
+    ['Die Schleuse beißt nicht.', 'Sag das nicht. Sie macht zu.'],
   ],
   quer: [
     ['Will der parken oder wenden?', 'Der sperrt ab. Falls noch einer kommt.'],

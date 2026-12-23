@@ -25,6 +25,11 @@ export interface Kammer {
 const TOR = 12, WASSER = 90, RUHIG = 4;
 /** So lange (s) wartet der Wärter auf ein Boot, das ganz in der Kammer ist: erst mahnt er, dann schließt er, fest oder nicht (Modell) */
 const MAHNT = 30, GEDULD = 45;
+/**
+ * Einfahrt, geschätzt: Über 2,5 kn (m/s) ist in der engen Kammer zu schnell. Wer für die letzten 20 m vor dem Tor und die Kammer zusammen länger
+ * als 100 s braucht, ist zögerlich; mit 1 kn dauert es etwa eine Minute.
+ */
+const FLOTT = 2.5 * 0.5144, VORFELD = 20, ZOEGERT = 100;
 /** So weit (m) vor dem Tor merkt der Wärter ein wartendes Boot */
 const WARTET = 90;
 /** Schräge der geschlossenen Torflügel zum Oberwasser hin und ihre Dicke (Stemmtor, gerundet) */
@@ -41,6 +46,8 @@ export class Schleuse {
   steigt = 0;
   private ruhe = 0;
   private innen = 0;
+  /** Einfahrt läuft seit (s); -1: schon kommentiert oder schon drin gewesen, erst wieder nach dem Verlassen des Vorfelds */
+  private ein = 0;
   /** gerade geschleust: Erst muss das Boot aus der Kammer, sonst ginge es gleich wieder zurück */
   private durch = false;
   private wirbel = 0;
@@ -62,6 +69,20 @@ export class Schleuse {
     const a0 = (h === 'oben' ? 1 : -1) * (this.k.l / 2);
     const as = umriss.map(([x, y]) => this.lage(x, y)).filter(([, q]) => Math.abs(q) < this.k.w).map(([a]) => a);
     return !as.length || Math.min(...as) > a0 + this.k.w * 0.3 + 0.5 || Math.max(...as) < a0 - this.k.w * 0.55 - 0.5 || this.drin(umriss);
+  }
+
+  /** Wie fährt das Boot ein? Meldet je Einfahrt höchstens einmal etwas; Ausfahren und Warten bei Rot zählen nicht */
+  einfahrt(dt: number, umriss: P[], fahrt: number): 'schnell' | 'zoegerlich' | null {
+    const vz = this.seite === 'unten' ? -1 : 1, l2 = this.k.l / 2, as = umriss.map(([x, y]) => this.lage(x, y));
+    // Abstand des vordersten Punkts vom offenen Tor, negativ in der Kammer
+    const vorn = Math.min(...as.map(([a]) => a * vz)) - l2;
+    if (vorn > VORFELD) { this.ein = 0; return null; }
+    if (this.drin(umriss)) { this.ein = -1; return null; }
+    if (this.ein < 0 || this.phase !== 'offen' || !as.some(([, q]) => Math.abs(q) < this.k.w / 2)) return null;
+    this.ein += dt;
+    const wort = vorn < 0 && fahrt > FLOTT ? 'schnell' : this.ein > ZOEGERT ? 'zoegerlich' : null;
+    if (wort) this.ein = -1;
+    return wort;
   }
 
   /** umriss: Rumpf in der Welt; fahrt über Grund (m/s); fest: mindestens eine Leine belegt; mit einer kann man sich eindampfen */
