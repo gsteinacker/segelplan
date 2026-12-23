@@ -164,8 +164,8 @@ export interface Harbor {
   klapp?: BrueckenPlan[];
   /** Boote, die davor warten können */
   stau?: StauPlan[];
-  /** wählbare Startplätze für freies Fahren, der erste ist der übliche; motor: Start unter Maschine mit geborgenen Segeln */
-  starts?: { id: string; name: string; start: ManeuverState; motor?: boolean }[];
+  /** Start unter Maschine mit geborgenen Segeln */
+  motorStart?: boolean;
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;

@@ -36,5 +36,5 @@ des Spiels ändert, Strömung in der Kammer und Leinen, die man bedienen muss.
 ## Konsequenzen
 
 - `obstacles()` liefert neben dem Gegenverkehr auch die Tore; neue bewegliche Hindernisse gehen denselben Weg.
-- Lemmer hat einen zweiten Startplatz im Ort (`starts` im Hafenplan), weil der Weg von See zur Schleuse weit ist.
+- Lemmer steht zweimal in der Auswahl, als Hafen und als Ort hinter der Schleuse (`lemmer-ort`), weil der Weg von See zur Schleuse weit ist.
 - Andere Boote in der Kammer, Schleusengeld und Funk fehlen.

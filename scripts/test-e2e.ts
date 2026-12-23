@@ -1676,7 +1676,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
   async hafenRevierkarte() {
-    // Revierkarte (ADR 0034): Hafen auf der Karte wählen; Lemmer mit Startplatz im Ort, Boote warten vor der Brücke
+    // Revierkarte (ADR 0034): Hafen auf der Karte wählen; Lemmer im Ort, Boote warten vor der Brücke
     for (const [w, h] of [[1280, 800], [390, 844]]) {
       const page = await browser.newPage();
       await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
@@ -1689,26 +1689,25 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.waitForSelector('.rk-blatt');
       const k = await page.evaluate(() => {
         [...document.querySelectorAll<HTMLElement>('.rk-tab')].find((b) => b.textContent!.startsWith('IJsselmeer'))!.click();
-        const q = document.querySelector('.rk-blatt')!.getBoundingClientRect(), p = document.querySelector<HTMLElement>('.rk-punkt[data-hafen=lemmer]')!, i = p.querySelector('i')!.getBoundingClientRect();
+        const q = document.querySelector('.rk-blatt')!.getBoundingClientRect(), p = document.querySelector<HTMLElement>('.rk-punkt[data-hafen=lemmer-ort]')!, i = p.querySelector('i')!.getBoundingClientRect();
         const da = q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight, oben = p.contains(document.elementFromPoint(i.x + 6, i.y + 6));
         p.click();
         return { da, oben, quelle: /OpenStreetMap.*Nicht zur Navigation/.test(document.querySelector('.rk-quelle')!.textContent!), zu: document.querySelector<HTMLElement>('#revierkarte')!.hidden };
       });
       ok(k.da && k.oben && k.quelle && k.zu, `${w}px: Karte im Bild, Punkt anklickbar, Quelle da (${JSON.stringify(k)})`);
-      await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'lemmer', { timeout: 30000 });
+      await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'lemmer-ort', { timeout: 30000 });
       const r = await page.evaluate(async () => {
-        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), sel = [...document.querySelectorAll<HTMLSelectElement>('#startleiste select')].find((s) => [...s.options].some((o) => o.value === 'zijlroede'))!;
-        const fern = Math.round(H.sim.y), sichtbar = !!sel.offsetParent;
-        sel.value = 'zijlroede'; sel.dispatchEvent(new Event('change')); await warte(0.3);
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+        const wahl = document.querySelector('.sl-hafen')!.textContent;
         (document.querySelector('#startleiste .los') as HTMLElement).click(); await warte(0.5);
         const start = [Math.round(H.sim.x), Math.round(H.sim.y)], boote = H.stau.map((q: any) => q.boote.length).join(), segel = H.st.up.main;
         const l = H.stau[0].boote.at(-1), hin = () => Object.assign(H.sim, { x: l0.x, y: l0.y, psi: l0.psi, u: 0, v: 0, r: 0 }), l0 = { x: l.x - 20 * Math.cos(l.psi), y: l.y - 20 * Math.sin(l.psi), psi: l.psi };
         hin(); H.test.warp = 6; await warte(0.4); const rot = H.klapp[1].auf;
         for (let i = 0; i < 200 && !H.stau[0].boote.every((b: any) => b.da); i++) { await warte(0.2); hin(); }
         H.test.warp = 1;
-        return { fern, sichtbar, start, boote, segel, rot, durch: H.stau[0].boote.every((b: any) => b.da), adresse: location.search };
+        return { wahl, start, boote, segel, rot, durch: H.stau[0].boote.every((b: any) => b.da), adresse: location.search };
       });
-      ok(r.sichtbar && r.fern < -500 && r.start.join() === '-95,449' && !r.segel && /start=zijlroede/.test(r.adresse), `${w}px: Startplatz im Ort, unter Maschine (${JSON.stringify(r)})`);
+      ok(r.wahl === 'Lemmer (im Ort, Schleuse)' && r.start.join() === '-95,449' && !r.segel && /hafen=lemmer-ort/.test(r.adresse), `${w}px: Start im Ort, unter Maschine (${JSON.stringify(r)})`);
       ok(r.boote === '2,2' && r.rot === 0 && r.durch, `${w}px: Boote warten vor der Brücke und fahren dann durch`);
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();

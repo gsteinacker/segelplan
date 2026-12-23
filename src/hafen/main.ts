@@ -74,8 +74,6 @@ const st = {
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
   harbor: params.get('hafen')?.startsWith('schleuse') ? 'schleuse' : PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
-  /** Startplatz für freies Fahren (id), leer: der übliche */
-  start: params.get('start') ?? '',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
   gust: 0.2,
@@ -700,18 +698,15 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
 const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle))] : harbor.obstacles);
-/** gewählter Startplatz; nur beim freien Fahren und nur, wo es mehrere gibt */
-const startplatz = () => (lesson || st.task !== 'frei' ? undefined : harbor.starts?.find((x) => x.id === st.start) ?? harbor.starts?.[0]);
 
 function restart() {
   setRaffer(false);
   const lz = lesson?.setup.zone?.(harbor, st.boat);
-  const platz = startplatz();
-  sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...(platz?.start ?? harbor.tasks[st.task].start) };
+  sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
   // Segelboote starten mit gesetzten Segeln vor dem Hafen in Fahrt – so bleibt Zeit, sie vor der Einfahrt
   // zu bergen. Ablegen beginnt am Kai: unter Segeln nur, wenn der Wind vom Land weht. Lektionen nach Thema.
   const task = harbor.tasks[st.task];
-  const sailsUp = lesson ? !!lesson.setup.sails : !st.boat.motor && st.antrieb === 'segel' && !platz?.motor && (!task.startLines || canSailOff());
+  const sailsUp = lesson ? !!lesson.setup.sails : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
   resetSails(sailsUp);
   applySails();
   let motorIn = false;
@@ -779,8 +774,6 @@ function schreibeAdresse() {
   u.searchParams.set('boot', st.boat.id);
   if (st.harbor === 'uebung') u.searchParams.delete('hafen'); else u.searchParams.set('hafen', st.harbor);
   if (propeller === 'rechts') u.searchParams.delete('propeller'); else u.searchParams.set('propeller', propeller);
-  const platz = startplatz();
-  if (platz && platz !== harbor.starts![0]) u.searchParams.set('start', platz.id); else u.searchParams.delete('start');
   history.replaceState(null, '', u);
 }
 
@@ -807,8 +800,8 @@ const wegDamit = (g: THREE.Group) => { stage.scene.remove(g); g.traverse((o) => 
 let stau: { s: Brueckenstau; bilder: THREE.Group[] }[] = [];
 function stelleStau() {
   for (const q of stau) for (const g of q.bilder) { stage.scene.remove(g); disposeGroup(g); }
-  const von = startplatz()?.id ?? 'hafen', typen = ['contessa32', 'motorkreuzer34', 'folkeboot', 'hr352'].filter((id) => id !== st.boat.id).map((id) => findBoat(id, HARBOR_BOATS)!);
-  stau = (harbor.stau ?? []).filter((p) => p.start === von).map((p, i) => {
+  const typen = ['contessa32', 'motorkreuzer34', 'folkeboot', 'hr352'].filter((id) => id !== st.boat.id).map((id) => findBoat(id, HARBOR_BOATS)!);
+  stau = (harbor.stau ?? []).map((p, i) => {
     const s = new Brueckenstau(p, harbor.klapp!.find((k) => k.name === p.bruecke)!, typen.slice(i, i + Math.floor(Math.random() * 3)));
     return { s, bilder: s.boote.map((b, j) => { const g = buildMooredBoat(b.boot, { nachbar: true, name: bootsName(6 + 2 * i + j) }); placeBoat(g, b.x, b.y, b.psi); stage.scene.add(g); return g; }) };
   });
@@ -1185,7 +1178,7 @@ let einstellen = true;
 /** schon einmal gestartet: Änderungen gelten dann erst mit „Neu starten“, sonst zeigt das Bild sie sofort */
 let laeuft = false;
 let letzteWahl: Wahl = {
-  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, start: st.start, antrieb: st.antrieb, propeller,
+  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
@@ -1202,7 +1195,6 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   if (lesson) endLesson();
   mode = w.modus === 'lektion' ? 'frei' : w.modus;
   setzeWind(w);
-  st.start = w.start;
   st.antrieb = w.antrieb;
   st.crew = CREW;
   st.task = l ? l.setup.task : w.modus === 'aufgabe' ? w.aufgabe : 'frei';
@@ -1214,7 +1206,6 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   // Das Spiel steht: ein Rechenschritt auf einer Kopie, damit die Segel im Bild schon zum Wind stehen
   if (vorschau) { step(mp, { ...sim }, input, environment(simTime), obstacles(), DT); return; }
   letzteWahl = w;
-  schreibeAdresse();
   zaehle('modus', w.modus);
   if (!l) zaehle('hafen', hafenId);
   if (w.modus === 'aufgabe') zaehle('aufgabe-start', w.aufgabe);

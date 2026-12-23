@@ -45,7 +45,7 @@ export interface PlanConfig {
   quay: P;
   /** gebaggerte Fahrwasser, die das 50-m-Tiefenraster nicht auflöst: Mittellinie, Breite (m), Tiefe (m) */
   fairways?: { line: P[]; w: number; depth: number; /** füllt nur eine Lücke im Raster, liegt nicht auf dem Weg vom Start zum Liegeplatz */ luecke?: boolean }[];
-  /** Beschreibung für die Aufgabentexte */
+  /** Beschreibung für die Aufgabentexte; leer: keine Box bzw. kein Liegeplatz längsseits */
   boxText: string;
   quayText: string;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
@@ -83,8 +83,8 @@ export interface PlanConfig {
   klapp?: BrueckenPlan[];
   /** Boote, die vor den Klappbrücken warten können */
   stau?: StauPlan[];
-  /** weitere Startplätze für freies Fahren; erster: Name des üblichen Starts */
-  starts?: { erster: string; weitere: { id: string; name: string; x: number; y: number; psiDeg: number; motor?: boolean }[] };
+  /** Start unter Maschine mit geborgenen Segeln: Liegt im Kanal, dort segelt man nicht */
+  motorStart?: boolean;
   /** Tide (geschätzt, ADR 0032) */
   tide?: TidePlan;
 }
@@ -102,6 +102,28 @@ const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich ab
 /** Dänische Südsee: Gastboote vor allem aus Dänemark und Deutschland (Verteilung geschätzt, nur Bild) */
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
+
+/** Lemmer: gemeinsam für den Hafen am IJsselmeer und den Ort hinter der Schleuse */
+const LEMMER = {
+  stadtkai: true, land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
+  // an der Lemstersluis, in der Zijlroede und an den Zufahrten bleiben die Ufer frei
+  ohnePlaetze: [{ x0: 225, y0: -420, x1: 480, y1: 330 }, { x0: -900, y0: 330, x1: 480, y1: 720 }],
+  // Tiefen sind Richtwerte (geschätzt); das grobe Tiefenraster kennt Zufahrt, Schleuse und Kanal nicht
+  fairways: [
+    { line: [[-330, -605], [-110, -591], [120, -645], [255, -645], [290, -570], [253, -453]], w: 70, depth: 3 },
+    { line: [[253, -453], [235, -370], [239, -326], [245, -307], [334, -52], [357, 20]], w: 34, depth: 3 },
+    { line: ZIJLROEDE, w: 40, depth: 2.6 },
+    { line: [[120, -645], [178, -625], [172, -540], [171, -480], [166, -400]], w: 24, depth: 3 },
+  ],
+  // Lemstersluis: Lage, Torabstand und Breiten aus OpenStreetMap. Das IJsselmeer steht im Sommer rund 0,3 m höher als die Kanäle (gerundet)
+  schleuse: { x: 365.9, y: 52.2, psi: (254.4 * Math.PI) / 180, l: 66.3, w: 7.9, breit: 14.6, hub: 0.3, tiefe: 2.6, bezug: 0.3 },
+  // Durchfahrtshöhen und -breiten aus OpenStreetMap
+  klapp: [
+    { name: 'Oude Sluisbrug', x: 389.4, y: 235, psi: (106 * Math.PI) / 180, weite: 7.9, bahn: 5, hoch: 1.8 },
+    { name: 'Flevobrug', x: 148.5, y: 388.3, psi: Math.PI, weite: 8, bahn: 8, hoch: 0.8, gesamt: 27 },
+    { name: 'Zijlroedebrug', x: -333.4, y: 554.9, psi: (158.5 * Math.PI) / 180, weite: 8, bahn: 11, hoch: 1.45, gesamt: 38 },
+  ],
+} satisfies Partial<PlanConfig>;
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
@@ -376,38 +398,28 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: MEDEMBLIK,
   },
   {
-    id: 'lemmer', stadtkai: true, name: 'Lemmer', land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
-    // an der Lemstersluis, in der Zijlroede und an den Zufahrten bleiben die Ufer frei
-    ohnePlaetze: [{ x0: 225, y0: -420, x1: 480, y1: 330 }, { x0: -900, y0: 330, x1: 480, y1: 720 }],
+    ...LEMMER, id: 'lemmer', name: 'Lemmer',
     // vom IJsselmeer auf die Einfahrt zwischen roter Tonne und grüner Bake
     start: { x: -330, y: -605, psiDeg: 4 },
-    // Tiefen sind Richtwerte (geschätzt); das grobe Tiefenraster kennt Zufahrt, Schleuse und Kanal nicht
-    fairways: [
-      { line: [[-330, -605], [-110, -591], [120, -645], [255, -645], [290, -570], [253, -453]], w: 70, depth: 3 },
-      { line: [[253, -453], [235, -370], [239, -326], [245, -307], [334, -52], [357, 20]], w: 34, depth: 3 },
-      { line: ZIJLROEDE, w: 40, depth: 2.6 },
-      { line: [[120, -645], [178, -625], [172, -540], [171, -480], [166, -400]], w: 24, depth: 3 },
-    ],
     startAufgabe: { x: 140, y: -640, psiDeg: 100 },
     box: [120, -430], boxText: 'im Yachthafen westlich der langen Mole', quay: [178, -440], quayText: 'am Steg an der langen Mole',
-    // Lemstersluis: Lage, Torabstand und Breiten aus OpenStreetMap. Das IJsselmeer steht im Sommer rund 0,3 m höher als die Kanäle (gerundet)
-    schleuse: { x: 365.9, y: 52.2, psi: (254.4 * Math.PI) / 180, l: 66.3, w: 7.9, breit: 14.6, hub: 0.3, tiefe: 2.6, bezug: 0.3 },
-    // Durchfahrtshöhen und -breiten aus OpenStreetMap
-    klapp: [
-      { name: 'Oude Sluisbrug', x: 389.4, y: 235, psi: (106 * Math.PI) / 180, weite: 7.9, bahn: 5, hoch: 1.8 },
-      { name: 'Flevobrug', x: 148.5, y: 388.3, psi: Math.PI, weite: 8, bahn: 8, hoch: 0.8, gesamt: 27 },
-      { name: 'Zijlroedebrug', x: -333.4, y: 554.9, psi: (158.5 * Math.PI) / 180, weite: 8, bahn: 11, hoch: 1.45, gesamt: 38 },
-    ],
-    // im Ort vor den beiden Brücken: Von See aus ist der Weg zur Schleuse weit
-    starts: { erster: 'Vor dem Hafen', weitere: [{ id: 'zijlroede', name: 'Im Ort', x: -95, y: 449, psiDeg: -20, motor: true }] },
     // Bahnen erfunden: im breiten Wasser warten, durch die Brücke, dahinter am Ufer fest. Strecke ab der Schleuse, Abstand nach Süden bzw. Westen
     stau: [
-      { bruecke: 'Flevobrug', start: 'zijlroede', linie: ZIJLROEDE, bahnen: [[[561, 2], [553, 0], [530, 0], [482, -16]], [[576, 3], [553, 0], [530, 0], [500, -16.5]]] },
-      { bruecke: 'Oude Sluisbrug', start: 'zijlroede', linie: ZIJLROEDE, bahnen: [[[318, 3], [300, 0], [215, 0], [168, -12]], [[333, 4], [300, 0], [215, 0], [186, -11]]] },
-      { bruecke: 'Oude Sluisbrug', start: 'hafen', linie: ZIJLROEDE, bahnen: [[[210, -3], [220, 0], [310, 0], [418, 13.5]], [[195, -4], [218, 0], [310, 0], [400, 13.5]]] },
-      { bruecke: 'Flevobrug', start: 'hafen', linie: ZIJLROEDE, bahnen: [[[529, -2], [537, 0], [560, 0], [618, -14]], [[514, -3], [537, 0], [560, 0], [600, -12]]] },
+      { bruecke: 'Oude Sluisbrug', linie: ZIJLROEDE, bahnen: [[[210, -3], [220, 0], [310, 0], [418, 13.5]], [[195, -4], [218, 0], [310, 0], [400, 13.5]]] },
+      { bruecke: 'Flevobrug', linie: ZIJLROEDE, bahnen: [[[529, -2], [537, 0], [560, 0], [618, -14]], [[514, -3], [537, 0], [560, 0], [600, -12]]] },
     ],
-    hinweis: 'Durch die Lemstersluis geht es in den Ort: Bei Grün einlaufen, Vor- und Achterleine fest, dann schleust sie dich rund 30 cm nach unten. Dahinter liegen drei Klappbrücken. Wart langsam davor, bis sie öffnen: Das dauert unterschiedlich lange, und manchmal liegen schon Boote vor dir. Beim Start kannst du auch einen Platz im Ort wählen. Schleusenzeiten und Brückengeld fehlen.',
+    hinweis: 'Durch die Lemstersluis geht es in den Ort: Bei Grün einlaufen, Vor- und Achterleine fest, dann schleust sie dich rund 30 cm nach unten. Dahinter liegen drei Klappbrücken. Wart langsam davor, bis sie öffnen: Das dauert unterschiedlich lange, und manchmal liegen schon Boote vor dir. Näher dran startest du in „Lemmer (im Ort, Schleuse)“. Schleusenzeiten und Brückengeld fehlen.',
+  },
+  {
+    ...LEMMER, id: 'lemmer-ort', name: 'Lemmer (im Ort, Schleuse)',
+    // in der Zijlroede vor den beiden Brücken: Von See aus ist der Weg zur Schleuse weit
+    start: { x: -95, y: 449, psiDeg: -20 }, motorStart: true,
+    box: [43, 417], boxText: '', quay: [43, 417], quayText: 'am Nordufer der Zijlroede vor der Flevobrug',
+    stau: [
+      { bruecke: 'Flevobrug', linie: ZIJLROEDE, bahnen: [[[561, 2], [553, 0], [530, 0], [482, -16]], [[576, 3], [553, 0], [530, 0], [500, -16.5]]] },
+      { bruecke: 'Oude Sluisbrug', linie: ZIJLROEDE, bahnen: [[[318, 3], [300, 0], [215, 0], [168, -12]], [[333, 4], [300, 0], [215, 0], [186, -11]]] },
+    ],
+    hinweis: 'Du liegst in der Zijlroede. Vor dir sind zwei Klappbrücken, die Flevobrug und die Oude Sluisbrug, dahinter die Lemstersluis zum IJsselmeer. Wart langsam vor jeder Brücke, bis sie öffnet: Das dauert unterschiedlich lange, und manchmal liegen schon Boote vor dir. In die Schleuse bei Grün einlaufen, Vor- und Achterleine fest, dann hebt sie dich rund 30 cm. Schleusenzeiten und Brückengeld fehlen.',
   },
   {
     id: 'stavoren', stadtkai: true, name: 'Stavoren', land: 'NL', laden: () => import('./stavoren.json'), gemessen: () => import('../haeuser/stavoren.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],

@@ -162,10 +162,10 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 
 // Wartende Boote vor den Brücken von Lemmer: Die Bahnen sind frei von Land und Nachbarn, alle kommen durch und machen fest, erst dann schließt die Brücke
 {
-  const h = buildPlanHarbor(findBoat('hr352')!, PLANS.find((q) => q.id === 'lemmer')!), schlecht: string[] = [], zeiten: string[] = [];
-  const kern = h.obstacles.filter((o) => o.closed), weg = { x: 1e4, y: 1e4, loa: 10 }, weitWeg: [number, number][] = [[1e4, 1e4], [1e4 + 1, 1e4], [1e4, 1e4 + 1]];
-  for (const plan of h.stau!) for (const typen of [['contessa32', 'motorkreuzer34'], ['motorkreuzer34', 'hr352']]) {
-    const bp = h.klapp!.find((k) => k.name === plan.bruecke)!, k = new Klappbruecke(bp, 20), s = new Brueckenstau(plan, bp, typen.map((id) => findBoat(id, HARBOR_BOATS)!)), wo = `${plan.bruecke} (${plan.start})`;
+  const orte = ['lemmer', 'lemmer-ort'].map((id) => buildPlanHarbor(findBoat('hr352')!, PLANS.find((q) => q.id === id)!)), h = orte[0], schlecht: string[] = [], zeiten: string[] = [];
+  const weg = { x: 1e4, y: 1e4, loa: 10 }, weitWeg: [number, number][] = [[1e4, 1e4], [1e4 + 1, 1e4], [1e4, 1e4 + 1]];
+  for (const ort of orte) for (const plan of ort.stau!) for (const typen of [['contessa32', 'motorkreuzer34'], ['motorkreuzer34', 'hr352']]) {
+    const kern = ort.obstacles.filter((o) => o.closed), bp = ort.klapp!.find((k) => k.name === plan.bruecke)!, k = new Klappbruecke(bp, 20), s = new Brueckenstau(plan, bp, typen.map((id) => findBoat(id, HARBOR_BOATS)!)), wo = `${plan.bruecke} (${ort.id})`;
     const l = s.boote[1], hinten: [number, number] = [l.x - 20 * Math.cos(l.psi), l.y - 20 * Math.sin(l.psi)], ich: [number, number][] = [hinten, [hinten[0] + 1, hinten[1]], [hinten[0], hinten[1] + 1]];
     let t = 0, auf = -1, vorher = 0;
     for (; t < 500 && s.wartet; t += 0.1) {
@@ -179,7 +179,7 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
     zeiten.push(`${wo} ${t.toFixed(0)} s`);
   }
   // eigenes Boot liegt im Weg: Sie halten an
-  const p0 = h.stau![0], s = new Brueckenstau(p0, h.klapp![1], [findBoat('contessa32')!]), b = s.boote[0], vor = { x: b.x + 22 * Math.cos(b.psi), y: b.y + 22 * Math.sin(b.psi), loa: 10 };
+  const p0 = h.stau![1], s = new Brueckenstau(p0, h.klapp![1], [findBoat('contessa32')!]), b = s.boote[0], vor = { x: b.x + 22 * Math.cos(b.psi), y: b.y + 22 * Math.sin(b.psi), loa: 10 };
   for (let i = 0; i < 600; i++) s.update(0.1, true, vor);
   if (b.v || b.weg > 6) schlecht.push(`hält nicht an: ${b.weg.toFixed(1)} m`);
   report('Boote vor der Klappbrücke', !schlecht.length, [...new Set(schlecht)].slice(0, 6).join('; ') || zeiten.join(', '));
@@ -520,8 +520,9 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     // Medemblik: wie in OpenStreetMap, nicht unabhängig geprüft; Stadthafen und Marina teilen sich einen Plan
     medemblik: [[52, 5], [['', 46.477, 6.791, 'G', 'F'], ['', 46.462, 6.826, 'R', 'F'], ['', 46.430, 6.752, 'W', 'Oc', 5], ['', 46.286, 7.108, 'R', 'F'], ['', 46.310, 7.109, 'G', 'F']]],
     'medemblik-marina': [[52, 5], [['', 46.477, 6.791, 'G', 'F'], ['', 46.462, 6.826, 'R', 'F'], ['', 46.430, 6.752, 'W', 'Oc', 5], ['', 46.286, 7.108, 'R', 'F'], ['', 46.310, 7.109, 'G', 'F']]],
-    // Lemmer: wie in OpenStreetMap, nicht unabhängig geprüft
+    // Lemmer: wie in OpenStreetMap, nicht unabhängig geprüft; Hafen und Ort teilen sich einen Plan
     lemmer: [[52, 5], [['', 50.147, 42.016, 'G', 'Iso', 8], ['', 50.155, 42.204, 'G', 'Iso', 4], ['', 50.133, 42.210, 'W', 'Iso', 8], ['', 50.173, 42.764, 'W', 'Iso', 8]]],
+    'lemmer-ort': [[52, 5], [['', 50.147, 42.016, 'G', 'Iso', 8], ['', 50.155, 42.204, 'G', 'Iso', 4], ['', 50.133, 42.210, 'W', 'Iso', 8], ['', 50.173, 42.764, 'W', 'Iso', 8]]],
     // Stavoren: wie in OpenStreetMap, nicht unabhängig geprüft
     stavoren: [[52, 5], [['', 53.183, 21.148, 'R', 'F'], ['', 53.159, 21.230, 'G', 'F'], ['', 53.282, 21.456, 'W', 'Iso', 4], ['', 52.577, 21.503, 'R', 'F'], ['', 52.584, 21.633, 'G', 'F']]],
     // Ankerbuchten: Feuer wie in OpenStreetMap, nicht unabhängig geprüft

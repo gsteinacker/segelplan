@@ -6,8 +6,8 @@ import { KN, type Obstacle } from '../physics/maneuver';
 
 type P = [number, number];
 export interface StauPlan {
-  /** Name der Klappbrücke und Start (id), von dem aus man auf diese Boote trifft */
-  bruecke: string; start: string;
+  /** Name der Klappbrücke */
+  bruecke: string;
   /** Mittellinie des Kanals (m) */
   linie: P[];
   /** je Boot, das vorderste zuerst: Stützpunkte [Strecke auf der Linie, Abstand nach links der Linie] (m) vom Wartepunkt bis zum Liegeplatz */

@@ -22,8 +22,6 @@ export interface Wahl {
   vorfuehren: boolean;
   boot: string;
   hafen: string;
-  /** Startplatz für freies Fahren (id), leer: der übliche */
-  start: string;
   antrieb: 'segel' | 'motor';
   /** Drehsinn voraus, von achtern gesehen: bestimmt, wohin der Radeffekt das Heck achteraus zieht */
   propeller: 'rechts' | 'links';
@@ -93,7 +91,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
       }
     }
     const platz = `${w.hafen}/${aufgabe()}`;
-    w = { ...w, ...(teil.hafen && teil.hafen !== w.hafen ? { start: '' } : {}), ...teil };
+    w = { ...w, ...teil };
     const gewaehlt = HARBOR_LESSONS.find((l) => l.id === w.lektion);
     if (gewaehlt && gehtNicht(gewaehlt, boot())) w.lektion = null;
     if (w.modus === 'lektion' && !w.lektion) w.modus = 'aufgabe';
@@ -175,9 +173,6 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   // Wellen: Die Mole kennt das Modell nur im Übungshafen
   const seeSel = select('Seegang', [['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m'], ['1.5', '1,5 m'], ['2', '2 m']], String(w.see), (v) => setze({ see: Number(v) }));
   const tideSel = select('Tide', TIDEN, w.tide, (v) => setze({ tide: v as TideLage }));
-  /** Häfen mit mehreren Startplätzen (Lemmer), nur beim freien Fahren */
-  const startplaetze = () => (w.modus === 'frei' ? hafen().starts ?? [] : []), platz = () => startplaetze().find((x) => x.id === w.start) ?? startplaetze()[0];
-  const startSel = select<string>('Startplatz', [], '', (v) => setze({ start: v })), startSelect = startSel.root.querySelector('select')!;
   const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
   // dahinter (Pendler in main.ts, w.schwell) bleibt für ein späteres Wiedereinschalten.
@@ -198,7 +193,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     el('div', { class: 'sl-paar sl-boot' }, bootSel.root, hafenFeld),
     el('div', { class: 'sl-paar sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root),
       el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), propSeg.root)),
-    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root, startSel.root),
+    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root),
     el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
     losBtn, fuss, mehr, kasten.root, karte.root);
 
@@ -256,15 +251,15 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     ladeHin.textContent = ladefehler;
     // Antrieb: vom Kai unter Segeln nur bei ablandigem Wind
     const vomKai: boolean = t !== 'ablegen' || (w.windKn >= 4 && wehtVomKai(h, b, w.windFromDeg));
-    const segel = l ? !!l.setup.sails : !b.motor && w.antrieb === 'segel' && !platz()?.motor;
+    const segel = l ? !!l.setup.sails : !b.motor && w.antrieb === 'segel' && !h.motorStart;
     antriebSeg.set(segel ? 'segel' : 'motor');
-    antriebSeg.root.querySelectorAll('button').forEach((x) => { x.disabled = inLektion || !!b.motor || !!platz()?.motor; });
+    antriebSeg.root.querySelectorAll('button').forEach((x) => { x.disabled = inLektion || !!b.motor || !!h.motorStart; });
     propSeg.set(w.propeller);
     const nein = !l && segel && !vomKai;
     // nur Warnungen; warum etwas gesperrt ist, steht am Knopf
     antriebHin.hidden = !nein;
     antriebHin.textContent = w.windKn < 4 ? 'Zu wenig Wind zum Absegeln. Du startest unter Maschine.' : `Bei Wind aus ${compassName(w.windFromDeg)} kommst du unter Segeln nicht vom Kai weg. Du startest unter Maschine.`;
-    antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : platz()?.motor ? 'An diesem Startplatz geht es unter Maschine los' : '';
+    antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : h.motorStart ? 'Im Kanal geht es unter Maschine los' : '';
     // Wind und Strom: in der Lektion fest
     const lw = l && { ...l.setup.wind, kn: lektionsWind(l, b) };
     zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, ...(inLektion ? { cur: 0, to: 0 } : h.tide && w.tide !== 'keine' ? { cur: w.tide === 'flut' || w.tide === 'ebbe' ? h.tide.strom : 0, to: (h.tide.flutNach + (w.tide === 'ebbe' ? 180 : 0)) % 360 } : { cur: w.currentKn, to: w.currentToDeg }) }, inLektion);
@@ -290,10 +285,6 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     // Häfen mit Tide: Der Strom folgt aus der Tide statt aus dem Regler; Seegang gibt es dort nicht
     const mitTide = !inLektion && !!h.tide, tide: TideLage = mitTide ? w.tide : 'keine';
     tideSel.root.hidden = !mitTide; seeSel.root.hidden = mitTide;
-    // Seegang gibt es in echten Häfen nicht: Wo man den Startplatz wählt, nimmt er dessen Stelle ein
-    const plaetze = startplaetze();
-    startSel.root.hidden = plaetze.length < 2;
-    if (plaetze.length > 1) { seeSel.root.hidden = true; startSelect.replaceChildren(...plaetze.map((p) => el('option', { value: p.id }, p.name))); startSel.set(platz()!.id); }
     tideSel.set(tide);
     tideSel.root.querySelector('select')!.title = h.tide ? `Modell, geschätzt: Hub ${fmt(h.tide.hub)} m, Strom vor der Einfahrt bis ${fmt(h.tide.strom)} kn` : '';
     if (tide !== 'keine') { strom.root.hidden = stromNach.root.hidden = true; } else strom.root.hidden = false;
