@@ -64,6 +64,30 @@ const TAUFE: Record<Land, [string[], string[]]> = {
   NL: [['Zeemeeuw', 'Vrijheid', 'Noorderlicht'], ['Enkhuizen', 'Harlingen', 'Amsterdam']],
 };
 
+const bboxOf = (pts: P[]) => ({
+  x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])),
+  y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])),
+});
+/** Ankerlieger liegen mit dem Bug zum Wind, eine Kettenlänge vom Anker; jeder ein paar Grad anders (Modell, ohne Strom) */
+function legeInDenWind(n: Neighbor, windFromDeg: number) {
+  const a = n.anker!, w = rad(90 - windFromDeg + 9 * Math.sin(a.x * 0.31 + a.y * 0.17)), d = a.kette + n.boat.hull.loa / 2;
+  n.psi = w; n.x = a.x - Math.cos(w) * d; n.y = a.y - Math.sin(w) * d;
+}
+/** Ankerlieger zum neuen Wind drehen; true, wenn sich etwas geändert hat. Ändert den Hafen selbst, Hindernis und Windschutz gehen mit */
+export function schwojen(h: Harbor, windFromDeg: number): boolean {
+  if (h.ankerWind === undefined || h.ankerWind === windFromDeg) return false;
+  h.ankerWind = windFromDeg;
+  const lieger = h.neighbors.filter((n) => n.anker), boote = h.obstacles.filter((o) => o.kind === 'boot').slice(-lieger.length), erster = h.obstacles.indexOf(boote[0]);
+  const s0 = h.shelters.findIndex((s) => s.pts === boote[0]?.pts);
+  lieger.forEach((n, i) => {
+    legeInDenWind(n, windFromDeg);
+    const pts = boatPoly(n.boat, n.x, n.y, n.psi);
+    h.obstacles[erster + i] = { pts, closed: true, kind: 'boot' };
+    h.shelters[s0 + i] = { ...bboxOf(pts), h: 1.6, pts };
+  });
+  return true;
+}
+
 export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   const D = cfg.data;
   const loa = own.hull.loa, beam = own.hull.beam;
@@ -74,10 +98,6 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   const points: ShorePoint[] = [];
   const solids: P[][] = []; // alles Feste, für die Platzsuche
 
-  const bboxOf = (pts: P[]) => ({
-    x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])),
-    y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])),
-  });
   const addSolid = (pts: P[], kind: Area['kind'], top: number, shelterH: number) => {
     const o: Obstacle = { pts, closed: true, kind: kind === 'steg' ? 'steg' : 'kai' };
     obstacles.push(o); land.push(o); solids.push(pts);
@@ -146,7 +166,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   let quay: { a: P; b: P; foot: P; d: P; n: P; top: number } | null = null;
   {
     let best = Infinity;
-    for (const ar of areas) {
+    if (cfg.quayText) for (const ar of areas) {
       const pts = ar.pts;
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i], b = pts[(i + 1) % pts.length];
@@ -347,7 +367,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
       neighbors.push({ boat: nb, x, y, psi: k === 0 ? berth!.psi : berth!.psi + Math.PI, ...taufe(900 + k) });
     });
   }
+  for (const [i, [x, y]] of (cfg.anker?.lieger ?? []).entries()) {
+    const nb = fleet[Math.floor(hash(i, 41) * fleet.length)];
+    neighbors.push({ boat: nb, x, y, psi: 0, anker: { x, y, kette: 18 + 10 * hash(i, 42) }, ...taufe(700 + i) });
+  }
   for (const n of neighbors) {
+    if (n.anker) legeInDenWind(n, 270);
     const poly = boatPoly(n.boat, n.x, n.y, n.psi);
     obstacles.push({ pts: poly, closed: true, kind: 'boot' });
     shelters.push({ ...bboxOf(poly), h: 1.6, pts: poly });
@@ -422,9 +447,20 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     available.push('box');
   }
   if (berth) available.push('ablegen');
+  if (cfg.anker) {
+    const { platz: [x, y], r } = cfg.anker;
+    tasks.ankern = {
+      id: 'ankern', title: 'Ankern in der Bucht',
+      text: `Anker ${cfg.anker.text} (grün markiert) zwischen den anderen Ankerliegern. Lauf gegen den Wind an, berg die Segel, stopp auf, lass den Anker fallen und steck mindestens das Vierfache der Wassertiefe an Kette. Dann belegen und langsam zurück einfahren. Halt Abstand: Dreht der Wind, schwojen alle um ihren Anker.`,
+      needLines: [['anker']],
+      start: vorn, zone: { x, y, l: 2 * r, w: 2 * r, psi: 0 },
+      done: (st) => Math.hypot(st.x - x, st.y - y) < r + 15, stop: true,
+    };
+    available.push('ankern');
+  }
   available.push('frei');
   tasks.frei = frei;
-  for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
+  for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
 
   // Laternen auf Stegen und am Kai: erfunden, etwa alle 24 m, die nächsten am Liegeplatz zuerst
   const laternen: P[] = [];
@@ -495,7 +531,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   }
 
   return {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, schleuse: cfg.schleuse, klapp: cfg.klapp, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth, feuer: D.feuer, laternen,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, blocks: [], tasks,
   };

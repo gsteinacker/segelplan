@@ -26,7 +26,7 @@ import { Handlampe } from '../view/handlampe';
 import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { ladePlan, PLANS } from './plans';
-import { buildPlanHarbor } from './planHarbor';
+import { buildPlanHarbor, schwojen } from './planHarbor';
 import { PILOTS } from './pilots';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind, merkeLauf, SCHWELL_PENDEL, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
@@ -430,7 +430,7 @@ const demo = { on: false, speed: 1, mem: {} as Record<string, any>,
   /** Haltepunkte: Die Vorführung hält nach jedem Schritt an, bis man „weiter“ drückt */
   stops: localStorage.getItem('hafen.vorfuehrung.halt') !== 'aus', halted: false };
 /** welche Lektion eine Aufgabe vorführt */
-const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', boje: 'boje', ablegen: 'vorspring' };
+const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', boje: 'boje', ablegen: 'vorspring', ankern: 'ankern' };
 
 /** vorschau: nur Boot, Hafen und Wind der Lektion zeigen (Startleiste), noch nicht zählen */
 function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = false) {
@@ -721,6 +721,7 @@ function restart() {
   Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, lauf: [] });
   demo.halted = false;
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
+  if (schwojen(harbor, st.windFromDeg)) harborView.build(harbor);
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
@@ -1587,7 +1588,7 @@ function bringeZu(id: LineId, pt: ShorePoint) {
 function lineRelevant(id: LineId) {
   const l = mooring.lines[id];
   if (!l.def.extra || l.att || l.wet || l.busy) return true;
-  if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && st.task === 'frei');
+  if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && (st.task === 'frei' || st.task === 'ankern'));
   return harbor.points.some((pt) => pt.kind === 'muring' && Math.hypot(pt.x - sim.x, pt.y - sim.y) < 3 * st.boat.hull.loa);
 }
 
@@ -2117,8 +2118,12 @@ function checkTask(dt: number) {
     }
   }
   if (!linesDone(mooring, t).ok) { doneTimer = 0; return; }
+  // Anker: genug Kette, belegt, eingefahren und er hält
+  if (st.task === 'ankern') { const l = mooring.lines.anker; if (l.running || !l.att || l.att.length < 3.8 * mooring.depth || mooring.dragging || Math.abs(sim.throttle) > 0.04) { doneTimer = 0; return; } }
   const sog = Math.hypot(sim.u, sim.v);
-  if (t.stop && (sog > 0.12 || Math.abs(sim.r) > rad(1.5))) { doneTimer = 0; return; }
+  // am Anker schwojt das Boot immer ein wenig (Faustregel: bis 0,6 kn und 4°/s gelten als liegend)
+  const ruhig = st.task === 'ankern' ? [0.3, rad(4)] : [0.12, rad(1.5)];
+  if (t.stop && (sog > ruhig[0] || Math.abs(sim.r) > ruhig[1])) { doneTimer = 0; return; }
   doneTimer += dt;
   if (doneTimer < (t.stop ? 2.5 : 0)) return;
   finished = true;

@@ -68,6 +68,10 @@ const HARBORS: Def[] = [
   // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
   { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
   { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, see: 945096 },
+  { id: 'dyvig', name: 'Dyvig', bbox: [55.0325, 9.6790, 55.0460, 9.7120], harbourDepth: 2.5 },
+  { id: 'korshavn', name: 'Korshavn', bbox: [55.5960, 10.6000, 55.6130, 10.6280], harbourDepth: 2.5 },
+  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0360, 10.6550, 55.0490, 10.6900], harbourDepth: 2.5 },
+  { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8780, 10.6750, 54.8960, 10.7120], harbourDepth: 2.5 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;

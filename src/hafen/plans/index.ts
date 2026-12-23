@@ -65,6 +65,8 @@ export interface PlanConfig {
   untiefen?: { x: number; y: number; r: number; depth: number }[];
   /** alter Stadthafen: Poller an allen bebauten Kais, nicht nur an der Lücke der Aufgabe; Zahl: so weit (m) dürfen die Häuser weg sein, sonst 45 */
   stadtkai?: boolean | number;
+  /** Ankerbucht: Ankerplätze anderer Boote (Ort des Ankers) und der freie Platz für die eigene Aufgabe mit Radius (m); erzeugt, nicht nach Vorbild */
+  anker?: { lieger: P[]; platz: P; r: number; text: string };
   /** Hinweis im Text zum freien Fahren */
   hinweis?: string;
   /** Geschosse der Häuser ohne Angabe in der Karte, von … bis (geschätzt, nur Bild); sonst nach Land */
@@ -377,6 +379,46 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startQuay: { x: -60, y: 820, psiDeg: 2 },
     box: [350, -650], boxText: 'in der Marina hinter der südlichen Mole', quay: [80, 800], quayText: 'am Südkai im alten Hafen',
     hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Die Johan Frisosluis nebenan ist nicht zu befahren.',
+  },
+  {
+    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'),
+    // im tiefen Teil vor der engen Durchfahrt, Kurs auf die Tonnen: Grün bleibt beim Einlaufen an Steuerbord, Rot an Backbord
+    start: { x: -520, y: -545, psiDeg: 25 },
+    // betonnte Rinne an der Sandzunge vorbei; Tiefe geschätzt, das 50-m-Raster kennt sie nicht
+    fairways: [{ line: [[-560, -565], [-470, -520], [-400, -478], [-325, -463], [-272, -430], [-232, -392], [-190, -325], [-178, -230]], w: 24, depth: 3.5 }, { line: [[-60, 60], [80, 260], [330, 420], [500, 470]], w: 60, depth: 3.5 }],
+    startAufgabe: { x: 300, y: 330, psiDeg: 40 },
+    box: [560, 510], boxText: 'am Steg im Norden der Dyvig', quay: [548, 540], quayText: 'am Steg im Norden der Dyvig',
+    anker: { lieger: [[-60, 180], [40, 215], [-130, 95], [60, 105], [170, 500], [260, 540], [240, 430], [350, 560]], platz: [-40, 60], r: 45, text: 'in der inneren Bucht hinter der Durchfahrt' },
+    hinweis: 'Die Durchfahrt an der Sandzunge ist nur wenige Bootsbreiten breit. Halt dich genau zwischen den Tonnen, daneben wird es sofort flach. Die Tiefen dort sind geschätzt.',
+  },
+  {
+    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'),
+    // südwestlich vor dem Haken, Kurs auf die Lücke südlich seiner Spitze
+    start: { x: -430, y: -330, psiDeg: 14 },
+    // Zugang um die Spitze herum; Tiefe geschätzt, das 50-m-Raster verwischt sie mit dem Strand
+    fairways: [{ line: [[-430, -330], [-200, -290], [-60, -250], [30, -170], [50, -60]], w: 60, depth: 3.5 }, { line: [[50, -60], [40, 120]], w: 200, depth: 2.8 }],
+    startAufgabe: { x: 40, y: -150, psiDeg: 90 },
+    box: [-300, 0], boxText: 'am Steg hinter dem Haken', quay: [-300, 10], quayText: 'am Steg hinter dem Haken',
+    anker: { lieger: [[70, 130], [140, 40], [-20, 100], [150, -60], [30, 165], [-80, 160]], platz: [40, 10], r: 40, text: 'in der Bucht hinter dem Haken' },
+    hinweis: 'Bucht bei Fyns Hoved, geschützt durch einen schmalen Haken. An der Einfahrt ist es beiderseits flach. Die Tiefen dort sind geschätzt.',
+  },
+  {
+    id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'),
+    // aus dem Svendborgsund, Kurs in die Bucht
+    start: { x: -790, y: -480, psiDeg: 45 },
+    // Tiefe geschätzt, das 50-m-Raster zieht das flache Nordufer in die Einfahrt
+    fairways: [{ line: [[-790, -480], [-600, -290], [-450, -265], [-225, -262]], w: 60, depth: 3.5 }],
+    box: [-235, -70], boxText: 'an einem der Stege am Nordufer', quay: [-318, -100], quayText: 'an einem der langen Stege am Nordufer',
+    anker: { lieger: [[-120, -255], [-25, -275], [80, -240], [180, -275], [-330, -275], [-425, -255], [280, -240], [370, -270]], platz: [-225, -262], r: 38, text: 'in der Mitte der Bucht' },
+    hinweis: 'Die Bucht ist nach Westen offen und sonst rundum geschützt. Südlich der Mitte wird es schnell flach.',
+  },
+  {
+    id: 'lindelse', name: 'Lindelse Nor (Ankerbucht)', laden: () => import('./lindelse.json'),
+    // von Norden in das Noor
+    start: { x: 100, y: 800, psiDeg: 235 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-100, 640], [-200, 480], [-330, 330], [-380, 470], [-250, 720], [-480, 200]], platz: [-280, 590], r: 45, text: 'zwischen den Inseln' },
+    hinweis: 'Flaches, buchtenreiches Noor an der Westküste von Langeland mit unbewohnten Inselchen, ohne Steg. Um die Inseln herum ist es flach.',
   },
 ];
 

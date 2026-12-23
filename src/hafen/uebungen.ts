@@ -11,6 +11,7 @@ export const AUFGABEN: { id: TaskId; name: string; tag: LessonTag }[] = [
   { id: 'box', name: 'In die Box', tag: 'Anlegen' },
   { id: 'boje', name: 'An die Mooringboje', tag: 'Anlegen' },
   { id: 'paeckchen', name: 'Ins Päckchen', tag: 'Anlegen' },
+  { id: 'ankern', name: 'Ankern in der Bucht', tag: 'Besondere Lagen' },
 ];
 export const AUFGABE_KURZ = 'Freie Aufgabe, Wind und Hafen wählst du';
 

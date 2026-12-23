@@ -185,7 +185,7 @@ export function uebungsschleuse(own: BoatPreset, ab = false): Harbor {
     id: 'frei', title: 'Freies Fahren', text: 'Übungsschleuse, erfunden. Lauf bei Grün ein und mach fest. Der Wärter wartet nicht lange, dann schließt er das Tor. ' + (ab ? 'Hier geht es 2,5 m abwärts: Fier die Leinen laufend, sonst hängst du dich auf.' : 'Kommst du von der anderen Seite, warte vor dem Tor.'),
     start, done: () => false, stop: false,
   };
-  const tasks = Object.fromEntries((['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'] as TaskId[]).map((id) => [id, { ...frei, id }])) as Record<TaskId, Task>;
+  const tasks = Object.fromEntries((['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern', 'frei'] as TaskId[]).map((id) => [id, { ...frei, id }])) as Record<TaskId, Task>;
   tasks.laengsseits = {
     id: 'laengsseits', title: 'In die Schleuse',
     text: 'Lauf bei Grün langsam in die Kammer ein und leg an einer der Mauern an. Mach Vor- und Achterleine fest, am besten auf Slip: Beim Schleusen ändert sich der Wasserstand, und du musst sie dichtholen oder fieren können.',

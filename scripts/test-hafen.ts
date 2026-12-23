@@ -2,7 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
-import { istWasser } from '../src/hafen/kai';
+import { istWasser, pointIn } from '../src/hafen/kai';
 import { Klappbruecke } from '../src/hafen/klappbruecke';
 import { Schleuse, UEBUNGSKAMMER } from '../src/hafen/schleuse';
 import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
@@ -16,7 +16,7 @@ import { PILOTS } from '../src/hafen/pilots';
 import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
-import { buildPlanHarbor } from '../src/hafen/planHarbor';
+import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { naheAn, punktIn } from '../src/model/umriss';
 import { Bildrate, stufeFuer } from '../src/view/quality';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
@@ -489,6 +489,11 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     lemmer: [[52, 5], [['', 50.147, 42.016, 'G', 'Iso', 8], ['', 50.155, 42.204, 'G', 'Iso', 4], ['', 50.133, 42.210, 'W', 'Iso', 8], ['', 50.173, 42.764, 'W', 'Iso', 8]]],
     // Stavoren: wie in OpenStreetMap, nicht unabhängig geprüft
     stavoren: [[52, 5], [['', 53.183, 21.148, 'R', 'F'], ['', 53.159, 21.230, 'G', 'F'], ['', 53.282, 21.456, 'W', 'Iso', 4], ['', 52.577, 21.503, 'R', 'F'], ['', 52.584, 21.633, 'G', 'F']]],
+    // Ankerbuchten: Feuer wie in OpenStreetMap, nicht unabhängig geprüft
+    dyvig: [[55, 9], [['C1066.5', 2.532, 42.153, 'G', 'F', 4]]],
+    korshavn: [[55, 10], [['C0888', 36.235, 36.456, 'R', 'Oc', 5]]],
+    thuroebund: [[55, 10], [['', 2.051, 39.874, 'R', 'Fl', 5], ['C1624', 2.075, 40.151, 'R', 'F'], ['C1624.1', 2.050, 40.311, 'R', 'F']]],
+    lindelse: [[54, 10], []],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;
@@ -520,6 +525,24 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     const imWasser = po.filter((q) => istWasser(h, q.x, q.y)).length, z = h.tasks.laengsseits.zone!;
     report('Poller an Stadtkais', !luecken.length && !imWasser && z.x < 75 && z.y > -5, `${po.length} in Oudeschild${luecken.length ? `, leer bei ${luecken.join(', ')}` : ''}, ${imWasser} im Wasser, Anlegeplatz ${z.x.toFixed(0)}/${z.y.toFixed(0)}`);
   }
+  // Ankerbuchten: Lieger schwojen mit dem Wind, bleiben klar von Ufer, Untiefe, einander und dem freien Platz; ohne Steg keine Anlegeaufgabe
+  for (const p of PLANS.filter((q) => q.anker)) {
+    const h = buildPlanHarbor(HARBOR_BOATS[0], p), lieger = h.neighbors.filter((n) => n.anker), [ax, ay] = p.anker!.platz;
+    let eng = Infinity, flach = Infinity, trocken = 0, bug = 0;
+    for (let w = 0; w < 360; w += 30) {
+      schwojen(h, w);
+      lieger.forEach((n, i) => {
+        flach = Math.min(flach, depthAt(h.depth!, n.x, n.y) - n.boat.hull.draft);
+        if (h.areas.some((a) => pointIn(a.pts, n.x, n.y))) trocken++;
+        // Hindernis geht mit, Bug höchstens 10° neben dem Wind
+        const o = h.obstacles.filter((q) => q.kind === 'boot').slice(-lieger.length)[i];
+        const mx = o.pts.reduce((s, q) => s + q[0], 0) / o.pts.length, my = o.pts.reduce((s, q) => s + q[1], 0) / o.pts.length;
+        bug = Math.max(bug, Math.hypot(mx - n.x, my - n.y) > 2 ? 99 : 0, Math.abs(Math.atan2(Math.sin(n.psi - ((90 - w) * Math.PI) / 180), Math.cos(n.psi - ((90 - w) * Math.PI) / 180))) * 57.3);
+        for (const m of [{ x: ax, y: ay }, ...lieger.slice(i + 1)]) eng = Math.min(eng, Math.hypot(m.x - n.x, m.y - n.y));
+      });
+    }
+    report(`Ankerlieger ${p.name}`, eng > 40 && flach > 0.2 && !trocken && bug < 10 && h.available.includes('laengsseits') === !!p.quayText && h.available.includes('ankern'), `${lieger.length} Boote, mindestens ${eng.toFixed(0)} m auseinander und ${flach.toFixed(1)} m unterm Kiel, bis ${bug.toFixed(0)}° neben dem Wind`);
+  }
   report('Landumrisse ohne Überschneidung', !schnitte.length, schnitte.slice(0, 3).join('; ') || `${PLANS.length} Häfen`);
   report('Feuer echter Häfen', !fehler.length, fehler.length ? fehler.join('; ') : `${n} wie in der Feuerliste, höchstens ${weitest.toFixed(0)} m daneben`);
   // Sektorenfeuer Marstal: von See (Ost-Südost) auf 288° weiß, zu weit südlich rot, zu weit nördlich grün, dahinter dunkel
@@ -549,7 +572,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     if (auf < 0.8 || versatz > 0.6 || jahr < 0.9 || !/3DBAG.*CC BY 4\.0/.test(d.quelle)) daneben = true;
   }
   report('Gemessene Häuser', !daneben, lage.join('; '));
-  const ohne = PLANS.filter((p) => { const h = buildPlanHarbor(findBoat('hr352')!, p); return (h.laternen?.length ?? 0) < 2; });
+  // Ankerbucht ohne Steg: dort brennt keine Laterne
+  const ohne = PLANS.filter((p) => { if (!p.quayText) return false; const h = buildPlanHarbor(findBoat('hr352')!, p); return (h.laternen?.length ?? 0) < 2; });
   report('Laternen echter Häfen', !ohne.length, ohne.length ? `zu wenige: ${ohne.map((p) => p.id).join(', ')}` : PLANS.map((p) => buildPlanHarbor(findBoat('hr352')!, p).laternen!.length).join(', '));
 }
 
@@ -575,7 +599,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 {
   const bad: string[] = [];
   const b = findBoat('hr352')!;
-  for (const h of [buildHarbor(b), ...PLANS.map((p) => buildPlanHarbor(b, p))]) {
+  for (const h of [buildHarbor(b), ...PLANS.filter((p) => p.quayText).map((p) => buildPlanHarbor(b, p))]) {
     const k = ablandigAus(h, b);
     if (k === null) { bad.push(`${h.name}: kein Land am Ablegeplatz`); continue; }
     for (const l of ['ablandig', 'auflandig', 'laengs'] as const) if (windlage(k, richtungZurLage(k, l)) !== l) bad.push(`${h.name}: ${l}`);
@@ -583,7 +607,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     const z = new Set(Array.from({ length: 200 }, () => windlage(k, richtungZurLage(k, 'zufall'))));
     if (z.size !== 3) bad.push(`${h.name}: Zufall nur ${[...z].join(', ')}`);
   }
-  report('Windlage zum Kai', !bad.length, bad.join('; ') || `${PLANS.length + 1} Häfen`);
+  report('Windlage zum Kai', !bad.length, bad.join('; ') || `${PLANS.filter((p) => p.quayText).length + 1} Häfen`);
 }
 
 // Birkholm: alle Stege sind in OSM Flächen statt Linien – auch dort braucht jeder Steg Poller zum Belegen

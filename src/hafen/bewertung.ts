@@ -53,7 +53,7 @@ export function bewerte(a: Aufzeichnung, l: Lauf): Bewertung {
     const v = runde(fahrtVorDemPlatz(a));
     u.push({ name: 'Fahrt vor dem Platz', punkte: stufe(v, 1.5, 2.5), text: `höchstens ${de(v)} kn auf den letzten 15 m${v > 1.5 ? ' – langsamer, dann bleibt Zeit zum Verbessern' : ''}` });
     const e = a.proben.at(-1);
-    if (l.zone && e) {
+    if (l.zone && l.aufgabe !== 'ankern' && e) {
       const ab = Math.hypot(e.x - l.zone.x, e.y - l.zone.y), w = Math.abs(Math.atan2(Math.sin(e.psi - l.zone.psi), Math.cos(e.psi - l.zone.psi))) * 57.3, schief = l.aufgabe === 'boje' ? 0 : Math.min(w, 180 - w);
       u.push({ name: 'Lage am Platz', punkte: Math.min(stufe(runde(ab), 1.2, 2.5), stufe(Math.round(schief), 5, 10)) as 1 | 2 | 3, text: `${de(ab)} m neben der Mitte${l.aufgabe === 'boje' ? '' : `, ${de(schief, 0)}° schräg`}` });
     }

@@ -209,6 +209,20 @@ export class HarborView {
       roof.castShadow = true;
       this.group.add(roof);
     }
+    // Ankerlieger: Kette vom Bug schräg ins Wasser und der schwarze Ankerball
+    const ankernd = h.neighbors.filter((n) => n.anker);
+    if (ankernd.length) {
+      const ball = new THREE.InstancedMesh(new THREE.SphereGeometry(0.25, 12, 8), new THREE.MeshStandardMaterial({ color: '#0c0d0f', roughness: 0.8 }), ankernd.length);
+      const kette = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), new THREE.MeshStandardMaterial({ color: '#7d838a', metalness: 0.5, roughness: 0.5 }), ankernd.length);
+      const m4 = new THREE.Matrix4(), hoch = new THREE.Vector3(0, 1, 0);
+      ankernd.forEach((n, i) => {
+        const L = n.boat.hull.loa / 2, c = Math.cos(n.psi), s = Math.sin(n.psi), ort = (l: number, z: number) => new THREE.Vector3(n.x + c * l, z, -(n.y + s * l));
+        ball.setMatrixAt(i, m4.makeTranslation(...ort(L * 0.72, 3.2).toArray()));
+        const a = ort(L - 0.1, 0.95), b = ort(L + 3.2, -0.6), d = b.clone().sub(a), len = d.length();
+        kette.setMatrixAt(i, m4.compose(a.add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(hoch, d.divideScalar(len)), new THREE.Vector3(1, len, 1)));
+      });
+      for (const m of [ball, kette]) { m.userData.schwimmt = true; this.group.add(m); }
+    }
     // Dalben
     const dalben = verteilt(new THREE.CylinderGeometry(0.18, 0.2, 7, 12), pileMat, h.piles.map((p) => [p.x, 0.5, -p.y]));
     for (const m of dalben) m.castShadow = true;

@@ -47,6 +47,8 @@ export interface Neighbor {
   boat: BoatPreset; x: number; y: number; psi: number;
   /** erfunden: Flagge am Heck, Name und Heimathafen am Spiegel */
   flagge?: Land; name?: [string, string];
+  /** Ankerlieger: Ort des Ankers und ausgesteckte Kette (m); das Boot liegt davon in Windrichtung (`schwojen`) */
+  anker?: { x: number; y: number; kette: number };
 }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock; psi: lange Achse bzw. Ausleger */
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
@@ -68,7 +70,7 @@ export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'anker' | 'muring';
 
-export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'frei';
+export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'frei';
 
 export interface Buoy { x: number; y: number; free: boolean }
 
@@ -140,6 +142,8 @@ export interface Harbor {
   laternen?: [number, number][];
   /** Wassertiefe (m); ohne Angabe überall tief genug (Übungshafen) */
   depth?: DepthGrid;
+  /** Wind (° aus), in dem die Ankerlieger gerade liegen; ohne: keine da */
+  ankerWind?: number;
   obstacles: Obstacle[];
   neighbors: Neighbor[];
   piles: Pile[];
@@ -350,6 +354,7 @@ export function buildHarbor(own: BoatPreset): Harbor {
       done: () => false,
       stop: false,
     },
+    get ankern() { return this.frei; }, // eigene Lektion „Ankern“, hier keine Aufgabe
   };
   return {
     id: 'uebung', name: 'Übungshafen', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],

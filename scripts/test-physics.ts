@@ -232,7 +232,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       const need = Math.min(deepest + 0.3, g.harbourDepth);
       const shallow = spots.map(([n, x, y]) => [n, depthAt(g, x, y)] as const).filter(([, d]) => d < need - 0.05);
       report(`${cfg.name}: Tiefe`, !shallow.length, shallow.length ? `zu flach: ${shallow.map(([n, d]) => `${n} ${d.toFixed(1)} m`).join(', ')}` : `Start, Box und Kai ≥ ${need.toFixed(1)} m`);
-      if (!hh.available.includes('box')) { report(`${cfg.name}: Liegeplätze`, hh.available.includes('laengsseits'), `keine Boxen, Längsseits ${hh.available.includes('laengsseits') ? 'ja' : 'nein'}`); continue; }
+      if (!hh.available.includes('box')) { report(`${cfg.name}: Liegeplätze`, hh.available.includes('laengsseits') || !!cfg.anker, `keine Boxen, Längsseits ${hh.available.includes('laengsseits') ? 'ja' : 'nein'}`); continue; }
       const t = hh.tasks.box, z = t.zone!, c = Math.cos(z.psi), sn = Math.sin(z.psi);
       if (cfg.liegen === 'muring') {
         // rückwärts an den Steg: aus 6 m Abstand achteraus, erst beide Achterleinen, dann die Muring

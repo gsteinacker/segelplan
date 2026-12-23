@@ -111,6 +111,7 @@ export class Nachtlichter {
   }
 
   private tiefer = 0;
+  private ankerWind?: number;
   /** tiefer: Land und Kai liegen um so viel unter dem mittleren Stand (Tide) */
   setNacht(an: boolean, h: Harbor, tiefer = 0) {
     this.group.visible = an;
@@ -118,8 +119,8 @@ export class Nachtlichter {
     SEE.uLicht.value = an ? 0.035 : 1;
     TIEFENFARBE.setScalar(an ? 0.035 : 1);
     TOPLICHT.color.set(an ? '#0b0d10' : '#ffffff');
-    if (!an || (this.gebaut === h && this.tiefer === tiefer)) return;
-    this.gebaut = h; this.tiefer = tiefer;
+    if (!an || (this.gebaut === h && this.tiefer === tiefer && this.ankerWind === h.ankerWind)) return;
+    this.gebaut = h; this.tiefer = tiefer; this.ankerWind = h.ankerWind;
     this.fest.position.y = -tiefer;
     disposeGroup(this.fest); this.fest.clear();
     this.n = 0; this.feuer = []; this.kai = [];
@@ -139,6 +140,8 @@ export class Nachtlichter {
       this.kai.push(new THREE.Vector3(x, 5.5 - tiefer, -y));
       this.setze(this.n++, x, 5.7 - tiefer, -y, FARBE.warm, 0.75, 0.9);
     }
+    // Ankerlicht: weißes Rundumlicht im Topp
+    for (const n of h.neighbors) if (n.anker) this.setze(this.n++, n.x, n.boat.hull.loa * 1.4, -n.y, FARBE.W, 0.7, 1);
     if (echt) {
       // Straßenlaternen an den Häusern des Plans: erfunden, nur warm und weiß, damit niemand sie für ein Feuer hält
       const z = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };

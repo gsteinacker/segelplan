@@ -1216,7 +1216,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       // über den Text wählen; auf dem Smartphone erst das Thema aufklappen
       const uebung = (titel: string) => page.evaluate((x) => { const b = [...document.querySelectorAll<HTMLButtonElement>('#uebungen .ue')].find((e) => e.querySelector('.ue-titel')!.textContent!.startsWith(x))!; (b.closest('details') as HTMLDetailsElement).open = true; b.click(); }, titel);
       let k = await kasten();
-      ok(k.offen && k.imBild && k.breit && k.alle === 46 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
+      ok(k.offen && k.imBild && k.breit && k.alle === 47 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
       ok(k.frei === 0 && k.aufgaben > 0, `${w}px: in Marstal nur freie Aufgaben wählbar`);
       ok(mobile ? k.offeneThemen === 1 : k.offeneThemen === 8, `${w}px: ${k.offeneThemen} Themen aufgeklappt`);
       await page.keyboard.press('Escape');
@@ -1668,6 +1668,33 @@ const TESTS: Record<string, () => Promise<void>> = {
     });
     ok(r.weit === '0,0,0' && r.nah === '1,0,0', `nur die nahe Brücke öffnet (${JSON.stringify(r)})`);
     ok(r.kammer >= 20, `Poller an beiden Kammerwänden (${r.kammer})`);
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
+  async hafenAnkern() {
+    // Dyvig: Aufgabe „Ankern in der Bucht“ von Hand gelöst; zu wenig Kette zählt nicht
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
+    const anker = (kette: number) => page.evaluate(async (soll) => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startleiste .los') as HTMLElement;
+      if (los.offsetParent) los.click();
+      H.st.antrieb = 'motor'; H.setTask('ankern'); await warte(0.3);
+      const m = H.mooring, h = m.h, wind = ((90 - h.ankerWind) * Math.PI) / 180, { x, y } = h.tasks.ankern.zone;
+      Object.assign(H.sim, { x, y, psi: wind, u: 0, v: 0, r: 0 });
+      m.command('anker', 'fest'); H.input.throttle = -0.4; H.test.warp = 4;
+      for (let i = 0; i < 360 && !(m.lines.anker.att?.length >= soll); i++) await warte(0.05);
+      m.belay('anker'); const laenge = m.lines.anker.att?.length, tiefe = m.depth;
+      await warte(2); H.input.throttle = 0; await warte(6); H.test.warp = 1;
+      return { laenge, tiefe, lieger: h.neighbors.filter((n: any) => n.anker).length, fertig: !!document.querySelector('.bw-kopf') };
+    }, kette);
+    const kurz = await anker(9), lang = await anker(24), txt = JSON.stringify({ kurz, lang });
+    ok(!kurz.fertig && lang.fertig, `erst mit genug Kette geschafft (${txt})`);
+    ok(lang.lieger === 8, `Ankerlieger in der Bucht (${lang.lieger})`);
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
