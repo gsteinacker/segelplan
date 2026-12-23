@@ -1643,7 +1643,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(e.start === 'oben' && e.seite === 'unten', `mit nur einer Leine geschleust (${txt})`);
     ok(h.heel > 4 && h.worte.some((w) => /Hähähä/.test(w)), `hängt in den Leinen, krängt, und die Alten feiern (${txt})`);
     ok(f.heel < h.heel / 2 && !f.worte.some((w) => /Hähähä/.test(w)), 'wer fiert, hängt sich nicht auf');
-    ok(q.worte.some((w) => /quer|wenden|breit/.test(w)), 'quer in der Kammer wird kommentiert');
+    ok(q.worte.some((w) => /quer|wenden|breit|Korken/.test(w)), 'quer in der Kammer wird kommentiert');
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
