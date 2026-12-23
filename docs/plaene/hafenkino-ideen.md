@@ -7,7 +7,9 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Idee | Nutzen | Aufwand | Anmerkung |
 |---|---|---|---|
 | Manöver-Rückblick | hoch | mittel | empfohlen als Nächstes |
-| Bewertung von Manövern | hoch | mittel | Nutzerwunsch vom 2026-12-23; baut auf den Aufzeichnungen des Rückblicks auf |
+| Bewertung von Manövern | hoch | mittel | Nutzerwunsch vom 2026-12-23; Prototyp mit Werftrechnung und Zuschauern hinter `?zuschauer` |
+| Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
+| Weitere Häfen: Cadzand/Zeeland, IJsselmeer, Cuxhaven, Helgoland, Borkum | mittel | mittel je Hafen | Wunsch aus dem segeln-forum; als Einstimmung auf neue Häfen |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
@@ -42,6 +44,30 @@ neue Physik. Später denkbar: die Spur der Vorführung zum Vergleich daneben.
 Wunsch aus einer Rückmeldung (2026-12-23): Nach dem Anlegen oder Ablegen eine Bewertung des Manövers. Noch nicht ausgearbeitet. Denkbare
 Maßstäbe: Berührungen und Aufprallfahrt, Abstand zu Nachbarn, Zahl der Gas- und Ruderstöße, Zeit, Lage am Platz, Reihenfolge der
 Leinen. Offen: Punkte, Sterne oder nur Worte, und ob der Maßstab wie im Segelplan (ADR 0021) relativ ist, etwa zur Vorführung.
+
+**Prototyp (2026-12-23), nur mit `?zuschauer` in der Adresse:**
+
+- **Werftrechnung** (`src/hafen/werft.ts`): Was kostet es, die Blötschen auszubessern, in Arbeitsstunden und Euro? Bis 0,6 kn reicht der
+  Fender, darüber wächst die Arbeit mit der Stoßenergie. Geschätzte Werte, als „Modell“ gekennzeichnet.
+- **Zuschauer** (`src/hafen/zuschauer.ts`, `src/view/zuschauerView.ts`): Hinnerk und Fiete, zwei alte Herren auf der Bank am Liegeplatz. Sie lachen,
+  wenn es rummst oder die Leine nicht hinkommt, und klatschen, wenn alles sauber ist. Eigene, erfundene Figuren.
+
+Offen: in den Boxen am Steg sitzen sie weit weg (Bank nur an Land); weitere Sprüche, auch je Land; Schalter zum Abstellen; nachts;
+Werftrechnung in der Nachbesprechung der Lektionen; Test in `scripts/test-hafen.ts`.
+
+## Schleusen
+
+Wunsch aus dem segeln-forum (2026-12-23), als erste Lemmer mit den alten Herren auf der Bank an der Schleuse. Üben ließe sich: warten vor
+der Einfahrt, auf Lichtsignale achten, langsam einlaufen, Leinen um Poller oder Stangen legen und beim Heben oder Senken fieren und
+dichtholen, Schraubenwasser des Vordermanns, ausfahren. Neu dafür: ein Wasserstand, der sich in der Kammer ändert (heute fest je
+Hafen), Tore als bewegliche Hindernisse, Strömung beim Füllen, Leinen mit wechselnder Höhe. Schritte: erst eine erfundene Kammer im
+Übungshafen, dann Lemmer.
+
+## Weitere Häfen
+
+Wunsch aus dem segeln-forum (2026-12-23): Cadzand (Zeeland, Revier des Fragenden), Häfen am IJsselmeer, dazu Cuxhaven, Helgoland und
+Borkum. Die letzten Meter ähneln sich überall, aber als gedankliche Einstimmung auf einen neuen Hafen ist es gut. Vor jedem Hafen
+Datenlage und Lizenzen prüfen (`docs/data.md`); an der Nordsee stellt sich die Frage nach Wasserstand und Strom.
 
 ## Leistung auf älteren Smartphones
 

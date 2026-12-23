@@ -333,6 +333,12 @@ body.compact #app:has(.sheet-open) #mobbtn { display: none; }
 #mobtag .arrow { order: 2; color: #ff8a00; font-size: 14px; line-height: 1; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
 #mobtag.edge { flex-direction: row; gap: 4px; }
 #mobtag.edge .arrow { order: 0; font-size: 18px; }
+/* Zuschauer auf der Bank (Prototyp): Sprechblasen */
+.zuschauer { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; max-width: 250px; width: max-content; padding: 5px 11px 6px; border-radius: 13px; background: #fffdf4; color: #1c2733;
+  font-size: 13.5px; line-height: 1.3; box-shadow: 0 3px 12px rgba(0,0,0,0.35); }
+.zuschauer b { display: block; font-size: 10.5px; letter-spacing: .04em; color: #8a5a1c; }
+.zuschauer[hidden] { display: none; }
+body.einstellen .zuschauer { visibility: hidden; }
 /* Lektionskarte klein: nur der aktuelle Schritt */
 :is(#lesson, #aufgabe).mini .intro, :is(#lesson, #aufgabe).mini .steps li:not(.now) { display: none; }
 :is(#lesson, #aufgabe).mini .steps { list-style: none; padding-left: 0; }

@@ -178,6 +178,12 @@ export class HarborSound {
     this.burst('lowpass', 400 + 600 * s, 90, 0.12 + 0.2 * s, 0.2 + 0.5 * s);
   }
 
+  /** Zuschauer an Land: zwei alte Herren lachen (kurze, fallende Töne) bzw. klatschen */
+  lachen() {
+    for (const [f, ab] of [[175, 0.25], [140, 0.6]]) for (let i = 0; i < 6; i++) this.tone('triangle', f * (1.15 - 0.05 * i), f * (0.85 - 0.04 * i), 0.1, 0.13 - 0.012 * i, ab + i * 0.17);
+  }
+  klatschen() { for (let i = 0; i < 12; i++) setTimeout(() => this.burst('bandpass', 1500 + 500 * Math.random(), 900, 0.05, 0.16, 1.5), i * 135 + 50 * Math.random()); }
+
   /** Kiel schrammt über Grund */
   scrape() { this.burst('bandpass', 1400, 350, 1.1, 0.35, 2); this.tone('sine', 60, 40, 0.6, 0.3); }
 

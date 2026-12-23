@@ -36,6 +36,9 @@ import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
+import { bankPlatz } from './zuschauer';
+import { ZuschauerView } from '../view/zuschauerView';
+import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
 
 starteZaehler('hafenkino');
@@ -186,6 +189,12 @@ stage.scene.add(mooringView.group);
 const mob = new ManOverboard(() => mp, (x) => mooring.halfBeamAt(x));
 const mobView = new MobView();
 stage.scene.add(mobView.group);
+// Prototyp: zwei Zuschauer auf der Bank und die Werftrechnung, nur mit ?zuschauer in der Adresse
+const zuschauer = params.has('zuschauer') ? new ZuschauerView(document.getElementById('app')!, (r) => { if (r === 'lachen') sound.lachen(); if (r === 'klatschen') sound.klatschen(); }) : null;
+if (zuschauer) stage.scene.add(zuschauer.group);
+const schaeden: Posten[] = [];
+/** so lange (s) kommt die Crew schon nicht zum Festmachen, weil das Boot zu schnell oder zu weit weg ist */
+let vergeblich = 0;
 const windStreaks = new WindStreaks();
 stage.scene.add(windStreaks.mesh);
 const nachtlichter = new Nachtlichter();
@@ -690,6 +699,8 @@ function restart() {
   simTime = 0; bumps = 0; maxBump = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
+  schaeden.length = 0; vergeblich = 0;
+  zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : null)));
   track.reset();
   ergebnis = null;
   freiZu = false;
@@ -1964,6 +1975,7 @@ function handleContacts(cs: Contact[]) {
     const d = harbor.depth ? depthAt(harbor.depth, sim.x, sim.y) : 0;
     const v = g.length ? Math.max(...g.map((c) => c.speed)) / KN : 0;
     showToast(`Aufgelaufen${v > 0.3 ? ` mit ${fmt(v)} kn` : ''}! Wassertiefe ${fmt(d)} m, Tiefgang ${fmt(st.boat.hull.draft)} m`, 'warn');
+    if (zuschauer) { const s = stossSchaden('grund', v, st.boat.hull.displacement); if (s) schaeden.push(s); zuschauer.reagiere('grund'); }
   }
   aground = nowAground;
   cs = cs.filter((c) => c.kind !== 'grund');
@@ -1975,7 +1987,11 @@ function handleContacts(cs: Contact[]) {
   sound.bump(worst.speed / KN / 1.5);
   maxBump = Math.max(maxBump, worst.speed);
   const kn = worst.speed / KN;
-  if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt`, 'warn');
+  // Schwell drückt das Boot in die Fender: wie in der Nachbesprechung nicht dem Skipper anrechnen
+  const schaden = zuschauer && !lesson?.setup.traffic?.welle ? stossSchaden(worst.kind, kn, st.boat.hull.displacement) : null;
+  if (schaden) schaeden.push(schaden);
+  zuschauer?.reagiere(!schaden ? 'fender' : worst.kind === 'boot' ? 'nachbar' : kn > 1.5 ? 'krach' : 'rums');
+  if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt${schaden ? ` – ${rechnung([schaden])}` : ''}`, 'warn');
   else showToast(`Fender an ${KIND_NAME[worst.kind]} (${fmt(kn)} kn)`, 'info');
 }
 
@@ -1999,7 +2015,8 @@ function checkTask(dt: number) {
   if (mode === 'aufgabe' && !demo.on) zaehle('aufgabe-geschafft', st.task, true);
   const grade = (bumps === 0 ? 'Sauber, ohne Berührung.' : `${bumps} Berührung${bumps > 1 ? 'en' : ''}, härteste ${fmt(maxBump / KN)} kn.`)
     + (groundings ? ` ${groundings}× aufgelaufen.` : '');
-  ergebnis = `in ${fmtTime(simTime)}. ${grade}`;
+  ergebnis = `in ${fmtTime(simTime)}. ${grade}${zuschauer ? ` ${rechnung(schaeden)}` : ''}`;
+  zuschauer?.reagiere(summe(schaeden).euro ? 'teuer' : 'sauber');
   renderAufgabe();
   sound.chime();
   showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
@@ -2180,7 +2197,14 @@ stage.onFrame.push((t, dt) => {
     }
     mooring.update(sdt);
     updateLineSafety(sdt);
+    if (zuschauer) {
+      vergeblich = mooring.crew.some((c) => /zu viel Fahrt|reicht nicht|zu schnell/.test(c.status)) ? vergeblich + sdt : Math.min(0, vergeblich + sdt);
+      if (vergeblich > 4) { vergeblich = -25; zuschauer.reagiere('leine'); }
+    }
     for (const e of mooring.drain()) {
+      if (e.includes('gerissen')) { schaeden.push(LEINE_GERISSEN); zuschauer?.reagiere('gerissen'); }
+      else if (e.includes('in der Schraube')) { schaeden.push(TAUCHER); zuschauer?.reagiere('schraube'); }
+      else if (/zu weit|kein Festpunkt|verloren|ausgerauscht/.test(e)) zuschauer?.reagiere('leine');
       if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
       showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
     }
@@ -2271,6 +2295,12 @@ stage.onFrame.push((t, dt) => {
   updateSelRing();
   updateLineArrows();
   updateMobTag();
+  if (zuschauer) {
+    const r = stage.renderer.domElement.getBoundingClientRect(), klein = document.body.classList.contains('compact');
+    // unter der Aufgaben- bzw. Lektionskarte bleiben, höchstens bis zur Bildmitte ausweichen
+    const karte = Math.max(0, ...['aufgabe', 'lesson'].map((id) => document.getElementById(id)?.getBoundingClientRect().bottom ?? 0)), oben = Math.min(r.height * 0.45, Math.max(120, karte - r.top + 8));
+    zuschauer.update(t, st.paused ? 0 : dt, stage.camera, { w: r.width, h: r.height }, klein ? { l: 0, r: r.width, o: oben, u: r.height - helmEl.offsetHeight - 70 } : { l: 290, r: r.width - 290, o: oben, u: r.height - 130 });
+  }
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; renderHud(); }
 });
@@ -2351,6 +2381,7 @@ uebernimm(leiste.wahl, true);
   seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
+  zuschauer, schaeden,
   test: testHook, throwRing, setJibLatch, toggleSail,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

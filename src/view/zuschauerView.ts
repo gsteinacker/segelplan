@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import { NAMEN, RANG, REGUNG, SPRUECHE, type Anlass, type Platz, type Regung } from '../hafen/zuschauer';
+import { Figur, HALTUNG, type Haltung } from './figur';
+import { disposeGroup } from './rigView';
+
+// Zuschauer auf der Bank (Prototyp): Bank, zwei sitzende Figuren und ihre Sprechblasen.
+
+const HOLZ = '#8a6a45', EISEN = '#2c3338', SITZ = 0.4, ABSTAND = 0.42;
+/** Sekunden: Gegenrede kommt später, so lange steht ein Spruch */
+const PAUSE = 1.7, DAUER = 5.5;
+
+function haltung(r: Regung | null, t: number): Haltung {
+  const h = HALTUNG.sitzen(t);
+  if (r === 'lachen') { h.beuge = 0.22 + 0.13 * Math.sin(t * 9); h.kopf = -0.25 + 0.1 * Math.sin(t * 9); h.schulterR = 0.75 + 0.45 * Math.abs(Math.sin(t * 4.5)); h.ellbogenR = 0.7; }
+  if (r === 'klatschen') { const k = Math.abs(Math.sin(t * 8)); h.schulterL = h.schulterR = 0.95; h.ellbogenL = h.ellbogenR = 0.85; h.weitL = h.weitR = -0.28 + 0.4 * k; }
+  if (r === 'zeigen') { h.schulterR = 1.45; h.ellbogenR = 0.05; h.beuge = 0.18; }
+  if (r === 'schuetteln') { h.dreh = 0.4 * Math.sin(t * 5); h.kopf = 0.12; }
+  return h;
+}
+
+export class ZuschauerView {
+  readonly group = new THREE.Group();
+  private figuren = [
+    new Figur({ jacke: '#2b3f63', haar: '#d9d9d6', muetze: '#1d2836', ohneWeste: true }),
+    new Figur({ jacke: '#6b5a3c', haar: '#c9c6bf', muetze: '#7a3b2e', ohneWeste: true, haut: '#d59a78' }),
+  ];
+  private blasen: HTMLElement[];
+  private szene: { anlass: Anlass; t: number; worte: [string, string] } | null = null;
+  private zuletzt = new Map<Anlass, number>();
+  private kopf = new THREE.Vector3();
+
+  constructor(app: HTMLElement, private beiRegung: (r: Regung) => void) {
+    const holz = new THREE.MeshStandardMaterial({ color: HOLZ, roughness: 0.85 }), eisen = new THREE.MeshStandardMaterial({ color: EISEN, roughness: 0.6, metalness: 0.4 });
+    const teil = (b: number, h: number, t: number, x: number, y: number, z: number, m: THREE.Material, neig = 0) => {
+      const n = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), m);
+      n.position.set(x, y, z); n.rotation.z = neig; n.castShadow = n.receiveShadow = true; this.group.add(n);
+    };
+    for (const x of [-0.16, 0, 0.16]) teil(0.14, 0.04, 1.9, x, SITZ - 0.02, 0, holz);
+    for (const y of [0.62, 0.8]) teil(0.035, 0.13, 1.9, -0.27 - 0.2 * (y - 0.6), y, 0, holz, 0.2);
+    for (const z of [-0.75, 0.75]) { teil(0.42, 0.05, 0.05, 0, SITZ - 0.065, z, eisen); teil(0.05, SITZ, 0.05, 0.17, SITZ / 2, z, eisen); teil(0.05, 0.9, 0.05, -0.27, 0.45, z, eisen, 0.12); }
+    // gleich hinsetzen: Vor dem Start steht das Spiel, dann bewegt sich noch nichts
+    this.figuren.forEach((f, i) => { f.bewege(haltung(null, i), 10); f.group.position.set(0.02, 0, i ? ABSTAND : -ABSTAND); this.group.add(f.group); });
+    this.blasen = NAMEN.map((n) => { const e = document.createElement('div'); e.className = 'zuschauer'; e.hidden = true; e.append(document.createElement('b'), document.createElement('span')); e.firstChild!.textContent = n; app.append(e); return e; });
+    this.group.visible = false;
+  }
+
+  setze(p: Platz | null) {
+    this.group.visible = !!p;
+    this.still();
+    if (p) { this.group.position.set(p.x, p.z, -p.y); this.group.rotation.y = p.psi; }
+  }
+  still() { this.szene = null; for (const b of this.blasen) b.hidden = true; }
+
+  /** Kommentar zum Anlass; Kleinigkeiten fallen unter den Tisch, solange noch geredet wird */
+  reagiere(anlass: Anlass) {
+    if (!this.group.visible || (this.szene && RANG[anlass] <= RANG[this.szene.anlass])) return;
+    const alle = SPRUECHE[anlass], vor = this.zuletzt.get(anlass) ?? Math.floor(Math.random() * alle.length), n = (vor + 1) % alle.length;
+    this.zuletzt.set(anlass, n);
+    this.szene = { anlass, t: 0, worte: alle[n] };
+    this.beiRegung(REGUNG[anlass][0] === 'klatschen' ? 'klatschen' : REGUNG[anlass].includes('lachen') ? 'lachen' : REGUNG[anlass][0]);
+  }
+  get spricht() { return this.szene?.worte ?? null; }
+
+  /** feld: freier Bildausschnitt für die Sprechblasen; liegt die Bank außerhalb, bleiben sie an seinem Rand */
+  update(t: number, dt: number, kamera: THREE.Camera, bild: { w: number; h: number }, feld: { l: number; r: number; o: number; u: number }) {
+    if (!this.group.visible) return;
+    const s = this.szene;
+    if (s && (s.t += dt) > DAUER + PAUSE) this.still();
+    this.figuren.forEach((f, i) => {
+      const an = !!this.szene && s!.t > i * PAUSE;
+      f.bewege(haltung(an ? REGUNG[s!.anlass][i] : null, t + 2.3 * i), dt, an ? 14 : 5);
+    });
+    if (!this.szene) return;
+    this.group.updateWorldMatrix(true, false);
+    // Hinnerk sitzt je nach Blickrichtung links oder rechts: Seine Blase rückt auf seine Seite
+    const [ha, hb] = [-ABSTAND, ABSTAND].map((z) => new THREE.Vector3(0, 1.2, z).applyMatrix4(this.group.matrixWorld).project(kamera).x), rueck = ha < hb ? 14 : -14;
+    this.kopf.set(0, 1.55, 0).applyMatrix4(this.group.matrixWorld);
+    const hinten = this.kopf.clone().applyMatrix4(kamera.matrixWorldInverse).z > 0;
+    this.kopf.project(kamera);
+    let x = ((this.kopf.x + 1) / 2) * bild.w, y = ((1 - this.kopf.y) / 2) * bild.h;
+    if (hinten) { x = bild.w - x; y = feld.u; }
+    // Beide Blasen untereinander, die Gegenrede unten: So überdecken sie sich nie
+    const hoehen = this.blasen.map((b, i) => { b.hidden = s!.t < i * PAUSE; b.lastChild!.textContent = s!.worte[i]; return b.offsetHeight; });
+    const breit = Math.max(...this.blasen.map((b) => b.offsetWidth)) / 2 + 14, ganz = hoehen[0] + hoehen[1] + 6;
+    x = Math.max(feld.l + breit, Math.min(feld.r - breit, x)); y = Math.max(feld.o + ganz, Math.min(feld.u, y - 8));
+    this.blasen[0].style.transform = `translate(${x - rueck}px, ${y - ganz}px) translate(-50%, 0)`;
+    this.blasen[1].style.transform = `translate(${x + rueck}px, ${y - hoehen[1]}px) translate(-50%, 0)`;
+  }
+  dispose() { disposeGroup(this.group); for (const b of this.blasen) b.remove(); }
+}

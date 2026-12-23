@@ -68,7 +68,7 @@ export const HALTUNG = {
 };
 
 /** Aussehen je Person; die Jacke trägt die Farbe aus dem Leinenkasten */
-export interface Aussehen { jacke: string; haar: string; muetze?: string; lang?: boolean; haut?: string }
+export interface Aussehen { jacke: string; haar: string; muetze?: string; lang?: boolean; haut?: string; /** an Land: ohne Rettungsweste */ ohneWeste?: boolean }
 
 type Teil = [THREE.BufferGeometry, string];
 /** Teile einfärben und zu einem Netz zusammenfassen: je Körperglied ein Zeichenaufruf */
@@ -115,7 +115,7 @@ export class Figur {
     this.huefte.add(netz([[kugel(0.155, 0, 0.02, 0, 0.8, 0.75, 1.02), HOSE]], mat));
     const rumpf = new THREE.LatheGeometry([[0, 0], [0.145, 0.0], [0.15, 0.08], [0.148, 0.2], [0.165, 0.34], [0.158, 0.44], [0.11, 0.5], [0.055, 0.54], [0, 0.545]].map(([x, y]) => new THREE.Vector2(x, y)), 16).scale(0.74, 1, 1.12);
     const kragen = new THREE.TorusGeometry(0.1, 0.036, 7, 14, Math.PI * 1.25).rotateZ(-Math.PI * 0.625).rotateX(Math.PI / 2).rotateY(Math.PI).translate(-0.0, 0.5, 0);
-    this.oben.add(netz([[rumpf, a.jacke], [kragen, WESTE],
+    this.oben.add(netz(a.ohneWeste ? [[rumpf, a.jacke]] : [[rumpf, a.jacke], [kragen, WESTE],
       ...[-1, 1].map((s): Teil => [new THREE.CapsuleGeometry(0.036, 0.24, 3, 8).rotateX(s * 0.1).translate(0.115, 0.35, s * 0.075), WESTE]),
       [new THREE.CylinderGeometry(0.163, 0.158, 0.035, 16, 1, true).scale(0.8, 1, 1.13).translate(0, 0.27, 0), WESTE],
       [quader(0.02, 0.05, 0.05, 0.133, 0.27, 0), GURT]], mat));
