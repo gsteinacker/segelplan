@@ -492,11 +492,13 @@ body.compact.side-sheet .sl-mehr { left: auto; right: 8px; width: 320px; bottom:
 body.compact.side-sheet .sl-mehr .slider { margin: 4px 0; }
 
 /* Quelle der Hafenpläne im Bild */
-#quelle { position: absolute; z-index: 1; left: 14px; bottom: calc(var(--stand) + 18px); margin: 0; font-size: 11px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+/* Quelle: Pflicht (ODbL, CC BY), aber klein in der Fuge unter den Tafeln, damit sie nie über dem Boot steht */
+#quelle { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 0; margin: 0; height: 12px; font-size: 9px; line-height: 12px; color: rgba(255,255,255,.85); text-shadow: 0 0 2px #000, 0 0 2px #000;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #quelle a { color: inherit; }
-body.compact #quelle { left: 8px; right: 8px; font-size: 10px; bottom: calc(var(--tab-h) + var(--helm-h) + 64px); }
-body.compact.side-sheet #quelle { bottom: calc(var(--tab-h) + var(--helm-h) + 8px); }
-body.compact #app:has(.sheet-open) #quelle { visibility: hidden; }
+/* Smartphone: alles unten rückt dafür 6 px hoch */
+body.compact #app.hafen:has(#quelle:not([hidden])) { --tab-h: calc(env(safe-area-inset-bottom, 0px) + 6px); }
+body.compact #quelle { left: 8px; right: 8px; bottom: env(safe-area-inset-bottom, 0px); }
 #aufgabe .result { margin-top: 4px; }
 #aufgabe .btnrow { margin-top: 8px; }
 
