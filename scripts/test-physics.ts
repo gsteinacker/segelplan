@@ -191,7 +191,8 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   }
   // Echte Häfen: Box und Kai-Lücke werden erzeugt, Festmachen in der Box klappt
   {
-    const { PLANS } = await import('../src/hafen/plans');
+    const { ladeAllePlaene, PLANS } = await import('../src/hafen/plans');
+    await ladeAllePlaene();
     const { buildPlanHarbor } = await import('../src/hafen/planHarbor');
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const { depthAt } = await import('../src/hafen/harbor');

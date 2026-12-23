@@ -1183,7 +1183,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!raus.length, `${w}px: Startleiste ganz im Bild (${raus.join(', ')})`);
       // Vorschau vor dem ersten Start
       await waehle(hafen, 'marstal');
-      ok((await stand()).hafen === 'marstal', `${w}px: Bild zeigt den gewählten Hafen sofort`);
+      // Der Hafenplan wird erst jetzt geholt (ADR 0030)
+      await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'marstal', { timeout: 10000 }).catch(() => {});
+      ok((await stand()).hafen === 'marstal', `${w}px: Bild zeigt den gewählten Hafen noch vor dem Start`);
       await tu('Maschine');
       ok(!(await stand()).segel, `${w}px: unter Maschine sind die Segel geborgen`);
       // Propeller: gilt für das Boot, bleibt beim Bootswechsel und steht in der Adresse
@@ -1398,10 +1400,10 @@ const TESTS: Record<string, () => Promise<void>> = {
         const zeit = q('#startleiste .sl-lage').querySelectorAll('select')[0];
         zeit.value = 'nacht'; zeit.dispatchEvent(new Event('change'));
         const text = zeit.selectedOptions[0].textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
-        hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change')); await bilder(3);
+        hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change')); while (H.st.harbor !== 'marstal') await bilder(1); await bilder(3);
         const quelle = () => q('#quelle').textContent!, see = q('#startleiste .sl-lage').querySelectorAll('select')[1];
         const marstal = { nacht: H.stage.nacht, wahl: !zeit.disabled && zeit.value === 'nacht', seeZu: see.disabled, feuer: H.lichter.feuer.length, quelle: /nicht zur Navigation.*unvollständig/.test(quelle()) };
-        hafen.value = 'birkholm'; hafen.dispatchEvent(new Event('change')); await bilder(3);
+        hafen.value = 'birkholm'; hafen.dispatchEvent(new Event('change')); while (H.st.harbor !== 'birkholm') await bilder(1); await bilder(3);
         const birkholm = H.stage.nacht && H.lichter.feuer.length === 0 && /kein Feuer verzeichnet/.test(quelle());
         hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change')); await bilder(3);
         (q('#startleiste .los') as HTMLButtonElement).click(); await bilder(5);
@@ -1430,6 +1432,32 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }));
+  },
+  async hafenLaden() {
+    // Hafenpläne kommen erst, wenn man den Hafen wählt (ADR 0030); ohne Verbindung bleibt der alte Hafen, und der Hinweis sagt, was zu tun ist
+    const page = await (await browser.createBrowserContext()).newPage();
+    await page.setViewport({ width: 1100, height: 700 });
+    const errors: string[] = [], plaene: string[] = []; let zu = false;
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.setRequestInterception(true);
+    page.on('request', (q) => { const m = /hafen\/plans\/(\w+)\.json/.exec(q.url()); if (m) plaene.push(m[1]); if (m && zu) void q.abort(); else void q.continue(); });
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; });
+    await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring);
+    ok(plaene.length === 0, `Start im Übungshafen ohne Hafenpläne (${plaene.join()})`);
+    const waehle = (id: string) => page.evaluate((h) => { const s = document.querySelectorAll<HTMLSelectElement>('#startleiste .sl-boot select')[1]; s.value = h; s.dispatchEvent(new Event('change')); const l = document.querySelector<HTMLButtonElement>('#startleiste .los')!; return `${l.disabled} ${l.textContent}`; }, id);
+    const waehrend = await waehle('faaborg');
+    await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'faaborg', { timeout: 20000 });
+    ok(waehrend === 'true Hafen lädt …' && plaene.join() === 'faaborg', `nur Faaborg geladen (${waehrend}; ${plaene.join()})`);
+    zu = true; await waehle('lyoe');
+    await page.waitForFunction(() => /ließ sich nicht laden/.test(document.querySelector<HTMLElement>('#startleiste .sl-fuss')!.innerText), { timeout: 20000 });
+    ok(await page.evaluate(() => (window as any).__hafen.st.harbor === 'faaborg' && !document.querySelector<HTMLButtonElement>('#startleiste .los')!.disabled && document.querySelectorAll<HTMLSelectElement>('#startleiste .sl-boot select')[1].value === 'faaborg'), 'ohne Verbindung bleibt Faaborg');
+    const direkt = await (await browser.createBrowserContext()).newPage();
+    await direkt.goto(`${base}hafenkino/?boot=hr352&hafen=lyoe`, { waitUntil: 'load' });
+    await direkt.waitForFunction(() => (window as any).__hafen?.mooring);
+    ok(await direkt.evaluate(() => (window as any).__hafen.st.harbor === 'lyoe'), 'Adresse mit Hafen startet dort');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close(); await direkt.close();
   },
   async hafenHaeuser() {
     // Landestypische Häuser (ADR 0029): je Land ein Hafen ohne Shaderfehler; 3DBAG mit Quellenangabe; lassen sich die gemessenen Formen nicht laden, stehen dort Umrisse
@@ -1706,7 +1734,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const see0 = q('#startleiste .sl-lage').querySelectorAll('select')[1]; see0.value = '0.9'; see0.dispatchEvent(new Event('change'));
         const verkehr = !!knopf('Motorboot');
         const text = q('.sl-mehrbtn').textContent, hafen = q('#startleiste .sl-boot').querySelectorAll('select')[1];
-        hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change'));
+        hafen.value = 'marstal'; hafen.dispatchEvent(new Event('change')); while (H.st.harbor !== 'marstal') await new Promise(requestAnimationFrame);
         const marstal = { felder: see0.disabled && see0.value === '0', wellen: H.wellen !== undefined };
         hafen.value = 'uebung'; hafen.dispatchEvent(new Event('change'));
         (q('#startleiste .los') as HTMLButtonElement).click();

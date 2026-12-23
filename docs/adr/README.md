@@ -37,3 +37,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0027](0027-wellen-im-fahrmodell.md) | Hafenkino: Wellen im Fahrmodell | angenommen |
 | [0028](0028-grosse-haefen-mit-stadt.md) | Hafenkino: große Häfen mit Stadt, Bootsfeld und Muringplätzen | angenommen |
 | [0029](0029-landestypische-haeuser.md) | Hafenkino: landestypische Häuser, in den Niederlanden aus 3DBAG | angenommen |
+| [0030](0030-hafenplaene-erst-bei-bedarf-laden.md) | Hafenkino: Hafenpläne erst bei Bedarf laden | angenommen |

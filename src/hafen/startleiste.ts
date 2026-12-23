@@ -1,7 +1,7 @@
 import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
-import { PLANS } from './plans';
+import { ladePlan, planDa, PLANS } from './plans';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
@@ -70,9 +70,22 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   }
   auslosen();
 
+  /** Hafen, dessen Plan gerade geholt wird */
+  let laedt: string | null = null, ladefehler = '';
   const melde = (fertig = true) => { zeichne(); o.geaendert({ ...w }, fertig); };
   /** Änderung an Aufgabe, Boot oder Hafen: Entwurf stimmig machen, Wind passend zum neuen Liegeplatz */
   function setze(teil: Partial<Wahl>) {
+    if (teil.hafen) {
+      const id = teil.hafen;
+      laedt = null; ladefehler = '';
+      if (!planDa(id)) {
+        // Hafenplan erst holen; bis dahin bleibt der bisherige Hafen im Bild
+        laedt = id;
+        ladePlan(id).then(() => { if (laedt === id) setze(teil); }, () => { if (laedt === id) { laedt = null; ladefehler = `${PLANS.find((p) => p.id === id)!.name} ließ sich nicht laden. Bitte prüfe die Verbindung und wähle den Hafen noch einmal.`; zeichne(); } });
+        zeichne();
+        return;
+      }
+    }
     const platz = `${w.hafen}/${aufgabe()}`;
     w = { ...w, ...teil };
     const gewaehlt = HARBOR_LESSONS.find((l) => l.id === w.lektion);
@@ -156,7 +169,8 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const losBtn = el('button', { type: 'button', class: 'primary los' });
   losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); kasten.root.hidden = true; o.los({ ...w }); } });
   const tiefe = el('p', { class: 'sl-hin warn' });
-  const fuss = el('div', { class: 'sl-fuss' }, antriebHin, tiefe, o.quelle);
+  const ladeHin = el('p', { class: 'sl-hin warn', role: 'status' });
+  const fuss = el('div', { class: 'sl-fuss' }, ladeHin, antriebHin, tiefe, o.quelle);
 
   const root = el('section', { id: 'startleiste', class: 'panel', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' },
     el('div', { class: 'sl-paar sl-was' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Was möchtest du tun?'), modusSeg.root), freiText, uebBtn, vorSeg.root),
@@ -211,7 +225,9 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     vorSeg.root.hidden = !l || !PILOTS[l.id];
     vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
     bootSel.set(w.boot);
-    hafenSel.set(inLektion ? 'uebung' : w.hafen);
+    hafenSel.set(inLektion ? 'uebung' : laedt ?? w.hafen);
+    ladeHin.hidden = !ladefehler;
+    ladeHin.textContent = ladefehler;
     hafenSelect.disabled = inLektion;
     hafenSelect.title = inLektion ? 'Lektionen spielen im Übungshafen' : '';
     // Antrieb: vom Kai unter Segeln nur bei ablandigem Wind
@@ -257,9 +273,9 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     tiefe.hidden = d === undefined || tg <= d - 0.3;
     if (d !== undefined) tiefe.textContent = `${h.name}: etwa ${fmt(d)} m Wassertiefe, mit ${fmt(tg)} m Tiefgang wird es ${tg >= d ? 'nichts' : 'knapp'}.`;
     o.quelle.hidden = !h.attribution && !o.quelleNoetig();
-    fuss.hidden = antriebHin.hidden && tiefe.hidden && o.quelle.hidden;
-    losBtn.textContent = laeuft ? 'Neu starten' : 'Leinen los';
-    losBtn.disabled = inLektion && !l;
+    fuss.hidden = ladeHin.hidden && antriebHin.hidden && tiefe.hidden && o.quelle.hidden;
+    losBtn.textContent = laedt ? 'Hafen lädt …' : laeuft ? 'Neu starten' : 'Leinen los';
+    losBtn.disabled = !!laedt || (inLektion && !l);
   }
   zeigeMehr(false);
   zeichne();
@@ -267,7 +283,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     root,
     get wahl(): Wahl { return { ...w }; },
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
-    setze: (neu: Wahl, imSpiel: boolean) => { w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = true; zeichne(); },
+    setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = true; zeichne(); },
     /** offenes Feld (Übungen; Böen, Strom und Wellen) schließen; true, wenn etwas zu schließen war */
     schliesseMehr: () => { if (!kasten.root.hidden) { zeigeUebungen(false); return true; } const offen = !mehr.hidden; zeigeMehr(false); return offen; },
     fokus: () => losBtn.focus({ preventScroll: true }),

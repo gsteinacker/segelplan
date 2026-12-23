@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -82,6 +82,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenSchwell` | Hafenkino: Wellen eines vorbeifahrenden Boots bewegen Boot, Nachbarn und Leinen, je Darstellungsstufe; „Bewegung reduzieren“ hält nur das Bild ruhig |
 | `hafenEinfahrtLektion` | Hafenkino: Vorführung „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach kein Seegang mehr |
 | `hafenFreieWellen` | Hafenkino: Seegang und Schwell aus der Startleiste wirken im freien Fahren, nicht in Lektionen und nur im Übungshafen; das Feld passt auf Desktop und Smartphone |
+| `hafenLaden` | Beim Aufruf kommt nur der eingestellte Hafenplan, ein anderer erst bei der Wahl; ohne Netz bleibt der bisherige Hafen mit Hinweis |
 | `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar auch in echten Häfen (Marstal mit Feuern und Hinweis, Birkholm ohne Feuer), Seegang dort gesperrt, Sonnenschatten nur bei Tag, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
 | `hafenPlan` | Hafenplan: Taste 4 und Knopf öffnen ihn, Esc schließt; eigenes Boot zu sehen und fährt mit; Smartphone über die ganze Breite |
 | `hafenPula` | Pula in „einfach“ und „normal“: Land am Hafennamen, Quellen und Geschätztes genannt, 9 Feuer bei Nacht, Tonnen und Feuerträger bei Tag und Nacht zu sehen, Zahl der Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler; Zeitraffer: nur in echten Häfen beim freien Fahren, viermal so schnell, geht an der Untiefe und in der Marina von selbst aus; Kopfleiste bei 360 px ganz im Bild |

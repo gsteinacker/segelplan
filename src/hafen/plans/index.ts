@@ -1,19 +1,3 @@
-import aeroeskoebing from './aeroeskoebing.json';
-import marstal from './marstal.json';
-import faaborg from './faaborg.json';
-import soenderborg from './soenderborg.json';
-import bagenkop from './bagenkop.json';
-import birkholm from './birkholm.json';
-import svendborg from './svendborg.json';
-import lyoe from './lyoe.json';
-import pula from './pula.json';
-import rovinj from './rovinj.json';
-import losinj from './losinj.json';
-import oudeschild from './oudeschild.json';
-import vlieland from './vlieland.json';
-import terschelling from './terschelling.json';
-import medemblik from './medemblik.json';
-import enkhuizen from './enkhuizen.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
@@ -46,7 +30,9 @@ export interface PlanData {
 export interface PlanConfig {
   id: string;
   name: string;
-  data: PlanData;
+  /** Umrisse, Stege, Tiefen: erst nach `ladePlan` da, vorher wirft der Zugriff einen Fehler (ADR 0030) */
+  readonly data: PlanData;
+  laden: () => Promise<{ default: unknown }>;
   /** Startpunkt für freies Fahren und die Anlege-Aufgaben (psi: Kurs mathematisch, ° gegen den Uhrzeigersinn von Ost) */
   start: { x: number; y: number; psiDeg: number };
   /** ungefähre Lage der Ziel-Box (die nächste erzeugte Box wird es) */
@@ -91,9 +77,9 @@ const haeuser = (m: { default: unknown }) => m.default as Haeuser3d;
 
 const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich aber, dann stimmt der Wasserstand nicht; das ist hier nicht nachgebildet. Die Brücke zum Westerhaven bleibt geschlossen.';
 
-export const PLANS: PlanConfig[] = [
+const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', name: 'Ærøskøbing', data: aeroeskoebing as unknown as PlanData,
+    id: 'aeroeskoebing', name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'),
     // Start am Abzweig vom Møllegab: geradeaus nach Südwest durch die betonnte Rinne zur Marina (rote Tonnen an Backbord, die
     // grüne an Steuerbord, dann zwischen den Molenfeuern hindurch), nach Süden auf der Richtlinie 196° in den alten Hafen.
     // Tiefe der Rinne ist ein Richtwert (geschätzt); die Lage folgt den Tonnen aus OpenStreetMap
@@ -103,7 +89,7 @@ export const PLANS: PlanConfig[] = [
     quay: [55, -196], quayText: 'im alten Hafen an der Südkaje',
   },
   {
-    id: 'marstal', name: 'Marstal', data: marstal as unknown as PlanData,
+    id: 'marstal', name: 'Marstal', laden: () => import('./marstal.json'),
     // Einfahrt im Norden an der Werft, zwischen dem Kopf der langen Mole (≈ −430/880) und der Landzunge (≈ −470/880). Start im betonnten
     // Fahrwasser östlich davor, Kurs West auf die Einfahrt zu
     start: { x: -330, y: 900, psiDeg: 175 },
@@ -117,7 +103,7 @@ export const PLANS: PlanConfig[] = [
     quay: [-414.5, 68.5], quayText: 'am Kai zwischen zwei Stegen',
   },
   {
-    id: 'faaborg', name: 'Faaborg', data: faaborg as unknown as PlanData,
+    id: 'faaborg', name: 'Faaborg', laden: () => import('./faaborg.json'),
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
     fairways: [{ line: [[0, -340], [-12, -262], [-38, -175], [-25, -130]], w: 30, depth: 3.5 }],
@@ -125,21 +111,21 @@ export const PLANS: PlanConfig[] = [
     quay: [20, -186], quayText: 'am langen Steg an der Südmole des mittleren Beckens',
   },
   {
-    id: 'soenderborg', name: 'Sønderborg', data: soenderborg as unknown as PlanData, molen: 'holz',
+    id: 'soenderborg', name: 'Sønderborg', laden: () => import('./soenderborg.json'), molen: 'holz',
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
     start: { x: -320, y: -75, psiDeg: 5 },
     box: [-110, -35], boxText: 'an einem der langen Stege vom Ufer aus',
     quay: [-55, 30], quayText: 'an der Uferkante zwischen zwei Stegen',
   },
   {
-    id: 'bagenkop', name: 'Bagenkop', data: bagenkop as unknown as PlanData,
+    id: 'bagenkop', name: 'Bagenkop', laden: () => import('./bagenkop.json'),
     // von Nordwest zwischen Westmole und Nordmole in den Vorhafen, dann ins Yachtbecken im Osten
     start: { x: -190, y: 190, psiDeg: -60 },
     box: [45, -15], boxText: 'im Yachtbecken an einem der Stege',
     quay: [15, -110], quayText: 'an der Südkaje des Yachtbeckens',
   },
   {
-    id: 'birkholm', name: 'Birkholm', data: birkholm as unknown as PlanData, molen: 'holz',
+    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), molen: 'holz',
     // winziger Inselhafen: schmale betonnte Rinne von Südwest, im Hafen nur etwa 2 m
     start: { x: -75, y: -140, psiDeg: 58 },
     fairways: [{ line: [[-110, -210], [-43, -91], [-19, -52], [3, -33], [0, 10]], w: 14, depth: 2.2 }],
@@ -147,14 +133,14 @@ export const PLANS: PlanConfig[] = [
     quay: [-8, 20], quayText: 'an der Westmole im Hafenbecken',
   },
   {
-    id: 'svendborg', name: 'Svendborg', data: svendborg as unknown as PlanData,
+    id: 'svendborg', name: 'Svendborg', laden: () => import('./svendborg.json'),
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
     box: [-8, -70], boxText: 'im runden Becken hinter der Bogenmole',
     quay: [-45, -55], quayText: 'an der Innenseite der Bogenmole',
   },
   {
-    id: 'lyoe', name: 'Lyø', data: lyoe as unknown as PlanData,
+    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'),
     // von Nordost aus tiefem Wasser in die schmale Einfahrt an der Ostmole
     start: { x: 60, y: 150, psiDeg: -100 },
     fairways: [{ line: [[70, 190], [32, 60], [18, 22], [-10, 0]], w: 16, depth: 2.6 }],
@@ -162,7 +148,7 @@ export const PLANS: PlanConfig[] = [
     quay: [10, -40], quayText: 'am Steg an der Ostmole',
   },
   {
-    id: 'pula', name: 'Pula', land: 'HR', data: pula as unknown as PlanData, geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'pula', name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
     start: { x: -1046, y: -183, psiDeg: 28 },
     // Weg durch das Tor, nördlich um die Werftinsel und an der Nordbake vorbei zur Marina. EMODnet löst das Tor (rund 60 m zwischen
@@ -194,7 +180,7 @@ export const PLANS: PlanConfig[] = [
     ],
   },
   {
-    id: 'rovinj', name: 'Rovinj', land: 'HR', data: rovinj as unknown as PlanData, geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'rovinj', name: 'Rovinj', land: 'HR', laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -214,7 +200,7 @@ export const PLANS: PlanConfig[] = [
     wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }],
   },
   {
-    id: 'losinj', name: 'Mali Lošinj', land: 'HR', data: losinj as unknown as PlanData, geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'losinj', name: 'Mali Lošinj', land: 'HR', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },
     // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
@@ -236,7 +222,7 @@ export const PLANS: PlanConfig[] = [
     wahrzeichen: [{ art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
   },
   {
-    id: 'oudeschild', name: 'Oudeschild (Texel)', land: 'NL', data: oudeschild as unknown as PlanData, gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'oudeschild', name: 'Oudeschild (Texel)', land: 'NL', laden: () => import('./oudeschild.json'), gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Werk- und Fischereihafen im Westen, Leitwand an der Einfahrt
     ohnePlaetze: [{ x0: -520, y0: -640, x1: -60, y1: 170 }],
     // im Fahrwasser vor der Einfahrt, zwischen den Tonnen OS 2 und OS 3, Kurs auf die Lücke zwischen rotem und grünem Molenfeuer
@@ -253,7 +239,7 @@ export const PLANS: PlanConfig[] = [
     hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der Einfahrt setzt der Strom quer.',
   },
   {
-    id: 'vlieland', name: 'Vlieland', land: 'NL', data: vlieland as unknown as PlanData, gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'vlieland', name: 'Vlieland', land: 'NL', laden: () => import('./vlieland.json'), gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Leitwand an der Einfahrt und Laufsteg am Damm: Dort bleibt die Fahrgasse vor den Stegköpfen frei
     ohnePlaetze: [{ x0: 60, y0: -120, x1: 200, y1: 25 }, { x0: 0, y0: 0, x1: 76, y1: 85 }, { x0: -60, y0: 85, x1: 8, y1: 132 }, { x0: 8, y0: 85, x1: 31, y1: 106 }],
     // vor den Molenköpfen, Kurs auf die Lücke zwischen rotem und grünem Feuer
@@ -269,7 +255,7 @@ export const PLANS: PlanConfig[] = [
     hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der schmalen Einfahrt setzt der Strom quer.',
   },
   {
-    id: 'terschelling', name: 'Terschelling', land: 'NL', data: terschelling as unknown as PlanData, gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'terschelling', name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur in der Marina im Norden, nicht an Fähranleger, Fischerei und Leitdamm
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: 690 }],
     // vor der Einfahrt zwischen Hafendamm (rotes Feuer) und Leitdamm (grünes)
@@ -287,7 +273,7 @@ export const PLANS: PlanConfig[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }],
   },
   {
-    id: 'enkhuizen', name: 'Enkhuizen', land: 'NL', data: enkhuizen as unknown as PlanData, gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'enkhuizen', name: 'Enkhuizen', land: 'NL', laden: () => import('./enkhuizen.json'), gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur im Compagnieshaven
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: -30 }, { x0: -900, y0: -30, x1: -100, y1: 900 }],
     // im betonnten Fahrwasser zwischen KG 11 und KG 13, frei nach allen Seiten; die Einfahrt liegt hinter KG 13 an Steuerbord
@@ -307,7 +293,7 @@ export const PLANS: PlanConfig[] = [
     wahrzeichen: [{ art: 'stadttor', x: -407, y: -247.4, psiDeg: -35, b: 15, h: 33 }],
   },
   {
-    id: 'medemblik', name: 'Medemblik (Stadthafen)', land: 'NL', data: medemblik as unknown as PlanData, gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik', name: 'Medemblik (Stadthafen)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Einfahrt und Oosterhaven bleiben frei: Liegeplätze im Middenhaven, im Westerhaven und in der Marina
     ohnePlaetze: [{ x0: -90, y0: 60, x1: 80, y1: 300 }],
     // nordöstlich der Einfahrt, Kurs auf die Lücke zwischen grünem und rotem Feuer
@@ -323,7 +309,7 @@ export const PLANS: PlanConfig[] = [
     hinweis: MEDEMBLIK,
   },
   {
-    id: 'medemblik-marina', name: 'Medemblik (Marina)', land: 'NL', data: medemblik as unknown as PlanData, gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik-marina', name: 'Medemblik (Marina)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // vor den Molen des Regatta Centers, Kurs auf die Lücke zwischen grünem und rotem Feuer
     start: { x: 560, y: 80, psiDeg: 212 },
     fairways: [
@@ -336,3 +322,20 @@ export const PLANS: PlanConfig[] = [
     hinweis: MEDEMBLIK,
   },
 ];
+
+const daten = new Map<string, PlanData>();
+export const PLANS: PlanConfig[] = EINTRAEGE.map((e) => Object.defineProperty(e, 'data', {
+  enumerable: true,
+  get: () => { const d = daten.get(e.id); if (!d) throw new Error(`Hafenplan ${e.id} ist noch nicht geladen`); return d; },
+}) as PlanConfig);
+/** Übungshafen (kein Plan nötig) oder schon geladen */
+export const planDa = (id: string) => daten.has(id) || !PLANS.some((p) => p.id === id);
+/** Hafenplan holen, gemessene Häuser gleich mit anfordern; beides nur einmal */
+export async function ladePlan(id: string): Promise<void> {
+  const p = PLANS.find((q) => q.id === id);
+  if (!p || daten.has(id)) return;
+  void p.gemessen?.().catch(() => {}); // fehlen sie, baut harborView Häuser aus den Umrissen
+  daten.set(id, (await p.laden()).default as PlanData);
+}
+/** für die Selbsttests */
+export const ladeAllePlaene = () => Promise.all(PLANS.map((p) => ladePlan(p.id)));

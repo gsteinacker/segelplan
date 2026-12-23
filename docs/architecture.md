@@ -37,7 +37,7 @@ src/
   view/      three.js-Szene, Rumpf, Rigg, Kräfte, Strömung, Hafen; nur Hafenkino: Boote mit Holz (schoenesBoot, holz), Steinmolen (steinmole, brandung), Kai und Häuser (mauerwerk)
   ui/        DOM-Bausteine (controls.ts: el, slider, tabs …), Cockpit, Diagramme, Lektionen, Aufgaben, Seitennavigation
   segelplan/ Seite Segelplan
-  hafen/     Seite Hafenkino: Hafenlogik, Steuerstand, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json), gemessene Häuser (haeuser/*.json)
+  hafen/     Seite Hafenkino: Hafenlogik, Steuerstand, Crew/Leinen, Autopiloten, Lektionen, Ton, MOB, Hafenpläne (plans/*.json, je Hafen erst bei Bedarf geladen, ADR 0030), gemessene Häuser (haeuser/*.json)
   karte/     Seite Kartentisch: Reviere, SVG-Kartenrenderer, Pläne, Zeichengeräte, Lektionen, Törn, Szenario, Rundumblick,
              Gezeitenbücher, Verkehrstrennungsgebiete, Karten (charts/*.json)
 scripts/

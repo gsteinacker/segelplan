@@ -22,7 +22,7 @@ import { Nachtlichter } from '../view/nachtlichter';
 import { Handlampe } from '../view/handlampe';
 import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
-import { PLANS } from './plans';
+import { ladePlan, PLANS } from './plans';
 import { buildPlanHarbor } from './planHarbor';
 import { PILOTS } from './pilots';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind, merkeLauf, SCHWELL_PENDEL, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
@@ -125,6 +125,8 @@ function hafenFuer(id: string, bootId: string): Harbor {
   if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : buildHarbor(b));
   return haefen.get(key)!;
 }
+// nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
+await ladePlan(st.harbor).catch(() => { st.harbor = 'uebung'; });
 const makeHarbor = () => hafenFuer(st.harbor, st.boat.id);
 let harbor: Harbor = makeHarbor();
 // Hafenplan (Taste 4): Skizze von oben, das Boot fährt mit

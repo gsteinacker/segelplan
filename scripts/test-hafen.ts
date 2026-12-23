@@ -10,7 +10,7 @@ import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
-import { PLANS } from '../src/hafen/plans';
+import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { shelterFactor } from '../src/physics/shelter';
 import { buildSailModel } from '../src/physics/sailForces';
 import { einfahrt } from './einfahrt-versuch';
@@ -18,6 +18,7 @@ import { molenSchutz, schiffsWellen, seegang, seeNach, seeWellen, ueberlagert } 
 import { runLesson } from './hafen-lektionen';
 import { FAELLE, versuch } from './seegang-versuch';
 
+await ladeAllePlaene();
 const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
 const b = cloneBoat(findBoat('hr352', HARBOR_BOATS)!);
 const p = buildManeuverParams(b), h = buildHarbor(b);
