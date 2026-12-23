@@ -1072,15 +1072,15 @@ const TESTS: Record<string, () => Promise<void>> = {
         // Ruckeln vorspielen: 18 Bilder/s senken schrittweise, 5 Bilder/s gleich Stufe und Auflösung
         const verlauf = (dt: number) => page.evaluate((d) => {
           const S = (window as any).__hafen.stage, w: string[] = [];
-          for (let i = 0; i < 3000; i++) { for (const f of (window as any).__rate) f(d); const s = `${S.qualitaet} ${Math.round(S.aufloesung * 100)}`; if (w.at(-1) !== s) w.push(s); }
+          for (let i = 0; i < 3000; i++) { for (const f of (window as any).__rate) f(d); const s = `${S.qualitaet} ${Math.round(S.aufloesung * 100)}${'OHNE_WOLKEN' in S.water.mesh.material.defines ? ' klar' : ''}`; if (w.at(-1) !== s) w.push(s); }
           return w.join(', ');
         }, dt);
         const stark = await verlauf(0.2);
-        ok(stark === 'hoch 100, normal 70, einfach 70', `${wo}: stockt es stark, sinken Stufe und Auflösung zusammen (${stark})`);
+        ok(stark === 'hoch 100, normal 70 klar, einfach 70', `${wo}: stockt es stark, sinken Stufe und Auflösung zusammen (${stark})`);
         await page.evaluate(() => document.getElementById('qualbtn')!.click()); await page.evaluate(() => document.getElementById('qualbtn')!.click());
         ok(await page.evaluate(() => localStorage.getItem('hafen.qualitaet.auto') === null), `${wo}: eigene Wahl löscht die gesunkene Stufe`);
         const weg = await verlauf(1 / 18);
-        ok(weg === 'hoch 100, hoch 85, hoch 70, normal 100, normal 85, normal 70, einfach 100, einfach 85, einfach 70', `${wo}: bei Ruckeln erst die Auflösung, dann die Stufe (${weg})`);
+        ok(weg === 'hoch 100, hoch 85, hoch 70, normal 100 klar, normal 85 klar, normal 70 klar, einfach 100, einfach 85, einfach 70', `${wo}: bei Ruckeln erst die Auflösung, dann die Stufe, in „normal“ ohne Wolken im Wasser („klar“) (${weg})`);
         // ohne eigene Wahl beginnt der nächste Besuch gleich in der gesunkenen Stufe
         const auto = await page.evaluate(() => (localStorage.getItem('hafen.qualitaet.auto') ?? '').split(' ')[0]);
         ok(auto === 'einfach', `${wo}: gesunkene Stufe gemerkt (${auto})`);

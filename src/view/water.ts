@@ -33,6 +33,8 @@ export interface Water {
   setFotoreal: (an: boolean) => void;
   setNacht: (an: boolean) => void;
   /** Spiegelbild von Booten und Kai statt nur des Himmels (Stufe „hoch“) */
+  /** Wolken im Spiegelbild des Himmels (Stufe „normal“); ohne sie rechnet das Wasser schneller */
+  setWolken: (an: boolean) => void;
   setSpiegel: (tex: THREE.Texture | null, mat: THREE.Matrix4) => void;
   /** Wellen vorbeifahrender Schiffe (höchstens zwei: Schiff und sein Spiegelbild an der Kaimauer); leer = aus */
   setSchwell: (s: SchwellWerte[]) => void;
@@ -357,6 +359,11 @@ export function makeWater(): Water {
     if (an) mat.defines.FOTOREAL = ''; else delete mat.defines.FOTOREAL;
     mat.needsUpdate = true;
   };
+  const setWolken = (an: boolean) => {
+    if (('OHNE_WOLKEN' in mat.defines) === !an) return;
+    if (an) delete mat.defines.OHNE_WOLKEN; else mat.defines.OHNE_WOLKEN = '';
+    mat.needsUpdate = true;
+  };
   const setNacht = (an: boolean) => {
     if (('NACHT' in mat.defines) === an) return;
     if (an) mat.defines.NACHT = ''; else delete mat.defines.NACHT;
@@ -387,5 +394,5 @@ export function makeWater(): Water {
     if (s) mat.defines.SEEGANG = ''; else delete mat.defines.SEEGANG;
     mat.needsUpdate = true;
   };
-  return { mesh, uniforms, setFotoreal, setNacht, setSpiegel, setSchwell, setSeegang, setWeite };
+  return { mesh, uniforms, setFotoreal, setNacht, setWolken, setSpiegel, setSchwell, setSeegang, setWeite };
 }

@@ -35,7 +35,8 @@ sich die Bühne `src/view/scene.ts`, soll aber unverändert bleiben.
   Grafik meldet 16384 und begann in „hoch“. Jetzt zählt der Name der Grafikeinheit: ohne Grafikkarte und mit Intel HD Graphics „einfach“, Grafik im
   Prozessor, kleine Notebook-Karten und bis vier Kerne „normal“. Die Einteilung ist geschätzt, nicht je Gerät gemessen.
 - Liegt die Bildrate 4 s am Stück unter 24 fps (die ersten 3 s nach einem Wechsel zählen nicht), sinkt zuerst die Auflösung in zwei Schritten
-  auf 70 %, dann die Stufe; unter 12 fps nach 2 s beides zusammen. Der Knopf blinkt und nennt den Grund. Die gesunkene Stufe gilt zwei Wochen
+  auf 70 %, dann die Stufe (in „normal“ verschwinden mit dem ersten Schritt auch die Wolken aus dem Spiegelbild im Wasser: 5,9 statt 6,5 ms je Bild
+  auf einem M4 Pro, die Wolken am Himmel bleiben); unter 12 fps nach 2 s beides zusammen. Der Knopf blinkt und nennt den Grund. Die gesunkene Stufe gilt zwei Wochen
   lang auch für den nächsten Start (`hafen.qualitaet.auto`), eine eigene Wahl geht vor. Gezählt werden Bilder je Sekunde; vorher blieben Rechner
   unter 4 fps unbemerkt, und Ruckler gingen im Mittelwert unter.
 - „Normal“ und „einfach“ arbeiten in großen Häfen weniger Nachbarboote aus (20 bzw. 8 statt 40, `bootsfeld.ts`) und verzichten auf Milchglas hinter

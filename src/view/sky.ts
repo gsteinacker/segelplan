@@ -50,7 +50,7 @@ export const HIMMEL_GLSL = /* glsl */ `
     vec2 o = vec2(hHash(i + 3.1), hHash(i + 7.7)) - 0.5;
     float stern = step(0.86, hHash(i)) * smoothstep(0.12, 0.02, length(f - o * 0.7)) * smoothstep(0.04, 0.25, d.y) * (1.0 - smoothstep(0.85, 0.97, d.y));
     col += vec3(0.75, 0.82, 1.0) * stern * (0.15 + 0.6 * hHash(i + 1.3));
-    #ifdef FOTOREAL
+    #if defined(FOTOREAL) && !defined(OHNE_WOLKEN)
       vec4 w = himmelWolken(d, sun, drift);
       col = mix(col, vec3(0.013, 0.016, 0.024) + vec3(0.03, 0.019, 0.01) * exp(-h * 5.0), w.a);
     #endif
@@ -61,7 +61,7 @@ export const HIMMEL_GLSL = /* glsl */ `
     vec3 col = himmelVerlauf(d);
     float sd = max(dot(d, sun), 0.0);
     col += vec3(1.0, 0.8, 0.55) * pow(sd, 12.0) * 0.18;
-    #ifdef FOTOREAL
+    #if defined(FOTOREAL) && !defined(OHNE_WOLKEN)
       vec4 w = himmelWolken(d, sun, drift);
       col = mix(col, w.rgb, w.a);
       col += vec3(1.0, 0.85, 0.6) * pow(sd, 400.0) * 0.9 * (1.0 - w.a);

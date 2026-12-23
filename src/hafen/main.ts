@@ -184,6 +184,7 @@ const harborView = new HarborView();
 // Darstellungsstufe (ADR 0025): „hoch“ mit größerem Schattenbereich, damit auch Kai und Nachbarn Schatten werfen
 function setQualitaet(q: Qualitaet, merken = true) {
   stage.setAufloesung(1);
+  stage.water.setWolken(true);
   stage.setQualitaet(q);
   const r = q === 'hoch' ? 60 : 30;
   sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.far = q === 'hoch' ? 260 : 200; sc.updateProjectionMatrix();
@@ -196,11 +197,14 @@ function setQualitaet(q: Qualitaet, merken = true) {
 }
 const bildrate = new Bildrate((stark) => {
   const i = QUALITAETEN.findIndex(([q]) => q === stage.qualitaet);
-  // Erst die Auflösung senken (kaum sichtbar), dann eine Stufe einfacher; stockt es stark, sofort beides
+  // Als Erstes ohne Wolken im Wasser: fällt kaum auf, spart in „normal“ rund ein Zehntel der Bildzeit
+  if (stage.qualitaet === 'normal') stage.water.setWolken(false);
+  // Dann die Auflösung senken (kaum sichtbar), dann eine Stufe einfacher; stockt es stark, sofort beides
   if (stage.aufloesung > 0.71 && (!stark || i <= 0)) { stage.setAufloesung(stage.aufloesung - 0.15); bildrate.neu(); return; }
   if (i <= 0) return;
   setQualitaet(QUALITAETEN[i - 1][0], false);
   if (stark) stage.setAufloesung(0.7);
+  if (stage.qualitaet === 'normal') stage.water.setWolken(false);
   merkeGesunken(stage.qualitaet);
   qualBtn.title = `Bild ruckelte, darum eine Stufe einfacher. ${qualTitel}`;
   flash(qualBtn);
