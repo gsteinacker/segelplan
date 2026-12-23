@@ -196,8 +196,8 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const { depthAt } = await import('../src/hafen/harbor');
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
-    // Weg durch die Einfahrt von Oudeschild und Vlieland bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
-    for (const id of ['oudeschild', 'vlieland']) {
+    // Weg durch die Einfahrt von Oudeschild, Vlieland und Terschelling bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
+    for (const id of ['oudeschild', 'vlieland', 'terschelling']) {
       const cfg = PLANS.find((p) => p.id === id)!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
       const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.flatMap((f) => f.line)];
       let eng = Infinity, flach = Infinity;

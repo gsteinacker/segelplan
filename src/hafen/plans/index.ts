@@ -11,6 +11,7 @@ import rovinj from './rovinj.json';
 import losinj from './losinj.json';
 import oudeschild from './oudeschild.json';
 import vlieland from './vlieland.json';
+import terschelling from './terschelling.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
@@ -256,5 +257,23 @@ export const PLANS: PlanConfig[] = [
     box: [30, 150], boxText: 'in der Marina an einem der langen Stege',
     quay: [140, 60], quayText: 'am Kai an der Ostseite des Hafens',
     hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der schmalen Einfahrt setzt der Strom quer.',
+  },
+  {
+    id: 'terschelling', name: 'Terschelling', land: 'NL', data: terschelling as unknown as PlanData, schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // Liegeplätze nur in der Marina im Norden, nicht an Fähranleger, Fischerei und Leitdamm
+    ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: 690 }],
+    // vor der Einfahrt zwischen Hafendamm (rotes Feuer) und Leitdamm (grünes)
+    start: { x: 55, y: -520, psiDeg: 100 },
+    // am Stadtkai und am Fähranleger vorbei nach Norden zur Marina. Tiefen sind Richtwerte (geschätzt)
+    fairways: [
+      { line: [[55, -520], [35, -400], [-20, -250], [-25, -100], [-45, 80], [-42, 150], [-25, 210], [15, 350], [60, 430], [103, 498], [160, 560]], w: 40, depth: 4.5 },
+      { line: [[160, 560], [222, 625], [252, 672], [290, 685], [335, 698], [325, 760]], w: 16, depth: 2.8 },
+    ],
+    startAufgabe: { x: 200, y: 600, psiDeg: 50 },
+    box: [317, 765], boxText: 'in der Marina an einem der langen Stege',
+    quay: [112, 575], quayText: 'am Kai südlich der Marina',
+    hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, vor der Einfahrt setzt der Strom quer. Wie hoch die Dämme aus dem Wasser ragen, ist geschätzt.',
+    // Brandaris: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
+    wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }],
   },
 ];

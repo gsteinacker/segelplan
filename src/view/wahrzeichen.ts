@@ -97,6 +97,30 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   return m;
 }
 
+/** Viereckiger Leuchtturm aus gelbem Backstein in vier Geschossen (Brandaris), offene Laterne mit rotem Dach. Maße der Absätze geschätzt */
+function leuchtturm(w: Extract<Wahrzeichen, { art: 'leuchtturm' }>): THREE.Group {
+  const stein: THREE.BufferGeometry[] = [], rot: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [], { b, h } = w, g = new THREE.Group();
+  const quader = (ziel: THREE.BufferGeometry[], bx: number, y0: number, y1: number, bz = bx, x = 0, z = 0) => ziel.push(new THREE.BoxGeometry(bx, y1 - y0, bz).translate(x, (y0 + y1) / 2, z));
+  const stufe = (h * 0.86) / 4;
+  for (let k = 0; k < 4; k++) {
+    const br = b * (1 - 0.045 * k);
+    quader(stein, br, k * stufe, (k + 1) * stufe);
+    quader(stein, br * 1.05, (k + 1) * stufe - 0.5, (k + 1) * stufe);
+    for (const s of [-1, 1]) { quader(dunkel, 1.1, (k + 0.45) * stufe, (k + 0.45) * stufe + 2, 0.1, 0, s * br / 2); quader(dunkel, 0.1, (k + 0.45) * stufe, (k + 0.45) * stufe + 2, 1.1, s * br / 2); }
+  }
+  // Galerie mit Geländer, Laterne aus Pfosten: Das Licht muss hindurchscheinen
+  const y0 = h * 0.86, y1 = h * 0.95, r = b * 0.2;
+  quader(dunkel, b * 0.98, y0, y0 + 0.3);
+  for (const s of [-1, 1]) { quader(dunkel, b * 0.96, y0 + 1.2, y0 + 1.3, 0.08, 0, s * b * 0.48); quader(dunkel, 0.08, y0 + 1.2, y0 + 1.3, b * 0.96, s * b * 0.48); }
+  for (let k = 0; k < 8; k++) rot.push(new THREE.CylinderGeometry(0.09, 0.09, y1 - y0, 6).translate(r * Math.cos(k * Math.PI / 4), (y0 + y1) / 2, r * Math.sin(k * Math.PI / 4)));
+  rot.push(new THREE.CylinderGeometry(r, r, 0.3, 16).translate(0, y0 + 0.4, 0), new THREE.ConeGeometry(r * 1.2, h * 0.05, 16).translate(0, h * 0.975, 0));
+  for (const [teile, color] of [[stein, '#c9ad72'], [rot, '#a8281f'], [dunkel, '#3b3a37']] as const) {
+    const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+    teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m);
+  }
+  return g;
+}
+
 /** Schwimmdock: Ponton mit zwei Seitenkästen, an den Enden offen */
 function dock(w: Extract<Wahrzeichen, { art: 'dock' }>): THREE.Mesh {
   const teile = [new THREE.BoxGeometry(w.l, 2.4, w.b).translate(0, 0.4, 0)];
@@ -113,7 +137,7 @@ function dock(w: Extract<Wahrzeichen, { art: 'dock' }>): THREE.Mesh {
 export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
   const g = new THREE.Group();
   liste.forEach((w, i) => {
-    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

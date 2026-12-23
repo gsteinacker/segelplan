@@ -11,6 +11,8 @@ const BOESCHUNG = 0.9;
 const RASTER = 0.85;
 /** Seitenlänge eines Abschnitts: wird einzeln ausgeblendet und in der Ferne gröber gezeichnet */
 const ABSCHNITT = 36;
+/** Zellen, in denen nach Kanten gesucht wird (m) */
+const ZELLE = 6;
 
 function hash(x: number, y: number, k: number) { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }
 function innen(p: P[], x: number, y: number) {
@@ -106,9 +108,34 @@ export function buildSteinmole(umriss: P[], hoehe: number, fest: P[][]): THREE.G
       ufer.push({ a: [s[0], s[1]], b: [s[2], s[3]], n: [nx, ny], offen: Math.min(1, weit / 200) ** 2 });
     }
   });
+  // Raster für lange Molen (Leitdamm von Terschelling: 2 km): je Zelle nur die Kanten, die dort zählen. Weiter als `satt` vom Wasser ist
+  // die Krone erreicht, dort ist der genaue Abstand gleichgültig. Das Ergebnis ist dasselbe wie ohne Raster.
+  const satt = (hoehe + 0.1) / BOESCHUNG + 0.01, zelle = (v: number) => Math.floor(v / ZELLE);
+  const eintragen = (karte: Map<string, number[]>, s: [number, number, number, number], i: number, rand: number) => {
+    const [ax, ay, bx, by] = s, l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(l / ZELLE));
+    for (let k = 0; k < n; k++) {
+      const [ux, uy, vx, vy] = [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, ax + ((bx - ax) * (k + 1)) / n, ay + ((by - ay) * (k + 1)) / n];
+      for (let cx = zelle(Math.min(ux, vx) - rand); cx <= zelle(Math.max(ux, vx) + rand); cx++) for (let cy = zelle(Math.min(uy, vy) - rand); cy <= zelle(Math.max(uy, vy) + rand); cy++) {
+        const key = `${cx},${cy}`, liste = karte.get(key);
+        if (!liste) karte.set(key, [i]); else if (liste[liste.length - 1] !== i) liste.push(i);
+      }
+    }
+  };
+  const freiNah = new Map<string, number[]>(), kanteNah = new Map<string, number[]>(), lage = new Map<string, boolean>();
+  frei.forEach((s, i) => eintragen(freiNah, s, i, satt));
+  umriss.forEach((a, i) => { const b = umriss[(i + 1) % umriss.length]; eintragen(kanteNah, [a[0], a[1], b[0], b[1]], i, 0.5); });
+  /** Zelle ohne Kante liegt ganz innen oder ganz außen: einmal prüfen genügt */
+  const drin = (x: number, y: number) => {
+    const cx = zelle(x), cy = zelle(y), key = `${cx},${cy}`;
+    if (kanteNah.has(key)) return innen(umriss, x, y);
+    let r = lage.get(key);
+    if (r === undefined) lage.set(key, r = innen(umriss, (cx + 0.5) * ZELLE, (cy + 0.5) * ZELLE));
+    return r;
+  };
   const abstand = (x: number, y: number) => {
     let d = Infinity;
-    for (const [ax, ay, bx, by] of frei) {
+    for (const i of freiNah.get(`${zelle(x)},${zelle(y)}`) ?? []) {
+      const [ax, ay, bx, by] = frei[i];
       const ux = bx - ax, uy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy)));
       d = Math.min(d, (x - ax - t * ux) ** 2 + (y - ay - t * uy) ** 2);
     }
@@ -133,7 +160,7 @@ export function buildSteinmole(umriss: P[], hoehe: number, fest: P[][]): THREE.G
   let reihe = 0;
   for (let y = y0; y <= y1; y += RASTER * 0.87, reihe++) for (let x = x0 + (reihe % 2) * RASTER * 0.5; x <= x1; x += RASTER) {
     const px = x + (hash(x, y, 11) - 0.5) * 0.4, py = y + (hash(x, y, 12) - 0.5) * 0.4;
-    if (!innen(umriss, px, py)) continue;
+    if (!drin(px, py)) continue;
     const d = abstand(px, py);
     if (d < 0.45) continue;
     const h = profil(d), gr = 1.0 + 0.45 * hash(x, y, 13);

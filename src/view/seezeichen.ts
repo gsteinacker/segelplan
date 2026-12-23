@@ -77,7 +77,7 @@ export function buildFeuertraeger(h: Harbor): THREE.Group {
   const gruppe = new THREE.Group(); gruppe.name = 'feuertraeger';
   const B = h.bounds, echt = h.areas.length > 0;
   for (const f of h.feuer ?? []) {
-    if (f.x < B.x0 - RAND || f.x > B.x1 + RAND || f.y < B.y0 - RAND || f.y > B.y1 + RAND || f.tonne) continue;
+    if (f.x < B.x0 - RAND || f.x > B.x1 + RAND || f.y < B.y0 - RAND || f.y > B.y1 + RAND || f.tonne || f.turm) continue;
     const bake = h.marks.some((m) => Math.hypot(m.x - f.x, m.y - f.y) < 1);
     if (bake && f.z <= 4) continue;
     const g = buildTraeger(f, echt ? 0 : 1.5, echt && bake);

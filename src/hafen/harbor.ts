@@ -45,9 +45,9 @@ export interface Neighbor {
   /** erfunden: Flagge am Heck, Name und Heimathafen am Spiegel */
   flagge?: Land; name?: [string, string];
 }
-/** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm (Breite, Höhe), Schwimmdock; psi: lange Achse bzw. Ausleger */
+/** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), Schwimmdock; psi: lange Achse bzw. Ausleger */
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
-  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number }
+  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number };
 /** Geländehöhe über der Landfläche in m (nur Bild) */
 export interface HoehenGrid { x0: number; y0: number; cell: number; nx: number; ny: number; m: Float32Array }
@@ -100,6 +100,8 @@ export interface Feuer {
   sektoren?: { farbe: FeuerFarbe; von: number; bis: number }[];
   /** sitzt auf einer Tonne; internationale Nummer der Feuerliste */
   tonne?: boolean; nr?: string;
+  /** Leuchtturm: der Turm steht als Wahrzeichen im Hafen, ein eigener Träger entfällt */
+  turm?: boolean;
 }
 /** Farbe, die ein Schiff aus (x, y) sieht; null = dunkler Sektor */
 export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {

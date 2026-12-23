@@ -53,6 +53,7 @@ const HARBORS: Def[] = [
   { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
   { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, becken: true },
   { id: 'vlieland', name: 'Vlieland', bbox: [53.2900, 5.0800, 53.3010, 5.0985], harbourDepth: 2.8 },
+  { id: 'terschelling', name: 'West-Terschelling', bbox: [53.3500, 5.2050, 53.3660, 5.2320], harbourDepth: 2.8, stadt: 40, ohne: [270707952] },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -223,7 +224,14 @@ const ZEICHEN_RAND = 450;
 function feuerAus(d: Def, raw: any) {
   const [s, w, n, e] = d.bbox, lat0 = (s + n) / 2, lon0 = (w + e) / 2, kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
   const out: any[] = [];
-  for (const nd of raw.elements.filter((el: any) => el.type === 'node')) {
+  // Leuchttürme sind auch als Gebäude eingetragen (Brandaris): Standort ist die Mitte des Umrisses
+  const orte = raw.elements.flatMap((el: any) => {
+    if (el.type === 'node') return [el];
+    if (el.type !== 'way' || el.tags?.man_made !== 'lighthouse' || !el.geometry) return [];
+    const la = el.geometry.map((q: any) => q.lat), lo = el.geometry.map((q: any) => q.lon);
+    return [{ tags: el.tags, turm: true, lat: (Math.min(...la) + Math.max(...la)) / 2, lon: (Math.min(...lo) + Math.max(...lo)) / 2 }];
+  });
+  for (const nd of orte) {
     const t = nd.tags ?? {}, L = (k: string) => t[`seamark:light:${k}`];
     const nrn = [1, 2, 3, 4, 5, 6, 7, 8].filter((i) => L(`${i}:colour`)), p = nrn.length ? '1:' : '';
     // Notlichter brennen nur, wenn das Hauptfeuer ausfällt
@@ -239,7 +247,7 @@ function feuerAus(d: Def, raw: any) {
       z: num(L(`${p}height`)) ?? (tonne ? 2 : 3.5), // ohne Angabe: übliche Höhe (Annahme)
       farbe: FARBEN[L(`${p}colour`)],
       kennung: { char: L(`${p}character`) ?? 'F', ...(L(`${p}group`) ? { group: L(`${p}group`) } : {}), ...(L(`${p}period`) ? { period: num(L(`${p}period`)) } : {}) },
-      ...(sektoren.length ? { sektoren } : {}), ...(tonne ? { tonne } : {}),
+      ...(sektoren.length ? { sektoren } : {}), ...(tonne ? { tonne } : {}), ...(nd.turm ? { turm: true } : {}),
       name: t['seamark:name'] ?? '', nr: (L('reference') ?? '').replace(/\s+/g, ''),
     });
   }
@@ -343,6 +351,13 @@ function convert(d: Def, raw: any, wasser?: any) {
         piers.push({ pts: [], line, w: wd, h: 0.9 });
       }
     }
+  }
+  // Dämme, die als Linie und als Fläche eingetragen sind (Leitdamm von Terschelling): die Fläche genügt
+  const flaechig = moles.filter((m) => m.pts.length > 4);
+  for (let i = moles.length - 1; i >= 0; i--) {
+    const p = moles[i].pts; if (p.length !== 4) continue;
+    const proben = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((u) => [0, 1].map((k): P => { const a = p[k], b = p[(k + 1) % 4], c = p[(k + 2) % 4], e = p[(k + 3) % 4]; return [((a[0] + e[0]) / 2) * (1 - u) + ((b[0] + c[0]) / 2) * u, ((a[1] + e[1]) / 2) * (1 - u) + ((b[1] + c[1]) / 2) * u]; }));
+    if (flaechig.some((f) => proben.every(([x, y]) => pointIn(f.pts, x, y)))) moles.splice(i, 1);
   }
   // Gebäude: nur nahe am Wasser (≤ 120 m von der Küstenlinie), Höhe aus height/levels
   const coastPts = land.flat();
