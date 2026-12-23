@@ -6,7 +6,7 @@
 
 type P = [number, number];
 export type TideLage = 'keine' | 'flut' | 'hoch' | 'ebbe' | 'niedrig';
-export const TIDEN: [TideLage, string][] = [['keine', 'ohne'], ['flut', 'Flut'], ['hoch', 'Hochwasser'], ['ebbe', 'Ebbe'], ['niedrig', 'Niedrigwasser']];
+export const TIDEN: [TideLage, string][] = [['keine', 'ohne'], ['flut', 'Flut (steigt)'], ['hoch', 'Hochwasser'], ['ebbe', 'Ebbe (fällt)'], ['niedrig', 'Niedrigwasser']];
 
 export interface TidePlan {
   /** mittlerer Tidenhub (m) */
