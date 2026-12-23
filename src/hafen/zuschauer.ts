@@ -5,26 +5,112 @@ import { pointIn } from './kai';
 // Sprüche (ohne DOM), das Bild rechnet src/view/zuschauerView.ts. Hinnerk und Fiete sind erfunden.
 
 export const NAMEN = ['Hinnerk', 'Fiete'] as const;
-export type Anlass = 'fender' | 'rums' | 'krach' | 'nachbar' | 'leine' | 'gerissen' | 'schraube' | 'grund' | 'sauber' | 'teuer';
+export type Anlass = 'fender' | 'rums' | 'krach' | 'nachbar' | 'leine' | 'gerissen' | 'schraube' | 'grund' | 'quer' | 'kreuz' | 'haengt' | 'lob' | 'sauber' | 'teuer';
 export type Regung = 'lachen' | 'klatschen' | 'zeigen' | 'schuetteln';
 /** Wichtigeres unterbricht Unwichtigeres */
-export const RANG: Record<Anlass, number> = { fender: 0, leine: 1, rums: 2, grund: 3, schraube: 3, gerissen: 3, nachbar: 4, krach: 4, sauber: 5, teuer: 5 };
+export const RANG: Record<Anlass, number> = { fender: 0, leine: 1, kreuz: 1, quer: 2, haengt: 4, lob: 1, rums: 2, grund: 3, schraube: 3, gerissen: 3, nachbar: 4, krach: 4, sauber: 5, teuer: 5 };
 export const REGUNG: Record<Anlass, [Regung, Regung]> = {
   fender: ['schuetteln', 'schuetteln'], leine: ['zeigen', 'lachen'], rums: ['lachen', 'lachen'], krach: ['lachen', 'lachen'], nachbar: ['zeigen', 'lachen'],
+  quer: ['zeigen', 'lachen'], kreuz: ['schuetteln', 'lachen'], haengt: ['lachen', 'klatschen'], lob: ['schuetteln', 'klatschen'],
   gerissen: ['lachen', 'schuetteln'], schraube: ['zeigen', 'lachen'], grund: ['lachen', 'schuetteln'], sauber: ['klatschen', 'klatschen'], teuer: ['schuetteln', 'lachen'],
 };
 /** Rede und Gegenrede */
 export const SPRUECHE: Record<Anlass, [string, string][]> = {
-  fender: [['Sachte.', 'Schade.'], ['War das schon alles?', 'Abwarten. Die Leinen kommen ja noch.']],
-  rums: [['Hast du das gehört?', 'Gehört? Ich hab’s gespürt!'], ['Der parkt nach Gehör.', 'Dann ist er gleich fertig.'], ['Der Kai war gestern auch schon da.', 'Aber nicht so weit vorn!']],
-  krach: [['Jetzt ist die Mauer kaputt!', 'Nee. Die Mauer nicht.'], ['Das wird teuer.', 'Für uns ist es umsonst!'], ['Zugabe!', 'Bloß nicht, so viel Gelcoat gibt’s gar nicht.']],
-  nachbar: [['Der begrüßt seinen Nachbarn.', 'Mit Handschlag!'], ['Wem gehört das Boot?', 'Dem, der gleich angerannt kommt.']],
-  leine: [['Die Leine ist zu kurz.', 'Oder der Hafen zu breit.'], ['Wirft er noch oder winkt er?', 'Er winkt. Wink zurück!'], ['Wollen wir ihm helfen?', 'Und dann? Dann ist es ja vorbei.']],
-  gerissen: [['Da hat was geknallt.', 'Das war die gute Leine.']],
-  schraube: [['Jetzt ist es still.', 'Ja. Die Leine ist in der Schraube.']],
-  grund: [['Warum fährt der nicht weiter?', 'Der ist schon da. Unten.']],
-  sauber: [['Hm. Der konnte das.', 'Dafür sitzen wir hier seit heute früh?'], ['Kein Kratzer.', 'Morgen setzen wir uns woanders hin.'], ['Nicht schlecht.', 'Nicht schlecht? Das war langweilig!']],
-  teuer: [['Er ist fest.', 'Die Werft freut sich auch.'], ['Angekommen ist er ja.', 'Das meiste von ihm.']],
+  fender: [
+    ['Sachte.', 'Schade.'],
+    ['War das schon alles?', 'Abwarten. Die Leinen kommen ja noch.'],
+    ['Dafür hat er die Dinger ja.', 'Sonst wären sie auch nur Deko.'],
+    ['Quietscht.', 'Der Fender lebt noch.'],
+  ],
+  rums: [
+    ['Hast du das gehört?', 'Gehört? Ich hab’s gespürt!'],
+    ['Der parkt nach Gehör.', 'Dann ist er gleich fertig.'],
+    ['Der Kai war gestern auch schon da.', 'Aber nicht so weit vorn!'],
+    ['Einmal klopfen heißt herein.', 'Er klopft bestimmt noch mal.'],
+    ['Jetzt weiß er, wo die Mauer ist.', 'Die Mauer weiß es auch.'],
+  ],
+  krach: [
+    ['Jetzt ist die Mauer kaputt!', 'Nee. Die Mauer nicht.'],
+    ['Das wird teuer.', 'Für uns ist es umsonst!'],
+    ['Zugabe!', 'Bloß nicht, so viel Gelcoat gibt’s gar nicht.'],
+    ['Bremsen wird überschätzt.', 'Der Kai macht das schon.'],
+    ['Hält der Kaffee?', 'Meiner ja. Seiner nicht.'],
+  ],
+  nachbar: [
+    ['Der begrüßt seinen Nachbarn.', 'Mit Handschlag!'],
+    ['Wem gehört das Boot?', 'Dem, der gleich angerannt kommt.'],
+    ['Jetzt kennen sie sich.', 'Die Versicherungen auch bald.'],
+    ['So findet man Freunde.', 'Oder einen Anwalt.'],
+  ],
+  leine: [
+    ['Die Leine ist zu kurz.', 'Oder der Hafen zu breit.'],
+    ['Wirft er noch oder winkt er?', 'Er winkt. Wink zurück!'],
+    ['Wollen wir ihm helfen?', 'Und dann? Dann ist es ja vorbei.'],
+    ['Schöner Wurf.', 'Schade, dass da kein Poller steht.'],
+    ['Früher sind wir gesprungen.', 'Und wie oft waren wir nass?'],
+  ],
+  quer: [
+    ['Will der parken oder wenden?', 'Der sperrt ab. Falls noch einer kommt.'],
+    ['Die Schleuse ist länger als breit.', 'Das merkt er gleich.'],
+    ['Passt der quer?', 'Nein. Aber er probiert es!'],
+    ['Der liegt ja wie ein Korken.', 'Fehlt nur noch der Wein.'],
+  ],
+  kreuz: [
+    ['Strickt der was?', 'Zwei links, zwei rechts.'],
+    ['Vorn ist hinten fest.', 'Und hinten vorn. Hebt sich auf.'],
+    ['Ist das ein Knoten?', 'Das ist ein ganzes Paket.'],
+    ['Und wie kriegt er das wieder auf?', 'Mit dem Messer. Wie alle.'],
+  ],
+  haengt: [
+    ['Er hängt! Er hängt!', 'Hähähä! Darauf warten wir seit heute früh!'],
+    ['Guck, ein Boot am Haken.', 'Hähähä! Wie beim Räuchern!'],
+    ['Müsste er nicht fieren?', 'Pscht! Sag’s ihm nicht! Hähähä!'],
+    ['Das Wasser geht, er bleibt.', 'Hähähä! Treue Seele!'],
+    ['Jetzt sieht man das Unterwasserschiff.', 'Hähähä! Müsste er mal streichen!'],
+  ],
+  gerissen: [
+    ['Da hat was geknallt.', 'Das war die gute Leine.'],
+    ['Jetzt hat er zwei Leinen.', 'Zwei kurze.'],
+    ['War die neu?', 'Jetzt braucht er eine neue.'],
+  ],
+  schraube: [
+    ['Jetzt ist es still.', 'Ja. Die Leine ist in der Schraube.'],
+    ['Aufgewickelt hat er sie ordentlich.', 'Nur am falschen Ende.'],
+  ],
+  grund: [
+    ['Warum fährt der nicht weiter?', 'Der ist schon da. Unten.'],
+    ['Da steht doch eine Tonne.', 'Die steht da schon seit Jahren.'],
+    ['Der misst die Tiefe von Hand.', 'Mit dem Kiel. Ganz genau.'],
+  ],
+  lob: [
+    ['War das schon alles?', 'Der kann das ja …'],
+    ['Na denn.', 'Auf den Skipper!'],
+    ['Da kann man nicht meckern.', 'Ich hab’s versucht.'],
+    ['Glück gehabt.', 'Sah aber geübt aus.'],
+    ['Hast du was gehört?', 'Nee. Das ist es ja.'],
+    ['Ging so.', 'Von dir ist das ein Heiratsantrag.'],
+    ['Der hat das schon mal gemacht.', 'Mindestens zweimal.'],
+    ['Kann man so machen.', 'Muss man sogar.'],
+  ],
+  sauber: [
+    ['Hm. Der konnte das.', 'Dafür sitzen wir hier seit heute früh?'],
+    ['Kein Kratzer.', 'Morgen setzen wir uns woanders hin.'],
+    ['Nicht schlecht.', 'Nicht schlecht? Das war langweilig!'],
+    ['Und nu?', 'Nu nix. Der ist fest.'],
+    ['Ich hätt’s genauso gemacht.', 'Du hast noch nie so angelegt.'],
+    ['Hat der überhaupt geschrien?', 'Keinen Ton. Unheimlich.'],
+    ['Die Crew redet noch miteinander.', 'Das hält keine Ehe aus.'],
+    ['Dafür hab ich den Kaffee kalt werden lassen.', 'Trink aus. Auf den Skipper!'],
+    ['Der nimmt uns die Arbeit weg.', 'Welche Arbeit?'],
+    ['Ist der von hier?', 'Muss wohl.'],
+    ['Den Namen merken wir uns.', 'Warum? Über den gibt’s nichts zu erzählen.'],
+    ['Zeig ihm bloß nicht, dass du klatschst.', 'Mir war kalt an den Händen.'],
+  ],
+  teuer: [
+    ['Er ist fest.', 'Die Werft freut sich auch.'],
+    ['Angekommen ist er ja.', 'Das meiste von ihm.'],
+    ['Fest ist fest.', 'Der Rest ist Spachtelmasse.'],
+  ],
 };
 
 export interface Platz { x: number; y: number; psi: number; z: number }

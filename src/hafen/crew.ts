@@ -543,6 +543,23 @@ export class Mooring {
   drift: [number, number] = [0, 0];
   /** Wasserstand über dem, für den die Höhen der Poller gelten (m): nur in einer Schleuse */
   wasser: number | null = null;
+  /** Zug nach oben an den Klampen (N) und sein Moment um die Längsachse (Nm, > 0 hebt Backbord): Sinkt das Wasser, hängt das Boot in den Leinen */
+  hang(): { kraft: number; moment: number } {
+    let kraft = 0, moment = 0;
+    for (const l of Object.values(this.lines)) {
+      const a = l.att;
+      if (!a || a.hoehe === undefined || a.hoehe <= (a.hoehe0 ?? 0) || !a.tension) continue;
+      const [cx, cy] = this.cleat(l), fz = (a.tension * a.hoehe) / Math.hypot(a.ax - cx, a.ay - cy, a.hoehe);
+      if (fz > 0) { kraft += fz; moment += fz * a.by; }
+    }
+    return { kraft, moment };
+  }
+  /** Vor- und Achterleine überkreuz? Springs dürfen sich kreuzen */
+  ueberKreuz(): boolean {
+    const f = Object.values(this.lines).filter((l) => l.att && l.anchor && /^(vor|achter)-/.test(l.def.id)).map((l) => [...this.cleat(l), l.att!.ax, l.att!.ay] as const);
+    return f.some((a, i) => f.slice(i + 1).some((b) => segCross(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]) !== null));
+  }
+
   /** Anker slippt gerade (Haltekraft überschritten) */
   dragging = false;
 

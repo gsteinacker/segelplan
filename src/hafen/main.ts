@@ -72,7 +72,7 @@ const st = {
   boat: mitPropeller(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
-  harbor: params.get('hafen') === 'schleuse' || PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
+  harbor: ['schleuse', 'schleuse-ab'].includes(params.get('hafen') ?? '') || PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
   gust: 0.2,
@@ -133,7 +133,7 @@ function applySails() {
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string): Harbor {
   const key = `${id}/${bootId}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : id === 'schleuse' ? uebungsschleuse(b) : buildHarbor(b));
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : id === 'schleuse' || id === 'schleuse-ab' ? uebungsschleuse(b, id === 'schleuse-ab') : buildHarbor(b));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -734,8 +734,8 @@ function restart() {
   simTime = 0; bumps = 0; maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
-  schaeden.length = 0; vergeblich = 0;
-  zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : null)), festTiefer);
+  schaeden.length = 0; vergeblich = 0; haengt = haengtT = querT = kreuzT = liegtT = 0; gehangen = false;
+  zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : harbor.schleuse ?? null)), festTiefer);
   track.reset(); aufzeichnung.neu(); rueck.schliesse();
   ergebnis = null; bewertung = null;
   freiZu = false;
@@ -800,6 +800,17 @@ function stelleSchleuse() {
   if (tore) stage.scene.add(tore.group);
   mooring.wasser = schleuse?.ueber ?? null;
 }
+/** Krängung (rad, nur Bild), weil das Boot beim Absinken in den Leinen hängt; Zeiten für die Zuschauer */
+let gehangen = false, liegtT = 0;
+let haengt = 0, haengtT = 0, querT = 0, kreuzT = 0;
+/** Sinkt das Wasser und niemand fiert, hebt die Leine das Boot an ihrer Seite an. Faustregel: aufrichtendes Moment = Gewicht × 1 m × Winkel, höchstens 16° */
+function aufhaengen(dt: number) {
+  const { kraft, moment } = mooring.hang(), ziel = Math.max(-0.28, Math.min(0.28, moment / (st.boat.hull.displacement * 9.81)));
+  haengt += (ziel - haengt) * Math.min(1, dt / 1.5);
+  haengtT = kraft > 0.03 * st.boat.hull.displacement * 9.81 ? haengtT + dt : Math.min(0, haengtT + dt);
+  if (haengtT < 1.5) return;
+  haengtT = -25; gehangen = true; sound.creak(); showToast('Das Boot hängt in den Leinen! Sofort fieren', 'warn'); zuschauer?.reagiere('haengt');
+}
 function updateSchleuse(dt: number) {
   if (!schleuse && !klapp.length) return;
   const c = Math.cos(sim.psi), s = Math.sin(sim.psi), umriss = mp.outline.map(([x, y]): [number, number] => [sim.x + x * c - y * s, sim.y + x * s + y * c]);
@@ -810,10 +821,18 @@ function updateSchleuse(dt: number) {
     k.v.group.position.y = -festTiefer;
   }
   if (!schleuse) return;
-  const fest = (x: 'vor' | 'achter') => mooring.isFast(`${x}-bb`) || mooring.isFast(`${x}-stb`);
-  const e = schleuse.update(dt, umriss, Math.hypot(sim.u, sim.v), fest('vor') && fest('achter'));
+  const e = schleuse.update(dt, umriss, Math.hypot(sim.u, sim.v), mooring.anyFast());
   if (e) showToast(e, 'info');
   mooring.wasser = festTiefer = mooringView.tiefer = schleuse.ueber;
+  aufhaengen(dt);
+  // glatt geschleust: vorsichtiges Lob
+  if (e?.startsWith('Grün') && schleuse.drin(umriss) && maxBump < 0.8 * KN && !gehangen) zuschauer?.reagiere('lob');
+  // Die Alten sehen, wer quer in der Kammer liegt oder die Leinen überkreuz hat
+  if (zuschauer && schleuse.drin(umriss)) {
+    querT = Math.abs(Math.sin(sim.psi - schleuse.k.psi)) > 0.42 ? querT + dt : Math.min(0, querT + dt);
+    kreuzT = mooring.ueberKreuz() ? kreuzT + dt : Math.min(0, kreuzT + dt);
+    if (querT > 2) { querT = -40; zuschauer.reagiere('quer'); } else if (kreuzT > 2) { kreuzT = -60; zuschauer.reagiere('kreuz'); }
+  }
   // Bild nur bei Änderung nachstellen
   if (schleuse.phase !== 'offen' || e) { harborView.setWasserstand(schleuse.ueber); tore!.group.position.y = -schleuse.stand; tore!.update(); }
 }
@@ -2297,6 +2316,12 @@ stage.onFrame.push((t, dt) => {
       vergeblich = mooring.crew.some((c) => /zu viel Fahrt|reicht nicht|zu schnell/.test(c.status)) ? vergeblich + sdt : Math.min(0, vergeblich + sdt);
       if (vergeblich > 4) { vergeblich = -25; zuschauer.reagiere('leine'); }
     }
+    // frei gefahren und ohne Rums festgemacht: einmal vorsichtig loben
+    if (zuschauer && st.task === 'frei' && !lesson && !schleuse && liegtT >= 0) {
+      const f = (x: 'vor' | 'achter') => mooring.isFast(`${x}-bb`) || mooring.isFast(`${x}-stb`);
+      liegtT = f('vor') && f('achter') && Math.hypot(sim.u, sim.v) < 0.12 ? liegtT + sdt : 0;
+      if (liegtT > 3) { liegtT = -1; if (maxBump < 0.8 * KN) zuschauer.reagiere('lob'); }
+    }
     for (const e of mooring.drain()) {
       aufzeichnung.merke(simTime, e.includes('in der Schraube') ? 'schraube' : 'leine', e.replace(/ ✓.*| – .*|!.*/, ''), sim, /gerissen|in der Schraube/.test(e));
       if (e.includes('gerissen')) { schaeden.push(LEINE_GERISSEN); zuschauer?.reagiere('gerissen'); }
@@ -2361,7 +2386,7 @@ stage.onFrame.push((t, dt) => {
   boatGroup.rotation.order = 'YXZ';
   // Wiegen im kleinen Hafenseegang nur fürs Auge, unter 1°; dazu kommen die Wellen vorbeifahrender Schiffe aus dem Fahrmodell
   const wiegt = ruhig() ? 0 : 1;
-  boatGroup.rotation.x = heel + wiegt * rad(0.5) * (Math.sin(t * 1.05) + 0.5 * Math.sin(t * 1.63 + 1));
+  boatGroup.rotation.x = heel + haengt + wiegt * rad(0.5) * (Math.sin(t * 1.05) + 0.5 * Math.sin(t * 1.63 + 1));
   boatGroup.rotation.z = wiegt * rad(0.2) * Math.sin(t * 0.87 + 2);
   boatGroup.position.y = wiegt * 0.03 * Math.sin(t * 1.3);
   const wellen = wiegt ? wellenJetzt() : undefined;

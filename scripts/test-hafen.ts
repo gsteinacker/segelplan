@@ -123,12 +123,14 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 // Schleuse (ADR 0033): Strömung folgt aus der Menge, Leine wird mit dem Wasserstand knapp oder lose, Wärter schleust erst mit festem Boot
 {
   const k = UEBUNGSKAMMER, s = new Schleuse(k), kasten = (y: number): [number, number][] => [[-1.5, y - 5], [1.5, y - 5], [1.5, y + 5], [-1.5, y + 5]];
-  for (let t = 0; t < 30; t += 0.1) s.update(0.1, kasten(0), 0, false);
-  const lose = s.phase === 'offen';
+  for (let t = 0; t < 25; t += 0.1) s.update(0.1, kasten(0), 0, false);
+  // ohne Leine: erst wartet er, dann mahnt er, dann schließt er trotzdem
+  const worte: string[] = [], u2 = new Schleuse(k); for (let t = 0; t < 50; t += 0.1) { const w = u2.update(0.1, kasten(0), 0, false); if (w) worte.push(w); }
+  const lose = s.phase === 'offen' && u2.phase !== 'offen' && /Leinen fest/.test(worte[0]) && /Tor schließt/.test(worte[1]);
   let u = 0, rauf = 0, t = 0;
   for (; t < 200 && !(s.phase === 'offen' && s.seite === 'oben'); t += 0.1) { s.update(0.1, kasten(0), 0, true); if (s.steigt) { u = Math.max(u, Math.hypot(...s.strom(0, 15))); rauf = Math.max(rauf, s.steigt); } }
   const zurueck = (() => { for (let q = 0; q < 60; q += 0.1) s.update(0.1, kasten(0), 0, true); return s.phase; })();
-  report('Schleuse: Ablauf', lose && s.stand === k.hub && zurueck === 'offen' && t > 90 && t < 160, `ohne Leinen passiert nichts, oben nach ${t.toFixed(0)} s, dann wartet sie auf die Ausfahrt`);
+  report('Schleuse: Ablauf', lose && s.stand === k.hub && zurueck === 'offen' && t > 90 && t < 160, `ohne Leinen mahnt er und schließt trotzdem, mit Leine oben nach ${t.toFixed(0)} s, dann wartet sie auf die Ausfahrt`);
   report('Schleuse: Strömung', u > 0.1 && u < 0.6, `am Obertor bis ${u.toFixed(2)} m/s bei ${(rauf * 100).toFixed(1)} cm/s Anstieg`);
   const im = new Schleuse(k); im.update(0.1, kasten(k.l / 2 * -1), 0, true);
   report('Schleuse: Boot im Tor', im.phase === 'offen' && !im.drin(kasten(-k.l / 2)), 'Tor bleibt offen');

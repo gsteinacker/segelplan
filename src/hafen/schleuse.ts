@@ -1,6 +1,6 @@
 // Schleuse im Hafenkino (ADR 0033): Kammer mit zwei Stemmtoren, die sich füllt und leert. Ohne DOM, läuft auch in Node.
 //
-// Modell: Der Schleusenwärter schleust von selbst, sobald ein Boot fest in der Kammer liegt. Die Schleusung dauert hier anderthalb Minuten,
+// Modell: Der Schleusenwärter schleust von selbst, sobald ein Boot in der Kammer an einer Leine ruhig liegt, und wartet auch sonst nicht lange. Die Schleusung dauert hier anderthalb Minuten,
 // in Wirklichkeit eher fünf bis zehn. Im Bild bleibt das Wasser am Boot, wo es ist, und Mauern und Tore rücken nach unten oder oben.
 
 import { initialState, type Obstacle } from '../physics/maneuver';
@@ -23,6 +23,8 @@ export interface Kammer {
 
 /** Zeiten (s): Tor schwenken, Kammer füllen oder leeren; so lange muss das Boot ruhig und fest liegen (Modell) */
 const TOR = 12, WASSER = 90, RUHIG = 4;
+/** So lange (s) wartet der Wärter auf ein Boot, das ganz in der Kammer ist: erst mahnt er, dann schließt er, fest oder nicht (Modell) */
+const MAHNT = 30, GEDULD = 45;
 /** So weit (m) vor dem Tor merkt der Wärter ein wartendes Boot */
 const WARTET = 90;
 /** Schräge der geschlossenen Torflügel zum Oberwasser hin und ihre Dicke (Stemmtor, gerundet) */
@@ -38,6 +40,7 @@ export class Schleuse {
   /** Änderung des Wasserstands (m/s) */
   steigt = 0;
   private ruhe = 0;
+  private innen = 0;
   /** gerade geschleust: Erst muss das Boot aus der Kammer, sonst ginge es gleich wieder zurück */
   private durch = false;
   private wirbel = 0;
@@ -61,7 +64,7 @@ export class Schleuse {
     return !as.length || Math.min(...as) > a0 + this.k.w * 0.3 + 0.5 || Math.max(...as) < a0 - this.k.w * 0.55 - 0.5 || this.drin(umriss);
   }
 
-  /** umriss: Rumpf in der Welt; fahrt über Grund (m/s); fest: Vor- und Achterleine belegt */
+  /** umriss: Rumpf in der Welt; fahrt über Grund (m/s); fest: mindestens eine Leine belegt; mit einer kann man sich eindampfen */
   update(dt: number, umriss: P[], fahrt: number, fest: boolean): string | null {
     const k = this.k, andere: Haupt = this.seite === 'unten' ? 'oben' : 'unten';
     this.steigt = 0;
@@ -70,8 +73,11 @@ export class Schleuse {
       // wartet draußen am geschlossenen Tor: leer umschleusen
       const vorn = (andere === 'oben' ? 1 : -1), wartet = as.every(([a, q]) => a * vorn > k.l / 2 && a * vorn < k.l / 2 + WARTET && Math.abs(q) < 40);
       if (!drin) this.durch = false;
-      this.ruhe = (drin && !this.durch && fest && fahrt < 0.15) || wartet ? this.ruhe + dt : 0;
-      if (this.ruhe > RUHIG && this.frei(this.seite, umriss)) { this.phase = 'schliesst'; this.ruhe = 0; return drin ? 'Das Tor schließt' : 'Die Schleuse kommt dir entgegen'; }
+      const vorher = this.innen;
+      this.innen = drin && !this.durch ? this.innen + dt : 0;
+      this.ruhe = (drin && !this.durch && fest && fahrt < 0.3) || wartet ? this.ruhe + dt : 0;
+      if (vorher < MAHNT && this.innen >= MAHNT && !this.ruhe) return 'Schleusenwärter: „Leinen fest! Ich mache zu.“';
+      if ((this.ruhe > RUHIG || this.innen > GEDULD) && this.frei(this.seite, umriss)) { this.phase = 'schliesst'; this.ruhe = this.innen = 0; return drin ? 'Das Tor schließt' : 'Die Schleuse kommt dir entgegen'; }
     } else if (this.phase === 'schliesst') {
       if (this.frei(this.seite, umriss)) this.tor[this.seite] = Math.max(0, this.tor[this.seite] - dt / TOR);
       if (this.tor[this.seite] === 0) { this.phase = 'wasser'; return andere === 'oben' ? 'Die Kammer füllt sich' : 'Die Kammer leert sich'; }
@@ -122,12 +128,16 @@ export class Schleuse {
 }
 
 // ── Übungsschleuse (erfunden) ──────────────────────────────────────────
-/** Mauer über Unterwasser (m): 0,8 m über Oberwasser */
 export const UEBUNGSKAMMER: Kammer = { x: 0, y: 0, psi: Math.PI / 2, l: 40, w: 9, hub: 1, tiefe: 3.5 };
-const MAUER = 1.8;
+/** Mauer über Oberwasser (m) */
+const MAUER_UEBER = 0.8;
+/** abwärts mit mehr Hub: Bei einem Meter hängt man sich kaum auf */
+const KAMMER_AB: Kammer = { ...UEBUNGSKAMMER, hub: 2.5 };
 
-export function uebungsschleuse(own: BoatPreset): Harbor {
-  const { l, w } = UEBUNGSKAMMER, B = w / 2, E = l / 2 + 6, beam = own.hull.beam, loa = own.hull.loa;
+/** ab: Start im Oberwasser, dann geht es abwärts */
+export function uebungsschleuse(own: BoatPreset, ab = false): Harbor {
+  const kammer = ab ? KAMMER_AB : UEBUNGSKAMMER, MAUER = kammer.hub + MAUER_UEBER;
+  const { l, w } = kammer, B = w / 2, E = l / 2 + 6, beam = own.hull.beam, loa = own.hull.loa;
   const blocks: Harbor['blocks'] = [
     { kind: 'kai', hoch: MAUER, x0: -70, y0: -E, x1: -B, y1: E }, { kind: 'kai', hoch: MAUER, x0: B, y0: -E, x1: 70, y1: E },
     // Ufer der Vorhäfen
@@ -149,9 +159,9 @@ export function uebungsschleuse(own: BoatPreset): Harbor {
     points.push({ x: 12.15, y: -E - y, z: 0.62, kind: 'klampe', dir: Math.PI / 2 }, { x: 13.85, y: -E - y, z: 0.62, kind: 'klampe', dir: Math.PI / 2 });
     points.push({ x: -12.15, y: E + y, z: 0.62, kind: 'klampe', dir: Math.PI / 2 }, { x: -13.85, y: E + y, z: 0.62, kind: 'klampe', dir: Math.PI / 2 });
   }
-  const start = initialState(0, -E - 55, Math.PI / 2), xl = B - beam / 2 - 0.35;
+  const vz = ab ? -1 : 1, start = initialState(0, vz * (-E - 55), (vz * Math.PI) / 2), xl = B - beam / 2 - 0.35;
   const frei: Task = {
-    id: 'frei', title: 'Freies Fahren', text: 'Übungsschleuse, erfunden. Lauf bei Grün ein und mach mit Vor- und Achterleine fest, dann schließt das Tor von selbst. Kommst du von der anderen Seite, warte vor dem Tor.',
+    id: 'frei', title: 'Freies Fahren', text: 'Übungsschleuse, erfunden. Lauf bei Grün ein und mach fest. Der Wärter wartet nicht lange, dann schließt er das Tor. ' + (ab ? 'Hier geht es 2,5 m abwärts: Fier die Leinen laufend, sonst hängst du dich auf.' : 'Kommst du von der anderen Seite, warte vor dem Tor.'),
     start, done: () => false, stop: false,
   };
   const tasks = Object.fromEntries((['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'] as TaskId[]).map((id) => [id, { ...frei, id }])) as Record<TaskId, Task>;
@@ -159,12 +169,12 @@ export function uebungsschleuse(own: BoatPreset): Harbor {
     id: 'laengsseits', title: 'In die Schleuse',
     text: 'Lauf bei Grün langsam in die Kammer ein und leg an einer der Mauern an. Mach Vor- und Achterleine fest, am besten auf Slip: Beim Schleusen ändert sich der Wasserstand, und du musst sie dichtholen oder fieren können.',
     needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb']],
-    start, zone: { x: xl, y: 0, l: loa + 6, w: beam + 0.8, psi: Math.PI / 2 },
+    start, zone: { x: vz * xl, y: 0, l: loa + 6, w: beam + 0.8, psi: (vz * Math.PI) / 2 },
     done: (s) => Math.abs(s.y) < (l - loa) / 2 && Math.abs(Math.cos(s.psi)) < 0.2 && B - Math.abs(s.x) - beam / 2 < 1, stop: true,
   };
   return {
-    id: 'schleuse', name: 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
+    id: ab ? 'schleuse-ab' : 'schleuse', name: ab ? 'Übungsschleuse abwärts' : 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
     obstacles, neighbors: [], piles: [], buoys: [], points, land: obstacles.slice(), shelters: [...blocks.filter((b) => b.kind === 'kai').map((b) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: MAUER })), ...buildings],
-    buildings, blocks, tasks, schleuse: UEBUNGSKAMMER,
+    buildings, blocks, tasks, schleuse: kammer,
   };
 }

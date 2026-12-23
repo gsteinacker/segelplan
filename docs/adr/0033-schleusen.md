@@ -11,11 +11,14 @@ des Spiels ändert, Strömung in der Kammer und Leinen, die man bedienen muss.
 ## Entscheidung
 
 - `src/hafen/schleuse.ts` (ohne DOM) führt Tore, Wasserstand, Lichter und Strömung. Der Wärter schleust **von selbst**, sobald ein Boot mit Vor-
-  und Achterleine in der Kammer ruhig liegt; wartet eines draußen vor dem geschlossenen Tor, kommt die Schleuse ihm entgegen.
+  oder Achterleine in der Kammer ruhig liegt (mit einer Leine kann man sich eindampfen). Er ist nicht geduldig: nach 30 s mahnt er, nach 45 s
+  schließt er auch ohne feste Leine (Modell); wartet eines draußen vor dem geschlossenen Tor, kommt die Schleuse ihm entgegen.
 - Wie bei der Tide (ADR 0032) bleibt im Bild das Wasser stehen, und Mauern, Tore und Poller rücken. Jenseits des geschlossenen Tors sieht man das
   Wasser darum auf der Höhe der Kammer.
 - Die Strömung folgt aus der Wassermenge (Anstieg mal Fläche durch Querschnitt), der Wirbel darüber ist geschätzt.
 - Leinen zu Pollern an Land werden mit dem Höhenunterschied länger oder kürzer: Aufwärts muss man dichtholen, abwärts fieren.
+- Abwärts hängt sich auf, wer nicht fiert: Das Boot krängt (Bild, Faustregel aus Gewicht mal 1 m), und bei Überlast reißt die Leine. Weil das bei
+  einem Meter Hub kaum passiert, hat die Übungsschleuse abwärts 2,5 m.
 - Die Schleusung dauert anderthalb Minuten statt fünf bis zehn (Modell).
 - Geübt wird in einer erfundenen **Übungsschleuse** mit eigener Lektion; echte Schleusen bekommen ihre Maße aus OpenStreetMap.
 - Erste echte Schleuse ist die **Lemstersluis** im Ort Lemmer samt Zijlroede (nicht die große Prinses Margrietsluis). Den Höhenunterschied von

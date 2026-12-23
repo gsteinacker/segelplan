@@ -1602,6 +1602,40 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenAufhaengen() {
+    // Abwärts schleusen: Wer nicht fiert, hängt in den Leinen, und die Alten freuen sich; eine Leine genügt dem Wärter
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=schleuse-ab&zuschauer`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.schleuse && !document.getElementById('laden'));
+    const lauf = (art: 'haengt' | 'eine' | 'fiert' | 'quer') => page.evaluate(async (was) => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startleiste .los') as HTMLElement;
+      if (los.offsetParent) los.click();
+      H.st.antrieb = 'motor'; H.setTask('frei'); await warte(0.3);
+      const worte = new Set<string>(), k = H.schleuse, m = H.mooring; let heel = 0, zug = 0;
+      Object.assign(H.sim, was === 'quer' ? { x: 0, y: 0, psi: -Math.PI / 2 + 0.7, u: 0, v: 0, r: 0 } : { x: -2.5, y: 0, psi: -Math.PI / 2, u: 0, v: 0, r: 0 });
+      if (was !== 'quer') { m.fastNow('vor-stb', -1, true); if (was !== 'eine') m.fastNow('achter-stb', -1, true); }
+      const start = k.seite; H.test.warp = was === 'quer' ? 1 : 6;
+      for (let i = 0; i < (was === 'quer' ? 60 : 500) && !(k.phase === 'offen' && k.seite !== start); i++) {
+        if (was === 'fiert' && k.steigt < 0) for (const id of ['vor-stb', 'achter-stb']) if (m.lines[id].att?.tension > 300) m.haul(id, 1, 0.3);
+        const s = H.zuschauer.spricht; if (s) worte.add(s.join(' '));
+        heel = Math.max(heel, Math.abs(H.boot.rotation.x) * 57.3); zug = Math.max(zug, m.hang().kraft);
+        await warte(0.05);
+      }
+      H.test.warp = 1;
+      return { phase: k.phase, seite: k.seite, start, heel: +heel.toFixed(1), zug: Math.round(zug), gerissen: ['vor-stb', 'achter-stb'].filter((id) => m.lines[id].broken).length, worte: [...worte] };
+    }, art);
+    const h = await lauf('haengt'), e = await lauf('eine'), f = await lauf('fiert'), q = await lauf('quer'), txt = JSON.stringify({ h, e, f, q });
+    ok(e.start === 'oben' && e.seite === 'unten', `mit nur einer Leine geschleust (${txt})`);
+    ok(h.heel > 4 && h.worte.some((w) => /Hähähä/.test(w)), `hängt in den Leinen, krängt, und die Alten feiern (${txt})`);
+    ok(f.heel < h.heel / 2 && !f.worte.some((w) => /Hähähä/.test(w)), 'wer fiert, hängt sich nicht auf');
+    ok(q.worte.some((w) => /quer|wenden|breit/.test(w)), 'quer in der Kammer wird kommentiert');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
   async hafenKlappbruecke() {
     // Lemmer (ADR 0033): Oude Sluisbrug öffnet für das wartende Boot, danach ist der Weg frei
     const page = await browser.newPage();

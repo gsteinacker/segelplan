@@ -371,7 +371,7 @@ export const PLANS: PlanConfig[] = EINTRAEGE.map((e) => Object.defineProperty(e,
 }) as PlanConfig);
 /** Übungshafen (kein Plan nötig) oder schon geladen */
 /** erfundene Häfen, die ohne Plan auskommen */
-export const ERFUNDEN: [string, string][] = [['uebung', 'Übungshafen'], ['schleuse', 'Übungsschleuse']];
+export const ERFUNDEN: [string, string][] = [['uebung', 'Übungshafen'], ['schleuse', 'Übungsschleuse'], ['schleuse-ab', 'Übungsschleuse abwärts']];
 export const planDa = (id: string) => daten.has(id) || !PLANS.some((p) => p.id === id);
 /** Hafenplan holen, gemessene Häuser gleich mit anfordern; beides nur einmal */
 export async function ladePlan(id: string): Promise<void> {
