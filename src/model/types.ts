@@ -77,6 +77,8 @@ export interface HullParams {
   propDiameter?: number;
   /** Motorleistung (kW); ohne Angabe aus der Verdrängung geschätzt */
   enginePower?: number;
+  /** Leerlauf- und Höchstdrehzahl der Maschine (U/min), nur für die Anzeige; ohne Angabe runde Werte (model/drehzahl.ts) */
+  drehzahl?: [number, number];
   /** Propellerdrehsinn voraus, von achtern gesehen; ohne Angabe rechtsgängig (Radeffekt achteraus: Heck nach Backbord) */
   propHand?: 'rechts' | 'links';
   /** mittlere Länge der Kielflosse unter dem Rumpf (m), aus dem Riss abgelesen; ohne Angabe Faustregel je Kielart */

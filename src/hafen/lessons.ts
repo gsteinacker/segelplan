@@ -1,3 +1,4 @@
+import { drehzahlText } from '../model/drehzahl';
 import type { BoatPreset } from '../model/types';
 import type { ManeuverParams, ManeuverState } from '../physics/maneuver';
 import { initialState, KN } from '../physics/maneuver';
@@ -436,7 +437,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       { text: () => 'Vorleine Stb und Achterleine Stb loswerfen (im Decksplan antippen, dann „los“). Die Springs halten das Boot.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
       { text: () => 'Achterspring los – nur die Vorspring bleibt.', check: (a) => !fast(a, 'achterspring') && fast(a, 'vorspring') },
       {
-        text: (a) => `Langsam voraus (≈ 30 %${a.boat.hull.keel === 'langkiel' ? ', ein Langkiel braucht deutlich mehr – Gas steigern, bis das Heck kommt' : ''}), ${rudderTo(a, 'Steuerbord')} – zum Kai. Das Boot stemmt sich in die Spring, der Bug liegt am Fender, das Heck schwenkt ab. Warte, bis das Boot etwa 30° absteht.`,
+        text: (a) => `Langsam voraus (≈ ${drehzahlText(a.boat, 0.3)}${a.boat.hull.keel === 'langkiel' ? ', ein Langkiel braucht deutlich mehr – Gas steigern, bis das Heck kommt' : ''}), ${rudderTo(a, 'Steuerbord')} – zum Kai. Das Boot stemmt sich in die Spring, der Bug liegt am Fender, das Heck schwenkt ab. Warte, bis das Boot etwa 30° absteht.`,
         check: (a) => fast(a, 'vorspring') && wrap(Math.PI - a.sim.psi) > (25 * Math.PI) / 180,
       },
       { text: () => 'Auskuppeln, Vorspring loswerfen (auf Slip – geht von Bord), dann rückwärts aus der Lücke.', check: (a) => noLines(a) && quayGap(a) > 4 },
@@ -473,7 +474,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       { text: () => 'Vor- und Achterleine Stb los, dann die Achterspring – nur die Vorspring bleibt.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') && !fast(a, 'achterspring') && fast(a, 'vorspring') },
       {
-        text: (a) => `So nicht: langsam voraus (≈ 30 %), aber ${rudderTo(a, 'Backbord')} – vom Kai weg. Beobachte zehn Sekunden: Das Heck bleibt am Kai.`,
+        text: (a) => `So nicht: langsam voraus (≈ ${drehzahlText(a.boat, 0.3)}), aber ${rudderTo(a, 'Backbord')} – vom Kai weg. Beobachte zehn Sekunden: Das Heck bleibt am Kai.`,
         check: (a) => a.sim.throttle > 0.2 && a.sim.rudder > 0.3 && wrap(Math.PI - a.sim.psi) < rad(10),
         hold: 10,
       },
@@ -500,7 +501,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       { text: () => 'Vorleine los (auf Slip, die Crew holt sie ein) und die Lee-Achterleine (Bb) los.', check: (a) => !fast(a, 'vor-bb') && !fast(a, 'achter-bb') && fast(a, 'achter-stb') },
       {
-        text: () => 'Langsam zurück (≈ 30 %). Die Luv-Achterleine (Stb) hält das Heck gegen den Wind – die Crew fiert sie (gedrückt halten „+ fieren“), damit sie nicht bremst.',
+        text: (a) => `Langsam zurück (≈ ${drehzahlText(a.boat, 0.3)}). Die Luv-Achterleine (Stb) hält das Heck gegen den Wind – die Crew fiert sie (gedrückt halten „+ fieren“), damit sie nicht bremst.`,
         check: (a) => pt(a, -a.p.loa / 2)[0] < a.harbor.piles[0].x + 0.5,
       },
       { text: () => 'Das Heck ist zwischen den Dalben: jetzt auch die Luv-Achterleine los. Warten, bis sie an Bord ist, dann frei vom Dalben weiter.', check: (a) => noLines(a) && a.wet === 0 && a.sim.x < a.harbor.piles[0].x - a.p.loa / 2 - 2 },
@@ -629,7 +630,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => fast(a, 'mittel-bb'),
       },
       {
-        text: (a) => `Eindampfen: langsam voraus (20–30 %). Die Leine hält, das Boot zieht sich an den Kai. Geht der Bug weg, ${rudderTo(a, 'Backbord')} – zum Kai; geht das Heck weg, Ruder vom Kai weg.`,
+        text: (a) => `Eindampfen: langsam voraus (${drehzahlText(a.boat, 0.2, 0.3)}). Die Leine hält, das Boot zieht sich an den Kai. Geht der Bug weg, ${rudderTo(a, 'Backbord')} – zum Kai; geht das Heck weg, Ruder vom Kai weg.`,
         check: (a) => fast(a, 'mittel-bb') && a.sim.throttle > 0.1 && quayGap(a) < 0.6 && Math.abs(Math.sin(a.sim.psi)) < 0.17,
         hold: 3,
       },
@@ -654,7 +655,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => fast(a, 'bucht'),
       },
       {
-        text: (a) => `Langsam voraus (20–35 %). Die Bucht stemmt sich gegen den Schub und zieht das Boot an den Kai. Bug geht weg: ${rudderTo(a, 'Backbord')}; Heck geht weg: Ruder vom Kai weg. Halte das Boot ein paar Sekunden parallel am Kai.`,
+        text: (a) => `Langsam voraus (${drehzahlText(a.boat, 0.2, 0.35)}). Die Bucht stemmt sich gegen den Schub und zieht das Boot an den Kai. Bug geht weg: ${rudderTo(a, 'Backbord')}; Heck geht weg: Ruder vom Kai weg. Halte das Boot ein paar Sekunden parallel am Kai.`,
         check: (a) => fast(a, 'bucht') && a.sim.throttle > 0.1 && quayGap(a) < 0.6 && Math.abs(Math.sin(a.sim.psi)) < 0.17,
         hold: 3,
       },
@@ -728,7 +729,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => fast(a, 'vor-bb') && !a.mooring.lines['vor-bb'].running,
       },
       {
-        text: (a) => `Ruder hart zum Dalben (${rudderTo(a, 'Backbord')}) und wenig Gas voraus (20–35 %). Das Boot dreht um den Dalben. Weiter bis auf Gegenkurs.`,
+        text: (a) => `Ruder hart zum Dalben (${rudderTo(a, 'Backbord')}) und wenig Gas voraus (${drehzahlText(a.boat, 0.2, 0.35)}). Das Boot dreht um den Dalben. Weiter bis auf Gegenkurs.`,
         check: (a) => Math.abs(a.turned) > rad(160) && fast(a, 'vor-bb'),
       },
       { text: () => 'Auskuppeln, Vorleine los (auf Slip – die Crew holt sie ein). Erst wenn sie an Bord ist, voraus wegfahren.', check: (a) => noLines(a) && a.wet === 0 && a.sim.u > 0.3 },
@@ -857,7 +858,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => { const l = a.mooring.lines.anker; return !!l.att && !l.running && l.att.length >= 14.5; },
       },
       {
-        text: () => 'Einfahren: langsam zurück (30–50 %). Hält der Anker, steht das Boot trotz Gas – die Kette steht steif.',
+        text: (a) => `Einfahren: langsam zurück (${drehzahlText(a.boat, 0.3, 0.5)}). Hält der Anker, steht das Boot trotz Gas – die Kette steht steif.`,
         check: (a) => { const l = a.mooring.lines.anker; return !!l.att && !l.running && a.sim.throttle < -0.25 && l.att.tension > 250 && a.sog < 0.2 * KN && !a.mooring.dragging; },
         hold: 4,
       },

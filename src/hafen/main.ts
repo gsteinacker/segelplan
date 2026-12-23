@@ -34,6 +34,7 @@ import { deckHeight } from '../model/rig';
 import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
+import { drehzahl } from '../model/drehzahl';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { bankPlatz } from './zuschauer';
@@ -1943,8 +1944,7 @@ function renderSheets() {
 /** Beschriftung in zwei Längen: die kurze für das kompakte Layout (CSS blendet um) */
 function longShort(long: string, short: string) { return [el('span', { class: 'lbl-long' }, long), el('span', { class: 'lbl-short' }, short)]; }
 function gearText(v: number) {
-  const short = document.body.classList.contains('compact');
-  return Math.abs(v) < 0.04 ? 'Neutral' : `${v > 0 ? (short ? 'vor' : 'voraus') : 'zurück'} ${Math.round(Math.abs(v) * 100)} %`;
+  return Math.abs(v) < 0.04 ? 'Neutral' : `${v > 0 ? 'voraus' : 'zurück'} ${drehzahl(st.boat, v)} U/min`;
 }
 function rudderText(v: number) { return Math.abs(v) < 0.5 ? 'mittschiffs' : `${Math.abs(Math.round(v))}° ${v > 0 ? 'Bb' : 'Stb'}`; }
 
@@ -1959,7 +1959,7 @@ function metric(label: string, kurz: string | null = label) {
 }
 const m = {
   sog: metric('Fahrt ü. Grund', 'FüG'), stw: metric('durchs Wasser', 'FdW'), hdg: metric('Kurs'), rot: metric('Drehrate', null),
-  gear: metric('Gang', null), rudder: metric('Ruderlage', null), depth: metric('Wassertiefe', 'Tiefe'), time: metric('Zeit'),
+  gear: metric('Maschine', null), rudder: metric('Ruderlage', null), depth: metric('Wassertiefe', 'Tiefe'), time: metric('Zeit'),
 };
 const depthMetric = hud.children[hud.children.length - 2] as HTMLElement;
 
@@ -2084,7 +2084,9 @@ function renderHud() {
   m.stw(fmt((sim.u - cu) / KN), 'kn');
   m.hdg(String(Math.round(((90 - deg(sim.psi)) % 360 + 360) % 360) % 360).padStart(3, '0'), '°');
   m.rot(fmt(deg(sim.r) * 60, 0), '°/min');
-  m.gear(gearText(sim.throttle));
+  // Unter Segeln steht die Maschine, bis man den Hebel anfasst; die Drehzahl folgt dem Hebel träge wie der Schub
+  if (engineDead || (mp.sails && !st.boat.motor && input.throttle === 0 && Math.abs(sim.throttle) < 0.04)) m.gear('aus');
+  else m.gear(String(drehzahl(st.boat, sim.throttle)), `U/min ${Math.abs(sim.throttle) < 0.04 ? 'neutral' : sim.throttle > 0 ? 'voraus' : 'zurück'}`);
   m.rudder(rudderText(deg(sim.rudder)));
   // Echolot: Wassertiefe am Kiel; gelb unter 0,5 m Wasser unterm Kiel, rot bei Grundberührung
   if (harbor.depth) {

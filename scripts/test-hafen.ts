@@ -1,5 +1,6 @@
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
+import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
 import { buildHarbor, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
@@ -65,6 +66,12 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   const ist = [[1 / 60], [1 / 30], [1 / 18], [0.5], [0.01, 0.09]].map(dauer);
   delete (globalThis as { document?: unknown }).document;
   report('Bildrate meldet Ruckeln', ist[0] === 'nie' && ist[1] === 'nie' && /langsam nach [78] s/.test(ist[2]) && /stark nach [56] s/.test(ist[3]) && /langsam/.test(ist[4]), `60/30/18/2 Bilder/s, Ruckler im Wechsel: ${ist.join(', ')}`);
+}
+
+// Drehzahl zur Hebelstellung (nur Anzeige): Leerlauf in Neutral, Höchstdrehzahl bei Vollgas; keine Prozentangaben mehr in den Lektionen
+{
+  const w = [0, 0.3, -0.3, 1].map((v) => drehzahl(b, v)), prozent = HARBOR_LESSONS.filter((l) => l.steps.some((s) => /(voraus|zurück) \([^)]*%/.test(String(s.text)))).map((l) => l.id);
+  report('Drehzahl', w.join() === '850,1500,1500,3000' && !prozent.length, `${w.join(', ')} U/min bei 0, 30, −30, 100 %${prozent.length ? `; Prozent in ${prozent.join()}` : ''}`);
 }
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung
