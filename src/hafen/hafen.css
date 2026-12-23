@@ -222,6 +222,7 @@ body.compact #windgauge.offen { z-index: 5; padding: 8px 10px; }
 body.compact #windgauge.offen .wg-btn { width: 44px; height: 36px; }
 body.compact :is(#lesson, #aufgabe) { top: calc(104px + env(safe-area-inset-top)); left: 6px; right: 96px; width: auto; max-height: 32dvh; }
 body.compact #app:has(#windgauge.offen) :is(#lesson, #aufgabe) { right: 150px; }
+body.compact #aufgabe:has(.bw-liste) { max-height: 50dvh; }
 body.compact #app:has(.sheet-open) :is(#lesson, #aufgabe) { display: none; }
 
 [hidden] { display: none !important; }
@@ -525,3 +526,13 @@ body.einstellen .hplan { display: none; }
    Darum nur in der Stufe „hoch“, sonst etwas dichtere Flächen. */
 body.ohne-milchglas { --bg: rgba(8, 20, 34, 0.84); --bg2: rgba(14, 34, 54, 0.88); }
 body.ohne-milchglas * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* Bewertung eines Manövers: Punkt vor der Zeile zeigt gut, geht so, schlecht; das Wort dahinter sagt es auch ohne Farbe */
+.bw-kopf { margin-top: 5px; font-weight: 600; }
+.bw-kopf span { color: var(--gold); letter-spacing: 1px; }
+.bw-liste { list-style: none; margin: 4px 0 0; padding: 0; line-height: 1.45; }
+.bw-liste li { padding-left: 15px; position: relative; }
+.bw-liste li::before { position: absolute; left: 0; content: '✓'; color: var(--acc2); }
+.bw-liste .bw-2::before { content: '~'; color: var(--gold); }
+.bw-liste .bw-1::before, .bw-liste .bw-0::before { content: '✗'; color: #ff7a7a; }
+.result .bw-liste b { color: inherit; }

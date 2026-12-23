@@ -1,5 +1,7 @@
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
+import { Aufzeichnung } from '../src/hafen/aufzeichnung';
+import { bewerte } from '../src/hafen/bewertung';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
@@ -72,6 +74,23 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 {
   const w = [0, 0.3, -0.3, 1].map((v) => drehzahl(b, v)), prozent = HARBOR_LESSONS.filter((l) => l.steps.some((s) => /(voraus|zurück) \([^)]*%/.test(String(s.text)))).map((l) => l.id);
   report('Drehzahl', w.join() === '850,1500,1500,3000' && !prozent.length, `${w.join(', ')} U/min bei 0, 30, −30, 100 %${prozent.length ? `; Prozent in ${prozent.join()}` : ''}`);
+}
+
+// Bewertung (ADR 0031): Anlauf mit wenig Fahrt gibt drei Sterne; mit 3 kn in den Nachbarn höchstens einen, und die Zeit zählt nicht
+{
+  const fahrt = (kn: number, wechsel: number) => {
+    const a = new Aufzeichnung();
+    for (let t = 0, x = -30; x < 0; t += 0.5, x += kn * KN * 0.5) a.nimm(t, { ...initialState(x, 0, 0), u: kn * KN, throttle: Math.floor(t) % 2 && t / 2 < wechsel ? -0.5 : 0.5 });
+    a.nimm(1e3, initialState(0, 0.2, 0.02));
+    return a;
+  };
+  const l = { aufgabe: 'laengsseits', beruehrungen: 1, haerteste: 0.2, nachbar: false, aufgelaufen: 0, schraube: 0, gerissen: 0, nasseLeine: 0, zone: { x: 0, y: 0, psi: Math.PI } } as const;
+  const gut = bewerte(fahrt(1.2, 1), l), hart = bewerte(fahrt(3, 12), { ...l, haerteste: 1.4, nachbar: true }), mittel = bewerte(fahrt(2.2, 1), { ...l, haerteste: 0.5 });
+  report('Bewertung', gut.sterne === 3 && mittel.sterne === 2 && hart.sterne === 1, `sanft ${gut.sterne}, zügig ${mittel.sterne}, in den Nachbarn ${hart.sterne} Sterne`);
+  const ab = bewerte(fahrt(2, 0), { ...l, aufgabe: 'ablegen', zone: null, beruehrungen: 0, haerteste: 0 });
+  report('Bewertung beim Ablegen', ab.sterne === 3 && !ab.urteile.some((u) => /Platz/.test(u.name)), ab.urteile.map((u) => u.name).join(', '));
+  const q = fahrt(1.2, 1).bei(10.25)!;
+  report('Aufzeichnung zwischen zwei Proben', Math.abs(q.x - (-30 + 1.2 * KN * 10.25)) < 0.01, `x ${q.x.toFixed(2)} m nach 10,25 s`);
 }
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung

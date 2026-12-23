@@ -38,3 +38,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0028](0028-grosse-haefen-mit-stadt.md) | Hafenkino: große Häfen mit Stadt, Bootsfeld und Muringplätzen | angenommen |
 | [0029](0029-landestypische-haeuser.md) | Hafenkino: landestypische Häuser, in den Niederlanden aus 3DBAG | angenommen |
 | [0030](0030-hafenplaene-erst-bei-bedarf-laden.md) | Hafenkino: Hafenpläne erst bei Bedarf laden | angenommen |
+| [0031](0031-bewertung-von-manoevern.md) | Hafenkino: Manöver nach festen Faustregeln bewerten | angenommen |

@@ -6,7 +6,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 
 | Idee | Nutzen | Aufwand | Anmerkung |
 |---|---|---|---|
-| Bewertung von Manövern | hoch | mittel | Nutzerwunsch vom 2026-12-23; Prototyp mit Werftrechnung und Zuschauern hinter `?zuschauer` |
+| Werftrechnung und Zuschauer | mittel | klein | Prototyp hinter `?zuschauer`, noch nicht entschieden |
 | Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
 | Weitere Häfen: Cadzand/Zeeland, IJsselmeer, Cuxhaven, Helgoland, Borkum | mittel | mittel je Hafen | Wunsch aus dem segeln-forum; als Einstimmung auf neue Häfen |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
@@ -28,11 +28,9 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 - **Kiel unter Motor und unter Segeln** in einem Modell zusammenführen (`OFFEN` in `src/physics/maneuver.ts`). Verändert alle
   Boote und Vorführungen, darum erst, wenn etwas auffällt.
 
-## Bewertung von Manövern
+## Werftrechnung und Zuschauer
 
-Wunsch aus einer Rückmeldung (2026-12-23): Nach dem Anlegen oder Ablegen eine Bewertung des Manövers. Noch nicht ausgearbeitet. Denkbare
-Maßstäbe: Berührungen und Aufprallfahrt, Abstand zu Nachbarn, Zahl der Gas- und Ruderstöße, Zeit, Lage am Platz, Reihenfolge der
-Leinen. Offen: Punkte, Sterne oder nur Worte, und ob der Maßstab wie im Segelplan (ADR 0021) relativ ist, etwa zur Vorführung.
+Die Bewertung der Manöver ist umgesetzt (ADR 0031). Offen ist, was aus dem Prototyp wird.
 
 **Prototyp (2026-12-23), nur mit `?zuschauer` in der Adresse:**
 

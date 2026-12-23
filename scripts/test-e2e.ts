@@ -1505,6 +1505,18 @@ const TESTS: Record<string, () => Promise<void>> = {
       await sleep(400);
       const d = await st();
       ok(d.zu && !d.pause && d.zeit > a.zeit, `${art}: Schließen fährt weiter`);
+      // geschaffte Aufgabe: Sterne, Zeilen mit Messwerten und der Weg zum Rückblick
+      await page.evaluate(() => {
+        const H = (window as any).__hafen;
+        H.setTask('laengsseits');
+        const z = H.mooring.h.tasks.laengsseits.zone;
+        Object.assign(H.sim, { x: z.x, y: z.y, psi: z.psi, u: 0, v: 0, r: 0, throttle: 0 }); H.input.throttle = 0;
+        H.mooring.fastNow('vor-bb', 1); H.mooring.fastNow('achter-bb', 1);
+      });
+      await page.waitForFunction(() => document.querySelector('.bw-kopf'), { timeout: 20000 });
+      const e = await page.evaluate(() => ({ sterne: document.querySelector('.bw-kopf')!.textContent!, zeilen: [...document.querySelectorAll('.bw-liste li')].map((l) => l.textContent!), breit: document.querySelector('.bw-liste')!.scrollWidth > innerWidth }));
+      ok(/[★☆]{3}/.test(e.sterne) && e.zeilen.length >= 4 && !e.breit, `${art}: Bewertung nach geschaffter Aufgabe (${e.sterne}; ${e.zeilen.join(' | ')})`);
+      await page.screenshot({ path: `${OUT}/bewertung-${art.toLowerCase()}.png` });
       ok(!errors.length, `${art}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }));

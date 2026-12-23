@@ -17,6 +17,7 @@ import { SICHT } from '../view/sichtkegel';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
 import { Aufzeichnung } from './aufzeichnung';
+import { bewerte, type Bewertung } from './bewertung';
 import { hafenplan } from './hafenplan';
 import { rueckblick } from './rueckblick';
 import { geladen } from '../ui/laden';
@@ -719,13 +720,13 @@ function restart() {
   buildMooringUI();
   crewWarned = false;
   input.throttle = 0; input.rudder = 0; input.bow = 0;
-  simTime = 0; bumps = 0; maxBump = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
+  simTime = 0; bumps = 0; maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
   schaeden.length = 0; vergeblich = 0;
   zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : null)));
   track.reset(); aufzeichnung.neu(); rueck.schliesse();
-  ergebnis = null;
+  ergebnis = null; bewertung = null;
   freiZu = false;
   renderAufgabe();
   helm.throttle.set(0); helm.rudder.set(0);
@@ -1055,6 +1056,12 @@ function freiAusblenden() {
   freiUhr = window.setTimeout(() => { if (mode === 'frei' && !lesson && !einstellen) { freiZu = true; renderAufgabe(); } }, aufgabeMini ? 4000 : 12000);
 }
 let aufgabeMini = (localStorage.getItem('hafen.aufgabe.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
+/** Bewertung der geschafften Aufgabe (Modell, ADR 0031) und härteste Berührung eines Nachbarboots (kn) */
+let bewertung: Bewertung | null = null, nachbarStoss = 0;
+function bewertungsText(b: Bewertung) {
+  return [el('div', { class: 'bw-kopf', title: 'Faustregeln, kein amtlicher Maßstab (Modell)' }, el('span', { role: 'img', 'aria-label': `${b.sterne} von 3 Sternen` }, '★'.repeat(b.sterne) + '☆'.repeat(3 - b.sterne)), ` ${b.wort}`),
+    el('ul', { class: 'bw-liste' }, ...b.urteile.map((u) => el('li', { class: `bw-${u.punkte}` }, el('b', {}, `${u.name}: `), u.text)))];
+}
 function renderAufgabe() {
   aufgabeCard.hidden = !!lesson || (mode === 'frei' && freiZu);
   if (aufgabeCard.hidden) return;
@@ -1068,7 +1075,7 @@ function renderAufgabe() {
       knopf(aufgabeMini ? '▾' : '▴', () => { clearTimeout(freiUhr); aufgabeMini = !aufgabeMini; localStorage.setItem('hafen.aufgabe.klein', aufgabeMini ? '1' : '0'); renderAufgabe(); }, 'ghost fold', aufgabeMini ? 'Text zeigen' : 'Text einklappen – mehr Sicht'),
       ...(frei ? [knopf('✕', () => { freiZu = true; renderAufgabe(); }, 'ghost fold', 'Schließen')] : [])),
     el('p', { class: 'intro' }, harbor.tasks[st.task].text),
-    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`), el('div', { class: 'btnrow' }, knopf('↺ Nochmal', restart, 'primary'), rueckblickKnopf(), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
+    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`, ...(bewertung ? bewertungsText(bewertung) : [])), el('div', { class: 'btnrow' }, knopf('↺ Nochmal', restart, 'primary'), rueckblickKnopf(), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
   );
 }
 
@@ -2014,6 +2021,7 @@ function handleContacts(cs: Contact[]) {
   sound.bump(worst.speed / KN / 1.5);
   maxBump = Math.max(maxBump, worst.speed);
   const kn = worst.speed / KN;
+  if (worst.kind === 'boot') nachbarStoss = Math.max(nachbarStoss, kn);
   aufzeichnung.merke(simTime, 'stoss', `${KIND_NAME[worst.kind]} ${fmt(kn)} kn`, worst, kn > 0.6 || (worst.kind === 'boot' && kn > 0.3));
   // Schwell drückt das Boot in die Fender: wie in der Nachbesprechung nicht dem Skipper anrechnen
   const schaden = zuschauer && !lesson?.setup.traffic?.welle ? stossSchaden(worst.kind, kn, st.boat.hull.displacement) : null;
@@ -2041,9 +2049,12 @@ function checkTask(dt: number) {
   if (doneTimer < (t.stop ? 2.5 : 0)) return;
   finished = true;
   if (mode === 'aufgabe' && !demo.on) zaehle('aufgabe-geschafft', st.task, true);
-  const grade = (bumps === 0 ? 'Sauber, ohne Berührung.' : `${bumps} Berührung${bumps > 1 ? 'en' : ''}, härteste ${fmt(maxBump / KN)} kn.`)
-    + (groundings ? ` ${groundings}× aufgelaufen.` : '');
-  ergebnis = `in ${fmtTime(simTime)}. ${grade}${zuschauer ? ` ${rechnung(schaeden)}` : ''}`;
+  const zone = st.task === 'ablegen' ? null : harbor.tasks[st.task].zone ?? null;
+  bewertung = bewerte(aufzeichnung, {
+    aufgabe: st.task, beruehrungen: bumps, haerteste: maxBump / KN, nachbar: nachbarStoss > 0.3, aufgelaufen: groundings, zone,
+    schraube: care.fouls, gerissen: aufzeichnung.marken.filter((m) => m.art === 'leine' && m.schlimm).length, nasseLeine: care.wetGear,
+  });
+  ergebnis = `in ${fmtTime(simTime)}.${zuschauer ? ` ${rechnung(schaeden)}` : ''}`;
   zuschauer?.reagiere(summe(schaeden).euro ? 'teuer' : 'sauber');
   aufzeichnung.merke(simTime, 'ziel', st.task === 'ablegen' ? 'Hafen verlassen' : 'fest', sim);
   renderAufgabe();
