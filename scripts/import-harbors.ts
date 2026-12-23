@@ -67,6 +67,7 @@ const HARBORS: Def[] = [
     mitten: { 115704319: [{ w: 1.7, line: [[-196.2, -264.8], [-231.4, -213.2]] }], 115704320: [{ w: 1.6, line: [[-220.6, -281.5], [-255.0, -231.1]] }], 849075935: [{ w: 1.7, line: [[-169.1, -246.3], [-205.5, -193.5]] }], 849075936: [{ w: 1.7, line: [[-107.3, -204.1], [-145.9, -148.0]] }], 849075937: [{ w: 1.6, line: [[-139.7, -226.3], [-177.2, -171.7]] }], 1105069062: [{ w: 1.4, line: [[-37.9, -157.3], [-78.9, -97.5]] }], 1105069063: [{ w: 1.5, line: [[-1.2, -131.9], [-43.4, -71.2]] }], 1105069064: [{ w: 1.5, line: [[-73.3, -181.5], [-112.9, -123.1]] }] } },
   // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
   { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
+  { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, see: 945096 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;

@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const ALLE = ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'lemmer'];
+const ALLE = ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'lemmer', 'stavoren'];
 const QUELLE = '© 3DBAG by tudelft3d and 3DGI (CC BY 4.0)';
 /** weiter weg vom Ufer (m) nur größere Häuser: man sieht sie kaum, sie kosten aber Ladezeit */
 const NAH = 150, FERN_FLAECHE = 80;

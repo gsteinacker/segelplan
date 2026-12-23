@@ -487,6 +487,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     'medemblik-marina': [[52, 5], [['', 46.477, 6.791, 'G', 'F'], ['', 46.462, 6.826, 'R', 'F'], ['', 46.430, 6.752, 'W', 'Oc', 5], ['', 46.286, 7.108, 'R', 'F'], ['', 46.310, 7.109, 'G', 'F']]],
     // Lemmer: wie in OpenStreetMap, nicht unabhängig geprüft
     lemmer: [[52, 5], [['', 50.147, 42.016, 'G', 'Iso', 8], ['', 50.155, 42.204, 'G', 'Iso', 4], ['', 50.133, 42.210, 'W', 'Iso', 8], ['', 50.173, 42.764, 'W', 'Iso', 8]]],
+    // Stavoren: wie in OpenStreetMap, nicht unabhängig geprüft
+    stavoren: [[52, 5], [['', 53.183, 21.148, 'R', 'F'], ['', 53.159, 21.230, 'G', 'F'], ['', 53.282, 21.456, 'W', 'Iso', 4], ['', 52.577, 21.503, 'R', 'F'], ['', 52.584, 21.633, 'G', 'F']]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;

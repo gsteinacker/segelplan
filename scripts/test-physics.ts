@@ -199,9 +199,9 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const { istWasser } = await import('../src/hafen/kai');
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
     // Weg durch die Einfahrt von Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik bis zur Box, in Lemmer durch Schleuse und Brücken in den Ort: nirgends ein Hindernis im Weg, überall genug Wasser
-    for (const id of ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'medemblik-marina', 'lemmer']) {
+    for (const id of ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'medemblik-marina', 'lemmer', 'stavoren']) {
       const cfg = PLANS.find((p) => p.id === id)!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
-      const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.filter((f) => !f.luecke).slice(0, id === 'lemmer' ? 3 : undefined).flatMap((f) => f.line)];
+      const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.filter((f) => !f.luecke).slice(0, id === 'lemmer' ? 3 : id === 'stavoren' ? 1 : undefined).flatMap((f) => f.line)];
       let eng = Infinity, flach = Infinity, daneben = Infinity;
       // auch 25 m neben dem Weg, solange dort freies Wasser ist (> 15 m bis zum Ufer): keine Untiefen, die nur das grobe Raster erfindet
       const ufer = (x: number, y: number) => Math.min(...hh.areas.flatMap((a) => a.pts.map(([ax, ay], i) => {

@@ -371,7 +371,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
       id: 'laengsseits', title: 'Längsseits an den Kai',
       text: `Leg ${cfg.quayText} längsseits an, in der Lücke zwischen zwei Booten (${gap.toFixed(1)} m). Die Crew steigt über, wenn die Bordwand nah genug am Kai ist. Fest bist du mit Vor- und Achterleine.`,
       needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb']],
-      start: vorn, zone: { x: b.x, y: b.y, l: gap, w: beam + 0.8, psi: b.psi },
+      start: cfg.startQuay ? initialState(cfg.startQuay.x, cfg.startQuay.y, rad(cfg.startQuay.psiDeg)) : vorn, zone: { x: b.x, y: b.y, l: gap, w: beam + 0.8, psi: b.psi },
       done: (st) => { const [u, v] = local(st); return Math.abs(u) < (gap - loa) / 2 + 0.3 && Math.abs(v) < 0.5 && Math.abs(Math.sin(st.psi - b.psi)) < 0.2; },
       stop: true,
     };

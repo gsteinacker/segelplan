@@ -53,6 +53,8 @@ export interface PlanConfig {
   land?: string;
   /** näherer Start für die Anlege-Aufgaben, wo der Weg vom Startpunkt weit ist */
   startAufgabe?: { x: number; y: number; psiDeg: number };
+  /** eigener Start für den Längsseits-Platz, wenn er in einem anderen Hafenteil liegt als die Boxen */
+  startQuay?: { x: number; y: number; psiDeg: number };
   /** Muring statt Dalben: Heck zum Steg, der Bug hängt an einer Grundleine */
   liegen?: 'muring';
   /** so weit (m) reicht die Suche nach Land ringsum, wenn Liegeplätze nur im Geschützten entstehen (sonst 150) */
@@ -361,6 +363,20 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { name: 'Zijlroedebrug', x: -333.4, y: 554.9, psi: (158.5 * Math.PI) / 180, weite: 8, bahn: 11, hoch: 1.45, gesamt: 38 },
     ],
     hinweis: 'Durch die Lemstersluis geht es in den Ort: Bei Grün einlaufen, Vor- und Achterleine fest, dann schleust sie dich rund 30 cm nach unten. Dahinter öffnen drei Klappbrücken, wenn du langsam davor wartest. Schleusenzeiten und Brückengeld fehlen.',
+  },
+  {
+    id: 'stavoren', stadtkai: true, name: 'Stavoren', land: 'NL', laden: () => import('./stavoren.json'), gemessen: () => import('../haeuser/stavoren.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // von Südwesten auf die Lücke zwischen den Molen vor der Marina
+    start: { x: -160, y: -620, psiDeg: 44 },
+    // Tiefen in Zufahrt und Häfen sind Richtwerte (geschätzt)
+    fairways: [
+      { line: [[-160, -620], [30, -435], [85, -400], [138, -396], [160, -408], [167, -440], [174, -490], [187, -535], [202, -575], [238, -628], [290, -695]], w: 34, depth: 3 },
+      { line: [[-470, 640], [-360, 705], [-270, 765], [-180, 812], [-50, 818], [120, 828]], w: 64, depth: 3 },
+    ],
+    startAufgabe: { x: 168, y: -470, psiDeg: 285 },
+    startQuay: { x: -60, y: 820, psiDeg: 2 },
+    box: [350, -650], boxText: 'in der Marina hinter der südlichen Mole', quay: [80, 800], quayText: 'am Südkai im alten Hafen',
+    hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Die Johan Frisosluis nebenan ist nicht zu befahren.',
   },
 ];
 
