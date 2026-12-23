@@ -8,6 +8,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 |---|---|---|---|
 | Werftrechnung und Zuschauer | mittel | klein | Prototyp hinter `?zuschauer`, noch nicht entschieden |
 | Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
+| Belegung des Hafens: leer, voll, knallvoll | hoch | offen | daraus neue Übungen für kreatives Anlegen |
 | Weitere Häfen: Cadzand/Zeeland, IJsselmeer, Cuxhaven, Helgoland, Borkum | mittel | mittel je Hafen | Wunsch aus dem segeln-forum; als Einstimmung auf neue Häfen |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
@@ -53,6 +54,18 @@ der Einfahrt, auf Lichtsignale achten, langsam einlaufen, Leinen um Poller oder 
 dichtholen, Schraubenwasser des Vordermanns, ausfahren. Neu dafür: ein Wasserstand, der sich in der Kammer ändert (heute fest je
 Hafen), Tore als bewegliche Hindernisse, Strömung beim Füllen, Leinen mit wechselnder Höhe. Schritte: erst eine erfundene Kammer im
 Übungshafen, dann Lemmer.
+
+## Belegung des Hafens
+
+Idee (2026-12-23): Man wählt, wie voll der Hafen ist.
+
+- **Leer:** so wie heute.
+- **Voll:** gut gefüllt, aber es gibt noch freie Plätze jeder Art, Boxen wie Längsseitsplätze.
+- **Knallvoll:** Es bleiben nur noch kreative Anlegemöglichkeiten. Boote liegen sogar schon quer vor den Dalben und in Trauben um den
+  Stegkopf herum. Man kommt gerade noch durch den Hafen.
+
+Aus den kreativen Varianten könnten danach ein paar Übungen werden, etwa quer vor den Dalben festmachen oder sich an die Traube am
+Stegkopf legen. Das Päckchen am Kai gibt es im Übungshafen schon als Aufgabe („Ins Päckchen“, `src/hafen/harbor.ts`).
 
 ## Weitere Häfen
 
