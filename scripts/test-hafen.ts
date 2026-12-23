@@ -601,7 +601,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 {
   const form = (id: string) => { const g = fernform(findBoat(id, HARBOR_BOATS)!), p = g.getAttribute('position'), c = g.getAttribute('color'); let oben = 0, dunkel = 0; for (let i = 0; i < p.count; i++) { oben = Math.max(oben, p.getY(i)); if (c.getX(i) + c.getY(i) + c.getZ(i) < 0.15) dunkel++; } return { oben, dunkel, dreiecke: p.count / 3 }; };
   const m = form('motorkreuzer34'), s = form('hr352');
-  report('Fernform der Boote', m.oben > 3.8 && m.dunkel > 30 && s.dunkel > 30 && m.dreiecke < 4000 && s.dreiecke < 1000, `Motorboot ${m.oben.toFixed(1)} m hoch, ${m.dreiecke} Dreiecke; Segler ${s.dreiecke} Dreiecke`);
+  report('Fernform der Boote', m.oben > 3.8 && m.dunkel > 30 && s.dunkel > 30 && m.dreiecke < 1000 && s.dreiecke < 1000, `Motorboot ${m.oben.toFixed(1)} m hoch, ${m.dreiecke} Dreiecke; Segler ${s.dreiecke} Dreiecke`);
 }
 
 // Werftrechnung: Lack und Gelcoat brauchen immer mehrere Termine mit Anfahrt, zwei Schäden zusammen sparen Anfahrten

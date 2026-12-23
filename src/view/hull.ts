@@ -188,7 +188,7 @@ export function buildHull(boat: BoatPreset, hm: HydroModel): THREE.Group {
   return group;
 }
 
-function roundedBox(l: number, hgt: number, w: number, r: number): THREE.BufferGeometry {
+function roundedBox(l: number, hgt: number, w: number, r: number, grob = false): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   const x = -l / 2, y = -w / 2;
   shape.moveTo(x + r * 3, y);
@@ -199,7 +199,7 @@ function roundedBox(l: number, hgt: number, w: number, r: number): THREE.BufferG
   shape.lineTo(x + r * 3, y + w);
   shape.quadraticCurveTo(x, y + w, x, y + w / 2);
   shape.quadraticCurveTo(x, y, x + r * 3, y);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: hgt, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3 });
+  const g = new THREE.ExtrudeGeometry(shape, { depth: hgt, bevelEnabled: !grob, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: grob ? 3 : 12 });
   g.rotateX(-Math.PI / 2);
   g.translate(0, -hgt / 2, 0);
   return g;
@@ -342,8 +342,8 @@ export function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
   return g;
 }
 
-/** Motorboot: Salon mit großen Fenstern, Vordeck, Achterdeck mit Badeplattform, Flybridge mit Bimini */
-export function buildMotorSuperstructure(boat: BoatPreset, stoffe?: { weiss: THREE.Material; glas: THREE.Material; teak: THREE.Material; chrom: THREE.Material }): THREE.Group {
+/** Motorboot: Salon mit großen Fenstern, Vordeck, Achterdeck mit Badeplattform, Flybridge mit Bimini; grob: Fernform mit wenigen Dreiecken */
+export function buildMotorSuperstructure(boat: BoatPreset, stoffe?: { weiss: THREE.Material; glas: THREE.Material; teak: THREE.Material; chrom: THREE.Material }, grob = false): THREE.Group {
   const g = new THREE.Group();
   const h = boat.hull, m = boat.motor!;
   const white = stoffe?.weiss ?? new THREE.MeshPhysicalMaterial({ color: m.color, roughness: 0.35, clearcoat: 0.6 });
@@ -354,13 +354,13 @@ export function buildMotorSuperstructure(boat: BoatPreset, stoffe?: { weiss: THR
   const xMid = xFromBow(h.loa, a0 + L / 2);
   const deck = deckHeight(boat, a0 + L / 2);
   // Salon: vorn schräge Frontscheibe (abgerundete Kiste, vorn etwas schmaler)
-  const salon = new THREE.Mesh(roundedBox(L, H, W, 0.25), white);
+  const salon = new THREE.Mesh(roundedBox(L, H, W, 0.25, grob), white);
   salon.position.set(xMid, deck + H / 2, 0);
   salon.rotation.y = Math.PI; // abgerundete Seite nach vorn
   g.add(salon);
   // Fensterband rundum: im Hafenkino ein Band, das der abgerundeten Wand folgt, sonst drei Scheiben
   if (stoffe) {
-    const band = new THREE.Mesh(roundedBox(L + 0.05, H * 0.36, W + 0.05, 0.25), glass);
+    const band = new THREE.Mesh(roundedBox(L + 0.05, H * 0.36, W + 0.05, 0.25, grob), glass);
     band.position.set(xMid, deck + H * 0.62, 0);
     band.rotation.y = Math.PI;
     g.add(band);
@@ -394,7 +394,7 @@ export function buildMotorSuperstructure(boat: BoatPreset, stoffe?: { weiss: THR
     // Flybridge: Brüstung, Steuerkonsole und Bimini
     const fL = L * 0.75, fTop = deck + H;
     const fx = xMid - L * 0.1;
-    const wall = new THREE.Mesh(roundedBox(fL, 0.5, W * 0.95, 0.2), white);
+    const wall = new THREE.Mesh(roundedBox(fL, 0.5, W * 0.95, 0.2, grob), white);
     wall.position.set(fx, fTop + 0.25, 0);
     g.add(wall);
     const cons = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.9), white);
@@ -404,7 +404,7 @@ export function buildMotorSuperstructure(boat: BoatPreset, stoffe?: { weiss: THR
     bim.position.set(fx - 0.1, fTop + 1.55, 0);
     g.add(bim);
     for (const sd of [-1, 1]) for (const dx of [-0.45, 0.35]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 6), rail);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, grob ? 3 : 6), rail);
       post.position.set(fx + dx * fL, fTop + 1.02, sd * W * 0.44);
       g.add(post);
     }

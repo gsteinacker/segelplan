@@ -20,7 +20,7 @@ const NAH: Record<Qualitaet, { nah: number; hoechstens: number }> = {
 };
 
 /**
- * einfache Form: gleiche Umrisse und Farben wie das ausgearbeitete Boot, wenige Tausend Ecken. Beim Motorboot ist der Aufbau derselbe wie am
+ * einfache Form: gleiche Umrisse und Farben wie das ausgearbeitete Boot, unter 1000 Dreiecke. Beim Motorboot ist der Aufbau derselbe wie am
  * ausgearbeiteten (Fensterband, Flybridge, Bimini): Er prägt das Bild, und ein bloßer Kasten sprang beim Näherkommen sichtbar um.
  */
 export function einfach(b: BoatPreset): THREE.BufferGeometry {
@@ -48,7 +48,7 @@ export function einfach(b: BoatPreset): THREE.BufferGeometry {
   const L = h.loa, quader = (l: number, ho: number, br: number, x: number, y: number, farbe: string) => farbig(new THREE.BoxGeometry(l, ho, br).translate(x, y, 0), farbe);
   if (b.motor) {
     const stoff = (color: string) => new THREE.MeshBasicMaterial({ color }), stoffe = { weiss: stoff(b.motor.color), glas: stoff('#16222e'), teak: stoff('#b08a5a'), chrom: stoff('#d9dde2') };
-    const oben = buildMotorSuperstructure(b, stoffe);
+    const oben = buildMotorSuperstructure(b, stoffe, true);
     oben.updateMatrixWorld(true);
     oben.traverse((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
