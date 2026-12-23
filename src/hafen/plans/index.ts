@@ -87,9 +87,11 @@ const KRANE_PULA: Wahrzeichen[] = ([[-60, -60, 100, 42], [150, -40, 80, 45], [16
 export const PLANS: PlanConfig[] = [
   {
     id: 'aeroeskoebing', name: 'Ærøskøbing', data: aeroeskoebing as unknown as PlanData,
-    // von Nordost durch die betonnte Rinne (rote/grüne Tonnen) zur Marina-Einfahrt
-    start: { x: 45, y: 282, psiDeg: 198 },
-    fairways: [{ line: [[170, 335], [45, 282], [-60, 248], [-125, 232]], w: 35, depth: 3.5 }],
+    // Start am Abzweig vom Møllegab: geradeaus nach Südwest durch die betonnte Rinne zur Marina (rote Tonnen an Backbord, die
+    // grüne an Steuerbord, dann zwischen den Molenfeuern hindurch), nach Süden auf der Richtlinie 196° in den alten Hafen.
+    // Tiefe der Rinne ist ein Richtwert (geschätzt); die Lage folgt den Tonnen aus OpenStreetMap
+    start: { x: 140, y: 333, psiDeg: 199 },
+    fairways: [{ line: [[190, 350], [109, 322], [59, 313], [5, 294], [-38, 284], [-129, 236]], w: 28, depth: 3.5 }],
     box: [-160, 134], boxText: 'in der Marina nördlich der Stadt, an einem der mittleren Stege',
     quay: [55, -196], quayText: 'im alten Hafen an der Südkaje',
   },

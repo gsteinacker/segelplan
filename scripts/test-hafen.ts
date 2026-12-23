@@ -2,7 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
-import { buildHarbor, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
+import { buildHarbor, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
@@ -369,6 +369,10 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const m = PLANS.find((p) => p.id === 'marstal')!.data.feuer.find((f) => f.nr === 'C1087.8')!;
   const aus = (peil: number) => feuerFarbe(m, m.x - 900 * Math.sin((peil * Math.PI) / 180), m.y - 900 * Math.cos((peil * Math.PI) / 180));
   report('Sektoren Marstal', aus(288) === 'W' && aus(292) === 'R' && aus(284) === 'G' && aus(90) === null, `${[284, 288, 292, 90].map((q) => `${q}° ${aus(q) ?? 'dunkel'}`).join(', ')}`);
+  // Ærøskøbing: Wer rote Tonnen an Backbord und die grüne an Steuerbord lässt, hat genug Wasser (die Rinne lag früher südlich der Tonnen)
+  const ae = PLANS.find((p) => p.id === 'aeroeskoebing')!, tiefe = buildPlanHarbor(HARBOR_BOATS[0], ae).depth!;
+  const neben = ([[109, 303, 1], [59, 294, 1], [-38, 267, 1], [5, 309, -1]] as const).map(([x, y, s]) => depthAt(tiefe, x - 0.3 * 12 * s, y + 12 * s));
+  report('Rinne Ærøskøbing', Math.min(...neben) >= 3, `12 m neben den Tonnen ${neben.map((v) => v.toFixed(1)).join(', ')} m`);
   // Richtfeuer Oudeschild: auf der Einfahrtslinie (291°) zu sehen, daneben dunkel; Notlichter brennen nicht
   const ou = PLANS.find((p) => p.id === 'oudeschild')!, st = ou.data.feuer.find((f) => f.name === 'STUURLICHT')!;
   const ab = (peil: number) => feuerFarbe(st, st.x - 500 * Math.sin((peil * Math.PI) / 180), st.y - 500 * Math.cos((peil * Math.PI) / 180));
