@@ -457,6 +457,20 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 2.4, strom: 1.5, flutNach: 100, still: [[90, -140], [60, -240], [0, -285], [-320, -310], [-480, -405], [-530, -410], [-893, -470], [-893, 900], [700, 900], [700, 250], [640, 170], [460, 60], [290, -60], [150, -218]] },
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Die Fähren am Anleger im Osten fehlen.',
   },
+  {
+    id: 'helgoland', name: 'Helgoland (Südhafen)', land: 'DE', laden: () => import('./helgoland.json'), dunst: 0.0006, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'],
+    // von Südosten auf die Lücke zwischen Ost- und Südmole
+    start: { x: 640, y: -475, psiDeg: 170 },
+    // durch den Vorhafen in den Südhafen; Tiefen in der Lücke geschätzt, das 50-m-Raster verwischt sie mit der Mole
+    fairways: [{ line: [[640, -475], [430, -430], [330, -405], [255, -330], [190, -150], [163, -3], [125, 70], [60, 105]], w: 60, depth: 4 }],
+    startAufgabe: { x: 150, y: 30, psiDeg: 125 },
+    box: [10, 165], boxText: 'an den Schwimmstegen im Südhafen', quay: [130, 140], quayText: 'an der Nordostmauer', stadtkai: 135,
+    // Flutstrom in der Deutschen Bucht nach Südosten (geschätzt)
+    tide: { hub: 2.4, strom: 1.3, flutNach: 120, still: [[230, 95], [375, 0], [430, -280], [390, -360], [355, -500], [160, -640], [-180, -590], [-280, -300], [-400, 240], [-749, 260], [-749, 900], [-140, 900], [-20, 480], [-180, 370]] },
+    // Steilküste nach OpenStreetMap; Höhen nach veröffentlichten Angaben: Westkante fast 60 m, Ostkante 35 m, Leuchtturm 35 m, Lange Anna 47 m
+    wahrzeichen: [{ art: 'felsen', x: -729.9, y: 730.7, psiDeg: 0, west: 58, ost: 35, turm: 35, nadeln: [{ x: -1550, y: 1431, r: 8, h: 47 }], pts: [[-665, 508], [-730, 533], [-735, 541], [-725, 561], [-742, 584], [-771, 598], [-785, 634], [-775, 653], [-805, 676], [-806, 690], [-839, 731], [-836, 748], [-848, 759], [-827, 777], [-837, 802], [-861, 826], [-920, 815], [-904, 832], [-906, 865], [-948, 874], [-929, 910], [-974, 937], [-1018, 1006], [-1026, 1031], [-1012, 1053], [-1023, 1083], [-1068, 1116], [-1091, 1114], [-1116, 1135], [-1128, 1129], [-1112, 1157], [-1133, 1181], [-1155, 1181], [-1167, 1194], [-1199, 1179], [-1235, 1208], [-1278, 1178], [-1259, 1195], [-1264, 1210], [-1291, 1209], [-1301, 1196], [-1310, 1201], [-1288, 1233], [-1293, 1248], [-1348, 1267], [-1369, 1265], [-1378, 1276], [-1371, 1294], [-1348, 1309], [-1366, 1345], [-1381, 1348], [-1370, 1372], [-1374, 1383], [-1399, 1390], [-1407, 1415], [-1422, 1427], [-1480, 1426], [-1474, 1454], [-1455, 1443], [-1366, 1437], [-1331, 1400], [-1297, 1409], [-1256, 1402], [-1229, 1424], [-1208, 1411], [-1186, 1410], [-1140, 1365], [-1096, 1357], [-1085, 1314], [-1055, 1288], [-1024, 1297], [-1005, 1293], [-976, 1244], [-959, 1253], [-913, 1196], [-873, 1201], [-816, 1171], [-766, 1160], [-701, 1118], [-687, 1097], [-647, 1085], [-559, 1004], [-440, 952], [-388, 911], [-396, 839], [-467, 569], [-555, 555], [-601, 571], [-658, 514]] }],
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt). In der Saison liegt man hier in großen Päckchen; die fehlen. Rund um die Insel stehen Klippen und Molenreste knapp unter Wasser, bleib in der Einfahrt mittig.',
+  },
 ];
 
 const daten = new Map<string, PlanData>();

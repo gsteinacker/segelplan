@@ -75,6 +75,7 @@ const HARBORS: Def[] = [
   { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5 },
   { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8680, 8.6920, 53.8790, 8.7220], harbourDepth: 3.0 },
   { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0 },
+  { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1815, 7.9050], harbourDepth: 4.0 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -175,7 +176,9 @@ function landFromCoast(chains: P[][], R: Rect): P[][] {
   for (const c of chains) {
     const closed = c.length > 3 && c[0][0] === c[c.length - 1][0] && c[0][1] === c[c.length - 1][1];
     if (closed && c.every((p) => inRect(p, R))) { polys.push(c.slice(0, -1)); continue; }
-    for (const piece of clipLine(c, R)) if (piece.length >= 2) pieces.push(piece);
+    // ganze Insel (Helgoland): außerhalb des Ausschnitts anfangen, sonst zerfällt ihr Stück am Anfangspunkt in zwei
+    const k = closed ? c.findIndex((p) => !inRect(p, R)) : 0;
+    for (const piece of clipLine(k > 0 ? [...c.slice(k, -1), ...c.slice(0, k + 1)] : c, R)) if (piece.length >= 2) pieces.push(piece);
   }
   const per = 2 * (R.x1 - R.x0 + R.y1 - R.y0);
   const used = new Array(pieces.length).fill(false);

@@ -4,6 +4,7 @@ import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
 import { hoeheAt, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
+import { pointIn } from './kai';
 import type { PlanConfig } from './plans';
 import type { Land } from '../view/flagge';
 
@@ -146,7 +147,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
     const [color, roof] = BUILDING_COLORS[b.c % BUILDING_COLORS.length], boden = 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
     return { ...bboxOf(b.pts), pts: b.pts, h: b.h + boden, color, roof, ...(hoehen ? { boden } : {}) };
   };
-  const buildings = D.buildings.map(haus), stadt = D.stadt?.map(haus);
+  // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
+  const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
+  const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).map(haus), stadt = D.stadt?.map(haus);
   shelters.push(...buildings);
 
   const solidBoxes = () => solids.map((pts) => ({ pts, ...bboxOf(pts) }));
@@ -532,7 +535,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
 
   return {
     id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
-    areas, marks: D.marks, bounds: D.bounds, depth, feuer: D.feuer, laternen,
+    areas, marks: D.marks, bounds: D.bounds, depth,
+    // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
+    feuer: D.feuer.map((f) => (cfg.wahrzeichen?.some((w) => Math.hypot(w.x - f.x, w.y - f.y) < 10) ? { ...f, turm: true } : f)), laternen,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, blocks: [], tasks,
   };
 }

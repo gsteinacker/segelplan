@@ -154,9 +154,51 @@ function dock(w: Extract<Wahrzeichen, { art: 'dock' }>): THREE.Mesh {
   return m;
 }
 
+/**
+ * Felsinsel mit Steilküste (Helgoland): rote Buntsandsteinwände mit hellen Bändern, oben Gras, fällt von West nach Ost ab. Umriss aus der Karte,
+ * Bänder und Vorsprünge erfunden. Der Turm ist viereckig aus rotem Backstein.
+ */
+function felsen(w: Extract<Wahrzeichen, { art: 'felsen' }>): THREE.Group {
+  const g = new THREE.Group(), xs = w.pts.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const kante = (x: number) => w.west + ((w.ost - w.west) * (x - x0)) / (x1 - x0);
+  // Kanten auf höchstens 14 m teilen, damit die Wand nicht glatt wirkt
+  const rand = w.pts.flatMap(([ax, ay], i): [number, number][] => {
+    const [bx, by] = w.pts[(i + 1) % w.pts.length], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 14));
+    return Array.from({ length: n }, (_, k) => [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
+  });
+  const lagen = 11, pos: number[] = [], farbe: number[] = [], index: number[] = [], N = rand.length;
+  const rot = ['#8f3f2c', '#a24a33', '#7d3526', '#b0563b', '#94432f'].map((c) => new THREE.Color(c)), hell = new THREE.Color('#c79a7c'), geroell = new THREE.Color('#7a4a3a');
+  for (let j = 0; j <= lagen; j++) for (let i = 0; i < N; i++) {
+    const [x, y] = rand[i], [vx, vy] = rand[(i + N - 1) % N], [nx, ny] = rand[(i + 1) % N], l = Math.hypot(nx - vx, ny - vy) || 1, t = j / lagen;
+    // unten steht die Wand etwas vor (Schutthalde), dazwischen Vorsprünge
+    const vor = 7 * (1 - t) ** 2 + 1.6 * Math.sin(i * 2.4 + j * 1.7) * (j < lagen ? 1 : 0), innen = Math.sign(THREE.ShapeUtils.area(w.pts.map(([a, b]) => new THREE.Vector2(a, b)))) || 1;
+    pos.push(x + ((ny - vy) / l) * vor * innen, -1.5 + t * (kante(x) + 1.5), -(y - ((nx - vx) / l) * vor * innen));
+    const c = j === 0 ? geroell : j % 4 === 2 ? hell : rot[j % rot.length]; farbe.push(c.r, c.g, c.b);
+    if (j < lagen) { const a = j * N + i, b = j * N + ((i + 1) % N); index.push(a, b, a + N, b, b + N, a + N); }
+  }
+  const wand = new THREE.BufferGeometry();
+  wand.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); wand.setAttribute('color', new THREE.Float32BufferAttribute(farbe, 3)); wand.setIndex(index); wand.computeVertexNormals();
+  const mw = new THREE.Mesh(wand, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, flatShading: true }));
+  const oben = new THREE.BufferGeometry();
+  oben.setAttribute('position', new THREE.Float32BufferAttribute(rand.flatMap(([x, y]) => [x, kante(x), -y]), 3));
+  oben.setIndex(THREE.ShapeUtils.triangulateShape(rand.map(([x, y]) => new THREE.Vector2(x, y)), []).flat()); oben.computeVertexNormals();
+  const mo = new THREE.Mesh(oben, new THREE.MeshStandardMaterial({ color: '#7f9a56', roughness: 1, side: THREE.DoubleSide }));
+  const stein: THREE.BufferGeometry[] = [];
+  for (const n of w.nadeln) stein.push(new THREE.CylinderGeometry(n.r * 0.75, n.r * 1.25, n.h + 1.5, 7, 6).translate(n.x, n.h / 2 - 0.75, -n.y).toNonIndexed());
+  const y0 = kante(w.x), ziegel = [new THREE.BoxGeometry(8, w.turm * 0.86, 8).translate(w.x, y0 + w.turm * 0.43, -w.y), new THREE.BoxGeometry(9.6, 0.8, 9.6).translate(w.x, y0 + w.turm * 0.86, -w.y)];
+  const laterne = [new THREE.CylinderGeometry(0.3, 2.4, w.turm * 0.05, 12).translate(w.x, y0 + w.turm * 0.985, -w.y), ...[0, 1, 2, 3, 4, 5].map((k) => new THREE.CylinderGeometry(0.1, 0.1, w.turm * 0.1, 6).translate(w.x + 2.1 * Math.cos((k * Math.PI) / 3), y0 + w.turm * 0.91, -w.y + 2.1 * Math.sin((k * Math.PI) / 3)))];
+  g.add(mw, mo);
+  for (const [teile, color] of [[stein, '#94432f'], [ziegel, '#8d4a3c'], [laterne, '#3b3a37']] as const) {
+    if (!teile.length) continue;
+    g.add(new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }))); teile.forEach((t) => t.dispose());
+  }
+  return g;
+}
+
 export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
   const g = new THREE.Group();
   liste.forEach((w, i) => {
+    if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
     const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
