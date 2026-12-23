@@ -20,7 +20,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -86,6 +86,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar auch in echten Häfen (Marstal mit Feuern und Hinweis, Birkholm ohne Feuer), Seegang dort gesperrt, Sonnenschatten nur bei Tag, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
 | `hafenRueckblick` | Rückblick nach einer kurzen Fahrt: Taste 6 hält das Spiel an, Marke und Zeitleiste ändern Bild und Werte, Abspielen läuft, Schließen fährt weiter; nach geschafftem Manöver Bewertung und Knopf; Smartphone nichts außerhalb |
 | `hafenTide` | Tide in Vlieland: Auswahl nur in Tidenhäfen, bei Flut setzt das Boot vor der Einfahrt quer, bei Niedrigwasser liegt der Kai höher und weniger Wasser unter dem Kiel, Schwimmstege bleiben auf dem Wasser |
+| `hafenSchleuse` | Übungsschleuse: fest in der Kammer schließt das Tor, das Wasser steigt (Mauer im Bild sinkt, Schwimmsteg nicht), Leinen werden lose, Obertor geht auf und bleibt offen |
 | `hafenPlan` | Hafenplan: Taste 4 und Knopf öffnen ihn, Esc schließt; eigenes Boot zu sehen und fährt mit; Smartphone über die ganze Breite |
 | `hafenPula` | Pula in „einfach“ und „normal“: Land am Hafennamen, Quellen und Geschätztes genannt, 9 Feuer bei Nacht, Tonnen und Feuerträger bei Tag und Nacht zu sehen, Zahl der Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler; Zeitraffer: nur in echten Häfen beim freien Fahren, viermal so schnell, geht an der Untiefe und in der Marina von selbst aus; Kopfleiste bei 360 px ganz im Bild |
 | `hafenGross` | Rovinj, Mali Lošinj, Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik in „einfach“ und „normal“: Zahl der Feuer, Seezeichen und Feuerträger bei Tag und Nacht, Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler |

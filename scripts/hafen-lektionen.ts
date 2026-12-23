@@ -4,6 +4,7 @@ import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, initialState, KN, step, type Contact, type Environment } from '../src/physics/maneuver';
 import { shelterFactor } from '../src/physics/shelter';
 import { buildHarbor, UEBUNG_MOLE } from '../src/hafen/harbor';
+import { Schleuse, uebungsschleuse } from '../src/hafen/schleuse';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS, lektionsWind, merkeLauf, type Laufwerte, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
@@ -21,7 +22,8 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   const b = cloneBoat(findBoat(boatId, HARBOR_BOATS)!);
   if (propeller) b.hull.propHand = propeller;
   const p = buildManeuverParams(b);
-  const h = buildHarbor(b);
+  const h = l.setup.hafen ? uebungsschleuse(b) : buildHarbor(b);
+  const schleuse = h.schleuse ? new Schleuse(h.schleuse) : null;
   const task = h.tasks[l.setup.task];
   const sim = l.setup.start ? l.setup.start(h, b) : { ...task.start };
   const crew = l.setup.crew ?? 2;
@@ -39,13 +41,13 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     if (see) w.push(seegang(see, zeit));
     return w.length ? ueberlagert(w) : undefined;
   };
-  const obstacles = () => (traffic ? [...h.obstacles, traffic.obstacle] : h.obstacles);
+  const obstacles = () => (traffic ? [...h.obstacles, traffic.obstacle] : schleuse ? [...h.obstacles, ...schleuse.hindernisse()] : h.obstacles);
   const windFrom = (Math.PI / 180) * (90 - l.setup.wind.fromDeg);
   const cur = l.setup.current, cTo = cur ? (Math.PI / 180) * (90 - cur.toDeg) : 0;
   const env = (): Environment => ({
     windSpeed: lektionsWind(l, b) * KN * shelterFactor(h.shelters, sim.x, sim.y, windFrom, p.windH), windFrom,
     current: cur ? [cur.kn * KN * Math.cos(cTo), cur.kn * KN * Math.sin(cTo)] : [0, 0],
-    wellen: wellen(),
+    wellen: wellen(), strom: schleuse?.strom,
   });
   const input = { throttle: l.setup.throttle ?? 0, rudder: 0, bow: 0 };
   const mem: Record<string, any> = { windFrom };
@@ -59,10 +61,18 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     const twa = -(180 / Math.PI) * Math.atan2(Math.sin(e.windFrom - sim.psi), Math.cos(e.windFrom - sim.psi));
     return { sim, boat: b, p, harbor: h, mooring: m, steering: 'rad', turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t, twa,
       sheets: { head: null, main: null, mizzen: null }, up: { head: false, main: false, mizzen: false }, gybes: { clean: 0, crash: 0 },
-      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order], traffic, lauf, lampe };
+      throttle: input.throttle, jibBack: false, mob: null, wet: m.wetCount(), fouls, engineDead, order: [...m.order], traffic, schleuse, lauf, lampe };
   };
   const pilot = PILOTS[l.id];
+  const schleusen = () => {
+    if (!schleuse) return;
+    const c = Math.cos(sim.psi), n = Math.sin(sim.psi), fest = (x: 'vor' | 'achter') => m.isFast(`${x}-bb`) || m.isFast(`${x}-stb`);
+    m.wasser = schleuse.stand;
+    const e = schleuse.update(DT, p.outline.map(([x, y]) => [sim.x + x * c - y * n, sim.y + x * n + y * c]), Math.hypot(sim.u, sim.v), fest('vor') && fest('achter'));
+    if (e && trace) log.push(`Schleuse: ${e}`);
+  };
   for (let t = 0; t < maxT && !ls.done && !ls.fail; t += DT) {
+    schleusen();
     zeit = phase + t;
     const a = api();
     const stp = l.steps[ls.step];
@@ -71,7 +81,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
       if ((ls.askT += DT) > 1) { ls.step++; ls.askT = 0; ls.hold = 0; if (ls.step >= l.steps.length) ls.done = true; }
       input.throttle = 0;
       traffic?.update(DT);
-      step(p, sim, input, env(), h.obstacles, DT, [], m.attachments());
+      step(p, sim, input, env(), obstacles(), DT, [], m.attachments());
       m.update(DT);
       continue;
     }

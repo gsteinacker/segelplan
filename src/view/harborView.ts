@@ -139,7 +139,7 @@ export class HarborView {
         const eck = (q: typeof b): [number, number][] => [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]];
         this.group.add(buildSteinmole(eck(b), b.mole, h.blocks.filter((q) => q !== b && q.kind === 'kai').map(eck)));
       } else if (b.kind === 'kai') {
-        const top = 1.3, bottom = -3;
+        const top = b.hoch ?? 1.3, bottom = -3;
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, top - bottom, d), stone);
         m.position.set(b.x0 + w / 2, (top + bottom) / 2, -(b.y0 + d / 2));
         m.receiveShadow = true; m.castShadow = true;
@@ -155,7 +155,7 @@ export class HarborView {
         deck.receiveShadow = true; deck.castShadow = true;
         this.group.add(deck);
         const floats = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.5, d), new THREE.MeshStandardMaterial({ color: '#c9c6bd', roughness: 0.7 }));
-        floats.position.set(b.x0 + w / 2, 0.08, -(b.y0 + d / 2));
+        floats.position.set(b.x0 + w / 2, 0.08, -(b.y0 + d / 2)); deck.userData.schwimmt = floats.userData.schwimmt = true;
         this.group.add(floats);
       }
     }
@@ -163,7 +163,7 @@ export class HarborView {
     if (h.feuer?.length) this.group.add(buildFeuertraeger(h));
     if (h.depth) this.buildDepthTint(h);
     // Fenderleiste an der Kaikante (schwarzer Gummi)
-    if (h.blocks.length) {
+    if (h.blocks.length && !h.blocks[0].hoch) {
       const kai = h.blocks[0];
       const m = new THREE.Mesh(new THREE.BoxGeometry(kai.x1 - kai.x0, 0.3, 0.15), fender);
       m.position.set((kai.x0 + kai.x1) / 2, 0.7, -kai.y0 + 0.08);
@@ -197,7 +197,7 @@ export class HarborView {
     // Gebäude: Wände und flaches Satteldach
     for (const b of h.buildings) {
       if (b.pts) continue; // echte Umrisse: in buildAreas
-      const w = b.x1 - b.x0, d = b.y1 - b.y0, top = 1.36;
+      const w = b.x1 - b.x0, d = b.y1 - b.y0, top = (h.schleuse ? h.blocks[0].hoch! : 1.3) + 0.06;
       const wall = new THREE.Mesh(wandGeometrie([[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]], top, top + b.h), wandMaterial(b.color));
       wall.castShadow = true; wall.receiveShadow = true;
       this.group.add(wall);

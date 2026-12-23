@@ -2,7 +2,7 @@ import { TIDEN, type TideLage } from './tide';
 import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
-import { ladePlan, planDa, PLANS } from './plans';
+import { ERFUNDEN, ladePlan, planDa, PLANS } from './plans';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
@@ -61,7 +61,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   let w: Wahl = { ...anfang };
   const boot = () => findBoat(w.boot, HARBOR_BOATS)!;
   const lektion = () => (w.modus === 'lektion' ? HARBOR_LESSONS.find((l) => l.id === w.lektion) ?? null : null);
-  const hafen = () => o.hafen(lektion() ? 'uebung' : w.hafen, w.boot);
+  const hafen = () => o.hafen(lektion() ? lektion()!.setup.hafen ?? 'uebung' : w.hafen, w.boot);
   const aufgabe = (): TaskId => lektion()?.setup.task ?? (w.modus === 'aufgabe' ? w.aufgabe : 'frei');
   /** Kai im Spiel: nur dann ist „ablandig“ eine sinnvolle Wahl */
   const kai = () => (['laengsseits', 'ablegen'].includes(aufgabe()) ? ablandigAus(hafen(), boot()) : null);
@@ -120,7 +120,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (an) {
       zeigeMehr(false);
       const l = lektion();
-      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', boot: boot(), geschafft: lektionenGeschafft(),
+      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', hafenId: w.hafen, boot: boot(), geschafft: lektionenGeschafft(),
         aufgabe: w.modus === 'aufgabe' ? w.aufgabe : null, lektion: l?.id ?? null }, document.body.classList.contains('compact'));
       root.style.setProperty('--leiste', `${root.offsetHeight}px`);
     }
@@ -133,7 +133,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const freiText = el('p', { class: 'sl-hin' }, 'Ohne Aufgabe: Ruder, Gas und Segel ausprobieren.');
   // Boot und Hafen
   const bootSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string, string]), w.boot, (id) => setze({ boot: id }));
-  const hafenSel = select('Hafen', [['uebung', 'Übungshafen'], ...PLANS.map((p) => [p.id, `${p.name} (${p.land ?? 'DK'})`] as [string, string])], w.hafen, (id) => setze({ hafen: id }));
+  const hafenSel = select('Hafen', [...ERFUNDEN, ...PLANS.map((p) => [p.id, `${p.name} (${p.land ?? 'DK'})`] as [string, string])], w.hafen, (id) => setze({ hafen: id }));
   const hafenSelect = hafenSel.root.querySelector('select')!;
   // Antrieb
   const antriebSeg = segmented<'segel' | 'motor'>([['segel', 'Segeln'], ['motor', 'Maschine']], w.antrieb, (a) => setze({ antrieb: a }));
@@ -229,7 +229,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     vorSeg.root.hidden = !l || !PILOTS[l.id];
     vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
     bootSel.set(w.boot);
-    hafenSel.set(inLektion ? 'uebung' : laedt ?? w.hafen);
+    hafenSel.set(inLektion ? lektion()!.setup.hafen ?? 'uebung' : laedt ?? w.hafen);
     ladeHin.hidden = !ladefehler;
     ladeHin.textContent = ladefehler;
     hafenSelect.disabled = inLektion;

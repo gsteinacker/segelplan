@@ -287,6 +287,8 @@ export interface LineAttach {
   length: number;
   /** mit b2: Länge des ersten Schenkels (ergibt sich aus dem Rutschen um den Poller) */
   split?: number;
+  /** Höhe des Festpunkts über der Klampe jetzt und beim Belegen (m), wenn der Wasserstand sich ändert (Schleuse) */
+  hoehe?: number; hoehe0?: number;
   /** läuft gerade aus (Ankerkette rauscht): zieht nur mit dieser festen Kraft (N), ohne Länge */
   pull?: number;
   /** Ergebnis: aktuelle Zugkraft (N), mit b2 die des stärker ziehenden Schenkels */
@@ -582,6 +584,8 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
           rate = rate * w + (vz * (KLAMPE_UEBER + dz)) / schraeg;
           d += schraeg - ruhe; ex *= w; ey *= w;
         }
+        // Wasserstand geändert: Die Leine läuft steiler und wird knapp (oder lose), wie bei einer Welle
+        if (l.hoehe !== undefined && l.hoehe !== l.hoehe0) { const w = d / Math.hypot(d, l.hoehe); d += Math.hypot(d, l.hoehe) - Math.hypot(d, l.hoehe0!); ex *= w; ey *= w; }
         return { bx, by, d, ex, ey, rate };
       });
       if (l.b2) {

@@ -17,6 +17,7 @@ const HOOK_SPEED = 0.35;     // m/s
 const LASSO_SPEED = 0.6;     // m/s
 const THROW_REACH = 9;       // m
 const SHORE_HELP = 30;       // m – so weit läuft jemand an Land, um eine Leine anzunehmen
+const KLAMPE_HOCH = 1.1;      // m: Klampe über Wasser (Richtwert)
 const MAX_LINE = 15;         // m Leinenlänge
 const WALK_DECK = 1.3;       // m/s an Deck (zügig, beim Manöver)
 const WALK_LAND = 1.6;       // m/s an Land (zügig)
@@ -540,6 +541,8 @@ export class Mooring {
   depth = 4;
   /** Drift der Oberfläche (m/s, Welt): Strom und ein wenig Wind – treibende Leinen wandern damit */
   drift: [number, number] = [0, 0];
+  /** Wasserstand über dem, für den die Höhen der Poller gelten (m): nur in einer Schleuse */
+  wasser: number | null = null;
   /** Anker slippt gerade (Haltekraft überschritten) */
   dragging = false;
 
@@ -564,6 +567,10 @@ export class Mooring {
       }
       if (l.def.id === 'anker' && l.att) { if (l.running) this.dragging = false; else this.anchorHold(l, dt); }
       if (l.wet) this.floatLine(l, dt);
+    }
+    if (this.wasser !== null) for (const l of Object.values(this.lines)) if (l.att && l.anchor?.kind === 'poller') {
+      l.att.hoehe = l.anchor.z - this.wasser - KLAMPE_HOCH;
+      l.att.hoehe0 ??= l.att.hoehe;
     }
     for (const c of this.crew) this.updateCrew(c, dt);
     // Anlegebier: freie Crew kommt an Bord und geht ins Cockpit (nur wenn keine Leine mehr wartet)

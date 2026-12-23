@@ -1,3 +1,4 @@
+import type { Schleuse } from './schleuse';
 import { drehzahlText } from '../model/drehzahl';
 import type { BoatPreset } from '../model/types';
 import type { ManeuverParams, ManeuverState } from '../physics/maneuver';
@@ -46,6 +47,8 @@ export interface LessonApi {
   order: LineId[];
   /** Gegenverkehr (nur in dieser Lektion) */
   traffic: Traffic | null;
+  /** Schleuse (nur in dieser Lektion) */
+  schleuse: Schleuse | null;
   /** Gieren, Wellen und Fahrt je Schritt bisher */
   lauf: Laufwerte[];
   /** Handlampe bei Nacht: an, und der Ort (m), auf den sie zeigt */
@@ -81,6 +84,8 @@ export interface MobApi {
 export interface LessonZone { x: number; y: number; l: number; w: number; psi: number }
 
 export interface LessonSetup {
+  /** spielt in der Übungsschleuse statt im Übungshafen */
+  hafen?: 'schleuse';
   /** Windstärke (kn) mit Doppelruder, wenn sie von `wind` abweicht */
   windDoppelruder?: number;
   task: TaskId;
@@ -197,6 +202,9 @@ function raftHost(a: LessonApi) {
   const n = a.harbor.neighbors.reduce((m, x) => (Math.hypot(x.x - z.x, x.y - z.y) < Math.hypot(m.x - z.x, m.y - z.y) ? x : m));
   return `der ${n.boat.name}`;
 }
+/** Rumpfumriss in der Welt; Abstand des Rumpfs zur näheren Kammermauer (m) */
+const rumpf = (a: LessonApi) => a.p.outline.map(([bx, by]) => pt(a, bx, by));
+const mauerAbstand = (a: LessonApi) => a.schleuse!.k.w / 2 - Math.max(...rumpf(a).map(([x, y]) => Math.abs(a.schleuse!.lage(x, y)[1])));
 const noLines = (a: LessonApi) => !Object.values(a.mooring.lines).some((l) => l.att);
 /** Start neben der Kai-Lücke: dx längs (Bootslängen, + = Ost), off vom Liegeplatz ins Becken (m), Kurs (° nach Nord), Fahrt (kn) */
 function alongside(dx: number, off: number, deg: number, kn: number) {
@@ -840,6 +848,40 @@ export const HARBOR_LESSONS: HarborLesson[] = [
   },
 
   // ── Besondere Lagen ──────────────────────────────────────────────────
+  {
+    id: 'schleuse',
+    title: 'Durch die Schleuse',
+    tag: 'Besondere Lagen',
+    kurz: 'Bei Grün einlaufen, Leinen bedienen, während das Wasser steigt',
+    intro: () => 'Eine Schleuse hebt dich um einen Meter. Du läufst unten ein, machst an der rechten Mauer fest, und das Wasser steigt. Dabei werden die Leinen lose, und das einströmende Wasser schiebt am Boot. Ablauf und Zeiten sind ein Modell, in Wirklichkeit dauert es länger.',
+    setup: { task: 'laengsseits', hafen: 'schleuse', crew: 2, wind: { kn: 6, fromDeg: 250, gust: 0.1 }, start: () => initialState(2, -58, Math.PI / 2), throttle: 0 },
+    steps: [
+      ask('An der Schleuse brennen Rot und Grün zusammen. Was heißt das?', [
+        { text: 'Noch warten, gleich wird geöffnet', ok: true, why: 'Richtig. Mach dich bereit, bleib aber noch weg. Erst Grün allein gibt die Einfahrt frei, Rot allein verbietet sie.' },
+        { text: 'Einfahrt frei, aber vorsichtig', ok: false, why: 'Frei ist sie erst bei Grün allein. Vielleicht kommen dir noch Boote aus der Kammer entgegen.' },
+        { text: 'Die Schleuse ist gestört', ok: false, why: 'Außer Betrieb zeigen zwei rote Lichter übereinander.' },
+      ]),
+      {
+        text: (a) => `Es ist Grün. Lauf mit höchstens 2 kn in die Kammer und mach rechts mit Vor- und Achterleine Stb fest, beide auf Slip.${a.sog > 2.3 * KN && a.sim.y > -45 ? ` ${komma(a.sog / KN)} kn sind zu schnell.` : ''} Maschine auf neutral.`,
+        check: (a) => (fast(a, 'vor-stb') || fast(a, 'vor-bb')) && (fast(a, 'achter-stb') || fast(a, 'achter-bb')) && a.schleuse!.drin(rumpf(a)) && a.sog < 0.3 * KN,
+      },
+      ask('Das Tor geht zu, gleich steigt das Wasser. Was machst du mit den Leinen?', [
+        { text: 'In der Hand behalten und laufend dichtholen', ok: true, why: 'Richtig. Mit dem Boot steigt auch die Klampe, und die Leine wird lose. Wer sie laufend dichtholt, bleibt an der Mauer. Beim Schleusen nach unten ist es umgekehrt: Dann musst du fieren.' },
+        { text: 'Fest belegen und abwarten', ok: false, why: 'Nach oben werden sie lose, und das Boot treibt in der Kammer. Nach unten ist es gefährlich: Das Boot hängt sich in die Leinen auf, eine Klampe kann ausreißen.' },
+        { text: 'Loswerfen, das Boot liegt ja ruhig', ok: false, why: 'Beim Füllen strömt es in der Kammer. Ohne Leinen treibst du gegen Tor oder Nachbarn.' },
+      ]),
+      {
+        text: (a) => {
+          const s = a.schleuse!, z = mauerAbstand(a);
+          return `${a.mooring.allAboard() ? '' : 'Crew zurück an Bord. '}Hol die Leinen dicht, sobald sie lose werden, und bleib an der Mauer.${s.phase === 'wasser' ? ` Noch ${komma(Math.max(0, s.k.hub - s.stand))} m.` : ''}${z > 1.2 ? ` Du bist ${komma(z)} m von der Mauer weg.` : ''}`;
+        },
+        check: (a) => a.schleuse!.phase === 'offen' && a.schleuse!.seite === 'oben',
+      },
+      { text: (a) => a.mooring.allAboard() ? 'Grün, das Obertor ist offen. Leinen los, einholen und langsam hinausfahren.' : 'Grün, das Obertor ist offen. Hol erst die Crew an Bord.', check: (a) => a.sim.y - a.p.loa / 2 > a.schleuse!.k.l / 2 + 6 },
+    ],
+    fail: (a) => (a.schleuse!.phase !== 'offen' && a.schleuse!.seite === 'unten' && a.schleuse!.drin(rumpf(a)) && mauerAbstand(a) > 3.2 ? 'Das Boot treibt frei in der Kammer. Die Leinen früher dichtholen.' : null),
+    outro: 'Vorher gehört dazu: Fender auf beiden Seiten und lange Leinen auf Slip klarmachen. In der Kammer Maschine auf neutral und niemals eine Leine fest belegen. Hinausfahren erst bei Grün und langsam, das Schraubenwasser trifft sonst die Boote hinter dir. In den Niederlanden hängen an vielen Schleusen Wartestege mit dem Schild „Sport“ für Sportboote.',
+  },
   {
     id: 'ankern',
     title: 'Ankern',

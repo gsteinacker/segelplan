@@ -1216,7 +1216,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       // über den Text wählen; auf dem Smartphone erst das Thema aufklappen
       const uebung = (titel: string) => page.evaluate((x) => { const b = [...document.querySelectorAll<HTMLButtonElement>('#uebungen .ue')].find((e) => e.querySelector('.ue-titel')!.textContent!.startsWith(x))!; (b.closest('details') as HTMLDetailsElement).open = true; b.click(); }, titel);
       let k = await kasten();
-      ok(k.offen && k.imBild && k.breit && k.alle === 45 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
+      ok(k.offen && k.imBild && k.breit && k.alle === 46 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
       ok(k.frei === 0 && k.aufgaben > 0, `${w}px: in Marstal nur freie Aufgaben wählbar`);
       ok(mobile ? k.offeneThemen === 1 : k.offeneThemen === 8, `${w}px: ${k.offeneThemen} Themen aufgeklappt`);
       await page.keyboard.press('Escape');
@@ -1303,7 +1303,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
       await tu('Üben'); await tu('Zum Übungshafen');
       k = await kasten();
-      ok(k.offen && k.frei === 40 && k.aufgaben === 5, `${w}px: im Übungshafen alles wählbar (${JSON.stringify(k)})`);
+      ok(k.offen && k.frei === 41 && k.aufgaben === 5, `${w}px: im Übungshafen alles wählbar (${JSON.stringify(k)})`);
       await uebung('Mittelleine zuerst');
       ok(await page.evaluate((x) => document.querySelector('.sl-uebung')!.textContent!.startsWith(x), 'Mittelleine zuerst'), `${w}px: Knopf zeigt die gewählte Lektion`);
       await tu('Neu starten');
@@ -1560,6 +1560,41 @@ const TESTS: Record<string, () => Promise<void>> = {
       const t = sels().find((s) => [...s.options].some((o) => o.value === 'niedrig'))!;
       return (t.closest('label') ?? t.parentElement)!.hidden;
     }), 'keine Tide in Marstal zur Wahl');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
+  async hafenSchleuse() {
+    // Übungsschleuse (ADR 0033), in achtfachem Tempo
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=schleuse`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.schleuse && !document.getElementById('laden'));
+    const stand = () => page.evaluate(() => {
+      const H = (window as any).__hafen, k = H.schleuse, g = H.harborView.group.children as any[];
+      const kai = g.find((o) => o.isMesh && !o.userData.schwimmt && o.castShadow), steg = g.find((o) => o.userData.schwimmt && o.castShadow);
+      return { phase: k.phase as string, seite: k.seite as string, wasser: k.stand as number, kai: kai.position.y as number, steg: steg.position.y as number, tore: k.hindernisse().length as number, wort: (['unten', 'oben'] as const).map((h) => k.signal(h, false)).join('/'), hoehe: H.mooring.lines['vor-stb'].att?.hoehe as number | undefined };
+    });
+    const vorher = await stand();
+    await page.evaluate(() => {
+      const H = (window as any).__hafen;
+      (document.querySelector('#startleiste .los') as HTMLElement).click();
+      Object.assign(H.sim, { x: 2.5, y: 0, psi: Math.PI / 2, u: 0, v: 0, r: 0 });
+      H.mooring.fastNow('vor-stb', -1, true); H.mooring.fastNow('achter-stb', -1, true);
+      H.test.warp = 8;
+    });
+    await page.waitForFunction(() => { const k = (window as any).__hafen.schleuse; return k.phase === 'wasser' && k.stand > 0.3; }, { timeout: 40000 });
+    const mitte = await stand();
+    await page.waitForFunction(() => { const k = (window as any).__hafen.schleuse; return k.phase === 'offen' && k.seite === 'oben'; }, { timeout: 60000 });
+    const oben = await stand();
+    await sleep(2500); // rund 20 s im Spiel: Das Tor bleibt offen, solange das Boot noch da liegt
+    const danach = await stand(), txt = JSON.stringify({ vorher, mitte, oben, danach });
+    ok(vorher.wort === 'gruen/rot' && vorher.tore === 2 && mitte.tore === 4 && oben.wort === 'rot/gruen', `Tore und Lichter (${txt})`);
+    ok(Math.abs(oben.wasser - 1) < 1e-6 && Math.abs(vorher.kai - oben.kai - 1) < 0.01 && oben.steg === vorher.steg && mitte.kai < vorher.kai - 0.25, 'Mauer sinkt mit dem Wasserstand, Schwimmsteg nicht');
+    ok(mitte.hoehe! > oben.hoehe! + 0.3, `Poller rückt an die Klampe heran (${mitte.hoehe?.toFixed(2)} → ${oben.hoehe?.toFixed(2)} m)`);
+    ok(danach.phase === 'offen' && danach.seite === 'oben', 'schleust nicht gleich wieder zurück');
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },

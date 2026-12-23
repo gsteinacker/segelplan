@@ -1,4 +1,5 @@
 import type { TidePlan } from './tide';
+import type { Kammer } from './schleuse';
 import type { Land } from '../view/flagge';
 import type { Kennung } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
@@ -150,6 +151,8 @@ export interface Harbor {
   shelters: Shelter[];
   /** Tide (Modell), nur wo es eine gibt */
   tide?: TidePlan;
+  /** Schleusenkammer (ADR 0033) */
+  schleuse?: Kammer;
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;
@@ -163,7 +166,7 @@ export interface Harbor {
   /** Sicht in der Ferne: Dichte des Dunstes je m (nur Bild) */
   dunst?: number;
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */
-  blocks: { kind: 'kai' | 'steg'; /** Höhe einer Steinmole (nur Darstellung) */ mole?: number; x0: number; y0: number; x1: number; y1: number }[];
+  blocks: { kind: 'kai' | 'steg'; /** Oberkante einer Kaimauer (m), sonst 1,3 */ hoch?: number; /** Höhe einer Steinmole (nur Darstellung) */ mole?: number; x0: number; y0: number; x1: number; y1: number }[];
   tasks: Record<TaskId, Task>;
 }
 

@@ -38,6 +38,8 @@ import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { drehzahl } from '../model/drehzahl';
+import { Schleuse, uebungsschleuse } from './schleuse';
+import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
@@ -68,7 +70,7 @@ const st = {
   boat: mitPropeller(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
-  harbor: PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
+  harbor: params.get('hafen') === 'schleuse' || PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
   gust: 0.2,
@@ -129,7 +131,7 @@ function applySails() {
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string): Harbor {
   const key = `${id}/${bootId}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : buildHarbor(b));
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : id === 'schleuse' ? uebungsschleuse(b) : buildHarbor(b));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -291,6 +293,8 @@ function landZ(x: number, y: number) {
     const a = harbor.areas.find((ar) => ar.kind === 'steg' && pointIn(ar.pts, x, y)) ?? harbor.areas.find((ar) => pointIn(ar.pts, x, y));
     return (a?.top ?? 1.3) + 0.06 - (a?.kind === 'steg' ? 0 : festTiefer);
   }
+  const hoch = harbor.blocks.find((b) => b.hoch && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1)?.hoch;
+  if (hoch) return hoch + 0.06 - festTiefer;
   const steg = harbor.blocks.find((b) => b.kind === 'steg' && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1);
   if (steg) return 0.51;
   // auf dem Päckchen-Nachbarn: Deckshöhe
@@ -432,7 +436,7 @@ function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = f
   if (nein) { showToast(`${nein}. Wähle über „↺ Neu“ ein anderes Boot.`, 'warn'); return; }
   // Segel nach Lektion: gesetzt (Schoten bei der Crew) oder geborgen
   // Lektionen spielen im Übungshafen
-  if (st.harbor !== 'uebung') setHarbor('uebung');
+  if (st.harbor !== (l.setup.hafen ?? 'uebung')) setHarbor(l.setup.hafen ?? 'uebung');
   demo.on = showMe && !!PILOTS[l.id];
   demo.halted = false;
   ls.exam = exam && !demo.on;
@@ -482,7 +486,7 @@ function lessonApi(): LessonApi {
   const env = environment(simTime);
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
   return { sim, boat: st.boat, p: mp, harbor, mooring, steering: st.steering, turned: ls.turned, sog: Math.hypot(sim.u, sim.v), t: ls.t,
-    twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi(),
+    twa, sheets: { ...st.sheet }, up: { ...st.up }, gybes: { ...gybeStats }, throttle: input.throttle, jibBack: backHeld, mob: mobApi(), schleuse,
     wet: mooring.wetCount(), fouls: care.fouls, engineDead, order: [...mooring.order], traffic, lauf: ls.lauf,
     lampe: { an: lampe.an, ort: [lampe.licht.target.position.x, -lampe.licht.target.position.z] } };
 }
@@ -686,7 +690,7 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
   return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
-const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : harbor.obstacles);
+const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse ? [...harbor.obstacles, ...schleuse.hindernisse()] : harbor.obstacles);
 
 function restart() {
   setRaffer(false);
@@ -719,6 +723,7 @@ function restart() {
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
   stelleTide();
+  stelleSchleuse();
   stelleNacht();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
@@ -778,6 +783,25 @@ function stelleTide() {
   harborView.setWasserstand(ueber); harborView.strom = tideStrom; mooringView.tiefer = ueber; festTiefer = ueber;
 }
 let festTiefer = 0;
+/** Schleusenkammer des Hafens (ADR 0033) und ihre Tore im Bild */
+let schleuse: Schleuse | null = null, tore: Schleusentore | null = null;
+function stelleSchleuse() {
+  if (tore) { stage.scene.remove(tore.group); tore.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); }
+  schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
+  tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
+  if (tore) tore.group.position.y = -schleuse!.stand;
+  if (tore) stage.scene.add(tore.group);
+  mooring.wasser = schleuse?.ueber ?? null;
+}
+function updateSchleuse(dt: number) {
+  if (!schleuse) return;
+  const c = Math.cos(sim.psi), s = Math.sin(sim.psi), fest = (x: 'vor' | 'achter') => mooring.isFast(`${x}-bb`) || mooring.isFast(`${x}-stb`);
+  const e = schleuse.update(dt, mp.outline.map(([x, y]) => [sim.x + x * c - y * s, sim.y + x * s + y * c]), Math.hypot(sim.u, sim.v), fest('vor') && fest('achter'));
+  if (e) showToast(e, 'info');
+  mooring.wasser = festTiefer = mooringView.tiefer = schleuse.ueber;
+  // Bild nur bei Änderung nachstellen
+  if (schleuse.phase !== 'offen' || e) { harborView.setWasserstand(schleuse.ueber); tore!.group.position.y = -schleuse.stand; tore!.update(); }
+}
 function environment(t: number): Environment {
   // Böen: langsame Schwankung aus überlagerten Sinuswellen (Stärke und etwas Richtung)
   const g = st.gust;
@@ -788,7 +812,7 @@ function environment(t: number): Environment {
   const speed = st.windKn * KN * Math.max(0, 1 + g * n) * shelter;
   const cTo = rad(90 - st.currentToDeg);
   const c = st.currentKn * KN;
-  return { windSpeed: speed, windFrom: dir, current: tideStrom ? tideStrom(sim.x, sim.y) : harbor.tide && st.tide !== 'keine' && !lesson ? [0, 0] : [c * Math.cos(cTo), c * Math.sin(cTo)], strom: tideStrom ?? undefined, depthAt: harbor.depth ? tiefeHier : undefined, wellen: wellenJetzt(t) };
+  return { windSpeed: speed, windFrom: dir, current: tideStrom ? tideStrom(sim.x, sim.y) : harbor.tide && st.tide !== 'keine' && !lesson ? [0, 0] : [c * Math.cos(cTo), c * Math.sin(cTo)], strom: schleuse?.strom ?? tideStrom ?? undefined, depthAt: harbor.depth ? tiefeHier : undefined, wellen: wellenJetzt(t) };
 }
 
 // ── Steuerung ─────────────────────────────────────────────────────────
@@ -1119,7 +1143,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   st.antrieb = w.antrieb;
   st.crew = CREW;
   st.task = l ? l.setup.task : w.modus === 'aufgabe' ? w.aufgabe : 'frei';
-  const hafenId = l ? 'uebung' : w.hafen, neuerHafen = hafenId !== st.harbor;
+  const hafenId = l ? l.setup.hafen ?? 'uebung' : w.hafen, neuerHafen = hafenId !== st.harbor;
   if (w.boot !== st.boat.id || w.propeller !== propeller) { propeller = w.propeller; st.harbor = hafenId; setBoat(findBoat(w.boot, HARBOR_BOATS)!); }
   else if (neuerHafen) setHarbor(hafenId);
   else if (!l) { harborView.setTask(harbor.tasks[st.task]); restart(); }
@@ -2251,6 +2275,7 @@ stage.onFrame.push((t, dt) => {
       mooring.drift = [env.current[0] - 0.03 * env.windSpeed * Math.cos(env.windFrom), env.current[1] - 0.03 * env.windSpeed * Math.sin(env.windFrom)];
       mooring.depth = waterDepth();
     }
+    updateSchleuse(sdt);
     mooring.update(sdt);
     updateLineSafety(sdt);
     if (zuschauer) {
@@ -2442,7 +2467,7 @@ uebernimm(leiste.wahl, true);
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
-  harborView, environment: () => environment(simTime),
+  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; },
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };

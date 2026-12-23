@@ -99,6 +99,28 @@ function alongsidePilot(a: LessonApi, s: number, mem: Record<string, any>, dt: n
 }
 
 export const PILOTS: Record<string, Pilot> = {
+  // Schleuse: rechts an die Mauer, festmachen, beim Füllen dichtholen, bei Grün hinaus
+  schleuse: (a, s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!, up = Math.PI / 2;
+    if (s === 1) {
+      const rest = z.y - a.sim.y, x = rest > 26 ? 0.4 : z.x - 0.1;
+      if (rest < 24 && !mem.l) { mem.l = true; m.command('vor-stb', 'fest', { slip: true }); m.command('achter-stb', 'fest', { slip: true }); }
+      const o = follow(a, x, 0, up, Math.min(1.9, Math.max(0, 0.45 + rest * 0.09)), false, 9);
+      if (rest < 0.6) return { throttle: clamp(-2.5 * a.sim.u, 0.5), rudder: 0, bow: bug(a, up) };
+      return { ...o, bow: a.sim.u < 0.8 ? bug(a, up) : 0 };
+    }
+    if (s === 3) {
+      m.crew.forEach((c, i) => { if (!c.aboard && !c.job) m.crewCommand(i); });
+      for (const id of ['vor-stb', 'achter-stb'] as const) { const l = m.lines[id]; if (l.att && l.att.tension < 150) m.haul(id, -1, dt); }
+      return STOP;
+    }
+    if (s === 4) {
+      if (!mem.los) { mem.los = true; m.command('achter-stb', 'los'); m.command('vor-stb', 'los'); }
+      if (m.anyFast() || a.wet || !m.allAboard()) return STOP;
+      return follow(a, a.sim.y < 8 ? Math.min(a.sim.x, 1.5) : 0, 0, up, 1.8, false, 12);
+    }
+    return STOP;
+  },
   radeffekt: (a, s) =>
     s === 0 ? { throttle: -0.5, rudder: 0 }
       // nur so viel Fahrt achteraus wie nötig (ein Motorboot läuft rückwärts schnell, das Becken ist klein)

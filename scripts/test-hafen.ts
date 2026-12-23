@@ -2,6 +2,7 @@
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
+import { Schleuse, UEBUNGSKAMMER } from '../src/hafen/schleuse';
 import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
@@ -115,6 +116,23 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   let dreh = 0;
   for (let i = 0; i < 1200; i++) { step(mp, s, { throttle: 0.3, rudder: 0, bow: 0 }, { windSpeed: 0, windFrom: 0, current: [0, 0], strom: feld }, [], 1 / 120); dreh = Math.max(dreh, s.psi - Math.PI / 2); }
   report('Querstrom in der Einfahrt', dreh > 0.05 && s.x > 0.3, `dreht ${(dreh * 57.3).toFixed(0)}° nach Backbord, versetzt ${s.x.toFixed(1)} m`);
+}
+
+// Schleuse (ADR 0033): Strömung folgt aus der Menge, Leine wird mit dem Wasserstand knapp oder lose, Wärter schleust erst mit festem Boot
+{
+  const k = UEBUNGSKAMMER, s = new Schleuse(k), kasten = (y: number): [number, number][] => [[-1.5, y - 5], [1.5, y - 5], [1.5, y + 5], [-1.5, y + 5]];
+  for (let t = 0; t < 30; t += 0.1) s.update(0.1, kasten(0), 0, false);
+  const lose = s.phase === 'offen';
+  let u = 0, rauf = 0, t = 0;
+  for (; t < 200 && !(s.phase === 'offen' && s.seite === 'oben'); t += 0.1) { s.update(0.1, kasten(0), 0, true); if (s.steigt) { u = Math.max(u, Math.hypot(...s.strom(0, 15))); rauf = Math.max(rauf, s.steigt); } }
+  const zurueck = (() => { for (let q = 0; q < 60; q += 0.1) s.update(0.1, kasten(0), 0, true); return s.phase; })();
+  report('Schleuse: Ablauf', lose && s.stand === k.hub && zurueck === 'offen' && t > 90 && t < 160, `ohne Leinen passiert nichts, oben nach ${t.toFixed(0)} s, dann wartet sie auf die Ausfahrt`);
+  report('Schleuse: Strömung', u > 0.1 && u < 0.6, `am Obertor bis ${u.toFixed(2)} m/s bei ${(rauf * 100).toFixed(1)} cm/s Anstieg`);
+  const im = new Schleuse(k); im.update(0.1, kasten(k.l / 2 * -1), 0, true);
+  report('Schleuse: Boot im Tor', im.phase === 'offen' && !im.drin(kasten(-k.l / 2)), 'Tor bleibt offen');
+  // Zug in einer 3 m langen Leine, wenn der Poller 1,5 m höher rückt
+  const p0 = buildManeuverParams(findBoat('hr352')!), zug = (hoehe?: number) => { const l: LineAttach = { bx: 4, by: 1, ax: 4, ay: 3.9, length: 3, tension: 0, ...(hoehe === undefined ? {} : { hoehe, hoehe0: 0.5 }) }; forces(p0, initialState(0, 0, 0), { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], undefined, [l]); return l.tension; };
+  report('Leine beim Absinken', zug() === 0 && zug(0.5) === 0 && zug(2) > 2000, `${Math.round(zug(2))} N`);
 }
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung
