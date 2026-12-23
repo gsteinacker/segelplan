@@ -25,6 +25,8 @@ interface Def {
   stadt?: number;
   /** Häuser (Way-Nummer), die als Wahrzeichen eigens gebaut sind (src/hafen/plans/index.ts) */
   ohne?: number[];
+  /** Hafenbecken sind eigene Wasserflächen (natural=water, water=harbour) hinter der Küstenlinie */
+  becken?: boolean;
   /** Stege, die als ein verzweigter Umriss eingetragen sind (Way-Nummer): Mittellinien mit Breite, aus dem Umriss abgelesen – nur an Linien entstehen Liegeplätze */
   mitten?: Record<number, { w: number; line: P[] }[]>;
 }
@@ -49,17 +51,18 @@ const HARBORS: Def[] = [
     } },
   // ferne Feuer an der Einfahrt der Bucht im Nordwesten
   { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
+  { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, becken: true },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
 
-async function fetchRaw(d: Def, teil: '' | '-umgebung' = ''): Promise<any> {
+async function fetchRaw(d: Def, teil: '' | '-umgebung' | '-wasser' = ''): Promise<any> {
   const file = `.cache/osm/${d.id}${teil}.json`;
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   const [s, w, n, e] = d.bbox;
   const bb = d.holen && !teil ? d.holen.join(',') : `${s - FETCH_MARGIN},${w - FETCH_MARGIN},${n + FETCH_MARGIN},${e + FETCH_MARGIN}`;
   const flaechen = ['["natural"~"^(wood|scrub|grassland|heath|beach|sand|wetland)$"]', '["landuse"~"^(forest|grass|meadow|farmland|recreation_ground|village_green|cemetery|orchard|allotments)$"]', '["leisure"~"^(park|garden|pitch|playground)$"]'];
-  const q = teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
+  const q = teil === '-wasser' ? `[out:json][timeout:60];(way["natural"="water"](${bb});relation["natural"="water"](${bb}););out geom;` : teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
   let wait = 20;
   for (let i = 0; i < 6; i++) {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'segelplan-harbour-import' } });
@@ -167,6 +170,37 @@ function landFromCoast(chains: P[][], R: Rect): P[][] {
   return polys;
 }
 
+/**
+ * Hafenbecken aus dem Land schneiden, wo die Küstenlinie außen am Hafen vorbeiläuft (Niederlande). Becken und Küste teilen sich ihre
+ * Randpunkte: gemeinsame Kanten kürzen sich heraus, der Rest wird neu verkettet, die Einfahrt öffnet sich von selbst. Becken ohne
+ * Verbindung zum Meer blieben als Loch übrig; sie werden weggelassen und gemeldet.
+ */
+function ohneBecken(land: P[][], becken: P[][]): P[][] {
+  const kanten = new Map<string, [P, P]>(), k = ([x, y]: P) => `${x.toFixed(2)},${y.toFixed(2)}`;
+  const kante = (a: P, b: P) => {
+    if (k(a) === k(b)) return;
+    if (!kanten.delete(`${k(b)}|${k(a)}`)) kanten.set(`${k(a)}|${k(b)}`, [a, b]);
+  };
+  const ring = (pts: P[], links: boolean) => { const q = area(pts) > 0 === links ? pts : [...pts].reverse(); q.forEach((p, i) => kante(p, q[(i + 1) % q.length])); };
+  for (const l of land) ring(l, true);
+  for (const b of becken) ring(b, false);
+  const ab = new Map<string, [P, P][]>();
+  for (const e of kanten.values()) ab.set(k(e[0]), [...(ab.get(k(e[0])) ?? []), e]);
+  const out: P[][] = [];
+  for (const start of kanten.values()) {
+    if (!ab.get(k(start[0]))?.includes(start)) continue;
+    const pts: P[] = [];
+    for (let e: [P, P] | undefined = start; e;) {
+      const liste: [P, P][] = ab.get(k(e[0]))!; liste.splice(liste.indexOf(e), 1);
+      pts.push(e[0]);
+      if (k(e[1]) === k(start[0])) break;
+      e = ab.get(k(e[1]))?.[0];
+    }
+    if (area(pts) > 0) out.push(pts); else if (area(pts) < -50) console.log(`  Becken ohne Verbindung zum Meer weggelassen (${Math.round(-area(pts))} m²)`);
+  }
+  return out;
+}
+
 /** Linie mit Breite zu einzelnen Rechtecken je Segment (genügt für Kollision und Darstellung) */
 function buffer(line: P[], w: number): P[][] {
   const out: P[][] = [];
@@ -191,10 +225,14 @@ function feuerAus(d: Def, raw: any) {
   for (const nd of raw.elements.filter((el: any) => el.type === 'node')) {
     const t = nd.tags ?? {}, L = (k: string) => t[`seamark:light:${k}`];
     const nrn = [1, 2, 3, 4, 5, 6, 7, 8].filter((i) => L(`${i}:colour`)), p = nrn.length ? '1:' : '';
-    if (!FARBEN[L(`${p}colour`)]) continue;
+    // Notlichter brennen nur, wenn das Hauptfeuer ausfällt
+    if (!FARBEN[L(`${p}colour`)] || L('category') === 'emergency') continue;
     const tonne = /^buoy/.test(t['seamark:type'] ?? ''), num = (v?: string) => (v === undefined ? undefined : parseFloat(v));
     const sektoren = (nrn.length ? nrn.map((i) => `${i}:`) : ['']).filter((q) => L(`${q}sector_start`) !== undefined)
       .map((q) => ({ farbe: FARBEN[L(`${q}colour`)], von: num(L(`${q}sector_start`)), bis: num(L(`${q}sector_end`)) }));
+    // Richtfeuer ohne Sektorangabe: nur um die eingetragene Peilung zu sehen; ± 5° sind eine Annahme
+    const richtung = num(L('orientation'));
+    if (!sektoren.length && L('category') === 'directional' && richtung !== undefined) sektoren.push({ farbe: FARBEN[L(`${p}colour`)], von: (richtung + 355) % 360, bis: (richtung + 5) % 360 });
     out.push({
       x: r1((nd.lon - lon0) * kx), y: r1((nd.lat - lat0) * 110540),
       z: num(L(`${p}height`)) ?? (tonne ? 2 : 3.5), // ohne Angabe: übliche Höhe (Annahme)
@@ -244,7 +282,7 @@ function umgebungAus(d: Def, raw: any) {
   return { baeume: rund(baeume), flaechen, flach: rund(flach) };
 }
 
-function convert(d: Def, raw: any) {
+function convert(d: Def, raw: any, wasser?: any) {
   const [s, w, n, e] = d.bbox;
   const lat0 = (s + n) / 2, lon0 = (w + e) / 2;
   const kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
@@ -265,7 +303,24 @@ function convert(d: Def, raw: any) {
       }
     }
   }
-  const land = landFromCoast(chains, R).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
+  // Hafenbecken als eigene Wasserflächen, Ringe aus Teilstücken zusammengesetzt
+  const becken: P[][] = [];
+  for (const x of wasser?.elements ?? []) {
+    if (x.tags?.water !== 'harbour') continue;
+    const teile: P[][] = (x.type === 'way' ? [x.geometry] : (x.members ?? []).filter((m: any) => m.role === 'outer').map((m: any) => m.geometry)).filter(Boolean).map((g: any) => g.map(xy));
+    const gleich = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+    while (teile.length) {
+      const ring = teile.shift()!;
+      for (let i = 0; !gleich(ring[0], ring[ring.length - 1]) && i < teile.length; i++) {
+        const e = ring[ring.length - 1];
+        if (gleich(teile[i][0], e)) ring.push(...teile[i].slice(1)); else if (gleich(teile[i][teile[i].length - 1], e)) ring.push(...[...teile[i]].reverse().slice(1)); else continue;
+        teile.splice(i, 1); i = -1;
+      }
+      becken.push(ring.slice(0, -1));
+    }
+  }
+  const kueste = landFromCoast(chains, R);
+  const land = (becken.length ? ohneBecken(kueste, becken) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
 
   const near = (pts: P[], m = 30) => pts.some(([x, y]) => x > R.x0 - m && x < R.x1 + m && y > R.y0 - m && y < R.y1 + m);
   const widthOf = (t: any, def: number) => { const v = parseFloat(t?.width); return isFinite(v) && v > 0.5 && v < 30 ? v : def; };
@@ -489,7 +544,7 @@ for (const d of HARBORS) {
     console.log(`${d.name}: ${feuer.length} Feuer`);
     continue;
   }
-  const plan = convert(d, raw);
+  const plan = convert(d, raw, d.becken ? await fetchRaw(d, '-wasser') : undefined);
   if (nurZeichen) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
     writeFileSync(datei, JSON.stringify({ ...alt, marks: plan.marks, depth }));

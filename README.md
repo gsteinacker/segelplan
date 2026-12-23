@@ -20,7 +20,7 @@ fährt man es selbst nach. Die Crew bringt die Leinen an Land (übersteigen, zuw
 Dalben, Bootshaken an der Boje); was sie gerade tut, steht bei den Leinen. Wer welche Leine bringt
 und an welchen Dalben, Poller oder welche Klampe, lässt sich auch selbst vorgeben. Neben dem
 Übungshafen gibt es echte Häfen aus der dänischen Südsee: Ærøskøbing, Marstal, Faaborg,
-Sønderborg, Bagenkop, Birkholm, Svendborg und Lyø, dazu Pula und Rovinj in Istrien und Mali Lošinj in der Kvarner-Bucht mit Muringplätzen. Die Umrisse von Kai, Molen, Stegen und Gebäuden
+Sønderborg, Bagenkop, Birkholm, Svendborg und Lyø, dazu Pula und Rovinj in Istrien und Mali Lošinj in der Kvarner-Bucht mit Muringplätzen sowie Oudeschild auf Texel. Die Umrisse von Kai, Molen, Stegen und Gebäuden
 sowie die Seezeichen stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL). Boxen mit
 Dalben, Nachbarboote und die Lücke am Kai werden dazu erzeugt. Die Wassertiefen kommen aus EMODnet
 Bathymetry (50-m-Raster); im Hafen und in den gebaggerten Rinnen, die das Raster nicht auflöst, sind

@@ -196,6 +196,21 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const { depthAt } = await import('../src/hafen/harbor');
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
+    // Weg durch die Einfahrt von Oudeschild bis zur Box: nirgends ein Hindernis im Weg, überall genug Wasser
+    {
+      const cfg = PLANS.find((p) => p.id === 'oudeschild')!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
+      const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.flatMap((f) => f.line)];
+      let eng = Infinity, flach = Infinity;
+      for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 20; k++) {
+        const x = weg[i - 1][0] + ((weg[i][0] - weg[i - 1][0]) * k) / 20, y = weg[i - 1][1] + ((weg[i][1] - weg[i - 1][1]) * k) / 20;
+        flach = Math.min(flach, depthAt(hh.depth!, x, y));
+        for (const o of hh.obstacles) for (let q = 0; q < o.pts.length; q++) {
+          const [ax, ay] = o.pts[q], [bx, by] = o.pts[(q + 1) % o.pts.length], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+          eng = Math.min(eng, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+        }
+      }
+      report('Oudeschild: Weg in die Marina', eng > 2 && flach >= 2.9, `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m`);
+    }
     for (const cfg of PLANS) {
       const hh = buildPlanHarbor(b, cfg);
       const g = hh.depth!;

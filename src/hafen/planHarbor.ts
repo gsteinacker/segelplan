@@ -280,6 +280,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
           if (probe.some(([x, y]) => solidNear(x, y, 0.25) || inBerth(x, y))) continue;
           if (!muring && pile.some(([x, y]) => solidNear(x, y, 1.0))) continue;
           if (boxNah(probe)) continue;
+          if (cfg.ohnePlaetze?.some((q) => cx > q.x0 && cx < q.x1 && cy > q.y0 && cy < q.y1)) continue;
           // Fahrwasser vor den Dalben frei halten (mindestens 14 m bis zu Land, Steg oder anderer Box)
           const fx = ex + nx * (boxL + 7), fy = ey + ny * (boxL + 7);
           if (solidNear(fx, fy, 6) || boxRects.some((r) => polyDist(r, fx, fy) < 6)) continue;

@@ -1459,9 +1459,9 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
-  async hafenAdria() {
-    // Rovinj und Mali Lošinj bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
-    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }];
+  async hafenGross() {
+    // Rovinj, Mali Lošinj und Oudeschild bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
+    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }, { id: 'oudeschild', name: 'Oudeschild', tonnen: 11, feuer: 4, ort: [205, 335] }];
     for (const hafen of haefen) await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });

@@ -9,6 +9,7 @@ import lyoe from './lyoe.json';
 import pula from './pula.json';
 import rovinj from './rovinj.json';
 import losinj from './losinj.json';
+import oudeschild from './oudeschild.json';
 
 // Hafenpläne aus der dänischen Südsee und der Adria (Umrisse aus OpenStreetMap, siehe scripts/import-harbors.ts).
 // Je Hafen von Hand festgelegt: Startpunkt, ungefähre Lage der Ziel-Box und der Kai-Lücke.
@@ -63,6 +64,8 @@ export interface PlanConfig {
   liegen?: 'muring';
   /** so weit (m) reicht die Suche nach Land ringsum, wenn Liegeplätze nur im Geschützten entstehen (sonst 150) */
   schutz?: number;
+  /** Bereiche (Rechtecke), in denen keine Liegeplätze entstehen: Werft, Fischerei, Leitwände der Einfahrt */
+  ohnePlaetze?: { x0: number; y0: number; x1: number; y1: number }[];
   /** Untiefen, die das Tiefenraster nicht kennt: Mitte, Radius (m), Tiefe in der Mitte (m) */
   untiefen?: { x: number; y: number; r: number; depth: number }[];
   /** Hinweis im Text zum freien Fahren */
@@ -219,5 +222,22 @@ export const PLANS: PlanConfig[] = [
     flaggen: ['AT', 'AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE'],
     // Schwimmdock der Werft: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt
     wahrzeichen: [{ art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
+  },
+  {
+    id: 'oudeschild', name: 'Oudeschild (Texel)', land: 'NL', data: oudeschild as unknown as PlanData, schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // Werk- und Fischereihafen im Westen, Leitwand an der Einfahrt
+    ohnePlaetze: [{ x0: -520, y0: -640, x1: -60, y1: 170 }],
+    // im Fahrwasser vor der Einfahrt, zwischen den Tonnen OS 2 und OS 3, Kurs auf die Lücke zwischen rotem und grünem Molenfeuer
+    start: { x: 60, y: -425, psiDeg: 158 },
+    fairways: [
+      { line: [[60, -425], [-60, -375], [-203, -324], [-290, -278], [-310, -235]], w: 26, depth: 5 },
+      { line: [[-310, -235], [-255, -90], [-215, -25], [-125, 5], [-66, 9]], w: 40, depth: 4 },
+      // zwischen den Stegköpfen und dem Damm ins Nordbecken. Tiefen im Hafen und in der Rinne sind Richtwerte (geschätzt)
+      { line: [[-66, 9], [-45, -3], [-10, -17], [28, -8], [52, 32], [80, 70], [128, 150], [129, 222], [155, 253], [193, 277], [221, 315], [200, 345]], w: 18, depth: 3 },
+    ],
+    startAufgabe: { x: -115, y: 8, psiDeg: 0 },
+    box: [180, 350], boxText: 'im Nordbecken der Marina an einem der langen Stege',
+    quay: [80, -15], quayText: 'am Ufer des Südbeckens der Marina',
+    hinweis: 'Vereinfacht mit festem Wasserstand und ohne Strom: In Wirklichkeit steigt und fällt das Wasser hier mit der Tide, und vor der Einfahrt setzt der Strom quer.',
   },
 ];
