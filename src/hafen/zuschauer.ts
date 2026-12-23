@@ -37,7 +37,7 @@ export function bankPlatz(h: Harbor, ziel?: { x: number; y: number } | null): Pl
 }
 function bankPlatzBei(h: Harbor, zx: number, zy: number): Platz | null {
   const land = h.areas.length ? h.areas.filter((a) => a.kind === 'land') : h.blocks.filter((b) => b.kind === 'kai' && !b.mole)
-    .map((b) => ({ kind: 'land' as const, top: 1.3, pts: [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]] as [number, number][] }));
+    .map((b) => ({ kind: 'land' as const, top: (b.hoch ?? 1.3) + 0.12 /* Deckplatte */, pts: [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]] as [number, number][] }));
   const rand = 1, haeuser = [...h.buildings, ...(h.stadt ?? [])].filter((b) => b.x0 < zx + 105 && b.x1 > zx - 105 && b.y0 < zy + 105 && b.y1 > zy - 105);
   const imHaus = (x: number, y: number) => haeuser.some((b) => x > b.x0 - rand && x < b.x1 + rand && y > b.y0 - rand && y < b.y1 + rand
     // schräge oder verwinkelte Häuser: der Umriss zählt, nicht das Rechteck darum
@@ -55,7 +55,7 @@ function bankPlatzBei(h: Harbor, zx: number, zy: number): Platz | null {
     let frei = true;
     for (let d = 1; d < r && frei; d += 1) frei = !imHaus(x + d * co, y + d * si);
     if (!frei) continue;
-    best = { x, y, psi, z: a.top + 0.06 + hoeheAt(h.hoehen, x, y) }; kosten = c;
+    best = { x, y, psi, z: a.top + hoeheAt(h.hoehen, x, y) }; kosten = c;
   }
   return best;
 }

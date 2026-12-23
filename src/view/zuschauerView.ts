@@ -44,10 +44,14 @@ export class ZuschauerView {
     this.group.visible = false;
   }
 
-  setze(p: Platz | null) {
+  /** Höhe der Bank ohne Tide; um so viel (m) liegt das Land im Bild tiefer (Tide, Schleuse) */
+  private z = 0;
+  set tiefer(m: number) { this.group.position.y = this.z - m; }
+
+  setze(p: Platz | null, tiefer: number) {
     this.group.visible = !!p;
     this.still();
-    if (p) { this.group.position.set(p.x, p.z, -p.y); this.group.rotation.y = p.psi; }
+    if (p) { this.z = p.z; this.group.position.set(p.x, p.z - tiefer, -p.y); this.group.rotation.y = p.psi; }
   }
   still() { this.szene = null; for (const b of this.blasen) b.hidden = true; }
 

@@ -735,7 +735,7 @@ function restart() {
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
   schaeden.length = 0; vergeblich = 0;
-  zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : null)));
+  zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : null)), festTiefer);
   track.reset(); aufzeichnung.neu(); rueck.schliesse();
   ergebnis = null; bewertung = null;
   freiZu = false;
@@ -2396,6 +2396,7 @@ stage.onFrame.push((t, dt) => {
   updateLineArrows();
   updateMobTag();
   if (zuschauer) {
+    zuschauer.tiefer = festTiefer;
     const r = stage.renderer.domElement.getBoundingClientRect(), klein = document.body.classList.contains('compact');
     // unter der Aufgaben- bzw. Lektionskarte bleiben, höchstens bis zur Bildmitte ausweichen
     const karte = Math.max(0, ...['aufgabe', 'lesson'].map((id) => document.getElementById(id)?.getBoundingClientRect().bottom ?? 0)), oben = Math.min(r.height * 0.45, Math.max(120, karte - r.top + 8));

@@ -1528,7 +1528,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    await page.goto(`${base}hafenkino/?boot=hr352&hafen=vlieland`, { waitUntil: 'load' });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=vlieland&zuschauer`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
     const lage = (l: string) => page.evaluate(async (wert) => {
       const H = (window as any).__hafen, warte = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
@@ -1543,8 +1543,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       H.stage.scene.traverse((o: any) => { if (!o.isMesh || !o.receiveShadow) return; if (o.userData.schwimmt && steg === -9) steg = o.position.y; });
       H.harborView.group.children.forEach((o: any) => { if (o.isMesh && o.userData.schwimmt === false && kai === -9) kai = o.position.y; });
       H.sim.u = H.sim.v = H.sim.r = 0;
+      const bank = H.zuschauer.group.position.y;
       const strom = H.environment().current as number[];
-      return { sichtbar: !(sel.closest('label') ?? sel.parentElement)!.hidden, tiefe, kai, steg, strom: Math.hypot(strom[0], strom[1]) / 0.5144 };
+      return { sichtbar: !(sel.closest('label') ?? sel.parentElement)!.hidden, tiefe, kai, steg, bank, strom: Math.hypot(strom[0], strom[1]) / 0.5144 };
     }, l);
     const flut = await lage('flut');
     await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click()); await sleep(700);
@@ -1552,6 +1553,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const txt = JSON.stringify({ flut, niedrig });
     ok(flut.sichtbar && Math.abs(flut.strom - 1.3) < 0.1 && niedrig.strom === 0, `Strom nur bei laufender Tide (${txt})`);
     ok(niedrig.kai > flut.kai + 0.5 && niedrig.steg === flut.steg, `Kai ragt bei Niedrigwasser höher auf, Schwimmstege nicht (${txt})`);
+    ok(Math.abs(niedrig.bank - niedrig.kai - (flut.bank - flut.kai)) < 1e-6 && niedrig.bank > flut.bank, `Bank der Zuschauer steht bei jedem Wasserstand auf dem Kai (${txt})`);
     await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click()); await sleep(700);
     ok(await page.evaluate(async () => {
       const sels = () => [...document.querySelectorAll('#startleiste select')] as HTMLSelectElement[], h = sels().find((s) => [...s.options].some((o) => o.value === 'marstal'))!;
@@ -1570,12 +1572,12 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    await page.goto(`${base}hafenkino/?boot=hr352&hafen=schleuse`, { waitUntil: 'load' });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=schleuse&zuschauer`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.schleuse && !document.getElementById('laden'));
     const stand = () => page.evaluate(() => {
       const H = (window as any).__hafen, k = H.schleuse, g = H.harborView.group.children as any[];
       const kai = g.find((o) => o.isMesh && !o.userData.schwimmt && o.castShadow), steg = g.find((o) => o.userData.schwimmt && o.castShadow);
-      return { phase: k.phase as string, seite: k.seite as string, wasser: k.stand as number, kai: kai.position.y as number, steg: steg.position.y as number, tore: k.hindernisse().length as number, wort: (['unten', 'oben'] as const).map((h) => k.signal(h, false)).join('/'), hoehe: H.mooring.lines['vor-stb'].att?.hoehe as number | undefined };
+      return { phase: k.phase as string, seite: k.seite as string, wasser: k.stand as number, kai: kai.position.y as number, steg: steg.position.y as number, bank: H.zuschauer.group.position.y - H.harborView.group.children.find((o: any) => o.isMesh && !o.userData.schwimmt && o.castShadow).position.y, mauer: H.mooring.h.blocks[0].hoch as number, tore: k.hindernisse().length as number, wort: (['unten', 'oben'] as const).map((h) => k.signal(h, false)).join('/'), hoehe: H.mooring.lines['vor-stb'].att?.hoehe as number | undefined };
     });
     const vorher = await stand();
     await page.evaluate(() => {
@@ -1593,6 +1595,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     const danach = await stand(), txt = JSON.stringify({ vorher, mitte, oben, danach });
     ok(vorher.wort === 'gruen/rot' && vorher.tore === 2 && mitte.tore === 4 && oben.wort === 'rot/gruen', `Tore und Lichter (${txt})`);
     ok(Math.abs(oben.wasser - 1) < 1e-6 && Math.abs(vorher.kai - oben.kai - 1) < 0.01 && oben.steg === vorher.steg && mitte.kai < vorher.kai - 0.25, 'Mauer sinkt mit dem Wasserstand, Schwimmsteg nicht');
+    // Mitte der Mauer liegt auf halber Höhe zwischen Oberkante und Fuß (−3 m)
+    ok([vorher, mitte, oben].every((q) => Math.abs(q.bank - (q.mauer - (q.mauer - 3) / 2 + 0.12)) < 0.05), `Bank der Zuschauer steht auf der Mauer (${[vorher, mitte, oben].map((q) => q.bank.toFixed(2))})`);
     ok(mitte.hoehe! > oben.hoehe! + 0.3, `Poller rückt an die Klampe heran (${mitte.hoehe?.toFixed(2)} → ${oben.hoehe?.toFixed(2)} m)`);
     ok(danach.phase === 'offen' && danach.seite === 'oben', 'schleust nicht gleich wieder zurück');
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
