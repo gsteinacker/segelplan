@@ -495,6 +495,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     korshavn: [[55, 10], [['C0888', 36.235, 36.456, 'R', 'Oc', 5]]],
     thuroebund: [[55, 10], [['', 2.051, 39.874, 'R', 'Fl', 5], ['C1624', 2.075, 40.151, 'R', 'F'], ['C1624.1', 2.050, 40.311, 'R', 'F']]],
     lindelse: [[54, 10], []],
+    // Cadzand-Bad: wie in OpenStreetMap, nicht unabhängig geprüft
+    cadzand: [[51, 3], [['B0158', 22.860, 22.900, 'G', 'F'], ['B0157.5', 22.823, 22.920, 'R', 'F'], ['', 23.085, 23.071, 'W', 'Mo', 8]]],
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;
@@ -588,14 +590,14 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     `Rot bei x = ${rot.x} m, Grün bei ${gruen.x} m; an ${(an(rot) * 100).toFixed(0)} % und ${(an(gruen) * 100).toFixed(0)} % der Zeit; Folgen ${folgen.join(' | ')}`);
 }
 
-// Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich
-{
 // Werftrechnung: Lack und Gelcoat brauchen immer mehrere Termine mit Anfahrt, zwei Schäden zusammen sparen Anfahrten
 {
   const klein = stossSchaden('kai', 0.8, 6000)!, gross = stossSchaden('kai', 2, 6000)!, einzeln = summe([klein]).euro + summe([gross]).euro, texte = [[], [klein], [klein, gross], [LEINE_GERISSEN]].map(rechnung);
   report('Werftrechnung', summe([klein]).termine === 2 && summe([gross]).termine === 3 && summe([klein, gross]).euro < einzeln && !summe([LEINE_GERISSEN]).termine && !texte.some((x) => /Modell/.test(x)), texte.join(' | '));
 }
 
+// Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich
+{
   const f = (breite: number, d: number) => shelterFactor([{ x0: -breite / 2, y0: 0, x1: breite / 2, y1: 6, h: 7 }], 0, -d, Math.PI / 2, 6);
   const schmal = f(24, 30), lang = f(600, 30);
   report('Windschatten', schmal > lang + 0.2 && f(24, 45) === 1 && Math.abs(f(24, 0.1) - f(600, 0.1)) < 0.01, `30 m hinter 7 m hohem Gebäude: 24 m breit ${(100 * schmal).toFixed(0)} %, lange Mauer ${(100 * lang).toFixed(0)} % des Winds`);

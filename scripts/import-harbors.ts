@@ -72,6 +72,7 @@ const HARBORS: Def[] = [
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5960, 10.6000, 55.6130, 10.6280], harbourDepth: 2.5 },
   { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0360, 10.6550, 55.0490, 10.6900], harbourDepth: 2.5 },
   { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8780, 10.6750, 54.8960, 10.7120], harbourDepth: 2.5 },
+  { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;

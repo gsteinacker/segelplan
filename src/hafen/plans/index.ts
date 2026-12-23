@@ -422,6 +422,18 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     anker: { lieger: [[-100, 640], [-200, 480], [-330, 330], [-380, 470], [-250, 720], [-480, 200]], platz: [-280, 590], r: 45, text: 'zwischen den Inseln' },
     hinweis: 'Flaches, buchtenreiches Noor an der Westküste von Langeland mit unbewohnten Inselchen, ohne Steg. Um die Inseln herum ist es flach.',
   },
+  {
+    id: 'cadzand', name: 'Cadzand-Bad', stadtkai: 60, land: 'NL', laden: () => import('./cadzand.json'), gemessen: () => import('../haeuser/cadzand.json').then(haeuser), dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // von See aus Nordost, die roten Tonnen bleiben an Backbord
+    start: { x: 345, y: 440, psiDeg: 266 },
+    // Rinne zwischen den Molenköpfen und Gasse vor den Stegköpfen; Tiefen geschätzt
+    fairways: [{ line: [[345, 440], [310, 260], [266, 125], [238, 82], [216, 58], [216, 38], [240, 13], [266, -8], [284, -28], [287, -55], [289, -110], [290, -150]], w: 30, depth: 3 }, { line: [[310, 260], [266, 125], [238, 82], [222, 64]], w: 60, depth: 3, luecke: true }],
+    startAufgabe: { x: 285, y: -35, psiDeg: 268 },
+    box: [235, -118], boxText: 'an einem der Stege', quay: [306, -130], quayText: 'am Ostufer des Hafens',
+    // Hub für eine mittlere Tide, der Flutstrom läuft die Küste entlang nach Nordosten (geschätzt)
+    tide: { hub: 3.8, strom: 1.5, flutNach: 65, still: [[125, 0], [160, 100], [222, 118], [245, 45], [330, 0], [330, -90], [938, 110], [938, -700], [-300, -700], [-270, -497], [130, -205]] },
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Zwischen den Buhnen am Strand ist es flach.',
+  },
 ];
 
 const daten = new Map<string, PlanData>();
