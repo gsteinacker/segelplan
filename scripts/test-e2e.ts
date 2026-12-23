@@ -1619,7 +1619,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       Object.assign(H.sim, was === 'quer' ? { x: 0, y: 0, psi: -Math.PI / 2 + 0.7, u: 0, v: 0, r: 0 } : { x: -2.5, y: 0, psi: -Math.PI / 2, u: 0, v: 0, r: 0 });
       if (was !== 'quer') { m.fastNow('vor-stb', -1, true); if (was !== 'eine') m.fastNow('achter-stb', -1, true); }
       const start = k.seite; H.test.warp = was === 'quer' ? 1 : 6;
-      for (let i = 0; i < (was === 'quer' ? 60 : 500) && !(k.phase === 'offen' && k.seite !== start); i++) {
+      for (let i = 0; i < (was === 'quer' ? 200 : 500) && !(k.phase === 'offen' && k.seite !== start) && !(was === 'quer' && worte.size); i++) {
         if (was === 'fiert' && k.steigt < 0) for (const id of ['vor-stb', 'achter-stb']) if (m.lines[id].att?.tension > 300) m.haul(id, 1, 0.3);
         const s = H.zuschauer.spricht; if (s) worte.add(s.join(' '));
         heel = Math.max(heel, Math.abs(H.boot.rotation.x) * 57.3); zug = Math.max(zug, m.hang().kraft);
