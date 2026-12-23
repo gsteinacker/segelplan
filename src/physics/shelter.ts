@@ -62,7 +62,9 @@ export function shelterFactor(shelters: Shelter[], x: number, y: number, windFro
   const ux = Math.cos(windFrom), uy = Math.sin(windFrom);
   let f = 1;
   for (const s of shelters) {
-    // schnelle Vorprüfung am umschließenden Rechteck
+    // schnelle Vorprüfung am umschließenden Rechteck: zu weit weg, dann ist auch der Weg gegen den Wind zu lang
+    const reichweite = LEE_RANGE * s.h;
+    if (s.x0 - x > reichweite || x - s.x1 > reichweite || s.y0 - y > reichweite || y - s.y1 > reichweite) continue;
     let t = rayToRect(x, y, ux, uy, s);
     if (t > LEE_RANGE * s.h) continue;
     const range = leeRange(s, ux, uy);

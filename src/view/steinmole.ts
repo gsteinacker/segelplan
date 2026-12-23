@@ -1,3 +1,4 @@
+import { punktIn } from '../model/umriss';
 import * as THREE from 'three';
 import { buildBrandung, type Ufer } from './brandung';
 
@@ -15,14 +16,7 @@ const ABSCHNITT = 36;
 const ZELLE = 6;
 
 function hash(x: number, y: number, k: number) { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }
-function innen(p: P[], x: number, y: number) {
-  let r = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [ax, ay] = p[i], [bx, by] = p[j];
-    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) r = !r;
-  }
-  return r;
-}
+const innen = punktIn;
 
 /** Kantiger, leicht gerundeter Block; feinheit 0 für die Ferne */
 function block(feinheit: number, art: number): THREE.BufferGeometry {

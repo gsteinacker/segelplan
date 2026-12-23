@@ -4,6 +4,7 @@
 // Chrome: Umgebungsvariable CHROME_PATH, sonst die übliche Installation unter macOS bzw. Linux.
 // Datum und Zufall sind festgelegt, damit jeder Lauf gleich ist. Beschreibung: docs/testing.md.
 
+import { stufeFuer } from '../src/view/quality';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1040,8 +1041,11 @@ const TESTS: Record<string, () => Promise<void>> = {
     });
     await Promise.all(([['marstal', false], ['birkholm', false], ['marstal', true]] as [string, boolean][]).map(async ([ziel, mobil]) => {
       const wo = `${ziel}${mobil ? ' (Smartphone)' : ''}`, { page, errors } = await oeffne(ziel, mobil);
-      const start = await stand(page), textur = await page.evaluate(() => (window as any).__hafen.stage.renderer.capabilities.maxTextureSize as number);
-      ok(start.stufe === (!mobil && textur >= 16384 ? 'hoch' : 'normal') && start.gemerkt === null, `${wo}: Voreinstellung passt zum Gerät, nichts gespeichert (${JSON.stringify(start)})`);
+      const start = await stand(page), geraet = await page.evaluate(() => {
+        const R = (window as any).__hafen.stage.renderer, gl = R.getContext() as WebGL2RenderingContext, e = gl.getExtension('WEBGL_debug_renderer_info');
+        return { touch: matchMedia('(pointer: coarse)').matches, maxTextur: R.capabilities.maxTextureSize as number, grafik: String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), kerne: navigator.hardwareConcurrency };
+      });
+      ok(start.stufe === stufeFuer(geraet) && geraet.touch === mobil && start.gemerkt === null, `${wo}: Voreinstellung passt zum Gerät, nichts gespeichert (${JSON.stringify(start)})`);
       const durchgaenge: Record<string, number> = {};
       // vier Klicks: jede Stufe und zurück zum Anfang, denn beim zweiten Mal werden Durchgänge und Texturen wiederverwendet
       for (let i = 0, soll = start.stufe; i <= 3; i++) {
@@ -1065,15 +1069,23 @@ const TESTS: Record<string, () => Promise<void>> = {
         // 30 Bilder/s (Safari im Stromsparmodus): nichts darf sinken, es würde auch nichts helfen
         const ruhig = await page.evaluate(() => { const S = (window as any).__hafen.stage; for (let i = 0; i < 3000; i++) for (const f of (window as any).__rate) f(1 / 30); return `${S.qualitaet} ${Math.round(S.aufloesung * 100)}`; });
         ok(ruhig === 'hoch 100', `${wo}: bei 30 Bildern/s bleibt die Stufe (${ruhig})`);
-        // 10 Bilder/s vorspielen
-        const weg = await page.evaluate(() => {
+        // Ruckeln vorspielen: 18 Bilder/s senken schrittweise, 5 Bilder/s gleich Stufe und Auflösung
+        const verlauf = (dt: number) => page.evaluate((d) => {
           const S = (window as any).__hafen.stage, w: string[] = [];
-          for (let i = 0; i < 3000; i++) { for (const f of (window as any).__rate) f(0.1); const s = `${S.qualitaet} ${Math.round(S.aufloesung * 100)}`; if (w.at(-1) !== s) w.push(s); }
-          return w;
-        });
-        ok(weg.join(', ') === 'hoch 100, hoch 85, hoch 70, normal 100, normal 85, normal 70, einfach 100', `${wo}: bei Ruckeln erst die Auflösung, dann die Stufe (${weg.join(', ')})`);
+          for (let i = 0; i < 3000; i++) { for (const f of (window as any).__rate) f(d); const s = `${S.qualitaet} ${Math.round(S.aufloesung * 100)}`; if (w.at(-1) !== s) w.push(s); }
+          return w.join(', ');
+        }, dt);
+        const stark = await verlauf(0.2);
+        ok(stark === 'hoch 100, normal 70, einfach 70', `${wo}: stockt es stark, sinken Stufe und Auflösung zusammen (${stark})`);
+        await page.evaluate(() => document.getElementById('qualbtn')!.click()); await page.evaluate(() => document.getElementById('qualbtn')!.click());
+        ok(await page.evaluate(() => localStorage.getItem('hafen.qualitaet.auto') === null), `${wo}: eigene Wahl löscht die gesunkene Stufe`);
+        const weg = await verlauf(1 / 18);
+        ok(weg === 'hoch 100, hoch 85, hoch 70, normal 100, normal 85, normal 70, einfach 100, einfach 85, einfach 70', `${wo}: bei Ruckeln erst die Auflösung, dann die Stufe (${weg})`);
+        // ohne eigene Wahl beginnt der nächste Besuch gleich in der gesunkenen Stufe
+        const auto = await page.evaluate(() => (localStorage.getItem('hafen.qualitaet.auto') ?? '').split(' ')[0]);
+        ok(auto === 'einfach', `${wo}: gesunkene Stufe gemerkt (${auto})`);
         const s = await stand(page), b = await bild(page);
-        ok(s.gemerkt === 'hoch' && s.knopf.endsWith('Einfach'), `${wo}: Herunterschalten wird angezeigt, aber nicht gespeichert (${JSON.stringify(s)})`);
+        ok(s.gemerkt === 'hoch' && s.knopf.endsWith('Einfach'), `${wo}: Herunterschalten wird angezeigt, die eigene Wahl bleibt gespeichert (${JSON.stringify(s)})`);
         ok(!errors.length && !b.gl && b.streuung > 10, `${wo}: danach weiter ein Bild ohne Fehler (${errors[0] ?? ''})`);
       }
       await page.close();

@@ -1,3 +1,4 @@
+import { punktIn } from '../model/umriss';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dalbenMaterial, stegMaterial } from './mauerwerk';
@@ -9,14 +10,7 @@ import { buildSteinmole } from './steinmole';
 
 type P = [number, number];
 
-function innen(p: P[], x: number, y: number) {
-  let drin = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [xi, yi] = p[i], [xj, yj] = p[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) drin = !drin;
-  }
-  return drin;
-}
+const innen = punktIn;
 const zufall = (x: number, y: number) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 export function buildHolzmole(umriss: P[], hoehe: number, fest: P[][]): THREE.Group {

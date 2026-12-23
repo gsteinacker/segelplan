@@ -29,11 +29,19 @@ sich die Bühne `src/view/scene.ts`, soll aber unverändert bleiben.
   Gemessen auf einem M4 Pro bei 2268 × 1350 im Hafen: 11,6 statt 13,6 ms je Bild; das Standbild ist nicht zu unterscheiden.
 - Wellenlängen und -höhen sind Faustregeln für Windsee im Hafenbecken, im Code als Modell gekennzeichnet; die Physik
   kennt keine Wellen (ADR 0003).
-- Voreinstellung: gespeicherte Wahl (`hafen.qualitaet`), sonst Touch → normal, Desktop mit großer Texturgrenze → hoch.
-  Knopf ✨ in der Kopfleiste schaltet reihum ohne Neuladen.
-- Fällt die Bildrate 4 s am Stück unter 24 fps (die ersten 3 s nach
-  einem Wechsel zählen nicht), sinkt zuerst die Auflösung in zwei Schritten auf 70 %, erst dann die Stufe; der Knopf
-  blinkt und nennt den Grund. Gespeichert wird das nicht.
+- Voreinstellung: gespeicherte Wahl (`hafen.qualitaet`), sonst nach dem Gerät (`stufeFuer` in `quality.ts`). Knopf ✨ in der Kopfleiste schaltet
+  reihum ohne Neuladen.
+- **Schwache Rechner (2026-12-23):** Auf älteren Windows-Rechnern stockte das Bild. Die Texturgrenze taugt nicht als Maß, auch zehn Jahre alte
+  Grafik meldet 16384 und begann in „hoch“. Jetzt zählt der Name der Grafikeinheit: ohne Grafikkarte und mit Intel HD Graphics „einfach“, Grafik im
+  Prozessor, kleine Notebook-Karten und bis vier Kerne „normal“. Die Einteilung ist geschätzt, nicht je Gerät gemessen.
+- Liegt die Bildrate 4 s am Stück unter 24 fps (die ersten 3 s nach einem Wechsel zählen nicht), sinkt zuerst die Auflösung in zwei Schritten
+  auf 70 %, dann die Stufe; unter 12 fps nach 2 s beides zusammen. Der Knopf blinkt und nennt den Grund. Die gesunkene Stufe gilt zwei Wochen
+  lang auch für den nächsten Start (`hafen.qualitaet.auto`), eine eigene Wahl geht vor. Gezählt werden Bilder je Sekunde; vorher blieben Rechner
+  unter 4 fps unbemerkt, und Ruckler gingen im Mittelwert unter.
+- „Normal“ und „einfach“ arbeiten in großen Häfen weniger Nachbarboote aus (20 bzw. 8 statt 40, `bootsfeld.ts`) und verzichten auf Milchglas hinter
+  den Tafeln. Für alle Stufen: Dalben und Poller je 80-m-Feld in einem Netz, feste Teile rechnen ihre Lage einmal, keine Kantenglättung am
+  Bildschirmpuffer. Gemessen in Medemblik (874 Dalben), M4 Pro mit sechsfach gedrosseltem Prozessor, „normal“: 15 bis 18 statt 46 ms Rechenzeit je Bild,
+  bis zum ersten Bild 4,2 statt 8,4 s. Auf einem echten alten Windows-Rechner ist nichts gemessen.
 - Die Grenze lag am Desktop anfangs bei 45 fps. Im Stromsparmodus gibt Safari aber selbst einer leeren Seite nur 30 fps
   (gemessen 2026-12-20, MacBook auf Akku): Das Hafenkino fiel dort immer bis „einfach“, ohne dass es half. 30 fps genügen.
 - Vor dem Bloom läuft immer ein Durchgang, der Farben auf 0 … 32 begrenzt und Alpha auf 1 setzt. Ohne ihn zeigte Safari

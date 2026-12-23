@@ -48,12 +48,14 @@ export type ViewName = 'perspektive' | 'seite' | 'vorn' | 'achtern' | 'oben' | '
 export interface StageOptionen {
   /** Kantenglättung (SMAA) auch in Stufe „einfach“: dünne Leinen und Windfäden flimmern sonst */
   kantenglaettung?: boolean;
+  /** Die Bühne zeichnet immer über Zwischenbilder; Kantenglättung am Bildschirmpuffer kostet dann nur Speicher und Zeit */
+  ohneMsaa?: boolean;
   /** Haufenwolken, die mit `stage.wind` ziehen, auch in Stufe „einfach“ */
   wolken?: boolean;
 }
 
 export function createStage(container: HTMLElement, opt: StageOptionen = {}): Stage {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: !opt.ohneMsaa, powerPreference: 'high-performance' });
   // Touch-Geräte: etwas geringere Auflösung und kleinere Schattenkarte schonen Akku und GPU
   const touch = matchMedia('(pointer: coarse)').matches;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));
@@ -70,6 +72,8 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
   container.appendChild(labels.domElement);
 
   const scene = new THREE.Scene();
+  // Lagen einmal je Bild rechnen (in der Schleife), nicht vor jedem Durchgang; die ruhende Wurzel zwingt Festes nicht zum Neurechnen
+  scene.matrixWorldAutoUpdate = scene.matrixAutoUpdate = false;
   const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 2000);
   camera.position.set(16, 9, 18);
 
@@ -253,6 +257,7 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     renderer.shadowMap.autoUpdate = !hoch;
     if (!hoch || gerade) renderer.shadowMap.needsUpdate = true;
     if (!hoch || !gerade || !spiegel.bild) spiegel.bild++;
+    scene.updateMatrixWorld();
     composer.render();
     labels.render(scene, camera);
     requestAnimationFrame(loop);

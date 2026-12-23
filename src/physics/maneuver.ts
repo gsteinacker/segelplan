@@ -1,3 +1,4 @@
+import { punktIn } from '../model/umriss';
 import type { BoatPreset, PropType } from '../model/types';
 import { buildHydro, G, propDiameter, resistance, rightingMoment, RHO_W, type HydroModel } from './hydro';
 import { windAtHeight } from './aero';
@@ -498,7 +499,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         const dx = ox - s.x, dy = oy - s.y;
         if (dx * dx + dy * dy > reach * reach) continue;
         const lx = dx * cp + dy * sp, ly = -dx * sp + dy * cp; // bootsfest
-        if (!inside(p.outline, lx, ly)) continue;
+        if (!punktIn(p.outline, lx, ly)) continue;
         // nächste Umrisskante: Tiefe und Außennormale (bootsfest)
         let best = Infinity, mx = 0, my = 0;
         const n = p.outline.length;
@@ -617,7 +618,8 @@ function penetration(o: Obstacle, px: number, py: number): { depth: number; nx: 
   const segs = o.closed ? n : n - 1;
   // Geschlossene Körper: nur innen; offene Linien (Kaikante): Seite links des Zugs ist „innen“, Dicke 1 m
   if (o.closed) {
-    if (!inside(pts, px, py)) return null;
+    const bb = obstacleBox(o);
+    if (px < bb.x0 || px > bb.x1 || py < bb.y0 || py > bb.y1 || !punktIn(pts, px, py)) return null;
     let best = Infinity, nx = 0, ny = 0;
     for (let i = 0; i < segs; i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
@@ -639,15 +641,6 @@ function penetration(o: Obstacle, px: number, py: number): { depth: number; nx: 
     if (side < 0 && side > -1.0) return { depth: -side, nx: ty, ny: -tx };
   }
   return null;
-}
-
-function inside(pts: [number, number][], x: number, y: number): boolean {
-  let c = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-  }
-  return c;
 }
 
 function segDist(ax: number, ay: number, bx: number, by: number, px: number, py: number) {

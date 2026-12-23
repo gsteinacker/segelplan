@@ -5,7 +5,7 @@ import { buildManeuverParams, KN, RUDDER_MAX, scheinbarerWind, step, type Contac
 import { propDiameter } from '../physics/hydro';
 import { buildSailModel, SCHOT_MAX, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
-import { Bildrate, merkeQualitaet, QUALITAETEN, startQualitaet, type Qualitaet } from '../view/quality';
+import { Bildrate, geraet, merkeGesunken, merkeQualitaet, QUALITAETEN, startQualitaet, type Qualitaet } from '../view/quality';
 import { bootsName, buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
@@ -149,7 +149,7 @@ let doneTimer = 0;
 let finished = false;
 
 // ── Szene ─────────────────────────────────────────────────────────────
-const stage = createStage(document.getElementById('viewport')!);
+const stage = createStage(document.getElementById('viewport')!, { ohneMsaa: true });
 stage.controls.maxDistance = 160;
 stage.controls.maxPolarAngle = Math.PI * 0.48; // nicht unter Wasser
 stage.scene.add(stage.sun.target);
@@ -157,28 +157,33 @@ const sc = stage.sun.shadow.camera as THREE.OrthographicCamera;
 sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.updateProjectionMatrix();
 stage.water.uniforms.uWave.value = 0.04; // Hafenbecken: kaum Seegang
 
+const harborView = new HarborView();
 // Darstellungsstufe (ADR 0025): „hoch“ mit größerem Schattenbereich, damit auch Kai und Nachbarn Schatten werfen
 function setQualitaet(q: Qualitaet, merken = true) {
   stage.setAufloesung(1);
   stage.setQualitaet(q);
   const r = q === 'hoch' ? 60 : 30;
   sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.far = q === 'hoch' ? 260 : 200; sc.updateProjectionMatrix();
+  harborView.setStufe(q);
+  // Milchglas hinter den Tafeln rechnet der Browser in jedem Bild neu (hafen.css)
+  document.body.classList.toggle('ohne-milchglas', q !== 'hoch');
   if (merken) merkeQualitaet(q);
   bildrate.neu();
   renderQualBtn();
 }
-const bildrate = new Bildrate(() => {
-  // Erst die Auflösung senken (kaum sichtbar), dann eine Stufe einfacher
-  if (stage.qualitaet !== 'einfach' && stage.aufloesung > 0.71) { stage.setAufloesung(stage.aufloesung - 0.15); bildrate.neu(); return; }
+const bildrate = new Bildrate((stark) => {
   const i = QUALITAETEN.findIndex(([q]) => q === stage.qualitaet);
+  // Erst die Auflösung senken (kaum sichtbar), dann eine Stufe einfacher; stockt es stark, sofort beides
+  if (stage.aufloesung > 0.71 && (!stark || i <= 0)) { stage.setAufloesung(stage.aufloesung - 0.15); bildrate.neu(); return; }
   if (i <= 0) return;
   setQualitaet(QUALITAETEN[i - 1][0], false);
+  if (stark) stage.setAufloesung(0.7);
+  merkeGesunken(stage.qualitaet);
   qualBtn.title = `Bild ruckelte, darum eine Stufe einfacher. ${qualTitel}`;
   flash(qualBtn);
 });
 stage.onRawFrame.push((dt) => bildrate.tick(dt));
 
-const harborView = new HarborView();
 stage.scene.add(harborView.group);
 let boatGroup = new THREE.Group();
 let helm3d: ReturnType<typeof buildHelm> | null = null;
@@ -962,7 +967,7 @@ qualBtn.addEventListener('click', () => {
   qualBtn.title = qualTitel;
   setQualitaet(QUALITAETEN[(i + 1) % QUALITAETEN.length][0]);
 });
-setQualitaet(startQualitaet(stage.renderer.capabilities.maxTextureSize), false);
+setQualitaet(startQualitaet(geraet(stage.renderer.getContext(), stage.renderer.capabilities.maxTextureSize)), false);
 const helpBtn = el('a', { class: 'ghost applink only-mouse', href: `${LINKS.hilfe}#hafen`, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 // Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
@@ -2293,7 +2298,7 @@ stage.onFrame.push((t, dt) => {
   // Sichtkegel: Häuser und Bäume vor dem Boot lösen sich auf (nur das Bild)
   SICHT.uSichtAn.value = (window as unknown as { __hafen?: { sichtAus?: boolean } }).__hafen?.sichtAus ? 0 : 1;
   SICHT.uSichtKamera.value.copy(stage.camera.position);
-  harborView.setKamera(stage.camera.position);
+  harborView.setKamera(stage.camera);
   SICHT.uSichtZiel.value.set(sim.x, st.boat.hull.freeboard + 0.8, -sim.y);
   SICHT.uSichtRadius.value = 0.55 * st.boat.hull.loa + 2;
   updateSelRing();

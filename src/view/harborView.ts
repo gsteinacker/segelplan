@@ -18,6 +18,7 @@ import { buildFeuertraeger, buildSeezeichen } from './seezeichen';
 import { buildWahrzeichen } from './wahrzeichen';
 import { haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
+import type { Qualitaet } from './quality';
 import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -67,6 +68,21 @@ function imUmriss(p: [number, number][], x: number, y: number) {
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) r = !r;
   return r;
 }
+
+/** Viele gleiche Teile (Dalben, Poller) je 80-m-Feld in einem Netz: Medemblik hat 874 Dalben, einzeln wären das ebenso viele
+ *  Zeichenaufrufe. In Feldern, damit außerhalb des Bilds nichts gezeichnet wird. */
+function verteilt(form: THREE.BufferGeometry, stoff: THREE.Material, orte: [number, number, number][]): THREE.Mesh[] {
+  const felder = new Map<string, THREE.BufferGeometry[]>();
+  for (const [x, y, z] of orte) {
+    const k = `${Math.floor(x / 80)} ${Math.floor(z / 80)}`, f = felder.get(k) ?? [];
+    f.push(form.clone().translate(x, y, z)); felder.set(k, f);
+  }
+  form.dispose();
+  return [...felder.values()].map((f) => { const m = new THREE.Mesh(mergeGeometries(f), stoff); f.forEach((g) => g.dispose()); return m; });
+}
+
+/** Was in dieser Gruppe liegt, bewegt sich nicht gegen sie: Lagen einmal rechnen statt in jedem Bild (Tausende Teile in großen Häfen) */
+function steh(g: THREE.Object3D) { g.traverse((o) => { if (o !== g) { o.updateMatrix(); o.matrixAutoUpdate = false; } }); }
 
 /** Helligkeit der Tiefenfarben auf dem Wasser, gemeinsam für alle Häfen; nachts fast aus (nachtlichter.ts) */
 export const TIEFENFARBE = new THREE.Color(1, 1, 1);
@@ -151,12 +167,9 @@ export class HarborView {
     // Poller auf dem Kai
     const bollardMat = new THREE.MeshStandardMaterial({ color: '#2a2d33', metalness: 0.4, roughness: 0.5 });
     // genau dort, wo die Crew belegt
-    for (const pt of h.points) {
-      if (pt.kind !== 'poller') continue;
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat);
-      p.position.set(pt.x, pt.z - 0.05, -pt.y);
-      this.group.add(p);
-    }
+    const pollerNetze = verteilt(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat,
+      h.points.filter((pt) => pt.kind === 'poller').map((pt) => [pt.x, pt.z - 0.05, -pt.y]));
+    if (pollerNetze.length) this.group.add(...pollerNetze);
     // Klampen auf Stegen (und auf dem Päckchen-Nachbarn): Fuß mit zwei Hörnern, längs zur Kante
     const cleats = h.points.filter((pt) => pt.kind === 'klampe');
     if (cleats.length) {
@@ -192,12 +205,9 @@ export class HarborView {
       this.group.add(roof);
     }
     // Dalben
-    for (const p of h.piles) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 7, 12), pileMat);
-      m.position.set(p.x, 0.5, -p.y);
-      m.castShadow = true;
-      this.group.add(m);
-    }
+    const dalben = verteilt(new THREE.CylinderGeometry(0.18, 0.2, 7, 12), pileMat, h.piles.map((p) => [p.x, 0.5, -p.y]));
+    for (const m of dalben) m.castShadow = true;
+    if (dalben.length) this.group.add(...dalben);
     // Mooringbojen: Kugel mit Ring, die freie rot
     for (const b of h.buoys) {
       const g = new THREE.Group();
@@ -217,6 +227,7 @@ export class HarborView {
       // jedes dritte Nachbarboot mit vergrautem Teak
       const g = buildMooredBoat(n.boat, { nachbar: true, name: n.name ?? bootsName(i + 1), vergraut: i % 3 === 1 });
       if (n.flagge) { const f = buildFlagge(n.flagge); f.position.copy(flaggenOrt(n.boat)); g.add(f); }
+      steh(g);
       placeBoat(g, n.x, n.y, n.psi);
       return g;
     };
@@ -226,10 +237,15 @@ export class HarborView {
       this.feld = new Bootsfeld(h.neighbors, baue, schwimmt, (g) => { this.schwimmt = this.schwimmt.filter((s) => s.g !== g); });
       this.group.add(this.feld.group);
     } else h.neighbors.forEach((n, i) => { const g = baue(n, i); schwimmt(g, n); this.group.add(g); });
+    const beweglich = new Set(this.schwimmt.map((s) => s.g));
+    for (const c of this.group.children) { steh(c); if (!beweglich.has(c)) { c.updateMatrix(); c.matrixAutoUpdate = false; } }
+    this.group.matrixAutoUpdate = false;
   }
   private feld: Bootsfeld | null = null;
+  private stufe: Qualitaet = 'einfach';
+  setStufe(q: Qualitaet) { this.stufe = q; }
   /** Kamera hat sich bewegt: in großen Häfen nur die Boote in der Nähe ausarbeiten */
-  setKamera(p: THREE.Vector3) { this.feld?.update(p); }
+  setKamera(p: THREE.Camera) { this.feld?.update(p, this.stufe); }
 
   /** Flachwasser wie auf der Seekarte: je flacher, desto heller (sandig-türkis) getönt */
   private buildDepthTint(h: Harbor) {

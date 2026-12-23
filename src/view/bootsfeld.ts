@@ -6,14 +6,18 @@ import { deckHeight } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
 import { buildFlagge, type Land } from './flagge';
 import { stations } from './hull';
+import type { Qualitaet } from './quality';
 
 // Große Marinas: Hunderte ausgearbeiteter Boote brauchen Tausende Zeichenaufrufe. Darum zeigt das Feld alle Boote als
 // einfache Form (Rumpf, Aufbau, Mast, Flagge), je Bootstyp in einem Aufruf, und nur nahe der Kamera die ausgearbeiteten.
 
 /** ab so vielen Nachbarbooten lohnt sich das Feld: Svendborg und Vlieland brauchten mit rund 100 einzeln gezeichneten Booten über 20 s bis zum ersten Bild */
-export const FELD_AB = 40;
+export const FELD_AB = 14;
 /** ausgearbeitet bis zu dieser Entfernung von der Kamera (m); zurück zur einfachen Form erst etwas weiter weg */
-const NAH = 60, FERN = 75, HOECHSTENS = 40;
+const NAH: Record<Qualitaet, { nah: number; hoechstens: number }> = {
+  // Jedes ausgearbeitete Boot kostet rund 25 Zeichenaufrufe, mit Schatten doppelt so viele
+  hoch: { nah: 60, hoechstens: 40 }, normal: { nah: 45, hoechstens: 20 }, einfach: { nah: 30, hoechstens: 8 },
+};
 
 /** einfache Form: gleiche Umrisse und Farben wie das ausgearbeitete Boot, rund 500 Dreiecke */
 function einfach(b: BoatPreset): THREE.BufferGeometry {
@@ -94,21 +98,26 @@ export class Bootsfeld {
   }
 
   /** je Bild: höchstens ein Boot neu ausarbeiten, damit es beim Fahren nicht ruckelt */
-  update(kamera: THREE.Vector3) {
-    const d = (b: { n: Neighbor }) => Math.hypot(b.n.x - kamera.x, -b.n.y - kamera.z), leer = new THREE.Matrix4().makeScale(0, 0, 0);
+  update(kamera: THREE.Camera, stufe: Qualitaet) {
+    const { nah: NAH_AB, hoechstens } = NAH[stufe];
+    // gemessen von einem Punkt 20 m vor der Kamera: Boote hinter ihr sieht man nicht
+    const vor = kamera.getWorldDirection(new THREE.Vector3()).multiplyScalar(20).add(kamera.position);
+    const d = (b: { n: Neighbor }) => Math.hypot(b.n.x - vor.x, -b.n.y - vor.z), leer = new THREE.Matrix4().makeScale(0, 0, 0);
     const zeige = (b: (typeof this.boote)[0], nah: boolean) => {
       b.an = nah;
       b.mesh.setMatrixAt(b.platz, nah ? leer : b.m); b.mesh.instanceMatrix.needsUpdate = true;
       if (b.tuch) { b.tuch.mesh.setMatrixAt(b.tuch.platz, nah ? leer : b.tuch.m); b.tuch.mesh.instanceMatrix.needsUpdate = true; }
       if (nah) { b.nah ??= this.baue(b.n, b.i); this.group.add(b.nah); this.an(b.nah, b.n); } else if (b.nah) { this.group.remove(b.nah); this.ab(b.nah); }
     };
-    let zahl = 0, naechstes: (typeof this.boote)[0] | null = null, best = NAH;
+    let zahl = 0, naechstes: (typeof this.boote)[0] | null = null, best = NAH_AB, weit: (typeof this.boote)[0] | null = null, weitD = 0;
     for (const b of this.boote) {
       const e = d(b);
-      if (b.an && e > FERN) zeige(b, false);
-      if (b.an) zahl++; else if (e < best) { best = e; naechstes = b; }
+      if (b.an && e > NAH_AB * 1.25) zeige(b, false);
+      if (b.an) { zahl++; if (e > weitD) { weitD = e; weit = b; } } else if (e < best) { best = e; naechstes = b; }
     }
-    if (naechstes && zahl < HOECHSTENS) zeige(naechstes, true);
+    // voll: Ein deutlich näheres Boot löst das fernste ab; nach einem Stufenwechsel gehen die fernsten nach und nach
+    if (weit && (zahl > hoechstens || (zahl === hoechstens && naechstes && best < weitD * 0.8))) { zeige(weit, false); zahl--; }
+    if (naechstes && zahl < hoechstens) zeige(naechstes, true);
   }
 
   /** auch die gerade nicht gezeigten Boote freigeben */

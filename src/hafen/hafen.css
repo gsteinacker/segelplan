@@ -510,3 +510,8 @@ body.compact #app:has(.sheet-open) #quelle { visibility: hidden; }
 #planbtn.on, #rafferbtn.on { background: rgba(51, 225, 255, .18); color: var(--acc); }
 body.compact #hafenplan { left: 6px; right: 6px; width: auto; }
 body.einstellen #hafenplan { display: none; }
+
+/* Milchglas (backdrop-filter) rechnet der Browser über dem bewegten Bild in jedem Bild neu; auf schwacher Grafik kostet das spürbar.
+   Darum nur in der Stufe „hoch“, sonst etwas dichtere Flächen. */
+body.ohne-milchglas { --bg: rgba(8, 20, 34, 0.84); --bg2: rgba(14, 34, 54, 0.88); }
+body.ohne-milchglas * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

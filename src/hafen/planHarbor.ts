@@ -1,4 +1,5 @@
 import type { BoatPreset } from '../model/types';
+import { naheAn, punktIn } from '../model/umriss';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
@@ -14,26 +15,7 @@ import type { Land } from '../view/flagge';
 type P = [number, number];
 const rad = (d: number) => (d * Math.PI) / 180;
 
-/** umschließendes Rechteck großer Umrisse, einmal gerechnet: Bei Hunderten Häusern und Booten entscheidet es fast jede Abfrage */
-const rahmen = new WeakMap<P[], [number, number, number, number]>();
-function ausserhalb(pts: P[], x: number, y: number, r = 0): boolean {
-  let k = rahmen.get(pts);
-  if (!k) {
-    k = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const [a, b] of pts) { k[0] = Math.min(k[0], a); k[1] = Math.min(k[1], b); k[2] = Math.max(k[2], a); k[3] = Math.max(k[3], b); }
-    rahmen.set(pts, k);
-  }
-  return x < k[0] - r || y < k[1] - r || x > k[2] + r || y > k[3] + r;
-}
-function pip(pts: P[], x: number, y: number): boolean {
-  if (pts.length > 8 && ausserhalb(pts, x, y)) return false;
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+const pip = punktIn;
 /** Abstand Punkt–Strecke und Fußpunkt-Parameter */
 function segDist(px: number, py: number, [ax, ay]: P, [bx, by]: P): { d: number; t: number } {
   const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
@@ -151,7 +133,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   let sb = solidBoxes();
   const solidNear = (x: number, y: number, margin: number) => {
     if (sb.length !== solids.length) sb = solidBoxes();
-    return sb.some((q) => x > q.x0 - margin && x < q.x1 + margin && y > q.y0 - margin && y < q.y1 + margin && polyDist(q.pts, x, y) < margin);
+    return sb.some((q) => x > q.x0 - margin && x < q.x1 + margin && y > q.y0 - margin && y < q.y1 + margin && naheAn(q.pts, x, y, margin));
   };
   const piles: Pile[] = [];
   for (const [x, y] of D.piles) {

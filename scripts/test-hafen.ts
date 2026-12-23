@@ -10,6 +10,8 @@ import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
+import { naheAn, punktIn } from '../src/model/umriss';
+import { Bildrate, stufeFuer } from '../src/view/quality';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { shelterFactor } from '../src/physics/shelter';
 import { buildSailModel } from '../src/physics/sailForces';
@@ -23,6 +25,47 @@ const report = (name: string, ok: boolean, txt: string) => { console.log(`${name
 const b = cloneBoat(findBoat('hr352', HARBOR_BOATS)!);
 const p = buildManeuverParams(b), h = buildHarbor(b);
 const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
+
+// Umrisse mit vielen Ecken: Der Kanten-Index (src/model/umriss.ts) muss dasselbe sagen wie die einfache Rechnung über alle Kanten
+{
+  const n = 300, stern = Array.from({ length: n }, (_, i): [number, number] => { const a = (2 * Math.PI * i) / n, r = 60 + 25 * Math.sin(a * 9) + 6 * Math.sin(a * 41); return [r * Math.cos(a), r * Math.sin(a)]; });
+  let falsch = 0, drin = 0;
+  for (let k = 0; k < 4000; k++) {
+    const x = ((k * 7.31) % 220) - 110, y = ((k * 3.77) % 210) - 105;
+    let innen = false, d = Infinity;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = stern[i], [bx, by] = stern[(i + 1) % n], dx = bx - ax, dy = by - ay;
+      if (ay > y !== by > y && x < (dx * (y - ay)) / dy + ax) innen = !innen;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+      d = Math.min(d, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+    }
+    if (innen) drin++;
+    if (punktIn(stern, x, y) !== innen || naheAn(stern, x, y, 5) !== (innen || d < 5)) falsch++;
+  }
+  report('Umriss mit Kanten-Index', !falsch && drin > 500, `4000 Punkte, ${drin} innen, ${falsch} falsch`);
+}
+
+// Anfangsstufe nach Gerät (ADR 0025): alte und eingebaute Grafik fängt nicht in „hoch“ an
+{
+  const g = (grafik: string, o = {}) => stufeFuer({ touch: false, maxTextur: 16384, kerne: 8, grafik, ...o });
+  const soll: [string, string, object?][] = [
+    ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'einfach'], ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'normal'],
+    ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)', 'normal'], ['ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11)', 'hoch'],
+    ['ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)', 'einfach'], ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 'einfach'],
+    ['ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)', 'normal'], ['ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11)', 'normal'], ['ANGLE (AMD, AMD Radeon RX 6700 XT Direct3D11)', 'hoch'],
+    ['ANGLE (NVIDIA, NVIDIA GeForce MX150 Direct3D11)', 'normal'], ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', 'hoch'], ['ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)', 'hoch'],
+    ['Apple GPU', 'hoch'], ['Apple GPU', 'normal', { touch: true }], ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', 'normal', { kerne: 4 }],
+  ];
+  const falsch = soll.filter(([n, q, o]) => g(n, o) !== q).map(([n, q, o]) => `${n}: ${g(n, o)} statt ${q}`);
+  report('Darstellungsstufe je Grafikeinheit', !falsch.length, falsch.join('; ') || `${soll.length} Geräte`);
+
+  // Bildrate: wie lange, bis gemeldet wird? Auch 2 Bilder/s zählen, und Ruckler gehen nicht im Mittel unter
+  Object.defineProperty(globalThis, 'document', { value: { hidden: false }, configurable: true });
+  const dauer = (dts: number[]) => { let t = 0, m = ''; const r = new Bildrate((stark) => { m = `${stark ? 'stark' : 'langsam'} nach ${Math.round(t)} s`; }); for (let i = 0; t < 60 && !m; i++) { t += dts[i % dts.length]; r.tick(dts[i % dts.length]); } return m || 'nie'; };
+  const ist = [[1 / 60], [1 / 30], [1 / 18], [0.5], [0.01, 0.09]].map(dauer);
+  delete (globalThis as { document?: unknown }).document;
+  report('Bildrate meldet Ruckeln', ist[0] === 'nie' && ist[1] === 'nie' && /langsam nach [78] s/.test(ist[2]) && /stark nach [56] s/.test(ist[3]) && /langsam/.test(ist[4]), `60/30/18/2 Bilder/s, Ruckler im Wechsel: ${ist.join(', ')}`);
+}
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung
 {
