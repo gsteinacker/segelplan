@@ -535,7 +535,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig): Harbor {
   }
 
   return {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stau: cfg.stau,
+    starts: cfg.starts && [{ id: 'hafen', name: cfg.starts.erster, start }, ...cfg.starts.weitere.map((s) => ({ id: s.id, name: s.name, motor: s.motor, start: initialState(s.x, s.y, rad(s.psiDeg)) }))], stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => (cfg.wahrzeichen?.some((w) => Math.hypot(w.x - f.x, w.y - f.y) < 10) ? { ...f, turm: true } : f)), laternen,

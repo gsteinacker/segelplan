@@ -18,12 +18,13 @@ des Spiels ändert, Strömung in der Kammer und Leinen, die man bedienen muss.
 - Die Strömung folgt aus der Wassermenge (Anstieg mal Fläche durch Querschnitt), der Wirbel darüber ist geschätzt.
 - Leinen zu Pollern an Land werden mit dem Höhenunterschied länger oder kürzer: Aufwärts muss man dichtholen, abwärts fieren.
 - Abwärts hängt sich auf, wer nicht fiert: Das Boot krängt (Bild, Faustregel aus Gewicht mal 1 m), und bei Überlast reißt die Leine. Weil das bei
-  einem Meter Hub kaum passiert, hat die Übungsschleuse abwärts 2,5 m.
+  einem Meter Hub kaum passiert, hat die Übungsschleuse 2,5 m. Wählbar ist sie nur abwärts; aufwärts mit einem Meter fährt die Lektion.
 - Die Schleusung dauert anderthalb Minuten statt fünf bis zehn (Modell).
 - Geübt wird in einer erfundenen **Übungsschleuse** mit eigener Lektion; echte Schleusen bekommen ihre Maße aus OpenStreetMap.
 - Erste echte Schleuse ist die **Lemstersluis** im Ort Lemmer samt Zijlroede (nicht die große Prinses Margrietsluis). Den Höhenunterschied von
   0,3 m haben wir gerundet; im Winter und bei Sturm ist er anders.
-- **Klappbrücken** (`src/hafen/klappbruecke.ts`) öffnen von selbst für ein langsames Boot davor und schließen dahinter. Höhe und Breite stammen
+- **Klappbrücken** (`src/hafen/klappbruecke.ts`) öffnen von selbst für ein langsames Boot davor, oft erst nach bis zu 45 s, und schließen dahinter.
+  Manchmal warten schon ein oder zwei Boote (`src/hafen/brueckenstau.ts`, ausgelost): Sie fahren zuerst durch und machen auf erfundenen Plätzen fest. Höhe und Breite stammen
   aus OpenStreetMap, das Aussehen (Portal mit Waagebalken) ist für alle gleich und erfunden. Zu ist die Brücke immer ein Hindernis, auch für
   Boote ohne Mast.
 
@@ -35,4 +36,5 @@ des Spiels ändert, Strömung in der Kammer und Leinen, die man bedienen muss.
 ## Konsequenzen
 
 - `obstacles()` liefert neben dem Gegenverkehr auch die Tore; neue bewegliche Hindernisse gehen denselben Weg.
+- Lemmer hat einen zweiten Startplatz im Ort (`starts` im Hafenplan), weil der Weg von See zur Schleuse weit ist.
 - Andere Boote in der Kammer, Schleusengeld und Funk fehlen.

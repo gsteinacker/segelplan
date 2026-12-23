@@ -81,7 +81,7 @@ Einstellungen (Aufgabe, Boot, Hafen, Antrieb, Drehsinn des Propellers, Wind, Str
 wählt man dort gemeinsam unter „Üben“ (`hafen/uebungen.ts`, Kurztext je Lektion in `lessons.ts`); im Code bleiben sie getrennt. Sie
 hält einen Entwurf (`Wahl`): Vor dem ersten Start zeigt das Bild ihn sofort, im Spiel gilt er erst mit „Neu starten“
 (`uebernimm` in `main.ts`). Offen trägt `body` die Klasse `einstellen`, alles andere ist dann ausgeblendet und das Spiel
-steht. `hafen/kai.ts` bestimmt je Hafen, woher es ablandig weht – zum Auslosen des Winds und für das Absegeln vom Kai.
+steht. Den Hafen wählt man auf Revierkarten (`hafen/revierkarte.ts`, ADR 0034). `hafen/kai.ts` bestimmt je Hafen, woher es ablandig weht – zum Auslosen des Winds und für das Absegeln vom Kai.
 Autopiloten (`hafen/pilots.ts`) greifen in jedem Schritt ein und fahren Lektionen vor; ihre Wege bemessen sie
 mit den Kennmanövern (`physics/trials.ts`).
 Der Hafenplan (`hafen/hafenplan.ts`, Taste 4) zeichnet dieselben Daten wie die Simulation als 2D-Skizze: den

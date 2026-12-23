@@ -39,6 +39,7 @@ import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { drehzahl } from '../model/drehzahl';
 import { Klappbruecke } from './klappbruecke';
+import { Brueckenstau } from './brueckenstau';
 import { KlappbrueckeView } from '../view/klappbrueckeView';
 import { Schleuse, uebungsschleuse } from './schleuse';
 import { Schleusentore } from '../view/schleusentore';
@@ -72,7 +73,9 @@ const st = {
   boat: mitPropeller(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
-  harbor: ['schleuse', 'schleuse-ab'].includes(params.get('hafen') ?? '') || PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
+  harbor: params.get('hafen')?.startsWith('schleuse') ? 'schleuse' : PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
+  /** Startplatz für freies Fahren (id), leer: der übliche */
+  start: params.get('start') ?? '',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
   gust: 0.2,
@@ -133,7 +136,7 @@ function applySails() {
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string): Harbor {
   const key = `${id}/${bootId}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : id === 'schleuse' || id === 'schleuse-ab' ? uebungsschleuse(b, id === 'schleuse-ab') : buildHarbor(b));
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -696,16 +699,19 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
   return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
-const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse())] : harbor.obstacles);
+const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle))] : harbor.obstacles);
+/** gewählter Startplatz; nur beim freien Fahren und nur, wo es mehrere gibt */
+const startplatz = () => (lesson || st.task !== 'frei' ? undefined : harbor.starts?.find((x) => x.id === st.start) ?? harbor.starts?.[0]);
 
 function restart() {
   setRaffer(false);
   const lz = lesson?.setup.zone?.(harbor, st.boat);
-  sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...harbor.tasks[st.task].start };
+  const platz = startplatz();
+  sim = lesson?.setup.start ? lesson.setup.start(harbor, st.boat) : { ...(platz?.start ?? harbor.tasks[st.task].start) };
   // Segelboote starten mit gesetzten Segeln vor dem Hafen in Fahrt – so bleibt Zeit, sie vor der Einfahrt
   // zu bergen. Ablegen beginnt am Kai: unter Segeln nur, wenn der Wind vom Land weht. Lektionen nach Thema.
   const task = harbor.tasks[st.task];
-  const sailsUp = lesson ? !!lesson.setup.sails : !st.boat.motor && st.antrieb === 'segel' && (!task.startLines || canSailOff());
+  const sailsUp = lesson ? !!lesson.setup.sails : !st.boat.motor && st.antrieb === 'segel' && !platz?.motor && (!task.startLines || canSailOff());
   resetSails(sailsUp);
   applySails();
   let motorIn = false;
@@ -773,6 +779,8 @@ function schreibeAdresse() {
   u.searchParams.set('boot', st.boat.id);
   if (st.harbor === 'uebung') u.searchParams.delete('hafen'); else u.searchParams.set('hafen', st.harbor);
   if (propeller === 'rechts') u.searchParams.delete('propeller'); else u.searchParams.set('propeller', propeller);
+  const platz = startplatz();
+  if (platz && platz !== harbor.starts![0]) u.searchParams.set('start', platz.id); else u.searchParams.delete('start');
   history.replaceState(null, '', u);
 }
 
@@ -795,9 +803,20 @@ let schleuse: Schleuse | null = null, tore: Schleusentore | null = null;
 /** Klappbrücken des Hafens mit ihrem Bild */
 let klapp: { b: Klappbruecke; v: KlappbrueckeView }[] = [];
 const wegDamit = (g: THREE.Group) => { stage.scene.remove(g); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); };
+/** wartende Boote vor den Klappbrücken: je Brücke keines bis zwei, bei jedem Start neu ausgelost (Modell) */
+let stau: { s: Brueckenstau; bilder: THREE.Group[] }[] = [];
+function stelleStau() {
+  for (const q of stau) for (const g of q.bilder) { stage.scene.remove(g); disposeGroup(g); }
+  const von = startplatz()?.id ?? 'hafen', typen = ['contessa32', 'motorkreuzer34', 'folkeboot', 'hr352'].filter((id) => id !== st.boat.id).map((id) => findBoat(id, HARBOR_BOATS)!);
+  stau = (harbor.stau ?? []).filter((p) => p.start === von).map((p, i) => {
+    const s = new Brueckenstau(p, harbor.klapp!.find((k) => k.name === p.bruecke)!, typen.slice(i, i + Math.floor(Math.random() * 3)));
+    return { s, bilder: s.boote.map((b, j) => { const g = buildMooredBoat(b.boot, { nachbar: true, name: bootsName(6 + 2 * i + j) }); placeBoat(g, b.x, b.y, b.psi); stage.scene.add(g); return g; }) };
+  });
+}
 function stelleSchleuse() {
   for (const k of klapp) wegDamit(k.v.group);
-  klapp = (harbor.klapp ?? []).map((p) => { const b = new Klappbruecke(p), v = new KlappbrueckeView(b); stage.scene.add(v.group); return { b, v }; });
+  klapp = (harbor.klapp ?? []).map((p) => { const b = new Klappbruecke(p, Math.random() < 0.4 ? 0 : 10 + Math.random() * 35), v = new KlappbrueckeView(b); stage.scene.add(v.group); return { b, v }; });
+  stelleStau();
   if (tore) wegDamit(tore.group);
   schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
   tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
@@ -820,7 +839,9 @@ function updateSchleuse(dt: number) {
   if (!schleuse && !klapp.length) return;
   const c = Math.cos(sim.psi), s = Math.sin(sim.psi), umriss = mp.outline.map(([x, y]): [number, number] => [sim.x + x * c - y * s, sim.y + x * s + y * c]);
   for (const k of klapp) {
-    const vor = k.b.auf, wort = k.b.update(dt, umriss, Math.hypot(sim.u, sim.v));
+    const vor = k.b.auf, q = stau.find((x) => x.s.plan.bruecke === k.b.b.name)?.s, fahrt = Math.hypot(sim.u, sim.v);
+    const wort = k.b.update(dt, umriss, fahrt, q?.wartet, q?.angestellt(sim.x, sim.y, fahrt));
+    q?.update(dt, k.b.auf === 1, { x: sim.x, y: sim.y, loa: st.boat.hull.loa });
     if (wort) showToast(wort, 'info');
     if (wort || k.b.auf !== vor) k.v.update();
     k.v.group.position.y = -festTiefer;
@@ -1164,7 +1185,7 @@ let einstellen = true;
 /** schon einmal gestartet: Änderungen gelten dann erst mit „Neu starten“, sonst zeigt das Bild sie sofort */
 let laeuft = false;
 let letzteWahl: Wahl = {
-  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb, propeller,
+  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, start: st.start, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
@@ -1181,6 +1202,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   if (lesson) endLesson();
   mode = w.modus === 'lektion' ? 'frei' : w.modus;
   setzeWind(w);
+  st.start = w.start;
   st.antrieb = w.antrieb;
   st.crew = CREW;
   st.task = l ? l.setup.task : w.modus === 'aufgabe' ? w.aufgabe : 'frei';
@@ -1192,6 +1214,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   // Das Spiel steht: ein Rechenschritt auf einer Kopie, damit die Segel im Bild schon zum Wind stehen
   if (vorschau) { step(mp, { ...sim }, input, environment(simTime), obstacles(), DT); return; }
   letzteWahl = w;
+  schreibeAdresse();
   zaehle('modus', w.modus);
   if (!l) zaehle('hafen', hafenId);
   if (w.modus === 'aufgabe') zaehle('aufgabe-start', w.aufgabe);
@@ -2381,12 +2404,14 @@ stage.onFrame.push((t, dt) => {
   stage.water.uniforms.uWave.value = stage.qualitaet === 'einfach' ? 0.04 : ruhig() ? 0.01 : Math.min(0.09, 0.012 + st.windKn * 0.0025);
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
   if (traffic && trafficGroup) placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
+  for (const q of stau) q.s.boote.forEach((b, i) => placeBoat(q.bilder[i], b.x, b.y, b.psi));
   updateSailView(t);
   if (stage.nacht) {
     const maschine = !!st.boat.motor || !mp.sails || input.throttle !== 0;
     nachtlichter.bewege(simTime, stage.camera, stage.renderer.getPixelRatio(), [
       { boot: st.boat, group: boatGroup, maschine },
       ...(traffic && trafficGroup ? [{ boot: traffic.boat, group: trafficGroup, maschine: true }] : []),
+      ...stau.flatMap((q) => q.s.boote.map((b, i) => ({ boot: b.boot, group: q.bilder[i], maschine: true }))),
     ]);
     lampe.bewege(dt, stage.camera, harborView.group, boatGroup, st.boat.hull.loa * 0.3, st.boat.hull.freeboard + 1.4);
   }
@@ -2504,6 +2529,8 @@ uebernimm(leiste.wahl, true);
   screenOf: (x: number, y: number, z = 0) => { const r = stage.renderer.domElement.getBoundingClientRect(); const v = new THREE.Vector3(x, z, -y).project(stage.camera); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; },
   cleatScreen: (id: LineId) => { const sp = cleatSpots().find((c) => c.lines.includes(id) && (mooring.lines[id].def.side === 0 || Math.sign(c.by) === mooring.lines[id].def.side))!; const r = stage.renderer.domElement.getBoundingClientRect(); const v = spotPos(sp.bx, sp.by).project(stage.camera); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; }, mooringView, stage, demo, get ls() { return ls; },
   setTask: (t: TaskId) => { st.task = t; mode = t === 'frei' ? 'frei' : 'aufgabe'; harborView.setTask(harbor.tasks[t]); restart(); },
+  /** Hafen in der Startleiste wählen, ohne die Karte zu öffnen (Browser-Test) */
+  waehleHafen: (id: string) => leiste.waehleHafen(id),
   setBoat: (id: string) => { setBoat(findBoat(id, HARBOR_BOATS)!); },
   depthAt: (x: number, y: number) => tiefeHier(x, y),
   isWater: (x: number, y: number) => isWater(x, y),
@@ -2519,7 +2546,7 @@ uebernimm(leiste.wahl, true);
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
-  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); },
+  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); },
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };

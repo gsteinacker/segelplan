@@ -1,6 +1,6 @@
 // Klappbrücken im Hafenkino (ADR 0033): öffnen, wenn ein Boot davor wartet. Ohne DOM, läuft auch in Node.
 //
-// Modell: Der Brückenwärter öffnet von selbst, sobald ein Boot langsam in die Nähe kommt, und schließt, wenn es durch ist. In Wirklichkeit gibt es
+// Modell: Der Brückenwärter öffnet von selbst, wenn ein Boot langsam in die Nähe kommt, aber nicht immer sofort, und schließt, wenn alle durch sind. In Wirklichkeit gibt es
 // Betriebszeiten, Mittagspausen und oft Brückengeld. Ganz geschlossen ist die Brücke immer ein Hindernis, auch für Boote ohne Mast.
 
 import type { Obstacle } from '../physics/maneuver';
@@ -23,18 +23,29 @@ export class Klappbruecke {
   /** 0 zu … 1 offen */
   auf = 0;
   private will = false;
-  constructor(readonly b: BrueckenPlan) {}
-  /** umriss: Rumpf in der Welt; fahrt über Grund (m/s) */
-  update(dt: number, umriss: P[], fahrt: number): string | null {
+  /** Zeit (s), seit der jemand wartet; -1: niemand */
+  private seit = -1;
+  /** Seite und Abstand (m), von wo das Boot kam */
+  private von = 0;
+  private weit = 0;
+  /** warte: so lange (s) lässt der Wärter ein Boot warten, bevor er öffnet */
+  constructor(readonly b: BrueckenPlan, public warte = 0) {}
+  /** umriss: Rumpf in der Welt; fahrt über Grund (m/s); stau: andere Boote müssen noch durch; angestellt: das eigene Boot steht hinter ihnen */
+  update(dt: number, umriss: P[], fahrt: number, stau = false, angestellt = false): string | null {
     const c = Math.cos(this.b.psi), s = Math.sin(this.b.psi);
     const ab = umriss.map(([x, y]) => [(x - this.b.x) * c + (y - this.b.y) * s, -(x - this.b.x) * s + (y - this.b.y) * c]);
-    const laengs = Math.min(...ab.map(([a]) => Math.abs(a))), quer = Math.min(...ab.map(([, q]) => Math.abs(q)));
+    const laengs = Math.min(...ab.map(([a]) => Math.abs(a))), quer = Math.min(...ab.map(([, q]) => Math.abs(q))), seite = Math.sign(ab[0][0]);
     const durch = Math.min(...ab.map(([a]) => a)) < 0 && Math.max(...ab.map(([a]) => a)) > 0;
     const war = this.auf;
-    if (!this.will && laengs < NAH && quer < 25 && fahrt < 1.8) { this.will = true; return `${this.b.name} öffnet`; }
-    if (this.will && !durch && (laengs > WEG + NAH || (laengs > NAH + 5 && this.auf === 1))) this.will = false;
+    if (!this.will) {
+      if (this.seit < 0 && ((laengs < NAH && quer < 25 && fahrt < 1.8) || angestellt)) {
+        this.seit = 0; this.von = seite; this.weit = laengs;
+        if (this.warte > 3) return `${this.b.name}: Rot. Der Brückenwärter lässt dich noch warten`;
+      }
+      if (this.seit >= 0 && (this.seit += dt) >= this.warte) { this.will = true; this.seit = -1; return `${this.b.name} öffnet`; }
+    } else if (!durch && !stau && (laengs > Math.max(NAH, this.weit) + WEG || (seite !== this.von && laengs > NAH + 5 && this.auf === 1))) this.will = false;
     this.auf = Math.max(0, Math.min(1, this.auf + ((this.will || durch ? 1 : -1) * dt) / DAUER));
-    return war < 1 && this.auf === 1 ? `${this.b.name} ist offen` : null;
+    return war < 1 && this.auf === 1 ? `${this.b.name} ist offen${stau ? ', die Boote vor dir fahren zuerst' : ''}` : null;
   }
   signal(): 'rot' | 'rotgruen' | 'gruen' { return this.auf === 1 ? 'gruen' : this.will ? 'rotgruen' : 'rot'; }
   hindernisse(): Obstacle[] {

@@ -448,6 +448,48 @@ body.compact .ue-gruppe summary span:first-child::before { content: '▸ '; }
 body.compact .ue-gruppe[open] summary span:first-child::before { content: '▾ '; }
 body.compact #startleiste .ue { padding: 8px; }
 body.compact.side-sheet .sl-uebung .ue-kurz { display: none; }
+/* Hafenwahl auf Revierkarten (src/hafen/revierkarte.ts) */
+#startleiste .sl-hafen { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; height: var(--sl-h); min-height: 0; padding: 0 10px; text-align: left; }
+.sl-hafen > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-hafen::after { content: '▴'; color: var(--acc); }
+.sl-hafen[aria-expanded=true] { border-color: var(--acc); }
+#revierkarte { --rk-h: min(560px, calc(100dvh - var(--leiste, 150px) - 250px)); position: absolute; z-index: 3; left: 0; bottom: calc(100% + 8px); max-width: 100%; padding: 14px 16px 10px; background: #0d2237; text-align: left; }
+.rk-reiter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+#startleiste .rk-tab { padding: 6px 11px; font: inherit; font-size: 13px; color: inherit; white-space: nowrap; cursor: pointer; border: 1px solid var(--line); border-radius: 999px; background: none; }
+#startleiste .rk-tab.offen { border-color: var(--acc); background: rgba(51,225,255,.14); }
+.rk-uebung { border-style: dashed !important; }
+.rk-uebung + .rk-tab:not(.rk-uebung) { margin-left: 10px; }
+.rk-zahl { margin-left: 6px; color: var(--muted); font-size: 12px; }
+.rk-inhalt { display: flex; gap: 14px; align-items: flex-start; }
+.rk-liste { flex: 0 0 210px; max-height: var(--rk-h); overflow-y: auto; }
+#startleiste .rk-eintrag { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; padding: 5px 9px; font: inherit; font-size: 13px; color: inherit; text-align: left; cursor: pointer; border: 1px solid transparent; border-radius: 8px; background: none; }
+#startleiste :is(.rk-eintrag, .rk-tab).zeigt { background: rgba(255,255,255,.08); }
+#startleiste :is(.rk-eintrag, .rk-uebung).an { border-color: var(--gold); }
+.rk-art { font-size: 11px; color: var(--muted); }
+.rk-karte { flex: none; width: min(calc(var(--rk-h) * var(--rk-zahl, 1.2)), calc(100vw - 300px)); }
+.rk-blatt { position: relative; aspect-ratio: var(--rk-form); overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #164463; }
+.rk-blatt svg { display: block; width: 100%; height: 100%; }
+.rk-land { fill: #b9ad85; stroke: #e6dcb8; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rk-see { fill: #164463; stroke: #e6dcb8; stroke-width: 1; vector-effect: non-scaling-stroke; }
+#startleiste .rk-punkt { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.rk-punkt i { position: absolute; left: -6px; top: -6px; box-sizing: border-box; width: 12px; height: 12px; border: 2px solid #0d2237; border-radius: 50%; background: var(--acc); }
+.rk-punkt i::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+.rk-punkt.bucht i { background: #0d2237; border-color: var(--acc); }
+.rk-punkt.an i { background: var(--gold); }
+.rk-punkt span { position: absolute; left: 0; top: 0; padding: 0 5px; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; border-radius: 5px; background: rgba(13,34,55,.82); }
+.rk-punkt.ohne:not(.zeigt) span { visibility: hidden; }
+.rk-punkt.zeigt { z-index: 2; }
+.rk-punkt.zeigt span { background: var(--acc); color: #0d2237; }
+.rk-quelle { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+body.compact #revierkarte { right: 0; bottom: 0; height: calc(100dvh - 60px); padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px 16px 0 0; }
+body.compact .rk-reiter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px; }
+body.compact #startleiste .rk-tab { padding: 10px 13px; }
+body.compact:not(.side-sheet) .rk-inhalt { flex-direction: column-reverse; align-items: stretch; }
+body.compact:not(.side-sheet) .rk-karte { width: 100%; }
+body.compact:not(.side-sheet) .rk-liste { flex: none; max-height: none; }
+body.compact #startleiste .rk-eintrag { padding: 11px 9px; }
+body.compact.side-sheet .rk-karte { width: auto; flex: 1; }
+body.compact.side-sheet .rk-liste { flex-basis: 180px; max-height: none; }
 
 .sl-wetter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
 .sl-wetter .slider { margin: 4px 0 8px; }

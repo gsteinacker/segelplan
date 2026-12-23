@@ -6,6 +6,7 @@
 import type { TidePlan } from '../tide';
 import type { Kammer } from '../schleuse';
 import type { BrueckenPlan } from '../klappbruecke';
+import type { StauPlan } from '../brueckenstau';
 import type { Land } from '../../view/flagge';
 import type { Feuer, Haeuser3d, Umgebung, Wahrzeichen } from '../harbor';
 
@@ -80,12 +81,19 @@ export interface PlanConfig {
   /** Schleuse und Klappbrücken (ADR 0033) */
   schleuse?: Kammer;
   klapp?: BrueckenPlan[];
+  /** Boote, die vor den Klappbrücken warten können */
+  stau?: StauPlan[];
+  /** weitere Startplätze für freies Fahren; erster: Name des üblichen Starts */
+  starts?: { erster: string; weitere: { id: string; name: string; x: number; y: number; psiDeg: number; motor?: boolean }[] };
   /** Tide (geschätzt, ADR 0032) */
   tide?: TidePlan;
 }
 
 const KRANE_PULA: Wahrzeichen[] = ([[-60, -60, 100, 42], [150, -40, 80, 45], [160, -170, 60, 42], [-150, -230, 120, 38], [420, -720, 160, 45], [380, -830, 140, 48], [300, -890, 150, 45], [240, -900, 120, 42]] as const)
   .map(([x, y, psiDeg, h]) => ({ art: 'kran', x, y, psiDeg, h }));
+
+/** Lemmer: von der Schleuse durch den Binnenhaven und die Zijlroede nach Westen */
+const ZIJLROEDE: P[] = [[357, 20], [375, 84], [379, 95.5], [388, 112], [406, 150], [401, 205], [389.4, 235], [385, 249.5], [376.3, 275], [371, 292], [365, 311], [355, 326], [336, 343], [308, 357], [253, 379], [149, 389], [60, 392], [-60, 435], [-200, 495], [-333, 554], [-500, 600], [-660, 645]];
 
 const haeuser = (m: { default: unknown }) => m.default as Haeuser3d;
 
@@ -377,7 +385,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [
       { line: [[-330, -605], [-110, -591], [120, -645], [255, -645], [290, -570], [253, -453]], w: 70, depth: 3 },
       { line: [[253, -453], [235, -370], [239, -326], [245, -307], [334, -52], [357, 20]], w: 34, depth: 3 },
-      { line: [[357, 20], [375, 84], [379, 95.5], [388, 112], [406, 150], [401, 205], [389.4, 235], [385, 249.5], [376.3, 275], [371, 292], [365, 311], [355, 326], [336, 343], [308, 357], [253, 379], [149, 389], [60, 392], [-60, 435], [-200, 495], [-333, 554], [-500, 600], [-660, 645]], w: 40, depth: 2.6 },
+      { line: ZIJLROEDE, w: 40, depth: 2.6 },
       { line: [[120, -645], [178, -625], [172, -540], [171, -480], [166, -400]], w: 24, depth: 3 },
     ],
     startAufgabe: { x: 140, y: -640, psiDeg: 100 },
@@ -390,7 +398,16 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { name: 'Flevobrug', x: 148.5, y: 388.3, psi: Math.PI, weite: 8, bahn: 8, hoch: 0.8, gesamt: 27 },
       { name: 'Zijlroedebrug', x: -333.4, y: 554.9, psi: (158.5 * Math.PI) / 180, weite: 8, bahn: 11, hoch: 1.45, gesamt: 38 },
     ],
-    hinweis: 'Durch die Lemstersluis geht es in den Ort: Bei Grün einlaufen, Vor- und Achterleine fest, dann schleust sie dich rund 30 cm nach unten. Dahinter öffnen drei Klappbrücken, wenn du langsam davor wartest. Schleusenzeiten und Brückengeld fehlen.',
+    // im Ort vor den beiden Brücken: Von See aus ist der Weg zur Schleuse weit
+    starts: { erster: 'Vor dem Hafen', weitere: [{ id: 'zijlroede', name: 'Im Ort', x: -95, y: 449, psiDeg: -20, motor: true }] },
+    // Bahnen erfunden: im breiten Wasser warten, durch die Brücke, dahinter am Ufer fest. Strecke ab der Schleuse, Abstand nach Süden bzw. Westen
+    stau: [
+      { bruecke: 'Flevobrug', start: 'zijlroede', linie: ZIJLROEDE, bahnen: [[[561, 2], [553, 0], [530, 0], [482, -16]], [[576, 3], [553, 0], [530, 0], [500, -16.5]]] },
+      { bruecke: 'Oude Sluisbrug', start: 'zijlroede', linie: ZIJLROEDE, bahnen: [[[318, 3], [300, 0], [215, 0], [168, -12]], [[333, 4], [300, 0], [215, 0], [186, -11]]] },
+      { bruecke: 'Oude Sluisbrug', start: 'hafen', linie: ZIJLROEDE, bahnen: [[[210, -3], [220, 0], [310, 0], [418, 13.5]], [[195, -4], [218, 0], [310, 0], [400, 13.5]]] },
+      { bruecke: 'Flevobrug', start: 'hafen', linie: ZIJLROEDE, bahnen: [[[529, -2], [537, 0], [560, 0], [618, -14]], [[514, -3], [537, 0], [560, 0], [600, -12]]] },
+    ],
+    hinweis: 'Durch die Lemstersluis geht es in den Ort: Bei Grün einlaufen, Vor- und Achterleine fest, dann schleust sie dich rund 30 cm nach unten. Dahinter liegen drei Klappbrücken. Wart langsam davor, bis sie öffnen: Das dauert unterschiedlich lange, und manchmal liegen schon Boote vor dir. Beim Start kannst du auch einen Platz im Ort wählen. Schleusenzeiten und Brückengeld fehlen.',
   },
   {
     id: 'stavoren', stadtkai: true, name: 'Stavoren', land: 'NL', laden: () => import('./stavoren.json'), gemessen: () => import('../haeuser/stavoren.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
@@ -504,7 +521,7 @@ export const PLANS: PlanConfig[] = EINTRAEGE.map((e) => Object.defineProperty(e,
 }) as PlanConfig);
 /** Übungshafen (kein Plan nötig) oder schon geladen */
 /** erfundene Häfen, die ohne Plan auskommen */
-export const ERFUNDEN: [string, string][] = [['uebung', 'Übungshafen'], ['schleuse', 'Übungsschleuse'], ['schleuse-ab', 'Übungsschleuse abwärts']];
+export const ERFUNDEN: [string, string][] = [['uebung', 'Übungshafen'], ['schleuse', 'Übungsschleuse']];
 export const planDa = (id: string) => daten.has(id) || !PLANS.some((p) => p.id === id);
 /** Hafenplan holen, gemessene Häuser gleich mit anfordern; beides nur einmal */
 export async function ladePlan(id: string): Promise<void> {

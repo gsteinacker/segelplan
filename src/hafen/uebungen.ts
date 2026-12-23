@@ -61,7 +61,7 @@ export function uebungsKasten(o: { waehle: (w: { aufgabe: TaskId } | { lektion: 
       const gruppe = el('details', { class: 'ue-gruppe' },
         el('summary', {}, el('span', {}, tag), el('span', { class: 'ue-zahl' }, `${fertig} von ${lektionen.length}`)),
         ...aufgaben.map((a) => eintrag(a.name, AUFGABE_KURZ, { an: s.aufgabe === a.id, frei: true, gesperrt: s.verfuegbar.includes(a.id) ? undefined : `Gibt es in ${s.hafen} nicht` }, () => o.waehle({ aufgabe: a.id }))),
-        ...lektionen.map((l) => eintrag(l.title, l.kurz, { an: s.lektion === l.id, fertig: s.geschafft.has(l.id), gesperrt: !s.uebungshafen && l.setup.hafen !== s.hafenId ? 'Nur im Übungshafen' : gehtNicht(l, s.boot) ?? undefined }, () => o.waehle({ lektion: l.id }))));
+        ...lektionen.map((l) => eintrag(l.title, l.kurz, { an: s.lektion === l.id, fertig: s.geschafft.has(l.id), gesperrt: !s.uebungshafen && !(l.setup.hafen && s.hafenId === 'schleuse') ? 'Nur im Übungshafen' : gehtNicht(l, s.boot) ?? undefined }, () => o.waehle({ lektion: l.id }))));
       (gruppe as HTMLDetailsElement).open = !schmal || gewaehlt;
       return gruppe;
     }));

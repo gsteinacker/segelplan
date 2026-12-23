@@ -2,10 +2,11 @@ import { TIDEN, type TideLage } from './tide';
 import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
-import { ERFUNDEN, ladePlan, planDa, PLANS } from './plans';
+import { ladePlan, planDa, PLANS } from './plans';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
+import { hafenName, hafenOrt, revierkarte } from './revierkarte';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
 
 // Startleiste: Was vor dem Ablegen feststeht (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom), als flacher Streifen unter
@@ -21,6 +22,8 @@ export interface Wahl {
   vorfuehren: boolean;
   boot: string;
   hafen: string;
+  /** Startplatz für freies Fahren (id), leer: der übliche */
+  start: string;
   antrieb: 'segel' | 'motor';
   /** Drehsinn voraus, von achtern gesehen: bestimmt, wohin der Radeffekt das Heck achteraus zieht */
   propeller: 'rechts' | 'links';
@@ -90,7 +93,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
       }
     }
     const platz = `${w.hafen}/${aufgabe()}`;
-    w = { ...w, ...teil };
+    w = { ...w, ...(teil.hafen && teil.hafen !== w.hafen ? { start: '' } : {}), ...teil };
     const gewaehlt = HARBOR_LESSONS.find((l) => l.id === w.lektion);
     if (gewaehlt && gehtNicht(gewaehlt, boot())) w.lektion = null;
     if (w.modus === 'lektion' && !w.lektion) w.modus = 'aufgabe';
@@ -118,7 +121,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   function zeigeUebungen(an: boolean) {
     const war = !kasten.root.hidden;
     if (an) {
-      zeigeMehr(false);
+      zeigeMehr(false); if (!karte.root.hidden) zeigeKarte(false);
       const l = lektion();
       kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', hafenId: w.hafen, boot: boot(), geschafft: lektionenGeschafft(),
         aufgabe: w.modus === 'aufgabe' ? w.aufgabe : null, lektion: l?.id ?? null }, document.body.classList.contains('compact'));
@@ -133,8 +136,19 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const freiText = el('p', { class: 'sl-hin' }, 'Ohne Aufgabe: Ruder, Gas und Segel ausprobieren.');
   // Boot und Hafen
   const bootSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string, string]), w.boot, (id) => setze({ boot: id }));
-  const hafenSel = select('Hafen', [...ERFUNDEN, ...PLANS.map((p) => [p.id, `${p.name} (${p.land ?? 'DK'})`] as [string, string])], w.hafen, (id) => setze({ hafen: id }));
-  const hafenSelect = hafenSel.root.querySelector('select')!;
+  // Hafenwahl auf Revierkarten (ADR 0034)
+  const karte = revierkarte({ waehle: (id) => { zeigeKarte(false); setze({ hafen: id }); }, zu: () => zeigeKarte(false) });
+  const hafenBtn = el('button', { type: 'button', class: 'ghost sl-hafen', 'aria-haspopup': 'dialog', 'aria-controls': 'revierkarte', 'aria-expanded': 'false' });
+  hafenBtn.addEventListener('click', () => zeigeKarte(!!karte.root.hidden));
+  function zeigeKarte(an: boolean) {
+    const war = !karte.root.hidden;
+    if (an) { zeigeMehr(false); if (!kasten.root.hidden) zeigeUebungen(false); root.style.setProperty('--leiste', `${root.offsetHeight}px`); void karte.oeffne(laedt ?? w.hafen); }
+    karte.root.hidden = !an;
+    hafenBtn.setAttribute('aria-expanded', String(an));
+    if (war && !an) hafenBtn.focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', (e) => { if (!karte.root.hidden && !root.contains(e.target as Node)) zeigeKarte(false); });
+  const hafenFeld = el('div', { class: 'sl-feld' }, el('span', {}, 'Hafen'), hafenBtn);
   // Antrieb
   const antriebSeg = segmented<'segel' | 'motor'>([['segel', 'Segeln'], ['motor', 'Maschine']], w.antrieb, (a) => setze({ antrieb: a }));
   const antriebHin = el('p', { class: 'sl-hin warn', id: 'sl-antriebhin' });
@@ -161,29 +175,32 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   // Wellen: Die Mole kennt das Modell nur im Übungshafen
   const seeSel = select('Seegang', [['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m'], ['1.5', '1,5 m'], ['2', '2 m']], String(w.see), (v) => setze({ see: Number(v) }));
   const tideSel = select('Tide', TIDEN, w.tide, (v) => setze({ tide: v as TideLage }));
+  /** Häfen mit mehreren Startplätzen (Lemmer), nur beim freien Fahren */
+  const startplaetze = () => (w.modus === 'frei' ? hafen().starts ?? [] : []), platz = () => startplaetze().find((x) => x.id === w.start) ?? startplaetze()[0];
+  const startSel = select<string>('Startplatz', [], '', (v) => setze({ start: v })), startSelect = startSel.root.querySelector('select')!;
   const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
   // dahinter (Pendler in main.ts, w.schwell) bleibt für ein späteres Wiedereinschalten.
   const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root);
   const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom und Windlage zum Kai' });
   const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
-  mehrBtn.addEventListener('click', () => { if (mehr.hidden) zeigeUebungen(false); zeigeMehr(!!mehr.hidden); });
+  mehrBtn.addEventListener('click', () => { if (mehr.hidden) { zeigeUebungen(false); zeigeKarte(false); } zeigeMehr(!!mehr.hidden); });
   const windCtl = el('div', {}, windText, kn.root, mehrBtn);
 
   const losBtn = el('button', { type: 'button', class: 'primary los' });
-  losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); kasten.root.hidden = true; o.los({ ...w }); } });
+  losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); kasten.root.hidden = karte.root.hidden = true; o.los({ ...w }); } });
   const tiefe = el('p', { class: 'sl-hin warn' });
   const ladeHin = el('p', { class: 'sl-hin warn', role: 'status' });
   const fuss = el('div', { class: 'sl-fuss' }, ladeHin, antriebHin, tiefe, o.quelle);
 
   const root = el('section', { id: 'startleiste', class: 'panel', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' },
     el('div', { class: 'sl-paar sl-was' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Was möchtest du tun?'), modusSeg.root), freiText, uebBtn, vorSeg.root),
-    el('div', { class: 'sl-paar sl-boot' }, bootSel.root, hafenSel.root),
+    el('div', { class: 'sl-paar sl-boot' }, bootSel.root, hafenFeld),
     el('div', { class: 'sl-paar sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root),
       el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), propSeg.root)),
-    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root),
+    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root, startSel.root),
     el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
-    losBtn, fuss, mehr, kasten.root);
+    losBtn, fuss, mehr, kasten.root, karte.root);
 
   // Windrose: goldener Pfeil = woher der Wind kommt, zum Ziehen; blauer Pfeil = wohin der Strom setzt
   const winkel = (e: PointerEvent) => { const r = rose.getBoundingClientRect(); return (Math.round((Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180) / Math.PI / 5) * 5 + 360) % 360; };
@@ -229,22 +246,25 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     vorSeg.root.hidden = !l || !PILOTS[l.id];
     vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
     bootSel.set(w.boot);
-    hafenSel.set(inLektion ? lektion()!.setup.hafen ?? 'uebung' : laedt ?? w.hafen);
+    // die Lektion „Durch die Schleuse“ hat ihre eigene Kammer, in der Liste steht nur die eine Übungsschleuse
+    const hafenId = !inLektion ? laedt ?? w.hafen : l?.setup.hafen ? 'schleuse' : 'uebung';
+    hafenBtn.dataset.wahl = hafenId;
+    hafenBtn.replaceChildren(el('span', {}, hafenName(hafenId)));
+    hafenBtn.title = inLektion ? 'Den Hafen legt die Lektion fest' : hafenOrt(hafenId);
+    hafenBtn.disabled = inLektion;
     ladeHin.hidden = !ladefehler;
     ladeHin.textContent = ladefehler;
-    hafenSelect.disabled = inLektion;
-    hafenSelect.title = inLektion ? 'Lektionen spielen im Übungshafen' : '';
     // Antrieb: vom Kai unter Segeln nur bei ablandigem Wind
     const vomKai: boolean = t !== 'ablegen' || (w.windKn >= 4 && wehtVomKai(h, b, w.windFromDeg));
-    const segel = l ? !!l.setup.sails : !b.motor && w.antrieb === 'segel';
+    const segel = l ? !!l.setup.sails : !b.motor && w.antrieb === 'segel' && !platz()?.motor;
     antriebSeg.set(segel ? 'segel' : 'motor');
-    antriebSeg.root.querySelectorAll('button').forEach((x) => { x.disabled = inLektion || !!b.motor; });
+    antriebSeg.root.querySelectorAll('button').forEach((x) => { x.disabled = inLektion || !!b.motor || !!platz()?.motor; });
     propSeg.set(w.propeller);
     const nein = !l && segel && !vomKai;
     // nur Warnungen; warum etwas gesperrt ist, steht am Knopf
     antriebHin.hidden = !nein;
     antriebHin.textContent = w.windKn < 4 ? 'Zu wenig Wind zum Absegeln. Du startest unter Maschine.' : `Bei Wind aus ${compassName(w.windFromDeg)} kommst du unter Segeln nicht vom Kai weg. Du startest unter Maschine.`;
-    antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : '';
+    antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : platz()?.motor ? 'An diesem Startplatz geht es unter Maschine los' : '';
     // Wind und Strom: in der Lektion fest
     const lw = l && { ...l.setup.wind, kn: lektionsWind(l, b) };
     zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, ...(inLektion ? { cur: 0, to: 0 } : h.tide && w.tide !== 'keine' ? { cur: w.tide === 'flut' || w.tide === 'ebbe' ? h.tide.strom : 0, to: (h.tide.flutNach + (w.tide === 'ebbe' ? 180 : 0)) % 360 } : { cur: w.currentKn, to: w.currentToDeg }) }, inLektion);
@@ -270,6 +290,10 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     // Häfen mit Tide: Der Strom folgt aus der Tide statt aus dem Regler; Seegang gibt es dort nicht
     const mitTide = !inLektion && !!h.tide, tide: TideLage = mitTide ? w.tide : 'keine';
     tideSel.root.hidden = !mitTide; seeSel.root.hidden = mitTide;
+    // Seegang gibt es in echten Häfen nicht: Wo man den Startplatz wählt, nimmt er dessen Stelle ein
+    const plaetze = startplaetze();
+    startSel.root.hidden = plaetze.length < 2;
+    if (plaetze.length > 1) { seeSel.root.hidden = true; startSelect.replaceChildren(...plaetze.map((p) => el('option', { value: p.id }, p.name))); startSel.set(platz()!.id); }
     tideSel.set(tide);
     tideSel.root.querySelector('select')!.title = h.tide ? `Modell, geschätzt: Hub ${fmt(h.tide.hub)} m, Strom vor der Einfahrt bis ${fmt(h.tide.strom)} kn` : '';
     if (tide !== 'keine') { strom.root.hidden = stromNach.root.hidden = true; } else strom.root.hidden = false;
@@ -293,9 +317,11 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     root,
     get wahl(): Wahl { return { ...w }; },
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
-    setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = true; zeichne(); },
+    setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = karte.root.hidden = true; zeichne(); },
     /** offenes Feld (Übungen; Böen, Strom und Wellen) schließen; true, wenn etwas zu schließen war */
-    schliesseMehr: () => { if (!kasten.root.hidden) { zeigeUebungen(false); return true; } const offen = !mehr.hidden; zeigeMehr(false); return offen; },
+    schliesseMehr: () => { if (!karte.root.hidden) { zeigeKarte(false); return true; } if (!kasten.root.hidden) { zeigeUebungen(false); return true; } const offen = !mehr.hidden; zeigeMehr(false); return offen; },
+    /** Hafen wählen wie auf der Karte (Browser-Test) */
+    waehleHafen: (id: string) => setze({ hafen: id }),
     fokus: () => losBtn.focus({ preventScroll: true }),
   };
 }

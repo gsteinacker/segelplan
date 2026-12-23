@@ -153,10 +153,10 @@ export const UEBUNGSKAMMER: Kammer = { x: 0, y: 0, psi: Math.PI / 2, l: 40, w: 9
 /** Mauer über Oberwasser (m) */
 const MAUER_UEBER = 0.8;
 /** abwärts mit mehr Hub: Bei einem Meter hängt man sich kaum auf */
-const KAMMER_AB: Kammer = { ...UEBUNGSKAMMER, hub: 2.5 };
+export const KAMMER_AB: Kammer = { ...UEBUNGSKAMMER, hub: 2.5 };
 
-/** ab: Start im Oberwasser, dann geht es abwärts */
-export function uebungsschleuse(own: BoatPreset, ab = false): Harbor {
+/** Wählbar ist sie nur abwärts, Start im Oberwasser; aufwärts mit einem Meter Hub fährt die Lektion (Hafen „schleuse-auf“) */
+export function uebungsschleuse(own: BoatPreset, ab = true): Harbor {
   const kammer = ab ? KAMMER_AB : UEBUNGSKAMMER, MAUER = kammer.hub + MAUER_UEBER;
   const { l, w } = kammer, B = w / 2, E = l / 2 + 6, beam = own.hull.beam, loa = own.hull.loa;
   const blocks: Harbor['blocks'] = [
@@ -194,7 +194,7 @@ export function uebungsschleuse(own: BoatPreset, ab = false): Harbor {
     done: (s) => Math.abs(s.y) < (l - loa) / 2 && Math.abs(Math.cos(s.psi)) < 0.2 && B - Math.abs(s.x) - beam / 2 < 1, stop: true,
   };
   return {
-    id: ab ? 'schleuse-ab' : 'schleuse', name: ab ? 'Übungsschleuse abwärts' : 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
+    id: ab ? 'schleuse' : 'schleuse-auf', name: 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
     obstacles, neighbors: [], piles: [], buoys: [], points, land: obstacles.slice(), shelters: [...blocks.filter((b) => b.kind === 'kai').map((b) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: MAUER })), ...buildings],
     buildings, blocks, tasks, schleuse: kammer,
   };

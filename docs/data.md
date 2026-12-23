@@ -21,6 +21,12 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 Die Quellenangaben stehen sichtbar im Kartenrand, in den Hafenplänen (`attribution`) und auf der Hilfeseite.
 Wer neue Daten hinzufügt, muss die Angabe dort ergänzen.
 
+## Revierkarten (`scripts/import-reviere.ts`)
+
+Hafenwahl ([ADR 0034](adr/0034-hafenwahl-auf-revierkarten.md)): `src/hafen/reviere.json` enthält je Revier die stark vereinfachte Küste aus OpenStreetMap und die Lage der
+Häfen. Nach jedem neuen Hafen das Skript laufen lassen, sonst schlägt `test-hafen` an. Reviere und Ausschnitte stehen in `REVIERE`; Seen, die
+nicht zur Küste gehören (IJsselmeer, Oosterschelde), stehen dort mit ihrer Nummer.
+
 ## Hafenpläne (`scripts/import-harbors.ts`)
 
 ```sh

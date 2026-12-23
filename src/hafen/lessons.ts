@@ -85,7 +85,7 @@ export interface LessonZone { x: number; y: number; l: number; w: number; psi: n
 
 export interface LessonSetup {
   /** spielt in der Übungsschleuse statt im Übungshafen */
-  hafen?: 'schleuse';
+  hafen?: 'schleuse-auf';
   /** Windstärke (kn) mit Doppelruder, wenn sie von `wind` abweicht */
   windDoppelruder?: number;
   task: TaskId;
@@ -854,7 +854,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     tag: 'Besondere Lagen',
     kurz: 'Bei Grün einlaufen, Leinen bedienen, während das Wasser steigt',
     intro: () => 'Eine Schleuse hebt dich um einen Meter. Du läufst unten ein, machst an der rechten Mauer fest, und das Wasser steigt. Dabei werden die Leinen lose, und das einströmende Wasser schiebt am Boot. Ablauf und Zeiten sind ein Modell, in Wirklichkeit dauert es länger.',
-    setup: { task: 'laengsseits', hafen: 'schleuse', crew: 2, wind: { kn: 6, fromDeg: 250, gust: 0.1 }, start: () => initialState(2, -58, Math.PI / 2), throttle: 0 },
+    setup: { task: 'laengsseits', hafen: 'schleuse-auf', crew: 2, wind: { kn: 6, fromDeg: 250, gust: 0.1 }, start: () => initialState(2, -58, Math.PI / 2), throttle: 0 },
     steps: [
       ask('An der Schleuse brennen Rot und Grün zusammen. Was heißt das?', [
         { text: 'Noch warten, gleich wird geöffnet', ok: true, why: 'Richtig. Mach dich bereit, bleib aber noch weg. Erst Grün allein gibt die Einfahrt frei, Rot allein verbietet sie.' },

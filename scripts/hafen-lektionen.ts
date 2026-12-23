@@ -22,7 +22,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   const b = cloneBoat(findBoat(boatId, HARBOR_BOATS)!);
   if (propeller) b.hull.propHand = propeller;
   const p = buildManeuverParams(b);
-  const h = l.setup.hafen ? uebungsschleuse(b) : buildHarbor(b);
+  const h = l.setup.hafen ? uebungsschleuse(b, false) : buildHarbor(b);
   const schleuse = h.schleuse ? new Schleuse(h.schleuse) : null;
   const task = h.tasks[l.setup.task];
   const sim = l.setup.start ? l.setup.start(h, b) : { ...task.start };

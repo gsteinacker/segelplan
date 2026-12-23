@@ -22,6 +22,8 @@ import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { naheAn, punktIn } from '../src/model/umriss';
 import { Bildrate, stufeFuer } from '../src/view/quality';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
+import { Brueckenstau } from '../src/hafen/brueckenstau';
+import reviere from '../src/hafen/reviere.json';
 import { shelterFactor } from '../src/physics/shelter';
 import { buildSailModel } from '../src/physics/sailForces';
 import { einfahrt } from './einfahrt-versuch';
@@ -156,6 +158,37 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   const lauf = (k: Klappbruecke, y: number, v: number, s: number) => { for (let t = 0; t < s; t += 0.1) k.update(0.1, boot(y), v); return k.auf; };
   const k = new Klappbruecke(plan), schnell = lauf(k, -40, 3, 10), zu = k.hindernisse().length, auf = lauf(k, -40, 0.5, 20), offen = k.hindernisse().length, drunter = lauf(k, 0, 0, 60), danach = lauf(k, 90, 2.5, 30);
   report('Klappbrücke', schnell === 0 && zu === 3 && auf === 1 && offen === 2 && drunter === 1 && danach === 0, `schnell ${schnell}, wartend ${auf}, darunter ${drunter}, danach ${danach}`);
+}
+
+// Wartende Boote vor den Brücken von Lemmer: Die Bahnen sind frei von Land und Nachbarn, alle kommen durch und machen fest, erst dann schließt die Brücke
+{
+  const h = buildPlanHarbor(findBoat('hr352')!, PLANS.find((q) => q.id === 'lemmer')!), schlecht: string[] = [], zeiten: string[] = [];
+  const kern = h.obstacles.filter((o) => o.closed), weg = { x: 1e4, y: 1e4, loa: 10 }, weitWeg: [number, number][] = [[1e4, 1e4], [1e4 + 1, 1e4], [1e4, 1e4 + 1]];
+  for (const plan of h.stau!) for (const typen of [['contessa32', 'motorkreuzer34'], ['motorkreuzer34', 'hr352']]) {
+    const bp = h.klapp!.find((k) => k.name === plan.bruecke)!, k = new Klappbruecke(bp, 20), s = new Brueckenstau(plan, bp, typen.map((id) => findBoat(id, HARBOR_BOATS)!)), wo = `${plan.bruecke} (${plan.start})`;
+    const l = s.boote[1], hinten: [number, number] = [l.x - 20 * Math.cos(l.psi), l.y - 20 * Math.sin(l.psi)], ich: [number, number][] = [hinten, [hinten[0] + 1, hinten[1]], [hinten[0], hinten[1] + 1]];
+    let t = 0, auf = -1, vorher = 0;
+    for (; t < 500 && s.wartet; t += 0.1) {
+      k.update(0.1, ich, 0, s.wartet, s.angestellt(...hinten, 0)); s.update(0.1, k.auf === 1, weg);
+      if (k.auf < 1 && auf < 0) vorher = Math.max(vorher, ...s.boote.map((b) => b.weg)); else if (auf < 0) auf = t;
+      if (Math.round(t * 10) % 5 === 0) for (const b of s.boote) { const um = b.obstacle.pts as [number, number][], o = [...kern, ...k.hindernisse()].find((q) => um.some(([x, y]) => pointIn(q.pts as [number, number][], x, y))); if (o) schlecht.push(`${wo}: ${b.boot.id} stößt bei ${Math.round(b.x)}, ${Math.round(b.y)} an (${o.kind})`); }
+      const [a, b] = s.boote; if ((a.obstacle.pts as [number, number][]).some(([x, y]) => pointIn(b.obstacle.pts as [number, number][], x, y))) schlecht.push(`${wo}: Boote berühren sich`);
+    }
+    for (let i = 0; i < 3000; i++) { k.update(0.1, weitWeg, 0, s.wartet); s.update(0.1, k.auf === 1, weg); }
+    if (auf < 30 || vorher > 0 || s.wartet || !s.boote.every((b) => b.da) || k.auf > 0) schlecht.push(`${wo}: offen nach ${auf.toFixed(0)} s, vorher ${vorher} m, fest ${s.boote.map((b) => b.da)}, danach ${k.auf}`);
+    zeiten.push(`${wo} ${t.toFixed(0)} s`);
+  }
+  // eigenes Boot liegt im Weg: Sie halten an
+  const p0 = h.stau![0], s = new Brueckenstau(p0, h.klapp![1], [findBoat('contessa32')!]), b = s.boote[0], vor = { x: b.x + 22 * Math.cos(b.psi), y: b.y + 22 * Math.sin(b.psi), loa: 10 };
+  for (let i = 0; i < 600; i++) s.update(0.1, true, vor);
+  if (b.v || b.weg > 6) schlecht.push(`hält nicht an: ${b.weg.toFixed(1)} m`);
+  report('Boote vor der Klappbrücke', !schlecht.length, [...new Set(schlecht)].slice(0, 6).join('; ') || zeiten.join(', '));
+}
+
+// Revierkarten (Prototyp): Jeder Hafen liegt in genau einem Revier; sonst fehlt er in der Auswahl
+{
+  const ohne = PLANS.filter((p) => reviere.filter((r) => p.id in r.haefen).length !== 1).map((p) => p.id);
+  report('Revierkarten', !ohne.length, ohne.length ? `fehlen: ${ohne.join(', ')} (npx tsx scripts/import-reviere.ts)` : `${PLANS.length} Häfen in ${reviere.length} Revieren`);
 }
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung

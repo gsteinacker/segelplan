@@ -1,6 +1,7 @@
 import type { TidePlan } from './tide';
 import type { Kammer } from './schleuse';
 import type { BrueckenPlan } from './klappbruecke';
+import type { StauPlan } from './brueckenstau';
 import type { Land } from '../view/flagge';
 import type { Kennung } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
@@ -161,6 +162,10 @@ export interface Harbor {
   schleuse?: Kammer;
   /** Klappbrücken, die für wartende Boote öffnen */
   klapp?: BrueckenPlan[];
+  /** Boote, die davor warten können */
+  stau?: StauPlan[];
+  /** wählbare Startplätze für freies Fahren, der erste ist der übliche; motor: Start unter Maschine mit geborgenen Segeln */
+  starts?: { id: string; name: string; start: ManeuverState; motor?: boolean }[];
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;
