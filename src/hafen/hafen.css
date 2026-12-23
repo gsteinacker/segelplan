@@ -451,6 +451,8 @@ body.compact.side-sheet .sl-uebung .ue-kurz { display: none; }
 
 .sl-wetter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
 .sl-wetter .slider { margin: 4px 0 8px; }
+.sl-wetter .slider .row { flex-wrap: wrap; column-gap: 8px; }
+.sl-wetter .slider .row > :last-child { white-space: nowrap; }
 .sl-wind { font-weight: 600; color: var(--gold); }
 .sl-rose { width: 124px; height: 124px; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 50%; }
 .sl-rose:active { cursor: grabbing; }
