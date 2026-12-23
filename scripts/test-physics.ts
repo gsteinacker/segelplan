@@ -223,6 +223,43 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       }
       report(`${cfg.name}: Weg in die Marina`, eng > 2 && flach >= hh.depth!.harbourDepth - 0.1 && daneben >= 2.2, `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m, 25 m daneben ${daneben.toFixed(1)} m`);
     }
+    // Dänische Südsee: von jedem Startpunkt führt ein Weg mit genug Wasser bis zu Box und Kai. Suche auf einem 2-m-Raster statt entlang der Rinne:
+    // Die Rinnen sind hier zum Teil natürlich schmal, daneben darf es flach sein
+    for (const id of ['aeroeskoebing', 'marstal', 'faaborg', 'soenderborg', 'bagenkop', 'birkholm', 'svendborg', 'lyoe']) {
+      const cfg = PLANS.find((p) => p.id === id)!, tief = HARBOR_BOATS.find((x) => x.id === 'hr352')!, hh = buildPlanHarbor(tief, cfg), G = 2, B = hh.bounds;
+      const nx = Math.ceil((B.x1 - B.x0) / G), ny = Math.ceil((B.y1 - B.y0) / G), zu = new Uint8Array(nx * ny), soll = tief.hull.draft + 0.1;
+      const feld = (x: number, y: number) => Math.floor((y - B.y0) / G) * nx + Math.floor((x - B.x0) / G);
+      for (const o of hh.obstacles) for (let q = 0; q < o.pts.length; q++) {
+        const [ax, ay] = o.pts[q], [bx, by] = o.pts[(q + 1) % o.pts.length], dx = bx - ax, dy = by - ay, A = 2.2; // halbe Bootsbreite und etwas Luft
+        const von = (a: number, c: number, r: number) => Math.max(0, Math.floor((Math.min(a, c) - A - r) / G)), bis = (a: number, c: number, r: number, n: number) => Math.min(n - 1, Math.floor((Math.max(a, c) + A - r) / G));
+        for (let j = von(ay, by, B.y0); j <= bis(ay, by, B.y0, ny); j++) for (let i = von(ax, bx, B.x0); i <= bis(ax, bx, B.x0, nx); i++) {
+          const x = B.x0 + (i + 0.5) * G, y = B.y0 + (j + 0.5) * G, f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+          if (Math.hypot(ax + f * dx - x, ay + f * dy - y) < A) zu[j * nx + i] = 1;
+        }
+      }
+      const fehlt: string[] = [];
+      // Faaborg: keine erfundenen Untiefen vor den Molen
+      if (id === 'faaborg') for (const [x, y] of [[-64, -240], [-134, -150], [110, -330]]) if (depthAt(hh.depth!, x, y) < 4) fehlt.push(`Untiefe bei ${x}/${y}`);
+      for (const k of ['box', 'laengsseits'] as const) {
+        const t = hh.tasks[k]; if (!t?.zone || !hh.available.includes(k)) continue;
+        for (const [name, s] of [['frei', cfg.start], ['Aufgabe', t.start]] as const) {
+          const an = feld(s.x, s.y), gesehen = new Uint8Array(nx * ny), offen = [an]; let da = false;
+          if (depthAt(hh.depth!, s.x, s.y) < soll || zu[an]) { fehlt.push(`${k}: Start ${name} unfrei`); continue; }
+          gesehen[an] = 1;
+          while (offen.length && !da) {
+            const c = offen.pop()!, i = c % nx, j = Math.floor(c / nx);
+            if (Math.hypot(B.x0 + (i + 0.5) * G - t.zone.x, B.y0 + (j + 0.5) * G - t.zone.y) < 14) da = true;
+            for (const [u, v] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+              const m = v * nx + u, x = B.x0 + (u + 0.5) * G, y = B.y0 + (v + 0.5) * G;
+              if (u < 0 || v < 0 || u >= nx || v >= ny || gesehen[m] || zu[m] || !istWasser(hh, x, y) || depthAt(hh.depth!, x, y) < soll) continue;
+              gesehen[m] = 1; offen.push(m);
+            }
+          }
+          if (!da) fehlt.push(`${k} ab Start ${name}`);
+        }
+      }
+      report(`${cfg.name}: genug Wasser bis zum Liegeplatz`, !fehlt.length, fehlt.length ? `kein Weg: ${fehlt.join(', ')}` : `überall mindestens ${soll.toFixed(1)} m`);
+    }
     for (const cfg of PLANS) {
       const hh = buildPlanHarbor(b, cfg);
       const g = hh.depth!;

@@ -91,22 +91,31 @@ const haeuser = (m: { default: unknown }) => m.default as Haeuser3d;
 
 const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich aber, dann stimmt der Wasserstand nicht; das ist hier nicht nachgebildet. Die Brücke zum Westerhaven bleibt geschlossen.';
 
+/** Dänische Südsee: Gastboote vor allem aus Dänemark und Deutschland (Verteilung geschätzt, nur Bild) */
+const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
+const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
+
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'),
+    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // Start am Abzweig vom Møllegab: geradeaus nach Südwest durch die betonnte Rinne zur Marina (rote Tonnen an Backbord, die
     // grüne an Steuerbord, dann zwischen den Molenfeuern hindurch), nach Süden auf der Richtlinie 196° in den alten Hafen.
     // Tiefe der Rinne ist ein Richtwert (geschätzt); die Lage folgt den Tonnen aus OpenStreetMap
     start: { x: 140, y: 333, psiDeg: 199 },
+    startAufgabe: { x: -62, y: 271, psiDeg: 207 },
+    startQuay: { x: 78, y: 0, psiDeg: 268 },
     fairways: [{ line: [[190, 350], [109, 322], [59, 313], [5, 294], [-38, 284], [-129, 236]], w: 28, depth: 3.5 }],
     box: [-160, 134], boxText: 'in der Marina nördlich der Stadt, an einem der mittleren Stege',
     quay: [55, -196], quayText: 'im alten Hafen an der Südkaje',
+    hinweis: `Zur Marina geht es durch die betonnte Rinne nach Westen, in den alten Hafen geradeaus nach Süden. Die Fähre fehlt. ${OSTSEE}`,
   },
   {
-    id: 'marstal', stadtkai: true, name: 'Marstal', laden: () => import('./marstal.json'),
+    id: 'marstal', stadtkai: true, name: 'Marstal', laden: () => import('./marstal.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // Einfahrt im Norden an der Werft, zwischen dem Kopf der langen Mole (≈ −430/880) und der Landzunge (≈ −470/880). Start im betonnten
     // Fahrwasser östlich davor, Kurs West auf die Einfahrt zu
     start: { x: -330, y: 900, psiDeg: 175 },
+    // im Fahrwasser hinter der Mole, kurz vor den Stegen
+    startAufgabe: { x: -355, y: 320, psiDeg: 280 },
     // betonntes Fahrwasser von Südosten zur Einfahrt, dann zwischen Stadtkai und den roten Baken (Backbord beim
     // Einlaufen, an der Mole) nach Süden ins Becken (im 50-m-Raster nicht enthalten)
     fairways: [
@@ -115,53 +124,68 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
     box: [-374.5, 151.5], boxText: 'an einem der langen Stege vor dem Kai',
     quay: [-414.5, 68.5], quayText: 'am Kai zwischen zwei Stegen',
+    hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Die Fähren und der Strom quer vor der Einfahrt fehlen. ${OSTSEE}`,
   },
   {
-    id: 'faaborg', stadtkai: true, name: 'Faaborg', laden: () => import('./faaborg.json'),
+    id: 'faaborg', stadtkai: true, name: 'Faaborg', laden: () => import('./faaborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
-    fairways: [{ line: [[0, -340], [-12, -262], [-38, -175], [-25, -130]], w: 30, depth: 3.5 }],
+    // Die Untiefen vor den Molen, die das 50-m-Raster zeigt (einzelne Felder mit 0 m mitten in 5 m), gibt es nach Ortskenntnis nicht: verschmierte
+    // Molen. Dort gilt die Tiefe des Wassers ringsum
+    fairways: [
+      { line: [[0, -340], [-12, -262], [-38, -175], [-25, -130]], w: 30, depth: 3.5 },
+      { line: [[-64, -285], [-64, -190]], w: 100, depth: 5, luecke: true },
+      { line: [[-134, -185], [-134, -110]], w: 90, depth: 4.5, luecke: true },
+      { line: [[60, -330], [170, -330]], w: 90, depth: 5, luecke: true },
+    ],
     box: [55, -118], boxText: 'im mittleren Becken',
     quay: [20, -186], quayText: 'am langen Steg an der Südmole des mittleren Beckens',
+    hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. Die Tiefen vor den Molen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), molen: 'holz',
+    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
     start: { x: -320, y: -75, psiDeg: 5 },
     box: [-110, -35], boxText: 'an einem der langen Stege vom Ufer aus',
     quay: [-55, 30], quayText: 'an der Uferkante zwischen zwei Stegen',
+    hinweis: `Das ist der Yachthafen, nicht der Stadtkai am Alssund. ${OSTSEE}`,
   },
   {
-    id: 'bagenkop', name: 'Bagenkop', laden: () => import('./bagenkop.json'),
+    id: 'bagenkop', name: 'Bagenkop', laden: () => import('./bagenkop.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Nordwest zwischen Westmole und Nordmole in den Vorhafen, dann ins Yachtbecken im Osten
     start: { x: -190, y: 190, psiDeg: -60 },
+    startAufgabe: { x: -150, y: 30, psiDeg: -50 },
     // Einfahrt zwischen den Molen: Das 50-m-Raster verwischt die Westmole und erfindet dort Untiefen von 0,3 bis 2 m. Tiefe geschätzt
     fairways: [{ line: [[-190, 190], [-165, 105], [-163, 60], [-150, 30]], w: 100, depth: 3.5 }],
     box: [45, -15], boxText: 'im Yachtbecken an einem der Stege',
     quay: [15, -110], quayText: 'an der Südkaje des Yachtbeckens',
+    hinweis: `Zwischen den Molen hindurch in den Vorhafen, das Yachtbecken liegt im Osten. Die Tiefe der Einfahrt ist geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), molen: 'holz',
+    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
     // winziger Inselhafen: schmale betonnte Rinne von Südwest, im Hafen nur etwa 2 m
     start: { x: -75, y: -140, psiDeg: 58 },
     fairways: [{ line: [[-110, -210], [-43, -91], [-19, -52], [3, -33], [0, 10]], w: 14, depth: 2.2 }],
     box: [-2, 5], boxText: 'im kleinen Hafenbecken',
     quay: [-8, 20], quayText: 'an der Westmole im Hafenbecken',
+    hinweis: `Die Rinne ist schmal und nur gut 2 m tief, daneben sitzt du sofort fest. Die Tiefe ist geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'svendborg', stadtkai: true, name: 'Svendborg', laden: () => import('./svendborg.json'),
+    id: 'svendborg', stadtkai: true, name: 'Svendborg', laden: () => import('./svendborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
     box: [-8, -70], boxText: 'im runden Becken hinter der Bogenmole',
     quay: [-45, -55], quayText: 'an der Innenseite der Bogenmole',
+    hinweis: `Im Svendborgsund läuft oft kräftiger Strom, der hier fehlt. ${OSTSEE}`,
   },
   {
-    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'),
+    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Nordost aus tiefem Wasser in die schmale Einfahrt an der Ostmole
     start: { x: 60, y: 150, psiDeg: -100 },
     fairways: [{ line: [[70, 190], [32, 60], [18, 22], [-10, 0]], w: 16, depth: 2.6 }],
     box: [-25, -30], boxText: 'am Mittelsteg im Hafenbecken',
     quay: [10, -40], quayText: 'am Steg an der Ostmole',
+    hinweis: `Die Einfahrt an der Ostmole ist schmal, ihre Tiefe geschätzt. ${OSTSEE}`,
   },
   {
     id: 'pula', stadtkai: true, name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0008,

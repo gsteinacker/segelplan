@@ -62,6 +62,7 @@ const TAUFE: Record<Land, [string[], string[]]> = {
   IT: [['Stella Marina', 'Gabbiano', 'Allegra'], ['Trieste', 'Venezia', 'Monfalcone']],
   SI: [['Morska Zvezda', 'Burja'], ['Koper', 'Izola', 'Piran']],
   DE: [['Windspiel', 'Seestern'], ['München', 'Hamburg']],
+  DK: [['Havfruen', 'Mågen', 'Svanen', 'Nordlys'], ['Svendborg', 'Aarhus', 'København', 'Marstal']],
   NL: [['Zeemeeuw', 'Vrijheid', 'Noorderlicht'], ['Enkhuizen', 'Harlingen', 'Amsterdam']],
 };
 
