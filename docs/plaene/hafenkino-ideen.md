@@ -9,7 +9,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Werftrechnung und Zuschauer | mittel | klein | Prototyp hinter `?zuschauer`, noch nicht entschieden |
 | Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
 | Belegung des Hafens: leer, voll, knallvoll | hoch | offen | daraus neue Übungen für kreatives Anlegen |
-| Weitere Häfen: Cadzand/Zeeland, IJsselmeer, Cuxhaven, Helgoland, Borkum | mittel | mittel je Hafen | Wunsch aus dem segeln-forum; als Einstimmung auf neue Häfen |
+| Weitere Häfen: Cadzand/Zeeland, IJsselmeer, Cuxhaven, Helgoland, Borkum; Binnenhäfen: Seebruck am Chiemsee, Bodensee | mittel | mittel je Hafen | Wünsche von Nutzern; als Einstimmung auf neue Häfen |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
@@ -72,6 +72,9 @@ Stegkopf legen. Das Päckchen am Kai gibt es im Übungshafen schon als Aufgabe (
 Wunsch aus dem segeln-forum (2026-12-23): Cadzand (Zeeland, Revier des Fragenden), Häfen am IJsselmeer, dazu Cuxhaven, Helgoland und
 Borkum. Die letzten Meter ähneln sich überall, aber als gedankliche Einstimmung auf einen neuen Hafen ist es gut. Vor jedem Hafen
 Datenlage und Lizenzen prüfen (`docs/data.md`); an der Nordsee stellt sich die Frage nach Wasserstand und Strom.
+
+**Binnenhäfen** (2026-12-23): Ein Nutzer wünscht sich den Hafen in Seebruck am Chiemsee. Auch der Bodensee könnte interessant sein,
+dort ist noch kein Hafen ausgesucht.
 
 ## Leistung auf älteren Smartphones
 
