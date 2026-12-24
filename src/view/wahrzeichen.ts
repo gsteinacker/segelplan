@@ -141,6 +141,23 @@ function schloss(w: Extract<Wahrzeichen, { art: 'schloss' }>): THREE.Group {
   return g;
 }
 
+/** Achteckige Kirche (Nyord, 1846): gelber Backstein mit Strebepfeilern an den Ecken, dunkles Zeltdach, Laterne mit Zinkspitze. Höhen und Fenster geschätzt */
+function achteck(w: Extract<Wahrzeichen, { art: 'achteck' }>): THREE.Group {
+  const g = new THREE.Group(), { r, h } = w, wand: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [], zink: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [];
+  const acht = (z: THREE.BufferGeometry[], ru: number, ro: number, y0: number, y1: number) => z.push(new THREE.CylinderGeometry(ro, ru, y1 - y0, 8).translate(0, (y0 + y1) / 2, 0));
+  acht(wand, r, r, -1, h); acht(dach, r * 1.06, r * 0.2, h, h + r * 0.6);
+  acht(zink, r * 0.17, r * 0.17, h + r * 0.55, h + r * 0.95); acht(zink, r * 0.21, 0.02, h + r * 0.95, h + r * 1.6);
+  for (let k = 0; k < 8; k++) {
+    wand.push(new THREE.BoxGeometry(0.7, h * 0.85 + 1, 0.7).translate(0, h * 0.425 - 0.5, r).rotateY((k * Math.PI) / 4));
+    dunkel.push(new THREE.BoxGeometry(1.1, h * 0.5, 0.1).translate(0, h * 0.52, r * Math.cos(Math.PI / 8) + 0.02).rotateY(((k + 0.5) * Math.PI) / 4));
+  }
+  for (const [teile, farbe, rau] of [[wand, w.wand, 0.92], [dach, w.dach, 0.7], [zink, '#8d959a', 0.5], [dunkel, '#2a2c2e', 0.6]] as const) {
+    const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: farbe, roughness: rau, flatShading: true }));
+    teile.forEach((t) => t.dispose()); m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  return g;
+}
+
 /** Dänischer Kirchturm: quadratischer Schaft mit Gesims und je zwei Schallöffnungen, darauf Pyramidenhelm oder Haube, offene Laterne und Spitze. Aufteilung geschätzt */
 function kirchturm(w: Extract<Wahrzeichen, { art: 'kirchturm' }>): THREE.Group {
   const g = new THREE.Group(), { b, h, helm } = w, wand: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [];
@@ -153,6 +170,12 @@ function kirchturm(w: Extract<Wahrzeichen, { art: 'kirchturm' }>): THREE.Group {
     vier(dach, b * 0.54, b * 0.24, h, h + helm * 0.3);
     for (const x of [-1, 1]) for (const z of [-1, 1]) dach.push(new THREE.BoxGeometry(b * 0.07, helm * 0.25, b * 0.07).translate(x * b * 0.18, h + helm * 0.42, z * b * 0.18));
     vier(dach, b * 0.26, b * 0.12, h + helm * 0.54, h + helm * 0.7); vier(dach, b * 0.1, 0.02, h + helm * 0.7, h + helm);
+  } else if (w.giebel) {
+    const first = new THREE.BoxGeometry(b - 0.8, helm, b * 1.02).translate(0, h + helm / 2, 0), p = first.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > h + helm / 2) p.setZ(i, 0);
+    dach.push(first);
+    const n = 6; // Stufen je Giebel
+    for (const s of [-1, 1]) for (let k = 0; k <= n; k++) wand.push(new THREE.BoxGeometry(0.7, helm / n + 0.02, Math.max(b * (1 - k / n), 0.9)).translate(s * (b / 2 - 0.35), h + (helm / n) * (k + 0.5), 0));
   } else vier(dach, b * 0.55, 0.03, h, h + helm);
   for (const [teile, farbe, rau] of [[wand, w.wand, 0.92], [dach, w.dach, 0.7], [dunkel, '#23211f', 0.9]] as const) {
     const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: farbe, roughness: rau, flatShading: true }));
@@ -328,7 +351,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

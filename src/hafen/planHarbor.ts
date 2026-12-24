@@ -158,7 +158,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
   const fluegel = (b: { pts: P[]; h: number; c: number }) => cfg.einzelhaus?.find((e) => e.teile && pointIn(b.pts, e.x, e.y))?.teile?.map((pts) => ({ ...b, pts })) ?? [b];
-  const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).flatMap(fluegel).map(haus), stadt = D.stadt?.map(haus);
+  const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).flatMap(fluegel).map(haus), stadt = D.stadt?.flatMap(fluegel).map(haus);
   shelters.push(...buildings);
 
   const solidBoxes = () => solids.map((pts) => ({ pts, ...bboxOf(pts) }));
@@ -557,7 +557,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
 
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => (cfg.wahrzeichen?.some((w) => Math.hypot(w.x - f.x, w.y - f.y) < 10) ? { ...f, turm: true } : f)), laternen,

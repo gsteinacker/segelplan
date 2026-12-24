@@ -59,7 +59,9 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Schloss aus Backsteinflügeln (Umrisse um x, y) mit roten Satteldächern und rundem Eckturm; Höhe h bis zum First etwa, geschätzt */
   | { art: 'schloss'; x: number; y: number; psiDeg: 0; h: number; fluegel: [number, number][][]; turm: { x: number; y: number; r: number; h: number } }
   /** Kirchturm: quadratischer Schaft (Breite b, Höhe h), darauf Pyramidenhelm oder Haube mit Laterne (Höhe helm); Maße geschätzt */
-  | { art: 'kirchturm'; x: number; y: number; psiDeg: number; b: number; h: number; helm: number; dach: string; wand: string; laterne?: true }
+  | { art: 'kirchturm'; x: number; y: number; psiDeg: number; b: number; h: number; helm: number; dach: string; wand: string; laterne?: true; /** Satteldach (First in Richtung psiDeg, Höhe helm) zwischen Treppengiebeln statt Pyramidenhelm */ giebel?: true }
+  /** Achteckige Kirche (Nyord): Umkreis r, Wandhöhe h, Zeltdach mit achteckiger Laterne; Höhen geschätzt */
+  | { art: 'achteck'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   /** stumpfer gotischer Turm aus Backstein ohne Helm (Zierikzee) */
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
@@ -191,6 +193,8 @@ export interface Harbor {
   haeuser?: { land: Hausland; geschosse: [number, number]; gemessen?: () => Promise<Haeuser3d> };
   hoehen?: HoehenGrid;
   wahrzeichen?: Wahrzeichen[];
+  /** helle Häuser gekalkt statt mit Holzschalung (Bauerndörfer) */
+  putz?: boolean;
   /** Sicht in der Ferne: Dichte des Dunstes je m (nur Bild) */
   dunst?: number;
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */

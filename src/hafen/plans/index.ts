@@ -736,7 +736,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Das Binnentief liegt hinter einer Schleuse und hat keine Tide. Die Schleuse liegt außerhalb des Ausschnitts, die Tiefen sind geschätzt.',
   },
   {
-    id: 'omoe', name: 'Omø', land: 'DK', laden: () => import('./omoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'omoe', name: 'Omø', land: 'DK', laden: () => import('./omoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    // Omø Kirke (1828): weiß gekalkt, rote Dächer, schmaler Westturm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: -237.2, y: -756.8, psiDeg: -10, b: 3.8, h: 10, helm: 5, dach: '#a1452f', wand: '#f1eee4' }],
+    einzelhaus: [{ x: -230, y: -758, wand: '#f1eee4', dach: '#a1452f', h: 8.5, teile: [[[-236.6, -753.4], [-222, -756.1], [-223.1, -762.7], [-237.6, -760.2]]] }],
     start: { x: 230, y: 420, psiDeg: 240 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[230, 420], [165, 310], [135, 262], [122, 215], [104, 186], [97, 166], [112, 162], [122, 150], [118, 100]], w: 16, depth: 2.7 }, { line: [[104, 186], [56, 168], [46, 130], [44, 100]], w: 16, depth: 2.7 }],
@@ -744,9 +747,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [105, 125], boxText: 'an einem der Stege im Yachthafen', quay: [63, 125], quayText: 'an der Innenseite der Mole',
   },
   {
-    id: 'agersoe', name: 'Agersø', land: 'DK', laden: () => import('./agersoe.json'),
+    id: 'agersoe', name: 'Agersø', land: 'DK', laden: () => import('./agersoe.json'), naturufer: true, ferienhaeuser: 'dorf',
+    // Agersø Kirke: Backstein mit schmalem Westturm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
+    einzelhaus: [{ x: -340, y: 20, wand: '#9a4a38', dach: '#a1452f', h: 9, teile: [[[-349.6, 14.3], [-330.7, 16.6], [-331.8, 26], [-350.7, 23.7]]] }],
     // Agersø Mølle: Lage und Grundriss aus OpenStreetMap, Höhe und Farbe geschätzt
-    wahrzeichen: [{ art: 'muehle', x: -200, y: -114, psiDeg: 250, b: 9, h: 15, farbe: '#6f5a48' }],
+    wahrzeichen: [{ art: 'kirchturm', x: -351.2, y: 18.8, psiDeg: 7, b: 3.8, h: 11, helm: 5, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: -200, y: -114, psiDeg: 250, b: 9, h: 15, farbe: '#6f5a48' }],
     schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
     start: { x: 330, y: -30, psiDeg: 187 },
     // Fahrwasser und Hafentiefe geschätzt
@@ -755,7 +760,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-85, -38], boxText: 'an einem der Stege', quay: [-60, -4], quayText: 'am Kai unterhalb der Fischerhütten',
   },
   {
-    id: 'vejroe', name: 'Vejrø', land: 'DK', laden: () => import('./vejroe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'vejroe', name: 'Vejrø', land: 'DK', laden: () => import('./vejroe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     start: { x: 400, y: -220, psiDeg: 160 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[400, -220], [230, -170], [152, -118], [125, -95], [125, -50], [108, -28], [60, -10]], w: 18, depth: 2.8 }, { line: [[125, -95], [106, -114], [82, -133], [40, -108]], w: 12, depth: 2.8 }],
@@ -763,7 +768,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [95, -5], boxText: 'am nördlichen Steg', quay: [75, -44], quayText: 'am Kai der Mittelmole',
   },
   {
-    id: 'femoe', name: 'Femø', land: 'DK', laden: () => import('./femoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'femoe', name: 'Femø', land: 'DK', laden: () => import('./femoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    // Femø Kirke: weiß gekalkt, rote Dächer, Westturm mit Pyramidenhelm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: 402.7, y: -26.7, psiDeg: 5, b: 6.2, h: 13, helm: 7, dach: '#a1452f', wand: '#f1eee4' }],
+    einzelhaus: [{ x: 412, y: -26, wand: '#f1eee4', dach: '#a1452f', h: 9, teile: [[[405, -22], [419.1, -20.7], [420.4, -30.1], [405.9, -30.9]]] }],
     start: { x: -600, y: -88, psiDeg: 357 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-840, -85], [-470, -95], [-330, -108], [-240, -118], [-190, -122], [-160, -112], [-140, -92], [-122, -66], [-85, -72]], w: 24, depth: 2.7 }],
@@ -771,7 +779,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-95, -95], boxText: 'am Steg in der Hafenmitte', quay: [-92, -51], quayText: 'am Nordkai',
   },
   {
-    id: 'dybvig', name: 'Dybvig (Fejø)', land: 'DK', laden: () => import('./dybvig.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'dybvig', name: 'Dybvig (Fejø)', land: 'DK', laden: () => import('./dybvig.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    // Fejø Mølle: Holländermühle, Lage aus OpenStreetMap; Höhe und Farbe geschätzt
+    wahrzeichen: [{ art: 'muehle', x: -11.3, y: 876.2, psiDeg: 230, b: 13, h: 20, farbe: '#6f5a48' }],
     start: { x: 300, y: -620, psiDeg: 105 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[330, -840], [300, -640], [268, -520], [262, -400], [262, -290], [232, -180], [216, -110], [180, 58], [176, 95], [188, 128]], w: 18, depth: 2.6 }, { line: [[176, 95], [160, 138]], w: 12, depth: 2.5 }],
@@ -779,7 +789,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [226, 140], boxText: 'am Steg gegenüber der Einfahrt', quay: [208, 149], quayText: 'am kleinen Kai',
   },
   {
-    id: 'karrebaeksminde', stadtkai: true, name: 'Karrebæksminde', land: 'DK', laden: () => import('./karrebaeksminde.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'karrebaeksminde', stadtkai: true, name: 'Karrebæksminde', land: 'DK', laden: () => import('./karrebaeksminde.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
     start: { x: -830, y: -155, psiDeg: 30 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-850, -165], [-745, -108], [-690, -78], [-560, -45], [-430, -15], [-340, 12], [-200, 58]], w: 30, depth: 3.2 }, { line: [[-390, -2], [-371, -20], [-366, -42], [-300, -32], [-190, 4]], w: 16, depth: 2.8 }],
@@ -788,17 +798,22 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Im Kanal nach Næstved setzt in Wirklichkeit oft kräftiger Strom. Er ist nicht nachgebildet, du kannst ihn unter „Mehr“ einstellen.',
   },
   {
-    id: 'vordingborg', name: 'Vordingborg (Nordhavn)', land: 'DK', laden: () => import('./vordingborg.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'vordingborg', name: 'Vordingborg (Nordhavn)', land: 'DK', laden: () => import('./vordingborg.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
+    // Vor Frue Kirke: Lage aus OpenStreetMap, Bauform, Höhen und Farben angenommen
+    einzelhaus: [{ x: -390, y: 441, wand: '#9a4a38', dach: '#a1452f', h: 13, teile: [[[-409.5, 435.3], [-372, 435.3], [-372, 447.6], [-409.5, 447.6]]] }],
     start: { x: 760, y: -520, psiDeg: 130 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[850, -640], [690, -410], [540, -285], [441, -224], [406, -196], [402, -140], [395, -62]], w: 20, depth: 2.5 }],
     startAufgabe: { x: 600, y: -335, psiDeg: 142 },
     box: [430, -138], boxText: 'an einem der langen Stege', quay: [398, -34], quayText: 'am Ufer zwischen den Stegen',
     // Gåsetårnet, der Gänseturm: Lage aus OpenStreetMap, Höhe 36 m veröffentlicht, Bauform vereinfacht
-    wahrzeichen: [{ art: 'wehrturm', x: 31, y: 299, psiDeg: 0, b: 10.5, h: 26, ecken: 24, helm: { h: 10, dach: '#6f9c86', wand: '#9a5a45' } }],
+    wahrzeichen: [{ art: 'kirchturm', x: -409.4, y: 440.2, psiDeg: 0, b: 8.2, h: 20, helm: 9, dach: '#a1452f', wand: '#9a4a38' }, { art: 'wehrturm', x: 31, y: 299, psiDeg: 0, b: 10.5, h: 26, ecken: 24, helm: { h: 10, dach: '#6f9c86', wand: '#9a5a45' } }],
   },
   {
-    id: 'stubbekoebing', stadtkai: true, name: 'Stubbekøbing', land: 'DK', laden: () => import('./stubbekoebing.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'stubbekoebing', stadtkai: true, name: 'Stubbekøbing', land: 'DK', laden: () => import('./stubbekoebing.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
+    // Stubbekøbing Kirke: kräftiger Backsteinturm mit Treppengiebeln nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: -140.9, y: -261.1, psiDeg: -3.5, b: 11.8, h: 19, helm: 8, dach: '#a1452f', wand: '#9a4a38', giebel: true }],
+    einzelhaus: [{ x: -120, y: -264, wand: '#9a4a38', dach: '#a1452f', h: 12, teile: [[[-134.6, -257.2], [-101.1, -259.6], [-101.9, -272.2], [-135.3, -269.8]]] }],
     start: { x: -75, y: 330, psiDeg: 268 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-75, 330], [-82, 180], [-85, 110], [-75, 52], [-40, 24], [-38, 0], [-42, -28], [-100, -42]], w: 20, depth: 3.2 }, { line: [[-82, 180], [60, 75], [215, 20], [228, -50], [196, -76], [110, -72], [60, -60]], w: 18, depth: 2.7 }],
@@ -806,7 +821,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [100, -92], boxText: 'an den Stegen im Yachthafen östlich des Handelshafens', quay: [-100, -66], quayText: 'am Kai im alten Handelshafen',
   },
   {
-    id: 'nyord', engstelle: true, name: 'Nyord', land: 'DK', laden: () => import('./nyord.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'nyord', engstelle: true, name: 'Nyord', land: 'DK', laden: () => import('./nyord.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    // Nyord Kirke (1846): achteckig, gelber Backstein, dunkles Dach mit Laterne nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
+    wahrzeichen: [{ art: 'achteck', x: -23.2, y: 267.8, psiDeg: 26, r: 7.9, h: 5.5, wand: '#c9a55c', dach: '#2f3135' }],
+    einzelhaus: [{ x: -23.2, y: 267.8, wand: '#c9a55c', dach: '#2f3135', h: 3 }],
     start: { x: -230, y: -370, psiDeg: 65 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-250, -420], [-160, -180], [-105, -60], [-88.5, -16], [-90, 20], [-88, 52]], w: 9, depth: 2.4 }],

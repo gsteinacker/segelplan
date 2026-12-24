@@ -65,6 +65,9 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Kirchen, Mühlen und Schloss der Südsee** (`wahrzeichen`): Lage und Umrisse aus OpenStreetMap. Backstein und Kupferlaterne (St. Nikolai, Svendborg), Backstein (Kerteminde, St. Marien
   in Sønderborg) und Laternenspitze (Ærøskøbing) nach Beschreibungen, alle Höhen und die übrigen Farben angenommen. Schloss Sønderborg ist die OSM-Relation 2415351; der Import liest nur
   einfache Umrisse, keine Gebäude mit Innenhof, darum steht es als Wahrzeichen in `plans/index.ts`.
+- **Kirchen und Mühle im Smålandsfahrwasser**: Lage und Umrisse aus OpenStreetMap. Nach Beschreibungen auf lex.dk: Nyord (Achteck von 1846, gelber Backstein, dunkles Dach, Laterne mit Zink),
+  Stubbekøbing (Backsteinturm mit Treppengiebeln), Omø und Femø (weiß gekalkt, rote Dächer). Agersø (Backstein) nach einem Reiseportal, Vor Frue in Vordingborg ohne Beschreibung. Alle Höhen angenommen.
+- **Dorfhäuser** (`ferienhaeuser: 'dorf'`): helle Wände mit Kalkputz statt Holzschalung; welches Haus welche Farbe hat, ist erfunden.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
