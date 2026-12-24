@@ -11,6 +11,8 @@ export const AUFGABEN: { id: TaskId; name: string; tag: LessonTag }[] = [
   { id: 'box', name: 'In die Box', tag: 'Anlegen' },
   { id: 'boje', name: 'An die Mooringboje', tag: 'Anlegen' },
   { id: 'paeckchen', name: 'Ins Päckchen', tag: 'Anlegen' },
+  { id: 'quer', name: 'Quer vor die Dalben', tag: 'Besondere Lagen' },
+  { id: 'traube', name: 'An die Traube am Stegkopf', tag: 'Besondere Lagen' },
   { id: 'ankern', name: 'Ankern in der Bucht', tag: 'Besondere Lagen' },
 ];
 export const AUFGABE_KURZ = 'Freie Aufgabe, Wind und Hafen wählst du';
@@ -22,6 +24,8 @@ export interface UebungStand {
   uebungshafen: boolean;
   /** gewählter Hafen: Lektionen mit eigenem Hafen gehen auch dort */
   hafenId: string;
+  /** echter Hafen; alle Plätze belegt */
+  echt: boolean; knallvoll: boolean;
   boot: BoatPreset;
   geschafft: Set<string>;
   /** Auswahl: Aufgabe oder Lektion */
@@ -60,7 +64,7 @@ export function uebungsKasten(o: { waehle: (w: { aufgabe: TaskId } | { lektion: 
       // Smartphone: nur das Thema der Auswahl offen, sonst muss man an allem vorbeiwischen
       const gruppe = el('details', { class: 'ue-gruppe' },
         el('summary', {}, el('span', {}, tag), el('span', { class: 'ue-zahl' }, `${fertig} von ${lektionen.length}`)),
-        ...aufgaben.map((a) => eintrag(a.name, AUFGABE_KURZ, { an: s.aufgabe === a.id, frei: true, gesperrt: s.verfuegbar.includes(a.id) ? undefined : `Gibt es in ${s.hafen} nicht` }, () => o.waehle({ aufgabe: a.id }))),
+        ...aufgaben.map((a) => eintrag(a.name, AUFGABE_KURZ, { an: s.aufgabe === a.id, frei: true, gesperrt: s.verfuegbar.includes(a.id) ? undefined : (a.id === 'quer' || a.id === 'traube') && !s.knallvoll ? 'Nur in echten Häfen, wenn sie knallvoll sind' : s.echt && s.knallvoll && ['box', 'laengsseits', 'ablegen'].includes(a.id) ? 'Alles belegt, der Hafen ist knallvoll' : `Gibt es in ${s.hafen} nicht` }, () => o.waehle({ aufgabe: a.id }))),
         ...lektionen.map((l) => eintrag(l.title, l.kurz, { an: s.lektion === l.id, fertig: s.geschafft.has(l.id), gesperrt: !s.uebungshafen && !(l.setup.hafen && s.hafenId === 'schleuse') ? 'Nur im Übungshafen' : gehtNicht(l, s.boot) ?? undefined }, () => o.waehle({ lektion: l.id }))));
       (gruppe as HTMLDetailsElement).open = !schmal || gewaehlt;
       return gruppe;

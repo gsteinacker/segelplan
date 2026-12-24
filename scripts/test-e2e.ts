@@ -1216,7 +1216,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       // über den Text wählen; auf dem Smartphone erst das Thema aufklappen
       const uebung = (titel: string) => page.evaluate((x) => { const b = [...document.querySelectorAll<HTMLButtonElement>('#uebungen .ue')].find((e) => e.querySelector('.ue-titel')!.textContent!.startsWith(x))!; (b.closest('details') as HTMLDetailsElement).open = true; b.click(); }, titel);
       let k = await kasten();
-      ok(k.offen && k.imBild && k.breit && k.alle === 47 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
+      ok(k.offen && k.imBild && k.breit && k.alle === 49 && !k.ohneText, `${w}px: Auswahlkasten mit allen Übungen im Bild (${JSON.stringify(k)})`);
       ok(k.frei === 0 && k.aufgaben > 0, `${w}px: in Marstal nur freie Aufgaben wählbar`);
       ok(mobile ? k.offeneThemen === 1 : k.offeneThemen === 8, `${w}px: ${k.offeneThemen} Themen aufgeklappt`);
       await page.keyboard.press('Escape');
@@ -1712,6 +1712,35 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();
     }
+  },
+  async hafenBelegung() {
+    // Belegung (ADR 0035): neben dem Hafen wählen, mehr Boote im Bild, andere Aufgaben; steht in der Adresse
+    await Promise.all([[1280, 800], [390, 844]].map(async ([w, h]) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=lyoe`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), sel = document.querySelector<HTMLSelectElement>('.sl-belegung select')!;
+        const zahl = () => H.mooring.h.neighbors.length, stand = [zahl()], q = sel.getBoundingClientRect();
+        const da = q.width > 60 && q.right <= innerWidth;
+        for (const v of ['voll', 'knallvoll']) { sel.value = v; sel.dispatchEvent(new Event('change')); await warte(0.5); stand.push(zahl()); }
+        const adresse = location.search, aufgaben = H.mooring.h.available.join();
+        H.waehleHafen('uebung'); await warte(0.5); const uebung = !sel.offsetWidth;
+        H.waehleHafen('lyoe'); await warte(0.5);
+        H.setTask('quer'); await warte(0.2);
+        // von Hand an den Platz gesetzt und festgemacht: Vor- und Achterleine an die Dalben
+        const z = H.mooring.h.tasks.quer.zone; Object.assign(H.sim, { x: z.x, y: z.y, psi: z.psi, u: 0, v: 0, r: 0 });
+        return { da, stand, adresse, aufgaben, uebung, titel: H.mooring.h.tasks.quer.title, wieder: H.mooring.h.neighbors.length };
+      });
+      ok(r.da && r.stand[0] < r.stand[1] && r.stand[1] < r.stand[2], `${w}px: Belegung wählbar, mehr Boote (${JSON.stringify(r)})`);
+      ok(/belegung=knallvoll/.test(r.adresse) && /quer/.test(r.aufgaben) && !/box|laengsseits/.test(r.aufgaben) && r.uebung && r.wieder === r.stand[2], `${w}px: knallvoll mit eigenen Aufgaben, im Übungshafen ohne Auswahl`);
+      ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }));
   },
   async hafenAnkern() {
     // Dyvig: Aufgabe „Ankern in der Bucht“ von Hand gelöst; zu wenig Kette zählt nicht

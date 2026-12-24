@@ -1,3 +1,4 @@
+import { BELEGUNGEN, type Belegung } from './belegung';
 import { TIDEN, type TideLage } from './tide';
 import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
@@ -22,6 +23,8 @@ export interface Wahl {
   vorfuehren: boolean;
   boot: string;
   hafen: string;
+  /** Wie voll der Hafen ist (nur echte Häfen, Modell) */
+  belegung: Belegung;
   antrieb: 'segel' | 'motor';
   /** Drehsinn voraus, von achtern gesehen: bestimmt, wohin der Radeffekt das Heck achteraus zieht */
   propeller: 'rechts' | 'links';
@@ -49,7 +52,7 @@ export function compassName(d: number) { return ['N', 'NO', 'O', 'SO', 'S', 'SW'
 
 export interface StartleisteOpts {
   /** Hafen zum Entwurf (Liegeplätze, Tiefe), gebaut für das gewählte Boot */
-  hafen: (id: string, boot: string) => Harbor;
+  hafen: (id: string, boot: string, belegung: Belegung) => Harbor;
   /** Quellenangabe der Hafenpläne; gebraucht, solange das Bild oder der Entwurf einen echten Hafen zeigt */
   quelle: HTMLElement;
   quelleNoetig: () => boolean;
@@ -62,7 +65,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   let w: Wahl = { ...anfang };
   const boot = () => findBoat(w.boot, HARBOR_BOATS)!;
   const lektion = () => (w.modus === 'lektion' ? HARBOR_LESSONS.find((l) => l.id === w.lektion) ?? null : null);
-  const hafen = () => o.hafen(lektion() ? lektion()!.setup.hafen ?? 'uebung' : w.hafen, w.boot);
+  const hafen = () => o.hafen(lektion() ? lektion()!.setup.hafen ?? 'uebung' : w.hafen, w.boot, lektion() ? 'normal' : w.belegung);
   const aufgabe = (): TaskId => lektion()?.setup.task ?? (w.modus === 'aufgabe' ? w.aufgabe : 'frei');
   /** Kai im Spiel: nur dann ist „ablandig“ eine sinnvolle Wahl */
   const kai = () => (['laengsseits', 'ablegen'].includes(aufgabe()) ? ablandigAus(hafen(), boot()) : null);
@@ -90,14 +93,14 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
         return;
       }
     }
-    const platz = `${w.hafen}/${aufgabe()}`;
+    const platz = `${w.hafen}/${w.belegung}/${aufgabe()}`;
     w = { ...w, ...teil };
     const gewaehlt = HARBOR_LESSONS.find((l) => l.id === w.lektion);
     if (gewaehlt && gehtNicht(gewaehlt, boot())) w.lektion = null;
     if (w.modus === 'lektion' && !w.lektion) w.modus = 'aufgabe';
     const da = hafen().available;
     if (!da.includes(w.aufgabe)) w.aufgabe = da.find((t) => t !== 'frei') ?? 'laengsseits';
-    if (platz !== `${w.hafen}/${aufgabe()}`) auslosen();
+    if (platz !== `${w.hafen}/${w.belegung}/${aufgabe()}`) auslosen();
     melde();
   }
 
@@ -121,7 +124,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (an) {
       zeigeMehr(false); if (!karte.root.hidden) zeigeKarte(false);
       const l = lektion();
-      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', hafenId: w.hafen, boot: boot(), geschafft: lektionenGeschafft(),
+      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', hafenId: w.hafen, echt: istEcht(), knallvoll: w.belegung === 'knallvoll', boot: boot(), geschafft: lektionenGeschafft(),
         aufgabe: w.modus === 'aufgabe' ? w.aufgabe : null, lektion: l?.id ?? null }, document.body.classList.contains('compact'));
       root.style.setProperty('--leiste', `${root.offsetHeight}px`);
     }
@@ -172,6 +175,11 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   losen.addEventListener('click', () => { w.lage = 'zufall'; auslosen(); melde(); });
   // Wellen: Die Mole kennt das Modell nur im Übungshafen
   const seeSel = select('Seegang', [['0', 'keiner'], ['0.5', '0,5 m'], ['0.9', '0,9 m'], ['1.2', '1,2 m'], ['1.5', '1,5 m'], ['2', '2 m']], String(w.see), (v) => setze({ see: Number(v) }));
+  // Belegung nur in echten Häfen: Übungshafen und Übungsschleuse haben feste Plätze (ADR 0035)
+  const istEcht = () => PLANS.some((p) => p.id === w.hafen);
+  const belSel = select<Belegung>('Belegung', BELEGUNGEN.map(([v, name]) => [v, name] as [Belegung, string]), w.belegung, (v) => setze({ belegung: v }));
+  belSel.root.classList.add('sl-belegung');
+  belSel.root.querySelector('select')!.title = 'Wie voll der Hafen ist. Die Boote sind erfunden (Modell), der Weg zum Liegeplatz bleibt frei.';
   const tideSel = select('Tide', TIDEN, w.tide, (v) => setze({ tide: v as TideLage }));
   const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
@@ -193,7 +201,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     el('div', { class: 'sl-paar sl-boot' }, bootSel.root, hafenFeld),
     el('div', { class: 'sl-paar sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root),
       el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), propSeg.root)),
-    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root),
+    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root, belSel.root),
     el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
     losBtn, fuss, mehr, kasten.root, karte.root);
 
@@ -284,7 +292,10 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     }
     // Häfen mit Tide: Der Strom folgt aus der Tide statt aus dem Regler; Seegang gibt es dort nicht
     const mitTide = !inLektion && !!h.tide, tide: TideLage = mitTide ? w.tide : 'keine';
-    tideSel.root.hidden = !mitTide; seeSel.root.hidden = mitTide;
+    tideSel.root.hidden = !mitTide; seeSel.root.hidden = mitTide || (!inLektion && istEcht());
+    belSel.root.hidden = inLektion || !istEcht();
+    belSel.set(w.belegung);
+    root.classList.toggle('sl-breit', mitTide && !belSel.root.hidden);
     tideSel.set(tide);
     tideSel.root.querySelector('select')!.title = h.tide ? `Modell, geschätzt: Hub ${fmt(h.tide.hub)} m, Strom vor der Einfahrt bis ${fmt(h.tide.strom)} kn` : '';
     if (tide !== 'keine') { strom.root.hidden = stromNach.root.hidden = true; } else strom.root.hidden = false;

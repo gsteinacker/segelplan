@@ -72,7 +72,7 @@ export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'anker' | 'muring';
 
-export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'frei';
+export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'quer' | 'traube' | 'frei';
 
 export interface Buoy { x: number; y: number; free: boolean }
 
@@ -89,6 +89,8 @@ export interface Task {
   stop: boolean;
   /** Welche Leinen belegt sein müssen (jede innere Liste: mindestens eine davon) */
   needLines?: LineId[][];
+  /** true: längsseits an Dalben, die Crew wirft das Lasso auch ohne Steg voraus; false: an einem Boot, Dalben in der Nähe zählen nicht */
+  anDalben?: boolean;
   /** Leinen, die zu Beginn belegt sind (auf Slip, damit die Crew sie von Bord loswerfen kann) */
   startLines?: { id: LineId; side: 1 | -1 }[];
 }
@@ -360,6 +362,7 @@ export function buildHarbor(own: BoatPreset): Harbor {
       done: () => false,
       stop: false,
     },
+    get quer() { return this.frei; }, get traube() { return this.frei; }, // nur in echten Häfen, wenn sie knallvoll sind
     get ankern() { return this.frei; }, // eigene Lektion „Ankern“, hier keine Aufgabe
   };
   return {

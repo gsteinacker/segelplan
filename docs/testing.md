@@ -14,7 +14,7 @@ npm run ausliefern          # prüfen, pushen, im Hintergrund bis live verfolgen
 npm run pruefen             # nur prüfen, was die Änderungen gegenüber origin/main brauchen
 npm run pruefen -- --alles  # alles
 npm run check               # TypeScript (nur src/)
-npm test                    # Selbsttests in Node, ~3 min; einzeln: npm test -- physik hafen aufgaben fahrt
+npm test                    # Selbsttests in Node, ~3 min; einzeln: npm test -- physik hafen belegung aufgaben fahrt
 npm run test:e2e            # Browser-Tests mit Chrome, ~10 min; einzeln: npm run test:e2e -- --only=toern,demo
 npm run test:browser        # andere Browser (einmalig: npx playwright install); einzeln: -- webkit iphone
 ```
@@ -32,6 +32,7 @@ Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst l�
 |---|---|---|
 | Physik | `scripts/test-physics.ts` | Wirbelgitter gegen die Plattentheorie, Polare der Vindö 50, Plausibilität von Fahrt, Drehkreis, Radeffekt, Windversatz, Gezeitenmodell; Tunnelöffnungen des Bugstrahlruders liegen auf der Rumpfhaut |
 | Hafenkino | `scripts/test-hafen.ts` | Vorführungen aller Motor-Lektionen mit HR 352 (rechts- und linksdrehend), Contessa 32, Fellowship 28, dem 38-Fuß-Fahrtenkreuzer (Saildrive) und Sun Odyssey 349 (Doppelruder), jeweils ohne die dort gesperrten; Doppelruder: Gasstoß ohne Fahrt dreht kaum; Sun Odyssey 349 treibt zügig mit dem Heck in den Wind; Leinenmodell (Slip doppelt so stark, Kräftedreieck liegt parallel am Kai, Leine in der Schraube nur dicht an der drehenden Schraube, Anker hält bei 5 : 1 und slippt bei 2 : 1); Windlage zum Kai in jedem Hafen (ablandig, auflandig, längs, Zufall); jede Lektion unter Motor mit ihrer Vorführung bis zum letzten Schritt, ohne Leine in der Schraube (HR 352 und Contessa 32) |
+| Hafenbelegung | `scripts/test-belegung.ts` | jeder echte Hafen voll und knallvoll: Weg vom Start zu jedem Liegeplatz (eigene Suche in `scripts/wegsuche.ts`), Boote nicht ineinander oder an Land, immer mindestens eine Aufgabe |
 | Aufgaben Segelplan | `scripts/test-aufgaben.ts` | jede Aufgabe: Startlage verfehlt die Ziele und ist kein Treibzustand, der beste Trimm (mit den Grenzen der Aufgabe, ggf. über alle Reffstufen und Kurse; bester Kurs nicht am Rand der Suchliste) erfüllt sie mit drei Sternen, Hinweise kosten Sterne; Fortschritt lesen/schreiben |
 | Fahrkern je Revier | `scripts/test-fahrt.ts <revier>` | Stromrauten (im Wasser, Tabelle plausibel, Flut und Ebbe gegenläufig), Radarbild (Echo in Peilung und Entfernung, Schatten hinter Land), KVR-Lichter je Aspekt (Südsee), Anlage einer Fahrt (Route, Törnlänge, Wasser am Start, Nebel), Wiederholbarkeit mit festem Zufall, Zeitschritt (Logge, Track ohne Sprünge), auf Sicht im Tonnenstrich bis zum Ziel (höchstens 0,1 sm neben der Linie, auch bei stark abweichendem Strom), zusammengefasste Meldungen des Ausgucks, Beschickungs-Diagnose und Vorzeichen der Abdrift, Wegsuche zwischen allen Häfen |
 
@@ -87,6 +88,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenRueckblick` | Rückblick nach einer kurzen Fahrt: Taste 6 hält das Spiel an, Marke und Zeitleiste ändern Bild und Werte, Abspielen läuft, Schließen fährt weiter; nach geschafftem Manöver Bewertung und Knopf; Smartphone nichts außerhalb |
 | `hafenTide` | Tide in Vlieland: Auswahl nur in Tidenhäfen, bei Flut setzt das Boot vor der Einfahrt quer, bei Niedrigwasser liegt der Kai höher und weniger Wasser unter dem Kiel, Schwimmstege bleiben auf dem Wasser |
 | `hafenSchleuse` | Übungsschleuse: fest in der Kammer schließt das Tor, das Wasser steigt (Mauer im Bild sinkt, Schwimmsteg nicht), Leinen werden lose, Obertor geht auf und bleibt offen |
+| `hafenBelegung` | Belegung in der Startleiste wählen (breit und Smartphone): mehr Boote, andere Aufgaben, Eintrag in der Adresse; im Übungshafen keine Auswahl |
 | `hafenRevierkarte` | Revierkarte: Hafen auf der Karte wählen (breit und Smartphone); Lemmer im Ort, wartende Boote fahren durch die Brücke |
 | `hafenKlappbruecke` | Lemmer: Oude Sluisbrug öffnet für das wartende Boot, die anderen Brücken bleiben zu, Poller an beiden Kammerwänden |
 | `hafenAufhaengen` | Übungsschleuse (abwärts): Der Wärter schließt schon bei einer festen Leine; wer nicht fiert, hängt in den Leinen und krängt; die Zuschauer kommentieren Aufhängen und Querliegen |

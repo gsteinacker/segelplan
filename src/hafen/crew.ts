@@ -155,7 +155,9 @@ export class Mooring {
   }
 
   /** Neustart einer Aufgabe: Leinen lose (oder wie vorgegeben belegt), Crew an Bord */
+  private anDalben: boolean | undefined;
   reset(task: Task, sim: ManeuverState, crewCount: number) {
+    this.anDalben = task.anDalben;
     this.sim = sim;
     this.setCrew(crewCount);
     this.queue = [];
@@ -804,7 +806,7 @@ export class Mooring {
         const fixed = l.target;
         // Boje (Bootshaken) immer; Dalben nur vom Ende des Boots, das vom Steg weg zeigt
         const cand = fixed ? (isFromBoat(fixed) ? fixed : null) : this.pickAnchor(l, true);
-        const pile = cand && !fixed && cand.kind === 'dalbe' && !this.pileEnd(l) ? null : cand;
+        const pile = cand && !fixed && cand.kind === 'dalbe' && !(this.anDalben ?? this.pileEnd(l)) ? null : cand;
         const buoy = pile?.kind === 'boje';
         const reach = buoy ? HOOK_REACH : LASSO_REACH;
         // auf den Dalben warten, solange er näher ist als das Land (z. B. beim Einlaufen in die Box)

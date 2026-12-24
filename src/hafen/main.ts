@@ -1,3 +1,4 @@
+import { BELEGUNGEN, type Belegung } from './belegung';
 import * as THREE from 'three';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';
@@ -73,6 +74,7 @@ const st = {
   boat: mitPropeller(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
+  belegung: (BELEGUNGEN.find(([b]) => b === params.get('belegung'))?.[0] ?? 'normal') as Belegung,
   harbor: params.get('hafen')?.startsWith('schleuse') ? 'schleuse' : PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
@@ -132,14 +134,14 @@ function applySails() {
 }
 /** je Hafen und Boot nur einmal gebaut: große Häfen kosten spürbar Zeit; am fertigen Hafen ändert niemand etwas */
 const haefen = new Map<string, Harbor>();
-function hafenFuer(id: string, bootId: string): Harbor {
-  const key = `${id}/${bootId}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b));
+function hafenFuer(id: string, bootId: string, belegung: Belegung = 'normal'): Harbor {
+  const key = `${id}/${bootId}/${belegung}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
 await ladePlan(st.harbor).catch(() => { st.harbor = 'uebung'; });
-const makeHarbor = () => hafenFuer(st.harbor, st.boat.id);
+const makeHarbor = () => hafenFuer(st.harbor, st.boat.id, st.belegung);
 let harbor: Harbor = makeHarbor();
 // Hafenplan (Taste 4): Skizze von oben, das Boot fährt mit
 const rbKnopf = el('button', { type: 'button', class: 'ghost', title: 'Eigene Fahrt von oben ansehen (6)' }, '⏱ Rückblick');
@@ -435,7 +437,7 @@ const demo = { on: false, speed: 1, mem: {} as Record<string, any>,
   /** Haltepunkte: Die Vorführung hält nach jedem Schritt an, bis man „weiter“ drückt */
   stops: localStorage.getItem('hafen.vorfuehrung.halt') !== 'aus', halted: false };
 /** welche Lektion eine Aufgabe vorführt */
-const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', boje: 'boje', ablegen: 'vorspring', ankern: 'ankern' };
+const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', traube: 'paeckchen', boje: 'boje', ablegen: 'vorspring', ankern: 'ankern' };
 
 /** vorschau: nur Boot, Hafen und Wind der Lektion zeigen (Startleiste), noch nicht zählen */
 function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = false) {
@@ -773,6 +775,7 @@ function schreibeAdresse() {
   const u = new URL(location.href);
   u.searchParams.set('boot', st.boat.id);
   if (st.harbor === 'uebung') u.searchParams.delete('hafen'); else u.searchParams.set('hafen', st.harbor);
+  if (st.belegung === 'normal' || !harbor.attribution) u.searchParams.delete('belegung'); else u.searchParams.set('belegung', st.belegung);
   if (propeller === 'rechts') u.searchParams.delete('propeller'); else u.searchParams.set('propeller', propeller);
   history.replaceState(null, '', u);
 }
@@ -1178,7 +1181,7 @@ let einstellen = true;
 /** schon einmal gestartet: Änderungen gelten dann erst mit „Neu starten“, sonst zeigt das Bild sie sofort */
 let laeuft = false;
 let letzteWahl: Wahl = {
-  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, antrieb: st.antrieb, propeller,
+  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, belegung: st.belegung, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
@@ -1198,7 +1201,8 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   st.antrieb = w.antrieb;
   st.crew = CREW;
   st.task = l ? l.setup.task : w.modus === 'aufgabe' ? w.aufgabe : 'frei';
-  const hafenId = l ? l.setup.hafen ?? 'uebung' : w.hafen, neuerHafen = hafenId !== st.harbor;
+  const hafenId = l ? l.setup.hafen ?? 'uebung' : w.hafen, neuerHafen = hafenId !== st.harbor || (!l && w.belegung !== st.belegung);
+  st.belegung = l ? 'normal' : w.belegung;
   if (w.boot !== st.boat.id || w.propeller !== propeller) { propeller = w.propeller; st.harbor = hafenId; setBoat(findBoat(w.boot, HARBOR_BOATS)!); }
   else if (neuerHafen) setHarbor(hafenId);
   else if (!l) { harborView.setTask(harbor.tasks[st.task]); restart(); }
@@ -1208,13 +1212,14 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   letzteWahl = w;
   zaehle('modus', w.modus);
   if (!l) zaehle('hafen', hafenId);
+  if (!l && w.belegung !== 'normal') zaehle('belegung', w.belegung);
   if (w.modus === 'aufgabe') zaehle('aufgabe-start', w.aufgabe);
 }
 /** Was gerade gefahren wird, als Entwurf für die Startleiste */
 function wahlAusSpiel(): Wahl {
   const w: Wahl = { ...letzteWahl, boot: st.boat.id, modus: lesson ? 'lektion' : mode, lektion: lesson?.id ?? letzteWahl.lektion };
   if (lesson) return w;
-  w.hafen = st.harbor;
+  w.hafen = st.harbor; w.belegung = st.belegung;
   if (st.task !== 'frei') w.aufgabe = st.task;
   // Wind im Spiel verstellt: diesen behalten
   if (w.windFromDeg !== st.windFromDeg) w.lage = 'eigen';
