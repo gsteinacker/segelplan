@@ -752,6 +752,17 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(tiles.length === 4, `Segelschule: vier Kacheln (${tiles.length})`);
     for (const p of ['/segelplan/', '/hafenkino/', '/kartentisch/']) ok(tiles.some((t) => new URL(t.href).pathname === p), `Segelschule verlinkt ${p}`);
     ok(tiles.some((t) => t.href.startsWith('https://auguste-von-orust.de/')), 'Segelschule verlinkt die Auguste-Webseite');
+    // zweiter Link in der Hafenkino-Kachel: nennt die Zahl der Häfen und überdeckt den ersten bei keiner Breite
+    for (const w of [1600, 900, 390, 340]) {
+      await page.setViewport({ width: w, height: 1000 });
+      const zweit = await page.evaluate(() => {
+        const z = document.querySelector<HTMLAnchorElement>('.doppelt .zweit')!, q = z.getBoundingClientRect(), k = document.querySelector('.doppelt a.tile')!.getBoundingClientRect(), r = document.createRange();
+        r.selectNodeContents(document.querySelector('.doppelt .go')!); const g = r.getBoundingClientRect();
+        return { text: z.textContent!, pfad: new URL(z.href).pathname, frei: q.left >= g.right || q.top >= g.bottom - 2, drin: q.left >= k.left && q.right <= k.right && q.bottom <= k.bottom };
+      });
+      ok(zweit.text.startsWith(`${PLANS.length} Häfen`) && zweit.pfad === '/hafenkino/haefen/' && zweit.frei && zweit.drin, `Hafenkino-Kachel bei ${w}px: Link zur Hafenliste (${JSON.stringify(zweit)})`);
+    }
+    await page.setViewport({ width: 1600, height: 1000 });
     for (const [seite, pfad] of [['segelschule/', 'Startseite'], ['segelschule/hilfe/', 'Hilfe']]) {
       if (seite !== 'segelschule/') await page.goto(base + seite, { waitUntil: 'networkidle0' });
       const legal: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.href));

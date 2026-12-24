@@ -32,13 +32,22 @@
     a.tile h2 { font-size: 21px; margin: 0; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
     a.tile p { margin: 0; color: #b9cde0; font-size: 14.5px; line-height: 1.45; }
     a.tile .go { padding-top: 4px; color: var(--acc); font-size: 14px; font-weight: 600; }
+    /* Kachel mit zweitem Link: Er liegt neben der Kachel, denn Links dürfen nicht ineinander stehen, und sitzt optisch in ihrer letzten Zeile */
+    .doppelt { position: relative; }
+    .zweit { position: absolute; right: 10px; bottom: 7px; padding: 8px; color: var(--acc); font-size: 14px; font-weight: 600; line-height: 1.55; text-decoration: none; border-radius: 8px; transition: transform .15s; }
+    .zweit:hover { text-decoration: underline; }
+    .zweit:focus-visible { outline: 2px solid var(--acc); }
+    a.tile:is(:hover, :focus-visible) + .zweit { transform: translateY(-3px); }
     /* Schmal: Text unter das Bild, sonst verdeckt er den Screenshot. */
     @media (max-width: 760px) {
       .tiles { grid-template-columns: 1fr; }
       a.tile { aspect-ratio: auto; display: flex; flex-direction: column; background: var(--card); }
       a.tile img { position: static; height: auto; aspect-ratio: 16 / 10; border-bottom: 1px solid var(--line); }
       a.tile .txt { position: static; padding: 14px 18px 18px; background: none; }
+      .zweit { bottom: 11px; }
     }
+    /* sehr schmal: beide Links untereinander */
+    @media (max-width: 380px) { .doppelt a.tile .txt { padding-bottom: 46px; } .zweit { right: auto; left: 10px; } }
     @media (min-width: 761px) and (max-width: 980px) { a.tile p { display: none; } }
     .spende { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-top: 26px; padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
     .spende p { flex: 1 1 320px; margin: 0; color: #b9cde0; font-size: 14.5px; }
@@ -78,14 +87,17 @@
           <span class="go">Segel trimmen →</span>
         </span>
       </a>
-      <a class="tile" href="/hafenkino/?boot=auguste">
-        <img src="./bilder/hafenkino.webp" alt="Hafenkino: ein Boot legt im Hafen an, mit Wind, Radeffekt und Festmachern" width="800" height="500" loading="lazy" />
-        <span class="txt">
-          <h2>⚓ Hafenkino</h2>
-          <p>An- und Ablegen unter Motor und Segel: Radeffekt, Wind und Strom, Spring und Vorleine. Mit Übungen vom ersten Aufstoppen bis zur engen Box – ganz ohne Kratzer im Lack.</p>
-          <span class="go">Manöver fahren →</span>
-        </span>
-      </a>
+      <div class="doppelt">
+        <a class="tile" href="/hafenkino/?boot=auguste">
+          <img src="./bilder/hafenkino.webp" alt="Hafenkino: ein Boot legt im Hafen an, mit Wind, Radeffekt und Festmachern" width="800" height="500" loading="lazy" />
+          <span class="txt">
+            <h2>⚓ Hafenkino</h2>
+            <p>An- und Ablegen unter Motor und Segel: Radeffekt, Wind und Strom, Spring und Vorleine. Mit Übungen vom ersten Aufstoppen bis zur engen Box – ganz ohne Kratzer im Lack.</p>
+            <span class="go">Manöver fahren →</span>
+          </span>
+        </a>
+        <a class="zweit" href="/hafenkino/haefen/"><!-- ANZAHL --> Häfen &amp; Buchten →</a>
+      </div>
       <a class="tile" href="/kartentisch/">
         <img src="./bilder/kartentisch.webp" alt="Kartentisch: Seekarte der Dänischen Südsee mit Kursdreieck und Zirkel" width="800" height="500" loading="lazy" />
         <span class="txt">
@@ -103,8 +115,6 @@
         </span>
       </a>
     </div>
-
-    <p class="lead" style="margin-top: 28px"><a href="/hafenkino/haefen/" style="color: var(--acc)">⚓ Alle <!-- ANZAHL --> Häfen und Ankerbuchten im Hafenkino</a> – von der Dänischen Südsee über Nordsee und Holland bis zur Adria.</p>
 
     <section class="spende" id="unterstuetzen" aria-label="Segelschule unterstützen">
       <p><b>☕ Gefällt dir die Segelschule?</b> Sie ist kostenlos und bleibt es. Wenn du magst, kannst du sie freiwillig unterstützen.

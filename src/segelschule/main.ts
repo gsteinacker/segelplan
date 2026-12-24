@@ -17,3 +17,4 @@ for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-auguste]'))
 for (const a of document.querySelectorAll<HTMLAnchorElement>('a.tile')) {
   zaehleKlick(a, 'kachel', a.hasAttribute('data-auguste') ? 'auguste' : new URL(a.href).pathname.replace(/\//g, ''));
 }
+zaehleKlick(document.querySelector<HTMLAnchorElement>('a.zweit')!, 'kachel', 'haefen');
