@@ -798,6 +798,86 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Der Hafen ist winzig, die Einfahrt im Umriss von OpenStreetMap keine 10 m breit. Die Tiefen sind geschätzt.',
   },
   {
+    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: -20, y: 10, psiDeg: 240 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[60, 60], [-20, 10], [-150, -150], [-200, -225], [-262, -228]], w: 24, depth: 3 }],
+    startAufgabe: { x: -120, y: -110, psiDeg: 225 },
+    box: [-255, -262], boxText: 'an der Brücke des Yachthafens', quay: [62, -262], quayText: 'an der alten Schiffsbrücke',
+  },
+  {
+    id: 'kerteminde', stadtkai: true, name: 'Kerteminde', land: 'DK', laden: () => import('./kerteminde.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: 420, y: 150, psiDeg: 130 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[420, 150], [340, 320], [250, 345], [226, 300], [226, 250], [205, 170], [180, 100], [172, 15]], w: 20, depth: 3 }, { line: [[480, 38], [300, -30], [215, -68], [60, -112], [-100, -150], [-210, -215]], w: 26, depth: 3.2 }],
+    startAufgabe: { x: 238, y: 335, psiDeg: 240 },
+    box: [80, 77], boxText: 'an einem der langen Stege der Marina', quay: [90, -64], quayText: 'am Nordkai der Hafeneinfahrt',
+  },
+  {
+    id: 'hoorn', stadtkai: true, name: 'Hoorn', land: 'NL', laden: () => import('./hoorn.json'), schutz: 220, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE'],
+    start: { x: 230, y: -520, psiDeg: 125 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[430, -820], [300, -620], [200, -470], [172, -392], [165, -330], [125, -180], [110, -40], [97, 12]], w: 22, depth: 3.2 }, { line: [[172, -392], [140, -366], [30, -362], [-48, -300], [-48, -180], [-36, -40]], w: 18, depth: 3 }],
+    startAufgabe: { x: 172, y: -400, psiDeg: 105 },
+    box: [-75, -105], boxText: 'im Grashaven, an den Stegen vor der Altstadt', quay: [78, 15], quayText: 'am Kai unter dem Hoofdtoren',
+    hinweis: 'Das Markermeer hat keine Tide. Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise flacher.',
+    // Hoofdtoren: Lage und Grundriss aus OpenStreetMap, Höhe und Bauform vereinfacht
+    wahrzeichen: [{ art: 'wehrturm', x: 76.8, y: 58.3, psiDeg: 0, b: 13, h: 15, ecken: 8, helm: { h: 11, dach: '#4b5058', wand: '#b3a68f' } }],
+  },
+  {
+    id: 'hindeloopen', name: 'Hindeloopen', land: 'NL', laden: () => import('./hindeloopen.json'), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE'],
+    start: { x: 20, y: 380, psiDeg: 160 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-30, 600], [10, 430], [88, 280], [106, 215], [125, 130], [152, 62], [168, 5], [168, -26], [230, -20], [250, 40], [252, 106], [290, 106], [330, 106]], w: 22, depth: 2.8 }],
+    startAufgabe: { x: 108, y: 205, psiDeg: 165 },
+    box: [330, 60], boxText: 'an den Stegen der großen Marina', quay: [128, -44], quayText: 'am Steg im alten Vorhafen',
+    hinweis: 'Das IJsselmeer hat keine Tide. Die Tiefen neben der Rinne kommen aus einem groben Raster.',
+  },
+  {
+    id: 'middelburg', stadtkai: true, name: 'Middelburg', land: 'NL', laden: () => import('./middelburg.json'), schutz: 120, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'DE'],
+    start: { x: 200, y: -168, psiDeg: 28 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[130, -205], [400, -62], [505, 0], [512, 90], [455, 165], [405, 205], [350, 232], [290, 258], [250, 276], [200, 298], [150, 298]], w: 14, depth: 3 }],
+    startAufgabe: { x: 400, y: -62, psiDeg: 28 },
+    box: [150, 303], boxText: 'im Binnenhafen vor der Altstadt', quay: [376, 196], quayText: 'am Steg an der Einfahrt des Binnenhafens',
+    hinweis: 'Am Kanal durch Walcheren, ohne Tide. Der Hafen liegt mitten in der Stadt, Brücken sind nicht nachgebildet. Die Tiefen sind angenommen.',
+    // am Kanalkai liegt man längsseits: dort keine Boxen
+    ohnePlaetze: [{ x0: 0, x1: 200, y0: -260, y1: -100 }, { x0: 200, x1: 485, y0: -150, y1: 45 }, { x0: -300, x1: 0, y0: -440, y1: -360 }],
+  },
+  {
+    id: 'greetsiel', stadtkai: true, backstein: true, name: 'Greetsiel', land: 'DE', laden: () => import('./greetsiel.json'), schutz: 160, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: 520, y: 520, psiDeg: 232 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[520, 520], [420, 400], [350, 300], [265, 245], [195, 185], [100, 130], [60, 118]], w: 14, depth: 2.5 }, { line: [[420, 400], [365, 270], [335, 205], [310, 150], [285, 115]], w: 14, depth: 2.5 }],
+    startAufgabe: { x: 350, y: 300, psiDeg: 225 },
+    box: [283, 158], boxText: 'an den Stegen des Sportboothafens', quay: [80, 160], quayText: 'am Kai im Kutterhafen',
+    hinweis: 'Seit dem Bau der Schleuse Leysiel hat der Hafen keine Tide mehr. Die Tiefen sind angenommen, im Sportboothafen sind es rund 2 m.',
+    // Die Greetsieler Zwillingsmühlen: Lage aus OpenStreetMap, Höhe und Farben geschätzt
+    wahrzeichen: [{ art: 'muehle', x: 322, y: -413, psiDeg: 135, b: 11, h: 22, farbe: '#8a4b3a' }, { art: 'muehle', x: 219, y: -336, psiDeg: 135, b: 11, h: 22, farbe: '#4f7a5a' }],
+  },
+  {
+    id: 'vrsar', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Vrsar', land: 'HR', laden: () => import('./vrsar.json'), schutz: 350, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    start: { x: -235, y: 360, psiDeg: 270 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-235, 360], [-228, 60], [-140, -35], [60, -92], [200, -95], [268, -60]], w: 40, depth: 5 }],
+    startAufgabe: { x: -190, y: 0, psiDeg: 315 },
+    box: [100, -25], boxText: 'an einem der Stege der Marina', quay: [302, -30], quayText: 'am Kai unter der Altstadt',
+    hinweis: 'Vor dem Hafen liegt die Insel Sveti Juraj. Hafentiefen sind Richtwerte, Ausflugsboote fehlen.',
+    // Glockenturm von Sv. Martin: Lage aus OpenStreetMap, Höhe geschätzt
+    wahrzeichen: [{ art: 'turm', x: 568, y: 110, psiDeg: 0, b: 7, h: 34 }],
+  },
+  {
+    id: 'velilosinj', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Veli Lošinj und Rovenska', land: 'HR', laden: () => import('./velilosinj.json'), schutz: 250, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    start: { x: -215, y: 520, psiDeg: 235 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-215, 520], [-335, 380], [-352, 300], [-330, 230], [-345, 185], [-352, 130], [-343, 85]], w: 22, depth: 4 }, { line: [[-60, 600], [150, 330], [185, 60], [196, -60], [150, -105]], w: 24, depth: 4 }],
+    startAufgabe: { x: -352, y: 320, psiDeg: 275 },
+    box: [0, 0], boxText: '', quay: [-366, 119], quayText: 'am Westkai der Hafenbucht',
+    hinweis: 'Die Bucht ist schmal und bietet nur wenige Plätze. Bei Bora steht in Wirklichkeit Schwell hinein, das ist nicht nachgebildet.',
+    // Glockenturm von Sv. Antun und der Uskokenturm: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [{ art: 'turm', x: -291, y: 132, psiDeg: 0, b: 6.5, h: 30 }, { art: 'wehrturm', x: -284, y: -14, psiDeg: 0, b: 9, h: 14, ecken: 24 }],
+  },
+  {
     id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
     // von der Elbe auf die Einfahrt neben der Seebäderbrücke
     start: { x: 330, y: 330, psiDeg: 228 },

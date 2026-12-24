@@ -85,6 +85,11 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Norderney, Hörnum, Hooksiel, Herkunft:** wie oben. Hafentiefe von Norderney bei Niedrigwasser nach der Hafenbroschüre des Betreibers (2,38 m), alle anderen Hafentiefen
   und die Tide geschätzt. In Hörnum ist in OpenStreetMap nur ein Steg eingetragen. Hooksiel zeigt das Binnentief hinter der Schleuse. Spiekeroog und Wyk auf Föhr
   sind nicht dabei: Bei Niedrigwasser stehen dort nur 1,2 bis 1,5 m, zu wenig für mehrere Boote der Auswahl.
+- **Smålandsfahrwasser (Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord), Troense, Kerteminde, Hoorn, Hindeloopen, Middelburg,
+  Greetsiel, Vrsar, Veli Lošinj, Herkunft:** Umrisse, Stege, Häuser, Tonnen und Feuer aus OpenStreetMap, Wassertiefen draußen aus EMODnet. **Geschätzt:** Hafentiefen und
+  Fahrrinnen, Höhe und Bauform der Türme und Mühlen. **Angenommen:** die Tiefen in Hoorn, Middelburg und Greetsiel (`seeTiefe`); in Hindeloopen fehlt der Seefläche ein
+  Punkt am Hafenmund, `naht` ergänzt ihn. **Nicht nachgebildet:** Brücken in Karrebæksminde und Middelburg, der Strom im Kanal nach Næstved, Schwell bei Bora.
+  Carolinensiel ist nicht dabei: keine belegte Hafentiefe, und die Schleuse Harlesiel ist nach yacht.de bis März 2027 gesperrt.
 - **Oudeschild, Herkunft:** Küste, Becken, Stege, Häuser, Feuer und Tonnen aus OpenStreetMap. Die Küstenlinie läuft dort außen am Hafen vorbei; `becken`
   schneidet die Hafenbecken (`natural=water`, `water=harbour`) aus dem Land. Notlichter (`category=emergency`) werden weggelassen, Richtfeuer sind
   nur ± 5° um ihre Peilung zu sehen (Annahme). **Geschätzt:** Tiefen im Hafen und in der Rinne. **Vereinfacht:** fester Wasserstand, kein Strom.
