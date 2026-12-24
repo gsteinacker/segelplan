@@ -64,7 +64,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `szenarien` | alle Vorlagen in Übung und Ernstfall (mit `E2E_LOG=<vorlage>` das Logbuch dazu ausgeben): ein Navigator-Bot plant (kurze Strecken auf Sicht) und fährt bis zur Nachbesprechung; „auf Sicht im Nebel“ steht genau dann in der Nachbesprechung, wenn es vorkam |
 | `frei` | freies Szenario: Start aus der Liste, Ziel per Mausklick (rastet auf freies Wasser ein), mit Nebel bis zur Nachbesprechung; im Gezeitenrevier Cuxhaven → Helgoland |
 | `ladeanzeige` | Hafenkino und Kartentisch: Ladeanzeige steht samt Stil im HTML und verschwindet nach dem Aufbau, ohne Fehler |
-| `verlinkung` | jede App hat das Menü ☰ mit allen Apps, Karten und der Hilfe; Startfenster und Hilfe verweisen auf die anderen Apps und Karten; jeder Link lädt; über das Menü vom Hafenkino direkt in die Deutsche Bucht |
+| `verlinkung` | jede App hat das Menü ☰ mit allen Apps, Karten und der Hilfe; Startfenster und Hilfe verweisen auf die anderen Apps und Karten; jeder Link lädt; jede Seite hat Beschreibung, kanonische Adresse und eine Überschrift, die Hafenliste nennt alle Häfen; über das Menü vom Hafenkino direkt in die Deutsche Bucht |
 | `feedback` | Knopf 💬 auf jeder Seite im Bild (Desktop und Smartphone), Dialog sendet an ein nachgestelltes Formular (Erfolg, Ablehnung, falsche Adresse), Angaben abwählbar, Tasten im Dialog erreichen die App nicht; in der CI ohne Segelplan und Hafenkino (3D-Bild) |
 | `aufgaben` | jede Aufgabe in jedem Revier sechsmal mit den richtigen Werten gelöst – Lösung und Prüfung passen zueinander |
 | `scheine` | Prüfungskürzel an jeder Aufgabe, Filter nach Schein, Filter bleibt gemerkt |

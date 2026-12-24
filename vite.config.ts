@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { seo } from './scripts/seo';
 
 // Seiten in eigenen Verzeichnissen (ADR 0012): Startseite der Segelschule (segelschule/), Segelplan (segelplan/),
 // Hafenkino (hafenkino/), Kartentisch (kartentisch/) und die Tastenhilfe (segelschule/hilfe/). Dazu Weiterleitungen
@@ -11,7 +12,7 @@ const page = (p: string) => resolve(import.meta.dirname, p);
 /** ausgelieferter Commit – `npm run ausliefern` wartet, bis die Webseite ihn nennt (ADR 0022) */
 const commit = (() => { try { return execSync('git rev-parse HEAD', { encoding: 'utf8', cwd: import.meta.dirname }).trim(); } catch { return 'unbekannt'; } })();
 export default defineConfig({
-  plugins: [{
+  plugins: [seo(), {
     name: 'version',
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'segelschule/version.json', source: JSON.stringify({ commit, gebaut: new Date().toISOString() }) }); },
   }],
@@ -23,6 +24,7 @@ export default defineConfig({
         segelschule: page('segelschule/index.html'),
         segelplan: page('segelplan/index.html'),
         hafen: page('hafenkino/index.html'),
+        haefen: page('hafenkino/haefen/index.html'),
         karte: page('kartentisch/index.html'),
         hilfe: page('segelschule/hilfe/index.html'),
         altHafen: page('segelplan/hafen.html'),

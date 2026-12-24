@@ -16,7 +16,7 @@ Geodaten in [data.md](data.md).
 
 ## Bausteine
 
-Fünf Seiten in eigenen Verzeichnissen ([ADR 0012](adr/0012-eigene-verzeichnisse-und-segelschule.md)), ein Vite-Build
+Sechs Seiten in eigenen Verzeichnissen ([ADR 0012](adr/0012-eigene-verzeichnisse-und-segelschule.md)), ein Vite-Build
 (`vite.config.ts`), gemeinsamer Code in geteilten Chunks; Adressen in `src/ui/links.ts`:
 
 | Seite | Einstieg | Zweck |
@@ -25,6 +25,7 @@ Fünf Seiten in eigenen Verzeichnissen ([ADR 0012](adr/0012-eigene-verzeichnisse
 | Segelplan | `segelplan/index.html` → `src/segelplan/main.ts` | Windkanal und Trimm-Simulator in 3D |
 | Hafenkino | `hafenkino/index.html` → `src/hafen/main.ts` | An-/Ablegen und Manövrieren unter Motor und Segel |
 | Kartentisch | `kartentisch/index.html` → `src/karte/main.ts` | Kartenarbeit auf einer Papierseekarte (im Aufbau) |
+| Hafenliste | `hafenkino/haefen/index.html` | alle Häfen als Text, beim Bauen gefüllt (`scripts/seo.ts`, [ADR 0036](adr/0036-auffindbar-in-suchmaschinen.md)) |
 | Hilfe | `segelschule/hilfe/index.html` | Tastaturbelegung, Erklärungen, Quellenangaben |
 
 Die alten Adressen `segelplan/hafen.html`, `segelplan/karte.html` und `segelplan/hilfe.html` leiten weiter.

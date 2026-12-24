@@ -109,7 +109,7 @@ const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich ab
 
 /** Dänische Südsee: Gastboote vor allem aus Dänemark und Deutschland (Verteilung geschätzt, nur Bild) */
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
-const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
+export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
 
 /** Lemmer: gemeinsam für den Hafen am IJsselmeer und den Ort hinter der Schleuse */
 const LEMMER = {

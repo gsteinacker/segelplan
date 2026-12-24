@@ -11,7 +11,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
 import { createServer } from 'vite';
+import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
+import { SEITEN } from './seo';
 import { NUR_LOKAL } from './testplan';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -773,6 +775,15 @@ const TESTS: Record<string, () => Promise<void>> = {
       const u = new URL(page.url());
       ok(u.pathname + u.search + u.hash === neu, `alte Adresse ${alt} → ${neu} (${u.pathname + u.search + u.hash})`);
     }
+    // Angaben für Suchmaschinen (scripts/seo.ts, ADR 0036) und die Hafenliste
+    for (const pfad of Object.keys(SEITEN)) {
+      const quelltext = await (await fetch(base + pfad)).text(), zahl = (r: RegExp) => (quelltext.match(r) ?? []).length;
+      ok(zahl(/<title>/g) === 1 && zahl(/<meta name="description"/g) === 1 && zahl(/<h1/g) === 1 && quelltext.includes(`<link rel="canonical" href="https://auguste-von-orust.de/${pfad}"`) && !/<!-- (SEO|HAEFEN|ANZAHL) -->/.test(quelltext), `${pfad}: Titel, Beschreibung, eine Überschrift, kanonische Adresse`);
+    }
+    await page.goto(base + 'hafenkino/haefen/', { waitUntil: 'networkidle0' });
+    const haefen: string[] = await page.evaluate(() => [...document.querySelectorAll('li h3 a')].map((a) => new URL((a as HTMLAnchorElement).href).searchParams.get('hafen') ?? ''));
+    ok(haefen.length === PLANS.length && PLANS.every((p) => haefen.includes(p.id)), `Hafenliste nennt alle Häfen (${haefen.length} von ${PLANS.length})`);
+    for (const h of await page.evaluate(() => [...document.querySelectorAll('.top a, nav a')].map((a) => (a as HTMLAnchorElement).href))) hrefs.add(h);
     // jedem Link folgen: Seite lädt ohne Fehler
     for (const h of hrefs) {
       if (!h.startsWith(base)) continue;

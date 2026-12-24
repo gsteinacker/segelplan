@@ -7,7 +7,7 @@
 
 import { onAugusteSite } from './links';
 
-export type App = 'segelschule' | 'segelplan' | 'hafenkino' | 'kartentisch' | 'hilfe';
+export type App = 'segelschule' | 'segelplan' | 'hafenkino' | 'kartentisch' | 'hilfe' | 'haefen';
 
 interface GoatCounter { count?: (v: { path: string; title?: string; event?: boolean }) => void; no_onload?: boolean }
 declare global { interface Window { goatcounter?: GoatCounter } }

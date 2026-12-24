@@ -43,3 +43,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0033](0033-schleusen.md) | Hafenkino: Schleusen und Klappbrücken | angenommen |
 | [0034](0034-hafenwahl-auf-revierkarten.md) | Hafenkino: Hafenwahl auf Revierkarten | angenommen |
 | [0035](0035-hafenbelegung.md) | Hafenkino: Belegung in drei Stufen, der Weg bleibt frei | angenommen |
+| [0036](0036-auffindbar-in-suchmaschinen.md) | Auffindbar in Suchmaschinen: Angaben je Seite, Hafenliste, Sitemap | angenommen |

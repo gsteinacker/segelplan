@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0a1a2a" />
-  <title>Kartentisch – Navigation und Kartenarbeit</title>
+  <!-- SEO -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
   <!-- Ladeanzeige: steht vor dem Skript im Bild und verschwindet nach dem ersten fertigen Bild (src/ui/laden.ts). Bewegt wird nur
        transform, das zeichnet der Browser weiter, auch während das Skript ihn blockiert -->
@@ -26,8 +26,13 @@
   </style>
   <!-- CSS hier statt im Skript: sonst blitzt die Seite auf dem Entwicklungsserver ungestaltet auf -->
   <link rel="stylesheet" href="/src/karte/karte.css" />
+  <style>
+    .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  </style>
 </head>
 <body>
+  <h1 class="nur-vorlesen">Kartentisch – Navigation auf der Seekarte üben</h1>
+  <noscript><p>Am Kartentisch übst du Navigation auf der Seekarte, dafür braucht es JavaScript. <a href="/segelschule/">Segelschule</a></p></noscript>
   <div id="laden" role="status" aria-live="polite">
     <div class="ld-box"><div class="ld-zeichen" aria-hidden="true">🧭</div><b>Kartentisch</b><span class="ld-text">Die Seekarte wird ausgelegt …</span><div class="ld-welle" aria-hidden="true"><i></i></div></div>
   </div>

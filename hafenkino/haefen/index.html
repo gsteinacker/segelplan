@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1a2a" />
+  <!-- SEO -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>" />
+  <style>
+    :root { --bg: #08141f; --card: rgba(14, 34, 54, 0.78); --line: rgba(140, 190, 240, 0.16); --text: #e6f0fa; --muted: #8fa8c0; --acc: #33e1ff; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body { margin: 0; background: radial-gradient(ellipse at top, #0f2a42, var(--bg) 900px) no-repeat; min-height: 100vh; color: var(--text);
+      font: 16px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    main { max-width: 1080px; margin: 0 auto; padding: 22px 20px 50px; }
+    a { color: var(--acc); }
+    .top, nav { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+    .top a, nav a { text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+    .top a:hover, nav a:hover { background: rgba(51, 225, 255, 0.1); }
+    h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 34px 0 10px; }
+    .lead { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0 0 24px; }
+    section { margin-top: 36px; scroll-margin-top: 16px; }
+    h2 { font-size: 24px; margin: 0 0 12px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+    h3 { font-size: 17px; margin: 0 0 4px; }
+    li p { margin: 0; color: var(--muted); font-size: 14px; }
+    footer { color: var(--muted); font-size: 13px; margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top"><a href="/segelschule/">← Segelschule</a><a href="/hafenkino/">⚓ Hafenkino starten</a></div>
+    <h1>Häfen und Ankerbuchten im Hafenkino</h1>
+    <p class="lead">An- und Ablegen üben, wo du wirklich hinfährst: <!-- ANZAHL --> Häfen und Buchten mit Stegen, Molen, Tonnen und Häusern aus OpenStreetMap. Ein Klick auf den Namen öffnet den Hafen im Simulator, kostenlos und ohne Anmeldung.</p>
+    <!-- HAEFEN -->
+    <footer>
+      Nachgebaut zum Üben, nicht zur Navigation. Hafentiefen sind meist geschätzt. Umrisse © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL), Tiefen EMODnet; alle Quellen in der <a href="/segelschule/hilfe/">Hilfe</a>.
+      <br /><a href="https://auguste-von-orust.de/impressum/">Impressum</a> · <a href="https://auguste-von-orust.de/datenschutz/">Datenschutz</a>
+    </footer>
+  </main>
+  <script type="module" src="/src/segelschule/haefen.ts"></script>
+</body>
+</html>

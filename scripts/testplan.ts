@@ -24,7 +24,7 @@ export interface Plan { node: Set<NodeTeil>; e2e: Set<string>; grund: string[] }
 const REGELN: [RegExp, NodeTeil[] | 'alles', string[]][] = [
   [/^(docs\/|README\.md$|AGENTS\.md$|.*\.md$)/, [], []],
   [/^src\/karte\//, ['fahrt'], [...E2E.karte]],
-  [/^src\/hafen\//, ['hafen', 'belegung'], [...E2E.hafen]],
+  [/^src\/hafen\//, ['hafen', 'belegung'], [...E2E.hafen, 'verlinkung']], // verlinkung: prüft auch die Hafenliste
   [/^src\/segelplan\//, ['aufgaben'], [...E2E.segelplan]],
   [/^(src\/segelschule\/|segelschule\/|kartentisch\/|hafenkino\/|segelplan\/)/, [], [...E2E.seiten, 'willkommen']],
   // Physik und Modell rechnen für alle Seiten; gemeinsame Oberfläche, Bau, Tests und Werkzeuge betreffen alles

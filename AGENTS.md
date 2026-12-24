@@ -1,7 +1,7 @@
 # Hinweise für KI-Assistenten
 
-Segelplan: statische Vite/TypeScript-App mit fünf Seiten in eigenen Verzeichnissen (Startseite `segelschule/`,
-Segelplan `segelplan/`, Hafenkino `hafenkino/`, Kartentisch `kartentisch/`, Hilfe `segelschule/hilfe/`; Adressen in
+Segelplan: statische Vite/TypeScript-App mit sechs Seiten in eigenen Verzeichnissen (Startseite `segelschule/`,
+Segelplan `segelplan/`, Hafenkino `hafenkino/`, Hafenliste `hafenkino/haefen/`, Kartentisch `kartentisch/`, Hilfe `segelschule/hilfe/`; Adressen in
 `src/ui/links.ts`, ADR 0012). Einzige Laufzeitabhängigkeit `three`, kein UI-Framework.
 
 ## Erst lesen, wenn relevant
