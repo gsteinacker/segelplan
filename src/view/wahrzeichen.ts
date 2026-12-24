@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { dachMaterial, satteldach, wandGeometrie, wandMaterial } from './mauerwerk';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Wahrzeichen } from '../hafen/harbor';
+import { felsHoehe, type Wahrzeichen } from '../hafen/harbor';
 import { SEE } from './brandung';
 import { FENSTERLICHT } from './mauerwerk';
 
@@ -139,6 +139,44 @@ function schloss(w: Extract<Wahrzeichen, { art: 'schloss' }>): THREE.Group {
   netz([new THREE.CylinderGeometry(t.r, t.r * 1.05, t.h + 1, 24).translate(t.x, (t.h - 1) / 2, -t.y)], new THREE.MeshStandardMaterial({ color: '#96503c', roughness: 0.95 }));
   netz([new THREE.ConeGeometry(t.r * 1.12, t.r * 1.3, 24).translate(t.x, t.h + t.r * 0.65, -t.y)], new THREE.MeshStandardMaterial({ color: '#a1452f', roughness: 0.8 }));
   return g;
+}
+
+/** Ein Netz je Farbe aus zusammengefassten Teilen */
+function netze(g: THREE.Group, liste: [THREE.BufferGeometry[], string][]): THREE.Group {
+  for (const [teile, color] of liste) {
+    if (!teile.length) continue;
+    const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+    teile.forEach((t) => t.dispose()); m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  return g;
+}
+
+function schaft(w: Extract<Wahrzeichen, { art: 'schaft' }>): THREE.Group {
+  const { r, h, kopf, dach } = w, oben = h - (dach?.h ?? 0), y1 = oben - (kopf?.h ?? 0);
+  return netze(new THREE.Group(), [
+    [[new THREE.CylinderGeometry(r * 0.94, r, y1 + 1, 24).translate(0, (y1 - 1) / 2, 0)], w.farbe],
+    [kopf ? [new THREE.CylinderGeometry(kopf.r, kopf.r * 0.9, kopf.h, 24).translate(0, oben - kopf.h / 2, 0)] : [], kopf?.farbe ?? w.farbe],
+    [dach ? [new THREE.ConeGeometry((kopf?.r ?? r) * 1.06, dach.h, 24).translate(0, oben + dach.h / 2, 0)] : [], dach?.farbe ?? w.farbe],
+  ]);
+}
+
+function semaphor(w: Extract<Wahrzeichen, { art: 'semaphor' }>): THREE.Group {
+  const t: THREE.BufferGeometry[] = [], h = w.h, stab = (l: number, d: number) => new THREE.BoxGeometry(d, l, d);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) t.push(stab(h, 0.16).translate(x * 0.7, h / 2, z * 0.7));
+  for (let k = 0; k < h / 1.6; k++) for (const s of [-1, 1]) t.push(stab(2.1, 0.08).rotateZ(s * 0.72).translate(0, k * 1.6 + 0.8, 0.7), stab(2.1, 0.08).rotateZ(s * 0.72).translate(0, k * 1.6 + 0.8, -0.7));
+  // je sechs Arme für zwei Stationen, wie die Zeiger verschieden geneigt
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) t.push(new THREE.BoxGeometry(2.4, 0.28, 0.12).translate(1.2, 0, 0).rotateZ(k < 4 ? 0 : -1.2).rotateY(s < 0 ? Math.PI : 0).translate(s * 0.8, h * 0.52 + k * h * 0.08, 0));
+  return netze(new THREE.Group(), [[t, '#3b4044']]);
+}
+
+function segelkirche(w: Extract<Wahrzeichen, { art: 'segelkirche' }>): THREE.Group {
+  // Quader, dessen Oberseite zu einer Seite abfällt
+  const keil = (b: number, t: number, hoch: number, tief: number, x: number, z: number, dreh: number) => {
+    const g = new THREE.BoxGeometry(b, 1, t).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) < 0 ? -1 : p.getX(i) > 0 ? hoch : tief);
+    g.computeVertexNormals(); return g.rotateY(dreh).translate(x, 0, z);
+  };
+  return netze(new THREE.Group(), [[[keil(9, 7, w.h, w.h * 0.45, 0, 0, 0), keil(12, 10, w.h * 0.6, w.h * 0.25, 5, 6, -1.9), keil(12, 9, w.h * 0.52, w.h * 0.22, -5, -5, 1.2)], '#efeee8']]);
 }
 
 /** Achteckige Kirche (Nyord, 1846): gelber Backstein mit Strebepfeilern an den Ecken, dunkles Zeltdach, Laterne mit Zinkspitze. Höhen und Fenster geschätzt */
@@ -351,8 +389,8 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
-    o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);
   });

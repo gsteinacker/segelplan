@@ -1,3 +1,4 @@
+import { pointIn } from './kai';
 import type { TidePlan } from './tide';
 import type { Kammer } from './schleuse';
 import type { BrueckenPlan } from './klappbruecke';
@@ -60,6 +61,12 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'schloss'; x: number; y: number; psiDeg: 0; h: number; fluegel: [number, number][][]; turm: { x: number; y: number; r: number; h: number } }
   /** Kirchturm: quadratischer Schaft (Breite b, Höhe h), darauf Pyramidenhelm oder Haube mit Laterne (Höhe helm); Maße geschätzt */
   | { art: 'kirchturm'; x: number; y: number; psiDeg: number; b: number; h: number; helm: number; dach: string; wand: string; laterne?: true; /** Satteldach (First in Richtung psiDeg, Höhe helm) zwischen Treppengiebeln statt Pyramidenhelm */ giebel?: true }
+  /** Runder Turm (Radarturm, Wasserturm, Schornstein): Radius r, Höhe h, wahlweise breiterer Kopf aus den obersten Metern und Kegeldach; Form vereinfacht */
+  | { art: 'schaft'; x: number; y: number; psiDeg: 0; r: number; h: number; farbe: string; kopf?: { r: number; h: number; farbe: string }; dach?: { h: number; farbe: string } }
+  /** Windsemaphor (Cuxhaven): Gittermast mit waagerechten Armen zu beiden Seiten; Höhe und Zahl der Arme geschätzt */
+  | { art: 'semaphor'; x: number; y: number; psiDeg: number; h: number }
+  /** Kirche in Segelform (St. Thomas, Hörnum): drei weiße Baukörper mit schrägen Dächern; Maße geschätzt */
+  | { art: 'segelkirche'; x: number; y: number; psiDeg: number; h: number }
   /** Achteckige Kirche (Nyord): Umkreis r, Wandhöhe h, Zeltdach mit achteckiger Laterne; Höhen geschätzt */
   | { art: 'achteck'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   /** stumpfer gotischer Turm aus Backstein ohne Helm (Zierikzee) */
@@ -389,4 +396,14 @@ export function buildHarbor(own: BoatPreset): Harbor {
     obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks,
     feuer: UEBUNG_FEUER, laternen: [-69, -48, -17, 4, 25, 46, 69].map((x) => [x, QUAY_Y + 2]),
   };
+}
+
+/** Oberkante (m) des Felsens an dieser Stelle, null daneben (Helgoländer Oberland) */
+export function felsHoehe(liste: Wahrzeichen[] | undefined, x: number, y: number): number | null {
+  for (const w of liste ?? []) {
+    if (w.art !== 'felsen' || !pointIn(w.pts, x, y)) continue;
+    const xs = w.pts.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    return w.west + ((w.ost - w.west) * (x - x0)) / (x1 - x0);
+  }
+  return null;
 }

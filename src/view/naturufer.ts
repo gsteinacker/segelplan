@@ -9,6 +9,8 @@ import type { Harbor } from '../hafen/harbor';
 const LAND = 1.3;
 /** Querschnitt: Abstand vor der Uferlinie (Anteil der Breite) und Höhe über dem Wasser */
 const PROFIL: [number, number][] = [[-0.12, LAND + 0.02], [0.18, 0.75], [0.55, 0.22], [1, -0.35]];
+/** Tidenhäfen: Das Land hebt sich im Bild bis zum Niedrigwasser. Unter dem Sand geht es darum mit Schlick weiter, 4 m weit bis unter die tiefste Wasserlinie (geschätzt) */
+const WATT = 4;
 const SCHRITT = 5, HALME_MAX = 5200, HALME_EINFACH = 1500, STEINE_MAX = 900;
 
 export interface UferHilfen {
@@ -45,6 +47,7 @@ function buescheln(): THREE.BufferGeometry {
 
 export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
   const group = new THREE.Group(), b = h.bounds;
+  const watt = h.tide ? h.tide.hub - Math.min(h.tide.hub / 2, 0.7) : 0, profil: [number, number][] = h.tide ? [PROFIL[0], PROFIL[1], [0.6, 0.35], [1, 0]] : PROFIL;
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   const halme: [number, number, number, number][] = [], steine: [number, number, number, number][] = [];
   // Molen und Kaizungen sind in der Karte oft Land: schmales Land behält im Hafen seine Kante, ebenso alles nahe an Stegen und Häusern
@@ -65,15 +68,17 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       const tx = q[0] - v[0], ty = q[1] - v[1], l = Math.hypot(tx, ty) || 1, nx = (ty / l) * dreh, ny = (-tx / l) * dreh;
       if (amRand(x, y) || u.hafenFern(x, y) < fern || u.land(x + nx * 7, y + ny * 7) || schmal(x, y, nx, ny)) { vorher = -1; continue; }
       const breit = 2.2 + u.rauschen(x / 22, y / 22) * 1.8, n0 = pos.length / 3, kies = u.rauschen(x / 14 + 9, y / 14);
-      PROFIL.forEach(([d, z], j) => {
+      if (h.tide) profil[4] = [1 + WATT / breit, -watt - 0.45];
+      profil.forEach(([d, z], j) => {
         pos.push(x + nx * breit * d, z, -(y + ny * breit * d));
         // oben Strandgras, dann heller Sand, zum Wasser hin nass und dunkel; kiesige Stellen grauer
-        const f = [[0.36, 0.36, 0.17], [0.7, 0.63, 0.47], [0.58, 0.51, 0.38], [0.27, 0.27, 0.21]][j], g = 1 - 0.3 * kies;
+        const f = [[0.36, 0.36, 0.17], [0.7, 0.63, 0.47], [0.58, 0.51, 0.38], h.tide ? [0.4, 0.36, 0.28] : [0.27, 0.27, 0.21], [0.2, 0.19, 0.16]][j], g = 1 - 0.3 * kies;
         col.push(f[0] * g, f[1] * g, f[2] * (g + 0.06 * kies));
       });
       if (vorher >= 0) naht(vorher, n0);
       if (i === 0) anfang = n0;
       vorher = n0;
+      if (h.tide) continue; // an der Tide wächst kein Schilf, die Findlinge gehören an die Ostsee
       const s = schilfAn(u, x, y);
       if (s > 0) for (let k = 0; k < 7; k++) {
         const r1 = u.hash(x + k * 3.1, y), r2 = u.hash(y - k * 1.7, x), d = -1 + r1 * (3 + Math.min(1, s * 6) * 2.5), t = (r2 - 0.5) * SCHRITT * 1.1;
@@ -83,7 +88,7 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       }
     }
   }
-  function naht(m: number, n: number) { for (let j = 0; j < PROFIL.length - 1; j++) idx.push(m + j, m + j + 1, n + j, n + j, m + j + 1, n + j + 1); }
+  function naht(m: number, n: number) { for (let j = 0; j < profil.length - 1; j++) idx.push(m + j, m + j + 1, n + j, n + j, m + j + 1, n + j + 1); }
   if (idx.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

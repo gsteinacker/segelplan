@@ -68,6 +68,11 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Kirchen und Mühle im Smålandsfahrwasser**: Lage und Umrisse aus OpenStreetMap. Nach Beschreibungen auf lex.dk: Nyord (Achteck von 1846, gelber Backstein, dunkles Dach, Laterne mit Zink),
   Stubbekøbing (Backsteinturm mit Treppengiebeln), Omø und Femø (weiß gekalkt, rote Dächer). Agersø (Backstein) nach einem Reiseportal, Vor Frue in Vordingborg ohne Beschreibung. Alle Höhen angenommen.
 - **Dorfhäuser** (`ferienhaeuser: 'dorf'`): helle Wände mit Kalkputz statt Holzschalung; welches Haus welche Farbe hat, ist erfunden.
+- **Deutsche Bucht**: Cuxhaven, Borkum und Helgoland mit den Häusern hinter dem Hafen (`stadt`), Cuxhaven bis zur Innenstadt. Türme in Cuxhaven (Hamburger Leuchtturm 23 m, Radarturm 34 m, Wasserturm 48 m),
+  Norderney (Wasserturm 42 m) und Helgoland (Kirchturm 22 m, Abgasturm 85 m): Lage und Höhe aus OpenStreetMap, Bauform vereinfacht. Glockenturm Greetsiel (dreigeschossig, Backstein, Zeltdach) und
+  St. Thomas in Hörnum (weiß, segelförmig) nach Beschreibungen, Höhen angenommen; ebenso Windsemaphor, St. Petri und die Mühle auf Norderney.
+- **Helgoländer Oberland**: Häuser und Türme innerhalb des Felsumrisses stehen auf dessen Oberkante (`felsHoehe`); das grobe Höhenraster ist dort abgeschaltet (`eben`).
+- **Naturufer an der Tide**: Sand, darunter Schlick bis unter Niedrigwasser, ohne Schilf und Findlinge (Modell); Gefälle und Breite geschätzt.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.

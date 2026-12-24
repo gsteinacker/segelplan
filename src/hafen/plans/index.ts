@@ -57,6 +57,8 @@ export interface PlanConfig {
   kueste?: 'fels' | 'pinien';
   /** Ostsee: Das unbebaute Ufer läuft flach aus, mit Sand, Schilf und Findlingen (Verteilung erfunden). Nicht bei Tide: Dort fiele der Streifen trocken */
   naturufer?: true;
+  /** Gelände aus dem Höhenraster weglassen: Felsen und Land sind eigens gebaut (Helgoland) */
+  eben?: true;
   /** Backsteinhäuser wie in den Niederlanden auch in Deutschland (Nordseeküste, Modell) */
   backstein?: true;
   /** Durchfahrt unter 9 m: Die Wegsuche für die Belegung rechnet hier auf feinerem Raster */
@@ -697,7 +699,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Vor dem Stadthafen liegen in Wirklichkeit eine Schleuse (Goese Sas) und Brücken, die nur zu bestimmten Zeiten öffnen. Die Brücken sind nicht nachgebildet.',
   },
   {
-    id: 'norderney', backstein: true, name: 'Norderney', land: 'DE', laden: () => import('./norderney.json'), schutz: 200, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'],
+    id: 'norderney', backstein: true, name: 'Norderney', land: 'DE', laden: () => import('./norderney.json'), schutz: 200, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
+    // Wasserturm (42 m) und Inselmühle: Lage und Turmhöhe aus OpenStreetMap, Mühle mit Reet nach Beschreibung, übrige Maße und Farben angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: -575.5, y: 786.3, psiDeg: -14.5, b: 10.4, h: 36, helm: 6, dach: '#5a4a44', wand: '#9a4a38' }, { art: 'muehle', x: -569.9, y: 519.3, psiDeg: 225, b: 13, h: 19, farbe: '#7a6a52' }],
     // vom Riffgat um den Fähranleger herum in den langen Hafenbogen
     start: { x: 230, y: -460, psiDeg: 155 },
     // Hafentiefe bei Niedrigwasser rund 2,4 m (Angabe des Hafenbetreibers, gerundet)
@@ -710,7 +714,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 2.4, strom: 2, flutNach: 90, still: [[-10, -410], [10, -300], [140, -90], [300, -30], [980, -20], [980, 930], [-980, 930], [-980, -470], [-250, -430]] },
   },
   {
-    id: 'hoernum', backstein: true, name: 'Hörnum (Sylt)', land: 'DE', laden: () => import('./hoernum.json'), schutz: 200, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DK'],
+    id: 'hoernum', backstein: true, name: 'Hörnum (Sylt)', land: 'DE', laden: () => import('./hoernum.json'), schutz: 200, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DK'], naturufer: true,
+    // St. Thomas: weiß und segelförmig nach Beschreibung; Lage aus OpenStreetMap, Maße und Ausrichtung angenommen
+    einzelhaus: [{ x: -204, y: -63, wand: '#efeee8', dach: '#e4e2da', h: 4 }],
     // aus dem Hörnumtief von Nordosten hinter die beiden Wellenbrecher
     start: { x: 420, y: 60, psiDeg: 205 },
     // Hafentiefe geschätzt; EMODnet zeigt nur grob aufgelöste Werte
@@ -720,10 +726,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 2.1, strom: 2, flutNach: 25, still: [[145, -142], [168, -94], [175, 0], [170, 60], [420, 460], [420, 1040], [-890, 1040], [-890, -1040], [20, -1040], [30, -560], [120, -300], [160, -215], [135, -175]] },
     hinweis: 'In OpenStreetMap ist von der Steganlage nur ein Steg eingetragen, in Wirklichkeit sind es mehr. Die Hafentiefe ist geschätzt.',
     // Leuchtturm Hörnum: Lage, Höhe und Farben aus OpenStreetMap, Bauform vereinfacht
-    wahrzeichen: [{ art: 'leuchtturm', x: -115.9, y: -599.2, psiDeg: 0, b: 8.8, h: 34, rund: ['#b3261e', '#f1efe8', '#b3261e'] }],
+    wahrzeichen: [{ art: 'segelkirche', x: -204, y: -63, psiDeg: 50, h: 19 }, { art: 'leuchtturm', x: -115.9, y: -599.2, psiDeg: 0, b: 8.8, h: 34, rund: ['#b3261e', '#f1efe8', '#b3261e'] }],
   },
   {
-    id: 'hooksiel', backstein: true, name: 'Hooksiel', land: 'DE', laden: () => import('./hooksiel.json'), schutz: 250, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'],
+    id: 'hooksiel', backstein: true, name: 'Hooksiel', land: 'DE', laden: () => import('./hooksiel.json'), schutz: 250, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
     // im Binnentief, von der Schleuse kommend auf die Stege zu
     start: { x: 330, y: 55, psiDeg: 203 },
     // Tiefen im Binnentief geschätzt
@@ -882,7 +888,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ohnePlaetze: [{ x0: 0, x1: 200, y0: -260, y1: -100 }, { x0: 200, x1: 485, y0: -150, y1: 45 }, { x0: -300, x1: 0, y0: -440, y1: -360 }],
   },
   {
-    id: 'greetsiel', stadtkai: true, backstein: true, name: 'Greetsiel', land: 'DE', laden: () => import('./greetsiel.json'), schutz: 160, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'],
+    id: 'greetsiel', stadtkai: true, backstein: true, name: 'Greetsiel', land: 'DE', laden: () => import('./greetsiel.json'), schutz: 160, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
+    // Kirche mit dreigeschossigem Glockenturm (1641, Backstein, Zeltdach) nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
+    einzelhaus: [{ x: -155, y: -45, wand: '#9a4a38', dach: '#a1452f', h: 12, teile: [[[-170.5, -47.9], [-143.7, -32.6], [-138.6, -41.5], [-165.6, -56.6]]] }],
     start: { x: 520, y: 520, psiDeg: 232 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[520, 520], [420, 400], [350, 300], [265, 245], [195, 185], [100, 130], [60, 118]], w: 14, depth: 2.5 }, { line: [[420, 400], [365, 270], [335, 205], [310, 150], [285, 115]], w: 14, depth: 2.5 }],
@@ -890,7 +898,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [283, 158], boxText: 'an den Stegen des Sportboothafens', quay: [80, 160], quayText: 'am Kai im Kutterhafen',
     hinweis: 'Seit dem Bau der Schleuse Leysiel hat der Hafen keine Tide mehr. Die Tiefen sind angenommen, im Sportboothafen sind es rund 2 m.',
     // Die Greetsieler Zwillingsmühlen: Lage aus OpenStreetMap, Höhe und Farben geschätzt
-    wahrzeichen: [{ art: 'muehle', x: 322, y: -413, psiDeg: 135, b: 11, h: 22, farbe: '#8a4b3a' }, { art: 'muehle', x: 219, y: -336, psiDeg: 135, b: 11, h: 22, farbe: '#4f7a5a' }],
+    wahrzeichen: [{ art: 'kirchturm', x: -132.6, y: -48, psiDeg: 30, b: 4.9, h: 11.5, helm: 4.5, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: 322, y: -413, psiDeg: 135, b: 11, h: 22, farbe: '#8a4b3a' }, { art: 'muehle', x: 219, y: -336, psiDeg: 135, b: 11, h: 22, farbe: '#4f7a5a' }],
   },
   {
     id: 'vrsar', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Vrsar', land: 'HR', laden: () => import('./vrsar.json'), schutz: 350, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
@@ -915,18 +923,22 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'turm', x: -291, y: 132, psiDeg: 0, b: 6.5, h: 30 }, { art: 'wehrturm', x: -284, y: -14, psiDeg: 0, b: 9, h: 14, ecken: 24 }],
   },
   {
-    id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
+    id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'], backstein: true,
+    // Hamburger Leuchtturm (23 m), Radarturm (34 m), Wasserturm (48 m): Lage und Höhe aus OpenStreetMap, Bauformen vereinfacht. Windsemaphor und Turm von St. Petri: Höhen angenommen
+    // Betriebsgebäude um den Radarturm; die Karte gibt ihm die Höhe des Turms
+    einzelhaus: [{ x: 185, y: -61, wand: '#a79378', dach: '#5b5148', h: 10 }],
+    wahrzeichen: [{ art: 'leuchtturm', x: 87, y: -165, psiDeg: 0, b: 6.4, h: 23, rund: ['#b2865f', '#b2865f', '#b2865f'] }, { art: 'schaft', x: 186, y: -59, psiDeg: 0, r: 4.2, h: 34, farbe: '#a79378', kopf: { r: 6.2, h: 7, farbe: '#8f8270' } }, { art: 'semaphor', x: 188, y: -141, psiDeg: 40, h: 18 }, { art: 'schaft', x: -398.6, y: -1279.3, psiDeg: 0, r: 7.5, h: 48, farbe: '#96503c', kopf: { r: 9.2, h: 12, farbe: '#8a4a38' }, dach: { h: 7, farbe: '#5a7a6c' } }, { art: 'kirchturm', x: -1098, y: 136, psiDeg: -20, b: 8, h: 28, helm: 20, dach: '#5a7a6c', wand: '#9a4a38' }],
     // von der Elbe auf die Einfahrt neben der Seebäderbrücke
     start: { x: 330, y: 330, psiDeg: 228 },
     fairways: [{ line: [[330, 330], [150, 125], [75, 45], [20, 5], [-20, 20]], w: 34, depth: 3.5 }, { line: [[-20, 20], [-45, 70], [-150, 205]], w: 24, depth: 3 }, { line: [[75, 45], [20, 5], [5, -20], [-50, 5], [-45, 70]], w: 60, depth: 3, luecke: true }],
     startAufgabe: { x: 10, y: -20, psiDeg: 110 },
     box: [-80, 130], boxText: 'an einem der langen Stege', quay: [-60, 0], quayText: 'an der Südwestmauer', stadtkai: 135,
     // die Flut läuft die Elbe hinauf (geschätzt)
-    tide: { hub: 3.0, strom: 2.5, flutNach: 145, still: [[52, 92], [120, 15], [250, -95], [345, -185], [430, -310], [500, -400], [984, -900], [984, -1200], [-984, -1200], [-984, 420], [-700, 450], [-480, 450], [-400, 400], [-170, 390], [-120, 330]] },
+    tide: { hub: 3.0, strom: 2.5, flutNach: 145, still: [[52, 92], [120, 15], [250, -95], [345, -185], [430, -310], [500, -400], [984, -900], [1120, -1020], [1120, -2000], [-1400, -2000], [-1400, 420], [-700, 450], [-480, 450], [-400, 400], [-170, 390], [-120, 330]] },
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Auf der Elbe läuft der Strom hier kräftig, dicht vor der Einfahrt setzt er quer. Berufsschifffahrt und Fähren fehlen.',
   },
   {
-    id: 'borkum', name: 'Borkum (Schutzhafen)', land: 'DE', laden: () => import('./borkum.json'), schutz: 220, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'],
+    id: 'borkum', name: 'Borkum (Schutzhafen)', land: 'DE', laden: () => import('./borkum.json'), schutz: 220, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'], naturufer: true, backstein: true,
     // von Süden auf die Einfahrt des Schutzhafens
     start: { x: 180, y: -540, psiDeg: 100 },
     // Einfahrt zwischen Molenkopf und Land; Tiefen geschätzt
@@ -938,7 +950,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Die Fähren am Anleger im Osten fehlen.',
   },
   {
-    id: 'helgoland', name: 'Helgoland (Südhafen)', land: 'DE', laden: () => import('./helgoland.json'), dunst: 0.0006, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'],
+    id: 'helgoland', name: 'Helgoland (Südhafen)', land: 'DE', laden: () => import('./helgoland.json'), dunst: 0.0006, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'], eben: true,
+    // Auf dem Oberland St. Nicolai (Turm 22 m), im Nordosten der Abgasturm des Heizkraftwerks (85 m): Lage und Höhen aus OpenStreetMap, Bauform vereinfacht
     // von Südosten auf die Lücke zwischen Ost- und Südmole
     start: { x: 640, y: -475, psiDeg: 170 },
     // durch den Vorhafen in den Südhafen; Tiefen in der Lücke geschätzt, das 50-m-Raster verwischt sie mit der Mole
@@ -946,9 +959,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: 150, y: 30, psiDeg: 125 },
     box: [10, 165], boxText: 'an den Schwimmstegen im Südhafen', quay: [130, 140], quayText: 'an der Nordostmauer', stadtkai: 135,
     // Flutstrom in der Deutschen Bucht nach Südosten (geschätzt)
-    tide: { hub: 2.4, strom: 1.3, flutNach: 120, still: [[230, 95], [375, 0], [430, -280], [390, -360], [355, -500], [160, -640], [-180, -590], [-280, -300], [-400, 240], [-749, 260], [-749, 900], [-140, 900], [-20, 480], [-180, 370]] },
+    tide: { hub: 2.4, strom: 1.3, flutNach: 120, still: [[230, 95], [375, 0], [430, -280], [390, -360], [355, -500], [160, -640], [-180, -590], [-280, -300], [-400, 240], [-749, 260], [-749, 1300], [-330, 1180], [-240, 1085], [-145, 1035], [-125, 975], [-140, 900], [-20, 480], [-180, 370]] },
     // Steilküste nach OpenStreetMap; Höhen nach veröffentlichten Angaben: Westkante fast 60 m, Ostkante 35 m, Leuchtturm 35 m, Lange Anna 47 m
-    wahrzeichen: [{ art: 'felsen', x: -729.9, y: 730.7, psiDeg: 0, west: 58, ost: 35, turm: 35, nadeln: [{ x: -1550, y: 1431, r: 8, h: 47 }], pts: [[-665, 508], [-730, 533], [-735, 541], [-725, 561], [-742, 584], [-771, 598], [-785, 634], [-775, 653], [-805, 676], [-806, 690], [-839, 731], [-836, 748], [-848, 759], [-827, 777], [-837, 802], [-861, 826], [-920, 815], [-904, 832], [-906, 865], [-948, 874], [-929, 910], [-974, 937], [-1018, 1006], [-1026, 1031], [-1012, 1053], [-1023, 1083], [-1068, 1116], [-1091, 1114], [-1116, 1135], [-1128, 1129], [-1112, 1157], [-1133, 1181], [-1155, 1181], [-1167, 1194], [-1199, 1179], [-1235, 1208], [-1278, 1178], [-1259, 1195], [-1264, 1210], [-1291, 1209], [-1301, 1196], [-1310, 1201], [-1288, 1233], [-1293, 1248], [-1348, 1267], [-1369, 1265], [-1378, 1276], [-1371, 1294], [-1348, 1309], [-1366, 1345], [-1381, 1348], [-1370, 1372], [-1374, 1383], [-1399, 1390], [-1407, 1415], [-1422, 1427], [-1480, 1426], [-1474, 1454], [-1455, 1443], [-1366, 1437], [-1331, 1400], [-1297, 1409], [-1256, 1402], [-1229, 1424], [-1208, 1411], [-1186, 1410], [-1140, 1365], [-1096, 1357], [-1085, 1314], [-1055, 1288], [-1024, 1297], [-1005, 1293], [-976, 1244], [-959, 1253], [-913, 1196], [-873, 1201], [-816, 1171], [-766, 1160], [-701, 1118], [-687, 1097], [-647, 1085], [-559, 1004], [-440, 952], [-388, 911], [-396, 839], [-467, 569], [-555, 555], [-601, 571], [-658, 514]] }],
+    wahrzeichen: [{ art: 'kirchturm', x: -583.4, y: 848.9, psiDeg: 0, b: 5, h: 16, helm: 6, dach: '#4b5058', wand: '#8a5a45' }, { art: 'schaft', x: -487.5, y: 1015.6, psiDeg: 0, r: 3, h: 85, farbe: '#b9b8b2' }, { art: 'felsen', x: -729.9, y: 730.7, psiDeg: 0, west: 58, ost: 35, turm: 35, nadeln: [{ x: -1550, y: 1431, r: 8, h: 47 }], pts: [[-665, 508], [-730, 533], [-735, 541], [-725, 561], [-742, 584], [-771, 598], [-785, 634], [-775, 653], [-805, 676], [-806, 690], [-839, 731], [-836, 748], [-848, 759], [-827, 777], [-837, 802], [-861, 826], [-920, 815], [-904, 832], [-906, 865], [-948, 874], [-929, 910], [-974, 937], [-1018, 1006], [-1026, 1031], [-1012, 1053], [-1023, 1083], [-1068, 1116], [-1091, 1114], [-1116, 1135], [-1128, 1129], [-1112, 1157], [-1133, 1181], [-1155, 1181], [-1167, 1194], [-1199, 1179], [-1235, 1208], [-1278, 1178], [-1259, 1195], [-1264, 1210], [-1291, 1209], [-1301, 1196], [-1310, 1201], [-1288, 1233], [-1293, 1248], [-1348, 1267], [-1369, 1265], [-1378, 1276], [-1371, 1294], [-1348, 1309], [-1366, 1345], [-1381, 1348], [-1370, 1372], [-1374, 1383], [-1399, 1390], [-1407, 1415], [-1422, 1427], [-1480, 1426], [-1474, 1454], [-1455, 1443], [-1366, 1437], [-1331, 1400], [-1297, 1409], [-1256, 1402], [-1229, 1424], [-1208, 1411], [-1186, 1410], [-1140, 1365], [-1096, 1357], [-1085, 1314], [-1055, 1288], [-1024, 1297], [-1005, 1293], [-976, 1244], [-959, 1253], [-913, 1196], [-873, 1201], [-816, 1171], [-766, 1160], [-701, 1118], [-687, 1097], [-647, 1085], [-559, 1004], [-440, 952], [-388, 911], [-396, 839], [-467, 569], [-555, 555], [-601, 571], [-658, 514]] }],
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt). In der Saison liegt man hier in großen Päckchen; die fehlen. Rund um die Insel stehen Klippen und Molenreste knapp unter Wasser, bleib in der Einfahrt mittig.',
   },
 ];

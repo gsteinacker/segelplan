@@ -122,9 +122,9 @@ const HARBORS: Def[] = [
   { id: 'vordingborg', name: 'Vordingborg (Nordhavn)', bbox: [54.9965, 11.8985, 55.0125, 11.9255], harbourDepth: 2.3, ohne: [232096104], stadt: 40 },
   { id: 'stubbekoebing', name: 'Stubbekøbing', bbox: [54.8845, 12.0325, 54.9005, 12.0595], harbourDepth: 3.0, stadt: 40 },
   { id: 'nyord', name: 'Nyord', bbox: [55.0310, 12.1815, 55.0470, 12.2085], harbourDepth: 2.0, stadt: 40 },
-  { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8680, 8.6920, 53.8790, 8.7220], harbourDepth: 3.0 },
-  { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0 },
-  { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1815, 7.9050], harbourDepth: 4.0 },
+  { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, ursprung: [53.873500, 8.707000], stadt: 60 },
+  { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0, stadt: 40 },
+  { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1850, 7.9050], harbourDepth: 4.0, ursprung: [54.175250, 7.893500], stadt: 40 },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;

@@ -4,7 +4,7 @@ import { naheAn, punktIn } from '../model/umriss';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
-import { depthAt, hoeheAt, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
+import { depthAt, felsHoehe, hoeheAt, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
 import { pointIn } from './kai';
 import type { PlanConfig } from './plans';
 import type { Land } from '../view/flagge';
@@ -145,15 +145,15 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
   // Gebäude (stehen auf dem Kai: Windschutz bis Oberkante über Wasser)
   let hoehen: HoehenGrid | undefined;
-  if (D.hoehen) {
+  if (D.hoehen && !cfg.eben) {
     const bin = atob(D.hoehen.m), m = new Float32Array(bin.length);
     for (let i = 0; i < bin.length; i++) m[i] = bin.charCodeAt(i) / 4;
     hoehen = { ...D.hoehen, m };
   }
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
     const einzeln = cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || pointIn(b.pts, e.x, e.y));
-    const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], boden = 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(hoehen ? { boden } : {}) };
+    const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
+    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(hoehen || fels !== null ? { boden } : {}) };
   };
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
