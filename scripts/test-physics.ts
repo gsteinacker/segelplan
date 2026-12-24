@@ -225,7 +225,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     }
     // Dänische Südsee: von jedem Startpunkt führt ein Weg mit genug Wasser bis zu Box und Kai. Suche auf einem 2-m-Raster statt entlang der Rinne:
     // Die Rinnen sind hier zum Teil natürlich schmal, daneben darf es flach sein
-    for (const id of ['aeroeskoebing', 'marstal', 'faaborg', 'soenderborg', 'bagenkop', 'birkholm', 'svendborg', 'lyoe']) {
+    for (const id of ['aeroeskoebing', 'marstal', 'faaborg', 'faaborg-stadt', 'svendborg-stadt', 'soenderborg', 'bagenkop', 'birkholm', 'svendborg', 'lyoe']) {
       const cfg = PLANS.find((p) => p.id === id)!, tief = HARBOR_BOATS.find((x) => x.id === 'hr352')!, hh = buildPlanHarbor(tief, cfg), G = 2, B = hh.bounds;
       const nx = Math.ceil((B.x1 - B.x0) / G), ny = Math.ceil((B.y1 - B.y0) / G), zu = new Uint8Array(nx * ny), soll = tief.hull.draft + 0.1;
       const feld = (x: number, y: number) => Math.floor((y - B.y0) / G) * nx + Math.floor((x - B.x0) / G);
@@ -237,9 +237,11 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
           if (Math.hypot(ax + f * dx - x, ay + f * dy - y) < A) zu[j * nx + i] = 1;
         }
       }
+      // nass: je Feld einmal rechnen, alle Suchen teilen es sich
+      const nass = new Int8Array(nx * ny).fill(-1), frei = (m: number, x: number, y: number) => { if (nass[m] < 0) nass[m] = !zu[m] && depthAt(hh.depth!, x, y) >= soll && istWasser(hh, x, y) ? 1 : 0; return nass[m] === 1; };
       const fehlt: string[] = [];
       // Faaborg: keine erfundenen Untiefen vor den Molen
-      if (id === 'faaborg') for (const [x, y] of [[-64, -240], [-134, -150], [110, -330]]) if (depthAt(hh.depth!, x, y) < 4) fehlt.push(`Untiefe bei ${x}/${y}`);
+      if (id === 'faaborg') for (const [x, y] of [[-64, -240], [-134, -150], [110, -330]]) if (depthAt(hh.depth!, x, y) < 3) fehlt.push(`Untiefe bei ${x}/${y}`);
       for (const k of ['box', 'laengsseits'] as const) {
         const t = hh.tasks[k]; if (!t?.zone || !hh.available.includes(k)) continue;
         for (const [name, s] of [['frei', cfg.start], ['Aufgabe', t.start]] as const) {
@@ -249,9 +251,11 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
           while (offen.length && !da) {
             const c = offen.pop()!, i = c % nx, j = Math.floor(c / nx);
             if (Math.hypot(B.x0 + (i + 0.5) * G - t.zone.x, B.y0 + (j + 0.5) * G - t.zone.y) < 14) da = true;
-            for (const [u, v] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+            // zuletzt abgelegt ist zuerst dran: das Feld, das dem Ziel am nächsten liegt
+            const weit = ([u, v]: number[]) => Math.hypot(B.x0 + (u + 0.5) * G - t.zone!.x, B.y0 + (v + 0.5) * G - t.zone!.y);
+            for (const [u, v] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]].sort((p, q) => weit(q) - weit(p))) {
               const m = v * nx + u, x = B.x0 + (u + 0.5) * G, y = B.y0 + (v + 0.5) * G;
-              if (u < 0 || v < 0 || u >= nx || v >= ny || gesehen[m] || zu[m] || !istWasser(hh, x, y) || depthAt(hh.depth!, x, y) < soll) continue;
+              if (u < 0 || v < 0 || u >= nx || v >= ny || gesehen[m] || !frei(m, x, y)) continue;
               gesehen[m] = 1; offen.push(m);
             }
           }

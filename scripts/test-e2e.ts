@@ -1414,7 +1414,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const text = zeit.selectedOptions[0].textContent;
         H.waehleHafen('marstal'); while (H.st.harbor !== 'marstal') await bilder(1); await bilder(3);
         const quelle = () => q('#quelle').textContent!, see = q('#startleiste .sl-lage').querySelectorAll('select')[1];
-        const marstal = { nacht: H.stage.nacht, wahl: !zeit.disabled && zeit.value === 'nacht', seeZu: see.disabled, feuer: H.lichter.feuer.length, quelle: /nicht zur Navigation.*unvollständig/.test(quelle()) };
+        const marstal = { nacht: H.stage.nacht, wahl: !zeit.disabled && zeit.value === 'nacht', seeZu: see.disabled, feuer: H.lichter.feuer.length, quelle: /nicht zur Navigation.*unvollständig/.test(quelle()), land: document.querySelector<HTMLElement>('#startleiste .sl-hafen')!.title };
         H.waehleHafen('birkholm'); while (H.st.harbor !== 'birkholm') await bilder(1); await bilder(3);
         const birkholm = H.stage.nacht && H.lichter.feuer.length === 0 && /kein Feuer verzeichnet/.test(quelle());
         H.waehleHafen('uebung'); await bilder(3);
@@ -1436,7 +1436,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       });
       const txt = JSON.stringify(r);
       ok(/Nacht/.test(r.text ?? '') && r.nacht && r.dunkel, `${stufe}: Nacht wählbar (${txt})`);
-      ok(r.marstal.nacht && r.marstal.wahl && r.marstal.seeZu && r.marstal.feuer === 5 && r.marstal.quelle, `${stufe}: Nacht in Marstal mit Feuern und Hinweis (${txt})`);
+      ok(r.marstal.nacht && r.marstal.wahl && r.marstal.seeZu && r.marstal.feuer === 6 && r.marstal.quelle && r.marstal.land === 'Dänemark', `${stufe}: Nacht in Marstal mit Feuern und Hinweis (${txt})`);
       ok(r.birkholm, `${stufe}: Birkholm ohne Feuer, mit Hinweis (${txt})`);
       ok(!r.schattenNachts && r.schattenTag, `${stufe}: Sonnenschatten nur bei Tag (${txt})`);
       ok(!r.lektion && r.danach, `${stufe}: Lektionen bei Tag, danach wieder Nacht (${txt})`);
@@ -1845,7 +1845,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
         const info = H.stage.renderer.info; info.autoReset = false;
         const aufrufe = async () => { await bilder(2); info.reset(); await bilder(4); return Math.round(info.render.calls / 4); };
-        const land = document.querySelector('#startleiste .sl-boot')!.textContent!, quelle = document.querySelector('#startleiste')!.textContent!;
+        const wahl = document.querySelector<HTMLElement>('#startleiste .sl-hafen')!, land = `${wahl.textContent} – ${wahl.title}`, quelle = document.querySelector('#startleiste')!.textContent!;
         const start = await aufrufe();
         // bei Tag zu sehen: Tonnen, Baken und die Träger der Leuchtfeuer
         const zeichen = () => { let tonnen = 0, traeger = 0; H.stage.scene.traverseVisible((o: any) => { if (o.name === 'seezeichen') tonnen++; if (o.name === 'feuertraeger') traeger = o.children.length; }); return [tonnen, traeger].join('/'); };
@@ -1854,7 +1854,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const feuer = H.lichter.feuer.length; H.nacht(false);
         H.setTask('box');
         H.sim.x = 590; H.sim.y = -150; await bilder(60);
-        return { land: /Pula \(HR\)/.test(land) && /Marstal \(DK\)/.test(land), quelle: /OpenStreetMap/.test(quelle) && /geschätzt/.test(quelle) && /nicht zur Navigation/.test(quelle), start, marina: await aufrufe(), feuer, tags, nachts };
+        return { land: /Pula.* – Kroatien/.test(land), quelle: /OpenStreetMap/.test(quelle) && /geschätzt/.test(quelle) && /nicht zur Navigation/.test(quelle), start, marina: await aufrufe(), feuer, tags, nachts };
       });
       ok(r.land && r.quelle, `Pula ${stufe}: Land am Namen, Quellen und Geschätztes genannt`);
       ok(r.tags === '6/7' && r.nachts === r.tags, `Pula ${stufe}: Seezeichen/Feuerträger bei Tag ${r.tags}, bei Nacht ${r.nachts}`);

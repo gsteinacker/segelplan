@@ -97,6 +97,30 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   return m;
 }
 
+/** Barocker Glockenturm (Klokketårn in Faaborg): gelb verputzter Schaft mit Uhr, dunkle Haube, offene Laterne, Spitze. Aufteilung der Höhe geschätzt */
+function glockenturm(w: Extract<Wahrzeichen, { art: 'glockenturm' }>): THREE.Group {
+  const g = new THREE.Group(), b = w.b, h = w.h, schaft: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [], hell: THREE.BufferGeometry[] = [];
+  const quader = (z: THREE.BufferGeometry[], br: number, y0: number, y1: number, x = 0, t = 0) => z.push(new THREE.BoxGeometry(br, y1 - y0, br).translate(x, (y0 + y1) / 2, t));
+  const acht = (z: THREE.BufferGeometry[], ro: number, ru: number, y0: number, y1: number) => z.push(new THREE.CylinderGeometry(ro, ru, y1 - y0, 8).rotateY(Math.PI / 8).translate(0, (y0 + y1) / 2, 0));
+  quader(schaft, b, 0, h * 0.58);
+  for (const x of [-1, 1]) for (const t of [-1, 1]) quader(schaft, b * 0.16, 0, h * 0.58, x * b * 0.45, t * b * 0.45);
+  for (const y of [0.3, 0.57]) quader(hell, b * 1.08, h * y, h * (y + 0.015));
+  for (let k = 0; k < 4; k++) {
+    const dreh = (q: THREE.BufferGeometry) => q.rotateY((k * Math.PI) / 2);
+    hell.push(dreh(new THREE.CylinderGeometry(b * 0.17, b * 0.17, 0.12, 16).rotateZ(Math.PI / 2).translate(b * 0.51, h * 0.51, 0)));
+    for (const y of [0.13, 0.4]) dunkel.push(dreh(new THREE.BoxGeometry(0.1, h * 0.09, b * 0.16).translate(b * 0.505, h * y, 0)));
+  }
+  // Haube: geschweift, in drei Absätzen
+  acht(dunkel, b * 0.6, b * 0.72, h * 0.585, h * 0.63); acht(dunkel, b * 0.42, b * 0.6, h * 0.63, h * 0.7); acht(dunkel, b * 0.24, b * 0.42, h * 0.7, h * 0.74);
+  acht(hell, b * 0.18, b * 0.18, h * 0.74, h * 0.81);
+  acht(dunkel, b * 0.12, b * 0.27, h * 0.81, h * 0.86); acht(dunkel, 0.04, b * 0.12, h * 0.86, h);
+  for (const [teile, color] of [[schaft, '#dfae4a'], [dunkel, '#33363a'], [hell, '#efe9da']] as [THREE.BufferGeometry[], string][]) {
+    const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+    teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m);
+  }
+  return g;
+}
+
 /** Viereckiger Leuchtturm aus gelbem Backstein in vier Geschossen (Brandaris), offene Laterne mit rotem Dach. Maße der Absätze geschätzt */
 function leuchtturm(w: Extract<Wahrzeichen, { art: 'leuchtturm' }>): THREE.Group {
   const stein: THREE.BufferGeometry[] = [], rot: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [], { b, h } = w, g = new THREE.Group();
@@ -199,7 +223,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

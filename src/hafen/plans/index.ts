@@ -125,6 +125,12 @@ const LEMMER = {
   ],
 } satisfies Partial<PlanConfig>;
 
+const SVENDBORG_TIEF: PlanConfig['fairways'] = [
+  { line: [[640, 740], [440, 868]], w: 90, depth: 4.5, luecke: true }, { line: [[435, 560], [560, 600]], w: 90, depth: 4, luecke: true },
+  { line: [[-325, -120], [-325, -420]], w: 50, depth: 3, luecke: true }, { line: [[-440, -295], [-340, -295]], w: 60, depth: 3, luecke: true },
+  { line: [[375, -100], [375, -190], [310, -270]], w: 70, depth: 3, luecke: true },
+];
+
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
@@ -157,20 +163,27 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Die Fähren und der Strom quer vor der Einfahrt fehlen. ${OSTSEE}`,
   },
   {
-    id: 'faaborg', stadtkai: true, name: 'Faaborg', laden: () => import('./faaborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
-    // Die Untiefen vor den Molen, die das 50-m-Raster zeigt (einzelne Felder mit 0 m mitten in 5 m), gibt es nach Ortskenntnis nicht: verschmierte
-    // Molen. Dort gilt die Tiefe des Wassers ringsum
-    fairways: [
-      { line: [[0, -340], [-12, -262], [-38, -175], [-25, -130]], w: 30, depth: 3.5 },
-      { line: [[-64, -285], [-64, -190]], w: 100, depth: 5, luecke: true },
-      { line: [[-134, -185], [-134, -110]], w: 90, depth: 4.5, luecke: true },
-      { line: [[60, -330], [170, -330]], w: 90, depth: 5, luecke: true },
-    ],
+    fairways: [{ line: [[0, -340], [-12, -262], [-38, -175], [-25, -130]], w: 30, depth: 3.5 }],
     box: [55, -118], boxText: 'im mittleren Becken',
     quay: [20, -186], quayText: 'am langen Steg an der Südmole des mittleren Beckens',
+    // Klokketårn: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt, Bauform vereinfacht
+    wahrzeichen: [{ art: 'glockenturm', x: 565.2, y: -69.8, psiDeg: -1, b: 9, h: 30 }],
     hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. Die Tiefen vor den Molen sind geschätzt. ${OSTSEE}`,
+  },
+  {
+    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
+    // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt. Tiefen geschätzt
+    start: { x: 120, y: -345, psiDeg: 42 },
+    fairways: [{ line: [[120, -345], [200, -272], [243, -249], [258, -222], [240, -185], [250, -150], [272, -122], [290, -90], [300, -65]], w: 24, depth: 3.5 }],
+    startAufgabe: { x: 250, y: -200, psiDeg: 100 },
+    box: [255, -70], boxText: 'im alten Hafenbecken an einem der Stege vor der Altstadt',
+    quay: [318, -32], quayText: 'am Kai vor der Altstadt',
+    // Klokketårn: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt, Bauform vereinfacht
+    wahrzeichen: [{ art: 'glockenturm', x: 565.2, y: -69.8, psiDeg: -1, b: 9, h: 30 }],
+    hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby fehlen, die Tiefen sind geschätzt. ${OSTSEE}`,
   },
   {
     id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
@@ -201,12 +214,24 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Die Rinne ist schmal und nur gut 2 m tief, daneben sitzt du sofort fest. Die Tiefe ist geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'svendborg', stadtkai: true, name: 'Svendborg', laden: () => import('./svendborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'svendborg', stadtkai: true, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
+    // Falschfelder des 50-m-Rasters, nach Ortskenntnis keine Untiefen: Dort gilt die Tiefe ringsum
+    fairways: SVENDBORG_TIEF,
     box: [-8, -70], boxText: 'im runden Becken hinter der Bogenmole',
     quay: [-45, -55], quayText: 'an der Innenseite der Bogenmole',
     hinweis: `Im Svendborgsund läuft oft kräftiger Strom, der hier fehlt. ${OSTSEE}`,
+  },
+  {
+    id: 'svendborg-stadt', stadtkai: true, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), dunst: 0.0008, flaggen: DK_FLOTTE,
+    // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt. Tiefen geschätzt
+    start: { x: 760, y: 610, psiDeg: 122 },
+    fairways: [{ line: [[760, 610], [690, 705], [560, 800], [440, 868], [395, 868], [340, 850], [265, 822], [258, 850]], w: 40, depth: 4.5 }, ...SVENDBORG_TIEF],
+    startAufgabe: { x: 400, y: 868, psiDeg: 185 },
+    box: [250, 850], boxText: 'im Nordre Havn am langen Steg vor der Altstadt',
+    quay: [186, 790], quayText: 'am Kai vor der Altstadt',
+    hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fehlen, ebenso der oft kräftige Strom im Sund. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },
   {
     id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), dunst: 0.0008, flaggen: DK_FLOTTE,

@@ -542,7 +542,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   };
   const fehler: string[] = []; let n = 0, weitest = 0;
   for (const p of PLANS) {
-    const [[gb, gl], zeilen] = LISTE[p.id], o = p.data.origin;
+    const [[gb, gl], zeilen] = LISTE[p.id.replace('-stadt', '')], o = p.data.origin;
     if (!zeilen.length && p.data.feuer.length) fehler.push(`${p.id}: Feuer, das die Liste nicht kennt`);
     for (const [nr, b, l, farbe, art, s] of zeilen) {
       const x = (gl + l / 60 - o.lon) * Math.cos((o.lat * Math.PI) / 180) * 111320, y = (gb + b / 60 - o.lat) * 110540;
@@ -672,7 +672,9 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const cfg = PLANS.find((q) => q.id === 'birkholm')!;
   const poller = buildPlanHarbor(b, cfg).points.filter((q) => q.kind === 'poller');
   // je Steg: liegt ein Poller höchstens 1 m hinter einer seiner Kanten?
-  const anzahl = cfg.data.piers.map((s) => !('pts' in s) ? 0 : poller.filter((q) => s.pts.some(([ax, ay], i) => {
+  // nur die vier Stege im Hafen am Nullpunkt; im Ausschnitt liegen auch zwei Privatstege gut 800 m entfernt
+  const amHafen = cfg.data.piers.filter((s) => Math.hypot(...('pts' in s ? s.pts : s.line)[0]) < 100);
+  const anzahl = amHafen.map((s) => !('pts' in s) ? 0 : poller.filter((q) => s.pts.some(([ax, ay], i) => {
     const [bx, by] = s.pts[(i + 1) % s.pts.length], dx = bx - ax, dy = by - ay;
     const t = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.y - ay) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(q.x - ax - t * dx, q.y - ay - t * dy) < 1;

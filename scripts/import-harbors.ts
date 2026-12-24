@@ -19,6 +19,8 @@ type P = [number, number];
 /** bbox: S, W, N, E; harbourDepth: Wassertiefe im Hafen (m, Richtwert nach Hafenhandbüchern) */
 interface Def {
   id: string; name: string; bbox: [number, number, number, number]; harbourDepth: number;
+  /** fester Nullpunkt (Breite, Länge), wenn der Ausschnitt später gewachsen ist: Startpunkte und Liegeplätze in plans/index.ts behalten so ihre Koordinaten; sonst die Mitte */
+  ursprung?: [number, number];
   /** größerer Ausschnitt für die Rohdaten, damit auch Feuer weit vor dem Hafen dabei sind */
   holen?: [number, number, number, number];
   /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
@@ -37,15 +39,17 @@ interface Def {
   mitten?: Record<number, { w: number; line: P[] }[]>;
 }
 
+const nullpunkt = (d: Def): [number, number] => d.ursprung ?? [(d.bbox[0] + d.bbox[2]) / 2, (d.bbox[1] + d.bbox[3]) / 2];
+
 const HARBORS: Def[] = [
-  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8889, 10.4069, 54.8955, 10.4184], harbourDepth: 3.0 },
-  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5205, 54.8572, 10.5390], harbourDepth: 3.5 }, // nach Norden bis über die Einfahrt an der Werft
-  { id: 'faaborg', name: 'Faaborg', bbox: [55.0920, 10.2285, 55.0986, 10.2409], harbourDepth: 3.5 },
-  { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8945, 9.7865, 54.9025, 9.8035], harbourDepth: 3.0 },
-  { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7482, 10.6640, 54.7560, 10.6825], harbourDepth: 3.5 },
-  { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9305, 10.5060], harbourDepth: 2.0 },
-  { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.6010, 55.0590, 10.6220], harbourDepth: 3.0 },
-  { id: 'lyoe', name: 'Lyø', bbox: [55.0485, 10.1515, 55.0550, 10.1645], harbourDepth: 2.5 },
+  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ursprung: [54.892200, 10.412650], stadt: 40 },
+  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
+  { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ursprung: [55.095300, 10.234700], stadt: 40, ohne: [586254782] },
+  { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ursprung: [54.898500, 9.795000], stadt: 40 },
+  { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7455, 10.6620, 54.7580, 10.6860], harbourDepth: 3.5, ursprung: [54.752100, 10.673250], stadt: 40 },
+  { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ursprung: [54.927250, 10.499250], stadt: 40 },
+  { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ursprung: [55.053000, 10.611500], stadt: 40 },
+  { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ursprung: [55.051750, 10.158000], stadt: 40 },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
@@ -260,7 +264,7 @@ const FARBEN: Record<string, string> = { red: 'R', green: 'G', white: 'W' };
 const ZEICHEN_RAND = 450;
 
 function feuerAus(d: Def, raw: any) {
-  const [s, w, n, e] = d.bbox, lat0 = (s + n) / 2, lon0 = (w + e) / 2, kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
+  const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
   const out: any[] = [];
   // Leuchttürme sind auch als Gebäude eingetragen (Brandaris): Standort ist die Mitte des Umrisses
   const orte = raw.elements.flatMap((el: any) => {
@@ -299,7 +303,7 @@ const FLAECHE: Record<string, 'wald' | 'busch' | 'gras' | 'acker' | 'sand'> = {
 };
 /** Umgebung: Bäume als Punkte (Baumreihen alle 8 m einer), Flächen als Umrisse, Häuser mit eingetragenem Flachdach als Mittelpunkte */
 function umgebungAus(d: Def, raw: any) {
-  const [s, w, n, e] = d.bbox, lat0 = (s + n) / 2, lon0 = (w + e) / 2, kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
+  const [s, w, n, e] = d.bbox, [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
   const xy = (p: { lat: number; lon: number }): P => [(p.lon - lon0) * kx, (p.lat - lat0) * ky];
   const R: Rect = { x0: (w - lon0) * kx, y0: (s - lat0) * ky, x1: (e - lon0) * kx, y1: (n - lat0) * ky };
   const baeume: P[] = [], flaechen: { art: string; pts: P[] }[] = [], flach: P[] = [];
@@ -331,7 +335,7 @@ function umgebungAus(d: Def, raw: any) {
 
 function convert(d: Def, raw: any, wasser?: any) {
   const [s, w, n, e] = d.bbox;
-  const lat0 = (s + n) / 2, lon0 = (w + e) / 2;
+  const [lat0, lon0] = nullpunkt(d);
   const kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
   const xy = (p: { lat: number; lon: number }): P => [(p.lon - lon0) * kx, (p.lat - lat0) * ky];
   const R: Rect = { x0: (w - lon0) * kx, y0: (s - lat0) * ky, x1: (e - lon0) * kx, y1: (n - lat0) * ky };
@@ -502,6 +506,38 @@ function segD(ax: number, ay: number, bx: number, by: number, px: number, py: nu
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
   return Math.hypot(ax + t * dx - px, ay + t * dy - py);
 }
+/** Erfundene Untiefen: Das 50-m-Raster mischt Molen und Kais mit dem Wasser daneben, dann steht vor der Mole ein Fleck mit 0 bis 2 m mitten in tiefem
+ *  Wasser (gemeldet von Ortskundigen in Bagenkop, Faaborg und Svendborg). Erkannt werden sie daran, dass sie klein sind, nahe an einem Bauwerk liegen und
+ *  auf 20 m um mehr als 1,2 m abfallen, und zwar an über einem Drittel ihres Rands; echte Flachs laufen aus (Faustregel). Ersatz: das Wasser ringsum */
+function ohneScheinuntiefen(tief: Uint8Array, nx: number, ny: number, bauwerk: (k: number) => number, wo: (k: number) => string) {
+  const FLACH = 20, gesehen = new Uint8Array(nx * ny), wert = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= ny ? 0 : tief[j * nx + i]);
+  for (let k0 = 0; k0 < nx * ny; k0++) {
+    if (gesehen[k0] || !tief[k0] || tief[k0] >= FLACH) continue;
+    const fleck = [k0]; gesehen[k0] = 1;
+    let rand = 0, sprung = 0, nah = Infinity, amRand = false;
+    for (let q = 0; q < fleck.length; q++) {
+      const i = fleck[q] % nx, j = Math.floor(fleck[q] / nx);
+      nah = Math.min(nah, bauwerk(fleck[q]));
+      if (!i || !j || i === nx - 1 || j === ny - 1) amRand = true;
+      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const w = wert(i + u, j + v), m = (j + v) * nx + i + u;
+        if (w && w < FLACH) { if (!gesehen[m]) { gesehen[m] = 1; fleck.push(m); } }
+        else if (w) { rand++; if (Math.max(w, wert(i + 2 * u, j + 2 * v)) > tief[fleck[q]] + 12) sprung++; }
+      }
+    }
+    if (amRand || fleck.length > 150 || nah > 100 || sprung < rand / 3 || !rand) continue;
+    console.log(`  Scheinuntiefe entfernt: ${fleck.length} Felder um ${wo(fleck[fleck.length >> 1])}, Sprung ${sprung} von ${rand}`);
+    // samt dem Saum, in dem es noch ansteigt, von außen nach innen füllen
+    const offen = new Set(fleck);
+    for (let r = 0; r < 3; r++) for (const k of [...offen]) for (const m of [k + 1, k - 1, k + nx, k - nx]) if (tief[m] && tief[m] < 30) offen.add(m);
+    while (offen.size) {
+      const neu: [number, number][] = [];
+      for (const k of offen) { const n = [k + 1, k - 1, k + nx, k - nx].filter((m) => tief[m] && !offen.has(m)).map((m) => tief[m]); if (n.length) neu.push([k, Math.round(n.reduce((a, b) => a + b, 0) / n.length)]); }
+      if (!neu.length) break;
+      for (const [k, v] of neu) { tief[k] = Math.max(tief[k], v); offen.delete(k); }
+    }
+  }
+}
 function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number[]; rows: (number | null)[][] }) {
   const B = plan.bounds;
   const nx = Math.ceil((B.x1 - B.x0) / CELL), ny = Math.ceil((B.y1 - B.y0) / CELL);
@@ -572,7 +608,8 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
     // 0 heißt Land: Wasser bleibt mindestens 0,1 m, auch wo das grobe Raster ein Inselchen verschmiert
     out[k] = Math.max(1, Math.min(255, Math.round(v * 10)));
   }
-  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: d.stadt ? 'EMODnet Bathymetry, im Hafen Richtwert' : 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
+  if (d.ursprung) ohneScheinuntiefen(out, nx, ny, (k) => dist(B.x0 + ((k % nx) + 0.5) * CELL, B.y0 + (Math.floor(k / nx) + 0.5) * CELL), (k) => `${Math.round(B.x0 + ((k % nx) + 0.5) * CELL)}/${Math.round(B.y0 + (Math.floor(k / nx) + 0.5) * CELL)}`);
+  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: d.stadt && !d.ursprung ? 'EMODnet Bathymetry, im Hafen Richtwert' : 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
 }
 
 /** Geländehöhe über Wasser (m · 4, 15-m-Raster) aus denselben EMODnet-Profilen; am Ufer auf null auslaufend, dort ist Kai */

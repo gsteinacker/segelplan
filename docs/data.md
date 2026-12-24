@@ -52,6 +52,9 @@ npx tsx scripts/import-harbors.ts [id …]
   (alter Hafen 3,5 bis 4,5 m, Marina 1,7 bis 2,5 m, boatview.io, gelesen 2026-12-23).
 - **Seezeichen** (`marks`): Tonnen und Baken, auch bis 450 m außerhalb des Ausschnitts; `--nur-zeichen` trägt nur sie nach. Gezeichnet mit
   Farben und Toppzeichen nach IALA A, Größe und Bauform sind Darstellung (`src/view/seezeichen.ts`).
+- **Dänische Häfen mit größerem Ausschnitt** (`ursprung` in `HARBORS`): Die ersten acht waren zu knapp geschnitten, Altstädte und Stadthäfen fehlten. Der Nullpunkt
+  bleibt fest, damit Startpunkte und Plätze in `plans/index.ts` stimmen. Dort sortiert der Import auch Scheinuntiefen aus: Das 50-m-Raster mischt Molen mit
+  Wasser und zeigt davor Flecken mit 0 bis 2 m (`ohneScheinuntiefen`, Faustregel; jede entfernte Stelle steht in der Ausgabe). Reste füllen `luecke`-Rinnen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
 - **Pula, Herkunft:** Küste, Stege, Häuser, Feuer und die vier unbefeuerten Kardinalzeichen aus OpenStreetMap. Tiefen des Fahrwassers nach
