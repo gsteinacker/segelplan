@@ -53,7 +53,7 @@ export interface Neighbor {
 }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
-  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number }
+  | { art: 'bake'; x: number; y: number; psiDeg: number } | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
   | { art: 'felsen'; x: number; y: number; psiDeg: 0; pts: [number, number][]; west: number; ost: number; turm: number; nadeln: { x: number; y: number; r: number; h: number }[] };

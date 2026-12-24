@@ -174,7 +174,11 @@ const LAND = /* glsl */ `
   vec3 feldF = mix(vec3(0.46, 0.41, 0.22), vec3(0.36, 0.38, 0.16), fl) * (0.86 + 0.14 * fein) * (1.0 - 0.18 * reihe * (1.0 - smoothstep(0.2, 0.9, fwidth(vOrt.x) + fwidth(vOrt.z))));
   gras = mix(gras, feldF, smoothstep(0.35, 0.65, mk.b));
   vec3 boden = mix(gras, sandF, smoothstep(0.55, 0.85, sand + (fein - 0.5) * 0.2));
-  if (vWeltN.y > 0.5) {
+  // Steilhang im Gelände: abgebrochener Lehm und Sand, in Bändern, oben von Gras durchsetzt
+  float hang = smoothstep(0.93, 0.84, vWeltN.y + (r2(vOrt.xz * 0.12) - 0.5) * 0.12) * smoothstep(1.7, 2.6, vOrt.y);
+  vec3 lehm = mix(vec3(0.72, 0.50, 0.27), vec3(0.90, 0.72, 0.44), r2(vec2(vOrt.y * 1.6, (vOrt.x + vOrt.z) * 0.08))) * (0.85 + 0.25 * fein);
+  boden = mix(boden, lehm, hang);
+  if (vWeltN.y > 0.5 || hang > 0.5) {
     float f = fuge(vOrt.xz, vec2(0.24, 0.12), 0.012, id);
     float stein = mix(h2(id), 0.5, smoothstep(0.06, 0.2, fwidth(vOrt.x) + fwidth(vOrt.z)));
     vec3 pflaster = diffuseColor.rgb * (0.86 + 0.24 * stein) * (1.0 - 0.45 * f);

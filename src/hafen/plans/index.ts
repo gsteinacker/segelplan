@@ -48,6 +48,8 @@ export interface PlanConfig {
   /** Beschreibung für die Aufgabentexte; leer: keine Box bzw. kein Liegeplatz längsseits */
   boxText: string;
   quayText: string;
+  /** Ferienhausgebiet statt Ort: niedrige Holzhäuser in gedeckten Farben (Fyns Hoved, nach Fotos; Zuordnung der Farben erfunden) */
+  ferienhaeuser?: true;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
   molen?: 'holz';
   /** Land (Kürzel in der Auswahl), ohne Angabe Dänemark */
@@ -472,15 +474,17 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Durchfahrt an der Sandzunge ist nur wenige Bootsbreiten breit. Halt dich genau zwischen den Tonnen, daneben wird es sofort flach. Die Tiefen dort sind geschätzt.',
   },
   {
-    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'),
+    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // südwestlich vor dem Haken, Kurs auf die Lücke südlich seiner Spitze
     start: { x: -430, y: -330, psiDeg: 14 },
     // Zugang um die Spitze herum; Tiefe geschätzt, das 50-m-Raster verwischt sie mit dem Strand
     fairways: [{ line: [[-430, -330], [-200, -290], [-60, -250], [30, -170], [50, -60]], w: 60, depth: 3.5 }, { line: [[50, -60], [40, 120]], w: 200, depth: 2.8 }],
     startAufgabe: { x: 40, y: -150, psiDeg: 90 },
     box: [-300, 0], boxText: 'am Steg hinter dem Haken', quay: [-300, 10], quayText: 'am Steg hinter dem Haken',
-    anker: { lieger: [[70, 130], [140, 40], [-20, 100], [150, -60], [30, 165], [-80, 160]], platz: [40, 10], r: 40, text: 'in der Bucht hinter dem Haken' },
-    hinweis: 'Bucht bei Fyns Hoved, geschützt durch einen schmalen Haken. An der Einfahrt ist es beiderseits flach. Die Tiefen dort sind geschätzt.',
+    anker: { lieger: [[70, 130], [120, 50], [-20, 100], [130, -60], [30, 165], [-80, 160], [-110, 60], [-60, -30], [-170, 120], [60, -110], [-130, -40]], platz: [40, 10], r: 40, text: 'in der Bucht hinter dem Haken' },
+    hinweis: 'Naturhafen am Fuß von Fyns Hoved, geschützt durch einen schmalen Kieshaken. Im Nordwesten stehen die Steilküsten der Bæsbanke, rund 25 m hoch. An der Einfahrt ist es beiderseits flach. Die Tiefen dort sind geschätzt.',
+    // Leitfeuer auf dem Haken: Lage aus OpenStreetMap, Bild nach Fotos
+    wahrzeichen: [{ art: 'bake', x: -402.7, y: -64.3, psiDeg: 20 }],
   },
   {
     id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'),

@@ -97,6 +97,22 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   return m;
 }
 
+/** Leitfeuer Korshavn: rot-weißes Türmchen mit roter Laterne, daneben ein Pfahl mit orangefarbener Dreieckstafel aus Latten (nach Fotos, Maße geschätzt) */
+function bake(): THREE.Group {
+  const g = new THREE.Group(), zyl = (r: number, y0: number, y1: number) => new THREE.CylinderGeometry(r, r, y1 - y0, 20).translate(0, (y0 + y1) / 2, 0);
+  const px = -7, latten: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 11; k++) latten.push(new THREE.BoxGeometry(0.05, 0.16, 2.1 * (1 - k / 11.5)).translate(px + 0.2, 4.3 + k * 0.215, 0));
+  for (const s of [-1, 1]) latten.push(new THREE.BoxGeometry(0.06, 2.65, 0.1).rotateX(s * 0.415).translate(px + 0.16, 5.4, s * 0.52));
+  for (const [teile, color] of [
+    [[zyl(0.75, -0.3, 0.9), zyl(0.75, 1.8, 2.7)], '#f2f1ec'], [[zyl(0.755, 0.9, 1.8), zyl(0.3, 2.7, 2.9), zyl(0.24, 3.3, 3.65), new THREE.ConeGeometry(0.34, 0.4, 16).translate(0, 3.85, 0)], '#b3202a'],
+    [[zyl(0.2, 2.9, 3.3)], '#d9e2e0'], [[new THREE.BoxGeometry(0.28, 8, 0.28).translate(px, 3.7, 0), new THREE.BoxGeometry(0.5, 2.6, 0.5).translate(px, 1, 0)], '#7d6f5e'], [latten, '#e58a35'],
+  ] as [THREE.BufferGeometry[], string][]) {
+    const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
+    teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m);
+  }
+  return g;
+}
+
 /** Barocker Glockenturm (Klokketårn in Faaborg): gelb verputzter Schaft mit Uhr, dunkle Haube, offene Laterne, Spitze. Aufteilung der Höhe geschätzt */
 function glockenturm(w: Extract<Wahrzeichen, { art: 'glockenturm' }>): THREE.Group {
   const g = new THREE.Group(), b = w.b, h = w.h, schaft: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [], hell: THREE.BufferGeometry[] = [];
@@ -223,7 +239,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

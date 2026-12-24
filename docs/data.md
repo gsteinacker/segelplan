@@ -55,6 +55,9 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Dänische Häfen mit größerem Ausschnitt** (`ursprung` in `HARBORS`): Die ersten acht waren zu knapp geschnitten, Altstädte und Stadthäfen fehlten. Der Nullpunkt
   bleibt fest, damit Startpunkte und Plätze in `plans/index.ts` stimmen. Dort sortiert der Import auch Scheinuntiefen aus: Das 50-m-Raster mischt Molen mit
   Wasser und zeigt davor Flecken mit 0 bis 2 m (`ohneScheinuntiefen`, Faustregel; jede entfernte Stelle steht in der Ausgabe). Reste füllen `luecke`-Rinnen.
+- **Steilküste** (`steil` in `HARBORS`, bisher Korshavn): Das Gelände steigt gleich hinter dem Ufer an statt erst nach 25 m, und die Höhen werden um einen Faktor
+  angehoben, weil das grobe Raster Kuppen abflacht (Bæsbanke: rund 25 m). Leitfeuer und Dreieckstafel sind nach Fotos gebaut, Maße geschätzt; die Farben der
+  Ferienhäuser (`ferienhaeuser`) sind den Fotos nachempfunden, ihre Verteilung ist erfunden.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
 - **Pula, Herkunft:** Küste, Stege, Häuser, Feuer und die vier unbefeuerten Kardinalzeichen aus OpenStreetMap. Tiefen des Fahrwassers nach

@@ -25,6 +25,8 @@ interface Def {
   holen?: [number, number, number, number];
   /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
   stadt?: number;
+  /** Steilküste: Das Gelände steigt gleich am Ufer auf dieser Breite (m) an statt erst dahinter; hoch: Faktor auf die Höhen, weil das grobe Raster Kuppen abflacht */
+  steil?: { breit: number; hoch: number };
   /** Häuser (Way-Nummer), die als Wahrzeichen eigens gebaut sind (src/hafen/plans/index.ts) */
   ohne?: number[];
   /** Hafenbecken sind eigene Wasserflächen (natural=water, water=harbour) hinter der Küstenlinie */
@@ -73,7 +75,9 @@ const HARBORS: Def[] = [
   { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
   { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, see: 945096 },
   { id: 'dyvig', name: 'Dyvig', bbox: [55.0325, 9.6790, 55.0460, 9.7120], harbourDepth: 2.5 },
-  { id: 'korshavn', name: 'Korshavn', bbox: [55.5960, 10.6000, 55.6130, 10.6280], harbourDepth: 2.5 },
+  { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ursprung: [55.604500, 10.614000], stadt: 30, steil: { breit: 14, hoch: 1.8 },
+    // T-Steg des Segelclubs und Fischersteg davor
+    mitten: { 849611813: [{ w: 3, line: [[-361.8, -17.9], [-301.6, 4.2]] }, { w: 2.6, line: [[-309.8, 31], [-295, -8.1]] }], 849611815: [{ w: 2.4, line: [[-309.2, -39], [-301.7, -36.8]] }, { w: 2.4, line: [[-289.4, -71.4], [-302.3, -36.6]] }, { w: 2, line: [[-296, -50], [-280, -43]] }, { w: 2, line: [[-301, -36.4], [-284.2, -28.8]] }] } },
   { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0360, 10.6550, 55.0490, 10.6900], harbourDepth: 2.5 },
   { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8780, 10.6750, 54.8960, 10.7120], harbourDepth: 2.5 },
   { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5 },
@@ -628,8 +632,8 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
     const r0 = Math.floor(fy), c0 = Math.floor(fx), h = (r: number, c: number) => Math.max(0, raw.rows[r]?.[c] ?? 0);
     const z = (h(r0, c0) * (1 - fx + c0) + h(r0, c0 + 1) * (fx - c0)) * (1 - fy + r0) + (h(r0 + 1, c0) * (1 - fx + c0) + h(r0 + 1, c0 + 1) * (fx - c0)) * (fy - r0);
     let dd = Infinity; for (const [a, b] of kanten) dd = Math.min(dd, segD(a[0], a[1], b[0], b[1], x, y));
-    const t = Math.max(0, Math.min(1, (dd - 25) / 75));
-    out[j * nx + i] = Math.min(255, Math.round(4 * Math.max(0, z - 1.3) * t * t * (3 - 2 * t)));
+    const t = Math.max(0, Math.min(1, d.steil ? (dd - 3) / d.steil.breit : (dd - 25) / 75));
+    out[j * nx + i] = Math.min(255, Math.round(4 * Math.max(0, z - 1.3) * (d.steil?.hoch ?? 1) * t * t * (3 - 2 * t)));
   }
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
 }

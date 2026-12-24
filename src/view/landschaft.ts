@@ -113,6 +113,9 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (land[k]) huegel[k] = h.hoehen ? hoeheAt(h.hoehen, x, y) : glatt(18, 60, dWasser[k]) * glatt(18, 40, dHafen[k]) * glatt(6, 14, dHaus[k])
       * Math.max(0, rauschen(x / 70, y / 70) * 0.8 + rauschen(x / 23, y / 23) * 0.35 - 0.3) * 6;
   }
+  // Am Wasser läuft der Hang flach aus, sonst ragt das grobe Höhenfeld über die Uferkante
+  const kante = Math.max(1, Math.round(4 / zelle)) * zelle * 2.5;
+  if (h.hoehen) for (let k = 0; k < huegel.length; k++) if (huegel[k]) huegel[k] *= glatt(kante, kante + 6, dWasser[k]);
   c.putImageData(bild, 0, 0);
   const maske = new THREE.CanvasTexture(cv);
   maske.flipY = false;
@@ -169,8 +172,10 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const dichte = wald[k] ? 0.95 : busch[k] ? 0.6 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
     if (hash(jx * 1.3, jy * 0.7) > dichte) continue;
     baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: busch[k] ? 0 : 0.7 + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
-    if (baeume.length >= 2500) break;
   }
+  // Obergrenze: Es bleiben die Bäume, die dem Startpunkt am nächsten stehen. Vorher endete der Wald in großen Ausschnitten mitten im Süden
+  const start = h.tasks.frei?.start;
+  if (baeume.length > 2500) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = 2500; }
   if (baeume.length) {
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
     const krone = kroneGeometrie(baeume.length < 900);
