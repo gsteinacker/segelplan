@@ -1204,6 +1204,23 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.evaluate(() => !/Crew außer|Pinne/.test((document.querySelector('#startleiste') as HTMLElement).innerText)), `${w}px: Crew und Steuerung nicht wählbar`);
       const raus = await page.evaluate(() => [...document.querySelectorAll('#startleiste button, #startleiste select, #startleiste input, #topbar button')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < 0 || q.right > innerWidth || q.bottom > innerHeight || q.top < 0); }).map((e) => e.textContent));
       ok(!raus.length, `${w}px: Startleiste ganz im Bild (${raus.join(', ')})`);
+      // Windblock und „Leinen los“ überlappen bei keiner Fensterbreite, auch nicht mit Tide und Belegung (vier Felder in „Lage“)
+      if (!mobile) {
+        for (const id of ['uebung', 'norderney']) {
+          await waehleHafen(id);
+          await page.waitForFunction((x) => (window as any).__hafen.st.harbor === x, { timeout: 10000 }, id);
+          for (const b of [1000, 1180, 1181, 1260, 1261, 1300, 1366, 1439, 1440]) {
+            await page.setViewport({ width: b, height: h });
+            const eng = await page.evaluate(() => {
+              const los = document.querySelector('#startleiste .los')!.getBoundingClientRect(), wind = document.querySelector('.sl-wind')!.parentElement!;
+              const drueber = [...wind.querySelectorAll('*')].map((e) => e.getBoundingClientRect()).some((q) => q.width && q.right > los.left && q.left < los.right && q.bottom > los.top && q.top < los.bottom);
+              return drueber || wind.clientWidth < 150 ? `${wind.clientWidth}px${drueber ? ', überlappt' : ''}` : '';
+            });
+            ok(!eng, `${id} bei ${b}px: Windblock hat Platz neben „Leinen los“ (${eng})`);
+          }
+        }
+        await page.setViewport({ width: w, height: h });
+      }
       // Vorschau vor dem ersten Start
       await waehleHafen('marstal');
       // Der Hafenplan wird erst jetzt geholt (ADR 0030)
