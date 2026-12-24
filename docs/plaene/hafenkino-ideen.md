@@ -20,7 +20,9 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 
 ## Kleine offene Punkte
 
-- **Startleiste** bei rund 1300 px Breite: Die Windstärke bricht um, „Böen“ ist abgeschnitten.
+- **Startleiste neu ordnen** (Entwurf vom 2026-12-24, zurückgestellt): oben nur Was, Hafen, Boot und Wind, darunter eine Zeile Klartext mit „Anpassen“ für Antrieb,
+  Propeller, Tageszeit, Seegang, Tide und Belegung; Windrose und Regler öffnen sich in einem Feld. Rund 126 px statt 288 px hoch. Entwurf und Bilder liegen nur
+  lokal in `.cache/entwuerfe/startleiste/` (Patch gegen `a1a00f3`). Offen: abgekürzter Hafenname im iPhone-Querformat, Browser-Tests, ob die letzte Wahl gemerkt wird.
 - **iPhone:** Startleiste, Hafenplan und Ladeanzeige sind nur im verkleinerten Browserfenster geprüft, nicht auf einem echten Gerät.
 - **Radeffekt der *Auguste*:** Bisher ein Schätzwert. Nach Erfahrung einstellen: Wie weit wandert das Heck beim Rückwärtsgang?
 - **Vindö 50 Ketsch:** Die Vorführungen „Kräftedreieck“ und „Muringleine“ schafften es zuletzt nicht; nach der Änderung am

@@ -49,6 +49,8 @@ function hash(i: number, j: number): number {
 
 /** Dänische Ferienhäuser: schwarz, braun, dunkelrot oder hell gestrichenes Holz unter dunklen Dächern */
 const FERIENHAUS_FARBEN: [string, string][] = [['#2f2d2b', '#3b3a38'], ['#5b4634', '#4a4742'], ['#6a3a32', '#3b3a38'], ['#d9d5c9', '#55524c'], ['#4a4f48', '#3f403d'], ['#7a6248', '#4a4742']];
+/** Bauerndörfer der Südsee: weiß gekalkt, Backstein und Fachwerkgelb, graubraunes Reet oder rote Ziegel (Zuordnung erfunden) */
+const DORF_FARBEN: [string, string][] = [['#efebe0', '#6f604c'], ['#a3513a', '#3f3a38'], ['#f2f0ea', '#a33a2c'], ['#d9b866', '#6f604c'], ['#e6dfd0', '#5b4f40'], ['#9a4a36', '#8b2f24']];
 const BUILDING_COLORS: [string, string][] = [
   ['#e4c35a', '#8b2f24'], ['#b8452f', '#3f3a38'], ['#efe8d8', '#2f3a44'],
   ['#d97f3b', '#4a3b30'], ['#f2f0ea', '#a33a2c'], ['#8fa7b8', '#3b4650'],
@@ -149,12 +151,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     hoehen = { ...D.hoehen, m };
   }
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
-    const farben = cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], boden = 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: (cfg.ferienhaeuser ? Math.min(b.h, 4.2) : b.h) + boden, color, roof, ...(hoehen ? { boden } : {}) };
+    const einzeln = cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || pointIn(b.pts, e.x, e.y));
+    const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], boden = 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
+    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(hoehen ? { boden } : {}) };
   };
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
-  const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).map(haus), stadt = D.stadt?.map(haus);
+  const fluegel = (b: { pts: P[]; h: number; c: number }) => cfg.einzelhaus?.find((e) => e.teile && pointIn(b.pts, e.x, e.y))?.teile?.map((pts) => ({ ...b, pts })) ?? [b];
+  const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).flatMap(fluegel).map(haus), stadt = D.stadt?.map(haus);
   shelters.push(...buildings);
 
   const solidBoxes = () => solids.map((pts) => ({ pts, ...bboxOf(pts) }));
@@ -557,7 +561,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => (cfg.wahrzeichen?.some((w) => Math.hypot(w.x - f.x, w.y - f.y) < 10) ? { ...f, turm: true } : f)), laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, kueste: cfg.kueste, blocks: [], tasks,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, kueste: cfg.kueste, naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;

@@ -18,6 +18,7 @@ import { buildFeuertraeger, buildSeezeichen } from './seezeichen';
 import { buildWahrzeichen } from './wahrzeichen';
 import { haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
+import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
 import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
@@ -275,7 +276,7 @@ export class HarborView {
   /** Strom an einem Ort (m/s, x Ost, y Nord): Tonnen legen sich davon schräg; null: keiner */
   strom: ((x: number, y: number) => [number, number]) | null = null;
   private stufe: Qualitaet = 'einfach';
-  setStufe(q: Qualitaet) { this.stufe = q; }
+  setStufe(q: Qualitaet) { this.stufe = q; schilfFuerStufe(this.group, q === 'einfach'); }
   /** Kamera hat sich bewegt: in großen Häfen nur die Boote in der Nähe ausarbeiten */
   setKamera(p: THREE.Camera) { this.feld?.update(p, this.stufe); }
 
@@ -320,6 +321,7 @@ export class HarborView {
     const land = landMaterial('#a29d92', ls.maske, ls.rechteck);
     if (ls.huegel) ls.huegel.material = land;
     this.group.add(ls.group);
+    schilfFuerStufe(ls.group, this.stufe === 'einfach');
     const mats = {
       land,
       mole: kaiMaterial('#8d8a83'),

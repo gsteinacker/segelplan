@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hoeheAt, type Harbor } from '../hafen/harbor';
+import { buildNaturufer } from './naturufer';
 import { mitSichtkegel } from './sichtkegel';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
@@ -202,6 +203,10 @@ export function buildLandschaft(h: Harbor): Landschaft {
     ms.castShadow = mk.castShadow = true;
     mk.receiveShadow = true;
     group.add(ms, mk);
+  }
+  if (h.naturufer) {
+    const an = (r: Uint8Array | Float32Array, x: number, y: number) => { const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle); return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : r[j * nx + i]; };
+    group.add(buildNaturufer(h, { hash, rauschen, land: (x, y) => !!an(land, x, y), hafenFern: (x, y) => an(dHafen, x, y), strand: (x, y) => !!an(strand, x, y) }));
   }
   if (h.kueste) {
     // Kalkfelsen am unbebauten Ufer, verdecken die gerade Uferkante: helle Brocken, unten dunkel vom Wasser

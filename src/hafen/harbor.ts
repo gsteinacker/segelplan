@@ -178,6 +178,8 @@ export interface Harbor {
   umgebung?: Umgebung;
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
+  /** Sandstreifen, Schilf und Findlinge statt Steinkante am unbebauten Ufer (nur Bild, view/naturufer.ts) */
+  naturufer?: boolean;
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach
   /** Häuser weiter weg vom Wasser: nur Bild, ohne Windschutz */
   stadt?: Haus[];

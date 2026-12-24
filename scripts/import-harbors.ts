@@ -89,12 +89,12 @@ const HARBORS: Def[] = [
   // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
   { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
   { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, see: 945096 },
-  { id: 'dyvig', name: 'Dyvig', bbox: [55.0325, 9.6790, 55.0460, 9.7120], harbourDepth: 2.5 },
+  { id: 'dyvig', name: 'Dyvig', bbox: [55.0280, 9.6720, 55.0520, 9.7220], harbourDepth: 2.5, ursprung: [55.039250, 9.695500], stadt: 30 },
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ursprung: [55.604500, 10.614000], stadt: 30, steil: { breit: 14, hoch: 1.8 },
     // T-Steg des Segelclubs und Fischersteg davor
     mitten: { 849611813: [{ w: 3, line: [[-361.8, -17.9], [-301.6, 4.2]] }, { w: 2.6, line: [[-309.8, 31], [-295, -8.1]] }], 849611815: [{ w: 2.4, line: [[-309.2, -39], [-301.7, -36.8]] }, { w: 2.4, line: [[-289.4, -71.4], [-302.3, -36.6]] }, { w: 2, line: [[-296, -50], [-280, -43]] }, { w: 2, line: [[-301, -36.4], [-284.2, -28.8]] }] } },
-  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0360, 10.6550, 55.0490, 10.6900], harbourDepth: 2.5 },
-  { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8780, 10.6750, 54.8960, 10.7120], harbourDepth: 2.5 },
+  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, ursprung: [55.042500, 10.672500], stadt: 30 },
+  { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8750, 10.6680, 54.8990, 10.7180], harbourDepth: 2.5, ursprung: [54.887000, 10.693500], stadt: 30, steil: { breit: 40, hoch: 1.6 } },
   { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5 },
   { id: 'veere', name: 'Veere', bbox: [51.5430, 3.6560, 51.5570, 3.6800], harbourDepth: 3.0, see: 1188130, seeTiefe: 6, auchWasser: [6284659, 46153661], ohne: [278995781], stadt: 40 },
   { id: 'zierikzee', name: 'Zierikzee', bbox: [51.6335, 3.8980, 51.6500, 3.9280], harbourDepth: 3.0, binnen: true, auchWasser: [6285253, 46666346], ohne: [33487840, 276047341], stadt: 40 },
