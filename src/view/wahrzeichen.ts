@@ -132,8 +132,9 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
 function wehrturm(w: Extract<Wahrzeichen, { art: 'wehrturm' }>): THREE.Mesh {
   const r = w.b / 2, h = w.h, n = w.ecken, teile = [new THREE.CylinderGeometry(r * 0.94, r * 1.08, h * 0.86, n).translate(0, h * 0.43, 0), new THREE.CylinderGeometry(r * 1.06, r * 1.02, h * 0.08, n).translate(0, h * 0.89, 0)];
   for (let k = 0; k < 12; k++) teile.push(new THREE.BoxGeometry(0.5, h * 0.08, r * 0.3).translate(r * 0.93, h * 0.96, 0).rotateY((k * Math.PI) / 6) as unknown as THREE.CylinderGeometry);
-  const m = new THREE.Mesh(mergeGeometries(teile.map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#cbbf9f', roughness: 0.95 }));
+  const m = new THREE.Mesh(mergeGeometries(teile.map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: w.helm?.wand ?? '#cbbf9f', roughness: 0.95 }));
   m.geometry.computeVertexNormals(); m.castShadow = true;
+  if (w.helm) { const s = new THREE.Mesh(new THREE.ConeGeometry(w.b * 0.44, w.helm.h, w.ecken), new THREE.MeshStandardMaterial({ color: w.helm.dach, roughness: 0.7 })); s.position.y = w.h + w.helm.h / 2 - 0.3; s.castShadow = true; m.add(s); }
   return m;
 }
 

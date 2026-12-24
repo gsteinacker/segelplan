@@ -9,7 +9,8 @@ type P = [number, number];
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 /** bbox S, W, N, E; binnen: Seen, die in OpenStreetMap nicht zur Küste gehören (IJsselmeer, Markermeer, Oosterschelde …), Relationen oder Wege (w…) */
 const REVIERE: { id: string; name: string; land: string; bbox: [number, number, number, number]; binnen?: string[] }[] = [
-  { id: 'suedsee', name: 'Dänische Südsee', land: 'DK', bbox: [54.68, 9.35, 55.68, 11.25] },
+  { id: 'suedsee', name: 'Dänische Südsee', land: 'DK', bbox: [54.68, 9.35, 55.68, 11.05] },
+  { id: 'smaland', name: 'Smålandsfahrwasser', land: 'DK', bbox: [54.6, 11.05, 55.32, 12.35] },
   { id: 'nordsee', name: 'Deutsche Bucht', land: 'DE', bbox: [53.3, 6.3, 54.95, 9.1] },
   { id: 'ijsselmeer', name: 'IJsselmeer und Watten', land: 'NL', bbox: [52.35, 4.3, 53.5, 6.3], binnen: ['945096', '49368', '1321001', '1204456', '1316262'] },
   { id: 'zeeland', name: 'Zeeland', land: 'NL', bbox: [51.25, 3.0, 51.85, 4.3], binnen: ['6846427', '940363', '1188130', '2030', '8115766', 'w575568243', 'w575568245', 'w971601498', '1421834', '1922952', '1408100'] },

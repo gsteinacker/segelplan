@@ -719,6 +719,85 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Das Binnentief liegt hinter einer Schleuse und hat keine Tide. Die Schleuse liegt außerhalb des Ausschnitts, die Tiefen sind geschätzt.',
   },
   {
+    id: 'omoe', name: 'Omø', land: 'DK', laden: () => import('./omoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: 230, y: 420, psiDeg: 240 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[230, 420], [165, 310], [135, 262], [122, 215], [104, 186], [97, 166], [112, 162], [122, 150], [118, 100]], w: 16, depth: 2.7 }, { line: [[104, 186], [56, 168], [46, 130], [44, 100]], w: 16, depth: 2.7 }],
+    startAufgabe: { x: 150, y: 290, psiDeg: 240 },
+    box: [105, 125], boxText: 'an einem der Stege im Yachthafen', quay: [63, 125], quayText: 'an der Innenseite der Mole',
+  },
+  {
+    id: 'agersoe', name: 'Agersø', land: 'DK', laden: () => import('./agersoe.json'),
+    // Agersø Mølle: Lage und Grundriss aus OpenStreetMap, Höhe und Farbe geschätzt
+    wahrzeichen: [{ art: 'muehle', x: -200, y: -114, psiDeg: 250, b: 9, h: 15, farbe: '#6f5a48' }],
+    schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: 330, y: -30, psiDeg: 187 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[420, -20], [200, -50], [60, -95], [10, -92], [-8, -70], [-30, -48], [-46, -30], [-56, -13]], w: 16, depth: 2.7 }, { line: [[-30, -48], [-50, -66], [-92, -66]], w: 12, depth: 2.7 }],
+    startAufgabe: { x: 70, y: -94, psiDeg: 180 },
+    box: [-85, -38], boxText: 'an einem der Stege', quay: [-60, -4], quayText: 'am Kai unterhalb der Fischerhütten',
+  },
+  {
+    id: 'vejroe', name: 'Vejrø', land: 'DK', laden: () => import('./vejroe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: 400, y: -220, psiDeg: 160 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[400, -220], [230, -170], [152, -118], [125, -95], [125, -50], [108, -28], [60, -10]], w: 18, depth: 2.8 }, { line: [[125, -95], [106, -114], [82, -133], [40, -108]], w: 12, depth: 2.8 }],
+    startAufgabe: { x: 200, y: -152, psiDeg: 150 },
+    box: [95, -5], boxText: 'am nördlichen Steg', quay: [75, -44], quayText: 'am Kai der Mittelmole',
+  },
+  {
+    id: 'femoe', name: 'Femø', land: 'DK', laden: () => import('./femoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: -600, y: -88, psiDeg: 357 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-840, -85], [-470, -95], [-330, -108], [-240, -118], [-190, -122], [-160, -112], [-140, -92], [-122, -66], [-85, -72]], w: 24, depth: 2.7 }],
+    startAufgabe: { x: -290, y: -113, psiDeg: 357 },
+    box: [-95, -95], boxText: 'am Steg in der Hafenmitte', quay: [-92, -51], quayText: 'am Nordkai',
+  },
+  {
+    id: 'dybvig', name: 'Dybvig (Fejø)', land: 'DK', laden: () => import('./dybvig.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: 300, y: -620, psiDeg: 105 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[330, -840], [300, -640], [268, -520], [262, -400], [262, -290], [232, -180], [216, -110], [180, 58], [176, 95], [188, 128]], w: 18, depth: 2.6 }, { line: [[176, 95], [160, 138]], w: 12, depth: 2.5 }],
+    startAufgabe: { x: 200, y: -20, psiDeg: 100 },
+    box: [226, 140], boxText: 'am Steg gegenüber der Einfahrt', quay: [208, 149], quayText: 'am kleinen Kai',
+  },
+  {
+    id: 'karrebaeksminde', stadtkai: true, name: 'Karrebæksminde', land: 'DK', laden: () => import('./karrebaeksminde.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: -830, y: -155, psiDeg: 30 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-850, -165], [-745, -108], [-690, -78], [-560, -45], [-430, -15], [-340, 12], [-200, 58]], w: 30, depth: 3.2 }, { line: [[-390, -2], [-371, -20], [-366, -42], [-300, -32], [-190, 4]], w: 16, depth: 2.8 }],
+    startAufgabe: { x: -560, y: -45, psiDeg: 14 },
+    box: [-260, -38], boxText: 'am langen Steg hinter der Südmole', quay: [-300, 46], quayText: 'am Kai am Nordufer des Kanals',
+    hinweis: 'Im Kanal nach Næstved setzt in Wirklichkeit oft kräftiger Strom. Er ist nicht nachgebildet, du kannst ihn unter „Mehr“ einstellen.',
+  },
+  {
+    id: 'vordingborg', name: 'Vordingborg (Nordhavn)', land: 'DK', laden: () => import('./vordingborg.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: 760, y: -520, psiDeg: 130 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[850, -640], [690, -410], [540, -285], [441, -224], [406, -196], [402, -140], [395, -62]], w: 20, depth: 2.5 }],
+    startAufgabe: { x: 600, y: -335, psiDeg: 142 },
+    box: [430, -138], boxText: 'an einem der langen Stege', quay: [398, -34], quayText: 'am Ufer zwischen den Stegen',
+    // Gåsetårnet, der Gänseturm: Lage aus OpenStreetMap, Höhe 36 m veröffentlicht, Bauform vereinfacht
+    wahrzeichen: [{ art: 'wehrturm', x: 31, y: 299, psiDeg: 0, b: 10.5, h: 26, ecken: 24, helm: { h: 10, dach: '#6f9c86', wand: '#9a5a45' } }],
+  },
+  {
+    id: 'stubbekoebing', stadtkai: true, name: 'Stubbekøbing', land: 'DK', laden: () => import('./stubbekoebing.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: -75, y: 330, psiDeg: 268 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-75, 330], [-82, 180], [-85, 110], [-75, 52], [-40, 24], [-38, 0], [-42, -28], [-100, -42]], w: 20, depth: 3.2 }, { line: [[-82, 180], [60, 75], [215, 20], [228, -50], [196, -76], [110, -72], [60, -60]], w: 18, depth: 2.7 }],
+    startAufgabe: { x: -82, y: 140, psiDeg: 268 },
+    box: [100, -92], boxText: 'an den Stegen im Yachthafen östlich des Handelshafens', quay: [-100, -66], quayText: 'am Kai im alten Handelshafen',
+  },
+  {
+    id: 'nyord', engstelle: true, name: 'Nyord', land: 'DK', laden: () => import('./nyord.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    start: { x: -230, y: -370, psiDeg: 65 },
+    // Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-250, -420], [-160, -180], [-105, -60], [-88.5, -16], [-90, 20], [-88, 52]], w: 9, depth: 2.4 }],
+    startAufgabe: { x: -150, y: -160, psiDeg: 65 },
+    box: [0, 0], boxText: '', quay: [-71, 25], quayText: 'an der Ostmole im kleinen Inselhafen',
+    hinweis: 'Der Hafen ist winzig, die Einfahrt im Umriss von OpenStreetMap keine 10 m breit. Die Tiefen sind geschätzt.',
+  },
+  {
     id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
     // von der Elbe auf die Einfahrt neben der Seebäderbrücke
     start: { x: 330, y: 330, psiDeg: 228 },

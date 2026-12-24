@@ -38,6 +38,8 @@ interface Def {
   see?: number;
   /** See ohne Tiefen in EMODnet (Veerse Meer, Grevelingen): angenommene Tiefe (m) in der Mitte, zum Ufer hin 1 m flacher je 12 m (geschätzt) */
   seeTiefe?: number;
+  /** Becken hat an der gemeinsamen Kante Punkte, die im See fehlen: dort einfügen, sonst bleibt die Einfahrt zu (Hindeloopen) */
+  naht?: true;
   /** Hafen an einem Kanal, keine Küstenlinie im Ausschnitt: Der Ausschnitt ist Land, alle Wasserflächen (wie `becken`) werden herausgeschnitten */
   binnen?: boolean;
   /** weitere Wasserflächen (Way-Nummer), die zum Hafen gehören, aber nicht als Hafenbecken eingetragen sind */
@@ -103,6 +105,23 @@ const HARBORS: Def[] = [
   { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40 },
   { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
+  { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, stadt: 40 },
+  { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, stadt: 40 },
+  { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
+  { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, see: 945096, becken: true, naht: true, stadt: 40 },
+  { id: 'middelburg', name: 'Middelburg', bbox: [51.4905, 3.6045, 51.5065, 3.6315], harbourDepth: 3.0, binnen: true, seeTiefe: 5.5, auchWasser: [10843736, 11206585], stadt: 40 },
+  { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40 },
+  { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, felskueste: true, ohne: [232303181], stadt: 40 },
+  { id: 'velilosinj', name: 'Veli Lošinj und Rovenska', bbox: [44.5145, 14.4955, 44.5275, 14.5145], harbourDepth: 3.5, felskueste: true, ohne: [441173214, 1118057685], stadt: 40 },
+  { id: 'omoe', name: 'Omø', bbox: [55.1620, 11.1455, 55.1780, 11.1725], harbourDepth: 2.5, stadt: 40 },
+  { id: 'agersoe', name: 'Agersø', bbox: [55.2035, 11.1855, 55.2195, 11.2125], harbourDepth: 2.5, ohne: [99052401], stadt: 40 },
+  { id: 'vejroe', name: 'Vejrø', bbox: [55.0275, 11.3605, 55.0435, 11.3875], harbourDepth: 2.5, stadt: 40 },
+  { id: 'femoe', name: 'Femø', bbox: [54.9650, 11.5025, 54.9810, 11.5295], harbourDepth: 2.5, stadt: 40 },
+  { id: 'dybvig', name: 'Dybvig (Fejø)', bbox: [54.9350, 11.4195, 54.9510, 11.4465], harbourDepth: 2.3, stadt: 40 },
+  { id: 'karrebaeksminde', name: 'Karrebæksminde', bbox: [55.1680, 11.6355, 55.1840, 11.6625], harbourDepth: 3.0, mitten: { 310543687: [{ line: [[-376, -73.5], [-349.5, -65.3], [-143, 2]], w: 2.5 }, { line: [[-143, 2], [-156, 43.5], [-213, 26]], w: 3 }] }, stadt: 40 },
+  { id: 'vordingborg', name: 'Vordingborg (Nordhavn)', bbox: [54.9965, 11.8985, 55.0125, 11.9255], harbourDepth: 2.3, ohne: [232096104], stadt: 40 },
+  { id: 'stubbekoebing', name: 'Stubbekøbing', bbox: [54.8845, 12.0325, 54.9005, 12.0595], harbourDepth: 3.0, stadt: 40 },
+  { id: 'nyord', name: 'Nyord', bbox: [55.0310, 12.1815, 55.0470, 12.2085], harbourDepth: 2.0, stadt: 40 },
   { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8680, 8.6920, 53.8790, 8.7220], harbourDepth: 3.0 },
   { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0 },
   { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1815, 7.9050], harbourDepth: 4.0 },
@@ -245,6 +264,15 @@ function landFromCoast(chains: P[][], R: Rect): P[][] {
  * Randpunkte: gemeinsame Kanten kürzen sich heraus, der Rest wird neu verkettet, die Einfahrt öffnet sich von selbst. Becken ohne
  * Verbindung zum Meer blieben als Loch übrig; sie werden weggelassen und gemeldet.
  */
+/** Eckpunkte der Becken, die auf einer Kante des Umrisses liegen (30 cm), in den Umriss aufnehmen */
+function genaeht(land: P[], becken: P[][]): P[] {
+  const alle = becken.flat();
+  return land.flatMap((a, i) => {
+    const b = land[(i + 1) % land.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+    const auf = alle.map((p) => [((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L, Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / L, p] as const).filter(([s, q]) => s > 0.05 && s < L - 0.05 && q < 0.3).sort((p, q) => p[0] - q[0]);
+    return [a, ...auf.map(([, , p]) => p)];
+  });
+}
 function ohneBecken(land: P[][], becken: P[][], loecher = false): P[][] {
   const kanten = new Map<string, [P, P]>(), k = ([x, y]: P) => `${x.toFixed(2)},${y.toFixed(2)}`;
   const kante = (a: P, b: P) => {
@@ -414,7 +442,7 @@ function convert(d: Def, raw: any, wasser?: any) {
     chains.push([...g.slice(k), ...g.slice(0, k), g[k]]);
   }
   for (const x of wasser?.elements ?? []) {
-    if (x.tags?.water !== 'harbour' && !(x.type === 'way' && (d.auchWasser?.includes(x.id) || d.bruecken?.[x.id]))) continue;
+    if (x.tags?.water !== 'harbour' && !(d.auchWasser?.includes(x.id) || (x.type === 'way' && d.bruecken?.[x.id]))) continue;
     const teile: P[][] = (x.type === 'way' ? [x.geometry] : (x.members ?? []).filter((m: any) => m.role === 'outer').map((m: any) => m.geometry)).filter(Boolean).map((g: any) => g.map(xy));
     // Becken über den Rand hinaus knapp innerhalb abschneiden: sonst schneidet sich der Landumriss, und beim Zeichnen verlandet der Kanal (Lemmer)
     for (const q of ringe(teile)) {
@@ -424,7 +452,7 @@ function convert(d: Def, raw: any, wasser?: any) {
     }
   }
   const kueste = d.binnen ? [corners(R).map(([, p]) => p)] : landFromCoast(chains, R);
-  const land = (becken.length ? ohneBecken(kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
+  const land = (becken.length ? ohneBecken(d.naht ? kueste.map((l) => genaeht(l, becken)) : kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
 
   const near = (pts: P[], m = 30) => pts.some(([x, y]) => x > R.x0 - m && x < R.x1 + m && y > R.y0 - m && y < R.y1 + m);
   const widthOf = (t: any, def: number) => { const v = parseFloat(t?.width); return isFinite(v) && v > 0.5 && v < 30 ? v : def; };
@@ -643,7 +671,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
     if (Number.isNaN(v)) v = d.harbourDepth;
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
     const dd = dist(x, y);
-    if (d.seeTiefe) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / 12); }
+    if (d.seeTiefe) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / (d.binnen ? 4 : 12)); /* Kanalufer fallen steiler ab als Seeufer (Annahme) */ }
     if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }
     const w = dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
     v = Math.max(v, d.harbourDepth * w);
