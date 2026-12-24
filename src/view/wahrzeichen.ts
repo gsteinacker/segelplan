@@ -80,6 +80,36 @@ function kran(w: Extract<Wahrzeichen, { art: 'kran' }>, nr: number): THREE.Mesh 
 }
 
 /** Glockenturm nach venezianischem Vorbild: Schaft, offene Glockenstube, Würfel, Pyramide, Figur auf der Spitze */
+/** Holländische Windmühle: runder Turm, Galerie, drehbare Haube, vier Gatterfluegel (stehen still). Maße der Teile geschätzt */
+function muehle(w: Extract<Wahrzeichen, { art: 'muehle' }>): THREE.Group {
+  const g = new THREE.Group(), { b, h } = w, oben = b * 0.3, holz: THREE.BufferGeometry[] = [], fluegel = h * 0.62;
+  const teil = (teile: THREE.BufferGeometry[], color: string) => { const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.9 })); teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m); };
+  teil([new THREE.CylinderGeometry(oben, b / 2, h * 0.86, 20).translate(0, h * 0.43, 0)], w.farbe);
+  const haube = new THREE.SphereGeometry(oben * 1.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.15, 1.1, 1).translate(0, h * 0.86, 0);
+  const galerie = new THREE.CylinderGeometry(b * 0.68, b * 0.68, 0.25, 20).translate(0, h * 0.36, 0);
+  const nabe = h * 0.92, vorn = oben * 1.7;
+  teil([haube, galerie, new THREE.CylinderGeometry(0.35, 0.35, vorn, 8).rotateZ(Math.PI / 2).translate(vorn / 2, nabe, 0)], '#4d4238');
+  for (let k = 0; k < 4; k++) {
+    const arm: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.25, fluegel, 0.3).translate(0, fluegel / 2, 0), new THREE.BoxGeometry(0.08, fluegel * 0.82, 0.08).translate(0, fluegel * 0.57, 1.9)];
+    for (let i = 0; i <= 12; i++) arm.push(new THREE.BoxGeometry(0.07, 0.07, 1.9).translate(0, fluegel * (0.17 + (0.8 * i) / 12), 0.95));
+    for (const a of arm) holz.push(a.rotateX((k * Math.PI) / 2 + Math.PI / 4).translate(vorn, nabe, 0));
+  }
+  teil(holz, '#e9e3d4');
+  return g;
+}
+
+/** Quadratischer Backsteinturm mit Strebepfeilern und Bogenfenstern, ohne Spitze. Gliederung geschätzt */
+function stumpf({ b, h }: { b: number; h: number }): THREE.Group {
+  const g = new THREE.Group(), stein: THREE.BufferGeometry[] = [new THREE.BoxGeometry(b * 0.76, h, b * 0.76).translate(0, h / 2, 0)], dunkel: THREE.BufferGeometry[] = [];
+  for (const x of [-1, 1]) for (const z of [-1, 1]) for (const [k, y] of [[0.24, 0.42], [0.19, 0.72], [0.13, 0.96]]) stein.push(new THREE.BoxGeometry(b * k, h * y, b * k).translate(x * b * 0.38, (h * y) / 2, z * b * 0.38));
+  for (const y of [0.34, 0.66, 0.99]) stein.push(new THREE.BoxGeometry(b * 0.8, h * 0.014, b * 0.8).translate(0, h * y, 0));
+  for (const s of [-1, 1]) for (const [y, hh] of [[0.18, 0.2], [0.5, 0.22], [0.82, 0.22]]) for (const q of [-0.11, 0.11]) {
+    dunkel.push(new THREE.BoxGeometry(b * 0.1, h * hh, 0.2).translate(q * b, h * y, s * b * 0.38), new THREE.BoxGeometry(0.2, h * hh, b * 0.1).translate(s * b * 0.38, h * y, q * b));
+  }
+  for (const [teile, color] of [[stein, '#a98f78'], [dunkel, '#3a3733']] as const) { const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.95 })); teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m); }
+  return g;
+}
+
 function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   const teile: THREE.BufferGeometry[] = [], b = w.b, h = w.h;
   const quader = (br: number, y0: number, y1: number, x = 0, z = 0) => teile.push(new THREE.BoxGeometry(br, y1 - y0, br).translate(x, (y0 + y1) / 2, z).toNonIndexed());
@@ -147,8 +177,23 @@ function glockenturm(w: Extract<Wahrzeichen, { art: 'glockenturm' }>): THREE.Gro
   return g;
 }
 
+/** Runder gusseiserner Leuchtturm, nach oben schlanker, mit Farbbändern, Galerie und Laterne. Aufteilung der Höhe geschätzt */
+function runderLeuchtturm({ b, h }: { b: number; h: number }, farben: string[]): THREE.Group {
+  const g = new THREE.Group(), schaft = h * 0.84, r = (y: number) => (b / 2) * (1 - 0.32 * (y / schaft)), n = farben.length;
+  const zyl = (ro: number, ru: number, y0: number, y1: number, k = 28) => new THREE.CylinderGeometry(ro, ru, y1 - y0, k).translate(0, (y0 + y1) / 2, 0);
+  const teil = (teile: THREE.BufferGeometry[], color: string) => { const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.75 })); teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m); };
+  farben.forEach((f, i) => { const y0 = (schaft * i) / n, y1 = (schaft * (i + 1)) / n; teil([zyl(r(y1), r(y0), y0, y1)], f); });
+  const ro = r(schaft), dunkel: THREE.BufferGeometry[] = [zyl(ro * 1.45, ro * 1.1, schaft, schaft + 0.35), zyl(0.05, ro * 0.95, h * 0.94, h, 16)];
+  for (let k = 0; k < 12; k++) dunkel.push(zyl(0.05, 0.05, schaft + 0.35, schaft + 1.4, 5).translate(ro * 1.4 * Math.cos((k * Math.PI) / 6), 0, ro * 1.4 * Math.sin((k * Math.PI) / 6)));
+  for (let k = 0; k < 8; k++) dunkel.push(zyl(0.07, 0.07, schaft + 0.35, h * 0.94, 5).translate(ro * 0.8 * Math.cos((k * Math.PI) / 4), 0, ro * 0.8 * Math.sin((k * Math.PI) / 4)));
+  for (let k = 0; k < 4; k++) dunkel.push(new THREE.BoxGeometry(0.15, 1.6, 0.8).translate(r(schaft * (0.2 + k * 0.2)) + 0.02, schaft * (0.2 + k * 0.2), 0).rotateY(k * 1.3));
+  teil(dunkel, '#3b3a37');
+  return g;
+}
+
 /** Viereckiger Leuchtturm aus gelbem Backstein in vier Geschossen (Brandaris), offene Laterne mit rotem Dach. Maße der Absätze geschätzt */
 function leuchtturm(w: Extract<Wahrzeichen, { art: 'leuchtturm' }>): THREE.Group {
+  if (w.rund) return runderLeuchtturm(w, w.rund);
   const stein: THREE.BufferGeometry[] = [], rot: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [], { b, h } = w, g = new THREE.Group();
   const quader = (ziel: THREE.BufferGeometry[], bx: number, y0: number, y1: number, bz = bx, x = 0, z = 0) => ziel.push(new THREE.BoxGeometry(bx, y1 - y0, bz).translate(x, (y0 + y1) / 2, z));
   const stufe = (h * 0.86) / 4;
@@ -249,7 +294,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'turm' ? turm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

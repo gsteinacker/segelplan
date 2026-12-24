@@ -66,6 +66,7 @@ const TAUFE: Record<Land, [string[], string[]]> = {
   SI: [['Morska Zvezda', 'Burja'], ['Koper', 'Izola', 'Piran']],
   DE: [['Windspiel', 'Seestern'], ['München', 'Hamburg']],
   DK: [['Havfruen', 'Mågen', 'Svanen', 'Nordlys'], ['Svendborg', 'Aarhus', 'København', 'Marstal']],
+  BE: [['Zeezot', 'Tijl', 'Manneken'], ['Nieuwpoort', 'Oostende', 'Zeebrugge']],
   NL: [['Zeemeeuw', 'Vrijheid', 'Noorderlicht'], ['Enkhuizen', 'Harlingen', 'Amsterdam']],
 };
 
@@ -552,7 +553,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
 
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => (cfg.wahrzeichen?.some((w) => Math.hypot(w.x - f.x, w.y - f.y) < 10) ? { ...f, turm: true } : f)), laternen,
@@ -579,7 +580,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
         && !piles.some((q) => q.x > k.x0 - 1 && q.x < k.x1 + 1 && q.y > k.y0 - 1 && q.y < k.y1 + 1 && (pip(u, q.x, q.y) || polyDist(u, q.x, q.y) < 0.3));
     };
     const start = cfg.startAufgabe ?? cfg.start, von: P = [start.x, start.y];
-    const gehe = (ziel: P, ab: P = von) => { const w = sucheWeg(obstacles, ab, ziel, eng, nass); if (w) wege.push(w); return w; };
+    const gehe = (ziel: P, ab: P = von) => { const w = sucheWeg(obstacles, ab, ziel, eng, nass, cfg.engstelle ? 1 : 2.5); if (w) wege.push(w); return w; };
     const dazu = (n: Neighbor) => {
       const poly = boatPoly(n.boat, n.x, n.y, n.psi), o = obstacles.findIndex((q) => q.kind === 'boot' && neighbors.some((m) => m.anker && Math.hypot(m.x - (q.pts[0][0] + q.pts[Math.floor(q.pts.length / 2)][0]) / 2, m.y - (q.pts[0][1] + q.pts[Math.floor(q.pts.length / 2)][1]) / 2) < m.boat.hull.loa / 2));
       const h: Obstacle = { pts: poly, closed: true, kind: 'boot' }, sh = { ...bboxOf(poly), h: 1.6, pts: poly };
@@ -684,7 +685,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
         const wirt: Neighbor = { boat: w, x, y, psi, ...taufe(951) }, u = boatPoly(w, x, y, psi), q = w.hull.beam / 2 + 0.3 + beam / 2;
         if (!passt(u, 1.2) || reserviert.some((r) => beruehrt(probe(u), r, 0)) || !passt(boatPoly(own, x + n[0] * q, y + n[1] * q, psi), own.hull.draft)) continue;
         if (++suchen > 12) break;
-        if (!sucheWeg(obstacles, von, [x + n[0] * (q + beam / 2 + 5), y + n[1] * (q + beam / 2 + 5)], eng, nass)) continue;
+        if (!sucheWeg(obstacles, von, [x + n[0] * (q + beam / 2 + 5), y + n[1] * (q + beam / 2 + 5)], eng, nass, cfg.engstelle ? 1 : 2.5)) continue;
         const vorher = wege.length;
         dazu(wirt); if (anNachbar('paeckchen', wirt, n, 'An einer Kante in der Nähe')) { wegPunkte.push(...wege.slice(vorher).flat()); sperren.push({ p: [x + n[0] * 12, y + n[1] * 12], r: loa * 0.6 }); break; }
       }

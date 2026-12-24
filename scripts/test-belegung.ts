@@ -27,7 +27,7 @@ for (const id of wahl) {
   for (const p of PLANS) {
     const zahl: number[] = []; let boxen = false;
     for (const s of ['normal', 'voll', 'knallvoll'] as const) {
-      const h = buildPlanHarbor(o, p, s), w = wegsuche(h, o.hull.draft + 0.1), wo = `${p.id} ${s}`, da = h.available.filter((t) => t !== 'frei');
+      const h = buildPlanHarbor(o, p, s), w = wegsuche(h, o.hull.draft + 0.1, 2.2, p.engstelle ? 1 : 2), wo = `${p.id} ${s}`, da = h.available.filter((t) => t !== 'frei');
       zahl.push(h.neighbors.length);
       if (!da.length) fehler.push(`${wo}: keine Aufgabe`);
       if (s === 'knallvoll' && da.some((t) => ['box', 'laengsseits', 'ablegen'].includes(t))) fehler.push(`${wo}: freier Platz`);

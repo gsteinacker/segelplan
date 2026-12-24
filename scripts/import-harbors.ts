@@ -36,6 +36,10 @@ interface Def {
   becken?: boolean;
   /** Hafen an einem See ohne Küstenlinie (IJsselmeer): Nummer der Seefläche (Relation); ihr Rand dient als Küste, Becken wie bei `becken` */
   see?: number;
+  /** See ohne Tiefen in EMODnet (Veerse Meer, Grevelingen): angenommene Tiefe (m) in der Mitte, zum Ufer hin 1 m flacher je 12 m (geschätzt) */
+  seeTiefe?: number;
+  /** Hafen an einem Kanal, keine Küstenlinie im Ausschnitt: Der Ausschnitt ist Land, alle Wasserflächen (wie `becken`) werden herausgeschnitten */
+  binnen?: boolean;
   /** weitere Wasserflächen (Way-Nummer), die zum Hafen gehören, aber nicht als Hafenbecken eingetragen sind */
   auchWasser?: number[];
   /** Klappbrücken: Wasserfläche darunter (Way-Nummer) und Höhe über Wasser (m); immer geschlossen, also ein festes Hindernis */
@@ -90,6 +94,15 @@ const HARBORS: Def[] = [
   { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0360, 10.6550, 55.0490, 10.6900], harbourDepth: 2.5 },
   { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8780, 10.6750, 54.8960, 10.7120], harbourDepth: 2.5 },
   { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5 },
+  { id: 'veere', name: 'Veere', bbox: [51.5430, 3.6560, 51.5570, 3.6800], harbourDepth: 3.0, see: 1188130, seeTiefe: 6, auchWasser: [6284659, 46153661], ohne: [278995781], stadt: 40 },
+  { id: 'zierikzee', name: 'Zierikzee', bbox: [51.6335, 3.8980, 51.6500, 3.9280], harbourDepth: 3.0, binnen: true, auchWasser: [6285253, 46666346], ohne: [33487840, 276047341], stadt: 40 },
+  { id: 'goes', name: 'Goes', bbox: [51.5030, 3.8810, 51.5170, 3.9040], harbourDepth: 2.5, binnen: true, auchWasser: [46410938, 46410945], ohne: [286905205], stadt: 40 },
+  { id: 'vlissingen', name: 'Vlissingen', bbox: [51.4370, 3.5640, 51.4490, 3.5880], harbourDepth: 3.0, becken: true, auchWasser: [127998223], felskueste: true, ohne: [276968068], stadt: 40 },
+  { id: 'brouwershaven', name: 'Brouwershaven', bbox: [51.7210, 3.9000, 51.7370, 3.9260], harbourDepth: 2.5, see: 940363, seeTiefe: 5, ohne: [276104647], stadt: 40 },
+  { id: 'haringvreter', name: 'Haringvreter', bbox: [51.5430, 3.6780, 51.5580, 3.7060], harbourDepth: 2.5, see: 1188130, seeTiefe: 6, stadt: 40 },
+  { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40 },
+  { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
+  { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
   { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8680, 8.6920, 53.8790, 8.7220], harbourDepth: 3.0 },
   { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0 },
   { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1815, 7.9050], harbourDepth: 4.0 },
@@ -232,7 +245,7 @@ function landFromCoast(chains: P[][], R: Rect): P[][] {
  * Randpunkte: gemeinsame Kanten kürzen sich heraus, der Rest wird neu verkettet, die Einfahrt öffnet sich von selbst. Becken ohne
  * Verbindung zum Meer blieben als Loch übrig; sie werden weggelassen und gemeldet.
  */
-function ohneBecken(land: P[][], becken: P[][]): P[][] {
+function ohneBecken(land: P[][], becken: P[][], loecher = false): P[][] {
   const kanten = new Map<string, [P, P]>(), k = ([x, y]: P) => `${x.toFixed(2)},${y.toFixed(2)}`;
   const kante = (a: P, b: P) => {
     if (k(a) === k(b)) return;
@@ -243,7 +256,7 @@ function ohneBecken(land: P[][], becken: P[][]): P[][] {
   for (const b of becken) ring(b, false);
   const ab = new Map<string, [P, P][]>();
   for (const e of kanten.values()) ab.set(k(e[0]), [...(ab.get(k(e[0])) ?? []), e]);
-  const out: P[][] = [];
+  const out: P[][] = [], innen: P[][] = [];
   for (const start of kanten.values()) {
     if (!ab.get(k(start[0]))?.includes(start)) continue;
     const pts: P[] = [];
@@ -253,7 +266,18 @@ function ohneBecken(land: P[][], becken: P[][]): P[][] {
       if (k(e[1]) === k(start[0])) break;
       e = ab.get(k(e[1]))?.[0];
     }
-    if (area(pts) > 0) out.push(pts); else if (area(pts) < -50) console.log(`  Becken ohne Verbindung zum Meer weggelassen (${Math.round(-area(pts))} m²)`);
+    if (area(pts) > 0) out.push(pts); else if (loecher) innen.push(pts); else if (area(pts) < -50) console.log(`  Becken ohne Verbindung zum Meer weggelassen (${Math.round(-area(pts))} m²)`);
+  }
+  // Loch über einen Schnitt ohne Breite mit dem Rand verbinden (kürzester, der keine Kante kreuzt): So bleibt es ein einfacher Umriss
+  const kreuzt = (a: P, b: P, c: P, d: P) => { const s = (p: P, q: P, r: P) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0; };
+  for (const loch of innen.sort((a, b) => area(a) - area(b))) {
+    const i = out.findIndex((l) => pointIn(l, loch[0][0], loch[0][1])), l = out[i];
+    if (!l) continue;
+    const wege = loch.flatMap((p, m) => l.map((q, n) => [Math.hypot(p[0] - q[0], p[1] - q[1]), m, n])).sort((a, b) => a[0] - b[0]);
+    const weg = wege.find(([, m, n]) => ![l, loch, ...innen].some((r) => r.some((p, j) => kreuzt(loch[m], l[n], p, r[(j + 1) % r.length]))));
+    if (!weg) throw new Error('kein Schnitt zum Becken gefunden');
+    const [, m, n] = weg;
+    out[i] = [...l.slice(0, n + 1), ...loch.slice(m), ...loch.slice(0, m + 1), ...l.slice(n)];
   }
   return out;
 }
@@ -399,8 +423,8 @@ function convert(d: Def, raw: any, wasser?: any) {
       if (k.length > 2) becken.push(k);
     }
   }
-  const kueste = landFromCoast(chains, R);
-  const land = (becken.length ? ohneBecken(kueste, becken) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
+  const kueste = d.binnen ? [corners(R).map(([, p]) => p)] : landFromCoast(chains, R);
+  const land = (becken.length ? ohneBecken(kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
 
   const near = (pts: P[], m = 30) => pts.some(([x, y]) => x > R.x0 - m && x < R.x1 + m && y > R.y0 - m && y < R.y1 + m);
   const widthOf = (t: any, def: number) => { const v = parseFloat(t?.width); return isFinite(v) && v > 0.5 && v < 30 ? v : def; };
@@ -587,6 +611,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
     grid[j * nx + i] = solid.some((pts) => pointIn(pts, x, y)) ? -1 : emod(x, y);
+    if (d.seeTiefe && grid[j * nx + i] !== -1) { grid[j * nx + i] = d.seeTiefe; continue; }
     if (d.felskueste && grid[j * nx + i] >= 0 && grid[j * nx + i] < 2.5) grid[j * nx + i] = NaN;
   }
   // Lücken (Wasser, aber EMODnet sagt Land oder nichts) vom Nachbarn füllen
@@ -608,7 +633,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
     grid.set(next);
     if (!open) break;
   }
-  const kueste = d.felskueste ? plan.land.flatMap((r) => r.map((a, i) => [...a, ...r[(i + 1) % r.length]])) : [];
+  const kueste = d.felskueste || d.seeTiefe ? plan.land.flatMap((r) => r.map((a, i) => [...a, ...r[(i + 1) % r.length]])) : [];
   // Hafen: bis 30 m von Bauwerken die Hafentiefe, bis 90 m Übergang
   const out = new Uint8Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -618,6 +643,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
     if (Number.isNaN(v)) v = d.harbourDepth;
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
     const dd = dist(x, y);
+    if (d.seeTiefe) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / 12); }
     if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }
     const w = dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
     v = Math.max(v, d.harbourDepth * w);
@@ -668,7 +694,7 @@ for (const d of HARBORS) {
     console.log(`${d.name}: ${feuer.length} Feuer`);
     continue;
   }
-  const plan = convert(d, raw, d.becken || d.see ? await fetchRaw(d, '-wasser') : undefined);
+  const plan = convert(d, raw, d.becken || d.see || d.binnen ? await fetchRaw(d, '-wasser') : undefined);
   if (nurZeichen) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
     writeFileSync(datei, JSON.stringify({ ...alt, marks: plan.marks, depth }));

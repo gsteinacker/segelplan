@@ -3,13 +3,13 @@ import * as THREE from 'three';
 // Nationalflaggen am Heck der Nachbarboote. Welches Boot welche führt, ist erfunden (HarborView); gezeichnet als leicht
 // gewelltes Tuch an einem schrägen Stock. Wappen sind stark vereinfacht: Im Bild ist das Tuch nur wenige Punkte groß.
 
-export type Land = 'AT' | 'HR' | 'IT' | 'DE' | 'SI' | 'NL' | 'DK';
+export type Land = 'AT' | 'HR' | 'IT' | 'DE' | 'SI' | 'NL' | 'DK' | 'BE';
 
-/** waagerechte Streifen von oben; Italien steht senkrecht */
+/** waagerechte Streifen von oben; Italien und Belgien stehen senkrecht */
 const STREIFEN: Record<Land, string[]> = {
   AT: ['#c8102e', '#ffffff', '#c8102e'], HR: ['#d5202a', '#ffffff', '#1d3a8f'], IT: ['#008c45', '#f4f5f0', '#cd212a'],
   DE: ['#111111', '#d00000', '#ffce00'], SI: ['#ffffff', '#0b4ea2', '#ed1c24'], NL: ['#ae1c28', '#ffffff', '#21468b'],
-  DK: ['#c8102e', '#c8102e', '#c8102e'],
+  DK: ['#c8102e', '#c8102e', '#c8102e'], BE: ['#111111', '#fdda24', '#ef3340'],
 };
 
 const stoffe = new Map<Land, THREE.MeshStandardMaterial>();
@@ -18,7 +18,7 @@ function stoff(land: Land): THREE.MeshStandardMaterial {
   if (m) return m;
   const c = document.createElement('canvas'); c.width = 96; c.height = 64;
   const g = c.getContext('2d')!;
-  STREIFEN[land].forEach((f, i) => { g.fillStyle = f; if (land === 'IT') g.fillRect(i * 32, 0, 32, 64); else g.fillRect(0, Math.round((i * 64) / 3), 96, 22); });
+  STREIFEN[land].forEach((f, i) => { g.fillStyle = f; if (land === 'IT' || land === 'BE') g.fillRect(i * 32, 0, 32, 64); else g.fillRect(0, Math.round((i * 64) / 3), 96, 22); });
   // Dannebrog: Kreuz zum Stock hin versetzt
   if (land === 'DK') { g.fillStyle = '#c8102e'; g.fillRect(0, 0, 96, 64); g.fillStyle = '#ffffff'; g.fillRect(28, 0, 9, 64); g.fillRect(0, 27, 96, 9); }
   if (land === 'HR') for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { g.fillStyle = (x + y) % 2 ? '#ffffff' : '#d5202a'; g.fillRect(38 + x * 4, 20 + y * 5, 4, 5); }

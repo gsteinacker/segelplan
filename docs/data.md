@@ -77,6 +77,14 @@ npx tsx scripts/import-harbors.ts [id …]
   aus dem Wasser ringsum, zum Ufer hin mit angenommener Neigung. **Geschätzt:** diese Tiefen, Rinnen und Hafentiefen (ACI-Marina Cres: mindestens 4 m, Kanal
   von Ilovik 5 bis 10 m, veröffentlicht), Turmhöhen in Cres und Krk. **Erfunden:** Uferfelsen und Pinien (`kueste` in `plans/index.ts`), Liegeplätze, Boote. Die
   gebührenpflichtigen Bojenfelder fehlen, die Riffe vor Rt Kovačine liegen außerhalb. Feuer nicht unabhängig geprüft.
+- **Zeeland (Veere, Haringvreter, Zierikzee, Goes, Vlissingen, Brouwershaven), Herkunft:** Umrisse, Stege, Häuser, Tonnen und Feuer aus OpenStreetMap. Zierikzee und
+  Goes liegen an Kanälen ohne Küstenlinie im Ausschnitt: `binnen` in `HARBORS` nimmt den Ausschnitt als Land und schneidet die Wasserflächen heraus. **Angenommen:**
+  Für Veerse Meer und Grevelingen hat EMODnet keine Tiefen; `seeTiefe` setzt einen Wert für die Mitte und lässt ihn zum Ufer hin abnehmen. In Wirklichkeit ist es
+  außerhalb der Tonnen stellenweise viel flacher (steht im `hinweis`). **Geschätzt:** Hafentiefen, Fahrrinnen, Tide in Vlissingen. **Nicht nachgebildet:** Brücken und
+  Schwelle in Vlissingen, Brücken und Schleuse in Goes, der Tidenhub in Zierikzee.
+- **Norderney, Hörnum, Hooksiel, Herkunft:** wie oben. Hafentiefe von Norderney bei Niedrigwasser nach der Hafenbroschüre des Betreibers (2,38 m), alle anderen Hafentiefen
+  und die Tide geschätzt. In Hörnum ist in OpenStreetMap nur ein Steg eingetragen. Hooksiel zeigt das Binnentief hinter der Schleuse. Spiekeroog und Wyk auf Föhr
+  sind nicht dabei: Bei Niedrigwasser stehen dort nur 1,2 bis 1,5 m, zu wenig für mehrere Boote der Auswahl.
 - **Oudeschild, Herkunft:** Küste, Becken, Stege, Häuser, Feuer und Tonnen aus OpenStreetMap. Die Küstenlinie läuft dort außen am Hafen vorbei; `becken`
   schneidet die Hafenbecken (`natural=water`, `water=harbour`) aus dem Land. Notlichter (`category=emergency`) werden weggelassen, Richtfeuer sind
   nur ± 5° um ihre Peilung zu sehen (Annahme). **Geschätzt:** Tiefen im Hafen und in der Rinne. **Vereinfacht:** fester Wasserstand, kein Strom.

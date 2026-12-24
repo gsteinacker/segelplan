@@ -52,6 +52,10 @@ export interface PlanConfig {
   ferienhaeuser?: true;
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
+  /** Backsteinhäuser wie in den Niederlanden auch in Deutschland (Nordseeküste, Modell) */
+  backstein?: true;
+  /** Durchfahrt unter 9 m: Die Wegsuche für die Belegung rechnet hier auf feinerem Raster */
+  engstelle?: true;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
   molen?: 'holz';
   /** Land (Kürzel in der Auswahl), ohne Angabe Dänemark */
@@ -589,6 +593,130 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Hub für eine mittlere Tide, der Flutstrom läuft die Küste entlang nach Nordosten (geschätzt)
     tide: { hub: 3.8, strom: 1.5, flutNach: 65, still: [[125, 0], [160, 100], [222, 118], [245, 45], [330, 0], [330, -90], [938, 110], [938, -700], [-300, -700], [-270, -497], [130, -205]] },
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Vor der Einfahrt setzt der Strom quer, im Hafen steht das Wasser. Zwischen den Buhnen am Strand ist es flach.',
+  },
+  {
+    id: 'veere', stadtkai: true, name: 'Veere', land: 'NL', laden: () => import('./veere.json'),
+    // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
+    wahrzeichen: [{ art: 'muehle', x: -485, y: -56, psiDeg: 220, b: 8.5, h: 20, farbe: '#8a5a45' }],
+    schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // vom Veerse Meer auf den Campveerse Toren zu, die Einfahrt des Stadthafens liegt gleich nördlich davon
+    start: { x: 360, y: 130, psiDeg: 200 },
+    // schmale Einfahrt und Gasse zwischen den Stegen an beiden Ufern; Tiefen geschätzt
+    fairways: [{ line: [[360, 130], [170, 52], [101, 36], [60, 20], [22, 1], [-10, -20], [-60, -52], [-130, -92]], w: 16, depth: 3 }],
+    startAufgabe: { x: 180, y: 56, psiDeg: 200 },
+    // in der engen Einfahrt liegt niemand
+    ohnePlaetze: [{ x0: -20, y0: -20, x1: 125, y1: 50 }],
+    box: [-105, -58], boxText: 'an den Stegen am Nordufer des Stadthafens', quay: [-35, -53], quayText: 'am Kai vor den Giebelhäusern',
+    hinweis: 'Das Veerse Meer hat keine Tide. Freie Tiefenangaben gibt es dafür nicht: Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise sehr flach.',
+  },
+  {
+    id: 'brouwershaven', stadtkai: true, name: 'Brouwershaven', land: 'NL', laden: () => import('./brouwershaven.json'),
+    // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
+    wahrzeichen: [{ art: 'muehle', x: -125, y: 1, psiDeg: 235, b: 7.5, h: 18, farbe: '#8a5a45' }],
+    schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    // vom Grevelingenmeer zwischen den Baken auf die offene alte Schleuse zu
+    start: { x: -45, y: 400, psiDeg: 285 },
+    // Schleusenöffnung rund 9 m breit (Umriss aus OpenStreetMap), dahinter links am Ufer entlang ins alte Becken; Tiefen geschätzt
+    fairways: [
+      { line: [[-45, 400], [-10, 260], [8, 160], [15, 105], [22, 84], [31, 69], [37, 54], [62, 18], [98, -30], [150, -92], [205, -145], [245, -190], [205, -248], [140, -290], [60, -330]], w: 9, depth: 2.8 },
+      { line: [[37, 54], [45, 30], [20, 28], [0, 8], [-35, 10]], w: 12, depth: 2.8 },
+    ],
+    startAufgabe: { x: 2, y: 185, psiDeg: 280 },
+    ohnePlaetze: [{ x0: -20, y0: 40, x1: 60, y1: 130 }],
+    box: [70, -40], boxText: 'an den Stegen des Yachthafens', quay: [100, -324], quayText: 'am Kai im alten Hafen, kurz vor dem Markt',
+    hinweis: 'Das Grevelingenmeer hat keine Tide. Freie Tiefenangaben gibt es dafür nicht: Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise sehr flach.',
+  },
+  {
+    id: 'zierikzee', stadtkai: true, name: 'Zierikzee', land: 'NL', laden: () => import('./zierikzee.json'),
+    // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
+    wahrzeichen: [{ art: 'stumpf', x: 121, y: 943, psiDeg: 0, b: 25, h: 62 }, { art: 'muehle', x: 320, y: 561, psiDeg: 225, b: 9, h: 21, farbe: '#e8e2d2' }],
+    schutz: 250, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    // im Hafenkanal vor dem Sturmflutsperrwerk, das offen steht; dahinter Jachthaven, Nieuwe Haven und die Stadttore am alten Hafen
+    start: { x: -330, y: -112, psiDeg: 41 },
+    // Kanal und Hafenbecken; Tiefen geschätzt
+    fairways: [{ line: [[-1000, -690], [-760, -485], [-330, -112], [-205, -5], [-143, 47], [-123, 64], [-60, 118], [40, 205], [180, 325], [330, 455], [430, 543], [600, 556], [780, 562], [850, 575], [890, 600]], w: 26, depth: 3 }],
+    startAufgabe: { x: -205, y: -5, psiDeg: 41 },
+    ohnePlaetze: [{ x0: -200, y0: 0, x1: -95, y1: 90 }],
+    box: [-60, 165], boxText: 'an den Schwimmstegen im Hafenkanal', quay: [520, 575], quayText: 'am Kai der Nieuwe Haven vor der Altstadt',
+    hinweis: 'Der Tidenhub ist hier in Wirklichkeit rund drei Meter; im Hafenkanal setzt kaum Strom. Die Tiefen sind geschätzt.',
+  },
+  {
+    id: 'vlissingen', engstelle: true, stadtkai: true, name: 'Vlissingen', land: 'NL', laden: () => import('./vlissingen.json'),
+    // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
+    wahrzeichen: [{ art: 'muehle', x: 320, y: -265, psiDeg: 235, b: 10, h: 19, farbe: '#e8e2d2' }],
+    schutz: 180, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'BE', 'DE'],
+    // von der Westerschelde zwischen die Molenköpfe, dann durch die schmale Öffnung in den Michiel de Ruyterhaven
+    start: { x: 110, y: -560, psiDeg: 125 },
+    // Öffnung im Umriss von OpenStreetMap rund 6 m breit; Tiefen im Becken geschätzt
+    fairways: [{ line: [[110, -560], [62, -475], [25, -400], [0, -345], [-14, -310], [-20, -290], [-21, -272], [-22, -250], [10, -212], [60, -176], [105, -142]], w: 8, depth: 3 }],
+    startAufgabe: { x: 40, y: -430, psiDeg: 115 },
+    ohnePlaetze: [{ x0: -60, y0: -480, x1: 60, y1: -268 }],
+    box: [30, -221], boxText: 'im Michiel de Ruyterhaven', quay: [-85, -318], quayText: 'am Kai der Koopmanshaven',
+    tide: { hub: 3.8, strom: 2, flutNach: 110, still: [[-3, -525], [120, -477], [20, -337], [700, -230], [900, -200], [900, 700], [-900, 700], [-900, 320], [-580, 80], [-480, -180], [-400, -320], [-150, -390], [-60, -450]] },
+    hinweis: 'In der Öffnung zum Michiel de Ruyterhaven liegt in Wirklichkeit eine Schwelle, darüber eine Brücke, die nur zeitweise öffnet: Bei Niedrigwasser kommt man mit Tiefgang nicht hinein. Beides ist nicht nachgebildet.',
+  },
+  {
+    id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    // Ankern in Lee der bewaldeten Insel, südlich der roten Tonnen
+    start: { x: -300, y: 420, psiDeg: 200 },
+    fairways: [{ line: [[30, 0], [-20, -60], [-28, -92], [-28, -112]], w: 14, depth: 2.6 }],
+    startAufgabe: { x: 60, y: 30, psiDeg: 225 },
+    anker: { platz: [-400, 320], r: 24, text: 'vor dem Nordufer der Insel Haringvreter', lieger: [[-520, 345], [-460, 350], [-335, 270], [-270, 262], [-640, 350], [-30, 30]] },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    hinweis: 'Das Veerse Meer hat keine Tide. Freie Tiefenangaben gibt es dafür nicht: Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise sehr flach.',
+  },
+  {
+    id: 'goes', engstelle: true, stadtkai: true, name: 'Goes', land: 'NL', laden: () => import('./goes.json'),
+    // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
+    wahrzeichen: [{ art: 'muehle', x: -447, y: -154, psiDeg: 225, b: 9, h: 21, farbe: '#8a5a45' }],
+    schutz: 300, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    // im Kanal vor der Stadt; zwei Engstellen (Brücken), dahinter der Stadthafen mitten im Ort
+    start: { x: -88, y: 150, psiDeg: 266 },
+    // Kanal und Engstellen nach OpenStreetMap, die schmalste rund 8 m; Tiefen geschätzt
+    fairways: [{ line: [[-55, 560], [-76, 270], [-92, 30], [-97, -30], [-97, -62], [-101, -130], [-110, -200], [-104, -262], [-88, -302], [-87, -338], [-97, -360], [-106, -374], [-125, -396], [-170, -437], [-205, -465]], w: 8, depth: 2.6 }],
+    startAufgabe: { x: -89, y: -330, psiDeg: 255 },
+    ohnePlaetze: [{ x0: -115, y0: -75, x1: -80, y1: -20 }, { x0: -125, y0: -395, x1: -80, y1: -345 }],
+    box: [-160, -412], boxText: 'im Stadthafen', quay: [-207, -488], quayText: 'am Kai im Stadthafen',
+    hinweis: 'Vor dem Stadthafen liegen in Wirklichkeit eine Schleuse (Goese Sas) und Brücken, die nur zu bestimmten Zeiten öffnen. Die Brücken sind nicht nachgebildet.',
+  },
+  {
+    id: 'norderney', backstein: true, name: 'Norderney', land: 'DE', laden: () => import('./norderney.json'), schutz: 200, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'],
+    // vom Riffgat um den Fähranleger herum in den langen Hafenbogen
+    start: { x: 230, y: -460, psiDeg: 155 },
+    // Hafentiefe bei Niedrigwasser rund 2,4 m (Angabe des Hafenbetreibers, gerundet)
+    fairways: [
+      { line: [[230, -460], [90, -400], [20, -342], [-40, -325], [-110, -262], [-165, -160], [-190, -60], [-182, 10], [-150, 70], [-100, 112], [-50, 130], [10, 150], [45, 190]], w: 30, depth: 2.6 },
+      { line: [[-150, 70], [-85, 58], [-30, 62], [15, 80], [48, 76], [62, 20], [80, -30], [115, -5], [112, 60]], w: 16, depth: 2.6 },
+    ],
+    startAufgabe: { x: -165, y: 45, psiDeg: 30 },
+    box: [0, 106], boxText: 'an den Stegen des Seglervereins', quay: [-212, 20], quayText: 'am Kai im Hafenbogen',
+    tide: { hub: 2.4, strom: 2, flutNach: 90, still: [[-10, -410], [10, -300], [140, -90], [300, -30], [980, -20], [980, 930], [-980, 930], [-980, -470], [-250, -430]] },
+  },
+  {
+    id: 'hoernum', backstein: true, name: 'Hörnum (Sylt)', land: 'DE', laden: () => import('./hoernum.json'), schutz: 200, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DK'],
+    // aus dem Hörnumtief von Nordosten hinter die beiden Wellenbrecher
+    start: { x: 420, y: 60, psiDeg: 205 },
+    // Hafentiefe geschätzt; EMODnet zeigt nur grob aufgelöste Werte
+    fairways: [{ line: [[420, 60], [300, -20], [215, -62], [185, -112], [150, -116], [120, -85], [108, -30], [98, 20], [105, 70], [122, 108]], w: 26, depth: 2.8 }, { line: [[108, -30], [134, 20], [136, 55]], w: 14, depth: 2.8 }],
+    startAufgabe: { x: 128, y: -100, psiDeg: 120 },
+    box: [130, 72], boxText: 'am Steg des Yachtclubs', quay: [72, 22], quayText: 'am Kai im Hafen',
+    tide: { hub: 2.1, strom: 2, flutNach: 25, still: [[145, -142], [168, -94], [175, 0], [170, 60], [420, 460], [420, 1040], [-890, 1040], [-890, -1040], [20, -1040], [30, -560], [120, -300], [160, -215], [135, -175]] },
+    hinweis: 'In OpenStreetMap ist von der Steganlage nur ein Steg eingetragen, in Wirklichkeit sind es mehr. Die Hafentiefe ist geschätzt.',
+    // Leuchtturm Hörnum: Lage, Höhe und Farben aus OpenStreetMap, Bauform vereinfacht
+    wahrzeichen: [{ art: 'leuchtturm', x: -115.9, y: -599.2, psiDeg: 0, b: 8.8, h: 34, rund: ['#b3261e', '#f1efe8', '#b3261e'] }],
+  },
+  {
+    id: 'hooksiel', backstein: true, name: 'Hooksiel', land: 'DE', laden: () => import('./hooksiel.json'), schutz: 250, dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'NL'],
+    // im Binnentief, von der Schleuse kommend auf die Stege zu
+    start: { x: 330, y: 55, psiDeg: 203 },
+    // Tiefen im Binnentief geschätzt
+    fairways: [
+      { line: [[850, 150], [600, 130], [440, 80], [330, 55], [200, 5], [80, -45], [-30, -95], [-130, -160], [-240, -205], [-330, -300], [-480, -360], [-620, -375]], w: 24, depth: 3 },
+      { line: [[-30, -95], [-25, -50], [-14, 5], [-14, 80], [-18, 185]], w: 18, depth: 3 },
+    ],
+    startAufgabe: { x: 30, y: -72, psiDeg: 203 },
+    box: [-90, 109], boxText: 'an den Stegen im nördlichen Becken', quay: [-306, -209], quayText: 'am langen Steg vor dem Ort',
+    hinweis: 'Das Binnentief liegt hinter einer Schleuse und hat keine Tide. Die Schleuse liegt außerhalb des Ausschnitts, die Tiefen sind geschätzt.',
   },
   {
     id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
