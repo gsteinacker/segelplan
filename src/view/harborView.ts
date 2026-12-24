@@ -20,7 +20,7 @@ import { haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
 import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
-import { dachMaterial, dalbenMaterial, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
+import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hoeheAt, type Harbor, type Neighbor, type Task } from '../hafen/harbor';
@@ -354,7 +354,7 @@ export class HarborView {
       const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof };
       const flach = h.umgebung?.flach.some(([x, y]) => imUmriss(b.pts!, x, y));
       const sattel = flach ? null : satteldach(b.pts, b.h);
-      e.walls.push(wandGeometrie(b.pts, b.boden === undefined ? 1.3 : b.boden - 0.05, sattel ? sattel.traufe : b.h - 0.25));
+      e.walls.push(wandGeometrie(b.pts, b.boden === undefined ? 1.3 : b.boden - 0.05, sattel ? sattel.traufe : b.h - 0.25, !!sattel || !istHalle(b.pts)));
       if (sattel) e.sattel.push(sattel.g); else e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
       byColor.set(b.color, e);
     }

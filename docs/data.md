@@ -62,6 +62,10 @@ npx tsx scripts/import-harbors.ts [id …]
   Verteilung ist erfunden. Schmales Land gilt im Hafen als Mole und behält seine Kante. Nicht in Häfen mit Tide: Dort fiele der Streifen trocken.
 - **Dyvig, Thurø Bund, Lindelse Nor:** größerer Ausschnitt mit Geländehöhen (EMODnet), fester Nullpunkt. In Lindelse Nor sind die Höhen mit 1,6 angehoben, weil das Raster die Hügelinseln
   abflacht (geschätzt). Farben der Dorfhäuser (`ferienhaeuser: 'dorf'`) sind erfunden. Badehotel Dyvig: Umriss aus OpenStreetMap, weiß mit rotem Dach nach Beschreibungen, Höhe geschätzt.
+- **Kirchen, Mühlen und Schloss der Südsee** (`wahrzeichen`): Lage und Umrisse aus OpenStreetMap. Backstein und Kupferlaterne (St. Nikolai, Svendborg), Backstein (Kerteminde, St. Marien
+  in Sønderborg) und Laternenspitze (Ærøskøbing) nach Beschreibungen, alle Höhen und die übrigen Farben angenommen. Schloss Sønderborg ist die OSM-Relation 2415351; der Import liest nur
+  einfache Umrisse, keine Gebäude mit Innenhof, darum steht es als Wahrzeichen in `plans/index.ts`.
+- **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
   Ufer auslaufend), nur fürs Bild, ohne Windschutz. `holen` vergrößert den Ausschnitt der Rohdaten für ferne Feuer.
 - **Pula, Herkunft:** Küste, Stege, Häuser, Feuer und die vier unbefeuerten Kardinalzeichen aus OpenStreetMap. Tiefen des Fahrwassers nach

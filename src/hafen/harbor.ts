@@ -56,6 +56,10 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'bake'; x: number; y: number; psiDeg: number }
   /** Windmühle: b = Durchmesser unten, h = Höhe bis zur Haube; psiDeg: wohin die Flügel schauen */
   | { art: 'muehle'; x: number; y: number; psiDeg: number; b: number; h: number; farbe: string }
+  /** Schloss aus Backsteinflügeln (Umrisse um x, y) mit roten Satteldächern und rundem Eckturm; Höhe h bis zum First etwa, geschätzt */
+  | { art: 'schloss'; x: number; y: number; psiDeg: 0; h: number; fluegel: [number, number][][]; turm: { x: number; y: number; r: number; h: number } }
+  /** Kirchturm: quadratischer Schaft (Breite b, Höhe h), darauf Pyramidenhelm oder Haube mit Laterne (Höhe helm); Maße geschätzt */
+  | { art: 'kirchturm'; x: number; y: number; psiDeg: number; b: number; h: number; helm: number; dach: string; wand: string; laterne?: true }
   /** stumpfer gotischer Turm aus Backstein ohne Helm (Zierikzee) */
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }

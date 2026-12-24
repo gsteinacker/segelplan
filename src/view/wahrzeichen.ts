@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { dachMaterial, satteldach, wandGeometrie, wandMaterial } from './mauerwerk';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Wahrzeichen } from '../hafen/harbor';
 import { SEE } from './brandung';
@@ -126,6 +127,38 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   teile.forEach((g) => g.dispose());
   m.castShadow = true;
   return m;
+}
+
+/** Vierflügelschloss (Sønderborg): Backstein, rote Ziegeldächer, runder Eckturm. Umriss aus der Karte, Höhen geschätzt, Fenster erfunden */
+function schloss(w: Extract<Wahrzeichen, { art: 'schloss' }>): THREE.Group {
+  const g = new THREE.Group(), waende: THREE.BufferGeometry[] = [], daecher: THREE.BufferGeometry[] = [];
+  for (const f of w.fluegel) { const d = satteldach(f, w.h); waende.push(wandGeometrie(f, -1, d ? d.traufe : w.h)); if (d) daecher.push(d.g); }
+  const netz = (teile: THREE.BufferGeometry[], m: THREE.Material) => { if (!teile.length) return; const n = new THREE.Mesh(mergeGeometries(teile), m); n.castShadow = n.receiveShadow = true; teile.forEach((t) => t.dispose()); g.add(n); };
+  netz(waende, wandMaterial('#a3513a')); netz(daecher, dachMaterial('#a1452f'));
+  const t = w.turm;
+  netz([new THREE.CylinderGeometry(t.r, t.r * 1.05, t.h + 1, 24).translate(t.x, (t.h - 1) / 2, -t.y)], new THREE.MeshStandardMaterial({ color: '#96503c', roughness: 0.95 }));
+  netz([new THREE.ConeGeometry(t.r * 1.12, t.r * 1.3, 24).translate(t.x, t.h + t.r * 0.65, -t.y)], new THREE.MeshStandardMaterial({ color: '#a1452f', roughness: 0.8 }));
+  return g;
+}
+
+/** Dänischer Kirchturm: quadratischer Schaft mit Gesims und je zwei Schallöffnungen, darauf Pyramidenhelm oder Haube, offene Laterne und Spitze. Aufteilung geschätzt */
+function kirchturm(w: Extract<Wahrzeichen, { art: 'kirchturm' }>): THREE.Group {
+  const g = new THREE.Group(), { b, h, helm } = w, wand: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [];
+  const quader = (z: THREE.BufferGeometry[], br: number, y0: number, y1: number) => z.push(new THREE.BoxGeometry(br, y1 - y0, br).translate(0, (y0 + y1) / 2, 0));
+  // Kegel mit vier Seiten, Kanten parallel zum Schaft; ru, ro: halbe Breite unten und oben
+  const vier = (z: THREE.BufferGeometry[], ru: number, ro: number, y0: number, y1: number) => z.push(new THREE.CylinderGeometry(ro * Math.SQRT2, ru * Math.SQRT2, y1 - y0, 4).rotateY(Math.PI / 4).translate(0, (y0 + y1) / 2, 0));
+  quader(wand, b, -1, h); quader(wand, b * 1.06, h - 0.5, h);
+  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) dunkel.push(new THREE.BoxGeometry(0.1, h * 0.12, b * 0.15).translate(b / 2 + 0.02, h * 0.82, s * b * 0.18).rotateY((k * Math.PI) / 2));
+  if (w.laterne) {
+    vier(dach, b * 0.54, b * 0.24, h, h + helm * 0.3);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) dach.push(new THREE.BoxGeometry(b * 0.07, helm * 0.25, b * 0.07).translate(x * b * 0.18, h + helm * 0.42, z * b * 0.18));
+    vier(dach, b * 0.26, b * 0.12, h + helm * 0.54, h + helm * 0.7); vier(dach, b * 0.1, 0.02, h + helm * 0.7, h + helm);
+  } else vier(dach, b * 0.55, 0.03, h, h + helm);
+  for (const [teile, farbe, rau] of [[wand, w.wand, 0.92], [dach, w.dach, 0.7], [dunkel, '#23211f', 0.9]] as const) {
+    const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: farbe, roughness: rau, flatShading: true }));
+    teile.forEach((t) => t.dispose()); m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  return g;
 }
 
 /** Venezianischer Wehrturm (Cres, Krk): leicht geböschter Schaft, Kranz mit Zinnen. Höhe und Zinnen geschätzt */
@@ -295,7 +328,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, boden(w.x, w.y) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

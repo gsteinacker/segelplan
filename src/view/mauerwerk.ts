@@ -270,8 +270,20 @@ export function satteldach(pts: P[], top: number): { traufe: number; g: THREE.Bu
   return { traufe, g };
 }
 
+/** Halle statt Wohnhaus (Faustregel): Rechteck über 700 m² und mindestens 16 m breit. Solche Wände bekommen keine Fensterreihen */
+export function istHalle(pts: P[]): boolean {
+  let f = 0, best = Infinity, breit = 0;
+  pts.forEach(([ax, ay], i) => {
+    const [bx, by] = pts[(i + 1) % pts.length], l = Math.hypot(bx - ax, by - ay); f += (ax * by - bx * ay) / 2;
+    if (l < 1) return;
+    const c = (bx - ax) / l, s = (by - ay) / l, u = pts.map(([x, y]) => x * c + y * s), v = pts.map(([x, y]) => -x * s + y * c);
+    const a = Math.max(...u) - Math.min(...u), b = Math.max(...v) - Math.min(...v); if (a * b < best) { best = a * b; breit = Math.min(a, b); }
+  });
+  return Math.abs(f) > 700 && breit >= 16 && Math.abs(f) > 0.8 * best;
+}
+
 /** Außenwände eines Umrisses von bottom bis top; aWand für Fenster und Türen: Lage, Wandlänge, Höhe, Wandhöhe */
-export function wandGeometrie(pts: P[], bottom: number, top: number): THREE.BufferGeometry {
+export function wandGeometrie(pts: P[], bottom: number, top: number, fenster = true): THREE.BufferGeometry {
   let f = 0;
   pts.forEach(([ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; f += ax * by - bx * ay; });
   const p = f > 0 ? pts : [...pts].reverse(), pos: number[] = [], nrm: number[] = [], wand: number[] = [], idx: number[] = [], h = top - bottom;
@@ -280,7 +292,7 @@ export function wandGeometrie(pts: P[], bottom: number, top: number): THREE.Buff
     if (l < 0.01) return;
     const k = pos.length / 3;
     for (const [x, y, u] of [[ax, ay, 0], [bx, by, l]]) for (const z of [0, h]) {
-      pos.push(x, bottom + z, -y); nrm.push((by - ay) / l, 0, (bx - ax) / l); wand.push(u, l, z, h);
+      pos.push(x, bottom + z, -y); nrm.push((by - ay) / l, 0, (bx - ax) / l); wand.push(u, fenster ? l : 0, z, h);
     }
     idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
   });

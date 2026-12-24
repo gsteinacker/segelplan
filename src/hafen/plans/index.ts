@@ -147,6 +147,8 @@ const SVENDBORG_TIEF: PlanConfig['fairways'] = [
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    // Kirche: Lage aus OpenStreetMap, Turm mit Laternenspitze nach Beschreibung; Höhe und Farbe angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: -44.5, y: -474, psiDeg: 3, b: 7, h: 17, helm: 11, dach: '#3f444a', wand: '#e9e1cd', laterne: true }],
     // Start am Abzweig vom Møllegab: geradeaus nach Südwest durch die betonnte Rinne zur Marina (rote Tonnen an Backbord, die
     // grüne an Steuerbord, dann zwischen den Molenfeuern hindurch), nach Süden auf der Richtlinie 196° in den alten Hafen.
     // Tiefe der Rinne ist ein Richtwert (geschätzt); die Lage folgt den Tonnen aus OpenStreetMap
@@ -160,6 +162,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'marstal', stadtkai: true, name: 'Marstal', laden: () => import('./marstal.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    // Kirche: Lage aus OpenStreetMap; Höhe und Farben des Turms angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: -838, y: 729, psiDeg: 13, b: 7, h: 17, helm: 10, dach: '#3f444a', wand: '#ece7da' }],
     // Einfahrt im Norden an der Werft, zwischen dem Kopf der langen Mole (≈ −430/880) und der Landzunge (≈ −470/880). Start im betonnten
     // Fahrwasser östlich davor, Kurs West auf die Einfahrt zu
     start: { x: -330, y: 900, psiDeg: 175 },
@@ -200,6 +204,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    // Schloss (Umriss aus OpenStreetMap, Relation 2415351), Marienkirche (roter Backstein, Turm von 1883) und Bymøllen: Höhen angenommen
+    wahrzeichen: [{ art: 'schloss', x: -710, y: 932, psiDeg: 0, h: 15, turm: { x: -34.5, y: 32, r: 5.5, h: 17 }, fluegel: [[[-32.6, 19], [29.7, 19], [26.6, 31.7], [-34, 31.8]], [[-25, -19.2], [38.7, -19.2], [41.6, -31.3], [-21, -32]], [[-33.6, 24], [-21, 24], [-13, -18.5], [-25.5, -20.5]], [[20.5, 20], [29.7, 20], [38.7, -21], [29.5, -21]]] }, { art: 'kirchturm', x: -531, y: 1428.5, psiDeg: 16, b: 7, h: 26, helm: 18, dach: '#4b5058', wand: '#9a4a38' }, { art: 'muehle', x: -466.8, y: 874.8, psiDeg: 230, b: 9.5, h: 19, farbe: '#8a5a45' }],
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
     start: { x: -320, y: -75, psiDeg: 5 },
     box: [-110, -35], boxText: 'an einem der langen Stege vom Ufer aus',
@@ -228,6 +234,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'svendborg', stadtkai: true, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    // St. Nikolai (Backstein, Laterne in Kupfer) und Vor Frue Kirke: Lage aus OpenStreetMap, Höhen angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
     // Falschfelder des 50-m-Rasters, nach Ortskenntnis keine Untiefen: Dort gilt die Tiefe ringsum
@@ -238,6 +246,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'svendborg-stadt', stadtkai: true, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    // Kirchen wie oben
+    wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
     // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt. Tiefen geschätzt
     start: { x: 760, y: 610, psiDeg: 122 },
     fairways: [{ line: [[760, 610], [690, 705], [560, 800], [440, 868], [395, 868], [340, 850], [265, 822], [258, 850]], w: 40, depth: 4.5 }, ...SVENDBORG_TIEF],
@@ -814,6 +824,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'kerteminde', stadtkai: true, name: 'Kerteminde', land: 'DK', laden: () => import('./kerteminde.json'), schutz: 180, naturufer: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    // St.-Laurentii-Kirche (Backstein, rotes Ziegeldach) und Svanemøllen: Lage aus OpenStreetMap, Höhen angenommen
+    wahrzeichen: [{ art: 'kirchturm', x: -439.5, y: -249.7, psiDeg: -2, b: 8, h: 17, helm: 6, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: -288.4, y: 482, psiDeg: 150, b: 11.5, h: 20, farbe: '#e8e2d2' }],
     start: { x: 420, y: 150, psiDeg: 130 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[420, 150], [340, 320], [250, 345], [226, 300], [226, 250], [205, 170], [180, 100], [172, 15]], w: 20, depth: 3 }, { line: [[480, 38], [300, -30], [215, -68], [60, -112], [-100, -150], [-210, -215]], w: 26, depth: 3.2 }],
