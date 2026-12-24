@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Harbor } from '../hafen/harbor';
 
-// Naturufer der dänischen Buchten: Statt einer Steinkante läuft das Land in einem flachen Streifen aus Sand und Kies ins Wasser,
+// Naturufer der dänischen Buchten, der Nordseeinseln und der friesischen IJsselmeerküste: Statt einer Steinkante läuft das Land in einem flachen Streifen aus Sand und Kies ins Wasser,
 // dazwischen Schilfgürtel und einzelne Findlinge. Der Verlauf kommt aus der Uferlinie, die Verteilung von Schilf, Strand und
 // Steinen ist erfunden (Modell). Nur Darstellung: Das Hindernis bleibt die Uferlinie, der Streifen reicht bis 4 m davor.
 
@@ -53,6 +53,8 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
   // Molen und Kaizungen sind in der Karte oft Land: schmales Land behält im Hafen seine Kante, ebenso alles nahe an Stegen und Häusern
   const bucht = h.ankerWind !== undefined, fern = bucht ? 22 : 60, schmal = (x: number, y: number, nx: number, ny: number) => !bucht && [15, 30, 45].some((d) => !u.land(x - nx * d, y - ny * d));
   const amRand = (x: number, y: number) => x < b.x0 + 2 || x > b.x1 - 2 || y < b.y0 + 2 || y > b.y1 - 2;
+  // Molenköpfe mit Gitterturm behalten ihre Steinkante
+  const koepfe = (h.wahrzeichen ?? []).filter((w) => w.art === 'gitterturm'), amKopf = (x: number, y: number) => koepfe.some((w) => Math.hypot(w.x - x, w.y - y) < 90);
   for (const a of h.areas) if (a.kind === 'land') {
     // Uferlinie in gleichmäßige Schritte teilen
     const p: [number, number][] = [];
@@ -66,7 +68,7 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       if (i === p.length) { if (vorher >= 0 && anfang >= 0) naht(vorher, anfang); break; }
       const [x, y] = p[i], v = p[(i + p.length - 1) % p.length], q = p[(i + 1) % p.length];
       const tx = q[0] - v[0], ty = q[1] - v[1], l = Math.hypot(tx, ty) || 1, nx = (ty / l) * dreh, ny = (-tx / l) * dreh;
-      if (amRand(x, y) || u.hafenFern(x, y) < fern || u.land(x + nx * 7, y + ny * 7) || schmal(x, y, nx, ny)) { vorher = -1; continue; }
+      if (amRand(x, y) || amKopf(x, y) || u.hafenFern(x, y) < fern || u.land(x + nx * 7, y + ny * 7) || schmal(x, y, nx, ny)) { vorher = -1; continue; }
       const breit = 2.2 + u.rauschen(x / 22, y / 22) * 1.8, n0 = pos.length / 3, kies = u.rauschen(x / 14 + 9, y / 14);
       if (h.tide) profil[4] = [1 + WATT / breit, -watt - 0.45];
       profil.forEach(([d, z], j) => {
@@ -83,7 +85,7 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       if (s > 0) for (let k = 0; k < 7; k++) {
         const r1 = u.hash(x + k * 3.1, y), r2 = u.hash(y - k * 1.7, x), d = -1 + r1 * (3 + Math.min(1, s * 6) * 2.5), t = (r2 - 0.5) * SCHRITT * 1.1;
         halme.push([x + nx * d - ny * t, y + ny * d + nx * t, d < 0 ? LAND - 0.1 : Math.max(-0.3, LAND - 0.1 - d * 0.75), u.hash(x * 2 + k, y * 3)]);
-      } else if (u.hash(x * 1.9, y * 2.3) > 0.72) {
+      } else if (h.haeuser?.land !== 'nl' && u.hash(x * 1.9, y * 2.3) > 0.72) { // Findlinge gehören an die Ostsee, nicht ans IJsselmeer und an die Nordsee
         const r = u.hash(y * 1.3, x * 2.1); steine.push([x + nx * breit * (0.5 + r * 0.6), y + ny * breit * (0.5 + r * 0.6), 0.25 + r * r * 0.75, r]);
       }
     }

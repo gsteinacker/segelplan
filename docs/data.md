@@ -72,6 +72,9 @@ npx tsx scripts/import-harbors.ts [id …]
   Norderney (Wasserturm 42 m) und Helgoland (Kirchturm 22 m, Abgasturm 85 m): Lage und Höhe aus OpenStreetMap, Bauform vereinfacht. Glockenturm Greetsiel (dreigeschossig, Backstein, Zeltdach) und
   St. Thomas in Hörnum (weiß, segelförmig) nach Beschreibungen, Höhen angenommen; ebenso Windsemaphor, St. Petri und die Mühle auf Norderney.
 - **Helgoländer Oberland**: Häuser und Türme innerhalb des Felsumrisses stehen auf dessen Oberkante (`felsHoehe`); das grobe Höhenraster ist dort abgeschaltet (`eben`).
+- **Wahrzeichen am IJsselmeer und im Watt** (`wahrzeichen`): Lage und Umrisse aus OpenStreetMap. Molenfeuer von Stavoren (7 m, Feuer auf 8 m, gebändert) und der goldfarbene Gitterturm in Lemmer (19 m, Nachbau
+  von 1993) nach dem Leuchtturmverzeichnis von R. Rowlett (ibiblio.org/lighthouse). Zuiderkerk Enkhuizen rund 75 m, Bonifaciuskerk Medemblik rund 63 m und Grote Kerk Hoorn rund 60 m nach veröffentlichten, teils
+  schwach belegten Angaben. Alle anderen Höhen, die Aufteilung der Türme und die Kuppel der Koepelkerk sind geschätzt. Naturufer dort ohne Findlinge; Schilf in Lemmer, Stavoren und Hindeloopen (Verteilung erfunden).
 - **Naturufer an der Tide**: Sand, darunter Schlick bis unter Niedrigwasser, ohne Schilf und Findlinge (Modell); Gefälle und Breite geschätzt.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am

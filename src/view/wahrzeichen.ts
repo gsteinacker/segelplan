@@ -160,6 +160,42 @@ function schaft(w: Extract<Wahrzeichen, { art: 'schaft' }>): THREE.Group {
   ]);
 }
 
+function gitterturm(w: Extract<Wahrzeichen, { art: 'gitterturm' }>): THREE.Group {
+  const n = 6, { b, h, farben } = w, oben = h * 0.76, r = (y: number) => (b / 2) * (1 - 0.62 * (y / oben)), je = farben.map((): THREE.BufferGeometry[] => []), lat: THREE.BufferGeometry[] = [], d = Math.max(0.09, h * 0.011);
+  const ort = (k: number, y: number) => new THREE.Vector3(r(y) * Math.cos((k * 2 * Math.PI) / n), y, r(y) * Math.sin((k * 2 * Math.PI) / n));
+  const stab = (z: THREE.BufferGeometry[], A: THREE.Vector3, B: THREE.Vector3, dick: number) => { const l = A.distanceTo(B), m = A.clone().add(B).multiplyScalar(0.5); z.push(new THREE.CylinderGeometry(dick, dick, l, 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())).translate(m.x, m.y, m.z)); };
+  const felder = Math.max(farben.length, Math.round(h / 3));
+  for (let f = 0; f < felder; f++) {
+    const y0 = (oben * f) / felder, y1 = (oben * (f + 1)) / felder, z = je[Math.min(farben.length - 1, Math.floor((f * farben.length) / felder))];
+    for (let k = 0; k < n; k++) { stab(z, ort(k, y0), ort(k, y1), d * 1.5); stab(z, ort(k, y1), ort(k + 1, y1), d); stab(z, ort(k, y0), ort(k + 1, y1), d * 0.6); stab(z, ort(k + 1, y0), ort(k, y1), d * 0.6); }
+    // Treppenrohr in der Mitte
+    z.push(new THREE.CylinderGeometry(h * 0.018, h * 0.018, y1 - y0, 8).translate(0, (y0 + y1) / 2, 0));
+  }
+  const ro = r(oben), y1 = h * 0.92;
+  lat.push(new THREE.CylinderGeometry(ro * 1.7, ro * 1.3, h * 0.02, 12).translate(0, oben, 0), new THREE.CylinderGeometry(0.03, ro * 1.25, h - y1, 12).translate(0, (h + y1) / 2, 0), new THREE.CylinderGeometry(ro * 0.95, ro * 0.95, h * 0.04, 12).translate(0, oben + h * 0.03, 0));
+  for (let k = 0; k < 8; k++) {
+    const c = Math.cos((k * Math.PI) / 4), s = Math.sin((k * Math.PI) / 4), p = (q: number, y: number) => new THREE.Vector3(q * c, y, q * s), g1 = oben + Math.min(1.1, h * 0.09);
+    stab(lat, p(ro * 0.9, oben), p(ro * 0.9, y1), d * 0.7); stab(lat, p(ro * 1.65, oben), p(ro * 1.65, g1), d * 0.5);
+    stab(lat, p(ro * 1.65, g1), new THREE.Vector3(ro * 1.65 * Math.cos(((k + 1) * Math.PI) / 4), g1, ro * 1.65 * Math.sin(((k + 1) * Math.PI) / 4)), d * 0.5);
+  }
+  return netze(new THREE.Group(), [...je.map((t, i): [THREE.BufferGeometry[], string] => [t, farben[i]]), [lat, w.laterne]]);
+}
+
+function kuppel(w: Extract<Wahrzeichen, { art: 'kuppel' }>): THREE.Group {
+  const { r, h } = w, wand: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [];
+  const acht = (z: THREE.BufferGeometry[], ru: number, ro: number, y0: number, y1: number) => z.push(new THREE.CylinderGeometry(ro, ru, y1 - y0, 8).translate(0, (y0 + y1) / 2, 0));
+  acht(wand, r, r, -1, h); acht(wand, r * 1.05, r * 1.05, h - 0.6, h);
+  // Haube in Absätzen, unten steil, oben flach
+  for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 13, b = ((k + 1) * Math.PI) / 13; acht(dach, r * 1.02 * Math.cos(a), r * 1.02 * Math.cos(b), h + r * 1.15 * Math.sin(a), h + r * 1.15 * Math.sin(b)); }
+  const y = h + r * 1.12;
+  for (let k = 0; k < 8; k++) {
+    wand.push(new THREE.BoxGeometry(r * 0.05, r * 0.42, r * 0.05).translate(0, y + r * 0.21, r * 0.19).rotateY((k * Math.PI) / 4));
+    dunkel.push(new THREE.BoxGeometry(r * 0.26, r * 0.5, 0.1).translate(0, h - r * 0.42, r * Math.cos(Math.PI / 8) + 0.03).rotateY(((k + 0.5) * Math.PI) / 4));
+  }
+  acht(dach, r * 0.27, r * 0.16, y + r * 0.42, y + r * 0.6); acht(dach, r * 0.08, 0.03, y + r * 0.6, y + r * 0.95);
+  return netze(new THREE.Group(), [[wand, w.wand], [dach, w.dach], [dunkel, '#23211f']]);
+}
+
 function semaphor(w: Extract<Wahrzeichen, { art: 'semaphor' }>): THREE.Group {
   const t: THREE.BufferGeometry[] = [], h = w.h, stab = (l: number, d: number) => new THREE.BoxGeometry(d, l, d);
   for (const x of [-1, 1]) for (const z of [-1, 1]) t.push(stab(h, 0.16).translate(x * 0.7, h / 2, z * 0.7));
@@ -389,7 +425,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

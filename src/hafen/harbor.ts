@@ -69,6 +69,10 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'segelkirche'; x: number; y: number; psiDeg: number; h: number }
   /** Achteckige Kirche (Nyord): Umkreis r, Wandhöhe h, Zeltdach mit achteckiger Laterne; Höhen geschätzt */
   | { art: 'achteck'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
+  /** Gitterturm aus Gusseisen (Molenfeuer Stavoren, Lemmer): sechs Beine auf dem Fußdurchmesser b, Galerie und Laterne, h bis zur Spitze; farben von unten nach oben; Verstrebung vereinfacht */
+  | { art: 'gitterturm'; x: number; y: number; psiDeg: number; b: number; h: number; farben: string[]; laterne: string; /** Feuerhöhe über dem Wasser in m */ licht?: number }
+  /** Achteckige Vierungskuppel mit offener Laterne (Koepelkerk in Hoorn): Umkreis r, h bis zum Ansatz der Kuppel; Maße geschätzt */
+  | { art: 'kuppel'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   /** stumpfer gotischer Turm aus Backstein ohne Helm (Zierikzee) */
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
