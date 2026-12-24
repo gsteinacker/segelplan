@@ -27,6 +27,9 @@ interface Def {
   stadt?: number;
   /** Steilküste: Das Gelände steigt gleich am Ufer auf dieser Breite (m) an statt erst dahinter; hoch: Faktor auf die Höhen, weil das grobe Raster Kuppen abflacht */
   steil?: { breit: number; hoch: number };
+  /** Felsküste (Adria): EMODnet hat hier leere 80-m-Blöcke mit 0 bis 2 m, wo steile Ufer in tiefes Wasser fallen. Werte unter 2,5 m gelten als unbekannt und werden
+   *  aus dem Wasser ringsum gefüllt; am Ufer 1 m, dann 1 m tiefer je 4 m Abstand oder je angegebener Strecke (geschätzt). Echte Untiefen stehen in `untiefen` (plans/index.ts) */
+  felskueste?: true | number;
   /** Häuser (Way-Nummer), die als Wahrzeichen eigens gebaut sind (src/hafen/plans/index.ts) */
   ohne?: number[];
   /** Hafenbecken sind eigene Wasserflächen (natural=water, water=harbour) hinter der Küstenlinie */
@@ -63,6 +66,12 @@ const HARBORS: Def[] = [
     } },
   // ferne Feuer an der Einfahrt der Bucht im Nordwesten
   { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
+  { id: 'cres', name: 'Cres', bbox: [44.9450, 14.3950, 44.9640, 14.4200], harbourDepth: 4.0, holen: [44.935, 14.370, 44.975, 14.424], stadt: 40, felskueste: true, ohne: [356899963, 356906245, 358229321] },
+  { id: 'rab', name: 'Rab', bbox: [44.7470, 14.7480, 44.7620, 14.7760], harbourDepth: 4.0, holen: [44.735, 14.740, 44.770, 14.790], stadt: 40, felskueste: true, ohne: [791493606, 791512464, 791823002, 798145784] },
+  { id: 'krk', name: 'Krk', bbox: [45.0170, 14.5650, 45.0300, 14.5860], harbourDepth: 4.0, holen: [45.005, 14.555, 45.034, 14.595], stadt: 40, felskueste: true, ohne: [334186271, 374530332] },
+  { id: 'ilovik', name: 'Ilovik', bbox: [44.4560, 14.5380, 44.4720, 14.5640], harbourDepth: 3.0, holen: [44.450, 14.525, 44.480, 14.575], stadt: 30, felskueste: true },
+  { id: 'krivica', name: 'Krivica', bbox: [44.4930, 14.4850, 44.5030, 14.5000], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'balvanida', name: 'Balvanida', bbox: [44.4860, 14.4900, 44.4960, 14.5060], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, becken: true },
   { id: 'vlieland', name: 'Vlieland', bbox: [53.2900, 5.0800, 53.3010, 5.0985], harbourDepth: 2.8 },
   { id: 'terschelling', name: 'West-Terschelling', bbox: [53.3500, 5.2050, 53.3660, 5.2320], harbourDepth: 2.8, stadt: 40, ohne: [270707952] },
@@ -578,6 +587,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
     grid[j * nx + i] = solid.some((pts) => pointIn(pts, x, y)) ? -1 : emod(x, y);
+    if (d.felskueste && grid[j * nx + i] >= 0 && grid[j * nx + i] < 2.5) grid[j * nx + i] = NaN;
   }
   // Lücken (Wasser, aber EMODnet sagt Land oder nichts) vom Nachbarn füllen
   for (let pass = 0; pass < 200; pass++) {
@@ -598,6 +608,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
     grid.set(next);
     if (!open) break;
   }
+  const kueste = d.felskueste ? plan.land.flatMap((r) => r.map((a, i) => [...a, ...r[(i + 1) % r.length]])) : [];
   // Hafen: bis 30 m von Bauwerken die Hafentiefe, bis 90 m Übergang
   const out = new Uint8Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -607,6 +618,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
     if (Number.isNaN(v)) v = d.harbourDepth;
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
     const dd = dist(x, y);
+    if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }
     const w = dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
     v = Math.max(v, d.harbourDepth * w);
     // 0 heißt Land: Wasser bleibt mindestens 0,1 m, auch wo das grobe Raster ein Inselchen verschmiert

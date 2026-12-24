@@ -556,7 +556,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => (cfg.wahrzeichen?.some((w) => Math.hypot(w.x - f.x, w.y - f.y) < 10) ? { ...f, turm: true } : f)), laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, blocks: [], tasks,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, kueste: cfg.kueste, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;

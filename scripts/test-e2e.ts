@@ -1859,6 +1859,31 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }));
   },
+  async hafenNeue() {
+    // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet, Uferfelsen am Mittelmeer
+    const ids = ['cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida'];
+    const eins = async (id: string) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 1000, height: 640 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'normal'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${id}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 45000 });
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+        const info = H.stage.renderer.info; info.autoReset = false;
+        (document.querySelector('#startleiste .los') as HTMLElement).click(); await bilder(5);
+        const h = H.mooring.h, t = h.available.find((q: string) => q !== 'frei'); H.setTask(t); await bilder(20);
+        info.reset(); await bilder(4);
+        return { hafen: H.st.harbor, aufgabe: H.st.task === t, aufrufe: Math.round(info.render.calls / 4), kueste: h.kueste, wahrzeichen: h.wahrzeichen?.length ?? 0 };
+      });
+      ok(r.hafen === id && r.aufgabe && r.aufrufe < 4000 && !errors.length, `${id}: ${JSON.stringify(r)} ${errors.slice(0, 2).join(' | ')}`);
+      await page.close();
+    };
+    for (let i = 0; i < ids.length; i += 2) await Promise.all(ids.slice(i, i + 2).map(eins));
+  },
   async hafenPula() {
     // Pula bei Tag und Nacht: große Marina aus einfachen und ausgearbeiteten Booten, Flaggen, Wahrzeichen, Stadtlichter, Muringplatz
     await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {

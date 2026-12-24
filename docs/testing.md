@@ -88,6 +88,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenRueckblick` | Rückblick nach einer kurzen Fahrt: Taste 6 hält das Spiel an, Marke und Zeitleiste ändern Bild und Werte, Abspielen läuft, Schließen fährt weiter; nach geschafftem Manöver Bewertung und Knopf; Smartphone nichts außerhalb |
 | `hafenTide` | Tide in Vlieland: Auswahl nur in Tidenhäfen, bei Flut setzt das Boot vor der Einfahrt quer, bei Niedrigwasser liegt der Kai höher und weniger Wasser unter dem Kiel, Schwimmstege bleiben auf dem Wasser |
 | `hafenSchleuse` | Übungsschleuse: fest in der Kammer schließt das Tor, das Wasser steigt (Mauer im Bild sinkt, Schwimmsteg nicht), Leinen werden lose, Obertor geht auf und bleibt offen |
+| `hafenNeue` | Häfen ohne eigenen Test (Liste im Test ergänzen): lädt ohne Fehler, Zeichenaufrufe im Rahmen, erste Aufgabe startet |
 | `hafenBelegung` | Belegung in der Startleiste wählen (breit und Smartphone): mehr Boote, andere Aufgaben, Eintrag in der Adresse; im Übungshafen keine Auswahl |
 | `hafenRevierkarte` | Revierkarte: Hafen auf der Karte wählen (breit und Smartphone); Lemmer im Ort, wartende Boote fahren durch die Brücke |
 | `hafenKlappbruecke` | Lemmer: Oude Sluisbrug öffnet für das wartende Boot, die anderen Brücken bleiben zu, Poller an beiden Kammerwänden |

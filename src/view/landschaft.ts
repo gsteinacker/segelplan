@@ -162,21 +162,24 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle), k = j * nx + i;
     if (i >= 0 && j >= 0 && i < nx && j < ny && land[k] && !haus[k]) baeume.push({ x, y, z: LAND_TOP + huegel[k], s: 0.6 + hash(x, y * 2) * 0.6, t: hash(x * 3, y) });
   }
-  const raster = 7;
+  const pinien = h.kueste === 'pinien', raster = pinien ? 8 : 7;
   for (let y = b.y0; y < b.y1; y += raster) for (let x = b.x0; x < b.x1; x += raster) {
     const jx = x + (hash(x, y) - 0.5) * raster, jy = y + (hash(y, x) - 0.5) * raster;
     const i = Math.floor((jx - b.x0) / zelle), j = Math.floor((jy - b.y0) / zelle);
     if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
     const k = j * nx + i;
-    if (!land[k] || haus[k] || dWasser[k] < 9 || dHafen[k] < 14 || dHaus[k] < 4 || acker[k] || strand[k]) continue;
-    const dichte = wald[k] ? 0.95 : busch[k] ? 0.6 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
+    if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || dHafen[k] < 14 || dHaus[k] < 4 || acker[k] || strand[k]) continue;
+    const dichte = pinien && !strand[k] ? 0.88 : wald[k] ? 0.95 : busch[k] ? 0.6 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
     if (hash(jx * 1.3, jy * 0.7) > dichte) continue;
-    baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: busch[k] ? 0 : 0.7 + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
+    baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: busch[k] && !pinien ? 0 : 0.7 + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
   }
   // Obergrenze: Es bleiben die Bäume, die dem Startpunkt am nächsten stehen. Vorher endete der Wald in großen Ausschnitten mitten im Süden
-  const start = h.tasks.frei?.start;
-  if (baeume.length > 2500) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = 2500; }
+  // In der Ankerbucht zählt die Nähe zum Ankerplatz: Der Start liegt draußen
+  const start = pinien ? h.tasks.ankern?.zone ?? h.tasks.frei?.start : h.tasks.frei?.start;
+  const hoechstens = pinien ? 4800 : 2500;
+  if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   if (baeume.length) {
+    const mittelmeer = !!h.kueste;
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
     const krone = kroneGeometrie(baeume.length < 900);
     const ms = new THREE.InstancedMesh(stamm, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 0.95 })), baeume.length);
@@ -184,18 +187,47 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color();
     baeume.forEach((t, n) => {
       const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5;
-      m4.compose(new THREE.Vector3(t.x, t.z - 0.2, -t.y), q.identity(), new THREE.Vector3(1, hoch * 0.45, 1));
+      m4.compose(new THREE.Vector3(t.x, t.z - 0.2, -t.y), q.identity(), new THREE.Vector3(1, hoch * (mittelmeer ? 0.6 : 0.45), 1));
       ms.setMatrixAt(n, m4);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.t * 6.28);
-      m4.compose(new THREE.Vector3(t.x, t.z + hoch * 0.55, -t.y), q, new THREE.Vector3(r, r, r));
+      // Pinien und Aleppokiefern: höherer Stamm, breite flache Krone, dunkles Grün
+      if (mittelmeer && t.s) m4.compose(new THREE.Vector3(t.x, t.z + hoch * 0.66, -t.y), q, new THREE.Vector3(r * (pinien ? 1.6 : 1.25), r * (pinien ? 0.95 : 0.72), r * (pinien ? 1.6 : 1.25)));
+      else m4.compose(new THREE.Vector3(t.x, t.z + hoch * 0.55, -t.y), q, new THREE.Vector3(r, r, r));
       mk.setMatrixAt(n, m4);
       // Laubbäume in Grüntönen, jeder fünfte dunkler (Kiefer, Erle)
-      farbe.setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05);
+      if (mittelmeer) farbe.setHSL(0.25 + t.t * 0.06, 0.36, 0.13 + t.t * 0.07 + t.s * 0.03);
+      else farbe.setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05);
       mk.setColorAt(n, farbe);
     });
     ms.castShadow = mk.castShadow = true;
     mk.receiveShadow = true;
     group.add(ms, mk);
+  }
+  if (h.kueste) {
+    // Kalkfelsen am unbebauten Ufer, verdecken die gerade Uferkante: helle Brocken, unten dunkel vom Wasser
+    const steine: { x: number; y: number; r: number; t: number }[] = [];
+    for (const a of h.areas) if (a.kind !== 'steg') for (let n = 0; n < a.pts.length; n++) {
+      const [ax, ay] = a.pts[n], [bx, by] = a.pts[(n + 1) % a.pts.length], l = Math.hypot(bx - ax, by - ay);
+      if (l < 0.5 || (Math.abs(ax - bx) < 0.1 && (Math.abs(ax - b.x0) < 1 || Math.abs(ax - b.x1) < 1)) || (Math.abs(ay - by) < 0.1 && (Math.abs(ay - b.y0) < 1 || Math.abs(ay - b.y1) < 1))) continue;
+      for (let d = 0; d < l; d += 1.7) {
+        const x = ax + ((bx - ax) * d) / l, y = ay + ((by - ay) * d) / l, i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle);
+        if (i < 0 || j < 0 || i >= nx || j >= ny || dHafen[j * nx + i] < 30) continue;
+        const u = hash(x, y), v = hash(y * 2, x);
+        steine.push({ x: x + (u - 0.5) * 1.6, y: y + (v - 0.5) * 1.6, r: 0.9 + u * v * 2.2, t: hash(x * 3, y * 5) });
+      }
+    }
+    if (steine.length > 4000) { if (start) steine.sort((p, q) => Math.hypot(p.x - start.x, p.y - start.y) - Math.hypot(q.x - start.x, q.y - start.y)); steine.length = 4000; }
+    if (steine.length) {
+      const fels = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true })), steine.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color();
+      steine.forEach((t, n) => {
+        q.setFromEuler(new THREE.Euler(t.t * 2, t.t * 40, t.t * 3));
+        m4.compose(new THREE.Vector3(t.x, 0.35 + t.t * 0.5, -t.y), q, new THREE.Vector3(t.r * 1.15, t.r * 0.75, t.r));
+        fels.setMatrixAt(n, m4); fels.setColorAt(n, farbe.setHSL(0.11, 0.1 + t.t * 0.08, 0.5 + t.t * 0.2));
+      });
+      fels.castShadow = fels.receiveShadow = true;
+      group.add(fels);
+    }
   }
   return { maske, rechteck, group, huegel: huegelMesh };
 }

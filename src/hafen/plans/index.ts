@@ -50,6 +50,8 @@ export interface PlanConfig {
   quayText: string;
   /** Ferienhausgebiet statt Ort: niedrige Holzhäuser in gedeckten Farben (Fyns Hoved, nach Fotos; Zuordnung der Farben erfunden) */
   ferienhaeuser?: true;
+  /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
+  kueste?: 'fels' | 'pinien';
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
   molen?: 'holz';
   /** Land (Kürzel in der Auswahl), ohne Angabe Dänemark */
@@ -277,7 +279,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -297,7 +299,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }],
   },
   {
-    id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },
     // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
@@ -317,6 +319,78 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['AT', 'AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE'],
     // Schwimmdock der Werft: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt
     wahrzeichen: [{ art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
+  },
+  {
+    id: 'cres', stadtkai: true, name: 'Cres', land: 'HR', kueste: 'fels', laden: () => import('./cres.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    // in der Bucht zwischen Rt Kovačine und der Stadt, Kurs auf die Marina im Südosten
+    start: { x: -420, y: 120, psiDeg: -25 },
+    // Richtwerte: ACI-Marina und Zufahrt mindestens 4 m, das Becken der Altstadt geschätzt
+    fairways: [
+      { line: [[-420, 120], [50, -150], [330, -480], [385, -610], [430, -700], [520, -840]], w: 50, depth: 5 },
+      { line: [[-150, 60], [20, 230], [72, 330], [80, 420], [90, 458], [50, 530]], w: 26, depth: 3.5 },
+    ],
+    startAufgabe: { x: 380, y: -600, psiDeg: -55 },
+    box: [570, -655], boxText: 'an einem der Stege der ACI-Marina',
+    startQuay: { x: 20, y: 390, psiDeg: 10 }, quay: [12, 510], quayText: 'am Westkai im Becken der Altstadt',
+    hinweis: 'Zur Altstadt geht es zwischen den beiden Molen hindurch, die Lücke ist schmal. Vor Rt Kovačine draußen an der Einfahrt der Bucht liegt ein Riff; der Kartenausschnitt beginnt erst dahinter.',
+    flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
+    // Türme: Lage und Grundriss aus OpenStreetMap, Höhen und Bauform geschätzt
+    wahrzeichen: [{ art: 'turm', x: 82.7, y: 638, psiDeg: 0, b: 6.5, h: 28 }, { art: 'turm', x: 54.2, y: 630.7, psiDeg: 0, b: 5.5, h: 15 }, { art: 'wehrturm', x: -125.5, y: 709.3, psiDeg: 0, b: 9, h: 16, ecken: 24 }],
+  },
+  {
+    id: 'rab', stadtkai: true, name: 'Rab', land: 'HR', kueste: 'fels', laden: () => import('./rab.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    // von Südwesten zwischen Rt Frkanj und der Insel Tunera, die vier Glockentürme voraus an Backbord
+    start: { x: -230, y: -430, psiDeg: 35 },
+    // um die Spitze der Altstadt und zwischen den Molenfeuern hindurch; Tiefen sind Richtwerte
+    fairways: [{ line: [[-230, -430], [60, -230], [190, -60], [150, 60], [84, 102], [38, 160], [10, 270], [-60, 400], [-110, 500]], w: 34, depth: 4.5 }],
+    startAufgabe: { x: 165, y: 40, psiDeg: 135 },
+    box: [80, 262], boxText: 'an einem der Stege der ACI-Marina', quay: [6, 190], quayText: 'an der Riva unter der Altstadt',
+    hinweis: 'Zwischen dem grünen Feuer auf der Mole und dem roten am Stadtkai ist die Einfahrt nur gut 60 m breit. Fähren und Ausflugsboote fehlen.',
+    flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
+    // die vier Glockentürme: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
+    wahrzeichen: ([[-59.9, 12.4, 7, 26], [-105.5, 48.1, 4.6, 16], [-140.4, 132.9, 4.6, 18], [-199.4, 206.5, 4.6, 20]] as const).map(([x, y, b, h]) => ({ art: 'turm', x, y, psiDeg: -57, b, h })),
+  },
+  {
+    id: 'krk', stadtkai: true, name: 'Krk', land: 'HR', kueste: 'fels', laden: () => import('./krk.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0008,
+    // von Südosten auf die Einfahrt zwischen dem Wellenbrecher und der Mole vor der Stadtmauer
+    start: { x: 330, y: -230, psiDeg: 135 },
+    fairways: [{ line: [[330, -230], [120, 90], [20, 100], [-80, 120], [-180, 100]], w: 40, depth: 4.5 }, { line: [[120, 90], [40, 110]], w: 90, depth: 5, luecke: true }],
+    startAufgabe: { x: 85, y: 98, psiDeg: 175 },
+    box: [-80, 72], boxText: 'am Schwimmsteg hinter dem Wellenbrecher', quay: [-55, 181], quayText: 'am Kai vor der Stadtmauer',
+    hinweis: 'Gemeindehafen ohne Marina: Bei Jugo läuft Schwell in den Hafen, bei Bora ist er gut geschützt; das ist nicht nachgebildet.',
+    flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    // Turm von Sv. Kvirin mit Zwiebelhaube und die Wehrtürme: Lage aus OpenStreetMap, Höhen und Bauform geschätzt
+    wahrzeichen: [{ art: 'turm', x: 2.1, y: 242.7, psiDeg: 0, b: 7, h: 32, zwiebel: true }, { art: 'wehrturm', x: -136.5, y: 232.1, psiDeg: 0, b: 8.5, h: 13, ecken: 6 }],
+  },
+  {
+    id: 'ilovik', stadtkai: 30, name: 'Ilovik', land: 'HR', kueste: 'fels', laden: () => import('./ilovik.json'), geschosse: [1, 2], liegen: 'muring', schutz: 250, dunst: 0.0008,
+    // von Nordwesten in den Kanal zwischen Ilovik und Sveti Petar
+    start: { x: -420, y: 90, psiDeg: -30 },
+    // im Kanal 5 bis 10 m (veröffentlichte Angaben), am Kai geschätzt
+    fairways: [{ line: [[-420, 90], [-200, -70], [-95, -230], [-90, -300], [-150, -290]], w: 44, depth: 5 }],
+    startAufgabe: { x: -90, y: -190, psiDeg: 265 },
+    box: [0, 0], boxText: '', quay: [-185, -243], quayText: 'innen an der Mole vor dem Dorf',
+    anker: { lieger: [[-360, 175], [-290, 130], [-85, 88], [-30, 35], [30, -30], [85, -90], [140, -145]], platz: [-150, 115], r: 38, text: 'zwischen Ilovik und Sveti Petar' },
+    hinweis: 'In der Saison liegen im Kanal gebührenpflichtige Bojen, dann ankert man dort nicht. Hier ist es ein Ankerplatz in der Vorsaison; die Bojen fehlen.',
+    flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
+  },
+  {
+    id: 'krivica', name: 'Uvala Krivica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./krivica.json'), dunst: 0.0008,
+    // von Süden in die schmale, rundum bewaldete Bucht
+    start: { x: 0, y: -230, psiDeg: 65 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[214, 345], [178, 288], [125, 232], [97, 176], [190, 25], [180, -70]], platz: [105, 85], r: 36, text: 'in der bewaldeten Bucht' },
+    hinweis: 'Pinien bis ans Wasser, bei Bora und Jugo gut geschützt. In der Saison liegen innen gebührenpflichtige Bojen mit Landleinen; die fehlen hier.',
+    flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
+  },
+  {
+    id: 'balvanida', name: 'Uvala Balvanida (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./balvanida.json'), dunst: 0.0008,
+    // von Südwesten um die Südhuk in die Bucht
+    start: { x: -60, y: -160, psiDeg: 50 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[440, 40], [372, 24], [306, 22], [275, 115], [195, 132], [135, 105]], platz: [205, 55], r: 38, text: 'vor dem Pinienwald' },
+    hinweis: 'Ruhige Bucht im Süden von Lošinj, im Wald darüber steht eine Konoba. In der Saison liegen auch hier Bojen; die fehlen.',
+    flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
   },
   {
     id: 'oudeschild', stadtkai: 135, name: 'Oudeschild (Texel)', land: 'NL', laden: () => import('./oudeschild.json'), gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],

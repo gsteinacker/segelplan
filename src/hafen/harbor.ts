@@ -53,7 +53,7 @@ export interface Neighbor {
 }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
-  | { art: 'bake'; x: number; y: number; psiDeg: number } | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number }
+  | { art: 'bake'; x: number; y: number; psiDeg: number } | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
   | { art: 'felsen'; x: number; y: number; psiDeg: 0; pts: [number, number][]; west: number; ost: number; turm: number; nadeln: { x: number; y: number; r: number; h: number }[] };
@@ -171,6 +171,8 @@ export interface Harbor {
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;
+  /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
+  kueste?: 'fels' | 'pinien';
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach
   /** Häuser weiter weg vom Wasser: nur Bild, ohne Windschutz */
   stadt?: Haus[];

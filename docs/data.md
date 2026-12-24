@@ -72,6 +72,11 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Mali Lošinj, Herkunft:** Küste, Stege, Häuser, Feuer und Schwimmdock aus OpenStreetMap. EMODnet hat mitten in der Bucht eine Lücke (Tiefe 0);
   sie ist mit Werten aus 34 Echolot-Punkten (OpenSeaMap, PDDL) gefüllt, zum Ufer hin geschätzt. Die Durchfahrt Privlaka mit ihrer Brücke ist
   nicht nachgebildet, die Höhe des Schwimmdocks geschätzt. Feuer nicht unabhängig geprüft.
+- **Kvarner (Cres, Rab, Krk, Ilovik, Krivica, Balvanida), Herkunft:** Küste, Stege, Häuser, Feuer und Türme aus OpenStreetMap, dort auch die Höhen der
+  vier Glockentürme von Rab. EMODnet hat an diesen Steilufern leere 80-m-Blöcke (0 bis 2 m); `felskueste` in `HARBORS` behandelt sie als unbekannt und füllt sie
+  aus dem Wasser ringsum, zum Ufer hin mit angenommener Neigung. **Geschätzt:** diese Tiefen, Rinnen und Hafentiefen (ACI-Marina Cres: mindestens 4 m, Kanal
+  von Ilovik 5 bis 10 m, veröffentlicht), Turmhöhen in Cres und Krk. **Erfunden:** Uferfelsen und Pinien (`kueste` in `plans/index.ts`), Liegeplätze, Boote. Die
+  gebührenpflichtigen Bojenfelder fehlen, die Riffe vor Rt Kovačine liegen außerhalb. Feuer nicht unabhängig geprüft.
 - **Oudeschild, Herkunft:** Küste, Becken, Stege, Häuser, Feuer und Tonnen aus OpenStreetMap. Die Küstenlinie läuft dort außen am Hafen vorbei; `becken`
   schneidet die Hafenbecken (`natural=water`, `water=harbour`) aus dem Land. Notlichter (`category=emergency`) werden weggelassen, Richtfeuer sind
   nur ± 5° um ihre Peilung zu sehen (Annahme). **Geschätzt:** Tiefen im Hafen und in der Rinne. **Vereinfacht:** fester Wasserstand, kein Strom.
