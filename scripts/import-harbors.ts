@@ -10,10 +10,14 @@
 //   umgebung Bäume, Baumreihen, Wald, Gebüsch, Grünflächen und Dachformen (nur fürs Bild)
 //   depth    Wassertiefe im 10-m-Raster (dm, base64): draußen aus EMODnet Bathymetry (DDM 50 m,
 //            zwischengespeichert in .cache/depth/), im Hafen – nahe an Stegen, Molen und Kaimauern,
-//            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen
-// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung] [id …]   (lädt fehlende Rohdaten selbst)
+//            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen.
+//            Dänische Häfen mit `ddm`: draußen aus Danmarks Dybdemodel (scripts/data/ddm50-<id>.bin.gz)
+// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-tiefen] [id …]   (lädt fehlende Rohdaten selbst)
 // --nur-feuer, --nur-zeichen (Tonnen und Baken) und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
+// --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` neu, ohne Rohdaten aus dem Netz.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+import { cropFile, ddmSampler, loadCrop } from './ddm50';
 
 type P = [number, number];
 /** bbox: S, W, N, E; harbourDepth: Wassertiefe im Hafen (m, Richtwert nach Hafenhandbüchern) */
@@ -25,6 +29,10 @@ interface Def {
   holen?: [number, number, number, number];
   /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
   stadt?: number;
+  /** Tiefen draußen aus Danmarks Dybdemodel 50 m statt EMODnet: Name des eingecheckten Ausschnitts (scripts/data/ddm50-<name>.bin.gz) */
+  ddm?: string;
+  /** Hafenbecken als Umriss (lokale Meter): Der Richtwert `harbourDepth` gilt nur darin statt bis 90 m um Stege und Molen (Birkholm: gleich davor ist es flach) */
+  nurIm?: P[];
   /** Steilküste: Das Gelände steigt gleich am Ufer auf dieser Breite (m) an statt erst dahinter; hoch: Faktor auf die Höhen, weil das grobe Raster Kuppen abflacht */
   steil?: { breit: number; hoch: number };
   /** Felsküste (Adria): EMODnet hat hier leere 80-m-Blöcke mit 0 bis 2 m, wo steile Ufer in tiefes Wasser fallen. Werte unter 2,5 m gelten als unbekannt und werden
@@ -53,14 +61,14 @@ interface Def {
 const nullpunkt = (d: Def): [number, number] => d.ursprung ?? [(d.bbox[0] + d.bbox[2]) / 2, (d.bbox[1] + d.bbox[3]) / 2];
 
 const HARBORS: Def[] = [
-  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ursprung: [54.892200, 10.412650], stadt: 40 },
-  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
-  { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ursprung: [55.095300, 10.234700], stadt: 40, ohne: [586254782] },
+  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40 },
+  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
+  { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, ohne: [586254782] },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ursprung: [54.898500, 9.795000], stadt: 40 },
   { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7455, 10.6620, 54.7580, 10.6860], harbourDepth: 3.5, ursprung: [54.752100, 10.673250], stadt: 40 },
-  { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ursprung: [54.927250, 10.499250], stadt: 40 },
-  { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ursprung: [55.053000, 10.611500], stadt: 40 },
-  { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ursprung: [55.051750, 10.158000], stadt: 40 },
+  { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ddm: 'suedsee', nurIm: [[-1, -26], [-26, -4], [-6, 44], [4, 41], [24, 27], [27, -4], [14, -35], [6, -34]], ursprung: [54.927250, 10.499250], stadt: 40 },
+  { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40 },
+  { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40 },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
@@ -93,8 +101,8 @@ const HARBORS: Def[] = [
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ursprung: [55.604500, 10.614000], stadt: 30, steil: { breit: 14, hoch: 1.8 },
     // T-Steg des Segelclubs und Fischersteg davor
     mitten: { 849611813: [{ w: 3, line: [[-361.8, -17.9], [-301.6, 4.2]] }, { w: 2.6, line: [[-309.8, 31], [-295, -8.1]] }], 849611815: [{ w: 2.4, line: [[-309.2, -39], [-301.7, -36.8]] }, { w: 2.4, line: [[-289.4, -71.4], [-302.3, -36.6]] }, { w: 2, line: [[-296, -50], [-280, -43]] }, { w: 2, line: [[-301, -36.4], [-284.2, -28.8]] }] } },
-  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, ursprung: [55.042500, 10.672500], stadt: 30 },
-  { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8750, 10.6680, 54.8990, 10.7180], harbourDepth: 2.5, ursprung: [54.887000, 10.693500], stadt: 30, steil: { breit: 40, hoch: 1.6 } },
+  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.042500, 10.672500], stadt: 30 },
+  { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8750, 10.6680, 54.8990, 10.7180], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [54.887000, 10.693500], stadt: 30, steil: { breit: 40, hoch: 1.6 } },
   { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5 },
   { id: 'veere', name: 'Veere', bbox: [51.5430, 3.6560, 51.5570, 3.6800], harbourDepth: 3.0, see: 1188130, seeTiefe: 6, auchWasser: [6284659, 46153661], ohne: [278995781], stadt: 40 },
   { id: 'zierikzee', name: 'Zierikzee', bbox: [51.6335, 3.8980, 51.6500, 3.9280], harbourDepth: 3.0, binnen: true, auchWasser: [6285253, 46666346], ohne: [33487840, 276047341], stadt: 40 },
@@ -105,7 +113,7 @@ const HARBORS: Def[] = [
   { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40 },
   { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
-  { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, stadt: 40 },
+  { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, ddm: 'suedsee', stadt: 40 },
   { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, stadt: 40 },
   { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
   { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, see: 945096, becken: true, naht: true, stadt: 40 },
@@ -603,12 +611,19 @@ function ohneScheinuntiefen(tief: Uint8Array, nx: number, ny: number, bauwerk: (
     }
   }
 }
-function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number[]; rows: (number | null)[][] }) {
+type Profile = Awaited<ReturnType<typeof fetchDepth>>;
+/** raw: EMODnet-Profile; für Häfen mit `ddm` nicht nötig */
+function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'land' | 'moles' | 'piers'>, raw: Profile | null) {
   const B = plan.bounds;
   const nx = Math.ceil((B.x1 - B.x0) / CELL), ny = Math.ceil((B.y1 - B.y0) / CELL);
   const [s, , n] = d.bbox;
-  // EMODnet an einem Punkt (bilinear zwischen den Profilen; Land/unbekannt = NaN)
-  const emod = (x: number, y: number) => {
+  const crop = d.ddm ? loadCrop(d.ddm) : null;
+  if (d.ddm && !crop) throw new Error(`${d.name}: ${cropFile(d.ddm)} fehlt`);
+  const ddm = crop && ddmSampler(crop), [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
+  // Wassertiefe an einem Punkt: Danmarks Dybdemodel oder EMODnet (bilinear zwischen den Profilen); Land/unbekannt = NaN
+  const draussen = (x: number, y: number) => {
+    if (ddm) return ddm(lon0 + x / kx, lat0 + y / 110540);
+    if (!raw) throw new Error(`${d.name}: Tiefenprofile fehlen`);
     const fy = ((y - B.y0) / (B.y1 - B.y0)) * ((n - s) / (25 / 110540));
     const fx = ((x - B.x0) / (B.x1 - B.x0)) * 999;
     const r0 = Math.max(0, Math.min(raw.rows.length - 1, Math.floor(fy))), r1 = Math.min(raw.rows.length - 1, r0 + 1);
@@ -638,7 +653,7 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
   const solid = [...plan.land, ...plan.moles.map((m) => m.pts)];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
-    grid[j * nx + i] = solid.some((pts) => pointIn(pts, x, y)) ? -1 : emod(x, y);
+    grid[j * nx + i] = solid.some((pts) => pointIn(pts, x, y)) ? -1 : draussen(x, y);
     if (d.seeTiefe && grid[j * nx + i] !== -1) { grid[j * nx + i] = d.seeTiefe; continue; }
     if (d.felskueste && grid[j * nx + i] >= 0 && grid[j * nx + i] < 2.5) grid[j * nx + i] = NaN;
   }
@@ -667,19 +682,21 @@ function depthGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: number
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i;
     let v = grid[k];
-    if (v < 0) { out[k] = 0; continue; }
-    if (Number.isNaN(v)) v = d.harbourDepth;
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
+    // Stege und Kai am Becken bekommen dessen Tiefe, sonst zöge das flache Wasser dahinter die Plätze an der Innenseite mit nach oben
+    if (v < 0) { out[k] = d.nurIm && pointIn(d.nurIm, x, y) ? Math.round(d.harbourDepth * 10) : 0; continue; }
+    if (Number.isNaN(v)) v = d.harbourDepth;
     const dd = dist(x, y);
     if (d.seeTiefe) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / (d.binnen ? 4 : 12)); /* Kanalufer fallen steiler ab als Seeufer (Annahme) */ }
     if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }
-    const w = dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
+    const w = d.nurIm ? +pointIn(d.nurIm, x, y) : dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
     v = Math.max(v, d.harbourDepth * w);
     // 0 heißt Land: Wasser bleibt mindestens 0,1 m, auch wo das grobe Raster ein Inselchen verschmiert
     out[k] = Math.max(1, Math.min(255, Math.round(v * 10)));
   }
-  if (d.ursprung) ohneScheinuntiefen(out, nx, ny, (k) => dist(B.x0 + ((k % nx) + 0.5) * CELL, B.y0 + (Math.floor(k / nx) + 0.5) * CELL), (k) => `${Math.round(B.x0 + ((k % nx) + 0.5) * CELL)}/${Math.round(B.y0 + (Math.floor(k / nx) + 0.5) * CELL)}`);
-  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: d.stadt && !d.ursprung ? 'EMODnet Bathymetry, im Hafen Richtwert' : 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
+  // im engen Hafen mit eigenem Umriss sind die Flachstellen vor den Molen echt
+  if (d.ursprung && !d.nurIm) ohneScheinuntiefen(out, nx, ny, (k) => dist(B.x0 + ((k % nx) + 0.5) * CELL, B.y0 + (Math.floor(k / nx) + 0.5) * CELL), (k) => `${Math.round(B.x0 + ((k % nx) + 0.5) * CELL)}/${Math.round(B.y0 + (Math.floor(k / nx) + 0.5) * CELL)}`);
+  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: crop ? `Danmarks Dybdemodel 50 m (${crop.date}), im Hafen Richtwert` : d.stadt && !d.ursprung ? 'EMODnet Bathymetry, im Hafen Richtwert' : 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
 }
 
 /** Geländehöhe über Wasser (m · 4, 15-m-Raster) aus denselben EMODnet-Profilen; am Ufer auf null auslaufend, dort ist Kai */
@@ -704,9 +721,16 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
 }
 
-const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
+  if (nurTiefen) {
+    if (!d.ddm) { if (want.length) console.log(`${d.name}: ohne \`ddm\`, übersprungen`); continue; }
+    const datei = `src/hafen/plans/${d.id}.json`, { depth: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), depth = depthGrid(d, alt, null);
+    writeFileSync(datei, JSON.stringify({ ...alt, depth }));
+    console.log(`${d.name}: Tiefenraster ${depth.nx} × ${depth.ny}, ${depth.source}`);
+    continue;
+  }
   const umgebung = nurFeuer || nurZeichen ? null : umgebungAus(d, await fetchRaw(d, '-umgebung'));
   if (nurUmgebung) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, umgebung: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));

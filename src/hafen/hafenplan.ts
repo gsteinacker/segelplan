@@ -5,7 +5,7 @@
 // mit magentafarbenem Lichtkegel. Dazu wie auf elektronischen Karten eine kräftige Linie an der Grenze fürs eigene Boot.
 
 import { el } from '../ui/controls';
-import { boatPoly, depthAt, type DepthGrid, type Feuer, type Harbor, type Task } from './harbor';
+import { ausDybdemodel, boatPoly, depthAt, type DepthGrid, type Feuer, type Harbor, type Task } from './harbor';
 import type { BoatPreset } from '../model/types';
 
 type Zone = NonNullable<Task['zone']>;
@@ -216,7 +216,7 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
     c.textAlign = 'left'; c.fillText(`${meter} m`, 14 + l, ch - 10);
     titel.textContent = opt.titel ? `${opt.titel}: ${h.name}` : h.name;
     fuss.textContent = (h.attribution ? 'Skizze nach OpenStreetMap' : 'Übungshafen, erfunden')
-      + (g ? `, Tiefen in Metern nach EMODnet, im Hafen Richtwert (Modell) · dicke Linie: ${(tiefgang + 0.3).toFixed(1).replace('.', ',')} m, dein Tiefgang + 0,3 m` : ' · überall tief genug')
+      + (g ? `, Tiefen in Metern nach ${ausDybdemodel(g) ? 'Danmarks Dybdemodel 50 m (Geodatastyrelsen)' : 'EMODnet'}, im Hafen Richtwert (Modell) · dicke Linie: ${(tiefgang + 0.3).toFixed(1).replace('.', ',')} m, dein Tiefgang + 0,3 m` : ' · überall tief genug')
       + ' · nicht zur Navigation';
     neu = false;
   }

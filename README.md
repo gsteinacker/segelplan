@@ -23,7 +23,7 @@ und an welchen Dalben, Poller oder welche Klampe, lässt sich auch selbst vorgeb
 Sønderborg, Bagenkop, Birkholm, Svendborg und Lyø, dazu Pula und Rovinj in Istrien und Mali Lošinj in der Kvarner-Bucht mit Muringplätzen und die niederländischen Häfen Oudeschild auf Texel, Vlieland, Terschelling sowie Enkhuizen und Medemblik am IJsselmeer. Die Umrisse von Kai, Molen, Stegen und Gebäuden
 sowie die Seezeichen stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL). Boxen mit
 Dalben, Nachbarboote und die Lücke am Kai werden dazu erzeugt. Die Wassertiefen kommen aus EMODnet
-Bathymetry (50-m-Raster); im Hafen und in den gebaggerten Rinnen, die das Raster nicht auflöst, sind
+Bathymetry, in neun Häfen und Buchten der Dänischen Südsee aus Danmarks Dybdemodel (50-m-Raster); im Hafen und in den gebaggerten Rinnen, die das Raster nicht auflöst, sind
 es Richtwerte – nicht zur Navigation. Wird es flacher als der Tiefgang, läuft das Boot auf: langsam
 angetastet kommt es rückwärts wieder frei, mit Fahrt sitzt es fest. Weitere Häfen:
 `npx tsx scripts/import-harbors.ts` (Ausschnitt und Hafentiefe in `HARBORS` eintragen) und in
