@@ -25,8 +25,10 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
   lokal in `.cache/entwuerfe/startleiste/` (Patch gegen `a1a00f3`). Offen: abgekürzter Hafenname im iPhone-Querformat, Browser-Tests, ob die letzte Wahl gemerkt wird.
 - **iPhone:** Startleiste, Hafenplan und Ladeanzeige sind nur im verkleinerten Browserfenster geprüft, nicht auf einem echten Gerät.
 - **Radeffekt der *Auguste*:** Bisher ein Schätzwert. Nach Erfahrung einstellen: Wie weit wandert das Heck beim Rückwärtsgang?
-- **Vindö 50 Ketsch:** Die Vorführungen „Kräftedreieck“ und „Muringleine“ schafften es zuletzt nicht; nach der Änderung am
-  Ruder bei wenig Fahrt (ADR 0003) nicht neu geprüft. Die Ketsch gehört nicht zu den Testbooten der Lektionen.
+- **Bug, Vindö 50 Ketsch:** Die Vorführung „An die Mooringboje“ (`boje`) bleibt bei Schritt 1 von 3 hängen (2026-12-25): nach 300 s nicht geschafft,
+  3 Berührungen, am Ende fährt das Boot mit 1,9 kn weiter. Die HR 352 schafft sie in 173 s. Ursache nicht untersucht. Nachstellen:
+  `npx tsx scripts/hafen-lektionen.ts boje vindo50ketch --trace`. `npm test` merkt es nicht, weil die Ketsch nicht zu den Testbooten der Lektionen
+  gehört; nach der Reparatur dort aufnehmen. „Kräftedreieck“ und „Muringleine“ schafft sie wieder.
 - **Sunbeam 40:** Rigg aus Segelflächen und Durchfahrtshöhe abgeleitet; Sprayhood, Bimini und Heckbügel kann das Modell
   noch nicht zeigen, der Wasserpass ist schmaler als auf dem Foto.
 - **Kiel unter Motor und unter Segeln** in einem Modell zusammenführen (`OFFEN` in `src/physics/maneuver.ts`). Verändert alle
