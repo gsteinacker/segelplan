@@ -7,7 +7,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Daten | Quelle | Lizenz / Bedingungen | verwendet in |
 |---|---|---|---|
 | Küste, Molen, Stege, Gebäude, Seezeichen, Orte | OpenStreetMap / OpenSeaMap (`seamark:*`) über Overpass | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino, Kartentisch |
-| Tiefen Kartentisch | Danmarks Dybdemodel 50 m (DDM50), Geodatastyrelsen | frei mit Quellenangabe, siehe [`scripts/data/DDM50-VILKAAR.md`](../scripts/data/DDM50-VILKAAR.md) | Kartentisch |
+| Tiefen Kartentisch, neun Häfen der Dänischen Südsee | Danmarks Dybdemodel 50 m (DDM50), Geodatastyrelsen | frei mit Quellenangabe, siehe [`scripts/data/DDM50-VILKAAR.md`](../scripts/data/DDM50-VILKAAR.md) | Kartentisch, Hafenkino |
 | Tiefen Deutsche Bucht, Ostfriesisches Watt | EasyGSH-DB Bathymetrie 2016, Bundesanstalt für Wasserbau (WCS, Höhen über NHN) | CC BY 4.0, „nicht tauglich für Navigation“ | Kartentisch |
 | Tiefen Kanalinseln | Shom, MNT bathymétrique de façade Atlantique (HOMONIM), 0,001°, Bezug PBMA | Licence Ouverte 2.0, Quellenangabe Shom | Kartentisch |
 | Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`) je Gezeitengebiet, gerundete Richtwerte (Helgoland, St Helier) | – (nicht amtlich) | Kartentisch |
@@ -40,6 +40,11 @@ npx tsx scripts/import-harbors.ts [id …]
 - `--nur-umgebung` trägt nur Bäume, Baumreihen und Flächen (Wald, Gebüsch, Gras, Acker, Strand) nach, allein fürs Bild. Stege,
   Boxen und Windschutz, auf die Tests abgestimmt sind, bleiben unverändert.
 - Im Hafen – wo das grobe Raster nichts taugt – wird die Hafentiefe als Richtwert eingesetzt, mit Übergang nach außen.
+- **Danmarks Dybdemodel** (`ddm` in `HARBORS`): Ærøskøbing, Marstal, Faaborg, Birkholm, Svendborg, Lyø, Troense, Thurø Bund und Lindelse Nor nehmen die Tiefen draußen aus dem
+  Ausschnitt des Kartentischs (`ddm50-suedsee.bin.gz`). `--nur-tiefen` rechnet nur ihr Raster neu, ohne Netz. **Noch mit EMODnet**, weil außerhalb des Ausschnitts: Sønderborg, Dyvig,
+  Bagenkop, Korshavn, Kerteminde, Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord. Dafür braucht es die ganze DDM50-Datei (Anmeldung).
+- **Birkholm, Rinne:** im Dybdemodel nicht enthalten, an ihrer Stelle zeigt es zwischen den Pricken nur 0,1 bis 1,2 m. Eingeprägt zwischen den Pricken (Lage aus OpenStreetMap) gut 10 m breit und 2,0 m tief bei Mittelwasser
+  (birkholmbeboerforening.dk/havnen, gelesen 2026-12-25; dort auch: zeitweise versandet). Der Richtwert gilt nur im Becken (`nurIm`), nicht wie sonst bis 90 m um die Stege.
 - **Feuer** (`feuer`): Ort, Höhe, Farbe, Kennung und Sektoren, auch knapp außerhalb des Ausschnitts. `--nur-feuer` trägt nur sie in
   die vorhandenen Pläne ein; ein voller Neuimport ändert Stege und Boxen, auf die Tests abgestimmt sind. Höhe ohne Angabe: 3,5 m.
   Laternen an Stegen, Kai und Häusern sind erfunden (`planHarbor.ts`, `nachtlichter.ts`).
@@ -47,7 +52,7 @@ npx tsx scripts/import-harbors.ts [id …]
   liegen höchstens 32 m daneben. Abweichungen, so belassen wie in OpenStreetMap: In Ærøskøbing fehlt das feste grüne Unterfeuer
   (C1076, F.G auf 11 m), dort steht nur das Blitzfeuer am selben Mast. In Marstal endet der weiße Sektor bei 289,4° statt 290,4°.
   Birkholm hat in beiden Quellen kein Feuer. Befeuerte Tonnen stehen nicht in der Liste und sind nicht verglichen.
-- **Ærøskøbing, Rinne zur Marina:** Das 50-m-Raster zeigt zwischen den Tonnen stellenweise nur 1,0 bis 2,4 m. Darum ist die Rinne eingeprägt,
+- **Ærøskøbing, Rinne zur Marina:** Das 50-m-Raster zeigt zwischen den Tonnen stellenweise nur 1,1 bis 2,5 m. Darum ist die Rinne eingeprägt,
   in der Lage nach den Tonnen aus OpenStreetMap. **Geschätzt:** ihre Tiefe (3,5 m); veröffentlicht fanden sich nur Hafentiefen
   (alter Hafen 3,5 bis 4,5 m, Marina 1,7 bis 2,5 m, boatview.io, gelesen 2026-12-23).
 - **Seezeichen** (`marks`): Tonnen und Baken, auch bis 450 m außerhalb des Ausschnitts; `--nur-zeichen` trägt nur sie nach. Gezeichnet mit

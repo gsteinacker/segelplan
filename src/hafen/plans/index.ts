@@ -98,7 +98,7 @@ export interface PlanConfig {
   klapp?: BrueckenPlan[];
   /** Boote, die vor den Klappbrücken warten können */
   stau?: StauPlan[];
-  /** Start unter Maschine mit geborgenen Segeln: Liegt im Kanal, dort segelt man nicht */
+  /** Start unter Maschine mit geborgenen Segeln: Beginnt im Kanal oder in einer engen Rinne, dort segelt man nicht */
   motorStart?: boolean;
   /** Tide (geschätzt, ADR 0032) */
   tide?: TidePlan;
@@ -141,9 +141,7 @@ const LEMMER = {
 } satisfies Partial<PlanConfig>;
 
 const SVENDBORG_TIEF: PlanConfig['fairways'] = [
-  { line: [[640, 740], [440, 868]], w: 90, depth: 4.5, luecke: true }, { line: [[435, 560], [560, 600]], w: 90, depth: 4, luecke: true },
   { line: [[-325, -120], [-325, -420]], w: 50, depth: 3, luecke: true }, { line: [[-440, -295], [-340, -295]], w: 60, depth: 3, luecke: true },
-  { line: [[375, -100], [375, -190], [310, -270]], w: 70, depth: 3, luecke: true },
 ];
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
@@ -171,12 +169,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: -330, y: 900, psiDeg: 175 },
     // im Fahrwasser hinter der Mole, kurz vor den Stegen
     startAufgabe: { x: -355, y: 320, psiDeg: 280 },
-    // betonntes Fahrwasser von Südosten zur Einfahrt, dann zwischen Stadtkai und den roten Baken (Backbord beim
-    // Einlaufen, an der Mole) nach Süden ins Becken (im 50-m-Raster nicht enthalten)
-    fairways: [
-      { line: [[120, 620], [-60, 820], [-250, 890], [-445, 915]], w: 40, depth: 4 },
-      { line: [[-445, 915], [-450, 870], [-445, 800], [-440, 700], [-420, 590], [-405, 500], [-400, 400], [-395, 300]], w: 30, depth: 3.5 },
-    ],
+    // betonntes Fahrwasser von Südosten zur Einfahrt, dann zwischen Stadtkai und den roten Baken (Backbord beim Einlaufen, an der Mole) nach Süden
+    // ins Becken. Beides steht in Danmarks Dybdemodel (flachste Stelle auf der Mitte 2,8 m)
     box: [-374.5, 151.5], boxText: 'an einem der langen Stege vor dem Kai',
     quay: [-414.5, 68.5], quayText: 'am Kai zwischen zwei Stegen',
     hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Die Fähren und der Strom quer vor der Einfahrt fehlen. ${OSTSEE}`,
@@ -185,18 +179,16 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
-    fairways: [{ line: [[0, -340], [-12, -262], [-38, -175], [-25, -130]], w: 30, depth: 3.5 }],
     box: [55, -118], boxText: 'im mittleren Becken',
     quay: [20, -186], quayText: 'am langen Steg an der Südmole des mittleren Beckens',
     // Klokketårn: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt, Bauform vereinfacht
     wahrzeichen: [{ art: 'glockenturm', x: 565.2, y: -69.8, psiDeg: -1, b: 9, h: 30 }],
-    hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. Die Tiefen vor den Molen sind geschätzt. ${OSTSEE}`,
+    hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. ${OSTSEE}`,
   },
   {
     id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
-    // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt. Tiefen geschätzt
+    // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt
     start: { x: 120, y: -345, psiDeg: 42 },
-    fairways: [{ line: [[120, -345], [200, -272], [243, -249], [258, -222], [240, -185], [250, -150], [272, -122], [290, -90], [300, -65]], w: 24, depth: 3.5 }],
     startAufgabe: { x: 250, y: -200, psiDeg: 100 },
     box: [255, -70], boxText: 'im alten Hafenbecken an einem der Stege vor der Altstadt',
     quay: [318, -32], quayText: 'am Kai vor der Altstadt',
@@ -227,12 +219,14 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
-    // winziger Inselhafen: schmale betonnte Rinne von Südwest, im Hafen nur etwa 2 m
-    start: { x: -75, y: -140, psiDeg: 58 },
-    fairways: [{ line: [[-110, -210], [-43, -91], [-19, -52], [3, -33], [0, 10]], w: 14, depth: 2.2 }],
+    // winziger Inselhafen: vom Mørkedyb schmale Rinne zwischen den Pricken (Lage aus OpenStreetMap) hindurch, gut 18° rechtweisend. Rinne und Hafen 2,0 m bei
+    // Mittelwasser, Rinne etwa 10 m breit, zeitweise versandet: birkholmbeboerforening.dk/havnen, gelesen 2026-12-25. Danmarks Dybdemodel kennt sie nicht.
+    // w = 14: Im 10-m-Raster bleiben davon gut 10 m mit voller Tiefe. Start unter Maschine: Unter Segeln begänne die Fahrt weit draußen neben der Rinne
+    start: { x: -27.2, y: -107.5, psiDeg: 71.6 }, motorStart: true,
+    fairways: [{ line: [[-42, -152], [-21.5, -90.2], [-8.8, -52.1], [3, -33], [0, 10]], w: 14, depth: 2 }],
     box: [-2, 5], boxText: 'im kleinen Hafenbecken',
     quay: [-8, 20], quayText: 'an der Westmole im Hafenbecken',
-    hinweis: `Die Rinne ist schmal und nur gut 2 m tief, daneben sitzt du sofort fest. Die Tiefe ist geschätzt. ${OSTSEE}`,
+    hinweis: `Bleib genau zwischen den Pricken: Die Rinne ist nur etwa 10 m breit und 2 m tief, daneben wird es sofort flach. In Wirklichkeit versandet sie zeitweise. ${OSTSEE}`,
   },
   {
     id: 'svendborg', stadtkai: true, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
@@ -250,9 +244,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'svendborg-stadt', stadtkai: true, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
     // Kirchen wie oben
     wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
-    // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt. Tiefen geschätzt
+    // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt
     start: { x: 760, y: 610, psiDeg: 122 },
-    fairways: [{ line: [[760, 610], [690, 705], [560, 800], [440, 868], [395, 868], [340, 850], [265, 822], [258, 850]], w: 40, depth: 4.5 }, ...SVENDBORG_TIEF],
+    fairways: SVENDBORG_TIEF,
     startAufgabe: { x: 400, y: 868, psiDeg: 185 },
     box: [250, 850], boxText: 'im Nordre Havn am langen Steg vor der Altstadt',
     quay: [186, 790], quayText: 'am Kai vor der Altstadt',
@@ -262,7 +256,6 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Nordost aus tiefem Wasser in die schmale Einfahrt an der Ostmole
     start: { x: 60, y: 150, psiDeg: -100 },
-    fairways: [{ line: [[70, 190], [32, 60], [18, 22], [-10, 0]], w: 16, depth: 2.6 }],
     box: [-25, -30], boxText: 'am Mittelsteg im Hafenbecken',
     quay: [10, -40], quayText: 'am Steg an der Ostmole',
     hinweis: `Die Einfahrt an der Ostmole ist schmal, ihre Tiefe geschätzt. ${OSTSEE}`,
@@ -587,8 +580,6 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'), naturufer: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // aus dem Svendborgsund, Kurs in die Bucht
     start: { x: -790, y: -480, psiDeg: 45 },
-    // Tiefe geschätzt, das 50-m-Raster zieht das flache Nordufer in die Einfahrt
-    fairways: [{ line: [[-790, -480], [-600, -290], [-450, -265], [-225, -262]], w: 60, depth: 3.5 }],
     box: [-235, -70], boxText: 'an einem der Stege am Nordufer', quay: [-318, -100], quayText: 'an einem der langen Stege am Nordufer',
     anker: { lieger: [[-120, -255], [-25, -275], [80, -240], [180, -275], [-330, -275], [-425, -255], [280, -240], [370, -270]], platz: [-225, -262], r: 38, text: 'in der Mitte der Bucht' },
     hinweis: 'Die Bucht ist nach Westen offen und sonst rundum geschützt. Südlich der Mitte wird es schnell flach.',
@@ -841,8 +832,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
     start: { x: -20, y: 10, psiDeg: 240 },
-    // Fahrwasser und Hafentiefe geschätzt
-    fairways: [{ line: [[60, 60], [-20, 10], [-150, -150], [-200, -225], [-262, -228]], w: 24, depth: 3 }],
+    // Hafentiefe geschätzt
     startAufgabe: { x: -120, y: -110, psiDeg: 225 },
     box: [-255, -262], boxText: 'an der Brücke des Yachthafens', quay: [62, -262], quayText: 'an der alten Schiffsbrücke',
   },
