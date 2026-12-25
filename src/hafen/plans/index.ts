@@ -629,8 +629,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'veere', stadtkai: true, name: 'Veere', land: 'NL', laden: () => import('./veere.json'),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
-    wahrzeichen: [{ art: 'muehle', x: -485, y: -56, psiDeg: 220, b: 8.5, h: 20, farbe: '#8a5a45' }],
-    schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    wahrzeichen: [{ art: 'schaft', x: 106.8, y: 7.8, psiDeg: 0, r: 5.8, h: 19, farbe: '#a98f78', fenster: 3, dach: { h: 6, farbe: '#4b5058' } }, { art: 'kirche', x: -36, y: -314.3, psiDeg: 26.4, h: 15, schiffe: [[-30, -15, 12, 13], [0, -23, 12, 23], [12, -14, 40, 1]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -66.9, y: -330.8, psiDeg: 26.4, b: 17, h: 28, helm: 8, dach: '#4b5058', wand: '#b9a88a' }, { art: 'kirchturm', x: -22.5, y: -106.5, psiDeg: 33, b: 5, h: 28, helm: 25, dach: '#59636b', wand: '#cdbf9f', laterne: true }, { art: 'muehle', x: -485, y: -56, psiDeg: 220, b: 8.5, h: 20, farbe: '#8a5a45' }],
+    schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // vom Veerse Meer auf den Campveerse Toren zu, die Einfahrt des Stadthafens liegt gleich nördlich davon
     start: { x: 360, y: 130, psiDeg: 200 },
     // schmale Einfahrt und Gasse zwischen den Stegen an beiden Ufern; Tiefen geschätzt
@@ -644,8 +644,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'brouwershaven', stadtkai: true, name: 'Brouwershaven', land: 'NL', laden: () => import('./brouwershaven.json'),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
-    wahrzeichen: [{ art: 'muehle', x: -125, y: 1, psiDeg: 235, b: 7.5, h: 18, farbe: '#8a5a45' }],
-    schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    wahrzeichen: [{ art: 'kirche', x: -191.7, y: -352.4, psiDeg: 1, h: 13, schiffe: [[-32, -9, 20, 17], [20, -6, 37, 12], [7, -17, 17, 18]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -179.8, y: -348.2, psiDeg: 1, b: 3.6, h: 28, helm: 11, dach: '#4b5058', wand: '#59636b', laterne: true }, { art: 'muehle', x: 302.6, y: -184.3, psiDeg: 225, b: 5.2, h: 11, farbe: '#6f5a48' }, { art: 'muehle', x: -125, y: 1, psiDeg: 235, b: 7.5, h: 18, farbe: '#8a5a45' }],
+    schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // vom Grevelingenmeer zwischen den Baken auf die offene alte Schleuse zu
     start: { x: -45, y: 400, psiDeg: 285 },
     // Schleusenöffnung rund 9 m breit (Umriss aus OpenStreetMap), dahinter links am Ufer entlang ins alte Becken; Tiefen geschätzt
@@ -661,8 +661,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'zierikzee', stadtkai: true, name: 'Zierikzee', land: 'NL', laden: () => import('./zierikzee.json'),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
-    wahrzeichen: [{ art: 'stumpf', x: 121, y: 943, psiDeg: 0, b: 25, h: 62 }, { art: 'muehle', x: 320, y: 561, psiDeg: 225, b: 9, h: 21, farbe: '#e8e2d2' }],
-    schutz: 250, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    wahrzeichen: [{ art: 'kirchturm', x: 890.3, y: 638.8, psiDeg: 54, b: 8.6, h: 17, helm: 10, dach: '#4b5058', wand: '#9a7360', ecken: true }, { art: 'kirchturm', x: 913, y: 677, psiDeg: -20, b: 9, h: 9, helm: 7, dach: '#4b5058', wand: '#9a7360', giebel: true }, { art: 'kirchturm', x: 404, y: 967, psiDeg: 62, b: 5.5, h: 28, helm: 22, dach: '#59636b', wand: '#cdbf9f', laterne: true }, { art: 'kirche', x: 183.6, y: 945.9, psiDeg: 2.5, h: 12, schiffe: [[-26, -10, 29, 10]], wand: '#d9d2c0', dach: '#4b5058' }, { art: 'stumpf', x: 121, y: 943, psiDeg: 0, b: 25, h: 62 }, { art: 'muehle', x: 320, y: 561, psiDeg: 225, b: 9, h: 21, farbe: '#e8e2d2' }],
+    schutz: 250, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // im Hafenkanal vor dem Sturmflutsperrwerk, das offen steht; dahinter Jachthaven, Nieuwe Haven und die Stadttore am alten Hafen
     start: { x: -330, y: -112, psiDeg: 41 },
     // Kanal und Hafenbecken; Tiefen geschätzt
@@ -675,7 +675,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'vlissingen', engstelle: true, stadtkai: true, name: 'Vlissingen', land: 'NL', laden: () => import('./vlissingen.json'),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
-    wahrzeichen: [{ art: 'muehle', x: 320, y: -265, psiDeg: 235, b: 10, h: 19, farbe: '#e8e2d2' }],
+    // Molenfeuer: 11 m hoch, Feuer in Wirklichkeit 15 m über Wasser; die Mole ist im Modell niedriger, das Licht sitzt darum tiefer in der Laterne
+    wahrzeichen: [{ art: 'gitterturm', x: -44.6, y: -387.6, psiDeg: 0, b: 4, h: 11, farben: ['#b3261e'], laterne: '#b3261e', licht: 10.5 }, { art: 'kirche', x: -114.8, y: -31.6, psiDeg: 5, h: 12, schiffe: [[-26, -14, 12, 14], [1, -22, 10, 22], [10, -9, 28, 7]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -135.6, y: -34.4, psiDeg: 5, b: 10, h: 32, helm: 21, dach: '#4b5058', wand: '#b9a88a', laterne: true }, { art: 'schaft', x: 90, y: -244, psiDeg: 0, r: 2, h: 65, farbe: '#c4c8cb', kopf: { r: 4.2, h: 5, farbe: '#5d6a75' } }, { art: 'schaft', x: -224, y: -280, psiDeg: 0, r: 1.7, h: 24, farbe: '#d5d3cb', kopf: { r: 2.8, h: 3.5, farbe: '#5d6a75' } }, { art: 'schaft', x: -688.7, y: 485.8, psiDeg: 0, r: 5.2, h: 38, farbe: '#9a7360', fenster: 5, dach: { h: 7, farbe: '#4b5058' } }, { art: 'schaft', x: -462, y: -102.5, psiDeg: 0, r: 7.2, h: 15, farbe: '#9a7360', fenster: 3, dach: { h: 6, farbe: '#4b5058' } }, { art: 'muehle', x: 320, y: -265, psiDeg: 235, b: 10, h: 19, farbe: '#e8e2d2' }],
     schutz: 180, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'BE', 'DE'],
     // von der Westerschelde zwischen die Molenköpfe, dann durch die schmale Öffnung in den Michiel de Ruyterhaven
     start: { x: 110, y: -560, psiDeg: 125 },
@@ -688,7 +689,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'In der Öffnung zum Michiel de Ruyterhaven liegt in Wirklichkeit eine Schwelle, darüber eine Brücke, die nur zeitweise öffnet: Bei Niedrigwasser kommt man mit Tiefgang nicht hinein. Beides ist nicht nachgebildet.',
   },
   {
-    id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // Ankern in Lee der bewaldeten Insel, südlich der roten Tonnen
     start: { x: -300, y: 420, psiDeg: 200 },
     fairways: [{ line: [[30, 0], [-20, -60], [-28, -92], [-28, -112]], w: 14, depth: 2.6 }],
@@ -700,8 +701,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'goes', engstelle: true, stadtkai: true, name: 'Goes', land: 'NL', laden: () => import('./goes.json'),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
-    wahrzeichen: [{ art: 'muehle', x: -447, y: -154, psiDeg: 225, b: 9, h: 21, farbe: '#8a5a45' }],
-    schutz: 300, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    wahrzeichen: [{ art: 'kirche', x: -147.7, y: -752.7, psiDeg: -8, h: 14, schiffe: [[-33, -14, 0, 7], [0, -22, 15, 24], [14, -7, 38, 8], [-12, 7, 30, 20]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -141, y: -753, psiDeg: -8, b: 4.6, h: 30, helm: 17, dach: '#4b5058', wand: '#59636b', laterne: true }, { art: 'kirche', x: -227.1, y: -772.4, psiDeg: 12, h: 12, schiffe: [[-25, -10, 22, 8], [6, -14, 23, 15]], wand: '#9a4a38', dach: '#4b5058' }, { art: 'kirchturm', x: -233, y: -781, psiDeg: 12, b: 6, h: 27, helm: 20, dach: '#4b5058', wand: '#9a4a38' }, { art: 'schaft', x: -555.6, y: 92.2, psiDeg: 0, r: 5.4, h: 137, farbe: '#c9c7bf' }, { art: 'muehle', x: -447, y: -154, psiDeg: 225, b: 9, h: 21, farbe: '#8a5a45' }],
+    schutz: 300, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // im Kanal vor der Stadt; zwei Engstellen (Brücken), dahinter der Stadthafen mitten im Ort
     start: { x: -88, y: 150, psiDeg: 266 },
     // Kanal und Engstellen nach OpenStreetMap, die schmalste rund 8 m; Tiefen geschätzt
@@ -893,7 +894,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Das IJsselmeer hat keine Tide. Die Tiefen neben der Rinne kommen aus einem groben Raster.',
   },
   {
-    id: 'middelburg', stadtkai: true, name: 'Middelburg', land: 'NL', laden: () => import('./middelburg.json'), schutz: 120, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'DE'],
+    id: 'middelburg', stadtkai: true, name: 'Middelburg', land: 'NL', laden: () => import('./middelburg.json'), schutz: 120, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'DE'],
+    // Lage und Grundriss aus OpenStreetMap; Höhen: Lange Jan 90 m, Oostkerk 50 m (skyscraperpage), sonst geschätzt
+    wahrzeichen: [{ art: 'achteckturm', x: -223.3, y: 117.8, psiDeg: 0, r: 7.2, h: 90.4, wand: '#a98268', dach: '#59636b' }, { art: 'kirche', x: -255.9, y: 119.9, psiDeg: 10.5, h: 14, schiffe: [[-18, -10, 20, 10]], wand: '#a98f78', dach: '#4b5058' }, { art: 'kirche', x: -204.9, y: 134.6, psiDeg: 10.5, h: 14, schiffe: [[-20, -7, 18, 6]], wand: '#a98f78', dach: '#4b5058' },
+      { art: 'kuppel', x: 182.8, y: 467.8, psiDeg: 20, r: 13.5, h: 22, wand: '#b9a88a', dach: '#59636b' }, { art: 'kirchturm', x: -480.2, y: 57.2, psiDeg: 27, b: 6, h: 33, helm: 22, dach: '#59636b', wand: '#cdbf9f', laterne: true }, { art: 'muehle', x: 665.3, y: 771.2, psiDeg: 225, b: 9.2, h: 22, farbe: '#e8e2d2' }, { art: 'muehle', x: -716, y: -457, psiDeg: 225, b: 10, h: 22, farbe: '#8a5a45' }],
     start: { x: 200, y: -168, psiDeg: 28 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[130, -205], [400, -62], [505, 0], [512, 90], [455, 165], [405, 205], [350, 232], [290, 258], [250, 276], [200, 298], [150, 298]], w: 14, depth: 3 }],

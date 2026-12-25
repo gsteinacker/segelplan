@@ -60,9 +60,9 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Schloss aus Backsteinflügeln (Umrisse um x, y) mit roten Satteldächern und rundem Eckturm; Höhe h bis zum First etwa, geschätzt */
   | { art: 'schloss'; x: number; y: number; psiDeg: 0; h: number; fluegel: [number, number][][]; turm: { x: number; y: number; r: number; h: number } }
   /** Kirchturm: quadratischer Schaft (Breite b, Höhe h), darauf Pyramidenhelm oder Haube mit Laterne (Höhe helm); Maße geschätzt */
-  | { art: 'kirchturm'; x: number; y: number; psiDeg: number; b: number; h: number; helm: number; dach: string; wand: string; laterne?: true; /** Satteldach (First in Richtung psiDeg, Höhe helm) zwischen Treppengiebeln statt Pyramidenhelm */ giebel?: true }
+  | { art: 'kirchturm'; x: number; y: number; psiDeg: number; b: number; h: number; helm: number; dach: string; wand: string; laterne?: true; /** Satteldach (First in Richtung psiDeg, Höhe helm) zwischen Treppengiebeln statt Pyramidenhelm */ giebel?: true; /** Erkertürmchen mit Spitzen an den vier Ecken (Stadttor) */ ecken?: true }
   /** Runder Turm (Radarturm, Wasserturm, Schornstein): Radius r, Höhe h, wahlweise breiterer Kopf aus den obersten Metern und Kegeldach; Form vereinfacht */
-  | { art: 'schaft'; x: number; y: number; psiDeg: 0; r: number; h: number; farbe: string; kopf?: { r: number; h: number; farbe: string }; dach?: { h: number; farbe: string } }
+  | { art: 'schaft'; x: number; y: number; psiDeg: 0; r: number; h: number; farbe: string; kopf?: { r: number; h: number; farbe: string }; dach?: { h: number; farbe: string }; /** Reihen kleiner Fenster (Wohn- und Wehrturm) */ fenster?: number }
   /** Windsemaphor (Cuxhaven): Gittermast mit waagerechten Armen zu beiden Seiten; Höhe und Zahl der Arme geschätzt */
   | { art: 'semaphor'; x: number; y: number; psiDeg: number; h: number }
   /** Kirche in Segelform (St. Thomas, Hörnum): drei weiße Baukörper mit schrägen Dächern; Maße geschätzt */
@@ -74,6 +74,10 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Achteckige Vierungskuppel mit offener Laterne (Koepelkerk in Hoorn): Umkreis r, h bis zum Ansatz der Kuppel; Maße geschätzt */
   | { art: 'kuppel'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   /** stumpfer gotischer Turm aus Backstein ohne Helm (Zierikzee) */
+  /** gotische Kirche: Schiffe als Rechtecke [u0, v0, u1, v1] (m, vor der Drehung um psiDeg), Satteldach längs; h: Traufhöhe */
+  | { art: 'kirche'; x: number; y: number; psiDeg: number; h: number; schiffe: [number, number, number, number][]; wand: string; dach: string }
+  /** hoher achteckiger Turm mit Umgängen, durchbrochener Laterne und Zwiebelhaube (Lange Jan) */
+  | { art: 'achteckturm'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }

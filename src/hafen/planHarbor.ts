@@ -158,7 +158,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
   const fluegel = (b: { pts: P[]; h: number; c: number }) => cfg.einzelhaus?.find((e) => e.teile && pointIn(b.pts, e.x, e.y))?.teile?.map((pts) => ({ ...b, pts })) ?? [b];
-  const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).flatMap(fluegel).map(haus), stadt = D.stadt?.flatMap(fluegel).map(haus);
+  // Wahrzeichen mit eigener Form ersetzen das Haus aus der Karte (nur in der Stadt, dort zählt das Haus nicht als Windschutz)
+  const ersetzt = (p: P[]) => cfg.wahrzeichen?.some((w) => {
+    const x = p.reduce((s, q) => s + q[0], 0) / p.length - w.x, y = p.reduce((s, q) => s + q[1], 0) / p.length - w.y, d = Math.hypot(x, y);
+    if (w.art !== 'kirche') return (w.art === 'schaft' && d < w.r) || (w.art === 'muehle' && d < w.b * 0.3) || (w.art === 'kuppel' && d < w.r * 0.4);
+    const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
+    return w.schiffe.some(([u0, v0, u1, v1]) => u > u0 && u < u1 && v > v0 && v < v1);
+  });
+  const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).flatMap(fluegel).map(haus), stadt = D.stadt?.filter((b) => !ersetzt(b.pts)).flatMap(fluegel).map(haus);
   shelters.push(...buildings);
 
   const solidBoxes = () => solids.map((pts) => ({ pts, ...bboxOf(pts) }));
@@ -560,7 +567,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
-    feuer: D.feuer.map((f) => { const w = cfg.wahrzeichen?.find((q) => Math.hypot(q.x - f.x, q.y - f.y) < 10); return w ? { ...f, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z } : f; }), laternen,
+    feuer: D.feuer.map((f) => { const w = cfg.wahrzeichen?.find((q) => Math.hypot(q.x - f.x, q.y - f.y) < 10); if (!w) return f;
+      // Feuer in einem gemauerten Turm: außen an die Wand, sonst verdeckt der Turm das Licht
+      const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
+      return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
+    }), laternen,
     obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, kueste: cfg.kueste, naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);

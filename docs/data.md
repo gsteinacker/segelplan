@@ -101,6 +101,11 @@ npx tsx scripts/import-harbors.ts [id …]
   Für Veerse Meer und Grevelingen hat EMODnet keine Tiefen; `seeTiefe` setzt einen Wert für die Mitte und lässt ihn zum Ufer hin abnehmen. In Wirklichkeit ist es
   außerhalb der Tonnen stellenweise viel flacher (steht im `hinweis`). **Geschätzt:** Hafentiefen, Fahrrinnen, Tide in Vlissingen. **Nicht nachgebildet:** Brücken und
   Schwelle in Vlissingen, Brücken und Schleuse in Goes, der Tidenhub in Zierikzee.
+- **Zeeland, Wahrzeichen und Ufer:** Lage und Grundrisse aus OpenStreetMap, Kirchen auf Rechtecke vereinfacht (`kirche`). **Veröffentlicht:** Lange Jan in Middelburg
+  90,4 m (OpenStreetMap), Oostkerk Middelburg 50 m und Rathausturm Veere 53 m (skyscraperpage.com, dort als unbestätigt bzw. nach hoog500.nl), Sint-Lievensmonstertoren
+  62 m und Aussichtsturm Vlissingen 65 m (OpenStreetMap), rotes Molenfeuer Vlissingen 11 m, Feuer 15 m über Wasser (im Modell 10,5 m, weil die Mole dort niedriger liegt; ibiblio Lighthouse Directory, Zeeland).
+  **Geschätzt:** alle übrigen Höhen, Turmhelme, Farben, der Platz der Rathaustürme im Grundriss und die Form der Stadttore von Zierikzee. **Erfunden:** Schilf und
+  Uferbewuchs (`naturufer`).
 - **Norderney, Hörnum, Hooksiel, Herkunft:** wie oben. Hafentiefe von Norderney bei Niedrigwasser nach der Hafenbroschüre des Betreibers (2,38 m), alle anderen Hafentiefen
   und die Tide geschätzt. In Hörnum ist in OpenStreetMap nur ein Steg eingetragen. Hooksiel zeigt das Binnentief hinter der Schleuse. Spiekeroog und Wyk auf Föhr
   sind nicht dabei: Bei Niedrigwasser stehen dort nur 1,2 bis 1,5 m, zu wenig für mehrere Boote der Auswahl.
