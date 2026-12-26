@@ -100,6 +100,8 @@ export interface PlanConfig {
   walmdach?: true;
   hauszeilen?: import('../harbor').Harbor['hauszeilen'];
   kuehe?: import('../harbor').Harbor['kuehe'];
+  /** Hier steht eingetragener Wald hoch und dicht (siehe `Harbor.dichterWald`) */
+  dichterWald?: [number, number, number, number][];
   /** moderne Häuser mit Flachdach, das die Karte nicht nennt: ein Punkt im Umriss */
   flachdach?: P[];
   /** Gastboote längs der Promenade */
@@ -635,6 +637,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // Badehotel: rot mit weißem Zierwerk und dunklem Dach, Grundriss aus OpenStreetMap, Fronten nach Fotos
     wahrzeichen: [{ art: 'badehotel', x: 530.7, y: 625.1, psiDeg: -5.6 }],
+    // bewaldeter Hang gleich hinter dem Hotel, nach Fotos; Waldfläche aus OpenStreetMap, Baumhöhen geschätzt
+    dichterWald: [[390, 612, 780, 722]],
     // Nebengebäude daneben: rot mit dunklem Dach wie auf den Fotos, Höhe geschätzt
     einzelhaus: [[598.4, 645.1], [614, 644.2], [589.8, 651.7]].map(([x, y]) => ({ x, y, wand: '#a8262a', dach: '#33383f', h: 4.5 })),
     // ganz vorn auf der Spitze der Landzunge, direkt am Wasser an Backbord bei den roten Tonnen: eine steht, zwei liegen und käuen wieder (Beobachtung eines Seglers)

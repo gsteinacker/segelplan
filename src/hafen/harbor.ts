@@ -256,6 +256,8 @@ export interface Harbor {
   /** Gebäude zum Zeichnen */
   /** Bäume und Grünflächen aus OpenStreetMap (nur Bild); ohne: erfunden (landschaft.ts) */
   umgebung?: Umgebung;
+  /** Rechtecke (x0, y0, x1, y1), in denen eingetragener Wald hoch und dicht steht, z. B. ein Buchenhang direkt am Hafen */
+  dichterWald?: [number, number, number, number][];
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
   /** Sandstreifen, Schilf und Findlinge statt Steinkante am unbebauten Ufer (nur Bild, view/naturufer.ts) */
