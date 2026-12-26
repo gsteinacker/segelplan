@@ -1,7 +1,7 @@
 # 0004 – Geodaten offline importieren und einchecken
 
 - Status: angenommen (nachträglich dokumentiert)
-- Datum: 2026-12-06, ergänzt 2026-12-09 (DDM50)
+- Datum: 2026-12-06, ergänzt 2026-12-09 (DDM50) und 2026-12-25 (DDM50 im Hafenkino)
 
 ## Kontext
 
@@ -19,6 +19,8 @@ und soll offline-fähig und reproduzierbar sein.
   künstlich vertiefen – entfiel damit.
 - Der benötigte DDM50-Ausschnitt wird eingecheckt (`scripts/data/ddm50-<id>.bin.gz`, 770 KB), damit der Import
   ohne die 134-MB-Datei mit Login reproduzierbar bleibt. Nutzungsbedingungen liegen daneben.
+- Auch die Hafenpläne, die der eingecheckte Ausschnitt abdeckt (`ddm` in `HARBORS`), nehmen DDM50. EMODnet zeigte dort 80-m-Blöcke; von
+  Hand geschätzte Fahrwasser glichen das aus und entfielen damit bis auf Birkholm, Ærøskøbing und zwei Lücken in Svendborg.
 - Fehlt DDM50, **bricht der Import ab**, statt still auf EMODnet zurückzufallen; grobe Tiefen nur bewusst mit
   `--nur-emodnet`. Ein stiller Fallback hatte unbemerkt eine schlechtere Karte erzeugt.
 

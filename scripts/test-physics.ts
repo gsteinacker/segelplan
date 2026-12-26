@@ -240,6 +240,21 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       }
       report(`${cfg.name}: genug Wasser bis zum Liegeplatz`, !fehlt.length, fehlt.length ? `kein Weg: ${fehlt.join(', ')}` : `überall mindestens ${soll.toFixed(1)} m`);
     }
+    // Birkholm: Start in der gebaggerten Rinne, sie führt mitten zwischen den Pricken hindurch, gleich daneben ist es flach
+    {
+      const cfg = PLANS.find((p) => p.id === 'birkholm')!, g = buildPlanHarbor(b, cfg).depth!, line = cfg.fairways![0].line;
+      const baken = (k: string) => cfg.data.marks.filter((m) => m.kind === k).sort((p, q) => p.y - q.y), rot = baken('bake-rot'), gruen = baken('bake-gruen');
+      const zurLinie = (x: number, y: number) => Math.min(...line.slice(1).map(([bx, by], i) => { const [ax, ay] = line[i], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(ax + t * dx - x, ay + t * dy - y); }));
+      const mitten = rot.map((r, i) => [(r.x + gruen[i].x) / 2, (r.y + gruen[i].y) / 2]), versatz = Math.max(...mitten.map(([x, y]) => zurLinie(x, y)), zurLinie(cfg.start.x, cfg.start.y));
+      let rinne = Infinity, neben = 0;
+      for (let k = 0; k <= 20; k++) {
+        const x = mitten[0][0] + ((mitten[1][0] - mitten[0][0]) * k) / 20, y = mitten[0][1] + ((mitten[1][1] - mitten[0][1]) * k) / 20, L = Math.hypot(mitten[1][0] - mitten[0][0], mitten[1][1] - mitten[0][1]);
+        rinne = Math.min(rinne, depthAt(g, x, y));
+        // am äußeren Paar fällt es nach Westen schon zum Mørkedyb ab, darum nur die innere Hälfte
+        if (k >= 10) for (const q of [-20, 20]) neben = Math.max(neben, depthAt(g, x + ((mitten[1][1] - mitten[0][1]) / L) * q, y - ((mitten[1][0] - mitten[0][0]) / L) * q));
+      }
+      report('Birkholm: Rinne zwischen den Pricken', mitten.length === 2 && versatz < 1 && rinne >= 1.9 && neben < 1.5, `Mitte ${rinne.toFixed(1)} m tief, 20 m daneben höchstens ${neben.toFixed(1)} m, Start und Pricken ${versatz.toFixed(1)} m neben der Linie`);
+    }
     for (const cfg of PLANS) {
       const hh = buildPlanHarbor(b, cfg);
       const g = hh.depth!;

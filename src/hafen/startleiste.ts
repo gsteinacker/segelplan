@@ -267,7 +267,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     // nur Warnungen; warum etwas gesperrt ist, steht am Knopf
     antriebHin.hidden = !nein;
     antriebHin.textContent = w.windKn < 4 ? 'Zu wenig Wind zum Absegeln. Du startest unter Maschine.' : `Bei Wind aus ${compassName(w.windFromDeg)} kommst du unter Segeln nicht vom Kai weg. Du startest unter Maschine.`;
-    antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : h.motorStart ? 'Im Kanal geht es unter Maschine los' : '';
+    antriebSeg.root.title = b.motor ? 'Motorboot: Start unter Maschine' : inLektion ? 'Das legt die Lektion fest' : h.motorStart ? 'Hier geht es unter Maschine los' : '';
     // Wind und Strom: in der Lektion fest
     const lw = l && { ...l.setup.wind, kn: lektionsWind(l, b) };
     zeichneRose(lw ? { kn: lw.kn, from: lw.fromDeg, cur: l.setup.current?.kn ?? 0, to: l.setup.current?.toDeg ?? 90 } : { kn: inLektion ? 0 : w.windKn, from: w.windFromDeg, ...(inLektion ? { cur: 0, to: 0 } : h.tide && w.tide !== 'keine' ? { cur: w.tide === 'flut' || w.tide === 'ebbe' ? h.tide.strom : 0, to: (h.tide.flutNach + (w.tide === 'ebbe' ? 180 : 0)) % 360 } : { cur: w.currentKn, to: w.currentToDeg }) }, inLektion);

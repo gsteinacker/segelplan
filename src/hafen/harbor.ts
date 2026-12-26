@@ -35,6 +35,9 @@ export const MED_X = -9;
 /** Tiefenraster: Zellen ab (x0,y0), Kantenlänge cell, Werte in m (zeilenweise von Süd nach Nord) */
 export interface DepthGrid { x0: number; y0: number; cell: number; nx: number; ny: number; m: Float32Array; harbourDepth: number; source: string }
 
+/** Tiefen draußen aus Danmarks Dybdemodel statt EMODnet (`ddm` in scripts/import-harbors.ts); seine Quellenangabe ist Pflicht */
+export const ausDybdemodel = (g?: DepthGrid) => !!g?.source.startsWith('Danmarks Dybdemodel');
+
 /** Wassertiefe an einem Punkt (bilinear zwischen den Zellmitten), außerhalb des Rasters der Randwert */
 export function depthAt(g: DepthGrid, x: number, y: number): number {
   const fx = (x - g.x0) / g.cell - 0.5, fy = (y - g.y0) / g.cell - 0.5;
