@@ -370,6 +370,12 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   }
 }
 
+// Mooringboje mit großem Drehkreis: Langkieler und Schoner holen im Becken weit aus und kommen ohne Berührung an
+{
+  const werte = ['vindo50', 'vindo50ketch', 'schoner'].map((id) => ({ id, r: runLesson('boje', id, 200) }));
+  report('Mooringboje mit Langkielern', werte.every((w) => w.r.done && !w.r.bumps && !w.r.fouls), werte.map((w) => `${w.id} ${w.r.done ? `${w.r.t.toFixed(0)} s` : `Schritt ${w.r.step}`}, ${w.r.bumps} Berührungen`).join(' · '));
+}
+
 // Doppelruder: Der Schraubenstrahl trifft die Ruder nicht – ein Gasstoß dreht das Boot kaum, mit Fahrt dreht es normal
 {
   const grad = (id: string, u: number, thr: number) => {
