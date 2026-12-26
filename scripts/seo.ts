@@ -1,9 +1,10 @@
 // Angaben für Suchmaschinen und geteilte Links (ADR 0036), eingesetzt beim Bauen und auf dem Entwicklungsserver:
 // Titel, Beschreibung, kanonische Adresse und Vorschaubild je Seite aus einer Tabelle, dazu die Hafenliste und die Sitemap.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { NEUES, type Neuerung } from '../src/segelschule/neues';
 
 const WURZEL = resolve(import.meta.dirname, '..');
 export const DOMAIN = 'https://auguste-von-orust.de';
@@ -70,6 +71,30 @@ function haefen(): string {
     + r.map((v) => `    <section id="${v.id}">\n      <h2>${html(v.name)}</h2>\n      <ul>\n${v.haefen.map((h) => `        <li><h3><a href="/hafenkino/?hafen=${h.id}">${html(h.name)}</a></h3><p>${html(satz(h))}</p></li>`).join('\n')}\n      </ul>\n    </section>`).join('\n');
 }
 
+/** Tag als Text; prüft zugleich die Schreibweise */
+function tag(datum: string): string {
+  const d = new Date(`${datum}T12:00:00Z`);
+  if (!/^\d{4}-\d\d-\d\d$/.test(datum) || Number.isNaN(+d) || d.toISOString().slice(0, 10) !== datum) throw new Error(`neues.ts: Datum „${datum}“ ist kein Tag (JJJJ-MM-TT)`);
+  return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** „Was ist neu?“ auf der Startseite (ADR 0039). Fehler in der Liste brechen den Build ab. */
+export function neues(liste: Neuerung[] = NEUES): string {
+  liste.forEach((n, i) => {
+    if (i && n.datum > liste[i - 1].datum) throw new Error(`neues.ts: „${n.titel}“ steht unter einem älteren Eintrag – Neueste zuerst`);
+    if (n.bild && !existsSync(resolve(WURZEL, `segelschule/bilder/neues/${n.bild.name}.webp`))) throw new Error(`neues.ts: Bild zu „${n.titel}“ fehlt – npm run screenshots -- neues/${n.bild.name}`);
+  });
+  const eintrag = (n: Neuerung) => `<li${n.bild ? ' class="mit-bild"' : ''}>`
+    + (n.bild ? `<img src="./bilder/neues/${n.bild.name}.webp" alt="${html(n.bild.alt)}" width="960" height="600" loading="lazy" />` : '')
+    + `<div><span class="app">${html(n.app)}</span><h4>${html(n.titel)}</h4><p>${html(n.text)}</p>${n.link ? `<a href="${html(n.link.href)}">${html(n.link.text)} →</a>` : ''}</div></li>`;
+  const tage = [...new Set(liste.map((n) => n.datum))];
+  return `<details class="neues" id="neues">
+      <summary><h2>✨ Was ist neu?</h2><span class="zuletzt">Zuletzt am ${tag(liste[0].datum)}: ${html(liste[0].titel)}</span></summary>
+${tage.map((t) => `      <h3><time datetime="${t}">${tag(t)}</time></h3>\n      <ul>\n${liste.filter((n) => n.datum === t).map((n) => `        ${eintrag(n)}`).join('\n')}\n      </ul>`).join('\n')}
+      <p class="quelle">Bilder aus der App. Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL), Häuser in den Niederlanden © <a href="https://3dbag.nl/">3DBAG by tudelft3d and 3DGI</a> (CC BY 4.0, vereinfacht). Nicht zur Navigation.</p>
+    </details>`;
+}
+
 export function seo(): Plugin {
   return {
     name: 'seo',
@@ -80,7 +105,7 @@ export function seo(): Plugin {
         if (!SEITEN[pfad]) return text;
         if (!text.includes('<!-- SEO -->')) throw new Error(`${pfad}index.html: Platzhalter <!-- SEO --> fehlt`);
         const n = () => String(liste().reduce((s, r) => s + r.haefen.length, 0));
-        return text.replace('<!-- SEO -->', () => kopf(pfad)).replace('<!-- HAEFEN -->', () => haefen()).replace('<!-- ANZAHL -->', n);
+        return text.replace('<!-- SEO -->', () => kopf(pfad)).replace('<!-- HAEFEN -->', () => haefen()).replace('<!-- ANZAHL -->', n).replace('<!-- NEUES -->', () => neues());
       },
     },
     generateBundle() {

@@ -1,5 +1,7 @@
 # Plan: Ausbildung im Segelplan – Aufgaben, Szenarien, Fehlerdiagnose, Quiz
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-11
 - Geltungsbereich: Segelplan (`src/segelplan`, `src/ui/lessons.ts`, neu `src/ui/aufgaben*.ts`), Physik nur lesend
 - Status: Stufen 0 und 1 umgesetzt (ADR 0020, 0021); weitere Stufen offen

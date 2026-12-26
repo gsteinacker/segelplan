@@ -14,6 +14,17 @@ export function deckHeight(b: BoatPreset, a: number): number {
   return freeboard * (1 + 0.2 * t * t);
 }
 
+/** Breite eines Badehecks an der Plattform (Anteil der größten Breite), geschätzt nach dem Luftbild einer Sunbeam 40 */
+export const HECK_SCHMAL = 0.48;
+
+/** Oberkante der Bordwand: wie das Deck, an einem Badeheck bis zur Plattform abfallend */
+export function bordHoehe(b: BoatPreset, a: number): number {
+  const q = b.hull.badeheck, von = q ? q.von * b.hull.loa : Infinity;
+  if (!q || a <= von) return deckHeight(b, a);
+  const t = Math.min(1, (a - von) / (b.hull.loa - von));
+  return deckHeight(b, von) * (1 - t) + q.hoehe * t;
+}
+
 /** Punkt auf der Strecke a→b im Abstand d (m) von a (negativ: über a hinaus). */
 function along(a: V3, b: V3, d: number): V3 {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
@@ -241,7 +252,7 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   }
 
   // Achterstag & Wanten (nur Darstellung)
-  const sternA = h.loa - 0.15;
+  const sternA = h.badeheck ? h.badeheck.von * h.loa - 0.1 : h.loa - 0.15;
   stays.push([[mainX, mainTop - 0.05, 0], [X(sternA), deckHeight(b, sternA) + 0.1, 0]]);
   const chain = h.beam / 2 * 0.92;
   for (const s of [-1, 1]) {

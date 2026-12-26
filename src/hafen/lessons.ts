@@ -583,7 +583,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'boje', wind: { kn: 10, fromDeg: BOJE_WIND, gust: 0.1 } },
     steps: [
       {
-        text: () => 'Fahr in Lee der roten Boje und dreh auf Gegenwindkurs, bis der Wind genau von vorn kommt. Schick die Crew mit dem Bootshaken nach vorn: „ausbringen“ bei Vorleine Stb.',
+        text: (a) => `Fahr in Lee der roten Boje und dreh auf Gegenwindkurs, bis der Wind genau von vorn kommt.${a.boat.hull.keel === 'langkiel' ? ' Dein Boot dreht weit: Hol im Becken aus und fahr den Bogen mit etwa 3 kn, dann greift das Ruder besser.' : ''} Schick die Crew mit dem Bootshaken nach vorn: „ausbringen“ bei Vorleine Stb.`,
         check: (a) => buoyDist(a) < 22 && Math.abs(wrap(a.sim.psi - rad(90 - BOJE_WIND))) < 0.35,
       },
       {

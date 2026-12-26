@@ -29,6 +29,9 @@ und auf dem Smartphone ist neben Steuer und Leinenliste wenig Platz.
   (3 : 1 schwach, 5 : 1 gut – Faustregel). Die Muringleine nimmt die Crew an der Pier auf; losgeworfen sinkt sie
   einige Sekunden lang.
 - **Verholen:** Jemand an Land trägt eine belegte Leine zu einem anderen Festpunkt (`Mooring.shift`).
+- **Dichtholen nach Zug (2026-12-26):** Lose holt die Crew Hand über Hand mit 1,2 m/s durch, unter Zug geht es mit 0,3 m/s
+  und mit wachsendem Zug langsamer (Richtwerte, Modell). Eine auslaufende Leine auf Slip holt sie von selbst nach, wenn das
+  Boot dem Festpunkt näher kommt. Der Leinenkasten zeigt die Lose in Metern.
 - **Leinenarbeit im 3D-Bild:** Klampe am Boot antippen (Trefferfläche für den Finger großzügiger, goldener
   Ring), dann einen Festpunkt – die Crew bringt die Leine dorthin oder legt sie um. Ein Fenster an der Klampe
   zeigt deren Leinen mit fest/los, dichtholen und fieren; „Von oben“ zoomt dabei heran. Kraftpfeile zeigen

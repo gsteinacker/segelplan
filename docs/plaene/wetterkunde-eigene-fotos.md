@@ -1,5 +1,7 @@
 # Wetterkunde: eigene Fotos (Bestimmung)
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-13, Fotos des Nutzers aus `inbox/` (1280 px, Aufnahmedatum aus EXIF)
 - Bestimmung durch Claude nach Augenschein; „?“ = unsicher, vor Verwendung als Aufgabe gegenprüfen.
 - Urheber und Lizenz: Guido Steinacker, **CC BY 4.0** (Entscheidung 2026-12-13). In der App unter jedem Foto:

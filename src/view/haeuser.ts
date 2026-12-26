@@ -222,16 +222,16 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     const mx = b.pts.reduce((q, v) => q + v[0], 0) / b.pts.length, my = b.pts.reduce((q, v) => q + v[1], 0) / b.pts.length;
     if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
-    const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
+    const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : b.fest ? b.h - boden : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
     const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach ? null : satteldach(p, top);
     const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), walm = !wm || !w0?.some((t) => t.some((v) => v[2] > wm.first)) ? w0 : wm.ecken ? gekappt(w0, wm.first) : null;
-    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = wahl(STILE[stil].dach, k + 500), fuss = boden - 0.05;
-    p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k); });
+    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = b.fest ? b.roof : wahl(STILE[stil].dach, k + 500), wand = b.fest ? b.color : undefined, fuss = boden - 0.05;
+    p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k, wand); });
     if (walm) { for (const t of walm) netz.dach(t.map(([x, y, z]) => [x, y, traufe + z]), dach); return; }
     if (!s) { netz.dach(p.map(([x, y]) => [x, y, traufe]), dach); return; }
     const g = s.g.getAttribute('position'), ecke = (i: number): P3 => [g.getX(i), -g.getZ(i), traufe + (g.getY(i) - traufe) * NEIGUNG[land]];
     // satteldach: erst vier Dreiecke Dach, dann die beiden Giebel
-    for (let i = 0; i < g.count; i += 3) { const t = [ecke(i), ecke(i + 1), ecke(i + 2)]; if (i < 12) netz.dach(t, dach); else netz.wand(t, boden, traufe, stil, k); }
+    for (let i = 0; i < g.count; i += 3) { const t = [ecke(i), ecke(i + 1), ecke(i + 2)]; if (i < 12) netz.dach(t, dach); else netz.wand(t, boden, traufe, stil, k, wand); }
     s.g.dispose();
   });
   baueHauszeilen(h, netz, gruppe);
@@ -258,8 +258,8 @@ export function haeuserGemessen(h: Harbor, daten: Haeuser3d): THREE.Group {
     for (const a of waende) {
       const w = lese(a); if (!frei(w)) continue;
       const z = w.map((v) => v[2]).sort((p, q) => q - p);
-      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand; Neubauten (Wohnblocks) bis oben
-      netz.wand(w.map(hebe), boden, boden + (jahr >= 1960 && z[0] - z[1] < 0.3 ? z[1] : Math.max(2.4, Math.min(z[1], tief + 3))), stil, k);
+      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand; Neubauten (Wohnblocks) bis oben, Hochhäuser auch unter schrägem Dach
+      netz.wand(w.map(hebe), boden, boden + (jahr >= 1960 && (z[0] - z[1] < 0.3 || z[1] > 12) ? z[1] : Math.max(2.4, Math.min(z[1], tief + 3))), stil, k);
     }
     for (const d of dach) if (frei(d)) netz.dach(d.map(hebe), wahl(STILE[stil].dach, k + 500));
   });

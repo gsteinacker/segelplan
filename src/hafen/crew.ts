@@ -24,6 +24,8 @@ const WALK_DECK = 1.3;       // m/s an Deck (zügig, beim Manöver)
 const WALK_LAND = 1.6;       // m/s an Land (zügig)
 const RUN_LAND = 2.5;        // m/s – herbeilaufen, um eine Leine anzunehmen
 const HAUL_MAX = 1500;       // N: mehr kann die Crew (mit Winsch) nicht dichtholen
+const LOSE_HOLEN = 1.2;      // m/s: Lose Hand über Hand durchholen, ohne Zug auf der Leine (Modell, Richtwert: ein guter Armzug je Sekunde)
+const DICHT_HOLEN = 0.3;     // m/s: dichtholen mit wenig Zug; bei HAUL_MAX bleibt ein Drittel davon (Winsch, Modell)
 const MID_CLEAT = 0.0;      // Mittelklampe: mittschiffs, an der breitesten Stelle (Anteil der Länge vor der Mitte)
 const TAKE_IN = 0.9;         // m/s: so schnell holt die Crew eine Leine aus dem Wasser
 const FOUL_DIST = 0.9;       // m: so nah an der drehenden Schraube wickelt sich eine treibende Leine (Modell)
@@ -232,12 +234,13 @@ export class Mooring {
 
   /** Klampe an Deck (bootsfest); die Mittelklampe sitzt etwas hinter der Mitte, nahe dem Lateralschwerpunkt (Faustregel) */
   cleatAt(kind: LineDef['cleat'], s: 1 | -1): [number, number] {
-    const L = this.p.loa;
+    // am Badeheck sitzen die Klampen vor den Stufen, nicht auf der Plattform
+    const L = this.p.loa, q = this.p.boat.hull.badeheck, hk = q ? L / 2 - q.von * L : -L / 2;
     switch (kind) {
       case 'bug': return [L / 2 - 0.4, s * 0.3];
-      case 'heck': return [-L / 2 + 0.45, s * this.halfBeamAt(-L / 2 + 0.45) * 0.8];
+      case 'heck': return [hk + 0.45, s * this.halfBeamAt(hk + 0.45) * 0.8];
       case 'bugseite': return [L / 2 - 1.1, s * this.halfBeamAt(L / 2 - 1.1) * 0.85];
-      case 'heckseite': return [-L / 2 + 0.9, s * this.halfBeamAt(-L / 2 + 0.9) * 0.85];
+      case 'heckseite': return [hk + 0.9, s * this.halfBeamAt(hk + 0.9) * 0.85];
       case 'mitte': return [MID_CLEAT * L, s * this.halfBeamAt(MID_CLEAT * L) * 0.92];
     }
   }
@@ -629,7 +632,11 @@ export class Mooring {
     if (dir < 0 && l.att.tension > HAUL_MAX) return;
     // Anker: die Kette läuft nicht kürzer als bis senkrecht unter den Bug
     const min = l.def.id === 'anker' ? this.depth + 0.5 : 0.3;
-    l.att.length = Math.max(min, Math.min(this.maxLen(l), l.att.length + dir * (dir < 0 ? 0.3 : 0.5) * dt));
+    if (dir < 0) {
+      // Lose kommt schnell herein; sobald die Leine steif wird, geht es langsam und mit wachsendem Zug immer schwerer
+      const lose = l.def.id === 'anker' || l.att.tension > 0 ? 0 : Math.max(0, l.att.length - this.pathLength(l.att));
+      l.att.length = Math.max(min, l.att.length - (lose > 0.02 ? Math.min(lose, LOSE_HOLEN * dt) : DICHT_HOLEN * (1 - (2 / 3) * Math.min(1, l.att.tension / HAUL_MAX)) * dt));
+    } else l.att.length = Math.max(min, Math.min(this.maxLen(l), l.att.length + 0.5 * dir * dt));
   }
 
   private freeCrew(aboard: boolean, x: number, near?: ShorePoint | null): CrewMember | null {
@@ -704,7 +711,9 @@ export class Mooring {
     for (const l of Object.values(this.lines)) {
       if (l.att && l.running) {
         // Ankerkette läuft mit etwas Zug aus (ihr Gewicht zieht den Bug zum Anker), eine Leine ohne
-        l.att.length = Math.max(l.att.length, this.pathLength(l.att) + 0.3);
+        // Kommt das Boot dem Festpunkt näher, holt die Crew die Lose einer Leine gleich mit durch
+        const soll = this.pathLength(l.att) + 0.3;
+        l.att.length = Math.max(soll, l.def.id === 'anker' ? l.att.length : l.att.length - LOSE_HOLEN * dt);
         if (l.def.id === 'anker') l.att.pull = CHAIN_PULL;
         if (l.att.length > this.maxLen(l)) {
           this.events.push(`${l.def.label}: Leine ausgerauscht`);

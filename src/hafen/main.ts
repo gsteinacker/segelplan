@@ -41,6 +41,8 @@ import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { drehzahl } from '../model/drehzahl';
 import { Klappbruecke } from './klappbruecke';
 import { Brueckenstau } from './brueckenstau';
+import { Auslauf } from './auslauf';
+import { belegeSchleuse, Kammerboote, wandAus } from './schleusenboote';
 import { KlappbrueckeView } from '../view/klappbrueckeView';
 import { ZweiklappenbrueckeView } from '../view/zweiklappenbruecke';
 import { Schleuse, uebungsschleuse } from './schleuse';
@@ -49,6 +51,7 @@ import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { bankPlatz } from './zuschauer';
+import { Skipperlaune } from './fluchen';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
@@ -231,6 +234,7 @@ stage.scene.add(mobView.group);
 const zuschauer = params.has('zuschauer') ? new ZuschauerView(document.getElementById('app')!, (r) => { if (r === 'lachen') sound.lachen(); if (r === 'klatschen') sound.klatschen(); }) : null;
 if (zuschauer) stage.scene.add(zuschauer.group);
 const schaeden: Posten[] = [];
+const laune = new Skipperlaune();
 /** so lange (s) kommt die Crew schon nicht zum Festmachen, weil das Boot zu schnell oder zu weit weg ist */
 let vergeblich = 0;
 const windStreaks = new WindStreaks();
@@ -704,7 +708,7 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
   return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
-const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle))] : harbor.obstacles);
+const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle)), ...(kammer?.a.boote.flatMap((b) => (b.fort ? [] : [b.obstacle])) ?? [])] : harbor.obstacles);
 
 function restart() {
   setRaffer(false);
@@ -744,7 +748,7 @@ function restart() {
   buildMooringUI();
   crewWarned = false;
   input.throttle = 0; input.rudder = 0; input.bow = 0;
-  simTime = 0; bumps = 0; maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
+  simTime = 0; bumps = 0; laune.neu(); maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
   schaeden.length = 0; vergeblich = 0; haengt = haengtT = querT = kreuzT = liegtT = 0; gehangen = false;
@@ -814,10 +818,24 @@ function stelleStau() {
     return { s, bilder: s.boote.map((b, j) => { const g = buildMooredBoat(b.boot, { nachbar: true, name: bootsName(6 + 2 * i + j) }); placeBoat(g, b.x, b.y, b.psi); stage.scene.add(g); return g; }) };
   });
 }
+/** Boote, die in „knallvoll“ schon in der Schleuse liegen, bei jedem Start neu ausgelost (Modell, ADR 0038) */
+let kammer: { b: Kammerboote; a: Auslauf; bilder: THREE.Group[] } | null = null;
+function stelleKammer() {
+  if (kammer) { kammer.b.weg(); for (const g of kammer.bilder) { stage.scene.remove(g); disposeGroup(g); } }
+  kammer = null;
+  if (!harbor.schleuse || st.belegung !== 'knallvoll' || lesson) return;
+  const typen = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'fellowship28'].map((id) => findBoat(id, HARBOR_BOATS)!);
+  // sie wollen dorthin, wo wir auch hinwollen
+  const nach = new Schleuse(harbor.schleuse, sim).seite === 'oben' ? 'unten' : 'oben';
+  const b = new Kammerboote(harbor, belegeSchleuse(harbor.schleuse, st.boat, typen, Math.random, wandAus(harbor), nach));
+  kammer = { b, a: new Auslauf(harbor.schleuse, nach, b.belegung.boote), bilder: b.belegung.boote.map((q, i) => { const g = buildMooredBoat(q.boat, { nachbar: true, name: bootsName(20 + i) }); placeBoat(g, q.x, q.y, q.psi); stage.scene.add(g); return g; }) };
+  if (b.belegung.boote.length) showToast(b.belegung.platz ? 'Die Schleuse ist voll, an der Wand ist noch ein Platz frei' : 'Die Schleuse ist voll: Geh längsseits an ein Boot', 'info');
+}
 function stelleSchleuse() {
   for (const k of klapp) wegDamit(k.v.group);
   klapp = (harbor.klapp ?? []).map((p) => { const b = new Klappbruecke(p, p.warte ?? (Math.random() < 0.4 ? 0 : 10 + Math.random() * 35)), v = p.art === 'zweiklappig' ? new ZweiklappenbrueckeView(b) : new KlappbrueckeView(b); stage.scene.add(v.group); return { b, v }; });
   stelleStau();
+  stelleKammer();
   if (tore) wegDamit(tore.group);
   schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
   tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
@@ -841,13 +859,19 @@ function updateSchleuse(dt: number) {
   const c = Math.cos(sim.psi), s = Math.sin(sim.psi), umriss = mp.outline.map(([x, y]): [number, number] => [sim.x + x * c - y * s, sim.y + x * s + y * c]);
   for (const k of klapp) {
     const vor = k.b.auf, q = stau.find((x) => x.s.plan.bruecke === k.b.b.name)?.s, fahrt = Math.hypot(sim.u, sim.v);
-    const wort = k.b.update(dt, umriss, fahrt, q?.wartet, q?.angestellt(sim.x, sim.y, fahrt));
+    const hinter = !!kammer?.a.vor(k.b.b.x, k.b.b.y), wort = k.b.update(dt, umriss, fahrt, q?.wartet || hinter, q?.angestellt(sim.x, sim.y, fahrt) || hinter);
     q?.update(dt, k.b.auf === 1, { x: sim.x, y: sim.y, loa: st.boat.hull.loa });
     if (wort) showToast(wort, 'info');
     if (wort || k.b.auf !== vor) k.v.update();
     k.v.group.position.y = -festTiefer;
   }
   if (!schleuse) return;
+  if (kammer) {
+    const { a, b, bilder } = kammer, war = a.boote.map((q) => q.los), anker = Object.values(mooring.lines).map((l) => l.anchor), hier = new Set(a.boote.flatMap((_, i) => (b.haelt(i, anker) ? [i] : [])));
+    a.update(dt, schleuse.phase === 'offen' && schleuse.seite === a.nach, { x: sim.x, y: sim.y, pts: umriss }, hier, klapp.map((k) => ({ x: k.b.b.x, y: k.b.b.y, offen: k.b.auf === 1 })), stau.flatMap((q) => q.s.boote.map((s) => s.obstacle.pts as [number, number][])));
+    a.boote.forEach((q, i) => { if (q.los && !war[i]) b.legtAb(i); if (q.fort) bilder[i].visible = false; });
+    schleuse.besetzt = a.imTor;
+  }
   const e = schleuse.update(dt, umriss, Math.hypot(sim.u, sim.v), mooring.anyFast());
   if (e) showToast(e, 'info');
   mooring.wasser = festTiefer = mooringView.tiefer = schleuse.ueber;
@@ -890,6 +914,8 @@ function releaseFocus() {
 document.addEventListener('change', (e) => { if (!einstellen && (e.target as HTMLElement).matches('select, input[type=range], input[type=checkbox]')) (e.target as HTMLElement).blur(); });
 stage.renderer.domElement.addEventListener('pointerdown', releaseFocus, { capture: true });
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && e.detail > 0) b.blur(); }); // nur Mausklicks, Tastaturbedienung behält den Fokus
+/** Ziffern nach ihrer Lage auf der Tastatur: Mit Feststelltaste liefert Windows statt der 4 ein „$“, französische Tastaturen ohne Umschalten ein „'“ */
+const tasteVon = (e: KeyboardEvent) => (/^Digit\d$/.test(e.code) && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey ? e.code[5] : e.key.toLowerCase());
 window.addEventListener('keydown', (e) => {
   // Startleiste offen: keine Spieltasten; Eingabe startet, Esc schließt
   if (einstellen) {
@@ -898,7 +924,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if ((e.target as HTMLElement).closest('input:not([type=range]):not([type=checkbox]), select, textarea')) return;
-  const k = e.key.toLowerCase();
+  const k = tasteVon(e);
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (e.repeat) { keys.add(k); return; }
   keys.add(k);
@@ -929,7 +955,7 @@ window.addEventListener('keydown', (e) => {
   if (!st.boat.motor && k === 'o' && hasMizzen()) toggleSail('mizzen');
 });
 window.addEventListener('keyup', (e) => {
-  const k = e.key.toLowerCase();
+  const k = tasteVon(e);
   keys.delete(k);
   if (['arrowup', 'arrowdown', 'w', 's'].includes(k)) throttleDetent = false;
   // C kurz antippen: Fock back belegen bzw. wieder freigeben (gedrückt halten wie bisher)
@@ -1480,6 +1506,8 @@ let leine: LineId | null = null;
 let nah = false;
 /** vom Skipper gewählt: wer die nächste Leine bringt (null = wer frei ist) */
 let wer: number | null = null;
+/** „auf Slip“ gedrückt: Die gewählte Leine kommt auf Slip aus, egal ob mit Ring im Bild oder mit „ausbringen“ */
+let slipVor = false;
 /** Rückmeldung unter der Leine (bleibt ein paar Sekunden stehen); Warnungen auch im Bild, auf dem Smartphone fehlt die Zeile */
 let notiz: { id: LineId; text: string; kind: 'warn' | 'ok' | 'info'; bis: number } | null = null;
 function lineNote(id: LineId, text: string, kind: 'warn' | 'ok' | 'info' = 'warn', ms = 5000) {
@@ -1487,7 +1515,7 @@ function lineNote(id: LineId, text: string, kind: 'warn' | 'ok' | 'info' = 'warn
   if (kind === 'warn') showToast(text, 'warn');
 }
 function waehleLeine(id: LineId | null, ausDemBild = false) {
-  if (id !== leine) hauling = null;
+  if (id !== leine) { hauling = null; slipVor = false; }
   // Springs: die angetippte Seite gilt, auch wenn sich inzwischen die Landseite ändert
   const l = id && mooring.lines[id], p = l && mooring.partner(l);
   if (l && p && !mooring.inGebrauch(l)) {
@@ -1597,6 +1625,7 @@ function lineAction(id: LineId, anchor: ShorePoint | null = null, slip = false) 
   const msg = fest ? mooring.command(id, 'los') : mooring.command(id, 'fest', { who, anchor, side: leinenSeite(l), slip });
   if (msg) lineNote(id, msg, 'warn', 7000);
   else {
+    slipVor = false;
     if (!fest && who !== null) wer = null; // die Wahl gilt für eine Leine
     if (mooring.lines[id].queued) lineNote(id, 'vorgemerkt – sobald jemand frei ist, geht es los', 'info', 4000);
   }
@@ -1610,7 +1639,7 @@ function bringeZu(id: LineId, pt: ShorePoint) {
     const msg = mooring.shift(id, pt);
     if (msg) { lineNote(id, msg, 'warn', 6000); return; }
   } else {
-    lineAction(id, pt);
+    lineAction(id, pt, slipVor);
     if (!l.busy && !l.queued) return;
   }
   showToast(`${leinenName(l)} → ${KIND_LABEL[pt.kind]}`, 'info');
@@ -1719,10 +1748,11 @@ function leinenText(l: LineState): [string, string] {
   if (l.busy) return [helfer ? `${helfer.name} ist dabei` : 'Crew ist dabei', helfer ? helfer.status.replace(`${l.def.label}: `, '') : ''];
   if (id === 'anker' && l.att) return [`${m(l.att.length, 0)} · ${fmt(l.att.length / Math.max(1, mooring.depth))} : 1`, mooring.dragging ? 'Der Anker slippt!' : l.running ? 'Kette läuft aus – bei 3–5 × Wassertiefe „belegen“.' : `Kette bei ${m(mooring.depth)} Wassertiefe.`];
   if (l.att && l.running) return [`${m(l.att.length)} · läuft aus`, 'Auf Slip – „belegen“, sobald sie halten soll.'];
-  if (l.att) return [`${m(l.att.length)} · ${l.att.tension < 50 ? 'lose' : `${fmt(l.att.tension / 1000)} kN`}`,
+  if (l.att) return [`${m(l.att.length)} · ${l.att.tension < 50 ? (l.att.length - mooring.pathLength(l.att) > 0.5 ? `${m(l.att.length - mooring.pathLength(l.att))} lose` : 'lose') : `${fmt(l.att.tension / 1000)} kN`}`,
     l.slip ? `Auf Slip ↺ um ${l.anchor ? KIND_LABEL[l.anchor.kind] : 'den Festpunkt'} – von Bord zu lösen.` : `Fest an ${KIND_LABEL[l.anchor?.kind ?? 'poller']}. Blauer Ring im Bild: umlegen.`];
   if (l.wet) return l.wet.sink !== undefined ? ['sinkt', 'Noch nicht einkuppeln.'] : [`${m(Math.max(0, l.wet.len))} im Wasser`, 'Wird eingeholt – noch nicht einkuppeln.'];
   if (id === 'anker') return ['an Bord', 'Aufstoppen, dann „fallen“.'];
+  if (slipVor && id === leine) return ['auf Slip ↺', 'Blauen Ring im Bild antippen – oder „ausbringen“, dann wählt die Crew.'];
   return [l.broken ? 'gerissen' : 'an Bord', id === 'muring' ? '„aufnehmen“: Die Crew nimmt sie an der Pier auf.' : l.def.back ? '„ausbringen“ – oder blauen Ring im Bild antippen.' : '„ausbringen“, „auf Slip“ – oder blauen Ring im Bild antippen.'];
 }
 
@@ -1763,12 +1793,13 @@ function renderMooringUI() {
     const n = notiz && notiz.id === id && now < notiz.bis ? notiz : null;
     setText(u.notiz, n ? n.text : lang); setAttr(u.notiz, 'class', `ln-notiz ${n ? n.kind : ''}`);
     const stop = (w.busy || !!w.queued) && mooring.cancelable(id);
-    setText(u.tat, w.fouled ? 'Schraube klarieren' : w.running ? 'belegen' : stop ? 'stopp' : w.att ? (id === 'anker' ? 'auf' : 'los') : w.busy ? '…' : id === 'anker' ? 'fallen' : id === 'muring' ? 'aufnehmen' : 'ausbringen');
+    setText(u.tat, w.fouled ? 'Schraube klarieren' : w.running ? 'belegen' : stop ? 'stopp' : w.att ? (id === 'anker' ? 'auf' : 'los') : w.busy ? '…' : id === 'anker' ? 'fallen' : id === 'muring' ? 'aufnehmen' : slipVor ? 'ausbringen ↺' : 'ausbringen');
     u.tat.classList.toggle('los', !w.running && (stop || !!w.att));
     setAttr(u.tat, 'title', w.fouled ? 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' : stop ? 'Auftrag abbrechen – die Crew bleibt mit der Leine an Bord' : LINE_BTN_TITLE);
     setFlag(u.tat, 'disabled', w.busy && !stop);
     for (const b of u.winsch) setFlag(b, 'hidden', !w.att || w.busy);
     setFlag(u.slip, 'hidden', !!w.att || w.busy || !!w.queued || !!w.wet || w.fouled || id === 'anker' || id === 'muring' || !!w.def.back);
+    u.slip.classList.toggle('on', slipVor); setAttr(u.slip, 'aria-pressed', String(slipVor));
   } else { setText(u.notiz, ''); setAttr(u.notiz, 'class', 'ln-notiz'); setFlag(u.slip, 'hidden', true); }
   for (const b of u.bucht) { b.classList.toggle('on', leine === 'bucht'); setAttr(b, 'aria-pressed', String(leine === 'bucht')); }
   u.root.classList.toggle('heck', !!w && (w.def.cleat === 'heck'));
@@ -1975,9 +2006,9 @@ function baueLeinenkasten() {
   const plan = decksplan(LINE_DEFS.map((d) => d.id), (id) => waehleLeine(id === leine ? null : id));
   const zieh = (text: string, title: string, dir: number) => sheetBtn(text, title, () => { if (leine) hauling = { id: leine, dir }; }, () => { hauling = null; });
   const winsch = [zieh('dicht', 'Leine dichtholen (gedrückt halten)', -1), zieh('fieren', 'Leine fieren (gedrückt halten)', 1)];
-  const tat = knopf('ausbringen', LINE_BTN_TITLE, () => { if (leine) { lineAction(leine); renderMooringUI(); } }, 'tat');
+  const tat = knopf('ausbringen', LINE_BTN_TITLE, () => { if (leine) { lineAction(leine, null, slipVor); renderMooringUI(); } }, 'tat');
   // nur solange die Leine an Bord ist (dann sind „dicht“ und „fieren“ ausgeblendet, der Platz ist frei)
-  const slip = knopf('auf Slip', 'Auf Slip ausbringen: an Land um Poller oder Klampe und zurück an Bord belegen – zum Ablegen von Bord zu lösen', () => { if (leine) { lineAction(leine, null, true); renderMooringUI(); } }, 'slip');
+  const slip = knopf('auf Slip', 'Auf Slip ein/aus: Die Leine läuft an Land um Poller oder Klampe und zurück an Bord, so lässt sie sich zum Ablegen von Bord lösen. Danach blauen Ring im Bild antippen oder „ausbringen“', () => { slipVor = !slipVor; renderMooringUI(); }, 'slip');
   // Anlegebier: etwas versteckt in der unteren Zeile, erst wenn mindestens zwei Leinen fest sind
   const bier = knopf('🍺', 'Anlegebier: Die Crew kommt ins Cockpit und stößt an', () => anlegebier(), 'bier');
   bier.setAttribute('aria-label', 'Anlegebier');
@@ -2149,7 +2180,10 @@ function handleContacts(cs: Contact[]) {
   const schaden = zuschauer && !lesson?.setup.traffic?.welle ? stossSchaden(worst.kind, kn, st.boat.hull.displacement) : null;
   if (schaden) schaeden.push(schaden);
   zuschauer?.reagiere(!schaden ? 'fender' : worst.kind === 'boot' ? 'nachbar' : kn > 1.5 ? 'krach' : 'rums');
-  if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt${schaden ? ` – ${rechnung([schaden])}` : ''}`, 'warn');
+  // hinten getroffen: Lage der Berührung in Fahrtrichtung, hinteres Viertel
+  const laengs = (worst.x - sim.x) * Math.cos(sim.psi) + (worst.y - sim.y) * Math.sin(sim.psi);
+  const flucht = (kn > 0.6 || (worst.kind === 'boot' && kn > 0.3)) && !lesson?.setup.traffic?.welle;
+  if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt${schaden ? ` – ${rechnung([schaden])}` : ''}${flucht ? ` – Skipper: „${laune.rums(kn, laengs < -0.25 * mp.loa)}“` : ''}`, 'warn');
   else showToast(`Fender an ${KIND_NAME[worst.kind]} (${fmt(kn)} kn)`, 'info');
 }
 
@@ -2426,6 +2460,7 @@ stage.onFrame.push((t, dt) => {
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
   if (traffic && trafficGroup) placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
   for (const q of stau) q.s.boote.forEach((b, i) => placeBoat(q.bilder[i], b.x, b.y, b.psi));
+  kammer?.a.boote.forEach((b, i) => { if (b.los) placeBoat(kammer!.bilder[i], b.x, b.y, b.psi); });
   updateSailView(t);
   if (stage.nacht) {
     const maschine = !!st.boat.motor || !mp.sails || input.throttle !== 0;
@@ -2433,6 +2468,7 @@ stage.onFrame.push((t, dt) => {
       { boot: st.boat, group: boatGroup, maschine },
       ...(traffic && trafficGroup ? [{ boot: traffic.boat, group: trafficGroup, maschine: true }] : []),
       ...stau.flatMap((q) => q.s.boote.map((b, i) => ({ boot: b.boot, group: q.bilder[i], maschine: true }))),
+      ...(kammer?.a.boote.flatMap((b, i) => (b.los && !b.fort ? [{ boot: b.boot, group: kammer!.bilder[i], maschine: true }] : [])) ?? []),
     ]);
     lampe.bewege(dt, stage.camera, harborView.group, boatGroup, st.boat.hull.loa * 0.3, st.boat.hull.freeboard + 1.4);
   }
@@ -2567,7 +2603,7 @@ uebernimm(leiste.wahl, true);
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
-  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); },
+  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; }, get auslauf() { return kammer?.a ?? null; },
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };

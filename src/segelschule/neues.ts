@@ -1,0 +1,123 @@
+// Neuerungen der Segelschule: Vorlage für „Was ist neu?“ auf der Startseite (gebaut von scripts/seo.ts, ADR 0039).
+// Nur Größeres: neue Häfen, Boote, Funktionen und Lektionen, deutlich überarbeitete Optik. Keine Fehlerbehebungen, keine
+// Feinarbeit an schon Genanntem. Neueste zuerst; Zusammengehöriges in einen Eintrag, statt je Commit einen zu schreiben.
+// Bilder: Szene in scripts/screenshots.ts anlegen, dann `npm run screenshots -- neues/<name>`.
+
+export interface Neuerung {
+  /** Tag, an dem es auf main kam (JJJJ-MM-TT) */
+  datum: string;
+  app: 'Hafenkino' | 'Segelplan' | 'Kartentisch' | 'Hafenkino und Segelplan' | 'Alle Apps';
+  titel: string;
+  /** ein bis zwei Sätze: Was kann man jetzt tun oder sehen? */
+  text: string;
+  /** Bild aus segelschule/bilder/neues/ (ohne .webp), nur für die sehenswertesten Neuerungen */
+  bild?: { name: string; alt: string };
+  link?: { href: string; text: string };
+}
+
+export const NEUES: Neuerung[] = [
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Gemessene Tiefen in Zeeland',
+    text: 'Veere, Haringvreter, Brouwershaven, Vlissingen und Cadzand zeigen draußen die Tiefen nach Peilungen der niederländischen Wasserbehörde. Am Haringvreter siehst du jetzt, wie flach es gleich neben den Tonnen ist, und ankerst auf der Kante neben der Hauptrinne.',
+    link: { href: '/hafenkino/?boot=auguste&hafen=haringvreter', text: 'Zum Haringvreter' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Dein Boot und Bagenkop, näher am Original',
+    text: 'Das eigene Boot hat jetzt Persenning, Ankerwinsch und Klampen, manche auch eine Sprayhood. Die Sunbeam 40 ist nach Werftunterlagen neu gebaut, und in Bagenkop stehen die roten Giebelhäuser am Hafen.',
+    bild: { name: 'bagenkop', alt: 'Die Sunbeam 40 vor den roten Giebelhäusern von Bagenkop' },
+    link: { href: '/hafenkino/?boot=sunbeam40&hafen=bagenkop', text: 'Mit der Sunbeam nach Bagenkop' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Genauere Tiefen in der Dänischen Südsee',
+    text: 'Neun Häfen und Buchten, darunter Svendborg, Marstal und Faaborg, zeigen die Tiefen jetzt nach dem amtlichen dänischen Tiefenmodell. In Birkholm führt die schmale Rinne genau zwischen den Pricken hindurch.',
+    link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Gedränge in Schleuse und Kanal',
+    text: '„Knallvoll“ gibt es jetzt auch in Lemmer, Middelburg und Goes: Boote an beiden Kanalufern, und in der Lemstersluis ist nur noch ein Platz frei oder gar keiner. Öffnet das Tor, laufen die anderen Boote mit aus.',
+    link: { href: '/hafenkino/?boot=auguste&hafen=lemmer-ort&belegung=knallvoll', text: 'Nach Lemmer' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Sønderborg Stadthafen mit Klappbrücke',
+    text: 'Von Norden durch den Alssund: Die Brücke öffnet für dich, dahinter machst du am Stadtkai vor der Häuserzeile fest.',
+    bild: { name: 'soenderborg', alt: 'Die Auguste fährt durch die geöffnete Klappbrücke von Sønderborg' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=soenderborg-stadt', text: 'Nach Sønderborg' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Die Dyvig mit Kühen und Badehotel',
+    text: 'Auf der Landzunge an der engen Durchfahrt käuen Kühe wieder, und am Nordufer steht das rote Badehotel vor dem Waldhang.',
+    bild: { name: 'dyvig', alt: 'Drei Kühe auf der Landzunge der Dyvig, dahinter segelt die Auguste an einer roten Tonne vorbei' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=dyvig', text: 'In die Dyvig' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Ansage an die Crew',
+    text: 'Längsseits, Päckchen, Dalben oder Box: Sag vorher an, wo du festmachen willst. Goldene Ringe zeigen, wohin die Crew die Leinen bringt.',
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Wahrzeichen und Ufer wie in echt',
+    text: 'Seit Heiligabend haben die Häfen nach und nach ihr Gesicht bekommen: Kirchen, Mühlen, Stadttore und Leuchttürme, dazu Schilf und Strand statt Steinkante. In den Niederlanden stehen viele Häuser mit gemessenen Dächern.',
+    bild: { name: 'zierikzee', alt: 'Hafen von Zierikzee mit Stadttor, Backsteinhäusern und der Auguste im Hafenbecken' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=zierikzee', text: 'Nach Zierikzee' },
+  },
+  {
+    datum: '2026-12-24', app: 'Hafenkino', titel: 'Über 30 neue Häfen und Ankerbuchten',
+    text: 'Das ganze Smålandsfahrwasser, Zeeland, der Kvarner und weitere Häfen von Troense bis Greetsiel sind dazugekommen. Am 20. Dezember waren es noch acht Häfen, alle in der Dänischen Südsee.',
+    link: { href: '/hafenkino/haefen/', text: 'Alle Häfen ansehen' },
+  },
+  {
+    datum: '2026-12-24', app: 'Hafenkino', titel: 'Hafenwahl auf der Karte',
+    text: 'Den Hafen suchst du dir jetzt auf der Karte seines Reviers aus statt in einer langen Liste.',
+    bild: { name: 'revierkarte', alt: 'Revierkarte der Dänischen Südsee mit allen wählbaren Häfen' },
+  },
+  {
+    datum: '2026-12-24', app: 'Hafenkino', titel: 'Voller Hafen, knallvoller Hafen',
+    text: 'Stell ein, wie viel los ist. Sind alle Plätze belegt, bleiben das Päckchen, der Platz quer vor den Dalben oder die Traube am Stegkopf.',
+    bild: { name: 'knallvoll', alt: 'Marstal knallvoll: Boote dicht an dicht an allen Stegen' },
+  },
+  {
+    datum: '2026-12-23', app: 'Hafenkino', titel: 'Schleusen und Klappbrücken',
+    text: 'In der Übungsschleuse lernst du, die Leinen beim Steigen und Fallen zu führen. In Lemmer geht es dann durch Schleuse und Brücken in den Ort.',
+    bild: { name: 'schleuse', alt: 'Die Auguste in der Kammer der Übungsschleuse' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=schleuse', text: 'In die Übungsschleuse' },
+  },
+  {
+    datum: '2026-12-23', app: 'Hafenkino', titel: 'Nordsee und IJsselmeer, mit Tide',
+    text: 'Helgoland, Cuxhaven, Borkum, die niederländischen Watteninseln und das IJsselmeer. In den Tidenhäfen wählst du Flut, Ebbe, Hoch- oder Niedrigwasser, und vor der Einfahrt setzt der Strom quer.',
+    bild: { name: 'helgoland', alt: 'Die Auguste segelt vor der Langen Anna und den roten Felsen von Helgoland' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=helgoland', text: 'Nach Helgoland' },
+  },
+  {
+    datum: '2026-12-23', app: 'Hafenkino', titel: 'Ankern in der Bucht',
+    text: 'Ankerplatz suchen, genug Kette stecken, einfahren: neue Aufgabe in den Ankerbuchten, mit Nachbarn, die mit dem Wind schwojen.',
+    bild: { name: 'ankern', alt: 'Bucht Krivica mit Pinien bis ans Wasser und Booten vor Anker' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=krivica', text: 'In die Bucht Krivica' },
+  },
+  {
+    datum: '2026-12-23', app: 'Hafenkino', titel: 'Sterne und Rückblick',
+    text: 'Nach jeder geschafften Aufgabe gibt es ein bis drei Sterne mit Begründung. Der Rückblick (Taste 6) zeigt deine Fahrt von oben, mit Zeitleiste, Berührungen und Leinen.',
+  },
+  {
+    datum: '2026-12-22', app: 'Hafenkino', titel: 'Adria: Pula, Rovinj und Mali Lošinj',
+    text: 'Die ersten Häfen im Mittelmeer, mit Muringleinen statt Dalben. In echten Häfen gibt es beim freien Fahren jetzt einen Zeitraffer.',
+    bild: { name: 'pula', alt: 'Die Auguste vor Pula, am Hang das römische Amphitheater' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=pula', text: 'Nach Pula' },
+  },
+  {
+    datum: '2026-12-22', app: 'Hafenkino', titel: 'Crew in Bewegung',
+    text: 'Anna und Ben gehen, steigen über, werfen und belegen die Leinen jetzt sichtbar. Und wenn alles fest ist, gibt es ein Anlegebier.',
+  },
+  {
+    datum: '2026-12-22', app: 'Hafenkino und Segelplan', titel: 'Neue Boote: Sun Odyssey 349 und Sunbeam 40',
+    text: 'Die Sun Odyssey hat zwei Ruder neben dem Schraubenstrahl und verlangt beim Anfahren andere Manöver als ein Boot mit einem Ruder. Die Sunbeam ist ein Fahrtenkreuzer aus den späten Achtzigern.',
+  },
+  {
+    datum: '2026-12-21', app: 'Hafenkino', titel: 'Hafenplan mit Tiefen',
+    text: 'Taste 4 öffnet eine Skizze des Hafens in Seekartenfarben, mit Tiefenlinien und deinem Boot darin.',
+  },
+  {
+    datum: '2026-12-20', app: 'Hafenkino', titel: 'Nachtmodus',
+    text: 'Einlaufen im Dunkeln: Feuer mit ihrer Kennung, Positionslichter und eine Handlampe, um die Dalben zu finden. Dazu die Lektion „Einlaufen bei Nacht“.',
+    bild: { name: 'nacht', alt: 'Terschelling bei Nacht mit dem Leuchtturm Brandaris und erleuchteten Fenstern' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=terschelling', text: 'Nach Terschelling (Tageszeit: Nacht)' },
+  },
+];

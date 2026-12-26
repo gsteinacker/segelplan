@@ -53,6 +53,7 @@ npm run screenshots    # Kachelbilder der Startseite neu aufnehmen
 - [Architektur](docs/architecture.md) – Aufbau, Modulgrenzen, Datenfluss, Auslieferung
 - [Daten](docs/data.md) – Quellen, Lizenzen, Import der Häfen und Seekarten
 - [Entscheidungen (ADRs)](docs/adr/README.md) – warum es so gebaut ist
+- [Offene Themen](docs/plaene/reihenfolge.md) – empfohlene Reihenfolge, mit Links zu den Plänen
 
 ## Modell
 

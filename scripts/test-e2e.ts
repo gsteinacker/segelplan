@@ -13,6 +13,7 @@ import type { Browser, Page } from 'puppeteer-core';
 import { createServer } from 'vite';
 import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
+import { NEUES } from '../src/segelschule/neues';
 import { SEITEN } from './seo';
 import { NUR_LOKAL } from './testplan';
 
@@ -723,6 +724,33 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async neues() {
+    // „Was ist neu?“ auf der Startseite (ADR 0039): zugeklappt ohne Bilder zu laden, aufgeklappt vollständig, Neueste zuerst
+    for (const w of [1280, 390]) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: w, height: 900 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
+      const zu = await page.evaluate(() => {
+        const d = document.querySelector<HTMLDetailsElement>('#neues')!, r = d.getBoundingClientRect();
+        return { offen: d.open, unterKacheln: r.top >= document.querySelector('.tiles')!.getBoundingClientRect().bottom, geladen: performance.getEntriesByType('resource').filter((e) => /bilder\/neues\//.test(e.name)).length };
+      });
+      ok(!zu.offen && zu.unterKacheln && zu.geladen === 0, `${w}px: zugeklappt unter den Kacheln, keine Bilder geladen (${JSON.stringify(zu)})`);
+      await page.click('#neues summary');
+      const auf = await page.evaluate(async () => {
+        const d = document.querySelector<HTMLDetailsElement>('#neues')!, bilder = [...d.querySelectorAll('img')];
+        for (const b of bilder) { b.loading = 'eager'; await b.decode().catch(() => {}); }
+        const tage = [...d.querySelectorAll('time')].map((t) => t.dateTime);
+        return { offen: d.open, zahl: d.querySelectorAll('li').length, bilder: bilder.length, kaputt: bilder.filter((b) => !b.naturalWidth).length, sortiert: tage.join() === [...tage].sort().reverse().join(), breit: document.documentElement.scrollWidth <= innerWidth,
+          haefen: [...d.querySelectorAll<HTMLAnchorElement>('li a')].map((a) => new URL(a.href).searchParams.get('hafen')).filter((h): h is string => !!h) };
+      });
+      ok(auf.offen && auf.zahl === NEUES.length && auf.bilder === NEUES.filter((n) => n.bild).length && !auf.kaputt && auf.sortiert && auf.breit, `${w}px: aufgeklappt vollständig (${JSON.stringify(auf)})`);
+      for (const h of auf.haefen) ok(h === 'schleuse' || PLANS.some((p) => p.id === h), `Hafen „${h}“ gibt es`);
+      ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
   async verlinkung() {
     const page = await browser.newPage();
     await page.setViewport({ width: 1600, height: 1000 });
@@ -917,6 +945,20 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.click('.dk-punkt[data-leine="vorspring"]'); await sleep(200);
     await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200);
     ok(!amKai && await knopf('.hs-leinen .slip'), '„auf Slip“ nur bei einer Leine an Bord');
+    // „auf Slip“ schickt noch niemanden los: erst danach Poller oder Klampe im Bild wählen (gemeldeter Fehler)
+    await page.click('.hs-leinen .slip'); await sleep(200);
+    const slipZiel = await page.evaluate(() => {
+      const H = (window as any).__hafen, l = H.mooring.lines['mittel-stb'], cam = H.stage.camera, r = H.stage.renderer.domElement.getBoundingClientRect();
+      const an = document.querySelector('.hs-leinen .slip')!.getAttribute('aria-pressed') === 'true' && !l.busy && !l.queued;
+      const sicht = H.mooring.h.points.map((p: any, i: number) => { const v = cam.position.clone().set(p.x, p.z, -p.y).project(cam); return { i, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, z: v.z, d: Math.hypot(p.x - H.sim.x, p.y - H.sim.y) }; })
+        .filter((p: any) => p.z < 1 && p.d < 40 && document.elementFromPoint(p.x, p.y) === H.stage.renderer.domElement).sort((a: any, b: any) => a.d - b.d);
+      return { an, p: sicht[0] };
+    });
+    ok(slipZiel.an, '„auf Slip“ schaltet um und wartet auf die Wahl des Festpunkts');
+    await page.mouse.click(slipZiel.p.x, slipZiel.p.y); await sleep(200);
+    ok(await page.evaluate(() => { const l = (window as any).__hafen.mooring.lines['mittel-stb']; return !!l.target && l.slipWunsch; }), 'Leine auf Slip geht zum gewählten Poller');
+    await page.evaluate(() => (window as any).__hafen.mooring.cancel('mittel-stb')); await sleep(300);
+    if (await page.evaluate(() => document.querySelector('.dk-punkt[data-leine="mittel-stb"]')!.getAttribute('aria-pressed') !== 'true')) { await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200); }
     await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200);
     await page.evaluate(() => { (window as any).__hafen.mooring.crewCommand(0); });
     let land = sitzt;
@@ -1711,6 +1753,34 @@ const TESTS: Record<string, () => Promise<void>> = {
     });
     ok(r.weit === '0,0,0' && r.nah === '1,0,0', `nur die nahe Brücke öffnet (${JSON.stringify(r)})`);
     ok(r.kammer >= 20, `Poller an beiden Kammerwänden (${r.kammer})`);
+    // knallvoll (ADR 0038): Boote in der Schleuse, bei jedem Start neu; danach sind die alten weg, und die Zahl der Zeichenaufrufe bleibt im Rahmen
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=lemmer-ort&belegung=knallvoll`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.kammer && !document.getElementById('laden'));
+    const kn = await page.evaluate(async () => {
+      const H = (window as any).__hafen, S = H.stage, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), h = H.mooring.h, klampen = () => h.points.filter((p: any) => p.boot && Math.hypot(p.x - 365.9, p.y - 52.2) < 34).length;
+      // Hafenwechsel vor dem Start: Die Boote der Schleuse verschwinden mit
+      const da = klampen(); H.waehleHafen('uebung'); await warte(0.4); const rest = klampen(), kammer = !!H.kammer; H.waehleHafen('lemmer-ort'); await warte(0.4);
+      (document.querySelector('#startleiste .los') as HTMLElement).click(); await warte(0.3);
+      const lagen = new Set<string>(), stimmt: boolean[] = [];
+      for (let i = 0; i < 5; i++) { H.setTask('frei'); await warte(0.1); const b = H.kammer.belegung; lagen.add(b.boote.map((q: any) => q.boat.id).join() + !!b.platz); stimmt.push(klampen() === 4 * b.boote.length && b.boote.length >= 5); }
+      const miss = async (x: number, y: number, psi: number) => { Object.assign(H.sim, { x, y, psi, u: 0, v: 0, r: 0 }); await warte(1.2); const i = S.renderer.info; i.autoReset = false; i.reset(); S.renderer.render(S.scene, S.camera); const c = i.render.calls; i.autoReset = true; return c; };
+      const aufrufe = [await miss(60, 392, 0), await miss(384, 118, (254 * Math.PI) / 180)], kanal = h.neighbors.filter((q: any) => q.x > -480 && q.x < 330 && q.y > 340 && q.y < 620).length;
+      return { da, lagen: lagen.size, stimmt, aufrufe, kanal, rest, kammer };
+    });
+    // nach dem Schleusen laufen die anderen mit aus: Tor offen, eigenes Boot weit weg, dann legen sie nacheinander ab
+    const au = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+      H.setTask('frei'); await warte(0.2);
+      const a = H.auslauf, s = H.schleuse, h = H.mooring.h, zahl = () => h.points.filter((p: any) => p.boot && Math.hypot(p.x - 365.9, p.y - 52.2) < 34).length, vorher = zahl(), boote = a.boote.length;
+      const zu = a.boote.some((b: any) => b.los);
+      Object.assign(s, { phase: 'offen', seite: a.nach, stand: s.k.hub, tor: { unten: 0, oben: 1 } }); H.test.warp = 8;
+      for (let i = 0; i < 150 && (a.boote.filter((b: any) => b.los).length < 3 || !a.boote.some((b: any) => b.weg > 5)); i++) await warte(0.1);
+      const los = a.boote.filter((b: any) => b.los), r = { boote, vorher, zu, los: los.length, vorn: los.every((b: any) => a.boote.every((c: any) => c.los || c.s0 <= b.s0)), nachher: zahl(), besetzt: s.besetzt, bewegt: los.some((b: any) => b.weg > 5) };
+      H.test.warp = 1; return r;
+    });
+    ok(!au.zu && au.los >= 3 && au.vorn && au.bewegt && au.besetzt && au.nachher === au.vorher - 4 * au.los, `Boote laufen mit aus, die vordersten zuerst (${JSON.stringify(au)})`);
+    ok(kn.lagen >= 2 && kn.stimmt.every(Boolean) && kn.da >= 20 && kn.rest === 0 && !kn.kammer, `Schleuse knallvoll: jedes Mal andere Boote, danach wieder leer (${JSON.stringify(kn)})`);
+    ok(kn.kanal >= 50 && kn.aufrufe.every((c: number) => c < 4000), `Kanal voll, Zeichenaufrufe ${kn.aufrufe.join(' und ')}`);
     // Sønderborg: Die große Brücke öffnet kurz nach Ankunft, davor liegt die Promenade am Stadtkai
     await page.goto(`${base}hafenkino/?boot=hr352&hafen=soenderborg-stadt`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.klapp?.length === 1 && !document.getElementById('laden'));
@@ -2079,6 +2149,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 });
       const zu = () => page.evaluate(() => (document.querySelector('#hafenplan') as HTMLElement).hidden);
       ok(await zu(), `${art}: Plan anfangs zu`);
+      // Feststelltaste unter Windows: dieselbe Taste meldet „$“ statt „4“
+      const mitFeststell = async () => { await page.evaluate(() => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { key: '$', code: 'Digit4', bubbles: true })); }); return zu(); };
+      ok(!(await mitFeststell()) && await mitFeststell(), 'Taste 4 öffnet und schließt den Plan auch mit Feststelltaste');
       await page.keyboard.press('4');
       await new Promise((r) => setTimeout(r, 300));
       const rot = () => page.evaluate(() => {

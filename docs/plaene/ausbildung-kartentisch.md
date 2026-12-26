@@ -1,5 +1,7 @@
 # Plan: Ausbildung am Kartentisch – Prüfungsbezug, Navigation, KVR, Wetter
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-13
 - Geltungsbereich: nur Kartentisch (Hafenkino und Segelplan später)
 - Status: Stufen 0–2, Radar, Ansteuerung nach Sicht und Kanalinseln umgesetzt; offen sind Stufe 3 (Wetter) und

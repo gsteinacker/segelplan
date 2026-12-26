@@ -1,9 +1,10 @@
 import { rumpfWelle, type WellenAn } from '../physics/seegang';
 import * as THREE from 'three';
 import type { BoatPreset, SailRole } from '../model/types';
-import { buildRig, DEFAULT_TRIMS } from '../model/rig';
+import { buildRig, deckHeight, DEFAULT_TRIMS } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
 import { buildSchoenesBoot, type BootsBild } from './schoenesBoot';
+import { buildBaum } from './persenning';
 
 // Erfundene Namen und Heimathäfen für die Spiegel, je Boot fest gewählt
 const NAMEN = ['Möwe', 'Seeschwalbe', 'Albatros', 'Brise', 'Nordlicht', 'Lütte Deern', 'Kormoran', 'Undine', 'Windspiel', 'Halunder', 'Freya', 'Swantje'];
@@ -45,6 +46,14 @@ export function buildMooredBoat(b: BoatPreset, bild: BootsBild = {}): THREE.Grou
   // Großsegel aufgetucht auf dem Baum (Persenning)
   const cover = new THREE.MeshStandardMaterial({ color: b.hull.keel === 'langkiel' ? '#2d4a7a' : '#1f3550', roughness: 0.85 });
   const addBoom = (mastA: number, len: number, height: number, role: 'main' | 'mizzen') => {
+    if (!bild.nachbar) {
+      // eigenes Boot: ausgeformte Persenning mit Baum und Schot
+      const L = b.hull.loa, x = L / 2 - mastA, schotA = Math.min(mastA + len * 0.9, L * 0.86);
+      const q = buildBaum({ x, y: height, laenge: len, deck: deckHeight(b, mastA), schot: role === 'main' ? [L / 2 - schotA, deckHeight(b, schotA) + 0.1] : undefined, farbe: b.hull.optik?.sprayhood ?? `#${cover.color.getHexString()}` });
+      q.userData.furled = role;
+      g.add(q);
+      return;
+    }
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, Math.max(0.3, len - 0.3), 4, 10), cover);
     m.rotation.z = Math.PI / 2;
     m.position.set(b.hull.loa / 2 - mastA - len / 2, height, 0);

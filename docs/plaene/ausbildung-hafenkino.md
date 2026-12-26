@@ -1,5 +1,7 @@
 # Plan: Ausbildung im Hafenkino – Leinenarbeit, Liegeplatz, Manöver mit Leine
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-11
 - Geltungsbereich: Hafenkino (`src/hafen`, `src/physics/maneuver.ts`, `src/view/harborView.ts`)
 - Status: umgesetzt (Stufen 0–7, ADR 0019); offen sind nur die unten genannten Grenzen

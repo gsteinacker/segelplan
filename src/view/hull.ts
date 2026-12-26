@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BoatPreset } from '../model/types';
-import { deckHeight, xFromBow } from '../model/rig';
+import { bordHoehe, deckHeight, HECK_SCHMAL, xFromBow } from '../model/rig';
 import type { HydroModel } from '../physics/hydro';
 
 // Parametrischer Rumpf aus den Hauptmaßen. Kein Linienriss, aber stimmige Proportionen.
@@ -10,9 +10,9 @@ export interface Station { a: number; x: number; b: number; f: number; yb: numbe
 export function stations(boat: BoatPreset, tc: number, n: number): Station[] {
   const h = boat.hull;
   const over = h.loa - h.lwl;
-  const bowOver = h.stern === 'modern' ? over * 0.75 : h.stern === 'spitzgatt' ? over * 0.5 : over * 0.55;
+  const bowOver = h.heckUeberhang !== undefined ? over - h.heckUeberhang : h.stern === 'modern' ? over * 0.75 : h.stern === 'spitzgatt' ? over * 0.5 : over * 0.55;
   const a0 = bowOver, a1 = h.loa - (over - bowOver);
-  const transomW = h.stern === 'spiegel' ? 0.62 : h.stern === 'modern' ? 0.9 : 0.0;
+  const transomW = h.badeheck ? HECK_SCHMAL : h.stern === 'spiegel' ? 0.62 : h.stern === 'modern' ? 0.9 : 0.0;
   const sMax = h.stern === 'modern' ? 0.62 : 0.55;
   const out: Station[] = [];
   for (let i = 0; i <= n; i++) {
@@ -25,14 +25,14 @@ export function stations(boat: BoatPreset, tc: number, n: number): Station[] {
       g = 1 - (1 - transomW) * (h.stern === 'spitzgatt' ? Math.pow(t, 1.6) : t * t);
     }
     const b = Math.max(0.004, (h.beam / 2) * g);
-    const f = deckHeight(boat, a);
+    const f = bordHoehe(boat, a);
     let yb: number;
     if (a < a0) {
       const t = 1 - a / a0;
       yb = f * 0.82 * Math.pow(t, 1.5) - 0.0;
     } else if (a > a1) {
       const t = (a - a1) / (h.loa - a1);
-      const endY = h.stern === 'spitzgatt' ? f * 0.85 : h.stern === 'modern' ? 0.08 : f * 0.38;
+      const endY = h.badeheck ? h.badeheck.hoehe - 0.17 : h.stern === 'spitzgatt' ? f * 0.85 : h.stern === 'modern' ? 0.08 : f * 0.38;
       yb = endY * Math.pow(t, h.stern === 'modern' ? 1.2 : 1.6);
     } else {
       const t = (a - a0) / (a1 - a0);
