@@ -35,7 +35,7 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     // Ruderlage positiv = Bug nach Backbord: Blatt nach Bb, Pinne nach Stb (+Z in Three)
     return { group, update: (r) => { pivot.rotation.y = -r; } };
   }
-  let x = b.hull.optik?.mittelcockpit ? -0.265 * L : -L / 2 + Math.min(2.2, 0.2 * L);
+  let x = b.hull.optik?.rad ? L / 2 - b.hull.optik.rad * L : b.hull.optik?.mittelcockpit ? -0.265 * L : -L / 2 + Math.min(2.2, 0.2 * L);
   let y = deckHeight(b, L / 2 - x) - 0.2;
   const mo = b.motor;
   if (mo) {
@@ -46,7 +46,7 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     else { x = xMid + 0.3 * mo.cabinLength; y = deck - 0.2; }
   }
   const klassisch = !!b.hull.optik?.klassisch; // hölzernes Speichenrad mit Griffen, Holzkasten statt Säule
-  const R = klassisch ? 0.36 : Math.min(0.5, 0.045 * L);
+  const R = klassisch ? 0.36 : b.hull.optik?.rad ? 0.42 : Math.min(0.5, 0.045 * L);
   // Doppelruder: zwei Räder nebeneinander, dazwischen der Weg zum Heck
   const raeder: THREE.Group[] = [];
   for (const z of b.hull.doppelruder ? [-0.27 * b.hull.beam, 0.27 * b.hull.beam] : [0]) {

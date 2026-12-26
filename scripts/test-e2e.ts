@@ -917,6 +917,20 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.click('.dk-punkt[data-leine="vorspring"]'); await sleep(200);
     await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200);
     ok(!amKai && await knopf('.hs-leinen .slip'), '„auf Slip“ nur bei einer Leine an Bord');
+    // „auf Slip“ schickt noch niemanden los: erst danach Poller oder Klampe im Bild wählen (gemeldeter Fehler)
+    await page.click('.hs-leinen .slip'); await sleep(200);
+    const slipZiel = await page.evaluate(() => {
+      const H = (window as any).__hafen, l = H.mooring.lines['mittel-stb'], cam = H.stage.camera, r = H.stage.renderer.domElement.getBoundingClientRect();
+      const an = document.querySelector('.hs-leinen .slip')!.getAttribute('aria-pressed') === 'true' && !l.busy && !l.queued;
+      const sicht = H.mooring.h.points.map((p: any, i: number) => { const v = cam.position.clone().set(p.x, p.z, -p.y).project(cam); return { i, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, z: v.z, d: Math.hypot(p.x - H.sim.x, p.y - H.sim.y) }; })
+        .filter((p: any) => p.z < 1 && p.d < 40 && document.elementFromPoint(p.x, p.y) === H.stage.renderer.domElement).sort((a: any, b: any) => a.d - b.d);
+      return { an, p: sicht[0] };
+    });
+    ok(slipZiel.an, '„auf Slip“ schaltet um und wartet auf die Wahl des Festpunkts');
+    await page.mouse.click(slipZiel.p.x, slipZiel.p.y); await sleep(200);
+    ok(await page.evaluate(() => { const l = (window as any).__hafen.mooring.lines['mittel-stb']; return !!l.target && l.slipWunsch; }), 'Leine auf Slip geht zum gewählten Poller');
+    await page.evaluate(() => (window as any).__hafen.mooring.cancel('mittel-stb')); await sleep(300);
+    if (await page.evaluate(() => document.querySelector('.dk-punkt[data-leine="mittel-stb"]')!.getAttribute('aria-pressed') !== 'true')) { await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200); }
     await page.click('.dk-punkt[data-leine="mittel-stb"]'); await sleep(200);
     await page.evaluate(() => { (window as any).__hafen.mooring.crewCommand(0); });
     let land = sitzt;
@@ -2107,6 +2121,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 });
       const zu = () => page.evaluate(() => (document.querySelector('#hafenplan') as HTMLElement).hidden);
       ok(await zu(), `${art}: Plan anfangs zu`);
+      // Feststelltaste unter Windows: dieselbe Taste meldet „$“ statt „4“
+      const mitFeststell = async () => { await page.evaluate(() => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { key: '$', code: 'Digit4', bubbles: true })); }); return zu(); };
+      ok(!(await mitFeststell()) && await mitFeststell(), 'Taste 4 öffnet und schließt den Plan auch mit Feststelltaste');
       await page.keyboard.press('4');
       await new Promise((r) => setTimeout(r, 300));
       const rot = () => page.evaluate(() => {

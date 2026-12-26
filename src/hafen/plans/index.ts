@@ -52,7 +52,7 @@ export interface PlanConfig {
   /** oder Bauerndorf: niedrige weiße und rote Häuser, teils mit Reetdach (Farben und Verteilung erfunden) */
   ferienhaeuser?: true | 'dorf';
   /** einzelne Häuser nach Beschreibung: Punkt im Umriss, Farben von Wand und Dach, geschätzte Höhe (m) */
-  einzelhaus?: { x: number; y: number; wand: string; dach: string; h: number; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
   /** Das unbebaute Ufer läuft flach aus: Ostsee mit Sand, Schilf und Findlingen, IJsselmeer ohne Findlinge, an der Tide Sand und Schlick (Verteilung erfunden) */
@@ -262,7 +262,28 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Fahr langsam auf die Brücke zu, dann öffnet sie nach wenigen Sekunden. In Wirklichkeit öffnet sie tagsüber nur etwa stündlich. Die Signale sind dänisch: ein Rot heißt warten, fünf rote blinkend gleich geht es los, fünf feste rote freie Fahrt für Sportboote. Der Strom im Sund fehlt. ${OSTSEE}`,
   },
   {
-    id: 'bagenkop', name: 'Bagenkop', laden: () => import('./bagenkop.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'bagenkop', name: 'Bagenkop', land: 'DK', walmdach: true, laden: () => import('./bagenkop.json'), naturufer: true,
+    // Nach Fotos: Ferienhäuser mit roten Giebeln über weißem Erdgeschoss am Yachtbecken, Kunsthalle mit Ausguck, schwarzes „Havneblik“ mit vier Giebeln,
+    // weiße Kirche mit Treppengiebeln, weißer Turm am Fischereihafen (seine Lage ist nach einem Foto geschätzt)
+    wahrzeichen: [
+      { art: 'giebelreihe', x: 47.9, y: 53.7, psiDeg: -38.3, l: 75.3, t: 14.8, n: 11, h: 6.4, wand: '#9d2a22', terrasse: 3.2 },
+      { art: 'giebelreihe', x: 12.4, y: 51, psiDeg: 12.9, l: 28.6, t: 16.3, n: 4, h: 6.4, wand: '#9d2a22', terrasse: 3.2 },
+      { art: 'giebelreihe', x: 14, y: 83, psiDeg: 13.6, l: 54.9, t: 14.2, n: 8, h: 6.4, wand: '#9d2a22', terrasse: 3.2 },
+      { art: 'giebelreihe', x: -19.3, y: 41.7, psiDeg: 13.8, l: 27.3, t: 7.2, n: 5, h: 3.2, steil: 0.95, wand: '#b03226', turm: { x: 2.6, b: 3.6, h: 9.5 } },
+      { art: 'giebelreihe', x: 79.3, y: -97.7, psiDeg: -36.8, l: 28.4, t: 12.4, n: 4, h: 3, steil: 0.42, wand: '#26302c', dach: '#8d9090' },
+      { art: 'eisturm', x: -95, y: -155, psiDeg: 19, b: 5, h: 14 },
+      { art: 'treppenkirche', x: 387.8, y: -149.9, psiDeg: -4, l: 15.5, b: 12, h: 7.5, helm: 7, chor: { l: 7.3, b: 9.5 } },
+    ],
+    einzelhaus: [
+      { x: 130, y: -20, wand: '#9d2a22', dach: '#34373b', h: 4 }, { x: 160, y: -118, r: 14, wand: '#2b62ad', dach: '#8d9296', h: 6 }, { x: 185, y: -97, r: 8, wand: '#d8dad8', dach: '#8d9296', h: 5.5 },
+      { x: -105, y: -165, r: 12, wand: '#2b2a29', dach: '#3a3b3d', h: 6 }, { x: 5, y: -178, r: 6, wand: '#9a4a38', dach: '#4a4b4d', h: 6 },
+      // große Schuppen und Lager: Backstein, dunkle Dächer (Zuordnung nach Übersichtsfoto)
+      { x: 53, y: -162, r: 8, wand: '#96503d', dach: '#47484a', h: 6 }, { x: 123, y: -162, r: 8, wand: '#e8e2d4', dach: '#a5492f', h: 6 }, { x: -62, y: -203, r: 9, wand: '#96503d', dach: '#4a4b4d', h: 5.5 }, { x: -52, y: -187, r: 6, wand: '#96503d', dach: '#4a4b4d', h: 5.5 },
+      // Hütten der Fischer und am Grillplatz: rotes Holz, dunkle Pappe
+      { x: 95, y: -50, r: 22, wand: '#9d2a22', dach: '#34373b', h: 3 }, { x: 45, y: -100, r: 9, wand: '#9d2a22', dach: '#34373b', h: 3 }, { x: 73, y: -78, r: 5, wand: '#9d2a22', dach: '#34373b', h: 3.6 },
+      { x: 38, y: -138, r: 19, wand: '#9d2a22', dach: '#3b3d40', h: 4.2 }, { x: -55, y: -166, r: 30, wand: '#9d2a22', dach: '#3b3d40', h: 4.4 }, { x: -22, y: -192, r: 24, wand: '#96382b', dach: '#45474a', h: 4 },
+      { x: -106, y: -90, r: 9, wand: '#9d2a22', dach: '#34373b', h: 3.2 }, { x: 87, y: 55, r: 8, wand: '#9d2a22', dach: '#34373b', h: 2.8 }, { x: 127, y: 25, r: 8, wand: '#9d2a22', dach: '#34373b', h: 2.8 },
+    ], dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Nordwest zwischen Westmole und Nordmole in den Vorhafen, dann ins Yachtbecken im Osten
     start: { x: -190, y: 190, psiDeg: -60 },
     startAufgabe: { x: -150, y: 30, psiDeg: -50 },

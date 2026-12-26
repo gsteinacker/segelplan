@@ -75,7 +75,7 @@ export function einfach(b: BoatPreset): THREE.BufferGeometry {
 }
 
 /** Stelle der Flagge am Heck (Bootskoordinaten, Szene) */
-export const flaggenOrt = (b: BoatPreset) => new THREE.Vector3(-b.hull.loa / 2 + 0.25, b.hull.freeboard + 0.1, b.hull.beam * 0.2);
+export const flaggenOrt = (b: BoatPreset) => new THREE.Vector3(b.hull.badeheck ? b.hull.loa * (0.5 - b.hull.badeheck.von) + 0.1 : -b.hull.loa / 2 + 0.25, b.hull.freeboard + 0.1, b.hull.beam * 0.2);
 
 export class Bootsfeld {
   readonly group = new THREE.Group();

@@ -145,7 +145,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.34, lwl: 9.4, beam: 3.44, bwl: 3.0, draft: 1.98, displacement: 5340, ballast: 1580,
       freeboard: 1.25, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, kajuete: { schraege: 2.2 }, streifen: '#5b6670', wasserpass: '#5b6670', unterwasser: '#23272c' },
+      optik: { sprayhood: '#2a3038', rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, kajuete: { schraege: 2.2 }, streifen: '#5b6670', wasserpass: '#5b6670', unterwasser: '#23272c' },
       sectionFullness: 3.2, prop: 'falt', enginePower: 21 * 0.7355, drehzahl: [850, 3600], steering: 'rad', doppelruder: true, // Yanmar 3YM20, 21 PS, Welle
       bowThruster: true, // Zusatzausstattung, Schub geschätzt
       // walk und windHebel nach Rückmeldung eines Seglers mit SO 349 (Dezember 2026), geschätzt und nicht gemessen
@@ -162,19 +162,27 @@ export const BOATS: BoatPreset[] = [
     name: 'Sunbeam 40',
     year: '≈1988',
     designer: 'Miglitsch',
-    source: 'Maklerangebote (De Valk, Baujahre 1988 und 1990: Maße, Gewicht, Ballast, Motor, Genua 45,3 m², Durchfahrtshöhe 18 m); Kiel, Ruder und Farben nach einem Foto an Land; Rigg aus Segelflächen und Durchfahrtshöhe abgeleitet, Wasserlinienbreite und Freibord geschätzt',
-    note: 'Österreichische Fahrtenyacht der Werft Schöchl: Rundspant, langer Flossenkiel mit 2,9 t Gusseisen und freistehendes Spatenruder, toppgetakelt mit großer Genua, Achterkajüte. Schwerer als moderne Boote gleicher Länge: trägt die Fahrt weit, braucht Raum zum Drehen.',
+    source: 'Yacht-Zertifikat der Werft Schöchl von 1989 (Maße, Verdrängung, Ballast, Segelflächen, Masthöhe, Motor, Propeller) und Fotos eines Eigners; Kiel und Ruder nach einem Foto an Land; Lage der Plicht, Überhänge und Rigg aus Fotos und Segelflächen abgeleitet',
+    note: 'Österreichische Fahrtenyacht der Werft Schöchl: S-Spant, gemäßigter Langkiel mit 3 t Ballast und freistehendes Ruder, Mittelcockpit mit Achterkajüte, toppgetakelt mit kleinem Groß und großer Genua. Das lange Heck mit Badeplattform ragt weit hinter das Ruder hinaus und schwenkt beim Drehen kräftig aus. Bugstrahlruder nachgerüstet, wie bei vielen Eignern.',
     hull: {
-      loa: 12.1, lwl: 9.7, beam: 3.45, bwl: 2.9, draft: 1.8, displacement: 7500, ballast: 2900,
-      freeboard: 1.25, keel: 'flossenkiel', kielSehne: 2.8, stern: 'spiegel', clrFromBow: 0.5, hullColor: '#f7f7f3',
-      // nach einem Foto an Land: weißer Rumpf mit breitem dunkelblauem Band, darin zwei Rumpffenster je Seite, dunkelblaues
-      // Unterwasserschiff, flacher Aufbau; Teakdeck laut Angebot
-      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'alu', fenster: 'rumpf', rumpffenster: [0.5, 0.6], reling: true, kajuete: { von: 0.3, hoehe: 0.75 }, streifen: '#1b2d6b', streifenLage: [0.2, 0.52], wasserpass: '#1b2d6b', unterwasser: '#1b2d6b' },
-      sectionFullness: 2.6, prop: 'fest2', enginePower: 31.6, steering: 'rad', // Yanmar 4JHE, 43 PS, Welle, Zweiblattpropeller
+      // Freibord im Zertifikat 1,50 m, hier als Höhe am Bug gelesen; mittschiffs nach den Fotos rund 1,25 m
+      loa: 12.1, lwl: 9.7, beam: 3.45, bwl: 3.2, draft: 1.8, displacement: 7000, ballast: 3000,
+      freeboard: 1.25, keel: 'flossenkiel', kielSehne: 2.8, stern: 'spiegel', clrFromBow: 0.47, hullColor: '#f7f7f3',
+      // Heck nach Fotos: Die Bordwand fällt auf den letzten 1,7 m bis zur Plattform ab, das Wasser verlässt der Rumpf rund 1,5 m vor deren Ende.
+      // Ruder und Propeller rücken dadurch nach vorn; der Propeller sitzt nach Angabe des Eigners rund 1 m hinter der Steuersäule.
+      badeheck: { von: 0.86, hoehe: 0.36 }, heckUeberhang: 1.5,
+      optik: {
+        rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'alu', fenster: 'einzeln', rumpffenster: [0.29, 0.41], reling: true, mittelcockpit: true, plicht: [0.525, 0.73], rad: 0.685,
+        kajuete: { von: 0.3, hoehe: 0.95 }, band: '#1b2d6b', streifen: '#1b2d6b', streifenLage: [0.46, 0.82], streifenLuecken: [[0.825, 0.833], [0.856, 0.864]], wasserpass: '#1b2d6b', unterwasser: '#1b2d6b',
+        sprayhood: '#1d2f5e', bimini: '#1d2f5e', solar: true,
+      },
+      sectionFullness: 2.2, prop: 'fest2', propDiameter: 0.457, enginePower: 32.4, steering: 'rad', // Yanmar, starrer Propeller 18 × 16 Zoll auf Welle; Zahl der Blätter nicht genannt
+      bowThruster: 75, // ab Werk keins; Eigner berichten von nachgerüsteten 4 kW, das sind nach Herstellerangaben üblicher Anlagen rund 75 kp (Richtwert)
     },
     rig: {
-      rigType: 'slup_topp', I: 15.2, J: 4.3, P: 13.6, E: 4.1, mastFromBow: 4.3, boomHeight: 1.3,
-      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.4, handling: 'rollfock', furl: 0,
+      // Groß 28,3 m², Genua 48,3 m², Masttopp 16 m über Wasser (Zertifikat)
+      rigType: 'slup_topp', I: 14.4, J: 4.3, P: 12.3, E: 4.18, mastFromBow: 4.3, boomHeight: 1.3,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.52, handling: 'rollfock', furl: 0,
       secondJib: 'keine', cloth: 'dacron_alt', mainReef: 0, mainRoach: 0.06, bowsprit: 0,
     },
   },
@@ -188,7 +196,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.4, lwl: 9.1, beam: 3.42, bwl: 3.0, draft: 1.95, displacement: 5300, ballast: 1550,
       freeboard: 1.25, keel: 'flossenkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, streifen: '#2c4c86', wasserpass: '#2c4c86' },
+      optik: { sprayhood: '#24406f', rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, streifen: '#2c4c86', wasserpass: '#2c4c86' },
       saildrive: true,
       sectionFullness: 2.8,
     },
@@ -208,7 +216,7 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 11.4, lwl: 10.6, beam: 3.9, bwl: 3.4, draft: 1.95, displacement: 7400, ballast: 2200,
       freeboard: 1.35, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#d9dde2',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, wasserpass: '#39424c', unterwasser: '#23272c' },
+      optik: { sprayhood: '#33383d', rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, wasserpass: '#39424c', unterwasser: '#23272c' },
       saildrive: true,
       sectionFullness: 3.4,
     },

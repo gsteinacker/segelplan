@@ -50,6 +50,20 @@ export interface BootsOptik {
   rumpffenster?: number[];
   wasserpass?: string;
   unterwasser?: string;
+  /** schräge Lücken im Farbband am Heck: Lage als Anteil der Länge (von, bis) */
+  streifenLuecken?: [number, number][];
+  /** Farbband an den Seiten von Kajüte, Plichtsüll und Achterkajüte, darin die Fenster */
+  band?: string;
+  /** Plicht: Vorder- und Hinterkante (Anteil der Länge vom Bug), ohne Angabe Faustregel je Bauart */
+  plicht?: [number, number];
+  /** Steuersäule (Anteil der Länge vom Bug) */
+  rad?: number;
+  /** Tuchfarbe der Sprayhood; nur am eigenen Boot */
+  sprayhood?: string;
+  /** Tuchfarbe des umgelegten Biminis über der Plicht; nur am eigenen Boot */
+  bimini?: string;
+  /** Solarmodul an der Reling neben der Plicht, je Seite; nur am eigenen Boot */
+  solar?: boolean;
 }
 
 export interface HullParams {
@@ -68,6 +82,10 @@ export interface HullParams {
   hullColor: string;
   /** Holz, Leisten und Farben im Hafenkino; ohne Angabe nach Bauart */
   optik?: BootsOptik;
+  /** Badeheck: Ab `von` (Anteil der Länge) fällt die Bordwand bis zur Plattform ab, `hoehe` (m) über dem Wasser; Stufen dazwischen */
+  badeheck?: { von: number; hoehe: number };
+  /** Überhang hinter der Wasserlinie (m); ohne Angabe Faustregel je Heckform */
+  heckUeberhang?: number;
   sectionFullness: number; // Exponent Spantform 2 = rund, 3–4 = kastig/modern
   /** Propeller beim Segeln; ohne Angabe „ohne“ (kein Propellerwiderstand) */
   prop?: PropType;
