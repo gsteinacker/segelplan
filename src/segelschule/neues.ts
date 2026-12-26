@@ -17,6 +17,17 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Dein Boot und Bagenkop, näher am Original',
+    text: 'Das eigene Boot hat jetzt Persenning, Ankerwinsch und Klampen, manche auch eine Sprayhood. Die Sunbeam 40 ist nach Werftunterlagen neu gebaut, und in Bagenkop stehen die roten Giebelhäuser am Hafen.',
+    bild: { name: 'bagenkop', alt: 'Die Sunbeam 40 vor den roten Giebelhäusern von Bagenkop' },
+    link: { href: '/hafenkino/?boot=sunbeam40&hafen=bagenkop', text: 'Mit der Sunbeam nach Bagenkop' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Genauere Tiefen in der Dänischen Südsee',
+    text: 'Neun Häfen und Buchten, darunter Svendborg, Marstal und Faaborg, zeigen die Tiefen jetzt nach dem amtlichen dänischen Tiefenmodell. In Birkholm führt die schmale Rinne genau zwischen den Pricken hindurch.',
+    link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
+  },
+  {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gedränge in Schleuse und Kanal',
     text: '„Knallvoll“ gibt es jetzt auch in Lemmer, Middelburg und Goes: Boote an beiden Kanalufern, und in der Lemstersluis ist nur noch ein Platz frei oder gar keiner. Öffnet das Tor, laufen die anderen Boote mit aus.',
     link: { href: '/hafenkino/?boot=auguste&hafen=lemmer-ort&belegung=knallvoll', text: 'Nach Lemmer' },

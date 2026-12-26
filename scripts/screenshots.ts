@@ -31,12 +31,15 @@ const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: 
 interface Szene {
   name: string; hafen: string; boot: { x: number; y: number; kurs: number }; kamera: [x: number, y: number, h: number]; blick: [x: number, y: number, h: number];
   nacht?: boolean; belegung?: string; bruecke?: boolean;
+  /** anderes Boot als die Auguste (id aus boats.ts) */
+  schiff?: string;
   /** unter Maschine statt unter Segeln */
   motor?: boolean;
   /** Tele: vergrößert das Bild, ohne näher heranzugehen */
   zoom?: number;
 }
 const SZENEN: Szene[] = [
+  { name: 'bagenkop', hafen: 'bagenkop', schiff: 'sunbeam40', boot: { x: -3, y: -8, kurs: 75 }, kamera: [-17, -27, 4.5], blick: [5, 16, 3.5], motor: true },
   { name: 'soenderborg', hafen: 'soenderborg-stadt', boot: { x: -123, y: 236, kurs: -86 }, kamera: [-100, 178, 8], blick: [-126, 262, 8], bruecke: true },
   { name: 'dyvig', hafen: 'dyvig', boot: { x: -352, y: -468, kurs: 20 }, kamera: [-322, -414, 4.5], blick: [-342, -450, 1.5] },
   { name: 'zierikzee', hafen: 'zierikzee', boot: { x: 815, y: 566, kurs: 15 }, kamera: [778, 552, 9], blick: [880, 600, 9] },
@@ -91,7 +94,7 @@ try {
     await page.close();
   };
   for (const s of SZENEN.filter((s) => neues(s.name))) {
-    const page = await seite(`hafenkino/?boot=auguste&hafen=${s.hafen}${s.belegung ? `&belegung=${s.belegung}` : ''}`);
+    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}${s.belegung ? `&belegung=${s.belegung}` : ''}`);
     await page.evaluate(async (s) => {
       const H = (window as any).__hafen, S = H.stage;
       if (s.motor) [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')!.click();
