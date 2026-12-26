@@ -1,4 +1,5 @@
 import { sucheWeg, weitereBoote, type Belegung } from './belegung';
+import { bahnPunkte } from './brueckenstau';
 import type { BoatPreset } from '../model/types';
 import { naheAn, punktIn } from '../model/umriss';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
@@ -151,9 +152,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     hoehen = { ...D.hoehen, m };
   }
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
-    const einzeln = cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || pointIn(b.pts, e.x, e.y));
+    const einzeln = cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
     const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(hoehen || fels !== null ? { boden } : {}) };
+    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln ? { fest: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
   };
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
@@ -738,6 +739,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     const neu = weitereBoote({ stufe, mehr: voll ? 200 : 90, own, flotte: auf, kanten, reihen: [...reihen.values()], boxL, boxW, koepfe, frei: frei2, umriss: boatPoly });
     da = boote();
     neu.forEach(({ art: _art, ...n }, i) => dazu({ ...n, ...taufe(1200 + i) }));
+    if (voll && cfg.kanaele) fuelleKanaele(cfg.kanaele);
     // Traube am Stegkopf: an das äußerste Boot, das noch erreichbar ist
     if (voll) for (const k of koepfe.map((q) => ({ q, d: Math.hypot(q.p[0] - mitte[0], q.p[1] - mitte[1]) })).sort((a, b) => a.d - b.d).slice(0, 8).map((x) => x.q)) {
       const dort = neu.filter((n) => n.art === 'kopf' && Math.abs((n.x - k.p[0]) * -k.u[1] + (n.y - k.p[1]) * k.u[0]) < 0.5 && (n.x - k.p[0]) * k.u[0] + (n.y - k.p[1]) * k.u[1] > 0 && Math.hypot(n.x - k.p[0], n.y - k.p[1]) < 20);
@@ -761,6 +763,55 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       }
     }
     frei.text += voll ? ' Der Hafen ist knallvoll, die Boote sind erfunden.' : ' Der Hafen ist voll, einzelne Plätze sind noch frei.';
+    /**
+     * Kanäle (ADR 0038): Boote an beiden Ufern, auch zu zweit nebeneinander, wo Poller oder Klampen sind und das Gegenufer 17 bis 100 m entfernt ist. Sie gehen
+     * `ohnePlaetze` vor. Jede Seite belegt höchstens die halbe Breite ohne Fahrgasse, darum bleibt die Gasse frei. Bei Klappbrücken, an der
+     * Schleuse und auf den Bahnen der Wartenden liegt niemand.
+     */
+    function fuelleKanaele(kanaele: P[][]) {
+      const amKanal = (x: number, y: number) => kanaele.some((l) => l.some(([bx, by], i) => { if (!i) return false; const [ax, ay] = l[i - 1], dx = bx - ax, dy = by - ay, f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + f * dx - x, ay + f * dy - y) < 50; }));
+      const GASSE = Math.max(10, beam + 6), HOECHSTENS = 160, poller = points.filter((q) => (q.kind === 'poller' || q.kind === 'klampe') && !q.boot);
+      const tabu: { p: P; r: number }[] = [{ p: von, r: loa * 1.5 }, { p: [cfg.start.x, cfg.start.y], r: loa * 1.5 }, ...(cfg.klapp ?? []).map((k) => ({ p: [k.x, k.y] as P, r: 45 })), ...wege.map((w) => ({ p: w[w.length - 1], r: loa * 0.6 }))];
+      if (cfg.schleuse) for (let a = -cfg.schleuse.l / 2 - 45; a <= cfg.schleuse.l / 2 + 45; a += 8) tabu.push({ p: [cfg.schleuse.x + a * Math.cos(cfg.schleuse.psi), cfg.schleuse.y + a * Math.sin(cfg.schleuse.psi)], r: 14 });
+      for (const s of cfg.stau ?? []) for (const bahn of s.bahnen) for (const p of bahnPunkte(s.linie, bahn)) tabu.push({ p, r: 4.5 });
+      for (const l of Object.values(cfg.schleuse?.aus ?? {})) for (let i = 0; i + 1 < l.length; i++) { const [ax, ay] = l[i], [bx, by] = l[i + 1], m = Math.ceil(Math.hypot(bx - ax, by - ay) / 3); for (let k = 0; k < m; k++) tabu.push({ p: [ax + ((bx - ax) * k) / m, ay + ((by - ay) * k) / m], r: 3 }); }
+      const erlaubt = (u: P[]) => { const k = bboxOf(u), nah = (x: number, y: number, r: number) => x > k.x0 - r && x < k.x1 + r && y > k.y0 - r && y < k.y1 + r && (pip(u, x, y) || polyDist(u, x, y) < r); return !tabu.some((q) => nah(q.p[0], q.p[1], q.r)) && !wegPunkte.some(([x, y]) => nah(x, y, platz)) && !reserviert.some((r) => beruehrt(probe(u), r, 0)); };
+      const ufer: { x: number; y: number; u: P; n: P; weit: number; d: number; i: number }[] = [];
+      const bezug: P[] = [mitte, von, ...(cfg.klapp ?? []).map((k): P => [k.x, k.y]), ...(cfg.schleuse ? [[cfg.schleuse.x, cfg.schleuse.y] as P] : [])];
+      let nr = 0;
+      for (const ar of areas) if (ar.kind !== 'steg') {
+        // am Ufer entlang, über Knicke hinweg: Das Boot liegt an der Sehne zwischen zwei Punkten im Abstand von 10 m
+        const lang = [0]; ar.pts.forEach(([x, y], i) => { const [bx, by] = ar.pts[(i + 1) % ar.pts.length]; lang.push(lang[i] + Math.hypot(bx - x, by - y)); });
+        const umfang = lang[ar.pts.length]; let e = 0;
+        const bei = (t: number): P => { const q = ((t % umfang) + umfang) % umfang; if (q < lang[e]) e = 0; while (lang[e + 1] < q) e++; const [ax, ay] = ar.pts[e], [bx, by] = ar.pts[(e + 1) % ar.pts.length], f = (q - lang[e]) / (lang[e + 1] - lang[e] || 1); return [ax + (bx - ax) * f, ay + (by - ay) * f]; };
+        for (let t = 5; t < umfang - 5;) {
+          const [x, y] = bei(t), d = Math.min(...bezug.map((q) => Math.hypot(q[0] - x, q[1] - y)));
+          if (d > 700 || !amKanal(x, y)) { t += 6; continue; }
+          const a = bei(t - 5), b = bei(t + 5), L = Math.hypot(b[0] - a[0], b[1] - a[1]); nr++;
+          if (L < 9.7) { t += 2; continue; } // Ecke
+          const u: P = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n: P = [-u[1], u[0]]; if (pip(ar.pts, x + n[0] * 0.6, y + n[1] * 0.6)) n = [u[1], -u[0]];
+          if (!poller.some((q) => Math.abs((q.x - x) * u[0] + (q.y - y) * u[1]) < 6 && Math.abs((q.x - x) * n[0] + (q.y - y) * n[1]) < 1.8)) { t += 3; continue; }
+          // Breite bis zum Gegenufer, die engste Stelle über die Bootslänge
+          let weit = Infinity;
+          for (const v of [-5, 0, 5]) { let w = 1.5; while (w < 101 && !solidNear(x + u[0] * v + n[0] * w, y + u[1] * v + n[1] * w, 0.3)) w += 1; weit = Math.min(weit, w); }
+          if (weit >= 17 && weit <= 100) { ufer.push({ x, y, u, n, weit, d, i: nr }); t += 11.7; } else t += 3;
+        }
+      }
+      ufer.sort((p, q) => p.d - q.d);
+      let zahl = 0;
+      for (const { x, y, u, n, weit, i } of ufer) {
+        if (zahl >= HOECHSTENS) break;
+        if (hash(i, 71) < 0.08) continue;
+        let ab = 0.35;
+        for (let k = 0; k < 2; k++) {
+          const f = auf.filter((b) => b.hull.loa <= 11.2 && ab + b.hull.beam <= (weit - GASSE) / 2); if (!f.length || (k && hash(i, 72) < 0.35)) break;
+          const b = f[Math.floor(hash(i, 73 + k) * f.length)], m = ab + b.hull.beam / 2, px = x + n[0] * m, py = y + n[1] * m, psi = Math.atan2(u[1], u[0]) + (hash(i, 75 + k) < 0.5 ? 0 : Math.PI), um = boatPoly(b, px, py, psi);
+          if (!passt(um, Math.min(b.hull.draft, 1.6)) || !erlaubt(um)) break;
+          dazu({ boat: b, x: px, y: py, psi, ...taufe(2000 + zahl++) });
+          ab += b.hull.beam + 0.3;
+        }
+      }
+    }
     function sucheZu(ab: P, ziel: P) { const w = sucheWeg(obstacles, ab, ziel, eng, nass, 4); if (w) wege.push(w); }
   }
   function flotteFuer() { return fleet; }

@@ -1,0 +1,46 @@
+# Offene Themen: empfohlene Reihenfolge
+
+Stand: 2026-12-26. Zuerst, was jeden Nutzer betrifft, dann kleine Schritte mit guter Wirkung, zuletzt die großen Themen.
+Rückmeldungen von Nutzern gehen vor. Ist ein Thema erledigt, verschwindet die Zeile hier und im verlinkten Plan.
+
+## 0. Rückmeldungen von Nutzern
+
+Derzeit nur eine Rückfrage offen: Ruckeln auf einem Laptop (Eigner einer Sunbeam 40, 2026-12-26). Nach Browser und Grafik fragen,
+die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
+
+## 1. Zuerst: betrifft jeden Nutzer
+
+| Nr. | Thema | Aufwand | Plan |
+|---|---|---|---|
+| 1.1 | Leistung auf älteren Smartphones und Laptops messen | klein | [Leistung](hafenkino-ideen.md#leistung-auf-älteren-smartphones) |
+| 1.2 | Startleiste neu ordnen, Entwurf gemeinsam überarbeiten | mittel | [Kleine offene Punkte](hafenkino-ideen.md#kleine-offene-punkte) |
+
+## 2. Danach: kleine Schritte mit guter Wirkung
+
+| Nr. | Thema | Aufwand | Plan |
+|---|---|---|---|
+| 2.1 | Schoner: zweites Vorsegel, richtige Segelnamen | mittel | [Schoner](hafenkino-ideen.md#schoner-zweites-vorsegel-und-richtige-namen) |
+| 2.2 | Mehr Boote vor den Klappbrücken, Middelburg voller | klein | [Belegung](hafenkino-ideen.md#belegung-des-hafens), [ADR 0038](../adr/0038-knallvoll-in-kanal-und-schleuse.md) |
+| 2.3 | Hinnerk und Fiete für alle, mit Schalter | klein | [Zuschauer](hafenkino-ideen.md#werftrechnung-und-zuschauer) |
+| 2.4 | Kamera nicht unter Deck | klein | [Kamera](hafenkino-ideen.md#kamera-nicht-unter-deck) |
+| 2.5 | Vorführungen mit Vindö 50 und Schoner: Fahrwege anpassen | mittel | [Kleine offene Punkte](hafenkino-ideen.md#kleine-offene-punkte) |
+
+## 3. Bei Gelegenheit
+
+| Nr. | Thema | Aufwand | Plan |
+|---|---|---|---|
+| 3.1 | Mann über Bord, Aufstoppen und Boje bei Welle | klein | [MOB](hafenkino-ideen.md#mann-über-bord-bei-welle), [Aufstoppen](hafenkino-ideen.md#aufstoppen-und-boje-bei-welle), [Seegang](hafenkino-seegang.md) |
+| 3.2 | Promenade in Pula und Rovinj | klein | [Ideen](hafenkino-ideen.md) |
+| 3.3 | Sønderborg: Strom im Sund, amtliche Signale | klein | [Ideen](hafenkino-ideen.md) |
+| 3.4 | Dämmerung, Kleinteile, Segeltuch und Metall | mittel | [Nacht](hafenkino-nacht.md#offene-fragen), [Fotorealismus](fotorealismus.md) |
+
+## 4. Große Themen, einzeln entscheiden
+
+| Nr. | Thema | Plan |
+|---|---|---|
+| 4.1 | Wetterkunde als eigene App | [Wetterkunde](wetterkunde.md), [eigene Fotos](wetterkunde-eigene-fotos.md) |
+| 4.2 | Neues Revier: Bodensee oder Chiemsee | [Weitere Häfen](hafenkino-ideen.md#weitere-häfen) |
+| 4.3 | Regatta (Stufe 1 begonnen, liegt beiseite; erst auf Zuruf) | [Regatta](regatta.md) |
+
+Weitere Pläne: [Ausbildung Hafenkino](ausbildung-hafenkino.md), [Kartentisch](ausbildung-kartentisch.md), [Segelplan](ausbildung-segelplan.md),
+[Häuser](hafenkino-haeuser.md), [Törn ablösen](toern-abloesen.md), [Trainer erweitern](trainer-erweitern.md).

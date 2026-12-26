@@ -143,6 +143,7 @@ svg[data-land=bb] [data-land=bb], svg[data-land=stb] [data-land=stb], svg[data-l
 :is(.ln-tat, .ln-crew, .ln-mehr) > button { flex: 1; }
 /* auf Slip: neben „ausbringen“, solange die Leine an Bord ist; Anlegebier klein und unauffällig in der unteren Zeile */
 .ln-tat > .slip { flex: 0 0 84px; font-weight: 500; }
+.ln-tat > .slip.on { background: rgba(51, 225, 255, .18); color: var(--acc); }
 body.compact .ln-tat > .slip { flex-basis: 60px; }
 .ln-mehr > .bier { flex: 0 0 auto; padding: 0 9px; font-size: 15px; opacity: .75; }
 .ln-mehr > .bier:hover, .ln-mehr > .bier.on { opacity: 1; }

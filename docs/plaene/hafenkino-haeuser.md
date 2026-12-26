@@ -1,5 +1,7 @@
 # Vorschlag: landestypische Häuser im Hafenkino
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 Stand: 2026-12-23. Schritt 1 und 2 sind umgesetzt ([ADR 0029](../adr/0029-landestypische-haeuser.md)); Schritt 3 (Foto-Texturen) ist offen.
 
 ## Befund

@@ -16,6 +16,27 @@ export interface StauPlan {
 /** Fahrt beim Durchfahren und Anfahren (geschätzt), Abstand zum Boot davor (m) */
 const FAHRT = 2.5 * KN, ANFAHRT = 0.25, ABSTAND = 18;
 
+/** Punkt auf der Bahn eines Wartenden nach `weg` Metern */
+export function bahnPunkt(linie: P[], bahn: P[], weg: number): P {
+  const b = bahn, r = Math.sign(b[b.length - 1][0] - b[0][0]), s = b[0][0] + r * weg;
+  let i = 0;
+  while (i < b.length - 2 && (s - b[i + 1][0]) * r > 0) i++;
+  const k = Math.max(0, Math.min(1, (s - b[i][0]) / (b[i + 1][0] - b[i][0]))), q = b[i][1] + (b[i + 1][1] - b[i][1]) * k * k * (3 - 2 * k);
+  let rest = s;
+  for (let j = 0; ; j++) {
+    const [ax, ay] = linie[j], [bx, by] = linie[j + 1], L = Math.hypot(bx - ax, by - ay);
+    if (rest > L && j < linie.length - 2) { rest -= L; continue; }
+    const ux = (bx - ax) / L, uy = (by - ay) / L;
+    return [ax + ux * rest - uy * q, ay + uy * rest + ux * q];
+  }
+}
+/** alle 3 m ein Punkt, vom Wartepunkt bis zum Liegeplatz */
+export function bahnPunkte(linie: P[], bahn: P[]): P[] {
+  const r: P[] = [], lang = Math.abs(bahn[bahn.length - 1][0] - bahn[0][0]);
+  for (let s = 0; s <= lang; s += 3) r.push(bahnPunkt(linie, bahn, s));
+  return r;
+}
+
 export class Wartender {
   x = 0; y = 0; psi = 0;
   /** zurückgelegter Weg auf der Bahn und Fahrt */
@@ -29,19 +50,7 @@ export class Wartender {
   get da(): boolean { return this.weg >= this.lang; }
   /** Strecke auf der Linie des Kanals */
   get s(): number { return this.bahn[0][0] + Math.sign(this.bahn[this.bahn.length - 1][0] - this.bahn[0][0]) * this.weg; }
-  punkt(weg: number): P {
-    const b = this.bahn, r = Math.sign(b[b.length - 1][0] - b[0][0]), s = b[0][0] + r * weg;
-    let i = 0;
-    while (i < b.length - 2 && (s - b[i + 1][0]) * r > 0) i++;
-    const k = Math.max(0, Math.min(1, (s - b[i][0]) / (b[i + 1][0] - b[i][0]))), q = b[i][1] + (b[i + 1][1] - b[i][1]) * k * k * (3 - 2 * k);
-    let rest = s;
-    for (let j = 0; ; j++) {
-      const [ax, ay] = this.linie[j], [bx, by] = this.linie[j + 1], L = Math.hypot(bx - ax, by - ay);
-      if (rest > L && j < this.linie.length - 2) { rest -= L; continue; }
-      const ux = (bx - ax) / L, uy = (by - ay) / L;
-      return [ax + ux * rest - uy * q, ay + uy * rest + ux * q];
-    }
-  }
+  punkt(weg: number): P { return bahnPunkt(this.linie, this.bahn, weg); }
   /** Kurs als Sehne über das halbe Boot: So dreht es an den Knicken der Linie weich */
   private stelle() {
     const h = this.boot.hull.loa / 3, [ax, ay] = this.punkt(this.weg - h), [bx, by] = this.punkt(this.weg + h);

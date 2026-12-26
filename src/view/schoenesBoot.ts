@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BoatPreset, BootsOptik } from '../model/types';
 import type { HydroModel } from '../physics/hydro';
+import { deckHeight } from '../model/rig';
 import { bowThruster, buildAppendages, buildMotorSuperstructure, stations, type Station } from './hull';
 import { mahagoniTextur, namensTextur, teakdeckGrauTextur, teakdeckTextur, teakGrauTextur, teakTextur } from './holz';
 
@@ -65,6 +66,12 @@ const M = {
   messing: () => stoff('messing', () => new THREE.MeshStandardMaterial({ color: '#c79a45', metalness: 0.9, roughness: 0.28 })),
   alu: () => stoff('alu', () => new THREE.MeshStandardMaterial({ color: '#b9bfc5', metalness: 0.75, roughness: 0.38 })),
   fender: () => stoff('fender', () => new THREE.MeshStandardMaterial({ color: '#eef0ef', roughness: 0.5 })),
+  farbe: (f: string) => stoff(`farbe${f}`, () => new THREE.MeshPhysicalMaterial({ color: f, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.15 })),
+  tuch: (f: string) => stoff(`tuch${f}`, () => new THREE.MeshStandardMaterial({ color: f, roughness: 0.92, side: THREE.DoubleSide })),
+  folie: () => stoff('folie', () => new THREE.MeshPhysicalMaterial({ color: '#c9d3d6', roughness: 0.12, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })),
+  leine: () => stoff('leine', () => new THREE.MeshStandardMaterial({ color: '#e6e2d4', roughness: 0.95 })),
+  gelb: () => stoff('gelb', () => new THREE.MeshStandardMaterial({ color: '#f0d400', roughness: 0.7 })),
+  solar: () => stoff('solar', () => new THREE.MeshPhysicalMaterial({ color: '#0b0f18', roughness: 0.18, clearcoat: 0.8 })),
   dunkel: () => stoff('dunkel', () => new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.9 })),
 };
 
@@ -100,12 +107,13 @@ class Teile {
 }
 
 /** Rumpf mit Lack oder geklinkerten Planken; Antifouling, Wasserpass und Zierstreifen mit sauberer Kante im Shader */
-function rumpfMaterial(o: BootsOptik, farbe: string): THREE.MeshPhysicalMaterial {
+function rumpfMaterial(o: BootsOptik, farbe: string, laenge: number): THREE.MeshPhysicalMaterial {
   const holz = o.rumpf === 'klinker';
   const m = new THREE.MeshPhysicalMaterial({ color: holz ? '#ffffff' : farbe, roughness: holz ? 0.34 : 0.26, clearcoat: 0.9, clearcoatRoughness: 0.08, side: THREE.DoubleSide });
   const u = {
     uAnti: { value: new THREE.Color(o.unterwasser ?? '#1c2b4a') }, uPass: { value: new THREE.Color(o.wasserpass ?? '#e9e6dc') },
     uStreifen: { value: new THREE.Color(o.streifen ?? farbe) }, uMitStreifen: { value: o.streifen ? 1 : 0 }, uStreifenLage: { value: new THREE.Vector2(...(o.streifenLage ?? [0.13, 0.2])) },
+    uLuecken: { value: new THREE.Vector4(-1, -1, -1, -1).fromArray([...(o.streifenLuecken ?? []).flat().map((q) => q * laenge), -1, -1, -1, -1]) },
     uHolz: { value: holz ? mahagoniTextur() : null },
   };
   m.onBeforeCompile = (s) => {
@@ -115,7 +123,7 @@ function rumpfMaterial(o: BootsOptik, farbe: string): THREE.MeshPhysicalMaterial
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vRumpf = aRumpf; vHoehe = position.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRumpf; varying float vHoehe; // vRumpf: Abstand vom Bug (m), Abwicklung unter der Deckskante (m), Gang
-      uniform vec3 uAnti, uPass, uStreifen; uniform float uMitStreifen; uniform vec2 uStreifenLage;
+      uniform vec3 uAnti, uPass, uStreifen; uniform float uMitStreifen; uniform vec2 uStreifenLage; uniform vec4 uLuecken;
       ${holz ? 'uniform sampler2D uHolz;' : ''}
       float kante(float x, float k) { float w = max(fwidth(x), 1e-4); return smoothstep(k - w, k + w, x); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -123,7 +131,9 @@ function rumpfMaterial(o: BootsOptik, farbe: string): THREE.MeshPhysicalMaterial
       vec3 rumpf = texture2D(uHolz, vec2(vRumpf.x / 2.4 + gang * 0.37, vRumpf.y / 0.6 + gang * 0.21)).rgb * (0.88 + 0.24 * fract(gang * 0.618));
       // Schattenfuge unter der überlappenden Plankenkante
       rumpf *= mix(0.4, 1.0, smoothstep(0.0, 0.1 + fwidth(vRumpf.z), imGang));` : 'vec3 rumpf = diffuseColor.rgb;'}
-      rumpf = mix(rumpf, uStreifen, uMitStreifen * kante(vRumpf.y, uStreifenLage.x) * (1.0 - kante(vRumpf.y, uStreifenLage.y)));
+      float schraeg = vRumpf.x - 0.75 * vRumpf.y; // Lücken im Band laufen nach unten achteraus
+      float band = (1.0 - kante(schraeg, uLuecken.x) * (1.0 - kante(schraeg, uLuecken.y))) * (1.0 - kante(schraeg, uLuecken.z) * (1.0 - kante(schraeg, uLuecken.w)));
+      rumpf = mix(rumpf, uStreifen, uMitStreifen * band * kante(vRumpf.y, uStreifenLage.x) * (1.0 - kante(vRumpf.y, uStreifenLage.y)));
       float ueber = kante(vHoehe, 0.03);
       diffuseColor.rgb = mix(uAnti, mix(uPass, rumpf, kante(vHoehe, 0.11)), ueber);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(0.85, roughnessFactor, ueber);');
@@ -161,7 +171,8 @@ function rumpfNetz(st: Station[], boat: BoatPreset): THREE.BufferGeometry {
     for (let k = 0; k < ring; k++) {
       const kk = k <= N ? k : 2 * N - k, side = k < N ? -1 : 1;
       pos.push(s.x + neigung(s, halb[kk][0]), halb[kk][0], side * halb[kk][1]);
-      extra.push(s.a, weg[kk], (weg[kk] / (weg[N] || 1)) * GAENGE);
+      // Streifen laufen am Badeheck waagerecht weiter, obwohl die Bordwand abfällt
+      extra.push(s.a, weg[kk] + deckHeight(boat, s.a) - s.f, (weg[kk] / (weg[N] || 1)) * GAENGE);
     }
   }
   for (let i = 0; i < st.length - 1; i++) for (let k = 0; k < ring - 1; k++) {
@@ -204,7 +215,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   const leiste = o.leisten === 'mahagoni' ? M.mahagoni() : o.leisten === 'teak' ? M.teak() : M.alu();
   const aufbau = o.aufbau === 'mahagoni' ? M.mahagoni() : M.weiss();
 
-  const rumpfGeo = rumpfNetz(st, boat), rumpfMat = rumpfMaterial(o, h.hullColor);
+  const rumpfGeo = rumpfNetz(st, boat), rumpfMat = rumpfMaterial(o, h.hullColor, L);
   const rumpf = new THREE.Mesh(rumpfGeo, rumpfMat);
   rumpf.castShadow = rumpf.receiveShadow = true;
   group.add(rumpf);
@@ -236,11 +247,12 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   }
 
   // ── Plicht und Deck ──
-  const motor = !!boat.motor;
-  const pa0 = 0.625 * L, pa1 = (o.mittelcockpit ? 0.81 : h.stern === 'spitzgatt' ? 0.86 : 0.88) * L;
+  const motor = !!boat.motor, eigen = !bild.nachbar;
+  const badeheck = h.badeheck, LE = badeheck ? badeheck.von * L : L; // LE: hier endet das Deck
+  const pa0 = (o.plicht?.[0] ?? 0.625) * L, pa1 = (o.plicht?.[1] ?? (o.mittelcockpit ? 0.81 : h.stern === 'spitzgatt' ? 0.86 : 0.88)) * L;
   let pw = 0.29 * h.beam;
   for (let a = pa0; a <= pa1; a += 0.2) pw = Math.min(pw, an(a).b - 0.38);
-  const as = [...st.map((s) => s.a), ...(motor ? [] : [pa0, pa1])].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-4);
+  const as = [...st.map((s) => s.a), ...(motor ? [] : [pa0, pa1]), ...(badeheck ? [LE] : [])].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-4);
   {
     const pos: number[] = [], uv: number[] = [], idx: number[] = [], spalten = 13;
     for (const a of as) {
@@ -253,6 +265,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       }
     }
     for (let i = 0; i < as.length - 1; i++) for (let k = 0; k < spalten - 1; k++) {
+      if (badeheck && as[i] >= LE - 1e-6) continue; // Stufen: siehe badeheckStufen
       if (!motor && k >= 4 && k < 8 && as[i] >= pa0 - 1e-6 && as[i + 1] <= pa1 + 1e-6) continue; // Plicht offen
       const a = i * spalten + k, b = a + 1, d = a + spalten, e = d + 1;
       idx.push(a, d, b, b, d, e);
@@ -278,10 +291,11 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       t.add(m, n.geo());
     }
   };
-  kantenleiste(leiste, 0.02, L * 0.995, 0.005, 0, 0.035, 0.07);       // Fußreling
-  kantenleiste(M.teak(), 0.06, L * 0.995, 0.035, -0.11, 0.05, 0.05);  // Scheuerleiste: immer Teak
+  kantenleiste(leiste, 0.02, LE * 0.995, 0.005, 0, 0.035, 0.07);       // Fußreling
+  if (o.band) kantenleiste(M.alu(), 0.4, LE * 0.995, 0.02, -0.36, 0.05, 0.035); // Sunbeam: Metallschiene über dem Farbband
+  else kantenleiste(M.teak(), 0.06, LE * 0.995, 0.035, -0.11, 0.05, 0.05);  // Scheuerleiste: immer Teak
   if (o.deck === 'teak') {
-    kantenleiste(M.teak(), 0.1, L * 0.99, -0.03, 0.002, 0.1, 0.012);  // Leibholz
+    kantenleiste(M.teak(), 0.1, LE * 0.99, -0.03, 0.002, 0.1, 0.012);  // Leibholz
     const n = new Netz(), a1 = motor ? boat.motor!.cabinFromBow : 0.3 * L; // Fischung in der Mitte des Vordecks
     for (let i = 0; i < 12; i++) {
       const q = (j: number, s: number) => { const a = 0.15 + ((a1 - 0.15) * j) / 12, w = Math.min(0.07, an(a).b * 0.5); return v(X(a), deckY(a, 0) + 0.006, s * w); };
@@ -297,6 +311,8 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   } else {
     plicht(); kajuete(); decksbeschlaege();
     if (o.mittelcockpit) { achterkajuete(); windschutzscheibe(); }
+    if (badeheck) badeheckStufen();
+    if (eigen) ausruestung();
   }
 
   function plicht() {
@@ -309,17 +325,22 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       t.kasten(holzsitz, l, 0.035, bank + 0.03, xm, sitz, s * (pw - bank / 2));
       t.kasten(wand, l, f - sitz + 0.06, 0.02, xm, (f + sitz) / 2, s * (pw + 0.008));
       // Süll: zur Achterkante hin niedriger
-      const n = new Netz(), y = (q: number) => 0.24 - 0.1 * weich(q);
+      const n = new Netz(), y = (q: number) => (o.band ? 0.4 : 0.24 - 0.1 * weich(q));
       for (let i = 0; i < 10; i++) {
         const p = (j: number, k: number) => { const q = j / 10, a = pa0 + (pa1 - pa0) * q; return v(X(a), an(a).f + (k > 1 ? y(q) : -0.03), s * (pw + 0.015 + (k === 1 || k === 2 ? 0.035 : 0) + (k > 1 ? 0.03 : 0))); };
         const innen = p(i, 0).add(p(i, 2)).add(p(i + 1, 0)).add(p(i + 1, 2)).multiplyScalar(0.25);
         for (let k = 0; k < 4; k++) n.quad(p(i, k), p(i + 1, k), p(i + 1, (k + 1) % 4), p(i, (k + 1) % 4), innen);
       }
       t.add(wand, n.geo());
+      if (o.band) {
+        const m = new Netz(), p = (j: number, u: number) => { const a = pa0 + ((pa1 - pa0) * j) / 10; return v(X(a), an(a).f + 0.4 * u, s * (pw + 0.056 + 0.03 * u)); };
+        for (let i = 0; i < 10; i++) m.quad(p(i, 0.25), p(i + 1, 0.25), p(i + 1, 0.8), p(i, 0.8), v(X(pa0), f, 0));
+        t.add(M.farbe(o.band), m.geo());
+      }
       // Schotwinschen
       for (const q of [0.22, 0.5].slice(0, L > 9 ? 2 : 1)) {
         const a = pa0 + (pa1 - pa0) * q, w = new THREE.CylinderGeometry(0.055, 0.075, 0.14, 14), fuss = new THREE.CylinderGeometry(0.095, 0.11, 0.22, 14);
-        const z = s * (pw + 0.17), yd = an(a).f;
+        const z = s * (pw + (o.band ? 0.03 : 0.17)), yd = an(a).f + (o.band ? 0.24 : 0);
         fuss.translate(X(a), yd + 0.11, z); w.translate(X(a), yd + 0.29, z);
         t.add(wand, fuss); t.add(M.chrom(), w);
       }
@@ -384,6 +405,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     };
     const fa = a0 + (modern ? 0.9 : 0.75), fl = a1 - 0.3 - fa;
     for (const s of [-1, 1]) {
+      if (o.band) feld(M.farbe(o.band), s, a0 + 0.35, a1, 0.2, 0.86, 0.004);
       if (o.fenster === 'bullaugen') {
         // runde Fenster mit Messingring, flach auf der leicht geneigten Wand
         const anzahl = Math.max(3, Math.round(fl / 0.75));
@@ -443,7 +465,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
 
   /** niedriger Aufbau hinter der Plicht (Mittelcockpit), mit Luk */
   function achterkajuete() {
-    const a0 = pa1 + 0.02, a1 = 0.945 * L, H = 0.27, N = 10, n = new Netz(), d = new Netz();
+    const a0 = pa1 + 0.02, a1 = badeheck ? LE - 0.75 : 0.945 * L, H = o.band ? 0.4 : 0.27, N = 10, n = new Netz(), d = new Netz();
     const p = (a: number, s: number, w: number) => v(X(a), an(a).f - 0.01 + H * w * (1 - 0.35 * weich((a - a1 + 0.5) / 0.5)), s * (Math.min(0.31 * h.beam, an(a).b - 0.36) - 0.06 * w));
     const oben = (a: number, k: number) => { const r = p(a, 1, 1), q = k / 3 - 1; return v(r.x, r.y + 0.05 * (1 - q * q), r.z * q); };
     for (let i = 0; i < N; i++) {
@@ -454,6 +476,20 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     const m = v(X((a0 + a1) / 2), an(a1).f + 0.1, 0);
     for (const a of [a0, a1]) { n.quad(p(a, -1, 0), p(a, 1, 0), p(a, 1, 1), p(a, -1, 1), m); for (let k = 0; k < 6; k++) { const q = oben(a, k), r = oben(a, k + 1), y = p(a, 1, 1).y; n.quad(q, r, v(r.x, y, r.z), v(q.x, y, q.z), m); } }
     t.add(aufbau, n.geo()); t.add(M.weiss(), d.geo());
+    if (o.band) {
+      // Farbband mit einem Fenster je Seite und zwei nach achtern
+      const vor = (q: V, z: number) => v(q.x, q.y, q.z + z), feld = (m: THREE.Material, s: number, f0: number, f1: number, w0: number, w1: number, e: number) => {
+        const g = new Netz();
+        for (let i = 0; i < 8; i++) { const a = f0 + ((f1 - f0) * i) / 8, b = f0 + ((f1 - f0) * (i + 1)) / 8; g.quad(vor(p(a, s, w0), s * e), vor(p(b, s, w0), s * e), vor(p(b, s, w1), s * e), vor(p(a, s, w1), s * e), v(X(a), an(a).f, 0)); }
+        t.add(m, g.geo());
+      };
+      const am = (a0 + a1) / 2;
+      for (const s of [-1, 1]) {
+        feld(M.farbe(o.band), s, a0, a1 - 0.02, 0.2, 0.86, 0.006);
+        feld(M.chrom(), s, am - 0.29, am + 0.29, 0.28, 0.78, 0.01); feld(M.glas(), s, am - 0.25, am + 0.25, 0.34, 0.72, 0.015);
+        const e = p(a1, 1, 0.5); t.kasten(M.farbe(o.band), 0.012, 0.17, e.z * 0.86, e.x - 0.004, e.y, s * e.z * 0.48); t.kasten(M.glas(), 0.012, 0.11, e.z * 0.6, e.x - 0.012, e.y, s * e.z * 0.48);
+      }
+    }
     const al = (a0 + a1) / 2, yl = oben(al, 3).y;
     t.kasten(M.weiss(), 0.52, 0.07, 0.52, X(al), yl + 0.03, 0); t.kasten(M.glas(), 0.42, 0.012, 0.42, X(al), yl + 0.07, 0);
   }
@@ -475,6 +511,105 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     t.add(M.glas(), n.geo());
   }
 
+  /** Badeheck: Wangen, die mit der Bordwand abfallen, dazwischen zwei Stufen und die Plattform (nach Fotos einer Sunbeam 40) */
+  function badeheckStufen() {
+    const bh = badeheck!, N = 24, w = 0.13, yd = an(LE).f, lang = L - LE, wange = new Netz(), boden = new Netz(), stirn = new Netz();
+    const stufen: [number, number, number][] = [[0, 0.3, yd - 0.42], [0.3, 0.52, (yd - 0.42 + bh.hoehe) / 2 + 0.02], [0.52, 1, bh.hoehe + 0.01]];
+    const innen = (a: number) => Math.max(0.1, an(a).b - w), hoch = (a: number, y: number) => Math.min(y, an(a).f - 0.005);
+    for (const [von, bis, y] of stufen) for (let i = 0; i < N / 3; i++) {
+      const a = LE + lang * (von + ((bis - von) * i) / (N / 3)), b = LE + lang * (von + ((bis - von) * (i + 1)) / (N / 3)), m = v(X(a), y - 1, 0);
+      boden.quad(v(X(a), hoch(a, y), -innen(a)), v(X(b), hoch(b, y), -innen(b)), v(X(b), hoch(b, y), innen(b)), v(X(a), hoch(a, y), innen(a)), m);
+      for (const s of [-1, 1]) {
+        const p = (c: number, k: number) => (k === 0 ? v(X(c), an(c).f, s * an(c).b) : k === 1 ? v(X(c), an(c).f + 0.02, s * (an(c).b - w * 0.4)) : k === 2 ? v(X(c), an(c).f, s * innen(c)) : v(X(c), hoch(c, y) - 0.01, s * innen(c)));
+        const kern = v(X(a), an(a).f - 0.4, s * (an(a).b - w / 2));
+        for (let k = 0; k < 3; k++) wange.quad(p(a, k), p(b, k), p(b, k + 1), p(a, k + 1), kern);
+      }
+    }
+    // senkrechte Flächen zwischen Deck, Stufen und Plattform
+    for (const [i, [von, , y]] of stufen.entries()) {
+      const a = LE + lang * von, o1 = i ? stufen[i - 1][2] : yd + 0.02, z = innen(a);
+      stirn.quad(v(X(a), y, -z), v(X(a), y, z), v(X(a), o1, z), v(X(a), o1, -z), v(X(a) + 1, y, 0));
+    }
+    t.add(M.weiss(), wange.geo(0.9)); t.add(M.weiss(), stirn.geo()); t.add(o.deck === 'teak' ? M.teakdeck() : M.hell(), boden.geo());
+    // Badeleiter, hochgeklappt auf der Plattform
+    const al = LE + lang * 0.55, y0 = bh.hoehe + 0.03, oben = v(X(al) - 0.05, y0 + 0.62, 0), unten = v(X(al + 0.5), y0, 0);
+    for (const s of [-1, 1]) t.rohr(M.chrom(), [v(unten.x, unten.y, s * 0.17), v(oben.x, oben.y, s * 0.17)], 0.014);
+    for (let i = 1; i < 4; i++) { const q = unten.clone().lerp(oben, i / 3.4); t.rohr(M.chrom(), [v(q.x, q.y, -0.17), v(q.x, q.y, 0.17)], 0.012); }
+  }
+
+  /** Name an der Bordwand im Farbband, der Rumpfhaut nachgeformt */
+  function seitenName(name: string) {
+    const lage = o.streifenLage ?? [0.13, 0.2], ray = new THREE.Raycaster(), NX = 14, NY = 3, l = 1.5, hoch = (lage[1] - lage[0]) * 1.05, am = 0.8 * L;
+    rumpf.updateMatrixWorld(true);
+    for (const s of [-1, 1]) {
+      const g = new THREE.PlaneGeometry(l, hoch, NX, NY), p = g.getAttribute('position'), y0 = an(am).f - (lage[0] + lage[1]) / 2;
+      for (let i = 0; i < p.count; i++) {
+        const x = X(am) + s * p.getX(i), y = y0 + p.getY(i);
+        ray.set(v(x, y, s * h.beam), v(0, 0, -s));
+        const r = ray.intersectObject(rumpf, false)[0]; p.setXYZ(i, x, y, r ? r.point.z + s * 0.006 : s * an(am).b);
+      }
+      g.computeVertexNormals();
+      group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: namensTextur(name, '', '#f4f4f0'), transparent: true, roughness: 0.4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })));
+    }
+  }
+
+  /** Was nur das eigene Boot trägt: Ankerwinsch, Klampen, Rettungskragen, Sprayhood, Bimini, Solarmodule. Lage und Maße sind Richtwerte. */
+  function ausruestung() {
+    // Ankerwinsch und Anker in der Bugrolle
+    if (L > 8.5) {
+      const a = 0.085 * L, y = deckY(a, 0), g = new THREE.CylinderGeometry(0.075, 0.095, 0.16, 16), k = new THREE.CylinderGeometry(0.06, 0.06, 0.1, 16);
+      g.translate(X(a), y + 0.08, 0); k.rotateX(Math.PI / 2); k.translate(X(a), y + 0.13, 0.11); t.add(M.weiss(), g); t.add(M.chrom(), k);
+      t.rohr(M.alu(), [v(X(a) + 0.08, y + 0.05, 0), v(X(0.12), an(0.12).f + 0.1, 0)], 0.014, 5);
+      const yb = an(0).f + 0.07;
+      t.rohr(M.alu(), [v(X(0.35), yb + 0.03, 0), v(X(-0.16), yb - 0.02, 0)], 0.02);
+      for (const s of [-1, 1]) { const n = new Netz(); n.quad(v(X(-0.16), yb - 0.02, 0), v(X(-0.02), yb - 0.1, s * 0.13), v(X(0.16), yb - 0.3, s * 0.03), v(X(0.02), yb - 0.2, 0), v(X(0.2), yb, 0)); n.quad(v(X(-0.16), yb - 0.02, 0), v(X(-0.02), yb - 0.1, s * 0.13), v(X(0.16), yb - 0.3, s * 0.03), v(X(0.02), yb - 0.2, 0), v(X(-0.4), yb - 0.4, 0)); t.add(M.alu(), n.geo()); }
+    }
+    // Klampen, dieselbe Lage wie in crew.ts
+    for (const s of [-1, 1]) for (const a of [1.1, L / 2, LE - 0.6]) {
+      const { b, f } = an(a), z = s * (b - 0.1), y = f + 0.075;
+      for (const d of [-0.05, 0.05]) t.rohr(M.chrom(), [v(X(a) + d, f, z), v(X(a) + d, y, z)], 0.014);
+      t.rohr(M.chrom(), [v(X(a) - 0.14, y + 0.012, z), v(X(a) - 0.05, y, z), v(X(a) + 0.05, y, z), v(X(a) + 0.14, y + 0.012, z)], 0.014);
+    }
+    if (o.reling && L > 8.5) {
+      // Rettungskragen am Heckkorb
+      const a = LE - 0.55, g = new THREE.TorusGeometry(0.17, 0.05, 8, 18, Math.PI * 1.5); g.rotateZ(-Math.PI * 0.25); g.translate(X(a), an(a).f + 0.38, -(an(a).b + 0.03)); t.add(M.gelb(), g);
+    }
+    // aufgeschossene Leine am Mastfuß
+    const am = boat.rig.mastFromBow + 0.3;
+    if (!motor && am < pa0) for (let i = 0; i < 3; i++) { const g = new THREE.TorusGeometry(0.13 - 0.02 * i, 0.012, 6, 20); g.scale(1, 1.4, 1); g.rotateY(Math.PI / 2); g.translate(X(am) - 0.02 * i, deckY(am, 0) + 0.85, 0.08); t.add(M.leine(), g); }
+    if (o.sprayhood) sprayhood(o.sprayhood);
+    if (o.bimini) {
+      // umgelegt: zwei Bügel über der Plicht, das Tuch aufgerollt am vorderen
+      const a = pa1 - 0.35, y = an(a).f + (o.band ? 0.4 : 0.2), z = pw + 0.1, bogen = (da: number, hoch: number) => [v(X(a), y, -z), v(X(a - da * 0.8), y + hoch * 0.8, -z), v(X(a - da), y + hoch, -z * 0.72), v(X(a - da), y + hoch + 0.05, 0), v(X(a - da), y + hoch, z * 0.72), v(X(a - da * 0.8), y + hoch * 0.8, z), v(X(a), y, z)];
+      t.rohr(M.chrom(), bogen(-0.25, 1.5), 0.014); t.rohr(M.chrom(), bogen(-0.12, 1.52), 0.014);
+      const b = bogen(-0.2, 1.52); t.rohr(M.tuch(o.bimini), b.slice(1, 6), 0.06, 8);
+    }
+    if (o.solar) for (const s of [-1, 1]) {
+      const a = (pa1 + pa0) / 2 + 0.75, { b, f } = an(a), g = new THREE.BoxGeometry(1.5, 0.66, 0.03), r = new THREE.BoxGeometry(1.54, 0.7, 0.022);
+      for (const [q, m] of [[r, M.alu()], [g, M.solar()]] as const) { q.rotateX(-s * 0.12); q.translate(X(a), f + 0.32, s * (b + 0.01)); t.add(m, q); }
+    }
+  }
+
+  /** Sprayhood über dem Niedergang: Tuch über zwei Bügel, vorn Klarsichtfenster (Maße als Faustregel) */
+  function sprayhood(farbe: string) {
+    const kh = (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1), scheibe = !!o.mittelcockpit;
+    const av = pa0 - (scheibe ? 0.22 : 0.85), ah = pa0 + (scheibe ? 0.75 : 0.4), breit = Math.min(0.29 * h.beam, an(pa0).b - 0.36) - (scheibe ? 0.16 : 0.03);
+    const fuss = (a: number) => an(a).f + (a <= pa0 ? kh + (scheibe ? 0.44 : 0) : THREE.MathUtils.lerp(kh + (scheibe ? 0.44 : 0), o.band ? 0.42 : 0.24, weich((a - pa0) / (ah - pa0))));
+    const gipfel = an(pa0).f + kh + (scheibe ? 0.74 : 0.62), NU = 14, NV = 20;
+    const p = (i: number, k: number) => {
+      const u = i / NU, a = av + (ah - av) * u, w = (k / NV) * Math.PI, y0 = fuss(a), hoch = (gipfel - y0) * (u < 0.5 ? Math.sin((Math.PI / 2) * (u / 0.5)) ** 0.8 : 1);
+      const c = Math.cos(w), z = Math.sign(c) * Math.abs(c) ** 0.55 * (breit + 0.06 * u), si = Math.sin(w) ** 0.6;
+      return v(X(a), y0 + 0.02 + Math.max(0.01, hoch) * si, z);
+    };
+    const tuch = new Netz(), folie = new Netz();
+    for (let i = 0; i < NU; i++) for (let k = 0; k < NV; k++) {
+      const klar = i >= 1 && i < 4 && [[4, 7], [8, 12], [13, 16]].some(([x, y]) => k >= x && k < y);
+      (klar ? folie : tuch).quad(p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1), v(X((av + ah) / 2), fuss(pa0), 0));
+    }
+    t.add(M.tuch(farbe), tuch.geo(0.9)); t.add(M.folie(), folie.geo(0.9));
+    for (const i of [NU / 2, NU]) { const pts: V[] = []; for (let k = 0; k <= NV; k += 2) pts.push(p(i, k)); t.rohr(M.chrom(), pts, 0.013); }
+  }
+
   function decksbeschlaege() {
     // Vorluk
     const av = 0.2 * L, y = deckY(av, 0), s = L < 8 ? 0.4 : 0.52;
@@ -483,11 +618,11 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     t.kasten(M.chrom(), 0.34, 0.03, 0.09, X(0.1), an(0.1).f + 0.075, 0);
   }
 
-  if (o.fenster === 'rumpf') {
+  if (o.fenster === 'rumpf' || o.rumpffenster) {
     // vier Fenster in der Bordwand (Lage nach dem Segelriss der HR 352), auf die Rumpfhaut gesetzt
     const ray = new THREE.Raycaster(); rumpf.updateMatrixWorld(true);
     for (const q of o.rumpffenster ?? [0.335, 0.475, 0.62, 0.825]) for (const s of [-1, 1]) {
-      const a = q * L; ray.set(v(X(a), an(a).f - 0.3, s * h.beam), v(0, 0, -s));
+      const a = q * L; ray.set(v(X(a), an(a).f - (o.streifenLage && o.band ? (o.streifenLage[0] + o.streifenLage[1]) / 2 : 0.3), s * h.beam), v(0, 0, -s));
       const r = ray.intersectObject(rumpf, false)[0]; if (!r?.face) continue;
       const n = r.face.normal.clone(); if (n.z * s < 0) n.negate();
       for (const [m, l, hoch, vor] of [[M.chrom(), 0.4, 0.17, 0.004], [M.glas(), 0.34, 0.11, 0.009]] as const) {
@@ -498,7 +633,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   }
 
   if (o.reling) {
-    const rz = (a: number) => an(a).b - 0.06, hoch = 0.6, av = 1.1, ah = L - 0.9, m = o.klassisch ? M.messing() : M.chrom();
+    const rz = (a: number) => an(a).b - 0.06, hoch = 0.6, av = 1.1, ah = LE - 0.9, m = o.klassisch ? M.messing() : M.chrom();
     for (const s of [-1, 1]) {
       const p = (a: number, y: number) => v(X(a), an(a).f + y, s * rz(a));
       const n = Math.max(3, Math.round((ah - av) / 1.9)), stuetzen: number[] = [];
@@ -511,10 +646,11 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     // Bug- und Heckkorb
     const b = (a: number, s: number, y: number) => v(X(a), an(a).f + y, s * rz(a));
     t.rohr(m, [b(av, -1, hoch), b(0.45, -1, hoch + 0.02), v(X(-0.05), an(0).f + hoch + 0.05, 0), b(0.45, 1, hoch + 0.02), b(av, 1, hoch)], 0.015);
-    if (h.stern !== 'spitzgatt') for (const s of [-1, 1]) t.rohr(m, [b(ah, s, hoch), b(L - 0.12, s, hoch + 0.02), v(X(L - 0.06), an(L).f + hoch + 0.02, s * Math.max(0.2, an(L).b * 0.45))], 0.015), t.rohr(m, [v(X(L - 0.06), an(L).f, s * Math.max(0.2, an(L).b * 0.45)), v(X(L - 0.06), an(L).f + hoch + 0.02, s * Math.max(0.2, an(L).b * 0.45))], 0.013);
+    if (h.stern !== 'spitzgatt') for (const s of [-1, 1]) t.rohr(m, [b(ah, s, hoch), b(LE - 0.12, s, hoch + 0.02), v(X(LE - 0.06), an(LE).f + hoch + 0.02, s * Math.max(0.2, an(LE).b * 0.45))], 0.015), t.rohr(m, [v(X(LE - 0.06), an(LE).f, s * Math.max(0.2, an(LE).b * 0.45)), v(X(LE - 0.06), an(LE).f + hoch + 0.02, s * Math.max(0.2, an(LE).b * 0.45))], 0.013);
   }
 
-  if (bild.name && h.stern !== 'spitzgatt') {
+  if (bild.name && badeheck) seitenName(bild.name[0]);
+  else if (bild.name && h.stern !== 'spitzgatt') {
     // Spiegel liegt bei a = L; Schrift knapp dahinter, mittig zwischen Wasserpass und Deck
     const e = st[st.length - 1], hoehe = Math.max(0.12, e.f - 0.25), breit = Math.min(1.9, e.b * 1.25);
     const hell = new THREE.Color(h.hullColor).getHSL({ h: 0, s: 0, l: 0 }).l < 0.45 || o.spiegel === 'mahagoni' || o.rumpf === 'klinker';
@@ -535,6 +671,8 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     const a = q * L, { b, f } = an(a), r = 0.085 + 0.003 * L, l = 0.35 + 0.02 * L, z = s * (b + r * 0.6), g = new THREE.CapsuleGeometry(r, l, 5, 12), y = 0.22 + l / 2;
     g.translate(X(a), y, z);
     fender.add(M.fender(), g);
+    // dunkelblaue Köpfe mit Öse wie bei den üblichen Langfendern
+    if (eigen) for (const e of [-1, 1]) { const k = new THREE.SphereGeometry(r * 0.72, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); if (e < 0) k.rotateX(Math.PI); k.translate(X(a), y + e * (l / 2 + r * 0.42), z); fender.add(M.farbe('#16264d'), k); }
     fender.rohr(M.dunkel(), [v(X(a), y + l / 2 + r, z), v(X(a), f + 0.07, s * (b - 0.01))], 0.008, 4);
   }
   fender.fertig(fg);

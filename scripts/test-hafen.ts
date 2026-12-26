@@ -16,6 +16,8 @@ import { buildHarbor, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
+import { Skipperlaune } from '../src/hafen/fluchen';
+import { buildRig, DEFAULT_TRIMS, sailArea } from '../src/model/rig';
 import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
@@ -200,6 +202,30 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   const slip: LineAttach = { bx: 0, by: 1, ax: 0, ay: 6, b2: [0, 1], length: 9.8, tension: 0 };
   const f1 = forces(p, s, calm, [], undefined, [single]), f2 = forces(p, s, calm, [], undefined, [slip]);
   report('Leine auf Slip', Math.abs(f2.Y / f1.Y - 2) < 0.05, `Querkraft ${f1.Y.toFixed(0)} N einfach, ${f2.Y.toFixed(0)} N auf Slip`);
+  {
+    // Leinenarbeit: Lose kommt schnell herein, unter Zug nur langsam; eine auslaufende Leine folgt dem Boot auch zurück
+    const s = initialState(0, 0, 0, 0), m = new Mooring(p, h, 1); m.reset(h.tasks.frei, s, 1);
+    const l = m.lines['achter-stb'], hol = (lose: number, zug: number) => { l.att = { bx: 0, by: 0, ax: s.x + 5, ay: s.y, length: 5 + lose, tension: zug }; for (let i = 0; i < 50; i++) m.haul('achter-stb', -1, 0.02); return 5 + lose - l.att.length; };
+    const frei = hol(4, 0), leicht = hol(-0.05, 100), schwer = hol(-0.05, 1400);
+    report('Dichtholen', frei > 1.1 && leicht < 0.32 && schwer < leicht / 2 && schwer > 0.05, `in 1 s: Lose ${frei.toFixed(2)} m, wenig Zug ${leicht.toFixed(2)} m, viel Zug ${schwer.toFixed(2)} m`);
+    l.att = { bx: 0, by: 0, ax: s.x + 5, ay: s.y, length: 9, tension: 0 }; l.running = true;
+    for (let i = 0; i < 250; i++) m.update(0.02);
+    const nah = l.att?.length ?? NaN; s.x -= 3; m.update(0.02);
+    report('Auslaufende Leine', Math.abs(nah - 5.3) < 0.05 && Math.abs((l.att?.length ?? NaN) - 8.3) < 0.05, `Lose durchgeholt auf ${nah.toFixed(2)} m, läuft wieder aus auf ${l.att?.length.toFixed(2)} m`);
+  }
+  {
+    // Sunbeam 40 nach dem Werftzertifikat: Segelflächen, Masthöhe, Propeller 1 m hinter der Steuersäule, Klampen vor den Stufen des Badehecks
+    const b = findBoat('sunbeam40', HARBOR_BOATS)!, p = buildManeuverParams(b), rig = buildRig(b, DEFAULT_TRIMS), flaeche = (r: string) => sailArea(rig.sails.find((q) => q.role === r)!);
+    report('Sunbeam 40: Segel', Math.abs(flaeche('main') - 28.3) < 0.7 && Math.abs(flaeche('jib') - 48.3) < 1, `Groß ${flaeche('main').toFixed(1)} m², Genua ${flaeche('jib').toFixed(1)} m²`);
+    report('Sunbeam 40: Masthöhe', Math.abs(rig.masts[0].top - 16) < 0.2, `${rig.masts[0].top.toFixed(2)} m über Wasser`);
+    const rad = b.hull.loa * (0.5 - b.hull.optik!.rad!), klampe = new Mooring(p, buildHarbor(b), 1).cleatAt('heck', 1);
+    report('Sunbeam 40: Heck', Math.abs(rad - p.propX - 1) < 0.25 && p.rudderX - (-b.hull.loa / 2) > 1.5 && klampe[0] > b.hull.loa * (0.5 - b.hull.badeheck!.von), `Propeller ${(rad - p.propX).toFixed(2)} m hinter dem Rad, Heck ragt ${(p.rudderX + b.hull.loa / 2).toFixed(2)} m hinter das Ruder`);
+  }
+  {
+    const laune = new Skipperlaune(() => 0.5), a = Array.from({ length: 12 }, () => laune.rums(1, false));
+    report('Skipper flucht', a.every((t, i) => !i || t !== a[i - 1]) && laune.rums(1, true) !== '', `${a[0]} … ${a[11]}`);
+    laune.neu(); report('Skipper flucht über das Heck', /Heck|Hinten|hinten|Vorn/.test(laune.rums(1, true)), '');
+  }
 }
 
 // Scheinbarer Wind: Fahrtwind macht den halben Wind vorlicher; treibt das Boot bei Flaute mit dem Strom, weht genau der
@@ -342,6 +368,12 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     }
     report(`Vorführungen ${boat}${hand === 'links' ? ' linksdrehend' : ''}`, !bad.length, bad.length ? `nicht geschafft: ${bad.join(', ')}` : `${ids.length} Lektionen bis zum Ende`);
   }
+}
+
+// Mooringboje mit großem Drehkreis: Langkieler und Schoner holen im Becken weit aus und kommen ohne Berührung an
+{
+  const werte = ['vindo50', 'vindo50ketch', 'schoner'].map((id) => ({ id, r: runLesson('boje', id, 200) }));
+  report('Mooringboje mit Langkielern', werte.every((w) => w.r.done && !w.r.bumps && !w.r.fouls), werte.map((w) => `${w.id} ${w.r.done ? `${w.r.t.toFixed(0)} s` : `Schritt ${w.r.step}`}, ${w.r.bumps} Berührungen`).join(' · '));
 }
 
 // Doppelruder: Der Schraubenstrahl trifft die Ruder nicht – ein Gasstoß dreht das Boot kaum, mit Fahrt dreht es normal

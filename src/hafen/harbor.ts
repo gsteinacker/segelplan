@@ -90,6 +90,12 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Abgetrepptes Hochhaus auf flachem Sockelbau (Hotel Alsik): Sockel als Umriss pts bis zur Höhe h, Stufen als [x0, y0, x1, y1, Höhe], alles im Rahmen psiDeg um x, y;
    *  band: Glasgeschoss von … bis. Höhe aus OpenStreetMap, Stufen nach Foto geschätzt */
   | { art: 'badehotel'; x: number; y: number; psiDeg: number }
+  /** Holzhäuser mit n Giebeln zum Wasser: linke Ecke der Front, Länge l, Tiefe t, Traufe h; terrasse: weißes Erdgeschoss, das obere Haus so weit (m) zurückgesetzt; turm: Ausguck */
+  | { art: 'giebelreihe'; x: number; y: number; psiDeg: number; l: number; t: number; n: number; h: number; wand: string; dach?: string; steil?: number; terrasse?: number; turm?: { x: number; b: number; h: number } }
+  /** Quadratischer Turm mit Fensterkranz */
+  | { art: 'eisturm'; x: number; y: number; psiDeg: number; b: number; h: number }
+  /** Weiße Dorfkirche mit Treppengiebeln und Dachreiter: Mitte des Schiffs, Länge, Breite, Traufe, Chor (schließt bei −x an) */
+  | { art: 'treppenkirche'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; helm: number; chor: { l: number; b: number } }
   | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
@@ -156,6 +162,10 @@ export const beweidet = (h: Pick<Harbor, 'kuehe'>, x: number, y: number, r: numb
 export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   const x = px - w.x, y = py - w.y, d = Math.hypot(x, y);
   if (w.art === 'tempel') return d < w.l / 2;
+  if (w.art === 'giebelreihe' || w.art === 'treppenkirche') {
+    const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
+    return w.art === 'treppenkirche' ? Math.abs(u) < w.l && Math.abs(v) < w.b / 2 : u > 0 && u < w.l && v > 0 && v < w.t + 2;
+  }
   if (w.art === 'badehotel') return Math.hypot(x - 34, y - 6) < 12; // Mitte des Umrisses
   if (w.art === 'stufenturm') { // Mitte des Umrisses, auf den Meter genau reicht
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c, xs = w.pts.map((p) => p[0]), ys = w.pts.map((p) => p[1]);
@@ -198,7 +208,7 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
 /** Haus: h Oberkante, boden Gelände (beide über Wasser) */
-export type Haus = Shelter & { color: string; roof: string; boden?: number };
+export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true };
 
 /** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
 export type Hausland = 'dk' | 'nl' | 'hr';

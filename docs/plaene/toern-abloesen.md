@@ -1,5 +1,7 @@
 # Plan: Törn ablösen – Funktionen ins Szenario überführen
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-12
 - Geltungsbereich: Kartentisch (`src/karte/toern.ts`, `src/karte/szenario/`, `src/karte/fahrt.ts`, `src/karte/app.ts`)
 - Status: offen

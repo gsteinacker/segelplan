@@ -17,4 +17,8 @@ for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-auguste]'))
 for (const a of document.querySelectorAll<HTMLAnchorElement>('a.tile')) {
   zaehleKlick(a, 'kachel', a.hasAttribute('data-auguste') ? 'auguste' : new URL(a.href).pathname.replace(/\//g, ''));
 }
+// „Was ist neu?“: Link mit #neues öffnet die Liste gleich
+const neues = document.querySelector<HTMLDetailsElement>('#neues')!;
+if (location.hash === '#neues') neues.open = true;
+for (const a of neues.querySelectorAll<HTMLAnchorElement>('li a')) zaehleKlick(a, 'neues', new URL(a.href).searchParams.get('hafen') ?? 'haefen');
 zaehleKlick(document.querySelector<HTMLAnchorElement>('a.zweit')!, 'kachel', 'haefen');

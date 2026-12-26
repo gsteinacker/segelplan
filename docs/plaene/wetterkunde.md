@@ -1,5 +1,7 @@
 # Plan: Wetterkunde als eigene App
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-13
 - Status: Entwurf, Entscheidungen offen (unten)
 - Löst ab: „Stufe 3 – Wetterkunde“ in [ausbildung-kartentisch.md](ausbildung-kartentisch.md). Inhalte und

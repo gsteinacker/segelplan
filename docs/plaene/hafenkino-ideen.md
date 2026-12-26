@@ -1,5 +1,7 @@
 # Hafenkino: offene Ideen
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 Stand: 2026-12-23. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
 und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), Crew-Figuren (`src/view/figur.ts`), Sichtkegel gegen
 verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anlegebier-Knopf, Sunbeam 40, Drehzahl statt Prozent (`src/model/drehzahl.ts`), Manöver-Rückblick (`src/hafen/rueckblick.ts`; denkbar bleibt die Spur der Vorführung daneben).
@@ -11,7 +13,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Belegung des Hafens: viel Platz, voll, knallvoll | hoch | umgesetzt (ADR 0035) | mit Päckchen, quer vor den Dalben und Traube am Stegkopf |
 | Sønderborg: Strom im Sund, Signale am amtlichen Broreglement prüfen | gering | klein | Stadthafen mit Klappbrücke und Promenade ist umgesetzt |
 | Promenade auch in anderen Häfen (Pula, Rovinj) | Stimmung | klein | Baustein `src/view/promenade.ts` vorhanden |
-| „Knallvoll“ auch in Kanälen und Schleusen | hoch | mittel | Wunsch vom 2026-12-26, siehe „Belegung des Hafens“ |
+| „Knallvoll“ auch in Kanälen und Schleusen | hoch | umgesetzt (ADR 0038) | Boote laufen mit aus der Schleuse aus |
 | Mehr Boote vor den Klappbrücken | mittel | offen | heute höchstens zwei je Brücke (`src/hafen/brueckenstau.ts`), Anzahl später festlegen |
 | Weitere Häfen: Binnenhäfen Seebruck am Chiemsee, Bodensee | mittel | mittel je Hafen | Wünsche von Nutzern; Zeeland, IJsselmeer, Deutsche Bucht, Kvarner und Smålandsfahrwasser sind umgesetzt. Gemessene Häuser (3DBAG) haben jetzt alle niederländischen Häfen |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
@@ -28,11 +30,11 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
   Propeller, Tageszeit, Seegang, Tide und Belegung; Windrose und Regler öffnen sich in einem Feld. Rund 126 px statt 288 px hoch. Entwurf und Bilder liegen nur
   lokal in `.cache/entwuerfe/startleiste/` (Patch gegen `a1a00f3`). Offen: abgekürzter Hafenname im iPhone-Querformat, Browser-Tests, ob die letzte Wahl gemerkt wird.
 - **iPhone:** Startleiste, Hafenplan und Ladeanzeige sind nur im verkleinerten Browserfenster geprüft, nicht auf einem echten Gerät.
-- **Radeffekt der *Auguste*:** Bisher ein Schätzwert. Nach Erfahrung einstellen: Wie weit wandert das Heck beim Rückwärtsgang?
-- **Vindö 50 Ketsch:** Die Vorführungen „Kräftedreieck“ und „Muringleine“ schafften es zuletzt nicht; nach der Änderung am
-  Ruder bei wenig Fahrt (ADR 0003) nicht neu geprüft. Die Ketsch gehört nicht zu den Testbooten der Lektionen.
-- **Sunbeam 40:** Rigg aus Segelflächen und Durchfahrtshöhe abgeleitet; Sprayhood, Bimini und Heckbügel kann das Modell
-  noch nicht zeigen, der Wasserpass ist schmaler als auf dem Foto.
+- **Vorführungen mit Vindö 50, Vindö 50 Ketsch und Schoner:** An die Mooringboje kommen sie seit dem 2026-12-26 (weiterer Fahrweg in `pilots.ts`). Es
+  hängen noch: Vindö 50 bei `ablandig`, `paeckchen`, `box-rueckwaerts`, `manoeverplan`; Ketsch bei `ablandig`, `manoeverplan`; Schoner bei
+  `radeffekt`, `box-rueckwaerts`, `kraeftedreieck`, `muring`. Fahrwege anpassen, nicht Boote oder Physik.
+- **Sunbeam 40:** Maße, Segel und Heck nach dem Werftzertifikat und Fotos; der Freibord ist aus der Bughöhe geschätzt, das
+  Bugstrahlruder aus der Leistung (4 kW).
 - **Kiel unter Motor und unter Segeln** in einem Modell zusammenführen (`OFFEN` in `src/physics/maneuver.ts`). Verändert alle
   Boote und Vorführungen, darum erst, wenn etwas auffällt.
 
@@ -106,13 +108,9 @@ Idee (2026-12-23): Man wählt, wie voll der Hafen ist.
 Aus den kreativen Varianten könnten danach ein paar Übungen werden, etwa quer vor den Dalben festmachen oder sich an die Traube am
 Stegkopf legen. Das Päckchen am Kai gibt es im Übungshafen schon als Aufgabe („Ins Päckchen“, `src/hafen/harbor.ts`).
 
-**Noch offen: „Knallvoll“ in Kanälen und Schleusen** (Wunsch vom 2026-12-26, nur notiert)
+**„Knallvoll“ in Kanälen und Schleusen** (Wunsch vom 2026-12-26): umgesetzt, ADR 0038. Die Boote laufen auch mit aus der Schleuse aus. Offen:
 
-- Ist „knallvoll“ gewählt, liegen zum Beispiel in Lemmer die Kanäle voller Boote, an beiden Ufern und wo Platz ist auch im Päckchen. Eine Fahrgasse bleibt frei.
-- In der Schleuse ist nur noch ein Platz offen. Welcher das ist, wechselt von Mal zu Mal: Backbord oder Steuerbord, vorn oder hinten, an der Wand oder längsseits an einem Boot.
-- Gilt für alle Häfen mit Kanal, Schleuse oder Klappbrücke; passt zu „Mehr Boote vor den Klappbrücken“.
-- Zu klären: Der freie Platz muss für das gewählte Boot reichen (Lemstersluis: Kammer 66 m, Tore 7,9 m breit). Laufen die Boote mit aus der Schleuse aus, und in welcher
-  Reihenfolge? Was kosten so viele Boote an Bildrate?
+- Mehr als zwei wartende Boote vor den Klappbrücken.
 
 ## Weitere Häfen
 

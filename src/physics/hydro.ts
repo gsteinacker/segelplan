@@ -65,7 +65,7 @@ export function buildHydro(b: BoatPreset): HydroModel {
   const sw = swCanoe + 2.04 * keelOnly + 2.04 * rudderArea;
   const xClrGeom = h.loa / 2 - h.clrFromBow * h.loa;
   const xClr = hydroCenterX(b);
-  const sternOverhang = (h.loa - h.lwl) * 0.4;
+  const sternOverhang = h.heckUeberhang ?? (h.loa - h.lwl) * 0.4;
   const xRudder = h.loa / 2 - (h.loa - sternOverhang - 0.15);
 
   // Stabilität

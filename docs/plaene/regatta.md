@@ -1,5 +1,7 @@
 # Plan: Regatta – dritte Fahr-App für Wettfahrten unter Segeln
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-12
 - Geltungsbereich: neue Seite `regatta/` (`src/regatta`), Erweiterungen in `src/physics`, `src/model`, `src/view`
 - Status: Idee/Spezifikation, nichts umgesetzt

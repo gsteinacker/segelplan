@@ -1,3 +1,4 @@
+import { HECK_SCHMAL } from '../model/rig';
 import { punktIn } from '../model/umriss';
 import type { BoatPreset, PropType } from '../model/types';
 import { buildHydro, G, propDiameter, resistance, rightingMoment, RHO_W, type HydroModel } from './hydro';
@@ -136,7 +137,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   // Lateralplan als Streifen über die Wasserlinie: Tiefe des Kanu-Körpers (Spantform)
   const N = 24;
   const strips: ManeuverParams['strips'] = [];
-  const xBow = h.lwl / 2 + (h.loa - h.lwl) * 0.05;
+  const xBow = h.heckUeberhang !== undefined ? h.loa / 2 - (h.loa - h.lwl - h.heckUeberhang) : h.lwl / 2 + (h.loa - h.lwl) * 0.05;
   for (let i = 0; i < N; i++) {
     const s = (i + 0.5) / N;
     const x = xBow - s * h.lwl;
@@ -218,7 +219,7 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   // Wasserlinien-Umriss (etwas Fenderabstand eingerechnet)
   const outline: [number, number][] = [];
   const half = h.beam / 2;
-  const sternW = h.stern === 'spitzgatt' ? 0.08 : h.stern === 'modern' ? 0.9 : 0.6;
+  const sternW = h.badeheck ? HECK_SCHMAL : h.stern === 'spitzgatt' ? 0.08 : h.stern === 'modern' ? 0.9 : 0.6;
   const M = 10;
   for (let i = 0; i <= M; i++) {
     const s = i / M; // 0 Bug … 1 Heck

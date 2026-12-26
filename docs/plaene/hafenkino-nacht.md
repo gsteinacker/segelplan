@@ -1,5 +1,7 @@
 # Plan: Hafenkino bei Nacht
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/view`, `scripts/import-harbors.ts`
 - Status: Stufen 0 bis 4 umgesetzt

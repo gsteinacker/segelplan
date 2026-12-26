@@ -1,5 +1,6 @@
 // Vor dem Push prüfen, was die Änderung braucht (ADR 0022): TypeScript immer, dazu die Node-Teile und
-// Browser-Tests, die zu den geänderten Dateien gehören (scripts/testplan.ts).
+// Browser-Tests, die zu den geänderten Dateien gehören (scripts/testplan.ts). Vorab: Ist zu jedem Commit entschieden, ob er
+// in „Was ist neu?“ gehört (scripts/neues-pruefen.ts, ADR 0039)?
 //
 //   npm run pruefen                 Änderungen gegenüber dem Stand auf GitHub (origin/main), auch ungespeicherte
 //   npm run pruefen -- --alles      alles
@@ -11,6 +12,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { pruefeNeues } from './neues-pruefen';
 import { alles, plane, type Plan } from './testplan';
 
 const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8' }).trim();
@@ -38,6 +40,7 @@ function geaendert(): string[] | null {
 }
 
 export function pruefe(plan: Plan): boolean {
+  if (!pruefeNeues()) return false;
   const lauf = (name: string, cmd: string, a: string[]) => {
     const t0 = Date.now();
     console.log(`\n▶ ${name}`);

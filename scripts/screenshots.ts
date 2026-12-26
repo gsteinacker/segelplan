@@ -2,9 +2,13 @@
 // Startet Vite selbst und nimmt Segelplan, Hafenkino und Kartentisch mit Chrome auf (CHROME_PATH wie bei den
 // Browser-Tests). Das Bild der Auguste (auguste.jpg) stammt von der Webseite und wird hier nicht erzeugt.
 // Nur einzelne Bilder: Namen als Argumente, z. B. `npm run screenshots -- kartentisch`.
+//
+// Dazu die Bilder der Neuerungen (segelschule/bilder/neues/*.webp, ADR 0039): `npm run screenshots -- neues` nimmt alle auf,
+// `npm run screenshots -- neues/helgoland` eines. Ohne Argument entstehen nur die Kacheln.
 
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import type { Page } from 'puppeteer-core';
 import { createServer } from 'vite';
 import { starteChrome } from './chrome';
 
@@ -12,6 +16,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'segelschule/bilder');
 const CHROME = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync);
 if (!CHROME) { console.error('Kein Chrome gefunden – CHROME_PATH setzen.'); process.exit(1); }
+const wahl = process.argv.slice(2);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: number; klicks: number } }[] = [
@@ -21,13 +26,38 @@ const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: 
   { name: 'kartentisch', path: 'kartentisch/?karte=suedsee', wait: 2500, zoom: { x: 640, y: 430, klicks: 3 } },
 ];
 
-mkdirSync(OUT, { recursive: true });
+/** Szenen im Hafenkino für die Neuerungen: Boot und Kamera stehen fest, die Bedienung ist ausgeblendet. Lagen in m wie im
+ *  Hafenplan (x Osten, y Norden), h Höhe über dem Wasser. */
+interface Szene {
+  name: string; hafen: string; boot: { x: number; y: number; kurs: number }; kamera: [x: number, y: number, h: number]; blick: [x: number, y: number, h: number];
+  nacht?: boolean; belegung?: string; bruecke?: boolean;
+  /** anderes Boot als die Auguste (id aus boats.ts) */
+  schiff?: string;
+  /** unter Maschine statt unter Segeln */
+  motor?: boolean;
+  /** Tele: vergrößert das Bild, ohne näher heranzugehen */
+  zoom?: number;
+}
+const SZENEN: Szene[] = [
+  { name: 'bagenkop', hafen: 'bagenkop', schiff: 'sunbeam40', boot: { x: -3, y: -8, kurs: 75 }, kamera: [-17, -27, 4.5], blick: [5, 16, 3.5], motor: true },
+  { name: 'soenderborg', hafen: 'soenderborg-stadt', boot: { x: -123, y: 236, kurs: -86 }, kamera: [-100, 178, 8], blick: [-126, 262, 8], bruecke: true },
+  { name: 'dyvig', hafen: 'dyvig', boot: { x: -352, y: -468, kurs: 20 }, kamera: [-322, -414, 4.5], blick: [-342, -450, 1.5] },
+  { name: 'zierikzee', hafen: 'zierikzee', boot: { x: 815, y: 566, kurs: 15 }, kamera: [778, 552, 9], blick: [880, 600, 9] },
+  { name: 'nacht', hafen: 'terschelling', boot: { x: -48, y: 75, kurs: 95 }, kamera: [-10, 20, 7], blick: [-130, 155, 17], nacht: true, zoom: 1.3 },
+  { name: 'helgoland', hafen: 'helgoland', boot: { x: -1660, y: 1330, kurs: 60 }, kamera: [-1700, 1285, 7], blick: [-1560, 1420, 20] },
+  { name: 'pula', hafen: 'pula', boot: { x: 560, y: 20, kurs: -70 }, kamera: [505, 60, 7], blick: [780, -45, 18], zoom: 1.7 },
+  { name: 'knallvoll', hafen: 'marstal', boot: { x: -395, y: 300, kurs: -88 }, kamera: [-430, 345, 28], blick: [-385, 240, 0], belegung: 'knallvoll', motor: true },
+  { name: 'ankern', hafen: 'krivica', boot: { x: 105, y: 85, kurs: -110 }, kamera: [85, 50, 9], blick: [125, 170, 6], motor: true },
+  { name: 'schleuse', hafen: 'schleuse', boot: { x: 2.5, y: 0, kurs: 90 }, kamera: [-9, -34, 13], blick: [3, 14, 0], motor: true },
+];
+
+mkdirSync(join(OUT, 'neues'), { recursive: true });
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 const base = server.resolvedUrls!.local[0];
-const browser = await starteChrome({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await starteChrome({ executablePath: CHROME, protocolTimeout: 300_000, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
-  for (const s of SHOTS.filter((s) => process.argv.length <= 2 || process.argv.slice(2).includes(s.name))) {
+  for (const s of SHOTS.filter((s) => !wahl.length || wahl.includes(s.name))) {
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 800 });
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
@@ -46,6 +76,57 @@ try {
     await page.screenshot({ path: join(OUT, `${s.name}.webp`) as `${string}.webp`, type: 'webp', quality: 78 });
     console.log(`${s.name}.webp`);
     await page.close();
+  }
+  const neues = (name: string) => wahl.includes('neues') || wahl.includes(`neues/${name}`);
+  const seite = async (pfad: string, breite = 960, hoehe = 600) => {
+    const page = await browser.newPage();
+    await page.setViewport({ width: breite, height: hoehe });
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "hoch");');
+    await page.goto(base + pfad, { waitUntil: 'load', timeout: 120_000 });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 120_000 });
+    // ohne Grafikkarte schaltete das Hafenkino sonst auf „Einfach“ zurück
+    await page.evaluate(() => { (window as any).__hafen.stage.onRawFrame.splice(0); });
+    return page;
+  };
+  const speichere = async (page: Page, name: string, clip?: { x: number; y: number; width: number; height: number }) => {
+    await page.screenshot({ clip, path: join(OUT, 'neues', `${name}.webp`) as `${string}.webp`, type: 'webp', quality: 80 });
+    console.log(`neues/${name}.webp`);
+    await page.close();
+  };
+  for (const s of SZENEN.filter((s) => neues(s.name))) {
+    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}${s.belegung ? `&belegung=${s.belegung}` : ''}`);
+    await page.evaluate(async (s) => {
+      const H = (window as any).__hafen, S = H.stage;
+      if (s.motor) [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')!.click();
+      document.querySelector<HTMLButtonElement>('#startleiste .los')!.click();
+      if (s.nacht) H.nacht(true);
+      const hin = () => Object.assign(H.sim, { x: s.boot.x, y: s.boot.y, psi: (s.boot.kurs * Math.PI) / 180, u: 0, v: 0, r: 0 });
+      hin();
+      if (s.bruecke) { // die Brücke öffnet für das wartende Boot
+        H.test.warp = 4;
+        for (let i = 0; i < 150 && H.klapp[0].auf < 1; i++) { await new Promise((f) => setTimeout(f, 200)); hin(); }
+        H.test.warp = 1;
+      }
+      H.setPaused(true); H.setCam('frei');
+      S.controls.enableDamping = false; S.controls.minDistance = 0; S.controls.maxDistance = 1e4; S.controls.maxPolarAngle = Math.PI;
+      hin();
+    }, s);
+    await sleep(1500); // Boot und Wasser rücken nach, erst danach steht die Kamera fest
+    await page.evaluate((s) => {
+      const S = (window as any).__hafen.stage;
+      S.camera.position.set(s.kamera[0], s.kamera[2], -s.kamera[1]); S.controls.target.set(s.blick[0], s.blick[2], -s.blick[1]);
+      S.camera.zoom = s.zoom ?? 1; S.camera.updateProjectionMatrix();
+    }, s);
+    await page.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' });
+    await sleep(4000);
+    await speichere(page, s.name);
+  }
+  if (neues('revierkarte')) {
+    const page = await seite('hafenkino/?boot=auguste&hafen=marstal', 1280, 800);
+    await page.evaluate(() => document.querySelector<HTMLElement>('.sl-hafen')!.click());
+    await page.waitForSelector('.rk-blatt');
+    await sleep(2500);
+    await speichere(page, 'revierkarte', { x: 20, y: 190, width: 640, height: 400 });
   }
 } finally {
   await browser.close();

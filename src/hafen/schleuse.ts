@@ -17,6 +17,8 @@ export interface Kammer {
   hub: number; tiefe: number;
   /** Kammer breiter als die Tore (m) */
   breit?: number;
+  /** Weg der auslaufenden Boote hinter dem Tor, Mittellinie des Fahrwassers (m) */
+  aus?: Partial<Record<Haupt, P[]>>;
   /** Wasserstand über Unterwasser, für den die Höhen im Hafen gelten (m), sonst Unterwasser */
   bezug?: number;
 }
@@ -51,6 +53,8 @@ export class Schleuse {
   /** gerade geschleust: Erst muss das Boot aus der Kammer, sonst ginge es gleich wieder zurück */
   private durch = false;
   private wirbel = 0;
+  /** andere Boote laufen gerade aus: Das Tor bleibt offen */
+  besetzt = false;
   /** ort: hier liegt das Boot beim Start; das Tor auf seiner Seite ist offen */
   constructor(readonly k: Kammer, ort?: { x: number; y: number }) {
     if (ort && this.lage(ort.x, ort.y)[0] > 0) { this.seite = 'oben'; this.stand = k.hub; this.tor = { unten: 0, oben: 1 }; }
@@ -98,7 +102,7 @@ export class Schleuse {
       this.innen = drin && !this.durch ? this.innen + dt : 0;
       this.ruhe = (drin && !this.durch && fest && fahrt < 0.3) || wartet ? this.ruhe + dt : 0;
       if (vorher < MAHNT && this.innen >= MAHNT && !this.ruhe) return 'Schleusenwärter: „Leinen fest! Ich mache zu.“';
-      if ((this.ruhe > RUHIG || this.innen > GEDULD) && this.frei(this.seite, umriss)) { this.phase = 'schliesst'; this.ruhe = this.innen = 0; return drin ? 'Das Tor schließt' : 'Die Schleuse kommt dir entgegen'; }
+      if ((this.ruhe > RUHIG || this.innen > GEDULD) && !this.besetzt && this.frei(this.seite, umriss)) { this.phase = 'schliesst'; this.ruhe = this.innen = 0; return drin ? 'Das Tor schließt' : 'Die Schleuse kommt dir entgegen'; }
     } else if (this.phase === 'schliesst') {
       if (this.frei(this.seite, umriss)) this.tor[this.seite] = Math.max(0, this.tor[this.seite] - dt / TOR);
       if (this.tor[this.seite] === 0) { this.phase = 'wasser'; return andere === 'oben' ? 'Die Kammer füllt sich' : 'Die Kammer leert sich'; }

@@ -52,7 +52,7 @@ export interface PlanConfig {
   /** oder Bauerndorf: niedrige weiße und rote Häuser, teils mit Reetdach (Farben und Verteilung erfunden) */
   ferienhaeuser?: true | 'dorf';
   /** einzelne Häuser nach Beschreibung: Punkt im Umriss, Farben von Wand und Dach, geschätzte Höhe (m) */
-  einzelhaus?: { x: number; y: number; wand: string; dach: string; h: number; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
   /** Das unbebaute Ufer läuft flach aus: Ostsee mit Sand, Schilf und Findlingen, IJsselmeer ohne Findlinge, an der Tide Sand und Schlick (Verteilung erfunden) */
@@ -77,6 +77,8 @@ export interface PlanConfig {
   schutz?: number;
   /** Bereiche (Rechtecke), in denen keine Liegeplätze entstehen: Werft, Fischerei, Leitwände der Einfahrt */
   ohnePlaetze?: { x0: number; y0: number; x1: number; y1: number }[];
+  /** Mittellinien der Kanäle, deren Ufer bei „knallvoll“ belegt sind (ADR 0038) */
+  kanaele?: P[][];
   /** Untiefen, die das Tiefenraster nicht kennt: Mitte, Radius (m), Tiefe in der Mitte (m) */
   untiefen?: { x: number; y: number; r: number; depth: number }[];
   /** alter Stadthafen: Poller an allen bebauten Kais, nicht nur an der Lücke der Aufgabe; Zahl: so weit (m) dürfen die Häuser weg sein, sonst 45 */
@@ -134,6 +136,7 @@ const LEMMER = {
   // „Reus van Lemmer“: Nachbau von 1993, sechseckiger Gitterturm, 19 m, goldfarben mit schwarzer Laterne (Leuchtturmverzeichnis von R. Rowlett). Kirchtürme: Lage aus OpenStreetMap, Höhe geschätzt
   wahrzeichen: [{ art: 'gitterturm', x: 184.9, y: -352.7, psiDeg: 0, b: 7, h: 19, farben: ['#c79a2e'], laterne: '#23211f' }, { art: 'kirchturm', x: 590.3, y: 155.6, psiDeg: -11, b: 6.2, h: 25, helm: 14, dach: '#4b5058', wand: '#8a5a45' }, { art: 'kirchturm', x: 405.4, y: 330.7, psiDeg: 0, b: 4.7, h: 15, helm: 9, dach: '#4b5058', wand: '#8a5a45', laterne: true }] as Wahrzeichen[],
   stadtkai: true, land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
+  kanaele: [ZIJLROEDE],
   // an der Lemstersluis, in der Zijlroede und an den Zufahrten bleiben die Ufer frei
   ohnePlaetze: [{ x0: 225, y0: -420, x1: 480, y1: 330 }, { x0: -900, y0: 330, x1: 480, y1: 720 }],
   // Tiefen sind Richtwerte (geschätzt); das grobe Tiefenraster kennt Zufahrt, Schleuse und Kanal nicht
@@ -144,7 +147,8 @@ const LEMMER = {
     { line: [[120, -645], [178, -625], [172, -540], [171, -480], [166, -400]], w: 24, depth: 3 },
   ],
   // Lemstersluis: Lage, Torabstand und Breiten aus OpenStreetMap. Das IJsselmeer steht im Sommer rund 0,3 m höher als die Kanäle (gerundet)
-  schleuse: { x: 365.9, y: 52.2, psi: (254.4 * Math.PI) / 180, l: 66.3, w: 7.9, breit: 14.6, hub: 0.3, tiefe: 2.6, bezug: 0.3 },
+  schleuse: { x: 365.9, y: 52.2, psi: (254.4 * Math.PI) / 180, l: 66.3, w: 7.9, breit: 14.6, hub: 0.3, tiefe: 2.6, bezug: 0.3,
+    aus: { unten: ZIJLROEDE.slice(3), oben: [[348, -8], [334, -52], [245, -307], [239, -326], [235, -370], [253, -453], [290, -570], [255, -645], [120, -645], [-110, -591], [-330, -605]] } },
   // Durchfahrtshöhen und -breiten aus OpenStreetMap
   klapp: [
     { name: 'Oude Sluisbrug', x: 389.4, y: 235, psi: (106 * Math.PI) / 180, weite: 7.9, bahn: 5, hoch: 1.8 },
@@ -252,7 +256,28 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Fahr langsam auf die Brücke zu, dann öffnet sie nach wenigen Sekunden. In Wirklichkeit öffnet sie tagsüber nur etwa stündlich. Die Signale sind dänisch: ein Rot heißt warten, fünf rote blinkend gleich geht es los, fünf feste rote freie Fahrt für Sportboote. Der Strom im Sund fehlt. ${OSTSEE}`,
   },
   {
-    id: 'bagenkop', name: 'Bagenkop', laden: () => import('./bagenkop.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'bagenkop', name: 'Bagenkop', land: 'DK', walmdach: true, laden: () => import('./bagenkop.json'), naturufer: true,
+    // Nach Fotos: Ferienhäuser mit roten Giebeln über weißem Erdgeschoss am Yachtbecken, Kunsthalle mit Ausguck, schwarzes „Havneblik“ mit vier Giebeln,
+    // weiße Kirche mit Treppengiebeln, weißer Turm am Fischereihafen (seine Lage ist nach einem Foto geschätzt)
+    wahrzeichen: [
+      { art: 'giebelreihe', x: 47.9, y: 53.7, psiDeg: -38.3, l: 75.3, t: 14.8, n: 11, h: 6.4, wand: '#9d2a22', terrasse: 3.2 },
+      { art: 'giebelreihe', x: 12.4, y: 51, psiDeg: 12.9, l: 28.6, t: 16.3, n: 4, h: 6.4, wand: '#9d2a22', terrasse: 3.2 },
+      { art: 'giebelreihe', x: 14, y: 83, psiDeg: 13.6, l: 54.9, t: 14.2, n: 8, h: 6.4, wand: '#9d2a22', terrasse: 3.2 },
+      { art: 'giebelreihe', x: -19.3, y: 41.7, psiDeg: 13.8, l: 27.3, t: 7.2, n: 5, h: 3.2, steil: 0.95, wand: '#b03226', turm: { x: 2.6, b: 3.6, h: 9.5 } },
+      { art: 'giebelreihe', x: 79.3, y: -97.7, psiDeg: -36.8, l: 28.4, t: 12.4, n: 4, h: 3, steil: 0.42, wand: '#26302c', dach: '#8d9090' },
+      { art: 'eisturm', x: -95, y: -155, psiDeg: 19, b: 5, h: 14 },
+      { art: 'treppenkirche', x: 387.8, y: -149.9, psiDeg: -4, l: 15.5, b: 12, h: 7.5, helm: 7, chor: { l: 7.3, b: 9.5 } },
+    ],
+    einzelhaus: [
+      { x: 130, y: -20, wand: '#9d2a22', dach: '#34373b', h: 4 }, { x: 160, y: -118, r: 14, wand: '#2b62ad', dach: '#8d9296', h: 6 }, { x: 185, y: -97, r: 8, wand: '#d8dad8', dach: '#8d9296', h: 5.5 },
+      { x: -105, y: -165, r: 12, wand: '#2b2a29', dach: '#3a3b3d', h: 6 }, { x: 5, y: -178, r: 6, wand: '#9a4a38', dach: '#4a4b4d', h: 6 },
+      // große Schuppen und Lager: Backstein, dunkle Dächer (Zuordnung nach Übersichtsfoto)
+      { x: 53, y: -162, r: 8, wand: '#96503d', dach: '#47484a', h: 6 }, { x: 123, y: -162, r: 8, wand: '#e8e2d4', dach: '#a5492f', h: 6 }, { x: -62, y: -203, r: 9, wand: '#96503d', dach: '#4a4b4d', h: 5.5 }, { x: -52, y: -187, r: 6, wand: '#96503d', dach: '#4a4b4d', h: 5.5 },
+      // Hütten der Fischer und am Grillplatz: rotes Holz, dunkle Pappe
+      { x: 95, y: -50, r: 22, wand: '#9d2a22', dach: '#34373b', h: 3 }, { x: 45, y: -100, r: 9, wand: '#9d2a22', dach: '#34373b', h: 3 }, { x: 73, y: -78, r: 5, wand: '#9d2a22', dach: '#34373b', h: 3.6 },
+      { x: 38, y: -138, r: 19, wand: '#9d2a22', dach: '#3b3d40', h: 4.2 }, { x: -55, y: -166, r: 30, wand: '#9d2a22', dach: '#3b3d40', h: 4.4 }, { x: -22, y: -192, r: 24, wand: '#96382b', dach: '#45474a', h: 4 },
+      { x: -106, y: -90, r: 9, wand: '#9d2a22', dach: '#34373b', h: 3.2 }, { x: 87, y: 55, r: 8, wand: '#9d2a22', dach: '#34373b', h: 2.8 }, { x: 127, y: 25, r: 8, wand: '#9d2a22', dach: '#34373b', h: 2.8 },
+    ], dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Nordwest zwischen Westmole und Nordmole in den Vorhafen, dann ins Yachtbecken im Osten
     start: { x: -190, y: 190, psiDeg: -60 },
     startAufgabe: { x: -150, y: 30, psiDeg: -50 },
@@ -781,6 +806,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Kanal und Engstellen nach OpenStreetMap, die schmalste rund 8 m; Tiefen geschätzt
     fairways: [{ line: [[-55, 560], [-76, 270], [-92, 30], [-97, -30], [-97, -62], [-101, -130], [-110, -200], [-104, -262], [-88, -302], [-87, -338], [-97, -360], [-106, -374], [-125, -396], [-170, -437], [-205, -465]], w: 8, depth: 2.6 }],
     startAufgabe: { x: -89, y: -330, psiDeg: 255 },
+    kanaele: [[[-55, 560], [-76, 270], [-92, 30]], [[-101, -130], [-110, -200], [-104, -262]]],
     ohnePlaetze: [{ x0: -115, y0: -75, x1: -80, y1: -20 }, { x0: -125, y0: -395, x1: -80, y1: -345 }],
     box: [-160, -412], boxText: 'im Stadthafen', quay: [-207, -488], quayText: 'am Kai im Stadthafen',
     hinweis: 'Vor dem Stadthafen liegen in Wirklichkeit eine Schleuse (Goese Sas) und Brücken, die nur zu bestimmten Zeiten öffnen. Die Brücken sind nicht nachgebildet.',
@@ -992,6 +1018,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [150, 303], boxText: 'im Binnenhafen vor der Altstadt', quay: [376, 196], quayText: 'am Steg an der Einfahrt des Binnenhafens',
     hinweis: 'Am Kanal durch Walcheren, ohne Tide. Der Hafen liegt mitten in der Stadt, Brücken sind nicht nachgebildet. Die Tiefen sind angenommen.',
     // am Kanalkai liegt man längsseits: dort keine Boxen
+    kanaele: [[[130, -205], [400, -62], [505, 0]]],
     ohnePlaetze: [{ x0: 0, x1: 200, y0: -260, y1: -100 }, { x0: 200, x1: 485, y0: -150, y1: 45 }, { x0: -300, x1: 0, y0: -440, y1: -360 }],
   },
   {

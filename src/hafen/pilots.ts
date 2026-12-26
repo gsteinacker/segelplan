@@ -59,6 +59,31 @@ function every(mem: Record<string, any>, key: string, k: number, dt: number) {
   return true;
 }
 
+/**
+ * Mooringboje mit großem Drehkreis (Langkieler, Schoner), Wind aus Nord: im Becken ausholen. Mit 3 kn greift das Ruder besser, der Bogen wird
+ * ein Fünftel enger als mit 1,8 kn. Phasen: kurz nach Norden, hart Backbord herum, an der Südmole nach Osten, im Linksbogen unter die Boje.
+ * Die Strecken sind Anteile des Drehkreises (durchprobiert: der letzte Bogen darf beim 0,68- bis 0,86-fachen beginnen).
+ */
+function weiterBogen(a: LessonApi, mem: Record<string, any>, bz: { x: number; y: number }, up: number): PilotOut | null {
+  const m = a.mooring, s = a.sim, v = 3, gas = (kn: number) => clamp(0.25 + 1.2 * (kn * KN - s.u), 1);
+  mem.bogen ??= 0;
+  if (mem.bogen === 0) { if (s.y > -31) mem.bogen = 1; else return follow(a, s.x, 0, Math.PI / 2, v, false); }
+  if (mem.bogen === 1) { if (Math.sin(s.psi) < 0 && Math.cos(s.psi) > 0.85) mem.bogen = 2; else return { throttle: gas(v), rudder: R }; }
+  if (mem.bogen === 2) {
+    if (s.x > bz.x - 0.78 * mem.turnD) mem.bogen = 3;
+    else return follow(a, 0, bz.y - m.cleat(m.lines['vor-stb'])[0] - 6 - 0.57 * mem.turnD, 0, v, false, 16);
+  }
+  // Crew schon vor dem letzten Bogen nach vorn
+  if (!mem.c) { mem.c = true; m.command('vor-stb', 'fest'); }
+  if (mem.bogen === 3) {
+    // Bogen, der genau auf der Windlinie unter der Boje endet; das Ruder folgt der Strecke, die noch bleibt
+    const rest = wrap(up - s.psi), radius = Math.max(5, (bz.x - s.x) / Math.max(0.01, 1 - Math.cos(rest)));
+    if (rest < Math.max(0.15, 4 * s.r)) mem.bogen = 4;
+    else return { throttle: gas(rest < 0.6 ? 2.6 : v), rudder: clamp((R * 0.55 * mem.turnD) / radius + 4 * (s.u / radius - s.r), R) };
+  }
+  return null;
+}
+
 /** Verholen: so viele Meter (wie in der Lektion) */
 const VERHOL_P = 4;
 
@@ -244,11 +269,13 @@ export const PILOTS: Record<string, Pilot> = {
     // Großer Drehkreis (Langkiel): im Becken ausholen – Linkskehre nach Süden, mit Abstand zur Südmauer
     // nach Osten und im Linksbogen auf die Windlinie unter der Boje (Wind aus Nord wie in der Lektion).
     const o: { v?: PilotOut } = {};
+    const weit = mem.turnD > 25 && Math.abs(wrap(up - Math.PI / 2)) < 0.3;
+    if (weit) { const w = weiterBogen(a, mem, bz, up); if (w) return w; }
     const R = Math.min(0.6 * mem.turnD, 18); // Bogenradius mit Zuschlag (der Wind versetzt im Bogen), begrenzt durch das Becken
     const wps: [number, number, number][] = mem.turnD > 15 && Math.abs(wrap(up - Math.PI / 2)) < 0.3
       ? [[Math.max(-2 * R, -46), -40, 2], [bz.x - R, ENTRANCE_Y + 7, 1.8], [bz.x, ENTRANCE_Y + 7 + R, 1.5]]
       : [[ax, ay, 2.5]];
-    if (route(a, mem, wps, o)) return o.v!;
+    if (!weit && route(a, mem, wps, o)) return o.v!;
     if (!mem.c) { mem.c = true; m.command('vor-stb', 'fest'); }
     if (m.isFast('vor-stb')) return STOP;
     // von der Bugklampe aus gemessen, dort steht die Crew mit dem Haken (beim Schoner weit hinter dem Klüverbaum)
@@ -256,9 +283,10 @@ export const PILOTS: Record<string, Pilot> = {
     const d = (bz.x - bowX) * ux + (bz.y - bowY) * uy; // Abstand Klampe–Boje entlang der Windlinie
     // Fehlanlauf: nah an der Boje, aber quer zum Wind oder seitlich daneben – neue Runde
     const off = Math.abs(-(bz.x - bowX) * uy + (bz.y - bowY) * ux);
-    if (d < 6 && off < 10 && (Math.abs(wrap(up - a.sim.psi)) > 0.6 || off > 3 || d < -1)) { mem.wp = 0; mem.dmin = Infinity; mem.c = false; mem.back = true; m.command('vor-stb', 'los'); return STOP; }
+    if (d < 6 && off < 10 && (Math.abs(wrap(up - a.sim.psi)) > 0.6 || off > 3 || d < -1)) { mem.wp = 0; mem.bogen = 0; mem.dmin = Infinity; mem.c = false; mem.back = true; m.command('vor-stb', 'los'); return STOP; }
     const g = follow(a, bz.x, bz.y, up, Math.min(1.5, 0.15 * Math.max(0, d - 0.5)), d > 5);
-    if (d < 4 && a.sim.u > 0.3) g.throttle = -0.6;
+    // ein schweres Boot läuft lange aus: so früh aufstoppen, dass es vor der Boje steht (Bremsung 0,1 m/s², Richtwert)
+    if (weit ? a.sim.u > 0.15 && a.sim.u ** 2 / 0.2 > d - 0.8 : d < 4 && a.sim.u > 0.3) g.throttle = weit ? -0.7 : -0.6;
     return g;
   },
 
