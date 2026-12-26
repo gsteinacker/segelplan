@@ -45,6 +45,7 @@ scripts/
   import-harbors.ts   OSM + EMODnet → src/hafen/plans/<id>.json
   import-haeuser.ts   3DBAG → src/hafen/haeuser/<id>.json (nur niederländische Häfen)
   import-chart.ts     OSM/OpenSeaMap + DDM50 bzw. EasyGSH-DB (+ EMODnet) → src/karte/charts/<id>.json
+  easygsh.ts          EasyGSH-DB der BAW: Zugriff für import-chart.ts, Ausschnitte je Hafen → scripts/data/egsh-<id>.bin.gz
   test-physics.ts     Physik-Selbsttest (npm test)
   data/               eingecheckte Rohdaten-Ausschnitte (DDM50) mit Nutzungsbedingungen
 ```
