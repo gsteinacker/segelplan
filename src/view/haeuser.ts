@@ -258,8 +258,8 @@ export function haeuserGemessen(h: Harbor, daten: Haeuser3d): THREE.Group {
     for (const a of waende) {
       const w = lese(a); if (!frei(w)) continue;
       const z = w.map((v) => v[2]).sort((p, q) => q - p);
-      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand; Neubauten (Wohnblocks) bis oben
-      netz.wand(w.map(hebe), boden, boden + (jahr >= 1960 && z[0] - z[1] < 0.3 ? z[1] : Math.max(2.4, Math.min(z[1], tief + 3))), stil, k);
+      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand; Neubauten (Wohnblocks) bis oben, Hochhäuser auch unter schrägem Dach
+      netz.wand(w.map(hebe), boden, boden + (jahr >= 1960 && (z[0] - z[1] < 0.3 || z[1] > 12) ? z[1] : Math.max(2.4, Math.min(z[1], tief + 3))), stil, k);
     }
     for (const d of dach) if (frei(d)) netz.dach(d.map(hebe), wahl(STILE[stil].dach, k + 500));
   });
