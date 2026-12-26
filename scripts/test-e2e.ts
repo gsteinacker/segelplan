@@ -1727,6 +1727,47 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenAnsage() {
+    // Ansage im Leinenkasten: bei Aufgaben gesetzt, frei wählbar; goldene Ringe zeigen vor dem Belegen, wohin die Crew will
+    for (const [w, h] of [[1280, 800], [390, 844]]) {
+      const page = await browser.newPage(), g = `${w}×${h}`;
+      await page.setViewport({ width: w, height: h, isMobile: w < 900, hasTouch: w < 900 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+        (document.querySelector('#startleiste .los') as HTMLElement).click();
+        H.setTask('laengsseits'); H.setPaused(false); await warte(0.6);
+        (document.querySelector('.hs-um button:nth-child(2)') as HTMLElement | null)?.click();
+        const wahl = document.querySelector('.ln-ansage') as HTMLSelectElement, aufgabe = wahl.value;
+        H.setTask('frei'); await warte(0.5);
+        (document.querySelector('.hs-um button:nth-child(2)') as HTMLElement | null)?.click(); // unter Segeln steht der Umschalter wieder auf „Segel“
+        const frei = wahl.value, box = wahl.getBoundingClientRect(), p = document.querySelector('.hs-leinen')!.getBoundingClientRect();
+        const passt = box.width > 90 && box.height > 20 && box.left >= p.left - 1 && box.right <= p.right + 1 && box.bottom <= p.bottom + 1;
+        wahl.value = 'kai'; wahl.dispatchEvent(new Event('change'));
+        const gesagt = H.mooring.ansage, z = H.mooring.h.tasks.laengsseits.zone, c = Math.cos(z.psi), s = Math.sin(z.psi), bb = H.mooring.h.points.filter((q: any) => q.kind === 'poller' && Math.hypot(q.x - z.x, q.y - z.y) < 8).some((q: any) => -(q.x - z.x) * s + (q.y - z.y) * c > 0);
+        // 6 m vor dem Platz und 2 m vom Kai: übersteigen geht noch nicht, das Vorhaben steht schon
+        const ab = bb ? -2 : 2;
+        const id = bb ? 'vor-bb' : 'vor-stb'; H.mooring.command(id, 'fest');
+        for (let i = 0; i < 25 && !H.mooring.lines[id].vorhaben; i++) { Object.assign(H.sim, { x: z.x - 3 * c - ab * s, y: z.y - 3 * s + ab * c, psi: z.psi, u: 0.3, v: 0, r: 0 }); await warte(0.1); }
+        const l = H.mooring.lines[id], v = l.vorhaben;
+        await warte(0.3);
+        const ringe: any[] = []; H.stage.scene.traverse((o: any) => { if (o.geometry?.type === 'TorusGeometry' && o.visible && o.geometry.parameters.radius === 0.6) ringe.push(o.position); });
+        const ring = !!l.vorhaben && ringe.some((q) => Math.hypot(q.x - l.vorhaben.x, -q.z - l.vorhaben.y) < 0.1);
+        return { ring, aufgabe, frei, passt, gesagt, vorhaben: v && { art: v.kind, boot: !!v.boot, vorn: (v.x - H.sim.x) * c + (v.y - H.sim.y) * s }, fest: !!l.att };
+      });
+      ok(r.aufgabe === 'kai' && r.frei === '' && r.gesagt === 'kai', `${g}: Aufgabe sagt an, frei wählt die Crew, Auswahl gilt (${r.aufgabe}/${r.frei}/${r.gesagt})`);
+      ok(r.ring, `${g}: goldener Ring am Vorhaben`);
+      ok(r.passt, `${g}: Auswahl passt in den Leinenkasten`);
+      ok(!!r.vorhaben && !r.vorhaben.boot && r.vorhaben.vorn > 3 && !r.fest, `${g}: Vorhaben am Kai vor dem Bug, bevor belegt ist (${JSON.stringify(r.vorhaben)})`);
+      if (process.env.BILD) await page.screenshot({ path: `${OUT}/ansage-${w}.png` });
+      ok(!errors.length, `${g}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
   async hafenKuehe() {
     // Dyvig: drei Kühe auf der Landzunge käuen wieder, die stehende hebt den Kopf, wenn ein Boot kommt; bei „Bewegung reduzieren“ halten sie still
     for (const ruhig of [false, true]) {

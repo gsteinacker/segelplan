@@ -79,6 +79,8 @@ export interface LineState {
   /** läuft aus: die Crew fiert die Leine (auf Slip), während das Boot weiterfährt – bis „belegen“ */
   running: boolean;
   broken: boolean;
+  /** Festpunkt, den die Crew von sich aus ansteuert (wird im Bild gezeigt, bevor sie belegt) */
+  vorhaben: ShorePoint | null;
   /** gerade in Arbeit (Crew unterwegs) */
   busy: boolean;
   /** vorgemerkt: wird erledigt, sobald jemand frei ist */
@@ -110,6 +112,8 @@ export interface CrewMember {
   x: number; side: 1 | -1;
   /** an Land: Weltposition */
   wx: number; wy: number;
+  /** an Land unterwegs: Ziel und Wegpunkte bis dorthin */
+  weg?: { zu: [number, number]; pts: [number, number][] };
   job: Job | null;
   status: string;
 }
@@ -117,6 +121,17 @@ export interface CrewMember {
 const CREW_NAMES: [string, string][] = [['Anna', '#ff5a36'], ['Ben', '#ffd23f'], ['Carla', '#3dff8b']];
 
 const fmt = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
+
+/** Ansage des Skippers vor dem Einlaufen: Woran wird festgemacht? */
+export type AnsageArt = 'kai' | 'boot' | 'dalben' | 'box';
+export const ANSAGEN: [AnsageArt, string, string][] = [
+  ['kai', 'Längsseits', 'an Kai oder Steg: Die Crew steigt über und belegt an Land, nie auf den Booten davor und dahinter'],
+  ['boot', 'Ins Päckchen', 'an ein anderes Boot: Die Crew belegt auf den Klampen des Nachbarn'],
+  ['dalben', 'An die Dalben', 'längsseits an die Pfähle: Die Crew legt die Leinen von Bord über die Dalben'],
+  ['box', 'In die Box', 'die Leinen am freien Ende über die Dalben, die anderen an den Steg'],
+];
+const AUFGABE_ANSAGE: Partial<Record<Task['id'], AnsageArt>> = { laengsseits: 'kai', box: 'box', paeckchen: 'boot', traube: 'boot', quer: 'dalben' };
+interface Lage { x: number; y: number; psi: number }
 
 export class Mooring {
   lines = {} as Record<LineId, LineState>;
@@ -134,7 +149,7 @@ export class Mooring {
     this.p = p;
     this.h = h;
     this.setCrew(crewCount);
-    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, fix: null, att: null, anchor: null, slip: false, slipWunsch: false, running: false, broken: false, busy: false, queued: null, target: null, who: null, wet: null, fouled: false };
+    for (const d of LINE_DEFS) this.lines[d.id] = { def: d, side: d.side === 0 ? -1 : d.side, fix: null, att: null, anchor: null, slip: false, slipWunsch: false, running: false, broken: false, vorhaben: null, busy: false, queued: null, target: null, who: null, wet: null, fouled: false };
   }
 
   setCrew(n: number) {
@@ -157,9 +172,15 @@ export class Mooring {
 
   /** Neustart einer Aufgabe: Leinen lose (oder wie vorgegeben belegt), Crew an Bord */
   private anDalben: boolean | undefined;
+  /** Ansage des Skippers (null: die Crew entscheidet selbst); Aufgaben bringen ihre mit, samt Liegeplatz */
+  ansage: AnsageArt | null = null;
+  private platz: Lage | null = null;
+  sagAn(art: AnsageArt | null) { this.ansage = art; this.platz = null; this.kaiLage.x = this.woranLage.x = this.endeVon.x = NaN; }
   reset(task: Task, sim: ManeuverState, crewCount: number) {
     this.anDalben = task.anDalben;
     this.sim = sim;
+    this.sagAn(AUFGABE_ANSAGE[task.id] ?? null);
+    if (this.ansage && this.ansage !== 'box' && task.zone) this.platz = task.zone;
     this.setCrew(crewCount);
     this.queue = [];
     this.gather = false;
@@ -263,12 +284,84 @@ export class Mooring {
     return nah;
   }
 
+  /** Woran gerade festgemacht wird: die Ansage; ohne sie erkennt die Crew ein Päckchen daran, dass der Nachbar neben dem Boot liegt und nicht davor oder dahinter */
+  private woran(): AnsageArt | null {
+    if (this.ansage) return this.ansage;
+    const { x, y, psi } = this.sim, k = this.woranLage;
+    if (Math.abs(x - k.x) + Math.abs(y - k.y) + Math.abs(psi - k.psi) < 0.02 ? false : true) this.woranLage = { x, y, psi, art: this.erkenne() };
+    return this.woranLage.art;
+  }
+  private woranLage: Lage & { art: AnsageArt | null } = { x: NaN, y: NaN, psi: NaN, art: null };
+  private erkenne(): AnsageArt | null {
+    if (this.anDalben) return 'dalben';
+    const L = this.p.loa;
+    // zwischen zwei Dalben: eine Box, auch wenn daneben gleich der Kai kommt
+    const pf = this.h.points.filter((p) => p.kind === 'dalbe').map((p) => this.toBoat(p.x, p.y)).filter(([a, b]) => Math.abs(a) < 0.9 * L && Math.abs(b) < this.p.beam / 2 + 2);
+    if (pf.some(([a, b]) => b > 0 && pf.some(([c, d]) => d < 0 && Math.abs(a - c) < 1.5))) return 'box';
+    const neben = this.h.land.some((o) => {
+      if (o.kind !== 'boot') return false;
+      const q = o.pts.map(([x, y]) => this.toBoat(x, y)), a = q.reduce((m, p) => m + p[0], 0) / q.length, b = q.reduce((m, p) => m + p[1], 0) / q.length;
+      return Math.abs(a) < 0.6 * L && Math.abs(b) < 0.8 * L;
+    });
+    if (!neben) return null;
+    // am Kai mit einem Päckchen gegenüber: Es zählt, was näher ist
+    const { x, y } = this.sim, ab = (boot: boolean) => Math.min(...this.h.land.filter((o) => (o.kind === 'boot') === boot).map((o) => polyDist(o, x, y).d));
+    return ab(true) < ab(false) ? 'boot' : null;
+  }
+
+  /** Zählt dieser Umriss als Land, auf das die Crew steigt? Nach Ansage; ohne Ansage zählt ein Nachbarboot nur, wenn das Boot nicht am Kai liegt */
+  private betretbar(o: Obstacle, art = this.woran()): boolean {
+    const boot = o.kind === 'boot';
+    return art ? boot === (art === 'boot') : !boot || !this.amKai();
+  }
+
+  /**
+   * Lage, in der das Boot gleich liegen wird. Im Anlauf ist es noch schräg und ein Stück zu weit hinten: Wer den Festpunkt danach
+   * aussucht, belegt die Vorleine mittschiffs. Mit Aufgabe ist es der markierte Platz, sonst längsseits an der nächsten Kante
+   * (bzw. Dalbenreihe), um den Auslauf weiter voraus. Auslauf v²/(2·0,02 m/s²), höchstens 5 m (Faustregel, Modell).
+   */
+  private endlage(): Lage {
+    const { x, y, psi, u } = this.sim, k = this.endeVon;
+    if (!(k.art === this.ansage && Math.abs(x - k.x) + Math.abs(y - k.y) + Math.abs(psi - k.psi) + Math.abs(u - k.u) < 0.02)) this.endeVon = { x, y, psi, u, art: this.ansage, ende: this.schaetzeEndlage() };
+    return this.endeVon.ende;
+  }
+  private endeVon: Lage & { u: number; art: AnsageArt | null; ende: Lage } = { x: NaN, y: NaN, psi: NaN, u: 0, art: null, ende: { x: 0, y: 0, psi: 0 } };
+  private schaetzeEndlage(): Lage {
+    const s = this.sim, L = this.p.loa, z = this.platz;
+    if (z && Math.hypot(z.x - s.x, z.y - s.y) < 1.5 * L) return { x: z.x, y: z.y, psi: Math.cos(z.psi - s.psi) < 0 ? z.psi + Math.PI : z.psi };
+    const art = this.woran();
+    if (art === 'box') return s;
+    let n = { d: 0.9 * L, x: 0, y: 0, w: 0 };
+    if (art === 'dalben') {
+      const nah = this.h.points.filter((p) => p.kind === 'dalbe').map((p) => ({ p, d: Math.hypot(p.x - s.x, p.y - s.y) })).filter((q) => q.d < 2 * L).sort((a, b) => a.d - b.d);
+      const p = nah[0]?.p, // Reihe: ein naher Pfahl, der ungefähr in Fahrtrichtung steht (nicht quer hinüber oder schräg zum übernächsten)
+        q = p && nah.slice(1).map((k) => ({ p: k.p, d: Math.hypot(k.p.x - p.x, k.p.y - p.y), w: Math.abs(Math.sin(Math.atan2(k.p.y - p.y, k.p.x - p.x) - s.psi)) })).filter((k) => k.d > 1 && k.d < 8).sort((a, b) => a.d + 3 * a.w - b.d - 3 * b.w)[0]?.p;
+      if (!p || !q) return s;
+      n = { d: 0, x: p.x, y: p.y, w: Math.atan2(q.y - p.y, q.x - p.x) };
+    } else {
+      for (const o of this.h.land) {
+        if (!this.betretbar(o, art)) continue;
+        o.pts.forEach(([ax, ay], i) => {
+          const [bx, by] = o.pts[(i + 1) % o.pts.length], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((s.x - ax) * dx + (s.y - ay) * dy) / l2)), x = ax + t * dx, y = ay + t * dy, d = Math.hypot(s.x - x, s.y - y);
+          if (d < n.d) n = { d, x, y, w: Math.atan2(dy, dx) };
+        });
+      }
+      if (n.d >= 0.9 * L) return s;
+    }
+    const w = Math.cos(n.w - s.psi) < 0 ? n.w + Math.PI : n.w, schraeg = Math.abs(Math.sin(s.psi - w));
+    // steiler als 45°: keine Anfahrt längsseits. Liegt das Boot schon, gilt seine Lage
+    if (schraeg > 0.7 || (schraeg < 0.1 && Math.abs(s.u) < 0.05)) return s;
+    const c = Math.cos(w), q = Math.sin(w), quer = -(s.x - n.x) * q + (s.y - n.y) * c, lauf = Math.sign(s.u) * Math.min(5, (s.u * s.u) / 0.04), ab = Math.sign(quer) * (this.p.beam / 2 + 0.3);
+    return { x: s.x + c * lauf - q * (ab - quer), y: s.y + q * lauf + c * (ab - quer), psi: w };
+  }
+
   /** Abstand eines Weltpunkts zum nächsten Land (0 = auf Land) und der nächste Landpunkt */
   nearestLand(px: number, py: number): { d: number; x: number; y: number } {
     let best = { d: Infinity, x: px, y: py };
-    const kai = this.amKai();
+    const art = this.woran();
     for (const o of this.h.land) {
-      if (kai && o.kind === 'boot') continue;
+      if (!this.betretbar(o, art)) continue;
       const r = polyDist(o, px, py);
       if (r.d < best.d) best = r;
     }
@@ -331,25 +424,30 @@ export class Mooring {
   }
 
   /** passender Festpunkt für eine Leine (nächster zum Ideal, in Reichweite, auf der richtigen Seite) */
-  pickAnchor(l: LineState, pilesOnly: boolean | null): ShorePoint | null {
+  pickAnchor(l: LineState, pilesOnly: boolean | null, ausser?: Set<ShorePoint>): ShorePoint | null {
     this.seiteWaehlen(l);
+    // Leinen zum anderen Boot oder an die Pfähle richten sich nach der Ansage; Bojen gehen immer
+    // Springs halten das Boot dort, wo es gerade ist (Eindampfen); Vor-, Mittel- und Achterleine gelten der Endlage
+    const art = this.woran(), lage = l.def.side ? this.endlage() : this.sim, c = Math.cos(lage.psi), n = Math.sin(lage.psi);
+    const welt = (x: number, y: number): [number, number] => [lage.x + x * c - y * n, lage.y + x * n + y * c];
     const [cx, cy] = this.cleat(l);
     const [ix, iy] = l.def.ideal(this.p.loa);
-    const [gx, gy] = this.toWorld(cx + ix, cy + iy * l.side);
-    const [wx, wy] = this.toWorld(cx, cy);
+    // längsseits an Pfählen: lieber einen etwas vor dem Bug bzw. hinter dem Heck als einen zu weit innen
+    const [gx, gy] = art === 'dalben' && l.def.side ? welt(cx + Math.sign(cx), cy) : welt(cx + ix, cy + iy * l.side);
+    const [wx, wy] = welt(cx, cy);
     let best: ShorePoint | null = null, bd = Infinity;
     for (const pt of this.h.points) {
       // „vom Boot aus“: Dalben (Lasso) und Bojen (Bootshaken); sonst Festpunkte an Land
       const fromBoat = pt.kind === 'dalbe' || pt.kind === 'boje';
-      if (pilesOnly === true && !fromBoat) continue;
+      if (ausser?.has(pt) || (pilesOnly === true && !fromBoat)) continue;
       if (pilesOnly === false && fromBoat) continue;
-      if (pt.kind === 'muring' || pt.kind === 'anker' || (pt.boot && this.amKai())) continue;
+      if (pt.kind === 'muring' || pt.kind === 'anker' || (pt.boot ? (art ? art !== 'boot' : this.amKai()) : pt.kind !== 'boje' && (art === 'boot' || (art === 'dalben' && !fromBoat) || (art === 'kai' && fromBoat)))) continue;
       if (Math.hypot(pt.x - wx, pt.y - wy) > MAX_LINE) continue;
-      const [, by] = this.toBoat(pt.x, pt.y);
+      const by = -(pt.x - lage.x) * n + (pt.y - lage.y) * c;
       if (by * l.side < -0.8) continue; // nicht quer übers Boot
       if (this.crossesLand(wx, wy, pt.x, pt.y)) continue; // nicht quer über Steg oder Kai
       // Dalben (Lasso): der nächste an der Klampe; sonst der Punkt nahe der idealen Leinenrichtung
-      const d = pilesOnly === true ? Math.hypot(pt.x - wx, pt.y - wy) : Math.hypot(pt.x - gx, pt.y - gy);
+      const d = pilesOnly === true && art !== 'dalben' ? Math.hypot(pt.x - wx, pt.y - wy) : Math.hypot(pt.x - gx, pt.y - gy);
       if (d < bd) { bd = d; best = pt; }
     }
     return best;
@@ -585,7 +683,23 @@ export class Mooring {
   /** Anker slippt gerade (Haltekraft überschritten) */
   dragging = false;
 
+  private uhr = 0;
+  /** Wohin will die Crew? Zweimal je Sekunde, damit der Skipper es sieht, bevor sie übersteigt */
+  private zeigeVorhaben(dt: number) {
+    this.uhr += dt;
+    if (this.uhr < 0.5) return;
+    this.uhr = 0;
+    for (const l of Object.values(this.lines)) {
+      const j = this.crew.map((c) => c.job).find((q) => q && 'line' in q && q.line === l.def.id);
+      l.vorhaben = null;
+      if (l.target || l.def.extra || !j || (j.kind !== 'fest' && j.kind !== 'belegen')) continue;
+      const pfahl = j.anchor ? null : this.pickAnchor(l, true);
+      l.vorhaben = j.anchor ?? (pfahl && (pfahl.kind === 'boje' || this.woran() === 'dalben' || (this.anDalben ?? this.pileEnd(l))) ? pfahl : this.landSide(l.side).gap < 15 ? this.pickAnchor(l, false) : null);
+    }
+  }
+
   update(dt: number) {
+    this.zeigeVorhaben(dt);
     // Leinen reißen bei Überlast; auslaufende Leinen geben nach
     for (const l of Object.values(this.lines)) {
       if (l.att && l.running) {
@@ -738,7 +852,49 @@ export class Mooring {
     return false;
   }
 
+  /** Weg an Land: geradeaus, wenn kein Wasser dazwischen liegt, sonst an der Kante entlang (Raster 0,7 m). null = nicht zu Fuß zu erreichen */
+  private landweg(vx: number, vy: number, x: number, y: number): [number, number][] | null {
+    const fest = (px: number, py: number) => this.nearestLand(px, py).d < 0.35;
+    const gerade = (ax: number, ay: number, bx: number, by: number) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.5); for (let i = 1; i < n; i++) if (!fest(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n)) return false; return true; };
+    if (gerade(vx, vy, x, y)) return [[x, y]];
+    const G = 0.7, R = 30, N = 2 * R + 1, von = new Int32Array(N * N).fill(-1), start = R * N + R, reihe = [start];
+    von[start] = start;
+    for (let q = 0; q < reihe.length; q++) {
+      const k = reihe[q], i = k % N, j = Math.floor(k / N), px = vx + (i - R) * G, py = vy + (j - R) * G;
+      if (Math.hypot(px - x, py - y) < G * 1.5) {
+        const weg: [number, number][] = [[x, y]];
+        for (let m = k; m !== start; m = von[m]) weg.unshift([vx + ((m % N) - R) * G, vy + (Math.floor(m / N) - R) * G]);
+        // gerade Stücke zusammenfassen
+        const kurz: [number, number][] = [];
+        for (let a: [number, number] = [vx, vy], n = 0; n < weg.length;) { let e = n; for (let m = weg.length - 1; m > n; m--) if (gerade(...a, ...weg[m])) { e = m; break; } kurz.push(a = weg[e]); n = e + 1; }
+        return kurz;
+      }
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const a = i + di, b = j + dj, m = b * N + a;
+        if (a >= 0 && b >= 0 && a < N && b < N && von[m] < 0 && fest(vx + (a - R) * G, vy + (b - R) * G)) { von[m] = k; reihe.push(m); }
+      }
+    }
+    return null;
+  }
+  /** Festpunkt, den jemand an Land zu Fuß erreicht; sonst der beste überhaupt */
+  private zuFuss(l: LineState, c: CrewMember): ShorePoint | null {
+    const aus = new Set<ShorePoint>(), erster = this.pickAnchor(l, false);
+    for (let a = erster, i = 0; a && i < 6; i++) {
+      if (this.landweg(c.wx, c.wy, a.x, a.y)) return a;
+      aus.add(a); a = this.pickAnchor(l, false, aus);
+    }
+    return erster;
+  }
+
   private walkLand(c: CrewMember, x: number, y: number, dt: number, speed = WALK_LAND): boolean {
+    // neues Ziel: Weg suchen, danach Punkt für Punkt
+    if (!c.weg || c.weg.zu[0] !== x || c.weg.zu[1] !== y) c.weg = { zu: [x, y], pts: this.landweg(c.wx, c.wy, x, y) ?? [[x, y]] };
+    if (c.weg.pts.length > 1) { if (this.geheAnLand(c, ...c.weg.pts[0], dt, speed)) c.weg.pts.shift(); return false; }
+    const da = this.geheAnLand(c, x, y, dt, speed);
+    if (da) c.weg = undefined;
+    return da;
+  }
+  private geheAnLand(c: CrewMember, x: number, y: number, dt: number, speed: number): boolean {
     const dx = x - c.wx, dy = y - c.wy;
     const d = Math.hypot(dx, dy);
     const stepLen = speed * dt;
@@ -776,8 +932,10 @@ export class Mooring {
     // ein halber Meter landeinwärts vom nächsten Landpunkt
     const [bx, by] = this.toWorld(c.x, c.side * this.halfBeamAt(c.x));
     const dx = land.x - bx, dy = land.y - by, d = Math.hypot(dx, dy) || 1;
-    c.wx = land.x + (dx / d) * 0.5; c.wy = land.y + (dy / d) * 0.5;
-    c.aboard = false;
+    // liegt die Bordwand schon an der Kante, zeigt der Weg zum Landpunkt zurück aufs Wasser: dann die andere Richtung
+    const zu = [0.5, -0.5].find((w) => this.nearestLand(land.x + (dx / d) * w, land.y + (dy / d) * w).d === 0) ?? 0.5;
+    c.wx = land.x + (dx / d) * zu; c.wy = land.y + (dy / d) * zu;
+    c.aboard = false; c.weg = undefined;
   }
 
   /**
@@ -826,7 +984,7 @@ export class Mooring {
         const fixed = l.target;
         // Boje (Bootshaken) immer; Dalben nur vom Ende des Boots, das vom Steg weg zeigt
         const cand = fixed ? (isFromBoat(fixed) ? fixed : null) : this.pickAnchor(l, true);
-        const pile = cand && !fixed && cand.kind === 'dalbe' && !(this.anDalben ?? this.pileEnd(l)) ? null : cand;
+        const pile = cand && !fixed && cand.kind === 'dalbe' && !(this.woran() === 'dalben' || (this.anDalben ?? this.pileEnd(l))) ? null : cand;
         const buoy = pile?.kind === 'boje';
         const reach = buoy ? HOOK_REACH : LASSO_REACH;
         // auf den Dalben warten, solange er näher ist als das Land (z. B. beim Einlaufen in die Box)
@@ -838,6 +996,12 @@ export class Mooring {
           const what = buoy ? 'mit dem Bootshaken: Boje' : 'mit dem Lasso: Dalben';
           // Der Dalben steht nicht an der Klampe, aber weiter vorn oder achtern nah an der Bordwand: mit der Leine dorthin
           // gehen und sie da überlegen. Sie läuft außen an der Bordwand zurück zu ihrer Klampe.
+          // längsseits an die Pfähle, ohne markierten Platz: nicht im Vorbeigleiten über den ersten werfen
+          if (!buoy && !fixed && !this.platz && this.woran() === 'dalben' && (v > 0.5 || Math.abs(Math.sin(this.endlage().psi - this.sim.psi)) > 0.35)) {
+            c.status = `${l.def.label}: bereit für die Dalben – ${v > 0.5 ? `zu viel Fahrt (${fmt(v / KN)} kn)` : 'erst parallel zu den Pfählen'}`;
+            if (Math.abs(c.x - cx) > 0.05) this.walkDeck(c, cx, l.side, dt);
+            return;
+          }
           const an = d > reach && !buoy ? this.bordwandNah(pile, l.side) : null;
           if (an && an.d <= reach) {
             const da = this.walkDeck(c, an.x, l.side, dt) || Math.abs(c.x - an.x) < 0.5;
@@ -869,7 +1033,11 @@ export class Mooring {
         const best = this.landSide(l.side);
         const other = this.landSide((-l.side) as 1 | -1);
         // falsche Seite: an der anderen Bordwand könnte man jetzt übersteigen, an dieser nicht
-        if (!fixed && (l.def.side !== 0 || l.fix) && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile) {
+        if (!fixed && (l.def.side !== 0 || l.fix) && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile && this.woran() !== 'dalben' && this.woran() !== 'box') {
+          // Im Vorbeifahren an einem Kai auf der anderen Seite bleibt es beim Auftrag: erst melden, wenn das Boot dort liegt
+          if (this.pointSpeed(0, 0) > 0.1) j.t = 0;
+          j.t += dt;
+          if (j.t < 3) { c.status = `${l.def.label}: bereit`; return; }
           const otherLine = LINE_DEFS.find((d) => d.cleat === l.def.cleat && d.side === -l.side);
           this.events.push(`${l.def.label}: Das Land liegt an ${l.side > 0 ? 'Steuerbord' : 'Backbord'} – nimm die ${otherLine?.label ?? (l.fix ? `${l.def.label} dort` : 'andere Leine')}`);
           c.job = null; l.busy = false;
@@ -879,7 +1047,9 @@ export class Mooring {
         if (best.gap > 2.5 && !this.stepCheck(cx, l.side).ok) {
           if (Math.abs(c.x - cx) > 0.05) { this.walkDeck(c, cx, l.side, dt); }
           const near = this.h.points.find((pt) => pt.kind === 'boje' && Math.hypot(pt.x - cwx, pt.y - cwy) < 15);
-          c.status = near ? `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(near.x - cwx, near.y - cwy))} m entfernt`
+          // Pfähle neben dem Boot, aber keine Ansage: Die Crew weiß nicht, ob sie dort festmachen soll
+          const pfahl = !fixed && !pile && !this.woran() && this.pickAnchor(l, true);
+          c.status = pfahl && pfahl.kind === 'dalbe' && Math.hypot(pfahl.x - cwx, pfahl.y - cwy) < 6 && this.pointSpeed(0, 0) < 0.3 ? `${l.def.label}: wartet auf die Ansage – an die Dalben?` : near ? `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(near.x - cwx, near.y - cwy))} m entfernt`
             : `${l.def.label}: bereit – ${pile ? `Dalben ${fmt(dPile, 0)} m, ` : ''}${fixed ? `${fixed.kind === 'poller' ? 'Poller' : 'Klampe'} ${fmt(Math.hypot(fixed.x - cwx, fixed.y - cwy), 0)} m, ` : ''}Land ${fmt(best.gap, 0)} m`;
           return;
         }
@@ -940,14 +1110,16 @@ export class Mooring {
           if (!chk.ok && chk.why.includes('bis zum Land')) { j.phase = 'warten'; this.events.push(`${c.name}: zu weit zum Übersteigen`); return; }
           this.goAshore(c, chk.land);
           j.phase = 'anLand'; j.t = 0;
-          j.anchor = l.target ?? this.pickAnchor(l, false);
+          j.anchor = l.target ?? this.zuFuss(l, c);
           if (!j.anchor) { c.job = null; l.busy = false; this.events.push(`${l.def.label}: kein Festpunkt in Reichweite`); }
         }
         return;
       }
       if (j.phase === 'anLand') {
         const a = j.anchor!;
-        c.status = `geht zum ${a.kind === 'poller' ? 'Poller' : 'Steg'} (${l.def.label})`;
+        c.status = `geht zum ${a.kind === 'poller' ? 'Poller' : a.boot ? 'Nachbarboot' : 'Steg'} (${l.def.label})`;
+        // Das Boot läuft noch: zweimal je Sekunde nachsehen, ob ein anderer Festpunkt deutlich besser passt
+        if (!l.target && Math.floor(j.t * 2) !== Math.floor((j.t - dt) * 2)) { const b = this.pickAnchor(l, false); if (b && b !== a && this.landweg(c.wx, c.wy, b.x, b.y)) j.anchor = b; }
         if (this.walkLand(c, a.x, a.y, dt)) { j.phase = 'belegen'; j.t = 0; }
         return;
       }
