@@ -169,12 +169,14 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle), k = j * nx + i;
     if (i >= 0 && j >= 0 && i < nx && j < ny && land[k] && !haus[k]) baeume.push({ x, y, z: LAND_TOP + huegel[k], s: 0.6 + hash(x, y * 2) * 0.6, t: hash(x * 3, y) });
   }
+  const imDichten = (x: number, y: number) => !!h.dichterWald?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
   const pinien = h.kueste === 'pinien', raster = pinien ? 8 : 7;
   for (let y = b.y0; y < b.y1; y += raster) for (let x = b.x0; x < b.x1; x += raster) {
     const jx = x + (hash(x, y) - 0.5) * raster, jy = y + (hash(y, x) - 0.5) * raster;
     const i = Math.floor((jx - b.x0) / zelle), j = Math.floor((jy - b.y0) / zelle);
     if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
     const k = j * nx + i;
+    if (wald[k] && imDichten(jx, jy)) continue;
     if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || dHafen[k] < 14 || dHaus[k] < 4 || acker[k] || strand[k]) continue;
     const dichte = pinien && !strand[k] ? 0.88 : wald[k] ? 0.95 : busch[k] ? 0.6 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
     if (hash(jx * 1.3, jy * 0.7) > dichte) continue;
@@ -183,9 +185,19 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // Obergrenze: Es bleiben die Bäume, die dem Startpunkt am nächsten stehen. Vorher endete der Wald in großen Ausschnitten mitten im Süden
   // In der Ankerbucht zählt die Nähe zum Ankerplatz: Der Start liegt draußen
   const start = pinien ? h.tasks.ankern?.zone ?? h.tasks.frei?.start : h.tasks.frei?.start;
-  const hoechstens = pinien ? 4800 : 2500;
+  // Dichter Hochwald: hohe Bäume, deren Kronen sich berühren. Er zählt zur Obergrenze, fällt ihr aber nicht zum Opfer
+  const hochwald: typeof baeume = [];
+  for (const [x0, y0, x1, y1] of h.dichterWald ?? []) for (let y = y0; y < y1; y += 6.5) for (let x = x0; x < x1; x += 6.5) {
+    const jx = x + (hash(x, y) - 0.5) * 4, jy = y + (hash(y, x) - 0.5) * 4, i = Math.floor((jx - b.x0) / zelle), j = Math.floor((jy - b.y0) / zelle), k = j * nx + i;
+    if (i < 0 || j < 0 || i >= nx || j >= ny || !wald[k] || !land[k] || dWasser[k] < 7 || dHaus[k] < 6 || dHafen[k] < 14) continue;
+    hochwald.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 2.1 + hash(jx, jy * 2) * 0.9, t: hash(jx * 3, jy) });
+    // Unterholz, damit man nicht zwischen den Stämmen hindurchsieht
+    if (hash(jx, jy) < 0.6) hochwald.push({ x: jx + 2.6, y: jy - 2, z: LAND_TOP + huegel[k], s: 0.12, t: hash(jy, jx) });
+  }
+  const hoechstens = (pinien ? 4800 : 2500) - hochwald.length;
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
+  baeume.push(...hochwald);
   if (baeume.length) {
     const mittelmeer = !!h.kueste;
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);

@@ -63,7 +63,8 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Dyvig, Thurø Bund, Lindelse Nor:** größerer Ausschnitt mit Geländehöhen (EMODnet), fester Nullpunkt. In Lindelse Nor sind die Höhen mit 1,6 angehoben, weil das Raster die Hügelinseln
   abflacht (geschätzt). Farben der Dorfhäuser (`ferienhaeuser: 'dorf'`) sind erfunden. Die Kühe an der Dyvig (`src/view/kuehe.ts`) folgen der
   Beobachtung eines Seglers, Maße nach Faustwerten; ringsum stehen kein Schilf und keine erfundenen Bäume. Badehotel Dyvig: Umriss aus OpenStreetMap, Fronten, Farben und Höhen nach Fotos (nur als
-  Vorlage) nachgebaut (`src/view/badehotel.ts`).
+  Vorlage) nachgebaut (`src/view/badehotel.ts`). Der Waldhang dahinter steht, wo OpenStreetMap Wald zeigt
+  (`dichterWald`); Baumhöhen geschätzt.
 - **Sønderborg (Stadthafen):** Ufer, Häuser, Brückenfeuer, Lage und Breite der Klappe aus OpenStreetMap, 4,5 m Höhe unter der Klappe und Öffnungszeiten von der Kommune. Form von
   Brücke, Signalmast und Promenade nach Fotos (Wikimedia Commons, nur als Vorlage), Maße geschätzt; Laternen, Bänke, Bäume und Cafés sind erfunden. Die Karte kennt am Stadtkai nur ganze
   Blöcke: Die Zeile schmaler Häuser davor (`hauszeilen`) folgt in Reihenfolge, Breite, Farbe und Giebeln Fotos, Höhen geschätzt. Hotel Alsik: Umriss und 70 m aus OpenStreetMap,
