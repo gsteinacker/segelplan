@@ -23,6 +23,8 @@ export const LINKS = {
   /** Pflichtangaben stehen auf der Auguste-Webseite und gelten für die Segelschule mit */
   impressum: 'https://auguste-von-orust.de/impressum/',
   datenschutz: 'https://auguste-von-orust.de/datenschutz/',
+  /** freiwillige Unterstützung; dieselbe Adresse steht auf der Startseite und in der Hilfe */
+  spende: 'https://www.paypal.com/donate/?hosted_button_id=ZD9Z2XABKEBJ4',
   /** Empfänger des Feedbacks (ui/feedback.ts): die Adresse aus dem Impressum */
   feedbackMail: 'volkstanz.43.spielzeug@icloud.com',
 } as const;

@@ -76,6 +76,13 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
   fb.type = 'button'; fb.textContent = '💬 Feedback geben';
   fb.addEventListener('click', () => { set(false); oeffneFeedback(); });
   menu.append(fb);
+  // im neuen Tab, damit das laufende Manöver nicht verloren geht; nur ein Link, von PayPal lädt vor dem Klick nichts
+  const spende = document.createElement('a');
+  spende.href = LINKS.spende; spende.target = '_blank'; spende.rel = 'noopener'; spende.textContent = '☕ Unterstützen';
+  spende.title = 'Die Segelschule ist kostenlos. Freiwillig unterstützen über PayPal (neuer Tab)'; spende.dataset.spende = '';
+  spende.addEventListener('click', () => set(false));
+  zaehleKlick(spende, `menue-${current}`, 'spende');
+  menu.append(spende);
   link('Impressum', LINKS.impressum, 'small');
   link('Datenschutz', LINKS.datenschutz, 'small');
 

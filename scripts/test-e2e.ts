@@ -764,6 +764,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       const links: [string, string][] = await page.evaluate(() => [...document.querySelectorAll('.sitenav-menu a')].map((a) => [(a.textContent ?? '').trim(), (a as HTMLAnchorElement).href]));
       for (const w of want) ok(links.some(([t]) => t === w), `${name}: Menü enthält „${w}“`);
       for (const [, h] of links) hrefs.add(h);
+      const spende = await page.evaluate(() => { const a = document.querySelector<HTMLAnchorElement>('.sitenav-menu a[data-spende]'); return { href: a?.href, tab: a?.target, geladen: performance.getEntriesByType('resource').some((r) => /paypal/i.test(r.name)) }; });
+      ok(spende.href?.startsWith('https://www.paypal.com/donate/?hosted_button_id=') && spende.tab === '_blank' && !spende.geladen, `${name}: Menü mit „Unterstützen“ im neuen Tab, lädt nichts von PayPal`);
       // Startfenster bzw. Willkommen verweist auf die anderen Apps
       const intro: string[] = await page.evaluate(() => [...document.querySelectorAll('#intro a, .welcome a')].map((a) => (a as HTMLAnchorElement).href));
       for (const h of intro) hrefs.add(h);
