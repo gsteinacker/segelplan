@@ -23,6 +23,15 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Hafenliste `hafenkino/haefen/`, 
 - Deutsch in Oberfläche, Kommentaren, Commits und Doku.
 - Neue grundlegende Entscheidung → neuer ADR nach `docs/adr/0000-vorlage.md`.
 
+## „Was ist neu?“ aktuell halten (ADR 0039)
+
+Bei jedem Commit an den Apps entscheiden, sonst hält der Git-Hook den Push auf:
+
+- Größere Neuerung (Hafen, Boot, Funktion, Lektion, deutlich andere Optik): Eintrag oben in `src/segelschule/neues.ts`, aus Sicht
+  der Nutzer geschrieben. Zusammengehöriges in einen Eintrag, auch in einen vorhandenen vom selben Tag. Sehenswertes mit Bild:
+  Szene in `scripts/screenshots.ts`, dann `npm run screenshots -- neues/<name>` und das Bild ansehen.
+- Alles andere (Fehlerbehebung, Feinarbeit, Umbau): Zeile `Neues: nein` in die Commit-Nachricht.
+
 ## Vor dem Übergeben
 
 ```sh

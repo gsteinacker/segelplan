@@ -13,6 +13,7 @@ import type { Browser, Page } from 'puppeteer-core';
 import { createServer } from 'vite';
 import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
+import { NEUES } from '../src/segelschule/neues';
 import { SEITEN } from './seo';
 import { NUR_LOKAL } from './testplan';
 
@@ -720,6 +721,33 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.goto(base + pfad, { waitUntil: 'load' });
       const weg = await page.waitForFunction(() => !document.getElementById('laden'), { timeout: 30000 }).then(() => true, () => false);
       ok(weg && !errors.length, `${pfad}: Ladeanzeige verschwindet nach dem Aufbau (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
+  async neues() {
+    // „Was ist neu?“ auf der Startseite (ADR 0039): zugeklappt ohne Bilder zu laden, aufgeklappt vollständig, Neueste zuerst
+    for (const w of [1280, 390]) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: w, height: 900 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
+      const zu = await page.evaluate(() => {
+        const d = document.querySelector<HTMLDetailsElement>('#neues')!, r = d.getBoundingClientRect();
+        return { offen: d.open, unterKacheln: r.top >= document.querySelector('.tiles')!.getBoundingClientRect().bottom, geladen: performance.getEntriesByType('resource').filter((e) => /bilder\/neues\//.test(e.name)).length };
+      });
+      ok(!zu.offen && zu.unterKacheln && zu.geladen === 0, `${w}px: zugeklappt unter den Kacheln, keine Bilder geladen (${JSON.stringify(zu)})`);
+      await page.click('#neues summary');
+      const auf = await page.evaluate(async () => {
+        const d = document.querySelector<HTMLDetailsElement>('#neues')!, bilder = [...d.querySelectorAll('img')];
+        for (const b of bilder) { b.loading = 'eager'; await b.decode().catch(() => {}); }
+        const tage = [...d.querySelectorAll('time')].map((t) => t.dateTime);
+        return { offen: d.open, zahl: d.querySelectorAll('li').length, bilder: bilder.length, kaputt: bilder.filter((b) => !b.naturalWidth).length, sortiert: tage.join() === [...tage].sort().reverse().join(), breit: document.documentElement.scrollWidth <= innerWidth,
+          haefen: [...d.querySelectorAll<HTMLAnchorElement>('li a')].map((a) => new URL(a.href).searchParams.get('hafen')).filter((h): h is string => !!h) };
+      });
+      ok(auf.offen && auf.zahl === NEUES.length && auf.bilder === NEUES.filter((n) => n.bild).length && !auf.kaputt && auf.sortiert && auf.breit, `${w}px: aufgeklappt vollständig (${JSON.stringify(auf)})`);
+      for (const h of auf.haefen) ok(h === 'schleuse' || PLANS.some((p) => p.id === h), `Hafen „${h}“ gibt es`);
+      ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();
     }
   },

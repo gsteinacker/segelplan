@@ -8,7 +8,7 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 /** Browser-Tests aus scripts/test-e2e.ts, nach Seite gruppiert */
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
-  seiten: ['verlinkung', 'feedback', 'ladeanzeige'],
+  seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
   hafen: ['hafenStart', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenKuehe', 'hafenAnsage', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross'],
   segelplan: ['segelplanAufgaben'],
 } as const;
