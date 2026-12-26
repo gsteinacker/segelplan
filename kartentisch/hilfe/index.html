@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1a2a" />
+  <!-- SEO -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌨️</text></svg>" />
+  <link rel="stylesheet" href="/src/segelschule/hilfe.css" />
+</head>
+<body data-hilfe="Kartentisch">
+  <main>
+    <header>
+      <h1>🧭 Hilfe zum Kartentisch</h1>
+      <nav><a href="/kartentisch/">🧭 Zum Kartentisch</a><a href="#tasten">Tasten</a><a href="#maus">Maus</a><a href="#quellen">Quellen</a><button type="button" data-feedback>💬 Feedback geben</button></nav>
+    </header>
+    <p class="lead">Kartenarbeit mit Kursdreieck, Zirkel und Bleistift; Aufgaben zu Kursbeschickung, Strom, Peilungen und Koppeln; ein Törn mit Logbuch; Szenarien, in denen du als Navigator planst und der Steuermann fährt. Beim Öffnen begrüßt dich ein Fenster mit einer Demo, die ein Beispielszenario vorführt – ein Klick auf „Kartentisch“ oben links holt es zurück.</p>
+    <p class="lead">Karten: <a href="/kartentisch/?karte=suedsee">Dänische Südsee</a> · <a href="/kartentisch/?karte=deutsche-bucht">Deutsche Bucht</a> · <a href="/kartentisch/?karte=ostfriesland">Ostfriesisches Watt</a> · <a href="/kartentisch/?karte=kanalinseln">Kanalinseln</a></p>
+    <h2 class="teil" id="tasten">Werkzeuge und Tasten</h2>
+    <p class="lead">Tasten mit „halten“ wirken, solange sie gedrückt sind. In Eingabefeldern und Auswahllisten sind die Tasten aus, ein Klick ins Bild gibt sie wieder frei.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Werkzeuge</h3>
+        <table>
+          <tr><td class="k"><kbd>H</kbd></td><td>Karte verschieben <small>ziehen; Mausrad oder zwei Finger zoomen</small></td></tr>
+          <tr><td class="k"><kbd>B</kbd><kbd>R</kbd></td><td>Bleistift / Radierer <small>der Strich klebt an der Kante des Kursdreiecks; weiter innen gegriffen verschiebt und dreht der Bleistift das Dreieck. Beim Radierer erscheint „Alles radieren“</small></td></tr>
+          <tr><td class="k"><kbd>D</kbd></td><td>Kursdreieck holen / weglegen <small>Bleistift, Radierer, Dreieck, Zirkel und Ablesehilfe liegen im Navischapp; beim Hineinzoomen werden Dreieck und Zirkel kleiner</small></td></tr>
+          <tr><td class="k"><kbd>[</kbd><kbd>]</kbd></td><td>Kursdreieck 1° drehen <small>mit <kbd>⇧</kbd>: 0,1°</small></td></tr>
+          <tr><td class="k"><kbd>Z</kbd></td><td>Zirkel holen / weglegen</td></tr>
+          <tr><td class="k"><kbd>F</kbd></td><td>Zirkelspanne feststellen / lösen</td></tr>
+          <tr><td class="k"><kbd>M</kbd></td><td>Strecke mit dem Zirkel abschreiten <small>im Navischapp unter dem Zirkel; <kbd>Enter</kbd> oder Doppelklick beendet die Strecke, <kbd>Esc</kbd> das Abschreiten – der Zirkel bleibt liegen</small></td></tr>
+          <tr><td class="k"><kbd>A</kbd></td><td>Ablesehilfe an / aus</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Bücher und Ansicht</h3>
+        <table>
+          <tr><td class="k"><kbd>S</kbd></td><td>Bücherschapp öffnen / schließen <small>im Gezeitenrevier mit Gezeitenkalender (Bezugsort oben rechts wählbar: Helgoland, Cuxhaven, Büsum, Norderney), Tidenkurve, Gezeitenunterschieden, Stromatlas und Gezeitenstromtabelle; mehrere Bücher können gleichzeitig offen sein; ein Klick holt ein Buch nach vorn, × schließt es, <kbd>Esc</kbd> schließt alle</small></td></tr>
+          <tr><td class="k"><kbd>L</kbd></td><td>Leuchtfeuerverzeichnis</td></tr>
+          <tr><td class="k"><kbd>0</kbd></td><td>ganze Karte</td></tr>
+          <tr><td class="k"><kbd>+</kbd><kbd>−</kbd></td><td>zoomen</td></tr>
+          <tr><td class="k"><kbd>Esc</kbd></td><td>Buch, Bücherschapp, Abschreiten oder Klick in die Karte abbrechen; danach einen aufgelegten Plan weglegen</td></tr>
+        </table>
+      </div>
+      <div class="card breit" id="maus">
+        <h3>Mit der Maus</h3>
+        <table>
+          <tr><td class="k">Kursdreieck</td><td>Körper ziehen = parallel verschieben, geriffelte Enden = drehen <small>Umschalt: fein; die Spitze zeigt immer nach unten</small></td></tr>
+          <tr><td class="k">Zirkel</td><td>Spitzen ziehen = spreizen, Gelenk ziehen = verschieben, Klick aufs Gelenk = Spanne fest, Knopf oben = um die rot markierte Spitze drehen</td></tr>
+          <tr><td class="k">Breitenskala</td><td>eine Zirkelspitze aufs Skalenband am Rand ziehen <small>rastet auf 0,1′ ein, nahe einer vollen Minute auf diese</small></td></tr>
+          <tr><td class="k">Feuer</td><td>Klick zeigt den Eintrag im Leuchtfeuerverzeichnis</td></tr>
+          <tr><td class="k">Tonne, Bake</td><td>Klick schlägt das Zeichen in Karte 1 (INT 1) auf <small>auch Landmarken, Felsen und Wracks; Karte 1 steht im Bücherschapp</small></td></tr>
+          <tr><td class="k">Revier</td><td>Auswahl 🗺️ in der Kopfleiste: Dänische Südsee, Deutsche Bucht (Übersicht 1 : 300 000), Ostfriesisches Watt (1 : 50 000) oder Kanalinseln mit Golf von St-Malo (1 : 200 000, Bezugsort St Helier, Tidenhub bis über 10 m; Aufgabengruppe „Ankunft planen“: Gezeitentor Alderney Race, durch die Race jetzt oder später (Strom, Fahrt über Grund, Wind gegen Strom), Schwelle, Stromverlauf, Ankern) <small>lädt die Seite mit der anderen Karte neu; auch als Direktlink <code>/kartentisch/?karte=deutsche-bucht</code> bzw. <code>?karte=ostfriesland</code>. In den Gezeitenrevieren liegen Gezeitenkalender, Gezeitenunterschiede, Stromatlas und ein Spickzettel im Bücherschapp; grüne Flächen fallen trocken (unterstrichene Zahlen: Höhe über Kartennull); Verkehrstrennungsgebiete magenta mit Pfeilen</small></td></tr>
+          <tr><td class="k">Pläne</td><td>Klick auf den Buchstaben im Planrahmen legt den Plan in größerem Maßstab auf – Dänische Südsee 1 : 15 000: A Svendborgsund, B Faaborg, C Rudkøbing Løb, D Marstal; Kanalinseln: A Alderney Race und The Swinge (1 : 75 000), B Little Russel und C St Helier (1 : 50 000) <small>Zeichen und Schrift bleiben gleich groß, die Rinnen werden breiter; zoomen und Zeichen anklicken wie in der Karte – Zeichengeräte, Aufgaben und Törn legen ihn wieder weg, ebenso <kbd>Esc</kbd></small></td></tr>
+          <tr><td class="k">Stromraute</td><td>nur in den Gezeitenrevieren: Klick auf die magentafarbene Raute schlägt die Gezeitenstromtabelle bei diesem Buchstaben auf <small>Richtung und Stärke je Stunde zu HW des Bezugsorts (Helgoland bzw. St Helier), Spring und Nipp – Modell, nicht zur Navigation</small></td></tr>
+          <tr><td class="k">Kennung</td><td>Klick auf die Beschriftung eines Feuers (z. B. Fl(2)G.6s) schlägt die Kennung in Karte 1 auf <small>▶ spielt sie dort bei Nacht ab – das angeklickte Feuer und jedes Beispiel; Esc schließt</small></td></tr>
+        </table>
+      </div>
+      <div class="card breit">
+        <h3>Aufgaben und Törn</h3>
+        <table>
+          <tr><td class="k"><kbd>U</kbd></td><td>Aufgaben öffnen / schließen <small>auch KVR: Lichter bei Nacht, Signalkörper, Schallsignale (🔊), wer weicht aus, Segler untereinander, stehende Peilung, Notzeichen – mit eigenem Rundumblick und Fernglas; Seemannschaft: Fahrwasser queren, Ankern, Nebel, Wind gegen Strom; „📖 Im Buch nachlesen“ schlägt den passenden Abschnitt auf; Buch „KVR“ im Bücherschapp. Kürzel zeigen, für welchen Schein eine Aufgabe übt (SBF, SKS, SSS, RYA Day Skipper, RYA Coastal Skipper/Yachtmaster); oben nach Schein filtern</small></td></tr>
+          <tr><td class="k"><kbd>Enter</kbd></td><td>Antworten prüfen <small>im Eingabefeld; im Törn: Kurs anlegen</small></td></tr>
+          <tr><td class="k"><kbd>T</kbd></td><td>Törn öffnen / schließen <small>der Törn bleibt erhalten</small></td></tr>
+          <tr><td class="k"><kbd>N</kbd></td><td>Szenario öffnen / schließen <small>Du bist Navigator: Wegpunkte setzen, je Strecke Kurs aus der Karte (KüG), Distanz und MgK eintragen – ✎ neben dem MgK öffnet das Beschickungsschema (KdW, BW, rwK, Mw, mwK, Abl), im Übungsmodus wird jeder Schritt geprüft; 📐 bei KdW und BW legt einen Schmierzettel (Millimeterpapier) daneben und baut Stromdreieck bzw. Abdrift Schritt für Schritt auf – das wird in der Nachbesprechung erwähnt; darunter FüG, Fahrzeit und ETA je Wegpunkt, 🧮 rechnet die Fahrzeit mit der 6-Minuten-Regel vor (zählt nicht als Hilfe), unterwegs vergleicht der Steuermann die ETA mit der Uhr –, kurze Strecken im Fahrwasser mit 👁 auf Sicht planen (der Steuermann folgt dem Tonnenstrich, im Nebel geht das nicht), den Plan dem Steuermann übergeben. Unterwegs läuft die Zeit, bis er sich meldet – am Wegpunkt laut Logge, bei einer Abweichung von der Linie, im Nebel oder wenn lange kein Ort im Logbuch steht. Im Übungsmodus wird der Plan vorher geprüft, im Ernstfall nicht; Kurse kommender Strecken lassen sich unterwegs noch ändern. Im freien Szenario legst du Start und Ziel selbst fest – Hafen, Einstieg von See oder ein Klick in die Karte – und wählst Strom, Nebel und Winddreher; das geht in jedem Revier. Zu jedem Plan gehört ein Passage Plan: Fluchthafen und im Gezeitenrevier das Gezeitentor am Ziel. Szenarien „Ansteuerung nach Sicht“ (engl. Pilotage) planst du ohne Kompasskurse in fünf Schritten – Route, Leitlinien, Abbiegen, Gefahren, Passage Plan; Marken klickst du in der Karte an. Unterwegs hält der Steuermann die Leitlinie, du peilst die Abbiegemarke und sagst „↷ Jetzt abbiegen“. Zum Einstieg: die Beispiele (erste Strecke vorgemacht), 🎬 Vorführen und der Spickzettel „Ansteuerung nach Sicht“ im Bücherschapp.</small></td></tr>
+          <tr><td class="k"><kbd>X</kbd></td><td>Radar ein / aus <small>im Törn und im Szenario (auch im Cockpit-Menü); Radaraufgaben zeigen es von selbst. Head-up (Bug oben) oder North-up, Bereich 0,75–12 sm; Klick auf den Schirm legt Peillinie (EBL) und Messring (VRM) auf den Punkt – „Werte“ aus, dann Ringe schätzen. Modell aus den Kartendaten</small></td></tr>
+          <tr><td class="k"><kbd>C</kbd></td><td>Cockpit: Ausguck mit Rundumblick öffnen / schließen <small>im Törn und im Szenario; der Ausguck meldet gleich die Tonnen in Sicht, nachts die Feuer; das Cockpit-Menü in der Kopfleiste hat auch Fernglas und Peilkompass</small></td></tr>
+          <tr><td class="k"><kbd>←</kbd><kbd>→</kbd></td><td>Rundumblick drehen <small>nachts nur die Feuer, im Takt ihrer Kennung; <kbd>↑</kbd><kbd>↓</kbd> Blick heben/senken (nahe Tonnen liegen unter der Kimm); Umschalt: 1°, <kbd>+</kbd>/<kbd>−</kbd> vergrößern, Esc schließt</small></td></tr>
+          <tr><td class="k"><kbd>G</kbd></td><td>Fernglas 7×50 an die Augen / absetzen <small>im Törn und im Szenario; auch im Cockpit-Menü</small></td></tr>
+          <tr><td class="k"><kbd>P</kbd></td><td>Peilkompass nehmen / weglegen <small>Hilfe: Shift-Klick im Rundumblick oder auf eine Peilung im Logbuch zeigt das Objekt in der Karte; im Törn, nachts nur auf Feuer; Pfeiltasten dann 1°, mit Umschalt 0,2°; Klick richtet den Peilstrich aus; <kbd>Enter</kbd> peilt Objekt oder Landkante</small></td></tr>
+          <tr><td class="k"><kbd>K</kbd></td><td>Auf das Objekt im Peilstrich zuhalten <small>mit dem Peilkompass im Rundumblick; Tonne, Bake, Leuchtfeuer oder Landmarke, nachts ein Feuer. Der Rudergänger korrigiert laufend (Abdrift egal, Strom versetzt weiter) und hält an, wenn das Objekt erreicht ist oder außer Sicht gerät. Das Echolot steht unten rechts im Rundumblick.</small></td></tr>
+          <tr><td class="k">📍 🔭</td><td>Ort setzen bzw. Objekt peilen: Knopf drücken, dann in die Karte klicken <small><kbd>Esc</kbd> bricht ab</small></td></tr>
+        </table>
+      </div>
+      <div class="card breit" id="quellen">
+        <h3>Quellen der Übungskarte</h3>
+        <p>Nicht amtlich, nicht zur Navigation.</p>
+        <ul>
+          <li>Küste, Seezeichen, Feuer und Namen: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL), Seezeichen aus OpenSeaMap</li>
+          <li>Dänische Südsee – Tiefen: Contains data from the Danish Geodata Agency, Denmark's Depth Model, 50 m resolution, 2026-12-09. Model and data are not suitable for navigation. (<a href="https://dataforsyningen.dk/data/danmarks-dybdemodel" target="_blank" rel="noopener">Danmarks Dybdemodel</a>, <a href="https://cms.dataforsyningen.dk/api/terms/file/Vilk%C3%A5r%20og%20betingelser%20for%20brug%20af%20marine%20data%20indeholdt%20i%20Danmarks%20Dybdemodel%2050%20m%20opl%C3%B8sning.pdf?prefix=dataforsyningen" target="_blank" rel="noopener">Nutzungsbedingungen</a>)</li>
+          <li>Deutsche Bucht und Ostfriesisches Watt – Tiefen: EasyGSH-DB Bathymetrie 2016, <a href="https://coast.baw.de/easygsh/" target="_blank" rel="noopener">Bundesanstalt für Wasserbau</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>), „nicht tauglich für Navigation“; von NHN auf Seekartennull umgerechnet mit dem Gezeitenmodell des Kartentischs (Modell)</li>
+          <li>Kanalinseln – Tiefen: Shom, <a href="https://www.data.gouv.fr/datasets/mnt-bathymetrique-de-facade-atlantique-projet-homonim-1" target="_blank" rel="noopener">MNT bathymétrique de façade Atlantique (Projekt HOMONIM)</a>, Bezug PBMA (≈ LAT), <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener">Licence Ouverte 2.0</a>; Gezeiten und Ströme: eigenes Modell mit gerundeten Richtwerten – nicht zur Navigation</li>
+          <li>Gezeitenkalender, Gezeitenunterschiede, Stromatlas und Windstau: eigenes Modell mit gerundeten Richtwerten – nicht die amtlichen Gezeitentafeln und der Gezeitenstromatlas des BSH</li>
+          <li>Landhöhen und Tiefen außerhalb der Tiefenmodelle: <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener">EMODnet Bathymetry</a></li>
+        </ul>
+      </div>
+    </div>
+    <section class="spende" aria-label="Segelschule unterstützen">
+      <p><b>☕ Hat dir die Hilfe geholfen?</b> Die Segelschule ist kostenlos und bleibt es. Wenn du magst, kannst du sie freiwillig unterstützen.
+        <small>Öffnet PayPal in einem neuen Tab. Privates Projekt, daher keine Spendenquittung.</small></p>
+      <a href="https://www.paypal.com/donate/?hosted_button_id=ZD9Z2XABKEBJ4" target="_blank" rel="noopener" data-spende>Mit PayPal unterstützen</a>
+    </section>
+    <p class="legal"><a href="/segelschule/">Segelschule</a> · <a href="https://auguste-von-orust.de/impressum/">Impressum</a> · <a href="https://auguste-von-orust.de/datenschutz/">Datenschutz</a></p>
+  </main>
+  <script type="module" src="/src/segelschule/hilfe.ts"></script>
+</body>
+</html>

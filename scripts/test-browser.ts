@@ -25,6 +25,9 @@ const ok = (c: unknown, was: string) => { checks++; if (!c) { fails++; console.l
 const SEITEN: [string, (p: Page) => Promise<void>][] = [
   ['segelschule/', async (p) => ok(await p.locator('a.tile').count() === 4, 'Segelschule: vier Kacheln')],
   ['segelschule/hilfe/', async (p) => ok(await p.locator('a[href*="/kartentisch/"]').count() > 0, 'Hilfe verlinkt den Kartentisch')],
+  ['hafenkino/hilfe/', async (p) => ok(await p.locator('#lektion-ankern').count() === 1, 'Hilfe zum Hafenkino erklärt das Ankern')],
+  ['segelplan/hilfe/', async (p) => ok(await p.locator('kbd').count() > 10, 'Hilfe zum Segelplan zeigt Tasten')],
+  ['kartentisch/hilfe/', async (p) => ok(await p.locator('kbd').count() > 20, 'Hilfe zum Kartentisch zeigt Tasten')],
   ['segelplan/', async (p) => {
     await p.locator('#intro button').first().click().catch(() => {});
     ok(await p.evaluate(() => { const c = document.querySelector('canvas'); return !!c && c.width > 0 && c.height > 0; }), 'Segelplan: 3D-Bild da');

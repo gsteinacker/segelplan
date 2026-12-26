@@ -17,6 +17,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const rad = (d: number) => (d * Math.PI) / 180;
 const STOP: PilotOut = { throttle: 0, rudder: 0 };
 
+/** Boot mit großem Drehkreis (Vindö 50, Schoner): braucht mehr Anlauf und weitere Bögen. Die Abstände in den Fahrwegen dafür sind
+ *  mit scripts/hafen-lektionen.ts erprobt (Modell); auch mit 5 % Abweichung klappt es fast immer */
+const weit = (a: LessonApi, mem: Record<string, any>) => (mem.turnD ??= runTrial(a.p, 'turn')) > 25;
 /** Bugstrahlruder, wo eins an Bord ist: Kurs psi halten, wenn das Ruder ohne Fahrt nichts ausrichtet; unter 5° Abweichung bleibt es aus */
 function bug(a: LessonApi, psi: number): number {
   const e = wrap(psi - a.sim.psi);
@@ -119,7 +122,12 @@ function alongsidePilot(a: LessonApi, s: number, mem: Record<string, any>, dt: n
     // zieht die Leine das Boot zurück (Poller achterlicher als die Klampe), mehr Gas statt weiter dichtholen
     return { throttle: 0.5 + clamp(Math.max(0, -a.sim.u - 0.05) * 2, 0.4), rudder, bow: bug(a, 0) };
   }
-  if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
+  if (every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'achter-bb'] as LineId[]) if (!m.isFast(id)) {
+    // nach einer Weile den nächsten Poller nennen: Die übliche Wahl liegt bei langen Booten außer Wurfweite des Skippers
+    mem.n = (mem.n ?? 0) + 1;
+    const c = a.sim.x + m.cleat(m.lines[id])[0], pol = a.harbor.points.filter((p) => p.kind === 'poller' && p.y >= QUAY_Y).sort((p, q) => Math.abs(p.x - c) - Math.abs(q.x - c))[0];
+    if (mem.n > 8 && pol) { if (m.lines[id].queued) m.cancel(id); m.command(id, 'fest', { anchor: pol }); } else m.command(id, 'fest');
+  }
   return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.5, rudder, bow: bug(a, 0) };
 }
 
@@ -146,10 +154,10 @@ export const PILOTS: Record<string, Pilot> = {
     }
     return STOP;
   },
-  radeffekt: (a, s) =>
+  radeffekt: (a, s, mem) =>
     s === 0 ? { throttle: -0.5, rudder: 0 }
       // nur so viel Fahrt achteraus wie nötig (ein Motorboot läuft rückwärts schnell, das Becken ist klein)
-      : s === 1 ? { throttle: a.sim.u < -1.7 * KN ? -0.3 : -1, rudder: -0.6 * a.p.hand }
+      : s === 1 ? { throttle: a.sim.u < -(weit(a, mem) ? 2.2 : 1.7) * KN ? -0.3 : -1, rudder: -0.6 * a.p.hand }
         : { throttle: a.sim.u > 0.08 ? -0.3 : Math.max(0, clamp(-a.sim.u * 3, 0.8)), rudder: 0 },
 
   aufstoppen: (a, _s, mem) => {
@@ -191,6 +199,15 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!;
     // Anlaufpunkt mit Abstand zum Heck des hinteren Nachbarn
     mem.wp ??= 0;
+    // großer Drehkreis: weiter westlich nach Norden, früh eindrehen und schon gerade ausgerichtet auf den Platz zulaufen
+    if (weit(a, mem) && mem.wp < 2) {
+      const w = rad(32.8), D = 32.5, lx = z.x - 5.2, ly = QUAY_Y - 1, ax = lx - D * Math.cos(w), ay = ly - D * Math.sin(w);
+      if (mem.wp === 0) { if (a.sim.y > ay - 0.96 * mem.turnD) mem.wp = 1; else return follow(a, ax - 0.04 * mem.turnD, 0, Math.PI / 2, 2.8, false); }
+      // erst kurz vor dem Platz, sonst steigt die Crew unterwegs auf einen anderen Steg über
+      if (!mem.cmd && Math.hypot(lx - a.sim.x, ly - a.sim.y) < 14) { mem.cmd = true; m.command('vorspring', 'fest'); }
+      if (s === 0) return follow(a, lx, ly, w, clamp(0.12 * Math.hypot(lx - a.sim.x, ly - a.sim.y), 2.6), false);
+      mem.wp = 2;
+    }
     if (mem.wp === 0) { if (near(a, z.x - 18, QUAY_Y - 14, 8)) mem.wp = 1; return goTo(a, z.x - 18, QUAY_Y - 14, 2.5); }
     if (s === 0) {
       if (!mem.cmd) { mem.cmd = true; m.command('vorspring', 'fest'); }
@@ -234,11 +251,17 @@ export const PILOTS: Record<string, Pilot> = {
   'box-rueckwaerts': (a, _s, mem, dt) => {
     const m = a.mooring, z = a.harbor.tasks.box.zone!;
     if (!mem.c) { mem.c = true; m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest'); }
+    // Langkieler: erst voraus Raum holen und den Bug vorhalten – der Radeffekt dreht beim Anfahren achteraus zurück
+    if (weit(a, mem) && !mem.vor) {
+      mem.x0 ??= a.sim.x;
+      if (a.sim.x < mem.x0 - 4.7) mem.vor = true;
+      else return { throttle: 0.52, rudder: clamp(3 * wrap(Math.PI + rad(22.3) * a.p.hand - a.sim.psi) - 6 * a.sim.r, R) };
+    }
     const gap = STEG_X - (a.sim.x - Math.cos(a.sim.psi) * a.p.loa / 2);
-    const e = wrap(Math.PI - clamp(0.12 * (a.sim.y - z.y), 0.5) - a.sim.psi);
+    const e = wrap(Math.PI - clamp((mem.turnD > 25 ? 0.07 : 0.12) * (a.sim.y - z.y), 0.5) - a.sim.psi);
     const rud = a.sim.u < -0.3 ? clamp(-3 * e + 6 * a.sim.r, R) : 0;
     // flott anfahren: Unter 1 kn steuert das Boot rückwärts kaum
-    const vt = gap > 4 ? clamp(0.7 + 0.15 * gap, 2) : gap > 1.5 ? 0.6 : 0;
+    const vt = mem.turnD > 25 && gap > 1.5 ? clamp(0.28 + 0.12 * gap, 1.6) : gap > 4 ? clamp(0.7 + 0.15 * gap, 2) : gap > 1.5 ? 0.6 : 0;
     let thr = clamp(-0.3 + 1.2 * (-vt * KN - a.sim.u), 1);
     if (gap < 1.5) {
       thr = a.sim.u < -0.25 ? 0.6 : -0.12;
@@ -294,13 +317,13 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring, t = a.harbor.tasks.paeckchen, z = t.zone!;
     const o: { v?: PilotOut } = {};
     // durchs Becken westlich der Boxen nach Norden, dann auf der Päckchenlinie einschwenken
-    if (route(a, mem, [[-28, -10, 2.5], [-38, -2, 2.2], [-40, z.y - 18, 1.8]], o)) return o.v!;
+    if (route(a, mem, weit(a, mem) ? [[-26, -10, 2.8], [-41.5, 4, 2.7]] : [[-28, -10, 2.5], [-38, -2, 2.2], [-40, z.y - 18, 1.8]], o)) return o.v!;
     if (!mem.c) { mem.c = true; m.command('achter-stb', 'fest'); m.command('vor-stb', 'fest'); }
     if (linesDone(m, t).ok) return STOP;
     const d = a.sim.x - z.x;
     // Vor- und Achterleine fest: auskuppeln, die Leinen halten das Boot am Nachbarn
     const held = (m.isFast('vor-stb') || m.isFast('vor-bb')) && (m.isFast('achter-stb') || m.isFast('achter-bb'));
-    const g = follow(a, z.x, z.y + 0.15, z.psi, d > 8 ? 1.5 : 0.18 * Math.max(0, d), d > 5);
+    const g = follow(a, z.x, z.y + 0.15, z.psi, d > 8 ? (mem.turnD > 25 ? 1.65 : 1.5) : 0.18 * Math.max(0, d), d > 5);
     if (d < 2 && a.sim.u > 0.2) g.throttle = -0.5;
     if (every(mem, 'k', 3, dt)) for (const id of ['vor-stb', 'achter-stb', 'vorspring'] as const) {
       if (!m.isFast(id) && (id !== 'vorspring' || Math.abs(d) < 3)) m.command(id, 'fest');
@@ -476,7 +499,13 @@ export const PILOTS: Record<string, Pilot> = {
     const e = wrap(want - a.sim.psi);
     const rud = a.sim.u < -0.25 ? clamp(-3 * e + 6 * a.sim.r, R) : 0;
     if (s === 0) {
-      const vt = gap > 5 ? 1.2 : gap > 2 ? 0.7 : 0;
+      // Langkieler: erst etwas voraus und den Bug vorhalten, dann dreht der Radeffekt das Boot gerade
+      if (weit(a, mem) && !mem.vor) {
+        mem.y0 ??= a.sim.y;
+        if (a.sim.y < mem.y0 - 2.6) mem.vor = true;
+        else return { throttle: 0.45, rudder: clamp(3 * wrap(-Math.PI / 2 + rad(14.5) * a.p.hand - a.sim.psi) - 6 * a.sim.r, R) };
+      }
+      const vt = gap > (mem.turnD > 25 ? 9.9 : 5) ? 1.2 : gap > 2 ? 0.7 : 0;
       let thr = clamp(-0.3 + 1.2 * (-vt * KN - a.sim.u), 1);
       // kurz vor der Pier mit Gas voraus aufstoppen; das Ruder steht dabei im Schraubenstrahl (wirkt wie voraus)
       if (gap < 2) return { throttle: a.sim.u < -0.12 ? 0.5 : -0.05, rudder: a.sim.u < -0.12 ? clamp(3 * e - 6 * a.sim.r, R) : rud };
@@ -485,7 +514,7 @@ export const PILOTS: Record<string, Pilot> = {
     if (s === 1) {
       if (every(mem, 'k', 2, dt)) for (const id of ['achter-bb', 'achter-stb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
       // Bug mit dem Bugstrahlruder halten; treibt das Boot von der Pier weg, sacht zurück
-      const weg = a.p.bowThrust > 0 && gap > 1 && a.sim.u > -0.1;
+      const weg = (a.p.bowThrust > 0 || mem.turnD > 25) && gap > 1 && a.sim.u > -0.1;
       return { throttle: weg ? -0.2 : a.sim.u < -0.05 ? 0.2 : 0, rudder: 0, bow: bug(a, -Math.PI / 2) };
     }
     if (s === 2) {

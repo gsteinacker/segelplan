@@ -26,7 +26,7 @@ Sechs Seiten in eigenen Verzeichnissen ([ADR 0012](adr/0012-eigene-verzeichnisse
 | Hafenkino | `hafenkino/index.html` → `src/hafen/main.ts` | An-/Ablegen und Manövrieren unter Motor und Segel |
 | Kartentisch | `kartentisch/index.html` → `src/karte/main.ts` | Kartenarbeit auf einer Papierseekarte (im Aufbau) |
 | Hafenliste | `hafenkino/haefen/index.html` | alle Häfen als Text, beim Bauen gefüllt (`scripts/seo.ts`, [ADR 0036](adr/0036-auffindbar-in-suchmaschinen.md)) |
-| Hilfe | `segelschule/hilfe/index.html` | Tastaturbelegung, Erklärungen, Quellenangaben |
+| Hilfe | `segelschule/hilfe/index.html`, `hafenkino/hilfe/`, `segelplan/hilfe/`, `kartentisch/hilfe/` | Übersicht und je App eine Seite: Tasten, Erklärungen, Quellenangaben (Aussehen `src/segelschule/hilfe.css`) |
 
 Die alten Adressen `segelplan/hafen.html`, `segelplan/karte.html` und `segelplan/hilfe.html` leiten weiter.
 
