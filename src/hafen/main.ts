@@ -10,7 +10,7 @@ import { Bildrate, geraet, merkeGesunken, merkeQualitaet, QUALITAETEN, startQual
 import { bootsName, buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
-import { ausDybdemodel, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
+import { ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
 import { ANSAGEN, type AnsageArt, LINE_DEFS, linesDone, Mooring, type LineState } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
@@ -423,7 +423,7 @@ function rebuildHarbor() {
   if (!harbor.available.includes(st.task)) st.task = harbor.available[0];
   quelleBild.hidden = !harbor.attribution;
   quelleHaeuser.hidden = !harbor.haeuser?.gemessen;
-  quelleTiefen.replaceChildren(ausDybdemodel(harbor.depth) ? el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Danmarks Dybdemodel (Geodatastyrelsen)') : 'EMODnet');
+  quelleTiefen.replaceChildren(ausDybdemodel(harbor.depth) ? el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Danmarks Dybdemodel (Geodatastyrelsen)') : ausRws(harbor.depth) ? el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Rijkswaterstaat') : 'EMODnet');
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
   plan.setHafen(harbor, st.boat.hull.draft);
@@ -1152,13 +1152,14 @@ function setHarbor(id: string) {
   depthHint();
   schreibeAdresse();
 }
+const RWS_DATEN = 'https://data.overheid.nl/en/dataset/61446-bathymetrie-nederland---kust-en-vaklodingen-20-mtr';
 const DDM_BEDINGUNGEN = 'https://cms.dataforsyningen.dk/api/terms/file/Vilk%C3%A5r%20og%20betingelser%20for%20brug%20af%20marine%20data%20indeholdt%20i%20Danmarks%20Dybdemodel%2050%20m%20opl%C3%B8sning.pdf?prefix=dataforsyningen';
 const attribution = el('p', { class: 'attribution' }, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Liegeplätze, Nachbarboote, Flaggen, Stadtlichter sowie Farben und Fenster der Häuser erfunden, Werftkräne und Ausdehnung einzelner Untiefen geschätzt. Tiefen: ',
-  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte (Pula, Mali Lošinj: Echolot-Spuren aus ', el('a', { href: 'https://www.openseamap.org/', target: '_blank', rel: 'noopener' }, 'OpenSeaMap'), '). Ærøskøbing, Marstal, Faaborg, Birkholm, Svendborg, Lyø, Troense, Thurø Bund und Lindelse Nor: Contains data from the Danish Geodata Agency, Denmark\'s Depth Model, 50 m resolution, 2026-12-09. Model and data are not suitable for navigation. (', el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Bedingungen'), '). Häuser in den Niederlanden: © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (CC BY 4.0, vereinfacht) – nicht zur Navigation.');
+  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte (Pula, Mali Lošinj: Echolot-Spuren aus ', el('a', { href: 'https://www.openseamap.org/', target: '_blank', rel: 'noopener' }, 'OpenSeaMap'), '). Ærøskøbing, Marstal, Faaborg, Birkholm, Svendborg, Lyø, Troense, Thurø Bund und Lindelse Nor: Contains data from the Danish Geodata Agency, Denmark\'s Depth Model, 50 m resolution, 2026-12-09. Model and data are not suitable for navigation. (', el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Bedingungen'), '). Cadzand, Veere, Haringvreter, Brouwershaven und Vlissingen: ', el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Bodenhöhen von Rijkswaterstaat'), ' (CC0, umgerechnet auf den Wasserstand der Karte). Häuser in den Niederlanden: © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (CC BY 4.0, vereinfacht) – nicht zur Navigation.');
 const quelleFeuer = el('span', {});
 /** kurze Quellenangabe im Bild, solange ein echter Hafen zu sehen ist */
 const quelleHaeuser = el('span', {}, ', Häuser © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ', vereinfacht)');
-/** EMODnet oder Danmarks Dybdemodel, je Hafen (rebuildHarbor) */
+/** EMODnet, Danmarks Dybdemodel oder Rijkswaterstaat, je Hafen (rebuildHarbor) */
 const quelleTiefen = el('span', {}, 'EMODnet');
 const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen ', quelleTiefen, quelleHaeuser, ' – nicht zur Navigation', quelleFeuer);
 document.getElementById('app')!.append(quelleBild);

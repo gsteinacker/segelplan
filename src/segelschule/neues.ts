@@ -17,6 +17,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Gemessene Tiefen in Zeeland',
+    text: 'Veere, Haringvreter, Brouwershaven, Vlissingen und Cadzand zeigen draußen die Tiefen nach Peilungen der niederländischen Wasserbehörde. Am Haringvreter siehst du jetzt, wie flach es gleich neben den Tonnen ist, und ankerst auf der Kante neben der Hauptrinne.',
+    link: { href: '/hafenkino/?boot=auguste&hafen=haringvreter', text: 'Zum Haringvreter' },
+  },
+  {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Dein Boot und Bagenkop, näher am Original',
     text: 'Das eigene Boot hat jetzt Persenning, Ankerwinsch und Klampen, manche auch eine Sprayhood. Die Sunbeam 40 ist nach Werftunterlagen neu gebaut, und in Bagenkop stehen die roten Giebelhäuser am Hafen.',
     bild: { name: 'bagenkop', alt: 'Die Sunbeam 40 vor den roten Giebelhäusern von Bagenkop' },

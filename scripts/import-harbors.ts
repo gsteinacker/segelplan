@@ -12,12 +12,14 @@
 //            zwischengespeichert in .cache/depth/), im Hafen – nahe an Stegen, Molen und Kaimauern,
 //            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen.
 //            Dänische Häfen mit `ddm`: draußen aus Danmarks Dybdemodel (scripts/data/ddm50-<id>.bin.gz)
+//            Niederländische Häfen mit `rws`: draußen aus den Bodenhöhen von Rijkswaterstaat (scripts/data/rws-<id>.bin.gz)
 // Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-tiefen] [id …]   (lädt fehlende Rohdaten selbst)
 // --nur-feuer, --nur-zeichen (Tonnen und Baken) und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
-// --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` neu, ohne Rohdaten aus dem Netz.
+// --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` oder `rws` neu, ohne Rohdaten aus dem Netz.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { cropFile, ddmSampler, loadCrop } from './ddm50';
+import { rwsAusschnitt, rwsSampler, type RwsCrop } from './rws';
 
 type P = [number, number];
 /** bbox: S, W, N, E; harbourDepth: Wassertiefe im Hafen (m, Richtwert nach Hafenhandbüchern) */
@@ -31,7 +33,10 @@ interface Def {
   stadt?: number;
   /** Tiefen draußen aus Danmarks Dybdemodel 50 m statt EMODnet: Name des eingecheckten Ausschnitts (scripts/data/ddm50-<name>.bin.gz) */
   ddm?: string;
-  /** Hafenbecken als Umriss (lokale Meter): Der Richtwert `harbourDepth` gilt nur darin statt bis 90 m um Stege und Molen (Birkholm: gleich davor ist es flach) */
+  /** Tiefen draußen aus den Bodenhöhen von Rijkswaterstaat (scripts/rws.ts): Teilgebiete des 1-m-Rasters, dazu das Zeeland-Raster; stand: Wasserstand der Karte in m
+   *  über NAP (an der Tide LAT, im See der Winterstand). Lücken wie bei EMODnet vom Nachbarn, bei `seeTiefe` mit deren Abfall zum Ufer */
+  rws?: { netz: string[]; zeeland?: boolean; stand: number };
+  /** Hafenbecken als Umriss (lokale Meter), auch gegen gepeilte Werte: Der Richtwert `harbourDepth` gilt nur darin statt bis 90 m um Stege und Molen (Birkholm: gleich davor ist es flach) */
   nurIm?: P[];
   /** Steilküste: Das Gelände steigt gleich am Ufer auf dieser Breite (m) an statt erst dahinter; hoch: Faktor auf die Höhen, weil das grobe Raster Kuppen abflacht */
   steil?: { breit: number; hoch: number };
@@ -105,13 +110,18 @@ const HARBORS: Def[] = [
     mitten: { 849611813: [{ w: 3, line: [[-361.8, -17.9], [-301.6, 4.2]] }, { w: 2.6, line: [[-309.8, 31], [-295, -8.1]] }], 849611815: [{ w: 2.4, line: [[-309.2, -39], [-301.7, -36.8]] }, { w: 2.4, line: [[-289.4, -71.4], [-302.3, -36.6]] }, { w: 2, line: [[-296, -50], [-280, -43]] }, { w: 2, line: [[-301, -36.4], [-284.2, -28.8]] }] } },
   { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.042500, 10.672500], stadt: 30 },
   { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8750, 10.6680, 54.8990, 10.7180], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [54.887000, 10.693500], stadt: 30, steil: { breit: 40, hoch: 1.6 } },
-  { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5 },
-  { id: 'veere', name: 'Veere', bbox: [51.5430, 3.6560, 51.5570, 3.6800], harbourDepth: 3.0, see: 1188130, seeTiefe: 6, auchWasser: [6284659, 46153661], ohne: [278995781], stadt: 40 },
+  // Wasserstände: LAT Vlissingen −2,56 m, Cadzand −2,52 m NAP; Veerse Meer Winterstand −0,30 m, Grevelingen Mittelstand −0,20 m NAP (Belege: docs/data.md)
+  { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5, rws: { netz: [], zeeland: true, stand: -2.52 },
+    // vom Molenkopf bis in die Südecke; das 20-m-Raster zeigt darin gemittelte Höhen der Molen und des Strands
+    nurIm: [[229, 99], [189, 76], [167, 50], [155, 20], [152, -10], [153, -44], [161, -137], [168, -137], [171, -199], [176, -219], [241, -229], [254, -235], [254, -286], [277, -288], [299, -201], [308, -129], [306, -81], [294, -46], [287, 6], [248, 26], [233, 36], [231, 44], [237, 54]] },
+  { id: 'veere', name: 'Veere', bbox: [51.5430, 3.6560, 51.5570, 3.6800], harbourDepth: 3.0, see: 1188130, seeTiefe: 6, rws: { netz: ['ZD_noord'], zeeland: true, stand: -0.3 }, auchWasser: [6284659, 46153661], ohne: [278995781], stadt: 40 },
   { id: 'zierikzee', name: 'Zierikzee', bbox: [51.6335, 3.8980, 51.6500, 3.9280], harbourDepth: 3.0, binnen: true, auchWasser: [6285253, 46666346], ohne: [33487840, 276047341], stadt: 40 },
   { id: 'goes', name: 'Goes', bbox: [51.5030, 3.8810, 51.5170, 3.9040], harbourDepth: 2.5, binnen: true, auchWasser: [46410938, 46410945], ohne: [286905205], stadt: 40 },
-  { id: 'vlissingen', name: 'Vlissingen', bbox: [51.4370, 3.5640, 51.4490, 3.5880], harbourDepth: 3.0, becken: true, auchWasser: [127998223], felskueste: true, ohne: [276968068], stadt: 40 },
-  { id: 'brouwershaven', name: 'Brouwershaven', bbox: [51.7210, 3.9000, 51.7370, 3.9260], harbourDepth: 2.5, see: 940363, seeTiefe: 5, ohne: [276104647], stadt: 40 },
-  { id: 'haringvreter', name: 'Haringvreter', bbox: [51.5430, 3.6780, 51.5580, 3.7060], harbourDepth: 2.5, see: 1188130, seeTiefe: 6, stadt: 40 },
+  { id: 'vlissingen', name: 'Vlissingen', bbox: [51.4370, 3.5640, 51.4490, 3.5880], harbourDepth: 3.0, becken: true, auchWasser: [127998223], rws: { netz: ['ZD_zuid'], zeeland: true, stand: -2.56 },
+    // Vorhafen und Becken: gepeilt sind dort nur 1 bis 2 m unter LAT, das Hafenkino rechnet ohne Tide aber mit genau diesem Wasserstand
+    nurIm: [[-5, -484], [22, -437], [45, -372], [18, -335], [-3, -284], [2, -259], [131, -152], [89, -131], [-50, -229], [-36, -279], [-61, -299], [-116, -272], [-65, -343], [-28, -367], [-29, -396]], ohne: [276968068], stadt: 40 },
+  { id: 'brouwershaven', name: 'Brouwershaven', bbox: [51.7210, 3.9000, 51.7370, 3.9260], harbourDepth: 2.5, see: 940363, seeTiefe: 5, rws: { netz: ['ZD_noord'], zeeland: true, stand: -0.2 }, ohne: [276104647], stadt: 40 },
+  { id: 'haringvreter', name: 'Haringvreter', bbox: [51.5430, 3.6780, 51.5580, 3.7060], harbourDepth: 2.5, see: 1188130, seeTiefe: 6, rws: { netz: ['ZD_noord'], zeeland: true, stand: -0.3 }, stadt: 40 },
   { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40 },
   { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
@@ -616,16 +626,18 @@ function ohneScheinuntiefen(tief: Uint8Array, nx: number, ny: number, bauwerk: (
   }
 }
 type Profile = Awaited<ReturnType<typeof fetchDepth>>;
-/** raw: EMODnet-Profile; für Häfen mit `ddm` nicht nötig */
-function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'land' | 'moles' | 'piers'>, raw: Profile | null) {
+/** raw: EMODnet-Profile; für Häfen mit `ddm` oder `rws` nicht nötig */
+function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'land' | 'moles' | 'piers'>, raw: Profile | null, rws: RwsCrop | null = null) {
   const B = plan.bounds;
   const nx = Math.ceil((B.x1 - B.x0) / CELL), ny = Math.ceil((B.y1 - B.y0) / CELL);
   const [s, , n] = d.bbox;
   const crop = d.ddm ? loadCrop(d.ddm) : null;
   if (d.ddm && !crop) throw new Error(`${d.name}: ${cropFile(d.ddm)} fehlt`);
-  const ddm = crop && ddmSampler(crop), [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
-  // Wassertiefe an einem Punkt: Danmarks Dybdemodel oder EMODnet (bilinear zwischen den Profilen); Land/unbekannt = NaN
+  const boden = rws && rwsSampler(rws), ddm = crop && ddmSampler(crop), [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320;
+  // Wassertiefe an einem Punkt: Rijkswaterstaat, Danmarks Dybdemodel oder EMODnet (bilinear zwischen den Profilen); Land/unbekannt = NaN
   const draussen = (x: number, y: number) => {
+    // Was bei diesem Wasserstand trockenfällt, bleibt Wasser mit 0,1 m
+    if (boden) return Math.max(0.1, d.rws!.stand - boden(lon0 + x / kx, lat0 + y / 110540));
     if (ddm) return ddm(lon0 + x / kx, lat0 + y / 110540);
     if (!raw) throw new Error(`${d.name}: Tiefenprofile fehlen`);
     const fy = ((y - B.y0) / (B.y1 - B.y0)) * ((n - s) / (25 / 110540));
@@ -653,12 +665,13 @@ function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'la
     if (built.some((q) => segD(q[0], q[1], q[2], q[3], mx, my) < 120)) segs.push([a[0], a[1], b[0], b[1]]);
   }
   const dist = (x: number, y: number) => { let m = Infinity; for (const q of segs) m = Math.min(m, segD(q[0], q[1], q[2], q[3], x, y)); return m; };
-  const grid = new Float32Array(nx * ny);
+  const grid = new Float32Array(nx * ny), gemessen = new Uint8Array(nx * ny);
   const solid = [...plan.land, ...plan.moles.map((m) => m.pts)];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
     grid[j * nx + i] = solid.some((pts) => pointIn(pts, x, y)) ? -1 : draussen(x, y);
-    if (d.seeTiefe && grid[j * nx + i] !== -1) { grid[j * nx + i] = d.seeTiefe; continue; }
+    if (boden && grid[j * nx + i] >= 0) { gemessen[j * nx + i] = 1; continue; }
+    if (d.seeTiefe && !boden && grid[j * nx + i] !== -1) { grid[j * nx + i] = d.seeTiefe; continue; }
     if (d.felskueste && grid[j * nx + i] >= 0 && grid[j * nx + i] < 2.5) grid[j * nx + i] = NaN;
   }
   // Lücken (Wasser, aber EMODnet sagt Land oder nichts) vom Nachbarn füllen
@@ -691,16 +704,17 @@ function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'la
     if (v < 0) { out[k] = d.nurIm && pointIn(d.nurIm, x, y) ? Math.round(d.harbourDepth * 10) : 0; continue; }
     if (Number.isNaN(v)) v = d.harbourDepth;
     const dd = dist(x, y);
-    if (d.seeTiefe) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / (d.binnen ? 4 : 12)); /* Kanalufer fallen steiler ab als Seeufer (Annahme) */ }
+    if (d.seeTiefe && !gemessen[k]) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / (d.binnen ? 4 : 12)); /* Kanalufer fallen steiler ab als Seeufer (Annahme) */ }
     if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }
-    const w = d.nurIm ? +pointIn(d.nurIm, x, y) : dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
+    // Gepeilte Felder behalten ihren Wert auch neben Stegen und Molen, außer in einem angegebenen Becken (dort sind die Werte aus Landhöhen gemittelt)
+    const w = d.nurIm ? +pointIn(d.nurIm, x, y) : gemessen[k] ? 0 : dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;
     v = Math.max(v, d.harbourDepth * w);
     // 0 heißt Land: Wasser bleibt mindestens 0,1 m, auch wo das grobe Raster ein Inselchen verschmiert
     out[k] = Math.max(1, Math.min(255, Math.round(v * 10)));
   }
   // im engen Hafen mit eigenem Umriss sind die Flachstellen vor den Molen echt
   if (d.ursprung && !d.nurIm) ohneScheinuntiefen(out, nx, ny, (k) => dist(B.x0 + ((k % nx) + 0.5) * CELL, B.y0 + (Math.floor(k / nx) + 0.5) * CELL), (k) => `${Math.round(B.x0 + ((k % nx) + 0.5) * CELL)}/${Math.round(B.y0 + (Math.floor(k / nx) + 0.5) * CELL)}`);
-  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: crop ? `Danmarks Dybdemodel 50 m (${crop.date}), im Hafen Richtwert` : d.stadt && !d.ursprung ? 'EMODnet Bathymetry, im Hafen Richtwert' : 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
+  return { x0: B.x0, y0: B.y0, cell: CELL, nx, ny, harbourDepth: d.harbourDepth, source: rws ? `Rijkswaterstaat, Bodenhöhen (${rws.date}), im Hafen Richtwert` : crop ? `Danmarks Dybdemodel 50 m (${crop.date}), im Hafen Richtwert` : d.stadt && !d.ursprung ? 'EMODnet Bathymetry, im Hafen Richtwert' : 'EMODnet Bathymetry (DDM 50 m), im Hafen Richtwert', dm: Buffer.from(out).toString('base64') };
 }
 
 /** Geländehöhe über Wasser (m · 4, 15-m-Raster) aus denselben EMODnet-Profilen; am Ufer auf null auslaufend, dort ist Kai */
@@ -725,12 +739,13 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
 }
 
+const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
 const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
   if (nurTiefen) {
-    if (!d.ddm) { if (want.length) console.log(`${d.name}: ohne \`ddm\`, übersprungen`); continue; }
-    const datei = `src/hafen/plans/${d.id}.json`, { depth: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), depth = depthGrid(d, alt, null);
+    if (!d.ddm && !d.rws) { if (want.length) console.log(`${d.name}: ohne \`ddm\` und \`rws\`, übersprungen`); continue; }
+    const datei = `src/hafen/plans/${d.id}.json`, { depth: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), depth = depthGrid(d, alt, null, await bodenVon(d));
     writeFileSync(datei, JSON.stringify({ ...alt, depth }));
     console.log(`${d.name}: Tiefenraster ${depth.nx} × ${depth.ny}, ${depth.source}`);
     continue;
@@ -757,7 +772,7 @@ for (const d of HARBORS) {
     console.log(`${d.name}: ${plan.marks.length} Seezeichen (vorher ${alt.marks.length})`);
     continue;
   }
-  const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile);
+  const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile, await bodenVon(d));
   writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);

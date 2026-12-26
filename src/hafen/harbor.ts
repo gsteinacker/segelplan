@@ -37,6 +37,8 @@ export interface DepthGrid { x0: number; y0: number; cell: number; nx: number; n
 
 /** Tiefen draußen aus Danmarks Dybdemodel statt EMODnet (`ddm` in scripts/import-harbors.ts); seine Quellenangabe ist Pflicht */
 export const ausDybdemodel = (g?: DepthGrid) => !!g?.source.startsWith('Danmarks Dybdemodel');
+/** Tiefen draußen aus den Bodenhöhen von Rijkswaterstaat (`rws` in scripts/import-harbors.ts) */
+export const ausRws = (g?: DepthGrid) => !!g?.source.startsWith('Rijkswaterstaat');
 
 /** Wassertiefe an einem Punkt (bilinear zwischen den Zellmitten), außerhalb des Rasters der Randwert */
 export function depthAt(g: DepthGrid, x: number, y: number): number {
