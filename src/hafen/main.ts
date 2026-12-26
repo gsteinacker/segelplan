@@ -51,7 +51,8 @@ import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { bankPlatz } from './zuschauer';
-import { Skipperlaune } from './fluchen';
+import { dauer, Skipperlaune, type Fluchgrund } from './fluchen';
+import { Stimme } from './stimme';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
@@ -748,7 +749,7 @@ function restart() {
   buildMooringUI();
   crewWarned = false;
   input.throttle = 0; input.rudder = 0; input.bow = 0;
-  simTime = 0; bumps = 0; laune.neu(); maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
+  simTime = 0; bumps = 0; laune.neu(); fluchWeg(); maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
   schaeden.length = 0; vergeblich = 0; haengt = haengtT = querT = kreuzT = liegtT = 0; gehangen = false;
@@ -852,7 +853,7 @@ function aufhaengen(dt: number) {
   haengt += (ziel - haengt) * Math.min(1, dt / 1.5);
   haengtT = kraft > 0.03 * st.boat.hull.displacement * 9.81 ? haengtT + dt : Math.min(0, haengtT + dt);
   if (haengtT < 1.5) return;
-  haengtT = -25; gehangen = true; sound.creak(); showToast('Das Boot hängt in den Leinen! Sofort fieren', 'warn'); zuschauer?.reagiere('haengt');
+  haengtT = -25; gehangen = true; sound.creak(); showToast('Das Boot hängt in den Leinen! Sofort fieren', 'warn'); fluche('haengt'); zuschauer?.reagiere('haengt');
 }
 function updateSchleuse(dt: number) {
   if (!schleuse && !klapp.length) return;
@@ -1116,14 +1117,14 @@ setQualitaet(startQualitaet(geraet(stage.renderer.getContext(), stage.renderer.c
 const helpBtn = el('a', { class: 'ghost applink only-mouse', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 // Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
-const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');
+const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus'), stimme = new Stimme(sound);
 const soundBtn = el('button', { type: 'button', class: 'ghost', title: 'Ton ein/aus (T)' });
 function renderSoundBtn() { soundBtn.textContent = sound.enabled ? '🔊' : '🔇'; }
-function setSound(on: boolean) { sound.setEnabled(on); sound.start(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
+function setSound(on: boolean) { sound.setEnabled(on); sound.start(); if (!on) stimme.still(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
 renderSoundBtn();
 soundBtn.addEventListener('click', () => setSound(!sound.enabled));
 // Browser erlauben Ton erst nach einer Bedienung
-for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.start(), { capture: true });
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => { sound.start(); if (sound.enabled) stimme.freigeben(); }, { capture: true });
 function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '▶' : '⏸', el('span', { class: 'tb-lbl' }, p ? ' Weiter' : ' Pause')); }
 // „↺ Neu“ holt die Startleiste zurück; beim Start fliegt sie dorthin, damit man den Knopf findet
 const neuBtn = el('button', { type: 'button', class: 'ghost', id: 'neubtn', title: 'Neu starten oder anders einstellen (gleich noch einmal: R)' }, '↺ Neu');
@@ -1933,6 +1934,7 @@ function checkGybe() {
       sim.r += -lee * rad(9) * wild;
       sim.heel = (sim.heel ?? 0) + lee * rad(14) * wild;
       showToast(`Patenthalse! Der Baum ist mit ${Math.round(sheet)}° offener Schot übergeschlagen. Vor der Halse das Groß dichtholen (G).`, 'warn');
+      fluche('patenthalse', true);
     } else { gybeStats.clean++; showToast('Halse ✓ – Groß wieder fieren (B oder „auto“)', 'ok'); }
   }
   gybeLee = lee;
@@ -1955,11 +1957,11 @@ function toggleSail(g: SheetGroup) {
     if (st.up[g]) {
       const f = lastForces?.sail?.[g];
       if (f && f.luff <= 0.35 && f.sheet >= 0 && env.windSpeed > DOUSE_CALM) {
-        showToast(`${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${g === 'main' ? 'B' : 'I'}), bis es killt.`, 'warn');
+        showToast(`${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${g === 'main' ? 'B' : 'I'}), bis es killt.`, 'warn'); fluche('klemmt');
         return;
       }
     } else if (env.windSpeed > DOUSE_CALM && Math.abs(deg(scheinbarerWind(sim, env).winkel)) > HOIST_AWA) {
-      showToast(`${name} lässt sich so nicht setzen – es füllt sich beim Hochziehen und klemmt. Erst in den Wind gehen (Bug höchstens ${HOIST_AWA}° vom scheinbaren Wind), dann setzen.`, 'warn');
+      showToast(`${name} lässt sich so nicht setzen – es füllt sich beim Hochziehen und klemmt. Erst in den Wind gehen (Bug höchstens ${HOIST_AWA}° vom scheinbaren Wind), dann setzen.`, 'warn'); fluche('klemmt');
       return;
     }
   }
@@ -2150,6 +2152,24 @@ function showToast(text: string, kind: 'warn' | 'ok' | 'info' = 'info') {
   toastTimer = window.setTimeout(() => { toast.className = ''; }, 2600);
 }
 
+// Der Skipper flucht in einer eigenen Sprechblase unter der Meldung: Sie bleibt lange stehen, die nächste Meldung löscht sie nicht
+const blase = el('div', { id: 'fluch', role: 'status' });
+toast.after(blase);
+let blaseTimer = 0;
+function fluchWeg() { clearTimeout(blaseTimer); blase.className = ''; stimme.still(); }
+/** Bei Mensch über Bord bleibt er ernst */
+function fluche(grund: Fluchgrund, heftig = false) {
+  if (einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return;
+  const wort = laune.sagt(grund, performance.now() / 1000, heftig);
+  if (!wort) return;
+  blase.replaceChildren(el('b', {}, 'Skipper'), ` „${wort}“`);
+  blase.style.top = `${toast.offsetTop + toast.offsetHeight + 8}px`;
+  blase.className = 'on';
+  clearTimeout(blaseTimer);
+  blaseTimer = window.setTimeout(() => { blase.className = ''; }, dauer(wort) * 1000);
+  setTimeout(() => { if (blase.className) stimme.schimpfe(wort, heftig ? 1 : 0.4); }, 450); // erst kracht es
+}
+
 const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot', boje: 'Boje', grund: 'Grund' } as const;
 let lastBumpT = -10;
 function handleContacts(cs: Contact[]) {
@@ -2162,6 +2182,7 @@ function handleContacts(cs: Contact[]) {
     const d = harbor.depth ? tiefeHier(sim.x, sim.y) : 0;
     const v = g.length ? Math.max(...g.map((c) => c.speed)) / KN : 0;
     showToast(`Aufgelaufen${v > 0.3 ? ` mit ${fmt(v)} kn` : ''}! Wassertiefe ${fmt(d)} m, Tiefgang ${fmt(st.boat.hull.draft)} m`, 'warn');
+    fluche('grund', v > 1.5);
     if (zuschauer) { const s = stossSchaden('grund', v, st.boat.hull.displacement); if (s) schaeden.push(s); zuschauer.reagiere('grund'); }
   }
   aground = nowAground;
@@ -2171,7 +2192,7 @@ function handleContacts(cs: Contact[]) {
   if (worst.speed < 0.12 || simTime - lastBumpT < 1.2) return;
   lastBumpT = simTime;
   bumps++;
-  sound.bump(worst.speed / KN / 1.5);
+  sound.krach(worst.kind, worst.speed / KN);
   maxBump = Math.max(maxBump, worst.speed);
   const kn = worst.speed / KN;
   if (worst.kind === 'boot') nachbarStoss = Math.max(nachbarStoss, kn);
@@ -2183,8 +2204,9 @@ function handleContacts(cs: Contact[]) {
   // hinten getroffen: Lage der Berührung in Fahrtrichtung, hinteres Viertel
   const laengs = (worst.x - sim.x) * Math.cos(sim.psi) + (worst.y - sim.y) * Math.sin(sim.psi);
   const flucht = (kn > 0.6 || (worst.kind === 'boot' && kn > 0.3)) && !lesson?.setup.traffic?.welle;
-  if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt${schaden ? ` – ${rechnung([schaden])}` : ''}${flucht ? ` – Skipper: „${laune.rums(kn, laengs < -0.25 * mp.loa)}“` : ''}`, 'warn');
+  if (kn > 0.6 || worst.kind === 'boot') showToast(`Rums! ${KIND_NAME[worst.kind]} mit ${fmt(kn)} kn berührt${schaden ? ` – ${rechnung([schaden])}` : ''}`, 'warn');
   else showToast(`Fender an ${KIND_NAME[worst.kind]} (${fmt(kn)} kn)`, 'info');
+  if (flucht && worst.kind !== 'grund') fluche(worst.kind !== 'boot' && laengs < -0.25 * mp.loa ? 'heck' : worst.kind, kn > 1.5);
 }
 
 function checkTask(dt: number) {
@@ -2194,7 +2216,7 @@ function checkTask(dt: number) {
   if (st.task === 'ablegen') {
     if (mooring.anyFast()) { doneTimer = 0; return; }
     if (!mooring.allAboard()) {
-      if (!crewWarned) { crewWarned = true; showToast('Crew noch an Land! Zurück und an Bord holen', 'warn'); }
+      if (!crewWarned) { crewWarned = true; showToast('Crew noch an Land! Zurück und an Bord holen', 'warn'); fluche('crew'); }
       doneTimer = 0; return;
     }
   }
@@ -2220,6 +2242,7 @@ function checkTask(dt: number) {
   renderAufgabe();
   sound.chime();
   showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
+  fluche('geschafft');
   if (st.task !== 'ablegen' && st.task !== 'frei') { mooringView.cheers = true; mooring.gather = true; }
 }
 function fmtTime(s: number) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
@@ -2248,6 +2271,7 @@ function updateLineSafety(dt: number) {
     input.throttle = 0; helm.throttle.set(0);
     sound.bang();
     showToast(`${fl.def.label} in der Schraube! Der Motor ist abgewürgt. In echt: Taucher oder Leine kappen – hier „Schraube klarieren“.`, 'warn');
+    fluche('schraube', true);
     renderFoul();
   }
 }
@@ -2417,6 +2441,7 @@ stage.onFrame.push((t, dt) => {
       else if (/zu weit|kein Festpunkt|verloren|ausgerauscht/.test(e)) zuschauer?.reagiere('leine');
       if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
       showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
+      if (e.includes('gerissen')) fluche('gerissen', true); else if (/zu weit|verloren|ausgerauscht/.test(e)) fluche('leine');
     }
     aufzeichnung.nimm(simTime, sim);
     handleContacts(contacts);

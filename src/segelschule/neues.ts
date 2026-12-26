@@ -17,6 +17,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Der Skipper schimpft jetzt laut',
+    text: 'Ob Kai, Dalben, Nachbarboot, Patenthalse oder Leine in der Schraube: Der Skipper hat zu jedem Missgeschick etwas zu sagen, und mit Ton hörst du ihn. Stein, Holz und Boot krachen unterschiedlich. Mit 🔊 (Taste T) ist Ruhe.',
+    link: { href: '/hafenkino/', text: 'Ins Hafenkino' },
+  },
+  {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Birkholm, wie es wirklich aussieht',
     text: 'Die kleine Insel hat jetzt ihr Dorf mit weißen Höfen um den Teich, Kieswege, Hecken und hohes Gras. Am Hafen stehen die schwarzen Holzhäuschen, der gelbe Kran und der Dannebrog.',
     bild: { name: 'birkholm', alt: 'Der kleine Hafen von Birkholm mit schwarzen Holzhäuschen, Kran und dänischer Flagge' },

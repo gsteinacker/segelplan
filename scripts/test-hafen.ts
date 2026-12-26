@@ -16,7 +16,7 @@ import { buildHarbor, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
-import { Skipperlaune } from '../src/hafen/fluchen';
+import { dauer, Skipperlaune } from '../src/hafen/fluchen';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../src/model/rig';
 import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
@@ -222,9 +222,13 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
     report('Sunbeam 40: Heck', Math.abs(rad - p.propX - 1) < 0.25 && p.rudderX - (-b.hull.loa / 2) > 1.5 && klampe[0] > b.hull.loa * (0.5 - b.hull.badeheck!.von), `Propeller ${(rad - p.propX).toFixed(2)} m hinter dem Rad, Heck ragt ${(p.rudderX + b.hull.loa / 2).toFixed(2)} m hinter das Ruder`);
   }
   {
-    const laune = new Skipperlaune(() => 0.5), a = Array.from({ length: 12 }, () => laune.rums(1, false));
-    report('Skipper flucht', a.every((t, i) => !i || t !== a[i - 1]) && laune.rums(1, true) !== '', `${a[0]} … ${a[11]}`);
-    laune.neu(); report('Skipper flucht über das Heck', /Heck|Hinten|hinten|Vorn/.test(laune.rums(1, true)), '');
+    // alle 20 s eine Panne: nie zweimal derselbe Spruch hintereinander, nach drei Pannen auch Wutanfälle
+    let wuerfel = 0; const laune = new Skipperlaune(() => (wuerfel = (wuerfel + 0.37) % 1)), a = Array.from({ length: 24 }, (_, i) => laune.sagt('kai', i * 20));
+    report('Skipper flucht', a.every((t, i) => !!t && (!i || t !== a[i - 1])) && new Set(a).size > 10, `${new Set(a).size} verschiedene Sprüche in ${a.length} Stößen`);
+    laune.neu(); const heck = laune.sagt('heck', 0) ?? '';
+    report('Skipper flucht über das Heck', /Heck|Hinten|hinten|HINTEN|Vorn/.test(heck) && dauer(heck) >= 5.5 && dauer(heck) <= 10, `${heck} (${dauer(heck).toFixed(1)} s)`);
+    laune.neu(); const ruhig = laune.sagt('geschafft', 0), leine = laune.sagt('leine', 1), nochmal = laune.sagt('leine', 14), unterbricht = laune.sagt('schraube', 15, true), drein = laune.sagt('kai', 16), fest = laune.sagt('geschafft', 40);
+    report('Skipper: Reihenfolge', ruhig === null && !!leine && nochmal === null && !!unterbricht && drein === null && !!fest, 'ohne Panne kein Wort, Leine höchstens alle 25 s, Schraube geht vor, am Ende erleichtert');
   }
 }
 

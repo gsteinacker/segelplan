@@ -1,27 +1,57 @@
-// Der Skipper flucht, wenn es kracht (Wunsch eines Nutzers). Nur Worte zur Meldung, ohne Einfluss auf Fahrt oder Bewertung.
-// Harmlose Kraftausdrücke, niemand wird beschimpft außer Hafen, Heck und Wind.
+// Der Skipper flucht, wenn etwas schiefgeht (Wunsch von Nutzern). Nur Worte und Ton, ohne Einfluss auf Fahrt oder Bewertung.
+// Harmlose Kraftausdrücke, niemand wird beschimpft außer Hafen, Boot, Wind und Technik. Ohne DOM; Sprechblase in main.ts, Ton in stimme.ts.
 
-const HECK = [
-  'Kruzitürken, das Heck!', 'Himmel, ist dieses Heck lang!', 'Hinten sind wir auch noch nicht zu Ende!', 'Wer hat denn da hinten noch Boot drangebaut?!',
-  'Vorn war doch alles frei! Vorn!', 'Das Heck! Immer dieses Heck!',
-];
-/** nach Wut: erst Brummen, dann Fluchen, dann der Anfall */
-const WUT = [
-  ['Zefix!', 'So ein Mist!', 'Himmel noch mal!', 'Na bravo.', 'Sakra!', 'Verflixt und zugenäht!'],
-  ['Himmel, Arsch und Zwirn!', 'Kreuzbirnbaum und Hollerstauden!', 'Herrschaftszeiten!', 'Verdammte Hacke!', 'Himmelherrgott noch mal!', 'Donnerwetter, wer hat den Hafen so eng gebaut?!'],
-  ['Mir reicht’s! Ich verkauf den Kahn!', 'Kruzifix, Sakrament, ich fahr nur noch Tretboot!', 'Alle still! Keiner sagt was! KEINER!', 'Morgen kauf ich einen Wohnwagen!', 'Ich geh jetzt unter Deck und komm nie wieder rauf!'],
-];
+export type Fluchgrund = 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' | 'heck' | 'grund' | 'schraube' | 'gerissen' | 'leine' | 'patenthalse' | 'klemmt' | 'haengt' | 'crew' | 'geschafft';
 
-/** Skipper mit Gedächtnis: Jeder Rums macht ihn wütender, kein Spruch kommt zweimal hintereinander */
+const SPRUECHE: Record<Fluchgrund, string[]> = {
+  kai: ['Wer hat denn die Mauer da hingestellt?!', 'Beton! Warum muss das immer Beton sein!', 'Himmel, Arsch und Zwirn, die Mauer!', 'Der schöne Lack! Der war NEU!', 'Kreuzbirnbaum und Hollerstauden!', 'Ich hab doch gebremst! Ich HAB gebremst!',
+    'Donnerwetter, wer hat den Hafen so eng gebaut?!'],
+  steg: ['Der Steg ist mir vors Boot gelaufen!', 'Verflixt und zugenäht, der Steg!', 'So ein Mist! Steht der schon immer da?', 'Himmel noch mal, wer baut denn hier einen Steg hin!', 'Verdammte Hacke!', 'Das war Holz. Hoffentlich nur deren Holz.'],
+  dalbe: ['Wieder so ein Pfahl! Das ist doch kein Wald hier!', 'Sakra, dieser Dalben!', 'Zwei Meter Platz, und ich treff den Pfahl!', 'Zefix, der stand eben noch woanders!', 'Slalom! Bin ich denn beim Skifahren?!', 'Die Dinger wachsen nachts nach, ich schwör’s!'],
+  boot: ['Oh nein. Oh nein, oh nein, oh nein.', 'Himmelherrgott, ausgerechnet das teure!', 'Schnell weg. Nein, bleib! Nein, weg!', 'Das kriegt man rauspoliert. Oder?', 'Hat das jemand gesehen? Alle haben das gesehen!', 'Herrschaftszeiten, muss der genau hier liegen?!', 'Wo sind die Fender? Wo sind die verdammten FENDER?!'],
+  boje: ['Eine Boje! Das ganze Meer ist frei, und ich treff die Boje!', 'Verflixtes Ding, geh aus dem Weg!', 'Die war doch eben noch weiter links!'],
+  heck: ['Kruzitürken, das Heck!', 'Himmel, ist dieses Heck lang!', 'Hinten sind wir auch noch nicht zu Ende!', 'Wer hat denn da hinten noch Boot drangebaut?!', 'Vorn war doch alles frei! Vorn!', 'Das Heck! Immer dieses Heck!', 'Kann hinten mal jemand gucken? HINTEN!'],
+  grund: ['Himmel, wo ist denn das Wasser hin?!', 'Das stand nicht in der Karte! … Doch. Stand es.', 'Na bravo. Jetzt sind wir eine Insel.', 'Sakrament, schon wieder Sand!', 'Keiner geht baden. Wir stehen hier nur kurz.', 'Zwei Meter! Mehr will ich ja gar nicht! Zwei Meter!'],
+  schraube: ['Wer hat die Leine … Wer war das?! WER WAR DAS?!', 'Kruzifix, die Schraube!', 'Zefix! Und wer taucht jetzt? Ich nicht!', 'Leinen gehören aufs Boot! AUFS BOOT!', 'Motor aus. Laune auch.'],
+  gerissen: ['Die war fast neu! Die ist erst von neunzehnhundertneunzig!', 'Himmelherrgott, die gute Leine!', 'Peng. Hundert Euro. Peng.', 'Verdammte Hacke, wer hat da so gezogen?! … Ja, gut.', 'Kopf runter! Und dann: Sakrament noch mal!'],
+  leine: ['Werfen! Nicht streicheln, WERFEN!', 'So ein Mist, noch mal!', 'An Land damit, nicht ins Wasser!', 'Verflixt, ein Meter! Ein einziger Meter!', 'Himmel noch mal, der Poller ist doch groß genug!'],
+  patenthalse: ['KOPF WEG! Himmel, Arsch und Zwirn!', 'Der Baum! Zefix, der Baum!', 'Donner und Doria! Leben noch alle?', 'Das war Absicht! … Nein, war es nicht.', 'Sakra, jetzt bin ich wach!'],
+  klemmt: ['Jetzt klemmt das auch noch!', 'Komm schon, du störrisches Tuch!', 'Verflixt und zugenäht! Im wahrsten Sinne!', 'Ziehen! Fester! … Nein, aufhören!'],
+  haengt: ['Wir hängen! Himmel, wir HÄNGEN!', 'Fieren! Fiiieren! Alles los!', 'Mein Kaffee! Mein KAFFEE!', 'Kruzitürken, wer hat die Leine belegt?!'],
+  crew: ['Wo ist denn … Kruzifix, die stehen ja noch an Land!', 'Himmel, fehlt da nicht jemand?', 'Einsteigen! Das ist kein Ausflugsdampfer!'],
+  geschafft: ['Na also. War doch ganz einfach.', 'Geht doch! Kein Wort zu niemandem.', 'Fest. Und wer fragt: Das war genau so geplant.', 'So. Und jetzt redet keiner mehr drüber.', 'Ich hab überhaupt nicht geschrien. Wer hat geschrien?'],
+};
+/** ab der vierten Panne platzt ihm bei jeder zweiten Gelegenheit der Kragen */
+const ANFALL = [
+  'Mir reicht’s! Ich verkauf den Kahn!', 'Kruzifix, Sakrament, ich fahr nur noch Tretboot!', 'Alle still! Keiner sagt was! KEINER!', 'Morgen kauf ich einen Wohnwagen!', 'Ich geh jetzt unter Deck und komm nie wieder rauf!',
+  'Golf! Andere Leute spielen GOLF!', 'Wessen Idee war das? Meine? Dann war es eine blöde Idee!', 'Nächstes Jahr Berge! Da gibt es keine Stege!', 'Himmel, Arsch, Zwirn und das ganze Nähkästchen!',
+];
+/** Wichtigeres fällt dem Skipper selbst ins Wort */
+const RANG: Record<Fluchgrund, number> = { leine: 0, klemmt: 0, crew: 1, boje: 1, geschafft: 1, dalbe: 2, steg: 2, kai: 2, heck: 2, haengt: 3, boot: 3, grund: 3, patenthalse: 3, gerissen: 3, schraube: 4 };
+/** So lange (s) wiederholt er sich beim selben Anlass nicht: Eine Leine geht oft daneben */
+const PAUSE: Partial<Record<Fluchgrund, number>> = { leine: 25, klemmt: 15, crew: 20, haengt: 20 };
+
+/** Skipper mit Gedächtnis: Jede Panne macht ihn wütender, jeder Spruch kommt erst wieder, wenn die anderen seiner Liste dran waren */
 export class Skipperlaune {
   private wut = 0;
-  private letzter = '';
+  private gesagt: string[] = [];
+  private zuletzt: Partial<Record<Fluchgrund, number>> = {};
+  /** bis dahin (s) redet er noch, mit diesem Rang */
+  private redet = { bis: -1, rang: 0 };
   constructor(private zufall: () => number = Math.random) {}
-  neu() { this.wut = 0; this.letzter = ''; }
-  /** kn = Fahrt beim Stoß, heck = hinten getroffen */
-  rums(kn: number, heck: boolean): string {
-    this.wut += kn > 1.5 ? 2 : 1;
-    const liste = heck && this.wut < 4 ? HECK : WUT[this.wut < 2 ? 0 : this.wut < 4 ? 1 : 2], wahl = liste.filter((s) => s !== this.letzter);
-    return (this.letzter = wahl[Math.min(wahl.length - 1, Math.floor(this.zufall() * wahl.length))]);
+  neu() { this.wut = 0; this.gesagt = []; this.zuletzt = {}; this.redet = { bis: -1, rang: 0 }; }
+  /** t = Uhr in s; heftig zählt doppelt. null: Er schweigt, weil er noch redet, sich gerade erst aufgeregt hat oder nichts zu meckern hatte */
+  sagt(grund: Fluchgrund, t: number, heftig = false): string | null {
+    if (t < this.redet.bis && RANG[grund] <= this.redet.rang) return null;
+    if (t - (this.zuletzt[grund] ?? -1e9) < (PAUSE[grund] ?? 0)) return null;
+    if (grund === 'geschafft') { if (this.wut < 2) return null; this.wut = 0; } else this.wut += heftig ? 2 : 1;
+    const liste = grund !== 'geschafft' && this.wut >= 4 && this.zufall() < 0.5 ? ANFALL : SPRUECHE[grund];
+    let frei = liste.filter((s) => !this.gesagt.includes(s));
+    if (!frei.length) { const letzter = this.gesagt[this.gesagt.length - 1]; this.gesagt = this.gesagt.filter((s) => !liste.includes(s)); this.gesagt.push(letzter); frei = liste.filter((s) => s !== letzter); }
+    const wort = frei[Math.min(frei.length - 1, Math.floor(this.zufall() * frei.length))];
+    this.gesagt.push(wort); this.zuletzt[grund] = t; this.redet = { bis: t + dauer(wort), rang: RANG[grund] };
+    return wort;
   }
 }
+/** So lange (s) steht ein Fluch im Bild: in Ruhe lesbar, auch während man steuert (Faustregel) */
+export const dauer = (wort: string) => Math.min(10, 5.5 + wort.length * 0.06);
