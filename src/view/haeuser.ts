@@ -223,8 +223,8 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
     const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : b.fest ? b.h - boden : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
-    const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach ? null : satteldach(p, top);
-    const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), walm = !wm || !w0?.some((t) => t.some((v) => v[2] > wm.first)) ? w0 : wm.ecken ? gekappt(w0, wm.first) : null;
+    const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach || b.zelt ? null : satteldach(p, top);
+    const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), walm = !wm || !w0?.some((t) => t.some((v) => v[2] > wm.first)) ? w0 : wm.ecken ? gekappt(w0, wm.first) : null;
     const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = b.fest ? b.roof : wahl(STILE[stil].dach, k + 500), wand = b.fest ? b.color : undefined, fuss = boden - 0.05;
     p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k, wand); });
     if (walm) { for (const t of walm) netz.dach(t.map(([x, y, z]) => [x, y, traufe + z]), dach); return; }

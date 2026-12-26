@@ -17,6 +17,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Birkholm, wie es wirklich aussieht',
+    text: 'Die kleine Insel hat jetzt ihr Dorf mit weißen Höfen um den Teich, Kieswege, Hecken und hohes Gras. Am Hafen stehen die schwarzen Holzhäuschen, der gelbe Kran und der Dannebrog.',
+    bild: { name: 'birkholm', alt: 'Der kleine Hafen von Birkholm mit schwarzen Holzhäuschen, Kran und dänischer Flagge' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
+  },
+  {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gemessene Tiefen in Zeeland',
     text: 'Veere, Haringvreter, Brouwershaven, Vlissingen und Cadzand zeigen draußen die Tiefen nach Peilungen der niederländischen Wasserbehörde. Am Haringvreter siehst du jetzt, wie flach es gleich neben den Tonnen ist, und ankerst auf der Kante neben der Hauptrinne.',
     link: { href: '/hafenkino/?boot=auguste&hafen=haringvreter', text: 'Zum Haringvreter' },
@@ -30,7 +36,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Genauere Tiefen in der Dänischen Südsee',
     text: 'Neun Häfen und Buchten, darunter Svendborg, Marstal und Faaborg, zeigen die Tiefen jetzt nach dem amtlichen dänischen Tiefenmodell. In Birkholm führt die schmale Rinne genau zwischen den Pricken hindurch.',
-    link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=svendborg', text: 'Nach Svendborg' },
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gedränge in Schleuse und Kanal',

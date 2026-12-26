@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { buildNaturufer } from './naturufer';
+import { buildKleinteile } from './kleinteile';
 import { mitSichtkegel } from './sichtkegel';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
 // (Faustregeln), aus den Daten kommen Uferlinie, Gebäude, Stege, Poller und – soweit in OpenStreetMap verzeichnet –
 // einzelne Bäume, Wald, Gebüsch, Äcker und Strände (h.umgebung). Erfunden: Pflaster rund um Häuser, Poller und
 // Stegwurzeln, Sand und Strandgras am Ufer, Hügel und Bäume nur weiter landeinwärts. Nur Darstellung, keine Physik.
+// Häfen mit `details` im Import bekommen dazu Wege, Hecken, Deiche, Gräben, Teiche und Kleinteile aus der Karte; Breiten, Höhen und Gartenbäume sind geschätzt.
 
 type P = [number, number];
 
@@ -52,6 +54,8 @@ function kroneGeometrie(fein: boolean): THREE.BufferGeometry {
   for (let i = 0; i < p.count; i++) { n.fromBufferAttribute(p, i).setY(p.getY(i) + 0.15).normalize(); nr.setXYZ(i, n.x, n.y, n.z); }
   return g;
 }
+
+const inPoly = (p: P[], x: number, y: number) => { let r = false; p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) r = !r; }); return r; };
 
 export interface Landschaft {
   /** Maske für landMaterial: Rot Pflaster, Grün Sand, Blau Acker */
@@ -100,9 +104,23 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const wald = flaeche('wald'), busch = flaeche('busch'), acker = flaeche('acker'), strand = flaeche('sand');
   const erfasst = flaeche('wald', 'busch', 'gras', 'acker', 'sand');
 
+  // Kartendetails: Wege, Deiche, Teiche und Grundstücke als Raster (Wege mit weichem Rand)
+  const { linien = [], teiche = [], gaerten = [], dinge = [] } = h.umgebung ?? {}, detail = !!h.umgebung?.linien;
+  const striche = (arten: string[], breit: number): Uint8ClampedArray => {
+    c.clearRect(0, 0, nx, ny); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, breit / zelle); c.lineCap = c.lineJoin = 'round';
+    for (const l of linien) if (arten.includes(l.art)) { c.beginPath(); l.pts.forEach(([x, y], i) => { const px = (x - b.x0) / zelle, py = (y - b.y0) / zelle; if (i) c.lineTo(px, py); else c.moveTo(px, py); }); c.stroke(); }
+    return c.getImageData(0, 0, nx, ny).data;
+  };
+  const umrisse = (l: P[][]) => { c.clearRect(0, 0, nx, ny); for (const p of l) { pfad(p); c.fill(); } return lies(); };
+  const schotter = detail ? striche(['weg'], 3.4) : null, spur = detail ? striche(['grasweg'], 2.6) : null, graben = detail ? striche(['graben'], 1.6) : null;
+  const deich = detail ? striche(['deich'], 1) : null, teich = umrisse(teiche), garten = umrisse(gaerten);
+
   const wasser = new Uint8Array(nx * ny);
   for (let i = 0; i < land.length; i++) wasser[i] = land[i] ? 0 : 1;
   const dWasser = abstand(wasser, nx, ny, zelle), dHafen = abstand(hafenStart, nx, ny, zelle), dHaus = abstand(haus, nx, ny, zelle);
+  // Mit Kartendetails liegt Pflaster nur am Hafen, um die Häuser wächst Gras bis an die Wand
+  const dKai = detail ? abstand(hafenStart.map((v, i) => (v && !haus[i] ? 1 : 0)), nx, ny, zelle) : dHafen, dTeich = teiche.length ? abstand(teich, nx, ny, zelle) : null;
+  const dDeich = deich ? abstand(Uint8Array.from({ length: nx * ny }, (_, i) => (deich[i * 4 + 3] > 100 ? 1 : 0)), nx, ny, zelle) : null;
 
   // Maske: Pflaster bis ~7 m um Häuser, ~12 m um Poller und Stegwurzeln; Sand die ersten 2–8 m am Wasser
   const bild = c.createImageData(nx, ny);
@@ -110,8 +128,10 @@ export function buildLandschaft(h: Harbor): Landschaft {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = b.x0 + (i + 0.5) * zelle, y = b.y0 + (j + 0.5) * zelle;
     const stoer = (rauschen(x / 9, y / 9) - 0.5) * 6;
-    const pflaster = 1 - glatt(5, 9, Math.min(dHaus[k] + stoer * 0.6, dHafen[k] + stoer - 5));
-    const sand = (1 - glatt(1.5, 4 + rauschen(x / 25, y / 25) * 5, dWasser[k])) * (1 - pflaster);
+    const pflaster = detail ? 1 - glatt(1.5, 4, dKai[k] + stoer * 0.4) : 1 - glatt(5, 9, Math.min(dHaus[k] + stoer * 0.6, dHafen[k] + stoer - 5));
+    let sand = (1 - glatt(1.5, 4 + rauschen(x / 25, y / 25) * 5, dWasser[k])) * (1 - pflaster);
+    // Schotterweg hell wie Kies, Graswege, Grabenränder und Teichufer trocken und gelblich
+    if (detail) sand = Math.max(sand, (schotter![k * 4 + 3] / 255) * 1, (spur![k * 4 + 3] / 255) * 0.62, (graben![k * 4 + 3] / 255) * 0.42, dTeich ? 0.45 * (1 - glatt(1, 5, dTeich[k])) : 0);
     bild.data[k * 4] = Math.round(pflaster * 255);
     bild.data[k * 4 + 1] = strand[k] ? 255 : Math.round(sand * 255);
     bild.data[k * 4 + 2] = acker[k] && dWasser[k] > 6 ? 255 : 0;
@@ -123,6 +143,13 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // Am Wasser läuft der Hang flach aus, sonst ragt das grobe Höhenfeld über die Uferkante
   const kante = Math.max(1, Math.round(4 / zelle)) * zelle * 2.5;
   if (h.hoehen) for (let k = 0; k < huegel.length; k++) if (huegel[k]) huegel[k] *= glatt(kante, kante + 6, dWasser[k]);
+  // Teiche liegen eben in der Wiese; Deiche sind auf Birkholm gut mannshoch (geschätzt), Krone etwa 2 m breit
+  const teichHoehe = teiche.map((p) => { let m = Infinity; for (const [x, y] of p) { const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle); if (i >= 0 && j >= 0 && i < nx && j < ny) m = Math.min(m, huegel[j * nx + i]); } return isFinite(m) ? m : 0; });
+  teiche.forEach((p, n) => {
+    const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), r = 7, z = (v: number, o: number, max: number) => Math.max(0, Math.min(max, Math.floor((v - o) / zelle)));
+    for (let j = z(Math.min(...ys) - r, b.y0, ny - 1); j <= z(Math.max(...ys) + r, b.y0, ny - 1); j++) for (let i = z(Math.min(...xs) - r, b.x0, nx - 1); i <= z(Math.max(...xs) + r, b.x0, nx - 1); i++) { const k = j * nx + i, t = glatt(3, r, dTeich![k]); huegel[k] = Math.min(huegel[k], teichHoehe[n]) * (1 - t) + huegel[k] * t; }
+  });
+  if (dDeich) for (let k = 0; k < huegel.length; k++) if (land[k] && dDeich[k] < 5.5 && dWasser[k] > 2) huegel[k] += 1.5 * (1 - glatt(1, 5.5, dDeich[k])) * glatt(2, 7, dWasser[k]) * glatt(3, 8, dHaus[k]);
   c.putImageData(bild, 0, 0);
   const maske = new THREE.CanvasTexture(cv);
   maske.flipY = false;
@@ -177,10 +204,17 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
     const k = j * nx + i;
     if (wald[k] && imDichten(jx, jy)) continue;
-    if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || dHafen[k] < 14 || dHaus[k] < 4 || acker[k] || strand[k]) continue;
-    const dichte = pinien && !strand[k] ? 0.88 : wald[k] ? 0.95 : busch[k] ? 0.6 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
+    if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || (garten[k] ? dKai[k] < 25 || schotter![k * 4 + 3] > 40 : dHafen[k] < 14) || dHaus[k] < 4 || acker[k] || strand[k] || teich[k]) continue;
+    const dichte = pinien && !strand[k] ? 0.88 : wald[k] ? 0.95 : busch[k] ? 0.6 : garten[k] ? 0.42 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
     if (hash(jx * 1.3, jy * 0.7) > dichte) continue;
-    baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: busch[k] && !pinien ? 0 : 0.7 + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
+    baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: busch[k] && !pinien ? 0 : (garten[k] ? 0.35 : 0.7) + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
+  }
+  const bodenAn = (x: number, y: number) => { const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle); return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i; };
+  // Hecken: Sträucher dicht an dicht
+  for (const l of linien) if (l.art === 'hecke') for (let n = 0, rest = 0.5; n + 1 < l.pts.length; n++) {
+    const [ax, ay] = l.pts[n], [bx, by] = l.pts[n + 1], lang = Math.hypot(bx - ax, by - ay);
+    for (; rest <= lang; rest += 1.5) { const x = ax + ((bx - ax) * rest) / lang, y = ay + ((by - ay) * rest) / lang, k = bodenAn(x, y); if (k >= 0 && land[k] && !haus[k]) baeume.push({ x, y, z: LAND_TOP - 0.35 + huegel[k], s: 0, t: hash(x * 3, y) * 0.75 }); }
+    rest -= lang;
   }
   // Obergrenze: Es bleiben die Bäume, die dem Startpunkt am nächsten stehen. Vorher endete der Wald in großen Ausschnitten mitten im Süden
   // In der Ankerbucht zählt die Nähe zum Ankerplatz: Der Start liegt draußen
@@ -198,14 +232,15 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
-  if (baeume.length) {
+  // Mit Kartendetails kommen viele Hecken dazu: Sträucher tragen dann die einfache Krone, sonst verdoppelte sich die Zahl der Dreiecke
+  for (const [gewaechse, fein] of detail ? [[baeume.filter((t) => t.s), baeume.length < 1800], [baeume.filter((t) => !t.s), false]] as const : [[baeume, baeume.length < 900]] as const) if (gewaechse.length) {
     const mittelmeer = !!h.kueste;
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
-    const krone = kroneGeometrie(baeume.length < 900);
-    const ms = new THREE.InstancedMesh(stamm, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 0.95 })), baeume.length);
-    const mk = new THREE.InstancedMesh(krone, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: baeume.length >= 900 })), baeume.length);
+    const krone = kroneGeometrie(fein);
+    const ms = new THREE.InstancedMesh(stamm, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 0.95 })), gewaechse.length);
+    const mk = new THREE.InstancedMesh(krone, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: !fein && !detail })), gewaechse.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color();
-    baeume.forEach((t, n) => {
+    gewaechse.forEach((t, n) => {
       const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5;
       m4.compose(new THREE.Vector3(t.x, t.z - 0.2, -t.y), q.identity(), new THREE.Vector3(1, hoch * (mittelmeer ? 0.6 : 0.45), 1));
       ms.setMatrixAt(n, m4);
@@ -223,9 +258,36 @@ export function buildLandschaft(h: Harbor): Landschaft {
     mk.receiveShadow = true;
     group.add(ms, mk);
   }
+  // Teiche: stehendes Wasser, kleine mit Entengrütze (nach Fotos vom Dorfteich)
+  const teichNetze: THREE.BufferGeometry[] = [];
+  teiche.forEach((p, n) => {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2).translate(0, LAND_TOP + teichHoehe[n] + 0.1, 0);
+    const gross = Math.abs(p.reduce((s, [x, y], i) => { const q = p[(i + 1) % p.length]; return s + x * q[1] - q[0] * y; }, 0) / 2), f = new THREE.Color(gross < 900 && dHausAn(p) < 45 ? '#6f7f35' : '#4d6470');
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => [f.r, f.g, f.b]).flat(), 3));
+    teichNetze.push(g);
+  });
+  function dHausAn(p: P[]) { return Math.min(...p.map(([x, y]) => { const k = bodenAn(x, y); return k < 0 ? 1e9 : dHaus[k]; })); }
+  if (teichNetze.length) {
+    const m = new THREE.Mesh(mergeGeometries(teichNetze), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.receiveShadow = true; m.name = 'teiche'; group.add(m); teichNetze.forEach((g) => g.dispose());
+  }
+  if (dinge.length) {
+    const fest = h.areas.filter((a) => a.kind === 'steg');
+    const teile = buildKleinteile(dinge.filter((d) => bodenAn(d.x, d.y) >= 0), (x, y) => { const s = fest.find((a) => inPoly(a.pts, x, y)), k = bodenAn(x, y); return s ? s.top : LAND_TOP + (land[k] ? huegel[k] : 0); },
+      // Kräne zeigen zum Wasser, alles andere steht, wie es will
+      (art, x, y) => { if (art !== 'kran') return hash(x, y) * 6.28; let best = 0, tief = -1; for (let i = 0; i < 16; i++) { const w = (i * Math.PI) / 8, k = bodenAn(x + Math.cos(w) * 5, y + Math.sin(w) * 5); const v = k < 0 || land[k] ? 0 : 1 + dWasserInnen(x + Math.cos(w) * 5, y + Math.sin(w) * 5); if (v > tief) { tief = v; best = w; } } return best; });
+    if (teile) group.add(teile);
+  }
+  function dWasserInnen(x: number, y: number) { let r = 0; while (r < 12) { const k = [0, 1, 2, 3, 4, 5].some((i) => { const q = bodenAn(x + Math.cos(i * 1.05) * r, y + Math.sin(i * 1.05) * r); return q >= 0 && land[q]; }); if (k) break; r += 1; } return r; }
+  // Hohes, im Sommer gelbes Gras beiderseits der Schotterwege (nach Fotos vom Weg zwischen Hafen und Dorf); Obergrenzen siehe naturufer.ts
+  const saum = linien.filter((l) => l.art === 'weg').flatMap((l) => [3.2, 4.4, -3.2, -4.4].map((q): P[] => l.pts.map(([x, y], i) => {
+    const [ax, ay] = l.pts[Math.max(0, i - 1)], [bx, by] = l.pts[Math.min(l.pts.length - 1, i + 1)], lang = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / lang) * q, y + ((bx - ax) / lang) * q];
+  })));
   if (h.naturufer) {
     const an = (r: Uint8Array | Float32Array, x: number, y: number) => { const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle); return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : r[j * nx + i]; };
-    group.add(buildNaturufer(h, { hash, rauschen, land: (x, y) => !!an(land, x, y), hafenFern: (x, y) => an(dHafen, x, y), strand: (x, y) => !!an(strand, x, y) }));
+    group.add(buildNaturufer(h, { hash, rauschen, land: (x, y) => !!an(land, x, y), hafenFern: (x, y) => an(dHafen, x, y), strand: (x, y) => !!an(strand, x, y),
+      // Schilf und hohes Gras auch an Gräben und Teichen
+      binnen: [...linien.filter((l) => l.art === 'graben').map((l) => l.pts), ...teiche.map((p) => [...p, p[0]])], saum, hoehe: (x, y) => LAND_TOP - 0.15 + an(huegel, x, y) }));
   }
   if (h.kueste) {
     // Kalkfelsen am unbebauten Ufer, verdecken die gerade Uferkante: helle Brocken, unten dunkel vom Wasser

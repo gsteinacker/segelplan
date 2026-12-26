@@ -21,6 +21,8 @@ export interface UferHilfen {
   hafenFern: (x: number, y: number) => number;
   /** eingetragener Strand: dort kein Schilf */
   strand: (x: number, y: number) => boolean;
+  /** Gräben und Teichränder, an denen Schilf steht, und die Höhe des Bodens dort */
+  binnen?: [number, number][][]; /** Wegränder mit hohem Gras, halb so hoch wie Schilf */ saum?: [number, number][][]; hoehe?: (x: number, y: number) => number;
 }
 
 /** Schilf steht in langen Gürteln, vor allem in stillen Winkeln (Faustregel): > 0 heißt Schilf */
@@ -88,6 +90,13 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       } else if (h.haeuser?.land !== 'nl' && u.hash(x * 1.9, y * 2.3) > 0.72) { // Findlinge gehören an die Ostsee, nicht ans IJsselmeer und an die Nordsee
         const r = u.hash(y * 1.3, x * 2.1); steine.push([x + nx * breit * (0.5 + r * 0.6), y + ny * breit * (0.5 + r * 0.6), 0.25 + r * r * 0.75, r]);
       }
+    }
+  }
+  for (const [linien, tiefer] of [[u.binnen, 0], [u.saum, 0.75]] as const) for (const l of linien ?? []) for (let n = 0; n + 1 < l.length; n++) {
+    const [ax, ay] = l[n], [bx, by] = l[n + 1], lang = Math.hypot(bx - ax, by - ay);
+    for (let d = 0; d < lang; d += 1.1) {
+      const x = ax + ((bx - ax) * d) / lang + (u.hash(d, ax) - 0.5) * 1.6, y = ay + ((by - ay) * d) / lang + (u.hash(ay, d) - 0.5) * 1.6;
+      if (u.land(x, y) && u.rauschen(x / 12, y / 12) > 0.35 && !amRand(x, y)) halme.push([x, y, u.hoehe!(x, y) - tiefer, u.hash(x, y) * 0.6]);
     }
   }
   function naht(m: number, n: number) { for (let j = 0; j < profil.length - 1; j++) idx.push(m + j, m + j + 1, n + j, n + j, m + j + 1, n + j + 1); }

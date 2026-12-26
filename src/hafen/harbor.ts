@@ -188,7 +188,11 @@ export function imTurm(w: Wahrzeichen, px: number, py: number, breite: number, o
   return breite < 2.8 * r + 1 && (d < r + rand || (oben > 0.55 * w.h && d < 2 * r + 3));
 }
 /** Umgebung eines echten Hafens: Bäume, Flächen und Häuser mit eingetragenem Flachdach (Mittelpunkte) */
-export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][] }
+export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][];
+  /** Nur in Häfen, die es im Import einschalten (`details`): Hecken, Wege (geschottert), Graswege, Deiche und Gräben als Linien, Teiche und bewohnte Grundstücke als Umrisse, Kleinteile als Punkte */
+  linien?: { art: 'hecke' | 'weg' | 'grasweg' | 'deich' | 'graben'; pts: [number, number][] }[]; teiche?: [number, number][][]; gaerten?: [number, number][][];
+  dinge?: { art: Kleinteil; x: number; y: number }[] }
+export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel';
 
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
 export type FeuerFarbe = 'R' | 'G' | 'W';
@@ -208,7 +212,7 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
 /** Haus: h Oberkante, boden Gelände (beide über Wasser) */
-export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true };
+export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ zelt?: true };
 
 /** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
 export type Hausland = 'dk' | 'nl' | 'hr';

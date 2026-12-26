@@ -52,7 +52,9 @@ export interface PlanConfig {
   /** oder Bauerndorf: niedrige weiße und rote Häuser, teils mit Reetdach (Farben und Verteilung erfunden) */
   ferienhaeuser?: true | 'dorf';
   /** einzelne Häuser nach Beschreibung: Punkt im Umriss, Farben von Wand und Dach, geschätzte Höhe (m) */
-  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  /** Farben von Wand und Dach für alle Häuser ohne eigenen Eintrag, nach Fotos (welches Haus welche trägt, ist erfunden); die Höhe kommt aus der Karte */
+  hausfarben?: [string, string][];
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
   /** Das unbebaute Ufer läuft flach aus: Ostsee mit Sand, Schilf und Findlingen, IJsselmeer ohne Findlinge, an der Tide Sand und Schlick (Verteilung erfunden) */
@@ -288,7 +290,13 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Zwischen den Molen hindurch in den Vorhafen, das Yachtbecken liegt im Osten. Die Tiefe der Einfahrt ist geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, walmdach: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    // Nach Fotos (visitdenmark.com, gesehen 2026-12-26): weiße Häuser mit roten Ziegeln oder grauem Eternit, schwarze Scheunen mit rotem Dach. Dachformen aus OpenStreetMap
+    hausfarben: [['#f1eee6', '#a8432f'], ['#f1eee6', '#8d8a82'], ['#efece2', '#a8432f'], ['#2b2826', '#9c4032'], ['#f3f1ea', '#77736b'], ['#8d4a38', '#a04a35']], geschosse: [1, 1],
+    einzelhaus: [
+      { x: 33, y: 54.5, wand: '#2a2826', dach: '#4a4c4e', h: 3.6, zelt: true }, { x: 45, y: 41, wand: '#2a2826', dach: '#4a4c4e', h: 4, zelt: true }, // Sanitärhaus und offener Schuppen am Hafen
+      { x: 12, y: 80, wand: '#f3f1ea', dach: '#a8432f', h: 3.4 }, { x: -2, y: 94, r: 6, wand: '#7a6248', dach: '#5d4b3a', h: 2.6 }, // „Den gyldene reje“, die beiden Schlafhütten
+    ],
     // winziger Inselhafen: vom Mørkedyb schmale Rinne zwischen den Pricken (Lage aus OpenStreetMap) hindurch, gut 18° rechtweisend. Rinne und Hafen 2,0 m bei
     // Mittelwasser, Rinne etwa 10 m breit, zeitweise versandet: birkholmbeboerforening.dk/havnen, gelesen 2026-12-25. Danmarks Dybdemodel kennt sie nicht.
     // w = 14: Im 10-m-Raster bleiben davon gut 10 m mit voller Tiefe. Start unter Maschine: Unter Segeln begänne die Fahrt weit draußen neben der Rinne

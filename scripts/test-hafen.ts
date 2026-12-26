@@ -780,6 +780,16 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
   report('Birkholm: Poller nur auf Stegen', !daneben, `${daneben} daneben`);
 }
 
+// Kartendetails auf Birkholm: Wege, Hecken, Deiche und Teiche sind da, der Dorfteich liegt zwischen den Häusern, Kräne und Masten nicht im Wasser
+{
+  const bh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'birkholm')!), u = bh.umgebung!;
+  const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
+  const zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0, dorfteich = u.teiche?.some((p) => innen(p, 366, 424));
+  const imWasser = (u.dinge ?? []).filter((d) => !bh.areas.some((a) => innen(a.pts, d.x, d.y))).length, haeuser = [...bh.buildings, ...(bh.stadt ?? [])];
+  report('Birkholm: Landschaft aus der Karte', zahl('hecke') > 20 && zahl('weg') > 15 && zahl('deich') > 8 && !!dorfteich && imWasser <= 2 && haeuser.every((q) => q.fest) && haeuser.filter((q) => q.zelt).length === 2,
+    `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${zahl('deich')} Deiche, ${u.teiche?.length} Teiche, ${u.dinge?.length} Kleinteile (${imWasser} im Wasser), ${haeuser.length} Häuser`);
+}
+
 // Walmdach: First auf halber Breite mal Neigung, auch über L und Kreuz; fast alle echten Umrisse der Adria gehen auf (sonst Flachdach)
 {
   const first = (u: [number, number][]) => Math.max(...(walmdach(u, 0.5) ?? [[[0, 0, NaN]]]).flat().map((v) => v[2]));
