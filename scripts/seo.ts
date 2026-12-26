@@ -32,7 +32,19 @@ export const SEITEN: Record<string, { titel: string; text: string; bild: string;
   },
   'segelschule/hilfe/': {
     titel: 'Hilfe und Tastatur – Hafenkino, Segelplan, Kartentisch',
-    text: 'Tastenkürzel und Hilfe zu Hafenkino, Segelplan und Kartentisch, dazu die Quellen der Karten- und Tiefendaten der Segelschule Auguste.', bild: 'segelplan',
+    text: 'Hilfe zur Segelschule Auguste: Tasten, Bedienung und Quellen, je eine Seite für Hafenkino, Segelplan und Kartentisch.', bild: 'segelplan',
+  },
+  'hafenkino/hilfe/': {
+    titel: 'Hafenkino: Hilfe, Tasten und Hafenmanöver erklärt',
+    text: 'Hilfe zum Hafenkino: Tasten, Leinen und Crew, dazu Manöver kurz erklärt – Eindampfen, Kräftedreieck, Muring, Ankern, Schleuse, Einlaufen bei Nacht.', bild: 'hafenkino',
+  },
+  'segelplan/hilfe/': {
+    titel: 'Segelplan: Hilfe, Tasten und Aufgaben',
+    text: 'Hilfe zum Segelplan: Tasten für Schoten, Holepunkt, Kicker und Achterstag, Ansichten und wie die Trimm-Aufgaben bewertet werden.', bild: 'segelplan',
+  },
+  'kartentisch/hilfe/': {
+    titel: 'Kartentisch: Hilfe, Tasten und Quellen der Karten',
+    text: 'Hilfe zum Kartentisch: Kursdreieck, Zirkel, Bücher, Törn und Szenarien bedienen, dazu die Quellen der Karten- und Tiefendaten.', bild: 'kartentisch',
   },
 };
 const BILDER = ['segelplan', 'hafenkino', 'kartentisch'];

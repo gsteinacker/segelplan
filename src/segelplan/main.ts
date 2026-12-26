@@ -1233,7 +1233,7 @@ cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
 topbar.prepend(siteNav('segelplan', () => state.boat.id));
 topbar.append(feedbackKnopf({ app: 'Segelplan', angaben: () => ({ Boot: state.boat.name, Lektion: activeLesson?.title, Aufgabe: aufgaben.titel }) }));
-topbar.append(el('a', { class: 'tb-toggle applink', href: `${LINKS.hilfe}#segelplan`, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
+topbar.append(el('a', { class: 'tb-toggle applink', href: LINKS.hilfeSegelplan, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
 window.addEventListener('keydown', (e) => {
   const tg = (e.target as HTMLElement).tagName;
   if (tg === 'INPUT' || tg === 'SELECT') return;

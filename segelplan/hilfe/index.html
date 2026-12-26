@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1a2a" />
+  <!-- SEO -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌨️</text></svg>" />
+  <link rel="stylesheet" href="/src/segelschule/hilfe.css" />
+</head>
+<body data-hilfe="Segelplan">
+  <main>
+    <header>
+      <h1>⛵ Hilfe zum Segelplan</h1>
+      <nav><a href="/segelplan/">⛵ Zum Segelplan</a><button type="button" data-feedback>💬 Feedback geben</button></nav>
+    </header>
+    <p class="lead">Segel, Trimm und Leistung im Wind.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>So geht’s</h3>
+        <p class="note"><b>Trimmen</b>: Boot und Wind einstellen, ein Segel wählen und Schot, Holepunkt oder Kicker verstellen. Die Reiter unten zeigen, was das mit Strömung, Fahrt und Krängung macht. Unter „Segeln“ ist das Boot in Fahrt, im „Windkanal“ steht es fest und du drehst die Anströmung.</p>
+        <p class="note"><b>Experimente</b>: Vorbereitete Versuche zum Ausprobieren, ohne Bewertung.</p>
+      </div>
+      <div class="card">
+        <h3>Aufgaben</h3>
+        <p class="note">Im Reiter „Aufgaben“, auf dem Smartphone 🎯. Das Boot startet falsch getrimmt, du trimmst selbst und gibst ab. Die Ziele stehen während der Aufgabe auch oben über dem Boot. Bewertet wird im Vergleich zum besten Trimm, den das Modell für genau diese Lage findet: ★ alle Ziele erreicht, ★★ mindestens 95 %, ★★★ mindestens 98 % der möglichen Fahrt. Jeder Hinweis kostet einen Stern, „✦ Perfekter Trimm“ zählt wie alle Hinweise. Die Grenzen für Krängung (je nach Bootstyp) und Ruderdruck sind Faustregeln. Der Fortschritt bleibt in diesem Browser gespeichert.</p>
+      </div>
+    </div>
+    <h2 class="teil" id="tasten">Tasten</h2>
+    <p class="lead">Die Tasten des Trimm-Cockpits wirken auf das gewählte Segel. In Eingabefeldern und Auswahllisten sind die Tasten aus, ein Klick ins Bild gibt sie wieder frei.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Trimm-Cockpit</h3>
+        <table>
+          <tr><td class="k"><kbd>Tab</kbd><span class="or">/</span><kbd>⇧</kbd><kbd>Tab</kbd></td><td>nächstes / voriges Segel wählen</td></tr>
+          <tr><td class="k"><kbd>W</kbd><kbd>S</kbd></td><td>Schot dicht / fieren</td></tr>
+          <tr><td class="k"><kbd>E</kbd><kbd>D</kbd></td><td>Twist: Holepunkt vor / achtern (Vorsegel) bzw. Kicker dicht / los (Groß, Besan)</td></tr>
+          <tr><td class="k"><kbd>R</kbd><kbd>F</kbd></td><td>Achterstag dicht / los</td></tr>
+          <tr><td class="k"><kbd>←</kbd><kbd>→</kbd></td><td>Kurs: anluven / abfallen <small>im Windkanal: Anströmung</small></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Ansicht</h3>
+        <table>
+          <tr><td class="k"><kbd>1</kbd></td><td>Perspektive</td></tr>
+          <tr><td class="k"><kbd>2</kbd><kbd>3</kbd></td><td>von der Seite / von Lee</td></tr>
+          <tr><td class="k"><kbd>4</kbd><kbd>5</kbd></td><td>von vorn / von achtern</td></tr>
+          <tr><td class="k"><kbd>6</kbd><kbd>7</kbd></td><td>von oben / unter Wasser</td></tr>
+          <tr><td class="k"><kbd>K</kbd></td><td>Kinomodus an / aus <small><kbd>Esc</kbd> beendet ihn</small></td></tr>
+        </table>
+      </div>
+      <div class="card breit" id="quellen">
+        <h3>Modell und Quellen</h3>
+        <p class="note">Strömung, Fahrt und Krängung sind ein Modell zum Üben, keine Messung. Wie es rechnet, steht im Reiter „Modell“. Bootsdaten: auguste-von-orust.de, Keel Index, sonst Richtwerte.</p>
+      </div>
+    </div>
+    <section class="spende" aria-label="Segelschule unterstützen">
+      <p><b>☕ Hat dir die Hilfe geholfen?</b> Die Segelschule ist kostenlos und bleibt es. Wenn du magst, kannst du sie freiwillig unterstützen.
+        <small>Öffnet PayPal in einem neuen Tab. Privates Projekt, daher keine Spendenquittung.</small></p>
+      <a href="https://www.paypal.com/donate/?hosted_button_id=ZD9Z2XABKEBJ4" target="_blank" rel="noopener" data-spende>Mit PayPal unterstützen</a>
+    </section>
+    <p class="legal"><a href="/segelschule/">Segelschule</a> · <a href="https://auguste-von-orust.de/impressum/">Impressum</a> · <a href="https://auguste-von-orust.de/datenschutz/">Datenschutz</a></p>
+  </main>
+  <script type="module" src="/src/segelschule/hilfe.ts"></script>
+</body>
+</html>

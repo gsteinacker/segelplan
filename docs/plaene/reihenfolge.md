@@ -23,7 +23,6 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.2 | Mehr Boote vor den Klappbrücken, Middelburg voller | klein | [Belegung](hafenkino-ideen.md#belegung-des-hafens), [ADR 0038](../adr/0038-knallvoll-in-kanal-und-schleuse.md) |
 | 2.3 | Hinnerk und Fiete für alle, mit Schalter | klein | [Zuschauer](hafenkino-ideen.md#werftrechnung-und-zuschauer) |
 | 2.4 | Kamera nicht unter Deck | klein | [Kamera](hafenkino-ideen.md#kamera-nicht-unter-deck) |
-| 2.5 | Vorführungen mit Vindö 50 und Schoner: Fahrwege anpassen | mittel | [Kleine offene Punkte](hafenkino-ideen.md#kleine-offene-punkte) |
 
 ## 3. Bei Gelegenheit
 

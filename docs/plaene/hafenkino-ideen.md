@@ -30,9 +30,6 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
   Propeller, Tageszeit, Seegang, Tide und Belegung; Windrose und Regler öffnen sich in einem Feld. Rund 126 px statt 288 px hoch. Entwurf und Bilder liegen nur
   lokal in `.cache/entwuerfe/startleiste/` (Patch gegen `a1a00f3`). Offen: abgekürzter Hafenname im iPhone-Querformat, Browser-Tests, ob die letzte Wahl gemerkt wird.
 - **iPhone:** Startleiste, Hafenplan und Ladeanzeige sind nur im verkleinerten Browserfenster geprüft, nicht auf einem echten Gerät.
-- **Vorführungen mit Vindö 50, Vindö 50 Ketsch und Schoner:** An die Mooringboje kommen sie seit dem 2026-12-26 (weiterer Fahrweg in `pilots.ts`). Es
-  hängen noch: Vindö 50 bei `ablandig`, `paeckchen`, `box-rueckwaerts`, `manoeverplan`; Ketsch bei `ablandig`, `manoeverplan`; Schoner bei
-  `radeffekt`, `box-rueckwaerts`, `kraeftedreieck`, `muring`. Fahrwege anpassen, nicht Boote oder Physik.
 - **Sunbeam 40:** Maße, Segel und Heck nach dem Werftzertifikat und Fotos; der Freibord ist aus der Bughöhe geschätzt, das
   Bugstrahlruder aus der Leistung (4 kW).
 - **Kiel unter Motor und unter Segeln** in einem Modell zusammenführen (`OFFEN` in `src/physics/maneuver.ts`). Verändert alle

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { seo } from './scripts/seo';
 
 // Seiten in eigenen Verzeichnissen (ADR 0012): Startseite der Segelschule (segelschule/), Segelplan (segelplan/),
-// Hafenkino (hafenkino/), Kartentisch (kartentisch/) und die Tastenhilfe (segelschule/hilfe/). Dazu Weiterleitungen
+// Hafenkino (hafenkino/), Kartentisch (kartentisch/) und die Hilfe (segelschule/hilfe/ und je App hilfe/). Dazu Weiterleitungen
 // von den alten Adressen unter segelplan/. Gemeinsamer Code (Boote, Rumpf, Hydrodynamik, Szene) landet automatisch
 // in geteilten Chunks. Gebaut wird direkt in die Wurzel der Auguste-Webseite; die Skripte und Bilder liegen deshalb
 // unter segelschule/assets/ und nicht unter assets/ (das gehört der Webseite).
@@ -27,6 +27,9 @@ export default defineConfig({
         haefen: page('hafenkino/haefen/index.html'),
         karte: page('kartentisch/index.html'),
         hilfe: page('segelschule/hilfe/index.html'),
+        hilfeSegelplan: page('segelplan/hilfe/index.html'),
+        hilfeHafen: page('hafenkino/hilfe/index.html'),
+        hilfeKarte: page('kartentisch/hilfe/index.html'),
         altHafen: page('segelplan/hafen.html'),
         altKarte: page('segelplan/karte.html'),
         altHilfe: page('segelplan/hilfe.html'),

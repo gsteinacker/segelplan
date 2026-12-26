@@ -1113,7 +1113,7 @@ qualBtn.addEventListener('click', () => {
   setQualitaet(QUALITAETEN[(i + 1) % QUALITAETEN.length][0]);
 });
 setQualitaet(startQualitaet(geraet(stage.renderer.getContext(), stage.renderer.capabilities.maxTextureSize)), false);
-const helpBtn = el('a', { class: 'ghost applink only-mouse', href: `${LINKS.hilfe}#hafen`, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
+const helpBtn = el('a', { class: 'ghost applink only-mouse', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 // Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
 const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');
@@ -1130,7 +1130,7 @@ const neuBtn = el('button', { type: 'button', class: 'ghost', id: 'neubtn', titl
 neuBtn.addEventListener('click', () => oeffneLeiste());
 const weiterBtn = el('button', { type: 'button', class: 'ghost', id: 'weiterbtn' }, 'Weiterfahren');
 weiterBtn.addEventListener('click', () => schliesseLeiste());
-const hilfeLink = el('a', { class: 'ghost applink', id: 'hilfelink', href: `${LINKS.hilfe}#hafen`, target: '_blank', rel: 'noopener' }, 'So geht’s');
+const hilfeLink = el('a', { class: 'ghost applink', id: 'hilfelink', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener' }, 'So geht’s');
 const feedbackBtn = feedbackKnopf({
   app: 'Hafenkino',
   angaben: () => ({ Boot: st.boat.name, Hafen: harbor.name, Lektion: lesson?.title, Aufgabe: mode === 'aufgabe' ? st.task : null }),
@@ -1322,7 +1322,7 @@ function updateDemoLine() {
   demoLine.textContent = ls.done ? 'Fertig – jetzt fahr es selbst nach.' : `Am Steuer: Gashebel ${gearText(input.throttle)} · ${steer} · ${fmt(Math.hypot(sim.u, sim.v) / KN)} kn`;
 }
 /** Lektionen mit einem Abschnitt „kurz erklärt“ auf der Hilfeseite */
-const THEORY = new Set(['einlaufen-nacht', 'mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'einfahrt-seegang']);
+const THEORY = new Set(['einlaufen-nacht', 'mittelklampe', 'kraeftedreieck', 'slip-ablegen', 'verholen', 'wenden-dalben', 'liegeplatz', 'leinen-reihenfolge', 'ankern', 'muring', 'gegenverkehr', 'einfahrt-seegang', 'schleuse']);
 /** Lektionskarte klein: nur Kopf und aktueller Schritt (gespeichert; auf dem Smartphone anfangs klein) */
 let lessonMini = (localStorage.getItem('hafen.lektion.klein') ?? (window.innerWidth < 900 ? '1' : '0')) === '1';
 function renderLesson() {
@@ -1355,7 +1355,7 @@ function renderLesson() {
   const steps = el('ol', { class: 'steps' }, ...lesson.steps.map((s0, i) => el('li', { class: i < ls.step ? 'done' : i === ls.step && !ls.done ? 'now' : '' }, stepText(s0, i))));
   const parts: Node[] = [
     el('div', { class: 'lesson-head' }, ...head),
-    el('p', { class: 'intro' }, lesson.intro(a), ...(THEORY.has(lesson.id) ? [' ', el('a', { href: `${LINKS.hilfe}#lektion-${lesson.id}`, target: '_blank', rel: 'noopener', class: 'theory' }, 'Kurz erklärt ↗')] : [])),
+    el('p', { class: 'intro' }, lesson.intro(a), ...(THEORY.has(lesson.id) ? [' ', el('a', { href: `${LINKS.hilfeHafen}#lektion-${lesson.id}`, target: '_blank', rel: 'noopener', class: 'theory' }, 'Kurz erklärt ↗')] : [])),
     steps,
   ];
   // Frage im aktuellen Schritt: Antworten als Knöpfe, nach der Wahl die Begründung

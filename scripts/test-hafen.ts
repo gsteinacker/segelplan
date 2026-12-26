@@ -370,10 +370,13 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   }
 }
 
-// Mooringboje mit großem Drehkreis: Langkieler und Schoner holen im Becken weit aus und kommen ohne Berührung an
-{
-  const werte = ['vindo50', 'vindo50ketch', 'schoner'].map((id) => ({ id, r: runLesson('boje', id, 200) }));
-  report('Mooringboje mit Langkielern', werte.every((w) => w.r.done && !w.r.bumps && !w.r.fouls), werte.map((w) => `${w.id} ${w.r.done ? `${w.r.t.toFixed(0)} s` : `Schritt ${w.r.step}`}, ${w.r.bumps} Berührungen`).join(' · '));
+// Vorführungen mit großem Drehkreis: Langkieler und Schoner brauchen mehr Anlauf und weitere Bögen. Sanft am Fender anlegen ist
+// erlaubt (auch die HR 352 kommt auf 0,8 kn), die Boje muss ohne Berührung klappen
+for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 'Ablandiger Wind', 0.9], ['manoeverplan', 'Manöverplan', 0.9], ['paeckchen', 'Päckchen', 0.9],
+  ['box-rueckwaerts', 'Rückwärts in die Box', 1], ['radeffekt', 'Radeffekt', 0], ['kraeftedreieck', 'Kräftedreieck', 0.9], ['muring', 'Muring', 0.9]] as const) {
+  const werte = ['vindo50', 'vindo50ketch', 'schoner'].map((id) => ({ id, r: runLesson(lektion, id, 240) }));
+  report(`${titel} mit Langkielern`, werte.every((w) => w.r.done && w.r.maxBump <= stoss && !w.r.fouls),
+    werte.map((w) => `${w.id} ${w.r.done ? `${w.r.t.toFixed(0)} s` : `Schritt ${w.r.step}`}, ${w.r.bumps} Berührungen${w.r.bumps ? ` bis ${w.r.maxBump.toFixed(2)} kn` : ''}`).join(' · '));
 }
 
 // Doppelruder: Der Schraubenstrahl trifft die Ruder nicht – ein Gasstoß dreht das Boot kaum, mit Fahrt dreht es normal
