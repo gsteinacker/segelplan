@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { hoeheAt, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
+import { hoeheAt, imTurm, imWahrzeichen, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
 import { FENSTERLICHT, satteldach } from './mauerwerk';
 import { mitSichtkegel } from './sichtkegel';
+import { gekappt, walmdach } from './walmdach';
+import { baueHauszeilen, hinterZeile } from './hauszeile';
 
 // Landestypische Häuser in echten Häfen (ADR 0029). Echt sind Umriss und Lage, in den Niederlanden auch Dachform, Höhe und Baujahr (3DBAG).
 // Farben, Fenster, Türen und Läden sind erfunden, nach Faustregeln für das Land. Geschosszahlen in Dänemark und Kroatien sind geschätzt und
@@ -30,6 +32,9 @@ const STILE = {
   dk: { ziegel: false, fenster: [0.95, 1.2, 2.1, 2.6], laeden: 0, scheiben: [2, 3], wand: ['#d9a441', '#e3b75c', '#f1ece0', '#c9795a', '#efe6d2', '#d98f6a', '#b9c4c4', '#e8c987'], dach: ['#a94f33', '#b45a3a', '#9a4630'], sockel: '#23211f', laden: '#444444', tuer: ['#1f5a4a', '#24476b'], rahmen: '#eeece4' },
   // Istrien und Kvarner: verwitterter Putz, Läden, Fenster mit Steinrahmen, flach geneigte Ziegeldächer
   hr: { ziegel: false, fenster: [0.85, 1.45, 2.4, 2.9], laeden: 0.8, scheiben: [2, 2], wand: ['#e2bd84', '#d99f78', '#ead9b4', '#cf8f6c', '#e6cfa2', '#d8b58e', '#c9a58a', '#efe3c8'], dach: ['#b87850', '#a9643f', '#c08a62'], sockel: '#a89c86', laden: '#4a6654', tuer: ['#4a3626', '#3f5f4a'], rahmen: '#cbc0a8' },
+  // dänische Kaufmannshäuser am Kai: höhere Geschosse und Fenster; Farben kommen aus der Hauszeile
+  dkStadt: { ziegel: false, fenster: [1, 1.6, 2.15, 3], laeden: 0, scheiben: [2, 3], wand: ['#e8c987'], dach: ['#a94f33'], sockel: '#4a4845', laden: '#444444', tuer: ['#1f5a4a', '#24476b'], rahmen: '#f2f0ea' },
+  dkZiegel: { ziegel: true, fenster: [1.1, 1.5, 2.3, 3], laeden: 0, scheiben: [2, 1], wand: ['#b0523a'], dach: ['#a94f33'], sockel: '#5a3a30', laden: '#444444', tuer: ['#3a3f42', '#5a3a30'], rahmen: '#f0eee8' },
 } satisfies Record<string, Stil>;
 type StilName = keyof typeof STILE;
 const NAMEN = Object.keys(STILE) as StilName[];
@@ -37,6 +42,10 @@ const nachJahr = (jahr: number): StilName => (jahr > 0 && jahr < 1850 ? 'nlAlt' 
 
 /** Dachneigung gegenüber `satteldach` (gut 40°): Dänemark steiler, Mittelmeer flach (Faustregel) */
 const NEIGUNG: Record<Hausland, number> = { dk: 1.15, nl: 1.1, hr: 0.5 };
+/** Kroatien: verwinkelte und breite Häuser tragen flache Walmdächer, so geneigt wie die Satteldächer. Große Hallen und Hotels, oder wo der First
+ *  zu hoch würde, bleiben flach (Faustregel). In Dänemark steiler,
+ *  zu hohe oben abgeplattet, und nur in Häfen, die damit durchgesehen sind (`walmdach` in plans/index.ts) */
+const WALM: Partial<Record<Hausland, { neigung: number; grund: number; first: number; /** höchste Ecken; was höher würde als first, wird oben abgeplattet */ ecken?: number }>> = { hr: { neigung: 0.45, grund: 1200, first: 5 }, dk: { neigung: 0.85, grund: 2500, first: 5.5, ecken: 200 } };
 /** Höhe, die der Import ohne Angabe einträgt (scripts/import-harbors.ts): nur dann werden Geschosse geschätzt */
 const OHNE_ANGABE = 6.5;
 
@@ -139,19 +148,19 @@ function material(art: 'wand' | 'dach'): THREE.MeshStandardMaterial {
 }
 
 /** Sammelt Wände und Dächer; Koordinaten der Simulation (x Ost, y Nord, Höhe) */
-class Netz {
+export class Netz {
   private w = { p: [] as number[], n: [] as number[], c: [] as number[], wand: [] as number[], stil: [] as number[] };
   private d = { p: [] as number[], n: [] as number[], c: [] as number[] };
   private farbe = new THREE.Color();
 
   /** senkrechtes Vieleck, von außen gegen den Uhrzeigersinn; k: Nummer des Hauses für den Zufall */
-  wand(poly: P3[], boden: number, traufe: number, stil: StilName, k: number) {
+  wand(poly: P3[], boden: number, traufe: number, stil: StilName, k: number, farbe?: string) {
     let nx = 0, ny = 0;
     poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] + b[2]) * (b[0] - a[0]); });
     const l = Math.hypot(nx, ny); if (l < 1e-3) return;
     nx /= l; ny /= l;
     const u = poly.map((v) => -v[0] * ny + v[1] * nx), u0 = Math.min(...u), lang = Math.max(...u) - u0, kontur = poly.map((v, i) => new THREE.Vector2(u[i] - u0, v[2]));
-    this.farbe.set(wahl(STILE[stil].wand, k));
+    this.farbe.set(farbe ?? wahl(STILE[stil].wand, k));
     const { r, g, b } = this.farbe, id = NAMEN.indexOf(stil), z = zufall(k + 7);
     for (const [i0, i1, i2] of THREE.ShapeUtils.triangulateShape(kontur, [])) {
       const [a, e, f] = [kontur[i0], kontur[i1], kontur[i2]], links = (e.x - a.x) * (f.y - a.y) - (e.y - a.y) * (f.x - a.x) > 0;
@@ -210,16 +219,22 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
   gruppe.name = 'haeuser';
   [...h.buildings, ...(h.stadt ?? [])].forEach((b, k) => {
     if (!b.pts || b.pts.length < 3) return;
+    const mx = b.pts.reduce((q, v) => q + v[0], 0) / b.pts.length, my = b.pts.reduce((q, v) => q + v[1], 0) / b.pts.length;
+    if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
-    const top = boden + bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
-    const s = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)) ? null : satteldach(p, top), traufe = s ? s.traufe : top - 0.25, dach = wahl(STILE[stil].dach, k + 500), fuss = boden - 0.05;
+    const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
+    const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach ? null : satteldach(p, top);
+    const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), walm = !wm || !w0?.some((t) => t.some((v) => v[2] > wm.first)) ? w0 : wm.ecken ? gekappt(w0, wm.first) : null;
+    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = wahl(STILE[stil].dach, k + 500), fuss = boden - 0.05;
     p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k); });
+    if (walm) { for (const t of walm) netz.dach(t.map(([x, y, z]) => [x, y, traufe + z]), dach); return; }
     if (!s) { netz.dach(p.map(([x, y]) => [x, y, traufe]), dach); return; }
     const g = s.g.getAttribute('position'), ecke = (i: number): P3 => [g.getX(i), -g.getZ(i), traufe + (g.getY(i) - traufe) * NEIGUNG[land]];
     // satteldach: erst vier Dreiecke Dach, dann die beiden Giebel
     for (let i = 0; i < g.count; i += 3) { const t = [ecke(i), ecke(i + 1), ecke(i + 2)]; if (i < 12) netz.dach(t, dach); else netz.wand(t, boden, traufe, stil, k); }
     s.g.dispose();
   });
+  baueHauszeilen(h, netz, gruppe);
   netz.bauen(gruppe);
   return gruppe;
 }
@@ -232,14 +247,21 @@ export function haeuserGemessen(h: Harbor, daten: Haeuser3d): THREE.Group {
   daten.haeuser.forEach(([jahr, x, y, e, waende, daecher], k) => {
     const lese = (a: number[]) => a.map((i): P3 => [(x + e[3 * i]) / 10, (y + e[3 * i + 1]) / 10, e[3 * i + 2] / 10]);
     const dach = daecher.map(lese), alle = dach.flat(), mx = alle.reduce((s, v) => s + v[0], 0) / alle.length, my = alle.reduce((s, v) => s + v[1], 0) / alle.length;
-    if (!alle.length || eigene.some((w) => Math.hypot(w.x - mx, w.y - my) < w.b * 0.7)) return;
+    if (!alle.length || eigene.some((w) => Math.hypot(w.x - mx, w.y - my) < w.b * 0.7) || h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return;
     const boden = 1.3 + Math.min(...alle.map((v) => hoeheAt(h.hoehen, v[0], v[1]))), hebe = (v: P3): P3 => [v[0], v[1], v[2] + boden], tief = Math.min(...alle.map((v) => v[2])), stil = nachJahr(jahr);
+    const nah = (h.wahrzeichen ?? []).filter((w) => alle.some((v) => Math.hypot(v[0] - w.x, v[1] - w.y) < 60));
+    const frei = (p: P3[]) => {
+      if (!nah.length) return true;
+      const x = p.map((v) => v[0]), y = p.map((v) => v[1]), breite = Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)) * 0.8;
+      return !nah.some((w) => imTurm(w, x.reduce((s, v) => s + v, 0) / p.length, y.reduce((s, v) => s + v, 0) / p.length, breite, Math.max(...p.map((v) => v[2]))));
+    };
     for (const a of waende) {
-      const w = lese(a), z = w.map((v) => v[2]).sort((p, q) => q - p);
-      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand
-      netz.wand(w.map(hebe), boden, boden + Math.max(2.4, Math.min(z[1], tief + 3)), stil, k);
+      const w = lese(a); if (!frei(w)) continue;
+      const z = w.map((v) => v[2]).sort((p, q) => q - p);
+      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand; Neubauten (Wohnblocks) bis oben
+      netz.wand(w.map(hebe), boden, boden + (jahr >= 1960 && z[0] - z[1] < 0.3 ? z[1] : Math.max(2.4, Math.min(z[1], tief + 3))), stil, k);
     }
-    for (const d of dach) netz.dach(d.map(hebe), wahl(STILE[stil].dach, k + 500));
+    for (const d of dach) if (frei(d)) netz.dach(d.map(hebe), wahl(STILE[stil].dach, k + 500));
   });
   netz.bauen(gruppe);
   return gruppe;

@@ -43,6 +43,8 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Danmarks Dybdemodel** (`ddm` in `HARBORS`): Ærøskøbing, Marstal, Faaborg, Birkholm, Svendborg, Lyø, Troense, Thurø Bund und Lindelse Nor nehmen die Tiefen draußen aus dem
   Ausschnitt des Kartentischs (`ddm50-suedsee.bin.gz`). `--nur-tiefen` rechnet nur ihr Raster neu, ohne Netz. **Noch mit EMODnet**, weil außerhalb des Ausschnitts: Sønderborg, Dyvig,
   Bagenkop, Korshavn, Kerteminde, Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord. Dafür braucht es die ganze DDM50-Datei (Anmeldung).
+- **Marstal, Søndre Løb:** Die südliche Rinne wird gebaggert (Kystdirektoratet, Genehmigung 2025-6085, ohne Tiefenangabe); das Dybdemodel zeigt zwischen den Tonnen nur 1 bis 2 m.
+  Eingeprägt entlang der Tonnen, 30 m breit und 2,5 m tief: **geschätzt**, ohne Beleg für die Tiefe.
 - **Birkholm, Rinne:** im Dybdemodel nicht enthalten, an ihrer Stelle zeigt es zwischen den Pricken nur 0,1 bis 1,2 m. Eingeprägt zwischen den Pricken (Lage aus OpenStreetMap) gut 10 m breit und 2,0 m tief bei Mittelwasser
   (birkholmbeboerforening.dk/havnen, gelesen 2026-12-25; dort auch: zeitweise versandet). Der Richtwert gilt nur im Becken (`nurIm`), nicht wie sonst bis 90 m um die Stege.
 - **Feuer** (`feuer`): Ort, Höhe, Farbe, Kennung und Sektoren, auch knapp außerhalb des Ausschnitts. `--nur-feuer` trägt nur sie in
@@ -66,7 +68,15 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Naturufer** (`naturufer` in `plans/index.ts`, `src/view/naturufer.ts`, Dänische Südsee): Sandstreifen, Schilf und Findlinge statt Steinkante. Der Verlauf folgt der Uferlinie, die
   Verteilung ist erfunden. Schmales Land gilt im Hafen als Mole und behält seine Kante. Nicht in Häfen mit Tide: Dort fiele der Streifen trocken.
 - **Dyvig, Thurø Bund, Lindelse Nor:** größerer Ausschnitt mit Geländehöhen (EMODnet), fester Nullpunkt. In Lindelse Nor sind die Höhen mit 1,6 angehoben, weil das Raster die Hügelinseln
-  abflacht (geschätzt). Farben der Dorfhäuser (`ferienhaeuser: 'dorf'`) sind erfunden. Badehotel Dyvig: Umriss aus OpenStreetMap, weiß mit rotem Dach nach Beschreibungen, Höhe geschätzt.
+  abflacht (geschätzt). Farben der Dorfhäuser (`ferienhaeuser: 'dorf'`) sind erfunden. Die Kühe an der Dyvig (`src/view/kuehe.ts`) folgen der
+  Beobachtung eines Seglers, Maße nach Faustwerten; ringsum stehen kein Schilf und keine erfundenen Bäume. Badehotel Dyvig: Umriss aus OpenStreetMap, Fronten, Farben und Höhen nach Fotos (nur als
+  Vorlage) nachgebaut (`src/view/badehotel.ts`).
+- **Sønderborg (Stadthafen):** Ufer, Häuser, Brückenfeuer, Lage und Breite der Klappe aus OpenStreetMap, 4,5 m Höhe unter der Klappe und Öffnungszeiten von der Kommune. Form von
+  Brücke, Signalmast und Promenade nach Fotos (Wikimedia Commons, nur als Vorlage), Maße geschätzt; Laternen, Bänke, Bäume und Cafés sind erfunden. Die Karte kennt am Stadtkai nur ganze
+  Blöcke: Die Zeile schmaler Häuser davor (`hauszeilen`) folgt in Reihenfolge, Breite, Farbe und Giebeln Fotos, Höhen geschätzt. Hotel Alsik: Umriss und 70 m aus OpenStreetMap,
+  Stufen und Fassade nach Foto. Bedeutung der roten Lichter
+  nach boatview.io, nicht am amtlichen Broreglement geprüft. Die Feuer der Alssundbroen im Norden (außerhalb des
+  Ausschnitts) sind in OpenStreetMap fest, laut Fyrliste 2022 aber Fl.3s und Iso.4s. Die Brücke öffnet anders als in Wirklichkeit immer kurz nach Ankunft; die Felder unter Bogen und Zufahrt sind gesperrt.
 - **Kirchen, Mühlen und Schloss der Südsee** (`wahrzeichen`): Lage und Umrisse aus OpenStreetMap. Backstein und Kupferlaterne (St. Nikolai, Svendborg), Backstein (Kerteminde, St. Marien
   in Sønderborg) und Laternenspitze (Ærøskøbing) nach Beschreibungen, alle Höhen und die übrigen Farben angenommen. Schloss Sønderborg ist die OSM-Relation 2415351; der Import liest nur
   einfache Umrisse, keine Gebäude mit Innenhof, darum steht es als Wahrzeichen in `plans/index.ts`.
@@ -77,6 +87,9 @@ npx tsx scripts/import-harbors.ts [id …]
   Norderney (Wasserturm 42 m) und Helgoland (Kirchturm 22 m, Abgasturm 85 m): Lage und Höhe aus OpenStreetMap, Bauform vereinfacht. Glockenturm Greetsiel (dreigeschossig, Backstein, Zeltdach) und
   St. Thomas in Hörnum (weiß, segelförmig) nach Beschreibungen, Höhen angenommen; ebenso Windsemaphor, St. Petri und die Mühle auf Norderney.
 - **Helgoländer Oberland**: Häuser und Türme innerhalb des Felsumrisses stehen auf dessen Oberkante (`felsHoehe`); das grobe Höhenraster ist dort abgeschaltet (`eben`).
+- **Wahrzeichen am IJsselmeer und im Watt** (`wahrzeichen`): Lage und Umrisse aus OpenStreetMap. Molenfeuer von Stavoren (7 m, Feuer auf 8 m, gebändert) und der goldfarbene Gitterturm in Lemmer (19 m, Nachbau
+  von 1993) nach dem Leuchtturmverzeichnis von R. Rowlett (ibiblio.org/lighthouse). Zuiderkerk Enkhuizen rund 75 m, Bonifaciuskerk Medemblik rund 63 m und Grote Kerk Hoorn rund 60 m nach veröffentlichten, teils
+  schwach belegten Angaben. Alle anderen Höhen, die Aufteilung der Türme und die Kuppel der Koepelkerk sind geschätzt. Naturufer dort ohne Findlinge; Schilf in Lemmer, Stavoren und Hindeloopen (Verteilung erfunden).
 - **Naturufer an der Tide**: Sand, darunter Schlick bis unter Niedrigwasser, ohne Schilf und Findlinge (Modell); Gefälle und Breite geschätzt.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
@@ -103,9 +116,18 @@ npx tsx scripts/import-harbors.ts [id …]
   Für Veerse Meer und Grevelingen hat EMODnet keine Tiefen; `seeTiefe` setzt einen Wert für die Mitte und lässt ihn zum Ufer hin abnehmen. In Wirklichkeit ist es
   außerhalb der Tonnen stellenweise viel flacher (steht im `hinweis`). **Geschätzt:** Hafentiefen, Fahrrinnen, Tide in Vlissingen. **Nicht nachgebildet:** Brücken und
   Schwelle in Vlissingen, Brücken und Schleuse in Goes, der Tidenhub in Zierikzee.
+- **Zeeland, Wahrzeichen und Ufer:** Lage und Grundrisse aus OpenStreetMap, Kirchen auf Rechtecke vereinfacht (`kirche`). **Veröffentlicht:** Lange Jan in Middelburg
+  90,4 m (OpenStreetMap), Oostkerk Middelburg 50 m und Rathausturm Veere 53 m (skyscraperpage.com, dort als unbestätigt bzw. nach hoog500.nl), Sint-Lievensmonstertoren
+  62 m und Aussichtsturm Vlissingen 65 m (OpenStreetMap), rotes Molenfeuer Vlissingen 11 m, Feuer 15 m über Wasser (im Modell 10,5 m, weil die Mole dort niedriger liegt; ibiblio Lighthouse Directory, Zeeland).
+  **Gemessen (3DBAG):** Platz der Rathaustürme in Middelburg und Veere und der Kuppel in Hoorn, Firsthöhen der Kirchen in Veere, Brouwershaven, Goes und Middelburg (Abtei),
+  Höhe der Campveerse Toren, des Gevangentoren und des Wasserturms in Vlissingen, der Zuidhavenpoort und je einer Mühle in Brouwershaven und Middelburg, alles gerundet.
+  **Geschätzt:** alle übrigen Höhen, Turmhelme, Farben und die Form der Stadttore von Zierikzee. **Erfunden:** Schilf und
+  Uferbewuchs (`naturufer`).
 - **Norderney, Hörnum, Hooksiel, Herkunft:** wie oben. Hafentiefe von Norderney bei Niedrigwasser nach der Hafenbroschüre des Betreibers (2,38 m), alle anderen Hafentiefen
   und die Tide geschätzt. In Hörnum ist in OpenStreetMap nur ein Steg eingetragen. Hooksiel zeigt das Binnentief hinter der Schleuse. Spiekeroog und Wyk auf Föhr
   sind nicht dabei: Bei Niedrigwasser stehen dort nur 1,2 bis 1,5 m, zu wenig für mehrere Boote der Auswahl.
+- **Workum:** Umrisse, Stege, Tonnen, Feuer und Lage der Wahrzeichen aus OpenStreetMap, Höhe von Gertrudiskerk, Turm und Mühle nach 3DBAG gerundet. **Geschätzt:** Hafentiefe 2,5 m,
+  Rinne und Kanal 2,8 m, Höhe des weißen Leuchttürmchens (vierkant, Backstein; Form nach Beschreibung). **Nicht nachgebildet:** Die Zeesluis bleibt geschlossen, der Kanal endet davor.
 - **Smålandsfahrwasser (Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord), Troense, Kerteminde, Hoorn, Hindeloopen, Middelburg,
   Greetsiel, Vrsar, Veli Lošinj, Herkunft:** Umrisse, Stege, Häuser, Tonnen und Feuer aus OpenStreetMap, Wassertiefen draußen aus EMODnet. **Geschätzt:** Hafentiefen und
   Fahrrinnen, Höhe und Bauform der Türme und Mühlen. **Angenommen:** die Tiefen in Hoorn, Middelburg und Greetsiel (`seeTiefe`); in Hindeloopen fehlt der Seefläche ein
@@ -132,11 +154,17 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
 ```
 
 - Quelle ist die Schnittstelle von [3DBAG](https://docs.3dbag.nl/en/) (TU Delft, 3DGI): gemessene Wände und Dachflächen, Baujahr. Ergebnis:
-  `src/hafen/haeuser/<id>.json`, je Hafen 9 bis 256 KB gepackt, geladen erst beim Öffnen des Hafens ([ADR 0029](adr/0029-landestypische-haeuser.md)).
-- Vereinfacht: ganze Dezimeter, Zwischenpunkte und Wandstücke unter 0,5 m weggelassen, weiter als 150 m vom Ufer nur Häuser ab 80 m².
+  `src/hafen/haeuser/<id>.json`, je Hafen 9 bis 776 KB gepackt (Middelburg), geladen erst beim Öffnen des Hafens ([ADR 0029](adr/0029-landestypische-haeuser.md)).
+- Vereinfacht: ganze Dezimeter, Zwischenpunkte, Wände unter 0,5 m Höhe und Trennwände in Häuserzeilen weggelassen, weiter als 150 m vom Ufer nur
+  Häuser ab 80 m², ab 300 m nur ab 150 m² (Workum überall ab 45 m², der Ort liegt weit vom Ufer). Zeeland, Hoorn und Hindeloopen stammen vom Stand `v20250903`, auf den die Schnittstelle umleitet.
+- Wo ein Wahrzeichen eigens gebaut ist, entfällt das gemessene Haus (`imWahrzeichen`) oder nur sein Turm (`imTurm`, beide in `src/hafen/harbor.ts`).
 - Umrechnung aus dem niederländischen Gitter (EPSG:28992) mit Näherungspolynomen; `npm run test:hafen` prüft, dass die Häuser auf den Umrissen
   aus OpenStreetMap stehen.
 - Farben, Fenster, Türen und Läden sind erfunden (`STILE` in `src/view/haeuser.ts`), ebenso die Geschosszahl in Dänemark und Kroatien.
+- **Dächer in Kroatien:** OpenStreetMap kennt dort kaum Dachformen, gemessene Häuser gibt es nicht. Schmale Rechtecke tragen Satteldächer, alle übrigen Umrisse bis
+  1200 m² flache Walmdächer aus dem geraden Skelett des Umrisses (`src/view/walmdach.ts`). Faustregel, kein Abbild der echten Dächer.
+- **Wahrzeichen der Adria** (Kirchen, Kastell und Augustustempel in Pula): Lage und Grundriss aus OpenStreetMap, auf Rechtecke vereinfacht. Höhen und Farben geschätzt, außer
+  Sv. Eufemija in Rovinj, den Türmen von Rab und Sv. Martin in Vrsar. Angenommen ist die Lage des Kirchturms in Mali Lošinj. Der trockene Boden mit Kalkflecken ist erfunden.
 
 ## Seekarte (`scripts/import-chart.ts`)
 

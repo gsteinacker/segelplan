@@ -1711,8 +1711,89 @@ const TESTS: Record<string, () => Promise<void>> = {
     });
     ok(r.weit === '0,0,0' && r.nah === '1,0,0', `nur die nahe Brücke öffnet (${JSON.stringify(r)})`);
     ok(r.kammer >= 20, `Poller an beiden Kammerwänden (${r.kammer})`);
+    // Sønderborg: Die große Brücke öffnet kurz nach Ankunft, davor liegt die Promenade am Stadtkai
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=soenderborg-stadt`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.klapp?.length === 1 && !document.getElementById('laden'));
+    const so = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), hin = () => Object.assign(H.sim, { x: -141, y: 390, psi: (-83 * Math.PI) / 180, u: 1, v: 0, r: 0 });
+      (document.querySelector('#startleiste .los') as HTMLElement).click();
+      await warte(0.5);
+      const vorher = H.klapp[0].auf; hin(); H.test.warp = 4;
+      for (let i = 0; i < 60 && H.klapp[0].auf < 1; i++) { await warte(0.2); hin(); }
+      H.test.warp = 1;
+      return { vorher, auf: H.klapp[0].auf, promenade: !!H.stage.scene.getObjectByName('promenade') };
+    });
+    ok(so.vorher === 0 && so.auf === 1 && so.promenade, `Sønderborg: Brücke öffnet, Promenade steht (${JSON.stringify(so)})`);
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
+  },
+  async hafenAnsage() {
+    // Ansage im Leinenkasten: bei Aufgaben gesetzt, frei wählbar; goldene Ringe zeigen vor dem Belegen, wohin die Crew will
+    for (const [w, h] of [[1280, 800], [390, 844]]) {
+      const page = await browser.newPage(), g = `${w}×${h}`;
+      await page.setViewport({ width: w, height: h, isMobile: w < 900, hasTouch: w < 900 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+        (document.querySelector('#startleiste .los') as HTMLElement).click();
+        H.setTask('laengsseits'); H.setPaused(false); await warte(0.6);
+        (document.querySelector('.hs-um button:nth-child(2)') as HTMLElement | null)?.click();
+        const wahl = document.querySelector('.ln-ansage') as HTMLSelectElement, aufgabe = wahl.value;
+        H.setTask('frei'); await warte(0.5);
+        (document.querySelector('.hs-um button:nth-child(2)') as HTMLElement | null)?.click(); // unter Segeln steht der Umschalter wieder auf „Segel“
+        const frei = wahl.value, box = wahl.getBoundingClientRect(), p = document.querySelector('.hs-leinen')!.getBoundingClientRect();
+        const passt = box.width > 90 && box.height > 20 && box.left >= p.left - 1 && box.right <= p.right + 1 && box.bottom <= p.bottom + 1;
+        wahl.value = 'kai'; wahl.dispatchEvent(new Event('change'));
+        const gesagt = H.mooring.ansage, z = H.mooring.h.tasks.laengsseits.zone, c = Math.cos(z.psi), s = Math.sin(z.psi), bb = H.mooring.h.points.filter((q: any) => q.kind === 'poller' && Math.hypot(q.x - z.x, q.y - z.y) < 8).some((q: any) => -(q.x - z.x) * s + (q.y - z.y) * c > 0);
+        // 6 m vor dem Platz und 2 m vom Kai: übersteigen geht noch nicht, das Vorhaben steht schon
+        const ab = bb ? -2 : 2;
+        const id = bb ? 'vor-bb' : 'vor-stb'; H.mooring.command(id, 'fest');
+        for (let i = 0; i < 25 && !H.mooring.lines[id].vorhaben; i++) { Object.assign(H.sim, { x: z.x - 3 * c - ab * s, y: z.y - 3 * s + ab * c, psi: z.psi, u: 0.3, v: 0, r: 0 }); await warte(0.1); }
+        const l = H.mooring.lines[id], v = l.vorhaben;
+        await warte(0.3);
+        const ringe: any[] = []; H.stage.scene.traverse((o: any) => { if (o.geometry?.type === 'TorusGeometry' && o.visible && o.geometry.parameters.radius === 0.6) ringe.push(o.position); });
+        const ring = !!l.vorhaben && ringe.some((q) => Math.hypot(q.x - l.vorhaben.x, -q.z - l.vorhaben.y) < 0.1);
+        return { ring, aufgabe, frei, passt, gesagt, vorhaben: v && { art: v.kind, boot: !!v.boot, vorn: (v.x - H.sim.x) * c + (v.y - H.sim.y) * s }, fest: !!l.att };
+      });
+      ok(r.aufgabe === 'kai' && r.frei === '' && r.gesagt === 'kai', `${g}: Aufgabe sagt an, frei wählt die Crew, Auswahl gilt (${r.aufgabe}/${r.frei}/${r.gesagt})`);
+      ok(r.ring, `${g}: goldener Ring am Vorhaben`);
+      ok(r.passt, `${g}: Auswahl passt in den Leinenkasten`);
+      ok(!!r.vorhaben && !r.vorhaben.boot && r.vorhaben.vorn > 3 && !r.fest, `${g}: Vorhaben am Kai vor dem Bug, bevor belegt ist (${JSON.stringify(r.vorhaben)})`);
+      if (process.env.BILD) await page.screenshot({ path: `${OUT}/ansage-${w}.png` });
+      ok(!errors.length, `${g}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
+  async hafenKuehe() {
+    // Dyvig: drei Kühe auf der Landzunge käuen wieder, die stehende hebt den Kopf, wenn ein Boot kommt; bei „Bewegung reduzieren“ halten sie still
+    for (const ruhig of [false, true]) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 900, height: 600 });
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: ruhig ? 'reduce' : 'no-preference' }]);
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), kuehe = H.stage.scene.getObjectByName('kuehe').children;
+        (document.querySelector('#startleiste .los') as HTMLElement).click();
+        const kopf = kuehe[0].children[1], kiefer = kuehe[1].children[1].children[1], hin = (x: number, y: number) => Object.assign(H.sim, { x, y, u: 0, v: 0, r: 0 });
+        hin(-440, -510); await warte(1.5);
+        const fern = kopf.rotation.z, z: number[] = [];
+        for (let i = 0; i < 15; i++) { await warte(0.1); z.push(kiefer.position.z); }
+        hin(-325, -463);
+        for (let i = 0; i < 40 && kopf.rotation.z - fern < 0.25; i++) await warte(0.2);
+        return { zahl: kuehe.length, kaut: Math.max(...z) - Math.min(...z), hebt: kopf.rotation.z - fern };
+      });
+      ok(r.zahl === 3 && (ruhig ? r.kaut === 0 && r.hebt === 0 : r.kaut > 0.01 && r.hebt > 0.25), `${ruhig ? 'Bewegung reduziert' : 'bewegt'}: ${JSON.stringify(r)}`);
+      ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
   },
   async hafenRevierkarte() {
     // Revierkarte (ADR 0034): Hafen auf der Karte wählen; Lemmer im Ort, Boote warten vor der Brücke
@@ -1900,7 +1981,7 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
   async hafenNeue() {
     // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet
-    const ids = ['cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
+    const ids = ['soenderborg-stadt', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
     const eins = async (id: string) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });

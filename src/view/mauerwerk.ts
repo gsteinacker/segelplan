@@ -171,6 +171,10 @@ const LAND = /* glsl */ `
   // Gras: Flecken in Grün und Gelbgrün, Strandgras zum Sand hin trocken und heller
   vec3 gras = mix(vec3(0.16, 0.27, 0.09), vec3(0.30, 0.38, 0.13), fl) * (0.82 + 0.3 * fein) * mix(0.9, 1.1, grob);
   gras = mix(gras, vec3(0.50, 0.48, 0.28) * (0.85 + 0.3 * fein), smoothstep(0.15, 0.7, sand + (fl - 0.5) * 0.4) * 0.8);
+  // Adria: Macchia und trockenes Gras zwischen hellem Kalkstein statt Weide (Faustregel, kein Bodenplan)
+  vec3 karst = mix(vec3(0.21, 0.25, 0.10), vec3(0.45, 0.42, 0.24), fl) * (0.82 + 0.3 * fein) * mix(0.88, 1.1, grob);
+  karst = mix(karst, vec3(0.60, 0.57, 0.50) * (0.85 + 0.25 * fein), smoothstep(0.5, 1.0, r2(vOrt.xz * 0.27 + 9.0) * 0.8 + fein * 0.25) * 0.5);
+  gras = mix(gras, karst, uKarst);
   vec3 sandF = vec3(0.74, 0.67, 0.52) * (0.9 + 0.12 * fein) * (0.95 + 0.1 * sin(vOrt.x * 2.1 + vOrt.z * 1.3 + fl * 6.0));
   // Acker: Winterstoppeln in Reihen; die Richtung wechselt nicht je Feld (Faustregel)
   float reihe = 0.5 + 0.5 * sin((vOrt.x * 0.8 + vOrt.z * 0.6) * 5.2);
@@ -180,6 +184,7 @@ const LAND = /* glsl */ `
   // Steilhang im Gelände: abgebrochener Lehm und Sand, in Bändern, oben von Gras durchsetzt
   float hang = smoothstep(0.93, 0.84, vWeltN.y + (r2(vOrt.xz * 0.12) - 0.5) * 0.12) * smoothstep(1.7, 2.6, vOrt.y);
   vec3 lehm = mix(vec3(0.72, 0.50, 0.27), vec3(0.90, 0.72, 0.44), r2(vec2(vOrt.y * 1.6, (vOrt.x + vOrt.z) * 0.08))) * (0.85 + 0.25 * fein);
+  lehm = mix(lehm, mix(vec3(0.46, 0.43, 0.37), vec3(0.68, 0.65, 0.58), fl) * (0.8 + 0.3 * fein), uKarst);
   boden = mix(boden, lehm, hang);
   if (vWeltN.y > 0.5 || hang > 0.5) {
     float f = fuge(vOrt.xz, vec2(0.24, 0.12), 0.012, id);
@@ -219,7 +224,7 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
       .replace('#include <project_vertex>', `#include <project_vertex>
         vOrt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWeltN = normalize(mat3(modelMatrix) * objectNormal);
         vWand = ${art === 'wand' ? 'aWand' : 'vec4(0.0)'};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel; uniform float uNacht; vec3 schein = vec3(0.0);\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske;' : ''}\n${RAUSCHEN}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel; uniform float uNacht; vec3 schein = vec3(0.0);\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske; uniform float uKarst;' : ''}\n${RAUSCHEN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${{ kai: KAI, wand: WAND, dach: DACH, steg: STEG, dalbe: DALBE, land: LAND }[art]}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += schein * uNacht;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
@@ -229,9 +234,9 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
   return art === 'wand' || art === 'dach' ? mitSichtkegel(m) : m;
 }
 export const kaiMaterial = (farbe: string) => material('kai', farbe);
-/** Land mit Maske (Rot: Hafenpflaster, Grün: Sand, Blau: Acker) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m */
-export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4) =>
-  material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck } });
+/** Land mit Maske (Rot: Hafenpflaster, Grün: Sand, Blau: Acker) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m; karst: trockener Boden der Adria */
+export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4, karst = false) =>
+  material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck }, uKarst: { value: +karst } });
 export const dachMaterial = (farbe: string) => material('dach', farbe);
 export const stegMaterial = (farbe: string) => material('steg', farbe);
 export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);

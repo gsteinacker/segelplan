@@ -65,6 +65,8 @@ const HARBORS: Def[] = [
   { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
   { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, ohne: [586254782] },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ursprung: [54.898500, 9.795000], stadt: 40 },
+  // Stadthafen: vom Schloss durch die Klappbrücke bis in den Alssund an der Marina Verdens Ende
+  { id: 'soenderborg-stadt', name: 'Sønderborg (Stadthafen)', bbox: [54.9040, 9.7690, 54.9195, 9.7945], harbourDepth: 5.0, ursprung: [54.908500, 9.785000], stadt: 40 },
   { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7455, 10.6620, 54.7580, 10.6860], harbourDepth: 3.5, ursprung: [54.752100, 10.673250], stadt: 40 },
   { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ddm: 'suedsee', nurIm: [[-1, -26], [-26, -4], [-6, 44], [4, 41], [24, 27], [27, -4], [14, -35], [6, -34]], ursprung: [54.927250, 10.499250], stadt: 40 },
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40 },
@@ -117,6 +119,8 @@ const HARBORS: Def[] = [
   { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, stadt: 40 },
   { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
   { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, see: 945096, becken: true, naht: true, stadt: 40 },
+  // Ausschnitt bis zur Altstadt mit der Gertrudiskerk; die Wasserfläche reicht von der Marina durch das It Soal bis vor die Zeesluis
+  { id: 'workum', name: 'Workum', bbox: [52.9570, 5.4000, 52.9800, 5.4450], harbourDepth: 2.5, ursprung: [52.966000, 5.419750], see: 945096, auchWasser: [83859796], ohne: [293110652, 293115062, 293114474, 517221886], stadt: 60 },
   { id: 'middelburg', name: 'Middelburg', bbox: [51.4905, 3.6045, 51.5065, 3.6315], harbourDepth: 3.0, binnen: true, seeTiefe: 5.5, auchWasser: [10843736, 11206585], stadt: 40 },
   { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40 },
   { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, felskueste: true, ohne: [232303181], stadt: 40 },
@@ -146,7 +150,7 @@ async function fetchRaw(d: Def, teil: '' | '-umgebung' | '-wasser' = ''): Promis
   const q = teil === '-wasser' ? `[out:json][timeout:60];(way["natural"="water"](${bb});relation["natural"="water"](${bb}););out geom;` : teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
   let wait = 20;
   for (let i = 0; i < 6; i++) {
-    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'segelplan-harbour-import' } });
+    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'harbour-import' } });
     const txt = await r.text();
     if (txt.startsWith('{')) { mkdirSync('.cache/osm', { recursive: true }); writeFileSync(file, txt); return JSON.parse(txt); }
     if (r.status === 400) throw new Error(`${d.id}: Abfrage ungültig\n${txt.replace(/<[^>]+>/g, ' ').slice(0, 600)}`);
@@ -554,7 +558,7 @@ async function fetchDepth(d: Def): Promise<{ lats: number[]; rows: (number | nul
     const url = `https://rest.emodnet-bathymetry.eu/depth_profile?geom=LINESTRING(${w}%20${lat},${e}%20${lat})`;
     for (let i = 0; ; i++) {
       try {
-        const r = await fetch(url, { headers: { 'User-Agent': 'segelplan-harbour-import' } });
+        const r = await fetch(url, { headers: { 'User-Agent': 'harbour-import' } });
         rows.push(await r.json()); break;
       } catch (err) { if (i > 4) throw err; await new Promise((res) => setTimeout(res, 3000)); }
     }

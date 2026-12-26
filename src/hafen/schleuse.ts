@@ -141,10 +141,12 @@ export class Schleuse {
   hindernisse(): Obstacle[] {
     return (['unten', 'oben'] as const).filter((h) => this.tor[h] < 1).flatMap((h) => this.fluegel(h).map((pts) => ({ pts, closed: true, kind: 'kai' as const })));
   }
-  /** Lichter an einem Haupt, außen für die Einfahrt und innen für die Ausfahrt: Rot halt, Rot und Grün gleich geht es los, Grün frei */
+  /** Lichter an einem Haupt (Binnenvaartpolitiereglement Art. 6.28a). Außen für die Einfahrt: Rot halt, Rot über Grün gleich geht es los, Grün frei;
+   *  innen für die Ausfahrt nur Rot oder Grün */
   signal(h: Haupt, innen: boolean): Signal {
     if (this.phase === 'offen') return this.seite === h ? 'gruen' : 'rot';
-    return this.phase === 'oeffnet' && this.seite === h ? 'rotgruen' : innen ? 'rot' : this.phase === 'wasser' && this.seite !== h ? 'rotgruen' : 'rot';
+    if (innen) return 'rot';
+    return this.phase === 'oeffnet' && this.seite === h ? 'rotgruen' : this.phase === 'wasser' && this.seite !== h ? 'rotgruen' : 'rot';
   }
 }
 

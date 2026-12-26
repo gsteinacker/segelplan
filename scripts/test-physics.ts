@@ -226,7 +226,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     }
     // Dänische Südsee: von jedem Startpunkt führt ein Weg mit genug Wasser bis zu Box und Kai. Suche auf einem 2-m-Raster statt entlang der Rinne:
     // Die Rinnen sind hier zum Teil natürlich schmal, daneben darf es flach sein
-    for (const id of ['aeroeskoebing', 'marstal', 'faaborg', 'faaborg-stadt', 'svendborg-stadt', 'soenderborg', 'bagenkop', 'birkholm', 'svendborg', 'lyoe']) {
+    for (const id of ['aeroeskoebing', 'marstal', 'faaborg', 'faaborg-stadt', 'svendborg-stadt', 'soenderborg', 'soenderborg-stadt', 'bagenkop', 'birkholm', 'svendborg', 'lyoe']) {
       const cfg = PLANS.find((p) => p.id === id)!, tief = HARBOR_BOATS.find((x) => x.id === 'hr352')!, hh = buildPlanHarbor(tief, cfg), soll = tief.hull.draft + 0.1, suche = wegsuche(hh, soll);
       const fehlt: string[] = [];
       // Faaborg: keine erfundenen Untiefen vor den Molen

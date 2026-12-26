@@ -14,6 +14,12 @@ export interface BrueckenPlan {
   hoch: number;
   /** Breite des Wassers unter der ganzen Brücke (m), wenn nur ein Teil aufklappt */
   gesamt?: number;
+  /** feste Felder [von, bis] quer zur Fahrt (m, nach links), wenn sie zu beiden Seiten verschieden breit sind; statt gesamt */
+  fest?: [number, number][];
+  /** ab diesem Abstand (m) bemerkt der Wärter ein Boot und so lange (s) wartet es; sonst 45 m und jedes Mal anders */
+  nah?: number; warte?: number;
+  /** große Brücke mit zwei Klappen und dänischen Signalen (Sønderborg): ein Rot verboten, fünf blinkend gleich offen, fünf feste freie Fahrt */
+  art?: 'zweiklappig';
 }
 
 /** Klappe heben oder senken (s); so nah (m) muss ein Boot sein, so weit weg, bis sie schließt (Modell) */
@@ -36,22 +42,23 @@ export class Klappbruecke {
     const ab = umriss.map(([x, y]) => [(x - this.b.x) * c + (y - this.b.y) * s, -(x - this.b.x) * s + (y - this.b.y) * c]);
     const laengs = Math.min(...ab.map(([a]) => Math.abs(a))), quer = Math.min(...ab.map(([, q]) => Math.abs(q))), seite = Math.sign(ab[0][0]);
     const durch = Math.min(...ab.map(([a]) => a)) < 0 && Math.max(...ab.map(([a]) => a)) > 0;
-    const war = this.auf;
+    const war = this.auf, nah = this.b.nah ?? NAH, daenisch = this.b.art === 'zweiklappig';
     if (!this.will) {
-      if (this.seit < 0 && ((laengs < NAH && quer < 25 && fahrt < 1.8) || angestellt)) {
+      if (this.seit < 0 && ((laengs < nah && quer < (this.b.nah ? 90 : 25) && fahrt < (this.b.nah ? 3.2 : 1.8)) || angestellt)) {
         this.seit = 0; this.von = seite; this.weit = laengs;
         if (this.warte > 3) return `${this.b.name}: Rot. Der Brückenwärter lässt dich noch warten`;
       }
-      if (this.seit >= 0 && (this.seit += dt) >= this.warte) { this.will = true; this.seit = -1; return `${this.b.name} öffnet`; }
-    } else if (!durch && !stau && (laengs > Math.max(NAH, this.weit) + WEG || (seite !== this.von && laengs > NAH + 5 && this.auf === 1))) this.will = false;
+      if (this.seit >= 0 && (this.seit += dt) >= this.warte) { this.will = true; this.seit = -1; return `${this.b.name} öffnet${daenisch ? ': fünf rote Lichter blinken' : ''}`; }
+    } else if (!durch && !stau && (laengs > Math.max(nah, this.weit) + WEG || (seite !== this.von && laengs > nah + 5 && this.auf === 1))) this.will = false;
     this.auf = Math.max(0, Math.min(1, this.auf + ((this.will || durch ? 1 : -1) * dt) / DAUER));
-    return war < 1 && this.auf === 1 ? `${this.b.name} ist offen${stau ? ', die Boote vor dir fahren zuerst' : ''}` : null;
+    return war < 1 && this.auf === 1 ? `${this.b.name} ist offen${daenisch ? ': fünf feste rote Lichter, freie Fahrt' : ''}${stau ? ', die Boote vor dir fahren zuerst' : ''}` : null;
   }
+  /** Niederländische Zeichen (Binnenvaartpolitiereglement Art. 6.26): Rot verboten, Rot über Grün gleich erlaubt, Grün frei */
   signal(): 'rot' | 'rotgruen' | 'gruen' { return this.auf === 1 ? 'gruen' : this.will ? 'rotgruen' : 'rot'; }
   hindernisse(): Obstacle[] {
     const { x, y, psi, weite, bahn, gesamt = weite } = this.b, c = Math.cos(psi), s = Math.sin(psi);
     const feld = (q0: number, q1: number): Obstacle => ({ closed: true, kind: 'kai', pts: ([[-1, q0], [1, q0], [1, q1], [-1, q1]] as P[]).map(([a, q]) => [x + (a * bahn * c) / 2 - q * s, y + (a * bahn * s) / 2 + q * c]) });
-    const fest = gesamt > weite ? [feld(-gesamt / 2, -weite / 2), feld(weite / 2, gesamt / 2)] : [];
+    const fest = this.b.fest ? this.b.fest.map(([a, b]) => feld(a, b)) : gesamt > weite ? [feld(-gesamt / 2, -weite / 2), feld(weite / 2, gesamt / 2)] : [];
     return this.auf === 1 ? fest : [...fest, feld(-weite / 2, weite / 2)];
   }
 }
