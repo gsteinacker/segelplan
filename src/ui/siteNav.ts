@@ -71,7 +71,7 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
     if (id === revier) a.setAttribute('aria-current', 'page');
   }
   menu.append(document.createElement('hr'));
-  link('⌨ Tastatur und Hilfe', `${LINKS.hilfe}#${current}`);
+  link('⌨ Tastatur und Hilfe', { segelplan: LINKS.hilfeSegelplan, hafen: LINKS.hilfeHafen, karte: LINKS.hilfeKarte }[current]);
   const fb = document.createElement('button');
   fb.type = 'button'; fb.textContent = '💬 Feedback geben';
   fb.addEventListener('click', () => { set(false); oeffneFeedback(); });

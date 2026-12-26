@@ -18,7 +18,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Häuser der niederländischen Häfen (Form, Höhe, Baujahr) | 3DBAG, LoD 2.2 | © 3DBAG by tudelft3d and 3DGI, CC BY 4.0 (vereinfacht) | Hafenkino |
 | Bootsdaten | auguste-von-orust.de, Keel Index, sonst Richtwerte | – | alle |
 
-Die Quellenangaben stehen sichtbar im Kartenrand, in den Hafenplänen (`attribution`) und auf der Hilfeseite.
+Die Quellenangaben stehen sichtbar im Kartenrand, in den Hafenplänen (`attribution`) und auf der Hilfeseite der jeweiligen App.
 Wer neue Daten hinzufügt, muss die Angabe dort ergänzen.
 
 ## Revierkarten (`scripts/import-reviere.ts`)

@@ -48,7 +48,7 @@ export class Willkommen {
         go('🧭 Planer starten', 'chip', () => h.planer(), 'Szenario: du planst als Navigator, der Steuermann fährt deinen Plan'),
         go('⛵ Simulator starten', 'chip', () => h.simulator(), 'Törn: frei fahren mit Logbuch, Ausguck und Rundumblick'),
         go('💡 Trainer', 'chip', () => h.trainer(), 'Feuer bei Nacht und Tonnen erkennen – kurz zwischendurch'),
-        el('a', { class: 'chip', href: `${LINKS.hilfe}#karte`, target: '_blank', rel: 'noopener' }, '❓ Hilfe')),
+        el('a', { class: 'chip', href: LINKS.hilfeKarte, target: '_blank', rel: 'noopener' }, '❓ Hilfe')),
       el('label', { class: 'welcome-never' }, never, ' Beim Öffnen nicht mehr zeigen – ein Klick auf „Kartentisch“ oben links holt dieses Fenster zurück.'),
       el('p', { class: 'welcome-note' }, 'Übungskarte aus OpenStreetMap/OpenSeaMap und Tiefendaten – nicht zur Navigation.'),
       el('nav', { class: 'welcome-schule', 'aria-label': 'Segelschule' }, 'Segelschule: ',

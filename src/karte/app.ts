@@ -623,7 +623,7 @@ function setHelper(v: boolean) {
   scheduleReadouts();
 }
 // Kurzhilfe als Tooltip, ausführlich auf der Hilfeseite
-const helpBtn = el('a', { class: 'ghost applink only-mouse', href: `${LINKS.hilfe}#karte`, target: '_blank', rel: 'noopener', title: [
+const helpBtn = el('a', { class: 'ghost applink only-mouse', href: LINKS.hilfeKarte, target: '_blank', rel: 'noopener', title: [
   'Ziehen: Karte verschieben · Mausrad/zwei Finger: zoomen',
   'Kursdreieck: Körper ziehen = parallel verschieben, geriffelte Enden = drehen (Umschalt: fein), [ ] = 1° drehen; Spitze immer unten',
   'Ablesehilfe: Klick auf Kursdreieck oder Zirkel zeigt Kurs bzw. Distanz',

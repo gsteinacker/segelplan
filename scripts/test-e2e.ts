@@ -774,6 +774,16 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
     await page.goto(base + 'segelschule/hilfe/', { waitUntil: 'networkidle0' });
     const help: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => (a as HTMLAnchorElement).href).filter((h) => h.startsWith(location.origin)));
+    for (const [app, eigen] of [['hafenkino', '#lektion-schleuse'], ['segelplan', '#tasten'], ['kartentisch', '#maus']]) {
+      ok(help.some((h) => h.endsWith(`/${app}/hilfe/`)), `Hilfe verlinkt die Hilfe zu ${app}`);
+      await page.goto(`${base}${app}/hilfe/`, { waitUntil: 'networkidle0' });
+      const h = await page.evaluate((e) => ({ eigen: !!document.querySelector(e), links: [...document.querySelectorAll('a')].map((a) => a.href).filter((x) => x.startsWith(location.origin)), breit: document.documentElement.scrollWidth <= innerWidth,
+        fremd: ['hafenkino', 'segelplan', 'kartentisch'].filter((x) => !location.pathname.startsWith(`/${x}/`) && document.querySelector(`main a[href^="/${x}/"]`)),
+        // alle Sprungmarken der Seite führen irgendwohin
+        lose: [...document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].map((a) => a.getAttribute('href')!).filter((x) => !document.querySelector(x)) }), eigen);
+      ok(h.eigen && !h.fremd.length && !h.lose.length && h.breit, `Hilfe zu ${app}: nur die eigene App, Sprungmarken stimmen (${JSON.stringify({ ...h, links: h.links.length })})`);
+      help.push(...h.links);
+    }
     for (const k of ['suedsee', 'deutsche-bucht', 'ostfriesland', 'kanalinseln']) ok(help.some((h) => h.endsWith(`/kartentisch/?karte=${k}`)), `Hilfe verlinkt die Karte ${k}`);
     for (const h of help) hrefs.add(h);
     // Startseite der Segelschule: vier Kacheln mit Bild, drei Apps und die Auguste-Webseite
@@ -793,7 +803,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(zweit.text.startsWith(`${PLANS.length} Häfen`) && zweit.pfad === '/hafenkino/haefen/' && zweit.frei && zweit.drin, `Hafenkino-Kachel bei ${w}px: Link zur Hafenliste (${JSON.stringify(zweit)})`);
     }
     await page.setViewport({ width: 1600, height: 1000 });
-    for (const [seite, pfad] of [['segelschule/', 'Startseite'], ['segelschule/hilfe/', 'Hilfe']]) {
+    for (const [seite, pfad] of [['segelschule/', 'Startseite'], ['segelschule/hilfe/', 'Hilfe'], ['hafenkino/hilfe/', 'Hilfe zum Hafenkino'], ['segelplan/hilfe/', 'Hilfe zum Segelplan'], ['kartentisch/hilfe/', 'Hilfe zum Kartentisch']]) {
       if (seite !== 'segelschule/') await page.goto(base + seite, { waitUntil: 'networkidle0' });
       const legal: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.href));
       for (const z of ['impressum', 'datenschutz']) ok(legal.includes(`https://auguste-von-orust.de/${z}/`), `${pfad} verlinkt ${z}`);
@@ -811,7 +821,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.goto(base + 'segelschule/?danke', { waitUntil: 'networkidle0' });
     ok(await page.$eval('.danke', (e) => (e as HTMLElement).offsetHeight > 0) && !page.url().includes('danke'), 'Segelschule: Dank nach der Rückkehr von PayPal');
     // alte Adressen leiten mit Suchparametern und Anker weiter
-    for (const [alt, neu] of [['segelplan/karte.html?karte=ostfriesland', '/kartentisch/?karte=ostfriesland'], ['segelplan/hafen.html?boot=auguste', '/hafenkino/?boot=auguste'], ['segelplan/hilfe.html#karte', '/segelschule/hilfe/#karte']]) {
+    for (const [alt, neu] of [['segelplan/karte.html?karte=ostfriesland', '/kartentisch/?karte=ostfriesland'], ['segelplan/hafen.html?boot=auguste', '/hafenkino/?boot=auguste'], ['segelplan/hilfe.html#karte', '/kartentisch/hilfe/'], ['segelschule/hilfe/#lektion-ankern', '/hafenkino/hilfe/#lektion-ankern']]) {
       await page.goto(base + alt, { waitUntil: 'networkidle0' });
       const u = new URL(page.url());
       ok(u.pathname + u.search + u.hash === neu, `alte Adresse ${alt} → ${neu} (${u.pathname + u.search + u.hash})`);

@@ -13,7 +13,7 @@ fehlt eine Seite, die alle Apps vorstellt.
 
 - Jede App bekommt ein eigenes Verzeichnis direkt unter der Domain: `/segelplan/`, `/hafenkino/`, `/kartentisch/`.
 - Neue Startseite `/segelschule/` mit je einer Kachel (Bild, kurzer Text) für die drei Apps und die Auguste-Webseite;
-  die Tastenhilfe liegt unter `/segelschule/hilfe/`.
+  die Tastenhilfe liegt unter `/segelschule/hilfe/` (seit 2026-12-26 nur noch Übersicht, die Hilfe steht je App unter `/<app>/hilfe/`).
 - Der Build (`npm run build:auguste`, Vite-Modus `auguste`) erzeugt diese Verzeichnisse für die Wurzel der
   Auguste-Webseite. Skripte und Bilder liegen unter `segelschule/assets/`, weil `assets/` der Webseite gehört.
 - Adressen stehen an einer Stelle: `src/ui/links.ts` (`LINKS`, `onAugusteSite()`).

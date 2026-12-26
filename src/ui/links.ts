@@ -18,6 +18,10 @@ export const LINKS = {
   hafen: `${base}hafenkino/`,
   karte: `${base}kartentisch/`,
   hilfe: `${base}segelschule/hilfe/`,
+  /** eigene Hilfe je App, die Übersicht verweist darauf */
+  hilfeSegelplan: `${base}segelplan/hilfe/`,
+  hilfeHafen: `${base}hafenkino/hilfe/`,
+  hilfeKarte: `${base}kartentisch/hilfe/`,
   /** Webseite der Auguste von Orust: dort Teil der Seite, lokal die öffentliche Adresse */
   auguste: onAugusteSite() ? base : 'https://auguste-von-orust.de/',
   /** Pflichtangaben stehen auf der Auguste-Webseite und gelten für die Segelschule mit */
