@@ -1711,6 +1711,22 @@ const TESTS: Record<string, () => Promise<void>> = {
     });
     ok(r.weit === '0,0,0' && r.nah === '1,0,0', `nur die nahe Brücke öffnet (${JSON.stringify(r)})`);
     ok(r.kammer >= 20, `Poller an beiden Kammerwänden (${r.kammer})`);
+    // knallvoll (ADR 0038): Boote in der Schleuse, bei jedem Start neu; danach sind die alten weg, und die Zahl der Zeichenaufrufe bleibt im Rahmen
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=lemmer-ort&belegung=knallvoll`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.kammer && !document.getElementById('laden'));
+    const kn = await page.evaluate(async () => {
+      const H = (window as any).__hafen, S = H.stage, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), h = H.mooring.h, klampen = () => h.points.filter((p: any) => p.boot && Math.hypot(p.x - 365.9, p.y - 52.2) < 34).length;
+      // Hafenwechsel vor dem Start: Die Boote der Schleuse verschwinden mit
+      const da = klampen(); H.waehleHafen('uebung'); await warte(0.4); const rest = klampen(), kammer = !!H.kammer; H.waehleHafen('lemmer-ort'); await warte(0.4);
+      (document.querySelector('#startleiste .los') as HTMLElement).click(); await warte(0.3);
+      const lagen = new Set<string>(), stimmt: boolean[] = [];
+      for (let i = 0; i < 5; i++) { H.setTask('frei'); await warte(0.1); const b = H.kammer.belegung; lagen.add(b.boote.map((q: any) => q.boat.id).join() + !!b.platz); stimmt.push(klampen() === 4 * b.boote.length && b.boote.length >= 5); }
+      const miss = async (x: number, y: number, psi: number) => { Object.assign(H.sim, { x, y, psi, u: 0, v: 0, r: 0 }); await warte(1.2); const i = S.renderer.info; i.autoReset = false; i.reset(); S.renderer.render(S.scene, S.camera); const c = i.render.calls; i.autoReset = true; return c; };
+      const aufrufe = [await miss(60, 392, 0), await miss(384, 118, (254 * Math.PI) / 180)], kanal = h.neighbors.filter((q: any) => q.x > -480 && q.x < 330 && q.y > 340 && q.y < 620).length;
+      return { da, lagen: lagen.size, stimmt, aufrufe, kanal, rest, kammer };
+    });
+    ok(kn.lagen >= 2 && kn.stimmt.every(Boolean) && kn.da >= 20 && kn.rest === 0 && !kn.kammer, `Schleuse knallvoll: jedes Mal andere Boote, danach wieder leer (${JSON.stringify(kn)})`);
+    ok(kn.kanal >= 50 && kn.aufrufe.every((c: number) => c < 4000), `Kanal voll, Zeichenaufrufe ${kn.aufrufe.join(' und ')}`);
     // Sønderborg: Die große Brücke öffnet kurz nach Ankunft, davor liegt die Promenade am Stadtkai
     await page.goto(`${base}hafenkino/?boot=hr352&hafen=soenderborg-stadt`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.klapp?.length === 1 && !document.getElementById('laden'));

@@ -41,6 +41,7 @@ import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { drehzahl } from '../model/drehzahl';
 import { Klappbruecke } from './klappbruecke';
 import { Brueckenstau } from './brueckenstau';
+import { belegeSchleuse, Kammerboote, wandAus } from './schleusenboote';
 import { KlappbrueckeView } from '../view/klappbrueckeView';
 import { ZweiklappenbrueckeView } from '../view/zweiklappenbruecke';
 import { Schleuse, uebungsschleuse } from './schleuse';
@@ -703,7 +704,7 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
   return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
-const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle))] : harbor.obstacles);
+const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle)), ...(kammer?.b.hindernisse ?? [])] : harbor.obstacles);
 
 function restart() {
   setRaffer(false);
@@ -813,10 +814,22 @@ function stelleStau() {
     return { s, bilder: s.boote.map((b, j) => { const g = buildMooredBoat(b.boot, { nachbar: true, name: bootsName(6 + 2 * i + j) }); placeBoat(g, b.x, b.y, b.psi); stage.scene.add(g); return g; }) };
   });
 }
+/** Boote, die in „knallvoll“ schon in der Schleuse liegen, bei jedem Start neu ausgelost (Modell, ADR 0038) */
+let kammer: { b: Kammerboote; bilder: THREE.Group[] } | null = null;
+function stelleKammer() {
+  if (kammer) { kammer.b.weg(); for (const g of kammer.bilder) { stage.scene.remove(g); disposeGroup(g); } }
+  kammer = null;
+  if (!harbor.schleuse || st.belegung !== 'knallvoll' || lesson) return;
+  const typen = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'fellowship28'].map((id) => findBoat(id, HARBOR_BOATS)!);
+  const b = new Kammerboote(harbor, belegeSchleuse(harbor.schleuse, st.boat, typen, Math.random, wandAus(harbor)));
+  kammer = { b, bilder: b.belegung.boote.map((q, i) => { const g = buildMooredBoat(q.boat, { nachbar: true, name: bootsName(20 + i) }); placeBoat(g, q.x, q.y, q.psi); stage.scene.add(g); return g; }) };
+  if (b.belegung.boote.length) showToast(b.belegung.platz ? 'Die Schleuse ist voll, an der Wand ist noch ein Platz frei' : 'Die Schleuse ist voll: Geh längsseits an ein Boot', 'info');
+}
 function stelleSchleuse() {
   for (const k of klapp) wegDamit(k.v.group);
   klapp = (harbor.klapp ?? []).map((p) => { const b = new Klappbruecke(p, p.warte ?? (Math.random() < 0.4 ? 0 : 10 + Math.random() * 35)), v = p.art === 'zweiklappig' ? new ZweiklappenbrueckeView(b) : new KlappbrueckeView(b); stage.scene.add(v.group); return { b, v }; });
   stelleStau();
+  stelleKammer();
   if (tore) wegDamit(tore.group);
   schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
   tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
@@ -2562,7 +2575,7 @@ uebernimm(leiste.wahl, true);
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
-  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); },
+  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; },
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };

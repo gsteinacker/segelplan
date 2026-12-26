@@ -11,7 +11,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Belegung des Hafens: viel Platz, voll, knallvoll | hoch | umgesetzt (ADR 0035) | mit Päckchen, quer vor den Dalben und Traube am Stegkopf |
 | Sønderborg: Strom im Sund, Signale am amtlichen Broreglement prüfen | gering | klein | Stadthafen mit Klappbrücke und Promenade ist umgesetzt |
 | Promenade auch in anderen Häfen (Pula, Rovinj) | Stimmung | klein | Baustein `src/view/promenade.ts` vorhanden |
-| „Knallvoll“ auch in Kanälen und Schleusen | hoch | mittel | Wunsch vom 2026-12-26, siehe „Belegung des Hafens“ |
+| „Knallvoll“ auch in Kanälen und Schleusen | hoch | umgesetzt (ADR 0038) | Boote laufen noch nicht mit aus der Schleuse aus |
 | Mehr Boote vor den Klappbrücken | mittel | offen | heute höchstens zwei je Brücke (`src/hafen/brueckenstau.ts`), Anzahl später festlegen |
 | Weitere Häfen: Binnenhäfen Seebruck am Chiemsee, Bodensee | mittel | mittel je Hafen | Wünsche von Nutzern; Zeeland, IJsselmeer, Deutsche Bucht, Kvarner und Smålandsfahrwasser sind umgesetzt. Gemessene Häuser (3DBAG) haben jetzt alle niederländischen Häfen |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
@@ -106,13 +106,10 @@ Idee (2026-12-23): Man wählt, wie voll der Hafen ist.
 Aus den kreativen Varianten könnten danach ein paar Übungen werden, etwa quer vor den Dalben festmachen oder sich an die Traube am
 Stegkopf legen. Das Päckchen am Kai gibt es im Übungshafen schon als Aufgabe („Ins Päckchen“, `src/hafen/harbor.ts`).
 
-**Noch offen: „Knallvoll“ in Kanälen und Schleusen** (Wunsch vom 2026-12-26, nur notiert)
+**„Knallvoll“ in Kanälen und Schleusen** (Wunsch vom 2026-12-26): umgesetzt, ADR 0038. Offen:
 
-- Ist „knallvoll“ gewählt, liegen zum Beispiel in Lemmer die Kanäle voller Boote, an beiden Ufern und wo Platz ist auch im Päckchen. Eine Fahrgasse bleibt frei.
-- In der Schleuse ist nur noch ein Platz offen. Welcher das ist, wechselt von Mal zu Mal: Backbord oder Steuerbord, vorn oder hinten, an der Wand oder längsseits an einem Boot.
-- Gilt für alle Häfen mit Kanal, Schleuse oder Klappbrücke; passt zu „Mehr Boote vor den Klappbrücken“.
-- Zu klären: Der freie Platz muss für das gewählte Boot reichen (Lemstersluis: Kammer 66 m, Tore 7,9 m breit). Laufen die Boote mit aus der Schleuse aus, und in welcher
-  Reihenfolge? Was kosten so viele Boote an Bildrate?
+- Die Boote in der Schleuse laufen nicht mit aus, sie lassen einen vor.
+- Mehr als zwei wartende Boote vor den Klappbrücken.
 
 ## Weitere Häfen
 

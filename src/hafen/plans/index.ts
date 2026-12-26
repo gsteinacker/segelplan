@@ -77,6 +77,8 @@ export interface PlanConfig {
   schutz?: number;
   /** Bereiche (Rechtecke), in denen keine Liegeplätze entstehen: Werft, Fischerei, Leitwände der Einfahrt */
   ohnePlaetze?: { x0: number; y0: number; x1: number; y1: number }[];
+  /** Mittellinien der Kanäle, deren Ufer bei „knallvoll“ belegt sind (ADR 0038) */
+  kanaele?: P[][];
   /** Untiefen, die das Tiefenraster nicht kennt: Mitte, Radius (m), Tiefe in der Mitte (m) */
   untiefen?: { x: number; y: number; r: number; depth: number }[];
   /** alter Stadthafen: Poller an allen bebauten Kais, nicht nur an der Lücke der Aufgabe; Zahl: so weit (m) dürfen die Häuser weg sein, sonst 45 */
@@ -134,6 +136,7 @@ const LEMMER = {
   // „Reus van Lemmer“: Nachbau von 1993, sechseckiger Gitterturm, 19 m, goldfarben mit schwarzer Laterne (Leuchtturmverzeichnis von R. Rowlett). Kirchtürme: Lage aus OpenStreetMap, Höhe geschätzt
   wahrzeichen: [{ art: 'gitterturm', x: 184.9, y: -352.7, psiDeg: 0, b: 7, h: 19, farben: ['#c79a2e'], laterne: '#23211f' }, { art: 'kirchturm', x: 590.3, y: 155.6, psiDeg: -11, b: 6.2, h: 25, helm: 14, dach: '#4b5058', wand: '#8a5a45' }, { art: 'kirchturm', x: 405.4, y: 330.7, psiDeg: 0, b: 4.7, h: 15, helm: 9, dach: '#4b5058', wand: '#8a5a45', laterne: true }] as Wahrzeichen[],
   stadtkai: true, land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
+  kanaele: [ZIJLROEDE],
   // an der Lemstersluis, in der Zijlroede und an den Zufahrten bleiben die Ufer frei
   ohnePlaetze: [{ x0: 225, y0: -420, x1: 480, y1: 330 }, { x0: -900, y0: 330, x1: 480, y1: 720 }],
   // Tiefen sind Richtwerte (geschätzt); das grobe Tiefenraster kennt Zufahrt, Schleuse und Kanal nicht
@@ -787,6 +790,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Kanal und Engstellen nach OpenStreetMap, die schmalste rund 8 m; Tiefen geschätzt
     fairways: [{ line: [[-55, 560], [-76, 270], [-92, 30], [-97, -30], [-97, -62], [-101, -130], [-110, -200], [-104, -262], [-88, -302], [-87, -338], [-97, -360], [-106, -374], [-125, -396], [-170, -437], [-205, -465]], w: 8, depth: 2.6 }],
     startAufgabe: { x: -89, y: -330, psiDeg: 255 },
+    kanaele: [[[-55, 560], [-76, 270], [-92, 30]], [[-101, -130], [-110, -200], [-104, -262]]],
     ohnePlaetze: [{ x0: -115, y0: -75, x1: -80, y1: -20 }, { x0: -125, y0: -395, x1: -80, y1: -345 }],
     box: [-160, -412], boxText: 'im Stadthafen', quay: [-207, -488], quayText: 'am Kai im Stadthafen',
     hinweis: 'Vor dem Stadthafen liegen in Wirklichkeit eine Schleuse (Goese Sas) und Brücken, die nur zu bestimmten Zeiten öffnen. Die Brücken sind nicht nachgebildet.',
@@ -999,6 +1003,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [150, 303], boxText: 'im Binnenhafen vor der Altstadt', quay: [376, 196], quayText: 'am Steg an der Einfahrt des Binnenhafens',
     hinweis: 'Am Kanal durch Walcheren, ohne Tide. Der Hafen liegt mitten in der Stadt, Brücken sind nicht nachgebildet. Die Tiefen sind angenommen.',
     // am Kanalkai liegt man längsseits: dort keine Boxen
+    kanaele: [[[130, -205], [400, -62], [505, 0]]],
     ohnePlaetze: [{ x0: 0, x1: 200, y0: -260, y1: -100 }, { x0: 200, x1: 485, y0: -150, y1: 45 }, { x0: -300, x1: 0, y0: -440, y1: -360 }],
   },
   {
