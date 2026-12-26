@@ -488,7 +488,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // im Fahrwasser vor der Einfahrt, zwischen den Tonnen OS 2 und OS 3, Kurs auf die Lücke zwischen rotem und grünem Molenfeuer
     start: { x: 60, y: -425, psiDeg: 158 },
     fairways: [
-      { line: [[60, -425], [-60, -375], [-203, -324], [-290, -278], [-310, -235]], w: 60, depth: 5 },
+      { line: [[60, -425], [-60, -375], [-203, -324], [-290, -278], [-310, -235]], w: 60, depth: 4 },
       { line: [[-310, -235], [-255, -90], [-215, -25], [-125, 5], [-66, 9]], w: 90, depth: 4 },
       // zwischen den Stegköpfen und dem Damm ins Nordbecken. Tiefen im Hafen und in der Rinne sind Richtwerte (geschätzt)
       { line: [[-66, 9], [-45, -3], [-10, -17], [28, -8], [52, 32], [80, 70], [128, 150], [129, 222], [155, 253], [193, 277], [221, 315], [200, 345]], w: 18, depth: 3 },
@@ -526,7 +526,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: 55, y: -520, psiDeg: 100 },
     // am Stadtkai und am Fähranleger vorbei nach Norden zur Marina. Tiefen sind Richtwerte (geschätzt)
     fairways: [
-      { line: [[55, -520], [35, -400], [-20, -250], [-25, -100], [-45, 80], [-42, 150], [-25, 210], [15, 350], [60, 430], [103, 498], [160, 560]], w: 40, depth: 4.5 },
+      { line: [[55, -520], [35, -400], [-20, -250], [-25, -100], [-45, 80], [-42, 150], [-25, 210], [15, 350], [60, 430], [103, 498], [160, 560]], w: 40, depth: 3.5 },
       { line: [[160, 560], [222, 625], [252, 672], [290, 685], [335, 698], [325, 760]], w: 16, depth: 2.8 },
     ],
     startAufgabe: { x: 200, y: 600, psiDeg: 50 },
@@ -545,11 +545,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: -30 }, { x0: -900, y0: -30, x1: -100, y1: 900 }],
     // im betonnten Fahrwasser zwischen KG 11 und KG 13, frei nach allen Seiten; die Einfahrt liegt hinter KG 13 an Steuerbord
     start: { x: 650, y: 300, psiDeg: 219 },
-    // Tiefen sind Richtwerte (geschätzt). Das grobe Tiefenraster verwischt Molen und Leitdamm mit dem Wasser und zeigt dort Untiefen, wo
-    // das Fahrwasser läuft: darum in voller Breite eingeprägt
+    // Das Fahrwasser ist gepeilt (Rijkswaterstaat); eingeprägt sind nur der Bogen durch die Einfahrt und die Gasse in der Marina (geschätzt)
     fairways: [
       { line: [[650, 300], [500, 180], [420, 150], [367, 228], [330, 292]], w: 70, depth: 3.5 },
-      { line: [[780, 420], [650, 300], [500, 165], [300, 10], [100, -150], [-60, -290], [-230, -420]], w: 130, depth: 3.5, luecke: true },
       { line: [[330, 292], [230, 325], [120, 318], [76, 298], [69, 277], [80, 261], [86, 252]], w: 18, depth: 3 },
     ],
     startAufgabe: { x: 415, y: 160, psiDeg: 124 },
@@ -949,7 +947,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[430, -820], [300, -620], [200, -470], [172, -392], [165, -330], [125, -180], [110, -40], [97, 12]], w: 22, depth: 3.2 }, { line: [[172, -392], [140, -366], [30, -362], [-48, -300], [-48, -180], [-36, -40]], w: 18, depth: 3 }],
     startAufgabe: { x: 172, y: -400, psiDeg: 105 },
     box: [-75, -105], boxText: 'im Grashaven, an den Stegen vor der Altstadt', quay: [78, 15], quayText: 'am Kai unter dem Hoofdtoren',
-    hinweis: 'Das Markermeer hat keine Tide. Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise flacher.',
+    hinweis: 'Das Markermeer hat keine Tide. In der Einfahrt und neben ihr ist es stellenweise unter 2 m tief. Im Hafen sind die Tiefen geschätzt.',
     // Hoofdtoren: Lage und Grundriss aus OpenStreetMap, Höhe und Bauform vereinfacht
     // Grote Kerk (rund 60 m nach einer Beschreibung), Koepelkerk (achteckige Kuppel, zwei schlanke Fronttürme), Dachreiter der Oosterkerk: Lage aus OpenStreetMap, übrige Höhen geschätzt
     wahrzeichen: [{ art: 'wehrturm', x: 76.8, y: 58.3, psiDeg: 0, b: 13, h: 15, ecken: 8, helm: { h: 11, dach: '#4b5058', wand: '#b3a68f' } }, { art: 'kirchturm', x: -141, y: 435, psiDeg: 0, b: 9, h: 38, helm: 22, dach: '#4b5058', wand: '#8a5a45' }, { art: 'kuppel', x: -292.2, y: 368.5, psiDeg: 19, r: 9, h: 27, wand: '#9a5a45', dach: '#5d6b66' }, { art: 'kirchturm', x: -319, y: 384, psiDeg: 19, b: 4, h: 26, helm: 8, dach: '#5d6b66', wand: '#9a5a45' }, { art: 'kirchturm', x: -316, y: 374.5, psiDeg: 19, b: 4, h: 26, helm: 8, dach: '#5d6b66', wand: '#9a5a45' }, { art: 'kirchturm', x: 90, y: 350, psiDeg: 18, b: 3, h: 19, helm: 8, dach: '#4b5058', wand: '#7a7468', laterne: true }],
@@ -963,7 +961,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-30, 600], [10, 430], [88, 280], [106, 215], [125, 130], [152, 62], [168, 5], [168, -26], [230, -20], [250, 40], [252, 106], [290, 106], [330, 106]], w: 22, depth: 2.8 }],
     startAufgabe: { x: 108, y: 205, psiDeg: 165 },
     box: [330, 60], boxText: 'an den Stegen der großen Marina', quay: [128, -44], quayText: 'am Steg im alten Vorhafen',
-    hinweis: 'Das IJsselmeer hat keine Tide. Die Tiefen neben der Rinne kommen aus einem groben Raster.',
+    hinweis: 'Das IJsselmeer hat keine Tide. Neben der Rinne ist es flach. Im Hafen sind die Tiefen geschätzt.',
   },
   {
     id: 'workum', name: 'Workum', land: 'NL', laden: () => import('./workum.json'), gemessen: () => import('../haeuser/workum.json').then(haeuser), schutz: 200, dunst: 0.0004, flaggen: ['NL', 'NL', 'NL', 'DE'], naturufer: true,
@@ -978,7 +976,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { line: [[-560, -580], [-505, -557], [-420, -450], [-380, -408], [-150, -203], [0, -80], [60, -30], [300, 155], [620, 400], [880, 602], [945, 675]], w: 46, depth: 2.8 }],
     startAufgabe: { x: -60, y: -125, psiDeg: 50 },
     box: [10, 105], boxText: 'an den Stegen der Marina It Soal', quay: [140, 48], quayText: 'am Kai bei der Tankstelle',
-    hinweis: 'Das IJsselmeer hat keine Tide. Bleib in der betonnten Rinne, daneben sitzt du schnell fest. Der Kanal endet hier vor der Zeesluis, sie bleibt geschlossen. Die Tiefen sind geschätzt.',
+    hinweis: 'Das IJsselmeer hat keine Tide. Bleib in der betonnten Rinne, daneben sitzt du schnell fest. Der Kanal endet hier vor der Zeesluis, sie bleibt geschlossen. Im Kanal und im Hafen sind die Tiefen geschätzt.',
   },
   {
     id: 'middelburg', stadtkai: true, name: 'Middelburg', land: 'NL', laden: () => import('./middelburg.json'), gemessen: () => import('../haeuser/middelburg.json').then(haeuser), schutz: 120, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'DE'],
