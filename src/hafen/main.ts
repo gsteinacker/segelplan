@@ -41,6 +41,7 @@ import { Pendler, Traffic, type TrafficSetup } from './traffic';
 import { drehzahl } from '../model/drehzahl';
 import { Klappbruecke } from './klappbruecke';
 import { Brueckenstau } from './brueckenstau';
+import { Auslauf } from './auslauf';
 import { belegeSchleuse, Kammerboote, wandAus } from './schleusenboote';
 import { KlappbrueckeView } from '../view/klappbrueckeView';
 import { ZweiklappenbrueckeView } from '../view/zweiklappenbruecke';
@@ -704,7 +705,7 @@ function wellenJetzt(t = simTime): WellenAn | undefined {
   return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
-const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle)), ...(kammer?.b.hindernisse ?? [])] : harbor.obstacles);
+const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle)), ...(kammer?.a.boote.flatMap((b) => (b.fort ? [] : [b.obstacle])) ?? [])] : harbor.obstacles);
 
 function restart() {
   setRaffer(false);
@@ -815,14 +816,16 @@ function stelleStau() {
   });
 }
 /** Boote, die in „knallvoll“ schon in der Schleuse liegen, bei jedem Start neu ausgelost (Modell, ADR 0038) */
-let kammer: { b: Kammerboote; bilder: THREE.Group[] } | null = null;
+let kammer: { b: Kammerboote; a: Auslauf; bilder: THREE.Group[] } | null = null;
 function stelleKammer() {
   if (kammer) { kammer.b.weg(); for (const g of kammer.bilder) { stage.scene.remove(g); disposeGroup(g); } }
   kammer = null;
   if (!harbor.schleuse || st.belegung !== 'knallvoll' || lesson) return;
   const typen = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'fellowship28'].map((id) => findBoat(id, HARBOR_BOATS)!);
-  const b = new Kammerboote(harbor, belegeSchleuse(harbor.schleuse, st.boat, typen, Math.random, wandAus(harbor)));
-  kammer = { b, bilder: b.belegung.boote.map((q, i) => { const g = buildMooredBoat(q.boat, { nachbar: true, name: bootsName(20 + i) }); placeBoat(g, q.x, q.y, q.psi); stage.scene.add(g); return g; }) };
+  // sie wollen dorthin, wo wir auch hinwollen
+  const nach = new Schleuse(harbor.schleuse, sim).seite === 'oben' ? 'unten' : 'oben';
+  const b = new Kammerboote(harbor, belegeSchleuse(harbor.schleuse, st.boat, typen, Math.random, wandAus(harbor), nach));
+  kammer = { b, a: new Auslauf(harbor.schleuse, nach, b.belegung.boote), bilder: b.belegung.boote.map((q, i) => { const g = buildMooredBoat(q.boat, { nachbar: true, name: bootsName(20 + i) }); placeBoat(g, q.x, q.y, q.psi); stage.scene.add(g); return g; }) };
   if (b.belegung.boote.length) showToast(b.belegung.platz ? 'Die Schleuse ist voll, an der Wand ist noch ein Platz frei' : 'Die Schleuse ist voll: Geh längsseits an ein Boot', 'info');
 }
 function stelleSchleuse() {
@@ -853,13 +856,19 @@ function updateSchleuse(dt: number) {
   const c = Math.cos(sim.psi), s = Math.sin(sim.psi), umriss = mp.outline.map(([x, y]): [number, number] => [sim.x + x * c - y * s, sim.y + x * s + y * c]);
   for (const k of klapp) {
     const vor = k.b.auf, q = stau.find((x) => x.s.plan.bruecke === k.b.b.name)?.s, fahrt = Math.hypot(sim.u, sim.v);
-    const wort = k.b.update(dt, umriss, fahrt, q?.wartet, q?.angestellt(sim.x, sim.y, fahrt));
+    const hinter = !!kammer?.a.vor(k.b.b.x, k.b.b.y), wort = k.b.update(dt, umriss, fahrt, q?.wartet || hinter, q?.angestellt(sim.x, sim.y, fahrt) || hinter);
     q?.update(dt, k.b.auf === 1, { x: sim.x, y: sim.y, loa: st.boat.hull.loa });
     if (wort) showToast(wort, 'info');
     if (wort || k.b.auf !== vor) k.v.update();
     k.v.group.position.y = -festTiefer;
   }
   if (!schleuse) return;
+  if (kammer) {
+    const { a, b, bilder } = kammer, war = a.boote.map((q) => q.los), anker = Object.values(mooring.lines).map((l) => l.anchor), hier = new Set(a.boote.flatMap((_, i) => (b.haelt(i, anker) ? [i] : [])));
+    a.update(dt, schleuse.phase === 'offen' && schleuse.seite === a.nach, { x: sim.x, y: sim.y, pts: umriss }, hier, klapp.map((k) => ({ x: k.b.b.x, y: k.b.b.y, offen: k.b.auf === 1 })), stau.flatMap((q) => q.s.boote.map((s) => s.obstacle.pts as [number, number][])));
+    a.boote.forEach((q, i) => { if (q.los && !war[i]) b.legtAb(i); if (q.fort) bilder[i].visible = false; });
+    schleuse.besetzt = a.imTor;
+  }
   const e = schleuse.update(dt, umriss, Math.hypot(sim.u, sim.v), mooring.anyFast());
   if (e) showToast(e, 'info');
   mooring.wasser = festTiefer = mooringView.tiefer = schleuse.ueber;
@@ -2434,6 +2443,7 @@ stage.onFrame.push((t, dt) => {
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
   if (traffic && trafficGroup) placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
   for (const q of stau) q.s.boote.forEach((b, i) => placeBoat(q.bilder[i], b.x, b.y, b.psi));
+  kammer?.a.boote.forEach((b, i) => { if (b.los) placeBoat(kammer!.bilder[i], b.x, b.y, b.psi); });
   updateSailView(t);
   if (stage.nacht) {
     const maschine = !!st.boat.motor || !mp.sails || input.throttle !== 0;
@@ -2441,6 +2451,7 @@ stage.onFrame.push((t, dt) => {
       { boot: st.boat, group: boatGroup, maschine },
       ...(traffic && trafficGroup ? [{ boot: traffic.boat, group: trafficGroup, maschine: true }] : []),
       ...stau.flatMap((q) => q.s.boote.map((b, i) => ({ boot: b.boot, group: q.bilder[i], maschine: true }))),
+      ...(kammer?.a.boote.flatMap((b, i) => (b.los && !b.fort ? [{ boot: b.boot, group: kammer!.bilder[i], maschine: true }] : [])) ?? []),
     ]);
     lampe.bewege(dt, stage.camera, harborView.group, boatGroup, st.boat.hull.loa * 0.3, st.boat.hull.freeboard + 1.4);
   }
@@ -2575,7 +2586,7 @@ uebernimm(leiste.wahl, true);
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
-  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; },
+  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; }, get auslauf() { return kammer?.a ?? null; },
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
 };

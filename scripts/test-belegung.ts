@@ -9,6 +9,8 @@ import { linesDone, Mooring } from '../src/hafen/crew';
 import { boatPoly } from '../src/hafen/harbor';
 import { belegeSchleuse, Kammerboote, wandAus } from '../src/hafen/schleusenboote';
 import { Schleuse } from '../src/hafen/schleuse';
+import { Auslaeufer, Auslauf, aufLinie } from '../src/hafen/auslauf';
+import { Klappbruecke } from '../src/hafen/klappbruecke';
 import { ladePlan, PLANS } from '../src/hafen/plans';
 import { wegsuche } from './wegsuche';
 
@@ -105,6 +107,34 @@ if (wahl.includes('schleuse')) {
   if ([h.points.length, h.land.length].join() !== vorher) fehler.add('Boote der Schleuse bleiben im Hafen zurück');
   if (!wand || !laengs) fehler.add('Platz wechselt nicht');
   report('Schleuse knallvoll', !fehler.size, fehler.size ? `${fehler.size}: ${[...fehler].slice(0, 6).join('; ')}` : `${wand}-mal ein Platz an der Wand, ${laengs}-mal nur längsseits, ${leer}-mal leer, weil das eigene Boot zu groß ist; ${fest} von 24 Leinen richtig fest`);
+  // Auslaufen: Alle kommen hinaus, ohne ein Boot, die Mauer, ein Tor oder das eigene Boot zu berühren, ob dieses zügig ablegt oder liegen bleibt
+  const stoesse = new Set<string>(); let dauer = 0, faelle = 0;
+  const schneidet = (a: P[], b: P[]) => { const A = box(a), B = box(b); return A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1] && (a.some(([x, y]) => punktIn(b, x, y)) || b.some(([x, y]) => punktIn(a, x, y))); };
+  for (const [id, nach] of [['lemmer-ort', 'oben'], ['lemmer', 'unten']] as const) { const hh = buildPlanHarbor(own, PLANS.find((q) => q.id === id)!, 'knallvoll'), fest = hh.obstacles.map((o) => ({ pts: o.pts as P[], b: box(o.pts as P[]) })); for (const bleibt of [false, true]) for (let n = 1; n <= 4; n++) {
+    const k = hh.schleuse!, bel = belegeSchleuse(k, own, typen, saat(n * 104729), wandAus(hh), nach), a = new Auslauf(k, nach, bel.boote), wo = `${id} ${bleibt ? 'bleibt liegen' : 'legt ab'} ${n}`;
+    const bruecken = hh.klapp!.map((q) => new Klappbruecke(q, 5)), z = bel.platz ?? { ...k, psi: k.psi }, ich = new Auslaeufer(own, a.linie, { x: z.x, y: z.y, psi: z.psi + (nach === 'oben' ? 0 : Math.PI) });
+    if (!bel.platz && bleibt) continue; // mitten in der Kammer liegen bleiben geht nicht
+    faelle++;
+    // wer hinter dem liegen gebliebenen eigenen Boot nicht vorbeipasst, darf warten
+    const durch = (b: Auslaeufer) => b.fort || b.s > k.l + 150, wartet = (b: Auslaeufer) => bleibt && b.s < ich.s;
+    // ein Fall mit dem Zeitschritt des Spiels, sonst gröber, damit es schnell geht
+    const dt = n === 1 ? 1 / 120 : 0.2; let t = 0;
+    for (; t < 1500 && !a.boote.every(durch) && !(bleibt && t > 600); t += dt) {
+      const pts = ich.obstacle.pts as P[];
+      a.update(dt, true, { x: ich.x, y: ich.y, pts }, new Set(), bruecken.map((q) => ({ x: q.b.x, y: q.b.y, offen: q.auf === 1 })));
+      for (const q of bruecken) q.update(dt, pts, ich.v, a.vor(q.b.x, q.b.y), a.vor(q.b.x, q.b.y));
+      if (!bleibt && t > 12) { let frei = ich.freiBis(a.boote.filter((b) => !b.fort).map((b) => b.obstacle.pts as P[]), 26) - 5; for (const q of bruecken) if (q.auf < 1) { const [s, d] = aufLinie(a.linie, q.b.x, q.b.y), rein = s - 20 - ich.s; if (d < 12 && rein > -3) frei = Math.min(frei, rein); } ich.fahre(dt, frei, true); }
+      if (Math.floor(t) === Math.floor(t - dt)) continue; // Berührung einmal je Sekunde prüfen
+      const r = a.boote.filter((b) => !b.fort).map((b) => ({ b, pts: b.obstacle.pts as P[] }));
+      r.forEach((q, i) => {
+        if (schneidet(q.pts, pts)) stoesse.add(`${wo}: ${q.b.boot.name} rammt das eigene Boot`);
+        for (const o of r.slice(i + 1)) if (schneidet(q.pts, o.pts)) stoesse.add(`${wo}: ${q.b.boot.name} und ${o.b.boot.name}`);
+        if (q.b.los) { const B = box(q.pts); for (const o of [...fest, ...bruecken.flatMap((x) => x.hindernisse()).map((x) => ({ pts: x.pts as P[], b: box(x.pts as P[]) }))]) if (B[0] < o.b[2] && B[2] > o.b[0] && B[1] < o.b[3] && B[3] > o.b[1] && q.pts.some(([x, y]) => punktIn(o.pts, x, y))) stoesse.add(`${wo}: ${q.b.boot.name} bei ${q.b.s.toFixed(0)} m an ${o.pts.length} Ecken (${q.b.x.toFixed(0)}, ${q.b.y.toFixed(0)})`); }
+      });
+    }
+    if (!bleibt) dauer = Math.max(dauer, t); const haengt = a.boote.filter((b) => !durch(b) && !wartet(b)); if (haengt.length) stoesse.add(`${wo}: ${haengt.map((b) => `${b.los ? 'fährt' : 'liegt'} bei ${b.s.toFixed(0)}`).join(', ')}`);
+  } }
+  report('Auslaufen', !stoesse.size, stoesse.size ? `${stoesse.size}: ${[...stoesse].slice(0, 14).join('; ')}` : `${faelle} Schleusungen, alle Boote in höchstens ${Math.round(dauer / 60)} Minuten draußen, keine Berührung`);
   // Kanal: Boote an beiden Ufern, die Gasse bleibt frei (Start im Ort bis vor die Brücken und stadtauswärts)
   const w = wegsuche(h, own.hull.draft + 0.1, own.hull.beam / 2 + 0.5, 1), strecken = [[-95, 449, 140, 389], [253, 379, 376, 275], [-95, 449, -200, 495], [-200, 495, -500, 600]], frei = strecken.filter(([a, b, c, d]) => w.weg({ x: a, y: b }, { x: c, y: d }, 3)).length;
   const imKanal = h.neighbors.filter((q) => q.x > -480 && q.x < 330 && q.y > 340 && q.y < 620).length;

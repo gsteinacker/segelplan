@@ -147,7 +147,8 @@ const LEMMER = {
     { line: [[120, -645], [178, -625], [172, -540], [171, -480], [166, -400]], w: 24, depth: 3 },
   ],
   // Lemstersluis: Lage, Torabstand und Breiten aus OpenStreetMap. Das IJsselmeer steht im Sommer rund 0,3 m höher als die Kanäle (gerundet)
-  schleuse: { x: 365.9, y: 52.2, psi: (254.4 * Math.PI) / 180, l: 66.3, w: 7.9, breit: 14.6, hub: 0.3, tiefe: 2.6, bezug: 0.3 },
+  schleuse: { x: 365.9, y: 52.2, psi: (254.4 * Math.PI) / 180, l: 66.3, w: 7.9, breit: 14.6, hub: 0.3, tiefe: 2.6, bezug: 0.3,
+    aus: { unten: ZIJLROEDE.slice(3), oben: [[348, -8], [334, -52], [245, -307], [239, -326], [235, -370], [253, -453], [290, -570], [255, -645], [120, -645], [-110, -591], [-330, -605]] } },
   // Durchfahrtshöhen und -breiten aus OpenStreetMap
   klapp: [
     { name: 'Oude Sluisbrug', x: 389.4, y: 235, psi: (106 * Math.PI) / 180, weite: 7.9, bahn: 5, hoch: 1.8 },

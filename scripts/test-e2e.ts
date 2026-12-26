@@ -1725,6 +1725,18 @@ const TESTS: Record<string, () => Promise<void>> = {
       const aufrufe = [await miss(60, 392, 0), await miss(384, 118, (254 * Math.PI) / 180)], kanal = h.neighbors.filter((q: any) => q.x > -480 && q.x < 330 && q.y > 340 && q.y < 620).length;
       return { da, lagen: lagen.size, stimmt, aufrufe, kanal, rest, kammer };
     });
+    // nach dem Schleusen laufen die anderen mit aus: Tor offen, eigenes Boot weit weg, dann legen sie nacheinander ab
+    const au = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+      H.setTask('frei'); await warte(0.2);
+      const a = H.auslauf, s = H.schleuse, h = H.mooring.h, zahl = () => h.points.filter((p: any) => p.boot && Math.hypot(p.x - 365.9, p.y - 52.2) < 34).length, vorher = zahl(), boote = a.boote.length;
+      const zu = a.boote.some((b: any) => b.los);
+      Object.assign(s, { phase: 'offen', seite: a.nach, stand: s.k.hub, tor: { unten: 0, oben: 1 } }); H.test.warp = 8;
+      for (let i = 0; i < 150 && (a.boote.filter((b: any) => b.los).length < 3 || !a.boote.some((b: any) => b.weg > 5)); i++) await warte(0.1);
+      const los = a.boote.filter((b: any) => b.los), r = { boote, vorher, zu, los: los.length, vorn: los.every((b: any) => a.boote.every((c: any) => c.los || c.s0 <= b.s0)), nachher: zahl(), besetzt: s.besetzt, bewegt: los.some((b: any) => b.weg > 5) };
+      H.test.warp = 1; return r;
+    });
+    ok(!au.zu && au.los >= 3 && au.vorn && au.bewegt && au.besetzt && au.nachher === au.vorher - 4 * au.los, `Boote laufen mit aus, die vordersten zuerst (${JSON.stringify(au)})`);
     ok(kn.lagen >= 2 && kn.stimmt.every(Boolean) && kn.da >= 20 && kn.rest === 0 && !kn.kammer, `Schleuse knallvoll: jedes Mal andere Boote, danach wieder leer (${JSON.stringify(kn)})`);
     ok(kn.kanal >= 50 && kn.aufrufe.every((c: number) => c < 4000), `Kanal voll, Zeichenaufrufe ${kn.aufrufe.join(' und ')}`);
     // Sønderborg: Die große Brücke öffnet kurz nach Ankunft, davor liegt die Promenade am Stadtkai

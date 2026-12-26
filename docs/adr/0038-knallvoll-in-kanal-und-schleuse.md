@@ -17,16 +17,20 @@ Wirklichkeit liegen dort im Sommer beide Ufer voll, und in der Schleuse ist froh
 - **Schleuse:** Beide Wände sind belegt, bei jedem Start neu ausgelost (`src/hafen/schleusenboote.ts`). In rund zwei von drei Fällen
   bleibt ein Platz an der Wand, mal links, mal rechts, mal vorn, mal hinten; sonst geht es nur längsseits an ein Boot. Die Boote folgen
   der Wand aus der Karte, die in Lemmer rund 4° gegen die Achse der Tore gedreht ist.
-- Die Mitte der Kammer bleibt offen: Man fährt daran vorbei hinein und als Erster wieder hinaus. Die anderen Boote bleiben liegen.
+- Die Mitte der Kammer bleibt offen, daran vorbei fährt man hinein.
+- **Auslaufen** (`src/hafen/auslauf.ts`): Ist das Tor offen, legen die Boote nacheinander ab, die vordersten zuerst. Sie fahren eine feste
+  Bahn in die Mitte, durch das Tor und weiter auf der Linie im Hafenplan (`schleuse.aus`), und halten vor allem an, was im Weg ist.
+  Wer hinter dem eigenen Boot liegt, lässt ihm 45 s den Vortritt; wer mit ihm vertäut ist, wartet, bis die Leinen los sind. Vor den
+  Klappbrücken stellen sie sich an, und die Brücke öffnet auch für sie. Über 300 m entfernt verschwinden sie.
 - **Budget:** höchstens 160 Boote zusätzlich je Hafen im Kanal. Sie laufen über das Bootsfeld (ADR 0028), ausgearbeitet werden nur die nahen.
 - Alles ist erfunden (Modell).
 
 ## Alternativen
 
 - Kanäle an der Breite selbst erkennen: legte Boote auch an Fähranleger und in Einfahrten, die frei bleiben müssen.
-- Die anderen Boote laufen mit aus: echter, braucht aber Bahnen durch den Ort und hinter der Schleuse und eine Reihenfolge mit dem
-  eigenen Boot. Zurückgestellt.
+- Die anderen Boote mit eigenem Physikmodell steuern: teurer und schwer zu prüfen, eine feste Bahn sieht genauso aus.
 
 ## Konsequenzen
 
-- Ein neuer Hafen mit Kanal braucht eine Zeile `kanaele`; `scripts/test-belegung.ts` prüft Gasse, Kammer und Festmachen.
+- Ein neuer Hafen mit Kanal braucht eine Zeile `kanaele`; `scripts/test-belegung.ts` prüft Gasse, Kammer, Festmachen und dass beim Auslaufen niemand
+  etwas berührt. Eine neue Schleuse braucht zusätzlich `aus`.
