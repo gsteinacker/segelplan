@@ -12,6 +12,8 @@ const BOESCHUNG = 0.9;
 const RASTER = 0.85;
 /** Seitenlänge eines Abschnitts: wird einzeln ausgeblendet und in der Ferne gröber gezeichnet */
 const ABSCHNITT = 36;
+/** ab dieser Entfernung (m) zeichnet ein Abschnitt nur noch jeden dritten Stein, dafür breiter und ohne Schatten: Die Leitdämme von Terschelling haben über 80 000 Blöcke */
+const WEIT = 200, WEIT_BREIT = 1.7;
 /** Zellen, in denen nach Kanten gesucht wird (m) */
 const ZELLE = 6;
 
@@ -200,6 +202,11 @@ export function buildSteinmole(umriss: P[], hoehe: number, fest: P[][]): THREE.G
       });
       lod.addLevel(g, ab);
     }
+    const jeder = steine.filter((_, i) => i % 3 === 0), weit = new THREE.InstancedMesh(fernGeo[0], mat, jeder.length), breit = new THREE.Matrix4().makeScale(WEIT_BREIT, 1.1, WEIT_BREIT);
+    jeder.forEach((s, i) => { weit.setMatrixAt(i, s.m.clone().multiply(breit)); weit.setColorAt(i, s.c); });
+    weit.receiveShadow = true;
+    weit.computeBoundingSphere();
+    lod.addLevel(weit, WEIT);
     group.add(lod);
   }
   return group;
