@@ -33,8 +33,15 @@ export class KlappbrueckeView {
     for (const px of [-1.3, L + 0.6]) kasten(1.9, hoch + 3, bahn + 1.2, stein, px, (hoch - 3) / 2, 0, this.group);
     const seite = ((k.b.gesamt ?? weite) - weite) / 2;
     if (seite > 0.5) for (const px of [-0.4 - seite / 2, L + seite / 2 - 0.4]) kasten(seite, 0.45, bahn, decke, px, hoch + 0.1, 0, this.group);
-    const lampe = new THREE.SphereGeometry(0.16, 12, 8);
-    for (const s of [-1, 1]) for (const [m, h] of [[this.rot, 0.5], [this.gruen, 0]] as const) { const q = new THREE.Mesh(lampe, m); q.position.set(-0.6, hoch + 2.2 + h, s * (bahn / 2 + 0.6)); this.group.add(q); }
+    // Lichter zu beiden Seiten der Durchfahrt, für jede Fahrtrichtung eigene (Binnenvaartpolitiereglement Art. 6.26: Rot oben, Grün darunter);
+    // der Kasten verdeckt sie nach hinten
+    const lampe = new THREE.SphereGeometry(0.16, 12, 8), kiste = new THREE.MeshStandardMaterial({ color: '#17191b', roughness: 0.8 });
+    for (const s of [-1, 1]) for (const px of [-0.6, L + 0.6]) {
+      const z = s * (bahn / 2 + 0.75);
+      kasten(0.55, 1.15, 0.3, kiste, px, hoch + 2.25, z, this.group);
+      if (px > 0) kasten(0.12, 2.6, 0.12, weiss, px, hoch + 1.3, s * (bahn / 2 + 0.52), this.group);
+      for (const [m, h] of [[this.rot, 0.27], [this.gruen, -0.27]] as const) { const q = new THREE.Mesh(lampe, m); q.position.set(px, hoch + 2.25 + h, z + s * 0.15); this.group.add(q); }
+    }
     this.group.add(this.klappe, this.balken);
     // Drehpunkt am Ufer an Backbord der Fahrtrichtung
     this.group.position.set(x - Math.sin(psi) * (weite / 2 + 0.4), 0, -(y + Math.cos(psi) * (weite / 2 + 0.4)));

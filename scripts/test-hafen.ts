@@ -753,3 +753,11 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   for (const p of PLANS.filter((q) => q.land === 'HR')) { const w = buildPlanHarbor(b, p); for (const u of [...w.buildings, ...(w.stadt ?? [])]) if (u.pts) { alle++; if (walmdach(u.pts, 0.45)) auf++; } }
   report('Walmdach: Häuser der Adria', auf > 0.99 * alle, `${auf} von ${alle}`);
 }
+
+// Lichter der Schleuse nach Art. 6.28a: innen nie Rot und Grün zusammen, außen Grün nur bei offenem Tor
+{
+  const s = new Schleuse(UEBUNGSKAMMER), gesehen = new Set<string>(), falsch: string[] = [];
+  const merke = () => { for (const h of ['unten', 'oben'] as const) { const i = s.signal(h, true), a = s.signal(h, false); gesehen.add(a); if (i === 'rotgruen') falsch.push(`${s.phase} innen`); if ((a === 'gruen' || i === 'gruen') && s.tor[h] < 1) falsch.push(`${s.phase} grün bei geschlossenem Tor`); } };
+  for (const phase of ['offen', 'schliesst', 'wasser', 'oeffnet'] as const) for (const seite of ['unten', 'oben'] as const) { s.phase = phase as typeof s.phase; s.seite = seite; s.tor.unten = +(phase === 'offen' && seite === 'unten'); s.tor.oben = +(phase === 'offen' && seite === 'oben'); merke(); }
+  report('Schleuse: Lichter', !falsch.length && gesehen.size === 3, falsch.join(', ') || [...gesehen].join(', '));
+}

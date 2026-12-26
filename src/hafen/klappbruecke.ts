@@ -47,6 +47,7 @@ export class Klappbruecke {
     this.auf = Math.max(0, Math.min(1, this.auf + ((this.will || durch ? 1 : -1) * dt) / DAUER));
     return war < 1 && this.auf === 1 ? `${this.b.name} ist offen${stau ? ', die Boote vor dir fahren zuerst' : ''}` : null;
   }
+  /** Niederländische Zeichen (Binnenvaartpolitiereglement Art. 6.26): Rot verboten, Rot über Grün gleich erlaubt, Grün frei */
   signal(): 'rot' | 'rotgruen' | 'gruen' { return this.auf === 1 ? 'gruen' : this.will ? 'rotgruen' : 'rot'; }
   hindernisse(): Obstacle[] {
     const { x, y, psi, weite, bahn, gesamt = weite } = this.b, c = Math.cos(psi), s = Math.sin(psi);
