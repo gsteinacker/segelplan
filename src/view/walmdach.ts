@@ -25,10 +25,10 @@ function glatt(pts: P[]): P[] {
 }
 
 /** Dachflächen als Vielecke mit Höhe über der Traufe (neigung = Höhe je Meter); überstand m vor der Wand. null, wenn die Zerlegung nicht aufgeht */
-export function walmdach(umriss: P[], neigung: number, ueberstand = 0.3): P3[][] | null {
+export function walmdach(umriss: P[], neigung: number, ueberstand = 0.3, ecken = 40): P3[][] | null {
   // Ecken um höchstens einen Zentimeter versetzt: Sonst fallen bei rechten Winkeln mehrere Ereignisse zusammen, und Kanten liegen genau parallel
   const pts = glatt(flaeche(umriss) > 0 ? umriss : [...umriss].reverse()).map(([x, y], i): P => [x + 0.01 * Math.sin(i * 7.3 + 1), y + 0.01 * Math.sin(i * 4.1 + 2)]), n = pts.length, aus: P3[][] = [];
-  if (n < 3 || n > 40) return null;
+  if (n < 3 || n > ecken) return null;
   const rand: Kante[] = pts.map(([ax, ay], i) => { const [bx, by] = pts[(i + 1) % n], l = Math.hypot(bx - ax, by - ay); return { ax, ay, nx: -(by - ay) / l, ny: (bx - ax) / l, links: [], rechts: [] }; });
   const t0 = -ueberstand, z = (t: number) => t * neigung, start: P[] = [];
   for (let i = 0; i < n; i++) { const e = ecke(rand[(i + n - 1) % n], rand[i], t0); if (!e || Math.hypot(e[0] - pts[i][0], e[1] - pts[i][1]) > 6 * ueberstand) return null; start.push(e); }
@@ -83,4 +83,19 @@ export function walmdach(umriss: P[], neigung: number, ueberstand = 0.3): P3[][]
   // Probe: Im Grundriss decken die Flächen den Umriss samt Überstand genau
   const soll = flaeche(start), ist = aus.reduce((s, p) => s + flaeche(p), 0), betrag = aus.reduce((s, p) => s + Math.abs(flaeche(p)), 0);
   return Math.abs(ist - soll) < 0.01 * soll && betrag < 1.01 * soll ? aus.filter((p) => Math.abs(flaeche(p)) > 1e-3) : null;
+}
+
+/** Dach in der Höhe `oben` über der Traufe abplatten: steile Seiten, darüber eine flache Plattform. So bleibt ein breites Haus niedrig */
+export function gekappt(dach: P3[][], oben: number): P3[][] {
+  return dach.flatMap((p) => {
+    if (p.every((v) => v[2] <= oben)) return [p];
+    const unten: P3[] = [], platt: P3[] = [];
+    p.forEach((a, i) => {
+      const b = p[(i + 1) % p.length];
+      if (a[2] <= oben) unten.push(a);
+      if (a[2] >= oben) platt.push([a[0], a[1], oben]);
+      if ((a[2] < oben && b[2] > oben) || (a[2] > oben && b[2] < oben)) { const t = (oben - a[2]) / (b[2] - a[2]), s: P3 = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), oben]; unten.push(s); platt.push(s); }
+    });
+    return [unten, platt].filter((q) => q.length > 2);
+  });
 }

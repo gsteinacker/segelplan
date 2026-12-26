@@ -25,7 +25,8 @@ des Spiels ändert, Strömung in der Kammer und Leinen, die man bedienen muss.
   0,3 m haben wir gerundet; im Winter und bei Sturm ist er anders.
 - **Klappbrücken** (`src/hafen/klappbruecke.ts`) öffnen von selbst für ein langsames Boot davor, oft erst nach bis zu 45 s, und schließen dahinter.
   Manchmal warten schon ein oder zwei Boote (`src/hafen/brueckenstau.ts`, ausgelost): Sie fahren zuerst durch und machen auf erfundenen Plätzen fest. Höhe und Breite stammen
-  aus OpenStreetMap, das Aussehen (Portal mit Waagebalken) ist für alle gleich und erfunden. Zu ist die Brücke immer ein Hindernis, auch für
+  aus OpenStreetMap, das Aussehen (Portal mit Waagebalken) ist für die niederländischen gleich und erfunden.
+  In Sønderborg steht eine große Brücke mit zwei Klappen (`src/view/zweiklappenbruecke.ts`): Sie öffnet immer wenige Sekunden nach Ankunft und zeigt dänische Signale. Zu ist die Brücke immer ein Hindernis, auch für
   Boote ohne Mast.
 
 ## Alternativen

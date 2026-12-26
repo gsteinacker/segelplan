@@ -9,6 +9,8 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Werftrechnung und Zuschauer | mittel | klein | Prototyp hinter `?zuschauer`, noch nicht entschieden |
 | Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
 | Belegung des Hafens: viel Platz, voll, knallvoll | hoch | umgesetzt (ADR 0035) | mit Päckchen, quer vor den Dalben und Traube am Stegkopf |
+| Sønderborg: Strom im Sund, Signale am amtlichen Broreglement prüfen | gering | klein | Stadthafen mit Klappbrücke und Promenade ist umgesetzt |
+| Promenade auch in anderen Häfen (Pula, Rovinj) | Stimmung | klein | Baustein `src/view/promenade.ts` vorhanden |
 | „Knallvoll“ auch in Kanälen und Schleusen | hoch | mittel | Wunsch vom 2026-12-26, siehe „Belegung des Hafens“ |
 | Mehr Boote vor den Klappbrücken | mittel | offen | heute höchstens zwei je Brücke (`src/hafen/brueckenstau.ts`), Anzahl später festlegen |
 | Weitere Häfen: Binnenhäfen Seebruck am Chiemsee, Bodensee | mittel | mittel je Hafen | Wünsche von Nutzern; Zeeland, IJsselmeer, Deutsche Bucht, Kvarner und Smålandsfahrwasser sind umgesetzt. Gemessene Häuser (3DBAG) haben jetzt alle niederländischen Häfen |
@@ -16,7 +18,6 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
 | Schoner: zweites Vorsegel, richtige Segelnamen | mittel | mittel | Wunsch vom 2026-12-26, siehe unten |
-| Sønderborg: Stadthafen mit Klappbrücke, Anfahrt durch den Alssund | hoch | mittel bis groß | Wunsch vom 2026-12-26, kommt nach der Adria, siehe unten |
 | Kühe auf der Sandzunge der Dyvig | Stimmung | klein | Wunsch vom 2026-12-26, siehe unten |
 | Kamera nicht unter Deck | mittel | klein | |
 | Dämmerung als dritte Tageszeit | offen | offen | offene Frage aus dem Nacht-Plan |
@@ -93,24 +94,6 @@ Die „zweite Fock“ ist also die Fock, und das heutige Vorsegel wird zum Klüv
    Manövermodell auf das Schonersegel übertragen.
 6. **Segelplan:** Bezeichnungen in `src/ui/cockpit.ts` und `src/ui/aufgaben.ts` angleichen („Zweite Fock“, „Vorsegel“).
 7. **Offen:** Gaffeln sind als Hochsegel vereinfacht. Echte Gaffelsegel wären ein eigener Schritt.
-
-## Sønderborg: Stadthafen mit Klappbrücke
-
-Wunsch vom 2026-12-26: der Stadthafen mit der Klappbrücke Kong Christian den X's Bro, mit einer Anfahrt von Norden durch den Alssund.
-
-- Vorhanden ist nur der Yachthafen im Süden (`soenderborg`); dessen Ausschnitt endet nördlich der Altstadt. Geplant ist ein zweiter Eintrag wie bei Svendborg
-  (`svendborg-stadt`), mit eigenem Ausschnitt vom Schloss bis in den Sund nördlich der Brücke.
-- Ablauf: Start nördlich der Brücke, warten, bei Öffnung durch, dann an den Stadtkai. Klappbrücke, Wartende und Stau gibt es schon (ADR 0033).
-- Die Brücke öffnet immer kurz nach Ankunft des Bootes, nicht nach dem echten Fahrplan (Entscheidung vom 2026-12-26: niemand will eine Stunde warten). Der echte
-  Fahrplan steht nur im Hinweistext.
-- Promenade am Stadthafen nach Fotos gestalten (Wunsch vom 2026-12-26): Belag, Laternen, Bänke, Bäume, Häuserzeile. Fotos nur als Vorlage, nicht als Textur.
-- Brücke: geschlossen 5 m Durchfahrtshöhe, Klappe 30 m, Bauwerk 331 m lang und 12,6 m breit; öffnet tagsüber etwa stündlich, jeweils 15 Minuten vor der vollen
-  Stunde, April bis Oktober zwischen 6.45 und 21.45 Uhr ([yacht.de](https://www.yacht.de/en/travelling-chartering/denmark/sonderborg-when-the-christian-x-bridge-opens/),
-  [Kommune](https://sonderborgkommune.dk/en/broer), [structurae](https://structurae.net/en/structures/kong-christian-den-x-s-bro); abgelesen am 2026-12-26).
-- Lichtsignale: Dänemark zeigt andere als die Niederlande, nur rote. Ein festes Rot: verboten; 2 rote blinkend: Durchfahrt von Norden wird vorbereitet, fest: erlaubt;
-  3 rote ebenso für Süden; 5 rote für Sportboote in beiden Richtungen. Abstand bei geschlossener Brücke mindestens 100 m. Wunsch zu öffnen: Flagge N und Schallsignal
-  lang-kurz ([boatview](https://www.boatview.io/en/poi/4392/sonderborg-kong-christian-xs-bro), nicht amtlich; am dänischen Broreglement prüfen).
-- Zu klären: Anordnung der roten Lichter, Tiefen am Stadtkai, Strom im Sund.
 
 ## Kühe auf der Sandzunge der Dyvig
 

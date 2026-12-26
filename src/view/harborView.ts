@@ -20,6 +20,7 @@ import { haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
 import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
+import { buildPromenade } from './promenade';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -174,7 +175,7 @@ export class HarborView {
     const bollardMat = new THREE.MeshStandardMaterial({ color: '#2a2d33', metalness: 0.4, roughness: 0.5 });
     // genau dort, wo die Crew belegt
     const pollerNetze = verteilt(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat,
-      h.points.filter((pt) => pt.kind === 'poller').map((pt) => [pt.x, pt.z - 0.05, -pt.y]));
+      h.points.filter((pt) => pt.kind === 'poller' && !pt.pfahl).map((pt) => [pt.x, pt.z - 0.05, -pt.y]));
     if (pollerNetze.length) this.group.add(...pollerNetze);
     // Klampen auf Stegen (und auf dem Päckchen-Nachbarn): Fuß mit zwei Hörnern, längs zur Kante
     const cleats = h.points.filter((pt) => pt.kind === 'klampe');
@@ -321,6 +322,7 @@ export class HarborView {
     const land = landMaterial('#a29d92', ls.maske, ls.rechteck, h.kueste !== undefined || h.haeuser?.land === 'hr');
     if (ls.huegel) ls.huegel.material = land;
     this.group.add(ls.group);
+    if (h.promenade) this.group.add(buildPromenade(h));
     schilfFuerStufe(ls.group, this.stufe === 'einfach');
     const mats = {
       land,

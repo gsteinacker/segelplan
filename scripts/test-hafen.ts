@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { einfach as fernform } from '../src/view/bootsfeld';
@@ -21,7 +22,7 @@ import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { naheAn, punktIn } from '../src/model/umriss';
 import { Bildrate, stufeFuer } from '../src/view/quality';
-import { walmdach } from '../src/view/walmdach';
+import { gekappt, walmdach } from '../src/view/walmdach';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { Brueckenstau } from '../src/hafen/brueckenstau';
 import reviere from '../src/hafen/reviere.json';
@@ -498,6 +499,8 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
     marstal: [[54, 10], [['C1087.8', 51.43, 31.30, 'G', 'Oc', 5], ['C1088', 51.38, 31.33, 'G', 'F'], ['C1088.1', 51.25, 31.34, 'G', 'F'], ['C1087', 51.46, 31.56, 'W', 'Iso', 2], ['C1087.1', 51.58, 31.39, 'W', 'Iso', 4]]],
     faaborg: [[55, 10], [['C1004', 5.57, 14.34, 'R', 'F'], ['C1004.1', 5.67, 14.27, 'R', 'F'], ['C1005', 5.56, 14.27, 'G', 'Fl', 3], ['C1006', 5.54, 14.48, 'G', 'F']]],
     soenderborg: [[54, 9], [['C1115.5', 53.87, 47.47, 'G', 'F']]],
+    // Christian X's Bro nur am Ostpfeiler (4537, 4539): Beim Westpfeiler passen in der Fyrliste Ecke und Breite nicht zusammen
+    'soenderborg-stadt': [[54, 9], [['C1116.4', 54.41, 46.95, 'G', 'Fl', 5], ['C1117', 54.40, 46.86, 'R', 'Fl', 5], ['', 54.67, 47.00, 'R', 'Fl', 3], ['', 54.66, 47.00, 'G', 'Fl', 3]]],
     bagenkop: [[54, 10], [['C1708', 45.19, 40.18, 'G', 'Fl', 3], ['C1708.5', 45.17, 40.30, 'R', 'Fl', 3], ['C1710', 45.18, 40.40, 'W', 'Iso', 4], ['C1710.1', 45.17, 40.46, 'W', 'Iso', 4]]],
     birkholm: [[54, 10], []],
     svendborg: [[55, 10], [['C1595.6', 3.01, 36.91, 'G', 'F'], ['C1595.8', 3.16, 36.81, 'R', 'F'], ['C1596', 3.27, 36.83, 'G', 'Oc', 5], ['C1598', 3.45, 37.13, 'W', 'Q+LFl', 15], ['C1600', 3.54, 37.29, 'R', 'Fl', 3],
@@ -579,7 +582,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   };
   const fehler: string[] = []; let n = 0, weitest = 0;
   for (const p of PLANS) {
-    const [[gb, gl], zeilen] = LISTE[p.id.replace('-stadt', '')], o = p.data.origin;
+    const [[gb, gl], zeilen] = (LISTE[p.id] ?? LISTE[p.id.replace('-stadt', '')]), o = p.data.origin;
     if (!zeilen.length && p.data.feuer.length) fehler.push(`${p.id}: Feuer, das die Liste nicht kennt`);
     for (const [nr, b, l, farbe, art, s] of zeilen) {
       const x = (gl + l / 60 - o.lon) * Math.cos((o.lat * Math.PI) / 180) * 111320, y = (gb + b / 60 - o.lat) * 110540;
@@ -760,4 +763,58 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const merke = () => { for (const h of ['unten', 'oben'] as const) { const i = s.signal(h, true), a = s.signal(h, false); gesehen.add(a); if (i === 'rotgruen') falsch.push(`${s.phase} innen`); if ((a === 'gruen' || i === 'gruen') && s.tor[h] < 1) falsch.push(`${s.phase} grün bei geschlossenem Tor`); } };
   for (const phase of ['offen', 'schliesst', 'wasser', 'oeffnet'] as const) for (const seite of ['unten', 'oben'] as const) { s.phase = phase as typeof s.phase; s.seite = seite; s.tor.unten = +(phase === 'offen' && seite === 'unten'); s.tor.oben = +(phase === 'offen' && seite === 'oben'); merke(); }
   report('Schleuse: Lichter', !falsch.length && gesehen.size === 3, falsch.join(', ') || [...gesehen].join(', '));
+}
+
+// Klappbrücke in Sønderborg: öffnet wenige Sekunden, nachdem ein Boot auf gut 100 m heran ist, bleibt für die Durchfahrt offen und schließt danach; die festen Felder bleiben Hindernis
+{
+  const h = buildPlanHarbor(b, PLANS.find((q) => q.id === 'soenderborg-stadt')!), k = new Klappbruecke(h.klapp![0], h.klapp![0].warte), { x, y, psi } = h.klapp![0], c = Math.cos(psi), s = Math.sin(psi);
+  const boot = (l: number): [number, number][] => [[-5, -1.6], [5, -1.6], [5, 1.6], [-5, 1.6]].map(([a, q]) => [x + (l + a) * c - q * s, y + (l + a) * s + q * c]);
+  let l = -200, offen = NaN, stoss = false, seit = 0;
+  for (let t = 0; l < 230; t += 0.1) { l += 0.13 * 2; k.update(0.1, boot(l), 2.6); if (l < -125) seit = t; if (k.auf === 1 && isNaN(offen)) offen = t - seit; if (k.hindernisse().some((o) => boot(l).some(([a, q]) => pointIn(o.pts as [number, number][], a, q)))) stoss = true; }
+  const zu = k.auf;
+  report('Klappbrücke Sønderborg', offen < 25 && !stoss && zu < 1 && k.hindernisse().length === 3, `offen nach ${offen.toFixed(0)} s, ${stoss ? 'angestoßen' : 'frei durch'}, danach ${zu.toFixed(1)}`);
+}
+
+// Sønderborg: Breite und verwinkelte Häuser tragen ein Dach, oben abgeplattet deckt es noch denselben Grundriss; am Stadtkai liegen Gastboote, die Lücke bleibt frei
+{
+  const D = JSON.parse(readFileSync(new URL('../src/hafen/plans/soenderborg-stadt.json', import.meta.url), 'utf8')) as { buildings: { pts: [number, number][] }[]; stadt: { pts: [number, number][] }[] };
+  const fl = (p: number[][]) => Math.abs(p.reduce((q, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return q + x * v - u * y; }, 0) / 2);
+  let ohne = 0, falsch = 0, hoch = 0; const alle = [...D.buildings, ...D.stadt];
+  for (const { pts } of alle) { const w = walmdach(pts, 0.85, 0.3, 200); if (!w) { ohne++; continue; } const g = gekappt(w, 5.5), a = w.reduce((q, p) => q + fl(p), 0); if (Math.abs(g.reduce((q, p) => q + fl(p), 0) - a) > 0.02 * a) falsch++; hoch = Math.max(hoch, ...g.flat().map((v) => v[2])); }
+  report('Dächer Sønderborg', ohne < alle.length * 0.02 && !falsch && hoch < 5.51, `${alle.length} Häuser, ${ohne} ohne Dach, ${falsch} undicht, höchstens ${hoch.toFixed(1)} m`);
+  const h = buildPlanHarbor(b, PLANS.find((q) => q.id === 'soenderborg-stadt')!), z = h.tasks.laengsseits!.zone!, kai = h.neighbors.filter((n) => n.x > -30 && n.x < 30 && n.y > -65 && n.y < 240);
+  report('Gastboote am Stadtkai', kai.length >= 12 && !kai.some((n) => Math.hypot(n.x - z.x, n.y - z.y) < z.l / 2), `${kai.length} Boote`);
+}
+
+// Poller stehen an der Kante, nicht mitten auf dem Weg, auch wo der Kai abknickt; an der Promenade sind es die Pfähle
+{
+  // Abstand zum Umriss selbst; naheAn zählte auch das Innere
+  const rand = (u: [number, number][], x: number, y: number) => Math.min(...u.map(([ax, ay], i) => { const [bx, by] = u[(i + 1) % u.length], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); }));
+  const falsch: string[] = [];
+  for (const p of PLANS) {
+    const h = buildPlanHarbor(b, p), z = h.tasks.laengsseits?.zone, po = h.points.filter((q) => q.kind === 'poller');
+    const weg = po.filter((q) => !h.areas.some((a) => rand(a.pts, q.x, q.y) < 1.55)).length;
+    if (weg) falsch.push(`${p.id}: ${weg} neben der Kante`);
+    if (p.promenade && po.filter((q) => q.pfahl && Math.hypot(q.x - z!.x, q.y - z!.y) < 9).length < 4) falsch.push(`${p.id}: zu wenige Pfähle am Platz`);
+  }
+  report('Poller an der Kante', !falsch.length, falsch.join(', ') || `${PLANS.length} Häfen`);
+}
+
+// Am Kai, das Päckchen-Boot dicht achteraus: Die Crew steigt auf den Kai und belegt an den Pfählen, nicht auf dem fremden Boot (Anna hing dort in der Luft)
+{
+  const p = PLANS.find((q) => q.id === 'soenderborg-stadt')!, eigen = cloneBoat(findBoat('vindo50ketch', HARBOR_BOATS)!), h = buildPlanHarbor(eigen, p, 'knallvoll'), z = h.tasks.paeckchen?.zone;
+  const wirt = h.neighbors.find((n) => z && Math.abs(n.psi - z.psi) < 0.01 && Math.hypot(n.x - z.x, n.y - z.y) < 5)!, fehler: string[] = [];
+  const klampen = h.points.filter((q) => q.boot), deck = h.land.filter((o) => o.kind === 'boot');
+  if (klampen.length < 4 || klampen.some((q) => !deck.some((o) => pointIn(o.pts as [number, number][], q.x, q.y)))) fehler.push('Klampe neben dem Rumpf');
+  // eigenes Boot vor und hinter dem Nachbarn, Bug in beide Richtungen
+  for (const vorn of [1, -1]) for (const dreh of [0, Math.PI]) {
+    const ab = (wirt.boat.hull.loa + eigen.hull.loa) / 2 + 0.5, c = Math.cos(z!.psi), s = Math.sin(z!.psi), nx = z!.x - wirt.x, ny = z!.y - wirt.y, l = Math.hypot(nx, ny), q = (eigen.hull.beam - wirt.boat.hull.beam) / 2;
+    const sim = initialState(wirt.x + c * ab * vorn + (nx / l) * q, wirt.y + s * ab * vorn + (ny / l) * q, z!.psi + dreh), m = new Mooring(buildManeuverParams(eigen), h, 2); m.reset(h.tasks.frei, sim, 2);
+    const bb = -Math.sin(sim.psi) * -nx + Math.cos(sim.psi) * -ny > 0, leinen = bb ? ['vor-bb', 'achter-bb'] as const : ['vor-stb', 'achter-stb'] as const;
+    let nass = 0;
+    for (const id of leinen) m.command(id, 'fest');
+    for (let i = 0; i < 600; i++) { m.update(0.1); if (m.crew.some((k) => !k.aboard && !h.areas.some((a) => pointIn(a.pts, k.wx, k.wy)))) nass++; }
+    if (nass || leinen.some((id) => !m.isFast(id) || m.lines[id].anchor?.boot)) fehler.push(`${vorn > 0 ? 'davor' : 'dahinter'} ${dreh ? 'gedreht' : ''}: ${nass / 10} s nicht auf dem Kai, ${leinen.map((id) => `${id} ${m.lines[id].anchor?.boot ? 'am Nachbarboot' : m.isFast(id) ? 'fest' : 'lose'}`).join(', ')}`);
+  }
+  report('Crew am Kai neben dem Nachbarboot', !fehler.length, fehler.join('; ') || 'beide Leinen an den Pfählen');
 }

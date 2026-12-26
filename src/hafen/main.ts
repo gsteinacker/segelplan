@@ -42,6 +42,7 @@ import { drehzahl } from '../model/drehzahl';
 import { Klappbruecke } from './klappbruecke';
 import { Brueckenstau } from './brueckenstau';
 import { KlappbrueckeView } from '../view/klappbrueckeView';
+import { ZweiklappenbrueckeView } from '../view/zweiklappenbruecke';
 import { Schleuse, uebungsschleuse } from './schleuse';
 import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
@@ -300,6 +301,9 @@ function landZ(x: number, y: number) {
   if (harbor.areas.length) {
     // Stege zuerst (liegen über dem Wasser, oft neben dem Land)
     const a = harbor.areas.find((ar) => ar.kind === 'steg' && pointIn(ar.pts, x, y)) ?? harbor.areas.find((ar) => pointIn(ar.pts, x, y));
+    // auf dem Nachbarboot (Päckchen): Deckshöhe
+    const wirt = a ? undefined : harbor.neighbors.find((n) => Math.hypot(x - n.x, y - n.y) < n.boat.hull.loa / 2);
+    if (wirt) return wirt.boat.hull.freeboard + 0.05;
     return (a?.top ?? 1.3) + 0.06 - (a?.kind === 'steg' ? 0 : festTiefer);
   }
   const hoch = harbor.blocks.find((b) => b.hoch && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1)?.hoch;
@@ -797,7 +801,7 @@ let festTiefer = 0;
 /** Schleusenkammer des Hafens (ADR 0033) und ihre Tore im Bild */
 let schleuse: Schleuse | null = null, tore: Schleusentore | null = null;
 /** Klappbrücken des Hafens mit ihrem Bild */
-let klapp: { b: Klappbruecke; v: KlappbrueckeView }[] = [];
+let klapp: { b: Klappbruecke; v: KlappbrueckeView | ZweiklappenbrueckeView }[] = [];
 const wegDamit = (g: THREE.Group) => { stage.scene.remove(g); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); };
 /** wartende Boote vor den Klappbrücken: je Brücke keines bis zwei, bei jedem Start neu ausgelost (Modell) */
 let stau: { s: Brueckenstau; bilder: THREE.Group[] }[] = [];
@@ -811,7 +815,7 @@ function stelleStau() {
 }
 function stelleSchleuse() {
   for (const k of klapp) wegDamit(k.v.group);
-  klapp = (harbor.klapp ?? []).map((p) => { const b = new Klappbruecke(p, Math.random() < 0.4 ? 0 : 10 + Math.random() * 35), v = new KlappbrueckeView(b); stage.scene.add(v.group); return { b, v }; });
+  klapp = (harbor.klapp ?? []).map((p) => { const b = new Klappbruecke(p, p.warte ?? (Math.random() < 0.4 ? 0 : 10 + Math.random() * 35)), v = p.art === 'zweiklappig' ? new ZweiklappenbrueckeView(b) : new KlappbrueckeView(b); stage.scene.add(v.group); return { b, v }; });
   stelleStau();
   if (tore) wegDamit(tore.group);
   schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;

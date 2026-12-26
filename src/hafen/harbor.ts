@@ -82,6 +82,9 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'tempel'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
   /** hoher achteckiger Turm mit Umgängen, durchbrochener Laterne und Zwiebelhaube (Lange Jan) */
   | { art: 'achteckturm'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
+  /** Abgetrepptes Hochhaus auf flachem Sockelbau (Hotel Alsik): Sockel als Umriss pts bis zur Höhe h, Stufen als [x0, y0, x1, y1, Höhe], alles im Rahmen psiDeg um x, y;
+   *  band: Glasgeschoss von … bis. Höhe aus OpenStreetMap, Stufen nach Foto geschätzt */
+  | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
@@ -97,7 +100,19 @@ export function hoeheAt(g: HoehenGrid | undefined, x: number, y: number): number
 }
 export interface Pile { x: number; y: number }
 /** Festpunkt zum Belegen einer Leine; z = Höhe über Wasser */
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'anker' | 'muring'; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
+/** Pfähle an der Promenade: alle 3 m, 0,25 m hinter der Kante, Land rechts der Linie (Abstand nach Foto geschätzt) */
+export function promenadenPfaehle(linien: [number, number][][]): [number, number][] {
+  return linien.flatMap((line) => {
+    const aus: [number, number][] = []; let s = 1.5;
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [ax, ay] = line[i], [bx, by] = line[i + 1], l = Math.hypot(bx - ax, by - ay), c = (bx - ax) / l, q = (by - ay) / l;
+      for (; s <= l; s += 3) aus.push([ax + c * s + q * 0.25, ay + q * s - c * 0.25]);
+      s -= l;
+    }
+    return aus;
+  });
+}
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'anker' | 'muring';
@@ -133,6 +148,10 @@ export interface Mark { x: number; y: number; kind: string }
 export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   const x = px - w.x, y = py - w.y, d = Math.hypot(x, y);
   if (w.art === 'tempel') return d < w.l / 2;
+  if (w.art === 'stufenturm') { // Mitte des Umrisses, auf den Meter genau reicht
+    const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c, xs = w.pts.map((p) => p[0]), ys = w.pts.map((p) => p[1]);
+    return Math.hypot(u - (Math.min(...xs) + Math.max(...xs)) / 2, v - (Math.min(...ys) + Math.max(...ys)) / 2) < 15;
+  }
   if (w.art !== 'kirche') return (w.art === 'schaft' && d < w.r) || (w.art === 'muehle' && d < w.b * 0.3) || (w.art === 'kuppel' && d < w.r * 0.4);
   const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
   return w.schiffe.some(([u0, v0, u1, v1]) => u > u0 && u < u1 && v > v0 && v < v1);
@@ -214,6 +233,13 @@ export interface Harbor {
   schleuse?: Kammer;
   /** Klappbrücken, die für wartende Boote öffnen */
   klapp?: BrueckenPlan[];
+  /** Zeilen schmaler Häuser vor den Blöcken der Karte (nur Bild), Land links der Linie: Breite b, Traufhöhe h über Boden, Farben; Giebel zur Straße oder Zwerchgiebel
+   *  [Lage, Breite]; Balkone als Anteil der Front; Maße nach Fotos geschätzt */
+  hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[] }[];
+  /** Verwinkelte und breite Häuser mit Walmdach statt Flachdach (Dänemark; in Kroatien immer) */
+  walmdach?: true;
+  /** Hafenpromenaden (nur Bild): Linie an der Kaikante, das Wasser liegt links */
+  promenade?: [number, number][][];
   /** Boote, die davor warten können */
   stau?: StauPlan[];
   /** Start unter Maschine mit geborgenen Segeln */
@@ -253,6 +279,12 @@ export function boatPoly(b: BoatPreset, x: number, y: number, psi: number): [num
   return local.map(([a, bb]) => [x + a * c - bb * s, y + a * s + bb * c]);
 }
 
+
+/** Klampen eines Nachbarboots zum Belegen im Päckchen: Lage längs und halbe Breite dort, 15 cm innerhalb der Bordwand (Umriss wie boatPoly) */
+export function nachbarKlampen(b: BoatPreset): [number, number][] {
+  const L = b.hull.loa / 2, B = b.hull.beam / 2, bug = L - 1.2;
+  return [[bug, Math.min(0.85 * B, (0.85 * B * (L - bug)) / (0.45 * L)) - 0.15], [L * 0.25, B * 0.9 - 0.15], [-L * 0.3, B * 0.95 - 0.15], [-L + 0.5, B * 0.75 - 0.15]];
+}
 
 export function buildHarbor(own: BoatPreset): Harbor {
   const loa = own.hull.loa, beam = own.hull.beam;
@@ -341,10 +373,8 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const hostPoly = boatPoly(host, hostN.x, hostN.y, hostN.psi);
   land.push({ pts: hostPoly, closed: true, kind: 'boot' });
   {
-    const HL = host.hull.loa / 2, HB = host.hull.beam / 2, z = host.hull.freeboard;
-    for (const [dx, f] of [[HL - 0.6, 0.55], [HL * 0.25, 0.95], [-HL * 0.3, 0.95], [-HL + 0.5, 0.75]] as const) {
-      points.push({ x: hostN.x - dx, y: hostN.y - HB * f + 0.15, z, kind: 'klampe', dir: hostN.psi });
-    }
+    const z = host.hull.freeboard;
+    for (const [dx, q] of nachbarKlampen(host)) points.push({ x: hostN.x - dx, y: hostN.y - q, z, kind: 'klampe', dir: hostN.psi, boot: true });
   }
   const raftY = hostN.y - host.hull.beam / 2 - beam / 2 - 0.3;
 

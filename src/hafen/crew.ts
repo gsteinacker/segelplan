@@ -18,6 +18,7 @@ const LASSO_SPEED = 0.6;     // m/s
 const THROW_REACH = 9;       // m
 const SHORE_HELP = 30;       // m – so weit läuft jemand an Land, um eine Leine anzunehmen
 const KLAMPE_HOCH = 1.1;      // m: Klampe über Wasser (Richtwert)
+const KAI_NAH = 2;            // m: näher an der Bordwand passt kein Nachbarboot dazwischen (das schmalste ist 2,2 m breit)
 const MAX_LINE = 15;         // m Leinenlänge
 const WALK_DECK = 1.3;       // m/s an Deck (zügig, beim Manöver)
 const WALK_LAND = 1.6;       // m/s an Land (zügig)
@@ -245,10 +246,29 @@ export class Mooring {
     return Math.hypot(s.u - s.r * by, s.v + s.r * bx);
   }
 
+  /** Liegt das Boot am Kai, ist der Nachbar vor oder hinter ihm kein Land: Die Crew steigt auf den Kai und belegt dort, nicht auf dem fremden Boot.
+   *  Nur außen am Nachbarn (Päckchen, der Kai ist weiter weg) zählt dessen Deck. Je Lage einmal gerechnet */
+  private kaiLage = { x: NaN, y: NaN, psi: NaN, nah: false };
+  private amKai(): boolean {
+    const { x, y, psi } = this.sim, k = this.kaiLage;
+    if (Math.abs(x - k.x) + Math.abs(y - k.y) + Math.abs(psi - k.psi) < 0.02) return k.nah;
+    const ufer = this.h.land.filter((o) => o.kind !== 'boot');
+    let nah = false;
+    if (ufer.length < this.h.land.length) for (const s of [1, -1]) {
+      // mit der Bordwand entlang: zwei von drei Stellen einer Seite. Nur ein Ende an einer Stegecke zählt nicht (Traube in Lyø)
+      const dort = [-0.35, 0, 0.35].filter((a) => { const [px, py] = this.toWorld(a * this.p.loa, s * this.halfBeamAt(a * this.p.loa)); return ufer.some((o) => polyDist(o, px, py).d < KAI_NAH); });
+      nah ||= dort.length >= 2;
+    }
+    this.kaiLage = { x, y, psi, nah };
+    return nah;
+  }
+
   /** Abstand eines Weltpunkts zum nächsten Land (0 = auf Land) und der nächste Landpunkt */
   nearestLand(px: number, py: number): { d: number; x: number; y: number } {
     let best = { d: Infinity, x: px, y: py };
+    const kai = this.amKai();
     for (const o of this.h.land) {
+      if (kai && o.kind === 'boot') continue;
       const r = polyDist(o, px, py);
       if (r.d < best.d) best = r;
     }
@@ -323,7 +343,7 @@ export class Mooring {
       const fromBoat = pt.kind === 'dalbe' || pt.kind === 'boje';
       if (pilesOnly === true && !fromBoat) continue;
       if (pilesOnly === false && fromBoat) continue;
-      if (pt.kind === 'muring' || pt.kind === 'anker') continue;
+      if (pt.kind === 'muring' || pt.kind === 'anker' || (pt.boot && this.amKai())) continue;
       if (Math.hypot(pt.x - wx, pt.y - wy) > MAX_LINE) continue;
       const [, by] = this.toBoat(pt.x, pt.y);
       if (by * l.side < -0.8) continue; // nicht quer übers Boot

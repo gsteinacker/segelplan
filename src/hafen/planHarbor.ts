@@ -4,7 +4,7 @@ import { naheAn, punktIn } from '../model/umriss';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
-import { depthAt, felsHoehe, hoeheAt, imWahrzeichen, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
+import { depthAt, felsHoehe, hoeheAt, imWahrzeichen, nachbarKlampen, promenadenPfaehle, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
 import { pointIn } from './kai';
 import type { PlanConfig } from './plans';
 import type { Land } from '../view/flagge';
@@ -207,7 +207,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     for (let s = -30; s <= 30; s += 4) {
       const x = q.foot[0] + q.d[0] * s - q.n[0] * 0.6, y = q.foot[1] + q.d[1] * s - q.n[1] * 0.6;
       // am Steg (niedriger als Land und Mole) nur auf dem Steg selbst, nicht dahinter an Land
-      if (areas.some((a) => (a.kind === 'steg') === q.top < 1.2 && pip(a.pts, x, y))) points.push({ x, y, z: q.top + 0.3, kind: 'poller' });
+      // und nur an der Kante: Knickt der Kai ab, stünden sie sonst mitten auf dem Weg
+      const amRand = (a: P[]) => a.some((p, i) => segDist(x, y, p, a[(i + 1) % a.length]).d < 1.5);
+      if (areas.some((a) => (a.kind === 'steg') === q.top < 1.2 && pip(a.pts, x, y) && amRand(a.pts))) points.push({ x, y, z: q.top + 0.3, kind: 'poller' });
     }
   }
   // Flächige Stege (in OSM als Umriss statt als Linie, z. B. ganz Birkholm): Poller an allen Kanten zum Wasser.
@@ -257,6 +259,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     }
     return hits >= 11;
   };
+  // Promenade: Die Pfähle mit den weißen Köpfen (src/view/promenade.ts) sind die Poller, andere gibt es dort nicht
+  if (cfg.promenade) {
+    const pfaehle = promenadenPfaehle(cfg.promenade), top = areas.find((a) => a.kind === 'land')?.top ?? 1.3;
+    for (let i = points.length - 1; i >= 0; i--) if (points[i].kind === 'poller' && pfaehle.some(([x, y]) => Math.hypot(points[i].x - x, points[i].y - y) < 5)) points.splice(i, 1);
+    for (const [x, y] of pfaehle) points.push({ x, y, z: top + 0.7, kind: 'poller', pfahl: true });
+  }
   // Stadtkai: Poller an allen Ufermauern, die im Schutz des Hafens liegen und an denen Häuser stehen. OpenStreetMap kennt die wenigsten Poller;
   // Abstand 6 m, 0,6 m hinter der Kante, höchstens 45 m (oder wie angegeben) vom nächsten Haus (Faustregeln, Modell)
   if (cfg.stadtkai) {
@@ -383,6 +391,23 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       if (poly.some(([px, py]) => solidNear(px, py, 0.1))) return;
       neighbors.push({ boat: nb, x, y, psi: k === 0 ? berth!.psi : berth!.psi + Math.PI, ...taufe(900 + k) });
     });
+  }
+  // Kai mit Promenade: Dort liegen Gastboote hintereinander, manche zu zweit; die Lücke der Aufgabe bleibt frei (Zahl und Lage erfunden)
+  for (const [z, line] of (cfg.kaiboote ? cfg.promenade ?? [] : []).entries()) for (let i = 0; i + 1 < line.length; i++) {
+    const [ax, ay] = line[i], L = Math.hypot(line[i + 1][0] - ax, line[i + 1][1] - ay), ux = (line[i + 1][0] - ax) / L, uy = (line[i + 1][1] - ay) / L, liegt = neighbors.slice(inBoxen).map((n) => boatPoly(n.boat, n.x, n.y, n.psi));
+    let s = 3;
+    for (let k = 0; k < 40; k++) {
+      const nr = 2000 + z * 200 + i * 60 + k, nb = fleet[Math.floor(hash(nr, 51) * fleet.length)], l = nb.hull.loa; if (s + l > L - 3) break;
+      const m = s + l / 2; s += l + 1.5 + 2.5 * hash(nr, 52);
+      if (hash(nr, 53) < 0.1) continue;
+      let ab = 0.35;
+      for (const b of hash(nr, 54) < 0.4 ? [nb, fleet[Math.floor(hash(nr, 55) * fleet.length)]] : [nb]) {
+        if (b.hull.loa > l + 0.5) break;
+        const q = ab + b.hull.beam / 2, x = ax + ux * m - uy * q, y = ay + uy * m + ux * q, psi = Math.atan2(uy, ux) + (hash(nr, 56) < 0.6 ? Math.PI : 0), poly = boatPoly(b, x, y, psi);
+        if ((berth && Math.hypot(x - berth.x, y - berth.y) < gap / 2 + l / 2 + 2) || poly.some(([px, py]) => solidNear(px, py, 0.1)) || liegt.some((o) => o.some(([px, py]) => pip(poly, px, py) || polyDist(poly, px, py) < 0.8) || poly.some(([px, py]) => pip(o, px, py)))) break;
+        neighbors.push({ boat: b, x, y, psi, ...taufe(nr) }); ab += b.hull.beam + 0.3;
+      }
+    }
   }
   for (const [i, [x, y]] of (cfg.anker?.lieger ?? []).entries()) {
     const nb = fleet[Math.floor(hash(i, 41) * fleet.length)];
@@ -559,7 +584,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
 
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, hauszeilen: cfg.hauszeilen, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => { const w = cfg.wahrzeichen?.find((q) => Math.hypot(q.x - f.x, q.y - f.y) < 10); if (!w) return f;
@@ -567,7 +592,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
     }), laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung, kueste: cfg.kueste, naturufer: cfg.naturufer, blocks: [], tasks,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: cfg.flachdach && D.umgebung ? { ...D.umgebung, flach: [...D.umgebung.flach, ...cfg.flachdach] } : D.umgebung, kueste: cfg.kueste, naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;
@@ -605,8 +630,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       if (!gehe([z.x + n[0] * (beam / 2 + 5), z.y + n[1] * (beam / 2 + 5)], ab && [ab.x, ab.y])) return false;
       reserviert.push(orientedRect(z.x, z.y, z.psi, loa + 3, beam + 2));
       land.push({ pts: boatPoly(wirt.boat, wirt.x, wirt.y, wirt.psi), closed: true, kind: 'boot' });
-      const HL = wirt.boat.hull.loa / 2, HB = wirt.boat.hull.beam / 2, c = Math.cos(wirt.psi), s = Math.sin(wirt.psi);
-      for (const [dx, f] of [[HL - 0.6, 0.55], [HL * 0.25, 0.95], [-HL * 0.3, 0.95], [-HL + 0.5, 0.75]]) points.push({ x: wirt.x + c * dx + n[0] * (HB * f - 0.15), y: wirt.y + s * dx + n[1] * (HB * f - 0.15), z: wirt.boat.hull.freeboard, kind: 'klampe', dir: wirt.psi });
+      const c = Math.cos(wirt.psi), s = Math.sin(wirt.psi);
+      for (const [dx, q] of nachbarKlampen(wirt.boat)) points.push({ x: wirt.x + c * dx + n[0] * q, y: wirt.y + s * dx + n[1] * q, z: wirt.boat.hull.freeboard, kind: 'klampe', dir: wirt.psi, boot: true });
       tasks[id] = {
         id, title: id === 'paeckchen' ? 'Ins Päckchen' : 'An die Traube am Stegkopf',
         text: `Alles belegt. ${wo} liegt ${wirt.boat.name}${wirt.name ? ` „${wirt.name[0]}“` : ''} außen: Leg dich längsseits daran (grün markiert). Die Crew steigt über und belegt an den Klampen des Nachbarn. Fest bist du mit Vor- und Achterleine und mindestens einer Spring. Boote und Platz sind erfunden (Modell).`,

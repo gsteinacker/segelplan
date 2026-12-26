@@ -62,6 +62,12 @@ npx tsx scripts/import-harbors.ts [id …]
   Verteilung ist erfunden. Schmales Land gilt im Hafen als Mole und behält seine Kante. Nicht in Häfen mit Tide: Dort fiele der Streifen trocken.
 - **Dyvig, Thurø Bund, Lindelse Nor:** größerer Ausschnitt mit Geländehöhen (EMODnet), fester Nullpunkt. In Lindelse Nor sind die Höhen mit 1,6 angehoben, weil das Raster die Hügelinseln
   abflacht (geschätzt). Farben der Dorfhäuser (`ferienhaeuser: 'dorf'`) sind erfunden. Badehotel Dyvig: Umriss aus OpenStreetMap, weiß mit rotem Dach nach Beschreibungen, Höhe geschätzt.
+- **Sønderborg (Stadthafen):** Ufer, Häuser, Brückenfeuer, Lage und Breite der Klappe aus OpenStreetMap, 4,5 m Höhe unter der Klappe und Öffnungszeiten von der Kommune. Form von
+  Brücke, Signalmast und Promenade nach Fotos (Wikimedia Commons, nur als Vorlage), Maße geschätzt; Laternen, Bänke, Bäume und Cafés sind erfunden. Die Karte kennt am Stadtkai nur ganze
+  Blöcke: Die Zeile schmaler Häuser davor (`hauszeilen`) folgt in Reihenfolge, Breite, Farbe und Giebeln Fotos, Höhen geschätzt. Hotel Alsik: Umriss und 70 m aus OpenStreetMap,
+  Stufen und Fassade nach Foto. Bedeutung der roten Lichter
+  nach boatview.io, nicht am amtlichen Broreglement geprüft. Die Feuer der Alssundbroen im Norden (außerhalb des
+  Ausschnitts) sind in OpenStreetMap fest, laut Fyrliste 2022 aber Fl.3s und Iso.4s. Die Brücke öffnet anders als in Wirklichkeit immer kurz nach Ankunft; die Felder unter Bogen und Zufahrt sind gesperrt.
 - **Kirchen, Mühlen und Schloss der Südsee** (`wahrzeichen`): Lage und Umrisse aus OpenStreetMap. Backstein und Kupferlaterne (St. Nikolai, Svendborg), Backstein (Kerteminde, St. Marien
   in Sønderborg) und Laternenspitze (Ærøskøbing) nach Beschreibungen, alle Höhen und die übrigen Farben angenommen. Schloss Sønderborg ist die OSM-Relation 2415351; der Import liest nur
   einfache Umrisse, keine Gebäude mit Innenhof, darum steht es als Wahrzeichen in `plans/index.ts`.

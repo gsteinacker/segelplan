@@ -82,6 +82,12 @@ export function buildLandschaft(h: Harbor): Landschaft {
   c.clearRect(0, 0, nx, ny);
   for (const a of h.areas) if (a.kind === 'steg') { pfad(a.pts); c.fill(); }
   for (const p of h.points) if (p.kind === 'poller') { c.beginPath(); c.arc((p.x - b.x0) / zelle, (p.y - b.y0) / zelle, 1, 0, 7); c.fill(); }
+  // Promenade: von der Kante bis vor die Häuser gepflastert, Land rechts der Linie
+  c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, 3 / zelle);
+  for (const line of h.promenade ?? []) for (const ab of [3, 12]) for (let i = 0; i + 1 < line.length; i++) {
+    const [ax, ay] = line[i], [bx, by] = line[i + 1], l = Math.hypot(bx - ax, by - ay), px = ((by - ay) / l) * ab, py = (-(bx - ax) / l) * ab;
+    c.beginPath(); c.moveTo((ax + px - b.x0) / zelle, (ay + py - b.y0) / zelle); c.lineTo((bx + px - b.x0) / zelle, (by + py - b.y0) / zelle); c.stroke();
+  }
   const hafenStart = lies();
   for (let i = 0; i < haus.length; i++) if (haus[i]) hafenStart[i] = 1;
 

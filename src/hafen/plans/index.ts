@@ -96,6 +96,13 @@ export interface PlanConfig {
   /** Schleuse und Klappbrücken (ADR 0033) */
   schleuse?: Kammer;
   klapp?: BrueckenPlan[];
+  promenade?: P[][];
+  walmdach?: true;
+  hauszeilen?: import('../harbor').Harbor['hauszeilen'];
+  /** moderne Häuser mit Flachdach, das die Karte nicht nennt: ein Punkt im Umriss */
+  flachdach?: P[];
+  /** Gastboote längs der Promenade */
+  kaiboote?: true;
   /** Boote, die vor den Klappbrücken warten können */
   stau?: StauPlan[];
   /** Start unter Maschine mit geborgenen Segeln: Liegt im Kanal, dort segelt man nicht */
@@ -216,6 +223,36 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-110, -35], boxText: 'an einem der langen Stege vom Ufer aus',
     quay: [-55, 30], quayText: 'an der Uferkante zwischen zwei Stegen',
     hinweis: `Das ist der Yachthafen, nicht der Stadtkai am Alssund. ${OSTSEE}`,
+  },
+  {
+    id: 'soenderborg-stadt', stadtkai: true, name: 'Sønderborg (Stadthafen)', laden: () => import('./soenderborg-stadt.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz', motorStart: true, walmdach: true, kaiboote: true,
+    // P-huset, Alssund-kollegiet, Kongebrohuset und Wohnblock daneben
+    flachdach: [[-33, 695], [-35, 648], [-186, 762], [0, 575]],
+    // Stadtkai von Nord nach Süd: Backsteinzeile, Grau, Ocker, Weiß, Mintgrün; hinter der Gasse das kleine weiße Haus, Rosa und so weiter bis zum gelben Eckhaus
+    hauszeilen: [
+      { von: [56.3, 180.6], bis: [50.7, 130.4], haeuser: [{ b: 12.6, h: 12.2, ziegel: true, wand: '#b4553a', dach: '#a8452e', zwerch: [[0.25, 4.4], [0.75, 4.4]], balkon: [0.25, 0.75] }, { b: 12.6, h: 12.2, ziegel: true, wand: '#b4553a', dach: '#a8452e', zwerch: [[0.25, 4.4], [0.75, 4.4]], balkon: [0.25, 0.75] }, { b: 12.6, h: 12.2, ziegel: true, wand: '#b4553a', dach: '#a8452e', zwerch: [[0.25, 4.4], [0.75, 4.4]], balkon: [0.25, 0.75] }, { b: 12.6, h: 12.2, ziegel: true, wand: '#b4553a', dach: '#a8452e', zwerch: [[0.25, 4.4], [0.75, 4.4]], balkon: [0.25, 0.75] }] },
+      { von: [49.1, 122.4], bis: [42, 64.2], haeuser: [
+        { b: 12.9, h: 9.2, wand: '#b3aea5', dach: '#a5432f', zwerch: [[0.17, 3.8], [0.83, 3.8]], balkon: [0.17, 0.83] }, { b: 13.4, h: 9.6, wand: '#dca043', dach: '#a5432f', zwerch: [[0.5, 4]], balkon: [0.5], markise: '#a83232' },
+        { b: 14.1, h: 9.2, wand: '#eeebe2', dach: '#a5432f', zwerch: [[0.12, 3], [0.82, 3.6]], markise: '#5c6b62' }, { b: 18.2, h: 12.2, wand: '#b7cdb2', dach: '#3f3d3e', zwerch: [[0.14, 4], [0.5, 4.6], [0.86, 4]], balkon: [0.5], markise: '#3f5a4c' }] },
+      { von: [41.6, 63], bis: [34.4, -4.6], haeuser: [
+        { b: 6.2, h: 4.4, wand: '#f0ebdc', dach: '#a5432f', giebel: true }, { b: 10.2, h: 12.4, wand: '#dfb2ac', dach: '#a5432f', zwerch: [[0.72, 4]], balkon: [0.72], markise: '#8f3a3a' }, { b: 8, h: 6.4, wand: '#b88a45', dach: '#3f3d3e', giebel: true },
+        { b: 5.4, h: 9.2, wand: '#d98653', dach: '#3f3d3e', giebel: true }, { b: 8, h: 9.2, wand: '#e2bd66', dach: '#a5432f', zwerch: [[0.5, 3.6]] }, { b: 5, h: 6.4, wand: '#efece4', dach: '#a5432f' },
+        { b: 13, h: 9.4, wand: '#e8ba5c', dach: '#a5432f' }, { b: 12, h: 9.2, wand: '#bab5aa', dach: '#a5432f', zwerch: [[0.2, 3.6], [0.72, 3.6]], balkon: [0.2, 0.72] }] },
+      { von: [34.6, -5.2], bis: [19, -46.2], haeuser: [
+        { b: 20, h: 9.2, wand: '#bab5aa', dach: '#a5432f', zwerch: [[0.14, 3.6], [0.5, 3.6], [0.86, 3.6]], balkon: [0.14, 0.5, 0.86] }, { b: 7, h: 9.2, wand: '#a9b9c2', dach: '#a5432f', zwerch: [[0.5, 3.4]] }, { b: 16.4, h: 9.6, wand: '#efd6a6', dach: '#3f3d3e' }] },
+    ],
+    // Schloss, Marienkirche und Bymøllen wie beim Yachthafen
+    wahrzeichen: [{ art: 'stufenturm', x: -110.5, y: 617, psiDeg: 117.7, h: 10, band: [55, 59], stufen: [[9, -7.5, 31, 8.5, 70], [31, -7.5, 36, 8.5, 38], [36, -7.5, 41, 8.5, 28], [41, -7.5, 50, 8.5, 21], [50, -4, 66, 8.5, 14]], pts: [[56.3, 24.1], [53.1, 16.2], [45.9, 8.7], [10.0, 8.7], [1.9, 6.9], [-0.5, -0.1], [2.1, -33.9], [2.2, -42.9], [11.7, -44.1], [16.3, -29.8], [33.7, -31.0], [39.8, -45.9], [47.3, -42.6], [51.4, -32.3], [82.2, -31.6], [94.1, -22.2], [105.8, -17.1], [109.1, 4.5], [109.2, 12.9], [78.2, 17.7]] }, { art: 'schloss', x: -70.3, y: -173.4, psiDeg: 0, h: 15, turm: { x: -34.5, y: 32, r: 5.5, h: 17 }, fluegel: [[[-32.6, 19], [29.7, 19], [26.6, 31.7], [-34, 31.8]], [[-25, -19.2], [38.7, -19.2], [41.6, -31.3], [-21, -32]], [[-33.6, 24], [-21, 24], [-13, -18.5], [-25.5, -20.5]], [[20.5, 20], [29.7, 20], [38.7, -21], [29.5, -21]]] }, { art: 'kirchturm', x: 108.7, y: 323.1, psiDeg: -19, b: 7.5, h: 24, helm: 25, dach: '#5b4338', wand: '#9a4a38' }, { art: 'kirche', x: 130, y: 316, psiDeg: -19, h: 9, schiffe: [[-17, -7, 23, 7]], wand: '#9a4a38', dach: '#a94f33' }, { art: 'muehle', x: 172.9, y: -230.6, psiDeg: 230, b: 9.5, h: 19, farbe: '#8a5a45' }],
+    // von Norden durch den Alssund, an der Marina Verdens Ende vorbei
+    start: { x: -400, y: 815, psiDeg: -42 },
+    // südlich der Brücke, vor dem Stadtkai
+    startAufgabe: { x: -80, y: 190, psiDeg: -95 },
+    fairways: [{ line: [[-400, 815], [-250, 640], [-190, 450], [-134, 330], [-121, 220], [-70, 110], [-60, -60], [-190, -190]], w: 50, depth: 6 }],
+    // Kong Christian den X's Bro: Klappe 30 m, geschlossen 4,5 m hoch (Kommune), Lage aus OpenStreetMap. Öffnet anders als in Wirklichkeit immer kurz nach Ankunft
+    klapp: [{ name: 'Die Klappbrücke', x: -127.5, y: 277, psi: (-83.3 * Math.PI) / 180, weite: 30, bahn: 12.6, hoch: 4.5, fest: [[-46, -15], [15, 145]], nah: 130, warte: 3, art: 'zweiklappig' }],
+    promenade: [[[-9.5, -60], [17.8, 11.5], [28.3, 117.3], [24.3, 238.2]]],
+    box: [0, 0], boxText: '', quay: [23.5, 80], quayText: 'am Stadtkai vor der Häuserzeile',
+    hinweis: `Fahr langsam auf die Brücke zu, dann öffnet sie nach wenigen Sekunden. In Wirklichkeit öffnet sie tagsüber nur etwa stündlich. Die Signale sind dänisch: ein Rot heißt warten, fünf rote blinkend gleich geht es los, fünf feste rote freie Fahrt für Sportboote. Der Strom im Sund fehlt. ${OSTSEE}`,
   },
   {
     id: 'bagenkop', name: 'Bagenkop', laden: () => import('./bagenkop.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,

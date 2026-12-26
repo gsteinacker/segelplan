@@ -1711,6 +1711,19 @@ const TESTS: Record<string, () => Promise<void>> = {
     });
     ok(r.weit === '0,0,0' && r.nah === '1,0,0', `nur die nahe Brücke öffnet (${JSON.stringify(r)})`);
     ok(r.kammer >= 20, `Poller an beiden Kammerwänden (${r.kammer})`);
+    // Sønderborg: Die große Brücke öffnet kurz nach Ankunft, davor liegt die Promenade am Stadtkai
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=soenderborg-stadt`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.klapp?.length === 1 && !document.getElementById('laden'));
+    const so = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), hin = () => Object.assign(H.sim, { x: -141, y: 390, psi: (-83 * Math.PI) / 180, u: 1, v: 0, r: 0 });
+      (document.querySelector('#startleiste .los') as HTMLElement).click();
+      await warte(0.5);
+      const vorher = H.klapp[0].auf; hin(); H.test.warp = 4;
+      for (let i = 0; i < 60 && H.klapp[0].auf < 1; i++) { await warte(0.2); hin(); }
+      H.test.warp = 1;
+      return { vorher, auf: H.klapp[0].auf, promenade: !!H.stage.scene.getObjectByName('promenade') };
+    });
+    ok(so.vorher === 0 && so.auf === 1 && so.promenade, `Sønderborg: Brücke öffnet, Promenade steht (${JSON.stringify(so)})`);
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
@@ -1900,7 +1913,7 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
   async hafenNeue() {
     // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet
-    const ids = ['cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
+    const ids = ['soenderborg-stadt', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
     const eins = async (id: string) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });

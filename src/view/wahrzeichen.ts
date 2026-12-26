@@ -267,6 +267,40 @@ function tempel(w: Extract<Wahrzeichen, { art: 'tempel' }>): THREE.Group {
   return netze(new THREE.Group(), [[stein, '#ddd4bf'], [dach, '#b0714c']]);
 }
 
+/** Lamellenfassade: je Geschoss (3,6 m) versetzte senkrechte Streifen aus dunklem Metall, dazwischen schmale Fenster; Muster erfunden nach Foto */
+function lamellen(band: [number, number]): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0.15 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uNacht = FENSTERLICHT;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position; vN2 = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL; varying vec3 vN2; uniform float uNacht; vec3 schein = vec3(0.0);\nfloat hl(vec2 p) { p = fract(p * vec2(0.1031, 0.1237)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  { vec3 c = vec3(0.045, 0.04, 0.038);
+    if (abs(vN2.y) < 0.5) {
+      vec2 q = vec2(abs(vN2.x) > 0.5 ? vL.z : vL.x, vL.y); float st = floor(q.y / 3.6), w = fwidth(q.x), fern = smoothstep(0.15, 0.6, w);
+      float l = hl(vec2(floor(q.x / 0.3) + 200.0, st + 3.0)), f = floor(q.x / 1.8), z = hl(vec2(f + 90.0, st + 11.0)), lage = q.x / 1.8 - f, hoch = q.y / 3.6 - st;
+      vec3 metall = l < 0.62 ? vec3(0.035, 0.03, 0.028) : l < 0.88 ? vec3(0.11, 0.08, 0.06) : vec3(0.36, 0.29, 0.2);
+      c = mix(metall, vec3(0.08, 0.065, 0.052), fern);
+      float an = z * 0.45, fenster = step(0.38, hl(vec2(f + 7.0, st + 60.0))) * step(an, lage) * step(lage, an + 0.34) * step(0.06, hoch) * step(hoch, 0.9), glas = q.y > ${band[0].toFixed(1)} && q.y < ${band[1].toFixed(1)} ? 1.0 : fenster;
+      c = mix(c, vec3(0.12, 0.17, 0.22), glas);
+      c *= 1.0 - 0.6 * (1.0 - smoothstep(0.02, 0.05, hoch));
+      schein = vec3(1.0, 0.72, 0.4) * glas * (q.y > ${band[0].toFixed(1)} && q.y < ${band[1].toFixed(1)} ? 0.9 : step(0.6, hl(vec2(f, st + 40.0))));
+    }
+    diffuseColor.rgb = c; }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += schein * uNacht;');
+  };
+  m.customProgramCacheKey = () => `lamellen-${band.join()}`;
+  return m;
+}
+
+/** Hotel Alsik, Sønderborg: Sockelbau auf dem Umriss der Karte, darauf die Stufen zum Turm mit Glasgeschoss; Aufteilung nach Foto geschätzt */
+function stufenturm(w: Extract<Wahrzeichen, { art: 'stufenturm' }>): THREE.Group {
+  const sockel = new THREE.ExtrudeGeometry(new THREE.Shape(w.pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: w.h + 1, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -1, 0);
+  const teile = [sockel, ...w.stufen.map(([x0, y0, x1, y1, h]) => new THREE.BoxGeometry(x1 - x0, h, y1 - y0).toNonIndexed().translate((x0 + x1) / 2, h / 2, -(y0 + y1) / 2))].map((t) => { for (const n of Object.keys(t.attributes)) if (n !== 'position' && n !== 'normal') t.deleteAttribute(n); return t.index ? t.toNonIndexed() : t; });
+  const m = new THREE.Mesh(mergeGeometries(teile), lamellen(w.band)), g = new THREE.Group();
+  teile.forEach((t) => t.dispose()); m.castShadow = m.receiveShadow = true; g.add(m);
+  return g;
+}
+
 /** Lange Jan, Middelburg: achteckiger Backsteinschaft in zwei Absätzen mit Umgängen, darüber durchbrochene Laterne und Zwiebelhaube. Aufteilung der Höhe geschätzt */
 function achteckturm(w: Extract<Wahrzeichen, { art: 'achteckturm' }>): THREE.Group {
   const wand: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [], hell: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [], { r, h } = w;
@@ -495,7 +529,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'festung' ? festung(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'festung' ? festung(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);
