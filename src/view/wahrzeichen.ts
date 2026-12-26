@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { badehotel } from './badehotel';
 import { dachMaterial, satteldach, wandGeometrie, wandMaterial } from './mauerwerk';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { felsHoehe, type Wahrzeichen } from '../hafen/harbor';
@@ -529,7 +530,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'festung' ? festung(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'badehotel' ? badehotel() : w.art === 'festung' ? festung(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

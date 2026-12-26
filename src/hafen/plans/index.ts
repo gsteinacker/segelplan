@@ -99,6 +99,7 @@ export interface PlanConfig {
   promenade?: P[][];
   walmdach?: true;
   hauszeilen?: import('../harbor').Harbor['hauszeilen'];
+  kuehe?: import('../harbor').Harbor['kuehe'];
   /** moderne Häuser mit Flachdach, das die Karte nicht nennt: ein Punkt im Umriss */
   flachdach?: P[];
   /** Gastboote längs der Promenade */
@@ -637,12 +638,21 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
-    // Badehotel: weiß mit rotem Dach, nach Beschreibungen (angelehnt an die Fischpackhäuser in Skagen); Höhe geschätzt
-    einzelhaus: [{ x: 558, y: 631, wand: '#f3f1ea', dach: '#a33a2c', h: 9.5, teile: [[[531.2, 625.8], [595.4, 619.4], [596.6, 631.8], [532.4, 638.2]], [[568, 616.4], [579.8, 615.2], [583.4, 649.6], [571.6, 650.8]]] }],
+    // Badehotel: rot mit weißem Zierwerk und dunklem Dach, Grundriss aus OpenStreetMap, Fronten nach Fotos
+    wahrzeichen: [{ art: 'badehotel', x: 530.7, y: 625.1, psiDeg: -5.6 }],
+    // Nebengebäude daneben: rot mit dunklem Dach wie auf den Fotos, Höhe geschätzt
+    einzelhaus: [[598.4, 645.1], [614, 644.2], [589.8, 651.7]].map(([x, y]) => ({ x, y, wand: '#a8262a', dach: '#33383f', h: 4.5 })),
+    // ganz vorn auf der Spitze der Landzunge, direkt am Wasser an Backbord bei den roten Tonnen: eine steht, zwei liegen und käuen wieder (Beobachtung eines Seglers)
+    kuehe: [{ x: -334, y: -428.2, psiDeg: -25 }, { x: -339.5, y: -429.6, psiDeg: -130, liegt: true }, { x: -327, y: -427.2, psiDeg: -65, liegt: true }],
     // im tiefen Teil vor der engen Durchfahrt, Kurs auf die Tonnen: Grün bleibt beim Einlaufen an Steuerbord, Rot an Backbord
     start: { x: -520, y: -545, psiDeg: 25 },
     // betonnte Rinne an der Sandzunge vorbei; Tiefe geschätzt, das 50-m-Raster kennt sie nicht
-    fairways: [{ line: [[-560, -565], [-470, -520], [-400, -478], [-325, -463], [-272, -430], [-232, -392], [-190, -325], [-178, -230]], w: 24, depth: 3.5 }, { line: [[-60, 60], [80, 260], [330, 420], [500, 470]], w: 60, depth: 3.5 }],
+    fairways: [{ line: [[-560, -565], [-470, -520], [-400, -478], [-325, -463], [-272, -430], [-232, -392], [-190, -325], [-178, -230]], w: 24, depth: 3.5 },
+      // hinter dem zweiten Tonnenpaar öffnet sich die Rinne bis an die roten Tonnen
+      { line: [[-216, -368], [-206, -290], [-200, -200], [-160, -120], [-60, 60]], w: 46, depth: 3.5 },
+      // betonnte Rinne nach Osten zum Mjels Vig, durch die Mitte jedes Tonnenpaars; Tiefe geschätzt
+      { line: [[-160, -120], [0, -40], [102, -60], [231, -111], [430, -110], [644, -141], [768, -249], [917, -290], [985, -450], [1005, -603], [1162, -690]], w: 22, depth: 2.5 },
+      { line: [[-60, 60], [80, 260], [330, 420], [500, 470]], w: 60, depth: 3.5 }],
     startAufgabe: { x: 300, y: 330, psiDeg: 40 },
     box: [560, 510], boxText: 'am Steg im Norden der Dyvig', quay: [548, 540], quayText: 'am Steg im Norden der Dyvig',
     anker: { lieger: [[-60, 180], [40, 215], [-130, 95], [60, 105], [170, 500], [260, 540], [240, 430], [350, 560]], platz: [-40, 60], r: 45, text: 'in der inneren Bucht hinter der Durchfahrt' },

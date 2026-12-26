@@ -21,10 +21,11 @@ import { SEE } from './brandung';
 import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
+import { KuehView } from './kuehe';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hoeheAt, type Harbor, type Neighbor, type Task } from '../hafen/harbor';
+import { imWahrzeichen, hoeheAt, type Harbor, type Neighbor, type Task } from '../hafen/harbor';
 
 // Darstellung des Hafens. Weltkoordinaten der Simulation (x Ost, y Nord) → Three.js (X, −Z).
 
@@ -125,7 +126,7 @@ export class HarborView {
 
   build(h: Harbor) {
     this.hafen = h;
-    this.feld?.leeren(disposeGroup); this.feld = null;
+    this.feld?.leeren(disposeGroup); this.feld = null; this.kuehe = null;
     disposeGroup(this.group);
     this.group.clear();
     this.schwimmt = [];
@@ -263,6 +264,7 @@ export class HarborView {
     this.group.matrixAutoUpdate = false;
     const steht = this.tiefer; this.tiefer = 0; this.setWasserstand(steht);
   }
+  kuehe: KuehView | null = null;
   private feld: Bootsfeld | null = null;
   /** um so viel (m) liegen Land, Kaimauern und Pfähle tiefer als bei mittlerem Wasserstand (Tide) */
   private tiefer = 0;
@@ -323,6 +325,12 @@ export class HarborView {
     if (ls.huegel) ls.huegel.material = land;
     this.group.add(ls.group);
     if (h.promenade) this.group.add(buildPromenade(h));
+    if (h.kuehe) {
+      // Boden aus dem Bild: Am Ufer läuft der Hang flach aus, mit der Geländehöhe allein schwebten sie
+      const strahl = new THREE.Raycaster(), flach = h.areas.find((a) => a.kind === 'land')?.top ?? 1.3;
+      this.kuehe = new KuehView(h.kuehe, (x, y) => { strahl.set(new THREE.Vector3(x, 100, -y), new THREE.Vector3(0, -1, 0)); return Math.max(flach, ls.huegel ? strahl.intersectObject(ls.huegel)[0]?.point.y ?? 0 : 0); });
+      this.group.add(this.kuehe.group);
+    }
     schilfFuerStufe(ls.group, this.stufe === 'einfach');
     const mats = {
       land,
@@ -353,6 +361,8 @@ export class HarborView {
     const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; sattel: THREE.BufferGeometry[]; roof: string }>();
     for (const b of h.haeuser ? [] : [...h.buildings, ...(h.stadt ?? [])]) {
       if (!b.pts) continue;
+      const n = b.pts.length, mx = b.pts.reduce((q, p) => q + p[0], 0) / n, my = b.pts.reduce((q, p) => q + p[1], 0) / n;
+      if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) continue; // dort steht das eigens gebaute Wahrzeichen
       const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof };
       const flach = h.umgebung?.flach.some(([x, y]) => imUmriss(b.pts!, x, y));
       const sattel = flach ? null : satteldach(b.pts, b.h);

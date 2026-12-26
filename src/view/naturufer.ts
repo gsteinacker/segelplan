@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Harbor } from '../hafen/harbor';
+import { beweidet, type Harbor } from '../hafen/harbor';
 
 // Naturufer der dänischen Buchten, der Nordseeinseln und der friesischen IJsselmeerküste: Statt einer Steinkante läuft das Land in einem flachen Streifen aus Sand und Kies ins Wasser,
 // dazwischen Schilfgürtel und einzelne Findlinge. Der Verlauf kommt aus der Uferlinie, die Verteilung von Schilf, Strand und
@@ -81,7 +81,7 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       if (i === 0) anfang = n0;
       vorher = n0;
       if (h.tide) continue; // an der Tide wächst kein Schilf, die Findlinge gehören an die Ostsee
-      const s = schilfAn(u, x, y);
+      const s = beweidet(h, x, y, 26) ? -1 : schilfAn(u, x, y);
       if (s > 0) for (let k = 0; k < 7; k++) {
         const r1 = u.hash(x + k * 3.1, y), r2 = u.hash(y - k * 1.7, x), d = -1 + r1 * (3 + Math.min(1, s * 6) * 2.5), t = (r2 - 0.5) * SCHRITT * 1.1;
         halme.push([x + nx * d - ny * t, y + ny * d + nx * t, d < 0 ? LAND - 0.1 : Math.max(-0.3, LAND - 0.1 - d * 0.75), u.hash(x * 2 + k, y * 3)]);

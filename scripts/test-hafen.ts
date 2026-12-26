@@ -818,3 +818,32 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   }
   report('Crew am Kai neben dem Nachbarboot', !fehler.length, fehler.join('; ') || 'beide Leinen an den Pfählen');
 }
+
+// Kühe (Dyvig) stehen auf Land, mit Abstand zum Wasser und zueinander
+{
+  const falsch: string[] = [];
+  for (const p of PLANS) if (p.kuehe) { const h = buildPlanHarbor(b, p), land = h.areas.filter((a) => a.kind === 'land');
+    p.kuehe.forEach((k, i) => {
+      if (![0, 1, 2, 3, 4, 5, 6, 7].every((q) => land.some((a) => pointIn(a.pts, k.x + 2 * Math.cos(q * 0.785), k.y + 2 * Math.sin(q * 0.785))))) falsch.push(`${p.id}: Kuh ${i + 1} zu nah am Wasser`);
+      if (p.kuehe!.some((q, j) => j > i && Math.hypot(q.x - k.x, q.y - k.y) < 3)) falsch.push(`${p.id}: Kuh ${i + 1} steht in einer anderen`);
+    }); }
+  report('Kühe auf der Weide', !falsch.length && PLANS.some((p) => p.kuehe), falsch.join(', ') || 'alle an Land');
+}
+
+// Zwischen zwei Tonnen muss es tief genug sein: Das 50-m-Raster verwischt enge Rinnen, dann fehlt eine Zeile in `fairways`
+{
+  const flach: string[] = []; let tore = 0;
+  for (const p of PLANS) {
+    const h = buildPlanHarbor(b, p), t = h.marks.filter((m) => /^tonne-(rot|gruen)$/.test(m.kind)), nah = (m: { x: number; y: number; kind: string }) => t.filter((q) => q.kind !== m.kind).sort((a, c) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(c.x - m.x, c.y - m.y))[0];
+    if (h.depth) for (const r of t) {
+      const o = h.bounds, g = r.kind === 'tonne-rot' && r.x > o.x0 && r.x < o.x1 && r.y > o.y0 && r.y < o.y1 ? nah(r) : undefined; // nur im befahrbaren Bereich
+      if (!g || nah(g) !== r || Math.hypot(g.x - r.x, g.y - r.y) > 120) continue;
+      tore++;
+      const min = Math.min(...[0.25, 0.375, 0.5, 0.625, 0.75].map((f) => depthAt(h.depth!, r.x + (g.x - r.x) * f, r.y + (g.y - r.y) * f)));
+      if (min < 1.9) flach.push(`${p.id} ${r.x}/${r.y}: ${min.toFixed(1)} m`);
+    }
+    // Einfahrt der Dyvig: auch zwischen den Paaren, von der grünen Seite bis nahe an die roten Tonnen
+    if (p.id === 'dyvig') for (const [x, y] of [[-223, -337], [-215, -300], [-205, -250], [-185, -300], [-195, -200], [-130, -60]]) if (depthAt(h.depth!, x, y) < 2.2) flach.push(`dyvig Rinne ${x}/${y}: ${depthAt(h.depth!, x, y).toFixed(1)} m`);
+  }
+  report('Tiefe zwischen den Tonnen', !flach.length && tore > 30, flach.join(', ') || `${tore} Tonnenpaare`);
+}

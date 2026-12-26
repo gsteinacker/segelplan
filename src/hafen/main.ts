@@ -2391,6 +2391,7 @@ stage.onFrame.push((t, dt) => {
     });
   }
   harborView.bewege(t, { kn: st.windKn, from: rad(90 - st.windFromDeg) }, ruhig(), wellenJetzt());
+  harborView.kuehe?.bewege(t, sim.x, sim.y, ruhig());
   // Bewegung reduzieren: Das Bild bleibt ruhig, das Fahrmodell rechnet die Wellen trotzdem
   stage.water.setSchwell(ruhig() ? [] : (traffic?.wellen() ?? []).map(schwellWerte));
   stage.water.setSeegang(see && !ruhig() ? seeWerte(see, simTime) : null);

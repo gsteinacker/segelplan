@@ -1727,6 +1727,33 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenKuehe() {
+    // Dyvig: drei Kühe auf der Landzunge käuen wieder, die stehende hebt den Kopf, wenn ein Boot kommt; bei „Bewegung reduzieren“ halten sie still
+    for (const ruhig of [false, true]) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 900, height: 600 });
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: ruhig ? 'reduce' : 'no-preference' }]);
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), kuehe = H.stage.scene.getObjectByName('kuehe').children;
+        (document.querySelector('#startleiste .los') as HTMLElement).click();
+        const kopf = kuehe[0].children[1], kiefer = kuehe[1].children[1].children[1], hin = (x: number, y: number) => Object.assign(H.sim, { x, y, u: 0, v: 0, r: 0 });
+        hin(-440, -510); await warte(1.5);
+        const fern = kopf.rotation.z, z: number[] = [];
+        for (let i = 0; i < 15; i++) { await warte(0.1); z.push(kiefer.position.z); }
+        hin(-325, -463);
+        for (let i = 0; i < 40 && kopf.rotation.z - fern < 0.25; i++) await warte(0.2);
+        return { zahl: kuehe.length, kaut: Math.max(...z) - Math.min(...z), hebt: kopf.rotation.z - fern };
+      });
+      ok(r.zahl === 3 && (ruhig ? r.kaut === 0 && r.hebt === 0 : r.kaut > 0.01 && r.hebt > 0.25), `${ruhig ? 'Bewegung reduziert' : 'bewegt'}: ${JSON.stringify(r)}`);
+      ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
   async hafenRevierkarte() {
     // Revierkarte (ADR 0034): Hafen auf der Karte wählen; Lemmer im Ort, Boote warten vor der Brücke
     for (const [w, h] of [[1280, 800], [390, 844]]) {

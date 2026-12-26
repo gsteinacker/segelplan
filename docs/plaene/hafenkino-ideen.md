@@ -18,7 +18,6 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
 | Schoner: zweites Vorsegel, richtige Segelnamen | mittel | mittel | Wunsch vom 2026-12-26, siehe unten |
-| Kühe auf der Sandzunge der Dyvig | Stimmung | klein | Wunsch vom 2026-12-26, siehe unten |
 | Kamera nicht unter Deck | mittel | klein | |
 | Dämmerung als dritte Tageszeit | offen | offen | offene Frage aus dem Nacht-Plan |
 | Kleinteile im Hafen, Segeltuch und Metall | gering | mittel | Fotorealismus, Schritte 5 und 6 |
@@ -94,17 +93,6 @@ Die „zweite Fock“ ist also die Fock, und das heutige Vorsegel wird zum Klüv
    Manövermodell auf das Schonersegel übertragen.
 6. **Segelplan:** Bezeichnungen in `src/ui/cockpit.ts` und `src/ui/aufgaben.ts` angleichen („Zweite Fock“, „Vorsegel“).
 7. **Offen:** Gaffeln sind als Hochsegel vereinfacht. Echte Gaffelsegel wären ein eigener Schritt.
-
-## Kühe auf der Sandzunge der Dyvig
-
-Beobachtung vom 2026-12-26: Im Gras auf der Sandzunge an der Einfahrt liegt oft eine Gruppe Kühe. Eine steht, zwei liegen und käuen wieder.
-
-- **Ort:** Grasfläche der Landzunge an der betonnten Durchfahrt, vom Start aus voraus. Es ist die Spitze an Backbord beim Einlaufen, bei den roten Tonnen (bestätigt; im Plan etwa x −450, y −440).
-- **Szene:** drei Kühe, eine steht, zwei liegen im Gras und schauen zum Wasser. Wiederkäuen als langsame Kieferbewegung, dazu ab und zu Schwanz und Ohren; eine hebt den Kopf, wenn das Boot
-  vorbeifährt. Bei „Bewegung reduzieren“ stehen sie still. Fell schwarzbunt (bestätigt).
-- **Bau:** eigene Datei in `src/view/`, Ort und Haltung in `plans/index.ts`, damit auch andere Weiden Kühe bekommen können. Nur Bild, kein Hindernis. Boden aus der Geländehöhe, sonst versinken sie.
-- **Leistung:** wenige hundert Dreiecke je Kuh, ein gemeinsames Material; bewegt nur bis etwa 150 m Abstand, Schatten nur nah.
-- **Prüfen:** Bild von der Rinne aus, kein Schilf davor, Tiere stehen auf Gras.
 
 ## Belegung des Hafens
 

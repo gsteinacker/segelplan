@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { hoeheAt, type Harbor } from '../hafen/harbor';
+import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { buildNaturufer } from './naturufer';
 import { mitSichtkegel } from './sichtkegel';
 
@@ -184,6 +184,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // In der Ankerbucht zählt die Nähe zum Ankerplatz: Der Start liegt draußen
   const start = pinien ? h.tasks.ankern?.zone ?? h.tasks.frei?.start : h.tasks.frei?.start;
   const hoechstens = pinien ? 4800 : 2500;
+  if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   if (baeume.length) {
     const mittelmeer = !!h.kueste;

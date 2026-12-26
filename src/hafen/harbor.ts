@@ -84,6 +84,7 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'achteckturm'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   /** Abgetrepptes Hochhaus auf flachem Sockelbau (Hotel Alsik): Sockel als Umriss pts bis zur Höhe h, Stufen als [x0, y0, x1, y1, Höhe], alles im Rahmen psiDeg um x, y;
    *  band: Glasgeschoss von … bis. Höhe aus OpenStreetMap, Stufen nach Foto geschätzt */
+  | { art: 'badehotel'; x: number; y: number; psiDeg: number }
   | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
@@ -144,10 +145,13 @@ export interface Task {
 export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number }
 export interface Mark { x: number; y: number; kind: string }
 
+/** Abgegrast: So weit (m) um eine Kuh wachsen weder Schilf noch erfundene Bäume, sonst sähe man sie vom Wasser aus nicht */
+export const beweidet = (h: Pick<Harbor, 'kuehe'>, x: number, y: number, r: number) => !!h.kuehe?.some((k) => Math.hypot(k.x - x, k.y - y) < r);
 /** Steht ein Haus mit Mittelpunkt x, y dort, wo ein Wahrzeichen eigens gebaut ist? Dann entfällt es */
 export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   const x = px - w.x, y = py - w.y, d = Math.hypot(x, y);
   if (w.art === 'tempel') return d < w.l / 2;
+  if (w.art === 'badehotel') return Math.hypot(x - 34, y - 6) < 12; // Mitte des Umrisses
   if (w.art === 'stufenturm') { // Mitte des Umrisses, auf den Meter genau reicht
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c, xs = w.pts.map((p) => p[0]), ys = w.pts.map((p) => p[1]);
     return Math.hypot(u - (Math.min(...xs) + Math.max(...xs)) / 2, v - (Math.min(...ys) + Math.max(...ys)) / 2) < 15;
@@ -233,6 +237,8 @@ export interface Harbor {
   schleuse?: Kammer;
   /** Klappbrücken, die für wartende Boote öffnen */
   klapp?: BrueckenPlan[];
+  /** Kühe auf der Weide (nur Bild): Lage, Blickrichtung; die erste schaut Booten nach */
+  kuehe?: { x: number; y: number; psiDeg: number; liegt?: true }[];
   /** Zeilen schmaler Häuser vor den Blöcken der Karte (nur Bild), Land links der Linie: Breite b, Traufhöhe h über Boden, Farben; Giebel zur Straße oder Zwerchgiebel
    *  [Lage, Breite]; Balkone als Anteil der Front; Maße nach Fotos geschätzt */
   hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[] }[];
