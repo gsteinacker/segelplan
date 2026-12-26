@@ -111,6 +111,8 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Norderney, Hörnum, Hooksiel, Herkunft:** wie oben. Hafentiefe von Norderney bei Niedrigwasser nach der Hafenbroschüre des Betreibers (2,38 m), alle anderen Hafentiefen
   und die Tide geschätzt. In Hörnum ist in OpenStreetMap nur ein Steg eingetragen. Hooksiel zeigt das Binnentief hinter der Schleuse. Spiekeroog und Wyk auf Föhr
   sind nicht dabei: Bei Niedrigwasser stehen dort nur 1,2 bis 1,5 m, zu wenig für mehrere Boote der Auswahl.
+- **Workum:** Umrisse, Stege, Tonnen, Feuer und Lage der Wahrzeichen aus OpenStreetMap, Höhe von Gertrudiskerk, Turm und Mühle nach 3DBAG gerundet. **Geschätzt:** Hafentiefe 2,5 m,
+  Rinne und Kanal 2,8 m, Höhe des weißen Leuchttürmchens (vierkant, Backstein; Form nach Beschreibung). **Nicht nachgebildet:** Die Zeesluis bleibt geschlossen, der Kanal endet davor.
 - **Smålandsfahrwasser (Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord), Troense, Kerteminde, Hoorn, Hindeloopen, Middelburg,
   Greetsiel, Vrsar, Veli Lošinj, Herkunft:** Umrisse, Stege, Häuser, Tonnen und Feuer aus OpenStreetMap, Wassertiefen draußen aus EMODnet. **Geschätzt:** Hafentiefen und
   Fahrrinnen, Höhe und Bauform der Türme und Mühlen. **Angenommen:** die Tiefen in Hoorn, Middelburg und Greetsiel (`seeTiefe`); in Hindeloopen fehlt der Seefläche ein
@@ -139,7 +141,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
 - Quelle ist die Schnittstelle von [3DBAG](https://docs.3dbag.nl/en/) (TU Delft, 3DGI): gemessene Wände und Dachflächen, Baujahr. Ergebnis:
   `src/hafen/haeuser/<id>.json`, je Hafen 9 bis 776 KB gepackt (Middelburg), geladen erst beim Öffnen des Hafens ([ADR 0029](adr/0029-landestypische-haeuser.md)).
 - Vereinfacht: ganze Dezimeter, Zwischenpunkte, Wände unter 0,5 m Höhe und Trennwände in Häuserzeilen weggelassen, weiter als 150 m vom Ufer nur
-  Häuser ab 80 m², ab 300 m nur ab 150 m². Zeeland, Hoorn und Hindeloopen stammen vom Stand `v20250903`, auf den die Schnittstelle umleitet.
+  Häuser ab 80 m², ab 300 m nur ab 150 m² (Workum überall ab 45 m², der Ort liegt weit vom Ufer). Zeeland, Hoorn und Hindeloopen stammen vom Stand `v20250903`, auf den die Schnittstelle umleitet.
 - Wo ein Wahrzeichen eigens gebaut ist, entfällt das gemessene Haus (`imWahrzeichen`) oder nur sein Turm (`imTurm`, beide in `src/hafen/harbor.ts`).
 - Umrechnung aus dem niederländischen Gitter (EPSG:28992) mit Näherungspolynomen; `npm run test:hafen` prüft, dass die Häuser auf den Umrissen
   aus OpenStreetMap stehen.

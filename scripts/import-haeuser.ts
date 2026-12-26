@@ -5,10 +5,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const ALLE = ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'lemmer', 'stavoren', 'cadzand', 'veere', 'zierikzee', 'vlissingen', 'brouwershaven', 'goes', 'middelburg', 'hoorn', 'hindeloopen'];
+const ALLE = ['oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'lemmer', 'stavoren', 'cadzand', 'veere', 'zierikzee', 'vlissingen', 'brouwershaven', 'goes', 'middelburg', 'hoorn', 'hindeloopen', 'haringvreter', 'workum'];
 const QUELLE = '© 3DBAG by tudelft3d and 3DGI (CC BY 4.0)';
 /** weiter weg vom Ufer (m) nur größere Häuser: man sieht sie kaum, sie kosten aber Ladezeit */
 const NAH = 150, FERN_FLAECHE = 80, SEHR_FERN = 300, SEHR_FERN_FLAECHE = 150;
+/** Hafen mit wenigen Häusern, dessen Ort weit vom Ufer liegt: auch dort alle ab dieser Fläche (m²) */
+const ORT_AB: Record<string, number> = { workum: 45 };
 type P = [number, number];
 
 /** WGS 84 → RD New (EPSG:28992) und zurück, Näherungspolynome nach Schreutelkamp und Strang van Hees, auf besser als 1 m genau */
@@ -107,7 +109,7 @@ for (const id of process.argv.slice(2).length ? process.argv.slice(2) : ALLE) {
     if (!dach.length) continue;
     const [mx, my] = dach[0][0], grund = dach.reduce((q: number, p: number[][]) => q + flaeche(p), 0);
     if (mx < B.x0 || mx > B.x1 || my < B.y0 || my > B.y1 || grund < 12) continue;
-    if (grund < SEHR_FERN_FLAECHE) { const weit = Math.min(...ufer.map(([x, y]) => Math.hypot(x - mx, y - my))); if (weit > SEHR_FERN || (weit > NAH && grund < FERN_FLAECHE)) continue; }
+    if (grund < (ORT_AB[id] ?? SEHR_FERN_FLAECHE)) { const weit = Math.min(...ufer.map(([x, y]) => Math.hypot(x - mx, y - my))); if (weit > SEHR_FERN || (weit > NAH && grund < FERN_FLAECHE)) continue; }
     // Wände unter 0,5 m Höhe sieht man nicht; schmale (ab 8 cm) bleiben, sonst klaffen Ritzen
     bauten.push({ jahr: h.jahr, mx, my, boden: h.boden, daecher: dach, waende: f.filter(([a, p]: any) => !a && Math.max(...p.map((q: number[]) => q[2])) - Math.min(...p.map((q: number[]) => q[2])) > 0.5 && Math.max(...p.map((q: number[]) => Math.hypot(q[0] - p[0][0], q[1] - p[0][1]))) > 0.08).map(([, p]: any) => p) });
   }

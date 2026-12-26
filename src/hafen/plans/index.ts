@@ -689,7 +689,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'In der Öffnung zum Michiel de Ruyterhaven liegt in Wirklichkeit eine Schwelle, darüber eine Brücke, die nur zeitweise öffnet: Bei Niedrigwasser kommt man mit Tiefgang nicht hinein. Beides ist nicht nachgebildet.',
   },
   {
-    id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), gemessen: () => import('../haeuser/haringvreter.json').then(haeuser), schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // Ankern in Lee der bewaldeten Insel, südlich der roten Tonnen
     start: { x: -300, y: 420, psiDeg: 200 },
     fairways: [{ line: [[30, 0], [-20, -60], [-28, -92], [-28, -112]], w: 14, depth: 2.6 }],
@@ -892,6 +892,21 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: 108, y: 205, psiDeg: 165 },
     box: [330, 60], boxText: 'an den Stegen der großen Marina', quay: [128, -44], quayText: 'am Steg im alten Vorhafen',
     hinweis: 'Das IJsselmeer hat keine Tide. Die Tiefen neben der Rinne kommen aus einem groben Raster.',
+  },
+  {
+    id: 'workum', name: 'Workum', land: 'NL', laden: () => import('./workum.json'), gemessen: () => import('../haeuser/workum.json').then(haeuser), schutz: 200, dunst: 0.0004, flaggen: ['NL', 'NL', 'NL', 'DE'], naturufer: true,
+    // Lage und Grundrisse aus OpenStreetMap, Höhen von Kirche, Turm und Mühle nach 3DBAG gerundet
+    wahrzeichen: [{ art: 'kirchturm', x: -459.7, y: -580.5, psiDeg: 45, b: 3.2, h: 7, helm: 2, dach: '#4b5058', wand: '#efece4' },
+      { art: 'kirche', x: 1557, y: 1436, psiDeg: -10.4, h: 11.5, schiffe: [[-23, -10.7, 9, 13.3], [-2, -17, 9.5, 20.4], [9, -4, 27, 7.7]], wand: '#8a5a45', dach: '#4b5058' },
+      { art: 'kirchturm', x: 1520.3, y: 1443, psiDeg: -9, b: 10.5, h: 26.5, helm: 9, dach: '#4b5058', wand: '#8a5a45', laterne: true },
+      { art: 'muehle', x: 485, y: 128.9, psiDeg: 225, b: 8.5, h: 13, farbe: '#5a4636' }],
+    start: { x: -1180, y: -650, psiDeg: 86 },
+    // Rinne zwischen den Tonnen und der Leitmole, dann durch das It Soal bis vor die Zeesluis. Fahrwasser und Hafentiefe geschätzt
+    fairways: [{ line: [[-1500, -680], [-1200, -655], [-816, -624], [-683, -599], [-560, -580]], w: 34, depth: 2.8 },
+      { line: [[-560, -580], [-505, -557], [-420, -450], [-380, -408], [-150, -203], [0, -80], [60, -30], [300, 155], [620, 400], [880, 602], [945, 675]], w: 46, depth: 2.8 }],
+    startAufgabe: { x: -60, y: -125, psiDeg: 50 },
+    box: [10, 105], boxText: 'an den Stegen der Marina It Soal', quay: [140, 48], quayText: 'am Kai bei der Tankstelle',
+    hinweis: 'Das IJsselmeer hat keine Tide. Bleib in der betonnten Rinne, daneben sitzt du schnell fest. Der Kanal endet hier vor der Zeesluis, sie bleibt geschlossen. Die Tiefen sind geschätzt.',
   },
   {
     id: 'middelburg', stadtkai: true, name: 'Middelburg', land: 'NL', laden: () => import('./middelburg.json'), gemessen: () => import('../haeuser/middelburg.json').then(haeuser), schutz: 120, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'DE'],

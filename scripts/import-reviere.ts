@@ -23,7 +23,7 @@ async function hole(id: string, q: string): Promise<any> {
   const file = `.cache/reviere/${id}.json`;
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   for (let i = 0; i < 6; i++) {
-    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'segelplan-harbour-import' } });
+    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'harbour-import' } });
     const txt = await r.text();
     if (txt.startsWith('{')) { mkdirSync('.cache/reviere', { recursive: true }); writeFileSync(file, txt); return JSON.parse(txt); }
     console.log(`${id}: Overpass antwortet mit ${r.status}, neuer Versuch in 30 s`);
