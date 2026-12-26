@@ -711,7 +711,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // in der engen Einfahrt liegt niemand
     ohnePlaetze: [{ x0: -20, y0: -20, x1: 125, y1: 50 }],
     box: [-105, -58], boxText: 'an den Stegen am Nordufer des Stadthafens', quay: [-35, -53], quayText: 'am Kai vor den Giebelhäusern',
-    hinweis: 'Das Veerse Meer hat keine Tide. Freie Tiefenangaben gibt es dafür nicht: Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise sehr flach.',
+    hinweis: 'Das Veerse Meer hat keine Tide. Im Winter wird der Wasserstand abgesenkt, danach sind die Tiefen hier gerechnet. Außerhalb der Tonnen ist es stellenweise sehr flach. Im Stadthafen und in seiner Einfahrt sind die Tiefen geschätzt.',
   },
   {
     id: 'brouwershaven', stadtkai: true, name: 'Brouwershaven', land: 'NL', laden: () => import('./brouwershaven.json'), gemessen: () => import('../haeuser/brouwershaven.json').then(haeuser),
@@ -720,15 +720,17 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // vom Grevelingenmeer zwischen den Baken auf die offene alte Schleuse zu
     start: { x: -45, y: 400, psiDeg: 285 },
-    // Schleusenöffnung rund 9 m breit (Umriss aus OpenStreetMap), dahinter links am Ufer entlang ins alte Becken; Tiefen geschätzt
+    // Schleusenöffnung rund 9 m breit (Umriss aus OpenStreetMap), dahinter links am Ufer entlang ins alte Becken; Tiefen geschätzt.
+    // Davor die schmale Rinne neben den Baken: auf der Mitte 2,0 bis 2,9 m gepeilt (Rijkswaterstaat), im 10-m-Raster stellenweise verwischt
     fairways: [
-      { line: [[-45, 400], [-10, 260], [8, 160], [15, 105], [22, 84], [31, 69], [37, 54], [62, 18], [98, -30], [150, -92], [205, -145], [245, -190], [205, -248], [140, -290], [60, -330]], w: 9, depth: 2.8 },
+      { line: [[-12, 260], [-6, 200], [-4, 160], [2, 125], [15, 100], [22, 84]], w: 12, depth: 2.3 },
+      { line: [[22, 84], [31, 69], [37, 54], [62, 18], [98, -30], [150, -92], [205, -145], [245, -190], [205, -248], [140, -290], [60, -330]], w: 9, depth: 2.8 },
       { line: [[37, 54], [45, 30], [20, 28], [0, 8], [-35, 10]], w: 12, depth: 2.8 },
     ],
     startAufgabe: { x: 2, y: 185, psiDeg: 280 },
     ohnePlaetze: [{ x0: -20, y0: 40, x1: 60, y1: 130 }],
     box: [70, -40], boxText: 'an den Stegen des Yachthafens', quay: [100, -324], quayText: 'am Kai im alten Hafen, kurz vor dem Markt',
-    hinweis: 'Das Grevelingenmeer hat keine Tide. Freie Tiefenangaben gibt es dafür nicht: Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise sehr flach.',
+    hinweis: 'Das Grevelingenmeer hat keine Tide. Die Zufahrt zur alten Schleuse ist schmal, gleich neben den Baken ist es unter 1 m tief. Die Tiefen im Hafen sind geschätzt.',
   },
   {
     id: 'zierikzee', stadtkai: true, name: 'Zierikzee', land: 'NL', laden: () => import('./zierikzee.json'), gemessen: () => import('../haeuser/zierikzee.json').then(haeuser),
@@ -752,23 +754,22 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     schutz: 180, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'BE', 'DE'],
     // von der Westerschelde zwischen die Molenköpfe, dann durch die schmale Öffnung in den Michiel de Ruyterhaven
     start: { x: 110, y: -560, psiDeg: 125 },
-    // Öffnung im Umriss von OpenStreetMap rund 6 m breit; Tiefen im Becken geschätzt
+    // Öffnung im Umriss von OpenStreetMap rund 6 m breit; Tiefen im Vorhafen und im Becken geschätzt (gepeilt sind im Vorhafen nur 1 bis 2 m unter LAT)
     fairways: [{ line: [[110, -560], [62, -475], [25, -400], [0, -345], [-14, -310], [-20, -290], [-21, -272], [-22, -250], [10, -212], [60, -176], [105, -142]], w: 8, depth: 3 }],
     startAufgabe: { x: 40, y: -430, psiDeg: 115 },
     ohnePlaetze: [{ x0: -60, y0: -480, x1: 60, y1: -268 }],
     box: [30, -221], boxText: 'im Michiel de Ruyterhaven', quay: [-85, -318], quayText: 'am Kai der Koopmanshaven',
     tide: { hub: 3.8, strom: 2, flutNach: 110, still: [[-3, -525], [120, -477], [20, -337], [700, -230], [900, -200], [900, 700], [-900, 700], [-900, 320], [-580, 80], [-480, -180], [-400, -320], [-150, -390], [-60, -450]] },
-    hinweis: 'In der Öffnung zum Michiel de Ruyterhaven liegt in Wirklichkeit eine Schwelle, darüber eine Brücke, die nur zeitweise öffnet: Bei Niedrigwasser kommt man mit Tiefgang nicht hinein. Beides ist nicht nachgebildet.',
+    hinweis: 'In der Öffnung zum Michiel de Ruyterhaven liegt in Wirklichkeit eine Schwelle, darüber eine Brücke, die nur zeitweise öffnet: Bei Niedrigwasser kommt man mit Tiefgang nicht hinein. Beides ist nicht nachgebildet, und auch der Vorhafen ist bei Niedrigwasser flacher als hier.',
   },
   {
     id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), gemessen: () => import('../haeuser/haringvreter.json').then(haeuser), schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
-    // Ankern in Lee der bewaldeten Insel, südlich der roten Tonnen
-    start: { x: -300, y: 420, psiDeg: 200 },
-    fairways: [{ line: [[30, 0], [-20, -60], [-28, -92], [-28, -112]], w: 14, depth: 2.6 }],
-    startAufgabe: { x: 60, y: 30, psiDeg: 225 },
-    anker: { platz: [-400, 320], r: 24, text: 'vor dem Nordufer der Insel Haringvreter', lieger: [[-520, 345], [-460, 350], [-335, 270], [-270, 262], [-640, 350], [-30, 30]] },
+    // Vor dem Nordufer ist es bis an die roten Tonnen unter 1 m flach. Geankert wird auf der Kante neben der Hauptrinne: südwestlich der Insel, 3 bis 5 m tief,
+    // rund 100 m breit (Bodenhöhen von Rijkswaterstaat); näher am Ufer steigt der Grund auf gut 1 m an. Ob dort wirklich geankert wird, ist nicht belegt
+    start: { x: -745, y: -500, psiDeg: 300 },
+    anker: { platz: [-605, -700], r: 24, text: 'auf der Kante südwestlich der Insel Haringvreter, neben der Hauptrinne', lieger: [[-665, -520], [-655, -570], [-645, -625], [-660, -760], [-610, -782], [-655, -808]] },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
-    hinweis: 'Das Veerse Meer hat keine Tide. Freie Tiefenangaben gibt es dafür nicht: Die Tiefen sind angenommen, außerhalb der Tonnen ist es in Wirklichkeit stellenweise sehr flach.',
+    hinweis: 'Das Veerse Meer hat keine Tide. Im Winter wird der Wasserstand abgesenkt, danach sind die Tiefen hier gerechnet. Rund um die Insel ist es außerhalb der Rinnen oft unter 1 m tief, der Ankerplatz ist nach Westen offen.',
   },
   {
     id: 'goes', engstelle: true, stadtkai: true, name: 'Goes', land: 'NL', laden: () => import('./goes.json'), gemessen: () => import('../haeuser/goes.json').then(haeuser),

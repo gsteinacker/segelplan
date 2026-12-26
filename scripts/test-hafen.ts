@@ -830,6 +830,13 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   report('Kühe auf der Weide', !falsch.length && PLANS.some((p) => p.kuehe), falsch.join(', ') || 'alle an Land');
 }
 
+// Peilungen von Rijkswaterstaat: am Haringvreter die Flachs im Norden der Insel und die Hauptrinne daneben, vor Cadzand der Strand zwischen den Buhnen
+{
+  const tiefe = (id: string, x: number, y: number) => depthAt(buildPlanHarbor(b, PLANS.find((p) => p.id === id)!).depth!, x, y);
+  const flachs = [tiefe('haringvreter', -600, 400), tiefe('haringvreter', -460, 340), tiefe('cadzand', -60, -300)], rinne = [tiefe('haringvreter', -300, 400), tiefe('veere', 150, 110)];
+  report('Flachs und Rinnen in Zeeland', flachs.every((t) => t < 1.2) && rinne.every((t) => t > 8), `Flachs ${flachs.map((t) => t.toFixed(1)).join(', ')} m, Rinnen ${rinne.map((t) => t.toFixed(1)).join(', ')} m`);
+}
+
 // Zwischen zwei Tonnen muss es tief genug sein: Das 50-m-Raster verwischt enge Rinnen, dann fehlt eine Zeile in `fairways`
 {
   const flach: string[] = []; let tore = 0;
