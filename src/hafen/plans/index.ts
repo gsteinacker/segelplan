@@ -331,7 +331,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fehlen, ebenso der oft kräftige Strom im Sund. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0008, flaggen: DK_FLOTTE,
+    // Lyø Kirke: Lage und Grundriss aus OpenStreetMap, weiß mit Treppengiebeln und rotem Dach nach Fotos (visitdenmark.com, gesehen 2026-12-26); Höhen geschätzt
+    wahrzeichen: [{ art: 'treppenkirche', x: -449.1, y: -995.8, psiDeg: -5.4, l: 17, b: 9, h: 5, helm: 0, chor: { l: 6.8, b: 7, h: 8.5 } }],
     // von Nordost aus tiefem Wasser in die schmale Einfahrt an der Ostmole
     start: { x: 60, y: 150, psiDeg: -100 },
     box: [-25, -30], boxText: 'am Mittelsteg im Hafenbecken',
@@ -691,7 +693,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Durchfahrt an der Sandzunge ist nur wenige Bootsbreiten breit. Halt dich genau zwischen den Tonnen, daneben wird es sofort flach. Die Tiefen dort sind geschätzt.',
   },
   {
-    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // südwestlich vor dem Haken, Kurs auf die Lücke südlich seiner Spitze
     start: { x: -430, y: -330, psiDeg: 14 },
     // Zugang um die Spitze herum; Tiefe geschätzt, das 50-m-Raster verwischt sie mit dem Strand
@@ -712,7 +714,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Bucht ist nach Westen offen und sonst rundum geschützt. Südlich der Mitte wird es schnell flach.',
   },
   {
-    id: 'lindelse', name: 'Lindelse Nor (Ankerbucht)', laden: () => import('./lindelse.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'lindelse', name: 'Lindelse Nor (Ankerbucht)', laden: () => import('./lindelse.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // von Norden in das Noor
     start: { x: 100, y: 800, psiDeg: 235 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',

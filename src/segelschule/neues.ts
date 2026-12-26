@@ -22,8 +22,8 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/', text: 'Ins Hafenkino' },
   },
   {
-    datum: '2026-12-26', app: 'Hafenkino', titel: 'Birkholm, wie es wirklich aussieht',
-    text: 'Die kleine Insel hat jetzt ihr Dorf mit weißen Höfen um den Teich, Kieswege, Hecken und hohes Gras. Am Hafen stehen die schwarzen Holzhäuschen, der gelbe Kran und der Dannebrog.',
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Fünf dänische Häfen, wie sie wirklich aussehen',
+    text: 'Die kleine Insel hat jetzt ihr Dorf mit weißen Höfen um den Teich, Kieswege, Hecken und hohes Gras. Am Hafen stehen die schwarzen Holzhäuschen, der gelbe Kran und der Dannebrog. Auch Bagenkop, Korshavn, Lindelse Nor und Lyø haben jetzt ihre Wege, Hecken und Teiche, Lyø dazu seine weiße Dorfkirche.',
     bild: { name: 'birkholm', alt: 'Der kleine Hafen von Birkholm mit schwarzen Holzhäuschen, Kran und dänischer Flagge' },
     link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
   },

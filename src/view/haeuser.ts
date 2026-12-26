@@ -213,6 +213,22 @@ function bildhoehe(h: number, grund: number, land: Hausland, geschosse: [number,
   return (grund < 50 ? Math.min(n, 2) : n) * stock + (land === 'hr' ? 1 : 2.4);
 }
 
+/** In Dörfern (ein Geschoss) sind breite Häuser Scheunen und Ställe: flacher geneigtes Dach mit First statt einer Plattform (Faustregel); sehr breite Hallen bleiben oben flach */
+const dorfdach = (dach: P3[][], hoch: number, first: number): P3[][] => hoch <= 2 * first ? dach.map((t) => t.map(([x, y, z]): P3 => [x, y, (z * first) / hoch])) : gekappt(dach, first);
+
+/** Gewinkeltes oder breites Haus eines Dorfs mit eigenen Farben (harborView.ts): Dachflächen über der Traufe, Punkte in Kartenrichtung; null, wo es flach bleibt */
+export function dorfWalm(umriss: [number, number][]): THREE.BufferGeometry[] | null {
+  const wm = WALM.dk!, f = flaeche(umriss), w = Math.abs(f) > wm.grund ? null : walmdach(f > 0 ? umriss : [...umriss].reverse(), wm.neigung, 0.3, wm.ecken);
+  if (!w) return null;
+  const hoch = Math.max(...w.flat().map((v) => v[2]));
+  return (hoch <= wm.first ? w : dorfdach(w, hoch, wm.first)).map((t) => {
+    const g = new THREE.BufferGeometry(), dreiecke = THREE.ShapeUtils.triangulateShape(t.map(([x, y]) => new THREE.Vector2(x, y)), []);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(dreiecke.flatMap((d) => d.flatMap((i) => [t[i][0], t[i][2], -t[i][1]])), 3));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
 /** Häuser aus den Umrissen der Karte */
 export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, number]): THREE.Group {
   const gruppe = new THREE.Group(), netz = new Netz();
@@ -224,7 +240,8 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
     const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : b.fest ? b.h - boden : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
     const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach || b.zelt ? null : satteldach(p, top);
-    const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), walm = !wm || !w0?.some((t) => t.some((v) => v[2] > wm.first)) ? w0 : wm.ecken ? gekappt(w0, wm.first) : null;
+    const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), hoch = w0 ? Math.max(...w0.flat().map((v) => v[2])) : 0,
+      walm = !wm || hoch <= wm.first ? w0 : !wm.ecken ? null : geschosse[1] === 1 ? dorfdach(w0!, hoch, wm.first) : gekappt(w0!, wm.first);
     const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = b.fest ? b.roof : wahl(STILE[stil].dach, k + 500), wand = b.fest ? b.color : undefined, fuss = boden - 0.05;
     p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k, wand); });
     if (walm) { for (const t of walm) netz.dach(t.map(([x, y, z]) => [x, y, traufe + z]), dach); return; }

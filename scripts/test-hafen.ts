@@ -794,6 +794,12 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
     `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${zahl('deich')} Deiche, ${u.teiche?.length} Teiche, ${u.dinge?.length} Kleinteile (${imWasser} im Wasser), ${haeuser.length} Häuser`);
 }
 
+// Dieselben Kartendetails in den übrigen durchgesehenen Häfen (Mindestzahlen knapp unter dem Import vom 2026-12-26)
+for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8]] as const) {
+  const u = buildPlanHarbor(b, PLANS.find((q) => q.id === id)!).umgebung!, zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0;
+  report(`${id}: Landschaft aus der Karte`, zahl('hecke') >= hecken && zahl('weg') >= wege && (u.teiche?.length ?? 0) >= teiche, `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${u.teiche?.length} Teiche`);
+}
+
 // Walmdach: First auf halber Breite mal Neigung, auch über L und Kreuz; fast alle echten Umrisse der Adria gehen auf (sonst Flachdach)
 {
   const first = (u: [number, number][]) => Math.max(...(walmdach(u, 0.5) ?? [[[0, 0, NaN]]]).flat().map((v) => v[2]));

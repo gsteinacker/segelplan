@@ -94,8 +94,8 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'giebelreihe'; x: number; y: number; psiDeg: number; l: number; t: number; n: number; h: number; wand: string; dach?: string; steil?: number; terrasse?: number; turm?: { x: number; b: number; h: number } }
   /** Quadratischer Turm mit Fensterkranz */
   | { art: 'eisturm'; x: number; y: number; psiDeg: number; b: number; h: number }
-  /** Weiße Dorfkirche mit Treppengiebeln und Dachreiter: Mitte des Schiffs, Länge, Breite, Traufe, Chor (schließt bei −x an) */
-  | { art: 'treppenkirche'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; helm: number; chor: { l: number; b: number } }
+  /** Weiße Dorfkirche mit Treppengiebeln und Dachreiter: Mitte des Schiffs, Länge, Breite, Traufe, Chor (schließt bei −x an); helm 0: ohne Dachreiter */
+  | { art: 'treppenkirche'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; helm: number; chor: { l: number; b: number; /** Traufe, wenn dort statt des Chors ein Turm steht */ h?: number } }
   | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }

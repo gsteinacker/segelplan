@@ -233,7 +233,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
   // Mit Kartendetails kommen viele Hecken dazu: Sträucher tragen dann die einfache Krone, sonst verdoppelte sich die Zahl der Dreiecke
-  for (const [gewaechse, fein] of detail ? [[baeume.filter((t) => t.s), baeume.length < 1800], [baeume.filter((t) => !t.s), false]] as const : [[baeume, baeume.length < 900]] as const) if (gewaechse.length) {
+  for (const [gewaechse, fein] of detail ? [[baeume.filter((t) => t.s), baeume.length < 900], [baeume.filter((t) => !t.s), false]] as const : [[baeume, baeume.length < 900]] as const) if (gewaechse.length) {
     const mittelmeer = !!h.kueste;
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
     const krone = kroneGeometrie(fein);
@@ -280,7 +280,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
   }
   function dWasserInnen(x: number, y: number) { let r = 0; while (r < 12) { const k = [0, 1, 2, 3, 4, 5].some((i) => { const q = bodenAn(x + Math.cos(i * 1.05) * r, y + Math.sin(i * 1.05) * r); return q >= 0 && land[q]; }); if (k) break; r += 1; } return r; }
   // Hohes, im Sommer gelbes Gras beiderseits der Schotterwege (nach Fotos vom Weg zwischen Hafen und Dorf); Obergrenzen siehe naturufer.ts
-  const saum = linien.filter((l) => l.art === 'weg').flatMap((l) => [3.2, 4.4, -3.2, -4.4].map((q): P[] => l.pts.map(([x, y], i) => {
+  // Nur im Umkreis des Hafens: Vom Wasser aus sieht man die Halme an den Wegen eines Dorfs im Inselinneren nicht, sie kosten aber Rechenzeit
+  const saum = linien.filter((l) => l.art === 'weg' && l.pts.some(([x, y]) => Math.hypot(x, y) < 450)).flatMap((l) => [3.2, 4.4, -3.2, -4.4].map((q): P[] => l.pts.map(([x, y], i) => {
     const [ax, ay] = l.pts[Math.max(0, i - 1)], [bx, by] = l.pts[Math.min(l.pts.length - 1, i + 1)], lang = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / lang) * q, y + ((bx - ax) / lang) * q];
   })));
   if (h.naturufer) {
