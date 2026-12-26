@@ -125,6 +125,25 @@ export interface Task {
 export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number }
 export interface Mark { x: number; y: number; kind: string }
 
+/** Steht ein Haus mit Mittelpunkt x, y dort, wo ein Wahrzeichen eigens gebaut ist? Dann entfällt es */
+export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
+  const x = px - w.x, y = py - w.y, d = Math.hypot(x, y);
+  if (w.art !== 'kirche') return (w.art === 'schaft' && d < w.r) || (w.art === 'muehle' && d < w.b * 0.3) || (w.art === 'kuppel' && d < w.r * 0.4);
+  const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
+  return w.schiffe.some(([u0, v0, u1, v1]) => u > u0 && u < u1 && v > v0 && v < v1);
+}
+/** Wand oder Dachfläche eines gemessenen Hauses, an deren Stelle ein eigens gebauter Turm oder ein Kirchenschiff steht: Mittelpunkt px, py,
+ *  Breite und Höhe der Oberkante in m. Vom gemessenen Turm entfallen auch die Teile knapp daneben, breitere Dächer bleiben */
+export function imTurm(w: Wahrzeichen, px: number, py: number, breite: number, oben: number): boolean {
+  const x = px - w.x, y = py - w.y, rand = 1.2;
+  if (w.art === 'kirche') {
+    const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
+    return w.schiffe.some(([u0, v0, u1, v1]) => u > u0 - rand && u < u1 + rand && v > v0 - rand && v < v1 + rand);
+  }
+  if (w.art !== 'achteckturm' && w.art !== 'kirchturm' && w.art !== 'kuppel') return false;
+  const r = w.art === 'kirchturm' ? w.b / 2 : w.r, d = Math.hypot(x, y);
+  return breite < 2.8 * r + 1 && (d < r + rand || (oben > 0.55 * w.h && d < 2 * r + 3));
+}
 /** Umgebung eines echten Hafens: Bäume, Flächen und Häuser mit eingetragenem Flachdach (Mittelpunkte) */
 export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][] }
 

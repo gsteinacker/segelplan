@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { hoeheAt, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
+import { hoeheAt, imTurm, imWahrzeichen, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
 import { FENSTERLICHT, satteldach } from './mauerwerk';
 import { mitSichtkegel } from './sichtkegel';
 
@@ -232,14 +232,21 @@ export function haeuserGemessen(h: Harbor, daten: Haeuser3d): THREE.Group {
   daten.haeuser.forEach(([jahr, x, y, e, waende, daecher], k) => {
     const lese = (a: number[]) => a.map((i): P3 => [(x + e[3 * i]) / 10, (y + e[3 * i + 1]) / 10, e[3 * i + 2] / 10]);
     const dach = daecher.map(lese), alle = dach.flat(), mx = alle.reduce((s, v) => s + v[0], 0) / alle.length, my = alle.reduce((s, v) => s + v[1], 0) / alle.length;
-    if (!alle.length || eigene.some((w) => Math.hypot(w.x - mx, w.y - my) < w.b * 0.7)) return;
+    if (!alle.length || eigene.some((w) => Math.hypot(w.x - mx, w.y - my) < w.b * 0.7) || h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return;
     const boden = 1.3 + Math.min(...alle.map((v) => hoeheAt(h.hoehen, v[0], v[1]))), hebe = (v: P3): P3 => [v[0], v[1], v[2] + boden], tief = Math.min(...alle.map((v) => v[2])), stil = nachJahr(jahr);
+    const nah = (h.wahrzeichen ?? []).filter((w) => alle.some((v) => Math.hypot(v[0] - w.x, v[1] - w.y) < 60));
+    const frei = (p: P3[]) => {
+      if (!nah.length) return true;
+      const x = p.map((v) => v[0]), y = p.map((v) => v[1]), breite = Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)) * 0.8;
+      return !nah.some((w) => imTurm(w, x.reduce((s, v) => s + v, 0) / p.length, y.reduce((s, v) => s + v, 0) / p.length, breite, Math.max(...p.map((v) => v[2]))));
+    };
     for (const a of waende) {
-      const w = lese(a), z = w.map((v) => v[2]).sort((p, q) => q - p);
-      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand
-      netz.wand(w.map(hebe), boden, boden + Math.max(2.4, Math.min(z[1], tief + 3)), stil, k);
+      const w = lese(a); if (!frei(w)) continue;
+      const z = w.map((v) => v[2]).sort((p, q) => q - p);
+      // Giebel: Fenster nur bis zur Traufe, also bis zur zweithöchsten Ecke, höchstens 3 m über dem tiefsten Dachrand; Neubauten (Wohnblocks) bis oben
+      netz.wand(w.map(hebe), boden, boden + (jahr >= 1960 && z[0] - z[1] < 0.3 ? z[1] : Math.max(2.4, Math.min(z[1], tief + 3))), stil, k);
     }
-    for (const d of dach) netz.dach(d.map(hebe), wahl(STILE[stil].dach, k + 500));
+    for (const d of dach) if (frei(d)) netz.dach(d.map(hebe), wahl(STILE[stil].dach, k + 500));
   });
   netz.bauen(gruppe);
   return gruppe;

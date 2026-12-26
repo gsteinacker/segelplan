@@ -4,7 +4,7 @@ import { naheAn, punktIn } from '../model/umriss';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
-import { depthAt, felsHoehe, hoeheAt, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
+import { depthAt, felsHoehe, hoeheAt, imWahrzeichen, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
 import { pointIn } from './kai';
 import type { PlanConfig } from './plans';
 import type { Land } from '../view/flagge';
@@ -159,12 +159,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
   const fluegel = (b: { pts: P[]; h: number; c: number }) => cfg.einzelhaus?.find((e) => e.teile && pointIn(b.pts, e.x, e.y))?.teile?.map((pts) => ({ ...b, pts })) ?? [b];
   // Wahrzeichen mit eigener Form ersetzen das Haus aus der Karte (nur in der Stadt, dort zählt das Haus nicht als Windschutz)
-  const ersetzt = (p: P[]) => cfg.wahrzeichen?.some((w) => {
-    const x = p.reduce((s, q) => s + q[0], 0) / p.length - w.x, y = p.reduce((s, q) => s + q[1], 0) / p.length - w.y, d = Math.hypot(x, y);
-    if (w.art !== 'kirche') return (w.art === 'schaft' && d < w.r) || (w.art === 'muehle' && d < w.b * 0.3) || (w.art === 'kuppel' && d < w.r * 0.4);
-    const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
-    return w.schiffe.some(([u0, v0, u1, v1]) => u > u0 && u < u1 && v > v0 && v < v1);
-  });
+  const ersetzt = (p: P[]) => cfg.wahrzeichen?.some((w) => imWahrzeichen(w, p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length));
   const buildings = D.buildings.filter((b) => b.h >= 2 || !imWasser(b.pts)).flatMap(fluegel).map(haus), stadt = D.stadt?.filter((b) => !ersetzt(b.pts)).flatMap(fluegel).map(haus);
   shelters.push(...buildings);
 

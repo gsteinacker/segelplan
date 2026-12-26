@@ -104,7 +104,9 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Zeeland, Wahrzeichen und Ufer:** Lage und Grundrisse aus OpenStreetMap, Kirchen auf Rechtecke vereinfacht (`kirche`). **Veröffentlicht:** Lange Jan in Middelburg
   90,4 m (OpenStreetMap), Oostkerk Middelburg 50 m und Rathausturm Veere 53 m (skyscraperpage.com, dort als unbestätigt bzw. nach hoog500.nl), Sint-Lievensmonstertoren
   62 m und Aussichtsturm Vlissingen 65 m (OpenStreetMap), rotes Molenfeuer Vlissingen 11 m, Feuer 15 m über Wasser (im Modell 10,5 m, weil die Mole dort niedriger liegt; ibiblio Lighthouse Directory, Zeeland).
-  **Geschätzt:** alle übrigen Höhen, Turmhelme, Farben, der Platz der Rathaustürme im Grundriss und die Form der Stadttore von Zierikzee. **Erfunden:** Schilf und
+  **Gemessen (3DBAG):** Platz der Rathaustürme in Middelburg und Veere und der Kuppel in Hoorn, Firsthöhen der Kirchen in Veere, Brouwershaven, Goes und Middelburg (Abtei),
+  Höhe der Campveerse Toren, des Gevangentoren und des Wasserturms in Vlissingen, der Zuidhavenpoort und je einer Mühle in Brouwershaven und Middelburg, alles gerundet.
+  **Geschätzt:** alle übrigen Höhen, Turmhelme, Farben und die Form der Stadttore von Zierikzee. **Erfunden:** Schilf und
   Uferbewuchs (`naturufer`).
 - **Norderney, Hörnum, Hooksiel, Herkunft:** wie oben. Hafentiefe von Norderney bei Niedrigwasser nach der Hafenbroschüre des Betreibers (2,38 m), alle anderen Hafentiefen
   und die Tide geschätzt. In Hörnum ist in OpenStreetMap nur ein Steg eingetragen. Hooksiel zeigt das Binnentief hinter der Schleuse. Spiekeroog und Wyk auf Föhr
@@ -135,8 +137,10 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
 ```
 
 - Quelle ist die Schnittstelle von [3DBAG](https://docs.3dbag.nl/en/) (TU Delft, 3DGI): gemessene Wände und Dachflächen, Baujahr. Ergebnis:
-  `src/hafen/haeuser/<id>.json`, je Hafen 9 bis 256 KB gepackt, geladen erst beim Öffnen des Hafens ([ADR 0029](adr/0029-landestypische-haeuser.md)).
-- Vereinfacht: ganze Dezimeter, Zwischenpunkte und Wandstücke unter 0,5 m weggelassen, weiter als 150 m vom Ufer nur Häuser ab 80 m².
+  `src/hafen/haeuser/<id>.json`, je Hafen 9 bis 776 KB gepackt (Middelburg), geladen erst beim Öffnen des Hafens ([ADR 0029](adr/0029-landestypische-haeuser.md)).
+- Vereinfacht: ganze Dezimeter, Zwischenpunkte, Wände unter 0,5 m Höhe und Trennwände in Häuserzeilen weggelassen, weiter als 150 m vom Ufer nur
+  Häuser ab 80 m², ab 300 m nur ab 150 m². Zeeland, Hoorn und Hindeloopen stammen vom Stand `v20250903`, auf den die Schnittstelle umleitet.
+- Wo ein Wahrzeichen eigens gebaut ist, entfällt das gemessene Haus (`imWahrzeichen`) oder nur sein Turm (`imTurm`, beide in `src/hafen/harbor.ts`).
 - Umrechnung aus dem niederländischen Gitter (EPSG:28992) mit Näherungspolynomen; `npm run test:hafen` prüft, dass die Häuser auf den Umrissen
   aus OpenStreetMap stehen.
 - Farben, Fenster, Türen und Läden sind erfunden (`STILE` in `src/view/haeuser.ts`), ebenso die Geschosszahl in Dänemark und Kroatien.
