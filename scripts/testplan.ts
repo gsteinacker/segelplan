@@ -23,6 +23,7 @@ export interface Plan { node: Set<NodeTeil>; e2e: Set<string>; grund: string[] }
 /** Regeln: erster passender Ausdruck je Datei gilt */
 const REGELN: [RegExp, NodeTeil[] | 'alles', string[]][] = [
   [/^(docs\/|README\.md$|AGENTS\.md$|.*\.md$)/, [], []],
+  [/^scripts\/hafen-(bilder|chrome|daecher|tempo)\.ts$/, [], []], // Handwerkszeug (docs/haefen-ausbauen.md), kein Test hängt daran
   [/^src\/karte\//, ['fahrt'], [...E2E.karte]],
   [/^src\/hafen\//, ['hafen', 'belegung', 'leinen'], [...E2E.hafen, 'verlinkung']], // verlinkung: prüft auch die Hafenliste
   [/^src\/segelplan\//, ['aufgaben'], [...E2E.segelplan]],
