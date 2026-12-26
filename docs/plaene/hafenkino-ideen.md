@@ -10,10 +10,12 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
 | Belegung des Hafens: viel Platz, voll, knallvoll | hoch | umgesetzt (ADR 0035) | mit Päckchen, quer vor den Dalben und Traube am Stegkopf |
 | Mehr Boote vor den Klappbrücken | mittel | offen | heute höchstens zwei je Brücke (`src/hafen/brueckenstau.ts`), Anzahl später festlegen |
-| Weitere Häfen: Binnenhäfen Seebruck am Chiemsee, Bodensee | mittel | mittel je Hafen | Wünsche von Nutzern; Zeeland, IJsselmeer, Deutsche Bucht, Kvarner und Smålandsfahrwasser sind umgesetzt. Offen: gemessene Häuser (3DBAG) für Zeeland, Hoorn, Hindeloopen und Middelburg |
+| Weitere Häfen: Binnenhäfen Seebruck am Chiemsee, Bodensee | mittel | mittel je Hafen | Wünsche von Nutzern; Zeeland, IJsselmeer, Deutsche Bucht, Kvarner und Smålandsfahrwasser sind umgesetzt. Gemessene Häuser (3DBAG) haben jetzt alle niederländischen Häfen |
 | Leistung auf älteren Smartphones | hoch | klein | erst messen; dringend, sobald jemand Ruckeln meldet |
 | Mann über Bord bei Welle | mittel | klein | braucht das Wellenfeld aus dem Seegang-Plan |
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
+| Schoner: zweites Vorsegel, richtige Segelnamen | mittel | mittel | Wunsch vom 2026-12-26, siehe unten |
+| Kühe auf der Sandzunge der Dyvig | Stimmung | klein | Wunsch vom 2026-12-26, siehe unten |
 | Kamera nicht unter Deck | mittel | klein | |
 | Dämmerung als dritte Tageszeit | offen | offen | offene Frage aus dem Nacht-Plan |
 | Kleinteile im Hafen, Segeltuch und Metall | gering | mittel | Fotorealismus, Schritte 5 und 6 |
@@ -57,6 +59,49 @@ der Einfahrt, auf Lichtsignale achten, langsam einlaufen, Leinen um Poller oder 
 dichtholen, Schraubenwasser des Vordermanns, ausfahren. Neu dafür: ein Wasserstand, der sich in der Kammer ändert (heute fest je
 Hafen), Tore als bewegliche Hindernisse, Strömung beim Füllen, Leinen mit wechselnder Höhe. Schritte: erst eine erfundene Kammer im
 Übungshafen, dann Lemmer.
+
+## Schoner: zweites Vorsegel und richtige Namen
+
+Wunsch vom 2026-12-26: Der Schoner soll eine zweite Fock bekommen, und die Steuerung soll alle Segel nennen. Noch nicht umgesetzt.
+
+**So heißen die Segel** eines Zweimastschoners, von vorn nach achtern (Wikipedia: [Schoner](https://de.wikipedia.org/wiki/Schoner), [Vorsegel](https://de.wikipedia.org/wiki/Vorsegel)):
+
+| Segel | Wo | Im Modell heute |
+|---|---|---|
+| Flieger oder Jager, Außenklüver | ganz vorn am Klüverbaum, nur auf größeren Schonern | fehlt, für 40 ft nicht nötig |
+| **Klüver** | Stag vom Klüverbaum zum Fockmast | `jib`, heißt aber „Fock“ |
+| **Fock** (Stagfock, Vorstagsegel) | Stag vom Vorsteven zum Fockmast, innen | fehlt: das gewünschte zweite Vorsegel (`jib2`) |
+| **Schonersegel** | hinter dem Fockmast, dem vorderen und kürzeren Mast | `foresail`, im Hafenkino ohne eigene Zeile |
+| Fischermann (Fischermannstagsegel) | oben zwischen den Masten, bei leichtem Wind | fehlt, nur Zugabe; muss bei jeder Wende herunter |
+| **Großsegel** | hinter dem Großmast, dem achteren Mast | `main` |
+
+Die „zweite Fock“ ist also die Fock, und das heutige Vorsegel wird zum Klüver. Das englische „foresail“ ist das Schonersegel, nicht die Fock.
+
+**Anzupassen:**
+
+1. **Rigg** (`src/model/rig.ts`, `boats.ts`): Schoner bekommt `jib2` am Innenstag. Der Zweig `kutterstag` passt nicht unverändert: Sein Kopf liegt auf `I * 0.76` (9,5 m), der
+   Klüver des Schoners endet am Fockmast aber schon auf rund 8,6 m (`fractional` 0,8). Klüver und Fock parallel führen, Bezeichnungen „Klüver“ und „Fock“, Starttrimm für `jib2`.
+2. **Steuerung im Hafenkino** (`src/hafen/main.ts`, `steuerstand.ts`): `SheetGroup` kennt nur Vorsegel, Groß und Besan; das Schonersegel wird mit dem Vorsegel gesetzt und geschotet.
+   Eigene Gruppe mit Zeile „Schonersegel“. Die Tasten U, I und O des Besans sind beim Schoner frei. Klüver und Fock können an einer Zeile „Vorsegel“ bleiben
+   oder getrennt werden (zu entscheiden; getrennt braucht zwei weitere Tasten). Segelbild mit zwei Masten zeichnen.
+3. **Setzen und Bergen:** Das Schonersegel fährt am Mast und kommt wie Groß und Besan nur im Wind herunter, heute rollt es mit dem Vorsegel weg. Der Schoner hat Stagreiter
+   (`handling: 'stagreiter'`), der Kommentar „Das Vorsegel ist eine Rollfock“ stimmt für ihn nicht.
+4. **Texte:** „Fock back“, Meldungen und Lektionen je Boot benennen; back gehalten werden die Vorsegel.
+5. **Physik** (`sailForces.ts`, `vpp.ts`, `maneuver.ts`): mehr Segelfläche vorn verschiebt den Druckpunkt; Luvgierigkeit, Trimm, Wende und Beidrehen neu prüfen. Die Besan-Hebel im
+   Manövermodell auf das Schonersegel übertragen.
+6. **Segelplan:** Bezeichnungen in `src/ui/cockpit.ts` und `src/ui/aufgaben.ts` angleichen („Zweite Fock“, „Vorsegel“).
+7. **Offen:** Gaffeln sind als Hochsegel vereinfacht. Echte Gaffelsegel wären ein eigener Schritt.
+
+## Kühe auf der Sandzunge der Dyvig
+
+Beobachtung vom 2026-12-26: Im Gras auf der Sandzunge an der Einfahrt liegt oft eine Gruppe Kühe. Eine steht, zwei liegen und käuen wieder.
+
+- **Ort:** Grasfläche der Landzunge an der betonnten Durchfahrt, vom Start aus voraus. Es ist die Spitze an Backbord beim Einlaufen, bei den roten Tonnen (bestätigt; im Plan etwa x −450, y −440).
+- **Szene:** drei Kühe, eine steht, zwei liegen im Gras und schauen zum Wasser. Wiederkäuen als langsame Kieferbewegung, dazu ab und zu Schwanz und Ohren; eine hebt den Kopf, wenn das Boot
+  vorbeifährt. Bei „Bewegung reduzieren“ stehen sie still. Fell schwarzbunt (bestätigt).
+- **Bau:** eigene Datei in `src/view/`, Ort und Haltung in `plans/index.ts`, damit auch andere Weiden Kühe bekommen können. Nur Bild, kein Hindernis. Boden aus der Geländehöhe, sonst versinken sie.
+- **Leistung:** wenige hundert Dreiecke je Kuh, ein gemeinsames Material; bewegt nur bis etwa 150 m Abstand, Schatten nur nah.
+- **Prüfen:** Bild von der Rinne aus, kein Schilf davor, Tiere stehen auf Gras.
 
 ## Belegung des Hafens
 
