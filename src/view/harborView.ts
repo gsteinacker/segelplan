@@ -318,7 +318,7 @@ export class HarborView {
       return g;
     };
     const ls = buildLandschaft(h);
-    const land = landMaterial('#a29d92', ls.maske, ls.rechteck);
+    const land = landMaterial('#a29d92', ls.maske, ls.rechteck, h.kueste !== undefined || h.haeuser?.land === 'hr');
     if (ls.huegel) ls.huegel.material = land;
     this.group.add(ls.group);
     schilfFuerStufe(ls.group, this.stufe === 'einfach');

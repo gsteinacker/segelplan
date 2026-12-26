@@ -21,6 +21,7 @@ import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { naheAn, punktIn } from '../src/model/umriss';
 import { Bildrate, stufeFuer } from '../src/view/quality';
+import { walmdach } from '../src/view/walmdach';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { Brueckenstau } from '../src/hafen/brueckenstau';
 import reviere from '../src/hafen/reviere.json';
@@ -739,4 +740,16 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
   const daneben = bh.points.filter((q) => q.kind === 'poller' && !bh.areas.some((a) => a.kind === 'steg' && innen(a.pts, q.x, q.y))).length;
   report('Birkholm: Poller nur auf Stegen', !daneben, `${daneben} daneben`);
+}
+
+// Walmdach: First auf halber Breite mal Neigung, auch über L und Kreuz; fast alle echten Umrisse der Adria gehen auf (sonst Flachdach)
+{
+  const first = (u: [number, number][]) => Math.max(...(walmdach(u, 0.5) ?? [[[0, 0, NaN]]]).flat().map((v) => v[2]));
+  const r = first([[0, 0], [20, 0], [20, 10], [0, 10]]), l = first([[0, 0], [20, 0], [20, 8], [8, 8], [8, 20], [0, 20]]);
+  const kreuz = first([[8, 0], [16, 0], [16, 8], [24, 8], [24, 16], [16, 16], [16, 24], [8, 24], [8, 16], [0, 16], [0, 8], [8, 8]]);
+  // Bei L und Kreuz zählt die halbe Flügelbreite (4 m)
+  report('Walmdach: Firsthöhen', Math.abs(r - 2.5) < 0.05 && l >= 1.95 && l < 2.4 && kreuz >= 1.95 && kreuz < 2.9, `Rechteck ${r.toFixed(2)} m, L ${l.toFixed(2)} m, Kreuz ${kreuz.toFixed(2)} m`);
+  let alle = 0, auf = 0;
+  for (const p of PLANS.filter((q) => q.land === 'HR')) { const w = buildPlanHarbor(b, p); for (const u of [...w.buildings, ...(w.stadt ?? [])]) if (u.pts) { alle++; if (walmdach(u.pts, 0.45)) auf++; } }
+  report('Walmdach: Häuser der Adria', auf > 0.99 * alle, `${auf} von ${alle}`);
 }

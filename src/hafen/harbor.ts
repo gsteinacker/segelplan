@@ -75,7 +75,11 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'kuppel'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   /** stumpfer gotischer Turm aus Backstein ohne Helm (Zierikzee) */
   /** gotische Kirche: Schiffe als Rechtecke [u0, v0, u1, v1] (m, vor der Drehung um psiDeg), Satteldach längs; h: Traufhöhe */
-  | { art: 'kirche'; x: number; y: number; psiDeg: number; h: number; schiffe: [number, number, number, number][]; wand: string; dach: string }
+  | { art: 'kirche'; x: number; y: number; psiDeg: number; h: number; schiffe: [number, number, number, number][]; wand: string; dach: string; /** Mittelmeer: flaches Ziegeldach, glatter Putz, kleine hohe Fenster, Portal; keine Strebepfeiler */ sued?: true }
+  /** Festung (Kastell in Pula): Mauerring auf dem Umriss pts (um x, y), h über dem Boden in der Mitte; Höhe geschätzt */
+  | { art: 'festung'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][] }
+  /** Römischer Tempel auf Sockel: Länge l, Breite b, Höhe h bis zum First, vier Säulen vor der Front (nach +x) */
+  | { art: 'tempel'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
   /** hoher achteckiger Turm mit Umgängen, durchbrochener Laterne und Zwiebelhaube (Lange Jan) */
   | { art: 'achteckturm'; x: number; y: number; psiDeg: number; r: number; h: number; wand: string; dach: string }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
@@ -128,6 +132,7 @@ export interface Mark { x: number; y: number; kind: string }
 /** Steht ein Haus mit Mittelpunkt x, y dort, wo ein Wahrzeichen eigens gebaut ist? Dann entfällt es */
 export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   const x = px - w.x, y = py - w.y, d = Math.hypot(x, y);
+  if (w.art === 'tempel') return d < w.l / 2;
   if (w.art !== 'kirche') return (w.art === 'schaft' && d < w.r) || (w.art === 'muehle' && d < w.b * 0.3) || (w.art === 'kuppel' && d < w.r * 0.4);
   const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
   return w.schiffe.some(([u0, v0, u1, v1]) => u > u0 && u < u1 && v > v0 && v < v1);

@@ -286,6 +286,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { line: [[108, 203], [250, 205]], w: 80, depth: 11 },
       { line: [[250, 205], [392, 173]], w: 70, depth: 8 },
       { line: [[392, 173], [492, 141], [545, 40], [600, -120]], w: 60, depth: 7 },
+      // Lücken im Raster vor der Riva und der Werftinsel (Tiefe 0 zwischen 7 und 9 m), mit Nachbarwerten gefüllt
+      { line: [[220, -360], [350, -375], [300, -405]], w: 90, depth: 6, luecke: true }, { line: [[150, -345], [190, -400]], w: 90, depth: 6, luecke: true },
+      { line: [[380, -480], [375, -660]], w: 150, depth: 6, luecke: true }, { line: [[205, 150], [235, 50]], w: 90, depth: 5, luecke: true },
     ],
     // nordwestlich der Untiefe: Der gerade Weg zur Marina führt genau darüber
     startAufgabe: { x: 215, y: 240, psiDeg: -22 },
@@ -300,6 +303,15 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'arena', x: 1100, y: -171, psiDeg: 110, l: 132, b: 105, h: 30 },
       // acht Krane der Werft Uljanik, nachts bunt beleuchtet („Lighting Giants“); Lage und Höhe geschätzt
       ...KRANE_PULA,
+      // Venezianisches Kastell auf dem Hügel mit Aussichtsturm, Augustustempel, Dom mit frei stehendem Turm, Franziskaner- und Antoniuskirche:
+      // Lage und Grundriss aus OpenStreetMap (Kirchen auf Rechtecke vereinfacht), Höhen und Farben geschätzt. Der Turm der Antoniuskirche fehlt
+      { art: 'festung', x: 736.6, y: -493.7, psiDeg: 89.1, h: 5, pts: [[-55, -48], [-53, -51], [-49, -52], [-30, -50], [-1, -58], [48, -52], [52, -51], [53, -43], [58, -7], [53, 22], [49, 35], [53, 51], [51, 56], [48, 58], [43, 57], [-3, 46], [-52, 57], [-57, 53], [-58, 48], [-49, 7], [-49, -8]] },
+      { art: 'wehrturm', x: 710.3, y: -482.6, psiDeg: 0, b: 7.6, h: 14, ecken: 8 },
+      { art: 'tempel', x: 441, y: -504.7, psiDeg: -64.5, l: 19.7, b: 9.3, h: 14 },
+      { art: 'turm', x: 609.1, y: -352.4, psiDeg: 22.5, b: 6, h: 26 },
+      { art: 'kirche', x: 643.7, y: -349.6, psiDeg: 19.8, h: 12, schiffe: [[-27, -5, 10, 19], [10, -20, 27, 20]], wand: '#e2d3b4', dach: '#b0704a', sued: true },
+      { art: 'kirche', x: 596.2, y: -541.9, psiDeg: 32.4, h: 13, schiffe: [[-22, -9, 19, 7]], wand: '#d3c3a2', dach: '#b0704a', sued: true },
+      { art: 'kirche', x: 1125.9, y: -302.3, psiDeg: -47.5, h: 13, schiffe: [[-18, -8, 14, 8]], wand: '#d3c3a2', dach: '#b0704a', sued: true },
     ],
   },
   {
@@ -311,6 +323,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [
       { line: [[-330, 80], [60, 0], [205, -25]], w: 60, depth: 8 },
       { line: [[205, -25], [215, -130], [122, -270], [112, -345], [125, -372]], w: 30, depth: 6 },
+      // EMODnet hat vor der Altstadt und südwestlich von Sv. Katarina Lücken (Tiefe 0), ringsum stehen 5 bis 15 m: mit vorsichtigen Nachbarwerten gefüllt
+      { line: [[-225, 320], [-225, 100]], w: 150, depth: 8, luecke: true }, { line: [[-510, -425], [-290, -425]], w: 140, depth: 8, luecke: true },
+      { line: [[60, -335], [100, -350]], w: 60, depth: 4, luecke: true },
     ],
     startAufgabe: { x: 200, y: -165, psiDeg: -122 },
     box: [110, -425], boxText: 'an einem der Stege der ACI-Marina',
@@ -320,7 +335,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Östlich der Insel Sv. Katarina liegt eine Untiefe. Das Ost-Kardinalzeichen lässt du an Steuerbord, wenn du von der Altstadt zur Marina fährst.',
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'IT', 'SI', 'DE'],
     // Glockenturm von Sv. Eufemija: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
-    wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }],
+    // Kirchenschiff (Mittelschiff knapp 18 m hoch, Angabe des Fremdenverkehrsamts), Uhrturm am Hafen und Franziskanerkirche: Grundrisse aus OpenStreetMap,
+    // vereinfacht; Farben und übrige Höhen geschätzt
+    wahrzeichen: [{ art: 'turm', x: -112.7, y: 425.4, psiDeg: -8.6, b: 7.2, h: 61 }, { art: 'kirche', x: -118.9, y: 406.9, psiDeg: -8.6, h: 9, schiffe: [[-28, -16, 24, 16]], wand: '#e6dcc6', dach: '#b0704a', sued: true }, { art: 'kirche', x: -118.9, y: 406.9, psiDeg: -8.6, h: 14.5, schiffe: [[-28.4, -6, 27, 6]], wand: '#e6dcc6', dach: '#b0704a', sued: true },
+      { art: 'kirchturm', x: 174.8, y: 276.6, psiDeg: -53.9, b: 4.2, h: 13, helm: 2.5, dach: '#b0704a', wand: '#b4583f' }, { art: 'kirche', x: 379.2, y: 457.2, psiDeg: 22.8, h: 11, schiffe: [[-40, -23, -17, -10], [-17, -28, 5, 28]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
     id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
@@ -342,7 +360,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Durchfahrt Privlaka im Norden mit ihrer Drehbrücke ist nicht nachgebildet.',
     flaggen: ['AT', 'AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE'],
     // Schwimmdock der Werft: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt
-    wahrzeichen: [{ art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
+    // Pfarrkirche auf dem Hügel: Grundriss aus OpenStreetMap, vereinfacht; Höhe und Farbe geschätzt, der Turm im seitlichen Anbau ist angenommen
+    wahrzeichen: [{ art: 'kirche', x: 819.4, y: -715.1, psiDeg: 56.6, h: 12, schiffe: [[-23, -14, 12, 2], [12, -11, 22, 0]], wand: '#e9dfc9', dach: '#b0704a', sued: true }, { art: 'turm', x: 815.2, y: -704.4, psiDeg: 56.6, b: 6, h: 32 }, { art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
   },
   {
     id: 'cres', stadtkai: true, name: 'Cres', land: 'HR', kueste: 'fels', laden: () => import('./cres.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
@@ -359,7 +378,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Zur Altstadt geht es zwischen den beiden Molen hindurch, die Lücke ist schmal. Vor Rt Kovačine draußen an der Einfahrt der Bucht liegt ein Riff; der Kartenausschnitt beginnt erst dahinter.',
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
     // Türme: Lage und Grundriss aus OpenStreetMap, Höhen und Bauform geschätzt
-    wahrzeichen: [{ art: 'turm', x: 82.7, y: 638, psiDeg: 0, b: 6.5, h: 28 }, { art: 'turm', x: 54.2, y: 630.7, psiDeg: 0, b: 5.5, h: 15 }, { art: 'wehrturm', x: -125.5, y: 709.3, psiDeg: 0, b: 9, h: 16, ecken: 24 }],
+    wahrzeichen: [{ art: 'turm', x: 82.7, y: 638, psiDeg: 0, b: 6.5, h: 28 }, { art: 'turm', x: 54.2, y: 630.7, psiDeg: 0, b: 5.5, h: 15 }, { art: 'wehrturm', x: -125.5, y: 709.3, psiDeg: 0, b: 9, h: 16, ecken: 24 },
+      // Pfarrkirche und Heilig-Geist-Kirche: Grundriss aus OpenStreetMap, Höhe geschätzt
+      { art: 'kirche', x: 105.7, y: 639.3, psiDeg: 17, h: 10, schiffe: [[-16, -9, 16, 9]], wand: '#e2d3b4', dach: '#b0704a', sued: true }, { art: 'kirche', x: 317, y: 503.1, psiDeg: -57.1, h: 7, schiffe: [[-11, -4, 9, 5]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
     id: 'rab', stadtkai: true, name: 'Rab', land: 'HR', kueste: 'fels', laden: () => import('./rab.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
@@ -372,7 +393,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Zwischen dem grünen Feuer auf der Mole und dem roten am Stadtkai ist die Einfahrt nur gut 60 m breit. Fähren und Ausflugsboote fehlen.',
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
     // die vier Glockentürme: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
-    wahrzeichen: ([[-59.9, 12.4, 7, 26], [-105.5, 48.1, 4.6, 16], [-140.4, 132.9, 4.6, 18], [-199.4, 206.5, 4.6, 20]] as const).map(([x, y, b, h]) => ({ art: 'turm', x, y, psiDeg: -57, b, h })),
+    // Kirchen daneben: Grundrisse aus OpenStreetMap, vereinfacht; Höhen geschätzt. Leuchtfeuer Sv. Juraj: Höhe aus OpenStreetMap
+    wahrzeichen: [...([[-59.9, 12.4, 7, 26], [-105.5, 48.1, 4.6, 16], [-140.4, 132.9, 4.6, 18], [-199.4, 206.5, 4.6, 20]] as const).map(([x, y, b, h]) => ({ art: 'turm', x, y, psiDeg: -57, b, h } as const)),
+      { art: 'kirche', x: -4.4, y: -38.4, psiDeg: 42.6, h: 9, schiffe: [[-16, -14, 6, 15]], wand: '#d9c8ab', dach: '#b0704a', sued: true }, { art: 'kirche', x: -95.1, y: 46.8, psiDeg: -52, h: 7.5, schiffe: [[-9, -6, 7, 6]], wand: '#d9c8ab', dach: '#b0704a', sued: true },
+      { art: 'kirche', x: -138.1, y: 120.1, psiDeg: -56, h: 8, schiffe: [[-10, -7, 14, 7]], wand: '#d9c8ab', dach: '#b0704a', sued: true }, { art: 'kirche', x: -187.3, y: 200.3, psiDeg: 38.9, h: 7, schiffe: [[-12, -5, 12, 5]], wand: '#d9c8ab', dach: '#b0704a', sued: true }, { art: 'kirche', x: 36.6, y: -83.3, psiDeg: -66.7, h: 7, schiffe: [[-7, -4.5, 7, 4.5]], wand: '#d9c8ab', dach: '#b0704a', sued: true }],
   },
   {
     id: 'krk', stadtkai: true, name: 'Krk', land: 'HR', kueste: 'fels', laden: () => import('./krk.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0008,
@@ -384,7 +408,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Gemeindehafen ohne Marina: Bei Jugo läuft Schwell in den Hafen, bei Bora ist er gut geschützt; das ist nicht nachgebildet.',
     flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
     // Turm von Sv. Kvirin mit Zwiebelhaube und die Wehrtürme: Lage aus OpenStreetMap, Höhen und Bauform geschätzt
-    wahrzeichen: [{ art: 'turm', x: 2.1, y: 242.7, psiDeg: 0, b: 7, h: 32, zwiebel: true }, { art: 'wehrturm', x: -136.5, y: 232.1, psiDeg: 0, b: 8.5, h: 13, ecken: 6 }],
+    wahrzeichen: [{ art: 'turm', x: 2.1, y: 242.7, psiDeg: 0, b: 7, h: 32, zwiebel: true }, { art: 'wehrturm', x: -136.5, y: 232.1, psiDeg: 0, b: 8.5, h: 13, ecken: 6 },
+      // Dom und runder Turm des Frankopanen-Kastells: Grundriss aus OpenStreetMap, Höhen geschätzt
+      { art: 'kirche', x: 25.8, y: 258.4, psiDeg: 33, h: 10, schiffe: [[-24, -11, 20, 8]], wand: '#d9c8ab', dach: '#b0704a', sued: true }, { art: 'wehrturm', x: 73, y: 263, psiDeg: 0, b: 11, h: 16, ecken: 24 }],
   },
   {
     id: 'ilovik', stadtkai: 30, name: 'Ilovik', land: 'HR', kueste: 'fels', laden: () => import('./ilovik.json'), geschosse: [1, 2], liegen: 'muring', schutz: 250, dunst: 0.0008,
@@ -397,6 +423,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     anker: { lieger: [[-360, 175], [-290, 130], [-85, 88], [-30, 35], [30, -30], [85, -90], [140, -145]], platz: [-150, 115], r: 38, text: 'zwischen Ilovik und Sveti Petar' },
     hinweis: 'In der Saison liegen im Kanal gebührenpflichtige Bojen, dann ankert man dort nicht. Hier ist es ein Ankerplatz in der Vorsaison; die Bojen fehlen.',
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
+    // Dorfkirche: Grundriss aus OpenStreetMap, Höhe geschätzt
+    wahrzeichen: [{ art: 'kirche', x: -294, y: -241.4, psiDeg: 43.2, h: 7, schiffe: [[-10.5, -4.8, 10.5, 4.8]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
     id: 'krivica', name: 'Uvala Krivica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./krivica.json'), dunst: 0.0008,
@@ -943,8 +971,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: -190, y: 0, psiDeg: 315 },
     box: [100, -25], boxText: 'an einem der Stege der Marina', quay: [302, -30], quayText: 'am Kai unter der Altstadt',
     hinweis: 'Vor dem Hafen liegt die Insel Sveti Juraj. Hafentiefen sind Richtwerte, Ausflugsboote fehlen.',
-    // Glockenturm von Sv. Martin: Lage aus OpenStreetMap, Höhe geschätzt
-    wahrzeichen: [{ art: 'turm', x: 568, y: 110, psiDeg: 0, b: 7, h: 34 }],
+    // Glockenturm von Sv. Martin: 40 m (infovrsar.com); Kirchen: Grundrisse aus OpenStreetMap, vereinfacht, Höhen geschätzt
+    wahrzeichen: [{ art: 'turm', x: 567.4, y: 109.8, psiDeg: 24.2, b: 6.4, h: 40 }, { art: 'kirche', x: 573.8, y: 127.7, psiDeg: -67.9, h: 11, schiffe: [[-17, -8, 20, 8]], wand: '#e2d3b4', dach: '#b0704a', sued: true }, { art: 'kirche', x: 227.1, y: 120.7, psiDeg: 21.5, h: 8, schiffe: [[-13.5, -5.5, 13.5, 5.5]], wand: '#cdbd9c', dach: '#b0704a', sued: true }],
   },
   {
     id: 'velilosinj', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Veli Lošinj und Rovenska', land: 'HR', laden: () => import('./velilosinj.json'), schutz: 250, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
@@ -955,7 +983,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [0, 0], boxText: '', quay: [-366, 119], quayText: 'am Westkai der Hafenbucht',
     hinweis: 'Die Bucht ist schmal und bietet nur wenige Plätze. Bei Bora steht in Wirklichkeit Schwell hinein, das ist nicht nachgebildet.',
     // Glockenturm von Sv. Antun und der Uskokenturm: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
-    wahrzeichen: [{ art: 'turm', x: -291, y: 132, psiDeg: 0, b: 6.5, h: 30 }, { art: 'wehrturm', x: -284, y: -14, psiDeg: 0, b: 9, h: 14, ecken: 24 }],
+    // Kirchen: Grundrisse aus OpenStreetMap, vereinfacht; Höhen und Farben geschätzt
+    wahrzeichen: [{ art: 'kirche', x: -295.6, y: 93.5, psiDeg: -69.1, h: 12, schiffe: [[-9, -12, 21, 12], [-20, -5, -9, 5]], wand: '#e7cdb0', dach: '#b0704a', sued: true }, { art: 'kirche', x: -228.6, y: -255.1, psiDeg: -53.1, h: 9, schiffe: [[-11.5, -6, 11.5, 6]], wand: '#e2d3b4', dach: '#b0704a', sued: true },
+      { art: 'turm', x: -291.7, y: 131.3, psiDeg: -66.4, b: 6, h: 30 }, { art: 'wehrturm', x: -284, y: -14, psiDeg: 0, b: 9, h: 14, ecken: 24 }],
   },
   {
     id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'], backstein: true,

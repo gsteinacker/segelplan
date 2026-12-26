@@ -223,12 +223,22 @@ function kirche(w: Extract<Wahrzeichen, { art: 'kirche' }>): THREE.Group {
   // Dreieckiges Prisma, First längs x
   const prisma = (l: number, b: number, hoch: number) => { const g = new THREE.BoxGeometry(l, hoch, b), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setZ(i, 0); g.computeVertexNormals(); return g; };
   for (const [u0, v0, u1, v1] of w.schiffe) {
-    const quer = v1 - v0 > u1 - u0, l = quer ? v1 - v0 : u1 - u0, b = quer ? u1 - u0 : v1 - v0, hoch = Math.min(b * 0.6, 12);
+    const quer = v1 - v0 > u1 - u0, l = quer ? v1 - v0 : u1 - u0, b = quer ? u1 - u0 : v1 - v0, hoch = w.sued ? b * 0.22 : Math.min(b * 0.6, 12);
     const setze = (z: THREE.BufferGeometry[], g: THREE.BufferGeometry) => z.push((quer ? g.rotateY(Math.PI / 2) : g).translate((u0 + u1) / 2, 0, -(v0 + v1) / 2));
     setze(wand, new THREE.BoxGeometry(l, h + 1, b).translate(0, (h - 1) / 2, 0));
     setze(wand, prisma(l + 0.1, b, hoch - 0.4).translate(0, h + (hoch - 0.4) / 2, 0));
     setze(dach, prisma(l - 0.8, b + 0.8, hoch).translate(0, h + hoch / 2, 0));
     const n = Math.max(1, Math.round(l / 6));
+    if (w.sued) {
+      // Gesims, kleine Fenster unter der Traufe, Portal und Rundfenster an beiden Giebeln
+      setze(wand, new THREE.BoxGeometry(l + 0.5, 0.35, b + 0.5).translate(0, h - 0.17, 0));
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < n; k++) setze(dunkel, new THREE.BoxGeometry(1, Math.min(2, h * 0.22), 0.12).translate(-l / 2 + (l * (k + 0.5)) / n, h * 0.74, s * (b / 2 + 0.02)));
+        setze(dunkel, new THREE.BoxGeometry(0.12, Math.min(3.4, h * 0.36), Math.min(2, b * 0.2)).translate(s * (l / 2 + 0.03), Math.min(1.7, h * 0.18), 0));
+        setze(dunkel, new THREE.CylinderGeometry(b * 0.06, b * 0.06, 0.12, 14).rotateZ(Math.PI / 2).translate(s * (l / 2 + 0.03), h * 0.76, 0));
+      }
+      continue;
+    }
     for (const s of [-1, 1]) {
       for (let k = 0; k <= n; k++) setze(wand, new THREE.BoxGeometry(0.9, h * 0.8 + 1, 1.2).translate(-l / 2 + 0.45 + ((l - 0.9) * k) / n, h * 0.4 - 0.5, s * (b / 2 + 0.4)));
       for (let k = 0; k < n; k++) setze(dunkel, new THREE.BoxGeometry((l / n) * 0.42, h * 0.55, 0.12).translate(-l / 2 + (l * (k + 0.5)) / n, h * 0.52, s * (b / 2 + 0.02)));
@@ -236,6 +246,25 @@ function kirche(w: Extract<Wahrzeichen, { art: 'kirche' }>): THREE.Group {
     }
   }
   return netze(new THREE.Group(), [[wand, w.wand], [dach, w.dach], [dunkel, '#2b2d30']]);
+}
+
+/** Festung: Mauer rundum, reicht am Hang tiefer als der Boden in der Mitte; innen Erdwall auf Höhe der Krone */
+function festung(w: Extract<Wahrzeichen, { art: 'festung' }>): THREE.Group {
+  const oben = new THREE.ShapeGeometry(new THREE.Shape(w.pts.map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2).translate(0, w.h - 1, 0);
+  return netze(new THREE.Group(), [[[wandGeometrie(w.pts, -14, w.h, false)], '#c2b596'], [[oben], '#8b8c62']]);
+}
+
+/** Augustustempel in Pula: Sockel, Zella, Vorhalle mit vier Säulen vorn und je einer an der Seite, flacher Giebel; Höhe und Aufteilung geschätzt */
+function tempel(w: Extract<Wahrzeichen, { art: 'tempel' }>): THREE.Group {
+  const { l, b, h } = w, stein: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [], sockel = 1.6, oben = h * 0.8, zelle = l * 0.62;
+  const quader = (lx: number, y0: number, y1: number, bz: number, x: number) => stein.push(new THREE.BoxGeometry(lx, y1 - y0, bz).translate(x, (y0 + y1) / 2, 0));
+  quader(l, -1, sockel, b, 0); quader(zelle, sockel, oben, b * 0.94, -(l - zelle) / 2); quader(l, oben - 1.6, oben, b, 0);
+  const saeule = (x: number, z: number) => stein.push(new THREE.CylinderGeometry(0.42, 0.5, oben - 1.6 - sockel, 12).translate(x, (oben - 1.6 + sockel) / 2, z));
+  for (let k = 0; k < 4; k++) saeule(l / 2 - 0.6, (k / 3 - 0.5) * (b - 1.2));
+  for (const s of [-1, 1]) saeule(l / 2 - 3.6, s * (b / 2 - 0.6));
+  const prisma = (z: THREE.BufferGeometry[], lx: number, bz: number, hoch: number) => { const g = new THREE.BoxGeometry(lx, hoch, bz), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setZ(i, 0); g.computeVertexNormals(); z.push(g.translate(0, oben + hoch / 2, 0)); };
+  prisma(stein, l, b, h - oben - 0.15); prisma(dach, l - 0.6, b + 0.4, h - oben);
+  return netze(new THREE.Group(), [[stein, '#ddd4bf'], [dach, '#b0714c']]);
 }
 
 /** Lange Jan, Middelburg: achteckiger Backsteinschaft in zwei Absätzen mit Umgängen, darüber durchbrochene Laterne und Zwiebelhaube. Aufteilung der Höhe geschätzt */
@@ -466,7 +495,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'festung' ? festung(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);

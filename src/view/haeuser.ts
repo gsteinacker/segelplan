@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { hoeheAt, imTurm, imWahrzeichen, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
 import { FENSTERLICHT, satteldach } from './mauerwerk';
 import { mitSichtkegel } from './sichtkegel';
+import { walmdach } from './walmdach';
 
 // Landestypische Häuser in echten Häfen (ADR 0029). Echt sind Umriss und Lage, in den Niederlanden auch Dachform, Höhe und Baujahr (3DBAG).
 // Farben, Fenster, Türen und Läden sind erfunden, nach Faustregeln für das Land. Geschosszahlen in Dänemark und Kroatien sind geschätzt und
@@ -37,6 +38,9 @@ const nachJahr = (jahr: number): StilName => (jahr > 0 && jahr < 1850 ? 'nlAlt' 
 
 /** Dachneigung gegenüber `satteldach` (gut 40°): Dänemark steiler, Mittelmeer flach (Faustregel) */
 const NEIGUNG: Record<Hausland, number> = { dk: 1.15, nl: 1.1, hr: 0.5 };
+/** Kroatien: verwinkelte und breite Häuser tragen flache Walmdächer, so geneigt wie die Satteldächer. Große Hallen und Hotels, oder wo der First
+ *  zu hoch würde, bleiben flach (Faustregel). Dänemark und Deutschland sind damit noch nicht durchgesehen */
+const WALM = { neigung: 0.45, grund: 1200, first: 5 };
 /** Höhe, die der Import ohne Angabe einträgt (scripts/import-harbors.ts): nur dann werden Geschosse geschätzt */
 const OHNE_ANGABE = 6.5;
 
@@ -210,10 +214,15 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
   gruppe.name = 'haeuser';
   [...h.buildings, ...(h.stadt ?? [])].forEach((b, k) => {
     if (!b.pts || b.pts.length < 3) return;
+    const mx = b.pts.reduce((q, v) => q + v[0], 0) / b.pts.length, my = b.pts.reduce((q, v) => q + v[1], 0) / b.pts.length;
+    if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
     const top = boden + bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
-    const s = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)) ? null : satteldach(p, top), traufe = s ? s.traufe : top - 0.25, dach = wahl(STILE[stil].dach, k + 500), fuss = boden - 0.05;
+    const flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach ? null : satteldach(p, top);
+    const w0 = s || flach || land !== 'hr' || Math.abs(f) > WALM.grund ? null : walmdach(p, WALM.neigung), walm = w0?.some((t) => t.some((v) => v[2] > WALM.first)) ? null : w0;
+    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = wahl(STILE[stil].dach, k + 500), fuss = boden - 0.05;
     p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k); });
+    if (walm) { for (const t of walm) netz.dach(t.map(([x, y, z]) => [x, y, traufe + z]), dach); return; }
     if (!s) { netz.dach(p.map(([x, y]) => [x, y, traufe]), dach); return; }
     const g = s.g.getAttribute('position'), ecke = (i: number): P3 => [g.getX(i), -g.getZ(i), traufe + (g.getY(i) - traufe) * NEIGUNG[land]];
     // satteldach: erst vier Dreiecke Dach, dann die beiden Giebel
