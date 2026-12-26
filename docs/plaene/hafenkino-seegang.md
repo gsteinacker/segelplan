@@ -1,5 +1,7 @@
 # Plan: Seegang im Hafenkino – Schwell am Liegeplatz und Einfahrt bei Welle
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-20
 - Geltungsbereich: Hafenkino (`src/hafen`), `src/physics/maneuver.ts`, `src/view/water.ts`, `src/view/harborView.ts`
 - Status: umgesetzt, Stufen 0 bis 5 (ADR 0027); die Lektion „Schwell im Hafen“ ist seit 2026-12-22 wieder entfernt, das Wellenmodell bleibt

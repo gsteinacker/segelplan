@@ -1,5 +1,7 @@
 # Plan: Trainer erweitern – weitere Abfragen für das Smartphone
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 - Stand: 2026-12-13
 - Geltungsbereich: Kartentisch, Trainer (`src/karte/trainer.ts`, `src/karte/kvr/`, `src/karte/karte.css`)
 - Status: offen

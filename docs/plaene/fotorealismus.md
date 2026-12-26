@@ -1,5 +1,7 @@
 # Plan: Fotorealistischere Darstellung im Hafenkino
 
+Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
+
 Stand: 19. Dezember 2026. Umgesetzt: Boote (Schritt 1) und Steinmolen (Teil von Schritt 5), ebenso Kai, Häuser und
 Schwell fürs Bild; siehe ADR 0024. Dazu Darstellungsstufen (Schritt 0), Himmel und Licht (Schritt 2, ohne Sonnenstand
 und CSM), Gerstner-Wasser (Schritt 3a), Nachbearbeitung (Schritt 4), Stege und Dalben; siehe ADR 0025.
