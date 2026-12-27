@@ -2,6 +2,7 @@
 // und mit dem besten Trimm (wie „Perfekter Trimm“ in der App, mit den Grenzen der Aufgabe) erreichen –
 // sonst ist sie kaputt oder trivial. Dazu Bewertung und Fortschritt.
 
+import { dran } from './teilen';
 import { cloneBoat } from '../src/model/boats';
 import { bestTrim, solveVPP, trimScore } from '../src/physics/vpp';
 import type { VppLite } from '../src/physics/protocol';
@@ -13,6 +14,7 @@ const check = (ok: boolean, msg: string) => { checks++; if (!ok) { fails++; cons
 const kn = (v: number) => (v / 0.5144).toFixed(2);
 
 for (const a of AUFGABEN) {
+  if (!dran()) continue;
   const t0 = Date.now();
   const { boat, wind, trims } = lageZustand(a);
   const g = grenzenFuer(a, boat);

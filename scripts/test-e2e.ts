@@ -1,6 +1,8 @@
 // Browser-Tests des Kartentischs (Puppeteer + Chrome, Vite startet selbst): `npm run test:e2e`.
 //   --update   Referenzwerte in scripts/golden/ neu schreiben (nach einer gewollten Änderung)
 //   --only=a,b nur diese Tests (Namen siehe TESTS unten)
+//   --plaetze=n so viele Browser nebeneinander (ADR 0043), 1: alles nacheinander wie früher
+//   --rechner=i/n nur der i-te von n Anteilen (CI)
 // Chrome: Umgebungsvariable CHROME_PATH, sonst die übliche Installation unter macOS bzw. Linux.
 // Datum und Zufall sind festgelegt, damit jeder Lauf gleich ist. Beschreibung: docs/testing.md.
 
@@ -15,7 +17,8 @@ import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
 import { NEUES } from '../src/segelschule/neues';
 import { SEITEN } from './seo';
-import { NUR_LOKAL } from './testplan';
+import { E2E_ALLEIN, E2E_DAUER, NUR_LOKAL } from './testplan';
+import { nebeneinander } from './nebeneinander';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ROOT = resolve(import.meta.dirname, '..');
@@ -23,6 +26,7 @@ const GOLDEN = join(ROOT, 'scripts/golden');
 const OUT = join(tmpdir(), 'segelplan-e2e');
 const args = process.argv.slice(2);
 const UPDATE = args.includes('--update');
+const PLATZ = args.find((a) => a.startsWith('--platz='))?.slice(8); // gesetzt: Dieser Prozess ist einer der Browser nebeneinander
 const ONLY = (args.find((a) => a.startsWith('--only='))?.slice(7) || process.env.E2E_ONLY || undefined)?.split(',');
 
 const CHROME = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync);
@@ -2706,7 +2710,21 @@ const TESTS: Record<string, () => Promise<void>> = {
 // ── Lauf ──
 // Feedback im Test an eine Adresse, die es nicht gibt; der Test „feedback“ fängt sie ab
 process.env.VITE_FEEDBACK_URL = 'https://feedback.test/s/pruefung';
-const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
+// ── Verteilen (ADR 0043): Dieser Prozess startet mehrere Kopien von sich, jede mit eigenem Vite und Chrome, und reicht ihnen die Tests ──
+if (!PLATZ) {
+  const wert = (n: string) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), [ri, rn] = (wert('rechner') ?? '0/1').split('/').map(Number);
+  const fremd = (ONLY ?? []).filter((n) => !(n in TESTS));
+  if (fremd.length) { console.log(`Unbekannter Test: ${fremd.join(', ')}`); process.exit(1); }
+  // 3D-Bild und Referenzläufe nur auf dem eigenen Rechner (ADR 0022, scripts/testplan.ts)
+  const alle = Object.keys(TESTS).filter((n) => !ONLY || ONLY.includes(n)), namen = process.env.CI ? alle.filter((n) => !NUR_LOKAL.includes(n)) : alle;
+  if (namen.length < alle.length) console.log(`Nur lokal, hier übersprungen: ${alle.filter((n) => !namen.includes(n)).join(', ')}`);
+  const lang = (n: string) => E2E_DAUER[n] ?? 10, meine = namen.sort((a, b) => lang(b) - lang(a)).filter((_, i) => i % rn === ri);
+  const plaetze = UPDATE ? 1 : +(wert('plaetze') ?? process.env.E2E_PLAETZE ?? (process.env.CI ? 2 : 3));
+  process.exit(await nebeneinander(import.meta.filename, meine, E2E_ALLEIN, plaetze, UPDATE ? ['--update'] : []) ? 0 : 1);
+}
+
+// Eigener Zwischenspeicher je Prozess, sonst überschreiben sie sich die vorbereiteten Pakete
+const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), cacheDir: join(ROOT, `node_modules/.vite-e2e-${PLATZ}`), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 base = server.resolvedUrls!.local[0];
 browser = await starteChrome({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000', '--enable-unsafe-swiftshader'] });
@@ -2741,20 +2759,15 @@ browser = await starteChrome({ executablePath: CHROME, headless: true, args: ['-
     return p;
   };
 }
-const t0 = Date.now();
-try {
-  for (const [name, test] of Object.entries(TESTS)) {
-    if (ONLY && !ONLY.includes(name)) continue;
-    // 3D-Bild und Referenzläufe nur auf dem eigenen Rechner (ADR 0022, scripts/testplan.ts)
-    if (process.env.CI && NUR_LOKAL.includes(name)) { console.log(`${name}: nur lokal – übersprungen`); continue; }
-    const t = Date.now(), f0 = fails;
-    console.log(`${name}`);
-    try { await test(); } catch (e) { ok(false, `${name}: ${(e as Error).message}`); }
-    console.log(`── ${name}: ${fails === f0 ? 'bestanden' : 'FEHLGESCHLAGEN'} (${((Date.now() - t) / 1000).toFixed(1)} s)\n`);
-  }
-} finally {
-  await browser.close();
-  await server.close();
-}
-console.log(`${checks - fails}/${checks} Prüfungen bestanden (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
-process.exit(fails ? 1 : 0);
+// Aufträge kommen einzeln vom verteilenden Prozess; „ende“ oder dessen Ende schließt den Browser
+const zu = async (code: number) => { await browser.close().catch(() => {}); await server.close().catch(() => {}); process.exit(code); };
+process.on('disconnect', () => void zu(1));
+process.on('message', async (name: string) => {
+  if (name === 'ende') return zu(0);
+  const t = Date.now(), f0 = fails, c0 = checks;
+  try { await TESTS[name](); } catch (e) { ok(false, `${name}: ${(e as Error).message}`); }
+  // Liegen gebliebene Seiten rechnen weiter und bremsen den nächsten Test
+  for (const p of (await browser.pages()).slice(1)) await p.close().catch(() => {});
+  process.send!({ name, fails: fails - f0, checks: checks - c0, sek: (Date.now() - t) / 1000 });
+});
+process.send!('bereit');

@@ -13,12 +13,13 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pruefeNeues } from './neues-pruefen';
-import { alles, plane, type Plan } from './testplan';
+import { alles, altAus, ohneGruppe, plane, type Plan } from './testplan';
 
 const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8' }).trim();
 const args = process.argv.slice(2);
 const NULL = /^0+$/;
 
+let vergleich = ''; // Stand, gegen den verglichen wird
 /** geänderte Dateien; null: unbekannt (dann alles) */
 function geaendert(): string[] | null {
   if (args.includes('--alles')) return null;
@@ -29,18 +30,22 @@ function geaendert(): string[] | null {
       const [, lokal, , fern] = z.split(' ');
       if (NULL.test(lokal)) continue;                  // Zweig löschen
       if (NULL.test(fern)) return null;                // neuer Zweig: alles
+      vergleich = fern;
       for (const f of git('diff', '--name-only', `${fern}..${lokal}`).split('\n').filter(Boolean)) out.add(f);
     }
     return [...out];
   }
   const basis = args.find((a) => a.startsWith('--basis='))?.slice(8) ?? (() => { try { return git('rev-parse', '--abbrev-ref', '@{u}'); } catch { return null; } })();
   if (!basis) return null;
+  vergleich = basis;
   // gegen den Arbeitsstand: auch noch nicht committete Änderungen
   return [...new Set([...git('diff', '--name-only', basis).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean))];
 }
 
 export function pruefe(plan: Plan): boolean {
   if (!pruefeNeues()) return false;
+  const verwaist = ohneGruppe();
+  if (verwaist.length) { console.log(`Browser-Tests ohne Gruppe in scripts/testplan.ts: ${verwaist.join(', ')}`); return false; }
   const lauf = (name: string, cmd: string, a: string[]) => {
     const t0 = Date.now();
     console.log(`\n▶ ${name}`);
@@ -60,7 +65,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(0);
   }
   const files = geaendert();
-  const plan = files ? plane(files) : alles();
+  const plan = files ? plane(files, altAus(vergleich)) : alles();
   console.log(files ? `Geändert: ${files.length} Dateien` : 'Prüfe alles.');
   for (const g of plan.grund.slice(0, 12)) console.log(`  ${g}`);
   if (plan.grund.length > 12) console.log(`  … und ${plan.grund.length - 12} weitere`);
