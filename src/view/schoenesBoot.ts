@@ -526,7 +526,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = teil(i), b = teil(i + 1), za = p(a, 1, 1).z, zb = p(b, 1, 1).z; r.quad(dach(a, s * za), dach(b, s * zb), dach(b, s * (zb - 0.075)), dach(a, s * (za - 0.075)), v(X(a), an(a).f, 0)); }
       for (const [a, b] of [[a0, a0 + 0.07], [a1 - 0.09, a1]]) for (let k = 0; k < 8; k++) { const z = (q: number, j: number) => p(q, 1, 1).z * (j / 4 - 1); r.quad(dach(a, z(a, k)), dach(b, z(b, k)), dach(b, z(b, k + 1)), dach(a, z(a, k + 1)), v(X(a), an(a).f, 0)); }
       t.add(M.mahagoni(), r.geo());
-      const m = (a0 + a1 - rund) / 2, l = 0.42, mitte = 0.42; // ganz auf dem geraden Seitenstück, vor der Rundung und unter der Dachkante
+      const m = (a0 + a1 - rund) / 2, l = 0.42, mitte = 0.57; // ganz auf dem geraden Seitenstück, vor der Rundung und unter der Dachkante
       for (const s of [-1, 1]) for (const [mat, b, hoch, vor] of [[M.chrom(), l + 0.05, 0.19, 0.008], [M.glas(), l - 0.02, 0.125, 0.014]] as const) {
         const g = new Netz(), e = 0.05, J = 14;
         const w = (q: number) => { const d = Math.max(0, e - Math.min(q, 1 - q) * b); return (hoch / 2 - e + Math.sqrt(Math.max(0, e * e - d * d))) / H; };
