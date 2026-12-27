@@ -52,6 +52,8 @@ function hash(i: number, j: number): number {
 const FERIENHAUS_FARBEN: [string, string][] = [['#2f2d2b', '#3b3a38'], ['#5b4634', '#4a4742'], ['#6a3a32', '#3b3a38'], ['#d9d5c9', '#55524c'], ['#4a4f48', '#3f403d'], ['#7a6248', '#4a4742']];
 /** Bauerndörfer der Südsee: weiß gekalkt, Backstein und Fachwerkgelb, graubraunes Reet oder rote Ziegel (Zuordnung erfunden) */
 const DORF_FARBEN: [string, string][] = [['#efebe0', '#6f604c'], ['#a3513a', '#3f3a38'], ['#f2f0ea', '#a33a2c'], ['#d9b866', '#6f604c'], ['#e6dfd0', '#5b4f40'], ['#9a4a36', '#8b2f24']];
+/** Bunte Badehütten nach Fotos aus Ærøskøbing: Holz in kräftigen Farben unter dunkler Pappe, Reet oder roten Dächern */
+const BADEHUETTEN: [string, string][] = [['#b8322a', '#3f4244'], ['#e0b13a', '#55524c'], ['#2f5f9a', '#4a4b4d'], ['#eceae2', '#a8432f'], ['#b8322a', '#75654f'], ['#7fb0c4', '#4a4b4d'], ['#3f6f4c', '#3f4244'], ['#2b2a29', '#8d8a82']];
 const BUILDING_COLORS: [string, string][] = [
   ['#e4c35a', '#8b2f24'], ['#b8452f', '#3f3a38'], ['#efe8d8', '#2f3a44'],
   ['#d97f3b', '#4a3b30'], ['#f2f0ea', '#a33a2c'], ['#8fa7b8', '#3b4650'],
@@ -151,8 +153,15 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     for (let i = 0; i < bin.length; i++) m[i] = bin.charCodeAt(i) / 4;
     hoehen = { ...D.hoehen, m };
   }
+  const badehuette = (pts: P[]) => {
+    const g = cfg.badehuetten; if (!g) return undefined;
+    const x = pts.reduce((q, p) => q + p[0], 0) / pts.length, y = pts.reduce((q, p) => q + p[1], 0) / pts.length;
+    if (x < g[0] || y < g[1] || x > g[2] || y > g[3] || Math.abs(pts.reduce((s, a, i) => { const c = pts[(i + 1) % pts.length]; return s + a[0] * c[1] - c[0] * a[1]; }, 0)) > 60) return undefined;
+    const [wand, dach] = BADEHUETTEN[Math.abs(Math.round(x * 3 + y * 5)) % BADEHUETTEN.length];
+    return { wand, dach, h: 2.7, zelt: undefined };
+  };
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
-    const einzeln = cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
+    const einzeln = badehuette(b.pts) ?? cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
     const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
     return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
   };

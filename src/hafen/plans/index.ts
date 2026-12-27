@@ -55,6 +55,8 @@ export interface PlanConfig {
   einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
   /** Farben von Wand und Dach für alle Häuser ohne eigenen Eintrag, nach Fotos (welches Haus welche trägt, ist erfunden); die Höhe kommt aus der Karte */
   hausfarben?: [string, string][];
+  /** Rechteck (Süd-West, Nord-Ost), in dem alle Häuschen unter 30 m² bunte Badehütten sind (Farben erfunden) */
+  badehuetten?: [x0: number, y0: number, x1: number, y1: number];
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
   /** Das unbebaute Ufer läuft flach aus: Ostsee mit Sand, Schilf und Findlingen, IJsselmeer ohne Findlinge, an der Tide Sand und Schlick (Verteilung erfunden) */
@@ -165,7 +167,9 @@ const SVENDBORG_TIEF: PlanConfig['fairways'] = [
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, walmdach: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    // Badehäuschen auf der Landzunge am Vesterstrand: jedes einzeln in OpenStreetMap, Aussehen nach Fotos (visitdenmark.com, bolius.dk, gesehen 2026-12-27)
+    badehuetten: [-700, 540, -430, 870],
     // Kirche: Lage aus OpenStreetMap, Turm mit Laternenspitze nach Beschreibung; Höhe und Farbe angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -44.5, y: -474, psiDeg: 3, b: 7, h: 17, helm: 11, dach: '#3f444a', wand: '#e9e1cd', laterne: true }],
     // Start am Abzweig vom Møllegab: geradeaus nach Südwest durch die betonnte Rinne zur Marina (rote Tonnen an Backbord, die

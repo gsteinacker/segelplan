@@ -802,8 +802,14 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
   report('Dyvig: Gehölze am richtigen Ort', baum(-190, -530) && baum(580, 690) && !baum(-334, -428) && !baum(0, 100) && zahl > 6000 && zahl < 10000, `${zahl / 100} ha Bäume`);
 }
 
+// Ærøskøbing: Die Badehäuschen auf der Landzunge sind klein, bunt und niedrig
+{
+  const ah = buildPlanHarbor(b, PLANS.find((q) => q.id === 'aeroeskoebing')!), huetten = [...ah.buildings, ...(ah.stadt ?? [])].filter((q) => q.fest);
+  report('Ærøskøbing: Badehäuschen am Vesterstrand', huetten.length >= 35 && huetten.length <= 50 && new Set(huetten.map((q) => q.color)).size >= 5 && huetten.every((q) => q.h < 8), `${huetten.length} Häuschen, ${new Set(huetten.map((q) => q.color)).size} Farben`);
+}
+
 // Dieselben Kartendetails in den übrigen durchgesehenen Häfen (Mindestzahlen knapp unter dem Import vom 2026-12-26)
-for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8], ['dyvig', 50, 100, 9], ['troense', 50, 180, 3], ['thuroebund', 40, 450, 1]] as const) {
+for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8], ['dyvig', 50, 100, 9], ['troense', 50, 180, 3], ['thuroebund', 40, 450, 1], ['aeroeskoebing', 55, 250, 12]] as const) {
   const u = buildPlanHarbor(b, PLANS.find((q) => q.id === id)!).umgebung!, zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0;
   report(`${id}: Landschaft aus der Karte`, zahl('hecke') >= hecken && zahl('weg') >= wege && (u.teiche?.length ?? 0) >= teiche, `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${u.teiche?.length} Teiche`);
 }

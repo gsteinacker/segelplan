@@ -7,7 +7,7 @@ kennt, erkennt ihn vom Wasser aus wieder, und es ruckelt nicht. Woher welche Dat
 
 - **Ja:** kleine, ländliche Häfen und Ankerbuchten. Dort prägen Wege, Hecken, Teiche und einzelne Höfe das Bild.
 - **Kaum:** die Adria (in der Karte ist fast nichts davon eingetragen) und größere Städte (kostet Tempo, vom Wasser aus kaum zu sehen).
-- Als Nächstes sinnvoll: Ærøskøbing, danach Stavoren, Workum und Hindeloopen (Gräben, Teiche).
+- Als Nächstes sinnvoll: Stavoren, Workum und Hindeloopen (Gräben, Teiche).
 
 ## Ablauf
 
