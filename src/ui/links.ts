@@ -14,6 +14,8 @@ export const FEEDBACK_URL: string = import.meta.env?.VITE_FEEDBACK_URL ?? 'https
 
 export const LINKS = {
   segelschule: `${base}segelschule/`,
+  /** „Was ist neu?“ auf der Startseite, klappt über den Anker auf */
+  neues: `${base}segelschule/#neues`,
   segelplan: `${base}segelplan/`,
   hafen: `${base}hafenkino/`,
   karte: `${base}kartentisch/`,

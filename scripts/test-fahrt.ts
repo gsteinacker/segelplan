@@ -172,14 +172,7 @@ section('Wegsuche');
   ok(JSON.stringify(dead.sort()) === JSON.stringify((KNOWN[revierId] ?? []).sort()), `nicht erreichbar: ${dead.join(', ') || '–'} (bekannt: ${(KNOWN[revierId] ?? []).join(', ') || '–'})`);
 }
 
-// ── 7) Menü der Apps: Kartenliste passt zur Revierliste ──
-section('Kartenliste im Menü');
-{
-  const { KARTEN } = await import('../src/ui/siteNav');
-  ok(JSON.stringify(KARTEN.map(([id, name]) => [id, name])) === JSON.stringify(R.REVIERE.map((r) => [r.id, r.name])), 'KARTEN in ui/siteNav.ts entspricht REVIERE in karte/reviere.ts');
-}
-
-// ── 8) Stromrauten: im Wasser, Tabelle plausibel ──
+// ── 7) Stromrauten: im Wasser, Tabelle plausibel ──
 if (R.revier.meta.rauten?.length) {
   section('Stromrauten');
   const { rautenTabelle } = await import('../src/karte/stromrauten');
@@ -196,7 +189,7 @@ if (R.revier.meta.rauten?.length) {
   }
 }
 
-// ── 9) Radarbild: Seezeichen in richtiger Peilung und Entfernung, Schatten hinter Land ──
+// ── 8) Radarbild: Seezeichen in richtiger Peilung und Entfernung, Schatten hinter Land ──
 section('Radarbild');
 {
   const { radarBild, radarZeichen } = await import('../src/karte/radarbild');
@@ -229,7 +222,7 @@ section('Radarbild');
   ok(geprueft >= 3, `Echos geprüft (${geprueft})`);
 }
 
-// ── 10) KVR: Lichter je Aspekt (Regel 21) ──
+// ── 9) KVR: Lichter je Aspekt (Regel 21) ──
 if (R.revier.id === 'suedsee') {
   section('KVR-Lichter');
   const { fahrzeug, sichtbar, aspekt } = await import('../src/karte/kvr/fahrzeuge');
@@ -241,7 +234,7 @@ if (R.revier.id === 'suedsee') {
   ok(Math.abs(aspekt(0, 90) - 90) < 1e-9 && Math.abs(aspekt(90, 0) + 90) < 1e-9, 'Aspekt: Beobachter an Steuerbord positiv');
 }
 
-// ── 11) Übungsstrecken der Aufgaben: genug Auswahl, keine quert einen Tonnenstrich ──
+// ── 10) Übungsstrecken der Aufgaben: genug Auswahl, keine quert einen Tonnenstrich ──
 section('Übungsstrecken');
 {
   const { streckenPaare, quertTonnenstrich } = await import('../src/karte/lessons');

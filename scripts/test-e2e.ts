@@ -757,12 +757,12 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
-    const want = ['🎓 Segelschule', '⛵ Auguste von Orust', '⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '🗺️ Dänische Südsee', '🗺️ Deutsche Bucht', '🗺️ Ostfriesisches Watt', '⌨ Tastatur und Hilfe', 'Impressum', 'Datenschutz'];
+    const want = ['🎓 Segelschule', '⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '✨ Was ist neu?', '⌨ Tastatur und Hilfe', '☕ Unterstützen', '⛵ Auguste von Orust', 'Impressum', 'Datenschutz'];
     const hrefs = new Set<string>();
     for (const [path, name] of [['segelplan/', 'Segelplan'], ['hafenkino/', 'Hafenkino'], ['kartentisch/?karte=suedsee', 'Kartentisch']]) {
       await page.goto(base + path, { waitUntil: 'networkidle0' });
       const links: [string, string][] = await page.evaluate(() => [...document.querySelectorAll('.sitenav-menu a')].map((a) => [(a.textContent ?? '').trim(), (a as HTMLAnchorElement).href]));
-      for (const w of want) ok(links.some(([t]) => t === w), `${name}: Menü enthält „${w}“`);
+      ok(links.map(([t]) => t).join() === want.join(), `${name}: Menü vollständig und in der richtigen Reihenfolge (${links.map(([t]) => t).join(', ')})`);
       for (const [, h] of links) hrefs.add(h);
       const spende = await page.evaluate(() => { const a = document.querySelector<HTMLAnchorElement>('.sitenav-menu a[data-spende]'); return { href: a?.href, tab: a?.target, geladen: performance.getEntriesByType('resource').some((r) => /paypal/i.test(r.name)) }; });
       ok(spende.href?.startsWith('https://www.paypal.com/donate/?hosted_button_id=') && spende.tab === '_blank' && !spende.geladen, `${name}: Menü mit „Unterstützen“ im neuen Tab, lädt nichts von PayPal`);
@@ -844,14 +844,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       const loaded = res ? res.ok() || res.status() === 304 : !!hash;
       ok(loaded && (!hash || (await page.evaluate((id) => !!document.getElementById(id), hash))), `Link ${h.slice(base.length) || '/'} lädt (${res?.status() ?? 'Anker'})`);
     }
-    // vom Hafenkino über das Menü in die Deutsche Bucht
+    // vom Hafenkino über das Menü zu „Was ist neu?“: die Liste ist gleich aufgeklappt
     await page.goto(base + 'hafenkino/', { waitUntil: 'networkidle0' });
     await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); });
     ok(await page.evaluate(() => !document.querySelector('.sitenav-menu')!.hasAttribute('hidden')), 'Menü klappt auf');
-    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.evaluate(() => ([...document.querySelectorAll('.sitenav-menu a')].find((a) => a.textContent?.includes('Deutsche Bucht')) as HTMLAnchorElement).click())]);
-    await page.waitForFunction(() => (window as any).karte);
-    ok(await page.evaluate(() => (document.querySelector('.tb-revier') as HTMLSelectElement).value === 'deutsche-bucht'), 'Menü führt in die Karte Deutsche Bucht');
-    ok(await page.evaluate(() => document.querySelector('.sitenav-menu a.sub.current')?.textContent?.includes('Deutsche Bucht')), 'die aktuelle Karte ist im Menü markiert');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.evaluate(() => ([...document.querySelectorAll('.sitenav-menu a')].find((a) => a.textContent?.includes('Was ist neu?')) as HTMLAnchorElement).click())]);
+    ok(await page.evaluate(() => { const d = document.querySelector<HTMLDetailsElement>('#neues')!, t = d.getBoundingClientRect().top; return d.open && t >= -1 && t < innerHeight; }), 'Menü führt zu „Was ist neu?“, aufgeklappt und im Bild');
     ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
     await page.close();
   },
