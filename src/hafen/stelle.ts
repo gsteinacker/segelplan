@@ -11,7 +11,7 @@ export interface Stelle {
   x: number; y: number; kurs: number; kn: number;
   windKn: number; windAus: number;
   segel: boolean;
-  /** Belegung des Hafens, wenn nicht normal */
+  /** Belegung des Hafens wie in der Adresse, wenn nicht die Voreinstellung */
   belegung?: string;
 }
 

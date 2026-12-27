@@ -9,6 +9,11 @@ type P = [number, number];
 export type Belegung = 'normal' | 'voll' | 'knallvoll';
 /** Kennung (Code und Adresse, bleibt wegen geteilter Links) und angezeigter Name. Vorsicht: „normal“ heißt in der App „leer“, „voll“ heißt „normal“ */
 export const BELEGUNGEN: [Belegung, string][] = [['normal', 'leer'], ['voll', 'normal'], ['knallvoll', 'voll']];
+/** ohne Wahl: „normal“ */
+export const BELEGUNG_STANDARD: Belegung = 'voll';
+/** Wert in der Adresse; null, wenn die Voreinstellung gilt und nichts dort stehen muss */
+export const belegungInAdresse = (b: Belegung) => (b === BELEGUNG_STANDARD ? null : b === 'normal' ? 'leer' : b);
+export const belegungAusAdresse = (s: string | null): Belegung => (s === 'leer' ? 'normal' : s === 'voll' || s === 'knallvoll' ? s : BELEGUNG_STANDARD);
 
 const hash = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 

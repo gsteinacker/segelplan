@@ -30,7 +30,7 @@ const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: 
  *  Hafenplan (x Osten, y Norden), h Höhe über dem Wasser. */
 interface Szene {
   name: string; hafen: string; boot: { x: number; y: number; kurs: number }; kamera: [x: number, y: number, h: number]; blick: [x: number, y: number, h: number];
-  nacht?: boolean; belegung?: string; bruecke?: boolean;
+  nacht?: boolean; /** ohne Angabe leer */ belegung?: string; bruecke?: boolean;
   /** anderes Boot als die Auguste (id aus boats.ts) */
   schiff?: string;
   /** unter Maschine statt unter Segeln */
@@ -102,7 +102,7 @@ try {
     await page.close();
   };
   for (const s of SZENEN.filter((s) => neues(s.name))) {
-    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}${s.belegung ? `&belegung=${s.belegung}` : ''}`);
+    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}`);
     await page.evaluate(async (s) => {
       const H = (window as any).__hafen, S = H.stage;
       if (s.motor) [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')!.click();

@@ -2072,6 +2072,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
       await page.goto(`${base}hafenkino/?boot=hr352&hafen=lyoe`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const vor = await page.evaluate(async () => { const sel = document.querySelector<HTMLSelectElement>('.sl-belegung select')!, name = sel.selectedOptions[0].textContent, ohne = location.search; sel.value = 'normal'; sel.dispatchEvent(new Event('change')); await new Promise((f) => setTimeout(f, 500)); return { name, ohne, leer: location.search }; });
+      ok(vor.name === 'normal' && !vor.ohne.includes('belegung') && vor.leer.includes('belegung=leer'), `${w}px: Voreinstellung normal, „leer“ steht in der Adresse (${JSON.stringify(vor)})`);
       const r = await page.evaluate(async () => {
         const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), sel = document.querySelector<HTMLSelectElement>('.sl-belegung select')!;
         const zahl = () => H.mooring.h.neighbors.length, stand = [zahl()], q = sel.getBoundingClientRect();

@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 import { beweidet, type Harbor } from '../hafen/harbor';
 
-// Bestellte Felder in Dänemark: Raps in Blüte, grünes und reifendes Getreide, dazwischen wenige kahle Äcker. Wo Acker liegt, steht in
+// Bestellte Felder in Dänemark: Raps in Blüte, grünes und reifendes Getreide, dazwischen wenige Äcker mit jungen Rüben. Wo Acker liegt, steht in
 // OpenStreetMap (landuse=farmland); was darauf wächst, ist erfunden (Modell). Jahreszeit: Anfang Juni, da blüht später Raps noch und die
 // Wintergerste wird schon hell. Raps ist häufiger als in Wirklichkeit, weil man ihn vom Wasser aus erkennt. Nur Bild, keine Physik.
 
 type P = [number, number];
 /** Frucht: 0 keine (Wiese), sonst Kennzahl im Rotkanal der Textur, siehe LAND in mauerwerk.ts */
-export const FRUCHT = { raps: 1, gruen: 2, gerste: 3, kahl: 4 } as const;
+export const FRUCHT = { raps: 1, gruen: 2, gerste: 3, jung: 4 } as const;
 /** Höhe des Bestands in m (geschätzt) */
 const HOCH = [0, 1.3, 0.8, 0.9, 0];
 /** Ab dieser Größe (m²) ist eine Fläche in der Karte aus mehreren Feldern zusammengefasst und wird geteilt */
 const GROSS = 120000, SCHLAG: P = [270, 180];
 
 function hash(x: number, y: number) { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }
-const welche = (z: number) => (z < 0.32 ? FRUCHT.raps : z < 0.64 ? FRUCHT.gruen : z < 0.92 ? FRUCHT.gerste : FRUCHT.kahl);
+const welche = (z: number) => (z < 0.32 ? FRUCHT.raps : z < 0.64 ? FRUCHT.gruen : z < 0.95 ? FRUCHT.gerste : FRUCHT.jung);
 
 export interface Felder { textur: THREE.DataTexture; /** Höhe des Bestands je Zelle, 0 außerhalb */ hoehe: (k: number) => number }
 

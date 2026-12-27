@@ -1,4 +1,4 @@
-import { BELEGUNGEN, type Belegung } from './belegung';
+import { belegungAusAdresse, belegungInAdresse, BELEGUNG_STANDARD, type Belegung } from './belegung';
 import * as THREE from 'three';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';
@@ -87,7 +87,7 @@ const st = {
   boat: mitPropeller(findBoat(params.get('boot'), HARBOR_BOATS) ?? HARBOR_BOATS[0]),
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
-  belegung: (BELEGUNGEN.find(([b]) => b === params.get('belegung'))?.[0] ?? 'normal') as Belegung,
+  belegung: belegungAusAdresse(params.get('belegung')),
   harbor: params.get('hafen')?.startsWith('schleuse') ? 'schleuse' : PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
@@ -805,7 +805,8 @@ function schreibeAdresse() {
   const u = new URL(location.href);
   u.searchParams.set('boot', st.boat.id);
   if (st.harbor === 'uebung') u.searchParams.delete('hafen'); else u.searchParams.set('hafen', st.harbor);
-  if (st.belegung === 'normal' || !harbor.attribution) u.searchParams.delete('belegung'); else u.searchParams.set('belegung', st.belegung);
+  const bel = belegungInAdresse(st.belegung);
+  if (!bel || !harbor.attribution) u.searchParams.delete('belegung'); else u.searchParams.set('belegung', bel);
   if (propeller === 'rechts') u.searchParams.delete('propeller'); else u.searchParams.set('propeller', propeller);
   inAdresse(u, stelleGilt() ? stelle : null);
   history.replaceState(null, '', u);
@@ -1264,7 +1265,7 @@ function renderStelle() {
   if (stelle) stelleText.textContent = stelleBelegt ? `📍 ${stellenName(stelle)} ${stelleBelegt}, Start wie üblich` : `📍 Start: ${stellenName(stelle)}`;
 }
 /** wo das Boot gerade ist */
-const stelleJetzt = (): Stelle => ({ name: '', hafen: st.harbor, boot: st.boat.id, x: sim.x, y: sim.y, kurs: kursAusPsi(sim.psi), kn: sim.u / KN, windKn: st.windKn, windAus: st.windFromDeg, segel: anySailUp(), ...(st.belegung === 'normal' ? {} : { belegung: st.belegung }) });
+const stelleJetzt = (): Stelle => ({ name: '', hafen: st.harbor, boot: st.boat.id, x: sim.x, y: sim.y, kurs: kursAusPsi(sim.psi), kn: sim.u / KN, windKn: st.windKn, windAus: st.windFromDeg, segel: anySailUp(), belegung: belegungInAdresse(st.belegung) ?? undefined });
 function stellenLink(s: Stelle): string {
   const u = new URL(location.pathname, location.href);
   u.searchParams.set('boot', s.boot);
@@ -1306,14 +1307,15 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   letzteWahl = w;
   zaehle('modus', w.modus);
   if (!l) zaehle('hafen', hafenId);
-  if (!l && w.belegung !== 'normal') zaehle('belegung', w.belegung);
+  if (!l && w.belegung !== BELEGUNG_STANDARD) zaehle('belegung', w.belegung);
   if (w.modus === 'aufgabe') zaehle('aufgabe-start', w.aufgabe);
 }
 /** Was gerade gefahren wird, als Entwurf für die Startleiste */
 function wahlAusSpiel(): Wahl {
   const w: Wahl = { ...letzteWahl, boot: st.boat.id, modus: lesson ? 'lektion' : mode, lektion: lesson?.id ?? letzteWahl.lektion };
   if (lesson) return w;
-  w.hafen = st.harbor; w.belegung = st.belegung;
+  // Lektionen laufen im leeren Hafen; danach gilt wieder, was vorher gewählt war
+  w.hafen = st.harbor; if (!lesson) w.belegung = st.belegung;
   if (st.task !== 'frei') w.aufgabe = st.task;
   // Wind im Spiel verstellt: diesen behalten
   if (w.windFromDeg !== st.windFromDeg) w.lage = 'eigen';
