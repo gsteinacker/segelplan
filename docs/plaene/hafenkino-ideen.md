@@ -182,3 +182,18 @@ Rückmeldung vom 2026-12-27: Am Tablet kommt ein Nutzer nicht auf vollen Ruderau
 - **Übersetzung:** Gezeichnet dreht sich das Rad 4° je Grad Ruder, bei vollem Ausschlag also rund 140°. Im Kreis soll es dem Finger genau folgen.
 - **Grenzfälle:** oben am Kranz sind beide Bewegungen anfangs gleich; Finger über die Nabe hinweg; Anfassen außen und Ziehen über den Bildrand; Pinne bleibt wie sie ist.
 - **Prüfen:** Browser-Test mit beiden Gesten bis zum Anschlag nach beiden Seiten, dann am echten Tablet ausprobieren lassen.
+
+## Leine an den Steg trotz Ansage „Ins Päckchen“
+
+Rückmeldung vom 2026-12-27 mit Bild: Auguste mit dem Bug am Steg, Motorboot daneben, Ansage „Ins Päckchen“. Eine Leine soll auf den Steg, die Crew steht
+mit der Leine in der Hand am Bug und steigt nicht über, obwohl der Steg erreichbar ist.
+
+- **Ursache** (nach dem Code, noch nicht nachgestellt; `src/hafen/crew.ts`): Die Ansage schließt aus, statt nur zu bevorzugen. Bei „Ins Päckchen“ zählen in
+  `betretbar()` nur Boote als Land, und `pickAnchor()` überspringt alle Klampen und Poller an Steg und Kai.
+- **Gewünscht:** Die Ansage legt fest, was zuerst kommt. Tippt der Skipper einen Punkt am Steg an, gilt der immer, und die Crew steigt dorthin über. So steht es
+  auch in ADR 0037 („Ein angetippter blauer Ring geht immer vor“).
+- **Dazu passend:** Im Päckchen sind Landleinen vom Bug und Heck üblich. Ohne angetippten Punkt nimmt die Crew den Steg für Vor- und Achterleine, wenn am
+  Nachbarn nichts Passendes liegt oder der Steg deutlich näher ist. Springs bleiben am Nachbarn.
+- **Bis dahin:** Ansage auf „Crew wählt“ oder „längsseits“ stellen, dann die Leine zum Steg geben.
+- **Prüfen:** im Leinen-Prüfstand (`test-hafen`) die Lage aus dem Bild: Ansage Päckchen, Steg vor dem Bug, Punkt am Steg angetippt, die Leine muss belegt werden.
+  Die Gegenprobe auch: ohne Antippen weiter Klampen des Nachbarn für die Springs.

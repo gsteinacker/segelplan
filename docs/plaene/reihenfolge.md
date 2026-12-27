@@ -31,6 +31,7 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.10 | Segel setzen und bergen: realistischere Zeiten, Crew nötig? (ergebnisoffen prüfen) | klein | [Segel bergen](hafenkino-ideen.md#segel-setzen-und-bergen-zeiten-und-hände) |
 | 2.11 | Middelfart: Marina und Häfen am Kleinen Belt | mittel | [Middelfart](avenir-und-dalmatien.md#middelfart) |
 | 2.12 | Steuerrad am Tablet auch kreisförmig drehen, erst als Prototyp | klein | [Steuerrad](hafenkino-ideen.md#steuerrad-auch-kreisförmig-drehen) |
+| 2.13 | Fehler: Leine an den Steg geht nicht, wenn „Ins Päckchen“ angesagt ist | klein | [Leine an den Steg](hafenkino-ideen.md#leine-an-den-steg-trotz-ansage-ins-päckchen) |
 
 ## 3. Bei Gelegenheit
 
