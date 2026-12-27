@@ -54,6 +54,23 @@ Fotos prüfen.
 Vorschlag: zuerst die Tiefen (Sicherheit der Darstellung, auf Grund laufen, wo keine Untiefe ist), dann die Dächer der Deutschen Bucht. Pflaster, Fachwerk,
 Schiffe und Farben beim Ausbau des jeweiligen Hafens mitnehmen, nicht als eigene Runde. Jedes davon kostet Dreiecke: vorher und nachher messen.
 
+### Überarbeitung nach Fotos und Beschreibungen
+
+Der Schritt, der am meisten ausmacht, und bisher nur in 12 von 64 Häfen getan: Birkholm, Bagenkop, Korshavn, Lindelse Nor, Lyø, Dyvig, Troense, Thurø Bund,
+Ærøskøbing, Faaborg (beide), Sønderborg Stadthafen. In den übrigen 52 sind höchstens einzelne Bauten (Kirchen, Türme, Mühlen) nach Beschreibung gebaut, der
+Rest kommt aus der Karte. Split, Trogir und Hvar (Entwurf) gehören noch dazu.
+
+Je Hafen (Ablauf: [Einen Hafen ausbauen](../haefen-ausbauen.md)):
+
+1. Fotos und Luftbilder suchen: Ansteuerung, Blick vom Liegeplatz, Hafenfront, Ort von oben; dazu Hafenhandbuch und Ortsbeschreibung. Nur als Vorlage, Quelle
+   und Datum in `docs/data.md`.
+2. Neben unsere Bilder aus denselben Blickrichtungen legen und die Unterschiede aufschreiben.
+3. Zuerst, was man vom Boot aus sieht: Kaikante, Häuserzeile am Hafen, Hafengebäude, Molen und Stege, Uferbewuchs, Farbe des Wassers. Dann der Ort dahinter.
+4. Vorher und nachher Tempo messen, neue Bilder vom Wasser aus ansehen, Ortskundige fragen, wo es sie gibt.
+
+Reihenfolge nach Besuch und Wirkung (Einschätzung): Yachthafen Sønderborg, Marstal, Svendborg (beide); Rovinj, Mali Lošinj, Rab, Krk, Pula; Enkhuizen, Hoorn,
+Medemblik, Veere, Zierikzee; Greetsiel, Helgoland, Norderney; danach die übrigen. Neue Häfen bekommen diesen Schritt gleich beim Anlegen.
+
 ### Reihenfolge
 
 1. **Yachthafen Sønderborg:** Wege, Hecken, Dächer, Bäume nach Satellitenkarte, Hafengebäude nach Fotos. Die Einfahrt ist erledigt; ein Foto davon fehlt noch.

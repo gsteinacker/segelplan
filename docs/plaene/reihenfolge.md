@@ -35,6 +35,7 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.14 | Bäume je Revier: Pinien und Zypressen der Adria als Bilder, dann Standorte nach Satellitenkarte | mittel | [Bäume je Revier](haefen-angleichen.md#bäume-je-revier) |
 | 2.15 | Genauere Tiefen für 14 dänische und 7 deutsche Häfen, Dächer der Deutschen Bucht, weitere Lücken | mittel | [Bisher nicht eingeplant](haefen-angleichen.md#bisher-nicht-eingeplant-durchsicht-vom-2026-12-27) |
 | 2.16 | Pfahlwerk unter Stegen und Häusern über dem Wasser | klein bis mittel | [Für alle](haefen-angleichen.md#für-alle) |
+| 2.17 | Häfen nach Fotos und Beschreibungen überarbeiten (52 von 64 stehen aus), Hafen für Hafen | groß | [Nach Fotos](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen) |
 
 ## 3. Bei Gelegenheit
 
