@@ -17,6 +17,7 @@ import { Bootsfeld, FELD_AB, flaggenOrt } from './bootsfeld';
 import { buildFlagge } from './flagge';
 import { buildFeuertraeger, buildSeezeichen } from './seezeichen';
 import { buildWahrzeichen } from './wahrzeichen';
+import { buildSchiffe } from './schiffe';
 import { dorfWalm, haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
 import { schilfFuerStufe } from './naturufer';
@@ -364,6 +365,7 @@ export class HarborView {
       this.group.add(m);
       gs.forEach((g) => g.dispose());
     }
+    if (h.schiffe) this.group.add(buildSchiffe(h.schiffe));
     if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.haeuser) this.buildHaeuser(h, h.haeuser);
     // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)

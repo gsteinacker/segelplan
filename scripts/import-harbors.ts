@@ -13,7 +13,7 @@
 //            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen.
 //            Dänische Häfen mit `ddm`: draußen aus Danmarks Dybdemodel (scripts/data/ddm50-<id>.bin.gz)
 //            Niederländische Häfen mit `rws`: draußen aus den Bodenhöhen von Rijkswaterstaat (scripts/data/rws-<id>.bin.gz)
-// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-details | --nur-tiefen] [id …]   (lädt fehlende Rohdaten selbst)
+// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-details | --nur-bloecke | --nur-tiefen] [id …]   (lädt fehlende Rohdaten selbst)
 // --nur-feuer, --nur-zeichen (Tonnen und Baken) und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
 // --nur-details trägt Hecken, Wege, Teiche und Kleinteile in die Häfen mit `details` ein, der Rest der Umgebung bleibt.
 // --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` oder `rws` neu, ohne Rohdaten aus dem Netz.
@@ -36,6 +36,8 @@ interface Def {
   /** Hecken, Wege, Deiche, Gräben, Teiche, bewohnte Grundstücke und Kleinteile (Bänke, Laternen, Masten …) mitnehmen, nur fürs Bild */
   details?: true;
   /** Gehölze nach der Satellitenkarte ESA WorldCover (worldcover.ts), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt; nur mit `details` */
+  /** Häuserblocks mit Innenhof (in OpenStreetMap Relationen), die der Import sonst auslässt; im Bild werden daraus Hauszeilen */
+  bloecke?: true;
   baumdecke?: true;
   /** Tiefen draußen aus Danmarks Dybdemodel 50 m statt EMODnet: Name des eingecheckten Ausschnitts (scripts/data/ddm50-<name>.bin.gz) */
   ddm?: string;
@@ -74,7 +76,7 @@ const nullpunkt = (d: Def): [number, number] => d.ursprung ?? [(d.bbox[0] + d.bb
 const HARBORS: Def[] = [
   { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40, details: true, baumdecke: true },
   { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
-  { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, ohne: [586254782] },
+  { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, details: true, baumdecke: true, bloecke: true, ohne: [586254782] },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ursprung: [54.898500, 9.795000], stadt: 40 },
   // Stadthafen: vom Schloss durch die Klappbrücke bis in den Alssund an der Marina Verdens Ende
   { id: 'soenderborg-stadt', name: 'Sønderborg (Stadthafen)', bbox: [54.9040, 9.7690, 54.9195, 9.7945], harbourDepth: 5.0, ursprung: [54.908500, 9.785000], stadt: 40 },
@@ -157,13 +159,13 @@ const HARBORS: Def[] = [
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
 
-async function fetchRaw(d: Def, teil: '' | '-umgebung' | '-wasser' | '-details' = ''): Promise<any> {
+async function fetchRaw(d: Def, teil: '' | '-umgebung' | '-wasser' | '-details' | '-bloecke' = ''): Promise<any> {
   const file = `.cache/osm/${d.id}${teil}.json`;
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   const [s, w, n, e] = d.bbox;
   const bb = d.holen && !teil ? d.holen.join(',') : `${s - FETCH_MARGIN},${w - FETCH_MARGIN},${n + FETCH_MARGIN},${e + FETCH_MARGIN}`;
   const flaechen = ['["natural"~"^(wood|scrub|grassland|heath|beach|sand|wetland)$"]', '["landuse"~"^(forest|grass|meadow|farmland|recreation_ground|village_green|cemetery|orchard|allotments)$"]', '["leisure"~"^(park|garden|pitch|playground)$"]'];
-  const q = teil === '-details' ? `[out:json][timeout:90];(way["barrier"="hedge"](${bb});way["highway"~"^(track|path|footway|unclassified|residential|service|living_street|tertiary)$"](${bb});way["man_made"="dyke"](${bb});way["waterway"~"^(ditch|drain|stream)$"](${bb});way["natural"="water"](${bb});way["landuse"~"^(residential|farmyard)$"](${bb});node["amenity"="bench"](${bb});node["leisure"="picnic_table"](${bb});node["playground"="swing"](${bb});node["highway"="street_lamp"](${bb});node["man_made"~"^(flagpole|crane)$"](${bb}););out geom;` : teil === '-wasser' ? `[out:json][timeout:60];(way["natural"="water"](${bb});relation["natural"="water"](${bb}););out geom;` : teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
+  const q = teil === '-bloecke' ? `[out:json][timeout:60];relation["building"](${bb});out geom;` : teil === '-details' ? `[out:json][timeout:90];(way["barrier"="hedge"](${bb});way["highway"~"^(track|path|footway|unclassified|residential|service|living_street|tertiary)$"](${bb});way["man_made"="dyke"](${bb});way["waterway"~"^(ditch|drain|stream)$"](${bb});way["natural"="water"](${bb});way["landuse"~"^(residential|farmyard)$"](${bb});node["amenity"="bench"](${bb});node["leisure"="picnic_table"](${bb});node["playground"="swing"](${bb});node["highway"="street_lamp"](${bb});node["man_made"~"^(flagpole|crane)$"](${bb}););out geom;` : teil === '-wasser' ? `[out:json][timeout:60];(way["natural"="water"](${bb});relation["natural"="water"](${bb}););out geom;` : teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
   let wait = 20;
   for (let i = 0; i < 6; i++) {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'harbour-import' } });
@@ -777,8 +779,28 @@ async function baumdecke(d: Def, B: { x0: number; y0: number; x1: number; y1: nu
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(bits).toString('base64') };
 }
 
+/** Umrisse der Häuserblocks: Außenringe aneinandergesetzt, gegen den Uhrzeigersinn, damit die Häuser links der Linie stehen */
+function bloeckeAus(d: Def, plan: any, raw: any): P[][] {
+  const { lat, lon } = plan.origin, kx = 111320 * Math.cos((lat * Math.PI) / 180), aus: P[][] = [], b = plan.bounds;
+  for (const x of raw.elements) {
+    if (x.type !== 'relation' || d.ohne?.includes(x.id)) continue;
+    const offen: P[][] = x.members.filter((m: any) => m.role !== 'inner' && m.geometry).map((m: any) => m.geometry.map((p: any): P => [(p.lon - lon) * kx, (p.lat - lat) * 110540]));
+    const gleich = (p: P, q: P) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
+    while (offen.length) {
+      let ring = offen.shift()!;
+      while (!gleich(ring[0], ring[ring.length - 1])) {
+        const i = offen.findIndex((o) => gleich(o[0], ring[ring.length - 1]) || gleich(o[o.length - 1], ring[ring.length - 1])); if (i < 0) break;
+        const o = offen.splice(i, 1)[0]; ring = [...ring, ...(gleich(o[0], ring[ring.length - 1]) ? o : o.reverse()).slice(1)];
+      }
+      if (!gleich(ring[0], ring[ring.length - 1]) || !ring.every(([px, py]) => px > b.x0 && px < b.x1 && py > b.y0 && py < b.y1)) continue;
+      const p = simplify(ring.slice(0, -1), 1); aus.push((area(p) > 0 ? p : p.reverse()).map(([px, py]): P => [r1(px), r1(py)]));
+    }
+  }
+  return aus;
+}
+
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
-const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), nurBloecke = process.argv.includes('--nur-bloecke'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
   if (nurTiefen) {
@@ -794,6 +816,13 @@ for (const d of HARBORS) {
     const datei = `src/hafen/plans/${d.id}.json`, plan = JSON.parse(readFileSync(datei, 'utf8'));
     writeFileSync(datei, JSON.stringify({ ...plan, umgebung: { ...plan.umgebung, ...details } }));
     console.log(`${d.name}: ${details.linien.length} Linien, ${details.teiche.length} Teiche, ${details.gaerten.length} Grundstücke, ${details.dinge.length} Kleinteile`);
+    continue;
+  }
+  if (nurBloecke) {
+    if (!d.bloecke) { if (want.length) console.log(`${d.name}: ohne \`bloecke\`, übersprungen`); continue; }
+    const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), bloecke = bloeckeAus(d, alt, await fetchRaw(d, '-bloecke'));
+    writeFileSync(datei, JSON.stringify({ ...alt, bloecke, depth }));
+    console.log(`${d.name}: ${bloecke.length} Häuserblocks`);
     continue;
   }
   const umgebung = nurFeuer || nurZeichen ? null : { ...umgebungAus(d, await fetchRaw(d, '-umgebung')), ...details };
@@ -819,7 +848,7 @@ for (const d of HARBORS) {
     continue;
   }
   const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile, await bodenVon(d));
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? { bloecke: bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) } : {}), ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

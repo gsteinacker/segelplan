@@ -22,6 +22,8 @@ export interface PlanData {
   /** Häuser weiter weg vom Wasser und Geländehöhen (m · 4, base64), nur fürs Bild */
   stadt?: { pts: P[]; h: number; c: number }[];
   hoehen?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string };
+  /** Häuserblocks mit Innenhof: Außenkante gegen den Uhrzeigersinn, nur fürs Bild */
+  bloecke?: P[][];
   marks: { x: number; y: number; kind: string }[];
   piles: P[];
   /** Leuchtfeuer aus OpenStreetMap; leer: keines verzeichnet */
@@ -104,6 +106,11 @@ export interface PlanConfig {
   klapp?: BrueckenPlan[];
   promenade?: P[][];
   walmdach?: true;
+  /** Anteil der kleinen Häuser mit Fachwerk und dazu Schornsteine; nur in durchgesehenen Orten */
+  fachwerk?: number;
+  schiffe?: import('../harbor').Schiff[];
+  /** gepflasterte Viertel, siehe Harbor */
+  pflaster?: [number, number][][];
   hauszeilen?: import('../harbor').Harbor['hauszeilen'];
   kuehe?: import('../harbor').Harbor['kuehe'];
   /** Hier steht eingetragener Wald hoch und dicht (siehe `Harbor.dichterWald`) */
@@ -131,6 +138,23 @@ const haeuser = (m: { default: unknown }) => m.default as Haeuser3d;
 const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich aber, dann stimmt der Wasserstand nicht; das ist hier nicht nachgebildet. Die Brücke zum Westerhaven bleibt geschlossen.';
 
 /** Dänische Südsee: Gastboote vor allem aus Dänemark und Deutschland (Verteilung geschätzt, nur Bild) */
+/** Hafen und Altstadt sind auf den Fotos asphaltiert oder gepflastert; Grenze grob geschätzt */
+const FAABORG_PFLASTER: [number, number][][] = [[[55, -235], [130, -235], [195, -340], [700, -340], [770, -100], [770, 110], [620, 240], [300, 240], [225, 70], [55, 40]]];
+/** Fähren an ihren Anlegern (Fährlinien in OpenStreetMap): Faaborg III nach Lyø und Avernakø, 40 × 11 m (vesselfinder.com), und die Fähre nach Søby (Maße geschätzt).
+ *  Holzsegler am Kai des Yderhavn nach Fotos vom Hafen; welche dort liegen und wo, ist erfunden */
+const FAABORG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'faehre', x: 427.5, y: -259.5, psiDeg: 41, l: 40, b: 11, farbe: '#24458c' }, { art: 'faehre', x: 434, y: -287, psiDeg: 35.5, l: 48, b: 12, farbe: '#20242a', schlot: '#e8c21c' },
+  { art: 'segler', x: 358.0, y: -194.2, psiDeg: 219.7, l: 25, b: 6, farbe: '#a3231f', masten: 2 }, { art: 'segler', x: 331.6, y: -215.7, psiDeg: 219.7, l: 30, b: 6.6, farbe: '#1e2226', masten: 3 }, { art: 'segler', x: 307.5, y: -236.7, psiDeg: 39.7, l: 19, b: 5.2, farbe: '#2c5a86', masten: 1 },
+];
+
+/** Faaborg nach Fotos (visitdenmark.com, commons.wikimedia.org, gesehen 2026-12-27): dunkle Holzschuppen auf der Hafenzunge, Det Hvide Pakhus, Slagteriet mit
+ *  Holzverschalung, gelbe Häuserzeile am alten Becken. Lage aus OpenStreetMap, Zuordnung und Höhen geschätzt */
+const FAABORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
+  { x: 401, y: -140, wand: '#f1eee6', dach: '#a8432f', h: 8.5 }, { x: 240, y: 21, wand: '#e6c77f', dach: '#b4532f', h: 8 }, { x: 82, y: 92, r: 12, wand: '#7a3f2c', dach: '#55585a', h: 8.5 },
+  { x: 297, y: -132, wand: '#6e2a22', dach: '#3f4244', h: 4.2 }, { x: 335, y: -139, wand: '#8d2f26', dach: '#3f4244', h: 3.8 },
+  ...([[363, -143], [384, -159], [380, -120], [387, -115], [467, -155], [499, -159], [414, -190], [340, -256], [348, -230]] as const).map(([x, y]) => ({ x, y, r: 6, wand: '#2c2724', dach: '#4a4b4d', h: 6 })),
+];
+
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
 
@@ -201,7 +225,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Die Fähren und der Strom quer vor der Einfahrt fehlen. ${OSTSEE}`,
   },
   {
-    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
     box: [55, -118], boxText: 'im mittleren Becken',
@@ -211,7 +235,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. ${OSTSEE}`,
   },
   {
-    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt
     start: { x: 120, y: -345, psiDeg: 42 },
     startAufgabe: { x: 250, y: -200, psiDeg: 100 },
@@ -219,7 +243,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [318, -32], quayText: 'am Kai vor der Altstadt',
     // Klokketårn: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt, Bauform vereinfacht
     wahrzeichen: [{ art: 'glockenturm', x: 565.2, y: -69.8, psiDeg: -1, b: 9, h: 30 }],
-    hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby fehlen, die Tiefen sind geschätzt. ${OSTSEE}`,
+    hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby liegen fest am Anleger, die Tiefen sind geschätzt. ${OSTSEE}`,
   },
   {
     id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',

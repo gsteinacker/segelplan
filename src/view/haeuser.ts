@@ -35,6 +35,8 @@ const STILE = {
   // dänische Kaufmannshäuser am Kai: höhere Geschosse und Fenster; Farben kommen aus der Hauszeile
   dkStadt: { ziegel: false, fenster: [1, 1.6, 2.15, 3], laeden: 0, scheiben: [2, 3], wand: ['#e8c987'], dach: ['#a94f33'], sockel: '#4a4845', laden: '#444444', tuer: ['#1f5a4a', '#24476b'], rahmen: '#f2f0ea' },
   dkZiegel: { ziegel: true, fenster: [1.1, 1.5, 2.3, 3], laeden: 0, scheiben: [2, 1], wand: ['#b0523a'], dach: ['#a94f33'], sockel: '#5a3a30', laden: '#444444', tuer: ['#3a3f42', '#5a3a30'], rahmen: '#f0eee8' },
+  // Fachwerk nach Fotos aus Faaborg (Holkegade, Nygade; commons.wikimedia.org, gesehen 2026-12-27): dunkle Balken, Felder in Ocker, Orange und Weiß. Die Balken zeichnet der Shader, sie kosten kein Dreieck
+  dkFach: { ziegel: false, fenster: [0.95, 1.2, 2.1, 2.6], laeden: 0, scheiben: [2, 3], wand: ['#e0ae4e', '#d9803f', '#efe8d6', '#e6bd68', '#cf6f3c', '#efe8d6'], dach: ['#a94f33', '#b45a3a', '#9a4630'], sockel: '#23211f', laden: '#444444', tuer: ['#1f5a4a', '#5a2a22'], rahmen: '#eeece4' },
 } satisfies Record<string, Stil>;
 type StilName = keyof typeof STILE;
 const NAMEN = Object.keys(STILE) as StilName[];
@@ -85,6 +87,12 @@ const WAND = /* glsl */ `
     float breit = vWand.y / achsen, i = min(achsen - 1.0, floor(q.x / breit)), j = min(reihen - 1.0, floor(q.y / fe.w));
     vec2 l = vec2(q.x - (i + 0.5) * breit, q.y - j * fe.w);
     float z = hz(vec2(i + floor(vWand.y * 7.0) + vStil.y * 31.0, j)), hoch = fe.y * (j > 0.5 && id <= NL_MITTE ? 0.82 : 1.0), unten = min(0.85, fe.w - hoch - 0.35);
+    if (id == FACH) {
+      // Ständer neben den Fenstern und zwischen den Achsen, Riegel an Schwelle, Brüstung, Sturz und Geschoss
+      float dx = min(abs(abs(l.x) - fe.x * 0.5 - 0.17), breit * 0.5 - abs(l.x)), dy = min(min(l.y, abs(fe.w - l.y)), min(abs(l.y - 0.72), abs(l.y - 0.98 - fe.y)));
+      float holz = max(1.0 - smoothstep(0.075 - px.x, 0.075 + px.x, dx), 1.0 - smoothstep(0.075 - px.y, 0.075 + px.y, dy));
+      c = mix(c, (vStil.y > 0.82 ? vec3(0.2, 0.035, 0.025) : vec3(0.03, 0.024, 0.02)) * (0.8 + 0.4 * rz(q * vec2(9.0, 9.0))), holz * step(0.42, q.y));
+    }
     bool tuer = j < 0.5 && (z < 0.22 || (achsen < 1.5 && z < 0.5));
     vec2 a = tuer ? vec2(-0.5, 0.05) : vec2(-fe.x * 0.5, unten), b = tuer ? vec2(0.5, min(2.3, traufe - 0.3)) : vec2(fe.x * 0.5, min(unten + hoch, traufe - j * fe.w - 0.3));
     if (b.y - a.y > 0.5 && (tuer || z < 0.93)) {
@@ -129,7 +137,7 @@ const TAFELN = [
   tafel('FENSTER', (s) => s.fenster, 'vec4'), tafel('ART', (s) => [+s.ziegel, s.laeden, ...s.scheiben], 'vec4'),
   tafel('SOCKEL', (s) => rgb(s.sockel), 'vec3'), tafel('LADEN', (s) => rgb(s.laden), 'vec3'), tafel('RAHMEN', (s) => rgb(s.rahmen), 'vec3'),
   tafel('TUER_A', (s) => rgb(s.tuer[0]), 'vec3'), tafel('TUER_B', (s) => rgb(s.tuer[1]), 'vec3'),
-  `const int HR = ${NAMEN.indexOf('hr')}; const int NL_MITTE = ${NAMEN.indexOf('nlMitte')};`,
+  `const int HR = ${NAMEN.indexOf('hr')}; const int NL_MITTE = ${NAMEN.indexOf('nlMitte')}; const int FACH = ${NAMEN.indexOf('dkFach')};`,
 ].join('\n');
 
 function material(art: 'wand' | 'dach'): THREE.MeshStandardMaterial {
@@ -238,17 +246,30 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     const mx = b.pts.reduce((q, v) => q + v[0], 0) / b.pts.length, my = b.pts.reduce((q, v) => q + v[1], 0) / b.pts.length;
     if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
-    const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
+    const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land === 'dk' && !b.fest && Math.abs(f) < 260 && Math.abs(f) > 30 && zufall(k + 130) < (h.fachwerk ?? 0) ? 'dkFach' : land;
     const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach || b.zelt ? null : satteldach(p, top);
     const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), hoch = w0 ? Math.max(...w0.flat().map((v) => v[2])) : 0,
       walm = !wm || hoch <= wm.first ? w0 : !wm.ecken ? null : geschosse[1] === 1 ? dorfdach(w0!, hoch, wm.first) : gekappt(w0!, wm.first);
     const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = b.fest ? b.roof : wahl(STILE[stil].dach, k + 500), wand = b.fest ? b.color : undefined, fuss = boden - 0.05;
     p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, traufe, stil, k, wand); });
+    // Schornstein am First: vier Wände und ein Deckel je Haus (Dänemark; Lage erfunden)
+    const schlot = (x: number, y: number, first: number) => {
+      const e = 0.34, o = first + 0.75, q: P[] = [[x - e, y - e], [x + e, y - e], [x + e, y + e], [x - e, y + e]], ton = zufall(k + 140) < 0.3 ? '#e9e5da' : '#9a4a38';
+      q.forEach(([ax, ay], i) => { const [bx, by] = q[(i + 1) % 4]; netz.wand([[ax, ay, first - 1.2], [bx, by, first - 1.2], [bx, by, o], [ax, ay, o]], boden, o + 1, 'dkZiegel', k, ton); });
+      netz.dach(q.map(([ax, ay]): P3 => [ax, ay, o]), '#3a3735');
+    };
+    const mitSchlot = h.fachwerk && land === 'dk' && !b.fest && Math.abs(f) > 45 && Math.abs(f) < 500;
+    if (walm && mitSchlot) { const s0 = walm.flat().reduce((p0, v) => (v[2] > p0[2] ? v : p0)); schlot(s0[0], s0[1], traufe + s0[2]); }
     if (walm) { for (const t of walm) netz.dach(t.map(([x, y, z]) => [x, y, traufe + z]), dach); return; }
     if (!s) { netz.dach(p.map(([x, y]) => [x, y, traufe]), dach); return; }
     const g = s.g.getAttribute('position'), ecke = (i: number): P3 => [g.getX(i), -g.getZ(i), traufe + (g.getY(i) - traufe) * NEIGUNG[land]];
     // satteldach: erst vier Dreiecke Dach, dann die beiden Giebel
     for (let i = 0; i < g.count; i += 3) { const t = [ecke(i), ecke(i + 1), ecke(i + 2)]; if (i < 12) netz.dach(t, dach); else netz.wand(t, boden, traufe, stil, k, wand); }
+    if (mitSchlot) {
+      let oben = ecke(0), auch = ecke(0); for (let i = 0; i < 12; i++) { const v = ecke(i); if (v[2] > oben[2] + 0.01) oben = v; }
+      for (let i = 0; i < 12; i++) { const v = ecke(i); if (v[2] > oben[2] - 0.02 && Math.hypot(v[0] - oben[0], v[1] - oben[1]) > Math.hypot(auch[0] - oben[0], auch[1] - oben[1]) * +(auch[2] > oben[2] - 0.02)) auch = v; }
+      const t = 0.2 + 0.6 * zufall(k + 150); schlot(oben[0] + (auch[0] - oben[0]) * t, oben[1] + (auch[1] - oben[1]) * t, oben[2]);
+    }
     s.g.dispose();
   });
   baueHauszeilen(h, netz, gruppe);

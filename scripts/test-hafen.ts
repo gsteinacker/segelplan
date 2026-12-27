@@ -808,8 +808,15 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
   report('Ærøskøbing: Badehäuschen am Vesterstrand', huetten.length >= 35 && huetten.length <= 50 && new Set(huetten.map((q) => q.color)).size >= 5 && huetten.every((q) => q.h < 8), `${huetten.length} Häuschen, ${new Set(huetten.map((q) => q.color)).size} Farben`);
 }
 
+// Faaborg: Altstadt aus den Häuserblocks der Karte, Schiffe als feste Hindernisse, Start und Einfahrt bleiben frei davon
+for (const id of ['faaborg', 'faaborg-stadt']) {
+  const cfg = PLANS.find((q) => q.id === id)!, fh = buildPlanHarbor(b, cfg), haeuser = (fh.hauszeilen ?? []).reduce((q, z) => q + z.haeuser.length, 0), schiffe = fh.schiffe ?? [];
+  report(`${fh.name}: Altstadt mit Häuserzeilen`, haeuser > 500 && haeuser < 1000 && (fh.hauszeilen ?? []).some((z) => z.haeuser.some((w) => w.fach)), `${haeuser} Häuser in ${fh.hauszeilen?.length} Zeilen`);
+  report(`${fh.name}: Fähren und Segler liegen fest im Wasser`, schiffe.length === 5 && schiffe.every((s) => fh.obstacles.some((o) => o.kind === 'boot' && o.pts.length === 8 && Math.hypot(o.pts.reduce((q, p) => q + p[0], 0) / 8 - s.x, o.pts.reduce((q, p) => q + p[1], 0) / 8 - s.y) < 3) && !fh.areas.some((a) => a.pts.some(([x, y]) => { const w = (-s.psiDeg * Math.PI) / 180, dx = x - s.x, dy = y - s.y; return Math.abs(dx * Math.cos(w) - dy * Math.sin(w)) < s.l / 2 - 1 && Math.abs(dx * Math.sin(w) + dy * Math.cos(w)) < s.b / 2 - 0.5; }))), `${schiffe.length} Schiffe`);
+}
+
 // Dieselben Kartendetails in den übrigen durchgesehenen Häfen (Mindestzahlen knapp unter dem Import vom 2026-12-26)
-for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8], ['dyvig', 50, 100, 9], ['troense', 50, 180, 3], ['thuroebund', 40, 450, 1], ['aeroeskoebing', 55, 250, 12]] as const) {
+for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8], ['dyvig', 50, 100, 9], ['troense', 50, 180, 3], ['thuroebund', 40, 450, 1], ['aeroeskoebing', 55, 250, 12], ['faaborg-stadt', 9, 500, 4]] as const) {
   const u = buildPlanHarbor(b, PLANS.find((q) => q.id === id)!).umgebung!, zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0;
   report(`${id}: Landschaft aus der Karte`, zahl('hecke') >= hecken && zahl('weg') >= wege && (u.teiche?.length ?? 0) >= teiche, `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${u.teiche?.length} Teiche`);
 }

@@ -92,6 +92,9 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const [ax, ay] = line[i], [bx, by] = line[i + 1], l = Math.hypot(bx - ax, by - ay), px = ((by - ay) / l) * ab, py = (-(bx - ax) / l) * ab;
     c.beginPath(); c.moveTo((ax + px - b.x0) / zelle, (ay + py - b.y0) / zelle); c.lineTo((bx + px - b.x0) / zelle, (by + py - b.y0) / zelle); c.stroke();
   }
+  // Asphalt und Pflaster ganzer Hafenviertel; eingetragene Grünflächen darin bleiben grün
+  for (const p of h.pflaster ?? []) { pfad(p); c.fill(); }
+  if (h.pflaster) { c.globalCompositeOperation = 'destination-out'; for (const f of h.umgebung?.flaechen ?? []) if (f.art === 'gras') { pfad(f.pts); c.fill(); } c.globalCompositeOperation = 'source-over'; }
   const hafenStart = lies();
   for (let i = 0; i < haus.length; i++) if (haus[i]) hafenStart[i] = 1;
 
@@ -259,7 +262,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     // Unterholz, damit man nicht zwischen den Stämmen hindurchsieht
     if (hash(jx, jy) < 0.6) hochwald.push({ x: jx + 2.6, y: jy - 2, z: LAND_TOP + huegel[k], s: 0.12, t: hash(jy, jx) });
   }
-  const hoechstens = (pinien ? 4800 : bd ? 4500 : 2500) - hochwald.length;
+  const hoechstens = (pinien ? 4800 : bd && !h.pflaster ? 4500 : 2500) - hochwald.length;
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
@@ -312,7 +315,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   function dWasserInnen(x: number, y: number) { let r = 0; while (r < 12) { const k = [0, 1, 2, 3, 4, 5].some((i) => { const q = bodenAn(x + Math.cos(i * 1.05) * r, y + Math.sin(i * 1.05) * r); return q >= 0 && land[q]; }); if (k) break; r += 1; } return r; }
   // Hohes, im Sommer gelbes Gras beiderseits der Schotterwege (nach Fotos vom Weg zwischen Hafen und Dorf); Obergrenzen siehe naturufer.ts
   // Nur im Umkreis des Hafens: Vom Wasser aus sieht man die Halme an den Wegen eines Dorfs im Inselinneren nicht, sie kosten aber Rechenzeit
-  const saum = linien.filter((l) => l.art === 'weg' && l.pts.some(([x, y]) => Math.hypot(x, y) < 450)).flatMap((l) => [3.2, 4.4, -3.2, -4.4].map((q): P[] => l.pts.map(([x, y], i) => {
+  const saum = linien.filter((l) => l.art === 'weg' && l.pts.some(([x, y]) => Math.hypot(x, y) < 450) && !h.pflaster?.some((p) => l.pts.some(([x, y]) => inPoly(p, x, y)))).flatMap((l) => [3.2, 4.4, -3.2, -4.4].map((q): P[] => l.pts.map(([x, y], i) => {
     const [ax, ay] = l.pts[Math.max(0, i - 1)], [bx, by] = l.pts[Math.min(l.pts.length - 1, i + 1)], lang = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / lang) * q, y + ((bx - ax) / lang) * q];
   })));
   if (h.naturufer) {

@@ -20,6 +20,8 @@ kennt, erkennt ihn vom Wasser aus wieder, und es ruckelt nicht. Woher welche Dat
    Lesedatum in den Kommentar am Hafen in `src/hafen/plans/index.ts`.
 3. **Prägendes nachbauen**, alles in `plans/index.ts`: `wahrzeichen` (Kirche, Mühle, Turm; Lage und Grundriss aus der Karte),
    `hausfarben`, `einzelhaus` für Gebäude am Wasser, `geschosse`. Geschätzte Höhen und erfundene Farben im Kommentar so nennen.
+   Fehlt mitten in einer Altstadt ein ganzes Viertel, sind es Blocks mit Innenhof (Relationen in OpenStreetMap): `bloecke: true` und `--nur-bloecke`. `pflaster` legt Asphalt
+   und Pflaster in ein Hafenviertel, sonst wächst dort Gras; `fachwerk` gibt kleinen Häusern Balken und Schornsteine; `schiffe` legt Fähren und alte Segler an den Kai.
 4. **Dächer prüfen.** `npx tsx scripts/hafen-daecher.ts <hafen>` zählt, was flach bliebe. `walmdach: true` gibt gewinkelten und breiten Häusern
    ein Dach; mit `geschosse: [1, 1]` (Dorf) bekommen breite Scheunen ein flacher geneigtes statt einer Plattform.
 5. **Ansehen.** `npx tsx scripts/hafen-bilder.ts <hafen> "x,y,h>x,y,h" …` macht Bilder von festen Standpunkten nach `.cache/hafenbilder/`.

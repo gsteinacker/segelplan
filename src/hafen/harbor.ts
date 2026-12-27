@@ -57,6 +57,8 @@ export interface Neighbor {
   /** Ankerlieger: Ort des Ankers und ausgesteckte Kette (m); das Boot liegt davon in Windrichtung (`schwojen`) */
   anker?: { x: number; y: number; kette: number };
 }
+/** Großes Schiff fest am Kai (Mitte x, Nord y, Bug nach psiDeg mathematisch wie bei den Booten): alter Segler mit 1 bis 3 Masten oder Fähre; Länge l, Breite b */
+export interface Schiff { art: 'segler' | 'faehre'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'bake'; x: number; y: number; psiDeg: number }
@@ -262,9 +264,15 @@ export interface Harbor {
   kuehe?: { x: number; y: number; psiDeg: number; liegt?: true }[];
   /** Zeilen schmaler Häuser vor den Blöcken der Karte (nur Bild), Land links der Linie: Breite b, Traufhöhe h über Boden, Farben; Giebel zur Straße oder Zwerchgiebel
    *  [Lage, Breite]; Balkone als Anteil der Front; Maße nach Fotos geschätzt */
-  hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[] }[];
+  hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; /** Fachwerk */ fach?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[]; /** Haustiefe, sonst 11 m */ tief?: number }[];
   /** Verwinkelte und breite Häuser mit Walmdach statt Flachdach (Dänemark; in Kroatien immer) */
   walmdach?: true;
+  /** Umrisse, in denen der Boden zwischen den Häusern gepflastert ist und nichts wächst (nur Bild) */
+  pflaster?: [number, number][][];
+  /** Fähren und alte Segler am Kai; im Hafen feste Hindernisse */
+  schiffe?: Schiff[];
+  /** Anteil der kleinen Häuser mit Fachwerk (Dänemark, Auswahl erfunden) */
+  fachwerk?: number;
   /** Hafenpromenaden (nur Bild): Linie an der Kaikante, das Wasser liegt links */
   promenade?: [number, number][][];
   /** Boote, die davor warten können */

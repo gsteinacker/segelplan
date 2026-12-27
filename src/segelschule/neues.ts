@@ -17,6 +17,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Faaborg mit Altstadt, Fähren und alten Holzschiffen',
+    text: 'Hinter dem Kai stehen jetzt die bunten Häuserzeilen mit Fachwerk, roten Dächern und Schornsteinen. Auf der Hafenzunge liegen dunkle Holzschuppen und drei alte Segler, daneben die Inselfähren.',
+    bild: { name: 'faaborg', alt: 'Ein Segelboot läuft in den Hafen von Faaborg ein, am Kai liegen alte Holzsegler' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=faaborg-stadt', text: 'Nach Faaborg' },
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Ærøskøbing mit seinen bunten Badehäuschen',
     text: 'Auf der Landzunge am Vesterstrand stehen jetzt die kleinen Badehäuschen in Rot, Gelb und Blau. In der Stadt und ringsum kommen Wege, Hecken, Bäume und richtige Dächer dazu.',
     bild: { name: 'aeroeskoebing', alt: 'Bunte Badehäuschen auf der Landzunge von Ærøskøbing, davor ein Segelboot' },

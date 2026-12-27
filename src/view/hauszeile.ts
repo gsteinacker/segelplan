@@ -4,7 +4,7 @@ import { hoeheAt, type Harbor } from '../hafen/harbor';
 import type { Netz } from './haeuser';
 
 // Zeile schmaler Stadthäuser, wo die Karte nur ganze Blöcke kennt (Stadtkai Sønderborg). Reihenfolge, Breiten, Farben und Giebel nach Fotos (nur als
-// Vorlage), Höhen daraus geschätzt. Die Blöcke der Karte bleiben als niedrige Hinterhäuser stehen, siehe `hinterZeile`.
+// Vorlage), Höhen daraus geschätzt. In Altstädten entstehen Zeilen auch aus den Blocks der Karte (`zeilenAusBloecken` in planHarbor.ts). Die Blöcke der Karte bleiben als niedrige Hinterhäuser stehen, siehe `hinterZeile`.
 
 type P3 = [number, number, number];
 const TIEFE = 11, STEIL = 0.85;
@@ -17,15 +17,15 @@ export const hinterZeile = (h: Harbor, innen: (x: number, y: number) => boolean)
 
 export function baueHauszeilen(h: Harbor, netz: Netz, gruppe: THREE.Group) {
   const teile: THREE.BufferGeometry[] = [], farbe = new THREE.Color();
-  (h.hauszeilen ?? []).forEach(({ von: [ax, ay], bis: [bx, by], haeuser }, z) => {
+  (h.hauszeilen ?? []).forEach(({ von: [ax, ay], bis: [bx, by], haeuser, tief: d = TIEFE }, z) => {
     const lang = Math.hypot(bx - ax, by - ay), c = (bx - ax) / lang, s = (by - ay) / lang, mass = lang / haeuser.reduce((q, w) => q + w.b, 0);
     let u0 = 0;
     haeuser.forEach((w, i) => {
-      const b = w.b * mass, k = 7000 + z * 100 + i, stil = w.ziegel ? 'dkZiegel' as const : 'dkStadt' as const;
+      const b = w.b * mass, k = 7000 + z * 100 + i, stil = w.ziegel ? 'dkZiegel' as const : w.fach ? 'dkFach' as const : 'dkStadt' as const;
       const mx = ax + c * (u0 + b / 2), my = ay + s * (u0 + b / 2), boden = 1.3 + hoeheAt(h.hoehen, mx, my), t = boden + w.h, start = u0; u0 += b;
       // u entlang der Front, v ins Land (links der Linie)
       const o = ([u, v, q]: P3): P3 => [ax + c * (start + u) - s * (v - 0.25), ay + s * (start + u) + c * (v - 0.25), q];
-      const wand = (p: P3[], traufe = t) => netz.wand(p.map(o), boden, traufe, stil, k, w.wand), dach = (p: P3[]) => netz.dach(p.map(o), w.dach), f = boden - 0.6, d = TIEFE;
+      const wand = (p: P3[], traufe = t) => netz.wand(p.map(o), boden, traufe, stil, k, w.wand), dach = (p: P3[]) => netz.dach(p.map(o), w.dach), f = boden - 0.6;
       const kasten = (u: number, v: number, q: number, lx: number, ly: number, lz: number, hex: string, neig = 0) => {
         const g = new THREE.BoxGeometry(lx, lz, ly).toNonIndexed(), [x, y] = o([u, v, 0]), n = g.attributes.position.count, col = new Float32Array(n * 3); farbe.set(hex);
         for (let e = 0; e < n; e++) col.set([farbe.r, farbe.g, farbe.b], e * 3);
