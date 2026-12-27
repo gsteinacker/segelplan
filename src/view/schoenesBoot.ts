@@ -307,8 +307,9 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       t.add(m, n.geo());
     }
   };
-  kantenleiste(leiste, 0.02, LE * 0.995, 0.005, 0, 0.035, 0.07);       // Fußreling
+  kantenleiste(leiste, 0.02, LE * 0.995, 0.005, 0, 0.035, o.fussreling ?? 0.07);       // Fußreling
   if (o.band) kantenleiste(M.alu(), 0.4, LE * 0.995, 0.02, -0.36, 0.05, 0.035); // Sunbeam: Metallschiene über dem Farbband
+  else if ((o.fussreling ?? 0) >= 0.1) kantenleiste(M.alu(), 0.06, LE * 0.995, 0.014, -0.03, 0.03, 0.03); // Avenir: genietete Schiene am Rumpf
   else kantenleiste(M.teak(), 0.06, LE * 0.995, 0.035, -0.11, 0.05, 0.05);  // Scheuerleiste: immer Teak
   if (o.deck === 'teak') {
     kantenleiste(M.teak(), 0.1, LE * 0.99, -0.03, 0.002, 0.1, 0.012);  // Leibholz
@@ -415,7 +416,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
         const z = (q: number, j: number) => (p(q, 1, 1).z - w) * (j / 4 - 1);
         band(a, a + w, [z(a, k), z(a, k + 1)], [z(a + w, k), z(a + w, k + 1)]);
       }
-      t.add(M.mahagoni(), n.geo());
+      t.add(o.aufbau === 'mahagoni' ? M.mahagoni() : M.teak(), n.geo());
     }
     // Fenster: einzelne mit Rahmen oder ein durchgehendes dunkles Band
     const feld = (m: THREE.Material, s: number, f0: number, f1: number, w0: number, w1: number, vor: number) => {
@@ -626,13 +627,15 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       t.rohr(M.chrom(), [v(X(a) - 0.14, y + 0.012, z), v(X(a) - 0.05, y, z), v(X(a) + 0.05, y, z), v(X(a) + 0.14, y + 0.012, z)], 0.014);
     }
     if (o.heckleiter) {
-      // hochgeklappte Badeleiter an Backbord, Tasche der Rettungsschlinge an Steuerbord
+      // hochgeklappte Badeleiter an Backbord
       const x = X(L) - 0.04, y = an(L).f, z0 = -0.12, zl = [z0, z0 - 0.38];
       for (const z of zl) t.rohr(M.chrom(), [v(x, y - 0.02, z), v(x, y + 0.72, z)], 0.014);
       for (let i = 0; i < 4; i++) t.kasten(M.alu(), 0.05, 0.022, 0.36, x, y + 0.1 + i * 0.19, z0 - 0.19);
+    }
+    if (o.hecktasche) {
       const g = new THREE.CapsuleGeometry(0.12, 0.34, 4, 12); g.scale(0.75, 1, 1.1); g.translate(X(L - 0.22), an(L - 0.22).f + 0.42, an(L - 0.22).b * 0.72); t.add(M.tuch('#eceae2'), g);
     }
-    if (o.reling && L > 8.5 && !o.heckleiter) {
+    if (o.reling && L > 8.5 && !o.hecktasche) {
       // Rettungskragen am Heckkorb
       const a = LE - 0.55, g = new THREE.TorusGeometry(0.17, 0.05, 8, 18, Math.PI * 1.5); g.rotateZ(-Math.PI * 0.25); g.translate(X(a), an(a).f + 0.38, -(an(a).b + 0.03)); t.add(M.gelb(), g);
     }

@@ -26,7 +26,7 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.5 | Yachthafen Sønderborg ausbauen, danach die übrigen Häfen angleichen | mittel | [Häfen angleichen](haefen-angleichen.md) |
 | 2.6 | Stelle merken und als Link teilen | mittel | [Häfen angleichen](haefen-angleichen.md#für-alle) |
 | 2.7 | Werkzeuge und Regeln für Assistenten | klein | [Werkzeuge](haefen-angleichen.md#werkzeuge-und-regeln-für-assistenten) |
-| 2.8 | Avenir als Boot, danach Split und Dubrovnik | groß | [Avenir und Dalmatien](avenir-und-dalmatien.md) |
+| 2.8 | Split und Dubrovnik (Avenir: gebaut) | groß | [Avenir und Dalmatien](avenir-und-dalmatien.md) |
 | 2.9 | Reffen im Hafenkino | mittel | [Reffen](hafenkino-ideen.md#reffen-im-hafenkino) |
 | 2.10 | Segel setzen und bergen: realistischere Zeiten, Crew nötig? (ergebnisoffen prüfen) | klein | [Segel bergen](hafenkino-ideen.md#segel-setzen-und-bergen-zeiten-und-hände) |
 | 2.11 | Middelfart: Marina und Häfen am Kleinen Belt | mittel | [Middelfart](avenir-und-dalmatien.md#middelfart) |

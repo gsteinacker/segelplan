@@ -21,7 +21,7 @@ export const BOATS: BoatPreset[] = [
       optik: {
         rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', dach: 'teak', leisten: 'teak', fenster: 'einzeln', reling: true, streifen: '#8f8a7c', streifenLage: [0.17, 0.182],
         kajuete: { von: 0.2, schraege: 0.42, rund: true, fenster: [[0.268, 0.36], [0.347, 0.36], [0.43, 0.36], [0.522, 0.5], [0.612, 0.5]], luken: [[0.247, 0.6], [0.492, 0.46]] },
-        plicht: [0.655, 0.797], rad: 0.768, achterkajuete: [0.8, 0.936], sprayhood: '#cbb78f', heckleiter: true,
+        plicht: [0.655, 0.797], rad: 0.768, achterkajuete: [0.8, 0.936], sprayhood: '#cbb78f', heckleiter: true, hecktasche: true,
       }, sectionFullness: 2.0,
       prop: 'drehfluegel4', propDiameter: 15 * 0.0254,
       enginePower: 30 * 0.7355, propHand: 'rechts', // 30 PS, rechtsdrehend
@@ -96,6 +96,30 @@ export const BOATS: BoatPreset[] = [
     rig: {
       rigType: 'slup_topp', I: 12.0, J: 3.84, P: 10.4, E: 3.35, mastFromBow: 4.2, boomHeight: 0.9,
       mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.5, handling: 'stagreiter', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+    },
+  },
+  {
+    id: 'avenir',
+    name: 'Avenir',
+    year: '1964',
+    designer: 'E. G. van de Stadt',
+    source: 'Register Klassischer Yachten, Schwesterschiff Hella, Baunummer 228 von 1967 (Länge, Wasserlinie, Breite, Tiefgang, Verdrängung, Motor); Ballast nach einer Verkaufsanzeige; Rigg aus einem Foto unter Segeln abgegriffen (etwa 5 % genau); Wasserlinienbreite, Freibord, Kiellänge und Propeller geschätzt',
+    note: 'Erste Aluminiumserie der niederländischen Werft Huisman, gebaut ab 1964: Rumpf aus Aluminium, Deck und Fußreling aus Holz. Kurzer Kiel und freies Ruder, Pinne, Toppslup. Rückwärts läuft sie gut und gehorcht dem Ruder; so ist auch der Radeffekt eingestellt (Erfahrung eines Seglers, nicht gemessen).',
+    hull: {
+      loa: 9.16, lwl: 7.32, beam: 2.73, bwl: 2.35, draft: 1.42, displacement: 4500, ballast: 1800,
+      freeboard: 0.95, keel: 'flossenkiel', stern: 'spiegel', clrFromBow: 0.52, hullColor: '#f5f5f2',
+      optik: {
+        rumpf: 'lack', deck: 'teak', aufbau: 'weiss', dach: 'teak', leisten: 'mahagoni', fenster: 'einzeln', reling: true, wasserpass: '#a3201f', unterwasser: '#5a1614', fussreling: 0.13,
+        kajuete: { von: 0.2, schraege: 0.35, hoehe: 0.8, stufe: 0.4, fenster: [[0.25, 0.34], [0.302, 0.34], [0.354, 0.34], [0.488, 1.15]], luken: [[0.262, 0.42]] },
+        plicht: [0.578, 0.9], sprayhood: '#20399a', hecktasche: true,
+      },
+      sectionFullness: 2.0, steering: 'pinne', prop: 'fest2', enginePower: 27 * 0.7355, propHand: 'rechts',
+      manoeuvre: { walk: 0.4 },
+    },
+    rig: {
+      rigType: 'slup_topp', I: 9.75, J: 2.6, P: 8.5, E: 3.5, mastFromBow: 2.85, boomHeight: 1.2,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.35, handling: 'rollfock', furl: 0,
       secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0.04, bowsprit: 0,
     },
   },

@@ -411,7 +411,7 @@ function rebuildBoat() {
   disposeGroup(boatGroup);
   stage.scene.remove(boatGroup);
   boatGroup = buildMooredBoat(st.boat, { name: eigenerName(st.boat) });
-  if (st.boat.hull.optik?.heckleiter) { const f = buildFlagge('DE', 0.62); f.position.copy(flaggenOrt(st.boat)); boatGroup.add(f); }
+  if (st.boat.hull.optik?.hecktasche) { const f = buildFlagge('DE', 0.62); f.position.copy(flaggenOrt(st.boat)); boatGroup.add(f); }
   boatGroup.rotation.order = 'YXZ'; // Krängung im bootsfesten System
   boatGroup.add(arrowGroup);
   helm3d = buildHelm(st.boat, st.steering, mp.rudderX);

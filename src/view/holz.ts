@@ -136,10 +136,12 @@ export function namensTextur(name: string, hafen: string, farbe: string) {
     cv.width = 512; cv.height = 128;
     const c = cv.getContext('2d')!;
     c.fillStyle = farbe; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = 'italic bold 64px Georgia, "Times New Roman", serif';
+    const schreib = '"Snell Roundhand", "Segoe Script", "Brush Script MT", cursive', avenir = name === 'Avenir';
+    // Avenir: Schreibschrift wie auf den Fotos, je nach Gerät eine ähnliche
+    c.font = avenir ? `bold 80px ${schreib}` : 'italic bold 64px Georgia, "Times New Roman", serif';
     c.fillText(name, 256, 50, 490);
-    c.font = '28px Georgia, "Times New Roman", serif';
-    c.fillText(hafen.toUpperCase().split('').join('\u2009'), 256, 104, 470);
+    c.font = avenir ? `bold 40px ${schreib}` : '28px Georgia, "Times New Roman", serif';
+    c.fillText(avenir ? hafen : hafen.toUpperCase().split('').join('\u2009'), 256, 104, 470);
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;

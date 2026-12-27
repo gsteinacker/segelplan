@@ -50,8 +50,12 @@ export interface BootsOptik {
   mittelcockpit?: boolean;
   /** Achterkajüte ohne Windschutzscheibe davor: von–bis (Anteil der Länge vom Bug) */
   achterkajuete?: [number, number];
-  /** Heckkorb mit Badeleiter und Tasche für die Rettungsschlinge; Fender ohne blaue Kappen; nur am eigenen Boot */
+  /** Badeleiter am Heckkorb, Fender ohne blaue Kappen; nur am eigenen Boot */
   heckleiter?: boolean;
+  /** Nationalflagge am Heck und Tasche mit der Rettungsschlinge statt des Rettungskragens; nur am eigenen Boot */
+  hecktasche?: boolean;
+  /** Höhe der Fußreling (m), sonst 0,07; ab 0,1 mit Metallschiene statt der Scheuerleiste aus Teak */
+  fussreling?: number;
   /** Farben von Zierstreifen, Wasserpass und Antifouling */
   streifen?: string;
   /** Zierstreifen von–bis unter der Deckskante (m), sonst 0,13–0,2; breit = Farbband */

@@ -9,8 +9,8 @@ import { buildBaum } from './persenning';
 // Erfundene Namen und Heimathäfen für die Spiegel, je Boot fest gewählt
 const NAMEN = ['Möwe', 'Seeschwalbe', 'Albatros', 'Brise', 'Nordlicht', 'Lütte Deern', 'Kormoran', 'Undine', 'Windspiel', 'Halunder', 'Freya', 'Swantje'];
 const HAEFEN = ['Kiel', 'Flensburg', 'Lübeck', 'Rostock', 'Stralsund', 'Eckernförde', 'Wismar', 'Kappeln', 'Heiligenhafen', 'Hamburg'];
-/** eigenes Boot: Die Auguste trägt ihren wirklichen Namen, alle anderen einen erfundenen */
-export const eigenerName = (b: BoatPreset): [string, string] => b.id === 'vindo50ketch' ? AUGUSTE : bootsName(0);
+/** eigenes Boot: Auguste und Avenir tragen ihren wirklichen Namen, alle anderen einen erfundenen */
+export const eigenerName = (b: BoatPreset): [string, string] => b.id === 'vindo50ketch' ? AUGUSTE : b.id === 'avenir' ? ['Avenir', 'Flensburg'] : bootsName(0);
 export function bootsName(n: number): [string, string] { return [NAMEN[n % NAMEN.length], HAEFEN[(n * 7 + 3) % HAEFEN.length]]; }
 import { buildSteinmole } from './steinmole';
 import { buildHolzmole } from './holzmole';

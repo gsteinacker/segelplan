@@ -364,7 +364,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 {
   const alle = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob);
   // linksdrehend: Radeffekt zur anderen Seite, die Vorführungen müssen trotzdem aufgehen
-  for (const [boat, hand] of [['hr352', 'rechts'], ['contessa32', 'rechts'], ['hr352', 'links'], ['so349', 'rechts'], ['so349', 'links'], ['fellowship28', 'rechts'], ['cruiser2022', 'rechts']] as const) {
+  for (const [boat, hand] of [['hr352', 'rechts'], ['contessa32', 'rechts'], ['hr352', 'links'], ['so349', 'rechts'], ['so349', 'links'], ['fellowship28', 'rechts'], ['cruiser2022', 'rechts'], ['avenir', 'rechts']] as const) {
     const bad: string[] = [], b = findBoat(boat, HARBOR_BOATS)!, ids = alle.filter((l) => !gehtNicht(l, b)).map((l) => l.id);
     for (const id of ids) {
       const r = runLesson(id, boat, 320, false, 0, hand);
@@ -381,6 +381,17 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
   const werte = ['vindo50', 'vindo50ketch', 'schoner'].map((id) => ({ id, r: runLesson(lektion, id, 240) }));
   report(`${titel} mit Langkielern`, werte.every((w) => w.r.done && w.r.maxBump <= stoss && !w.r.fouls),
     werte.map((w) => `${w.id} ${w.r.done ? `${w.r.t.toFixed(0)} s` : `Schritt ${w.r.step}`}, ${w.r.bumps} Berührungen${w.r.bumps ? ` bis ${w.r.maxBump.toFixed(2)} kn` : ''}`).join(' · '));
+}
+
+// Avenir: läuft nach Auskunft eines Seglers rückwärts gut und gehorcht dem Ruder – nach beiden Seiten, trotz Radeffekt
+{
+  const kurs = (rudder: number) => {
+    const p = buildManeuverParams(cloneBoat(findBoat('avenir', HARBOR_BOATS)!)), s = initialState();
+    for (let t = 0; t < 30; t += 1 / 60) step(p, s, { throttle: -0.4, rudder }, { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], 1 / 60);
+    return (s.psi * 180) / Math.PI;
+  };
+  const a = kurs(0.4), b = kurs(-0.4), mitte = kurs(0);
+  report('Avenir rückwärts', a < -5 && b > 5 && Math.abs(mitte) < 12, `nach 30 s langsam achteraus: Ruder ${a.toFixed(0)}° und ${b.toFixed(0)}°, mittschiffs ${mitte.toFixed(0)}°`);
 }
 
 // Doppelruder: Der Schraubenstrahl trifft die Ruder nicht – ein Gasstoß dreht das Boot kaum, mit Fahrt dreht es normal

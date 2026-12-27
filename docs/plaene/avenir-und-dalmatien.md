@@ -1,6 +1,6 @@
 # Avenir, Dalmatien und Middelfart
 
-Stand: 2026-12-27. Gewünscht, noch nicht begonnen. Reihenfolge: Auguste nach Fotos, Avenir, Split, Dubrovnik.
+Stand: 2026-12-27. Auguste und Avenir sind gebaut; Dalmatien und Middelfart noch nicht begonnen.
 
 ## Avenir (30-Fuß-Serie, Royal Huisman, Riss Van de Stadt)
 

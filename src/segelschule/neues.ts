@@ -17,6 +17,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Boot: die Avenir von 1964',
+    text: 'Eine klassische Slup nach einem Riss von Van de Stadt, Rumpf aus Aluminium, Deck und Reling aus Holz, 9,16 m lang. Mit kurzem Kiel und freiem Ruder läuft sie auch rückwärts dahin, wo du willst.',
+    bild: { name: 'avenir', alt: 'Die Slup Avenir in der Einfahrt von Birkholm, mit blauer Sprayhood, Pinne und hoher Fußreling aus Holz' },
+    link: { href: '/hafenkino/?boot=avenir&hafen=birkholm', text: 'Mit der Avenir fahren' },
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Die Auguste, wie sie wirklich aussieht',
     text: 'Die Vindö 50 Ketsch ist nach Fotos der Auguste neu gebaut: mit Achterkajüte, runder Mahagonifront, Teakdach, Sprayhood und ihrem Namen am weißen Spiegel.',
     bild: { name: 'auguste', alt: 'Die Ketsch Auguste von Orust von achtern, mit Achterkajüte aus Mahagoni und deutscher Flagge' },
