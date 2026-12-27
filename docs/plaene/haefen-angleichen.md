@@ -32,6 +32,28 @@ Zuerst **Pinien, Zypressen und Macchia als Bilder** (`src/view/baumbild.ts`, bis
 auf einmal. Schirmkrone und offener Stamm der Pinie brauchen eine eigene Vorlage; steil von oben wirken Tafeln flach, in den Buchten mit Hang prüfen.
 Danach die Satellitenkarte je Hafen zusammen mit dem übrigen Ausbau (Reihenfolge unten). Vorher und nachher das Tempo messen.
 
+### Bisher nicht eingeplant (Durchsicht vom 2026-12-27)
+
+Was einzelne Häfen schon haben und anderswo fehlt, abgeglichen mit Commits, Hafeneinträgen und Plänen. „Lohnt“ ist eine Einschätzung, je Hafen vorher mit
+Fotos prüfen.
+
+| Verbesserung | Bisher | Fehlt, lohnt vor allem in |
+|---|---|---|
+| **Genauere Tiefen draußen** | 9 dänische Häfen (DDM50), 15 niederländische (Rijkswaterstaat) | 14 dänische Häfen, noch EMODnet: Sønderborg (beide), Dyvig, Bagenkop, Korshavn, Kerteminde, Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord; braucht die ganze DDM50-Datei (Anmeldung). Alle 7 deutschen, ebenfalls EMODnet: Zweig `claude/deutsche-bucht-tiefen` auf GitHub bereitet den Zugriff auf EasyGSH-DB vor (`scripts/easygsh.ts`), die Häfen nutzen ihn noch nicht. Adria: keine bessere Quelle bekannt |
+| **Richtige Dächer in der Deutschen Bucht** (`walmdach`) | 12 dänische Häfen, Niederlande vermessen, Adria | alle 7 deutschen; `walmdach` ist nur für Dänemark abgestimmt, Deutschland braucht eigene Werte |
+| **Fähren und alte Holzschiffe am Kai** (`schiffe`) | Faaborg (beide), Split im Entwurf | Svendborg, Marstal, Ærøskøbing (Fähren, Holzschiffe); Enkhuizen, Hoorn (Plattbodenschiffe); Terschelling, Vlieland, Norderney (Fähren); Hvar, Rab |
+| **Altstadtpflaster** (`pflaster`) | Faaborg (beide) | Ærøskøbing, Svendborg; Rovinj, Krk, Rab, Trogir, Hvar mit hellem Kalkstein statt Granit |
+| **Fachwerk und Schornsteine** (`fachwerk`) | Faaborg (beide) | Ærøskøbing, Troense, Kerteminde |
+| **Promenade mit Bäumen und Bänken** (`promenade`) | Sønderborg Stadthafen | Mali Lošinj, Split, Trogir, Hvar mit Palmen; Pula und Rovinj stehen schon in den [Ideen](hafenkino-ideen.md) |
+| **Eigene Hausfarben nach Fotos** (`hausfarben`, `einzelhaus`) | ländliche dänische Häfen, einzelne Häuser in Dänemark und Deutschland | alle Häfen der Adria (dort fehlt auch die Palette für Häuserzeilen); Hafengebäude in Norderney, Hooksiel, Borkum, Helgoland |
+| **Boote an Kanalufern bei „knallvoll“** (`kanaele`) | Lemmer (beide), Goes, Middelburg | Medemblik, Enkhuizen, Hoorn, Zierikzee, Workum, Stavoren: erst prüfen, wo man wirklich liegen darf |
+| **Meeresgrund mit Seegras** | im Entwurf: Dänemark und Adria | Deutsche Bucht und Niederlande bewusst nicht |
+
+**Noch prüfen:** Das Festmachen der Crew ist in allen Häfen durchgespielt, aber nur mit der HR 352.
+
+Vorschlag: zuerst die Tiefen (Sicherheit der Darstellung, auf Grund laufen, wo keine Untiefe ist), dann die Dächer der Deutschen Bucht. Pflaster, Fachwerk,
+Schiffe und Farben beim Ausbau des jeweiligen Hafens mitnehmen, nicht als eigene Runde. Jedes davon kostet Dreiecke: vorher und nachher messen.
+
 ### Reihenfolge
 
 1. **Yachthafen Sønderborg:** Wege, Hecken, Dächer, Bäume nach Satellitenkarte, Hafengebäude nach Fotos. Die Einfahrt ist erledigt; ein Foto davon fehlt noch.
