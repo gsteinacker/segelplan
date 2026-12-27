@@ -206,7 +206,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   }
   const imDichten = (x: number, y: number) => !!h.dichterWald?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
   // Gehölze nach Satellitenkarte: Wo sie vorliegt, wachsen keine erfundenen Bäume. Am Wasser dicht, dahinter lichter, denn vom Boot aus sieht man die vorderen Reihen
-  const bd = h.umgebung?.baumdecke, bits = bd && atob(bd.m), decke = (x: number, y: number) => {
+  const bd = h.umgebung?.baumdecke, bits = bd && atob(bd.m), buschBits = bd?.b && atob(bd.b), decke = (x: number, y: number, bits: string | undefined) => {
     if (!bd || !bits) return false;
     const i = Math.floor((x - bd.x0) / bd.cell), j = Math.floor((y - bd.y0) / bd.cell), n = j * bd.nx + i;
     return i >= 0 && j >= 0 && i < bd.nx && j < bd.ny && !!((bits.charCodeAt(n >> 3) >> (n & 7)) & 1);
@@ -219,9 +219,11 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const k = j * nx + i;
     if (wald[k] && imDichten(jx, jy)) continue;
     if (bd && !garten[k]) {
-      if (!decke(jx, jy) || !land[k] || haus[k] || dWasser[k] < 5 || dHafen[k] < 9 || dHaus[k] < 4 || strand[k] || teich[k] || schotter![k * 4 + 3] > 40) continue;
+      const baum = decke(jx, jy, bits), strauch = !baum && (busch[k] || decke(jx, jy, buschBits || undefined));
+      if ((!baum && !strauch) || !land[k] || haus[k] || dWasser[k] < 5 || dHafen[k] < 9 || dHaus[k] < 4 || strand[k] || teich[k] || schotter![k * 4 + 3] > 40) continue;
       const vorn = dWasser[k] < 24;
-      if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.95 : 0.2)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0.9 + hash(jx, jy * 2) * 1.1, t: hash(jx * 3, jy) });
+      if (strauch) { if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.5 : 0.3)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0, t: hash(jx * 3, jy) }); continue; }
+      if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.95 : h.kueste ? 0.45 : 0.2)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0.9 + hash(jx, jy * 2) * 1.1, t: hash(jx * 3, jy) });
       // Unterholz am Ufer: Sonst sähe man unter den Kronen hindurch
       if (dWasser[k] < 18 && hash(jy, jx * 3) < 0.85) baeume.push({ x: jx + 3, y: jy - 2, z: LAND_TOP - 0.8 + huegel[k], s: 0.05 + hash(jx * 5, jy) * 0.4, t: hash(jy * 3, jx) });
       continue;

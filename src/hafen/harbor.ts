@@ -197,7 +197,7 @@ export interface Umgebung { baeume: [number, number][]; /** eigens als Palmen ei
   linien?: { art: 'hecke' | 'weg' | 'grasweg' | 'deich' | 'graben'; pts: [number, number][] }[]; teiche?: [number, number][][]; gaerten?: [number, number][][];
   dinge?: { art: Kleinteil; x: number; y: number }[];
   /** Baumflächen nach ESA WorldCover (`baumdecke` im Import): ein Bit je Zelle, zeilenweise von Südwesten, base64 */
-  baumdecke?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string } }
+  baumdecke?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string; /** ebenso Buschland (Macchia), nur am Mittelmeer */ b?: string } }
 export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel';
 
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */

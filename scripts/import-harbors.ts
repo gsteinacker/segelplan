@@ -13,11 +13,11 @@
 //            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen.
 //            Dänische Häfen mit `ddm`: draußen aus Danmarks Dybdemodel (scripts/data/ddm50-<id>.bin.gz)
 //            Niederländische Häfen mit `rws`: draußen aus den Bodenhöhen von Rijkswaterstaat (scripts/data/rws-<id>.bin.gz)
-// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-details | --nur-bloecke | --nur-tiefen] [id …]   (lädt fehlende Rohdaten selbst)
+// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-details | --nur-bloecke | --nur-baeume | --nur-tiefen] [id …]   (lädt fehlende Rohdaten selbst)
 // --nur-feuer, --nur-zeichen (Tonnen und Baken) und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
 // --nur-details trägt Hecken, Wege, Teiche und Kleinteile in die Häfen mit `details` ein, der Rest der Umgebung bleibt.
 // --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` oder `rws` neu, ohne Rohdaten aus dem Netz.
-import { baumflaechen } from './worldcover';
+import { BAUM, BUSCH, bodenklassen } from './worldcover';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { cropFile, ddmSampler, loadCrop } from './ddm50';
@@ -35,10 +35,10 @@ interface Def {
   stadt?: number;
   /** Hecken, Wege, Deiche, Gräben, Teiche, bewohnte Grundstücke und Kleinteile (Bänke, Laternen, Masten …) mitnehmen, nur fürs Bild */
   details?: true;
-  /** Gehölze nach der Satellitenkarte ESA WorldCover (worldcover.ts), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt; nur mit `details` */
+  /** Gehölze nach der Satellitenkarte ESA WorldCover (worldcover.ts) gelten überall; `false` nur mit Begründung */
+  baumdecke?: false;
   /** Häuserblocks mit Innenhof (in OpenStreetMap Relationen), die der Import sonst auslässt; im Bild werden daraus Hauszeilen */
   bloecke?: true;
-  baumdecke?: true;
   /** Tiefen draußen aus Danmarks Dybdemodel 50 m statt EMODnet: Name des eingecheckten Ausschnitts (scripts/data/ddm50-<name>.bin.gz) */
   ddm?: string;
   /** Tiefen draußen aus den Bodenhöhen von Rijkswaterstaat (scripts/rws.ts): Teilgebiete des 1-m-Rasters, dazu das Zeeland-Raster; stand: Wasserstand der Karte in m
@@ -78,9 +78,9 @@ interface Def {
 const nullpunkt = (d: Def): [number, number] => d.ursprung ?? [(d.bbox[0] + d.bbox[2]) / 2, (d.bbox[1] + d.bbox[3]) / 2];
 
 const HARBORS: Def[] = [
-  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40, details: true, baumdecke: true },
+  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40, details: true },
   { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
-  { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, details: true, baumdecke: true, bloecke: true, ohne: [586254782] },
+  { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, details: true, bloecke: true, ohne: [586254782] },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ursprung: [54.898500, 9.795000], stadt: 40, bloecke: true, ohne: [2415351] },
   // Stadthafen: vom Schloss durch die Klappbrücke bis in den Alssund an der Marina Verdens Ende
   { id: 'soenderborg-stadt', name: 'Sønderborg (Stadthafen)', bbox: [54.9040, 9.7690, 54.9195, 9.7945], harbourDepth: 5.0, ursprung: [54.908500, 9.785000], stadt: 40, bloecke: true, ohne: [2415351] },
@@ -133,11 +133,11 @@ const HARBORS: Def[] = [
   // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
   { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, rws: { netz: [], stand: -0.25 }, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
   { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, rws: { netz: [], stand: -0.25 }, see: 945096 },
-  { id: 'dyvig', name: 'Dyvig', bbox: [55.0280, 9.6720, 55.0520, 9.7220], harbourDepth: 2.5, ursprung: [55.039250, 9.695500], stadt: 30, details: true, baumdecke: true },
+  { id: 'dyvig', name: 'Dyvig', bbox: [55.0280, 9.6720, 55.0520, 9.7220], harbourDepth: 2.5, ursprung: [55.039250, 9.695500], stadt: 30, details: true },
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ursprung: [55.604500, 10.614000], stadt: 30, details: true, steil: { breit: 14, hoch: 1.8 },
     // T-Steg des Segelclubs und Fischersteg davor
     mitten: { 849611813: [{ w: 3, line: [[-361.8, -17.9], [-301.6, 4.2]] }, { w: 2.6, line: [[-309.8, 31], [-295, -8.1]] }], 849611815: [{ w: 2.4, line: [[-309.2, -39], [-301.7, -36.8]] }, { w: 2.4, line: [[-289.4, -71.4], [-302.3, -36.6]] }, { w: 2, line: [[-296, -50], [-280, -43]] }, { w: 2, line: [[-301, -36.4], [-284.2, -28.8]] }] } },
-  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.042500, 10.672500], stadt: 30, details: true, baumdecke: true },
+  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.042500, 10.672500], stadt: 30, details: true },
   { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8750, 10.6680, 54.8990, 10.7180], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [54.887000, 10.693500], stadt: 30, details: true, steil: { breit: 40, hoch: 1.6 } },
   // Wasserstände: LAT Vlissingen −2,56 m, Cadzand −2,52 m NAP; Veerse Meer Winterstand −0,30 m, Grevelingen Mittelstand −0,20 m NAP (Belege: docs/data.md)
   { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5, rws: { netz: [], zeeland: true, stand: -2.52 },
@@ -154,7 +154,7 @@ const HARBORS: Def[] = [
   { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40 },
   { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
-  { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, ddm: 'suedsee', stadt: 40, details: true, baumdecke: true },
+  { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, ddm: 'suedsee', stadt: 40, details: true },
   { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, stadt: 40, bloecke: true },
   { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, rws: { netz: [], stand: -0.25 }, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
   { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, rws: { netz: ['MN_noord'], stand: -0.25 }, see: 945096, becken: true, naht: true, stadt: 40 },
@@ -798,9 +798,10 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
 async function baumdecke(d: Def, B: { x0: number; y0: number; x1: number; y1: number }) {
   const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540, cell = 10, nx = Math.ceil((B.x1 - B.x0) / cell), ny = Math.ceil((B.y1 - B.y0) / cell);
   const lat = (j: number) => lat0 + (B.y0 + (j + 0.5) * cell) / ky, lon = (i: number) => lon0 + (B.x0 + (i + 0.5) * cell) / kx;
-  const baum = await baumflaechen([lat(0), lon(0), lat(ny), lon(nx)]), bits = new Uint8Array(Math.ceil((nx * ny) / 8));
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (baum(lat(j), lon(i))) bits[(j * nx + i) >> 3] |= 1 << ((j * nx + i) & 7);
-  return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(bits).toString('base64') };
+  const klasse = await bodenklassen([lat(0), lon(0), lat(ny), lon(nx)]);
+  const maske = (k: number) => { const bits = new Uint8Array(Math.ceil((nx * ny) / 8)); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (klasse(lat(j), lon(i)) === k) bits[(j * nx + i) >> 3] |= 1 << ((j * nx + i) & 7); return Buffer.from(bits).toString('base64'); };
+  // Buschland nur am Mittelmeer: dort ist es Macchia, im Norden kaum vorhanden
+  return { x0: B.x0, y0: B.y0, cell, nx, ny, m: maske(BAUM), ...(B.y0 < 0 && lat0 < 46 ? { b: maske(BUSCH) } : {}) };
 }
 
 /** Krankenhäuser, Schulen, Rathäuser, Märkte, Hochhäuser: große Einzelbauten, keine Zeile schmaler Häuser (Auswahl nach Merkmalen der Karte, ab 6000 m² angenommen) */
@@ -826,8 +827,9 @@ function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?
   return { bloecke: aus, ...(gross.length ? { grossbauten: gross } : {}) };
 }
 
+const mitBaeumen = async (d: Def, umgebung: any, bounds: any) => (umgebung && d.baumdecke !== false ? { ...umgebung, baumdecke: await baumdecke(d, bounds) } : umgebung);
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
-const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), nurBloecke = process.argv.includes('--nur-bloecke'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), nurBloecke = process.argv.includes('--nur-bloecke'), nurBaeume = process.argv.includes('--nur-baeume'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
   if (nurTiefen) {
@@ -837,7 +839,14 @@ for (const d of HARBORS) {
     console.log(`${d.name}: Tiefenraster ${depth.nx} × ${depth.ny}, ${depth.source}`);
     continue;
   }
-  const details = d.details && !nurFeuer && !nurZeichen ? { ...detailsAus(d, await fetchRaw(d, '-details')), ...(d.baumdecke ? { baumdecke: await baumdecke(d, JSON.parse(readFileSync(`src/hafen/plans/${d.id}.json`, 'utf8')).bounds) } : {}) } : undefined;
+  if (nurBaeume) {
+    const datei = `src/hafen/plans/${d.id}.json`, { depth, umgebung, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), { baumdecke: _alt, ...rest } = umgebung ?? {}, decke = d.baumdecke === false ? undefined : await baumdecke(d, alt.bounds);
+    writeFileSync(datei, JSON.stringify({ ...alt, umgebung: { ...rest, ...(decke ? { baumdecke: decke } : {}) }, depth }));
+    const zahl = (m?: string) => (m ? Buffer.from(m, 'base64').reduce((q, v) => q + v.toString(2).replace(/0/g, '').length, 0) / 100 : 0);
+    console.log(`${d.id}: ${zahl(decke?.m).toFixed(1)} ha Bäume, ${zahl(decke?.b).toFixed(1)} ha Busch`);
+    continue;
+  }
+  const details = d.details && !nurFeuer && !nurZeichen ? { ...detailsAus(d, await fetchRaw(d, '-details')) } : undefined;
   if (nurDetails) {
     if (!details) { if (want.length) console.log(`${d.name}: ohne \`details\`, übersprungen`); continue; }
     const datei = `src/hafen/plans/${d.id}.json`, plan = JSON.parse(readFileSync(datei, 'utf8'));
@@ -855,7 +864,7 @@ for (const d of HARBORS) {
   const umgebung = nurFeuer || nurZeichen ? null : { ...umgebungAus(d, await fetchRaw(d, '-umgebung')), ...details };
   if (nurUmgebung) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, umgebung: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
-    writeFileSync(datei, JSON.stringify({ ...alt, umgebung, depth }));
+    writeFileSync(datei, JSON.stringify({ ...alt, umgebung: await mitBaeumen(d, umgebung, alt.bounds), depth }));
     console.log(`${d.name}: ${umgebung!.baeume.length} Bäume, ${umgebung!.flaechen.length} Flächen`);
     continue;
   }
@@ -875,7 +884,7 @@ for (const d of HARBORS) {
     continue;
   }
   const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile, await bodenVon(d));
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) : {}), ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) : {}), ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung: await mitBaeumen(d, umgebung, plan.bounds), depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

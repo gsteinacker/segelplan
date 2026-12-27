@@ -8,7 +8,8 @@ import { inflateSync } from 'node:zlib';
 const DIENST = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map', CACHE = '.cache/worldcover';
 /** 12 000 Bildpunkte je Grad, Blätter zu 3°, Kacheln zu 1024 */
 const JE_GRAD = 12000, BLATT = 3, KACHEL = 1024, SPALTEN = Math.ceil((JE_GRAD * BLATT) / KACHEL);
-const BAUM = 10;
+/** Klassen der Karte: Bäume und Buschland */
+export const BAUM = 10, BUSCH = 20;
 
 async function bytes(url: string, ab: number, n: number): Promise<Buffer> {
   const r = await fetch(url, { headers: { Range: `bytes=${ab}-${ab + n - 1}`, 'User-Agent': 'harbour-import' } });
@@ -28,8 +29,8 @@ async function verzeichnis(url: string): Promise<{ ab: number[]; n: number[] }> 
   return { ab: await liste(324), n: await liste(325) };
 }
 
-/** Abfrage „stehen bei Breite, Länge Bäume?“ für den Ausschnitt [Süd, West, Nord, Ost] */
-export async function baumflaechen(bbox: [number, number, number, number]): Promise<(lat: number, lon: number) => boolean> {
+/** Abfrage „welche Klasse hat Breite, Länge?“ für den Ausschnitt [Süd, West, Nord, Ost] */
+export async function bodenklassen(bbox: [number, number, number, number]): Promise<(lat: number, lon: number) => number> {
   mkdirSync(CACHE, { recursive: true });
   const kacheln = new Map<string, Buffer>(), koepfe = new Map<string, { ab: number[]; n: number[] }>();
   const ort = (lat: number, lon: number) => {
@@ -52,5 +53,5 @@ export async function baumflaechen(bbox: [number, number, number, number]): Prom
     const roh = readFileSync(datei);
     kacheln.set(key, roh.length ? inflateSync(roh) : Buffer.alloc(KACHEL * KACHEL));
   }
-  return (lat, lon) => { const { blatt, nr, i } = ort(lat, lon); return kacheln.get(`${blatt}-${nr}`)?.[i] === BAUM; };
+  return (lat, lon) => { const { blatt, nr, i } = ort(lat, lon); return kacheln.get(`${blatt}-${nr}`)?.[i] ?? 0; };
 }
