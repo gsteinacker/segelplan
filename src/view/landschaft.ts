@@ -220,7 +220,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (wald[k] && imDichten(jx, jy)) continue;
     if (bd && !garten[k]) {
       const baum = decke(jx, jy, bits), strauch = !baum && (busch[k] || decke(jx, jy, buschBits || undefined));
-      if ((!baum && !strauch) || !land[k] || haus[k] || dWasser[k] < 5 || dHafen[k] < 9 || dHaus[k] < 4 || strand[k] || teich[k] || schotter![k * 4 + 3] > 40) continue;
+      if ((!baum && !strauch) || !land[k] || haus[k] || dWasser[k] < 5 || dHafen[k] < 9 || dHaus[k] < 4 || strand[k] || teich[k] || (schotter?.[k * 4 + 3] ?? 0) > 40) continue;
       const vorn = dWasser[k] < 24;
       if (strauch) { if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.5 : 0.3)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0, t: hash(jx * 3, jy) }); continue; }
       if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.95 : h.kueste ? 0.45 : 0.2)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0.9 + hash(jx, jy * 2) * 1.1, t: hash(jx * 3, jy) });
@@ -228,7 +228,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
       if (dWasser[k] < 18 && hash(jy, jx * 3) < 0.85) baeume.push({ x: jx + 3, y: jy - 2, z: LAND_TOP - 0.8 + huegel[k], s: 0.05 + hash(jx * 5, jy) * 0.4, t: hash(jy * 3, jx) });
       continue;
     }
-    if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || (garten[k] ? dKai[k] < 25 || schotter![k * 4 + 3] > 40 : dHafen[k] < 14) || dHaus[k] < 4 || acker[k] || strand[k] || teich[k]) continue;
+    if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || (garten[k] ? dKai[k] < 25 || (schotter?.[k * 4 + 3] ?? 0) > 40 : dHafen[k] < 14) || dHaus[k] < 4 || acker[k] || strand[k] || teich[k]) continue;
     const dichte = pinien && !strand[k] ? 0.88 : wald[k] ? 0.95 : busch[k] ? 0.6 : garten[k] ? 0.42 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
     if (hash(jx * 1.3, jy * 0.7) > dichte) continue;
     baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: busch[k] && !pinien ? 0 : (garten[k] ? 0.35 : 0.7) + hash(jx, jy * 2) * 0.7, t: hash(jx * 3, jy) });
