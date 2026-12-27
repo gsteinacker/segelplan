@@ -62,7 +62,7 @@ export interface Environment {
 }
 
 /** Hindernis als Polygonzug (Kaimauer, Steg, Dalben) in Weltkoordinaten */
-export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' }
+export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje'; /** Ausleger auf Schwimmern: gibt nach (ADR 0045) */ weich?: true }
 
 export interface ManeuverParams {
   boat: BoatPreset;
@@ -481,6 +481,8 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   if (obstacles.length) {
     const k = p.mass * 60;   // Federsteifigkeit (N/m)
     const c = p.mass * 6;    // Dämpfung (N·s/m)
+    // Ein Ausleger weicht aus und taucht ein, statt hart zu stoßen: Anteil der Federkraft geschätzt (Modell)
+    const nachgiebig = (o: Obstacle) => (o.weich ? 0.3 : 1);
     const reach = p.loa / 2 + 0.5;
     const near = obstacles.filter((o) => {
       const bb = obstacleBox(o);
@@ -495,7 +497,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         const pu = s.u - s.r * by, pv = s.v + s.r * bx;
         const vwx = pu * cp - pv * sp, vwy = pu * sp + pv * cp;
         const vn = vwx * hit.nx + vwy * hit.ny; // < 0: auf das Hindernis zu
-        const fn = Math.max(0, k * hit.depth - c * vn);
+        const fn = nachgiebig(o) * Math.max(0, k * hit.depth - c * vn);
         // Reibung am Fender
         const vt = -vwx * hit.ny + vwy * hit.nx;
         const ft = -Math.sign(vt) * Math.min(Math.abs(vt) * c, 0.3 * fn);
@@ -527,7 +529,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         // Geschwindigkeit des Rumpfs an der Stelle (bootsfest), positiv = tiefer hinein
         const pu = s.u - s.r * ly, pv = s.v + s.r * lx;
         const vin = pu * mx + pv * my;
-        const fn = Math.max(0, k * best + c * vin);
+        const fn = nachgiebig(o) * Math.max(0, k * best + c * vin);
         const vt = -pu * my + pv * mx;
         const ft = -Math.sign(vt) * Math.min(Math.abs(vt) * c, 0.3 * fn);
         const fbx = -fn * mx - ft * my, fby = -fn * my + ft * mx;

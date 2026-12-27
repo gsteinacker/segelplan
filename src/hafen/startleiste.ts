@@ -259,7 +259,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
     bootSel.set(w.boot);
     // die Lektion „Durch die Schleuse“ hat ihre eigene Kammer, in der Liste steht nur die eine Übungsschleuse
-    const hafenId = !inLektion ? laedt ?? w.hafen : l?.setup.hafen ? 'schleuse' : 'uebung';
+    const hafenId = !inLektion ? laedt ?? w.hafen : l?.setup.hafen === 'schleuse-auf' ? 'schleuse' : 'uebung';
     hafenBtn.dataset.wahl = hafenId;
     hafenBtn.replaceChildren(el('span', {}, hafenName(hafenId)));
     hafenBtn.title = inLektion ? 'Den Hafen legt die Lektion fest' : hafenOrt(hafenId);

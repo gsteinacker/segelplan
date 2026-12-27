@@ -1031,3 +1031,16 @@ if (dran()) {
   const falsch = faelle.filter(([ist, soll]) => ist !== soll);
   report('Abstürze zählen', !falsch.length, falsch.length ? JSON.stringify(falsch) : `${faelle.length} Fälle`);
 }
+
+// Ausleger, die niemanden tragen (ADR 0045): Die Crew steigt nicht über, nimmt aber den Bügel vom Boot aus
+if (dran()) {
+  const b = findBoat('hr352', HARBOR_BOATS)!, h = buildHarbor(b, true), z = h.tasks.box.zone!, arm = h.ausleger![1];
+  const auf = h.land.some((o) => { const xs = o.pts.map((p) => p[0]), ys = o.pts.map((p) => p[1]), mx = (arm.von[0] + arm.bis[0]) / 2, my = arm.von[1]; return mx > Math.min(...xs) && mx < Math.max(...xs) && my > Math.min(...ys) && my < Math.max(...ys); });
+  const p = buildManeuverParams(b), sim = initialState(z.x - 1.5, z.y + 0.3, 0), m = new Mooring(p, h, 2), input = { throttle: 0, rudder: 0, bow: 0 }, env = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
+  m.reset(h.tasks.box, sim, 2); m.command('mittel-bb', 'fest');
+  let anLand = false;
+  for (let i = 0; i < 40 * 60; i++) { step(p, sim, input, env, h.obstacles, 1 / 60, undefined, m.attachments()); m.update(1 / 60); anLand ||= !m.allAboard(); }
+  const l = m.lines['mittel-bb'], ok = !auf && !anLand && l.anchor?.kind === 'buegel' && l.slip;
+  console.log(`Ausleger: kein begehbares Land, Mittelleine am ${l.anchor?.kind ?? 'nichts'} auf Slip, Crew ${anLand ? 'an Land' : 'an Bord'} ${ok ? 'OK' : 'ABWEICHUNG'}`);
+  if (!ok) process.exitCode = 1;
+}

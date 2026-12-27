@@ -135,7 +135,7 @@ export function promenadenPfaehle(linien: [number, number][][]): [number, number
     return aus;
   });
 }
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'anker' | 'muring';
@@ -165,6 +165,8 @@ export interface Task {
 
 /** Fläche zum Zeichnen (echte Hafenpläne): Land/Kai, Mole, Steg mit Oberkante über Wasser */
 export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number; holz?: true }
+/** Schmaler Ausleger an einem Schwimmsteg, nicht begehbar (ADR 0045): von der Wurzel am Steg zur Spitze mit Schwimmer und Bügel, Breite des Holms */
+export interface Ausleger { von: [number, number]; bis: [number, number]; b: number }
 export interface Mark { x: number; y: number; kind: string }
 
 /** Abgegrast: So weit (m) um eine Kuh wachsen weder Schilf noch erfundene Bäume, sonst sähe man sie vom Wasser aus nicht */
@@ -260,6 +262,9 @@ export interface Harbor {
   neighbors: Neighbor[];
   piles: Pile[];
   buoys: Buoy[];
+  ausleger?: Ausleger[];
+  /** Führungspfähle eines Schwimmstegs: stehen fest im Grund, der Steg gleitet daran auf und ab */
+  fuehrung?: Pile[];
   /** Poller, Klampen, Dalben, Bojen, Klampen am Päckchen-Nachbarn */
   points: ShorePoint[];
   /** begehbares Land (Kai, Molen, Steg, Päckchen-Nachbar) – zum Übersteigen */
@@ -347,7 +352,8 @@ export function nachbarKlampen(b: BoatPreset): [number, number][] {
   return [[bug, Math.min(0.85 * B, (0.85 * B * (L - bug)) / (0.45 * L)) - 0.15], [L * 0.25, B * 0.9 - 0.15], [-L * 0.3, B * 0.95 - 0.15], [-L + 0.5, B * 0.75 - 0.15]];
 }
 
-export function buildHarbor(own: BoatPreset): Harbor {
+/** `ausleger`: der Übungssteg mit Auslegern statt Dalben, je zwei Boote zwischen zweien (ADR 0045) */
+export function buildHarbor(own: BoatPreset, ausleger = false): Harbor {
   const loa = own.hull.loa, beam = own.hull.beam;
   const blocks: Harbor['blocks'] = [
     { kind: 'kai', x0: -75, y0: QUAY_Y, x1: 75, y1: QUAY_Y + 12 },          // Kaimauer
@@ -386,7 +392,15 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const piles: Pile[] = [];
   const nBox = 6;
   const y0 = 1;
-  for (let i = 0; i <= nBox; i++) piles.push({ x: pileX, y: y0 + i * boxW });
+  // Ausleger alle zwei Boxen, gut halb so lang wie das Boot (übliche Anlagen: 6 bis 8 m für Boote um 10 m, Richtwert)
+  const holm = 0.5, paar = 2 * boxW + holm, paare = y0 + 3 * paar < QUAY_Y - 1 ? 3 : 2, plaetze = ausleger ? 2 * paare : nBox;
+  const arme: Ausleger[] = ausleger ? Array.from({ length: paare + 1 }, (_, i) => ({ von: [STEG_X, y0 + i * paar], bis: [STEG_X - Math.max(5, 0.62 * loa), y0 + i * paar], b: holm })) : [];
+  const platzY = (i: number) => (ausleger ? y0 + Math.floor(i / 2) * paar + holm / 2 + ((i % 2) + 0.5) * boxW : y0 + (i + 0.5) * boxW);
+  for (const { von, bis, b } of arme) {
+    obstacles.push({ pts: rect(bis[0], bis[1] - b / 2, von[0], von[1] + b / 2), closed: true, kind: 'steg', weich: true });
+    points.push({ x: bis[0] + 0.25, y: bis[1], z: 0.75, kind: 'buegel' });
+  }
+  if (!ausleger) for (let i = 0; i <= nBox; i++) piles.push({ x: pileX, y: y0 + i * boxW });
   for (const p of piles) {
     obstacles.push({ pts: rect(p.x - 0.2, p.y - 0.2, p.x + 0.2, p.y + 0.2), closed: true, kind: 'dalbe' });
     points.push({ x: p.x, y: p.y, z: 1.2, kind: 'dalbe' });
@@ -404,11 +418,11 @@ export function buildHarbor(own: BoatPreset): Harbor {
     .map((id) => findBoat(id)!).filter((b) => b && b.id !== own.id);
   const neighbors: Neighbor[] = [];
   let k = 0;
-  for (let i = 0; i < nBox; i++) {
+  for (let i = 0; i < plaetze; i++) {
     if (i === freeBox) continue;
     const b = fleet[k++ % fleet.length];
     if (b.hull.beam > boxW - 0.4) continue;
-    neighbors.push({ boat: b, x: STEG_X - 0.6 - b.hull.loa / 2, y: y0 + (i + 0.5) * boxW, psi: 0 });
+    neighbors.push({ boat: b, x: STEG_X - 0.6 - b.hull.loa / 2, y: platzY(i), psi: 0 });
   }
   // Kai-Lücke: 1,6 Bootslängen zwischen zwei längsseits liegenden Booten
   const gap = 1.6 * loa;
@@ -448,7 +462,7 @@ export function buildHarbor(own: BoatPreset): Harbor {
   const buoy = buoys.find((b) => b.free)!;
 
   const berthY = QUAY_Y - beam / 2 - 0.35;
-  const boxY = y0 + (freeBox + 0.5) * boxW;
+  const boxY = platzY(freeBox);
   const boxX = STEG_X - 0.6 - loa / 2;
   const basin = initialState(0, -35, Math.PI / 2);
 
@@ -512,11 +526,17 @@ export function buildHarbor(own: BoatPreset): Harbor {
     get quer() { return this.frei; }, get traube() { return this.frei; }, // nur in echten Häfen, wenn sie knallvoll sind
     get ankern() { return this.frei; }, // eigene Lektion „Ankern“, hier keine Aufgabe
   };
+  if (ausleger) {
+    tasks.box = { ...tasks.box, title: 'In die Box mit Ausleger',
+      text: 'Fahr langsam in die freie Box. An Backbord liegt ein schmaler Ausleger, der niemanden trägt: Die Crew zieht die Leine vom Boot aus durch den Bügel an seiner Spitze. Über den Bug geht es auf den Hauptsteg. Fest bist du mit beiden Vorleinen und einer Leine am Ausleger.',
+      needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
+  }
   return {
-    id: 'uebung', name: 'Übungshafen', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
+    id: ausleger ? 'schwimmsteg' : 'uebung', name: ausleger ? 'Übungssteg' : 'Übungshafen', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
     areas: [], marks: [], // Süden offen bis auf die Übungsfläche vor dem Hafen (Start unter Segeln, Segel-Lektionen)
     bounds: { x0: -75, y0: ENTRANCE_Y - 140, x1: 75, y1: QUAY_Y + 12 },
     obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks,
+    ...(ausleger ? { ausleger: arme, fuehrung: [2, 12, 22].map((y) => ({ x: STEG_X + 2.45, y })) } : {}),
     feuer: UEBUNG_FEUER, laternen: [-69, -48, -17, 4, 25, 46, 69].map((x) => [x, QUAY_Y + 2]),
   };
 }

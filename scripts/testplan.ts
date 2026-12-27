@@ -13,7 +13,7 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
-  hafen: ['hafenStart', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld'],
+  hafen: ['hafenStart', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld'],
   segelplan: ['segelplanAufgaben'],
 } as const;
 const ALLE_E2E: string[] = Object.values(E2E).flat();

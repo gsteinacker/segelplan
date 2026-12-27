@@ -1935,6 +1935,28 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenAusleger() {
+    // Schalter „schwimmsteg“ (ADR 0045): aus fehlt die Lektion in der Auswahl; an steht sie da, und ihre Vorführung kommt im Browser durch
+    for (const an of [false, true]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Schalter ${an ? 'an' : 'aus'}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.vorfuehrung.halt', 'aus'); localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&probe=${an ? '' : '-'}schwimmsteg`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const da = await page.evaluate(() => { document.querySelector<HTMLElement>('#startleiste .sl-uebung')?.click(); return [...document.querySelectorAll('.ue-titel')].some((e) => e.textContent!.includes('schmalem Ausleger')); });
+      ok(da === an, `${wo}: Lektion ${da ? 'steht' : 'fehlt'} in der Auswahl`);
+      if (an) {
+        await page.evaluate(() => { (document.querySelector('#startleiste .los') as HTMLElement).click(); (window as any).__hafen.lesson('box-ausleger', true); }); await sleep(500);
+        await page.evaluate(() => { for (const b of document.querySelectorAll('button')) if (b.textContent!.trim() === '4×') b.click(); });
+        const fest = await page.waitForFunction(() => (window as any).__hafen.lessonApi.mooring.isFast('mittel-bb'), { timeout: 90000 }).then(() => true, () => false);
+        ok(fest, `${wo}: Vorführung macht die Mittelleine am Ausleger fest`);
+        ok(await page.evaluate(() => (window as any).__hafen.lessonApi.harbor.id === 'schwimmsteg'), `${wo}: spielt am Übungssteg`);
+      }
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+      await ctx.close();
+    }
+  },
   async hafenReffen() {
     // Schalter „reffen“ (ADR 0044) in beiden Stellungen: aus wie bisher (sofort, kein Knopf), an mit Knopf, Zeiten und gerefftem Start
     for (const [w, h, an] of [[1280, 800, false], [1280, 800, true], [390, 844, true]] as const) {

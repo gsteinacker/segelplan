@@ -160,7 +160,7 @@ function applySails() {
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string, belegung: Belegung = 'normal'): Harbor {
   const key = `${id}/${bootId}/${belegung}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b));
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b, id === 'schwimmsteg'));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -1603,7 +1603,7 @@ function waehleLeine(id: LineId | null, ausDemBild = false) {
 // Festpunkt in der 3D-Ansicht wählen: alle erreichbaren Punkte bekommen einen Ring, der Klick nimmt den nächsten
 let aiming: LineId | null = null;
 let aimCands: ShorePoint[] = [];
-const KIND_LABEL: Record<ShorePoint['kind'], string> = { dalbe: 'Dalben', klampe: 'Klampe', poller: 'Poller', boje: 'Boje', anker: 'Anker', muring: 'Muring' };
+const KIND_LABEL: Record<ShorePoint['kind'], string> = { dalbe: 'Dalben', klampe: 'Klampe', poller: 'Poller', boje: 'Boje', buegel: 'Ausleger', anker: 'Anker', muring: 'Muring' };
 const aimMarker = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.12, 8, 28), new THREE.MeshBasicMaterial({ color: '#ffd23f', depthTest: false }));
 aimMarker.rotation.x = -Math.PI / 2; aimMarker.renderOrder = 10; aimMarker.visible = false;
 stage.scene.add(aimMarker);

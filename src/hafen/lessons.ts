@@ -84,8 +84,8 @@ export interface MobApi {
 export interface LessonZone { x: number; y: number; l: number; w: number; psi: number }
 
 export interface LessonSetup {
-  /** spielt in der Übungsschleuse statt im Übungshafen */
-  hafen?: 'schleuse-auf';
+  /** spielt in der Übungsschleuse oder am Übungssteg statt im Übungshafen */
+  hafen?: 'schleuse-auf' | 'schwimmsteg';
   /** Windstärke (kn) mit Doppelruder, wenn sie von `wind` abweicht */
   windDoppelruder?: number;
   task: TaskId;
@@ -573,6 +573,33 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       },
     ],
     outro: 'Rückwärts einparken braucht Fahrt fürs Ruder und Gefühl fürs Aufstoppen: Gas voraus stoppt das Boot und dreht dabei kaum.',
+  },
+  {
+    id: 'box-ausleger',
+    title: 'Box mit schmalem Ausleger',
+    tag: 'Anlegen',
+    kurz: 'Eine Leine auf den Ausleger, eindampfen, dann über den Bug',
+    intro: () => 'Viele Schwimmstege haben schmale Ausleger statt Dalben. Sie schwimmen auf einem kleinen Körper an der Spitze, wippen und tragen niemanden. Der Wind weht mit 9 kn vom Ausleger weg auf den Nachbarn zu. Eine einzige Leine und die Maschine halten das Boot, bis die übrigen fest sind.',
+    setup: { task: 'box', hafen: 'schwimmsteg', crew: 2, wind: { kn: 9, fromDeg: 0, gust: 0.1 },
+      // im Westbecken, schon auf die Gasse ausgerichtet: Es geht um den Ausleger, nicht um die Anfahrt
+      start: (h, b) => initialState(-59 + b.hull.loa / 2, h.tasks.box.zone!.y, 0) },
+    steps: [
+      ask('Der Ausleger ist einen halben Meter breit und liegt auf einem Schwimmer. Wie kommt die erste Leine dorthin?', [
+        { text: 'Vom Boot aus durch den Bügel an der Spitze', ok: true, why: 'Richtig. Mit dem Bootshaken oder von Hand durch den Bügel und zurück an Bord. So bleibt sie auf Slip, und niemand muss hinüber.' },
+        { text: 'Jemand springt hinüber und belegt sie', ok: false, why: 'Der Ausleger taucht weg oder kippt. Viele enden so im Wasser, zwischen Boot und Steg.' },
+        { text: 'Gar nicht, erst zum Hauptsteg', ok: false, why: 'Bis jemand vorn übergestiegen ist, hat der Wind das Boot auf den Nachbarn gedrückt.' },
+      ]),
+      {
+        text: (a) => `Fahr langsam in die Box, der Ausleger liegt an Backbord. Schick die Crew mit der Mittelleine Bb klar. Neben dem Bügel darf das Boot höchstens 0,7 kn laufen.${a.sog > 0.7 * KN && pt(a, a.p.loa / 2)[0] > a.harbor.ausleger![0].bis[0] ? ` ${komma(a.sog / KN)} kn sind zu schnell.` : ''}`,
+        check: (a) => fast(a, 'mittel-bb'),
+      },
+      {
+        text: () => 'Hol die Mittelleine dicht und dampf mit wenig Gas voraus in sie ein. Ruder weg vom Ausleger, nach Steuerbord: Das hält das Boot parallel. Lass die Maschine laufen.',
+        check: (a) => a.sim.throttle > 0.08 && a.sog < 0.2 * KN && Math.abs(Math.sin(a.sim.psi)) < 0.14 && fast(a, 'mittel-bb'), hold: 4,
+      },
+      { text: (a) => `Das Boot liegt ruhig.${STEG_X - pt(a, a.p.loa / 2)[0] > 1 && fast(a, 'mittel-bb') && !fast(a, 'vor-bb') ? ' Der Bug ist noch zu weit vom Steg: Fier die Mittelleine etwas, dann schiebt die Maschine dich heran.' : ''} Jetzt steigt die Crew über den Bug auf den Hauptsteg und belegt beide Vorleinen. Danach auskuppeln.`, check: (a) => fast(a, 'vor-bb') && fast(a, 'vor-stb') && Math.abs(a.sim.throttle) < 0.04, hold: 1 },
+    ],
+    outro: 'Eine Leine von der Mittelklampe reicht, solange die Maschine hineindrückt. Danach fehlt noch die Achterleine: Weil der Ausleger kurz ist, läuft sie von achtern nach vorn und wirkt wie eine Achterspring. Ob ein Ausleger trägt, siehst du an der Breite und am Schwimmer. Im Zweifel bleibt die Crew an Bord.',
   },
   {
     id: 'boje',

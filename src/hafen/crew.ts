@@ -448,10 +448,12 @@ export class Mooring {
     let best: ShorePoint | null = null, bd = Infinity;
     for (const pt of this.h.points) {
       // „vom Boot aus“: Dalben (Lasso) und Bojen (Bootshaken); sonst Festpunkte an Land
-      const fromBoat = pt.kind === 'dalbe' || pt.kind === 'boje';
+      const fromBoat = isFromBoat(pt);
+      // Bügel am Ausleger: für Leinen von der Seite und vom Ende, das vom Steg weg zeigt; am anderen Ende steigt man auf den Steg
+      if (pt.kind === 'buegel' && (l.def.cleat === 'bug' || l.def.cleat === 'heck') && !this.pileEnd(l)) continue;
       if (ausser?.has(pt) || (pilesOnly === true && !fromBoat)) continue;
       if (pilesOnly === false && fromBoat) continue;
-      if (pt.kind === 'muring' || pt.kind === 'anker' || (pt.boot ? (art ? art !== 'boot' : this.amKai()) : pt.kind !== 'boje' && (art === 'boot' || (art === 'dalben' && !fromBoat) || (art === 'kai' && fromBoat)))) continue;
+      if (pt.kind === 'muring' || pt.kind === 'anker' || (pt.boot ? (art ? art !== 'boot' : this.amKai()) : !amHaken(pt) && (art === 'boot' || (art === 'dalben' && !fromBoat) || (art === 'kai' && fromBoat)))) continue;
       if (Math.hypot(pt.x - wx, pt.y - wy) > MAX_LINE) continue;
       const by = -(pt.x - lage.x) * n + (pt.y - lage.y) * c;
       if (by * l.side < -0.8) continue; // nicht quer übers Boot
@@ -708,7 +710,7 @@ export class Mooring {
       l.vorhaben = null;
       if (l.target || l.def.extra || !j || (j.kind !== 'fest' && j.kind !== 'belegen')) continue;
       const pfahl = j.anchor ? null : this.pickAnchor(l, true);
-      l.vorhaben = j.anchor ?? (pfahl && (pfahl.kind === 'boje' || this.woran() === 'dalben' || (this.anDalben ?? this.pileEnd(l))) ? pfahl : this.landSide(l.side).gap < 15 ? this.pickAnchor(l, false) : null);
+      l.vorhaben = j.anchor ?? (pfahl && (amHaken(pfahl) || this.woran() === 'dalben' || (this.anDalben ?? this.pileEnd(l))) ? pfahl : this.landSide(l.side).gap < 15 ? this.pickAnchor(l, false) : null);
     }
   }
 
@@ -1028,7 +1030,7 @@ export class Mooring {
         // Boje (Bootshaken) immer; Dalben nur vom Ende des Boots, das vom Steg weg zeigt
         const cand = fixed ? (isFromBoat(fixed) ? fixed : null) : this.pickAnchor(l, true);
         const pile = cand && !fixed && cand.kind === 'dalbe' && !(this.woran() === 'dalben' || (this.anDalben ?? this.pileEnd(l))) ? null : cand;
-        const buoy = pile?.kind === 'boje';
+        const buoy = !!pile && amHaken(pile), wo = pile?.kind === 'buegel' ? 'Ausleger' : 'Boje';
         const reach = buoy ? HOOK_REACH : LASSO_REACH;
         // auf den Dalben warten, solange er näher ist als das Land (z. B. beim Einlaufen in die Box)
         const landGap = fixed ? Infinity : this.nearestLand(cwx, cwy).d;
@@ -1036,7 +1038,7 @@ export class Mooring {
         if (pile && (fixed || dPile <= (buoy ? 15 : Math.max(LASSO_REACH * 2.2, landGap)))) {
           const d = dPile;
           const v = this.pointSpeed(...this.cleat(l));
-          const what = buoy ? 'mit dem Bootshaken: Boje' : 'mit dem Lasso: Dalben';
+          const what = buoy ? `mit dem Bootshaken: ${wo}` : 'mit dem Lasso: Dalben';
           // Der Dalben steht nicht an der Klampe, aber weiter vorn oder achtern nah an der Bordwand: mit der Leine dorthin
           // gehen und sie da überlegen. Sie läuft außen an der Bordwand zurück zu ihrer Klampe.
           // längsseits an die Pfähle, ohne markierten Platz: nicht im Vorbeigleiten über den ersten werfen
@@ -1045,12 +1047,12 @@ export class Mooring {
             if (Math.abs(c.x - cx) > 0.05) this.walkDeck(c, cx, l.side, dt);
             return;
           }
-          const an = d > reach && !buoy ? this.bordwandNah(pile, l.side) : null;
+          const an = d > reach && pile.kind !== 'boje' ? this.bordwandNah(pile, l.side) : null;
           if (an && an.d <= reach) {
             const da = this.walkDeck(c, an.x, l.side, dt) || Math.abs(c.x - an.x) < 0.5;
             const fahrt = this.pointSpeed(an.x, l.side * this.halfBeamAt(an.x));
-            if (!da) c.status = `${l.def.label}: geht mit der Leine zum Dalben (${an.x < cx ? 'nach achtern' : 'nach vorn'})`;
-            else if (fahrt > LASSO_SPEED) c.status = `wartet mit dem Lasso: zu viel Fahrt (${fmt(fahrt / KN)} kn)`;
+            if (!da) c.status = `${l.def.label}: geht mit der Leine zum ${pile.kind === 'buegel' ? 'Ausleger' : 'Dalben'} (${an.x < cx ? 'nach achtern' : 'nach vorn'})`;
+            else if (fahrt > (buoy ? HOOK_SPEED : LASSO_SPEED)) c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(fahrt / KN)} kn)`;
             else { j.anchor = pile; j.phase = 'lasso'; j.t = 0; }
             return;
           }
@@ -1111,6 +1113,18 @@ export class Mooring {
         return;
       }
       j.t += dt;
+      if (j.phase === 'lasso' && j.anchor?.kind === 'buegel') {
+        // vom Boot aus: Leine mit dem Bootshaken durch den Bügel an der Spitze des Auslegers, zurück an Bord (auf Slip)
+        c.status = `zieht die ${l.def.label} durch den Bügel am Ausleger`;
+        const nah = this.bordwandNah(j.anchor, l.side);
+        if (!nah || nah.d > HOOK_REACH + 0.6) { j.phase = 'warten'; this.events.push(`${c.name}: Ausleger verloren – zu weit weg`); return; }
+        if (j.t > 3) {
+          this.makeFast(l, j.anchor, true, 0.3);
+          l.busy = false; c.job = null;
+          this.events.push(`${l.def.label} am Ausleger ✓`);
+        }
+        return;
+      }
       if (j.phase === 'lasso' && j.anchor?.kind === 'boje') {
         c.status = `pickt die Boje auf, ${l.def.label} durch den Ring`;
         // währenddessen darf das Boot nicht wegtreiben
@@ -1359,7 +1373,9 @@ export class Mooring {
 }
 
 /** Dalben und Bojen erreicht man vom Boot aus (Lasso, Bootshaken) */
-function isFromBoat(pt: ShorePoint) { return pt.kind === 'dalbe' || pt.kind === 'boje'; }
+function isFromBoat(pt: ShorePoint) { return pt.kind === 'dalbe' || amHaken(pt); }
+/** wird mit dem Bootshaken aufgenommen: Mooringboje oder Bügel am Ausleger */
+function amHaken(pt: ShorePoint) { return pt.kind === 'boje' || pt.kind === 'buegel'; }
 
 /** Abstand eines Punkts zu einem geschlossenen Polygon (0 innen) und nächster Randpunkt */
 function polyDist(o: Obstacle, px: number, py: number): { d: number; x: number; y: number } {

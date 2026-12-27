@@ -19,9 +19,9 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 13 | Genauere Tiefen: 15 dänische, 7 deutsche Häfen (2.15) | 🔨 Dänemark live seit 2026-12-28; Deutschland wartet: der Kartendienst der BAW (EasyGSH) antwortete am 2026-12-28 nicht |
 | 14 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
 | 15 | Startdialog und Hafenauswahl von Grund auf neu denken, vor allem am Smartphone: Vorschläge erarbeiten und verfeinern, noch nicht umsetzen (2.19) | offen |
-| 16 | Reffen (2.9) | 🔨 gebaut, geht mit dem Schalter `reffen` ausgeschaltet live ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)); über das Einschalten entscheidet der Nutzer |
-| 17 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
-| 18 | Segel setzen und bergen (2.10) | 🔨 Zeiten gebaut, derselbe Schalter `reffen`; offen, ob die Crew dafür an den Leinen fehlt |
+| 16 | Reffen (2.9) | ✅ live seit 2026-12-28, ausgeschaltet hinter dem Schalter `reffen` ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)); über das Einschalten entscheidet der Nutzer |
+| 17 | Schwimmstege mit Auslegern und Übung (2.18) | 🔨 Übungssteg und Lektion gebaut, Schalter `schwimmsteg` ([ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md)); in echten Häfen offen |
+| 18 | Segel setzen und bergen (2.10) | ✅ Zeiten live, ausgeschaltet, derselbe Schalter `reffen`; offen, ob die Crew dafür an den Leinen fehlt |
 | 19 | Middelfart (2.11) | offen |
 | 20 | Leine an den Steg trotz „Ins Päckchen“; Auswahl „Ansage“ entfernt ([ADR 0037](../adr/0037-ansage-des-skippers.md)) | ✅ live seit 2026-12-27 |
 | 21 | Neues Revier Elbe und Weser: Hamburg, Stade, Bremen, Bremerhaven, Inseln ([Plan](elbe-und-weser.md)) | offen; nach den Schwimmstegen (17), die es dort überall braucht |

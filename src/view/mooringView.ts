@@ -198,7 +198,7 @@ export class MooringView {
       g.rotation.set(0, c.blick, 0);
 
       const helfer = job?.kind === 'belegen' && l ? m.crew.some((o) => o.job?.kind === 'fest' && o.job.line === job.line && o.job.phase === 'werfen') : false;
-      const boje = job?.kind === 'fest' && ((phase === 'lasso' && anker?.kind === 'boje') || (phase === 'warten' && cm.status.includes('Bootshaken')));
+      const boje = job?.kind === 'fest' && ((phase === 'lasso' && (anker?.kind === 'boje' || anker?.kind === 'buegel')) || (phase === 'warten' && cm.status.includes('Bootshaken')));
       const mitLeine = !!l && ((job!.kind === 'fest' && phase !== 'belegen' && !boje) || (job!.kind === 'belegen' && phase === 'gehen'));
       const prost = this.cheers && cm.aboard && !job && !geht;
       f.zubehoer({ flasche: prost, haken: boje, bund: mitLeine && !(phase === 'werfen' && job!.t > 1.2) && !(phase === 'lasso' && job!.t > 2.2) });

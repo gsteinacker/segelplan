@@ -266,6 +266,22 @@ export class HarborView {
       });
       for (const m of [ball, kette]) { m.userData.schwimmt = true; this.group.add(m); }
     }
+    // Ausleger am Schwimmsteg: schmaler Holm, Schwimmer und Bügel an der Spitze; Führungspfähle stehen fest
+    if (h.ausleger?.length) {
+      const alu = new THREE.MeshStandardMaterial({ color: '#aeb4b8', metalness: 0.55, roughness: 0.45 }), grau = new THREE.MeshStandardMaterial({ color: '#c9c6bd', roughness: 0.7 });
+      const n = h.ausleger.length, netz = (g: THREE.BufferGeometry, m: THREE.Material, je: number) => { const k = new THREE.InstancedMesh(g, m, n * je); k.castShadow = k.receiveShadow = true; k.userData.schwimmt = true; this.group.add(k); return k; };
+      const balken = netz(new THREE.BoxGeometry(1, 0.12, 0.09), alu, 2), platte = netz(new THREE.BoxGeometry(1, 0.03, 1), wood, 1), schwimmer = netz(new THREE.BoxGeometry(1.3, 0.5, 0.62), grau, 1);
+      const buegel = netz(new THREE.TorusGeometry(0.13, 0.018, 8, 18, Math.PI), alu, 1);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), hoch = new THREE.Vector3(0, 1, 0);
+      h.ausleger.forEach(({ von, bis, b }, i) => {
+        const l = Math.hypot(bis[0] - von[0], bis[1] - von[1]), w = Math.atan2(bis[1] - von[1], bis[0] - von[0]), c = Math.cos(w), s = Math.sin(w);
+        const setze = (k: THREE.InstancedMesh, j: number, laengs: number, quer: number, z: number, sx = 1, sz = 1) => k.setMatrixAt(j, m4.compose(new THREE.Vector3(von[0] + c * laengs - s * quer, z, -(von[1] + s * laengs + c * quer)), q.setFromAxisAngle(hoch, w), new THREE.Vector3(sx, 1, sz)));
+        // zwei Holme, außen zusammenlaufend gedacht: an der Wurzel und an der Spitze gleich weit, dazwischen ein schmaler Laufrost zum Abstützen
+        setze(balken, 2 * i, l / 2, b / 2 - 0.05, 0.4, l); setze(balken, 2 * i + 1, l / 2, -b / 2 + 0.05, 0.4, l);
+        setze(platte, i, l / 2, 0, 0.47, l, b - 0.12); setze(schwimmer, i, l - 0.65, 0, 0.1); setze(buegel, i, l - 0.25, 0, 0.6);
+      });
+    }
+    if (h.fuehrung?.length) { const f = verteilt(new THREE.CylinderGeometry(0.16, 0.16, 8, 14), new THREE.MeshStandardMaterial({ color: '#5b6166', metalness: 0.4, roughness: 0.6 }), h.fuehrung.map((p) => [p.x, -1.4, -p.y])); for (const m of f) m.castShadow = true; this.group.add(...f); }
     // Dalben
     const dalben = verteilt(new THREE.CylinderGeometry(0.18, 0.2, 7, 12), pileMat, h.piles.map((p) => [p.x, 0.5, -p.y]));
     for (const m of dalben) m.castShadow = true;

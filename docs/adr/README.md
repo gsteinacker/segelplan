@@ -52,3 +52,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0042](0042-schalter.md) | Schalter: Neues ausgeschaltet live stellen, ohne Auslieferung umlegen | angenommen |
 | [0043](0043-tests-abgrenzen-und-verteilen.md) | Tests nach Importen auswählen, nebeneinander fahren, nachts alles | angenommen |
 | [0044](0044-reffen-und-segelzeiten.md) | Hafenkino: Reffen, und Segel brauchen Zeit (hinter dem Schalter `reffen`) | vorgeschlagen |
+| [0045](0045-schwimmstege-mit-auslegern.md) | Hafenkino: Ausleger an Schwimmstegen, die niemanden tragen | angenommen |

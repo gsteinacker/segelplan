@@ -249,6 +249,28 @@ export const PILOTS: Record<string, Pilot> = {
     return g;
   },
 
+  // wie „Box mit Seitenwind“, aber der Wind kommt vom Ausleger: am Bügel aufstoppen, Mittelleine, eindampfen, dann über den Bug
+  'box-ausleger': (a, s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.box.zone!, spitze = a.harbor.ausleger![0].bis[0], S = a.sim;
+    if (s === 0) return STOP;
+    if (s === 1) {
+      const linie = z.y + 0.45, luv = linie + clamp(1.6 * (linie - S.y), 2.5); // der Wind drückt vom Ausleger weg: vorhalten
+      if (!mem.c) { mem.c = true; m.command('mittel-bb', 'fest'); }
+      const rest = spitze + 0.6 - S.x; // Mitte neben den Bügel
+      const g = follow(a, spitze, luv, 0, clamp(0.3 + 0.09 * Math.max(0, rest), 1.6), rest > 14, rest > 12 ? 9 : 2);
+      if (rest < 0.5) return { throttle: clamp(-3 * S.u, 0.6), rudder: 0, bow: bug(a, 0) };
+      // die letzten Meter kräftig aufstoppen: neben dem Bügel nur noch 0,5 kn
+      if (rest < 7) g.throttle = clamp(4 * ((0.4 + 0.13 * rest) * KN - S.u) + 0.05, 0.9);
+      return { ...g, bow: bug(a, 0) };
+    }
+    const l = m.lines['mittel-bb'], rudder = clamp(-8 * wrap(S.psi) - 14 * S.r, R);
+    if (l.att && l.att.tension < 600 && s === 2) m.haul('mittel-bb', -1, dt);
+    // Bug noch zu weit vom Hauptsteg zum Übersteigen: die Mittelleine fieren, das Boot läuft langsam nach vorn
+    if (s === 3 && l.att && !m.isFast('vor-bb') && !m.isFast('vor-stb') && STEG_X - S.x - a.p.loa / 2 > 0.7 && S.u < 0.25) m.haul('mittel-bb', 1, dt);
+    if (s === 3 && every(mem, 'k', 2, dt)) for (const id of ['vor-bb', 'vor-stb'] as LineId[]) if (!m.isFast(id)) m.command(id, 'fest');
+    return { throttle: m.isFast('vor-bb') && m.isFast('vor-stb') ? 0 : 0.3, rudder, bow: bug(a, 0) };
+  },
+
   'box-rueckwaerts': (a, _s, mem, dt) => {
     const m = a.mooring, z = a.harbor.tasks.box.zone!;
     if (!mem.c) { mem.c = true; m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest'); }
