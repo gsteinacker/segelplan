@@ -238,7 +238,7 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     const mx = b.pts.reduce((q, v) => q + v[0], 0) / b.pts.length, my = b.pts.reduce((q, v) => q + v[1], 0) / b.pts.length;
     if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
-    const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : b.fest ? b.h - boden : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
+    const top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land;
     const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach || b.zelt ? null : satteldach(p, top);
     const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), hoch = w0 ? Math.max(...w0.flat().map((v) => v[2])) : 0,
       walm = !wm || hoch <= wm.first ? w0 : !wm.ecken ? null : geschosse[1] === 1 ? dorfdach(w0!, hoch, wm.first) : gekappt(w0!, wm.first);

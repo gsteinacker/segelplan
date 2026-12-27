@@ -17,8 +17,8 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
-    datum: '2026-12-27', app: 'Hafenkino', titel: 'Die Dyvig liegt jetzt im Grünen',
-    text: 'Rund um die innere Bucht stehen Bäume, wo sie auch in Wirklichkeit stehen, bis hinunter ans Wasser. Dazu kommen Wege, Hecken und Höfe mit richtigen Dächern. Häfen mit Hügeln zeichnet das Hafenkino außerdem sparsamer.',
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Dyvig, Troense und Thurø Bund liegen jetzt im Grünen',
+    text: 'Die Bäume stehen jetzt, wo sie auch in Wirklichkeit stehen, bis hinunter ans Wasser. Dazu kommen Wege, Hecken und richtige Dächer, in Troense die alten Schifferhäuser unter Reet und das weiße Hotel über dem Hafen. Häfen mit Hügeln zeichnet das Hafenkino außerdem sparsamer.',
     bild: { name: 'dyvig-ufer', alt: 'Ein Segelboot in der Dyvig vor dem bewaldeten Ufer' },
     link: { href: '/hafenkino/?boot=auguste&hafen=dyvig', text: 'In die Dyvig' },
   },

@@ -706,7 +706,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'bake', x: -402.7, y: -64.3, psiDeg: 20 }],
   },
   {
-    id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'), naturufer: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'), naturufer: true, walmdach: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    // Schwarze Hütten mit Reetdach beim Yachthafen Gambøt: Aussehen nach Foto (visitdenmark.com, gesehen 2026-12-27); dass es diese Reihe ist, ist angenommen
+    einzelhaus: [[-259, 10], [-252, 10], [-242, 11], [-220, 8], [-214, 9], [-207, 7], [-200, 6], [-193, 4.5], [-182, 0], [-176, -2]].map(([x, y]) => ({ x, y, r: 2.5, wand: '#26231f', dach: '#6f604c', h: 3.4 })),
     // aus dem Svendborgsund, Kurs in die Bucht
     start: { x: -790, y: -480, psiDeg: 45 },
     box: [-235, -70], boxText: 'an einem der Stege am Nordufer', quay: [-318, -100], quayText: 'an einem der langen Stege am Nordufer',
@@ -962,7 +964,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Der Hafen ist winzig, die Einfahrt im Umriss von OpenStreetMap keine 10 m breit. Die Tiefen sind geschätzt.',
   },
   {
-    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, walmdach: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    // Nach Fotos (visitdenmark.com, lex.dk, gesehen 2026-12-27): weiße und gelbe Schifferhäuser unter Reet, roten oder dunklen Ziegeln (Verteilung erfunden),
+    // das weiße Hotel Troense mit dunklem Dach über dem Hafen (Höhe geschätzt)
+    hausfarben: [['#f1eee6', '#6f604c'], ['#f3f1ea', '#a8432f'], ['#ecd9a0', '#6f604c'], ['#f1eee6', '#4a4b4d'], ['#e9dcc0', '#a8432f'], ['#9a4a38', '#a04a35'], ['#efece2', '#4a4b4d']],
+    einzelhaus: [{ x: -238, y: -404, r: 6, wand: '#f5f4ef', dach: '#3c3f42', h: 8 }],
     start: { x: -20, y: 10, psiDeg: 240 },
     // Hafentiefe geschätzt
     startAufgabe: { x: -120, y: -110, psiDeg: 225 },
