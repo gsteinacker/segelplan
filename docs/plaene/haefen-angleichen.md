@@ -35,6 +35,13 @@ Zwei verschiedene Dinge: wie ein Baum **aussieht** (gemalte Kronen, ADR 0041) un
 Satellitenkarte einmal in einem Lauf für alle Häfen einlesen. Danach alle Häfen im Bild durchsehen: Watt, Deiche und Inseln wie Helgoland, Bäume auf Plätzen oder in
 Höfen, Obergrenze der Baumzahl. Vorher und nachher Tempo und Größe der Hafendateien vergleichen.
 
+### Büsche, Hecken, Wege, Gräben und Kleinteile
+
+Kommen aus OpenStreetMap über den Schalter `details`, bisher in 10 von 63 Hafendateien (Dänische Südsee). Auch das geht zentral in einem Lauf: Schalter umkehren, Karte
+einmal für alle abfragen, alle Häfen im Bild durchsehen. Rund 40 KB je Hafen, zusammen etwa 2 MB (jeder Hafen lädt nur seine eigene Datei). Anders als bei den Bäumen
+ändert der Schalter auch Pflaster und Böden. Wo die Karte keine Hecken kennt (Adria, viele Inseln), hilft er nicht. Büsche: Am Mittelmeer steht Macchia nach Satellitenkarte
+im Entwurf; im Norden gibt die Satellitenkarte keine her, dort bleiben Flächen aus OpenStreetMap und das Unterholz am Ufer.
+
 ### Bisher nicht eingeplant (Durchsicht vom 2026-12-27)
 
 Was einzelne Häfen schon haben und anderswo fehlt, abgeglichen mit Commits, Hafeneinträgen und Plänen. „Lohnt“ ist eine Einschätzung, je Hafen vorher mit
