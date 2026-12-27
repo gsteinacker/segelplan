@@ -171,9 +171,11 @@ export function buildHull(boat: BoatPreset, hm: HydroModel): THREE.Group {
     const stufe = h.optik?.kajuete?.stufe, mitte = !!h.optik?.mittelcockpit;
     if (stufe) klotz(stufe, 0.62, cabinH + 0.2, cabinW * 0.96);
     if (mitte) klotz(0.81, 0.94, 0.27, h.beam * 0.5);
+    const ak = h.optik?.achterkajuete, pl = ak && h.optik?.plicht;
+    if (ak) klotz(ak[0], ak[1], cabinH, h.beam * 0.5);
     // Cockpit-Süll
-    const cockL = h.loa * (mitte ? 0.17 : 0.2);
-    const cockA = h.loa * (mitte ? 0.715 : 0.68);
+    const cockL = h.loa * (pl ? pl[1] - pl[0] : mitte ? 0.17 : 0.2);
+    const cockA = h.loa * (pl ? (pl[0] + pl[1]) / 2 : mitte ? 0.715 : 0.68);
     const coam = new THREE.Mesh(new THREE.BoxGeometry(cockL, 0.25, h.beam * 0.62), new THREE.MeshStandardMaterial({ color: classic ? '#6b4426' : '#cfcac0', roughness: 0.6 }));
     coam.position.set(xFromBow(h.loa, cockA), deckHeight(boat, cockA) + 0.1, 0);
     group.add(coam);

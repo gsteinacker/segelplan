@@ -5,7 +5,7 @@ import type { BoatPreset, BootsOptik } from '../model/types';
 import type { HydroModel } from '../physics/hydro';
 import { deckHeight } from '../model/rig';
 import { bowThruster, buildAppendages, buildMotorSuperstructure, stations, type Station } from './hull';
-import { mahagoniTextur, namensTextur, teakdeckGrauTextur, teakdeckTextur, teakGrauTextur, teakTextur } from './holz';
+import { AUGUSTE, mahagoniTextur, namensTextur, teakdeckGrauTextur, teakdeckTextur, teakGrauTextur, teakTextur } from './holz';
 
 // Boot fürs Hafenkino: dieselbe Rumpfform wie hull.ts (mit ihr rechnet die Hydrodynamik), aber mit Holz, Lack und den
 // Teilen, die man an Deck erwartet. Maße der Aufbauten sind Faustregeln aus den Hauptmaßen, kein Generalplan.
@@ -326,7 +326,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     group.add(g);
   } else {
     plicht(); kajuete(); decksbeschlaege();
-    if (o.mittelcockpit) { achterkajuete(); windschutzscheibe(); }
+    if (o.mittelcockpit) { achterkajuete(); windschutzscheibe(); } else if (o.achterkajuete) achterkajuete();
     if (badeheck) badeheckStufen();
     if (eigen) ausruestung();
   }
@@ -373,6 +373,10 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     const schraege = kj.schraege ?? (modern ? 1.5 : 0.55), as = kj.stufe ? kj.stufe * L : Infinity;
     /** Hülle: s = Seite, w = 0 unten … 1 oben */
     const p = (a: number, s: number, w: number, vor = 0) => {
+      if (kj.rund) {
+        const k = grenze((a - a0) / 0.6, 0, 1), breit = Math.min(0.29 * h.beam, an(a).b - 0.36) * (0.5 + 0.5 * Math.sqrt(1 - (1 - k) ** 2));
+        return v(X(a) - 0.05 * w * (1 - k), an(a).f - 0.01 + H * (0.95 + 0.05 * weich((a - a0) / 1.2)) * w, s * (breit - 0.09 * w + vor));
+      }
       const q = weich((a - a0) / schraege), hoch = H * (0.22 + 0.78 * q) + 0.2 * weich((a - as) / 0.3); // Stufe: 20 cm höher
       const breit = Math.min(0.29 * h.beam, an(a).b - 0.36) * (0.72 + 0.28 * Math.sqrt(grenze((a - a0) / 0.8, 0, 1)));
       return v(X(a), an(a).f - 0.01 + hoch * w, s * (breit - 0.09 * w + vor));
@@ -419,10 +423,19 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (let i = 0; i < 24; i++) { const a = f0 + ((f1 - f0) * i) / 24, b = f0 + ((f1 - f0) * (i + 1)) / 24; n.quad(p(a, s, w0, vor), p(b, s, w0, vor), p(b, s, w1, vor), p(a, s, w1, vor), innen((a + b) / 2)); }
       t.add(m, n.geo());
     };
+    /** Fenster mit runden Ecken und Metallrahmen: Mitte m, Breite l */
+    const rundfenster = (s: number, m: number, l: number) => {
+      for (const [mat, b, hoch, ecke, vor] of [[M.chrom(), l + 0.05, 0.235, 0.07, 0.008], [M.glas(), l - 0.02, 0.165, 0.045, 0.014]] as const) {
+        const n = new Netz(), N = 20, w = (q: number) => { const e = Math.max(0, ecke - Math.min(q, 1 - q) * b); return (hoch / 2 - ecke + Math.sqrt(Math.max(0, ecke * ecke - e * e))) / H; };
+        for (let i = 0; i < N; i++) { const u = (1 - Math.cos((Math.PI * i) / N)) / 2, u1 = (1 - Math.cos((Math.PI * (i + 1)) / N)) / 2, a = m + (u - 0.5) * b, c = m + (u1 - 0.5) * b; n.quad(p(a, s, 0.55 - w(u), vor), p(c, s, 0.55 - w(u1), vor), p(c, s, 0.55 + w(u1), vor), p(a, s, 0.55 + w(u), vor), innen((a + c) / 2)); }
+        t.add(mat, n.geo());
+      }
+    };
     const fa = a0 + (modern ? 0.9 : 0.75), fl = a1 - 0.3 - fa;
     for (const s of [-1, 1]) {
       if (o.band) feld(M.farbe(o.band), s, a0 + 0.35, a1, 0.2, 0.86, 0.004);
-      if (o.fenster === 'bullaugen') {
+      if (kj.fenster) for (const [m, l] of kj.fenster) rundfenster(s, m * L, l);
+      else if (o.fenster === 'bullaugen') {
         // runde Fenster mit Messingring, flach auf der leicht geneigten Wand
         const anzahl = Math.max(3, Math.round(fl / 0.75));
         for (let i = 0; i < anzahl; i++) {
@@ -453,6 +466,12 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (let i = 0; i <= 6; i++) { const a = ha + ((hb - ha) * i) / 6; pts.push(v(X(a), obenY(a, hz(a)) + 0.07, hz(a))); if (i % 2 === 0) t.rohr(o.leisten === 'alu' ? M.chrom() : M.teak(), [v(X(a), obenY(a, hz(a)) - 0.01, hz(a)), v(X(a), obenY(a, hz(a)) + 0.07, hz(a))], 0.014); }
       t.rohr(o.leisten === 'alu' ? M.chrom() : M.teak(), pts, 0.017);
     }
+    // Luken: dunkler Rahmen auf einem Mahagonisockel; ein flacher Pilzlüfter aus Edelstahl
+    for (const [q, l] of kj.luken ?? []) {
+      const a = q * L, y = obenY(a, 0) - 0.02;
+      t.kasten(M.mahagoni(), l + 0.12, 0.045, l + 0.12, X(a), y + 0.01, 0); t.kasten(M.dunkel(), l, 0.075, l, X(a), y + 0.06, 0); t.kasten(M.glas(), l - 0.08, 0.012, l - 0.08, X(a), y + 0.098, 0);
+    }
+    if (kj.luken && !grob) { const a = a0 + 1.45, z = 0.36, g = new THREE.SphereGeometry(0.11, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, 0.5, 1); g.translate(X(a), obenY(a, z), z); t.add(M.chrom(), g); }
     if (o.klassisch) {
       // Oberlicht: satteldachförmig aus Mahagoni, Glas mit Messingstäben; daneben zwei Lüfter
       const am = a0 + 0.36 * (a1 - a0), l = 0.95, w = 0.36, y = obenY(am, 0) + 0.02, xm = X(am);
@@ -481,8 +500,9 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
 
   /** niedriger Aufbau hinter der Plicht (Mittelcockpit), mit Luk */
   function achterkajuete() {
-    const a0 = pa1 + 0.02, a1 = badeheck ? LE - 0.75 : 0.945 * L, H = o.band ? 0.4 : 0.27, N = 10, n = new Netz(), d = new Netz();
-    const p = (a: number, s: number, w: number) => v(X(a), an(a).f - 0.01 + H * w * (1 - 0.35 * weich((a - a1 + 0.5) / 0.5)), s * (Math.min(0.31 * h.beam, an(a).b - 0.36) - 0.06 * w));
+    const ak = o.achterkajuete, a0 = ak ? ak[0] * L : pa1 + 0.02, a1 = ak ? ak[1] * L : badeheck ? LE - 0.75 : 0.945 * L, H = o.band ? 0.4 : ak ? 0.3 + 0.02 * L : 0.27, N = 10, n = new Netz(), d = new Netz();
+    const p = (a: number, s: number, w: number) => v(X(a), an(a).f - 0.01 + (ak ? an(a0).f + H - an(a).f : H * (1 - 0.35 * weich((a - a1 + 0.5) / 0.5))) * w, // Auguste: Dach waagerecht, so hoch wie die Kajüte vorn
+       s * (Math.min(0.31 * h.beam, an(a).b - 0.36) - 0.06 * w));
     const oben = (a: number, k: number) => { const r = p(a, 1, 1), q = k / 3 - 1; return v(r.x, r.y + 0.05 * (1 - q * q), r.z * q); };
     for (let i = 0; i < N; i++) {
       const a = a0 + ((a1 - a0) * i) / N, b = a0 + ((a1 - a0) * (i + 1)) / N, innen = v(X((a + b) / 2), an(a).f - 0.2, 0);
@@ -491,7 +511,25 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     }
     const m = v(X((a0 + a1) / 2), an(a1).f + 0.1, 0);
     for (const a of [a0, a1]) { n.quad(p(a, -1, 0), p(a, 1, 0), p(a, 1, 1), p(a, -1, 1), m); for (let k = 0; k < 6; k++) { const q = oben(a, k), r = oben(a, k + 1), y = p(a, 1, 1).y; n.quad(q, r, v(r.x, y, r.z), v(q.x, y, q.z), m); } }
-    t.add(aufbau, n.geo()); t.add(M.weiss(), d.geo());
+    t.add(aufbau, n.geo()); t.add(ak ? M.teakdeck() : M.weiss(), d.geo());
+    if (ak) {
+      // Mahagonirahmen um das Teakdach, je Seite ein Fenster, Schiebeluk nach vorn, Lüfter
+      const r = new Netz(), rand = (q: V, z: number) => v(q.x, q.y + 0.012 + 0.05 * (1 - ((q.z - z) / (Math.abs(q.z) || 1)) ** 2) , q.z - z);
+      for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = a0 + ((a1 - a0) * i) / N, b = a0 + ((a1 - a0) * (i + 1)) / N; r.quad(rand(p(a, s, 1), 0), rand(p(b, s, 1), 0), rand(p(b, s, 1), s * 0.08), rand(p(a, s, 1), s * 0.08), v(X(a), an(a).f, 0)); }
+      t.add(M.mahagoni(), r.geo());
+      for (const a of [a0 + 0.04, a1 - 0.04]) { const pts: V[] = []; for (let k = 0; k <= 6; k++) pts.push(oben(a, k).add(v(0, 0.004, 0))); t.rohr(M.mahagoni(), pts, 0.028, 5); }
+      const m = 0.892 * L, l = 0.42;
+      for (const s of [-1, 1]) for (const [mat, b, hoch, vor] of [[M.chrom(), l + 0.05, 0.19, 0.008], [M.glas(), l - 0.02, 0.125, 0.014]] as const) {
+        const g = new Netz(), e = 0.05, J = 14;
+        const w = (q: number) => { const d = Math.max(0, e - Math.min(q, 1 - q) * b); return (hoch / 2 - e + Math.sqrt(Math.max(0, e * e - d * d))) / H; };
+        for (let i = 0; i < J; i++) { const u = (1 - Math.cos((Math.PI * i) / J)) / 2, u1 = (1 - Math.cos((Math.PI * (i + 1)) / J)) / 2, a = m + (u - 0.5) * b, c = m + (u1 - 0.5) * b, P = (x: number, y: number) => p(x, s, y).add(v(0, 0, s * vor)); g.quad(P(a, 0.52 - w(u)), P(c, 0.52 - w(u1)), P(c, 0.52 + w(u1)), P(a, 0.52 + w(u)), v(X(a), an(a).f, 0)); }
+        t.add(mat, g.geo());
+      }
+      const y = oben(a0 + 0.36, 3).y;
+      t.kasten(M.mahagoni(), 0.7, 0.055, 0.66, X(a0 + 0.35), y + 0.025, 0); t.kasten(M.teakdeck(), 0.58, 0.012, 0.54, X(a0 + 0.35), y + 0.056, 0);
+      if (!grob) { const g = new THREE.SphereGeometry(0.09, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, 0.5, 1); g.translate(X(a1 - 0.3), oben(a1 - 0.3, 4).y, 0.3); t.add(M.chrom(), g); }
+      return;
+    }
     if (o.band) {
       // Farbband mit einem Fenster je Seite und zwei nach achtern
       const vor = (q: V, z: number) => v(q.x, q.y, q.z + z), feld = (m: THREE.Material, s: number, f0: number, f1: number, w0: number, w1: number, e: number) => {
@@ -587,7 +625,14 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (const d of [-0.05, 0.05]) t.rohr(M.chrom(), [v(X(a) + d, f, z), v(X(a) + d, y, z)], 0.014);
       t.rohr(M.chrom(), [v(X(a) - 0.14, y + 0.012, z), v(X(a) - 0.05, y, z), v(X(a) + 0.05, y, z), v(X(a) + 0.14, y + 0.012, z)], 0.014);
     }
-    if (o.reling && L > 8.5) {
+    if (o.heckleiter) {
+      // hochgeklappte Badeleiter an Backbord, Tasche der Rettungsschlinge an Steuerbord
+      const x = X(L) - 0.04, y = an(L).f, z0 = -0.12, zl = [z0, z0 - 0.38];
+      for (const z of zl) t.rohr(M.chrom(), [v(x, y - 0.02, z), v(x, y + 0.72, z)], 0.014);
+      for (let i = 0; i < 4; i++) t.kasten(M.alu(), 0.05, 0.022, 0.36, x, y + 0.1 + i * 0.19, z0 - 0.19);
+      const g = new THREE.CapsuleGeometry(0.12, 0.34, 4, 12); g.scale(0.75, 1, 1.1); g.translate(X(L - 0.22), an(L - 0.22).f + 0.42, an(L - 0.22).b * 0.72); t.add(M.tuch('#eceae2'), g);
+    }
+    if (o.reling && L > 8.5 && !o.heckleiter) {
       // Rettungskragen am Heckkorb
       const a = LE - 0.55, g = new THREE.TorusGeometry(0.17, 0.05, 8, 18, Math.PI * 1.5); g.rotateZ(-Math.PI * 0.25); g.translate(X(a), an(a).f + 0.38, -(an(a).b + 0.03)); t.add(M.gelb(), g);
     }
@@ -630,7 +675,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   function decksbeschlaege() {
     // Vorluk
     const av = 0.2 * L, y = deckY(av, 0), s = L < 8 ? 0.4 : 0.52;
-    if (an(av).b > 0.45) { t.kasten(o.aufbau === 'mahagoni' ? M.mahagoni() : M.weiss(), s, 0.09, s, X(av), y + 0.04, 0); t.kasten(M.glas(), s - 0.12, 0.012, s - 0.12, X(av), y + 0.09, 0); }
+    if (an(av).b > 0.45 && !o.kajuete?.luken) { t.kasten(o.aufbau === 'mahagoni' ? M.mahagoni() : M.weiss(), s, 0.09, s, X(av), y + 0.04, 0); t.kasten(M.glas(), s - 0.12, 0.012, s - 0.12, X(av), y + 0.09, 0); }
     // Bugbeschlag
     t.kasten(M.chrom(), 0.34, 0.03, 0.09, X(0.1), an(0.1).f + 0.075, 0);
   }
@@ -670,9 +715,10 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   else if (bild.name && h.stern !== 'spitzgatt') {
     // Spiegel liegt bei a = L; Schrift knapp dahinter, mittig zwischen Wasserpass und Deck
     const e = st[st.length - 1], hoehe = Math.max(0.12, e.f - 0.25), breit = Math.min(1.9, e.b * 1.25);
+    const auguste = bild.name[0] === AUGUSTE[0];
     const hell = new THREE.Color(h.hullColor).getHSL({ h: 0, s: 0, l: 0 }).l < 0.45 || o.spiegel === 'mahagoni' || o.rumpf === 'klinker';
     const schild: Schild = { seite: false, farbe: hell ? '#f0dc9c' : '#1a2a48' };
-    const plat = new THREE.Mesh(new THREE.PlaneGeometry(breit, Math.min(hoehe, breit / 4)), schildStoff(bild.name, schild));
+    const plat = new THREE.Mesh(new THREE.PlaneGeometry(breit * (auguste ? 0.86 : 1), auguste ? breit * 0.43 : Math.min(hoehe, breit / 4)), schildStoff(bild.name, schild));
     plat.userData.schild = schild;
     plat.rotation.y = -Math.PI / 2;
     // geneigter Spiegel: Schrift mitneigen und etwas weiter nach achtern
@@ -689,7 +735,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     g.translate(X(a), y, z);
     fender.add(M.fender(), g);
     // dunkelblaue Köpfe mit Öse wie bei den üblichen Langfendern
-    if (eigen) for (const e of [-1, 1]) { const k = new THREE.SphereGeometry(r * 0.72, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); if (e < 0) k.rotateX(Math.PI); k.translate(X(a), y + e * (l / 2 + r * 0.42), z); fender.add(M.farbe('#16264d'), k); }
+    if (eigen && !o.heckleiter) for (const e of [-1, 1]) { const k = new THREE.SphereGeometry(r * 0.72, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); if (e < 0) k.rotateX(Math.PI); k.translate(X(a), y + e * (l / 2 + r * 0.42), z); fender.add(M.farbe('#16264d'), k); }
     fender.rohr(M.dunkel(), [v(X(a), y + l / 2 + r, z), v(X(a), f + 0.07, s * (b - 0.01))], 0.008, 4);
   }
   fender.fertig(fg);

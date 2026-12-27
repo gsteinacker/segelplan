@@ -51,6 +51,8 @@ export function makeNachbearbeitung(renderer: THREE.WebGLRenderer, scene: THREE.
       if (!gtao) {
         gtao = new GTAOPass(scene, camera, size.w, size.h);
         gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 8 });
+        // Rümpfe und Segel sind zweiseitig: Sonst sähe die Verdeckung durch die Bordwand auf die Plicht und malte dort einen Fleck
+        gtao.normalMaterial.side = THREE.DoubleSide;
         // Verdeckung ist weich: halbe Auflösung genügt und spart drei Viertel der Arbeit
         const voll = gtao.setSize.bind(gtao);
         gtao.setSize = (w2, h2) => voll(Math.max(1, Math.round(w2 / 2)), Math.max(1, Math.round(h2 / 2)));

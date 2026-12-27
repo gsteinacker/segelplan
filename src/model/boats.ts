@@ -16,8 +16,13 @@ export const BOATS: BoatPreset[] = [
       loa: 10.65, lwl: 8.45, beam: 3.15, bwl: 2.66, draft: 1.6,
       displacement: 6800, ballast: 2400, freeboard: 1.0, keel: 'langkiel', stern: 'spiegel',
       bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
-      clrFromBow: 0.58, hullColor: '#f4f1e8',
-      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', dach: 'teak', leisten: 'mahagoni', fenster: 'einzeln', reling: true, spiegel: 'mahagoni', streifen: '#7a2f1a', wasserpass: '#7a2f1a' }, sectionFullness: 2.0,
+      clrFromBow: 0.58, hullColor: '#f1f1ec',
+      // Nach Fotos der Auguste (Dezember 2026); Längen aus einer Seitenansicht abgegriffen, auf etwa 10 cm genau
+      optik: {
+        rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', dach: 'teak', leisten: 'teak', fenster: 'einzeln', reling: true, streifen: '#8f8a7c', streifenLage: [0.17, 0.182],
+        kajuete: { von: 0.2, schraege: 0.42, rund: true, fenster: [[0.268, 0.36], [0.347, 0.36], [0.43, 0.36], [0.522, 0.5], [0.612, 0.5]], luken: [[0.247, 0.6], [0.492, 0.46]] },
+        plicht: [0.655, 0.797], rad: 0.768, achterkajuete: [0.8, 0.936], sprayhood: '#cbb78f', heckleiter: true,
+      }, sectionFullness: 2.0,
       prop: 'drehfluegel4', propDiameter: 15 * 0.0254,
       enginePower: 30 * 0.7355, propHand: 'rechts', // 30 PS, rechtsdrehend
     },

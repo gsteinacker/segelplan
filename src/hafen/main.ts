@@ -7,7 +7,9 @@ import { propDiameter } from '../physics/hydro';
 import { buildSailModel, SCHOT_MAX, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
 import { Bildrate, geraet, merkeGesunken, merkeQualitaet, QUALITAETEN, startQualitaet, type Qualitaet } from '../view/quality';
-import { bootsName, buildMooredBoat, HarborView, placeBoat, Track } from '../view/harborView';
+import { flaggenOrt } from '../view/bootsfeld';
+import { buildFlagge } from '../view/flagge';
+import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
 import { ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
@@ -408,7 +410,8 @@ function rebuildBoat() {
   boatGroup.remove(sailView.group);
   disposeGroup(boatGroup);
   stage.scene.remove(boatGroup);
-  boatGroup = buildMooredBoat(st.boat, { name: bootsName(0) });
+  boatGroup = buildMooredBoat(st.boat, { name: eigenerName(st.boat) });
+  if (st.boat.hull.optik?.heckleiter) { const f = buildFlagge('DE', 0.62); f.position.copy(flaggenOrt(st.boat)); boatGroup.add(f); }
   boatGroup.rotation.order = 'YXZ'; // Krängung im bootsfesten System
   boatGroup.add(arrowGroup);
   helm3d = buildHelm(st.boat, st.steering, mp.rudderX);

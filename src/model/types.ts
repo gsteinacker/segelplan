@@ -39,9 +39,19 @@ export interface BootsOptik {
     hoehe?: number; schraege?: number;
     /** Ab hier (Anteil der Länge) eine Stufe höher */
     stufe?: number;
+    /** steile, im Grundriss runde Vorderseite */
+    rund?: boolean;
+    /** Fenster einzeln: Mitte (Anteil der Länge vom Bug) und Breite (m), sonst gleichmäßig verteilt */
+    fenster?: [number, number][];
+    /** Luken auf dem Dach statt im Vordeck: Mitte (Anteil der Länge) und Kantenlänge (m) */
+    luken?: [number, number][];
   };
   /** Plicht in der Mitte mit fester Windschutzscheibe, dahinter die Achterkajüte */
   mittelcockpit?: boolean;
+  /** Achterkajüte ohne Windschutzscheibe davor: von–bis (Anteil der Länge vom Bug) */
+  achterkajuete?: [number, number];
+  /** Heckkorb mit Badeleiter und Tasche für die Rettungsschlinge; Fender ohne blaue Kappen; nur am eigenen Boot */
+  heckleiter?: boolean;
   /** Farben von Zierstreifen, Wasserpass und Antifouling */
   streifen?: string;
   /** Zierstreifen von–bis unter der Deckskante (m), sonst 0,13–0,2; breit = Farbband */

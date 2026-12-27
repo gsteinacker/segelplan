@@ -147,3 +147,26 @@ offen sind Kleinteile (Laternen, Bänke, Leitern), Bäume als Windschutz sowie S
   Winde nah beieinander, die Crew trimmt selbst, und der Segelplan zeigt beide schon. Stattdessen ist der Pfeil im Segelbild
   beschriftet.
 - **Eigene Leinenansicht** (2026-12-11): siehe ADR 0019.
+
+## Reffen im Hafenkino
+
+Rückmeldung vom 2026-12-27: Bei Starkwind sind die Boote mit vollen Segeln nicht zu halten, reffen kann man aber nicht.
+
+- **Vorhanden:** Im Segelplan gibt es zwei Reffs im Groß (`rig.mainReef`) und das Einrollen der Rollfock (`rig.furl`, bis 60 %); Segelfläche und Kräfte rechnen
+  damit. Das Hafenkino setzt beides nirgends, dort sind die Segel immer ganz offen oder weg.
+- **Bedienung:** je Segel eine Stufe in der Segeltafel, Groß „voll, 1. Reff, 2. Reff“, Vorsegel „voll, etwas, halb eingerollt“; bei Stagreitern kleinere Fock statt
+  Rollen. Auf Ketsch und Schoner zusätzlich „Groß weg, Besan und Fock“.
+- **Ablauf:** Reffen dauert und braucht die Crew: anluven, Schot auf, Fall fieren, durchsetzen. Unterwegs einzubinden ist langsamer als vor dem Start.
+- **Vor dem Start** nach Wind vorschlagen, der Skipper entscheidet. Schwelle über die Krängung des Boots aus dem Modell, nicht über eine feste Windstärke.
+- **Bild:** Das gereffte Groß und das eingerollte Vorsegel müssen zu sehen sein (`rigView.ts`).
+- **Prüfen:** Bei 6 Bft muss jedes Boot gerefft ohne Sonnenschuss am Wind und raumschots steuerbar sein; ohne Reff darf es schwierig bleiben.
+
+## Segel setzen und bergen: Zeiten und Hände
+
+Rückmeldung vom 2026-12-27: Bergen geht viel zu schnell. **Ergebnisoffen prüfen**, nicht gleich bauen. Gehört zum [Reffen](#reffen-im-hafenkino), am besten zusammen ansehen.
+
+- Wie lange dauert es wirklich, je nach Boot, Segel und Wind? Rollfock, Stagreiter, Groß mit und ohne Lazyjacks, Besan. Quellen suchen, erfahrene Segler fragen.
+- Sollen Anna und Ben dafür gebraucht werden? Dann fehlen sie an Leinen und Fendern, und die Reihenfolge vor der Einfahrt wird zur eigentlichen Aufgabe.
+- Groß nur im Wind: Muss das Boot dafür in den Wind, und was passiert sonst?
+- Abschaltbar oder Voreinstellung? Für Anfänger darf das Anlegen nicht an der Wartezeit scheitern; der Zeitraffer 4× hilft vielleicht schon.
+- Ergebnis kann auch sein: nur längere Zeiten, keine Crew.

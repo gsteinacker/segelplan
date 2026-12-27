@@ -17,6 +17,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Die Auguste, wie sie wirklich aussieht',
+    text: 'Die Vindö 50 Ketsch ist nach Fotos der Auguste neu gebaut: mit Achterkajüte, runder Mahagonifront, Teakdach, Sprayhood und ihrem Namen am weißen Spiegel.',
+    bild: { name: 'auguste', alt: 'Die Ketsch Auguste von Orust von achtern, mit Achterkajüte aus Mahagoni und deutscher Flagge' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=dyvig', text: 'An Bord gehen' },
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Bäume mit Laub, Boote schon von weitem schön',
     text: 'Bäume und Sträucher haben jetzt Blätter und Äste statt eckiger Kronen. Die Nachbarboote zeigen Reling, Aufbau und Beschläge jetzt schon auf große Entfernung. Das kurze Haken beim Näherkommen, besonders in vollen Häfen, soll damit verschwinden.',
   },
