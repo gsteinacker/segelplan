@@ -12,8 +12,8 @@ Stand: 2026-12-27. Festgehalten, nicht begonnen. Ablauf je Hafen: [Einen Hafen a
 | Nur Dächer | Sønderborg Stadthafen |
 | Dänemark, noch einfach | Sønderborg Yachthafen, Svendborg (beide), Marstal, Kerteminde, Vordingborg, Nyord, Stubbekøbing, Femø, Vejrø, Omø, Agersø, Dybvig, Karrebæksminde |
 | Deutsche Bucht, noch einfach | Norderney, Hörnum, Hooksiel, Greetsiel, Cuxhaven, Borkum, Helgoland |
-| Niederlande | Häuser vermessen (3DBAG); Wege, Hecken und Gräben fehlen, lohnt vor allem in Stavoren, Workum, Hindeloopen |
-| Adria | Karte gibt kaum Wege und Hecken her; Kronen der Pinien sind noch Vielflächner |
+| Niederlande | Häuser vermessen (3DBAG); Wege, Hecken und Gräben im Entwurf `split-entwurf` |
+| Adria | Karte gibt kaum Wege und Hecken her |
 
 ### Bäume je Revier
 

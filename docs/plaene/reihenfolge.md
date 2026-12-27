@@ -12,7 +12,7 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 1–6 | Faaborg, Nachbarboote, gemalte Bäume, Häuserblocks, Einfahrt Sønderborg, Tiefen Niederlande | ✅ live seit 2026-12-27 |
 | 7 | Auguste nach Fotos, mit Achterkajüte | ✅ live seit 2026-12-27 |
 | 8 | Neues Boot Avenir | ✅ live seit 2026-12-27 |
-| 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Entwurf im Zweig `split-entwurf`: Split, Trogir, Hvar, Pinien und Zypressen als Bilder, Baumstandorte für alle Häfen; Hecken und Wege in 29 von 63 Hafendateien. Danach Vis, Komiža, Milna, Korčula und Ankerbuchten |
+| 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Split, Trogir, Hvar und Baumstandorte für alle Häfen ✅ live seit 2026-12-27. Entwurf im Zweig `split-entwurf`, geprüft: Felsufer, Festung und Riva in Trogir, Berge am Horizont, Zwischenbild beim Hafenwechsel, Hecken, Wege und Gräben in allen Häfen. Danach Vis, Komiža, Milna, Korčula und Ankerbuchten |
 | 10 | Stelle merken und als Link teilen (2.6) | offen; stand seit 2026-12-27 im Plan, fehlte aber in dieser Reihenfolge |
 | 11 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
 | 12 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
