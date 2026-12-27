@@ -2,7 +2,7 @@
 // drei Entfernungen. Schreibt src/hafen/berge.json. Aufruf: npx tsx scripts/import-berge.ts [hafen …] (ohne Angabe alle aus HAEFEN)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const HAEFEN = ['split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula'];
+const HAEFEN = ['split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica'];
 const SCHRITT = 2.5, WEIT = 36, CACHE = '.cache/berge', ZIEL = 'src/hafen/berge.json';
 /** Entfernungen der drei Kulissen (km); näher als 1,3 km steht das Gelände des Hafens selbst */
 const LAGEN = [[1.3, 5], [5, 13], [13, WEIT]];

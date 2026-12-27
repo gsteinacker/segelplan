@@ -108,6 +108,14 @@ const HARBORS: Def[] = [
   { id: 'milna', name: 'Milna', bbox: [43.3210, 16.4320, 43.3350, 16.4570], harbourDepth: 4.0, holen: [43.315, 16.420, 43.340, 16.462], stadt: 40, felskueste: true, bloecke: true },
   // Altstadt auf der Halbinsel am Pelješki-Kanal, ACI Marina östlich davon
   { id: 'korcula', name: 'Korčula', bbox: [42.9550, 17.1260, 42.9680, 17.1480], harbourDepth: 4.0, holen: [42.948, 17.115, 42.976, 17.160], stadt: 40, felskueste: true, bloecke: true },
+  // lange Bucht im Norden von Hvar, Stadtkai am Ende
+  { id: 'starigrad', name: 'Stari Grad', bbox: [43.1790, 16.5750, 43.1920, 16.6030], harbourDepth: 4.0, holen: [43.170, 16.560, 43.200, 16.612], stadt: 40, felskueste: true, bloecke: true },
+  // schmaler Meeresarm mit der Wehrkirche, ACI Marina davor
+  { id: 'vrboska', name: 'Vrboska', bbox: [43.1755, 16.6640, 43.1860, 16.6900], harbourDepth: 3.0, holen: [43.170, 16.655, 43.192, 16.705], stadt: 40, felskueste: true, bloecke: true },
+  // offene Südküste von Brač, kleiner Hafen hinter der Mole
+  { id: 'bol', name: 'Bol', bbox: [43.2540, 16.6450, 43.2660, 16.6680], harbourDepth: 3.0, holen: [43.250, 16.625, 43.270, 16.675], stadt: 40, felskueste: true, bloecke: true },
+  // Westspitze von Šolta mit Schloss und Marina, davor sieben Inselchen
+  { id: 'maslinica', name: 'Maslinica', bbox: [43.3925, 16.1960, 43.4030, 16.2150], harbourDepth: 4.0, holen: [43.388, 16.180, 43.408, 16.220], stadt: 40, felskueste: true, bloecke: true },
   // Ankerbuchten um Split: Šolta, Pakleni-Inseln, Vis, Drvenik, Brač (Lage der Buchten aus OpenStreetMap)
   { id: 'sesula', name: 'Šešula', bbox: [43.3880, 16.2010, 43.3975, 16.2155], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'vinogradisce', name: 'Vinogradišće', bbox: [43.1500, 16.3810, 43.1610, 16.3980], harbourDepth: 5.0, stadt: 30, felskueste: 9 },

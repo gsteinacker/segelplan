@@ -604,6 +604,64 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
+    id: 'starigrad', stadtkai: true, name: 'Stari Grad', land: 'HR', kueste: 'fels', laden: () => import('./starigrad.json'), geschosse: [2, 3], liegen: 'muring', schutz: 600, dunst: 0.0008,
+    // von Westen durch die lange Bucht. Am Stadtkai 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), innen Richtwert; Linien und Breiten geschätzt
+    start: { x: -700, y: 60, psiDeg: -10 },
+    fairways: [{ line: [[-700, 60], [-350, -40], [60, -90], [330, -105]], w: 60, depth: 8 }, { line: [[330, -105], [460, -112], [560, -118], [605, -108], [680, -82], [740, -92]], w: 34, depth: 4 }],
+    startAufgabe: { x: 230, y: -98, psiDeg: -4 },
+    box: [0, 0], boxText: '', quay: [600, -139], quayText: 'am Stadtkai auf der Südseite',
+    hinweis: 'Gegen fast alle Winde geschützt, nur bei starkem West läuft Schwell in die Bucht. Der Schwell ist nicht nachgebildet.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    // Kirchen, Dominikanerkloster und Glockentürme: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [
+      { art: 'kirche', x: 778, y: -248, psiDeg: 5, h: 11, schiffe: [[-15, -9, 15, 9]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 757.2, y: -258.3, psiDeg: 0, b: 4.3, h: 26 },
+      { art: 'kirche', x: 631.3, y: -380.8, psiDeg: -3, h: 10, schiffe: [[-13, -7, 13, 7]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 647, y: -376, psiDeg: 0, b: 4.5, h: 22 },
+    ],
+  },
+  {
+    id: 'vrboska', stadtkai: true, name: 'Vrboska', land: 'HR', kueste: 'fels', laden: () => import('./vrboska.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    // von Südosten um Rt Križ in den schmalen Meeresarm. Einfahrt 6 m, Marina 3 bis 6 m, Stadtkai 3 bis 4 m (cruiserswiki.org, gelesen 2026-12-27); Linien und Breiten geschätzt
+    start: { x: 640, y: -560, psiDeg: 135 },
+    fairways: [
+      { line: [[640, -560], [440, -340], [290, -200], [60, -125], [-130, -100]], w: 40, depth: 6 },
+      { line: [[-130, -100], [-215, -65], [-248, -15], [-272, 25], [-305, 52]], w: 24, depth: 3.5 },
+    ],
+    startAufgabe: { x: 120, y: -145, psiDeg: 165 },
+    box: [-125, -204], boxText: 'an den Stegen der ACI Marina', quay: [-264, 51], quayText: 'am Stadtkai auf der Ostseite',
+    hinweis: 'Bei starkem Südost steht Schwell zum Stadtkai, die Marina liegt ruhiger. Weiter innen wird es flach.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    // Wehrkirche Sv. Marija: Umriss aus OpenStreetMap, Höhe geschätzt; Pfarrkirche Sv. Lovrinac ebenso
+    wahrzeichen: [
+      { art: 'festung', x: -410, y: -18, psiDeg: 0, h: 13, pts: [[-16.7, 16.4], [-21.8, 5.1], [-6.8, -1.6], [-6.7, -3.5], [-5.6, -4.8], [-3.1, -5.9], [-1.1, -5.7], [0.5, -3.9], [2.5, -4.1], [7.2, -3.4], [8.6, -2.4], [9.6, -1.0], [10.1, 0.7], [9.8, 2.8], [8.4, 5.2]] },
+      { art: 'kirche', x: -564, y: 44, psiDeg: 28, h: 9, schiffe: [[-11, -6, 11, 6]], wand: '#ddd2b8', dach: '#b0704a', sued: true },
+    ],
+  },
+  {
+    id: 'bol', stadtkai: true, name: 'Bol', land: 'HR', kueste: 'fels', laden: () => import('./bol.json'), geschosse: [2, 3], liegen: 'muring', schutz: 250, dunst: 0.0008,
+    // von Süden zwischen den beiden Feuern in das kleine Becken. Innen meist um 2 m, an der Mole 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), hier Richtwert; Linien und Breiten geschätzt
+    start: { x: 20, y: -260, psiDeg: 85 },
+    fairways: [{ line: [[20, -260], [48, 40], [58, 100], [72, 130]], w: 22, depth: 3.5 }],
+    startAufgabe: { x: 40, y: -60, psiDeg: 85 },
+    box: [0, 0], boxText: '', quay: [90, 128], quayText: 'an der Innenseite der Mole',
+    hinweis: 'Sehr kleines Becken, in der Saison am Nachmittag meist voll. Fähren und Ausflugsboote haben an der Mole Vorrang.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    // Kirche Gospa od Karmela und Dominikanerkloster auf der Landspitze im Osten: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [
+      { art: 'kirche', x: 44, y: 215, psiDeg: 18, h: 9, schiffe: [[-11, -5.5, 11, 5.5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 55, y: 220, psiDeg: 18, b: 4, h: 20 },
+      { art: 'kirche', x: 831, y: 90.5, psiDeg: 0, h: 8, schiffe: [[-9, -6.5, 9, 6.5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 843, y: 84, psiDeg: 0, b: 3.6, h: 18 },
+    ],
+  },
+  {
+    id: 'maslinica', stadtkai: true, name: 'Maslinica', land: 'HR', kueste: 'fels', laden: () => import('./maslinica.json'), geschosse: [2, 2], liegen: 'muring', schutz: 350, dunst: 0.0008,
+    // von Westen zwischen den Inselchen hindurch in die kleine Bucht. Tiefen nach EMODnet, innen Richtwert; Linien und Breiten geschätzt
+    start: { x: -480, y: 20, psiDeg: 5 },
+    fairways: [{ line: [[-480, 20], [-200, 48], [-85, 46], [30, 36], [70, 42]], w: 28, depth: 4 }],
+    startAufgabe: { x: -210, y: 47, psiDeg: 0 },
+    box: [0, 0], boxText: '', quay: [78, 13], quayText: 'an der Südseite der Bucht',
+    hinweis: 'Vor dem Ort liegt eine Kette kleiner Inseln, dazwischen ist es stellenweise flach. Die Ankerbucht Šešula liegt gleich südlich.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
     id: 'sesula', name: 'Uvala Šešula (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sesula.json'), dunst: 0.0008,
     // von Südwesten in die verzweigte Bucht südlich von Maslinica; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -190, y: -190, psiDeg: 18 },
