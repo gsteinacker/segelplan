@@ -725,7 +725,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async neues() {
-    // „Was ist neu?“ auf der Startseite (ADR 0039): zugeklappt ohne Bilder zu laden, aufgeklappt vollständig, Neueste zuerst
+    // „Was ist neu?“ auf der Startseite (ADR 0039): drei Einträge offen, die ganze Liste zugeklappt ohne Bilder zu laden, aufgeklappt vollständig, Neueste zuerst
     for (const w of [1280, 390]) {
       const page = await browser.newPage();
       await page.setViewport({ width: w, height: 900 });
@@ -733,13 +733,13 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
       const zu = await page.evaluate(() => {
-        const d = document.querySelector<HTMLDetailsElement>('#neues')!, r = d.getBoundingClientRect();
-        return { offen: d.open, unterKacheln: r.top >= document.querySelector('.tiles')!.getBoundingClientRect().bottom, geladen: performance.getEntriesByType('resource').filter((e) => /bilder\/neues\//.test(e.name)).length };
+        const d = document.querySelector<HTMLDetailsElement>('#neues-alle')!, v = document.querySelector('#neues')!, r = v.getBoundingClientRect();
+        return { offen: d.open, vorn: v.querySelectorAll('li').length, mitBild: [...v.querySelectorAll('li img')].filter((i) => i.getBoundingClientRect().height > 0).length, spende: !!v.querySelector('a[data-spende]'), unterKacheln: r.top >= document.querySelector('.tiles')!.getBoundingClientRect().bottom, geladen: performance.getEntriesByType('resource').filter((e) => /bilder\/neues\//.test(e.name)).length };
       });
-      ok(!zu.offen && zu.unterKacheln && zu.geladen === 0, `${w}px: zugeklappt unter den Kacheln, keine Bilder geladen (${JSON.stringify(zu)})`);
-      await page.click('#neues summary');
+      ok(!zu.offen && zu.unterKacheln && zu.vorn === 3 && zu.mitBild === (w > 760 ? 3 : 1) && zu.spende && zu.geladen <= 3, `${w}px: drei Neuerungen offen unter den Kacheln, Liste zugeklappt und ihre Bilder nicht geladen (${JSON.stringify(zu)})`);
+      await page.click('#neues-alle summary');
       const auf = await page.evaluate(async () => {
-        const d = document.querySelector<HTMLDetailsElement>('#neues')!, bilder = [...d.querySelectorAll('img')];
+        const d = document.querySelector<HTMLDetailsElement>('#neues-alle')!, bilder = [...d.querySelectorAll('img')];
         for (const b of bilder) { b.loading = 'eager'; await b.decode().catch(() => {}); }
         const tage = [...d.querySelectorAll('time')].map((t) => t.dateTime);
         return { offen: d.open, zahl: d.querySelectorAll('li').length, bilder: bilder.length, kaputt: bilder.filter((b) => !b.naturalWidth).length, sortiert: tage.join() === [...tage].sort().reverse().join(), breit: document.documentElement.scrollWidth <= innerWidth,
@@ -807,9 +807,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       if (seite !== 'segelschule/') await page.goto(base + seite, { waitUntil: 'networkidle0' });
       const legal: string[] = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.href));
       for (const z of ['impressum', 'datenschutz']) ok(legal.includes(`https://auguste-von-orust.de/${z}/`), `${pfad} verlinkt ${z}`);
-      // Spende: nur ein Link; vor dem Klick darf nichts von PayPal geladen werden
+      // Spende: ein Link, auf der Startseite ein zweiter bei den Neuerungen; vor dem Klick darf nichts von PayPal geladen werden
       const spende = await page.evaluate(() => ({ links: [...document.querySelectorAll<HTMLAnchorElement>('a[data-spende]')].map((a) => a.href), geladen: performance.getEntriesByType('resource').some((r) => /paypal/i.test(r.name)) }));
-      ok(spende.links.length === 1 && spende.links[0].startsWith('https://www.paypal.com/donate/?hosted_button_id='), `${pfad} verlinkt die Spende`);
+      ok(spende.links.length === (seite === 'segelschule/' ? 2 : 1) && spende.links.every((l) => l.startsWith('https://www.paypal.com/donate/?hosted_button_id=')), `${pfad} verlinkt die Spende`);
       ok(!spende.geladen, `${pfad} lädt nichts von PayPal`);
       if (seite !== 'segelschule/') await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
     }
@@ -849,7 +849,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); });
     ok(await page.evaluate(() => !document.querySelector('.sitenav-menu')!.hasAttribute('hidden')), 'Menü klappt auf');
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.evaluate(() => ([...document.querySelectorAll('.sitenav-menu a')].find((a) => a.textContent?.includes('Was ist neu?')) as HTMLAnchorElement).click())]);
-    ok(await page.evaluate(() => { const d = document.querySelector<HTMLDetailsElement>('#neues')!, t = d.getBoundingClientRect().top; return d.open && t >= -1 && t < innerHeight; }), 'Menü führt zu „Was ist neu?“, aufgeklappt und im Bild');
+    ok(await page.evaluate(() => { const d = document.querySelector<HTMLDetailsElement>('#neues-alle')!, t = document.querySelector('#neues')!.getBoundingClientRect().top; return d.open && t >= -1 && t < innerHeight; }), 'Menü führt zu „Was ist neu?“, aufgeklappt und im Bild');
     ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
     await page.close();
   },

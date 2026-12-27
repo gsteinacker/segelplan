@@ -99,9 +99,17 @@ export function neues(liste: Neuerung[] = NEUES): string {
   const eintrag = (n: Neuerung) => `<li${n.bild ? ' class="mit-bild"' : ''}>`
     + (n.bild ? `<img src="./bilder/neues/${n.bild.name}.webp" alt="${html(n.bild.alt)}" width="960" height="600" loading="lazy" />` : '')
     + `<div><span class="app">${html(n.app)}</span><h4>${html(n.titel)}</h4><p>${html(n.text)}</p>${n.link ? `<a href="${html(n.link.href)}">${html(n.link.text)} →</a>` : ''}</div></li>`;
-  const tage = [...new Set(liste.map((n) => n.datum))];
-  return `<details class="neues" id="neues">
-      <summary><h2>✨ Was ist neu?</h2><span class="zuletzt">Zuletzt am ${tag(liste[0].datum)}: ${html(liste[0].titel)}</span></summary>
+  const tage = [...new Set(liste.map((n) => n.datum))], vorn = liste.filter((n) => n.vorn).slice(0, 3);
+  if (vorn.length < 3 || vorn.some((n) => !n.bild)) throw new Error('neues.ts: drei Einträge mit Bild brauchen „vorn: true“');
+  return `<section class="neu-vorn" id="neues" aria-label="Was ist neu?">
+      <h2>✨ Was ist neu?</h2>
+      <ul>
+${vorn.map((n) => `        ${eintrag(n)}`).join('\n')}
+      </ul>
+      <p class="spende-zeile"><span>☕ Gefällt dir, was hier entsteht?</span> <a href="https://www.paypal.com/donate/?hosted_button_id=ZD9Z2XABKEBJ4" target="_blank" rel="noopener" data-spende="neues">Mit PayPal unterstützen</a></p>
+    </section>
+    <details class="neues" id="neues-alle">
+      <summary><h2>Alle ${liste.length} Neuerungen zeigen</h2><span class="zuletzt">Zuletzt am ${tag(liste[0].datum)}</span></summary>
 ${tage.map((t) => `      <h3><time datetime="${t}">${tag(t)}</time></h3>\n      <ul>\n${liste.filter((n) => n.datum === t).map((n) => `        ${eintrag(n)}`).join('\n')}\n      </ul>`).join('\n')}
       <p class="quelle">Bilder aus der App. Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL), Häuser in den Niederlanden © <a href="https://3dbag.nl/">3DBAG by tudelft3d and 3DGI</a> (CC BY 4.0, vereinfacht). Nicht zur Navigation.</p>
     </details>`;

@@ -13,6 +13,8 @@ export interface Neuerung {
   /** Bild aus segelschule/bilder/neues/ (ohne .webp), nur für die sehenswertesten Neuerungen */
   bild?: { name: string; alt: string };
   link?: { href: string; text: string };
+  /** Die drei neuesten so gekennzeichneten stehen offen auf der Startseite; braucht ein Bild. Am besten verschiedene Themen: ein Hafen, ein Boot, eine Funktion */
+  vorn?: true;
 }
 
 export const NEUES: Neuerung[] = [
@@ -21,6 +23,7 @@ export const NEUES: Neuerung[] = [
     text: 'In Split liegst du vor dem Palast des Diokletian, in Trogir an der Riva unter Palmen, in Hvar unterhalb der Festung, dahinter stehen die Berge in ihrer wirklichen Form. Das Wasser zeigt jetzt den Grund: heller Kalk, tiefes Blau und dunkle Seegrasfelder, auch in Dänemark.',
     bild: { name: 'trogir', alt: 'Die Slup Avenir vor der Riva von Trogir mit Palmen und Steinhäusern' },
     link: { href: '/hafenkino/?boot=avenir&hafen=trogir', text: 'Nach Trogir' },
+    vorn: true,
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Wälder, wo wirklich welche stehen',
@@ -31,6 +34,7 @@ export const NEUES: Neuerung[] = [
     text: 'Eine klassische Slup nach einem Riss von Van de Stadt, Rumpf aus Aluminium, Deck und Reling aus Holz, 9,16 m lang. Mit kurzem Kiel und freiem Ruder läuft sie auch rückwärts dahin, wo du willst.',
     bild: { name: 'avenir', alt: 'Die Slup Avenir in der Einfahrt von Birkholm, mit blauer Sprayhood, Pinne und hoher Fußreling aus Holz' },
     link: { href: '/hafenkino/?boot=avenir&hafen=birkholm', text: 'Mit der Avenir fahren' },
+    vorn: true,
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Die Auguste, wie sie wirklich aussieht',
@@ -128,6 +132,8 @@ export const NEUES: Neuerung[] = [
     datum: '2026-12-24', app: 'Hafenkino', titel: 'Voller Hafen, knallvoller Hafen',
     text: 'Stell ein, wie viel los ist. Sind alle Plätze belegt, bleiben das Päckchen, der Platz quer vor den Dalben oder die Traube am Stegkopf.',
     bild: { name: 'knallvoll', alt: 'Marstal knallvoll: Boote dicht an dicht an allen Stegen' },
+    link: { href: '/hafenkino/?hafen=marstal&belegung=knallvoll', text: 'In den vollen Hafen' },
+    vorn: true,
   },
   {
     datum: '2026-12-23', app: 'Hafenkino', titel: 'Schleusen und Klappbrücken',

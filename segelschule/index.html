@@ -50,7 +50,28 @@
     @media (max-width: 380px) { .doppelt a.tile .txt { padding-bottom: 46px; } .zweit { right: auto; left: 10px; } }
     @media (min-width: 761px) and (max-width: 980px) { a.tile p { display: none; } }
     /* „Was ist neu?“: Inhalt aus src/segelschule/neues.ts, eingesetzt von scripts/seo.ts (ADR 0039) */
-    .neues { margin-top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+    /* die drei neuesten sehenswerten Neuerungen, immer offen; darunter die ganze Liste */
+    .neu-vorn { margin-top: 30px; }
+    .neu-vorn h2 { font-size: 20px; margin: 0 0 12px; }
+    .neu-vorn ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .neu-vorn li { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .neu-vorn li img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+    .neu-vorn li div { padding: 12px 16px 14px; }
+    .neu-vorn .app { color: var(--muted); font-size: 12.5px; }
+    .neu-vorn h4 { font-size: 16.5px; line-height: 1.3; margin: 1px 0 4px; }
+    .neu-vorn li p { margin: 0 0 6px; color: #b9cde0; font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+    .neu-vorn li a { color: var(--acc); font-size: 14px; font-weight: 600; text-decoration: none; }
+    .neu-vorn li a:hover { text-decoration: underline; }
+    .spende-zeile { display: flex; align-items: center; justify-content: center; gap: 8px 14px; flex-wrap: wrap; margin: 18px 0 0; color: #b9cde0; font-size: 14.5px; }
+    .spende-zeile a { color: #142c5c; background: #ffc439; text-decoration: none; font-size: 14px; font-weight: 700; border-radius: 999px; padding: 7px 16px; }
+    .spende-zeile a:hover { background: #ffd163; }
+    .spende-zeile a:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+    /* Handy: nur der erste Eintrag mit Bild und Text, die beiden anderen als Zeile mit Link */
+    @media (max-width: 760px) {
+      .neu-vorn ul { grid-template-columns: 1fr; gap: 10px; }
+      .neu-vorn li + li img, .neu-vorn li + li p { display: none; }
+    }
+    .neues { margin-top: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
     .neues summary { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; padding: 14px 44px 14px 18px; position: relative; cursor: pointer; list-style: none; border-radius: 16px; }
     .neues summary::-webkit-details-marker { display: none; }
     .neues summary::after { content: ''; position: absolute; right: 20px; top: 22px; width: 9px; height: 9px; border: solid var(--acc); border-width: 0 2px 2px 0; transform: rotate(45deg); }

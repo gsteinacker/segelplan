@@ -16,6 +16,7 @@ stehen Fehlerbehebungen neben neuen Häfen, und eine Neuerung verteilt sich oft 
   Reihenfolge, ungültiges Datum oder ein fehlendes Bild brechen den Build ab.
 - Eine gemeinsame Liste mit Angabe der App statt einer je App: Seit dem Nachtmodus betrifft fast alles das Hafenkino.
 - Bilder nimmt `npm run screenshots -- neues/<name>` auf, mit fester Lage von Boot und Kamera (`SZENEN`). Sie laden erst beim Aufklappen.
+- Die drei neuesten Einträge mit `vorn: true` stehen offen über der Liste (seit 2026-12-27), darunter eine schmale Zeile mit dem Spenden-Knopf. Auf dem Handy hat nur der erste ein Bild.
 - `scripts/neues-pruefen.ts` hält den Push auf, solange zu einem Commit an den Apps nicht entschieden ist, ob er in die Liste
   gehört: Eintrag in `neues.ts` oder Zeile `Neues: nein` in der Commit-Nachricht. Für schon gepushte Commits ohne Angabe
   gibt es `Neues: durchgesehen`.
