@@ -3,7 +3,7 @@
 Stand: 2026-12-27. Diese Datei ist die eine Stelle für den ganzen Plan: oben der laufende Auftrag mit Fortschritt, darunter alles Übrige nach Empfehlung.
 Einzelheiten stehen in den verlinkten Plänen. Rückmeldungen von Nutzern gehen vor.
 
-## Laufender Auftrag: 8 von 20 erledigt
+## Laufender Auftrag: 10 von 21 erledigt
 
 Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, wenn die Webseite den Stand ausliefert. Ist der Auftrag fertig, verschwindet der Abschnitt.
 
@@ -12,10 +12,10 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 1–6 | Faaborg, Nachbarboote, gemalte Bäume, Häuserblocks, Einfahrt Sønderborg, Tiefen Niederlande | ✅ live seit 2026-12-27 |
 | 7 | Auguste nach Fotos, mit Achterkajüte | ✅ live seit 2026-12-27 |
 | 8 | Neues Boot Avenir | ✅ live seit 2026-12-27 |
-| 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Split, Trogir, Hvar, Baumstandorte, Felsufer, Festung und Riva in Trogir, Berge am Horizont, Hecken, Wege und Gräben ✅ live seit 2026-12-27. In der Auslieferung: acht Inselhäfen, sechs Ankerbuchten, Muringplätze an den Stadtkais |
-| 10 | Stelle merken und als Link teilen (2.6) | 🔨 Entwurf fertig, eigener Browser-Test `hafenStelle` grün; noch nicht live |
-| 11 | Steuerrad kreisförmig drehen, Prototyp (2.12) | 🔨 Prototyp fertig, geht hinter dem Schalter `rad` ausgeschaltet live ([Schalter](../schalter.md)). Am Tablet mit `?probe=rad` ausprobieren, dann entscheiden; bleibt es, Hilfe und Neuigkeit ergänzen |
-| 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
+| 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14), Muringplätze an den Stadtkais | ✅ live seit 2026-12-27 |
+| 10 | Stelle merken und als Link teilen (2.6) | ✅ live seit 2026-12-27 |
+| 11 | Steuerrad kreisförmig drehen, Prototyp (2.12) | 🔨 ausgeschaltet live seit 2026-12-27; am Tablet mit `?probe=rad` ausprobieren, dann entscheiden |
+| 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8), dazu Weinberge, Olivenhaine und Lavendel, danach Felder in Zeeland und Ostfriesland | 🔨 begonnen: Karten von fünf der elf Orte da, Pflanzen gebaut, noch ohne Bilder |
 | 13 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
 | 14 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
 | 15 | Startdialog und Hafenauswahl von Grund auf neu denken, vor allem am Smartphone: Vorschläge erarbeiten und verfeinern, noch nicht umsetzen (2.19) | offen |
@@ -23,7 +23,8 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 17 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
 | 18 | Segel setzen und bergen (2.10) | offen |
 | 19 | Middelfart (2.11) | offen |
-| 20 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
+| 20 | Leine an den Steg trotz „Ins Päckchen“; Auswahl „Ansage“ entfernt ([ADR 0037](../adr/0037-ansage-des-skippers.md)) | 🔨 fertig, noch nicht live |
+| 21 | Neues Revier Elbe und Weser: Hamburg, Stade, Bremen, Bremerhaven, Inseln ([Plan](elbe-und-weser.md)) | offen; nach den Schwimmstegen (17), die es dort überall braucht |
 
 ## Alle offenen Themen, nach Empfehlung
 
@@ -50,14 +51,12 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.3 | Hinnerk und Fiete für alle, mit Schalter | klein | [Zuschauer](hafenkino-ideen.md#werftrechnung-und-zuschauer) |
 | 2.4 | Kamera nicht unter Deck | klein | [Kamera](hafenkino-ideen.md#kamera-nicht-unter-deck) |
 | 2.5 | Yachthafen Sønderborg ausbauen, danach die übrigen Häfen angleichen | mittel | [Häfen angleichen](haefen-angleichen.md) |
-| 2.6 | Stelle merken und als Link teilen | mittel | [Häfen angleichen](haefen-angleichen.md#für-alle) |
 | 2.7 | Werkzeuge und Regeln für Assistenten | klein | [Werkzeuge](haefen-angleichen.md#werkzeuge-und-regeln-für-assistenten) |
 | 2.8 | Reviere Split und Dubrovnik | groß | [Avenir und Dalmatien](avenir-und-dalmatien.md) |
 | 2.9 | Reffen im Hafenkino | mittel | [Reffen](hafenkino-ideen.md#reffen-im-hafenkino) |
 | 2.10 | Segel setzen und bergen: realistischere Zeiten, Crew nötig? (ergebnisoffen prüfen) | klein | [Segel bergen](hafenkino-ideen.md#segel-setzen-und-bergen-zeiten-und-hände) |
 | 2.11 | Middelfart: Marina und Häfen am Kleinen Belt | mittel | [Middelfart](avenir-und-dalmatien.md#middelfart) |
 | 2.12 | Steuerrad am Tablet auch kreisförmig drehen, erst als Prototyp | klein | [Steuerrad](hafenkino-ideen.md#steuerrad-auch-kreisförmig-drehen) |
-| 2.13 | Fehler: Leine an den Steg geht nicht, wenn „Ins Päckchen“ angesagt ist | klein | [Leine an den Steg](hafenkino-ideen.md#leine-an-den-steg-trotz-ansage-ins-päckchen) |
 | 2.14 | Bäume je Revier: Pinien und Zypressen der Adria als Bilder, dann Standorte nach Satellitenkarte | mittel | [Bäume je Revier](haefen-angleichen.md#bäume-je-revier) |
 | 2.15 | Genauere Tiefen für 14 dänische und 7 deutsche Häfen, Dächer der Deutschen Bucht, weitere Lücken | mittel | [Bisher nicht eingeplant](haefen-angleichen.md#bisher-nicht-eingeplant-durchsicht-vom-2026-12-27) |
 | 2.16 | Pfahlwerk unter Stegen und Häusern über dem Wasser | klein bis mittel | [Für alle](haefen-angleichen.md#für-alle) |

@@ -202,21 +202,6 @@ und die übrigen Leinen. Steigerungen: Seitenwind, der vom Ausleger wegdrückt; 
 **Wo:** zuerst im Übungshafen, dann in echten Häfen nach Fotos und Hafenplan. Ob ein Steg schwimmt, nennt OpenStreetMap nur teilweise (`floating`), Ausleger
 sind dort oft als eigene kurze Stege eingetragen, die Tragfähigkeit fehlt. Berührt Physik und Leinen: vorher einen ADR schreiben.
 
-## Leine an den Steg trotz Ansage „Ins Päckchen“
-
-Rückmeldung vom 2026-12-27 mit Bild: Auguste mit dem Bug am Steg, Motorboot daneben, Ansage „Ins Päckchen“. Eine Leine soll auf den Steg, die Crew steht
-mit der Leine in der Hand am Bug und steigt nicht über, obwohl der Steg erreichbar ist.
-
-- **Ursache** (nach dem Code, noch nicht nachgestellt; `src/hafen/crew.ts`): Die Ansage schließt aus, statt nur zu bevorzugen. Bei „Ins Päckchen“ zählen in
-  `betretbar()` nur Boote als Land, und `pickAnchor()` überspringt alle Klampen und Poller an Steg und Kai.
-- **Gewünscht:** Die Ansage legt fest, was zuerst kommt. Tippt der Skipper einen Punkt am Steg an, gilt der immer, und die Crew steigt dorthin über. So steht es
-  auch in ADR 0037 („Ein angetippter blauer Ring geht immer vor“).
-- **Dazu passend:** Im Päckchen sind Landleinen vom Bug und Heck üblich. Ohne angetippten Punkt nimmt die Crew den Steg für Vor- und Achterleine, wenn am
-  Nachbarn nichts Passendes liegt oder der Steg deutlich näher ist. Springs bleiben am Nachbarn.
-- **Bis dahin:** Ansage auf „Crew wählt“ oder „längsseits“ stellen, dann die Leine zum Steg geben.
-- **Prüfen:** im Leinen-Prüfstand (`test-hafen`) die Lage aus dem Bild: Ansage Päckchen, Steg vor dem Bug, Punkt am Steg angetippt, die Leine muss belegt werden.
-  Die Gegenprobe auch: ohne Antippen weiter Klampen des Nachbarn für die Springs.
-
 ## Vorführung „Kräftedreieck“ mit Motorkreuzer und linksdrehender Vindö 50
 
 Gefunden am 2026-12-27: Mit dem Motorkreuzer 34 bleibt die Vorführung im zweiten Schritt hängen und legt mit gut 1,1 kn hart an. Der Test deckt das Boot dort nicht ab.
