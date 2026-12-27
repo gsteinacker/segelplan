@@ -292,6 +292,8 @@ export interface Harbor {
   grund?: 'sund' | 'karst';
   /** Seegraswiesen erst so weit (m) von Stegen und Molen; ohne Angabe 60, in großen Hafenbecken mehr (dort liegt Schlick) */
   wiesenAb?: number;
+  /** Rechtecke (Süd-West, Nord-Ost), in denen das Ufer gemauert ist: dort keine Felsblöcke trotz `kueste` */
+  kaimauer?: [number, number, number, number][];
   /** Sandstreifen, Schilf und Findlinge statt Steinkante am unbebauten Ufer (nur Bild, view/naturufer.ts) */
   naturufer?: boolean;
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach

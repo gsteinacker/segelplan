@@ -343,7 +343,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
       if (l < 0.5 || (Math.abs(ax - bx) < 0.1 && (Math.abs(ax - b.x0) < 1 || Math.abs(ax - b.x1) < 1)) || (Math.abs(ay - by) < 0.1 && (Math.abs(ay - b.y0) < 1 || Math.abs(ay - b.y1) < 1))) continue;
       for (let d = 0; d < l; d += 1.7) {
         const x = ax + ((bx - ax) * d) / l, y = ay + ((by - ay) * d) / l, i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle);
-        if (i < 0 || j < 0 || i >= nx || j >= ny || dHafen[j * nx + i] < 30) continue;
+        if (i < 0 || j < 0 || i >= nx || j >= ny || dHafen[j * nx + i] < 30 || h.kaimauer?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1)) continue;
         const u = hash(x, y), v = hash(y * 2, x);
         steine.push({ x: x + (u - 0.5) * 1.6, y: y + (v - 0.5) * 1.6, r: 0.9 + u * v * 2.2, t: hash(x * 3, y * 5) });
       }

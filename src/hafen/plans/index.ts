@@ -66,6 +66,8 @@ export interface PlanConfig {
   kueste?: 'fels' | 'pinien';
   /** siehe Harbor.wiesenAb */
   wiesenAb?: number;
+  /** siehe Harbor.kaimauer */
+  kaimauer?: [number, number, number, number][];
   /** Das unbebaute Ufer läuft flach aus: Ostsee mit Sand, Schilf und Findlingen, IJsselmeer ohne Findlinge, an der Tide Sand und Schlick (Verteilung erfunden) */
   naturufer?: true;
   /** Gelände aus dem Höhenraster weglassen: Felsen und Land sind eigens gebaut (Helgoland) */
@@ -474,6 +476,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'trogir', stadtkai: true, name: 'Trogir', land: 'HR', kueste: 'fels', laden: () => import('./trogir.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008, wiesenAb: 150,
+    kaimauer: [[-140, 30, 420, 410]], // Altstadtinsel ringsum gemauert (angenommen, außer der Riva nicht belegt)
     // von Westen an Rt Čubrijan vorbei: rote Tonnen an Backbord, grüne Baken an Steuerbord. Tiefen sind Richtwerte, Linien und Breiten geschätzt
     start: { x: -830, y: -60, psiDeg: 0 },
     fairways: [
