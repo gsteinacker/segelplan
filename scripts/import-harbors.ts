@@ -82,6 +82,9 @@ const HARBORS: Def[] = [
   { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40 },
   { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
   { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, bloecke: true, ohne: [586254782] },
+  // Gammel Havn und Nyhavn am engen Belt, südlich der neuen und westlich der alten Brücke
+  { id: 'middelfart', name: 'Middelfart (Gammel Havn)', bbox: [55.5025, 9.7150, 55.5145, 9.7420], harbourDepth: 3.5, ddm: 'middelfart', stadt: 40, bloecke: true },
+  { id: 'middelfart-marina', name: 'Middelfart (Marina)', bbox: [55.4855, 9.7130, 55.4985, 9.7370], harbourDepth: 3.0, ddm: 'middelfart-marina', stadt: 40 },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ddm: 'soenderborg', ursprung: [54.898500, 9.795000], stadt: 40, bloecke: true, ohne: [2415351] },
   // Stadthafen: vom Schloss durch die Klappbrücke bis in den Alssund an der Marina Verdens Ende
   { id: 'soenderborg-stadt', name: 'Sønderborg (Stadthafen)', bbox: [54.9040, 9.7690, 54.9195, 9.7945], harbourDepth: 5.0, ddm: 'soenderborg-stadt', ursprung: [54.908500, 9.785000], stadt: 40, bloecke: true, ohne: [2415351] },

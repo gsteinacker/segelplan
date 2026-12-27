@@ -1,6 +1,6 @@
 # Avenir, Dalmatien und Middelfart
 
-Stand: 2026-12-27. Auguste und Avenir sind gebaut; Dalmatien und Middelfart noch nicht begonnen.
+Stand: 2026-12-27. Auguste und Avenir sind gebaut; Dalmatien und Middelfart auch.
 
 ## Avenir (30-Fuß-Serie, Royal Huisman, Riss Van de Stadt)
 
@@ -54,6 +54,10 @@ Noch zu wählen, je nach Kartenlage. Ablauf: [Einen Hafen ausbauen](../haefen-au
 - Vorher nötig: eigene Hausfarben (heller Kalkstein, Mönch-und-Nonne-Dächer) und Stadtmauern als Bauteil, Bora und Jugo als Wind.
 
 ## Middelfart
+
+**Gebaut am 2026-12-28:** Gammel Havn und Nyhavn aus einem Ausschnitt, die Marina am Fænøsund aus einem zweiten; Tiefen aus Danmarks Dybdemodel, im Becken Richtwerte.
+Beide Beltbrücken stehen als Kulisse (`fachwerkbruecke`, `haengebruecke`), dahinter Jütland als Silhouette (`import-berge.ts`, `NAH`). Offen: der Strom ist nicht belegt und
+darum nur im Hinweis erwähnt, Turm und Kulturhaus sind geschätzt, Kongebro und Kappelsbjerg fehlen. Die Liste unten ist der ursprüngliche Plan.
 
 Gewünscht am 2026-12-27: Marina und die Häfen im Ort. Vor dem Bau an Karte, Hafenseiten und Fotos zu prüfen:
 

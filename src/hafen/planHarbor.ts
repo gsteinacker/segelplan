@@ -656,7 +656,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
     }), laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, berge: (BERGE as Record<string, Harbor['berge']>)[cfg.id], naturufer: cfg.naturufer, blocks: [], tasks,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;

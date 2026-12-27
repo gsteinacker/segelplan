@@ -3,7 +3,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const HAEFEN = ['split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica',
-  'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica'];
+  'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'middelfart', 'middelfart-marina'];
+/** wo das andere Ufer näher liegt: Beginn der ersten Kulisse (km) */
+const NAH: Record<string, number> = { middelfart: 0.75, 'middelfart-marina': 0.8 };
 const SCHRITT = 2.5, WEIT = 36, CACHE = '.cache/berge', ZIEL = 'src/hafen/berge.json';
 /** Entfernungen der drei Kulissen (km); näher als 1,3 km steht das Gelände des Hafens selbst */
 const LAGEN = [[1.3, 5], [5, 13], [13, WEIT]];
@@ -27,7 +29,7 @@ for (const id of wahl.length ? wahl : HAEFEN) {
     }
   } finally { writeFileSync(datei, JSON.stringify(profile)); }
   // Blickwinkel in Hundertstel Grad von 3 m Augenhöhe, mit Erdkrümmung (Strahlenbrechung 0,13)
-  const lagen = LAGEN.map(([von, bis]) => Array.from({ length: 360 / SCHRITT }, (_, i) => {
+  const lagen = LAGEN.map(([ab, bis], lage) => [lage ? ab : NAH[id] ?? ab, bis]).map(([von, bis]) => Array.from({ length: 360 / SCHRITT }, (_, i) => {
     const p = profile[i * SCHRITT]; let best = 0;
     p.forEach((h, k) => { const d = (k / (p.length - 1)) * WEIT * 1000; if (h === null || h < 5 || d < von * 1000 || d >= bis * 1000) return; best = Math.max(best, (Math.atan((h - 3 - (d * d * 0.87) / 12_742_000) / d) * 18000) / Math.PI); });
     return Math.round(best);

@@ -598,10 +598,53 @@ function felsen(w: Extract<Wahrzeichen, { art: 'felsen' }>): THREE.Group {
   return g;
 }
 
+/**
+ * Beltbrücken: aus wenigen Stäben gebaut, alles ein Netz. Ohne Nebel, sonst wären sie auf 1,5 km verschwunden; dafür ist der Dunst in die Farbe gemischt.
+ * Gliederung nach Fotos vereinfacht, Zahl der Felder geschätzt.
+ */
+function beltbruecke(w: Extract<Wahrzeichen, { art: 'fachwerkbruecke' | 'haengebruecke' }>): THREE.Group {
+  const g = new THREE.Group(), l = Math.hypot(w.bis[0] - w.von[0], w.bis[1] - w.von[1]), stahl: THREE.BufferGeometry[] = [], beton: THREE.BufferGeometry[] = [];
+  const stab = (a: [number, number, number], b: [number, number, number], d: number, ziel = stahl) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), q = new THREE.BoxGeometry(d, A.distanceTo(B), d);
+    ziel.push(q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2));
+  };
+  const q = w.b / 2;
+  if (w.art === 'fachwerkbruecke') {
+    // Obergurt: über den Pfeilern doppelt so hoch wie in Feldmitte
+    const oben = (x: number) => { const d = Math.min(...w.pfeiler.map((p) => Math.abs(p - x))); return w.h + 9 + 13 * Math.max(0, 1 - d / 55) ** 1.3; };
+    const a = w.pfeiler[0] - 137, e = w.pfeiler.at(-1)! + 137, n = Math.round((e - a) / 13.7);
+    stahl.push(new THREE.BoxGeometry(l, 2.2, w.b).translate(l / 2, w.h, 0));
+    for (let i = 0; i < n; i++) for (const z of [-q, q]) {
+      const x0 = a + ((e - a) * i) / n, x1 = a + ((e - a) * (i + 1)) / n;
+      stab([x0, oben(x0), z], [x1, oben(x1), z], 1.3); stab([x0, w.h, z], [x0, oben(x0), z], 0.8);
+      stab(i % 2 ? [x0, oben(x0), z] : [x0, w.h, z], i % 2 ? [x1, w.h, z] : [x1, oben(x1), z], 0.8);
+    }
+    for (const p of w.pfeiler) beton.push(new THREE.BoxGeometry(9, w.h + 4, w.b + 4).translate(p, (w.h - 5) / 2, 0));
+    for (const p of [a, e]) beton.push(new THREE.BoxGeometry(12, w.h + 3, w.b + 3).translate(p, w.h / 2 - 2, 0));
+    // Zufahrten auf Betonstützen
+    for (let x = a - 30; x > 8; x -= 30) beton.push(new THREE.BoxGeometry(3, w.h, w.b).translate(x, w.h / 2, 0));
+    for (let x = e + 30; x < l - 8; x += 30) beton.push(new THREE.BoxGeometry(3, w.h, w.b).translate(x, w.h / 2, 0));
+  } else {
+    const [p0, p1] = w.pfeiler, seil = (x: number) => x < p0 ? w.h + (w.turm - w.h) * (1 - (p0 - x) / 240) ** 1.15 : x > p1 ? w.h + (w.turm - w.h) * (1 - (x - p1) / 240) ** 1.15 : w.h + 4 + (w.turm - w.h - 4) * ((2 * x - p0 - p1) / (p1 - p0)) ** 2;
+    beton.push(new THREE.BoxGeometry(l, 3, w.b).translate(l / 2, w.h, 0));
+    for (const p of [p0, p1]) for (const z of [-q, q]) beton.push(new THREE.BoxGeometry(7, w.turm + 4, 5).translate(p, w.turm / 2 - 2, z));
+    for (const p of [p0, p1]) for (const y of [w.h - 5, w.turm - 4]) beton.push(new THREE.BoxGeometry(5, 5, w.b).translate(p, y, 0));
+    for (const z of [-q, q]) for (let x = p0 - 238; x < p1 + 236; x += 20) { const n = Math.min(x + 20, p1 + 238); stab([x, seil(x), z], [n, seil(n), z], 0.9); if (seil(n) > w.h + 3) stab([n, w.h, z], [n, seil(n), z], 0.25); }
+    for (let x = p0 - 240; x > 10; x -= 40) beton.push(new THREE.BoxGeometry(3, w.h, w.b * 0.7).translate(x, w.h / 2, 0));
+    for (let x = p1 + 240; x < l - 10; x += 40) beton.push(new THREE.BoxGeometry(3, w.h, w.b * 0.7).translate(x, w.h / 2, 0));
+  }
+  for (const [teile, color] of [[stahl, '#8d9aa3'], [beton, '#a9b1b4']] as const) {
+    g.add(new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 1, fog: false }))); teile.forEach((t) => t.dispose());
+  }
+  g.position.set(w.von[0], 0, -w.von[1]); g.rotation.y = Math.atan2(w.bis[1] - w.von[1], w.bis[0] - w.von[0]);
+  return g;
+}
+
 export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
+    if (w.art === 'fachwerkbruecke' || w.art === 'haengebruecke') { g.add(beltbruecke(w)); return; } // ebenso
     if (w.art === 'stadtmauer') { g.add(baueStadtmauer(w, boden)); return; } // ebenso
     const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);

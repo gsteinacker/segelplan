@@ -63,6 +63,7 @@ export interface Neighbor {
 /** Großes Schiff fest am Kai (Mitte x, Nord y, Bug nach psiDeg mathematisch wie bei den Booten): alter Segler mit 1 bis 3 Masten oder Fähre; Länge l, Breite b */
 export interface Schiff { art: 'segler' | 'faehre'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
+interface Beltbruecke { x: number; y: number; psiDeg: 0; von: [number, number]; bis: [number, number]; h: number; pfeiler: number[]; turm: number; b: number }
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'bake'; x: number; y: number; psiDeg: number }
   /** Windmühle: b = Durchmesser unten, h = Höhe bis zur Haube; psiDeg: wohin die Flügel schauen */
@@ -112,6 +113,9 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
+  /** Brücken als Kulisse, in Weltkoordinaten von … bis: Durchfahrtshöhe h, Pfeiler in m ab `von`. Fachwerk: Kasten auf Strompfeilern, über ihnen höher (Kleiner Belt, 1935);
+   *  Hängebrücke: zwei Pylone der Höhe turm, Tragseile und Hänger (Kleiner Belt, 1970) */
+  | ({ art: 'fachwerkbruecke' } & Beltbruecke) | ({ art: 'haengebruecke' } & Beltbruecke)
   | { art: 'felsen'; x: number; y: number; psiDeg: 0; pts: [number, number][]; west: number; ost: number; turm: number; nadeln: { x: number; y: number; r: number; h: number }[] };
 /** Geländehöhe über der Landfläche in m (nur Bild) */
 export interface HoehenGrid { x0: number; y0: number; cell: number; nx: number; ny: number; m: Float32Array }

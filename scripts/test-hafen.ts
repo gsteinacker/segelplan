@@ -603,6 +603,10 @@ if (dran()) {
     krivica: [[44, 14], []],
     balvanida: [[44, 14], []],
     // Smålandsfahrwasser und besonders schöne Häfen: wie in OpenStreetMap, nicht unabhängig geprüft
+    // Middelfart ebenso
+    'middelfart': [[55, 9], [['C0928', 30.483, 43.481, 'G', 'F']]],
+    'middelfart-nyhavn': [[55, 9], [['C0928', 30.483, 43.481, 'G', 'F']]],
+    'middelfart-marina': [[55, 9], [['C0964', 29.516, 43.407, 'G', 'F']]],
     omoe: [[55, 11], [['C1638', 10.332, 9.644, 'W', 'Oc', 5], ['C1641.1', 10.337, 10.302, 'W', 'F'], ['C1641', 10.411, 10.367, 'R', 'F']]],
     agersoe: [[55, 11], [['C1642', 12.659, 11.940, 'G', 'F']]],
     vejroe: [[55, 11], [['C1732', 2.312, 22.153, 'W', 'Oc', 5]]],

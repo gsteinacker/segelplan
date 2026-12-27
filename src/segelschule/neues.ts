@@ -19,6 +19,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Middelfart am Kleinen Belt',
+    text: 'Drei neue Häfen: der alte Hafen mit Holzbooten und Kirchturm, Nyhavn rund um das Kulturhaus und die große Marina am Fænøsund. Über dem Belt stehen die alte und die neue Brücke.',
+    bild: { name: 'middelfart', alt: 'Die Auguste läuft in den alten Hafen von Middelfart ein' },
+    link: { href: '/hafenkino/?hafen=middelfart', text: 'Nach Middelfart' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Amtliche Tiefen in allen dänischen Häfen',
     text: 'Auch Sønderborg, Dyvig, Korshavn und die Häfen im Smålandsfahrwasser zeigen draußen jetzt die Tiefen nach dem amtlichen dänischen Modell. In der Dyvig und vor Korshavn liegen die Ankerlieger deshalb an neuen Stellen.',
     link: { href: '/hafenkino/?hafen=dyvig', text: 'In die Dyvig' },

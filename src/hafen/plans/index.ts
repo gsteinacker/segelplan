@@ -198,6 +198,15 @@ const LEMMER = {
   ],
 } satisfies Partial<PlanConfig>;
 
+/** Middelfart. Brücken: Achsen und Pfeiler aus OpenStreetMap; Durchfahrt 33 und 44 m, Pylone rund 120 m (allgemein bekannte Maße, nicht nachgeschlagen).
+ *  St. Nicolai: Lage aus der Karte, Turmhöhe und Helm geschätzt. Kulturhaus: vorpatiniertes Zink, runde Seite zum Hafen (VisitDenmark, e-architect; gelesen am 2026-12-28), Höhe geschätzt.
+ *  Henner Friisers Hus an der Brogade: rot getünchtes Fachwerk (VisitDenmark). */
+const MIDDELFART_BAUTEN: Wahrzeichen[] = [
+  { art: 'kirchturm', x: -46.5, y: -200, psiDeg: -21, b: 7.5, h: 22, helm: 11, dach: '#8f4a38', wand: '#a4553f' },
+  { art: 'fachwerkbruecke', x: -1183, y: 1026, psiDeg: 0, von: [-1498, 531], bis: [-864, 1519], h: 33, pfeiler: [280, 438, 657, 822], turm: 0, b: 16 },
+  { art: 'haengebruecke', x: 1340, y: 1105, psiDeg: 0, von: [536, 1392], bis: [2149, 822], h: 44, pfeiler: [524, 1124], turm: 120, b: 30 },
+];
+const MIDDELFART_HAUS: PlanConfig['einzelhaus'] = [{ x: 505, y: -310, r: 25, wand: '#7b858a', dach: '#6c757a', h: 13 }];
 const SVENDBORG_TIEF: PlanConfig['fairways'] = [
   { line: [[-325, -120], [-325, -420]], w: 50, depth: 3, luecke: true }, { line: [[-440, -295], [-340, -295]], w: 60, depth: 3, luecke: true },
 ];
@@ -257,6 +266,36 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Klokketårn: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt, Bauform vereinfacht
     wahrzeichen: [{ art: 'glockenturm', x: 565.2, y: -69.8, psiDeg: -1, b: 9, h: 30 }],
     hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby liegen fest am Anleger, die Tiefen sind geschätzt. ${OSTSEE}`,
+  },
+  {
+    id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0007, flaggen: DK_FLOTTE,
+    wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
+    // aus dem Snævringen von Nordosten zwischen dem grünen Feuer und der langen Mole hinein
+    start: { x: -90, y: 130, psiDeg: 222 },
+    fairways: [{ line: [[-90, 130], [-190, 30], [-222, -15], [-221, -46], [-200, -62], [-135, -96]], w: 16, depth: 4 }],
+    box: [0, 0], boxText: '',
+    quay: [-150, -108], quayText: 'am Südkai vor den alten Häusern',
+    // Boote mit Rang im Kulturhafen: Lage erfunden, Maße geschätzt
+    schiffe: [{ art: 'segler', x: -178, y: -65, psiDeg: 153, l: 17, b: 4.6, farbe: '#20242a', masten: 2 }, { art: 'segler', x: -156, y: -76, psiDeg: 153, l: 14, b: 4.2, farbe: '#e9e5da', masten: 1 }],
+    hinweis: `Der alte Hafen von 1837 ist heute ein Kulturhafen für Holzboote. Im Snævringen läuft oft kräftiger Strom quer zur Einfahrt; stell ihn dir unter „Böen, Strom“ ein. Tiefe im Becken: Richtwert. ${OSTSEE}`,
+  },
+  {
+    id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0007, flaggen: DK_FLOTTE,
+    wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
+    start: { x: 420, y: -70, psiDeg: -35 },
+    fairways: [{ line: [[420, -70], [520, -150], [546, -195], [549, -220], [558, -262]], w: 14, depth: 4 }],
+    box: [590, -262], boxText: 'an einem der beiden Stege im Osten',
+    quay: [512, -266], quayText: 'am Steg rund um das Kulturhaus',
+    hinweis: `Mitten im Becken steht das Kulturhaus auf einer runden Insel. Vor der Einfahrt läuft oft kräftiger Strom; stell ihn dir unter „Böen, Strom“ ein. Tiefe im Becken: Richtwert. ${OSTSEE}`,
+  },
+  {
+    id: 'middelfart-marina', name: 'Middelfart (Marina)', laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    // vom Fænøsund aus Nordwest hinter die lange Mole mit dem grünen Feuer; nördlich davon ist es flach
+    start: { x: -330, y: 60, psiDeg: -8 },
+    fairways: [{ line: [[-330, 60], [-150, 22], [-60, 45], [60, 40], [130, -10], [190, -60]], w: 24, depth: 3 }],
+    box: [130, -60], boxText: 'an einem der Stege an der langen Mole',
+    quay: [140, 78], quayText: 'am Kopf des nördlichen Stegs',
+    hinweis: `Große Marina am Fænøsund mit rund 500 Plätzen. Nördlich der Einfahrt wird es schnell flach. ${OSTSEE}`,
   },
   {
     id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,

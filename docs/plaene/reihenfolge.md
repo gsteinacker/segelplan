@@ -22,7 +22,7 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 16 | Reffen (2.9) | ✅ live seit 2026-12-28, ausgeschaltet hinter dem Schalter `reffen` ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)); über das Einschalten entscheidet der Nutzer |
 | 17 | Schwimmstege mit Auslegern und Übung (2.18) | 🔨 Übungssteg und Lektion gebaut, Schalter `schwimmsteg` ([ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md)); in echten Häfen offen |
 | 18 | Segel setzen und bergen (2.10) | ✅ Zeiten live, ausgeschaltet, derselbe Schalter `reffen`; offen, ob die Crew dafür an den Leinen fehlt |
-| 19 | Middelfart (2.11) | offen |
+| 19 | Middelfart (2.11) | 🔨 Gammel Havn, Nyhavn und Marina gebaut, in Prüfung |
 | 20 | Leine an den Steg trotz „Ins Päckchen“; Auswahl „Ansage“ entfernt ([ADR 0037](../adr/0037-ansage-des-skippers.md)) | ✅ live seit 2026-12-27 |
 | 21 | Neues Revier Elbe und Weser: Hamburg, Stade, Bremen, Bremerhaven, Inseln ([Plan](elbe-und-weser.md)) | offen; nach den Schwimmstegen (17), die es dort überall braucht |
 | 22 | Flensburger Förde: Flensburg mit Museumshafen und Hafenspitze, Ochseninseln, Egernsund, Marina Minde, Bockholmwik, Gelting und weitere; Raps, Windräder, Hügel ([Plan](flensburger-foerde.md)) | offen; braucht die Schwimmstege (17) |
