@@ -1,5 +1,6 @@
 // Selbsttest der Hafenbelegung (Teil von `npm test`): In jedem echten Hafen bleibt der Weg vom Start zu jedem Liegeplatz frei, auch wenn er
 // voll oder knallvoll ist, die zusätzlichen Boote liegen im Wasser und nicht ineinander, und es gibt immer eine Aufgabe.
+import { dran } from './teilen';
 import { spawn } from 'node:child_process';
 import { buildManeuverParams } from '../src/physics/maneuver';
 import { findBoat, HARBOR_BOATS } from '../src/model/boats';
@@ -20,7 +21,7 @@ type P = [number, number];
 const box = (p: P[]) => [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
 
 // Ohne Angabe beide Boote und die Schleuse, jedes in einem eigenen Prozess nebeneinander (zusammen sonst gut zwei Minuten)
-const wahl = process.argv.slice(2);
+const wahl = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!wahl.length) {
   const ende = await Promise.all(['hr352', 'contessa32', 'schleuse'].map((b) => new Promise<number | null>((f) => spawn(process.execPath, ['--import', 'tsx', process.argv[1], b], { stdio: 'inherit' }).on('exit', f))));
   process.exit(ende.every((c) => c === 0) ? 0 : 1);
@@ -28,8 +29,10 @@ if (!wahl.length) {
 
 await Promise.all(PLANS.map((p) => ladePlan(p.id)));
 for (const id of wahl.filter((w) => w !== 'schleuse')) {
-  const o = findBoat(id, HARBOR_BOATS)!, mp = buildManeuverParams(o), fehler: string[] = []; let meist = 0;
+  const o = findBoat(id, HARBOR_BOATS)!, mp = buildManeuverParams(o), fehler: string[] = []; let meist = 0, gerechnet = 0;
   for (const p of PLANS) {
+    if (!dran()) continue;
+    gerechnet++;
     const zahl: number[] = []; let boxen = false;
     for (const s of ['normal', 'voll', 'knallvoll'] as const) {
       const h = buildPlanHarbor(o, p, s), w = wegsuche(h, o.hull.draft + 0.1, 2.2, p.engstelle ? 1 : 2), wo = `${p.id} ${s}`, da = h.available.filter((t) => t !== 'frei');
@@ -69,7 +72,7 @@ for (const id of wahl.filter((w) => w !== 'schleuse')) {
     }
     if (!(zahl[0] < zahl[1] && zahl[1] < zahl[2])) fehler.push(`${p.id}: ${zahl.join(' / ')} Boote`);
   }
-  report(`Belegung mit ${o.name}`, !fehler.length, fehler.length ? fehler.join('; ') : `${PLANS.length} Häfen voll und knallvoll befahrbar, höchstens ${meist} Boote`);
+  report(`Belegung mit ${o.name}`, !fehler.length, fehler.length ? fehler.join('; ') : `${gerechnet} Häfen voll und knallvoll befahrbar, höchstens ${meist} Boote`);
 }
 // Schleuse in „knallvoll“ (ADR 0038): alle Hafenboote in jeder Kammer, 60 Auslosungen; der Zufall ist gesät, damit der Test immer dasselbe prüft
 if (wahl.includes('schleuse')) {

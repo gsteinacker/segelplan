@@ -1,6 +1,8 @@
 // Browser-Tests des Kartentischs (Puppeteer + Chrome, Vite startet selbst): `npm run test:e2e`.
 //   --update   Referenzwerte in scripts/golden/ neu schreiben (nach einer gewollten Änderung)
 //   --only=a,b nur diese Tests (Namen siehe TESTS unten)
+//   --plaetze=n so viele Browser nebeneinander (ADR 0043), 1: alles nacheinander wie früher
+//   --rechner=i/n nur der i-te von n Anteilen (CI)
 // Chrome: Umgebungsvariable CHROME_PATH, sonst die übliche Installation unter macOS bzw. Linux.
 // Datum und Zufall sind festgelegt, damit jeder Lauf gleich ist. Beschreibung: docs/testing.md.
 
@@ -15,7 +17,8 @@ import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
 import { NEUES } from '../src/segelschule/neues';
 import { SEITEN } from './seo';
-import { NUR_LOKAL } from './testplan';
+import { E2E_ALLEIN, E2E_DAUER, NUR_LOKAL } from './testplan';
+import { nebeneinander } from './nebeneinander';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ROOT = resolve(import.meta.dirname, '..');
@@ -23,6 +26,7 @@ const GOLDEN = join(ROOT, 'scripts/golden');
 const OUT = join(tmpdir(), 'segelplan-e2e');
 const args = process.argv.slice(2);
 const UPDATE = args.includes('--update');
+const PLATZ = args.find((a) => a.startsWith('--platz='))?.slice(8); // gesetzt: Dieser Prozess ist einer der Browser nebeneinander
 const ONLY = (args.find((a) => a.startsWith('--only='))?.slice(7) || process.env.E2E_ONLY || undefined)?.split(',');
 
 const CHROME = process.env.CHROME_PATH ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync);
@@ -1882,6 +1886,148 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenRad() {
+    // Steuerrad: im Kreis drehen und seitlich ziehen, beides bis zum Anschlag, am Tablet, Handy und mit der Maus; die Pinne nur seitlich
+    for (const [w, h] of [[1280, 800], [820, 1180], [390, 844], [844, 390]]) {
+      const page = await browser.newPage(), errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: w, height: h, isMobile: w < 1000, hasTouch: w < 1000 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&probe=rad`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.evaluate(async () => { (document.querySelector('#startleiste .primary.los') as HTMLElement).click(); await new Promise((f) => setTimeout(f, 1200)); });
+      const m = await page.evaluate(() => { const r = document.querySelector('.rud-rad svg')!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, k: Math.min(r.width, r.height) * 0.38 }; });
+      const wert = () => page.evaluate(() => Number(document.querySelector('.rud-rad')!.getAttribute('aria-valuenow')));
+      /** Weg in Radien um die Nabe; Ruder vorher mittschiffs */
+      const zug = async (weg: [number, number][]) => {
+        await page.keyboard.press('m');
+        const p = weg.map(([x, y]) => [m.x + x * m.k, m.y + y * m.k] as const), t = w < 1000 ? await page.touchscreen.touchStart(p[0][0], p[0][1]) : null;
+        if (!t) { await page.mouse.move(p[0][0], p[0][1]); await page.mouse.down(); }
+        for (const q of p.slice(1)) await (t ? t.move(q[0], q[1]) : page.mouse.move(q[0], q[1]));
+        // Berührungen kommen erst mit dem nächsten Bild an
+        await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+        const v = await wert(); if (t) await t.end(); else await page.mouse.up();
+        return v;
+      };
+      const kreis = (von: number, um: number): [number, number][] => Array.from({ length: 13 }, (_, i) => { const a = (von + (um * i) / 12) * Math.PI / 180; return [Math.sin(a), -Math.cos(a)]; });
+      const gerade = (x0: number, y0: number, dx: number): [number, number][] => Array.from({ length: 9 }, (_, i) => [x0 + (dx * i) / 8, y0]);
+      const r: Record<string, number> = {
+        obenRechts: await zug(kreis(0, 160)), obenLinks: await zug(kreis(0, -160)), seiteRechts: await zug(kreis(90, 160)), untenLinks: await zug(kreis(180, -160)), halb: await zug(kreis(-60, 80)),
+        zurueck: await zug([...kreis(0, 200), ...kreis(200, -40)]), ziehRechts: await zug(gerade(0, -1, 2.5)), ziehLinks: await zug(gerade(0, -1, -2.5)), ziehUnten: await zug(gerade(0, 1, 2.5)), nabe: await zug(gerade(0, 0, 1.2)), quer: await zug(gerade(-1, 0, 2)),
+      };
+      const nah = (v: number, s: number, t = 2) => Math.abs(v - s) <= t;
+      ok(r.obenRechts === 35 && r.obenLinks === -35 && r.seiteRechts === 35 && r.untenLinks === -35, `${w}px: im Kreis bis zum Anschlag, oben, seitlich und unten angefasst (${JSON.stringify(r)})`);
+      ok(nah(r.halb, 20) && nah(r.zurueck, 25), `${w}px: Rad folgt dem Finger, vom Anschlag ohne Leerweg zurück (${r.halb}, ${r.zurueck})`);
+      ok(r.ziehRechts === 35 && r.ziehLinks === -35 && r.ziehUnten === 35 && nah(r.nabe, 18) && nah(r.quer, 30), `${w}px: seitlich ziehen wie bisher (${JSON.stringify(r)})`);
+      ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
+  async hafenSchalter() {
+    // Schalter (ADR 0042) am Beispiel des Steuerrads: oben anfassen und 160° im Kreis drehen, voller Ausschlag nur eingeschaltet
+    for (const [was, such, datei, soll] of [
+      ['Voreinstellung', '', '{}', false], ['Webseite an', '', '{"rad":true}', true], ['Gerät aus vor Webseite an', '&probe=-rad', '{"rad":true}', false],
+      ['Gerät an', '&probe=rad', '{}', true], ['kaputte Datei, unbekannter Schalter', '&probe=gibtsnicht,constructor', '<html>', false],
+    ] as [string, string, string, boolean][]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: 1280, height: 800 });
+      await page.setRequestInterception(true);
+      page.on('request', (q) => void (q.url().includes('schalter.json') ? q.respond({ contentType: 'application/json', body: datei }) : q.continue()));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      const lade = async (s: string) => {
+        await page.goto(`${base}hafenkino/?boot=hr352${s}`, { waitUntil: 'load' });
+        await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+        await page.evaluate(async () => { (document.querySelector('#startleiste .primary.los') as HTMLElement).click(); await new Promise((f) => setTimeout(f, 1200)); });
+      };
+      const dreh = async () => {
+        const m = await page.evaluate(() => { const r = document.querySelector('.rud-rad svg')!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, k: Math.min(r.width, r.height) * 0.38 }; });
+        await page.keyboard.press('m'); await page.mouse.move(m.x, m.y - m.k); await page.mouse.down();
+        for (let a = 16; a <= 160; a += 16) await page.mouse.move(m.x + m.k * Math.sin(a * Math.PI / 180), m.y - m.k * Math.cos(a * Math.PI / 180));
+        await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+        const v = await page.evaluate(() => Number(document.querySelector('.rud-rad')!.getAttribute('aria-valuenow'))); await page.mouse.up(); return v;
+      };
+      await lade(such);
+      const v = await dreh(), adresse = await page.evaluate(() => location.search);
+      ok((v === 35) === soll && !adresse.includes('probe') && !errors.length, `${was}: Drehen ${soll ? 'an' : 'aus'} (Ruder ${v}, ${adresse}, ${errors[0] ?? 'keine Fehler'})`);
+      if (was === 'Gerät an') {
+        await lade(''); const w = await dreh(); await lade('&probe=aus'); const x = await dreh();
+        ok(w === 35 && x !== 35, `Gerät merkt sich die Probe, „aus“ vergisst sie (${w}, ${x})`);
+      }
+      await ctx.close();
+    }
+  },
+  async hafenStelle() {
+    // Stelle merken und als Link teilen: Start dort, Hinweis bei Land, fremde Werte schaden nicht, Dialog am Rechner und auf dem Handy
+    const seite = async (such: string, w = 1280, h = 800) => {
+      const page = await browser.newPage(), errors: string[] = [];
+      await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?${such}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      return { page, errors };
+    };
+    const lage = () => { const H = (window as any).__hafen, z = document.querySelector<HTMLElement>('.sl-stelle')!; return { x: H.sim.x, y: H.sim.y, kurs: (450 - H.sim.psi * 180 / Math.PI) % 360, u: H.sim.u, wind: H.st.windKn, aus: H.st.windFromDeg, zeile: z.hidden ? '' : z.firstElementChild!.textContent!, fremd: z.querySelectorAll('img').length }; };
+    const ort = 'boot=hr352&hafen=korcula&stelle=-60,-190,280,1.5&wind=14,45&name=';
+    for (const [w, h] of [[1280, 800], [390, 844]]) {
+      const { page, errors } = await seite(`${ort}Vor%20der%20Gasse%3Cimg%20src%3Dx%3E`, w, h);
+      const v = await page.evaluate(lage);
+      ok(Math.hypot(v.x + 60, v.y + 190) < 1 && Math.abs(v.kurs - 280) < 1 && Math.abs(v.u - 0.77) < 0.05 && v.wind === 14 && v.aus === 45, `${w}px: Boot liegt an der Stelle aus dem Link (${JSON.stringify(v)})`);
+      ok(/Vor der Gasse<img src=x>/.test(v.zeile) && !v.fremd, `${w}px: Name steht als Text in der Startleiste`);
+      await page.evaluate(() => (document.querySelector('#startleiste .primary.los') as HTMLElement).click());
+      await page.waitForFunction(() => !document.body.classList.contains('einstellen'));
+      const n = await page.evaluate(lage);
+      ok(Math.hypot(n.x + 60, n.y + 190) < 5, `${w}px: Start dort, nicht am üblichen Ort (${n.x.toFixed(0)}, ${n.y.toFixed(0)})`);
+      const d = await page.evaluate(async () => {
+        const warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)); await warte(1.2);
+        const k = document.querySelector<HTMLElement>('#stellebtn')!, r = k.getBoundingClientRect(), frei = r.width > 0 && r.left >= 0 && r.right <= innerWidth && k.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        k.click(); await warte(0.2);
+        const q = document.querySelector<HTMLDialogElement>('.stelle-dialog')!, b = q.getBoundingClientRect(), name = q.querySelector<HTMLInputElement>('#stelle-name')!;
+        name.value = 'Meine Stelle'; name.dispatchEvent(new Event('input'));
+        const link = q.querySelector<HTMLInputElement>('.stelle-link')!.value, pause = (window as any).__hafen.st.paused;
+        [...q.querySelectorAll('button')].find((x) => x.textContent === 'Merken')!.click();
+        const eintrag = q.querySelector<HTMLAnchorElement>('li a')?.href; [...q.querySelectorAll('button')].find((x) => x.textContent === 'Schließen')!.click(); await warte(0.1);
+        return { frei, passt: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, link, eintrag, pause, weiter: !(window as any).__hafen.st.paused };
+      });
+      const p = new URL(d.link).searchParams, xy = p.get('stelle')!.split(',').map(Number);
+      ok(d.frei && d.passt && d.pause && d.weiter, `${w}px: Knopf frei, Dialog im Bild, Spiel hält an und fährt weiter (${JSON.stringify(d)})`);
+      ok(p.get('hafen') === 'korcula' && p.get('boot') === 'hr352' && Math.hypot(xy[0] + 60, xy[1] + 190) < 8 && p.get('name') === 'Meine Stelle' && d.eintrag === d.link, `${w}px: Link mit Ort und Namen, Stelle gemerkt`);
+      ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+    {
+      // mehrere Stellen in verschiedenen Häfen: bleiben nach dem Neuladen, stehen auch vor dem Start bereit, einzeln löschbar
+      const { page } = await seite('boot=hr352&hafen=korcula');
+      await page.evaluate(() => localStorage.removeItem('hafen.stellen'));
+      const merke = (name: string) => page.evaluate(async (n) => {
+        (document.querySelector('#startleiste .primary.los') as HTMLElement).click(); await new Promise((f) => setTimeout(f, 1200));
+        document.querySelector<HTMLElement>('#stellebtn')!.click(); const q = document.querySelector('.stelle-dialog')!; q.querySelector<HTMLInputElement>('#stelle-name')!.value = n;
+        [...q.querySelectorAll('button')].find((x) => x.textContent === 'Merken')!.click();
+      }, name);
+      for (const [hafen, name] of [['korcula', 'Eins'], ['trogir', 'Zwei'], ['hvar', 'Drei']]) {
+        await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'load' });
+        await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+        await merke(name);
+      }
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const l = await page.evaluate(() => {
+        document.querySelector<HTMLElement>('#stellebtn')!.click(); const q = document.querySelector('.stelle-dialog')!, namen = () => [...q.querySelectorAll('li a')].map((x) => x.textContent);
+        const alle = namen(), ziel = q.querySelectorAll<HTMLAnchorElement>('li a')[1].href; q.querySelectorAll<HTMLElement>('li button')[0].click(); return { alle, ziel, rest: namen() };
+      });
+      ok(l.alle.join() === 'DreiHvar,ZweiTrogir,EinsKorčula' && l.rest.join() === 'ZweiTrogir,EinsKorčula', `mehrere Stellen gemerkt, vor dem Start wählbar, einzeln gelöscht (${JSON.stringify(l)})`);
+      await page.goto(l.ziel, { waitUntil: 'load' }); await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      ok(await page.evaluate(() => (window as any).__hafen.st.harbor === 'trogir' && !document.querySelector<HTMLElement>('.sl-stelle')!.hidden), 'gemerkte Stelle in einem anderen Hafen lädt');
+      await page.close();
+    }
+    const land = await seite('boot=hr352&hafen=korcula&stelle=-100,40,0,0&name=Kirche'), l = await land.page.evaluate(lage);
+    ok(Math.hypot(l.x + 100, l.y - 40) > 50 && /an Land/.test(l.zeile), `Stelle an Land: üblicher Start mit Hinweis (${JSON.stringify(l)})`);
+    await land.page.evaluate(() => (document.querySelector('.sl-stelle button') as HTMLElement).click());
+    ok(await land.page.evaluate(() => document.querySelector<HTMLElement>('.sl-stelle')!.hidden && !location.search.includes('stelle')), '„Normaler Start“ nimmt die Stelle aus Leiste und Adresse');
+    await land.page.close();
+    for (const wert of ['abc', '1,2', '1e99,0,0,0', ',,,']) { const q = await seite(`boot=hr352&hafen=korcula&stelle=${wert}`), z = await q.page.evaluate(lage); ok(!z.zeile && Number.isFinite(z.x) && !q.errors.length, `unsinnige Stelle „${wert}“: normaler Start`); await q.page.close(); }
+  },
   async hafenRevierkarte() {
     // Revierkarte (ADR 0034): Hafen auf der Karte wählen; Lemmer im Ort, Boote warten vor der Brücke
     for (const [w, h] of [[1280, 800], [390, 844]]) {
@@ -1930,6 +2076,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
       await page.goto(`${base}hafenkino/?boot=hr352&hafen=lyoe`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const vor = await page.evaluate(async () => { const sel = document.querySelector<HTMLSelectElement>('.sl-belegung select')!, name = sel.selectedOptions[0].textContent, ohne = location.search; sel.value = 'normal'; sel.dispatchEvent(new Event('change')); await new Promise((f) => setTimeout(f, 500)); return { name, ohne, leer: location.search }; });
+      ok(vor.name === 'normal' && !vor.ohne.includes('belegung') && vor.leer.includes('belegung=leer'), `${w}px: Voreinstellung normal, „leer“ steht in der Adresse (${JSON.stringify(vor)})`);
       const r = await page.evaluate(async () => {
         const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), sel = document.querySelector<HTMLSelectElement>('.sl-belegung select')!;
         const zahl = () => H.mooring.h.neighbors.length, stand = [zahl()], q = sel.getBoundingClientRect();
@@ -1943,6 +2091,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const z = H.mooring.h.tasks.quer.zone; Object.assign(H.sim, { x: z.x, y: z.y, psi: z.psi, u: 0, v: 0, r: 0 });
         return { da, stand, adresse, aufgaben, uebung, titel: H.mooring.h.tasks.quer.title, wieder: H.mooring.h.neighbors.length };
       });
+      ok(await page.evaluate(() => [...document.querySelectorAll('.sl-belegung option')].map((x) => x.textContent).join() === 'leer,normal,voll'), `${w}px: Stufen heißen leer, normal, voll`);
       ok(r.da && r.stand[0] < r.stand[1] && r.stand[1] < r.stand[2], `${w}px: Belegung wählbar, mehr Boote (${JSON.stringify(r)})`);
       ok(/belegung=knallvoll/.test(r.adresse) && /quer/.test(r.aufgaben) && !/box|laengsseits/.test(r.aufgaben) && r.uebung && r.wieder === r.stand[2], `${w}px: knallvoll mit eigenen Aufgaben, im Übungshafen ohne Auswahl`);
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
@@ -1956,7 +2105,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig`, { waitUntil: 'load' });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig&belegung=leer`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
     const anker = (kette: number) => page.evaluate(async (soll) => {
       const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startleiste .los') as HTMLElement;
@@ -2561,7 +2710,21 @@ const TESTS: Record<string, () => Promise<void>> = {
 // ── Lauf ──
 // Feedback im Test an eine Adresse, die es nicht gibt; der Test „feedback“ fängt sie ab
 process.env.VITE_FEEDBACK_URL = 'https://feedback.test/s/pruefung';
-const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
+// ── Verteilen (ADR 0043): Dieser Prozess startet mehrere Kopien von sich, jede mit eigenem Vite und Chrome, und reicht ihnen die Tests ──
+if (!PLATZ) {
+  const wert = (n: string) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), [ri, rn] = (wert('rechner') ?? '0/1').split('/').map(Number);
+  const fremd = (ONLY ?? []).filter((n) => !(n in TESTS));
+  if (fremd.length) { console.log(`Unbekannter Test: ${fremd.join(', ')}`); process.exit(1); }
+  // 3D-Bild und Referenzläufe nur auf dem eigenen Rechner (ADR 0022, scripts/testplan.ts)
+  const alle = Object.keys(TESTS).filter((n) => !ONLY || ONLY.includes(n)), namen = process.env.CI ? alle.filter((n) => !NUR_LOKAL.includes(n)) : alle;
+  if (namen.length < alle.length) console.log(`Nur lokal, hier übersprungen: ${alle.filter((n) => !namen.includes(n)).join(', ')}`);
+  const lang = (n: string) => E2E_DAUER[n] ?? 10, meine = namen.sort((a, b) => lang(b) - lang(a)).filter((_, i) => i % rn === ri);
+  const plaetze = UPDATE ? 1 : +(wert('plaetze') ?? process.env.E2E_PLAETZE ?? (process.env.CI ? 2 : 4));
+  process.exit(await nebeneinander(import.meta.filename, meine, E2E_ALLEIN, plaetze, UPDATE ? ['--update'] : []) ? 0 : 1);
+}
+
+// Eigener Zwischenspeicher je Prozess, sonst überschreiben sie sich die vorbereiteten Pakete
+const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), cacheDir: join(ROOT, `node_modules/.vite-e2e-${PLATZ}`), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 base = server.resolvedUrls!.local[0];
 browser = await starteChrome({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--window-size=1600,1000', '--enable-unsafe-swiftshader'] });
@@ -2596,20 +2759,15 @@ browser = await starteChrome({ executablePath: CHROME, headless: true, args: ['-
     return p;
   };
 }
-const t0 = Date.now();
-try {
-  for (const [name, test] of Object.entries(TESTS)) {
-    if (ONLY && !ONLY.includes(name)) continue;
-    // 3D-Bild und Referenzläufe nur auf dem eigenen Rechner (ADR 0022, scripts/testplan.ts)
-    if (process.env.CI && NUR_LOKAL.includes(name)) { console.log(`${name}: nur lokal – übersprungen`); continue; }
-    const t = Date.now(), f0 = fails;
-    console.log(`${name}`);
-    try { await test(); } catch (e) { ok(false, `${name}: ${(e as Error).message}`); }
-    console.log(`── ${name}: ${fails === f0 ? 'bestanden' : 'FEHLGESCHLAGEN'} (${((Date.now() - t) / 1000).toFixed(1)} s)\n`);
-  }
-} finally {
-  await browser.close();
-  await server.close();
-}
-console.log(`${checks - fails}/${checks} Prüfungen bestanden (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
-process.exit(fails ? 1 : 0);
+// Aufträge kommen einzeln vom verteilenden Prozess; „ende“ oder dessen Ende schließt den Browser
+const zu = async (code: number) => { await browser.close().catch(() => {}); await server.close().catch(() => {}); process.exit(code); };
+process.on('disconnect', () => void zu(1));
+process.on('message', async (name: string) => {
+  if (name === 'ende') return zu(0);
+  const t = Date.now(), f0 = fails, c0 = checks;
+  try { await TESTS[name](); } catch (e) { ok(false, `${name}: ${(e as Error).message}`); }
+  // Liegen gebliebene Seiten rechnen weiter und bremsen den nächsten Test
+  for (const p of (await browser.pages()).slice(1)) await p.close().catch(() => {});
+  process.send!({ name, fails: fails - f0, checks: checks - c0, sek: (Date.now() - t) / 1000 });
+});
+process.send!('bereit');

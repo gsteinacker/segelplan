@@ -49,3 +49,5 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0039](0039-was-ist-neu.md) | „Was ist neu?“ auf der Startseite, Entscheidung je Commit | angenommen |
 | [0040](0040-nachbarboote-in-drei-formen.md) | Hafenkino: Nachbarboote in drei Formen, unterwegs wird nichts gebaut | angenommen |
 | [0041](0041-laubbaeume-als-bilder.md) | Hafenkino: Laubbäume als gemalte Bilder | angenommen |
+| [0042](0042-schalter.md) | Schalter: Neues ausgeschaltet live stellen, ohne Auslieferung umlegen | angenommen |
+| [0043](0043-tests-abgrenzen-und-verteilen.md) | Tests nach Importen auswählen, nebeneinander fahren, nachts alles | angenommen |

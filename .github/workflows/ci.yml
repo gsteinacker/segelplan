@@ -1,29 +1,51 @@
-# Prüft jeden Push (Typen, Build, Selbsttests, Browser-Tests) und stößt danach den Neubau der
-# Auguste-Webseite an, die die Seiten (/segelplan/, /hafenkino/, /kartentisch/, /segelschule/) mit ausliefert.
+# Prüft jeden Push und stößt danach den Neubau der Auguste-Webseite an, die die Seiten (/segelplan/, /hafenkino/, /kartentisch/,
+# /segelschule/) mit ausliefert. Nur was die Änderung betrifft, auf mehreren Rechnern gleichzeitig (ADR 0043); nachts einmal alles.
 name: CI
 
 on:
   push:
     branches: ["main"]
   pull_request:
+  schedule:
+    - cron: "10 1 * * *"
   workflow_dispatch:
     inputs:
       only:
-        description: 'nur diese Browser-Tests (Komma-Liste, leer: alle) – zur Fehlersuche'
+        description: 'nur diese Browser-Tests (Komma-Liste, leer: alles) – zur Fehlersuche'
         required: false
         default: ''
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  build:
+  plan:
     runs-on: ubuntu-latest
-    env:
-      # Fine-grained Token mit „Contents: Read and write“ auf gsteinacker/auguste-von-orust.
-      # Ohne dieses Secret wird der Anstoß übersprungen (dann in der Auguste-Action
-      # per „Run workflow“ neu bauen).
-      DISPATCH_TOKEN: ${{ secrets.AUGUSTE_DISPATCH_TOKEN }}
+    outputs:
+      node: ${{ steps.plan.outputs.node }}
+      node_rechner: ${{ steps.plan.outputs.node_rechner }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      e2e_rechner: ${{ steps.plan.outputs.e2e_rechner }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Was betrifft die Änderung?
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASIS_PR: ${{ github.event.pull_request.base.sha }}
+          NUR: ${{ github.event.inputs.only }}
+        run: npx tsx scripts/ci-plan.ts
+
+  bau:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -31,19 +53,67 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Build (Unterpfad wie auf der Webseite)
+      - name: TypeScript und Build (Unterpfad wie auf der Webseite)
         run: npm run build:auguste
-      - name: Selbsttests (Physik, Fahrkern je Revier)
-        run: npm test
+
+  selbsttests:
+    needs: plan
+    if: needs.plan.outputs.node_rechner != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rechner: ${{ fromJSON(needs.plan.outputs.node_rechner) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Selbsttests in Node
+        env:
+          TEILE: ${{ needs.plan.outputs.node }}
+        run: npm test -- $TEILE --rechner=${{ matrix.rechner }}/${{ strategy.job-total }}
+
+  browser:
+    needs: plan
+    if: needs.plan.outputs.e2e_rechner != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rechner: ${{ fromJSON(needs.plan.outputs.e2e_rechner) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - name: Browser-Tests mit Chrome (ohne 3D-Bild und Referenzläufe – die laufen lokal vor dem Push, ADR 0022)
         # Chrome ist auf den Ubuntu-Runnern vorinstalliert
         env:
           CHROME_PATH: /usr/bin/google-chrome
-          E2E_ONLY: ${{ github.event.inputs.only }}
-        run: npm run test:e2e
+          E2E_ONLY: ${{ needs.plan.outputs.e2e }}
+        run: npm run test:e2e -- --rechner=${{ matrix.rechner }}/${{ strategy.job-total }}
+
+  webseite:
+    needs: [plan, bau, selbsttests, browser]
+    # bei jedem Push auf main und beim Start von Hand („Run workflow“ auf main). Übersprungene Tests sind in Ordnung, rote und abgebrochene nicht
+    if: >-
+      always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && needs.plan.result == 'success' && needs.bau.result == 'success'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      # Fine-grained Token mit „Contents: Read and write“ auf gsteinacker/auguste-von-orust.
+      # Ohne dieses Secret wird der Anstoß übersprungen (dann in der Auguste-Action
+      # per „Run workflow“ neu bauen).
+      DISPATCH_TOKEN: ${{ secrets.AUGUSTE_DISPATCH_TOKEN }}
+    steps:
       - name: Auguste-Webseite neu bauen lassen
-        # bei jedem Push auf main und beim Start von Hand („Run workflow“ auf main)
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && env.DISPATCH_TOKEN != ''
+        if: env.DISPATCH_TOKEN != ''
         run: |
           curl -fsS -X POST \
             -H "Authorization: Bearer $DISPATCH_TOKEN" \

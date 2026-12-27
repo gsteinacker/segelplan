@@ -1,7 +1,7 @@
 # 0022 – Prüfen vor dem Push, Ausliefern mit Rückmeldung, Browser nachts
 
 - Status: angenommen
-- Datum: 2026-12-13
+- Datum: 2026-12-13; Auswahl und Ablauf seit 2026-12-27 nach [ADR 0043](0043-tests-abgrenzen-und-verteilen.md)
 
 ## Kontext
 

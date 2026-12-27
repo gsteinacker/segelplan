@@ -38,6 +38,8 @@ npx tsx scripts/import-harbors.ts [id …]
 - Rohdaten werden in `.cache/osm/` und `.cache/depth/` zwischengespeichert (nicht eingecheckt).
 - Ausgabe `src/hafen/plans/<id>.json` in lokalen Metern (x Osten, y Norden, Ursprung Mitte des Ausschnitts):
   Land, Molen, Stege, Gebäude (nur nahe am Wasser), Seezeichen, Dalben, Tiefenraster 10 m.
+- **Bestellte Felder** (`src/view/felder.ts`, nur dänische Häfen): Lage der Äcker aus OpenStreetMap (`landuse=farmland`), Frucht, Teilung großer Flächen
+  und Saatreihen erfunden (Modell, Anfang Juni). Kühe behalten ihre Weide.
 - `--nur-umgebung` trägt nur Bäume, Baumreihen und Flächen (Wald, Gebüsch, Gras, Acker, Strand) nach, allein fürs Bild. Stege,
   Boxen und Windschutz, auf die Tests abgestimmt sind, bleiben unverändert.
 - Im Hafen – wo das grobe Raster nichts taugt – wird die Hafentiefe als Richtwert eingesetzt, mit Übergang nach außen.

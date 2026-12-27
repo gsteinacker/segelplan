@@ -19,6 +19,7 @@
     "test:browser": "tsx scripts/test-browser.ts",
     "pruefen": "tsx scripts/pruefen.ts",
     "ausliefern": "tsx scripts/ausliefern.ts",
+    "schalter": "tsx scripts/schalter.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "type": "module",

@@ -10,6 +10,7 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Hafenliste `hafenkino/haefen/`, 
 - Geodaten, Import-Skripte, Lizenzen: `docs/data.md`
 - Tests: `docs/testing.md`
 - Einen neuen Hafen anlegen, einen bestehenden ausbauen oder alle auf einmal ändern (Ablauf und Werkzeuge): `docs/haefen-ausbauen.md`
+- Neue Bedienung, riskante Optik oder Prototyp hinter einem Schalter live stellen, umlegen, wieder ausbauen: `docs/schalter.md`
 - Begründete Entscheidungen: `docs/adr/README.md` (Index) – vor Änderungen an Physik, Kartenrenderer,
   Datenimport oder Auslieferung den passenden ADR lesen
 
@@ -33,6 +34,15 @@ Bei jedem Commit an den Apps entscheiden, sonst hält der Git-Hook den Push auf:
   Szene in `scripts/screenshots.ts`, dann `npm run screenshots -- neues/<name>` und das Bild ansehen.
 - Alles andere (Fehlerbehebung, Feinarbeit, Umbau): Zeile `Neues: nein` in die Commit-Nachricht.
 
+## Schalter (Feature Toggles, ADR 0042)
+
+Geänderte Bedienung, Optik mit Tempo-Risiko und Prototypen gehen **ausgeschaltet** live, nicht direkt für alle. Ablauf in `docs/schalter.md`; kurz:
+
+- Eintrag in `SCHALTER` (`src/ui/schalter.ts`), `an('kennung')` bei der Benutzung fragen, Browser-Test für beide Stellungen, `Neues: nein`.
+- Ausprobieren auf einem Gerät: `?probe=kennung`. Stand für alle ansehen: `npm run schalter`.
+- `npm run schalter -- kennung an|aus` wirkt nach rund 2 Minuten für alle Nutzer: nur auf ausdrückliche Bitte, wie Ausliefern.
+- Nach der Entscheidung ausbauen, spätestens nach 30 Tagen.
+
 ## Vor dem Übergeben
 
 ```sh
@@ -44,4 +54,5 @@ Wie getestet wird, Referenzwerte und bekannte Grenzen: `docs/testing.md`.
 
 Ein Push auf `main` ist kurz darauf live (ADR 0006, 0022). Der Git-Hook prüft vor jedem Push; manche Tests (3D-Bild,
 Törn-Referenzläufe) laufen nur dort, nicht in der CI – darum nicht mit `--no-verify` pushen. Neue Browser-Tests einer
-Gruppe in `scripts/testplan.ts` zuordnen.
+Gruppe in `scripts/testplan.ts` zuordnen. Welche Tests laufen, folgt aus den Importen (ADR 0043); steckt alles Neue hinter einem ausgeschalteten
+Schalter, genügt `npm run ausliefern -- --schalter=kennung`.

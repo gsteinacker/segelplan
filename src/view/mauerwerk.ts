@@ -179,6 +179,20 @@ const LAND = /* glsl */ `
   // Acker: Winterstoppeln in Reihen; die Richtung wechselt nicht je Feld (Faustregel)
   float reihe = 0.5 + 0.5 * sin((vOrt.x * 0.8 + vOrt.z * 0.6) * 5.2);
   vec3 feldF = mix(vec3(0.46, 0.41, 0.22), vec3(0.36, 0.38, 0.16), fl) * (0.86 + 0.14 * fein) * (1.0 - 0.18 * reihe * (1.0 - smoothstep(0.2, 0.9, fwidth(vOrt.x) + fwidth(vOrt.z))));
+  if (uFeld > 0.5 && mk.b > 0.05) {
+    // Bestellte Felder (felder.ts): Frucht im Rotkanal, Reihenrichtung im Grünkanal
+    vec4 fd = texture2D(tFeld, (vec2(vOrt.x, -vOrt.z) - uMaske.xy) / uMaske.zw);
+    float frucht = floor(fd.r * 5.1 + 0.5), w = fd.g * 3.14159, quer = vOrt.x * sin(w) + vOrt.z * cos(w);
+    float nah = 1.0 - smoothstep(0.12, 0.6, fwidth(quer)), weit = 1.0 - smoothstep(0.8, 3.0, fwidth(quer));
+    vec3 korn = frucht < 1.5 ? mix(vec3(0.80, 0.66, 0.03), vec3(0.95, 0.83, 0.10), fl) * mix(1.0, 0.72 + 0.5 * fein, nah)
+      : frucht < 2.5 ? mix(vec3(0.17, 0.36, 0.13), vec3(0.28, 0.45, 0.18), fl)
+      : frucht < 3.5 ? mix(vec3(0.74, 0.52, 0.13), vec3(0.62, 0.52, 0.17), fl) : mix(vec3(0.38, 0.32, 0.21), vec3(0.24, 0.36, 0.14), mix(0.55, smoothstep(0.3, 0.6, 0.5 + 0.5 * sin(quer * 8.4)), nah)); // Rüben und Mais: junge Reihen auf braunem Boden
+    korn *= (0.88 + 0.2 * fein) * mix(0.93, 1.07, grob) * (1.0 - 0.14 * nah * (0.5 + 0.5 * sin(quer * 12.0)));
+    // Fahrgassen: zwei Spuren alle 24 m
+    float gasse = abs(abs(mod(quer, 24.0) - 12.0) - 0.9);
+    korn = mix(korn, vec3(0.30, 0.31, 0.15), (1.0 - smoothstep(0.15, 0.4, gasse)) * 0.7 * weit * step(frucht, 3.5));
+    feldF = korn;
+  }
   gras = mix(gras, feldF, smoothstep(0.35, 0.65, mk.b));
   vec3 boden = mix(gras, sandF, smoothstep(0.55, 0.85, sand + (fein - 0.5) * 0.2));
   // Steilhang im Gelände: abgebrochener Lehm und Sand, in Bändern, oben von Gras durchsetzt
@@ -224,7 +238,7 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
       .replace('#include <project_vertex>', `#include <project_vertex>
         vOrt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWeltN = normalize(mat3(modelMatrix) * objectNormal);
         vWand = ${art === 'wand' ? 'aWand' : 'vec4(0.0)'};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel; uniform float uNacht; vec3 schein = vec3(0.0);\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske; uniform float uKarst;' : ''}\n${RAUSCHEN}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel; uniform float uNacht; vec3 schein = vec3(0.0);\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske; uniform float uKarst; uniform sampler2D tFeld; uniform float uFeld;' : ''}\n${RAUSCHEN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${{ kai: KAI, wand: WAND, dach: DACH, steg: STEG, dalbe: DALBE, land: LAND }[art]}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += schein * uNacht;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
@@ -235,8 +249,8 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
 }
 export const kaiMaterial = (farbe: string) => material('kai', farbe);
 /** Land mit Maske (Rot: Hafenpflaster, Grün: Sand, Blau: Acker) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m; karst: trockener Boden der Adria */
-export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4, karst = false) =>
-  material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck }, uKarst: { value: +karst } });
+export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4, karst = false, /** Frucht und Reihenrichtung, siehe felder.ts */ felder?: THREE.Texture) =>
+  material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck }, uKarst: { value: +karst }, tFeld: { value: felder ?? null }, uFeld: { value: felder ? 1 : 0 } });
 export const dachMaterial = (farbe: string) => material('dach', farbe);
 export const stegMaterial = (farbe: string) => material('steg', farbe);
 export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);

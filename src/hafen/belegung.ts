@@ -1,4 +1,4 @@
-// Belegung eines echten Hafens: „voll“ und „knallvoll“ legen weitere Boote an Kais, vor die Dalben und an die Stegköpfe.
+// Belegung eines echten Hafens (Kennungen im Code, angezeigte Namen siehe BELEGUNGEN): „voll“ und „knallvoll“ legen weitere Boote an Kais, vor die Dalben und an die Stegköpfe.
 // Alles erfunden (Modell). Zuerst wird der Weg vom Start zu den Liegeplätzen gesucht und freigehalten, dann kommen die Boote dazu:
 // So bleibt jeder Hafen befahrbar, auch wenn es eng aussieht.
 import type { BoatPreset } from '../model/types';
@@ -7,7 +7,13 @@ import type { Neighbor } from './harbor';
 
 type P = [number, number];
 export type Belegung = 'normal' | 'voll' | 'knallvoll';
-export const BELEGUNGEN: [Belegung, string][] = [['normal', 'viel Platz'], ['voll', 'voll'], ['knallvoll', 'knallvoll']];
+/** Kennung (Code und Adresse, bleibt wegen geteilter Links) und angezeigter Name. Vorsicht: „normal“ heißt in der App „leer“, „voll“ heißt „normal“ */
+export const BELEGUNGEN: [Belegung, string][] = [['normal', 'leer'], ['voll', 'normal'], ['knallvoll', 'voll']];
+/** ohne Wahl: „normal“ */
+export const BELEGUNG_STANDARD: Belegung = 'voll';
+/** Wert in der Adresse; null, wenn die Voreinstellung gilt und nichts dort stehen muss */
+export const belegungInAdresse = (b: Belegung) => (b === BELEGUNG_STANDARD ? null : b === 'normal' ? 'leer' : b);
+export const belegungAusAdresse = (s: string | null): Belegung => (s === 'leer' ? 'normal' : s === 'voll' || s === 'knallvoll' ? s : BELEGUNG_STANDARD);
 
 const hash = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 

@@ -30,7 +30,7 @@ const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: 
  *  Hafenplan (x Osten, y Norden), h Höhe über dem Wasser. */
 interface Szene {
   name: string; hafen: string; boot: { x: number; y: number; kurs: number }; kamera: [x: number, y: number, h: number]; blick: [x: number, y: number, h: number];
-  nacht?: boolean; belegung?: string; bruecke?: boolean;
+  nacht?: boolean; /** ohne Angabe leer */ belegung?: string; bruecke?: boolean;
   /** anderes Boot als die Auguste (id aus boats.ts) */
   schiff?: string;
   /** unter Maschine statt unter Segeln */
@@ -39,6 +39,7 @@ interface Szene {
   zoom?: number;
 }
 const SZENEN: Szene[] = [
+  { name: 'muring', hafen: 'korcula', schiff: 'avenir', boot: { x: -78, y: -170, kurs: -30 }, kamera: [-66, -200, 6], blick: [-94, -166, 3], motor: true, belegung: 'voll' },
   { name: 'avenir', hafen: 'birkholm', schiff: 'avenir', boot: { x: 3, y: -30, kurs: 100 }, kamera: [-4.5, -37.5, 3], blick: [3, -29.6, 1.5], motor: true, zoom: 1.35 },
   { name: 'auguste', hafen: 'dyvig', schiff: 'auguste', boot: { x: 285, y: 520, kurs: 40 }, kamera: [275.5, 505.5, 3.3], blick: [284.6, 518.4, 1.7], motor: true, zoom: 2.3 },
   { name: 'trogir', hafen: 'trogir', schiff: 'avenir', boot: { x: 5, y: 28, kurs: 14 }, kamera: [-28, 8, 6], blick: [45, 78, 9] },
@@ -101,7 +102,7 @@ try {
     await page.close();
   };
   for (const s of SZENEN.filter((s) => neues(s.name))) {
-    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}${s.belegung ? `&belegung=${s.belegung}` : ''}`);
+    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}`);
     await page.evaluate(async (s) => {
       const H = (window as any).__hafen, S = H.stage;
       if (s.motor) [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')!.click();

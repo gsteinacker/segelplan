@@ -1,3 +1,4 @@
+import { dran } from './teilen';
 import { BOATS, cloneBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildRig, DEFAULT_TRIMS, type SailGeom } from '../src/model/rig';
 import { computeAero, KN } from '../src/physics/aero';
@@ -16,6 +17,7 @@ console.log('Platte AR5 α5°: CL =', (r.sails[0].lift / (q * 5)).toFixed(3), ' 
 
 // 2) Vindö
 for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
+  if (!dran()) continue;
   const wind: WindState = { mode: 'segeln', tws: 12, twa, aws: 0, awa: 0, crew: 160 };
   let t0 = performance.now();
   let tr = heuristicTrims(boat, DEFAULT_TRIMS, wind);
@@ -33,7 +35,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 }
 
 // 3) Auguste von Orust gegen die Törnberichte (auguste-von-orust.de)
-{
+if (dran()) {
   const aug = cloneBoat(BOATS.find((b) => b.id === 'vindo50ketch')!);
   aug.rig.hidden = ['main'];
   aug.rig.headsailOverlap = 1.2;
@@ -45,7 +47,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 }
 
 // 4) Manövriermodell (Hafen): Plausibilität für alle Boote
-{
+if (dran()) {
   const { buildManeuverParams, initialState, step } = await import('../src/physics/maneuver');
   const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
   for (const b of HARBOR_BOATS) {
@@ -106,7 +108,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   report('Seitenwind', slow > 10 && fast < 4, `Versatz bei 1 kn ${slow.toFixed(0)}°, bei 4 kn ${fast.toFixed(1)}°`);
 
   // Längsseits: Wind drückt auf den Kai, Crew steigt über und belegt Vor- und Achterleine
-  {
+  if (dran()) {
     const t = h.tasks.laengsseits, z = t.zone!;
     const s = { ...t.start, x: z.x, y: z.y - 1.5, psi: 0, u: 0, v: 0, r: 0 };
     const m = new Mooring(p, h, 2); m.reset(t, s, 2);
@@ -116,7 +118,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     report('Längsseits festmachen', linesDone(m, t).ok && t.done(s), `Leinen ${linesDone(m, t).ok ? 'fest' : 'fehlen'}, Crew an Land: ${m.crew.filter((c) => !c.aboard).length}`);
   }
   // Box: Lasso über beide Dalben im Vorbeifahren, Vorleine am Steg
-  {
+  if (dran()) {
     const t = h.tasks.box, z = t.zone!;
     const s = { ...t.start, x: z.x - 12, y: z.y, psi: 0, u: 0.5, v: 0, r: 0 };
     const m = new Mooring(p, h, 2); m.reset(t, s, 2);
@@ -133,7 +135,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     report('Box mit Lasso', linesDone(m, t).ok && t.done(s), `Leinen ${linesDone(m, t).ok ? 'fest' : 'fehlen: ' + linesDone(m, t).missing.join(', ')}, Bug ${(STEG_X - s.x - b.hull.loa / 2).toFixed(2)} m vom Steg, quer ${(s.y - z.y).toFixed(2)} m, ψ ${(s.psi * 57.3).toFixed(1)}°`);
   }
   // Ablegen: in die Vorspring eindampfen → Bug zum Kai, Heck schwenkt ab
-  {
+  if (dran()) {
     const t = h.tasks.ablegen, s = { ...t.start };
     const m = new Mooring(p, h, 2); m.reset(t, s, 2);
     m.command('vor-stb', 'los'); m.command('achter-stb', 'los');
@@ -144,7 +146,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     report('Eindampfen in die Vorspring', swing > 15 && m.isFast('vorspring'), `Heck schwenkt ${swing.toFixed(0)}° ab, Spring ${(m.lines.vorspring.att?.tension ?? 0).toFixed(0)} N`);
   }
   // Dalben trifft das Heck mittig (zwischen zwei Umrisspunkten): das Boot muss abprallen
-  {
+  if (dran()) {
     const sternX = Math.min(...p.outline.map((o) => o[0]));
     const pile = { pts: [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]] as [number, number][], closed: true, kind: 'dalbe' as const };
     const s = initialState(-(sternX - 1.2), 0, 0); s.u = -1 * KN;
@@ -152,7 +154,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     report('Dalben am Heck', s.x - -sternX > -0.1 && s.u > 0, `Heck ${(s.x + sternX).toFixed(2)} m von der Dalbenmitte, danach ${(s.u / KN).toFixed(2)} kn`);
   }
   // Crew-Bedienung wie im Browser geklickt: Boot 0,6 m vom Kai (Land an Bb), ohne Maschine
-  {
+  if (dran()) {
     const { QUAY_Y } = await import('../src/hafen/harbor');
     const z = h.tasks.laengsseits.zone!;
     const scen = (crew: number, clicks: [number, (m: InstanceType<typeof Mooring>) => unknown][], T: number) => {
@@ -175,7 +177,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     report('Crew: los und wieder an Bord', !m3.anyFast() && m3.allAboard(), 'Leinen an Land losgeworfen, beide wieder an Bord');
   }
   // Auflaufen: mit Fahrt auf ansteigenden Grund – das Boot bleibt stecken; langsam angetastet kommt es rückwärts frei
-  {
+  if (dran()) {
     const T = b.hull.draft;
     const env = { ...calm, depthAt: (x: number) => Math.max(0.2, T + 1 - Math.max(0, x) / 20) };
     const run = (kn: number, thr: number) => {
@@ -201,6 +203,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
     // Weg durch die Einfahrt von Bagenkop, Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik bis zur Box, in Lemmer durch Schleuse und Brücken in den Ort: nirgends ein Hindernis im Weg, überall genug Wasser
     for (const id of ['bagenkop', 'oudeschild', 'vlieland', 'terschelling', 'enkhuizen', 'medemblik', 'medemblik-marina', 'lemmer', 'stavoren', 'cadzand', 'cuxhaven', 'borkum', 'helgoland']) {
+      if (!dran()) continue;
       const cfg = PLANS.find((p) => p.id === id)!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
       const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.filter((f) => !f.luecke).slice(0, id === 'lemmer' ? 3 : id === 'stavoren' ? 1 : undefined).flatMap((f) => f.line)];
       let eng = Infinity, flach = Infinity, daneben = Infinity;
@@ -228,6 +231,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     // Dänische Südsee: von jedem Startpunkt führt ein Weg mit genug Wasser bis zu Box und Kai. Suche auf einem 2-m-Raster statt entlang der Rinne:
     // Die Rinnen sind hier zum Teil natürlich schmal, daneben darf es flach sein
     for (const id of ['aeroeskoebing', 'marstal', 'faaborg', 'faaborg-stadt', 'svendborg-stadt', 'soenderborg', 'soenderborg-stadt', 'bagenkop', 'birkholm', 'svendborg', 'lyoe']) {
+      if (!dran()) continue;
       const cfg = PLANS.find((p) => p.id === id)!, tief = HARBOR_BOATS.find((x) => x.id === 'hr352')!, hh = buildPlanHarbor(tief, cfg), soll = tief.hull.draft + 0.1, suche = wegsuche(hh, soll);
       const fehlt: string[] = [];
       // Faaborg: keine erfundenen Untiefen vor den Molen
@@ -242,7 +246,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       report(`${cfg.name}: genug Wasser bis zum Liegeplatz`, !fehlt.length, fehlt.length ? `kein Weg: ${fehlt.join(', ')}` : `überall mindestens ${soll.toFixed(1)} m`);
     }
     // Birkholm: Start in der gebaggerten Rinne, sie führt mitten zwischen den Pricken hindurch, gleich daneben ist es flach
-    {
+    if (dran()) {
       const cfg = PLANS.find((p) => p.id === 'birkholm')!, g = buildPlanHarbor(b, cfg).depth!, line = cfg.fairways![0].line;
       const baken = (k: string) => cfg.data.marks.filter((m) => m.kind === k).sort((p, q) => p.y - q.y), rot = baken('bake-rot'), gruen = baken('bake-gruen');
       const zurLinie = (x: number, y: number) => Math.min(...line.slice(1).map(([bx, by], i) => { const [ax, ay] = line[i], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(ax + t * dx - x, ay + t * dy - y); }));
@@ -257,6 +261,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       report('Birkholm: Rinne zwischen den Pricken', mitten.length === 2 && versatz < 1 && rinne >= 1.9 && neben < 1.5, `Mitte ${rinne.toFixed(1)} m tief, 20 m daneben höchstens ${neben.toFixed(1)} m, Start und Pricken ${versatz.toFixed(1)} m neben der Linie`);
     }
     for (const cfg of PLANS) {
+      if (!dran()) continue;
       const hh = buildPlanHarbor(b, cfg);
       const g = hh.depth!;
       const env = { ...calm, depthAt: (x: number, y: number) => depthAt(g, x, y) };
@@ -314,7 +319,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 
 // 6) Segeln im Hafenmodell (Phase 0, Autotrimm): Fahrt und Krängung gegen die Polare des Segelplans,
 //    Symmetrie der Bugs, Aufschießer und Wende
-{
+if (dran()) {
   const { buildManeuverParams, initialState, step, RUDDER_MAX } = await import('../src/physics/maneuver');
   const { buildSailModel } = await import('../src/physics/sailForces');
   const { solveVPP, heuristicTrims } = await import('../src/physics/vpp');
@@ -384,7 +389,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 }
 
 // Gezeitenmodell Deutsche Bucht (Modell): Form der Tidenkurve, Kartennull, Anschlussorte wie die Tabellenrechnung, Strom, Windstau
-{
+if (dran()) {
   const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
   const t0 = Date.UTC(2027, 0, 1), t1 = Date.UTC(2028, 0, 1), ex = extremes(helgoland, t0, t1);
   let rise = 0, fall = 0, nr = 0, nf = 0;
@@ -408,7 +413,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 }
 
 // Gezeitenmodell Kanalinseln (Modell): Hub St Helier, Kartennull, Alderney Race
-{
+if (dran()) {
   const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
   setzeGezeitengebiet('kanalinseln');
   const t0 = Date.UTC(2027, 0, 1), t1 = Date.UTC(2028, 0, 1), ex = extremes(helgoland, t0, t1);
@@ -434,7 +439,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
 }
 
 // Darstellung: Tunnelöffnungen des Bugstrahlruders liegen auf der Rumpfhaut (nicht unter dem Bugüberhang oder daneben)
-{
+if (dran()) {
   const THREE = await import('three');
   const { buildHull } = await import('../src/view/hull');
   const { buildHydro } = await import('../src/physics/hydro');

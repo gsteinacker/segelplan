@@ -58,8 +58,38 @@ export function gashebel(o: { text: (v: number) => string; onInput: (v: number) 
 /** Umdrehung des gezeichneten Rads je Grad Ruder */
 const RAD_UEBERSETZUNG = 4;
 
-/** Rad oder Pinne, seitlich ziehen. Wert = Stellung von Rad bzw. Pinne in Grad, + = nach Steuerbord */
-export function ruder(art: Steering, o: { text: (v: number) => string; max: number; onInput: (v: number) => void }): Regler {
+/** Zug am Rad: seitlich ziehen oder im Kreis drehen, beides geht. Anfangs zählt der seitliche Weg. Bleibt der Finger dabei
+ *  am Kranz (gleicher Abstand zur Nabe), dreht er das Rad und es folgt ihm genau; verlässt er den Kranz, bleibt es beim
+ *  Ziehen. Die Art gilt bis zum Loslassen. Orte in Radien des Kranzes um die Nabe (y nach unten), Werte in Grad Ruder. */
+export function radZug(x0: number, y0: number, wert: number, max: number) {
+  const r0 = Math.hypot(x0, y0), grad = (x: number, y: number) => (Math.atan2(y, x) * 180) / Math.PI;
+  // An der Nabe oder weit außerhalb angefasst: nur ziehen
+  let art: 'offen' | 'kreis' | 'seitlich' = r0 < 0.45 || r0 > 1.5 ? 'seitlich' : 'offen';
+  let a = grad(x0, y0), gedreht = 0, kreis = wert;
+  return {
+    get art() { return art; },
+    zieh(x: number, y: number) {
+      const r = Math.hypot(x, y);
+      // Dicht an der Nabe springt der Winkel, dort nicht mitzählen
+      if (r > 0.25) {
+        const b = grad(x, y), d = ((b - a + 540) % 360) - 180;
+        a = b; gedreht += d;
+        kreis = clamp(kreis + d / RAD_UEBERSETZUNG, -max, max);
+      }
+      if (art === 'offen') {
+        if (r < r0 * 0.72 || r > r0 * 1.28) art = 'seitlich';
+        // Senkrecht am Kranz entlang kann nur Drehen sein; waagerecht zeigt es sich erst nach etwas mehr Weg
+        else if (Math.abs(gedreht) > (Math.abs(y - y0) > 1.5 * Math.abs(x - x0) ? 10 : 32)) art = r > r0 * 1.13 ? 'seitlich' : 'kreis';
+      }
+      return art === 'kreis' ? kreis : clamp(wert + ((x - x0) * RAD_RADIUS / 0.9) * max, -max, max);
+    },
+  };
+}
+/** Radius des Kranzes, Anteil der Bildbreite */
+const RAD_RADIUS = 0.38;
+
+/** Rad oder Pinne. Pinne seitlich ziehen, Rad ziehen oder drehen. Wert = Stellung von Rad bzw. Pinne in Grad, + = nach Steuerbord */
+export function ruder(art: Steering, o: { text: (v: number) => string; max: number; onInput: (v: number) => void; /** Schalter „rad“ (ADR 0042): Rad auch im Kreis drehen */ imKreis?: () => boolean }): Regler {
   const pinne = art === 'pinne';
   const dreh = svg('g', {});
   const bild = svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' });
@@ -89,12 +119,18 @@ export function ruder(art: Steering, o: { text: (v: number) => string; max: numb
     attr(root, 'aria-valuenow', String(Math.round(v)));
     attr(root, 'aria-valuetext', o.text(v));
   };
-  let von: { x: number; v: number } | null = null;
-  root.addEventListener('pointerdown', (e) => { e.preventDefault(); root.setPointerCapture(e.pointerId); von = { x: e.clientX, v: val }; });
+  let von: { x: number; v: number; zug: ReturnType<typeof radZug> | null } | null = null;
+  /** Finger um die Nabe, in Radien des Kranzes */
+  const amRad = (e: PointerEvent): [number, number] => {
+    const r = bild.getBoundingClientRect(), k = Math.min(r.width, r.height) * RAD_RADIUS;
+    return [(e.clientX - r.left - r.width / 2) / k, (e.clientY - r.top - r.height / 2) / k];
+  };
+  root.addEventListener('pointerdown', (e) => { e.preventDefault(); root.setPointerCapture(e.pointerId); von = { x: e.clientX, v: val, zug: pinne || !o.imKreis?.() ? null : radZug(...amRad(e), val, o.max) }; });
   root.addEventListener('pointermove', (e) => {
     if (!von) return;
-    // Voller Ausschlag nach gut einer halben (Pinne) bzw. einer ganzen Bildbreite
-    const v = clamp(Math.round(von.v + ((e.clientX - von.x) / (root.clientWidth * (pinne ? 0.55 : 0.9))) * o.max), -o.max, o.max);
+    // Voller Ausschlag nach gut einer halben Bildbreite (Pinne) bzw. einer ganzen (Rad seitlich); im Kreis rund 140°
+    const v = von.zug ? Math.round(von.zug.zieh(...amRad(e)) * (von.zug.art === 'kreis' ? 4 : 1)) / (von.zug.art === 'kreis' ? 4 : 1)
+      : clamp(Math.round(von.v + ((e.clientX - von.x) / (root.clientWidth * (pinne ? 0.55 : 0.9))) * o.max), -o.max, o.max);
     if (v !== val) { set(v); o.onInput(v); }
   });
   const los = () => { von = null; };

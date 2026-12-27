@@ -19,8 +19,19 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Raps und Korn in Dänemark',
+    text: 'Hinter dem Ufer blüht jetzt der Raps, daneben stehen Weizen und Gerste. Besonders schön auf Lyø, Femø und in Korshavn. Was auf welchem Feld wächst, ist erfunden.',
+    link: { href: '/hafenkino/?hafen=lyoe', text: 'Nach Lyø' },
+  },
+  {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Stelle merken und als Link teilen',
+    text: 'Mit 📍 merkst du dir, wo das Boot gerade ist, und schickst die Stelle als Link weiter. Wer ihn öffnet, startet dort: gleicher Hafen, gleiches Boot, gleicher Kurs, gleicher Wind.',
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Muring am Stadtkai',
     text: 'In Hvar, Korčula und fünf weiteren Orten liegen die Boote jetzt mit dem Heck zur Mauer, den Bug hält die Muringleine. Der freie Platz ist hinten in der Gasse, zum Wenden ist es eng. Die Leitleine wird vom Kai übernommen und an Deck nach vorn geholt: So lange bleibt die Schraube aus.',
+    bild: { name: 'muring', alt: 'Die Slup Avenir fährt im alten Hafen von Korčula rückwärts auf einen Muringplatz zu' },
+    vorn: true,
     link: { href: '/hafenkino/?hafen=korcula', text: 'Nach Korčula' },
   },
   {
@@ -103,7 +114,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gedränge in Schleuse und Kanal',
-    text: '„Knallvoll“ gibt es jetzt auch in Lemmer, Middelburg und Goes: Boote an beiden Kanalufern, und in der Lemstersluis ist nur noch ein Platz frei oder gar keiner. Öffnet das Tor, laufen die anderen Boote mit aus.',
+    text: 'Volle Häfen gibt es jetzt auch in Lemmer, Middelburg und Goes: Boote an beiden Kanalufern, und in der Lemstersluis ist nur noch ein Platz frei oder gar keiner. Öffnet das Tor, laufen die anderen Boote mit aus.',
     link: { href: '/hafenkino/?boot=auguste&hafen=lemmer-ort&belegung=knallvoll', text: 'Nach Lemmer' },
   },
   {
@@ -139,9 +150,9 @@ export const NEUES: Neuerung[] = [
     bild: { name: 'revierkarte', alt: 'Revierkarte der Dänischen Südsee mit allen wählbaren Häfen' },
   },
   {
-    datum: '2026-12-24', app: 'Hafenkino', titel: 'Voller Hafen, knallvoller Hafen',
+    datum: '2026-12-24', app: 'Hafenkino', titel: 'Leerer Hafen, voller Hafen',
     text: 'Stell ein, wie viel los ist. Sind alle Plätze belegt, bleiben das Päckchen, der Platz quer vor den Dalben oder die Traube am Stegkopf.',
-    bild: { name: 'knallvoll', alt: 'Marstal knallvoll: Boote dicht an dicht an allen Stegen' },
+    bild: { name: 'knallvoll', alt: 'Marstal, voll belegt: Boote dicht an dicht an allen Stegen' },
     link: { href: '/hafenkino/?hafen=marstal&belegung=knallvoll', text: 'In den vollen Hafen' },
     vorn: true,
   },

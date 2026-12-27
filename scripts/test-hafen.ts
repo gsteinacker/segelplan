@@ -1,3 +1,4 @@
+import { dran } from './teilen';
 import { readFileSync } from 'node:fs';
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
@@ -42,7 +43,7 @@ const p = buildManeuverParams(b), h = buildHarbor(b);
 const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 
 // Umrisse mit vielen Ecken: Der Kanten-Index (src/model/umriss.ts) muss dasselbe sagen wie die einfache Rechnung über alle Kanten
-{
+if (dran()) {
   const n = 300, stern = Array.from({ length: n }, (_, i): [number, number] => { const a = (2 * Math.PI * i) / n, r = 60 + 25 * Math.sin(a * 9) + 6 * Math.sin(a * 41); return [r * Math.cos(a), r * Math.sin(a)]; });
   let falsch = 0, drin = 0;
   for (let k = 0; k < 4000; k++) {
@@ -61,7 +62,7 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 }
 
 // Anfangsstufe nach Gerät (ADR 0025): alte und eingebaute Grafik fängt nicht in „hoch“ an
-{
+if (dran()) {
   const g = (grafik: string, o = {}) => stufeFuer({ touch: false, maxTextur: 16384, kerne: 8, grafik, ...o });
   const soll: [string, string, object?][] = [
     ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'einfach'], ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'normal'],
@@ -83,13 +84,13 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 }
 
 // Drehzahl zur Hebelstellung (nur Anzeige): Leerlauf in Neutral, Höchstdrehzahl bei Vollgas; keine Prozentangaben mehr in den Lektionen
-{
+if (dran()) {
   const w = [0, 0.3, -0.3, 1].map((v) => drehzahl(b, v)), prozent = HARBOR_LESSONS.filter((l) => l.steps.some((s) => /(voraus|zurück) \([^)]*%/.test(String(s.text)))).map((l) => l.id);
   report('Drehzahl', w.join() === '850,1500,1500,3000' && !prozent.length, `${w.join(', ')} U/min bei 0, 30, −30, 100 %${prozent.length ? `; Prozent in ${prozent.join()}` : ''}`);
 }
 
 // Bewertung (ADR 0031): Anlauf mit wenig Fahrt gibt drei Sterne; mit 3 kn in den Nachbarn höchstens einen, und die Zeit zählt nicht
-{
+if (dran()) {
   const fahrt = (kn: number, wechsel: number) => {
     const a = new Aufzeichnung();
     for (let t = 0, x = -30; x < 0; t += 0.5, x += kn * KN * 0.5) a.nimm(t, { ...initialState(x, 0, 0), u: kn * KN, throttle: Math.floor(t) % 2 && t / 2 < wechsel ? -0.5 : 0.5 });
@@ -106,7 +107,7 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 }
 
 // Tide (ADR 0032): vor der Einfahrt setzt der Strom, im Hafen steht das Wasser; Querstrom versetzt und dreht
-{
+if (dran()) {
   const schlecht: string[] = [], mit = PLANS.filter((q) => q.tide), boot = findBoat('hr352')!, mp = buildManeuverParams(boot);
   for (const q of mit) {
     const t = q.tide!, h = buildPlanHarbor(boot, q), flut = tidenstrom(t, 'flut')!, ebbe = tidenstrom(t, 'ebbe')!, kn = (v: number[]) => Math.hypot(v[0], v[1]) / KN;
@@ -129,7 +130,7 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 }
 
 // Schleuse (ADR 0033): Strömung folgt aus der Menge, Leine wird mit dem Wasserstand knapp oder lose, Wärter schleust erst mit festem Boot
-{
+if (dran()) {
   const k = UEBUNGSKAMMER, s = new Schleuse(k), kasten = (y: number): [number, number][] => [[-1.5, y - 5], [1.5, y - 5], [1.5, y + 5], [-1.5, y + 5]];
   for (let t = 0; t < 25; t += 0.1) s.update(0.1, kasten(0), 0, false);
   // ohne Leine: erst wartet er, dann mahnt er, dann schließt er trotzdem
@@ -157,7 +158,7 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 }
 
 // Klappbrücke (ADR 0033): öffnet für ein langsames Boot davor, nicht für ein schnelles; nie über dem Boot schließen
-{
+if (dran()) {
   const plan = { name: 'Probe', x: 0, y: 0, psi: Math.PI / 2, weite: 8, bahn: 5, hoch: 1.8, gesamt: 20 }, boot = (y: number): [number, number][] => [[-1.5, y - 5], [1.5, y - 5], [1.5, y + 5], [-1.5, y + 5]];
   const lauf = (k: Klappbruecke, y: number, v: number, s: number) => { for (let t = 0; t < s; t += 0.1) k.update(0.1, boot(y), v); return k.auf; };
   const k = new Klappbruecke(plan), schnell = lauf(k, -40, 3, 10), zu = k.hindernisse().length, auf = lauf(k, -40, 0.5, 20), offen = k.hindernisse().length, drunter = lauf(k, 0, 0, 60), danach = lauf(k, 90, 2.5, 30);
@@ -165,7 +166,7 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 }
 
 // Wartende Boote vor den Brücken von Lemmer: Die Bahnen sind frei von Land und Nachbarn, alle kommen durch und machen fest, erst dann schließt die Brücke
-{
+if (dran()) {
   const orte = ['lemmer', 'lemmer-ort'].map((id) => buildPlanHarbor(findBoat('hr352')!, PLANS.find((q) => q.id === id)!)), h = orte[0], schlecht: string[] = [], zeiten: string[] = [];
   const weg = { x: 1e4, y: 1e4, loa: 10 }, weitWeg: [number, number][] = [[1e4, 1e4], [1e4 + 1, 1e4], [1e4, 1e4 + 1]];
   for (const ort of orte) for (const plan of ort.stau!) for (const typen of [['contessa32', 'motorkreuzer34'], ['motorkreuzer34', 'hr352']]) {
@@ -190,13 +191,13 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 }
 
 // Revierkarten (Prototyp): Jeder Hafen liegt in genau einem Revier; sonst fehlt er in der Auswahl
-{
+if (dran()) {
   const ohne = PLANS.filter((p) => reviere.filter((r) => p.id in r.haefen).length !== 1).map((p) => p.id);
   report('Revierkarten', !ohne.length, ohne.length ? `fehlen: ${ohne.join(', ')} (npx tsx scripts/import-reviere.ts)` : `${PLANS.length} Häfen in ${reviere.length} Revieren`);
 }
 
 // Slip: beide Schenkel ziehen an derselben Klampe – doppelte Kraft gegenüber einer einfachen Leine gleicher Dehnung
-{
+if (dran()) {
   const s = initialState(0, 0, 0);
   const single: LineAttach = { bx: 0, by: 1, ax: 0, ay: 6, length: 4.9, tension: 0 };
   const slip: LineAttach = { bx: 0, by: 1, ax: 0, ay: 6, b2: [0, 1], length: 9.8, tension: 0 };
@@ -234,7 +235,7 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
 
 // Scheinbarer Wind: Fahrtwind macht den halben Wind vorlicher; treibt das Boot bei Flaute mit dem Strom, weht genau der
 // Strom als Fahrtwind (einmal, nicht doppelt)
-{
+if (dran()) {
   const halb = scheinbarerWind({ psi: 0, u: 5 * KN, v: 0 }, { windSpeed: 10 * KN, windFrom: -Math.PI / 2 });
   const grad = (halb.winkel * 180) / Math.PI;
   report('Scheinbarer Wind, halber Wind von Steuerbord', Math.abs(grad - 63.4) < 0.1 && Math.abs(halb.speed / KN - 11.18) < 0.01, `10 kn bei 5 kn Fahrt → ${(halb.speed / KN).toFixed(1)} kn aus ${grad.toFixed(0)}°`);
@@ -269,7 +270,7 @@ for (const id of ['vindo50ketch', 'hr352']) for (const segel of [false, true]) {
 }
 
 // Schwell am Kai: Eine Schiffswelle belastet kurze, dichte Leinen deutlich stärker als lange mit Springs; danach wird es ruhig
-{
+if (dran()) {
   const lage = { kn: 10, hoehe: 0.4, wand: true }, mittel = (name: string) => {
     const f = FAELLE.find((q) => q.name === name)!, r = [16, 20, 24, 28].map((abstand) => versuch('hr352', f, { ...lage, abstand }));
     return { last: r.reduce((n, q) => n + q.last, 0) / r.length, ende: Math.max(...r.map((q) => q.ende)) };
@@ -280,7 +281,7 @@ for (const id of ['vindo50ketch', 'hr352']) for (const segel of [false, true]) {
 
 // Kräftedreieck: Bucht Heck → Poller zwischen Heck und Mitte → Mittelklampe, ablandig 12 kn, 30 % voraus (die Lektion
 // empfiehlt 20–35 %; mit halber Kraft schwenkt jedes Boot nach etwa einer Minute weg). Das Boot muss 90 s lang parallel bleiben.
-{
+if (dran()) {
   const z = h.tasks.laengsseits.zone!;
   const s = initialState(z.x, z.y - 0.4, 0);
   const m = new Mooring(p, h, 1); m.reset(h.tasks.laengsseits, s, 1);
@@ -311,7 +312,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 }
 
 // Rückwärts in die Box, kein Dalben gewählt: Die Vorleine geht über den Dalben, sobald er am Heck bzw. mittschiffs vorbeikommt
-{
+if (dran()) {
   const z = h.tasks.box.zone!, s = initialState(z.x, z.y, z.psi + Math.PI);
   const ex = Math.cos(s.psi), ey = Math.sin(s.psi), m = new Mooring(p, h, 1);
   const dalben = h.points.filter((q) => q.kind === 'dalbe').sort((c, d) => Math.hypot(c.x - z.x, c.y - z.y) - Math.hypot(d.x - z.x, d.y - z.y))[0];
@@ -324,7 +325,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 }
 
 // Leine in der Schraube: Treibt sie unter der drehenden Schraube, wickelt sie sich; weit weg nicht
-{
+if (dran()) {
   const s = initialState(0, 0, 0);
   const m = new Mooring(p, h, 1); m.reset(h.tasks.frei, s, 1);
   const l = m.lines['achter-bb'];
@@ -340,7 +341,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
 }
 
 // Anker: mit 5 : 1 hält er beim Eindampfen, mit 2 : 1 slippt er
-{
+if (dran()) {
   const hold = (scope: number) => {
     const s = initialState(0, -140, Math.PI / 2);
     const m = new Mooring(p, h, 2); m.reset(h.tasks.frei, s, 2);
@@ -365,6 +366,7 @@ for (const [wo, x, quer, soll] of [['mittschiffs', 0, 1.5, true], ['am Heck', -4
   const alle = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob);
   // linksdrehend: Radeffekt zur anderen Seite, die Vorführungen müssen trotzdem aufgehen
   for (const [boat, hand] of [['hr352', 'rechts'], ['contessa32', 'rechts'], ['hr352', 'links'], ['so349', 'rechts'], ['so349', 'links'], ['fellowship28', 'rechts'], ['cruiser2022', 'rechts'], ['avenir', 'rechts']] as const) {
+    if (!dran()) continue;
     const bad: string[] = [], b = findBoat(boat, HARBOR_BOATS)!, ids = alle.filter((l) => !gehtNicht(l, b)).map((l) => l.id);
     for (const id of ids) {
       const r = runLesson(id, boat, 320, false, 0, hand);
@@ -385,7 +387,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Avenir: läuft nach Auskunft eines Seglers rückwärts gut und gehorcht dem Ruder – nach beiden Seiten, trotz Radeffekt
-{
+if (dran()) {
   const kurs = (rudder: number) => {
     const p = buildManeuverParams(cloneBoat(findBoat('avenir', HARBOR_BOATS)!)), s = initialState();
     for (let t = 0; t < 30; t += 1 / 60) step(p, s, { throttle: -0.4, rudder }, { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], 1 / 60);
@@ -396,7 +398,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Doppelruder: Der Schraubenstrahl trifft die Ruder nicht – ein Gasstoß dreht das Boot kaum, mit Fahrt dreht es normal
-{
+if (dran()) {
   const grad = (id: string, u: number, thr: number) => {
     const p = buildManeuverParams(cloneBoat(findBoat(id, HARBOR_BOATS)!)), s = initialState(); s.u = u;
     for (let t = 0; t < 4; t += 1 / 120) step(p, s, { throttle: thr, rudder: 0.6, bow: 0 }, { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], 1 / 120);
@@ -407,7 +409,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Treiben ohne Fahrt: Die Sun Odyssey 349 dreht nach Erfahrung eines Seglers zügig mit dem Heck in den Wind
-{
+if (dran()) {
   const p = buildManeuverParams(cloneBoat(findBoat('so349', HARBOR_BOATS)!)), s = initialState();
   const env = { windSpeed: 15 * KN, windFrom: Math.PI / 2, current: [0, 0] as [number, number] };
   const winkel = () => ((env.windFrom - s.psi) * 180) / Math.PI; // Wind zum Bug, 180° = Heck im Wind
@@ -419,7 +421,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Ruder und Fahrt: Bei wenig Fahrt greift das Ruder schlechter, und rückwärts dreht kein Boot auf einer Bootslänge
-{
+if (dran()) {
   const ruhe = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] }, dt = 1 / 60;
   const grundlage = (id: string) => ({ ...buildManeuverParams(cloneBoat(findBoat(id, HARBOR_BOATS)!)), walkAstern: 0, walkAhead: 0 });
   // Kursänderung auf der ersten Bootslänge, ausgekuppelt, Ruder hart
@@ -452,7 +454,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Saildrive: höchstens halb so viel Radeffekt wie mit Welle
-{
+if (dran()) {
   const heck = (saildrive: boolean) => {
     const b = cloneBoat(findBoat('cruiser2022', HARBOR_BOATS)!), s = initialState(); b.hull.saildrive = saildrive; const p = buildManeuverParams(b);
     for (let t = 0; t < 10; t += 1 / 120) step(p, s, { throttle: -1, rudder: 0, bow: 0 }, { windSpeed: 0, windFrom: 0, current: [0, 0] }, [], 1 / 120);
@@ -464,7 +466,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 
 // Seegang vor der Einfahrt: draußen giert das Boot, hinter der Mole nicht mehr; höhere See giert mehr, und nichts schwingt auf.
 // Gemittelt über mehrere Zeitpunkte, weil der Zufall entscheidet, auf welcher Welle man einläuft
-{
+if (dran()) {
   for (const boot of ['hr352', 'contessa32', 'motorkreuzer34']) {
     const m = (hoehe: number) => { const r = [0, 7, 14, 21].map((phase) => einfahrt(boot, hoehe, 20, 5, { phase })); return { vor: r.reduce((a, q) => a + q.vor.gier, 0) / 4, innen: r.reduce((a, q) => a + q.innen.gier, 0) / 4, quer: Math.max(...r.map((q) => q.quer)) }; };
     const ohne = m(0), mittel = m(0.6), hoch = m(1.2);
@@ -478,7 +480,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Seegang bis 2 m: höher heißt länger, nicht steiler; durch die Einfahrt läuft Schwell, wohin, hängt vom Wind ab
-{
+if (dran()) {
   const see = (hoehe: number, wind: number) => ({ hoehe, nach: ((90 - seeNach(wind)) * Math.PI) / 180, mole: UEBUNG_MOLE });
   const hs = (wind: number, x: number, y: number) => { let q = 0; for (let t = 0; t < 600; t += 0.25) q += seegang(see(2, wind), t)(x, y, 0).h ** 2; return 4 * Math.sqrt(q / 2400); };
   const steil = [0.5, 0.9, 1.2, 1.5, 2].map((h) => (h * seeWellen(see(h, 180))[1].k) / (2 * Math.PI));
@@ -489,7 +491,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 
 // Lektion „Einfahrt bei Seegang“: gelingt jedem Boot auf verschiedenen Wellen ohne Berührung; hinter der Mole ist es ruhiger.
 // Wer draußen nicht ausrichtet, trifft die Mole
-{
+if (dran()) {
   const werte = HARBOR_BOATS.flatMap((b) => [0, 11, 23].map((phase) => ({ id: b.id, r: runLesson('einfahrt-seegang', b.id, 200, false, phase) })));
   const bad = werte.filter(({ r }) => !r.done || r.bumps || r.lauf[1].kn < 4);
   // Wellenhöhe im Mittel über alle Fahrten: Die höchste Welle einer einzelnen Fahrt ist Zufall
@@ -505,7 +507,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Lektion „Einlaufen bei Nacht“: gelingt jedem Boot, höchstens ein sanfter Kontakt am Fender; ohne Lampe geht es nicht weiter
-{
+if (dran()) {
   const id = 'einlaufen-nacht', gut = PILOTS[id];
   const werte = HARBOR_BOATS.map((b) => ({ id: b.id, r: runLesson(id, b.id, 320) }));
   const bad = werte.filter(({ r }) => !r.done || r.fouls || r.bumps > 1 || r.maxBump > 0.5);
@@ -517,7 +519,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Motorboot mit Schwell im freien Fahren: pendelt durch den Hafen, wartet auf freie Bahn und fährt das eigene Boot nicht an
-{
+if (dran()) {
   const fahre = (ich: (t: number) => { x: number; y: number; vy: number }, dauer: number) => {
     const p = new Pendler(...SCHWELL_PENDEL), boot = HARBOR_BOATS.find((b) => b.id === 'motorkreuzer34')!;
     let t = new Traffic(boot, p.cfg), fahrten = 0, nah = Infinity, welle = 0, lief = false;
@@ -543,7 +545,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 
 // Feuer der echten Häfen (aus OpenStreetMap) gegen die Dansk Fyrliste 2022 (Søfartsstyrelsen, 39. Ausgabe), von Hand
 // abgeschrieben: Nummer (ohne: nächstes Feuer am Ort), Breite und Länge in Minuten, Farbe, Art, Wiederkehr
-{
+if (dran()) {
   type Zeile = [nr: string, breite: number, laenge: number, farbe: string, art: string, s?: number];
   const LISTE: Record<string, [grad: [number, number], Zeile[]]> = {
     aeroeskoebing: [[54, 10], [['C1078', 53.50, 24.84, 'R', 'Fl', 5], ['', 53.67, 24.63, 'G', 'Fl', 3], ['', 53.65, 24.65, 'R', 'Fl', 3], ['', 53.42, 24.78, 'G', 'F']]],
@@ -731,7 +733,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Nacht: Molenfeuer auf der richtigen Seite (Einlaufen nach Norden, IALA-Region A), Takt der Kennung
-{
+if (dran()) {
   const f = buildHarbor(HARBOR_BOATS[0]).feuer!, rot = f.find((a) => a.farbe === 'R')!, gruen = f.find((a) => a.farbe === 'G')!;
   const an = (k: typeof rot) => { const s = lightSequence(k.kennung); let n = 0; for (let t = 0; t < 12; t += 0.01) if (leuchtet(s, t)) n++; return n / 1200; };
   const folgen = [{ char: 'F' }, { char: 'Oc', period: 4 }, { char: 'Oc', group: 2, period: 6 }, { char: 'Fl', group: 3, period: 10 }, { char: 'Iso', period: 4 }].map((k) => lightSequence(k).join(' '));
@@ -741,20 +743,20 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Fernform der Nachbarboote: Das Motorboot trägt schon von weitem Fensterband, Flybridge und Bimini, sonst springt es beim Näherkommen um
-{
+if (dran()) {
   const form = (id: string) => { const g = fernform(findBoat(id, HARBOR_BOATS)!), p = g.getAttribute('position'), c = g.getAttribute('color'); let oben = 0, dunkel = 0; for (let i = 0; i < p.count; i++) { oben = Math.max(oben, p.getY(i)); if (c.getX(i) + c.getY(i) + c.getZ(i) < 0.15) dunkel++; } return { oben, dunkel, dreiecke: p.count / 3 }; };
   const m = form('motorkreuzer34'), s = form('hr352');
   report('Fernform der Boote', m.oben > 3.8 && m.dunkel > 30 && s.dunkel > 30 && m.dreiecke < 1000 && s.dreiecke < 1000, `Motorboot ${m.oben.toFixed(1)} m hoch, ${m.dreiecke} Dreiecke; Segler ${s.dreiecke} Dreiecke`);
 }
 
 // Werftrechnung: Lack und Gelcoat brauchen immer mehrere Termine mit Anfahrt, zwei Schäden zusammen sparen Anfahrten
-{
+if (dran()) {
   const klein = stossSchaden('kai', 0.8, 6000)!, gross = stossSchaden('kai', 2, 6000)!, einzeln = summe([klein]).euro + summe([gross]).euro, texte = [[], [klein], [klein, gross], [LEINE_GERISSEN]].map(rechnung);
   report('Werftrechnung', summe([klein]).termine === 2 && summe([gross]).termine === 3 && summe([klein, gross]).euro < einzeln && !summe([LEINE_GERISSEN]).termine && !texte.some((x) => /Modell/.test(x)), texte.join(' | '));
 }
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich
-{
+if (dran()) {
   const f = (breite: number, d: number) => shelterFactor([{ x0: -breite / 2, y0: 0, x1: breite / 2, y1: 6, h: 7 }], 0, -d, Math.PI / 2, 6);
   const schmal = f(24, 30), lang = f(600, 30);
   report('Windschatten', schmal > lang + 0.2 && f(24, 45) === 1 && Math.abs(f(24, 0.1) - f(600, 0.1)) < 0.01, `30 m hinter 7 m hohem Gebäude: 24 m breit ${(100 * schmal).toFixed(0)} %, lange Mauer ${(100 * lang).toFixed(0)} % des Winds`);
@@ -762,7 +764,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 
 // Windlage zum Kai (Startleiste): In jedem Hafen passt die gewählte Lage, und „Zufall“ bringt alle drei vor –
 // mit festem Westwind wehte es in vier von acht echten Häfen immer ablandig
-{
+if (dran()) {
   const bad: string[] = [];
   const b = findBoat('hr352')!;
   for (const h of [buildHarbor(b), ...PLANS.filter((p) => p.quayText).map((p) => buildPlanHarbor(b, p))]) {
@@ -777,7 +779,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Birkholm: alle Stege sind in OSM Flächen statt Linien – auch dort braucht jeder Steg Poller zum Belegen
-{
+if (dran()) {
   const cfg = PLANS.find((q) => q.id === 'birkholm')!;
   const poller = buildPlanHarbor(b, cfg).points.filter((q) => q.kind === 'poller');
   // je Steg: liegt ein Poller höchstens 1 m hinter einer seiner Kanten?
@@ -792,7 +794,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Springs an beiden Seiten: unabhängig voneinander, als fest zählt jede; auf der Seeseite geht die Crew nicht an Land
-{
+if (dran()) {
   const t = h.tasks.laengsseits, z = t.zone!;
   const lauf = (seiten: (1 | -1)[]) => {
     const s = initialState(z.x, z.y, 0), m = new Mooring(p, h, 2); m.reset(t, s, 2);
@@ -807,7 +809,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Poller stehen auf Steg, Mole oder Land dort, wo angelegt wird – in Birkholm keiner daneben an Land
-{
+if (dran()) {
   const bh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'birkholm')!);
   const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
   const daneben = bh.points.filter((q) => q.kind === 'poller' && !bh.areas.some((a) => a.kind === 'steg' && innen(a.pts, q.x, q.y))).length;
@@ -815,7 +817,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Kartendetails auf Birkholm: Wege, Hecken, Deiche und Teiche sind da, der Dorfteich liegt zwischen den Häusern, Kräne und Masten nicht im Wasser
-{
+if (dran()) {
   const bh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'birkholm')!), u = bh.umgebung!;
   const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
   const zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0, dorfteich = u.teiche?.some((p) => innen(p, 366, 424));
@@ -825,7 +827,15 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Dyvig: Gehölze nach Satellitenkarte liegen richtig herum – Bäume am Hof der Einfahrt und am Waldhang, keine auf der Sandzunge und mitten in der Bucht
-{
+if (dran()) {
+  // Felder in Dänemark: Raps, Weizen und Gerste kommen vor, die Verteilung bleibt bei jedem Laden gleich, die Kühe behalten ihre Weide
+  const { bestelle } = await import('../src/view/felder'), h = buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((q) => q.id === 'dyvig')!), z = 8, nx = Math.ceil((h.bounds.x1 - h.bounds.x0) / z), ny = Math.ceil((h.bounds.y1 - h.bounds.y0) / z);
+  const f = bestelle(h, nx, ny, z, () => true), g = bestelle(h, nx, ny, z, () => true), d = f.textur.image.data as Uint8Array, zahl = [0, 0, 0, 0, 0];
+  for (let k = 0; k < nx * ny; k++) if (d[k * 4 + 3]) zahl[Math.round(d[k * 4] / 50)]++;
+  const weide = h.kuehe!.every((q) => f.hoehe(Math.floor((q.y - h.bounds.y0) / z) * nx + Math.floor((q.x - h.bounds.x0) / z)) === 0);
+  report('Felder an der Dyvig', zahl[1] > 500 && zahl[2] > 500 && zahl[3] > 500 && weide && Buffer.compare(Buffer.from(d), Buffer.from(g.textur.image.data as Uint8Array)) === 0, `Zellen Raps ${zahl[1]}, Weizen ${zahl[2]}, Gerste ${zahl[3]}, Rüben ${zahl[4]}; Kuhweide frei: ${weide}`);
+}
+if (dran()) {
   const u = buildPlanHarbor(b, PLANS.find((q) => q.id === 'dyvig')!).umgebung!, bd = u.baumdecke!, bits = Buffer.from(bd.m, 'base64');
   const baum = (x: number, y: number) => { const n = Math.floor((y - bd.y0) / bd.cell) * bd.nx + Math.floor((x - bd.x0) / bd.cell); return !!((bits[n >> 3] >> (n & 7)) & 1); };
   let zahl = 0; for (let n = 0; n < bd.nx * bd.ny; n++) zahl += (bits[n >> 3] >> (n & 7)) & 1;
@@ -833,7 +843,7 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
 }
 
 // Ærøskøbing: Die Badehäuschen auf der Landzunge sind klein, bunt und niedrig
-{
+if (dran()) {
   const ah = buildPlanHarbor(b, PLANS.find((q) => q.id === 'aeroeskoebing')!), huetten = [...ah.buildings, ...(ah.stadt ?? [])].filter((q) => q.fest);
   report('Ærøskøbing: Badehäuschen am Vesterstrand', huetten.length >= 35 && huetten.length <= 50 && new Set(huetten.map((q) => q.color)).size >= 5 && huetten.every((q) => q.h < 8), `${huetten.length} Häuschen, ${new Set(huetten.map((q) => q.color)).size} Farben`);
 }
@@ -859,7 +869,7 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Walmdach: First auf halber Breite mal Neigung, auch über L und Kreuz; fast alle echten Umrisse der Adria gehen auf (sonst Flachdach)
-{
+if (dran()) {
   const first = (u: [number, number][]) => Math.max(...(walmdach(u, 0.5) ?? [[[0, 0, NaN]]]).flat().map((v) => v[2]));
   const r = first([[0, 0], [20, 0], [20, 10], [0, 10]]), l = first([[0, 0], [20, 0], [20, 8], [8, 8], [8, 20], [0, 20]]);
   const kreuz = first([[8, 0], [16, 0], [16, 8], [24, 8], [24, 16], [16, 16], [16, 24], [8, 24], [8, 16], [0, 16], [0, 8], [8, 8]]);
@@ -871,7 +881,7 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Lichter der Schleuse nach Art. 6.28a: innen nie Rot und Grün zusammen, außen Grün nur bei offenem Tor
-{
+if (dran()) {
   const s = new Schleuse(UEBUNGSKAMMER), gesehen = new Set<string>(), falsch: string[] = [];
   const merke = () => { for (const h of ['unten', 'oben'] as const) { const i = s.signal(h, true), a = s.signal(h, false); gesehen.add(a); if (i === 'rotgruen') falsch.push(`${s.phase} innen`); if ((a === 'gruen' || i === 'gruen') && s.tor[h] < 1) falsch.push(`${s.phase} grün bei geschlossenem Tor`); } };
   for (const phase of ['offen', 'schliesst', 'wasser', 'oeffnet'] as const) for (const seite of ['unten', 'oben'] as const) { s.phase = phase as typeof s.phase; s.seite = seite; s.tor.unten = +(phase === 'offen' && seite === 'unten'); s.tor.oben = +(phase === 'offen' && seite === 'oben'); merke(); }
@@ -879,7 +889,7 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Klappbrücke in Sønderborg: öffnet wenige Sekunden, nachdem ein Boot auf gut 100 m heran ist, bleibt für die Durchfahrt offen und schließt danach; die festen Felder bleiben Hindernis
-{
+if (dran()) {
   const h = buildPlanHarbor(b, PLANS.find((q) => q.id === 'soenderborg-stadt')!), k = new Klappbruecke(h.klapp![0], h.klapp![0].warte), { x, y, psi } = h.klapp![0], c = Math.cos(psi), s = Math.sin(psi);
   const boot = (l: number): [number, number][] => [[-5, -1.6], [5, -1.6], [5, 1.6], [-5, 1.6]].map(([a, q]) => [x + (l + a) * c - q * s, y + (l + a) * s + q * c]);
   let l = -200, offen = NaN, stoss = false, seit = 0;
@@ -889,7 +899,7 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Sønderborg: Breite und verwinkelte Häuser tragen ein Dach, oben abgeplattet deckt es noch denselben Grundriss; am Stadtkai liegen Gastboote, die Lücke bleibt frei
-{
+if (dran()) {
   const D = JSON.parse(readFileSync(new URL('../src/hafen/plans/soenderborg-stadt.json', import.meta.url), 'utf8')) as { buildings: { pts: [number, number][] }[]; stadt: { pts: [number, number][] }[] };
   const fl = (p: number[][]) => Math.abs(p.reduce((q, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return q + x * v - u * y; }, 0) / 2);
   let ohne = 0, falsch = 0, hoch = 0; const alle = [...D.buildings, ...D.stadt];
@@ -900,7 +910,7 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Poller stehen an der Kante, nicht mitten auf dem Weg, auch wo der Kai abknickt; an der Promenade sind es die Pfähle
-{
+if (dran()) {
   // Abstand zum Umriss selbst; naheAn zählte auch das Innere
   const rand = (u: [number, number][], x: number, y: number) => Math.min(...u.map(([ax, ay], i) => { const [bx, by] = u[(i + 1) % u.length], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); }));
   const falsch: string[] = [];
@@ -914,7 +924,7 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Am Kai, das Päckchen-Boot dicht achteraus: Die Crew steigt auf den Kai und belegt an den Pfählen, nicht auf dem fremden Boot (Anna hing dort in der Luft)
-{
+if (dran()) {
   const p = PLANS.find((q) => q.id === 'soenderborg-stadt')!, eigen = cloneBoat(findBoat('vindo50ketch', HARBOR_BOATS)!), h = buildPlanHarbor(eigen, p, 'knallvoll'), z = h.tasks.paeckchen?.zone;
   const wirt = h.neighbors.find((n) => z && Math.abs(n.psi - z.psi) < 0.01 && Math.hypot(n.x - z.x, n.y - z.y) < 5)!, fehler: string[] = [];
   const klampen = h.points.filter((q) => q.boot), deck = h.land.filter((o) => o.kind === 'boot');
@@ -933,7 +943,7 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Kühe (Dyvig) stehen auf Land, mit Abstand zum Wasser und zueinander
-{
+if (dran()) {
   const falsch: string[] = [];
   for (const p of PLANS) if (p.kuehe) { const h = buildPlanHarbor(b, p), land = h.areas.filter((a) => a.kind === 'land');
     p.kuehe.forEach((k, i) => {
@@ -944,14 +954,14 @@ for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn
 }
 
 // Peilungen von Rijkswaterstaat: am Haringvreter die Flachs im Norden der Insel und die Hauptrinne daneben, vor Cadzand der Strand zwischen den Buhnen, neben dem Hafen von Terschelling das Watt
-{
+if (dran()) {
   const tiefe = (id: string, x: number, y: number) => depthAt(buildPlanHarbor(b, PLANS.find((p) => p.id === id)!).depth!, x, y);
   const flachs = [tiefe('haringvreter', -600, 400), tiefe('haringvreter', -460, 340), tiefe('cadzand', -60, -300), tiefe('terschelling', 400, 200)], rinne = [tiefe('terschelling', 55, -520), tiefe('haringvreter', -300, 400), tiefe('veere', 150, 110)];
   report('Flachs und Rinnen in den Niederlanden', flachs.every((t) => t < 1.2) && rinne.every((t) => t > 8), `Flachs ${flachs.map((t) => t.toFixed(1)).join(', ')} m, Rinnen ${rinne.map((t) => t.toFixed(1)).join(', ')} m`);
 }
 
 // Zwischen zwei Tonnen muss es tief genug sein: Das 50-m-Raster verwischt enge Rinnen, dann fehlt eine Zeile in `fairways`
-{
+if (dran()) {
   const flach: string[] = []; let tore = 0;
   for (const p of PLANS) {
     const h = buildPlanHarbor(b, p), t = h.marks.filter((m) => /^tonne-(rot|gruen)$/.test(m.kind)), nah = (m: { x: number; y: number; kind: string }) => t.filter((q) => q.kind !== m.kind).sort((a, c) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(c.x - m.x, c.y - m.y))[0];

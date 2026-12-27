@@ -362,7 +362,7 @@ export class HarborView {
       return g;
     };
     const ls = buildLandschaft(h);
-    const land = landMaterial(h.kueste ? '#c9c1ad' : '#a29d92', /* an der Adria heller Kalkstein, nach Fotos aus Trogir */ ls.maske, ls.rechteck, h.kueste !== undefined || h.haeuser?.land === 'hr');
+    const land = landMaterial(h.kueste ? '#c9c1ad' : '#a29d92', /* an der Adria heller Kalkstein, nach Fotos aus Trogir */ ls.maske, ls.rechteck, h.kueste !== undefined || h.haeuser?.land === 'hr', ls.felder?.textur);
     if (ls.huegel) ls.huegel.material = land;
     this.group.add(ls.group);
     if (h.promenade) this.group.add(buildPromenade(h));

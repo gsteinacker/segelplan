@@ -11,6 +11,8 @@ Stegkopf. Echte Belegungsdaten gibt es nicht, und kein Hafen darf durch zusätzl
 ## Entscheidung
 
 - Auswahl „Belegung“ in der Startleiste (nur echte Häfen, dort statt des Seegangs, den es nur im Übungshafen gibt): „viel Platz“ (wie bisher), „voll“, „knallvoll“; in der Adresse als `belegung=voll|knallvoll`.
+  Nachtrag 2026-12-27: In der App heißen die Stufen jetzt „leer“, „normal“ und „voll“. Kennungen in Code und Adresse sind geblieben, damit geteilte Links stimmen.
+  Voreingestellt ist „normal“ (Kennung `voll`); „leer“ steht als `belegung=leer` in der Adresse. Lektionen laufen weiter im leeren Hafen.
 - Reihenfolge beim Bau (`src/hafen/belegung.ts`): Zuerst wird vom Start zu jedem Liegeplatz ein Weg mit möglichst viel Abstand gesucht und
   freigehalten, dann kommen die Boote dazu. Klappbrücken, Schleuse und die Bahnen wartender Boote bleiben ebenfalls frei.
 - „Voll“ lässt Box, Kailücke und einzelne Plätze frei. „Knallvoll“ belegt sie; statt Box, Längsseits und Ablegen gibt es „Ins Päckchen“,
