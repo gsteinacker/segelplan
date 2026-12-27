@@ -18,7 +18,7 @@ export interface Neuerung {
 export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Revier in Dalmatien: Split, Trogir und Hvar',
-    text: 'In Split liegst du vor dem Palast des Diokletian, in Trogir an der Riva unter Palmen, in Hvar unterhalb der Festung. Das Wasser zeigt jetzt den Grund: heller Kalk, tiefes Blau und dunkle Seegrasfelder, auch in Dänemark.',
+    text: 'In Split liegst du vor dem Palast des Diokletian, in Trogir an der Riva unter Palmen, in Hvar unterhalb der Festung, dahinter stehen die Berge in ihrer wirklichen Form. Das Wasser zeigt jetzt den Grund: heller Kalk, tiefes Blau und dunkle Seegrasfelder, auch in Dänemark.',
     bild: { name: 'trogir', alt: 'Die Slup Avenir vor der Riva von Trogir mit Palmen und Steinhäusern' },
     link: { href: '/hafenkino/?boot=avenir&hafen=trogir', text: 'Nach Trogir' },
   },

@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { OHNE_VERDECKUNG } from './berge';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import type { Qualitaet } from './quality';
@@ -53,6 +54,8 @@ export function makeNachbearbeitung(renderer: THREE.WebGLRenderer, scene: THREE.
         gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 8 });
         // Rümpfe und Segel sind zweiseitig: Sonst sähe die Verdeckung durch die Bordwand auf die Plicht und malte dort einen Fleck
         gtao.normalMaterial.side = THREE.DoubleSide;
+        const zeichne = gtao.render.bind(gtao);
+        gtao.render = (...a) => { OHNE_VERDECKUNG.forEach((o) => { o.visible = false; }); zeichne(...a); OHNE_VERDECKUNG.forEach((o) => { o.visible = true; }); };
         // Verdeckung ist weich: halbe Auflösung genügt und spart drei Viertel der Arbeit
         const voll = gtao.setSize.bind(gtao);
         gtao.setSize = (w2, h2) => voll(Math.max(1, Math.round(w2 / 2)), Math.max(1, Math.round(h2 / 2)));

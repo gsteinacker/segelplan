@@ -1,4 +1,5 @@
 import { pointIn } from './kai';
+import { punktIn } from '../model/umriss';
 import type { TidePlan } from './tide';
 import type { Kammer } from './schleuse';
 import type { BrueckenPlan } from './klappbruecke';
@@ -85,6 +86,8 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'kirche'; x: number; y: number; psiDeg: number; h: number; schiffe: [number, number, number, number][]; wand: string; dach: string; /** Mittelmeer: flaches Ziegeldach, glatter Putz, kleine hohe Fenster, Portal; keine Strebepfeiler */ sued?: true }
   /** Festung (Kastell in Pula): Mauerring auf dem Umriss pts (um x, y), h über dem Boden in der Mitte; Höhe geschätzt */
   | { art: 'festung'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][] }
+  /** Burg: Ringmauer mit Zinnen und Tor (nach Süden) um einen offenen Hof, vieleckiger Hauptturm mit vorkragendem Zinnenkranz; Umrisse um x, y */
+  | { art: 'burg'; x: number; y: number; psiDeg: 0; h: number; pts: [number, number][]; hof: [number, number][]; turm: { pts: [number, number][]; h: number } }
   /** Südfront des Diokletianpalasts zum Hafen: Mauer der Länge l und Höhe h (Mitte, psiDeg längs), oben eine Reihe Bogenfenster zwischen Halbsäulen, die meisten vermauert, an den Enden Türme; Höhe und Teilung geschätzt */
   | { art: 'palastfront'; x: number; y: number; psiDeg: number; l: number; h: number }
   /** Römischer Tempel auf Sockel: Länge l, Breite b, Höhe h bis zum First, vier Säulen vor der Front (nach +x) */
@@ -170,6 +173,8 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
     return w.art === 'treppenkirche' ? Math.abs(u) < w.l && Math.abs(v) < w.b / 2 : u > 0 && u < w.l && v > 0 && v < w.t + 2;
   }
+  if (w.art === 'wehrturm') return d < w.b * 0.25;
+  if (w.art === 'burg') return punktIn(w.pts, x, y) || punktIn(w.hof, x, y);
   if (w.art === 'badehotel') return Math.hypot(x - 34, y - 6) < 12; // Mitte des Umrisses
   if (w.art === 'stufenturm') { // Mitte des Umrisses, auf den Meter genau reicht
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c, xs = w.pts.map((p) => p[0]), ys = w.pts.map((p) => p[1]);
@@ -288,6 +293,10 @@ export interface Harbor {
   dichterWald?: [number, number, number, number][];
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
+  /** Berge am Horizont (berge.json) */
+  berge?: import('../view/berge').Bergkulisse;
+  /** Breite, gepflasterte Uferpromenade */
+  riva?: [number, number][];
   /** Ufer aus flachen, fast waagerechten Kalkbänken (Istrien) statt schräg geschichtetem Fels */
   uferbaenke?: true;
   /** Meeresgrund unter klarem Wasser (view/grund.ts); ohne Angabe trüb wie in der Nordsee */

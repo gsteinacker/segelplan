@@ -120,6 +120,8 @@ export interface PlanConfig {
   schiffe?: import('../harbor').Schiff[];
   /** gepflasterte Viertel, siehe Harbor */
   pflaster?: [number, number][][];
+  /** Umriss einer breiten, gepflasterten Uferpromenade (Riva) */
+  riva?: [number, number][];
   hauszeilen?: import('../harbor').Harbor['hauszeilen'];
   kuehe?: import('../harbor').Harbor['kuehe'];
   /** Hier steht eingetragener Wald hoch und dicht (siehe `Harbor.dichterWald`) */
@@ -478,6 +480,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'trogir', stadtkai: true, name: 'Trogir', land: 'HR', kueste: 'fels', laden: () => import('./trogir.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008, wiesenAb: 150,
+    // Riva breit und hell gepflastert, davor Ausflugsschiffe längsseits; Häuser weiß bis cremefarben mit roten Ziegeln (nach zwei Luftbildern). Rand des Pflasters, Zahl, Größe und Lage der Schiffe geschätzt
+    riva: [[-42, 48], [1, 60], [50, 72], [171, 102], [242, 111], [300, 134], [292, 152], [236, 143], [165, 134], [42, 106], [14, 84], [-14, 71], [-36, 78]],
+    schiffe: [{ art: 'faehre', x: 199, y: 101.5, psiDeg: 7.2, l: 32, b: 7.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'faehre', x: 119.5, y: 85.8, psiDeg: 13.9, l: 26, b: 6.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'segler', x: 78, y: 75.6, psiDeg: 13.9, l: 24, b: 6.3, farbe: '#3b3a3c', masten: 2 }],
+    hausfarben: [['#efe9dc', '#b25a3c'], ['#e9dfc8', '#a9502f'], ['#f2eee4', '#b8623f'], ['#ddd0b4', '#a5553a'], ['#e6d9bd', '#b0593a'], ['#d9cdb6', '#9f4c33']],
     kaimauer: [[-140, 30, 420, 410]], // Altstadtinsel ringsum gemauert (angenommen, außer der Riva nicht belegt)
     // von Westen an Rt Čubrijan vorbei: rote Tonnen an Backbord, grüne Baken an Steuerbord. Tiefen sind Richtwerte, Linien und Breiten geschätzt
     start: { x: -830, y: -60, psiDeg: 0 },
@@ -490,9 +496,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [90, -60], boxText: 'an einem der Stege der ACI Marina auf Čiovo', quay: [150, 98], quayText: 'an der Riva vor der Altstadt',
     hinweis: 'Die Brücke nach Čiovo ist fest und niedrig, mit Mast geht es nur von Westen hinein und wieder hinaus. Strom setzt durch den Kanal, das ist nicht nachgebildet.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'DE', 'IT', 'SI'],
-    // Lage der Türme und Kirchen aus OpenStreetMap. Kamerlengo fehlt dort als Umriss: Grundriss geschätzt, Hauptturm gut 20 m (Quellen nennen 20,5 und 30 m). Glockenturm der Kathedrale: Höhe geschätzt
+    // Lage der Türme und Kirchen aus OpenStreetMap. Kamerlengo: Umrisse ebenfalls von dort, Höhen nach dem Foto eines Nutzers aus der Turmbreite geschätzt (Quellen nennen für den Hauptturm 20,5 und 30 m). Glockenturm der Kathedrale: Höhe geschätzt
     wahrzeichen: [
-      { art: 'festung', x: -52, y: 112, psiDeg: 0, h: 11, pts: [[-22, -20], [18, -24], [24, 14], [-14, 22]] }, { art: 'wehrturm', x: -70, y: 98, psiDeg: 0, b: 11, h: 21, ecken: 10 },
+      { art: 'burg', x: -11, y: 87, psiDeg: 0, h: 10, pts: [[9.6, -8.6], [-6, -17.1], [-6, -24.1], [-10.3, -28.1], [-16.7, -28], [-20.8, -23.9], [-21, -17.8], [-16.2, -13], [-21.1, 12.4], [-22.2, 16.9], [-15.9, 18.4], [-15.5, 16.9], [4.1, 22.4], [6.7, 25.5], [10.2, 26.4], [11.8, 23.4], [11.2, 19.9], [18.2, 5.3], [19.5, 6], [23.2, -1.1], [18.6, -3.5]],
+        hof: [[8.1, -5.7], [17.2, -0.6], [15, 3.6], [7.9, 18.4], [6.8, 19.5], [4.9, 19.7], [-14.8, 14], [-18.4, 13.1], [-13.3, -13.1], [-10.2, -13.1], [-8.2, -15], [-3.1, -12], [-3.7, -10.9], [-1.1, -9.5], [-0.5, -10.5]], turm: { h: 24, pts: [[-13.3, -13.1], [-10.2, -13.1], [-6, -17.1], [-6, -24.1], [-10.3, -28.1], [-16.7, -28], [-20.8, -23.9], [-21, -17.8], [-16.2, -13]] } },
       { art: 'wehrturm', x: -71, y: 204.5, psiDeg: 0, b: 15, h: 13, ecken: 24 },
       { art: 'kirche', x: 317, y: 284, psiDeg: -5, h: 14, schiffe: [[-19, -11, 20, 11]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 301, y: 280, psiDeg: -5, b: 6.5, h: 45, dach: '#a5452f' },
       { art: 'turm', x: 42.5, y: 155, psiDeg: 10, b: 4.5, h: 28, dach: '#a5553a' }, { art: 'turm', x: 303, y: 245, psiDeg: 0, b: 4, h: 17 },

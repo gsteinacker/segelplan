@@ -88,9 +88,11 @@ npx tsx scripts/import-harbors.ts [id …]
   schwarzen Reethütten nach Foto (visitdenmark.com, gesehen 2026-12-27), ihre Zuordnung angenommen.
   Lyø Kirke: Grundriss aus OpenStreetMap, Aussehen nach Foto (ebenda), Höhen geschätzt. Breite Scheunen der Dörfer tragen flacher geneigte Dächer (Faustregel).
 - **Split, Trogir, Hvar, Herkunft:** Küste, Stege, Häuser, Palmen, Tonnen und Feuer aus OpenStreetMap, Tiefen draußen aus EMODnet. **Geschätzt:** Hafentiefen, Fahrrinnen und
-  ihre Breite, Höhen der meisten Bauten, Farben der Häuserzeilen, Lage und Größe der Fähren (nach „Tin Ujević“, 98 m). Trogir: Kamerlengo fehlt in der Karte, Lage und Grundriss
-  geschätzt, Hauptturm 21 m (Quellen nennen 20,5 und 30 m); Brücken nach Čiovo und zum Festland von Hand eingetragen (`querung`); zwei grüne Baken tragen in der Karte rotes
+  ihre Breite, Höhen der meisten Bauten, Farben der Häuserzeilen, Lage und Größe der Fähren (nach „Tin Ujević“, 98 m). Trogir: Kamerlengo nach dem Umriss der Karte, Hauptturm 24 m nach Foto
+  geschätzt (Quellen nennen 20,5 und 30 m); Brücken nach Čiovo und zum Festland von Hand eingetragen (`querung`); zwei grüne Baken tragen in der Karte rotes
   Licht, hier grün (`lichtFarbe`). Hvar: Ankerverbot in der Bucht nach cruiserswiki.org (Stand 2010, gelesen 2026-12-27).
+- **Berge am Horizont** (`src/hafen/berge.json`, Split, Trogir, Hvar): Silhouette aus den Geländehöhen von EMODnet, `npx tsx scripts/import-berge.ts [hafen …]`; einzeln und mit
+  Pausen, sonst weist der Dienst ab. Farben, Dunst und feine Zacken erfunden.
 - **Meeresgrund** (`src/view/grund.ts`): heller Kalk und Seegras in Dalmatien und Dänemark, Verteilung erfunden (Modell), nur fürs Bild.
 - **Gehölze nach Satellitenkarte** (für alle Häfen, `baumdecke: false` schaltet ab; nachtragen mit `--nur-baeume`): Baumflächen, am Mittelmeer auch Buschland, aus ESA WorldCover 2021 v200 (10 m, Sentinel-1/-2,
   CC BY 4.0, `scripts/worldcover.ts`), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt. Vorgeschriebene Angabe: „© ESA WorldCover project 2021 / Contains modified

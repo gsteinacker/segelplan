@@ -21,6 +21,7 @@ import { buildFlagge } from './flagge';
 import { AUGUSTE } from './holz';
 import { buildFeuertraeger, buildSeezeichen } from './seezeichen';
 import { buildWahrzeichen } from './wahrzeichen';
+import { baueBerge } from './berge';
 import { buildSchiffe } from './schiffe';
 import { dorfWalm, haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
@@ -345,7 +346,7 @@ export class HarborView {
       return g;
     };
     const ls = buildLandschaft(h);
-    const land = landMaterial('#a29d92', ls.maske, ls.rechteck, h.kueste !== undefined || h.haeuser?.land === 'hr');
+    const land = landMaterial(h.kueste ? '#c9c1ad' : '#a29d92', /* an der Adria heller Kalkstein, nach Fotos aus Trogir */ ls.maske, ls.rechteck, h.kueste !== undefined || h.haeuser?.land === 'hr');
     if (ls.huegel) ls.huegel.material = land;
     this.group.add(ls.group);
     if (h.promenade) this.group.add(buildPromenade(h));
@@ -380,6 +381,7 @@ export class HarborView {
       gs.forEach((g) => g.dispose());
     }
     if (h.schiffe) this.group.add(buildSchiffe(h.schiffe));
+    if (h.berge) this.group.add(baueBerge(h.berge));
     if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.haeuser) this.buildHaeuser(h, h.haeuser);
     // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)

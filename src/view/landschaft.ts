@@ -131,7 +131,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const k = j * nx + i, x = b.x0 + (i + 0.5) * zelle, y = b.y0 + (j + 0.5) * zelle;
     const stoer = (rauschen(x / 9, y / 9) - 0.5) * 6;
     const stadt = 1 - glatt(5, 9, Math.min(dHaus[k] + stoer * 0.6, dHafen[k] + stoer - 5));
-    const pflaster = !detail ? stadt : Math.max(1 - glatt(1.5, 4, dKai[k] + stoer * 0.4), stadt * glatt(0.24, 0.34, dichte[k]), gemauert(x, y) ? 1 - glatt(12, 15, dWasser[k]) : 0);
+    const pflaster = !detail ? stadt : Math.max(1 - glatt(1.5, 4, dKai[k] + stoer * 0.4), stadt * glatt(0.24, 0.34, dichte[k]), gemauert(x, y) ? 1 - glatt(12, 15, dWasser[k]) : 0, h.riva && inPoly(h.riva, x, y) ? 1 : 0);
     let sand = (1 - glatt(1.5, 4 + rauschen(x / 25, y / 25) * 5, dWasser[k])) * (1 - pflaster);
     // Schotterweg hell wie Kies, Graswege, Grabenränder und Teichufer trocken und gelblich
     if (detail) sand = Math.max(sand, (schotter![k * 4 + 3] / 255) * (h.kueste ? 0.72 : 1) * (1 - pflaster), (spur![k * 4 + 3] / 255) * 0.62, (graben![k * 4 + 3] / 255) * 0.42, dTeich ? 0.45 * (1 - glatt(1, 5, dTeich[k])) : 0);
