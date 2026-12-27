@@ -1149,7 +1149,7 @@ const neuBtn = el('button', { type: 'button', class: 'ghost', id: 'neubtn', titl
 neuBtn.addEventListener('click', () => oeffneLeiste());
 const weiterBtn = el('button', { type: 'button', class: 'ghost', id: 'weiterbtn' }, 'Weiterfahren');
 weiterBtn.addEventListener('click', () => schliesseLeiste());
-const stelleBtn = el('button', { type: 'button', class: 'ghost', id: 'stellebtn', title: 'Diese Stelle merken oder als Link teilen', 'aria-label': 'Stelle merken' }, '📍');
+const stelleBtn = el('button', { type: 'button', class: 'ghost', id: 'stellebtn', title: 'Stelle merken, als Link teilen oder eine gemerkte anfahren', 'aria-label': 'Stelle merken' }, '📍');
 const hilfeLink = el('a', { class: 'ghost applink', id: 'hilfelink', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener' }, 'So geht’s');
 const feedbackBtn = feedbackKnopf({
   app: 'Hafenkino',

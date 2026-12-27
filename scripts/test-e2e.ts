@@ -1921,6 +1921,31 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
       await page.close();
     }
+    {
+      // mehrere Stellen in verschiedenen Häfen: bleiben nach dem Neuladen, stehen auch vor dem Start bereit, einzeln löschbar
+      const { page } = await seite('boot=hr352&hafen=korcula');
+      await page.evaluate(() => localStorage.removeItem('hafen.stellen'));
+      const merke = (name: string) => page.evaluate(async (n) => {
+        (document.querySelector('#startleiste .primary.los') as HTMLElement).click(); await new Promise((f) => setTimeout(f, 1200));
+        document.querySelector<HTMLElement>('#stellebtn')!.click(); const q = document.querySelector('.stelle-dialog')!; q.querySelector<HTMLInputElement>('#stelle-name')!.value = n;
+        [...q.querySelectorAll('button')].find((x) => x.textContent === 'Merken')!.click();
+      }, name);
+      for (const [hafen, name] of [['korcula', 'Eins'], ['trogir', 'Zwei'], ['hvar', 'Drei']]) {
+        await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'load' });
+        await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+        await merke(name);
+      }
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const l = await page.evaluate(() => {
+        document.querySelector<HTMLElement>('#stellebtn')!.click(); const q = document.querySelector('.stelle-dialog')!, namen = () => [...q.querySelectorAll('li a')].map((x) => x.textContent);
+        const alle = namen(), ziel = q.querySelectorAll<HTMLAnchorElement>('li a')[1].href; q.querySelectorAll<HTMLElement>('li button')[0].click(); return { alle, ziel, rest: namen() };
+      });
+      ok(l.alle.join() === 'DreiHvar,ZweiTrogir,EinsKorčula' && l.rest.join() === 'ZweiTrogir,EinsKorčula', `mehrere Stellen gemerkt, vor dem Start wählbar, einzeln gelöscht (${JSON.stringify(l)})`);
+      await page.goto(l.ziel, { waitUntil: 'load' }); await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      ok(await page.evaluate(() => (window as any).__hafen.st.harbor === 'trogir' && !document.querySelector<HTMLElement>('.sl-stelle')!.hidden), 'gemerkte Stelle in einem anderen Hafen lädt');
+      await page.close();
+    }
     const land = await seite('boot=hr352&hafen=korcula&stelle=-100,40,0,0&name=Kirche'), l = await land.page.evaluate(lage);
     ok(Math.hypot(l.x + 100, l.y - 40) > 50 && /an Land/.test(l.zeile), `Stelle an Land: üblicher Start mit Hinweis (${JSON.stringify(l)})`);
     await land.page.evaluate(() => (document.querySelector('.sl-stelle button') as HTMLElement).click());

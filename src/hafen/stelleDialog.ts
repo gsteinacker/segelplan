@@ -16,19 +16,19 @@ export function stelleDialog(o: Opts): (hier: boolean) => void {
   const name = el('input', { type: 'text', maxlength: '40', id: 'stelle-name', placeholder: 'z. B. Vor der engen Box', autocomplete: 'off' });
   const info = el('p', { class: 'stelle-info', role: 'status' }), feld = el('input', { type: 'text', readonly: '', class: 'stelle-link', 'aria-label': 'Link zu dieser Stelle' });
   const teilen = el('button', { type: 'button', class: 'los' }, 'Link teilen'), merken = el('button', { type: 'button' }, 'Merken'), zu = el('button', { type: 'button' }, 'Schließen');
-  const liste = el('ul', {}), listeKopf = el('h3', {}, 'Gemerkt in diesem Browser');
+  const liste = el('ul', {}), listeKopf = el('h3', {}), titel = el('h2', {});
   const neu = el('div', {}, el('label', { for: 'stelle-name' }, 'Name (freiwillig)'), name, el('p', {}, 'Der Link enthält Hafen, Boot, Ort, Kurs, Fahrt, Wind und den Namen. Leinen und Crew gehören nicht dazu.'), feld, el('div', { class: 'stelle-knoepfe' }, merken, teilen));
-  const root = el('dialog', { class: 'stelle-dialog', 'aria-label': 'Stelle merken' }, el('h2', {}, '📍 Stelle merken'), neu, info, listeKopf, liste, el('div', { class: 'stelle-knoepfe' }, zu)) as HTMLDialogElement;
+  const root = el('dialog', { class: 'stelle-dialog', 'aria-label': 'Stelle merken' }, titel, neu, info, listeKopf, liste, el('div', { class: 'stelle-knoepfe' }, zu)) as HTMLDialogElement;
   const mitName = () => ({ ...s, name: o.name(name.value) });
   const frisch = () => { feld.value = o.link(mitName()); };
   function render() {
     const l = o.liste();
-    listeKopf.hidden = false;
+    listeKopf.textContent = l.length ? `Deine gemerkten Stellen (${l.length}), nur in diesem Browser` : 'Deine gemerkten Stellen';
     liste.replaceChildren(...(l.length ? l.map((q, i) => {
       const weg = el('button', { type: 'button', title: 'Löschen', 'aria-label': `${q.name || 'Stelle'} löschen` }, '✕');
       weg.addEventListener('click', () => { o.speichere(o.liste().filter((_, k) => k !== i)); render(); });
       return el('li', {}, el('a', { href: o.link(q) }, q.name || 'Ohne Namen', el('small', {}, o.hafenName(q.hafen))), weg);
-    }) : [el('li', { class: 'leer' }, 'Noch keine.')]));
+    }) : [el('li', { class: 'leer' }, 'Noch keine. Du kannst dir mehrere merken, auch in verschiedenen Häfen: unterwegs auf 📍 tippen, dann „Merken“.')]));
   }
   name.addEventListener('input', frisch);
   // Tasten im Dialog steuern sonst das Boot
@@ -53,7 +53,7 @@ export function stelleDialog(o: Opts): (hier: boolean) => void {
     if (!root.isConnected) document.body.append(root);
     if (root.open) return;
     weiter = o.anhalten();
-    s = o.jetzt(); name.value = ''; info.textContent = ''; neu.hidden = !hier; frisch(); render();
+    s = o.jetzt(); name.value = ''; info.textContent = ''; neu.hidden = !hier; titel.textContent = hier ? '📍 Stelle merken' : '📍 Gemerkte Stellen'; frisch(); render();
     root.showModal();
   };
 }
