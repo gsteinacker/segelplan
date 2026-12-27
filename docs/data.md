@@ -87,6 +87,11 @@ npx tsx scripts/import-harbors.ts [id …]
   Troense: Farben und Reetdächer nach Fotos (visitdenmark.com, lex.dk, gesehen 2026-12-27), Verteilung erfunden, Höhe des Hotels geschätzt. Thurø Bund: Aussehen der
   schwarzen Reethütten nach Foto (visitdenmark.com, gesehen 2026-12-27), ihre Zuordnung angenommen.
   Lyø Kirke: Grundriss aus OpenStreetMap, Aussehen nach Foto (ebenda), Höhen geschätzt. Breite Scheunen der Dörfer tragen flacher geneigte Dächer (Faustregel).
+- **Split, Trogir, Hvar, Herkunft:** Küste, Stege, Häuser, Palmen, Tonnen und Feuer aus OpenStreetMap, Tiefen draußen aus EMODnet. **Geschätzt:** Hafentiefen, Fahrrinnen und
+  ihre Breite, Höhen der meisten Bauten, Farben der Häuserzeilen, Lage und Größe der Fähren (nach „Tin Ujević“, 98 m). Trogir: Kamerlengo fehlt in der Karte, Lage und Grundriss
+  geschätzt, Hauptturm 21 m (Quellen nennen 20,5 und 30 m); Brücken nach Čiovo und zum Festland von Hand eingetragen (`querung`); zwei grüne Baken tragen in der Karte rotes
+  Licht, hier grün (`lichtFarbe`). Hvar: Ankerverbot in der Bucht nach cruiserswiki.org (Stand 2010, gelesen 2026-12-27).
+- **Meeresgrund** (`src/view/grund.ts`): heller Kalk und Seegras in Dalmatien und Dänemark, Verteilung erfunden (Modell), nur fürs Bild.
 - **Gehölze nach Satellitenkarte** (für alle Häfen, `baumdecke: false` schaltet ab; nachtragen mit `--nur-baeume`): Baumflächen, am Mittelmeer auch Buschland, aus ESA WorldCover 2021 v200 (10 m, Sentinel-1/-2,
   CC BY 4.0, `scripts/worldcover.ts`), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt. Vorgeschriebene Angabe: „© ESA WorldCover project 2021 / Contains modified
   Copernicus Sentinel data (2021) processed by ESA WorldCover consortium“. Am Ufer dicht, dahinter ausgedünnt; Höhe und Art der Bäume geschätzt. Mit den Fotos auf

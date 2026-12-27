@@ -17,6 +17,16 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Revier in Dalmatien: Split, Trogir und Hvar',
+    text: 'In Split liegst du vor dem Palast des Diokletian, in Trogir an der Riva unter Palmen, in Hvar unterhalb der Festung. Das Wasser zeigt jetzt den Grund: heller Kalk, tiefes Blau und dunkle Seegrasfelder, auch in Dänemark.',
+    bild: { name: 'trogir', alt: 'Die Slup Avenir vor der Riva von Trogir mit Palmen und Steinhäusern' },
+    link: { href: '/hafenkino/?boot=avenir&hafen=trogir', text: 'Nach Trogir' },
+  },
+  {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Wälder, wo wirklich welche stehen',
+    text: 'In allen Häfen wachsen die Bäume jetzt nach Satellitenkarte. An der Adria sind es Pinien, Zypressen und Macchia, und in vielen Häfen kommen Wege, Hecken und Gräben dazu.',
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Boot: die Avenir von 1964',
     text: 'Eine klassische Slup nach einem Riss von Van de Stadt, Rumpf aus Aluminium, Deck und Reling aus Holz, 9,16 m lang. Mit kurzem Kiel und freiem Ruder läuft sie auch rückwärts dahin, wo du willst.',
     bild: { name: 'avenir', alt: 'Die Slup Avenir in der Einfahrt von Birkholm, mit blauer Sprayhood, Pinne und hoher Fußreling aus Holz' },
