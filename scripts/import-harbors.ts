@@ -77,12 +77,12 @@ const HARBORS: Def[] = [
   { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40, details: true, baumdecke: true },
   { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
   { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, details: true, baumdecke: true, bloecke: true, ohne: [586254782] },
-  { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ursprung: [54.898500, 9.795000], stadt: 40 },
+  { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ursprung: [54.898500, 9.795000], stadt: 40, bloecke: true, ohne: [2415351] },
   // Stadthafen: vom Schloss durch die Klappbrücke bis in den Alssund an der Marina Verdens Ende
-  { id: 'soenderborg-stadt', name: 'Sønderborg (Stadthafen)', bbox: [54.9040, 9.7690, 54.9195, 9.7945], harbourDepth: 5.0, ursprung: [54.908500, 9.785000], stadt: 40 },
+  { id: 'soenderborg-stadt', name: 'Sønderborg (Stadthafen)', bbox: [54.9040, 9.7690, 54.9195, 9.7945], harbourDepth: 5.0, ursprung: [54.908500, 9.785000], stadt: 40, bloecke: true, ohne: [2415351] },
   { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7455, 10.6620, 54.7580, 10.6860], harbourDepth: 3.5, ursprung: [54.752100, 10.673250], stadt: 40, details: true },
   { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ddm: 'suedsee', nurIm: [[-1, -26], [-26, -4], [-6, 44], [4, 41], [24, 27], [27, -4], [14, -35], [6, -34]], ursprung: [54.927250, 10.499250], stadt: 40, details: true },
-  { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40 },
+  { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40, bloecke: true },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40, details: true },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
@@ -134,7 +134,7 @@ const HARBORS: Def[] = [
   { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
   { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, ddm: 'suedsee', stadt: 40, details: true, baumdecke: true },
-  { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, stadt: 40 },
+  { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, stadt: 40, bloecke: true },
   { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
   { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, see: 945096, becken: true, naht: true, stadt: 40 },
   // Ausschnitt bis zur Altstadt mit der Gertrudiskerk; die Wasserfläche reicht von der Marina durch das It Soal bis vor die Zeesluis
@@ -149,7 +149,7 @@ const HARBORS: Def[] = [
   { id: 'femoe', name: 'Femø', bbox: [54.9650, 11.5025, 54.9810, 11.5295], harbourDepth: 2.5, stadt: 40 },
   { id: 'dybvig', name: 'Dybvig (Fejø)', bbox: [54.9350, 11.4195, 54.9510, 11.4465], harbourDepth: 2.3, stadt: 40 },
   { id: 'karrebaeksminde', name: 'Karrebæksminde', bbox: [55.1680, 11.6355, 55.1840, 11.6625], harbourDepth: 3.0, mitten: { 310543687: [{ line: [[-376, -73.5], [-349.5, -65.3], [-143, 2]], w: 2.5 }, { line: [[-143, 2], [-156, 43.5], [-213, 26]], w: 3 }] }, stadt: 40 },
-  { id: 'vordingborg', name: 'Vordingborg (Nordhavn)', bbox: [54.9965, 11.8985, 55.0125, 11.9255], harbourDepth: 2.3, ohne: [232096104], stadt: 40 },
+  { id: 'vordingborg', name: 'Vordingborg (Nordhavn)', bbox: [54.9965, 11.8985, 55.0125, 11.9255], harbourDepth: 2.3, ohne: [232096104], stadt: 40, bloecke: true },
   { id: 'stubbekoebing', name: 'Stubbekøbing', bbox: [54.8845, 12.0325, 54.9005, 12.0595], harbourDepth: 3.0, stadt: 40 },
   { id: 'nyord', name: 'Nyord', bbox: [55.0310, 12.1815, 55.0470, 12.2085], harbourDepth: 2.0, stadt: 40 },
   { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, ursprung: [53.873500, 8.707000], stadt: 60 },
@@ -779,9 +779,11 @@ async function baumdecke(d: Def, B: { x0: number; y0: number; x1: number; y1: nu
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(bits).toString('base64') };
 }
 
+/** Krankenhäuser, Schulen, Rathäuser, Märkte, Hochhäuser: große Einzelbauten, keine Zeile schmaler Häuser (Auswahl nach Merkmalen der Karte, ab 6000 m² angenommen) */
+const grossbau = (t: Record<string, string>, flaeche: number) => /^(hospital|school|university|college|townhall|social_facility|community_centre)$/.test(t.amenity ?? '') || /^(hospital|school|university|college|hotel|retail|industrial|warehouse|chapel|church|public|civic)$/.test(t.building ?? '') || Number(t['building:levels'] ?? 0) >= 4 || flaeche > 6000;
 /** Umrisse der Häuserblocks: Außenringe aneinandergesetzt, gegen den Uhrzeigersinn, damit die Häuser links der Linie stehen */
-function bloeckeAus(d: Def, plan: any, raw: any): P[][] {
-  const { lat, lon } = plan.origin, kx = 111320 * Math.cos((lat * Math.PI) / 180), aus: P[][] = [], b = plan.bounds;
+function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?: P[][] } {
+  const { lat, lon } = plan.origin, kx = 111320 * Math.cos((lat * Math.PI) / 180), aus: P[][] = [], gross: P[][] = [], b = plan.bounds;
   for (const x of raw.elements) {
     if (x.type !== 'relation' || d.ohne?.includes(x.id)) continue;
     const offen: P[][] = x.members.filter((m: any) => m.role !== 'inner' && m.geometry).map((m: any) => m.geometry.map((p: any): P => [(p.lon - lon) * kx, (p.lat - lat) * 110540]));
@@ -793,10 +795,11 @@ function bloeckeAus(d: Def, plan: any, raw: any): P[][] {
         const o = offen.splice(i, 1)[0]; ring = [...ring, ...(gleich(o[0], ring[ring.length - 1]) ? o : o.reverse()).slice(1)];
       }
       if (!gleich(ring[0], ring[ring.length - 1]) || !ring.every(([px, py]) => px > b.x0 && px < b.x1 && py > b.y0 && py < b.y1)) continue;
-      const p = simplify(ring.slice(0, -1), 1); aus.push((area(p) > 0 ? p : p.reverse()).map(([px, py]): P => [r1(px), r1(py)]));
+      const p = simplify(ring.slice(0, -1), 1), flaeche = Math.abs(area(p)); if (flaeche < 60) continue;
+      (grossbau(x.tags ?? {}, flaeche) ? gross : aus).push((area(p) > 0 ? p : p.reverse()).map(([px, py]): P => [r1(px), r1(py)]));
     }
   }
-  return aus;
+  return { bloecke: aus, ...(gross.length ? { grossbauten: gross } : {}) };
 }
 
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
@@ -820,9 +823,9 @@ for (const d of HARBORS) {
   }
   if (nurBloecke) {
     if (!d.bloecke) { if (want.length) console.log(`${d.name}: ohne \`bloecke\`, übersprungen`); continue; }
-    const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), bloecke = bloeckeAus(d, alt, await fetchRaw(d, '-bloecke'));
-    writeFileSync(datei, JSON.stringify({ ...alt, bloecke, depth }));
-    console.log(`${d.name}: ${bloecke.length} Häuserblocks`);
+    const datei = `src/hafen/plans/${d.id}.json`, { depth, grossbauten: _alt, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), neu = bloeckeAus(d, alt, await fetchRaw(d, '-bloecke'));
+    writeFileSync(datei, JSON.stringify({ ...alt, ...neu, depth }));
+    console.log(`${d.name}: ${neu.bloecke.length} Häuserblocks, ${neu.grossbauten?.length ?? 0} große Einzelbauten`);
     continue;
   }
   const umgebung = nurFeuer || nurZeichen ? null : { ...umgebungAus(d, await fetchRaw(d, '-umgebung')), ...details };
@@ -848,7 +851,7 @@ for (const d of HARBORS) {
     continue;
   }
   const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile, await bodenVon(d));
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? { bloecke: bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) } : {}), ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) : {}), ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung, depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

@@ -65,6 +65,17 @@ function zeilenAusBloecken(bloecke: P[][], fachwerk: number): NonNullable<Harbor
   }));
 }
 
+/** Große Einzelbauten mit Innenhof: je Außenkante ein durchgehender Flügel, der ganze Bau in einer Farbe. Umriss aus der Karte, Höhe (3 Geschosse) und Farbe erfunden */
+function fluegelAusBauten(bauten: P[][]): NonNullable<Harbor['hauszeilen']> {
+  return bauten.flatMap((p, k) => {
+    const ziegel = hash(k, 31) < 0.6, wand = ziegel ? '#a5513a' : ['#efe6d2', '#ddd6c4'][k % 2];
+    return p.flatMap(([ax, ay], i) => {
+      const [bx, by] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, by - ay);
+      return l < 5.5 ? [] : [{ von: [ax, ay] as P, bis: [bx, by] as P, tief: 11, haeuser: [{ b: l, h: 9, wand, dach: '#a8432f', ...(ziegel ? { ziegel: true } : {}) }] }];
+    });
+  });
+}
+
 /** Bunte Badehütten nach Fotos aus Ærøskøbing: Holz in kräftigen Farben unter dunkler Pappe, Reet oder roten Dächern */
 const BADEHUETTEN: [string, string][] = [['#b8322a', '#3f4244'], ['#e0b13a', '#55524c'], ['#2f5f9a', '#4a4b4d'], ['#eceae2', '#a8432f'], ['#b8322a', '#75654f'], ['#7fb0c4', '#4a4b4d'], ['#3f6f4c', '#3f4244'], ['#2b2a29', '#8d8a82']];
 const BUILDING_COLORS: [string, string][] = [
@@ -613,7 +624,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
 
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke, cfg.fachwerk ?? 0)] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke, cfg.fachwerk ?? 0), ...fluegelAusBauten(D.grossbauten ?? [])] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => { const w = cfg.wahrzeichen?.find((q) => Math.hypot(q.x - f.x, q.y - f.y) < 10); if (!w) return f;

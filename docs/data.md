@@ -77,7 +77,7 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Kartendetails** (`details` in `HARBORS`, bisher Birkholm, Bagenkop, Korshavn, Lindelse Nor, Lyø, Dyvig, Troense, Thurø Bund, Ærøskøbing und Faaborg; nachtragen mit `--nur-details`): Hecken, Wege, Deiche, Gräben, Teiche, bewohnte Grundstücke, Bänke, Laternen, Fahnenmasten, Kräne
   aus OpenStreetMap (`umgebung.linien` usw.). Gezeichnet in `landschaft.ts` und `kleinteile.ts`, nur fürs Bild. Geschätzt: Breiten, Höhen (Deich 1,5 m), Bäume auf den Grundstücken.
   Farben der Häuser auf Birkholm nach Fotos (visitdenmark.com, gesehen 2026-12-26, nur als Vorlage), die Zuordnung ist erfunden; Hafenhäuschen nach Foto.
-  Faaborg: Häuserblocks mit Innenhof sind in OpenStreetMap Relationen; `bloecke: true` holt sie (`--nur-bloecke`), im Bild werden daraus Zeilen schmaler Häuser. Echt ist die
+  Faaborg: Häuserblocks mit Innenhof sind in OpenStreetMap Relationen; `bloecke: true` holt sie (`--nur-bloecke`), im Bild werden daraus Zeilen schmaler Häuser; Krankenhäuser, Schulen, Rathäuser usw. (`grossbauten`) bleiben Einzelbauten. Ebenso in Sønderborg, Svendborg, Kerteminde und Vordingborg. Echt ist die
   Außenkante, Breiten, Höhen, Farben und Fachwerk sind erfunden nach Fotos (visitdenmark.com, commons.wikimedia.org, gesehen 2026-12-27). Fähren an den Anlegern der
   Fährlinien aus OpenStreetMap, Faaborg III 40 × 11 m (vesselfinder.com), die nach Søby geschätzt; Holzsegler am Yderhavn erfunden (`src/view/schiffe.ts`).
   Ærøskøbing: Badehäuschen am Vesterstrand einzeln aus OpenStreetMap (`badehuetten`; die nördlichen liegen außerhalb des Ausschnitts), Farben erfunden nach dem Vorbild von

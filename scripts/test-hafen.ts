@@ -815,6 +815,13 @@ for (const id of ['faaborg', 'faaborg-stadt']) {
   report(`${fh.name}: Fähren und Segler liegen fest im Wasser`, schiffe.length === 5 && schiffe.every((s) => fh.obstacles.some((o) => o.kind === 'boot' && o.pts.length === 8 && Math.hypot(o.pts.reduce((q, p) => q + p[0], 0) / 8 - s.x, o.pts.reduce((q, p) => q + p[1], 0) / 8 - s.y) < 3) && !fh.areas.some((a) => a.pts.some(([x, y]) => { const w = (-s.psiDeg * Math.PI) / 180, dx = x - s.x, dy = y - s.y; return Math.abs(dx * Math.cos(w) - dy * Math.sin(w)) < s.l / 2 - 1 && Math.abs(dx * Math.sin(w) + dy * Math.cos(w)) < s.b / 2 - 0.5; }))), `${schiffe.length} Schiffe`);
 }
 
+// Häuserblocks mit Innenhof fehlten früher (Mindestzahlen knapp unter dem Import vom 2026-12-27); Rathäuser, Schulen usw. bleiben Einzelbauten, das Schloss steht nur einmal
+for (const [id, wohn, gross] of [['soenderborg', 12, 2], ['soenderborg-stadt', 9, 4], ['svendborg-stadt', 20, 3], ['kerteminde', 10, 1], ['vordingborg', 11, 2]] as const) {
+  const cfg = PLANS.find((q) => q.id === id)!, D = cfg.data, h = buildPlanHarbor(b, cfg), s = h.wahrzeichen?.find((w) => w.art === 'schloss');
+  const doppelt = !!s && [...D.bloecke!, ...(D.grossbauten ?? [])].some((p) => Math.hypot(p.reduce((q, v) => q + v[0], 0) / p.length - s.x, p.reduce((q, v) => q + v[1], 0) / p.length - s.y) < 40);
+  report(`${h.name}: Häuserblocks aus der Karte`, D.bloecke!.length >= wohn && (D.grossbauten?.length ?? 0) >= gross && (h.hauszeilen?.length ?? 0) > D.bloecke!.length * 4 && !doppelt, `${D.bloecke!.length} Blocks, ${D.grossbauten?.length} große Bauten`);
+}
+
 // Dieselben Kartendetails in den übrigen durchgesehenen Häfen (Mindestzahlen knapp unter dem Import vom 2026-12-26)
 for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8], ['dyvig', 50, 100, 9], ['troense', 50, 180, 3], ['thuroebund', 40, 450, 1], ['aeroeskoebing', 55, 250, 12], ['faaborg-stadt', 9, 500, 4]] as const) {
   const u = buildPlanHarbor(b, PLANS.find((q) => q.id === id)!).umgebung!, zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0;

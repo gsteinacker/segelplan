@@ -24,6 +24,8 @@ export interface PlanData {
   hoehen?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string };
   /** Häuserblocks mit Innenhof: Außenkante gegen den Uhrzeigersinn, nur fürs Bild */
   bloecke?: P[][];
+  /** Krankenhäuser, Schulen, Rathäuser und andere große Bauten mit Innenhof */
+  grossbauten?: P[][];
   marks: { x: number; y: number; kind: string }[];
   piles: P[];
   /** Leuchtfeuer aus OpenStreetMap; leer: keines verzeichnet */
