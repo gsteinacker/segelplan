@@ -36,6 +36,11 @@ Boots, nicht die allgemeine Physik.
 Noch zu wählen, je nach Kartenlage. Ablauf: [Einen Hafen ausbauen](../haefen-ausbauen.md).
 
 - **Um Split:** ACI Split, Stadthafen vor dem Diokletianpalast, Trogir, Hvar und die Pakleni-Inseln, Vis, Milna auf Brač; als Ankerbucht Stiniva oder Šešula.
+- **Eigenes Revier** (Wunsch vom 2026-12-27: Trogir, die Inseln, Korčula, malerische Ankerbuchten). Vorschlag, mindestens 6 Häfen, je Hafen erst Karte und Tiefen prüfen:
+  - Häfen: Split (Entwurf steht), Trogir, Hvar, Vis, Komiža, Milna auf Brač, Korčula; danach Stari Grad, Vrboska, Maslinica, Bol.
+  - Ankerbuchten: Šešula (Šolta), Vinogradišće (Pakleni-Inseln), Stončica und Stiniva (Vis), Krknjaši (Drvenik), Lučice (Brač), Luka bei Korčula.
+  - Weiter südlich, eher zu Dubrovnik: Polače, Pomena und Okuklje (Mljet), Skrivena Luka und Zaklopatica (Lastovo), Šipanska Luka, Lopud.
+  - Aufgaben, die der Ort hergibt: Hvar bei Jugo verlassen, Komiža bei Westwind, enge Marina Korčula, Trogir nur von Westen (feste Brücke).
 - **Dubrovnik:** alter Stadthafen vor den Mauern, ACI Marina in Komolac mit der Ansteuerung unter der Brücke hindurch, Cavtat.
 - Vorher nötig: eigene Hausfarben (heller Kalkstein, Mönch-und-Nonne-Dächer) und Stadtmauern als Bauteil, Bora und Jugo als Wind.
 
