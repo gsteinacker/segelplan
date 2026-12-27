@@ -99,7 +99,9 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
   water.uniforms.uSun.value.copy(sunDir);
   scene.add(water.mesh);
   const nebelEinfach = new THREE.Fog(0xb8ccd8, 140, 520);
-  // Exponentiell in Horizontfarbe: Ferne geht in den Himmel über statt an einer Kante zu enden
+  // Exponentiell in Horizontfarbe: Ferne geht in den Himmel über statt an einer Kante zu enden. Mit vierter statt zweiter Potenz:
+  // Bis rund 800 m bleiben Felder und Bäume kräftig, erst dahinter nimmt der Dunst rasch zu (nach Augenschein eingestellt)
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogWeg = fogDensity * vFogDepth; fogWeg *= fogWeg; float fogFactor = 1.0 - exp( - fogWeg * fogWeg );');
   const nebelFoto = new THREE.FogExp2(HORIZONT.getHex(), 0.0022);
   scene.fog = nebelEinfach;
 

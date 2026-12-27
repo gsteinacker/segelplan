@@ -8,7 +8,7 @@ export interface Bergkulisse { /** Grad zwischen zwei Richtungen, ab Nord im Uhr
 const WEIT = 890;
 /** Netze, die der Durchgang für die Umgebungsverdeckung auslässt (postprocessing.ts): Er rechnete sie sonst schwarz */
 export const OHNE_VERDECKUNG = new Set<THREE.Object3D>();
-const TON = [[0.2, 0.25, 0.17, 0.2], [0.29, 0.33, 0.32, 0.38], [0.34, 0.41, 0.49, 0.56]];
+const TON = [[0.16, 0.26, 0.12, 0.13], [0.25, 0.33, 0.27, 0.32], [0.33, 0.41, 0.48, 0.54]];
 
 export function baueBerge(k: Bergkulisse): THREE.Mesh {
   const pos: number[] = [], art: number[] = [], idx: number[] = [], fein = 4, zufall = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };

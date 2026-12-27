@@ -296,11 +296,11 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5, strauch = t.s < 0.12, farbe = new THREE.Color(), ort = { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch };
     if (sued && !strauch) {
       const form = t.t < 0.07 ? 2 : t.t < (pinien ? 0.35 : 0.55) ? 0 : 1;
-      farbe.setHSL(form === 2 ? 0.3 : 0.215 + t.t * 0.045, form === 2 ? 0.38 : 0.46, form === 2 ? 0.13 : 0.2 + t.t * 0.07); // Kiefern hell gelbgrün nach Foto
+      farbe.setHSL(form === 2 ? 0.31 : 0.235 + t.t * 0.045, form === 2 ? 0.46 : 0.6, form === 2 ? 0.12 : 0.17 + t.t * 0.06); // Kiefern gelbgrün nach Foto, kräftiger als dort
       return { ...ort, form, farbe, hoch: hoch * (form === 2 ? 1.25 : 1.15), breit: form === 2 ? r * 1.7 : r * (pinien ? 3.4 : 3) };
     }
     // Das Bild ist oben und seitlich etwas größer als die Krone
-    if (sued) farbe.setHSL(0.22 + t.t * 0.06, 0.34, 0.17 + t.t * 0.06); else farbe.setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05);
+    if (sued) farbe.setHSL(0.235 + t.t * 0.06, 0.48, 0.155 + t.t * 0.055); else farbe.setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05);
     return { ...ort, farbe, hoch: strauch ? hoch * 1.5 : hoch * 1.12, breit: strauch ? r * 2.3 : r * 2.9 };
   }), sued));
   // Teiche: stehendes Wasser, kleine mit Entengrütze (nach Fotos vom Dorfteich)

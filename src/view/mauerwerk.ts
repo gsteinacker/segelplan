@@ -172,7 +172,7 @@ const LAND = /* glsl */ `
   vec3 gras = mix(vec3(0.16, 0.27, 0.09), vec3(0.30, 0.38, 0.13), fl) * (0.82 + 0.3 * fein) * mix(0.9, 1.1, grob);
   gras = mix(gras, vec3(0.50, 0.48, 0.28) * (0.85 + 0.3 * fein), smoothstep(0.15, 0.7, sand + (fl - 0.5) * 0.4) * 0.8);
   // Adria: Macchia und trockenes Gras zwischen hellem Kalkstein statt Weide (Faustregel, kein Bodenplan)
-  vec3 karst = mix(vec3(0.21, 0.25, 0.10), vec3(0.45, 0.42, 0.24), fl) * (0.82 + 0.3 * fein) * mix(0.88, 1.1, grob);
+  vec3 karst = mix(vec3(0.17, 0.26, 0.08), vec3(0.40, 0.42, 0.20), fl) * (0.82 + 0.3 * fein) * mix(0.88, 1.1, grob);
   karst = mix(karst, vec3(0.60, 0.57, 0.50) * (0.85 + 0.25 * fein), smoothstep(0.5, 1.0, r2(vOrt.xz * 0.27 + 9.0) * 0.8 + fein * 0.25) * 0.5);
   gras = mix(gras, karst, uKarst);
   vec3 sandF = vec3(0.74, 0.67, 0.52) * (0.9 + 0.12 * fein) * (0.95 + 0.1 * sin(vOrt.x * 2.1 + vOrt.z * 1.3 + fl * 6.0));
