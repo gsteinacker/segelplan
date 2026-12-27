@@ -3,7 +3,7 @@
 Stand: 2026-12-27. Diese Datei ist die eine Stelle für den ganzen Plan: oben der laufende Auftrag mit Fortschritt, darunter alles Übrige nach Empfehlung.
 Einzelheiten stehen in den verlinkten Plänen. Rückmeldungen von Nutzern gehen vor.
 
-## Laufender Auftrag: 8 von 18 erledigt
+## Laufender Auftrag: 8 von 19 erledigt
 
 Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, wenn die Webseite den Stand ausliefert. Ist der Auftrag fertig, verschwindet der Abschnitt.
 
@@ -13,15 +13,16 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 7 | Auguste nach Fotos, mit Achterkajüte | ✅ live seit 2026-12-27 |
 | 8 | Neues Boot Avenir | ✅ live seit 2026-12-27 |
 | 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Entwurf im Zweig `split-entwurf`: Split, Trogir, Hvar, Pinien und Zypressen als Bilder, Baumstandorte für alle Häfen; Hecken und Wege in 29 von 63 Hafendateien. Danach Vis, Komiža, Milna, Korčula und Ankerbuchten |
-| 10 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
-| 11 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
-| 12 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
-| 13 | Reffen (2.9) | offen |
-| 14 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
-| 15 | Segel setzen und bergen (2.10) | offen |
-| 16 | Middelfart (2.11) | offen |
-| 17 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
-| 18 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
+| 10 | Stelle merken und als Link teilen (2.6) | offen; stand seit 2026-12-27 im Plan, fehlte aber in dieser Reihenfolge |
+| 11 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
+| 12 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
+| 13 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
+| 14 | Reffen (2.9) | offen |
+| 15 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
+| 16 | Segel setzen und bergen (2.10) | offen |
+| 17 | Middelfart (2.11) | offen |
+| 18 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
+| 19 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
 
 ## Alle offenen Themen, nach Empfehlung
 
