@@ -1,7 +1,31 @@
-# Offene Themen: empfohlene Reihenfolge
+# Plan: Fortschritt und offene Themen
 
-Stand: 2026-12-27. Zuerst, was jeden Nutzer betrifft, dann kleine Schritte mit guter Wirkung, zuletzt die großen Themen.
-Rückmeldungen von Nutzern gehen vor. Ist ein Thema erledigt, verschwindet die Zeile hier und im verlinkten Plan.
+Stand: 2026-12-27. Diese Datei ist die eine Stelle für den ganzen Plan: oben der laufende Auftrag mit Fortschritt, darunter alles Übrige nach Empfehlung.
+Einzelheiten stehen in den verlinkten Plänen. Rückmeldungen von Nutzern gehen vor.
+
+## Laufender Auftrag: 7 von 15 erledigt
+
+Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, wenn die Webseite den Stand ausliefert. Ist der Auftrag fertig, verschwindet der Abschnitt.
+
+| Schritt | Thema | Stand |
+|---|---|---|
+| 1–6 | Faaborg, Nachbarboote, gemalte Bäume, Häuserblocks, Einfahrt Sønderborg, Tiefen Niederlande | ✅ live seit 2026-12-27 |
+| 7 | Auguste nach Fotos, mit Achterkajüte | ✅ gebaut und geprüft, hochgeladen; GitHub prüft, noch nicht live |
+| 8 | Neues Boot Avenir | ⏳ wie Schritt 7, zählt mit dem Livegang als erledigt |
+| 9 | Revier Split und Inseln (2.8) | 🔨 Split, Trogir und Hvar als Entwurf im Zweig `split-entwurf`; offen: Vergleich mit Fotos, Tempo, Tests. Danach Vis, Komiža, Milna, Korčula und Ankerbuchten |
+| 10 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
+| 11 | Reffen (2.9) | offen |
+| 12 | Segel setzen und bergen (2.10) | offen |
+| 13 | Middelfart (2.11) | offen |
+| 14 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
+| 15 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
+
+Später eingeplant, noch ohne Platz in dieser Reihenfolge: 2.14 bis 2.18. Vorgeschlagen, nicht entschieden: die Pinien aus 2.14 vor den Ankerbuchten in Schritt 9.
+
+## Alle offenen Themen, nach Empfehlung
+
+Zuerst, was jeden Nutzer betrifft, dann kleine Schritte mit guter Wirkung, zuletzt die großen Themen. Ist ein Thema erledigt, verschwindet die Zeile hier und
+im verlinkten Plan.
 
 ## 0. Rückmeldungen von Nutzern
 
@@ -26,7 +50,7 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.5 | Yachthafen Sønderborg ausbauen, danach die übrigen Häfen angleichen | mittel | [Häfen angleichen](haefen-angleichen.md) |
 | 2.6 | Stelle merken und als Link teilen | mittel | [Häfen angleichen](haefen-angleichen.md#für-alle) |
 | 2.7 | Werkzeuge und Regeln für Assistenten | klein | [Werkzeuge](haefen-angleichen.md#werkzeuge-und-regeln-für-assistenten) |
-| 2.8 | Split und Dubrovnik (Avenir: gebaut) | groß | [Avenir und Dalmatien](avenir-und-dalmatien.md) |
+| 2.8 | Reviere Split und Dubrovnik | groß | [Avenir und Dalmatien](avenir-und-dalmatien.md) |
 | 2.9 | Reffen im Hafenkino | mittel | [Reffen](hafenkino-ideen.md#reffen-im-hafenkino) |
 | 2.10 | Segel setzen und bergen: realistischere Zeiten, Crew nötig? (ergebnisoffen prüfen) | klein | [Segel bergen](hafenkino-ideen.md#segel-setzen-und-bergen-zeiten-und-hände) |
 | 2.11 | Middelfart: Marina und Häfen am Kleinen Belt | mittel | [Middelfart](avenir-und-dalmatien.md#middelfart) |
