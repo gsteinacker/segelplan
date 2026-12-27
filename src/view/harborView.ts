@@ -5,6 +5,7 @@ import { buildRig, deckHeight, DEFAULT_TRIMS } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
 import { buildSchoenesBoot, type BootsBild, schildStoff, type Schild } from './schoenesBoot';
 import { buildBaum } from './persenning';
+import { grundBild } from './grund';
 
 // Erfundene Namen und Heimathäfen für die Spiegel, je Boot fest gewählt
 const NAMEN = ['Möwe', 'Seeschwalbe', 'Albatros', 'Brise', 'Nordlicht', 'Lütte Deern', 'Kormoran', 'Undine', 'Windspiel', 'Halunder', 'Freya', 'Swantje'];
@@ -322,7 +323,7 @@ export class HarborView {
       img.data[k + 3] = Math.round(a * 255);
     }
     ctx.putImageData(img, 0, 0);
-    const tex = new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(h.grund ? grundBild(h, h.grund) : c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
     const w = g.nx * g.cell, hgt = g.ny * g.cell;

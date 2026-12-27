@@ -64,6 +64,8 @@ export interface PlanConfig {
   badehuetten?: [x0: number, y0: number, x1: number, y1: number];
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
+  /** siehe Harbor.wiesenAb */
+  wiesenAb?: number;
   /** Das unbebaute Ufer läuft flach aus: Ostsee mit Sand, Schilf und Findlingen, IJsselmeer ohne Findlinge, an der Tide Sand und Schlick (Verteilung erfunden) */
   naturufer?: true;
   /** Gelände aus dem Höhenraster weglassen: Felsen und Land sind eigens gebaut (Helgoland) */
@@ -442,7 +444,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'kirchturm', x: 174.8, y: 276.6, psiDeg: -53.9, b: 4.2, h: 13, helm: 2.5, dach: '#b0704a', wand: '#b4583f' }, { art: 'kirche', x: 379.2, y: 457.2, psiDeg: 22.8, h: 11, schiffe: [[-40, -23, -17, -10], [-17, -28, 5, 28]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008, wiesenAb: 400,
     // von Süden zwischen den Molenköpfen (rot an der Marina, grün am Fährhafen) auf den Palast zu
     start: { x: -20, y: -560, psiDeg: 90 },
     // ACI Marina: Einfahrt von Nordnordost zwischen dem roten Feuer am Kopf der Schwimmmole und dem Ufer (CruisersWiki, gelesen am 2026-12-27).
@@ -463,6 +465,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'turm', x: 462, y: 440, psiDeg: -21, b: 9, h: 57 },
       { art: 'achteck', x: 485, y: 451, psiDeg: 1.5, r: 13, h: 15, wand: '#ddd2b8', dach: '#b0704a' },
       { art: 'stumpf', x: 310.5, y: 460, psiDeg: -21, b: 9, h: 18 },
+      // Palastfront hinter der Ladenzeile: Lage aus dem Stadtplan, Höhe geschätzt
+      { art: 'palastfront', x: 423, y: 391, psiDeg: -23.5, l: 160, h: 16 },
+      { art: 'tempel', x: 410, y: 480, psiDeg: -21, l: 13, b: 8, h: 11 },
     ],
   },
   {

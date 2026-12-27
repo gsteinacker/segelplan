@@ -85,6 +85,8 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'kirche'; x: number; y: number; psiDeg: number; h: number; schiffe: [number, number, number, number][]; wand: string; dach: string; /** Mittelmeer: flaches Ziegeldach, glatter Putz, kleine hohe Fenster, Portal; keine Strebepfeiler */ sued?: true }
   /** Festung (Kastell in Pula): Mauerring auf dem Umriss pts (um x, y), h über dem Boden in der Mitte; Höhe geschätzt */
   | { art: 'festung'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][] }
+  /** Südfront des Diokletianpalasts zum Hafen: Mauer der Länge l und Höhe h (Mitte, psiDeg längs), oben eine Reihe Bogenfenster zwischen Halbsäulen, die meisten vermauert, an den Enden Türme; Höhe und Teilung geschätzt */
+  | { art: 'palastfront'; x: number; y: number; psiDeg: number; l: number; h: number }
   /** Römischer Tempel auf Sockel: Länge l, Breite b, Höhe h bis zum First, vier Säulen vor der Front (nach +x) */
   | { art: 'tempel'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
   /** hoher achteckiger Turm mit Umgängen, durchbrochener Laterne und Zwiebelhaube (Lange Jan) */
@@ -286,6 +288,10 @@ export interface Harbor {
   dichterWald?: [number, number, number, number][];
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
+  /** Meeresgrund unter klarem Wasser (view/grund.ts); ohne Angabe trüb wie in der Nordsee */
+  grund?: 'sund' | 'karst';
+  /** Seegraswiesen erst so weit (m) von Stegen und Molen; ohne Angabe 60, in großen Hafenbecken mehr (dort liegt Schlick) */
+  wiesenAb?: number;
   /** Sandstreifen, Schilf und Findlinge statt Steinkante am unbebauten Ufer (nur Bild, view/naturufer.ts) */
   naturufer?: boolean;
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach

@@ -256,6 +256,25 @@ function festung(w: Extract<Wahrzeichen, { art: 'festung' }>): THREE.Group {
   return netze(new THREE.Group(), [[[wandGeometrie(w.pts, -14, w.h, false)], '#c2b596'], [[oben], '#8b8c62']]);
 }
 
+/** Südfront des Diokletianpalasts, zum Wasser nach Süden (+z): Mauer, Bogenreihe, Gesims, Ecktürme; Teilung nach Fotos geschätzt */
+function palastfront(w: Extract<Wahrzeichen, { art: 'palastfront' }>): THREE.Group {
+  const { l, h } = w, stein: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [], hell: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [];
+  const quader = (z: THREE.BufferGeometry[], lx: number, ly: number, lz: number, x: number, y: number, zz: number) => z.push(new THREE.BoxGeometry(lx, ly, lz).translate(x, y, zz));
+  quader(stein, l, h + 2, 2.4, 0, h / 2 - 1, 0);
+  quader(hell, l, 0.5, 3, 0, h * 0.52, 0); quader(hell, l, 0.6, 3.1, 0, h - 0.6, 0);
+  const n = Math.round(l / 4), dx = l / n, y0 = h * 0.52 + 0.5, hoch = h * 0.28, r = dx * 0.29;
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5 - n / 2) * dx, offen = i % 7 === 3 || i % 11 === 5;
+    const bogen = new THREE.Shape(); bogen.moveTo(-r, 0); bogen.lineTo(r, 0); bogen.lineTo(r, hoch); bogen.absarc(0, hoch, r, 0, Math.PI, false); bogen.lineTo(-r, 0);
+    (offen ? dunkel : hell).push(new THREE.ShapeGeometry(bogen, 6).toNonIndexed().translate(x, y0, 1.23));
+    if (!offen) dunkel.push(new THREE.PlaneGeometry(r * 0.9, hoch * 0.6).toNonIndexed().translate(x, y0 + hoch * 0.5, 1.25));
+    stein.push(new THREE.CylinderGeometry(0.28, 0.3, hoch + r + 0.6, 8).translate(x + dx / 2, y0 + (hoch + r) / 2, 1.3));
+  }
+  for (const s of [-1, 1]) { quader(stein, 10, h + 5, 10, s * (l / 2 + 3), h / 2 + 0.5, -2); dach.push(new THREE.ConeGeometry(7.6, 2.4, 4).rotateY(Math.PI / 4).translate(s * (l / 2 + 3), h + 4.2, -2)); }
+  const flach = (z: THREE.BufferGeometry[]) => z.map((t) => (t.index ? t.toNonIndexed() : t));
+  return netze(new THREE.Group(), [[flach(stein), '#d2c5a6'], [flach(hell), '#e3dac3'], [flach(dunkel), '#3a3a38'], [flach(dach), '#b0704a']]);
+}
+
 /** Augustustempel in Pula: Sockel, Zella, Vorhalle mit vier Säulen vorn und je einer an der Seite, flacher Giebel; Höhe und Aufteilung geschätzt */
 function tempel(w: Extract<Wahrzeichen, { art: 'tempel' }>): THREE.Group {
   const { l, b, h } = w, stein: THREE.BufferGeometry[] = [], dach: THREE.BufferGeometry[] = [], sockel = 1.6, oben = h * 0.8, zelle = l * 0.62;
@@ -531,7 +550,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);
