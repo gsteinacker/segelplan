@@ -16,12 +16,12 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 10 | Stelle merken und als Link teilen (2.6) | ✅ live seit 2026-12-27 |
 | 11 | Steuerrad kreisförmig drehen, auch seitlich ziehen | ✅ am Tablet für gut befunden, Schalter ausgebaut, geht für alle live |
 | 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8), dazu Weinberge, Olivenhaine und Lavendel, danach Felder in Zeeland und Ostfriesland | ✅ live |
-| 13 | Genauere Tiefen: 15 dänische, 7 deutsche Häfen (2.15) | 🔨 Dänemark fertig, in Prüfung; Deutschland wartet: der Kartendienst der BAW (EasyGSH) antwortete am 2026-12-28 nicht |
+| 13 | Genauere Tiefen: 15 dänische, 7 deutsche Häfen (2.15) | 🔨 Dänemark live seit 2026-12-28; Deutschland wartet: der Kartendienst der BAW (EasyGSH) antwortete am 2026-12-28 nicht |
 | 14 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
 | 15 | Startdialog und Hafenauswahl von Grund auf neu denken, vor allem am Smartphone: Vorschläge erarbeiten und verfeinern, noch nicht umsetzen (2.19) | offen |
-| 16 | Reffen (2.9) | offen |
+| 16 | Reffen (2.9) | 🔨 gebaut, geht mit dem Schalter `reffen` ausgeschaltet live ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)); über das Einschalten entscheidet der Nutzer |
 | 17 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
-| 18 | Segel setzen und bergen (2.10) | offen |
+| 18 | Segel setzen und bergen (2.10) | 🔨 Zeiten gebaut, derselbe Schalter `reffen`; offen, ob die Crew dafür an den Leinen fehlt |
 | 19 | Middelfart (2.11) | offen |
 | 20 | Leine an den Steg trotz „Ins Päckchen“; Auswahl „Ansage“ entfernt ([ADR 0037](../adr/0037-ansage-des-skippers.md)) | ✅ live seit 2026-12-27 |
 | 21 | Neues Revier Elbe und Weser: Hamburg, Stade, Bremen, Bremerhaven, Inseln ([Plan](elbe-und-weser.md)) | offen; nach den Schwimmstegen (17), die es dort überall braucht |

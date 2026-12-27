@@ -463,3 +463,20 @@ if (dran()) {
     report(`${b.id} Bugstrahlruder`, discs.length === 2 && abst.every((x) => x < 0.02), `${discs.length} Öffnungen, Abstand zur Rumpfhaut ${abst.map((x) => (x * 100).toFixed(1)).join(' / ')} cm`);
   }
 }
+
+// Reffen (ADR 0044): weniger Krängung am Wind, weniger Ruder raumschots; Zeiten und Abläufe der Segelarbeit
+if (dran()) {
+  const { buildSailModel } = await import('../src/physics/sailForces'), { mitReff } = await import('../src/model/reff'), { dauer, Segelarbeit } = await import('../src/hafen/segelarbeit');
+  const { buildManeuverParams, KN, kraengungAmWind } = await import('../src/physics/maneuver');
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Reffen ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  for (const b of HARBOR_BOATS.filter((x) => !x.motor)) {
+    const h = ([0, 1, 2] as const).map((n) => { const p = buildManeuverParams(b); p.sails = buildSailModel(mitReff(b, { head: n, main: n })); return kraengungAmWind(p, 24 * KN); });
+    report(b.id, h[0] - h[1] > 2 && h[1] - h[2] > 2 && h[2] < 29, `Krängung am Wind bei 24 kn ${h.map((v) => v.toFixed(0)).join('° / ')}° (voll / 1. / 2. Reff)`);
+  }
+  const a = new Segelarbeit(); a.beginne('reffen', 'main', 10, 1);
+  const k1 = a.schritt(1, true), k2 = a.schritt(1, true); let f: string | null = null, n = 0; while (!f && n++ < 20) f = a.schritt(1, false);
+  report('Ablauf', k1 === 'klemmt' && k2 === null && f === 'fertig' && n === 10 && a.reff.main === 1 && !a.lauf, `klemmt unter Druck, danach fertig nach ${n} s`);
+  a.beginne('setzen', 'main', 10); let halb = 0; for (let i = 1; i <= 10; i++) if (a.schritt(1, false) === 'halb') halb = i;
+  report('Setzen', halb === 5 && a.wirkt().main === 1, 'zur Hälfte zieht es schon, danach mit dem eingestellten Reff');
+  report('Zeiten', dauer('reffen', 'main', 27, true) > 60 && dauer('reffen', 'main', 27, true) < 90 && dauer('bergen', 'main', 27, true) < dauer('setzen', 'main', 27, true), `Groß 27 m²: setzen ${dauer('setzen', 'main', 27, true).toFixed(0)} s, bergen ${dauer('bergen', 'main', 27, true).toFixed(0)} s, reffen ${dauer('reffen', 'main', 27, true).toFixed(0)} s`);
+}

@@ -1,7 +1,7 @@
 # Schalter (Feature Toggles)
 
 Neues ausgeschaltet live stellen, auf einzelnen Geräten ausprobieren, dann für alle umlegen – ohne neue Auslieferung.
-Derzeit steckt nichts hinter einem Schalter; der erste, das Steuerrad im Kreis, ist seit dem 2026-12-27 für alle an und ausgebaut.
+Derzeit: `reffen` ([ADR 0044](adr/0044-reffen-und-segelzeiten.md)). Der erste, das Steuerrad im Kreis, ist seit dem 2026-12-27 für alle an und ausgebaut.
 Begründung: [ADR 0042](adr/0042-schalter.md). Code: `src/ui/schalter.ts`, Umlegen: `scripts/schalter.ts`.
 
 ## Wann ein Schalter, wann nicht

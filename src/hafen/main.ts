@@ -2,7 +2,7 @@ import { belegungAusAdresse, belegungInAdresse, BELEGUNG_STANDARD, type Belegung
 import * as THREE from 'three';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';
-import { initialState, buildManeuverParams, KN, RUDDER_MAX, scheinbarerWind, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
+import { initialState, buildManeuverParams, KN, kraengungAmWind, RUDDER_MAX, scheinbarerWind, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
 import { buildSailModel, SCHOT_MAX, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
@@ -53,7 +53,10 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { ladeSchalter, probeText } from '../ui/schalter';
+import { an as schalter, ladeSchalter, probeText } from '../ui/schalter';
+import { mitReff, reffText } from '../model/reff';
+import { dauer as arbeitsdauer, Segelarbeit, type Arbeit } from './segelarbeit';
+import { buildRig, DEFAULT_TRIMS, sailArea } from '../model/rig';
 import { ausAdresse, gemerkte, hindernis, inAdresse, kursAusPsi, psiAusKurs, saubererName, speichere, type Stelle } from './stelle';
 import { stelleDialog } from './stelleDialog';
 import { bankPlatz } from './zuschauer';
@@ -134,18 +137,21 @@ let gybeLee = 0;
 /** Halsen seit dem letzten Neustart (für die Lektionen) */
 const gybeStats = { clean: 0, crash: 0 };
 let lastGear = 0;
+const arbeit = new Segelarbeit();
+const segelKey = () => { const w = arbeit.wirkt(); return `${st.up.main ? `G${w.main}` : ''}${st.up.mizzen ? 'B' : ''}${st.up.head ? `F${w.head}` : ''}`; };
 const sailModels = new Map<string, SailModel>();
 let sailModelsFor: BoatPreset | null = null;
 function applySails() {
   // Alle Segel geborgen: Motorfahrt mit der dafür abgestimmten Rechnung (Rumpf und Rigg im Wind)
   if (st.boat.motor || !anySailUp()) { mp.sails = null; return; }
   if (sailModelsFor !== st.boat) { sailModels.clear(); sailModelsFor = st.boat; }
-  const key = `${st.up.main ? 'G' : ''}${st.up.mizzen ? 'B' : ''}${st.up.head ? 'F' : ''}`;
+  const key = segelKey();
   let m = sailModels.get(key);
   if (!m) {
     // geborgene Segel: wie im Segelplan ausgeblendet; Rigg und Rumpf bleiben im Wind
     const down: SailRole[] = [...(st.up.main ? [] : ['main'] as const), ...(st.up.mizzen ? [] : ['mizzen'] as const), ...(st.up.head ? [] : ['jib', 'jib2', 'foresail'] as const)];
-    m = buildSailModel({ ...st.boat, rig: { ...st.boat.rig, hidden: [...(st.boat.rig.hidden ?? []), ...down] } });
+    const b = mitReff(st.boat, arbeit.wirkt());
+    m = buildSailModel({ ...b, rig: { ...b.rig, hidden: [...(b.rig.hidden ?? []), ...down] } });
     sailModels.set(key, m);
   }
   mp.sails = m;
@@ -404,7 +410,7 @@ function updateSailView(t: number) {
   boatGroup.traverse((o) => { if (o.userData.furled) o.visible = !mp.sails || !st.up[o.userData.furled as SheetGroup]; });
   if (!vis) return;
   // auch neu aufbauen, wenn ein Segel gesetzt oder geborgen wurde (anderes Modell, gleicher Windzustand)
-  const key = vis.key + (vis.mirror ? 'B' : 'S') + JSON.stringify(st.up);
+  const key = vis.key + (vis.mirror ? 'B' : 'S') + segelKey();
   // Neuaufbau höchstens viermal je Sekunde: Die Form ändert sich langsam, der Aufbau kostet Zeit
   if (key !== sailShown && (t - sailShownAt > 0.25 || !sailShown)) {
     sailShown = key; sailShownAt = t;
@@ -740,6 +746,7 @@ function restart() {
   if (ab) { renderStelle(); showToast(hier ? `Start an der Stelle ${stellenName(ab)}` : `Die Stelle ${stellenName(ab)} ${stelleBelegt}. Du startest am üblichen Ort.`, hier ? 'info' : 'warn'); }
   const sailsUp = lesson ? !!lesson.setup.sails : hier ? !st.boat.motor && st.antrieb === 'segel' : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
   resetSails(sailsUp);
+  arbeit.neu();
   applySails();
   let motorIn = false;
   if (mp.sails && !lesson && !task.startLines && !hier) {
@@ -748,6 +755,7 @@ function restart() {
     if (!ss.sailable) { motorIn = true; resetSails(false); applySails(); showToast('Gegenwind in der Einfahrt: kein segelbarer Kurs zum Hafen. Die Segel sind geborgen, du läufst unter Motor ein.', 'info'); }
   }
   if (!lesson && !st.boat.motor && st.antrieb === 'segel' && task.startLines && !sailsUp) showToast('Segel geborgen: Bei diesem Wind kommst du unter Segeln nicht vom Kai weg. Leg unter Motor ab und setz sie draußen – im Wind (H, O, J).', 'info');
+  if (!lesson && mp.sails) reffVorschlag();
   gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
   mob.reset();
   drill.on = false;
@@ -973,6 +981,8 @@ window.addEventListener('keydown', (e) => {
   if (k === '.') setWindKn(st.windKn + 1);
   if (k === 'k') setWindFrom(st.windFromDeg - 10);
   if (k === 'l') setWindFrom(st.windFromDeg + 10);
+  if (!st.boat.motor && k === '8') reffe('main');
+  if (!st.boat.motor && k === '9') reffe('head');
   if (!st.boat.motor && k === 'h') toggleSail('main');
   if (!st.boat.motor && k === 'j') toggleSail('head');
   if (!st.boat.motor && k === 'o' && hasMizzen()) toggleSail('mizzen');
@@ -2007,6 +2017,7 @@ const DOUSE_CALM = 2.6;
 const HOIST_AWA = 35;
 function toggleSail(g: SheetGroup) {
   takeOver();
+  if (arbeit.lauf) { besetzt(); return; }
   // Groß und Besan kommen nur herunter, wenn sie keinen Druck haben: Das Tuch klemmt sonst in der
   // Mastnut bzw. an den Rutschern. Das Vorsegel ist eine Rollfock und lässt sich immer einrollen.
   // Gesetzt wird ebenso nur im Wind: Sonst legt sich das Tuch beim Hochziehen an Wanten und Lazy Jacks.
@@ -2024,11 +2035,70 @@ function toggleSail(g: SheetGroup) {
       return;
     }
   }
-  st.up[g] = !st.up[g];
+  if (mitZeit()) { beginneArbeit(st.up[g] ? 'bergen' : 'setzen', g); return; }
+  setzeSegel(g, !st.up[g]);
+}
+/** Segel steht bzw. ist weg */
+function setzeSegel(g: SheetGroup, oben: boolean) {
+  st.up[g] = oben;
   // eingerollte Fock steht nicht mehr back
   if (g === 'head' && !st.up.head && jibLatched) jibLatched = false;
   applySails();
   showToast(`${g === 'main' ? 'Groß' : g === 'mizzen' ? 'Besan' : 'Vorsegel'} ${st.up[g] ? 'gesetzt' : 'geborgen'}`, 'info');
+}
+// Reffen und Segelzeiten (Schalter „reffen“, ADR 0044): In Lektionen und Vorführungen bleibt alles wie bisher, ihre Zeiten sind darauf abgestimmt
+function mitZeit() { return schalter('reffen') && !lesson && !demo.on; }
+const SEGELNAME: Record<SheetGroup, string> = { main: 'Groß', mizzen: 'Besan', head: 'Vorsegel' };
+function rolle() { return st.boat.rig.handling === 'rollfock'; }
+const besetzt = () => showToast(`Die Crew ist noch am ${SEGELNAME[arbeit.lauf!.g]}: erst fertig machen${raffer ? '' : ', der Zeitraffer (5) hilft'}.`, 'info');
+/** Schot, wie sie vor der Arbeit stand: Dafür wirft die Crew sie los, damit das Tuch keinen Druck hat */
+let schotVorher: number | null = null;
+function beginneArbeit(was: Arbeit, g: SheetGroup, ziel = 0) {
+  const flaeche = buildRig(st.boat, DEFAULT_TRIMS).sails.filter((s) => (g === 'head' ? s.headsail : s.role === g)).reduce((q, s) => q + sailArea(s), 0);
+  arbeit.beginne(was, g, arbeitsdauer(was, g, flaeche, rolle()), ziel);
+  if (g !== 'head') { schotVorher = st.sheet[g]; if (was !== 'setzen') st.sheet[g] = SCHOT_MAX.achtern; }
+  const text = was === 'setzen' ? 'wird gesetzt' : was === 'bergen' ? 'wird geborgen' : ziel ? 'wird gerefft' : 'wird ausgerefft';
+  showToast(`${SEGELNAME[g]} ${text}: rund ${Math.round(arbeit.lauf!.dauer / 5) * 5} s (Modell)${g === 'head' ? '' : '. So lange nicht abfallen, sonst bekommt es Druck'}.`, 'info');
+}
+/** Hat das Segel an Mast und Rutschern Druck? Beim Setzen zählt der Winkel zum Wind, sonst, ob es mit offener Schot auswehen kann */
+function hatDruck(g: SheetGroup): boolean {
+  if (g === 'head') return false;
+  const env = environment(simTime), awa = Math.abs(deg(scheinbarerWind(sim, env).winkel));
+  return env.windSpeed > DOUSE_CALM && awa > (arbeit.lauf?.was === 'setzen' ? HOIST_AWA + 15 : 95);
+}
+function segelSchritt(dt: number) {
+  const l = arbeit.lauf; if (!l) return;
+  const was = arbeit.schritt(dt, hatDruck(l.g));
+  if (!was) return;
+  if (was === 'klemmt') { showToast(`${SEGELNAME[l.g]} klemmt: Es hat Druck. Luv an, dann geht es weiter.`, 'warn'); fluche('klemmt'); return; }
+  if (was === 'halb') { if (l.was === 'setzen') st.up[l.g] = true; applySails(); return; }
+  if (l.g !== 'head') st.sheet[l.g] = l.was === 'reffen' ? schotVorher : null;
+  if (l.was !== 'reffen') { setzeSegel(l.g, l.was === 'setzen'); return; }
+  applySails();
+  showToast(`${SEGELNAME[l.g]}: ${reffText(l.g as 'head' | 'main', l.ziel, rolle())}`, 'ok');
+}
+/** nächste Stufe: voll → 1 → 2 → wieder voll */
+const naechstesReff = (g: 'head' | 'main') => (arbeit.reff[g] + 1) % 3;
+function reffe(g: 'head' | 'main') {
+  if (!mitZeit()) return;
+  takeOver();
+  if (arbeit.lauf) { besetzt(); return; }
+  // Geborgen: Das Reff lässt sich in Ruhe vorbereiten und gilt beim nächsten Setzen
+  if (!st.up[g]) { arbeit.reff[g] = naechstesReff(g) as 0 | 1 | 2; showToast(`${SEGELNAME[g]} vorbereitet: ${reffText(g, arbeit.reff[g], rolle())}`, 'info'); return; }
+  if (g === 'main' && hatDruck(g)) { showToast('Das Groß steht unter Druck und lässt sich so nicht reffen. Erst anluven, bis der Wind von der Seite oder von vorn kommt.', 'warn'); fluche('klemmt'); return; }
+  beginneArbeit('reffen', g, naechstesReff(g));
+}
+/** Mehr Krängung hoch am Wind soll es zum Start nicht sein (°, Faustregel: Ab 20 bis 25° laufen Fahrtenyachten gerefft besser) */
+const REFF_AB = 25;
+/** Start bei viel Wind: so weit gerefft, dass das Boot am Wind höchstens REFF_AB krängt */
+function reffVorschlag() {
+  if (!mitZeit()) return;
+  const wind = st.windKn * KN;
+  for (const n of [0, 1, 2] as const) {
+    arbeit.neu({ head: n, main: n }); applySails();
+    if (n === 2 || kraengungAmWind(mp, wind) <= REFF_AB) break;
+  }
+  if (arbeit.reff.main) showToast(`Bei ${st.windKn} kn startest du gerefft: Groß im ${arbeit.reff.main}. Reff, Vorsegel ${reffText('head', arbeit.reff.head, rolle())}. Ausreffen im Segelkasten oder mit 8 und 9.`, 'info');
 }
 const sailRows = { main: sailRow('main', 'Groß'), mizzen: sailRow('mizzen', 'Besan'), head: sailRow('head', 'Fock') };
 const SAIL_KEYS: Record<SheetGroup, [string, string, string]> = { main: ['G', 'B', 'H'], mizzen: ['U', 'I', 'O'], head: ['F', 'V', 'J'] };
@@ -2038,6 +2108,8 @@ const autoBtn = el('button', { type: 'button', class: 'ghost', title: 'Die Crew 
 autoBtn.addEventListener('click', () => { takeOver(); st.sheet[sailSel] = null; });
 const hoistBtn = el('button', { type: 'button', class: 'ghost hoist' }, 'bergen');
 hoistBtn.addEventListener('click', () => toggleSail(sailSel));
+const reffBtn = el('button', { type: 'button', class: 'ghost reffbtn' }, 'reffen');
+reffBtn.addEventListener('click', () => { if (sailSel !== 'mizzen') reffe(sailSel); });
 const sailPic = segelbild({ waehle: selectSail, schot: (g, v) => { takeOver(); setSheet(g, v); } });
 /** Schaltet um: einmal tippen – Fock bleibt auf ihrer Seite (back), noch einmal – Fock über. Nicht gedrückt halten müssen,
  *  damit die Finger für Ruder und Schoten frei sind; auch bei gewähltem Groß oder Besan zu sehen */
@@ -2055,7 +2127,7 @@ const sailBox = el('section', { class: 'panel hs-sail', 'aria-label': 'Segel' })
 sailBox.append(sailPic.root,
   el('div', { class: 'sailrows' }, sailRows.main.row, sailRows.mizzen.row, sailRows.head.row),
   el('div', { class: 'winsch' }, tightBtn, easeBtn),
-  el('div', { class: 'sailacts' }, autoBtn, backBtn, hoistBtn));
+  el('div', { class: 'sailacts' }, autoBtn, backBtn, reffBtn, hoistBtn));
 
 // Leinenkasten: Decksplan, gewählte Leine, Crew. Am Desktop über dem Motor, auf dem Smartphone im Wechsel mit den Segeln
 function baueLeinenkasten() {
@@ -2146,6 +2218,9 @@ function renderSheets() {
     const grad = `${Math.round(winkel)}°`;
     // Auf dem Smartphone ist nur Platz für die Gradzahl, den Zustand zeigen dort Farbe und Bild
     setText(val, zustand === 'unten' ? (short ? '–' : 'geborgen') : zustand === 'back' ? 'back' : short ? grad : `${grad} ${STATE_TEXT[zustand]}`);
+    const l = arbeit.lauf;
+    if (l?.g === g) setText(val, `${short ? '' : l.klemmt ? 'klemmt ' : l.was === 'setzen' ? 'wird gesetzt ' : l.was === 'bergen' ? 'wird geborgen ' : l.ziel ? 'wird gerefft ' : 'wird ausgerefft '}${Math.round(arbeit.anteil * 100)} %`);
+    else if (g !== 'mizzen' && arbeit.reff[g] && !short) setText(val, `${zustand === 'unten' ? 'geborgen' : grad} · ${arbeit.reff[g]}. Reff`);
     const cls = `sheetval z-${zustand}`;
     if (val.className !== cls) val.className = cls;
     setTitle(row, `${name}: ${zustand === 'unten' ? 'geborgen' : `${zustand === 'back' ? '' : `${grad}, `}${STATE_TEXT[zustand]}, ${st.sheet[g] === null ? 'die Crew trimmt' : 'Schot von Hand'}`}`);
@@ -2163,6 +2238,9 @@ function renderSheets() {
   backBtn.classList.toggle('latched', jibLatched);
   backBtn.setAttribute('aria-pressed', String(jibLatched));
   setTitle(backBtn, jibLatched ? 'Fockschot loswerfen: Die Fock geht auf die neue Leeseite (C antippen)' : 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum (C antippen oder gedrückt halten)');
+  reffBtn.hidden = !mitZeit() || sailSel === 'mizzen';
+  reffBtn.parentElement!.classList.toggle('mitreff', !reffBtn.hidden);
+  if (!reffBtn.hidden && sailSel !== 'mizzen') { const n = naechstesReff(sailSel); setText(reffBtn, `Reff ${n}`); reffBtn.disabled = !!arbeit.lauf; setTitle(reffBtn, `${name}: ${reffText(sailSel, n, rolle())} (${sailSel === 'main' ? '8' : '9'})`); }
   setText(hoistBtn, isUp ? 'bergen' : 'setzen');
   setTitle(hoistBtn, `${name} ${isUp ? 'bergen' : 'setzen'} (${kh})`);
 }
@@ -2457,6 +2535,7 @@ stage.onFrame.push((t, dt) => {
       if (traffic && (!pendler || pendler.faehrt)) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }
       lastForces = step(mp, sim, input, environment(simTime), obstacles(), DT, contacts, mooring.attachments());
       checkGybe();
+      segelSchritt(DT);
       simTime += DT;
       acc -= DT;
     }
@@ -2677,6 +2756,6 @@ uebernimm(leiste.wahl, true);
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
   harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; }, get auslauf() { return kammer?.a ?? null; },
   zuschauer, schaeden,
-  aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail,
+  aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail, arbeit,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

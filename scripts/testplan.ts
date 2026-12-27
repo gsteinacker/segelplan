@@ -13,21 +13,21 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
-  hafen: ['hafenStart', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld'],
+  hafen: ['hafenStart', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld'],
   segelplan: ['segelplanAufgaben'],
 } as const;
 const ALLE_E2E: string[] = Object.values(E2E).flat();
 
 /** Browser-Tests, die nur auf dem eigenen Rechner laufen, nicht in der CI: 3D-Bild (dort ohne Grafikkarte zu
  *  langsam und unzuverlässig) und Referenzläufe, deren Kartenebene je Prozessor in der letzten Stelle abweicht */
-export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'segelplanAufgaben'];
+export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'segelplanAufgaben'];
 
 /** Tests, die Zeit oder Bilder je Sekunde messen: nie neben anderen (scripts/nebeneinander.ts) */
 export const E2E_ALLEIN: readonly string[] = ['hafenStufen', 'hafenLaden', 'hafenGross', 'hafenBootsfeld'];
 
 /** Dauer in Sekunden, nur zum Verteilen (lange zuerst); ohne Angabe 10 */
 export const E2E_DAUER: Record<string, number> = { toern: 138, verlinkung: 120, demoReviere: 112, hafenAufhaengen: 65, hafenNeue: 56, hafenNachtLektion: 53, hafenRevierkarte: 44, hafenGross: 43,
-  hafenStart: 40, hafenSchwell: 37, hafenAnkern: 36, segelplanAufgaben: 30, hafenKlappbruecke: 28, hafenLeinen: 25, hafenSteuerstand: 25, hafenStelle: 24, hafenEinfahrtLektion: 23, demo: 22, hafenSeegang: 21 };
+  hafenStart: 40, hafenReffen: 38, hafenSchwell: 37, hafenAnkern: 36, segelplanAufgaben: 30, hafenKlappbruecke: 28, hafenLeinen: 25, hafenSteuerstand: 25, hafenStelle: 24, hafenEinfahrtLektion: 23, demo: 22, hafenSeegang: 21 };
 
 /** Welche Seiten ein Browser-Test öffnet: Hängt eine Seite an der geänderten Datei, läuft er. Ohne Angabe die Seite seiner Gruppe */
 const SEITE = { karte: ['kartentisch/index.html'], hafen: ['hafenkino/index.html'], segelplan: ['segelplan/index.html'], seiten: null } as const;

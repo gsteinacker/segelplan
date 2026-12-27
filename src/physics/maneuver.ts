@@ -749,6 +749,15 @@ function heelFor(p: ManeuverParams, M: number): number {
   return (Math.sign(M) * ((lo + hi) / 2) * Math.PI) / 180;
 }
 
+/** Krängung (°), die sich mit diesen Segeln hoch am Wind (50°) einstellt; für den Vorschlag zum Reffen */
+export function kraengungAmWind(p: ManeuverParams, windSpeed: number): number {
+  if (!p.sails) return 0;
+  // Fahrt: 90 % der Rumpfgeschwindigkeit (Annahme); Krängung in wenigen Schritten eingependelt
+  const u = 0.9 * 0.4 * Math.sqrt(9.81 * p.boat.hull.lwl); let h = 0.35;
+  for (let k = 0; k < 5; k++) h = (h + Math.abs(heelFor(p, p.sails.at((50 * Math.PI) / 180, windSpeed, u, h).heel))) / 2;
+  return (h * 180) / Math.PI;
+}
+
 /** Wahrer Wind über dem Wasser: Wind über Grund minus Strom. Ein treibendes Boot spürt nur diesen; ohne Strom der Wind selbst. */
 function windUeberWasser(env: Environment): { speed: number; from: number } {
   const [cx, cy] = env.current;

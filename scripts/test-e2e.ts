@@ -1919,8 +1919,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenSchalter() {
-    // Schalter (ADR 0042): Derzeit steckt nichts dahinter. Ein alter Probe-Link, die alte Einstellung im Browser oder eine kaputte Datei stören nicht.
-    // Kommt ein Schalter dazu, hier wieder beide Stellungen prüfen, samt Vorrang Gerät vor Webseite vor Voreinstellung
+    // Schalter (ADR 0042): Ein alter Probe-Link, die alte Einstellung im Browser oder eine kaputte Datei stören nicht.
+    // Beide Stellungen eines Schalters prüft sein eigener Test (hafenReffen)
     for (const [was, such, datei] of [['Link von früher', '&probe=rad', '{"rad":false}'], ['kaputte Datei, unbekannter Schalter', '&probe=gibtsnicht,constructor', '<html>']]) {
       const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
@@ -1932,6 +1932,35 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       const adresse = await page.evaluate(() => location.search);
       ok(!adresse.includes('probe') && !errors.length, `${was}: startet, Probe aus der Adresse genommen (${adresse}, ${errors[0] ?? 'keine Fehler'})`);
+      await ctx.close();
+    }
+  },
+  async hafenReffen() {
+    // Schalter „reffen“ (ADR 0044) in beiden Stellungen: aus wie bisher (sofort, kein Knopf), an mit Knopf, Zeiten und gerefftem Start
+    for (const [w, h, an] of [[1280, 800, false], [1280, 800, true], [390, 844, true]] as const) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `${w}px, Schalter ${an ? 'an' : 'aus'}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&stelle=0,-600,45,5&wind=24,45&segel=1&probe=${an ? '' : '-'}reffen`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.evaluate(() => (document.querySelector('#startleiste .primary.los') as HTMLElement).click()); await sleep(500);
+      const stand = () => page.evaluate(() => { const b = document.querySelector('.reffbtn') as HTMLElement, H = (window as any).__hafen, k = document.querySelector('.hs-sail')!.getBoundingClientRect(); return { knopf: !b.hidden && b.offsetWidth > 0, text: b.textContent, up: H.st.up.main as boolean, arbeit: H.arbeit.lauf?.was ?? null, reff: { ...H.arbeit.reff }, raus: [...document.querySelectorAll('.sailacts button')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.bottom > k.bottom || r.right > k.right); }) }; });
+      let s = await stand();
+      ok(s.knopf === an && (s.reff.main > 0) === an && !s.raus, `${wo}: Knopf ${s.knopf}, Start im ${s.reff.main}. Reff, Knöpfe im Kasten`);
+      // im Wind bergen: aus = sofort, an = dauert
+      await page.evaluate(() => { (window as any).__imWind = setInterval(() => { const H = (window as any).__hafen; H.sim.psi = Math.PI / 4; H.sim.u = H.sim.v = H.sim.r = 0; }, 5); });
+      await page.waitForFunction(() => (window as any).__hafen.lastForces?.sail?.luff > 0.5, { timeout: 10000 }).catch(() => {}); await sleep(300);
+      await page.evaluate(() => (window as any).__hafen.toggleSail('main'));
+      s = await stand();
+      ok(an ? s.up && s.arbeit === 'bergen' : !s.up && !s.arbeit, `${wo}: Groß bergen ${an ? 'dauert' : 'wirkt sofort'}`);
+      if (an) {
+        await page.evaluate(() => { (window as any).__hafen.test.warp = 20; });
+        await page.waitForFunction(() => { const H = (window as any).__hafen; return !H.st.up.main && !H.arbeit.lauf; }, { timeout: 20000 });
+        await page.keyboard.press('8'); s = await stand();
+        ok(s.reff.main === 0 && !s.arbeit, `${wo}: am geborgenen Groß lässt sich das Reff vorbereiten (${s.reff.main})`);
+      }
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();
     }
   },
