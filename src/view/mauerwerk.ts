@@ -184,7 +184,7 @@ const LAND = /* glsl */ `
   // Steilhang im Gelände: abgebrochener Lehm und Sand, in Bändern, oben von Gras durchsetzt
   float hang = smoothstep(0.93, 0.84, vWeltN.y + (r2(vOrt.xz * 0.12) - 0.5) * 0.12) * smoothstep(1.7, 2.6, vOrt.y);
   vec3 lehm = mix(vec3(0.72, 0.50, 0.27), vec3(0.90, 0.72, 0.44), r2(vec2(vOrt.y * 1.6, (vOrt.x + vOrt.z) * 0.08))) * (0.85 + 0.25 * fein);
-  lehm = mix(lehm, mix(vec3(0.46, 0.43, 0.37), vec3(0.68, 0.65, 0.58), fl) * (0.8 + 0.3 * fein), uKarst);
+  lehm = mix(lehm, mix(mix(vec3(0.36, 0.34, 0.27), vec3(0.52, 0.49, 0.41), fl), vec3(0.27, 0.30, 0.15), smoothstep(0.35, 0.7, r2(vOrt.xz * 0.16 + 5.0))) * (0.8 + 0.3 * fein), uKarst); // Fels grau, dazwischen Macchia und Gras
   boden = mix(boden, lehm, hang);
   if (vWeltN.y > 0.5 || hang > 0.5) {
     float f = fuge(vOrt.xz, vec2(0.24, 0.12), 0.012, id);

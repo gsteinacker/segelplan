@@ -103,7 +103,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     return c.getImageData(0, 0, nx, ny).data;
   };
   const umrisse = (l: P[][]) => { c.clearRect(0, 0, nx, ny); for (const p of l) { pfad(p); c.fill(); } return lies(); };
-  const schotter = detail ? striche(['weg'], 3.4) : null, spur = detail ? striche(['grasweg'], 2.6) : null, graben = detail ? striche(['graben'], 1.6) : null;
+  const schotter = detail ? striche(['weg'], h.kueste ? 2.2 : 3.4) : null, spur = detail ? striche(['grasweg'], 2.6) : null, graben = detail ? striche(['graben'], 1.6) : null;
   const deich = detail ? striche(['deich'], 1) : null, teich = umrisse(teiche), garten = umrisse(gaerten);
 
   const wasser = new Uint8Array(nx * ny);
@@ -111,6 +111,17 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const dWasser = abstand(wasser, nx, ny, zelle), dHafen = abstand(hafenStart, nx, ny, zelle), dHaus = abstand(haus, nx, ny, zelle);
   // Mit Kartendetails liegt Pflaster nur am Hafen, um die Häuser wächst Gras bis an die Wand
   const dKai = detail ? abstand(hafenStart.map((v, i) => (v && !haus[i] ? 1 : 0)), nx, ny, zelle) : dHafen, dTeich = teiche.length ? abstand(teich, nx, ny, zelle) : null;
+  // Dicht bebaut (Altstadt): dort ist zwischen den Häusern gepflastert wie ohne Kartendetails. Anteil der Hausflächen an der Landfläche im Umkreis von 40 m (Schwellen geschätzt)
+  const dichte = new Float32Array(nx * ny);
+  if (detail) {
+    const summe = (f: Uint8Array) => { const q = new Float64Array((nx + 1) * (ny + 1)); for (let j = 0; j < ny; j++) for (let i = 0, z = 0; i < nx; i++) { z += f[j * nx + i] ? 1 : 0; q[(j + 1) * (nx + 1) + i + 1] = q[j * (nx + 1) + i + 1] + z; } return q; };
+    const sh = summe(haus), sl = summe(land), R = Math.round(40 / zelle);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const i0 = Math.max(0, i - R), i1 = Math.min(nx, i + R + 1), j0 = Math.max(0, j - R) * (nx + 1), j1 = Math.min(ny, j + R + 1) * (nx + 1), in4 = (q: Float64Array) => q[j1 + i1] - q[j0 + i1] - q[j1 + i0] + q[j0 + i0];
+      dichte[j * nx + i] = in4(sh) / Math.max(1, in4(sl));
+    }
+  }
+  const gemauert = (x: number, y: number) => !!h.kaimauer?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
   const dDeich = deich ? abstand(Uint8Array.from({ length: nx * ny }, (_, i) => (deich[i * 4 + 3] > 100 ? 1 : 0)), nx, ny, zelle) : null;
 
   // Maske: Pflaster bis ~7 m um Häuser, ~12 m um Poller und Stegwurzeln; Sand die ersten 2–8 m am Wasser
@@ -119,10 +130,11 @@ export function buildLandschaft(h: Harbor): Landschaft {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = b.x0 + (i + 0.5) * zelle, y = b.y0 + (j + 0.5) * zelle;
     const stoer = (rauschen(x / 9, y / 9) - 0.5) * 6;
-    const pflaster = detail ? 1 - glatt(1.5, 4, dKai[k] + stoer * 0.4) : 1 - glatt(5, 9, Math.min(dHaus[k] + stoer * 0.6, dHafen[k] + stoer - 5));
+    const stadt = 1 - glatt(5, 9, Math.min(dHaus[k] + stoer * 0.6, dHafen[k] + stoer - 5));
+    const pflaster = !detail ? stadt : Math.max(1 - glatt(1.5, 4, dKai[k] + stoer * 0.4), stadt * glatt(0.24, 0.34, dichte[k]), gemauert(x, y) ? 1 - glatt(12, 15, dWasser[k]) : 0);
     let sand = (1 - glatt(1.5, 4 + rauschen(x / 25, y / 25) * 5, dWasser[k])) * (1 - pflaster);
     // Schotterweg hell wie Kies, Graswege, Grabenränder und Teichufer trocken und gelblich
-    if (detail) sand = Math.max(sand, (schotter![k * 4 + 3] / 255) * 1, (spur![k * 4 + 3] / 255) * 0.62, (graben![k * 4 + 3] / 255) * 0.42, dTeich ? 0.45 * (1 - glatt(1, 5, dTeich[k])) : 0);
+    if (detail) sand = Math.max(sand, (schotter![k * 4 + 3] / 255) * (h.kueste ? 0.72 : 1) * (1 - pflaster), (spur![k * 4 + 3] / 255) * 0.62, (graben![k * 4 + 3] / 255) * 0.42, dTeich ? 0.45 * (1 - glatt(1, 5, dTeich[k])) : 0);
     bild.data[k * 4] = Math.round(pflaster * 255);
     bild.data[k * 4 + 1] = strand[k] ? 255 : Math.round(sand * 255);
     bild.data[k * 4 + 2] = acker[k] && dWasser[k] > 6 ? 255 : 0;
@@ -240,7 +252,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     for (; rest <= lang; rest += 1.5) { const x = ax + ((bx - ax) * rest) / lang, y = ay + ((by - ay) * rest) / lang, k = bodenAn(x, y); if (k >= 0 && land[k] && !haus[k]) baeume.push({ x, y, z: LAND_TOP - 0.35 + huegel[k], s: 0, t: hash(x * 3, y) * 0.75 }); }
     rest -= lang;
   }
-  // Obergrenze: Es bleiben die Bäume, die dem Startpunkt am nächsten stehen. Vorher endete der Wald in großen Ausschnitten mitten im Süden
+  // Obergrenze: Es bleiben vor allem die Bäume nahe am Startpunkt, zum Rand hin wird der Wald lichter statt an einer Kante zu enden. Vorher endete der Wald in großen Ausschnitten mitten im Süden
   // In der Ankerbucht zählt die Nähe zum Ankerplatz: Der Start liegt draußen
   const start = pinien || bd ? h.tasks.ankern?.zone ?? h.tasks.frei?.start : h.tasks.frei?.start;
   // Dichter Hochwald: hohe Bäume, deren Kronen sich berühren. Er zählt zur Obergrenze, fällt ihr aber nicht zum Opfer
@@ -254,9 +266,9 @@ export function buildLandschaft(h: Harbor): Landschaft {
     // Unterholz, damit man nicht zwischen den Stämmen hindurchsieht
     if (hash(jx, jy) < 0.6) hochwald.push({ x: jx + 2.6, y: jy - 2, z: LAND_TOP + huegel[k], s: 0.12, t: hash(jy, jx) });
   }
-  const hoechstens = (pinien ? 4800 : bd && !h.pflaster ? 4500 : 2500) - hochwald.length;
+  const hoechstens = (bd && h.kueste ? 6500 : pinien ? 4800 : bd && !h.pflaster ? 4500 : 2500) - hochwald.length;
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
-  if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
+  if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y) * (0.55 + 0.9 * hash(t.x * 7, t.y * 3)); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
   // Bäume als gemalte Tafeln (baumbild.ts, ADR 0041); am Mittelmeer Kiefern mit hohem Stamm, einzelne Zypressen und Macchia (Mischung geschätzt)
   const sued = !!h.kueste;
