@@ -3,7 +3,7 @@
 Stand: 2026-12-27. Diese Datei ist die eine Stelle für den ganzen Plan: oben der laufende Auftrag mit Fortschritt, darunter alles Übrige nach Empfehlung.
 Einzelheiten stehen in den verlinkten Plänen. Rückmeldungen von Nutzern gehen vor.
 
-## Laufender Auftrag: 7 von 15 erledigt
+## Laufender Auftrag: 7 von 18 erledigt
 
 Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, wenn die Webseite den Stand ausliefert. Ist der Auftrag fertig, verschwindet der Abschnitt.
 
@@ -12,15 +12,16 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 1–6 | Faaborg, Nachbarboote, gemalte Bäume, Häuserblocks, Einfahrt Sønderborg, Tiefen Niederlande | ✅ live seit 2026-12-27 |
 | 7 | Auguste nach Fotos, mit Achterkajüte | ✅ gebaut und geprüft, hochgeladen; GitHub prüft, noch nicht live |
 | 8 | Neues Boot Avenir | ⏳ wie Schritt 7, zählt mit dem Livegang als erledigt |
-| 9 | Revier Split und Inseln (2.8) | 🔨 Split, Trogir und Hvar als Entwurf im Zweig `split-entwurf`; offen: Vergleich mit Fotos, Tempo, Tests. Danach Vis, Komiža, Milna, Korčula und Ankerbuchten |
+| 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Split, Trogir und Hvar als Entwurf im Zweig `split-entwurf`; offen: Vergleich mit Fotos, Tempo, Tests. Dann die Pinien, danach Vis, Komiža, Milna, Korčula und Ankerbuchten |
 | 10 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
-| 11 | Reffen (2.9) | offen |
-| 12 | Segel setzen und bergen (2.10) | offen |
-| 13 | Middelfart (2.11) | offen |
-| 14 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
-| 15 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
-
-Später eingeplant, noch ohne Platz in dieser Reihenfolge: 2.14 bis 2.18. Vorgeschlagen, nicht entschieden: die Pinien aus 2.14 vor den Ankerbuchten in Schritt 9.
+| 11 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
+| 12 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
+| 13 | Reffen (2.9) | offen |
+| 14 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
+| 15 | Segel setzen und bergen (2.10) | offen |
+| 16 | Middelfart (2.11) | offen |
+| 17 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
+| 18 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
 
 ## Alle offenen Themen, nach Empfehlung
 
