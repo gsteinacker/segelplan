@@ -2059,6 +2059,35 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }));
   },
+  async hafenBootsfeld() {
+    // Auf dem Weg an den Kai von Faaborg werden Boote ausgearbeitet, ohne dass unterwegs neue Netze entstehen (sonst hakt es, ADR 0040)
+    for (const stufe of ['einfach', 'hoch'] as const) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 900, height: 600 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=faaborg-stadt`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 45000 });
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, f = H.harborView.feld, info = H.stage.renderer.info, bild = () => new Promise(requestAnimationFrame);
+        H.stage.onRawFrame.splice(0); // ohne Grafikkarte schaltete die Stufe sonst zurück
+        (document.querySelector('#startleiste .los') as HTMLButtonElement).click(); H.setPaused(false);
+        for (let i = 0; i < 90 && f.zahl.offen; i++) await bild();
+        const weg = [[250, -200], [258, -155], [286, -98], [316, -58]], hin = async (n: number) => { let mitte = 0, voll = 0; for (let i = 0; i < n; i++) { const t = (i / n) * 3, k = Math.floor(t), [ax, ay] = weg[k], [bx, by] = weg[k + 1]; Object.assign(H.sim, { x: ax + (bx - ax) * (t - k), y: ay + (by - ay) * (t - k), psi: Math.atan2(by - ay, bx - ax), u: 0, v: 0, r: 0 }); await bild(); mitte = Math.max(mitte, f.zahl.mitte); voll = Math.max(voll, f.zahl.voll); } return { mitte, voll }; };
+        await hin(1);
+        const form = new Set(f.typen.map((t: any) => t.mitte?.geometry)), vorher = info.memory.geometries, z = await hin(45);
+        return { offen: f.zahl.offen, typen: form.size, gleich: f.typen.every((t: any) => t.mitte && form.has(t.mitte.geometry)), neu: info.memory.geometries - vorher, ...z };
+      });
+      ok(!r.offen && r.gleich, `${stufe}: alle ${r.typen} Muster stehen vor der Fahrt`);
+      ok(r.mitte > 5 && (stufe === 'einfach' ? r.voll === 0 && r.mitte <= 16 : r.voll > 0 && r.voll <= 5), `${stufe}: bis zu ${r.mitte} Boote in der Mittelform, ${r.voll} voll`);
+      // ein paar Netze kommen aus anderen Gründen dazu (Häuser und Pfähle, die ins Bild rücken); ein volles Boot allein hätte rund 20
+      ok(r.neu < 40, `${stufe}: ${r.neu} neue Netze unterwegs`);
+      ok(!errors.length, `${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
+      await page.close();
+    }
+  },
   async hafenNeue() {
     // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet
     const ids = ['soenderborg-stadt', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];

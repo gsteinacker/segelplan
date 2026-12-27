@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { RumpfFarben } from './mittelform';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BoatPreset, BootsOptik } from '../model/types';
 import type { HydroModel } from '../physics/hydro';
@@ -51,6 +52,8 @@ function uvMeter(g: THREE.BufferGeometry) {
 
 /** Während eines Aufbaus: Teak vergraut (ungepflegt) statt honigbraun */
 let grau = false;
+/** Während eines Aufbaus: gröber geteilt, für die Mittelform der Nachbarboote (mittelform.ts) */
+let grob = false;
 const werkstoffe = new Map<string, THREE.Material>();
 function stoff<T extends THREE.Material>(k: string, f: () => T): T { let m = werkstoffe.get(k); if (!m) werkstoffe.set(k, m = f()); return m as T; }
 const M = {
@@ -90,11 +93,11 @@ class Teile {
   }
   rohr(m: THREE.Material, pts: V[], r: number, seiten = 6) {
     if (pts.length === 2) {
-      const d = pts[1].clone().sub(pts[0]), g = new THREE.CylinderGeometry(r, r, d.length(), seiten, 1);
+      const d = pts[1].clone().sub(pts[0]), g = new THREE.CylinderGeometry(r, r, d.length(), grob ? 3 : seiten, 1);
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), d.clone().normalize()));
       g.translate(...pts[0].clone().add(pts[1]).multiplyScalar(0.5).toArray());
       this.add(m, g);
-    } else this.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 6, r, seiten));
+    } else this.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * (grob ? 2 : 6), r, grob ? 3 : seiten));
   }
   fertig(ziel: THREE.Group) {
     for (const [m, gs] of this.g) {
@@ -145,6 +148,8 @@ function rumpfMaterial(o: BootsOptik, farbe: string, laenge: number): THREE.Mesh
         normal = normalize(abs(det) * normal - gr); clearcoatNormal = normal;
       }`);
   };
+  m.userData.rumpf = { anti: u.uAnti.value, pass: u.uPass.value, streifen: o.streifen ? u.uStreifen.value : undefined, lage: o.streifenLage ?? [0.13, 0.2] } satisfies RumpfFarben;
+  if (holz) m.userData.holz = u.uHolz.value;
   m.customProgramCacheKey = () => `rumpf-${o.rumpf}`;
   return m;
 }
@@ -154,7 +159,7 @@ const GAENGE = 12;
 const NEIGUNG = 0.45;
 
 function rumpfNetz(st: Station[], boat: BoatPreset): THREE.BufferGeometry {
-  const h = boat.hull, N = 30, ring = 2 * N + 1, n = h.sectionFullness, ratio = Math.min(1, h.bwl / h.beam);
+  const h = boat.hull, N = grob ? 9 : 30, ring = 2 * N + 1, n = h.sectionFullness, ratio = Math.min(1, h.bwl / h.beam);
   // geneigter Spiegel: unten weiter vorn als an Deck, nach vorn auslaufend
   const neigung = (s: Station, y: number) => (h.optik?.heckruder ? NEIGUNG * weich((s.a / h.loa - 0.84) / 0.16) * (s.f - y) : 0);
   const pos: number[] = [], extra: number[] = [], idx: number[] = [];
@@ -194,16 +199,27 @@ export interface BootsBild {
   vergraut?: boolean;
   /** Nachbarboot: ohne Fender und Reling-Durchzug, spart Geometrie */
   nachbar?: boolean;
+  /** gröber geteilt, nur für die Mittelform der Nachbarboote */
+  grob?: boolean;
+}
+
+/** Namensschild: beim Kopieren eines Boots bekommt es seinen eigenen Namen */
+export interface Schild { seite: boolean; farbe: string }
+const schilder = new Map<string, THREE.Material>();
+export function schildStoff([name, ort]: [string, string], s: Schild): THREE.Material {
+  const k = [name, s.seite ? '' : ort, s.farbe].join('|'); let m = schilder.get(k);
+  if (!m) schilder.set(k, m = new THREE.MeshStandardMaterial({ map: namensTextur(name, s.seite ? '' : ort, s.farbe), transparent: true, roughness: 0.4, side: s.seite ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
+  return m;
 }
 
 export function buildSchoenesBoot(boat: BoatPreset, hm: HydroModel, bild: BootsBild = {}): THREE.Group {
-  grau = !!bild.vergraut;
-  try { return baue(boat, hm, bild); } finally { grau = false; }
+  grau = !!bild.vergraut; grob = !!bild.grob;
+  try { return baue(boat, hm, bild); } finally { grau = grob = false; }
 }
 
 function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   const group = new THREE.Group(), t = new Teile(), o = optikVon(boat), h = boat.hull, L = h.loa;
-  const st = stations(boat, hm.tc, 72);
+  const st = stations(boat, hm.tc, grob ? 20 : 72);
   const X = (a: number) => L / 2 - a;
   /** halbe Decksbreite und Deckshöhe an der Stelle a */
   const an = (a: number) => {
@@ -281,7 +297,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   /** Leiste mit rechteckigem Querschnitt entlang der Deckskante; aus = über die Kante hinaus, w × hoch = Querschnitt */
   const kantenleiste = (m: THREE.Material, a0: number, a1: number, aus: number, y: number, w: number, hoch: number) => {
     for (const side of [-1, 1]) {
-      const n = new Netz(), N = 56;
+      const n = new Netz(), N = grob ? 14 : 56;
       const p = (i: number, k: number) => { const a = a0 + ((a1 - a0) * i) / N, { b, f } = an(a); return v(X(a), f + y + (k > 1 ? hoch : 0), side * Math.max(0, b + aus - (k === 1 || k === 2 ? w : 0))); };
       for (let i = 0; i < N; i++) {
         const innen = p(i, 0).add(p(i, 2)).add(p(i + 1, 0)).add(p(i + 1, 2)).multiplyScalar(0.25);
@@ -305,7 +321,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   }
 
   if (motor) {
-    const g = buildMotorSuperstructure(boat, { teak: M.teakdeck(), glas: M.glas(), weiss: M.weiss(), chrom: M.chrom() });
+    const g = buildMotorSuperstructure(boat, { teak: M.teakdeck(), glas: M.glas(), weiss: M.weiss(), chrom: M.chrom() }, grob);
     g.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh && m.material === M.teakdeck()) uvMeter(m.geometry); });
     group.add(g);
   } else {
@@ -549,7 +565,8 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
         const r = ray.intersectObject(rumpf, false)[0]; p.setXYZ(i, x, y, r ? r.point.z + s * 0.006 : s * an(am).b);
       }
       g.computeVertexNormals();
-      group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: namensTextur(name, '', '#f4f4f0'), transparent: true, roughness: 0.4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })));
+      const schild: Schild = { seite: true, farbe: '#f4f4f0' }, m = new THREE.Mesh(g, schildStoff([name, ''], schild)); m.userData.schild = schild;
+      group.add(m);
     }
   }
 
@@ -654,9 +671,9 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     // Spiegel liegt bei a = L; Schrift knapp dahinter, mittig zwischen Wasserpass und Deck
     const e = st[st.length - 1], hoehe = Math.max(0.12, e.f - 0.25), breit = Math.min(1.9, e.b * 1.25);
     const hell = new THREE.Color(h.hullColor).getHSL({ h: 0, s: 0, l: 0 }).l < 0.45 || o.spiegel === 'mahagoni' || o.rumpf === 'klinker';
-    const tex = namensTextur(bild.name[0], bild.name[1], hell ? '#f0dc9c' : '#1a2a48');
-    const plat = new THREE.Mesh(new THREE.PlaneGeometry(breit, Math.min(hoehe, breit / 4)),
-      new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
+    const schild: Schild = { seite: false, farbe: hell ? '#f0dc9c' : '#1a2a48' };
+    const plat = new THREE.Mesh(new THREE.PlaneGeometry(breit, Math.min(hoehe, breit / 4)), schildStoff(bild.name, schild));
+    plat.userData.schild = schild;
     plat.rotation.y = -Math.PI / 2;
     // geneigter Spiegel: Schrift mitneigen und etwas weiter nach achtern
     if (o.heckruder) plat.rotation.z = 0;

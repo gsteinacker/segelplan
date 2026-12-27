@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { BoatPreset, SailRole } from '../model/types';
 import { buildRig, deckHeight, DEFAULT_TRIMS } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
-import { buildSchoenesBoot, type BootsBild } from './schoenesBoot';
+import { buildSchoenesBoot, type BootsBild, schildStoff, type Schild } from './schoenesBoot';
 import { buildBaum } from './persenning';
 
 // Erfundene Namen und Heimathäfen für die Spiegel, je Boot fest gewählt
@@ -71,6 +71,16 @@ export function buildMooredBoat(b: BoatPreset, bild: BootsBild = {}): THREE.Grou
   return g;
 }
 
+const muster = new Map<string, THREE.Group>();
+/** Nachbarboot: je Typ (und Zustand des Teaks) einmal gebaut, dann kopiert. Netze und Werkstoffe teilen sich alle Kopien, eigen ist nur der Name. */
+function nachbarboot(b: BoatPreset, name: [string, string], vergraut: boolean): THREE.Group {
+  const k = `${b.id} ${vergraut}`; let m = muster.get(k);
+  if (!m) muster.set(k, m = buildMooredBoat(b, { nachbar: true, name, vergraut }));
+  const g = m.clone(true);
+  g.traverse((o) => { if (o.userData.schild) (o as THREE.Mesh).material = schildStoff(name, o.userData.schild as Schild); });
+  return g;
+}
+
 export function placeBoat(g: THREE.Object3D, x: number, y: number, psi: number) {
   g.position.set(x, 0, -y);
   g.rotation.set(0, psi, 0);
@@ -105,8 +115,8 @@ export class HarborView {
   private zone: THREE.Group | null = null;
   /** was schwimmt: Nachbarboote, Mooringbojen, Tonnen – mit größtem Ausschlag (rad), Periode (s), Hub (m), Länge und Breite (m) */
   private schwimmt: { g: THREE.Object3D; psi: number; mass: [number, number]; neigung: number; periode: number; hub: number; phase: number }[] = [];
-  private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number, mass: [number, number] = [0.6, 0.6]) {
-    this.schwimmt.push({ g, psi, mass, neigung, periode, hub, phase: this.schwimmt.length * 2.4 });
+  private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number, mass: [number, number] = [0.6, 0.6], nr = this.schwimmt.length) {
+    this.schwimmt.push({ g, psi, mass, neigung, periode, hub, phase: nr * 2.4 });
   }
 
   /** Was schwimmt, bewegt sich: Wiegen fürs Auge, dazu die Wellen eines vorbeifahrenden Schiffs; Schaum an den Molen.
@@ -257,18 +267,18 @@ export class HarborView {
     // Nachbarboote
     const baue = (n: Neighbor, i: number) => {
       // jedes dritte Nachbarboot mit vergrautem Teak
-      const g = buildMooredBoat(n.boat, { nachbar: true, name: n.name ?? bootsName(i + 1), vergraut: i % 3 === 1 });
+      const g = nachbarboot(n.boat, n.name ?? bootsName(i + 1), i % 3 === 1);
       if (n.flagge) { const f = buildFlagge(n.flagge); f.position.copy(flaggenOrt(n.boat)); g.add(f); }
       steh(g);
       placeBoat(g, n.x, n.y, n.psi);
       return g;
     };
     // Rollperiode wächst mit der Breite (Faustregel rund 1 s je Meter)
-    const schwimmt = (g: THREE.Group, n: Neighbor) => this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam]);
+    const schwimmt = (g: THREE.Object3D, n: Neighbor, i: number) => this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam], i);
     if (h.neighbors.length >= FELD_AB) {
-      this.feld = new Bootsfeld(h.neighbors, baue, schwimmt, (g) => { this.schwimmt = this.schwimmt.filter((s) => s.g !== g); });
+      this.feld = new Bootsfeld(h.neighbors, { voll: baue, muster: (_n, i) => String(i % 3 === 1), grob: (n) => buildMooredBoat(n.boat, { nachbar: true, grob: true }), an: schwimmt, ab: (g) => { this.schwimmt = this.schwimmt.filter((s) => s.g !== g); } });
       this.group.add(this.feld.group);
-    } else h.neighbors.forEach((n, i) => { const g = baue(n, i); schwimmt(g, n); this.group.add(g); });
+    } else h.neighbors.forEach((n, i) => { const g = baue(n, i); schwimmt(g, n, i); this.group.add(g); });
     const beweglich = new Set(this.schwimmt.map((s) => s.g));
     for (const c of this.group.children) { steh(c); if (!beweglich.has(c)) { c.updateMatrix(); c.matrixAutoUpdate = false; } }
     this.group.matrixAutoUpdate = false;

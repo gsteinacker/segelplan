@@ -17,6 +17,10 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Boote im Hafen schon von weitem schön',
+    text: 'Die Nachbarboote zeigen Reling, Aufbau und Beschläge jetzt schon auf große Entfernung. Das kurze Haken beim Näherkommen, besonders in vollen Häfen, soll damit verschwinden.',
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Faaborg mit Altstadt, Fähren und alten Holzschiffen',
     text: 'Hinter dem Kai stehen jetzt die bunten Häuserzeilen mit Fachwerk, roten Dächern und Schornsteinen. Auf der Hafenzunge liegen dunkle Holzschuppen und drei alte Segler, daneben die Inselfähren.',
     bild: { name: 'faaborg', alt: 'Ein Segelboot läuft in den Hafen von Faaborg ein, am Kai liegen alte Holzsegler' },
