@@ -503,10 +503,10 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   function achterkajuete() {
     const ak = o.achterkajuete, a0 = ak ? ak[0] * L : pa1 + 0.02, a1 = ak ? ak[1] * L : badeheck ? LE - 0.75 : 0.945 * L, H = o.band ? 0.4 : ak ? 0.37 : 0.27, N = ak ? (grob ? 8 : 22) : 10, n = new Netz(), d = new Netz();
     // Auguste nach Fotos: Dach auf einer Höhe, achtern im Grundriss gerundet, Wand oben weich ins Dach gezogen; Höhe geschätzt
-    const rund = 0.55, schicht = ak && !grob ? [0, 0.62, 0.78, 0.9, 0.97, 1] : [0, 1];
+    const rund = 0.32, schicht = ak && !grob ? [0, 0.74, 0.85, 0.93, 0.98, 1] : [0, 1];
     const p = (a: number, s: number, w: number) => {
       if (!ak) return v(X(a), an(a).f - 0.01 + H * w * (1 - 0.35 * weich((a - a1 + 0.5) / 0.5)), s * (Math.min(0.31 * h.beam, an(a).b - 0.36) - 0.06 * w));
-      const q = grenze((a - a1 + rund) / rund, 0, 1), ecke = 0.52 + 0.48 * Math.sqrt(1 - q * q), k = grenze((w - 0.62) / 0.38, 0, 1), zug = 0.05 * w + 0.13 * (1 - Math.sqrt(1 - k * k));
+      const q = grenze((a - a1 + rund) / rund, 0, 1), ecke = 0.68 + 0.32 * Math.sqrt(1 - q * q), k = grenze((w - 0.74) / 0.26, 0, 1), zug = 0.05 * w + 0.08 * (1 - Math.sqrt(1 - k * k));
       return v(X(a) + (0.1 * w + 0.6 * zug) * q * q, an(a).f - 0.01 + (an(a0).f + H - an(a).f) * w, s * (Math.min(0.3 * h.beam, an(a).b - 0.38) * ecke - zug));
     };
     /** Spanten achtern dichter, damit die Rundung glatt wird */
@@ -526,11 +526,11 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = teil(i), b = teil(i + 1), za = p(a, 1, 1).z, zb = p(b, 1, 1).z; r.quad(dach(a, s * za), dach(b, s * zb), dach(b, s * (zb - 0.075)), dach(a, s * (za - 0.075)), v(X(a), an(a).f, 0)); }
       for (const [a, b] of [[a0, a0 + 0.07], [a1 - 0.09, a1]]) for (let k = 0; k < 8; k++) { const z = (q: number, j: number) => p(q, 1, 1).z * (j / 4 - 1); r.quad(dach(a, z(a, k)), dach(b, z(b, k)), dach(b, z(b, k + 1)), dach(a, z(a, k + 1)), v(X(a), an(a).f, 0)); }
       t.add(M.mahagoni(), r.geo());
-      const m = 0.892 * L, l = 0.42;
+      const m = (a0 + a1 - rund) / 2, l = 0.42, mitte = 0.42; // ganz auf dem geraden Seitenstück, vor der Rundung und unter der Dachkante
       for (const s of [-1, 1]) for (const [mat, b, hoch, vor] of [[M.chrom(), l + 0.05, 0.19, 0.008], [M.glas(), l - 0.02, 0.125, 0.014]] as const) {
         const g = new Netz(), e = 0.05, J = 14;
         const w = (q: number) => { const d = Math.max(0, e - Math.min(q, 1 - q) * b); return (hoch / 2 - e + Math.sqrt(Math.max(0, e * e - d * d))) / H; };
-        for (let i = 0; i < J; i++) { const u = (1 - Math.cos((Math.PI * i) / J)) / 2, u1 = (1 - Math.cos((Math.PI * (i + 1)) / J)) / 2, a = m + (u - 0.5) * b, c = m + (u1 - 0.5) * b, P = (x: number, y: number) => p(x, s, y).add(v(0, 0, s * vor)); g.quad(P(a, 0.52 - w(u)), P(c, 0.52 - w(u1)), P(c, 0.52 + w(u1)), P(a, 0.52 + w(u)), v(X(a), an(a).f, 0)); }
+        for (let i = 0; i < J; i++) { const u = (1 - Math.cos((Math.PI * i) / J)) / 2, u1 = (1 - Math.cos((Math.PI * (i + 1)) / J)) / 2, a = m + (u - 0.5) * b, c = m + (u1 - 0.5) * b, P = (x: number, y: number) => p(x, s, y).add(v(0, 0, s * vor)); g.quad(P(a, mitte - w(u)), P(c, mitte - w(u1)), P(c, mitte + w(u1)), P(a, mitte + w(u)), v(X(a), an(a).f, 0)); }
         t.add(mat, g.geo());
       }
       const y = oben(a0 + 0.36, 3).y;
