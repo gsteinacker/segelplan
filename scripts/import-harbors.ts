@@ -508,16 +508,16 @@ function convert(d: Def, raw: any, wasser?: any) {
   const land = (becken.length ? ohneBecken(d.naht ? kueste.map((l) => genaeht(l, becken)) : kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
 
   const near = (pts: P[], m = 30) => pts.some(([x, y]) => x > R.x0 - m && x < R.x1 + m && y > R.y0 - m && y < R.y1 + m);
-  const widthOf = (t: any, def: number) => { const v = parseFloat(t?.width); return isFinite(v) && v > 0.5 && v < 30 ? v : def; };
-  const moles: { pts: P[]; h: number }[] = [];
+  const widthOf = (t: any, def: number) => { const v = parseFloat(t?.width); return isFinite(v) && v >= 0.5 && v < 30 ? v : def; };
+  const moles: { pts: P[]; h: number; holz?: true }[] = [];
   const piers: { pts: P[]; line?: P[]; w?: number; h: number }[] = [];
   for (const x of ways) {
     const t = x.tags ?? {}; const pts: P[] = x.geometry.map(xy);
     if (!near(pts)) continue;
     const closed = pts.length > 3 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1];
     if (t.man_made === 'breakwater' || t.man_made === 'groyne') {
-      if (closed) moles.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 2.5 });
-      else for (const q of buffer(simplify(pts, 0.2), widthOf(t, 5))) moles.push({ pts: q, h: 2.5 });
+      if (closed) moles.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 2.5, ...(t.material === 'wood' ? { holz: true as const } : {}) });
+      else for (const q of buffer(simplify(pts, 0.2), widthOf(t, 5))) moles.push({ pts: q, h: 2.5, ...(t.material === 'wood' ? { holz: true as const } : {}) });
     } else if (t.man_made === 'pier' || t.man_made === 'quay') {
       const mitten = d.mitten?.[x.id];
       if (mitten) for (const m of mitten) piers.push({ pts: [], line: m.line, w: m.w, h: 1.0 });
@@ -578,7 +578,7 @@ function convert(d: Def, raw: any, wasser?: any) {
     origin: { lat: lat0, lon: lon0 },
     bounds: { x0: r1(R.x0), y0: r1(R.y0), x1: r1(R.x1), y1: r1(R.y1) },
     land: land.map(rp),
-    moles: moles.map((m) => ({ pts: rp(m.pts), h: m.h })),
+    moles: moles.map((m) => ({ ...m, pts: rp(m.pts) })),
     piers: piers.map((p) => (p.line ? { line: rp(p.line), w: p.w, h: p.h } : { pts: rp(p.pts), h: p.h })),
     buildings: buildings.map((b) => ({ pts: rp(b.pts), h: b.h, c: b.c })),
     ...(d.stadt ? { stadt: stadt.map((b) => ({ pts: rp(b.pts), h: b.h, c: b.c })) } : {}),

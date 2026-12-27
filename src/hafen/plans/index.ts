@@ -16,7 +16,8 @@ export interface PlanData {
   origin: { lat: number; lon: number };
   bounds: { x0: number; y0: number; x1: number; y1: number };
   land: P[][];
-  moles: { pts: P[]; h: number }[];
+  /** `holz`: laut Karte Pfahlwand aus Holz, sonst geschüttete Steine (oder was `molen` vorgibt) */
+  moles: { pts: P[]; h: number; holz?: true }[];
   piers: ({ line: P[]; w: number; h: number } | { pts: P[]; h: number })[];
   buildings: { pts: P[]; h: number; c: number }[];
   /** Häuser weiter weg vom Wasser und Geländehöhen (m · 4, base64), nur fürs Bild */
@@ -248,7 +249,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby liegen fest am Anleger, die Tiefen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
     // Schloss (Umriss aus OpenStreetMap, Relation 2415351), Marienkirche (roter Backstein, Turm von 1883) und Bymøllen: Höhen angenommen
     wahrzeichen: [{ art: 'schloss', x: -710, y: 932, psiDeg: 0, h: 15, turm: { x: -34.5, y: 32, r: 5.5, h: 17 }, fluegel: [[[-32.6, 19], [29.7, 19], [26.6, 31.7], [-34, 31.8]], [[-25, -19.2], [38.7, -19.2], [41.6, -31.3], [-21, -32]], [[-33.6, 24], [-21, 24], [-13, -18.5], [-25.5, -20.5]], [[20.5, 20], [29.7, 20], [38.7, -21], [29.5, -21]]] }, { art: 'kirchturm', x: -531, y: 1428.5, psiDeg: 16, b: 7, h: 26, helm: 18, dach: '#4b5058', wand: '#9a4a38' }, { art: 'muehle', x: -466.8, y: 874.8, psiDeg: 230, b: 9.5, h: 19, farbe: '#8a5a45' }],
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole

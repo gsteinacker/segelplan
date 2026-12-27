@@ -354,7 +354,7 @@ export class HarborView {
       // Wo man anlegt (Poller), bleibt die Mole eine Mauer; sonst geschüttete Steine
       if (a.kind === 'mole' && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) {
         const fest = festes.filter((q) => q !== a).map((q) => q.pts);
-        this.group.add(h.molen === 'holz' ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
+        this.group.add(h.molen === 'holz' || a.holz ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
       }
       else groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
     }

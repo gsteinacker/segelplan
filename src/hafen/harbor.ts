@@ -155,7 +155,7 @@ export interface Task {
 }
 
 /** Fläche zum Zeichnen (echte Hafenpläne): Land/Kai, Mole, Steg mit Oberkante über Wasser */
-export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number }
+export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number; holz?: true }
 export interface Mark { x: number; y: number; kind: string }
 
 /** Abgegrast: So weit (m) um eine Kuh wachsen weder Schilf noch erfundene Bäume, sonst sähe man sie vom Wasser aus nicht */

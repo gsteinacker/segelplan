@@ -133,14 +133,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   const points: ShorePoint[] = [];
   const solids: P[][] = []; // alles Feste, für die Platzsuche
 
-  const addSolid = (pts: P[], kind: Area['kind'], top: number, shelterH: number) => {
+  const addSolid = (pts: P[], kind: Area['kind'], top: number, shelterH: number, holz?: true) => {
     const o: Obstacle = { pts, closed: true, kind: kind === 'steg' ? 'steg' : 'kai' };
     obstacles.push(o); land.push(o); solids.push(pts);
-    areas.push({ kind, pts, top });
+    areas.push({ kind, pts, top, ...(holz ? { holz } : {}) });
     if (shelterH > 0) shelters.push({ ...bboxOf(pts), h: shelterH, pts });
   };
   for (const pts of D.land) addSolid(pts, 'land', 1.3, 1.3);
-  for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h);
+  for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h, m.holz);
 
   // Stege: Linien mit Breite → Rechtecke je Abschnitt; Klampen an beiden Kanten
   interface PierLine { line: P[]; w: number; h: number }
