@@ -93,6 +93,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenSchleuse` | Übungsschleuse: fest in der Kammer schließt das Tor, das Wasser steigt (Mauer im Bild sinkt, Schwimmsteg nicht), Leinen werden lose, Obertor geht auf und bleibt offen |
 | `hafenNeue` | Häfen ohne eigenen Test (Liste im Test ergänzen): lädt ohne Fehler, Zeichenaufrufe im Rahmen, erste Aufgabe startet |
 | `hafenBelegung` | Belegung in der Startleiste wählen (breit und Smartphone): mehr Boote, andere Aufgaben, Eintrag in der Adresse; im Übungshafen keine Auswahl |
+| `hafenStelle` | Stelle merken: Start am Ort aus dem Link, Hinweis bei Land, unsinnige Werte schaden nicht, Dialog am Rechner und auf dem Handy |
 | `hafenRevierkarte` | Revierkarte: Hafen auf der Karte wählen (breit und Smartphone); Lemmer im Ort, wartende Boote fahren durch die Brücke |
 | `hafenAnsage` | Leinenkasten: Ansage ist bei einer Aufgabe gesetzt, wählbar beim freien Fahren, nicht Verfügbares gesperrt; goldene Ringe zeigen das Vorhaben der Crew vor dem Belegen |
 | `hafenKuehe` | Dyvig: drei Kühe käuen wieder, die stehende hebt den Kopf vor dem Boot; bei „Bewegung reduzieren“ still |

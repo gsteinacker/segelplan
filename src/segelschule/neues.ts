@@ -19,9 +19,15 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Stelle merken und als Link teilen',
+    text: 'Mit 📍 merkst du dir, wo das Boot gerade ist, und schickst die Stelle als Link weiter. Wer ihn öffnet, startet dort: gleicher Hafen, gleiches Boot, gleicher Kurs, gleicher Wind.',
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Muring am Stadtkai',
     text: 'In Hvar, Korčula und fünf weiteren Orten liegen die Boote jetzt mit dem Heck zur Mauer, den Bug hält die Muringleine. Der freie Platz ist hinten in der Gasse, zum Wenden ist es eng. Die Leitleine wird vom Kai übernommen und an Deck nach vorn geholt: So lange bleibt die Schraube aus.',
-    link: { href: '/hafenkino/?hafen=korcula', text: 'Nach Korčula' },
+    bild: { name: 'muring', alt: 'Die Slup Avenir fährt im alten Hafen von Korčula rückwärts auf einen Muringplatz zu' },
+    vorn: true,
+    link: { href: '/hafenkino/?hafen=korcula&belegung=voll', text: 'Nach Korčula' },
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Vierzehn Orte auf den Inseln vor Split',

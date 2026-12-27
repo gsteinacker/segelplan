@@ -13,7 +13,7 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 7 | Auguste nach Fotos, mit Achterkajüte | ✅ live seit 2026-12-27 |
 | 8 | Neues Boot Avenir | ✅ live seit 2026-12-27 |
 | 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Split, Trogir, Hvar, Baumstandorte, Felsufer, Festung und Riva in Trogir, Berge am Horizont, Hecken, Wege und Gräben ✅ live seit 2026-12-27. In der Auslieferung: acht Inselhäfen, sechs Ankerbuchten, Muringplätze an den Stadtkais |
-| 10 | Stelle merken und als Link teilen (2.6) | offen; stand seit 2026-12-27 im Plan, fehlte aber in dieser Reihenfolge |
+| 10 | Stelle merken und als Link teilen (2.6) | 🔨 Entwurf fertig, eigener Browser-Test `hafenStelle` grün; noch nicht live |
 | 11 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
 | 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
 | 13 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |

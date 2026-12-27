@@ -1882,6 +1882,52 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenStelle() {
+    // Stelle merken und als Link teilen: Start dort, Hinweis bei Land, fremde Werte schaden nicht, Dialog am Rechner und auf dem Handy
+    const seite = async (such: string, w = 1280, h = 800) => {
+      const page = await browser.newPage(), errors: string[] = [];
+      await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?${such}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      return { page, errors };
+    };
+    const lage = () => { const H = (window as any).__hafen, z = document.querySelector<HTMLElement>('.sl-stelle')!; return { x: H.sim.x, y: H.sim.y, kurs: (450 - H.sim.psi * 180 / Math.PI) % 360, u: H.sim.u, wind: H.st.windKn, aus: H.st.windFromDeg, zeile: z.hidden ? '' : z.firstElementChild!.textContent!, fremd: z.querySelectorAll('img').length }; };
+    const ort = 'boot=hr352&hafen=korcula&stelle=-60,-190,280,1.5&wind=14,45&name=';
+    for (const [w, h] of [[1280, 800], [390, 844]]) {
+      const { page, errors } = await seite(`${ort}Vor%20der%20Gasse%3Cimg%20src%3Dx%3E`, w, h);
+      const v = await page.evaluate(lage);
+      ok(Math.hypot(v.x + 60, v.y + 190) < 1 && Math.abs(v.kurs - 280) < 1 && Math.abs(v.u - 0.77) < 0.05 && v.wind === 14 && v.aus === 45, `${w}px: Boot liegt an der Stelle aus dem Link (${JSON.stringify(v)})`);
+      ok(/Vor der Gasse<img src=x>/.test(v.zeile) && !v.fremd, `${w}px: Name steht als Text in der Startleiste`);
+      await page.evaluate(() => (document.querySelector('#startleiste .primary.los') as HTMLElement).click());
+      await page.waitForFunction(() => !document.body.classList.contains('einstellen'));
+      const n = await page.evaluate(lage);
+      ok(Math.hypot(n.x + 60, n.y + 190) < 5, `${w}px: Start dort, nicht am üblichen Ort (${n.x.toFixed(0)}, ${n.y.toFixed(0)})`);
+      const d = await page.evaluate(async () => {
+        const warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)); await warte(1.2);
+        const k = document.querySelector<HTMLElement>('#stellebtn')!, r = k.getBoundingClientRect(), frei = r.width > 0 && r.left >= 0 && r.right <= innerWidth && k.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        k.click(); await warte(0.2);
+        const q = document.querySelector<HTMLDialogElement>('.stelle-dialog')!, b = q.getBoundingClientRect(), name = q.querySelector<HTMLInputElement>('#stelle-name')!;
+        name.value = 'Meine Stelle'; name.dispatchEvent(new Event('input'));
+        const link = q.querySelector<HTMLInputElement>('.stelle-link')!.value, pause = (window as any).__hafen.st.paused;
+        [...q.querySelectorAll('button')].find((x) => x.textContent === 'Merken')!.click();
+        const eintrag = q.querySelector<HTMLAnchorElement>('li a')?.href; [...q.querySelectorAll('button')].find((x) => x.textContent === 'Schließen')!.click(); await warte(0.1);
+        return { frei, passt: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, link, eintrag, pause, weiter: !(window as any).__hafen.st.paused };
+      });
+      const p = new URL(d.link).searchParams, xy = p.get('stelle')!.split(',').map(Number);
+      ok(d.frei && d.passt && d.pause && d.weiter, `${w}px: Knopf frei, Dialog im Bild, Spiel hält an und fährt weiter (${JSON.stringify(d)})`);
+      ok(p.get('hafen') === 'korcula' && p.get('boot') === 'hr352' && Math.hypot(xy[0] + 60, xy[1] + 190) < 8 && p.get('name') === 'Meine Stelle' && d.eintrag === d.link, `${w}px: Link mit Ort und Namen, Stelle gemerkt`);
+      ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+    const land = await seite('boot=hr352&hafen=korcula&stelle=-100,40,0,0&name=Kirche'), l = await land.page.evaluate(lage);
+    ok(Math.hypot(l.x + 100, l.y - 40) > 50 && /an Land/.test(l.zeile), `Stelle an Land: üblicher Start mit Hinweis (${JSON.stringify(l)})`);
+    await land.page.evaluate(() => (document.querySelector('.sl-stelle button') as HTMLElement).click());
+    ok(await land.page.evaluate(() => document.querySelector<HTMLElement>('.sl-stelle')!.hidden && !location.search.includes('stelle')), '„Normaler Start“ nimmt die Stelle aus Leiste und Adresse');
+    await land.page.close();
+    for (const wert of ['abc', '1,2', '1e99,0,0,0', ',,,']) { const q = await seite(`boot=hr352&hafen=korcula&stelle=${wert}`), z = await q.page.evaluate(lage); ok(!z.zeile && Number.isFinite(z.x) && !q.errors.length, `unsinnige Stelle „${wert}“: normaler Start`); await q.page.close(); }
+  },
   async hafenRevierkarte() {
     // Revierkarte (ADR 0034): Hafen auf der Karte wählen; Lemmer im Ort, Boote warten vor der Brücke
     for (const [w, h] of [[1280, 800], [390, 844]]) {

@@ -2,7 +2,7 @@ import { BELEGUNGEN, type Belegung } from './belegung';
 import * as THREE from 'three';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';
-import { buildManeuverParams, KN, RUDDER_MAX, scheinbarerWind, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
+import { initialState, buildManeuverParams, KN, RUDDER_MAX, scheinbarerWind, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
 import { buildSailModel, SCHOT_MAX, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
@@ -53,6 +53,8 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
+import { ausAdresse, gemerkte, hindernis, inAdresse, kursAusPsi, psiAusKurs, saubererName, speichere, type Stelle } from './stelle';
+import { stelleDialog } from './stelleDialog';
 import { bankPlatz } from './zuschauer';
 import { dauer, Skipperlaune, type Fluchgrund } from './fluchen';
 import { Stimme } from './stimme';
@@ -108,6 +110,11 @@ const st = {
   up: { head: false, main: false, mizzen: false } as Record<SheetGroup, boolean>,
 };
 st.steering = steeringOf(st.boat);
+/** gemerkte Stelle aus dem Link: Dort beginnt das freie Fahren in diesem Hafen, auch nach „Neu starten“ */
+let stelle: Stelle | null = ausAdresse(params, st.harbor, st.boat.id);
+/** warum dort gerade nicht gestartet werden kann */
+let stelleBelegt: string | null = null;
+if (stelle) { st.task = 'frei'; st.windKn = stelle.windKn; st.windFromDeg = stelle.windAus; st.antrieb = stelle.segel ? 'segel' : 'motor'; }
 
 type SheetGroup = 'head' | 'main' | 'mizzen';
 const anySailUp = () => st.up.main || st.up.head || (st.up.mizzen && hasMizzen());
@@ -723,11 +730,16 @@ function restart() {
   // Segelboote starten mit gesetzten Segeln vor dem Hafen in Fahrt – so bleibt Zeit, sie vor der Einfahrt
   // zu bergen. Ablegen beginnt am Kai: unter Segeln nur, wenn der Wind vom Land weht. Lektionen nach Thema.
   const task = harbor.tasks[st.task];
-  const sailsUp = lesson ? !!lesson.setup.sails : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
+  const ab = stelleGilt() ? stelle : null;
+  stelleBelegt = ab && hindernis(harbor, st.boat, ab, tiefeHier);
+  const hier = ab && !stelleBelegt ? ab : null;
+  if (hier) sim = { ...initialState(hier.x, hier.y, psiAusKurs(hier.kurs)), u: hier.kn * KN };
+  if (ab) { renderStelle(); showToast(hier ? `Start an der Stelle ${stellenName(ab)}` : `Die Stelle ${stellenName(ab)} ${stelleBelegt}. Du startest am üblichen Ort.`, hier ? 'info' : 'warn'); }
+  const sailsUp = lesson ? !!lesson.setup.sails : hier ? !st.boat.motor && st.antrieb === 'segel' : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
   resetSails(sailsUp);
   applySails();
   let motorIn = false;
-  if (mp.sails && !lesson && !task.startLines) {
+  if (mp.sails && !lesson && !task.startLines && !hier) {
     const ss = sailStart(sim);
     sim = ss.sim;
     if (!ss.sailable) { motorIn = true; resetSails(false); applySails(); showToast('Gegenwind in der Einfahrt: kein segelbarer Kurs zum Hafen. Die Segel sind geborgen, du läufst unter Motor ein.', 'info'); }
@@ -792,6 +804,7 @@ function schreibeAdresse() {
   if (st.harbor === 'uebung') u.searchParams.delete('hafen'); else u.searchParams.set('hafen', st.harbor);
   if (st.belegung === 'normal' || !harbor.attribution) u.searchParams.delete('belegung'); else u.searchParams.set('belegung', st.belegung);
   if (propeller === 'rechts') u.searchParams.delete('propeller'); else u.searchParams.set('propeller', propeller);
+  inAdresse(u, stelleGilt() ? stelle : null);
   history.replaceState(null, '', u);
 }
 
@@ -1136,6 +1149,7 @@ const neuBtn = el('button', { type: 'button', class: 'ghost', id: 'neubtn', titl
 neuBtn.addEventListener('click', () => oeffneLeiste());
 const weiterBtn = el('button', { type: 'button', class: 'ghost', id: 'weiterbtn' }, 'Weiterfahren');
 weiterBtn.addEventListener('click', () => schliesseLeiste());
+const stelleBtn = el('button', { type: 'button', class: 'ghost', id: 'stellebtn', title: 'Diese Stelle merken oder als Link teilen', 'aria-label': 'Stelle merken' }, '📍');
 const hilfeLink = el('a', { class: 'ghost applink', id: 'hilfelink', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener' }, 'So geht’s');
 const feedbackBtn = feedbackKnopf({
   app: 'Hafenkino',
@@ -1145,7 +1159,7 @@ const feedbackBtn = feedbackKnopf({
 });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, camBtn, planBtn, rafferBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, neuBtn, pauseBtn, weiterBtn,
+  camSeg.root, camBtn, planBtn, rafferBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, stelleBtn, neuBtn, pauseBtn, weiterBtn,
 );
 topbar.prepend(siteNav('hafen', () => st.boat.id));
 
@@ -1225,7 +1239,7 @@ let laeuft = false;
 let letzteWahl: Wahl = {
   modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, belegung: st.belegung, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
-  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
+  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
 const wechsel = wechselbild(() => leiste.root.offsetHeight);
 document.getElementById('viewport')!.after(wechsel.root);
@@ -1236,6 +1250,34 @@ const leiste = startleiste(letzteWahl, {
   los: (w) => { schliesseLeiste(w); },
 });
 document.getElementById('app')!.append(leiste.root);
+// ── Stelle merken und als Link teilen ─────────────────────────────────
+const stelleGilt = () => !!stelle && !lesson && st.task === 'frei' && st.harbor === stelle.hafen;
+const stellenName = (s: Stelle) => (s.name ? `„${s.name}“` : 'aus dem Link');
+const stelleText = el('span', {}), stelleWeg = el('button', { type: 'button', class: 'ghost' }, 'Normaler Start'), stelleZeile = el('div', { class: 'sl-stelle' }, stelleText, stelleWeg);
+leiste.root.querySelector('.sl-was')!.append(stelleZeile);
+stelleWeg.addEventListener('click', () => { stelle = null; schreibeAdresse(); renderStelle(); if (!laeuft) restart(); });
+function renderStelle() {
+  stelleZeile.hidden = !stelleGilt();
+  if (stelle) stelleText.textContent = stelleBelegt ? `📍 ${stellenName(stelle)} ${stelleBelegt}, Start wie üblich` : `📍 Start: ${stellenName(stelle)}`;
+}
+/** wo das Boot gerade ist */
+const stelleJetzt = (): Stelle => ({ name: '', hafen: st.harbor, boot: st.boat.id, x: sim.x, y: sim.y, kurs: kursAusPsi(sim.psi), kn: sim.u / KN, windKn: st.windKn, windAus: st.windFromDeg, segel: anySailUp(), ...(st.belegung === 'normal' ? {} : { belegung: st.belegung }) });
+function stellenLink(s: Stelle): string {
+  const u = new URL(location.pathname, location.href);
+  u.searchParams.set('boot', s.boot);
+  if (s.hafen !== 'uebung') u.searchParams.set('hafen', s.hafen);
+  if (s.belegung) u.searchParams.set('belegung', s.belegung);
+  if (propeller === 'links') u.searchParams.set('propeller', 'links');
+  inAdresse(u, s);
+  return u.href;
+}
+const oeffneStellen = stelleDialog({
+  jetzt: stelleJetzt, link: stellenLink, liste: gemerkte, speichere, name: saubererName,
+  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id === 'schleuse' ? 'Übungsschleuse' : 'Übungshafen'),
+  anhalten: () => { const vorher = st.paused; setPaused(true); keys.clear(); return () => setPaused(vorher); },
+  gemerkt: () => zaehle('stelle', 'gemerkt'), geteilt: () => zaehle('stelle', 'geteilt'),
+});
+stelleBtn.addEventListener('click', () => oeffneStellen(!lesson && !einstellen));
 function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.tide = w.tide; st.see = w.see; st.schwell = w.schwell; st.nacht = w.nacht; }
 /** Wahl der Startleiste ins Spiel übernehmen und an den Start setzen */
 function uebernimm(w: Wahl, vorschau: boolean) {
@@ -1248,9 +1290,11 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   st.task = l ? l.setup.task : w.modus === 'aufgabe' ? w.aufgabe : 'frei';
   const hafenId = l ? l.setup.hafen ?? 'uebung' : w.hafen, neuerHafen = hafenId !== st.harbor || (!l && w.belegung !== st.belegung);
   st.belegung = l ? 'normal' : w.belegung;
+  if (stelle && !l && hafenId !== stelle.hafen) stelle = null;
   if (w.boot !== st.boat.id || w.propeller !== propeller) { propeller = w.propeller; st.harbor = hafenId; setBoat(findBoat(w.boot, HARBOR_BOATS)!); }
   else if (neuerHafen) setHarbor(hafenId);
   else if (!l) { harborView.setTask(harbor.tasks[st.task]); restart(); }
+  schreibeAdresse(); renderStelle();
   if (l) startLesson(l, !vorschau && w.vorfuehren, false, vorschau);
   // Das Spiel steht: ein Rechenschritt auf einer Kopie, damit die Segel im Bild schon zum Wind stehen
   if (vorschau) { step(mp, { ...sim }, input, environment(simTime), obstacles(), DT); return; }
