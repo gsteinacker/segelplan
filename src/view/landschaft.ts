@@ -4,6 +4,7 @@ import { baueBildbaeume } from './baumbild';
 import { buildPalmen } from './palmen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
+import { bestelle, type Felder } from './felder';
 import { buildNaturufer } from './naturufer';
 import { buildKleinteile } from './kleinteile';
 
@@ -49,6 +50,8 @@ export interface Landschaft {
   /** Maske für landMaterial: Rot Pflaster, Grün Sand, Blau Acker */
   maske: THREE.Texture;
   rechteck: THREE.Vector4;
+  /** bestellte Felder (Dänemark), sonst null */
+  felder: Felder | null;
   /** Hügel und Bäume */
   group: THREE.Group;
   /** Hügel; bekommt das Material der Landflächen */
@@ -124,6 +127,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const gemauert = (x: number, y: number) => !!h.kaimauer?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
   const dDeich = deich ? abstand(Uint8Array.from({ length: nx * ny }, (_, i) => (deich[i * 4 + 3] > 100 ? 1 : 0)), nx, ny, zelle) : null;
 
+  const felder = h.grund === 'sund' && acker.some(Boolean) ? bestelle(h, nx, ny, zelle, (k) => !!acker[k] && !!land[k] && !haus[k] && !teich[k] && !wald[k] && dWasser[k] > 9 && dHaus[k] > 8 && (schotter?.[k * 4 + 3] ?? 0) < 40 && (spur?.[k * 4 + 3] ?? 0) < 40) : null;
+
   // Maske: Pflaster bis ~7 m um Häuser, ~12 m um Poller und Stegwurzeln; Sand die ersten 2–8 m am Wasser
   const bild = c.createImageData(nx, ny);
   const huegel = new Float32Array(nx * ny);
@@ -137,7 +142,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (detail) sand = Math.max(sand, (schotter![k * 4 + 3] / 255) * (h.kueste ? 0.72 : 1) * (1 - pflaster), (spur![k * 4 + 3] / 255) * 0.62, (graben![k * 4 + 3] / 255) * 0.42, dTeich ? 0.45 * (1 - glatt(1, 5, dTeich[k])) : 0);
     bild.data[k * 4] = Math.round(pflaster * 255);
     bild.data[k * 4 + 1] = strand[k] ? 255 : Math.round(sand * 255);
-    bild.data[k * 4 + 2] = acker[k] && dWasser[k] > 6 ? 255 : 0;
+    bild.data[k * 4 + 2] = felder ? (felder.textur.image.data![k * 4 + 3] ? 255 : 0) : acker[k] && dWasser[k] > 6 ? 255 : 0;
     bild.data[k * 4 + 3] = 255;
     // Hügel: erst 20 m hinter dem Ufer und weg vom Hafen, bis gut 5 m hoch (Faustregel für flache Inseln)
     if (land[k]) huegel[k] = h.hoehen ? hoeheAt(h.hoehen, x, y) : glatt(18, 60, dWasser[k]) * glatt(18, 40, dHafen[k]) * glatt(6, 14, dHaus[k])
@@ -154,6 +159,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), r = 7, z = (v: number, o: number, max: number) => Math.max(0, Math.min(max, Math.floor((v - o) / zelle)));
     for (let j = z(Math.min(...ys) - r, b.y0, ny - 1); j <= z(Math.max(...ys) + r, b.y0, ny - 1); j++) for (let i = z(Math.min(...xs) - r, b.x0, nx - 1); i <= z(Math.max(...xs) + r, b.x0, nx - 1); i++) { const k = j * nx + i, t = glatt(3, r, dTeich![k]); huegel[k] = Math.min(huegel[k], teichHoehe[n]) * (1 - t) + huegel[k] * t; }
   });
+  // Raps und Korn stehen gut kniehoch bis brusthoch: Vom Boot aus sieht man vor allem die Kante des Felds
+  if (felder) for (let k = 0; k < huegel.length; k++) huegel[k] += felder.hoehe(k);
   if (dDeich) for (let k = 0; k < huegel.length; k++) if (land[k] && dDeich[k] < 5.5 && dWasser[k] > 2) huegel[k] += 1.5 * (1 - glatt(1, 5.5, dDeich[k])) * glatt(2, 7, dWasser[k]) * glatt(3, 8, dHaus[k]);
   c.putImageData(bild, 0, 0);
   const maske = new THREE.CanvasTexture(cv);
@@ -346,5 +353,5 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const glatte = ketten.filter((q) => q.length > 2).map((q) => q.map((p, i) => { let ux = 0, uy = 0; for (let j = Math.max(0, i - 2); j <= Math.min(q.length - 1, i + 2); j++) { ux += q[j].nx; uy += q[j].ny; } const l = Math.hypot(ux, uy) || 1; return { ...p, nx: ux / l, ny: uy / l }; }));
     if (glatte.length) group.add(baueFelsband(glatte, !!h.uferbaenke));
   }
-  return { maske, rechteck, group, huegel: huegelMesh };
+  return { maske, felder, rechteck, group, huegel: huegelMesh };
 }
