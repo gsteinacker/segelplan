@@ -76,6 +76,21 @@ export function buildMooredBoat(b: BoatPreset, bild: BootsBild = {}): THREE.Grou
   return g;
 }
 
+/** Leinen der Nachbarn am Muringplatz: vom Bug schräg ins Wasser, dazu zwei Achterleinen zur Mauer. Alle zusammen ein Netz, Lage geschätzt */
+function baueMuringleinen(nachbarn: Neighbor[]): THREE.Mesh | null {
+  const teile: THREE.BufferGeometry[] = [], hoch = new THREE.Vector3(0, 1, 0);
+  for (const n of nachbarn) {
+    if (!n.muring) continue;
+    const c = Math.cos(n.psi), s = Math.sin(n.psi), L = n.boat.hull.loa, B = n.boat.hull.beam, ort = (x: number, y: number, z: number) => new THREE.Vector3(n.x + x * c - y * s, z, -(n.y + x * s + y * c));
+    const zieh = (a: THREE.Vector3, b: THREE.Vector3) => { const d = b.clone().sub(a), l = d.length(); teile.push(new THREE.CylinderGeometry(0.022, 0.022, l, 4, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(hoch, d.divideScalar(l))).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+    zieh(ort(L / 2 - 0.4, 0.25, deckHeight(n.boat, 0.4)), ort(L / 2 + 2.6, 0.1, -1));
+    for (const q of [-1, 1]) zieh(ort(-L / 2 + 0.3, q * B * 0.32, deckHeight(n.boat, L - 0.3)), ort(-L / 2 - 1.1, q * B * 0.5, 1.45));
+  }
+  if (!teile.length) return null;
+  const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: '#c9c3b2', roughness: 0.9 })); teile.forEach((t) => t.dispose());
+  m.name = 'muringleinen'; m.userData.schwimmt = true; return m;
+}
+
 const muster = new Map<string, THREE.Group>();
 /** Nachbarboot: je Typ (und Zustand des Teaks) einmal gebaut, dann kopiert. Netze und Werkstoffe teilen sich alle Kopien, eigen ist nur der Name. */
 function nachbarboot(b: BoatPreset, name: [string, string], vergraut: boolean): THREE.Group {
@@ -278,6 +293,7 @@ export class HarborView {
       placeBoat(g, n.x, n.y, n.psi);
       return g;
     };
+    const muringleinen = baueMuringleinen(h.neighbors); if (muringleinen) this.group.add(muringleinen);
     // Rollperiode wächst mit der Breite (Faustregel rund 1 s je Meter)
     const schwimmt = (g: THREE.Object3D, n: Neighbor, i: number) => this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam], i);
     if (h.neighbors.length >= FELD_AB) {

@@ -88,6 +88,8 @@ export interface PlanConfig {
   startQuay?: { x: number; y: number; psiDeg: number };
   /** Muring statt Dalben: Heck zum Steg, der Bug hängt an einer Grundleine */
   liegen?: 'muring';
+  /** Stadtkai mit Muringplätzen: Linie an der Wasserkante; dort liegen die Boote mit dem Heck zur Mauer. `gasse`: freier Raum davor (m), sonst 14 */
+  muringkai?: { line: [number, number][]; gasse?: number }[];
   /** so weit (m) reicht die Suche nach Land ringsum, wenn Liegeplätze nur im Geschützten entstehen (sonst 150) */
   schutz?: number;
   /** Bereiche (Rechtecke), in denen keine Liegeplätze entstehen: Werft, Fischerei, Leitwände der Einfahrt */
@@ -511,9 +513,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'hvar', stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Westen zwischen der Stadt und der Insel Galešnik; Tiefen nach EMODnet, vor der Riva Richtwert
     start: { x: -330, y: -200, psiDeg: 25 },
-    fairways: [{ line: [[-330, -200], [-60, -120], [50, -40], [65, 60], [60, 190]], w: 60, depth: 9 }, { line: [[65, 60], [115, 80]], w: 40, depth: 4.5 }],
+    fairways: [{ line: [[-330, -200], [-60, -120], [50, -40], [65, 60], [60, 190]], w: 60, depth: 9 }, { line: [[65, 60], [115, 80]], w: 40, depth: 4.5 }, { line: [[120, 60], [124, 130], [128, 200]], w: 18, depth: 3.5 }],
+    // Muringplätze am Stadtkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[139.3, 200], [135, 125]], gasse: 12 }],
     startAufgabe: { x: 40, y: -60, psiDeg: 85 },
-    box: [0, 0], boxText: '', quay: [135, 90], quayText: 'an der Riva auf der Ostseite',
+    box: [129, 190], boxText: 'hinten an der Riva, mit dem Heck zur Mauer', quay: [135, 90], quayText: 'an der Riva auf der Ostseite',
     hinweis: 'Bei Jugo und Schwell aus West wird es hier ungemütlich, viele verholen dann nach Palmižana. Der Schwell ist nicht nachgebildet. Ankern ist in der Bucht nicht erlaubt (Stand 2010).',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
     // Festung Fortica (Španjola) am Hang, Kathedrale Sv. Stjepan mit Glockenturm, Arsenal: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
@@ -531,10 +535,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [
       { line: [[620, 330], [280, 0], [170, -190], [40, -260], [-120, -285]], w: 60, depth: 8 },
       { line: [[40, -260], [-10, -365]], w: 40, depth: 3.5 },
-      { line: [[170, -190], [180, -400]], w: 40, depth: 3 },
+      { line: [[170, -190], [180, -400]], w: 40, depth: 3 }, { line: [[-135, -331], [-75, -362]], w: 14, depth: 3.5 }, { line: [[-100, -330], [-155, -312], [-190, -296], [-228, -264]], w: 18, depth: 3.5 },
     ],
+    // Muringplätze am Stadtkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[-160.3, -323.7], [-194.3, -305.8], [-235.6, -271.7]], gasse: 12 }],
     startAufgabe: { x: 170, y: -185, psiDeg: 210 },
-    box: [0, 0], boxText: '', quay: [-105, -346], quayText: 'an der Riva im Süden der Stadtbucht',
+    box: [-215, -278], boxText: 'an der Riva im Westen der Stadtbucht', quay: [-105, -346], quayText: 'an der Riva im Süden der Stadtbucht',
     hinweis: 'Im Hochsommer ist die Riva oft schon mittags voll. Ruhiger liegt man in Kut im Osten der Bucht.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
     // Kloster und Kirche Sv. Jere auf Prirovo, Gospa od Spilica am Weg nach Kut, Turm Perasti, Kirche Sv. Duh: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
@@ -549,9 +555,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'komiza', stadtkai: true, name: 'Komiža', land: 'HR', kueste: 'fels', laden: () => import('./komiza.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0008,
     // aus der offenen Westbucht nördlich um den Molenkopf (grünes Feuer E3442) in den Hafen. Quellen nennen im Hafen 2 bis 8 m, hier Richtwert; Linien und Breiten geschätzt
     start: { x: -480, y: -120, psiDeg: 25 },
-    fairways: [{ line: [[-480, -120], [-240, 40], [-120, 115], [-20, 125], [110, 100]], w: 40, depth: 4.5 }, { line: [[-20, 125], [0, 60]], w: 40, depth: 3.5 }],
+    fairways: [{ line: [[-480, -120], [-240, 40], [-120, 115], [-20, 125], [110, 100]], w: 40, depth: 4.5 }, { line: [[-20, 125], [0, 60]], w: 40, depth: 3.5 }, { line: [[0, 45], [-30, 55], [-66, 68]], w: 18, depth: 3.5 }],
+    // Muringplätze am Stadtkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[-72, 58.7], [-32, 44.2]], gasse: 12 }],
     startAufgabe: { x: -200, y: 65, psiDeg: 30 },
-    box: [0, 0], boxText: '', quay: [0, 38], quayText: 'an der Innenseite der Mole',
+    box: [-60, 62], boxText: 'hinten an der Mole, mit dem Heck zur Mauer', quay: [0, 38], quayText: 'an der Innenseite der Mole',
     hinweis: 'Bei West und Südwest steht der Schwell in den Hafen, dann besser nach Vis verholen. Der Schwell ist nicht nachgebildet.',
     flaggen: ['HR', 'HR', 'AT', 'IT', 'DE', 'SI', 'AT'],
     // Kaštel an der Wurzel der Mole: Lage, Grundriss und 15 m Höhe aus OpenStreetMap. Kirchen: Lage und Grundriss von dort, Höhen geschätzt; Sv. Nikola (Muster) liegt oben am Hang
@@ -589,9 +597,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { line: [[95, -455], [38, -418], [20, -378], [-16, -326]], w: 22, depth: 3.5 },
       { line: [[330, 130], [100, 330], [-160, 300], [-255, 190], [-240, 60]], w: 45, depth: 7 },
       { line: [[-225, 60], [-209, 32], [-207, 0]], w: 14, depth: 3.5 },
+      { line: [[190, -170], [0, -178], [-50, -188], [-78, -193], [-98, -195]], w: 18, depth: 3 }, { line: [[-98, -195], [-84, -166]], w: 14, depth: 3 }, { line: [[-98, -195], [-103, -222]], w: 14, depth: 3 },
     ],
+    // kleiner Hafen hinter der Einfahrt zwischen Altstadt und Marina: Muringplätze, Belegung und Tiefe angenommen
+    muringkai: [{ line: [[-119, -208], [-85, -149]], gasse: 11 }],
     startAufgabe: { x: 180, y: -210, psiDeg: -100 },
-    box: [-45, -322], boxText: 'am Steg der ACI Marina', quay: [-203, 30], quayText: 'am Westkai unter der Altstadt',
+    box: [-86, -164], boxText: 'ganz hinten im alten Hafen, mit dem Heck zur Mauer', quay: [-203, 30], quayText: 'am Westkai unter der Altstadt',
     hinweis: 'Der Westkai liegt offen zum Kanal, Maestral und Fährverkehr machen dort unruhig. Im Osten liegen Inseln und Klippen, sie sind hier nur teilweise abgebildet.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
     // Kathedrale Sv. Marko und die Türme der Stadtmauer: Lage und Grundriss aus OpenStreetMap, alle Höhen geschätzt
@@ -607,9 +618,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'starigrad', stadtkai: true, name: 'Stari Grad', land: 'HR', kueste: 'fels', laden: () => import('./starigrad.json'), geschosse: [2, 3], liegen: 'muring', schutz: 600, dunst: 0.0008,
     // von Westen durch die lange Bucht. Am Stadtkai 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), innen Richtwert; Linien und Breiten geschätzt
     start: { x: -700, y: 60, psiDeg: -10 },
-    fairways: [{ line: [[-700, 60], [-350, -40], [60, -90], [330, -105]], w: 60, depth: 8 }, { line: [[330, -105], [460, -112], [560, -118], [605, -108], [680, -82], [740, -92]], w: 34, depth: 4 }],
+    fairways: [{ line: [[-700, 60], [-350, -40], [60, -90], [330, -105]], w: 60, depth: 8 }, { line: [[330, -105], [460, -112], [560, -118], [605, -108], [680, -82], [740, -92]], w: 34, depth: 4 }, { line: [[600, -125], [650, -103], [705, -96]], w: 16, depth: 3.5 }],
+    // Muringplätze am Stadtkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[627.7, -122.6], [648.8, -112.7], [669.5, -106.2], [688.4, -105.2], [705.1, -107.2]], gasse: 12 }],
     startAufgabe: { x: 230, y: -98, psiDeg: -4 },
-    box: [0, 0], boxText: '', quay: [600, -139], quayText: 'am Stadtkai auf der Südseite',
+    box: [698, -98], boxText: 'ganz hinten am Stadtkai', quay: [600, -139], quayText: 'am Stadtkai auf der Südseite',
     hinweis: 'Gegen fast alle Winde geschützt, nur bei starkem West läuft Schwell in die Bucht. Der Schwell ist nicht nachgebildet.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
     // Kirchen, Dominikanerkloster und Glockentürme: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
@@ -624,7 +637,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: 640, y: -560, psiDeg: 135 },
     fairways: [
       { line: [[640, -560], [440, -340], [290, -200], [60, -125], [-130, -100]], w: 40, depth: 6 },
-      { line: [[-130, -100], [-215, -65], [-248, -15], [-272, 25], [-305, 52]], w: 24, depth: 3.5 },
+      { line: [[-130, -100], [-215, -65], [-248, -15], [-272, 25], [-305, 52]], w: 30, depth: 3.5 },
     ],
     startAufgabe: { x: 120, y: -145, psiDeg: 165 },
     box: [-125, -204], boxText: 'an den Stegen der ACI Marina', quay: [-264, 51], quayText: 'am Stadtkai auf der Ostseite',
@@ -640,9 +653,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'bol', stadtkai: true, name: 'Bol', land: 'HR', kueste: 'fels', laden: () => import('./bol.json'), geschosse: [2, 3], liegen: 'muring', schutz: 250, dunst: 0.0008,
     // von Süden zwischen den beiden Feuern in das kleine Becken. Innen meist um 2 m, an der Mole 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), hier Richtwert; Linien und Breiten geschätzt
     start: { x: 20, y: -260, psiDeg: 85 },
-    fairways: [{ line: [[20, -260], [48, 40], [58, 100], [72, 130]], w: 22, depth: 3.5 }],
+    fairways: [{ line: [[20, -260], [48, 40], [58, 100], [72, 130]], w: 22, depth: 3.5 }, { line: [[72, 130], [62, 160], [40, 158], [26, 150]], w: 16, depth: 3 }],
+    // Muringplätze am Stadtkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[14.1, 155.6], [67.7, 180.8]], gasse: 12 }],
     startAufgabe: { x: 40, y: -60, psiDeg: 85 },
-    box: [0, 0], boxText: '', quay: [90, 128], quayText: 'an der Innenseite der Mole',
+    box: [60, 168], boxText: 'am inneren Nordkai', quay: [90, 128], quayText: 'an der Innenseite der Mole',
     hinweis: 'Sehr kleines Becken, in der Saison am Nachmittag meist voll. Fähren und Ausflugsboote haben an der Mole Vorrang.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
     // Kirche Gospa od Karmela und Dominikanerkloster auf der Landspitze im Osten: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
@@ -655,9 +670,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'maslinica', stadtkai: true, name: 'Maslinica', land: 'HR', kueste: 'fels', laden: () => import('./maslinica.json'), geschosse: [2, 2], liegen: 'muring', schutz: 350, dunst: 0.0008,
     // von Westen zwischen den Inselchen hindurch in die kleine Bucht. Tiefen nach EMODnet, innen Richtwert; Linien und Breiten geschätzt
     start: { x: -480, y: 20, psiDeg: 5 },
-    fairways: [{ line: [[-480, 20], [-200, 48], [-85, 46], [30, 36], [70, 42]], w: 28, depth: 4 }],
+    fairways: [{ line: [[-480, 20], [-200, 48], [-85, 46], [30, 36], [70, 42]], w: 28, depth: 4 }, { line: [[30, 55], [62, 62], [98, 58]], w: 18, depth: 3.5 }, { line: [[60, 25], [85, 22]], w: 18, depth: 3.5 }],
+    // Muringplätze am Stadtkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[18.8, 76.4], [62.1, 74], [100.6, 68.8]], gasse: 12 }],
     startAufgabe: { x: -210, y: 47, psiDeg: 0 },
-    box: [0, 0], boxText: '', quay: [78, 13], quayText: 'an der Südseite der Bucht',
+    box: [92, 62], boxText: 'am Nordkai hinten in der Bucht', quay: [78, 13], quayText: 'an der Südseite der Bucht',
     hinweis: 'Vor dem Ort liegt eine Kette kleiner Inseln, dazwischen ist es stellenweise flach. Die Ankerbucht Šešula liegt gleich südlich.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },

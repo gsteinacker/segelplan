@@ -96,7 +96,7 @@ export interface LineState {
   fouled: boolean;
 }
 
-type Phase = 'gehen' | 'warten' | 'lasso' | 'werfen' | 'steigen' | 'anLand' | 'belegen' | 'loesen' | 'einholen';
+type Phase = 'gehen' | 'aufnehmen' | 'vorholen' | 'warten' | 'lasso' | 'werfen' | 'steigen' | 'anLand' | 'belegen' | 'loesen' | 'einholen';
 type Job =
   | { kind: 'fest'; line: LineId; phase: Phase; t: number; anchor: ShorePoint | null }
   | { kind: 'los'; line: LineId; phase: Phase; t: number }
@@ -948,9 +948,13 @@ export class Mooring {
   }
 
   /**
-   * Muring (Mittelmeer-Liegeplatz): Die Leitleine liegt an der Pier. Die Crew nimmt sie am Heck auf,
-   * holt sie an Deck nach vorn und belegt die Muringleine am Bug – dann hält sie den Bug gegen die Pier.
+   * Muring (Mittelmeer-Liegeplatz): Die Leitleine hängt an der Pier. Steht jemand von der Crew an Land, reicht er sie herüber,
+   * sonst wird sie mit dem Bootshaken aufgenommen. Dann geht es mit ihr an Deck nach vorn: Die Leine kommt dabei vom Grund hoch
+   * und hängt unter dem Heck im Wasser, bis sie an der Schraube vorbei ist. Am Bug belegt hält sie das Boot gegen die Pier.
+   * Zeiten und Reichweiten geschätzt (Modell).
    */
+  /** jemand von der Crew an Land, nah genug zum Übergeben (4 m) */
+  private anLandBei(x: number, y: number) { return this.crew.find((m) => !m.aboard && Math.hypot(m.wx - x, m.wy - y) < 4); }
   private muringJob(c: CrewMember, l: LineState, j: Extract<Job, { kind: 'fest' }>, dt: number) {
     const L = this.p.loa, sternX = -L / 2 + 0.5;
     const sinker = this.h.points.find((pt) => pt.kind === 'muring' && Math.hypot(pt.x - this.sim.x, pt.y - this.sim.y) < 3 * L);
@@ -960,12 +964,30 @@ export class Mooring {
       if (!this.walkDeck(c, sternX, c.side, dt)) return;
       const [sx, sy] = this.toWorld(-L / 2, 0);
       const gap = this.nearestLand(sx, sy).d;
-      if (gap > 1.6) { c.status = `wartet am Heck: Pier ${fmt(gap)} m weg – erst mit dem Heck heran`; return; }
-      j.phase = 'belegen'; j.t = 0;
+      const helfer = this.anLandBei(sx, sy);
+      if (gap > (helfer ? 2.5 : 1.6)) { c.status = `wartet am Heck: Pier ${fmt(gap)} m weg – erst mit dem Heck heran`; return; }
+      j.phase = 'aufnehmen'; j.t = 0;
       return;
     }
-    c.status = 'holt die Muringleine an Deck nach vorn';
-    if (!this.walkDeck(c, this.cleat(l)[0], c.side, dt * 0.6)) return;
+    if (j.phase === 'aufnehmen') {
+      const [sx, sy] = this.toWorld(-L / 2, 0), helfer = this.anLandBei(sx, sy);
+      if (this.nearestLand(sx, sy).d > 3) { j.phase = 'gehen'; return; }
+      c.status = helfer ? `übernimmt die Leitleine von ${helfer.name} am Kai` : 'nimmt die Leitleine mit dem Bootshaken auf';
+      if ((j.t += dt) < (helfer ? 2 : 4)) return;
+      j.phase = 'vorholen'; j.t = 0;
+      this.events.push('Leitleine an Bord – nicht einkuppeln, bis sie vorn ist');
+    }
+    if (j.phase === 'vorholen') {
+      if (l.fouled) { l.busy = false; c.job = null; return; }
+      c.status = 'holt die Muringleine an Deck nach vorn – Schraube aus!';
+      const da = this.walkDeck(c, this.cleat(l)[0], c.side, dt * 0.45), n = 14, a = this.toWorld(c.x, c.side * this.p.beam * 0.5), u = this.toWorld(c.x, c.side * this.p.beam * 0.25);
+      l.wet = { pts: Array.from({ length: n + 1 }, (_, i): [number, number] => i ? [u[0] + ((sinker.x - u[0]) * (i - 1)) / (n - 1), u[1] + ((sinker.y - u[1]) * (i - 1)) / (n - 1)] : a), len: Math.hypot(sinker.x - a[0], sinker.y - a[1]), sink: 10 };
+      if (!da) return;
+      j.phase = 'belegen'; j.t = 0;
+    }
+    c.status = 'belegt die Muringleine am Bug';
+    if ((j.t += dt) < 1.5) return;
+    l.wet = null;
     this.makeFast(l, sinker, false, 2.5);
     l.busy = false; c.job = null;
     this.events.push('Muringleine am Bug ✓ – jetzt dichtholen');

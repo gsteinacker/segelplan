@@ -283,9 +283,10 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
           ok = held > 2;
         }
         // Weg vom Start zum Liegeplatz: überall genug Wasser, auch vorbei an der Untiefe
-        const weg = [[cfg.start.x, cfg.start.y], ...(cfg.fairways ?? []).filter((f) => !f.luecke).flatMap((f) => f.line).slice(2)];
+        // Jeder Fahrweg für sich: Sie verzweigen sich, zwischen Ende und nächstem Anfang kann Land liegen
+        const wege = (cfg.fairways ?? []).filter((f) => !f.luecke).map((f) => f.line);
         let flach = Infinity;
-        for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 40; k++) flach = Math.min(flach, depthAt(g, weg[i - 1][0] + ((weg[i][0] - weg[i - 1][0]) * k) / 40, weg[i - 1][1] + ((weg[i][1] - weg[i - 1][1]) * k) / 40));
+        for (const weg of [[[cfg.start.x, cfg.start.y], ...(wege[0] ?? []).slice(1)], ...wege.slice(1)]) for (let i = 1; i < weg.length; i++) for (let k = 0; k <= 40; k++) flach = Math.min(flach, depthAt(g, weg[i - 1][0] + ((weg[i][0] - weg[i - 1][0]) * k) / 40, weg[i - 1][1] + ((weg[i][1] - weg[i - 1][1]) * k) / 40));
         const riff = (cfg.untiefen ?? []).every((u) => depthAt(g, u.x, u.y) < 1.2);
         report(`${cfg.name}: Muring`, ok && hh.available.includes('laengsseits') && !hh.piles.length, `${hh.neighbors.length} Nachbarboote, Heck am Steg, Bug an der Muring ${ok ? 'fest' : `NICHT fest (fehlt: ${linesDone(m, t).missing.join(', ') || 'Lage'})`}`);
         report(`${cfg.name}: Fahrwasser`, flach >= need - 0.05 && riff, `flachste Stelle ${flach.toFixed(1)} m, Untiefe ${riff ? 'flach' : 'FEHLT'}`);

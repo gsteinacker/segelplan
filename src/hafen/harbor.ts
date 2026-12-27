@@ -57,6 +57,8 @@ export interface Neighbor {
   flagge?: Land; name?: [string, string];
   /** Ankerlieger: Ort des Ankers und ausgesteckte Kette (m); das Boot liegt davon in Windrichtung (`schwojen`) */
   anker?: { x: number; y: number; kette: number };
+  /** liegt mit dem Heck zum Steg, der Bug hängt an einer Muringleine */
+  muring?: true;
 }
 /** Großes Schiff fest am Kai (Mitte x, Nord y, Bug nach psiDeg mathematisch wie bei den Booten): alter Segler mit 1 bis 3 Masten oder Fähre; Länge l, Breite b */
 export interface Schiff { art: 'segler' | 'faehre'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }

@@ -1034,7 +1034,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         hold: 1,
       },
       { text: () => 'Achterleinen Bb und Stb an Land: Die Crew steigt übers Heck über.', check: (a) => fast(a, 'achter-bb') && fast(a, 'achter-stb') },
-      { text: () => 'Muringleine aufnehmen („aufnehmen“ bei Muringleine), am Bug dichtholen, bis sie Zug hat.', check: (a) => { const l = a.mooring.lines.muring; return !!l.att && l.att.tension > 200; }, hold: 1 },
+      { text: () => 'Muringleine aufnehmen („aufnehmen“ bei Muringleine): Wer am Kai steht, reicht die Leitleine herüber, dann geht es mit ihr an Deck nach vorn. Schraube aus, solange sie unter dem Heck hängt. Am Bug dichtholen, bis sie Zug hat.', check: (a) => { const l = a.mooring.lines.muring; return !!l.att && l.att.tension > 200; }, hold: 1 },
       { text: () => 'Achterleinen dicht, auskuppeln. Das Heck bleibt einen Schritt vor der Pier.', check: (a) => Math.abs(a.sim.throttle) < 0.04 && sternGap(a) > 0.05 && sternGap(a) < 1.6, hold: 2 },
     ],
     outro: 'Beim Ablegen fällt die Muringleine zuerst – und sinkt langsam. Wer sofort einkuppelt, fängt sie mit der Schraube. Also: Muring los, ein paar Sekunden warten, dann voraus.',

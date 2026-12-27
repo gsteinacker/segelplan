@@ -336,7 +336,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     const weit = Math.hypot(boxL, boxW) + 1;
     return boxRects.some((r) => r[0][0] > x0 - weit && r[0][0] < x1 + weit && r[0][1] > y0 - weit && r[0][1] < y1 + weit && probe.some(([x, y]) => pip(r, x, y)));
   };
-  pierLines.forEach((p, pi) => {
+  // Muringplätze am Stadtkai: die Kaikante wie ein Steg ohne Breite; auf der Landseite passt kein Boot
+  const plaetze: { line: P[]; w: number; gasse?: number }[] = [...pierLines, ...(cfg.muringkai ?? []).map((k) => ({ line: k.line as P[], w: 0, gasse: k.gasse }))];
+  plaetze.forEach((p, pi) => {
     // vom Land aus nach außen
     const d0 = Math.min(...D.land.map((l) => polyDist(l, ...p.line[0])));
     const d1 = Math.min(...D.land.map((l) => polyDist(l, ...p.line[p.line.length - 1])));
@@ -369,9 +371,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
           if (boxNah(probe)) continue;
           if (cfg.ohnePlaetze?.some((q) => cx > q.x0 && cx < q.x1 && cy > q.y0 && cy < q.y1)) continue;
           // Fahrwasser vor den Dalben frei halten (mindestens 14 m bis zu Land, Steg oder anderer Box)
-          const fx = ex + nx * (boxL + 7), fy = ey + ny * (boxL + 7);
-          if (solidNear(fx, fy, 6) || boxRects.some((r) => polyDist(r, fx, fy) < 6)) continue;
+          const halb = (p.gasse ?? 14) / 2, fx = ex + nx * (boxL + halb), fy = ey + ny * (boxL + halb);
+          if (solidNear(fx, fy, halb - 1) || boxRects.some((r) => polyDist(r, fx, fy) < halb - 1)) continue;
           boxRects.push(orientedRect(cx, cy, psi, boxL + 0.2, boxW));
+          // Poller für die Achterleinen, an der Mauer auf beiden Seiten des Platzes
+          if (!p.w) for (const b of [-0.5, 0.5]) { const x = ex - nx * 0.6 + ux * b * boxW, y = ey - ny * 0.6 + uy * b * boxW; if (!points.some((q) => q.kind === 'poller' && Math.hypot(q.x - x, q.y - y) < 1.5)) points.push({ x, y, z: 1.6, kind: 'poller' }); }
           boxes.push({ cx, cy, psi, pierX: ex, pierY: ey, pile, slot, pier: pi, side, rect });
         }
       }
@@ -419,7 +423,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     const nb = passend[Math.floor(hash(b.pier, i) * passend.length)]; if (!nb) return;
     if (nb.hull.beam > boxW - 0.5 || nb.hull.loa > boxL - 0.8) return;
     const off = 0.6 + nb.hull.loa / 2;
-    neighbors.push({ boat: nb, x: b.pierX - Math.cos(b.psi) * off, y: b.pierY - Math.sin(b.psi) * off, psi: muring ? b.psi + Math.PI : b.psi, ...taufe(i) });
+    neighbors.push({ boat: nb, x: b.pierX - Math.cos(b.psi) * off, y: b.pierY - Math.sin(b.psi) * off, psi: muring ? b.psi + Math.PI : b.psi, ...(muring ? { muring: true as const } : {}), ...taufe(i) });
   });
   const inBoxen = neighbors.length;
   if (berth) {
