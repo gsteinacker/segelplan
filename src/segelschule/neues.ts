@@ -113,7 +113,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gedränge in Schleuse und Kanal',
-    text: '„Knallvoll“ gibt es jetzt auch in Lemmer, Middelburg und Goes: Boote an beiden Kanalufern, und in der Lemstersluis ist nur noch ein Platz frei oder gar keiner. Öffnet das Tor, laufen die anderen Boote mit aus.',
+    text: 'Volle Häfen gibt es jetzt auch in Lemmer, Middelburg und Goes: Boote an beiden Kanalufern, und in der Lemstersluis ist nur noch ein Platz frei oder gar keiner. Öffnet das Tor, laufen die anderen Boote mit aus.',
     link: { href: '/hafenkino/?boot=auguste&hafen=lemmer-ort&belegung=knallvoll', text: 'Nach Lemmer' },
   },
   {
@@ -149,9 +149,9 @@ export const NEUES: Neuerung[] = [
     bild: { name: 'revierkarte', alt: 'Revierkarte der Dänischen Südsee mit allen wählbaren Häfen' },
   },
   {
-    datum: '2026-12-24', app: 'Hafenkino', titel: 'Voller Hafen, knallvoller Hafen',
+    datum: '2026-12-24', app: 'Hafenkino', titel: 'Leerer Hafen, voller Hafen',
     text: 'Stell ein, wie viel los ist. Sind alle Plätze belegt, bleiben das Päckchen, der Platz quer vor den Dalben oder die Traube am Stegkopf.',
-    bild: { name: 'knallvoll', alt: 'Marstal knallvoll: Boote dicht an dicht an allen Stegen' },
+    bild: { name: 'knallvoll', alt: 'Marstal, voll belegt: Boote dicht an dicht an allen Stegen' },
     link: { href: '/hafenkino/?hafen=marstal&belegung=knallvoll', text: 'In den vollen Hafen' },
     vorn: true,
   },

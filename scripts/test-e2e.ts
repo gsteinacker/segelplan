@@ -2051,6 +2051,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const z = H.mooring.h.tasks.quer.zone; Object.assign(H.sim, { x: z.x, y: z.y, psi: z.psi, u: 0, v: 0, r: 0 });
         return { da, stand, adresse, aufgaben, uebung, titel: H.mooring.h.tasks.quer.title, wieder: H.mooring.h.neighbors.length };
       });
+      ok(await page.evaluate(() => [...document.querySelectorAll('.sl-belegung option')].map((x) => x.textContent).join() === 'leer,normal,voll'), `${w}px: Stufen heißen leer, normal, voll`);
       ok(r.da && r.stand[0] < r.stand[1] && r.stand[1] < r.stand[2], `${w}px: Belegung wählbar, mehr Boote (${JSON.stringify(r)})`);
       ok(/belegung=knallvoll/.test(r.adresse) && /quer/.test(r.aufgaben) && !/box|laengsseits/.test(r.aufgaben) && r.uebung && r.wieder === r.stand[2], `${w}px: knallvoll mit eigenen Aufgaben, im Übungshafen ohne Auswahl`);
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);

@@ -814,7 +814,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
         neighbors.push(n); obstacles.push({ pts: poly, closed: true, kind: 'boot' }); shelters.push({ ...bboxOf(poly), h: 1.6, pts: poly });
       }
     }
-    frei.text += voll ? ' Der Hafen ist knallvoll, die Boote sind erfunden.' : ' Der Hafen ist voll, einzelne Plätze sind noch frei.';
+    frei.text += voll ? ' Der Hafen ist voll, die Boote sind erfunden.' : ' Einzelne Plätze sind noch frei.';
     /**
      * Kanäle (ADR 0038): Boote an beiden Ufern, auch zu zweit nebeneinander, wo Poller oder Klampen sind und das Gegenufer 17 bis 100 m entfernt ist. Sie gehen
      * `ohnePlaetze` vor. Jede Seite belegt höchstens die halbe Breite ohne Fahrgasse, darum bleibt die Gasse frei. Bei Klappbrücken, an der
