@@ -169,6 +169,20 @@ Rückmeldung vom 2026-12-27: Bergen geht viel zu schnell. **Ergebnisoffen prüfe
 - Abschaltbar oder Voreinstellung? Für Anfänger darf das Anlegen nicht an der Wartezeit scheitern; der Zeitraffer 4× hilft vielleicht schon.
 - Ergebnis kann auch sein: nur längere Zeiten, keine Crew.
 
+## Typische Bepflanzung je Region
+
+Frage vom 2026-12-27, nach den Raps- und Getreidefeldern in Dänemark (`src/view/felder.ts`). Beauftragt am 2026-12-27. Pflanzen und Blütezeit aus
+Allgemeinwissen, vor dem Bau an Fotos je Ort prüfen. Die Jahreszeit im Hafenkino ist Anfang Juni.
+
+| Region | Was typisch ist | Daten | Aufwand |
+|---|---|---|---|
+| Zeeland, Ostfriesland | Weizen, Kartoffeln, Zuckerrüben, Raps; große gerade Schläge | Äcker schon da (Brouwershaven, Haringvreter, Greetsiel, Hooksiel, Zierikzee, Cadzand) | klein: Felder für das Land einschalten, eigene Mischung |
+| Dalmatien | Weinberge in Reihen, Olivenhaine mit Trockenmauern, Lavendel auf Hvar | `landuse=vineyard` und `orchard` neu abfragen; Haine sind bisher nur Gebüsch | mittel |
+| Adria, Orte | Oleander, Bougainvillea und Agaven an Promenaden und Mauern | keine, erfunden | mittel |
+| Friesland, IJsselmeer | Weiden mit Gräben, schwarzbunte Kühe; Schafe auf den Deichen | Deiche und Gräben da | klein bis mittel: Kühe gibt es, Schafe nicht |
+| Nordseeinseln | Strandhafer, Heide, blühende Kartoffelrosen in den Dünen | Dünen und Heide teils in der Karte | mittel |
+| Medemblik, Enkhuizen | Tulpenfelder | Äcker prüfen | klein, aber Blüte schon im April und Mai, passt nicht zum Juni |
+
 ## Schwimmstege, Ausleger und Schwimmer, die nicht tragen
 
 Gewünscht am 2026-12-27, nicht begonnen. Boxen haben bisher Dalben oder Muring. Es fehlen Boxen an Schwimmstegen mit Auslegern, vor allem die schmalen, auf denen
