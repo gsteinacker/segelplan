@@ -15,6 +15,23 @@ Stand: 2026-12-27. Festgehalten, nicht begonnen. Ablauf je Hafen: [Einen Hafen a
 | Niederlande | Häuser vermessen (3DBAG); Wege, Hecken und Gräben fehlen, lohnt vor allem in Stavoren, Workum, Hindeloopen |
 | Adria | Karte gibt kaum Wege und Hecken her; Kronen der Pinien sind noch Vielflächner |
 
+### Bäume je Revier
+
+Zwei verschiedene Dinge: wie ein Baum **aussieht** (gemalte Kronen, ADR 0041) und **wo** Bäume stehen (Satellitenkarte, `baumdecke: true`).
+
+| Revier | Aussehen | Standorte |
+|---|---|---|
+| Dänische Südsee | gemalt | Satellitenkarte in Dyvig, Troense, Thurø Bund, Ærøskøbing, Faaborg (beide). **Offen:** Sønderborg Yachthafen, Svendborg, Marstal, Kerteminde; Birkholm, Bagenkop, Korshavn, Lindelse Nor und Lyø prüfen |
+| Smålandsfahrwasser | gemalt | **offen:** nur eingetragene und erfundene Bäume |
+| Deutsche Bucht | gemalt | **offen**, lohnt vor allem in Hooksiel und Greetsiel; auf den Inseln wächst wenig |
+| Niederlande | gemalt | **offen**, lohnt in den Orten und an den Kanälen; Watt und Deiche sind kahl |
+| Adria | **offen:** Pinien und Macchia sind noch eckige Netze | **offen:** Wald und Gebüsch aus OpenStreetMap, der Rest erfunden |
+| Split und Inseln (Entwurf) | wie Adria; Palmen gebaut, Standorte aus OpenStreetMap | wie Adria |
+
+Zuerst **Pinien, Zypressen und Macchia als Bilder** (`src/view/baumbild.ts`, bisher nur ohne `kueste`): Das hilft allen Häfen der Adria und dem neuen Revier
+auf einmal. Schirmkrone und offener Stamm der Pinie brauchen eine eigene Vorlage; steil von oben wirken Tafeln flach, in den Buchten mit Hang prüfen.
+Danach die Satellitenkarte je Hafen zusammen mit dem übrigen Ausbau (Reihenfolge unten). Vorher und nachher das Tempo messen.
+
 ### Reihenfolge
 
 1. **Yachthafen Sønderborg:** Wege, Hecken, Dächer, Bäume nach Satellitenkarte, Hafengebäude nach Fotos. Die Einfahrt ist erledigt; ein Foto davon fehlt noch.
