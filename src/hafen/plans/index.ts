@@ -608,7 +608,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // von Südwesten in die verzweigte Bucht südlich von Maslinica; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -190, y: -190, psiDeg: 18 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
-    anker: { lieger: [[70, -100], [120, -60], [225, 35], [165, 95], [270, 140]], platz: [145, 15], r: 30, text: 'im mittleren Arm' },
+    anker: { lieger: [[95, -45], [195, 75], [235, 15], [145, -105], [55, -105]], platz: [145, 15], r: 30, text: 'im mittleren Arm' },
     hinweis: 'Schmale Bucht mit Restaurants, die eigene Bojen auslegen; die fehlen hier. Bei starkem Jugo kommt Schwell herein, der ist nicht nachgebildet.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
@@ -617,7 +617,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // von Süden zwischen den Huken hinein, auf der Südseite von Sv. Klement; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -150, y: -330, psiDeg: 80 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
-    anker: { lieger: [[-90, 50], [-100, 170], [-50, 195], [40, 185], [90, 240]], platz: [-30, 115], r: 32, text: 'vor den Stegen der Restaurants' },
+    anker: { lieger: [[-90, 65], [-90, 165], [30, 165], [-50, 225], [-60, -5]], platz: [-30, 115], r: 32, text: 'vor den Stegen der Restaurants' },
     hinweis: 'Nach Süden offen. In der Saison liegen hier viele Bojen, die fehlen. Über den Rücken der Insel geht es zu Fuß zur Marina Palmižana.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
@@ -626,7 +626,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // von Norden, das Leuchtfeuer Rt Stončica (E3432) bleibt im Osten; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -250, y: 250, psiDeg: -113 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
-    anker: { lieger: [[-340, 40], [-380, -110], [-370, -190], [-440, -345], [-480, -430]], platz: [-420, -240], r: 36, text: 'in der Mitte der Bucht' },
+    anker: { lieger: [[-370, -180], [-430, -320], [-430, -140], [-350, -110], [-450, -390]], platz: [-420, -240], r: 36, text: 'in der Mitte der Bucht' },
     hinweis: 'Quellen nennen in der Mitte 6 bis 7 m, manche mehr. Zum Strand am Ende wird es flach.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
@@ -635,7 +635,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // von Süden vor die Felsspalte; der Strand liegt dahinter. Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: 80, y: -420, psiDeg: 95 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
-    anker: { lieger: [[60, 20], [130, -175], [45, -185], [140, -290]], platz: [85, -80], r: 26, text: 'vor der Felsspalte' },
+    anker: { lieger: [[65, 0], [85, -160], [55, -240], [145, -290]], platz: [85, -80], r: 26, text: 'vor der Felsspalte' },
     hinweis: 'Badebucht zwischen hohen Felsen. Mehrere Quellen raten vom Ankern ab (Felsgrund, tief), in der Saison liegen wenige Bojen; die fehlen hier. Abstand zu den Schwimmern halten.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
@@ -644,7 +644,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // von Süden an Drvenik Veli entlang in die flache Lagune hinter den beiden Inselchen; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -400, y: -330, psiDeg: 88 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
-    anker: { lieger: [[-380, -10], [-290, 45], [-90, 180], [-150, 218], [-60, 95]], platz: [-190, 120], r: 34, text: 'in der Blauen Lagune' },
+    anker: { lieger: [[-250, 70], [-140, 60], [-140, 180], [-270, 140], [-100, 120]], platz: [-190, 120], r: 34, text: 'in der Blauen Lagune' },
     hinweis: 'Heller Sand auf 3 bis 6 m, zwischen den Inselchen flacher. Bei Süd und Südost ist es hier unruhig.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
@@ -653,7 +653,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // von Süden in die Bucht mit mehreren Armen; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: 150, y: -150, psiDeg: 115 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
-    anker: { lieger: [[10, 540], [-150, 440], [60, 360], [220, 335], [250, 388]], platz: [-35, 455], r: 32, text: 'im Westarm' },
+    anker: { lieger: [[15, 395], [-115, 455], [-35, 535], [35, 325], [-195, 455]], platz: [-35, 455], r: 32, text: 'im Westarm' },
     hinweis: 'Mehrere Arme, jeder gegen andere Winde geschützt. In der Saison liegen hier Bojen; die fehlen.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
