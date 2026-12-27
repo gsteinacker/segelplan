@@ -196,7 +196,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
     const { buildPlanHarbor } = await import('../src/hafen/planHarbor');
     const { wegsuche } = await import('./wegsuche');
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-    const { depthAt } = await import('../src/hafen/harbor');
+    const { ausRws, depthAt } = await import('../src/hafen/harbor');
     const { istWasser } = await import('../src/hafen/kai');
     const deepest = Math.max(...BOATS.map((x) => x.hull.draft));
     // Weg durch die Einfahrt von Bagenkop, Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik bis zur Box, in Lemmer durch Schleuse und Brücken in den Ort: nirgends ein Hindernis im Weg, überall genug Wasser
@@ -204,7 +204,8 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
       const cfg = PLANS.find((p) => p.id === id)!, hh = buildPlanHarbor(HARBOR_BOATS.find((x) => x.id === 'so349')!, cfg);
       const weg = [[cfg.start.x, cfg.start.y], ...cfg.fairways!.filter((f) => !f.luecke).slice(0, id === 'lemmer' ? 3 : id === 'stavoren' ? 1 : undefined).flatMap((f) => f.line)];
       let eng = Infinity, flach = Infinity, daneben = Infinity;
-      // auch 25 m neben dem Weg, solange dort freies Wasser ist (> 15 m bis zum Ufer): keine Untiefen, die nur das grobe Raster erfindet
+      // auch 25 m neben dem Weg, solange dort freies Wasser ist (> 15 m bis zum Ufer): keine Untiefen, die nur das grobe Raster erfindet.
+      // Peilungen von Rijkswaterstaat zeigen echte Ränder der Rinne, dort reichen 1,5 m
       const ufer = (x: number, y: number) => Math.min(...hh.areas.flatMap((a) => a.pts.map(([ax, ay], i) => {
         const [bx, by] = a.pts[(i + 1) % a.pts.length], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
         return Math.hypot(ax + t * dx - x, ay + t * dy - y);
@@ -222,7 +223,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
           eng = Math.min(eng, Math.hypot(ax + t * dx - x, ay + t * dy - y));
         }
       }
-      report(`${cfg.name}: Weg in die Marina`, eng > 2 && flach >= hh.depth!.harbourDepth - 0.1 && daneben >= 2.2, `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m, 25 m daneben ${daneben.toFixed(1)} m`);
+      report(`${cfg.name}: Weg in die Marina`, eng > 2 && flach >= hh.depth!.harbourDepth - 0.1 && daneben >= (ausRws(hh.depth) ? 1.5 : 2.2), `engste Stelle ${eng.toFixed(1)} m neben der Mittellinie, flachste ${flach.toFixed(1)} m, 25 m daneben ${daneben.toFixed(1)} m`);
     }
     // Dänische Südsee: von jedem Startpunkt führt ein Weg mit genug Wasser bis zu Box und Kai. Suche auf einem 2-m-Raster statt entlang der Rinne:
     // Die Rinnen sind hier zum Teil natürlich schmal, daneben darf es flach sein

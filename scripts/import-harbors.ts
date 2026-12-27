@@ -101,17 +101,24 @@ const HARBORS: Def[] = [
   { id: 'ilovik', name: 'Ilovik', bbox: [44.4560, 14.5380, 44.4720, 14.5640], harbourDepth: 3.0, holen: [44.450, 14.525, 44.480, 14.575], stadt: 30, felskueste: true },
   { id: 'krivica', name: 'Krivica', bbox: [44.4930, 14.4850, 44.5030, 14.5000], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'balvanida', name: 'Balvanida', bbox: [44.4860, 14.4900, 44.4960, 14.5060], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
-  { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, becken: true },
-  { id: 'vlieland', name: 'Vlieland', bbox: [53.2900, 5.0800, 53.3010, 5.0985], harbourDepth: 2.8 },
-  { id: 'terschelling', name: 'West-Terschelling', bbox: [53.3500, 5.2050, 53.3660, 5.2320], harbourDepth: 2.8, stadt: 40, ohne: [270707952] },
-  { id: 'enkhuizen', name: 'Enkhuizen', bbox: [52.6975, 5.2880, 52.7085, 5.3100], harbourDepth: 3.0, see: 945096, stadt: 60, ohne: [276265474] },
+  // Wasserstände: LAT Oudeschild −1,17 m, Vlieland und West-Terschelling −1,48 m NAP; IJsselmeer und Markermeer Wintermittel −0,25 m NAP (Belege: docs/data.md)
+  { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, rws: { netz: [], stand: -1.17 },
+    // Hafen hinter dem Deich; das 20-m-Raster zeigt darin Landhöhen
+    nurIm: [[290, 562], [300, 492], [262, 362], [210, 275], [172, 245], [165, 180], [108, 40], [8, -88], [-85, -160], [-186, -195], [-267, -237], [-274, -277], [-206, -304], [-220, -341], [-321, -331], [-472, -331], [-462, -190], [-327, -190], [-240, 152], [-52, 152], [28, 280], [149, 448]], becken: true },
+  { id: 'vlieland', name: 'Vlieland', bbox: [53.2900, 5.0800, 53.3010, 5.0985], harbourDepth: 2.8, rws: { netz: ['NN_waddenzee'], stand: -1.48 },
+    // Hafenbecken; das 20-m-Raster mittelt an seinen Rändern die Höhe von Mole und Kai
+    nurIm: [[-213, 208], [-129, 282], [-38, 276], [96, 148], [170, 61], [130, -26], [170, -87], [150, -90], [73, 7], [-11, 98], [-112, 141], [-203, 155]] },
+  { id: 'terschelling', name: 'West-Terschelling', bbox: [53.3500, 5.2050, 53.3660, 5.2320], harbourDepth: 2.8, rws: { netz: ['NN_waddenzee'], stand: -1.48 },
+    // Waddenhaven und Kai davor; an den Rändern wie Vlieland
+    nurIm: [[164, 777], [473, 865], [513, 861], [506, 734], [412, 693], [264, 653], [261, 593], [211, 539], [110, 418], [43, 297], [3, 173], [-4, 89], [-91, 62], [-115, 123], [-48, 448], [26, 455], [110, 599], [164, 673]], stadt: 40, ohne: [270707952] },
+  { id: 'enkhuizen', name: 'Enkhuizen', bbox: [52.6975, 5.2880, 52.7085, 5.3100], harbourDepth: 3.0, rws: { netz: ['MN_noord'], stand: -0.25 }, see: 945096, stadt: 60, ohne: [276265474] },
   // Oosterhaven, Middenhaven, Westerhaven (hinter der Kwikkelsbrug, 1,7 m) und die Marina im Regatta Center
-  { id: 'medemblik', name: 'Medemblik', bbox: [52.7672, 5.1025, 52.7770, 5.1235], harbourDepth: 3.0, see: 945096, auchWasser: [90326545], bruecken: { 1013202369: 1.7 }, stadt: 60,
+  { id: 'medemblik', name: 'Medemblik', bbox: [52.7672, 5.1025, 52.7770, 5.1235], harbourDepth: 3.0, rws: { netz: [], stand: -0.25 }, see: 945096, auchWasser: [90326545], bruecken: { 1013202369: 1.7 }, stadt: 60,
     // Fingerstege im Middenhaven
     mitten: { 115704319: [{ w: 1.7, line: [[-196.2, -264.8], [-231.4, -213.2]] }], 115704320: [{ w: 1.6, line: [[-220.6, -281.5], [-255.0, -231.1]] }], 849075935: [{ w: 1.7, line: [[-169.1, -246.3], [-205.5, -193.5]] }], 849075936: [{ w: 1.7, line: [[-107.3, -204.1], [-145.9, -148.0]] }], 849075937: [{ w: 1.6, line: [[-139.7, -226.3], [-177.2, -171.7]] }], 1105069062: [{ w: 1.4, line: [[-37.9, -157.3], [-78.9, -97.5]] }], 1105069063: [{ w: 1.5, line: [[-1.2, -131.9], [-43.4, -71.2]] }], 1105069064: [{ w: 1.5, line: [[-73.3, -181.5], [-112.9, -123.1]] }] } },
   // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
-  { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
-  { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, see: 945096 },
+  { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, rws: { netz: [], stand: -0.25 }, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
+  { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, rws: { netz: [], stand: -0.25 }, see: 945096 },
   { id: 'dyvig', name: 'Dyvig', bbox: [55.0280, 9.6720, 55.0520, 9.7220], harbourDepth: 2.5, ursprung: [55.039250, 9.695500], stadt: 30, details: true, baumdecke: true },
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ursprung: [55.604500, 10.614000], stadt: 30, details: true, steil: { breit: 14, hoch: 1.8 },
     // T-Steg des Segelclubs und Fischersteg davor
@@ -135,10 +142,10 @@ const HARBORS: Def[] = [
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
   { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, ddm: 'suedsee', stadt: 40, details: true, baumdecke: true },
   { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, stadt: 40, bloecke: true },
-  { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
-  { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, see: 945096, becken: true, naht: true, stadt: 40 },
+  { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, rws: { netz: [], stand: -0.25 }, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
+  { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, rws: { netz: ['MN_noord'], stand: -0.25 }, see: 945096, becken: true, naht: true, stadt: 40 },
   // Ausschnitt bis zur Altstadt mit der Gertrudiskerk; die Wasserfläche reicht von der Marina durch das It Soal bis vor die Zeesluis
-  { id: 'workum', name: 'Workum', bbox: [52.9570, 5.4000, 52.9800, 5.4450], harbourDepth: 2.5, ursprung: [52.966000, 5.419750], see: 945096, auchWasser: [83859796], ohne: [293110652, 293115062, 293114474, 517221886], stadt: 60 },
+  { id: 'workum', name: 'Workum', bbox: [52.9570, 5.4000, 52.9800, 5.4450], harbourDepth: 2.5, rws: { netz: ['MN_noord'], stand: -0.25 }, ursprung: [52.966000, 5.419750], see: 945096, auchWasser: [83859796], ohne: [293110652, 293115062, 293114474, 517221886], stadt: 60 },
   { id: 'middelburg', name: 'Middelburg', bbox: [51.4905, 3.6045, 51.5065, 3.6315], harbourDepth: 3.0, binnen: true, seeTiefe: 5.5, auchWasser: [10843736, 11206585], stadt: 40 },
   { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40 },
   { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, felskueste: true, ohne: [232303181], stadt: 40 },
@@ -732,8 +739,10 @@ function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'la
     let v = grid[k];
     const x = B.x0 + (i + 0.5) * CELL, y = B.y0 + (j + 0.5) * CELL;
     // Stege und Kai am Becken bekommen dessen Tiefe, sonst zöge das flache Wasser dahinter die Plätze an der Innenseite mit nach oben
-    if (v < 0) { out[k] = d.nurIm && pointIn(d.nurIm, x, y) ? Math.round(d.harbourDepth * 10) : 0; continue; }
+    if (v < 0) { out[k] = d.nurIm && !d.rws && pointIn(d.nurIm, x, y) ? Math.round(d.harbourDepth * 10) : 0; continue; }
     if (Number.isNaN(v)) v = d.harbourDepth;
+    // Becken und Kanäle ohne Peilung bekämen sonst die Tiefe des Fahrwassers davor
+    if (boden && !gemessen[k] && !d.seeTiefe) v = Math.min(v, d.harbourDepth);
     const dd = dist(x, y);
     if (d.seeTiefe && !gemessen[k]) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / (d.binnen ? 4 : 12)); /* Kanalufer fallen steiler ab als Seeufer (Annahme) */ }
     if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }

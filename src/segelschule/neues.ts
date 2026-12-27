@@ -50,9 +50,9 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
   },
   {
-    datum: '2026-12-26', app: 'Hafenkino', titel: 'Gemessene Tiefen in Zeeland',
-    text: 'Veere, Haringvreter, Brouwershaven, Vlissingen und Cadzand zeigen draußen die Tiefen nach Peilungen der niederländischen Wasserbehörde. Am Haringvreter siehst du jetzt, wie flach es gleich neben den Tonnen ist, und ankerst auf der Kante neben der Hauptrinne.',
-    link: { href: '/hafenkino/?boot=auguste&hafen=haringvreter', text: 'Zum Haringvreter' },
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Gemessene Tiefen in den Niederlanden',
+    text: '15 Häfen von Cadzand bis Terschelling zeigen draußen die Tiefen nach Peilungen der niederländischen Wasserbehörde. Vor Terschelling und Vlieland siehst du jetzt das Watt neben den Rinnen, am Haringvreter ankerst du auf der Kante neben der Hauptrinne.',
+    link: { href: '/hafenkino/?boot=auguste&hafen=terschelling', text: 'Nach Terschelling' },
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Dein Boot und Bagenkop, näher am Original',

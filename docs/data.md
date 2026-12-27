@@ -9,7 +9,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Küste, Molen, Stege, Gebäude, Seezeichen, Orte | OpenStreetMap / OpenSeaMap (`seamark:*`) über Overpass | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino, Kartentisch |
 | Tiefen Kartentisch, neun Häfen der Dänischen Südsee | Danmarks Dybdemodel 50 m (DDM50), Geodatastyrelsen | frei mit Quellenangabe, siehe [`scripts/data/DDM50-VILKAAR.md`](../scripts/data/DDM50-VILKAAR.md) | Kartentisch, Hafenkino |
 | Tiefen Deutsche Bucht, Ostfriesisches Watt | EasyGSH-DB Bathymetrie 2016, Bundesanstalt für Wasserbau (WCS, Höhen über NHN) | CC BY 4.0, „nicht tauglich für Navigation“ | Kartentisch |
-| Tiefen in fünf Häfen in Zeeland | Rijkswaterstaat, Bodenhöhen über NAP (WCS `geo.rijkswaterstaat.nl`): Fahrwasser 1 m, Küste und Vaklodingen 20 m, Raster aus der Inland-ENC Zeeland 10 m | CC0 (1 m, 20 m), „geen beperkingen“ (Zeeland-Raster); alle „niet geschikt voor navigatie“ | Hafenkino |
+| Tiefen in 15 niederländischen Häfen | Rijkswaterstaat, Bodenhöhen über NAP (WCS `geo.rijkswaterstaat.nl`): Fahrwasser 1 m, Küste und Vaklodingen 20 m, Raster aus der Inland-ENC Zeeland 10 m | CC0 (1 m, 20 m), „geen beperkingen“ (Zeeland-Raster); alle „niet geschikt voor navigatie“ | Hafenkino |
 | Tiefen Kanalinseln | Shom, MNT bathymétrique de façade Atlantique (HOMONIM), 0,001°, Bezug PBMA | Licence Ouverte 2.0, Quellenangabe Shom | Kartentisch |
 | Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`) je Gezeitengebiet, gerundete Richtwerte (Helgoland, St Helier) | – (nicht amtlich) | Kartentisch |
 | Tiefen Fahrwasser Pula, Mali Lošinj | OpenSeaMap Water Depth | PDDL | Hafenkino |
@@ -44,12 +44,14 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Danmarks Dybdemodel** (`ddm` in `HARBORS`): Ærøskøbing, Marstal, Faaborg, Birkholm, Svendborg, Lyø, Troense, Thurø Bund und Lindelse Nor nehmen die Tiefen draußen aus dem
   Ausschnitt des Kartentischs (`ddm50-suedsee.bin.gz`). `--nur-tiefen` rechnet nur ihr Raster neu, ohne Netz. **Noch mit EMODnet**, weil außerhalb des Ausschnitts: Sønderborg, Dyvig,
   Bagenkop, Korshavn, Kerteminde, Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord. Dafür braucht es die ganze DDM50-Datei (Anmeldung).
-- **Rijkswaterstaat** (`rws` in `HARBORS`, `scripts/rws.ts`): Cadzand, Veere, Haringvreter, Brouwershaven und Vlissingen nehmen die Tiefen draußen aus den Bodenhöhen von
+- **Rijkswaterstaat** (`rws` in `HARBORS`, `scripts/rws.ts`): Cadzand, Veere, Haringvreter, Brouwershaven, Vlissingen, Oudeschild, Vlieland, Terschelling, Enkhuizen, Medemblik, Lemmer, Stavoren, Hoorn, Hindeloopen und Workum nehmen die Tiefen draußen aus den Bodenhöhen von
   Rijkswaterstaat, je 10-m-Feld das feinste Raster mit einem Wert (1 m, dann 20 m, dann Zeeland-Raster). Ausschnitte eingecheckt (`scripts/data/rws-<id>.bin.gz`), `--nur-tiefen` rechnet
   ohne Netz neu; zum Aktualisieren die Datei löschen. Tiefe = Wasserstand der Karte − Höhe: Vlissingen −2,56 m und Cadzand −2,52 m NAP (LAT, binnenvaartkennis.nl/nap-taw-lat-omrekenen;
   waterkaart.net nennt für Vlissingen −2,53), Grevelingen −0,20 m (Peilbesluit 2013, Staatscourant 2013-2524), Veerse Meer −0,30 m (Winterstand, Staatscourant 2009-5629; im Sommer steht das
-  Wasser höher). Gepeilte Felder behalten ihren Wert auch neben Stegen und Molen. **Ausnahmen mit Richtwert** (`nurIm`): Hafenbecken Cadzand (das Raster mittelt dort Molen und Strand) und
-  Vorhafen samt Becken Vlissingen (gepeilt nur 1 bis 2 m unter LAT, so käme ohne Tide niemand hinein). **Nicht erfasst:** Goes, Middelburg, Zierikzee; dort bleibt alles angenommen.
+  Wasser höher), Oudeschild −1,17 m, Vlieland und West-Terschelling −1,48 m (LAT, dieselbe Tabelle), IJsselmeer und Markermeer −0,25 m (Wintermittel, Peilbesluit 2018; im Sommer
+  −0,10 bis −0,30 m). Gepeilte Felder behalten ihren Wert auch neben Stegen und Molen. **Ausnahmen mit Richtwert** (`nurIm`): Hafenbecken Cadzand (das Raster mittelt dort Molen und Strand) und
+  Vorhafen samt Becken Vlissingen (gepeilt nur 1 bis 2 m unter LAT, so käme ohne Tide niemand hinein), Hafenbecken Oudeschild, Vlieland und Terschelling
+  (Landhöhen im Raster). Lücken in Kanälen und Becken bekommen höchstens den Richtwert des Hafens. Workum ist nur vor der Küste erfasst. **Nicht erfasst:** Goes, Middelburg, Zierikzee; dort bleibt alles angenommen.
 - **Marstal, Søndre Løb:** Die südliche Rinne wird gebaggert (Kystdirektoratet, Genehmigung 2025-6085, ohne Tiefenangabe); das Dybdemodel zeigt zwischen den Tonnen nur 1 bis 2 m.
   Eingeprägt entlang der Tonnen, 30 m breit und 2,5 m tief: **geschätzt**, ohne Beleg für die Tiefe.
 - **Birkholm, Rinne:** im Dybdemodel nicht enthalten, an ihrer Stelle zeigt es zwischen den Pricken nur 0,1 bis 1,2 m. Eingeprägt zwischen den Pricken (Lage aus OpenStreetMap) gut 10 m breit und 2,0 m tief bei Mittelwasser
