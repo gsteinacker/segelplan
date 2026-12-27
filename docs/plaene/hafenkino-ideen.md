@@ -224,3 +224,25 @@ mit der Leine in der Hand am Bug und steigt nicht über, obwohl der Steg erreich
 Gefunden am 2026-12-27: Mit dem Motorkreuzer 34 bleibt die Vorführung im zweiten Schritt hängen und legt mit gut 1,1 kn hart an. Der Test deckt das Boot dort nicht ab.
 Fahrweise der Vorführung (`alongsidePilot` in `src/hafen/pilots.ts`) prüfen, nicht Boot oder Physik.
 Ebenso mit der Vindö 50 (Slup), wenn der Propeller auf linksdrehend gestellt ist. Mit allen anderen Booten klappt sie in beiden Drehsinnen.
+
+## Hafenauswahl neu denken
+
+Wunsch des Eigners vom 2026-12-27: Die Auswahl des Hafens ist für die jetzige Umsetzung zu groß geworden, vor allem auf dem Smartphone. **Nur Vorschläge erarbeiten
+und verfeinern, noch nicht umsetzen.** Mit den Inseln vor Split sind es über 80 Orte, Dubrovnik und Middelfart kommen dazu.
+
+Vorgehen:
+
+1. Bestand ansehen: Wege zur Auswahl (Startleiste, Revierkarte, Hafenliste, Link), auf Smartphone hoch und quer, Tablet und Rechner; mit Bildern festhalten, wo es hakt.
+2. Zwei bis drei Entwürfe als Bilder, zuerst für das Smartphone.
+3. Gemeinsam auswählen und verfeinern, erst danach über die Umsetzung entscheiden.
+
+Fragen und Ansätze für die Entwürfe (noch nicht geprüft):
+
+- In zwei Schritten wählen: erst Revier, dann Hafen, mit Bild und einem Satz je Ort.
+- Suche nach Namen, auch ohne Sonderzeichen („Korcula“ findet Korčula).
+- Zuletzt gefahrene und gemerkte Häfen zuerst.
+- Filter nach dem, was man üben will: Box, Längsseits, Muring, Ankern, Schleuse, Tide; dazu leicht oder eng.
+- Revierkarte zum Antippen: Wie groß müssen die Punkte am Smartphone sein, was passiert bei dicht liegenden Häfen?
+- Vorschlag statt Auswahl: „Überrasch mich“ oder ein Hafen passend zum Boot.
+
+Gehört zusammen mit dem zurückgestellten Entwurf der Startleiste (Reihenfolge 1.2) und mit „Stelle merken“ (2.6).

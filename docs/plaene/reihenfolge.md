@@ -3,7 +3,7 @@
 Stand: 2026-12-27. Diese Datei ist die eine Stelle für den ganzen Plan: oben der laufende Auftrag mit Fortschritt, darunter alles Übrige nach Empfehlung.
 Einzelheiten stehen in den verlinkten Plänen. Rückmeldungen von Nutzern gehen vor.
 
-## Laufender Auftrag: 8 von 19 erledigt
+## Laufender Auftrag: 8 von 20 erledigt
 
 Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, wenn die Webseite den Stand ausliefert. Ist der Auftrag fertig, verschwindet der Abschnitt.
 
@@ -12,17 +12,18 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 1–6 | Faaborg, Nachbarboote, gemalte Bäume, Häuserblocks, Einfahrt Sønderborg, Tiefen Niederlande | ✅ live seit 2026-12-27 |
 | 7 | Auguste nach Fotos, mit Achterkajüte | ✅ live seit 2026-12-27 |
 | 8 | Neues Boot Avenir | ✅ live seit 2026-12-27 |
-| 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Split, Trogir, Hvar und Baumstandorte für alle Häfen ✅ live seit 2026-12-27. Entwurf im Zweig `split-entwurf`, geprüft: Felsufer, Festung und Riva in Trogir, Berge am Horizont, Zwischenbild beim Hafenwechsel, Hecken, Wege und Gräben in allen Häfen. Danach Vis, Komiža, Milna, Korčula und Ankerbuchten |
+| 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Split, Trogir, Hvar, Baumstandorte, Felsufer, Festung und Riva in Trogir, Berge am Horizont, Hecken, Wege und Gräben ✅ live seit 2026-12-27. In der Auslieferung: acht Inselhäfen, sechs Ankerbuchten, Muringplätze an den Stadtkais |
 | 10 | Stelle merken und als Link teilen (2.6) | offen; stand seit 2026-12-27 im Plan, fehlte aber in dieser Reihenfolge |
 | 11 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
 | 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
 | 13 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
 | 14 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
-| 15 | Reffen (2.9) | offen |
-| 16 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
-| 17 | Segel setzen und bergen (2.10) | offen |
-| 18 | Middelfart (2.11) | offen |
-| 19 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
+| 15 | Hafenauswahl neu denken, vor allem am Smartphone: Vorschläge erarbeiten und verfeinern, noch nicht umsetzen (2.19) | offen |
+| 16 | Reffen (2.9) | offen |
+| 17 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
+| 18 | Segel setzen und bergen (2.10) | offen |
+| 19 | Middelfart (2.11) | offen |
+| 20 | Leine an den Steg trotz „Ins Päckchen“ (2.13) | offen |
 
 ## Alle offenen Themen, nach Empfehlung
 
@@ -63,6 +64,7 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.16 | Pfahlwerk unter Stegen und Häusern über dem Wasser | klein bis mittel | [Für alle](haefen-angleichen.md#für-alle) |
 | 2.17 | Häfen nach Fotos und Beschreibungen überarbeiten (52 von 64 stehen aus), Hafen für Hafen | groß | [Nach Fotos](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen) |
 | 2.18 | Schwimmstege mit Auslegern, auch nicht begehbaren; dazu eine Übung | mittel bis groß | [Schwimmstege](hafenkino-ideen.md#schwimmstege-ausleger-und-schwimmer-die-nicht-tragen) |
+| 2.19 | Hafenauswahl neu denken: über 80 Orte, am Smartphone unübersichtlich; erst Vorschläge, dann entscheiden | mittel | [Hafenauswahl](hafenkino-ideen.md#hafenauswahl-neu-denken) |
 
 ## 3. Bei Gelegenheit
 
