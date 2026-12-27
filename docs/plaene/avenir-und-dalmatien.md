@@ -42,6 +42,15 @@ Noch zu wählen, je nach Kartenlage. Ablauf: [Einen Hafen ausbauen](../haefen-au
   - Weiter südlich, eher zu Dubrovnik: Polače, Pomena und Okuklje (Mljet), Skrivena Luka und Zaklopatica (Lastovo), Šipanska Luka, Lopud.
   - Aufgaben, die der Ort hergibt: Hvar bei Jugo verlassen, Komiža bei Westwind, enge Marina Korčula, Trogir nur von Westen (feste Brücke).
 - **Dubrovnik:** alter Stadthafen vor den Mauern, ACI Marina in Komolac mit der Ansteuerung unter der Brücke hindurch, Cavtat.
+- **Recherche Dubrovnik** (Websuche vom 2026-12-27, my-sea, CruisersWiki, Noonsite, SeaHelp, ADAC; Tiefen widersprechen sich teils):
+  - Alter Hafen: Gastyachten dürfen nicht hinein, 0,4 bis 3 m; mindestens 25 m Abstand vom Kopf der Porporela (Steinplatten nach Südosten). Also davor ankern, Einfahrt als Kulisse.
+  - Gruž: Stadtkai mit Muring, 1,4 bis 7,3 m, im Sommer Schwell bei Westwind. Marina Frapa mit 220 Plätzen: prüfen, ob die Karte sie hat.
+  - ACI Marina Komolac: Muring an allen Plätzen, 2,5 bis 5,7 m; ab Rožat schmaler und 3 bis 5 m tief. Brücke 49 m hoch.
+  - Cavtat: Stadtkai mit dem Heck, 4 bis 8 m; Ankern in der Bucht Tiha, offen nach Norden.
+  - Šipanska Luka: mit dem Heck zwischen den Piers, am Kai nur rund 1,5 m; Bojen im Westen. Schwell bei starkem Nordwest.
+  - Lopud: Kai vorhanden, Tiefe nicht belegt.
+  - Polače: Stege der Wirtshäuser, Ankern auf 2 bis 5 m. Pomena: Steg rund 2 m, davor steil abfallend. Okuklje: Wirtshauskais und Bojen, Fels mit roter Bake östlich davon; Tiefe nicht belegt.
+  - Skrivena Luka: Steg Porto Rosso im Westen mit Muring für 30 Yachten, 2,5 bis 4 m; Ankern auf 5 bis 15 m. Zaklopatica: Wirtshauskais mit Muring, 2 bis 5 m, offen bei Bora.
 - Vorher nötig: eigene Hausfarben (heller Kalkstein, Mönch-und-Nonne-Dächer) und Stadtmauern als Bauteil, Bora und Jugo als Wind.
 
 ## Middelfart

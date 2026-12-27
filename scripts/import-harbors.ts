@@ -123,6 +123,29 @@ const HARBORS: Def[] = [
   { id: 'stiniva', name: 'Stiniva', bbox: [43.0145, 16.1640, 43.0240, 16.1800], harbourDepth: 5.0, stadt: 30, /* Felswände bis ans Wasser, nach Fotos geschätzt */ steil: { breit: 12, hoch: 1.3 }, felskueste: 9 },
   { id: 'krknjasi', name: 'Krknjaši', bbox: [43.4330, 16.1660, 43.4450, 16.1880], harbourDepth: 4.0, stadt: 30, felskueste: 9 },
   { id: 'lucice', name: 'Lučice', bbox: [43.3000, 16.4380, 43.3130, 16.4560], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  // Revier Dubrovnik
+  // alter Hafen unter den Stadtmauern, Molo Porporela und Festung Sv. Ivan; davor Lokrum
+  { id: 'dubrovnik', name: 'Dubrovnik (alter Hafen)', bbox: [42.635, 18.101, 42.6475, 18.124], harbourDepth: 5.0, holen: [42.625, 18.09, 42.655, 18.135], stadt: 40, felskueste: true, bloecke: true },
+  // Hafenbucht westlich der Altstadt: Stadtkai, Fähren und Kreuzfahrer, im Norden die Franjo-Tuđman-Brücke
+  { id: 'gruz', name: 'Dubrovnik-Gruž', bbox: [42.653, 18.072, 42.669, 18.096], harbourDepth: 5.0, holen: [42.64, 18.055, 42.68, 18.11], stadt: 40, felskueste: true, bloecke: true },
+  // ACI Marina am Ende der Rijeka Dubrovačka, dem Mündungsarm der Ombla
+  { id: 'komolac', name: 'Komolac (ACI Marina)', bbox: [42.664, 18.113, 42.676, 18.137], harbourDepth: 4.0, holen: [42.658, 18.095, 42.682, 18.145], stadt: 40, felskueste: true, bloecke: true },
+  // zwei Buchten beiderseits der Altstadt-Halbinsel Rat
+  { id: 'cavtat', name: 'Cavtat', bbox: [42.5755, 18.207, 42.589, 18.229], harbourDepth: 4.0, holen: [42.568, 18.195, 42.597, 18.24], stadt: 40, felskueste: true, bloecke: true },
+  // Westbucht von Šipan, Ort und Kai am Ende
+  { id: 'sipan', name: 'Šipanska Luka', bbox: [42.722, 17.852, 42.735, 17.876], harbourDepth: 4.0, holen: [42.715, 17.84, 42.742, 17.885], stadt: 40, felskueste: true, bloecke: true },
+  // Bucht im Nordwesten von Lopud mit Kloster und Sandstrand
+  { id: 'lopud', name: 'Lopud', bbox: [42.68, 17.934, 42.693, 17.956], harbourDepth: 4.0, holen: [42.672, 17.92, 42.7, 17.965], stadt: 40, felskueste: true, bloecke: true },
+  // Nordbucht im Nationalpark Mljet, römischer Palast am Ufer
+  { id: 'polace', name: 'Polače', bbox: [42.782, 17.365, 42.794, 17.389], harbourDepth: 4.0, holen: [42.775, 17.35, 42.802, 17.405], stadt: 40, felskueste: true, bloecke: true },
+  // Westspitze von Mljet, Kai vor dem Hotel, davor Inselchen
+  { id: 'pomena', name: 'Pomena', bbox: [42.782, 17.331, 42.794, 17.353], harbourDepth: 4.0, holen: [42.775, 17.32, 42.802, 17.362], stadt: 40, felskueste: true, bloecke: true },
+  // runde Bucht mit enger Einfahrt an der Nordküste von Mljet, Stege der Wirtshäuser
+  { id: 'okuklje', name: 'Okuklje', bbox: [42.7205, 17.662, 42.7325, 17.686], harbourDepth: 4.0, holen: [42.714, 17.652, 42.74, 17.695], stadt: 40, felskueste: true, bloecke: true },
+  // fast geschlossene Südbucht von Lastovo, Leuchtturm Struga an der Einfahrt
+  { id: 'skrivenaluka', name: 'Skrivena Luka', bbox: [42.7225, 16.878, 42.737, 16.9], harbourDepth: 5.0, holen: [42.715, 16.868, 42.745, 16.91], stadt: 40, felskueste: true, bloecke: true },
+  // Nordbucht von Lastovo hinter einer Insel, Stege der Wirtshäuser
+  { id: 'zaklopatica', name: 'Zaklopatica', bbox: [42.7675, 16.865, 42.779, 16.887], harbourDepth: 4.0, holen: [42.76, 16.852, 42.787, 16.898], stadt: 40, felskueste: true, bloecke: true },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
     mitten: {
       // ACI-Marina, Weststeg (zugleich Wellenbrecher) mit zwei Fingern
