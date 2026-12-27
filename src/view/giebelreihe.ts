@@ -124,10 +124,11 @@ export function treppenkirche(w: Extract<Wahrzeichen, { art: 'treppenkirche' }>)
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) o.kasten(GLAS, x0 + (l * (i + 0.5)) / n, traufe * 0.55, s * (b / 2 + 0.02), 0.9, traufe * 0.42, 0.08, 0, i % 2);
     return first;
   };
-  schiff(-w.l / 2 - w.chor.l, -w.l / 2 + 0.3, w.chor.b, w.h * 0.72, 5);
+  schiff(-w.l / 2 - w.chor.l, -w.l / 2 + 0.3, w.chor.b, w.chor.h ?? w.h * 0.72, 5);
   const first = schiff(-w.l / 2, w.l / 2, w.b, w.h, 7);
   // Portal mit dunkler Tür in der Giebelwand
   for (const x of [w.l / 2 + 0.32, -w.l / 2 - w.chor.l - 0.32]) { o.kasten('#3a3029', x, 1.6, 0, 0.06, 2.6, 1.6); o.kasten(GLAS, x, w.h + 0.6, 0, 0.06, 1.7, 0.8); }
+  if (!w.helm) return o.fertig();
   const xr = -w.l * 0.2, blei = '#59605f';
   o.kasten(blei, xr, first + 0.4, 0, 1.9, 1.6, 1.9); for (const a of [-1, 1]) for (const e of [-1, 1]) o.kasten(blei, xr + a * 0.75, first + 1.9, e * 0.75, 0.2, 1.6, 0.2);
   o.dazu(blei, new THREE.ConeGeometry(1.35, w.helm, 8).translate(xr, first + 2.6 + w.helm / 2, 0));

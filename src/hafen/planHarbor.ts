@@ -52,6 +52,32 @@ function hash(i: number, j: number): number {
 const FERIENHAUS_FARBEN: [string, string][] = [['#2f2d2b', '#3b3a38'], ['#5b4634', '#4a4742'], ['#6a3a32', '#3b3a38'], ['#d9d5c9', '#55524c'], ['#4a4f48', '#3f403d'], ['#7a6248', '#4a4742']];
 /** Bauerndörfer der Südsee: weiß gekalkt, Backstein und Fachwerkgelb, graubraunes Reet oder rote Ziegel (Zuordnung erfunden) */
 const DORF_FARBEN: [string, string][] = [['#efebe0', '#6f604c'], ['#a3513a', '#3f3a38'], ['#f2f0ea', '#a33a2c'], ['#d9b866', '#6f604c'], ['#e6dfd0', '#5b4f40'], ['#9a4a36', '#8b2f24']];
+/** Häuserblocks der Karte als Zeilen schmaler Häuser rund um den Hof. Echt ist die Außenkante; Breiten, Höhen und Farben sind erfunden, nach Fotos aus Faaborg */
+function zeilenAusBloecken(bloecke: P[][], fachwerk: number): NonNullable<Harbor['hauszeilen']> {
+  const putz = ['#e6c77f', '#f1ece0', '#e0ae4e', '#e9b9a4', '#efe6d2', '#d98f6a', '#ddd6c4', '#f1ece0'], fach = ['#e0ae4e', '#d9803f', '#efe8d6', '#cf6f3c'], dach = ['#b4532f', '#a8432f', '#bb5c36', '#a94f33', '#b4532f', '#4a4b4d'];
+  return bloecke.flatMap((p, k) => p.flatMap(([ax, ay], i) => {
+    const [bx, by] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, by - ay); if (l < 5.5) return [];
+    const zahl = Math.max(1, Math.round(l / 9.5)), w = (n: number, q: number) => hash(k * 131 + i * 17 + n, q);
+    return [{ von: [ax, ay] as P, bis: [bx, by] as P, tief: 8.5, haeuser: Array.from({ length: zahl }, (_, n) => {
+      const f = w(n, 1) < fachwerk * 0.8, ziegel = !f && w(n, 2) < 0.2;
+      return { b: 7.5 + 5 * w(n, 3), h: f ? 4.4 + 1.2 * w(n, 4) : 4.8 + 2.6 * w(n, 4), wand: ziegel ? '#a5513a' : f ? fach[Math.floor(w(n, 5) * fach.length)] : putz[Math.floor(w(n, 5) * putz.length)], dach: dach[Math.floor(w(n, 6) * dach.length)], ...(f ? { fach: true as const } : ziegel ? { ziegel: true as const } : {}), ...(w(n, 7) < 0.25 && l / zahl > 6 ? { zwerch: [[0.5, 2.8]] as [number, number][] } : {}) };
+    }) }];
+  }));
+}
+
+/** Große Einzelbauten mit Innenhof: je Außenkante ein durchgehender Flügel, der ganze Bau in einer Farbe. Umriss aus der Karte, Höhe (3 Geschosse) und Farbe erfunden */
+function fluegelAusBauten(bauten: P[][]): NonNullable<Harbor['hauszeilen']> {
+  return bauten.flatMap((p, k) => {
+    const ziegel = hash(k, 31) < 0.6, wand = ziegel ? '#a5513a' : ['#efe6d2', '#ddd6c4'][k % 2];
+    return p.flatMap(([ax, ay], i) => {
+      const [bx, by] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, by - ay);
+      return l < 5.5 ? [] : [{ von: [ax, ay] as P, bis: [bx, by] as P, tief: 11, haeuser: [{ b: l, h: 9, wand, dach: '#a8432f', ...(ziegel ? { ziegel: true } : {}) }] }];
+    });
+  });
+}
+
+/** Bunte Badehütten nach Fotos aus Ærøskøbing: Holz in kräftigen Farben unter dunkler Pappe, Reet oder roten Dächern */
+const BADEHUETTEN: [string, string][] = [['#b8322a', '#3f4244'], ['#e0b13a', '#55524c'], ['#2f5f9a', '#4a4b4d'], ['#eceae2', '#a8432f'], ['#b8322a', '#75654f'], ['#7fb0c4', '#4a4b4d'], ['#3f6f4c', '#3f4244'], ['#2b2a29', '#8d8a82']];
 const BUILDING_COLORS: [string, string][] = [
   ['#e4c35a', '#8b2f24'], ['#b8452f', '#3f3a38'], ['#efe8d8', '#2f3a44'],
   ['#d97f3b', '#4a3b30'], ['#f2f0ea', '#a33a2c'], ['#8fa7b8', '#3b4650'],
@@ -107,14 +133,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   const points: ShorePoint[] = [];
   const solids: P[][] = []; // alles Feste, für die Platzsuche
 
-  const addSolid = (pts: P[], kind: Area['kind'], top: number, shelterH: number) => {
+  const addSolid = (pts: P[], kind: Area['kind'], top: number, shelterH: number, holz?: true) => {
     const o: Obstacle = { pts, closed: true, kind: kind === 'steg' ? 'steg' : 'kai' };
     obstacles.push(o); land.push(o); solids.push(pts);
-    areas.push({ kind, pts, top });
+    areas.push({ kind, pts, top, ...(holz ? { holz } : {}) });
     if (shelterH > 0) shelters.push({ ...bboxOf(pts), h: shelterH, pts });
   };
   for (const pts of D.land) addSolid(pts, 'land', 1.3, 1.3);
-  for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h);
+  for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h, m.holz);
 
   // Stege: Linien mit Breite → Rechtecke je Abschnitt; Klampen an beiden Kanten
   interface PierLine { line: P[]; w: number; h: number }
@@ -151,10 +177,17 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     for (let i = 0; i < bin.length; i++) m[i] = bin.charCodeAt(i) / 4;
     hoehen = { ...D.hoehen, m };
   }
+  const badehuette = (pts: P[]) => {
+    const g = cfg.badehuetten; if (!g) return undefined;
+    const x = pts.reduce((q, p) => q + p[0], 0) / pts.length, y = pts.reduce((q, p) => q + p[1], 0) / pts.length;
+    if (x < g[0] || y < g[1] || x > g[2] || y > g[3] || Math.abs(pts.reduce((s, a, i) => { const c = pts[(i + 1) % pts.length]; return s + a[0] * c[1] - c[0] * a[1]; }, 0)) > 60) return undefined;
+    const [wand, dach] = BADEHUETTEN[Math.abs(Math.round(x * 3 + y * 5)) % BADEHUETTEN.length];
+    return { wand, dach, h: 2.7, zelt: undefined };
+  };
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
-    const einzeln = cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
-    const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln ? { fest: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
+    const einzeln = badehuette(b.pts) ?? cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
+    const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
+    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
   };
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
@@ -425,6 +458,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     });
     neighbors.splice(0, inBoxen, ...bleibt);
   }
+  // Fähren und Segler: Umriss vorn und achtern etwas schmaler; sie halten auch den Wind ab
+  for (const s of cfg.schiffe ?? []) {
+    const c = Math.cos((s.psiDeg * Math.PI) / 180), q = Math.sin((s.psiDeg * Math.PI) / 180), v = s.art === 'segler' ? 0.12 : 0.36;
+    const pts = [[-0.5, -0.36], [-0.35, -0.5], [0.25, -0.5], [0.5, -v], [0.5, v], [0.25, 0.5], [-0.35, 0.5], [-0.5, 0.36]].map(([a, b]): P => [s.x + c * a * s.l - q * b * s.b, s.y + q * a * s.l + c * b * s.b]);
+    obstacles.push({ pts, closed: true, kind: 'boot' }); shelters.push({ ...bboxOf(pts), h: s.art === 'segler' ? 2.2 : 7, pts });
+  }
   for (const n of neighbors) {
     if (n.anker) legeInDenWind(n, 270);
     const poly = boatPoly(n.boat, n.x, n.y, n.psi);
@@ -585,7 +624,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
 
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, hauszeilen: cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke, cfg.fachwerk ?? 0), ...fluegelAusBauten(D.grossbauten ?? [])] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => { const w = cfg.wahrzeichen?.find((q) => Math.hypot(q.x - f.x, q.y - f.y) < 10); if (!w) return f;

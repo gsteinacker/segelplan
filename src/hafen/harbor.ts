@@ -57,6 +57,8 @@ export interface Neighbor {
   /** Ankerlieger: Ort des Ankers und ausgesteckte Kette (m); das Boot liegt davon in Windrichtung (`schwojen`) */
   anker?: { x: number; y: number; kette: number };
 }
+/** Großes Schiff fest am Kai (Mitte x, Nord y, Bug nach psiDeg mathematisch wie bei den Booten): alter Segler mit 1 bis 3 Masten oder Fähre; Länge l, Breite b */
+export interface Schiff { art: 'segler' | 'faehre'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'bake'; x: number; y: number; psiDeg: number }
@@ -94,8 +96,8 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'giebelreihe'; x: number; y: number; psiDeg: number; l: number; t: number; n: number; h: number; wand: string; dach?: string; steil?: number; terrasse?: number; turm?: { x: number; b: number; h: number } }
   /** Quadratischer Turm mit Fensterkranz */
   | { art: 'eisturm'; x: number; y: number; psiDeg: number; b: number; h: number }
-  /** Weiße Dorfkirche mit Treppengiebeln und Dachreiter: Mitte des Schiffs, Länge, Breite, Traufe, Chor (schließt bei −x an) */
-  | { art: 'treppenkirche'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; helm: number; chor: { l: number; b: number } }
+  /** Weiße Dorfkirche mit Treppengiebeln und Dachreiter: Mitte des Schiffs, Länge, Breite, Traufe, Chor (schließt bei −x an); helm 0: ohne Dachreiter */
+  | { art: 'treppenkirche'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; helm: number; chor: { l: number; b: number; /** Traufe, wenn dort statt des Chors ein Turm steht */ h?: number } }
   | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
@@ -153,7 +155,7 @@ export interface Task {
 }
 
 /** Fläche zum Zeichnen (echte Hafenpläne): Land/Kai, Mole, Steg mit Oberkante über Wasser */
-export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number }
+export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number; holz?: true }
 export interface Mark { x: number; y: number; kind: string }
 
 /** Abgegrast: So weit (m) um eine Kuh wachsen weder Schilf noch erfundene Bäume, sonst sähe man sie vom Wasser aus nicht */
@@ -188,7 +190,13 @@ export function imTurm(w: Wahrzeichen, px: number, py: number, breite: number, o
   return breite < 2.8 * r + 1 && (d < r + rand || (oben > 0.55 * w.h && d < 2 * r + 3));
 }
 /** Umgebung eines echten Hafens: Bäume, Flächen und Häuser mit eingetragenem Flachdach (Mittelpunkte) */
-export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][] }
+export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][];
+  /** Nur in Häfen, die es im Import einschalten (`details`): Hecken, Wege (geschottert), Graswege, Deiche und Gräben als Linien, Teiche und bewohnte Grundstücke als Umrisse, Kleinteile als Punkte */
+  linien?: { art: 'hecke' | 'weg' | 'grasweg' | 'deich' | 'graben'; pts: [number, number][] }[]; teiche?: [number, number][][]; gaerten?: [number, number][][];
+  dinge?: { art: Kleinteil; x: number; y: number }[];
+  /** Baumflächen nach ESA WorldCover (`baumdecke` im Import): ein Bit je Zelle, zeilenweise von Südwesten, base64 */
+  baumdecke?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string } }
+export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel';
 
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
 export type FeuerFarbe = 'R' | 'G' | 'W';
@@ -208,7 +216,7 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
 /** Haus: h Oberkante, boden Gelände (beide über Wasser) */
-export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true };
+export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ zelt?: true };
 
 /** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
 export type Hausland = 'dk' | 'nl' | 'hr';
@@ -256,9 +264,15 @@ export interface Harbor {
   kuehe?: { x: number; y: number; psiDeg: number; liegt?: true }[];
   /** Zeilen schmaler Häuser vor den Blöcken der Karte (nur Bild), Land links der Linie: Breite b, Traufhöhe h über Boden, Farben; Giebel zur Straße oder Zwerchgiebel
    *  [Lage, Breite]; Balkone als Anteil der Front; Maße nach Fotos geschätzt */
-  hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[] }[];
+  hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; /** Fachwerk */ fach?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[]; /** Haustiefe, sonst 11 m */ tief?: number }[];
   /** Verwinkelte und breite Häuser mit Walmdach statt Flachdach (Dänemark; in Kroatien immer) */
   walmdach?: true;
+  /** Umrisse, in denen der Boden zwischen den Häusern gepflastert ist und nichts wächst (nur Bild) */
+  pflaster?: [number, number][][];
+  /** Fähren und alte Segler am Kai; im Hafen feste Hindernisse */
+  schiffe?: Schiff[];
+  /** Anteil der kleinen Häuser mit Fachwerk (Dänemark, Auswahl erfunden) */
+  fachwerk?: number;
   /** Hafenpromenaden (nur Bild): Linie an der Kaikante, das Wasser liegt links */
   promenade?: [number, number][][];
   /** Boote, die davor warten können */

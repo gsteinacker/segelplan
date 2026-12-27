@@ -757,12 +757,12 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
-    const want = ['🎓 Segelschule', '⛵ Auguste von Orust', '⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '🗺️ Dänische Südsee', '🗺️ Deutsche Bucht', '🗺️ Ostfriesisches Watt', '⌨ Tastatur und Hilfe', 'Impressum', 'Datenschutz'];
+    const want = ['🎓 Segelschule', '⛵ Segelplan', '⚓ Hafenkino', '🧭 Kartentisch', '✨ Was ist neu?', '⌨ Tastatur und Hilfe', '☕ Unterstützen', '⛵ Auguste von Orust', 'Impressum', 'Datenschutz'];
     const hrefs = new Set<string>();
     for (const [path, name] of [['segelplan/', 'Segelplan'], ['hafenkino/', 'Hafenkino'], ['kartentisch/?karte=suedsee', 'Kartentisch']]) {
       await page.goto(base + path, { waitUntil: 'networkidle0' });
       const links: [string, string][] = await page.evaluate(() => [...document.querySelectorAll('.sitenav-menu a')].map((a) => [(a.textContent ?? '').trim(), (a as HTMLAnchorElement).href]));
-      for (const w of want) ok(links.some(([t]) => t === w), `${name}: Menü enthält „${w}“`);
+      ok(links.map(([t]) => t).join() === want.join(), `${name}: Menü vollständig und in der richtigen Reihenfolge (${links.map(([t]) => t).join(', ')})`);
       for (const [, h] of links) hrefs.add(h);
       const spende = await page.evaluate(() => { const a = document.querySelector<HTMLAnchorElement>('.sitenav-menu a[data-spende]'); return { href: a?.href, tab: a?.target, geladen: performance.getEntriesByType('resource').some((r) => /paypal/i.test(r.name)) }; });
       ok(spende.href?.startsWith('https://www.paypal.com/donate/?hosted_button_id=') && spende.tab === '_blank' && !spende.geladen, `${name}: Menü mit „Unterstützen“ im neuen Tab, lädt nichts von PayPal`);
@@ -844,14 +844,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       const loaded = res ? res.ok() || res.status() === 304 : !!hash;
       ok(loaded && (!hash || (await page.evaluate((id) => !!document.getElementById(id), hash))), `Link ${h.slice(base.length) || '/'} lädt (${res?.status() ?? 'Anker'})`);
     }
-    // vom Hafenkino über das Menü in die Deutsche Bucht
+    // vom Hafenkino über das Menü zu „Was ist neu?“: die Liste ist gleich aufgeklappt
     await page.goto(base + 'hafenkino/', { waitUntil: 'networkidle0' });
     await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); });
     ok(await page.evaluate(() => !document.querySelector('.sitenav-menu')!.hasAttribute('hidden')), 'Menü klappt auf');
-    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.evaluate(() => ([...document.querySelectorAll('.sitenav-menu a')].find((a) => a.textContent?.includes('Deutsche Bucht')) as HTMLAnchorElement).click())]);
-    await page.waitForFunction(() => (window as any).karte);
-    ok(await page.evaluate(() => (document.querySelector('.tb-revier') as HTMLSelectElement).value === 'deutsche-bucht'), 'Menü führt in die Karte Deutsche Bucht');
-    ok(await page.evaluate(() => document.querySelector('.sitenav-menu a.sub.current')?.textContent?.includes('Deutsche Bucht')), 'die aktuelle Karte ist im Menü markiert');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.evaluate(() => ([...document.querySelectorAll('.sitenav-menu a')].find((a) => a.textContent?.includes('Was ist neu?')) as HTMLAnchorElement).click())]);
+    ok(await page.evaluate(() => { const d = document.querySelector<HTMLDetailsElement>('#neues')!, t = d.getBoundingClientRect().top; return d.open && t >= -1 && t < innerHeight; }), 'Menü führt zu „Was ist neu?“, aufgeklappt und im Bild');
     ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
     await page.close();
   },
@@ -2060,6 +2058,35 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!errors.length, `${hafen.name} ${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
       await page.close();
     }));
+  },
+  async hafenBootsfeld() {
+    // Auf dem Weg an den Kai von Faaborg werden Boote ausgearbeitet, ohne dass unterwegs neue Netze entstehen (sonst hakt es, ADR 0040)
+    for (const stufe of ['einfach', 'hoch'] as const) {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 900, height: 600 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=faaborg-stadt`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 45000 });
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, f = H.harborView.feld, info = H.stage.renderer.info, bild = () => new Promise(requestAnimationFrame);
+        H.stage.onRawFrame.splice(0); // ohne Grafikkarte schaltete die Stufe sonst zurück
+        (document.querySelector('#startleiste .los') as HTMLButtonElement).click(); H.setPaused(false);
+        for (let i = 0; i < 90 && f.zahl.offen; i++) await bild();
+        const weg = [[250, -200], [258, -155], [286, -98], [316, -58]], hin = async (n: number) => { let mitte = 0, voll = 0; for (let i = 0; i < n; i++) { const t = (i / n) * 3, k = Math.floor(t), [ax, ay] = weg[k], [bx, by] = weg[k + 1]; Object.assign(H.sim, { x: ax + (bx - ax) * (t - k), y: ay + (by - ay) * (t - k), psi: Math.atan2(by - ay, bx - ax), u: 0, v: 0, r: 0 }); await bild(); mitte = Math.max(mitte, f.zahl.mitte); voll = Math.max(voll, f.zahl.voll); } return { mitte, voll }; };
+        await hin(1);
+        const form = new Set(f.typen.map((t: any) => t.mitte?.geometry)), vorher = info.memory.geometries, z = await hin(45);
+        return { offen: f.zahl.offen, typen: form.size, gleich: f.typen.every((t: any) => t.mitte && form.has(t.mitte.geometry)), neu: info.memory.geometries - vorher, ...z };
+      });
+      ok(!r.offen && r.gleich, `${stufe}: alle ${r.typen} Muster stehen vor der Fahrt`);
+      ok(r.mitte > 5 && (stufe === 'einfach' ? r.voll === 0 && r.mitte <= 16 : r.voll > 0 && r.voll <= 5), `${stufe}: bis zu ${r.mitte} Boote in der Mittelform, ${r.voll} voll`);
+      // ein paar Netze kommen aus anderen Gründen dazu (Häuser und Pfähle, die ins Bild rücken); ein volles Boot allein hätte rund 20
+      ok(r.neu < 40, `${stufe}: ${r.neu} neue Netze unterwegs`);
+      ok(!errors.length, `${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
+      await page.close();
+    }
   },
   async hafenNeue() {
     // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet

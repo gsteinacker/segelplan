@@ -21,7 +21,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenAnsage`, `hafenSteuerstand`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenAnsage`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
@@ -67,7 +67,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `frei` | freies Szenario: Start aus der Liste, Ziel per Mausklick (rastet auf freies Wasser ein), mit Nebel bis zur Nachbesprechung; im Gezeitenrevier Cuxhaven → Helgoland |
 | `ladeanzeige` | Hafenkino und Kartentisch: Ladeanzeige steht samt Stil im HTML und verschwindet nach dem Aufbau, ohne Fehler |
 | `neues` | „Was ist neu?“ auf der Startseite (ADR 0039), Desktop und Smartphone: zugeklappt lädt kein Bild, aufgeklappt alle Einträge und Bilder, Neueste zuerst, verlinkte Häfen gibt es |
-| `verlinkung` | jede App hat das Menü ☰ mit allen Apps, Karten und der Hilfe; Startfenster und Hilfe verweisen auf die anderen Apps und Karten; jeder Link lädt; jede Seite hat Beschreibung, kanonische Adresse und eine Überschrift, die Hafenliste nennt alle Häfen; über das Menü vom Hafenkino direkt in die Deutsche Bucht |
+| `verlinkung` | jede App hat das Menü ☰ mit allen Apps, „Was ist neu?“ und der Hilfe in fester Reihenfolge; Startfenster und Hilfe verweisen auf die anderen Apps und Karten; jeder Link lädt; jede Seite hat Beschreibung, kanonische Adresse und eine Überschrift, die Hafenliste nennt alle Häfen; über das Menü vom Hafenkino zu „Was ist neu?“, gleich aufgeklappt |
 | `feedback` | Knopf 💬 auf jeder Seite im Bild (Desktop und Smartphone), Dialog sendet an ein nachgestelltes Formular (Erfolg, Ablehnung, falsche Adresse), Angaben abwählbar, Tasten im Dialog erreichen die App nicht; in der CI ohne Segelplan und Hafenkino (3D-Bild) |
 | `aufgaben` | jede Aufgabe in jedem Revier sechsmal mit den richtigen Werten gelöst – Lösung und Prüfung passen zueinander |
 | `scheine` | Prüfungskürzel an jeder Aufgabe, Filter nach Schein, Filter bleibt gemerkt |
@@ -101,6 +101,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenAnkern` | Dyvig: Aufgabe „Ankern in der Bucht“, mit zu wenig Kette nicht geschafft, mit genug schon; Ankerlieger da |\n| `hafenPlan` | Hafenplan: Taste 4 und Knopf öffnen ihn, Esc schließt; eigenes Boot zu sehen und fährt mit; Smartphone über die ganze Breite |
 | `hafenPula` | Pula in „einfach“ und „normal“: Land am Hafennamen, Quellen und Geschätztes genannt, 9 Feuer bei Nacht, Tonnen und Feuerträger bei Tag und Nacht zu sehen, Zahl der Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler; Zeitraffer: nur in echten Häfen beim freien Fahren, viermal so schnell, geht an der Untiefe und in der Marina von selbst aus; Kopfleiste bei 360 px ganz im Bild |
 | `hafenGross` | Rovinj, Mali Lošinj, Oudeschild, Vlieland, Terschelling, Enkhuizen und Medemblik in „einfach“ und „normal“: Zahl der Feuer, Seezeichen und Feuerträger bei Tag und Nacht, Zeichenaufrufe am Start und in der Marina begrenzt, keine Shaderfehler |
+| `hafenBootsfeld` | Faaborg: Auf dem Weg an den Kai werden Boote ausgearbeitet, ohne dass unterwegs Netze entstehen; „einfach“ ohne volle Boote, „hoch“ höchstens fünf (ADR 0040) |
 | `hafenLampe` | Handlampe: nur nachts, trifft mit Maus und Finger den angezeigten Dalben, bleibt nach dem Antippen darauf, wenn das Boot sich bewegt, und macht ihn sichtbar heller |
 | `hafenNachtLektion` | Vorführung „Einlaufen bei Nacht“ im Zeitraffer: dunkel, Fragen, Lampe findet den Dalben, Anlegen; danach wieder Tag |
 | `hafenSeegang` | Hafenkino: Seegang vor dem Übungshafen, je Darstellungsstufe; draußen hoch, hinter der Mole flach; „Bewegung reduzieren“ hält nur das Bild ruhig |

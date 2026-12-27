@@ -1,3 +1,4 @@
+import { mittelform, mittelstoff } from './mittelform';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Neighbor } from '../hafen/harbor';
@@ -9,14 +10,16 @@ import { buildMotorSuperstructure, stations } from './hull';
 import type { Qualitaet } from './quality';
 
 // Große Marinas: Hunderte ausgearbeiteter Boote brauchen Tausende Zeichenaufrufe. Darum zeigt das Feld alle Boote als
-// einfache Form (Rumpf, Aufbau, Mast, Flagge), je Bootstyp in einem Aufruf, und nur nahe der Kamera die ausgearbeiteten.
+// einfache Form (Rumpf, Aufbau, Mast, Flagge), je Bootstyp in einem Aufruf, näher eine Mittelform und nur für die allernächsten das volle Modell.
 
 /** ab so vielen Nachbarbooten lohnt sich das Feld: Svendborg und Vlieland brauchten mit rund 100 einzeln gezeichneten Booten über 20 s bis zum ersten Bild */
 export const FELD_AB = 14;
-/** ausgearbeitet bis zu dieser Entfernung von der Kamera (m); zurück zur einfachen Form erst etwas weiter weg */
-const NAH: Record<Qualitaet, { nah: number; hoechstens: number }> = {
-  // Jedes ausgearbeitete Boot kostet rund 25 Zeichenaufrufe, mit Schatten doppelt so viele
-  hoch: { nah: 60, hoechstens: 40 }, normal: { nah: 45, hoechstens: 20 }, einfach: { nah: 30, hoechstens: 8 },
+/**
+ * Reichweiten (m ab Kamera) und Höchstzahlen je Stufe. Mittelform: ein Aufruf je Bootstyp, rund 5000 Dreiecke je Boot. Voll ausgearbeitet: rund 20
+ * Aufrufe und 20 000 Dreiecke, darum nur die allernächsten; „einfach“ verzichtet ganz darauf (Richtwerte, gemessen in ADR 0040).
+ */
+const REICHWEITE: Record<Qualitaet, { mitte: number; mitteZahl: number; voll: number; vollZahl: number }> = {
+  hoch: { mitte: 220, mitteZahl: 80, voll: 34, vollZahl: 5 }, normal: { mitte: 150, mitteZahl: 40, voll: 26, vollZahl: 2 }, einfach: { mitte: 80, mitteZahl: 16, voll: 0, vollZahl: 0 },
 };
 
 /**
@@ -77,12 +80,40 @@ export function einfach(b: BoatPreset): THREE.BufferGeometry {
 /** Stelle der Flagge am Heck (Bootskoordinaten, Szene) */
 export const flaggenOrt = (b: BoatPreset) => new THREE.Vector3(b.hull.badeheck ? b.hull.loa * (0.5 - b.hull.badeheck.von) + 0.1 : -b.hull.loa / 2 + 0.25, b.hull.freeboard + 0.1, b.hull.beam * 0.2);
 
+interface Platz {
+  n: Neighbor; i: number; typ: Typ; platz: number; m: THREE.Matrix4;
+  tuch?: { mesh: THREE.InstancedMesh; platz: number; m: THREE.Matrix4 };
+  form: 'fern' | 'mitte' | 'voll'; voll?: THREE.Group;
+  /** Lage auf dem Wasser: wiegt sich, solange das Boot nah ist */
+  lage: THREE.Object3D;
+}
+interface Typ { fern: THREE.InstancedMesh; mitte?: THREE.InstancedMesh; boote: Platz[] }
+
+export interface Bauhof {
+  /** grob geteiltes Boot für die Mittelform */
+  grob(n: Neighbor): THREE.Group;
+  /** voll ausgearbeitetes Boot (Kopie eines Musters je Typ) */
+  voll(n: Neighbor, i: number): THREE.Group;
+  /** Boote mit gleichem Schlüssel teilen sich ein Muster */
+  muster(n: Neighbor, i: number): string;
+  /** das Boot beginnt bzw. hört auf, sich zu wiegen */
+  an(o: THREE.Object3D, n: Neighbor, i: number): void;
+  ab(o: THREE.Object3D): void;
+}
+
 export class Bootsfeld {
   readonly group = new THREE.Group();
-  private boote: { n: Neighbor; i: number; mesh: THREE.InstancedMesh; platz: number; tuch?: { mesh: THREE.InstancedMesh; platz: number; m: THREE.Matrix4 }; m: THREE.Matrix4; nah?: THREE.Group; an: boolean }[] = [];
+  private boote: Platz[] = [];
+  private typen: Typ[] = [];
+  /** noch zu bauende Muster: eins je Bild, gleich nach dem Laden, damit unterwegs nichts mehr entsteht */
+  private bauliste: (() => void)[] = [];
+  /** volle Muster, nur wenn die Stufe volle Boote zeigt */
+  private vollListe: (() => void)[] = [];
+  private mitVollen = false;
+  private stoff = mittelstoff();
+  private leer = new THREE.Matrix4().makeScale(0, 0, 0);
 
-  /** baue: ausgearbeitetes Boot, an seinem Platz; an/ab: das Boot kommt ins Bild bzw. verlässt es */
-  constructor(nachbarn: Neighbor[], private baue: (n: Neighbor, i: number) => THREE.Group, private an: (g: THREE.Group, n: Neighbor) => void, private ab: (g: THREE.Group) => void) {
+  constructor(nachbarn: Neighbor[], private hof: Bauhof) {
     const stoff = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }), eins = new THREE.Vector3(1, 1, 1), hoch = new THREE.Vector3(0, 1, 0);
     const typen = new Map<string, number[]>(), laender = new Map<Land, number[]>();
     nachbarn.forEach((n, i) => {
@@ -90,16 +121,20 @@ export class Bootsfeld {
       if (n.flagge) laender.set(n.flagge, [...(laender.get(n.flagge) ?? []), i]);
     });
     for (const liste of typen.values()) {
-      const mesh = new THREE.InstancedMesh(einfach(nachbarn[liste[0]].boat), stoff, liste.length);
+      const mesh = new THREE.InstancedMesh(einfach(nachbarn[liste[0]].boat), stoff, liste.length), typ: Typ = { fern: mesh, boote: [] };
       mesh.castShadow = true;
       liste.forEach((i, platz) => {
-        const n = nachbarn[i], m = new THREE.Matrix4().compose(new THREE.Vector3(n.x, 0, -n.y), new THREE.Quaternion().setFromAxisAngle(hoch, n.psi), eins);
+        const n = nachbarn[i], m = new THREE.Matrix4().compose(new THREE.Vector3(n.x, 0, -n.y), new THREE.Quaternion().setFromAxisAngle(hoch, n.psi), eins), lage = new THREE.Object3D();
+        lage.position.set(n.x, 0, -n.y); lage.rotation.set(0, n.psi, 0);
         mesh.setMatrixAt(platz, m);
-        this.boote[i] = { n, i, mesh, platz, m, an: false };
+        typ.boote.push(this.boote[i] = { n, i, typ, platz, m, form: 'fern', lage });
       });
       mesh.computeBoundingSphere();
-      this.group.add(mesh);
+      this.group.add(mesh); this.typen.push(typ);
+      this.bauliste.push(() => this.baueMitte(typ, nachbarn[liste[0]]));
     }
+    // je Typ mit gepflegtem und mit vergrautem Teak
+    for (const liste of typen.values()) for (const i of new Map(liste.map((q) => [hof.muster(nachbarn[q], q), q])).values()) this.vollListe.push(() => this.zeigeKurz(hof.voll(nachbarn[i], i)));
     for (const [land, liste] of laender) {
       const muster = buildFlagge(land).children[1] as THREE.Mesh;
       const mesh = new THREE.InstancedMesh(muster.geometry.translate(muster.position.x, muster.position.y, 0), muster.material, liste.length);
@@ -112,29 +147,68 @@ export class Bootsfeld {
     }
   }
 
-  /** je Bild: höchstens ein Boot neu ausarbeiten, damit es beim Fahren nicht ruckelt */
-  update(kamera: THREE.Camera, stufe: Qualitaet) {
-    const { nah: NAH_AB, hoechstens } = NAH[stufe];
-    // gemessen von einem Punkt 20 m vor der Kamera: Boote hinter ihr sieht man nicht
-    const vor = kamera.getWorldDirection(new THREE.Vector3()).multiplyScalar(20).add(kamera.position);
-    const d = (b: { n: Neighbor }) => Math.hypot(b.n.x - vor.x, -b.n.y - vor.z), leer = new THREE.Matrix4().makeScale(0, 0, 0);
-    const zeige = (b: (typeof this.boote)[0], nah: boolean) => {
-      b.an = nah;
-      b.mesh.setMatrixAt(b.platz, nah ? leer : b.m); b.mesh.instanceMatrix.needsUpdate = true;
-      if (b.tuch) { b.tuch.mesh.setMatrixAt(b.tuch.platz, nah ? leer : b.tuch.m); b.tuch.mesh.instanceMatrix.needsUpdate = true; }
-      if (nah) { b.nah ??= this.baue(b.n, b.i); this.group.add(b.nah); this.an(b.nah, b.n); } else if (b.nah) { this.group.remove(b.nah); this.ab(b.nah); }
-    };
-    let zahl = 0, naechstes: (typeof this.boote)[0] | null = null, best = NAH_AB, weit: (typeof this.boote)[0] | null = null, weitD = 0;
-    for (const b of this.boote) {
-      const e = d(b);
-      if (b.an && e > NAH_AB * 1.25) zeige(b, false);
-      if (b.an) { zahl++; if (e > weitD) { weitD = e; weit = b; } } else if (e < best) { best = e; naechstes = b; }
-    }
-    // voll: Ein deutlich näheres Boot löst das fernste ab; nach einem Stufenwechsel gehen die fernsten nach und nach
-    if (weit && (zahl > hoechstens || (zahl === hoechstens && naechstes && best < weitD * 0.8))) { zeige(weit, false); zahl--; }
-    if (naechstes && zahl < hoechstens) zeige(naechstes, true);
+  private baueMitte(typ: Typ, n: Neighbor) {
+    const g = mittelform(this.hof.grob(n)), m = new THREE.InstancedMesh(g, this.stoff, typ.boote.length);
+    // Ein Bild lang winzig zeichnen: So liegen Netz und Grafikprogramm schon bereit, wenn das erste Boot näher kommt
+    m.setMatrixAt(0, new THREE.Matrix4().makeScale(1e-5, 1e-5, 1e-5)); m.count = 1; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'mittelform';
+    typ.mitte = m; this.group.add(m);
+  }
+  private kurz: THREE.Object3D[] = [];
+  private zeigeKurz(g: THREE.Object3D) { g.scale.setScalar(1e-5); g.traverse((o) => { o.frustumCulled = false; }); g.updateMatrixWorld(true); this.group.add(g); this.kurz.push(g); }
+
+  private setze(b: Platz, form: Platz['form']) {
+    if (b.form === form) return;
+    const vorher = b.form; b.form = form;
+    b.typ.fern.setMatrixAt(b.platz, form === 'fern' ? b.m : this.leer); b.typ.fern.instanceMatrix.needsUpdate = true;
+    if (b.tuch) { b.tuch.mesh.setMatrixAt(b.tuch.platz, form === 'voll' ? this.leer : b.tuch.m); b.tuch.mesh.instanceMatrix.needsUpdate = true; }
+    if (vorher === 'fern') this.hof.an(b.lage, b.n, b.i); else if (form === 'fern') this.hof.ab(b.lage);
+    if (form === 'voll') this.group.add(b.voll ??= this.hof.voll(b.n, b.i)); else if (vorher === 'voll' && b.voll) this.group.remove(b.voll);
   }
 
+  private kegel = new THREE.Frustum();
+  /** je Bild: Wer groß im Bild steht, wird ausgearbeitet; was die Kamera nicht sieht, zählt nicht */
+  update(kamera: THREE.Camera, stufe: Qualitaet) {
+    for (const g of this.kurz) this.group.remove(g);
+    this.kurz = [];
+    const w = REICHWEITE[stufe], k = kamera as THREE.PerspectiveCamera, ort = kamera.position;
+    this.mitVollen = w.vollZahl > 0;
+    (this.bauliste.shift() ?? (w.vollZahl ? this.vollListe.shift() : undefined))?.();
+    kamera.updateMatrixWorld();
+    this.kegel.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(k.projectionMatrix, kamera.matrixWorldInverse));
+    const kugel = new THREE.Sphere(), wahl: [number, Platz][] = [];
+    for (const b of this.boote) {
+      if (!b.typ.mitte) continue;
+      // scheinbare Größe: ein 14-m-Boot zählt aus derselben Entfernung mehr als ein 7-m-Boot. Wer schon ausgearbeitet ist, behält einen Vorsprung, sonst flackerte die Wahl
+      const e = Math.hypot(b.n.x - ort.x, -b.n.y - ort.z, ort.y) * Math.sqrt(10 / b.n.boat.hull.loa) * (b.form === 'fern' ? 1 : 0.88);
+      if (e > w.mitte) continue;
+      kugel.center.set(b.n.x, 4, -b.n.y); kugel.radius = b.n.boat.hull.loa * 0.9 + 4;
+      if (this.kegel.intersectsSphere(kugel)) wahl.push([e, b]);
+    }
+    wahl.sort((p, q) => p[0] - q[0]); wahl.length = Math.min(wahl.length, w.mitteZahl);
+    const nah = new Set(wahl.map(([, b]) => b));
+    for (const b of this.boote) if (b.form !== 'fern' && !nah.has(b)) this.setze(b, 'fern');
+    // Volle Boote erst, wenn alle Muster stehen; höchstens eins je Bild dazu
+    let neu = 1;
+    wahl.forEach(([e, b], j) => {
+      const voll = j < w.vollZahl && e < w.voll * (b.form === 'voll' ? 1.15 : 1) && !this.vollListe.length;
+      if (voll && b.form !== 'voll' && neu-- <= 0) { if (b.form === 'fern') this.setze(b, 'mitte'); return; }
+      this.setze(b, voll ? 'voll' : 'mitte');
+    });
+    for (const t of this.typen) {
+      if (!t.mitte || t.mitte.userData.neu !== true) { if (t.mitte) t.mitte.userData.neu = true; continue; }
+      let z = 0;
+      for (const b of t.boote) {
+        if (b.form === 'fern') continue;
+        if (b.form === 'voll') { b.voll!.position.copy(b.lage.position); b.voll!.rotation.copy(b.lage.rotation); continue; }
+        b.lage.updateMatrix(); t.mitte.setMatrixAt(z++, b.lage.matrix);
+      }
+      t.mitte.count = z; t.mitte.visible = z > 0; if (z) t.mitte.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /** wie viele Boote gerade in welcher Form stehen (für Tests) */
+  get zahl() { const z = { fern: 0, mitte: 0, voll: 0, offen: this.bauliste.length + (this.mitVollen ? this.vollListe.length : 0) }; for (const b of this.boote) z[b.form]++; return z; }
+
   /** auch die gerade nicht gezeigten Boote freigeben */
-  leeren(weg: (g: THREE.Object3D) => void) { for (const b of this.boote) if (b.nah && !b.an) weg(b.nah); this.boote = []; }
+  leeren(weg: (g: THREE.Object3D) => void) { for (const b of this.boote) if (b.voll && b.form !== 'voll') weg(b.voll); this.boote = []; this.typen = []; this.bauliste = []; this.vollListe = []; }
 }

@@ -149,8 +149,8 @@ und die Seiten nach `_site/` (`segelplan/`, `hafenkino/`, `kartentisch/`, `segel
 
 ## Verlinkung
 
-Jede App hat links in der Kopfleiste das Menü ☰ (`ui/siteNav.ts`): oben die Startseite der Segelschule und die Auguste-Webseite, dann Segelplan, Hafenkino, Kartentisch, die Karten des Kartentischs (`/kartentisch/?karte=<revier>`) und die Hilfe. Auf der Auguste-Webseite
-(Build im Modus `auguste`) stehen darüber die Seiten der Webseite. Die Kartenliste dort muss zu `REVIERE` passen – der Selbsttest prüft das.
+Jede App hat links in der Kopfleiste das Menü ☰ (`ui/siteNav.ts`): oben die Startseite der Segelschule mit Segelplan, Hafenkino und Kartentisch, dann „Was ist neu?“ (`/segelschule/#neues`), Hilfe, Feedback und Unterstützen,
+unten die Auguste-Webseite und die Pflichtangaben. Auf der Auguste-Webseite (Build im Modus `auguste`) stehen dort die einzelnen Seiten der Webseite. Die Karten des Kartentischs stehen nicht im Menü, man wählt sie in dessen Kopfleiste.
 Startfenster, Willkommensfenster und Hilfeseite verweisen ebenfalls auf die anderen Apps und Karten.
 
 ## Querschnittliches

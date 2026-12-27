@@ -16,12 +16,17 @@ export interface PlanData {
   origin: { lat: number; lon: number };
   bounds: { x0: number; y0: number; x1: number; y1: number };
   land: P[][];
-  moles: { pts: P[]; h: number }[];
+  /** `holz`: laut Karte Pfahlwand aus Holz, sonst geschüttete Steine (oder was `molen` vorgibt) */
+  moles: { pts: P[]; h: number; holz?: true }[];
   piers: ({ line: P[]; w: number; h: number } | { pts: P[]; h: number })[];
   buildings: { pts: P[]; h: number; c: number }[];
   /** Häuser weiter weg vom Wasser und Geländehöhen (m · 4, base64), nur fürs Bild */
   stadt?: { pts: P[]; h: number; c: number }[];
   hoehen?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string };
+  /** Häuserblocks mit Innenhof: Außenkante gegen den Uhrzeigersinn, nur fürs Bild */
+  bloecke?: P[][];
+  /** Krankenhäuser, Schulen, Rathäuser und andere große Bauten mit Innenhof */
+  grossbauten?: P[][];
   marks: { x: number; y: number; kind: string }[];
   piles: P[];
   /** Leuchtfeuer aus OpenStreetMap; leer: keines verzeichnet */
@@ -52,7 +57,11 @@ export interface PlanConfig {
   /** oder Bauerndorf: niedrige weiße und rote Häuser, teils mit Reetdach (Farben und Verteilung erfunden) */
   ferienhaeuser?: true | 'dorf';
   /** einzelne Häuser nach Beschreibung: Punkt im Umriss, Farben von Wand und Dach, geschätzte Höhe (m) */
-  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  /** Farben von Wand und Dach für alle Häuser ohne eigenen Eintrag, nach Fotos (welches Haus welche trägt, ist erfunden); die Höhe kommt aus der Karte */
+  hausfarben?: [string, string][];
+  /** Rechteck (Süd-West, Nord-Ost), in dem alle Häuschen unter 30 m² bunte Badehütten sind (Farben erfunden) */
+  badehuetten?: [x0: number, y0: number, x1: number, y1: number];
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
   /** Das unbebaute Ufer läuft flach aus: Ostsee mit Sand, Schilf und Findlingen, IJsselmeer ohne Findlinge, an der Tide Sand und Schlick (Verteilung erfunden) */
@@ -100,6 +109,11 @@ export interface PlanConfig {
   klapp?: BrueckenPlan[];
   promenade?: P[][];
   walmdach?: true;
+  /** Anteil der kleinen Häuser mit Fachwerk und dazu Schornsteine; nur in durchgesehenen Orten */
+  fachwerk?: number;
+  schiffe?: import('../harbor').Schiff[];
+  /** gepflasterte Viertel, siehe Harbor */
+  pflaster?: [number, number][][];
   hauszeilen?: import('../harbor').Harbor['hauszeilen'];
   kuehe?: import('../harbor').Harbor['kuehe'];
   /** Hier steht eingetragener Wald hoch und dicht (siehe `Harbor.dichterWald`) */
@@ -127,6 +141,23 @@ const haeuser = (m: { default: unknown }) => m.default as Haeuser3d;
 const MEDEMBLIK = 'Das IJsselmeer hat keine Tide. Bei viel Wind staut es sich aber, dann stimmt der Wasserstand nicht; das ist hier nicht nachgebildet. Die Brücke zum Westerhaven bleibt geschlossen.';
 
 /** Dänische Südsee: Gastboote vor allem aus Dänemark und Deutschland (Verteilung geschätzt, nur Bild) */
+/** Hafen und Altstadt sind auf den Fotos asphaltiert oder gepflastert; Grenze grob geschätzt */
+const FAABORG_PFLASTER: [number, number][][] = [[[55, -235], [130, -235], [195, -340], [700, -340], [770, -100], [770, 110], [620, 240], [300, 240], [225, 70], [55, 40]]];
+/** Fähren an ihren Anlegern (Fährlinien in OpenStreetMap): Faaborg III nach Lyø und Avernakø, 40 × 11 m (vesselfinder.com), und die Fähre nach Søby (Maße geschätzt).
+ *  Holzsegler am Kai des Yderhavn nach Fotos vom Hafen; welche dort liegen und wo, ist erfunden */
+const FAABORG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'faehre', x: 427.5, y: -259.5, psiDeg: 41, l: 40, b: 11, farbe: '#24458c' }, { art: 'faehre', x: 434, y: -287, psiDeg: 35.5, l: 48, b: 12, farbe: '#20242a', schlot: '#e8c21c' },
+  { art: 'segler', x: 358.0, y: -194.2, psiDeg: 219.7, l: 25, b: 6, farbe: '#a3231f', masten: 2 }, { art: 'segler', x: 331.6, y: -215.7, psiDeg: 219.7, l: 30, b: 6.6, farbe: '#1e2226', masten: 3 }, { art: 'segler', x: 307.5, y: -236.7, psiDeg: 39.7, l: 19, b: 5.2, farbe: '#2c5a86', masten: 1 },
+];
+
+/** Faaborg nach Fotos (visitdenmark.com, commons.wikimedia.org, gesehen 2026-12-27): dunkle Holzschuppen auf der Hafenzunge, Det Hvide Pakhus, Slagteriet mit
+ *  Holzverschalung, gelbe Häuserzeile am alten Becken. Lage aus OpenStreetMap, Zuordnung und Höhen geschätzt */
+const FAABORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
+  { x: 401, y: -140, wand: '#f1eee6', dach: '#a8432f', h: 8.5 }, { x: 240, y: 21, wand: '#e6c77f', dach: '#b4532f', h: 8 }, { x: 82, y: 92, r: 12, wand: '#7a3f2c', dach: '#55585a', h: 8.5 },
+  { x: 297, y: -132, wand: '#6e2a22', dach: '#3f4244', h: 4.2 }, { x: 335, y: -139, wand: '#8d2f26', dach: '#3f4244', h: 3.8 },
+  ...([[363, -143], [384, -159], [380, -120], [387, -115], [467, -155], [499, -159], [414, -190], [340, -256], [348, -230]] as const).map(([x, y]) => ({ x, y, r: 6, wand: '#2c2724', dach: '#4a4b4d', h: 6 })),
+];
+
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
 
@@ -163,7 +194,9 @@ const SVENDBORG_TIEF: PlanConfig['fairways'] = [
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, walmdach: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    // Badehäuschen auf der Landzunge am Vesterstrand: jedes einzeln in OpenStreetMap, Aussehen nach Fotos (visitdenmark.com, bolius.dk, gesehen 2026-12-27)
+    badehuetten: [-700, 540, -430, 870],
     // Kirche: Lage aus OpenStreetMap, Turm mit Laternenspitze nach Beschreibung; Höhe und Farbe angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -44.5, y: -474, psiDeg: 3, b: 7, h: 17, helm: 11, dach: '#3f444a', wand: '#e9e1cd', laterne: true }],
     // Start am Abzweig vom Møllegab: geradeaus nach Südwest durch die betonnte Rinne zur Marina (rote Tonnen an Backbord, die
@@ -195,7 +228,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Die Fähren und der Strom quer vor der Einfahrt fehlen. ${OSTSEE}`,
   },
   {
-    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
     box: [55, -118], boxText: 'im mittleren Becken',
@@ -205,7 +238,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. ${OSTSEE}`,
   },
   {
-    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0008, flaggen: DK_FLOTTE,
     // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt
     start: { x: 120, y: -345, psiDeg: 42 },
     startAufgabe: { x: 250, y: -200, psiDeg: 100 },
@@ -213,10 +246,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [318, -32], quayText: 'am Kai vor der Altstadt',
     // Klokketårn: Lage und Grundriss aus OpenStreetMap, Höhe geschätzt, Bauform vereinfacht
     wahrzeichen: [{ art: 'glockenturm', x: 565.2, y: -69.8, psiDeg: -1, b: 9, h: 30 }],
-    hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby fehlen, die Tiefen sind geschätzt. ${OSTSEE}`,
+    hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby liegen fest am Anleger, die Tiefen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
     // Schloss (Umriss aus OpenStreetMap, Relation 2415351), Marienkirche (roter Backstein, Turm von 1883) und Bymøllen: Höhen angenommen
     wahrzeichen: [{ art: 'schloss', x: -710, y: 932, psiDeg: 0, h: 15, turm: { x: -34.5, y: 32, r: 5.5, h: 17 }, fluegel: [[[-32.6, 19], [29.7, 19], [26.6, 31.7], [-34, 31.8]], [[-25, -19.2], [38.7, -19.2], [41.6, -31.3], [-21, -32]], [[-33.6, 24], [-21, 24], [-13, -18.5], [-25.5, -20.5]], [[20.5, 20], [29.7, 20], [38.7, -21], [29.5, -21]]] }, { art: 'kirchturm', x: -531, y: 1428.5, psiDeg: 16, b: 7, h: 26, helm: 18, dach: '#4b5058', wand: '#9a4a38' }, { art: 'muehle', x: -466.8, y: 874.8, psiDeg: 230, b: 9.5, h: 19, farbe: '#8a5a45' }],
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
@@ -288,7 +321,13 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Zwischen den Molen hindurch in den Vorhafen, das Yachtbecken liegt im Osten. Die Tiefe der Einfahrt ist geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, walmdach: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    // Nach Fotos (visitdenmark.com, gesehen 2026-12-26): weiße Häuser mit roten Ziegeln oder grauem Eternit, schwarze Scheunen mit rotem Dach. Dachformen aus OpenStreetMap
+    hausfarben: [['#f1eee6', '#a8432f'], ['#f1eee6', '#8d8a82'], ['#efece2', '#a8432f'], ['#2b2826', '#9c4032'], ['#f3f1ea', '#77736b'], ['#8d4a38', '#a04a35']], geschosse: [1, 1],
+    einzelhaus: [
+      { x: 33, y: 54.5, wand: '#2a2826', dach: '#4a4c4e', h: 3.6, zelt: true }, { x: 45, y: 41, wand: '#2a2826', dach: '#4a4c4e', h: 4, zelt: true }, // Sanitärhaus und offener Schuppen am Hafen
+      { x: 12, y: 80, wand: '#f3f1ea', dach: '#a8432f', h: 3.4 }, { x: -2, y: 94, r: 6, wand: '#7a6248', dach: '#5d4b3a', h: 2.6 }, // „Den gyldene reje“, die beiden Schlafhütten
+    ],
     // winziger Inselhafen: vom Mørkedyb schmale Rinne zwischen den Pricken (Lage aus OpenStreetMap) hindurch, gut 18° rechtweisend. Rinne und Hafen 2,0 m bei
     // Mittelwasser, Rinne etwa 10 m breit, zeitweise versandet: birkholmbeboerforening.dk/havnen, gelesen 2026-12-25. Danmarks Dybdemodel kennt sie nicht.
     // w = 14: Im 10-m-Raster bleiben davon gut 10 m mit voller Tiefe. Start unter Maschine: Unter Segeln begänne die Fahrt weit draußen neben der Rinne
@@ -323,7 +362,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fehlen, ebenso der oft kräftige Strom im Sund. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0008, flaggen: DK_FLOTTE,
+    // Lyø Kirke: Lage und Grundriss aus OpenStreetMap, weiß mit Treppengiebeln und rotem Dach nach Fotos (visitdenmark.com, gesehen 2026-12-26); Höhen geschätzt
+    wahrzeichen: [{ art: 'treppenkirche', x: -449.1, y: -995.8, psiDeg: -5.4, l: 17, b: 9, h: 5, helm: 0, chor: { l: 6.8, b: 7, h: 8.5 } }],
     // von Nordost aus tiefem Wasser in die schmale Einfahrt an der Ostmole
     start: { x: 60, y: 150, psiDeg: -100 },
     box: [-25, -30], boxText: 'am Mittelsteg im Hafenbecken',
@@ -657,7 +698,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Die Johan Frisosluis nebenan ist nicht zu befahren.',
   },
   {
-    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // Badehotel: rot mit weißem Zierwerk und dunklem Dach, Grundriss aus OpenStreetMap, Fronten nach Fotos
     wahrzeichen: [{ art: 'badehotel', x: 530.7, y: 625.1, psiDeg: -5.6 }],
     // bewaldeter Hang gleich hinter dem Hotel, nach Fotos; Waldfläche aus OpenStreetMap, Baumhöhen geschätzt
@@ -681,7 +722,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Durchfahrt an der Sandzunge ist nur wenige Bootsbreiten breit. Halt dich genau zwischen den Tonnen, daneben wird es sofort flach. Die Tiefen dort sind geschätzt.',
   },
   {
-    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // südwestlich vor dem Haken, Kurs auf die Lücke südlich seiner Spitze
     start: { x: -430, y: -330, psiDeg: 14 },
     // Zugang um die Spitze herum; Tiefe geschätzt, das 50-m-Raster verwischt sie mit dem Strand
@@ -694,7 +735,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'bake', x: -402.7, y: -64.3, psiDeg: 20 }],
   },
   {
-    id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'), naturufer: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'), naturufer: true, walmdach: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    // Schwarze Hütten mit Reetdach beim Yachthafen Gambøt: Aussehen nach Foto (visitdenmark.com, gesehen 2026-12-27); dass es diese Reihe ist, ist angenommen
+    einzelhaus: [[-259, 10], [-252, 10], [-242, 11], [-220, 8], [-214, 9], [-207, 7], [-200, 6], [-193, 4.5], [-182, 0], [-176, -2]].map(([x, y]) => ({ x, y, r: 2.5, wand: '#26231f', dach: '#6f604c', h: 3.4 })),
     // aus dem Svendborgsund, Kurs in die Bucht
     start: { x: -790, y: -480, psiDeg: 45 },
     box: [-235, -70], boxText: 'an einem der Stege am Nordufer', quay: [-318, -100], quayText: 'an einem der langen Stege am Nordufer',
@@ -702,7 +745,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Bucht ist nach Westen offen und sonst rundum geschützt. Südlich der Mitte wird es schnell flach.',
   },
   {
-    id: 'lindelse', name: 'Lindelse Nor (Ankerbucht)', laden: () => import('./lindelse.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'lindelse', name: 'Lindelse Nor (Ankerbucht)', laden: () => import('./lindelse.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // von Norden in das Noor
     start: { x: 100, y: 800, psiDeg: 235 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -950,7 +993,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Der Hafen ist winzig, die Einfahrt im Umriss von OpenStreetMap keine 10 m breit. Die Tiefen sind geschätzt.',
   },
   {
-    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, walmdach: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    // Nach Fotos (visitdenmark.com, lex.dk, gesehen 2026-12-27): weiße und gelbe Schifferhäuser unter Reet, roten oder dunklen Ziegeln (Verteilung erfunden),
+    // das weiße Hotel Troense mit dunklem Dach über dem Hafen (Höhe geschätzt)
+    hausfarben: [['#f1eee6', '#6f604c'], ['#f3f1ea', '#a8432f'], ['#ecd9a0', '#6f604c'], ['#f1eee6', '#4a4b4d'], ['#e9dcc0', '#a8432f'], ['#9a4a38', '#a04a35'], ['#efece2', '#4a4b4d']],
+    einzelhaus: [{ x: -238, y: -404, r: 6, wand: '#f5f4ef', dach: '#3c3f42', h: 8 }],
     start: { x: -20, y: 10, psiDeg: 240 },
     // Hafentiefe geschätzt
     startAufgabe: { x: -120, y: -110, psiDeg: 225 },

@@ -169,6 +169,10 @@ body.compact .ln-tat > .slip { flex-basis: 60px; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast.warn { border-color: var(--warn); color: var(--warn); }
 #toast.ok { border-color: var(--acc2); color: var(--acc2); }
+#fluch { position: absolute; top: 122px; left: 50%; width: max-content; max-width: min(460px, calc(100vw - 24px)); transform: translate(-50%, -8px); z-index: 5; opacity: 0; pointer-events: none;
+  padding: 10px 16px; border-radius: 16px; font-size: 16px; font-weight: 600; line-height: 1.35; color: #14202c; background: #fff7e0; border: 2px solid #14202c; transition: opacity .25s, transform .25s; }
+#fluch b { display: block; font-size: 11px; letter-spacing: .04em; color: #8a4b12; }
+#fluch.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* Kompaktes Layout (body.compact, per JS): Tab-Leiste unten, darüber das Steuer, Panels als Sheet über dem Steuer */
 body.compact { --helm-h: 232px; }

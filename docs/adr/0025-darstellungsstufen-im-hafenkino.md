@@ -39,7 +39,7 @@ sich die Bühne `src/view/scene.ts`, soll aber unverändert bleiben.
   auf einem M4 Pro, die Wolken am Himmel bleiben); unter 12 fps nach 2 s beides zusammen. Der Knopf blinkt und nennt den Grund. Die gesunkene Stufe gilt zwei Wochen
   lang auch für den nächsten Start (`hafen.qualitaet.auto`), eine eigene Wahl geht vor. Gezählt werden Bilder je Sekunde; vorher blieben Rechner
   unter 4 fps unbemerkt, und Ruckler gingen im Mittelwert unter.
-- „Normal“ und „einfach“ arbeiten in großen Häfen weniger Nachbarboote aus (20 bzw. 8 statt 40, `bootsfeld.ts`) und verzichten auf Milchglas hinter
+- „Normal“ und „einfach“ arbeiten in großen Häfen weniger Nachbarboote aus (`REICHWEITE` in `bootsfeld.ts`, ADR 0040) und verzichten auf Milchglas hinter
   den Tafeln. Für alle Stufen: Dalben und Poller je 80-m-Feld in einem Netz, feste Teile rechnen ihre Lage einmal, keine Kantenglättung am
   Bildschirmpuffer. Gemessen in Medemblik (874 Dalben), M4 Pro mit sechsfach gedrosseltem Prozessor, „normal“: 15 bis 18 statt 46 ms Rechenzeit je Bild,
   bis zum ersten Bild 4,2 statt 8,4 s. Auf einem echten alten Windows-Rechner ist nichts gemessen.

@@ -16,7 +16,7 @@ import { buildHarbor, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
-import { Skipperlaune } from '../src/hafen/fluchen';
+import { dauer, Skipperlaune } from '../src/hafen/fluchen';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../src/model/rig';
 import { leuchtet, lightSequence } from '../src/model/kennung';
 import { Pendler, Traffic } from '../src/hafen/traffic';
@@ -222,9 +222,13 @@ const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
     report('Sunbeam 40: Heck', Math.abs(rad - p.propX - 1) < 0.25 && p.rudderX - (-b.hull.loa / 2) > 1.5 && klampe[0] > b.hull.loa * (0.5 - b.hull.badeheck!.von), `Propeller ${(rad - p.propX).toFixed(2)} m hinter dem Rad, Heck ragt ${(p.rudderX + b.hull.loa / 2).toFixed(2)} m hinter das Ruder`);
   }
   {
-    const laune = new Skipperlaune(() => 0.5), a = Array.from({ length: 12 }, () => laune.rums(1, false));
-    report('Skipper flucht', a.every((t, i) => !i || t !== a[i - 1]) && laune.rums(1, true) !== '', `${a[0]} … ${a[11]}`);
-    laune.neu(); report('Skipper flucht über das Heck', /Heck|Hinten|hinten|Vorn/.test(laune.rums(1, true)), '');
+    // alle 20 s eine Panne: nie zweimal derselbe Spruch hintereinander, nach drei Pannen auch Wutanfälle
+    let wuerfel = 0; const laune = new Skipperlaune(() => (wuerfel = (wuerfel + 0.37) % 1)), a = Array.from({ length: 24 }, (_, i) => laune.sagt('kai', i * 20));
+    report('Skipper flucht', a.every((t, i) => !!t && (!i || t !== a[i - 1])) && new Set(a).size > 10, `${new Set(a).size} verschiedene Sprüche in ${a.length} Stößen`);
+    laune.neu(); const heck = laune.sagt('heck', 0) ?? '';
+    report('Skipper flucht über das Heck', /Heck|Hinten|hinten|HINTEN|Vorn/.test(heck) && dauer(heck) >= 5.5 && dauer(heck) <= 10, `${heck} (${dauer(heck).toFixed(1)} s)`);
+    laune.neu(); const ruhig = laune.sagt('geschafft', 0), leine = laune.sagt('leine', 1), nochmal = laune.sagt('leine', 14), unterbricht = laune.sagt('schraube', 15, true), drein = laune.sagt('kai', 16), fest = laune.sagt('geschafft', 40);
+    report('Skipper: Reihenfolge', ruhig === null && !!leine && nochmal === null && !!unterbricht && drein === null && !!fest, 'ohne Panne kein Wort, Leine höchstens alle 25 s, Schraube geht vor, am Ende erleichtert');
   }
 }
 
@@ -778,6 +782,50 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
   const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
   const daneben = bh.points.filter((q) => q.kind === 'poller' && !bh.areas.some((a) => a.kind === 'steg' && innen(a.pts, q.x, q.y))).length;
   report('Birkholm: Poller nur auf Stegen', !daneben, `${daneben} daneben`);
+}
+
+// Kartendetails auf Birkholm: Wege, Hecken, Deiche und Teiche sind da, der Dorfteich liegt zwischen den Häusern, Kräne und Masten nicht im Wasser
+{
+  const bh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'birkholm')!), u = bh.umgebung!;
+  const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
+  const zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0, dorfteich = u.teiche?.some((p) => innen(p, 366, 424));
+  const imWasser = (u.dinge ?? []).filter((d) => !bh.areas.some((a) => innen(a.pts, d.x, d.y))).length, haeuser = [...bh.buildings, ...(bh.stadt ?? [])];
+  report('Birkholm: Landschaft aus der Karte', zahl('hecke') > 20 && zahl('weg') > 15 && zahl('deich') > 8 && !!dorfteich && imWasser <= 2 && haeuser.every((q) => q.fest) && haeuser.filter((q) => q.zelt).length === 2,
+    `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${zahl('deich')} Deiche, ${u.teiche?.length} Teiche, ${u.dinge?.length} Kleinteile (${imWasser} im Wasser), ${haeuser.length} Häuser`);
+}
+
+// Dyvig: Gehölze nach Satellitenkarte liegen richtig herum – Bäume am Hof der Einfahrt und am Waldhang, keine auf der Sandzunge und mitten in der Bucht
+{
+  const u = buildPlanHarbor(b, PLANS.find((q) => q.id === 'dyvig')!).umgebung!, bd = u.baumdecke!, bits = Buffer.from(bd.m, 'base64');
+  const baum = (x: number, y: number) => { const n = Math.floor((y - bd.y0) / bd.cell) * bd.nx + Math.floor((x - bd.x0) / bd.cell); return !!((bits[n >> 3] >> (n & 7)) & 1); };
+  let zahl = 0; for (let n = 0; n < bd.nx * bd.ny; n++) zahl += (bits[n >> 3] >> (n & 7)) & 1;
+  report('Dyvig: Gehölze am richtigen Ort', baum(-190, -530) && baum(580, 690) && !baum(-334, -428) && !baum(0, 100) && zahl > 6000 && zahl < 10000, `${zahl / 100} ha Bäume`);
+}
+
+// Ærøskøbing: Die Badehäuschen auf der Landzunge sind klein, bunt und niedrig
+{
+  const ah = buildPlanHarbor(b, PLANS.find((q) => q.id === 'aeroeskoebing')!), huetten = [...ah.buildings, ...(ah.stadt ?? [])].filter((q) => q.fest);
+  report('Ærøskøbing: Badehäuschen am Vesterstrand', huetten.length >= 35 && huetten.length <= 50 && new Set(huetten.map((q) => q.color)).size >= 5 && huetten.every((q) => q.h < 8), `${huetten.length} Häuschen, ${new Set(huetten.map((q) => q.color)).size} Farben`);
+}
+
+// Faaborg: Altstadt aus den Häuserblocks der Karte, Schiffe als feste Hindernisse, Start und Einfahrt bleiben frei davon
+for (const id of ['faaborg', 'faaborg-stadt']) {
+  const cfg = PLANS.find((q) => q.id === id)!, fh = buildPlanHarbor(b, cfg), haeuser = (fh.hauszeilen ?? []).reduce((q, z) => q + z.haeuser.length, 0), schiffe = fh.schiffe ?? [];
+  report(`${fh.name}: Altstadt mit Häuserzeilen`, haeuser > 500 && haeuser < 1000 && (fh.hauszeilen ?? []).some((z) => z.haeuser.some((w) => w.fach)), `${haeuser} Häuser in ${fh.hauszeilen?.length} Zeilen`);
+  report(`${fh.name}: Fähren und Segler liegen fest im Wasser`, schiffe.length === 5 && schiffe.every((s) => fh.obstacles.some((o) => o.kind === 'boot' && o.pts.length === 8 && Math.hypot(o.pts.reduce((q, p) => q + p[0], 0) / 8 - s.x, o.pts.reduce((q, p) => q + p[1], 0) / 8 - s.y) < 3) && !fh.areas.some((a) => a.pts.some(([x, y]) => { const w = (-s.psiDeg * Math.PI) / 180, dx = x - s.x, dy = y - s.y; return Math.abs(dx * Math.cos(w) - dy * Math.sin(w)) < s.l / 2 - 1 && Math.abs(dx * Math.sin(w) + dy * Math.cos(w)) < s.b / 2 - 0.5; }))), `${schiffe.length} Schiffe`);
+}
+
+// Häuserblocks mit Innenhof fehlten früher (Mindestzahlen knapp unter dem Import vom 2026-12-27); Rathäuser, Schulen usw. bleiben Einzelbauten, das Schloss steht nur einmal
+for (const [id, wohn, gross] of [['soenderborg', 12, 2], ['soenderborg-stadt', 9, 4], ['svendborg-stadt', 20, 3], ['kerteminde', 10, 1], ['vordingborg', 11, 2]] as const) {
+  const cfg = PLANS.find((q) => q.id === id)!, D = cfg.data, h = buildPlanHarbor(b, cfg), s = h.wahrzeichen?.find((w) => w.art === 'schloss');
+  const doppelt = !!s && [...D.bloecke!, ...(D.grossbauten ?? [])].some((p) => Math.hypot(p.reduce((q, v) => q + v[0], 0) / p.length - s.x, p.reduce((q, v) => q + v[1], 0) / p.length - s.y) < 40);
+  report(`${h.name}: Häuserblocks aus der Karte`, D.bloecke!.length >= wohn && (D.grossbauten?.length ?? 0) >= gross && (h.hauszeilen?.length ?? 0) > D.bloecke!.length * 4 && !doppelt, `${D.bloecke!.length} Blocks, ${D.grossbauten?.length} große Bauten`);
+}
+
+// Dieselben Kartendetails in den übrigen durchgesehenen Häfen (Mindestzahlen knapp unter dem Import vom 2026-12-26)
+for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8], ['dyvig', 50, 100, 9], ['troense', 50, 180, 3], ['thuroebund', 40, 450, 1], ['aeroeskoebing', 55, 250, 12], ['faaborg-stadt', 9, 500, 4]] as const) {
+  const u = buildPlanHarbor(b, PLANS.find((q) => q.id === id)!).umgebung!, zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0;
+  report(`${id}: Landschaft aus der Karte`, zahl('hecke') >= hecken && zahl('weg') >= wege && (u.teiche?.length ?? 0) >= teiche, `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${u.teiche?.length} Teiche`);
 }
 
 // Walmdach: First auf halber Breite mal Neigung, auch über L und Kreuz; fast alle echten Umrisse der Adria gehen auf (sonst Flachdach)

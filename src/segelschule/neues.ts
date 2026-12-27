@@ -17,6 +17,39 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Bäume mit Laub, Boote schon von weitem schön',
+    text: 'Bäume und Sträucher haben jetzt Blätter und Äste statt eckiger Kronen. Die Nachbarboote zeigen Reling, Aufbau und Beschläge jetzt schon auf große Entfernung. Das kurze Haken beim Näherkommen, besonders in vollen Häfen, soll damit verschwinden.',
+  },
+  {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Faaborg mit Altstadt, Fähren und alten Holzschiffen',
+    text: 'Hinter dem Kai stehen jetzt die bunten Häuserzeilen mit Fachwerk, roten Dächern und Schornsteinen. Auf der Hafenzunge liegen dunkle Holzschuppen und drei alte Segler, daneben die Inselfähren.',
+    bild: { name: 'faaborg', alt: 'Ein Segelboot läuft in den Hafen von Faaborg ein, am Kai liegen alte Holzsegler' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=faaborg-stadt', text: 'Nach Faaborg' },
+  },
+  {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Ærøskøbing mit seinen bunten Badehäuschen',
+    text: 'Auf der Landzunge am Vesterstrand stehen jetzt die kleinen Badehäuschen in Rot, Gelb und Blau. In der Stadt und ringsum kommen Wege, Hecken, Bäume und richtige Dächer dazu.',
+    bild: { name: 'aeroeskoebing', alt: 'Bunte Badehäuschen auf der Landzunge von Ærøskøbing, davor ein Segelboot' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=aeroeskoebing', text: 'Nach Ærøskøbing' },
+  },
+  {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Dyvig, Troense und Thurø Bund liegen jetzt im Grünen',
+    text: 'Die Bäume stehen jetzt, wo sie auch in Wirklichkeit stehen, bis hinunter ans Wasser. Dazu kommen Wege, Hecken und richtige Dächer, in Troense die alten Schifferhäuser unter Reet und das weiße Hotel über dem Hafen. Häfen mit Hügeln zeichnet das Hafenkino außerdem sparsamer.',
+    bild: { name: 'dyvig-ufer', alt: 'Ein Segelboot in der Dyvig vor dem bewaldeten Ufer' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=dyvig', text: 'In die Dyvig' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Der Skipper schimpft jetzt laut',
+    text: 'Ob Kai, Dalben, Nachbarboot, Patenthalse oder Leine in der Schraube: Der Skipper hat zu jedem Missgeschick etwas zu sagen, und mit Ton hörst du ihn. Stein, Holz und Boot krachen unterschiedlich. Mit 🔊 (Taste T) ist Ruhe.',
+    link: { href: '/hafenkino/', text: 'Ins Hafenkino' },
+  },
+  {
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Fünf dänische Häfen, wie sie wirklich aussehen',
+    text: 'Die kleine Insel hat jetzt ihr Dorf mit weißen Höfen um den Teich, Kieswege, Hecken und hohes Gras. Am Hafen stehen die schwarzen Holzhäuschen, der gelbe Kran und der Dannebrog. Auch Bagenkop, Korshavn, Lindelse Nor und Lyø haben jetzt ihre Wege, Hecken und Teiche, Lyø dazu seine weiße Dorfkirche.',
+    bild: { name: 'birkholm', alt: 'Der kleine Hafen von Birkholm mit schwarzen Holzhäuschen, Kran und dänischer Flagge' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
+  },
+  {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gemessene Tiefen in den Niederlanden',
     text: '15 Häfen von Cadzand bis Terschelling zeigen draußen die Tiefen nach Peilungen der niederländischen Wasserbehörde. Vor Terschelling und Vlieland siehst du jetzt das Watt neben den Rinnen, am Haringvreter ankerst du auf der Kante neben der Hauptrinne.',
     link: { href: '/hafenkino/?boot=auguste&hafen=terschelling', text: 'Nach Terschelling' },
@@ -30,7 +63,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Genauere Tiefen in der Dänischen Südsee',
     text: 'Neun Häfen und Buchten, darunter Svendborg, Marstal und Faaborg, zeigen die Tiefen jetzt nach dem amtlichen dänischen Tiefenmodell. In Birkholm führt die schmale Rinne genau zwischen den Pricken hindurch.',
-    link: { href: '/hafenkino/?boot=auguste&hafen=birkholm', text: 'Nach Birkholm' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=svendborg', text: 'Nach Svendborg' },
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gedränge in Schleuse und Kanal',

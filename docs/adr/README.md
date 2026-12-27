@@ -47,3 +47,5 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0037](0037-ansage-des-skippers.md) | Hafenkino: Ansage des Skippers, Festpunkte nach der Endlage | angenommen |
 | [0038](0038-knallvoll-in-kanal-und-schleuse.md) | Hafenkino: „Knallvoll“ auch in Kanälen und Schleusen | angenommen |
 | [0039](0039-was-ist-neu.md) | „Was ist neu?“ auf der Startseite, Entscheidung je Commit | angenommen |
+| [0040](0040-nachbarboote-in-drei-formen.md) | Hafenkino: Nachbarboote in drei Formen, unterwegs wird nichts gebaut | angenommen |
+| [0041](0041-laubbaeume-als-bilder.md) | Hafenkino: Laubbäume als gemalte Bilder | angenommen |

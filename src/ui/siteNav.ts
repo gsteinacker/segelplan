@@ -1,6 +1,7 @@
-// Menü links in der Kopfleiste aller Apps: Wechsel zwischen Segelplan, Hafenkino und Kartentisch, dazu die Karten
-// des Kartentischs, die Hilfe, ganz oben die Startseite der Segelschule und die Auguste-Webseite. Auf der Auguste-Webseite (Build im Modus „auguste“)
-// stehen oben auch die Seiten der Webseite, und der Knopf heißt „Auguste von Orust ☰“; sonst nur ☰.
+// Menü links in der Kopfleiste aller Apps, nach Nähe sortiert: Segelschule und ihre Apps, dann Neues, Hilfe, Feedback und
+// Unterstützung, unten die Auguste-Webseite und die Pflichtangaben. Die Karten des Kartentischs wählt man dort in der Kopfleiste.
+// Auf der Auguste-Webseite (Build im Modus „auguste“) stehen statt des einen Verweises die Seiten der Webseite, und der Knopf
+// heißt „Auguste von Orust ☰“; sonst nur ☰.
 
 import { oeffneFeedback } from './feedback';
 import { LINKS, onAugusteSite } from './links';
@@ -12,15 +13,6 @@ const SITE = [
   ['Basteln', '/basteln/'],
   ['Segeln', '/segeln/'],
   ['Crew', '/crew/'],
-] as const;
-
-/** Karten des Kartentischs (wie REVIERE in karte/reviere.ts – der Selbsttest prüft, dass beides übereinstimmt).
- *  Hier als eigene Liste, damit Segelplan und Hafenkino nicht den Kartentisch laden. */
-export const KARTEN = [
-  ['suedsee', 'Dänische Südsee'],
-  ['deutsche-bucht', 'Deutsche Bucht'],
-  ['ostfriesland', 'Ostfriesisches Watt'],
-  ['kanalinseln', 'Kanalinseln'],
 ] as const;
 
 export { onAugusteSite };
@@ -35,7 +27,7 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
   btn.className = 'sitenav-btn';
   btn.setAttribute('aria-haspopup', 'true');
   btn.setAttribute('aria-expanded', 'false');
-  btn.title = site ? 'Auguste von Orust – Menü: Webseite, Apps und Karten' : 'Menü: Segelplan, Hafenkino, Kartentisch und Karten';
+  btn.title = site ? 'Auguste von Orust – Menü: Apps, Neues, Hilfe und Webseite' : 'Menü: Apps, Neues, Hilfe und Webseite';
   btn.innerHTML = `${site ? '<span class="sitenav-name"><span>Auguste</span><span>von Orust</span></span>' : ''}<span class="sitenav-icon" aria-hidden="true">☰</span>`;
   const menu = document.createElement('nav');
   menu.className = 'sitenav-menu';
@@ -45,18 +37,11 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
     a.href = href; a.textContent = label;
     if (cls) a.className = cls;
     const u = new URL(href, location.href);
-    zaehleKlick(a, 'menue', u.origin !== location.origin ? u.hostname : (u.pathname.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'startseite') + (u.searchParams.get('karte') ? `-${u.searchParams.get('karte')}` : ''));
+    zaehleKlick(a, 'menue', u.origin !== location.origin ? u.hostname : (u.pathname.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'startseite') + u.hash.replace('#', '-'));
     menu.append(a);
     return a;
   };
-  if (site) {
-    for (const [label, href] of SITE) link(label, href);
-    menu.append(document.createElement('hr'));
-  }
   link('🎓 Segelschule', LINKS.segelschule);
-  // auf der Webseite steht sie schon oben als „Startseite“
-  if (!site) link('⛵ Auguste von Orust', LINKS.auguste);
-  menu.append(document.createElement('hr'));
   const apps: [typeof current, string, string][] = [['segelplan', '⛵ Segelplan', LINKS.segelplan], ['hafen', '⚓ Hafenkino', LINKS.hafen], ['karte', '🧭 Kartentisch', LINKS.karte]];
   for (const [id, label, href] of apps) {
     const a = link(label, href, id === current ? 'current' : '');
@@ -64,13 +49,8 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
     // beim Wechsel das gewählte Boot mitnehmen
     else if (boatId) a.addEventListener('click', () => { a.href = `${href}?boot=${encodeURIComponent(boatId())}`; });
   }
-  // Karten des Kartentischs direkt
-  const revier = current === 'karte' ? new URLSearchParams(location.search).get('karte') ?? localStorage.getItem('karte.revier') ?? KARTEN[0][0] : null;
-  for (const [id, name] of KARTEN) {
-    const a = link(`🗺️ ${name}`, `${LINKS.karte}?karte=${id}`, `sub${id === revier ? ' current' : ''}`);
-    if (id === revier) a.setAttribute('aria-current', 'page');
-  }
   menu.append(document.createElement('hr'));
+  link('✨ Was ist neu?', LINKS.neues);
   link('⌨ Tastatur und Hilfe', { segelplan: LINKS.hilfeSegelplan, hafen: LINKS.hilfeHafen, karte: LINKS.hilfeKarte }[current]);
   const fb = document.createElement('button');
   fb.type = 'button'; fb.textContent = '💬 Feedback geben';
@@ -83,6 +63,10 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
   spende.addEventListener('click', () => set(false));
   zaehleKlick(spende, `menue-${current}`, 'spende');
   menu.append(spende);
+  menu.append(document.createElement('hr'));
+  if (site) for (const [label, href] of SITE) link(label, href);
+  else link('⛵ Auguste von Orust', LINKS.auguste);
+  menu.append(document.createElement('hr'));
   link('Impressum', LINKS.impressum, 'small');
   link('Datenschutz', LINKS.datenschutz, 'small');
 

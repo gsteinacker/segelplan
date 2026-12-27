@@ -76,6 +76,21 @@ npx tsx scripts/import-harbors.ts [id …]
   Ferienhäuser (`ferienhaeuser`) sind den Fotos nachempfunden, ihre Verteilung ist erfunden.
 - **Naturufer** (`naturufer` in `plans/index.ts`, `src/view/naturufer.ts`, Dänische Südsee): Sandstreifen, Schilf und Findlinge statt Steinkante. Der Verlauf folgt der Uferlinie, die
   Verteilung ist erfunden. Schmales Land gilt im Hafen als Mole und behält seine Kante. Nicht in Häfen mit Tide: Dort fiele der Streifen trocken.
+- **Kartendetails** (`details` in `HARBORS`, bisher Birkholm, Bagenkop, Korshavn, Lindelse Nor, Lyø, Dyvig, Troense, Thurø Bund, Ærøskøbing und Faaborg; nachtragen mit `--nur-details`): Hecken, Wege, Deiche, Gräben, Teiche, bewohnte Grundstücke, Bänke, Laternen, Fahnenmasten, Kräne
+  aus OpenStreetMap (`umgebung.linien` usw.). Gezeichnet in `landschaft.ts` und `kleinteile.ts`, nur fürs Bild. Geschätzt: Breiten, Höhen (Deich 1,5 m), Bäume auf den Grundstücken.
+  Farben der Häuser auf Birkholm nach Fotos (visitdenmark.com, gesehen 2026-12-26, nur als Vorlage), die Zuordnung ist erfunden; Hafenhäuschen nach Foto.
+  Faaborg: Häuserblocks mit Innenhof sind in OpenStreetMap Relationen; `bloecke: true` holt sie (`--nur-bloecke`), im Bild werden daraus Zeilen schmaler Häuser; Krankenhäuser, Schulen, Rathäuser usw. (`grossbauten`) bleiben Einzelbauten. Ebenso in Sønderborg, Svendborg, Kerteminde und Vordingborg. Echt ist die
+  Außenkante, Breiten, Höhen, Farben und Fachwerk sind erfunden nach Fotos (visitdenmark.com, commons.wikimedia.org, gesehen 2026-12-27). Fähren an den Anlegern der
+  Fährlinien aus OpenStreetMap, Faaborg III 40 × 11 m (vesselfinder.com), die nach Søby geschätzt; Holzsegler am Yderhavn erfunden (`src/view/schiffe.ts`).
+  Ærøskøbing: Badehäuschen am Vesterstrand einzeln aus OpenStreetMap (`badehuetten`; die nördlichen liegen außerhalb des Ausschnitts), Farben erfunden nach dem Vorbild von
+  Fotos (visitdenmark.com, bolius.dk, gesehen 2026-12-27), Höhe geschätzt.
+  Troense: Farben und Reetdächer nach Fotos (visitdenmark.com, lex.dk, gesehen 2026-12-27), Verteilung erfunden, Höhe des Hotels geschätzt. Thurø Bund: Aussehen der
+  schwarzen Reethütten nach Foto (visitdenmark.com, gesehen 2026-12-27), ihre Zuordnung angenommen.
+  Lyø Kirke: Grundriss aus OpenStreetMap, Aussehen nach Foto (ebenda), Höhen geschätzt. Breite Scheunen der Dörfer tragen flacher geneigte Dächer (Faustregel).
+- **Gehölze nach Satellitenkarte** (`baumdecke` in `HARBORS`, bisher Dyvig, Troense, Thurø Bund, Ærøskøbing und Faaborg; mit `--nur-details`): Baumflächen aus ESA WorldCover 2021 v200 (10 m, Sentinel-1/-2,
+  CC BY 4.0, `scripts/worldcover.ts`), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt. Vorgeschriebene Angabe: „© ESA WorldCover project 2021 / Contains modified
+  Copernicus Sentinel data (2021) processed by ESA WorldCover consortium“. Am Ufer dicht, dahinter ausgedünnt; Höhe und Art der Bäume geschätzt. Mit den Fotos auf
+  harbourmaps.com verglichen (gesehen 2026-12-27).
 - **Dyvig, Thurø Bund, Lindelse Nor:** größerer Ausschnitt mit Geländehöhen (EMODnet), fester Nullpunkt. In Lindelse Nor sind die Höhen mit 1,6 angehoben, weil das Raster die Hügelinseln
   abflacht (geschätzt). Farben der Dorfhäuser (`ferienhaeuser: 'dorf'`) sind erfunden. Die Kühe an der Dyvig (`src/view/kuehe.ts`) folgen der
   Beobachtung eines Seglers, Maße nach Faustwerten; ringsum stehen kein Schilf und keine erfundenen Bäume. Badehotel Dyvig: Umriss aus OpenStreetMap, Fronten, Farben und Höhen nach Fotos (nur als

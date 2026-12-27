@@ -59,6 +59,7 @@ export function buildHolzmole(umriss: P[], hoehe: number, fest: P[][]): THREE.Gr
     group.add(g);
   }
   // Schmal: ganz Bohlendeck. Breit: Findlinge zwischen den Wänden, dazu das Deck nur als Steg am Rand nicht nötig
+  if (breite < 1.5) return group; // dünner Schirm: nur die Pfahlwand
   if (breite < 7) {
     const shape = new THREE.Shape(umriss.map(([x, y]) => new THREE.Vector2(x, y)));
     // bis unter Wasser geschlossen: sonst sieht man zwischen den Pfählen ins Dunkle unter dem Deck

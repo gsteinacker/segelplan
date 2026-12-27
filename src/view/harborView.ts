@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { BoatPreset, SailRole } from '../model/types';
 import { buildRig, deckHeight, DEFAULT_TRIMS } from '../model/rig';
 import { buildHydro } from '../physics/hydro';
-import { buildSchoenesBoot, type BootsBild } from './schoenesBoot';
+import { buildSchoenesBoot, type BootsBild, schildStoff, type Schild } from './schoenesBoot';
 import { buildBaum } from './persenning';
 
 // Erfundene Namen und Heimathäfen für die Spiegel, je Boot fest gewählt
@@ -17,7 +17,8 @@ import { Bootsfeld, FELD_AB, flaggenOrt } from './bootsfeld';
 import { buildFlagge } from './flagge';
 import { buildFeuertraeger, buildSeezeichen } from './seezeichen';
 import { buildWahrzeichen } from './wahrzeichen';
-import { haeuserAusUmriss, haeuserGemessen } from './haeuser';
+import { buildSchiffe } from './schiffe';
+import { dorfWalm, haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
 import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
@@ -70,6 +71,16 @@ export function buildMooredBoat(b: BoatPreset, bild: BootsBild = {}): THREE.Grou
   return g;
 }
 
+const muster = new Map<string, THREE.Group>();
+/** Nachbarboot: je Typ (und Zustand des Teaks) einmal gebaut, dann kopiert. Netze und Werkstoffe teilen sich alle Kopien, eigen ist nur der Name. */
+function nachbarboot(b: BoatPreset, name: [string, string], vergraut: boolean): THREE.Group {
+  const k = `${b.id} ${vergraut}`; let m = muster.get(k);
+  if (!m) muster.set(k, m = buildMooredBoat(b, { nachbar: true, name, vergraut }));
+  const g = m.clone(true);
+  g.traverse((o) => { if (o.userData.schild) (o as THREE.Mesh).material = schildStoff(name, o.userData.schild as Schild); });
+  return g;
+}
+
 export function placeBoat(g: THREE.Object3D, x: number, y: number, psi: number) {
   g.position.set(x, 0, -y);
   g.rotation.set(0, psi, 0);
@@ -104,8 +115,8 @@ export class HarborView {
   private zone: THREE.Group | null = null;
   /** was schwimmt: Nachbarboote, Mooringbojen, Tonnen – mit größtem Ausschlag (rad), Periode (s), Hub (m), Länge und Breite (m) */
   private schwimmt: { g: THREE.Object3D; psi: number; mass: [number, number]; neigung: number; periode: number; hub: number; phase: number }[] = [];
-  private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number, mass: [number, number] = [0.6, 0.6]) {
-    this.schwimmt.push({ g, psi, mass, neigung, periode, hub, phase: this.schwimmt.length * 2.4 });
+  private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number, mass: [number, number] = [0.6, 0.6], nr = this.schwimmt.length) {
+    this.schwimmt.push({ g, psi, mass, neigung, periode, hub, phase: nr * 2.4 });
   }
 
   /** Was schwimmt, bewegt sich: Wiegen fürs Auge, dazu die Wellen eines vorbeifahrenden Schiffs; Schaum an den Molen.
@@ -256,18 +267,18 @@ export class HarborView {
     // Nachbarboote
     const baue = (n: Neighbor, i: number) => {
       // jedes dritte Nachbarboot mit vergrautem Teak
-      const g = buildMooredBoat(n.boat, { nachbar: true, name: n.name ?? bootsName(i + 1), vergraut: i % 3 === 1 });
+      const g = nachbarboot(n.boat, n.name ?? bootsName(i + 1), i % 3 === 1);
       if (n.flagge) { const f = buildFlagge(n.flagge); f.position.copy(flaggenOrt(n.boat)); g.add(f); }
       steh(g);
       placeBoat(g, n.x, n.y, n.psi);
       return g;
     };
     // Rollperiode wächst mit der Breite (Faustregel rund 1 s je Meter)
-    const schwimmt = (g: THREE.Group, n: Neighbor) => this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam]);
+    const schwimmt = (g: THREE.Object3D, n: Neighbor, i: number) => this.schwimmer(g, n.psi, 0.016, Math.max(2.6, n.boat.hull.beam), 0.02, [n.boat.hull.lwl, n.boat.hull.beam], i);
     if (h.neighbors.length >= FELD_AB) {
-      this.feld = new Bootsfeld(h.neighbors, baue, schwimmt, (g) => { this.schwimmt = this.schwimmt.filter((s) => s.g !== g); });
+      this.feld = new Bootsfeld(h.neighbors, { voll: baue, muster: (_n, i) => String(i % 3 === 1), grob: (n) => buildMooredBoat(n.boat, { nachbar: true, grob: true }), an: schwimmt, ab: (g) => { this.schwimmt = this.schwimmt.filter((s) => s.g !== g); } });
       this.group.add(this.feld.group);
-    } else h.neighbors.forEach((n, i) => { const g = baue(n, i); schwimmt(g, n); this.group.add(g); });
+    } else h.neighbors.forEach((n, i) => { const g = baue(n, i); schwimmt(g, n, i); this.group.add(g); });
     const beweglich = new Set(this.schwimmt.map((s) => s.g));
     for (const c of this.group.children) { steh(c); if (!beweglich.has(c)) { c.updateMatrix(); c.matrixAutoUpdate = false; } }
     this.group.matrixAutoUpdate = false;
@@ -353,7 +364,7 @@ export class HarborView {
       // Wo man anlegt (Poller), bleibt die Mole eine Mauer; sonst geschüttete Steine
       if (a.kind === 'mole' && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) {
         const fest = festes.filter((q) => q !== a).map((q) => q.pts);
-        this.group.add(h.molen === 'holz' ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
+        this.group.add(h.molen === 'holz' || a.holz ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
       }
       else groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
     }
@@ -364,6 +375,7 @@ export class HarborView {
       this.group.add(m);
       gs.forEach((g) => g.dispose());
     }
+    if (h.schiffe) this.group.add(buildSchiffe(h.schiffe));
     if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.haeuser) this.buildHaeuser(h, h.haeuser);
     // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)
@@ -375,8 +387,9 @@ export class HarborView {
       const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof };
       const flach = h.umgebung?.flach.some(([x, y]) => imUmriss(b.pts!, x, y));
       const sattel = flach ? null : satteldach(b.pts, b.h);
-      e.walls.push(wandGeometrie(b.pts, b.boden === undefined ? 1.3 : b.boden - 0.05, sattel ? sattel.traufe : b.h - 0.25, !!sattel || !istHalle(b.pts)));
-      if (sattel) e.sattel.push(sattel.g); else e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
+      const walm = sattel || flach || !h.walmdach ? null : dorfWalm(b.pts), traufe = b.h - (walm ? 1 : 0.25);
+      e.walls.push(wandGeometrie(b.pts, b.boden === undefined ? 1.3 : b.boden - 0.05, sattel ? sattel.traufe : traufe, !!sattel || !!walm || !istHalle(b.pts)));
+      if (sattel) e.sattel.push(sattel.g); else if (walm) e.sattel.push(...walm.map((g) => g.translate(0, traufe, 0))); else e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
       byColor.set(b.color, e);
     }
     for (const [color, e] of byColor) {
