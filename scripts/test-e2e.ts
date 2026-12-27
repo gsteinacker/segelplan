@@ -2719,7 +2719,7 @@ if (!PLATZ) {
   const alle = Object.keys(TESTS).filter((n) => !ONLY || ONLY.includes(n)), namen = process.env.CI ? alle.filter((n) => !NUR_LOKAL.includes(n)) : alle;
   if (namen.length < alle.length) console.log(`Nur lokal, hier übersprungen: ${alle.filter((n) => !namen.includes(n)).join(', ')}`);
   const lang = (n: string) => E2E_DAUER[n] ?? 10, meine = namen.sort((a, b) => lang(b) - lang(a)).filter((_, i) => i % rn === ri);
-  const plaetze = UPDATE ? 1 : +(wert('plaetze') ?? process.env.E2E_PLAETZE ?? (process.env.CI ? 2 : 3));
+  const plaetze = UPDATE ? 1 : +(wert('plaetze') ?? process.env.E2E_PLAETZE ?? (process.env.CI ? 2 : 4));
   process.exit(await nebeneinander(import.meta.filename, meine, E2E_ALLEIN, plaetze, UPDATE ? ['--update'] : []) ? 0 : 1);
 }
 

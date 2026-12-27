@@ -14,7 +14,7 @@ Nebendatei alles aus (ein Importskript, eine Zeile in `package.json`, ein geänd
 - **Auswahl nach Importen** (`scripts/testplan.ts`): Ein Test läuft, wenn seine Seite oder er selbst die geänderte Datei direkt oder über andere
   benutzt. Werkzeuge und Doku lösen nichts aus. In `package.json` zählen die `scripts` nicht, in `test-e2e.ts` nur die geänderten Tests, solange
   das Gerüst gleich bleibt. Was an keiner Seite und keinem Test hängt, bleibt unbekannt und löst alles aus.
-- **Nebeneinander:** `npm test` teilt lange Tests in Abschnitte (`scripts/teilen.ts`) auf bis zu acht Prozesse auf. Browser-Tests laufen in drei Prozessen
+- **Nebeneinander:** `npm test` teilt lange Tests in Abschnitte (`scripts/teilen.ts`) auf bis zu acht Prozesse auf. Browser-Tests laufen in vier Prozessen (CI: zwei)
   (`scripts/nebeneinander.ts`), jeder mit eigenem Vite und Chrome. Was Zeit oder Bilder je Sekunde misst (`E2E_ALLEIN`), läuft danach einzeln. Wer
   nebenher scheitert, wird allein wiederholt; es zählt das Ergebnis ohne Nachbarn, und der Fall wird genannt.
 - **CI auf mehreren Rechnern:** Bau, Selbsttests und Browser-Tests gleichzeitig, mit derselben Auswahl (`scripts/ci-plan.ts`). Verglichen wird mit dem

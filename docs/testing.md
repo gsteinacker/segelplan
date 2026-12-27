@@ -17,7 +17,7 @@ npm run pruefen -- --alles  # alles
 npx tsx scripts/neues-pruefen.ts  # läuft in pruefen mit: gehört zu jedem Commit eine Entscheidung zu „Was ist neu?“ (ADR 0039)
 npm run check               # TypeScript (nur src/)
 npm test                    # Selbsttests in Node, 2 bis 3 min; einzeln: npm test -- physik hafen belegung aufgaben fahrt
-npm run test:e2e            # Browser-Tests mit Chrome, drei nebeneinander (--plaetze=1: nacheinander); einzeln: npm run test:e2e -- --only=toern,demo
+npm run test:e2e            # Browser-Tests mit Chrome, vier nebeneinander (--plaetze=1: nacheinander); einzeln: npm run test:e2e -- --only=toern,demo
 npm run test:browser        # andere Browser (einmalig: npx playwright install); einzeln: -- webkit iphone
 ```
 
