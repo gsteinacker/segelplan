@@ -91,7 +91,11 @@ npx tsx scripts/import-harbors.ts [id …]
   ihre Breite, Höhen der meisten Bauten, Farben der Häuserzeilen, Lage und Größe der Fähren (nach „Tin Ujević“, 98 m). Trogir: Kamerlengo nach dem Umriss der Karte, Hauptturm 24 m nach Foto
   geschätzt (Quellen nennen 20,5 und 30 m); Brücken nach Čiovo und zum Festland von Hand eingetragen (`querung`); zwei grüne Baken tragen in der Karte rotes
   Licht, hier grün (`lichtFarbe`). Hvar: Ankerverbot in der Bucht nach cruiserswiki.org (Stand 2010, gelesen 2026-12-27).
-- **Berge am Horizont** (`src/hafen/berge.json`, Split, Trogir, Hvar): Silhouette aus den Geländehöhen von EMODnet, `npx tsx scripts/import-berge.ts [hafen …]`; einzeln und mit
+- **Inseln vor Split, Herkunft** (Vis, Komiža, Milna, Korčula, Stari Grad, Vrboska, Bol, Maslinica und die Ankerbuchten Šešula, Vinogradišće, Stončica, Stiniva, Krknjaši,
+  Lučice): Küste, Häuser, Stege und Feuer aus OpenStreetMap, Tiefen draußen aus EMODnet. Hafentiefen als vorsichtige Richtwerte, soweit gefunden nach cruiserswiki.org (gelesen
+  2026-12-27); für Maslinica fand sich keine Angabe. **Geschätzt:** Fahrrinnen, Höhen der Kirchen und Türme, Ankerplätze und Lieger. Stiniva: Felswände bis ans Wasser
+  (`steil`, Überhöhung 1,3 geschätzt), die Bojen fehlen.
+- **Berge am Horizont** (`src/hafen/berge.json`, alle Häfen in Dalmatien, nicht die Ankerbuchten): Silhouette aus den Geländehöhen von EMODnet, `npx tsx scripts/import-berge.ts [hafen …]`; einzeln und mit
   Pausen, sonst weist der Dienst ab. Farben, Dunst und feine Zacken erfunden.
 - **Meeresgrund** (`src/view/grund.ts`): heller Kalk und Seegras in Dalmatien und Dänemark, Verteilung erfunden (Modell), nur fürs Bild.
 - **Gehölze nach Satellitenkarte** (für alle Häfen, `baumdecke: false` schaltet ab; nachtragen mit `--nur-baeume`): Baumflächen, am Mittelmeer auch Buschland, aus ESA WorldCover 2021 v200 (10 m, Sentinel-1/-2,

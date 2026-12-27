@@ -103,6 +103,20 @@ interface Telltale {
 /** Glas der Toplaterne; nachts dunkel, denn im Hafen und auf See brennt das Ankerlicht nicht */
 export const TOPLICHT = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
+/**
+ * Wanten und Stage als Linien: Die Grafikkarte zeichnet sie immer mindestens einen Bildpunkt breit, in 300 m Entfernung also viel zu dick.
+ * Darum verblassen sie ab rund 25 m mit der Entfernung (Richtwert nach Augenmaß).
+ */
+function wantenstoff(): THREE.LineBasicMaterial {
+  const m = new THREE.LineBasicMaterial({ color: '#2b3036', transparent: true, opacity: 0.9 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vWeit;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\n  vWeit = -mvPosition.z;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vWeit;\nvoid main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= clamp(25.0 / max(vWeit, 1.0), 0.06, 1.0);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'wanten';
+  return m;
+}
+
 export class RigView {
   group = new THREE.Group();
   private static = new THREE.Group();
@@ -157,7 +171,7 @@ export class RigView {
     for (const [a, b] of rig.stays) pts.push(...a, ...b);
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    this.static.add(new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: '#2b3036', transparent: true, opacity: 0.9 })));
+    this.static.add(new THREE.LineSegments(sg, wantenstoff()));
     if (rig.bowsprit) {
       const { from, to } = rig.bowsprit;
       const len = Math.hypot(to[0] - from[0], to[1] - from[1]);

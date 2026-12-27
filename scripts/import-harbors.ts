@@ -120,7 +120,7 @@ const HARBORS: Def[] = [
   { id: 'sesula', name: 'Šešula', bbox: [43.3880, 16.2010, 43.3975, 16.2155], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'vinogradisce', name: 'Vinogradišće', bbox: [43.1500, 16.3810, 43.1610, 16.3980], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'stoncica', name: 'Stončica', bbox: [43.0640, 16.2380, 43.0755, 16.2580], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
-  { id: 'stiniva', name: 'Stiniva', bbox: [43.0145, 16.1640, 43.0240, 16.1800], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'stiniva', name: 'Stiniva', bbox: [43.0145, 16.1640, 43.0240, 16.1800], harbourDepth: 5.0, stadt: 30, /* Felswände bis ans Wasser, nach Fotos geschätzt */ steil: { breit: 12, hoch: 1.3 }, felskueste: 9 },
   { id: 'krknjasi', name: 'Krknjaši', bbox: [43.4330, 16.1660, 43.4450, 16.1880], harbourDepth: 4.0, stadt: 30, felskueste: 9 },
   { id: 'lucice', name: 'Lučice', bbox: [43.3000, 16.4380, 43.3130, 16.4560], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],

@@ -19,6 +19,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Vierzehn Orte auf den Inseln vor Split',
+    text: 'Acht Häfen von Vis und Komiža über Milna, Bol und Stari Grad bis Korčula, dazu sechs Ankerbuchten: Stiniva zwischen hohen Felswänden, die Blaue Lagune bei Krknjaši, Šešula, Stončica, Vinogradišće und Lučice.',
+    link: { href: '/hafenkino/?hafen=korcula', text: 'Nach Korčula' },
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Revier in Dalmatien: Split, Trogir und Hvar',
     text: 'In Split liegst du vor dem Palast des Diokletian, in Trogir an der Riva unter Palmen, in Hvar unterhalb der Festung, dahinter stehen die Berge in ihrer wirklichen Form. Das Wasser zeigt jetzt den Grund: heller Kalk, tiefes Blau und dunkle Seegrasfelder, auch in Dänemark.',
     bild: { name: 'trogir', alt: 'Die Slup Avenir vor der Riva von Trogir mit Palmen und Steinhäusern' },
