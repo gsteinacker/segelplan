@@ -524,6 +524,86 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
+    id: 'vis', stadtkai: true, name: 'Vis', land: 'HR', kueste: 'fels', laden: () => import('./vis.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    // von Nordosten in die Bucht Sv. Juraj, an der Halbinsel Prirovo vorbei zur Riva (Luka) oder nach Kut. An der Riva 3 bis 4 m (cruiserswiki.org, gelesen 2026-12-27);
+    // für Kut nennen Quellen 1,5 bis 4,5 m, hier Richtwert. Linien und Breiten geschätzt
+    start: { x: 620, y: 330, psiDeg: -135 },
+    fairways: [
+      { line: [[620, 330], [280, 0], [170, -190], [40, -260], [-120, -285]], w: 60, depth: 8 },
+      { line: [[40, -260], [-10, -365]], w: 40, depth: 3.5 },
+      { line: [[170, -190], [180, -400]], w: 40, depth: 3 },
+    ],
+    startAufgabe: { x: 170, y: -185, psiDeg: 210 },
+    box: [0, 0], boxText: '', quay: [-105, -346], quayText: 'an der Riva im Süden der Stadtbucht',
+    hinweis: 'Im Hochsommer ist die Riva oft schon mittags voll. Ruhiger liegt man in Kut im Osten der Bucht.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    // Kloster und Kirche Sv. Jere auf Prirovo, Gospa od Spilica am Weg nach Kut, Turm Perasti, Kirche Sv. Duh: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [
+      { art: 'kirche', x: 44, y: -86, psiDeg: -16, h: 9, schiffe: [[-11, -5, 13, 5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 35, y: -78, psiDeg: -16, b: 4, h: 20 },
+      { art: 'kirche', x: 253, y: -478, psiDeg: -29, h: 9, schiffe: [[-17, -8, 17, 8]], wand: '#ddd2b8', dach: '#b0704a', sued: true },
+      { art: 'wehrturm', x: -285.5, y: -268.5, psiDeg: 45, b: 8.8, h: 11, ecken: 4 },
+      { art: 'kirche', x: -418, y: -277, psiDeg: -2, h: 9, schiffe: [[-13, -5, 13, 5]], wand: '#ddd2b8', dach: '#b0704a', sued: true },
+    ],
+  },
+  {
+    id: 'komiza', stadtkai: true, name: 'Komiža', land: 'HR', kueste: 'fels', laden: () => import('./komiza.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0008,
+    // aus der offenen Westbucht nördlich um den Molenkopf (grünes Feuer E3442) in den Hafen. Quellen nennen im Hafen 2 bis 8 m, hier Richtwert; Linien und Breiten geschätzt
+    start: { x: -480, y: -120, psiDeg: 25 },
+    fairways: [{ line: [[-480, -120], [-240, 40], [-120, 115], [-20, 125], [110, 100]], w: 40, depth: 4.5 }, { line: [[-20, 125], [0, 60]], w: 40, depth: 3.5 }],
+    startAufgabe: { x: -200, y: 65, psiDeg: 30 },
+    box: [0, 0], boxText: '', quay: [0, 38], quayText: 'an der Innenseite der Mole',
+    hinweis: 'Bei West und Südwest steht der Schwell in den Hafen, dann besser nach Vis verholen. Der Schwell ist nicht nachgebildet.',
+    flaggen: ['HR', 'HR', 'AT', 'IT', 'DE', 'SI', 'AT'],
+    // Kaštel an der Wurzel der Mole: Lage, Grundriss und 15 m Höhe aus OpenStreetMap. Kirchen: Lage und Grundriss von dort, Höhen geschätzt; Sv. Nikola (Muster) liegt oben am Hang
+    wahrzeichen: [
+      { art: 'wehrturm', x: 137, y: -3, psiDeg: 58, b: 19, h: 15, ecken: 4 }, { art: 'turm', x: 131, y: -9, psiDeg: 13, b: 3.5, h: 21 },
+      { art: 'kirche', x: -175.5, y: 461.8, psiDeg: -1, h: 6, schiffe: [[-16, -6.5, 16, 6.5]], wand: '#e2d8c0', dach: '#b0704a', sued: true },
+      { art: 'kirche', x: 722, y: -313, psiDeg: 16, h: 11, schiffe: [[-13, -5, 13, 5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 742, y: -335, psiDeg: 25, b: 6, h: 19 },
+    ],
+  },
+  {
+    id: 'milna', stadtkai: true, name: 'Milna', land: 'HR', kueste: 'fels', laden: () => import('./milna.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    // von Westen an Rt Bijaka (rotes Feuer E3344) vorbei in die Bucht, der Kirchturm am Ende führt hinein. ACI Marina 2,3 bis 8 m je nach Quelle, hier Richtwert; Linien und Breiten geschätzt
+    start: { x: -620, y: 40, psiDeg: 0 },
+    fairways: [
+      { line: [[-620, 40], [-150, 10], [20, -10], [160, -45], [250, -75]], w: 50, depth: 7 },
+      { line: [[250, -75], [272, -145], [315, -215], [350, -225]], w: 26, depth: 4 },
+    ],
+    startAufgabe: { x: 60, y: -20, psiDeg: -15 },
+    box: [246, -189], boxText: 'an einem der Stege der ACI Marina', quay: [299, -132], quayText: 'am Stadtkai vor der Kirche',
+    hinweis: 'Gegen alle Winde außer West geschützt. Marina Vlaška liegt vorn in der Nordbucht.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    // Kirche Gospa od Blagovijesti mit Glockenturm, Kirche Sv. Nikola an der Nordbucht: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [
+      { art: 'kirche', x: 351.6, y: -148.2, psiDeg: 30, h: 11, schiffe: [[-9, -6.5, 9, 6.5]], wand: '#e6dcc6', dach: '#b0704a', sued: true }, { art: 'turm', x: 346, y: -160, psiDeg: 30, b: 4.5, h: 28 },
+      { art: 'kirche', x: -295.3, y: 86.7, psiDeg: 80, h: 5, schiffe: [[-4.2, -3.5, 4.2, 3.5]], wand: '#ddd2b8', dach: '#b0704a', sued: true },
+    ],
+  },
+  {
+    id: 'korcula', stadtkai: true, name: 'Korčula', land: 'HR', kueste: 'fels', laden: () => import('./korcula.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    kaimauer: [[-205, -100, 20, 150]], // Altstadt ringsum gemauert (angenommen)
+    // von Nordosten aus dem Pelješki-Kanal, an der Altstadt vorbei nach Süden, um den Kopf des Wellenbrechers in die ACI Marina. Tiefen dort 2 bis 7 m je nach Quelle, hier Richtwert; Linien und Breiten geschätzt
+    start: { x: 330, y: 130, psiDeg: -115 },
+    fairways: [
+      { line: [[330, 130], [190, -170], [150, -400], [95, -455]], w: 50, depth: 8 },
+      { line: [[95, -455], [38, -418], [20, -378], [-16, -326]], w: 22, depth: 3.5 },
+      { line: [[330, 130], [100, 330], [-160, 300], [-255, 190], [-240, 60]], w: 45, depth: 7 },
+      { line: [[-225, 60], [-209, 32], [-207, 0]], w: 14, depth: 3.5 },
+    ],
+    startAufgabe: { x: 180, y: -210, psiDeg: -100 },
+    box: [-45, -322], boxText: 'am Steg der ACI Marina', quay: [-203, 30], quayText: 'am Westkai unter der Altstadt',
+    hinweis: 'Der Westkai liegt offen zum Kanal, Maestral und Fährverkehr machen dort unruhig. Im Osten liegen Inseln und Klippen, sie sind hier nur teilweise abgebildet.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    // Kathedrale Sv. Marko und die Türme der Stadtmauer: Lage und Grundriss aus OpenStreetMap, alle Höhen geschätzt
+    wahrzeichen: [
+      { art: 'kirche', x: -70, y: 16, psiDeg: -8, h: 12, schiffe: [[-10, -11, 10, 12]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: -80, y: 11, psiDeg: -8, b: 5.5, h: 30 },
+      { art: 'wehrturm', x: -184, y: -49, psiDeg: 0, b: 17, h: 13, ecken: 24 }, { art: 'wehrturm', x: -171.5, y: -42.5, psiDeg: 0, b: 5.5, h: 17, ecken: 16 },
+      { art: 'wehrturm', x: -110.5, y: 109, psiDeg: 0, b: 12, h: 9, ecken: 20 }, { art: 'wehrturm', x: -48.5, y: 124.5, psiDeg: 0, b: 8, h: 8, ecken: 16 },
+      { art: 'wehrturm', x: -17, y: -86.5, psiDeg: 0, b: 15, h: 11, ecken: 24 }, { art: 'wehrturm', x: -111, y: -71, psiDeg: 65, b: 10, h: 15, ecken: 4 },
+      { art: 'wehrturm', x: -153.4, y: 21.7, psiDeg: 25, b: 9, h: 11, ecken: 4 },
+    ],
+  },
+  {
     id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },

@@ -100,6 +100,14 @@ const HARBORS: Def[] = [
     lichtFarbe: { 3329142350: 'G', 3743353585: 'G' } },
   // Stadtbucht mit der Riva, dem Platz und der Festung am Hang; nach Süden bis vor die Insel Galešnik
   { id: 'hvar', name: 'Hvar', bbox: [43.1640, 16.4290, 43.1765, 16.4500], harbourDepth: 5.0, holen: [43.150, 16.400, 43.180, 16.460], stadt: 40, felskueste: true, bloecke: true },
+  // Bucht Sv. Juraj mit der Riva im Westen und dem Ortsteil Kut im Osten
+  { id: 'vis', name: 'Vis', bbox: [43.0535, 16.1750, 43.0720, 16.2010], harbourDepth: 4.0, holen: [43.050, 16.170, 43.085, 16.215], stadt: 40, felskueste: true, bloecke: true },
+  // offene Westbucht der Insel Vis, Ort und Mole im Osten
+  { id: 'komiza', name: 'Komiža', bbox: [43.0370, 16.0770, 43.0510, 16.0970], harbourDepth: 4.0, holen: [43.030, 16.060, 43.058, 16.102], stadt: 40, felskueste: true, bloecke: true },
+  // schmale Bucht an der Westspitze von Brač, zwei Marinas und der Stadtkai
+  { id: 'milna', name: 'Milna', bbox: [43.3210, 16.4320, 43.3350, 16.4570], harbourDepth: 4.0, holen: [43.315, 16.420, 43.340, 16.462], stadt: 40, felskueste: true, bloecke: true },
+  // Altstadt auf der Halbinsel am Pelješki-Kanal, ACI Marina östlich davon
+  { id: 'korcula', name: 'Korčula', bbox: [42.9550, 17.1260, 42.9680, 17.1480], harbourDepth: 4.0, holen: [42.948, 17.115, 42.976, 17.160], stadt: 40, felskueste: true, bloecke: true },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
     mitten: {
       // ACI-Marina, Weststeg (zugleich Wellenbrecher) mit zwei Fingern
