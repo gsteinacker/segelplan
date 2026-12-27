@@ -794,8 +794,16 @@ for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 
     `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${zahl('deich')} Deiche, ${u.teiche?.length} Teiche, ${u.dinge?.length} Kleinteile (${imWasser} im Wasser), ${haeuser.length} Häuser`);
 }
 
+// Dyvig: Gehölze nach Satellitenkarte liegen richtig herum – Bäume am Hof der Einfahrt und am Waldhang, keine auf der Sandzunge und mitten in der Bucht
+{
+  const u = buildPlanHarbor(b, PLANS.find((q) => q.id === 'dyvig')!).umgebung!, bd = u.baumdecke!, bits = Buffer.from(bd.m, 'base64');
+  const baum = (x: number, y: number) => { const n = Math.floor((y - bd.y0) / bd.cell) * bd.nx + Math.floor((x - bd.x0) / bd.cell); return !!((bits[n >> 3] >> (n & 7)) & 1); };
+  let zahl = 0; for (let n = 0; n < bd.nx * bd.ny; n++) zahl += (bits[n >> 3] >> (n & 7)) & 1;
+  report('Dyvig: Gehölze am richtigen Ort', baum(-190, -530) && baum(580, 690) && !baum(-334, -428) && !baum(0, 100) && zahl > 6000 && zahl < 10000, `${zahl / 100} ha Bäume`);
+}
+
 // Dieselben Kartendetails in den übrigen durchgesehenen Häfen (Mindestzahlen knapp unter dem Import vom 2026-12-26)
-for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8]] as const) {
+for (const [id, hecken, wege, teiche] of [['bagenkop', 200, 200, 10], ['korshavn', 30, 100, 25], ['lindelse', 25, 8, 18], ['lyoe', 5, 200, 8], ['dyvig', 50, 100, 9]] as const) {
   const u = buildPlanHarbor(b, PLANS.find((q) => q.id === id)!).umgebung!, zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0;
   report(`${id}: Landschaft aus der Karte`, zahl('hecke') >= hecken && zahl('weg') >= wege && (u.teiche?.length ?? 0) >= teiche, `${zahl('hecke')} Hecken, ${zahl('weg')} Wege, ${u.teiche?.length} Teiche`);
 }

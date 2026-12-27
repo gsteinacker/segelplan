@@ -17,6 +17,7 @@
 // --nur-feuer, --nur-zeichen (Tonnen und Baken) und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
 // --nur-details trägt Hecken, Wege, Teiche und Kleinteile in die Häfen mit `details` ein, der Rest der Umgebung bleibt.
 // --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` oder `rws` neu, ohne Rohdaten aus dem Netz.
+import { baumflaechen } from './worldcover';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { cropFile, ddmSampler, loadCrop } from './ddm50';
@@ -34,6 +35,8 @@ interface Def {
   stadt?: number;
   /** Hecken, Wege, Deiche, Gräben, Teiche, bewohnte Grundstücke und Kleinteile (Bänke, Laternen, Masten …) mitnehmen, nur fürs Bild */
   details?: true;
+  /** Gehölze nach der Satellitenkarte ESA WorldCover (worldcover.ts), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt; nur mit `details` */
+  baumdecke?: true;
   /** Tiefen draußen aus Danmarks Dybdemodel 50 m statt EMODnet: Name des eingecheckten Ausschnitts (scripts/data/ddm50-<name>.bin.gz) */
   ddm?: string;
   /** Tiefen draußen aus den Bodenhöhen von Rijkswaterstaat (scripts/rws.ts): Teilgebiete des 1-m-Rasters, dazu das Zeeland-Raster; stand: Wasserstand der Karte in m
@@ -107,7 +110,7 @@ const HARBORS: Def[] = [
   // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
   { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
   { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, see: 945096 },
-  { id: 'dyvig', name: 'Dyvig', bbox: [55.0280, 9.6720, 55.0520, 9.7220], harbourDepth: 2.5, ursprung: [55.039250, 9.695500], stadt: 30 },
+  { id: 'dyvig', name: 'Dyvig', bbox: [55.0280, 9.6720, 55.0520, 9.7220], harbourDepth: 2.5, ursprung: [55.039250, 9.695500], stadt: 30, details: true, baumdecke: true },
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ursprung: [55.604500, 10.614000], stadt: 30, details: true, steil: { breit: 14, hoch: 1.8 },
     // T-Steg des Segelclubs und Fischersteg davor
     mitten: { 849611813: [{ w: 3, line: [[-361.8, -17.9], [-301.6, 4.2]] }, { w: 2.6, line: [[-309.8, 31], [-295, -8.1]] }], 849611815: [{ w: 2.4, line: [[-309.2, -39], [-301.7, -36.8]] }, { w: 2.4, line: [[-289.4, -71.4], [-302.3, -36.6]] }, { w: 2, line: [[-296, -50], [-280, -43]] }, { w: 2, line: [[-301, -36.4], [-284.2, -28.8]] }] } },
@@ -765,6 +768,15 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
 }
 
+/** Baumflächen im 10-m-Raster des Plans, ein Bit je Zelle, zeilenweise von Süden */
+async function baumdecke(d: Def, B: { x0: number; y0: number; x1: number; y1: number }) {
+  const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540, cell = 10, nx = Math.ceil((B.x1 - B.x0) / cell), ny = Math.ceil((B.y1 - B.y0) / cell);
+  const lat = (j: number) => lat0 + (B.y0 + (j + 0.5) * cell) / ky, lon = (i: number) => lon0 + (B.x0 + (i + 0.5) * cell) / kx;
+  const baum = await baumflaechen([lat(0), lon(0), lat(ny), lon(nx)]), bits = new Uint8Array(Math.ceil((nx * ny) / 8));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (baum(lat(j), lon(i))) bits[(j * nx + i) >> 3] |= 1 << ((j * nx + i) & 7);
+  return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(bits).toString('base64') };
+}
+
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
 const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const d of HARBORS) {
@@ -776,7 +788,7 @@ for (const d of HARBORS) {
     console.log(`${d.name}: Tiefenraster ${depth.nx} × ${depth.ny}, ${depth.source}`);
     continue;
   }
-  const details = d.details && !nurFeuer && !nurZeichen ? detailsAus(d, await fetchRaw(d, '-details')) : undefined;
+  const details = d.details && !nurFeuer && !nurZeichen ? { ...detailsAus(d, await fetchRaw(d, '-details')), ...(d.baumdecke ? { baumdecke: await baumdecke(d, JSON.parse(readFileSync(`src/hafen/plans/${d.id}.json`, 'utf8')).bounds) } : {}) } : undefined;
   if (nurDetails) {
     if (!details) { if (want.length) console.log(`${d.name}: ohne \`details\`, übersprungen`); continue; }
     const datei = `src/hafen/plans/${d.id}.json`, plan = JSON.parse(readFileSync(datei, 'utf8'));

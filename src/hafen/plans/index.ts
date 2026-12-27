@@ -669,7 +669,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Die Johan Frisosluis nebenan ist nicht zu befahren.',
   },
   {
-    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // Badehotel: rot mit weißem Zierwerk und dunklem Dach, Grundriss aus OpenStreetMap, Fronten nach Fotos
     wahrzeichen: [{ art: 'badehotel', x: 530.7, y: 625.1, psiDeg: -5.6 }],
     // bewaldeter Hang gleich hinter dem Hotel, nach Fotos; Waldfläche aus OpenStreetMap, Baumhöhen geschätzt

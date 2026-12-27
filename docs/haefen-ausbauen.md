@@ -7,13 +7,15 @@ kennt, erkennt ihn vom Wasser aus wieder, und es ruckelt nicht. Woher welche Dat
 
 - **Ja:** kleine, ländliche Häfen und Ankerbuchten. Dort prägen Wege, Hecken, Teiche und einzelne Höfe das Bild.
 - **Kaum:** die Adria (in der Karte ist fast nichts davon eingetragen) und größere Städte (kostet Tempo, vom Wasser aus kaum zu sehen).
-- Als Nächstes sinnvoll: Ærøskøbing, Dyvig, Troense, danach Stavoren, Workum und Hindeloopen (Gräben, Teiche).
+- Als Nächstes sinnvoll: Ærøskøbing, Troense, danach Stavoren, Workum und Hindeloopen (Gräben, Teiche).
 
 ## Ablauf
 
 1. **Kartendetails holen.** In `scripts/import-harbors.ts` beim Hafen `details: true` setzen, dann
    `npx tsx scripts/import-harbors.ts --nur-details <hafen>`. Das trägt nur Hecken, Wege, Teiche und Kleinteile nach; Stege und Boxen,
    auf die Tests abgestimmt sind, bleiben.
+   Sind die Ufer auf Fotos bewaldet, bei uns aber kahl: zusätzlich `baumdecke: true` (Satellitenkarte ESA WorldCover). Dann die Quelle in
+   `main.ts` (`attribution`) und in der Hilfe um den Hafen ergänzen; im Bild erscheint sie von selbst.
 2. **Fotos suchen.** Fremdenverkehrsseiten, Hafenseiten, Luftbilder. Sie dienen nur als Vorlage und kommen nicht in die App. Quelle und
    Lesedatum in den Kommentar am Hafen in `src/hafen/plans/index.ts`.
 3. **Prägendes nachbauen**, alles in `plans/index.ts`: `wahrzeichen` (Kirche, Mühle, Turm; Lage und Grundriss aus der Karte),
@@ -32,6 +34,7 @@ kennt, erkennt ihn vom Wasser aus wieder, und es ruckelt nicht. Woher welche Dat
   Rechner sind nicht gemessen; wächst die Zahl der Dreiecke deutlich, erst sparen.
 - Teuer sind fein geformte Kronen und Halme, nicht Häuser. Deshalb einfache Kronen ab 900 Bäumen und Halme nur im Umkreis des Hafens
   (`src/view/landschaft.ts`).
+- Das Gelände fasst gleichmäßige Flächen zu großen Feldern zusammen (`landschaft.ts`); große Ausschnitte kosten sonst Hunderttausende Dreiecke.
 - Häfen mit `ferienhaeuser` zeichnen ihre Häuser in `harborView.ts`, alle anderen in `haeuser.ts`. Eine Änderung an Dächern oder Wänden muss
   meist an beide Stellen.
 - Kommt ein Boot irgendwo nicht hin: Fahrwege und Tiefen prüfen, nicht Boot oder Physik anpassen.

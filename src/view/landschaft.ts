@@ -169,8 +169,25 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (n === undefined) { n = pos.length / 3; nr.set(key, n); pos.push(b.x0 + i * s * zelle, LAND_TOP - 0.05 + hoehe(i, j), -(b.y0 + j * s * zelle)); }
     return n;
   };
+  // Gleichmäßiges Gelände in größeren Feldern (bis 32 m): Wo kein Punkt um mehr als 4 cm abweicht, sieht man keinen Unterschied, spart aber die meisten
+  // Dreiecke. Feine Spalten am Rand großer Felder fallen nicht auf, darunter liegt die Landfläche in derselben Farbe
+  const erledigt = new Uint8Array(mx * my);
+  const eben = (i: number, j: number, q: number) => {
+    const a = hoehe(i, j), bb = hoehe(i + q, j), cc = hoehe(i + q, j + q), d = hoehe(i, j + q);
+    if (Math.min(a, bb, cc, d) < 0.1) return false;
+    for (let v = 0; v <= q; v++) for (let u = 0; u <= q; u++) {
+      if (u < q && v < q && erledigt[(j + v) * mx + i + u]) return false;
+      const x = u / q, y = v / q, soll = x > y ? a + (bb - a) * x + (cc - bb) * y : a + (cc - d) * x + (d - a) * y;
+      if (Math.abs(hoehe(i + u, j + v) - soll) > 0.04) return false;
+    }
+    return true;
+  };
+  for (const q of [8, 4, 2]) for (let j = 0; j + q <= my; j += q) for (let i = 0; i + q <= mx; i += q) if (eben(i, j, q)) {
+    for (let v = 0; v < q; v++) erledigt.fill(1, (j + v) * mx + i, (j + v) * mx + i + q);
+    const a = ecke(i, j), cc = ecke(i + q, j + q); idx.push(a, ecke(i + q, j), cc, a, cc, ecke(i, j + q));
+  }
   for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++) {
-    if (Math.max(hoehe(i, j), hoehe(i + 1, j), hoehe(i, j + 1), hoehe(i + 1, j + 1)) < 0.06) continue;
+    if (erledigt[j * mx + i] || Math.max(hoehe(i, j), hoehe(i + 1, j), hoehe(i, j + 1), hoehe(i + 1, j + 1)) < 0.06) continue;
     const a = ecke(i, j), bb = ecke(i + 1, j), cc = ecke(i + 1, j + 1), d = ecke(i, j + 1);
     idx.push(a, bb, cc, a, cc, d);
   }
@@ -197,13 +214,27 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (i >= 0 && j >= 0 && i < nx && j < ny && land[k] && !haus[k]) baeume.push({ x, y, z: LAND_TOP + huegel[k], s: 0.6 + hash(x, y * 2) * 0.6, t: hash(x * 3, y) });
   }
   const imDichten = (x: number, y: number) => !!h.dichterWald?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
-  const pinien = h.kueste === 'pinien', raster = pinien ? 8 : 7;
+  // Gehölze nach Satellitenkarte: Wo sie vorliegt, wachsen keine erfundenen Bäume. Am Wasser dicht, dahinter lichter, denn vom Boot aus sieht man die vorderen Reihen
+  const bd = h.umgebung?.baumdecke, bits = bd && atob(bd.m), decke = (x: number, y: number) => {
+    if (!bd || !bits) return false;
+    const i = Math.floor((x - bd.x0) / bd.cell), j = Math.floor((y - bd.y0) / bd.cell), n = j * bd.nx + i;
+    return i >= 0 && j >= 0 && i < bd.nx && j < bd.ny && !!((bits.charCodeAt(n >> 3) >> (n & 7)) & 1);
+  };
+  const pinien = h.kueste === 'pinien', raster = pinien ? 8 : bd ? 6.5 : 7;
   for (let y = b.y0; y < b.y1; y += raster) for (let x = b.x0; x < b.x1; x += raster) {
     const jx = x + (hash(x, y) - 0.5) * raster, jy = y + (hash(y, x) - 0.5) * raster;
     const i = Math.floor((jx - b.x0) / zelle), j = Math.floor((jy - b.y0) / zelle);
     if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
     const k = j * nx + i;
     if (wald[k] && imDichten(jx, jy)) continue;
+    if (bd && !garten[k]) {
+      if (!decke(jx, jy) || !land[k] || haus[k] || dWasser[k] < 5 || dHafen[k] < 9 || dHaus[k] < 4 || strand[k] || teich[k] || schotter![k * 4 + 3] > 40) continue;
+      const vorn = dWasser[k] < 24;
+      if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.95 : 0.2)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0.9 + hash(jx, jy * 2) * 1.1, t: hash(jx * 3, jy) });
+      // Unterholz am Ufer: Sonst sähe man unter den Kronen hindurch
+      if (dWasser[k] < 18 && hash(jy, jx * 3) < 0.85) baeume.push({ x: jx + 3, y: jy - 2, z: LAND_TOP - 0.8 + huegel[k], s: 0.05 + hash(jx * 5, jy) * 0.4, t: hash(jy * 3, jx) });
+      continue;
+    }
     if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || (garten[k] ? dKai[k] < 25 || schotter![k * 4 + 3] > 40 : dHafen[k] < 14) || dHaus[k] < 4 || acker[k] || strand[k] || teich[k]) continue;
     const dichte = pinien && !strand[k] ? 0.88 : wald[k] ? 0.95 : busch[k] ? 0.6 : garten[k] ? 0.42 : dErfasst[k] < 40 ? 0 : (glatt(0.45, 0.75, rauschen(jx / 45, jy / 45)) * 0.9 + 0.04) * (dErfasst[k] < 1e8 ? 0.5 : 1);
     if (hash(jx * 1.3, jy * 0.7) > dichte) continue;
@@ -218,7 +249,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   }
   // Obergrenze: Es bleiben die Bäume, die dem Startpunkt am nächsten stehen. Vorher endete der Wald in großen Ausschnitten mitten im Süden
   // In der Ankerbucht zählt die Nähe zum Ankerplatz: Der Start liegt draußen
-  const start = pinien ? h.tasks.ankern?.zone ?? h.tasks.frei?.start : h.tasks.frei?.start;
+  const start = pinien || bd ? h.tasks.ankern?.zone ?? h.tasks.frei?.start : h.tasks.frei?.start;
   // Dichter Hochwald: hohe Bäume, deren Kronen sich berühren. Er zählt zur Obergrenze, fällt ihr aber nicht zum Opfer
   const hochwald: typeof baeume = [];
   for (const [x0, y0, x1, y1] of h.dichterWald ?? []) for (let y = y0; y < y1; y += 6.5) for (let x = x0; x < x1; x += 6.5) {
@@ -228,7 +259,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     // Unterholz, damit man nicht zwischen den Stämmen hindurchsieht
     if (hash(jx, jy) < 0.6) hochwald.push({ x: jx + 2.6, y: jy - 2, z: LAND_TOP + huegel[k], s: 0.12, t: hash(jy, jx) });
   }
-  const hoechstens = (pinien ? 4800 : 2500) - hochwald.length;
+  const hoechstens = (pinien ? 4800 : bd ? 4500 : 2500) - hochwald.length;
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);

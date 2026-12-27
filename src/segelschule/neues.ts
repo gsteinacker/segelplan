@@ -17,6 +17,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Die Dyvig liegt jetzt im Grünen',
+    text: 'Rund um die innere Bucht stehen Bäume, wo sie auch in Wirklichkeit stehen, bis hinunter ans Wasser. Dazu kommen Wege, Hecken und Höfe mit richtigen Dächern. Häfen mit Hügeln zeichnet das Hafenkino außerdem sparsamer.',
+    bild: { name: 'dyvig-ufer', alt: 'Ein Segelboot in der Dyvig vor dem bewaldeten Ufer' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=dyvig', text: 'In die Dyvig' },
+  },
+  {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Der Skipper schimpft jetzt laut',
     text: 'Ob Kai, Dalben, Nachbarboot, Patenthalse oder Leine in der Schraube: Der Skipper hat zu jedem Missgeschick etwas zu sagen, und mit Ton hörst du ihn. Stein, Holz und Boot krachen unterschiedlich. Mit 🔊 (Taste T) ist Ruhe.',
     link: { href: '/hafenkino/', text: 'Ins Hafenkino' },

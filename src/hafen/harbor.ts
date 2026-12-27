@@ -191,7 +191,9 @@ export function imTurm(w: Wahrzeichen, px: number, py: number, breite: number, o
 export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][];
   /** Nur in Häfen, die es im Import einschalten (`details`): Hecken, Wege (geschottert), Graswege, Deiche und Gräben als Linien, Teiche und bewohnte Grundstücke als Umrisse, Kleinteile als Punkte */
   linien?: { art: 'hecke' | 'weg' | 'grasweg' | 'deich' | 'graben'; pts: [number, number][] }[]; teiche?: [number, number][][]; gaerten?: [number, number][][];
-  dinge?: { art: Kleinteil; x: number; y: number }[] }
+  dinge?: { art: Kleinteil; x: number; y: number }[];
+  /** Baumflächen nach ESA WorldCover (`baumdecke` im Import): ein Bit je Zelle, zeilenweise von Südwesten, base64 */
+  baumdecke?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string } }
 export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel';
 
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
