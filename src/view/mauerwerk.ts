@@ -185,8 +185,8 @@ const LAND = /* glsl */ `
     float frucht = floor(fd.r * 5.1 + 0.5), w = fd.g * 3.14159, quer = vOrt.x * sin(w) + vOrt.z * cos(w);
     float nah = 1.0 - smoothstep(0.12, 0.6, fwidth(quer)), weit = 1.0 - smoothstep(0.8, 3.0, fwidth(quer));
     vec3 korn = frucht < 1.5 ? mix(vec3(0.80, 0.66, 0.03), vec3(0.95, 0.83, 0.10), fl) * mix(1.0, 0.72 + 0.5 * fein, nah)
-      : frucht < 2.5 ? mix(vec3(0.22, 0.38, 0.13), vec3(0.36, 0.48, 0.20), fl)
-      : frucht < 3.5 ? mix(vec3(0.72, 0.60, 0.29), vec3(0.62, 0.58, 0.28), fl) : vec3(0.40, 0.33, 0.23) * (0.9 + 0.2 * fl);
+      : frucht < 2.5 ? mix(vec3(0.17, 0.36, 0.13), vec3(0.28, 0.45, 0.18), fl)
+      : frucht < 3.5 ? mix(vec3(0.74, 0.52, 0.13), vec3(0.62, 0.52, 0.17), fl) : vec3(0.40, 0.33, 0.23) * (0.9 + 0.2 * fl);
     korn *= (0.88 + 0.2 * fein) * mix(0.93, 1.07, grob) * (1.0 - 0.14 * nah * (0.5 + 0.5 * sin(quer * 12.0)));
     // Fahrgassen: zwei Spuren alle 24 m
     float gasse = abs(abs(mod(quer, 24.0) - 12.0) - 0.9);
