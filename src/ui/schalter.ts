@@ -38,6 +38,8 @@ export function probe(wert: string, bisher: Stand): Stand {
 let geraet: Stand = {}, webseite: Stand = {};
 /** Erst fragen, wenn es gebraucht wird, nicht beim Laden merken: Die Datei kommt etwas später an */
 export function an(id: SchalterId): boolean { return geraet[id] ?? webseite[id] ?? SCHALTER[id].an; }
+/** alle gerade eingeschalteten, für die Zählung von Abstürzen */
+export const schalterAn = (): SchalterId[] => (Object.keys(SCHALTER) as SchalterId[]).filter(an);
 /** Schalter dieses Geräts als Text, für Hinweis und Feedback; null, wenn keiner gesetzt ist */
 export function probeText(): string | null {
   const l = (Object.keys(geraet) as SchalterId[]).map((id) => `${SCHALTER[id].name}: ${geraet[id] ? 'an' : 'aus'}`);

@@ -6,6 +6,7 @@
 // GoatCounter zeigt sie im Dashboard als eigene Zeilen.
 
 import { onAugusteSite } from './links';
+import { schalterAn } from './schalter';
 
 export type App = 'segelschule' | 'segelplan' | 'hafenkino' | 'kartentisch' | 'hilfe' | 'haefen';
 
@@ -27,6 +28,7 @@ function senden(v: { path: string; title?: string; event?: boolean }) {
 /** Zählung starten: Skript laden, Seitenaufruf zählen, Verweildauer beim Verlassen */
 export function starteZaehler(a: App) {
   app = a;
+  abstuerzeMelden();
   if (!aktiv) return;
   window.goatcounter = { no_onload: true };
   const s = document.createElement('script');
@@ -44,6 +46,28 @@ export function zaehle(art: string, detail?: string, nurEinmal = false) {
   const path = [app, art, detail].filter(Boolean).join('/');
   if (nurEinmal) { if (einmal.has(path)) return; einmal.add(path); }
   senden({ path, title: path, event: true });
+}
+
+// Abstürze (ADR 0013, 0043): Damit auffällt, wenn etwas nur auf fremden Geräten schiefgeht, zum Beispiel nach dem Umlegen eines Schalters.
+// Gezählt werden nur Art des Fehlers, Datei und Zeile im eigenen Skript und eingeschaltete Schalter. Der Fehlertext bleibt hier: Darin könnte etwas Persönliches stehen.
+const ARTEN = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'EvalError', 'AggregateError', 'CompileError', 'LinkError', 'RuntimeError',
+  'AbortError', 'DataCloneError', 'InvalidStateError', 'NetworkError', 'NotAllowedError', 'NotFoundError', 'NotSupportedError', 'OperationError', 'QuotaExceededError', 'SecurityError', 'TimeoutError'];
+/** Ereignis zu einem Fehler; null, wenn er nicht aus unseren Skripten kommt (Browser-Erweiterungen, fremde Seiten) */
+export function absturz(fehler: unknown, datei: string, zeile: number, herkunft: string, schalter: string[]): string | null {
+  const f = fehler as { name?: unknown; stack?: unknown } | null, name = typeof f?.name === 'string' && ARTEN.includes(f.name) ? f.name : 'anderer';
+  const stapel = typeof f?.stack === 'string' ? f.stack : '', wo = datei ? [datei, String(zeile)] : stapel.match(/((?:https?|blob):[^\s()]+?):(\d+):\d+/)?.slice(1) ?? [];
+  if (!wo[0]?.startsWith(`${herkunft}/`)) return null;
+  const skript = wo[0].split(/[?#]/)[0].split('/').pop() || 'seite';
+  return [name, `${skript}:${wo[1]}`, ...(schalter.length ? [`mit-${[...schalter].sort().join('+')}`] : [])].join('/');
+}
+let gemeldet = 0;
+function abstuerzeMelden() {
+  // Ein Fehler in der Zeichenschleife käme sechzigmal je Sekunde: jeden nur einmal, höchstens drei je Seitenaufruf
+  const melde = (was: string | null) => { if (was && !einmal.has(`absturz ${was}`) && gemeldet < 3) { einmal.add(`absturz ${was}`); gemeldet++; zaehle('absturz', was); } };
+  addEventListener('error', (e) => { if (e.error || e.filename) melde(absturz(e.error, e.filename, e.lineno, location.origin, schalterAn())); });
+  addEventListener('unhandledrejection', (e) => melde(absturz(e.reason, '', 0, location.origin, schalterAn())));
+  // Die Grafikkarte steigt aus: Das Bild bleibt schwarz, ohne dass ein Fehler entsteht. Das Ereignis steigt nicht auf, darum beim Einfangen
+  document.addEventListener('webglcontextlost', () => melde(['grafik-verloren', ...(schalterAn().length ? [`mit-${schalterAn().join('+')}`] : [])].join('/')), true);
 }
 
 /** Klick auf einen Verweis zählen (Menü ☰, Kacheln der Startseite) */

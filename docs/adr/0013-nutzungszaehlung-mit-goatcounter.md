@@ -21,6 +21,8 @@ in der Datenschutzerklärung beschrieben.
   - `modus` (Segelplan: pro, einfach, kino; Hafenkino: frei, aufgabe, lektion), `hafen` (Hafenkino)
   - `dauer`: sichtbare Zeit der Seite bis zum ersten Verlassen (Tab im Hintergrund oder geschlossen) in Stufen
     (`unter-1-min` … `ueber-60-min`). GoatCounter kennt keine Sitzungen; das ist der nächstbeste Wert.
+  - `absturz/<Art>/<Skript:Zeile>` und `absturz/grafik-verloren`, mit eingeschalteten Schaltern als `mit-<Kennung>` (ergänzt 2026-12-27): je Fehler
+    einmal, höchstens drei je Seitenaufruf, nur aus eigenen Skripten. Der Fehlertext wird nicht gesendet, er könnte Persönliches enthalten.
   - `klick/menue/<ziel>` und `klick/kachel/<ziel>` für Menü ☰ und Kacheln der Startseite.
 - „Geschafft“ zählt je Seitenaufruf höchstens einmal je Lektion bzw. Aufgabe; Vorführungen und die Demo des
   Kartentischs zählen nicht als Szenario.

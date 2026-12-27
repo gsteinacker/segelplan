@@ -993,3 +993,19 @@ if (dran()) {
   const gewollt = [t, h.tasks.frei].map((q) => lauf(q, true)), sonst = [lauf(t, false), lauf(t, false, 'vor-stb')];
   report('Leine zum Steg aus dem Päckchen', gewollt.every((r) => r.fest && r.steg) && sonst.some((r) => r.boot) && !sonst.some((r) => r.steg), `angetippt mit Aufgabe ${gewollt[0].fest ? 'fest' : 'NICHT fest'}, frei ${gewollt[1].fest ? 'fest' : 'NICHT fest'}; ohne Antippen am ${sonst.some((r) => r.boot) ? 'Nachbarn' : 'falschen Punkt'}`);
 }
+
+// Zählung von Abstürzen (ADR 0013): nur Art, Skript und Zeile, nie der Fehlertext; Fremdes zählt nicht
+if (dran()) {
+  const { absturz } = await import('../src/ui/zaehler');
+  const H = 'https://auguste-von-orust.de', f = new TypeError('geheim'); f.stack = `TypeError: geheim\n    at x (${H}/segelschule/assets/hafen-Ab1.js:12:345)`;
+  const faelle: [string | null, string | null][] = [
+    [absturz(f, `${H}/segelschule/assets/hafen-Ab1.js`, 7, H, []), 'TypeError/hafen-Ab1.js:7'],
+    [absturz(f, '', 0, H, ['rad']), 'TypeError/hafen-Ab1.js:12/mit-rad'],
+    [absturz(f, 'chrome-extension://abc/inhalt.js', 1, H, []), null],
+    [absturz(f, 'https://auguste-von-orust.de.fremd.example/x.js', 1, H, []), null],
+    [absturz('Max Muster', '', 0, H, []), null], [absturz(null, '', 0, H, []), null],
+    [absturz({ name: 'Max Muster' }, `${H}/hafenkino/?boot=1`, 3, H, []), 'anderer/seite:3'],
+  ];
+  const falsch = faelle.filter(([ist, soll]) => ist !== soll);
+  report('Abstürze zählen', !falsch.length, falsch.length ? JSON.stringify(falsch) : `${faelle.length} Fälle`);
+}
