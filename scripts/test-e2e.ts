@@ -2101,7 +2101,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig`, { waitUntil: 'load' });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig&belegung=leer`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
     const anker = (kette: number) => page.evaluate(async (soll) => {
       const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startleiste .los') as HTMLElement;
