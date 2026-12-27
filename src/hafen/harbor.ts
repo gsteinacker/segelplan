@@ -90,6 +90,8 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'festung'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][] }
   /** Burg: Ringmauer mit Zinnen und Tor (nach Süden) um einen offenen Hof, vieleckiger Hauptturm mit vorkragendem Zinnenkranz; Umrisse um x, y */
   | { art: 'burg'; x: number; y: number; psiDeg: 0; h: number; pts: [number, number][]; hof: [number, number][]; turm: { pts: [number, number][]; h: number } }
+  /** Stadtmauer in Weltkoordinaten: geschlossener Zug [x, y, Höhe über dem Gelände], Dicke, dazu Türme und Festungen nach ihrem Grundriss; kranz: die obersten Meter kragen vor */
+  | { art: 'stadtmauer'; x: number; y: number; psiDeg: 0; dick: number; zug: [number, number, number][]; tuerme: { pts: [number, number][]; h: number; kranz?: true }[] }
   /** Südfront des Diokletianpalasts zum Hafen: Mauer der Länge l und Höhe h (Mitte, psiDeg längs), oben eine Reihe Bogenfenster zwischen Halbsäulen, die meisten vermauert, an den Enden Türme; Höhe und Teilung geschätzt */
   | { art: 'palastfront'; x: number; y: number; psiDeg: number; l: number; h: number }
   /** Römischer Tempel auf Sockel: Länge l, Breite b, Höhe h bis zum First, vier Säulen vor der Front (nach +x) */
@@ -177,6 +179,7 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   }
   if (w.art === 'wehrturm') return d < w.b * 0.25;
   if (w.art === 'burg') return punktIn(w.pts, x, y) || punktIn(w.hof, x, y);
+  if (w.art === 'stadtmauer') return w.tuerme.some((t) => punktIn(t.pts, px, py));
   if (w.art === 'badehotel') return Math.hypot(x - 34, y - 6) < 12; // Mitte des Umrisses
   if (w.art === 'stufenturm') { // Mitte des Umrisses, auf den Meter genau reicht
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c, xs = w.pts.map((p) => p[0]), ys = w.pts.map((p) => p[1]);

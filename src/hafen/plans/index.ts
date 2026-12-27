@@ -733,6 +733,169 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
+    id: 'dubrovnik', name: 'Dubrovnik, vor dem alten Hafen (Ankerplatz)', land: 'HR', kueste: 'fels', laden: () => import('./dubrovnik.json'), geschosse: [3, 4], dunst: 0.0008,
+    kaimauer: [[-130, -160, 90, 60]], // alter Hafen und Kaše gemauert
+    // In den alten Hafen dürfen Gastyachten nicht; vom Kopf der Porporela (rotes Feuer E3610) mindestens 25 m Abstand (my-sea, CruisersWiki, Noonsite; gelesen 2026-12-27).
+    // Von Südwesten unter der Mauer entlang; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
+    start: { x: -330, y: -480, psiDeg: 12 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[330, -50], [180, -20], [340, -230], [450, -130], [200, -290]], platz: [235, -140], r: 38, text: 'zwischen altem Hafen und Lokrum' },
+    hinweis: 'Der alte Hafen ist für Gastyachten gesperrt. Halte vom Molenkopf mit dem roten Feuer mindestens 25 m Abstand. Nach Süden offen: Bei Jugo nach Gruž oder Komolac.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'IT', 'SI'],
+    // Stadtmauer, Türme und Festungen: Verlauf und Grundrisse aus OpenStreetMap, Höhen geschätzt (die Mauer ist stellenweise bis 25 m hoch). Kirchen: Lage und Grundriss von dort, Höhen geschätzt
+    wahrzeichen: [
+      { art: 'stadtmauer', x: -200, y: 0, psiDeg: 0, dick: 4,
+        zug: [[-465, 50, 13], [-486, 10, 13], [-505, -32, 12], [-495, -53, 11], [-469, -102, 11], [-465, -125, 11], [-464, -148, 11], [-466, -166, 11], [-429, -194, 11], [-410, -215, 11], [-373, -219, 11], [-345, -232, 11], [-319, -237, 11], [-276, -259, 11], [-260, -266, 11], [-247, -273, 11], [-233, -264, 11], [-219, -246, 11], [-187, -254, 11], [-160, -249, 11], [-141, -252, 11], [-122, -240, 11], [-75, -216, 11], [-53, -223, 11], [-47, -211, 11], [-54, -195, 11], [-17, -173, 12],
+          [-20, -135, 11], [-56, -130, 10], [-99, -130, 10], [-126, -131, 10], [-125, -109, 10], [-109, -92, 10], [-106, -34, 10], [-138, -32, 10], [-132, 7, 10], [-100, 27, 11], [-72, 50, 12], [-55, 50, 12], [-54, 74, 13], [-66, 84, 14],
+          [-89, 93, 15], [-134, 95, 16], [-190, 96, 16], [-230, 116, 16], [-258, 145, 16], [-289, 166, 16], [-318, 183, 16], [-340, 174, 16], [-369, 143, 15], [-399, 98, 15], [-423, 63, 14], [-440, 74, 13], [-459, 57, 13]],
+        tuerme: [
+          { h: 25, kranz: true, pts: [[-342, 177], [-339, 176], [-331, 174], [-325, 174], [-321, 178], [-317, 186], [-316, 196], [-319, 202], [-323, 205], [-332, 209], [-342, 206], [-347, 202], [-350, 192], [-347, 182]] }, // Minčeta
+          { h: 12, pts: [[-505, -32], [-514, -48], [-525, -43], [-532, -43], [-537, -37], [-537, -32], [-532, -25], [-521, -28], [-514, -29], [-509, -30]] }, // Bokar
+          { h: 18, pts: [[4, -106], [9, -112], [11, -118], [10, -124], [3, -136], [0, -138], [3, -143], [12, -157], [9, -172], [-7, -169], [-17, -175], [-20, -171], [-14, -159], [-10, -148], [-22, -143], [-20, -135], [-6, -102]] }, // Sv. Ivan
+          { h: 12, pts: [[-259, -265], [-257, -261], [-249, -265], [-235, -266], [-235, -265], [-233, -264], [-232, -270], [-234, -273], [-247, -273], [-256, -270], [-260, -266]] }, // Sv. Margarita
+          { h: 11, pts: [[-53, 46], [-59, 30], [-51, 30], [-48, 32], [-46, 34], [-46, 37], [-46, 40], [-47, 43]] }, // Sv. Luka
+          { h: 12, pts: [[-410, -215], [-411, -220], [-408, -223], [-404, -223], [-401, -219], [-404, -215]] }, // Sv. Petar
+          { h: 12, pts: [[-124, -236], [-122, -239], [-141, -252], [-160, -255], [-160, -249]] }, // Sv. Stjepan
+          { h: 12, pts: [[-50, -196], [-45, -211], [-53, -224], [-69, -223], [-75, -217]] }, // Sv. Spasitelj
+          { h: 13, pts: [[-36, 107], [22, 129], [15, 89], [-24, 88], [-27, 103], [-34, 101]] }, // Revelin
+          { h: 18, pts: [[-649, -73], [-649, -66], [-666, -44], [-681, -31], [-691, -27], [-695, -30], [-694, -42], [-691, -55], [-688, -82]] }, // Lovrijenac, auf dem Felsen
+        ] },
+      // Kathedrale, Sv. Vlaho, Sv. Ignacije, Franziskaner, Dominikaner, Uhrturm an der Luža (31 m)
+      { art: 'kuppel', x: -178, y: -148, psiDeg: 0, r: 6, h: 24, wand: '#ded3ba', dach: '#8f9a96' }, { art: 'kirche', x: -178, y: -148, psiDeg: 0, h: 15, schiffe: [[-13, -9, 20, 9]], wand: '#ded3ba', dach: '#b0704a', sued: true },
+      { art: 'kuppel', x: -182, y: -62, psiDeg: 0, r: 5, h: 19, wand: '#ded3ba', dach: '#8f9a96' }, { art: 'kirche', x: -182, y: -62, psiDeg: 76, h: 13, schiffe: [[-12, -9, 12, 9]], wand: '#ded3ba', dach: '#b0704a', sued: true },
+      { art: 'kirche', x: -281, y: -178, psiDeg: -35, h: 15, schiffe: [[-18, -9, 18, 9]], wand: '#ded3ba', dach: '#b0704a', sued: true },
+      { art: 'kirche', x: -392, y: 47, psiDeg: 167, h: 12, schiffe: [[-22, -8, 22, 8]], wand: '#ded3ba', dach: '#b0704a', sued: true }, { art: 'turm', x: -388, y: 58, psiDeg: -13, b: 6, h: 40, dach: '#a9a08c' },
+      { art: 'kirche', x: -116, y: 44, psiDeg: 8, h: 14, schiffe: [[-18, -8, 14, 8]], wand: '#ded3ba', dach: '#b0704a', sued: true }, { art: 'turm', x: -106, y: 60, psiDeg: 8, b: 6, h: 38, dach: '#a9a08c' },
+      { art: 'turm', x: -145, y: -29, psiDeg: 10, b: 5, h: 31, dach: '#a9a08c' },
+    ],
+  },
+  {
+    id: 'gruz', stadtkai: true, name: 'Dubrovnik-Gruž (Marina Frapa)', land: 'HR', kueste: 'fels', laden: () => import('./gruz.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    // von Nordwesten durch den Hafen, an Fähren und Stadtkai vorbei zur Marina Frapa am Westufer. Tiefen am Stadtkai 1,4 bis 7,3 m je nach Quelle (my-sea, SeaHelp; gelesen 2026-12-27);
+    // das Raster zeigt hier nur grobe Werte, Fahrwasser darum als Richtwert
+    start: { x: -700, y: 690, psiDeg: -35 },
+    fairways: [
+      { line: [[-700, 690], [-470, 520], [-300, 290], [-130, 40], [-40, -160], [60, -330]], w: 110, depth: 8 },
+      { line: [[20, -80], [72, -200], [108, -300]], w: 50, depth: 5 },
+      { line: [[-90, -120], [-190, -222], [-285, -315]], w: 34, depth: 4.5 }, { line: [[-40, -200], [-135, -285], [-205, -352]], w: 26, depth: 4.5 },
+    ],
+    startAufgabe: { x: -120, y: 30, psiDeg: -62 },
+    box: [-240, -245], boxText: 'an einem der Stege der Marina Frapa', quay: [78, -170], quayText: 'am Stadtkai von Gruž',
+    hinweis: 'Fähren und Ausflugsschiffe haben hier viel Verkehr; der fehlt. Bei Westwind steht im Sommer Schwell am Stadtkai, nachgebildet ist er nicht.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    schiffe: [{ art: 'faehre', x: -215, y: 293, psiDeg: 129.5, l: 88, b: 17, farbe: '#f2f4f5' }, { art: 'faehre', x: -120, y: 178, psiDeg: 129.5, l: 60, b: 14, farbe: '#f2f4f5' }], // Fähren am Kai: Zahl, Größe und Lage erfunden
+  },
+  {
+    id: 'komolac', name: 'Komolac (ACI Marina Dubrovnik)', land: 'HR', kueste: 'pinien', laden: () => import('./komolac.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    // die Rijeka Dubrovačka hinauf, am roten Feuer auf dem Wellenbrecher vorbei in die Marina. Quellen nennen 2,5 bis 5,7 m, ab Rožat schmaler und 3 bis 5 m
+    // (my-sea, CruisersWiki; gelesen 2026-12-27); Linien, Breiten und Tiefen im Hafen sind Richtwerte
+    start: { x: -860, y: 250, psiDeg: -8 },
+    fairways: [
+      { line: [[-860, 250], [-640, 200], [-420, 140], [-280, 60]], w: 60, depth: 4.5 },
+      { line: [[-280, 60], [-225, 18], [-185, 40], [-165, 72], [-60, 58], [0, 52]], w: 20, depth: 4 }, { line: [[-137, 60], [-84, -48]], w: 24, depth: 3.5 },
+    ],
+    startAufgabe: { x: -430, y: 145, psiDeg: -20 },
+    box: [-118, 0], boxText: 'an einem der Stege der ACI Marina', quay: [-150, 94], quayText: 'innen am Wellenbrecher',
+    hinweis: 'Die Brücke an der Mündung ist 49 m hoch und liegt weiter westlich, hier nicht zu sehen. Bei Bora fallen kräftige Böen ins Tal; die sind nicht nachgebildet.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'SI'],
+  },
+  {
+    id: 'cavtat', stadtkai: true, name: 'Cavtat', land: 'HR', kueste: 'pinien', laden: () => import('./cavtat.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    // von Nordwesten zwischen den Halbinseln Rat und Sustjepan zur Riva. Dort 4 bis 8 m, mit dem Heck zum Kai (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
+    start: { x: -820, y: 330, psiDeg: -40 },
+    fairways: [{ line: [[-820, 330], [-640, 170], [-400, 30], [-190, 0]], w: 70, depth: 8 }, { line: [[-190, 0], [-150, -20], [-125, -80]], w: 26, depth: 4.5 }, { line: [[-190, 0], [-170, 40]], w: 26, depth: 4.5 }],
+    // Plätze am Stadtkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[-129.4, 25.7], [-121, -5.8], [-108, -69.5]], gasse: 14 }],
+    startAufgabe: { x: -380, y: 25, psiDeg: -8 },
+    box: [-119, -15], boxText: 'an der Riva', quay: [-146, 54], quayText: 'am Nordende der Riva',
+    hinweis: 'Hier wird auch einklariert. Ankern kann man nebenan in der Bucht Tiha, offen nach Norden.',
+    flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'IT', 'SI', 'SI'],
+    // Kloster Gospa od Snijega und Mausoleum der Familie Račić auf der Halbinsel: Lage aus OpenStreetMap, Maße geschätzt
+    wahrzeichen: [
+      { art: 'kirche', x: -285, y: 139, psiDeg: 5, h: 8, schiffe: [[-12, -5, 12, 5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: -271, y: 146, psiDeg: 5, b: 4, h: 18 },
+      { art: 'kuppel', x: -345, y: 274, psiDeg: 0, r: 4.5, h: 9, wand: '#efeade', dach: '#e4dfd2' },
+    ],
+  },
+  {
+    id: 'sipan', name: 'Šipanska Luka (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sipan.json'), geschosse: [2, 3], dunst: 0.0008,
+    // von Nordwesten in die lange Bucht. Am Kai nennen Quellen nur rund 1,5 m (CruisersWiki, my-sea; gelesen 2026-12-27), darum Ankern. Ankerplatz und Lieger geschätzt
+    start: { x: -760, y: 400, psiDeg: -42 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-420, 110], [-235, -30], [-245, -120], [-440, 20]], platz: [-330, 0], r: 34, text: 'vor dem Ort' },
+    hinweis: 'Am Kai ist es für die meisten Yachten zu flach. Bei starkem Nordwest steht Schwell in die Bucht. Im Westen liegen in der Saison Bojen; die fehlen.',
+    flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'SI', 'SI'],
+    wahrzeichen: [{ art: 'kirche', x: 38, y: -254, psiDeg: 10, h: 9, schiffe: [[-11, -5, 11, 5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 27, y: -248, psiDeg: 10, b: 4, h: 19 }],
+  },
+  {
+    id: 'lopud', name: 'Lopud (Ankerplatz)', land: 'HR', kueste: 'pinien', laden: () => import('./lopud.json'), geschosse: [2, 3], dunst: 0.0008,
+    // von Nordwesten vor den Ort; Tiefen nach EMODnet, für den kleinen Hafen ist keine belegt. Ankerplatz und Lieger geschätzt
+    start: { x: -760, y: 520, psiDeg: -45 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-520, 60], [-410, 280], [-620, 30], [-520, 270]], platz: [-455, 165], r: 36, text: 'vor der Bucht von Lopud' },
+    hinweis: 'Im kleinen Hafen liegen Fischer und Fähren. Autos gibt es auf der Insel nicht.',
+    flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'IT', 'SI'],
+    // Franziskanerkloster mit Kirche Gospa od Špilice auf der Huk, Festung Sutvrač auf dem Hügel: Lage aus OpenStreetMap, Maße geschätzt
+    wahrzeichen: [
+      { art: 'kirche', x: -318, y: 564, psiDeg: -38, h: 9, schiffe: [[-14, -5, 14, 5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: -330, y: 580, psiDeg: -38, b: 4.5, h: 24 },
+      { art: 'festung', x: 314, y: 346, psiDeg: 0, h: 7, pts: [[-22, -14], [18, -17], [24, 10], [-6, 18], [-25, 8]] },
+    ],
+  },
+  {
+    id: 'polace', name: 'Polače, Mljet (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./polace.json'), geschosse: [2, 3], dunst: 0.0008,
+    // von Osten hinter den Inseln entlang in die Bucht. Vor den Wirtshausstegen ankert man auf 2 bis 5 m (CruisersWiki, my-sea; gelesen 2026-12-27); Ankerplatz und Lieger geschätzt
+    start: { x: 720, y: 100, psiDeg: 180 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-30, 120], [180, 40], [100, 180], [240, -40], [-60, 260]], platz: [85, -50], r: 38, text: 'vor dem Ort' },
+    hinweis: 'Rundum geschützt, dahinter liegt der Nationalpark. Am Ufer stehen Reste eines spätrömischen Palasts; die fehlen hier.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'SI'],
+  },
+  {
+    id: 'pomena', name: 'Pomena, Mljet', land: 'HR', kueste: 'pinien', laden: () => import('./pomena.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    // von Nordwesten hinter Pomeštak in die kleine Bucht. Am Steg rund 2 m, davor fällt der Grund steil ab (CruisersWiki; gelesen 2026-12-27); am Hotelkai Richtwert
+    start: { x: -300, y: 240, psiDeg: -8 },
+    fairways: [{ line: [[-300, 240], [-50, 230], [90, 190], [125, 100]], w: 50, depth: 9 }, { line: [[125, 100], [138, 40], [140, -15]], w: 34, depth: 4 }],
+    // Plätze am Hotelkai: Lage und Zahl angenommen
+    muringkai: [{ line: [[52, 58.3], [100, -11.5]], gasse: 14 }],
+    startAufgabe: { x: 60, y: 200, psiDeg: -60 },
+    box: [76, 24], boxText: 'am Kai vor dem Hotel', quay: [0, 0], quayText: '',
+    hinweis: 'Von hier sind es ein paar Minuten zu Fuß zu den Salzseen von Mljet. Offen nach Nordwest.',
+    flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'SI', 'SI'],
+  },
+  {
+    id: 'okuklje', name: 'Okuklje, Mljet (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./okuklje.json'), geschosse: [2, 3], dunst: 0.0008,
+    // von Nordosten um die Huk (grünes Feuer) in die runde Bucht; das rote Feuer steht auf einem Felsen. Tiefen nach EMODnet und Richtwert, nicht belegt; Ankerplatz und Lieger geschätzt
+    start: { x: 160, y: 330, psiDeg: -115 },
+    untiefen: [{ x: -303, y: -37, r: 14, depth: 0.5 }],
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-385, -52], [-255, 30], [-255, -55]], platz: [-335, 30], r: 28, text: 'in der Mitte der Bucht' },
+    hinweis: 'Eng, aber fast rundum geschützt. Das rote Feuer steht auf einem Felsen mitten in der Bucht, halte Abstand. Wirtshausstege und Bojen fehlen.',
+    flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'SI', 'SI'],
+  },
+  {
+    id: 'skrivenaluka', name: 'Skrivena Luka, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./skrivenaluka.json'), geschosse: [1, 2], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    // von Südwesten am roten Feuer vorbei in die Bucht, der Leuchtturm Struga steht im Süden auf dem Kliff. Steg Porto Rosso mit Muring, 2,5 bis 4 m (my-sea, CruisersWiki; gelesen 2026-12-27)
+    start: { x: -560, y: -60, psiDeg: 0 },
+    fairways: [{ line: [[-560, -60], [-330, -60], [-150, 60], [-90, 220], [-110, 400]], w: 80, depth: 9 }, { line: [[-110, 400], [-180, 415], [-235, 425]], w: 40, depth: 4 }],
+    startAufgabe: { x: -100, y: 260, psiDeg: 100 },
+    box: [-225, 450], boxText: 'am Steg von Porto Rosso', quay: [0, 0], quayText: '',
+    hinweis: 'Der Name heißt „versteckter Hafen“: Von See ist die Einfahrt kaum zu sehen. Man kann hier auch auf 5 bis 15 m ankern.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI'],
+    // Leuchtturm Struga: Lage aus OpenStreetMap, Maße und Farbe geschätzt; Kirche Sv. Ciprijan ebenso
+    wahrzeichen: [{ art: 'leuchtturm', x: -366, y: -600, psiDeg: 0, b: 6, h: 20, rund: ['#e6dfcf', '#e6dfcf', '#e6dfcf'] }, { art: 'kirche', x: 559, y: 376, psiDeg: 0, h: 5, schiffe: [[-6, -3.5, 6, 3.5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }],
+  },
+  {
+    id: 'zaklopatica', name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    // von Norden östlich um das Inselchen (rotes Feuer an der Ostseite) zu den Wirtshauskais, dort Muring, 2 bis 5 m (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
+    start: { x: 60, y: 420, psiDeg: -70 },
+    fairways: [{ line: [[60, 420], [118, 290], [126, 200], [122, 110], [90, 55]], w: 36, depth: 5 }, { line: [[150, 42], [90, 26], [40, 5]], w: 34, depth: 4 }],
+    // Plätze an den Wirtshauskais: Lage und Zahl angenommen
+    muringkai: [{ line: [[162.7, 8.3], [93.2, -16], [55, -28.2]], gasse: 14 }],
+    startAufgabe: { x: 122, y: 215, psiDeg: -90 },
+    box: [115, -8], boxText: 'am Kai vor den Wirtshäusern', quay: [0, 0], quayText: '',
+    hinweis: 'Westlich des Inselchens ist es eng und flach, nimm die östliche Einfahrt. Bei Bora wird es unruhig.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI'],
+  },
+  {
     id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },

@@ -3,6 +3,7 @@
 //
 // Aufruf: npx tsx scripts/import-reviere.ts   (auch nach jedem neuen Hafen: Die Lagen der Häfen stehen mit in der Datei)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { schneide } from './osm-auszug';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 
 type P = [number, number];
@@ -16,13 +17,17 @@ const REVIERE: { id: string; name: string; land: string; bbox: [number, number, 
   { id: 'zeeland', name: 'Zeeland', land: 'NL', bbox: [51.25, 3.0, 51.85, 4.3], binnen: ['6846427', '940363', '1188130', '2030', '8115766', 'w575568243', 'w575568245', 'w971601498', '1421834', '1922952', '1408100'] },
   { id: 'adria', name: 'Istrien und Kvarner', land: 'HR', bbox: [44.4, 13.3, 45.4, 15.0] },
   { id: 'dalmatien', name: 'Split und Inseln', land: 'HR', bbox: [42.85, 15.9, 43.65, 17.3] },
+  { id: 'dubrovnik', name: 'Dubrovnik, Mljet und Lastovo', land: 'HR', bbox: [42.5, 16.75, 42.89, 18.3] },
 ];
 /** Breite der Zeichnung (Einheiten); die Höhe folgt aus dem Ausschnitt */
 const BREIT = 1000;
 
+const auszug = process.argv.find((a) => a.startsWith('--auszug='))?.slice(9);
 async function hole(id: string, q: string): Promise<any> {
   const file = `.cache/reviere/${id}.json`;
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  // aus einem Länderauszug statt von Overpass (scripts/osm-auszug.ts)
+  if (auszug) { const e = schneide(auszug, [q])[0]; mkdirSync('.cache/reviere', { recursive: true }); writeFileSync(file, JSON.stringify(e)); return e; }
   for (let i = 0; i < 6; i++) {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'harbour-import' } });
     const txt = await r.text();

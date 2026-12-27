@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { eisturm, giebelreihe, treppenkirche } from './giebelreihe';
 import { badehotel } from './badehotel';
+import { baueStadtmauer } from './stadtmauer';
+import { steinMaterial } from './stein';
 import { dachMaterial, satteldach, wandGeometrie, wandMaterial } from './mauerwerk';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { felsHoehe, type Wahrzeichen } from '../hafen/harbor';
@@ -295,24 +297,7 @@ function burg(w: Extract<Wahrzeichen, { art: 'burg' }>): THREE.Group {
     const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: '#3b342b', roughness: 1 })); teile.forEach((q) => q.dispose()); m.rotation.y = w0; m.position.set(ax + (bx - ax) * 0.45, 0, -(ay + (by - ay) * 0.45)); g.add(m);
   }
   for (const [teile, color] of [[stein, '#cdbd99'], [hell, '#c2b697']] as const) {
-    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide });
-    // Quaderlagen und Verwitterung aus dem Ort in der Welt, ohne Bild
-    m.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOrt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt = (modelMatrix * vec4(position, 1.0)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vOrt; float zufallB(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-        float weichB(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(zufallB(i), zufallB(i + vec2(1, 0)), f.x), mix(zufallB(i + vec2(0, 1)), zufallB(i + vec2(1, 1)), f.x), f.y); }`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
-        float laengs = vOrt.x + vOrt.z, lage = floor(vOrt.y / 0.45); vec2 q = vec2(floor((laengs + mod(lage, 2.0) * 0.45) / 0.9), lage);
-        // In der Ferne verschwimmen die Quader, sonst flimmern sie
-        float nah = 1.0 - smoothstep(0.15, 0.6, max(fwidth(vOrt.y), fwidth(laengs)));
-        diffuseColor.rgb *= 1.0 + (zufallB(q) - 0.5) * 0.4 * nah;
-        // Fugen zwischen den Quadern; Regenfahnen von oben, dunkler Sockel
-        vec2 fu = abs(fract(vec2((laengs + mod(lage, 2.0) * 0.45) / 0.9, vOrt.y / 0.45)) - 0.5); diffuseColor.rgb *= 1.0 - 0.35 * nah * max(smoothstep(0.46, 0.5, fu.x), smoothstep(0.42, 0.5, fu.y));
-        diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.55, 0.85, weichB(vec2(laengs * 1.3, vOrt.y * 0.07))) - 0.2 * (1.0 - smoothstep(1.0, 4.0, vOrt.y));
-        diffuseColor.rgb *= 0.74 + 0.62 * weichB(vec2(laengs * 0.35, vOrt.y * 0.12)) * (0.6 + 0.4 * weichB(vec2(laengs, vOrt.y) * 0.9));`);
-    };
-    m.customProgramCacheKey = () => 'burg';
+    const m = steinMaterial(color);
     const n = new THREE.Mesh(mergeGeometries([...teile]), m); teile.forEach((q) => q.dispose()); n.castShadow = n.receiveShadow = true; g.add(n);
   }
   // Flaggenmast steht in der Karte mitten auf dem Turm
@@ -617,6 +602,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
+    if (w.art === 'stadtmauer') { g.add(baueStadtmauer(w, boden)); return; } // ebenso
     const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
