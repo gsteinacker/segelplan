@@ -53,6 +53,7 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
+import { an, ladeSchalter, probeText } from '../ui/schalter';
 import { ausAdresse, gemerkte, hindernis, inAdresse, kursAusPsi, psiAusKurs, saubererName, speichere, type Stelle } from './stelle';
 import { stelleDialog } from './stelleDialog';
 import { bankPlatz } from './zuschauer';
@@ -77,6 +78,8 @@ type CamMode = 'oben' | 'achtern' | 'frei';
 const CREW = 2;
 
 const params = new URLSearchParams(location.search);
+/** Der Link hat Schalter dieses Geräts umgestellt (?probe=…) */
+const probeNeu = ladeSchalter();
 /** Drehsinn des Propellers: in der Startleiste gewählt, gilt für jedes Boot */
 let propeller: 'rechts' | 'links' = params.get('propeller') === 'links' ? 'links' : 'rechts';
 const mitPropeller = (b: BoatPreset) => { const c = cloneBoat(b); c.hull.propHand = propeller; return c; };
@@ -1153,7 +1156,7 @@ const stelleBtn = el('button', { type: 'button', class: 'ghost', id: 'stellebtn'
 const hilfeLink = el('a', { class: 'ghost applink', id: 'hilfelink', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener' }, 'So geht’s');
 const feedbackBtn = feedbackKnopf({
   app: 'Hafenkino',
-  angaben: () => ({ Boot: st.boat.name, Hafen: harbor.name, Lektion: lesson?.title, Aufgabe: mode === 'aufgabe' ? st.task : null }),
+  angaben: () => ({ Boot: st.boat.name, Hafen: harbor.name, Lektion: lesson?.title, Aufgabe: mode === 'aufgabe' ? st.task : null, Probe: probeText() }),
   // das Boot soll beim Schreiben nicht weiterfahren
   anhalten: () => { const vorher = st.paused; setPaused(true); return () => setPaused(vorher); },
 });
@@ -1294,7 +1297,9 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   if (w.boot !== st.boat.id || w.propeller !== propeller) { propeller = w.propeller; st.harbor = hafenId; setBoat(findBoat(w.boot, HARBOR_BOATS)!); }
   else if (neuerHafen) setHarbor(hafenId);
   else if (!l) { harborView.setTask(harbor.tasks[st.task]); restart(); }
-  schreibeAdresse(); renderStelle();
+  // Beim bloßen Öffnen bleibt die Adresse, wie sie ist
+  if (stelle || location.search.includes('stelle=')) schreibeAdresse();
+  renderStelle();
   if (l) startLesson(l, !vorschau && w.vorfuehren, false, vorschau);
   // Das Spiel steht: ein Rechenschritt auf einer Kopie, damit die Segel im Bild schon zum Wind stehen
   if (vorschau) { step(mp, { ...sim }, input, environment(simTime), obstacles(), DT); return; }
@@ -1349,6 +1354,7 @@ function schliesseLeiste(w?: Wahl) {
   (document.activeElement as HTMLElement | null)?.blur();
   if (w) uebernimm(w, false);
   setPaused(false);
+  if (probeNeu) showToast(probeText() ? `Probe auf diesem Gerät – ${probeText()}` : 'Probe beendet: alles wie bei allen');
   freiAusblenden();
   focusView(true);
   fliege(neuBtn.getBoundingClientRect(), false, () => { neuBtn.classList.remove('da'); void neuBtn.offsetWidth; neuBtn.classList.add('da'); });
@@ -1934,7 +1940,7 @@ midBtn.addEventListener('click', () => { takeOver(); input.rudder = 0; helm.rudd
 const motorBox = el('section', { class: 'panel hs-motor', 'aria-label': 'Motor und Ruder' });
 /** Rad oder Pinne, Bugstrahlruder nur wo eins an Bord ist – nach Bootswechsel und Wahl der Steuerung */
 function buildRudderControl() {
-  helm.rudder = ruder(st.steering, { text: steerText, max: 35, onInput: setRudderFromSlider });
+  helm.rudder = ruder(st.steering, { text: steerText, max: 35, imKreis: () => an('rad'), onInput: setRudderFromSlider });
   helm.rudder.set(rudderSliderValue());
   bowBox.hidden = !st.boat.hull.bowThruster;
   motorBox.replaceChildren(helm.rudder.root, midBtn, neutralBtn, helm.throttle.root, bowBox);

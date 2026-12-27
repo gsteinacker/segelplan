@@ -1889,7 +1889,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: w, height: h, isMobile: w < 1000, hasTouch: w < 1000 });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352&probe=rad`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       await page.evaluate(async () => { (document.querySelector('#startleiste .primary.los') as HTMLElement).click(); await new Promise((f) => setTimeout(f, 1200)); });
       const m = await page.evaluate(() => { const r = document.querySelector('.rud-rad svg')!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, k: Math.min(r.width, r.height) * 0.38 }; });
@@ -1917,6 +1917,40 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(r.ziehRechts === 35 && r.ziehLinks === -35 && r.ziehUnten === 35 && nah(r.nabe, 18) && nah(r.quer, 30), `${w}px: seitlich ziehen wie bisher (${JSON.stringify(r)})`);
       ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
       await page.close();
+    }
+  },
+  async hafenSchalter() {
+    // Schalter (ADR 0042) am Beispiel des Steuerrads: oben anfassen und 160° im Kreis drehen, voller Ausschlag nur eingeschaltet
+    for (const [was, such, datei, soll] of [
+      ['Voreinstellung', '', '{}', false], ['Webseite an', '', '{"rad":true}', true], ['Gerät aus vor Webseite an', '&probe=-rad', '{"rad":true}', false],
+      ['Gerät an', '&probe=rad', '{}', true], ['kaputte Datei, unbekannter Schalter', '&probe=gibtsnicht,constructor', '<html>', false],
+    ] as [string, string, string, boolean][]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: 1280, height: 800 });
+      await page.setRequestInterception(true);
+      page.on('request', (q) => void (q.url().includes('schalter.json') ? q.respond({ contentType: 'application/json', body: datei }) : q.continue()));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      const lade = async (s: string) => {
+        await page.goto(`${base}hafenkino/?boot=hr352${s}`, { waitUntil: 'load' });
+        await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+        await page.evaluate(async () => { (document.querySelector('#startleiste .primary.los') as HTMLElement).click(); await new Promise((f) => setTimeout(f, 1200)); });
+      };
+      const dreh = async () => {
+        const m = await page.evaluate(() => { const r = document.querySelector('.rud-rad svg')!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, k: Math.min(r.width, r.height) * 0.38 }; });
+        await page.keyboard.press('m'); await page.mouse.move(m.x, m.y - m.k); await page.mouse.down();
+        for (let a = 16; a <= 160; a += 16) await page.mouse.move(m.x + m.k * Math.sin(a * Math.PI / 180), m.y - m.k * Math.cos(a * Math.PI / 180));
+        await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+        const v = await page.evaluate(() => Number(document.querySelector('.rud-rad')!.getAttribute('aria-valuenow'))); await page.mouse.up(); return v;
+      };
+      await lade(such);
+      const v = await dreh(), adresse = await page.evaluate(() => location.search);
+      ok((v === 35) === soll && !adresse.includes('probe') && !errors.length, `${was}: Drehen ${soll ? 'an' : 'aus'} (Ruder ${v}, ${adresse}, ${errors[0] ?? 'keine Fehler'})`);
+      if (was === 'Gerät an') {
+        await lade(''); const w = await dreh(); await lade('&probe=aus'); const x = await dreh();
+        ok(w === 35 && x !== 35, `Gerät merkt sich die Probe, „aus“ vergisst sie (${w}, ${x})`);
+      }
+      await ctx.close();
     }
   },
   async hafenStelle() {

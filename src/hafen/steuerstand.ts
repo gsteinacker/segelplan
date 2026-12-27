@@ -89,7 +89,7 @@ export function radZug(x0: number, y0: number, wert: number, max: number) {
 const RAD_RADIUS = 0.38;
 
 /** Rad oder Pinne. Pinne seitlich ziehen, Rad ziehen oder drehen. Wert = Stellung von Rad bzw. Pinne in Grad, + = nach Steuerbord */
-export function ruder(art: Steering, o: { text: (v: number) => string; max: number; onInput: (v: number) => void }): Regler {
+export function ruder(art: Steering, o: { text: (v: number) => string; max: number; onInput: (v: number) => void; /** Schalter „rad“ (ADR 0042): Rad auch im Kreis drehen */ imKreis?: () => boolean }): Regler {
   const pinne = art === 'pinne';
   const dreh = svg('g', {});
   const bild = svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' });
@@ -109,7 +109,7 @@ export function ruder(art: Steering, o: { text: (v: number) => string; max: numb
   }
   bild.append(dreh);
   const name = pinne ? 'Pinne' : 'Rad';
-  const root = el('div', { class: `rud rud-${art}`, role: 'slider', tabindex: '0', title: pinne ? 'Pinne: nach links oder rechts ziehen (← / →)' : 'Rad: drehen oder nach links und rechts ziehen (← / →)',
+  const root = el('div', { class: `rud rud-${art}`, role: 'slider', tabindex: '0', title: `${name}: nach links oder rechts ziehen (← / →)`,
     'aria-label': name, 'aria-valuemin': String(-o.max), 'aria-valuemax': String(o.max) });
   root.append(bild);
   let val = 0;
@@ -125,12 +125,12 @@ export function ruder(art: Steering, o: { text: (v: number) => string; max: numb
     const r = bild.getBoundingClientRect(), k = Math.min(r.width, r.height) * RAD_RADIUS;
     return [(e.clientX - r.left - r.width / 2) / k, (e.clientY - r.top - r.height / 2) / k];
   };
-  root.addEventListener('pointerdown', (e) => { e.preventDefault(); root.setPointerCapture(e.pointerId); von = { x: e.clientX, v: val, zug: pinne ? null : radZug(...amRad(e), val, o.max) }; });
+  root.addEventListener('pointerdown', (e) => { e.preventDefault(); root.setPointerCapture(e.pointerId); von = { x: e.clientX, v: val, zug: pinne || !o.imKreis?.() ? null : radZug(...amRad(e), val, o.max) }; });
   root.addEventListener('pointermove', (e) => {
     if (!von) return;
     // Voller Ausschlag nach gut einer halben Bildbreite (Pinne) bzw. einer ganzen (Rad seitlich); im Kreis rund 140°
     const v = von.zug ? Math.round(von.zug.zieh(...amRad(e)) * (von.zug.art === 'kreis' ? 4 : 1)) / (von.zug.art === 'kreis' ? 4 : 1)
-      : clamp(Math.round(von.v + ((e.clientX - von.x) / (root.clientWidth * 0.55)) * o.max), -o.max, o.max);
+      : clamp(Math.round(von.v + ((e.clientX - von.x) / (root.clientWidth * (pinne ? 0.55 : 0.9))) * o.max), -o.max, o.max);
     if (v !== val) { set(v); o.onInput(v); }
   });
   const los = () => { von = null; };

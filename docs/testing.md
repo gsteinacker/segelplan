@@ -94,6 +94,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenNeue` | Häfen ohne eigenen Test (Liste im Test ergänzen): lädt ohne Fehler, Zeichenaufrufe im Rahmen, erste Aufgabe startet |
 | `hafenBelegung` | Belegung in der Startleiste wählen (breit und Smartphone): mehr Boote, andere Aufgaben, Eintrag in der Adresse; im Übungshafen keine Auswahl |
 | `hafenRad` | Steuerrad im Kreis drehen und seitlich ziehen, bis zum Anschlag, an vier Bildschirmgrößen |
+| `hafenSchalter` | Schalter (ADR 0042): Voreinstellung, Datei der Webseite, Link je Gerät und ihr Vorrang; kaputte Datei stört nicht |
 | `hafenStelle` | Stelle merken: Start am Ort aus dem Link, Hinweis bei Land, unsinnige Werte schaden nicht, Dialog am Rechner und auf dem Handy |
 | `hafenRevierkarte` | Revierkarte: Hafen auf der Karte wählen (breit und Smartphone); Lemmer im Ort, wartende Boote fahren durch die Brücke |
 | `hafenAnsage` | Leinenkasten: Ansage ist bei einer Aufgabe gesetzt, wählbar beim freien Fahren, nicht Verfügbares gesperrt; goldene Ringe zeigen das Vorhaben der Crew vor dem Belegen |

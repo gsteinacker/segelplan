@@ -19,10 +19,6 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
-    datum: '2026-12-27', app: 'Hafenkino', titel: 'Steuerrad drehen wie an Bord',
-    text: 'Das Rad lässt sich jetzt auch im Kreis drehen und folgt dabei dem Finger. Seitlich ziehen geht weiterhin.',
-  },
-  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Stelle merken und als Link teilen',
     text: 'Mit 📍 merkst du dir, wo das Boot gerade ist, und schickst die Stelle als Link weiter. Wer ihn öffnet, startet dort: gleicher Hafen, gleiches Boot, gleicher Kurs, gleicher Wind.',
   },

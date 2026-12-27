@@ -1,0 +1,42 @@
+# Schalter (Feature Toggles)
+
+Neues ausgeschaltet live stellen, auf einzelnen Geräten ausprobieren, dann für alle umlegen – ohne neue Auslieferung.
+Begründung: [ADR 0042](adr/0042-schalter.md). Code: `src/ui/schalter.ts`, Umlegen: `scripts/schalter.ts`.
+
+## Wann ein Schalter, wann nicht
+
+- **Ja:** geänderte Bedienung, Optik mit Risiko fürs Tempo, Prototypen, alles, was erst ein echtes Gerät zeigt.
+- **Nein:** neue Häfen, Boote, Lektionen, Fehlerbehebungen, Texte, Umbauten ohne sichtbare Wirkung.
+- Physik und Geodaten nicht schalten: Lektionen und Referenzläufe hängen daran.
+- Höchstens drei zugleich. Jeder verdoppelt, was zu prüfen ist.
+
+## Umlegen
+
+| Für wen | Wie | Dauer |
+|---|---|---|
+| ein Gerät | Link mit `?probe=rad` öffnen (aus: `?probe=-rad`, alles vergessen: `?probe=aus`, mehrere mit Komma) | sofort, bleibt im Browser gemerkt |
+| alle | `npm run schalter -- rad an` (oder `aus`), oder `segelschule/schalter.json` im Repository der Auguste-Webseite auf GitHub ändern | rund 2 Minuten, vereinzelt bis 10 |
+
+`npm run schalter` ohne Angaben zeigt den Stand auf der Webseite und wie alt jeder Schalter ist. Es gilt: Gerät vor Webseite vor Voreinstellung.
+
+**KI-Assistenten:** Für alle umlegen wirkt sofort öffentlich, ist also wie Ausliefern: nur auf ausdrückliche Bitte. Während einer laufenden
+Auslieferung weigert sich das Skript, denn der Neubau nähme den neuen Stand vor dem Ende der CI mit. `--trotzdem` nur nach Rückfrage.
+
+## Einen Schalter anlegen
+
+1. In `SCHALTER` (`src/ui/schalter.ts`) eintragen: Kennung, Name für Nutzer, `an: false`, `seit` mit dem Datum von heute.
+2. An der Stelle, an der sich der Weg gabelt, `an('kennung')` fragen, und zwar **bei der Benutzung**, nicht beim Laden: Die Datei kommt etwas
+   später an. Nur an einer Stelle gabeln, der alte Weg bleibt unverändert. Module ohne DOM (`src/model`, `src/physics`) bekommen den Wert übergeben.
+3. Die Seite muss beim Start einmal `ladeSchalter()` aufrufen (bisher nur das Hafenkino).
+4. Browser-Test für **beide** Stellungen; im Test einschalten mit `?probe=kennung`.
+5. Keinen Eintrag in `neues.ts` und keinen Text in der Hilfe, solange er für alle aus ist: Commit mit `Neues: nein`.
+6. In `docs/plaene/reihenfolge.md` festhalten, wer worüber entscheidet.
+7. Nach dem Livegang den Probe-Link nennen, z. B. `https://auguste-von-orust.de/hafenkino/?probe=rad`.
+
+Die Datei braucht keinen Eintrag: Was dort fehlt, folgt der Voreinstellung. Das Skript trägt beim ersten Umlegen ein.
+
+## Wieder ausbauen
+
+Nach der Entscheidung, spätestens nach 30 Tagen (`npm run schalter` erinnert): den unterlegenen Weg, den Eintrag in `SCHALTER` und den Test der
+alten Stellung löschen. Bleibt das Neue, jetzt Hilfe und `neues.ts` ergänzen. Den Eintrag in `schalter.json` erst entfernen, wenn das live ist;
+unbekannte Einträge stören nicht.

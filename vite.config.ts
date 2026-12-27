@@ -13,6 +13,11 @@ const page = (p: string) => resolve(import.meta.dirname, p);
 const commit = (() => { try { return execSync('git rev-parse HEAD', { encoding: 'utf8', cwd: import.meta.dirname }).trim(); } catch { return 'unbekannt'; } })();
 export default defineConfig({
   plugins: [seo(), {
+    // Die Schalterdatei liegt im Repository der Auguste-Webseite (ADR 0042); lokal und im Test gelten die Voreinstellungen
+    name: 'schalter',
+    configureServer(s) { s.middlewares.use('/segelschule/schalter.json', (_, r) => { r.setHeader('Content-Type', 'application/json'); r.end('{}'); }); },
+    configurePreviewServer(s) { s.middlewares.use('/segelschule/schalter.json', (_, r) => { r.setHeader('Content-Type', 'application/json'); r.end('{}'); }); },
+  }, {
     name: 'version',
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'segelschule/version.json', source: JSON.stringify({ commit, gebaut: new Date().toISOString() }) }); },
   }],
