@@ -231,13 +231,19 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring, z = a.harbor.tasks.box.zone!, pileX = a.harbor.piles[0].x;
     const o: { v?: PilotOut } = {};
     // durchs Westbecken im weiten Bogen nach Norden, dann auf der Linie der Box nach Osten
-    // großer Drehkreis (Langkiel): früher nach Osten abbiegen, sonst schießt der Bogen über die Gasse hinaus
-    mem.turnD ??= runTrial(a.p, 'turn');
+    // Vindö 50, Schoner: Für einen Bogen ist das Westbecken zu schmal. Schräg hinüber, südlich der Box fast auf dem Teller drehen (der Wind
+    // aus Süd versetzt dabei nach Norden) und gerade anlaufen
+    if (weit(a, mem) && !mem.gedreht) {
+      if (a.sim.x < -49) mem.teller = true;
+      if (!mem.teller) return goTo(a, -57, z.y - 5.4, 2.4);
+      if (Math.abs(wrap(a.sim.psi)) > 0.4) return PILOTS.teller(a, 0, mem, 0);
+      mem.gedreht = true;
+    }
     // großer Drehkreis (Langkiel): weiter südlich und früher abbiegen, sonst schießt der Bogen über die Gasse hinaus
     const early = Math.max(0, 0.5 * mem.turnD - 9);
-    if (route(a, mem, [[-12, -10 - early, 2.5], [-38 + early, -6 - early / 2, 2.5 - early / 20], [-50, -1 - early, 2], [-53, 6 - early, 1.8]], o)) return o.v!;
+    if (!mem.gedreht && route(a, mem, [[-12, -10 - early, 2.5], [-38 + early, -6 - early / 2, 2.5 - early / 20], [-50, -1 - early, 2], [-53, 6 - early, 1.8]], o)) return o.v!;
     // träge Boote (großer Drehkreis) weicher einschwenken, sonst pendeln sie über die Linie
-    if (a.sim.x < pileX - 9) return follow(a, pileX - 10, z.y - 1.4, 0, 1.5, true, 0.6 * mem.turnD);
+    if (a.sim.x < pileX - 9) return follow(a, pileX - 10, z.y - 1.4, 0, mem.gedreht ? 1.4 : 1.5, true, mem.gedreht ? 14 : 0.6 * mem.turnD);
     if (!mem.c) { mem.c = true; m.command('achter-stb', 'fest'); m.command('achter-bb', 'fest'); }
     const gap = STEG_X - (a.sim.x + Math.cos(a.sim.psi) * a.p.loa / 2);
     if (gap < 2.5 && !mem.v) { mem.v = true; m.command('vor-stb', 'fest'); }
