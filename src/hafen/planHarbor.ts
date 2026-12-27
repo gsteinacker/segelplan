@@ -52,8 +52,15 @@ function hash(i: number, j: number): number {
 const FERIENHAUS_FARBEN: [string, string][] = [['#2f2d2b', '#3b3a38'], ['#5b4634', '#4a4742'], ['#6a3a32', '#3b3a38'], ['#d9d5c9', '#55524c'], ['#4a4f48', '#3f403d'], ['#7a6248', '#4a4742']];
 /** Bauerndörfer der Südsee: weiß gekalkt, Backstein und Fachwerkgelb, graubraunes Reet oder rote Ziegel (Zuordnung erfunden) */
 const DORF_FARBEN: [string, string][] = [['#efebe0', '#6f604c'], ['#a3513a', '#3f3a38'], ['#f2f0ea', '#a33a2c'], ['#d9b866', '#6f604c'], ['#e6dfd0', '#5b4f40'], ['#9a4a36', '#8b2f24']];
+const STEIN_HR = ['#e4dac2', '#d9ccb0', '#ead9b4', '#e2c795', '#d8c7a6', '#e8dfcb'];
 /** Häuserblocks der Karte als Zeilen schmaler Häuser rund um den Hof. Echt ist die Außenkante; Breiten, Höhen und Farben sind erfunden, nach Fotos aus Faaborg */
-function zeilenAusBloecken(bloecke: P[][], fachwerk: number): NonNullable<Harbor['hauszeilen']> {
+function zeilenAusBloecken(bloecke: P[][], fachwerk: number, hr = false): NonNullable<Harbor['hauszeilen']> {
+  // Dalmatien: heller Kalkstein und Ockerputz unter Tonziegeln, drei bis vier Geschosse, kein Backstein (nach Beschreibungen, Verteilung erfunden)
+  if (hr) return bloecke.flatMap((p, k) => p.flatMap(([ax, ay], i) => {
+    const [bx, by] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, by - ay); if (l < 5.5) return [];
+    const zahl = Math.max(1, Math.round(l / 9)), w = (n: number, q: number) => hash(k * 131 + i * 17 + n, q);
+    return [{ von: [ax, ay] as P, bis: [bx, by] as P, tief: 8.5, haeuser: Array.from({ length: zahl }, (_, n) => ({ b: 7 + 4.5 * w(n, 3), h: 7.5 + 4 * w(n, 4), wand: STEIN_HR[Math.floor(w(n, 5) * STEIN_HR.length)], dach: ['#b87850', '#a9643f', '#c08a62'][Math.floor(w(n, 6) * 3)] })) }];
+  }));
   const putz = ['#e6c77f', '#f1ece0', '#e0ae4e', '#e9b9a4', '#efe6d2', '#d98f6a', '#ddd6c4', '#f1ece0'], fach = ['#e0ae4e', '#d9803f', '#efe8d6', '#cf6f3c'], dach = ['#b4532f', '#a8432f', '#bb5c36', '#a94f33', '#b4532f', '#4a4b4d'];
   return bloecke.flatMap((p, k) => p.flatMap(([ax, ay], i) => {
     const [bx, by] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, by - ay); if (l < 5.5) return [];
@@ -66,12 +73,12 @@ function zeilenAusBloecken(bloecke: P[][], fachwerk: number): NonNullable<Harbor
 }
 
 /** Große Einzelbauten mit Innenhof: je Außenkante ein durchgehender Flügel, der ganze Bau in einer Farbe. Umriss aus der Karte, Höhe (3 Geschosse) und Farbe erfunden */
-function fluegelAusBauten(bauten: P[][]): NonNullable<Harbor['hauszeilen']> {
+function fluegelAusBauten(bauten: P[][], hr = false): NonNullable<Harbor['hauszeilen']> {
   return bauten.flatMap((p, k) => {
-    const ziegel = hash(k, 31) < 0.6, wand = ziegel ? '#a5513a' : ['#efe6d2', '#ddd6c4'][k % 2];
+    const ziegel = !hr && hash(k, 31) < 0.6, wand = hr ? STEIN_HR[k % STEIN_HR.length] : ziegel ? '#a5513a' : ['#efe6d2', '#ddd6c4'][k % 2];
     return p.flatMap(([ax, ay], i) => {
       const [bx, by] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, by - ay);
-      return l < 5.5 ? [] : [{ von: [ax, ay] as P, bis: [bx, by] as P, tief: 11, haeuser: [{ b: l, h: 9, wand, dach: '#a8432f', ...(ziegel ? { ziegel: true } : {}) }] }];
+      return l < 5.5 ? [] : [{ von: [ax, ay] as P, bis: [bx, by] as P, tief: 11, haeuser: [{ b: l, h: 9, wand, dach: hr ? '#b87850' : '#a8432f', ...(ziegel ? { ziegel: true } : {}) }] }];
     });
   });
 }
@@ -624,7 +631,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
 
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke, cfg.fachwerk ?? 0), ...fluegelAusBauten(D.grossbauten ?? [])] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke, cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
