@@ -3,7 +3,7 @@
 Stand: 2026-12-27. Diese Datei ist die eine Stelle für den ganzen Plan: oben der laufende Auftrag mit Fortschritt, darunter alles Übrige nach Empfehlung.
 Einzelheiten stehen in den verlinkten Plänen. Rückmeldungen von Nutzern gehen vor.
 
-## Laufender Auftrag: 12 von 21 erledigt
+## Laufender Auftrag: 13 von 21 erledigt
 
 Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, wenn die Webseite den Stand ausliefert. Ist der Auftrag fertig, verschwindet der Abschnitt.
 
@@ -15,7 +15,7 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14), Muringplätze an den Stadtkais | ✅ live seit 2026-12-27 |
 | 10 | Stelle merken und als Link teilen (2.6) | ✅ live seit 2026-12-27 |
 | 11 | Steuerrad kreisförmig drehen, auch seitlich ziehen | ✅ am Tablet für gut befunden, Schalter ausgebaut, geht für alle live |
-| 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8), dazu Weinberge, Olivenhaine und Lavendel, danach Felder in Zeeland und Ostfriesland | 🔨 gebaut, in Prüfung |
+| 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8), dazu Weinberge, Olivenhaine und Lavendel, danach Felder in Zeeland und Ostfriesland | ✅ live |
 | 13 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
 | 14 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
 | 15 | Startdialog und Hafenauswahl von Grund auf neu denken, vor allem am Smartphone: Vorschläge erarbeiten und verfeinern, noch nicht umsetzen (2.19) | offen |
