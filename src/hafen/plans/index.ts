@@ -450,8 +450,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // ACI Marina: Einfahrt von Nordnordost zwischen dem roten Feuer am Kopf der Schwimmmole und dem Ufer (CruisersWiki, gelesen am 2026-12-27).
     // Tiefen sind Richtwerte: Die Quellen nennen für die Marina 3 bis 9,5 m; Linien und Breiten geschätzt
     fairways: [
-      { line: [[-20, -560], [-20, -200], [-130, -20], [-300, 45], [-355, 15]], w: 70, depth: 7 },
-      { line: [[-355, 15], [-335, -30], [-285, -100], [-232, -170]], w: 26, depth: 4 },
+      { line: [[-20, -560], [-20, -200], [-130, -20], [-280, 22], [-335, 0]], w: 60, depth: 7 },
+      { line: [[-335, 0], [-330, -35], [-285, -100], [-232, -170]], w: 26, depth: 4 },
       { line: [[-20, -200], [40, 150], [140, 380]], w: 70, depth: 6 },
       { line: [[140, 380], [170, 425]], w: 40, depth: 4 },
     ],
@@ -470,6 +470,43 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       // Palastfront hinter der Ladenzeile: Lage aus dem Stadtplan, Höhe geschätzt
       { art: 'palastfront', x: 423, y: 391, psiDeg: -23.5, l: 160, h: 16 },
       { art: 'tempel', x: 410, y: 480, psiDeg: -21, l: 13, b: 8, h: 11 },
+    ],
+  },
+  {
+    id: 'trogir', stadtkai: true, name: 'Trogir', land: 'HR', kueste: 'fels', laden: () => import('./trogir.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008, wiesenAb: 150,
+    // von Westen an Rt Čubrijan vorbei: rote Tonnen an Backbord, grüne Baken an Steuerbord. Tiefen sind Richtwerte, Linien und Breiten geschätzt
+    start: { x: -830, y: -60, psiDeg: 0 },
+    fairways: [
+      { line: [[-830, -60], [-460, -50], [-230, -42], [-60, 0], [140, 42]], w: 45, depth: 4.5 },
+      { line: [[-60, 0], [-40, -40]], w: 30, depth: 4 },
+      { line: [[140, 42], [190, 70]], w: 30, depth: 4 },
+    ],
+    startAufgabe: { x: -300, y: -42, psiDeg: 5 },
+    box: [90, -60], boxText: 'an einem der Stege der ACI Marina auf Čiovo', quay: [150, 98], quayText: 'an der Riva vor der Altstadt',
+    hinweis: 'Die Brücke nach Čiovo ist fest und niedrig, mit Mast geht es nur von Westen hinein und wieder hinaus. Strom setzt durch den Kanal, das ist nicht nachgebildet.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'DE', 'IT', 'SI'],
+    // Lage der Türme und Kirchen aus OpenStreetMap. Kamerlengo fehlt dort als Umriss: Grundriss geschätzt, Hauptturm gut 20 m (Quellen nennen 20,5 und 30 m). Glockenturm der Kathedrale: Höhe geschätzt
+    wahrzeichen: [
+      { art: 'festung', x: -52, y: 112, psiDeg: 0, h: 11, pts: [[-22, -20], [18, -24], [24, 14], [-14, 22]] }, { art: 'wehrturm', x: -70, y: 98, psiDeg: 0, b: 11, h: 21, ecken: 10 },
+      { art: 'wehrturm', x: -71, y: 204.5, psiDeg: 0, b: 15, h: 13, ecken: 24 },
+      { art: 'kirche', x: 317, y: 284, psiDeg: -5, h: 14, schiffe: [[-19, -11, 20, 11]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 301, y: 280, psiDeg: -5, b: 6.5, h: 45 },
+      { art: 'turm', x: 42.5, y: 155, psiDeg: 10, b: 4.5, h: 28 }, { art: 'turm', x: 303, y: 245, psiDeg: 0, b: 4, h: 17 },
+    ],
+  },
+  {
+    id: 'hvar', stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    // von Westen zwischen der Stadt und der Insel Galešnik; Tiefen nach EMODnet, vor der Riva Richtwert
+    start: { x: -330, y: -200, psiDeg: 25 },
+    fairways: [{ line: [[-330, -200], [-60, -120], [50, -40], [65, 60], [60, 190]], w: 60, depth: 9 }, { line: [[65, 60], [115, 80]], w: 40, depth: 4.5 }],
+    startAufgabe: { x: 40, y: -60, psiDeg: 85 },
+    box: [0, 0], boxText: '', quay: [135, 90], quayText: 'an der Riva auf der Ostseite',
+    hinweis: 'Bei Jugo und Schwell aus West wird es hier ungemütlich, viele verholen dann nach Palmižana. Der Schwell ist nicht nachgebildet. Ankern ist in der Bucht nicht erlaubt (Stand 2010).',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+    // Festung Fortica (Španjola) am Hang, Kathedrale Sv. Stjepan mit Glockenturm, Arsenal: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [
+      { art: 'festung', x: 219, y: 500, psiDeg: 0, h: 12, pts: [[-20, -10], [19, -9], [20, 11], [-14, 9]] },
+      { art: 'kirche', x: 311, y: 212, psiDeg: 5, h: 11, schiffe: [[-13, -9, 14, 9]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 300, y: 224, psiDeg: 5, b: 5, h: 26 },
+      { art: 'kirche', x: 289, y: -222, psiDeg: 80, h: 7, schiffe: [[-18, -11, 18, 11]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 283, y: -208, psiDeg: 80, b: 4, h: 22 },
     ],
   },
   {

@@ -67,6 +67,10 @@ interface Def {
   auchWasser?: number[];
   /** Klappbrücken: Wasserfläche darunter (Way-Nummer) und Höhe über Wasser (m); immer geschlossen, also ein festes Hindernis */
   bruecken?: Record<number, number>;
+  /** feste niedrige Brücken als Hindernis, wo sie in OpenStreetMap nur Straßen sind: Mittellinie, Breite und Höhe (m) */
+  querung?: { line: P[]; w: number; h: number }[];
+  /** Lichtfarbe einer Bake (Knotennummer), wo OpenStreetMap der Farbe des Zeichens widerspricht */
+  lichtFarbe?: Record<number, string>;
   /** Stege, die als ein verzweigter Umriss eingetragen sind (Way-Nummer): Mittellinien mit Breite, aus dem Umriss abgelesen – nur an Linien entstehen Liegeplätze */
   mitten?: Record<number, { w: number; line: P[] }[]>;
 }
@@ -88,6 +92,14 @@ const HARBORS: Def[] = [
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
   // Stadthafen vor dem Diokletianpalast, Fährhafen und ACI Marina in einem Becken; nach Süden bis vor die beiden Molenköpfe
   { id: 'split', name: 'Split', bbox: [43.4965, 16.4225, 43.5115, 16.4465], harbourDepth: 5.0, holen: [43.488, 16.405, 43.514, 16.455], stadt: 50, felskueste: true, bloecke: true },
+  // Altstadtinsel zwischen Festland und Čiovo, ACI Marina gegenüber; Segler kommen von Westen (feste Brücke nach Čiovo)
+  { id: 'trogir', name: 'Trogir', bbox: [43.5085, 16.2360, 43.5205, 16.2590], harbourDepth: 4.0, holen: [43.495, 16.200, 43.525, 16.265], stadt: 40, felskueste: true, bloecke: true,
+    // Brücken nach Čiovo (Durchfahrt 2,4 bis 2,8 m je nach Quelle) und zum Festland; Lage aus dem Stadtplan abgelesen
+    querung: [{ line: [[243, 116], [247, -4]], w: 9, h: 2.6 }, { line: [[232, 380], [234, 405]], w: 9, h: 2.2 }],
+    // grüne Baken an der Steuerbordseite, das Licht ist dort als rot eingetragen (2026-12-27)
+    lichtFarbe: { 3329142350: 'G', 3743353585: 'G' } },
+  // Stadtbucht mit der Riva, dem Platz und der Festung am Hang; nach Süden bis vor die Insel Galešnik
+  { id: 'hvar', name: 'Hvar', bbox: [43.1640, 16.4290, 43.1765, 16.4500], harbourDepth: 5.0, holen: [43.150, 16.400, 43.180, 16.460], stadt: 40, felskueste: true, bloecke: true },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
     mitten: {
       // ACI-Marina, Weststeg (zugleich Wellenbrecher) mit zwei Fingern
@@ -391,7 +403,7 @@ function feuerAus(d: Def, raw: any) {
     out.push({
       x: r1((nd.lon - lon0) * kx), y: r1((nd.lat - lat0) * 110540),
       z: num(L(`${p}height`)) ?? (tonne ? 2 : 3.5), // ohne Angabe: übliche Höhe (Annahme)
-      farbe: FARBEN[L(`${p}colour`)],
+      farbe: d.lichtFarbe?.[nd.id] ?? FARBEN[L(`${p}colour`)],
       kennung: { char: L(`${p}character`) ?? 'F', ...(L(`${p}group`) ? { group: L(`${p}group`) } : {}), ...(L(`${p}period`) ? { period: num(L(`${p}period`)) } : {}) },
       ...(sektoren.length ? { sektoren } : {}), ...(tonne ? { tonne } : {}), ...(nd.turm ? { turm: true } : {}),
       name: t['seamark:name'] ?? '', nr: (L('reference') ?? '').replace(/\s+/g, ''),
@@ -538,6 +550,7 @@ function convert(d: Def, raw: any, wasser?: any) {
     }
   }
   for (const x of wasser?.elements ?? []) if (x.type === 'way' && d.bruecken?.[x.id]) piers.push({ pts: simplify(x.geometry.map(xy).slice(0, -1), 0.2), h: d.bruecken[x.id] });
+  for (const q of d.querung ?? []) { const [[ax, ay], [bx, by]] = q.line, l = Math.hypot(bx - ax, by - ay), nx = (-(by - ay) / l) * (q.w / 2), ny = ((bx - ax) / l) * (q.w / 2); piers.push({ pts: [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]], h: q.h }); }
   // Dämme, die als Linie und als Fläche eingetragen sind (Leitdamm von Terschelling): die Fläche genügt
   const flaechig = moles.filter((m) => m.pts.length > 4);
   for (let i = moles.length - 1; i >= 0; i--) {
