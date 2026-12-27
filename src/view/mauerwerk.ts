@@ -182,11 +182,18 @@ const LAND = /* glsl */ `
   if (uFeld > 0.5 && mk.b > 0.05) {
     // Bestellte Felder (felder.ts): Frucht im Rotkanal, Reihenrichtung im Grünkanal
     vec4 fd = texture2D(tFeld, (vec2(vOrt.x, -vOrt.z) - uMaske.xy) / uMaske.zw);
-    float frucht = floor(fd.r * 5.1 + 0.5), w = fd.g * 3.14159, quer = vOrt.x * sin(w) + vOrt.z * cos(w);
+    float frucht = floor(fd.r * 10.2 + 0.5), w = fd.g * 3.14159, quer = vOrt.x * sin(w) + vOrt.z * cos(w);
     float nah = 1.0 - smoothstep(0.12, 0.6, fwidth(quer)), weit = 1.0 - smoothstep(0.8, 3.0, fwidth(quer));
     vec3 korn = frucht < 1.5 ? mix(vec3(0.80, 0.66, 0.03), vec3(0.95, 0.83, 0.10), fl) * mix(1.0, 0.72 + 0.5 * fein, nah)
       : frucht < 2.5 ? mix(vec3(0.17, 0.36, 0.13), vec3(0.28, 0.45, 0.18), fl)
       : frucht < 3.5 ? mix(vec3(0.74, 0.52, 0.13), vec3(0.62, 0.52, 0.17), fl) : mix(vec3(0.38, 0.32, 0.21), vec3(0.24, 0.36, 0.14), mix(0.55, smoothstep(0.3, 0.6, 0.5 + 0.5 * sin(quer * 8.4)), nah)); // Rüben und Mais: junge Reihen auf braunem Boden
+    if (frucht > 4.5) {
+      float zeile = 0.5 + 0.5 * sin(quer * 2.41661); // 2,6 m, wie die Rebstöcke
+      vec3 erde = mix(vec3(0.52, 0.36, 0.23), vec3(0.60, 0.48, 0.33), fl);
+      if (frucht < 5.5) korn = mix(erde, vec3(0.20, 0.36, 0.10), mix(0.55, smoothstep(0.35, 0.6, zeile), weit));
+      else if (frucht < 6.5) korn = mix(erde, vec3(0.42, 0.42, 0.24), 0.35 + 0.4 * fl); // Hain: Erde mit trockenem Gras
+      else korn = mix(vec3(0.42, 0.38, 0.27), mix(vec3(0.36, 0.25, 0.56), vec3(0.47, 0.34, 0.66), fl), mix(0.7, smoothstep(0.3, 0.55, 0.5 + 0.5 * sin(quer * 4.2)), weit));
+    }
     korn *= (0.88 + 0.2 * fein) * mix(0.93, 1.07, grob) * (1.0 - 0.14 * nah * (0.5 + 0.5 * sin(quer * 12.0)));
     // Fahrgassen: zwei Spuren alle 24 m
     float gasse = abs(abs(mod(quer, 24.0) - 12.0) - 0.9);

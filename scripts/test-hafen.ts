@@ -829,8 +829,8 @@ if (dran()) {
 if (dran()) {
   // Felder in Dänemark: Raps, Weizen und Gerste kommen vor, die Verteilung bleibt bei jedem Laden gleich, die Kühe behalten ihre Weide
   const { bestelle } = await import('../src/view/felder'), h = buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((q) => q.id === 'dyvig')!), z = 8, nx = Math.ceil((h.bounds.x1 - h.bounds.x0) / z), ny = Math.ceil((h.bounds.y1 - h.bounds.y0) / z);
-  const f = bestelle(h, nx, ny, z, () => true), g = bestelle(h, nx, ny, z, () => true), d = f.textur.image.data as Uint8Array, zahl = [0, 0, 0, 0, 0];
-  for (let k = 0; k < nx * ny; k++) if (d[k * 4 + 3]) zahl[Math.round(d[k * 4] / 50)]++;
+  const f = bestelle(h, nx, ny, z, () => true), g = bestelle(h, nx, ny, z, () => true), d = f.textur.image.data as Uint8Array, zahl = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (let k = 0; k < nx * ny; k++) if (d[k * 4 + 3]) zahl[Math.round(d[k * 4] / 25)]++;
   const weide = h.kuehe!.every((q) => f.hoehe(Math.floor((q.y - h.bounds.y0) / z) * nx + Math.floor((q.x - h.bounds.x0) / z)) === 0);
   report('Felder an der Dyvig', zahl[1] > 500 && zahl[2] > 500 && zahl[3] > 500 && weide && Buffer.compare(Buffer.from(d), Buffer.from(g.textur.image.data as Uint8Array)) === 0, `Zellen Raps ${zahl[1]}, Weizen ${zahl[2]}, Gerste ${zahl[3]}, Rüben ${zahl[4]}; Kuhweide frei: ${weide}`);
 }

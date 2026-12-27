@@ -459,8 +459,21 @@ function feuerAus(d: Def, raw: any) {
   return out.filter((f) => f.nr || !out.some((q) => q !== f && q.nr && q.farbe === f.farbe && Math.hypot(q.x - f.x, q.y - f.y) < 1)).sort((a, b) => a.x - b.x);
 }
 
+/** Weinberge der Adria: eine Sammelabfrage für alle Häfen dort, gespeichert in .cache/osm/reben.json (löschen, um neu zu fragen) */
+const ANDERADRIA = (d: Def) => d.bbox[0] < 46;
+let reben: Promise<any> | null = null;
+const rebenRoh = () => (reben ??= (async () => {
+  const datei = '.cache/osm/reben.json';
+  if (existsSync(datei)) return JSON.parse(readFileSync(datei, 'utf8'));
+  const q = `[out:json][timeout:120];(${HARBORS.filter(ANDERADRIA).map((d) => `way["landuse"="vineyard"](${d.bbox.join(',')});`).join('')});out geom;`;
+  const a = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'harbour-import' } }), txt = await a.text();
+  if (!txt.startsWith('{')) throw new Error(`Weinberge: keine Daten (${a.status})`);
+  writeFileSync(datei, txt); return JSON.parse(txt);
+})());
+
 /** Art einer Grünfläche fürs Bild */
-const FLAECHE: Record<string, 'wald' | 'busch' | 'gras' | 'acker' | 'sand'> = {
+const FLAECHE: Record<string, 'wald' | 'busch' | 'gras' | 'acker' | 'sand' | 'wein'> = {
+  vineyard: 'wein',
   wood: 'wald', forest: 'wald', scrub: 'busch', heath: 'busch', orchard: 'busch', beach: 'sand', sand: 'sand', farmland: 'acker',
   grassland: 'gras', wetland: 'gras', grass: 'gras', meadow: 'gras', recreation_ground: 'gras', village_green: 'gras', cemetery: 'gras', allotments: 'gras', park: 'gras', garden: 'gras', pitch: 'gras', playground: 'gras',
 };
@@ -477,7 +490,7 @@ function umgebungAus(d: Def, raw: any) {
     flaechen.push({ art, pts: simplify(pts.slice(0, -1), 1).map(([x, y]) => [Math.round(x), Math.round(y)]) });
   };
   for (const x of raw.elements) {
-    const t = x.tags ?? {}, art = FLAECHE[t.natural] ?? FLAECHE[t.landuse] ?? FLAECHE[t.leisure];
+    const t = x.tags ?? {}, art = t.landuse === 'orchard' && ANDERADRIA(d) ? 'hain' /* dort fast immer Oliven */ : FLAECHE[t.natural] ?? FLAECHE[t.landuse] ?? FLAECHE[t.leisure];
     if (x.type === 'node') { const p = xy(x); if (inRect(p, R)) (x.tags?.leaf_type === 'palm' ? palmen : baeume).push(p); continue; }
     if (x.type === 'relation') { for (const m of x.members ?? []) if (m.role === 'outer' && m.geometry) flaeche(art, m.geometry.map(xy)); continue; }
     if (!x.geometry) continue;
@@ -874,6 +887,7 @@ function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?
   return { bloecke: aus, ...(gross.length ? { grossbauten: gross } : {}) };
 }
 
+const mitReben = async (d: Def) => { const roh = await fetchRaw(d, '-umgebung'); return ANDERADRIA(d) ? { ...roh, elements: [...roh.elements, ...(await rebenRoh()).elements] } : roh; };
 const mitBaeumen = async (d: Def, umgebung: any, bounds: any) => (umgebung && d.baumdecke !== false ? { ...umgebung, baumdecke: await baumdecke(d, bounds) } : umgebung);
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
 const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), nurBloecke = process.argv.includes('--nur-bloecke'), nurBaeume = process.argv.includes('--nur-baeume'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -908,7 +922,7 @@ for (const d of HARBORS) {
     console.log(`${d.name}: ${neu.bloecke.length} Häuserblocks, ${neu.grossbauten?.length ?? 0} große Einzelbauten`);
     continue;
   }
-  const umgebung = nurFeuer || nurZeichen ? null : { ...umgebungAus(d, await fetchRaw(d, '-umgebung')), ...details };
+  const umgebung = nurFeuer || nurZeichen ? null : { ...umgebungAus(d, await mitReben(d)), ...details };
   if (nurUmgebung) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, umgebung: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
     writeFileSync(datei, JSON.stringify({ ...alt, umgebung: await mitBaeumen(d, umgebung, alt.bounds), depth }));

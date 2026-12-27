@@ -4,7 +4,7 @@ import { baueBildbaeume } from './baumbild';
 import { buildPalmen } from './palmen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
-import { bestelle, type Felder } from './felder';
+import { BESTELLT, bestelle, type Felder } from './felder';
 import { buildNaturufer } from './naturufer';
 import { buildKleinteile } from './kleinteile';
 
@@ -96,7 +96,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     return lies();
   };
   const wald = flaeche('wald'), busch = flaeche('busch'), acker = flaeche('acker'), strand = flaeche('sand');
-  const erfasst = flaeche('wald', 'busch', 'gras', 'acker', 'sand');
+  const erfasst = flaeche('wald', 'busch', 'gras', 'acker', 'sand', 'wein', 'hain');
 
   // Kartendetails: Wege, Deiche, Teiche und Grundstücke als Raster (Wege mit weichem Rand)
   const { linien = [], teiche = [], gaerten = [], dinge = [] } = h.umgebung ?? {}, detail = !!h.umgebung?.linien;
@@ -127,7 +127,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const gemauert = (x: number, y: number) => !!h.kaimauer?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
   const dDeich = deich ? abstand(Uint8Array.from({ length: nx * ny }, (_, i) => (deich[i * 4 + 3] > 100 ? 1 : 0)), nx, ny, zelle) : null;
 
-  const felder = h.grund === 'sund' && acker.some(Boolean) ? bestelle(h, nx, ny, zelle, (k) => !!acker[k] && !!land[k] && !haus[k] && !teich[k] && !wald[k] && dWasser[k] > 9 && dHaus[k] > 8 && (schotter?.[k * 4 + 3] ?? 0) < 40 && (spur?.[k * 4 + 3] ?? 0) < 40) : null;
+  const bebaut = flaeche(...BESTELLT), felder = bebaut.some(Boolean) ? bestelle(h, nx, ny, zelle, (k) => !!bebaut[k] && !!land[k] && !haus[k] && !teich[k] && !wald[k] && dWasser[k] > 9 && dHaus[k] > 8 && (schotter?.[k * 4 + 3] ?? 0) < 40 && (spur?.[k * 4 + 3] ?? 0) < 40, (k) => dWasser[k]) : null;
 
   // Maske: Pflaster bis ~7 m um Häuser, ~12 m um Poller und Stegwurzeln; Sand die ersten 2–8 m am Wasser
   const bild = c.createImageData(nx, ny);
@@ -239,6 +239,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
     const k = j * nx + i;
     if (wald[k] && imDichten(jx, jy)) continue;
+    if (h.grund === 'karst' && felder?.frucht(k)) continue; // dort stehen Reben und Ölbäume in Reihen
     if (bd && !garten[k]) {
       const baum = decke(jx, jy, bits), strauch = !baum && (busch[k] || decke(jx, jy, buschBits || undefined));
       if ((!baum && !strauch) || !land[k] || haus[k] || dWasser[k] < 5 || dHafen[k] < 9 || dHaus[k] < 4 || strand[k] || teich[k] || (schotter?.[k * 4 + 3] ?? 0) > 40) continue;
@@ -283,6 +284,14 @@ export function buildLandschaft(h: Harbor): Landschaft {
   baeume.push(...hochwald);
   // Bäume als gemalte Tafeln (baumbild.ts, ADR 0041); am Mittelmeer Kiefern mit hohem Stamm, einzelne Zypressen und Macchia (Mischung geschätzt)
   const sued = !!h.kueste;
+  // Haine und Reben (felder.ts): die nächsten am Startpunkt, sonst werden es zu viele
+  const naechste = (l: Felder['pflanzen'], n: number) => (l.length <= n || !start ? l.slice(0, n) : [...l].sort((p, q) => Math.hypot(p.x - start.x, p.y - start.y) - Math.hypot(q.x - start.x, q.y - start.y)).slice(0, n));
+  const gepflanzt = felder ? [...naechste(felder.pflanzen.filter((q) => !q.wein), 1500), ...naechste(felder.pflanzen.filter((q) => q.wein), 1200)].flatMap((q) => {
+    const k = bodenAn(q.x, q.y), t = hash(q.x * 3, q.y); if (k < 0) return [];
+    const farbe = new THREE.Color(); if (q.wein) farbe.setHSL(0.26, 0.5, 0.2 + t * 0.05); else farbe.setHSL(0.22, 0.17, 0.27 + t * 0.07); // Ölbaum silbrig graugrün
+    return [{ x: q.x, y: q.y, z: LAND_TOP + huegel[k] - (q.wein ? 0.15 : 0.1), t, strauch: q.wein, ...(q.wein ? {} : { form: 1 }), farbe, hoch: q.wein ? 1.7 : 3.8 + t * 1.4, breit: q.wein ? 1.9 : 4.6 + t }];
+  }) : [];
+  if (gepflanzt.length) group.add(baueBildbaeume(gepflanzt, sued));
   if (baeume.length) group.add(baueBildbaeume(baeume.map((t) => {
     const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5, strauch = t.s < 0.12, farbe = new THREE.Color(), ort = { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch };
     if (sued && !strauch) {

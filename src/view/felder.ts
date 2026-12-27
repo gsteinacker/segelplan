@@ -1,28 +1,44 @@
 import * as THREE from 'three';
 import { beweidet, type Harbor } from '../hafen/harbor';
 
-// Bestellte Felder in Dänemark: Raps in Blüte, grünes und reifendes Getreide, dazwischen wenige Äcker mit jungen Rüben. Wo Acker liegt, steht in
-// OpenStreetMap (landuse=farmland); was darauf wächst, ist erfunden (Modell). Jahreszeit: Anfang Juni, da blüht später Raps noch und die
-// Wintergerste wird schon hell. Raps ist häufiger als in Wirklichkeit, weil man ihn vom Wasser aus erkennt. Nur Bild, keine Physik.
+// Bestellte Felder je Region. Wo Acker, Weinberg und Hain liegen, steht in OpenStreetMap (landuse=farmland, vineyard, orchard); was auf den
+// Äckern wächst, ist erfunden (Modell). Jahreszeit: Anfang Juni, da blüht später Raps noch und die Wintergerste wird schon hell.
+//   Dänemark: Raps, Weizen, Gerste, wenige Rüben. Raps ist häufiger als in Wirklichkeit, weil man ihn vom Wasser aus erkennt
+//   Niederlande und deutsche Nordseeküste: Kartoffeln und Rüben in Reihen, Weizen, wenig Gerste und Raps (Mischung geschätzt)
+//   Adria: Reben in Zeilen, Olivenhaine auf rötlichem Boden, Lavendel nur auf der Insel Hvar
+// Nur Bild, keine Physik.
 
 type P = [number, number];
 /** Frucht: 0 keine (Wiese), sonst Kennzahl im Rotkanal der Textur, siehe LAND in mauerwerk.ts */
-export const FRUCHT = { raps: 1, gruen: 2, gerste: 3, jung: 4 } as const;
+export const FRUCHT = { raps: 1, gruen: 2, gerste: 3, jung: 4, wein: 5, hain: 6, lavendel: 7 } as const;
 /** Höhe des Bestands in m (geschätzt) */
-const HOCH = [0, 1.3, 0.8, 0.9, 0];
+const HOCH = [0, 1.3, 0.8, 0.9, 0, 0, 0, 0.4];
 /** Ab dieser Größe (m²) ist eine Fläche in der Karte aus mehreren Feldern zusammengefasst und wird geteilt */
 const GROSS = 120000, SCHLAG: P = [270, 180];
 
+/** Kennzahl je Frucht im Rotkanal */
+const STUFE = 25;
+const innen = (p: P[], x: number, y: number) => { let r = false; p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) r = !r; }); return r; };
 function hash(x: number, y: number) { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }
-const welche = (z: number) => (z < 0.32 ? FRUCHT.raps : z < 0.64 ? FRUCHT.gruen : z < 0.95 ? FRUCHT.gerste : FRUCHT.jung);
+/** Insel Hvar: Dort wird Lavendel gezogen */
+const LAVENDEL = ['hvar', 'starigrad', 'vrboska', 'vinogradisce'];
+function welche(h: Harbor, art: string, z: number): number {
+  if (art === 'wein') return FRUCHT.wein;
+  if (art === 'hain') return LAVENDEL.includes(h.id) && z > 0.8 ? FRUCHT.lavendel : FRUCHT.hain;
+  if (h.grund === 'karst') return LAVENDEL.includes(h.id) && z < 0.5 ? FRUCHT.lavendel : z < 0.75 ? FRUCHT.wein : FRUCHT.hain;
+  if (h.grund === 'sund') return z < 0.32 ? FRUCHT.raps : z < 0.64 ? FRUCHT.gruen : z < 0.95 ? FRUCHT.gerste : FRUCHT.jung;
+  return z < 0.42 ? FRUCHT.jung : z < 0.8 ? FRUCHT.gruen : z < 0.92 ? FRUCHT.gerste : FRUCHT.raps;
+}
+export const BESTELLT = ['acker', 'wein', 'hain'];
 
-export interface Felder { textur: THREE.DataTexture; /** Höhe des Bestands je Zelle, 0 außerhalb */ hoehe: (k: number) => number }
+export interface Felder { textur: THREE.DataTexture; /** Höhe des Bestands je Zelle, 0 außerhalb */ hoehe: (k: number) => number;
+  /** Frucht je Zelle, 0 keine */ frucht: (k: number) => number; /** Olivenbäume und, nahe am Wasser, Rebstöcke; Lage in m */ pflanzen: { x: number; y: number; wein: boolean }[] }
 
 /** Raster wie die Bodenmaske. frei: Zelle ist Ackerland und nicht zu dicht am Wasser */
-export function bestelle(h: Harbor, nx: number, ny: number, zelle: number, frei: (k: number) => boolean): Felder {
+export function bestelle(h: Harbor, nx: number, ny: number, zelle: number, frei: (k: number) => boolean, /** Abstand der Zelle zum Wasser */ ufer: (k: number) => number = () => 1e9): Felder {
   const b = h.bounds, daten = new Uint8Array(nx * ny * 4);
   for (const f of h.umgebung?.flaechen ?? []) {
-    if (f.art !== 'acker') continue;
+    if (!BESTELLT.includes(f.art)) continue;
     const p = f.pts;
     // Reihen laufen längs der längsten Kante, wie der Bauer fährt
     let flaeche = 0, lang = 0, w = 0, sx = 0, sy = 0;
@@ -45,9 +61,22 @@ export function bestelle(h: Harbor, nx: number, ny: number, zelle: number, frei:
             // Feldrain zwischen den Schlägen: zwei Zellen Gras
             if ((uu - sp) * SCHLAG[0] < zelle * 2 || ((-(x - mx) * s + (y - my) * c) / SCHLAG[1] - reihe) * SCHLAG[1] < zelle * 2) continue;
           }
-          daten[k * 4] = welche(z) * 50; daten[k * 4 + 1] = richtung; daten[k * 4 + 3] = 255;
+          daten[k * 4] = welche(h, f.art, z) * STUFE; daten[k * 4 + 1] = richtung; daten[k * 4 + 3] = 255;
         }
       }
+    }
+  }
+  const frucht = (k: number) => (daten[k * 4 + 3] ? Math.round(daten[k * 4] / STUFE) : 0);
+  // Ölbäume im Raster von 7,5 m, Reben alle 1,6 m in Zeilen von 2,6 m Abstand; Stöcke nur in Ufernähe, dahinter reicht der Boden
+  const pflanzen: Felder['pflanzen'] = [];
+  if (h.grund === 'karst') for (const f of h.umgebung?.flaechen ?? []) {
+    if (!BESTELLT.includes(f.art)) continue;
+    let lang = 0, w = 0; f.pts.forEach(([x, y], i) => { const [u, v] = f.pts[(i + 1) % f.pts.length], l = Math.hypot(u - x, v - y); if (l > lang) { lang = l; w = Math.atan2(v - y, u - x); } });
+    const c = Math.cos(w), s = Math.sin(w), us = f.pts.map(([x, y]) => x * c + y * s), vs = f.pts.map(([x, y]) => -x * s + y * c), [mu, nu, mv, nv] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+    for (const [wein, du, dv] of [[false, 7.5, 7.5], [true, 1.6, 2.6]] as const) for (let v = Math.ceil(mv / dv) * dv; v < nv; v += dv) for (let u = Math.ceil(mu / du) * du; u < nu; u += du) {
+      const x = u * c - v * s, y = u * s + v * c, i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle), k = j * nx + i;
+      if (i < 0 || j < 0 || i >= nx || j >= ny || frucht(k) !== (wein ? FRUCHT.wein : FRUCHT.hain) || !innen(f.pts, x, y)) continue;
+      if (wein ? ufer(k) < 130 : hash(u, v) < 0.9) pflanzen.push({ x: x + (hash(x, y) - 0.5) * (wein ? 0.3 : 1.4), y: y + (hash(y, x) - 0.5) * (wein ? 0.1 : 1.4), wein });
     }
   }
   // Deckung weich, Frucht hart gelesen: Die Frucht reicht eine Zelle über den Rand hinaus, sonst franste er grün aus
@@ -58,5 +87,5 @@ export function bestelle(h: Harbor, nx: number, ny: number, zelle: number, frei:
   const textur = new THREE.DataTexture(daten, nx, ny, THREE.RGBAFormat);
   textur.minFilter = textur.magFilter = THREE.NearestFilter;
   textur.needsUpdate = true;
-  return { textur, hoehe: (k) => (daten[k * 4 + 3] ? HOCH[Math.round(daten[k * 4] / 50)] : 0) };
+  return { textur, hoehe: (k) => (daten[k * 4 + 3] ? HOCH[Math.round(daten[k * 4] / STUFE)] : 0), frucht, pflanzen };
 }
