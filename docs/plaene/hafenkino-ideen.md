@@ -183,6 +183,27 @@ Rückmeldung vom 2026-12-27: Am Tablet kommt ein Nutzer nicht auf vollen Ruderau
 - **Grenzfälle:** oben am Kranz sind beide Bewegungen anfangs gleich; Finger über die Nabe hinweg; Anfassen außen und Ziehen über den Bildrand; Pinne bleibt wie sie ist.
 - **Prüfen:** Browser-Test mit beiden Gesten bis zum Anschlag nach beiden Seiten, dann am echten Tablet ausprobieren lassen.
 
+## Schwimmstege, Ausleger und Schwimmer, die nicht tragen
+
+Gewünscht am 2026-12-27, nicht begonnen. Boxen haben bisher Dalben oder Muring. Es fehlen Boxen an Schwimmstegen mit Auslegern, vor allem die schmalen, auf denen
+man **nicht gehen kann**: ein Holm auf einem Schwimmkörper am Ende, oft als V oder Y, mit Öse oder Bügel zum Belegen.
+
+**Drei Arten:** begehbarer Fingersteg; schmaler Ausleger, der wippt (nur im Notfall ein Schritt); reiner Schwimmer oder Holm, nicht betretbar.
+
+**Was dafür nötig ist:**
+- Je Steg und Ausleger ein Merkmal „begehbar“. Die Crew steigt nur dort über, wo es trägt, sonst sagt sie warum. Heute gilt vermutlich jeder Steg als begehbar, prüfen.
+- Festpunkt am äußeren Ende: vom Boot aus mit Bootshaken oder Leine durch den Bügel, auf Slip zurück an Bord.
+- Schwimmer geben nach: weicher Anschlag, wenig Kraft, seitlich ausweichen. Kein harter Stoß wie am Kai, aber Schrammen bei Schräglage.
+- Bei Tide gehen Steg und Ausleger mit dem Wasser, die Führungspfähle nicht (siehe [Pfahlwerk](haefen-angleichen.md#für-alle)).
+- Kurze Ausleger reichen oft nur bis mittschiffs: Die Achterspring ist dann die entscheidende Leine.
+
+**Übung „Box mit Ausleger“:** vorwärts hinein, mittschiffs die Leine auf den Ausleger, darin eindampfen, bis das Boot ruhig liegt, dann über den Bug auf den Hauptsteg
+und die übrigen Leinen. Steigerungen: Seitenwind, der vom Ausleger wegdrückt; Ausleger nicht betretbar; Ausleger auf der falschen Seite. Fehler, den die
+Übung zeigt: Crew springt auf den Schwimmer. Klären: Wie viel darf dabei schiefgehen (Crew weigert sich, oder nasse Füße als Spaß)?
+
+**Wo:** zuerst im Übungshafen, dann in echten Häfen nach Fotos und Hafenplan. Ob ein Steg schwimmt, nennt OpenStreetMap nur teilweise (`floating`), Ausleger
+sind dort oft als eigene kurze Stege eingetragen, die Tragfähigkeit fehlt. Berührt Physik und Leinen: vorher einen ADR schreiben.
+
 ## Leine an den Steg trotz Ansage „Ins Päckchen“
 
 Rückmeldung vom 2026-12-27 mit Bild: Auguste mit dem Bug am Steg, Motorboot daneben, Ansage „Ins Päckchen“. Eine Leine soll auf den Steg, die Crew steht
