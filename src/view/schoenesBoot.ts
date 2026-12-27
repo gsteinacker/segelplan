@@ -501,24 +501,31 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
 
   /** niedriger Aufbau hinter der Plicht (Mittelcockpit), mit Luk */
   function achterkajuete() {
-    const ak = o.achterkajuete, a0 = ak ? ak[0] * L : pa1 + 0.02, a1 = ak ? ak[1] * L : badeheck ? LE - 0.75 : 0.945 * L, H = o.band ? 0.4 : ak ? 0.3 + 0.02 * L : 0.27, N = 10, n = new Netz(), d = new Netz();
-    const p = (a: number, s: number, w: number) => v(X(a), an(a).f - 0.01 + (ak ? an(a0).f + H - an(a).f : H * (1 - 0.35 * weich((a - a1 + 0.5) / 0.5))) * w, // Auguste: Dach waagerecht, so hoch wie die Kajüte vorn
-       s * (Math.min(0.31 * h.beam, an(a).b - 0.36) - 0.06 * w));
-    const oben = (a: number, k: number) => { const r = p(a, 1, 1), q = k / 3 - 1; return v(r.x, r.y + 0.05 * (1 - q * q), r.z * q); };
+    const ak = o.achterkajuete, a0 = ak ? ak[0] * L : pa1 + 0.02, a1 = ak ? ak[1] * L : badeheck ? LE - 0.75 : 0.945 * L, H = o.band ? 0.4 : ak ? 0.37 : 0.27, N = ak ? (grob ? 8 : 22) : 10, n = new Netz(), d = new Netz();
+    // Auguste nach Fotos: Dach auf einer Höhe, achtern im Grundriss gerundet, Wand oben weich ins Dach gezogen; Höhe geschätzt
+    const rund = 0.55, schicht = ak && !grob ? [0, 0.62, 0.78, 0.9, 0.97, 1] : [0, 1];
+    const p = (a: number, s: number, w: number) => {
+      if (!ak) return v(X(a), an(a).f - 0.01 + H * w * (1 - 0.35 * weich((a - a1 + 0.5) / 0.5)), s * (Math.min(0.31 * h.beam, an(a).b - 0.36) - 0.06 * w));
+      const q = grenze((a - a1 + rund) / rund, 0, 1), ecke = 0.52 + 0.48 * Math.sqrt(1 - q * q), k = grenze((w - 0.62) / 0.38, 0, 1), zug = 0.05 * w + 0.13 * (1 - Math.sqrt(1 - k * k));
+      return v(X(a) + (0.1 * w + 0.6 * zug) * q * q, an(a).f - 0.01 + (an(a0).f + H - an(a).f) * w, s * (Math.min(0.3 * h.beam, an(a).b - 0.38) * ecke - zug));
+    };
+    /** Spanten achtern dichter, damit die Rundung glatt wird */
+    const teil = (i: number) => a0 + (a1 - a0) * (ak ? Math.sin((Math.PI / 2) * (i / N)) : i / N);
+    const oben = (a: number, k: number) => { const r = p(a, 1, 1), q = k / 3 - 1; return v(r.x, r.y + (ak ? 0.085 : 0.05) * (1 - q * q), r.z * q); };
     for (let i = 0; i < N; i++) {
-      const a = a0 + ((a1 - a0) * i) / N, b = a0 + ((a1 - a0) * (i + 1)) / N, innen = v(X((a + b) / 2), an(a).f - 0.2, 0);
-      for (const s of [-1, 1]) n.quad(p(a, s, 0), p(b, s, 0), p(b, s, 1), p(a, s, 1), innen);
+      const a = teil(i), b = teil(i + 1), innen = v(X((a + b) / 2), an(a).f - 0.2, 0);
+      for (const s of [-1, 1]) for (let j = 1; j < schicht.length; j++) n.quad(p(a, s, schicht[j - 1]), p(b, s, schicht[j - 1]), p(b, s, schicht[j]), p(a, s, schicht[j]), innen);
       for (let k = 0; k < 6; k++) d.quad(oben(a, k), oben(b, k), oben(b, k + 1), oben(a, k + 1), innen);
     }
     const m = v(X((a0 + a1) / 2), an(a1).f + 0.1, 0);
-    for (const a of [a0, a1]) { n.quad(p(a, -1, 0), p(a, 1, 0), p(a, 1, 1), p(a, -1, 1), m); for (let k = 0; k < 6; k++) { const q = oben(a, k), r = oben(a, k + 1), y = p(a, 1, 1).y; n.quad(q, r, v(r.x, y, r.z), v(q.x, y, q.z), m); } }
-    t.add(aufbau, n.geo()); t.add(ak ? M.teakdeck() : M.weiss(), d.geo());
+    for (const a of [a0, a1]) { for (let j = 1; j < schicht.length; j++) n.quad(p(a, -1, schicht[j - 1]), p(a, 1, schicht[j - 1]), p(a, 1, schicht[j]), p(a, -1, schicht[j]), m); for (let k = 0; k < 6; k++) { const q = oben(a, k), r = oben(a, k + 1), y = p(a, 1, 1).y; n.quad(q, r, v(r.x, y, r.z), v(q.x, y, q.z), m); } }
+    t.add(aufbau, ak ? n.geo(0.9) : n.geo()); t.add(ak ? M.teakdeck() : M.weiss(), ak ? d.geo(0.9) : d.geo());
     if (ak) {
       // Mahagonirahmen um das Teakdach, je Seite ein Fenster, Schiebeluk nach vorn, Lüfter
-      const r = new Netz(), rand = (q: V, z: number) => v(q.x, q.y + 0.012 + 0.05 * (1 - ((q.z - z) / (Math.abs(q.z) || 1)) ** 2) , q.z - z);
-      for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = a0 + ((a1 - a0) * i) / N, b = a0 + ((a1 - a0) * (i + 1)) / N; r.quad(rand(p(a, s, 1), 0), rand(p(b, s, 1), 0), rand(p(b, s, 1), s * 0.08), rand(p(a, s, 1), s * 0.08), v(X(a), an(a).f, 0)); }
+      const r = new Netz(), dach = (a: number, z: number) => { const e = p(a, 1, 1), q = z / e.z; return v(e.x, e.y + 0.085 * (1 - q * q) + 0.008, z); };
+      for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = teil(i), b = teil(i + 1), za = p(a, 1, 1).z, zb = p(b, 1, 1).z; r.quad(dach(a, s * za), dach(b, s * zb), dach(b, s * (zb - 0.075)), dach(a, s * (za - 0.075)), v(X(a), an(a).f, 0)); }
+      for (const [a, b] of [[a0, a0 + 0.07], [a1 - 0.09, a1]]) for (let k = 0; k < 8; k++) { const z = (q: number, j: number) => p(q, 1, 1).z * (j / 4 - 1); r.quad(dach(a, z(a, k)), dach(b, z(b, k)), dach(b, z(b, k + 1)), dach(a, z(a, k + 1)), v(X(a), an(a).f, 0)); }
       t.add(M.mahagoni(), r.geo());
-      for (const a of [a0 + 0.04, a1 - 0.04]) { const pts: V[] = []; for (let k = 0; k <= 6; k++) pts.push(oben(a, k).add(v(0, 0.004, 0))); t.rohr(M.mahagoni(), pts, 0.028, 5); }
       const m = 0.892 * L, l = 0.42;
       for (const s of [-1, 1]) for (const [mat, b, hoch, vor] of [[M.chrom(), l + 0.05, 0.19, 0.008], [M.glas(), l - 0.02, 0.125, 0.014]] as const) {
         const g = new Netz(), e = 0.05, J = 14;
