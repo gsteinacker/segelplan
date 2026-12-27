@@ -1172,7 +1172,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { line: [[-60, 60], [80, 260], [330, 420], [500, 470]], w: 60, depth: 3.5 }],
     startAufgabe: { x: 300, y: 330, psiDeg: 40 },
     box: [560, 510], boxText: 'am Steg im Norden der Dyvig', quay: [548, 540], quayText: 'am Steg im Norden der Dyvig',
-    anker: { lieger: [[-60, 180], [40, 215], [-130, 95], [60, 105], [170, 500], [260, 540], [240, 430], [350, 560]], platz: [-40, 60], r: 45, text: 'in der inneren Bucht hinter der Durchfahrt' },
+    anker: { lieger: [[40, 20], [140, 145], [-60, -25], [60, 105], [320, 480], [410, 500], [240, 430], [390, 400]], platz: [-40, 60], r: 45, text: 'in der inneren Bucht hinter der Durchfahrt' },
     hinweis: 'Die Durchfahrt an der Sandzunge ist nur wenige Bootsbreiten breit. Halt dich genau zwischen den Tonnen, daneben wird es sofort flach. Die Tiefen dort sind geschätzt.',
   },
   {
@@ -1183,7 +1183,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-430, -330], [-200, -290], [-60, -250], [30, -170], [50, -60]], w: 60, depth: 3.5 }, { line: [[50, -60], [40, 120]], w: 200, depth: 2.8 }],
     startAufgabe: { x: 40, y: -150, psiDeg: 90 },
     box: [-300, 0], boxText: 'am Steg hinter dem Haken', quay: [-300, 10], quayText: 'am Steg hinter dem Haken',
-    anker: { lieger: [[70, 130], [120, 50], [-20, 100], [130, -60], [30, 165], [-80, 160], [-110, 60], [-60, -30], [-170, 120], [60, -110], [-130, -40]], platz: [40, 10], r: 40, text: 'in der Bucht hinter dem Haken' },
+    anker: { lieger: [[70, 130], [120, 50], [-20, 100], [130, -60], [30, 165], [-40, -110], [-110, 60], [-60, -30], [-290, -180], [60, -110], [-130, -40]], platz: [40, 10], r: 40, text: 'in der Bucht hinter dem Haken' },
     hinweis: 'Naturhafen am Fuß von Fyns Hoved, geschützt durch einen schmalen Kieshaken. Im Nordwesten stehen die Steilküsten der Bæsbanke, rund 25 m hoch. An der Einfahrt ist es beiderseits flach. Die Tiefen dort sind geschätzt.',
     // Leitfeuer auf dem Haken: Lage aus OpenStreetMap, Bild nach Fotos
     wahrzeichen: [{ art: 'bake', x: -402.7, y: -64.3, psiDeg: 20 }],
@@ -1398,7 +1398,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'muehle', x: -11.3, y: 876.2, psiDeg: 230, b: 13, h: 20, farbe: '#6f5a48' }],
     start: { x: 300, y: -620, psiDeg: 105 },
     // Fahrwasser und Hafentiefe geschätzt
-    fairways: [{ line: [[330, -840], [300, -640], [268, -520], [262, -400], [262, -290], [232, -180], [216, -110], [180, 58], [176, 95], [188, 128]], w: 18, depth: 2.6 }, { line: [[176, 95], [160, 138]], w: 12, depth: 2.5 }],
+    fairways: [{ line: [[330, -840], [300, -640], [268, -520], [262, -400], [262, -290], [232, -180], [216, -110], [180, 58], [176, 95], [188, 128]], w: 26, depth: 2.6 }, { line: [[176, 95], [160, 138]], w: 12, depth: 2.5 }],
     startAufgabe: { x: 200, y: -20, psiDeg: 100 },
     box: [226, 140], boxText: 'am Steg gegenüber der Einfahrt', quay: [208, 149], quayText: 'am kleinen Kai',
   },

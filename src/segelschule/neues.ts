@@ -19,6 +19,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Amtliche Tiefen in allen dänischen Häfen',
+    text: 'Auch Sønderborg, Dyvig, Korshavn und die Häfen im Smålandsfahrwasser zeigen draußen jetzt die Tiefen nach dem amtlichen dänischen Modell. In der Dyvig und vor Korshavn liegen die Ankerlieger deshalb an neuen Stellen.',
+    link: { href: '/hafenkino/?hafen=dyvig', text: 'In die Dyvig' },
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Revier: Dubrovnik, Mljet und Lastovo',
     text: 'Anker unter den Mauern von Dubrovnik oder leg in Gruž, Komolac und Cavtat an. Dazu kommen Šipan, Lopud, Polače, Pomena und Okuklje auf Mljet sowie Skrivena Luka und Zaklopatica auf Lastovo.',
     bild: { name: 'dubrovnik', alt: 'Die Slup Avenir segelt vor dem alten Hafen von Dubrovnik mit Stadtmauer und Festung' },

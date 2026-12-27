@@ -7,7 +7,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Daten | Quelle | Lizenz / Bedingungen | verwendet in |
 |---|---|---|---|
 | Küste, Molen, Stege, Gebäude, Seezeichen, Orte | OpenStreetMap / OpenSeaMap (`seamark:*`) über Overpass | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino, Kartentisch |
-| Tiefen Kartentisch, neun Häfen der Dänischen Südsee | Danmarks Dybdemodel 50 m (DDM50), Geodatastyrelsen | frei mit Quellenangabe, siehe [`scripts/data/DDM50-VILKAAR.md`](../scripts/data/DDM50-VILKAAR.md) | Kartentisch, Hafenkino |
+| Tiefen Kartentisch, alle dänischen Häfen | Danmarks Dybdemodel 50 m (DDM50), Geodatastyrelsen | frei mit Quellenangabe, siehe [`scripts/data/DDM50-VILKAAR.md`](../scripts/data/DDM50-VILKAAR.md) | Kartentisch, Hafenkino |
 | Tiefen Deutsche Bucht, Ostfriesisches Watt | EasyGSH-DB Bathymetrie 2016, Bundesanstalt für Wasserbau (WCS, Höhen über NHN) | CC BY 4.0, „nicht tauglich für Navigation“ | Kartentisch |
 | Tiefen in 15 niederländischen Häfen | Rijkswaterstaat, Bodenhöhen über NAP (WCS `geo.rijkswaterstaat.nl`): Fahrwasser 1 m, Küste und Vaklodingen 20 m, Raster aus der Inland-ENC Zeeland 10 m | CC0 (1 m, 20 m), „geen beperkingen“ (Zeeland-Raster); alle „niet geschikt voor navigatie“ | Hafenkino |
 | Tiefen Kanalinseln | Shom, MNT bathymétrique de façade Atlantique (HOMONIM), 0,001°, Bezug PBMA | Licence Ouverte 2.0, Quellenangabe Shom | Kartentisch |
@@ -43,9 +43,10 @@ npx tsx scripts/import-harbors.ts [id …]
 - `--nur-umgebung` trägt nur Bäume, Baumreihen und Flächen (Wald, Gebüsch, Gras, Acker, Strand) nach, allein fürs Bild. Stege,
   Boxen und Windschutz, auf die Tests abgestimmt sind, bleiben unverändert.
 - Im Hafen – wo das grobe Raster nichts taugt – wird die Hafentiefe als Richtwert eingesetzt, mit Übergang nach außen.
-- **Danmarks Dybdemodel** (`ddm` in `HARBORS`): Ærøskøbing, Marstal, Faaborg, Birkholm, Svendborg, Lyø, Troense, Thurø Bund und Lindelse Nor nehmen die Tiefen draußen aus dem
-  Ausschnitt des Kartentischs (`ddm50-suedsee.bin.gz`). `--nur-tiefen` rechnet nur ihr Raster neu, ohne Netz. **Noch mit EMODnet**, weil außerhalb des Ausschnitts: Sønderborg, Dyvig,
-  Bagenkop, Korshavn, Kerteminde, Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord. Dafür braucht es die ganze DDM50-Datei (Anmeldung).
+- **Danmarks Dybdemodel** (`ddm` in `HARBORS`): alle 24 dänischen Häfen nehmen die Tiefen draußen daraus. Neun aus dem Ausschnitt des Kartentischs
+  (`ddm50-suedsee.bin.gz`), die übrigen aus einem eigenen (`ddm50-<id>.bin.gz`). `--nur-tiefen` rechnet nur ihr Raster neu, ohne Netz. Für einen neuen Hafen `ddm: '<id>'` eintragen:
+  Liegt die ganze Datei in `.cache/chart/ddm_50m.dybde.tiff` (134 MB, Anmeldung), schneidet der Import den Ausschnitt selbst. Danach Ankerlieger und Tonnenpaare
+  prüfen (`test-hafen.ts`): Das Modell zeigt Flachs, die EMODnet verschmiert.
 - **Rijkswaterstaat** (`rws` in `HARBORS`, `scripts/rws.ts`): Cadzand, Veere, Haringvreter, Brouwershaven, Vlissingen, Oudeschild, Vlieland, Terschelling, Enkhuizen, Medemblik, Lemmer, Stavoren, Hoorn, Hindeloopen und Workum nehmen die Tiefen draußen aus den Bodenhöhen von
   Rijkswaterstaat, je 10-m-Feld das feinste Raster mit einem Wert (1 m, dann 20 m, dann Zeeland-Raster). Ausschnitte eingecheckt (`scripts/data/rws-<id>.bin.gz`), `--nur-tiefen` rechnet
   ohne Netz neu; zum Aktualisieren die Datei löschen. Tiefe = Wasserstand der Karte − Höhe: Vlissingen −2,56 m und Cadzand −2,52 m NAP (LAT, binnenvaartkennis.nl/nap-taw-lat-omrekenen;

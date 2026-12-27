@@ -49,7 +49,7 @@ Fotos prüfen.
 
 | Verbesserung | Bisher | Fehlt, lohnt vor allem in |
 |---|---|---|
-| **Genauere Tiefen draußen** | 9 dänische Häfen (DDM50), 15 niederländische (Rijkswaterstaat) | 14 dänische Häfen, noch EMODnet: Sønderborg (beide), Dyvig, Bagenkop, Korshavn, Kerteminde, Omø, Agersø, Vejrø, Femø, Dybvig, Karrebæksminde, Vordingborg, Stubbekøbing, Nyord; braucht die ganze DDM50-Datei (Anmeldung). Alle 7 deutschen, ebenfalls EMODnet: Zweig `claude/deutsche-bucht-tiefen` auf GitHub bereitet den Zugriff auf EasyGSH-DB vor (`scripts/easygsh.ts`), die Häfen nutzen ihn noch nicht. Adria: keine bessere Quelle bekannt |
+| **Genauere Tiefen draußen** | alle 24 dänischen Häfen (DDM50), 15 niederländische (Rijkswaterstaat) | alle 7 deutschen, noch EMODnet: `scripts/easygsh.ts` schneidet die Ausschnitte (`npx tsx scripts/easygsh.ts`), sobald der Dienst der BAW antwortet; der Import nutzt sie noch nicht |
 | **Richtige Dächer in der Deutschen Bucht** (`walmdach`) | 12 dänische Häfen, Niederlande vermessen, Adria | alle 7 deutschen; `walmdach` ist nur für Dänemark abgestimmt, Deutschland braucht eigene Werte |
 | **Fähren und alte Holzschiffe am Kai** (`schiffe`) | Faaborg (beide), Split im Entwurf | Svendborg, Marstal, Ærøskøbing (Fähren, Holzschiffe); Enkhuizen, Hoorn (Plattbodenschiffe); Terschelling, Vlieland, Norderney (Fähren); Hvar, Rab |
 | **Altstadtpflaster** (`pflaster`) | Faaborg (beide) | Ærøskøbing, Svendborg; Rovinj, Krk, Rab, Trogir, Hvar mit hellem Kalkstein statt Granit |
