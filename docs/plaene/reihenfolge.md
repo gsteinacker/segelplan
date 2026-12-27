@@ -18,7 +18,7 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
 | 13 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
 | 14 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |
-| 15 | Hafenauswahl neu denken, vor allem am Smartphone: Vorschläge erarbeiten und verfeinern, noch nicht umsetzen (2.19) | offen |
+| 15 | Startdialog und Hafenauswahl von Grund auf neu denken, vor allem am Smartphone: Vorschläge erarbeiten und verfeinern, noch nicht umsetzen (2.19) | offen |
 | 16 | Reffen (2.9) | offen |
 | 17 | Schwimmstege mit Auslegern und Übung (2.18) | offen |
 | 18 | Segel setzen und bergen (2.10) | offen |
@@ -40,7 +40,6 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | Nr. | Thema | Aufwand | Plan |
 |---|---|---|---|
 | 1.1 | Leistung auf älteren Smartphones und Laptops messen | klein | [Leistung](hafenkino-ideen.md#leistung-auf-älteren-smartphones) |
-| 1.2 | Startleiste neu ordnen, Entwurf gemeinsam überarbeiten | mittel | [Kleine offene Punkte](hafenkino-ideen.md#kleine-offene-punkte) |
 
 ## 2. Danach: kleine Schritte mit guter Wirkung
 
@@ -64,7 +63,7 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.16 | Pfahlwerk unter Stegen und Häusern über dem Wasser | klein bis mittel | [Für alle](haefen-angleichen.md#für-alle) |
 | 2.17 | Häfen nach Fotos und Beschreibungen überarbeiten (52 von 64 stehen aus), Hafen für Hafen | groß | [Nach Fotos](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen) |
 | 2.18 | Schwimmstege mit Auslegern, auch nicht begehbaren; dazu eine Übung | mittel bis groß | [Schwimmstege](hafenkino-ideen.md#schwimmstege-ausleger-und-schwimmer-die-nicht-tragen) |
-| 2.19 | Hafenauswahl neu denken: über 80 Orte, am Smartphone unübersichtlich; erst Vorschläge, dann entscheiden | mittel | [Hafenauswahl](hafenkino-ideen.md#hafenauswahl-neu-denken) |
+| 2.19 | Startdialog und Hafenauswahl von Grund auf neu denken: über 80 Orte, am Smartphone unübersichtlich; der Entwurf vom 2026-12-24 ist verworfen | mittel | [Startdialog und Hafenauswahl](hafenkino-ideen.md#startdialog-und-hafenauswahl-neu-denken) |
 
 ## 3. Bei Gelegenheit
 

@@ -26,9 +26,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 
 ## Kleine offene Punkte
 
-- **Startleiste neu ordnen** (Entwurf vom 2026-12-24, zurückgestellt): oben nur Was, Hafen, Boot und Wind, darunter eine Zeile Klartext mit „Anpassen“ für Antrieb,
-  Propeller, Tageszeit, Seegang, Tide und Belegung; Windrose und Regler öffnen sich in einem Feld. Rund 126 px statt 288 px hoch. Entwurf und Bilder liegen nur
-  lokal in `.cache/entwuerfe/startleiste/` (Patch gegen `a1a00f3`). Offen: abgekürzter Hafenname im iPhone-Querformat, Browser-Tests, ob die letzte Wahl gemerkt wird.
+- **Startleiste:** wird zusammen mit der Hafenauswahl ganz neu gedacht, siehe [Startdialog und Hafenauswahl](#startdialog-und-hafenauswahl-neu-denken).
 - **iPhone:** Startleiste, Hafenplan und Ladeanzeige sind nur im verkleinerten Browserfenster geprüft, nicht auf einem echten Gerät.
 - **Sunbeam 40:** Maße, Segel und Heck nach dem Werftzertifikat und Fotos; der Freibord ist aus der Bughöhe geschätzt, das
   Bugstrahlruder aus der Leistung (4 kW).
@@ -225,15 +223,18 @@ Gefunden am 2026-12-27: Mit dem Motorkreuzer 34 bleibt die Vorführung im zweite
 Fahrweise der Vorführung (`alongsidePilot` in `src/hafen/pilots.ts`) prüfen, nicht Boot oder Physik.
 Ebenso mit der Vindö 50 (Slup), wenn der Propeller auf linksdrehend gestellt ist. Mit allen anderen Booten klappt sie in beiden Drehsinnen.
 
-## Hafenauswahl neu denken
+## Startdialog und Hafenauswahl neu denken
 
 Wunsch des Eigners vom 2026-12-27: Die Auswahl des Hafens ist für die jetzige Umsetzung zu groß geworden, vor allem auf dem Smartphone. **Nur Vorschläge erarbeiten
 und verfeinern, noch nicht umsetzen.** Mit den Inseln vor Split sind es über 80 Orte, Dubrovnik und Middelfart kommen dazu.
 
+Der Entwurf vom 2026-12-24 (schlanke Leiste, „Wind“ und „Anpassen“ als Felder) hat dem Eigner nicht gefallen und ist **verworfen**, nicht nur zurückgestellt.
+Nicht darauf aufbauen und keine Abwandlung davon zeigen: Der ganze Einstieg wird neu gedacht, von „Was will ich tun?“ bis zum Losfahren, nicht nur die Liste der Häfen.
+
 Vorgehen:
 
 1. Bestand ansehen: Wege zur Auswahl (Startleiste, Revierkarte, Hafenliste, Link), auf Smartphone hoch und quer, Tablet und Rechner; mit Bildern festhalten, wo es hakt.
-2. Zwei bis drei Entwürfe als Bilder, zuerst für das Smartphone.
+2. Zwei bis drei Entwürfe als Bilder, zuerst für das Smartphone. Sie sollen sich im Grundgedanken unterscheiden, nicht nur in der Anordnung.
 3. Gemeinsam auswählen und verfeinern, erst danach über die Umsetzung entscheiden.
 
 Fragen und Ansätze für die Entwürfe (noch nicht geprüft):
@@ -245,4 +246,7 @@ Fragen und Ansätze für die Entwürfe (noch nicht geprüft):
 - Revierkarte zum Antippen: Wie groß müssen die Punkte am Smartphone sein, was passiert bei dicht liegenden Häfen?
 - Vorschlag statt Auswahl: „Überrasch mich“ oder ein Hafen passend zum Boot.
 
-Gehört zusammen mit dem zurückgestellten Entwurf der Startleiste (Reihenfolge 1.2) und mit „Stelle merken“ (2.6).
+- Ganz ohne Leiste: Die App startet sofort im zuletzt gefahrenen Hafen, geändert wird unterwegs.
+- Was braucht man vor dem Losfahren wirklich, was kann warten (Antrieb, Propeller, Böen, Tide, Belegung, Nacht)?
+
+Gehört zusammen mit „Stelle merken“ (2.6).
