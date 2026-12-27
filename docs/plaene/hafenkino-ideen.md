@@ -170,3 +170,15 @@ Rückmeldung vom 2026-12-27: Bergen geht viel zu schnell. **Ergebnisoffen prüfe
 - Groß nur im Wind: Muss das Boot dafür in den Wind, und was passiert sonst?
 - Abschaltbar oder Voreinstellung? Für Anfänger darf das Anlegen nicht an der Wartezeit scheitern; der Zeitraffer 4× hilft vielleicht schon.
 - Ergebnis kann auch sein: nur längere Zeiten, keine Crew.
+
+## Steuerrad auch kreisförmig drehen
+
+Rückmeldung vom 2026-12-27: Am Tablet kommt ein Nutzer nicht auf vollen Ruderausschlag, vermutlich dreht er das Rad im Kreis. Erst als **Prototyp**, für später.
+
+- **Ursache** (`ruder()` in `src/hafen/steuerstand.ts`): Gewertet wird nur der seitliche Weg, voller Ausschlag nach 90 % der Radbreite. Wer oben anfasst und im
+  Kreis dreht, kommt rechnerisch auf höchstens rund 45 %, danach läuft das Ruder zurück. Am Bildrand fehlt außerdem der Platz zum Ziehen.
+- **Beides zulassen:** Die ersten rund 15 Bildpunkte entscheiden. Läuft der Finger am Kranz entlang, zählt der Winkel um die Nabe, sonst wie bisher der seitliche Weg.
+  Die gewählte Art gilt bis zum Loslassen.
+- **Übersetzung:** Gezeichnet dreht sich das Rad 4° je Grad Ruder, bei vollem Ausschlag also rund 140°. Im Kreis soll es dem Finger genau folgen.
+- **Grenzfälle:** oben am Kranz sind beide Bewegungen anfangs gleich; Finger über die Nabe hinweg; Anfassen außen und Ziehen über den Bildrand; Pinne bleibt wie sie ist.
+- **Prüfen:** Browser-Test mit beiden Gesten bis zum Anschlag nach beiden Seiten, dann am echten Tablet ausprobieren lassen.
