@@ -409,7 +409,8 @@ function feuerAus(d: Def, raw: any) {
       name: t['seamark:name'] ?? '', nr: (L('reference') ?? '').replace(/\s+/g, ''),
     });
   }
-  return out.sort((a, b) => a.x - b.x);
+  // Doppelt eingetragene Feuer: gleiche Farbe am selben Fleck, das ohne Nummer fällt weg (grünes Molenfeuer von Split)
+  return out.filter((f) => f.nr || !out.some((q) => q !== f && q.nr && q.farbe === f.farbe && Math.hypot(q.x - f.x, q.y - f.y) < 1)).sort((a, b) => a.x - b.x);
 }
 
 /** Art einer Grünfläche fürs Bild */
