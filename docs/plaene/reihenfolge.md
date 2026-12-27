@@ -14,7 +14,7 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 8 | Neues Boot Avenir | ✅ live seit 2026-12-27 |
 | 9 | Revier Split und Inseln (2.8), dazu Pinien, Zypressen und Macchia als Bilder (2.14) | 🔨 Split, Trogir, Hvar, Baumstandorte, Felsufer, Festung und Riva in Trogir, Berge am Horizont, Hecken, Wege und Gräben ✅ live seit 2026-12-27. In der Auslieferung: acht Inselhäfen, sechs Ankerbuchten, Muringplätze an den Stadtkais |
 | 10 | Stelle merken und als Link teilen (2.6) | 🔨 Entwurf fertig, eigener Browser-Test `hafenStelle` grün; noch nicht live |
-| 11 | Steuerrad kreisförmig drehen, Prototyp (2.12) | offen |
+| 11 | Steuerrad kreisförmig drehen, Prototyp (2.12) | 🔨 Prototyp fertig (`radZug` in `steuerstand.ts`, Browser-Test `hafenRad`); offen: am echten Tablet ausprobieren |
 | 12 | Dubrovnik mit Mljet, Lastovo, Šipan, Lopud (2.8) | offen |
 | 13 | Genauere Tiefen: 14 dänische, 7 deutsche Häfen (2.15) | offen; für Dänemark fehlt die ganze DDM50-Datei |
 | 14 | Häfen nach Fotos überarbeiten (2.17), dabei Pfahlwerk (2.16), Bäume nach Satellitenkarte (2.14) und die übrigen Lücken (2.15) | offen, 12 von 64; erste Gruppe: Yachthafen Sønderborg, Marstal, Svendborg. Die weiteren Gruppen laufen zwischen den nächsten Schritten |

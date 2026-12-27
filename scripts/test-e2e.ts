@@ -1882,6 +1882,43 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenRad() {
+    // Steuerrad: im Kreis drehen und seitlich ziehen, beides bis zum Anschlag, am Tablet, Handy und mit der Maus; die Pinne nur seitlich
+    for (const [w, h] of [[1280, 800], [820, 1180], [390, 844], [844, 390]]) {
+      const page = await browser.newPage(), errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: w, height: h, isMobile: w < 1000, hasTouch: w < 1000 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.evaluate(async () => { (document.querySelector('#startleiste .primary.los') as HTMLElement).click(); await new Promise((f) => setTimeout(f, 1200)); });
+      const m = await page.evaluate(() => { const r = document.querySelector('.rud-rad svg')!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, k: Math.min(r.width, r.height) * 0.38 }; });
+      const wert = () => page.evaluate(() => Number(document.querySelector('.rud-rad')!.getAttribute('aria-valuenow')));
+      /** Weg in Radien um die Nabe; Ruder vorher mittschiffs */
+      const zug = async (weg: [number, number][]) => {
+        await page.keyboard.press('m');
+        const p = weg.map(([x, y]) => [m.x + x * m.k, m.y + y * m.k] as const), t = w < 1000 ? await page.touchscreen.touchStart(p[0][0], p[0][1]) : null;
+        if (!t) { await page.mouse.move(p[0][0], p[0][1]); await page.mouse.down(); }
+        for (const q of p.slice(1)) await (t ? t.move(q[0], q[1]) : page.mouse.move(q[0], q[1]));
+        // Berührungen kommen erst mit dem nächsten Bild an
+        await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+        const v = await wert(); if (t) await t.end(); else await page.mouse.up();
+        return v;
+      };
+      const kreis = (von: number, um: number): [number, number][] => Array.from({ length: 13 }, (_, i) => { const a = (von + (um * i) / 12) * Math.PI / 180; return [Math.sin(a), -Math.cos(a)]; });
+      const gerade = (x0: number, y0: number, dx: number): [number, number][] => Array.from({ length: 9 }, (_, i) => [x0 + (dx * i) / 8, y0]);
+      const r: Record<string, number> = {
+        obenRechts: await zug(kreis(0, 160)), obenLinks: await zug(kreis(0, -160)), seiteRechts: await zug(kreis(90, 160)), untenLinks: await zug(kreis(180, -160)), halb: await zug(kreis(-60, 80)),
+        zurueck: await zug([...kreis(0, 200), ...kreis(200, -40)]), ziehRechts: await zug(gerade(0, -1, 2.5)), ziehLinks: await zug(gerade(0, -1, -2.5)), ziehUnten: await zug(gerade(0, 1, 2.5)), nabe: await zug(gerade(0, 0, 1.2)), quer: await zug(gerade(-1, 0, 2)),
+      };
+      const nah = (v: number, s: number, t = 2) => Math.abs(v - s) <= t;
+      ok(r.obenRechts === 35 && r.obenLinks === -35 && r.seiteRechts === 35 && r.untenLinks === -35, `${w}px: im Kreis bis zum Anschlag, oben, seitlich und unten angefasst (${JSON.stringify(r)})`);
+      ok(nah(r.halb, 20) && nah(r.zurueck, 25), `${w}px: Rad folgt dem Finger, vom Anschlag ohne Leerweg zurück (${r.halb}, ${r.zurueck})`);
+      ok(r.ziehRechts === 35 && r.ziehLinks === -35 && r.ziehUnten === 35 && nah(r.nabe, 18) && nah(r.quer, 30), `${w}px: seitlich ziehen wie bisher (${JSON.stringify(r)})`);
+      ok(!errors.length, `${w}px: keine Fehler (${errors[0] ?? ''})`);
+      await page.close();
+    }
+  },
   async hafenStelle() {
     // Stelle merken und als Link teilen: Start dort, Hinweis bei Land, fremde Werte schaden nicht, Dialog am Rechner und auf dem Handy
     const seite = async (such: string, w = 1280, h = 800) => {
