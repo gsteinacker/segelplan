@@ -11,7 +11,8 @@ Jeder Baum war ein Vielflächner mit Stamm: aus der Nähe eine eckige Kugel, und
 
 Laubbäume und Sträucher sind Tafeln aus zwei Dreiecken, die sich zur Kamera drehen (`src/view/baumbild.ts`). Darauf liegt eine von vier Kronen, die beim
 Laden auf eine Zeichenfläche gemalt werden (Formen erfunden). Licht wie auf einer Kugel, Schatten zur Sonne gedreht, in Feldern von 160 m, damit nur
-gezeichnet wird, was im Bild ist. Pinien und Macchia am Mittelmeer bleiben vorerst Netze.
+gezeichnet wird, was im Bild ist. Am Mittelmeer (`kueste`) gelten eigene Vorlagen: Schirmpinie,
+Aleppokiefer, Zypresse und Macchia (seit 2026-12-27, vorher Netze).
 
 ## Alternativen
 

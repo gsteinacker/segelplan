@@ -43,20 +43,6 @@ function abstand(start: Uint8Array, nx: number, ny: number, zelle: number): Floa
   return d;
 }
 
-/** Baumkrone: fein aus vier ungleichen Ballen, sonst einer – bei vielen Bäumen zählt jede Fläche */
-function kroneGeometrie(fein: boolean): THREE.BufferGeometry {
-  if (!fein) return new THREE.IcosahedronGeometry(1, 1).scale(1, 1.15, 1);
-  const g = mergeGeometries(([[0, 0.3, 0, 0.85], [0.42, -0.2, 0.2, 0.72], [-0.38, -0.12, 0.34, 0.7], [-0.12, -0.25, -0.42, 0.74]] as const)
-    .map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)));
-  // Ecken nach dem Ort verrücken (gleiche Orte gleich), damit der Umriss unruhig wird
-  const p = g.getAttribute('position');
-  for (let i = 0; i < p.count; i++) { const q = 0.9 + 0.22 * hash(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50 + p.getZ(i) * 977)); p.setXYZ(i, p.getX(i) * q, p.getY(i) * q, p.getZ(i) * q); }
-  // Lichtkante über die ganze Krone statt je Dreieck: Normalen zeigen von der Mitte weg
-  const n = new THREE.Vector3(), nr = g.getAttribute('normal');
-  for (let i = 0; i < p.count; i++) { n.fromBufferAttribute(p, i).setY(p.getY(i) + 0.15).normalize(); nr.setXYZ(i, n.x, n.y, n.z); }
-  return g;
-}
-
 const inPoly = (p: P[], x: number, y: number) => { let r = false; p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) r = !r; }); return r; };
 
 export interface Landschaft {
@@ -270,39 +256,19 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
-  // Mit Kartendetails kommen viele Hecken dazu: Sträucher tragen dann die einfache Krone, sonst verdoppelte sich die Zahl der Dreiecke
-  // Laubbäume als gemalte Tafeln (baumbild.ts); Pinien und Macchia am Mittelmeer behalten ihre Kronen aus Flächen
-  const alsBild = !h.kueste;
-  if (alsBild && baeume.length) group.add(baueBildbaeume(baeume.map((t) => {
-    const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5;
+  // Bäume als gemalte Tafeln (baumbild.ts, ADR 0041); am Mittelmeer Kiefern mit hohem Stamm, einzelne Zypressen und Macchia (Mischung geschätzt)
+  const sued = !!h.kueste;
+  if (baeume.length) group.add(baueBildbaeume(baeume.map((t) => {
+    const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5, strauch = t.s < 0.12, farbe = new THREE.Color(), ort = { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch };
+    if (sued && !strauch) {
+      const form = t.t < 0.07 ? 2 : t.t < (pinien ? 0.35 : 0.55) ? 0 : 1;
+      farbe.setHSL(form === 2 ? 0.3 : 0.23 + t.t * 0.05, 0.38, form === 2 ? 0.13 : 0.17 + t.t * 0.05);
+      return { ...ort, form, farbe, hoch: hoch * (form === 2 ? 1.25 : 1.15), breit: form === 2 ? r * 1.7 : r * (pinien ? 3.4 : 3) };
+    }
     // Das Bild ist oben und seitlich etwas größer als die Krone
-    return { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch: t.s < 0.12, hoch: t.s < 0.12 ? hoch * 1.5 : hoch * 1.12, breit: t.s < 0.12 ? r * 2.3 : r * 2.9, farbe: new THREE.Color().setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05) };
-  })));
-  for (const [gewaechse, fein] of alsBild ? [] : detail ? [[baeume.filter((t) => t.s), baeume.length < 900], [baeume.filter((t) => !t.s), false]] as const : [[baeume, baeume.length < 900]] as const) if (gewaechse.length) {
-    const mittelmeer = !!h.kueste;
-    const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
-    const krone = kroneGeometrie(fein);
-    const ms = new THREE.InstancedMesh(stamm, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 0.95 })), gewaechse.length);
-    const mk = new THREE.InstancedMesh(krone, mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: !fein && !detail })), gewaechse.length);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color();
-    gewaechse.forEach((t, n) => {
-      const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5;
-      m4.compose(new THREE.Vector3(t.x, t.z - 0.2, -t.y), q.identity(), new THREE.Vector3(1, hoch * (mittelmeer ? 0.6 : 0.45), 1));
-      ms.setMatrixAt(n, m4);
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.t * 6.28);
-      // Pinien und Aleppokiefern: höherer Stamm, breite flache Krone, dunkles Grün
-      if (mittelmeer && t.s) m4.compose(new THREE.Vector3(t.x, t.z + hoch * 0.66, -t.y), q, new THREE.Vector3(r * (pinien ? 1.6 : 1.25), r * (pinien ? 0.95 : 0.72), r * (pinien ? 1.6 : 1.25)));
-      else m4.compose(new THREE.Vector3(t.x, t.z + hoch * 0.55, -t.y), q, new THREE.Vector3(r, r, r));
-      mk.setMatrixAt(n, m4);
-      // Laubbäume in Grüntönen, jeder fünfte dunkler (Kiefer, Erle)
-      if (mittelmeer) farbe.setHSL(0.25 + t.t * 0.06, 0.36, 0.13 + t.t * 0.07 + t.s * 0.03);
-      else farbe.setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05);
-      mk.setColorAt(n, farbe);
-    });
-    ms.castShadow = mk.castShadow = true;
-    mk.receiveShadow = true;
-    group.add(ms, mk);
-  }
+    if (sued) farbe.setHSL(0.22 + t.t * 0.06, 0.34, 0.17 + t.t * 0.06); else farbe.setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05);
+    return { ...ort, farbe, hoch: strauch ? hoch * 1.5 : hoch * 1.12, breit: strauch ? r * 2.3 : r * 2.9 };
+  }), sued));
   // Teiche: stehendes Wasser, kleine mit Entengrütze (nach Fotos vom Dorfteich)
   const teichNetze: THREE.BufferGeometry[] = [];
   teiche.forEach((p, n) => {
