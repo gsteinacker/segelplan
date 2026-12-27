@@ -198,7 +198,8 @@ mit der Leine in der Hand am Bug und steigt nicht über, obwohl der Steg erreich
 - **Prüfen:** im Leinen-Prüfstand (`test-hafen`) die Lage aus dem Bild: Ansage Päckchen, Steg vor dem Bug, Punkt am Steg angetippt, die Leine muss belegt werden.
   Die Gegenprobe auch: ohne Antippen weiter Klampen des Nachbarn für die Springs.
 
-## Vorführung „Kräftedreieck“ mit dem Motorkreuzer
+## Vorführung „Kräftedreieck“ mit Motorkreuzer und linksdrehender Vindö 50
 
 Gefunden am 2026-12-27: Mit dem Motorkreuzer 34 bleibt die Vorführung im zweiten Schritt hängen und legt mit gut 1,1 kn hart an. Der Test deckt das Boot dort nicht ab.
 Fahrweise der Vorführung (`alongsidePilot` in `src/hafen/pilots.ts`) prüfen, nicht Boot oder Physik.
+Ebenso mit der Vindö 50 (Slup), wenn der Propeller auf linksdrehend gestellt ist. Mit allen anderen Booten klappt sie in beiden Drehsinnen.

@@ -103,13 +103,13 @@ function alongsidePilot(a: LessonApi, s: number, mem: Record<string, any>, dt: n
     if (!mem.c) { mem.c = true; m.command(first, 'fest'); }
     // gut 20° schräg auf den Platz zu; liegt der Bug am Kai, aufstoppen – die Crew steigt über
     const L = a.p.loa;
-    if (gap < 0.9 || a.sim.x > z.x + 0.15 * L || mem.stop) {
+    // 1,4 m vorher: Wer später aufstoppt, dem drückt der ablandige Wind den Bug weg, bevor die Crew belegt hat (Avenir)
+    if (gap < 1.4 || a.sim.x > z.x + 0.15 * L || mem.stop) {
       mem.stop = true;
       // steht das Boot noch zu weit weg (der Wind drückt es ab), mit wenig Gas nachschieben
       mem.still = Math.abs(a.sim.u) < 0.06 ? (mem.still ?? 0) + dt : 0;
       if (gap > 1.0 && mem.still > 3) return { throttle: 0.12, rudder: 0.3 * R };
-      // bei noch 0,5 kn und mehr kräftiger aufstoppen: Sonst drückt der ablandige Wind den Bug weg, bevor die Crew belegt hat (Avenir)
-      return { throttle: a.sim.u > 0.25 ? -0.6 : a.sim.u > 0.12 ? -0.4 : 0, rudder: 0 };
+      return { throttle: a.sim.u > 0.12 ? -0.4 : 0, rudder: 0 };
     }
     // mit gut 1,5 kn: darunter greift das Ruder kaum, und der Wind nimmt den Bug mit
     return goTo(a, z.x - 0.1 * L, QUAY_Y, Math.min(1.4, 0.6 + 0.3 * gap));
