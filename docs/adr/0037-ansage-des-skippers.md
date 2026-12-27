@@ -1,7 +1,7 @@
 # 0037 – Hafenkino: Ansage des Skippers, Festpunkte nach der Endlage
 
 - Status: angenommen
-- Datum: 2026-12-26
+- Datum: 2026-12-26; Ansage als Auswahl entfernt 2026-12-27, siehe unten
 
 ## Kontext
 
@@ -28,6 +28,17 @@ sie raten. Ein Prüfstand über alle Häfen zeigte beim ersten Versuch an vier H
 
 ## Konsequenzen
 
-- Neue Aufgaben mit Liegeplatz brauchen einen Eintrag in `AUFGABE_ANSAGE` (`src/hafen/crew.ts`).
+- Neue Aufgaben mit Liegeplatz brauchen einen Eintrag in `AUFGABE_WORAN` (`src/hafen/crew.ts`).
 - `scripts/test-leinen.ts` prüft jede Lage in jedem Hafen; neue Häfen laufen automatisch mit.
 - Ohne Ansage bleibt manche Lage mehrdeutig, etwa eine Box dicht neben dem Kai.
+
+## Nachtrag 2026-12-27: keine Ansage mehr
+
+Die Auswahl im Leinenkasten half nicht und stand im Weg: Mit „Ins Päckchen“ ließ sich keine Leine mehr zum Steg geben, weil die Ansage alles andere
+ausschloss. Sie ist entfernt, `Mooring.ansage` und `sagAn()` ebenso. Es bleibt:
+
+- Aufgaben kennen ihren Liegeplatz weiterhin (`AUFGABE_WORAN`, intern). Beim freien Fahren erkennt die Crew die Lage selbst, Endlage und goldene Ringe gelten unverändert.
+- Ein angetippter Festpunkt gilt wirklich immer: Die Crew steigt dorthin über, wo er liegt, egal was sonst als Land zählt (`Mooring.ufer`).
+- Längsseits an Dalben ohne Aufgabe tippt man die Pfähle an; die Crew bittet darum, wenn sie daneben wartet.
+
+Falls es wieder eine Ansage braucht, neu denken: Sie darf bevorzugen, aber nichts ausschließen.

@@ -13,7 +13,7 @@ import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track }
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
 import { ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
-import { ANSAGEN, type AnsageArt, LINE_DEFS, linesDone, Mooring, type LineState } from './crew';
+import { LINE_DEFS, linesDone, Mooring, type LineState } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
 import { SICHT } from '../view/sichtkegel';
@@ -1845,8 +1845,6 @@ function renderMooringUI() {
   const u = leinenUI;
   u.root.classList.toggle('wahl', !!w);
   setFlag(u.leer, 'hidden', !!w);
-  setFlag(u.ansage as unknown as HTMLElement, 'hidden', !!w || !!lesson);
-  if (u.ansage.value !== (mooring.ansage ?? '') && document.activeElement !== u.ansage) u.ansage.value = mooring.ansage ?? '';
   for (const e of [u.name, u.kurz]) setFlag(e, 'hidden', !w);
   if (w) {
     const id = w.def.id, [kurz, lang] = leinenText(w), zustand = leinenZustand(w);
@@ -2085,14 +2083,6 @@ function baueLeinenkasten() {
   }, 'alle');
   const name = el('b', { class: 'ln-name' }), kurz = el('span', { class: 'ln-kurz' }), notizZeile = el('p', { class: 'ln-notiz', 'aria-live': 'polite' });
   const leer = el('span', { class: 'ln-leer' }, ...longShort('Leine im Plan oder Klampe am Boot antippen', 'Leine antippen'));
-  // Ansage vor dem Einlaufen: woran festgemacht wird. Danach sucht die Crew Festpunkte und Landseite aus
-  const ansage = el('select', { class: 'ln-ansage', 'aria-label': 'Ansage an die Crew: woran machen wir fest?' }, el('option', { value: '' }, 'Ansage: Crew wählt'), ...ANSAGEN.map(([id, text, title]) => el('option', { value: id, title }, `Ansage: ${text}`))) as HTMLSelectElement;
-  ansage.addEventListener('change', () => {
-    const art = (ansage.value || null) as AnsageArt | null;
-    mooring.sagAn(art);
-    showToast(art ? `Ansage: ${ANSAGEN.find((a) => a[0] === art)![1]}. Die goldenen Ringe zeigen, wo die Crew festmachen will.` : 'Die Crew entscheidet selbst, wo sie festmacht.', 'info');
-    renderMooringUI();
-  });
   const crewZeile = el('div', { class: 'ln-crew' });
   const wechsel = knopf('an Land', 'Ohne Leine an Land steigen (dort kann sie Leinen annehmen) bzw. wieder an Bord kommen', () => {
     if (wer === null) return;
@@ -2103,11 +2093,11 @@ function baueLeinenkasten() {
   });
   const infoBtn = () => { const b = knopf('ⓘ', 'Antrieb, Kräfte und wie die Crew arbeitet', () => setInfo(true), 'infobtn'); b.setAttribute('aria-label', 'Info'); return b; };
   const root = el('section', { class: 'panel hs-leinen', 'aria-label': 'Leinen und Crew' }, plan.root,
-    el('div', { class: 'ln-kopf' }, el('div', { class: 'ln-titel' }, name, kurz, leer, ansage), bucht[0]), notizZeile,
+    el('div', { class: 'ln-kopf' }, el('div', { class: 'ln-titel' }, name, kurz, leer), bucht[0]), notizZeile,
     el('div', { class: 'ln-tat' }, ...winsch, slip, tat), crewZeile, el('div', { class: 'ln-mehr' }, bucht[1], alleLos, bier, infoBtn()));
   const reiter = { segel: knopf('Segel', 'Segel bedienen', () => setAnsicht('segel')), leinen: knopf('Leinen', 'Leinen und Crew bedienen', () => setAnsicht('leinen')) };
   const wahl = el('div', { class: 'hs-um' }, reiter.segel, reiter.leinen, infoBtn());
-  return { root, wahl, reiter, plan, winsch, tat, slip, bier, bucht, alleLos, name, kurz, notiz: notizZeile, leer, ansage, crewZeile, crewBtns: [] as HTMLButtonElement[], wechsel };
+  return { root, wahl, reiter, plan, winsch, tat, slip, bier, bucht, alleLos, name, kurz, notiz: notizZeile, leer, crewZeile, crewBtns: [] as HTMLButtonElement[], wechsel };
 }
 const leinenUI = baueLeinenkasten();
 /** nach Neustart oder Bootswechsel: andere Crew, anderes Boot */
@@ -2115,10 +2105,6 @@ function buildMooringUI() {
   stopAim();
   leine = null; nah = false; wer = null; notiz = null; landLage = null; landT = 0;
   leinenUI.plan.boot({ motor: !!st.boat.motor, pinne: st.steering === 'pinne', besan: hasMizzen() });
-  // nur ansagen, was es in diesem Hafen gibt
-  const da: Record<AnsageArt, boolean> = { kai: true, boot: harbor.points.some((p) => p.boot), dalben: harbor.piles.length > 0, box: harbor.piles.length > 0 };
-  for (const o of leinenUI.ansage.options) o.disabled = !!o.value && !da[o.value as AnsageArt];
-  leinenUI.ansage.value = mooring.ansage ?? '';
   leinenUI.crewBtns = mooring.crew.map((c, i) => {
     const b = el('button', { type: 'button', class: 'ghost person' }, el('i', { style: `background:${c.color}` }), c.name) as HTMLButtonElement;
     b.style.setProperty('--pc', c.color);

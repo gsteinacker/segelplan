@@ -130,8 +130,8 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?boot=auguste&hafen=dyvig', text: 'In die Dyvig' },
   },
   {
-    datum: '2026-12-26', app: 'Hafenkino', titel: 'Ansage an die Crew',
-    text: 'Längsseits, Päckchen, Dalben oder Box: Sag vorher an, wo du festmachen willst. Goldene Ringe zeigen, wohin die Crew die Leinen bringt.',
+    datum: '2026-12-26', app: 'Hafenkino', titel: 'Die Crew zeigt, was sie vorhat',
+    text: 'Goldene Ringe zeigen schon beim Einlaufen, wohin die Crew die Leinen bringt. Passt es nicht, tipp einfach einen anderen Ring an.',
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Wahrzeichen und Ufer wie in echt',

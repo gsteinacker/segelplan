@@ -976,3 +976,20 @@ if (dran()) {
   }
   report('Tiefe zwischen den Tonnen', !flach.length && tore > 30, flach.join(', ') || `${tore} Tonnenpaare`);
 }
+
+// Leine zum Steg, während das Boot im Päckchen liegt (Rückmeldung vom 2026-12-27): Ein angetippter Festpunkt gilt immer, die Crew steigt dorthin
+// über. Gegenprobe: Ohne Antippen bleiben die Leinen am Nachbarn
+if (dran()) {
+  const t = h.tasks.paeckchen, z = t.zone!, c = Math.cos(z.psi), s = Math.sin(z.psi), L = b.hull.loa, welt = (x: number, y: number): [number, number] => [z.x + x * c - y * s, z.y + x * s + y * c];
+  // Steg quer vor dem Bug, 60 cm entfernt, mit einer Klampe
+  const bug = Math.max(...p.outline.map((o) => o[0])) + 0.6, steg = { kind: 'steg' as const, closed: true, pts: [welt(bug, -5), welt(bug + 2, -5), welt(bug + 2, 5), welt(bug, 5)] }, [kx, ky] = welt(bug + 0.4, 0.8);
+  const klampe = { x: kx, y: ky, kind: 'klampe' as const, z: 0.6 }, hier = { ...h, land: [...h.land, steg], points: [...h.points, klampe] } as unknown as typeof h;
+  const lauf = (task: typeof t, ziel: boolean, id: 'vor-bb' | 'vor-stb' = 'vor-bb') => {
+    const m = new Mooring(p, hier, 2), sim = initialState(z.x, z.y, z.psi); m.reset(task, sim, 2);
+    m.command(id, 'fest', ziel ? { anchor: klampe as never } : undefined);
+    for (let i = 0; i < 60 * 40 && !m.isFast(id); i++) m.update(1 / 60);
+    const an = m.lines[id].anchor; return { fest: m.isFast(id), steg: an === (klampe as never), boot: !!an?.boot };
+  };
+  const gewollt = [t, h.tasks.frei].map((q) => lauf(q, true)), sonst = [lauf(t, false), lauf(t, false, 'vor-stb')];
+  report('Leine zum Steg aus dem Päckchen', gewollt.every((r) => r.fest && r.steg) && sonst.some((r) => r.boot) && !sonst.some((r) => r.steg), `angetippt mit Aufgabe ${gewollt[0].fest ? 'fest' : 'NICHT fest'}, frei ${gewollt[1].fest ? 'fest' : 'NICHT fest'}; ohne Antippen am ${sonst.some((r) => r.boot) ? 'Nachbarn' : 'falschen Punkt'}`);
+}

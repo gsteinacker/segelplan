@@ -124,15 +124,9 @@ const CREW_NAMES: [string, string][] = [['Anna', '#ff5a36'], ['Ben', '#ffd23f'],
 
 const fmt = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
 
-/** Ansage des Skippers vor dem Einlaufen: Woran wird festgemacht? */
-export type AnsageArt = 'kai' | 'boot' | 'dalben' | 'box';
-export const ANSAGEN: [AnsageArt, string, string][] = [
-  ['kai', 'Längsseits', 'an Kai oder Steg: Die Crew steigt über und belegt an Land, nie auf den Booten davor und dahinter'],
-  ['boot', 'Ins Päckchen', 'an ein anderes Boot: Die Crew belegt auf den Klampen des Nachbarn'],
-  ['dalben', 'An die Dalben', 'längsseits an die Pfähle: Die Crew legt die Leinen von Bord über die Dalben'],
-  ['box', 'In die Box', 'die Leinen am freien Ende über die Dalben, die anderen an den Steg'],
-];
-const AUFGABE_ANSAGE: Partial<Record<Task['id'], AnsageArt>> = { laengsseits: 'kai', box: 'box', paeckchen: 'boot', traube: 'boot', quer: 'dalben' };
+/** Woran festgemacht wird: Kai oder Steg, ein Nachbarboot, Dalben längsseits, eine Box. Aufgaben geben es vor, sonst erkennt es die Crew aus der Lage */
+type Woran = 'kai' | 'boot' | 'dalben' | 'box';
+const AUFGABE_WORAN: Partial<Record<Task['id'], Woran>> = { laengsseits: 'kai', box: 'box', paeckchen: 'boot', traube: 'boot', quer: 'dalben' };
 interface Lage { x: number; y: number; psi: number }
 
 export class Mooring {
@@ -174,15 +168,15 @@ export class Mooring {
 
   /** Neustart einer Aufgabe: Leinen lose (oder wie vorgegeben belegt), Crew an Bord */
   private anDalben: boolean | undefined;
-  /** Ansage des Skippers (null: die Crew entscheidet selbst); Aufgaben bringen ihre mit, samt Liegeplatz */
-  ansage: AnsageArt | null = null;
+  /** was die Aufgabe vorgibt, samt Liegeplatz; null: Die Crew entscheidet selbst */
+  private vorgabe: Woran | null = null;
   private platz: Lage | null = null;
-  sagAn(art: AnsageArt | null) { this.ansage = art; this.platz = null; this.kaiLage.x = this.woranLage.x = this.endeVon.x = NaN; }
   reset(task: Task, sim: ManeuverState, crewCount: number) {
     this.anDalben = task.anDalben;
     this.sim = sim;
-    this.sagAn(AUFGABE_ANSAGE[task.id] ?? null);
-    if (this.ansage && this.ansage !== 'box' && task.zone) this.platz = task.zone;
+    this.vorgabe = AUFGABE_WORAN[task.id] ?? null;
+    this.platz = this.vorgabe && this.vorgabe !== 'box' && task.zone ? task.zone : null;
+    this.kaiLage.x = this.woranLage.x = this.endeVon.x = NaN;
     this.setCrew(crewCount);
     this.queue = [];
     this.gather = false;
@@ -287,15 +281,15 @@ export class Mooring {
     return nah;
   }
 
-  /** Woran gerade festgemacht wird: die Ansage; ohne sie erkennt die Crew ein Päckchen daran, dass der Nachbar neben dem Boot liegt und nicht davor oder dahinter */
-  private woran(): AnsageArt | null {
-    if (this.ansage) return this.ansage;
+  /** Woran gerade festgemacht wird: nach der Aufgabe; ohne sie erkennt die Crew ein Päckchen daran, dass der Nachbar neben dem Boot liegt und nicht davor oder dahinter */
+  private woran(): Woran | null {
+    if (this.vorgabe) return this.vorgabe;
     const { x, y, psi } = this.sim, k = this.woranLage;
     if (Math.abs(x - k.x) + Math.abs(y - k.y) + Math.abs(psi - k.psi) < 0.02 ? false : true) this.woranLage = { x, y, psi, art: this.erkenne() };
     return this.woranLage.art;
   }
-  private woranLage: Lage & { art: AnsageArt | null } = { x: NaN, y: NaN, psi: NaN, art: null };
-  private erkenne(): AnsageArt | null {
+  private woranLage: Lage & { art: Woran | null } = { x: NaN, y: NaN, psi: NaN, art: null };
+  private erkenne(): Woran | null {
     if (this.anDalben) return 'dalben';
     const L = this.p.loa;
     // zwischen zwei Dalben: eine Box, auch wenn daneben gleich der Kai kommt
@@ -312,7 +306,7 @@ export class Mooring {
     return ab(true) < ab(false) ? 'boot' : null;
   }
 
-  /** Zählt dieser Umriss als Land, auf das die Crew steigt? Nach Ansage; ohne Ansage zählt ein Nachbarboot nur, wenn das Boot nicht am Kai liegt */
+  /** Zählt dieser Umriss als Land, auf das die Crew steigt? Nach der Aufgabe; ohne sie zählt ein Nachbarboot nur, wenn das Boot nicht am Kai liegt */
   private betretbar(o: Obstacle, art = this.woran()): boolean {
     const boot = o.kind === 'boot';
     return art ? boot === (art === 'boot') : !boot || !this.amKai();
@@ -325,10 +319,10 @@ export class Mooring {
    */
   private endlage(): Lage {
     const { x, y, psi, u } = this.sim, k = this.endeVon;
-    if (!(k.art === this.ansage && Math.abs(x - k.x) + Math.abs(y - k.y) + Math.abs(psi - k.psi) + Math.abs(u - k.u) < 0.02)) this.endeVon = { x, y, psi, u, art: this.ansage, ende: this.schaetzeEndlage() };
+    if (!(k.art === this.vorgabe && Math.abs(x - k.x) + Math.abs(y - k.y) + Math.abs(psi - k.psi) + Math.abs(u - k.u) < 0.02)) this.endeVon = { x, y, psi, u, art: this.vorgabe, ende: this.schaetzeEndlage() };
     return this.endeVon.ende;
   }
-  private endeVon: Lage & { u: number; art: AnsageArt | null; ende: Lage } = { x: NaN, y: NaN, psi: NaN, u: 0, art: null, ende: { x: 0, y: 0, psi: 0 } };
+  private endeVon: Lage & { u: number; art: Woran | null; ende: Lage } = { x: NaN, y: NaN, psi: NaN, u: 0, art: null, ende: { x: 0, y: 0, psi: 0 } };
   private schaetzeEndlage(): Lage {
     const s = this.sim, L = this.p.loa, z = this.platz;
     if (z && Math.hypot(z.x - s.x, z.y - s.y) < 1.5 * L) return { x: z.x, y: z.y, psi: Math.cos(z.psi - s.psi) < 0 ? z.psi + Math.PI : z.psi };
@@ -359,12 +353,25 @@ export class Mooring {
     return { x: s.x + c * lauf - q * (ab - quer), y: s.y + q * lauf + c * (ab - quer), psi: w };
   }
 
+  /**
+   * Wohin die Person, die gerade an der Reihe ist, gehen soll: Tippt der Skipper einen Festpunkt an, zählt allein der, auch wenn sonst
+   * etwas anderes gemeint wäre (Leine zum Steg, während das Boot im Päckchen liegt). Wer schon drüben steht, bleibt auf demselben Grund.
+   */
+  private ufer: 'land' | 'boot' | null = null;
+  private uferFuer(c: CrewMember): 'land' | 'boot' | null {
+    const ziel = c.job && 'line' in c.job ? this.lines[c.job.line].target : null;
+    if (c.aboard) return ziel && !isFromBoat(ziel) ? (ziel.boot ? 'boot' : 'land') : null;
+    let nah = Infinity, art: 'land' | 'boot' | null = null;
+    for (const o of this.h.land) { const { d } = polyDist(o, c.wx, c.wy); if (d < nah) { nah = d; art = o.kind === 'boot' ? 'boot' : 'land'; } }
+    return art;
+  }
+
   /** Abstand eines Weltpunkts zum nächsten Land (0 = auf Land) und der nächste Landpunkt */
   nearestLand(px: number, py: number): { d: number; x: number; y: number } {
     let best = { d: Infinity, x: px, y: py };
     const art = this.woran();
     for (const o of this.h.land) {
-      if (!this.betretbar(o, art)) continue;
+      if (this.ufer ? (o.kind === 'boot') !== (this.ufer === 'boot') : !this.betretbar(o, art)) continue;
       const r = polyDist(o, px, py);
       if (r.d < best.d) best = r;
     }
@@ -429,7 +436,7 @@ export class Mooring {
   /** passender Festpunkt für eine Leine (nächster zum Ideal, in Reichweite, auf der richtigen Seite) */
   pickAnchor(l: LineState, pilesOnly: boolean | null, ausser?: Set<ShorePoint>): ShorePoint | null {
     this.seiteWaehlen(l);
-    // Leinen zum anderen Boot oder an die Pfähle richten sich nach der Ansage; Bojen gehen immer
+    // Leinen zum anderen Boot oder an die Pfähle nur, wenn dort festgemacht wird; Bojen gehen immer
     // Springs halten das Boot dort, wo es gerade ist (Eindampfen); Vor-, Mittel- und Achterleine gelten der Endlage
     const art = this.woran(), lage = l.def.side ? this.endlage() : this.sim, c = Math.cos(lage.psi), n = Math.sin(lage.psi);
     const welt = (x: number, y: number): [number, number] => [lage.x + x * c - y * n, lage.y + x * n + y * c];
@@ -994,6 +1001,11 @@ export class Mooring {
   }
 
   private updateCrew(c: CrewMember, dt: number) {
+    this.ufer = this.uferFuer(c);
+    this.bewegeCrew(c, dt);
+    this.ufer = null;
+  }
+  private bewegeCrew(c: CrewMember, dt: number) {
     const j = c.job;
     if (!j) { c.status = c.aboard ? 'an Bord, frei' : 'an Land, frei'; return; }
     const L = this.p.loa;
@@ -1078,9 +1090,9 @@ export class Mooring {
         if (best.gap > 2.5 && !this.stepCheck(cx, l.side).ok) {
           if (Math.abs(c.x - cx) > 0.05) { this.walkDeck(c, cx, l.side, dt); }
           const near = this.h.points.find((pt) => pt.kind === 'boje' && Math.hypot(pt.x - cwx, pt.y - cwy) < 15);
-          // Pfähle neben dem Boot, aber keine Ansage: Die Crew weiß nicht, ob sie dort festmachen soll
+          // Pfähle neben dem Boot, aber keine Aufgabe dazu: Die Crew weiß nicht, ob sie dort festmachen soll
           const pfahl = !fixed && !pile && !this.woran() && this.pickAnchor(l, true);
-          c.status = pfahl && pfahl.kind === 'dalbe' && Math.hypot(pfahl.x - cwx, pfahl.y - cwy) < 6 && this.pointSpeed(0, 0) < 0.3 ? `${l.def.label}: wartet auf die Ansage – an die Dalben?` : near ? `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(near.x - cwx, near.y - cwy))} m entfernt`
+          c.status = pfahl && pfahl.kind === 'dalbe' && Math.hypot(pfahl.x - cwx, pfahl.y - cwy) < 6 && this.pointSpeed(0, 0) < 0.3 ? `${l.def.label}: An die Dalben? Dann den blauen Ring dort antippen` : near ? `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(near.x - cwx, near.y - cwy))} m entfernt`
             : `${l.def.label}: bereit – ${pile ? `Dalben ${fmt(dPile, 0)} m, ` : ''}${fixed ? `${fixed.kind === 'poller' ? 'Poller' : 'Klampe'} ${fmt(Math.hypot(fixed.x - cwx, fixed.y - cwy), 0)} m, ` : ''}Land ${fmt(best.gap, 0)} m`;
           return;
         }

@@ -44,7 +44,7 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0034](0034-hafenwahl-auf-revierkarten.md) | Hafenkino: Hafenwahl auf Revierkarten | angenommen |
 | [0035](0035-hafenbelegung.md) | Hafenkino: Belegung in drei Stufen, der Weg bleibt frei | angenommen |
 | [0036](0036-auffindbar-in-suchmaschinen.md) | Auffindbar in Suchmaschinen: Angaben je Seite, Hafenliste, Sitemap | angenommen |
-| [0037](0037-ansage-des-skippers.md) | Hafenkino: Ansage des Skippers, Festpunkte nach der Endlage | angenommen |
+| [0037](0037-ansage-des-skippers.md) | Hafenkino: Festpunkte nach der Endlage, goldene Ringe (Ansage des Skippers wieder entfernt) | angenommen |
 | [0038](0038-knallvoll-in-kanal-und-schleuse.md) | Hafenkino: „Knallvoll“ auch in Kanälen und Schleusen | angenommen |
 | [0039](0039-was-ist-neu.md) | „Was ist neu?“ auf der Startseite, Entscheidung je Commit | angenommen |
 | [0040](0040-nachbarboote-in-drei-formen.md) | Hafenkino: Nachbarboote in drei Formen, unterwegs wird nichts gebaut | angenommen |

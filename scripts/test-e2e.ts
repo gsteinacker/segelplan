@@ -1818,8 +1818,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
-  async hafenAnsage() {
-    // Ansage im Leinenkasten: bei Aufgaben gesetzt, frei wählbar; goldene Ringe zeigen vor dem Belegen, wohin die Crew will
+  async hafenVorhaben() {
+    // Goldene Ringe zeigen beim freien Fahren vor dem Belegen, wohin die Crew will; die Auswahl „Ansage“ gibt es nicht mehr
     for (const [w, h] of [[1280, 800], [390, 844]]) {
       const page = await browser.newPage(), g = `${w}×${h}`;
       await page.setViewport({ width: w, height: h, isMobile: w < 900, hasTouch: w < 900 });
@@ -1833,13 +1833,9 @@ const TESTS: Record<string, () => Promise<void>> = {
         (document.querySelector('#startleiste .los') as HTMLElement).click();
         H.setTask('laengsseits'); H.setPaused(false); await warte(0.6);
         (document.querySelector('.hs-um button:nth-child(2)') as HTMLElement | null)?.click();
-        const wahl = document.querySelector('.ln-ansage') as HTMLSelectElement, aufgabe = wahl.value;
         H.setTask('frei'); await warte(0.5);
         (document.querySelector('.hs-um button:nth-child(2)') as HTMLElement | null)?.click(); // unter Segeln steht der Umschalter wieder auf „Segel“
-        const frei = wahl.value, box = wahl.getBoundingClientRect(), p = document.querySelector('.hs-leinen')!.getBoundingClientRect();
-        const passt = box.width > 90 && box.height > 20 && box.left >= p.left - 1 && box.right <= p.right + 1 && box.bottom <= p.bottom + 1;
-        wahl.value = 'kai'; wahl.dispatchEvent(new Event('change'));
-        const gesagt = H.mooring.ansage, z = H.mooring.h.tasks.laengsseits.zone, c = Math.cos(z.psi), s = Math.sin(z.psi), bb = H.mooring.h.points.filter((q: any) => q.kind === 'poller' && Math.hypot(q.x - z.x, q.y - z.y) < 8).some((q: any) => -(q.x - z.x) * s + (q.y - z.y) * c > 0);
+        const z = H.mooring.h.tasks.laengsseits.zone, c = Math.cos(z.psi), s = Math.sin(z.psi), bb = H.mooring.h.points.filter((q: any) => q.kind === 'poller' && Math.hypot(q.x - z.x, q.y - z.y) < 8).some((q: any) => -(q.x - z.x) * s + (q.y - z.y) * c > 0);
         // 6 m vor dem Platz und 2 m vom Kai: übersteigen geht noch nicht, das Vorhaben steht schon
         const ab = bb ? -2 : 2;
         const id = bb ? 'vor-bb' : 'vor-stb'; H.mooring.command(id, 'fest');
@@ -1848,13 +1844,12 @@ const TESTS: Record<string, () => Promise<void>> = {
         await warte(0.3);
         const ringe: any[] = []; H.stage.scene.traverse((o: any) => { if (o.geometry?.type === 'TorusGeometry' && o.visible && o.geometry.parameters.radius === 0.6) ringe.push(o.position); });
         const ring = !!l.vorhaben && ringe.some((q) => Math.hypot(q.x - l.vorhaben.x, -q.z - l.vorhaben.y) < 0.1);
-        return { ring, aufgabe, frei, passt, gesagt, vorhaben: v && { art: v.kind, boot: !!v.boot, vorn: (v.x - H.sim.x) * c + (v.y - H.sim.y) * s }, fest: !!l.att };
+        return { ring, auswahl: !!document.querySelector('.hs-leinen select'), vorhaben: v && { art: v.kind, boot: !!v.boot, vorn: (v.x - H.sim.x) * c + (v.y - H.sim.y) * s }, fest: !!l.att };
       });
-      ok(r.aufgabe === 'kai' && r.frei === '' && r.gesagt === 'kai', `${g}: Aufgabe sagt an, frei wählt die Crew, Auswahl gilt (${r.aufgabe}/${r.frei}/${r.gesagt})`);
+      ok(!r.auswahl, `${g}: keine Auswahl im Leinenkasten`);
       ok(r.ring, `${g}: goldener Ring am Vorhaben`);
-      ok(r.passt, `${g}: Auswahl passt in den Leinenkasten`);
       ok(!!r.vorhaben && !r.vorhaben.boot && r.vorhaben.vorn > 3 && !r.fest, `${g}: Vorhaben am Kai vor dem Bug, bevor belegt ist (${JSON.stringify(r.vorhaben)})`);
-      if (process.env.BILD) await page.screenshot({ path: `${OUT}/ansage-${w}.png` });
+      if (process.env.BILD) await page.screenshot({ path: `${OUT}/vorhaben-${w}.png` });
       ok(!errors.length, `${g}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }
