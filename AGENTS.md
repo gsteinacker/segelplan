@@ -9,7 +9,7 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Hafenliste `hafenkino/haefen/`, 
 - Aufbau, Modulgrenzen, Datenfluss: `docs/architecture.md`
 - Geodaten, Import-Skripte, Lizenzen: `docs/data.md`
 - Tests: `docs/testing.md`
-- Einen Hafen schöner oder genauer machen (Ablauf und Werkzeuge): `docs/haefen-ausbauen.md`
+- Einen neuen Hafen anlegen, einen bestehenden ausbauen oder alle auf einmal ändern (Ablauf und Werkzeuge): `docs/haefen-ausbauen.md`
 - Begründete Entscheidungen: `docs/adr/README.md` (Index) – vor Änderungen an Physik, Kartenrenderer,
   Datenimport oder Auslieferung den passenden ADR lesen
 
