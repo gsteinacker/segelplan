@@ -131,6 +131,17 @@ export function schwojen(h: Harbor, windFromDeg: number): boolean {
   return true;
 }
 
+/** Nur Teiche an Land. Die Karte führt auch Hafenbecken und Kanäle als `natural=water`; als Teich gezeichnet lägen sie auf Landhöhe über dem befahrbaren Wasser, das Boot versänke darin.
+ *  Auch was nur teilweise ins Hafenwasser ragt, entfällt; was außerhalb des Ausschnitts r liegt, zählt nicht mit */
+export function teicheAnLand(teiche: P[][], land: P[][], r: { x0: number; y0: number; x1: number; y1: number }): P[][] {
+  return teiche.filter((t) => {
+    const xs = t.map((p) => p[0]), ys = t.map((p) => p[1]), x0 = Math.max(r.x0, Math.min(...xs)), y0 = Math.max(r.y0, Math.min(...ys)), bx = Math.min(r.x1, Math.max(...xs)) - x0, by = Math.min(r.y1, Math.max(...ys)) - y0; let drin = 0, nass = 0;
+    if (bx <= 0 || by <= 0) return true;
+    for (let j = 0; j < 20; j++) for (let i = 0; i < 20; i++) { const x = x0 + ((i + 0.5) / 20) * bx, y = y0 + ((j + 0.5) / 20) * by; if (!pointIn(t, x, y)) continue; drin++; if (!land.some((l) => pointIn(l, x, y))) nass++; }
+    return nass <= drin * 0.04;
+  });
+}
+
 export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Belegung = 'normal'): Harbor {
   const D = cfg.data;
   const loa = own.hull.loa, beam = own.hull.beam;
@@ -645,7 +656,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
     }), laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: cfg.flachdach && D.umgebung ? { ...D.umgebung, flach: [...D.umgebung.flach, ...cfg.flachdach] } : D.umgebung, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, berge: (BERGE as Record<string, Harbor['berge']>)[cfg.id], naturufer: cfg.naturufer, blocks: [], tasks,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, berge: (BERGE as Record<string, Harbor['berge']>)[cfg.id], naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;

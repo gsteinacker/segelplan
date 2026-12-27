@@ -25,7 +25,8 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
 ## Neuen Hafen anlegen
 
 1. **Eintrag in `scripts/import-harbors.ts`:** `id`, `bbox`, `harbourDepth`; je nach Ort `stadt`, `felskueste`, `bloecke`. Tiefen: `ddm` (Dänische Südsee),
-   `rws` (Niederlande), sonst EMODnet. Dann `npx tsx scripts/import-harbors.ts <hafen>`.
+   `rws` (Niederlande), sonst EMODnet. Dann `npx tsx scripts/import-harbors.ts <hafen>`. Bei mehr als zwei, drei Häfen aus dem
+   Länderauszug (`--auszug=`, siehe `docs/data.md`), sonst sperrt der Kartenserver.
 2. **Prüfen, was die Karte auslässt oder falsch angibt:** Brücken, die nur Straßen sind (`querung`), Lichtfarben, die dem Zeichen widersprechen (`lichtFarbe`),
    Bauwerke als Relation, Festungen ohne Umriss.
 3. **Eintrag in `src/hafen/plans/index.ts`:** `start`, `fairways`, `startAufgabe`, `box`, `quay`, `hinweis`, `flaggen`, `wahrzeichen`. Ein ähnlicher Hafen derselben

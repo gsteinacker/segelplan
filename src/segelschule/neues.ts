@@ -19,6 +19,18 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Revier: Dubrovnik, Mljet und Lastovo',
+    text: 'Anker unter den Mauern von Dubrovnik oder leg in Gruž, Komolac und Cavtat an. Dazu kommen Šipan, Lopud, Polače, Pomena und Okuklje auf Mljet sowie Skrivena Luka und Zaklopatica auf Lastovo.',
+    bild: { name: 'dubrovnik', alt: 'Die Slup Avenir segelt vor dem alten Hafen von Dubrovnik mit Stadtmauer und Festung' },
+    vorn: true,
+    link: { href: '/hafenkino/?hafen=dubrovnik', text: 'Nach Dubrovnik' },
+  },
+  {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Weinberge, Olivenhaine und Lavendel',
+    text: 'In Dalmatien stehen Reben in Reihen und silbrige Ölbäume an den Hängen, auf Hvar blüht der Lavendel. In Zeeland und Ostfriesland liegen jetzt Felder hinter dem Deich. Welche Felder Lavendel tragen, ist erfunden.',
+    link: { href: '/hafenkino/?hafen=vis', text: 'Nach Vis' },
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Steuerrad wie an Bord drehen',
     text: 'Fass das Rad am Kranz an und dreh es im Kreis bis zum Anschlag, am Tablet, am Smartphone oder mit der Maus. Seitlich ziehen geht weiterhin.',
   },

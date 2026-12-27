@@ -829,6 +829,16 @@ if (dran()) {
 
 // Kartendetails auf Birkholm: Wege, Hecken, Deiche und Teiche sind da, der Dorfteich liegt zwischen den Häusern, Kräne und Masten nicht im Wasser
 if (dran()) {
+  // Hafenbecken und Kanäle stehen in der Karte auch als Teich; lägen sie als solcher über dem Fahrwasser, versänke das Boot darin (bis 2026-12-27 in rund 20 Häfen)
+  const nass: string[] = []; let weg = 0;
+  for (const p of PLANS) {
+    const h = buildPlanHarbor(b, p), t = h.umgebung?.teiche ?? []; weg += (p.data.umgebung?.teiche?.length ?? 0) - t.length;
+    const orte = [[p.start.x, p.start.y], ...(p.startAufgabe ? [[p.startAufgabe.x, p.startAufgabe.y]] : []), ...(p.anker ? [p.anker.platz] : []), ...(p.fairways ?? []).flatMap((f) => f.line)];
+    if (orte.some(([x, y]) => t.some((q) => pointIn(q, x, y))) || h.neighbors.some((n) => t.some((q) => pointIn(q, n.x, n.y)))) nass.push(p.id);
+  }
+  report('Kein Teich über dem Fahrwasser', !nass.length && weg > 40, nass.join(', ') || `${PLANS.length} Häfen, ${weg} Wasserflächen der Karte nicht als Teich gezeichnet`);
+}
+if (dran()) {
   const bh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'birkholm')!), u = bh.umgebung!;
   const innen = (pts: [number, number][], x: number, y: number) => pts.reduce((c, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
   const zahl = (art: string) => u.linien?.filter((l) => l.art === art).length ?? 0, dorfteich = u.teiche?.some((p) => innen(p, 366, 424));
