@@ -783,7 +783,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-240, -245], boxText: 'an einem der Stege der Marina Frapa', quay: [78, -170], quayText: 'am Stadtkai von Gruž',
     hinweis: 'Fähren und Ausflugsschiffe haben hier viel Verkehr; der fehlt. Bei Westwind steht im Sommer Schwell am Stadtkai, nachgebildet ist er nicht.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
-    schiffe: [{ art: 'faehre', x: -215, y: 293, psiDeg: 129.5, l: 88, b: 17, farbe: '#f2f4f5' }, { art: 'faehre', x: -120, y: 178, psiDeg: 129.5, l: 60, b: 14, farbe: '#f2f4f5' }], // Fähren am Kai: Zahl, Größe und Lage erfunden
+    schiffe: [{ art: 'faehre', x: -279.3, y: 362.4, psiDeg: 128.6, l: 88, b: 17, farbe: '#f2f4f5' }, { art: 'faehre', x: -172.3, y: 232.9, psiDeg: 129.5, l: 60, b: 14, farbe: '#f2f4f5' }], // Fähren am Kai: Zahl, Größe und Lage erfunden
   },
   {
     id: 'komolac', name: 'Komolac (ACI Marina Dubrovnik)', land: 'HR', kueste: 'pinien', laden: () => import('./komolac.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
@@ -853,11 +853,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'pomena', name: 'Pomena, Mljet', land: 'HR', kueste: 'pinien', laden: () => import('./pomena.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Nordwesten hinter Pomeštak in die kleine Bucht. Am Steg rund 2 m, davor fällt der Grund steil ab (CruisersWiki; gelesen 2026-12-27); am Hotelkai Richtwert
     start: { x: -300, y: 240, psiDeg: -8 },
-    fairways: [{ line: [[-300, 240], [-50, 230], [90, 190], [125, 100]], w: 50, depth: 9 }, { line: [[125, 100], [138, 40], [140, -15]], w: 34, depth: 4 }],
+    fairways: [{ line: [[-300, 240], [-50, 230], [90, 190], [125, 100]], w: 50, depth: 9 }, { line: [[125, 100], [138, 40], [140, -15]], w: 34, depth: 4 }, { line: [[138, 60], [168, 36]], w: 26, depth: 3.5 }],
     // Plätze am Hotelkai: Lage und Zahl angenommen
     muringkai: [{ line: [[52, 58.3], [100, -11.5]], gasse: 14 }],
     startAufgabe: { x: 60, y: 200, psiDeg: -60 },
-    box: [76, 24], boxText: 'am Kai vor dem Hotel', quay: [0, 0], quayText: '',
+    box: [76, 24], boxText: 'am Kai vor dem Hotel', quay: [181, 35], quayText: 'am Ostufer nördlich des Stegs',
     hinweis: 'Von hier sind es ein paar Minuten zu Fuß zu den Salzseen von Mljet. Offen nach Nordwest.',
     flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'SI', 'SI'],
   },
@@ -877,7 +877,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: -560, y: -60, psiDeg: 0 },
     fairways: [{ line: [[-560, -60], [-330, -60], [-150, 60], [-90, 220], [-110, 400]], w: 80, depth: 9 }, { line: [[-110, 400], [-180, 415], [-235, 425]], w: 40, depth: 4 }],
     startAufgabe: { x: -100, y: 260, psiDeg: 100 },
-    box: [-225, 450], boxText: 'am Steg von Porto Rosso', quay: [0, 0], quayText: '',
+    box: [-225, 450], boxText: 'am Steg von Porto Rosso', quay: [-190, 449], quayText: 'außen am Steg von Porto Rosso',
     hinweis: 'Der Name heißt „versteckter Hafen“: Von See ist die Einfahrt kaum zu sehen. Man kann hier auch auf 5 bis 15 m ankern.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI'],
     // Leuchtturm Struga: Lage aus OpenStreetMap, Maße und Farbe geschätzt; Kirche Sv. Ciprijan ebenso
@@ -887,11 +887,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'zaklopatica', name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Norden östlich um das Inselchen (rotes Feuer an der Ostseite) zu den Wirtshauskais, dort Muring, 2 bis 5 m (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: 60, y: 420, psiDeg: -70 },
-    fairways: [{ line: [[60, 420], [118, 290], [126, 200], [122, 110], [90, 55]], w: 36, depth: 5 }, { line: [[150, 42], [90, 26], [40, 5]], w: 34, depth: 4 }],
+    fairways: [{ line: [[60, 420], [118, 290], [126, 200], [122, 110], [90, 55]], w: 36, depth: 5 }, { line: [[172, 46], [150, 42], [90, 26], [40, 5]], w: 34, depth: 4 }],
     // Plätze an den Wirtshauskais: Lage und Zahl angenommen
     muringkai: [{ line: [[162.7, 8.3], [93.2, -16], [55, -28.2]], gasse: 14 }],
     startAufgabe: { x: 122, y: 215, psiDeg: -90 },
-    box: [115, -8], boxText: 'am Kai vor den Wirtshäusern', quay: [0, 0], quayText: '',
+    box: [115, -8], boxText: 'am Kai vor den Wirtshäusern', quay: [184, 26], quayText: 'am Ostende der Wirtshauskais',
     hinweis: 'Westlich des Inselchens ist es eng und flach, nimm die östliche Einfahrt. Bei Bora wird es unruhig.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI'],
   },
