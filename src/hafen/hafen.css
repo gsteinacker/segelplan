@@ -218,9 +218,10 @@ body.compact #tabbar button span { font-size: 11px; }
 body.compact .tb-lbl { display: none; }
 body.compact .hafen .viewbar, body:not(.compact) #cambtn { display: none; }
 #cambtn { white-space: nowrap; }
-/* schmales Smartphone mit Zeitraffer-Knopf: von der Ansicht bleibt nur das Symbol */
-@media (max-width: 400px) { #topbar:has(#rafferbtn:not([hidden])) #cambtn span { display: none; } }
+/* schmales Smartphone: von der Ansicht bleibt nur das Symbol, mit Zeitraffer-Knopf rückt alles noch enger zusammen */
+@media (max-width: 400px) { body.compact #cambtn span { display: none; } }
 body.compact .hafen a.applink, body.compact #topbar .ghost { padding: 5px 9px; }
+@media (max-width: 400px) { body.compact #topbar:has(#rafferbtn:not([hidden])) { gap: 4px; } body.compact #topbar:has(#rafferbtn:not([hidden])) .ghost { padding: 5px 6px; } }
 body.compact #windgauge { top: calc(104px + env(safe-area-inset-top)); left: auto; right: 6px; width: auto; padding: 5px 6px; gap: 0; }
 /* klein: nur Ring und Windstärke; Antippen zeigt alles */
 body.compact #windgauge:not(.offen) :is(.wg-row, .wg-lee) { display: none; }
