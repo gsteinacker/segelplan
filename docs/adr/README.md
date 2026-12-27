@@ -50,3 +50,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0040](0040-nachbarboote-in-drei-formen.md) | Hafenkino: Nachbarboote in drei Formen, unterwegs wird nichts gebaut | angenommen |
 | [0041](0041-laubbaeume-als-bilder.md) | Hafenkino: Laubbäume als gemalte Bilder | angenommen |
 | [0042](0042-schalter.md) | Schalter: Neues ausgeschaltet live stellen, ohne Auslieferung umlegen | angenommen |
+| [0043](0043-tests-abgrenzen-und-verteilen.md) | Tests nach Importen auswählen, nebeneinander fahren, nachts alles | angenommen |

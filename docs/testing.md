@@ -1,33 +1,36 @@
 # Tests
 
 Drei Stufen – Begründung in [ADR 0011](adr/0011-tests-node-und-browser.md) und
-[ADR 0022](adr/0022-pruefen-vor-dem-push-und-ausliefern.md):
+[ADR 0022](adr/0022-pruefen-vor-dem-push-und-ausliefern.md), Auswahl und Verteilung in [ADR 0043](adr/0043-tests-abgrenzen-und-verteilen.md):
 
 | Wo | Was | Wann |
 |---|---|---|
-| eigener Rechner | `npm run pruefen`: TypeScript, dazu Node-Teile und Browser-Tests passend zu den geänderten Dateien (`scripts/testplan.ts`) | vor jedem Push (Git-Hook `.githooks/pre-push`) und in `npm run ausliefern` |
-| CI (`ci.yml`) | TypeScript, Build, `npm test`, Browser-Tests mit Chrome ohne 3D-Bild und Referenzläufe | bei jedem Push; grün → Neubau der Webseite (ADR 0006) |
+| eigener Rechner | `npm run pruefen`: TypeScript, dazu Node-Teile und Browser-Tests die an den geänderten Dateien hängen (`scripts/testplan.ts`), nebeneinander | vor jedem Push (Git-Hook `.githooks/pre-push`) und in `npm run ausliefern` |
+| CI (`ci.yml`) | TypeScript, Build, dazu `npm test` und Browser-Tests mit Chrome ohne 3D-Bild und Referenzläufe, soweit die Änderung sie braucht, auf mehreren Rechnern | bei jedem Push; grün → Neubau der Webseite (ADR 0006). Nachts um 1:10 UTC alles |
 | nachts (`browser-nacht.yml`) | `npm run test:browser`: jede Seite in Chromium, Firefox, WebKit (Safari) und als iPhone | 2:30 UTC, nur nach neuen Commits; Fehler per Mail |
 
 ```sh
 npm run ausliefern          # prüfen, pushen, im Hintergrund bis live verfolgen (Mitteilung am Mac)
+npm run ausliefern -- --schalter=rad  # Neues steckt hinter dem Schalter: Kurztest, pushen, Rest danach hier im Hintergrund
 npm run pruefen             # nur prüfen, was die Änderungen gegenüber origin/main brauchen
 npm run pruefen -- --alles  # alles
 npx tsx scripts/neues-pruefen.ts  # läuft in pruefen mit: gehört zu jedem Commit eine Entscheidung zu „Was ist neu?“ (ADR 0039)
 npm run check               # TypeScript (nur src/)
-npm test                    # Selbsttests in Node, ~3 min; einzeln: npm test -- physik hafen belegung aufgaben fahrt
-npm run test:e2e            # Browser-Tests mit Chrome, ~10 min; einzeln: npm run test:e2e -- --only=toern,demo
+npm test                    # Selbsttests in Node, 2 bis 3 min; einzeln: npm test -- physik hafen belegung aufgaben fahrt
+npm run test:e2e            # Browser-Tests mit Chrome, drei nebeneinander (--plaetze=1: nacheinander); einzeln: npm run test:e2e -- --only=toern,demo
 npm run test:browser        # andere Browser (einmalig: npx playwright install); einzeln: -- webkit iphone
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
 letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenAnsage`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
-Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst läuft er nur bei „alles“.
+Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst bricht `npm run pruefen` ab. Misst er Zeit oder Bilder je Sekunde, auch nach `E2E_ALLEIN`: Dann läuft er ohne Nachbarn.
+Wer nebenher scheitert, wird allein wiederholt; „Nur nebenher gescheitert“ am Ende des Laufs ist ein Hinweis, kein Fehler.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
 
 ## Selbsttests in Node (`npm test`)
 
-`scripts/test.ts` startet jeden Teil in einem eigenen Prozess (das Revier steht beim Import fest):
+`scripts/test.ts` startet jeden Teil in einem eigenen Prozess (das Revier steht beim Import fest), bis zu acht nebeneinander. Lange Dateien laufen in
+Abschnitten (`--teil=i/n`, `scripts/teilen.ts`): Ein neuer unabhängiger Abschnitt beginnt mit `if (dran()) {`.
 
 | Teil | Datei | prüft |
 |---|---|---|

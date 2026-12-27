@@ -54,4 +54,5 @@ Wie getestet wird, Referenzwerte und bekannte Grenzen: `docs/testing.md`.
 
 Ein Push auf `main` ist kurz darauf live (ADR 0006, 0022). Der Git-Hook prüft vor jedem Push; manche Tests (3D-Bild,
 Törn-Referenzläufe) laufen nur dort, nicht in der CI – darum nicht mit `--no-verify` pushen. Neue Browser-Tests einer
-Gruppe in `scripts/testplan.ts` zuordnen.
+Gruppe in `scripts/testplan.ts` zuordnen. Welche Tests laufen, folgt aus den Importen (ADR 0043); steckt alles Neue hinter einem ausgeschalteten
+Schalter, genügt `npm run ausliefern -- --schalter=kennung`.
