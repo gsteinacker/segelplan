@@ -28,9 +28,12 @@ Zwei verschiedene Dinge: wie ein Baum **aussieht** (gemalte Kronen, ADR 0041) un
 | Adria | **offen:** Pinien und Macchia sind noch eckige Netze | **offen:** Wald und Gebüsch aus OpenStreetMap, der Rest erfunden |
 | Split und Inseln (Entwurf) | wie Adria; Palmen gebaut, Standorte aus OpenStreetMap | wie Adria |
 
-Zuerst **Pinien, Zypressen und Macchia als Bilder** (`src/view/baumbild.ts`, bisher nur ohne `kueste`): Das hilft allen Häfen der Adria und dem neuen Revier
-auf einmal. Schirmkrone und offener Stamm der Pinie brauchen eine eigene Vorlage; steil von oben wirken Tafeln flach, in den Buchten mit Hang prüfen.
-Danach die Satellitenkarte je Hafen zusammen mit dem übrigen Ausbau (Reihenfolge unten). Vorher und nachher das Tempo messen.
+**Aussehen:** an einer Stelle gelöst (`src/view/baumbild.ts`), gilt für alle Häfen. Schirmpinie, Aleppokiefer, Zypresse und Macchia sind im Zweig
+`split-entwurf` gebaut; Tempo dort noch messen.
+
+**Standorte:** auch das lässt sich zentral lösen. Statt `baumdecke: true` je Hafen den Schalter umkehren (überall an, Ausnahmen mit Begründung) und die
+Satellitenkarte einmal in einem Lauf für alle Häfen einlesen. Danach alle Häfen im Bild durchsehen: Watt, Deiche und Inseln wie Helgoland, Bäume auf Plätzen oder in
+Höfen, Obergrenze der Baumzahl. Vorher und nachher Tempo und Größe der Hafendateien vergleichen.
 
 ### Bisher nicht eingeplant (Durchsicht vom 2026-12-27)
 
