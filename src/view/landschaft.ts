@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { baueBildbaeume } from './baumbild';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { buildNaturufer } from './naturufer';
@@ -267,7 +268,14 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
   // Mit Kartendetails kommen viele Hecken dazu: Sträucher tragen dann die einfache Krone, sonst verdoppelte sich die Zahl der Dreiecke
-  for (const [gewaechse, fein] of detail ? [[baeume.filter((t) => t.s), baeume.length < 900], [baeume.filter((t) => !t.s), false]] as const : [[baeume, baeume.length < 900]] as const) if (gewaechse.length) {
+  // Laubbäume als gemalte Tafeln (baumbild.ts); Pinien und Macchia am Mittelmeer behalten ihre Kronen aus Flächen
+  const alsBild = !h.kueste;
+  if (alsBild && baeume.length) group.add(baueBildbaeume(baeume.map((t) => {
+    const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5;
+    // Das Bild ist oben und seitlich etwas größer als die Krone
+    return { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch: t.s < 0.12, hoch: t.s < 0.12 ? hoch * 1.5 : hoch * 1.12, breit: t.s < 0.12 ? r * 2.3 : r * 2.9, farbe: new THREE.Color().setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05) };
+  })));
+  for (const [gewaechse, fein] of alsBild ? [] : detail ? [[baeume.filter((t) => t.s), baeume.length < 900], [baeume.filter((t) => !t.s), false]] as const : [[baeume, baeume.length < 900]] as const) if (gewaechse.length) {
     const mittelmeer = !!h.kueste;
     const stamm = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); stamm.translate(0, 0.5, 0);
     const krone = kroneGeometrie(fein);

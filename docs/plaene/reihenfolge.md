@@ -1,6 +1,6 @@
 # Offene Themen: empfohlene Reihenfolge
 
-Stand: 2026-12-26. Zuerst, was jeden Nutzer betrifft, dann kleine Schritte mit guter Wirkung, zuletzt die großen Themen.
+Stand: 2026-12-27. Zuerst, was jeden Nutzer betrifft, dann kleine Schritte mit guter Wirkung, zuletzt die großen Themen.
 Rückmeldungen von Nutzern gehen vor. Ist ein Thema erledigt, verschwindet die Zeile hier und im verlinkten Plan.
 
 ## 0. Rückmeldungen von Nutzern
@@ -23,6 +23,9 @@ die Hilfe nennt jetzt Voraussetzungen und Abhilfe; gehört zu 1.1.
 | 2.2 | Mehr Boote vor den Klappbrücken, Middelburg voller | klein | [Belegung](hafenkino-ideen.md#belegung-des-hafens), [ADR 0038](../adr/0038-knallvoll-in-kanal-und-schleuse.md) |
 | 2.3 | Hinnerk und Fiete für alle, mit Schalter | klein | [Zuschauer](hafenkino-ideen.md#werftrechnung-und-zuschauer) |
 | 2.4 | Kamera nicht unter Deck | klein | [Kamera](hafenkino-ideen.md#kamera-nicht-unter-deck) |
+| 2.5 | Yachthafen Sønderborg ausbauen, danach die übrigen Häfen angleichen | mittel | [Häfen angleichen](haefen-angleichen.md) |
+| 2.6 | Stelle merken und als Link teilen | mittel | [Häfen angleichen](haefen-angleichen.md#für-alle) |
+| 2.7 | Werkzeuge und Regeln für Assistenten | klein | [Werkzeuge](haefen-angleichen.md#werkzeuge-und-regeln-für-assistenten) |
 
 ## 3. Bei Gelegenheit
 
