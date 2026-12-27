@@ -410,7 +410,7 @@ function umgebungAus(d: Def, raw: any) {
   const [s, w, n, e] = d.bbox, [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
   const xy = (p: { lat: number; lon: number }): P => [(p.lon - lon0) * kx, (p.lat - lat0) * ky];
   const R: Rect = { x0: (w - lon0) * kx, y0: (s - lat0) * ky, x1: (e - lon0) * kx, y1: (n - lat0) * ky };
-  const baeume: P[] = [], flaechen: { art: string; pts: P[] }[] = [], flach: P[] = [];
+  const baeume: P[] = [], palmen: P[] = [], flaechen: { art: string; pts: P[] }[] = [], flach: P[] = [];
   const flaeche = (art: string | undefined, pts: P[]) => {
     if (!art || pts.length < 4 || Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) > 0.5) return;
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -419,7 +419,7 @@ function umgebungAus(d: Def, raw: any) {
   };
   for (const x of raw.elements) {
     const t = x.tags ?? {}, art = FLAECHE[t.natural] ?? FLAECHE[t.landuse] ?? FLAECHE[t.leisure];
-    if (x.type === 'node') { const p = xy(x); if (inRect(p, R)) baeume.push(p); continue; }
+    if (x.type === 'node') { const p = xy(x); if (inRect(p, R)) (x.tags?.leaf_type === 'palm' ? palmen : baeume).push(p); continue; }
     if (x.type === 'relation') { for (const m of x.members ?? []) if (m.role === 'outer' && m.geometry) flaeche(art, m.geometry.map(xy)); continue; }
     if (!x.geometry) continue;
     const pts: P[] = x.geometry.map(xy);
@@ -434,7 +434,7 @@ function umgebungAus(d: Def, raw: any) {
     } else flaeche(art, pts);
   }
   const rund = (l: P[]) => l.map(([x, y]) => [r1(x), r1(y)]);
-  return { baeume: rund(baeume), flaechen, flach: rund(flach) };
+  return { baeume: rund(baeume), ...(palmen.length ? { palmen: rund(palmen) } : {}), flaechen, flach: rund(flach) };
 }
 
 /** Kleinteilige Landschaft (nur fürs Bild): Linien, Teiche, Grundstücke und Punkte aus OpenStreetMap, auf 0,1 m */

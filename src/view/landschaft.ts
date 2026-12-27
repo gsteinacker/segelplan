@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { baueBildbaeume } from './baumbild';
+import { buildPalmen } from './palmen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { buildNaturufer } from './naturufer';
@@ -256,6 +257,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const start = pinien || bd ? h.tasks.ankern?.zone ?? h.tasks.frei?.start : h.tasks.frei?.start;
   // Dichter Hochwald: hohe Bäume, deren Kronen sich berühren. Er zählt zur Obergrenze, fällt ihr aber nicht zum Opfer
   const hochwald: typeof baeume = [];
+  const palmen = (h.umgebung?.palmen ?? []).flatMap(([x, y]) => { const k = bodenAn(x, y); return k >= 0 && land[k] && !haus[k] ? [{ x, y, z: LAND_TOP + huegel[k] }] : []; });
+  if (palmen.length) group.add(buildPalmen(palmen));
   for (const [x0, y0, x1, y1] of h.dichterWald ?? []) for (let y = y0; y < y1; y += 6.5) for (let x = x0; x < x1; x += 6.5) {
     const jx = x + (hash(x, y) - 0.5) * 4, jy = y + (hash(y, x) - 0.5) * 4, i = Math.floor((jx - b.x0) / zelle), j = Math.floor((jy - b.y0) / zelle), k = j * nx + i;
     if (i < 0 || j < 0 || i >= nx || j >= ny || !wald[k] || !land[k] || dWasser[k] < 7 || dHaus[k] < 6 || dHafen[k] < 14) continue;

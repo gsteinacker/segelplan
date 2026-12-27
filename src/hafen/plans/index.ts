@@ -460,6 +460,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     quay: [175, 425], quayText: 'an der Riva vor dem Diokletianpalast',
     hinweis: 'Zwischen den Molenköpfen kommen dir Fähren entgegen, sie sind hier nicht nachgebildet. In die ACI Marina geht es von Norden um das rote Feuer am Kopf der Schwimmmole herum. Ob an der Riva Platz für Yachten ist, entscheidet dort der Hafenmeister.',
     flaggen: ['HR', 'HR', 'HR', 'AT', 'AT', 'DE', 'DE', 'IT', 'SI'],
+    // Fähren an ihren Piers: große nach der „Tin Ujević“ (98,3 × 17 m, Wikipedia, gelesen am 2026-12-27); Belegung und Farben erfunden
+    schiffe: [{ art: 'faehre', x: 382, y: 47, psiDeg: 1.5, l: 90, b: 16, farbe: '#eef1f2', schlot: '#24458c' }, { art: 'faehre', x: 334, y: -105, psiDeg: 1.1, l: 98, b: 17, farbe: '#eef1f2', schlot: '#24458c' }, { art: 'faehre', x: 400, y: 264.5, psiDeg: 2, l: 42, b: 11, farbe: '#24458c' }],
     // Glockenturm von Sv. Duje: Höhe 57 m (Wikipedia, gelesen am 2026-12-27), Lage aus OpenStreetMap; Kathedrale als Achteck, venezianischer Turm und Tempel vereinfacht, Höhen geschätzt
     wahrzeichen: [
       { art: 'turm', x: 462, y: 440, psiDeg: -21, b: 9, h: 57 },

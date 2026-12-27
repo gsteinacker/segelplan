@@ -192,7 +192,7 @@ export function imTurm(w: Wahrzeichen, px: number, py: number, breite: number, o
   return breite < 2.8 * r + 1 && (d < r + rand || (oben > 0.55 * w.h && d < 2 * r + 3));
 }
 /** Umgebung eines echten Hafens: Bäume, Flächen und Häuser mit eingetragenem Flachdach (Mittelpunkte) */
-export interface Umgebung { baeume: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][];
+export interface Umgebung { baeume: [number, number][]; /** eigens als Palmen eingetragen */ palmen?: [number, number][]; flaechen: { art: 'wald' | 'busch' | 'gras' | 'acker' | 'sand'; pts: [number, number][] }[]; flach: [number, number][];
   /** Nur in Häfen, die es im Import einschalten (`details`): Hecken, Wege (geschottert), Graswege, Deiche und Gräben als Linien, Teiche und bewohnte Grundstücke als Umrisse, Kleinteile als Punkte */
   linien?: { art: 'hecke' | 'weg' | 'grasweg' | 'deich' | 'graben'; pts: [number, number][] }[]; teiche?: [number, number][][]; gaerten?: [number, number][][];
   dinge?: { art: Kleinteil; x: number; y: number }[];
