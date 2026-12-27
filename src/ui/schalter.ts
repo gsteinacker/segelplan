@@ -11,10 +11,11 @@ export interface Schalter {
   seit: string;
 }
 export const SCHALTER = {
-  rad: { name: 'Steuerrad im Kreis drehen', an: false, seit: '2026-12-27' },
+  // z. B. rad: { name: 'Steuerrad im Kreis drehen', an: false, seit: '2026-12-27' } – derzeit keiner
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
-type Stand = Partial<Record<SchalterId, boolean>>;
+const LISTE: Record<string, Schalter> = SCHALTER;
+type Stand = Partial<Record<string, boolean>>;
 
 const ORT = 'schalter.probe', DATEI = '/segelschule/schalter.json';
 const gibtEs = (id: string): id is SchalterId => Object.hasOwn(SCHALTER, id);
@@ -37,12 +38,12 @@ export function probe(wert: string, bisher: Stand): Stand {
 
 let geraet: Stand = {}, webseite: Stand = {};
 /** Erst fragen, wenn es gebraucht wird, nicht beim Laden merken: Die Datei kommt etwas später an */
-export function an(id: SchalterId): boolean { return geraet[id] ?? webseite[id] ?? SCHALTER[id].an; }
+export function an(id: SchalterId): boolean { return geraet[id] ?? webseite[id] ?? LISTE[id].an; }
 /** alle gerade eingeschalteten, für die Zählung von Abstürzen */
 export const schalterAn = (): SchalterId[] => (Object.keys(SCHALTER) as SchalterId[]).filter(an);
 /** Schalter dieses Geräts als Text, für Hinweis und Feedback; null, wenn keiner gesetzt ist */
 export function probeText(): string | null {
-  const l = (Object.keys(geraet) as SchalterId[]).map((id) => `${SCHALTER[id].name}: ${geraet[id] ? 'an' : 'aus'}`);
+  const l = (Object.keys(geraet) as SchalterId[]).map((id) => `${LISTE[id].name}: ${geraet[id] ? 'an' : 'aus'}`);
   return l.length ? l.join(', ') : null;
 }
 

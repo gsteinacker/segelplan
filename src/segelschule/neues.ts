@@ -19,6 +19,10 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-27', app: 'Hafenkino', titel: 'Steuerrad wie an Bord drehen',
+    text: 'Fass das Rad am Kranz an und dreh es im Kreis bis zum Anschlag, am Tablet, am Smartphone oder mit der Maus. Seitlich ziehen geht weiterhin.',
+  },
+  {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Raps und Korn in Dänemark',
     text: 'Hinter dem Ufer blüht jetzt der Raps, daneben stehen Weizen und Gerste. Besonders schön auf Lyø, Femø und in Korshavn. Was auf welchem Feld wächst, ist erfunden.',
     link: { href: '/hafenkino/?hafen=lyoe', text: 'Nach Lyø' },

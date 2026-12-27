@@ -53,7 +53,7 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { an, ladeSchalter, probeText } from '../ui/schalter';
+import { ladeSchalter, probeText } from '../ui/schalter';
 import { ausAdresse, gemerkte, hindernis, inAdresse, kursAusPsi, psiAusKurs, saubererName, speichere, type Stelle } from './stelle';
 import { stelleDialog } from './stelleDialog';
 import { bankPlatz } from './zuschauer';
@@ -1940,7 +1940,7 @@ midBtn.addEventListener('click', () => { takeOver(); input.rudder = 0; helm.rudd
 const motorBox = el('section', { class: 'panel hs-motor', 'aria-label': 'Motor und Ruder' });
 /** Rad oder Pinne, Bugstrahlruder nur wo eins an Bord ist – nach Bootswechsel und Wahl der Steuerung */
 function buildRudderControl() {
-  helm.rudder = ruder(st.steering, { text: steerText, max: 35, imKreis: () => an('rad'), onInput: setRudderFromSlider });
+  helm.rudder = ruder(st.steering, { text: steerText, max: 35, onInput: setRudderFromSlider });
   helm.rudder.set(rudderSliderValue());
   bowBox.hidden = !st.boat.hull.bowThruster;
   motorBox.replaceChildren(helm.rudder.root, midBtn, neutralBtn, helm.throttle.root, bowBox);

@@ -29,7 +29,7 @@ const plan = process.argv.includes('--alles') ? alles() : plane(files, altAus('o
 const schalter = process.argv.find((a) => a.startsWith('--schalter='))?.slice(11);
 if (schalter !== undefined) {
   if (!Object.hasOwn(SCHALTER, schalter)) stop(`Schalter „${schalter}“ gibt es nicht (src/ui/schalter.ts).`);
-  if (SCHALTER[schalter as keyof typeof SCHALTER].an) stop(`Schalter „${schalter}“ ist als Voreinstellung an – dann gilt der volle Test.`);
+  if ((SCHALTER as Record<string, { an: boolean }>)[schalter].an) stop(`Schalter „${schalter}“ ist als Voreinstellung an – dann gilt der volle Test.`);
   const web = await fetch(`https://auguste-von-orust.de/segelschule/schalter.json?t=${Date.now()}`).then((r) => r.json()).catch(() => null) as Record<string, boolean> | null;
   if (!web || web[schalter]) stop(`Schalter „${schalter}“ ist auf der Webseite an oder nicht abzufragen – dann gilt der volle Test.`);
   const fest = files.filter((f) => !schaltbar(f));

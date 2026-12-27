@@ -1,6 +1,7 @@
 # Schalter (Feature Toggles)
 
 Neues ausgeschaltet live stellen, auf einzelnen Geräten ausprobieren, dann für alle umlegen – ohne neue Auslieferung.
+Derzeit steckt nichts hinter einem Schalter; der erste, das Steuerrad im Kreis, ist seit dem 2026-12-27 für alle an und ausgebaut.
 Begründung: [ADR 0042](adr/0042-schalter.md). Code: `src/ui/schalter.ts`, Umlegen: `scripts/schalter.ts`.
 
 ## Wann ein Schalter, wann nicht
@@ -33,7 +34,7 @@ Auslieferung weigert sich das Skript, denn der Neubau nähme den neuen Stand vor
 6. In `docs/plaene/reihenfolge.md` festhalten, wer worüber entscheidet.
 7. Ausliefern mit `npm run ausliefern -- --schalter=kennung` (ADR 0043): vorher nur ein Kurztest, der Rest läuft nach dem Push hier im Hintergrund
    und meldet sich. Verweigert sich bei Physik, Booten, Häfen und Daten; dann ohne `--schalter`. Umlegen erst, wenn der Rest grün ist.
-8. Nach dem Livegang den Probe-Link nennen, z. B. `https://auguste-von-orust.de/hafenkino/?probe=rad`.
+8. Nach dem Livegang den Probe-Link nennen, z. B. `https://auguste-von-orust.de/hafenkino/?probe=kennung`.
 
 Die Datei braucht keinen Eintrag: Was dort fehlt, folgt der Voreinstellung. Das Skript trägt beim ersten Umlegen ein.
 

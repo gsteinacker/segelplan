@@ -13,6 +13,7 @@ const wort = (b: boolean) => (b ? 'an' : 'aus');
 const [id, soll] = process.argv.slice(2);
 const live = lies(await holen('schalter.json'));
 if (!id) {
+  if (!Object.keys(SCHALTER).length) console.log('Derzeit gibt es keinen Schalter (Anleitung: docs/schalter.md).');
   for (const [k, s] of Object.entries(SCHALTER)) {
     const tage = Math.floor((Date.now() - Date.parse(s.seit)) / 864e5);
     console.log(`${k}: ${wort(live[k as SchalterId] ?? s.an)} für alle (Voreinstellung ${wort(s.an)}) – ${s.name}, seit ${s.seit}${tage > 30 ? ` – ${tage} Tage alt: entscheiden und ausbauen` : ''}`);
