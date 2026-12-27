@@ -442,6 +442,30 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'kirchturm', x: 174.8, y: 276.6, psiDeg: -53.9, b: 4.2, h: 13, helm: 2.5, dach: '#b0704a', wand: '#b4583f' }, { art: 'kirche', x: 379.2, y: 457.2, psiDeg: 22.8, h: 11, schiffe: [[-40, -23, -17, -10], [-17, -28, 5, 28]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
+    id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    // von Süden zwischen den Molenköpfen (rot an der Marina, grün am Fährhafen) auf den Palast zu
+    start: { x: -20, y: -560, psiDeg: 90 },
+    // ACI Marina: Einfahrt von Nordnordost zwischen dem roten Feuer am Kopf der Schwimmmole und dem Ufer (CruisersWiki, gelesen am 2026-12-27).
+    // Tiefen sind Richtwerte: Die Quellen nennen für die Marina 3 bis 9,5 m; Linien und Breiten geschätzt
+    fairways: [
+      { line: [[-20, -560], [-20, -200], [-130, -20], [-300, 45], [-355, 15]], w: 70, depth: 7 },
+      { line: [[-355, 15], [-335, -30], [-285, -100], [-232, -170]], w: 26, depth: 4 },
+      { line: [[-20, -200], [40, 150], [140, 380]], w: 70, depth: 6 },
+      { line: [[140, 380], [170, 425]], w: 40, depth: 4 },
+    ],
+    startAufgabe: { x: -200, y: 40, psiDeg: 170 },
+    box: [-310, -125], boxText: 'an einem der Stege der ACI Marina',
+    quay: [175, 425], quayText: 'an der Riva vor dem Diokletianpalast',
+    hinweis: 'Zwischen den Molenköpfen kommen dir Fähren entgegen, sie sind hier nicht nachgebildet. In die ACI Marina geht es von Norden um das rote Feuer am Kopf der Schwimmmole herum. Ob an der Riva Platz für Yachten ist, entscheidet dort der Hafenmeister.',
+    flaggen: ['HR', 'HR', 'HR', 'AT', 'AT', 'DE', 'DE', 'IT', 'SI'],
+    // Glockenturm von Sv. Duje: Höhe 57 m (Wikipedia, gelesen am 2026-12-27), Lage aus OpenStreetMap; Kathedrale als Achteck, venezianischer Turm und Tempel vereinfacht, Höhen geschätzt
+    wahrzeichen: [
+      { art: 'turm', x: 462, y: 440, psiDeg: -21, b: 9, h: 57 },
+      { art: 'achteck', x: 485, y: 451, psiDeg: 1.5, r: 13, h: 15, wand: '#ddd2b8', dach: '#b0704a' },
+      { art: 'stumpf', x: 310.5, y: 460, psiDeg: -21, b: 9, h: 18 },
+    ],
+  },
+  {
     id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },

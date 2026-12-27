@@ -86,6 +86,8 @@ const HARBORS: Def[] = [
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40, details: true },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
+  // Stadthafen vor dem Diokletianpalast, Fährhafen und ACI Marina in einem Becken; nach Süden bis vor die beiden Molenköpfe
+  { id: 'split', name: 'Split', bbox: [43.4965, 16.4225, 43.5115, 16.4465], harbourDepth: 5.0, holen: [43.488, 16.405, 43.514, 16.455], stadt: 50, felskueste: true, bloecke: true },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
     mitten: {
       // ACI-Marina, Weststeg (zugleich Wellenbrecher) mit zwei Fingern
