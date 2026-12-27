@@ -21,6 +21,7 @@ import { BAUM, BUSCH, bodenklassen } from './worldcover';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { cropFile, ddmSampler, loadCrop } from './ddm50';
+import { schneide } from './osm-auszug';
 import { rwsAusschnitt, rwsSampler, type RwsCrop } from './rws';
 
 type P = [number, number];
@@ -226,13 +227,17 @@ const HARBORS: Def[] = [
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
 
-async function fetchRaw(d: Def, teil: '' | '-umgebung' | '-wasser' | '-details' | '-bloecke' = ''): Promise<any> {
-  const file = `.cache/osm/${d.id}${teil}.json`;
-  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+type Teil = '' | '-umgebung' | '-wasser' | '-details' | '-bloecke';
+function abfrage(d: Def, teil: Teil): string {
   const [s, w, n, e] = d.bbox;
   const bb = d.holen && !teil ? d.holen.join(',') : `${s - FETCH_MARGIN},${w - FETCH_MARGIN},${n + FETCH_MARGIN},${e + FETCH_MARGIN}`;
   const flaechen = ['["natural"~"^(wood|scrub|grassland|heath|beach|sand|wetland)$"]', '["landuse"~"^(forest|grass|meadow|farmland|recreation_ground|village_green|cemetery|orchard|allotments)$"]', '["leisure"~"^(park|garden|pitch|playground)$"]'];
-  const q = teil === '-bloecke' ? `[out:json][timeout:60];relation["building"](${bb});out geom;` : teil === '-details' ? `[out:json][timeout:90];(way["barrier"="hedge"](${bb});way["highway"~"^(track|path|footway|unclassified|residential|service|living_street|tertiary)$"](${bb});way["man_made"="dyke"](${bb});way["waterway"~"^(ditch|drain|stream)$"](${bb});way["natural"="water"](${bb});way["landuse"~"^(residential|farmyard)$"](${bb});node["amenity"="bench"](${bb});node["leisure"="picnic_table"](${bb});node["playground"="swing"](${bb});node["highway"="street_lamp"](${bb});node["man_made"~"^(flagpole|crane)$"](${bb}););out geom;` : teil === '-wasser' ? `[out:json][timeout:60];(way["natural"="water"](${bb});relation["natural"="water"](${bb}););out geom;` : teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
+  return teil === '-bloecke' ? `[out:json][timeout:60];relation["building"](${bb});out geom;` : teil === '-details' ? `[out:json][timeout:90];(way["barrier"="hedge"](${bb});way["highway"~"^(track|path|footway|unclassified|residential|service|living_street|tertiary)$"](${bb});way["man_made"="dyke"](${bb});way["waterway"~"^(ditch|drain|stream)$"](${bb});way["natural"="water"](${bb});way["landuse"~"^(residential|farmyard)$"](${bb});node["amenity"="bench"](${bb});node["leisure"="picnic_table"](${bb});node["playground"="swing"](${bb});node["highway"="street_lamp"](${bb});node["man_made"~"^(flagpole|crane)$"](${bb}););out geom;` : teil === '-wasser' ? `[out:json][timeout:60];(way["natural"="water"](${bb});relation["natural"="water"](${bb}););out geom;` : teil ? `[out:json][timeout:90];(node["natural"="tree"](${bb});way["natural"="tree_row"](${bb});${flaechen.map((f) => `way${f}(${bb});relation${f}(${bb});`).join('')}way["building"]["roof:shape"](${bb}););out geom;` : `[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](${bb});way["natural"="coastline"](${bb});node["seamark:type"](${bb});way["seamark:type"](${bb});way["building"](${bb}););out geom;`;
+}
+async function fetchRaw(d: Def, teil: Teil = ''): Promise<any> {
+  const file = `.cache/osm/${d.id}${teil}.json`;
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  const q = abfrage(d, teil);
   let wait = 20;
   for (let i = 0; i < 6; i++) {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'harbour-import' } });
@@ -461,11 +466,11 @@ function feuerAus(d: Def, raw: any) {
 
 /** Weinberge der Adria: eine Sammelabfrage für alle Häfen dort, gespeichert in .cache/osm/reben.json (löschen, um neu zu fragen) */
 const ANDERADRIA = (d: Def) => d.bbox[0] < 46;
+const rebenAbfrage = () => `[out:json][timeout:120];(${HARBORS.filter(ANDERADRIA).map((d) => `way["landuse"="vineyard"](${d.bbox.join(',')});`).join('')});out geom;`;
 let reben: Promise<any> | null = null;
 const rebenRoh = () => (reben ??= (async () => {
-  const datei = '.cache/osm/reben.json';
+  const datei = '.cache/osm/reben.json', q = rebenAbfrage();
   if (existsSync(datei)) return JSON.parse(readFileSync(datei, 'utf8'));
-  const q = `[out:json][timeout:120];(${HARBORS.filter(ANDERADRIA).map((d) => `way["landuse"="vineyard"](${d.bbox.join(',')});`).join('')});out geom;`;
   const a = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'harbour-import' } }), txt = await a.text();
   if (!txt.startsWith('{')) throw new Error(`Weinberge: keine Daten (${a.status})`);
   writeFileSync(datei, txt); return JSON.parse(txt);
@@ -890,7 +895,16 @@ function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?
 const mitReben = async (d: Def) => { const roh = await fetchRaw(d, '-umgebung'); return ANDERADRIA(d) ? { ...roh, elements: [...roh.elements, ...(await rebenRoh()).elements] } : roh; };
 const mitBaeumen = async (d: Def, umgebung: any, bounds: any) => (umgebung && d.baumdecke !== false ? { ...umgebung, baumdecke: await baumdecke(d, bounds) } : umgebung);
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
+const auszug = process.argv.find((a) => a.startsWith('--auszug='))?.slice(9);
 const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), nurBloecke = process.argv.includes('--nur-bloecke'), nurBaeume = process.argv.includes('--nur-baeume'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+// Fehlende Rohdaten auf einmal aus einem Länderauszug schneiden, statt Overpass zu fragen (scripts/osm-auszug.ts)
+if (auszug) {
+  const alle = HARBORS.filter((d) => want.includes(d.id)).flatMap((d) => (['', '-umgebung', '-details', ...(d.becken || d.see || d.binnen ? ['-wasser'] : []), ...(d.bloecke ? ['-bloecke'] : [])] as Teil[]).map((t) => ({ datei: `.cache/osm/${d.id}${t}.json`, q: abfrage(d, t) })));
+  if (HARBORS.some((d) => want.includes(d.id) && ANDERADRIA(d))) alle.push({ datei: '.cache/osm/reben.json', q: rebenAbfrage() });
+  const offen = alle.filter((a) => !existsSync(a.datei));
+  mkdirSync('.cache/osm', { recursive: true });
+  if (offen.length) schneide(auszug, offen.map((a) => a.q)).forEach((e, i) => { writeFileSync(offen[i].datei, JSON.stringify(e)); console.log(`${offen[i].datei}: ${e.elements.length} Objekte aus dem Auszug`); });
+}
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;
   if (nurTiefen) {
