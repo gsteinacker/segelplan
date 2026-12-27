@@ -1550,11 +1550,18 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(plaene.length === 0, `Start im Übungshafen ohne Hafenpläne (${plaene.join()})`);
     const waehle = (id: string) => page.evaluate((h) => { (window as any).__hafen.waehleHafen(h); const l = document.querySelector<HTMLButtonElement>('#startleiste .los')!; return `${l.disabled} ${l.textContent}`; }, id);
     const waehrend = await waehle('faaborg');
+    // Zwischenbild: der neue Hafen steht sofort da, mit Lage und Plan, und verschwindet, wenn die Szene steht
+    const zwischen = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('#wechselbild')!; return !b.hidden && /Faaborg/.test(b.innerText); });
     await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'faaborg', { timeout: 20000 });
     ok(waehrend === 'true Hafen lädt …' && plaene.join() === 'faaborg', `nur Faaborg geladen (${waehrend}; ${plaene.join()})`);
+    ok(zwischen, 'Zwischenbild zeigt sofort den neuen Hafen');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('#wechselbild')!.hidden, { timeout: 20000 });
+    ok(await page.evaluate(() => !!document.querySelector('#wechselplan canvas')), 'davor stand der Hafenplan');
+    ok(await page.evaluate(() => { const w = document.querySelector<HTMLElement>('#wechselbild')!; w.classList.remove('weg'); w.hidden = false; const l = document.querySelector('#startleiste')!, q = l.getBoundingClientRect(), oben = [0.1, 0.5, 0.9].every((u) => l.contains(document.elementFromPoint(q.left + q.width * u, q.top + 6))); w.hidden = true; return oben; }), 'die Startleiste liegt über dem Zwischenbild und bleibt bedienbar');
     zu = true; await waehle('lyoe');
     await page.waitForFunction(() => /ließ sich nicht laden/.test(document.querySelector<HTMLElement>('#startleiste .sl-fuss')!.innerText), { timeout: 20000 });
     ok(await page.evaluate(() => (window as any).__hafen.st.harbor === 'faaborg' && !document.querySelector<HTMLButtonElement>('#startleiste .los')!.disabled && document.querySelector<HTMLElement>('.sl-hafen')!.dataset.wahl === 'faaborg'), 'ohne Verbindung bleibt Faaborg');
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('#wechselbild')!.hidden, { timeout: 20000 });
     const direkt = await (await browser.createBrowserContext()).newPage();
     await direkt.goto(`${base}hafenkino/?boot=hr352&hafen=lyoe`, { waitUntil: 'load' });
     await direkt.waitForFunction(() => (window as any).__hafen?.mooring);

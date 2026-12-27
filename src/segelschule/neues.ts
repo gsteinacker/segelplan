@@ -24,7 +24,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Wälder, wo wirklich welche stehen',
-    text: 'In allen Häfen wachsen die Bäume jetzt nach Satellitenkarte. An der Adria sind es Pinien, Zypressen und Macchia, und in vielen Häfen kommen Wege, Hecken und Gräben dazu.',
+    text: 'In allen Häfen wachsen die Bäume jetzt nach Satellitenkarte. An der Adria sind es Pinien, Zypressen und Macchia über hellem, schräg geschichtetem Fels. In vielen Häfen kommen Wege, Hecken und Gräben dazu.',
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Boot: die Avenir von 1964',

@@ -10,6 +10,20 @@ export const hafenName = (id: string) => ERFUNDEN.find(([k]) => k === id)?.[1] ?
 export const hafenOrt = (id: string) => { const p = PLANS.find((q) => q.id === id); return p ? LAND[p.land ?? 'DK'] ?? p.land! : 'erfunden, zum Üben'; };
 const istBucht = (id: string) => /\(Ankerbucht\)/.test(hafenName(id));
 
+const ladeReviere = async () => (await import('./reviere.json')).default as unknown as Revier[];
+
+/** Kleine Karte des Reviers mit nur diesem Hafen (Zwischenbild beim Hafenwechsel); null, wenn er auf keiner Karte liegt */
+export async function lagekarte(id: string): Promise<HTMLElement | null> {
+  const r = (await ladeReviere()).find((x) => x.haefen[id]); if (!r) return null;
+  const [s, w, n, e] = r.bbox, [lon, lat] = r.haefen[id], punkt = el('div', { class: 'rk-punkt an' }, el('i'));
+  punkt.style.left = `${((lon - w) / (e - w)) * 100}%`; punkt.style.top = `${((n - lat) / (n - s)) * 100}%`;
+  const blatt = el('div', { class: 'rk-blatt', html: `<svg viewBox="0 0 ${r.breit} ${r.hoch}" aria-hidden="true"><path class="rk-land" d="${r.kueste}"/><path class="rk-see" fill-rule="evenodd" d="${r.seen}"/></svg>` });
+  blatt.append(punkt);
+  const k = el('div', { class: 'wb-lage' }, blatt, el('p', { class: 'wb-quelle' }, `${r.name} · Küste © OpenStreetMap-Mitwirkende (ODbL), vereinfacht. Nicht zur Navigation.`));
+  k.style.setProperty('--rk-form', `${r.breit} / ${r.hoch}`); k.style.setProperty('--rk-zahl', String(r.breit / r.hoch));
+  return k;
+}
+
 export function revierkarte(o: { waehle: (id: string) => void; zu: () => void }) {
   const zu = el('button', { type: 'button', class: 'ghost ue-zu', 'aria-label': 'Auswahl schließen' }, '✕');
   zu.addEventListener('click', () => o.zu());
@@ -84,7 +98,7 @@ export function revierkarte(o: { waehle: (id: string) => void; zu: () => void })
       gewaehlt = hafen; root.hidden = false;
       if (!reviere.length) {
         liste.textContent = 'Karten werden geladen …';
-        try { reviere = (await import('./reviere.json')).default as unknown as Revier[]; }
+        try { reviere = await ladeReviere(); }
         catch { liste.textContent = 'Die Karten ließen sich nicht laden. Bitte prüfe die Verbindung und öffne die Auswahl noch einmal.'; return; }
       }
       offen = reviere.find((r) => r.haefen[hafen])?.id ?? (offen || reviere[0].id);

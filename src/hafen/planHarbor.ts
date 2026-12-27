@@ -640,7 +640,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
     }), laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: cfg.flachdach && D.umgebung ? { ...D.umgebung, flach: [...D.umgebung.flach, ...cfg.flachdach] } : D.umgebung, kueste: cfg.kueste, naturufer: cfg.naturufer, blocks: [], tasks,
+    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: cfg.flachdach && D.umgebung ? { ...D.umgebung, flach: [...D.umgebung.flach, ...cfg.flachdach] } : D.umgebung, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;

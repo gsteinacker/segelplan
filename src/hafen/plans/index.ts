@@ -64,6 +64,8 @@ export interface PlanConfig {
   badehuetten?: [x0: number, y0: number, x1: number, y1: number];
   /** Mittelmeerküste: Kalkfelsen am unbebauten Ufer, „pinien“: Wald bis ans Wasser (nach Fotos und Beschreibungen; Verteilung erfunden) */
   kueste?: 'fels' | 'pinien';
+  /** Flache Kalkbänke am Ufer: Istriens Westküste fällt sanft ab, die Kreidekalke liegen fast waagerecht (Furlani u. a., Acta Carsologica 2011; EGU2017-15409; gelesen am 2026-12-27). Form geschätzt */
+  uferbaenke?: true;
   /** siehe Harbor.wiesenAb */
   wiesenAb?: number;
   /** siehe Harbor.kaimauer */
@@ -420,7 +422,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', uferbaenke: true, laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -492,8 +494,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [
       { art: 'festung', x: -52, y: 112, psiDeg: 0, h: 11, pts: [[-22, -20], [18, -24], [24, 14], [-14, 22]] }, { art: 'wehrturm', x: -70, y: 98, psiDeg: 0, b: 11, h: 21, ecken: 10 },
       { art: 'wehrturm', x: -71, y: 204.5, psiDeg: 0, b: 15, h: 13, ecken: 24 },
-      { art: 'kirche', x: 317, y: 284, psiDeg: -5, h: 14, schiffe: [[-19, -11, 20, 11]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 301, y: 280, psiDeg: -5, b: 6.5, h: 45 },
-      { art: 'turm', x: 42.5, y: 155, psiDeg: 10, b: 4.5, h: 28 }, { art: 'turm', x: 303, y: 245, psiDeg: 0, b: 4, h: 17 },
+      { art: 'kirche', x: 317, y: 284, psiDeg: -5, h: 14, schiffe: [[-19, -11, 20, 11]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 301, y: 280, psiDeg: -5, b: 6.5, h: 45, dach: '#a5452f' },
+      { art: 'turm', x: 42.5, y: 155, psiDeg: 10, b: 4.5, h: 28, dach: '#a5553a' }, { art: 'turm', x: 303, y: 245, psiDeg: 0, b: 4, h: 17 },
+      // Viereckiger Wehrturm mit Zeltdach an der Riva neben der Kleinen Loggia (Fotos auf Wikimedia Commons, „Trogir Riva 01 bis 03 (js)“); welcher Umriss der Karte dazugehört und die Höhe sind geschätzt
+      { art: 'wehrturm', x: 265, y: 151.5, psiDeg: 45, b: 12, h: 21, ecken: 4, helm: { h: 3, dach: '#8a4a35', wand: '#b3a88f' } },
     ],
   },
   {
@@ -1151,7 +1155,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'kirchturm', x: -132.6, y: -48, psiDeg: 30, b: 4.9, h: 11.5, helm: 4.5, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: 322, y: -413, psiDeg: 135, b: 11, h: 22, farbe: '#8a4b3a' }, { art: 'muehle', x: 219, y: -336, psiDeg: 135, b: 11, h: 22, farbe: '#4f7a5a' }],
   },
   {
-    id: 'vrsar', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Vrsar', land: 'HR', laden: () => import('./vrsar.json'), schutz: 350, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    id: 'vrsar', stadtkai: true, kueste: 'fels', uferbaenke: true, geschosse: [2, 4], liegen: 'muring', name: 'Vrsar', land: 'HR', laden: () => import('./vrsar.json'), schutz: 350, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
     start: { x: -235, y: 360, psiDeg: 270 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-235, 360], [-228, 60], [-140, -35], [60, -92], [200, -95], [268, -60]], w: 40, depth: 5 }],

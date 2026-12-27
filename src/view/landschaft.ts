@@ -1,11 +1,11 @@
 import * as THREE from 'three';
+import { baueFelsband, baueUferfels, UFER_SCHRITT, type Felspunkt, type Uferpunkt } from './uferfels';
 import { baueBildbaeume } from './baumbild';
 import { buildPalmen } from './palmen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { buildNaturufer } from './naturufer';
 import { buildKleinteile } from './kleinteile';
-import { mitSichtkegel } from './sichtkegel';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
 // (Faustregeln), aus den Daten kommen Uferlinie, Gebäude, Stege, Poller und – soweit in OpenStreetMap verzeichnet –
@@ -146,6 +146,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // Am Wasser läuft der Hang flach aus, sonst ragt das grobe Höhenfeld über die Uferkante
   const kante = Math.max(1, Math.round(4 / zelle)) * zelle * 2.5;
   if (h.hoehen) for (let k = 0; k < huegel.length; k++) if (huegel[k]) huegel[k] *= glatt(kante, kante + 6, dWasser[k]);
+  // Felsküste: Gleich hinter dem Ufer liegt der Boden gut einen Meter höher (nach Foto geschätzt), davor das Felsband aus uferfels.ts
+  if (h.kueste) for (let k = 0; k < huegel.length; k++) if (land[k] && !strand[k]) huegel[k] += (h.uferbaenke ? 0.35 : 1) * (0.9 + 1.4 * rauschen((k % nx) * zelle / 40, Math.floor(k / nx) * zelle / 40)) * glatt(3, 8, dWasser[k]) * glatt(30, 50, dHafen[k]) * glatt(5, 14, dHaus[k]);
   // Teiche liegen eben in der Wiese; Deiche sind auf Birkholm gut mannshoch (geschätzt), Krone etwa 2 m breit
   const teichHoehe = teiche.map((p) => { let m = Infinity; for (const [x, y] of p) { const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle); if (i >= 0 && j >= 0 && i < nx && j < ny) m = Math.min(m, huegel[j * nx + i]); } return isFinite(m) ? m : 0; });
   teiche.forEach((p, n) => {
@@ -237,7 +239,9 @@ export function buildLandschaft(h: Harbor): Landschaft {
       if (strauch) { if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.5 : 0.3)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0, t: hash(jx * 3, jy) }); continue; }
       if (hash(jx * 1.3, jy * 0.7) < (vorn ? 0.95 : h.kueste ? 0.45 : 0.2)) baeume.push({ x: jx, y: jy, z: LAND_TOP + huegel[k], s: 0.9 + hash(jx, jy * 2) * 1.1, t: hash(jx * 3, jy) });
       // Unterholz am Ufer: Sonst sähe man unter den Kronen hindurch
-      if (dWasser[k] < 18 && hash(jy, jx * 3) < 0.85) baeume.push({ x: jx + 3, y: jy - 2, z: LAND_TOP - 0.8 + huegel[k], s: 0.05 + hash(jx * 5, jy) * 0.4, t: hash(jy * 3, jx) });
+      // An der Adria Macchia bis auf den Boden (nach Foto), sonst auch kleine Bäume
+      if (dWasser[k] < 22 && h.kueste) { for (const [q, r] of [[2.4, -1.6], [-2, 1.8]]) if (hash(jy + q, jx * 3) < 0.85) baeume.push({ x: jx + q, y: jy + r, z: LAND_TOP - 0.2 + huegel[k], s: 0.05, t: hash(jy * 3, jx + q) }); }
+      else if (dWasser[k] < 18 && hash(jy, jx * 3) < 0.85) baeume.push({ x: jx + 3, y: jy - 2, z: LAND_TOP - 0.8 + huegel[k], s: 0.05 + hash(jx * 5, jy) * 0.4, t: hash(jy * 3, jx) });
       continue;
     }
     if (!land[k] || haus[k] || dWasser[k] < (pinien ? 5 : 9) || (garten[k] ? dKai[k] < 25 || (schotter?.[k * 4 + 3] ?? 0) > 40 : dHafen[k] < 14) || dHaus[k] < 4 || acker[k] || strand[k] || teich[k]) continue;
@@ -276,7 +280,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5, strauch = t.s < 0.12, farbe = new THREE.Color(), ort = { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch };
     if (sued && !strauch) {
       const form = t.t < 0.07 ? 2 : t.t < (pinien ? 0.35 : 0.55) ? 0 : 1;
-      farbe.setHSL(form === 2 ? 0.3 : 0.23 + t.t * 0.05, 0.38, form === 2 ? 0.13 : 0.17 + t.t * 0.05);
+      farbe.setHSL(form === 2 ? 0.3 : 0.215 + t.t * 0.045, form === 2 ? 0.38 : 0.46, form === 2 ? 0.13 : 0.2 + t.t * 0.07); // Kiefern hell gelbgrün nach Foto
       return { ...ort, form, farbe, hoch: hoch * (form === 2 ? 1.25 : 1.15), breit: form === 2 ? r * 1.7 : r * (pinien ? 3.4 : 3) };
     }
     // Das Bild ist oben und seitlich etwas größer als die Krone
@@ -316,30 +320,31 @@ export function buildLandschaft(h: Harbor): Landschaft {
       binnen: [...linien.filter((l) => l.art === 'graben').map((l) => l.pts), ...teiche.map((p) => [...p, p[0]])], saum, hoehe: (x, y) => LAND_TOP - 0.15 + an(huegel, x, y) }));
   }
   if (h.kueste) {
-    // Kalkfelsen am unbebauten Ufer, verdecken die gerade Uferkante: helle Brocken, unten dunkel vom Wasser
-    const steine: { x: number; y: number; r: number; t: number }[] = [];
-    for (const a of h.areas) if (a.kind !== 'steg') for (let n = 0; n < a.pts.length; n++) {
-      const [ax, ay] = a.pts[n], [bx, by] = a.pts[(n + 1) % a.pts.length], l = Math.hypot(bx - ax, by - ay);
-      if (l < 0.5 || (Math.abs(ax - bx) < 0.1 && (Math.abs(ax - b.x0) < 1 || Math.abs(ax - b.x1) < 1)) || (Math.abs(ay - by) < 0.1 && (Math.abs(ay - b.y0) < 1 || Math.abs(ay - b.y1) < 1))) continue;
-      for (let d = 0; d < l; d += 1.7) {
-        const x = ax + ((bx - ax) * d) / l, y = ay + ((by - ay) * d) / l, i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle);
-        if (i < 0 || j < 0 || i >= nx || j >= ny || dHafen[j * nx + i] < 30 || h.kaimauer?.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1)) continue;
-        const u = hash(x, y), v = hash(y * 2, x);
-        steine.push({ x: x + (u - 0.5) * 1.6, y: y + (v - 0.5) * 1.6, r: 0.9 + u * v * 2.2, t: hash(x * 3, y * 5) });
+    // Kalksteinufer am unbebauten Rand (uferfels.ts), verdeckt die gerade Uferkante
+    const ufer: Uferpunkt[] = [], ketten: Felspunkt[][] = []; let kette: Felspunkt[] = [];
+    for (const a of h.areas) if (a.kind !== 'steg') {
+      const um = a.pts.reduce((q, [x, y], i) => { const [u, v] = a.pts[(i + 1) % a.pts.length]; return q + x * v - u * y; }, 0) > 0 ? 0 : Math.PI;
+      for (let n = 0; n < a.pts.length; n++) {
+        const [ax, ay] = a.pts[n], [bx, by] = a.pts[(n + 1) % a.pts.length], l = Math.hypot(bx - ax, by - ay);
+        if (l < 0.5 || (Math.abs(ax - bx) < 0.1 && (Math.abs(ax - b.x0) < 1 || Math.abs(ax - b.x1) < 1)) || (Math.abs(ay - by) < 0.1 && (Math.abs(ay - b.y0) < 1 || Math.abs(ay - b.y1) < 1))) continue;
+        for (let d = 0; d < l; d += UFER_SCHRITT) {
+          const x = ax + ((bx - ax) * d) / l, y = ay + ((by - ay) * d) / l, i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle);
+          if (i < 0 || j < 0 || i >= nx || j >= ny || dHafen[j * nx + i] < 30 || gemauert(x, y)) continue;
+          // In kleinen Buchten und an Stränden loses Geröll, sonst das Felsband (Verteilung erfunden)
+          const innen = um ? -1 : 1, lx = (-(by - ay) / l) * innen, ly = ((bx - ax) / l) * innen, k1 = bodenAn(x + lx * 8, y + ly * 8), k2 = bodenAn(x + lx * 4, y + ly * 4), landAn = (k: number) => k >= 0 && !!land[k];
+          if (rauschen(x / 45, y / 45) > 0.66 || (k2 >= 0 && strand[k2])) { ufer.push({ x, y, w: Math.atan2(by - ay, bx - ax) + um, t: hash(x * 3, y * 5), u: hash(x, y) }); continue; }
+          const vor = kette[kette.length - 1], fern = vor ? Math.hypot(vor.x - x, vor.y - y) : 99;
+          if (fern < 1.2) continue;
+          if (fern > 4) ketten.push(kette = []);
+          const tief = landAn(k1) ? 1 : landAn(k2) ? 0.5 : 0.2, kh = tief === 1 ? k1 : k2;
+          kette.push({ x, y, nx: -lx, ny: -ly, tief, oben: LAND_TOP + (landAn(kh) ? huegel[kh] : 0) });
+        }
       }
     }
-    if (steine.length > 4000) { if (start) steine.sort((p, q) => Math.hypot(p.x - start.x, p.y - start.y) - Math.hypot(q.x - start.x, q.y - start.y)); steine.length = 4000; }
-    if (steine.length) {
-      const fels = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mitSichtkegel(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true })), steine.length);
-      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color();
-      steine.forEach((t, n) => {
-        q.setFromEuler(new THREE.Euler(t.t * 2, t.t * 40, t.t * 3));
-        m4.compose(new THREE.Vector3(t.x, 0.35 + t.t * 0.5, -t.y), q, new THREE.Vector3(t.r * 1.15, t.r * 0.75, t.r));
-        fels.setMatrixAt(n, m4); fels.setColorAt(n, farbe.setHSL(0.11, 0.1 + t.t * 0.08, 0.5 + t.t * 0.2));
-      });
-      fels.castShadow = fels.receiveShadow = true;
-      group.add(fels);
-    }
+    if (ufer.length) group.add(baueUferfels(ufer));
+    // Ecken der Karte glätten: Richtung über die Nachbarn mitteln
+    const glatte = ketten.filter((q) => q.length > 2).map((q) => q.map((p, i) => { let ux = 0, uy = 0; for (let j = Math.max(0, i - 2); j <= Math.min(q.length - 1, i + 2); j++) { ux += q[j].nx; uy += q[j].ny; } const l = Math.hypot(ux, uy) || 1; return { ...p, nx: ux / l, ny: uy / l }; }));
+    if (glatte.length) group.add(baueFelsband(glatte, !!h.uferbaenke));
   }
   return { maske, rechteck, group, huegel: huegelMesh };
 }

@@ -123,10 +123,11 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || z) quader(b * 0.14, h * 0.575, h * 0.67, x * b * 0.43, z * b * 0.43);
   quader(b * 1.12, h * 0.67, h * 0.69); quader(b * 0.86, h * 0.69, h * 0.76); quader(b * 0.96, h * 0.76, h * 0.77);
   if (w.zwiebel) teile.push(new THREE.LatheGeometry([[0.46, 0.77], [0.55, 0.8], [0.52, 0.84], [0.34, 0.88], [0.14, 0.915], [0.01, 0.95]].map(([r, y]) => new THREE.Vector2(b * r, h * y)), 12).toNonIndexed());
-  else teile.push(new THREE.ConeGeometry(b * 0.6, h * 0.17, 4).rotateY(Math.PI / 4).translate(0, h * 0.855, 0).toNonIndexed());
+  else if (!w.dach) teile.push(new THREE.ConeGeometry(b * 0.6, h * 0.17, 4).rotateY(Math.PI / 4).translate(0, h * 0.855, 0).toNonIndexed());
   teile.push(new THREE.CylinderGeometry(0.35, 0.6, h * 0.06, 8).translate(0, h * 0.97, 0).toNonIndexed());
   const m = new THREE.Mesh(mergeGeometries(teile), angestrahlt(new THREE.MeshStandardMaterial({ color: '#d9c9a8', roughness: 0.9 }), 'diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * 0.4', 'turm'));
   teile.forEach((g) => g.dispose());
+  if (w.dach) { const s = new THREE.Mesh(new THREE.ConeGeometry(b * 0.64, h * 0.19, 4).rotateY(Math.PI / 4).translate(0, h * 0.865, 0), new THREE.MeshStandardMaterial({ color: w.dach, roughness: 0.8, flatShading: true })); s.castShadow = true; m.add(s); }
   m.castShadow = true;
   return m;
 }
@@ -386,10 +387,12 @@ function kirchturm(w: Extract<Wahrzeichen, { art: 'kirchturm' }>): THREE.Group {
 /** Venezianischer Wehrturm (Cres, Krk): leicht geböschter Schaft, Kranz mit Zinnen. Höhe und Zinnen geschätzt */
 function wehrturm(w: Extract<Wahrzeichen, { art: 'wehrturm' }>): THREE.Mesh {
   const r = w.b / 2, h = w.h, n = w.ecken, teile = [new THREE.CylinderGeometry(r * 0.94, r * 1.08, h * 0.86, n).translate(0, h * 0.43, 0), new THREE.CylinderGeometry(r * 1.06, r * 1.02, h * 0.08, n).translate(0, h * 0.89, 0)];
-  for (let k = 0; k < 12; k++) teile.push(new THREE.BoxGeometry(0.5, h * 0.08, r * 0.3).translate(r * 0.93, h * 0.96, 0).rotateY((k * Math.PI) / 6) as unknown as THREE.CylinderGeometry);
+  // Viereckiger Turm mit Zeltdach: keine Zinnen, das Dach steht über
+  const zelt = n === 4 && !!w.helm;
+  if (!zelt) for (let k = 0; k < 12; k++) teile.push(new THREE.BoxGeometry(0.5, h * 0.08, r * 0.3).translate(r * 0.93, h * 0.96, 0).rotateY((k * Math.PI) / 6) as unknown as THREE.CylinderGeometry);
   const m = new THREE.Mesh(mergeGeometries(teile.map((g) => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: w.helm?.wand ?? '#cbbf9f', roughness: 0.95 }));
   m.geometry.computeVertexNormals(); m.castShadow = true;
-  if (w.helm) { const s = new THREE.Mesh(new THREE.ConeGeometry(w.b * 0.44, w.helm.h, w.ecken), new THREE.MeshStandardMaterial({ color: w.helm.dach, roughness: 0.7 })); s.position.y = w.h + w.helm.h / 2 - 0.3; s.castShadow = true; m.add(s); }
+  if (w.helm) { const s = new THREE.Mesh(new THREE.ConeGeometry(w.b * (zelt ? 0.6 : 0.44), w.helm.h, w.ecken), new THREE.MeshStandardMaterial({ color: w.helm.dach, roughness: 0.7 })); s.position.y = (zelt ? h * 0.93 : w.h) + w.helm.h / 2 - (zelt ? 0 : 0.3); s.castShadow = true; m.add(s); }
   return m;
 }
 

@@ -8,6 +8,7 @@ import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
 import { hafenName, hafenOrt, revierkarte } from './revierkarte';
+import { gezeichnet, type Wechselbild } from './wechselbild';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
 
 // Startleiste: Was vor dem Ablegen feststeht (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom), als flacher Streifen unter
@@ -58,6 +59,8 @@ export interface StartleisteOpts {
   quelleNoetig: () => boolean;
   /** Entwurf geändert (fertig: Regler losgelassen bzw. Auswahl getroffen) */
   geaendert: (w: Wahl, fertig: boolean) => void;
+  /** Zwischenbild, solange ein anderer Hafen lädt und entsteht */
+  wechsel: Wechselbild;
   los: (w: Wahl) => void;
 }
 
@@ -81,14 +84,19 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   let laedt: string | null = null, ladefehler = '';
   const melde = (fertig = true) => { zeichne(); o.geaendert({ ...w }, fertig); };
   /** Änderung an Aufgabe, Boot oder Hafen: Entwurf stimmig machen, Wind passend zum neuen Liegeplatz */
-  function setze(teil: Partial<Wahl>) {
+  function setze(teil: Partial<Wahl>, bereit = false) {
     if (teil.hafen) {
       const id = teil.hafen;
       laedt = null; ladefehler = '';
-      if (!planDa(id)) {
-        // Hafenplan erst holen; bis dahin bleibt der bisherige Hafen im Bild
+      // Echter Hafen: erst das Zwischenbild zeichnen lassen, dann laden und aufbauen (der Aufbau hält das Bild an)
+      if (!bereit && (!planDa(id) || (id !== w.hafen && PLANS.some((p) => p.id === id)))) {
         laedt = id;
-        ladePlan(id).then(() => { if (laedt === id) setze(teil); }, () => { if (laedt === id) { laedt = null; ladefehler = `${PLANS.find((p) => p.id === id)!.name} ließ sich nicht laden. Bitte prüfe die Verbindung und wähle den Hafen noch einmal.`; zeichne(); } });
+        o.wechsel.zeige(id);
+        ladePlan(id).then(async () => {
+          await gezeichnet(); if (laedt !== id) return;
+          o.wechsel.plan(o.hafen(id, w.boot, w.belegung), boot().hull.draft);
+          await gezeichnet(); if (laedt === id) setze(teil, true);
+        }, () => { if (laedt === id) { laedt = null; o.wechsel.weg(); ladefehler = `${PLANS.find((p) => p.id === id)!.name} ließ sich nicht laden. Bitte prüfe die Verbindung und wähle den Hafen noch einmal.`; zeichne(); } });
         zeichne();
         return;
       }
@@ -102,6 +110,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (!da.includes(w.aufgabe)) w.aufgabe = da.find((t) => t !== 'frei') ?? 'laengsseits';
     if (platz !== `${w.hafen}/${w.belegung}/${aufgabe()}`) auslosen();
     melde();
+    if (teil.hafen) o.wechsel.weg();
   }
 
   // Aufgabe
@@ -319,7 +328,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     root,
     get wahl(): Wahl { return { ...w }; },
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
-    setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = karte.root.hidden = true; zeichne(); },
+    setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; o.wechsel.weg(); ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = karte.root.hidden = true; zeichne(); },
     /** offenes Feld (Übungen; Böen, Strom und Wellen) schließen; true, wenn etwas zu schließen war */
     schliesseMehr: () => { if (!karte.root.hidden) { zeigeKarte(false); return true; } if (!kasten.root.hidden) { zeigeUebungen(false); return true; } const offen = !mehr.hidden; zeigeMehr(false); return offen; },
     /** Hafen wählen wie auf der Karte (Browser-Test) */

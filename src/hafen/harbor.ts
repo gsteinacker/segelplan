@@ -102,7 +102,7 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'treppenkirche'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; helm: number; chor: { l: number; b: number; /** Traufe, wenn dort statt des Chors ein Turm steht */ h?: number } }
   | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
-  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
+  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
   | { art: 'felsen'; x: number; y: number; psiDeg: 0; pts: [number, number][]; west: number; ost: number; turm: number; nadeln: { x: number; y: number; r: number; h: number }[] };
@@ -288,6 +288,8 @@ export interface Harbor {
   dichterWald?: [number, number, number, number][];
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
+  /** Ufer aus flachen, fast waagerechten Kalkbänken (Istrien) statt schräg geschichtetem Fels */
+  uferbaenke?: true;
   /** Meeresgrund unter klarem Wasser (view/grund.ts); ohne Angabe trüb wie in der Nordsee */
   grund?: 'sund' | 'karst';
   /** Seegraswiesen erst so weit (m) von Stegen und Molen; ohne Angabe 60, in großen Hafenbecken mehr (dort liegt Schlick) */

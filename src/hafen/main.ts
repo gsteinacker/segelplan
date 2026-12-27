@@ -29,6 +29,7 @@ import { Handlampe } from '../view/handlampe';
 import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
 import { ladePlan, PLANS } from './plans';
+import { wechselbild } from './wechselbild';
 import { buildPlanHarbor, schwojen } from './planHarbor';
 import { PILOTS } from './pilots';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind, merkeLauf, SCHWELL_PENDEL, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
@@ -1226,7 +1227,10 @@ let letzteWahl: Wahl = {
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
 };
+const wechsel = wechselbild(() => leiste.root.offsetHeight);
+document.getElementById('viewport')!.after(wechsel.root);
 const leiste = startleiste(letzteWahl, {
+  wechsel,
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
   geaendert: (w, fertig) => { if (laeuft) return; setzeWind(w); if (fertig) uebernimm(w, true); },
   los: (w) => { schliesseLeiste(w); },
