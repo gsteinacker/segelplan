@@ -604,6 +604,60 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
+    id: 'sesula', name: 'Uvala Šešula (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sesula.json'), dunst: 0.0008,
+    // von Südwesten in die verzweigte Bucht südlich von Maslinica; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
+    start: { x: -190, y: -190, psiDeg: 18 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[70, -100], [120, -60], [225, 35], [165, 95], [270, 140]], platz: [145, 15], r: 30, text: 'im mittleren Arm' },
+    hinweis: 'Schmale Bucht mit Restaurants, die eigene Bojen auslegen; die fehlen hier. Bei starkem Jugo kommt Schwell herein, der ist nicht nachgebildet.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
+    id: 'vinogradisce', name: 'Uvala Vinogradišće (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./vinogradisce.json'), dunst: 0.0008,
+    // von Süden zwischen den Huken hinein, auf der Südseite von Sv. Klement; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
+    start: { x: -150, y: -330, psiDeg: 80 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-90, 50], [-100, 170], [-50, 195], [40, 185], [90, 240]], platz: [-30, 115], r: 32, text: 'vor den Stegen der Restaurants' },
+    hinweis: 'Nach Süden offen. In der Saison liegen hier viele Bojen, die fehlen. Über den Rücken der Insel geht es zu Fuß zur Marina Palmižana.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
+    id: 'stoncica', name: 'Uvala Stončica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./stoncica.json'), dunst: 0.0008,
+    // von Norden, das Leuchtfeuer Rt Stončica (E3432) bleibt im Osten; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
+    start: { x: -250, y: 250, psiDeg: -113 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-340, 40], [-380, -110], [-370, -190], [-440, -345], [-480, -430]], platz: [-420, -240], r: 36, text: 'in der Mitte der Bucht' },
+    hinweis: 'Quellen nennen in der Mitte 6 bis 7 m, manche mehr. Zum Strand am Ende wird es flach.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
+    id: 'stiniva', name: 'Uvala Stiniva (Ankerbucht)', land: 'HR', kueste: 'fels', laden: () => import('./stiniva.json'), dunst: 0.0008,
+    // von Süden vor die Felsspalte; der Strand liegt dahinter. Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
+    start: { x: 80, y: -420, psiDeg: 95 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[60, 20], [130, -175], [45, -185], [140, -290]], platz: [85, -80], r: 26, text: 'vor der Felsspalte' },
+    hinweis: 'Badebucht zwischen hohen Felsen. Mehrere Quellen raten vom Ankern ab (Felsgrund, tief), in der Saison liegen wenige Bojen; die fehlen hier. Abstand zu den Schwimmern halten.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
+    id: 'krknjasi', name: 'Krknjaši (Ankerbucht)', land: 'HR', kueste: 'fels', laden: () => import('./krknjasi.json'), dunst: 0.0008,
+    // von Süden an Drvenik Veli entlang in die flache Lagune hinter den beiden Inselchen; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
+    start: { x: -400, y: -330, psiDeg: 88 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-380, -10], [-290, 45], [-90, 180], [-150, 218], [-60, 95]], platz: [-190, 120], r: 34, text: 'in der Blauen Lagune' },
+    hinweis: 'Heller Sand auf 3 bis 6 m, zwischen den Inselchen flacher. Bei Süd und Südost ist es hier unruhig.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
+    id: 'lucice', name: 'Uvala Lučice (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./lucice.json'), dunst: 0.0008,
+    // von Süden in die Bucht mit mehreren Armen; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
+    start: { x: 150, y: -150, psiDeg: 115 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[10, 540], [-150, 440], [60, 360], [220, 335], [250, 388]], platz: [-35, 455], r: 32, text: 'im Westarm' },
+    hinweis: 'Mehrere Arme, jeder gegen andere Winde geschützt. In der Saison liegen hier Bojen; die fehlen.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
     id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },

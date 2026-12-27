@@ -108,6 +108,13 @@ const HARBORS: Def[] = [
   { id: 'milna', name: 'Milna', bbox: [43.3210, 16.4320, 43.3350, 16.4570], harbourDepth: 4.0, holen: [43.315, 16.420, 43.340, 16.462], stadt: 40, felskueste: true, bloecke: true },
   // Altstadt auf der Halbinsel am Pelješki-Kanal, ACI Marina östlich davon
   { id: 'korcula', name: 'Korčula', bbox: [42.9550, 17.1260, 42.9680, 17.1480], harbourDepth: 4.0, holen: [42.948, 17.115, 42.976, 17.160], stadt: 40, felskueste: true, bloecke: true },
+  // Ankerbuchten um Split: Šolta, Pakleni-Inseln, Vis, Drvenik, Brač (Lage der Buchten aus OpenStreetMap)
+  { id: 'sesula', name: 'Šešula', bbox: [43.3880, 16.2010, 43.3975, 16.2155], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'vinogradisce', name: 'Vinogradišće', bbox: [43.1500, 16.3810, 43.1610, 16.3980], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'stoncica', name: 'Stončica', bbox: [43.0640, 16.2380, 43.0755, 16.2580], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'stiniva', name: 'Stiniva', bbox: [43.0145, 16.1640, 43.0240, 16.1800], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'krknjasi', name: 'Krknjaši', bbox: [43.4330, 16.1660, 43.4450, 16.1880], harbourDepth: 4.0, stadt: 30, felskueste: 9 },
+  { id: 'lucice', name: 'Lučice', bbox: [43.3000, 16.4380, 43.3130, 16.4560], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
     mitten: {
       // ACI-Marina, Weststeg (zugleich Wellenbrecher) mit zwei Fingern
