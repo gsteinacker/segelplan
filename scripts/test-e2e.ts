@@ -2175,9 +2175,10 @@ const TESTS: Record<string, () => Promise<void>> = {
         (document.querySelector('#startleiste .los') as HTMLButtonElement).click();
         for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
         const g = (window as any).__hafen.stage.scene.getObjectByName('haeuser'), q = document.querySelector('#quelle') as HTMLElement;
-        return { netze: g?.children.length ?? 0, ecken: (g?.children ?? []).map((m: any) => m.geometry.getAttribute('position').count), quelle: q.innerText };
+        return { zeilen: (window as any).__hafen.mooring.h.hauszeilen?.length ?? 0, netze: g?.children.length ?? 0, ecken: (g?.children ?? []).map((m: any) => m.geometry.getAttribute('position').count), quelle: q.innerText };
       });
-      ok(r.netze === 2 && r.ecken.every((n: number) => n > 500), `${hafen} (${weg}): Wände und Dächer in zwei Netzen (${JSON.stringify(r.ecken)})`);
+      // Häuserzeilen und Häuserblocks sind ein eigenes, drittes Netz
+      ok(r.netze === (r.zeilen ? 3 : 2) && r.ecken.every((n: number) => n > 500), `${hafen} (${weg}): Wände und Dächer in zwei Netzen, Häuserzeilen in einem dritten (${JSON.stringify(r)})`);
       ok(/3DBAG.*CC BY 4\.0/.test(r.quelle) === quelle && /nicht zur Navigation/.test(r.quelle), `${hafen} (${weg}): Quellen (${r.quelle})`);
       ok(!errors.length, `${hafen} (${weg}): keine Fehler (${errors.join('; ')})`);
       await page.close();
