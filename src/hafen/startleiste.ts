@@ -108,7 +108,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (w.modus === 'lektion' && !w.lektion) w.modus = 'aufgabe';
     const da = hafen().available;
     if (!da.includes(w.aufgabe)) w.aufgabe = da.find((t) => t !== 'frei') ?? 'laengsseits';
-    if (platz !== `${w.hafen}/${w.belegung}/${aufgabe()}`) auslosen();
+    if (platz !== `${w.hafen}/${w.belegung}/${aufgabe()}` || teil.lage) auslosen();
     melde();
     if (teil.hafen) o.wechsel.weg();
   }
@@ -247,7 +247,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     else { rose.setAttribute('tabindex', '0'); rose.setAttribute('aria-valuemin', '0'); rose.setAttribute('aria-valuemax', '355'); rose.setAttribute('aria-valuenow', String(v.from)); rose.setAttribute('aria-valuetext', `aus ${compassName(v.from)}`); }
   }
 
-  let laeuft = false;
+  let laeuft = false, nachZeichnen = () => {};
   function zeichne() {
     const b = boot(), l = lektion(), h = hafen(), t = aufgabe(), inLektion = w.modus === 'lektion';
     modusSeg.set(w.modus === 'frei' ? 'frei' : 'ueben');
@@ -321,6 +321,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     fuss.hidden = ladeHin.hidden && antriebHin.hidden && tiefe.hidden && o.quelle.hidden;
     losBtn.textContent = laedt ? 'Hafen lädt …' : laeuft ? 'Neu starten' : 'Leinen los';
     losBtn.disabled = !!laedt || (inLektion && !l);
+    nachZeichnen();
   }
   zeigeMehr(false);
   zeichne();
@@ -334,6 +335,12 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     /** Hafen wählen wie auf der Karte (Browser-Test) */
     waehleHafen: (id: string) => setze({ hafen: id }),
     fokus: () => losBtn.focus({ preventScroll: true }),
+    /** Für den neuen Startbildschirm (startbild.ts, Schalter „startbild“): Er zeigt dieselben Regler an anderer Stelle, Entwurf und Regeln bleiben hier */
+    aendere: (teil: Partial<Wahl>) => setze(teil),
+    lausche: (f: () => void) => { nachZeichnen = f; },
+    stand: () => ({ laedt, fehler: ladefehler, hafen: lektion() ? hafen().id : laedt ?? w.hafen, verfuegbar: hafen().available, lektion: lektion(), wind: lektion() ? { kn: lektionsWind(lektion()!, boot()), von: lektion()!.setup.wind.fromDeg } : { kn: w.windKn, von: w.windFromDeg }, nacht: lektion() ? !!lektion()!.setup.nacht : w.nacht, laeuft }),
+    teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tag: [zeitSel.root, tideSel.root], see: seeSel.root, ort: belSel.root, vorfuehren: vorSeg.root,
+      antrieb: antriebSeg.root, propeller: propSeg.root, hinweise: [ladeHin, antriebHin, tiefe, o.quelle], los: losBtn },
   };
 }
 

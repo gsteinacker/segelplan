@@ -1962,6 +1962,60 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenStartbild() {
+    // Schalter „startbild“ (ADR 0046): aus bleibt die Startleiste; an führt der Weg über Kacheln, Suche, Revier und Leiste bis ins Fahren
+    for (const [w, h, an] of [[1280, 800, false], [1280, 800, true], [390, 844, true]] as const) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `${w}px, Schalter ${an ? 'an' : 'aus'}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      const auf = async (frage = '') => { await page.goto(`${base}hafenkino/?${frage}probe=${an ? '' : '-'}startbild`, { waitUntil: 'load' }); await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden')); };
+      const klick = (sel: string) => page.evaluate((s) => { const e = document.querySelector<HTMLElement>(s); if (!e) throw new Error(`fehlt: ${s}`); e.click(); }, sel);
+      const spiel = () => page.evaluate(() => { const H = (window as any).__hafen, b = document.body.classList; return { hafen: H.st.harbor, boot: H.st.boat.id, aufgabe: H.st.task, wind: H.st.windKn, faehrt: !b.contains('einstellen'), offen: !!document.querySelector('#startbild:not([hidden])') }; });
+      const bereit = () => page.waitForFunction(() => { const b = document.querySelector<HTMLButtonElement>('#startdock .los'); return b && !b.disabled && document.getElementById('wechselbild')!.hidden; }, { timeout: 60000 });
+      await auf();
+      if (!an) {
+        const s = await page.evaluate(() => ({ leiste: document.getElementById('startleiste')!.offsetHeight, neu: !!document.getElementById('startdock') }));
+        ok(s.leiste > 50 && !s.neu, `${wo}: Startleiste wie bisher`);
+        ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`); await ctx.close(); continue;
+      }
+      await page.waitForSelector('#startbild .sb-revier');
+      const lies = () => page.evaluate(() => { const r = document.getElementById('startbild')!, t = [...r.querySelectorAll<HTMLElement>('.toern')].filter((e) => e.offsetHeight); return { reviere: r.querySelectorAll('.sb-revier').length, toerns: t.map((e) => e.dataset.toern!), breiter: r.scrollWidth - r.clientWidth, leiste: document.getElementById('startleiste')!.offsetHeight }; });
+      const a = await lies(); await klick('#startbild .sb-mischen'); const b = await lies();
+      ok(a.reviere >= 10 && a.breiter <= 0 && !a.leiste, `${wo}: ${a.reviere} Reviere, nichts ragt hinaus`);
+      ok(a.toerns.length === (w < 500 ? 4 : 6) && !b.toerns.some((t) => a.toerns.includes(t)), `${wo}: ${a.toerns.length} Vorschläge, „Neu mischen“ zeigt andere`);
+      const suche = (t: string) => page.evaluate((t) => { const f = document.querySelector<HTMLInputElement>('.sb-suche')!; f.value = t; f.dispatchEvent(new Event('input')); return [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster')].filter((e) => e.offsetHeight).flatMap((e) => [...e.querySelectorAll<HTMLElement>('[data-hafen]')].map((k) => k.dataset.hafen!)); }, t);
+      const funde = [await suche('Korcula'), await suche('Aeroe'), await suche('sonderborg')];
+      ok(funde[0].join() === 'korcula' && funde[1].includes('aeroeskoebing') && funde[2].includes('soenderborg-stadt'), `${wo}: Suche ohne Sonderzeichen (${funde.map((f) => f.length).join(', ')} Orte)`);
+      await suche('');
+      await klick('[data-revier=suedsee]');
+      await page.waitForSelector('.sb-grosskarte .rk-punkt');
+      const r = await page.evaluate(() => ({ punkte: document.querySelectorAll('.sb-grosskarte .rk-punkt').length, bilder: [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster .sb-k')].filter((k) => k.querySelector('img')).length }));
+      ok(r.punkte >= 18 && r.bilder === r.punkte, `${wo}: Revier mit ${r.punkte} Punkten und ${r.bilder} Bildern`);
+      await klick('#startbild .sb-raster [data-hafen=birkholm]'); await bereit();
+      const imHafen = await spiel();
+      ok(imHafen.hafen === 'birkholm' && !imHafen.offen && !imHafen.faehrt, `${wo}: Hafen gewählt, Leiste wartet`);
+      await klick('[data-fenster=wind]');
+      await page.evaluate(() => { const s = document.querySelector<HTMLInputElement>('#sd-fenster input[type=range]')!; s.value = '17'; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); });
+      await klick('[data-fenster=boot]'); await klick('#sd-fenster .sb-mischen'); await klick('#startbild [data-boot=folkeboot]');
+      ok(await page.evaluate(() => document.querySelectorAll('.sb-note .voll').length) >= 3, `${wo}: Bootsseite mit Balken`);
+      await klick('.sb-nimm'); await klick('[data-fenster=aufgabe]');
+      await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('#sd-fenster .sb-chip')].find((c) => c.textContent!.startsWith('Längsseits'))!.click(); });
+      const maße = await page.evaluate(() => { const d = document.getElementById('startdock')!.getBoundingClientRect(); return d.left >= 0 && d.right <= innerWidth && d.top > 40; });
+      await klick('#startdock .los'); await sleep(900);
+      const f = await spiel();
+      ok(f.faehrt && f.boot === 'folkeboot' && f.wind === 17 && f.aufgabe === 'laengsseits' && maße, `${wo}: Leinen los mit gewähltem Boot, Wind und Aufgabe (${JSON.stringify(f)})`);
+      await klick('#neubtn'); await sleep(500);
+      ok(await page.evaluate(() => document.getElementById('startdock')!.offsetHeight > 80 && document.querySelector<HTMLElement>('#startbild')!.hidden), `${wo}: „Neu“ öffnet die Leiste, nicht den Überblick`);
+      await auf(); await klick('#startbild .sb-k.gross'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 60000 });
+      const g = await spiel();
+      ok(g.hafen === 'birkholm' && g.boot === 'folkeboot' && g.wind === 17, `${wo}: „Weiter in Birkholm“ fährt sofort los wie zuletzt`);
+      await auf('hafen=bagenkop&'); const l = await spiel();
+      ok(l.hafen === 'bagenkop' && !l.offen, `${wo}: Link zu einem Hafen führt gleich dorthin`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+      await ctx.close();
+    }
+  },
   async hafenReffen() {
     // Schalter „reffen“ (ADR 0044) in beiden Stellungen: aus wie bisher (sofort, kein Knopf), an mit Knopf, Zeiten und gerefftem Start
     for (const [w, h, an] of [[1280, 800, false], [1280, 800, true], [390, 844, true]] as const) {

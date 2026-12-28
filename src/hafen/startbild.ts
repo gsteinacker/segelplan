@@ -1,0 +1,350 @@
+// Neuer Startbildschirm (Schalter „startbild“, ADR 0046): Fotokacheln statt Formular. Drei Ebenen:
+//   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
+//   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
+// Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
+import './startbild.css';
+import { el } from '../ui/controls';
+import { LINKS } from '../ui/links';
+import { findBoat, HARBOR_BOATS } from '../model/boats';
+import type { BoatPreset } from '../model/types';
+import { BELEGUNGEN } from './belegung';
+import { noten } from './bootsnoten';
+import { gehtNicht, HARBOR_LESSONS, LESSON_TAGS } from './lessons';
+import { ERFUNDEN, PLANS } from './plans';
+import { beschrifte, hafenName, istBucht, LAND, ladeReviere, type Revier } from './revierkarte';
+import { bft, compassName, lektionenGeschafft, type startleiste, type Wahl } from './startleiste';
+import { mischer, vorrat, type Toern } from './toerns';
+import { AUFGABEN } from './uebungen';
+
+export interface Startbild {
+  root: HTMLElement; dock: HTMLElement;
+  /** Der Überblick verdeckt gerade das ganze Bild */
+  readonly offen: boolean;
+  /** eine Ebene zurück (Esc); false, wenn nichts zu schließen war */
+  zurueck: () => boolean;
+  /** „↺ Neu“ im Spiel: nur die Leiste, nicht der Überblick */
+  imHafen: () => void;
+  /** Leinen los: für „Weiter in …“ merken */
+  gestartet: (w: Wahl) => void;
+}
+interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void }
+
+const datei = (alle: Record<string, string>) => Object.fromEntries(Object.entries(alle).map(([k, v]) => [k.replace(/^.*\/|\.webp$/g, ''), v]));
+const HAFENBILD = datei(import.meta.glob('../../segelschule/bilder/haefen/*.webp', { eager: true, query: '?url', import: 'default' }));
+const BOOTSBILD = datei(import.meta.glob('../../segelschule/bilder/boote/*.webp', { eager: true, query: '?url', import: 'default' }));
+
+const ZEICHEN = {
+  ort: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z M12 7.7a2.3 2.3 0 1 0 0 4.6a2.3 2.3 0 1 0 0-4.6',
+  boot: 'M3 17h18l-2.5 4h-13z M11 3v11H4.5z M13.5 6v8H19z',
+  wind: 'M3 9h11a3 3 0 1 0-3-3 M3 13h15a3 3 0 1 1-3 3 M3 17h7',
+  tag: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  nacht: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+  ziel: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M8 12l3 3 5-6',
+  mischen: 'M20 7v5h-5 M4 17v-5h5 M19 12a7.5 7.5 0 0 0-13-4 M5 12a7.5 7.5 0 0 0 13 4',
+} as const;
+const zeichen = (n: keyof typeof ZEICHEN) => el('span', { class: 'sb-ic', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24"><path d="${ZEICHEN[n]}"/></svg>` });
+const zahl = (v: number, st = 2) => v.toFixed(st).replace('.', ',');
+const ohneArt = (id: string) => hafenName(id).replace(/ \(Anker(bucht|platz)\)/, '');
+
+// ── Einordnung der Orte ──
+/** Orte mit altem Stadthafen bzw. reine Yachthäfen, von Hand zugeordnet; wer in keiner Liste steht, erscheint nur unter „Alle“ */
+const ALTSTADT = new Set('aeroeskoebing marstal faaborg faaborg-stadt middelfart flensburg flensburg-museum soenderborg-stadt svendborg-stadt kerteminde rovinj split trogir hvar vis komiza korcula starigrad vrboska bol dubrovnik cavtat losinj velilosinj cres rab krk vrsar pula enkhuizen medemblik lemmer-ort stavoren hoorn hindeloopen workum middelburg veere zierikzee brouwershaven goes glueckstadt stade greetsiel vegesack'.split(' '));
+const MARINA = new Set('faaborg middelfart-nyhavn middelfart-marina quellental gelting wackerballig marinaminde hoeruphav soenderborg svendborg gruz komolac medemblik-marina lemmer cadzand wedel hamburg cuxhaven bremerhaven langballigau'.split(' '));
+const ankert = (id: string) => istBucht(id) || !!PLANS.find((p) => p.id === id)?.anker;
+const FILTER: [string, (id: string) => boolean][] = [['Altstadt', (id) => ALTSTADT.has(id)], ['Ankern', ankert], ['Marina', (id) => MARINA.has(id)]];
+/** Kurze Zeile unter dem Namen, nur aus dem, was im Hafenplan steht */
+function merkmale(id: string): string {
+  const p = PLANS.find((q) => q.id === id);
+  if (!p) return id === 'uebung' ? 'erfunden, mit allen Aufgaben' : 'erfunden, zum Üben';
+  const m = [ankert(id) && 'Ankern', ALTSTADT.has(id) && 'Altstadt', !ALTSTADT.has(id) && MARINA.has(id) && 'Marina', p.klapp && 'Klappbrücke', p.schleuse && 'Schleuse', p.tide && 'Tide'].filter(Boolean) as string[];
+  return m.slice(0, 3).join(' · ') || 'Hafen';
+}
+/** Suche ohne Sonderzeichen: „Korcula“ findet Korčula, „Aeroe“ und „Aro“ finden Ærø */
+const einfach = (s: string, lang: boolean) => s.toLowerCase().replace(/ø|ö/g, lang ? 'oe' : 'o').replace(/æ|ä/g, lang ? 'ae' : 'a').replace(/ü/g, lang ? 'ue' : 'u').replace(/å/g, lang ? 'aa' : 'a').replace(/ß/g, 'ss').replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const passt = (text: string, suche: string) => [true, false].some((l) => einfach(text, l).includes(einfach(suche, l)) || einfach(text, l).includes(einfach(suche, !l)));
+
+// ── Boote ──
+const KLASSIKER = ['vindo50ketch', 'avenir', 'vindo50', 'folkeboot', 'contessa32', 'fellowship28', 'schoner'], ANDERS = ['performance36', 'motorkreuzer34'];
+const bootsName = (b: BoatPreset) => (b.id === 'vindo50ketch' ? 'Auguste' : b.name.replace(' (generisch)', '').replace(/ \d\d ft/, '').replace(/^(Nordisches|Klassischer|Moderner) /, ''));
+/** für die Leiste und kleine Kacheln */
+const bootsKurz = (b: BoatPreset) => bootsName(b).replace('Hallberg-Rassy', 'HR').replace('Sun Odyssey', 'SO').replace('Serien-Fahrtenyacht', 'Serienyacht');
+const bootsMass = (b: BoatPreset) => `${zahl(b.hull.loa)} m · ${zahl(b.hull.draft)} m tief`;
+
+// ── Gemerkte Fahrt und Boote, nur in diesem Browser ──
+const FAHRT = 'hafen.letzte', BOOTE = 'hafen.boote';
+const lies = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
+const merke = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* privater Modus */ } };
+/** nur, was noch passt: Häfen, Boote und Lektionen können seit dem letzten Besuch weggefallen sein */
+function letzteFahrt(vorlage: Wahl): Wahl | null {
+  const f = lies(FAHRT) as Partial<Wahl> | null;
+  if (!f || typeof f !== 'object' || !findBoat(f.boot, HARBOR_BOATS) || !(ERFUNDEN.some(([id]) => id === f.hafen) || PLANS.some((p) => p.id === f.hafen))) return null;
+  const w = { ...vorlage };
+  for (const k of Object.keys(vorlage) as (keyof Wahl)[]) if (f[k] !== undefined && (typeof f[k] === typeof vorlage[k] || k === 'lektion')) (w as unknown as Record<string, unknown>)[k] = f[k];
+  if (w.modus === 'lektion' && !HARBOR_LESSONS.some((l) => l.id === w.lektion)) { w.modus = 'frei'; w.lektion = null; }
+  if (!BELEGUNGEN.some(([b]) => b === w.belegung)) w.belegung = vorlage.belegung;
+  return { ...w, lage: 'eigen', vorfuehren: false };
+}
+
+type Seite = { art: 'start' } | { art: 'revier'; id: string } | { art: 'boote' } | { art: 'boot'; id: string } | { art: 'lektionen' };
+
+export function startbild(o: Opt): Startbild {
+  const L = o.leiste, T = L.teile;
+  let weg: Seite[] = [{ art: 'start' }], offen = false, warHafen = !o.ueberblick, reviere: Revier[] = [], startet = false, filter = '', suche = '';
+  const ziehe = mischer(vorrat());
+  let angebot = ziehe(6);
+
+  const knopf = (cls: string, f: () => void, ...inhalt: (Node | string | null)[]) => { const b = el('button', { type: 'button', class: cls }, ...inhalt); b.addEventListener('click', f); return b; };
+  function kachel(p: { bild?: string; titel: string; unter: string; marke?: string; an?: boolean; nacht?: boolean; cls?: string; daten?: Record<string, string> }, f: () => void) {
+    const b = knopf(`sb-k ${p.cls ?? ''}${p.an ? ' an' : ''}${p.nacht ? ' dunkel' : ''}`, f,
+      p.bild ? el('img', { src: p.bild, alt: '', loading: 'lazy', decoding: 'async' }) : null, el('span', { class: 'sb-schatten' }),
+      p.marke ? el('span', { class: `sb-marke ${p.marke.toLowerCase()}` }, p.marke) : null, el('span', { class: 'sb-text' }, el('b', {}, p.titel), el('small', {}, p.unter)));
+    if (p.an) b.setAttribute('aria-current', 'true');
+    Object.assign(b.dataset, p.daten);
+    return b;
+  }
+  const hafenKachel = (id: string) => kachel({ bild: HAFENBILD[id], titel: ohneArt(id), unter: merkmale(id), an: warHafen && L.stand().hafen === id, daten: { hafen: id } }, () => fahre({ hafen: id, modus: 'frei', lektion: null }));
+  const ueber = (titel: string, rechts?: Node | string) => el('div', { class: 'sb-h' }, el('h2', {}, titel), rechts ? el('div', { class: 'sb-rechts' }, rechts) : null);
+
+  // ── Wählen ──
+  /** Wahl übernehmen und in den Hafen; mit `los` gleich ablegen, sobald er geladen ist */
+  function fahre(teil: Partial<Wahl>, los = false) {
+    startet = los; warHafen = true;
+    schliesse(); fenster(null);
+    L.aendere(teil);
+    if (los) pruefeStart();
+  }
+  function pruefeStart() {
+    const s = L.stand();
+    if (s.fehler) startet = false;
+    if (!startet || s.laedt) return;
+    // erst nach der laufenden Zeichnung: Der Hafen wird im selben Zug aufgebaut
+    setTimeout(() => { if (startet && !L.stand().laedt) { startet = false; T.los.click(); } });
+  }
+  function toernWahl(t: Toern): Partial<Wahl> {
+    if (t.lektion) return { modus: 'lektion', lektion: t.lektion, vorfuehren: false, hafen: t.hafen };
+    return { modus: t.aufgabe ? 'aufgabe' : 'frei', lektion: null, vorfuehren: false, hafen: t.hafen, lage: t.lage ?? 'zufall', nacht: !!t.nacht, tide: t.tide ?? 'keine', currentKn: 0, see: t.see ?? 0,
+      windFromDeg: Math.floor(Math.random() * 72) * 5, ...(t.aufgabe && { aufgabe: t.aufgabe }), ...(t.windKn && { windKn: t.windKn }), belegung: t.belegung ?? 'voll', ...(t.boot && { boot: t.boot }) };
+  }
+  const toernZeile = (t: Toern) => (t.lektion ? HARBOR_LESSONS.find((l) => l.id === t.lektion)!.kurz : [ohneArt(t.hafen), t.nacht ? 'Nacht' : '', t.windKn ? `${bft(t.windKn)} Bft` : '', t.see ? `${zahl(t.see, 1)} m Welle` : ''].filter(Boolean).join(' · '));
+
+  // ── Karten ──
+  /** Ausschnitt der Revierkarte, in dem jeder Hafen mit Rand in b × h Pixel liegt */
+  function ausschnitt(r: Revier, b: number, h: number, [oben, seite, unten]: [number, number, number]) {
+    const [s, w, n, e] = r.bbox, p = Object.values(r.haefen).map(([lon, lat]) => [((lon - w) / (e - w)) * r.breit, ((n - lat) / (n - s)) * r.hoch]);
+    const X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
+    const f = Math.max((x1 - x0) / (b - 2 * seite), (y1 - y0) / (h - oben - unten), 0.1), vw = f * b, vh = f * h, klemme = (v: number, a: number, z: number) => Math.min(Math.max(v, a), z);
+    let x = (x0 + x1) / 2 - vw / 2, y = y0 - oben * f - ((h - oben - unten) * f - (y1 - y0)) / 2;
+    if (vw <= r.breit) x = klemme(x, 0, r.breit - vw);
+    if (vh <= r.hoch) y = klemme(y, 0, r.hoch - vh);
+    return { x, y, vw, vh, f };
+  }
+  let kartenNr = 0;
+  function landkarte(r: Revier, a: ReturnType<typeof ausschnitt>, punkte: boolean) {
+    const W = r.breit, H = r.hoch, nr = ++kartenNr, [s, w, n, e] = r.bbox, rand = 0.13;
+    // Wo das Kartenblatt zu Ende ist, läuft das Land weich ins Wasser
+    const saum = (an: boolean, t: string, quer: boolean) => (an ? `<g transform="${t}"><rect x="-9" y="-9" width="${quer ? W * rand : W + 18}" height="${quer ? H + 18 : H * rand}" fill="url(#sb${quer ? 'q' : 's'}${nr})"/></g>` : '');
+    const stufen = '<stop offset=".12" class="sb-wasser"/><stop offset="1" class="sb-wasser" stop-opacity="0"/>';
+    return `<svg viewBox="${a.x} ${a.y} ${a.vw} ${a.vh}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sbq${nr}">${stufen}</linearGradient><linearGradient id="sbs${nr}" x2="0" y2="1">${stufen}</linearGradient></defs>`
+      + `<path class="sb-land" d="${r.kueste}"/><path class="sb-see" fill-rule="evenodd" d="${r.seen}"/>`
+      + saum(a.x < -1, '', true) + saum(a.x + a.vw > W + 1, `translate(${W} 0) scale(-1 1)`, true) + saum(a.y < -1, '', false) + saum(a.y + a.vh > H + 1, `translate(0 ${H}) scale(1 -1)`, false)
+      + (punkte ? Object.values(r.haefen).map(([lon, lat]) => `<circle class="sb-punkt" cx="${((lon - w) / (e - w)) * W}" cy="${((n - lat) / (n - s)) * H}" r="${3.6 * a.f}" stroke-width="${1.6 * a.f}"/>`).join('') : '') + '</svg>';
+  }
+  const revierKachel = (r: Revier) => {
+    const n = Object.keys(r.haefen).length;
+    const b = knopf('sb-k sb-revier', () => gehe({ art: 'revier', id: r.id }), el('span', { class: 'sb-karte', html: landkarte(r, ausschnitt(r, 200, 112, [14, 16, 12]), true) }), el('span', { class: 'sb-text' }, el('b', {}, r.name), el('small', {}, `${n} Häfen und Buchten`)));
+    b.dataset.revier = r.id;
+    return b;
+  };
+  const kartenQuelle = () => el('p', { class: 'sb-quelle' }, 'Küste © OpenStreetMap-Mitwirkende (ODbL), vereinfacht. Nicht zur Navigation. Bilder aus dem Spiel.');
+
+  // ── Seiten ──
+  const zurueckBtn = knopf('sb-zurueck', () => zurueck(), '‹ Zurück'), titel = el('h1', { tabindex: '-1' }), zuBtn = knopf('sb-zu', () => { schliesse(); }, 'Zum Hafen ›');
+  const schule = el('a', { class: 'sb-zurueck', href: LINKS.segelschule }, '‹ Segelschule');
+  const inhalt = el('div', { class: 'sb-inhalt' });
+  const root = el('section', { id: 'startbild', role: 'dialog', 'aria-label': 'Hafenkino: Wohin soll es gehen?', hidden: '' },
+    el('header', { class: 'sb-kopf' }, schule, zurueckBtn, titel, el('div', { class: 'sb-ecke' }, zuBtn, el('a', { class: 'sb-hilfe', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', 'aria-label': 'Hilfe', title: 'So geht’s' }, '?'))), inhalt);
+
+  function seiteStart(): Node[] {
+    const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null;
+    const weiter = f
+      ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', nacht: f.nacht && !l, titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Lektion noch einmal' : `${bootsName(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft aus ${compassName(f.windFromDeg)}` : 'kein Wind'} · ${f.nacht ? 'Nacht' : 'Tag'}` }, () => fahre(f, true))
+      : kachel({ bild: HAFENBILD.uebung, cls: 'gross', titel: 'Erste Fahrt im Übungshafen', unter: 'Ruder, Gas und Segel in Ruhe ausprobieren' }, () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null, windKn: 5 }, true));
+    weiter.append(el('span', { class: 'sb-los', 'aria-hidden': 'true' }, '▶\uFE0E'));
+    const vorschlaege = el('div', { class: 'sb-vorschlaege' });
+    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art, nacht: t.nacht, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
+    fuelle();
+    const mischen = knopf('sb-mischen', () => { angebot = ziehe(6); fuelle(); }, zeichen('mischen'), 'Neu mischen');
+    const feld = el('input', { type: 'search', class: 'sb-suche', placeholder: 'Ort suchen', 'aria-label': 'Ort suchen', autocomplete: 'off', value: suche });
+    const treffer = el('div', { class: 'sb-raster' }), leer = el('p', { class: 'sb-hin', role: 'status' }), gefunden = el('div', {}, leer, treffer);
+    const rest = el('div', { class: 'sb-rest' },
+      el('div', { class: 'sb-oben' }, weiter, el('div', {}, ueber('Törns und Aufgaben', mischen), vorschlaege)),
+      ueber('Reviere', `${PLANS.length} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? reviere.map(revierKachel) : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
+      ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Lektionen', unter: `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'lektionen' }))),
+      kartenQuelle());
+    const zeige = () => {
+      suche = feld.value.trim();
+      const an = suche.length > 1; rest.hidden = an; gefunden.hidden = !an;
+      if (!an) return;
+      const ids = PLANS.map((p) => p.id).filter((id) => passt(`${hafenName(id)} ${LAND[PLANS.find((p) => p.id === id)!.land ?? 'DK']} ${reviere.find((r) => r.haefen[id])?.name ?? ''}`, suche));
+      leer.textContent = ids.length ? `${ids.length} ${ids.length === 1 ? 'Ort' : 'Orte'}` : `Kein Ort passt zu „${suche}“.`;
+      treffer.replaceChildren(...ids.map(hafenKachel));
+    };
+    feld.addEventListener('input', zeige); zeige();
+    return [feld, gefunden, rest];
+  }
+
+  let kartenWache: ResizeObserver | null = null;
+  function seiteRevier(id: string): Node[] {
+    const r = reviere.find((x) => x.id === id);
+    if (!r) return [el('p', { class: 'sb-hin' }, 'Die Karten ließen sich nicht laden. Bitte prüfe die Verbindung und lade die Seite neu.')];
+    const ids = Object.keys(r.haefen).sort((a, b) => Number(ankert(a)) - Number(ankert(b)) || hafenName(a).localeCompare(hafenName(b), 'de'));
+    const karte = el('div', { class: 'sb-grosskarte' }), raster = el('div', { class: 'sb-raster' }), chips = el('div', { class: 'sb-chips', role: 'group', 'aria-label': 'Häfen filtern' });
+    const zeig = (h: string, an: boolean) => root.querySelectorAll(`[data-hafen="${h}"]`).forEach((x) => x.classList.toggle('zeigt', an));
+    const male = () => {
+      const { width: b, height: h } = karte.getBoundingClientRect(); if (!b) return;
+      const a = ausschnitt(r, b, h, [34, Math.min(70, b * 0.13), 26]), [s, w, n, e] = r.bbox, orte: [number, number][] = [];
+      karte.innerHTML = landkarte(r, a, false);
+      for (const i of ids) {
+        const [lon, lat] = r.haefen[i]; let x = (((lon - w) / (e - w)) * r.breit - a.x) / a.f; const y = (((n - lat) / (n - s)) * r.hoch - a.y) / a.f;
+        while (orte.some(([p, q]) => Math.hypot(p - x, q - y) < 11)) x += 6; // alter Hafen und Marina am selben Ort: nebeneinander
+        orte.push([x, y]);
+        const p = knopf(`rk-punkt${ankert(i) ? ' bucht' : ''}${warHafen && L.stand().hafen === i ? ' an' : ''}`, () => fahre({ hafen: i, modus: 'frei', lektion: null }), el('i'), el('span', {}, ohneArt(i)));
+        p.dataset.hafen = i; p.tabIndex = -1; p.style.left = `${x}px`; p.style.top = `${y}px`; // mit der Tastatur wählt man die Kacheln
+        karte.append(p);
+      }
+      beschrifte(karte);
+    };
+    const fuelle = () => {
+      const f = FILTER.find(([n]) => n === filter), da = f ? ids.filter(f[1]) : ids;
+      chips.replaceChildren(...([['', () => true], ...FILTER] as typeof FILTER).map(([n, g]) => {
+        const anzahl = ids.filter(g).length, b = knopf(`sb-chip${n === filter ? ' an' : ''}`, () => { filter = n; fuelle(); }, n || `Alle ${ids.length}`);
+        b.setAttribute('aria-pressed', String(n === filter)); b.hidden = !anzahl; return b;
+      }));
+      raster.replaceChildren(...da.map((i) => {
+        const k = hafenKachel(i);
+        for (const e of ['pointerenter', 'focus']) k.addEventListener(e, () => zeig(i, true));
+        for (const e of ['pointerleave', 'blur']) k.addEventListener(e, () => zeig(i, false));
+        return k;
+      }));
+    };
+    if (!ids.some(FILTER.find(([n]) => n === filter)?.[1] ?? (() => true))) filter = '';
+    fuelle();
+    kartenWache = new ResizeObserver(male); kartenWache.observe(karte);
+    return [el('div', { class: 'sb-revierseite' }, karte, el('div', { class: 'sb-blatt' }, chips, raster, kartenQuelle()))];
+  }
+
+  const bootKachel = (b: BoatPreset, f: () => void) => kachel({ bild: BOOTSBILD[b.id], titel: bootsName(b), unter: bootsMass(b), an: L.wahl.boot === b.id, cls: 'boot', daten: { boot: b.id } }, f);
+  const seiteBoote = (): Node[] => ([['Klassiker', (id) => KLASSIKER.includes(id)], ['Fahrtenyachten', (id) => !KLASSIKER.includes(id) && !ANDERS.includes(id)], ['Anders', (id) => ANDERS.includes(id)]] as [string, (id: string) => boolean][])
+    .flatMap(([name, g]) => [ueber(name), el('div', { class: 'sb-raster' }, ...HARBOR_BOATS.filter((b) => g(b.id)).map((b) => bootKachel(b, () => gehe({ art: 'boot', id: b.id }))))]);
+  function seiteBoot(id: string): Node[] {
+    const b = findBoat(id, HARBOR_BOATS)!, mass = (v: string, n: string) => el('div', {}, el('b', {}, v), el('small', {}, n));
+    return [el('div', { class: 'sb-bootseite' }, el('img', { class: 'sb-bootbild', src: BOOTSBILD[id] ?? '', alt: `${bootsName(b)} im Spiel` }), el('div', { class: 'sb-blatt' },
+      el('p', { class: 'sb-hin' }, [bootsName(b) === b.name ? '' : b.name, b.designer, b.year].filter(Boolean).join(' · ')),
+      el('div', { class: 'sb-masse' }, mass(`${zahl(b.hull.loa)} m`, 'lang'), mass(`${zahl(b.hull.draft)} m`, 'tief'), mass(`${zahl(b.hull.displacement / 1000, 1)} t`, 'schwer')),
+      ...noten(b).map((n) => el('div', { class: 'sb-note', role: 'img', 'aria-label': `${n.name}: ${n.wort}` }, el('b', {}, n.name), el('small', {}, n.wort), el('span', { class: 'sb-balken' }, ...[1, 2, 3, 4, 5].map((i) => el('i', i <= n.wert ? { class: 'voll' } : {}))))),
+      el('p', { class: 'sb-quelle' }, 'Modell: gerechnet mit dem Fahrverhalten im Spiel, im Vergleich der Boote untereinander.'),
+      knopf('primary sb-nimm', () => { warHafen = true; schliesse(); fenster('boot'); L.aendere({ boot: id }); }, 'Mit diesem Boot fahren')))];
+  }
+  function seiteLektionen(): Node[] {
+    const da = new Set(vorrat().map((t) => t.lektion)), fertig = lektionenGeschafft(), boot = findBoat(L.wahl.boot, HARBOR_BOATS)!;
+    return LESSON_TAGS.flatMap((tag) => {
+      const ls = HARBOR_LESSONS.filter((l) => l.tag === tag && da.has(l.id)); if (!ls.length) return [];
+      return [ueber(tag, `${ls.filter((l) => fertig.has(l.id)).length} von ${ls.length}`), el('div', { class: 'sb-liste' }, ...ls.map((l) => {
+        const nein = gehtNicht(l, boot), b = knopf(`sb-zeile${L.stand().lektion?.id === l.id ? ' an' : ''}`, () => fahre({ modus: 'lektion', lektion: l.id, hafen: l.setup.hafen?.startsWith('schleuse') ? 'schleuse' : 'uebung' }), el('b', {}, l.title, fertig.has(l.id) ? el('span', { class: 'ue-ok', 'aria-label': 'geschafft' }, ' ✓') : null), el('small', {}, nein ?? l.kurz));
+        b.disabled = !!nein; b.dataset.lektion = l.id; return b;
+      }))];
+    });
+  }
+
+  function zeichneSeite() {
+    if (!offen) return;
+    kartenWache?.disconnect(); kartenWache = null;
+    const s = weg[weg.length - 1], start = s.art === 'start';
+    schule.hidden = !start; zurueckBtn.hidden = start; zuBtn.hidden = !warHafen || !start;
+    titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : 'Lektionen';
+    root.dataset.seite = s.art;
+    inhalt.replaceChildren(...(s.art === 'start' ? seiteStart() : s.art === 'revier' ? seiteRevier(s.id) : s.art === 'boote' ? seiteBoote() : s.art === 'boot' ? seiteBoot(s.id) : seiteLektionen()));
+  }
+  /** Rollstand je Ebene, damit „Zurück“ dort landet, wo man war */
+  const stand: number[] = [];
+  function gehe(s: Seite) { stand[weg.length - 1] = root.scrollTop; weg.push(s); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  function oeffne(neu: Seite[]) { weg = neu; offen = true; root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  function schliesse() { offen = false; root.hidden = true; document.body.classList.remove('startbild-offen'); inhalt.replaceChildren(); kartenWache?.disconnect(); o.nachDemWechsel(); }
+  function zurueck(): boolean {
+    if (!offen) { const war = !!fensterArt; fenster(null); return war; }
+    if (weg.length > 1) { weg.pop(); zeichneSeite(); root.scrollTop = stand[weg.length - 1] ?? 0; titel.focus({ preventScroll: true }); return true; }
+    if (!warHafen) return true;
+    schliesse(); return true;
+  }
+
+  // ── Leiste im Hafen ──
+  type Fenster = 'ort' | 'boot' | 'wind' | 'tag' | 'aufgabe';
+  let fensterArt: Fenster | null = null;
+  const kasten = el('div', { class: 'sd-fenster', id: 'sd-fenster', role: 'group', hidden: '' }), hinweise = el('div', { class: 'sd-hinweise' }, o.stelle, ...T.hinweise.slice(0, -1)), quellen = el('details', { class: 'sd-quellen' }, el('summary', {}, '© OpenStreetMap-Mitwirkende (ODbL) · nicht zur Navigation · Quellen'), T.hinweise[T.hinweise.length - 1]);
+  const tasten = Object.fromEntries((['ort', 'boot', 'wind', 'tag', 'aufgabe'] as Fenster[]).map((f) => {
+    const b = knopf('sd-taste', () => fenster(fensterArt === f ? null : f), zeichen(f === 'aufgabe' ? 'ziel' : f), el('span', {}));
+    b.dataset.fenster = f; b.setAttribute('aria-controls', 'sd-fenster'); return [f, b];
+  })) as Record<Fenster, HTMLButtonElement>;
+  const dock = el('section', { id: 'startdock', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' }, quellen, hinweise, kasten, el('div', { class: 'sd-leiste' }, ...Object.values(tasten)), T.los);
+
+  // Regler der Startleiste ziehen einmal um; welche gerade gelten, entscheidet weiter sie
+  const windFenster = el('div', { class: 'sd-wind' }, el('div', { class: 'sl-wetter' }, ...T.wetter), ...T.mehr, T.see), tagFenster = el('div', { class: 'sd-tag' }, ...T.tag);
+  const antrieb = el('div', { class: 'sd-paar' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), T.antrieb), el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), T.propeller));
+
+  function fensterInhalt(f: Fenster): Node[] {
+    const w = L.wahl, s = L.stand();
+    if (f === 'wind') return [windFenster];
+    if (f === 'tag') return [tagFenster];
+    if (f === 'ort') {
+      const r = reviere.find((x) => x.haefen[s.hafen]);
+      return [el('div', { class: 'sd-kopf' }, el('b', {}, ohneArt(s.hafen)), el('small', {}, r?.name ?? 'erfunden, zum Üben')), T.ort,
+        el('div', { class: 'sd-paar' }, r ? knopf('ghost', () => oeffne([{ art: 'start' }, { art: 'revier', id: r.id }]), 'Häfen in der Nähe') : null, knopf('ghost', () => oeffne([{ art: 'start' }]), 'Alle Reviere und Törns'))];
+    }
+    if (f === 'boot') {
+      const zuletzt = (Array.isArray(lies(BOOTE)) ? lies(BOOTE) as unknown[] : []).filter((x): x is string => typeof x === 'string' && !!findBoat(x, HARBOR_BOATS));
+      const ids = [...new Set([w.boot, ...zuletzt, 'vindo50ketch', 'avenir', 'hr352'])].slice(0, 3);
+      return [el('div', { class: 'sd-boote' }, ...ids.map((id) => { const b = findBoat(id, HARBOR_BOATS)!; return kachel({ bild: BOOTSBILD[id], titel: bootsKurz(b), unter: `${zahl(b.hull.loa)} m`, an: id === w.boot, cls: 'boot', daten: { boot: id } }, () => L.aendere({ boot: id })); })),
+        el('div', { class: 'sd-kopf' }, el('small', {}, zuletzt.length ? 'zuletzt gefahren' : 'zum Beispiel'), knopf('sb-mischen', () => oeffne([{ art: 'start' }, { art: 'boote' }]), `alle ${HARBOR_BOATS.length} Boote`)), antrieb];
+    }
+    const chip = (name: string, an: boolean, teil: Partial<Wahl>) => { const b = knopf(`sb-chip${an ? ' an' : ''}`, () => L.aendere({ vorfuehren: false, ...teil }), name); b.setAttribute('aria-pressed', String(an)); return b; };
+    return [el('div', { class: 'sb-chips' }, chip('Frei fahren', w.modus === 'frei', { modus: 'frei' }), ...AUFGABEN.filter((a) => !s.lektion && s.verfuegbar.includes(a.id)).map((a) => chip(a.name, w.modus === 'aufgabe' && w.aufgabe === a.id, { modus: 'aufgabe', aufgabe: a.id }))),
+      s.lektion ? el('div', { class: 'sd-kopf' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)) : null, T.vorfuehren, knopf('ghost', () => oeffne([{ art: 'start' }, { art: 'lektionen' }]), 'Lektionen')].filter((x): x is HTMLElement => !!x);
+  }
+  function fenster(f: Fenster | null) { fensterArt = f; zeichneDock(); }
+  function zeichneDock() {
+    const w = L.wahl, s = L.stand(), text: Record<Fenster, string> = {
+      ort: ohneArt(s.hafen).replace(/ \(.*/, ''), boot: bootsKurz(findBoat(w.boot, HARBOR_BOATS)!), wind: s.wind.kn ? `${bft(s.wind.kn)} Bft ${compassName(s.wind.von)}` : 'kein Wind',
+      tag: s.nacht ? 'Nacht' : 'Tag', aufgabe: s.lektion ? 'Lektion' : w.modus === 'aufgabe' ? AUFGABEN.find((a) => a.id === w.aufgabe)!.name : 'Frei' };
+    for (const [f, b] of Object.entries(tasten) as [Fenster, HTMLButtonElement][]) {
+      const t = b.querySelector('span:last-child')!; if (t.textContent !== text[f]) t.textContent = text[f];
+      b.classList.toggle('an', f === fensterArt); b.setAttribute('aria-expanded', String(f === fensterArt));
+      b.setAttribute('aria-label', `${{ ort: 'Ort', boot: 'Boot', wind: 'Wind', tag: 'Tageszeit und Tide', aufgabe: 'Aufgabe' }[f]}: ${text[f]}`);
+    }
+    tasten.tag.firstElementChild!.replaceWith(zeichen(s.nacht ? 'nacht' : 'tag'));
+    quellen.hidden = T.hinweise[T.hinweise.length - 1].hidden;
+    hinweise.hidden = [...hinweise.children].every((x) => (x as HTMLElement).hidden);
+    const neu = fensterArt ? fensterInhalt(fensterArt) : [];
+    // Regler nicht aus dem Dokument nehmen, während man an ihnen zieht
+    if (neu.length !== kasten.children.length || neu.some((n, i) => n !== kasten.children[i])) {
+      const auf = document.activeElement as HTMLElement | null, drin = !!auf && kasten.contains(auf), rolle = kasten.querySelector('.sd-boote')?.scrollLeft ?? 0;
+      kasten.replaceChildren(...neu);
+      kasten.querySelector('.sd-boote')?.scrollTo(rolle, 0);
+      if (drin) (auf!.isConnected ? auf! : tasten[fensterArt!])?.focus({ preventScroll: true });
+    }
+    kasten.hidden = !fensterArt;
+  }
+  L.lausche(() => { zeichneDock(); pruefeStart(); });
+  zeichneDock();
+  // ins Bild getippt: Fenster zu
+  document.getElementById('viewport')!.addEventListener('pointerdown', () => { if (fensterArt) fenster(null); });
+
+  void ladeReviere().then((r) => { reviere = r; const s = weg[weg.length - 1]; if (offen && s.art === 'start') { const y = root.scrollTop, mitSuche = document.activeElement?.classList.contains('sb-suche'); zeichneSeite(); root.scrollTop = y; if (mitSuche) root.querySelector<HTMLElement>('.sb-suche')?.focus(); } zeichneDock(); }, () => { const p = inhalt.querySelector('.sb-reviere .sb-hin'); if (p) p.textContent = 'Die Karten ließen sich nicht laden. Die Suche findet alle Orte trotzdem.'; });
+  if (o.ueberblick) oeffne([{ art: 'start' }]);
+
+  return {
+    root, dock, zurueck,
+    get offen() { return offen; },
+    imHafen: () => { warHafen = true; startet = false; fensterArt = null; if (offen) schliesse(); zeichneDock(); },
+    gestartet: (w) => { merke(FAHRT, w); merke(BOOTE, [w.boot, ...(Array.isArray(lies(BOOTE)) ? lies(BOOTE) as string[] : []).filter((x) => x !== w.boot)].slice(0, 5)); fenster(null); },
+  };
+}

@@ -13,18 +13,31 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **A** | Häuser und Dächer | 9 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 6 | gemeldet: Feuerschiff Hamburg |
-| **D** | Startdialog, Hafen- und Bootswahl | 9 | Entwurf D ist ausgewählt |
+| **D** | Startdialog, Hafen- und Bootswahl | 5 | gebaut, wartet auf dein Urteil |
 | **E** | Boden, Ufer und Landschaft | 8 | zusammen mit dem Ausbau nach Fotos |
-| **F** | Häfen nach Fotos, Hafen für Hafen | 8 Gruppen | nach A bis C, sonst doppelte Arbeit |
+| **F** | Häfen nach Fotos, Hafen für Hafen | 8 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung | 8 | |
-| **I** | Üben: Lektionen und Vorführungen | 5 | |
+| **H** | Boote und Bedienung | 10 | |
+| **I** | Üben: Lektionen und Vorführungen | 6 | |
 | **J** | Tempo und ältere Geräte | 5 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 4 | einzeln entscheiden |
 | **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
 
 Vorgeschlagene Folge: **A, B, C** (die Ursachen einmal zentral beheben), dann **D**, dann **F** mit **E**. G, sobald der Dienst antwortet.
+
+## Schalter zum Ausprobieren
+
+Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich. Alles zurück: [lokal](http://localhost:5173/hafenkino/?probe=aus), [live](https://auguste-von-orust.de/hafenkino/?probe=aus).
+
+| Schalter | Was | Lokal | Live | Mehr |
+|---|---|---|---|---|
+| `startbild` | neuer Startbildschirm | [an](http://localhost:5173/hafenkino/?probe=startbild) · [aus](http://localhost:5173/hafenkino/?probe=-startbild) | noch nicht ausgeliefert | Paket D, [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md) |
+| `reffen` | Reffen, Zeiten zum Setzen und Bergen | [an](http://localhost:5173/hafenkino/?probe=reffen) · [aus](http://localhost:5173/hafenkino/?probe=-reffen) | [an](https://auguste-von-orust.de/hafenkino/?probe=reffen) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-reffen) | H2, M2, [ADR 0044](../adr/0044-reffen-und-segelzeiten.md) |
+| `schwimmsteg` | Lektion „Box mit schmalem Ausleger“ | [an](http://localhost:5173/hafenkino/?probe=schwimmsteg) · [aus](http://localhost:5173/hafenkino/?probe=-schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-schwimmsteg) | H3, M3, [ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md) |
+| `schwimmsteg` | Ausleger im echten Hafen Bockholmwik | [an](http://localhost:5173/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | wie oben |
+
+Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
 # Offen
 
@@ -36,73 +49,78 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 
 - [ ] **A1 Bauweise Deutschland** in `src/view/haeuser.ts`: Backstein und Putz, steile Dächer, Fachwerk, eigene Fenster. Heute leihen sich 11 Häfen die niederländische, die übrigen haben keine.
 - [ ] **A2 Walmdach als Voreinstellung** statt Eintrag je Hafen; Ausnahmen nur mit Begründung (wie bei Bäumen und Hecken). Danach Dreiecke und Tempo messen.
-- [ ] **A3 Deutsche Häfen durchsehen** (Anteil flach): Hamburg 59 %, Borkum 41, Stade 37, Bremerhaven 36, Vegesack 35, Cuxhaven 33, Quellental 33, Gelting und Wackerballig 29, Langballigau 28, Norderney 27, Bockholmwik 24, Wedel 22, Glückstadt 21, Greetsiel 18, Hörnum 18, Fedderwardersiel 11.
-- [ ] **A4 Dänische Häfen durchsehen:** Marstal 67 %, Egernsund 64, Høruphav 64, Vordingborg 60, Sønderborg Yachthafen 57, Stubbekøbing 55, Femø 55, Svendborg (beide) 54, Dybvig 54, Karrebæksminde 51, Middelfart Marina 51, Kerteminde 48, Marina Minde 46, Ochseninseln 46, Vejrø 41, Nyord 34, Omø 32, Agersø 30.
-- [ ] **A5 Fachwerk in Stade** wirkt nicht (`fachwerk` gilt nur für Dänemark). Mit A1 beheben.
-- [ ] **A6 Hallen, Schuppen, Silos** sehen aus wie Wohnhäuser: Fensterreihen auf Lagerhallen (Stade Ostufer, Frederiksø in Svendborg, Marstaler Kai, Vegesack, Norderney). Eigene Wand und flach geneigtes Blechdach.
-- [ ] **A7 Große moderne Häuser** in Hamburg und Bremerhaven: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt.
-- [ ] **A8 Speicherstadt** als Backsteinzeile, Atlantic Hotel und Columbus-Center in Bremerhaven.
-- [ ] **A9 Häuserblocks auf Helgoland:** Dort stecken Gebäudeteile ineinander, erst filtern, dann `--nur-bloecke`.
+- [ ] **A3 Deutsche Häfen durchsehen** (Anteil flach): [Hamburg][hamburg] 59 %, [Borkum][borkum] 41, [Stade][stade] 37, [Bremerhaven][bremerhaven] 36, [Vegesack][vegesack] 35, [Cuxhaven][cuxhaven] 33, [Quellental][quellental] 33, [Gelting][gelting] und [Wackerballig][wackerballig] 29, [Langballigau][langballigau] 28, [Norderney][norderney] 27, [Bockholmwik][bockholmwik] 24, [Wedel][wedel] 22, [Glückstadt][glueckstadt] 21, [Greetsiel][greetsiel] 18, [Hörnum][hoernum] 18, [Fedderwardersiel][fedderwardersiel] 11.
+- [ ] **A4 Dänische Häfen durchsehen:** [Marstal][marstal] 67 %, [Egernsund][egernsund] 64, [Høruphav][hoeruphav] 64, [Vordingborg][vordingborg] 60, [Sønderborg Yachthafen][soenderborg] 57, [Stubbekøbing][stubbekoebing] 55, [Femø][femoe] 55, [Svendborg][svendborg-stadt] (beide) 54, [Dybvig][dybvig] 54, [Karrebæksminde][karrebaeksminde] 51, [Middelfart Marina][middelfart-marina] 51, [Kerteminde][kerteminde] 48, [Marina Minde][marinaminde] 46, [Ochseninseln][ochseninseln] 46, [Vejrø][vejroe] 41, [Nyord][nyord] 34, [Omø][omoe] 32, [Agersø][agersoe] 30.
+- [ ] **A5 Fachwerk in [Stade][stade]** wirkt nicht (`fachwerk` gilt nur für Dänemark). Mit A1 beheben.
+- [ ] **A6 Hallen, Schuppen, Silos** sehen aus wie Wohnhäuser: Fensterreihen auf Lagerhallen ([Stade][stade] Ostufer, Frederiksø in [Svendborg][svendborg-stadt], Marstaler Kai, [Vegesack][vegesack], [Norderney][norderney]). Eigene Wand und flach geneigtes Blechdach.
+- [ ] **A7 Große moderne Häuser** in [Hamburg][hamburg] und [Bremerhaven][bremerhaven]: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt.
+- [ ] **A8 Speicherstadt** als Backsteinzeile, Atlantic Hotel und Columbus-Center in [Bremerhaven][bremerhaven].
+- [ ] **A9 Häuserblocks auf [Helgoland][helgoland]:** Dort stecken Gebäudeteile ineinander, erst filtern, dann `--nur-bloecke`.
 
 ## B. Stege, Brücken und Bauten im Wasser
 
 149 Stege oder Steggruppen in 37 Häfen erreichen kein Land, 31 Häuser in 18 Häfen stehen hoch im Wasser. Ein Teil davon ist richtig (Pontons, Dalbenstege), das klärt B3.
 
-- [ ] **B1 Zugangsbrücken importieren** (`man_made=bridge`, `bridge=yes` auf Fußwegen): In der Karte vorhanden, vom Import ausgelassen. Hamburg 53 von 62, Gruž 6 von 6, Svendborg 4 von 5, dazu Bremerhaven, Vegesack, Glückstadt, Helgoland je 1. Mit Tide neigt sich die Brücke.
-- [ ] **B2 Kleine Lücken schließen** (1,5 bis 4 m, vom Vereinfachen der Umrisse): Vlieland, Lošinj, Split, Oudeschild, Norderney, Okuklje, Šipan, Sønderborg Yachthafen, Nyord, Gelting, Teile von Thurø Bund. Im Import bis ans Ufer verlängern.
-- [ ] **B3 Übrige lose Stege am Foto prüfen:** Thurø Bund 13, Middelburg 7, Rab 5, Egernsund, Troense, Terschelling, Haringvreter, Goes, Sønderborg Stadthafen je 3, Trogir, Vlissingen, Cuxhaven je 2, einzelne in Zierikzee, Enkhuizen, Medemblik, Lemmer, Pula, Krk, Vordingborg, Stade. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`.
-- [ ] **B4 Hochhaus auf dem Ponton in Hamburg** (bei -50, -244, 245 m²): Ohne Höhe in der Karte gibt ihm `geschosse: [4, 6]` vier bis sechs Stockwerke. Häuser im Wasser ohne Höhe überall auf ein Geschoss begrenzen, im Bild und nicht nur im Import.
-- [ ] **B5 Die übrigen 30 Häuser im Wasser:** Flensburg 4, Sønderborg Yachthafen 3, Quellental 3, Svendborg, Stade, Sønderborg Stadthafen, Troense, Norderney, Langballigau je 2, dazu Borkum, Cuxhaven, Wedel, Gelting, Thurø Bund, Karrebæksminde, Krk, Dubrovnik. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen.
+- [ ] **B1 Zugangsbrücken importieren** (`man_made=bridge`, `bridge=yes` auf Fußwegen): In der Karte vorhanden, vom Import ausgelassen. [Hamburg][hamburg] 53 von 62, [Gruž][gruz] 6 von 6, [Svendborg][svendborg-stadt] 4 von 5, dazu [Bremerhaven][bremerhaven], [Vegesack][vegesack], [Glückstadt][glueckstadt], [Helgoland][helgoland] je 1. Mit Tide neigt sich die Brücke.
+- [ ] **B2 Kleine Lücken schließen** (1,5 bis 4 m, vom Vereinfachen der Umrisse): [Vlieland][vlieland], [Lošinj][losinj], [Split][split], [Oudeschild][oudeschild], [Norderney][norderney], [Okuklje][okuklje], [Šipan][sipan], [Sønderborg Yachthafen][soenderborg], [Nyord][nyord], [Gelting][gelting], Teile von [Thurø Bund][thuroebund]. Im Import bis ans Ufer verlängern.
+- [ ] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`.
+- [ ] **B4 Hochhaus auf dem Ponton in [Hamburg][hamburg]** (bei -50, -244, 245 m²): Ohne Höhe in der Karte gibt ihm `geschosse: [4, 6]` vier bis sechs Stockwerke. Häuser im Wasser ohne Höhe überall auf ein Geschoss begrenzen, im Bild und nicht nur im Import.
+- [ ] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Quellental][quellental] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen.
 - [ ] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend.
 - [ ] **B7 Schwimmstege ohne Tide** je Hafen nach Fotos (`schwimmstege`), sonst stehen sie auf festen Pfählen.
-- [ ] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, Svendborg, Rab, Birkholm, Sønderborg Stadthafen.
+- [ ] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, [Svendborg][svendborg-stadt], [Rab][rab], [Birkholm][birkholm], [Sønderborg Stadthafen][soenderborg-stadt].
 
 ## C. Schiffe und Wahrzeichen
 
-- [ ] **C1 Feuerschiff im City-Sporthafen Hamburg:** Dort liegt nur ein roter Dampfer mit Schornstein als Platzhalter. Eigene Schiffsform mit Laternenmast, nach Fotos.
+- [ ] **C1 Feuerschiff im City-Sporthafen [Hamburg][hamburg]:** Dort liegt nur ein roter Dampfer mit Schornstein als Platzhalter. Eigene Schiffsform mit Laternenmast, nach Fotos.
 - [ ] **C2 Prägendes je Hafen abhaken** (Schritt 3 der [Abnahme](../haefen-ausbauen.md#abnahme-pflicht-für-jeden-hafen)), zuerst in den neuen Revieren Elbe und Weser und Flensburger Förde.
-- [ ] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in Bremerhaven, Segler im Museumshafen Flensburg, „Bonavista“ in Marstal (Maße fehlen).
-- [ ] **C4 Plattbodenschiffe** in Enkhuizen und Hoorn; Fähren in Terschelling, Vlieland, Norderney, Hvar, Rab, Ærøskøbing.
-- [ ] **C5 Kirchtürme und Höhen** in der Förde, in Middelfart und an der Elbe sind geschätzt: nach Fotos prüfen.
+- [ ] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in [Bremerhaven][bremerhaven], Segler im [Museumshafen Flensburg][flensburg-museum], „Bonavista“ in [Marstal][marstal] (Maße fehlen).
+- [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing].
+- [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
 - [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell.
 
 ## D. Startdialog, Hafen- und Bootswahl
 
-Entwurf D ist am 2026-12-28 ausgewählt („gefällt mir sehr gut“): [Beschreibung](hafenkino-ideen.md#startdialog-und-hafenauswahl-neu-denken). Umsetzung hinter einem ausgeschalteten Schalter.
+Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal ansehen](http://localhost:5173/hafenkino/?probe=startbild), [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md)); die alte Startleiste bleibt bis zur Entscheidung. Noch nicht live.
 
-- [ ] **D1 Bootsauswahl** freigeben: Entwurf liegt als Bild vor, Antwort steht aus.
-- [ ] **D2 Startseite des Hafenkinos** mit Fotokacheln: letzte Fahrt, Törns und Aufgaben, alle Reviere.
-- [ ] **D3 Törns und Aufgaben:** großer Vorrat, gezeigt werden immer nur wenige, „Neu mischen“ zieht andere. Keine lange Liste zum Durchscrollen. Lektionen einreihen.
-- [ ] **D4 Revier geöffnet:** Karte oben, Fotokacheln der Häfen darunter, Filter Altstadt, Ankern, Marina.
-- [ ] **D5 Fotos aller Häfen** aus dem Spiel aufnehmen (rund 20 von 113 sind da), klein und erst beim Öffnen des Reviers geladen. Erst nach A und B, sonst zeigen sie die Mängel.
-- [ ] **D6 Leiste im Hafen:** Ort, Boot, Wind, Tag, Aufgabe; Seltenes (Böen, Strom, Antrieb, Propeller, Belegung) in den passenden Fenstern.
-- [ ] **D7 Suche** auch ohne Sonderzeichen („Korcula“ findet Korčula).
-- [ ] **D8 Querformat und Tablet** entwerfen.
-- [ ] **D9 Auf echtem iPhone prüfen,** nicht nur im kleinen Browserfenster.
+- [x] **D1 Bootsauswahl** mit Bildern, Bootsseite mit gemessenen Balken
+- [x] **D2 Startseite** mit Fotokacheln: letzte Fahrt, Törns und Aufgaben, alle Reviere
+- [x] **D3 Törns und Aufgaben:** Vorrat über 100 plus alle Lektionen, „Neu mischen“
+- [x] **D4 Revier geöffnet:** Karte, Fotokacheln, Filter Altstadt, Ankern, Marina
+- [x] **D5 Fotos aller Häfen** aus dem Spiel (`scripts/startbilder.ts`)
+- [x] **D6 Leiste im Hafen:** Ort, Boot, Wind, Tag, Aufgabe
+- [x] **D7 Suche** ohne Sonderzeichen
+- [x] **D8 Querformat und Rechner**
+- [ ] **D9 Auf echtem iPhone und Tablet prüfen,** nicht nur im kleinen Browserfenster.
+- [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
+- [ ] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen.
+- [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
+- [ ] **D13 Einordnung Altstadt oder Marina** durchsehen, sie ist von Hand gesetzt.
 
 ## E. Boden, Ufer und Landschaft
 
-- [ ] **E1 Gras bis an den Stadtkai:** Vorsetzen in Hamburg, Bremerhaven, Stade, Cuxhaven, Vegesack. `pflaster` setzen oder aus der Karte ableiten.
-- [ ] **E2 Übergroßes Schilf an der Kaimauer** in Vegesack: `naturufer` darf an gemauerten Ufern nichts pflanzen.
-- [ ] **E3 Altstadtpflaster** in Ærøskøbing und Svendborg; heller Kalkstein in Rovinj, Krk, Rab, Trogir, Hvar.
-- [ ] **E4 Promenaden** in Pula, Rovinj, Mali Lošinj, Split, Trogir, Hvar (`src/view/promenade.ts`).
-- [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf Norderney, Hooksiel, Borkum, Helgoland.
+- [ ] **E1 Gras bis an den Stadtkai:** Vorsetzen in [Hamburg][hamburg], [Bremerhaven][bremerhaven], [Stade][stade], [Cuxhaven][cuxhaven], [Vegesack][vegesack]. `pflaster` setzen oder aus der Karte ableiten.
+- [ ] **E2 Übergroßes Schilf an der Kaimauer** in [Vegesack][vegesack]: `naturufer` darf an gemauerten Ufern nichts pflanzen.
+- [ ] **E3 Altstadtpflaster** in [Ærøskøbing][aeroeskoebing] und [Svendborg][svendborg-stadt]; heller Kalkstein in [Rovinj][rovinj], [Krk][krk], [Rab][rab], [Trogir][trogir], [Hvar][hvar].
+- [ ] **E4 Promenaden** in [Pula][pula], [Rovinj][rovinj], [Mali Lošinj][losinj], [Split][split], [Trogir][trogir], [Hvar][hvar] (`src/view/promenade.ts`).
+- [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
 - [ ] **E6 Windräder in den Niederlanden** (Länderauszug fehlt); Größe meist geschätzt; Räder nach dem Wind drehen.
-- [ ] **E7 Boote an Kanalufern** bei „voll“ in Medemblik, Enkhuizen, Hoorn, Zierikzee, Workum, Stavoren: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, Middelburg voller.
+- [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
 - [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** [Nacht](hafenkino-nacht.md#offene-fragen), [Fotorealismus](fotorealismus.md).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
 
 Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen). Fertig sind Birkholm, Bagenkop, Korshavn, Lindelse Nor, Lyø, Dyvig, Troense, Thurø Bund, Ærøskøbing, Faaborg (beide), Sønderborg Stadthafen.
 
-- [ ] **F1 Yachthafen Sønderborg:** Hafenbüro, Café, Hallen (Fotos fehlen, siehe M).
-- [ ] **F2 Marstal und Svendborg:** Schiffe und Packhäuser stehen; offen die Hafenfront.
-- [ ] **F3 Smålandsinseln:** Nyord, Femø, Vejrø, Omø, Agersø.
-- [ ] **F4 Elbe und Weser:** Hamburg, Stade, Bremerhaven, Glückstadt, Vegesack, Cuxhaven, Wedel, Fedderwardersiel.
-- [ ] **F5 Adria:** Rovinj, Mali Lošinj, Rab, Krk, Pula, danach Split, Trogir, Hvar und die Inseln.
-- [ ] **F6 Niederlande:** Enkhuizen, Hoorn, Medemblik, Veere, Zierikzee, danach Stavoren, Workum, Hindeloopen.
-- [ ] **F7 Deutsche Bucht:** Greetsiel, Helgoland, Norderney, danach die übrigen.
-- [ ] **F8 Flensburger Förde:** Flensburg, Egernsund, Marina Minde, Gelting, Langballigau. Orte, die fehlen: Gråsten, Schleimünde, Maasholm.
+- [ ] **F1 [Yachthafen Sønderborg][soenderborg]:** Hafenbüro, Café, Hallen (Fotos fehlen, siehe M).
+- [ ] **F2 [Marstal][marstal] und [Svendborg][svendborg-stadt]:** Schiffe und Packhäuser stehen; offen die Hafenfront.
+- [ ] **F3 Smålandsinseln:** [Nyord][nyord], [Femø][femoe], [Vejrø][vejroe], [Omø][omoe], [Agersø][agersoe].
+- [ ] **F4 Elbe und Weser:** [Hamburg][hamburg], [Stade][stade], [Bremerhaven][bremerhaven], [Glückstadt][glueckstadt], [Vegesack][vegesack], [Cuxhaven][cuxhaven], [Wedel][wedel], [Fedderwardersiel][fedderwardersiel].
+- [ ] **F5 Adria:** [Rovinj][rovinj], [Mali Lošinj][losinj], [Rab][rab], [Krk][krk], [Pula][pula], danach [Split][split], [Trogir][trogir], [Hvar][hvar] und die Inseln.
+- [ ] **F6 Niederlande:** [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Medemblik][medemblik], [Veere][veere], [Zierikzee][zierikzee], danach [Stavoren][stavoren], [Workum][workum], [Hindeloopen][hindeloopen].
+- [ ] **F7 Deutsche Bucht:** [Greetsiel][greetsiel], [Helgoland][helgoland], [Norderney][norderney], danach die übrigen.
+- [ ] **F8 Flensburger Förde:** [Flensburg][flensburg], [Egernsund][egernsund], [Marina Minde][marinaminde], [Gelting][gelting], [Langballigau][langballigau]. Orte, die fehlen: Gråsten, Schleimünde, Maasholm.
+- [ ] **F9 Häfen in [Flensburg][flensburg] zusammenlegen?** (Frage vom 2026-12-28) Hafenspitze und [Museumshafen][flensburg-museum] lassen sich kaum trennen: Prüfen, ob ein Eintrag mit mehreren Liegeplätzen besser ist als zwei. Dabei auch die übrigen Doppel ansehen: [Faaborg][faaborg-stadt], [Middelfart][middelfart], [Svendborg][svendborg-stadt], Sønderborg, [Medemblik][medemblik], [Lemmer][lemmer-ort]. Alte Links müssen weiter führen.
 
 ## G. Tiefen und Strom
 
@@ -110,26 +128,30 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **G2 Elbe und Weser:** alle Tiefen sind Richtwerte, ebenso die deutsche Seite der Förde.
 - [ ] **G3 Strom, der dem Fluss folgt,** statt überall gleich zu setzen.
 - [ ] **G4 Sønderborg:** Strom im Sund, amtliche Signale der Brücke.
-- [ ] **G5 Middelfart:** Strom im Belt belegen, heute nur ein Hinweis.
+- [ ] **G5 [Middelfart][middelfart]:** Strom im Belt belegen, heute nur ein Hinweis.
 
 ## H. Boote und Bedienung
 
 - [ ] **H1 Schoner:** [zweites Vorsegel, richtige Namen](hafenkino-ideen.md#schoner-zweites-vorsegel-und-richtige-namen).
-- [ ] **H2 Reffen** nach der Entscheidung (M2) einschalten und den Schalter ausbauen ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)).
-- [ ] **H3 Schmale Ausleger** ebenso (M3), danach in echten Häfen ([ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md)).
+- [ ] **H2 [Reffen](https://auguste-von-orust.de/hafenkino/?probe=reffen)** nach der Entscheidung (M2) einschalten und den Schalter ausbauen ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)).
+- [ ] **H3 [Schmale Ausleger](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg)** ebenso (M3), danach in echten Häfen ([ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md)).
 - [ ] **H4 Kamera** [nicht unter Deck](hafenkino-ideen.md#kamera-nicht-unter-deck).
 - [ ] **H5 Hinnerk und Fiete** [für alle, mit Schalter](hafenkino-ideen.md#werftrechnung-und-zuschauer).
-- [ ] **H6 Boje in Stiniva,** Bojenfelder in den Ankerbuchten.
+- [ ] **H6 Boje in [Stiniva][stiniva],** Bojenfelder in den Ankerbuchten.
 - [ ] **H7 Festmachen** ist nur mit der HR 352 in allen Häfen durchgespielt: auch mit einem kleinen und einem großen Boot.
 - [ ] **H8 Ansage des Skippers** bei Bedarf neu denken: darf bevorzugen, nichts ausschließen ([ADR 0037](../adr/0037-ansage-des-skippers.md)).
+- [ ] **H9 Fahrten-Katamaran** (Wunsch vom 2026-12-28): breit, zwei Maschinen, dreht auf dem Teller, viel Windfläche. Das Fahrmodell kennt bisher nur einen Rumpf mit einem Propeller; nötig sind zwei Rümpfe, zwei Gashebel, eigene Leinenpunkte und breitere Liegeplätze.
+- [ ] **H10 Schneller Trimaran** (Wunsch vom 2026-12-28): leicht, schnell, mit Schwimmern links und rechts. Nach dem Katamaran, denn Rümpfe, Breite und Liegeplätze sind dann vorbereitet; offen ist, ob die Ausleger im Hafen geklappt werden.
 
 ## I. Üben: Lektionen und Vorführungen
 
 - [ ] **I1 [Vorführung „Kräftedreieck“](hafenkino-ideen.md#vorführung-kräftedreieck-mit-motorkreuzer-und-linksdrehender-vindö-50)** hängt mit Motorkreuzer 34 und linksdrehender Vindö 50. Fahrweise prüfen, nicht das Boot.
 - [ ] **I2 Mann über Bord bei Welle** ([Idee](hafenkino-ideen.md#mann-über-bord-bei-welle)).
 - [ ] **I3 Aufstoppen und Boje bei Welle** ([Idee](hafenkino-ideen.md#aufstoppen-und-boje-bei-welle)).
-- [ ] **I4 Revieraufgaben der Adria:** Hvar bei Jugo verlassen, Komiža bei Westwind, enge Marina Korčula.
+- [ ] **I4 Revieraufgaben der Adria:** [Hvar][hvar] bei Jugo verlassen, [Komiža][komiza] bei Westwind, enge Marina [Korčula][korcula].
 - [ ] **I5 Fehlerübung** „Crew springt auf den Schwimmer“ (mit H3).
+- [ ] **I6 Seegang in echten Häfen** (Wunsch vom 2026-12-28). Heute gibt es ihn nur im Übungshafen, weil das Wellenmodell nur dessen Mole kennt (`molenSchutz` in `src/physics/seegang.ts`); in echten Häfen ist das Feld ausgeblendet.
+  Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Danach Törns wie „Bei Starkwind und See nach [Helgoland][helgoland]“ und Starkwind-Übungen mit Welle. Neue Entscheidung (ADR), denn es berührt die Physik.
 
 ## J. Tempo und ältere Geräte
 
@@ -159,24 +181,24 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 
 Entscheiden:
 
-- [ ] **M1 Bootsauswahl** im neuen Startdialog: Entwurf so umsetzen?
-- [ ] **M2 Reffen einschalten?** `https://auguste-von-orust.de/hafenkino/?probe=reffen`. Passt die Dauer? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
-- [ ] **M3 Übungssteg mit schmalen Auslegern einschalten?** `?probe=schwimmsteg`, dazu Bockholmwik mit `?hafen=bockholmwik&probe=schwimmsteg`. Wie weich ist der Anschlag, darf die Crew danebentreten?
+- [ ] **M1 Neuer Startbildschirm** ([lokal ansehen](http://localhost:5173/hafenkino/?probe=startbild)): so einschalten, oder was fehlt?
+- [ ] **M2 Reffen einschalten?** [Live ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=reffen). Passt die Dauer? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
+- [ ] **M3 Übungssteg mit schmalen Auslegern einschalten?** [Lektion live](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg), [Bockholmwik live](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg). Wie weich ist der Anschlag, darf die Crew danebentreten?
 
 Ansehen, mit Ortskenntnis:
 
-- [ ] **M4 Flensburger Förde:** Fehlt ein Ort? Der Ankerplatz an den Ochseninseln ist ohne Beleg gewählt, die Brücke in Egernsund öffnet sofort.
-- [ ] **M5 Elbe und Weser:** Strom geschätzt; Stade, Fedderwardersiel und Bremerhaven zeigen immer halbe Tide. Die Schleuse zum Neuen Hafen ist in Wirklichkeit bis zur Saison 2027 gesperrt. In Wedel bleiben die westlichen Gassen leer. Vegesack statt Bremen, weil vor der Schlachte feste Brücken stehen.
-- [ ] **M6 Svendborg und Marstal:** Welche Segler dort liegen, ist erfunden. **Middelfart:** Kirchturm und Kulturhaus geschätzt.
-- [ ] **M7 Dubrovnik und Inseln:** Mauerhöhen geschätzt, Fähren in Gruž erfunden, Lopud und Okuklje ohne Quelle.
-- [ ] **M8 Dänische Tiefen:** Ankerlieger in der Dyvig und vor Korshavn liegen neu; bei Sønderborg ist eine Untiefe entfernt, die nur im groben Raster stand.
+- [ ] **M4 Flensburger Förde:** Fehlt ein Ort? Der Ankerplatz an den [Ochseninseln][ochseninseln] ist ohne Beleg gewählt, die Brücke in [Egernsund][egernsund] öffnet sofort.
+- [ ] **M5 Elbe und Weser:** Strom geschätzt; [Stade][stade], [Fedderwardersiel][fedderwardersiel] und [Bremerhaven][bremerhaven] zeigen immer halbe Tide. Die Schleuse zum Neuen Hafen ist in Wirklichkeit bis zur Saison 2027 gesperrt. In [Wedel][wedel] bleiben die westlichen Gassen leer. [Vegesack][vegesack] statt Bremen, weil vor der Schlachte feste Brücken stehen.
+- [ ] **M6 [Svendborg][svendborg-stadt] und [Marstal][marstal]:** Welche Segler dort liegen, ist erfunden. **[Middelfart][middelfart]:** Kirchturm und Kulturhaus geschätzt.
+- [ ] **M7 [Dubrovnik][dubrovnik] und Inseln:** Mauerhöhen geschätzt, Fähren in [Gruž][gruz] erfunden, [Lopud][lopud] und [Okuklje][okuklje] ohne Quelle.
+- [ ] **M8 Dänische Tiefen:** Ankerlieger in der [Dyvig][dyvig] und vor [Korshavn][korshavn] liegen neu; bei Sønderborg ist eine Untiefe entfernt, die nur im groben Raster stand.
 - [ ] **M9 Dunst und Farben:** Leuchtet der Raps kräftig genug?
 
 Es fehlt:
 
-- [ ] **M10 Fotos:** Yachthafen Sønderborg (Hafenbüro, Café, Hallen, Einfahrt).
-- [ ] **M11 Adria:** Muring in Korčula im Ost- oder Westhafen? Nachtansteuerung Trogir mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
-- [ ] **M12 Auguste:** Großmast versetzen? Ankern am Haringvreter erlaubt?
+- [ ] **M10 Fotos:** [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt).
+- [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
+- [ ] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt?
 - [ ] **M13 Klang** der Fluch-Stimme in Ordnung?
 
 # Erledigt
@@ -202,3 +224,84 @@ Es fehlt:
 | Übungssteg mit schmalen Auslegern samt Lektion (ausgeschaltet, Schalter `schwimmsteg`) | 2026-12-28 |
 
 Früher Erledigtes steht in `src/segelschule/neues.ts` und in den [Entscheidungen](../adr/README.md).
+
+[aeroeskoebing]: https://auguste-von-orust.de/hafenkino/?hafen=aeroeskoebing
+[agersoe]: https://auguste-von-orust.de/hafenkino/?hafen=agersoe
+[birkholm]: https://auguste-von-orust.de/hafenkino/?hafen=birkholm
+[bockholmwik]: https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik
+[borkum]: https://auguste-von-orust.de/hafenkino/?hafen=borkum
+[bremerhaven]: https://auguste-von-orust.de/hafenkino/?hafen=bremerhaven
+[cuxhaven]: https://auguste-von-orust.de/hafenkino/?hafen=cuxhaven
+[dubrovnik]: https://auguste-von-orust.de/hafenkino/?hafen=dubrovnik
+[dybvig]: https://auguste-von-orust.de/hafenkino/?hafen=dybvig
+[dyvig]: https://auguste-von-orust.de/hafenkino/?hafen=dyvig
+[egernsund]: https://auguste-von-orust.de/hafenkino/?hafen=egernsund
+[enkhuizen]: https://auguste-von-orust.de/hafenkino/?hafen=enkhuizen
+[faaborg-stadt]: https://auguste-von-orust.de/hafenkino/?hafen=faaborg-stadt
+[fedderwardersiel]: https://auguste-von-orust.de/hafenkino/?hafen=fedderwardersiel
+[femoe]: https://auguste-von-orust.de/hafenkino/?hafen=femoe
+[flensburg]: https://auguste-von-orust.de/hafenkino/?hafen=flensburg
+[flensburg-museum]: https://auguste-von-orust.de/hafenkino/?hafen=flensburg-museum
+[gelting]: https://auguste-von-orust.de/hafenkino/?hafen=gelting
+[glueckstadt]: https://auguste-von-orust.de/hafenkino/?hafen=glueckstadt
+[goes]: https://auguste-von-orust.de/hafenkino/?hafen=goes
+[greetsiel]: https://auguste-von-orust.de/hafenkino/?hafen=greetsiel
+[gruz]: https://auguste-von-orust.de/hafenkino/?hafen=gruz
+[hamburg]: https://auguste-von-orust.de/hafenkino/?hafen=hamburg
+[haringvreter]: https://auguste-von-orust.de/hafenkino/?hafen=haringvreter
+[helgoland]: https://auguste-von-orust.de/hafenkino/?hafen=helgoland
+[hindeloopen]: https://auguste-von-orust.de/hafenkino/?hafen=hindeloopen
+[hoernum]: https://auguste-von-orust.de/hafenkino/?hafen=hoernum
+[hoeruphav]: https://auguste-von-orust.de/hafenkino/?hafen=hoeruphav
+[hooksiel]: https://auguste-von-orust.de/hafenkino/?hafen=hooksiel
+[hoorn]: https://auguste-von-orust.de/hafenkino/?hafen=hoorn
+[hvar]: https://auguste-von-orust.de/hafenkino/?hafen=hvar
+[karrebaeksminde]: https://auguste-von-orust.de/hafenkino/?hafen=karrebaeksminde
+[kerteminde]: https://auguste-von-orust.de/hafenkino/?hafen=kerteminde
+[komiza]: https://auguste-von-orust.de/hafenkino/?hafen=komiza
+[korcula]: https://auguste-von-orust.de/hafenkino/?hafen=korcula
+[korshavn]: https://auguste-von-orust.de/hafenkino/?hafen=korshavn
+[krk]: https://auguste-von-orust.de/hafenkino/?hafen=krk
+[langballigau]: https://auguste-von-orust.de/hafenkino/?hafen=langballigau
+[lemmer-ort]: https://auguste-von-orust.de/hafenkino/?hafen=lemmer-ort
+[lopud]: https://auguste-von-orust.de/hafenkino/?hafen=lopud
+[losinj]: https://auguste-von-orust.de/hafenkino/?hafen=losinj
+[marinaminde]: https://auguste-von-orust.de/hafenkino/?hafen=marinaminde
+[marstal]: https://auguste-von-orust.de/hafenkino/?hafen=marstal
+[medemblik]: https://auguste-von-orust.de/hafenkino/?hafen=medemblik
+[middelburg]: https://auguste-von-orust.de/hafenkino/?hafen=middelburg
+[middelfart]: https://auguste-von-orust.de/hafenkino/?hafen=middelfart
+[middelfart-marina]: https://auguste-von-orust.de/hafenkino/?hafen=middelfart-marina
+[norderney]: https://auguste-von-orust.de/hafenkino/?hafen=norderney
+[nyord]: https://auguste-von-orust.de/hafenkino/?hafen=nyord
+[ochseninseln]: https://auguste-von-orust.de/hafenkino/?hafen=ochseninseln
+[okuklje]: https://auguste-von-orust.de/hafenkino/?hafen=okuklje
+[omoe]: https://auguste-von-orust.de/hafenkino/?hafen=omoe
+[oudeschild]: https://auguste-von-orust.de/hafenkino/?hafen=oudeschild
+[pula]: https://auguste-von-orust.de/hafenkino/?hafen=pula
+[quellental]: https://auguste-von-orust.de/hafenkino/?hafen=quellental
+[rab]: https://auguste-von-orust.de/hafenkino/?hafen=rab
+[rovinj]: https://auguste-von-orust.de/hafenkino/?hafen=rovinj
+[sipan]: https://auguste-von-orust.de/hafenkino/?hafen=sipan
+[soenderborg]: https://auguste-von-orust.de/hafenkino/?hafen=soenderborg
+[soenderborg-stadt]: https://auguste-von-orust.de/hafenkino/?hafen=soenderborg-stadt
+[split]: https://auguste-von-orust.de/hafenkino/?hafen=split
+[stade]: https://auguste-von-orust.de/hafenkino/?hafen=stade
+[stavoren]: https://auguste-von-orust.de/hafenkino/?hafen=stavoren
+[stiniva]: https://auguste-von-orust.de/hafenkino/?hafen=stiniva
+[stubbekoebing]: https://auguste-von-orust.de/hafenkino/?hafen=stubbekoebing
+[svendborg-stadt]: https://auguste-von-orust.de/hafenkino/?hafen=svendborg-stadt
+[terschelling]: https://auguste-von-orust.de/hafenkino/?hafen=terschelling
+[thuroebund]: https://auguste-von-orust.de/hafenkino/?hafen=thuroebund
+[troense]: https://auguste-von-orust.de/hafenkino/?hafen=troense
+[trogir]: https://auguste-von-orust.de/hafenkino/?hafen=trogir
+[veere]: https://auguste-von-orust.de/hafenkino/?hafen=veere
+[vegesack]: https://auguste-von-orust.de/hafenkino/?hafen=vegesack
+[vejroe]: https://auguste-von-orust.de/hafenkino/?hafen=vejroe
+[vlieland]: https://auguste-von-orust.de/hafenkino/?hafen=vlieland
+[vlissingen]: https://auguste-von-orust.de/hafenkino/?hafen=vlissingen
+[vordingborg]: https://auguste-von-orust.de/hafenkino/?hafen=vordingborg
+[wackerballig]: https://auguste-von-orust.de/hafenkino/?hafen=wackerballig
+[wedel]: https://auguste-von-orust.de/hafenkino/?hafen=wedel
+[workum]: https://auguste-von-orust.de/hafenkino/?hafen=workum
+[zierikzee]: https://auguste-von-orust.de/hafenkino/?hafen=zierikzee

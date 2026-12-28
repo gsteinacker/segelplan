@@ -68,6 +68,8 @@ Flache Dächer, Stege ohne Land und Hochhäuser auf Pontons sind mehrfach live g
 **Altlasten:** Was am 2026-12-28 schon schlecht war, steht in `scripts/data/hafen-maengel.json`. Die Werte dürfen nur sinken: nach einer Verbesserung mit `--merken` nachziehen.
 Einen neuen Hafen dort nie eintragen, um die Prüfung zu umgehen. Einzige Ausnahme sind Stege, die laut Foto wirklich frei liegen; dann von Hand mit `grund`.
 
+Danach das Kachelbild für den Startbildschirm neu aufnehmen: `npx tsx scripts/startbilder.ts <hafen>`. Neue Häfen in `ALTSTADT` oder `MARINA` (`src/hafen/startbild.ts`) einordnen.
+
 ## Dächer: welcher Eintrag wirkt wo
 
 Rechteckige Häuser bis 13 m Breite bekommen immer ein Satteldach. Alle anderen (gewinkelt oder breiter) bleiben **flach**, wenn nichts eingestellt ist:

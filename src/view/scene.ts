@@ -22,6 +22,8 @@ export interface Stage {
   water: Water;
   sun: THREE.DirectionalLight;
   onFrame: ((t: number, dt: number) => void)[];
+  /** solange die Funktion true liefert, steht das Bild und kostet keine Rechenzeit (es ist ganz verdeckt) */
+  setRuhe: (f: () => boolean) => void;
   setView: (name: ViewName, size: number) => void;
   setFocus: (r: { x: number; y: number; w: number; h: number } | null) => void;
   /** Darstellungsstufe ohne Neuladen wechseln; ohne Aufruf bleibt es bei „einfach“ (Segelplan) */
@@ -227,11 +229,12 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     camTween = { from: camera.position.clone(), to: pos, tFrom: controls.target.clone(), tTo: tgt, t: 0 };
   };
 
-  let bildNr = 0;
+  let bildNr = 0, ruhe = () => false;
   const clock = new THREE.Timer();
   const loop = () => {
     clock.update();
     const raw = clock.getDelta();
+    if (ruhe()) { requestAnimationFrame(loop); return; }
     for (const f of onRawFrame) f(raw);
     const dt = Math.min(0.1, raw); // bis herab zu 10 Bildern/s in Echtzeit, darunter Zeitlupe statt Sprüngen
     const t = clock.getElapsed();
@@ -268,6 +271,6 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
 
   return {
     renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus, setQualitaet,
-    get qualitaet() { return qualitaet; }, setNacht, setDunst, sparen, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
+    get qualitaet() { return qualitaet; }, setNacht, setDunst, sparen, setRuhe: (f: () => boolean) => { ruhe = f; }, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
   };
 }

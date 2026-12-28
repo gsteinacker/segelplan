@@ -12,6 +12,7 @@ export interface Schalter {
 }
 export const SCHALTER = {
   reffen: { name: 'Segel reffen; Setzen, Bergen und Reffen dauern', an: false, seit: '2026-12-28' },
+  startbild: { name: 'Neuer Startbildschirm mit Fotos, Revieren und Bootswahl', an: false, seit: '2026-12-28' },
   schwimmsteg: { name: 'Lektion „Box mit schmalem Ausleger“, Ausleger in Bockholmwik', an: false, seit: '2026-12-28' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
@@ -48,6 +49,10 @@ export function probeText(): string | null {
   return l.length ? l.join(', ') : null;
 }
 
+let geholt = () => {};
+/** erfüllt, sobald die Datei der Webseite da ist (oder feststeht, dass sie fehlt): für Schalter, die schon das erste Bild ändern */
+export const schalterGeholt = new Promise<void>((f) => { geholt = f; });
+
 /** Einmal beim Start der Seite. Wartet nicht: Fehlt die Datei, gelten die Voreinstellungen. true, wenn der Link etwas umgestellt hat */
 export function ladeSchalter(): boolean {
   try { geraet = lies(JSON.parse(localStorage.getItem(ORT) ?? '{}')); } catch { /* gesperrt oder unlesbar */ }
@@ -59,6 +64,6 @@ export function ladeSchalter(): boolean {
     u.searchParams.delete('probe');
     history.replaceState(history.state, '', u);
   }
-  void fetch(DATEI, { cache: 'no-cache', credentials: 'omit' }).then((r) => (r.ok ? r.json() : {})).then((d) => { webseite = lies(d); }).catch(() => {});
+  void fetch(DATEI, { cache: 'no-cache', credentials: 'omit' }).then((r) => (r.ok ? r.json() : {})).then((d) => { webseite = lies(d); }).catch(() => {}).finally(() => geholt());
   return wert !== null;
 }

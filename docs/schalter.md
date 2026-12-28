@@ -1,7 +1,7 @@
 # Schalter (Feature Toggles)
 
 Neues ausgeschaltet live stellen, auf einzelnen Geräten ausprobieren, dann für alle umlegen – ohne neue Auslieferung.
-Derzeit: `reffen` ([ADR 0044](adr/0044-reffen-und-segelzeiten.md)) und `schwimmsteg` ([ADR 0045](adr/0045-schwimmstege-mit-auslegern.md)), die Lektion „Box mit schmalem Ausleger“ und die Ausleger an den Stegen von Bockholmwik. Der erste, das Steuerrad im Kreis, ist seit dem 2026-12-27 für alle an und ausgebaut.
+Derzeit: `startbild` ([ADR 0046](adr/0046-startbildschirm-mit-fotokacheln.md), neuer Startbildschirm), `reffen` ([ADR 0044](adr/0044-reffen-und-segelzeiten.md)) und `schwimmsteg` ([ADR 0045](adr/0045-schwimmstege-mit-auslegern.md)), die Lektion „Box mit schmalem Ausleger“ und die Ausleger an den Stegen von Bockholmwik. Der erste, das Steuerrad im Kreis, ist seit dem 2026-12-27 für alle an und ausgebaut.
 Begründung: [ADR 0042](adr/0042-schalter.md). Code: `src/ui/schalter.ts`, Umlegen: `scripts/schalter.ts`.
 
 ## Wann ein Schalter, wann nicht
@@ -31,7 +31,7 @@ Auslieferung weigert sich das Skript, denn der Neubau nähme den neuen Stand vor
 3. Die Seite muss beim Start einmal `ladeSchalter()` aufrufen (bisher nur das Hafenkino).
 4. Browser-Test für **beide** Stellungen; im Test einschalten mit `?probe=kennung`.
 5. Keinen Eintrag in `neues.ts` und keinen Text in der Hilfe, solange er für alle aus ist: Commit mit `Neues: nein`.
-6. In `docs/plaene/reihenfolge.md` festhalten, wer worüber entscheidet.
+6. In `docs/plaene/reihenfolge.md` festhalten, wer worüber entscheidet, und in der Tabelle „Schalter zum Ausprobieren“ Links zum Ein- und Ausschalten eintragen (lokal, nach dem Ausliefern auch live).
 7. Ausliefern mit `npm run ausliefern -- --schalter=kennung` (ADR 0043): vorher nur ein Kurztest, der Rest läuft nach dem Push hier im Hintergrund
    und meldet sich. Verweigert sich bei Physik, Booten, Häfen und Daten; dann ohne `--schalter`. Umlegen erst, wenn der Rest grün ist.
 8. Nach dem Livegang den Probe-Link nennen, z. B. `https://auguste-von-orust.de/hafenkino/?probe=kennung`.

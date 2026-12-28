@@ -225,14 +225,14 @@ Vorgehen:
 3. Gemeinsam auswählen und verfeinern, erst danach über die Umsetzung entscheiden.
 
 **Ausgewählt am 2026-12-28: Entwurf D** („gefällt mir sehr gut“). Er entstand aus drei Vorläufern: Kacheln und knappe Leiste aus C, vollständige Revierübersicht aus B in den Farben der App statt in Braun;
-A (ein Satz statt Formular) entfällt. Bilder und Bauskripte liegen in `.cache/entwuerfe/start-und-hafenauswahl/` (nicht im Git). Noch nichts davon ist umgesetzt. Punkte: Paket D in [reihenfolge.md](reihenfolge.md).
+A (ein Satz statt Formular) entfällt. Bilder und Bauskripte liegen in `.cache/entwuerfe/start-und-hafenauswahl/` (nicht im Git). Umgesetzt hinter dem Schalter `startbild` ([ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md)); Offenes: Paket D in [reihenfolge.md](reihenfolge.md).
 
 - **Start:** letzte Fahrt als große Fotokachel, darunter vier Törns oder Aufgaben mit Foto, darunter alle Reviere als Kartenkacheln mit einem Punkt je Hafen. Am Rechner auf einer Seite.
 - **Törns und Aufgaben:** Der Vorrat darf sehr lang sein, angeboten werden immer nur wenige. „Neu mischen“ zieht andere. Ausdrücklich **keine** durchscrollbare Liste.
 - **Revier geöffnet:** Karte oben, darunter jeder Hafen als Fotokachel, Filter Altstadt, Ankern, Marina.
 - **Im Hafen:** Leiste mit Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster. Böen und Strom beim Wind, Antrieb und Propeller beim Boot, Belegung beim Ort.
-- **Boote (Entwurf, noch nicht freigegeben):** erst die zuletzt gefahrenen, dann alle 14 mit Bild im selben Abstand, nach Bauart geordnet; je Boot drei Maße und Balken für Drehen, Rückwärtsfahrt und
-  Seitenwind. Die Balken müssen aus dem Fahrmodell gemessen werden, im Entwurf sind es Beispielwerte.
+- **Boote:** erst die zuletzt gefahrenen, dann alle 14 mit Bild im selben Abstand, nach Bauart geordnet; je Boot drei Maße und Balken für Drehen, Rückwärtsfahrt und
+  Seitenwind. Die Balken sind im Fahrmodell gerechnet.
 
 Frühere Fragen und Ansätze:
 

@@ -20,6 +20,8 @@ import { PILOTS } from '../src/hafen/pilots';
 import { dauer, Skipperlaune } from '../src/hafen/fluchen';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../src/model/rig';
 import { leuchtet, lightSequence } from '../src/model/kennung';
+import { noten } from '../src/hafen/bootsnoten';
+import { mischer, TOERNS, vorrat } from '../src/hafen/toerns';
 import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
@@ -81,6 +83,23 @@ if (dran()) {
   const ist = [[1 / 60], [1 / 30], [1 / 18], [0.5], [0.01, 0.09]].map(dauer);
   delete (globalThis as { document?: unknown }).document;
   report('Bildrate meldet Ruckeln', ist[0] === 'nie' && ist[1] === 'nie' && /langsam nach [78] s/.test(ist[2]) && /stark nach [56] s/.test(ist[3]) && /langsam/.test(ist[4]), `60/30/18/2 Bilder/s, Ruckler im Wechsel: ${ist.join(', ')}`);
+}
+
+// Vorrat des Startbildschirms: Jeden Törn muss es geben (Hafen, Aufgabe bei dieser Belegung, Tide, Boot), und das Mischen zeigt nie zweimal dasselbe
+if (dran()) {
+  const fehlt = TOERNS.flatMap((t) => {
+    const plan = PLANS.find((q) => q.id === t.hafen), boot = t.boot ? findBoat(t.boot, HARBOR_BOATS) : b;
+    if (!boot) return [`${t.titel}: Boot ${t.boot}`];
+    if (!plan) return ['uebung', 'schleuse'].includes(t.hafen) ? [] : [`${t.titel}: Hafen ${t.hafen}`];
+    if (!t.aufgabe && !t.tide) return [];
+    const q = buildPlanHarbor(boot, plan, t.belegung ?? 'voll');
+    return [...(t.aufgabe && !q.available.includes(t.aufgabe) ? [`${t.titel}: ${t.aufgabe} gibt es in ${t.hafen} nicht`] : []), ...(t.tide && !q.tide ? [`${t.titel}: keine Tide`] : []), ...(t.see ? [`${t.titel}: kein Seegang`] : [])];
+  });
+  const titel = TOERNS.map((t) => t.titel), doppelt = titel.filter((t, i) => titel.indexOf(t) !== i), ziehe = mischer(vorrat()), zuege = Array.from({ length: 15 }, () => ziehe(6));
+  const schief = zuege.filter((z) => z.length !== 6 || new Set(z.map((t) => t.hafen)).size !== 6 || z.filter((t) => t.art === 'Lektion').length > 1).length;
+  report('Törns auf dem Startbildschirm', !fehlt.length && !doppelt.length && !schief && TOERNS.length >= 90, `${TOERNS.length} Einträge${[...fehlt, ...doppelt.map((t) => `doppelt: ${t}`)].map((t) => `; ${t}`).join('')}; ${schief} schiefe Züge`);
+  const n = HARBOR_BOATS.map((x) => noten(x).map((k) => k.wert)), breite = [0, 1, 2].map((i) => new Set(n.map((k) => k[i])).size);
+  report('Bootsnoten', breite.every((v) => v >= 4) && n.flat().every((v) => v >= 1 && v <= 5), `je Balken ${breite.join(', ')} verschiedene Stufen`);
 }
 
 // Drehzahl zur Hebelstellung (nur Anzeige): Leerlauf in Neutral, Höchstdrehzahl bei Vollgas; keine Prozentangaben mehr in den Lektionen
