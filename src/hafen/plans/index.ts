@@ -326,7 +326,7 @@ const SVENDBORG_TIEF: PlanConfig['fairways'] = [
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, walmdach: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // Badehäuschen auf der Landzunge am Vesterstrand: jedes einzeln in OpenStreetMap, Aussehen nach Fotos (visitdenmark.com, bolius.dk, gesehen 2026-12-27)
     badehuetten: [-700, 540, -430, 870],
     // Kirche: Lage aus OpenStreetMap, Turm mit Laternenspitze nach Beschreibung; Höhe und Farbe angenommen
@@ -343,7 +343,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Zur Marina geht es durch die betonnte Rinne nach Westen, in den alten Hafen geradeaus nach Süden. Die Fähre fehlt. ${OSTSEE}`,
   },
   {
-    id: 'marstal', stadtkai: true, schiffe: MARSTAL_SCHIFFE, einzelhaus: MARSTAL_HAUS, name: 'Marstal', laden: () => import('./marstal.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'marstal', stadtkai: true, schiffe: MARSTAL_SCHIFFE, einzelhaus: MARSTAL_HAUS, name: 'Marstal', laden: () => import('./marstal.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // Kirche: Lage aus OpenStreetMap; Höhe und Farben des Turms angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -838, y: 729, psiDeg: 13, b: 7, h: 17, helm: 10, dach: '#3f444a', wand: '#ece7da' }],
     // Einfahrt im Norden an der Werft, zwischen dem Kopf der langen Mole (≈ −430/880) und der Landzunge (≈ −470/880). Start im betonnten
@@ -360,7 +360,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Der Strom quer vor der Einfahrt fehlt, die Fähre fährt nicht. ${OSTSEE}`,
   },
   {
-    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
     box: [55, -118], boxText: 'im mittleren Becken',
@@ -370,7 +370,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. ${OSTSEE}`,
   },
   {
-    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
     // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt
     start: { x: 120, y: -345, psiDeg: 42 },
     startAufgabe: { x: 250, y: -200, psiDeg: 100 },
@@ -578,7 +578,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { x: 95, y: -50, r: 22, wand: '#9d2a22', dach: '#34373b', h: 3 }, { x: 45, y: -100, r: 9, wand: '#9d2a22', dach: '#34373b', h: 3 }, { x: 73, y: -78, r: 5, wand: '#9d2a22', dach: '#34373b', h: 3.6 },
       { x: 38, y: -138, r: 19, wand: '#9d2a22', dach: '#3b3d40', h: 4.2 }, { x: -55, y: -166, r: 30, wand: '#9d2a22', dach: '#3b3d40', h: 4.4 }, { x: -22, y: -192, r: 24, wand: '#96382b', dach: '#45474a', h: 4 },
       { x: -106, y: -90, r: 9, wand: '#9d2a22', dach: '#34373b', h: 3.2 }, { x: 87, y: 55, r: 8, wand: '#9d2a22', dach: '#34373b', h: 2.8 }, { x: 127, y: 25, r: 8, wand: '#9d2a22', dach: '#34373b', h: 2.8 },
-    ], dunst: 0.0008, flaggen: DK_FLOTTE,
+    ], dunst: 0.0005, flaggen: DK_FLOTTE,
     // von Nordwest zwischen Westmole und Nordmole in den Vorhafen, dann ins Yachtbecken im Osten
     start: { x: -190, y: 190, psiDeg: -60 },
     startAufgabe: { x: -150, y: 30, psiDeg: -50 },
@@ -589,7 +589,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Zwischen den Molen hindurch in den Vorhafen, das Yachtbecken liegt im Osten. Die Tiefe der Einfahrt ist geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, walmdach: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz',
+    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: DK_FLOTTE, molen: 'holz',
     // Nach Fotos (visitdenmark.com, gesehen 2026-12-26): weiße Häuser mit roten Ziegeln oder grauem Eternit, schwarze Scheunen mit rotem Dach. Dachformen aus OpenStreetMap
     hausfarben: [['#f1eee6', '#a8432f'], ['#f1eee6', '#8d8a82'], ['#efece2', '#a8432f'], ['#2b2826', '#9c4032'], ['#f3f1ea', '#77736b'], ['#8d4a38', '#a04a35']], geschosse: [1, 1],
     einzelhaus: [
@@ -606,7 +606,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Bleib genau zwischen den Pricken: Die Rinne ist nur etwa 10 m breit und 2 m tief, daneben wird es sofort flach. In Wirklichkeit versandet sie zeitweise. ${OSTSEE}`,
   },
   {
-    id: 'svendborg', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'svendborg', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // St. Nikolai (Backstein, Laterne in Kupfer) und Vor Frue Kirke: Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
@@ -618,7 +618,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Im Svendborgsund läuft oft kräftiger Strom, der hier fehlt. ${OSTSEE}`,
   },
   {
-    id: 'svendborg-stadt', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'svendborg-stadt', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // Kirchen wie oben
     wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
     // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt
@@ -630,7 +630,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fahren nicht, und der oft kräftige Strom im Sund fehlt. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE,
     // Lyø Kirke: Lage und Grundriss aus OpenStreetMap, weiß mit Treppengiebeln und rotem Dach nach Fotos (visitdenmark.com, gesehen 2026-12-26); Höhen geschätzt
     wahrzeichen: [{ art: 'treppenkirche', x: -449.1, y: -995.8, psiDeg: -5.4, l: 17, b: 9, h: 5, helm: 0, chor: { l: 6.8, b: 7, h: 8.5 } }],
     // von Nordost aus tiefem Wasser in die schmale Einfahrt an der Ostmole
@@ -1705,7 +1705,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Der Hafen ist winzig, die Einfahrt im Umriss von OpenStreetMap keine 10 m breit. Die Tiefen sind geschätzt.',
   },
   {
-    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, walmdach: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
     // Nach Fotos (visitdenmark.com, lex.dk, gesehen 2026-12-27): weiße und gelbe Schifferhäuser unter Reet, roten oder dunklen Ziegeln (Verteilung erfunden),
     // das weiße Hotel Troense mit dunklem Dach über dem Hafen (Höhe geschätzt)
     hausfarben: [['#f1eee6', '#6f604c'], ['#f3f1ea', '#a8432f'], ['#ecd9a0', '#6f604c'], ['#f1eee6', '#4a4b4d'], ['#e9dcc0', '#a8432f'], ['#9a4a38', '#a04a35'], ['#efece2', '#4a4b4d']],

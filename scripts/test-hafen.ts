@@ -709,7 +709,8 @@ if (dran()) {
   const fehler: string[] = []; let n = 0, weitest = 0;
   for (const p of PLANS) {
     const [[gb, gl], zeilen] = (LISTE[p.id] ?? LISTE[p.id.replace('-stadt', '')]), o = p.data.origin;
-    if (!zeilen.length && p.data.feuer.length) fehler.push(`${p.id}: Feuer, das die Liste nicht kennt`);
+    // Ferne Feuer der Umgebung (ADR 0047) gehören nicht zum Hafen und stehen nicht in der Liste
+    if (!zeilen.length && p.data.feuer.some((f) => !f.fern)) fehler.push(`${p.id}: Feuer, das die Liste nicht kennt`);
     for (const [nr, b, l, farbe, art, s] of zeilen) {
       const x = (gl + l / 60 - o.lon) * Math.cos((o.lat * Math.PI) / 180) * 111320, y = (gb + b / 60 - o.lat) * 110540;
       const weg = (f: { x: number; y: number }) => Math.hypot(f.x - x, f.y - y);

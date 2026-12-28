@@ -19,6 +19,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Dänische Südsee mit Weitblick und echten Feuern',
+    text: 'Zwischen Faaborg, Ærøskøbing, Marstal, Svendborg und Bagenkop siehst du jetzt die Nachbarinseln bis in sieben Kilometer Entfernung. Nachts leuchten ringsum die echten Richtfeuer und Leuchttonnen, soweit sie in der Karte stehen.',
+    link: { href: '/hafenkino/?hafen=aeroeskoebing', text: 'Nach Ærøskøbing' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Alte Segler in Svendborg und Marstal',
     text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
     bild: { name: 'svendborg', alt: 'Die Auguste vor den alten Holzschiffen an der Seglerbrücke in Svendborg' },

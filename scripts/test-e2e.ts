@@ -1511,7 +1511,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const quelle = () => q('#quelle').textContent!, see = q('#startleiste .sl-lage').querySelectorAll('select')[1];
         const marstal = { nacht: H.stage.nacht, wahl: !zeit.disabled && zeit.value === 'nacht', seeZu: see.disabled, feuer: H.lichter.feuer.length, quelle: /nicht zur Navigation.*unvollständig/.test(quelle()), land: document.querySelector<HTMLElement>('#startleiste .sl-hafen')!.title };
         H.waehleHafen('birkholm'); while (H.st.harbor !== 'birkholm') await bilder(1); await bilder(3);
-        const birkholm = H.stage.nacht && H.lichter.feuer.length === 0 && /kein Feuer verzeichnet/.test(quelle());
+        const birkholm = H.stage.nacht && H.st.harbor === 'birkholm' && H.lichter.feuer.length > 0 && /Im Hafen ist kein Feuer verzeichnet/.test(quelle());
         H.waehleHafen('uebung'); await bilder(3);
         (q('#startleiste .los') as HTMLButtonElement).click(); await bilder(5);
         const nacht = H.stage.nacht, schattenNachts = H.stage.sun.castShadow;
@@ -1531,8 +1531,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       });
       const txt = JSON.stringify(r);
       ok(/Nacht/.test(r.text ?? '') && r.nacht && r.dunkel, `${stufe}: Nacht wählbar (${txt})`);
-      ok(r.marstal.nacht && r.marstal.wahl && r.marstal.seeZu && r.marstal.feuer === 6 && r.marstal.quelle && r.marstal.land === 'Dänemark', `${stufe}: Nacht in Marstal mit Feuern und Hinweis (${txt})`);
-      ok(r.birkholm, `${stufe}: Birkholm ohne Feuer, mit Hinweis (${txt})`);
+      ok(r.marstal.nacht && r.marstal.wahl && r.marstal.seeZu && r.marstal.feuer === 16 && /* 6 im Hafen, 10 in der Umgebung */ r.marstal.quelle && r.marstal.land === 'Dänemark', `${stufe}: Nacht in Marstal mit Feuern und Hinweis (${txt})`);
+      ok(r.birkholm, `${stufe}: Birkholm ohne eigenes Feuer, mit Hinweis und fernen Feuern (${txt})`);
       ok(!r.schattenNachts && r.schattenTag, `${stufe}: Sonnenschatten nur bei Tag (${txt})`);
       ok(!r.lektion && r.danach, `${stufe}: Lektionen bei Tag, danach wieder Nacht (${txt})`);
       ok(r.achtern === '001' && r.steuerbord === '010' && r.backbord === '100', `${stufe}: Laternen nur im eigenen Sektor (${txt})`);
