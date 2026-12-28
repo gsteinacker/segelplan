@@ -1991,6 +1991,61 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenBucht() {
+    // Schalter „bucht“: aus gibt es nur die eine Heck–Mitte zur Landseite, an folgt sie Ende und Seite der gewählten Leine.
+    // In beiden Stellungen hat sie draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord
+    for (const [w, h] of [[1280, 800], [390, 844]]) for (const an of [false, true]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], mobil = w < 800, wo = `${w}px, Schalter ${an ? 'an' : 'aus'}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: w, height: h, isMobile: mobil, hasTouch: mobil });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&probe=${an ? '' : '-'}bucht`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.evaluate((m) => { (document.querySelector('#startleiste .los') as HTMLElement).click(); const H = (window as any).__hafen; if (m) H.lesson('verholen'); else H.setTask('ablegen'); H.setPaused(false); }, mobil);
+      await page.waitForFunction(() => !document.body.classList.contains('leiste-fliegt'), { timeout: 20000 });
+      // erst tippen, wenn der Leinenkasten steht: Er fliegt nach dem Start herein
+      await page.waitForFunction(() => { const y = document.querySelector('.hs-leinen')!.getBoundingClientRect().top, W = window as any; W.__ruhig = y && y === W.__y ? (W.__ruhig ?? 0) + 1 : 0; W.__y = y; return W.__ruhig > 5; }, { polling: 150, timeout: 20000 });
+      const knopf = (text: string) => page.evaluate((t) => { const b = [...document.querySelectorAll('.hs-leinen button')].find((e) => e.textContent === t && e.getBoundingClientRect().width); if (!b) return null; const q = b.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2] as [number, number]; }, text);
+      const tippe = async (text: string) => { const q = await knopf(text); ok(q, `${wo}: Knopf „${text}“ da`); if (q) await page.mouse.click(...q); await sleep(200); };
+      const halte = async (text: string) => { const q = await knopf(text); ok(q, `${wo}: Knopf „${text}“ da`); if (!q) return; await page.mouse.move(...q); await page.mouse.down(); await sleep(1200); await page.mouse.up(); await sleep(100); };
+      const punkt = async (id: string) => { await page.click(`.dk-punkt[data-leine="${id}"]`); await sleep(200); };
+      const name = () => page.evaluate(() => (document.querySelector('.ln-name') as HTMLElement).innerText);
+      const laenge = (id: string) => page.evaluate((i) => (window as any).__hafen.mooring.lines[i].att?.length ?? 0, id);
+      const passt = () => page.evaluate(() => { const n = document.querySelector('.ln-name')!.getBoundingClientRect(), k = document.querySelector('.ln-titel')!.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector('.ln-name')!); return n.width > 0 && r.getBoundingClientRect().right <= k.right + 1; });
+      const kai = mobil ? 'bb' : 'stb', K = mobil ? 'Bb' : 'Stb', gegen = mobil ? 'stb' : 'bb', G = mobil ? 'Stb' : 'Bb';
+      const tempo = (n: number) => page.evaluate((v) => { (window as any).__hafen.test.warp = v; }, n);
+      // alle vier Lagen wählen und wieder abwählen (am Smartphone macht der Knopf dem Namen Platz)
+      for (const [ende, text] of [['achter', 'Heck'], ['vor', 'Bug']]) for (const [seite, S] of [[gegen, G], [kai, K]]) {
+        if (mobil && !an && ende === 'vor') continue;
+        await punkt(`${ende}-${seite}`); await tippe('Bucht');
+        const soll = an ? `Bucht ${text}–Mitte ${S}` : 'Bucht Heck–Mitte', n = await name();
+        ok(n === soll && await passt(), `${wo}: ${ende}-${seite}, dann „Bucht“: ${soll} (${n})`);
+        if (mobil) { await punkt('mittel-bb'); await punkt('mittel-bb'); } else await tippe('Bucht');
+      }
+      if (mobil && !an) { await punkt('vor-bb'); ok(!(await knopf('Bucht')), `${wo}: bei der Vorleine kein Knopf „Bucht“`); await punkt('vor-bb'); }
+      for (const ende of an ? ['achter', 'vor'] : ['achter']) {
+        await punkt(`${ende}-${kai}`); await tippe('Bucht'); await tippe('ausbringen'); await tempo(4);
+        const id = await page.waitForFunction((v) => Object.values((window as any).__hafen.mooring.lines as Record<string, any>).find((l) => l.def.back && l.att && l.def.cleat === v)?.def.id, { timeout: 60000 }, ende === 'vor' ? 'bug' : 'heck').then((x) => x.jsonValue() as Promise<string>, () => '');
+        await tempo(1);
+        ok(id, `${wo}: ${ende}, Bucht fest`); if (!id) continue;
+        ok(await page.evaluate((i, s) => (window as any).__hafen.mooring.lines[i].side === s, id, mobil ? 1 : -1), `${wo}: ${id} auf der Seite des Kais`);
+        // andere Leine wählen und über den Punkt im Plan zurück
+        await punkt(`mittel-${kai}`); ok(/^Mittelleine/.test(await name()), `${wo}: Mittelleine neben der Bucht antippbar`);
+        await punkt(id); ok(/^Bucht/.test(await name()), `${wo}: feste Bucht über ihren Punkt wählbar`);
+        const l0 = await laenge(id); await halte('fieren'); const l1 = await laenge(id); await halte('dicht'); const l2 = await laenge(id);
+        ok(l1 > l0 + 0.2 && l2 < l1 - 0.2, `${wo}: ${id} fieren und dichtholen (${[l0, l1, l2].map((v) => v.toFixed(2)).join(' → ')} m)`);
+        if (process.env.BILD) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/bucht-${w}-${an ? 'an' : 'aus'}-${ende}.png` }); }
+        await tippe('los'); await tempo(4);
+        ok(await page.waitForFunction((i) => { const l = (window as any).__hafen.mooring.lines[i]; return !l.att && !l.wet && !l.busy; }, { timeout: 40000 }, id).then(() => true, () => false), `${wo}: ${id} los und wieder an Bord`);
+        await sleep(200);
+        ok(!(await page.evaluate((i) => (document.querySelector(`.dk-punkt[data-leine="${i}"]`) as HTMLElement).offsetWidth, id)), `${wo}: ohne feste Bucht kein Punkt`);
+        await tempo(1);
+        if (mobil) { await punkt('mittel-bb'); await punkt('mittel-bb'); } else await tippe('Bucht');
+      }
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+      await ctx.close();
+    }
+  },
   async hafenStartbild() {
     // Schalter „startbild“ (ADR 0046): aus bleibt die Startleiste; an führt der Weg über Kacheln, Suche, Revier und Leiste bis ins Fahren
     for (const [w, h, an] of [[1280, 800, false], [1280, 800, true], [390, 844, true]] as const) {

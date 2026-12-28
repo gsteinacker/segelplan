@@ -7,7 +7,7 @@ import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { Mooring } from '../src/hafen/crew';
 import { findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { punktIn } from '../src/model/umriss';
-import { buildManeuverParams, initialState } from '../src/physics/maneuver';
+import { buildManeuverParams, initialState, step } from '../src/physics/maneuver';
 
 type P = [number, number];
 const arg = process.argv.slice(2), nur = arg.find((a) => !a.startsWith('--'))?.split(','), alles = arg.includes('--alles');
@@ -113,7 +113,34 @@ function hafen(wo: string, g: Harbor, bootId: string) {
     }
   }
 }
+/** Bucht (Schalter „bucht“): an beiden Seiten, achtern und vorn – ausbringen, fieren, dichtholen, loswerfen. Ohne den Schalter bleibt es bei der einen Heck–Mitte */
+function buchten() {
+  const eigen = findBoat('hr352', HARBOR_BOATS)!, h = buildHarbor(eigen), mp = buildManeuverParams(eigen), z = h.tasks.laengsseits.zone!, D = 1 / 60, was: string[] = [];
+  const env = { windSpeed: 0, windFrom: 0, current: [0, 0] as P };
+  for (const psi of [0, Math.PI]) for (const id of ['bucht', 'buchtvorn'] as LineId[]) {
+    const s = initialState(z.x, z.y, psi), m = new Mooring(mp, h, 2), seite = psi ? -1 : 1, wo = `${id} ${seite > 0 ? 'Bb' : 'Stb'}`;
+    m.buchten = true; m.reset(h.tasks.laengsseits, s, 2);
+    const lauf = (sek: number, zieh = 0, bis = () => false) => { for (let t = 0; t < sek && !bis(); t += D) { if (zieh) m.haul(id, zieh, D); step(mp, s, { throttle: 0, rudder: 0 }, env, h.obstacles, D, [], m.attachments()); m.update(D); } };
+    m.command(id, 'fest', { side: seite });
+    lauf(60, 0, () => !!m.lines[id].att);
+    const l = m.lines[id], a = l.att;
+    if (!a?.b2 || !l.anchor) { was.push(`${wo} nicht fest`); continue; }
+    const [u, q] = rel(s, psi, l.anchor);
+    if (l.side !== seite || q * seite < 0 || (id === 'bucht' ? u > 1.5 || a.bx > 0 : u < -1.5 || a.bx < 0) || Math.abs(a.b2[0]) > 0.1) was.push(`${wo} liegt falsch (Poller ${u.toFixed(1)} m voraus der Mitte)`);
+    if (!l.slip || m.isFast(id === 'bucht' ? 'buchtvorn' : 'bucht')) was.push(`${wo}: Art verwechselt`);
+    const vor = a.length; lauf(2, 1); const lang = a.length; lauf(3, -1); const kurz = a.length;
+    if (lang < vor + 0.9 || kurz > lang - 0.9 || a.tension <= 0) was.push(`${wo} fiert oder holt nicht (${vor.toFixed(1)}, ${lang.toFixed(1)}, ${kurz.toFixed(1)} m, ${a.tension.toFixed(0)} N)`);
+    // die zweite derselben Art geht an die andere Seite
+    if (m.partner(l)?.def.id !== `${id}2`) was.push(`${wo} ohne Partner`);
+    m.command(id, 'los'); lauf(30, 0, () => !l.att && !l.wet && !l.busy);
+    if (l.att || l.wet || l.busy) was.push(`${wo} nicht wieder an Bord`);
+  }
+  if (new Mooring(mp, h, 1).partner(new Mooring(mp, h, 1).lines.bucht)) was.push('ohne Schalter hat die Bucht eine zweite Seite');
+  console.log(`Bucht: beide Seiten, achtern und vorn, fieren, dichtholen, los ${was.length ? was.join('; ') + ' ABWEICHUNG' : 'OK'}`);
+  if (was.length) process.exitCode = 1;
+}
 const teil = (arg.find((a) => a.startsWith('--teil='))?.slice(7) ?? '0/1').split('/').map(Number);
+if (teil[0] === 0 && (!nur || nur.includes('uebung'))) buchten();
 for (const bootId of boote) {
   const eigen = findBoat(bootId, HARBOR_BOATS)!;
   if (teil[0] === 0 && (!nur || nur.includes('uebung'))) hafen(`Übungshafen ${bootId}`, buildHarbor(eigen), bootId);
