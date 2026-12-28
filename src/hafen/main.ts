@@ -263,6 +263,7 @@ const nachtlichter = new Nachtlichter();
 stage.scene.add(nachtlichter.group);
 const lampe = new Handlampe(stage.water);
 nachtlichter.group.add(lampe.licht, lampe.licht.target);
+let nachtWechsel: ((an: boolean) => void) | null = null;
 /** Nacht nach der Startleiste bzw. nach der Lektion; nur wo Feuer und Laternen bekannt sind */
 function stelleNacht(an = lesson ? !!lesson.setup.nacht : st.nacht) {
   an &&= !!harbor.feuer;
@@ -276,6 +277,7 @@ function stelleNacht(an = lesson ? !!lesson.setup.nacht : st.nacht) {
   quelleFeuer.textContent = !an || !harbor.attribution ? '' : harbor.feuer?.length ? ' · Feuer vielleicht unvollständig, Laternen erfunden' : ' · Hier ist kein Feuer verzeichnet, Laternen erfunden';
   setLampe(an && lampe.an);
   if (neu && st.cam !== 'frei') snapCamera();
+  if (neu) nachtWechsel?.(an);
 }
 const isWater = (x: number, y: number) => istWasser(harbor, x, y);
 
@@ -1268,13 +1270,28 @@ const leiste = startleiste(letzteWahl, {
 });
 document.getElementById('app')!.append(leiste.root);
 /** Nur hier gabelt sich der Weg: Schalter an, dann übernimmt der Startbildschirm die Regler der Startleiste. Lädt er nicht, bleibt die Leiste */
+/** Tag und Nacht mit Blende wechseln (Schalter „startbild“): abdunkeln, umstellen, im Hintergrund übersetzen, aufblenden */
+const blendeEl = el('div', { id: 'tagblende', 'aria-hidden': 'true' }, el('i'));
+let blenden = 0;
+async function blende(nacht: boolean, stelleUm: () => void, weich = true) {
+  blenden++;
+  blendeEl.className = nacht ? 'an nacht' : 'an';
+  try {
+    await new Promise((r) => setTimeout(r, weich ? 380 : 0)); // Dauer der Blende in startbild.css
+    stelleUm();
+    await stage.vorbereiten();
+  } finally { if (!--blenden) blendeEl.classList.remove('an'); }
+}
 async function baueStartbild() {
   if (startbild || !schalter('startbild')) return;
   document.body.classList.add('mit-startbild');
   try {
     const m = await import('./startbild');
     // Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
-    startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); } });
+    startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, blende });
+    document.getElementById('viewport')!.after(blendeEl);
+    // auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
+    nachtWechsel = (an) => { if (!blenden) void blende(an, () => {}, false); };
     document.getElementById('app')!.append(startbild.dock, startbild.root);
     new ResizeObserver(() => { if (einstellen) focusView(); }).observe(startbild.dock);
     stage.setRuhe(() => !ersterRahmen && !!startbild?.offen);

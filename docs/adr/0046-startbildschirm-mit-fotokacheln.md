@@ -18,6 +18,9 @@ Aus vier Entwürfen hat Entwurf D überzeugt: Fotokacheln, alle Reviere auf eine
 - **Bilder aus dem Spiel,** aufgenommen mit `scripts/startbilder.ts`, geladen erst, wenn eine Kachel sichtbar wird. Sie sind Fotos des Modells, keine echten; so stimmt das Versprechen mit dem, was man bekommt.
 - **Balken der Boote gerechnet,** nicht geschätzt: drei kurze Fahrten im Manövriermodell (`bootsnoten.ts`), als „Modell“ gekennzeichnet.
 - **Verdecktes Bild ruht:** Solange der Überblick offen ist, zeichnet die 3D-Szene nicht (`setRuhe`).
+- **Zurück führt dorthin, wo man herkam:** Boote, Lektionen und Revier, aus der Leiste geöffnet, schließen in den Hafen, nicht in den Überblick.
+- **Tag und Nacht ist eine Taste, kein Fenster.** Beim ersten Wechsel müssen alle Oberflächen neu übersetzt werden, weil sich die Zahl der Lichter ändert (gemessen 4,8 s Stillstand). `stage.vorbereiten`
+  erledigt das im Hintergrund, eine Blende mit Mond oder Sonne deckt es ab. Die Tide steht darum im Fenster „Ort“. Erst bei „Leinen los“ umzuschalten hätte die Wartezeit nur verschoben.
 - **Links behalten Vorrang:** Wer mit Hafen, Aufgabe oder Stelle in der Adresse kommt, landet direkt dort.
 
 ## Folgen

@@ -115,7 +115,14 @@ body.startbild-offen #startdock { visibility: hidden; }
 #startdock .seg button { flex: 1; min-height: 40px; }
 #startdock .seg button:disabled { opacity: .45; cursor: default; }
 #startdock select { width: 100%; min-height: 42px; font-size: 16px; }
-.sd-tag { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+#startdock .sd-taste:disabled { opacity: .45; cursor: default; }
+/* Blende zwischen Tag und Nacht: Sonne oder Mond steigt auf, während die Oberflächen im Hintergrund übersetzt werden */
+#tagblende { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: linear-gradient(#bfe0ee, #f6e3bd); opacity: 0; pointer-events: none; transition: opacity .38s ease; }
+#tagblende.nacht { background: linear-gradient(#040a14, #10273c); }
+#tagblende.an { opacity: 1; }
+#tagblende i { width: 64px; height: 64px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 60px 18px rgba(255, 211, 77, .55); transform: translateY(22vh); transition: transform 1.4s cubic-bezier(.2, .7, .3, 1); }
+#tagblende.nacht i { background: #e9eef5; box-shadow: 0 0 50px 10px rgba(200, 220, 255, .35); }
+#tagblende.an i { transform: translateY(-8vh); }
 #startdock .sl-rose { width: 150px; height: 150px; }
 #startdock .sl-mehrbtn { display: none; }
 .sd-wind > * + * { margin-top: 10px; }

@@ -2010,7 +2010,23 @@ const TESTS: Record<string, () => Promise<void>> = {
       await auf(); await klick('#startbild .sb-k.gross'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 60000 });
       const g = await spiel();
       ok(g.hafen === 'birkholm' && g.boot === 'folkeboot' && g.wind === 17, `${wo}: „Weiter in Birkholm“ fährt sofort los wie zuletzt`);
-      await auf('hafen=bagenkop&'); const l = await spiel();
+      // Aus dem Hafen geöffnete Seiten führen in den Hafen zurück, nicht in den Überblick
+      await auf('hafen=bagenkop&');
+      for (const [f, text] of [['boot', 'alle'], ['aufgabe', 'Lektionen'], ['ort', 'Häfen in der Nähe']]) {
+        await klick(`[data-fenster=${f}]`);
+        await page.evaluate((t) => { [...document.querySelectorAll<HTMLElement>('#sd-fenster button')].find((b) => b.textContent!.startsWith(t))!.click(); }, text);
+        const auf1 = (await spiel()).offen; await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click());
+        ok(auf1 && !(await spiel()).offen, `${wo}: „Zurück“ aus „${text}“ führt in den Hafen`);
+        await klick(`[data-fenster=${f}]`);
+      }
+      for (const nacht of [true, false]) {
+        const vorher = await page.evaluate(() => (window as any).__hafen.sim.x);
+        await klick('[data-fenster=tag]');
+        const sofort = await page.evaluate(() => ({ text: document.querySelector('[data-fenster=tag]')!.textContent, fenster: !document.getElementById('sd-fenster')!.hidden, blende: document.getElementById('tagblende')!.classList.contains('an') }));
+        await page.waitForFunction((n) => (window as any).__hafen.st.nacht === n && !document.getElementById('tagblende')!.classList.contains('an'), { timeout: 20000 }, nacht);
+        ok(sofort.text === (nacht ? 'Nacht' : 'Tag') && !sofort.fenster && sofort.blende && vorher === await page.evaluate(() => (window as any).__hafen.sim.x), `${wo}: Taste schaltet auf ${nacht ? 'Nacht' : 'Tag'}, mit Blende und ohne Fenster`);
+      }
+      const l = await spiel();
       ok(l.hafen === 'bagenkop' && !l.offen, `${wo}: Link zu einem Hafen führt gleich dorthin`);
       ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();

@@ -33,6 +33,9 @@ export interface Stage {
   /** Nachtsparen neu anwenden (Messung) */
   sparen: () => void;
   setNacht: (an: boolean) => void;
+  /** Alle Oberflächen für die jetzige Beleuchtung im Hintergrund übersetzen; solange steht das Bild. Der erste Wechsel auf Nacht
+   *  hielte sonst alles bis zu 5 s an, weil sich mit den Laternen die Zahl der Lichter in jedem Shader ändert */
+  vorbereiten: () => Promise<void>;
   /** Dunst in der Ferne (Dichte je m); ohne Angabe wie bisher */
   setDunst: (dichte?: number) => void;
   readonly nacht: boolean;
@@ -229,12 +232,24 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     camTween = { from: camera.position.clone(), to: pos, tFrom: controls.target.clone(), tTo: tgt, t: 0 };
   };
 
-  let bildNr = 0, ruhe = () => false;
+  let bildNr = 0, ruhe = () => false, uebersetzt = 0;
+  const vorbereiten = async () => {
+    uebersetzt++;
+    try {
+      // wie im Betrieb in ein Zwischenbild gezeichnet: Farbraum und Tonwerte gehören zum Programm
+      const vorher = renderer.getRenderTarget();
+      renderer.setRenderTarget(composer.readBuffer);
+      scene.updateMatrixWorld();
+      const fertig = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(vorher);
+      await Promise.race([fertig, new Promise((r) => setTimeout(r, 10000))]);
+    } finally { uebersetzt--; }
+  };
   const clock = new THREE.Timer();
   const loop = () => {
     clock.update();
     const raw = clock.getDelta();
-    if (ruhe()) { requestAnimationFrame(loop); return; }
+    if (uebersetzt || ruhe()) { requestAnimationFrame(loop); return; }
     for (const f of onRawFrame) f(raw);
     const dt = Math.min(0.1, raw); // bis herab zu 10 Bildern/s in Echtzeit, darunter Zeitlupe statt Sprüngen
     const t = clock.getElapsed();
@@ -271,6 +286,6 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
 
   return {
     renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus, setQualitaet,
-    get qualitaet() { return qualitaet; }, setNacht, setDunst, sparen, setRuhe: (f: () => boolean) => { ruhe = f; }, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
+    get qualitaet() { return qualitaet; }, setNacht, vorbereiten, setDunst, sparen, setRuhe: (f: () => boolean) => { ruhe = f; }, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
   };
 }

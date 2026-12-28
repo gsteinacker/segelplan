@@ -339,7 +339,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     aendere: (teil: Partial<Wahl>) => setze(teil),
     lausche: (f: () => void) => { nachZeichnen = f; },
     stand: () => ({ laedt, fehler: ladefehler, hafen: lektion() ? hafen().id : laedt ?? w.hafen, verfuegbar: hafen().available, lektion: lektion(), wind: lektion() ? { kn: lektionsWind(lektion()!, boot()), von: lektion()!.setup.wind.fromDeg } : { kn: w.windKn, von: w.windFromDeg }, nacht: lektion() ? !!lektion()!.setup.nacht : w.nacht, laeuft }),
-    teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tag: [zeitSel.root, tideSel.root], see: seeSel.root, ort: belSel.root, vorfuehren: vorSeg.root,
+    teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tide: tideSel.root, see: seeSel.root, ort: belSel.root, vorfuehren: vorSeg.root,
       antrieb: antriebSeg.root, propeller: propSeg.root, hinweise: [ladeHin, antriebHin, tiefe, o.quelle], los: losBtn },
   };
 }

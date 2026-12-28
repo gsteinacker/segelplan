@@ -27,7 +27,7 @@ export interface Startbild {
   /** Leinen los: für „Weiter in …“ merken */
   gestartet: (w: Wahl) => void;
 }
-interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void }
+interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; blende: (nacht: boolean, stelleUm: () => void) => Promise<void> }
 
 const datei = (alle: Record<string, string>) => Object.fromEntries(Object.entries(alle).map(([k, v]) => [k.replace(/^.*\/|\.webp$/g, ''), v]));
 const HAFENBILD = datei(import.meta.glob('../../segelschule/bilder/haefen/*.webp', { eager: true, query: '?url', import: 'default' }));
@@ -268,6 +268,7 @@ export function startbild(o: Opt): Startbild {
   /** Rollstand je Ebene, damit „Zurück“ dort landet, wo man war */
   const stand: number[] = [];
   function gehe(s: Seite) { stand[weg.length - 1] = root.scrollTop; weg.push(s); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  /** aus dem Hafen nur die gewünschte Seite: „Zurück“ führt dann wieder in den Hafen, nicht in den Überblick */
   function oeffne(neu: Seite[]) { weg = neu; offen = true; root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
   function schliesse() { offen = false; root.hidden = true; document.body.classList.remove('startbild-offen'); inhalt.replaceChildren(); kartenWache?.disconnect(); o.nachDemWechsel(); }
   function zurueck(): boolean {
@@ -279,48 +280,55 @@ export function startbild(o: Opt): Startbild {
 
   // ── Leiste im Hafen ──
   type Fenster = 'ort' | 'boot' | 'wind' | 'tag' | 'aufgabe';
+  /** Tag und Nacht öffnen kein Fenster, die Taste schaltet um */
+  let blendet: boolean | null = null;
+  function schalteTag() {
+    if (blendet !== null || L.stand().lektion || L.stand().laedt) return;
+    blendet = !L.wahl.nacht; fenster(null);
+    void o.blende(blendet, () => { const n = blendet!; blendet = null; L.aendere({ nacht: n }); });
+  }
   let fensterArt: Fenster | null = null;
   const kasten = el('div', { class: 'sd-fenster', id: 'sd-fenster', role: 'group', hidden: '' }), hinweise = el('div', { class: 'sd-hinweise' }, o.stelle, ...T.hinweise.slice(0, -1)), quellen = el('details', { class: 'sd-quellen' }, el('summary', {}, '© OpenStreetMap-Mitwirkende (ODbL) · nicht zur Navigation · Quellen'), T.hinweise[T.hinweise.length - 1]);
   const tasten = Object.fromEntries((['ort', 'boot', 'wind', 'tag', 'aufgabe'] as Fenster[]).map((f) => {
-    const b = knopf('sd-taste', () => fenster(fensterArt === f ? null : f), zeichen(f === 'aufgabe' ? 'ziel' : f), el('span', {}));
-    b.dataset.fenster = f; b.setAttribute('aria-controls', 'sd-fenster'); return [f, b];
+    const b = knopf('sd-taste', () => (f === 'tag' ? schalteTag() : fenster(fensterArt === f ? null : f)), zeichen(f === 'aufgabe' ? 'ziel' : f), el('span', {}));
+    b.dataset.fenster = f; if (f !== 'tag') b.setAttribute('aria-controls', 'sd-fenster'); return [f, b];
   })) as Record<Fenster, HTMLButtonElement>;
   const dock = el('section', { id: 'startdock', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' }, quellen, hinweise, kasten, el('div', { class: 'sd-leiste' }, ...Object.values(tasten)), T.los);
 
   // Regler der Startleiste ziehen einmal um; welche gerade gelten, entscheidet weiter sie
-  const windFenster = el('div', { class: 'sd-wind' }, el('div', { class: 'sl-wetter' }, ...T.wetter), ...T.mehr, T.see), tagFenster = el('div', { class: 'sd-tag' }, ...T.tag);
+  const windFenster = el('div', { class: 'sd-wind' }, el('div', { class: 'sl-wetter' }, ...T.wetter), ...T.mehr, T.see);
   const antrieb = el('div', { class: 'sd-paar' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), T.antrieb), el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), T.propeller));
 
   function fensterInhalt(f: Fenster): Node[] {
     const w = L.wahl, s = L.stand();
     if (f === 'wind') return [windFenster];
-    if (f === 'tag') return [tagFenster];
     if (f === 'ort') {
       const r = reviere.find((x) => x.haefen[s.hafen]);
-      return [el('div', { class: 'sd-kopf' }, el('b', {}, ohneArt(s.hafen)), el('small', {}, r?.name ?? 'erfunden, zum Üben')), T.ort,
-        el('div', { class: 'sd-paar' }, r ? knopf('ghost', () => oeffne([{ art: 'start' }, { art: 'revier', id: r.id }]), 'Häfen in der Nähe') : null, knopf('ghost', () => oeffne([{ art: 'start' }]), 'Alle Reviere und Törns'))];
+      return [el('div', { class: 'sd-kopf' }, el('b', {}, ohneArt(s.hafen)), el('small', {}, r?.name ?? 'erfunden, zum Üben')), T.ort, T.tide,
+        el('div', { class: 'sd-paar' }, r ? knopf('ghost', () => oeffne([{ art: 'revier', id: r.id }]), 'Häfen in der Nähe') : null, knopf('ghost', () => oeffne([{ art: 'start' }]), 'Alle Reviere und Törns'))];
     }
     if (f === 'boot') {
       const zuletzt = (Array.isArray(lies(BOOTE)) ? lies(BOOTE) as unknown[] : []).filter((x): x is string => typeof x === 'string' && !!findBoat(x, HARBOR_BOATS));
       const ids = [...new Set([w.boot, ...zuletzt, 'vindo50ketch', 'avenir', 'hr352'])].slice(0, 3);
       return [el('div', { class: 'sd-boote' }, ...ids.map((id) => { const b = findBoat(id, HARBOR_BOATS)!; return kachel({ bild: BOOTSBILD[id], titel: bootsKurz(b), unter: `${zahl(b.hull.loa)} m`, an: id === w.boot, cls: 'boot', daten: { boot: id } }, () => L.aendere({ boot: id })); })),
-        el('div', { class: 'sd-kopf' }, el('small', {}, zuletzt.length ? 'zuletzt gefahren' : 'zum Beispiel'), knopf('sb-mischen', () => oeffne([{ art: 'start' }, { art: 'boote' }]), `alle ${HARBOR_BOATS.length} Boote`)), antrieb];
+        el('div', { class: 'sd-kopf' }, el('small', {}, zuletzt.length ? 'zuletzt gefahren' : 'zum Beispiel'), knopf('sb-mischen', () => oeffne([{ art: 'boote' }]), `alle ${HARBOR_BOATS.length} Boote`)), antrieb];
     }
     const chip = (name: string, an: boolean, teil: Partial<Wahl>) => { const b = knopf(`sb-chip${an ? ' an' : ''}`, () => L.aendere({ vorfuehren: false, ...teil }), name); b.setAttribute('aria-pressed', String(an)); return b; };
     return [el('div', { class: 'sb-chips' }, chip('Frei fahren', w.modus === 'frei', { modus: 'frei' }), ...AUFGABEN.filter((a) => !s.lektion && s.verfuegbar.includes(a.id)).map((a) => chip(a.name, w.modus === 'aufgabe' && w.aufgabe === a.id, { modus: 'aufgabe', aufgabe: a.id }))),
-      s.lektion ? el('div', { class: 'sd-kopf' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)) : null, T.vorfuehren, knopf('ghost', () => oeffne([{ art: 'start' }, { art: 'lektionen' }]), 'Lektionen')].filter((x): x is HTMLElement => !!x);
+      s.lektion ? el('div', { class: 'sd-kopf' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)) : null, T.vorfuehren, knopf('ghost', () => oeffne([{ art: 'lektionen' }]), 'Lektionen')].filter((x): x is HTMLElement => !!x);
   }
   function fenster(f: Fenster | null) { fensterArt = f; zeichneDock(); }
   function zeichneDock() {
-    const w = L.wahl, s = L.stand(), text: Record<Fenster, string> = {
+    const w = L.wahl, s = L.stand(), nacht = blendet ?? s.nacht, text: Record<Fenster, string> = {
       ort: ohneArt(s.hafen).replace(/ \(.*/, ''), boot: bootsKurz(findBoat(w.boot, HARBOR_BOATS)!), wind: s.wind.kn ? `${bft(s.wind.kn)} Bft ${compassName(s.wind.von)}` : 'kein Wind',
-      tag: s.nacht ? 'Nacht' : 'Tag', aufgabe: s.lektion ? 'Lektion' : w.modus === 'aufgabe' ? AUFGABEN.find((a) => a.id === w.aufgabe)!.name : 'Frei' };
+      tag: nacht ? 'Nacht' : 'Tag', aufgabe: s.lektion ? 'Lektion' : w.modus === 'aufgabe' ? AUFGABEN.find((a) => a.id === w.aufgabe)!.name : 'Frei' };
     for (const [f, b] of Object.entries(tasten) as [Fenster, HTMLButtonElement][]) {
       const t = b.querySelector('span:last-child')!; if (t.textContent !== text[f]) t.textContent = text[f];
-      b.classList.toggle('an', f === fensterArt); b.setAttribute('aria-expanded', String(f === fensterArt));
-      b.setAttribute('aria-label', `${{ ort: 'Ort', boot: 'Boot', wind: 'Wind', tag: 'Tageszeit und Tide', aufgabe: 'Aufgabe' }[f]}: ${text[f]}`);
+      b.classList.toggle('an', f === fensterArt);
+      if (f === 'tag') { b.disabled = !!s.lektion; b.title = s.lektion ? 'Das legt die Lektion fest' : nacht ? 'Auf Tag umschalten' : 'Auf Nacht umschalten'; } else b.setAttribute('aria-expanded', String(f === fensterArt));
+      b.setAttribute('aria-label', `${{ ort: 'Ort', boot: 'Boot', wind: 'Wind', tag: 'Tageszeit umschalten', aufgabe: 'Aufgabe' }[f]}: ${text[f]}`);
     }
-    tasten.tag.firstElementChild!.replaceWith(zeichen(s.nacht ? 'nacht' : 'tag'));
+    tasten.tag.firstElementChild!.replaceWith(zeichen(nacht ? 'nacht' : 'tag'));
     quellen.hidden = T.hinweise[T.hinweise.length - 1].hidden;
     hinweise.hidden = [...hinweise.children].every((x) => (x as HTMLElement).hidden);
     const neu = fensterArt ? fensterInhalt(fensterArt) : [];
