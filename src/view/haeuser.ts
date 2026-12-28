@@ -4,6 +4,7 @@ import { FENSTERLICHT, istHalle, satteldach } from './mauerwerk';
 import { mitSichtkegel, nurAussen } from './sichtkegel';
 import { gekappt, walmdach } from './walmdach';
 import { baueHauszeilen, hinterZeile } from './hauszeile';
+import { MUSTER } from './fassade';
 
 // Landestypische Häuser in echten Häfen (ADR 0029). Echt sind Umriss und Lage, in den Niederlanden auch Dachform, Höhe und Baujahr (3DBAG).
 // Farben, Fenster, Türen und Läden sind erfunden, nach Faustregeln für das Land. Geschosszahlen in Dänemark und Kroatien sind geschätzt und
@@ -67,15 +68,6 @@ const OHNE_ANGABE = 6.5;
 const zufall = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
 const wahl = <T,>(l: readonly T[], k: number) => l[Math.floor(zufall(k) * l.length)];
 
-const RAUSCHEN = /* glsl */ `
-  float hz(vec2 p) { p = fract(p * vec2(0.1031, 0.1237)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
-  float rz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hz(i), hz(i + vec2(1, 0)), f.x), mix(hz(i + vec2(0, 1)), hz(i + vec2(1, 1)), f.x), f.y); }
-  // w: Größe eines Bildpunkts; wird von der stetigen Lage auf der Wand genommen, sonst entstehen Striche an den Fensterachsen
-  float feld(vec2 p, vec2 a, vec2 b, vec2 w) { vec2 k = smoothstep(a - w, a + w, p) * (1.0 - smoothstep(b - w, b + w, p)); return k.x * k.y; }
-  float matt;
-`;
-
 /** vWand: Lage auf der Wand, Wandlänge, Höhe über Boden, Traufhöhe (m); vStil: Stil, Zufallszahl des Hauses */
 const WAND = /* glsl */ `
   vec3 c = diffuseColor.rgb; matt = 0.92;
@@ -91,38 +83,43 @@ const WAND = /* glsl */ `
     c *= 0.92 + 0.13 * rz(q * 1.3) - 0.05 * rz(q * 7.0);
     if (id == HR) c = mix(c, vec3(0.52, 0.47, 0.4), 0.4 * smoothstep(0.62, 0.8, rz(q * vec2(0.5, 0.8) + vStil.y * 40.0))); // abgeplatzt, ausgeblichen
   }
+  // Zufallszahl des Hauses in festen Stufen: Rundungsfehler von Bildpunkt zu Bildpunkt ließen sonst einzelne Fenster in Strichen flimmern
+  float saat = floor(vStil.y * 211.0) / 211.0;
   c *= 0.88 + 0.16 * rz(q * 0.6 + vStil.y * 9.0);
   c *= 1.0 - 0.22 * smoothstep(0.7, 0.0, traufe - q.y) * step(q.y, traufe);                       // Schatten unter der Traufe
   c = mix(c, SOCKEL[id], (1.0 - smoothstep(0.42 - px.y, 0.42 + px.y, q.y)) * 0.9);
-  if (id <= NL_MITTE) c = mix(c, vec3(0.78, 0.76, 0.7), feld(vec2(0.0, q.y), vec2(-1.0, traufe - 0.28), vec2(1.0, traufe - 0.02), px)); // Holzgesims
-  float achsen = floor((vWand.y - fe.x - 0.35) / fe.z) + 1.0, reihen = max(1.0, floor((traufe + 0.1) / fe.w));
-  if (achsen >= 1.0 && vWand.y > fe.x + 0.35 && traufe > 2.2 && q.y < traufe) {
-    float breit = vWand.y / achsen, i = min(achsen - 1.0, floor(q.x / breit)), j = min(reihen - 1.0, floor(q.y / fe.w));
-    vec2 l = vec2(q.x - (i + 0.5) * breit, q.y - j * fe.w);
-    float z = hz(vec2(i + floor(vWand.y * 7.0) + vStil.y * 31.0, j)), hoch = fe.y * (j > 0.5 && id <= NL_MITTE ? 0.82 : 1.0), unten = min(0.85, fe.w - hoch - 0.35);
-    if (id == FACH || id == DE_FACH) {
+  if (id <= NL_MITTE) c = mix(c, vec3(0.78, 0.76, 0.7), streifen(q.y, traufe - 0.28, traufe - 0.02, px.y)); // Holzgesims
+  // Schmale Wände bekommen ein schmaleres Fenster statt keins; im Giebel über der Traufe sitzt eins in der Mitte, wo die Dachschräge Platz lässt
+  bool giebel = q.y > traufe && vWand.y > (id == HR ? 8.0 : 5.2);
+  float fb = min(fe.x, vWand.y - 0.45), achsen = giebel ? 1.0 : max(1.0, floor((vWand.y - fe.x - 0.35) / fe.z) + 1.0), reihen = max(1.0, floor((traufe + 0.1) / fe.w));
+  if (vWand.y > 1.1 && traufe > 2.2 && (giebel || q.y < traufe)) {
+    float breit = vWand.y / achsen, i = clamp(floor(q.x / breit), 0.0, achsen - 1.0), j = giebel ? reihen : clamp(floor(q.y / fe.w), 0.0, reihen - 1.0);
+    vec2 l = vec2(q.x - (i + 0.5) * breit, q.y - (giebel ? traufe : j * fe.w)), zelle = vec2(breit, fe.w);
+    float z = hz(vec2(i + floor(vWand.y * 7.0) + saat * 31.0, j)), hoch = fe.y * (j > 0.5 && id <= NL_MITTE ? 0.82 : 1.0), unten = min(0.85, fe.w - hoch - 0.35);
+    if ((id == FACH || id == DE_FACH) && !giebel) {
       // Ständer neben den Fenstern und zwischen den Achsen, Riegel an Schwelle, Brüstung, Sturz und Geschoss
       float dx = min(abs(abs(l.x) - fe.x * 0.5 - 0.17), breit * 0.5 - abs(l.x)), dy = min(min(l.y, abs(fe.w - l.y)), min(abs(l.y - 0.72), abs(l.y - 0.98 - fe.y)));
-      float holz = max(1.0 - smoothstep(0.075 - px.x, 0.075 + px.x, dx), 1.0 - smoothstep(0.075 - px.y, 0.075 + px.y, dy));
+      float holz = max(linie(dx, 0.075, px.x, 0.2, 1.0), linie(dy, 0.075, px.y, 0.25, 1.0));
       c = mix(c, (vStil.y > 0.82 ? vec3(0.2, 0.035, 0.025) : vec3(0.03, 0.024, 0.02)) * (0.8 + 0.4 * rz(q * vec2(9.0, 9.0))), holz * step(0.42, q.y));
     }
-    bool tuer = j < 0.5 && (z < 0.22 || (achsen < 1.5 && z < 0.5));
-    vec2 a = tuer ? vec2(-0.5, 0.05) : vec2(-fe.x * 0.5, unten), b = tuer ? vec2(0.5, min(2.3, traufe - 0.3)) : vec2(fe.x * 0.5, min(unten + hoch, traufe - j * fe.w - 0.3));
-    if (b.y - a.y > 0.5 && (tuer || z < 0.93)) {
-      float rahmen = feld(l, a - 0.1, b + 0.1, px), innen = feld(l, a, b, px);
+    bool tuer = !giebel && breit > 1.5 && j < 0.5 && (z < 0.22 || (achsen < 1.5 && z < 0.5));
+    vec2 a = tuer ? vec2(-0.5, 0.05) : vec2(-fb * 0.5, unten), b = tuer ? vec2(0.5, min(2.3, traufe - 0.3)) : vec2(fb * 0.5, min(unten + hoch, traufe - j * fe.w - 0.3));
+    if (giebel) { a = vec2(-0.4, 0.4); b = vec2(0.4, id == HR ? 1.05 : 1.4); }
+    if (b.y - a.y > 0.5) { // jede Achse bekommt ein Fenster: einzelne blinde sahen wie Fehler aus
+      float rahmen = feld(l, a - 0.1, b + 0.1, px, zelle), innen = feld(l, a, b, px, zelle);
       vec3 laden = LADEN[id] * (0.6 + 0.8 * vStil.y) * (0.7 + 0.3 * mix(step(0.35, fract(l.y * 11.0)), 0.65, smoothstep(0.02, 0.06, px.y)));
-      if (!tuer && z < ar.y) c = mix(c, laden, feld(vec2(abs(l.x), l.y), vec2(fe.x * 0.5 + 0.08, a.y), vec2(fe.x * 0.98 + 0.08, b.y), px) * step(fe.x * 1.96 + 0.2, breit));
+      if (!tuer && !giebel && z < ar.y) c = mix(c, laden, feld(vec2(abs(l.x), l.y), vec2(fe.x * 0.5 + 0.08, a.y), vec2(fe.x * 0.98 + 0.08, b.y), px, zelle) * step(fe.x * 1.96 + 0.2, breit));
       c = mix(c, RAHMEN[id], rahmen);
       if (tuer) c = mix(c, mix(TUER_A[id], TUER_B[id], step(0.5, vStil.y)) * (0.8 + 0.25 * step(0.5, fract(l.x * 3.0))), innen);
-      else if (id == HR && hz(vec2(i * 3.0 + vStil.y * 17.0, j + 5.0)) < 0.35) c = mix(c, laden, innen); // zugezogen gegen die Sonne
+      else if (id == HR && hz(vec2(i * 3.0 + saat * 17.0, j + 5.0)) < 0.35) c = mix(c, laden, innen); // zugezogen gegen die Sonne
       else {
         vec2 g = (l - a) / (b - a) * ar.zw, gw = px / (b - a) * ar.zw, d = min(fract(g), 1.0 - fract(g));
-        float sprosse = max(1.0 - smoothstep(0.05, 0.05 + gw.x, d.x), 1.0 - smoothstep(0.05, 0.05 + gw.y, d.y));
+        float sprosse = max(linie(d.x, 0.05, gw.x, 0.1, 1.0), linie(d.y, 0.05, gw.y, 0.1, 1.0));
         vec3 glas = mix(vec3(0.02, 0.03, 0.045), vec3(0.17, 0.23, 0.28), 0.4 * hz(vec2(i, j) + 3.0) + 0.5 * smoothstep(a.y, b.y, l.y));
         c = mix(c, mix(glas, RAHMEN[id], sprosse), innen);
         matt = mix(0.92, 0.14, innen * (1.0 - sprosse));
         // nachts brennt in gut jedem dritten Fenster Licht
-        schein = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.78, 0.5), hz(vec2(i, j) + 31.0)) * innen * (1.0 - sprosse) * step(0.64, hz(vec2(i + floor(vWand.y * 3.0) + vStil.y * 13.0, j) + 21.0));
+        schein = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.78, 0.5), hz(vec2(i, j) + 31.0)) * innen * (1.0 - sprosse) * step(0.64, hz(vec2(i + floor(vWand.y * 3.0) + saat * 13.0, j) + 21.0));
       }
     }
   }
@@ -159,7 +156,7 @@ function material(art: 'wand' | 'dach'): THREE.MeshStandardMaterial {
     s.uniforms.uNacht = FENSTERLICHT;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vOrt; varying vec3 vNorm; ${wand ? 'attribute vec4 aWand; attribute vec2 aStil; varying vec4 vWand; varying vec2 vStil;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvOrt = position; vNorm = normal; ${wand ? 'vWand = aWand; vStil = aStil;' : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOrt; varying vec3 vNorm; uniform float uNacht; vec3 schein = vec3(0.0); ${wand ? `varying vec4 vWand; varying vec2 vStil;\n${TAFELN}` : ''}\n${RAUSCHEN}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOrt; varying vec3 vNorm; uniform float uNacht; vec3 schein = vec3(0.0); ${wand ? `varying vec4 vWand; varying vec2 vStil;\n${TAFELN}` : ''}\n${MUSTER}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${wand ? WAND : DACH}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += schein * uNacht;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
@@ -180,7 +177,7 @@ export class Netz {
     poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] + b[2]) * (b[0] - a[0]); });
     const l = Math.hypot(nx, ny); if (l < 1e-3) return;
     nx /= l; ny /= l;
-    const u = poly.map((v) => -v[0] * ny + v[1] * nx), u0 = Math.min(...u), lang = Math.max(...u) - u0, kontur = poly.map((v, i) => new THREE.Vector2(u[i] - u0, v[2]));
+    const u = poly.map((v) => -v[0] * ny + v[1] * nx), u0 = Math.min(...u), lang = (Math.round((Math.max(...u) - u0) * 7 - 0.5) + 0.5) / 7 /* auf halbe Stufen, sonst springt floor(lang * 7) im Shader */, kontur = poly.map((v, i) => new THREE.Vector2(u[i] - u0, v[2]));
     this.farbe.set(farbe ?? wahl(STILE[stil].wand, k));
     const { r, g, b } = this.farbe, id = NAMEN.indexOf(stil), z = zufall(k + 7);
     for (const [i0, i1, i2] of THREE.ShapeUtils.triangulateShape(kontur, [])) {

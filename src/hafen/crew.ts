@@ -58,12 +58,16 @@ export const LINE_DEFS: LineDef[] = [
   { id: 'achterspring2', label: 'Achterspring', cleat: 'heckseite', side: 0, ideal: (L) => [0.45 * L, 1.6] },
   // Kräftedreieck: von der Heckklampe um einen Poller zwischen Heck und Mitte zurück zur Mittelklampe
   { id: 'bucht', label: 'Bucht Heck–Mitte', cleat: 'heck', side: 0, back: 'mitte', ideal: (L) => [0.3 * L, 1.4] },
+  // dieselbe Bucht auf der anderen Seite und gespiegelt vom Bug (hält beim Eindampfen achteraus), Schalter „bucht“
+  { id: 'bucht2', label: 'Bucht Heck–Mitte', cleat: 'heck', side: 0, back: 'mitte', ideal: (L) => [0.3 * L, 1.4] },
+  { id: 'buchtvorn', label: 'Bucht Bug–Mitte', cleat: 'bug', side: 0, back: 'mitte', ideal: (L) => [-0.3 * L, 1.4] },
+  { id: 'buchtvorn2', label: 'Bucht Bug–Mitte', cleat: 'bug', side: 0, back: 'mitte', ideal: (L) => [-0.3 * L, 1.4] },
   { id: 'anker', label: 'Anker', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
   { id: 'muring', label: 'Muringleine', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
 ];
 
-/** Die beiden Springs derselben Art, je eine pro Seite */
-const PARTNER: Partial<Record<LineId, LineId>> = { vorspring: 'vorspring2', vorspring2: 'vorspring', achterspring: 'achterspring2', achterspring2: 'achterspring' };
+/** Die beiden Springs (oder Buchten) derselben Art, je eine pro Seite */
+const PARTNER: Partial<Record<LineId, LineId>> = { vorspring: 'vorspring2', vorspring2: 'vorspring', achterspring: 'achterspring2', achterspring2: 'achterspring', bucht: 'bucht2', bucht2: 'bucht', buchtvorn: 'buchtvorn2', buchtvorn2: 'buchtvorn' };
 
 /** Leine im Wasser: treibende Kette ab der Klampe (Weltpunkte), Länge noch draußen */
 export interface WetLine { pts: [number, number][]; len: number; /** sinkt (Muring): Sekunden, bis sie unten ist */ sink?: number }
@@ -71,7 +75,7 @@ export interface WetLine { pts: [number, number][]; len: number; /** sinkt (Muri
 export interface LineState {
   def: LineDef;
   side: 1 | -1;
-  /** Spring: vom Skipper gewählte Seite (null = Landseite) */
+  /** Spring, Bucht: vom Skipper gewählte Seite (null = Landseite) */
   fix: 1 | -1 | null;
   att: LineAttach | null;
   anchor: ShorePoint | null;
@@ -421,8 +425,10 @@ export class Mooring {
     return best;
   }
 
-  /** die Spring derselben Art auf der anderen Seite */
-  partner(l: LineState): LineState | null { const id = PARTNER[l.def.id]; return id ? this.lines[id] : null; }
+  /** Bucht an beiden Seiten und auch vorn (Schalter „bucht“); aus gibt es nur die eine Heck–Mitte, die zur Landseite geht */
+  buchten = false;
+  /** die Spring oder Bucht derselben Art auf der anderen Seite */
+  partner(l: LineState): LineState | null { const id = l.def.back && !this.buchten ? undefined : PARTNER[l.def.id]; return id ? this.lines[id] : null; }
   /** ist die Leine nicht mehr einfach an Bord? */
   inGebrauch(l: LineState) { return !!(l.att || l.busy || l.queued || l.wet); }
 
