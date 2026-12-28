@@ -13,8 +13,8 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **A** | Häuser und Dächer | 10 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
-| **D** | Startdialog, Hafen- und Bootswahl | 6 | geht für alle live; neue Idee D16: zum Nachbarhafen hinsegeln |
-| **E** | Boden, Ufer und Landschaft | 10 | E9 bis E11, E14 und E15 fertig |
+| **D** | Startdialog, Hafen- und Bootswahl | 5 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
+| **E** | Boden, Ufer und Landschaft | 8 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 20 | |
@@ -25,6 +25,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
+| **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
 | **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
 
 **Festgelegte Folge (2026-12-28):** 1. **E** abschließen, 2. **D** ohne D16 (zum Nachbarhafen hinsegeln, später), 3. **A** Häuser und Dächer. Davor geht alles Fertige live, zusammen mit dem neuen Startbildschirm für alle.
@@ -115,7 +116,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **D15 Kartentisch auf dem Smartphone:** In der oberen Leiste liegt das Feedback-Zeichen über „Aufgaben“ (Simulator, 2026-12-28). „Boje über Bord (Z)“ nennt im Hafenkino eine Taste, die es dort nicht gibt.
 - [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
 - [x] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen (2026-12-28).
-- [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
+- [x] **D12 Datenschutzseite** nennt seit 2026-12-28 alles, was die Apps im Browser speichern.
 - [ ] **D16 Zum Nachbarhafen hinsegeln** (Idee vom 2026-12-28): Vor Flensburg liegen rechter Hand gleich mehrere Häfen. Über dem Ufer steht dort ein kleines Schild mit Name und Entfernung; ein Klick, und das Boot segelt in wenigen Sekunden hin.
   - Peilung und Entfernung folgen aus dem Bezugspunkt jedes Hafenplans (`origin`), also ohne neue Daten. Häfen mit gemeinsamem Plan (Flensburg Hafenspitze und Museumshafen) wechseln ohne Laden.
   - Fahrt im Zeitraffer: Boot dreht auf den Kurs, Ufer zieht vorbei, der neue Hafen lädt währenddessen, Ankunft vor der Einfahrt mit gleichem Boot, Wind und Licht. Dauert das Laden länger, fährt man einfach weiter statt zu ruckeln.
@@ -131,10 +132,10 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 
 ## E. Boden, Ufer und Landschaft
 
-- [ ] **E1 Gras bis an den Stadtkai:** Vorsetzen in [Hamburg][hamburg], [Bremerhaven][bremerhaven], [Stade][stade], [Cuxhaven][cuxhaven], [Vegesack][vegesack]. `pflaster` setzen oder aus der Karte ableiten.
+- [x] **E1 Pflaster am Stadtkai** (2026-12-28): Wo `stadtkai` Poller setzt, liegt von selbst ein rund 12 m breiter Pflasterstreifen; [Hamburg][hamburg] und [Bremerhaven][bremerhaven] haben ganze Viertel in `pflaster`.
 - [x] **E2 Übergroßes Schilf an der Kaimauer** in [Vegesack][vegesack]: `naturufer` darf an gemauerten Ufern nichts pflanzen. Auch an den Steinkanten in Femø, Karrebæksminde, Kerteminde, Nyord, Bagenkop, Marstal, Svendborg, Goes, Lemmer und Veere (Kachelbilder vom 2026-12-28). **Fertig 2026-12-28:** Es war das hohe Gras der Feldwege; es hält jetzt 30 m Abstand zu Häusern, Stegen und Pollern. Übrig sind einzelne Halme auf der Außenmole von Bagenkop.
 - [ ] **E3 Altstadtpflaster** in [Ærøskøbing][aeroeskoebing] und [Svendborg][svendborg-stadt]; heller Kalkstein in [Rovinj][rovinj], [Krk][krk], [Rab][rab], [Trogir][trogir], [Hvar][hvar].
-- [ ] **E4 Promenaden** in [Pula][pula], [Rovinj][rovinj], [Mali Lošinj][losinj], [Split][split], [Trogir][trogir], [Hvar][hvar] (`src/view/promenade.ts`).
+- [x] **E4 Promenaden** in [Pula][pula], [Rovinj][rovinj], [Mali Lošinj][losinj], [Split][split], [Trogir][trogir], [Hvar][hvar] (2026-12-28, `src/view/promenade.ts`, an der Adria aus hellem Kalkstein).
 - [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
 - [ ] **E6 Windräder:** In den Niederlanden stehen sie seit 2026-12-28 um 14 Orte. Offen: Größe meist geschätzt; Räder nach dem Wind drehen.
 - [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
@@ -309,9 +310,18 @@ Wind und Tageszeit gibt es überall, Seegang bisher nur im Übungshafen. Schwell
 - [ ] **P4 Mann über Bord bei Welle** ([Idee](hafenkino-ideen.md#mann-über-bord-bei-welle)).
 - [ ] **P5 Aufstoppen und Boje bei Welle** ([Idee](hafenkino-ideen.md#aufstoppen-und-boje-bei-welle)).
 
+## Q. Neue Reviere für englischsprachige Gäste
+
+Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschläge. Je Revier mindestens sechs Häfen und Ankerbuchten, Ablauf in [haefen-ausbauen.md](../haefen-ausbauen.md). Vor jedem Revier klären: Quelle und Lizenz für Tiefen und Höhen, Fotos als Vorlage.
+
+- [ ] **Q1 Flaggen** Schweden, Norwegen, Großbritannien an Gastbooten; Flagge und Heimathafen des eigenen Boots wählbar.
+- [ ] **Q2 Südenglische Küste:** Solent mit Cowes, Yarmouth, Lymington, Hamble und Beaulieu River, dazu Poole und Dartmouth. Neu: großer Tidenhub, Strom quer zur Box, Fingerstege, Boje und Pfahl im Strom, Backstein, Fachwerk und Kreideküste.
+- [ ] **Q3 Schwedische Schären:** Westküste mit Marstrand, Smögen und Fjällbacka, danach Stockholmer Schären mit Sandhamn. Neu: runde Granitfelsen, rote und weiße Holzhäuser, Heckboje, Festmachen mit dem Bug am Felsen und Heckanker.
+- [ ] **Q4 Bornholm und Erbseninseln** (später): Rønne, Hammerhavn, Allinge, Gudhjem, Svaneke, Nexø, Christiansø mit Frederiksø. Neu: enge Felshäfen, Räuchereien, Festung.
+
 ## N. Englische Fassung
 
-Wunsch vom 2026-12-28. Umfang, Ton, Beispiele für Flüche und bekannte Fallen im [Plan](englisch.md).
+Wunsch vom 2026-12-28. **Entschieden: nur britisches Englisch.** Umfang, Ton, Beispiele für Flüche und bekannte Fallen im [Plan](englisch.md).
 
 - [ ] **N1 Passen die Texte?** Prüfung aller Fenster und Knöpfe auf iPhone, Tablet und Rechner, zuerst auf Deutsch. Geht sofort.
 - [ ] **N2 ADR** zu Ablage der Texte, Adressen und Spracherkennung.

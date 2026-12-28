@@ -156,7 +156,7 @@ export function promenadenPfaehle(linien: [number, number][][]): [number, number
     return aus;
   });
 }
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** steht am bebauten Stadtkai: Dort ist gepflastert */ kai?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'anker' | 'muring';

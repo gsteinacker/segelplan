@@ -75,6 +75,10 @@ export function buildLandschaft(h: Harbor): Landschaft {
   for (const g of [...h.buildings, ...(h.stadt ?? [])]) if (g.pts) { pfad(g.pts as P[]); c.fill(); }
   const haus = lies();
   c.clearRect(0, 0, nx, ny);
+  // Asphalt und Pflaster ganzer Hafenviertel und ein Streifen an jedem Stadtkai (Poller alle 6 m; mit dem weichen Rand rund 12 m breit, geschätzt); eingetragene Grünflächen darin bleiben grün
+  for (const p of h.pflaster ?? []) { pfad(p); c.fill(); }
+  for (const p of h.points) if (p.kai) { c.beginPath(); c.arc((p.x - b.x0) / zelle, (p.y - b.y0) / zelle, 9 / zelle, 0, 7); c.fill(); }
+  c.globalCompositeOperation = 'destination-out'; for (const f of h.umgebung?.flaechen ?? []) if (f.art === 'gras') { pfad(f.pts); c.fill(); } c.globalCompositeOperation = 'source-over';
   for (const a of h.areas) if (a.kind === 'steg') { pfad(a.pts); c.fill(); }
   for (const p of h.points) if (p.kind === 'poller') { c.beginPath(); c.arc((p.x - b.x0) / zelle, (p.y - b.y0) / zelle, 1, 0, 7); c.fill(); }
   // Promenade: von der Kante bis vor die Häuser gepflastert, Land rechts der Linie
@@ -83,9 +87,6 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const [ax, ay] = line[i], [bx, by] = line[i + 1], l = Math.hypot(bx - ax, by - ay), px = ((by - ay) / l) * ab, py = (-(bx - ax) / l) * ab;
     c.beginPath(); c.moveTo((ax + px - b.x0) / zelle, (ay + py - b.y0) / zelle); c.lineTo((bx + px - b.x0) / zelle, (by + py - b.y0) / zelle); c.stroke();
   }
-  // Asphalt und Pflaster ganzer Hafenviertel; eingetragene Grünflächen darin bleiben grün
-  for (const p of h.pflaster ?? []) { pfad(p); c.fill(); }
-  if (h.pflaster) { c.globalCompositeOperation = 'destination-out'; for (const f of h.umgebung?.flaechen ?? []) if (f.art === 'gras') { pfad(f.pts); c.fill(); } c.globalCompositeOperation = 'source-over'; }
   const hafenStart = lies();
   for (let i = 0; i < haus.length; i++) if (haus[i]) hafenStart[i] = 1;
 

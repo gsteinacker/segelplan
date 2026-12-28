@@ -984,7 +984,12 @@ if (dran()) {
     const h = buildPlanHarbor(b, p), z = h.tasks.laengsseits?.zone, po = h.points.filter((q) => q.kind === 'poller');
     const weg = po.filter((q) => !h.areas.some((a) => rand(a.pts, q.x, q.y) < 1.55)).length;
     if (weg) falsch.push(`${p.id}: ${weg} neben der Kante`);
-    if (p.promenade && po.filter((q) => q.pfahl && Math.hypot(q.x - z!.x, q.y - z!.y) < 9).length < 4) falsch.push(`${p.id}: zu wenige Pfähle am Platz`);
+    // Riva an der Adria: keine Pfähle, sondern Poller an der Kante, im Mittel mindestens alle 20 m
+    if (p.promenade && p.land === 'HR') for (const [i, line] of p.promenade.entries()) {
+      const strecken = line.slice(1).map((q, k) => [line[k], q]), lang = strecken.reduce((t, [u, v]) => t + Math.hypot(v[0] - u[0], v[1] - u[1]), 0);
+      const an = po.filter((q) => strecken.some(([[ax, ay], [bx, by]]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(q.x - ax - t * dx, q.y - ay - t * dy) < 2.5; })).length;
+      if (an < lang / 20 || po.some((q) => q.pfahl)) falsch.push(`${p.id}: Riva ${i + 1} mit ${an} Pollern auf ${Math.round(lang)} m`);
+    } else if (p.promenade && po.filter((q) => q.pfahl && Math.hypot(q.x - z!.x, q.y - z!.y) < 9).length < 4) falsch.push(`${p.id}: zu wenige Pfähle am Platz`);
   }
   report('Poller an der Kante', !falsch.length, falsch.join(', ') || `${PLANS.length} Häfen`);
 }

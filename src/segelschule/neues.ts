@@ -19,6 +19,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Flanieren an der Riva',
+    text: 'In Pula, Rovinj, Mali Lošinj, Split, Trogir und Hvar säumen jetzt helle Promenaden mit Laternen, Bänken und Cafés das Ufer. In Hamburg, Bremerhaven, Stade, Vegesack und vielen anderen Stadthäfen reicht das Pflaster bis an die Kaikante, wo vorher Wiese war.',
+    link: { href: '/hafenkino/?hafen=trogir', text: 'An die Riva von Trogir' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Neuer Startbildschirm',
     text: 'Das Hafenkino beginnt jetzt mit Bildern: Reviere als kleine Seekarten, Fotos aller Häfen, Törnvorschläge zum Neumischen und eine Bootswahl mit Vergleich. „Weiter in …“ bringt dich mit Boot und Wind vom letzten Mal zurück aufs Wasser, und die Suche findet jeden Hafen auch ohne Sonderzeichen.',
     link: { href: '/hafenkino/', text: 'Zum Startbildschirm' },

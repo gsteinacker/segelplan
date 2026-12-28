@@ -686,6 +686,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'pula', stadtkai: true, name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0005,
+    promenade: [[[416, -382.8], [713.4, -243.6], [687.3, -188.3]]], // Riva, Kante aus dem Hafenplan
     // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
     start: { x: -1046, y: -183, psiDeg: 28 },
     // Weg durch das Tor, nördlich um die Werftinsel und an der Nordbake vorbei zur Marina. EMODnet löst das Tor (rund 60 m zwischen
@@ -730,6 +731,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', uferbaenke: true, laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    promenade: [[[27.7, 201.5], [0.3, 208.6], [-10.6, 216.8], [-22.3, 219.5], [-60.3, 233], [-62, 236.2], [-84.9, 244.2], [-90.9, 242.3], [-115.5, 253.3], [-120.5, 263.8], [-133.6, 270], [-136.3, 275.5], [-144.2, 280.2], [-163.3, 290.9], [-187, 296]]], // Riva, Kante aus dem Hafenplan
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -756,6 +758,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005, wiesenAb: 400,
+    promenade: [[[272.3, 409.4], [269, 413.1], [193, 439], [172.1, 442.4], [155, 440.5], [-1.8, 406.8]]], // Riva, Kante aus dem Hafenplan
     // von Süden zwischen den Molenköpfen (rot an der Marina, grün am Fährhafen) auf den Palast zu
     start: { x: -20, y: -560, psiDeg: 90 },
     // ACI Marina: Einfahrt von Nordnordost zwischen dem roten Feuer am Kopf der Schwimmmole und dem Ufer (CruisersWiki, gelesen am 2026-12-27).
@@ -785,6 +788,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'trogir', stadtkai: true, name: 'Trogir', land: 'HR', kueste: 'fels', laden: () => import('./trogir.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005, wiesenAb: 150,
+    promenade: [[[358.5, 160.4], [242.3, 113], [170.8, 104], [49.8, 74.5]]], // Riva, Kante aus dem Hafenplan
     // Riva breit und hell gepflastert, davor Ausflugsschiffe längsseits; Häuser weiß bis cremefarben mit roten Ziegeln (nach zwei Luftbildern). Rand des Pflasters, Zahl, Größe und Lage der Schiffe geschätzt
     riva: [[-42, 48], [1, 60], [50, 72], [171, 102], [242, 111], [300, 134], [292, 152], [236, 143], [165, 134], [42, 106], [14, 84], [-14, 71], [-36, 78]],
     schiffe: [{ art: 'faehre', x: 199, y: 101.5, psiDeg: 7.2, l: 32, b: 7.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'faehre', x: 119.5, y: 85.8, psiDeg: 13.9, l: 26, b: 6.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'segler', x: 78, y: 75.6, psiDeg: 13.9, l: 24, b: 6.3, farbe: '#3b3a3c', masten: 2 }],
@@ -814,6 +818,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'hvar', stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    promenade: [[[81.1, 257.8], [17.3, 236.1], [3.1, 220.9], [-7.8, 194], [-54.3, 108.7]], [[125.4, -40.7], [140.2, 215.6]]], // Riva, Kante aus dem Hafenplan
     // von Westen zwischen der Stadt und der Insel Galešnik; Tiefen nach EMODnet, vor der Riva Richtwert
     start: { x: -330, y: -200, psiDeg: 25 },
     fairways: [{ line: [[-330, -200], [-60, -120], [50, -40], [65, 60], [60, 190]], w: 60, depth: 9 }, { line: [[65, 60], [115, 80]], w: 40, depth: 4.5 }, { line: [[120, 60], [124, 130], [128, 200]], w: 18, depth: 3.5 }],
@@ -1200,6 +1205,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0005,
+    promenade: [[[123.6, -482.1], [225.6, -511.4], [312.7, -570.9]], [[-177.7, -240.4], [-118.6, -296.4], [-60.7, -360.7], [-31.4, -389], [-6.2, -428.3], [3.8, -438.7], [38.4, -476.6]]], // Riva, Kante aus dem Hafenplan
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },
     // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
@@ -1866,6 +1872,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // von der Norderelbe zwischen Überseebrücke und Elbphilharmonie auf die Ostseite des Hafens
     // Yachten liegen nur im Sporthafen, nicht an den Kaimauern und Pontons ringsum
     ohnePlaetze: [/* zuletzt in Stufen die Außenseite des schrägen Pontons, dort zieht der Strom */ { x0: 230, y0: -900, x1: 1300, y1: 900 }, { x0: -1300, y0: -900, x1: -60, y1: 900 }, { x0: -60, y0: -900, x1: 230, y1: -182 }, { x0: 178, y0: -182, x1: 230, y1: -80 }, ...Array.from({ length: 15 }, (_, i) => ({ x0: -50 + i * 10, y0: -182, x1: -40 + i * 10, y1: -117 - i * 4.5 }))],
+    pflaster: [[[-900, -260], [1200, -260], [1200, 900], [-900, 900]]], // Innenstadt und HafenCity: Straßen und Kais statt Wiese, Parks bleiben grün
     start: { x: -150, y: -400, psiDeg: 15 }, startAufgabe: { x: 128, y: -235, psiDeg: 72 },
     box: [70, -125], boxText: 'an den Schwimmstegen im City-Sporthafen', quay: [30, -145], quayText: 'innen am Außenponton',
     // Tidenhub bis 3,6 m und Strom bis 3 kn, zeitweise quer (ADAC Skipper, gelesen 2026-12-28); Richtung nach dem Lauf der Elbe
@@ -1909,6 +1916,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), backstein: true, dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
     // aus der Weser in den Vorhafen
+    pflaster: [[[-440, 100], [-250, 180], [300, -300], [500, 100], [0, 900], [-420, 900]]], // Havenwelten und Kais am Neuen Hafen, Grenze grob geschätzt
     start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
     fairways: [{ line: [[-640, 10], [-500, 60], [-425, 78], [-385, 125], [-345, 185], [-317, 218]], w: 24, depth: 4 }, { line: [[-279, 257], [-258, 290], [-262, 340], [-290, 430]], w: 24, depth: 3.5 }],
     // Kammer rund 50 × 14 m (bremerhaven.de, gelesen 2026-12-28), Lage aus OpenStreetMap; Hub geschätzt für halbe Tide

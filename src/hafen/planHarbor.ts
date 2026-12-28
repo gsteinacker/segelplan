@@ -343,8 +343,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     }
     return hits >= 11;
   };
-  // Promenade: Die Pfähle mit den weißen Köpfen (src/view/promenade.ts) sind die Poller, andere gibt es dort nicht
-  if (cfg.promenade) {
+  // Promenade: Die Pfähle mit den weißen Köpfen (src/view/promenade.ts) sind die Poller, andere gibt es dort nicht. An der Adria bleiben die Poller
+  if (cfg.promenade && cfg.land !== 'HR') {
     const pfaehle = promenadenPfaehle(cfg.promenade), top = areas.find((a) => a.kind === 'land')?.top ?? 1.3;
     for (let i = points.length - 1; i >= 0; i--) if (points[i].kind === 'poller' && pfaehle.some(([x, y]) => Math.hypot(points[i].x - x, points[i].y - y) < 5)) points.splice(i, 1);
     for (const [x, y] of pfaehle) points.push({ x, y, z: top + 0.7, kind: 'poller', pfahl: true });
@@ -366,7 +366,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
         if (!nah.some((h) => polyDist(h.h, x, y) < weit) || nah.some((h) => pip(h.h, x, y) || polyDist(h.h, x, y) < 0.8)) continue;
         if (schon.some((p) => Math.hypot(p.x - x, p.y - y) < 5) || areas.some((q) => q !== ar && (pip(q.pts, x, y) || pip(q.pts, x - nx * 2, y - ny * 2)))) continue;
         if (!pip(ar.pts, x, y) || pip(ar.pts, x - nx * 4, y - ny * 4) || !sheltered(x - nx * 5, y - ny * 5)) continue;
-        neu.push({ x, y, z: ar.top + 0.3, kind: 'poller' });
+        neu.push({ x, y, z: ar.top + 0.3, kind: 'poller', kai: true });
       }
     }
     points.push(...neu);
