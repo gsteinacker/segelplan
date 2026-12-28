@@ -17,12 +17,12 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **E** | Boden, Ufer und Landschaft | 2 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung, Klang | 20 | |
+| **H** | Boote und Bedienung, Klang | 18 | |
 | **I** | Üben: Lektionen und Vorführungen | 7 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 11 | M2, M3, M10, M11 und M14 bis M20; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 12 | M2, M3, M10, M11 und M14 bis M21; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -207,9 +207,9 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **H10 Schneller Trimaran** (Wunsch vom 2026-12-28): leicht, schnell, mit Schwimmern links und rechts. Nach dem Katamaran, denn Rümpfe, Breite und Liegeplätze sind dann vorbereitet; offen ist, ob die Ausleger im Hafen geklappt werden.
 - [ ] **H11 Foto knipsen und teilen** (Wunsch vom 2026-12-28). Stufe 1, ohne Server: Auslöser im Spiel, Bild ohne Bedienfelder, auf Wunsch mit Ort, Boot und Wind am Rand; dann Teilen-Menü des Geräts oder herunterladen,
   dazu der Link zur Stelle (gibt es schon). Die Quellenangabe muss mit ins Bild. Stufe 2: Fotos hinterlegen, siehe M14.
-- [ ] **H12 Motorgeräusch lebendiger** (Wunsch vom 2026-12-28): Heute zwei feste Töne mit gleichmäßigem Tuckern (`src/hafen/sound.ts`), nur die Drehzahl ändert die Höhe. Besser: einzelne Zündungen mit kleinen
-  Unregelmäßigkeiten, unrunder Leerlauf, tiefer und rauer unter Last, Kühlwasser, das am Auspuff plätschert, Anlasser und Nachlaufen, Schraubenwasser achteraus. Je Motor anders: alter Einzylinder, moderner Diesel, großer Motor im Schoner.
-- [ ] **H13 Aufprall kräftiger** (Wunsch vom 2026-12-28): nach Gegenüber und Rumpf unterscheiden (GFK kracht, Holz ächzt, Alu dröhnt), je Stoß etwas anders, mit Nachklang im Rigg, Geschirr unter Deck und quietschenden Fendern beim sanften Anlegen.
+- [x] **H12 Motorgeräusch lebendiger** (Wunsch vom 2026-12-28): Heute zwei feste Töne mit gleichmäßigem Tuckern (`src/hafen/sound.ts`), nur die Drehzahl ändert die Höhe. Besser: einzelne Zündungen mit kleinen
+  Unregelmäßigkeiten, unrunder Leerlauf, tiefer und rauer unter Last, Kühlwasser, das am Auspuff plätschert, Anlasser und Nachlaufen, Schraubenwasser achteraus. Je Motor anders: alter Einzylinder, moderner Diesel, großer Motor im Schoner. **Umgesetzt 2026-12-28** (`src/hafen/klangMotor.ts`): sieben Motorarten mit einzelnen Zündungen, Anlasser, Nachlaufen, Kühl- und Schraubenwasser. Klang noch nicht angehört (M21).
+- [x] **H13 Aufprall kräftiger** (Wunsch vom 2026-12-28): nach Gegenüber und Rumpf unterscheiden (GFK kracht, Holz ächzt, Alu dröhnt), je Stoß etwas anders, mit Nachklang im Rigg, Geschirr unter Deck und quietschenden Fendern beim sanften Anlegen. **Umgesetzt 2026-12-28** (`src/hafen/klangStoss.ts`): Rumpf, Gegenüber, Rigg, Geschirr und Fender je Stoß neu gemischt. Klang noch nicht angehört (M21).
 - [ ] **H14 Entlangschrammen hinterlässt Spuren** (Wunsch vom 2026-12-28): Heute zählt nur der Stoß quer zur Kante (`contacts` in `src/physics/maneuver.ts`); wer mit 2 kn sanft am Kai entlangrutscht, zahlt nichts. Neu: Fahrt längs der Kante messen, solange der Rumpf anliegt.
   Schaden nach Länge der Schramme, Druck und Kante: Stein schlimm, Holz milder, Fender schützen, solange sie dazwischen sind. Dazu anhaltendes Knirschen oder Quietschen, eine sichtbare Schramme am Rumpf, eigener Posten in der Werftrechnung
   („3 m Schramme an Steuerbord“) und ein passender Fluch. Nur Messung und Bewertung, das Fahrverhalten bleibt, wie es ist.
@@ -296,6 +296,7 @@ Es fehlt:
 - [ ] **M18 Reviere aus der Luft (L7):** Luftbilder aus der App oder echte Fotos? Orte von jedermann: Reicht es am Anfang, eigene Orte per Link zu teilen? ([Plan](flugsimulation.md))
 - [ ] **M19 Häuser in Deutschland (A1):** Stimmen Farben und Mischung aus Klinker, Putz und Fachwerk? Ansehen: [Stade][stade], [Flensburg][flensburg], [Norderney][norderney]. Farbtöne sind geschätzt.
 - [ ] **M20 Stege und Molen (B3, B8):** Sind die Molen in [Birkholm][birkholm] und im [Stadthafen Sønderborg][soenderborg-stadt] aus Holz? Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
+- [ ] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)?
 
 ## O. Übungen großartig machen
 
