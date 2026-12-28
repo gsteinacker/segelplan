@@ -1,4 +1,4 @@
-// Versuch zum Seegang (docs/plaene/hafenkino-seegang.md, Stufe 3): Boot läuft vor der See durch die Einfahrt des Übungshafens.
+// Versuch zum Seegang (ADR 0027): Boot läuft vor der See durch die Einfahrt des Übungshafens.
 // Vergleicht Gieren, Ruder und Fahrt vor und hinter der Mole. Aufruf: npx tsx scripts/einfahrt-versuch.ts
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, initialState, KN, RUDDER_MAX, step } from '../src/physics/maneuver';

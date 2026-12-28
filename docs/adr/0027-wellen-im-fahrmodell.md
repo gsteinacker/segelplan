@@ -6,7 +6,7 @@
 ## Kontext
 
 Das Fahrmodell (ADR 0003) kannte nur glattes Wasser, Wellen gab es allein im Bild. Für die Lektionen „Schwell im Hafen“ und
-„Einfahrt bei Seegang“ ([Plan](../plaene/hafenkino-seegang.md)) müssen Wellen Boot und Leinen bewegen. Ein Versuch
+„Einfahrt bei Seegang“ müssen Wellen Boot und Leinen bewegen. Ein Versuch
 (`scripts/seegang-versuch.ts`) zeigte, dass ein einfaches Modell den Unterschied zwischen kurzen und langen Leinen am Kai
 wiedergibt, aber nur, wenn sich das Boot auch hebt.
 
@@ -37,3 +37,10 @@ wiedergibt, aber nur, wenn sich das Boot auch hebt.
   1,2 m Höhe werden sie länger, damit sie nicht steiler werden (bis 2 m, Annahme). Hinter der Mole nimmt er nach einer
   Faustregel ab (`molenSchutz`), keine Beugungsrechnung. Das Ruder spürt das Wasser am Heck, nicht das Mittel am Rumpf.
 - Die Lektion „Schwell im Hafen“ ist seit 2026-12-22 entfernt. Schiffswellen und ihre Tests bleiben, auch für den Verkehr im freien Fahren.
+
+## Messwerte aus den Versuchen (2026-12-20, im Modell, nicht in Wirklichkeit)
+
+- `scripts/seegang-versuch.ts`, HR 352 am Kai, Schiff mit 10 kn und 0,4 m Welle: Spitzenlast 7,9 kN an kurzen, 2,6 kN an langen Leinen mit Springs; am offenen Steg 4,1 gegen 3,2 kN.
+  Höchstens 21 kN bei 32 kN Bruchlast: Leinen reißen nicht. Zu lose Leinen (1 m) tragen fast nichts, das Boot treibt bis 2 m ab.
+- `scripts/einfahrt-versuch.ts`, HR 352, See 0,9 m schräg von achtern, 5 kn: Drehrate draußen 3,1 °/s, innen 0,4 °/s; bei 3 kn draußen 4,5 °/s. In der Beckenmitte bleibt gut ein Drittel der Wellenhöhe.
+- Querschlagen in hoher See bildet das Modell nicht ab.

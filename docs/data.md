@@ -101,6 +101,11 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Dubrovnik, Mljet, Lastovo, Herkunft** (Dubrovnik, Gruž, Komolac, Cavtat, Šipanska Luka, Lopud, Polače, Pomena, Okuklje, Skrivena Luka, Zaklopatica): Küste, Häuser, Stege, Feuer und Verlauf der
   Stadtmauer aus OpenStreetMap (Länderauszug von Geofabrik, Stand 2026-12-26), Tiefen draußen aus EMODnet. Hafentiefen als Richtwerte nach my-sea.com, CruisersWiki und SeaHelp (gelesen 2026-12-27);
   für Lopud und Okuklje fand sich keine Angabe. **Geschätzt:** Fahrrinnen, Höhen von Mauer, Türmen und Kirchen, Ankerplätze und Lieger. **Erfunden:** Zahl, Größe und Lage der Fähren in Gruž.
+- **Elbe und Weser, Herkunft** (Hamburg, Wedel, Glückstadt, Stade, Bremerhaven, Vegesack, Fedderwardersiel): Lagen, Umrisse und viele Höhen aus OpenStreetMap; ADAC Skipper zum City-Sporthafen (Tidenhub, Strom, Einfahrt), hamburg.de zur
+  Cap San Diego, yacht.de zur Rickmer Rickmers und zur Sperrung der Schleuse Neuer Hafen, bremerhaven.de zur Schleuse, boatview.io und en.wikipedia.org zu Stade (gelesen 2026-12-28). **Alle Tiefen sind Richtwerte:** EMODnet kennt die Flüsse nicht.
+  Stade, Fedderwardersiel und Bremerhaven zeigen immer halbe Tide. Bremen fehlt, weil feste niedrige Brücken davor liegen; Vegesack vertritt es.
+- **Flensburger Förde und Middelfart, Herkunft:** Lagen aus OpenStreetMap, Tiefen auf der dänischen Seite aus Danmarks Dybdemodel, auf der deutschen nur aus EMODnet, in den Becken Richtwerte. **Geschätzt:** Kirchtürme, Kulturhaus und Schiffsfarben.
+  Strom im Belt ist nicht belegt und darum nur im Hinweis erwähnt.
 - **Weinberge, Olivenhaine, Lavendel** (`src/view/felder.ts`): Weinberge (`landuse=vineyard`) und Haine (`orchard`) liegen an der Adria wie in OpenStreetMap; Abstand der Reihen geschätzt. Große
   Ackerflächen werden in Schläge geteilt, was darauf wächst, ist erfunden, auch der Lavendel auf Hvar. An der Nordsee Weizen, Kartoffeln, Rüben und wenig Raps (Mischung geschätzt).
 - **Teiche:** `natural=water` der Karte ist oft Hafenbecken oder Kanal; `teicheAnLand` in `planHarbor.ts` zeichnet nur, was an Land liegt.

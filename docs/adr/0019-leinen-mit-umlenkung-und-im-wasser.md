@@ -7,7 +7,7 @@
 
 Das Hafenkino soll mehr „Segelschule“ bieten: Leinenarbeit (Mittelklampe, Kräftedreieck, Slip, Verholen,
 Wenden an der Leine), Entscheidungen vor dem Manöver und besondere Lagen (Anker, Muring, Strom,
-Gegenverkehr), siehe [Plan](../plaene/ausbildung-hafenkino.md). Bisher war eine Leine eine gerade Strecke
+Gegenverkehr). Bisher war eine Leine eine gerade Strecke
 Klampe → Festpunkt; „auf Slip“ war nur ein Zustand für die Crew, ohne Folgen in der Physik. Eine Mittelklampe
 gab es nicht. Losgeworfene Leinen verschwanden sofort. In 3D ist die Leinenarbeit schwer zu erkennen,
 und auf dem Smartphone ist neben Steuer und Leinenliste wenig Platz.

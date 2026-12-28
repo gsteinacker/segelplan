@@ -3,7 +3,7 @@
 Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
 
 Stand: 2026-12-23. Ideen ohne Termin, sortiert nach Nutzen fürs Lernen. Wird eine angegangen, bekommt sie einen eigenen Plan
-und verschwindet hier. Umgesetzt: [Seegang](hafenkino-seegang.md), [Nacht](hafenkino-nacht.md), Crew-Figuren (`src/view/figur.ts`), Sichtkegel gegen
+und verschwindet hier. Umgesetzt: Seegang ([ADR 0027](../adr/0027-wellen-im-fahrmodell.md)), Nacht, Crew-Figuren (`src/view/figur.ts`), Sichtkegel gegen
 verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anlegebier-Knopf, Sunbeam 40, Drehzahl statt Prozent (`src/model/drehzahl.ts`), Manöver-Rückblick (`src/hafen/rueckblick.ts`; denkbar bleibt die Spur der Vorführung daneben).
 
 | Idee | Nutzen | Aufwand | Anmerkung |

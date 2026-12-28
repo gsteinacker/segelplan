@@ -1,4 +1,4 @@
-// Versuch zum Schwell (docs/plaene/hafenkino-seegang.md, Stufe 0): Boot längsseits, ein Schiff fährt vorbei.
+// Versuch zum Schwell (ADR 0027): Boot längsseits, ein Schiff fährt vorbei.
 // Vergleicht Leinenlasten und Bootsbewegung je nach Länge und Lose der Leinen. Aufruf: npx tsx scripts/seegang-versuch.ts
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, initialState, KN, LINE_BREAK, step, type LineAttach, type Obstacle } from '../src/physics/maneuver';

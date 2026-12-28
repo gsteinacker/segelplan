@@ -16,7 +16,7 @@ Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
 | Zielgruppe | Einsteiger bis SKS – Begriffe werden erklärt, Feintrimm (Mastbiegung, Polaren) nur am Rand |
 | Fortschritt | Lokal im Browser (`localStorage`), kein Server |
 | Verhältnis zu Experimenten | Eigener Reiter **„Aufgaben“**; die 13 Experimente bleiben zum Entdecken |
-| Prototyp | Eigenständige HTML-Seite wie `leinenarbeit.html` |
+| Prototyp | Eigenständige HTML-Seite |
 | Grenzen beim Bezugswert | Je Bootstyp (siehe „Grenzen je Boot“): Krängung **und** Ruderlage |
 | Quiz | Jede Frage bekommt ein SKS-Thema (siehe „Wissensfragen“) |
 | Kurs in Szenarien | Stufe 4 nur Trimm/Reff, Kursänderung ab Stufe 5 |

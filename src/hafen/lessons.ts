@@ -226,7 +226,7 @@ const LANE_X = -48;
 const VERHOL = 4;
 const verholX = (b: BoatPreset) => STEG_X + 2.2 + 0.8 + b.hull.loa / 2;
 /** Motorboot, das im freien Fahren Schwell macht: hin und zurück schnell. Nur von Westen her reicht der Anlauf, damit Wellen an der
- *  Lücke am Kai ankommen. Wellenhöhe 0,6 m in 20 m Abstand: kräftig, Modell (docs/plaene/hafenkino-seegang.md) */
+ *  Lücke am Kai ankommen. Wellenhöhe 0,6 m in 20 m Abstand: kräftig, Modell (ADR 0027) */
 const SCHWELL_HIN: TrafficSetup = { boat: 'motorkreuzer34', from: [57, -6], psi: Math.PI, kn: 10, dodge: 0, over: 1, run: 114, welle: { hoehe: 0.6, kaiY: QUAY_Y } };
 export const SCHWELL_PENDEL: [TrafficSetup, TrafficSetup] = [SCHWELL_HIN, { ...SCHWELL_HIN, from: [-57, -6], psi: 0 }];
 

@@ -1,4 +1,4 @@
-// Wellen im Fahrmodell (Modell, siehe docs/plaene/hafenkino-seegang.md): lineare Wellen in tiefem Wasser, ω² = g·k.
+// Wellen im Fahrmodell (Modell, siehe ADR 0027): lineare Wellen in tiefem Wasser, ω² = g·k.
 // Koordinaten wie in maneuver.ts: Welt (x Ost, y Nord), h nach oben.
 
 const G = 9.81;

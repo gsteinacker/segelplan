@@ -10,12 +10,12 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
-| **A** | Häuser und Dächer | 9 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
+| **A** | Häuser und Dächer | 10 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 6 | gebaut, wartet auf dein Urteil |
 | **E** | Boden, Ufer und Landschaft | 12 | E9 bis E11: Förde fertig, andere Reviere folgen |
-| **F** | Häfen nach Fotos, Hafen für Hafen | 10 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
+| **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 14 | |
 | **I** | Üben: Lektionen und Vorführungen | 10 | |
@@ -58,6 +58,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **A7 Große moderne Häuser** in [Hamburg][hamburg] und [Bremerhaven][bremerhaven]: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt.
 - [ ] **A8 Speicherstadt** als Backsteinzeile, Atlantic Hotel und Columbus-Center in [Bremerhaven][bremerhaven].
 - [ ] **A9 Häuserblocks auf [Helgoland][helgoland]:** Dort stecken Gebäudeteile ineinander, erst filtern, dann `--nur-bloecke`.
+- [ ] **A11 Häuser verfeinern:** feine weiße Striche an Fensterachsen, Fassaden ohne Fenster; Ziegel aus Fotos nur in der Stufe „Hoch“, erst nach A1.
 
 ## B. Stege, Brücken und Bauten im Wasser
 
@@ -116,7 +117,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
 - [ ] **E6 Windräder in den Niederlanden** (Länderauszug fehlt); Größe meist geschätzt; Räder nach dem Wind drehen.
 - [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
-- [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** [Nacht](hafenkino-nacht.md#offene-fragen), [Fotorealismus](fotorealismus.md).
+- [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** Dämmerung als dritte Tageszeit; [Fotorealismus](fotorealismus.md).
 - [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
   **Stand 2026-12-28:** Flensburger Förde fertig, als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
@@ -141,6 +142,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **F11 Hot Dogs von Annies Kiosk** (Idee vom 2026-12-28, nach F10): Am Steg vor dem Kiosk anlegen. Liegt das Boot fest, meldet sich ein Crewmitglied beim Skipper („Ich hol uns Hot Dogs“) und geht los.
   Solange es weg ist, kann man nicht ablegen; die übrige Crew sagt, warum. Kommt es zurück, schwenkt die Kamera kurz auf Crew und Hot Dogs, abbrechbar. Nur ein Spaß am Rande: einmal je Besuch, höchstens eine halbe Minute.
 - [ ] **F12 Gastronomie in [Langballigau][langballigau]** (gemeldet 2026-12-28): Beim Einlaufen an Backbord, also am Ostufer, reihen sich Lokale: Hot Dogs und Burger, Eisdiele Piccolo, Odinfischer, Fährhaus. Heute stehen dort eine lange Halle und einzelne Häuser. Nach Fotos: Buden, Tische, Sonnenschirme, Leute.
+- [ ] **F13 Noch fehlende Orte:** Ankern an einer Flussinsel (Neuwerk, Pagensand oder Harriersand), Kongebro bei [Middelfart][middelfart], Palmižana auf den Pakleni-Inseln.
 - [ ] **F9 Häfen in [Flensburg][flensburg] zusammenlegen?** (Frage vom 2026-12-28) Hafenspitze und [Museumshafen][flensburg-museum] lassen sich kaum trennen: Prüfen, ob ein Eintrag mit mehreren Liegeplätzen besser ist als zwei. Dabei auch die übrigen Doppel ansehen: [Faaborg][faaborg-stadt], [Middelfart][middelfart], [Svendborg][svendborg-stadt], Sønderborg, [Medemblik][medemblik], [Lemmer][lemmer-ort]. Alte Links müssen weiter führen.
 
 ## G. Tiefen und Strom
@@ -180,7 +182,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **I4 Revieraufgaben der Adria:** [Hvar][hvar] bei Jugo verlassen, [Komiža][komiza] bei Westwind, enge Marina [Korčula][korcula].
 - [ ] **I5 Fehlerübung** „Crew springt auf den Schwimmer“ (mit H3).
 - [ ] **I6 Seegang in echten Häfen** (Wunsch vom 2026-12-28). Heute gibt es ihn nur im Übungshafen, weil das Wellenmodell nur dessen Mole kennt (`molenSchutz` in `src/physics/seegang.ts`); in echten Häfen ist das Feld ausgeblendet.
-  Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Danach Törns wie „Bei Starkwind und See nach [Helgoland][helgoland]“ und Starkwind-Übungen mit Welle. Neue Entscheidung (ADR), denn es berührt die Physik.
+  Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Danach Törns wie „Bei Starkwind und See nach [Helgoland][helgoland]“ und Starkwind-Übungen mit Welle. Neue Entscheidung (ADR), denn es berührt die Physik. Dabei klären: In der Stufe „einfach“ zeigt das Wasser keine Schiffswelle, und 0,6 m Schwell im Hafen ist viel.
 - [ ] **I7 Segelplan: „Was stimmt nicht?“** Das Boot segelt mit einem Trimmfehler, die Regler sind verdeckt: Ursache finden, dann beheben. Vier Aufgaben liegen fertig beschrieben vor ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)). Kleinster Schritt mit viel Lerngewinn.
 - [ ] **I8 Segelplan: Bö, Winddreher, auffrischender Wind** als kurze Abläufe mit Uhr, danach eine Abschlussfahrt ([Szenario](ausbildung-segelplan.md#2-szenario-mit-verlauf)); Wissensfragen an der Szene.
 - [ ] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen. Bilder und Töne gibt es schon, der Trainer kennt bisher nur Kennungen und Zeichen ([Stufe 1](trainer-erweitern.md)).
@@ -208,7 +210,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **L1 Wetterkunde** als eigene App ([Plan](wetterkunde.md), [eigene Fotos](wetterkunde-eigene-fotos.md))
 - [ ] **L2 Binnenreviere:** Bodensee oder Chiemsee ([Weitere Häfen](hafenkino-ideen.md#weitere-häfen))
 - [ ] **L3 Regatta,** erst auf Zuruf ([Plan](regatta.md))
-- [ ] **L4 Ausbildung, Törn, Trainer:** [Hafenkino](ausbildung-hafenkino.md), [Kartentisch](ausbildung-kartentisch.md), [Segelplan](ausbildung-segelplan.md), [Häuser](hafenkino-haeuser.md), [Törn ablösen](toern-abloesen.md), [Trainer erweitern](trainer-erweitern.md)
+- [ ] **L4 Ausbildung, Törn, Trainer:** [Kartentisch](ausbildung-kartentisch.md), [Segelplan](ausbildung-segelplan.md), [Törn ablösen](toern-abloesen.md), [Trainer erweitern](trainer-erweitern.md)
 - [ ] **L5 Englische Fassung,** siehe Paket N.
 
 ## M. Wartet auf eine Antwort
@@ -264,8 +266,8 @@ Wunsch vom 2026-12-28. Umfang, Ton, Beispiele für Flüche und bekannte Fallen i
 | Alte Segler, Fähren und Packhäuser in Svendborg und Marstal | 2026-12-28 |
 | Windräder in Dänemark und Deutschland | 2026-12-28 |
 | Middelfart: Gammel Havn, Nyhavn, Marina | 2026-12-28 |
-| Revier Elbe und Weser, acht Orte ([Plan](elbe-und-weser.md)); Mängel daraus in A bis E | 2026-12-28 |
-| Revier Flensburger Förde, 13 Orte ([Plan](flensburger-foerde.md)); Mängel daraus in A, B und F | 2026-12-28 |
+| Revier Elbe und Weser, acht Orte; Mängel daraus in A bis E | 2026-12-28 |
+| Revier Flensburger Förde, 13 Orte; Mängel daraus in A, B und F | 2026-12-28 |
 | Reffen, Zeiten zum Setzen und Bergen (ausgeschaltet, Schalter `reffen`) | 2026-12-28 |
 | Übungssteg mit schmalen Auslegern samt Lektion (ausgeschaltet, Schalter `schwimmsteg`) | 2026-12-28 |
 

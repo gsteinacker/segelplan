@@ -223,7 +223,7 @@ Häusern als Faustregel, denn `roof:shape` ist kaum eingetragen. Gemessen in Stu
 ### Später
 
 Kamera nicht unter Deck: siehe [offene Ideen](hafenkino-ideen.md). Wellen mit Wirkung im Modell: siehe
-[Seegang](hafenkino-seegang.md). Nachtbild und Sonnenstand: siehe [Nacht](hafenkino-nacht.md).
+[ADR 0027](../adr/0027-wellen-im-fahrmodell.md). Nachtbild: umgesetzt, Dämmerung offen (E8 in [reihenfolge.md](reihenfolge.md)).
 
 **Umgesetzt** (nur fürs Bild): Schaum an den Steinmolen, je nach Wind und freiem Wasser davor; Nachbarboote, Bojen und
 Tonnen wiegen sich.
