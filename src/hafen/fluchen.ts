@@ -1,5 +1,5 @@
 // Der Skipper flucht, wenn etwas schiefgeht (Wunsch von Nutzern). Nur Worte und Ton, ohne Einfluss auf Fahrt oder Bewertung.
-// Harmlose Kraftausdrücke, niemand wird beschimpft außer Hafen, Boot, Wind und Technik. Ohne DOM; Sprechblase in main.ts, Ton in stimme.ts.
+// Harmlose Kraftausdrücke, niemand wird beschimpft außer Hafen, Boot, Wind und Technik. Ohne DOM; Sprechblase in main.ts.
 
 export type Fluchgrund = 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' | 'heck' | 'grund' | 'schraube' | 'gerissen' | 'leine' | 'patenthalse' | 'klemmt' | 'haengt' | 'crew' | 'geschafft';
 

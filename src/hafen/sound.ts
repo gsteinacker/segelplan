@@ -190,22 +190,7 @@ export class HarborSound {
     if (kn > 1.1) for (let i = 0; i < 5 + 7 * s; i++) { const f = 2400 + 2600 * Math.random(), ab = 0.18 + 0.75 * Math.random(); this.tone('triangle', f, f * 0.92, 0.07, 0.07 * s, ab); if (i % 3 === 0) this.burst('highpass', 5200, 3500, 0.05, 0.12 * s, 1, ab); }
   }
 
-  /** Der Skipper brummelt ohne Worte: je Silbe ein Brummton durch zwei wandernde Filter, wie eine Stimme hinter der Kajütwand */
-  brummeln(wort: string) {
-    const ctx = this.ctx; if (!ctx || !this.on) return;
-    const silben = Math.max(3, Math.min(16, (wort.match(/[aeiouyäöü]+/gi) ?? []).length)), laut = wort.endsWith('!') ? 1 : 0.75;
-    let t = ctx.currentTime + 0.35;
-    for (let i = 0; i < silben; i++) {
-      const lang = 0.1 + 0.09 * Math.random(), hoch = (105 + 45 * Math.random()) * (i === silben - 1 ? 0.8 : 1), o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(hoch * 1.12, t); o.frequency.exponentialRampToValueAtTime(hoch * 0.86, t + lang);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * laut, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + lang);
-      for (const [von, bis, q] of [[320, 650, 6], [900, 1700, 8]]) { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(von + (bis - von) * Math.random(), t); f.frequency.linearRampToValueAtTime(von + (bis - von) * Math.random(), t + lang); o.connect(f).connect(g); }
-      g.connect(this.master); o.start(t); o.stop(t + lang + 0.03);
-      t += lang + 0.03 + (Math.random() < 0.2 ? 0.12 : 0);
-    }
-  }
   /** Motor und Wasser zurücknehmen, solange jemand spricht */
-  leiser(an: boolean) { if (this.ctx && this.on) this.master.gain.setTargetAtTime(an ? 0.35 : 0.8, this.ctx.currentTime, 0.1); }
 
   /** Zuschauer an Land: zwei alte Herren lachen (kurze, fallende Töne) bzw. klatschen */
   lachen() {

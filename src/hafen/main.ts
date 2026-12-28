@@ -61,7 +61,6 @@ import { ausAdresse, gemerkte, hindernis, inAdresse, kursAusPsi, psiAusKurs, sau
 import { stelleDialog } from './stelleDialog';
 import { bankPlatz } from './zuschauer';
 import { dauer, Skipperlaune, type Fluchgrund } from './fluchen';
-import { Stimme } from './stimme';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
@@ -1149,14 +1148,14 @@ setQualitaet(startQualitaet(geraet(stage.renderer.getContext(), stage.renderer.c
 const helpBtn = el('a', { class: 'ghost applink only-mouse', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 // Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
-const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus'), stimme = new Stimme(sound);
+const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');
 const soundBtn = el('button', { type: 'button', class: 'ghost', title: 'Ton ein/aus (T)' });
 function renderSoundBtn() { soundBtn.textContent = sound.enabled ? '🔊' : '🔇'; }
-function setSound(on: boolean) { sound.setEnabled(on); sound.start(); if (!on) stimme.still(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
+function setSound(on: boolean) { sound.setEnabled(on); sound.start(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
 renderSoundBtn();
 soundBtn.addEventListener('click', () => setSound(!sound.enabled));
 // Browser erlauben Ton erst nach einer Bedienung
-for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => { sound.start(); if (sound.enabled) stimme.freigeben(); }, { capture: true });
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => { sound.start(); }, { capture: true });
 function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '▶' : '⏸', el('span', { class: 'tb-lbl' }, p ? ' Weiter' : ' Pause')); }
 // „↺ Neu“ holt die Startleiste zurück; beim Start fliegt sie dorthin, damit man den Knopf findet
 const neuBtn = el('button', { type: 'button', class: 'ghost', id: 'neubtn', title: 'Neu starten oder anders einstellen (gleich noch einmal: R)' }, '↺ Neu');
@@ -2281,7 +2280,7 @@ function showToast(text: string, kind: 'warn' | 'ok' | 'info' = 'info') {
 const blase = el('div', { id: 'fluch', role: 'status' });
 toast.after(blase);
 let blaseTimer = 0;
-function fluchWeg() { clearTimeout(blaseTimer); blase.className = ''; stimme.still(); }
+function fluchWeg() { clearTimeout(blaseTimer); blase.className = ''; }
 /** Bei Mensch über Bord bleibt er ernst */
 function fluche(grund: Fluchgrund, heftig = false) {
   if (einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return;
@@ -2292,7 +2291,6 @@ function fluche(grund: Fluchgrund, heftig = false) {
   blase.className = 'on';
   clearTimeout(blaseTimer);
   blaseTimer = window.setTimeout(() => { blase.className = ''; }, dauer(wort) * 1000);
-  setTimeout(() => { if (blase.className) stimme.schimpfe(wort, heftig ? 1 : 0.4); }, 450); // erst kracht es
 }
 
 const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot', boje: 'Boje', grund: 'Grund' } as const;
