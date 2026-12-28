@@ -19,6 +19,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Neuer Startbildschirm',
+    text: 'Das Hafenkino beginnt jetzt mit Bildern: Reviere als kleine Seekarten, Fotos aller Häfen, Törnvorschläge zum Neumischen und eine Bootswahl mit Vergleich. „Weiter in …“ bringt dich mit Boot und Wind vom letzten Mal zurück aufs Wasser, und die Suche findet jeden Hafen auch ohne Sonderzeichen.',
+    link: { href: '/hafenkino/', text: 'Zum Startbildschirm' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Abendlicht',
     text: 'Frei gefahren wird jetzt im Abendlicht: tiefe Sonne, Abendrot, lange Schatten und eine Glitzerbahn auf dem Wasser. Tag und Nacht stellst du unter „Tageszeit“ ein. Mit „Stelle merken“ teilst du das Licht gleich mit. Am Tag steht die Sonne nun dort, wo sie hingehört, im Südwesten.',
     bild: { name: 'abend', alt: 'Ein Schoner im Abendlicht vor der Stadtmauer von Dubrovnik' },
@@ -31,7 +36,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Alte Segler in Svendborg und Marstal',
-    text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. Auf der Werftinsel stehen jetzt die Schwimmdocks, und am langen Steg vor der Altstadt machst du wie in Wirklichkeit längsseits fest. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
+    text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. Auf der Werftinsel stehen jetzt die Schwimmdocks und die lange Werfthalle, gegenüber ragen die Silos am Nordkai auf, und am langen Steg vor der Altstadt machst du wie in Wirklichkeit längsseits fest. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
     bild: { name: 'svendborg', alt: 'Die Auguste vor den alten Holzschiffen an der Seglerbrücke in Svendborg' },
     link: { href: '/hafenkino/?hafen=svendborg-stadt', text: 'Nach Svendborg' },
   },

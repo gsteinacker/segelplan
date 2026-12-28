@@ -42,6 +42,10 @@ export function werft(w: Extract<Wahrzeichen, { art: 'werft' }>): THREE.Group {
         flaeche([[u1, a, h], [u1, e, h], [u1, m, h + hub]], t.wand); flaeche([[u0, e, h], [u0, a, h], [u0, m, h + hub]], t.wand);
       }
     } else flaeche([[u0, v0, h], [u1, v0, h], [u1, v1, h], [u0, v1, h]], t.dach);
+    for (let i = 0; i < (t.kuppeln ?? 0); i++) { // flache Pyramiden
+      const x = u0 + ((i + 0.5) * (u1 - u0)) / t.kuppeln!, y = (v0 + v1) / 2 + (i % 2 ? 4 : -4), k = 1.6, q: [number, number][] = [[x - k, y - k], [x + k, y - k], [x + k, y + k], [x - k, y + k]];
+      q.forEach(([a, b], j) => { const [c, d] = q[(j + 1) % 4]; flaeche([[a, b, h + 0.02], [c, d, h + 0.02], [x, y, h + 0.9]], '#eef1f2'); });
+    }
     if (!t.schau) continue;
     const s = seiten[t.schau], lang = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), ex = (s.b[0] - s.a[0]) / lang, ey = (s.b[1] - s.a[1]) / lang;
     /** Feld auf der Schauseite, 15 cm davor: von … bis (m ab der linken Ecke), Höhe von … bis */
@@ -49,11 +53,13 @@ export function werft(w: Extract<Wahrzeichen, { art: 'werft' }>): THREE.Group {
       const o = (x: number, z: number): V3 => [s.a[0] + ex * x + s.n[0] * vor, s.a[1] + ey * x + s.n[1] * vor, z];
       flaeche([o(x0, z0), o(x1, z0), o(x1, z1), o(x0, z1)], farbe);
     };
+    for (const [x0, x1, z0, z1, farbe] of t.felder ?? []) feld(x0, x1, z0, z1, farbe, 0.08);
+    for (const [erst, ab, n, z] of t.fenster ?? []) for (let i = 0; i < n; i++) { const x = erst + i * ab; feld(x - 0.75, x + 0.75, z - 0.1, z + 1.7, '#e9e8e2', 0.16); feld(x - 0.6, x + 0.6, z + 0.05, z + 1.55, GLAS, 0.22); }
     if (t.streifen) { const { n, breit, unten, oben } = t.streifen, a = (t.streifen.bis ?? lang) / n; for (let i = 0; i < n; i++) feld((i + 0.5) * a - breit / 2, (i + 0.5) * a + breit / 2, unten, oben, GLAS); }
     if (t.tor) { feld(t.tor[0] - 1, t.tor[1] + 1, 0, t.tor[2] + 1, '#8b9296'); feld(t.tor[0], t.tor[1], 0, t.tor[2], INNEN, 0.3); }
     if (t.band) feld(lang * 0.06, lang * 0.98, t.band[0], t.band[1], '#5f7d80');
     for (const q of t.schrift ?? []) {
-      const m = schrift(q.text, q.breit, q.hoch, q.farbe, t.wand); if (!m) continue;
+      const m = schrift(q.text, q.breit, q.hoch, q.farbe, q.grund ?? t.wand); if (!m) continue;
       m.position.set(s.a[0] + ex * q.mitte + s.n[0] * 0.3, q.z, -(s.a[1] + ey * q.mitte + s.n[1] * 0.3)); m.rotation.y = Math.atan2(s.n[0], -s.n[1]); gruppe.add(m);
     }
   }

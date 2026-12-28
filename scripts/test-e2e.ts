@@ -2039,6 +2039,10 @@ const TESTS: Record<string, () => Promise<void>> = {
       await auf(); await klick('#startbild .sb-k.gross'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 60000 });
       const g = await spiel();
       ok(g.hafen === 'birkholm' && g.boot === 'folkeboot' && g.wind === 17, `${wo}: „Weiter in Birkholm“ fährt sofort los wie zuletzt`);
+      // Zurück-Taste des Browsers: eine Ebene zurück, ohne die Seite zu verlassen
+      await auf(); await klick('[data-revier=suedsee]'); await page.waitForSelector('.sb-grosskarte .rk-punkt');
+      await page.goBack(); await sleep(300);
+      ok(await page.evaluate(() => document.querySelector<HTMLElement>('#startbild')?.dataset.seite === 'start' && !document.querySelector<HTMLElement>('#startbild')!.hidden), `${wo}: Zurück-Taste führt vom Revier in den Überblick`);
       // Aus dem Hafen geöffnete Seiten führen in den Hafen zurück, nicht in den Überblick
       await auf('hafen=bagenkop&');
       for (const [f, text] of [['boot', 'alle'], ['aufgabe', 'Übungen'], ['ort', 'Häfen in der Nähe']]) {

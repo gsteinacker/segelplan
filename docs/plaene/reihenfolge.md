@@ -12,8 +12,8 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 |---|---|---|---|
 | **A** | Häuser und Dächer | 10 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
-| **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
-| **D** | Startdialog, Hafen- und Bootswahl | 7 | gebaut, wartet auf dein Urteil |
+| **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
+| **D** | Startdialog, Hafen- und Bootswahl | 6 | geht für alle live; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 10 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
@@ -27,7 +27,8 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
 
-Vorgeschlagene Folge: **A, B, C** (die Ursachen einmal zentral beheben), dann **D**, dann **F** mit **E**. G, sobald der Dienst antwortet.
+**Festgelegte Folge (2026-12-28):** 1. **E** abschließen, 2. **D** ohne D16 (zum Nachbarhafen hinsegeln, später), 3. **A** Häuser und Dächer. Davor geht alles Fertige live, zusammen mit dem neuen Startbildschirm für alle.
+Danach **B** und **C** (Ursachen einmal zentral beheben), dann **F**. G, sobald der Dienst antwortet; **P** Wetter und Wellen und D16 sind noch nicht eingeordnet.
 
 ## Schalter zum Ausprobieren
 
@@ -113,8 +114,14 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
   Offen: Querformat, neuer Startbildschirm, alle Fenster (N1) und Vorführungen (O1). Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
 - [ ] **D15 Kartentisch auf dem Smartphone:** In der oberen Leiste liegt das Feedback-Zeichen über „Aufgaben“ (Simulator, 2026-12-28). „Boje über Bord (Z)“ nennt im Hafenkino eine Taste, die es dort nicht gibt.
 - [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
-- [ ] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen.
+- [x] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen (2026-12-28).
 - [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
+- [ ] **D16 Zum Nachbarhafen hinsegeln** (Idee vom 2026-12-28): Vor Flensburg liegen rechter Hand gleich mehrere Häfen. Über dem Ufer steht dort ein kleines Schild mit Name und Entfernung; ein Klick, und das Boot segelt in wenigen Sekunden hin.
+  - Peilung und Entfernung folgen aus dem Bezugspunkt jedes Hafenplans (`origin`), also ohne neue Daten. Häfen mit gemeinsamem Plan (Flensburg Hafenspitze und Museumshafen) wechseln ohne Laden.
+  - Fahrt im Zeitraffer: Boot dreht auf den Kurs, Ufer zieht vorbei, der neue Hafen lädt währenddessen, Ankunft vor der Einfahrt mit gleichem Boot, Wind und Licht. Dauert das Laden länger, fährt man einfach weiter statt zu ruckeln.
+  - Weg über Wasser statt quer über Land: einfache Wegpunkte je Nachbarpaar, sonst Überblendung wie bei der Tageszeit. Nur Bild, keine Physik.
+  - Klären: höchstens drei Schilder, nur in Blickrichtung und nur beim freien Fahren; ausblendbar; auf dem Smartphone groß genug zum Tippen; Rückfrage nur, wenn Leinen fest sind oder eine Aufgabe läuft; „Bewegung reduzieren“ überblendet nur. Zurück-Taste führt in den vorigen Hafen.
+  - Erst als Prototyp hinter einem Schalter in der Flensburger Förde, dann Dänische Südsee.
 - [ ] **D13 Einordnung Altstadt oder Marina** durchsehen, sie ist von Hand gesetzt.
 - [x] **D14 Revierkacheln heller** (Wunsch vom 2026-12-28, Auswahl offen): Heute dunkle Karte auf dunkler Fläche mit dunklem Grund. Drei Entwürfe als Bild zeigen, dann einen bauen, alles hinter dem Schalter `startbild`: **Entwürfe gezeigt 2026-12-28** (breit und iPhone-Größe), Empfehlung nach den Bildern jetzt C; gewählt am selben Tag: **B**. Eingebaut hinter `startbild`; nachts bleibt alles dunkel. Offen: Safaris Leiste am unteren Rand bleibt auch am Tag dunkel.
   - **A Foto mit kleiner Karte:** das schönste Hafenbild des Reviers in voller Farbe, oben rechts eine helle Seekarte als Medaillon, Name auf einem schmalen hellen Band statt auf dunklem Verlauf.

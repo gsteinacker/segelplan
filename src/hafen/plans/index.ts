@@ -239,7 +239,9 @@ const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
   { x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 },
   // Frederiksø: roter Backstein der alten Werft und die hellblaue Halle nach Fotos von 2010 (Wikimedia Commons, gesehen 2026-12-28), übrige Farben angenommen, Höhen geschätzt
   { x: 375, y: 590, wand: '#8f4030', dach: '#5a5c5e', h: 11 }, { x: 370, y: 624, r: 16, wand: '#8f4030', dach: '#5a5c5e', h: 9 }, { x: 375, y: 550, wand: '#8f4030', dach: '#6b4033', h: 8 },
-  { x: 449, y: 660, halle: true, wand: '#79b4cc', dach: '#c3c8ca', h: 9 }, { x: 490, y: 690, halle: true, wand: '#c9cecd', dach: '#4d5254', h: 10 }, { x: 520, y: 706, halle: true, wand: '#c9cecd', dach: '#4d5254', h: 10 },
+  { x: 449, y: 660, halle: true, wand: '#79b4cc', dach: '#c3c8ca', h: 9 },
+  // Nordkai: Lagerhäuser und Futtermittelwerk nach Fotos (Wikimedia Commons, 2024), Höhen geschätzt; die Silos stehen bei den Bauten
+  { x: 588, y: 900, halle: true, wand: '#8f5040', dach: '#6a6c6e', h: 11 }, { x: 493, y: 935, halle: true, wand: '#cfc8b6', dach: '#7a7d7e', h: 9 }, { x: 497, y: 965, halle: true, wand: '#8f5040', dach: '#6a6c6e', h: 9 }, { x: 413, y: 925, r: 30, wand: '#8f5040', dach: '#5a5c5e', h: 6 },
   { x: 375, y: 768, wand: '#7c3b2c', dach: '#4a4c4e', h: 7 }, { x: 400, y: 712, wand: '#8f4030', dach: '#4a4c4e', h: 6 }, { x: 375, y: 692, wand: '#efe9dc', dach: '#8a4634', h: 6 },
 ];
 /** Svendborg: Werftinsel, Fährkai und die Kais am Nordre Havn sind asphaltiert oder gepflastert (Luftbild im Hafenplan „Sommer 2021“); Grenze grob geschätzt */
@@ -251,6 +253,20 @@ const SVENDBORG_PFLASTER: NonNullable<PlanConfig['pflaster']> = [
  *  großen nach dem Lageplan der Werft Petersen & Sørensen (Trafikstyrelsen, beide gelesen 2026-12-28), Farben nach Fotos von 2010; das kleine gehört zur Holzschiffwerft Ring-Andersen. Höhen und Kräne geschätzt */
 const SVENDBORG_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' },
+  // Lange Halle am Nordkai der Insel (Gnisten & Thurøbund): unten weiß und schwarz, oben Backstein, Lichtkuppeln; dahinter die blaue Halle mit dem Schild. Umrisse aus OpenStreetMap,
+  // Aussehen nach einem Foto von 2024 und einem Panorama (Wikimedia Commons, gesehen 2026-12-28), Höhen und Teilung geschätzt
+  { art: 'werft', x: 525.5, y: 700, psiDeg: -34, teile: [
+    { r: [-86.3, -12, 34, 10.7], h: 7.2, wand: '#8d4a38', dach: '#4b4e50', kuppeln: 22, schau: 'v+', felder: [[0,8,0,3.4,'#e4e0d6'],[8,16,0,3.4,'#1f2224'],[16,24,0,3.4,'#e4e0d6'],[24,32,0,3.4,'#1f2224'],[32,40,0,3.4,'#e4e0d6'],[40,48,0,3.4,'#1f2224'],[48,56,0,3.4,'#e4e0d6'],[56,64,0,3.4,'#1f2224'],[64,72,0,3.4,'#e4e0d6'],[72,80,0,3.4,'#1f2224'],[80,88,0,3.4,'#e4e0d6'],[88,96,0,3.4,'#1f2224'],[96,104,0,3.4,'#e4e0d6'],[104,112,0,3.4,'#1f2224'],[112,120,0,3.4,'#e4e0d6']], fenster: [[4, 8, 15, 4.4], [4, 8, 15, 1]] },
+    { r: [34, -12.2, 87.4, 10.7], h: 8.2, wand: '#7da4b4', dach: '#5b6265', schau: 'v+', tor: [30, 38, 5.5], fenster: [[4, 7, 3, 1.2]], felder: [[0, 53.4, 7.4, 8.2, '#dfe4e6']] },
+    { r: [-56.9, -42, -10, -19.6], h: 12.6, wand: '#6590a4', dach: '#6d767a', giebel: 1, schau: 'v+', schrift: [{ text: 'Gnisten & Thurøbund', mitte: 11, z: 10, breit: 16, hoch: 3.4, farbe: '#e8e6dc', grund: '#16242f' }] },
+    { r: [-10, -35.5, -3.6, -19.6], h: 7, wand: '#6590a4', dach: '#6d767a' },
+  ] },
+  // Silos am Nordkai: weißes dlg-Silo, Backsteinturm des Futtermittelwerks mit grauem Anbau, Betonsilo im Osten. Lage nach Hafenplan und Blickrichtung im Panorama auf etwa 10 m, Höhen geschätzt
+  { art: 'werft', x: 583, y: 900, psiDeg: -32, teile: [
+    { r: [-10, -9, 12, 9], h: 34, wand: '#93584a', dach: '#5a5c5e', schau: 'v-', streifen: { n: 5, breit: 0.7, unten: 4, oben: 31 } }, { r: [-27, -7, -10, 9], h: 25, wand: '#a9b0b0', dach: '#7d8486' }, { r: [2, -4, 8, 4], h: 38, wand: '#a9b0b0', dach: '#7d8486' },
+    { r: [-92, -30, -80, -12], h: 29, wand: '#ddd8c8', dach: '#9a9a92' }, { r: [-80, -30, -68, -14], h: 38, wand: '#e4dfcf', dach: '#9a9a92', schau: 'v-', fenster: [[9.5, 4, 1, 30], [9.5, 4, 1, 24], [9.5, 4, 1, 18], [9.5, 4, 1, 12]], schrift: [{ text: 'dlg', mitte: 5, z: 34, breit: 6, hoch: 3.4, farbe: '#1f7a55' }] },
+    { r: [36, 64, 52, 82], h: 31, wand: '#a89c8a', dach: '#857d70' }, { r: [52, 64, 59, 80], h: 38, wand: '#b0a492', dach: '#857d70', schau: 'v-', streifen: { n: 1, breit: 0.8, unten: 6, oben: 35 } },
+  ] },
   { art: 'dock', x: 530, y: 541, psiDeg: 51.7, l: 137, b: 28, h: 10, farbe: '#4f82b8', boden: '#9a5a3c', kraene: [[22, -1, '#e3c21f'], [-8, 1, '#5f686d']], dalbe: [-79.4, 15, 6] },
   { art: 'dock', x: 518.7, y: 581, psiDeg: 51.7, l: 108, b: 23, h: 7.5, farbe: '#8b6a57', boden: '#7d4b36', kraene: [[10, 1, '#b5412f']] },
   { art: 'dock', x: 333.4, y: 800.5, psiDeg: -34, l: 48, b: 14.5, h: 3.6, farbe: '#93603f', boden: '#8a5638' },

@@ -1301,7 +1301,7 @@ async function baueStartbild() {
   try {
     const m = await import('./startbild');
     // Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
-    startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, blende });
+    startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, adresse: schreibeAdresse, blende });
     // auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
     zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
     document.getElementById('app')!.append(startbild.dock, startbild.root);

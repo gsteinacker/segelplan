@@ -71,7 +71,10 @@ interface Beltbruecke { x: number; y: number; psiDeg: 0; von: [number, number]; 
 export interface Werftteil {
   r: [number, number, number, number]; h: number; wand: string; dach: string; giebel?: number; schau?: 'u+' | 'u-' | 'v+' | 'v-';
   streifen?: { n: number; breit: number; unten: number; oben: number; /** nur bis hierher (m), sonst die ganze Seite */ bis?: number }; tor?: [number, number, number]; band?: [number, number];
-  schrift?: { text: string; mitte: number; z: number; breit: number; hoch: number; farbe: string }[];
+  schrift?: { text: string; mitte: number; z: number; breit: number; hoch: number; farbe: string; /** eigene Tafel statt der Wandfarbe */ grund?: string }[];
+  /** Farbfelder auf der Schauseite: von, bis, unten, oben, Farbe */ felder?: [number, number, number, number, string][];
+  /** kleine Fenster auf der Schauseite: erstes, Abstand, Anzahl, Unterkante */ fenster?: [number, number, number, number][];
+  /** so viele weiße Lichtkuppeln in Reihe auf dem flachen Dach */ kuppeln?: number;
 }
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'bake'; x: number; y: number; psiDeg: number }

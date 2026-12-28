@@ -30,7 +30,7 @@ export interface Startbild {
   /** Leinen los: für „Weiter in …“ merken */
   gestartet: (w: Wahl) => void;
 }
-interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
+interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; /** Adresszeile nach dem Zurückgehen im Verlauf wieder auf den jetzigen Stand bringen */ adresse: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
 
 const datei = (alle: Record<string, string>) => Object.fromEntries(Object.entries(alle).map(([k, v]) => [k.replace(/^.*\/|\.webp$/g, ''), v]));
 const HAFENBILD = datei(import.meta.glob('../../segelschule/bilder/haefen/*.webp', { eager: true, query: '?url', import: 'default' }));
@@ -275,9 +275,20 @@ export function startbild(o: Opt): Startbild {
   }
   /** Rollstand je Ebene, damit „Zurück“ dort landet, wo man war */
   const stand: number[] = [];
-  function gehe(s: Seite) { stand[weg.length - 1] = root.scrollTop; weg.push(s); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  /** Zurück-Taste des Browsers und Wischgeste: ein eigener Eintrag im Verlauf, solange es hier eine Ebene zurückgeht. Sonst verließe sie die Seite */
+  let wache = false;
+  const tiefer = () => (offen ? weg.length > 1 || warHafen : !!fensterArt);
+  function bewache() { if (!wache && tiefer()) { wache = true; history.pushState(null, ''); } }
+  addEventListener('popstate', () => {
+    if (!wache) return;
+    wache = false;
+    // Ebene schon über den Knopf verlassen: Der Eintrag ist übrig, also gleich weiter zurück
+    if (!tiefer()) { history.back(); return; }
+    zurueck(); o.adresse(); bewache();
+  });
+  function gehe(s: Seite) { stand[weg.length - 1] = root.scrollTop; weg.push(s); bewache(); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
   /** aus dem Hafen nur die gewünschte Seite: „Zurück“ führt dann wieder in den Hafen, nicht in den Überblick */
-  function oeffne(neu: Seite[]) { weg = neu; offen = true; root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  function oeffne(neu: Seite[]) { weg = neu; offen = true; bewache(); root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
   function schliesse() { offen = false; root.hidden = true; document.body.classList.remove('startbild-offen'); inhalt.replaceChildren(); kartenWache?.disconnect(); o.nachDemWechsel(); }
   function zurueck(): boolean {
     if (!offen) { const war = !!fensterArt; fenster(null); return war; }
@@ -333,7 +344,7 @@ export function startbild(o: Opt): Startbild {
     if (s.lektion) return [el('div', { class: 'sd-uebung' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)), T.vorfuehren, uebungen('Andere Übung'), zeile('Frei fahren', 'Übung beenden', () => L.aendere({ vorfuehren: false, modus: 'frei' }))];
     return [el('div', { class: 'sd-aufgaben' }, ...(['frei', ...AUFGABEN.map((a) => a.id).filter((id) => s.verfuegbar.includes(id))] as TaskId[]).map(aufgabe)), uebungen('Übungen')];
   }
-  function fenster(f: Fenster | null) { fensterArt = f; zeichneDock(); }
+  function fenster(f: Fenster | null) { fensterArt = f; bewache(); zeichneDock(); }
   function zeichneDock() {
     const w = L.wahl, s = L.stand(), zeit = blendet ?? s.zeit, text: Record<Fenster, string> = {
       ort: ohneArt(s.hafen).replace(/ \(.*/, ''), boot: bootsKurz(findBoat(w.boot, HARBOR_BOATS)!), wind: s.wind.kn ? `${bft(s.wind.kn)} Bft ${compassName(s.wind.von)}` : 'kein Wind',
