@@ -13,7 +13,8 @@ export interface Neuerung {
   /** Bild aus segelschule/bilder/neues/ (ohne .webp), nur für die sehenswertesten Neuerungen */
   bild?: { name: string; alt: string };
   link?: { href: string; text: string };
-  /** Die drei neuesten so gekennzeichneten stehen offen auf der Startseite; braucht ein Bild. Am besten verschiedene Themen: ein Hafen, ein Boot, eine Funktion */
+  /** Die drei neuesten so gekennzeichneten stehen offen auf der Startseite; braucht ein Bild. Nur, was zum Losfahren einlädt: Revier, Hafen, Boot, Aufgabe,
+   *  große neue Funktion; höchstens zwei zum selben Thema */
   vorn?: true;
 }
 
@@ -39,6 +40,7 @@ export const NEUES: Neuerung[] = [
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Neuer Startbildschirm',
     text: 'Das Hafenkino beginnt jetzt mit Bildern: Reviere als kleine Seekarten, Fotos aller Häfen, Törnvorschläge zum Neumischen und eine Bootswahl mit Vergleich. „Weiter in …“ bringt dich mit Boot und Wind vom letzten Mal zurück aufs Wasser, und die Suche findet jeden Hafen auch ohne Sonderzeichen.',
     bild: { name: 'startbild', alt: 'Startbildschirm mit Törnvorschlägen und Revieren als kleinen Seekarten' },
+    vorn: true,
     link: { href: '/hafenkino/', text: 'Zum Startbildschirm' },
   },
   {
