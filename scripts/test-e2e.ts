@@ -953,6 +953,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(await knopf('.hs-leinen .bier'), 'Anlegebier-Knopf sichtbar, wenn Leinen fest sind');
     await page.click('.hs-leinen .bier'); await sleep(200);
     ok(await page.evaluate(() => (window as any).__hafen.mooring.gather), 'Anlegebier-Knopf ruft die Crew ins Cockpit');
+    const spruch = await page.waitForFunction(() => { const b = document.getElementById('fluch')!; return b.className === 'on' && b.textContent; }, { timeout: 40_000 }).then((h) => h.jsonValue(), () => null);
+    ok(!!spruch, `beim Anstoßen sagt der Skipper etwas (${spruch})`);
     await page.click('.hs-leinen .bier'); await sleep(200);
     await page.click('.dk-punkt[data-leine="vorspring"]'); await sleep(200);
     const amKai = await knopf('.hs-leinen .slip');

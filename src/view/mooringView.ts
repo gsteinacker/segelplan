@@ -76,6 +76,9 @@ export class MooringView {
   cheers = false;
   /** Beginn des Zuprostens (s), sobald alle im Cockpit sitzen */
   private cheersAt: number | null = null;
+  /** Die Flaschen stoßen zusammen (einmal je Anlegebier) */
+  beimProst: (() => void) | null = null;
+  private geprostet = false;
 
   /** Kaimauern stehen bei Hochwasser um so viel tiefer (Tide), Poller auf Schwimmstegen nicht */
   tiefer = 0;
@@ -130,8 +133,9 @@ export class MooringView {
       else mat.color.copy(C_LOAD).lerp(C_HIGH, Math.min(1, (T - 6000) / 14000));
     }
     this.bewegeCrew(m, boat, s, landZ, sitzen);
-    if (!this.cheers) this.cheersAt = null;
+    if (!this.cheers) { this.cheersAt = null; this.geprostet = false; }
     else if (this.cheersAt == null && m.inCockpit()) this.cheersAt = performance.now() / 1000;
+    else if (!this.geprostet && performance.now() / 1000 - this.cheersAt! > 0.8) { this.geprostet = true; this.beimProst?.(); }
   }
 
   /** Crew: Lage und Aufgabe kommen aus dem Modell (crew.ts), Haltung, Blick und Schritte rechnet das Bild dazu */

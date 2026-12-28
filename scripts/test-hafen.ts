@@ -245,6 +245,8 @@ if (dran()) {
     // alle 20 s eine Panne: nie zweimal derselbe Spruch hintereinander, nach drei Pannen auch Wutanfälle
     let wuerfel = 0; const laune = new Skipperlaune(() => (wuerfel = (wuerfel + 0.37) % 1)), a = Array.from({ length: 24 }, (_, i) => laune.sagt('kai', i * 20));
     report('Skipper flucht', a.every((t, i) => !!t && (!i || t !== a[i - 1])) && new Set(a).size > 10, `${new Set(a).size} verschiedene Sprüche in ${a.length} Stößen`);
+    const prost = Array.from({ length: 12 }, (_, i) => { laune.neu(); return laune.sagt('prost', 1000 + i * 60); });
+    report('Trinksprüche beim Anlegebier', prost.every((p) => !!p) && new Set(prost).size === prost.length && prost.some((p) => /Rasmus|Neptun/.test(p!)), `${new Set(prost).size} verschiedene bei ${prost.length} Anlegern`);
     laune.neu(); const heck = laune.sagt('heck', 0) ?? '';
     report('Skipper flucht über das Heck', /Heck|Hinten|hinten|HINTEN|Vorn/.test(heck) && dauer(heck) >= 5.5 && dauer(heck) <= 10, `${heck} (${dauer(heck).toFixed(1)} s)`);
     laune.neu(); const ruhig = laune.sagt('geschafft', 0), leine = laune.sagt('leine', 1), nochmal = laune.sagt('leine', 14), unterbricht = laune.sagt('schraube', 15, true), drein = laune.sagt('kai', 16), fest = laune.sagt('geschafft', 40);

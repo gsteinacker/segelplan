@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 6 | einzeln entscheiden |
-| **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
+| **M** | Wartet auf eine Antwort | 5 | M2, M3, M10, M11 und M14; bleiben vorerst liegen (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -37,7 +37,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 
 | Schalter | Was | Lokal | Live | Mehr |
 |---|---|---|---|---|
-| `startbild` | neuer Startbildschirm | [an](http://localhost:5173/hafenkino/?probe=startbild) · [aus](http://localhost:5173/hafenkino/?probe=-startbild) | noch nicht ausgeliefert | Paket D, [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md) |
+| `startbild` | neuer Startbildschirm | [an](http://localhost:5173/hafenkino/?probe=startbild) · [aus](http://localhost:5173/hafenkino/?probe=-startbild) | seit 2026-12-28 für alle an, [aus](https://auguste-von-orust.de/hafenkino/?probe=-startbild) | Paket D, [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md) |
 | `reffen` | Reffen, Zeiten zum Setzen und Bergen | [an](http://localhost:5173/hafenkino/?probe=reffen) · [aus](http://localhost:5173/hafenkino/?probe=-reffen) | [an](https://auguste-von-orust.de/hafenkino/?probe=reffen) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-reffen) | H2, M2, [ADR 0044](../adr/0044-reffen-und-segelzeiten.md) |
 | `schwimmsteg` | Lektion „Box mit schmalem Ausleger“ | [an](http://localhost:5173/hafenkino/?probe=schwimmsteg) · [aus](http://localhost:5173/hafenkino/?probe=-schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-schwimmsteg) | H3, M3, [ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md) |
 | `schwimmsteg` | Ausleger im echten Hafen Bockholmwik | [an](http://localhost:5173/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | wie oben |
@@ -266,24 +266,24 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 
 Entscheiden:
 
-- [ ] **M1 Neuer Startbildschirm** ([lokal ansehen](http://localhost:5173/hafenkino/?probe=startbild)): so einschalten, oder was fehlt?
+- [x] **M1 Neuer Startbildschirm** ([lokal ansehen](http://localhost:5173/hafenkino/?probe=startbild)): so einschalten, oder was fehlt? **Antwort 2026-12-28:** eingeschaltet für alle.
 - [ ] **M2 Reffen einschalten?** [Live ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=reffen). Passt die Dauer? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
 - [ ] **M3 Übungssteg mit schmalen Auslegern einschalten?** [Lektion live](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg), [Bockholmwik live](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg). Wie weich ist der Anschlag, darf die Crew danebentreten?
 
 Ansehen, mit Ortskenntnis:
 
-- [ ] **M4 Flensburger Förde:** Fehlt ein Ort? Der Ankerplatz an den [Ochseninseln][ochseninseln] ist ohne Beleg gewählt, die Brücke in [Egernsund][egernsund] öffnet sofort.
-- [ ] **M5 Elbe und Weser:** Strom geschätzt; [Stade][stade], [Fedderwardersiel][fedderwardersiel] und [Bremerhaven][bremerhaven] zeigen immer halbe Tide. Die Schleuse zum Neuen Hafen ist in Wirklichkeit bis zur Saison 2027 gesperrt. In [Wedel][wedel] bleiben die westlichen Gassen leer. [Vegesack][vegesack] statt Bremen, weil vor der Schlachte feste Brücken stehen.
-- [ ] **M6 [Svendborg][svendborg-stadt] und [Marstal][marstal]:** Welche Segler dort liegen, ist erfunden. **[Middelfart][middelfart]:** Kirchturm und Kulturhaus geschätzt.
-- [ ] **M7 [Dubrovnik][dubrovnik] und Inseln:** Mauerhöhen geschätzt, Fähren in [Gruž][gruz] erfunden, [Lopud][lopud] und [Okuklje][okuklje] ohne Quelle.
-- [ ] **M8 Dänische Tiefen:** Ankerlieger in der [Dyvig][dyvig] und vor [Korshavn][korshavn] liegen neu; bei Sønderborg ist eine Untiefe entfernt, die nur im groben Raster stand.
-- [ ] **M9 Dunst und Farben:** Leuchtet der Raps kräftig genug?
+- [x] **M4 Flensburger Förde:** Fehlt ein Ort? Der Ankerplatz an den [Ochseninseln][ochseninseln] ist ohne Beleg gewählt, die Brücke in [Egernsund][egernsund] öffnet sofort. **Antwort 2026-12-28:** reicht erstmal, kein Ort fehlt.
+- [x] **M5 Elbe und Weser:** Strom geschätzt; [Stade][stade], [Fedderwardersiel][fedderwardersiel] und [Bremerhaven][bremerhaven] zeigen immer halbe Tide. Die Schleuse zum Neuen Hafen ist in Wirklichkeit bis zur Saison 2027 gesperrt. In [Wedel][wedel] bleiben die westlichen Gassen leer. [Vegesack][vegesack] statt Bremen, weil vor der Schlachte feste Brücken stehen. **Antwort 2026-12-28:** reicht erstmal.
+- [x] **M6 [Svendborg][svendborg-stadt] und [Marstal][marstal]:** Welche Segler dort liegen, ist erfunden. **[Middelfart][middelfart]:** Kirchturm und Kulturhaus geschätzt. **Antwort 2026-12-28:** in Ordnung.
+- [x] **M7 [Dubrovnik][dubrovnik] und Inseln:** Mauerhöhen geschätzt, Fähren in [Gruž][gruz] erfunden, [Lopud][lopud] und [Okuklje][okuklje] ohne Quelle. **Antwort 2026-12-28:** passt.
+- [x] **M8 Dänische Tiefen:** Ankerlieger in der [Dyvig][dyvig] und vor [Korshavn][korshavn] liegen neu; bei Sønderborg ist eine Untiefe entfernt, die nur im groben Raster stand. **Antwort 2026-12-28:** in Ordnung.
+- [x] **M9 Dunst und Farben:** Leuchtet der Raps kräftig genug? **Antwort 2026-12-28:** passt.
 
 Es fehlt:
 
 - [ ] **M10 Fotos:** [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt).
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
-- [ ] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt?
+- [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 
 ## O. Übungen großartig machen

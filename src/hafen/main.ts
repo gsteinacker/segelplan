@@ -2485,6 +2485,7 @@ function updateLineSafety(dt: number) {
 const foulBtn = el('button', { type: 'button', class: 'primary foulbtn', title: 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' }, '🤿 Schraube klarieren');
 foulBtn.hidden = true;
 document.getElementById('app')!.append(foulBtn);
+mooringView.beimProst = () => { sound.anstossen(); fluche('prost'); };
 /** Anlegebier von Hand (sonst nach geschaffter Aufgabe): alle ins Cockpit, anstoßen; noch einmal tippen beendet es */
 function anlegebier() {
   const an = !mooringView.cheers;
@@ -2827,6 +2828,10 @@ void schalterGeholt.then(baueStartbild);
   depthAt: (x: number, y: number) => tiefeHier(x, y),
   isWater: (x: number, y: number) => isWater(x, y),
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
+  /** Skipper etwas sagen lassen (Bilder, Test) */
+  sagt: (g: Fluchgrund) => fluche(g),
+  /** Liegeplatz der laufenden Aufgabe (Bilder) */
+  get platz() { return harbor.tasks[st.task].zone; },
   get mob() { return mob.st; }, get lessonApi() { return lessonApi(); },
   get boot() { return boatGroup; }, get nachbarNeigung() { return harborView.nachbarNeigung; }, get segelOben() { return sailView.group.visible; },
   /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */

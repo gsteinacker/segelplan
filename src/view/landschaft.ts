@@ -101,7 +101,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const erfasst = flaeche('wald', 'busch', 'gras', 'acker', 'sand', 'wein', 'hain');
 
   // Kartendetails: Wege, Deiche, Teiche und Grundstücke als Raster (Wege mit weichem Rand)
-  const { linien = [], teiche = [], gaerten = [], dinge = [] } = h.umgebung ?? {}, detail = !!h.umgebung?.linien;
+  const { linien = [], teiche = [], gaerten = [] } = h.umgebung ?? {}, dinge = [...h.umgebung?.dinge ?? []], detail = !!h.umgebung?.linien;
   const striche = (arten: string[], breit: number): Uint8ClampedArray => {
     c.clearRect(0, 0, nx, ny); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, breit / zelle); c.lineCap = c.lineJoin = 'round';
     for (const l of linien) if (arten.includes(l.art)) { c.beginPath(); l.pts.forEach(([x, y], i) => { const px = (x - b.x0) / zelle, py = (y - b.y0) / zelle; if (i) c.lineTo(px, py); else c.moveTo(px, py); }); c.stroke(); }
@@ -164,6 +164,9 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // Raps und Korn stehen gut kniehoch bis brusthoch: Vom Boot aus sieht man vor allem die Kante des Felds
   if (felder) for (let k = 0; k < huegel.length; k++) huegel[k] += felder.hoehe(k);
   if (dDeich) for (let k = 0; k < huegel.length; k++) if (land[k] && dDeich[k] < 5.5 && dWasser[k] > 2) huegel[k] += 1.5 * (1 - glatt(1, 5.5, dDeich[k])) * glatt(2, 7, dWasser[k]) * glatt(3, 8, dHaus[k]);
+  // Das Netz unten hat 4-m-Felder: Was näher als eine Felddiagonale am Wasser höher liegt, ragte als Zacke über die Kante (Deich in Vlieland). An der Felsküste deckt das Felsband die Kante
+  const diagonale = Math.max(1, Math.round(4 / zelle)) * zelle * Math.SQRT2 + zelle;
+  if (!h.kueste) for (let k = 0; k < huegel.length; k++) if (huegel[k]) huegel[k] *= glatt(diagonale, diagonale + 4, dWasser[k]);
   // Steile Uferhänge (über 35°) sind hier abgebrochen und zeigen sandigen Lehm (Foto der Ochseninseln)
   if (h.fern) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
     const k = j * nx + i; if (!huegel[k] || dWasser[k] > 26) continue;
@@ -324,6 +327,18 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const m = new THREE.Mesh(mergeGeometries(teichNetze), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.receiveShadow = true; m.name = 'teiche'; group.add(m); teichNetze.forEach((g) => g.dispose());
   }
+  // Dänemark: Der Dannebrog weht in vielen Gärten. OpenStreetMap kennt die wenigsten Masten, hier kommen welche neben Häuser nahe am Wasser (Zahl und Orte erfunden)
+  if ((h.nation ?? '') === 'DK') {
+    let n = 0;
+    for (const g of [...h.buildings, ...(h.stadt ?? [])]) {
+      if (n >= 45 || !g.pts) continue;
+      const q = g.pts as P[], mx = q.reduce((s, p) => s + p[0], 0) / q.length, my = q.reduce((s, p) => s + p[1], 0) / q.length;
+      if (hash(mx, my) > 0.3 || Math.hypot(mx, my) > 650) continue;
+      const w = hash(my, mx) * 6.28, x = mx + Math.cos(w) * 11, y = my + Math.sin(w) * 11, k = bodenAn(x, y);
+      if (k < 0 || !land[k] || haus[k] || wald[k] || dHaus[k] < 2 || dWasser[k] < 3 || dWasser[k] > 140) continue;
+      dinge.push({ art: 'mast', x, y }); n++;
+    }
+  }
   if (dinge.length) {
     const fest = h.areas.filter((a) => a.kind === 'steg');
     const teile = buildKleinteile(dinge.filter((d) => bodenAn(d.x, d.y) >= 0), (x, y) => { const s = fest.find((a) => inPoly(a.pts, x, y)), k = bodenAn(x, y); return s ? s.top : LAND_TOP + (land[k] ? huegel[k] : 0); },
@@ -337,12 +352,14 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const saum = linien.filter((l) => l.art === 'weg' && l.pts.some(([x, y]) => Math.hypot(x, y) < 450) && !h.pflaster?.some((p) => l.pts.some(([x, y]) => inPoly(p, x, y)))).flatMap((l) => [3.2, 4.4, -3.2, -4.4].map((q): P[] => l.pts.map(([x, y], i) => {
     const [ax, ay] = l.pts[Math.max(0, i - 1)], [bx, by] = l.pts[Math.min(l.pts.length - 1, i + 1)], lang = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / lang) * q, y + ((bx - ax) / lang) * q];
   })));
-  // Küstenleben: Zufallsorte im Umkreis des Hafens, die zur Bedingung passen
+  // Küstenleben: Zufallsorte, die zur Bedingung passen. Drei von vier liegen an der Strecke vom Start zum Liegeplatz, wo man sie vom Boot aus sieht, der Rest rund um den Hafen
+  const strecke = [h.tasks.frei?.start, ...h.available.flatMap((t) => [h.tasks[t].start, h.tasks[t].zone])].filter((p) => !!p).map((p) => [p.x, p.y] as P);
   const zellhoehe = (x: number, y: number) => { const k = bodenAn(x, y); return LAND_TOP - 0.03 + (k < 0 ? 0 : huegel[k]); };
   const streue = (versuche: number, hoechst: number, weit: number, passt: (k: number, x: number, y: number) => boolean) => {
     const orte: { x: number; y: number; z: number }[] = [];
     for (let i = 0; i < versuche && orte.length < hoechst; i++) {
-      const w = hash(i, 17.3) * 6.2832, r = Math.sqrt(hash(29.1, i)) * weit, x = Math.cos(w) * r, y = Math.sin(w) * r, k = bodenAn(x, y);
+      const w = hash(i, 17.3) * 6.2832, nah = i % 4 && strecke.length > 1, n = Math.floor(hash(i, 5.5) * (strecke.length - 1)), u = hash(7.7, i);
+      const [mx, my] = nah ? [0, 1].map((q) => strecke[n][q] + (strecke[n + 1][q] - strecke[n][q]) * u) : [0, 0], r = Math.sqrt(hash(29.1, i)) * (nah ? 170 : weit), x = mx + Math.cos(w) * r, y = my + Math.sin(w) * r, k = bodenAn(x, y);
       if (k >= 0 && land[k] && !haus[k] && !wald[k] && !teich[k] && (schotter?.[k * 4 + 3] ?? 0) < 40 && passt(k, x, y)) orte.push({ x, y, z: zellhoehe(x, y) });
     }
     return orte;
@@ -368,6 +385,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
       }
       return aus;
     })).slice(0, 140);
+    // Herden auf den Salzwiesen und Grasufern an der Einfahrt
+    for (const o of streue(16000, 110, 600, (k, x, y) => !strand[k] && !acker[k] && dWasser[k] > 5 && dWasser[k] < 60 && dHaus[k] > 14 && dHafen[k] > 9 && rauschen(x / 45 + 9, y / 45) > 0.6)) schafe.push({ ...o, psi: hash(o.y, o.x) * 6.28, liegt: hash(o.x + 1, o.y) < 0.35 });
     if (schafe.length) group.add(buildSchafe(schafe));
   }
   if (h.naturufer) {

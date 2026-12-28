@@ -216,6 +216,9 @@ export class HarborSound {
     /** geschafft: zwei helle Töne */
   chime() { this.tone('sine', 880, 880, 0.5, 0.12); this.tone('sine', 1320, 1320, 0.7, 0.1, 0.12); }
 
+  /** Flaschen stoßen an: zwei kurze, unreine Glastöne */
+  anstossen() { this.tone('sine', 2350, 2320, 0.28, 0.07); this.tone('sine', 3710, 3680, 0.18, 0.045, 0.015); }
+
   /** Warnung: zwei fallende Töne */
   alert() { this.tone('triangle', 520, 500, 0.16, 0.14); this.tone('triangle', 390, 370, 0.24, 0.14, 0.17); }
 }
