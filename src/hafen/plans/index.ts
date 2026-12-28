@@ -731,6 +731,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', uferbaenke: true, laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // Nach einem Foto der Altstadt vom Wasser (commons.wikimedia.org, „Rovinj Old Town“, gesehen 2026-12-28): meist verwitterter grauer Putz und Stein, dazwischen Gelb, Orange und einzelne rote Häuser. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#bdb6a8', '#a9674a'], ['#cfc6b4', '#b0704f'], ['#aaa294', '#9c6048'], ['#e6d08a', '#b0704f'], ['#d8cdb8', '#a9674a'], ['#d99a62', '#a65f42'], ['#b9ab98', '#9c6048'], ['#c9bfae', '#b0704f'], ['#d9a98a', '#a9674a'], ['#dcc56a', '#a65f42'], ['#c4b6a2', '#a9674a'], ['#e9dfc6', '#b0704f'], ['#b5aea0', '#a9674a'], ['#d3c7ae', '#9c6048'], ['#e0b183', '#b0704f'], ['#c2bbac', '#a65f42'], ['#e2d3a4', '#a9674a'], ['#b0675e', '#a65f42']],
     promenade: [[[27.7, 201.5], [0.3, 208.6], [-10.6, 216.8], [-22.3, 219.5], [-60.3, 233], [-62, 236.2], [-84.9, 244.2], [-90.9, 242.3], [-115.5, 253.3], [-120.5, 263.8], [-133.6, 270], [-136.3, 275.5], [-144.2, 280.2], [-163.3, 290.9], [-187, 296]]], // Riva, Kante aus dem Hafenplan
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
@@ -1264,6 +1266,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'krk', stadtkai: true, name: 'Krk', land: 'HR', kueste: 'fels', laden: () => import('./krk.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0005,
+    // Nach zwei Fotos vom Hafen (commons.wikimedia.org, gesehen 2026-12-27): Weiß, Creme und blasses Rosa, Stein, orangerote Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#eee8dc', '#b8623f'], ['#e6d9bd', '#b0593a'], ['#cfc4ae', '#a9502f'], ['#f1ede4', '#b8623f'], ['#e2c3ab', '#b0593a'], ['#ddd0b4', '#a5553a']],
     // von Südosten auf die Einfahrt zwischen dem Wellenbrecher und der Mole vor der Stadtmauer
     start: { x: 330, y: -230, psiDeg: 135 },
     fairways: [{ line: [[330, -230], [120, 90], [20, 100], [-80, 120], [-180, 100]], w: 40, depth: 4.5 }, { line: [[120, 90], [40, 110]], w: 90, depth: 5, luecke: true }],
