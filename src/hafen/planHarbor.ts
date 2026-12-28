@@ -3,6 +3,7 @@ import { bahnPunkte } from './brueckenstau';
 import type { BoatPreset } from '../model/types';
 import { naheAn, punktIn } from '../model/umriss';
 import BERGE from './berge.json';
+import BRUECKEN from './bruecken.json';
 import WINDRAEDER from './windraeder.json';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
@@ -208,6 +209,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       }
     }
   }
+  // Zugänge zu Stegen, die sonst kein Land erreichen (scripts/import-bruecken.ts): ohne Klampen
+  if (!cfg.ohneBruecken) for (const [ax, ay, bx, by, w] of (BRUECKEN as Record<string, number[][]>)[cfg.id] ?? []) addSolid(orientedRect((ax + bx) / 2, (ay + by) / 2, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay), w), 'steg', 1, 0);
   // Seezeichen: Tonnen sind Hindernisse (kleine Kreise)
   for (const m of D.marks) {
     const r = m.kind.startsWith('bake') ? 0.25 : 0.6;

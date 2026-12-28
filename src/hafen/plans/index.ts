@@ -78,6 +78,8 @@ export interface PlanConfig {
   naturufer?: true;
   /** Gelände aus dem Höhenraster weglassen: Felsen und Land sind eigens gebaut (Helgoland) */
   eben?: true;
+  /** Zugangsbrücken aus bruecken.json weglassen; nur für das Skript, das sie sucht */
+  ohneBruecken?: true;
   /** Durchfahrt unter 9 m: Die Wegsuche für die Belegung rechnet hier auf feinerem Raster */
   engstelle?: true;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
