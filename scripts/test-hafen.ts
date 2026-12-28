@@ -767,7 +767,7 @@ if (dran()) {
   // Richtfeuer Oudeschild: auf der Einfahrtslinie (291°) zu sehen, daneben dunkel; Notlichter brennen nicht
   const ou = PLANS.find((p) => p.id === 'oudeschild')!, st = ou.data.feuer.find((f) => f.name === 'STUURLICHT')!;
   const ab = (peil: number) => feuerFarbe(st, st.x - 500 * Math.sin((peil * Math.PI) / 180), st.y - 500 * Math.cos((peil * Math.PI) / 180));
-  report('Richtfeuer Oudeschild', ab(291) === 'W' && ab(280) === null && ab(302) === null && feuerFarbe(st, ou.start.x, ou.start.y) === 'W' && ou.data.feuer.length === 4, `291° ${ab(291)}, 280° ${ab(280) ?? 'dunkel'}, 302° ${ab(302) ?? 'dunkel'}, ${ou.data.feuer.length} Feuer`);
+  report('Richtfeuer Oudeschild', ab(291) === 'W' && ab(280) === null && ab(302) === null && feuerFarbe(st, ou.start.x, ou.start.y) === 'W' && ou.data.feuer.filter((f) => !f.fern).length === 4, `291° ${ab(291)}, 280° ${ab(280) ?? 'dunkel'}, 302° ${ab(302) ?? 'dunkel'}, ${ou.data.feuer.filter((f) => !f.fern).length} eigene Feuer`);
   // Gemessene Häuser (3DBAG) stehen auf den Umrissen aus OpenStreetMap: prüft die Umrechnung aus dem niederländischen Gitter
   const lage: string[] = []; let daneben = false;
   for (const p of PLANS.filter((q) => q.gemessen)) {

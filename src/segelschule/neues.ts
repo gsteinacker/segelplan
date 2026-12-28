@@ -26,7 +26,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Weitblick, echte Berge und echte Feuer',
-    text: 'In der Dänischen Südsee, im Smålandsfahrwasser, um Middelfart und Sønderborg, an Elbe und Weser, an der deutschen Nordseeküste und an der Adria siehst du jetzt Nachbarinseln und Ufer bis in sieben Kilometer Entfernung. Über Dubrovnik und Komiža stehen die Berge in voller Höhe. Nachts leuchten ringsum die echten Richtfeuer und Leuchttonnen, soweit sie in der Karte stehen.',
+    text: 'In der Dänischen Südsee, im Smålandsfahrwasser, um Middelfart und Sønderborg, an Elbe und Weser, an der deutschen Nordseeküste, in den Niederlanden und an der Adria siehst du jetzt Nachbarinseln und Ufer bis in sieben Kilometer Entfernung. Über Dubrovnik und Komiža stehen die Berge in voller Höhe. Nachts leuchten ringsum die echten Richtfeuer und Leuchttonnen, soweit sie in der Karte stehen.',
     link: { href: '/hafenkino/?hafen=aeroeskoebing', text: 'Nach Ærøskøbing' },
   },
   {

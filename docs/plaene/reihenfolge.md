@@ -14,7 +14,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 7 | gebaut, wartet auf dein Urteil |
-| **E** | Boden, Ufer und Landschaft | 15 | E9 bis E11: Förde fertig, andere Reviere folgen |
+| **E** | Boden, Ufer und Landschaft | 10 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 20 | |
@@ -113,19 +113,19 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 ## E. Boden, Ufer und Landschaft
 
 - [ ] **E1 Gras bis an den Stadtkai:** Vorsetzen in [Hamburg][hamburg], [Bremerhaven][bremerhaven], [Stade][stade], [Cuxhaven][cuxhaven], [Vegesack][vegesack]. `pflaster` setzen oder aus der Karte ableiten.
-- [ ] **E2 Übergroßes Schilf an der Kaimauer** in [Vegesack][vegesack]: `naturufer` darf an gemauerten Ufern nichts pflanzen. Auch an den Steinkanten in Femø, Karrebæksminde, Kerteminde, Nyord, Bagenkop, Marstal und Svendborg (Kachelbilder vom 2026-12-28).
+- [x] **E2 Übergroßes Schilf an der Kaimauer** in [Vegesack][vegesack]: `naturufer` darf an gemauerten Ufern nichts pflanzen. Auch an den Steinkanten in Femø, Karrebæksminde, Kerteminde, Nyord, Bagenkop, Marstal, Svendborg, Goes, Lemmer und Veere (Kachelbilder vom 2026-12-28). **Fertig 2026-12-28:** Es war das hohe Gras der Feldwege; es hält jetzt 30 m Abstand zu Häusern, Stegen und Pollern. Übrig sind einzelne Halme auf der Außenmole von Bagenkop.
 - [ ] **E3 Altstadtpflaster** in [Ærøskøbing][aeroeskoebing] und [Svendborg][svendborg-stadt]; heller Kalkstein in [Rovinj][rovinj], [Krk][krk], [Rab][rab], [Trogir][trogir], [Hvar][hvar].
 - [ ] **E4 Promenaden** in [Pula][pula], [Rovinj][rovinj], [Mali Lošinj][losinj], [Split][split], [Trogir][trogir], [Hvar][hvar] (`src/view/promenade.ts`).
 - [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
-- [ ] **E6 Windräder in den Niederlanden** (Länderauszug fehlt); Größe meist geschätzt; Räder nach dem Wind drehen.
+- [ ] **E6 Windräder in den Niederlanden** (Länderauszug liegt seit 2026-12-28 vor); Größe meist geschätzt; Räder nach dem Wind drehen.
 - [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
 - [ ] **E8 Kleinteile, Segeltuch und Metall:** Dämmerung siehe E15; [Fotorealismus](fotorealismus.md).
-- [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
+- [x] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
   **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee und Adria fertig; es fehlen die Niederlande (Länderauszug), als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
-- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee und Adria fertig; es fehlen die Niederlande (Länderauszug).
-- [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
-  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee und Adria fertig; es fehlen die Niederlande (Länderauszug).
+- [x] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee, Adria und Niederlande fertig, damit alle Häfen.
+- [x] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
+  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee, Adria und Niederlande fertig, damit alle Häfen.
 - [ ] **E13 Vegesack: Häuser und Werften in Lemwerder** am anderen Weserufer fehlen. Der Länderauszug für Bremen endet am Fluss, der Auszug für Niedersachsen muss dazu.
 - [x] **E14 Fehler: Die Sonne steht im Nordosten** (gemeldet 2026-12-28), 32° hoch, fest in `src/view/scene.ts` (`sunDir`). Dort steht sie bei uns nie so hoch. Richtig wäre Süden bis Südwesten, etwa 210° und 35 bis 40° hoch.
   Betrifft Schatten, Glitzern auf dem Wasser, Himmel und Wolken; danach alle Kachelbilder und Bildschirmfotos neu. Der Segelplan nutzt dieselbe Szene, dort ebenso prüfen. Passt zu E15 (Abend): Sonnenstand gleich je Tageszeit einstellbar machen. **Fertig 2026-12-28:** 210°, 40° hoch (`src/view/tageszeit.ts`), auch die Schatten. Der Segelplan kennt keine Himmelsrichtung und behält sein Licht.
