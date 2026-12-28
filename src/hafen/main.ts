@@ -601,7 +601,7 @@ function dropBuoy() {
   mob.fall(sim, side);
   drill.on = true; drill.hold = 0; drill.warnT = 0;
   sound.splash();
-  showToast(`Boje über Bord an ${side > 0 ? 'Backbord' : 'Steuerbord'}! Ring werfen (X), zurück und neben ihr aufstoppen.`, 'warn');
+  showToast(`Boje über Bord an ${side > 0 ? 'Backbord' : 'Steuerbord'}! Ring werfen${taste('X')}, zurück und neben ihr aufstoppen.`, 'warn');
   renderMobBtn();
 }
 /** Übungsboje: geborgen, wenn sie neben dem Boot liegt und das Boot steht; Warnungen bei Schraube und Überfahren */
@@ -1559,11 +1559,13 @@ function zeigerImBild(e: MouseEvent): [number, number] {
   const r = stage.renderer.domElement.getBoundingClientRect();
   return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
 }
+/** Tasten nur nennen, wo es wohl eine Tastatur gibt */
+const taste = (t: string) => (matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ` (${t})`);
 function renderMobBtn() {
   const k = mobKind(), inWater = !!k && mob.st.inWater;
   let txt = '';
-  if (inWater && !mob.st.ring && !(lesson && (ls.done || ls.fail))) txt = '🛟 Rettungsring werfen (X)';
-  else if (!lesson) txt = drill.on ? '✕ Übungsboje aufgeben (Z)' : '🛟 Boje über Bord (Z)';
+  if (inWater && !mob.st.ring && !(lesson && (ls.done || ls.fail))) txt = `🛟 Rettungsring werfen${taste('X')}`;
+  else if (!lesson) txt = drill.on ? `✕ Übungsboje aufgeben${taste('Z')}` : `🛟 Boje über Bord${taste('Z')}`;
   mobBtn.hidden = !txt;
   mobBtn.textContent = txt;
   // ruhig, solange nichts drängt; auffällig, wenn der Ring geworfen werden muss

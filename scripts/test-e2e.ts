@@ -850,6 +850,14 @@ const TESTS: Record<string, () => Promise<void>> = {
       const loaded = res ? res.ok() || res.status() === 304 : !!hash;
       ok(loaded && (!hash || (await page.evaluate((id) => !!document.getElementById(id), hash))), `Link ${h.slice(base.length) || '/'} lädt (${res?.status() ?? 'Anker'})`);
     }
+    // Smartphone: Das Menü ☰ hängt unter der rollenden Kopfleiste und darf nicht mit ihr abgeschnitten werden (Fehler im Kartentisch bis 2026-12-28)
+    for (const app of ['segelplan/', 'hafenkino/?hafen=marstal', 'kartentisch/']) {
+      const h = await browser.newPage(); await h.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await h.goto(base + app, { waitUntil: 'load' }); await h.waitForSelector('.sitenav-btn'); await h.waitForFunction(() => !document.getElementById('laden'));
+      const m = await h.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); const e = document.querySelector('.sitenav-menu')!, r = e.getBoundingClientRect(); return { b: r.width, h: r.height, vorn: [0.1, 0.5, 0.9].every((t) => e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * t))) }; });
+      ok(m.h > 200 && m.vorn, `390px, ${app}: Menü ☰ liegt sichtbar obenauf (${JSON.stringify(m)})`);
+      await h.close();
+    }
     // vom Hafenkino über das Menü zu „Was ist neu?“: die Liste steht offen da
     await page.goto(base + 'hafenkino/', { waitUntil: 'networkidle0' });
     await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); });

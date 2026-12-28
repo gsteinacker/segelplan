@@ -112,7 +112,7 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
 - [x] **D8 Querformat und Rechner**
 - [ ] **D9 Auf echtem iPhone und Tablet prüfen.** Vorstufe steht seit 2026-12-28: `npx tsx scripts/safari-simulator.ts` öffnet die App in echtem Safari im Simulator, macht Bilder und meldet, was herausragt oder abgeschnitten ist (`--geraet="iPad …"`).
   Offen: Querformat, neuer Startbildschirm, alle Fenster (N1) und Vorführungen (O1). Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
-- [ ] **D15 Kartentisch auf dem Smartphone:** In der oberen Leiste liegt das Feedback-Zeichen über „Aufgaben“ (Simulator, 2026-12-28). „Boje über Bord (Z)“ nennt im Hafenkino eine Taste, die es dort nicht gibt.
+- [x] **D15 Kartentisch auf dem Smartphone** (2026-12-28): Das Feedback-Zeichen liegt nicht mehr über „Aufgaben“, die Leiste rollt und läuft rechts weich aus. Auf Touchgeräten nennen „Boje über Bord“ und „Rettungsring werfen“ keine Tasten mehr.
 - [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
 - [x] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen (2026-12-28).
 - [x] **D12 Datenschutzseite** nennt seit 2026-12-28 alles, was die Apps im Browser speichern.
@@ -122,7 +122,7 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
   - Weg über Wasser statt quer über Land: einfache Wegpunkte je Nachbarpaar, sonst Überblendung wie bei der Tageszeit. Nur Bild, keine Physik.
   - Klären: höchstens drei Schilder, nur in Blickrichtung und nur beim freien Fahren; ausblendbar; auf dem Smartphone groß genug zum Tippen; Rückfrage nur, wenn Leinen fest sind oder eine Aufgabe läuft; „Bewegung reduzieren“ überblendet nur. Zurück-Taste führt in den vorigen Hafen.
   - Erst als Prototyp hinter einem Schalter in der Flensburger Förde, dann Dänische Südsee.
-- [ ] **D13 Einordnung Altstadt oder Marina** durchsehen, sie ist von Hand gesetzt.
+- [x] **D13 Einordnung Altstadt oder Marina** durchgesehen (2026-12-28): Egernsund, Milna, Maslinica, Oudeschild, Vlieland, Terschelling, Norderney und Hooksiel kamen zu „Marina“.
 - [x] **D14 Revierkacheln heller** (Wunsch vom 2026-12-28, Auswahl offen): Heute dunkle Karte auf dunkler Fläche mit dunklem Grund. Drei Entwürfe als Bild zeigen, dann einen bauen, alles hinter dem Schalter `startbild`: **Entwürfe gezeigt 2026-12-28** (breit und iPhone-Größe), Empfehlung nach den Bildern jetzt C; gewählt am selben Tag: **B**. Eingebaut hinter `startbild`; nachts bleibt alles dunkel. Offen: Safaris Leiste am unteren Rand bleibt auch am Tag dunkel.
   - **A Foto mit kleiner Karte:** das schönste Hafenbild des Reviers in voller Farbe, oben rechts eine helle Seekarte als Medaillon, Name auf einem schmalen hellen Band statt auf dunklem Verlauf.
   - **B Helle Seekarte:** Kacheln wie eine Papierseekarte (Land sandgelb, Flachwasser hellblau, Tiefwasser fast weiß, Häfen als Punkte in Magenta), dunkle Schrift.
