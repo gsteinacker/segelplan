@@ -10,7 +10,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
-| **A** | Häuser und Dächer | 3 | falsche Flachdächer behoben (2026-12-28); offen: Speicherstadt, Helgoland, Verfeinern |
+| **A** | Häuser und Dächer | 0 | fertig (2026-12-28); Rückfragen in M19 und M23 |
 | **B** | Stege, Brücken und Bauten im Wasser | 3 | Brücken, Lücken, Häuser im Wasser fertig (2026-12-28); B3 und B8 warten auf Fotos (M20), B7 zum Teil |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 13 | M2, M3, M10, M11 und M14 bis M22; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 14 | M2, M3, M10, M11 und M14 bis M23; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -59,9 +59,9 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [x] **A5 Fachwerk in [Stade][stade]** wirkt nicht (`fachwerk` gilt nur für Dänemark). Mit A1 beheben. **Fertig 2026-12-28.**
 - [x] **A6 Hallen, Schuppen, Silos** sehen aus wie Wohnhäuser: Fensterreihen auf Lagerhallen ([Stade][stade] Ostufer, Frederiksø in [Svendborg][svendborg-stadt], Marstaler Kai, [Vegesack][vegesack], [Norderney][norderney]). Eigene Wand und flach geneigtes Blechdach. **Fertig 2026-12-28 nach der Form (über 700 m², 16 m breit, höchstens 9 m hoch); die Nutzung kennt der Import nicht.**
 - [x] **A7 Große moderne Häuser** in [Hamburg][hamburg] und [Bremerhaven][bremerhaven]: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt. **Fertig 2026-12-28 als Faustregel: ab 400 m² und 12 m Höhe.**
-- [ ] **A8 Speicherstadt** als Backsteinzeile, Atlantic Hotel und Columbus-Center in [Bremerhaven][bremerhaven].
-- [ ] **A9 Häuserblocks auf [Helgoland][helgoland]:** Dort stecken Gebäudeteile ineinander, erst filtern, dann `--nur-bloecke`.
-- [ ] **A11 Häuser verfeinern:** feine weiße Striche an Fensterachsen, Fassaden ohne Fenster; Ziegel aus Fotos nur in der Stufe „Hoch“, erst nach A1.
+- [x] **A8 Speicherstadt** als Backsteinzeile, Atlantic Hotel und Columbus-Center in [Bremerhaven][bremerhaven]. **Fertig 2026-12-28:** 29 Speicherhäuser mit Kupferdächern und Winden, Sail City (86 m) und Columbus-Center. Einzelheiten geschätzt, siehe `docs/data.md`; Rest in M23.
+- [x] **A9 Häuserblocks auf [Helgoland][helgoland]:** Dort stecken Gebäudeteile ineinander, erst filtern, dann `--nur-bloecke`. **Fertig 2026-12-28:** Der Import überspringt Gebäudeteile, die unter vorhandenen Häusern liegen. Auf Helgoland blieb danach nur die Schule übrig, sie wird noch nicht gezeichnet (M23).
+- [x] **A11 Häuser verfeinern:** feine weiße Striche an Fensterachsen, Fassaden ohne Fenster; Ziegel aus Fotos nur in der Stufe „Hoch“, erst nach A1. **Fertig 2026-12-28:** Fenster verschwimmen in der Ferne richtig statt weiß zu werden, jede Achse hat ein Fenster. Ziegel aus Fotos nicht umgesetzt.
 
 ## B. Stege, Brücken und Bauten im Wasser
 
@@ -298,6 +298,7 @@ Es fehlt:
 - [ ] **M20 Stege und Molen (B3, B8):** Sind die Molen in [Birkholm][birkholm] und im [Stadthafen Sønderborg][soenderborg-stadt] aus Holz? Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
 - [ ] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)?
 - [ ] **M22 Bucht (H20):** Vorn ist sie das Spiegelbild von achtern: vom Bug um den Poller zur Mittelklampe. So gemeint? Dann für alle einschalten? Über rund 1,5 kN Zug holt die Crew keine Leine dichter, ohne etwas zu sagen: Soll sie das melden?
+- [ ] **M23 Bauten (A8, A9):** Als Nächstes das Klimahaus in [Bremerhaven][bremerhaven] (Glashülle statt Backstein)? Soll die Schule auf [Helgoland][helgoland] erscheinen? Soll der Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss wachsen (mehr Daten, längeres Laden)?
 
 ## O. Übungen großartig machen
 
