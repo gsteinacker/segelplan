@@ -16,7 +16,6 @@ import { createServer } from 'vite';
 import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
 import { NEUES } from '../src/segelschule/neues';
-import { OFFEN } from './seo';
 import { SEITEN } from './seo';
 import { E2E_ALLEIN, E2E_DAUER, NUR_LOKAL } from './testplan';
 import { nebeneinander } from './nebeneinander';
@@ -730,7 +729,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async neues() {
-    // „Was ist neu?“ auf der Startseite (ADR 0039): drei Einträge groß, zehn weitere offen, der Rest hinter „Mehr“ ohne Bilder zu laden, aufgeklappt vollständig, Neueste zuerst
+    // „Was ist neu?“ auf der Startseite (ADR 0039): drei Einträge groß, darunter alle übrigen offen, Neueste zuerst; Bilder weit unten laden erst beim Scrollen
     for (const w of [1280, 390]) {
       const page = await browser.newPage();
       await page.setViewport({ width: w, height: 900 });
@@ -738,20 +737,19 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.goto(base + 'segelschule/', { waitUntil: 'networkidle0' });
       const zu = await page.evaluate(() => {
-        const d = document.querySelector<HTMLDetailsElement>('#neues-alle')!, v = document.querySelector('#neues')!, r = v.getBoundingClientRect();
-        const spaet = new Set([...d.querySelectorAll('img')].map((i) => i.src));
-        return { offen: d.open, liste: document.querySelectorAll('#neues-liste li').length - d.querySelectorAll('li').length, vorn: v.querySelectorAll('li').length, mitBild: [...v.querySelectorAll('li img')].filter((i) => i.getBoundingClientRect().height > 0).length, spende: !!v.querySelector('a[data-spende]'), unterKacheln: r.top >= document.querySelector('.tiles')!.getBoundingClientRect().bottom, geladen: performance.getEntriesByType('resource').filter((e) => spaet.has(e.name)).length };
+        const d = document.querySelector('#neues-alle')!, v = document.querySelector('#neues')!, r = v.getBoundingClientRect();
+        const spaet = new Set([...d.querySelectorAll('img')].slice(-5).map((i) => i.src));
+        return { sichtbar: [...d.querySelectorAll('li')].filter((l) => l.checkVisibility()).length, vorn: v.querySelectorAll('li').length, mitBild: [...v.querySelectorAll('li img')].filter((i) => i.getBoundingClientRect().height > 0).length, spende: !!v.querySelector('a[data-spende]'), unterKacheln: r.top >= document.querySelector('.tiles')!.getBoundingClientRect().bottom, geladen: performance.getEntriesByType('resource').filter((e) => spaet.has(e.name)).length };
       });
-      ok(!zu.offen && zu.unterKacheln && zu.vorn === 3 && zu.mitBild === (w > 760 ? 3 : 1) && zu.spende && zu.liste === OFFEN && !zu.geladen, `${w}px: drei Neuerungen groß unter den Kacheln, zehn weitere offen, der Rest zugeklappt und seine Bilder nicht geladen (${JSON.stringify(zu)})`);
-      await page.click('#neues-alle summary');
+      ok(zu.sichtbar === NEUES.length - 3 && zu.unterKacheln && zu.vorn === 3 && zu.mitBild === (w > 760 ? 3 : 1) && zu.spende && !zu.geladen, `${w}px: drei Neuerungen groß unter den Kacheln, alle übrigen offen darunter, die untersten Bilder noch nicht geladen (${JSON.stringify(zu)})`);
       const auf = await page.evaluate(async () => {
-        const offen = document.querySelector<HTMLDetailsElement>('#neues-alle')!.open, d = document.querySelector('#neues-liste')!, bilder = [...d.querySelectorAll('img')];
+        const d = document.querySelector('#neues-alle')!, bilder = [...d.querySelectorAll('img')];
         for (const b of bilder) { b.loading = 'eager'; await b.decode().catch(() => {}); }
         const tage = [...d.querySelectorAll('time')].map((t) => t.dateTime);
-        return { offen, zahl: d.querySelectorAll('li').length, bilder: bilder.length, kaputt: bilder.filter((b) => !b.naturalWidth).length, sortiert: tage.join() === [...tage].sort().reverse().join(), breit: document.documentElement.scrollWidth <= innerWidth,
+        return { zahl: d.querySelectorAll('li').length, bilder: bilder.length, kaputt: bilder.filter((b) => !b.naturalWidth).length, sortiert: tage.join() === [...tage].sort().reverse().join(), breit: document.documentElement.scrollWidth <= innerWidth,
           haefen: [...d.querySelectorAll<HTMLAnchorElement>('li a')].map((a) => new URL(a.href).searchParams.get('hafen')).filter((h): h is string => !!h) };
       });
-      ok(auf.offen && auf.zahl === NEUES.length - 3 && auf.bilder === NEUES.filter((n) => n.bild).length - 3 && !auf.kaputt && auf.sortiert && auf.breit, `${w}px: aufgeklappt vollständig (${JSON.stringify(auf)})`);
+      ok(auf.zahl === NEUES.length - 3 && auf.bilder === NEUES.filter((n) => n.bild).length - 3 && !auf.kaputt && auf.sortiert && auf.breit, `${w}px: Liste vollständig (${JSON.stringify(auf)})`);
       for (const h of auf.haefen) ok(h === 'schleuse' || PLANS.some((p) => p.id === h), `Hafen „${h}“ gibt es`);
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();
