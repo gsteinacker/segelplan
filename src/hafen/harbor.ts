@@ -112,6 +112,12 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'treppenkirche'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; helm: number; chor: { l: number; b: number; /** Traufe, wenn dort statt des Chors ein Turm steht */ h?: number } }
   | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   /** Elbphilharmonie: gemauerter Speicher auf dem Umriss pts (Weltkoordinaten) bis h1, darüber zurückgesetzte Fuge und Glasbau mit Wellendach bis h; x, y: Mitte */
+  /** Speicherstadt: Häuser einer Zeile als [u0, u1, Südwand, Nordwand links, Nordwand rechts, Traufe, First, brauner statt grüner Kupfer]; u, v: Achsen des Hafenplans, um psiDeg gedreht */
+  | { art: 'speicher'; x: number; y: number; psiDeg: number; haeuser: [number, number, number, number, number, number, number, true?][] }
+  /** Atlantic Hotel Sail City, Bremerhaven: Form steht in src/view/bremerhaven.ts */
+  | { art: 'segelturm'; x: number; y: number; psiDeg: 0 }
+  /** Columbus-Center, Bremerhaven: Sockel bis h auf dem Umriss pts, darauf Hochhausteile [Höhe, Umriss] und Dachaufbauten [x, y, Höhe, von], alles in m im Hafenplan */
+  | { art: 'columbus'; x: number; y: number; psiDeg: 0; h: number; pts: [number, number][]; tuerme: [number, [number, number][]][]; aufbau: [number, number, number, number][] }
   | { art: 'elbphilharmonie'; x: number; y: number; psiDeg: 0; h1: number; h: number; pts: [number, number][] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
@@ -186,6 +192,12 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   if (w.art === 'giebelreihe' || w.art === 'treppenkirche') {
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
     return w.art === 'treppenkirche' ? Math.abs(u) < w.l && Math.abs(v) < w.b / 2 : u > 0 && u < w.l && v > 0 && v < w.t + 2;
+  }
+  if (w.art === 'segelturm') return d < 16;
+  if (w.art === 'columbus') return punktIn(w.pts, px, py);
+  if (w.art === 'speicher') {
+    const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = px * c + py * s, v = -px * s + py * c;
+    return w.haeuser.some(([u0, u1, s0, nl, nr]) => u > u0 && u < u1 && v > s0 && v < Math.max(nl, nr));
   }
   if (w.art === 'wehrturm') return d < w.b * 0.25;
   if (w.art === 'burg') return punktIn(w.pts, x, y) || punktIn(w.hof, x, y);
