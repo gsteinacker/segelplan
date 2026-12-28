@@ -442,6 +442,9 @@ const BREMERHAVEN_SEESCHIFFE: NonNullable<PlanConfig['seeschiffe']> = [
 /** Simon-Loschen-Leuchtturm (37 m) und Radarturm (114 m): Lage und Höhe aus OpenStreetMap, Form vereinfacht */
 const BREMERHAVEN_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: -323.5, y: 257, psiDeg: 66, b: 7, h: 27, helm: 10, dach: '#5f7d6e', wand: '#a4603f', laterne: true },
+  // Bürgermeister-Smidt-Gedächtniskirche: Turm 86 m (waymarking.com, eine andere Liste nennt 80 m); Lage aus OpenStreetMap, Teilung in Schaft und Helm geschätzt
+  { art: 'kirchturm', x: 270, y: 29, psiDeg: 30, b: 9, h: 46, helm: 40, dach: '#5f7d6e', wand: '#8f4a38' },
+  { art: 'kirche', x: 291, y: 40.8, psiDeg: 30, h: 17, schiffe: [[-20, -10.5, 31, 10.5]], wand: '#8f4a38', dach: '#4a4d50' },
   { art: 'schaft', x: 349, y: -616, psiDeg: 0, r: 3.4, h: 114, farbe: '#c9c8c2', kopf: { r: 7, h: 12, farbe: '#aeb4b6' } },
   // Atlantic Hotel Sail City: Dach 86 m, mit Mast 147 m; Columbus-Center: drei Hochhäuser mit 88, 78 und 58 m. Höhen aus Wikipedia, Grundrisse der Teile aus OpenStreetMap;
   // welcher Turm welche Höhe hat, folgt aus den Geschossen der Karte, die Höhe der Stufen ist daraus umgerechnet; Sockel (zwei Parkdecks, zwei Ladengeschosse) und Dachaufbauten geschätzt
@@ -2015,8 +2018,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'glueckstadt', name: 'Glückstadt', land: 'DE', laden: () => import('./glueckstadt.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
-    // Stadtkirche: Lage aus OpenStreetMap, Höhe geschätzt
-    wahrzeichen: [{ art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 26, helm: 20, dach: '#5f7d6e', wand: '#9a5540', laterne: true }],
+    // Stadtkirche: Lage aus OpenStreetMap, Turm 53 m hoch (komoot.com nach Wikipedia), Teilung geschätzt
+    wahrzeichen: [{ art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 30, helm: 23, dach: '#5f7d6e', wand: '#9a5540', laterne: true }],
     // Fähranleger im Norden
     ohnePlaetze: [{ x0: -700, y0: 500, x1: 0, y1: 900 }],
     start: { x: -420, y: -330, psiDeg: 5 }, startAufgabe: { x: 20, y: -275, psiDeg: 8 }, startQuay: { x: 345, y: -250, psiDeg: 12 },
@@ -2029,15 +2032,15 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'stade', schwimmstege: true, name: 'Stade', land: 'DE', laden: () => import('./stade.json'), hausfarben: ELBE_FARBEN, fachwerk: 0.7, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true, motorStart: true, windraeder: wind([[-1923, 3770], [-1882, 4035]]),
-    // St. Cosmae und St. Wilhadi: Lage aus OpenStreetMap, Höhen geschätzt
-    wahrzeichen: [{ art: 'kirchturm', x: -147, y: -189, psiDeg: 0, b: 9, h: 32, helm: 30, dach: '#5f8a78', wand: '#9a5540', laterne: true }, { art: 'kirchturm', x: -40, y: -339, psiDeg: 0, b: 10, h: 34, helm: 12, dach: '#5a5553', wand: '#93503c' }],
+    // St. Cosmae (62 m, Wikipedia) und St. Wilhadi (Höhe geschätzt): Lage aus OpenStreetMap. Schiffertorsmühle: Grundriss aus OpenStreetMap, Höhe geschätzt
+    wahrzeichen: [{ art: 'muehle', x: -804.6, y: 169, psiDeg: 220, b: 10, h: 17, farbe: '#8f4f3a' }, { art: 'kirchturm', x: -147, y: -189, psiDeg: 0, b: 9, h: 32, helm: 30, dach: '#5f8a78', wand: '#9a5540', laterne: true }, { art: 'kirchturm', x: -40, y: -339, psiDeg: 0, b: 10, h: 34, helm: 12, dach: '#5a5553', wand: '#93503c' }],
     start: { x: 415, y: 272, psiDeg: -153 }, startAufgabe: { x: 150, y: 143, psiDeg: -150 },
     fairways: [{ line: [[415, 272], [250, 195], [150, 143], [80, 95], [38, 65], [33, 0], [38, -80], [46, -135]], w: 16, depth: 2.5 }],
     box: [48, -60], boxText: 'am Schwimmsteg auf der Ostseite', quay: [9, -30], quayText: 'am Westkai vor der Altstadt',
     hinweis: 'Die Schwinge führt aus der Elbe bis vor die Altstadt. Dargestellt ist halbe Tide mit rund 2,5 m Wasser; bei Niedrigwasser fallen die Schwimmstege im echten Hafen trocken. Tiefen sind Richtwerte.',
   },
   {
-    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, seeschiffe: BREMERHAVEN_SEESCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
+    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, seeschiffe: BREMERHAVEN_SEESCHIFFE, einzelhaus: [{ x: 291, y: 41, wand: '#8f4a38', dach: '#4a4d50', h: 12 }], wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
     // aus der Weser in den Vorhafen
     pflaster: [[[-440, 100], [-250, 180], [300, -300], [500, 100], [0, 900], [-420, 900]]], // Havenwelten und Kais am Neuen Hafen, Grenze grob geschätzt
     start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
@@ -2051,12 +2054,18 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'vegesack', name: 'Bremen-Vegesack', land: 'DE', laden: () => import('./vegesack.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
     // Fähranleger und Ufer der Lesum bleiben frei, ebenso die Stege in Lemwerder: Dort setzt im Modell der Strom
-    ohnePlaetze: [{ x0: 0, y0: -900, x1: 260, y1: -640 }, { x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 }],
+    ohnePlaetze: [{ x0: 0, y0: -900, x1: 260, y1: -640 }, { x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 },
+      // Liegeplätze von Seenotrettungskreuzer und Löschboot
+      { x0: 484, y0: -80, x1: 516, y1: -46 }, { x0: 424, y0: -140, x1: 456, y1: -104 }],
     start: { x: -60, y: -225, psiDeg: 8 }, startAufgabe: { x: 262, y: -170, psiDeg: 8 },
     fairways: [{ line: [[-60, -225], [150, -190], [255, -172], [330, -164], [381, -143], [420, -100], [450, -75]], w: 16, depth: 3 }],
     // Werften in Lemwerder: gegenüber Abeking & Rasmussen (An der Fähre 2), weiter westlich Lürssen. Grundrisse aus OpenStreetMap, Höhen nach Fotos geschätzt
     pflaster: [[[-22, -644], [90, -561], [92, -504], [-9, -367], [-150, -471]]], // Werfthof von Abeking & Rasmussen
+    // Seenotrettungskreuzer und Löschboot an ihren Plätzen laut OpenStreetMap, Bauform vereinfacht; Radarturm 40 m (OpenStreetMap)
+    schiffe: [{ art: 'dampfer', form: 'schlepper', x: 499.3, y: -62.6, psiDeg: 49, l: 17.4, b: 4.1, farbe: '#f0f0ec', aufbau: '#f0f0ec', marke: '#d8402c', flagge: 'DE' },
+      { art: 'dampfer', form: 'schlepper', x: 440.2, y: -122, psiDeg: 45, l: 19.6, b: 5.3, farbe: '#b8282c', flagge: 'DE' }],
     wahrzeichen: [
+      { art: 'schaft', x: 430, y: -462, psiDeg: 0, r: 2.2, h: 40, farbe: '#c9c8c2', kopf: { r: 4, h: 6, farbe: '#aeb4b6' } },
       { art: 'werft', x: -20.2, y: -511.9, psiDeg: 36.4, teile: [
         { r: [-20.3, -162, 15.8, -101], h: 27, wand: '#eceeee', dach: '#c9cccb', schau: 'u+', streifen: { n: 5, breit: 3.6, unten: 4, oben: 21 } },
         { r: [-76, -101, 15.8, -41], h: 23, wand: '#e4e6e6', dach: '#c4c7c6', schau: 'u+', band: [6, 10], schrift: [{ text: 'ABEKING & RASMUSSEN', mitte: 25, z: 17.5, breit: 27, hoch: 2.2, farbe: '#4b555c' }] },
@@ -2087,10 +2096,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
+    // Hapag-Hallen: Turm 37 m (dewiki.de), Form vereinfacht. Gaffelschoner Hermine: Lage und Umriss aus OpenStreetMap
+    schiffe: [{ art: 'segler', x: -495.8, y: -1155.1, psiDeg: 49, l: 23.2, b: 6, farbe: '#20242a', masten: 2, flagge: 'DE' }],
     // Hamburger Leuchtturm (23 m), Radarturm (34 m), Wasserturm (48 m): Lage und Höhe aus OpenStreetMap, Bauformen vereinfacht. Windsemaphor und Turm von St. Petri: Höhen angenommen
     // Betriebsgebäude um den Radarturm; die Karte gibt ihm die Höhe des Turms
     einzelhaus: [{ x: 185, y: -61, wand: '#a79378', dach: '#5b5148', h: 10 }],
-    wahrzeichen: [{ art: 'leuchtturm', x: 87, y: -165, psiDeg: 0, b: 6.4, h: 23, rund: ['#b2865f', '#b2865f', '#b2865f'] }, { art: 'schaft', x: 186, y: -59, psiDeg: 0, r: 4.2, h: 34, farbe: '#a79378', kopf: { r: 6.2, h: 7, farbe: '#8f8270' } }, { art: 'semaphor', x: 188, y: -141, psiDeg: 40, h: 18 }, { art: 'schaft', x: -398.6, y: -1279.3, psiDeg: 0, r: 7.5, h: 48, farbe: '#96503c', kopf: { r: 9.2, h: 12, farbe: '#8a4a38' }, dach: { h: 7, farbe: '#5a7a6c' } }, { art: 'kirchturm', x: -1098, y: 136, psiDeg: -20, b: 8, h: 28, helm: 20, dach: '#5a7a6c', wand: '#9a4a38' }],
+    wahrzeichen: [{ art: 'kirchturm', x: 359, y: -642, psiDeg: 0, b: 8, h: 29, helm: 8, dach: '#5a7a6c', wand: '#96503c' }, { art: 'leuchtturm', x: 87, y: -165, psiDeg: 0, b: 6.4, h: 23, rund: ['#b2865f', '#b2865f', '#b2865f'] }, { art: 'schaft', x: 186, y: -59, psiDeg: 0, r: 4.2, h: 34, farbe: '#a79378', kopf: { r: 6.2, h: 7, farbe: '#8f8270' } }, { art: 'semaphor', x: 188, y: -141, psiDeg: 40, h: 18 }, { art: 'schaft', x: -398.6, y: -1279.3, psiDeg: 0, r: 7.5, h: 48, farbe: '#96503c', kopf: { r: 9.2, h: 12, farbe: '#8a4a38' }, dach: { h: 7, farbe: '#5a7a6c' } }, { art: 'kirchturm', x: -1098, y: 136, psiDeg: -20, b: 8, h: 28, helm: 20, dach: '#5a7a6c', wand: '#9a4a38' }],
     // von der Elbe auf die Einfahrt neben der Seebäderbrücke
     start: { x: 330, y: 330, psiDeg: 228 },
     fairways: [{ line: [[330, 330], [150, 125], [75, 45], [20, 5], [-20, 20]], w: 34, depth: 3.5 }, { line: [[-20, 20], [-45, 70], [-150, 205]], w: 24, depth: 3 }, { line: [[75, 45], [20, 5], [5, -20], [-50, 5], [-45, 70]], w: 60, depth: 3, luecke: true }],
