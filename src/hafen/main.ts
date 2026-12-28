@@ -1654,11 +1654,21 @@ function lineNote(id: LineId, text: string, kind: 'warn' | 'ok' | 'info' = 'warn
   notiz = { id, text, kind, bis: performance.now() + ms };
   if (kind === 'warn') showToast(text, 'warn');
 }
+const istBucht = (id: LineId | null) => !!id && !!mooring.lines[id].def.back;
+/** Knopf „Bucht“: Ende und Seite kommen von der gewählten Leine (Vorleine Bb: Bug–Mitte an Backbord), ohne Wahl achtern */
+function buchtZurWahl(): LineId {
+  const l = leine && mooring.lines[leine];
+  if (!mooring.buchten || !l || l.def.extra) return 'bucht';
+  const b = mooring.lines[l.def.cleat.startsWith('bug') ? 'buchtvorn' : 'bucht'];
+  return leinenSeite(b) === leinenSeite(l) ? b.def.id : mooring.partner(b)!.def.id;
+}
 function waehleLeine(id: LineId | null, ausDemBild = false) {
   if (id !== leine) { hauling = null; slipVor = false; }
   // Springs: die angetippte Seite gilt, auch wenn sich inzwischen die Landseite ändert
   const l = id && mooring.lines[id], p = l && mooring.partner(l);
-  if (l && p && !mooring.inGebrauch(l)) {
+  // Bucht ohne vorher gewählte Leine oder Klampe: Die Crew nimmt die Landseite, auch wenn sie erst beim Anlaufen feststeht
+  if (l?.def.back && p && !leine && !ausDemBild && !mooring.inGebrauch(l)) l.fix = null;
+  else if (l && p && !mooring.inGebrauch(l)) {
     l.fix = l.side = leinenSeite(l);
     if (!mooring.inGebrauch(p)) p.fix = p.side = -l.side as 1 | -1;
   }
@@ -1762,7 +1772,7 @@ function lineAction(id: LineId, anchor: ShorePoint | null = null, slip = false) 
   notiz = null;
   // Wer schon an Land ist, kann keine Leine bringen, nur annehmen – dann geht, wer frei ist
   const fest = !!l.att, who = wer !== null && mooring.crew[wer]?.aboard ? wer : null;
-  const msg = fest ? mooring.command(id, 'los') : mooring.command(id, 'fest', { who, anchor, side: leinenSeite(l), slip });
+  const msg = fest ? mooring.command(id, 'los') : mooring.command(id, 'fest', { who, anchor, side: l.def.back ? l.fix ?? undefined : leinenSeite(l), slip });
   if (msg) lineNote(id, msg, 'warn', 7000);
   else {
     slipVor = false;
@@ -1788,6 +1798,7 @@ function bringeZu(id: LineId, pt: ShorePoint) {
 /** Anker und Muring nur zeigen, wo es sie gibt */
 function lineRelevant(id: LineId) {
   const l = mooring.lines[id];
+  if (l.def.back && id !== 'bucht' && !mooring.buchten) return false;
   if (!l.def.extra || l.att || l.wet || l.busy) return true;
   if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && (st.task === 'frei' || st.task === 'ankern'));
   return harbor.points.some((pt) => pt.kind === 'muring' && Math.hypot(pt.x - sim.x, pt.y - sim.y) < 3 * st.boat.hull.loa);
@@ -1863,7 +1874,7 @@ function leinenSeite(l: LineState): 1 | -1 {
   const p = mooring.partner(l);
   if (p && mooring.inGebrauch(p)) return -p.side as 1 | -1;
   if (p && l.fix) return l.fix;
-  if (l.def.id.endsWith('2')) return -leinenSeite(p!) as 1 | -1;
+  if (p && l.def.id.endsWith('2')) return -leinenSeite(p) as 1 | -1;
   if (landLage !== 'bb' && landLage !== 'stb') return l.side;
   return landLage === 'bb' ? 1 : -1;
 }
@@ -1897,6 +1908,7 @@ function leinenText(l: LineState): [string, string] {
 }
 
 function renderMooringUI() {
+  mooring.buchten = schalter('bucht');
   const now = performance.now();
   if (now > landT) { landT = now + 400; findeLand(); }
   if (leine && !lineRelevant(leine)) leine = null;
@@ -1939,8 +1951,9 @@ function renderMooringUI() {
     setFlag(u.slip, 'hidden', !!w.att || w.busy || !!w.queued || !!w.wet || w.fouled || id === 'anker' || id === 'muring' || !!w.def.back);
     u.slip.classList.toggle('on', slipVor); setAttr(u.slip, 'aria-pressed', String(slipVor));
   } else { setText(u.notiz, ''); setAttr(u.notiz, 'class', 'ln-notiz'); setFlag(u.slip, 'hidden', true); }
-  for (const b of u.bucht) { b.classList.toggle('on', leine === 'bucht'); setAttr(b, 'aria-pressed', String(leine === 'bucht')); }
-  u.root.classList.toggle('heck', !!w && (w.def.cleat === 'heck'));
+  for (const b of u.bucht) { b.classList.toggle('on', istBucht(leine)); setAttr(b, 'aria-pressed', String(istBucht(leine))); if (mooring.buchten) setAttr(b, 'title', BUCHT_TITEL); }
+  // Smartphone: der Knopf „Bucht“ steht bei den Leinen, von deren Klampe sie ausgeht
+  u.root.classList.toggle('heck', !!w && (w.def.cleat === 'heck' || (mooring.buchten && w.def.cleat === 'bug' && !w.def.extra)));
   setFlag(u.alleLos, 'disabled', !mooring.anyFast());
   const fest = Object.values(mooring.lines).filter((l) => l.att && !l.running && !l.busy).length;
   setFlag(u.bier, 'hidden', fest < 2);
@@ -2198,6 +2211,7 @@ sailBox.append(sailPic.root,
   el('div', { class: 'sailacts' }, autoBtn, backBtn, reffBtn, hoistBtn));
 
 // Leinenkasten: Decksplan, gewählte Leine, Crew. Am Desktop über dem Motor, auf dem Smartphone im Wechsel mit den Segeln
+const BUCHT_TITEL = 'Bucht: um den Poller zurück zur Mittelklampe – vom Heck, bei gewählter Vorleine vom Bug, auf der Seite der gewählten Leine';
 function baueLeinenkasten() {
   const knopf = (text: string, title: string, klick: () => void, cls = '') => {
     const b = el('button', { type: 'button', class: `ghost ${cls}`, title }, text) as HTMLButtonElement;
@@ -2213,7 +2227,7 @@ function baueLeinenkasten() {
   // Anlegebier: etwas versteckt in der unteren Zeile, erst wenn mindestens zwei Leinen fest sind
   const bier = knopf('🍺', 'Anlegebier: Die Crew kommt ins Cockpit und stößt an', () => anlegebier(), 'bier');
   bier.setAttribute('aria-label', 'Anlegebier');
-  const buchtKnopf = () => knopf('Bucht', 'Bucht: vom Heck um den Poller zurück zur Mittelklampe (Kräftedreieck)', () => waehleLeine(leine === 'bucht' ? null : 'bucht'), 'bucht');
+  const buchtKnopf = () => knopf('Bucht', 'Bucht: vom Heck um den Poller zurück zur Mittelklampe (Kräftedreieck)', () => waehleLeine(istBucht(leine) ? null : buchtZurWahl()), 'bucht');
   const bucht = [buchtKnopf(), buchtKnopf()];
   const alleLos = knopf('Alle los', 'Alle Leinen loswerfen', () => {
     takeOver();

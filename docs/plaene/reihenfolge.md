@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 12 | M2, M3, M10, M11 und M14 bis M21; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 13 | M2, M3, M10, M11 und M14 bis M22; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -221,7 +221,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **H17 Concordia-Yawl** (Auswahl vom 2026-12-28): amerikanischer Holzklassiker, 1938 bis 1966, 103 Boote. 12,1 × 3,12 m, Wasserlinie 8,7 m, Tiefgang 1,73 m, 8,2 t. Lange Überhänge, kleiner Treiber ganz achtern. Schön als Fahrboot, der Treiber lehrt Beidrehen und Balance.
 - [ ] **H18 Drachen** (Auswahl vom 2026-12-28): Riss Johan Anker, 1929, 8,9 m lang, Tiefgang 1,2 m, übrige Maße aus den Klassenregeln holen. Kein Motor: Anlegen nur unter Segel, eine eigene Herausforderung. Auch als Lieger und Regattafeld auf der Förde.
 - [ ] **H19 Gaffelkutter nach Art von William Fife** (Auswahl vom 2026-12-28): Vorbilder wie „Moonbeam III“ (1903) und „Mariquita“ (1911) sind zum Anlegen viel zu groß. Erst als Lieger oder unter Segeln in der Ferne, später ein kleiner Kutter um 12 m zum Selbstfahren.
-- [ ] **H20 Leine als „Bucht“** (gemeldet am 2026-12-28): Sie lässt sich nur an Steuerbord und nur achtern ausbringen und weder fieren noch dichtholen. Beide Seiten, auch vorn, und beide Handgriffe ermöglichen.
+- [ ] **H20 Leine als „Bucht“** (gemeldet am 2026-12-28): Sie lässt sich nur an Steuerbord und nur achtern ausbringen und weder fieren noch dichtholen. Beide Seiten, auch vorn, und beide Handgriffe ermöglichen. **Stand 2026-12-28:** Eine ausgebrachte Bucht hat einen Punkt im Decksplan und lässt sich dort wieder wählen, fieren und dichtholen. Beide Seiten und vorn stecken hinter dem Schalter `bucht` ([ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=bucht), nach dem Livegang); Entscheidung in M22.
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -297,6 +297,7 @@ Es fehlt:
 - [ ] **M19 Häuser in Deutschland (A1):** Stimmen Farben und Mischung aus Klinker, Putz und Fachwerk? Ansehen: [Stade][stade], [Flensburg][flensburg], [Norderney][norderney]. Farbtöne sind geschätzt.
 - [ ] **M20 Stege und Molen (B3, B8):** Sind die Molen in [Birkholm][birkholm] und im [Stadthafen Sønderborg][soenderborg-stadt] aus Holz? Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
 - [ ] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)?
+- [ ] **M22 Bucht (H20):** Vorn ist sie das Spiegelbild von achtern: vom Bug um den Poller zur Mittelklampe. So gemeint? Dann für alle einschalten? Über rund 1,5 kN Zug holt die Crew keine Leine dichter, ohne etwas zu sagen: Soll sie das melden?
 
 ## O. Übungen großartig machen
 
