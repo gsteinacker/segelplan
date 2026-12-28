@@ -14,7 +14,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 2 | alles Eigene fertig (2026-12-28); B3 und B8 warten auf Fotos (M20) |
 | **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
 | **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
-| **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig; neu E20: realistische Nachtlichter in allen Häfen, nach Block C |
+| **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig; E20 Nachtlichter gebaut, Reste offen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 99 von 113 Häfen | nach A bis C, sonst doppelte Arbeit; [Fotoliste](fotos.md) |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 18 | |
@@ -153,16 +153,15 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
   Betrifft Schatten, Glitzern auf dem Wasser, Himmel und Wolken; danach alle Kachelbilder und Bildschirmfotos neu. Der Segelplan nutzt dieselbe Szene, dort ebenso prüfen. Passt zu E15 (Abend): Sonnenstand gleich je Tageszeit einstellbar machen. **Fertig 2026-12-28:** 210°, 40° hoch (`src/view/tageszeit.ts`), auch die Schatten. Der Segelplan kennt keine Himmelsrichtung und behält sein Licht.
 - [x] **E15 Tageszeit „Abend“** (Idee vom 2026-12-28) neben Tag und Nacht: tiefstehende Sonne im Westen, Abendrot, warmes Licht auf Häusern und Segeln, lange Schatten, Glitzerbahn auf dem Wasser, erste Lichter in den Fenstern.
   Nach E14, denn beides braucht einen einstellbaren Sonnenstand. Auch als Link teilbar; gute Vorlage für Werbebilder. Tempo auf älteren Geräten messen. **Fertig 2026-12-28:** 250°, 10° hoch, seit demselben Tag Voreinstellung beim freien Fahren (`ZEIT_VORGABE`); andere Zeiten stehen als `&zeit=tag` oder `&zeit=nacht` im Link.
-- [ ] **E20 Nachts mit realistischen Lichtern, in allen Häfen** (Wunsch vom 2026-12-28). **Vorhanden** in allen 113: Feuer und Tonnen mit Kennung, Laternen der Boote, Fenster, Lichter des Orts und des fernen Ufers. **Es fehlt:**
-  1. Kailaternen am echten Ort: Heute sind sie erfunden, höchstens 28 je Hafen. Standorte aus OpenStreetMap (`highway=street_lamp`, `lit=yes` an Wegen und Stegen), wo die Karte schweigt weiter geschätzt; Farbe nach Art (warmes Natrium, weißes LED).
-  2. Stege: niedrige Leuchten an den Stromsäulen, in Marinas ein Licht je Steg; einfache Holzstege und Naturhäfen bleiben dunkel. Stončica, [Stiniva][stiniva], Šešula, Krivica und Balvanida sind Ankerbuchten ohne Kai: richtig so, dort Ankerlichter prüfen.
-  3. Große Schiffe am Kai: Decklichter, erleuchtete Bullaugen, Fähren hell, Museumsschiffe mit Lichterkette, Feuerschiffe mit Laterne.
-  4. Wahrzeichen angestrahlt, wo es das wirklich gibt: Kirchen, Stadtmauer Dubrovnik, Arena Pula, Speicherstadt, Diokletianpalast. Je Bau belegen, sonst dunkel lassen.
-  5. Lokale und Promenaden: Lichterketten wie in Langballigau auch an den Hafenfronten der Adria, Dänemarks und der Niederlande.
-  6. Seehäfen: Flutlicht und Kennlichter ([Bremerhaven][bremerhaven] hat sie), Werften, Containerschiffe.
-  7. 16 Häfen ohne Feuer im Ausschnitt gegen das Leuchtfeuerverzeichnis prüfen: [Greetsiel][greetsiel], [Hooksiel][hooksiel], [Stade][stade], [Goes][goes], [Middelburg][middelburg], Brouwershaven, [Birkholm][birkholm], [Lopud][lopud] und acht Buchten.
+- [ ] **E20 Nachts mit realistischen Lichtern, in allen Häfen** (Wunsch vom 2026-12-28). **Gebaut 2026-12-28:** Laternen, beleuchtete Wege und Lokale aus OpenStreetMap in 108 Häfen, wo die Karte schweigt geschätzt; Leuchten auf den Stegen der Marinas,
+  Holzstege und fünf Ankerbuchten dunkel; Decklichter und erleuchtete Fenster auf Schiffen am Kai, Laterne auf Feuerschiffen, Licht auf Containerschiffen und Kreuzfahrtschiff in [Bremerhaven][bremerhaven]; Wahrzeichen nur angestrahlt, wo belegt
+  (Quellen in `docs/data.md`). Höchstens 1090 Lampen je Hafen, in einem Punktnetz. Rot und Grün bleiben Feuern, Seitenlichtern und Hinderniskennlichtern vorbehalten. **Offen:**
+  1. 16 Häfen haben kein eigenes Feuer im Ausschnitt; gegen das Leuchtfeuerverzeichnis prüfen. Auch in der Umgebung keins: [Greetsiel][greetsiel], [Hooksiel][hooksiel], [Stade][stade], [Goes][goes], [Middelburg][middelburg], [Lopud][lopud], Polače, Vinogradišće.
+     Nur ferne: Brouwershaven, [Birkholm][birkholm], Ochseninseln, Lindelse Nor, [Stiniva][stiniva], Lučice, Krivica, Balvanida.
+  2. Split: bessere Quelle für die Anstrahlung von Turm und Palast. Weitere Kirchen und Museumsschiffe mit Lichterkette, sobald ein Nachtfoto sie belegt.
+  3. Der Hinweis zu den Feuern in der App nennt die Laternen noch erfunden (`quelleFeuer` in `src/hafen/main.ts`).
 
-  Regel: Rot und Grün nur für echte Feuer und Seitenlichter, damit man sie im Lichtermeer der Stadt suchen muss, aber finden kann. Alles als Lichtpunkte in einem Zeichenaufruf (heute höchstens 700), Tempo nachts messen (E16). Fahrende Schiffe siehe C7.
+  Fahrende Schiffe siehe C7.
 - [ ] **E16 Tempo je Tageszeit prüfen** (gewünscht 2026-12-28): Tag, Abend und Nacht nacheinander in denselben Häfen messen (Bildzeit, langsamste 5 %, Ladezeit, Dauer des Umschaltens), in allen drei Stufen,
   dazu iPhone-Simulator und möglichst ein älteres Tablet. `scripts/hafen-tempo.ts` bekommt dafür `--zeit=`. Vorab gemessen, nur Stufe des Skripts und nur am Mac: Abend jetzt gegen Tag vorher in Dubrovnik und
   Sønderborg ohne Unterschied (3,9 bis 4,1 gegen 3,9 bis 4,8 ms, 2,5 gegen 2,5 bis 2,6 ms je Bild).

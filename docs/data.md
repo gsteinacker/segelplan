@@ -61,7 +61,7 @@ npx tsx scripts/import-harbors.ts [id …]
   (birkholmbeboerforening.dk/havnen, gelesen 2026-12-25; dort auch: zeitweise versandet). Der Richtwert gilt nur im Becken (`nurIm`), nicht wie sonst bis 90 m um die Stege.
 - **Feuer** (`feuer`): Ort, Höhe, Farbe, Kennung und Sektoren, auch knapp außerhalb des Ausschnitts. `--nur-feuer` trägt nur sie in
   die vorhandenen Pläne ein; ein voller Neuimport ändert Stege und Boxen, auf die Tests abgestimmt sind. Höhe ohne Angabe: 3,5 m.
-  Laternen an Stegen, Kai und Häusern sind erfunden (`planHarbor.ts`, `nachtlichter.ts`).
+  Laternen siehe „Licht bei Nacht“.
 - **Abgleich mit der Dansk Fyrliste 2022** (Test „Feuer echter Häfen“): 30 Feuer stimmen in Farbe, Art und Wiederkehr überein und
   liegen höchstens 32 m daneben. Abweichungen, so belassen wie in OpenStreetMap: In Ærøskøbing fehlt das feste grüne Unterfeuer
   (C1076, F.G auf 11 m), dort steht nur das Blitzfeuer am selben Mast. In Marstal endet der weiße Sektor bei 289,4° statt 290,4°.
@@ -128,6 +128,15 @@ npx tsx scripts/import-harbors.ts [id …]
   Lücken bis 4 m aus dem Vereinfachen der Umrisse schließt dasselbe Skript mit einem 1,8 m breiten Stück (geschätzt). Wege von Ufer zu Ufer über mehr als 12 m Wasser zählen nicht: Das sind Brücken über der Durchfahrt.
 - **Windräder am Horizont** (`src/hafen/windraeder.json`): Standorte bis 5 km um den Hafen aus OpenStreetMap, `npx tsx scripts/import-windraeder.ts --auszug=<Länderauszug>`; Nabenhöhe und Rotor meist geschätzt. Orte an Förde, Elbe und Weser haben eigene Angaben im Plan. In den Niederlanden stehen Räder um 14 Orte (2026-12-28).
 - **Schwimmstege** (`src/hafen/schwimmstege.json`): Stege mit `floating=yes` aus OpenStreetMap für Häfen ohne Tide, `npx tsx scripts/import-schwimmstege.ts --auszug=<Länderauszug>`.
+- **Licht bei Nacht** (`src/hafen/laternen.json`, nur nachts geladen): Straßenlaternen (`highway=street_lamp`), beleuchtete Wege und Stege (`lit=yes`) und Lokale bis 40 m vom Wasser aus OpenStreetMap.
+  Erst je Land `npx tsx scripts/import-laternen.ts --auszug=<Länderauszug>` (Zwischenstand in `.cache`), dann ohne `--auszug` auswählen: höchstens 460 Laternen je Hafen, die am Wasser zuerst, und 30 Lokale. Für 108 von 113 Häfen (2026-12-28).
+  **Modell, also geschätzt** (`src/hafen/lampen.ts`): Abstand an beleuchteten Wegen, Höhe, Helligkeit, Farbe ohne Angabe, Leuchten auf Marinastegen (alle 14 m), Lichterketten vor den Lokalen, Lichter auf Schiffen, Kailaternen und Straßenlicht, wo die Karte schweigt.
+  Holzstege kleiner Häfen bleiben dunkel; Šešula, Stončica, Stiniva, Krivica und Balvanida haben nur Ankerlichter und erleuchtete Fenster.
+- **Angestrahlte Wahrzeichen** (`src/hafen/angestrahlt.ts`): nur mit Beleg, alle anderen bleiben nachts dunkel. Helligkeit und Lichtkegel erfunden. Quellen, gelesen 2026-12-28:
+  Stadtmauer Dubrovnik (hrcak.srce.hr/file/82714, Beleuchtungsplan der Mauern, Studie von 2007; tportal.hr vom 2019-03-30), Arena Pula (placesofjuma.com/pula-arena-amphitheater, dieselbe Meldung auf tportal.hr),
+  Kräne in Pula (dezeen.com vom 2014-05-31; in Wirklichkeit nur abends, je Stunde 15 Minuten), Speicherstadt (hhla.de), Lange Jan in Middelburg („Masterplan licht Middelburg“, 2008; außerhalb der Saison nur am Wochenende).
+  **Schwächer belegt:** Glockenturm und Südfront des Diokletianpalasts in Split, nur aus Suchtreffern zur Earth Hour (dnevnik.hr, Seite selbst nicht lesbar) und der Erwähnung eines Beleuchtungsprojekts im Aufsatz auf hrcak.srce.hr.
+  Kein Beleg gefunden: Rovinj, Trogir, Hvar, Enkhuizen, Hoorn, Zierikzee, Flensburg, Dänemark, Hamburger Michel, Lichterketten über die Toppen der Museumsschiffe.
 - **Seehafen am Horizont** (`src/hafen/seehafen.json`, bisher Bremerhaven): Containerbrücken, Kajenkante, Hafenflächen und Hallen ab 5000 m² aus OpenStreetMap, `npx tsx scripts/import-seehafen.ts --auszug=<Länderauszug>`. Geschätzt: Maße und Farben der Brücken, Containerstapel, Höhe der Kaje; die Schiffe sind erfunden, mit üblichen Maßen.
 - **Berge am Horizont** (`src/hafen/berge.json`, alle Häfen in Dalmatien, dazu alle Orte des Reviers Dubrovnik): Silhouette aus den Geländehöhen von EMODnet, `npx tsx scripts/import-berge.ts [hafen …]`; einzeln und mit
   Pausen, sonst weist der Dienst ab. Farben, Dunst und feine Zacken erfunden.
