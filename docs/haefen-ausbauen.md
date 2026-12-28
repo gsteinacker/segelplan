@@ -86,7 +86,7 @@ Rechteckige Häuser bis 13 m Breite bekommen immer ein Satteldach. Alle anderen 
 - Nennt die Karte ein Flachdach (`umgebung.flach`), bleibt es flach.
 - `fachwerk` ist der Anteil der kleinen Häuser (30 bis 260 m²) mit Balken, in Dänemark und Deutschland. Mit `hausfarben` wirkt es nur in Deutschland.
 - `geschosse` gilt für **jedes** Haus bis 600 m² ohne Höhe in der Karte, auch auf Pontons: Mit `[4, 6]` wird aus einem Kassenhäuschen ein Hochhaus (Hamburg).
-- Niedrige, breite Hallen (`istHalle`, über 700 m² und 16 m breit) bekommen in Deutschland Wände ohne Fenster.
+- Niedrige, breite Hallen (`istHalle`, über 700 m² und 16 m breit) bekommen in Deutschland und Dänemark Wände ohne Fenster und ein graues Blechdach.
 
 ## Stege und Brücken
 
