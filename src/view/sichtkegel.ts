@@ -50,9 +50,11 @@ export function mitSichtkegel<M extends THREE.Material>(m: M): M {
 }
 
 /** Steht die Kamera in einem Haus, sieht man hindurch: Die Umgebungsverdeckung zeichnet Wände aber beidseitig (postprocessing.ts) und malte die Zimmerecke als Streifen
- *  ins Bild. Für dieses Netz zählen dort nur die Außenseiten */
+ *  ins Bild. Für dieses Netz zählen dort nur die Außenseiten.
+ *  needsUpdate: Das Shaderprogramm hängt an der Seite, three.js behielte sonst das zuerst übersetzte – dann stimmt die Verdeckung an Himmel, Rümpfen und Segeln nicht (dunkler Himmel) */
 export function nurAussen(m: THREE.Mesh) {
   let vorher: THREE.Side | null = null;
-  m.onBeforeRender = (_r, _s, _k, _g, stoff) => { if (stoff !== m.material && stoff.side === THREE.DoubleSide) { vorher = stoff.side; stoff.side = THREE.FrontSide; } };
-  m.onAfterRender = (_r, _s, _k, _g, stoff) => { if (vorher !== null) { stoff.side = vorher; vorher = null; } };
+  const setze = (stoff: THREE.Material, seite: THREE.Side) => { stoff.side = seite; stoff.needsUpdate = true; };
+  m.onBeforeRender = (_r, _s, _k, _g, stoff) => { if (stoff !== m.material && stoff.side === THREE.DoubleSide) { vorher = stoff.side; setze(stoff, THREE.FrontSide); } };
+  m.onAfterRender = (_r, _s, _k, _g, stoff) => { if (vorher !== null) { setze(stoff, vorher); vorher = null; } };
 }
