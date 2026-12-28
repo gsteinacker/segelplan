@@ -30,6 +30,7 @@ import { SEE } from './brandung';
 import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
+import { buildGastro } from './gastro';
 import { KuehView } from './kuehe';
 import { stegeSchwimmen, stegPfaehle } from './pfahlwerk';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
@@ -396,6 +397,7 @@ export class HarborView {
     if (ls.huegel) ls.huegel.material = land;
     this.group.add(ls.group);
     if (h.promenade) this.group.add(buildPromenade(h));
+    if (h.gastro) this.group.add(buildGastro(h));
     if (h.kuehe) {
       // Boden aus dem Bild: Am Ufer läuft der Hang flach aus, mit der Geländehöhe allein schwebten sie
       const strahl = new THREE.Raycaster(), flach = h.areas.find((a) => a.kind === 'land')?.top ?? 1.3;

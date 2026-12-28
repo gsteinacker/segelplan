@@ -284,7 +284,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     // Unterholz, damit man nicht zwischen den Stämmen hindurchsieht
     if (hash(jx, jy) < 0.6) hochwald.push({ x: jx + 2.6, y: jy - 2, z: LAND_TOP + huegel[k], s: 0.12, t: hash(jy, jx) });
   }
-  const hoechstens = (bd && h.kueste ? 6500 : pinien ? 4800 : bd && !h.pflaster ? 4500 : 2500) - hochwald.length;
+  const hoechstens = (bd && h.kueste ? 6500 : pinien ? 4800 : bd && (!h.pflaster || h.gastro) /* kleiner Vorplatz statt Altstadt: Der Wald ringsum bleibt voll */ ? 4500 : 2500) - hochwald.length;
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y) * (0.55 + 0.9 * hash(t.x * 7, t.y * 3)); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);

@@ -9,6 +9,14 @@ import { FENSTERLICHT } from './mauerwerk';
 type P = [number, number];
 const innen = (p: P[], x: number, y: number) => { let r = false; p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) r = !r; }); return r; };
 
+/** Leuchte, die nur bei Nacht scheint */
+export function nachtlampe(farbe = '#efe8d2', staerke = 1.6): THREE.MeshStandardMaterial {
+  const lampe = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.5, emissive: '#ffcf8a', emissiveIntensity: 0 });
+  lampe.onBeforeCompile = (s) => { s.uniforms.uNacht = FENSTERLICHT; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNacht;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1.0, 0.72, 0.4) * ' + staerke.toFixed(2) + ' * uNacht;');
+  lampe.customProgramCacheKey = () => `nachtlampe${staerke}`; };
+  return lampe;
+}
+
 export function buildPromenade(h: Harbor): THREE.Group {
   const g = new THREE.Group(); g.name = 'promenade';
   const boden = (h.areas.find((a) => a.kind === 'land')?.top ?? 1.3) + 0.01, haeuser = [...h.buildings, ...(h.stadt ?? [])].flatMap((b) => (b.pts ? [b.pts as P[]] : []));
@@ -34,8 +42,7 @@ export function buildPromenade(h: Harbor): THREE.Group {
       for (const w of [0.6, 2.7, 4.8]) setze(bank, new THREE.BoxGeometry(0.4, 0.45, 0.4).translate(Math.cos(w) * 0.95, 0.22, Math.sin(w) * 0.95), o);
     }
   }
-  const lampe = new THREE.MeshStandardMaterial({ color: '#efe8d2', roughness: 0.5, emissive: '#ffcf8a', emissiveIntensity: 0 });
-  lampe.onBeforeCompile = (s) => { s.uniforms.uNacht = FENSTERLICHT; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNacht;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1.0, 0.72, 0.4) * 1.6 * uNacht;'); };
+  const lampe = nachtlampe();
   for (const [teile, farbe] of [[platten, '#b9b2a4'], [holz, '#5b4c3d'], [weiss, '#f0efe9'], [eisen, '#2b3134'], [stamm, '#5a4a3a'], [laub, '#567a3c'], [bank, '#7b5a3c'], [licht, lampe]] as [THREE.BufferGeometry[], string | THREE.Material][]) {
     if (!teile.length) continue;
     const m = new THREE.Mesh(mergeGeometries(teile.map((t) => (t.index ? t.toNonIndexed() : t))), typeof farbe === 'string' ? new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.85, flatShading: teile === laub }) : farbe);

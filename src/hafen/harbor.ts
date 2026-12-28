@@ -304,6 +304,8 @@ export interface Harbor {
   fachwerk?: number;
   /** Hafenpromenaden (nur Bild): Linie an der Kaikante, das Wasser liegt links */
   promenade?: [number, number][][];
+  /** Tische, Buden und Strandkörbe am Ufer (nur Bild) */
+  gastro?: import('../view/gastro').Gastro[];
   /** Boote, die davor warten können */
   stau?: StauPlan[];
   /** Start unter Maschine mit geborgenen Segeln */

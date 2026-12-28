@@ -104,6 +104,8 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Elbe und Weser, Herkunft** (Hamburg, Wedel, Glückstadt, Stade, Bremerhaven, Vegesack, Fedderwardersiel): Lagen, Umrisse und viele Höhen aus OpenStreetMap; ADAC Skipper zum City-Sporthafen (Tidenhub, Strom, Einfahrt), hamburg.de zur
   Cap San Diego, yacht.de zur Rickmer Rickmers und zur Sperrung der Schleuse Neuer Hafen, bremerhaven.de zur Schleuse, boatview.io und en.wikipedia.org zu Stade (gelesen 2026-12-28). **Alle Tiefen sind Richtwerte:** EMODnet kennt die Flüsse nicht.
   Stade, Fedderwardersiel und Bremerhaven zeigen immer halbe Tide. Bremen fehlt, weil feste niedrige Brücken davor liegen; Vegesack vertritt es.
+- **Gastronomie in Langballigau** (`src/view/gastro.ts`, Lage in `src/hafen/plans/index.ts`): Tische, Glasvorbau, Strandkörbe und Aufteilung der Häuser aus dem Luftbild DOP20 von 2024 abgelesen, © GeoBasis-DE/LVermGeo SH/CC BY 4.0
+  (geladen über Wikimedia Commons, 2026-12-28), auf wenige Meter genau. Farben nach zwei Fotos auf Commons (2003, 2017; nur als Vorlage). **Geschätzt:** Höhen. **Erfunden:** Gäste, Schirme, Lichterketten, Aufschriften; echte Betriebe sind nicht benannt.
 - **Flensburger Förde und Middelfart, Herkunft:** Lagen aus OpenStreetMap, Tiefen auf der dänischen Seite aus Danmarks Dybdemodel, auf der deutschen nur aus EMODnet, in den Becken Richtwerte. **Geschätzt:** Kirchtürme, Kulturhaus und Schiffsfarben.
   Strom im Belt ist nicht belegt und darum nur im Hinweis erwähnt.
 - **Weinberge, Olivenhaine, Lavendel** (`src/view/felder.ts`): Weinberge (`landuse=vineyard`) und Haine (`orchard`) liegen an der Adria wie in OpenStreetMap; Abstand der Reihen geschätzt. Große

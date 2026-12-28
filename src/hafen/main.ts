@@ -448,6 +448,7 @@ function rebuildHarbor() {
   quelleHaeuser.hidden = !harbor.haeuser?.gemessen;
   quelleBaeume.hidden = !harbor.umgebung?.baumdecke;
   quelleHoehen.hidden = !harbor.fern;
+  quelleLuftbild.hidden = !harbor.gastro;
   quelleTiefen.replaceChildren(ausDybdemodel(harbor.depth) ? el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Danmarks Dybdemodel (Geodatastyrelsen)') : ausRws(harbor.depth) ? el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Rijkswaterstaat') : 'EMODnet');
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
@@ -1198,9 +1199,10 @@ const quelleFeuer = el('span', {});
 const quelleHaeuser = el('span', {}, ', Häuser © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ', vereinfacht)');
 const quelleBaeume = el('span', {}, ', Bäume © ', el('a', { href: 'https://esa-worldcover.org/', target: '_blank', rel: 'noopener' }, 'ESA WorldCover 2021'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ')');
 const quelleHoehen = el('span', {}, ', Gelände © DLR, Airbus DS, provided under COPERNICUS by the EU and ESA');
+const quelleLuftbild = el('span', {}, ', Tische am Kai nach Luftbild © ', el('a', { href: 'https://geodaten.schleswig-holstein.de/', target: '_blank', rel: 'noopener' }, 'GeoBasis-DE/LVermGeo SH'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ')');
 /** EMODnet, Danmarks Dybdemodel oder Rijkswaterstaat, je Hafen (rebuildHarbor) */
 const quelleTiefen = el('span', {}, 'EMODnet');
-const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen ', quelleTiefen, quelleHaeuser, quelleBaeume, quelleHoehen, ' – nicht zur Navigation', quelleFeuer);
+const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL), Tiefen ', quelleTiefen, quelleHaeuser, quelleBaeume, quelleHoehen, quelleLuftbild, ' – nicht zur Navigation', quelleFeuer);
 document.getElementById('app')!.append(quelleBild);
 /** Hinweis, wenn der Hafen für den Tiefgang knapp ist */
 function depthHint() {

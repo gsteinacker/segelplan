@@ -124,6 +124,7 @@ export interface PlanConfig {
   schleuse?: Kammer;
   klapp?: BrueckenPlan[];
   promenade?: P[][];
+  gastro?: import('../../view/gastro').Gastro[];
   walmdach?: true;
   /** Anteil der kleinen Häuser mit Fachwerk und dazu Schornsteine; nur in durchgesehenen Orten */
   fachwerk?: number;
@@ -198,6 +199,36 @@ const SVENDBORG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
 /** Svendborg: An der Sejlskibsbro und neben dem Segler an der Werft liegen die alten Schiffe, dort keine Yachten */
 const SVENDBORG_KAI: NonNullable<PlanConfig['ohnePlaetze']> = [{ x0: 176, y0: 365, x1: 232, y1: 470 }, { x0: 262, y0: 705, x1: 294, y1: 745 }];
 /** Svendborg: Det Gule Pakhus (Kornspeicher), Lage aus OpenStreetMap, Farbe nach dem Namen, Höhe geschätzt */
+/** Langballigau, Ostseite: Häuser und Tische nach dem Luftbild des Landes von 2024 und Fotos von 2003 und 2017 (Herkunft in docs/data.md); Höhen geschätzt, Aufschriften erfunden */
+const LANGBALLIGAU_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
+  // Gasthaus am Hafen: langes Haus mit Ostflügel; der Glasvorbau davor steht bei den Tischen
+  { x: 93, y: -21, wand: '#a8674c', dach: '#7a4636', h: 4, teile: [[[86.5, -7.3], [95.2, -5.2], [100, -32], [91.3, -33.8]], [[97.6, -16.6], [108.8, -14.2], [111, -24.2], [98.9, -26.9]]] },
+  { x: 86, y: -21, wand: '#a8674c', dach: '#7a4636', h: 3, teile: [] },
+  // Budenzeile: niedrige Anbauten aus mehreren Jahrzehnten
+  { x: 89, y: 26, wand: '#a06a50', dach: '#4b4d4f', h: 3.5, teile: [[[80.9, 43.7], [91.3, 45.8], [93.5, 33], [82.2, 30.6]], [[82.2, 30.6], [92.3, 32.7], [95.4, 15], [85, 12.7]], [[92.3, 40.2], [105.3, 42.5], [109, 21], [95.8, 18.6]], [[84.6, 12.7], [93.5, 14.5], [95.5, 1.6], [86.6, 0]], [[93.5, 14.5], [101.5, 16.2], [104.8, 3.3], [95.5, 1.6]]] },
+  // Kiosk an der Ecke: Backstein mit braunem Walmdach
+  { x: 52, y: -60, wand: '#a5684a', dach: '#6b4033', h: 5.6, zelt: true },
+  { x: 82, y: -59, wand: '#b98468', dach: '#a5543c', h: 3.4 },
+  { x: 125, y: -15, wand: '#f1e6d0', dach: '#6d7072', h: 3.2 }, { x: 118, y: -28, wand: '#b5382e', dach: '#f0ece2', h: 2.6 }, { x: 85, y: 53, wand: '#8f7352', dach: '#9aa0a2', h: 2.4 },
+];
+const LANGBALLIGAU_GASTRO: NonNullable<PlanConfig['gastro']> = [
+  // an der Kaje: im Süden doppelreihig, davor eine Reihe, im Norden kleine Gruppen vor den Buden
+  { art: 'tische', x: 77.2, y: -32, n: 4, a: [0, 2.6], m: 2, b: [2.3, 0], platte: '#a4502f', baenke: true, gaeste: 0.55 },
+  { art: 'tische', x: 78.6, y: -20, n: 7, a: [0, 2.4], platte: '#a4502f', baenke: true, gaeste: 0.4 },
+  { art: 'tische', x: 80, y: 28, n: 9, a: [0.52, -3], platte: '#c9b08a', schirme: 2, schirm: '#efe6cf', gaeste: 0.6 },
+  { art: 'tische', x: 86.3, y: -25.6, n: 4, a: [0.75, -2.55], m: 2, b: [2.3, 0.5], platte: '#8f3f2e', schirme: 3, schirm: '#8f2f2a', gaeste: 0.6 },
+  { art: 'glas', pts: [[82.8, -8], [86.4, -7.4], [89.2, -23], [84, -24]], h: 3 },
+  { art: 'windschutz', line: [[84, -24.2], [88.7, -36.6], [91.6, -36]] },
+  { art: 'front', p: [82.3, 29.6], q: [83.3, 23.6], text: 'Fischbrötchen', farbe: '#2c5b86' },
+  { art: 'front', p: [83.6, 22.2], q: [84.6, 16.2], text: 'Räucherfisch', farbe: '#a8392f' },
+  { art: 'front', p: [84.9, 11.6], q: [86.3, 2], text: 'Hafenladen', farbe: '#3f7a5a' },
+  { art: 'schlange', x: 81.3, y: 25.5, n: 4, a: [-0.75, -0.1] },
+  { art: 'lichterkette', line: [[80.9, -4], [80.9, -13], [80.9, -22], [81.2, -33]] }, { art: 'lichterkette', line: [[78.4, 29], [79.8, 20], [81.4, 11], [82.9, 2]] },
+  // Eiscafé mit Garten, Hotdog-Bude am Weg
+  { art: 'tische', x: 112.5, y: -13.5, n: 3, a: [2.6, 0.6], m: 3, b: [0.6, -2.9], platte: '#f0ede4', schirme: 2, schirm: '#e9b9a5', gaeste: 0.45 },
+  { art: 'tische', x: 114.5, y: -32, n: 4, a: [2.4, 0.6], platte: '#f3f1ea', gaeste: 0.4 },
+  { art: 'strandkoerbe', dreh: 100, orte: [[98, 57], [106, 57], [111, 59], [114, 58.6], [117, 57.4], [120, 56], [132.5, 53], [126, 48]] },
+];
 const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [{ x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 }];
 
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
@@ -417,6 +448,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'langballigau', name: 'Langballigau', land: 'DE', ostsee: true, laden: () => import('./langballigau.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: -2392, y: 99, nabe: 12.4, rotor: 5.3 }],
+    einzelhaus: LANGBALLIGAU_HAUS, gastro: LANGBALLIGAU_GASTRO, flachdach: [[101, 30], [99, 9], [125, -15]],
+    // Kaje mit Vorplatz und Parkplatz hinter den Buden
+    pflaster: [[[70.5, 92], [78, 92], [80, 50], [110, 21], [150, 24], [152, -12], [136, -24], [100, -36], [84, -46], [70, -52], [58, -70], [44, -70], [38, -50.5], [71.5, -42.8], [74.4, -38.7], [74.6, -21.8], [71, 62.5]]],
     start: { x: 25, y: 330, psiDeg: -85 },
     fairways: [{ line: [[25, 330], [45, 180], [56, 90], [52, 40], [32, 0], [31, -18], [29, -36]], w: 14, depth: 2.6 }],
     box: [0, -40], boxText: 'an einem der beiden Stege in der Mitte',
