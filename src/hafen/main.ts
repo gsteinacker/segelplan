@@ -2807,7 +2807,7 @@ uebernimm(leiste.wahl, true);
 // Der Überblick braucht die 3D-Szene nicht: gleich zeigen. Die Zeichenprogramme übersetzt der Browser derweil nebeneinander; beim ersten Bild
 // geschähe es nacheinander und hielte die Seite an (E19)
 if (startbild.offen) geladen();
-void stage.vorbereiten();
+void stage.vorbereiten().then(() => startbild.vorladen());
 
 // Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern
 (window as unknown as { __hafen: unknown }).__hafen = {

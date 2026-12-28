@@ -2,7 +2,7 @@
 //   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
 //   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
 // Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
-import { BOOTSBILD, HAFENBILD } from './hafenbild';
+import { BOOTSBILD, HAFENBILD, VORSCHAU } from './hafenbild';
 import { ZEIT_VORGABE, ZEITEN, alsZeit, zeitName, type Zeit } from '../view/tageszeit';
 import './startbild.css';
 import { el } from '../ui/controls';
@@ -12,7 +12,7 @@ import type { BoatPreset } from '../model/types';
 import { BELEGUNGEN } from './belegung';
 import { noten } from './bootsnoten';
 import { gehtNicht, HARBOR_LESSONS, LESSON_TAGS } from './lessons';
-import { ERFUNDEN, PLANS } from './plans';
+import { ERFUNDEN, ladePlan, PLANS } from './plans';
 import { beschrifte, hafenName, istBucht, LAND, ladeReviere, type Revier } from './revierkarte';
 import { bft, compassName, lektionenGeschafft, type startleiste, type Wahl } from './startleiste';
 import { skizze } from './aufgabenskizzen';
@@ -30,6 +30,8 @@ export interface Startbild {
   imHafen: () => void;
   /** Leinen los: für „Weiter in …“ merken */
   gestartet: (w: Wahl) => void;
+  /** Überblick offen: Daten und Foto für „Weiter in …“ still holen. Nur laden, nicht aufbauen: Das hielte auf langsamen Geräten den Überblick an (E19) */
+  vorladen: () => void;
 }
 interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; /** Adresszeile nach dem Zurückgehen im Verlauf wieder auf den jetzigen Stand bringen */ adresse: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
 
@@ -377,6 +379,12 @@ export function startbild(o: Opt): Startbild {
   return {
     root, dock, zurueck,
     get offen() { return offen; },
+    vorladen: () => {
+      const f = offen ? letzteFahrt(L.wahl) : null;
+      if (!f || f.modus === 'lektion' || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      void ladePlan(f.hafen).catch(() => { /* dann beim Antippen */ });
+      if (VORSCHAU[f.hafen]) new Image().src = VORSCHAU[f.hafen];
+    },
     imHafen: () => { warHafen = true; startet = false; fensterArt = null; if (offen) schliesse(); zeichneDock(); },
     gestartet: (w) => { merke(FAHRT, w); merke(BOOTE, [w.boot, ...(Array.isArray(lies(BOOTE)) ? lies(BOOTE) as string[] : []).filter((x) => x !== w.boot)].slice(0, 5)); fenster(null); if (offen) schliesse(); },
   };

@@ -14,7 +14,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 5 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
-| **E** | Boden, Ufer und Landschaft | 6 | E9 bis E11, E14 und E15 fertig |
+| **E** | Boden, Ufer und Landschaft | 4 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 20 | |
@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 6 | einzeln entscheiden |
-| **M** | Wartet auf eine Antwort | 5 | M2, M3, M10, M11 und M14; bleiben vorerst liegen (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 8 | M2, M3, M10, M11 und M14 bis M17; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -157,10 +157,11 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
   Das erste Umschalten auf Nacht braucht einmalig 0,2 bis 2,2 s; das verdeckt die Überblendung. **Safari im iPhone-Simulator** (`safari-simulator.ts --tempo=`): in allen Stufen und Zeiten 60 Bilder je Sekunde, Rechenzeit 1,4 bis 4,6 ms je Bild. Das allererste Umschalten auf Nacht dauerte dort bis 13,7 s (Dubrovnik, Stufe Einfach), danach 0,2 bis 1,6 s.
   **Behoben 2026-12-28** (auch auf anderen Geräten gemeldet): Mit den Laternen, dem Schatten und auf „Einfach“ mit dem Dunst änderte sich der Aufbau aller Zeichenprogramme, 43 bis 48 wurden neu übersetzt. Jetzt bleiben Lichter und Dunst gleich gebaut, es sind noch 9 bis 11; im Simulator Nacht 0,03 statt 13,7 s.
   Netz und Umfang gemessen: 0,6 bis 1 MB je Hafen, rund 60 Programme und 0,6 bis 1 Mio. Dreiecke. Offen: ein echtes älteres Tablet; weniger Programme beim Laden (E19).
-- [ ] **E19 Weniger Zeichenprogramme beim Laden** (aus E16): rund 60 je Hafen bei 130 bis 200 Materialien; ähnliche zusammenlegen, dann startet ein Hafen auf langsamen Geräten schneller.
+- [x] **E19 Weniger Zeichenprogramme beim Laden** (aus E16): rund 60 je Hafen bei 130 bis 200 Materialien; ähnliche zusammenlegen, dann startet ein Hafen auf langsamen Geräten schneller.
   **Stand 2026-12-28:** Zusammenlegen bringt wenig, die Paare unterscheiden sich in Nötigem (Durchsicht, Eckfarben, Rauheit). Stattdessen: Programme werden nebeneinander übersetzt, der Überblick wartet nicht mehr auf das erste 3D-Bild
   (auf vierfach gebremstem Mac rund 25 % früher da; längster Halt beim ersten Bild in Trogir 960 → 340 ms), Belegung rechnet in 55 % der Zeit bei gleichem Ergebnis, beim Hafenwechsel steht sofort das Foto des Hafens (Wunsch).
-  Offen: Gelände (rund 250 ms) vorberechnen oder in den Hintergrund legen; letzten Hafen aufbauen, solange der Überblick offen ist.
+  Im Überblick kommen Daten und Foto des letzten Hafens still vorab. Ihn dort schon aufzubauen ist verworfen: Der Aufbau hielte auf langsamen Geräten den Überblick sekundenlang an.
+  Gelände vorberechnen ist verworfen: Es braucht rund 0,26 von 0,7 s Aufbau in Trogir (Mac), die das Vorschaufoto verdeckt; die Daten je Hafen würden dafür größer. **Fertig 2026-12-28.**
 - [x] **E12 Typische Pflanzen je Region** (2026-12-28, `src/view/kuestenleben.ts`): Oleander und Agaven an der Adria, Kartoffelrosen an Strand und Dünen der Nordsee, Schafe auf den Deichen; Strandhafer gab es schon ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
@@ -286,6 +287,9 @@ Es fehlt:
 - [ ] **M10 Fotos:** [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt).
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
+- [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].
+- [ ] **M16 Kurzer Test auf echtem iPhone und Tablet** (D9), auch Tempo auf einem älteren Tablet (E16).
+- [ ] **M17 Englische Fassung:** Wer liest die Texte gegen (N)?
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 
 ## O. Übungen großartig machen

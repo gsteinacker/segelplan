@@ -2029,7 +2029,13 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(f.faehrt && f.boot === 'folkeboot' && f.wind === 17 && f.aufgabe === 'laengsseits' && maße, `${wo}: Leinen los mit gewähltem Boot, Wind und Aufgabe (${JSON.stringify(f)})`);
       await klick('#neubtn'); await sleep(500);
       ok(await page.evaluate(() => document.getElementById('startdock')!.offsetHeight > 80 && document.querySelector<HTMLElement>('#startbild')!.hidden), `${wo}: „Neu“ öffnet die Leiste, nicht den Überblick`);
-      await auf(); await klick('#startbild .sb-k.gross'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 60000 });
+      const geholt = new Set<string>(); page.on('request', (r) => { if (/birkholm[^/]*\.(json|js|webp)/.test(r.url()) && !/bilder\/haefen|[?&]import&.*url/.test(r.url())) geholt.add(r.url()); });
+      await auf();
+      // im Bau kommt die Kachel aus demselben Ordner: dort drei Dateien, auf dem Entwicklungsserver zwei
+      const soll = await page.evaluate(() => !!document.querySelector('script[src*="/src/"]')) ? 2 : 3;
+      let vorab = false; for (let i = 0; i < 100 && !vorab; i++) { vorab = geholt.size >= soll; if (!vorab) await sleep(100); }
+      ok(vorab, `${wo}: Daten und Foto des letzten Hafens kommen schon im Überblick`);
+      await klick('#startbild .sb-k.gross'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 60000 });
       const g = await spiel();
       ok(g.hafen === 'birkholm' && g.boot === 'folkeboot' && g.wind === 17, `${wo}: „Weiter in Birkholm“ fährt sofort los wie zuletzt`);
       // Zurück-Taste des Browsers: eine Ebene zurück, ohne die Seite zu verlassen
