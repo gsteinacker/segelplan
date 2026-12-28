@@ -22,7 +22,7 @@ export interface PlanData {
   buildings: { pts: P[]; h: number; c: number }[];
   /** Häuser weiter weg vom Wasser und Geländehöhen (m · 4, base64), nur fürs Bild */
   stadt?: { pts: P[]; h: number; c: number }[];
-  hoehen?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string };
+  hoehen?: { x0: number; y0: number; cell: number; nx: number; ny: number; /** Viertelmeter, niederes Byte */ m: string; /** höheres Byte, nur in den Bergen */ h?: string };
   /** Ufer ringsum aus Copernicus GLO-30 und WorldCover (`fein` im Import) */
   fern?: import('../../view/fernufer').Fernufer;
   /** Häuserblocks mit Innenhof: Außenkante gegen den Uhrzeigersinn, nur fürs Bild */
@@ -640,7 +640,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Die Einfahrt an der Ostmole ist schmal, ihre Tiefe geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'pula', stadtkai: true, name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'pula', stadtkai: true, name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0005,
     // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
     start: { x: -1046, y: -183, psiDeg: 28 },
     // Weg durch das Tor, nördlich um die Werftinsel und an der Nordbake vorbei zur Marina. EMODnet löst das Tor (rund 60 m zwischen
@@ -684,7 +684,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', uferbaenke: true, laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', uferbaenke: true, laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -710,7 +710,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'kirchturm', x: 174.8, y: 276.6, psiDeg: -53.9, b: 4.2, h: 13, helm: 2.5, dach: '#b0704a', wand: '#b4583f' }, { art: 'kirche', x: 379.2, y: 457.2, psiDeg: 22.8, h: 11, schiffe: [[-40, -23, -17, -10], [-17, -28, 5, 28]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008, wiesenAb: 400,
+    id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005, wiesenAb: 400,
     // von Süden zwischen den Molenköpfen (rot an der Marina, grün am Fährhafen) auf den Palast zu
     start: { x: -20, y: -560, psiDeg: 90 },
     // ACI Marina: Einfahrt von Nordnordost zwischen dem roten Feuer am Kopf der Schwimmmole und dem Ufer (CruisersWiki, gelesen am 2026-12-27).
@@ -739,7 +739,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'trogir', stadtkai: true, name: 'Trogir', land: 'HR', kueste: 'fels', laden: () => import('./trogir.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008, wiesenAb: 150,
+    id: 'trogir', stadtkai: true, name: 'Trogir', land: 'HR', kueste: 'fels', laden: () => import('./trogir.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005, wiesenAb: 150,
     // Riva breit und hell gepflastert, davor Ausflugsschiffe längsseits; Häuser weiß bis cremefarben mit roten Ziegeln (nach zwei Luftbildern). Rand des Pflasters, Zahl, Größe und Lage der Schiffe geschätzt
     riva: [[-42, 48], [1, 60], [50, 72], [171, 102], [242, 111], [300, 134], [292, 152], [236, 143], [165, 134], [42, 106], [14, 84], [-14, 71], [-36, 78]],
     schiffe: [{ art: 'faehre', x: 199, y: 101.5, psiDeg: 7.2, l: 32, b: 7.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'faehre', x: 119.5, y: 85.8, psiDeg: 13.9, l: 26, b: 6.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'segler', x: 78, y: 75.6, psiDeg: 13.9, l: 24, b: 6.3, farbe: '#3b3a3c', masten: 2 }],
@@ -768,7 +768,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'hvar', stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'hvar', stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Westen zwischen der Stadt und der Insel Galešnik; Tiefen nach EMODnet, vor der Riva Richtwert
     start: { x: -330, y: -200, psiDeg: 25 },
     fairways: [{ line: [[-330, -200], [-60, -120], [50, -40], [65, 60], [60, 190]], w: 60, depth: 9 }, { line: [[65, 60], [115, 80]], w: 40, depth: 4.5 }, { line: [[120, 60], [124, 130], [128, 200]], w: 18, depth: 3.5 }],
@@ -786,7 +786,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'vis', stadtkai: true, name: 'Vis', land: 'HR', kueste: 'fels', laden: () => import('./vis.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    id: 'vis', stadtkai: true, name: 'Vis', land: 'HR', kueste: 'fels', laden: () => import('./vis.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
     // von Nordosten in die Bucht Sv. Juraj, an der Halbinsel Prirovo vorbei zur Riva (Luka) oder nach Kut. An der Riva 3 bis 4 m (cruiserswiki.org, gelesen 2026-12-27);
     // für Kut nennen Quellen 1,5 bis 4,5 m, hier Richtwert. Linien und Breiten geschätzt
     start: { x: 620, y: 330, psiDeg: -135 },
@@ -810,7 +810,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'komiza', stadtkai: true, name: 'Komiža', land: 'HR', kueste: 'fels', laden: () => import('./komiza.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0008,
+    id: 'komiza', stadtkai: true, name: 'Komiža', land: 'HR', kueste: 'fels', laden: () => import('./komiza.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0005,
     // aus der offenen Westbucht nördlich um den Molenkopf (grünes Feuer E3442) in den Hafen. Quellen nennen im Hafen 2 bis 8 m, hier Richtwert; Linien und Breiten geschätzt
     start: { x: -480, y: -120, psiDeg: 25 },
     fairways: [{ line: [[-480, -120], [-240, 40], [-120, 115], [-20, 125], [110, 100]], w: 40, depth: 4.5 }, { line: [[-20, 125], [0, 60]], w: 40, depth: 3.5 }, { line: [[0, 45], [-30, 55], [-66, 68]], w: 18, depth: 3.5 }],
@@ -828,7 +828,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'milna', stadtkai: true, name: 'Milna', land: 'HR', kueste: 'fels', laden: () => import('./milna.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    id: 'milna', stadtkai: true, name: 'Milna', land: 'HR', kueste: 'fels', laden: () => import('./milna.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
     // von Westen an Rt Bijaka (rotes Feuer E3344) vorbei in die Bucht, der Kirchturm am Ende führt hinein. ACI Marina 2,3 bis 8 m je nach Quelle, hier Richtwert; Linien und Breiten geschätzt
     start: { x: -620, y: 40, psiDeg: 0 },
     fairways: [
@@ -846,7 +846,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'korcula', stadtkai: true, name: 'Korčula', land: 'HR', kueste: 'fels', laden: () => import('./korcula.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'korcula', stadtkai: true, name: 'Korčula', land: 'HR', kueste: 'fels', laden: () => import('./korcula.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
     kaimauer: [[-205, -100, 20, 150]], // Altstadt ringsum gemauert (angenommen)
     // von Nordosten aus dem Pelješki-Kanal, an der Altstadt vorbei nach Süden, um den Kopf des Wellenbrechers in die ACI Marina. Tiefen dort 2 bis 7 m je nach Quelle, hier Richtwert; Linien und Breiten geschätzt
     start: { x: 330, y: 130, psiDeg: -115 },
@@ -873,7 +873,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'starigrad', stadtkai: true, name: 'Stari Grad', land: 'HR', kueste: 'fels', laden: () => import('./starigrad.json'), geschosse: [2, 3], liegen: 'muring', schutz: 600, dunst: 0.0008,
+    id: 'starigrad', stadtkai: true, name: 'Stari Grad', land: 'HR', kueste: 'fels', laden: () => import('./starigrad.json'), geschosse: [2, 3], liegen: 'muring', schutz: 600, dunst: 0.0005,
     // von Westen durch die lange Bucht. Am Stadtkai 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), innen Richtwert; Linien und Breiten geschätzt
     start: { x: -700, y: 60, psiDeg: -10 },
     fairways: [{ line: [[-700, 60], [-350, -40], [60, -90], [330, -105]], w: 60, depth: 8 }, { line: [[330, -105], [460, -112], [560, -118], [605, -108], [680, -82], [740, -92]], w: 34, depth: 4 }, { line: [[600, -125], [650, -103], [705, -96]], w: 16, depth: 3.5 }],
@@ -890,7 +890,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'vrboska', stadtkai: true, name: 'Vrboska', land: 'HR', kueste: 'fels', laden: () => import('./vrboska.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    id: 'vrboska', stadtkai: true, name: 'Vrboska', land: 'HR', kueste: 'fels', laden: () => import('./vrboska.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
     // von Südosten um Rt Križ in den schmalen Meeresarm. Einfahrt 6 m, Marina 3 bis 6 m, Stadtkai 3 bis 4 m (cruiserswiki.org, gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: 640, y: -560, psiDeg: 135 },
     fairways: [
@@ -908,7 +908,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'bol', stadtkai: true, name: 'Bol', land: 'HR', kueste: 'fels', laden: () => import('./bol.json'), geschosse: [2, 3], liegen: 'muring', schutz: 250, dunst: 0.0008,
+    id: 'bol', stadtkai: true, name: 'Bol', land: 'HR', kueste: 'fels', laden: () => import('./bol.json'), geschosse: [2, 3], liegen: 'muring', schutz: 250, dunst: 0.0005,
     // von Süden zwischen den beiden Feuern in das kleine Becken. Innen meist um 2 m, an der Mole 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), hier Richtwert; Linien und Breiten geschätzt
     start: { x: 20, y: -260, psiDeg: 85 },
     fairways: [{ line: [[20, -260], [48, 40], [58, 100], [72, 130]], w: 22, depth: 3.5 }, { line: [[72, 130], [62, 160], [40, 158], [26, 150]], w: 16, depth: 3 }],
@@ -925,7 +925,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'maslinica', stadtkai: true, name: 'Maslinica', land: 'HR', kueste: 'fels', laden: () => import('./maslinica.json'), geschosse: [2, 2], liegen: 'muring', schutz: 350, dunst: 0.0008,
+    id: 'maslinica', stadtkai: true, name: 'Maslinica', land: 'HR', kueste: 'fels', laden: () => import('./maslinica.json'), geschosse: [2, 2], liegen: 'muring', schutz: 350, dunst: 0.0005,
     // von Westen zwischen den Inselchen hindurch in die kleine Bucht. Tiefen nach EMODnet, innen Richtwert; Linien und Breiten geschätzt
     start: { x: -480, y: 20, psiDeg: 5 },
     fairways: [{ line: [[-480, 20], [-200, 48], [-85, 46], [30, 36], [70, 42]], w: 28, depth: 4 }, { line: [[30, 55], [62, 62], [98, 58]], w: 18, depth: 3.5 }, { line: [[60, 25], [85, 22]], w: 18, depth: 3.5 }],
@@ -937,7 +937,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'sesula', name: 'Uvala Šešula (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sesula.json'), dunst: 0.0008,
+    id: 'sesula', name: 'Uvala Šešula (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sesula.json'), dunst: 0.0005,
     // von Südwesten in die verzweigte Bucht südlich von Maslinica; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -190, y: -190, psiDeg: 18 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -946,7 +946,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'vinogradisce', name: 'Uvala Vinogradišće (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./vinogradisce.json'), dunst: 0.0008,
+    id: 'vinogradisce', name: 'Uvala Vinogradišće (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./vinogradisce.json'), dunst: 0.0005,
     // von Süden zwischen den Huken hinein, auf der Südseite von Sv. Klement; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -150, y: -330, psiDeg: 80 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -955,7 +955,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'stoncica', name: 'Uvala Stončica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./stoncica.json'), dunst: 0.0008,
+    id: 'stoncica', name: 'Uvala Stončica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./stoncica.json'), dunst: 0.0005,
     // von Norden, das Leuchtfeuer Rt Stončica (E3432) bleibt im Osten; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -250, y: 250, psiDeg: -113 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -964,7 +964,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'stiniva', name: 'Uvala Stiniva (Ankerbucht)', land: 'HR', kueste: 'fels', laden: () => import('./stiniva.json'), dunst: 0.0008,
+    id: 'stiniva', name: 'Uvala Stiniva (Ankerbucht)', land: 'HR', kueste: 'fels', laden: () => import('./stiniva.json'), dunst: 0.0005,
     // von Süden vor die Felsspalte; der Strand liegt dahinter. Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: 80, y: -420, psiDeg: 95 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -973,7 +973,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'krknjasi', name: 'Krknjaši (Ankerbucht)', land: 'HR', kueste: 'fels', laden: () => import('./krknjasi.json'), dunst: 0.0008,
+    id: 'krknjasi', name: 'Krknjaši (Ankerbucht)', land: 'HR', kueste: 'fels', laden: () => import('./krknjasi.json'), dunst: 0.0005,
     // von Süden an Drvenik Veli entlang in die flache Lagune hinter den beiden Inselchen; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -400, y: -330, psiDeg: 88 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -982,7 +982,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'lucice', name: 'Uvala Lučice (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./lucice.json'), dunst: 0.0008,
+    id: 'lucice', name: 'Uvala Lučice (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./lucice.json'), dunst: 0.0005,
     // von Süden in die Bucht mit mehreren Armen; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: 150, y: -150, psiDeg: 115 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -991,7 +991,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'dubrovnik', name: 'Dubrovnik, vor dem alten Hafen (Ankerplatz)', land: 'HR', kueste: 'fels', laden: () => import('./dubrovnik.json'), geschosse: [3, 4], dunst: 0.0008,
+    id: 'dubrovnik', name: 'Dubrovnik, vor dem alten Hafen (Ankerplatz)', land: 'HR', kueste: 'fels', laden: () => import('./dubrovnik.json'), geschosse: [3, 4], dunst: 0.0005,
     kaimauer: [[-130, -160, 90, 60]], // alter Hafen und Kaše gemauert
     // In den alten Hafen dürfen Gastyachten nicht; vom Kopf der Porporela (rotes Feuer E3610) mindestens 25 m Abstand (my-sea, CruisersWiki, Noonsite; gelesen 2026-12-27).
     // Von Südwesten unter der Mauer entlang; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
@@ -1028,7 +1028,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'gruz', stadtkai: true, name: 'Dubrovnik-Gruž (Marina Frapa)', land: 'HR', kueste: 'fels', laden: () => import('./gruz.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    id: 'gruz', stadtkai: true, name: 'Dubrovnik-Gruž (Marina Frapa)', land: 'HR', kueste: 'fels', laden: () => import('./gruz.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005,
     // von Nordwesten durch den Hafen, an Fähren und Stadtkai vorbei zur Marina Frapa am Westufer. Tiefen am Stadtkai 1,4 bis 7,3 m je nach Quelle (my-sea, SeaHelp; gelesen 2026-12-27);
     // das Raster zeigt hier nur grobe Werte, Fahrwasser darum als Richtwert
     start: { x: -700, y: 690, psiDeg: -35 },
@@ -1044,7 +1044,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     schiffe: [{ art: 'faehre', x: -279.3, y: 362.4, psiDeg: 128.6, l: 88, b: 17, farbe: '#f2f4f5' }, { art: 'faehre', x: -172.3, y: 232.9, psiDeg: 129.5, l: 60, b: 14, farbe: '#f2f4f5' }], // Fähren am Kai: Zahl, Größe und Lage erfunden
   },
   {
-    id: 'komolac', name: 'Komolac (ACI Marina Dubrovnik)', land: 'HR', kueste: 'pinien', laden: () => import('./komolac.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'komolac', name: 'Komolac (ACI Marina Dubrovnik)', land: 'HR', kueste: 'pinien', laden: () => import('./komolac.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // die Rijeka Dubrovačka hinauf, am roten Feuer auf dem Wellenbrecher vorbei in die Marina. Quellen nennen 2,5 bis 5,7 m, ab Rožat schmaler und 3 bis 5 m
     // (my-sea, CruisersWiki; gelesen 2026-12-27); Linien, Breiten und Tiefen im Hafen sind Richtwerte
     start: { x: -860, y: 250, psiDeg: -8 },
@@ -1058,7 +1058,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'SI'],
   },
   {
-    id: 'cavtat', stadtkai: true, name: 'Cavtat', land: 'HR', kueste: 'pinien', laden: () => import('./cavtat.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    id: 'cavtat', stadtkai: true, name: 'Cavtat', land: 'HR', kueste: 'pinien', laden: () => import('./cavtat.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
     // von Nordwesten zwischen den Halbinseln Rat und Sustjepan zur Riva. Dort 4 bis 8 m, mit dem Heck zum Kai (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: -820, y: 330, psiDeg: -40 },
     fairways: [{ line: [[-820, 330], [-640, 170], [-400, 30], [-190, 0]], w: 70, depth: 8 }, { line: [[-190, 0], [-150, -20], [-125, -80]], w: 26, depth: 4.5 }, { line: [[-190, 0], [-170, 40]], w: 26, depth: 4.5 }],
@@ -1075,7 +1075,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'sipan', name: 'Šipanska Luka (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sipan.json'), geschosse: [2, 3], dunst: 0.0008,
+    id: 'sipan', name: 'Šipanska Luka (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sipan.json'), geschosse: [2, 3], dunst: 0.0005,
     // von Nordwesten in die lange Bucht. Am Kai nennen Quellen nur rund 1,5 m (CruisersWiki, my-sea; gelesen 2026-12-27), darum Ankern. Ankerplatz und Lieger geschätzt
     start: { x: -760, y: 400, psiDeg: -42 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1085,7 +1085,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'kirche', x: 38, y: -254, psiDeg: 10, h: 9, schiffe: [[-11, -5, 11, 5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 27, y: -248, psiDeg: 10, b: 4, h: 19 }],
   },
   {
-    id: 'lopud', name: 'Lopud (Ankerplatz)', land: 'HR', kueste: 'pinien', laden: () => import('./lopud.json'), geschosse: [2, 3], dunst: 0.0008,
+    id: 'lopud', name: 'Lopud (Ankerplatz)', land: 'HR', kueste: 'pinien', laden: () => import('./lopud.json'), geschosse: [2, 3], dunst: 0.0005,
     // von Nordwesten vor den Ort; Tiefen nach EMODnet, für den kleinen Hafen ist keine belegt. Ankerplatz und Lieger geschätzt
     start: { x: -760, y: 520, psiDeg: -45 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1099,7 +1099,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'polace', name: 'Polače, Mljet (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./polace.json'), geschosse: [2, 3], dunst: 0.0008,
+    id: 'polace', name: 'Polače, Mljet (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./polace.json'), geschosse: [2, 3], dunst: 0.0005,
     // von Osten hinter den Inseln entlang in die Bucht. Vor den Wirtshausstegen ankert man auf 2 bis 5 m (CruisersWiki, my-sea; gelesen 2026-12-27); Ankerplatz und Lieger geschätzt
     start: { x: 720, y: 100, psiDeg: 180 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1108,7 +1108,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'SI'],
   },
   {
-    id: 'pomena', name: 'Pomena, Mljet', land: 'HR', kueste: 'pinien', laden: () => import('./pomena.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'pomena', name: 'Pomena, Mljet', land: 'HR', kueste: 'pinien', laden: () => import('./pomena.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Nordwesten hinter Pomeštak in die kleine Bucht. Am Steg rund 2 m, davor fällt der Grund steil ab (CruisersWiki; gelesen 2026-12-27); am Hotelkai Richtwert
     start: { x: -300, y: 240, psiDeg: -8 },
     fairways: [{ line: [[-300, 240], [-50, 230], [90, 190], [125, 100]], w: 50, depth: 9 }, { line: [[125, 100], [138, 40], [140, -15]], w: 34, depth: 4 }, { line: [[138, 60], [168, 36]], w: 26, depth: 3.5 }],
@@ -1120,7 +1120,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'SI', 'SI'],
   },
   {
-    id: 'okuklje', name: 'Okuklje, Mljet (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./okuklje.json'), geschosse: [2, 3], dunst: 0.0008,
+    id: 'okuklje', name: 'Okuklje, Mljet (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./okuklje.json'), geschosse: [2, 3], dunst: 0.0005,
     // von Nordosten um die Huk (grünes Feuer) in die runde Bucht; das rote Feuer steht auf einem Felsen. Tiefen nach EMODnet und Richtwert, nicht belegt; Ankerplatz und Lieger geschätzt
     start: { x: 160, y: 330, psiDeg: -115 },
     untiefen: [{ x: -303, y: -37, r: 14, depth: 0.5 }],
@@ -1130,7 +1130,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'DE', 'IT', 'SI', 'SI'],
   },
   {
-    id: 'skrivenaluka', name: 'Skrivena Luka, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./skrivenaluka.json'), geschosse: [1, 2], liegen: 'muring', schutz: 500, dunst: 0.0008,
+    id: 'skrivenaluka', name: 'Skrivena Luka, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./skrivenaluka.json'), geschosse: [1, 2], liegen: 'muring', schutz: 500, dunst: 0.0005,
     // von Südwesten am roten Feuer vorbei in die Bucht, der Leuchtturm Struga steht im Süden auf dem Kliff. Steg Porto Rosso mit Muring, 2,5 bis 4 m (my-sea, CruisersWiki; gelesen 2026-12-27)
     start: { x: -560, y: -60, psiDeg: 0 },
     fairways: [{ line: [[-560, -60], [-330, -60], [-150, 60], [-90, 220], [-110, 400]], w: 80, depth: 9 }, { line: [[-110, 400], [-180, 415], [-235, 425]], w: 40, depth: 4 }],
@@ -1142,7 +1142,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -366, y: -600, psiDeg: 0, b: 6, h: 20, rund: ['#e6dfcf', '#e6dfcf', '#e6dfcf'] }, { art: 'kirche', x: 559, y: 376, psiDeg: 0, h: 5, schiffe: [[-6, -3.5, 6, 3.5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'zaklopatica', name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'zaklopatica', name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Norden östlich um das Inselchen (rotes Feuer an der Ostseite) zu den Wirtshauskais, dort Muring, 2 bis 5 m (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: 60, y: 420, psiDeg: -70 },
     fairways: [{ line: [[60, 420], [118, 290], [126, 200], [122, 110], [90, 55]], w: 36, depth: 5 }, { line: [[172, 46], [150, 42], [90, 26], [40, 5]], w: 34, depth: 4 }],
@@ -1154,7 +1154,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI'],
   },
   {
-    id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0008,
+    id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0005,
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },
     // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
@@ -1177,7 +1177,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'kirche', x: 819.4, y: -715.1, psiDeg: 56.6, h: 12, schiffe: [[-23, -14, 12, 2], [12, -11, 22, 0]], wand: '#e9dfc9', dach: '#b0704a', sued: true }, { art: 'turm', x: 815.2, y: -704.4, psiDeg: 56.6, b: 6, h: 32 }, { art: 'dock', x: -13, y: 414, psiDeg: -67.6, l: 122, b: 36, h: 12 }],
   },
   {
-    id: 'cres', stadtkai: true, name: 'Cres', land: 'HR', kueste: 'fels', laden: () => import('./cres.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'cres', stadtkai: true, name: 'Cres', land: 'HR', kueste: 'fels', laden: () => import('./cres.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // in der Bucht zwischen Rt Kovačine und der Stadt, Kurs auf die Marina im Südosten
     start: { x: -420, y: 120, psiDeg: -25 },
     // Richtwerte: ACI-Marina und Zufahrt mindestens 4 m, das Becken der Altstadt geschätzt
@@ -1196,7 +1196,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'kirche', x: 105.7, y: 639.3, psiDeg: 17, h: 10, schiffe: [[-16, -9, 16, 9]], wand: '#e2d3b4', dach: '#b0704a', sued: true }, { art: 'kirche', x: 317, y: 503.1, psiDeg: -57.1, h: 7, schiffe: [[-11, -4, 9, 5]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'rab', stadtkai: true, name: 'Rab', land: 'HR', kueste: 'fels', laden: () => import('./rab.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0008,
+    id: 'rab', stadtkai: true, name: 'Rab', land: 'HR', kueste: 'fels', laden: () => import('./rab.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Südwesten zwischen Rt Frkanj und der Insel Tunera, die vier Glockentürme voraus an Backbord
     start: { x: -230, y: -430, psiDeg: 35 },
     // um die Spitze der Altstadt und zwischen den Molenfeuern hindurch; Tiefen sind Richtwerte
@@ -1212,7 +1212,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'kirche', x: -138.1, y: 120.1, psiDeg: -56, h: 8, schiffe: [[-10, -7, 14, 7]], wand: '#d9c8ab', dach: '#b0704a', sued: true }, { art: 'kirche', x: -187.3, y: 200.3, psiDeg: 38.9, h: 7, schiffe: [[-12, -5, 12, 5]], wand: '#d9c8ab', dach: '#b0704a', sued: true }, { art: 'kirche', x: 36.6, y: -83.3, psiDeg: -66.7, h: 7, schiffe: [[-7, -4.5, 7, 4.5]], wand: '#d9c8ab', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'krk', stadtkai: true, name: 'Krk', land: 'HR', kueste: 'fels', laden: () => import('./krk.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0008,
+    id: 'krk', stadtkai: true, name: 'Krk', land: 'HR', kueste: 'fels', laden: () => import('./krk.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0005,
     // von Südosten auf die Einfahrt zwischen dem Wellenbrecher und der Mole vor der Stadtmauer
     start: { x: 330, y: -230, psiDeg: 135 },
     fairways: [{ line: [[330, -230], [120, 90], [20, 100], [-80, 120], [-180, 100]], w: 40, depth: 4.5 }, { line: [[120, 90], [40, 110]], w: 90, depth: 5, luecke: true }],
@@ -1226,7 +1226,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'kirche', x: 25.8, y: 258.4, psiDeg: 33, h: 10, schiffe: [[-24, -11, 20, 8]], wand: '#d9c8ab', dach: '#b0704a', sued: true }, { art: 'wehrturm', x: 73, y: 263, psiDeg: 0, b: 11, h: 16, ecken: 24 }],
   },
   {
-    id: 'ilovik', stadtkai: 30, name: 'Ilovik', land: 'HR', kueste: 'fels', laden: () => import('./ilovik.json'), geschosse: [1, 2], liegen: 'muring', schutz: 250, dunst: 0.0008,
+    id: 'ilovik', stadtkai: 30, name: 'Ilovik', land: 'HR', kueste: 'fels', laden: () => import('./ilovik.json'), geschosse: [1, 2], liegen: 'muring', schutz: 250, dunst: 0.0005,
     // von Nordwesten in den Kanal zwischen Ilovik und Sveti Petar
     start: { x: -420, y: 90, psiDeg: -30 },
     // im Kanal 5 bis 10 m (veröffentlichte Angaben), am Kai geschätzt
@@ -1240,7 +1240,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'kirche', x: -294, y: -241.4, psiDeg: 43.2, h: 7, schiffe: [[-10.5, -4.8, 10.5, 4.8]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'krivica', name: 'Uvala Krivica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./krivica.json'), dunst: 0.0008,
+    id: 'krivica', name: 'Uvala Krivica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./krivica.json'), dunst: 0.0005,
     // von Süden in die schmale, rundum bewaldete Bucht
     start: { x: 0, y: -230, psiDeg: 65 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1249,7 +1249,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
   },
   {
-    id: 'balvanida', name: 'Uvala Balvanida (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./balvanida.json'), dunst: 0.0008,
+    id: 'balvanida', name: 'Uvala Balvanida (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./balvanida.json'), dunst: 0.0005,
     // von Südwesten um die Südhuk in die Bucht
     start: { x: -60, y: -160, psiDeg: 50 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1792,7 +1792,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'kirchturm', x: -132.6, y: -48, psiDeg: 30, b: 4.9, h: 11.5, helm: 4.5, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: 322, y: -413, psiDeg: 135, b: 11, h: 22, farbe: '#8a4b3a' }, { art: 'muehle', x: 219, y: -336, psiDeg: 135, b: 11, h: 22, farbe: '#4f7a5a' }],
   },
   {
-    id: 'vrsar', stadtkai: true, kueste: 'fels', uferbaenke: true, geschosse: [2, 4], liegen: 'muring', name: 'Vrsar', land: 'HR', laden: () => import('./vrsar.json'), schutz: 350, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    id: 'vrsar', stadtkai: true, kueste: 'fels', uferbaenke: true, geschosse: [2, 4], liegen: 'muring', name: 'Vrsar', land: 'HR', laden: () => import('./vrsar.json'), schutz: 350, dunst: 0.0005, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
     start: { x: -235, y: 360, psiDeg: 270 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-235, 360], [-228, 60], [-140, -35], [60, -92], [200, -95], [268, -60]], w: 40, depth: 5 }],
@@ -1803,7 +1803,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'turm', x: 567.4, y: 109.8, psiDeg: 24.2, b: 6.4, h: 40 }, { art: 'kirche', x: 573.8, y: 127.7, psiDeg: -67.9, h: 11, schiffe: [[-17, -8, 20, 8]], wand: '#e2d3b4', dach: '#b0704a', sued: true }, { art: 'kirche', x: 227.1, y: 120.7, psiDeg: 21.5, h: 8, schiffe: [[-13.5, -5.5, 13.5, 5.5]], wand: '#cdbd9c', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'velilosinj', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Veli Lošinj und Rovenska', land: 'HR', laden: () => import('./velilosinj.json'), schutz: 250, dunst: 0.0008, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    id: 'velilosinj', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Veli Lošinj und Rovenska', land: 'HR', laden: () => import('./velilosinj.json'), schutz: 250, dunst: 0.0005, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
     start: { x: -215, y: 520, psiDeg: 235 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-215, 520], [-335, 380], [-352, 300], [-330, 230], [-345, 185], [-352, 130], [-343, 85]], w: 22, depth: 4 }, { line: [[-60, 600], [150, 330], [185, 60], [196, -60], [150, -105]], w: 24, depth: 4 }],

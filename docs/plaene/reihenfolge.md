@@ -14,14 +14,14 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 7 | gebaut, wartet auf dein Urteil |
-| **E** | Boden, Ufer und Landschaft | 13 | E9 bis E11: Förde fertig, andere Reviere folgen |
+| **E** | Boden, Ufer und Landschaft | 15 | E9 bis E11: Förde fertig, andere Reviere folgen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 20 | |
 | **I** | Üben: Lektionen und Vorführungen | 10 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
-| **L** | Große Themen | 5 | einzeln entscheiden |
+| **L** | Große Themen | 6 | einzeln entscheiden |
 | **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
@@ -119,14 +119,18 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
 - [ ] **E6 Windräder in den Niederlanden** (Länderauszug fehlt); Größe meist geschätzt; Räder nach dem Wind drehen.
 - [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
-- [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** Dämmerung als dritte Tageszeit; [Fotorealismus](fotorealismus.md).
+- [ ] **E8 Kleinteile, Segeltuch und Metall:** Dämmerung siehe E15; [Fotorealismus](fotorealismus.md).
 - [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
-  **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser und deutsche Nordsee fertig; es fehlen Niederlande und Adria, als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
-- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser und deutsche Nordsee fertig; es fehlen Niederlande und Adria.
+  **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee und Adria fertig; es fehlen die Niederlande (Länderauszug), als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
+- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee und Adria fertig; es fehlen die Niederlande (Länderauszug).
 - [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
-  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser und deutsche Nordsee fertig; es fehlen Niederlande und Adria.
+  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee und Adria fertig; es fehlen die Niederlande (Länderauszug).
 - [ ] **E13 Vegesack: Häuser und Werften in Lemwerder** am anderen Weserufer fehlen. Der Länderauszug für Bremen endet am Fluss, der Auszug für Niedersachsen muss dazu.
+- [ ] **E14 Fehler: Die Sonne steht im Nordosten** (gemeldet 2026-12-28), 32° hoch, fest in `src/view/scene.ts` (`sunDir`). Dort steht sie bei uns nie so hoch. Richtig wäre Süden bis Südwesten, etwa 210° und 35 bis 40° hoch.
+  Betrifft Schatten, Glitzern auf dem Wasser, Himmel und Wolken; danach alle Kachelbilder und Bildschirmfotos neu. Der Segelplan nutzt dieselbe Szene, dort ebenso prüfen. Passt zu E15 (Abend): Sonnenstand gleich je Tageszeit einstellbar machen.
+- [ ] **E15 Tageszeit „Abend“** (Idee vom 2026-12-28) neben Tag und Nacht: tiefstehende Sonne im Westen, Abendrot, warmes Licht auf Häusern und Segeln, lange Schatten, Glitzerbahn auf dem Wasser, erste Lichter in den Fenstern.
+  Nach E14, denn beides braucht einen einstellbaren Sonnenstand. Auch als Link teilbar; gute Vorlage für Werbebilder. Tempo auf älteren Geräten messen.
 - [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
@@ -226,6 +230,13 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **L3 Regatta,** erst auf Zuruf ([Plan](regatta.md))
 - [ ] **L4 Ausbildung, Törn, Trainer:** [Kartentisch](ausbildung-kartentisch.md), [Segelplan](ausbildung-segelplan.md), [Törn ablösen](toern-abloesen.md), [Trainer erweitern](trainer-erweitern.md)
 - [ ] **L5 Englische Fassung,** siehe Paket N.
+- [ ] **L6 Newsletter der Segelschule** (Idee vom 2026-12-28): Neuigkeiten aus „Was ist neu?“ per E-Mail und als RSS-Feed, mit denselben Funktionen wie beim Blog der Auguste
+  (kurze Mail mit Bild, Titel, Anriss und Link, Bestätigungsmail, Abmeldelink, kein Tracking). **Beide sind getrennt abonnierbar und getrennt abzumelden, werden aber an einer Stelle verwaltet.**
+  - Vorbild im Blog-Repo: Buttondown, `scripts/send-newsletter.rb`, Versand nach dem Deploy, Abo-Seite `/abonnieren/`. Dort gemeinsam beide Abos anbieten, je mit eigenem Häkchen.
+  - Quelle: `src/segelschule/neues.ts`. Besser gesammelt (etwa monatlich oder auf Knopfdruck) als je Eintrag, sonst kommen an manchen Tagen mehrere Mails.
+  - Erst klären: ein Konto mit Kennzeichen je Liste oder zwei Newsletter unter einem Konto? Kosten, und ob man sich von einer Liste allein abmelden kann. Der heutige Versand geht an alle Abonnenten und müsste vorher auf
+    den Blog beschränkt werden. Wer heute den Blog liest, bekommt die Segelschule nur nach eigener Anmeldung.
+  - Datenschutzerklärung ergänzen (Zweck je Liste); Versand immer erst als Entwurf.
 
 ## M. Wartet auf eine Antwort
 

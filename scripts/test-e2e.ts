@@ -2399,11 +2399,11 @@ const TESTS: Record<string, () => Promise<void>> = {
         const feuer = H.lichter.feuer.length; H.nacht(false);
         H.setTask('box');
         H.sim.x = 590; H.sim.y = -150; await bilder(60);
-        return { land: /Pula.* – Kroatien/.test(land), quelle: /OpenStreetMap/.test(quelle) && /geschätzt/.test(quelle) && /nicht zur Navigation/.test(quelle), start, marina: await aufrufe(), feuer, tags, nachts };
+        return { land: /Pula.* – Kroatien/.test(land), quelle: /OpenStreetMap/.test(quelle) && /geschätzt/.test(quelle) && /nicht zur Navigation/.test(quelle), start, marina: await aufrufe(), feuer, eigene: (H.mooring.h.feuer ?? []).filter((f: any) => !f.fern).length, alle: H.mooring.h.feuer.length, tags, nachts };
       });
       ok(r.land && r.quelle, `Pula ${stufe}: Land am Namen, Quellen und Geschätztes genannt`);
       ok(r.tags === '6/7' && r.nachts === r.tags, `Pula ${stufe}: Seezeichen/Feuerträger bei Tag ${r.tags}, bei Nacht ${r.nachts}`);
-      ok(r.feuer === 9, `Pula ${stufe}: 9 Feuer (${r.feuer})`);
+      ok(r.eigene === 9 && r.feuer === r.alle, `Pula ${stufe}: 9 eigene Feuer (${r.eigene}), alle ${r.alle} mit denen der Umgebung leuchten (${r.feuer})`);
       ok(r.start < 2500 && r.marina < 4000, `Pula ${stufe}: Zeichenaufrufe je Bild ${r.start} am Start, ${r.marina} in der Marina`);
       // Zeitraffer: viermal so schnell, aus an der Untiefe, in der Marina und bei „Neu starten“
       const z = await page.evaluate(async () => {

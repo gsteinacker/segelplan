@@ -213,9 +213,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   // Gebäude (stehen auf dem Kai: Windschutz bis Oberkante über Wasser)
   let hoehen: HoehenGrid | undefined;
   if (D.hoehen && !cfg.eben) {
-    const bin = atob(D.hoehen.m), m = new Float32Array(bin.length);
-    for (let i = 0; i < bin.length; i++) m[i] = bin.charCodeAt(i) / 4;
-    hoehen = { ...D.hoehen, m };
+    const { m: tief, h: hoch, ...raster } = D.hoehen, bin = atob(tief), oben = hoch ? atob(hoch) : null, m = new Float32Array(bin.length);
+    for (let i = 0; i < bin.length; i++) m[i] = (bin.charCodeAt(i) + (oben ? oben.charCodeAt(i) * 256 : 0)) / 4;
+    hoehen = { ...raster, m };
   }
   const badehuette = (pts: P[]) => {
     const g = cfg.badehuetten; if (!g) return undefined;

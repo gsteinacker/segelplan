@@ -35,7 +35,7 @@ interface Def {
   holen?: [number, number, number, number];
   /** Feines Gelände aus Copernicus GLO-30 statt EMODnet (gelaende.ts), dazu das Ufer ringsum bis 7 km fürs Bild (`fern`). ufer: so breit (m) steigt der Hang am Wasser an;
    *  hoechst: bekannte Höhen in m als [x, y, Umkreis, Höhe], darüber wird gekappt, weil das Modell Baumkronen teilweise mitmisst */
-  fein?: { ufer: number; hoechst?: [number, number, number, number][];
+  fein?: { ufer: number; /** Felswand am Wasser: höchster Wert im Umkreis (m), weil das 30-m-Raster Klippen zu Hängen verschleift */ klippe?: number; hoechst?: [number, number, number, number][];
     /** Leuchtfeuer der weiteren Umgebung aus scripts/data/feuer-<name>.json: Seezeichen mit `seamark:light` aus den Länderauszügen von Geofabrik (OpenStreetMap, ODbL) */ feuer?: string };
   /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
   stadt?: number;
@@ -112,64 +112,64 @@ const HARBORS: Def[] = [
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' }, bloecke: true },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
-  { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, bloecke: true, ohne: [8832141, 9425201], holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
+  { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, bloecke: true, ohne: [8832141, 9425201], holen: [44.862, 13.785, 44.900, 13.855], stadt: 60, fein: { ufer: 12, feuer: 'adria' } },
   // Stadthafen vor dem Diokletianpalast, Fährhafen und ACI Marina in einem Becken; nach Süden bis vor die beiden Molenköpfe
-  { id: 'split', name: 'Split', bbox: [43.4965, 16.4225, 43.5115, 16.4465], harbourDepth: 5.0, holen: [43.488, 16.405, 43.514, 16.455], stadt: 50, felskueste: true, bloecke: true },
+  { id: 'split', name: 'Split', bbox: [43.4965, 16.4225, 43.5115, 16.4465], harbourDepth: 5.0, holen: [43.488, 16.405, 43.514, 16.455], stadt: 50, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Altstadtinsel zwischen Festland und Čiovo, ACI Marina gegenüber; Segler kommen von Westen (feste Brücke nach Čiovo)
-  { id: 'trogir', name: 'Trogir', bbox: [43.5085, 16.2360, 43.5205, 16.2590], harbourDepth: 4.0, holen: [43.495, 16.200, 43.525, 16.265], stadt: 40, felskueste: true, bloecke: true,
+  { id: 'trogir', name: 'Trogir', bbox: [43.5085, 16.2360, 43.5205, 16.2590], harbourDepth: 4.0, holen: [43.495, 16.200, 43.525, 16.265], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true,
     // Brücken nach Čiovo (Durchfahrt 2,4 bis 2,8 m je nach Quelle) und zum Festland; Lage aus dem Stadtplan abgelesen
     querung: [{ line: [[243, 116], [247, -4]], w: 9, h: 2.6 }, { line: [[232, 380], [234, 405]], w: 9, h: 2.2 }],
     // grüne Baken an der Steuerbordseite, das Licht ist dort als rot eingetragen (2026-12-27)
     lichtFarbe: { 3329142350: 'G', 3743353585: 'G' } },
   // Stadtbucht mit der Riva, dem Platz und der Festung am Hang; nach Süden bis vor die Insel Galešnik
-  { id: 'hvar', name: 'Hvar', bbox: [43.1640, 16.4290, 43.1765, 16.4500], harbourDepth: 5.0, holen: [43.150, 16.400, 43.180, 16.460], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'hvar', name: 'Hvar', bbox: [43.1640, 16.4290, 43.1765, 16.4500], harbourDepth: 5.0, holen: [43.150, 16.400, 43.180, 16.460], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Bucht Sv. Juraj mit der Riva im Westen und dem Ortsteil Kut im Osten
-  { id: 'vis', name: 'Vis', bbox: [43.0535, 16.1750, 43.0720, 16.2010], harbourDepth: 4.0, holen: [43.050, 16.170, 43.085, 16.215], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'vis', name: 'Vis', bbox: [43.0535, 16.1750, 43.0720, 16.2010], harbourDepth: 4.0, holen: [43.050, 16.170, 43.085, 16.215], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // offene Westbucht der Insel Vis, Ort und Mole im Osten
-  { id: 'komiza', name: 'Komiža', bbox: [43.0370, 16.0770, 43.0510, 16.0970], harbourDepth: 4.0, holen: [43.030, 16.060, 43.058, 16.102], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'komiza', name: 'Komiža', bbox: [43.0370, 16.0770, 43.0510, 16.0970], harbourDepth: 4.0, holen: [43.030, 16.060, 43.058, 16.102], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // schmale Bucht an der Westspitze von Brač, zwei Marinas und der Stadtkai
-  { id: 'milna', name: 'Milna', bbox: [43.3210, 16.4320, 43.3350, 16.4570], harbourDepth: 4.0, holen: [43.315, 16.420, 43.340, 16.462], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'milna', name: 'Milna', bbox: [43.3210, 16.4320, 43.3350, 16.4570], harbourDepth: 4.0, holen: [43.315, 16.420, 43.340, 16.462], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Altstadt auf der Halbinsel am Pelješki-Kanal, ACI Marina östlich davon
-  { id: 'korcula', name: 'Korčula', bbox: [42.9550, 17.1260, 42.9680, 17.1480], harbourDepth: 4.0, holen: [42.948, 17.115, 42.976, 17.160], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'korcula', name: 'Korčula', bbox: [42.9550, 17.1260, 42.9680, 17.1480], harbourDepth: 4.0, holen: [42.948, 17.115, 42.976, 17.160], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // lange Bucht im Norden von Hvar, Stadtkai am Ende
-  { id: 'starigrad', name: 'Stari Grad', bbox: [43.1790, 16.5750, 43.1920, 16.6030], harbourDepth: 4.0, holen: [43.170, 16.560, 43.200, 16.612], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'starigrad', name: 'Stari Grad', bbox: [43.1790, 16.5750, 43.1920, 16.6030], harbourDepth: 4.0, holen: [43.170, 16.560, 43.200, 16.612], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // schmaler Meeresarm mit der Wehrkirche, ACI Marina davor
-  { id: 'vrboska', name: 'Vrboska', bbox: [43.1755, 16.6640, 43.1860, 16.6900], harbourDepth: 3.0, holen: [43.170, 16.655, 43.192, 16.705], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'vrboska', name: 'Vrboska', bbox: [43.1755, 16.6640, 43.1860, 16.6900], harbourDepth: 3.0, holen: [43.170, 16.655, 43.192, 16.705], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // offene Südküste von Brač, kleiner Hafen hinter der Mole
-  { id: 'bol', name: 'Bol', bbox: [43.2540, 16.6450, 43.2660, 16.6680], harbourDepth: 3.0, holen: [43.250, 16.625, 43.270, 16.675], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'bol', name: 'Bol', bbox: [43.2540, 16.6450, 43.2660, 16.6680], harbourDepth: 3.0, holen: [43.250, 16.625, 43.270, 16.675], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Westspitze von Šolta mit Schloss und Marina, davor sieben Inselchen
-  { id: 'maslinica', name: 'Maslinica', bbox: [43.3925, 16.1960, 43.4030, 16.2150], harbourDepth: 4.0, holen: [43.388, 16.180, 43.408, 16.220], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'maslinica', name: 'Maslinica', bbox: [43.3925, 16.1960, 43.4030, 16.2150], harbourDepth: 4.0, holen: [43.388, 16.180, 43.408, 16.220], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Ankerbuchten um Split: Šolta, Pakleni-Inseln, Vis, Drvenik, Brač (Lage der Buchten aus OpenStreetMap)
-  { id: 'sesula', name: 'Šešula', bbox: [43.3880, 16.2010, 43.3975, 16.2155], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
-  { id: 'vinogradisce', name: 'Vinogradišće', bbox: [43.1500, 16.3810, 43.1610, 16.3980], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
-  { id: 'stoncica', name: 'Stončica', bbox: [43.0640, 16.2380, 43.0755, 16.2580], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
-  { id: 'stiniva', name: 'Stiniva', bbox: [43.0145, 16.1640, 43.0240, 16.1800], harbourDepth: 5.0, stadt: 30, /* Felswände bis ans Wasser, nach Fotos geschätzt */ steil: { breit: 12, hoch: 1.3 }, felskueste: 9 },
-  { id: 'krknjasi', name: 'Krknjaši', bbox: [43.4330, 16.1660, 43.4450, 16.1880], harbourDepth: 4.0, stadt: 30, felskueste: 9 },
-  { id: 'lucice', name: 'Lučice', bbox: [43.3000, 16.4380, 43.3130, 16.4560], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'sesula', name: 'Šešula', bbox: [43.3880, 16.2010, 43.3975, 16.2155], harbourDepth: 5.0, stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: 9 },
+  { id: 'vinogradisce', name: 'Vinogradišće', bbox: [43.1500, 16.3810, 43.1610, 16.3980], harbourDepth: 5.0, stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: 9 },
+  { id: 'stoncica', name: 'Stončica', bbox: [43.0640, 16.2380, 43.0755, 16.2580], harbourDepth: 5.0, stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: 9 },
+  { id: 'stiniva', name: 'Stiniva', bbox: [43.0145, 16.1640, 43.0240, 16.1800], harbourDepth: 5.0, stadt: 30, fein: { ufer: 9, klippe: 40, feuer: 'adria' }, /* Felswände bis ans Wasser, nach Fotos geschätzt */ steil: { breit: 12, hoch: 1.3 }, felskueste: 9 },
+  { id: 'krknjasi', name: 'Krknjaši', bbox: [43.4330, 16.1660, 43.4450, 16.1880], harbourDepth: 4.0, stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: 9 },
+  { id: 'lucice', name: 'Lučice', bbox: [43.3000, 16.4380, 43.3130, 16.4560], harbourDepth: 5.0, stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: 9 },
   // Revier Dubrovnik
   // alter Hafen unter den Stadtmauern, Molo Porporela und Festung Sv. Ivan; davor Lokrum
-  { id: 'dubrovnik', name: 'Dubrovnik (alter Hafen)', bbox: [42.635, 18.101, 42.6475, 18.124], harbourDepth: 5.0, holen: [42.625, 18.09, 42.655, 18.135], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'dubrovnik', name: 'Dubrovnik (alter Hafen)', bbox: [42.635, 18.101, 42.6475, 18.124], harbourDepth: 5.0, holen: [42.625, 18.09, 42.655, 18.135], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Hafenbucht westlich der Altstadt: Stadtkai, Fähren und Kreuzfahrer, im Norden die Franjo-Tuđman-Brücke
-  { id: 'gruz', name: 'Dubrovnik-Gruž', bbox: [42.653, 18.072, 42.669, 18.096], harbourDepth: 5.0, holen: [42.64, 18.055, 42.68, 18.11], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'gruz', name: 'Dubrovnik-Gruž', bbox: [42.653, 18.072, 42.669, 18.096], harbourDepth: 5.0, holen: [42.64, 18.055, 42.68, 18.11], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // ACI Marina am Ende der Rijeka Dubrovačka, dem Mündungsarm der Ombla
-  { id: 'komolac', name: 'Komolac (ACI Marina)', bbox: [42.664, 18.113, 42.676, 18.137], harbourDepth: 4.0, holen: [42.658, 18.095, 42.682, 18.145], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'komolac', name: 'Komolac (ACI Marina)', bbox: [42.664, 18.113, 42.676, 18.137], harbourDepth: 4.0, holen: [42.658, 18.095, 42.682, 18.145], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // zwei Buchten beiderseits der Altstadt-Halbinsel Rat
-  { id: 'cavtat', name: 'Cavtat', bbox: [42.5755, 18.207, 42.589, 18.229], harbourDepth: 4.0, holen: [42.568, 18.195, 42.597, 18.24], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'cavtat', name: 'Cavtat', bbox: [42.5755, 18.207, 42.589, 18.229], harbourDepth: 4.0, holen: [42.568, 18.195, 42.597, 18.24], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Westbucht von Šipan, Ort und Kai am Ende
-  { id: 'sipan', name: 'Šipanska Luka', bbox: [42.722, 17.852, 42.735, 17.876], harbourDepth: 4.0, holen: [42.715, 17.84, 42.742, 17.885], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'sipan', name: 'Šipanska Luka', bbox: [42.722, 17.852, 42.735, 17.876], harbourDepth: 4.0, holen: [42.715, 17.84, 42.742, 17.885], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Bucht im Nordwesten von Lopud mit Kloster und Sandstrand
-  { id: 'lopud', name: 'Lopud', bbox: [42.68, 17.934, 42.693, 17.956], harbourDepth: 4.0, holen: [42.672, 17.92, 42.7, 17.965], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'lopud', name: 'Lopud', bbox: [42.68, 17.934, 42.693, 17.956], harbourDepth: 4.0, holen: [42.672, 17.92, 42.7, 17.965], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Nordbucht im Nationalpark Mljet, römischer Palast am Ufer
-  { id: 'polace', name: 'Polače', bbox: [42.782, 17.365, 42.794, 17.389], harbourDepth: 4.0, holen: [42.775, 17.35, 42.802, 17.405], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'polace', name: 'Polače', bbox: [42.782, 17.365, 42.794, 17.389], harbourDepth: 4.0, holen: [42.775, 17.35, 42.802, 17.405], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Westspitze von Mljet, Kai vor dem Hotel, davor Inselchen
-  { id: 'pomena', name: 'Pomena', bbox: [42.782, 17.331, 42.794, 17.353], harbourDepth: 4.0, holen: [42.775, 17.32, 42.802, 17.362], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'pomena', name: 'Pomena', bbox: [42.782, 17.331, 42.794, 17.353], harbourDepth: 4.0, holen: [42.775, 17.32, 42.802, 17.362], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // runde Bucht mit enger Einfahrt an der Nordküste von Mljet, Stege der Wirtshäuser
-  { id: 'okuklje', name: 'Okuklje', bbox: [42.7205, 17.662, 42.7325, 17.686], harbourDepth: 4.0, holen: [42.714, 17.652, 42.74, 17.695], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'okuklje', name: 'Okuklje', bbox: [42.7205, 17.662, 42.7325, 17.686], harbourDepth: 4.0, holen: [42.714, 17.652, 42.74, 17.695], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // fast geschlossene Südbucht von Lastovo, Leuchtturm Struga an der Einfahrt
-  { id: 'skrivenaluka', name: 'Skrivena Luka', bbox: [42.7225, 16.878, 42.737, 16.9], harbourDepth: 5.0, holen: [42.715, 16.868, 42.745, 16.91], stadt: 40, felskueste: true, bloecke: true },
+  { id: 'skrivenaluka', name: 'Skrivena Luka', bbox: [42.7225, 16.878, 42.737, 16.9], harbourDepth: 5.0, holen: [42.715, 16.868, 42.745, 16.91], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Nordbucht von Lastovo hinter einer Insel, Stege der Wirtshäuser
-  { id: 'zaklopatica', name: 'Zaklopatica', bbox: [42.7675, 16.865, 42.779, 16.887], harbourDepth: 4.0, holen: [42.76, 16.852, 42.787, 16.898], stadt: 40, felskueste: true, bloecke: true },
-  { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, ohne: [297785257],
+  { id: 'zaklopatica', name: 'Zaklopatica', bbox: [42.7675, 16.865, 42.779, 16.887], harbourDepth: 4.0, holen: [42.76, 16.852, 42.787, 16.898], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
+  { id: 'rovinj', name: 'Rovinj', bbox: [45.0725, 13.6225, 45.0865, 13.6425], harbourDepth: 5.0, stadt: 40, fein: { ufer: 12, feuer: 'adria' }, ohne: [297785257],
     mitten: {
       // ACI-Marina, Weststeg (zugleich Wellenbrecher) mit zwei Fingern
       228027343: [{ w: 11.5, line: [[199, -588], [80.5, -461.5]] }, { w: 15, line: [[83, -462.5], [51, -368.5]] }, { w: 11, line: [[50, -373.5], [87, -346.5]] }, { w: 4.3, line: [[80, -430], [121.4, -387.6]] }, { w: 4.2, line: [[120.7, -495.5], [177.3, -441.4]] }],
@@ -177,13 +177,13 @@ const HARBORS: Def[] = [
       681362926: [{ w: 9, line: [[137.5, -340.5], [155, -304]] }, { w: 8, line: [[154, -304], [278, -232]] }, { w: 8, line: [[211.6, -276.7], [239.7, -323]] }, { w: 5, line: [[304, -354.5], [243, -326]] }, { w: 4.5, line: [[243.5, -323], [284, -281.4]] }, { w: 3.5, line: [[238.6, -327.3], [185, -382.2]] }],
     } },
   // ferne Feuer an der Einfahrt der Bucht im Nordwesten
-  { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, bloecke: true, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
-  { id: 'cres', name: 'Cres', bbox: [44.9450, 14.3950, 44.9640, 14.4200], harbourDepth: 4.0, holen: [44.935, 14.370, 44.975, 14.424], stadt: 40, felskueste: true, ohne: [356899963, 356906245, 358229321] },
-  { id: 'rab', name: 'Rab', bbox: [44.7470, 14.7480, 44.7620, 14.7760], harbourDepth: 4.0, bloecke: true, holen: [44.735, 14.740, 44.770, 14.790], stadt: 40, felskueste: true, ohne: [16228118, 16228119, 791493606, 791512464, 791823002, 798145784] },
-  { id: 'krk', name: 'Krk', bbox: [45.0170, 14.5650, 45.0300, 14.5860], harbourDepth: 4.0, bloecke: true, holen: [45.005, 14.555, 45.034, 14.595], stadt: 40, felskueste: true, ohne: [4716858, 334186271, 374530332] },
-  { id: 'ilovik', name: 'Ilovik', bbox: [44.4560, 14.5380, 44.4720, 14.5640], harbourDepth: 3.0, holen: [44.450, 14.525, 44.480, 14.575], stadt: 30, felskueste: true },
-  { id: 'krivica', name: 'Krivica', bbox: [44.4930, 14.4850, 44.5030, 14.5000], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
-  { id: 'balvanida', name: 'Balvanida', bbox: [44.4860, 14.4900, 44.4960, 14.5060], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
+  { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, bloecke: true, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40, fein: { ufer: 12, feuer: 'adria' } },
+  { id: 'cres', name: 'Cres', bbox: [44.9450, 14.3950, 44.9640, 14.4200], harbourDepth: 4.0, holen: [44.935, 14.370, 44.975, 14.424], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, ohne: [356899963, 356906245, 358229321] },
+  { id: 'rab', name: 'Rab', bbox: [44.7470, 14.7480, 44.7620, 14.7760], harbourDepth: 4.0, bloecke: true, holen: [44.735, 14.740, 44.770, 14.790], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, ohne: [16228118, 16228119, 791493606, 791512464, 791823002, 798145784] },
+  { id: 'krk', name: 'Krk', bbox: [45.0170, 14.5650, 45.0300, 14.5860], harbourDepth: 4.0, bloecke: true, holen: [45.005, 14.555, 45.034, 14.595], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, ohne: [4716858, 334186271, 374530332] },
+  { id: 'ilovik', name: 'Ilovik', bbox: [44.4560, 14.5380, 44.4720, 14.5640], harbourDepth: 3.0, holen: [44.450, 14.525, 44.480, 14.575], stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: true },
+  { id: 'krivica', name: 'Krivica', bbox: [44.4930, 14.4850, 44.5030, 14.5000], harbourDepth: 5.0, stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: 9 },
+  { id: 'balvanida', name: 'Balvanida', bbox: [44.4860, 14.4900, 44.4960, 14.5060], harbourDepth: 5.0, stadt: 30, fein: { ufer: 12, feuer: 'adria' }, felskueste: 9 },
   // Wasserstände: LAT Oudeschild −1,17 m, Vlieland und West-Terschelling −1,48 m NAP; IJsselmeer und Markermeer Wintermittel −0,25 m NAP (Belege: docs/data.md)
   { id: 'oudeschild', name: 'Oudeschild', bbox: [53.0362, 4.84845, 53.0478, 4.86405], harbourDepth: 3.0, rws: { netz: [], stand: -1.17 },
     // Hafen hinter dem Deich; das 20-m-Raster zeigt darin Landhöhen
@@ -231,8 +231,8 @@ const HARBORS: Def[] = [
   { id: 'workum', name: 'Workum', bbox: [52.9570, 5.4000, 52.9800, 5.4450], harbourDepth: 2.5, rws: { netz: ['MN_noord'], stand: -0.25 }, ursprung: [52.966000, 5.419750], see: 945096, auchWasser: [83859796], ohne: [293110652, 293115062, 293114474, 517221886], stadt: 60 },
   { id: 'middelburg', name: 'Middelburg', bbox: [51.4905, 3.6045, 51.5065, 3.6315], harbourDepth: 3.0, binnen: true, seeTiefe: 5.5, auchWasser: [10843736, 11206585], stadt: 40 },
   { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, bloecke: true, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
-  { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, bloecke: true, felskueste: true, ohne: [232303181], stadt: 40 },
-  { id: 'velilosinj', name: 'Veli Lošinj und Rovenska', bbox: [44.5145, 14.4955, 44.5275, 14.5145], harbourDepth: 3.5, felskueste: true, ohne: [441173214, 1118057685], stadt: 40 },
+  { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, bloecke: true, felskueste: true, ohne: [232303181], stadt: 40, fein: { ufer: 12, feuer: 'adria' } },
+  { id: 'velilosinj', name: 'Veli Lošinj und Rovenska', bbox: [44.5145, 14.4955, 44.5275, 14.5145], harbourDepth: 3.5, felskueste: true, ohne: [441173214, 1118057685], stadt: 40, fein: { ufer: 12, feuer: 'adria' } },
   { id: 'omoe', name: 'Omø', bbox: [55.1620, 11.1455, 55.1780, 11.1725], harbourDepth: 2.5, ddm: 'omoe', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' } },
   { id: 'agersoe', name: 'Agersø', bbox: [55.2035, 11.1855, 55.2195, 11.2125], harbourDepth: 2.5, ddm: 'agersoe', ohne: [99052401], stadt: 40, fein: { ufer: 12, feuer: 'daenemark' } },
   { id: 'vejroe', name: 'Vejrø', bbox: [55.0275, 11.3605, 55.0435, 11.3875], harbourDepth: 2.5, ddm: 'vejroe', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' } },
@@ -930,6 +930,8 @@ function ohneGebaeude(B: { x0: number; y0: number }, cell: number, nx: number, n
 }
 const lageVon = (d: Def) => { const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540; return { lat: (y: number) => lat0 + y / ky, lon: (x: number) => lon0 + x / kx }; };
 
+/** Höhenwerte als Base64: niederes Byte, dazu das höhere nur, wo ein Wert über 255 liegt (Berge der Adria) */
+const zweiBytes = (w: Uint16Array): [string, string | null] => [Buffer.from(w.map((v) => v & 255)).toString('base64'), w.some((v) => v > 255) ? Buffer.from(w.map((v) => v >> 8)).toString('base64') : null];
 /** wie hoehenGrid, aus dem feinen Höhenmodell */
 async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1: number; y1: number }; land: P[][] }) {
   const B = plan.bounds, cell = 15, nx = Math.ceil((B.x1 - B.x0) / cell) + 1, ny = Math.ceil((B.y1 - B.y0) / cell) + 1, { lat, lon } = lageVon(d);
@@ -940,16 +942,17 @@ async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1:
   });
   const bauten = plan as { buildings?: any[]; stadt?: any[]; bloecke?: P[][]; grossbauten?: P[][] };
   const gross: P[][] = [...[...(bauten.buildings ?? []), ...(bauten.stadt ?? [])].filter((b) => b.h >= 12 || Math.abs(area(b.pts)) >= 500).map((b) => b.pts), ...(bauten.bloecke ?? []).filter((b) => Math.abs(area(b)) >= 500), ...(bauten.grossbauten ?? [])];
-  const out = new Uint8Array(nx * ny), boden = ohneGebaeude(B, cell, nx, ny, (x, y) => z(lat(y), lon(x)), gross);
+  const out = new Uint16Array(nx * ny), boden = ohneGebaeude(B, cell, nx, ny, (x, y) => z(lat(y), lon(x)), gross);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = Math.min(B.x1, B.x0 + i * cell), y = Math.min(B.y1, B.y0 + j * cell);
     if (!plan.land.some((pts) => pointIn(pts, x, y))) continue;
     let dd = Infinity; for (const [a, b] of kanten) dd = Math.min(dd, segD(a[0], a[1], b[0], b[1], x, y));
-    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), k = klasse(lat(y), lon(x)), hier = boden(i, j) - (k === BAUM ? KRONEN : k === 50 ? HAEUSER : 0);
+    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), k = klasse(lat(y), lon(x)), hier = (d.fein!.klippe ? Math.max(boden(i, j), ...[0, 1, 2, 3, 4, 5, 6, 7].map((w) => z(lat(y + d.fein!.klippe! * Math.sin((w * Math.PI) / 4)), lon(x + d.fein!.klippe! * Math.cos((w * Math.PI) / 4))))) : boden(i, j)) - (k === BAUM ? KRONEN : k === 50 ? HAEUSER : 0);
     const hoechst = Math.min(Infinity, ...(d.fein!.hoechst ?? []).filter((h) => Math.hypot(h[0] - x, h[1] - y) < h[2]).map((h) => h[3]));
-    out[j * nx + i] = Math.min(255, Math.round(4 * Math.max(0, Math.min(hier, hoechst) - 1.3) * t * t * (3 - 2 * t)));
+    out[j * nx + i] = Math.round(4 * Math.max(0, Math.min(hier, hoechst) - 1.3) * t * t * (3 - 2 * t));
   }
-  return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
+  const [m, h] = zweiBytes(out);
+  return { x0: B.x0, y0: B.y0, cell, nx, ny, m, ...(h ? { h } : {}) };
 }
 
 /** Feuer der Umgebung bis 14 km dazu, soweit man sie vom Wasser im Ausschnitt sieht (Augenhöhe 3 m, Wald 10 m höher als das Gelände) */
@@ -985,23 +988,26 @@ async function fernufer(d: Def, plan: { bounds: { x0: number; y0: number; x1: nu
   const krone = (k: number) => hoch[k] + (art[k] === 3 ? 14 : art[k] === 4 ? 6 : 0), sichtbar = new Uint8Array(n * n);
   const auge: P[] = [];
   for (let y = B.y0 + 60; y < B.y1; y += 420) for (let x = B.x0 + 60; x < B.x1; x += 420) if (!plan.land.some((pts) => pointIn(pts, x, y))) auge.push([x, y]);
-  for (const [ax, ay] of auge) for (let w = 0; w < 1440; w++) {
-    const c = Math.cos((w * Math.PI) / 720), s = Math.sin((w * Math.PI) / 720); let steil = -1;
+  // Wo nah am Hafen Hänge über 64 m stehen, auch von der Kamera über dem Boot (30 m) und ohne Kronen als Sichtschutz, verdeckte Mulden bis 1,5 km gefüllt: Sonst klafft zwischen Hafenhang und Berg dahinter ein Loch (Komolac, 2026-12-28)
+  const blicke = [[8, 1], ...(hoch.some((v, k) => v > 64 && Math.hypot(x0 + (k % n) * cell, y0 + Math.floor(k / n) * cell) < 1500) ? [[30, 0]] : [])];
+  for (const [hoehe, kronen] of blicke) for (const [ax, ay] of auge) for (let w = 0; w < 1440; w++) {
+    const c = Math.cos((w * Math.PI) / 720), s = Math.sin((w * Math.PI) / 720); let steil = -1, mulde: number[] = [];
     for (let r = 60; r < R * 1.6; r += 40) {
       const i = Math.round((ax + c * r - x0) / cell), j = Math.round((ay + s * r - y0) / cell); if (i < 0 || j < 0 || i >= n || j >= n) break;
       const k = j * n + i; if (art[k] === 1) continue;
-      const q = (krone(k) - 8 - (r * r * 0.87) / 12_742_000) / r; if (q > steil - 0.0004) sichtbar[k] = 1; steil = Math.max(steil, q);
+      const runter = hoehe + (r * r * 0.87) / 12_742_000, q = (krone(k) - runter) / r; if (q > steil - 0.0004) { sichtbar[k] = 1; if (!kronen && mulde.length <= 38) for (const m of mulde) sichtbar[m] = 1; mulde = []; } else mulde.push(k); steil = Math.max(steil, kronen ? q : (hoch[k] - runter) / r);
     }
   }
-  const Z = new Uint8Array(n * n), A = new Uint8Array(n * n); let da = 0;
+  const Z = new Uint16Array(n * n), A = new Uint8Array(n * n); let da = 0;
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
     const k = j * n + i, x = x0 + i * cell, y = y0 + j * cell;
     if (x > B.x0 + cell && x < B.x1 - cell && y > B.y0 + cell && y < B.y1 - cell) continue; // dort steht das Gelände des Hafens selbst
     if (![-1, 0, 1].some((v) => [-1, 0, 1].some((u) => sichtbar[k + v * n + u]))) continue;
-    A[k] = art[k]; Z[k] = Math.min(255, Math.round(hoch[k] * 2)); if (art[k] > 1) da++;
+    A[k] = art[k]; Z[k] = Math.round(hoch[k] * 2); if (art[k] > 1) da++;
   }
   console.log(`  Fernufer: ${da} von ${art.filter((a) => a > 1).length} Landfeldern zu sehen`);
-  return { x0, y0, cell, n, z: Buffer.from(Z).toString('base64'), a: Buffer.from(A).toString('base64') };
+  const [zz, h] = zweiBytes(Z);
+  return { x0, y0, cell, n, z: zz, ...(h ? { h } : {}), a: Buffer.from(A).toString('base64') };
 }
 
 /** Baumflächen im 10-m-Raster des Plans, ein Bit je Zelle, zeilenweise von Süden */

@@ -5,11 +5,13 @@ import { OHNE_VERDECKUNG } from './berge';
 // Das Ufer jenseits des Hafenausschnitts bis 7 km: Höhen aus Copernicus GLO-30, Wald, Felder und Orte aus ESA WorldCover (scripts/import-harbors.ts,
 // `fern`), nur die Felder, die man vom Wasser aus sieht. Farbe der Äcker, einzelne Bäume und Häuser sind erfunden. Nur fürs Bild.
 
-export interface Fernufer { x0: number; y0: number; cell: number; n: number; /** Höhe in halben Metern */ z: string; /** 0 verdeckt, 1 Wasser, 2 Feld, 3 Wald, 4 Ort */ a: string }
+export interface Fernufer { x0: number; y0: number; cell: number; n: number; /** Höhe in halben Metern, niederes Byte */ z: string; /** höheres Byte, nur in den Bergen */ h?: string; /** 0 verdeckt, 1 Wasser, 2 Feld, 3 Wald, 4 Ort */ a: string }
 
 const zufall = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** Dunst je Meter: Der Nebel des Hafens verschluckte alles hinter 2 km; an klaren Tagen sieht man das andere Ufer der Förde (geschätzt) */
 const DUNST = 1 / 9000;
+/** Höhe eines Felds in m */
+const hoehenVon = (f: Fernufer) => { const z = atob(f.z), h = f.h ? atob(f.h) : null; return (k: number) => (z.charCodeAt(k) + (h ? h.charCodeAt(k) * 256 : 0)) / 2; };
 /** Bis hierhin (m um den Hafen) stehen einzelne Bäume, dahinter eine breite Tafel je Baumgruppe */
 const NAH = 2300;
 
@@ -17,9 +19,9 @@ const NAH = 2300;
 export const fernDunkel = { value: 1 };
 /** Stellen in Ortschaften am fernen Ufer [x, y, Höhe], gleichmäßig über alle verteilt */
 export function fernOrte(f: Fernufer, hoechstens: number): [number, number, number][] {
-  const zs = atob(f.z), as = atob(f.a), alle: number[] = []; for (let k = 0; k < as.length; k++) if (as.charCodeAt(k) === 4) alle.push(k);
+  const zs = hoehenVon(f), as = atob(f.a), alle: number[] = []; for (let k = 0; k < as.length; k++) if (as.charCodeAt(k) === 4) alle.push(k);
   const jede = Math.max(1, alle.length / hoechstens), out: [number, number, number][] = [];
-  for (let q = 0; q < alle.length; q += jede) { const k = alle[Math.floor(q)]; out.push([f.x0 + (k % f.n) * f.cell, f.y0 + Math.floor(k / f.n) * f.cell, zs.charCodeAt(k) / 2]); }
+  for (let q = 0; q < alle.length; q += jede) { const k = alle[Math.floor(q)]; out.push([f.x0 + (k % f.n) * f.cell, f.y0 + Math.floor(k / f.n) * f.cell, zs(k)]); }
   return out;
 }
 
@@ -38,10 +40,11 @@ function fern(stoff: THREE.Material, nebel: { value: THREE.Color }) {
   (stoff as THREE.MeshLambertMaterial).fog = false;
 }
 
-export function baueFernufer(f: Fernufer): THREE.Group {
-  const gruppe = new THREE.Group(), n = f.n, zs = atob(f.z), as = atob(f.a), art = (k: number) => as.charCodeAt(k), nebel = { value: new THREE.Color('#cfd8dc') };
+/** karst: Adria mit Macchia, Kalkfels und hellen Steinhäusern statt Feldern und Backstein */
+export function baueFernufer(f: Fernufer, karst = false): THREE.Group {
+  const gruppe = new THREE.Group(), n = f.n, zs = hoehenVon(f), as = atob(f.a), art = (k: number) => as.charCodeAt(k), nebel = { value: new THREE.Color('#cfd8dc') };
   gruppe.name = 'fernufer';
-  const hoehe = (k: number) => (art(k) < 2 ? -2.5 : zs.charCodeAt(k) / 2);
+  const hoehe = (k: number) => (art(k) < 2 ? -2.5 : zs(k));
   const ort = (k: number): [number, number] => [f.x0 + (k % n) * f.cell, f.y0 + Math.floor(k / n) * f.cell];
   // Gelände: ein Punkt je Feld; wo Wasser ist, liegt er darunter, so läuft das Ufer schräg hinein
   const pos: number[] = [], farbe: number[] = [], idx: number[] = [], nr = new Map<number, number>(), c = new THREE.Color();
@@ -50,7 +53,8 @@ export function baueFernufer(f: Fernufer): THREE.Group {
     i = pos.length / 3; nr.set(k, i);
     const [x, y] = ort(k), a = art(k), t = zufall(x, y);
     pos.push(x, hoehe(k), -y);
-    if (a < 2) c.set('#c9bd98'); // Strand
+    if (a < 2) c.set(karst ? '#cfc8b6' : '#c9bd98'); // Strand, an der Adria heller Kalk
+    else if (karst) { const q = zufall(Math.floor(x / 140), Math.floor(y / 140)); if (a === 3) c.setHSL(0.25, 0.32, 0.14 + t * 0.04); else if (q > 0.82) c.setHSL(0.12, 0.12, 0.42 + t * 0.08); else c.setHSL(0.2, 0.24, 0.24 + q * 0.08 + t * 0.03); }
     else if (a === 3) c.setHSL(0.27, 0.42, 0.13 + t * 0.03);
     else {
       // Schläge von rund 200 m: die nächste von neun verstreuten Mitten bestimmt die Frucht
@@ -84,13 +88,13 @@ export function baueFernufer(f: Fernufer): THREE.Group {
     return (hoehe(k) * (1 - p) + hoehe(k + 1) * p) * (1 - q) + (hoehe(k + n) * (1 - p) + hoehe(k + n + 1) * p) * q;
   };
   const flaeche = (e: number[][], col: THREE.Color) => { for (const q of [0, 1, 2, 0, 2, 3]) { waende.push(...(e[q] ?? e[2])); wandFarbe.push(col.r, col.g, col.b); } };
-  const WAND = ['#e9e4d8', '#f1ede4', '#9c5140', '#e3d3a6'].map((w) => new THREE.Color(w)), DACH = ['#8c3b2c', '#a04a36', '#5a5552'].map((w) => new THREE.Color(w));
+  const WAND = (karst ? ['#e6dcc6', '#efe6d4', '#d9cbb0'] : ['#e9e4d8', '#f1ede4', '#9c5140', '#e3d3a6']).map((w) => new THREE.Color(w)), DACH = (karst ? ['#b5654a', '#a85a42', '#bd7354'] : ['#8c3b2c', '#a04a36', '#5a5552']).map((w) => new THREE.Color(w));
   for (let k = 0; k < n * n; k++) {
     const a = art(k); if (a < 2) continue;
     const [x, y] = ort(k), wasser = [1, -1, n, -n].some((d) => art(k + d) === 1), nah = Math.hypot(x, y) < NAH, anzahl = a === 3 ? (wasser ? 7 : 4) * (nah ? 3 : 1) : a === 4 ? 2 : zufall(y, x) < 0.22 ? 1 : 0;
     for (let i = 0; i < anzahl; i++) {
       const bx = x + (zufall(x + i, y) - 0.5) * f.cell, by = y + (zufall(y, x + i) - 0.5) * f.cell, z = flach(bx, by), t = zufall(bx, by); if (z < 0.8) continue;
-      const wald = a === 3; baeume.push({ x: bx, y: by, z: z - 1, t, strauch: false, form: Math.floor(t * 1.999), hoch: (wald ? 17 : 11) + t * 5, breit: nah ? (wald ? 14 : 10) + t * 5 : (wald ? 24 : 13) + t * 8, farbe: new THREE.Color().setHSL(0.24 + t * 0.06, 0.45, 0.2 + zufall(by, bx) * 0.08) });
+      const wald = a === 3; baeume.push({ x: bx, y: by, z: z - 1, t, strauch: false, form: Math.floor(t * 1.999), hoch: ((wald ? 17 : 11) + t * 5) * (karst ? 0.65 : 1), breit: nah ? (wald ? 14 : 10) + t * 5 : (wald ? 24 : 13) + t * 8, farbe: new THREE.Color().setHSL(0.24 + t * 0.06, 0.45, 0.2 + zufall(by, bx) * 0.08) });
     }
     if (a === 4) for (let i = 0; i < 2; i++) {
       const hx = x + (zufall(x, y + 5 + i) - 0.5) * f.cell, hy = y + (zufall(y + 9 + i, x) - 0.5) * f.cell, z = flach(hx, hy); if (z < 1) continue;

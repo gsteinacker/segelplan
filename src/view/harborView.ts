@@ -430,7 +430,7 @@ export class HarborView {
     }
     if (h.schiffe) this.group.add(buildSchiffe(h.schiffe));
     if (h.berge) this.group.add(baueBerge(h.fern ? { ...h.berge, lagen: [h.berge.lagen[0].map(() => 0), ...h.berge.lagen.slice(1)] } : h.berge, h.fern ? 0 : undefined));
-    if (h.fern) this.group.add(baueFernufer(h.fern));
+    if (h.fern) this.group.add(baueFernufer(h.fern, h.grund === 'karst'));
     if (h.windraeder) this.group.add(baueWindraeder(h.windraeder, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.haeuser) this.buildHaeuser(h, h.haeuser);
