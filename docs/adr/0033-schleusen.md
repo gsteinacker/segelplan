@@ -23,6 +23,8 @@ des Spiels ändert, Strömung in der Kammer und Leinen, die man bedienen muss.
 - Geübt wird in einer erfundenen **Übungsschleuse** mit eigener Lektion; echte Schleusen bekommen ihre Maße aus OpenStreetMap.
 - Erste echte Schleuse ist die **Lemstersluis** im Ort Lemmer samt Zijlroede (nicht die große Prinses Margrietsluis). Den Höhenunterschied von
   0,3 m haben wir gerundet; im Winter und bei Sturm ist er anders.
+- **Stavoren** (Johan Frisosluis, 2026-12-28): Eine Klappbrücke liegt über der Kammer (`haupt` im Brückenplan). Sie geht mit dem Untertor auf, bleibt sonst unten, und das Tor
+  wird erst grün, wenn sie offen ist (`gesperrt`). Nutzbar ist die Nordkammer; die gebogene Südkammer mit einzelnen Toren steht geschlossen im Bild.
 - **Klappbrücken** (`src/hafen/klappbruecke.ts`) öffnen von selbst für ein langsames Boot davor, oft erst nach bis zu 45 s, und schließen dahinter.
   Manchmal warten schon ein oder zwei Boote (`src/hafen/brueckenstau.ts`, ausgelost): Sie fahren zuerst durch und machen auf erfundenen Plätzen fest. Höhe und Breite stammen
   aus OpenStreetMap, das Aussehen (Portal mit Waagebalken) ist für die niederländischen gleich und erfunden.

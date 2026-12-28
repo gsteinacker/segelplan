@@ -21,6 +21,8 @@ export interface Kammer {
   aus?: Partial<Record<Haupt, P[]>>;
   /** Wasserstand über Unterwasser, für den die Höhen im Hafen gelten (m), sonst Unterwasser */
   bezug?: number;
+  /** So viel (m) bleibt am Untertor von Booten frei, weil dort eine Klappbrücke über der Kammer liegt */
+  freiUnten?: number;
 }
 
 /** Zeiten (s): Tor schwenken, Kammer füllen oder leeren; so lange muss das Boot ruhig und fest liegen (Modell) */
@@ -55,6 +57,8 @@ export class Schleuse {
   private wirbel = 0;
   /** andere Boote laufen gerade aus: Das Tor bleibt offen */
   besetzt = false;
+  /** eine Klappbrücke über diesem Haupt ist noch nicht ganz offen: So lange wird es nicht grün */
+  gesperrt: Haupt | null = null;
   /** ort: hier liegt das Boot beim Start; das Tor auf seiner Seite ist offen */
   constructor(readonly k: Kammer, ort?: { x: number; y: number }) {
     if (ort && this.lage(ort.x, ort.y)[0] > 0) { this.seite = 'oben'; this.stand = k.hub; this.tor = { unten: 0, oben: 1 }; }
@@ -115,7 +119,7 @@ export class Schleuse {
       if (Math.abs(ziel - this.stand) < 1e-4) { this.stand = ziel; this.phase = 'oeffnet'; this.seite = andere; return 'Wasserstand ausgeglichen, das Tor geht auf'; }
     } else {
       this.tor[this.seite] = Math.min(1, this.tor[this.seite] + dt / TOR);
-      if (this.tor[this.seite] === 1) { this.phase = 'offen'; this.durch = true; return 'Grün: Ausfahrt frei'; }
+      if (this.tor[this.seite] === 1 && this.gesperrt !== this.seite) { this.phase = 'offen'; this.durch = true; return 'Grün: Ausfahrt frei'; }
     }
     return null;
   }
@@ -148,7 +152,7 @@ export class Schleuse {
   /** Lichter an einem Haupt (Binnenvaartpolitiereglement Art. 6.28a). Außen für die Einfahrt: Rot halt, Rot über Grün gleich geht es los, Grün frei;
    *  innen für die Ausfahrt nur Rot oder Grün */
   signal(h: Haupt, innen: boolean): Signal {
-    if (this.phase === 'offen') return this.seite === h ? 'gruen' : 'rot';
+    if (this.phase === 'offen') return this.seite !== h ? 'rot' : this.gesperrt !== h ? 'gruen' : innen ? 'rot' : 'rotgruen';
     if (innen) return 'rot';
     return this.phase === 'oeffnet' && this.seite === h ? 'rotgruen' : this.phase === 'wasser' && this.seite !== h ? 'rotgruen' : 'rot';
   }

@@ -333,6 +333,9 @@ const SVENDBORG_LAENGS: NonNullable<PlanConfig['laengs']> = [{ x0: 205, y0: 790,
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
 
+/** Stavoren: von der Johan Frisosluis nach Südwesten durch den Vorhafen aufs IJsselmeer und nach Osten in den Johan Frisokanaal (Fahrlinien aus OpenStreetMap, im Kanal die Mitte zwischen den Ufern) */
+const STAVOREN_VORHAFEN: P[] = [[253, -107], [243, -110], [197, -136], [111, -212], [100, -227], [89.6, -250], [52.8, -404], [20, -470], [-160, -620]];
+const STAVOREN_KANAL: P[] = [[352, -76.6], [380, -67], [420, -57], [500, -33], [559, -12], [640, 12], [700, 31], [850, 76], [930, 100]];
 /** Lemmer: gemeinsam für den Hafen am IJsselmeer und den Ort hinter der Schleuse */
 const LEMMER = {
   naturufer: true as const,
@@ -1573,11 +1576,25 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [
       { line: [[-160, -620], [30, -435], [85, -400], [138, -396], [160, -408], [167, -440], [174, -490], [187, -535], [202, -575], [238, -628], [290, -695]], w: 34, depth: 3 },
       { line: [[-470, 640], [-360, 705], [-270, 765], [-180, 812], [-50, 818], [120, 828]], w: 64, depth: 3 },
+      { line: STAVOREN_VORHAFEN, w: 34, depth: 3.5 }, { line: STAVOREN_KANAL, w: 24, depth: 3.2 },
+      // Marina am Kanal
+      { line: [[640, -5], [740, 15], [900, 45], [1030, 80]], w: 40, depth: 3 },
     ],
+    // Johan Frisosluis, Nordkammer von 1966: 9 m breit, 73 m nutzbar (63 m bei geschlossener Brücke), Stemmtore, Berufs- und Sportschifffahrt, UKW 18; IJsselmeer im Sommer NAP −0,1 m,
+    // Kanal NAP −0,52 m, Drempel 3,2 m unter Kanalpeil (nl.wikipedia.org nach vaarweginformatie.nl, gelesen 2026-12-28); Lage und Torabstand aus OpenStreetMap. Hub gerundet.
+    // Die gebogene Südkammer von 2014 (65 × 7 m, für Boote bis 15 × 4,5 × 2,1 m) hat einzelne Tore und bleibt hier geschlossen
+    schleuse: { x: 300.8, y: -92.4, psi: (197 * Math.PI) / 180, l: 76, w: 9, hub: 0.4, tiefe: 3.2, bezug: 0.4, freiUnten: 16, aus: { unten: STAVOREN_KANAL, oben: STAVOREN_VORHAFEN } },
+    // Klappbrücken der Straße Stadsfenne: Lage aus OpenStreetMap, Fahrbahnbreite und Höhe geschätzt, Aussehen erfunden. Die nördliche liegt über der Kammer; die südliche öffnet nie (nah: 0)
+    klapp: [
+      { name: 'Die Schleusenbrücke', x: 330.1, y: -83.4, psi: (17 * Math.PI) / 180, weite: 9, bahn: 8, hoch: 1.4, haupt: 'unten', warte: 5 },
+      { name: 'Die Brücke der Südkammer', x: 340.4, y: -116.3, psi: (23.5 * Math.PI) / 180, weite: 7, bahn: 8, hoch: 1.4, nah: 0 },
+    ],
+    // an der Schleuse, in der Südkammer und im Vorhafen davor bleiben die Ufer frei
+    ohnePlaetze: [{ x0: 170, y0: -215, x1: 460, y1: -20 }],
     startAufgabe: { x: 168, y: -470, psiDeg: 285 },
     startQuay: { x: -60, y: 820, psiDeg: 2 },
     box: [350, -650], boxText: 'in der Marina hinter der südlichen Mole', quay: [80, 800], quayText: 'am Südkai im alten Hafen',
-    hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Die Johan Frisosluis nebenan ist nicht zu befahren.',
+    hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Dazwischen führt die Johan Frisosluis in den Johan Frisokanaal: Lauf bei Grün in die nördliche Kammer ein, halte vor der Klappbrücke am Ende und mach Vor- und Achterleine fest. Es geht rund 40 cm hinunter, dann öffnen Tor und Brücke. Die südliche Kammer bleibt hier geschlossen. Schleusenzeiten und andere Schiffe fehlen, Tiefen sind Richtwerte.',
   },
   {
     id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE, schutz: 500,

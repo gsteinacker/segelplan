@@ -80,6 +80,7 @@ export const TOERNS: Toern[] = [
   { art: 'Aufgabe', titel: 'Unter Segeln vom Kai', hafen: 'troense', aufgabe: 'ablegen', windKn: 9, lage: 'ablandig' },
   // Törns
   { art: 'Törn', titel: 'Durch die Brücke nach Glückstadt', hafen: 'glueckstadt', windKn: 8, tide: 'flut' },
+  { art: 'Törn', titel: 'Durch die Schleuse in Stavoren', hafen: 'stavoren', windKn: 8 },
   { art: 'Törn', titel: 'Durch die Schleuse nach Bremerhaven', hafen: 'bremerhaven', windKn: 9 },
   { art: 'Törn', titel: 'Nach Egernsund, Brücke auf!', hafen: 'egernsund', windKn: 6 },
   { art: 'Törn', titel: 'Auf der Weser nach Vegesack', hafen: 'vegesack', windKn: 9, tide: 'flut' },

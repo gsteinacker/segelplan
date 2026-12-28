@@ -4,6 +4,7 @@
 // Betriebszeiten, Mittagspausen und oft Brückengeld. Ganz geschlossen ist die Brücke immer ein Hindernis, auch für Boote ohne Mast.
 
 import type { Obstacle } from '../physics/maneuver';
+import type { Haupt, Schleuse } from './schleuse';
 
 type P = [number, number];
 export interface BrueckenPlan {
@@ -22,6 +23,8 @@ export interface BrueckenPlan {
   art?: 'zweiklappig';
   /** wie `zweiklappig`, aber niedrige Balkenbrücke ohne Bogen mit nur einer Klappe (Egernsund, lex.dk) */
   balken?: true;
+  /** Brücke über diesem Haupt der Schleuse: Sie geht mit dem Tor auf und bleibt unten, solange es zu ist (Stavoren) */
+  haupt?: Haupt;
 }
 
 /** Klappe heben oder senken (s); so nah (m) muss ein Boot sein, so weit weg, bis sie schließt (Modell) */
@@ -39,13 +42,17 @@ export class Klappbruecke {
   /** warte: so lange (s) lässt der Wärter ein Boot warten, bevor er öffnet */
   constructor(readonly b: BrueckenPlan, public warte = 0) {}
   /** umriss: Rumpf in der Welt; fahrt über Grund (m/s); stau: andere Boote müssen noch durch; angestellt: das eigene Boot steht hinter ihnen */
-  update(dt: number, umriss: P[], fahrt: number, stau = false, angestellt = false): string | null {
+  update(dt: number, umriss: P[], fahrt: number, stau = false, angestellt = false, schleuse: Schleuse | null = null): string | null {
     const c = Math.cos(this.b.psi), s = Math.sin(this.b.psi);
     const ab = umriss.map(([x, y]) => [(x - this.b.x) * c + (y - this.b.y) * s, -(x - this.b.x) * s + (y - this.b.y) * c]);
     const laengs = Math.min(...ab.map(([a]) => Math.abs(a))), quer = Math.min(...ab.map(([, q]) => Math.abs(q))), seite = Math.sign(ab[0][0]);
-    const durch = Math.min(...ab.map(([a]) => a)) < 0 && Math.max(...ab.map(([a]) => a)) > 0;
+    const durch = Math.min(...ab.map(([a]) => a)) < 0 && Math.max(...ab.map(([a]) => a)) > 0 && quer < 25;
     const war = this.auf, nah = this.b.nah ?? NAH, daenisch = this.b.art === 'zweiklappig';
-    if (!this.will) {
+    const h = schleuse ? this.b.haupt : undefined;
+    // über einem Schleusenhaupt: Tor zu, Brücke zu, aber nie auf ein Boot herunter; geht das Tor auf, will jemand durch
+    if (h && (schleuse!.seite !== h || schleuse!.phase === 'schliesst' || schleuse!.phase === 'wasser')) { this.will = this.auf > 0 && laengs < this.b.bahn / 2 + 2 && quer < this.b.weite; this.seit = -1; }
+    else if (h && schleuse!.phase === 'oeffnet') { const neu = !this.will; this.will = true; this.seit = -1; if (neu) { this.von = seite; this.weit = laengs; if (this.auf < 1) return `${this.b.name} öffnet`; } }
+    else if (!this.will) {
       if (this.seit < 0 && ((laengs < nah && quer < (this.b.nah ? 90 : 25) && fahrt < (this.b.nah ? 3.2 : 1.8)) || angestellt)) {
         this.seit = 0; this.von = seite; this.weit = laengs;
         if (this.warte > 3) return `${this.b.name}: Rot. Der Brückenwärter lässt dich noch warten`;

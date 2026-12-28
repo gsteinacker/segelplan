@@ -29,7 +29,7 @@ export function wandAus(h: Harbor): Wand {
 }
 
 export function belegeSchleuse(k: Kammer, own: BoatPreset, flotte: BoatPreset[], zufall: () => number, wand: Wand = () => (k.breit ?? k.w) / 2, nach: Haupt = 'oben'): SchleusenBelegung {
-  const L = k.l - TOR - AUSFAHRT, mitte0 = ((nach === 'oben' ? -1 : 1) * (AUSFAHRT - TOR)) / 2, lang = own.hull.loa + 4, c = Math.cos(k.psi), s = Math.sin(k.psi);
+  const unten = nach === 'unten' ? AUSFAHRT : Math.max(TOR, k.freiUnten ?? 0), oben = nach === 'oben' ? AUSFAHRT : TOR, L = k.l - unten - oben, mitte0 = (unten - oben) / 2, lang = own.hull.loa + 4, c = Math.cos(k.psi), s = Math.sin(k.psi);
   const passend = flotte.filter((b) => b.hull.draft < k.tiefe - 0.3 && b.hull.beam < k.w - 1);
   let boote: SchleusenBelegung['boote'] = [];
   /** an der Wand entlang, l lang und b breit, Mitte bei a; null, wenn die Kammer dort zu eng ist, um daran vorbeizufahren */

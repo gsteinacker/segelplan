@@ -13,7 +13,7 @@ import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
-import { buildHarbor, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
+import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
@@ -1114,4 +1114,30 @@ if (dran()) {
 if (dran()) {
   const p = stegPfaehle(buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((q) => q.id === 'vrsar')!)), auf = p.filter((q) => q.schwimmt).length;
   report('Schwimmstege je Steg (Vrsar)', auf > 10 && p.length - auf > 10, `${auf} Führungspfähle, ${p.length - auf} feste Pfähle`);
+}
+// Johan Frisosluis in Stavoren: in beiden Richtungen vom IJsselmeer in den Kanal und zurück. Ein gedachtes Boot folgt der Fahrlinie, hält in der Kammer, und Tor und Brücke gehen nacheinander auf
+if (dran()) {
+  const h = buildPlanHarbor(b, PLANS.find((p) => p.id === 'stavoren')!, 'voll'), k = h.schleuse!, fehler = new Set<string>(), zeiten: number[] = [];
+  const kern = h.obstacles.filter((o) => o.closed && o.pts.some(([x, y]) => x > -250 && x < 1000 && y > -700 && y < 150));
+  const boot = findBoat('hr352', HARBOR_BOATS)!; let engste = Infinity;
+  for (const nach of ['unten', 'oben'] as const) {
+    const von = nach === 'unten' ? 'oben' : 'unten', linie: [number, number][] = [...[...k.aus![von]!].reverse(), ...k.aus![nach]!], s = new Schleuse(k, { x: linie[0][0], y: linie[0][1] }), bruecken = h.klapp!.map((q) => new Klappbruecke(q, q.warte));
+    const lang = linie.slice(1).reduce((q, p, i) => q + Math.hypot(p[0] - linie[i][0], p[1] - linie[i][1]), 0), punkt = (d: number): [number, number, number] => { let i = 0, r = d; for (; i < linie.length - 2; i++) { const L = Math.hypot(linie[i + 1][0] - linie[i][0], linie[i + 1][1] - linie[i][1]); if (r < L) break; r -= L; } const [ax, ay] = linie[i], [bx, by] = linie[i + 1], w = Math.atan2(by - ay, bx - ax); return [ax + r * Math.cos(w), ay + r * Math.sin(w), w]; };
+    // vor dem Tor stehen bleiben, bis es grün ist, und in der Kammer, bis geschleust ist
+    let d = 0, t = 0, fertig = false;
+    for (; t < 3000 && d < lang - 1; t += 0.1) {
+      const [x, y, w] = punkt(d), a = s.lage(x, y)[0] * (nach === 'oben' ? 1 : -1), drin = Math.abs(a) < 3, u = boatPoly(boot, x, y, w);
+      const e = s.update(0.1, u, 0, drin), vor = s.seite === nach && a < -k.l / 2 - 14 && a > -k.l / 2 - 16;
+      if (e?.startsWith('Grün') && drin) fertig = true;
+      for (const q of bruecken) { q.update(0.1, u, 0, false, false, s); if (q.b.haupt) { s.gesperrt = q.auf < 1 ? q.b.haupt : null; if (q.auf > 0 && s.phase === 'wasser' && s.stand > k.hub * 0.2 && s.stand < k.hub * 0.8) fehler.add('Brücke offen bei geschlossenem Tor'); } else if (q.auf) fehler.add('Südkammer offen'); }
+      const halt = (drin && !fertig) || vor || (s.signal(von, false) !== 'gruen' && a < -k.l / 2 - 14 && a > -k.l / 2 - 16);
+      if (!halt) d += 0.1;
+      if (Math.round(t * 10) % 5) continue;
+      for (const o of [...kern, ...s.hindernisse(), ...bruecken.flatMap((q) => q.hindernisse())]) if (u.some(([px, py]) => pointIn(o.pts, px, py)) || o.pts.some(([px, py]) => pointIn(u, px, py))) fehler.add(`nach ${nach} bei ${x.toFixed(0)}, ${y.toFixed(0)}: ${o.kind}`);
+      if (Math.abs(a) > k.l / 2 + 8) engste = Math.min(engste, depthAt(h.depth!, x, y));
+    }
+    if (!fertig || t >= 3000) fehler.add(`nach ${nach}: bleibt bei ${punkt(d).map((q) => q.toFixed(0))} stehen`);
+    zeiten.push(Math.round(t / 60));
+  }
+  report('Stavoren: durch die Johan Frisosluis', !fehler.size && engste > 2.3, [...fehler].slice(0, 6).join('; ') || `in ${zeiten.join(' und ')} Minuten ohne Berührung, mindestens ${engste.toFixed(1)} m Wasser`);
 }
