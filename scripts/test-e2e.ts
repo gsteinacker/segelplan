@@ -2773,7 +2773,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(r.laut > 0.3 && r.laut < 0.98, `alles zugleich übersteuert nicht (Spitze ${r.laut.toFixed(2)})`);
     ok(r.stumm === 0, `stumm ist still (${r.stumm})`);
     // im Spiel: Der Motor ist zu hören, Taste T schaltet alles ab
-    await page.click('#startleiste .los');
+    await page.mouse.click(5, 400); // Browser erlauben Ton erst nach einer Bedienung
     await page.evaluate(() => { const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); });
     const pegel = () => page.evaluate(() => { const a = (window as any).__ohr; if (!a) return -1; const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length); });
     let p = 0; for (let i = 0; i < 40 && p < 0.002; i++) { await page.evaluate(() => { (window as any).__hafen.input.throttle = 0.3; }); await sleep(250); p = await pegel(); }
