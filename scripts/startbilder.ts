@@ -1,15 +1,16 @@
-// Bilder für den Startbildschirm des Hafenkinos: jeder Hafen (segelschule/bilder/haefen/) und jedes Boot (segelschule/bilder/boote/) aus dem Spiel.
+// Bilder für den Startbildschirm des Hafenkinos: jeder Hafen (Kachel 640 × 420 in segelschule/bilder/haefen/, Vorschau 1600 × 1050 in …/vorschau/) und jedes Boot (segelschule/bilder/boote/) aus dem Spiel.
 // Aufruf: npx tsx scripts/startbilder.ts [haefen|boote|veraltet|<hafen>…] [--proben]
 // `veraltet` nimmt nur Häfen neu auf, deren Plan, Liegeplätze oder Angaben sich seit dem letzten Foto geändert haben (scripts/data/startbilder-stand.json).
 // Änderungen an der Darstellung (src/view) erkennt es nicht: dann `haefen`.
-// Standpunkt je Hafen: automatisch „b“ vor dem Liegeplatz mit Blick auf die Häuser oder „a“ vom Startplatz; Auswahl und Ausnahmen in
-// scripts/data/startbilder.json. `--proben` legt beide Blicke nach .cache/startbilder/, zum Aussuchen. Nach sichtbaren Änderungen an einem Hafen neu aufnehmen.
+// Standpunkt je Hafen: Abendlicht, Kamera hinter dem Boot, voraus Liegeplatz und Ort, automatisch gesucht; Ausnahmen von Hand in
+// scripts/data/startbilder.json. `--proben` legt die Bilder nur nach .cache/startbilder/. Nach sichtbaren Änderungen an einem Hafen neu aufnehmen.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
 import { findBoat, HARBOR_BOATS } from '../src/model/boats';
+import { hoeheAt } from '../src/hafen/harbor';
 import { istWasser } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
@@ -18,10 +19,11 @@ import { baue, chrome } from './hafen-chrome';
 type P3 = [x: number, y: number, h: number];
 interface Blick { boot: [x: number, y: number, kurs: number]; kamera: P3; blick: P3; zoom?: number }
 const ROOT = resolve(import.meta.dirname, '..'), AUS = join(ROOT, 'segelschule/bilder'), PROBEN = join(ROOT, '.cache/startbilder'), WAHL = join(ROOT, 'scripts/data/startbilder.json');
-const wahl: Record<string, 'a' | 'b' | Blick> = existsSync(WAHL) ? JSON.parse(readFileSync(WAHL, 'utf8')) : {};
+/** von Hand: fester Blick oder nur ein anderes Ziel, auf das die Suche schaut (etwa die Altstadt statt der Marina) */
+const wahl: Record<string, Blick | { ziel: [x: number, y: number]; ab?: number }> = existsSync(WAHL) ? JSON.parse(readFileSync(WAHL, 'utf8')) : {};
 const args = process.argv.slice(2), proben = args.includes('--proben'), nur = args.filter((a) => !a.startsWith('--'));
 const boote = !nur.length || nur.includes('boote') ? HARBOR_BOATS.map((b) => b.id) : [];
-for (const d of [join(AUS, 'haefen'), join(AUS, 'boote'), PROBEN]) mkdirSync(d, { recursive: true });
+for (const d of [join(AUS, 'haefen'), join(AUS, 'vorschau'), join(AUS, 'boote'), PROBEN]) mkdirSync(d, { recursive: true });
 await ladeAllePlaene();
 /** Fingerabdruck je Hafen: alles, was der Plan ins Bild bringt */
 const STAND = join(ROOT, 'scripts/data/startbilder-stand.json'), stand: Record<string, string> = existsSync(STAND) ? JSON.parse(readFileSync(STAND, 'utf8')) : {};
@@ -29,36 +31,54 @@ const abdruck = (id: string) => { const p = PLANS.find((q) => q.id === id); retu
 const haefen = nur.includes('boote') && nur.length === 1 ? [] : ['uebung', 'schleuse', ...PLANS.map((p) => p.id)].filter((id) => !nur.length || nur.includes('haefen') || nur.includes(id) || (nur.includes('veraltet') && stand[id] !== abdruck(id)));
 if (nur.includes('veraltet')) console.log(`veraltet: ${haefen.join(', ') || 'keine'}`);
 
-/** Boot auf dem Wasser, Kamera dahinter, Blickrichtung zu den nächsten Häusern (nahe zählen mehr) */
-function automatisch(id: string, art: 'a' | 'b'): Blick {
+/** Fahrt auf den Hafen zu: Kamera hinter dem Boot, voraus der Ort. Gesucht wird rings um den Liegeplatz (90 bis 390 m davor) der Standpunkt mit freiem Wasser
+ *  voraus und der höchsten Silhouette: je 2° Blickwinkel zählt das höchste Haus, Wahrzeichen doppelt, Berge ein wenig. Gewichte sind nach Augenschein gewählt. */
+function automatisch(id: string, von?: { ziel: [number, number]; ab?: number }): Blick {
   if (id === 'schleuse') return { boot: [2.5, 0, 90], kamera: [-9, -34, 13], blick: [3, 14, 0] };
   const p = PLANS.find((q) => q.id === id);
-  if (!p) return art === 'a' ? { boot: [0, -40, 60], kamera: [-24, -66, 9], blick: [12, 5, 2] } : { boot: [10, -20, 90], kamera: [-10, -52, 12], blick: [14, 12, 0] };
-  const psi = (p.start.psiDeg * Math.PI) / 180, von: [number, number] = art === 'a' ? [p.start.x, p.start.y] : p.anker ? p.anker.platz : p.quay;
-  let dx = 0, dy = 0;
-  for (const g of [...p.data.buildings, ...(p.data.stadt ?? [])]) {
-    const ex = g.pts[0][0] - von[0], ey = g.pts[0][1] - von[1], d = Math.max(30, Math.hypot(ex, ey));
-    if (d < 700) { dx += ex / d ** 2.4; dy += ey / d ** 2.4; }
+  if (!p) return blickVon(-6, -22, 1.2);
+  const h = buildPlanHarbor(findBoat('auguste', HARBOR_BOATS)!, p, 'voll'), ziel: [number, number] = von ? von.ziel : p.anker ? p.anker.platz : p.quay;
+  // außerhalb des Ausschnitts gilt alles als Wasser, auch Land
+  const drin = (x: number, y: number) => x > h.bounds.x0 + 40 && x < h.bounds.x1 - 40 && y > h.bounds.y0 + 40 && y < h.bounds.y1 - 40;
+  const frei = (x: number, y: number, r: number) => drin(x, y) && istWasser(h, x, y) && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => istWasser(h, x + r * Math.cos((i * Math.PI) / 4), y + r * Math.sin((i * Math.PI) / 4)));
+  const orte = [...h.buildings, ...(h.stadt ?? [])].map((b) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, r: Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2, h: b.h, g: 1 }));
+  for (const w of h.wahrzeichen ?? []) if ('h' in w) orte.push({ x: w.x, y: w.y, r: 8, h: w.h + ('helm' in w ? w.helm : 0), g: 2 });
+  let best: Blick | undefined, max = -Infinity;
+  // erst mit viel freiem Wasser; in engen Hafenbecken näher und mit weniger Abstand
+  for (const eng of [1, 0.55]) if (!best) for (let d = (von?.ab ?? 90) * eng; d <= 390; d += 30) for (let a = 0; a < 360; a += 10) {
+    const x = ziel[0] + d * Math.cos((a * Math.PI) / 180), y = ziel[1] + d * Math.sin((a * Math.PI) / 180);
+    if (!frei(x, y, 9 * eng)) continue;
+    for (const w of [0, 14, -14]) {
+      const e = ((a + 180 + w) * Math.PI) / 180, c = Math.cos(e), s = Math.sin(e), k = blickVon(x, y, e), [kx, ky] = k.kamera;
+      if (![0.4, 0.7, 1].every((t) => frei(x + (kx - x) * t, y + (ky - y) * t, 5 * eng)) || ![15, 30, 45, 60].every((t) => frei(x + c * t, y + s * t, 6 * eng) || t > 60 * eng)) continue;
+      const linie = new Float64Array(29); let nah = 0;
+      for (const o of orte) {
+        const ex = o.x - kx, ey = o.y - ky, l = Math.hypot(ex, ey), v = ex * c + ey * s; if (v <= 0 || l > 1100) continue;
+        const wi = (Math.atan2(ey * c - ex * s, v) * 180) / Math.PI, br = (Math.atan2(o.r, l) * 180) / Math.PI; if (Math.abs(wi) > 28 + br) continue;
+        if (l < 85) nah++;
+        const el = Math.sqrt(Math.min(9, (Math.atan2(o.h, l) * 180) / Math.PI)) * o.g;
+        for (let b = Math.max(0, Math.round((wi - br) / 2 + 14)); b <= Math.min(28, Math.round((wi + br) / 2 + 14)); b++) linie[b] = Math.max(linie[b], el);
+      }
+      for (let b = 0; b < 29; b++) for (const l of [250, 500, 900]) { const z = e + ((b - 14) * Math.PI) / 90, m = h.hoehen ? hoeheAt(h.hoehen, kx + l * Math.cos(z), ky + l * Math.sin(z)) : 0; linie[b] = Math.max(linie[b], 0.6 * Math.sqrt(Math.max(0, (Math.atan2(m, l) * 180) / Math.PI))); }
+      let wert = 0; linie.forEach((v, b) => { wert += v * (1.3 - Math.abs(b - 14) / 20); });
+      wert *= nah ? 0.6 : 1; wert *= 1 - Math.max(0, d - 270) / 600;
+      if (wert > max) { max = wert; best = k; }
+    }
   }
-  let l = Math.hypot(dx, dy); if (l < 1e-6) { dx = Math.cos(psi); dy = Math.sin(psi); l = 1; }
-  dx /= l; dy /= l;
-  const blickVon = (bx: number, by: number, [ex, ey]: number[]): Blick => ({ boot: [bx, by, 90 - (Math.atan2(ey, ex) * 180) / Math.PI - 35], kamera: [bx - ex * 25 - ey * 11, by - ey * 25 + ex * 11, 6.5], blick: [bx + ex * 60, by + ey * 60, 7] });
-  if (art === 'a') return blickVon(von[0], von[1], [dx, dy]);
-  // „b“: die nächste Stelle am Liegeplatz, an der Boot, Kamera und die Sicht dazwischen frei sind; Blickrichtung notfalls bis 60° gedreht
-  const h = buildPlanHarbor(findBoat('auguste', HARBOR_BOATS)!, p, 'normal');
-  const frei = (x: number, y: number, r: number) => [0, 1, 2, 3, 4, 5, 6, 7].every((i) => istWasser(h, x + r * Math.cos((i * Math.PI) / 4), y + r * Math.sin((i * Math.PI) / 4))) && istWasser(h, x, y);
-  for (let d = p.anker ? 0 : 20; d <= 110; d += 6) for (const w of [0, 20, -20, 40, -40, 60, -60]) {
-    const c = Math.cos((w * Math.PI) / 180), s = Math.sin((w * Math.PI) / 180), e = [dx * c - dy * s, dx * s + dy * c], x = von[0] - e[0] * d, y = von[1] - e[1] * d, k = blickVon(x, y, e);
-    if (frei(x, y, 7) && [0.35, 0.7, 1].every((t) => frei(x + (k.kamera[0] - x) * t, y + (k.kamera[1] - y) * t, 5))) return k;
-  }
-  return automatisch(id, 'a');
+  if (!best) { console.log(`${id}: kein freier Blick auf den Liegeplatz, nehme den Startplatz`); return blickVon(p.start.x, p.start.y, (p.start.psiDeg * Math.PI) / 180); }
+  return best;
+}
+/** Kamera 27 m hinter dem Boot, das etwas links im Bild steht und leicht nach rechts dreht: So sieht man Heck, Seite und voraus den Ort */
+function blickVon(x: number, y: number, e: number): Blick {
+  const c = Math.cos(e), s = Math.sin(e);
+  return { boot: [x, y, 90 - (e * 180) / Math.PI + 18], kamera: [x - c * 27 + s * 4, y - s * 27 - c * 4, 6], blick: [x + c * 60 + s * 1, y + s * 60 - c * 1, 5.5] };
 }
 
 const app = await baue(ROOT), warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function seite(p: Page, boot: string, hafen: string) {
-  await p.setViewport({ width: 640, height: 420 });
+async function seite(p: Page, boot: string, hafen: string, [width, height] = [640, 420], zeit = 'tag') {
+  await p.setViewport({ width, height });
   await p.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "hoch")');
-  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}&zeit=tag`, { waitUntil: 'load', timeout: 150_000 });
+  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}&zeit=${zeit}`, { waitUntil: 'load', timeout: 150_000 });
   await p.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 150_000 });
   await p.addStyleTag({ content: '#app > *:not(#viewport), .hplan, #viewport > *:not(canvas) { visibility: hidden !important }' });
 }
@@ -76,16 +96,19 @@ async function richte(p: Page, b: Blick) {
   }, { ...b, fest: false } as any);
   await warte(2200);
 }
-const foto = (p: Page, pfad: string) => p.screenshot({ path: pfad as `${string}.webp`, type: 'webp', quality: 72 });
+const foto = (p: Page, pfad: string, scale = 1) => p.screenshot({ path: pfad as `${string}.webp`, type: 'webp', quality: 72, ...(scale !== 1 && { clip: { x: 0, y: 0, width: 1600, height: 1050, scale } }) });
 
 const auftraege: ((c: Awaited<ReturnType<typeof chrome>>) => Promise<void>)[] = [], fehler: string[] = [];
 let fertig = 0;
 for (const id of haefen) auftraege.push(async (c) => {
   const p = await c.newPage();
   try {
-    await seite(p, 'auguste', id);
-    if (proben) for (const art of ['a', 'b'] as const) { await richte(p, automatisch(id, art)); await foto(p, join(PROBEN, `${id}-${art}.webp`)); }
-    else { const w = wahl[id] ?? 'b'; await richte(p, typeof w === 'string' ? automatisch(id, w) : w); await foto(p, join(AUS, 'haefen', `${id}.webp`)); stand[id] = abdruck(id); }
+    const w = wahl[id], b = w && 'kamera' in w ? w : automatisch(id, w);
+    await seite(p, 'auguste', id, [1600, 1050], 'abend');
+    await p.evaluate((wind) => (window as any).__hafen.leiste.aendere({ antrieb: 'segel', windFromDeg: wind, windKn: 9 }), Math.round(b.boot[2] + 285) % 360);
+    await richte(p, b);
+    if (proben) await foto(p, join(PROBEN, `${id}.webp`));
+    else { await foto(p, join(AUS, 'vorschau', `${id}.webp`)); await foto(p, join(AUS, 'haefen', `${id}.webp`), 0.4); stand[id] = abdruck(id); }
   } catch (e) { fehler.push(`${id}: ${String(e).slice(0, 160)}`); } finally { await p.close(); }
 });
 // alle Boote am selben Ort, im selben Abstand und 45° von vorn an Steuerbord (Wunsch vom 2026-12-28): So kann man Form und Größe vergleichen

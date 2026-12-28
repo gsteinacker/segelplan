@@ -1301,7 +1301,7 @@ let letzteWahl: Wahl = {
 };
 /** Startbildschirm (ADR 0046): entsteht weiter unten, vor dem ersten Aufteilen des Bilds */
 let startbild: Startbild;
-const wechsel = wechselbild(() => startbild.dock.offsetHeight, () => stage.vorbereiten());
+const wechsel = wechselbild(() => stage.vorbereiten());
 document.getElementById('viewport')!.after(wechsel.root);
 const leiste = startleiste(letzteWahl, {
   wechsel,

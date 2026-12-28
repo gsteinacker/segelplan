@@ -486,12 +486,12 @@ body.ohne-milchglas * { backdrop-filter: none !important; -webkit-backdrop-filte
 .bw-liste .bw-1::before, .bw-liste .bw-0::before { content: '✗'; color: #ff7a7a; }
 .result .bw-liste b { color: inherit; }
 
-/* Zwischenbild beim Hafenwechsel (wechselbild.ts): über dem 3D-Bild, unter der Startleiste */
-#wechselbild { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; padding: 64px 12px calc(var(--wb-unten, 0px) + 20px);
+/* Zwischenbild beim Hafenwechsel (wechselbild.ts): über dem 3D-Bild, unter der Startleiste; Name oben im Himmel, damit Boot und Ort frei bleiben */
+#wechselbild { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-start; justify-content: center; padding: 72px 12px 12px;
   background: radial-gradient(circle at 50% 35%, #1b4a68, #0d2237); opacity: 1; transition: opacity .45s; }
 #wechselbild[hidden] { display: none; }
 #wechselbild.weg { opacity: 0; pointer-events: none; }
-#wechselbild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#wechselbild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 38% center; } /* hochkant: das Boot steht links der Mitte */
 #wechselbild img[hidden] { display: none; }
 .wb-text { position: relative; display: grid; justify-items: center; gap: 2px; padding: 10px 18px; text-align: center; border-radius: 14px; background: rgba(10,27,44,.72); }
 .wb-text b { font-size: 24px; }
