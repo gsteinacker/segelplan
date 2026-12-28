@@ -11,7 +11,7 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 
 /** Browser-Tests aus scripts/test-e2e.ts, nach Seite gruppiert */
 export const E2E = {
-  karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
+  karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'kartenZoom', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
   hafen: ['hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
   segelplan: ['segelplanAufgaben'],

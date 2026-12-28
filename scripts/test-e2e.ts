@@ -428,6 +428,21 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
 
   /** Szenario im Übungsmodus: richtiger Plan geht durch, typische Fehler werden benannt, Folgefehler der ETA zählen nicht doppelt */
+  async kartenZoom() {
+    // Knöpfe unten links: Karte und Plan vergrößern, verkleinern, ganz zeigen (Rückmeldung vom 2026-12-28)
+    const { page, errors } = await open({ seed: 1 });
+    const mass = (sel: string) => page.evaluate((s) => { const w = [...document.querySelectorAll<HTMLElement>(s)].find((q) => q.offsetParent !== null || q.style.transform); return Number(/scale\(([\d.e-]+)\)/.exec(w?.style.transform ?? '')?.[1]); }, sel);
+    const druck = async (n: number) => { await page.click(`#zoomknoepfe button:nth-child(${n})`); return mass('.world'); };
+    const a = await mass('.world'), gross = await druck(1), klein = await druck(2);
+    ok(Math.abs(gross / a - 1.5) < 0.01 && Math.abs(klein / a - 1) < 0.01, `Karte: + und − (${a.toFixed(3)} → ${gross.toFixed(3)} → ${klein.toFixed(3)})`);
+    await druck(1); await druck(1);
+    ok(Math.abs(await druck(3) / a - 1) < 0.01, 'Karte: ⤢ zeigt sie wieder ganz');
+    // Windows mit 150 % Anzeige: 66,67 je Raste
+    await page.evaluate(() => { const v = document.getElementById('viewport')!, e = new WheelEvent('wheel', { deltaY: -66.67, clientX: 700, clientY: 500, bubbles: true, cancelable: true }); Object.defineProperty(e, 'wheelDeltaY', { value: 120 }); v.dispatchEvent(e); });
+    ok(await mass('.world') > a * 1.1, 'Karte: Mausrad vergrößert auch bei vergrößerter Windows-Anzeige');
+    ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+    await page.close();
+  },
   async planpruefung() {
     const { page, errors } = await open({ seed: 3 });
     const r = await page.evaluate(async () => {
@@ -2585,6 +2600,26 @@ const TESTS: Record<string, () => Promise<void>> = {
       const b = await rot();
       ok(b.x - a.x > 3 && Math.abs(b.y - a.y) < 2, `${art}: Boot fährt im Plan mit nach Osten (${(b.x - a.x).toFixed(1)} px)`);
       await page.screenshot({ path: `${OUT}/hafenplan-${art.toLowerCase()}.png` });
+      // Vergrößern: Der Ausschnitt folgt dem Boot, nach dem Ziehen bleibt er liegen, ⌖ holt das Boot zurück
+      if (!finger) {
+        const knopf = (n: string) => page.evaluate((t) => ([...document.querySelectorAll('#hafenplan .hp-kopf button')].find((q) => q.textContent === t) as HTMLElement).click(), n);
+        const lose = () => page.evaluate(() => !([...document.querySelectorAll('#hafenplan .hp-kopf button')].find((q) => q.textContent === '⌖') as HTMLElement).hidden);
+        const warte = () => new Promise((r) => setTimeout(r, 300));
+        for (let i = 0; i < 3; i++) await knopf('+');
+        await warte();
+        const v0 = await rot();
+        await page.evaluate(() => { (window as any).__hafen.sim.x += 5; }); await warte();
+        const v1 = await rot();
+        ok(v0.n > 10 && v1.x - v0.x > 2 * (b.x - a.x) / 5, `${art}: vergrößert bewegt sich das Boot weiter (${(v1.x - v0.x).toFixed(1)} px je 5 m statt ${((b.x - a.x) / 5).toFixed(1)})`);
+        const k = (await (await page.$('#hafenplan canvas'))!.boundingBox())!;
+        await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await page.mouse.down(); await page.mouse.move(k.x + k.width / 2 - 60, k.y + k.height / 2, { steps: 4 }); await page.mouse.up(); await warte();
+        ok(await lose(), `${art}: Karte lässt sich verschieben`);
+        await knopf('⌖'); await warte();
+        ok(!(await lose()) && (await rot()).n > 10, `${art}: ⌖ zeigt wieder das Boot`);
+        for (let i = 0; i < 4; i++) await knopf('−');
+        await page.mouse.wheel({ deltaY: -100 }); await warte();
+        ok(await lose(), `${art}: Mausrad vergrößert unter dem Zeiger`);
+      }
       await page.keyboard.press('Escape');
       ok(await zu(), `${art}: Esc schließt den Plan`);
       if (!finger) {

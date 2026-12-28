@@ -5,6 +5,7 @@
 // mit magentafarbenem Lichtkegel. Dazu wie auf elektronischen Karten eine kräftige Linie an der Grenze fürs eigene Boot.
 
 import { el } from '../ui/controls';
+import { istMausrad } from '../ui/mausrad';
 import { ausDybdemodel, ausRws, boatPoly, depthAt, type DepthGrid, type Feuer, type Harbor, type Task } from './harbor';
 import type { BoatPreset } from '../model/types';
 
@@ -53,13 +54,46 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
   const titel = el('b', {});
   const fuss = el('small', { class: 'hp-fuss' });
   const zu = el('button', { type: 'button', class: 'ghost hp-zu', 'aria-label': `${name} schließen (${taste})`, title: `Schließen (${taste} oder Esc)` }, '✕');
+  const lupe = (z: string, t: string, f: () => void) => { const b = el('button', { type: 'button', class: 'ghost', title: t, 'aria-label': t }, z); b.addEventListener('click', f); return b; };
+  const zumBoot = lupe('⌖', 'Karte wieder dem Boot folgen lassen', () => { mitte = null; neu = true; });
+  const lupen = opt.male ? [] : [zumBoot, lupe('−', 'Karte verkleinern (auch Mausrad oder zwei Finger)', () => zoome(1 / 1.6)), lupe('+', 'Karte vergrößern (auch Mausrad oder zwei Finger)', () => zoome(1.6))];
+  zumBoot.hidden = true;
   const root = el('div', { id: opt.id ?? 'hafenplan', class: 'panel hplan', role: 'dialog', 'aria-label': name, hidden: '' },
-    el('div', { class: 'hp-kopf' }, el('span', {}, `${opt.zeichen ?? '🗺'} `), titel, el('span', { class: 'grow' }), ...(opt.kopf ? [opt.kopf] : []), zu), canvas, ...(opt.unten ? [opt.unten] : []), fuss);
+    el('div', { class: 'hp-kopf' }, el('span', {}, `${opt.zeichen ?? '🗺'} `), titel, el('span', { class: 'grow' }), ...lupen, ...(opt.kopf ? [opt.kopf] : []), zu), canvas, ...(opt.unten ? [opt.unten] : []), fuss);
   const grund = document.createElement('canvas');
   let h: Harbor | null = null, tiefgang = 1.5, zone: Zone | null = null, neu = true, offen = false;
   // Weltausschnitt und Maßstab
   let x0 = 0, y1 = 0, mpp = 1, dpr = 1;
+  // Zoom: 1 = ganzer Hafen. Der Ausschnitt folgt dem Boot, bis jemand ihn verschiebt (mitte)
+  let zoom = 1, mitte: [number, number] | null = null, bootsort: [number, number] = [0, 0], cw = 0, ch = 0;
   const px = (x: number) => (x - x0) / mpp, py = (y: number) => (y1 - y) / mpp;
+
+  /** um den Faktor vergrößern; mit Bildpunkt (ax, ay) bleibt die Stelle darunter liegen */
+  function zoome(f: number, ax?: number, ay?: number) {
+    const wx = x0 + (ax ?? cw / 2) * mpp, wy = y1 - (ay ?? ch / 2) * mpp, vor = zoom;
+    // höchstens 16fach und nicht feiner als 0,1 m je Bildpunkt
+    zoom = Math.max(1, Math.min(16, mpp * zoom / 0.1, zoom * f));
+    if (zoom === 1) mitte = null;
+    else if (ax !== undefined && ay !== undefined) { const m = mpp * vor / zoom; mitte = [wx - (ax - cw / 2) * m, wy + (ay - ch / 2) * m]; }
+    neu = true;
+  }
+  if (!opt.male) {
+    canvas.style.touchAction = 'none';
+    const finger = new Map<number, [number, number]>();
+    const ort = (e: MouseEvent): [number, number] => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = ort(e); zoome(istMausrad(e) ? (e.deltaY < 0 ? 1.25 : 0.8) : Math.exp(-e.deltaY * 0.01), x, y); }, { passive: false });
+    canvas.addEventListener('pointerdown', (e) => { if (e.button) return; finger.set(e.pointerId, ort(e)); canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      const alt = finger.get(e.pointerId); if (!alt) return;
+      const jetzt = ort(e), anderer = [...finger].find(([id]) => id !== e.pointerId)?.[1];
+      finger.set(e.pointerId, jetzt);
+      if (anderer) {
+        const vor = Math.hypot(alt[0] - anderer[0], alt[1] - anderer[1]), nach = Math.hypot(jetzt[0] - anderer[0], jetzt[1] - anderer[1]);
+        if (vor > 5) { zoome(nach / vor, (jetzt[0] + anderer[0]) / 2, (jetzt[1] + anderer[1]) / 2); if (offen && h) grundZeichnen(); }
+      } else if (zoom > 1) { mitte = [x0 + cw / 2 * mpp - (jetzt[0] - alt[0]) * mpp, y1 - ch / 2 * mpp + (jetzt[1] - alt[1]) * mpp]; grundZeichnen(); }
+    });
+    for (const n of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(n, (e) => finger.delete(e.pointerId));
+  }
 
   function umschalten(an = !offen) {
     offen = an;
@@ -139,9 +173,15 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
     const w = b.x1 - b.x0 + 2 * RAND, hh = b.y1 - b.y0 + 2 * RAND;
     // Platz: Breite aus dem CSS, Höhe höchstens 62 % des Fensters
     const breite = canvas.parentElement!.clientWidth - 16 || 400, maxH = window.innerHeight * (opt.maxHoehe ?? 0.62);
-    mpp = Math.max(w / breite, hh / maxH);
-    const cw = Math.round(w / mpp), ch = Math.round(hh / mpp);
-    x0 = b.x0 - RAND; y1 = b.y1 + RAND;
+    const ganz = Math.max(w / breite, hh / maxH);
+    cw = Math.round(w / ganz); ch = Math.round(hh / ganz);
+    mpp = ganz / zoom;
+    // Ausschnitt um das Boot oder die verschobene Mitte, nicht über den Hafen hinaus
+    const [mx, my] = mitte ?? bootsort, hx = w / zoom / 2, hy = hh / zoom / 2;
+    const ax = Math.max(b.x0 - RAND + hx, Math.min(b.x1 + RAND - hx, mx)), ay = Math.max(b.y0 - RAND + hy, Math.min(b.y1 + RAND - hy, my));
+    x0 = ax - hx; y1 = ay + hy;
+    if (mitte) mitte = [ax, ay];
+    zumBoot.hidden = !mitte;
     dpr = Math.min(2, window.devicePixelRatio || 1);
     for (const k of [canvas, grund]) { k.width = cw * dpr; k.height = ch * dpr; }
     canvas.style.width = `${cw}px`; canvas.style.height = `${ch}px`;
@@ -206,7 +246,7 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
       c.restore();
     }
     // Nordpfeil und Maßstab auf hellem Grund, damit sie auch über Land und Häusern lesbar sind
-    const meter = [10, 20, 50, 100, 200, 500].find((m) => m / mpp >= 50) ?? 500, l = meter / mpp;
+    const meter = [5, 10, 20, 50, 100, 200, 500].find((m) => m / mpp >= 50) ?? 500, l = meter / mpp;
     c.font = '600 12px system-ui, sans-serif';
     c.fillStyle = 'rgba(255,255,255,.8)';
     c.fillRect(cw - 30, 4, 26, 38); c.fillRect(4, ch - 24, l + 18 + c.measureText(`${meter} m`).width, 20);
@@ -232,6 +272,13 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
 
   function zeichne(boot: BoatPreset, s: { x: number; y: number; psi: number }) {
     if (!offen || !h || opt.male) return;
+    bootsort = [s.x, s.y];
+    // folgt dem Boot erst nach, wenn es sich dem Rand nähert: Neu zeichnen kostet, ein ruhiges Bild liest sich besser
+    if (zoom > 1 && !mitte && !neu) {
+      const u = px(s.x) / cw, v = py(s.y) / ch, rand = (a: number, tief: boolean, hoch: boolean) => (a < 0.22 && tief) || (a > 0.78 && hoch);
+      const b = h.bounds;
+      if (rand(u, x0 > b.x0 - RAND + 1, x0 + cw * mpp < b.x1 + RAND - 1) || rand(v, y1 < b.y1 + RAND - 1, y1 - ch * mpp > b.y0 - RAND + 1)) neu = true;
+    }
     if (neu) grundZeichnen();
     const c = canvas.getContext('2d')!;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -249,7 +296,7 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
     root,
     get offen() { return offen; },
     umschalten,
-    setHafen(nh, t) { h = nh; tiefgang = t; neu = true; },
+    setHafen(nh, t) { if (nh.name !== h?.name) { zoom = 1; mitte = null; } h = nh; tiefgang = t; neu = true; },
     setZone(z) { zone = z; neu = true; },
     zeichne, male,
   };

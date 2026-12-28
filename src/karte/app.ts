@@ -1,3 +1,4 @@
+import { istMausrad } from '../ui/mausrad';
 import { DepthGrid, fmtLat, fmtLon, K, lightLabel, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Mark, type Rendered } from './chart';
 import { PlanView } from './plan';
 import { Bench, toolDefs, type ToolHost } from './tools';
@@ -156,6 +157,13 @@ const plan = new PlanView(data, META, depth, (sh, x, y, mpp) => pickOn(sh.proj, 
 viewport.after(plan.root);
 plan.onMove = (P, x, y) => showCursorAt(P, x, y);
 document.getElementById('app')!.append(plan.bar);
+// Zoom ohne Mausrad, Zweifingergeste und Tastatur; gilt dem Plan, wenn er offen liegt
+{
+  const knopf = (z: string, t: string, f: () => void) => { const b = el('button', { type: 'button', class: 'chip', title: t, 'aria-label': t }, z); b.addEventListener('click', f); return b; };
+  const um = (f: number) => (plan.isOpen ? plan.zoomAt(innerWidth / 2, innerHeight / 2, f) : zoomAt(innerWidth / 2, innerHeight / 2, f));
+  document.getElementById('app')!.append(el('div', { class: 'panel', id: 'zoomknoepfe', role: 'group', 'aria-label': 'Kartenausschnitt' },
+    knopf('+', 'Karte vergrößern (+)', () => um(1.5)), knopf('−', 'Karte verkleinern (−)', () => um(1 / 1.5)), knopf('⤢', 'Ganze Karte zeigen', () => (plan.isOpen ? plan.fit() : fit()))));
+}
 
 // ── Ansicht ────────────────────────────────────────────────────────────
 const view = { x: 0, y: 0, mmPerPx: 1 };
@@ -214,7 +222,7 @@ viewport.addEventListener('wheel', (e) => {
   e.preventDefault();
   // Trackpad-Zoom (ctrlKey) und Mausrad zoomen; Trackpad-Wischen verschiebt
   if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
-  else if (e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 50 && !e.deltaX && Number.isInteger(e.deltaY))) zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+  else if (istMausrad(e)) zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15);
   else { view.x += e.deltaX * view.mmPerPx; view.y += e.deltaY * view.mmPerPx; applyView(); }
 }, { passive: false });
 

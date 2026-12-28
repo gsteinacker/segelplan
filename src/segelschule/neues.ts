@@ -20,6 +20,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Alle Apps', titel: 'Seekarten zum Heranholen',
+    text: 'Den Hafenplan (Taste 4) kannst du jetzt vergrößern und verschieben: Untiefen, Tonnen und deine Lage in der Rinne sind viel besser zu erkennen. Auch am Kartentisch gibt es Knöpfe zum Vergrößern, etwa für die Einfahrt von Marstal.',
+    link: { href: '/hafenkino/?hafen=dyvig&zeit=tag', text: 'In die Dyvig' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Feuerschiffe, Schlepper und Containerriesen',
     text: 'In Bremerhaven liegen Eisbrecher, Bergungsschlepper und Feuerschiff am Kai, am Horizont stehen die Containerbrücken der Stromkaje mit ihren Riesen. Hamburg hat sein Feuerschiff und die Speicherstadt bekommen, Enkhuizen und Hoorn ihre Plattbodenschiffe, Flensburg die alten Segler am Bohlwerk.',
     bild: { name: 'museumsschiffe', alt: 'Die Auguste im Neuen Hafen von Bremerhaven neben dem Eisbrecher Wal' },

@@ -1591,8 +1591,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     kuehe: [{ x: -334, y: -428.2, psiDeg: -25 }, { x: -339.5, y: -429.6, psiDeg: -130, liegt: true }, { x: -327, y: -427.2, psiDeg: -65, liegt: true }],
     // im tiefen Teil vor der engen Durchfahrt, Kurs auf die Tonnen: Grün bleibt beim Einlaufen an Steuerbord, Rot an Backbord
     start: { x: -520, y: -545, psiDeg: 25 },
-    // betonnte Rinne an der Sandzunge vorbei; Tiefe geschätzt, das 50-m-Raster kennt sie nicht
-    fairways: [{ line: [[-560, -565], [-470, -520], [-400, -478], [-325, -463], [-272, -430], [-232, -392], [-190, -325], [-178, -230]], w: 24, depth: 3.5 },
+    // betonnte Rinne an der Sandzunge vorbei, das 50-m-Raster kennt sie nicht: an der engsten Stelle rund 30 m breit (sydals.dk), 3 bis 3,5 m tief (skipperguide.de, esys.org)
+    fairways: [{ line: [[-560, -565], [-470, -520], [-400, -478], [-325, -463], [-272, -430], [-232, -392], [-190, -325], [-178, -230]], w: 30, depth: 3.5 },
+      // vor der Durchfahrt bis an die erste rote Tonne heran: Dort hielt das Raster die Nordseite des Tonnenstrichs für flach (Rückmeldung eines Seglers)
+      { line: [[-540, -550], [-471, -507], [-405, -474]], w: 36, depth: 3.5 },
       // hinter dem zweiten Tonnenpaar öffnet sich die Rinne bis an die roten Tonnen
       { line: [[-216, -368], [-206, -290], [-200, -200], [-160, -120], [-60, 60]], w: 46, depth: 3.5 },
       // betonnte Rinne nach Osten zum Mjels Vig, durch die Mitte jedes Tonnenpaars; Tiefe geschätzt

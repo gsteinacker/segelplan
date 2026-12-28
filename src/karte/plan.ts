@@ -1,6 +1,7 @@
 // Pläne: Ausschnitte der Karte in größerem Maßstab für enge Fahrwasser (wie die Pläne auf echten Seekarten).
 // Gleiche Zeichnung wie die Karte, aber Zeichen und Schrift bleiben gleich groß – die Rinne wird breiter.
 // Ein Plan liegt als eigenes Blatt über der Karte; die Zeichengeräte bleiben auf der Karte (ihr Maßstab).
+import { istMausrad } from '../ui/mausrad';
 import { DepthGrid, K, MARGIN, Projection, renderChart, s, type ChartData, type ChartMeta, type Rendered } from './chart';
 import { el } from '../ui/controls';
 
@@ -122,7 +123,7 @@ export class PlanView {
     R.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey) this.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01));
-      else if (e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 50 && !e.deltaX && Number.isInteger(e.deltaY))) this.zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+      else if (istMausrad(e)) this.zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15);
       else { v.x += e.deltaX * v.mmPerPx; v.y += e.deltaY * v.mmPerPx; this.apply(); }
     }, { passive: false });
     const touches = new Map<number, { x: number; y: number }>();

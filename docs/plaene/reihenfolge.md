@@ -31,6 +31,14 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 **Festgelegte Folge (2026-12-28):** 1. **E** abschließen, 2. **D** ohne D16 (zum Nachbarhafen hinsegeln, später), 3. **A** Häuser und Dächer. Davor geht alles Fertige live, zusammen mit dem neuen Startbildschirm für alle.
 Danach **B** und **C** (Ursachen einmal zentral beheben), dann **E20** Nachtlichter und die neuen Hafenfotos (D10), dann **F**. G, sobald der Dienst antwortet; **P** Wetter und Wellen und D16 sind noch nicht eingeordnet.
 
+## Vorgezogen: Rückmeldung eines Nutzers (2026-12-28)
+
+- [x] **R1 Kleine Seekarte im Hafenkino zoomen:** Knöpfe + und −, Mausrad oder zwei Finger; ziehen verschiebt, ⌖ folgt wieder dem Boot. Ab dem Vergrößern werden auch die Tiefenzahlen dichter.
+- [x] **R2 Zufahrt zur Dyvig:** An der ersten roten Tonne war es innerhalb des Tonnenstrichs nur 0,9 m tief, weil das 50-m-Raster die Rinne nicht kennt.
+  Rinne jetzt 30 m breit und 3,5 m tief (Törnführer: rund 30 m, 3 bis 3,5 m), vorn bis an die rote Tonne. Offen: Falls es woanders war, die Stelle über 📍 teilen lassen.
+- [x] **R3 Kartentisch:** Knöpfe zum Vergrößern unten links, auch im Hafenplan von Marstal (Plan D, 1 : 15 000). Vermutete Ursache: Windows mit vergrößerter Anzeige
+  meldet krumme Mausradwerte, die Karte wurde dann verschoben statt vergrößert. Beim Nutzer nachfragen, ob es damit geht.
+
 ## Schalter zum Ausprobieren
 
 Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich. Alles zurück: [lokal](http://localhost:5173/hafenkino/?probe=aus), [live](https://auguste-von-orust.de/hafenkino/?probe=aus).

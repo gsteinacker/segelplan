@@ -1047,9 +1047,18 @@ if (dran()) {
       if (min < 1.9) flach.push(`${p.id} ${r.x}/${r.y}: ${min.toFixed(1)} m`);
     }
     // Einfahrt der Dyvig: auch zwischen den Paaren, von der grünen Seite bis nahe an die roten Tonnen
-    if (p.id === 'dyvig') for (const [x, y] of [[-223, -337], [-215, -300], [-205, -250], [-185, -300], [-195, -200], [-130, -60]]) if (depthAt(h.depth!, x, y) < 2.2) flach.push(`dyvig Rinne ${x}/${y}: ${depthAt(h.depth!, x, y).toFixed(1)} m`);
+    // und davor: an der ersten roten Tonne entlang (Rückmeldung vom 2026-12-28)
+    if (p.id === 'dyvig') for (const [x, y] of [[-468, -498], [-440, -480], [-404, -462], [-368, -462], [-223, -337], [-215, -300], [-205, -250], [-185, -300], [-195, -200], [-130, -60]]) if (depthAt(h.depth!, x, y) < 2.2) flach.push(`dyvig Rinne ${x}/${y}: ${depthAt(h.depth!, x, y).toFixed(1)} m`);
   }
   report('Tiefe zwischen den Tonnen', !flach.length && tore > 30, flach.join(', ') || `${tore} Tonnenpaare`);
+}
+
+// Mausrad oder Trackpad (Kartentisch, Hafenplan): Windows meldet bei vergrößerter Anzeige krumme Werte je Raste
+{
+  const { istMausrad } = await import('../src/ui/mausrad');
+  const f = (deltaY: number, wheelDeltaY?: number, deltaX = 0, deltaMode = 0) => istMausrad({ deltaY, deltaX, deltaMode, wheelDeltaY });
+  const rad = [f(100, -120), f(66.67, -120), f(-80, 120), f(3, -120, 0, 1), f(125)], pad = [f(4, -12), f(40, -120), f(2.5, -7), f(66.5), f(100, -120, 3)];
+  report('Mausrad vom Trackpad unterschieden', rad.every(Boolean) && !pad.some(Boolean), `Rad ${rad}, Trackpad ${pad}`);
 }
 
 // Leine zum Steg, während das Boot im Päckchen liegt (Rückmeldung vom 2026-12-27): Ein angetippter Festpunkt gilt immer, die Crew steigt dorthin
