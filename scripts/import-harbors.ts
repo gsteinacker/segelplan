@@ -75,6 +75,8 @@ interface Def {
   auchWasser?: number[];
   /** Klappbrücken: Wasserfläche darunter (Way-Nummer) und Höhe über Wasser (m); immer geschlossen, also ein festes Hindernis */
   bruecken?: Record<number, number>;
+  /** Steg (Way-Nummer) endet in der Karte kurz vor dem Ufer: diesen Punkt (m) am näheren Ende anfügen */
+  anschluss?: Record<number, P>;
   /** feste niedrige Brücken als Hindernis, wo sie in OpenStreetMap nur Straßen sind: Mittellinie, Breite und Höhe (m) */
   querung?: { line: P[]; w: number; h: number }[];
   /** Lichtfarbe einer Bake (Knotennummer), wo OpenStreetMap der Farbe des Zeichens widerspricht */
@@ -250,7 +252,7 @@ const HARBORS: Def[] = [
   { id: 'glueckstadt', name: 'Glückstadt', bbox: [53.7800, 9.3960, 53.7950, 9.4260], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-120, -290], [-100, -350], [150, -400], [980, -400], [980, -150], [-60, -180]], tiefe: 3.2 }], auchWasser: [5207907, 57390762], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
   { id: 'stade', name: 'Stade', bbox: [53.5960, 9.4660, 53.6110, 9.4910], harbourDepth: 2.0, binnen: true, seeTiefe: 2.5, auchWasser: [22900904, 197501850, 22900869, 22900832], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
   { id: 'bremerhaven', name: 'Bremerhaven', bbox: [53.5350, 8.5610, 53.5530, 8.5890], harbourDepth: 3.0, ohne: [184055372, 356048959], becken: true, auchWasser: [462988540, 144080225, 112655434, 118740614, 153136206, 36272620, 175997531], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
-  { id: 'vegesack', name: 'Bremen-Vegesack', bbox: [53.1620, 8.6060, 53.1770, 8.6330], harbourDepth: 2.5, binnen: true, seeTiefe: 8, beckentiefe: [{ pts: [[262, -150], [268, -190], [420, -170], [560, -60], [560, 0], [440, 0]], tiefe: 3 }], auchWasser: [3391431, 25312367, 27044519], stadt: 40, /* Werfthallen in Lemwerder, dort fehlen die Gebäude im Auszug */ fein: { ufer: 12, feuer: 'nordsee', hoechst: [[14, -589, 130, 4], [-691, -124, 130, 7]] } },
+  { id: 'vegesack', name: 'Bremen-Vegesack', bbox: [53.1620, 8.6060, 53.1770, 8.6330], harbourDepth: 2.5, binnen: true, seeTiefe: 8, beckentiefe: [{ pts: [[262, -150], [268, -190], [420, -170], [560, -60], [560, 0], [440, 0]], tiefe: 3 }], auchWasser: [3391431, 25312367, 27044519], stadt: 40, anschluss: { 67328405: [194.3, -795.5] }, /* Lemwerder braucht den Auszug von Niedersachsen dazu */ fein: { ufer: 12, feuer: 'nordsee', hoechst: [[14, -589, 130, 4], [-691, -124, 130, 7]] } },
   { id: 'fedderwardersiel', name: 'Fedderwardersiel', bbox: [53.5890, 8.3430, 53.6050, 8.3690], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, bloecke: true, ursprung: [53.873500, 8.707000], stadt: 60, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
@@ -645,6 +647,8 @@ function convert(d: Def, raw: any, wasser?: any) {
       else if (closed) piers.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 1.0 });
       else {
         const line = simplify(pts, 0.2), wd = widthOf(t, 2.2);
+        const an = d.anschluss?.[x.id];
+        if (an) { const [v, h] = [line[0], line[line.length - 1]].map((q) => Math.hypot(q[0] - an[0], q[1] - an[1])); if (v < h) line.unshift(an); else line.push(an); }
         piers.push({ pts: [], line, w: wd, h: 0.9 });
       }
     }
@@ -1055,7 +1059,13 @@ if (auszug) {
   if (HARBORS.some((d) => want.includes(d.id) && ANDERADRIA(d))) alle.push({ datei: '.cache/osm/reben.json', q: rebenAbfrage() });
   const offen = alle.filter((a) => !existsSync(a.datei));
   mkdirSync('.cache/osm', { recursive: true });
-  if (offen.length) schneide(auszug, offen.map((a) => a.q)).forEach((e, i) => { writeFileSync(offen[i].datei, JSON.stringify(e)); console.log(`${offen[i].datei}: ${e.elements.length} Objekte aus dem Auszug`); });
+  // Mehrere Auszüge mit Komma: Häfen an einer Landesgrenze (Vegesack: Bremen und Niedersachsen). Was in beiden steht, zählt einmal, mit dem längeren Verlauf
+  const gemischt = () => {
+    const [erster, ...weitere] = auszug.split(',').map((f) => schneide(f, offen.map((a) => a.q)));
+    const umfang = (e: any) => (e.geometry?.length ?? 0) + (e.members ?? []).reduce((n: number, m: any) => n + (m.geometry?.length ?? 0), 0);
+    return erster.map((e, i) => { const m = new Map<string, any>(); for (const q of [e, ...weitere.map((w) => w[i])]) for (const o of q.elements as any[]) { const k = `${o.type}${o.id}`, da = m.get(k); if (!da || umfang(o) > umfang(da)) m.set(k, o); } return { ...e, elements: [...m.values()] }; });
+  };
+  if (offen.length) gemischt().forEach((e, i) => { writeFileSync(offen[i].datei, JSON.stringify(e)); console.log(`${offen[i].datei}: ${e.elements.length} Objekte aus dem Auszug`); });
 }
 for (const d of HARBORS) {
   if (want.length && !want.includes(d.id)) continue;

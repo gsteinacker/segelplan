@@ -1874,8 +1874,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'vegesack', name: 'Bremen-Vegesack', land: 'DE', laden: () => import('./vegesack.json'), backstein: true, hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
-    // Fähranleger und Ufer der Lesum bleiben frei
-    ohnePlaetze: [{ x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 }],
+    // Fähranleger und Ufer der Lesum bleiben frei, ebenso die Stege in Lemwerder: Dort setzt im Modell der Strom
+    ohnePlaetze: [{ x0: 0, y0: -900, x1: 260, y1: -640 }, { x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 }],
     start: { x: -60, y: -225, psiDeg: 8 }, startAufgabe: { x: 262, y: -170, psiDeg: 8 },
     fairways: [{ line: [[-60, -225], [150, -190], [255, -172], [330, -164], [381, -143], [420, -100], [450, -75]], w: 16, depth: 3 }],
     // Klappbrücke für Fußgänger: Lage aus OpenStreetMap, Maße geschätzt

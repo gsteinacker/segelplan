@@ -50,7 +50,7 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
    [Dächer](#dächer-welcher-eintrag-wirkt-wo).
 5. **Ansehen.** `npx tsx scripts/hafen-bilder.ts <hafen> "x,y,h>x,y,h" …` macht Bilder von festen Standpunkten nach `.cache/hafenbilder/`.
    Mindestens: Ansteuerung in Augenhöhe, Blick vom Liegeplatz, Ortsmitte von oben. Neben die Fotos legen.
-6. **Tempo vergleichen.** `npx tsx scripts/hafen-tempo.ts <hafen>` misst gegen `origin/main`, auf ruhigem Rechner. Tempo geht vor Hübschheit.
+6. **Tempo vergleichen.** `npx tsx scripts/hafen-tempo.ts <hafen>` misst gegen `origin/main`, auf ruhigem Rechner. Tempo geht vor Hübschheit. Mit `--zeiten` misst es Tag, Abend und Nacht in allen drei Grafikstufen.
 7. **Absichern.** Prüfung in `scripts/test-hafen.ts` („Landschaft aus der Karte“), `docs/data.md` ergänzen, Eintrag in
    `src/segelschule/neues.ts` (ADR 0039), dann `npm run pruefen`.
 

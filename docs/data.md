@@ -112,10 +112,10 @@ npx tsx scripts/import-harbors.ts [id …]
   Ackerflächen werden in Schläge geteilt, was darauf wächst, ist erfunden, auch der Lavendel auf Hvar. An der Nordsee Weizen, Kartoffeln, Rüben und wenig Raps (Mischung geschätzt).
 - **Teiche:** `natural=water` der Karte ist oft Hafenbecken oder Kanal; `teicheAnLand` in `planHarbor.ts` zeichnet nur, was an Land liegt.
 - **Länderauszug statt Overpass:** Beim Anlegen vieler Häfen sperrte overpass-api.de die Adresse (2026-12-27). Für Mengen den Auszug des Landes von https://download.geofabrik.de holen und
-  `npx tsx scripts/import-harbors.ts --auszug=<datei.osm.pbf> <hafen …>` nutzen, ebenso `import-reviere.ts`. Vergleich an Cavtat und Hvar: alle 4631 Objekte gleich.
+  `npx tsx scripts/import-harbors.ts --auszug=<datei.osm.pbf> <hafen …>` nutzen, ebenso `import-reviere.ts`. Vergleich an Cavtat und Hvar: alle 4631 Objekte gleich. Liegt ein Hafen an einer Landesgrenze, mehrere Auszüge mit Komma angeben (Vegesack: Bremen und Niedersachsen); was in beiden steht, zählt einmal.
 - **Muringplätze am Stadtkai** (`muringkai` in `src/hafen/plans/index.ts`; Hvar, Vis, Komiža, Korčula, Stari Grad, Bol, Maslinica): Lage, Zahl und Belegung angenommen, ebenso die
   Fahrgassen und Tiefen davor. Den Osthafen von Korčula nutzen laut my-sea.com in Wirklichkeit nur Fahrgastschiffe (gelesen 2026-12-27); im Spiel liegen im kleinen Hafen Yachten.
-- **Windräder am Horizont** (`src/hafen/windraeder.json`): Standorte bis 5 km um den Hafen aus OpenStreetMap, `npx tsx scripts/import-windraeder.ts --auszug=<Länderauszug>`; Nabenhöhe und Rotor meist geschätzt. Orte an Förde, Elbe und Weser haben eigene Angaben im Plan. Die Niederlande fehlen noch (kein Länderauszug).
+- **Windräder am Horizont** (`src/hafen/windraeder.json`): Standorte bis 5 km um den Hafen aus OpenStreetMap, `npx tsx scripts/import-windraeder.ts --auszug=<Länderauszug>`; Nabenhöhe und Rotor meist geschätzt. Orte an Förde, Elbe und Weser haben eigene Angaben im Plan. In den Niederlanden stehen Räder um 14 Orte (2026-12-28).
 - **Berge am Horizont** (`src/hafen/berge.json`, alle Häfen in Dalmatien, dazu alle Orte des Reviers Dubrovnik): Silhouette aus den Geländehöhen von EMODnet, `npx tsx scripts/import-berge.ts [hafen …]`; einzeln und mit
   Pausen, sonst weist der Dienst ab. Farben, Dunst und feine Zacken erfunden.
 - **Meeresgrund** (`src/view/grund.ts`): heller Kalk und Seegras in Dalmatien und Dänemark, Verteilung erfunden (Modell), nur fürs Bild.

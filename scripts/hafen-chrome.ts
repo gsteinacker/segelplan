@@ -22,10 +22,10 @@ export function chrome(frei = false): Promise<Browser> {
   return starteChrome({ executablePath: pfad, headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), ...(frei ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
 }
 
-export async function oeffne(b: Browser, url: string, hafen: string): Promise<Page> {
+export async function oeffne(b: Browser, url: string, hafen: string, stufe = 'hoch'): Promise<Page> {
   const p = await b.newPage();
   p.on('pageerror', (e) => console.error('Fehler in der Seite:', String(e)));
-  await p.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "schoen")');
+  await p.evaluateOnNewDocument(`globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "${stufe}")`);
   await p.goto(`${url}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'load' });
   await p.waitForFunction(() => !document.getElementById('laden') && (window as any).__hafen, { timeout: 40_000 });
   return p;

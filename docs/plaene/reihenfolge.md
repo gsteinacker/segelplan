@@ -104,8 +104,8 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen.
 - [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
 - [ ] **D13 Einordnung Altstadt oder Marina** durchsehen, sie ist von Hand gesetzt.
-- [ ] **D14 Revierkacheln heller** (Wunsch vom 2026-12-28, Auswahl offen): Heute dunkle Karte auf dunkler Fläche mit dunklem Grund. Drei Entwürfe als Bild zeigen, dann einen bauen, alles hinter dem Schalter `startbild`:
-  - **A Foto mit kleiner Karte** (Empfehlung): das schönste Hafenbild des Reviers in voller Farbe, oben rechts eine helle Seekarte als Medaillon, Name auf einem schmalen hellen Band statt auf dunklem Verlauf.
+- [ ] **D14 Revierkacheln heller** (Wunsch vom 2026-12-28, Auswahl offen): Heute dunkle Karte auf dunkler Fläche mit dunklem Grund. Drei Entwürfe als Bild zeigen, dann einen bauen, alles hinter dem Schalter `startbild`: **Entwürfe gezeigt 2026-12-28** (breit und iPhone-Größe), Empfehlung nach den Bildern jetzt C; Wahl offen.
+  - **A Foto mit kleiner Karte:** das schönste Hafenbild des Reviers in voller Farbe, oben rechts eine helle Seekarte als Medaillon, Name auf einem schmalen hellen Band statt auf dunklem Verlauf.
   - **B Helle Seekarte:** Kacheln wie eine Papierseekarte (Land sandgelb, Flachwasser hellblau, Tiefwasser fast weiß, Häfen als Punkte in Magenta), dunkle Schrift.
   - **C Gezeichnete Postkarte:** je Revier ein Motiv in kräftigen Farben, z. B. Steilküste und Leuchtturm, Wattpriel, Kirchturm und Zypressen.
   - Dazu bei allen dreien den Grund der Seite prüfen: tags hell (Himmel, Sand), nachts dunkel wie bisher.
@@ -117,7 +117,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E3 Altstadtpflaster** in [Ærøskøbing][aeroeskoebing] und [Svendborg][svendborg-stadt]; heller Kalkstein in [Rovinj][rovinj], [Krk][krk], [Rab][rab], [Trogir][trogir], [Hvar][hvar].
 - [ ] **E4 Promenaden** in [Pula][pula], [Rovinj][rovinj], [Mali Lošinj][losinj], [Split][split], [Trogir][trogir], [Hvar][hvar] (`src/view/promenade.ts`).
 - [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
-- [ ] **E6 Windräder in den Niederlanden** (Länderauszug liegt seit 2026-12-28 vor); Größe meist geschätzt; Räder nach dem Wind drehen.
+- [ ] **E6 Windräder:** In den Niederlanden stehen sie seit 2026-12-28 um 14 Orte. Offen: Größe meist geschätzt; Räder nach dem Wind drehen.
 - [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
 - [ ] **E8 Kleinteile, Segeltuch und Metall:** Dämmerung siehe E15; [Fotorealismus](fotorealismus.md).
 - [x] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
@@ -126,7 +126,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [x] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee, Adria und Niederlande fertig, damit alle Häfen.
 - [x] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
   Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee, Adria und Niederlande fertig, damit alle Häfen.
-- [ ] **E13 Vegesack: Häuser und Werften in Lemwerder** am anderen Weserufer fehlen. Der Länderauszug für Bremen endet am Fluss, der Auszug für Niedersachsen muss dazu.
+- [x] **E13 Vegesack: Häuser und Werften in Lemwerder** am anderen Weserufer fehlen. Der Länderauszug für Bremen endet am Fluss, der Auszug für Niedersachsen muss dazu. **Fertig 2026-12-28:** Import aus zwei Auszügen, 382 Häuser und 4 Stege mehr; große Werkhallen ohne Fenster (`werkhalle` in `src/view/haeuser.ts`), auch in anderen Häfen außerhalb Kroatiens. Die Stege drüben sind leer, weil dort im Modell der Strom setzt.
 - [x] **E14 Fehler: Die Sonne steht im Nordosten** (gemeldet 2026-12-28), 32° hoch, fest in `src/view/scene.ts` (`sunDir`). Dort steht sie bei uns nie so hoch. Richtig wäre Süden bis Südwesten, etwa 210° und 35 bis 40° hoch.
   Betrifft Schatten, Glitzern auf dem Wasser, Himmel und Wolken; danach alle Kachelbilder und Bildschirmfotos neu. Der Segelplan nutzt dieselbe Szene, dort ebenso prüfen. Passt zu E15 (Abend): Sonnenstand gleich je Tageszeit einstellbar machen. **Fertig 2026-12-28:** 210°, 40° hoch (`src/view/tageszeit.ts`), auch die Schatten. Der Segelplan kennt keine Himmelsrichtung und behält sein Licht.
 - [x] **E15 Tageszeit „Abend“** (Idee vom 2026-12-28) neben Tag und Nacht: tiefstehende Sonne im Westen, Abendrot, warmes Licht auf Häusern und Segeln, lange Schatten, Glitzerbahn auf dem Wasser, erste Lichter in den Fenstern.
@@ -134,6 +134,8 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E16 Tempo je Tageszeit prüfen** (gewünscht 2026-12-28): Tag, Abend und Nacht nacheinander in denselben Häfen messen (Bildzeit, langsamste 5 %, Ladezeit, Dauer des Umschaltens), in allen drei Stufen,
   dazu iPhone-Simulator und möglichst ein älteres Tablet. `scripts/hafen-tempo.ts` bekommt dafür `--zeit=`. Vorab gemessen, nur Stufe des Skripts und nur am Mac: Abend jetzt gegen Tag vorher in Dubrovnik und
   Sønderborg ohne Unterschied (3,9 bis 4,1 gegen 3,9 bis 4,8 ms, 2,5 gegen 2,5 bis 2,6 ms je Bild).
+  **Mac gemessen 2026-12-28** (`hafen-tempo.ts --zeiten`, Dubrovnik und Terschelling, drei Stufen): Abend wie Tag oder schneller, Nacht meist schneller (Stufe Hoch: Tag 3,8 bis 4,7, Abend 3,3 bis 4,0, Nacht 2,4 bis 3,2 ms je Bild).
+  Das erste Umschalten auf Nacht braucht einmalig 0,2 bis 2,2 s; das verdeckt die Überblendung. Offen: iPhone-Simulator und ein echtes älteres Tablet.
 - [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
