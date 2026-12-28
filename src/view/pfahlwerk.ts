@@ -38,3 +38,22 @@ export function stegPfaehle(h: Harbor): { x: number; y: number; deck: number }[]
   }
   return orte;
 }
+
+/** Pfähle unter Häusern, die über das Ufer oder einen Steg hinaus im Wasser stehen (Pfahlrost), knapp vor der Wand, damit man sie sieht. Abstand geschätzt (Modell) */
+export function hausPfaehle(h: Harbor): { x: number; y: number }[] {
+  const kasten = (pts: P[]) => { const x = pts.map((p) => p[0]), y = pts.map((p) => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+  const flaechen = h.areas.map((a) => ({ pts: a.pts as P[], k: kasten(a.pts as P[]) })), orte: { x: number; y: number }[] = [];
+  const trocken = (x: number, y: number) => flaechen.some((f) => x > f.k[0] && x < f.k[2] && y > f.k[1] && y < f.k[3] && innen(f.pts, x, y));
+  for (const b of h.buildings) {
+    const pts = b.pts as P[], nass = pts.filter(([x, y]) => !trocken(x, y)).length;
+    if (nass < Math.max(2, pts.length / 4)) continue;
+    let flaeche = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; flaeche += p[0] * q[1] - q[0] * p[1]; });
+    const sinn = Math.sign(flaeche);
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1) return;
+      const n = Math.max(1, Math.round(l / 2.5)), tx = (q[0] - p[0]) / l, ty = (q[1] - p[1]) / l;
+      for (let j = 0; j < n; j++) { const s = (j / n) * l, x = p[0] + tx * s + ty * sinn * 0.1, y = p[1] + ty * s - tx * sinn * 0.1; if (!trocken(x, y)) orte.push({ x, y }); }
+    });
+  }
+  return orte;
+}

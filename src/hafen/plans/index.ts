@@ -1001,7 +1001,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'vinogradisce', name: 'Uvala Vinogradišće (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./vinogradisce.json'), dunst: 0.0005,
+    id: 'vinogradisce', schwimmstege: true /* floating=yes in OpenStreetMap */, name: 'Uvala Vinogradišće (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./vinogradisce.json'), dunst: 0.0005,
     // von Süden zwischen den Huken hinein, auf der Südseite von Sv. Klement; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -150, y: -330, psiDeg: 80 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1197,7 +1197,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -366, y: -600, psiDeg: 0, b: 6, h: 20, rund: ['#e6dfcf', '#e6dfcf', '#e6dfcf'] }, { art: 'kirche', x: 559, y: 376, psiDeg: 0, h: 5, schiffe: [[-6, -3.5, 6, 3.5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'zaklopatica', name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    id: 'zaklopatica', schwimmstege: true /* floating=yes in OpenStreetMap */, name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Norden östlich um das Inselchen (rotes Feuer an der Ostseite) zu den Wirtshauskais, dort Muring, 2 bis 5 m (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: 60, y: 420, psiDeg: -70 },
     fairways: [{ line: [[60, 420], [118, 290], [126, 200], [122, 110], [90, 55]], w: 36, depth: 5 }, { line: [[172, 46], [150, 42], [90, 26], [40, 5]], w: 34, depth: 4 }],

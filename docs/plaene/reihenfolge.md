@@ -11,7 +11,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
 | **A** | Häuser und Dächer | 3 | falsche Flachdächer behoben (2026-12-28); offen: Speicherstadt, Helgoland, Verfeinern |
-| **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
+| **B** | Stege, Brücken und Bauten im Wasser | 3 | Brücken, Lücken, Häuser im Wasser fertig (2026-12-28); B3 und B8 warten auf Fotos (M20), B7 zum Teil |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 2 | E9 bis E11, E14 und E15 fertig |
@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 10 | M2, M3, M10, M11 und M14 bis M19; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 11 | M2, M3, M10, M11 und M14 bis M20; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -69,12 +69,12 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 
 - [x] **B1 Zugangsbrücken importieren** (`man_made=bridge`, `bridge=yes` auf Fußwegen): In der Karte vorhanden, vom Import ausgelassen. [Hamburg][hamburg] 53 von 62, [Gruž][gruz] 6 von 6, [Svendborg][svendborg-stadt] 4 von 5, dazu [Bremerhaven][bremerhaven], [Vegesack][vegesack], [Glückstadt][glueckstadt], [Helgoland][helgoland] je 1. Mit Tide neigt sich die Brücke. **Fertig 2026-12-28:** `scripts/import-bruecken.ts` sammelt die Wege aus den Länderauszügen und schreibt `src/hafen/bruecken.json`; Hamburg 62 → 12 lose Stege, Gruž 6 → 0. Brücken von Ufer zu Ufer bleiben weg, sie lägen auf Steghöhe quer in der Durchfahrt. Die Neigung mit der Tide fehlt noch.
 - [x] **B2 Kleine Lücken schließen** (1,5 bis 4 m, vom Vereinfachen der Umrisse): [Vlieland][vlieland], [Lošinj][losinj], [Split][split], [Oudeschild][oudeschild], [Norderney][norderney], [Okuklje][okuklje], [Šipan][sipan], [Sønderborg Yachthafen][soenderborg], [Nyord][nyord], [Gelting][gelting], Teile von [Thurø Bund][thuroebund]. Im Import bis ans Ufer verlängern. **Fertig 2026-12-28** mit demselben Skript: Lücken bis 4 m bekommen ein kurzes Stück Steg.
-- [ ] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`.
+- [ ] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`. **Stand 2026-12-28:** Nach B1 und B2 bleiben 24 Häfen mit wenigen losen Stegen (Liste: `npx tsx scripts/hafen-maengel.ts`); wartet auf Fotos (M20).
 - [x] **B4 Hochhaus auf dem Ponton in [Hamburg][hamburg]** (bei -50, -244, 245 m²): Ohne Höhe in der Karte gibt ihm `geschosse: [4, 6]` vier bis sechs Stockwerke. Häuser im Wasser ohne Höhe überall auf ein Geschoss begrenzen, im Bild und nicht nur im Import. **Fertig 2026-12-28.**
 - [x] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen. **Fertig 2026-12-28:** ohne Höhe in der Karte ein Geschoss (3,4 m).
-- [ ] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend.
-- [ ] **B7 Schwimmstege ohne Tide** je Hafen nach Fotos (`schwimmstege`), sonst stehen sie auf festen Pfählen.
-- [ ] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, [Svendborg][svendborg-stadt], [Rab][rab], [Birkholm][birkholm], [Sønderborg Stadthafen][soenderborg-stadt].
+- [x] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend. **Fertig 2026-12-28:** Pfähle alle 2,5 m unter jeder Wand über Wasser (`hausPfaehle`).
+- [ ] **B7 Schwimmstege ohne Tide** je Hafen nach Fotos (`schwimmstege`), sonst stehen sie auf festen Pfählen. **Stand 2026-12-28:** Karte ausgewertet; Zaklopatica und Vinogradišće schwimmen. Gemischte Häfen (Vrsar 12 von 25, [Gruž][gruz] 8 von 95, Quellental 8 von 29) brauchen die Angabe je Steg statt je Hafen.
+- [ ] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, [Svendborg][svendborg-stadt], [Rab][rab], [Birkholm][birkholm], [Sønderborg Stadthafen][soenderborg-stadt]. **Stand 2026-12-28:** Svendborg 14 Molen aus Stein und Rab Mauerwerk laut Karte, passt so. Zu [Birkholm][birkholm] und [Sønderborg Stadthafen][soenderborg-stadt] schweigt die Karte (M20).
 
 ## C. Schiffe und Wahrzeichen
 
@@ -295,6 +295,7 @@ Es fehlt:
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 - [ ] **M18 Reviere aus der Luft (L7):** Luftbilder aus der App oder echte Fotos? Orte von jedermann: Reicht es am Anfang, eigene Orte per Link zu teilen? ([Plan](flugsimulation.md))
 - [ ] **M19 Häuser in Deutschland (A1):** Stimmen Farben und Mischung aus Klinker, Putz und Fachwerk? Ansehen: [Stade][stade], [Flensburg][flensburg], [Norderney][norderney]. Farbtöne sind geschätzt.
+- [ ] **M20 Stege und Molen (B3, B8):** Sind die Molen in [Birkholm][birkholm] und im [Stadthafen Sønderborg][soenderborg-stadt] aus Holz? Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
 
 ## O. Übungen großartig machen
 

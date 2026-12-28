@@ -32,7 +32,7 @@ import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
 import { buildGastro } from './gastro';
 import { KuehView } from './kuehe';
-import { stegeSchwimmen, stegPfaehle } from './pfahlwerk';
+import { hausPfaehle, stegeSchwimmen, stegPfaehle } from './pfahlwerk';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -299,6 +299,8 @@ export class HarborView {
         if (m.length) this.group.add(...m);
       }
     }
+    // Pfahlrost: Häuser, die über das Ufer hinausragen, stehen auf Pfählen bis knapp unter den Fußboden
+    { const rost = verteilt(new THREE.CylinderGeometry(0.13, 0.14, 2.6, 6, 1, true), pileMat, hausPfaehle(h).map((o) => [o.x, 0.1, -o.y])); if (rost.length) this.group.add(...rost); }
     // Dalben
     const dalben = verteilt(new THREE.CylinderGeometry(0.18, 0.2, 7, 12), pileMat, h.piles.map((p) => [p.x, 0.5, -p.y]));
     for (const m of dalben) m.castShadow = true;
