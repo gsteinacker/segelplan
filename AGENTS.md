@@ -9,7 +9,7 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Hafenliste `hafenkino/haefen/`, 
 - Aufbau, Modulgrenzen, Datenfluss: `docs/architecture.md`
 - Geodaten, Import-Skripte, Lizenzen: `docs/data.md`
 - Tests: `docs/testing.md`
-- Einen neuen Hafen anlegen, einen bestehenden ausbauen oder alle auf einmal ändern (Ablauf und Werkzeuge): `docs/haefen-ausbauen.md`
+- Einen neuen Hafen anlegen, einen bestehenden ausbauen oder alle auf einmal ändern (Ablauf, Werkzeuge, **Abnahme**): `docs/haefen-ausbauen.md`
 - Neue Bedienung, riskante Optik oder Prototyp hinter einem Schalter live stellen, umlegen, wieder ausbauen: `docs/schalter.md`
 - Begründete Entscheidungen: `docs/adr/README.md` (Index) – vor Änderungen an Physik, Kartenrenderer,
   Datenimport oder Auslieferung den passenden ADR lesen
@@ -22,6 +22,8 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Hafenliste `hafenkino/haefen/`, 
   `src/**/plans/*.json`, `src/hafen/haeuser/*.json` und `src/karte/charts/*.json` sind generiert und sehr groß – nicht lesen, nicht von Hand ändern.
 - Faustregeln im Code mit Herkunft kommentieren und in der App als „Modell“ kennzeichnen.
 - Quellenangaben (OSM/ODbL, DDM50 und EasyGSH-DB/BAW mit „nicht zur Navigation“) müssen sichtbar bleiben.
+- Ein neuer oder geänderter Hafen ist erst fertig, wenn `npx tsx scripts/hafen-maengel.ts <hafen>` nichts meldet (flache Dächer, Stege ohne Land, Hochhäuser im Wasser)
+  und zwei Bilder angesehen sind. Offenes kommt als einzelner Punkt nach `docs/plaene/reihenfolge.md`, nicht nur in die Antwort.
 - Deutsch in Oberfläche, Kommentaren, Commits und Doku.
 - Neue grundlegende Entscheidung → neuer ADR nach `docs/adr/0000-vorlage.md`.
 

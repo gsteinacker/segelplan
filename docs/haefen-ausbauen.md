@@ -32,7 +32,7 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
 3. **Eintrag in `src/hafen/plans/index.ts`:** `start`, `fairways`, `startAufgabe`, `box`, `quay`, `hinweis`, `flaggen`, `wahrzeichen`. Ein ähnlicher Hafen derselben
    Küste ist die beste Vorlage. Am Mittelmeer `kueste` und `liegen: 'muring'`; gemauerte Ufer mit `kaimauer`, sonst liegen dort Felsblöcke.
 4. **Revier:** Der Hafen muss in genau einem Revier liegen. `npx tsx scripts/import-reviere.ts` neu laufen lassen, sonst bricht schon die Hafenliste ab.
-5. **Rechnerisch prüfen:** überall in den Fahrwegen genug Tiefe und kein Hindernis, Liegeplätze für ein kleines, ein mittleres und ein tief gehendes Boot.
+5. **Rechnerisch prüfen:** [Abnahme](#abnahme-pflicht-für-jeden-hafen) unten; überall in den Fahrwegen genug Tiefe und kein Hindernis, Liegeplätze für ein kleines, ein mittleres und ein tief gehendes Boot.
 6. **Tests:** Feuer in `scripts/test-hafen.ts`, Hafen in der Liste in `scripts/test-e2e.ts`.
 7. Weiter mit dem Ausbau unten, **bevor** der Hafen veröffentlicht wird.
 
@@ -45,13 +45,50 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
    `hausfarben`, `einzelhaus` für Gebäude am Wasser, `geschosse`. Geschätzte Höhen und erfundene Farben im Kommentar so nennen.
    Fehlt mitten in einer Altstadt ein ganzes Viertel, sind es Blocks mit Innenhof (Relationen in OpenStreetMap): `bloecke: true` und `--nur-bloecke`. `pflaster` legt Asphalt
    und Pflaster in ein Hafenviertel, sonst wächst dort Gras; `fachwerk` gibt kleinen Häusern Balken und Schornsteine; `schiffe` legt Fähren und alte Segler an den Kai.
-4. **Dächer prüfen.** `npx tsx scripts/hafen-daecher.ts <hafen>` zählt, was flach bliebe. `walmdach: true` gibt gewinkelten und breiten Häusern
-   ein Dach; mit `geschosse: [1, 1]` (Dorf) bekommen breite Scheunen ein flacher geneigtes statt einer Plattform.
+4. **Dächer, Stege und Häuser im Wasser prüfen,** siehe [Abnahme](#abnahme-pflicht-für-jeden-hafen). Welcher Eintrag wo wirkt, steht unter
+   [Dächer](#dächer-welcher-eintrag-wirkt-wo).
 5. **Ansehen.** `npx tsx scripts/hafen-bilder.ts <hafen> "x,y,h>x,y,h" …` macht Bilder von festen Standpunkten nach `.cache/hafenbilder/`.
    Mindestens: Ansteuerung in Augenhöhe, Blick vom Liegeplatz, Ortsmitte von oben. Neben die Fotos legen.
 6. **Tempo vergleichen.** `npx tsx scripts/hafen-tempo.ts <hafen>` misst gegen `origin/main`, auf ruhigem Rechner. Tempo geht vor Hübschheit.
 7. **Absichern.** Prüfung in `scripts/test-hafen.ts` („Landschaft aus der Karte“), `docs/data.md` ergänzen, Eintrag in
    `src/segelschule/neues.ts` (ADR 0039), dann `npm run pruefen`.
+
+## Abnahme: Pflicht für jeden Hafen
+
+Flache Dächer, Stege ohne Land und Hochhäuser auf Pontons sind mehrfach live gegangen, weil sie nur in dieser Anleitung standen. Darum prüft sie jetzt ein Test.
+**Ein Hafen ist erst fertig, wenn alle Punkte erfüllt sind:**
+
+1. `npx tsx scripts/hafen-maengel.ts <hafen>` nennt keinen Mangel. Für neue Häfen gilt: höchstens 10 % flache Dächer (30 bis 1200 m², ohne eingetragene Flachdächer),
+   kein Steg ohne Verbindung zum Land, kein Haus über 6 m im Wasser oder auf einem Steg, kein Eintrag ohne Wirkung. Mit `--streng` läuft das in `npm test` und hält den Push auf.
+2. **Zwei Bilder ansehen,** nicht nur die Zahlen: schräg von oben über den Ort (rund 100 m hoch) und in Augenhöhe vom Startplatz (`scripts/hafen-bilder.ts`). Fragen dabei:
+   Sehen die Dächer aus wie auf dem Foto? Haben Hallen Wohnhausfenster? Wächst Gras bis an einen Stadtkai? Steht Schilf an einer Mauer? Erkennt man die Schiffe, die den Hafen ausmachen?
+3. **Prägendes abhaken:** drei bis fünf Dinge aufschreiben, an denen Ortskundige den Hafen erkennen (Schiff, Turm, Kran, Häuserzeile), und jedes im Bild wiederfinden.
+   Ein Platzhalter, etwa ein roter Dampfer statt des Feuerschiffs, zählt nicht und gehört als offener Punkt in `docs/plaene/reihenfolge.md`.
+
+**Altlasten:** Was am 2026-12-28 schon schlecht war, steht in `scripts/data/hafen-maengel.json`. Die Werte dürfen nur sinken: nach einer Verbesserung mit `--merken` nachziehen.
+Einen neuen Hafen dort nie eintragen, um die Prüfung zu umgehen. Einzige Ausnahme sind Stege, die laut Foto wirklich frei liegen; dann von Hand mit `grund`.
+
+## Dächer: welcher Eintrag wirkt wo
+
+Rechteckige Häuser bis 13 m Breite bekommen immer ein Satteldach. Alle anderen (gewinkelt oder breiter) bleiben **flach**, wenn nichts eingestellt ist:
+
+| Häuser gezeichnet nach | gilt für | gewinkelte und breite Häuser |
+|---|---|---|
+| Kroatien (`hr`) | `land: 'HR'` | immer Walmdach |
+| Dänemark (`dk`) | `land: 'DK'` oder ohne Angabe, ohne `ferienhaeuser` | nur mit `walmdach: true`, sonst flach |
+| Farben von Hand (`harborView.ts`) | `land: 'DE'` ohne `backstein`, Häfen mit `ferienhaeuser` | nur mit `walmdach: true`, sonst flach |
+| Niederlande (`nl`), vermessen | `land: 'NL'` mit `gemessen` | Dachform aus 3DBAG |
+| Niederlande (`nl`), nicht vermessen | `backstein: true`, also Hamburg, Bremerhaven, Cuxhaven und weitere | **immer flach, `walmdach` wirkt hier nicht** |
+
+- `fachwerk` wirkt nur bei Dänemark. In Stade steht es im Eintrag und tut nichts.
+- `geschosse` gilt für **jedes** Haus bis 600 m² ohne Höhe in der Karte, auch auf Pontons: Mit `[4, 6]` wird aus einem Kassenhäuschen ein Hochhaus (Hamburg).
+- Eine eigene Bauweise für Deutschland fehlt noch (Paket A in `docs/plaene/reihenfolge.md`). Bis dahin deutsche Orte ohne `backstein` und mit `walmdach: true` und `hausfarben` anlegen, wie Flensburg.
+
+## Stege und Brücken
+
+- Der Import liest nur `man_made=pier`. **Zugangsbrücken** (`man_made=bridge`, `bridge=yes` auf Fußwegen) fehlen, darum schwimmen Pontons ohne Verbindung im Wasser. Bis
+  der Import sie kennt: mit `querung` von Hand eintragen, Lage aus der Karte.
+- Lücken von 1,5 bis 4 m zwischen Steg und Ufer kommen vom Vereinfachen der Umrisse. Auch sie meldet die Prüfung.
 
 ## Richtwerte und Fallen
 
