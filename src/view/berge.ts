@@ -10,7 +10,8 @@ const WEIT = 890;
 export const OHNE_VERDECKUNG = new Set<THREE.Object3D>();
 const TON = [[0.16, 0.26, 0.12, 0.13], [0.25, 0.33, 0.27, 0.32], [0.33, 0.41, 0.48, 0.54]];
 
-export function baueBerge(k: Bergkulisse): THREE.Mesh {
+/** unten: Fuß der Kulisse unter dem Horizont; 0, wenn das ferne Ufer davor selbst gezeichnet wird */
+export function baueBerge(k: Bergkulisse, unten = -0.02): THREE.Mesh {
   const pos: number[] = [], art: number[] = [], idx: number[] = [], fein = 4, zufall = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
   // ferne zuerst, die nahen decken sie zu
   for (const l of [2, 1, 0]) {
@@ -18,7 +19,7 @@ export function baueBerge(k: Bergkulisse): THREE.Mesh {
     for (let i = 0; i <= n; i++) {
       const u = (i % n) / fein, a = Math.floor(u), t = u - a, hier = (w[a] * (1 - t) + w[(a + 1) % w.length] * t) / 100, zacke = hier * 0.07 * (zufall((i % n) + l * 500) - 0.5);
       const oben = Math.max(0, hier + zacke) * (Math.PI / 180), azi = (u * k.schritt * Math.PI) / 180;
-      for (const h of [-0.02, Math.tan(oben)]) { pos.push(Math.sin(azi), h, -Math.cos(azi)); art.push(l, h < 0 ? 0 : 1); }
+      [unten, Math.tan(oben)].forEach((h, o) => { pos.push(Math.sin(azi), h, -Math.cos(azi)); art.push(l, o); });
       if (i) { const q = von + i * 2; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
     }
   }

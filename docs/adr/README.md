@@ -54,3 +54,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0044](0044-reffen-und-segelzeiten.md) | Hafenkino: Reffen, und Segel brauchen Zeit (hinter dem Schalter `reffen`) | vorgeschlagen |
 | [0045](0045-schwimmstege-mit-auslegern.md) | Hafenkino: Ausleger an Schwimmstegen, die niemanden tragen | angenommen |
 | [0046](0046-startbildschirm-mit-fotokacheln.md) | Hafenkino: Startbildschirm mit Fotokacheln (hinter dem Schalter `startbild`) | vorgeschlagen |
+| [0047](0047-fernes-ufer-und-ferne-feuer.md) | Hafenkino: feines Gelände, das Ufer jenseits des Hafens und ferne Feuer | angenommen |

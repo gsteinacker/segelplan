@@ -97,6 +97,24 @@ const BAUWEISE: Record<string, { land: Hausland; geschosse: [number, number] } |
   DK: { land: 'dk', geschosse: [1, 2] }, NL: { land: 'nl', geschosse: [1, 2] }, HR: { land: 'hr', geschosse: [2, 3] },
 };
 /** erfundene Bootsnamen und Heimathäfen je Flagge */
+/** Höhe (m), die der Import einträgt, wenn die Karte keine nennt (rund 90 % der Häuser) */
+const OHNE_HOEHE = 6.5;
+/** Ohne Höhenangabe sagt die Grundfläche, was da steht (Faustregel, m²): bis 12 Verschlag, bis 30 Hütte oder Garage, bis 60 kleines Haus mit einem Geschoss, bis 140 Haus mit
+ *  ausgebautem Dach, darüber zwei Geschosse. Häuser, die an andere stoßen, sind schmale Stadthäuser und behalten ihre Höhe. Mit landestypischer Bauweise (`stil`) kommen
+ *  die Geschosse ab 60 m² aus src/view/haeuser.ts */
+function hoeheNachGrundriss(alle: { pts: P[]; h: number }[], stil: boolean): (b: { pts: P[]; h: number }) => number {
+  const ecken = new Map<string, P[][]>(), feld = (v: number) => Math.floor(v / 2);
+  for (const b of alle) for (const [x, y] of b.pts) { const k = `${feld(x)},${feld(y)}`; (ecken.get(k) ?? ecken.set(k, []).get(k)!).push(b.pts); }
+  return (b) => {
+    if (b.h !== OHNE_HOEHE) return b.h;
+    const f = Math.abs(b.pts.reduce((s, [ax, ay], i) => { const [bx, by] = b.pts[(i + 1) % b.pts.length]; return s + ax * by - bx * ay; }, 0)) / 2;
+    if (f < 12) return 2.4;
+    if (f < 30) return 2.8;
+    if (f >= (stil ? 60 : 140)) return b.h;
+    const stoesstAn = b.pts.some(([x, y]) => [-1, 0, 1].some((u) => [-1, 0, 1].some((v) => ecken.get(`${feld(x) + u},${feld(y) + v}`)?.some((q) => q !== b.pts && q.some(([a, c]) => Math.hypot(a - x, c - y) < 1.2)))));
+    return stoesstAn ? b.h : f < 60 ? 3.6 : 5;
+  };
+}
 const TAUFE: Record<Land, [string[], string[]]> = {
   AT: [['Sisi', 'Donauwelle', 'Edelweiss', 'Gspusi', 'Servus', 'Walzer', 'Jause'], ['Wien', 'Linz', 'Graz', 'Klagenfurt', 'Bregenz']],
   HR: [['Bura', 'Galeb', 'Maestral', 'Lanterna'], ['Pula', 'Rijeka', 'Zadar', 'Split']],
@@ -206,7 +224,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     const [wand, dach] = BADEHUETTEN[Math.abs(Math.round(x * 3 + y * 5)) % BADEHUETTEN.length];
     return { wand, dach, h: 2.7, zelt: undefined };
   };
+  const geschaetzt = hoeheNachGrundriss([...D.buildings, ...(D.stadt ?? [])], !!BAUWEISE[cfg.land ?? 'DK']);
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
+    b = { ...b, h: geschaetzt(b) };
     const einzeln = badehuette(b.pts) ?? cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
     const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
     return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
@@ -674,7 +694,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
     }), laternen,
-    ...(arme ? { ausleger: holme } : {}), obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
+    ...(arme ? { ausleger: holme } : {}), obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, fern: D.fern, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;

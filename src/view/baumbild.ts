@@ -50,10 +50,10 @@ function kronen(sued: boolean): THREE.CanvasTexture {
 
 export interface Bildbaum { x: number; y: number; z: number; hoch: number; breit: number; t: number; strauch: boolean; /** Vorlage 0 bis 3, sonst nach `t` */ form?: number; farbe: THREE.Color }
 
-/** In Feldern von 160 m, damit nur gezeichnet wird, was im Bild ist */
-export function baueBildbaeume(liste: Bildbaum[], sued = false): THREE.Group {
+/** In Feldern von 160 m, damit nur gezeichnet wird, was im Bild ist; in der Ferne (fernufer.ts) größer, sonst werden es zu viele */
+export function baueBildbaeume(liste: Bildbaum[], sued = false, feld = 160): THREE.Group {
   const gruppe = new THREE.Group(), felder = new Map<string, Bildbaum[]>(); gruppe.name = 'bildbaeume';
-  for (const b of liste) { const k = `${Math.floor(b.x / 160)},${Math.floor(b.y / 160)}`; (felder.get(k) ?? felder.set(k, []).get(k)!).push(b); }
+  for (const b of liste) { const k = `${Math.floor(b.x / feld)},${Math.floor(b.y / feld)}`; (felder.get(k) ?? felder.set(k, []).get(k)!).push(b); }
   const stoff = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   stoff.onBeforeCompile = (s) => {
     s.uniforms.uBlatt = { value: kronen(sued) };

@@ -186,6 +186,7 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
     const belegt: [number, number, number, number][] = [];
     c.font = 'italic 10px system-ui, sans-serif'; c.textBaseline = 'middle';
     for (const f of h.feuer ?? []) {
+      if (f.fern) continue;
       const x = px(f.x), y = py(f.y);
       // Lichtkegel als Tropfen schräg nach unten rechts, Standort als Punkt
       c.save(); c.translate(x, y); c.rotate(Math.PI / 4);

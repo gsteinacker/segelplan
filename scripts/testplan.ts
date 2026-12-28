@@ -42,7 +42,7 @@ type Wahl = 'alles' | string[];
 const REGELN: [RegExp, Wahl][] = [
   [/^docs\/|\.md$|^\.gitignore$|^\.github\/|^\.githooks\//, []],
   // Werkzeuge: Sie erzeugen Daten und Bilder oder steuern die Auslieferung. Was sie erzeugen, zählt über die erzeugte Datei
-  [/^scripts\/(import-[a-z]+|ddm50|rws|worldcover|hafen-(bilder|chrome|tempo)|screenshots|startbilder|schalter|ausliefern|live-warten|nachpruefen|pruefen|ci-plan|neues-pruefen|testplan|test-browser)\.ts$/, []],
+  [/^scripts\/(import-[a-z]+|ddm50|rws|worldcover|gelaende|hafen-(bilder|chrome|tempo)|screenshots|startbilder|schalter|ausliefern|live-warten|nachpruefen|pruefen|ci-plan|neues-pruefen|testplan|test-browser)\.ts$/, []],
   [/^scripts\/(hafen-maengel\.ts|data\/hafen-maengel\.json)$/, ['node:hafen']],
   [/^scripts\/(data\/|shot\.mjs$)/, []],
   [/^scripts\/golden\//, [...E2E.karte]],

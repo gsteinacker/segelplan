@@ -13,7 +13,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **A** | Häuser und Dächer | 9 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
-| **D** | Startdialog, Hafen- und Bootswahl | 5 | gebaut, wartet auf dein Urteil |
+| **D** | Startdialog, Hafen- und Bootswahl | 6 | gebaut, wartet auf dein Urteil |
 | **E** | Boden, Ufer und Landschaft | 11 | E9 bis E11 in Arbeit, zuerst die Flensburger Förde |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 10 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 5 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 4 | einzeln entscheiden |
-| **M** | Wartet auf eine Antwort | 14 | Entscheidung oder Ortskenntnis nötig |
+| **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
 
 Vorgeschlagene Folge: **A, B, C** (die Ursachen einmal zentral beheben), dann **D**, dann **F** mit **E**. G, sobald der Dienst antwortet.
 
@@ -48,9 +48,10 @@ sind in Ordnung, betroffen sind **17 deutsche und 19 dänische** Einträge. Ursa
 Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-ausbauen.md#dächer-welcher-eintrag-wirkt-wo)
 
 - [ ] **A1 Bauweise Deutschland** in `src/view/haeuser.ts`: Backstein und Putz, steile Dächer, Fachwerk, eigene Fenster. Heute leihen sich 11 Häfen die niederländische, die übrigen haben keine.
+- [x] **A10 Höhe nach Grundfläche** (gemeldet 2026-12-28 an der Seebrücke [Langballigau][langballigau]): Hütte, kleines Haus, Haus mit mehreren Geschossen statt pauschal 6,5 m, gilt für alle Häfen ohne vermessene Häuser.
 - [ ] **A2 Walmdach als Voreinstellung** statt Eintrag je Hafen; Ausnahmen nur mit Begründung (wie bei Bäumen und Hecken). Danach Dreiecke und Tempo messen.
 - [ ] **A3 Deutsche Häfen durchsehen** (Anteil flach): [Hamburg][hamburg] 59 %, [Borkum][borkum] 41, [Stade][stade] 37, [Bremerhaven][bremerhaven] 36, [Vegesack][vegesack] 35, [Cuxhaven][cuxhaven] 33, [Quellental][quellental] 33, [Gelting][gelting] und [Wackerballig][wackerballig] 29, [Langballigau][langballigau] 28, [Norderney][norderney] 27, [Bockholmwik][bockholmwik] 24, [Wedel][wedel] 22, [Glückstadt][glueckstadt] 21, [Greetsiel][greetsiel] 18, [Hörnum][hoernum] 18, [Fedderwardersiel][fedderwardersiel] 11.
-- [ ] **A4 Dänische Häfen durchsehen:** [Marstal][marstal] 67 %, [Egernsund][egernsund] 64, [Høruphav][hoeruphav] 64, [Vordingborg][vordingborg] 60, [Sønderborg Yachthafen][soenderborg] 57, [Stubbekøbing][stubbekoebing] 55, [Femø][femoe] 55, [Svendborg][svendborg-stadt] (beide) 54, [Dybvig][dybvig] 54, [Karrebæksminde][karrebaeksminde] 51, [Middelfart Marina][middelfart-marina] 51, [Kerteminde][kerteminde] 48, [Marina Minde][marinaminde] 46, [Ochseninseln][ochseninseln] 46, [Vejrø][vejroe] 41, [Nyord][nyord] 34, [Omø][omoe] 32, [Agersø][agersoe] 30.
+- [ ] **A4 Dänische Häfen durchsehen:** [Marstal][marstal] 67 %, [Egernsund][egernsund] 64, [Høruphav][hoeruphav] 64, [Vordingborg][vordingborg] 60, [Sønderborg Yachthafen][soenderborg] 57, [Stubbekøbing][stubbekoebing] 55, [Femø][femoe] 55, [Svendborg][svendborg-stadt] (beide) 54, [Dybvig][dybvig] 54, [Karrebæksminde][karrebaeksminde] 51, [Middelfart Marina][middelfart-marina] 51, [Kerteminde][kerteminde] 48, [Marina Minde][marinaminde] 46, [Vejrø][vejroe] 41, [Nyord][nyord] 34, [Omø][omoe] 32, [Agersø][agersoe] 30.
 - [ ] **A5 Fachwerk in [Stade][stade]** wirkt nicht (`fachwerk` gilt nur für Dänemark). Mit A1 beheben.
 - [ ] **A6 Hallen, Schuppen, Silos** sehen aus wie Wohnhäuser: Fensterreihen auf Lagerhallen ([Stade][stade] Ostufer, Frederiksø in [Svendborg][svendborg-stadt], Marstaler Kai, [Vegesack][vegesack], [Norderney][norderney]). Eigene Wand und flach geneigtes Blechdach.
 - [ ] **A7 Große moderne Häuser** in [Hamburg][hamburg] und [Bremerhaven][bremerhaven]: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt.
@@ -98,6 +99,11 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen.
 - [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
 - [ ] **D13 Einordnung Altstadt oder Marina** durchsehen, sie ist von Hand gesetzt.
+- [ ] **D14 Revierkacheln heller** (Wunsch vom 2026-12-28, Auswahl offen): Heute dunkle Karte auf dunkler Fläche mit dunklem Grund. Drei Entwürfe als Bild zeigen, dann einen bauen, alles hinter dem Schalter `startbild`:
+  - **A Foto mit kleiner Karte** (Empfehlung): das schönste Hafenbild des Reviers in voller Farbe, oben rechts eine helle Seekarte als Medaillon, Name auf einem schmalen hellen Band statt auf dunklem Verlauf.
+  - **B Helle Seekarte:** Kacheln wie eine Papierseekarte (Land sandgelb, Flachwasser hellblau, Tiefwasser fast weiß, Häfen als Punkte in Magenta), dunkle Schrift.
+  - **C Gezeichnete Postkarte:** je Revier ein Motiv in kräftigen Farben, z. B. Steilküste und Leuchtturm, Wattpriel, Kirchturm und Zypressen.
+  - Dazu bei allen dreien den Grund der Seite prüfen: tags hell (Himmel, Sand), nachts dunkel wie bisher.
 
 ## E. Boden, Ufer und Landschaft
 
@@ -111,9 +117,10 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** [Nacht](hafenkino-nacht.md#offene-fragen), [Fotorealismus](fotorealismus.md).
 - [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
-- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen.
+  **Stand 2026-12-28:** Ochseninseln fertig, als Nächstes die übrige Förde ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
+- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Ochseninseln fertig.
 - [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
-  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung.
+  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** an den Ochseninseln 21 Feuer.
 
 ## F. Häfen nach Fotos, Hafen für Hafen
 
@@ -127,9 +134,10 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **F6 Niederlande:** [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Medemblik][medemblik], [Veere][veere], [Zierikzee][zierikzee], danach [Stavoren][stavoren], [Workum][workum], [Hindeloopen][hindeloopen].
 - [ ] **F7 Deutsche Bucht:** [Greetsiel][greetsiel], [Helgoland][helgoland], [Norderney][norderney], danach die übrigen.
 - [ ] **F8 Flensburger Förde:** [Flensburg][flensburg], [Egernsund][egernsund], [Marina Minde][marinaminde], [Gelting][gelting], [Langballigau][langballigau]. Orte, die fehlen: Gråsten, Schleimünde, Maasholm.
-- [ ] **F10 [Ochseninseln][ochseninseln] nach Fotos** (gemeldet 2026-12-28): beide Inseln dicht bewaldete Kuppen mit hohen Laubbäumen, schmaler heller Strand, sandfarbener Abbruch im Osten, flaches Vorland mit Steg im Nordwesten; am Ufer Annies Kiosk (gelb, weiße Türen, rotes Band).
+- [x] **F10 [Ochseninseln][ochseninseln] nach Fotos** (gemeldet 2026-12-28): beide Inseln dicht bewaldete Kuppen mit hohen Laubbäumen, schmaler heller Strand, sandfarbener Abbruch im Osten, flaches Vorland mit Steg im Nordwesten; am Ufer Annies Kiosk (gelb, weiße Türen, rotes Band).
 - [ ] **F11 Hot Dogs von Annies Kiosk** (Idee vom 2026-12-28, nach F10): Am Steg vor dem Kiosk anlegen. Liegt das Boot fest, meldet sich ein Crewmitglied beim Skipper („Ich hol uns Hot Dogs“) und geht los.
   Solange es weg ist, kann man nicht ablegen; die übrige Crew sagt, warum. Kommt es zurück, schwenkt die Kamera kurz auf Crew und Hot Dogs, abbrechbar. Nur ein Spaß am Rande: einmal je Besuch, höchstens eine halbe Minute.
+- [ ] **F12 Gastronomie in [Langballigau][langballigau]** (gemeldet 2026-12-28): Beim Einlaufen an Backbord, also am Ostufer, reihen sich Lokale: Hot Dogs und Burger, Eisdiele Piccolo, Odinfischer, Fährhaus. Heute stehen dort eine lange Halle und einzelne Häuser. Nach Fotos: Buden, Tische, Sonnenschirme, Leute.
 - [ ] **F9 Häfen in [Flensburg][flensburg] zusammenlegen?** (Frage vom 2026-12-28) Hafenspitze und [Museumshafen][flensburg-museum] lassen sich kaum trennen: Prüfen, ob ein Eintrag mit mehreren Liegeplätzen besser ist als zwei. Dabei auch die übrigen Doppel ansehen: [Faaborg][faaborg-stadt], [Middelfart][middelfart], [Svendborg][svendborg-stadt], Sønderborg, [Medemblik][medemblik], [Lemmer][lemmer-ort]. Alte Links müssen weiter führen.
 
 ## G. Tiefen und Strom
@@ -211,7 +219,6 @@ Es fehlt:
 - [ ] **M10 Fotos:** [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt).
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [ ] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt?
-- [ ] **M13 Klang** der Fluch-Stimme in Ordnung?
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 
 # Erledigt

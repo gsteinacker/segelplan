@@ -23,6 +23,8 @@ export interface PlanData {
   /** Häuser weiter weg vom Wasser und Geländehöhen (m · 4, base64), nur fürs Bild */
   stadt?: { pts: P[]; h: number; c: number }[];
   hoehen?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string };
+  /** Ufer ringsum aus Copernicus GLO-30 und WorldCover (`fein` im Import) */
+  fern?: import('../../view/fernufer').Fernufer;
   /** Häuserblocks mit Innenhof: Außenkante gegen den Uhrzeigersinn, nur fürs Bild */
   bloecke?: P[][];
   /** Krankenhäuser, Schulen, Rathäuser und andere große Bauten mit Innenhof */
@@ -434,7 +436,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Inselhafen: Eine rund 250 m lange Brücke führt vom Strand hinüber. Ringsum ist die Geltinger Bucht flach. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'ochseninseln', name: 'Ochseninseln', laden: () => import('./ochseninseln.json'), naturufer: true, dunst: 0.0008, flaggen: FOERDE, windraeder: wind([[-1, 4068], [190, 4130], [382, 4194]]),
+    id: 'ochseninseln', name: 'Ochseninseln', laden: () => import('./ochseninseln.json'), naturufer: true, walmdach: true, dunst: 0.0005,
+    // Annies Kiosk: ein Geschoss, gelbe Holzwände, rot (Fotos); auf Store Okseø stehen seit 2020 nur noch kleine Schutzhütten aus Holz
+    einzelhaus: [{ x: -433, y: 238, wand: '#e9c33c', dach: '#a8322a', h: 3.4 }, { x: 340, y: 60, r: 120, wand: '#6f5a41', dach: '#4b4238', h: 2.6 }],
+    // Beide Inseln sind bis an den Strand dicht mit hohen Laubbäumen bewachsen (Fotos auf commons.wikimedia.org, gesehen 2026-12-28)
+    dichterWald: [[-130, -160, 120, 100], [240, -150, 600, 75]], flaggen: FOERDE, windraeder: wind([[-1, 4068], [190, 4130], [382, 4194]]),
     start: { x: -520, y: -620, psiDeg: 62 },
     fairways: [],
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',

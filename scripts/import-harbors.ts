@@ -13,13 +13,14 @@
 //            wo das grobe Raster nichts taugt – die Hafentiefe als Richtwert mit Übergang nach außen.
 //            Dänische Häfen mit `ddm`: draußen aus Danmarks Dybdemodel (scripts/data/ddm50-<id>.bin.gz)
 //            Niederländische Häfen mit `rws`: draußen aus den Bodenhöhen von Rijkswaterstaat (scripts/data/rws-<id>.bin.gz)
-// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-details | --nur-bloecke | --nur-baeume | --nur-tiefen] [id …]   (lädt fehlende Rohdaten selbst)
+// Aufruf: npx tsx scripts/import-harbors.ts [--nur-feuer | --nur-zeichen | --nur-umgebung | --nur-details | --nur-bloecke | --nur-baeume | --nur-tiefen | --nur-hoehen] [id …]   (lädt fehlende Rohdaten selbst)
 // --nur-feuer, --nur-zeichen (Tonnen und Baken) und --nur-umgebung tragen nur diesen Teil in die vorhandenen Pläne ein; Stege und Boxen, auf die Tests abgestimmt sind, bleiben.
 // --nur-details trägt Hecken, Wege, Teiche und Kleinteile in die Häfen mit `details` ein, der Rest der Umgebung bleibt.
 // --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` oder `rws` neu, ohne Rohdaten aus dem Netz.
 import { BAUM, BUSCH, bodenklassen } from './worldcover';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
+import { gelaende } from './gelaende';
 import { cropFile, cropFromTiff, ddmSampler, loadCrop, saveCrop } from './ddm50';
 import { schneide } from './osm-auszug';
 import { rwsAusschnitt, rwsSampler, type RwsCrop } from './rws';
@@ -32,6 +33,10 @@ interface Def {
   ursprung?: [number, number];
   /** größerer Ausschnitt für die Rohdaten, damit auch Feuer weit vor dem Hafen dabei sind */
   holen?: [number, number, number, number];
+  /** Feines Gelände aus Copernicus GLO-30 statt EMODnet (gelaende.ts), dazu das Ufer ringsum bis 7 km fürs Bild (`fern`). ufer: so breit (m) steigt der Hang am Wasser an;
+   *  hoechst: bekannte Höhen in m als [x, y, Umkreis, Höhe], darüber wird gekappt, weil das Modell Baumkronen teilweise mitmisst */
+  fein?: { ufer: number; hoechst?: [number, number, number, number][];
+    /** Leuchtfeuer der weiteren Umgebung aus scripts/data/feuer-<name>.json: Seezeichen mit `seamark:light` aus den Länderauszügen von Geofabrik (OpenStreetMap, ODbL) */ feuer?: string };
   /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
   stadt?: number;
   /** Hecken, Wege, Deiche, Gräben, Teiche, bewohnte Grundstücke und Kleinteile (Bänke, Laternen, Masten …) mitnehmen, nur fürs Bild; gilt überall, `false` nur mit Begründung */
@@ -93,7 +98,9 @@ const HARBORS: Def[] = [
   { id: 'langballigau', name: 'Langballigau', bbox: [54.8145, 9.6400, 54.8290, 9.6660], harbourDepth: 2.5, stadt: 40 },
   { id: 'gelting', name: 'Gelting', bbox: [54.7470, 9.8450, 54.7640, 9.8830], harbourDepth: 2.8, stadt: 40 },
   { id: 'quellental', name: 'Glücksburg', bbox: [54.8310, 9.5080, 54.8460, 9.5370], harbourDepth: 2.5, stadt: 40 },
-  { id: 'ochseninseln', name: 'Ochseninseln', bbox: [54.8480, 9.4830, 54.8670, 9.5230], harbourDepth: 2.5, ddm: 'ochseninseln', stadt: 40 },
+  { id: 'ochseninseln', name: 'Ochseninseln', bbox: [54.8480, 9.4830, 54.8670, 9.5230], harbourDepth: 2.5, ddm: 'ochseninseln', stadt: 40,
+    // Store Okseø 18 m, Lille Okseø 8 m (lex.dk/Okseøerne, gesehen 2026-12-28)
+    fein: { ufer: 12, feuer: 'foerde', hoechst: [[420, 20, 330, 18], [0, 10, 220, 8]] } },
   { id: 'egernsund', name: 'Egernsund', bbox: [54.8990, 9.5870, 54.9170, 9.6170], harbourDepth: 3.0, ddm: 'egernsund', stadt: 40 },
   { id: 'marinaminde', name: 'Marina Minde', bbox: [54.8880, 9.6010, 54.9030, 9.6320], harbourDepth: 3.0, ddm: 'marinaminde', stadt: 40 },
   { id: 'hoeruphav', name: 'Høruphav', bbox: [54.8990, 9.8750, 54.9130, 9.9030], harbourDepth: 3.0, ddm: 'hoeruphav', stadt: 40 },
@@ -467,12 +474,14 @@ function feuerAus(d: Def, raw: any) {
   });
   for (const nd of orte) {
     const t = nd.tags ?? {}, L = (k: string) => t[`seamark:light:${k}`];
-    const nrn = [1, 2, 3, 4, 5, 6, 7, 8].filter((i) => L(`${i}:colour`)), p = nrn.length ? '1:' : '';
+    const nrn = Array.from({ length: 24 }, (_, i) => i + 1).filter((i) => L(`${i}:colour`)), p = nrn.length ? '1:' : '';
     // Notlichter brennen nur, wenn das Hauptfeuer ausfällt
     if (!FARBEN[L(`${p}colour`)] || L('category') === 'emergency') continue;
     const tonne = /^buoy/.test(t['seamark:type'] ?? ''), num = (v?: string) => (v === undefined ? undefined : parseFloat(v));
     const sektoren = (nrn.length ? nrn.map((i) => `${i}:`) : ['']).filter((q) => L(`${q}sector_start`) !== undefined)
       .map((q) => ({ farbe: FARBEN[L(`${q}colour`)], von: num(L(`${q}sector_start`)), bis: num(L(`${q}sector_end`)) }));
+    // Anfang gleich Ende meint die Richtung eines Richtfeuers (Langballigau): ± 5° wie unten
+    for (const s of sektoren) if (s.von !== undefined && s.von === s.bis) { s.bis = (s.von + 5) % 360; s.von = (s.von + 355) % 360; }
     // Richtfeuer ohne Sektorangabe: nur um die eingetragene Peilung zu sehen; ± 5° sind eine Annahme
     const richtung = num(L('orientation'));
     if (!sektoren.length && L('category') === 'directional' && richtung !== undefined) sektoren.push({ farbe: FARBEN[L(`${p}colour`)], von: (richtung + 355) % 360, bis: (richtung + 5) % 360 });
@@ -482,6 +491,7 @@ function feuerAus(d: Def, raw: any) {
       farbe: d.lichtFarbe?.[nd.id] ?? FARBEN[L(`${p}colour`)],
       kennung: { char: L(`${p}character`) ?? 'F', ...(L(`${p}group`) ? { group: L(`${p}group`) } : {}), ...(L(`${p}period`) ? { period: num(L(`${p}period`)) } : {}) },
       ...(sektoren.length ? { sektoren } : {}), ...(tonne ? { tonne } : {}), ...(nd.turm ? { turm: true } : {}),
+      ...(num(L(`${p}range`)) ? { weit: num(L(`${p}range`)) } : {}),
       name: t['seamark:name'] ?? '', nr: (L('reference') ?? '').replace(/\s+/g, ''),
     });
   }
@@ -890,6 +900,82 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
 }
 
+/** Wald hebt das Höhenmodell um so viel an (m); geschätzt an den Ochseninseln, wo die wahren Höhen bekannt sind */
+const KRONEN = 4;
+const lageVon = (d: Def) => { const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540; return { lat: (y: number) => lat0 + y / ky, lon: (x: number) => lon0 + x / kx }; };
+
+/** wie hoehenGrid, aus dem feinen Höhenmodell */
+async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1: number; y1: number }; land: P[][] }) {
+  const B = plan.bounds, cell = 15, nx = Math.ceil((B.x1 - B.x0) / cell) + 1, ny = Math.ceil((B.y1 - B.y0) / cell) + 1, { lat, lon } = lageVon(d);
+  const box: [number, number, number, number] = [lat(B.y0) - 0.001, lon(B.x0) - 0.001, lat(B.y1) + 0.001, lon(B.x1) + 0.001], z = await gelaende(box), klasse = await bodenklassen(box);
+  const kanten = plan.land.flatMap((pts) => pts.map((a, i) => [a, pts[(i + 1) % pts.length]])).filter(([a, b]) => {
+    const rand = (p: number[]) => [p[0] <= B.x0 + 0.2, p[0] >= B.x1 - 0.2, p[1] <= B.y0 + 0.2, p[1] >= B.y1 - 0.2], ra = rand(a), rb = rand(b);
+    return !ra.some((v, i) => v && rb[i]);
+  });
+  const out = new Uint8Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = Math.min(B.x1, B.x0 + i * cell), y = Math.min(B.y1, B.y0 + j * cell);
+    if (!plan.land.some((pts) => pointIn(pts, x, y))) continue;
+    let dd = Infinity; for (const [a, b] of kanten) dd = Math.min(dd, segD(a[0], a[1], b[0], b[1], x, y));
+    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), wald = klasse(lat(y), lon(x)) === BAUM, hier = z(lat(y), lon(x)) - (wald ? KRONEN : 0);
+    const hoechst = Math.min(Infinity, ...(d.fein!.hoechst ?? []).filter((h) => Math.hypot(h[0] - x, h[1] - y) < h[2]).map((h) => h[3]));
+    out[j * nx + i] = Math.min(255, Math.round(4 * Math.max(0, Math.min(hier, hoechst) - 1.3) * t * t * (3 - 2 * t)));
+  }
+  return { x0: B.x0, y0: B.y0, cell, nx, ny, m: Buffer.from(out).toString('base64') };
+}
+
+/** Feuer der Umgebung bis 14 km dazu, soweit man sie vom Wasser im Ausschnitt sieht (Augenhöhe 3 m, Wald 10 m höher als das Gelände) */
+async function mitFernfeuer(d: Def, plan: { bounds: { x0: number; y0: number; x1: number; y1: number }; land: P[][] }, nah: any[]) {
+  if (!d.fein?.feuer) return nah;
+  const B = plan.bounds, R = 14000, { lat, lon } = lageVon(d), eigene = nah.filter((f) => !f.fern);
+  const alle = feuerAus(d, { elements: JSON.parse(readFileSync(`scripts/data/feuer-${d.fein.feuer}.json`, 'utf8')) }).filter((f) => Math.hypot(f.x, f.y) < R && !eigene.some((q) => Math.hypot(q.x - f.x, q.y - f.y) < 10));
+  const box: [number, number, number, number] = [lat(-R) - 0.002, lon(-R) - 0.002, lat(R) + 0.002, lon(R) + 0.002], z = await gelaende(box), klasse = await bodenklassen(box);
+  const auge: P[] = []; for (let y = B.y0 + 60; y < B.y1; y += 300) for (let x = B.x0 + 60; x < B.x1; x += 300) if (!plan.land.some((pts) => pointIn(pts, x, y))) auge.push([x, y]);
+  const frei = (f: any) => auge.some(([ax, ay]) => {
+    const w = Math.hypot(f.x - ax, f.y - ay), n = Math.ceil(w / 50);
+    for (let i = 1; i < n - 1; i++) { const t = i / n, x = ax + (f.x - ax) * t, y = ay + (f.y - ay) * t, k = klasse(lat(y), lon(x)); if (k === 80 || k === 0) continue; if (z(lat(y), lon(x)) + (k === BAUM ? 10 : 0) + (t * (1 - t) * w * w * 0.87) / 12_742_000 > 3 + (f.z - 3) * t) return false; }
+    return true;
+  });
+  const da = alle.filter(frei).map((f) => ({ ...f, fern: true }));
+  console.log(`  Feuer der Umgebung: ${da.length} von ${alle.length} zu sehen: ${da.map((f) => f.name || f.nr || (f.tonne ? 'Tonne' : 'Feuer')).join(', ')}`);
+  return [...eigene, ...da];
+}
+
+/** Das Ufer ringsum, soweit man es vom Wasser im Ausschnitt sehen kann (Augenhöhe 8 m, mit Erdkrümmung): Höhe in halben Metern und Art
+ *  (0 nichts zu sehen, 1 Wasser, 2 Feld oder Wiese, 3 Wald, 4 bebaut), 60-m-Raster bis 7 km. Gezeichnet in src/view/fernufer.ts */
+async function fernufer(d: Def, plan: { bounds: { x0: number; y0: number; x1: number; y1: number }; land: P[][] }) {
+  const B = plan.bounds, cell = 60, R = 7000, n = Math.round((2 * R) / cell) + 1, x0 = -R, y0 = -R, { lat, lon } = lageVon(d);
+  const box: [number, number, number, number] = [lat(-R) - 0.002, lon(-R) - 0.002, lat(R) + 0.002, lon(R) + 0.002], z = await gelaende(box), klasse = await bodenklassen(box);
+  const hoch = new Float32Array(n * n), art = new Uint8Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = x0 + i * cell, y = y0 + j * cell, zahl = [0, 0, 0, 0, 0];
+    for (const u of [-20, 0, 20]) for (const v of [-20, 0, 20]) { const k = klasse(lat(y + v), lon(x + u)); zahl[k === 80 || k === 0 ? 1 : k === BAUM ? 3 : k === 50 ? 4 : 2]++; }
+    if (zahl[4] >= 3) zahl[4] += 4; // Dörfer sind in 10 m meist Garten: schon ein Drittel bebaut zählt als Ort
+    const a = zahl.indexOf(Math.max(...zahl)); art[j * n + i] = a;
+    hoch[j * n + i] = a === 1 ? 0 : Math.max(1, z(lat(y), lon(x)) - (a === 3 ? KRONEN : 0));
+  }
+  const krone = (k: number) => hoch[k] + (art[k] === 3 ? 14 : art[k] === 4 ? 6 : 0), sichtbar = new Uint8Array(n * n);
+  const auge: P[] = [];
+  for (let y = B.y0 + 60; y < B.y1; y += 420) for (let x = B.x0 + 60; x < B.x1; x += 420) if (!plan.land.some((pts) => pointIn(pts, x, y))) auge.push([x, y]);
+  for (const [ax, ay] of auge) for (let w = 0; w < 1440; w++) {
+    const c = Math.cos((w * Math.PI) / 720), s = Math.sin((w * Math.PI) / 720); let steil = -1;
+    for (let r = 60; r < R * 1.6; r += 40) {
+      const i = Math.round((ax + c * r - x0) / cell), j = Math.round((ay + s * r - y0) / cell); if (i < 0 || j < 0 || i >= n || j >= n) break;
+      const k = j * n + i; if (art[k] === 1) continue;
+      const q = (krone(k) - 8 - (r * r * 0.87) / 12_742_000) / r; if (q > steil - 0.0004) sichtbar[k] = 1; steil = Math.max(steil, q);
+    }
+  }
+  const Z = new Uint8Array(n * n), A = new Uint8Array(n * n); let da = 0;
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+    const k = j * n + i, x = x0 + i * cell, y = y0 + j * cell;
+    if (x > B.x0 + cell && x < B.x1 - cell && y > B.y0 + cell && y < B.y1 - cell) continue; // dort steht das Gelände des Hafens selbst
+    if (![-1, 0, 1].some((v) => [-1, 0, 1].some((u) => sichtbar[k + v * n + u]))) continue;
+    A[k] = art[k]; Z[k] = Math.min(255, Math.round(hoch[k] * 2)); if (art[k] > 1) da++;
+  }
+  console.log(`  Fernufer: ${da} von ${art.filter((a) => a > 1).length} Landfeldern zu sehen`);
+  return { x0, y0, cell, n, z: Buffer.from(Z).toString('base64'), a: Buffer.from(A).toString('base64') };
+}
+
 /** Baumflächen im 10-m-Raster des Plans, ein Bit je Zelle, zeilenweise von Süden */
 async function baumdecke(d: Def, B: { x0: number; y0: number; x1: number; y1: number }) {
   const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540, cell = 10, nx = Math.ceil((B.x1 - B.x0) / cell), ny = Math.ceil((B.y1 - B.y0) / cell);
@@ -926,6 +1012,7 @@ function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?
 const mitReben = async (d: Def) => { const roh = await fetchRaw(d, '-umgebung'); return ANDERADRIA(d) ? { ...roh, elements: [...roh.elements, ...(await rebenRoh()).elements] } : roh; };
 const mitBaeumen = async (d: Def, umgebung: any, bounds: any) => (umgebung && d.baumdecke !== false ? { ...umgebung, baumdecke: await baumdecke(d, bounds) } : umgebung);
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
+const nurHoehen = process.argv.includes('--nur-hoehen');
 const auszug = process.argv.find((a) => a.startsWith('--auszug='))?.slice(9);
 const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), nurBloecke = process.argv.includes('--nur-bloecke'), nurBaeume = process.argv.includes('--nur-baeume'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // Fehlende Rohdaten auf einmal aus einem Länderauszug schneiden, statt Overpass zu fragen (scripts/osm-auszug.ts)
@@ -943,6 +1030,13 @@ for (const d of HARBORS) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), depth = depthGrid(d, alt, null, await bodenVon(d));
     writeFileSync(datei, JSON.stringify({ ...alt, depth }));
     console.log(`${d.name}: Tiefenraster ${depth.nx} × ${depth.ny}, ${depth.source}`);
+    continue;
+  }
+  if (nurHoehen) {
+    if (!d.fein) { if (want.length) console.log(`${d.name}: ohne \`fein\`, übersprungen`); continue; }
+    const datei = `src/hafen/plans/${d.id}.json`, alt = JSON.parse(readFileSync(datei, 'utf8'));
+    writeFileSync(datei, JSON.stringify({ ...alt, feuer: await mitFernfeuer(d, alt, alt.feuer), hoehen: await feineHoehen(d, alt), fern: await fernufer(d, alt) }));
+    console.log(`${d.name}: Höhen und Fernufer aus GLO-30`);
     continue;
   }
   if (nurBaeume) {
@@ -977,7 +1071,7 @@ for (const d of HARBORS) {
   const raw = await fetchRaw(d);
   if (nurFeuer) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth, ...alt } = JSON.parse(readFileSync(datei, 'utf8'));
-    const feuer = feuerAus(d, raw);
+    const feuer = await mitFernfeuer(d, alt, feuerAus(d, raw));
     writeFileSync(datei, JSON.stringify({ ...alt, feuer, depth }));
     console.log(`${d.name}: ${feuer.length} Feuer`);
     continue;
@@ -990,7 +1084,7 @@ for (const d of HARBORS) {
     continue;
   }
   const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile, await bodenVon(d));
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) : {}), ...(d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung: await mitBaeumen(d, umgebung, plan.bounds), depth }));
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) : {}), ...(d.fein ? { feuer: await mitFernfeuer(d, plan, plan.feuer), hoehen: await feineHoehen(d, plan), fern: await fernufer(d, plan) } : d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung: await mitBaeumen(d, umgebung, plan.bounds), depth }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

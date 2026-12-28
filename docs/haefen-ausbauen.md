@@ -16,6 +16,7 @@ kennt, erkennt ihn vom Wasser aus wieder, und es ruckelt nicht. Woher welche Dat
 | Standorte der Bäume, an der Adria auch Macchia | ESA WorldCover | `--nur-baeume` |
 | Einzelbäume, Wald, Gebüsch, Äcker, Strände, Palmen | OpenStreetMap | `--nur-umgebung` |
 | Tonnen und Baken, Feuer | OpenStreetMap | `--nur-zeichen`, `--nur-feuer` |
+| mit `fein`: feine Höhen, fernes Ufer, ferne Feuer (ADR 0047) | Copernicus GLO-30, WorldCover, OpenStreetMap | `--nur-hoehen` |
 
 Die Teilläufe lassen Stege und Boxen unberührt, auf die Tests abgestimmt sind. Ohne Hafennamen laufen sie über alle Häfen. Nach einer Änderung für alle
 Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf sich ändern) und **jeden** Hafen im Bild ansehen.

@@ -15,6 +15,7 @@ export const eigenerName = (b: BoatPreset): [string, string] => b.id === 'vindo5
 export function bootsName(n: number): [string, string] { return [NAMEN[n % NAMEN.length], HAEFEN[(n * 7 + 3) % HAEFEN.length]]; }
 import { buildSteinmole } from './steinmole';
 import { buildHolzmole } from './holzmole';
+import { baueFernufer } from './fernufer';
 import { buildLandschaft } from './landschaft';
 import { Bootsfeld, FELD_AB, flaggenOrt } from './bootsfeld';
 import { buildFlagge } from './flagge';
@@ -426,7 +427,8 @@ export class HarborView {
       gs.forEach((g) => g.dispose());
     }
     if (h.schiffe) this.group.add(buildSchiffe(h.schiffe));
-    if (h.berge) this.group.add(baueBerge(h.berge));
+    if (h.berge) this.group.add(baueBerge(h.fern ? { ...h.berge, lagen: [h.berge.lagen[0].map(() => 0), ...h.berge.lagen.slice(1)] } : h.berge, h.fern ? 0 : undefined));
+    if (h.fern) this.group.add(baueFernufer(h.fern));
     if (h.windraeder) this.group.add(baueWindraeder(h.windraeder, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.haeuser) this.buildHaeuser(h, h.haeuser);

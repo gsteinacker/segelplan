@@ -112,6 +112,10 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Berge am Horizont** (`src/hafen/berge.json`, alle Häfen in Dalmatien, dazu alle Orte des Reviers Dubrovnik): Silhouette aus den Geländehöhen von EMODnet, `npx tsx scripts/import-berge.ts [hafen …]`; einzeln und mit
   Pausen, sonst weist der Dienst ab. Farben, Dunst und feine Zacken erfunden.
 - **Meeresgrund** (`src/view/grund.ts`): heller Kalk und Seegras in Dalmatien und Dänemark, Verteilung erfunden (Modell), nur fürs Bild.
+- **Feines Gelände und fernes Ufer** (`fein` im Import, bisher Ochseninseln; nachtragen mit `--nur-hoehen`, ADR 0047): Copernicus DEM GLO-30 (`scripts/gelaende.ts`, Kacheln ohne Anmeldung), Pflichtangabe: „produced
+  using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved“, dazu der Haftungssatz (Wortlaut
+  nach einer Websuche vom 2026-12-28, nicht am Lizenztext selbst geprüft). Ferne Feuer: `scripts/data/feuer-foerde.json`, OpenStreetMap, ODbL.
+- **Haushöhen:** Rund 90 % der Häuser haben in der Karte keine. Dann schätzt `hoeheNachGrundriss` (`src/hafen/planHarbor.ts`) nach der Grundfläche: Hütte, kleines Haus, Haus mit zwei Geschossen (Faustregel).
 - **Gehölze nach Satellitenkarte** (für alle Häfen, `baumdecke: false` schaltet ab; nachtragen mit `--nur-baeume`): Baumflächen, am Mittelmeer auch Buschland, aus ESA WorldCover 2021 v200 (10 m, Sentinel-1/-2,
   CC BY 4.0, `scripts/worldcover.ts`), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt. Vorgeschriebene Angabe: „© ESA WorldCover project 2021 / Contains modified
   Copernicus Sentinel data (2021) processed by ESA WorldCover consortium“. Am Ufer dicht, dahinter ausgedünnt; Höhe und Art der Bäume geschätzt. Mit den Fotos auf

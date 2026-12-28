@@ -4,6 +4,7 @@ import { leuchtet, lightSequence } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
 import { SEE } from './brandung';
 import { TIEFENFARBE } from './harborView';
+import { fernDunkel, fernOrte } from './fernufer';
 import { FENSTERLICHT } from './mauerwerk';
 import { TOPLICHT, disposeGroup } from './rigView';
 import { windradLage } from './windrad';
@@ -14,6 +15,8 @@ import { windradLage } from './windrad';
 
 const FARBE = { R: [1, 0.05, 0.03], G: [0.03, 1, 0.32], W: [1, 0.93, 0.8], warm: [1, 0.6, 0.26] } as const;
 const MAX = 620, NAH = 4;
+/** Tragweite (m) für ferne Feuer ohne Angabe, meist Tonnen: 3 sm geschätzt */
+const TRAGWEITE = 3 * 1852;
 
 /** Laterne eines Boots: Ort im Boot (x voraus, y hoch, z nach Steuerbord), sichtbar von … bis … Grad rechtweisend zum Bug */
 interface Laterne { ort: THREE.Vector3; farbe: keyof typeof FARBE; von: number; bis: number; nurMaschine?: boolean }
@@ -67,6 +70,8 @@ export class Nachtlichter {
           // ein Stück zur Kamera, sonst verdeckt das eigene Gehäuse das Licht
           vec4 vorn = projectionMatrix * vec4(mv.xyz * (1.0 - 0.35 / d), 1.0);
           gl_Position.z = vorn.z / vorn.w * gl_Position.w;
+          // jenseits der hinteren Bildebene: gleiche Stauchung wie das ferne Ufer (fernufer.ts), ein Stück davor
+          if (d > 1500.0) gl_Position.z = gl_Position.w * (0.99997 + 0.0000297 * min(1.0, (d * 0.97 - 1500.0) / 9500.0));
           gl_PointSize = aWert.x <= 0.0 ? 0.0 : uPx * aWert.y * (15.0 + 260.0 / d);
         }`,
       fragmentShader: `varying vec3 vFarbe;
@@ -116,7 +121,7 @@ export class Nachtlichter {
   /** tiefer: Land und Kai liegen um so viel unter dem mittleren Stand (Tide) */
   setNacht(an: boolean, h: Harbor, tiefer = 0) {
     this.group.visible = an;
-    FENSTERLICHT.value = an ? 0.9 : 0;
+    FENSTERLICHT.value = an ? 0.9 : 0; fernDunkel.value = an ? 0.04 : 1;
     SEE.uLicht.value = an ? 0.035 : 1;
     TIEFENFARBE.setScalar(an ? 0.035 : 1);
     TOPLICHT.color.set(an ? '#0b0d10' : '#ffffff');
@@ -134,7 +139,7 @@ export class Nachtlichter {
     for (const f of h.feuer ?? []) {
       // der Träger steht auch bei Tag da (seezeichen.ts)
       this.feuer.push({ i: this.n, seq: lightSequence(f.kennung), f });
-      this.setze(this.n++, f.x, f.z - tiefer, -f.y, FARBE[f.farbe], 1, 1.35);
+      this.setze(this.n++, f.x, f.z - tiefer, -f.y, FARBE[f.farbe], 1, f.fern ? 0.8 : 1.35);
     }
     for (const [x, y] of h.laternen ?? []) {
       saeule(x, y, echt ? 0.8 : 1.3, 5.6, 0.07, mast);
@@ -145,6 +150,8 @@ export class Nachtlichter {
     for (const w of h.windraeder ?? []) if (w.nabe + w.rotor / 2 >= 100) { const { x, y, k } = windradLage(w); this.setze(this.n++, x, (w.nabe * 1.04 + 8) * k - tiefer, -y, FARBE.R, 0.6, 0.6, 1e9); }
     // Ankerlicht: weißes Rundumlicht im Topp
     for (const n of h.neighbors) if (n.anker) this.setze(this.n++, n.x, n.boat.hull.loa * 1.4, -n.y, FARBE.W, 0.7, 1);
+    // Dörfer am anderen Ufer: erfunden, warm und schwach
+    if (h.fern) for (const [x, y, z] of fernOrte(h.fern, 90)) this.setze(this.n++, x, z + 5 - tiefer, -y, FARBE.warm, 0.3, 0.4, 1e9);
     if (echt) {
       // Straßenlaternen an den Häusern des Plans: erfunden, nur warm und weiß, damit niemand sie für ein Feuer hält
       const z = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
@@ -172,7 +179,9 @@ export class Nachtlichter {
     this.uniforms.uPx.value = px; this.uniforms.uZeit.value = t;
     for (const { i, seq, f } of this.feuer) {
       const farbe = leuchtet(seq, t) ? feuerFarbe(f, cam.position.x, -cam.position.z) : null;
-      this.wert.setX(i, farbe ? 1 : 0);
+      // ein fernes Feuer wird zum Rand seiner Tragweite hin schwächer und verschwindet dort
+      const nah = f.fern ? 1 - Math.hypot(f.x - cam.position.x, f.y + cam.position.z) / (f.weit ? f.weit * 1852 : TRAGWEITE) : 1;
+      this.wert.setX(i, farbe && nah > 0 ? (f.fern ? 0.4 + 0.6 * Math.min(1, nah * 2) : 1) : 0);
       if (farbe && f.sektoren) { const [r, g, b] = FARBE[farbe]; this.farbe.setXYZ(i, r, g, b); }
     }
     let i = this.n;

@@ -162,6 +162,12 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // Raps und Korn stehen gut kniehoch bis brusthoch: Vom Boot aus sieht man vor allem die Kante des Felds
   if (felder) for (let k = 0; k < huegel.length; k++) huegel[k] += felder.hoehe(k);
   if (dDeich) for (let k = 0; k < huegel.length; k++) if (land[k] && dDeich[k] < 5.5 && dWasser[k] > 2) huegel[k] += 1.5 * (1 - glatt(1, 5.5, dDeich[k])) * glatt(2, 7, dWasser[k]) * glatt(3, 8, dHaus[k]);
+  // Steile Uferhänge (über 35°) sind hier abgebrochen und zeigen sandigen Lehm (Foto der Ochseninseln)
+  if (h.fern) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const k = j * nx + i; if (!huegel[k] || dWasser[k] > 26) continue;
+    const steil = Math.hypot(huegel[k + 1] - huegel[k - 1], huegel[k + nx] - huegel[k - nx]) / (2 * zelle);
+    bild.data[k * 4 + 1] = Math.max(bild.data[k * 4 + 1], Math.round(255 * glatt(0.6, 0.85, steil + (rauschen(i / 9, j / 9) - 0.5) * 0.3)));
+  }
   c.putImageData(bild, 0, 0);
   const maske = new THREE.CanvasTexture(cv);
   maske.flipY = false;

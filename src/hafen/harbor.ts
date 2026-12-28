@@ -228,6 +228,8 @@ export interface Feuer {
   sektoren?: { farbe: FeuerFarbe; von: number; bis: number }[];
   /** sitzt auf einer Tonne; internationale Nummer der Feuerliste */
   tonne?: boolean; nr?: string;
+  /** Tragweite (sm); fern: weit außerhalb des Ausschnitts, nur als Licht am Horizont */
+  weit?: number; fern?: boolean;
   /** Leuchtturm: der Turm steht als Wahrzeichen im Hafen, ein eigener Träger entfällt */
   turm?: boolean;
 }
@@ -314,6 +316,8 @@ export interface Harbor {
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
   windraeder?: Windrad[];
+  /** das Ufer ringsum bis 7 km, nur fürs Bild */
+  fern?: import('../view/fernufer').Fernufer;
   /** Berge am Horizont (berge.json) */
   berge?: import('../view/berge').Bergkulisse;
   /** Breite, gepflasterte Uferpromenade */
