@@ -80,6 +80,16 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **C2 Prägendes je Hafen abhaken** (Schritt 3 der [Abnahme](../haefen-ausbauen.md#abnahme-pflicht-für-jeden-hafen)), zuerst in den neuen Revieren Elbe und Weser und Flensburger Förde.
 - [ ] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in [Bremerhaven][bremerhaven], Segler im [Museumshafen Flensburg][flensburg-museum], „Bonavista“ in [Marstal][marstal] (Maße fehlen).
 - [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing].
+- [ ] **C4a Weserfähre Vegesack–Lemwerder** (Idee vom 2026-12-28, für später): pendelt zwischen dem Anleger in [Vegesack][vegesack] und Lemwerder, erst als Kulisse am Anleger, dann als fahrendes Schiff, dem man ausweichen muss. Zusammen mit den passierenden Schiffen bauen.
+- [ ] **C4b Werft und Liegeplätze in [Svendborg][svendborg-stadt]** (gemeldet 2026-12-28): Auf Frederiksø fehlen die Werften (Ring-Andersen mit Helling, Dock und alten Holzschiffen; Petersen & Sørensen mit Schwimmdocks), und an den Stegen macht man in Wirklichkeit anders fest als bei uns.
+  Baustein `werft` steht (`src/view/werft.ts`). Quellen zum Auswerten: [Lageplan mit Docks](https://www.trafikstyrelsen.dk/Media/638839287488300097/Bilag%207%20-%20Situationsplan%20med%20positionsnumre%20og%20udvidelse%20af%20dokke%20-%201-750.PDF), [Hafenkarte 2021 mit Kais für Sportboote](https://www.trafikstyrelsen.dk/media/18515/svendborghavn_kort_sommer2021.pdf). Festmachen (Dalben, Bojen, Ausleger, längsseits) ist noch nicht belegt.
+- [ ] **C4c Weitere Schleusen** (Frage vom 2026-12-28; bisher Lemmer, Bremerhaven und die Übungsschleuse). Schon im Bild unserer Häfen laut OpenStreetMap: [Stavoren][stavoren] (Johan Frisosluis, dazu die alte Seeschleuse), [Vlissingen][vlissingen], [Workum][workum], [Medemblik][medemblik] (Westerhavensluis),
+  [Hindeloopen][hindeloopen], [Middelburg][middelburg], [Glückstadt][glueckstadt]; Rolle für Sportboote jeweils prüfen. Ebenso [Lemmer][lemmer-ort] (Riensluis), [Enkhuizen][enkhuizen] (zwei ohne Namen in der Karte), Stade (Holzhafen), Cuxhaven (Seeschleuse am Fischereihafen).
+  Knapp außerhalb: Enkhuizen (Naviduct und Krabbersgatsluis), Veere (Grote und Kleine Sluis, Kanal nach Middelburg), Lemmer (Prinses Margrietsluis), Vlissingen (große und kleine Seeschleuse), Workum (Zeesluis), Medemblik (Overlekersluis), Hooksiel,
+  Vegesack (Lesumsperrwerk), Bremerhaven (Kaiser-, Nord- und Fischereihafenschleuse).
+  Neue Orte, Niederlande: Kornwerderzand, Den Oever. Jade und Ostfriesland: Harlesiel, Wilhelmshaven, Mariensiel, Emden (Große Seeschleuse, Nesserlander, Borssumer und Kesselschleuse), Oldersum, Leysiel/Greetsiel. Ems und Leda: Leer, Weener, Papenburg.
+  Weser und Hunte: Elsfleth, Oldenburg, Bremen (Oslebshausen, Hemelingen). Elbe und Nord-Ostsee-Kanal: Brunsbüttel, Otterndorf (Hadelner Kanal), Gieselau, Kasenort (Stör). Eider und Husum: Friedrichstadt, Nordfeld, Lexfähre, Husum (Sperrwerk).
+  Empfehlung: zuerst Stavoren, dann Vlissingen, Hooksiel, Enkhuizen. Tore in Hoorn und Zierikzee sind Sperrtore und stehen meist offen.
 - [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
 - [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell.
 - [ ] **C7 Passierende Schiffe** (Idee vom 2026-12-28): Fischer, Frachter, Segelboote, Polizei und Seenotretter, je nach Revier, etwa Frachter auf der Elbe, Kutter in der Nordsee, Ausflugsdampfer auf der Förde.
@@ -104,7 +114,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen.
 - [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
 - [ ] **D13 Einordnung Altstadt oder Marina** durchsehen, sie ist von Hand gesetzt.
-- [ ] **D14 Revierkacheln heller** (Wunsch vom 2026-12-28, Auswahl offen): Heute dunkle Karte auf dunkler Fläche mit dunklem Grund. Drei Entwürfe als Bild zeigen, dann einen bauen, alles hinter dem Schalter `startbild`: **Entwürfe gezeigt 2026-12-28** (breit und iPhone-Größe), Empfehlung nach den Bildern jetzt C; Wahl offen.
+- [x] **D14 Revierkacheln heller** (Wunsch vom 2026-12-28, Auswahl offen): Heute dunkle Karte auf dunkler Fläche mit dunklem Grund. Drei Entwürfe als Bild zeigen, dann einen bauen, alles hinter dem Schalter `startbild`: **Entwürfe gezeigt 2026-12-28** (breit und iPhone-Größe), Empfehlung nach den Bildern jetzt C; gewählt am selben Tag: **B**. Eingebaut hinter `startbild`; nachts bleibt alles dunkel. Offen: Safaris Leiste am unteren Rand bleibt auch am Tag dunkel.
   - **A Foto mit kleiner Karte:** das schönste Hafenbild des Reviers in voller Farbe, oben rechts eine helle Seekarte als Medaillon, Name auf einem schmalen hellen Band statt auf dunklem Verlauf.
   - **B Helle Seekarte:** Kacheln wie eine Papierseekarte (Land sandgelb, Flachwasser hellblau, Tiefwasser fast weiß, Häfen als Punkte in Magenta), dunkle Schrift.
   - **C Gezeichnete Postkarte:** je Revier ein Motiv in kräftigen Farben, z. B. Steilküste und Leuchtturm, Wattpriel, Kirchturm und Zypressen.
@@ -135,7 +145,8 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
   dazu iPhone-Simulator und möglichst ein älteres Tablet. `scripts/hafen-tempo.ts` bekommt dafür `--zeit=`. Vorab gemessen, nur Stufe des Skripts und nur am Mac: Abend jetzt gegen Tag vorher in Dubrovnik und
   Sønderborg ohne Unterschied (3,9 bis 4,1 gegen 3,9 bis 4,8 ms, 2,5 gegen 2,5 bis 2,6 ms je Bild).
   **Mac gemessen 2026-12-28** (`hafen-tempo.ts --zeiten`, Dubrovnik und Terschelling, drei Stufen): Abend wie Tag oder schneller, Nacht meist schneller (Stufe Hoch: Tag 3,8 bis 4,7, Abend 3,3 bis 4,0, Nacht 2,4 bis 3,2 ms je Bild).
-  Das erste Umschalten auf Nacht braucht einmalig 0,2 bis 2,2 s; das verdeckt die Überblendung. Offen: iPhone-Simulator und ein echtes älteres Tablet.
+  Das erste Umschalten auf Nacht braucht einmalig 0,2 bis 2,2 s; das verdeckt die Überblendung. **Safari im iPhone-Simulator** (`safari-simulator.ts --tempo=`): in allen Stufen und Zeiten 60 Bilder je Sekunde, Rechenzeit 1,4 bis 4,6 ms je Bild. Das allererste Umschalten auf Nacht dauerte dort bis 13,7 s (Dubrovnik, Stufe Einfach), danach 0,2 bis 1,6 s.
+  Offen: ob das auf echten iPhones auch so lange dauert (der Simulator übersetzt die Zeichenprogramme anders); `vorbereiten()` wartet höchstens 10 s. Dazu ein echtes älteres Tablet.
 - [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen

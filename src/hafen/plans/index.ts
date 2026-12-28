@@ -1878,6 +1878,23 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ohnePlaetze: [{ x0: 0, y0: -900, x1: 260, y1: -640 }, { x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 }],
     start: { x: -60, y: -225, psiDeg: 8 }, startAufgabe: { x: 262, y: -170, psiDeg: 8 },
     fairways: [{ line: [[-60, -225], [150, -190], [255, -172], [330, -164], [381, -143], [420, -100], [450, -75]], w: 16, depth: 3 }],
+    // Werften in Lemwerder: gegenüber Abeking & Rasmussen (An der Fähre 2), weiter westlich Lürssen. Grundrisse aus OpenStreetMap, Höhen nach Fotos geschätzt
+    pflaster: [[[-22, -644], [90, -561], [92, -504], [-9, -367], [-150, -471]]], // Werfthof von Abeking & Rasmussen
+    wahrzeichen: [
+      { art: 'werft', x: -20.2, y: -511.9, psiDeg: 36.4, teile: [
+        { r: [-20.3, -162, 15.8, -101], h: 27, wand: '#eceeee', dach: '#c9cccb', schau: 'u+', streifen: { n: 5, breit: 3.6, unten: 4, oben: 21 } },
+        { r: [-76, -101, 15.8, -41], h: 23, wand: '#e4e6e6', dach: '#c4c7c6', schau: 'u+', band: [6, 10], schrift: [{ text: 'ABEKING & RASMUSSEN', mitte: 25, z: 17.5, breit: 27, hoch: 2.2, farbe: '#4b555c' }] },
+        { r: [-76, -3, -17, 87], h: 22, wand: '#e2e4e4', dach: '#bfc3c2' },
+        { r: [-17, 21.6, 20, 101], h: 26, wand: '#eceeee', dach: '#c9cccb', schau: 'v-', tor: [6, 31, 22] },
+        { r: [20, 21.6, 64.2, 101], h: 15, wand: '#e4e6e6', dach: '#b4b8b7' },
+        { r: [64.2, 8, 85, 26], h: 11, wand: '#e9e9e4', dach: '#a9adac', schau: 'u+', streifen: { n: 7, breit: 1.8, unten: 2, oben: 9.6 } },
+        { r: [64.2, 26, 85, 89], h: 13, wand: '#eceeee', dach: '#a9adac', schau: 'u+', streifen: { n: 9, breit: 2.6, unten: 1.6, oben: 11, bis: 52 }, schrift: [{ text: 'A&R', mitte: 58.5, z: 7, breit: 5, hoch: 3.4, farbe: '#c1272d' }] },
+      ] },
+      { art: 'werft', x: -673.6, y: -88.9, psiDeg: -125.1, teile: [
+        { r: [-75.6, 7, 89, 66.3], h: 16, wand: '#e6dcb4', dach: '#dedfd8', giebel: 3, schau: 'u-', tor: [24, 36, 11] },
+        { r: [0, -69.4, 101, 7], h: 15, wand: '#8f5f4b', dach: '#d3cfc4', giebel: 3 },
+      ] },
+    ],
     // Klappbrücke für Fußgänger: Lage aus OpenStreetMap, Maße geschätzt
     klapp: [{ name: 'Die Klappbrücke', x: 380.5, y: -142.7, psi: (44 * Math.PI) / 180, weite: 12, bahn: 2.8, hoch: 2.4, gesamt: 40 }],
     box: [468, -45], boxText: 'am Steg im Vegesacker Hafen', quay: [425, -66], quayText: 'an der Westkaje',

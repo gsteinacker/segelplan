@@ -2,6 +2,7 @@
 // was seitlich herausragt oder abgeschnitten ist. Nur auf dem Mac mit Xcode. Tempo, Wärme und Speichergrenzen zeigt nur ein echtes Gerät.
 //
 // Aufruf: npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=startbild] [--aus=<Ordner>]
+// Mit --tempo=<hafen,hafen>: statt der Bilder Tag, Abend und Nacht in drei Grafikstufen messen (E16).
 // Ohne `safaridriver`: Der findet die Simulatoren von Xcode 27 nicht („no session hosts“, 2026-12-28). Stattdessen liefert ein kleiner Server die App mit einem
 // Botenskript aus, das sich Aufgaben abholt und Ergebnisse zurückschickt; Bilder macht `simctl`.
 
@@ -13,7 +14,7 @@ import { join } from 'node:path';
 import { baue } from './hafen-chrome';
 
 const wert = (n: string, sonst: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? sonst;
-const geraet = wert('geraet', 'iPhone 17e'), probe = wert('probe', ''), aus = wert('aus', '') || mkdtempSync(join(tmpdir(), 'segelplan-safari-'));
+const geraet = wert('geraet', 'iPhone 17e'), probe = wert('probe', ''), tempo = wert('tempo', ''), aus = wert('aus', '') || mkdtempSync(join(tmpdir(), 'segelplan-safari-'));
 const warte = (ms: number) => new Promise((r) => setTimeout(r, ms)), simctl = (...a: string[]) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8' });
 
 type Sim = { name: string; udid: string; state: string };
@@ -44,6 +45,12 @@ for (const e of document.querySelectorAll('button, a, select, label, h1, h2, h3,
 }
 return { b, h: innerHeight, breit: document.documentElement.scrollWidth, m: [...new Set(m)], fehler: window.__fehler || [] };`;
 
+/** läuft in der Seite: Tag, Abend, Nacht nacheinander. Der Simulator zeichnet mit der Grafik des Macs und höchstens 60 Bilder je Sekunde: Der Vergleich der Tageszeiten zählt, nicht die Zahl selbst */
+const TEMPO = `return (async () => { const H = window.__hafen, r = H.stage.renderer, alt = r.render.bind(r), out = {}; let cpu = 0; r.render = (...a) => { const t = performance.now(); alt(...a); cpu += performance.now() - t; };
+const bilder = async (n) => { const z = []; for (let v = performance.now(); z.length < n;) { await new Promise((f) => requestAnimationFrame(f)); const j = performance.now(); z.push(j - v); v = j; } return z.sort((a, b) => a - b); };
+for (const zeit of ['tag', 'abend', 'nacht']) { H.stelleZeit(zeit); const w = await bilder(40); cpu = 0; const z = await bilder(180); out[zeit] = { mitte: z[90], p95: z[171], cpu: cpu / 180, wechsel: w[39] }; }
+return { out, fehler: window.__fehler || [] }; })();`;
+
 const frisch = sim.state !== 'Booted', app = await baue(process.cwd());
 const server = createServer(async (q, a) => {
   const u = new URL(q.url!, 'http://x');
@@ -72,13 +79,22 @@ try {
   };
   const tippe = (wahl: string) => js(`const e = [...document.querySelectorAll(${JSON.stringify(wahl)})].find((x) => x.offsetParent || x.getClientRects().length); if (!e) return false; e.click(); return true`);
   const q = probe ? `probe=${probe}` : '';
+  if (tempo) for (const hafen of tempo.split(',')) for (const stufe of ['einfach', 'normal', 'hoch']) {
+    if (seite) await js(`localStorage.setItem('hafen.qualitaet', '${stufe}')`); else { await zu('/hafenkino/hilfe/'); await js(`localStorage.setItem('hafen.qualitaet', '${stufe}')`); }
+    await zu(`/hafenkino/?hafen=${hafen}&boot=hr352&zeit=tag`); await warte(2500);
+    const e = await js(TEMPO); if (e.fehler.length) auffaellig += e.fehler.length;
+    for (const [zeit, o] of Object.entries(e.out as Record<string, { mitte: number; p95: number; cpu: number; wechsel: number }>)) console.log(`${hafen} ${stufe} ${zeit}: Bildabstand ${o.mitte.toFixed(1)} ms, langsamste 5 % ab ${o.p95.toFixed(1)} ms, Rechenzeit je Bild ${o.cpu.toFixed(1)} ms, längstes Bild beim Umschalten ${o.wechsel.toFixed(0)} ms`);
+    for (const f of e.fehler) console.log('    ' + f);
+  }
+  else {
   await zu('/segelschule/'); await schau('1-segelschule');
   await zu(`/hafenkino/?${q}`); await schau('2-hafenkino-start');
   await zu(`/hafenkino/?hafen=langballigau${q && `&${q}`}`); await schau('3-hafenkino-hafen');
-  if (await tippe('#startleiste .los, .sb-los')) await schau('4-hafenkino-fahrt');
+  if (await tippe('#startleiste .los, #startdock .los, .sb-los')) await schau('4-hafenkino-fahrt');
   await zu('/hafenkino/hilfe/'); await schau('5-hafenkino-hilfe');
   await zu('/segelplan/'); await schau('6-segelplan');
   await zu('/kartentisch/'); await schau('7-kartentisch');
+  }
   console.log(`${auffaellig ? `${auffaellig} Auffälligkeiten` : 'Nichts auffällig'}. Bilder: ${aus}`);
 } finally {
   server.closeAllConnections(); server.close(); await app.ende();

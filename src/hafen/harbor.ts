@@ -66,6 +66,13 @@ export interface Windrad { x: number; y: number; nabe: number; rotor: number }
 export interface Schiff { art: 'segler' | 'faehre' | 'dampfer' | 'rahsegler' | 'frachter'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 interface Beltbruecke { x: number; y: number; psiDeg: 0; von: [number, number]; bis: [number, number]; h: number; pfeiler: number[]; turm: number; b: number }
+/** Halle einer Werft: Rechteck [u0, v0, u1, v1] im Rahmen der Werft, Höhe h. `giebel`: so viele Schiffe mit flachem Giebeldach, Firste längs u.
+ *  Alles Weitere sitzt auf der Seite `schau` (Maße in m ab ihrer linken Ecke): Fensterstreifen, Tor [von, bis, Höhe], Band [unten, oben], Schriftzüge */
+export interface Werftteil {
+  r: [number, number, number, number]; h: number; wand: string; dach: string; giebel?: number; schau?: 'u+' | 'u-' | 'v+' | 'v-';
+  streifen?: { n: number; breit: number; unten: number; oben: number; /** nur bis hierher (m), sonst die ganze Seite */ bis?: number }; tor?: [number, number, number]; band?: [number, number];
+  schrift?: { text: string; mitte: number; z: number; breit: number; hoch: number; farbe: string }[];
+}
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'bake'; x: number; y: number; psiDeg: number }
   /** Windmühle: b = Durchmesser unten, h = Höhe bis zur Haube; psiDeg: wohin die Flügel schauen */
@@ -113,6 +120,8 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'stufenturm'; x: number; y: number; psiDeg: number; h: number; pts: [number, number][]; stufen: [number, number, number, number, number][]; band: [number, number] }
   /** Elbphilharmonie: gemauerter Speicher auf dem Umriss pts (Weltkoordinaten) bis h1, darüber zurückgesetzte Fuge und Glasbau mit Wellendach bis h; x, y: Mitte */
   | { art: 'elbphilharmonie'; x: number; y: number; psiDeg: 0; h1: number; h: number; pts: [number, number][] }
+  /** Werfthallen (src/view/werft.ts), Teile im Rahmen psiDeg um x, y */
+  | { art: 'werft'; x: number; y: number; psiDeg: number; teile: Werftteil[] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
@@ -191,6 +200,7 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   if (w.art === 'burg') return punktIn(w.pts, x, y) || punktIn(w.hof, x, y);
   if (w.art === 'stadtmauer') return w.tuerme.some((t) => punktIn(t.pts, px, py));
   if (w.art === 'badehotel') return Math.hypot(x - 34, y - 6) < 12; // Mitte des Umrisses
+  if (w.art === 'werft') { const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = (px - w.x) * c + (py - w.y) * s, v = -(px - w.x) * s + (py - w.y) * c; return w.teile.some(({ r }) => u > r[0] && u < r[2] && v > r[1] && v < r[3]); }
   if (w.art === 'stufenturm') { // Mitte des Umrisses, auf den Meter genau reicht
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c, xs = w.pts.map((p) => p[0]), ys = w.pts.map((p) => p[1]);
     return Math.hypot(u - (Math.min(...xs) + Math.max(...xs)) / 2, v - (Math.min(...ys) + Math.max(...ys)) / 2) < 15;

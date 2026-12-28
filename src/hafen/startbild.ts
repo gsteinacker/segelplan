@@ -152,8 +152,8 @@ export function startbild(o: Opt): Startbild {
     // Wo das Kartenblatt zu Ende ist, läuft das Land weich ins Wasser
     const saum = (an: boolean, t: string, quer: boolean) => (an ? `<g transform="${t}"><rect x="-9" y="-9" width="${quer ? W * rand : W + 18}" height="${quer ? H + 18 : H * rand}" fill="url(#sb${quer ? 'q' : 's'}${nr})"/></g>` : '');
     const stufen = '<stop offset=".12" class="sb-wasser"/><stop offset="1" class="sb-wasser" stop-opacity="0"/>';
-    return `<svg viewBox="${a.x} ${a.y} ${a.vw} ${a.vh}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sbq${nr}">${stufen}</linearGradient><linearGradient id="sbs${nr}" x2="0" y2="1">${stufen}</linearGradient></defs>`
-      + `<path class="sb-land" d="${r.kueste}"/><path class="sb-see" fill-rule="evenodd" d="${r.seen}"/>`
+    return `<svg viewBox="${a.x} ${a.y} ${a.vw} ${a.vh}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sbq${nr}">${stufen}</linearGradient><linearGradient id="sbs${nr}" x2="0" y2="1">${stufen}</linearGradient><clipPath id="sbk${nr}"><rect width="${W}" height="${H}"/></clipPath></defs>`
+      + `<g clip-path="url(#sbk${nr})"><path class="sb-flach" d="${r.kueste}"/></g><path class="sb-land" d="${r.kueste}"/><path class="sb-see" fill-rule="evenodd" d="${r.seen}"/>`
       + saum(a.x < -1, '', true) + saum(a.x + a.vw > W + 1, `translate(${W} 0) scale(-1 1)`, true) + saum(a.y < -1, '', false) + saum(a.y + a.vh > H + 1, `translate(0 ${H}) scale(1 -1)`, false)
       + (punkte ? Object.values(r.haefen).map(([lon, lat]) => `<circle class="sb-punkt" cx="${((lon - w) / (e - w)) * W}" cy="${((n - lat) / (n - s)) * H}" r="${3.6 * a.f}" stroke-width="${1.6 * a.f}"/>`).join('') : '') + '</svg>';
   }
