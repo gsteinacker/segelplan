@@ -40,6 +40,7 @@ interface Szene {
 }
 const SZENEN: Szene[] = [
   { name: 'flensburg', hafen: 'flensburg', boot: { x: -52, y: -150, kurs: 215 }, kamera: [-22, -118, 5], blick: [-118, -232, 12], motor: true },
+  { name: 'svendborg', hafen: 'svendborg-stadt', boot: { x: 232, y: 385, kurs: 20 }, kamera: [262, 362, 5], blick: [205, 425, 7], motor: true },
   { name: 'hamburg', hafen: 'hamburg', boot: { x: -40, y: -345, kurs: 60 }, kamera: [-95, -385, 6], blick: [180, -330, 26], motor: true },
   { name: 'middelfart', hafen: 'middelfart', boot: { x: -215, y: -30, kurs: 165 }, kamera: [-238, 6, 9], blick: [-150, -130, 6], motor: true },
   { name: 'dubrovnik', hafen: 'dubrovnik', schiff: 'avenir', boot: { x: 150, y: -95, kurs: 290 }, kamera: [185, -112, 5], blick: [-60, -40, 14] },

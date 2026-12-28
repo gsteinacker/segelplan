@@ -82,7 +82,7 @@ const nullpunkt = (d: Def): [number, number] => d.ursprung ?? [(d.bbox[0] + d.bb
 
 const HARBORS: Def[] = [
   { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40 },
-  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40 }, // nach Norden bis über die Einfahrt an der Werft
+  { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40, bloecke: true }, // nach Norden bis über die Einfahrt an der Werft
   { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, bloecke: true, ohne: [586254782] },
   // Gammel Havn und Nyhavn am engen Belt, südlich der neuen und westlich der alten Brücke
   { id: 'middelfart', name: 'Middelfart (Gammel Havn)', bbox: [55.5025, 9.7150, 55.5145, 9.7420], harbourDepth: 3.5, ddm: 'middelfart', stadt: 40, bloecke: true },

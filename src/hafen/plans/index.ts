@@ -176,6 +176,28 @@ const FAABORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
   ...([[363, -143], [384, -159], [380, -120], [387, -115], [467, -155], [499, -159], [414, -190], [340, -256], [348, -230]] as const).map(([x, y]) => ({ x, y, r: 6, wand: '#2c2724', dach: '#4a4b4d', h: 6 })),
 ];
 
+/** Marstal: „Bonavista“ (Schoner von 1914, Lage aus OpenStreetMap) am Stadtkai, die Fähre nach Rudkøbing in ihrem Bett. Maße, Masten und Farben geschätzt */
+const MARSTAL_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'segler', x: -427.1, y: 478.7, psiDeg: 96.2, l: 27, b: 6.8, farbe: '#1e2226', masten: 3 },
+  { art: 'faehre', x: -499.8, y: 897.4, psiDeg: 38.7, l: 40, b: 10, farbe: '#f2f2ee' },
+];
+/** Marstal: Det Røde Pakhus und Motorfabrikken, Lage aus OpenStreetMap, Farbe nach Namen bzw. Gesamteindruck, Höhen geschätzt */
+const MARSTAL_HAUS: NonNullable<PlanConfig['einzelhaus']> = [{ x: -511, y: 772, r: 12, wand: '#9c3b2e', dach: '#4a4b4d', h: 9 }, { x: -505, y: 529, r: 10, wand: '#a8523c', dach: '#8f4a3a', h: 8 }];
+
+/** Svendborg: alte Frachtsegler an der Sejlskibsbro und an der Werftinsel, Ærø-Fähre (knapp 50 m, ing.dk), Inselfähre und Ausflugsschiff „Helge“ an ihren
+ *  Anlegern. Anleger aus OpenStreetMap; welche Segler dort liegen, wechselt: Zahl, Maße und Farben erfunden */
+const SVENDBORG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'segler', x: 207, y: 441.8, psiDeg: 103.7, l: 26, b: 6.2, farbe: '#1e2226', masten: 2 }, { art: 'segler', x: 215.5, y: 406.8, psiDeg: 103.7, l: 24, b: 6, farbe: '#7a2620', masten: 2 },
+  { art: 'segler', x: 194, y: 439, psiDeg: 103.7, l: 20, b: 5.4, farbe: '#e9e4d6', masten: 1 }, { art: 'segler', x: 202.1, y: 403.9, psiDeg: 283.7, l: 23, b: 5.8, farbe: '#274a3a', masten: 2 },
+  { art: 'segler', x: 278.1, y: 725.1, psiDeg: 57.6, l: 20, b: 5.4, farbe: '#2c5a86', masten: 1 }, { art: 'segler', x: 310.3, y: 599, psiDeg: 104.4, l: 34, b: 7.4, farbe: '#e9e4d6', masten: 3 },
+  { art: 'faehre', x: 235.6, y: 491.7, psiDeg: 130, l: 48, b: 12, farbe: '#f2f2ee' }, { art: 'faehre', x: 225.8, y: 657.2, psiDeg: 105.9, l: 30, b: 8, farbe: '#24458c' },
+  { art: 'dampfer', x: 212.8, y: 732.5, psiDeg: 137, l: 22, b: 5, farbe: '#f2f2ee' },
+];
+/** Svendborg: An der Sejlskibsbro und neben dem Segler an der Werft liegen die alten Schiffe, dort keine Yachten */
+const SVENDBORG_KAI: NonNullable<PlanConfig['ohnePlaetze']> = [{ x0: 176, y0: 365, x1: 232, y1: 470 }, { x0: 262, y0: 705, x1: 294, y1: 745 }];
+/** Svendborg: Det Gule Pakhus (Kornspeicher), Lage aus OpenStreetMap, Farbe nach dem Namen, Höhe geschätzt */
+const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [{ x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 }];
+
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
 
@@ -288,7 +310,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Zur Marina geht es durch die betonnte Rinne nach Westen, in den alten Hafen geradeaus nach Süden. Die Fähre fehlt. ${OSTSEE}`,
   },
   {
-    id: 'marstal', stadtkai: true, name: 'Marstal', laden: () => import('./marstal.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'marstal', stadtkai: true, schiffe: MARSTAL_SCHIFFE, einzelhaus: MARSTAL_HAUS, name: 'Marstal', laden: () => import('./marstal.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
     // Kirche: Lage aus OpenStreetMap; Höhe und Farben des Turms angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -838, y: 729, psiDeg: 13, b: 7, h: 17, helm: 10, dach: '#3f444a', wand: '#ece7da' }],
     // Einfahrt im Norden an der Werft, zwischen dem Kopf der langen Mole (≈ −430/880) und der Landzunge (≈ −470/880). Start im betonnten
@@ -302,7 +324,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[300, 430], [362, 326], [549, 104], [620, 20]], w: 30, depth: 2.5, luecke: true }],
     box: [-374.5, 151.5], boxText: 'an einem der langen Stege vor dem Kai',
     quay: [-414.5, 68.5], quayText: 'am Kai zwischen zwei Stegen',
-    hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Die Fähren und der Strom quer vor der Einfahrt fehlen. ${OSTSEE}`,
+    hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Der Strom quer vor der Einfahrt fehlt, die Fähre fährt nicht. ${OSTSEE}`,
   },
   {
     id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0008, flaggen: DK_FLOTTE,
@@ -536,7 +558,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Bleib genau zwischen den Pricken: Die Rinne ist nur etwa 10 m breit und 2 m tief, daneben wird es sofort flach. In Wirklichkeit versandet sie zeitweise. ${OSTSEE}`,
   },
   {
-    id: 'svendborg', stadtkai: true, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'svendborg', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
     // St. Nikolai (Backstein, Laterne in Kupfer) und Vor Frue Kirke: Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
@@ -548,7 +570,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Im Svendborgsund läuft oft kräftiger Strom, der hier fehlt. ${OSTSEE}`,
   },
   {
-    id: 'svendborg-stadt', stadtkai: true, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'svendborg-stadt', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
     // Kirchen wie oben
     wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
     // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt
@@ -557,7 +579,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: 400, y: 868, psiDeg: 185 },
     box: [250, 850], boxText: 'im Nordre Havn am langen Steg vor der Altstadt',
     quay: [186, 790], quayText: 'am Kai vor der Altstadt',
-    hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fehlen, ebenso der oft kräftige Strom im Sund. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
+    hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fahren nicht, und der oft kräftige Strom im Sund fehlt. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },
   {
     id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0008, flaggen: DK_FLOTTE,

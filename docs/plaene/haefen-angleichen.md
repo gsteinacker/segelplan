@@ -84,7 +84,7 @@ Medemblik, Veere, Zierikzee; Greetsiel, Helgoland, Norderney; danach die übrige
 ### Reihenfolge
 
 1. **Yachthafen Sønderborg:** Wege, Hecken, Dächer, Bäume nach Satellitenkarte, Hafengebäude nach Fotos. Die Einfahrt ist erledigt; ein Foto davon fehlt noch.
-2. **Marstal und Svendborg:** viel besucht, Flachdächer, keine Wege.
+2. **Marstal und Svendborg:** viel besucht, Flachdächer, keine Wege. Seit 2026-12-28 liegen dort Schiffe und Fähren an ihren Anlegern, dazu Rotes und Gelbes Packhaus und Marstals Häuserblocks. Offen: Fotos der Hafenfront (Hallen und Schuppen sehen noch aus wie Wohnhäuser), Maße der „Bonavista“.
 3. **Kleine Inselhäfen im Smålandsfahrwasser:** Nyord, Femø, Vejrø, Omø, Agersø. Ländlich, dort bringt die Karte am meisten.
 4. **Greetsiel, Hooksiel**, danach die übrige Deutsche Bucht.
 5. **Stavoren, Workum, Hindeloopen.**

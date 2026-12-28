@@ -19,6 +19,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Alte Segler in Svendborg und Marstal',
+    text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
+    bild: { name: 'svendborg', alt: 'Die Auguste vor den alten Holzschiffen an der Seglerbrücke in Svendborg' },
+    link: { href: '/hafenkino/?hafen=svendborg-stadt', text: 'Nach Svendborg' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Neues Revier: Elbe und Weser',
     text: 'Mit dem Strom nach Hamburg: In den City-Sporthafen geht es zwischen Cap San Diego und Elbphilharmonie, und die Tide setzt quer zur Einfahrt. Dazu kommen Wedel, Stade, Glückstadt mit seinem Binnenhafen, Vegesack und Fedderwardersiel. In Bremerhaven führt eine Schleuse in den Neuen Hafen zum Schulschiff Deutschland.',
     bild: { name: 'hamburg', alt: 'Die Auguste auf der Norderelbe vor der Elbphilharmonie' },
