@@ -12,7 +12,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 |---|---|---|---|
 | **A** | Häuser und Dächer | 0 | fertig (2026-12-28); Rückfragen in M19 und M23 |
 | **B** | Stege, Brücken und Bauten im Wasser | 3 | Brücken, Lücken, Häuser im Wasser fertig (2026-12-28); B3 und B8 warten auf Fotos (M20), B7 zum Teil |
-| **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
+| **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
 | **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 2 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 14 | M2, M3, M10, M11 und M14 bis M23; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 15 | M2, M3, M10, M11 und M14 bis M24; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -62,6 +62,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [x] **A8 Speicherstadt** als Backsteinzeile, Atlantic Hotel und Columbus-Center in [Bremerhaven][bremerhaven]. **Fertig 2026-12-28:** 29 Speicherhäuser mit Kupferdächern und Winden, Sail City (86 m) und Columbus-Center. Einzelheiten geschätzt, siehe `docs/data.md`; Rest in M23.
 - [x] **A9 Häuserblocks auf [Helgoland][helgoland]:** Dort stecken Gebäudeteile ineinander, erst filtern, dann `--nur-bloecke`. **Fertig 2026-12-28:** Der Import überspringt Gebäudeteile, die unter vorhandenen Häusern liegen. Auf Helgoland blieb danach nur die Schule übrig, sie wird noch nicht gezeichnet (M23).
 - [x] **A11 Häuser verfeinern:** feine weiße Striche an Fensterachsen, Fassaden ohne Fenster; Ziegel aus Fotos nur in der Stufe „Hoch“, erst nach A1. **Fertig 2026-12-28:** Fenster verschwimmen in der Ferne richtig statt weiß zu werden, jede Achse hat ein Fenster. Ziegel aus Fotos nicht umgesetzt.
+- [x] **A12 Große Häuser und Kirchen in Deutschland** (gemeldet am 2026-12-28 in [Stade][stade]): Kirchenschiffe und große Altstadthäuser standen als weiße Neubauten mit Flachdach da. **Fertig:** Dachform aus der Karte (`src/hafen/dachform.json`), Kirchen mit Backsteinschiff und steilem Dach.
 
 ## B. Stege, Brücken und Bauten im Wasser
 
@@ -78,10 +79,10 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 
 ## C. Schiffe und Wahrzeichen
 
-- [ ] **C1 Feuerschiff im City-Sporthafen [Hamburg][hamburg]:** Dort liegt nur ein roter Dampfer mit Schornstein als Platzhalter. Eigene Schiffsform mit Laternenmast, nach Fotos.
+- [x] **C1 Feuerschiff im City-Sporthafen [Hamburg][hamburg]:** Dort liegt nur ein roter Dampfer mit Schornstein als Platzhalter. Eigene Schiffsform mit Laternenmast, nach Fotos. **Fertig 2026-12-28:** LV 13 mit Laternenturm.
 - [ ] **C2 Prägendes je Hafen abhaken** (Schritt 3 der [Abnahme](../haefen-ausbauen.md#abnahme-pflicht-für-jeden-hafen)), zuerst in den neuen Revieren Elbe und Weser und Flensburger Förde.
-- [ ] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in [Bremerhaven][bremerhaven], Segler im [Museumshafen Flensburg][flensburg-museum], „Bonavista“ in [Marstal][marstal] (Maße fehlen).
-- [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing].
+- [x] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in [Bremerhaven][bremerhaven], Segler im [Museumshafen Flensburg][flensburg-museum], „Bonavista“ in [Marstal][marstal] (Maße fehlen). **Fertig 2026-12-28:** Schlepper Wal, Rau IX, Welle, Seefalke, Feuerschiff Elbe 3; sieben Boote in Flensburg; Bonavista mit geschätzten Maßen (M24). Nicht gebaut: U-Boot Wilhelm Bauer und vier kleinere.
+- [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing]. **Stand 2026-12-28:** 14 Plattbodenschiffe und die Fähren sind da, außer in Vlieland: Der Anleger liegt 270 m außerhalb des Ausschnitts (M24).
 - [ ] **C4a Weserfähre Vegesack–Lemwerder** (Idee vom 2026-12-28, für später): pendelt zwischen dem Anleger in [Vegesack][vegesack] und Lemwerder, erst als Kulisse am Anleger, dann als fahrendes Schiff, dem man ausweichen muss. Zusammen mit den passierenden Schiffen bauen.
 - [x] **C4b Werft und Liegeplätze in [Svendborg][svendborg-stadt]** (gemeldet 2026-12-28): Auf Frederiksø fehlen die Werften (Ring-Andersen mit Helling, Dock und alten Holzschiffen; Petersen & Sørensen mit Schwimmdocks), und an den Stegen macht man in Wirklichkeit anders fest als bei uns.
   Baustein `werft` steht (`src/view/werft.ts`). Quellen zum Auswerten: [Lageplan mit Docks](https://www.trafikstyrelsen.dk/Media/638839287488300097/Bilag%207%20-%20Situationsplan%20med%20positionsnumre%20og%20udvidelse%20af%20dokke%20-%201-750.PDF), [Hafenkarte 2021 mit Kais für Sportboote](https://www.trafikstyrelsen.dk/media/18515/svendborghavn_kort_sommer2021.pdf). Festmachen (Dalben, Bojen, Ausleger, längsseits) ist noch nicht belegt. **Fertig 2026-12-28** nach dem Hafenplan „Sommer 2021“, dem Lageplan der Werft und Fotos: zwei große Schwimmdocks mit Kränen, Betondalben, das kleine Dock und alte Segler bei Ring-Andersen, Hallen ohne Fenster, gepflasterter Werfthof;
@@ -299,6 +300,7 @@ Es fehlt:
 - [ ] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)?
 - [ ] **M22 Bucht (H20):** Vorn ist sie das Spiegelbild von achtern: vom Bug um den Poller zur Mittelklampe. So gemeint? Dann für alle einschalten? Über rund 1,5 kN Zug holt die Crew keine Leine dichter, ohne etwas zu sagen: Soll sie das melden?
 - [ ] **M23 Bauten (A8, A9):** Als Nächstes das Klimahaus in [Bremerhaven][bremerhaven] (Glashülle statt Backstein)? Soll die Schule auf [Helgoland][helgoland] erscheinen? Soll der Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss wachsen (mehr Daten, längeres Laden)?
+- [ ] **M24 Schiffe (C3, C4):** Soll der Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger wachsen? In [Ærøskøbing][aeroeskoebing] löst laut Presse 2026 eine Elektrofähre die alte ab: umstellen? Gibt es Fotos oder Maße der „Bonavista“ in [Marstal][marstal]?
 
 ## O. Übungen großartig machen
 

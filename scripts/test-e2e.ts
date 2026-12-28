@@ -2329,6 +2329,22 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
   async hafenHaeuser() {
+    // Stufe „hoch“: Die Umgebungsverdeckung darf den Himmel über landestypischen Häusern nicht verdunkeln (Shaderprogramm mit falscher Seite, 2026-12-28). In Hoorn trat es auf
+    {
+      const page = await (await browser.createBrowserContext()).newPage(); await page.setViewport({ width: 600, height: 400 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'hoch'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=hoorn&zeit=tag`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.stage.scene.getObjectByName('haeuser') && !document.getElementById('laden'), { timeout: 40000 });
+      const himmel = await page.evaluate(async () => {
+        const st = (window as any).__hafen.stage, r = st.renderer, z = r.render.bind(r), c = document.createElement('canvas'), x = c.getContext('2d')!; c.width = 60; c.height = 40;
+        r.render = (s: unknown, k: any) => { if (k === st.camera) { k.position.set(0, 12, 120); k.lookAt(-60, 16, -60); k.updateMatrixWorld(); } z(s, k); };
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        st.composer.render(); x.drawImage(r.domElement, 0, 0, 60, 40);
+        const d = x.getImageData(0, 0, 60, 5).data; let q = 0; for (let i = 1; i < d.length; i += 4) q += d[i]; return q / (d.length / 4);
+      });
+      ok(himmel > 150, `Hoorn, Stufe „hoch“: Himmel am Tag hell (${himmel.toFixed(0)})`);
+      await page.close();
+    }
     // Landestypische Häuser (ADR 0029): je Land ein Hafen ohne Shaderfehler; 3DBAG mit Quellenangabe; lassen sich die gemessenen Formen nicht laden, stehen dort Umrisse
     await Promise.all(([['aeroeskoebing', false, 'umriss'], ['losinj', false, 'umriss'], ['vlieland', true, 'gemessen'], ['vlieland', true, 'ersatz']] as const).map(async ([hafen, quelle, weg]) => {
       const page = await (await browser.createBrowserContext()).newPage();

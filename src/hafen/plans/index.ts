@@ -484,7 +484,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[190, 350], [109, 322], [59, 313], [5, 294], [-38, 284], [-129, 236]], w: 28, depth: 3.5 }],
     box: [-160, 134], boxText: 'in der Marina nördlich der Stadt, an einem der mittleren Stege',
     quay: [55, -196], quayText: 'im alten Hafen an der Südkaje',
-    hinweis: `Zur Marina geht es durch die betonnte Rinne nach Westen, in den alten Hafen geradeaus nach Süden. Die Fähre fehlt. ${OSTSEE}`,
+    hinweis: `Zur Marina geht es durch die betonnte Rinne nach Westen, in den alten Hafen geradeaus nach Süden. ${OSTSEE}`,
   },
   {
     id: 'marstal', stadtkai: true, schiffe: MARSTAL_SCHIFFE, einzelhaus: MARSTAL_HAUS, name: 'Marstal', laden: () => import('./marstal.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
@@ -1357,7 +1357,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-230, -430], [60, -230], [190, -60], [150, 60], [84, 102], [38, 160], [10, 270], [-60, 400], [-110, 500]], w: 34, depth: 4.5 }],
     startAufgabe: { x: 165, y: 40, psiDeg: 135 },
     box: [80, 262], boxText: 'an einem der Stege der ACI-Marina', quay: [6, 190], quayText: 'an der Riva unter der Altstadt',
-    hinweis: 'Zwischen dem grünen Feuer auf der Mole und dem roten am Stadtkai ist die Einfahrt nur gut 60 m breit. Fähren und Ausflugsboote fehlen.',
+    hinweis: 'Zwischen dem grünen Feuer auf der Mole und dem roten am Stadtkai ist die Einfahrt nur gut 60 m breit. Ausflugsboote fehlen.',
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
     // die vier Glockentürme: Lage, Grundriss und Höhe aus OpenStreetMap, Bauform vereinfacht
     // Kirchen daneben: Grundrisse aus OpenStreetMap, vereinfacht; Höhen geschätzt. Leuchtfeuer Sv. Juraj: Höhe aus OpenStreetMap

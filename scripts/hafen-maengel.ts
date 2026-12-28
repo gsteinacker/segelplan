@@ -45,8 +45,8 @@ for (const cfg of PLANS.filter((p) => !namen.length || namen.includes(p.id))) {
     haeuser++;
     const p = flaeche(b.pts) > 0 ? b.pts : [...b.pts].reverse();
     if (!b.zelt && satteldach(p, b.h)) continue;
-    const hoch = b.h - (b.boden ?? 1.3); if (neubau(land, f, hoch)) continue; // echtes Flachdach
-    const w = walmFuer(land ?? 'dk', p, land ? f : Math.min(f, 2500), land ? hoch : 0);
+    const hoch = b.h - (b.boden ?? 1.3); if (neubau(land, f, hoch, b.dach)) continue; // echtes Flachdach
+    const w = walmFuer(land ?? 'dk', p, land ? f : Math.min(f, 2500), land ? hoch : 0, b.dach);
     if (w && (land !== 'hr' || Math.max(...w.flat().map((v) => v[2])) <= 5)) continue;
     flach++; const [x, y] = mitte(p); orte.push([f, `${x.toFixed(0)},${y.toFixed(0)} (${f.toFixed(0)} m²)`]);
   }

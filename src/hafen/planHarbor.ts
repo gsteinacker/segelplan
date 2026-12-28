@@ -4,6 +4,7 @@ import type { BoatPreset } from '../model/types';
 import { naheAn, punktIn } from '../model/umriss';
 import BERGE from './berge.json';
 import BRUECKEN from './bruecken.json';
+import DACHFORM from './dachform.json';
 import WINDRAEDER from './windraeder.json';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
@@ -240,11 +241,13 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   // Ohne Höhenangabe ist ein Haus, das ganz im Wasser oder auf einem Steg steht, eine Hafenmeisterei, ein Kassenhäuschen oder Badehaus: ein Geschoss (Faustregel)
   const trockenes = [...D.land, ...D.moles.map((m) => m.pts)], trocken = (x: number, y: number) => trockenes.some((l) => pointIn(l as P[], x, y));
   const freistehend = (pts: P[]) => !trocken(pts.reduce((q, p) => q + p[0], 0) / pts.length, pts.reduce((q, p) => q + p[1], 0) / pts.length) && !pts.some(([x, y]) => trocken(x, y));
+  const dachform = new Map(((DACHFORM as unknown as Record<string, number[][]>)[cfg.id] ?? []).map(([x, y, form]) => [`${x} ${y}`, form]));
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
+    const dach = dachform.size ? dachform.get(`${Math.round(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length)} ${Math.round(b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length)}`) : undefined;
     b = { ...b, h: b.h === OHNE_HOEHE && freistehend(b.pts) ? Math.min(3.4, geschaetzt(b)) : geschaetzt(b) };
     const einzeln = badehuette(b.pts) ?? cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
     const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[(b.c + (farben.length > 6 ? 6 * Math.floor(Math.abs(b.pts[0][0] * 7.3 + b.pts[0][1] * 3.1)) : 0)) % farben.length] /* die Karte zählt nur bis sechs; längere Paletten verteilt die Lage */, fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(einzeln && 'halle' in einzeln && einzeln.halle ? { halle: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
+    return { ...bboxOf(b.pts), pts: b.pts, ...(dach === undefined ? {} : { dach }), h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(einzeln && 'halle' in einzeln && einzeln.halle ? { halle: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
   };
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
