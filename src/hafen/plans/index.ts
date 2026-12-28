@@ -395,7 +395,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Egernsundbroen: Lage aus OpenStreetMap, Durchfahrt 25 m breit und geschlossen 4,8 m hoch (dort nach Den danske Havnelods)
     klapp: [{ name: 'Die Egernsunder Brücke', x: -181, y: -97, psi: (66.3 * Math.PI) / 180, weite: 25, bahn: 11, hoch: 4.8, fest: [[-125, -12.5], [12.5, 125]], nah: 130, warte: 3, art: 'zweiklappig', balken: true }],
     hausfarben: ZIEGEL_FARBEN,
-    box: [-215, 75], boxText: 'an den Stegen von Marina Toft',
+    box: [-205, 90], boxText: 'an den Stegen von Marina Toft',
     quay: [15, 52], quayText: 'am Kai von Egernsund',
     hinweis: `Hinter der Klappbrücke öffnet sich das Nybøl Nor mit seinen alten Ziegeleien. Die Brücke öffnet hier kurz nach deiner Ankunft, in Wirklichkeit zu festen Zeiten oder auf Anmeldung. ${OSTSEE}`,
   },
