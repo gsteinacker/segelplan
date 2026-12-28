@@ -36,6 +36,9 @@ Bei jedem Commit an den Apps entscheiden, sonst hält der Git-Hook den Push auf:
   Szene in `scripts/screenshots.ts`, dann `npm run screenshots -- neues/<name>` und das Bild ansehen.
 - Alles andere (Fehlerbehebung, Feinarbeit, Umbau): Zeile `Neues: nein` in die Commit-Nachricht.
 
+Nach jedem Livegang mit neuem Eintrag in `neues.ts` den Skill „posten“ anwenden (`.claude/skills/posten/SKILL.md`) und das Ergebnis in höchstens drei
+Zeilen ans Ende der Antwort setzen. Bei reinen Fehlerbehebungen nichts vorschlagen. `marketing/` ist privat: nie committen.
+
 ## Schalter (Feature Toggles, ADR 0042)
 
 Geänderte Bedienung, Optik mit Tempo-Risiko und Prototypen gehen **ausgeschaltet** live, nicht direkt für alle. Ablauf in `docs/schalter.md`; kurz:
