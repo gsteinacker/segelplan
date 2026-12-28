@@ -2000,7 +2000,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await klick('[data-fenster=boot]'); await klick('#sd-fenster .sb-mischen'); await klick('#startbild [data-boot=folkeboot]');
       ok(await page.evaluate(() => document.querySelectorAll('.sb-note .voll').length) >= 3, `${wo}: Bootsseite mit Balken`);
       await klick('.sb-nimm'); await klick('[data-fenster=aufgabe]');
-      await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('#sd-fenster .sb-chip')].find((c) => c.textContent!.startsWith('Längsseits'))!.click(); });
+      await page.evaluate(() => { document.querySelector<HTMLElement>('#sd-fenster [data-aufgabe=laengsseits]')!.click(); });
       const maße = await page.evaluate(() => { const d = document.getElementById('startdock')!.getBoundingClientRect(); return d.left >= 0 && d.right <= innerWidth && d.top > 40; });
       await klick('#startdock .los'); await sleep(900);
       const f = await spiel();
@@ -2012,7 +2012,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(g.hafen === 'birkholm' && g.boot === 'folkeboot' && g.wind === 17, `${wo}: „Weiter in Birkholm“ fährt sofort los wie zuletzt`);
       // Aus dem Hafen geöffnete Seiten führen in den Hafen zurück, nicht in den Überblick
       await auf('hafen=bagenkop&');
-      for (const [f, text] of [['boot', 'alle'], ['aufgabe', 'Lektionen'], ['ort', 'Häfen in der Nähe']]) {
+      for (const [f, text] of [['boot', 'alle'], ['aufgabe', 'Übungen'], ['ort', 'Häfen in der Nähe']]) {
         await klick(`[data-fenster=${f}]`);
         await page.evaluate((t) => { [...document.querySelectorAll<HTMLElement>('#sd-fenster button')].find((b) => b.textContent!.startsWith(t))!.click(); }, text);
         const auf1 = (await spiel()).offen; await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click());

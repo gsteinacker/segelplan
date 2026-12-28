@@ -12,17 +12,17 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 |---|---|---|---|
 | **A** | Häuser und Dächer | 9 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
-| **C** | Schiffe und Wahrzeichen | 6 | gemeldet: Feuerschiff Hamburg |
+| **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 5 | gebaut, wartet auf dein Urteil |
-| **E** | Boden, Ufer und Landschaft | 8 | zusammen mit dem Ausbau nach Fotos |
-| **F** | Häfen nach Fotos, Hafen für Hafen | 8 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
+| **E** | Boden, Ufer und Landschaft | 11 | E9 bis E11 in Arbeit, zuerst die Flensburger Förde |
+| **F** | Häfen nach Fotos, Hafen für Hafen | 10 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung | 10 | |
+| **H** | Boote und Bedienung | 11 | |
 | **I** | Üben: Lektionen und Vorführungen | 6 | |
 | **J** | Tempo und ältere Geräte | 5 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 4 | einzeln entscheiden |
-| **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
+| **M** | Wartet auf eine Antwort | 14 | Entscheidung oder Ortskenntnis nötig |
 
 Vorgeschlagene Folge: **A, B, C** (die Ursachen einmal zentral beheben), dann **D**, dann **F** mit **E**. G, sobald der Dienst antwortet.
 
@@ -78,6 +78,8 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing].
 - [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
 - [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell.
+- [ ] **C7 Passierende Schiffe** (Idee vom 2026-12-28): Fischer, Frachter, Segelboote, Polizei und Seenotretter, je nach Revier, etwa Frachter auf der Elbe, Kutter in der Nordsee, Ausflugsdampfer auf der Förde.
+  Nachts mit richtigen Lichtern: Topp-, Seiten- und Hecklicht nach Art und Länge, Fischer beim Fang, Segler unter Segeln. Vorhanden sind Begegnungsverkehr in Lektionen (`setupTraffic`), Schwell und Bootslichter. Zu klären: Fahrwege, Ausweichen, Kosten je Bild. Zusammen mit C6.
 
 ## D. Startdialog, Hafen- und Bootswahl
 
@@ -107,6 +109,11 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E6 Windräder in den Niederlanden** (Länderauszug fehlt); Größe meist geschätzt; Räder nach dem Wind drehen.
 - [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
 - [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** [Nacht](hafenkino-nacht.md#offene-fragen), [Fotorealismus](fotorealismus.md).
+- [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
+  Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
+- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen.
+- [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
+  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung.
 
 ## F. Häfen nach Fotos, Hafen für Hafen
 
@@ -120,6 +127,9 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **F6 Niederlande:** [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Medemblik][medemblik], [Veere][veere], [Zierikzee][zierikzee], danach [Stavoren][stavoren], [Workum][workum], [Hindeloopen][hindeloopen].
 - [ ] **F7 Deutsche Bucht:** [Greetsiel][greetsiel], [Helgoland][helgoland], [Norderney][norderney], danach die übrigen.
 - [ ] **F8 Flensburger Förde:** [Flensburg][flensburg], [Egernsund][egernsund], [Marina Minde][marinaminde], [Gelting][gelting], [Langballigau][langballigau]. Orte, die fehlen: Gråsten, Schleimünde, Maasholm.
+- [ ] **F10 [Ochseninseln][ochseninseln] nach Fotos** (gemeldet 2026-12-28): beide Inseln dicht bewaldete Kuppen mit hohen Laubbäumen, schmaler heller Strand, sandfarbener Abbruch im Osten, flaches Vorland mit Steg im Nordwesten; am Ufer Annies Kiosk (gelb, weiße Türen, rotes Band).
+- [ ] **F11 Hot Dogs von Annies Kiosk** (Idee vom 2026-12-28, nach F10): Am Steg vor dem Kiosk anlegen. Liegt das Boot fest, meldet sich ein Crewmitglied beim Skipper („Ich hol uns Hot Dogs“) und geht los.
+  Solange es weg ist, kann man nicht ablegen; die übrige Crew sagt, warum. Kommt es zurück, schwenkt die Kamera kurz auf Crew und Hot Dogs, abbrechbar. Nur ein Spaß am Rande: einmal je Besuch, höchstens eine halbe Minute.
 - [ ] **F9 Häfen in [Flensburg][flensburg] zusammenlegen?** (Frage vom 2026-12-28) Hafenspitze und [Museumshafen][flensburg-museum] lassen sich kaum trennen: Prüfen, ob ein Eintrag mit mehreren Liegeplätzen besser ist als zwei. Dabei auch die übrigen Doppel ansehen: [Faaborg][faaborg-stadt], [Middelfart][middelfart], [Svendborg][svendborg-stadt], Sønderborg, [Medemblik][medemblik], [Lemmer][lemmer-ort]. Alte Links müssen weiter führen.
 
 ## G. Tiefen und Strom
@@ -142,6 +152,8 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **H8 Ansage des Skippers** bei Bedarf neu denken: darf bevorzugen, nichts ausschließen ([ADR 0037](../adr/0037-ansage-des-skippers.md)).
 - [ ] **H9 Fahrten-Katamaran** (Wunsch vom 2026-12-28): breit, zwei Maschinen, dreht auf dem Teller, viel Windfläche. Das Fahrmodell kennt bisher nur einen Rumpf mit einem Propeller; nötig sind zwei Rümpfe, zwei Gashebel, eigene Leinenpunkte und breitere Liegeplätze.
 - [ ] **H10 Schneller Trimaran** (Wunsch vom 2026-12-28): leicht, schnell, mit Schwimmern links und rechts. Nach dem Katamaran, denn Rümpfe, Breite und Liegeplätze sind dann vorbereitet; offen ist, ob die Ausleger im Hafen geklappt werden.
+- [ ] **H11 Foto knipsen und teilen** (Wunsch vom 2026-12-28). Stufe 1, ohne Server: Auslöser im Spiel, Bild ohne Bedienfelder, auf Wunsch mit Ort, Boot und Wind am Rand; dann Teilen-Menü des Geräts oder herunterladen,
+  dazu der Link zur Stelle (gibt es schon). Die Quellenangabe muss mit ins Bild. Stufe 2: Fotos hinterlegen, siehe M14.
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -200,6 +212,7 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [ ] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt?
 - [ ] **M13 Klang** der Fluch-Stimme in Ordnung?
+- [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 
 # Erledigt
 

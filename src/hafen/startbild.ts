@@ -13,8 +13,10 @@ import { gehtNicht, HARBOR_LESSONS, LESSON_TAGS } from './lessons';
 import { ERFUNDEN, PLANS } from './plans';
 import { beschrifte, hafenName, istBucht, LAND, ladeReviere, type Revier } from './revierkarte';
 import { bft, compassName, lektionenGeschafft, type startleiste, type Wahl } from './startleiste';
+import { skizze } from './aufgabenskizzen';
 import { mischer, vorrat, type Toern } from './toerns';
 import { AUFGABEN } from './uebungen';
+import type { TaskId } from './harbor';
 
 export interface Startbild {
   root: HTMLElement; dock: HTMLElement;
@@ -85,6 +87,9 @@ function letzteFahrt(vorlage: Wahl): Wahl | null {
   return { ...w, lage: 'eigen', vorfuehren: false };
 }
 
+/** kurze Namen für Kacheln und Taste; die vollen stehen in uebungen.ts */
+const AUFGABE: Record<TaskId, string> = { frei: 'Frei fahren', ablegen: 'Ablegen', laengsseits: 'Längsseits', box: 'In die Box', boje: 'Mooringboje', paeckchen: 'Päckchen', quer: 'Vor die Dalben', traube: 'An die Traube', ankern: 'Ankern' };
+
 type Seite = { art: 'start' } | { art: 'revier'; id: string } | { art: 'boote' } | { art: 'boot'; id: string } | { art: 'lektionen' };
 
 export function startbild(o: Opt): Startbild {
@@ -97,7 +102,7 @@ export function startbild(o: Opt): Startbild {
   function kachel(p: { bild?: string; titel: string; unter: string; marke?: string; an?: boolean; nacht?: boolean; cls?: string; daten?: Record<string, string> }, f: () => void) {
     const b = knopf(`sb-k ${p.cls ?? ''}${p.an ? ' an' : ''}${p.nacht ? ' dunkel' : ''}`, f,
       p.bild ? el('img', { src: p.bild, alt: '', loading: 'lazy', decoding: 'async' }) : null, el('span', { class: 'sb-schatten' }),
-      p.marke ? el('span', { class: `sb-marke ${p.marke.toLowerCase()}` }, p.marke) : null, el('span', { class: 'sb-text' }, el('b', {}, p.titel), el('small', {}, p.unter)));
+      p.marke ? el('span', { class: `sb-marke ${p.marke === 'Übung' ? 'lektion' : p.marke.toLowerCase()}` }, p.marke) : null, el('span', { class: 'sb-text' }, el('b', {}, p.titel), el('small', {}, p.unter)));
     if (p.an) b.setAttribute('aria-current', 'true');
     Object.assign(b.dataset, p.daten);
     return b;
@@ -167,11 +172,11 @@ export function startbild(o: Opt): Startbild {
   function seiteStart(): Node[] {
     const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null;
     const weiter = f
-      ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', nacht: f.nacht && !l, titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Lektion noch einmal' : `${bootsName(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft aus ${compassName(f.windFromDeg)}` : 'kein Wind'} · ${f.nacht ? 'Nacht' : 'Tag'}` }, () => fahre(f, true))
+      ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', nacht: f.nacht && !l, titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsName(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft aus ${compassName(f.windFromDeg)}` : 'kein Wind'} · ${f.nacht ? 'Nacht' : 'Tag'}` }, () => fahre(f, true))
       : kachel({ bild: HAFENBILD.uebung, cls: 'gross', titel: 'Erste Fahrt im Übungshafen', unter: 'Ruder, Gas und Segel in Ruhe ausprobieren' }, () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null, windKn: 5 }, true));
     weiter.append(el('span', { class: 'sb-los', 'aria-hidden': 'true' }, '▶\uFE0E'));
     const vorschlaege = el('div', { class: 'sb-vorschlaege' });
-    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art, nacht: t.nacht, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
+    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art === 'Lektion' ? 'Übung' : t.art, nacht: t.nacht, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
     fuelle();
     const mischen = knopf('sb-mischen', () => { angebot = ziehe(6); fuelle(); }, zeichen('mischen'), 'Neu mischen');
     const feld = el('input', { type: 'search', class: 'sb-suche', placeholder: 'Ort suchen', 'aria-label': 'Ort suchen', autocomplete: 'off', value: suche });
@@ -179,7 +184,7 @@ export function startbild(o: Opt): Startbild {
     const rest = el('div', { class: 'sb-rest' },
       el('div', { class: 'sb-oben' }, weiter, el('div', {}, ueber('Törns und Aufgaben', mischen), vorschlaege)),
       ueber('Reviere', `${PLANS.length} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? reviere.map(revierKachel) : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
-      ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Lektionen', unter: `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'lektionen' }))),
+      ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Übungen', unter: `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'lektionen' }))),
       kartenQuelle());
     const zeige = () => {
       suche = feld.value.trim();
@@ -261,7 +266,7 @@ export function startbild(o: Opt): Startbild {
     kartenWache?.disconnect(); kartenWache = null;
     const s = weg[weg.length - 1], start = s.art === 'start';
     schule.hidden = !start; zurueckBtn.hidden = start; zuBtn.hidden = !warHafen || !start;
-    titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : 'Lektionen';
+    titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : 'Übungen';
     root.dataset.seite = s.art;
     inhalt.replaceChildren(...(s.art === 'start' ? seiteStart() : s.art === 'revier' ? seiteRevier(s.id) : s.art === 'boote' ? seiteBoote() : s.art === 'boot' ? seiteBoot(s.id) : seiteLektionen()));
   }
@@ -313,19 +318,26 @@ export function startbild(o: Opt): Startbild {
       return [el('div', { class: 'sd-boote' }, ...ids.map((id) => { const b = findBoat(id, HARBOR_BOATS)!; return kachel({ bild: BOOTSBILD[id], titel: bootsKurz(b), unter: `${zahl(b.hull.loa)} m`, an: id === w.boot, cls: 'boot', daten: { boot: id } }, () => L.aendere({ boot: id })); })),
         el('div', { class: 'sd-kopf' }, el('small', {}, zuletzt.length ? 'zuletzt gefahren' : 'zum Beispiel'), knopf('sb-mischen', () => oeffne([{ art: 'boote' }]), `alle ${HARBOR_BOATS.length} Boote`)), antrieb];
     }
-    const chip = (name: string, an: boolean, teil: Partial<Wahl>) => { const b = knopf(`sb-chip${an ? ' an' : ''}`, () => L.aendere({ vorfuehren: false, ...teil }), name); b.setAttribute('aria-pressed', String(an)); return b; };
-    return [el('div', { class: 'sb-chips' }, chip('Frei fahren', w.modus === 'frei', { modus: 'frei' }), ...AUFGABEN.filter((a) => !s.lektion && s.verfuegbar.includes(a.id)).map((a) => chip(a.name, w.modus === 'aufgabe' && w.aufgabe === a.id, { modus: 'aufgabe', aufgabe: a.id }))),
-      s.lektion ? el('div', { class: 'sd-kopf' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)) : null, T.vorfuehren, knopf('ghost', () => oeffne([{ art: 'lektionen' }]), 'Lektionen')].filter((x): x is HTMLElement => !!x);
+    const aufgabe = (id: TaskId) => {
+      const frei = id === 'frei', an = frei ? w.modus === 'frei' : w.modus === 'aufgabe' && w.aufgabe === id;
+      const b = knopf(`sd-aufgabe${an ? ' an' : ''}`, () => L.aendere({ vorfuehren: false, ...(frei ? { modus: 'frei' as const } : { modus: 'aufgabe' as const, aufgabe: id }) }), el('span', { 'aria-hidden': 'true', html: skizze(id) }), el('b', {}, AUFGABE[id]));
+      b.setAttribute('aria-pressed', String(an)); b.title = AUFGABEN.find((a) => a.id === id)?.name ?? 'Ohne Aufgabe, wohin du willst'; b.dataset.aufgabe = id;
+      return b;
+    };
+    const zeile = (titel: string, unter: string, f: () => void) => knopf('sd-zeile', f, el('span', {}, el('b', {}, titel), el('small', {}, unter)), el('i', { 'aria-hidden': 'true' }, '›'));
+    const uebungen = (titel: string) => zeile(titel, `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, () => oeffne([{ art: 'lektionen' }]));
+    if (s.lektion) return [el('div', { class: 'sd-uebung' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)), T.vorfuehren, uebungen('Andere Übung'), zeile('Frei fahren', 'Übung beenden', () => L.aendere({ vorfuehren: false, modus: 'frei' }))];
+    return [el('div', { class: 'sd-aufgaben' }, ...(['frei', ...AUFGABEN.map((a) => a.id).filter((id) => s.verfuegbar.includes(id))] as TaskId[]).map(aufgabe)), uebungen('Übungen')];
   }
   function fenster(f: Fenster | null) { fensterArt = f; zeichneDock(); }
   function zeichneDock() {
     const w = L.wahl, s = L.stand(), nacht = blendet ?? s.nacht, text: Record<Fenster, string> = {
       ort: ohneArt(s.hafen).replace(/ \(.*/, ''), boot: bootsKurz(findBoat(w.boot, HARBOR_BOATS)!), wind: s.wind.kn ? `${bft(s.wind.kn)} Bft ${compassName(s.wind.von)}` : 'kein Wind',
-      tag: nacht ? 'Nacht' : 'Tag', aufgabe: s.lektion ? 'Lektion' : w.modus === 'aufgabe' ? AUFGABEN.find((a) => a.id === w.aufgabe)!.name : 'Frei' };
+      tag: nacht ? 'Nacht' : 'Tag', aufgabe: s.lektion ? 'Übung' : w.modus === 'aufgabe' ? AUFGABE[w.aufgabe] : 'Frei' };
     for (const [f, b] of Object.entries(tasten) as [Fenster, HTMLButtonElement][]) {
       const t = b.querySelector('span:last-child')!; if (t.textContent !== text[f]) t.textContent = text[f];
       b.classList.toggle('an', f === fensterArt);
-      if (f === 'tag') { b.disabled = !!s.lektion; b.title = s.lektion ? 'Das legt die Lektion fest' : nacht ? 'Auf Tag umschalten' : 'Auf Nacht umschalten'; } else b.setAttribute('aria-expanded', String(f === fensterArt));
+      if (f === 'tag') { b.disabled = !!s.lektion; b.title = s.lektion ? 'Das legt die Übung fest' : nacht ? 'Auf Tag umschalten' : 'Auf Nacht umschalten'; } else b.setAttribute('aria-expanded', String(f === fensterArt));
       b.setAttribute('aria-label', `${{ ort: 'Ort', boot: 'Boot', wind: 'Wind', tag: 'Tageszeit umschalten', aufgabe: 'Aufgabe' }[f]}: ${text[f]}`);
     }
     tasten.tag.firstElementChild!.replaceWith(zeichen(nacht ? 'nacht' : 'tag'));

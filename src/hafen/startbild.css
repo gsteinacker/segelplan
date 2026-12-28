@@ -95,7 +95,7 @@ body.leiste-fliegt #startdock { display: grid; gap: 9px; z-index: 8; pointer-eve
 body.startbild-offen #startdock { visibility: hidden; }
 .sd-leiste, .sd-fenster, .sd-hinweise { border-radius: 22px; background: rgba(15, 38, 56, .95); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
 .sd-leiste { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px; }
-#startdock .sd-taste { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 56px; padding: 4px 2px; border: 0; border-radius: 16px; background: none; font-size: 12.5px; }
+#startdock .sd-taste { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 56px; padding: 4px 0; border: 0; border-radius: 16px; background: none; font-size: 12px; }
 #startdock .sd-taste.an { color: var(--sb-gold); }
 .sd-taste > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-fenster { box-sizing: border-box; max-height: calc(100dvh - 250px); padding: 14px 16px; overflow-y: auto; overscroll-behavior: contain; }
@@ -158,3 +158,25 @@ body.startbild-offen #startdock { visibility: hidden; }
 body.compact.side-sheet #startdock { left: auto; right: calc(10px + env(safe-area-inset-right)); margin: 0; width: min(400px, 52vw); }
 body.compact.side-sheet .sd-fenster { position: absolute; right: calc(100% + 10px); bottom: 0; width: min(360px, calc(48vw - 40px)); max-height: calc(100dvh - 80px); }
 body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
+
+/* Aufgaben: Skizze von oben, darunter der Name */
+.sd-aufgaben { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; }
+#startdock .sd-aufgabe { min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--sb-flaeche); text-align: left; box-shadow: inset 0 0 0 0 var(--sb-gold); }
+#startdock .sd-aufgabe.an { outline: 3px solid var(--sb-gold); outline-offset: -3px; }
+.sd-aufgabe svg { display: block; width: 100%; height: auto; aspect-ratio: 120 / 66; background: #1c5a70; }
+.sd-aufgabe b { display: block; padding: 6px 8px 8px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ak-land { fill: #b9a583; }
+.ak-boot { fill: #fff; stroke: #0c1f2e; stroke-width: 1; }
+.ak-boot.fremd { fill: #7fa3b4; }
+.ak-pfahl { fill: #4a3526; }
+.ak-boje { fill: #ff9d3c; }
+.ak-leine, .ak-weg, .ak-anker { fill: none; stroke: #f4e3b8; stroke-width: 1.6; }
+.ak-weg { stroke: var(--sb-gold); stroke-width: 2.6; stroke-dasharray: 5 4; }
+.ak-anker { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+.ak-spitze { fill: var(--sb-gold); }
+#startdock .sd-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--sb-flaeche); text-align: left; }
+.sd-zeile b, .sd-zeile small, .sd-uebung b, .sd-uebung small { display: block; }
+.sd-zeile small, .sd-uebung small { color: var(--sb-leise); font-size: 13px; }
+.sd-zeile i { color: #35dcff; font-size: 24px; font-style: normal; line-height: 1; }
+.sd-zeile + .sd-zeile { margin-top: 8px !important; }
+.sd-uebung b { font-size: 17px; }
