@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { baueBildbaeume, type Bildbaum } from './baumbild';
 import { OHNE_VERDECKUNG } from './berge';
 import type { Seehafen } from '../hafen/harbor';
-import { imSeehafen, seehafenGeometrie } from './seehafen';
+import { imSeehafen, seehafenGeometrie, seehafenStoff } from './seehafen';
 
 // Das Ufer jenseits des Hafenausschnitts bis 7 km: Höhen aus Copernicus GLO-30, Wald, Felder und Orte aus ESA WorldCover (scripts/import-harbors.ts,
 // `fern`), nur die Felder, die man vom Wasser aus sieht. Farbe der Äcker, einzelne Bäume und Häuser sind erfunden. Nur fürs Bild.
@@ -115,7 +115,7 @@ export function baueFernufer(f: Fernufer, karst = false, seehafen?: Seehafen): T
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(waende, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(wandFarbe, 3)); g.computeVertexNormals();
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); fern(m, nebel); gruppe.add(new THREE.Mesh(g, m));
   }
-  if (seehafen) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); fern(m, nebel); const o = new THREE.Mesh(seehafenGeometrie(seehafen), m); o.name = 'seehafen'; gruppe.add(o); }
+  if (seehafen) { const m = seehafenStoff(); fern(m, nebel); const o = new THREE.Mesh(seehafenGeometrie(seehafen), m); o.name = 'seehafen'; gruppe.add(o); }
   const wald = baueBildbaeume(baeume, false, 3500), stoffe = new Set<THREE.Material>();
   wald.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { m.castShadow = false; m.boundingSphere!.radius += 30; stoffe.add(m.material as THREE.Material); } });
   stoffe.forEach((m) => fern(m, nebel)); gruppe.add(wald);

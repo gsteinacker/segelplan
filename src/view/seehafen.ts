@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { pointIn } from '../hafen/kai';
 import type { Seehafen } from '../hafen/harbor';
+import { FENSTERLICHT } from './mauerwerk';
 
 // Seehafen am Horizont: Containerbrücken, Stapel, Hallen und große Schiffe an der Kaje, 1 bis 7 km vom Hafen. Lage von Brücken, Kaje, Terminal und Hallen
 // aus OpenStreetMap (scripts/import-seehafen.ts). Geschätzt (Modell): Maße der Brücken nach den Richtwerten für heutige Großbrücken (Ausladung 75 m, Hub über 55 m;
@@ -14,11 +15,14 @@ const zufall = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 31
 const KAJE = 6;
 const KISTEN = ['#8e3b2f', '#a8552f', '#2f5577', '#3d6f8e', '#c9c7bf', '#4c6b4f', '#7d8286', '#b98a35', '#5a2f35', '#d8d6cf'];
 
+/** Fensterbänder des Kreuzfahrtschiffs */
+const FENSTER = '#8fa0ab';
+
 class Netz {
-  pos: number[] = []; farbe: number[] = []; private c = new THREE.Color();
+  pos: number[] = []; farbe: number[] = []; /** leuchtet nachts */ licht: number[] = []; private c = new THREE.Color();
   viereck(a: V, b: V, d: V, e: V, f: string, hell = 1) {
     this.c.set(f).multiplyScalar(hell);
-    for (const p of [a, b, d, a, d, e]) { this.pos.push(p[0], p[2], -p[1]); this.farbe.push(this.c.r, this.c.g, this.c.b); }
+    for (const p of [a, b, d, a, d, e]) { this.pos.push(p[0], p[2], -p[1]); this.farbe.push(this.c.r, this.c.g, this.c.b); this.licht.push(f === FENSTER ? 1 : 0); }
   }
   /** Quader von unten nach oben; u zeigt nach w, v quer dazu nach links */
   quader(o: P, w: number, [u0, u1]: P, [v0, v1]: P, [z0, z1]: P, f: string) {
@@ -89,13 +93,25 @@ function schiff(n: Netz, q: Seehafen['schiffe'][number]) {
   } else {
     // Kreuzfahrtschiff: weiße Decks mit dunklen Fensterbändern, nach oben kürzer
     rumpf(n, o, w, l, b, 14, farbe, '#33414d');
-    for (let k = 0; k < 9; k++) { const u: P = [-l * (0.47 - 0.012 * k), l * (0.36 - 0.013 * k)], h = 14 + k * 3; t(u, [-b * 0.49, b * 0.49], [h, h + 1.3], '#eef0ef'); t([u[0] + 1, u[1] - 1], [-b * 0.47, b * 0.47], [h + 1.3, h + 3], '#8fa0ab'); }
+    for (let k = 0; k < 9; k++) { const u: P = [-l * (0.47 - 0.012 * k), l * (0.36 - 0.013 * k)], h = 14 + k * 3; t(u, [-b * 0.49, b * 0.49], [h, h + 1.3], '#eef0ef'); t([u[0] + 1, u[1] - 1], [-b * 0.47, b * 0.47], [h + 1.3, h + 3], FENSTER); }
     t([-l * 0.33, l * 0.2], [-b * 0.35, b * 0.35], [41, 44.5], '#eef0ef'); t([-l * 0.27, -l * 0.21], [-b * 0.16, b * 0.16], [44, 57], '#2d6a94'); t([l * 0.14, l * 0.16], [-3, 3], [44, 55], '#dfe2e2');
   }
 }
 
 /** Gehört der Ort zum Hafen? */
 export const imSeehafen = (h: Seehafen, x: number, y: number) => pointIn(h.terminal, x, y) || h.flaechen.some((q) => pointIn(q, x, y)) || h.hallen.some((q) => pointIn(q.pts, x, y));
+
+/** Eckenfarben, nachts leuchten die Fensterbänder. Das Licht kommt nach dem Dunst dazu, der nachts alles andere abdunkelt (fern in fernufer.ts) */
+export function seehafenStoff(): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uNacht = FENSTERLICHT;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLicht; varying float vLicht;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLicht = aLicht;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLicht; uniform float uNacht;').replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb += vec3(1.0, 0.78, 0.5) * vLicht * uNacht * 0.42;\n#include <tonemapping_fragment>');
+  };
+  m.customProgramCacheKey = () => 'seehafen';
+  return m;
+}
 
 export function seehafenGeometrie(h: Seehafen): THREE.BufferGeometry {
   const n = new Netz(), wasserseits = (i: number): { w: number; l: number } => { const [a, b] = [h.kaje[i], h.kaje[i + 1]]; return { w: Math.atan2(b[1] - a[1], b[0] - a[0]), l: Math.hypot(b[0] - a[0], b[1] - a[1]) }; };
@@ -122,6 +138,6 @@ export function seehafenGeometrie(h: Seehafen): THREE.BufferGeometry {
   }
   h.hallen.forEach((q, i) => n.haus(q.pts, 0, 4 + q.h, ['#cfd1cc', '#b9bebd', '#d9d6c9', '#9fa8ad'][i % 4], '#a3a6a3'));
   h.schiffe.forEach((q) => schiff(n, q));
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(n.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(n.farbe, 3)); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(n.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(n.farbe, 3)); g.setAttribute('aLicht', new THREE.Float32BufferAttribute(n.licht, 1)); g.computeVertexNormals();
   return g;
 }
