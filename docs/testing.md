@@ -22,7 +22,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenVorhaben`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenVorhaben`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenAbend`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst bricht `npm run pruefen` ab. Misst er Zeit oder Bilder je Sekunde, auch nach `E2E_ALLEIN`: Dann läuft er ohne Nachbarn.
 Wer nebenher scheitert, wird allein wiederholt; „Nur nebenher gescheitert“ am Ende des Laufs ist ein Hinweis, kein Fehler.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
@@ -91,6 +91,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenEinfahrtLektion` | Hafenkino: Vorführung „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach kein Seegang mehr |
 | `hafenFreieWellen` | Hafenkino: Seegang und Schwell aus der Startleiste wirken im freien Fahren, nicht in Lektionen und nur im Übungshafen; das Feld passt auf Desktop und Smartphone |
 | `hafenLaden` | Beim Aufruf kommt nur der eingestellte Hafenplan, ein anderer erst bei der Wahl; ohne Netz bleibt der bisherige Hafen mit Hinweis |
+| `hafenAbend` | Hafenkino am Abend, der Voreinstellung, in allen drei Darstellungsstufen: tiefe Sonne im Westen mit Schatten, tags Südwesten, Adresse folgt der Auswahl, Lektionen bei Tag |
 | `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar auch in echten Häfen (Marstal mit Feuern und Hinweis, Birkholm ohne Feuer), Seegang dort gesperrt, Sonnenschatten nur bei Tag, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
 | `hafenRueckblick` | Rückblick nach einer kurzen Fahrt: Taste 6 hält das Spiel an, Marke und Zeitleiste ändern Bild und Werte, Abspielen läuft, Schließen fährt weiter; nach geschafftem Manöver Bewertung und Knopf; Smartphone nichts außerhalb |
 | `hafenTide` | Tide in Vlieland: Auswahl nur in Tidenhäfen, bei Flut setzt das Boot vor der Einfahrt quer, bei Niedrigwasser liegt der Kai höher und weniger Wasser unter dem Kiel, Schwimmstege bleiben auf dem Wasser |

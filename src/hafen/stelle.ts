@@ -1,6 +1,7 @@
 import { boatPoly, type Harbor } from './harbor';
 import { istWasser, pointIn } from './kai';
 import type { BoatPreset } from '../model/types';
+import type { Zeit } from '../view/tageszeit';
 
 // „Stelle merken“: Hafen, Boot, Ort, Kurs, Fahrt, Wind und ein Name stehen in der Adresse und lassen sich als Link teilen.
 // Alles steckt im Link selbst; eigene Stellen merkt sich nur der Browser. Leinen, Crew und Gashebel gehören nicht dazu.
@@ -13,6 +14,8 @@ export interface Stelle {
   segel: boolean;
   /** Belegung des Hafens wie in der Adresse, wenn nicht die Voreinstellung */
   belegung?: string;
+  /** Tageszeit, wenn nicht die Voreinstellung */
+  zeit?: Zeit;
 }
 
 const NAME_MAX = 40, FELDER = ['stelle', 'wind', 'segel', 'name'] as const;

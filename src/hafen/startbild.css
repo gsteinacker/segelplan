@@ -26,6 +26,7 @@ body.mit-startbild #startleiste { display: none !important; }
 /* Kacheln */
 :is(#startbild, #startdock) .sb-k { position: relative; display: block; box-sizing: border-box; width: 100%; height: 132px; padding: 0; overflow: hidden; border: 0; border-radius: 18px; background: var(--sb-wasser); text-align: left; -webkit-tap-highlight-color: transparent; }
 .sb-k > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
+.sb-k.abend > img { filter: sepia(.45) saturate(1.35) brightness(.86) hue-rotate(-14deg); }
 .sb-k.dunkel > img { filter: brightness(.36) saturate(.65) hue-rotate(12deg); }
 .sb-schatten { position: absolute; inset: 0; background: linear-gradient(transparent 34%, rgba(8, 25, 42, .93)); }
 .sb-text { position: absolute; left: 13px; right: 11px; bottom: 10px; display: block; }
@@ -118,9 +119,12 @@ body.startbild-offen #startdock { visibility: hidden; }
 #startdock .sd-taste:disabled { opacity: .45; cursor: default; }
 /* Blende zwischen Tag und Nacht: Sonne oder Mond steigt auf, während die Oberflächen im Hintergrund übersetzt werden */
 #tagblende { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: linear-gradient(#bfe0ee, #f6e3bd); opacity: 0; pointer-events: none; transition: opacity .38s ease; }
+#tagblende.abend { background: linear-gradient(#39507f, #c98a78 60%, #f0a05c); }
 #tagblende.nacht { background: linear-gradient(#040a14, #10273c); }
 #tagblende.an { opacity: 1; }
 #tagblende i { width: 64px; height: 64px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 60px 18px rgba(255, 211, 77, .55); transform: translateY(22vh); transition: transform 1.4s cubic-bezier(.2, .7, .3, 1); }
+#tagblende.abend i { background: #ff9d4a; box-shadow: 0 0 70px 22px rgba(255, 140, 60, .55); }
+#tagblende.abend.an i { transform: translateY(10vh); }
 #tagblende.nacht i { background: #e9eef5; box-shadow: 0 0 50px 10px rgba(200, 220, 255, .35); }
 #tagblende.an i { transform: translateY(-8vh); }
 #startdock .sl-rose { width: 150px; height: 150px; }

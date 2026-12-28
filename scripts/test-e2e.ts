@@ -1490,6 +1490,35 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenAbend() {
+    // Abend ohne weitere Angabe in allen Stufen: Sonne im Westen, Himmel und Wasser umgestellt, Boote und Kai werfen Schatten; der Link behält die Tageszeit
+    await Promise.all((['einfach', 'normal', 'hoch'] as const).map(async (stufe) => {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 1000, height: 640 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=korcula`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring);
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, S = H.stage, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+        const zeit = document.querySelector('#startleiste .sl-lage')!.querySelectorAll('select')[0];
+        const lage = () => ({ zeit: S.zeit, wahl: zeit.value, ost: S.sonne.x, sued: S.sonne.z, hoch: S.sonne.y, schatten: S.sun.castShadow, abend: 'ABEND' in S.water.mesh.material.defines, dunkel: document.body.classList.contains('nacht'), adresse: new URL(location.href).searchParams.get('zeit') });
+        await bilder(4); const abend = lage();
+        zeit.value = 'tag'; zeit.dispatchEvent(new Event('change')); await bilder(4); const tag = lage();
+        zeit.value = 'abend'; zeit.dispatchEvent(new Event('change')); await bilder(4); const wieder = lage();
+        H.lesson('verholen'); await bilder(3);
+        return { abend, tag, wieder, lektion: S.zeit };
+      });
+      const txt = JSON.stringify(r);
+      for (const a of [r.abend, r.wieder]) ok(a.zeit === 'abend' && a.wahl === 'abend' && a.ost < -0.8 && a.hoch < 0.3 && a.schatten && a.abend && !a.dunkel && a.adresse === null, `${stufe}: Abend mit tiefer Sonne im Westen (${txt})`);
+      ok(r.tag.zeit === 'tag' && r.tag.ost < 0 && r.tag.sued > 0.5 && !r.tag.abend && r.tag.adresse === 'tag', `${stufe}: am Tag steht die Sonne im Südwesten (${txt})`);
+      ok(r.lektion === 'tag', `${stufe}: Lektionen bei Tag (${txt})`);
+      ok(!errors.length, `${stufe}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }));
+  },
   async hafenNacht() {
     // Nacht über die Startleiste in allen Stufen: Feuer und Laternen leuchten, auch in echten Häfen; Lektionen bleiben bei Tag
     await Promise.all((['einfach', 'normal', 'hoch'] as const).map(async (stufe) => {
@@ -2019,12 +2048,12 @@ const TESTS: Record<string, () => Promise<void>> = {
         ok(auf1 && !(await spiel()).offen, `${wo}: „Zurück“ aus „${text}“ führt in den Hafen`);
         await klick(`[data-fenster=${f}]`);
       }
-      for (const nacht of [true, false]) {
+      for (const [zeit, name] of [['nacht', 'Nacht'], ['tag', 'Tag'], ['abend', 'Abend']]) {
         const vorher = await page.evaluate(() => (window as any).__hafen.sim.x);
         await klick('[data-fenster=tag]');
         const sofort = await page.evaluate(() => ({ text: document.querySelector('[data-fenster=tag]')!.textContent, fenster: !document.getElementById('sd-fenster')!.hidden, blende: document.getElementById('tagblende')!.classList.contains('an') }));
-        await page.waitForFunction((n) => (window as any).__hafen.st.nacht === n && !document.getElementById('tagblende')!.classList.contains('an'), { timeout: 20000 }, nacht);
-        ok(sofort.text === (nacht ? 'Nacht' : 'Tag') && !sofort.fenster && sofort.blende && vorher === await page.evaluate(() => (window as any).__hafen.sim.x), `${wo}: Taste schaltet auf ${nacht ? 'Nacht' : 'Tag'}, mit Blende und ohne Fenster`);
+        await page.waitForFunction((n) => (window as any).__hafen.st.zeit === n && !document.getElementById('tagblende')!.classList.contains('an'), { timeout: 20000 }, zeit);
+        ok(sofort.text === name && !sofort.fenster && sofort.blende && vorher === await page.evaluate(() => (window as any).__hafen.sim.x), `${wo}: Taste schaltet auf ${name}, mit Blende und ohne Fenster`);
       }
       const l = await spiel();
       ok(l.hafen === 'bagenkop' && !l.offen, `${wo}: Link zu einem Hafen führt gleich dorthin`);

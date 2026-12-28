@@ -2,6 +2,7 @@
 //   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
 //   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
 // Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
+import { ZEIT_VORGABE, ZEITEN, alsZeit, zeitName, type Zeit } from '../view/tageszeit';
 import './startbild.css';
 import { el } from '../ui/controls';
 import { LINKS } from '../ui/links';
@@ -29,7 +30,7 @@ export interface Startbild {
   /** Leinen los: für „Weiter in …“ merken */
   gestartet: (w: Wahl) => void;
 }
-interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; blende: (nacht: boolean, stelleUm: () => void) => Promise<void> }
+interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
 
 const datei = (alle: Record<string, string>) => Object.fromEntries(Object.entries(alle).map(([k, v]) => [k.replace(/^.*\/|\.webp$/g, ''), v]));
 const HAFENBILD = datei(import.meta.glob('../../segelschule/bilder/haefen/*.webp', { eager: true, query: '?url', import: 'default' }));
@@ -40,6 +41,7 @@ const ZEICHEN = {
   boot: 'M3 17h18l-2.5 4h-13z M11 3v11H4.5z M13.5 6v8H19z',
   wind: 'M3 9h11a3 3 0 1 0-3-3 M3 13h15a3 3 0 1 1-3 3 M3 17h7',
   tag: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  abend: 'M7 15a5 5 0 0 1 10 0 M2 15h20 M6 19h12 M12 4v3 M4.5 7.5l2 2 M19.5 7.5l-2 2',
   nacht: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
   ziel: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M8 12l3 3 5-6',
   mischen: 'M20 7v5h-5 M4 17v-5h5 M19 12a7.5 7.5 0 0 0-13-4 M5 12a7.5 7.5 0 0 0 13 4',
@@ -84,6 +86,7 @@ function letzteFahrt(vorlage: Wahl): Wahl | null {
   for (const k of Object.keys(vorlage) as (keyof Wahl)[]) if (f[k] !== undefined && (typeof f[k] === typeof vorlage[k] || k === 'lektion')) (w as unknown as Record<string, unknown>)[k] = f[k];
   if (w.modus === 'lektion' && !HARBOR_LESSONS.some((l) => l.id === w.lektion)) { w.modus = 'frei'; w.lektion = null; }
   if (!BELEGUNGEN.some(([b]) => b === w.belegung)) w.belegung = vorlage.belegung;
+  w.zeit = alsZeit(f.zeit) ?? ZEIT_VORGABE;
   return { ...w, lage: 'eigen', vorfuehren: false };
 }
 
@@ -99,8 +102,8 @@ export function startbild(o: Opt): Startbild {
   let angebot = ziehe(6);
 
   const knopf = (cls: string, f: () => void, ...inhalt: (Node | string | null)[]) => { const b = el('button', { type: 'button', class: cls }, ...inhalt); b.addEventListener('click', f); return b; };
-  function kachel(p: { bild?: string; titel: string; unter: string; marke?: string; an?: boolean; nacht?: boolean; cls?: string; daten?: Record<string, string> }, f: () => void) {
-    const b = knopf(`sb-k ${p.cls ?? ''}${p.an ? ' an' : ''}${p.nacht ? ' dunkel' : ''}`, f,
+  function kachel(p: { bild?: string; titel: string; unter: string; marke?: string; an?: boolean; zeit?: Zeit; cls?: string; daten?: Record<string, string> }, f: () => void) {
+    const b = knopf(`sb-k ${p.cls ?? ''}${p.an ? ' an' : ''}${p.zeit === 'nacht' ? ' dunkel' : p.zeit === 'abend' ? ' abend' : ''}`, f,
       p.bild ? el('img', { src: p.bild, alt: '', loading: 'lazy', decoding: 'async' }) : null, el('span', { class: 'sb-schatten' }),
       p.marke ? el('span', { class: `sb-marke ${p.marke === 'Übung' ? 'lektion' : p.marke.toLowerCase()}` }, p.marke) : null, el('span', { class: 'sb-text' }, el('b', {}, p.titel), el('small', {}, p.unter)));
     if (p.an) b.setAttribute('aria-current', 'true');
@@ -127,10 +130,10 @@ export function startbild(o: Opt): Startbild {
   }
   function toernWahl(t: Toern): Partial<Wahl> {
     if (t.lektion) return { modus: 'lektion', lektion: t.lektion, vorfuehren: false, hafen: t.hafen };
-    return { modus: t.aufgabe ? 'aufgabe' : 'frei', lektion: null, vorfuehren: false, hafen: t.hafen, lage: t.lage ?? 'zufall', nacht: !!t.nacht, tide: t.tide ?? 'keine', currentKn: 0, see: t.see ?? 0,
+    return { modus: t.aufgabe ? 'aufgabe' : 'frei', lektion: null, vorfuehren: false, hafen: t.hafen, lage: t.lage ?? 'zufall', zeit: t.zeit ?? ZEIT_VORGABE, tide: t.tide ?? 'keine', currentKn: 0, see: t.see ?? 0,
       windFromDeg: Math.floor(Math.random() * 72) * 5, ...(t.aufgabe && { aufgabe: t.aufgabe }), ...(t.windKn && { windKn: t.windKn }), belegung: t.belegung ?? 'voll', ...(t.boot && { boot: t.boot }) };
   }
-  const toernZeile = (t: Toern) => (t.lektion ? HARBOR_LESSONS.find((l) => l.id === t.lektion)!.kurz : [ohneArt(t.hafen), t.nacht ? 'Nacht' : '', t.windKn ? `${bft(t.windKn)} Bft` : '', t.see ? `${zahl(t.see, 1)} m Welle` : ''].filter(Boolean).join(' · '));
+  const toernZeile = (t: Toern) => (t.lektion ? HARBOR_LESSONS.find((l) => l.id === t.lektion)!.kurz : [ohneArt(t.hafen), t.zeit ? zeitName(t.zeit) : '', t.windKn ? `${bft(t.windKn)} Bft` : '', t.see ? `${zahl(t.see, 1)} m Welle` : ''].filter(Boolean).join(' · '));
 
   // ── Karten ──
   /** Ausschnitt der Revierkarte, in dem jeder Hafen mit Rand in b × h Pixel liegt */
@@ -172,11 +175,11 @@ export function startbild(o: Opt): Startbild {
   function seiteStart(): Node[] {
     const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null;
     const weiter = f
-      ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', nacht: f.nacht && !l, titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsName(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft aus ${compassName(f.windFromDeg)}` : 'kein Wind'} · ${f.nacht ? 'Nacht' : 'Tag'}` }, () => fahre(f, true))
+      ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', zeit: l ? 'tag' : f.zeit, titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsName(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft aus ${compassName(f.windFromDeg)}` : 'kein Wind'} · ${zeitName(f.zeit)}` }, () => fahre(f, true))
       : kachel({ bild: HAFENBILD.uebung, cls: 'gross', titel: 'Erste Fahrt im Übungshafen', unter: 'Ruder, Gas und Segel in Ruhe ausprobieren' }, () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null, windKn: 5 }, true));
     weiter.append(el('span', { class: 'sb-los', 'aria-hidden': 'true' }, '▶\uFE0E'));
     const vorschlaege = el('div', { class: 'sb-vorschlaege' });
-    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art === 'Lektion' ? 'Übung' : t.art, nacht: t.nacht, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
+    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art === 'Lektion' ? 'Übung' : t.art, zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
     fuelle();
     const mischen = knopf('sb-mischen', () => { angebot = ziehe(6); fuelle(); }, zeichen('mischen'), 'Neu mischen');
     const feld = el('input', { type: 'search', class: 'sb-suche', placeholder: 'Ort suchen', 'aria-label': 'Ort suchen', autocomplete: 'off', value: suche });
@@ -285,12 +288,13 @@ export function startbild(o: Opt): Startbild {
 
   // ── Leiste im Hafen ──
   type Fenster = 'ort' | 'boot' | 'wind' | 'tag' | 'aufgabe';
-  /** Tag und Nacht öffnen kein Fenster, die Taste schaltet um */
-  let blendet: boolean | null = null;
+  /** Die Tageszeit öffnet kein Fenster, die Taste schaltet weiter: Tag, Abend, Nacht */
+  let blendet: Zeit | null = null;
+  const naechste = (z: Zeit): Zeit => ZEITEN[(ZEITEN.findIndex(([k]) => k === z) + 1) % ZEITEN.length][0];
   function schalteTag() {
     if (blendet !== null || L.stand().lektion || L.stand().laedt) return;
-    blendet = !L.wahl.nacht; fenster(null);
-    void o.blende(blendet, () => { const n = blendet!; blendet = null; L.aendere({ nacht: n }); });
+    blendet = naechste(L.wahl.zeit); fenster(null);
+    void o.blende(blendet, () => { const n = blendet!; blendet = null; L.aendere({ zeit: n }); });
   }
   let fensterArt: Fenster | null = null;
   const kasten = el('div', { class: 'sd-fenster', id: 'sd-fenster', role: 'group', hidden: '' }), hinweise = el('div', { class: 'sd-hinweise' }, o.stelle, ...T.hinweise.slice(0, -1)), quellen = el('details', { class: 'sd-quellen' }, el('summary', {}, '© OpenStreetMap-Mitwirkende (ODbL) · nicht zur Navigation · Quellen'), T.hinweise[T.hinweise.length - 1]);
@@ -331,16 +335,16 @@ export function startbild(o: Opt): Startbild {
   }
   function fenster(f: Fenster | null) { fensterArt = f; zeichneDock(); }
   function zeichneDock() {
-    const w = L.wahl, s = L.stand(), nacht = blendet ?? s.nacht, text: Record<Fenster, string> = {
+    const w = L.wahl, s = L.stand(), zeit = blendet ?? s.zeit, text: Record<Fenster, string> = {
       ort: ohneArt(s.hafen).replace(/ \(.*/, ''), boot: bootsKurz(findBoat(w.boot, HARBOR_BOATS)!), wind: s.wind.kn ? `${bft(s.wind.kn)} Bft ${compassName(s.wind.von)}` : 'kein Wind',
-      tag: nacht ? 'Nacht' : 'Tag', aufgabe: s.lektion ? 'Übung' : w.modus === 'aufgabe' ? AUFGABE[w.aufgabe] : 'Frei' };
+      tag: zeitName(zeit), aufgabe: s.lektion ? 'Übung' : w.modus === 'aufgabe' ? AUFGABE[w.aufgabe] : 'Frei' };
     for (const [f, b] of Object.entries(tasten) as [Fenster, HTMLButtonElement][]) {
       const t = b.querySelector('span:last-child')!; if (t.textContent !== text[f]) t.textContent = text[f];
       b.classList.toggle('an', f === fensterArt);
-      if (f === 'tag') { b.disabled = !!s.lektion; b.title = s.lektion ? 'Das legt die Übung fest' : nacht ? 'Auf Tag umschalten' : 'Auf Nacht umschalten'; } else b.setAttribute('aria-expanded', String(f === fensterArt));
+      if (f === 'tag') { b.disabled = !!s.lektion; b.title = s.lektion ? 'Das legt die Übung fest' : `Auf ${zeitName(naechste(zeit))} umschalten`; } else b.setAttribute('aria-expanded', String(f === fensterArt));
       b.setAttribute('aria-label', `${{ ort: 'Ort', boot: 'Boot', wind: 'Wind', tag: 'Tageszeit umschalten', aufgabe: 'Aufgabe' }[f]}: ${text[f]}`);
     }
-    tasten.tag.firstElementChild!.replaceWith(zeichen(nacht ? 'nacht' : 'tag'));
+    tasten.tag.firstElementChild!.replaceWith(zeichen(zeit));
     quellen.hidden = T.hinweise[T.hinweise.length - 1].hidden;
     hinweise.hidden = [...hinweise.children].every((x) => (x as HTMLElement).hidden);
     const neu = fensterArt ? fensterInhalt(fensterArt) : [];

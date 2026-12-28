@@ -30,15 +30,18 @@ const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: 
  *  Hafenplan (x Osten, y Norden), h Höhe über dem Wasser. */
 interface Szene {
   name: string; hafen: string; boot: { x: number; y: number; kurs: number }; kamera: [x: number, y: number, h: number]; blick: [x: number, y: number, h: number];
-  nacht?: boolean; /** ohne Angabe leer */ belegung?: string; bruecke?: boolean;
+  zeit?: 'abend' | 'nacht'; /** ohne Angabe leer */ belegung?: string; bruecke?: boolean;
   /** anderes Boot als die Auguste (id aus boats.ts) */
   schiff?: string;
+  /** Wind (kn, aus °): Das Boot segelt damit kurz, bis die Segel stehen */
+  wind?: [kn: number, aus: number];
   /** unter Maschine statt unter Segeln */
   motor?: boolean;
   /** Tele: vergrößert das Bild, ohne näher heranzugehen */
   zoom?: number;
 }
 const SZENEN: Szene[] = [
+  { name: 'abend', hafen: 'dubrovnik', schiff: 'schoner', boot: { x: -70, y: -420, kurs: -20 }, kamera: [-54.6, -444.8, 2.2], blick: [-109, -361, 20.7], zeit: 'abend', wind: [16, 45] },
   { name: 'flensburg', hafen: 'flensburg', boot: { x: -52, y: -150, kurs: 215 }, kamera: [-22, -118, 5], blick: [-118, -232, 12], motor: true },
   { name: 'svendborg', hafen: 'svendborg-stadt', boot: { x: 232, y: 385, kurs: 20 }, kamera: [262, 362, 5], blick: [205, 425, 7], motor: true },
   { name: 'hamburg', hafen: 'hamburg', boot: { x: -40, y: -345, kurs: 60 }, kamera: [-95, -385, 6], blick: [180, -330, 26], motor: true },
@@ -56,7 +59,7 @@ const SZENEN: Szene[] = [
   { name: 'soenderborg', hafen: 'soenderborg-stadt', boot: { x: -123, y: 236, kurs: -86 }, kamera: [-100, 178, 8], blick: [-126, 262, 8], bruecke: true },
   { name: 'dyvig', hafen: 'dyvig', boot: { x: -352, y: -468, kurs: 20 }, kamera: [-322, -414, 4.5], blick: [-342, -450, 1.5] },
   { name: 'zierikzee', hafen: 'zierikzee', boot: { x: 815, y: 566, kurs: 15 }, kamera: [778, 552, 9], blick: [880, 600, 9] },
-  { name: 'nacht', hafen: 'terschelling', boot: { x: -48, y: 75, kurs: 95 }, kamera: [-10, 20, 7], blick: [-130, 155, 17], nacht: true, zoom: 1.3 },
+  { name: 'nacht', hafen: 'terschelling', boot: { x: -48, y: 75, kurs: 95 }, kamera: [-10, 20, 7], blick: [-130, 155, 17], zeit: 'nacht', zoom: 1.3 },
   { name: 'helgoland', hafen: 'helgoland', boot: { x: -1660, y: 1330, kurs: 60 }, kamera: [-1700, 1285, 7], blick: [-1560, 1420, 20] },
   { name: 'pula', hafen: 'pula', boot: { x: 560, y: 20, kurs: -70 }, kamera: [505, 60, 7], blick: [780, -45, 18], zoom: 1.7 },
   { name: 'knallvoll', hafen: 'marstal', boot: { x: -395, y: 300, kurs: -88 }, kamera: [-430, 345, 28], blick: [-385, 240, 0], belegung: 'knallvoll', motor: true },
@@ -107,14 +110,14 @@ try {
     await page.close();
   };
   for (const s of SZENEN.filter((s) => neues(s.name))) {
-    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}`);
+    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}&zeit=${s.zeit ?? 'tag'}`);
     await page.evaluate(async (s) => {
       const H = (window as any).__hafen, S = H.stage;
       if (s.motor) [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')!.click();
       document.querySelector<HTMLButtonElement>('#startleiste .los')!.click();
-      if (s.nacht) H.nacht(true);
       const hin = () => Object.assign(H.sim, { x: s.boot.x, y: s.boot.y, psi: (s.boot.kurs * Math.PI) / 180, u: 0, v: 0, r: 0 });
       hin();
+      if (s.wind) { [H.st.windKn, H.st.windFromDeg] = s.wind; H.sim.u = 3; await new Promise((f) => setTimeout(f, 4000)); }
       if (s.bruecke) { // die Brücke öffnet für das wartende Boot
         H.test.warp = 4;
         for (let i = 0; i < 150 && H.klapp[0].auf < 1; i++) { await new Promise((f) => setTimeout(f, 200)); hin(); }

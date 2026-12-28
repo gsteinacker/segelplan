@@ -1,4 +1,5 @@
 import { BELEGUNGEN, type Belegung } from './belegung';
+import { ZEITEN, type Zeit } from '../view/tageszeit';
 import { TIDEN, type TideLage } from './tide';
 import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
@@ -42,7 +43,7 @@ export interface Wahl {
   /** Ein Motorboot zieht Schwell durch den Übungshafen */
   schwell: boolean;
   /** Nacht statt Tag */
-  nacht: boolean;
+  zeit: Zeit;
 }
 
 
@@ -190,7 +191,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   belSel.root.classList.add('sl-belegung');
   belSel.root.querySelector('select')!.title = 'Wie voll der Hafen ist. Die Boote sind erfunden (Modell), der Weg zum Liegeplatz bleibt frei.';
   const tideSel = select('Tide', TIDEN, w.tide, (v) => setze({ tide: v as TideLage }));
-  const zeitSel = select('Tageszeit', [['tag', 'Tag'], ['nacht', 'Nacht']], w.nacht ? 'nacht' : 'tag', (v) => setze({ nacht: v === 'nacht' }));
+  const zeitSel = select<Zeit>('Tageszeit', ZEITEN.map(([k, name]) => [k, name] as [Zeit, string]), w.zeit, (v) => setze({ zeit: v }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
   // dahinter (Pendler in main.ts, w.schwell) bleibt für ein späteres Wiedereinschalten.
   const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root);
@@ -292,7 +293,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     // Seegang rechnet das Modell nur vor dem Übungshafen; in der Lektion stehen Nacht und Seegang fest
     const fest = inLektion || !wellen;
     const see = l ? l.setup.see?.hoehe ?? 0 : fest ? 0 : w.see;
-    zeitSel.set((l ? l.setup.nacht : !inLektion && w.nacht) ? 'nacht' : 'tag');
+    zeitSel.set(l?.setup.nacht ? 'nacht' : inLektion ? 'tag' : w.zeit);
     seeSel.set(String(see));
     for (const x of [zeitSel, seeSel]) {
       const s = x.root.querySelector('select')!;
@@ -338,7 +339,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     /** Für den neuen Startbildschirm (startbild.ts, Schalter „startbild“): Er zeigt dieselben Regler an anderer Stelle, Entwurf und Regeln bleiben hier */
     aendere: (teil: Partial<Wahl>) => setze(teil),
     lausche: (f: () => void) => { nachZeichnen = f; },
-    stand: () => ({ laedt, fehler: ladefehler, hafen: lektion() ? hafen().id : laedt ?? w.hafen, verfuegbar: hafen().available, lektion: lektion(), wind: lektion() ? { kn: lektionsWind(lektion()!, boot()), von: lektion()!.setup.wind.fromDeg } : { kn: w.windKn, von: w.windFromDeg }, nacht: lektion() ? !!lektion()!.setup.nacht : w.nacht, laeuft }),
+    stand: () => ({ laedt, fehler: ladefehler, hafen: lektion() ? hafen().id : laedt ?? w.hafen, verfuegbar: hafen().available, lektion: lektion(), wind: lektion() ? { kn: lektionsWind(lektion()!, boot()), von: lektion()!.setup.wind.fromDeg } : { kn: w.windKn, von: w.windFromDeg }, zeit: (lektion() ? lektion()!.setup.nacht ? 'nacht' : 'tag' : w.zeit) as Zeit, laeuft }),
     teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tide: tideSel.root, see: seeSel.root, ort: belSel.root, vorfuehren: vorSeg.root,
       antrieb: antriebSeg.root, propeller: propSeg.root, hinweise: [ladeHin, antriebHin, tiefe, o.quelle], los: losBtn },
   };

@@ -17,6 +17,8 @@ const NAH = 2300;
 
 /** Helligkeit des fernen Ufers, nachts fast schwarz (nachtlichter.ts) */
 export const fernDunkel = { value: 1 };
+/** Farbe der fernen See, die nichts spiegelt: am Abend wie der Himmel darüber (nachtlichter.ts) */
+export const FERNSEE = new THREE.Color('#7f9fae');
 /** Stellen in Ortschaften am fernen Ufer [x, y, Höhe], gleichmäßig über alle verteilt */
 export function fernOrte(f: Fernufer, hoechstens: number): [number, number, number][] {
   const zs = hoehenVon(f), as = atob(f.a), alle: number[] = []; for (let k = 0; k < as.length; k++) if (as.charCodeAt(k) === 4) alle.push(k);
@@ -79,7 +81,7 @@ export function baueFernufer(f: Fernufer, karst = false): THREE.Group {
   // Die Wasserfläche des Spiels endet nach einigen hundert Metern; dahinter liegt ein glatter Ring in der Farbe, die flach gesehenes Wasser hat (Himmel mit etwas Blau, geschätzt)
   const see = new THREE.RingGeometry(420, 9000, 96, 48).rotateX(-Math.PI / 2), seePos = see.getAttribute('position');
   for (let i = 0; i < seePos.count; i++) { const x = seePos.getX(i), z = seePos.getZ(i), r = Math.hypot(x, z), q = (420 * Math.pow(9000 / 420, (r - 420) / 8580)) / r; seePos.setXYZ(i, x * q, -0.6, z * q); }
-  const wasser = new THREE.MeshLambertMaterial({ color: '#7f9fae' }); fern(wasser, nebel);
+  const wasser = new THREE.MeshLambertMaterial(); wasser.color = FERNSEE; fern(wasser, nebel);
   const ring = new THREE.Mesh(see, wasser); ring.name = 'fernwasser'; gruppe.add(ring);
 
   // Bäume: im Wald dicht, an Feldrändern und in Orten einzeln. Eine Tafel steht für eine Baumgruppe

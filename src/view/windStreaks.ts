@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Zeit } from './tageszeit';
 
 /**
  * Windstriche auf dem Wasser rund ums Boot: helle Streifen, die mit dem Wind ziehen.
@@ -29,7 +30,7 @@ export class WindStreaks {
     for (let i = 0; i < N; i++) this.streaks.push({ x: 0, y: 0, age: 0, life: 0, gain: 0 });
   }
 
-  setNacht(an: boolean) { (this.mesh.material as THREE.MeshBasicMaterial).opacity = an ? 0.025 : 0.9; }
+  setZeit(z: Zeit) { (this.mesh.material as THREE.MeshBasicMaterial).opacity = { tag: 0.9, abend: 0.3, nacht: 0.025 }[z]; }
 
   /**
    * @param cx,cy Mitte (Boot), Welt-m

@@ -12,7 +12,7 @@ export interface Toern {
   titel: string;
   hafen: string;
   aufgabe?: TaskId; lektion?: string;
-  windKn?: number; nacht?: true; belegung?: Belegung; tide?: TideLage; boot?: string;
+  windKn?: number; zeit?: 'abend' | 'nacht'; belegung?: Belegung; tide?: TideLage; boot?: string;
   /** Wind zum Kai, sonst zufällig */ lage?: Windlage;
   /** Wellenhöhe (m), nur im Übungshafen */ see?: number;
 }
@@ -21,19 +21,20 @@ export const TOERNS: Toern[] = [
   { art: 'Törn', titel: 'Zur Hafenspitze', hafen: 'flensburg', windKn: 9 },
   { art: 'Törn', titel: 'Vor die Elbphilharmonie', hafen: 'hamburg', windKn: 10 },
   { art: 'Törn', titel: 'Durch die Klappbrücke', hafen: 'soenderborg-stadt', windKn: 8 },
-  { art: 'Törn', titel: 'Nachts nach Terschelling', hafen: 'terschelling', windKn: 12, nacht: true },
+  { art: 'Törn', titel: 'Nachts nach Terschelling', hafen: 'terschelling', windKn: 12, zeit: 'nacht' },
   { art: 'Törn', titel: 'Vor den Mauern', hafen: 'dubrovnik', windKn: 9 },
   { art: 'Törn', titel: 'Mit dem Schoner nach Svendborg', hafen: 'svendborg-stadt', windKn: 9, boot: 'schoner' },
   { art: 'Törn', titel: 'Nach Helgoland', hafen: 'helgoland', windKn: 16 },
   { art: 'Törn', titel: 'Durch die Schleuse in den Ort', hafen: 'lemmer-ort', windKn: 6 },
   { art: 'Törn', titel: 'Nach Middelburg', hafen: 'middelburg', windKn: 7 },
   { art: 'Törn', titel: 'Den Tonnen nach in die Dyvig', hafen: 'dyvig', windKn: 10 },
-  { art: 'Törn', titel: 'Bei Nacht nach Pula', hafen: 'pula', windKn: 7, nacht: true },
+  { art: 'Törn', titel: 'Bei Nacht nach Pula', hafen: 'pula', windKn: 7, zeit: 'nacht' },
   { art: 'Törn', titel: 'Einlaufen in Split', hafen: 'split', windKn: 10 },
   { art: 'Törn', titel: 'Nach Trogir', hafen: 'trogir', windKn: 8 },
   { art: 'Törn', titel: 'Mit der Flut nach Cuxhaven', hafen: 'cuxhaven', windKn: 14, tide: 'flut' },
   { art: 'Törn', titel: 'Zu den Holzseglern', hafen: 'faaborg-stadt', windKn: 8 },
-  { art: 'Törn', titel: 'Ein Abend in Hvar', hafen: 'hvar', windKn: 5, nacht: true },
+  { art: 'Törn', titel: 'Ein Abend in Hvar', hafen: 'hvar', windKn: 5, zeit: 'abend' },
+  { art: 'Törn', titel: 'Abendlicht vor Dubrovnik', hafen: 'dubrovnik', windKn: 9, zeit: 'abend' },
   { art: 'Törn', titel: 'Mit dem Folkeboot nach Lyø', hafen: 'lyoe', windKn: 11, boot: 'folkeboot' },
   { art: 'Törn', titel: 'Einlaufen in Enkhuizen', hafen: 'enkhuizen', windKn: 13 },
   { art: 'Törn', titel: 'Nach Vlieland bei Ebbe', hafen: 'vlieland', windKn: 13, tide: 'ebbe' },
@@ -90,9 +91,9 @@ export const TOERNS: Toern[] = [
   { art: 'Törn', titel: 'Nach Vlissingen im Strom', hafen: 'vlissingen', windKn: 12, tide: 'flut' },
   { art: 'Törn', titel: 'Nach Cadzand bei Ebbe', hafen: 'cadzand', windKn: 11, tide: 'ebbe' },
   { art: 'Törn', titel: 'Durch die Felsen in die Stiniva', hafen: 'stiniva', windKn: 4 },
-  { art: 'Törn', titel: 'Nachts nach Marstal', hafen: 'marstal', windKn: 9, nacht: true },
-  { art: 'Törn', titel: 'Nachts nach Helgoland', hafen: 'helgoland', windKn: 13, nacht: true },
-  { art: 'Törn', titel: 'Nachts nach Korčula', hafen: 'korcula', windKn: 6, nacht: true },
+  { art: 'Törn', titel: 'Nachts nach Marstal', hafen: 'marstal', windKn: 9, zeit: 'nacht' },
+  { art: 'Törn', titel: 'Nachts nach Helgoland', hafen: 'helgoland', windKn: 13, zeit: 'nacht' },
+  { art: 'Törn', titel: 'Nachts nach Korčula', hafen: 'korcula', windKn: 6, zeit: 'nacht' },
   { art: 'Törn', titel: 'Nach Stubbekøbing', hafen: 'stubbekoebing', windKn: 10 },
   { art: 'Törn', titel: 'Zum kleinen Hafen Nyord', hafen: 'nyord', windKn: 9 },
   { art: 'Törn', titel: 'Nach Vis', hafen: 'vis', windKn: 11 },
@@ -104,7 +105,7 @@ export const TOERNS: Toern[] = [
   { art: 'Aufgabe', titel: 'Ankern in der Dyvig', hafen: 'dyvig', aufgabe: 'ankern', windKn: 9 },
   { art: 'Aufgabe', titel: 'Ankern vor Lopud', hafen: 'lopud', aufgabe: 'ankern', windKn: 8 },
   { art: 'Aufgabe', titel: 'Ankern im Thurø Bund', hafen: 'thuroebund', aufgabe: 'ankern', windKn: 11 },
-  { art: 'Aufgabe', titel: 'Ankern bei Nacht', hafen: 'polace', aufgabe: 'ankern', windKn: 6, nacht: true },
+  { art: 'Aufgabe', titel: 'Ankern bei Nacht', hafen: 'polace', aufgabe: 'ankern', windKn: 6, zeit: 'nacht' },
   { art: 'Aufgabe', titel: 'Ankern vor den Mauern', hafen: 'dubrovnik', aufgabe: 'ankern', windKn: 7 },
   { art: 'Aufgabe', titel: 'Ankern in der Stončica', hafen: 'stoncica', aufgabe: 'ankern', windKn: 10 },
   { art: 'Aufgabe', titel: 'Ankern in Krknjaši', hafen: 'krknjasi', aufgabe: 'ankern', windKn: 8 },
@@ -113,7 +114,7 @@ export const TOERNS: Toern[] = [
   { art: 'Aufgabe', titel: 'Mit dem Folkeboot in die Box', hafen: 'agersoe', aufgabe: 'box', windKn: 12, boot: 'folkeboot' },
   { art: 'Aufgabe', titel: 'Rückwärts an den Kai in Rab', hafen: 'rab', aufgabe: 'box', windKn: 6 },
   { art: 'Aufgabe', titel: 'Festmachen in Pomena', hafen: 'pomena', aufgabe: 'box', windKn: 7 },
-  { art: 'Aufgabe', titel: 'Nachts in die Box', hafen: 'middelfart-marina', aufgabe: 'box', windKn: 7, nacht: true },
+  { art: 'Aufgabe', titel: 'Nachts in die Box', hafen: 'middelfart-marina', aufgabe: 'box', windKn: 7, zeit: 'nacht' },
   { art: 'Aufgabe', titel: 'In die Box in Wedel', hafen: 'wedel', aufgabe: 'box', windKn: 12 },
   { art: 'Aufgabe', titel: 'Ins Päckchen in Svendborg', hafen: 'svendborg-stadt', aufgabe: 'paeckchen', windKn: 8, belegung: 'knallvoll' },
   { art: 'Aufgabe', titel: 'Ins Päckchen in Enkhuizen', hafen: 'enkhuizen', aufgabe: 'paeckchen', windKn: 10, belegung: 'knallvoll' },

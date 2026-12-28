@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import type { Zeit } from './tageszeit';
 import { feuerFarbe, type Feuer, type Harbor } from '../hafen/harbor';
 import { leuchtet, lightSequence } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
 import { SEE } from './brandung';
 import { TIEFENFARBE } from './harborView';
-import { fernDunkel, fernOrte } from './fernufer';
+import { fernDunkel, FERNSEE, fernOrte } from './fernufer';
 import { FENSTERLICHT } from './mauerwerk';
 import { TOPLICHT, disposeGroup } from './rigView';
 import { windradLage } from './windrad';
@@ -119,12 +120,16 @@ export class Nachtlichter {
   private tiefer = 0;
   private ankerWind?: number;
   /** tiefer: Land und Kai liegen um so viel unter dem mittleren Stand (Tide) */
-  setNacht(an: boolean, h: Harbor, tiefer = 0) {
+  setZeit(z: Zeit, h: Harbor, tiefer = 0) {
+    const an = z === 'nacht', abend = z === 'abend';
     this.group.visible = an;
-    FENSTERLICHT.value = an ? 0.9 : 0; fernDunkel.value = an ? 0.04 : 1;
-    SEE.uLicht.value = an ? 0.035 : 1;
-    TIEFENFARBE.setScalar(an ? 0.035 : 1);
-    TOPLICHT.color.set(an ? '#0b0d10' : '#ffffff');
+    // am Abend brennen die ersten Lichter in den Fenstern, schwächer als nachts
+    FENSTERLICHT.value = an ? 0.9 : abend ? 0.6 : 0; fernDunkel.value = an ? 0.04 : abend ? 0.7 : 1;
+    SEE.uLicht.value = an ? 0.035 : abend ? 0.6 : 1;
+    // die tiefe Sonne streift die Fläche nur; über 1, damit sie so hell wird wie der Himmel, den sie spiegeln müsste
+    if (abend) FERNSEE.setRGB(1.6, 1.05, 0.84); else FERNSEE.set('#7f9fae');
+    TIEFENFARBE.setScalar(an ? 0.035 : abend ? 0.6 : 1);
+    TOPLICHT.color.set(an ? '#0b0d10' : abend ? '#8a6f60' : '#ffffff');
     if (!an || (this.gebaut === h && this.tiefer === tiefer && this.ankerWind === h.ankerWind)) return;
     this.gebaut = h; this.tiefer = tiefer; this.ankerWind = h.ankerWind;
     this.fest.position.y = -tiefer;

@@ -2,7 +2,16 @@ import * as THREE from 'three';
 
 /** Himmelsfarbe je Blickrichtung; auch das Wasser spiegelt damit den Himmel (Stufe „normal“ und „hoch“) */
 export const HIMMEL_GLSL = /* glsl */ `
-  vec3 himmelVerlauf(vec3 d) {
+  #ifdef ABEND
+  /** Abend: zur Sonne hin orange, gegenüber rosa, oben blau. Farben nach Augenschein (Darstellung) */
+  vec3 himmelVerlauf(vec3 d, vec3 sun) {
+    float h = max(d.y, 0.0), nah = 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), normalize(sun.xz)); nah *= nah;
+    vec3 rand = mix(vec3(0.62, 0.33, 0.30), vec3(1.0, 0.40, 0.11), nah), mitte = mix(vec3(0.28, 0.24, 0.38), vec3(0.72, 0.36, 0.25), nah);
+    vec3 col = mix(mix(rand, mitte, smoothstep(0.0, 0.16, h)), vec3(0.055, 0.105, 0.26), smoothstep(0.10, 0.62, h));
+    return mix(col, vec3(0.05, 0.07, 0.12), smoothstep(0.0, 0.12, -d.y));
+  }
+  #else
+  vec3 himmelVerlauf(vec3 d, vec3 sun) {
     float h = d.y;
     vec3 zenith = vec3(0.06, 0.22, 0.48);
     vec3 mid = vec3(0.26, 0.52, 0.78);
@@ -12,6 +21,7 @@ export const HIMMEL_GLSL = /* glsl */ `
     col = h > 0.25 ? mix(mid, zenith, smoothstep(0.25, 0.9, h)) : col;
     return col;
   }
+  #endif
   float hHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float hNoise(vec2 p) {
     vec2 i = floor(p); vec2 f = fract(p);
@@ -35,6 +45,9 @@ export const HIMMEL_GLSL = /* glsl */ `
     float dichte = smoothstep(0.5, 0.78, n) * smoothstep(0.01, 0.18, d.y);
     // Unterseite dunkler, zur Sonne hin heller
     float licht = 0.78 + 0.22 * max(dot(d, sun), 0.0) - 0.18 * smoothstep(0.6, 0.9, n);
+    #ifdef ABEND
+      return vec4(mix(vec3(0.60, 0.34, 0.36), vec3(1.0, 0.50, 0.28), 0.5 + 0.5 * dot(d, sun)) * licht, dichte * 0.85);
+    #endif
     return vec4(vec3(0.95, 0.96, 0.98) * licht, dichte * 0.85);
   }
   #ifdef NACHT
@@ -58,7 +71,7 @@ export const HIMMEL_GLSL = /* glsl */ `
   }
   #else
   vec3 himmel(vec3 d, vec3 sun, vec2 drift) {
-    vec3 col = himmelVerlauf(d);
+    vec3 col = himmelVerlauf(d, sun);
     float sd = max(dot(d, sun), 0.0);
     col += vec3(1.0, 0.8, 0.55) * pow(sd, 12.0) * 0.18;
     #if defined(FOTOREAL) && !defined(OHNE_WOLKEN)
@@ -69,7 +82,12 @@ export const HIMMEL_GLSL = /* glsl */ `
       col += vec3(1.0, 0.85, 0.6) * pow(sd, 400.0) * 0.9;
       // leichte Schleierwolken
       float c = sin(d.x * 9.0 + d.z * 4.0) * sin(d.z * 7.0 - d.x * 3.0);
-      col = mix(col, vec3(0.92, 0.95, 0.98), smoothstep(0.55, 1.0, c) * smoothstep(0.05, 0.35, d.y) * 0.25);
+      #ifdef ABEND
+        vec3 schleier = vec3(0.85, 0.48, 0.38);
+      #else
+        vec3 schleier = vec3(0.92, 0.95, 0.98);
+      #endif
+      col = mix(col, schleier, smoothstep(0.55, 1.0, c) * smoothstep(0.05, 0.35, d.y) * 0.25);
     #endif
     return col;
   }
@@ -78,6 +96,8 @@ export const HIMMEL_GLSL = /* glsl */ `
 
 /** Horizontfarbe der Nacht, für den Nebel */
 export const HORIZONT_NACHT = new THREE.Color(0.024, 0.032, 0.048);
+/** am Abend: Mittel ringsum aus `himmelVerlauf`, denn der Nebel kennt keine Blickrichtung */
+export const HORIZONT_ABEND = new THREE.Color(0.70, 0.38, 0.28);
 /** Horizontfarbe aus `himmelVerlauf`; Nebel in dieser Farbe lässt Ferne in den Himmel übergehen */
 export const HORIZONT = new THREE.Color(0.72, 0.82, 0.88);
 

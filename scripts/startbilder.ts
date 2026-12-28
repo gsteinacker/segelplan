@@ -51,7 +51,7 @@ const app = await baue(ROOT), warte = (ms: number) => new Promise((r) => setTime
 async function seite(p: Page, boot: string, hafen: string) {
   await p.setViewport({ width: 640, height: 420 });
   await p.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "hoch")');
-  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}`, { waitUntil: 'load', timeout: 150_000 });
+  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}&zeit=tag`, { waitUntil: 'load', timeout: 150_000 });
   await p.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 150_000 });
   await p.addStyleTag({ content: '#app > *:not(#viewport), .hplan, #viewport > *:not(canvas) { visibility: hidden !important }' });
 }

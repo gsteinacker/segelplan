@@ -6,6 +6,7 @@ import { initialState, buildManeuverParams, KN, kraengungAmWind, RUDDER_MAX, sch
 import { propDiameter } from '../physics/hydro';
 import { buildSailModel, SCHOT_MAX, type SailModel } from '../physics/sailForces';
 import { createStage } from '../view/scene';
+import { alsZeit, ZEIT_VORGABE, type Zeit } from '../view/tageszeit';
 import { Bildrate, geraet, merkeGesunken, merkeQualitaet, QUALITAETEN, startQualitaet, type Qualitaet } from '../view/quality';
 import { flaggenOrt } from '../view/bootsfeld';
 import { buildFlagge } from '../view/flagge';
@@ -102,7 +103,8 @@ const st = {
   /** Seegang vor der Mole (Hs in m, 0 = keiner) und Motorboot mit Schwell; nur Übungshafen, nicht in Lektionen */
   see: 0,
   schwell: false,
-  nacht: false,
+  /** auch aus dem Link, damit sich eine Stelle im Abendlicht teilen lässt */
+  zeit: alsZeit(params.get('zeit')) ?? ZEIT_VORGABE,
   cam: 'achtern' as CamMode,
   showForces: true,
   paused: false,
@@ -263,21 +265,21 @@ const nachtlichter = new Nachtlichter();
 stage.scene.add(nachtlichter.group);
 const lampe = new Handlampe(stage.water);
 nachtlichter.group.add(lampe.licht, lampe.licht.target);
-let nachtWechsel: ((an: boolean) => void) | null = null;
-/** Nacht nach der Startleiste bzw. nach der Lektion; nur wo Feuer und Laternen bekannt sind */
-function stelleNacht(an = lesson ? !!lesson.setup.nacht : st.nacht) {
-  an &&= !!harbor.feuer;
-  const neu = an !== stage.nacht;
-  stage.setNacht(an);
+let zeitWechsel: ((z: Zeit) => void) | null = null;
+/** Tageszeit nach der Startleiste bzw. nach der Lektion; Nacht nur, wo Feuer und Laternen bekannt sind */
+function stelleZeit(z: Zeit = lesson ? (lesson.setup.nacht ? 'nacht' : 'tag') : st.zeit) {
+  if (z === 'nacht' && !harbor.feuer) z = 'tag';
+  const an = z === 'nacht', neu = z !== stage.zeit, dunkler = an !== stage.nacht;
+  stage.setZeit(z);
   stage.setDunst(harbor.dunst);
-  nachtlichter.setNacht(an, harbor, festTiefer);
-  windStreaks.setNacht(an);
+  nachtlichter.setZeit(z, harbor, festTiefer);
+  windStreaks.setZeit(z);
   (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
   document.body.classList.toggle('nacht', an);
   quelleFeuer.textContent = !an || !harbor.attribution ? '' : harbor.feuer?.some((f) => !f.fern) ? ' · Feuer vielleicht unvollständig, Laternen erfunden' : harbor.feuer?.length ? ' · Im Hafen ist kein Feuer verzeichnet, Feuer der Umgebung vielleicht unvollständig, Laternen erfunden' : ' · Hier ist kein Feuer verzeichnet, Laternen erfunden';
   setLampe(an && lampe.an);
-  if (neu && st.cam !== 'frei') snapCamera();
-  if (neu) nachtWechsel?.(an);
+  if (dunkler && st.cam !== 'frei') snapCamera();
+  if (neu) zeitWechsel?.(z);
 }
 const isWater = (x: number, y: number) => istWasser(harbor, x, y);
 
@@ -518,7 +520,7 @@ function endLesson() {
   lesson = null;
   mode = st.task === 'frei' ? 'frei' : 'aufgabe';
   freieWellen();
-  stelleNacht();
+  stelleZeit();
   lessonCard.hidden = true;
   harborView.setTask(harbor.tasks[st.task]);
   mob.reset();
@@ -776,7 +778,7 @@ function restart() {
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
   stelleTide();
   stelleSchleuse();
-  stelleNacht();
+  stelleZeit();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
   crewWarned = false;
@@ -820,6 +822,7 @@ function schreibeAdresse() {
   const bel = belegungInAdresse(st.belegung);
   if (!bel || !harbor.attribution) u.searchParams.delete('belegung'); else u.searchParams.set('belegung', bel);
   if (propeller === 'rechts') u.searchParams.delete('propeller'); else u.searchParams.set('propeller', propeller);
+  if (st.zeit === ZEIT_VORGABE) u.searchParams.delete('zeit'); else u.searchParams.set('zeit', st.zeit);
   inAdresse(u, stelleGilt() ? stelle : null);
   history.replaceState(null, '', u);
 }
@@ -1084,7 +1087,7 @@ function updateCamera(dt: number) {
   }
   // Schatten und Wasser folgen dem Boot
   stage.sun.target.position.copy(boatPos);
-  stage.sun.position.copy(boatPos).add(new THREE.Vector3(26, 40, -18));
+  stage.sun.position.copy(boatPos).addScaledVector(stage.sonne, stage.zeit === 'abend' ? 90 : 50);
   stage.water.mesh.position.set(Math.round(sim.x / 5) * 5, 0, Math.round(-sim.y / 5) * 5);
 }
 
@@ -1262,7 +1265,7 @@ let laeuft = false;
 let letzteWahl: Wahl = {
   modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, belegung: st.belegung, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
-  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, nacht: st.nacht,
+  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, zeit: st.zeit,
 };
 /** Neuer Startbildschirm (Schalter „startbild“); null: die Startleiste wie bisher */
 let startbild: Startbild | null = null;
@@ -1272,7 +1275,7 @@ document.getElementById('viewport')!.after(wechsel.root);
 const leiste = startleiste(letzteWahl, {
   wechsel,
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
-  geaendert: (w, fertig) => { if (laeuft) return; setzeWind(w); if (fertig) uebernimm(w, true); },
+  geaendert: (w, fertig) => { if (laeuft) return; const zeit = st.zeit; setzeWind(w); if (zeit !== st.zeit) schreibeAdresse(); if (fertig) uebernimm(w, true); },
   los: (w) => { startbild?.gestartet(w); schliesseLeiste(w); },
 });
 document.getElementById('app')!.append(leiste.root);
@@ -1280,9 +1283,9 @@ document.getElementById('app')!.append(leiste.root);
 /** Tag und Nacht mit Blende wechseln (Schalter „startbild“): abdunkeln, umstellen, im Hintergrund übersetzen, aufblenden */
 const blendeEl = el('div', { id: 'tagblende', 'aria-hidden': 'true' }, el('i'));
 let blenden = 0;
-async function blende(nacht: boolean, stelleUm: () => void, weich = true) {
+async function blende(z: Zeit, stelleUm: () => void, weich = true) {
   blenden++;
-  blendeEl.className = nacht ? 'an nacht' : 'an';
+  blendeEl.className = `an ${z}`;
   try {
     await new Promise((r) => setTimeout(r, weich ? 380 : 0)); // Dauer der Blende in startbild.css
     stelleUm();
@@ -1298,7 +1301,7 @@ async function baueStartbild() {
     startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, blende });
     document.getElementById('viewport')!.after(blendeEl);
     // auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
-    nachtWechsel = (an) => { if (!blenden) void blende(an, () => {}, false); };
+    zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
     document.getElementById('app')!.append(startbild.dock, startbild.root);
     new ResizeObserver(() => { if (einstellen) focusView(); }).observe(startbild.dock);
     stage.setRuhe(() => !ersterRahmen && !!startbild?.offen);
@@ -1315,12 +1318,13 @@ function renderStelle() {
   if (stelle) stelleText.textContent = stelleBelegt ? `📍 ${stellenName(stelle)} ${stelleBelegt}, Start wie üblich` : `📍 Start: ${stellenName(stelle)}`;
 }
 /** wo das Boot gerade ist */
-const stelleJetzt = (): Stelle => ({ name: '', hafen: st.harbor, boot: st.boat.id, x: sim.x, y: sim.y, kurs: kursAusPsi(sim.psi), kn: sim.u / KN, windKn: st.windKn, windAus: st.windFromDeg, segel: anySailUp(), belegung: belegungInAdresse(st.belegung) ?? undefined });
+const stelleJetzt = (): Stelle => ({ name: '', hafen: st.harbor, boot: st.boat.id, x: sim.x, y: sim.y, kurs: kursAusPsi(sim.psi), kn: sim.u / KN, windKn: st.windKn, windAus: st.windFromDeg, segel: anySailUp(), zeit: st.zeit === ZEIT_VORGABE ? undefined : st.zeit, belegung: belegungInAdresse(st.belegung) ?? undefined });
 function stellenLink(s: Stelle): string {
   const u = new URL(location.pathname, location.href);
   u.searchParams.set('boot', s.boot);
   if (s.hafen !== 'uebung') u.searchParams.set('hafen', s.hafen);
   if (s.belegung) u.searchParams.set('belegung', s.belegung);
+  if (s.zeit) u.searchParams.set('zeit', s.zeit);
   if (propeller === 'links') u.searchParams.set('propeller', 'links');
   inAdresse(u, s);
   return u.href;
@@ -1332,7 +1336,7 @@ const oeffneStellen = stelleDialog({
   gemerkt: () => zaehle('stelle', 'gemerkt'), geteilt: () => zaehle('stelle', 'geteilt'),
 });
 stelleBtn.addEventListener('click', () => oeffneStellen(!lesson && !einstellen));
-function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.tide = w.tide; st.see = w.see; st.schwell = w.schwell; st.nacht = w.nacht; }
+function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromDeg; st.gust = w.gust; st.currentKn = w.currentKn; st.currentToDeg = w.currentToDeg; st.tide = w.tide; st.see = w.see; st.schwell = w.schwell; st.zeit = w.zeit; }
 /** Wahl der Startleiste ins Spiel übernehmen und an den Start setzen */
 function uebernimm(w: Wahl, vorschau: boolean) {
   const l = w.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === w.lektion) : undefined;
@@ -2791,7 +2795,7 @@ void schalterGeholt.then(baueStartbild);
   schwell: (c: TrafficSetup) => setupTraffic(c),
   /** Seegang vor dem Übungshafen: Höhe (m) und Laufrichtung (° nach), 0 = aus (Browser-Test) */
   get raffer() { return raffer; },
-  nacht: (an: boolean) => stelleNacht(an), lichter: nachtlichter, lampe,
+  nacht: (an: boolean) => stelleZeit(an ? 'nacht' : 'tag'), stelleZeit, lichter: nachtlichter, lampe,
   seegang: (hoehe: number, nachDeg = 20) => setSee({ hoehe, nachDeg }), get wellen() { return wellenJetzt(); }, get zeit() { return simTime; },
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),

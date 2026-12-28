@@ -21,7 +21,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 | Aufstoppen und Boje bei Welle | mittel | klein | ebenso |
 | Schoner: zweites Vorsegel, richtige Segelnamen | mittel | mittel | Wunsch vom 2026-12-26, siehe unten |
 | Kamera nicht unter Deck | mittel | klein | |
-| Dämmerung als dritte Tageszeit | offen | offen | offene Frage aus dem Nacht-Plan |
+| Dämmerung als dritte Tageszeit | fertig (2026-12-28) | „Abend“ | E15 in [reihenfolge.md](reihenfolge.md) |
 | Kleinteile im Hafen, Segeltuch und Metall | gering | mittel | Fotorealismus, Schritte 5 und 6 |
 
 ## Kleine offene Punkte

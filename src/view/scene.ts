@@ -3,7 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import type { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { makeSky, himmelsUmgebung, HORIZONT, HORIZONT_NACHT } from './sky';
+import { makeSky, himmelsUmgebung, HORIZONT, HORIZONT_ABEND, HORIZONT_NACHT } from './sky';
+import { zurSonne, type Zeit } from './tageszeit';
 import { makeWater, type Water } from './water';
 import { makeNachbearbeitung } from './postprocessing';
 import type { Qualitaet } from './quality';
@@ -29,10 +30,13 @@ export interface Stage {
   /** Darstellungsstufe ohne Neuladen wechseln; ohne Aufruf bleibt es bei „einfach“ (Segelplan) */
   setQualitaet: (q: Qualitaet) => void;
   readonly qualitaet: Qualitaet;
-  /** Tag oder Nacht: Himmel, Wasser, Licht und Nebel (nur Hafenkino) */
   /** Nachtsparen neu anwenden (Messung) */
   sparen: () => void;
-  setNacht: (an: boolean) => void;
+  /** Tageszeit: Sonnenstand, Himmel, Wasser, Licht und Nebel (nur Hafenkino; der Segelplan kennt keine Himmelsrichtung und behält sein Licht) */
+  setZeit: (z: Zeit) => void;
+  /** Richtung zur Sonne (Einheitsvektor) */
+  readonly sonne: THREE.Vector3;
+  readonly zeit: Zeit;
   /** Alle Oberflächen für die jetzige Beleuchtung im Hintergrund übersetzen; solange steht das Bild. Der erste Wechsel auf Nacht
    *  hielte sonst alles bis zu 5 s an, weil sich mit den Laternen die Zahl der Lichter in jedem Shader ändert */
   vorbereiten: () => Promise<void>;
@@ -133,13 +137,14 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     spiegel.setSize(v.x, v.y);
   };
   const setAufloesung = (f: number) => { aufloesung = f; applyPixelRatio(); };
-  let nacht = false;
+  let nacht = false, zeit: Zeit | null = null;
+  const nebelAbend = new THREE.FogExp2(HORIZONT_ABEND.getHex(), 0.0022);
   const nebelNacht = new THREE.FogExp2(HORIZONT_NACHT.getHex(), 0.0022);
   /** Umgebungslicht und Nebel nach Stufe und Tageszeit */
   const stelleLicht = () => {
     scene.environment?.dispose();
     scene.environment = himmelsUmgebung(renderer, sky.material);
-    scene.fog = nacht ? nebelNacht : qualitaet !== 'einfach' ? nebelFoto : nebelEinfach;
+    scene.fog = nacht ? nebelNacht : zeit === 'abend' ? nebelAbend : qualitaet !== 'einfach' ? nebelFoto : nebelEinfach;
   };
   /** Nachts aus, weil man es im Dunkeln nicht sieht: Sonnenschatten (1) und Umgebungsverdeckung (4); spart in „hoch“ rund ein
    *  Viertel der Bildzeit. Das Spiegelbild (2) bleibt: Ohne fehlen die Spiegelungen der Fenster und Laternen, es brächte nur
@@ -152,20 +157,25 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
     post.ohneVerdeckung(!!(m & 4));
   };
   const setDunst = (d = 0.0022) => {
-    nebelFoto.density = nebelNacht.density = d;
+    nebelFoto.density = nebelNacht.density = nebelAbend.density = d;
     nebelEinfach.far = (520 * 0.0022) / d;
     water.setWeite(d < 0.0022);
   };
-  const setNacht = (an: boolean) => {
-    if (an === nacht) return;
-    nacht = an;
+  const setZeit = (z: Zeit) => {
+    if (z === zeit) return;
+    zeit = z; nacht = z === 'nacht';
+    const abend = z === 'abend';
+    sunDir.set(...zurSonne(z));
+    sky.uniforms.uSun.value.copy(sunDir); water.uniforms.uSun.value.copy(sunDir);
     sparen();
-    if (an) sky.material.defines.NACHT = ''; else delete sky.material.defines.NACHT;
+    delete sky.material.defines.NACHT; delete sky.material.defines.ABEND;
+    if (z !== 'tag') sky.material.defines[nacht ? 'NACHT' : 'ABEND'] = '';
     sky.material.needsUpdate = true;
-    water.setNacht(an);
-    hemi.intensity = an ? 0.15 : 0.6;
-    sun.color.set(an ? 0x9fb8e6 : 0xfff2dd);
-    sun.intensity = an ? 0.14 : 2.4;
+    water.setZeit(z);
+    hemi.color.set(abend ? 0xc9b4d8 : 0xcfe8ff);
+    hemi.intensity = nacht ? 0.15 : 0.6;
+    sun.color.set(nacht ? 0x9fb8e6 : abend ? 0xffa860 : 0xfff2dd);
+    sun.intensity = nacht ? 0.14 : abend ? 3.6 : 2.4;
     stelleLicht();
   };
   const setQualitaet = (q: Qualitaet) => {
@@ -286,6 +296,6 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
 
   return {
     renderer, labels, scene, camera, controls, composer, bloom, water, sun, onFrame, setView, setFocus, setQualitaet,
-    get qualitaet() { return qualitaet; }, setNacht, vorbereiten, setDunst, sparen, setRuhe: (f: () => boolean) => { ruhe = f; }, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
+    get qualitaet() { return qualitaet; }, setZeit, sonne: sunDir, get zeit() { return zeit ?? 'tag'; }, vorbereiten, setDunst, sparen, setRuhe: (f: () => boolean) => { ruhe = f; }, get nacht() { return nacht; }, setAufloesung, get aufloesung() { return aufloesung; }, wind, onRawFrame,
   };
 }
