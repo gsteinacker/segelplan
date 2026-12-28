@@ -256,7 +256,7 @@ const HARBORS: Def[] = [
   { id: 'fedderwardersiel', name: 'Fedderwardersiel', bbox: [53.5890, 8.3430, 53.6050, 8.3690], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, bloecke: true, ursprung: [53.873500, 8.707000], stadt: 60, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
-  { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1850, 7.9050], harbourDepth: 4.0, ursprung: [54.175250, 7.893500], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1850, 7.9050], harbourDepth: 4.0, bloecke: true, ursprung: [54.175250, 7.893500], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -1026,12 +1026,23 @@ async function baumdecke(d: Def, B: { x0: number; y0: number; x1: number; y1: nu
 
 /** Krankenhäuser, Schulen, Rathäuser, Märkte, Hochhäuser: große Einzelbauten, keine Zeile schmaler Häuser (Auswahl nach Merkmalen der Karte, ab 6000 m² angenommen) */
 const grossbau = (t: Record<string, string>, flaeche: number) => /^(hospital|school|university|college|townhall|social_facility|community_centre)$/.test(t.amenity ?? '') || /^(hospital|school|university|college|hotel|retail|industrial|warehouse|chapel|church|public|civic)$/.test(t.building ?? '') || Number(t['building:levels'] ?? 0) >= 4 || flaeche > 6000;
+/** Anteil von p, der schon unter einem der Häuser liegt (Raster aus 20 × 20 Punkten) */
+function verdeckt(p: P[], haeuser: P[][]): number {
+  const x = p.map((q) => q[0]), y = p.map((q) => q[1]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y);
+  const nah = haeuser.filter((h) => Math.min(...h.map((q) => q[0])) < x1 && Math.max(...h.map((q) => q[0])) > x0 && Math.min(...h.map((q) => q[1])) < y1 && Math.max(...h.map((q) => q[1])) > y0);
+  let alle = 0, belegt = 0;
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) {
+    const u = x0 + ((x1 - x0) * (i + 0.5)) / 20, v = y0 + ((y1 - y0) * (j + 0.5)) / 20;
+    if (pointIn(p, u, v)) { alle++; if (nah.some((h) => pointIn(h, u, v))) belegt++; }
+  }
+  return alle ? belegt / alle : 0;
+}
 /** Umrisse der Häuserblocks: Außenringe aneinandergesetzt, gegen den Uhrzeigersinn, damit die Häuser links der Linie stehen */
 function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?: P[][] } {
-  const { lat, lon } = plan.origin, kx = 111320 * Math.cos((lat * Math.PI) / 180), aus: P[][] = [], gross: P[][] = [], b = plan.bounds;
+  const { lat, lon } = plan.origin, kx = 111320 * Math.cos((lat * Math.PI) / 180), aus: P[][] = [], gross: P[][] = [], b = plan.bounds, haeuser: P[][] = [...plan.buildings, ...(plan.stadt ?? [])].map((q: { pts: P[] }) => q.pts);
   for (const x of raw.elements) {
-    if (x.type !== 'relation' || d.ohne?.includes(x.id)) continue;
-    const offen: P[][] = x.members.filter((m: any) => m.role !== 'inner' && m.geometry).map((m: any) => m.geometry.map((p: any): P => [(p.lon - lon) * kx, (p.lat - lat) * 110540]));
+    if (x.type !== 'relation' || d.ohne?.includes(x.id) || x.tags?.building === 'roof') continue;
+    const offen: P[][] = x.members.filter((m: any) => m.role !== 'inner' && (x.tags?.type !== 'building' || m.role === 'outline') /* Gebäudeteile sind keine Häuser */ && m.geometry).map((m: any) => m.geometry.map((p: any): P => [(p.lon - lon) * kx, (p.lat - lat) * 110540]));
     const gleich = (p: P, q: P) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
     while (offen.length) {
       let ring = offen.shift()!;
@@ -1041,6 +1052,8 @@ function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?
       }
       if (!gleich(ring[0], ring[ring.length - 1]) || !ring.every(([px, py]) => px > b.x0 && px < b.x1 && py > b.y0 && py < b.y1)) continue;
       const p = simplify(ring.slice(0, -1), 1), flaeche = Math.abs(area(p)); if (flaeche < 60) continue;
+      // Relationen vom Typ „building“ fassen ein Haus und seine Teile zusammen: Das Haus steht dann schon im Plan, beides steckte ineinander (Helgoland)
+      if (verdeckt(p, haeuser) > 0.3 || verdeckt(p, [...aus, ...gross]) > 0.3) continue;
       (grossbau(x.tags ?? {}, flaeche) ? gross : aus).push((area(p) > 0 ? p : p.reverse()).map(([px, py]): P => [r1(px), r1(py)]));
     }
   }

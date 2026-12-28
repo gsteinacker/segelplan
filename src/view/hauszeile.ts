@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hoeheAt, type Harbor } from '../hafen/harbor';
+import { felsHoehe, hoeheAt, type Harbor } from '../hafen/harbor';
 import type { Netz } from './haeuser';
 
 // Zeile schmaler Stadthäuser, wo die Karte nur ganze Blöcke kennt (Stadtkai Sønderborg). Reihenfolge, Breiten, Farben und Giebel nach Fotos (nur als
@@ -23,7 +23,7 @@ export function baueHauszeilen(h: Harbor, netz: Netz, gruppe: THREE.Group) {
     let u0 = 0;
     haeuser.forEach((w, i) => {
       const b = w.b * mass, k = 7000 + z * 100 + i, stil = hr ? 'hr' as const : w.ziegel ? 'dkZiegel' as const : w.fach ? 'dkFach' as const : 'dkStadt' as const;
-      const mx = ax + c * (u0 + b / 2), my = ay + s * (u0 + b / 2), boden = 1.3 + hoeheAt(h.hoehen, mx, my), t = boden + w.h, start = u0; u0 += b;
+      const mx = ax + c * (u0 + b / 2), my = ay + s * (u0 + b / 2), boden = felsHoehe(h.wahrzeichen, mx, my) ?? 1.3 + hoeheAt(h.hoehen, mx, my), t = boden + w.h, start = u0; u0 += b;
       // u entlang der Front, v ins Land (links der Linie)
       const o = ([u, v, q]: P3): P3 => [ax + c * (start + u) - s * (v - 0.25), ay + s * (start + u) + c * (v - 0.25), q];
       const wand = (p: P3[], traufe = t) => netz.wand(p.map(o), boden, traufe, stil, k, w.wand), dach = (p: P3[]) => netz.dach(p.map(o), w.dach), f = boden - 0.6;

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { eisturm, giebelreihe, treppenkirche } from './giebelreihe';
 import { badehotel } from './badehotel';
 import { elbphilharmonie } from './elbphilharmonie';
+import { speicherstadt } from './speicherstadt';
+import { columbus, segelturm } from './bremerhaven';
 import { werft } from './werft';
 import { baueStadtmauer } from './stadtmauer';
 import { steinMaterial } from './stein';
@@ -664,7 +666,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
     if (w.art === 'fachwerkbruecke' || w.art === 'haengebruecke') { g.add(beltbruecke(w)); return; } // ebenso
     if (w.art === 'stadtmauer') { g.add(baueStadtmauer(w, boden)); return; } // ebenso
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'elbphilharmonie' ? elbphilharmonie(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'werft' ? werft(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'elbphilharmonie' ? elbphilharmonie(w) : w.art === 'speicher' ? speicherstadt(w) : w.art === 'segelturm' ? segelturm(w) : w.art === 'columbus' ? columbus(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'werft' ? werft(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     g.add(o);
