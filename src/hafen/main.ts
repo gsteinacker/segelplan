@@ -403,6 +403,7 @@ function updateLineArrows() {
 
 // Gesetzte Segel: Form und Strömung aus der Segelrechnung, neu aufgebaut nur bei neuem Zustand
 const sailView = new RigView();
+sailView.stofflich = true;
 sailView.showLabels = false;
 let sailShown = '', sailShownAt = 0;
 function updateSailView(t: number) {

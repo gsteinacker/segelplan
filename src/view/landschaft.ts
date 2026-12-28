@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { BESTELLT, bestelle, type Felder } from './felder';
 import { buildNaturufer } from './naturufer';
-import { buildKleinteile } from './kleinteile';
+import { buildKleinteile, rettung } from './kleinteile';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
 // (Faustregeln), aus den Daten kommen Uferlinie, Gebäude, Stege, Poller und – soweit in OpenStreetMap verzeichnet –
@@ -342,6 +342,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
       dinge.push({ art: 'mast', x, y }); n++;
     }
   }
+  dinge.push(...rettung(h));
   if (dinge.length) {
     const fest = h.areas.filter((a) => a.kind === 'steg');
     const teile = buildKleinteile(dinge.filter((d) => bodenAn(d.x, d.y) >= 0), (x, y) => { const s = fest.find((a) => inPoly(a.pts, x, y)), k = bodenAn(x, y); return s ? s.top : LAND_TOP + (land[k] ? huegel[k] : 0); },
