@@ -2747,6 +2747,43 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
 
+  // Hafenkino, Ton: Zündfolge je Motor, keine Übersteuerung, Stummschalten; im Spiel ist der Motor zu hören und mit T alles still
+  async hafenTon() {
+    const page = await browser.newPage();
+    const errors: string[] = []; page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "einfach");');
+    // am Ausgang mithören
+    await page.evaluateOnNewDocument(() => { const c = AudioNode.prototype.connect as any; (AudioNode.prototype as any).connect = function (z: any, ...r: any[]) { if (z === this.context.destination && this.context instanceof AudioContext) { const a = this.context.createAnalyser(); a.fftSize = 32768; c.call(this, a); (window as any).__ohr = a; } return c.call(this, z, ...r); }; });
+    await page.goto(`${base}hafenkino/?boot=fellowship28`, { waitUntil: 'networkidle0' });
+    // Klang ohne Lautsprecher durchrechnen: Schläge, Stummschalten, Spitzen
+    const r = await page.evaluate(async (pfad) => {
+      const K = await import(`${pfad}src/hafen/klangMotor.ts`), T = await import(`${pfad}src/hafen/sound.ts`), B = await import(`${pfad}src/model/boats.ts`);
+      const schleifen = Object.entries<any>(K.MOTOREN).map(([name, m]) => { const d = K.motorSchleife(m, 0), s = d.length / K.RATE; let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); return { name, hz: (K.SPIELE * m.winkel.length) / s, soll: K.zuendfrequenz(m, m.drehzahl[0]), p }; });
+      const spitze = async (an: boolean) => {
+        const off = new OfflineAudioContext(1, 5 * 44100, 44100), echt = window.AudioContext; (window as any).AudioContext = function () { return off; };
+        const ton = new T.HarborSound(an); ton.start(); (window as any).AudioContext = echt;
+        const lage = () => ton.update({ boot: B.findBoat('schoner'), throttle: -1, engineOn: true, speed: 3, aws: 14, flog: 1, bow: 1, paused: false });
+        lage(); while (ton.arbeitet) await new Promise((f) => setTimeout(f, 20));
+        for (let t = 0.1; t < 4.9; t += 0.1) void off.suspend(t).then(() => { lage(); if (Math.abs(off.currentTime - 3) < 0.05) { ton.krach('kai', 2); ton.bang(); } void off.resume(); });
+        let p = 0; for (const v of (await off.startRendering()).getChannelData(0)) p = Math.max(p, Math.abs(v)); return p;
+      };
+      return { schleifen, laut: await spitze(true), stumm: await spitze(false) };
+    }, new URL(base).pathname);
+    for (const s of r.schleifen) ok(Math.abs(s.hz / s.soll - 1) < 0.01 && s.p > 0.2 && s.p <= 0.6, `${s.name}: ${s.hz.toFixed(1)} statt ${s.soll.toFixed(1)} Zündungen je Sekunde, Spitze ${s.p.toFixed(2)}`);
+    ok(r.laut > 0.3 && r.laut < 0.98, `alles zugleich übersteuert nicht (Spitze ${r.laut.toFixed(2)})`);
+    ok(r.stumm === 0, `stumm ist still (${r.stumm})`);
+    // im Spiel: Der Motor ist zu hören, Taste T schaltet alles ab
+    await page.click('#startleiste .los');
+    await page.evaluate(() => { const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); });
+    const pegel = () => page.evaluate(() => { const a = (window as any).__ohr; if (!a) return -1; const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length); });
+    let p = 0; for (let i = 0; i < 40 && p < 0.002; i++) { await page.evaluate(() => { (window as any).__hafen.input.throttle = 0.3; }); await sleep(250); p = await pegel(); }
+    ok(p >= 0.002, `Motor läuft hörbar (${p}, ${await page.evaluate(() => { const H = (window as any).__hafen; return JSON.stringify([H.st.paused, H.input.throttle, document.body.className]); })})`);
+    await page.keyboard.press('t'); await sleep(2500);
+    const still = await pegel(); ok(still >= 0 && still < 1e-5, `Taste T: still (${still})`);
+    ok(!errors.length, `Ton: keine Fehler (${errors[0] ?? ''})`);
+    await page.close();
+  },
+
   /** Segelplan, Reiter „Aufgaben“: Lage laden, Ziele live, Abgabe mit Bewertung, „Perfekter Trimm“ zählt wie alle Hinweise */
   async segelplanAufgaben() {
     const page = await browser.newPage();

@@ -2657,6 +2657,7 @@ stage.onFrame.push((t, dt) => {
     const env = environment(simTime);
     const sf = lastForces?.sail;
     sound.update({
+      boot: st.boat,
       throttle: input.throttle, engineOn: !!st.boat.motor || !mp.sails || input.throttle !== 0,
       speed: Math.hypot(sim.u, sim.v), aws: scheinbarerWind(sim, env).speed,
       flog: sf ? Math.max(0, (Math.max(sf.main?.luff ?? 0, sf.head?.luff ?? 0, sf.mizzen?.luff ?? 0) - 0.2) / 0.6) : 0,
