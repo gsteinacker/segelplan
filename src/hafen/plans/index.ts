@@ -182,7 +182,58 @@ const FAABORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
   ...([[363, -143], [384, -159], [380, -120], [387, -115], [467, -155], [499, -159], [414, -190], [340, -256], [348, -230]] as const).map(([x, y]) => ({ x, y, r: 6, wand: '#2c2724', dach: '#4a4b4d', h: 6 })),
 ];
 
-/** Marstal: „Bonavista“ (Schoner von 1914, Lage aus OpenStreetMap) am Stadtkai, die Fähre nach Rudkøbing in ihrem Bett. Maße, Masten und Farben geschätzt */
+/** Plattbodenschiffe der Charterflotte („bruine vloot“) im Buitenhaven vor dem Drommedaris. Größen nach Klippern mit Heimathafen Enkhuizen: 36,60 × 6,05 m (Verkaufsanzeige),
+ *  25,42 × 5,03 m („Nooit Volmaeckt“, hollandsail.nl; gelesen 2026-12-28). Welche Schiffe wo liegen, Farben und Zahl sind erfunden */
+const ENKHUIZEN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'segler', form: 'plattboden', x: -640.2, y: -323.3, psiDeg: 158.2, l: 36.6, b: 6, farbe: '#1d2b45', masten: 2, mast: '#7a3b28', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -637.9, y: -317.4, psiDeg: 338.2, l: 26, b: 5.2, farbe: '#5a2622', masten: 1, mast: '#d9cdb0', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -607.9, y: -336.8, psiDeg: 338.2, l: 25.4, b: 5, farbe: '#23262a', masten: 2, mast: '#d9cdb0', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -578.4, y: -348.3, psiDeg: 158.2, l: 30, b: 5.6, farbe: '#2d4a38', masten: 2, mast: '#8d4a35', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -576.1, y: -342.6, psiDeg: 338.2, l: 26, b: 5.2, farbe: '#1f5a6e', masten: 1, mast: '#2c2f33', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -549.7, y: -360, psiDeg: 338.2, l: 24, b: 5.2, farbe: '#5a2622', masten: 1, mast: '#2c2f33', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -521.8, y: -371, psiDeg: 158.2, l: 28, b: 5.6, farbe: '#e6e2d4', masten: 2, mast: '#7a3b28', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -481, y: -321.6, psiDeg: 170.5, l: 30, b: 5.8, farbe: '#e6e2d4', masten: 2, mast: '#7a3b28', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: -444.5, y: -327.5, psiDeg: 170.5, l: 26, b: 5.4, farbe: '#1f5a6e', masten: 1, mast: '#d9cdb0', flagge: 'NL' },
+];
+
+/** Hoorn: Plattbodenschiffe der Charterflotte am Steg vor der Visserseiland-Seite und im Binnenhaven an der Oude Doelenkade; Lage, Zahl, Farben erfunden, Größen wie in Enkhuizen */
+const HOORN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'segler', form: 'plattboden', x: 86.2, y: -272, psiDeg: 268, l: 28, b: 5.6, farbe: '#1d2b45', masten: 2, mast: '#7a3b28', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 92.2, y: -271, psiDeg: 268, l: 24, b: 5.2, farbe: '#5a2622', masten: 1, mast: '#d9cdb0', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 112.7, y: 190.7, psiDeg: 232, l: 25, b: 5.2, farbe: '#2d4a38', masten: 1, mast: '#7a3b28', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 131.4, y: 214.8, psiDeg: 232, l: 24, b: 5, farbe: '#23262a', masten: 2, mast: '#8d4a35', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 150.3, y: 241.2, psiDeg: 226.6, l: 27, b: 5.4, farbe: '#e6e2d4', masten: 2, mast: '#d9cdb0', flagge: 'NL' },
+];
+
+/** Autofähre von Doeksen im Fährbett am Willem Barentszkade: Katamaran „Willem Barentsz“ (2020), 70,65 × 17 m (bairdmaritime.com, gelesen 2026-12-28). Anleger aus OpenStreetMap, Farben geschätzt */
+const TERSCHELLING_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'faehre', form: 'katamaran', x: -102.6, y: -151.3, psiDeg: 235.7, l: 70.6, b: 17, farbe: '#20407c', schlot: '#c8352c' },
+];
+
+/** „Frisia III“ (2015) der Reederei Norden-Frisia, 74,35 × 13,40 m (Wikipedia, Liste der Fähren der Ostfriesischen Inseln), an Brücke 1 (OpenStreetMap). Weiß, Mast ocker,
+ *  Schornsteine mit schwarzen, roten und blauen Ringen nach Fotos (Wikimedia Commons, gesehen 2026-12-28) */
+const NORDERNEY_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'faehre', x: -74, y: -411.9, psiDeg: 171.3, l: 74.3, b: 13.4, farbe: '#eef0ef', schlot: '#eef0ef', mast: '#d08a2c', ringe: ['#1c1f22', '#c8352c', '#2a5aa0'] },
+];
+
+/** Personenkatamaran nach Split wie „Judita“ (Jadrolinija), 41,57 × 11 m (Wikipedia, gelesen 2026-12-28), am Anleger vorn an der Riva (OpenStreetMap); Farben geschätzt */
+const HVAR_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'faehre', form: 'katamaran', x: 117.4, y: -42, psiDeg: 88.5, l: 41.6, b: 11, farbe: '#eef1f2', schlot: '#24458c' },
+];
+
+/** Personenkatamaran nach Rijeka und Novalja (Jadrolinija) am Anleger vor der Spitze der Altstadt (OpenStreetMap); Maße wie „Judita“ und „Novalja“, 41,6 × 11 m (Wikipedia, gelesen 2026-12-28), Farben geschätzt */
+const RAB_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'faehre', form: 'katamaran', x: 93.5, y: -76, psiDeg: 109.8, l: 41.6, b: 11, farbe: '#eef1f2', schlot: '#24458c' },
+];
+
+/** Fähre nach Svendborg am Anleger (OpenStreetMap): „Ærøskøbing“ (1999), rund 50 × 13 m (maritimeoptima.com, gelesen 2026-12-28); Farben geschätzt */
+const AEROESKOEBING_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'faehre', x: 27.8, y: -55.4, psiDeg: 36, l: 49.9, b: 13, farbe: '#f2f2ee', schlot: '#24458c' },
+];
+
+/** Marstal: „Bonavista“, Schoner von Ludvig Johansen, Marstal 1914 (natmus.dk), schwarz mit heller Reling und Plattgatt (Wikimedia Commons, gesehen 2026-12-28), am Stadtkai
+ *  (Lage aus dem früheren Stand übernommen, im Kartenauszug von OpenStreetMap nicht belegt). Länge und Breite sind nirgends veröffentlicht gefunden: geschätzt nach rund 92 BRT (Erinnerungsschrift bei marmus.dk); drei Masten angenommen.
+ *  Dazu die Fähre nach Rudkøbing in ihrem Bett (Maße und Farbe geschätzt) */
 const MARSTAL_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'segler', x: -427.1, y: 478.7, psiDeg: 96.2, l: 27, b: 6.8, farbe: '#1e2226', masten: 3 },
   { art: 'faehre', x: -499.8, y: 897.4, psiDeg: 38.7, l: 40, b: 10, farbe: '#f2f2ee' },
@@ -324,11 +375,15 @@ const FLENSBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: -276, y: -290, psiDeg: 0, b: 8, h: 34, helm: 28, dach: '#5f7d6e', wand: '#8f4a38' }, { art: 'kirchturm', x: -50, y: -1031, psiDeg: 0, b: 11, h: 58, helm: 31, dach: '#5f7d6e', wand: '#8f4a38' },
   { art: 'kirchturm', x: 335, y: -157, psiDeg: 0, b: 8, h: 36, helm: 26, dach: '#4d5a58', wand: '#93503c' },
 ];
-/** Alexandra und Gesine an ihrem Platz laut OpenStreetMap; die Segler am Bohlwerk des Museumshafens sind erfunden */
+/** Alexandra und Gesine an ihrem Platz laut OpenStreetMap. Am Bohlwerk des Museumshafens liegen die Segler mit dem Heck zum Steg und dem Bug zu den Dalben
+ *  (Luftbild auf Wikimedia Commons, „Museumshafen-Flensburg-Draufsicht“, gesehen 2026-12-28): Reihenfolge, Art und Farben danach, Maße geschätzt; ein Haikutter wie
+ *  die Dagmar Aaen misst 18 m über Deck und 4,80 m Breite (dewiki.de). Wer gerade dort liegt, wechselt. */
 const FLENSBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
-  { art: 'dampfer', x: -94, y: -217, psiDeg: 31, l: 37, b: 7.2, farbe: '#1c2024' }, { art: 'segler', x: -99, y: -243, psiDeg: 31, l: 20, b: 5, farbe: '#24452f', masten: 2 },
-  { art: 'segler', x: -139.8, y: 184.7, psiDeg: 103.1, l: 17, b: 4.8, farbe: '#20242a', masten: 2 }, { art: 'segler', x: -128.4, y: 136.7, psiDeg: 103.1, l: 20, b: 5.2, farbe: '#5a2622', masten: 2 },
-  { art: 'segler', x: -120.9, y: 104.7, psiDeg: 103.1, l: 22, b: 5.4, farbe: '#2c4a6e', masten: 2 },
+  { art: 'dampfer', x: -94, y: -217, psiDeg: 31, l: 37, b: 7.2, farbe: '#1c2024' }, { art: 'segler', x: -99, y: -243, psiDeg: 31, l: 20, b: 5, farbe: '#24452f', masten: 2, flagge: 'DE' },
+  { art: 'segler', x: -113.4, y: 98, psiDeg: 11.1, l: 13, b: 4.4, farbe: '#b9733f', masten: 1, flagge: 'DE' }, { art: 'segler', x: -116.3, y: 113, psiDeg: 11.1, l: 13, b: 3.9, farbe: '#2a2420', masten: 1, flagge: 'DE' },
+  { art: 'segler', x: -118.7, y: 120, psiDeg: 11.1, l: 11, b: 3.6, farbe: '#8a5a34', masten: 1, flagge: 'DE' }, { art: 'segler', form: 'plattboden', x: -118.6, y: 131, psiDeg: 11.1, l: 16, b: 4.4, farbe: '#1f6b50', masten: 1, flagge: 'DE' },
+  { art: 'segler', x: -122.2, y: 157.5, psiDeg: 11.1, l: 18, b: 4.8, farbe: '#a3231f', masten: 2, flagge: 'DE' }, { art: 'segler', x: -125.7, y: 171.5, psiDeg: 11.1, l: 17, b: 4.8, farbe: '#5d8fb5', masten: 2, flagge: 'DE' },
+  { art: 'segler', x: -127.2, y: 188, psiDeg: 11.1, l: 22, b: 5.4, farbe: '#20242a', masten: 2, flagge: 'DE' },
 ];
 
 const ELBE: Land[] = ['DE', 'DE', 'DE', 'DE', 'DE', 'NL', 'DK'];
@@ -343,16 +398,23 @@ const HAMBURG_BAUTEN: Wahrzeichen[] = [
 ];
 /** Speicherstadt: lange Zeilen aus rotem Backstein unter grünen Kupferdächern und Schiefer; Umrisse aus OpenStreetMap, Farbe nach dem Gesamteindruck, Höhe geschätzt nach den Speichern mit Angabe */
 const SPEICHERSTADT: NonNullable<PlanConfig['einzelhaus']> = Array.from({ length: 11 }, (_, i) => ({ x: 480 + i * 56, y: -112 + i * 4.2, r: 48, wand: i % 3 === 1 ? '#8f4433' : '#9c4a36', dach: i % 3 === 0 ? '#5d6260' : '#6f9484', h: 24 }));
-/** Lage aus OpenStreetMap; das Feuerschiff im Sporthafen vereinfacht wie ein Dampfer */
+/** Lage aus OpenStreetMap. Feuerschiff LV 13 (Trinity House, Philip & Son, Dartmouth 1952) im Sporthafen: Bug nach Westen; Maße des Schwesterschiffs LV 15, 41,85 × 7,62 m
+ *  (nationalhistoricships.org.uk, gelesen 2026-12-28), Turm, Masten und Farben nach Fotos geschätzt */
 const HAMBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
-  { art: 'rahsegler', x: -400.2, y: 9.3, psiDeg: 155.9, l: 87, b: 11.6, farbe: '#2f5d46', masten: 2 }, { art: 'frachter', x: -182.8, y: -144.4, psiDeg: 152.1, l: 157, b: 21.4, farbe: '#f1f1ec' },
-  { art: 'dampfer', x: -13, y: -112.4, psiDeg: 2, l: 42, b: 7.4, farbe: '#b3262a', schlot: '#b3262a' },
+  { art: 'rahsegler', x: -400, y: 9.8, psiDeg: 155.9, l: 87, b: 11.6, farbe: '#2f5d46', masten: 2 }, { art: 'frachter', x: -182.8, y: -144.4, psiDeg: 152.1, l: 157, b: 21.4, farbe: '#f1f1ec' },
+  { art: 'dampfer', form: 'feuerschiff', x: -17.7, y: -112.4, psiDeg: 181, l: 41.9, b: 7.6, farbe: '#b3262a' },
 ];
-/** Lage und Länge aus OpenStreetMap, Bauform vereinfacht, Farben geschätzt */
+/** Lage aus OpenStreetMap. Maße: Eisbrecher Wal (1938) 49,96 × 12,34 m (bremerhaven.de), Bergungsschlepper Seefalke (1924) 58,50 × 9,00 m (dsm.museum), beide gelesen 2026-12-28;
+ *  Walfänger Rau IX (1939), Schleppdampfer Welle, Feuerschiff Elbe 3 (1909) und Binnenschlepper Helmut nach ihrem Umriss in OpenStreetMap. Farben von Seefalke, Rau IX,
+ *  Elbe 3 und Helmut nach Fotos (Wikimedia Commons), von Wal und Welle geschätzt; welches Ende der Bug ist, bei Wal und Welle angenommen */
 const BREMERHAVEN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'rahsegler', x: -188.4, y: 290.7, psiDeg: 120, l: 73, b: 10.5, farbe: '#f1f1ec', masten: 3 }, { art: 'dampfer', x: -194, y: 113.6, psiDeg: 118.4, l: 37, b: 7.3, farbe: '#1c2024' },
-  { art: 'dampfer', x: -325.2, y: 536.9, psiDeg: 120.8, l: 49, b: 12, farbe: '#20242a', schlot: '#1c1f22' }, { art: 'dampfer', x: -215.8, y: 156, psiDeg: 120.2, l: 45, b: 8.8, farbe: '#4a5256', schlot: '#c9ced0' },
-  { art: 'dampfer', x: -155.1, y: 237.2, psiDeg: 120.7, l: 36, b: 5.8, farbe: '#1c2024', schlot: '#1c1f22' },
+  { art: 'dampfer', form: 'schlepper', x: -325.2, y: 536.9, psiDeg: 300.9, l: 49, b: 12, farbe: '#20242a', schlot: '#d9a441', flagge: 'DE' },
+  { art: 'dampfer', form: 'schlepper', x: -215.8, y: 156, psiDeg: 118, l: 44.7, b: 7.7, farbe: '#1c1f22', marke: '#c8352c', mast: '#e9e6dc', harpune: true, flagge: 'DE' },
+  { art: 'dampfer', form: 'schlepper', x: -155.1, y: 237.2, psiDeg: 120.5, l: 36, b: 5.8, farbe: '#1c2024', aufbau: '#8a5a34', flagge: 'DE' },
+  { art: 'dampfer', form: 'schlepper', x: 219.3, y: -383.7, psiDeg: 314.2, l: 57, b: 9, farbe: '#1c1f22', aufbau: '#c9502f', marke: '#f0eee6', flagge: 'DE' },
+  { art: 'dampfer', form: 'feuerschiff', x: 271.8, y: -427.4, psiDeg: 122.1, l: 37, b: 7.1, farbe: '#c22a30', masten: 3, flagge: 'DE' },
+  { art: 'dampfer', form: 'schlepper', x: 118.2, y: -292.7, psiDeg: 43.9, l: 17.9, b: 4.2, farbe: '#1c1f22', flagge: 'DE' },
 ];
 /** Simon-Loschen-Leuchtturm (37 m) und Radarturm (114 m): Lage und Höhe aus OpenStreetMap, Form vereinfacht */
 const BREMERHAVEN_BAUTEN: Wahrzeichen[] = [
@@ -372,7 +434,7 @@ const SVENDBORG_TIEF: PlanConfig['fairways'] = [
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'aeroeskoebing', schiffe: AEROESKOEBING_SCHIFFE, stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // Badehäuschen auf der Landzunge am Vesterstrand: jedes einzeln in OpenStreetMap, Aussehen nach Fotos (visitdenmark.com, bolius.dk, gesehen 2026-12-27)
     badehuetten: [-700, 540, -430, 870],
     // Kirche: Lage aus OpenStreetMap, Turm mit Laternenspitze nach Beschreibung; Höhe und Farbe angenommen
@@ -822,7 +884,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
   },
   {
-    id: 'hvar', stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    id: 'hvar', schiffe: HVAR_SCHIFFE, stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
     promenade: [[[81.1, 257.8], [17.3, 236.1], [3.1, 220.9], [-7.8, 194], [-54.3, 108.7]], [[125.4, -40.7], [140.2, 215.6]]], // Riva, Kante aus dem Hafenplan
     // von Westen zwischen der Stadt und der Insel Galešnik; Tiefen nach EMODnet, vor der Riva Richtwert
     start: { x: -330, y: -200, psiDeg: 25 },
@@ -1252,7 +1314,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { art: 'kirche', x: 105.7, y: 639.3, psiDeg: 17, h: 10, schiffe: [[-16, -9, 16, 9]], wand: '#e2d3b4', dach: '#b0704a', sued: true }, { art: 'kirche', x: 317, y: 503.1, psiDeg: -57.1, h: 7, schiffe: [[-11, -4, 9, 5]], wand: '#e2d3b4', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'rab', stadtkai: true, name: 'Rab', land: 'HR', kueste: 'fels', laden: () => import('./rab.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    id: 'rab', schiffe: RAB_SCHIFFE, stadtkai: true, name: 'Rab', land: 'HR', kueste: 'fels', laden: () => import('./rab.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Südwesten zwischen Rt Frkanj und der Insel Tunera, die vier Glockentürme voraus an Backbord
     start: { x: -230, y: -430, psiDeg: 35 },
     // um die Spitze der Altstadt und zwischen den Molenfeuern hindurch; Tiefen sind Richtwerte
@@ -1355,7 +1417,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 1.9, strom: 1.3, flutNach: 250, still: [[140, -100], [176, -98], [235, 0], [300, 35], [480, 280], [700, 640], [-700, 640], [-700, 105], [-150, 105], [0, 45], [100, -100]] },
   },
   {
-    id: 'terschelling', stadtkai: true, name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
+    id: 'terschelling', schiffe: TERSCHELLING_SCHIFFE, stadtkai: true, name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
     // Liegeplätze nur in der Marina im Norden, nicht an Fähranleger, Fischerei und Leitdamm
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: 690 }],
     // vor der Einfahrt zwischen Hafendamm (rotes Feuer) und Leitdamm (grünes)
@@ -1376,7 +1438,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }, { art: 'kirchturm', x: -225, y: 34.2, psiDeg: -60, b: 1.9, h: 14, helm: 4, dach: '#4b5058', wand: '#e6e2d6', laterne: true }],
   },
   {
-    id: 'enkhuizen', stadtkai: true, name: 'Enkhuizen', land: 'NL', laden: () => import('./enkhuizen.json'), gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'enkhuizen', schiffe: ENKHUIZEN_SCHIFFE, stadtkai: true, name: 'Enkhuizen', land: 'NL', laden: () => import('./enkhuizen.json'), gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur im Compagnieshaven
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: -30 }, { x0: -900, y0: -30, x1: -100, y1: 900 }],
     // im betonnten Fahrwasser zwischen KG 11 und KG 13, frei nach allen Seiten; die Einfahrt liegt hinter KG 13 an Steuerbord
@@ -1625,7 +1687,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Vor dem Stadthafen liegen in Wirklichkeit eine Schleuse (Goese Sas) und Brücken, die nur zu bestimmten Zeiten öffnen. Die Brücken sind nicht nachgebildet.',
   },
   {
-    id: 'norderney', name: 'Norderney', land: 'DE', laden: () => import('./norderney.json'), schutz: 200, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
+    id: 'norderney', schiffe: NORDERNEY_SCHIFFE, name: 'Norderney', land: 'DE', laden: () => import('./norderney.json'), schutz: 200, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
     // Wasserturm (42 m) und Inselmühle: Lage und Turmhöhe aus OpenStreetMap, Mühle mit Reet nach Beschreibung, übrige Maße und Farben angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -575.5, y: 786.3, psiDeg: -14.5, b: 10.4, h: 36, helm: 6, dach: '#5a4a44', wand: '#9a4a38' }, { art: 'muehle', x: -569.9, y: 519.3, psiDeg: 225, b: 13, h: 19, farbe: '#7a6a52' }],
     // vom Riffgat um den Fähranleger herum in den langen Hafenbogen
@@ -1786,7 +1848,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [80, 77], boxText: 'an einem der langen Stege der Marina', quay: [90, -64], quayText: 'am Nordkai der Hafeneinfahrt',
   },
   {
-    id: 'hoorn', stadtkai: true, name: 'Hoorn', land: 'NL', laden: () => import('./hoorn.json'), gemessen: () => import('../haeuser/hoorn.json').then(haeuser), schutz: 220, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE'],
+    id: 'hoorn', schiffe: HOORN_SCHIFFE, stadtkai: true, name: 'Hoorn', land: 'NL', laden: () => import('./hoorn.json'), gemessen: () => import('../haeuser/hoorn.json').then(haeuser), schutz: 220, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE'],
     start: { x: 230, y: -520, psiDeg: 125 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[430, -820], [300, -620], [200, -470], [172, -392], [165, -330], [125, -180], [110, -40], [97, 12]], w: 22, depth: 3.2 }, { line: [[172, -392], [140, -366], [30, -362], [-48, -300], [-48, -180], [-36, -40]], w: 18, depth: 3 }],

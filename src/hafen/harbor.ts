@@ -60,10 +60,20 @@ export interface Neighbor {
   /** liegt mit dem Heck zum Steg, der Bug hängt an einer Muringleine */
   muring?: true;
 }
-/** Großes Schiff fest am Kai (Mitte x, Nord y, Bug nach psiDeg mathematisch wie bei den Booten): alter Segler mit 1 bis 3 Masten oder Fähre; Länge l, Breite b */
 /** Windrad: Standort (m), Nabenhöhe und Rotordurchmesser (m) */
 export interface Windrad { x: number; y: number; nabe: number; rotor: number }
-export interface Schiff { art: 'segler' | 'faehre' | 'dampfer' | 'rahsegler' | 'frachter'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
+/** Großes Schiff fest am Kai (Mitte x, Nord y, Bug nach psiDeg mathematisch wie bei den Booten): alter Segler mit 1 bis 3 Masten oder Fähre; Länge l, Breite b */
+export interface Schiff {
+  art: 'segler' | 'faehre' | 'dampfer' | 'rahsegler' | 'frachter'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string;
+  /** eigene Bauform (src/view/schiffsformen.ts); `art` bestimmt dann nur Umriss und Windschatten: plattboden mit segler, feuerschiff und schlepper mit dampfer, katamaran mit faehre */
+  form?: 'feuerschiff' | 'schlepper' | 'plattboden' | 'katamaran';
+  /** Farben: Deckshaus und Zeichen am Schornstein (Schlepper), Mast (Fähre, Schlepper) oder Segeltuch (Plattboden), Ringe am Schornstein von oben (Fähre) */
+  aufbau?: string; marke?: string; mast?: string; ringe?: string[];
+  /** Walfänger: Kanone auf dem Bug und Laufsteg dorthin */
+  harpune?: true;
+  /** Flagge am Heck, ohne Angabe Dänemark */
+  flagge?: 'DK' | 'DE' | 'NL' | 'HR';
+}
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 interface Beltbruecke { x: number; y: number; psiDeg: 0; von: [number, number]; bis: [number, number]; h: number; pfeiler: number[]; turm: number; b: number }
 /** Halle einer Werft: Rechteck [u0, v0, u1, v1] im Rahmen der Werft, Höhe h. `giebel`: so viele Schiffe mit flachem Giebeldach, Firste längs u.

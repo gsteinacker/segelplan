@@ -263,6 +263,27 @@ npx tsx scripts/import-chart.ts --nur-emodnet   # bewusst grobe Tiefen, nur zum 
 Revierangaben, die nicht aus den Rohdaten kommen (Maßstab, Missweisung, Lage der Kompassrosen, Pläne, Häfen,
 Einstiege von See), stehen je Revier in `REVIERE` (`src/karte/reviere.ts`).
 
+## Schiffe
+
+Große Schiffe am Kai stehen von Hand in `src/hafen/plans/index.ts` (`…_SCHIFFE`), gezeichnet in `src/view/schiffe.ts` und `src/view/schiffsformen.ts`. Fotos (Wikimedia Commons,
+gesehen am 2026-12-28) dienten nur als Vorlage und liegen nicht im Projekt. Anleger und die Umrisse der Museumsschiffe kommen aus OpenStreetMap (ODbL). Höhen, Aufbauten und Takelage sind immer geschätzt.
+
+| Schiff | Maße (m) | Quelle der Maße (gelesen 2026-12-28) | Geschätzt oder erfunden |
+|---|---|---|---|
+| Feuerschiff LV 13, Hamburg | 41,9 × 7,6 | Schwesterschiff LV 15, nationalhistoricships.org.uk | Maße übertragen; Bug nach Westen nach Umriss und Foto |
+| Seefalke, Bremerhaven | 57 × 9 | dsm.museum: 58,50 × 9,00; Umriss in OpenStreetMap 56,4 | |
+| Eisbrecher Wal | 49 × 12 | bremerhaven.de: 49,96 × 12,34 | Farben, Richtung des Bugs |
+| Rau IX, Welle, Elbe 3, Helmut | 44,7 × 7,7; 36 × 5,8; 37 × 7,1; 17,9 × 4,2 | Umriss in OpenStreetMap | Farben der Welle, Richtung ihres Bugs |
+| Segler im Museumshafen Flensburg | 11 bis 22 lang | Haikutter Dagmar Aaen 18 × 4,80 (dewiki.de) als Anhalt | Maße; Reihenfolge und Farben nach einem Luftbild, die Belegung wechselt |
+| Bonavista, Marstal | 27 × 6,8 | keine gefunden | Maße nach rund 92 BRT, drei Masten angenommen; Liegeplatz nicht belegt |
+| Plattbodenschiffe, Enkhuizen und Hoorn | 24 bis 36,6 lang | Klipper aus Enkhuizen: 36,60 × 6,05 (Verkaufsanzeige), 25,42 × 5,03 (hollandsail.nl) | Zahl, Lage und Farben erfunden |
+| Doeksen-Katamaran, Terschelling | 70,6 × 17 | bairdmaritime.com (Willem Barentsz) | Farben |
+| Frisia III, Norderney | 74,3 × 13,4 | Wikipedia, Liste der Fähren der Ostfriesischen Inseln | Bauform vereinfacht |
+| Katamarane in Hvar und Rab | 41,6 × 11 | Wikipedia (Judita, Novalja) | Farben; welches Schiff dort fährt |
+| Fähre in Ærøskøbing | 49,9 × 13 | maritimeoptima.com (rund 50 × 13) | Farben |
+
+Vlieland hat keine Fähre: Ihr Anleger liegt rund 270 m westlich des Kartenausschnitts, dort gibt es im Modell weder Kai noch Land.
+
 ## Neues Revier oder neuen Hafen hinzufügen
 
 1. Ausschnitt in `HARBORS` bzw. `CHARTS` eintragen.
