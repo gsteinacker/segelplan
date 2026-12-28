@@ -32,6 +32,8 @@ import { gekappt, walmdach } from '../src/view/walmdach';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { Brueckenstau } from '../src/hafen/brueckenstau';
 import reviere from '../src/hafen/reviere.json';
+import { hafenLampen, ohneKai, schiffslichter } from '../src/hafen/lampen';
+import { angestrahlt } from '../src/hafen/angestrahlt';
 import { shelterFactor } from '../src/physics/shelter';
 import { buildSailModel } from '../src/physics/sailForces';
 import { einfahrt } from './einfahrt-versuch';
@@ -786,9 +788,6 @@ if (dran()) {
     if (auf < 0.8 || versatz > 0.6 || jahr < 0.9 || !/3DBAG.*CC BY 4\.0/.test(d.quelle)) daneben = true;
   }
   report('Gemessene Häuser', !daneben, lage.join('; '));
-  // Ankerbucht ohne Steg: dort brennt keine Laterne
-  const ohne = PLANS.filter((p) => { if (!p.quayText) return false; const h = buildPlanHarbor(findBoat('hr352')!, p); return (h.laternen?.length ?? 0) < 2; });
-  report('Laternen echter Häfen', !ohne.length, ohne.length ? `zu wenige: ${ohne.map((p) => p.id).join(', ')}` : PLANS.map((p) => buildPlanHarbor(findBoat('hr352')!, p).laternen!.length).join(', '));
 }
 
 // Nacht: Molenfeuer auf der richtigen Seite (Einlaufen nach Norden, IALA-Region A), Takt der Kennung
@@ -1163,4 +1162,25 @@ if (dran()) {
     zeiten.push(Math.round(t / 60));
   }
   report('Stavoren: durch die Johan Frisosluis', !fehler.size && engste > 2.3, [...fehler].slice(0, 6).join('; ') || `in ${zeiten.join(' und ')} Minuten ohne Berührung, mindestens ${engste.toFixed(1)} m Wasser`);
+}
+
+// Nachtlichter aller Häfen: Ankerbuchten ohne Kai und Naturhäfen dunkel, Marinas mit Stegleuchten, nirgends Rot oder Grün aus einer Lampe, und alles passt in das eine Punktnetz
+if (dran()) {
+  const BUCHTEN = ['sesula', 'stoncica', 'stiniva', 'krivica', 'balvanida'], NATUR = ['birkholm', 'ochseninseln', 'lindelse', 'haringvreter', 'nyord', 'lyoe'], MARINAS = ['faaborg', 'enkhuizen', 'middelfart-marina', 'gelting', 'komolac', 'wedel'];
+  const falsch: string[] = [], id = new Set(PLANS.map((q) => q.id)); let meist = 0, summe = 0, ausKarte = 0;
+  for (const x of [...BUCHTEN, ...NATUR, ...MARINAS]) if (!id.has(x)) falsch.push(`${x} fehlt`);
+  for (const q of PLANS) {
+    const h = buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, q), karte = await h.kartenlampen!(), mit = hafenLampen(h, karte), ohne = hafenLampen(h);
+    meist = Math.max(meist, mit.length, ohne.length); summe += mit.length; if (karte) ausKarte++;
+    if ([...mit, ...ohne].some((l) => !['warm', 'natrium', 'W', 'led'].includes(l.farbe) || ![l.x, l.y, l.z, l.hell, l.gross].every(Number.isFinite) || l.hell > 1.7)) falsch.push(`${q.id}: Lampe`);
+    if (ohneKai(h) !== BUCHTEN.includes(q.id) || (ohneKai(h) && mit.length)) falsch.push(`${q.id}: Ankerbucht`);
+    if (NATUR.includes(q.id) && q.id !== 'lyoe' && h.stegleuchten!.length) falsch.push(`${q.id}: Naturhafen mit Stegleuchten`);
+    if (MARINAS.includes(q.id) && h.stegleuchten!.length < 20) falsch.push(`${q.id}: Marina dunkel`);
+    // Platz für die Feuer vorn im Punktnetz (BEWEGT in nachtlichter.ts), 100 bleiben für Bootslaternen
+    if ((h.feuer?.length ?? 0) > 220) falsch.push(`${q.id}: ${h.feuer!.length} Feuer`);
+    for (const s of h.schiffe ?? []) { const l = schiffslichter(s); if (!l.length || l.some(([x, z, b]) => Math.abs(x) > s.l * 0.55 || z < 0 || Math.abs(b) > s.b * 0.55) || (s.art === 'faehre' && !s.form && l.length < 10)) falsch.push(`${q.id}: Schiff ohne passendes Licht`); }
+  }
+  if (meist > 2400 - 320) falsch.push(`${meist} Lampen passen nicht ins Netz`);
+  if (!angestrahlt('dubrovnik', 'stadtmauer') || angestrahlt('rovinj', 'turm')) falsch.push('Anstrahlung');
+  report('Nachtlichter aller Häfen', !falsch.length, falsch.join('; ') || `${PLANS.length} Häfen, ${ausKarte} mit Laternen aus der Karte, im Mittel ${Math.round(summe / PLANS.length)}, höchstens ${meist} Lampen`);
 }

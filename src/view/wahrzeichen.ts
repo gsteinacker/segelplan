@@ -12,9 +12,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { felsHoehe, type Wahrzeichen } from '../hafen/harbor';
 import { SEE } from './brandung';
 import { FENSTERLICHT } from './mauerwerk';
+import { angestrahlt as belegt } from '../hafen/angestrahlt';
 
 // Wahrzeichen, an denen man einen Hafen erkennt: Amphitheater, Werftkräne, Glockenturm. Maße nach veröffentlichten Angaben, soweit im
-// Plan vermerkt (plans/index.ts), Form stark vereinfacht. Nachts angestrahlt; Farben und Helligkeit sind Darstellung.
+// Plan vermerkt (plans/index.ts), Form stark vereinfacht. Nachts angestrahlt nur, wo es belegt ist (src/hafen/angestrahlt.ts); Farben und Helligkeit sind Darstellung.
 
 /** nachts von selbst leuchtend; `farbe` ist ein GLSL-Ausdruck */
 function angestrahlt(m: THREE.MeshStandardMaterial, farbe: string, schluessel: string): THREE.MeshStandardMaterial {
@@ -131,7 +132,7 @@ function turm(w: Extract<Wahrzeichen, { art: 'turm' }>): THREE.Mesh {
   if (w.zwiebel) teile.push(new THREE.LatheGeometry([[0.46, 0.77], [0.55, 0.8], [0.52, 0.84], [0.34, 0.88], [0.14, 0.915], [0.01, 0.95]].map(([r, y]) => new THREE.Vector2(b * r, h * y)), 12).toNonIndexed());
   else if (!w.dach) teile.push(new THREE.ConeGeometry(b * 0.6, h * 0.17, 4).rotateY(Math.PI / 4).translate(0, h * 0.855, 0).toNonIndexed());
   teile.push(new THREE.CylinderGeometry(0.35, 0.6, h * 0.06, 8).translate(0, h * 0.97, 0).toNonIndexed());
-  const m = new THREE.Mesh(mergeGeometries(teile), angestrahlt(new THREE.MeshStandardMaterial({ color: '#d9c9a8', roughness: 0.9 }), 'diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * 0.4', 'turm'));
+  const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: '#d9c9a8', roughness: 0.9 }));
   teile.forEach((g) => g.dispose());
   if (w.dach) { const s = new THREE.Mesh(new THREE.ConeGeometry(b * 0.64, h * 0.19, 4).rotateY(Math.PI / 4).translate(0, h * 0.865, 0), new THREE.MeshStandardMaterial({ color: w.dach, roughness: 0.8, flatShading: true })); s.castShadow = true; m.add(s); }
   m.castShadow = true;
@@ -660,15 +661,33 @@ function beltbruecke(w: Extract<Wahrzeichen, { art: 'fachwerkbruecke' | 'haengeb
   return g;
 }
 
-export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number): THREE.Group {
+/** Flutlicht auf einem fertigen Bau: senkrechte Flächen warm, in Kegeln nebeneinander, Dächer und Mauerkronen kaum. Tags ohne Wirkung, darum übersetzt der Wechsel auf Nacht nichts */
+function flutlicht(o: THREE.Object3D) {
+  const fertig = new Set<THREE.Material>();
+  o.traverse((q) => {
+    const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial; if (!(q as THREE.Mesh).isMesh || !m.isMeshStandardMaterial || fertig.has(m)) return; fertig.add(m);
+    const vorher = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
+    m.onBeforeCompile = (s, r) => {
+      vorher(s, r); s.uniforms.uFlut = FENSTERLICHT;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlutOrt; varying float vFlutWand;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFlutOrt = (modelMatrix * vec4(position, 1.0)).xyz; vFlutWand = 1.0 - abs(normal.y);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFlutOrt; varying float vFlutWand; uniform float uFlut;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * uFlut * (0.03 + vFlutWand * (0.24 + 0.11 * cos((vFlutOrt.x + vFlutOrt.z) * 0.45)));');
+    };
+    m.customProgramCacheKey = () => `${key}-flut`;
+  });
+}
+
+export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: number) => number, hafen = ''): THREE.Group {
   const g = new THREE.Group();
   liste.forEach((w, i) => {
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
     if (w.art === 'fachwerkbruecke' || w.art === 'haengebruecke') { g.add(beltbruecke(w)); return; } // ebenso
-    if (w.art === 'stadtmauer') { g.add(baueStadtmauer(w, boden)); return; } // ebenso
+    if (w.art === 'stadtmauer') { const m = baueStadtmauer(w, boden); if (belegt(hafen, w.art)) flutlicht(m); g.add(m); return; } // ebenso
     const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'elbphilharmonie' ? elbphilharmonie(w) : w.art === 'speicher' ? speicherstadt(w) : w.art === 'segelturm' ? segelturm(w) : w.art === 'columbus' ? columbus(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'werft' ? werft(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
+    // Arena und Kräne in Pula haben eigenes Licht
+    if (w.art !== 'arena' && w.art !== 'kran' && belegt(hafen, w.art)) flutlicht(o);
     g.add(o);
   });
   return g;

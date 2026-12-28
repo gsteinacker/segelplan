@@ -436,7 +436,7 @@ export class HarborView {
     if (h.berge) this.group.add(baueBerge(h.fern ? { ...h.berge, lagen: [h.berge.lagen[0].map(() => 0), ...h.berge.lagen.slice(1)] } : h.berge, h.fern ? 0 : undefined));
     if (h.fern) this.group.add(baueFernufer(h.fern, h.grund === 'karst', h.seehafen));
     if (h.windraeder) this.group.add(this.raeder = baueWindraeder(h.windraeder, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
-    if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
+    if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y), h.id));
     if (h.haeuser) this.buildHaeuser(h, h.haeuser);
     // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)
     const byColor = new Map<string, { walls: THREE.BufferGeometry[]; roofs: THREE.BufferGeometry[]; sattel: THREE.BufferGeometry[]; roof: string }>();

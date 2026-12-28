@@ -13,6 +13,7 @@ import { initialState, type ManeuverState, type Obstacle } from '../physics/mane
 import type { Shelter } from '../physics/shelter';
 import { type Seehafen, depthAt, felsHoehe, hoeheAt, imWahrzeichen, nachbarKlampen, promenadenPfaehle, type Haus, type Hausland, type HoehenGrid, type Area, type Ausleger, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
 import { pointIn } from './kai';
+import type { Kartenlampen } from './lampen';
 import type { PlanConfig } from './plans';
 import type { Land } from '../view/flagge';
 
@@ -636,20 +637,33 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   tasks.frei = frei;
   for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern', 'quer', 'traube'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
 
-  // Laternen auf Stegen und am Kai: erfunden, etwa alle 24 m, die nächsten am Liegeplatz zuerst
-  const laternen: P[] = [];
+  // Kailaternen: geschätzt, etwa alle 24 m, die nächsten am Liegeplatz zuerst; wo die Karte Laternen kennt, entfallen sie (lampen.ts).
+  // Stege: Als Marina gilt ein Hafen mit Liegeplätzen und mindestens 240 m Steg (Faustregel). Dort leuchtet an jedem Steg etwa alle 14 m eine Stromsäule, höchstens 180;
+  // einzelne Holzstege und Naturhäfen bleiben dunkel, außer die Karte nennt dort Licht.
+  const laternen: P[] = [], stegleuchten: [number, number, number][] = [];
   {
-    const orte: P[] = [];
-    for (const p of pierLines) for (let i = 0; i + 1 < p.line.length; i++) {
-      const [ax, ay] = p.line[i], [bx, by] = p.line[i + 1], L = Math.hypot(bx - ax, by - ay), q = p.w / 2 - 0.3;
-      for (let s = 1; s < L; s += 4) orte.push([ax + ((bx - ax) * s - (by - ay) * q) / L, ay + ((by - ay) * s + (bx - ax) * q) / L]);
-    }
-    for (const p of points) if (p.kind === 'poller') orte.push([p.x, p.y]);
+    const laenge = (l: P[]) => l.slice(1).reduce((q, [x, y], i) => q + Math.hypot(x - l[i][0], y - l[i][1]), 0), marina = !!(cfg.boxText || cfg.quayText) && pierLines.reduce((q, p) => q + laenge(p.line), 0) >= 240;
     const ziel = target ? [target.cx, target.cy] : cfg.box;
-    const weit = ([x, y]: P) => Math.min(Math.hypot(x - ziel[0], y - ziel[1]), berth ? Math.hypot(x - berth.x, y - berth.y) : Infinity);
+    const weit = ([x, y]: number[]) => Math.min(Math.hypot(x - ziel[0], y - ziel[1]), berth ? Math.hypot(x - berth.x, y - berth.y) : Infinity);
+    const stege = areas.filter((a) => a.kind === 'steg'), orte = points.filter((p) => p.kind === 'poller' && (marina || !stege.some((a) => pointIn(a.pts, p.x, p.y)))).map((p): P => [p.x, p.y]);
     for (const o of orte.map((p) => ({ p, d: weit(p) })).sort((a, b) => a.d - b.d)) {
       if (laternen.length >= 28) break;
       if (laternen.every(([x, y]) => Math.hypot(x - o.p[0], y - o.p[1]) > 24)) laternen.push(o.p);
+    }
+    if (marina) {
+      const alle: { q: [number, number, number]; d: number }[] = [];
+      for (const p of pierLines) {
+        const l = laenge(p.line); if (l < 8) continue;
+        const n = Math.max(1, Math.round(l / 14)); let s = l / n / 2, k = 0; const da: typeof alle = [];
+        for (let i = 0; i + 1 < p.line.length; i++) {
+          const [ax, ay] = p.line[i], [bx, by] = p.line[i + 1], L = Math.hypot(bx - ax, by - ay);
+          for (; s < L; s += l / n, k++) { const q = (p.w / 2 - 0.25) * (k % 2 ? 1 : -1), o: [number, number, number] = [ax + ((bx - ax) * s - (by - ay) * q) / L, ay + ((by - ay) * s + (bx - ax) * q) / L, p.h]; da.push({ q: o, d: weit(o) }); }
+          s -= L;
+        }
+        if (da.length) da[da.length >> 1].d -= 1e6; // eine an jedem Steg, der Rest nach Entfernung
+        alle.push(...da);
+      }
+      stegleuchten.push(...alle.sort((a, b) => a.d - b.d).slice(0, 180).map((a) => a.q));
     }
   }
 
@@ -718,7 +732,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       // Feuer in einem gemauerten Turm: außen an die Wand, sonst verdeckt der Turm das Licht
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
-    }), laternen,
+    }), laternen, stegleuchten, kartenlampen: () => import('./laternen.json').then((m) => (m.default as Record<string, Kartenlampen>)[D.id]),
     ...(arme ? { ausleger: holme } : {}), obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, fern: D.fern, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);

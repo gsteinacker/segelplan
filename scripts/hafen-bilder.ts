@@ -1,12 +1,12 @@
 // Bilder eines Hafens von festen Standpunkten, ohne Bedienfelder – zum Ansehen beim Ausbauen (docs/haefen-ausbauen.md).
 // Aufruf: npx tsx scripts/hafen-bilder.ts <hafen> "x,y,h>x,y,h" …   (Standpunkt > Blickziel in m wie im Hafenplan: x Osten, y Norden, h Höhe)
-// Baut die App, Ergebnis in .cache/hafenbilder/<hafen>-<n>.png.
+// Mit --zeit=tag, abend oder nacht zu dieser Tageszeit, sonst in der Voreinstellung (Abend). Baut die App, Ergebnis in .cache/hafenbilder/<hafen>-<n>.png.
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { baue, chrome, oeffne } from './hafen-chrome';
 
-const [hafen, ...blicke] = process.argv.slice(2);
+const zeit = process.argv.find((a) => a.startsWith('--zeit='))?.slice(7), [hafen, ...blicke] = process.argv.slice(2).filter((a) => !a.startsWith('--zeit='));
 if (!hafen || !blicke.length) { console.error('Aufruf: npx tsx scripts/hafen-bilder.ts <hafen> "x,y,h>x,y,h" …'); process.exit(1); }
 const ROOT = join(import.meta.dirname, '..'), OUT = join(ROOT, '.cache/hafenbilder');
 mkdirSync(OUT, { recursive: true });
@@ -16,6 +16,7 @@ try {
   const p = await oeffne(b, app.url, hafen);
   await p.setViewport({ width: 1300, height: 640 });
   await p.addStyleTag({ content: '#app > *:not(canvas):not(:has(canvas)), #startdock, #startbild, #topbar { visibility: hidden !important }' });
+  if (zeit) { await p.evaluate((z) => (window as any).__hafen.stelleZeit(z), zeit); await new Promise((r) => setTimeout(r, 2500)); }
   for (const [n, blick] of blicke.entries()) {
     const [von, nach] = blick.split('>').map((q) => q.split(',').map(Number));
     if (!nach || [...von, ...nach].length !== 6 || [...von, ...nach].some(Number.isNaN)) throw new Error(`Blick unverständlich: ${blick}`);
@@ -26,7 +27,7 @@ try {
       w.__blick = [v, z];
     }, von, nach);
     await new Promise((r) => setTimeout(r, 2500)); // Schatten und Spiegelung nachziehen lassen
-    const ziel = join(OUT, `${hafen}-${n}.png`);
+    const ziel = join(OUT, `${hafen}-${zeit ? `${zeit}-` : ''}${n}.png`);
     await p.screenshot({ path: ziel as `${string}.png` });
     console.log(ziel);
   }

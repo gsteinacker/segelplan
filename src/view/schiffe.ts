@@ -1,20 +1,37 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Schiff } from '../hafen/harbor';
+import { FENSTERLICHT } from './mauerwerk';
 import { feuerschiff, heckflagge, katamaran, plattboden, schlepper, type Bau, type V } from './schiffsformen';
 
 // Große Schiffe am Kai: alte Holzsegler mit Gaffeltakelung und Inselfähren. Bauform nach Fotos aus Faaborg (visitdenmark.com, commons.wikimedia.org, gesehen
 // 2026-12-27), Einzelheiten und Maße geschätzt. Alle Schiffe eines Hafens stecken in einem Netz, dazu das Tauwerk als Linien: zwei Zeichenaufrufe.
+
+/** Scheiben und Bullaugen: Farben, an denen sie in den Bauplänen zu erkennen sind. Fähren sind hell, auf den anderen brennt hinter knapp der Hälfte Licht (Modell) */
+const GLAS = new Set(['#22303a', '#25323b', '#1b2730', '#1d262d']), LATERNE = '#f3dfae';
+/** Werkstoff aller Schiffe; aLicht je Ecke: wie hell es nachts leuchtet und wo längs im Schiff (m), damit lange Scheibenbänder in Fenster zerfallen. Tags steht FENSTERLICHT auf 0 */
+function schiffsstoff() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uNacht = FENSTERLICHT;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLicht; varying vec2 vLicht;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLicht = aLicht;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLicht; uniform float uNacht;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float w = fwidth(vLicht.y) / 1.7, q = abs(fract(vLicht.y / 1.7) - 0.5); totalEmissiveRadiance += vec3(1.0, 0.76, 0.45) * vLicht.x * uNacht * mix(1.0 - smoothstep(0.34, 0.36 + w, q), 0.7, smoothstep(0.3, 0.8, w)); }');
+  };
+  m.customProgramCacheKey = () => 'schiffe';
+  return m;
+}
 
 const FORMEN = { feuerschiff, schlepper, plattboden, katamaran };
 
 export function buildSchiffe(liste: Schiff[]): THREE.Group {
   const gruppe = new THREE.Group(), teile: THREE.BufferGeometry[] = [], tau: number[] = []; gruppe.name = 'schiffe';
   for (const s of liste) {
-    const lage = new THREE.Matrix4().makeRotationY((s.psiDeg * Math.PI) / 180).setPosition(s.x, 0, -s.y), L = s.l, B = s.b, farbe = new THREE.Color();
+    const lage = new THREE.Matrix4().makeRotationY((s.psiDeg * Math.PI) / 180).setPosition(s.x, 0, -s.y), L = s.l, B = s.b, farbe = new THREE.Color(), hell = s.art === 'faehre' || s.form === 'katamaran'; let scheibe = 1 + Math.abs(Math.round(s.x * 31 + s.y * 17));
     const dazu = (g: THREE.BufferGeometry, hex: string) => {
-      const q = (g.index ? g.toNonIndexed() : g).applyMatrix4(lage), n = q.getAttribute('position').count, c = new Float32Array(n * 3); farbe.set(hex);
+      const q = g.index ? g.toNonIndexed() : g, ort = q.getAttribute('position'), n = ort.count, laengs = Array.from({ length: n }, (_, i) => ort.getX(i)), c = new Float32Array(n * 3); farbe.set(hex); q.applyMatrix4(lage);
       for (let i = 0; i < n; i++) c.set([farbe.r, farbe.g, farbe.b], i * 3);
+      const an = hex === LATERNE ? 1.5 : !GLAS.has(hex) ? 0 : hell ? 0.8 : (scheibe = (scheibe * 16807) % 2147483647) % 100 < 45 ? 0.6 : 0;
+      q.setAttribute('aLicht', new THREE.BufferAttribute(new Float32Array(laengs.flatMap((x) => [an, x])), 2));
       q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.deleteAttribute('uv'); teile.push(q);
     };
     // x nach vorn, y hoch, z nach Steuerbord
@@ -122,7 +139,7 @@ export function buildSchiffe(liste: Schiff[]): THREE.Group {
     }
   }
   if (!teile.length) return gruppe;
-  const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(mergeGeometries(teile), schiffsstoff());
   teile.forEach((t) => t.dispose()); m.castShadow = m.receiveShadow = true; m.name = 'schiffsrumpf'; gruppe.add(m);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tau, 3)); gruppe.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#2b2723' })));
   return gruppe;

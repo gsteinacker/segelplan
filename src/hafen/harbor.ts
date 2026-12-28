@@ -306,7 +306,12 @@ export interface Harbor {
   bounds: { x0: number; y0: number; x1: number; y1: number };
   /** Feuer und Laternen auf Kai und Stegen (x, y); ohne `feuer` gibt es den Hafen nur bei Tag */
   feuer?: Feuer[];
+  /** Kailaternen, geschätzt; wo die Karte Laternen kennt, entfallen sie (lampen.ts) */
   laternen?: [number, number][];
+  /** Leuchten an den Stromsäulen der Marinastege, geschätzt: x, y, Höhe des Stegs */
+  stegleuchten?: [number, number, number][];
+  /** Laternen und Lokale aus der Karte, erst nachts geladen */
+  kartenlampen?: () => Promise<import('./lampen').Kartenlampen | undefined>;
   /** Wassertiefe (m); ohne Angabe überall tief genug (Übungshafen) */
   depth?: DepthGrid;
   /** Wind (° aus), in dem die Ankerlieger gerade liegen; ohne: keine da */
