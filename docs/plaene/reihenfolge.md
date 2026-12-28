@@ -14,15 +14,16 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 6 | gebaut, wartet auf dein Urteil |
-| **E** | Boden, Ufer und Landschaft | 11 | E9 bis E11: Förde fertig, andere Reviere folgen |
+| **E** | Boden, Ufer und Landschaft | 12 | E9 bis E11: Förde fertig, andere Reviere folgen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 10 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung | 11 | |
-| **I** | Üben: Lektionen und Vorführungen | 6 | |
+| **I** | Üben: Lektionen und Vorführungen | 10 | |
 | **J** | Tempo und ältere Geräte | 5 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
-| **L** | Große Themen | 4 | einzeln entscheiden |
+| **L** | Große Themen | 5 | einzeln entscheiden |
 | **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
+| **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
 
 Vorgeschlagene Folge: **A, B, C** (die Ursachen einmal zentral beheben), dann **D**, dann **F** mit **E**. G, sobald der Dienst antwortet.
 
@@ -122,6 +123,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde fertig.
 - [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
   Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde fertig, je Hafen 4 bis 35 Feuer.
+- [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
 
@@ -173,6 +175,10 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **I5 Fehlerübung** „Crew springt auf den Schwimmer“ (mit H3).
 - [ ] **I6 Seegang in echten Häfen** (Wunsch vom 2026-12-28). Heute gibt es ihn nur im Übungshafen, weil das Wellenmodell nur dessen Mole kennt (`molenSchutz` in `src/physics/seegang.ts`); in echten Häfen ist das Feld ausgeblendet.
   Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Danach Törns wie „Bei Starkwind und See nach [Helgoland][helgoland]“ und Starkwind-Übungen mit Welle. Neue Entscheidung (ADR), denn es berührt die Physik.
+- [ ] **I7 Segelplan: „Was stimmt nicht?“** Das Boot segelt mit einem Trimmfehler, die Regler sind verdeckt: Ursache finden, dann beheben. Vier Aufgaben liegen fertig beschrieben vor ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)). Kleinster Schritt mit viel Lerngewinn.
+- [ ] **I8 Segelplan: Bö, Winddreher, auffrischender Wind** als kurze Abläufe mit Uhr, danach eine Abschlussfahrt ([Szenario](ausbildung-segelplan.md#2-szenario-mit-verlauf)); Wissensfragen an der Szene.
+- [ ] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen. Bilder und Töne gibt es schon, der Trainer kennt bisher nur Kennungen und Zeichen ([Stufe 1](trainer-erweitern.md)).
+- [ ] **I10 Törn ablösen:** doppelte Funktion im Kartentisch, fünf Lücken schließen, dann entfernen ([Plan](toern-abloesen.md)). Vor der englischen Fassung, sonst wird er umsonst übersetzt.
 
 ## J. Tempo und ältere Geräte
 
@@ -197,6 +203,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **L2 Binnenreviere:** Bodensee oder Chiemsee ([Weitere Häfen](hafenkino-ideen.md#weitere-häfen))
 - [ ] **L3 Regatta,** erst auf Zuruf ([Plan](regatta.md))
 - [ ] **L4 Ausbildung, Törn, Trainer:** [Hafenkino](ausbildung-hafenkino.md), [Kartentisch](ausbildung-kartentisch.md), [Segelplan](ausbildung-segelplan.md), [Häuser](hafenkino-haeuser.md), [Törn ablösen](toern-abloesen.md), [Trainer erweitern](trainer-erweitern.md)
+- [ ] **L5 Englische Fassung,** siehe Paket N.
 
 ## M. Wartet auf eine Antwort
 
@@ -221,6 +228,18 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [ ] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt?
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
+
+## N. Englische Fassung
+
+Wunsch vom 2026-12-28. Umfang, Ton, Beispiele für Flüche und bekannte Fallen im [Plan](englisch.md).
+
+- [ ] **N1 Passen die Texte?** Prüfung aller Fenster und Knöpfe auf iPhone, Tablet und Rechner, zuerst auf Deutsch. Geht sofort.
+- [ ] **N2 ADR** zu Ablage der Texte, Adressen und Spracherkennung.
+- [ ] **N3 Begriffsliste** und Tonbeispiele zum Abnicken.
+- [ ] **N4 Umschalter** im Menü ☰, Browsersprache, Zahlen und Einheiten.
+- [ ] **N5 Hafenkino** samt Flüchen, Hilfe, Startseite und Hafenliste; Gegenlesen; einschalten.
+- [ ] **N6 Segelplan**
+- [ ] **N7 Kartentisch** mit den Scheinen der RYA.
 
 # Erledigt
 
