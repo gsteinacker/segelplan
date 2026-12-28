@@ -17,9 +17,9 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **E** | Boden, Ufer und Landschaft | 12 | E9 bis E11: Förde fertig, andere Reviere folgen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung, Klang | 14 | |
+| **H** | Boote und Bedienung, Klang | 15 | |
 | **I** | Üben: Lektionen und Vorführungen | 10 | |
-| **J** | Tempo und ältere Geräte | 5 | begleitet alle anderen |
+| **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 5 | einzeln entscheiden |
 | **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
@@ -174,6 +174,8 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **H14 Entlangschrammen hinterlässt Spuren** (Wunsch vom 2026-12-28): Heute zählt nur der Stoß quer zur Kante (`contacts` in `src/physics/maneuver.ts`); wer mit 2 kn sanft am Kai entlangrutscht, zahlt nichts. Neu: Fahrt längs der Kante messen, solange der Rumpf anliegt.
   Schaden nach Länge der Schramme, Druck und Kante: Stein schlimm, Holz milder, Fender schützen, solange sie dazwischen sind. Dazu anhaltendes Knirschen oder Quietschen, eine sichtbare Schramme am Rumpf, eigener Posten in der Werftrechnung
   („3 m Schramme an Steuerbord“) und ein passender Fluch. Nur Messung und Bewertung, das Fahrverhalten bleibt, wie es ist.
+- [ ] **H15 Eine schöne, ältere Swan** (Wunsch vom 2026-12-28): klassische Nautor-Swan nach einem Riss von Sparkman & Stephens, etwa Swan 36, 38 oder 44. Flaches Deck mit keilförmigem Aufbau, Teakdeck, schlankes Heck, Skeg vor dem Ruder. Typ noch wählen;
+  Maße aus Register oder Werftunterlagen, Aussehen nach Fotos, Anspruch wie bei Auguste und Avenir.
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -196,6 +198,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **J3 Ladezeit** von rund 14 s auf dem M1.
 - [ ] **J4 Darstellungsstufen** feiner abstufen, auch wieder aufwärts, erst nach J1.
 - [ ] **J5 Ruckeln auf dem Laptop** eines Sunbeam-Eigners (2026-12-26): nach Browser und Grafik fragen.
+- [ ] **J6 Ladezeit: Hafendaten verkleinern.** Gemessen am 2026-12-28: Code ist schon minifiziert und gepackt (rund 0,55 MB), weiteres Kürzen bringt höchstens 2 %. Schwer sind die Daten: Middelburg 1,1 MB, Hoorn 0,5 MB, am Kartentisch Kanalinseln 1,9 MB. Binär und als Differenzen ablegen, Fernes nachladen.
 
 ## K. Werkzeuge und Regeln
 
