@@ -287,6 +287,8 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 
 
 body.compact .hafen .brand > div { display: none; }
+/* schmales Fenster am Rechner: Der Schriftzug läge sonst unter „Von oben“ */
+@media (max-width: 1020px) { .hafen #topbar .brand > div { display: none; } }
 /* Querformat: Sheet rechts über die ganze Höhe, Steuerstand flach links daneben */
 body.compact.side-sheet #helm { height: 140px; }
 body.compact.side-sheet #helm > .hs-sail { flex: 0 1 auto; width: 330px; max-width: none; grid-template: 'bild wahl winsch' minmax(0, 1fr) 'bild wahl acts' 40px / 72px minmax(88px, 1fr) minmax(118px, 1.3fr); }

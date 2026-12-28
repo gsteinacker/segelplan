@@ -13,7 +13,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **A** | Häuser und Dächer | 3 | falsche Flachdächer behoben (2026-12-28); offen: Speicherstadt, Helgoland, Verfeinern |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
-| **D** | Startdialog, Hafen- und Bootswahl | 4 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
+| **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 2 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 8 | M2, M3, M10, M11 und M14 bis M17; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 10 | M2, M3, M10, M11 und M14 bis M19; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -116,7 +116,7 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
 - [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
 - [x] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen (2026-12-28).
 - [x] **D12 Datenschutzseite** nennt seit 2026-12-28 alles, was die Apps im Browser speichern.
-- [ ] **D17 Kopfleiste bei mittlerer Breite:** Bei 900 px liegt der Schriftzug „Hafenkino“ unter dem Knopf „Von oben“ (gesehen 2026-12-28).
+- [x] **D17 Kopfleiste bei mittlerer Breite:** Bei 900 px liegt der Schriftzug „Hafenkino“ unter dem Knopf „Von oben“ (gesehen 2026-12-28). **Behoben 2026-12-28:** Bis 1020 px bleibt nur der Anker stehen.
 - [ ] **D16 Zum Nachbarhafen hinsegeln** (Idee vom 2026-12-28): Vor Flensburg liegen rechter Hand gleich mehrere Häfen. Über dem Ufer steht dort ein kleines Schild mit Name und Entfernung; ein Klick, und das Boot segelt in wenigen Sekunden hin.
   - Peilung und Entfernung folgen aus dem Bezugspunkt jedes Hafenplans (`origin`), also ohne neue Daten. Häfen mit gemeinsamem Plan (Flensburg Hafenspitze und Museumshafen) wechseln ohne Laden.
   - Fahrt im Zeitraffer: Boot dreht auf den Kurs, Ufer zieht vorbei, der neue Hafen lädt währenddessen, Ankunft vor der Einfahrt mit gleichem Boot, Wind und Licht. Dauert das Laden länger, fährt man einfach weiter statt zu ruckeln.
@@ -293,6 +293,8 @@ Es fehlt:
 - [ ] **M16 Kurzer Test auf echtem iPhone und Tablet** (D9), auch Tempo auf einem älteren Tablet (E16).
 - [ ] **M17 Englische Fassung:** Wer liest die Texte gegen (N)?
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
+- [ ] **M18 Reviere aus der Luft (L7):** Luftbilder aus der App oder echte Fotos? Orte von jedermann: Reicht es am Anfang, eigene Orte per Link zu teilen? ([Plan](flugsimulation.md))
+- [ ] **M19 Häuser in Deutschland (A1):** Stimmen Farben und Mischung aus Klinker, Putz und Fachwerk? Ansehen: [Stade][stade], [Flensburg][flensburg], [Norderney][norderney]. Farbtöne sind geschätzt.
 
 ## O. Übungen großartig machen
 
