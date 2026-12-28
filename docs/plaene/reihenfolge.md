@@ -104,8 +104,8 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
   Weser und Hunte: Elsfleth, Oldenburg, Bremen (Oslebshausen, Hemelingen). Elbe und Nord-Ostsee-Kanal: Brunsbüttel, Otterndorf (Hadelner Kanal), Gieselau, Kasenort (Stör). Eider und Husum: Friedrichstadt, Nordfeld, Lexfähre, Husum (Sperrwerk).
   Empfehlung: zuerst Stavoren, dann Vlissingen, Hooksiel, Enkhuizen. Tore in Hoorn und Zierikzee sind Sperrtore und stehen meist offen.
 - [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
-  Stand 2026-12-28 (C2/C5): Große Kirche Bremerhaven (86 m), Stadtkirche Glückstadt (53 m), Hapag-Turm Cuxhaven (37 m), Radarturm Vegesack (40 m), Schiffertorsmühle Stade, Seenotrettungskreuzer und Löschboot in Vegesack, Gaffelschoner in Cuxhaven.
-  Es fehlen: Greundiek in Stade (liegt genau am Liegeplatz der Aufgabe „am Westkai“, der müsste umziehen), Feuerschiff Elbe 1 in Cuxhaven (Lage am Kai und Maße), U-Boot Wilhelm Bauer (eigene Form), Tretkran und Bockwindmühle Stade (eigene Form),
+  Stand 2026-12-28 (C2/C5): Große Kirche Bremerhaven (86 m), Stadtkirche Glückstadt (53 m), Hapag-Turm Cuxhaven (37 m), Radarturm Vegesack (40 m), Schiffertorsmühle Stade, Seenotrettungskreuzer und Löschboot in Vegesack.
+  Es fehlen: Gaffelschoner Hermine in Cuxhaven (ihr Liegeplatz ist in der Karte Land), Greundiek in Stade (liegt genau am Liegeplatz der Aufgabe „am Westkai“, der müsste umziehen), Feuerschiff Elbe 1 in Cuxhaven (Lage am Kai und Maße), U-Boot Wilhelm Bauer (eigene Form), Tretkran und Bockwindmühle Stade (eigene Form),
   Wassertürme Glückstadt und Vegesack (Höhe nicht gefunden), Nordertor und Hafenkran Flensburg; danach dieselbe Durchsicht für Dänemark, Holland und die Adria.
 - [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell.
 - [ ] **C7 Passierende Schiffe** (Idee vom 2026-12-28): Fischer, Frachter, Segelboote, Polizei und Seenotretter, je nach Revier, etwa Frachter auf der Elbe, Kutter in der Nordsee, Ausflugsdampfer auf der Förde.
