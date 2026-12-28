@@ -220,9 +220,9 @@ const HARBORS: Def[] = [
     nurIm: [[-5, -484], [22, -437], [45, -372], [18, -335], [-3, -284], [2, -259], [131, -152], [89, -131], [-50, -229], [-36, -279], [-61, -299], [-116, -272], [-65, -343], [-28, -367], [-29, -396]], ohne: [276968068], stadt: 40 },
   { id: 'brouwershaven', name: 'Brouwershaven', bbox: [51.7210, 3.9000, 51.7370, 3.9260], harbourDepth: 2.5, see: 940363, seeTiefe: 5, rws: { netz: ['ZD_noord'], zeeland: true, stand: -0.2 }, ohne: [276104647], stadt: 40 },
   { id: 'haringvreter', name: 'Haringvreter', bbox: [51.5430, 3.6780, 51.5580, 3.7060], harbourDepth: 2.5, see: 1188130, seeTiefe: 6, rws: { netz: ['ZD_noord'], zeeland: true, stand: -0.3 }, stadt: 40 },
-  { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40 },
-  { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
-  { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
+  { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, bloecke: true, ddm: 'suedsee', stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, ddm: 'kerteminde', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' }, bloecke: true },
   { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, rws: { netz: [], stand: -0.25 }, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
@@ -230,7 +230,7 @@ const HARBORS: Def[] = [
   // Ausschnitt bis zur Altstadt mit der Gertrudiskerk; die Wasserfläche reicht von der Marina durch das It Soal bis vor die Zeesluis
   { id: 'workum', name: 'Workum', bbox: [52.9570, 5.4000, 52.9800, 5.4450], harbourDepth: 2.5, rws: { netz: ['MN_noord'], stand: -0.25 }, ursprung: [52.966000, 5.419750], see: 945096, auchWasser: [83859796], ohne: [293110652, 293115062, 293114474, 517221886], stadt: 60 },
   { id: 'middelburg', name: 'Middelburg', bbox: [51.4905, 3.6045, 51.5065, 3.6315], harbourDepth: 3.0, binnen: true, seeTiefe: 5.5, auchWasser: [10843736, 11206585], stadt: 40 },
-  { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, bloecke: true, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40 },
+  { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, bloecke: true, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, bloecke: true, felskueste: true, ohne: [232303181], stadt: 40 },
   { id: 'velilosinj', name: 'Veli Lošinj und Rovenska', bbox: [44.5145, 14.4955, 44.5275, 14.5145], harbourDepth: 3.5, felskueste: true, ohne: [441173214, 1118057685], stadt: 40 },
   { id: 'omoe', name: 'Omø', bbox: [55.1620, 11.1455, 55.1780, 11.1725], harbourDepth: 2.5, ddm: 'omoe', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' } },
@@ -243,18 +243,18 @@ const HARBORS: Def[] = [
   { id: 'stubbekoebing', name: 'Stubbekøbing', bbox: [54.8845, 12.0325, 54.9005, 12.0595], harbourDepth: 3.0, ddm: 'stubbekoebing', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' } },
   { id: 'nyord', name: 'Nyord', bbox: [55.0310, 12.1815, 55.0470, 12.2085], harbourDepth: 2.0, bloecke: true, ddm: 'nyord', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' } },
   // Elbe und Weser: Fluss mit Tide, im Hafen Richtwerte
-  { id: 'hamburg', name: 'Hamburg (City-Sporthafen)', bbox: [53.5370, 9.9620, 53.5520, 9.9960], harbourDepth: 3.0, ohne: [24981342], binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-160, -70], [-50, -112], [97, -179], [141, -182], [172, -140], [200, -90], [200, -60]], tiefe: 4 }], auchWasser: [8177500, 6679987, 2956875, 8140959, 4260122, 4260664, 23478579, 23564288, 25388265, 25388748, 25388887, 25389054, 25490767, 25859616, 295231475, 25444539], stadt: 40, bloecke: true,
+  { id: 'hamburg', name: 'Hamburg (City-Sporthafen)', bbox: [53.5370, 9.9620, 53.5520, 9.9960], harbourDepth: 3.0, ohne: [24981342], binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-160, -70], [-50, -112], [97, -179], [141, -182], [172, -140], [200, -90], [200, -60]], tiefe: 4 }], auchWasser: [8177500, 6679987, 2956875, 8140959, 4260122, 4260664, 23478579, 23564288, 25388265, 25388748, 25388887, 25389054, 25490767, 25859616, 295231475, 25444539], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true,
     // Schwimmstege des City-Sporthafens sind Flächen; Mittellinien aus den Umrissen
     mitten: { 161960990: [{ w: 4, line: [[48, -106], [50, -136]] }], 161960996: [{ w: 3.6, line: [[88, -105], [90.5, -144.5]] }], 161961000: [{ w: 3.8, line: [[127.5, -105], [130, -135]] }], 161961001: [{ w: 2.6, line: [[-48.5, -113], [96, -178]] }] } },
-  { id: 'wedel', name: 'Wedel', bbox: [53.5640, 9.6600, 53.5800, 9.7000], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-480, -60], [-340, -80], [-250, -112], [-75, -138], [150, -160], [230, 180], [60, 420], [-420, 420]], tiefe: 2.8 }], auchWasser: [6412874, 57500590, 56995721, 56995722], stadt: 40 },
-  { id: 'glueckstadt', name: 'Glückstadt', bbox: [53.7800, 9.3960, 53.7950, 9.4260], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-120, -290], [-100, -350], [150, -400], [980, -400], [980, -150], [-60, -180]], tiefe: 3.2 }], auchWasser: [5207907, 57390762], stadt: 40, bloecke: true },
-  { id: 'stade', name: 'Stade', bbox: [53.5960, 9.4660, 53.6110, 9.4910], harbourDepth: 2.0, binnen: true, seeTiefe: 2.5, auchWasser: [22900904, 197501850, 22900869, 22900832], stadt: 40, bloecke: true },
-  { id: 'bremerhaven', name: 'Bremerhaven', bbox: [53.5350, 8.5610, 53.5530, 8.5890], harbourDepth: 3.0, ohne: [184055372, 356048959], becken: true, auchWasser: [462988540, 144080225, 112655434, 118740614, 153136206, 36272620, 175997531], stadt: 40, bloecke: true },
-  { id: 'vegesack', name: 'Bremen-Vegesack', bbox: [53.1620, 8.6060, 53.1770, 8.6330], harbourDepth: 2.5, binnen: true, seeTiefe: 8, beckentiefe: [{ pts: [[262, -150], [268, -190], [420, -170], [560, -60], [560, 0], [440, 0]], tiefe: 3 }], auchWasser: [3391431, 25312367, 27044519], stadt: 40 },
-  { id: 'fedderwardersiel', name: 'Fedderwardersiel', bbox: [53.5890, 8.3430, 53.6050, 8.3690], harbourDepth: 2.5, stadt: 40 },
-  { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, bloecke: true, ursprung: [53.873500, 8.707000], stadt: 60 },
-  { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0, stadt: 40 },
-  { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1850, 7.9050], harbourDepth: 4.0, ursprung: [54.175250, 7.893500], stadt: 40 },
+  { id: 'wedel', name: 'Wedel', bbox: [53.5640, 9.6600, 53.5800, 9.7000], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-480, -60], [-340, -80], [-250, -112], [-75, -138], [150, -160], [230, 180], [60, 420], [-420, 420]], tiefe: 2.8 }], auchWasser: [6412874, 57500590, 56995721, 56995722], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'glueckstadt', name: 'Glückstadt', bbox: [53.7800, 9.3960, 53.7950, 9.4260], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-120, -290], [-100, -350], [150, -400], [980, -400], [980, -150], [-60, -180]], tiefe: 3.2 }], auchWasser: [5207907, 57390762], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
+  { id: 'stade', name: 'Stade', bbox: [53.5960, 9.4660, 53.6110, 9.4910], harbourDepth: 2.0, binnen: true, seeTiefe: 2.5, auchWasser: [22900904, 197501850, 22900869, 22900832], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
+  { id: 'bremerhaven', name: 'Bremerhaven', bbox: [53.5350, 8.5610, 53.5530, 8.5890], harbourDepth: 3.0, ohne: [184055372, 356048959], becken: true, auchWasser: [462988540, 144080225, 112655434, 118740614, 153136206, 36272620, 175997531], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
+  { id: 'vegesack', name: 'Bremen-Vegesack', bbox: [53.1620, 8.6060, 53.1770, 8.6330], harbourDepth: 2.5, binnen: true, seeTiefe: 8, beckentiefe: [{ pts: [[262, -150], [268, -190], [420, -170], [560, -60], [560, 0], [440, 0]], tiefe: 3 }], auchWasser: [3391431, 25312367, 27044519], stadt: 40, /* Werfthallen in Lemwerder, dort fehlen die Gebäude im Auszug */ fein: { ufer: 12, feuer: 'nordsee', hoechst: [[14, -589, 130, 4], [-691, -124, 130, 7]] } },
+  { id: 'fedderwardersiel', name: 'Fedderwardersiel', bbox: [53.5890, 8.3430, 53.6050, 8.3690], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, bloecke: true, ursprung: [53.873500, 8.707000], stadt: 60, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1850, 7.9050], harbourDepth: 4.0, ursprung: [54.175250, 7.893500], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
 ];
 /** Rohdaten-Abfrage: etwas größer als der Ausschnitt, damit Küstenlinien über den Rand reichen */
 const FETCH_MARGIN = 0.004;
@@ -904,22 +904,48 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
 const KRONEN = 4;
 /** ebenso dichte Bebauung (m, geschätzt) */
 const HAEUSER = 2;
+/** Das Höhenmodell misst Oberflächen: Hochhäuser, Speicher und Brücken stehen darin als Hügel. Neben großen Gebäuden (ab 500 m² oder 12 m hoch) und Großbauten fällt darum weg, was schmaler
+ *  als 150 m aufragt (morphologisches Öffnen: tiefster Wert im Umkreis von 75 m, davon der höchste); bis 60 m voll, bis 105 m auslaufend. Gleichmäßige Hänge und breite Hügel bleiben,
+ *  ebenso Dünen zwischen Einzelhäusern */
+function ohneGebaeude(B: { x0: number; y0: number }, cell: number, nx: number, ny: number, z: (x: number, y: number) => number, gross: P[][]) {
+  const r = Math.round(75 / cell), R = 2 * r + 1, w = nx + 2 * R, h = ny + 2 * R, scheibe: [number, number][] = [];
+  for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r) scheibe.push([a, b]);
+  const roh = new Float32Array(w * h), abstand = new Float32Array(w * h).fill(Infinity), ort = (i: number, j: number): P => [B.x0 + (i - R) * cell, B.y0 + (j - R) * cell];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) roh[j * w + i] = z(...ort(i, j));
+  for (const pts of gross) {
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), von = (v: number, n: number) => Math.max(0, Math.floor((v - 105 - n) / cell) + R), bis = (v: number, n: number, m: number) => Math.min(m - 1, Math.ceil((v + 105 - n) / cell) + R);
+    for (let j = von(Math.min(...ys), B.y0); j <= bis(Math.max(...ys), B.y0, h); j++) for (let i = von(Math.min(...xs), B.x0); i <= bis(Math.max(...xs), B.x0, w); i++) {
+      const [x, y] = ort(i, j); let d = pointIn(pts, x, y) ? 0 : Infinity;
+      for (let k = 0; d > 0 && k < pts.length; k++) { const q = pts[(k + 1) % pts.length]; d = Math.min(d, segD(pts[k][0], pts[k][1], q[0], q[1], x, y)); }
+      abstand[j * w + i] = Math.min(abstand[j * w + i], d);
+    }
+  }
+  const wert = (f: Float32Array, wahl: (a: number, b: number) => number) => f.map((v, n) => { const i = n % w, j = (n - i) / w; let m = v; for (const [a, b] of scheibe) { const p = i + a, q = j + b; if (p >= 0 && q >= 0 && p < w && q < h) m = wahl(m, f[q * w + p]); } return m; });
+  const offen = wert(wert(roh, Math.min), Math.max);
+  return (i: number, j: number) => {
+    const n = (j + R) * w + i + R, k = Math.max(0, Math.min(1, (105 - abstand[n]) / 45)); if (!k) return roh[n];
+    let m = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) m += offen[n + b * w + a] / 9; // Kanten des Filters glätten
+    return roh[n] + k * (Math.min(roh[n], m) - roh[n]);
+  };
+}
 const lageVon = (d: Def) => { const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540; return { lat: (y: number) => lat0 + y / ky, lon: (x: number) => lon0 + x / kx }; };
 
 /** wie hoehenGrid, aus dem feinen Höhenmodell */
 async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1: number; y1: number }; land: P[][] }) {
   const B = plan.bounds, cell = 15, nx = Math.ceil((B.x1 - B.x0) / cell) + 1, ny = Math.ceil((B.y1 - B.y0) / cell) + 1, { lat, lon } = lageVon(d);
-  const box: [number, number, number, number] = [lat(B.y0) - 0.001, lon(B.x0) - 0.001, lat(B.y1) + 0.001, lon(B.x1) + 0.001], z = await gelaende(box), klasse = await bodenklassen(box);
+  const box: [number, number, number, number] = [lat(B.y0 - 250), lon(B.x0 - 250), lat(B.y1 + 250), lon(B.x1 + 250)], z = await gelaende(box), klasse = await bodenklassen(box);
   const kanten = plan.land.flatMap((pts) => pts.map((a, i) => [a, pts[(i + 1) % pts.length]])).filter(([a, b]) => {
     const rand = (p: number[]) => [p[0] <= B.x0 + 0.2, p[0] >= B.x1 - 0.2, p[1] <= B.y0 + 0.2, p[1] >= B.y1 - 0.2], ra = rand(a), rb = rand(b);
     return !ra.some((v, i) => v && rb[i]);
   });
-  const out = new Uint8Array(nx * ny);
+  const bauten = plan as { buildings?: any[]; stadt?: any[]; bloecke?: P[][]; grossbauten?: P[][] };
+  const gross: P[][] = [...[...(bauten.buildings ?? []), ...(bauten.stadt ?? [])].filter((b) => b.h >= 12 || Math.abs(area(b.pts)) >= 500).map((b) => b.pts), ...(bauten.bloecke ?? []).filter((b) => Math.abs(area(b)) >= 500), ...(bauten.grossbauten ?? [])];
+  const out = new Uint8Array(nx * ny), boden = ohneGebaeude(B, cell, nx, ny, (x, y) => z(lat(y), lon(x)), gross);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = Math.min(B.x1, B.x0 + i * cell), y = Math.min(B.y1, B.y0 + j * cell);
     if (!plan.land.some((pts) => pointIn(pts, x, y))) continue;
     let dd = Infinity; for (const [a, b] of kanten) dd = Math.min(dd, segD(a[0], a[1], b[0], b[1], x, y));
-    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), k = klasse(lat(y), lon(x)), hier = z(lat(y), lon(x)) - (k === BAUM ? KRONEN : k === 50 ? HAEUSER : 0);
+    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), k = klasse(lat(y), lon(x)), hier = boden(i, j) - (k === BAUM ? KRONEN : k === 50 ? HAEUSER : 0);
     const hoechst = Math.min(Infinity, ...(d.fein!.hoechst ?? []).filter((h) => Math.hypot(h[0] - x, h[1] - y) < h[2]).map((h) => h[3]));
     out[j * nx + i] = Math.min(255, Math.round(4 * Math.max(0, Math.min(hier, hoechst) - 1.3) * t * t * (3 - 2 * t)));
   }

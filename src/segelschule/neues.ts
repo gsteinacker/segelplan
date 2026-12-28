@@ -19,8 +19,8 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
-    datum: '2026-12-28', app: 'Hafenkino', titel: 'Dänemark mit Weitblick und echten Feuern',
-    text: 'In der Dänischen Südsee, im Smålandsfahrwasser, um Middelfart und Sønderborg siehst du jetzt die Nachbarinseln und Ufer bis in sieben Kilometer Entfernung. Nachts leuchten ringsum die echten Richtfeuer und Leuchttonnen, soweit sie in der Karte stehen.',
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Dänemark, Elbe und Nordsee mit Weitblick und echten Feuern',
+    text: 'In der Dänischen Südsee, im Smålandsfahrwasser, um Middelfart und Sønderborg, an Elbe und Weser und an der deutschen Nordseeküste siehst du jetzt die Nachbarinseln und Ufer bis in sieben Kilometer Entfernung. Nachts leuchten ringsum die echten Richtfeuer und Leuchttonnen, soweit sie in der Karte stehen.',
     link: { href: '/hafenkino/?hafen=aeroeskoebing', text: 'Nach Ærøskøbing' },
   },
   {

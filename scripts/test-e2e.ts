@@ -2310,11 +2310,12 @@ const TESTS: Record<string, () => Promise<void>> = {
         H.nacht(false); await bilder(3); const tags = zeichen();
         H.nacht(true); await bilder(3); const nachts = zeichen(), feuer = H.lichter.feuer.length; H.nacht(false);
         H.setTask('box'); H.sim.x = bx; H.sim.y = by; await bilder(60);
-        return { start, marina: await aufrufe(), feuer, tags, nachts };
+        const plan = H.mooring.h.feuer ?? [];
+        return { start, marina: await aufrufe(), feuer, eigene: plan.filter((f: any) => !f.fern).length, alle: plan.length, tags, nachts };
       }, hafen.ort);
       // traeger: 0, wo alle Feuer auf Baken und Tonnen sitzen (Cadzand)
       ok(r.tags === r.nachts && new RegExp(`^${hafen.tonnen}/${(hafen as { traeger?: number }).traeger ?? '[1-9]'}`).test(r.tags), `${hafen.name} ${stufe}: Seezeichen/Feuerträger bei Tag ${r.tags}, bei Nacht ${r.nachts}`);
-      ok(r.feuer === hafen.feuer, `${hafen.name} ${stufe}: ${hafen.feuer} Feuer (${r.feuer})`);
+      ok(r.eigene === hafen.feuer && r.feuer === r.alle, `${hafen.name} ${stufe}: ${hafen.feuer} eigene Feuer (${r.eigene}), alle ${r.alle} mit denen der Umgebung leuchten (${r.feuer})`);
       ok(r.start < 2500 && r.marina < 4000, `${hafen.name} ${stufe}: Zeichenaufrufe je Bild ${r.start} am Start, ${r.marina} in der Marina`);
       ok(!errors.length, `${hafen.name} ${stufe}: keine Fehler ${errors.slice(0, 2).join(' | ')}`);
       await page.close();

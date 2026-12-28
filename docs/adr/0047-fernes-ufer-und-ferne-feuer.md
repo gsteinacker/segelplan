@@ -11,7 +11,8 @@ lag ein glatter, blassgrüner Streifen, und nachts leuchteten nur Feuer aus dem 
 ## Entscheidung
 
 - **Höhen aus Copernicus GLO-30** (rund 30 m, `scripts/gelaende.ts`), je Hafen mit `fein` im Import. Es ist ein Oberflächenmodell: Unter Wald ziehen wir 4 m ab
-  (geschätzt), bekannte Höhen begrenzen das Ergebnis (`hoechst`).
+  (geschätzt), bekannte Höhen begrenzen das Ergebnis (`hoechst`). Neben großen Gebäuden und Großbauten fällt weg, was schmaler als 150 m aufragt (`ohneGebaeude`):
+  Speicher und Hochhäuser standen sonst als Hügel im Gelände, in Hamburg bis 43 statt 26 m.
 - **Fernufer** (`fern` im Plan, `src/view/fernufer.ts`): 60-m-Raster bis 7 km mit Höhe und Art (Wald, Feld, Ort) aus ESA WorldCover, nur was man vom Wasser aus sieht.
   Fruchtfolge, einzelne Bäume und Häuser sind erfunden.
 - **Eigener Dunst und gestauchte Tiefe:** Der Nebel des Hafens verschluckt alles hinter 2 km, und die Kamera sieht nur so weit. Das Fernufer rechnet beides selbst, statt die
