@@ -17,12 +17,13 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **E** | Boden, Ufer und Landschaft | 12 | E9 bis E11: Förde fertig, andere Reviere folgen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung, Klang | 15 | |
+| **H** | Boote und Bedienung, Klang | 19 | |
 | **I** | Üben: Lektionen und Vorführungen | 10 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 5 | einzeln entscheiden |
 | **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
+| **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
 
 Vorgeschlagene Folge: **A, B, C** (die Ursachen einmal zentral beheben), dann **D**, dann **F** mit **E**. G, sobald der Dienst antwortet.
@@ -120,10 +121,10 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** Dämmerung als dritte Tageszeit; [Fotorealismus](fotorealismus.md).
 - [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
-  **Stand 2026-12-28:** Flensburger Förde fertig, als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
-- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde fertig.
+  **Stand 2026-12-28:** Flensburger Förde und Dänische Südsee fertig, als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
+- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde und Dänische Südsee fertig.
 - [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
-  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde fertig, je Hafen 4 bis 35 Feuer.
+  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde und Dänische Südsee fertig.
 - [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
@@ -174,8 +175,14 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **H14 Entlangschrammen hinterlässt Spuren** (Wunsch vom 2026-12-28): Heute zählt nur der Stoß quer zur Kante (`contacts` in `src/physics/maneuver.ts`); wer mit 2 kn sanft am Kai entlangrutscht, zahlt nichts. Neu: Fahrt längs der Kante messen, solange der Rumpf anliegt.
   Schaden nach Länge der Schramme, Druck und Kante: Stein schlimm, Holz milder, Fender schützen, solange sie dazwischen sind. Dazu anhaltendes Knirschen oder Quietschen, eine sichtbare Schramme am Rumpf, eigener Posten in der Werftrechnung
   („3 m Schramme an Steuerbord“) und ein passender Fluch. Nur Messung und Bewertung, das Fahrverhalten bleibt, wie es ist.
-- [ ] **H15 Eine schöne, ältere Swan** (Wunsch vom 2026-12-28): klassische Nautor-Swan nach einem Riss von Sparkman & Stephens, etwa Swan 36, 38 oder 44. Flaches Deck mit keilförmigem Aufbau, Teakdeck, schlankes Heck, Skeg vor dem Ruder. Typ noch wählen;
+- [ ] **H15 Eine schöne, ältere Swan** (Wunsch vom 2026-12-28): klassische Nautor-Swan nach einem Riss von Sparkman & Stephens, und zwar die **Swan 38** (entschieden am 2026-12-28). Flaches Deck mit keilförmigem Aufbau, Teakdeck, schlankes Heck, Skeg vor dem Ruder;
   Maße aus Register oder Werftunterlagen, Aussehen nach Fotos, Anspruch wie bei Auguste und Avenir.
+  Eckdaten nach einer Websuche (Riss 2167, 1974 bis 1979, 116 Boote): Länge 11,66 m, Wasserlinie 8,8 m, Breite 3,5 m, Tiefgang 1,9 m, 8,3 t. Quellen weichen voneinander ab, es gibt auch eine Eintonner-Fassung; Segelmaße fehlen noch.
+- [ ] **H16 Plattbodenschiff für Holland und Zeeland** (Wunsch vom 2026-12-28): Vorschlag **Zeeschouw um 10 m**, die kleine Yachtform. Beispiele aus Anzeigen: 9,90 × 3,64 m, Tiefgang 0,85 m, 9 t, Stahl. Knickspant, breiter flacher Steven, Seitenschwerter, Gaffel mit gebogenem Spiere, lose Fock.
+  Für Zeeland als Lieger am Kai der **Hoogaars**, das alte Fischerschiff dort (Beispiel 9,7 × 3,4 × 0,65 m). Neu im Fahrmodell: Seitenschwerter; ohne sie treibt das Schiff stark ab. Dafür darf es, wo andere aufsitzen, und kann im Watt trockenfallen.
+- [ ] **H17 Concordia-Yawl** (Auswahl vom 2026-12-28): amerikanischer Holzklassiker, 1938 bis 1966, 103 Boote. 12,1 × 3,12 m, Wasserlinie 8,7 m, Tiefgang 1,73 m, 8,2 t. Lange Überhänge, kleiner Treiber ganz achtern. Schön als Fahrboot, der Treiber lehrt Beidrehen und Balance.
+- [ ] **H18 Drachen** (Auswahl vom 2026-12-28): Riss Johan Anker, 1929, 8,9 m lang, Tiefgang 1,2 m, übrige Maße aus den Klassenregeln holen. Kein Motor: Anlegen nur unter Segel, eine eigene Herausforderung. Auch als Lieger und Regattafeld auf der Förde.
+- [ ] **H19 Gaffelkutter nach Art von William Fife** (Auswahl vom 2026-12-28): Vorbilder wie „Moonbeam III“ (1903) und „Mariquita“ (1911) sind zum Anlegen viel zu groß. Erst als Lieger oder unter Segeln in der Ferne, später ein kleiner Kutter um 12 m zum Selbstfahren.
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -240,6 +247,17 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [ ] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt?
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
+
+## O. Übungen großartig machen
+
+Wunsch vom 2026-12-28: Wer lieber übt als frei fährt, soll genauso viel Freude haben. Ausführlich im [Plan](uebungen.md). Einzelne Lektionen stehen weiter in Paket I.
+
+- [ ] **O1 Alle Vorführungen in Safari auf dem Tablet abspielen,** automatisch im Simulator, Mängel beheben. Läuft nebenbei, sobald D9 steht.
+- [ ] **O2 Alle Übungen von Hand durchspielen,** Befunde als Tabelle.
+- [ ] **O3 Bedienung:** noch einmal ab der entscheidenden Stelle, Vorführung anhalten und selbst übernehmen, kürzere Texte.
+- [ ] **O4 Revierübungen:** erst Marstal, City-Sporthafen und Hvar, dann eine je Revier (mit I4).
+- [ ] **O5 Nachbesprechung und Bewertung:** eigene Spur neben der Vorführung, die zwei Momente, auf die es ankam.
+- [ ] **O6 Dranbleiben:** Lernpfade, kleine Fahrten, Aufgabe des Tages, passende Übung nach einem missglückten Anlegen.
 
 ## N. Englische Fassung
 
