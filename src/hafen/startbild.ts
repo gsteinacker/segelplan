@@ -130,7 +130,7 @@ export function startbild(o: Opt): Startbild {
   }
   function toernWahl(t: Toern): Partial<Wahl> {
     if (t.lektion) return { modus: 'lektion', lektion: t.lektion, vorfuehren: false, hafen: t.hafen };
-    return { modus: t.aufgabe ? 'aufgabe' : 'frei', lektion: null, vorfuehren: false, hafen: t.hafen, lage: t.lage ?? 'zufall', zeit: t.zeit ?? ZEIT_VORGABE, tide: t.tide ?? 'keine', currentKn: 0, see: t.see ?? 0,
+    return { toern: true, modus: t.aufgabe ? 'aufgabe' : 'frei', lektion: null, vorfuehren: false, hafen: t.hafen, lage: t.lage ?? 'zufall', zeit: t.zeit ?? ZEIT_VORGABE, tide: t.tide ?? 'keine', currentKn: 0, see: t.see ?? 0,
       windFromDeg: Math.floor(Math.random() * 72) * 5, ...(t.aufgabe && { aufgabe: t.aufgabe }), ...(t.windKn && { windKn: t.windKn }), belegung: t.belegung ?? 'voll', ...(t.boot && { boot: t.boot }) };
   }
   const toernZeile = (t: Toern) => (t.lektion ? HARBOR_LESSONS.find((l) => l.id === t.lektion)!.kurz : [ohneArt(t.hafen), t.zeit ? zeitName(t.zeit) : '', t.windKn ? `${bft(t.windKn)} Bft` : '', t.see ? `${zahl(t.see, 1)} m Welle` : ''].filter(Boolean).join(' · '));

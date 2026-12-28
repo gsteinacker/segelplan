@@ -22,7 +22,7 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 ```
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
-letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenVorhaben`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenAbend`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenVerkehr`, `hafenVorhaben`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenAbend`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst bricht `npm run pruefen` ab. Misst er Zeit oder Bilder je Sekunde, auch nach `E2E_ALLEIN`: Dann läuft er ohne Nachbarn.
 Wer nebenher scheitert, wird allein wiederholt; „Nur nebenher gescheitert“ am Ende des Laufs ist ein Hinweis, kein Fehler.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.
@@ -89,6 +89,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenBucht` | Schalter `bucht` aus und an, Desktop und Smartphone: Leine als Bucht nach Ende und Seite der gewählten Leine, über den Punkt im Plan wieder wählbar, fieren, dichtholen, los |
 | `hafenSteuerstand` | Hafenkino auf Desktop, Smartphone hoch und quer: Gashebel (oben voraus), Rad und Pinne mit richtigem Drehsinn, Segel wählen, fieren/auto/bergen, Schot im Bild ziehen (nur Maus), Motorboot ohne Segelrahmen, nichts ragt aus den Rahmen; „Fock back“ / „Fock über“ je ein Tipp, auch bei gewähltem Groß |
 | `hafenSchwell` | Hafenkino: Wellen eines vorbeifahrenden Boots bewegen Boot, Nachbarn und Leinen, je Darstellungsstufe; „Bewegung reduzieren“ hält nur das Bild ruhig |
+| `hafenVerkehr` | Hafenkino, Schalter `verkehr` aus und an: Schiffe fahren, nachts mit den richtigen Lichtern und Sektoren, hupen und halten vor dem eigenen Boot; keins in Aufgabe, Lektion und Törn |
 | `hafenEinfahrtLektion` | Hafenkino: Vorführung „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach kein Seegang mehr |
 | `hafenFreieWellen` | Hafenkino: Seegang und Schwell aus der Startleiste wirken im freien Fahren, nicht in Lektionen und nur im Übungshafen; das Feld passt auf Desktop und Smartphone |
 | `hafenLaden` | Beim Aufruf kommt nur der eingestellte Hafenplan, ein anderer erst bei der Wahl; ohne Netz bleibt der bisherige Hafen mit Hinweis |

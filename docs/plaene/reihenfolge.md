@@ -40,6 +40,8 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 | `reffen` | Reffen, Zeiten zum Setzen und Bergen | [an](http://localhost:5173/hafenkino/?probe=reffen) · [aus](http://localhost:5173/hafenkino/?probe=-reffen) | [an](https://auguste-von-orust.de/hafenkino/?probe=reffen) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-reffen) | H2, M2, [ADR 0044](../adr/0044-reffen-und-segelzeiten.md) |
 | `schwimmsteg` | Lektion „Box mit schmalem Ausleger“ | [an](http://localhost:5173/hafenkino/?probe=schwimmsteg) · [aus](http://localhost:5173/hafenkino/?probe=-schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-schwimmsteg) | H3, M3, [ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md) |
 | `schwimmsteg` | Ausleger im echten Hafen Bockholmwik | [an](http://localhost:5173/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | wie oben |
+| `verkehr` | Passierende Schiffe auf der Elbe, nur bei „Frei fahren“ | [an](http://localhost:5173/hafenkino/?hafen=hamburg&probe=verkehr) · [aus](http://localhost:5173/hafenkino/?hafen=hamburg&probe=-verkehr) | [an](https://auguste-von-orust.de/hafenkino/?hafen=hamburg&probe=verkehr) · [aus](https://auguste-von-orust.de/hafenkino/?hafen=hamburg&probe=-verkehr) | C4a, C6, C7 |
+| `verkehr` | Weserfähre und Schiffe auf der Weser | [an](http://localhost:5173/hafenkino/?hafen=vegesack&probe=verkehr) · [aus](http://localhost:5173/hafenkino/?hafen=vegesack&probe=-verkehr) | [an](https://auguste-von-orust.de/hafenkino/?hafen=vegesack&probe=verkehr) · [aus](https://auguste-von-orust.de/hafenkino/?hafen=vegesack&probe=-verkehr) | C4a, C6, C7 |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -83,7 +85,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **C2 Prägendes je Hafen abhaken** (Schritt 3 der [Abnahme](../haefen-ausbauen.md#abnahme-pflicht-für-jeden-hafen)), zuerst in den neuen Revieren Elbe und Weser und Flensburger Förde.
 - [x] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in [Bremerhaven][bremerhaven], Segler im [Museumshafen Flensburg][flensburg-museum], „Bonavista“ in [Marstal][marstal] (Maße fehlen). **Fertig 2026-12-28:** Schlepper Wal, Rau IX, Welle, Seefalke, Feuerschiff Elbe 3; sieben Boote in Flensburg; Bonavista mit geschätzten Maßen (M24). Nicht gebaut: U-Boot Wilhelm Bauer und vier kleinere.
 - [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing]. **Stand 2026-12-28:** 14 Plattbodenschiffe und die Fähren sind da, außer in Vlieland: Der Anleger liegt 270 m außerhalb des Ausschnitts (M24).
-- [ ] **C4a Weserfähre Vegesack–Lemwerder** (Idee vom 2026-12-28, für später): pendelt zwischen dem Anleger in [Vegesack][vegesack] und Lemwerder, erst als Kulisse am Anleger, dann als fahrendes Schiff, dem man ausweichen muss. Zusammen mit den passierenden Schiffen bauen.
+- [ ] **C4a Weserfähre Vegesack–Lemwerder**: pendelt hinter dem Schalter `verkehr` in [Vegesack][vegesack], wartet am Anleger, bis der Weg frei ist. Offen: Anleger in Lemwerder, Maße und Farben sind geschätzt; ein Foto der Fähre würde helfen.
 - [x] **C4b Werft und Liegeplätze in [Svendborg][svendborg-stadt]** (gemeldet 2026-12-28): Auf Frederiksø fehlen die Werften (Ring-Andersen mit Helling, Dock und alten Holzschiffen; Petersen & Sørensen mit Schwimmdocks), und an den Stegen macht man in Wirklichkeit anders fest als bei uns.
   Baustein `werft` steht (`src/view/werft.ts`). Quellen zum Auswerten: [Lageplan mit Docks](https://www.trafikstyrelsen.dk/Media/638839287488300097/Bilag%207%20-%20Situationsplan%20med%20positionsnumre%20og%20udvidelse%20af%20dokke%20-%201-750.PDF), [Hafenkarte 2021 mit Kais für Sportboote](https://www.trafikstyrelsen.dk/media/18515/svendborghavn_kort_sommer2021.pdf). Festmachen (Dalben, Bojen, Ausleger, längsseits) ist noch nicht belegt. **Fertig 2026-12-28** nach dem Hafenplan „Sommer 2021“, dem Lageplan der Werft und Fotos: zwei große Schwimmdocks mit Kränen, Betondalben, das kleine Dock und alte Segler bei Ring-Andersen, Hallen ohne Fenster, gepflasterter Werfthof;
   am langen Steg liegt man längsseits, Boxen mit Dalben nur vor der Altstadt, in der Nordwestecke und an den Querstegen. Dazu geneigte Dächer: 17 statt 959 falsche Flachdächer. Offen: das dritte, 2025 genehmigte Dock (180 m), Dächer in den übrigen Häfen (A2).
@@ -96,9 +98,12 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
   Weser und Hunte: Elsfleth, Oldenburg, Bremen (Oslebshausen, Hemelingen). Elbe und Nord-Ostsee-Kanal: Brunsbüttel, Otterndorf (Hadelner Kanal), Gieselau, Kasenort (Stör). Eider und Husum: Friedrichstadt, Nordfeld, Lexfähre, Husum (Sperrwerk).
   Empfehlung: zuerst Stavoren, dann Vlissingen, Hooksiel, Enkhuizen. Tore in Hoorn und Zierikzee sind Sperrtore und stehen meist offen.
 - [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
-- [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell.
-- [ ] **C7 Passierende Schiffe** (Idee vom 2026-12-28): Fischer, Frachter, Segelboote, Polizei und Seenotretter, je nach Revier, etwa Frachter auf der Elbe, Kutter in der Nordsee, Ausflugsdampfer auf der Förde.
-  Nachts mit richtigen Lichtern: Topp-, Seiten- und Hecklicht nach Art und Länge, Fischer beim Fang, Segler unter Segeln. Vorhanden sind Begegnungsverkehr in Lektionen (`setupTraffic`), Schwell und Bootslichter. Zu klären: Fahrwege, Ausweichen, Kosten je Bild. Zusammen mit C6.
+- [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell: gebaut hinter dem Schalter `verkehr`, zusammen mit C7.
+- [ ] **C7 Passierende Schiffe**: gebaut hinter dem Schalter `verkehr` (`src/hafen/verkehr.ts`, Fahrwege in `VERKEHR` in `src/hafen/plans/index.ts`), nur beim freien Fahren, höchstens zwei zugleich. Hamburg, Wedel, Glückstadt,
+  Cuxhaven, Bremerhaven, Vegesack, Flensburg (beide), Svendborg (Stadthafen), Norderney, Korčula, Split, Enkhuizen und Vlissingen. Der Nutzer entscheidet, ob es für alle angeht.
+- [ ] **C7a Weitere Häfen mit Verkehr**: nächste Häfen mit tiefem Fahrwasser im Bild. In Stade nicht: Die Schwinge ist in der Stadt nur 2 bis 3 m tief und schmal.
+- [ ] **C7b Beim Einschalten von `verkehr`**: Hinweistexte in Hamburg, Split und Svendborg ändern (dort steht, dass Fähren fehlen), Hilfe und „Was ist neu?“ ergänzen, Bildzeit auf einem Telefon messen.
+- [ ] **C7c Verkehr auch in Aufgaben?** Bisher fährt dort nichts, damit die Übung gleich bleibt.
 
 ## D. Startdialog, Hafen- und Bootswahl
 
@@ -162,7 +167,7 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
   6. Seehäfen: Flutlicht und Kennlichter ([Bremerhaven][bremerhaven] hat sie), Werften, Containerschiffe.
   7. 16 Häfen ohne Feuer im Ausschnitt gegen das Leuchtfeuerverzeichnis prüfen: [Greetsiel][greetsiel], [Hooksiel][hooksiel], [Stade][stade], [Goes][goes], [Middelburg][middelburg], Brouwershaven, [Birkholm][birkholm], [Lopud][lopud] und acht Buchten.
 
-  Regel: Rot und Grün nur für echte Feuer und Seitenlichter, damit man sie im Lichtermeer der Stadt suchen muss, aber finden kann. Alles als Lichtpunkte in einem Zeichenaufruf (heute höchstens 700), Tempo nachts messen (E16). Fahrende Schiffe siehe C7.
+  Regel: Rot und Grün nur für echte Feuer und Seitenlichter, damit man sie im Lichtermeer der Stadt suchen muss, aber finden kann. Alles als Lichtpunkte in einem Zeichenaufruf (höchstens 900), Tempo nachts messen (E16). Fahrende Schiffe siehe C7.
 - [ ] **E16 Tempo je Tageszeit prüfen** (gewünscht 2026-12-28): Tag, Abend und Nacht nacheinander in denselben Häfen messen (Bildzeit, langsamste 5 %, Ladezeit, Dauer des Umschaltens), in allen drei Stufen,
   dazu iPhone-Simulator und möglichst ein älteres Tablet. `scripts/hafen-tempo.ts` bekommt dafür `--zeit=`. Vorab gemessen, nur Stufe des Skripts und nur am Mac: Abend jetzt gegen Tag vorher in Dubrovnik und
   Sønderborg ohne Unterschied (3,9 bis 4,1 gegen 3,9 bis 4,8 ms, 2,5 gegen 2,5 bis 2,6 ms je Bild).

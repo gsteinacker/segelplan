@@ -13,7 +13,7 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
-  hafen: ['hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
+  hafen: ['hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenVerkehr', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
   segelplan: ['segelplanAufgaben'],
 } as const;
 const ALLE_E2E: string[] = Object.values(E2E).flat();
@@ -27,7 +27,7 @@ export const E2E_ALLEIN: readonly string[] = ['hafenStufen', 'hafenLaden', 'hafe
 
 /** Dauer in Sekunden, nur zum Verteilen (lange zuerst); ohne Angabe 10 */
 export const E2E_DAUER: Record<string, number> = { toern: 138, verlinkung: 120, hafenBucht: 77, demoReviere: 112, hafenAufhaengen: 65, hafenNeue: 56, hafenNachtLektion: 53, hafenRevierkarte: 44, hafenGross: 43,
-  hafenStart: 40, hafenStartbild: 40, hafenReffen: 38, hafenSchwell: 37, hafenAnkern: 36, segelplanAufgaben: 30, hafenKlappbruecke: 28, hafenLeinen: 25, hafenSteuerstand: 25, hafenStelle: 24, hafenEinfahrtLektion: 23, demo: 22, hafenSeegang: 21 };
+  hafenStart: 40, hafenVerkehr: 35, hafenStartbild: 40, hafenReffen: 38, hafenSchwell: 37, hafenAnkern: 36, segelplanAufgaben: 30, hafenKlappbruecke: 28, hafenLeinen: 25, hafenSteuerstand: 25, hafenStelle: 24, hafenEinfahrtLektion: 23, demo: 22, hafenSeegang: 21 };
 
 /** Welche Seiten ein Browser-Test öffnet: Hängt eine Seite an der geänderten Datei, läuft er. Ohne Angabe die Seite seiner Gruppe */
 const SEITE = { karte: ['kartentisch/index.html'], hafen: ['hafenkino/index.html'], segelplan: ['segelplan/index.html'], seiten: null } as const;

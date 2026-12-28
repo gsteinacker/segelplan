@@ -42,6 +42,8 @@ export interface Wahl {
   schwell: boolean;
   /** Nacht statt Tag */
   zeit: Zeit;
+  /** kommt aus einem Törn: kein zusätzlicher Verkehr */
+  toern?: boolean;
 }
 
 
@@ -84,6 +86,8 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const melde = (fertig = true) => { zeichne(); o.geaendert({ ...w }, fertig); };
   /** Änderung an Aufgabe, Boot oder Hafen: Entwurf stimmig machen, Wind passend zum neuen Liegeplatz */
   function setze(teil: Partial<Wahl>, bereit = false) {
+    // Wer selbst einen anderen Hafen oder etwas anderes zu tun wählt, fährt keinen Törn mehr
+    if (!('toern' in teil) && (teil.hafen || teil.modus || teil.aufgabe)) teil = { ...teil, toern: false };
     if (teil.hafen) {
       const id = teil.hafen;
       laedt = null; ladefehler = '';

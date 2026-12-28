@@ -15,12 +15,12 @@ import { windradLage } from './windrad';
 // vier nächsten Laternen beleuchten Kai und Boote wirklich. Größe und Helligkeit sind Darstellung, keine Tragweiten.
 
 const FARBE = { R: [1, 0.05, 0.03], G: [0.03, 1, 0.32], W: [1, 0.93, 0.8], warm: [1, 0.6, 0.26] } as const;
-const MAX = 700, NAH = 4;
+const MAX = 900, NAH = 4;
 /** Tragweite (m) für ferne Feuer ohne Angabe, meist Tonnen: 3 sm geschätzt */
 const TRAGWEITE = 3 * 1852;
 
 /** Laterne eines Boots: Ort im Boot (x voraus, y hoch, z nach Steuerbord), sichtbar von … bis … Grad rechtweisend zum Bug */
-interface Laterne { ort: THREE.Vector3; farbe: keyof typeof FARBE; von: number; bis: number; nurMaschine?: boolean }
+export interface Laterne { ort: THREE.Vector3; farbe: keyof typeof FARBE; von: number; bis: number; nurMaschine?: boolean }
 
 /** Lichterführung nach KVR Regel 21, 23 und 25: Seitenlichter 112,5°, Hecklicht 135°, Topplicht 225° nur unter Maschine */
 export function laternen(b: BoatPreset): Laterne[] {
@@ -36,7 +36,8 @@ export function laternen(b: BoatPreset): Laterne[] {
 /** Sieht man die Laterne aus der Seitenpeilung `peil` (Grad, Steuerbord positiv)? */
 export const imSektor = (l: { von: number; bis: number }, peil: number) => (((peil - l.von) % 360) + 360) % 360 <= l.bis - l.von;
 
-export interface Fahrzeug { boot: BoatPreset; group: THREE.Object3D; maschine: boolean }
+/** `laternen`: eigene Lichterführung großer Schiffe (verkehrsschiffe.ts), sonst die eines Boots */
+export interface Fahrzeug { boot?: BoatPreset; group: THREE.Object3D; maschine: boolean; laternen?: Laterne[] }
 
 export class Nachtlichter {
   /** immer sichtbar: Fielen die Lampen tags weg, übersetzte der Wechsel auf Nacht alle Shader neu. Tags haben sie die Stärke 0 */
@@ -201,7 +202,7 @@ export class Nachtlichter {
       b.group.updateMatrixWorld();
       c.copy(cam.position); b.group.worldToLocal(c);
       const peil = THREE.MathUtils.radToDeg(Math.atan2(c.z, c.x));
-      for (const l of laternen(b.boot)) {
+      for (const l of b.laternen ?? laternen(b.boot!)) {
         p.copy(l.ort); b.group.localToWorld(p);
         this.setze(i++, p.x, p.y, p.z, FARBE[l.farbe], imSektor(l, peil) && (b.maschine || !l.nurMaschine) ? 0.8 : 0, 0.55);
       }
