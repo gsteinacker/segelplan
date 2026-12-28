@@ -20,6 +20,16 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Feuerschiffe, Schlepper und Containerriesen',
+    text: 'In Bremerhaven liegen Eisbrecher, Bergungsschlepper und Feuerschiff am Kai, am Horizont stehen die Containerbrücken der Stromkaje mit ihren Riesen. Hamburg hat sein Feuerschiff und die Speicherstadt bekommen, Enkhuizen und Hoorn ihre Plattbodenschiffe, Flensburg die alten Segler am Bohlwerk.',
+    bild: { name: 'museumsschiffe', alt: 'Die Auguste im Neuen Hafen von Bremerhaven neben dem Eisbrecher Wal' },
+    link: { href: '/hafenkino/?hafen=bremerhaven&zeit=tag', text: 'Nach Bremerhaven' },
+  },
+  {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'So klingt dein Motor',
+    text: 'Jedes Boot hat jetzt seinen eigenen Motor: Der alte Einzylinder im Folkeboot tuckert, der Diesel im Schoner grollt, am Auspuff blubbert das Kühlwasser. Rutschst du an der Mauer entlang, hörst du das auch. Den Ton schaltest du mit der Taste T an und aus.',
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Backstein, Fachwerk, steile Dächer',
     text: 'Von Flensburg bis Borkum stehen jetzt norddeutsche Häuser: roter Klinker, heller Putz, weiße Sprossenfenster, in Stade auch Fachwerk. In Marstal, Vordingborg, Sønderborg und vielen anderen Orten sind aus flachen Kästen Häuser mit richtigen Dächern geworden.',
     bild: { name: 'stade', alt: 'Folkeboot in Stade, dahinter Fachwerkhäuser und Backstein mit roten Dächern' },
