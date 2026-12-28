@@ -202,9 +202,12 @@ body.fenster-zieht, body.fenster-zieht * { user-select: none !important; -webkit
   .book-win { width: auto; left: 12px; }
 }
 @media (max-width: 700px) {
-  .karte #topbar { overflow-x: auto; scrollbar-width: none; }
-  /* die Leiste rollt seitlich – das Feedback bleibt am rechten Rand stehen */
-  .karte .fb-knopf { position: sticky; right: 0; z-index: 1; background: #10202f; }
+  /* die Leiste rollt seitlich und läuft rechts weich aus; Feedback steht vorn neben dem Menü ☰, dort ist es immer im Bild und verdeckt nichts */
+  .karte .sitenav { order: -2; }
+  .karte .fb-knopf { order: -1; }
+  .karte #topbar { overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+  /* aufgeklapptes Menü ☰: hängt unter der Leiste und würde sonst mit abgeschnitten */
+  .karte #topbar:has(.sitenav.open) { overflow: visible; mask-image: none; }
   .karte .brand > div { display: none; }
   .karte .brand { min-width: 0; }
 }

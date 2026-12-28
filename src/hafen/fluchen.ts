@@ -1,7 +1,7 @@
 // Der Skipper flucht, wenn etwas schiefgeht (Wunsch von Nutzern). Nur Worte und Ton, ohne Einfluss auf Fahrt oder Bewertung.
 // Harmlose Kraftausdrücke, niemand wird beschimpft außer Hafen, Boot, Wind und Technik. Ohne DOM; Sprechblase in main.ts.
 
-export type Fluchgrund = 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' | 'heck' | 'grund' | 'schraube' | 'gerissen' | 'leine' | 'patenthalse' | 'klemmt' | 'haengt' | 'crew' | 'geschafft';
+export type Fluchgrund = 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' | 'heck' | 'grund' | 'schraube' | 'gerissen' | 'leine' | 'patenthalse' | 'klemmt' | 'haengt' | 'crew' | 'geschafft' | 'prost';
 
 const SPRUECHE: Record<Fluchgrund, string[]> = {
   kai: ['Wer hat denn die Mauer da hingestellt?!', 'Beton! Warum muss das immer Beton sein!', 'Himmel, Arsch und Zwirn, die Mauer!', 'Der schöne Lack! Der war NEU!', 'Kreuzbirnbaum und Hollerstauden!', 'Ich hab doch gebremst! Ich HAB gebremst!',
@@ -20,6 +20,11 @@ const SPRUECHE: Record<Fluchgrund, string[]> = {
   haengt: ['Wir hängen! Himmel, wir HÄNGEN!', 'Fieren! Fiiieren! Alles los!', 'Mein Kaffee! Mein KAFFEE!', 'Kruzitürken, wer hat die Leine belegt?!'],
   crew: ['Wo ist denn … Kruzifix, die stehen ja noch an Land!', 'Himmel, fehlt da nicht jemand?', 'Einsteigen! Das ist kein Ausflugsdampfer!'],
   geschafft: ['Na also. War doch ganz einfach.', 'Geht doch! Kein Wort zu niemandem.', 'Fest. Und wer fragt: Das war genau so geplant.', 'So. Und jetzt redet keiner mehr drüber.', 'Ich hab überhaupt nicht geschrien. Wer hat geschrien?'],
+  // Trinksprüche beim Anlegebier: trocken, Rasmus und Neptun bekommen ihren Schluck
+  prost: ['Prost! Ein Schluck für Rasmus, der Rest für uns.', 'Auf Rasmus! Möge er morgen von achtern pusten.', 'Prost, Neptun! Danke, dass du uns zurückgegeben hast.', 'Nich lang schnacken, Kopp in’n Nacken!', 'Prost! Der Kai steht noch, wir auch.',
+    'Auf die Crew! Keiner ging baden, das ist die halbe Miete.', 'Das beste Manöver des Tages: Flasche auf.', 'Rasmus kriegt den ersten Schluck. Einen kleinen. Er war heute frech.', 'Neptun hat zugesehen. Ich glaube, er hat genickt.', 'Prost! Ab jetzt wird jeder andere Anleger kommentiert.',
+    'Skål! Auf eine Handbreit Wasser unterm Kiel und keine im Schiff.', 'Leinen fest, Motor aus, Flasche auf. In dieser Reihenfolge.', 'Prost! Und morgen erzählen wir, es waren sieben Windstärken.', 'Ein Boot ist ein Loch im Wasser. Dieses hier hat wenigstens Bier.', 'Auf uns! Und auf die Fender, die Helden des Alltags.',
+    'Neptun, alter Freund, der hier geht auf dich. Also, der Schaum.', 'Prost! Schweigen, trinken, wichtig aufs Wasser gucken.', 'Rasmus, hier dein Anteil. Quittung brauche ich keine.'],
 };
 /** ab der vierten Panne platzt ihm bei jeder zweiten Gelegenheit der Kragen */
 const ANFALL = [
@@ -27,7 +32,7 @@ const ANFALL = [
   'Golf! Andere Leute spielen GOLF!', 'Wessen Idee war das? Meine? Dann war es eine blöde Idee!', 'Nächstes Jahr Berge! Da gibt es keine Stege!', 'Himmel, Arsch, Zwirn und das ganze Nähkästchen!',
 ];
 /** Wichtigeres fällt dem Skipper selbst ins Wort */
-const RANG: Record<Fluchgrund, number> = { leine: 0, klemmt: 0, crew: 1, boje: 1, geschafft: 1, dalbe: 2, steg: 2, kai: 2, heck: 2, haengt: 3, boot: 3, grund: 3, patenthalse: 3, gerissen: 3, schraube: 4 };
+const RANG: Record<Fluchgrund, number> = { leine: 0, klemmt: 0, crew: 1, boje: 1, geschafft: 1, prost: 2, dalbe: 2, steg: 2, kai: 2, heck: 2, haengt: 3, boot: 3, grund: 3, patenthalse: 3, gerissen: 3, schraube: 4 };
 /** So lange (s) wiederholt er sich beim selben Anlass nicht: Eine Leine geht oft daneben */
 const PAUSE: Partial<Record<Fluchgrund, number>> = { leine: 25, klemmt: 15, crew: 20, haengt: 20 };
 
@@ -39,13 +44,13 @@ export class Skipperlaune {
   /** bis dahin (s) redet er noch, mit diesem Rang */
   private redet = { bis: -1, rang: 0 };
   constructor(private zufall: () => number = Math.random) {}
-  neu() { this.wut = 0; this.gesagt = []; this.zuletzt = {}; this.redet = { bis: -1, rang: 0 }; }
+  neu() { this.wut = 0; this.gesagt = this.gesagt.filter((s) => SPRUECHE.prost.includes(s)); /* Trinksprüche wechseln auch von Anleger zu Anleger ab */ this.zuletzt = {}; this.redet = { bis: -1, rang: 0 }; }
   /** t = Uhr in s; heftig zählt doppelt. null: Er schweigt, weil er noch redet, sich gerade erst aufgeregt hat oder nichts zu meckern hatte */
   sagt(grund: Fluchgrund, t: number, heftig = false): string | null {
     if (t < this.redet.bis && RANG[grund] <= this.redet.rang) return null;
     if (t - (this.zuletzt[grund] ?? -1e9) < (PAUSE[grund] ?? 0)) return null;
-    if (grund === 'geschafft') { if (this.wut < 2) return null; this.wut = 0; } else this.wut += heftig ? 2 : 1;
-    const liste = grund !== 'geschafft' && this.wut >= 4 && this.zufall() < 0.5 ? ANFALL : SPRUECHE[grund];
+    if (grund === 'geschafft') { if (this.wut < 2) return null; this.wut = 0; } else if (grund !== 'prost') this.wut += heftig ? 2 : 1;
+    const liste = grund !== 'geschafft' && grund !== 'prost' && this.wut >= 4 && this.zufall() < 0.5 ? ANFALL : SPRUECHE[grund];
     let frei = liste.filter((s) => !this.gesagt.includes(s));
     if (!frei.length) { const letzter = this.gesagt[this.gesagt.length - 1]; this.gesagt = this.gesagt.filter((s) => !liste.includes(s)); this.gesagt.push(letzter); frei = liste.filter((s) => s !== letzter); }
     const wort = frei[Math.min(frei.length - 1, Math.floor(this.zufall() * frei.length))];

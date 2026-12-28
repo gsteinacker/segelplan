@@ -76,6 +76,34 @@ function clothTexture(kind: string, color: string): THREE.CanvasTexture {
   return t;
 }
 
+/** Relief des Tuchs, für alle Segel dasselbe: Bahnen wölben sich leicht zwischen den Nähten, dazu Lieken, Verstärkungen und Zugfalten an den drei Ecken. Muster und Stärke geschätzt */
+let relief: THREE.CanvasTexture | null = null;
+function tuchRelief(): THREE.CanvasTexture {
+  if (relief) return relief;
+  const B = 256, H = 1024, c = document.createElement('canvas'); c.width = B; c.height = H;
+  const g = c.getContext('2d')!, bild = g.createImageData(B, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < B; x++) {
+    const u = x / (B - 1), v = 1 - y / (H - 1), bahn = (((y - (10 * x) / B) % 64) + 64) % 64;
+    let h = 118 + 34 * Math.sin((Math.PI * bahn) / 64);
+    if (bahn < 3) h += 26; // doppelt liegendes Tuch der Naht
+    if (u < 0.02 || u > 0.98 || v < 0.01) h += 40;
+    for (const [eu, ev] of [[0, 0], [1, 0], [0.5, 1]]) {
+      const du = u - eu, dv = (v - ev) * 2.6, d = Math.hypot(du, dv);
+      if (d < 0.45) h += (1 - d / 0.45) ** 2 * (14 + 22 * Math.sin(Math.atan2(dv, du) * 22));
+      for (const lage of [0.14, 0.2]) if (d < lage) h += 9;
+    }
+    const k = (y * B + x) * 4; bild.data[k] = bild.data[k + 1] = bild.data[k + 2] = Math.max(0, Math.min(255, h)); bild.data[k + 3] = 255;
+  }
+  g.putImageData(bild, 0, 0);
+  relief = new THREE.CanvasTexture(c); relief.anisotropy = 8;
+  return relief;
+}
+/** Sonne von hinten scheint durch das Tuch: ein Teil des Lichts der anderen Seite kommt an (Anteil geschätzt) */
+const DURCHSCHEIN = `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+ reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.0, 0.95, 0.84) * RECIPROCAL_PI * 0.6 * max(0.0, dot(-normal, directionalLights[0].direction));
+#endif`;
+
 interface SailMesh {
   mesh: THREE.Mesh;
   base: Float32Array;
@@ -126,6 +154,8 @@ export class RigView {
   private telltales: Telltale[] = [];
   private textures = new Map<string, THREE.CanvasTexture>();
   colorMode: SailColorMode = 'tuch';
+  /** Tuch mit Nähten, Falten und durchscheinender Sonne; nur im Hafenkino */
+  stofflich = false;
   showTelltales = true;
   showLabels = true;
 
@@ -281,6 +311,11 @@ export class RigView {
         emissive: tuch ? new THREE.Color('#000000') : new THREE.Color('#ffffff'),
         emissiveIntensity: tuch ? 0 : 0.0,
       });
+      if (tuch && this.stofflich) {
+        mat.bumpMap = tuchRelief(); mat.bumpScale = geom.cloth === 'laminat' ? 1.2 : 2.5;
+        mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', DURCHSCHEIN); };
+        mat.customProgramCacheKey = () => 'segeltuch';
+      }
       if (!tuch) {
         mat.onBeforeCompile = (sh) => {
           // Farbskala leicht selbstleuchtend, damit sie im Schatten lesbar bleibt
@@ -309,7 +344,7 @@ export class RigView {
       if (geom.onMast) {
         const d = chordDir(geom, 0);
         const L = geom.footChord * 1.04;
-        const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, L, 10), new THREE.MeshStandardMaterial({ color: '#b9c0c7', metalness: 0.8, roughness: 0.3 }));
+        const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, L, 10), new THREE.MeshStandardMaterial(this.stofflich ? { color: '#c6c6c3', metalness: 0.4, roughness: 0.42 } : { color: '#b9c0c7', metalness: 0.8, roughness: 0.3 }));
         boom.position.set(geom.luffBottom[0] + (d[0] * L) / 2, geom.luffBottom[1] - 0.08, geom.luffBottom[2] + (d[2] * L) / 2);
         boom.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(d[0], d[1], d[2]));
         boom.castShadow = true;

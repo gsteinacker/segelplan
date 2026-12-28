@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export interface BaumLage { /** Mast */ x: number; /** Baumhöhe */ y: number; laenge: number; /** Mastfuß bzw. Deck */ deck: number; /** Fußpunkt der Großschot */ schot?: [number, number]; farbe: string }
 
-const alu = new THREE.MeshStandardMaterial({ color: '#c4cad1', metalness: 0.75, roughness: 0.32 });
+const alu = new THREE.MeshStandardMaterial({ color: '#c6c6c3', metalness: 0.4, roughness: 0.42 });
 const leine = new THREE.MeshStandardMaterial({ color: '#dfe3e8', roughness: 0.9 });
 
 export function buildBaum(b: BaumLage): THREE.Group {

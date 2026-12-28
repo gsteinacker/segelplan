@@ -50,7 +50,7 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
    [Dächer](#dächer-welcher-eintrag-wirkt-wo).
 5. **Ansehen.** `npx tsx scripts/hafen-bilder.ts <hafen> "x,y,h>x,y,h" …` macht Bilder von festen Standpunkten nach `.cache/hafenbilder/`.
    Mindestens: Ansteuerung in Augenhöhe, Blick vom Liegeplatz, Ortsmitte von oben. Neben die Fotos legen.
-6. **Tempo vergleichen.** `npx tsx scripts/hafen-tempo.ts <hafen>` misst gegen `origin/main`, auf ruhigem Rechner. Tempo geht vor Hübschheit.
+6. **Tempo vergleichen.** `npx tsx scripts/hafen-tempo.ts <hafen>` misst gegen `origin/main`, auf ruhigem Rechner. Tempo geht vor Hübschheit. Mit `--zeiten` misst es Tag, Abend und Nacht in allen drei Grafikstufen.
 7. **Absichern.** Prüfung in `scripts/test-hafen.ts` („Landschaft aus der Karte“), `docs/data.md` ergänzen, Eintrag in
    `src/segelschule/neues.ts` (ADR 0039), dann `npm run pruefen`.
 
@@ -69,23 +69,24 @@ Flache Dächer, Stege ohne Land und Hochhäuser auf Pontons sind mehrfach live g
 **Altlasten:** Was am 2026-12-28 schon schlecht war, steht in `scripts/data/hafen-maengel.json`. Die Werte dürfen nur sinken: nach einer Verbesserung mit `--merken` nachziehen.
 Einen neuen Hafen dort nie eintragen, um die Prüfung zu umgehen. Einzige Ausnahme sind Stege, die laut Foto wirklich frei liegen; dann von Hand mit `grund`.
 
-Danach das Kachelbild für den Startbildschirm neu aufnehmen: `npx tsx scripts/startbilder.ts <hafen>`. Neue Häfen in `ALTSTADT` oder `MARINA` (`src/hafen/startbild.ts`) einordnen.
+Danach das Kachelbild für den Startbildschirm neu aufnehmen: `npx tsx scripts/startbilder.ts <hafen>` (oder `veraltet`: findet geänderte Häfen selbst). Dasselbe Foto steht groß (`segelschule/bilder/vorschau/`) beim Hafenwechsel, bis die 3D-Szene fertig ist. Der Standpunkt wird gesucht; schaut er am Ort vorbei, in `scripts/data/startbilder.json` ein `ziel` angeben (etwa die Altstadt). Neue Häfen in `ALTSTADT` oder `MARINA` (`src/hafen/startbild.ts`) einordnen.
 
 ## Dächer: welcher Eintrag wirkt wo
 
-Rechteckige Häuser bis 13 m Breite bekommen immer ein Satteldach. Alle anderen (gewinkelt oder breiter) bleiben **flach**, wenn nichts eingestellt ist:
+Rechteckige Häuser bis 13 m Breite bekommen immer ein Satteldach. Alle anderen (gewinkelt oder breiter) decken `walmFuer` und `neubau` in `src/view/haeuser.ts`, ohne Eintrag je Hafen:
 
 | Häuser gezeichnet nach | gilt für | gewinkelte und breite Häuser |
 |---|---|---|
-| Kroatien (`hr`) | `land: 'HR'` | immer Walmdach |
-| Dänemark (`dk`) | `land: 'DK'` oder ohne Angabe, ohne `ferienhaeuser` | nur mit `walmdach: true`, sonst flach |
-| Farben von Hand (`harborView.ts`) | `land: 'DE'` ohne `backstein`, Häfen mit `ferienhaeuser` | nur mit `walmdach: true`, sonst flach |
-| Niederlande (`nl`), vermessen | `land: 'NL'` mit `gemessen` | Dachform aus 3DBAG |
-| Niederlande (`nl`), nicht vermessen | `backstein: true`, also Hamburg, Bremerhaven, Cuxhaven und weitere | **immer flach, `walmdach` wirkt hier nicht** |
+| Kroatien (`hr`) | `land: 'HR'` | flaches Walmdach bis 1200 m² |
+| Dänemark (`dk`) | `land: 'DK'` oder ohne Angabe, ohne `ferienhaeuser` | Walmdach bis 2500 m² und 18 m Höhe, oben abgeplattet |
+| Deutschland (`de`) | `land: 'DE'`, ohne `ferienhaeuser` | wie Dänemark; ab 400 m² und 12 m Höhe Neubau mit echtem Flachdach und Attika |
+| Farben von Hand (`harborView.ts`) | Häfen mit `ferienhaeuser` | Walmdach bis 2500 m² |
+| Niederlande (`nl`) | `land: 'NL'` mit `gemessen` | Dachform aus 3DBAG |
 
-- `fachwerk` wirkt nur bei Dänemark. In Stade steht es im Eintrag und tut nichts.
+- Nennt die Karte ein Flachdach (`umgebung.flach`), bleibt es flach.
+- `fachwerk` ist der Anteil der kleinen Häuser (30 bis 260 m²) mit Balken, in Dänemark und Deutschland. Mit `hausfarben` wirkt es nur in Deutschland.
 - `geschosse` gilt für **jedes** Haus bis 600 m² ohne Höhe in der Karte, auch auf Pontons: Mit `[4, 6]` wird aus einem Kassenhäuschen ein Hochhaus (Hamburg).
-- Eine eigene Bauweise für Deutschland fehlt noch (Paket A in `docs/plaene/reihenfolge.md`). Bis dahin deutsche Orte ohne `backstein` und mit `walmdach: true` und `hausfarben` anlegen, wie Flensburg.
+- Niedrige, breite Hallen (`istHalle`, über 700 m² und 16 m breit) bekommen in Deutschland und Dänemark Wände ohne Fenster und ein graues Blechdach.
 
 ## Stege und Brücken
 

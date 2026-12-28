@@ -32,7 +32,7 @@ import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
 import { buildGastro } from './gastro';
 import { KuehView } from './kuehe';
-import { stegeSchwimmen, stegPfaehle } from './pfahlwerk';
+import { hausPfaehle, stegeSchwimmen, stegPfaehle } from './pfahlwerk';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -137,6 +137,7 @@ export const TIEFENFARBE = new THREE.Color(1, 1, 1);
 export class HarborView {
   group = new THREE.Group();
   private zone: THREE.Group | null = null;
+  private raeder: THREE.Group | null = null;
   /** was schwimmt: Nachbarboote, Mooringbojen, Tonnen – mit größtem Ausschlag (rad), Periode (s), Hub (m), Länge und Breite (m) */
   private schwimmt: { g: THREE.Object3D; psi: number; mass: [number, number]; neigung: number; periode: number; hub: number; phase: number }[] = [];
   private schwimmer(g: THREE.Object3D, psi: number, neigung: number, periode: number, hub: number, mass: [number, number] = [0.6, 0.6], nr = this.schwimmt.length) {
@@ -148,6 +149,7 @@ export class HarborView {
   bewege(t: number, wind: { kn: number; from: number }, ruhig: boolean, wellen?: WellenAn) {
     const k = Math.min(1, 0.25 + wind.kn / 20), w = Math.min(1, wind.kn / 20);
     SEE.uWind.value.set(Math.cos(wind.from) * w, -Math.sin(wind.from) * w);
+    this.raeder?.userData.nachWind(wind.from, wind.kn, ruhig);
     if (ruhig) return;
     SEE.uZeit.value = t;
     for (const s of this.schwimmt) {
@@ -173,7 +175,7 @@ export class HarborView {
     this.feld?.leeren(disposeGroup); this.feld = null; this.kuehe = null;
     disposeGroup(this.group);
     this.group.clear();
-    this.schwimmt = [];
+    this.schwimmt = []; this.raeder = null;
     const stone = kaiMaterial('#9a968d');
     const stoneTop = kaiMaterial('#a7a399');
     const wood = stegMaterial('#8a6a45');
@@ -297,6 +299,8 @@ export class HarborView {
         if (m.length) this.group.add(...m);
       }
     }
+    // Pfahlrost: Häuser, die über das Ufer hinausragen, stehen auf Pfählen bis knapp unter den Fußboden
+    { const rost = verteilt(new THREE.CylinderGeometry(0.13, 0.14, 2.6, 6, 1, true), pileMat, hausPfaehle(h).map((o) => [o.x, 0.1, -o.y])); if (rost.length) this.group.add(...rost); }
     // Dalben
     const dalben = verteilt(new THREE.CylinderGeometry(0.18, 0.2, 7, 12), pileMat, h.piles.map((p) => [p.x, 0.5, -p.y]));
     for (const m of dalben) m.castShadow = true;
@@ -431,7 +435,7 @@ export class HarborView {
     if (h.schiffe) this.group.add(buildSchiffe(h.schiffe));
     if (h.berge) this.group.add(baueBerge(h.fern ? { ...h.berge, lagen: [h.berge.lagen[0].map(() => 0), ...h.berge.lagen.slice(1)] } : h.berge, h.fern ? 0 : undefined));
     if (h.fern) this.group.add(baueFernufer(h.fern, h.grund === 'karst'));
-    if (h.windraeder) this.group.add(baueWindraeder(h.windraeder, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
+    if (h.windraeder) this.group.add(this.raeder = baueWindraeder(h.windraeder, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.wahrzeichen) this.group.add(buildWahrzeichen(h.wahrzeichen, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));
     if (h.haeuser) this.buildHaeuser(h, h.haeuser);
     // Gebäude: Wände in Farbe, Satteldach auf schmalen Häusern, sonst Flachdach (je Farbe und Dachart eine zusammengefasste Geometrie)
@@ -443,7 +447,7 @@ export class HarborView {
       const e = byColor.get(b.color) ?? { walls: [], roofs: [], sattel: [], roof: b.roof };
       const flach = h.umgebung?.flach.some(([x, y]) => imUmriss(b.pts!, x, y));
       const sattel = flach ? null : satteldach(b.pts, b.h);
-      const walm = sattel || flach || !h.walmdach ? null : dorfWalm(b.pts), traufe = b.h - (walm ? 1 : 0.25);
+      const walm = sattel || flach ? null : dorfWalm(b.pts), traufe = b.h - (walm ? 1 : 0.25);
       e.walls.push(wandGeometrie(b.pts, b.boden === undefined ? 1.3 : b.boden - 0.05, sattel ? sattel.traufe : traufe, !!sattel || !!walm || !istHalle(b.pts)));
       if (sattel) e.sattel.push(sattel.g); else if (walm) e.sattel.push(...walm.map((g) => g.translate(0, traufe, 0))); else e.roofs.push(extrude(b.pts, b.h - 0.25, b.h));
       byColor.set(b.color, e);

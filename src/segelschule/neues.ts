@@ -13,11 +13,42 @@ export interface Neuerung {
   /** Bild aus segelschule/bilder/neues/ (ohne .webp), nur für die sehenswertesten Neuerungen */
   bild?: { name: string; alt: string };
   link?: { href: string; text: string };
-  /** Die drei neuesten so gekennzeichneten stehen offen auf der Startseite; braucht ein Bild. Am besten verschiedene Themen: ein Hafen, ein Boot, eine Funktion */
+  /** Die drei neuesten so gekennzeichneten stehen offen auf der Startseite; braucht ein Bild. Nur, was zum Losfahren einlädt: Revier, Hafen, Boot, Aufgabe,
+   *  große neue Funktion; höchstens zwei zum selben Thema */
   vorn?: true;
 }
 
 export const NEUES: Neuerung[] = [
+  {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Backstein, Fachwerk, steile Dächer',
+    text: 'Von Flensburg bis Borkum stehen jetzt norddeutsche Häuser: roter Klinker, heller Putz, weiße Sprossenfenster, in Stade auch Fachwerk. In Marstal, Vordingborg, Sønderborg und vielen anderen Orten sind aus flachen Kästen Häuser mit richtigen Dächern geworden.',
+    bild: { name: 'stade', alt: 'Folkeboot in Stade, dahinter Fachwerkhäuser und Backstein mit roten Dächern' },
+    link: { href: '/hafenkino/?hafen=stade&zeit=tag', text: 'Nach Stade' },
+  },
+  {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Schafe auf dem Deich, Dannebrog im Garten',
+    text: 'An der Nordsee weiden Schafe auf Deichen und Salzwiesen, daneben blühen Kartoffelrosen. In Dänemark weht der Dannebrog in vielen Gärten, an der Adria wachsen Oleander und Agaven. Windräder drehen sich nach dem Wind und stehen bei Flaute.',
+    bild: { name: 'schafe', alt: 'Schafe auf der Wiese an der Hafeneinfahrt von Vlieland, das Boot läuft gerade ein' },
+    link: { href: '/hafenkino/?hafen=vlieland&zeit=tag', text: 'Nach Vlieland' },
+  },
+  {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Nach der Aufgabe einfach weitersegeln',
+    text: 'Ist eine Aufgabe geschafft oder beendet, fährst du an Ort und Stelle frei weiter. Beendest du eine Übung, bist du wieder in deinem Hafen, dort, wo du vorher warst. Und beim Anlegebier hat der Skipper jetzt einen Trinkspruch parat, Rasmus und Neptun bekommen ihren Schluck.',
+    bild: { name: 'anlegebier', alt: 'Crew mit Anlegebier im Cockpit am Kai von Bagenkop, der Skipper bringt einen Trinkspruch aus' },
+  },
+  {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Flanieren an der Riva',
+    text: 'In Pula, Rovinj, Mali Lošinj, Split, Trogir und Hvar säumen jetzt helle Promenaden mit Laternen, Bänken und Cafés das Ufer. In Hamburg, Bremerhaven, Stade, Vegesack und vielen anderen Stadthäfen reicht das Pflaster bis an die Kaikante, wo vorher Wiese war.',
+    bild: { name: 'riva', alt: 'Palmen, Kirchturm und Kastell an der Riva von Trogir, davor die Avenir' },
+    link: { href: '/hafenkino/?hafen=trogir', text: 'An die Riva von Trogir' },
+  },
+  {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Neuer Startbildschirm',
+    text: 'Das Hafenkino beginnt jetzt mit Bildern: Reviere als kleine Seekarten, Fotos aller Häfen, Törnvorschläge zum Neumischen und eine Bootswahl mit Vergleich. „Weiter in …“ bringt dich mit Boot und Wind vom letzten Mal zurück aufs Wasser, und die Suche findet jeden Hafen auch ohne Sonderzeichen.',
+    bild: { name: 'startbild', alt: 'Startbildschirm mit Törnvorschlägen und Revieren als kleinen Seekarten' },
+    vorn: true,
+    link: { href: '/hafenkino/', text: 'Zum Startbildschirm' },
+  },
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Abendlicht',
     text: 'Frei gefahren wird jetzt im Abendlicht: tiefe Sonne, Abendrot, lange Schatten und eine Glitzerbahn auf dem Wasser. Tag und Nacht stellst du unter „Tageszeit“ ein. Mit „Stelle merken“ teilst du das Licht gleich mit. Am Tag steht die Sonne nun dort, wo sie hingehört, im Südwesten.',
@@ -26,12 +57,13 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Weitblick, echte Berge und echte Feuer',
-    text: 'In der Dänischen Südsee, im Smålandsfahrwasser, um Middelfart und Sønderborg, an Elbe und Weser, an der deutschen Nordseeküste und an der Adria siehst du jetzt Nachbarinseln und Ufer bis in sieben Kilometer Entfernung. Über Dubrovnik und Komiža stehen die Berge in voller Höhe. Nachts leuchten ringsum die echten Richtfeuer und Leuchttonnen, soweit sie in der Karte stehen.',
+    text: 'In der Dänischen Südsee, im Smålandsfahrwasser, um Middelfart und Sønderborg, an Elbe und Weser, an der deutschen Nordseeküste, in den Niederlanden und an der Adria siehst du jetzt Nachbarinseln und Ufer bis in sieben Kilometer Entfernung. Über Dubrovnik und Komiža stehen die Berge in voller Höhe. Nachts leuchten ringsum die echten Richtfeuer und Leuchttonnen, soweit sie in der Karte stehen.',
+    bild: { name: 'weitblick', alt: 'Die Avenir unter Segeln vor Komiža, darüber die Berge der Insel Vis' },
     link: { href: '/hafenkino/?hafen=aeroeskoebing', text: 'Nach Ærøskøbing' },
   },
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Alte Segler in Svendborg und Marstal',
-    text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
+    text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. Auf der Werftinsel stehen jetzt die Schwimmdocks und die lange Werfthalle, gegenüber ragen die Silos am Nordkai auf, und am langen Steg vor der Altstadt machst du wie in Wirklichkeit längsseits fest. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
     bild: { name: 'svendborg', alt: 'Die Auguste vor den alten Holzschiffen an der Seglerbrücke in Svendborg' },
     link: { href: '/hafenkino/?hafen=svendborg-stadt', text: 'Nach Svendborg' },
   },
@@ -58,6 +90,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Amtliche Tiefen in allen dänischen Häfen',
     text: 'Auch Sønderborg, Dyvig, Korshavn und die Häfen im Smålandsfahrwasser zeigen draußen jetzt die Tiefen nach dem amtlichen dänischen Modell. In der Dyvig und vor Korshavn liegen die Ankerlieger deshalb an neuen Stellen.',
+    bild: { name: 'tiefen', alt: 'Hafenplan der Dyvig mit Tiefenlinien und Tonnen' },
     link: { href: '/hafenkino/?hafen=dyvig', text: 'In die Dyvig' },
   },
   {
@@ -70,20 +103,24 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Weinberge, Olivenhaine und Lavendel',
     text: 'In Dalmatien stehen Reben in Reihen und silbrige Ölbäume an den Hängen, auf Hvar blüht der Lavendel. In Zeeland und Ostfriesland liegen jetzt Felder hinter dem Deich. Welche Felder Lavendel tragen, ist erfunden.',
+    bild: { name: 'wein', alt: 'Olivenhain mit silbrigen Bäumen bei Stari Grad' },
     link: { href: '/hafenkino/?hafen=vis', text: 'Nach Vis' },
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Steuerrad wie an Bord drehen',
     text: 'Fass das Rad am Kranz an und dreh es im Kreis bis zum Anschlag, am Tablet, am Smartphone oder mit der Maus. Seitlich ziehen geht weiterhin.',
+    bild: { name: 'steuerrad', alt: 'Steuerrad und Gashebel im Hafenkino, daneben das Boot von achtern' },
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Raps und Korn in Dänemark',
     text: 'Hinter dem Ufer blüht jetzt der Raps, daneben stehen Weizen und Gerste. Besonders schön auf Lyø, Femø und in Korshavn. Was auf welchem Feld wächst, ist erfunden.',
+    bild: { name: 'raps', alt: 'Blühendes Rapsfeld mit Fahrspuren auf Lyø' },
     link: { href: '/hafenkino/?hafen=lyoe', text: 'Nach Lyø' },
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Stelle merken und als Link teilen',
     text: 'Mit 📍 merkst du dir, wo das Boot gerade ist, und schickst die Stelle als Link weiter. Wer ihn öffnet, startet dort: gleicher Hafen, gleiches Boot, gleicher Kurs, gleicher Wind.',
+    bild: { name: 'stelle', alt: 'Fenster „Stelle merken“ mit Name und Link' },
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Muring am Stadtkai',
@@ -95,6 +132,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Vierzehn Orte auf den Inseln vor Split',
     text: 'Acht Häfen von Vis und Komiža über Milna, Bol und Stari Grad bis Korčula, dazu sechs Ankerbuchten: Stiniva zwischen hohen Felswänden, die Blaue Lagune bei Krknjaši, Šešula, Stončica, Vinogradišće und Lučice.',
+    bild: { name: 'inseln', alt: 'Folkeboot unter Segeln vor der Altstadt von Korčula' },
     link: { href: '/hafenkino/?hafen=korcula', text: 'Nach Korčula' },
   },
   {
@@ -107,6 +145,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Wälder, wo wirklich welche stehen',
     text: 'In allen Häfen wachsen die Bäume jetzt nach Satellitenkarte. An der Adria sind es Pinien, Zypressen und Macchia über hellem, schräg geschichtetem Fels. In vielen Häfen kommen Wege, Hecken und Gräben dazu.',
+    bild: { name: 'waelder', alt: 'Die Auguste unter Segeln vor dem Wald an der Dyvig' },
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Neues Boot: die Avenir von 1964',
@@ -124,6 +163,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Bäume mit Laub, Boote schon von weitem schön',
     text: 'Bäume und Sträucher haben jetzt Blätter und Äste statt eckiger Kronen. Die Nachbarboote zeigen Reling, Aufbau und Beschläge jetzt schon auf große Entfernung. Das kurze Haken beim Näherkommen, besonders in vollen Häfen, soll damit verschwinden.',
+    bild: { name: 'laub', alt: 'Bootshafen von Thurø Bund mit vielen Masten vor grünen Bäumen' },
   },
   {
     datum: '2026-12-27', app: 'Hafenkino', titel: 'Faaborg mit Altstadt, Fähren und alten Holzschiffen',
@@ -146,6 +186,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Der Skipper schimpft jetzt laut',
     text: 'Ob Kai, Dalben, Nachbarboot, Patenthalse oder Leine in der Schraube: Der Skipper hat zu jedem Missgeschick etwas zu sagen, und mit Ton hörst du ihn. Stein, Holz und Boot krachen unterschiedlich. Mit 🔊 (Taste T) ist Ruhe.',
+    bild: { name: 'skipper', alt: 'Die Auguste am Steg, der Skipper schimpft in einer Sprechblase' },
     link: { href: '/hafenkino/', text: 'Ins Hafenkino' },
   },
   {
@@ -157,6 +198,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gemessene Tiefen in den Niederlanden',
     text: '15 Häfen von Cadzand bis Terschelling zeigen draußen die Tiefen nach Peilungen der niederländischen Wasserbehörde. Vor Terschelling und Vlieland siehst du jetzt das Watt neben den Rinnen, am Haringvreter ankerst du auf der Kante neben der Hauptrinne.',
+    bild: { name: 'tiefen-nl', alt: 'Hafenplan von Terschelling mit Watt, Rinne und Tiefenzahlen' },
     link: { href: '/hafenkino/?boot=auguste&hafen=terschelling', text: 'Nach Terschelling' },
   },
   {
@@ -168,11 +210,13 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Genauere Tiefen in der Dänischen Südsee',
     text: 'Neun Häfen und Buchten, darunter Svendborg, Marstal und Faaborg, zeigen die Tiefen jetzt nach dem amtlichen dänischen Tiefenmodell. In Birkholm führt die schmale Rinne genau zwischen den Pricken hindurch.',
+    bild: { name: 'tiefen-suedsee', alt: 'Hafenplan von Svendborg mit Tiefen im Sund' },
     link: { href: '/hafenkino/?boot=auguste&hafen=svendborg', text: 'Nach Svendborg' },
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Gedränge in Schleuse und Kanal',
     text: 'Volle Häfen gibt es jetzt auch in Lemmer, Middelburg und Goes: Boote an beiden Kanalufern, und in der Lemstersluis ist nur noch ein Platz frei oder gar keiner. Öffnet das Tor, laufen die anderen Boote mit aus.',
+    bild: { name: 'gedraenge', alt: 'Boote an beiden Ufern des Kanals in Lemmer, dazwischen die enge Gasse' },
     link: { href: '/hafenkino/?boot=auguste&hafen=lemmer-ort&belegung=knallvoll', text: 'Nach Lemmer' },
   },
   {
@@ -190,6 +234,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Die Crew zeigt, was sie vorhat',
     text: 'Goldene Ringe zeigen schon beim Einlaufen, wohin die Crew die Leinen bringt. Passt es nicht, tipp einfach einen anderen Ring an.',
+    bild: { name: 'ringe', alt: 'Boot von oben am Kai, Ringe um die Poller zeigen, wo die Crew festmachen kann' },
   },
   {
     datum: '2026-12-26', app: 'Hafenkino', titel: 'Wahrzeichen und Ufer wie in echt',
@@ -200,6 +245,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-24', app: 'Hafenkino', titel: 'Über 30 neue Häfen und Ankerbuchten',
     text: 'Das ganze Smålandsfahrwasser, Zeeland, der Kvarner und weitere Häfen von Troense bis Greetsiel sind dazugekommen. Am 20. Dezember waren es noch acht Häfen, alle in der Dänischen Südsee.',
+    bild: { name: 'haefen', alt: 'Folkeboot unter Segeln vor Hoorn mit Hoofdtoren' },
     link: { href: '/hafenkino/haefen/', text: 'Alle Häfen ansehen' },
   },
   {
@@ -234,6 +280,7 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-23', app: 'Hafenkino', titel: 'Sterne und Rückblick',
     text: 'Nach jeder geschafften Aufgabe gibt es ein bis drei Sterne mit Begründung. Der Rückblick (Taste 6) zeigt deine Fahrt von oben, mit Zeitleiste, Berührungen und Leinen.',
+    bild: { name: 'rueckblick', alt: 'Rückblick mit der gefahrenen Strecke von oben' },
   },
   {
     datum: '2026-12-22', app: 'Hafenkino', titel: 'Adria: Pula, Rovinj und Mali Lošinj',
@@ -244,14 +291,17 @@ export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-22', app: 'Hafenkino', titel: 'Crew in Bewegung',
     text: 'Anna und Ben gehen, steigen über, werfen und belegen die Leinen jetzt sichtbar. Und wenn alles fest ist, gibt es ein Anlegebier.',
+    bild: { name: 'crew-vorn', alt: 'Hallberg-Rassy 352 mit Crew an Bord vor Lyø' },
   },
   {
     datum: '2026-12-22', app: 'Hafenkino und Segelplan', titel: 'Neue Boote: Sun Odyssey 349 und Sunbeam 40',
     text: 'Die Sun Odyssey hat zwei Ruder neben dem Schraubenstrahl und verlangt beim Anfahren andere Manöver als ein Boot mit einem Ruder. Die Sunbeam ist ein Fahrtenkreuzer aus den späten Achtzigern.',
+    bild: { name: 'so349', alt: 'Sun Odyssey 349 unter Segeln vor Hvar' },
   },
   {
     datum: '2026-12-21', app: 'Hafenkino', titel: 'Hafenplan mit Tiefen',
     text: 'Taste 4 öffnet eine Skizze des Hafens in Seekartenfarben, mit Tiefenlinien und deinem Boot darin.',
+    bild: { name: 'hafenplan', alt: 'Hafenplan von Pula mit Tiefen, Inseln und Feuern' },
   },
   {
     datum: '2026-12-20', app: 'Hafenkino', titel: 'Nachtmodus',

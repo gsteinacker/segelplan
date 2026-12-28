@@ -1,5 +1,4 @@
-/* Neuer Startbildschirm und Leiste im Hafen (src/hafen/startbild.ts, Schalter „startbild“) */
-body.mit-startbild #startleiste { display: none !important; }
+/* Startbildschirm und Leiste im Hafen (src/hafen/startbild.ts, ADR 0046) */
 #startbild, #startdock { --sb-grund: #0c1f2e; --sb-flaeche: #16334a; --sb-wasser: #0f3350; --sb-linie: #3b5a72; --sb-gold: #ffc53d; --sb-leise: #9db6c7; font-size: 15px; line-height: 1.35; color: #eaf3f8; }
 #startbild { position: fixed; inset: 0; z-index: 70; overflow-y: auto; overscroll-behavior: contain; background: var(--sb-grund); scrollbar-gutter: stable; }
 #startbild button, #startdock button { font: inherit; color: inherit; cursor: pointer; }
@@ -52,7 +51,8 @@ body.mit-startbild #startleiste { display: none !important; }
 .sb-revier small { margin: 0; font-size: 12.5px; }
 .sb-land { fill: #2f6273; stroke: #79b3c0; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .sb-see { fill: var(--sb-wasser); }
-.sb-wasser { stop-color: #0f3350; }
+.sb-wasser { stop-color: var(--sb-wasser); }
+.sb-flach { fill: none; stroke: none; }
 .sb-punkt { fill: #35dcff; stroke: #0b2030; }
 
 /* Revier: Karte, Filter, Häfen */
@@ -89,6 +89,33 @@ body.mit-startbild #startleiste { display: none !important; }
 .sb-zeile b { display: block; }
 .sb-zeile small { color: var(--sb-leise); font-size: 13px; }
 
+/* Tag und Abend: heller Grund, Karten wie eine Papierseekarte (Land sandgelb, Flachwasser hellblau, Häfen in Magenta). Der blaue Saum ist Zierde, keine Tiefenangabe.
+   Nachts bleibt alles dunkel, damit es nicht blendet */
+body:not(.nacht) #startbild { --sb-grund: #eef5f7; --sb-flaeche: #fff; --sb-wasser: #dcf0f6; --sb-linie: #a9c1cc; --sb-leise: #4d6675; --sb-link: #07607a; color: #12303f; background: linear-gradient(#cfe6f1, #eef5f7 420px, #f6efe0); }
+body:not(.nacht) #startbild .sb-kopf { background: rgba(219, 236, 244, .96); }
+body:not(.nacht) #startbild :is(.sb-zurueck, .sb-zu, .sb-rechts, .sb-hilfe, .sb-mischen) { color: var(--sb-link); }
+body:not(.nacht) #startbild .sb-mischen { border-color: var(--sb-link); }
+body:not(.nacht) #startbild :focus-visible { outline-color: #b3470a; }
+body:not(.nacht) #startbild .sb-suche { border-color: var(--sb-linie); background: #fff; }
+body:not(.nacht) #startbild .sb-k { color: #fff; }
+body:not(.nacht) #startbild :is(.sb-revier, .sb-k.boot, .sb-masse > div, .sb-zeile) { color: inherit; box-shadow: 0 1px 3px rgba(18, 48, 63, .18), 0 6px 18px rgba(18, 48, 63, .1); }
+body:not(.nacht) #startbild :is(.sb-revier, .sb-k.boot) small { color: var(--sb-leise); }
+body:not(.nacht) #startbild .sb-revier:hover { background: #fff !important; }
+body:not(.nacht) #startbild :is(.sb-k.zeigt, .sb-revier:hover) { box-shadow: 0 0 0 3px var(--sb-link); }
+body:not(.nacht) #startbild .sb-chip.an { border-color: var(--sb-link); background: var(--sb-link); color: #fff; }
+body:not(.nacht) #startbild .sb-balken i { background: #cfdee5; }
+body:not(.nacht) #startbild .sb-balken .voll { background: #1489a8; }
+body:not(.nacht) .sb-flach { stroke: #a5d7e8; stroke-width: 9; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+body:not(.nacht) .sb-land { fill: #f2dca0; stroke: #8a7440; }
+body:not(.nacht) .sb-see { fill: #a5d7e8; }
+body:not(.nacht) .sb-punkt { fill: #d6197f; stroke: #fff; }
+body:not(.nacht) #startbild .rk-punkt { color: #12303f; }
+body:not(.nacht) #startbild .rk-punkt i { border-color: #fff; background: #d6197f; box-shadow: 0 0 0 1px rgba(18, 48, 63, .35); }
+body:not(.nacht) #startbild .rk-punkt.bucht i { border-color: #d6197f; background: #fff; }
+body:not(.nacht) #startbild .rk-punkt.an i { background: var(--sb-gold); }
+body:not(.nacht) #startbild .rk-punkt span { background: rgba(255, 255, 255, .86); }
+body:not(.nacht) #startbild .rk-punkt.zeigt span { background: var(--sb-link); color: #fff; }
+
 /* Leiste im Hafen */
 #startdock { display: none; position: absolute; z-index: 1; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 20px)); margin-left: calc(min(460px, 100vw - 20px) / -2); transform-origin: 0 0; }
 body.einstellen #startdock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
@@ -118,7 +145,6 @@ body.startbild-offen #startdock { visibility: hidden; }
 #startdock select { width: 100%; min-height: 42px; font-size: 16px; }
 #startdock .sd-taste:disabled { opacity: .45; cursor: default; }
 #startdock .sl-rose { width: 150px; height: 150px; }
-#startdock .sl-mehrbtn { display: none; }
 .sd-wind > * + * { margin-top: 10px; }
 .sd-boote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 #startdock .sb-k.boot { height: 128px; border-radius: 14px; }

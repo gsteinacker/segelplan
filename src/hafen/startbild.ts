@@ -1,7 +1,8 @@
-// Neuer Startbildschirm (Schalter „startbild“, ADR 0046): Fotokacheln statt Formular. Drei Ebenen:
+// Startbildschirm (ADR 0046): Fotokacheln statt Formular. Drei Ebenen:
 //   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
 //   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
 // Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
+import { BOOTSBILD, HAFENBILD, VORSCHAU } from './hafenbild';
 import { ZEIT_VORGABE, ZEITEN, alsZeit, zeitName, type Zeit } from '../view/tageszeit';
 import './startbild.css';
 import { el } from '../ui/controls';
@@ -11,7 +12,7 @@ import type { BoatPreset } from '../model/types';
 import { BELEGUNGEN } from './belegung';
 import { noten } from './bootsnoten';
 import { gehtNicht, HARBOR_LESSONS, LESSON_TAGS } from './lessons';
-import { ERFUNDEN, PLANS } from './plans';
+import { ERFUNDEN, ladePlan, PLANS } from './plans';
 import { beschrifte, hafenName, istBucht, LAND, ladeReviere, type Revier } from './revierkarte';
 import { bft, compassName, lektionenGeschafft, type startleiste, type Wahl } from './startleiste';
 import { skizze } from './aufgabenskizzen';
@@ -29,12 +30,11 @@ export interface Startbild {
   imHafen: () => void;
   /** Leinen los: für „Weiter in …“ merken */
   gestartet: (w: Wahl) => void;
+  /** Überblick offen: Daten und Foto für „Weiter in …“ still holen. Nur laden, nicht aufbauen: Das hielte auf langsamen Geräten den Überblick an (E19) */
+  vorladen: () => void;
 }
-interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
+interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; /** Adresszeile nach dem Zurückgehen im Verlauf wieder auf den jetzigen Stand bringen */ adresse: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
 
-const datei = (alle: Record<string, string>) => Object.fromEntries(Object.entries(alle).map(([k, v]) => [k.replace(/^.*\/|\.webp$/g, ''), v]));
-const HAFENBILD = datei(import.meta.glob('../../segelschule/bilder/haefen/*.webp', { eager: true, query: '?url', import: 'default' }));
-const BOOTSBILD = datei(import.meta.glob('../../segelschule/bilder/boote/*.webp', { eager: true, query: '?url', import: 'default' }));
 
 const ZEICHEN = {
   ort: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z M12 7.7a2.3 2.3 0 1 0 0 4.6a2.3 2.3 0 1 0 0-4.6',
@@ -53,7 +53,7 @@ const ohneArt = (id: string) => hafenName(id).replace(/ \(Anker(bucht|platz)\)/,
 // ── Einordnung der Orte ──
 /** Orte mit altem Stadthafen bzw. reine Yachthäfen, von Hand zugeordnet; wer in keiner Liste steht, erscheint nur unter „Alle“ */
 const ALTSTADT = new Set('aeroeskoebing marstal faaborg faaborg-stadt middelfart flensburg flensburg-museum soenderborg-stadt svendborg-stadt kerteminde rovinj split trogir hvar vis komiza korcula starigrad vrboska bol dubrovnik cavtat losinj velilosinj cres rab krk vrsar pula enkhuizen medemblik lemmer-ort stavoren hoorn hindeloopen workum middelburg veere zierikzee brouwershaven goes glueckstadt stade greetsiel vegesack'.split(' '));
-const MARINA = new Set('faaborg middelfart-nyhavn middelfart-marina quellental gelting wackerballig marinaminde hoeruphav soenderborg svendborg gruz komolac medemblik-marina lemmer cadzand wedel hamburg cuxhaven bremerhaven langballigau'.split(' '));
+const MARINA = new Set('faaborg middelfart-nyhavn middelfart-marina quellental gelting wackerballig marinaminde hoeruphav soenderborg svendborg gruz komolac medemblik-marina lemmer cadzand wedel hamburg cuxhaven bremerhaven langballigau egernsund milna maslinica oudeschild vlieland terschelling norderney hooksiel'.split(' '));
 const ankert = (id: string) => istBucht(id) || !!PLANS.find((p) => p.id === id)?.anker;
 const FILTER: [string, (id: string) => boolean][] = [['Altstadt', (id) => ALTSTADT.has(id)], ['Ankern', ankert], ['Marina', (id) => MARINA.has(id)]];
 /** Kurze Zeile unter dem Namen, nur aus dem, was im Hafenplan steht */
@@ -152,8 +152,8 @@ export function startbild(o: Opt): Startbild {
     // Wo das Kartenblatt zu Ende ist, läuft das Land weich ins Wasser
     const saum = (an: boolean, t: string, quer: boolean) => (an ? `<g transform="${t}"><rect x="-9" y="-9" width="${quer ? W * rand : W + 18}" height="${quer ? H + 18 : H * rand}" fill="url(#sb${quer ? 'q' : 's'}${nr})"/></g>` : '');
     const stufen = '<stop offset=".12" class="sb-wasser"/><stop offset="1" class="sb-wasser" stop-opacity="0"/>';
-    return `<svg viewBox="${a.x} ${a.y} ${a.vw} ${a.vh}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sbq${nr}">${stufen}</linearGradient><linearGradient id="sbs${nr}" x2="0" y2="1">${stufen}</linearGradient></defs>`
-      + `<path class="sb-land" d="${r.kueste}"/><path class="sb-see" fill-rule="evenodd" d="${r.seen}"/>`
+    return `<svg viewBox="${a.x} ${a.y} ${a.vw} ${a.vh}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sbq${nr}">${stufen}</linearGradient><linearGradient id="sbs${nr}" x2="0" y2="1">${stufen}</linearGradient><clipPath id="sbk${nr}"><rect width="${W}" height="${H}"/></clipPath></defs>`
+      + `<g clip-path="url(#sbk${nr})"><path class="sb-flach" d="${r.kueste}"/></g><path class="sb-land" d="${r.kueste}"/><path class="sb-see" fill-rule="evenodd" d="${r.seen}"/>`
       + saum(a.x < -1, '', true) + saum(a.x + a.vw > W + 1, `translate(${W} 0) scale(-1 1)`, true) + saum(a.y < -1, '', false) + saum(a.y + a.vh > H + 1, `translate(0 ${H}) scale(1 -1)`, false)
       + (punkte ? Object.values(r.haefen).map(([lon, lat]) => `<circle class="sb-punkt" cx="${((lon - w) / (e - w)) * W}" cy="${((n - lat) / (n - s)) * H}" r="${3.6 * a.f}" stroke-width="${1.6 * a.f}"/>`).join('') : '') + '</svg>';
   }
@@ -258,7 +258,7 @@ export function startbild(o: Opt): Startbild {
     return LESSON_TAGS.flatMap((tag) => {
       const ls = HARBOR_LESSONS.filter((l) => l.tag === tag && da.has(l.id)); if (!ls.length) return [];
       return [ueber(tag, `${ls.filter((l) => fertig.has(l.id)).length} von ${ls.length}`), el('div', { class: 'sb-liste' }, ...ls.map((l) => {
-        const nein = gehtNicht(l, boot), b = knopf(`sb-zeile${L.stand().lektion?.id === l.id ? ' an' : ''}`, () => fahre({ modus: 'lektion', lektion: l.id, hafen: l.setup.hafen?.startsWith('schleuse') ? 'schleuse' : 'uebung' }), el('b', {}, l.title, fertig.has(l.id) ? el('span', { class: 'ue-ok', 'aria-label': 'geschafft' }, ' ✓') : null), el('small', {}, nein ?? l.kurz));
+        const nein = gehtNicht(l, boot), b = knopf(`sb-zeile${L.stand().lektion?.id === l.id ? ' an' : ''}`, () => fahre({ modus: 'lektion', lektion: l.id }), el('b', {}, l.title, fertig.has(l.id) ? el('span', { class: 'ue-ok', 'aria-label': 'geschafft' }, ' ✓') : null), el('small', {}, nein ?? l.kurz));
         b.disabled = !!nein; b.dataset.lektion = l.id; return b;
       }))];
     });
@@ -275,9 +275,20 @@ export function startbild(o: Opt): Startbild {
   }
   /** Rollstand je Ebene, damit „Zurück“ dort landet, wo man war */
   const stand: number[] = [];
-  function gehe(s: Seite) { stand[weg.length - 1] = root.scrollTop; weg.push(s); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  /** Zurück-Taste des Browsers und Wischgeste: ein eigener Eintrag im Verlauf, solange es hier eine Ebene zurückgeht. Sonst verließe sie die Seite */
+  let wache = false;
+  const tiefer = () => (offen ? weg.length > 1 || warHafen : !!fensterArt);
+  function bewache() { if (!wache && tiefer()) { wache = true; history.pushState(null, ''); } }
+  addEventListener('popstate', () => {
+    if (!wache) return;
+    wache = false;
+    // Ebene schon über den Knopf verlassen: Der Eintrag ist übrig, also gleich weiter zurück
+    if (!tiefer()) { history.back(); return; }
+    zurueck(); o.adresse(); bewache();
+  });
+  function gehe(s: Seite) { stand[weg.length - 1] = root.scrollTop; weg.push(s); bewache(); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
   /** aus dem Hafen nur die gewünschte Seite: „Zurück“ führt dann wieder in den Hafen, nicht in den Überblick */
-  function oeffne(neu: Seite[]) { weg = neu; offen = true; root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  function oeffne(neu: Seite[]) { weg = neu; offen = true; bewache(); root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
   function schliesse() { offen = false; root.hidden = true; document.body.classList.remove('startbild-offen'); inhalt.replaceChildren(); kartenWache?.disconnect(); o.nachDemWechsel(); }
   function zurueck(): boolean {
     if (!offen) { const war = !!fensterArt; fenster(null); return war; }
@@ -333,7 +344,7 @@ export function startbild(o: Opt): Startbild {
     if (s.lektion) return [el('div', { class: 'sd-uebung' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)), T.vorfuehren, uebungen('Andere Übung'), zeile('Frei fahren', 'Übung beenden', () => L.aendere({ vorfuehren: false, modus: 'frei' }))];
     return [el('div', { class: 'sd-aufgaben' }, ...(['frei', ...AUFGABEN.map((a) => a.id).filter((id) => s.verfuegbar.includes(id))] as TaskId[]).map(aufgabe)), uebungen('Übungen')];
   }
-  function fenster(f: Fenster | null) { fensterArt = f; zeichneDock(); }
+  function fenster(f: Fenster | null) { fensterArt = f; bewache(); zeichneDock(); }
   function zeichneDock() {
     const w = L.wahl, s = L.stand(), zeit = blendet ?? s.zeit, text: Record<Fenster, string> = {
       ort: ohneArt(s.hafen).replace(/ \(.*/, ''), boot: bootsKurz(findBoat(w.boot, HARBOR_BOATS)!), wind: s.wind.kn ? `${bft(s.wind.kn)} Bft ${compassName(s.wind.von)}` : 'kein Wind',
@@ -368,7 +379,13 @@ export function startbild(o: Opt): Startbild {
   return {
     root, dock, zurueck,
     get offen() { return offen; },
+    vorladen: () => {
+      const f = offen ? letzteFahrt(L.wahl) : null;
+      if (!f || f.modus === 'lektion' || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      void ladePlan(f.hafen).catch(() => { /* dann beim Antippen */ });
+      if (VORSCHAU[f.hafen]) new Image().src = VORSCHAU[f.hafen];
+    },
     imHafen: () => { warHafen = true; startet = false; fensterArt = null; if (offen) schliesse(); zeichneDock(); },
-    gestartet: (w) => { merke(FAHRT, w); merke(BOOTE, [w.boot, ...(Array.isArray(lies(BOOTE)) ? lies(BOOTE) as string[] : []).filter((x) => x !== w.boot)].slice(0, 5)); fenster(null); },
+    gestartet: (w) => { merke(FAHRT, w); merke(BOOTE, [w.boot, ...(Array.isArray(lies(BOOTE)) ? lies(BOOTE) as string[] : []).filter((x) => x !== w.boot)].slice(0, 5)); fenster(null); if (offen) schliesse(); },
   };
 }

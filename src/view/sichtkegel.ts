@@ -42,9 +42,17 @@ export function mitSichtkegel<M extends THREE.Material>(m: M): M {
             sp = instanceMatrix * sp;
           #endif
           vSichtOrt = (modelMatrix * sp).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${KOPF}`)
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `${KOPF}\nvoid main() {`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${PRUEFUNG}`);
   };
   m.customProgramCacheKey = () => key() + '-sicht';
   return m;
+}
+
+/** Steht die Kamera in einem Haus, sieht man hindurch: Die Umgebungsverdeckung zeichnet Wände aber beidseitig (postprocessing.ts) und malte die Zimmerecke als Streifen
+ *  ins Bild. Für dieses Netz zählen dort nur die Außenseiten */
+export function nurAussen(m: THREE.Mesh) {
+  let vorher: THREE.Side | null = null;
+  m.onBeforeRender = (_r, _s, _k, _g, stoff) => { if (stoff !== m.material && stoff.side === THREE.DoubleSide) { vorher = stoff.side; stoff.side = THREE.FrontSide; } };
+  m.onAfterRender = (_r, _s, _k, _g, stoff) => { if (vorher !== null) { stoff.side = vorher; vorher = null; } };
 }

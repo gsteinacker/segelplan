@@ -1,19 +1,17 @@
 import { BELEGUNGEN, type Belegung } from './belegung';
-import { ZEITEN, type Zeit } from '../view/tageszeit';
+import type { Zeit } from '../view/tageszeit';
 import { TIDEN, type TideLage } from './tide';
-import { AUFGABE_KURZ, AUFGABEN, uebungsKasten } from './uebungen';
 import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
 import { ladePlan, planDa, PLANS } from './plans';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
-import { hafenName, hafenOrt, revierkarte } from './revierkarte';
 import { gezeichnet, type Wechselbild } from './wechselbild';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
 
-// Startleiste: Was vor dem Ablegen feststeht (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom), als flacher Streifen unter
-// dem Bild. Im Spiel ist sie weg; „↺ Neu“ holt sie zurück. Sie hält nur einen Entwurf – erst „Leinen los“ gilt.
+// Startleiste: der Entwurf dessen, was vor dem Ablegen feststeht (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom), mit seinen Regeln und
+// den Reglern dazu. Erst „Leinen los“ gilt. Zu sehen ist sie über den Startbildschirm (startbild.ts, ADR 0046), der die Regler einsetzt.
 
 export type Modus = 'frei' | 'aufgabe' | 'lektion';
 export interface Wahl {
@@ -95,7 +93,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
         o.wechsel.zeige(id);
         ladePlan(id).then(async () => {
           await gezeichnet(); if (laedt !== id) return;
-          o.wechsel.plan(o.hafen(id, w.boot, w.belegung), boot().hull.draft);
+          o.wechsel.baut(); o.hafen(id, w.boot, w.belegung);
           await gezeichnet(); if (laedt === id) setze(teil, true);
         }, () => { if (laedt === id) { laedt = null; o.wechsel.weg(); ladefehler = `${PLANS.find((p) => p.id === id)!.name} ließ sich nicht laden. Bitte prüfe die Verbindung und wähle den Hafen noch einmal.`; zeichne(); } });
         zeichne();
@@ -114,52 +112,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (teil.hafen) o.wechsel.weg();
   }
 
-  // Aufgabe
-  // „Üben“ fasst Aufgaben und Lektionen zusammen; welche von beiden es ist, entscheidet der gewählte Eintrag
-  const modusSeg = segmented<'frei' | 'ueben'>([['frei', 'Frei fahren'], ['ueben', 'Üben']], w.modus === 'frei' ? 'frei' : 'ueben', (m) => {
-    if (m === 'frei') { zeigeUebungen(false); setze({ modus: 'frei' }); return; }
-    if (w.modus === 'frei') setze({ modus: w.lektion && w.hafen === 'uebung' ? 'lektion' : 'aufgabe' });
-    zeigeUebungen(true);
-  }, 'sl-modus');
-  const uebTitel = el('span', { class: 'ue-titel' }), uebKurz = el('span', { class: 'ue-kurz' });
-  const uebBtn = el('button', { type: 'button', class: 'ghost sl-uebung', 'aria-controls': 'uebungen', 'aria-haspopup': 'dialog' }, el('span', {}, uebTitel, uebKurz));
-  uebBtn.addEventListener('click', () => zeigeUebungen(!!kasten.root.hidden));
-  const kasten = uebungsKasten({
-    waehle: (x) => { setze('lektion' in x ? { modus: 'lektion', lektion: x.lektion } : { modus: 'aufgabe', aufgabe: x.aufgabe }); zeigeUebungen(false); },
-    zumUebungshafen: () => { setze({ hafen: 'uebung' }); zeigeUebungen(true); },
-    zu: () => zeigeUebungen(false),
-  });
-  function zeigeUebungen(an: boolean) {
-    const war = !kasten.root.hidden;
-    if (an) {
-      zeigeMehr(false); if (!karte.root.hidden) zeigeKarte(false);
-      const l = lektion();
-      kasten.zeichne({ verfuegbar: hafen().available, hafen: hafen().name, uebungshafen: w.hafen === 'uebung', hafenId: w.hafen, echt: istEcht(), knallvoll: w.belegung === 'knallvoll', boot: boot(), geschafft: lektionenGeschafft(),
-        aufgabe: w.modus === 'aufgabe' ? w.aufgabe : null, lektion: l?.id ?? null }, document.body.classList.contains('compact'));
-      root.style.setProperty('--leiste', `${root.offsetHeight}px`);
-    }
-    kasten.root.hidden = !an;
-    uebBtn.setAttribute('aria-expanded', String(an));
-    if (an) kasten.fokus(); else if (war) uebBtn.focus({ preventScroll: true });
-  }
-  document.addEventListener('pointerdown', (e) => { if (!kasten.root.hidden && !root.contains(e.target as Node)) zeigeUebungen(false); });
   const vorSeg = segmented<string>([['nein', 'Selbst fahren'], ['ja', 'Vorführen']], 'nein', (v) => setze({ vorfuehren: v === 'ja' }));
-  const freiText = el('p', { class: 'sl-hin' }, 'Ohne Aufgabe: Ruder, Gas und Segel ausprobieren.');
-  // Boot und Hafen
-  const bootSel = select('Boot', HARBOR_BOATS.map((b) => [b.id, b.name] as [string, string]), w.boot, (id) => setze({ boot: id }));
-  // Hafenwahl auf Revierkarten (ADR 0034)
-  const karte = revierkarte({ waehle: (id) => { zeigeKarte(false); setze({ hafen: id }); }, zu: () => zeigeKarte(false) });
-  const hafenBtn = el('button', { type: 'button', class: 'ghost sl-hafen', 'aria-haspopup': 'dialog', 'aria-controls': 'revierkarte', 'aria-expanded': 'false' });
-  hafenBtn.addEventListener('click', () => zeigeKarte(!!karte.root.hidden));
-  function zeigeKarte(an: boolean) {
-    const war = !karte.root.hidden;
-    if (an) { zeigeMehr(false); if (!kasten.root.hidden) zeigeUebungen(false); root.style.setProperty('--leiste', `${root.offsetHeight}px`); void karte.oeffne(laedt ?? w.hafen); }
-    karte.root.hidden = !an;
-    hafenBtn.setAttribute('aria-expanded', String(an));
-    if (war && !an) hafenBtn.focus({ preventScroll: true });
-  }
-  document.addEventListener('pointerdown', (e) => { if (!karte.root.hidden && !root.contains(e.target as Node)) zeigeKarte(false); });
-  const hafenFeld = el('div', { class: 'sl-feld' }, el('span', {}, 'Hafen'), hafenBtn);
   // Antrieb
   const antriebSeg = segmented<'segel' | 'motor'>([['segel', 'Segeln'], ['motor', 'Maschine']], w.antrieb, (a) => setze({ antrieb: a }));
   const antriebHin = el('p', { class: 'sl-hin warn', id: 'sl-antriebhin' });
@@ -191,30 +144,14 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   belSel.root.classList.add('sl-belegung');
   belSel.root.querySelector('select')!.title = 'Wie voll der Hafen ist. Die Boote sind erfunden (Modell), der Weg zum Liegeplatz bleibt frei.';
   const tideSel = select('Tide', TIDEN, w.tide, (v) => setze({ tide: v as TideLage }));
-  const zeitSel = select<Zeit>('Tageszeit', ZEITEN.map(([k, name]) => [k, name] as [Zeit, string]), w.zeit, (v) => setze({ zeit: v }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
   // dahinter (Pendler in main.ts, w.schwell) bleibt für ein späteres Wiedereinschalten.
-  const mehr = el('div', { class: 'panel sl-mehr', id: 'sl-mehr' }, lageFeld, losen, gust.root, strom.root, stromNach.root);
-  const mehrBtn = el('button', { type: 'button', class: 'ghost sl-mehrbtn', 'aria-controls': 'sl-mehr', title: 'Böen, Strom und Windlage zum Kai' });
-  const zeigeMehr = (an: boolean) => { mehr.hidden = !an; mehrBtn.setAttribute('aria-expanded', String(an)); };
-  mehrBtn.addEventListener('click', () => { if (mehr.hidden) { zeigeUebungen(false); zeigeKarte(false); } zeigeMehr(!!mehr.hidden); });
-  const windCtl = el('div', {}, windText, kn.root, mehrBtn);
+  const windCtl = el('div', {}, windText, kn.root);
 
   const losBtn = el('button', { type: 'button', class: 'primary los' });
-  losBtn.addEventListener('click', () => { if (!losBtn.disabled) { zeigeMehr(false); kasten.root.hidden = karte.root.hidden = true; o.los({ ...w }); } });
+  losBtn.addEventListener('click', () => { if (!losBtn.disabled) o.los({ ...w }); });
   const tiefe = el('p', { class: 'sl-hin warn' });
   const ladeHin = el('p', { class: 'sl-hin warn', role: 'status' });
-  const fuss = el('div', { class: 'sl-fuss' }, ladeHin, antriebHin, tiefe, o.quelle);
-
-  const root = el('section', { id: 'startleiste', class: 'panel', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' },
-    el('div', { class: 'sl-paar sl-was' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Was möchtest du tun?'), modusSeg.root), freiText, uebBtn, vorSeg.root),
-    el('div', { class: 'sl-paar sl-boot' }, bootSel.root, hafenFeld),
-    el('div', { class: 'sl-paar sl-antrieb' }, el('div', { class: 'sl-feld' }, el('span', {}, 'Start unter'), antriebSeg.root),
-      el('div', { class: 'sl-feld' }, el('span', {}, 'Propeller dreht'), propSeg.root)),
-    el('div', { class: 'sl-paar sl-lage' }, zeitSel.root, seeSel.root, tideSel.root, belSel.root),
-    el('div', { class: 'sl-wetter' }, rose, windCtl, windFest),
-    losBtn, fuss, mehr, kasten.root, karte.root);
-
   // Windrose: goldener Pfeil = woher der Wind kommt, zum Ziehen; blauer Pfeil = wohin der Strom setzt
   const winkel = (e: PointerEvent) => { const r = rose.getBoundingClientRect(); return (Math.round((Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180) / Math.PI / 5) * 5 + 360) % 360; };
   const drehe = (d: number, fertig: boolean) => { w.windFromDeg = (d + 360) % 360; w.lage = 'eigen'; melde(fertig); };
@@ -251,20 +188,8 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   let laeuft = false, nachZeichnen = () => {};
   function zeichne() {
     const b = boot(), l = lektion(), h = hafen(), t = aufgabe(), inLektion = w.modus === 'lektion';
-    modusSeg.set(w.modus === 'frei' ? 'frei' : 'ueben');
-    freiText.hidden = w.modus !== 'frei';
-    uebBtn.hidden = w.modus === 'frei';
-    uebTitel.textContent = l?.title ?? AUFGABEN.find((a) => a.id === w.aufgabe)!.name;
-    uebKurz.textContent = l?.kurz ?? AUFGABE_KURZ;
     vorSeg.root.hidden = !l || !PILOTS[l.id];
     vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
-    bootSel.set(w.boot);
-    // die Lektion „Durch die Schleuse“ hat ihre eigene Kammer, in der Liste steht nur die eine Übungsschleuse
-    const hafenId = !inLektion ? laedt ?? w.hafen : l?.setup.hafen === 'schleuse-auf' ? 'schleuse' : 'uebung';
-    hafenBtn.dataset.wahl = hafenId;
-    hafenBtn.replaceChildren(el('span', {}, hafenName(hafenId)));
-    hafenBtn.title = inLektion ? 'Den Hafen legt die Lektion fest' : hafenOrt(hafenId);
-    hafenBtn.disabled = inLektion;
     ladeHin.hidden = !ladefehler;
     ladeHin.textContent = ladefehler;
     // Antrieb: vom Kai unter Segeln nur bei ablandigem Wind
@@ -293,50 +218,38 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     // Seegang rechnet das Modell nur vor dem Übungshafen; in der Lektion stehen Nacht und Seegang fest
     const fest = inLektion || !wellen;
     const see = l ? l.setup.see?.hoehe ?? 0 : fest ? 0 : w.see;
-    zeitSel.set(l?.setup.nacht ? 'nacht' : inLektion ? 'tag' : w.zeit);
     seeSel.set(String(see));
-    for (const x of [zeitSel, seeSel]) {
-      const s = x.root.querySelector('select')!;
-      s.disabled = x === zeitSel ? inLektion : fest;
-      s.title = inLektion ? 'Das legt die Lektion fest' : x === zeitSel ? '' : fest ? 'Nur im Übungshafen' : 'Wellenhöhe vor der Mole (Modell). Durch die Einfahrt läuft Schwell in den Hafen, je nach Windrichtung an einen anderen Platz.';
-    }
+    const seeWahl = seeSel.root.querySelector('select')!;
+    seeWahl.disabled = fest;
+    seeWahl.title = inLektion ? 'Das legt die Lektion fest' : fest ? 'Nur im Übungshafen' : 'Wellenhöhe vor der Mole (Modell). Durch die Einfahrt läuft Schwell in den Hafen, je nach Windrichtung an einen anderen Platz.';
     // Häfen mit Tide: Der Strom folgt aus der Tide statt aus dem Regler; Seegang gibt es dort nicht
     const mitTide = !inLektion && !!h.tide, tide: TideLage = mitTide ? w.tide : 'keine';
     tideSel.root.hidden = !mitTide; seeSel.root.hidden = mitTide || (!inLektion && istEcht());
     belSel.root.hidden = inLektion || !istEcht();
     belSel.set(w.belegung);
-    root.classList.toggle('sl-breit', mitTide && !belSel.root.hidden);
     tideSel.set(tide);
     tideSel.root.querySelector('select')!.title = h.tide ? `Modell, geschätzt: Hub ${fmt(h.tide.hub)} m, Strom vor der Einfahrt bis ${fmt(h.tide.strom)} kn` : '';
     if (tide !== 'keine') { strom.root.hidden = stromNach.root.hidden = true; } else strom.root.hidden = false;
-    const dazu = tide !== 'keine' ? [tide === 'flut' || tide === 'ebbe' ? `Strom ${fmt(h.tide!.strom)} kn` : 'Stauwasser'] : [w.currentKn ? `Strom ${fmt(w.currentKn)} kn` : ''].filter(Boolean);
-    mehrBtn.replaceChildren(el('span', {}, [`Böen ±${Math.round(w.gust * 100)} %`, ...(dazu.length ? dazu : ['kein Strom'])].join(', ')));
     lageFeld.hidden = k === null; losen.hidden = k !== null;
     lageSeg.set(w.lage);
-    if (inLektion) zeigeMehr(false);
     // Tiefe und Quelle
     const d = h.depth?.harbourDepth, tg = b.hull.draft;
     tiefe.hidden = d === undefined || tg <= d - 0.3;
     if (d !== undefined) tiefe.textContent = `${h.name}: etwa ${fmt(d)} m Wassertiefe, mit ${fmt(tg)} m Tiefgang wird es ${tg >= d ? 'nichts' : 'knapp'}.`;
     o.quelle.hidden = !h.attribution && !o.quelleNoetig();
-    fuss.hidden = ladeHin.hidden && antriebHin.hidden && tiefe.hidden && o.quelle.hidden;
     losBtn.textContent = laedt ? 'Hafen lädt …' : laeuft ? 'Neu starten' : 'Leinen los';
     losBtn.disabled = !!laedt || (inLektion && !l);
     nachZeichnen();
   }
-  zeigeMehr(false);
   zeichne();
   return {
-    root,
     get wahl(): Wahl { return { ...w }; },
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
-    setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; o.wechsel.weg(); ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeigeMehr(false); kasten.root.hidden = karte.root.hidden = true; zeichne(); },
-    /** offenes Feld (Übungen; Böen, Strom und Wellen) schließen; true, wenn etwas zu schließen war */
-    schliesseMehr: () => { if (!karte.root.hidden) { zeigeKarte(false); return true; } if (!kasten.root.hidden) { zeigeUebungen(false); return true; } const offen = !mehr.hidden; zeigeMehr(false); return offen; },
+    setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; o.wechsel.weg(); ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeichne(); },
     /** Hafen wählen wie auf der Karte (Browser-Test) */
     waehleHafen: (id: string) => setze({ hafen: id }),
     fokus: () => losBtn.focus({ preventScroll: true }),
-    /** Für den neuen Startbildschirm (startbild.ts, Schalter „startbild“): Er zeigt dieselben Regler an anderer Stelle, Entwurf und Regeln bleiben hier */
+    /** Entwurf ändern (Startbildschirm); lausche meldet jede Änderung, teile sind die Regler zum Einsetzen */
     aendere: (teil: Partial<Wahl>) => setze(teil),
     lausche: (f: () => void) => { nachZeichnen = f; },
     stand: () => ({ laedt, fehler: ladefehler, hafen: lektion() ? hafen().id : laedt ?? w.hafen, verfuegbar: hafen().available, lektion: lektion(), wind: lektion() ? { kn: lektionsWind(lektion()!, boot()), von: lektion()!.setup.wind.fromDeg } : { kn: w.windKn, von: w.windFromDeg }, zeit: (lektion() ? lektion()!.setup.nacht ? 'nacht' : 'tag' : w.zeit) as Zeit, laeuft }),

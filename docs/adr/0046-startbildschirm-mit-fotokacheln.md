@@ -1,6 +1,6 @@
 # 0046 – Hafenkino: Startbildschirm mit Fotokacheln statt Formular
 
-- Status: vorgeschlagen; hinter dem Schalter `startbild`, für alle aus
+- Status: angenommen; seit 2026-12-28 für alle. Schalter `startbild` und altes Formular sind ausgebaut, weil es beim Laden kurz aufblitzte
 - Datum: 2026-12-28
 
 ## Kontext
@@ -11,8 +11,8 @@ Aus vier Entwürfen hat Entwurf D überzeugt: Fotokacheln, alle Reviere auf eine
 ## Entscheidung
 
 - **Zwei Ebenen.** Der Überblick (`#startbild`) liegt über dem ganzen Bild: letzte Fahrt, Vorschläge, alle Reviere, Suche. Im Hafen steht nur eine Leiste (`#startdock`) mit Ort, Boot, Wind, Tag und Aufgabe.
-- **Ein Entwurf, zwei Oberflächen.** Regeln und Regler bleiben in `startleiste.ts`; `startbild.ts` setzt über `aendere` dieselbe `Wahl` und zeigt dieselben Regler an anderer Stelle. So gelten Sperren, Warnungen und
-  das Laden der Häfen für beide, und der alte Weg bleibt unverändert, bis der Schalter ausgebaut wird.
+- **Entwurf und Oberfläche getrennt.** Regeln und Regler bleiben in `startleiste.ts`; `startbild.ts` setzt über `aendere` dieselbe `Wahl` und setzt dessen Regler ein. Sperren, Warnungen und
+  das Laden der Häfen stehen so an einer Stelle.
 - **Wenige Vorschläge aus großem Vorrat.** `toerns.ts` enthält über 100 Törns und Aufgaben, dazu kommen alle Lektionen. Gezeigt werden vier (Telefon) oder sechs; „Neu mischen“ zieht andere und wiederholt erst,
   wenn alles dran war. Eine lange Liste gibt es ausdrücklich nicht. Der Hafentest prüft, dass es jeden Törn gibt.
 - **Bilder aus dem Spiel,** aufgenommen mit `scripts/startbilder.ts`, geladen erst, wenn eine Kachel sichtbar wird. Sie sind Fotos des Modells, keine echten; so stimmt das Versprechen mit dem, was man bekommt.

@@ -54,7 +54,7 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { an as schalter, ladeSchalter, probeText, schalterGeholt } from '../ui/schalter';
+import { an as schalter, ladeSchalter, probeText } from '../ui/schalter';
 import { mitReff, reffText } from '../model/reff';
 import { dauer as arbeitsdauer, Segelarbeit, type Arbeit } from './segelarbeit';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../model/rig';
@@ -65,7 +65,7 @@ import { dauer, Skipperlaune, type Fluchgrund } from './fluchen';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
-import type { Startbild } from './startbild';
+import { startbild as baueStartbild, type Startbild } from './startbild';
 
 starteZaehler('hafenkino');
 
@@ -403,6 +403,7 @@ function updateLineArrows() {
 
 // Gesetzte Segel: Form und Strömung aus der Segelrechnung, neu aufgebaut nur bei neuem Zustand
 const sailView = new RigView();
+sailView.stofflich = true;
 sailView.showLabels = false;
 let sailShown = '', sailShownAt = 0;
 function updateSailView(t: number) {
@@ -528,6 +529,38 @@ function endLesson() {
   renderAufgabe();
 }
 
+/** Wo man vor der Übung war: Hafen, Ort, Wind und Aufgabe. Übungen spielen im Übungshafen, danach geht es dorthin zurück */
+let zuvor: { ort: Stelle; belegung: Belegung; task: TaskId; vorfuehrung: boolean; gust: number; currentKn: number; currentToDeg: number } | null = null;
+let gefahren = false;
+/** beim Wechsel vom Fahren in eine Übung; vorfuehrung: Sie zeigt nur, wie die laufende Aufgabe geht */
+function merkeZuvor(vorfuehrung: boolean) {
+  if (lesson || !gefahren) return;
+  zuvor = { ort: stelleJetzt(), belegung: st.belegung, task: mode === 'aufgabe' ? st.task : 'frei', vorfuehrung, gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg };
+}
+/** Aufgabe zu Ende: genau hier frei weiterfahren, Leinen bleiben fest */
+function freiWeiter() {
+  mode = 'frei'; st.task = 'frei'; ergebnis = null; bewertung = null; finished = true;
+  harborView.setTask(harbor.tasks.frei); harborView.setZone(null); plan.setZone(null);
+  freiZu = false; renderAufgabe(); freiAusblenden();
+}
+/** Übung zu Ende: zurück in den gewählten Hafen, an den Ort von vorhin; im Übungshafen einfach weiterfahren */
+async function verlasseLektion() {
+  const z = zuvor, ziel = z?.ort.hafen ?? letzteWahl.hafen; zuvor = null;
+  endLesson();
+  if (ziel === st.harbor && !z?.vorfuehrung) { freiWeiter(); return; }
+  if (ziel !== st.harbor) try { await ladePlan(ziel); } catch { freiWeiter(); showToast('Der Hafen ließ sich nicht laden. Du fährst hier frei weiter.', 'warn'); return; }
+  // inzwischen schon etwas anderes gewählt
+  if (lesson || einstellen) return;
+  if (z) { st.windKn = z.ort.windKn; st.windFromDeg = z.ort.windAus; st.gust = z.gust; st.currentKn = z.currentKn; st.currentToDeg = z.currentToDeg; } else setzeWind(letzteWahl);
+  st.belegung = z?.belegung ?? letzteWahl.belegung; st.crew = CREW;
+  st.task = z?.vorfuehrung ? z.task : 'frei'; mode = st.task === 'frei' ? 'frei' : 'aufgabe';
+  const vorher = stelle; if (z) stelle = { ...z.ort, name: 'von vorhin' };
+  setHarbor(ziel);
+  stelle = vorher; renderStelle(); schreibeAdresse();
+  freiZu = false; renderAufgabe(); freiAusblenden();
+  showToast(`Zurück: ${harbor.name}`);
+}
+
 function lessonApi(): LessonApi {
   const env = environment(simTime);
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
@@ -569,7 +602,7 @@ function dropBuoy() {
   mob.fall(sim, side);
   drill.on = true; drill.hold = 0; drill.warnT = 0;
   sound.splash();
-  showToast(`Boje über Bord an ${side > 0 ? 'Backbord' : 'Steuerbord'}! Ring werfen (X), zurück und neben ihr aufstoppen.`, 'warn');
+  showToast(`Boje über Bord an ${side > 0 ? 'Backbord' : 'Steuerbord'}! Ring werfen${taste('X')}, zurück und neben ihr aufstoppen.`, 'warn');
   renderMobBtn();
 }
 /** Übungsboje: geborgen, wenn sie neben dem Boot liegt und das Boot steht; Warnungen bei Schraube und Überfahren */
@@ -957,8 +990,8 @@ const tasteVon = (e: KeyboardEvent) => (/^Digit\d$/.test(e.code) && !e.shiftKey 
 window.addEventListener('keydown', (e) => {
   // Startleiste offen: keine Spieltasten; Eingabe startet, Esc schließt
   if (einstellen) {
-    if (e.key === 'Escape') { if (!(startbild ? startbild.zurueck() : leiste.schliesseMehr()) && laeuft) schliesseLeiste(); }
-    else if (e.key === 'Enter' && e.target === document.body && !startbild?.offen) leisteEl().querySelector<HTMLButtonElement>('.los')!.click();
+    if (e.key === 'Escape') { if (!startbild.zurueck() && laeuft) schliesseLeiste(); }
+    else if (e.key === 'Enter' && e.target === document.body && !startbild.offen) startbild.dock.querySelector<HTMLButtonElement>('.los')!.click();
     return;
   }
   if ((e.target as HTMLElement).closest('input:not([type=range]):not([type=checkbox]), select, textarea')) return;
@@ -1197,7 +1230,7 @@ const RWS_DATEN = 'https://data.overheid.nl/en/dataset/61446-bathymetrie-nederla
 const DDM_BEDINGUNGEN = 'https://cms.dataforsyningen.dk/api/terms/file/Vilk%C3%A5r%20og%20betingelser%20for%20brug%20af%20marine%20data%20indeholdt%20i%20Danmarks%20Dybdemodel%2050%20m%20opl%C3%B8sning.pdf?prefix=dataforsyningen';
 /** Eine Zeile, aufklappbar: Ausgeschrieben schob der Text auf dem Smartphone die Startleiste über den ganzen Bildschirm */
 const attribution = el('details', { class: 'attribution' }, el('summary', {}, '© OpenStreetMap-Mitwirkende (ODbL) und weitere Quellen – nicht zur Navigation'), el('p', {}, 'Kartendaten © ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL); Liegeplätze, Nachbarboote, Flaggen, Stadtlichter sowie Farben und Fenster der Häuser erfunden, Werftkräne und Ausdehnung einzelner Untiefen geschätzt. Tiefen: ',
-  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte (Pula, Mali Lošinj: Echolot-Spuren aus ', el('a', { href: 'https://www.openseamap.org/', target: '_blank', rel: 'noopener' }, 'OpenSeaMap'), '). Häfen in Dänemark: Contains data from the Danish Geodata Agency, Denmark\'s Depth Model, 50 m resolution, 2026-12-09. Model and data are not suitable for navigation. (', el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Bedingungen'), '). Niederlande außer Goes, Middelburg und Zierikzee: ', el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Bodenhöhen von Rijkswaterstaat'), ' (CC0, umgerechnet auf den Wasserstand der Karte). Häuser in den Niederlanden: © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (CC BY 4.0, vereinfacht). Standorte der Bäume: ', el('a', { href: 'https://esa-worldcover.org/', target: '_blank', rel: 'noopener' }, '© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium'), ' (CC BY 4.0, ausgedünnt). Gelände und fernes Ufer in Deutschland, Dänemark und Kroatien: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. – nicht zur Navigation.'));
+  el('a', { href: 'https://emodnet.ec.europa.eu/en/bathymetry', target: '_blank', rel: 'noopener' }, 'EMODnet Bathymetry'), ', im Hafen und in den Rinnen Richtwerte (Pula, Mali Lošinj: Echolot-Spuren aus ', el('a', { href: 'https://www.openseamap.org/', target: '_blank', rel: 'noopener' }, 'OpenSeaMap'), '). Häfen in Dänemark: Contains data from the Danish Geodata Agency, Denmark\'s Depth Model, 50 m resolution, 2026-12-09. Model and data are not suitable for navigation. (', el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Bedingungen'), '). Niederlande außer Goes, Middelburg und Zierikzee: ', el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Bodenhöhen von Rijkswaterstaat'), ' (CC0, umgerechnet auf den Wasserstand der Karte). Häuser in den Niederlanden: © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (CC BY 4.0, vereinfacht). Standorte der Bäume: ', el('a', { href: 'https://esa-worldcover.org/', target: '_blank', rel: 'noopener' }, '© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium'), ' (CC BY 4.0, ausgedünnt). Gelände und fernes Ufer in Deutschland, Dänemark, den Niederlanden und Kroatien: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. – nicht zur Navigation.'));
 const quelleFeuer = el('span', {});
 /** kurze Quellenangabe im Bild, solange ein echter Hafen zu sehen ist */
 const quelleHaeuser = el('span', {}, ', Häuser © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ', vereinfacht)');
@@ -1249,11 +1282,11 @@ function renderAufgabe() {
   aufgabeCard.classList.toggle('mini', aufgabeMini);
   aufgabeCard.replaceChildren(
     el('div', { class: 'lesson-head' }, ...(frei ? [] : [el('span', { class: 'tag' }, 'Aufgabe')]), el('b', {}, frei ? 'Frei fahren' : harbor.tasks[st.task].title),
-      ...(!frei && vor ? [knopf('▶ Vorführen', () => startLesson(vor, true), 'ghost', 'Das Boot fährt die Aufgabe einmal selbst vor, mit Erklärung zum Nachmachen (im Übungshafen)')] : []),
+      ...(!frei && vor ? [knopf('▶ Vorführen', () => { merkeZuvor(true); startLesson(vor, true); }, 'ghost', 'Das Boot fährt die Aufgabe einmal selbst vor, mit Erklärung zum Nachmachen (im Übungshafen)')] : []),
       knopf(aufgabeMini ? '▾' : '▴', () => { clearTimeout(freiUhr); aufgabeMini = !aufgabeMini; localStorage.setItem('hafen.aufgabe.klein', aufgabeMini ? '1' : '0'); renderAufgabe(); }, 'ghost fold', aufgabeMini ? 'Text zeigen' : 'Text einklappen – mehr Sicht'),
-      ...(frei ? [knopf('✕', () => { freiZu = true; renderAufgabe(); }, 'ghost fold', 'Schließen')] : [])),
+      frei ? knopf('✕', () => { freiZu = true; renderAufgabe(); }, 'ghost fold', 'Schließen') : knopf('✕', freiWeiter, 'ghost fold', 'Aufgabe beenden, von hier aus frei weiterfahren')),
     el('p', { class: 'intro' }, harbor.tasks[st.task].text),
-    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`, ...(bewertung ? bewertungsText(bewertung) : [])), el('div', { class: 'btnrow' }, knopf('↺ Nochmal', restart, 'primary'), rueckblickKnopf(), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
+    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`, ...(bewertung ? bewertungsText(bewertung) : [])), el('div', { class: 'btnrow' }, knopf('Frei weiterfahren', freiWeiter, 'primary', 'Aufgabe beenden und von hier aus fahren, wohin du willst'), knopf('↺ Nochmal', restart), rueckblickKnopf(), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
   );
 }
 
@@ -1267,19 +1300,16 @@ let letzteWahl: Wahl = {
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, zeit: st.zeit,
 };
-/** Neuer Startbildschirm (Schalter „startbild“); null: die Startleiste wie bisher */
-let startbild: Startbild | null = null;
-const leisteEl = (): HTMLElement => startbild?.dock ?? leiste.root;
-const wechsel = wechselbild(() => leisteEl().offsetHeight);
+/** Startbildschirm (ADR 0046): entsteht weiter unten, vor dem ersten Aufteilen des Bilds */
+let startbild: Startbild;
+const wechsel = wechselbild(() => stage.vorbereiten());
 document.getElementById('viewport')!.after(wechsel.root);
 const leiste = startleiste(letzteWahl, {
   wechsel,
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
   geaendert: (w, fertig) => { if (laeuft) return; const zeit = st.zeit; setzeWind(w); if (zeit !== st.zeit) schreibeAdresse(); if (fertig) uebernimm(w, true); if (zeit !== st.zeit && !blenden) void blende(st.zeit, () => {}, false); },
-  los: (w) => { startbild?.gestartet(w); schliesseLeiste(w); },
+  los: (w) => { startbild.gestartet(w); schliesseLeiste(w); },
 });
-document.getElementById('app')!.append(leiste.root);
-/** Nur hier gabelt sich der Weg: Schalter an, dann übernimmt der Startbildschirm die Regler der Startleiste. Lädt er nicht, bleibt die Leiste */
 /** Tageszeit mit Blende wechseln (Bild in hafen.css): zudecken, umstellen, im Hintergrund übersetzen, aufblenden */
 const blendeEl = el('div', { id: 'tagblende', 'aria-hidden': 'true' }, el('i'), el('b'));
 document.getElementById('viewport')!.after(blendeEl);
@@ -1295,25 +1325,10 @@ async function blende(z: Zeit, stelleUm: () => void, weich = true) {
     await satt;
   } finally { if (!--blenden) blendeEl.classList.remove('an'); }
 }
-async function baueStartbild() {
-  if (startbild || !schalter('startbild')) return;
-  document.body.classList.add('mit-startbild');
-  try {
-    const m = await import('./startbild');
-    // Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
-    startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, blende });
-    // auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
-    zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
-    document.getElementById('app')!.append(startbild.dock, startbild.root);
-    new ResizeObserver(() => { if (einstellen) focusView(); }).observe(startbild.dock);
-    stage.setRuhe(() => !ersterRahmen && !!startbild?.offen);
-  } catch (e) { console.error(e); startbild = null; document.body.classList.remove('mit-startbild'); }
-}
 // ── Stelle merken und als Link teilen ─────────────────────────────────
 const stelleGilt = () => !!stelle && !lesson && st.task === 'frei' && st.harbor === stelle.hafen;
 const stellenName = (s: Stelle) => (s.name ? `„${s.name}“` : 'aus dem Link');
 const stelleText = el('span', {}), stelleWeg = el('button', { type: 'button', class: 'ghost' }, 'Normaler Start'), stelleZeile = el('div', { class: 'sl-stelle' }, stelleText, stelleWeg);
-leiste.root.querySelector('.sl-was')!.append(stelleZeile);
 stelleWeg.addEventListener('click', () => { stelle = null; schreibeAdresse(); renderStelle(); if (!laeuft) restart(); });
 function renderStelle() {
   stelleZeile.hidden = !stelleGilt();
@@ -1342,6 +1357,8 @@ function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromD
 /** Wahl der Startleiste ins Spiel übernehmen und an den Start setzen */
 function uebernimm(w: Wahl, vorschau: boolean) {
   const l = w.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === w.lektion) : undefined;
+  if (l && !vorschau) merkeZuvor(false);
+  if (!l) zuvor = null;
   if (lesson) endLesson();
   mode = w.modus === 'lektion' ? 'frei' : w.modus;
   setzeWind(w);
@@ -1361,6 +1378,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   // Das Spiel steht: ein Rechenschritt auf einer Kopie, damit die Segel im Bild schon zum Wind stehen
   if (vorschau) { step(mp, { ...sim }, input, environment(simTime), obstacles(), DT); return; }
   letzteWahl = w;
+  if (!l) gefahren = true;
   zaehle('modus', w.modus);
   if (!l) zaehle('hafen', hafenId);
   if (!l && w.belegung !== BELEGUNG_STANDARD) zaehle('belegung', w.belegung);
@@ -1385,9 +1403,9 @@ function fliege(knopf: DOMRect, zurueck: boolean, fertig: () => void) {
   flug = null;
   if (ruhig()) { fertig(); return; }
   document.body.classList.add('leiste-fliegt');
-  const a = leisteEl().getBoundingClientRect();
+  const a = startbild.dock.getBoundingClientRect();
   const ziel = `translate(${knopf.left - a.left}px, ${knopf.top - a.top}px) scale(${knopf.width / a.width}, ${knopf.height / a.height})`;
-  flug = leisteEl().animate([{ transform: 'none', opacity: 1 }, { opacity: 0.95, offset: 0.75 }, { transform: ziel, opacity: 0.3 }],
+  flug = startbild.dock.animate([{ transform: 'none', opacity: 1 }, { opacity: 0.95, offset: 0.75 }, { transform: ziel, opacity: 0.3 }],
     { duration: zurueck ? 320 : 750, easing: 'cubic-bezier(.5, 0, .3, 1)', direction: zurueck ? 'reverse' : 'normal' });
   flug.onfinish = () => { flug = null; document.body.classList.remove('leiste-fliegt'); fertig(); };
 }
@@ -1400,7 +1418,7 @@ function oeffneLeiste() {
   document.body.classList.add('einstellen');
   setPaused(true);
   leiste.setze(wahlAusSpiel(), true);
-  startbild?.imHafen();
+  startbild.imHafen();
   focusView(true);
   fliege(knopf, true, () => { if (einstellen) leiste.fokus(); });
 }
@@ -1450,7 +1468,7 @@ function renderLesson() {
   const again = el('button', { type: 'button', class: 'ghost' }, '↺ Lektion neu');
   again.addEventListener('click', () => restart());
   const end = el('button', { type: 'button', class: 'ghost' }, 'Beenden');
-  end.addEventListener('click', endLesson);
+  end.addEventListener('click', () => void verlasseLektion());
   const fold = el('button', { type: 'button', class: 'ghost fold', title: lessonMini ? 'Lektion ganz zeigen' : 'Nur den aktuellen Schritt zeigen – mehr Sicht' }, lessonMini ? '▾' : '▴');
   fold.addEventListener('click', () => { lessonMini = !lessonMini; localStorage.setItem('hafen.lektion.klein', lessonMini ? '1' : '0'); renderLesson(); });
   lessonCard.classList.toggle('mini', lessonMini);
@@ -1531,6 +1549,7 @@ document.getElementById('app')!.append(lampBtn);
 function setLampe(an: boolean) {
   if (an && !lampe.an) lampe.voraus();
   lampe.an = an;
+  if (!an) lampe.licht.intensity = 0;
   lampBtn.hidden = !stage.nacht;
   lampBtn.textContent = an ? '🔦 Lampe aus (Y)' : '🔦 Handlampe (Y)';
   lampBtn.classList.toggle('an', an);
@@ -1541,11 +1560,13 @@ function zeigerImBild(e: MouseEvent): [number, number] {
   const r = stage.renderer.domElement.getBoundingClientRect();
   return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
 }
+/** Tasten nur nennen, wo es wohl eine Tastatur gibt */
+const taste = (t: string) => (matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ` (${t})`);
 function renderMobBtn() {
   const k = mobKind(), inWater = !!k && mob.st.inWater;
   let txt = '';
-  if (inWater && !mob.st.ring && !(lesson && (ls.done || ls.fail))) txt = '🛟 Rettungsring werfen (X)';
-  else if (!lesson) txt = drill.on ? '✕ Übungsboje aufgeben (Z)' : '🛟 Boje über Bord (Z)';
+  if (inWater && !mob.st.ring && !(lesson && (ls.done || ls.fail))) txt = `🛟 Rettungsring werfen${taste('X')}`;
+  else if (!lesson) txt = drill.on ? `✕ Übungsboje aufgeben${taste('Z')}` : `🛟 Boje über Bord${taste('Z')}`;
   mobBtn.hidden = !txt;
   mobBtn.textContent = txt;
   // ruhig, solange nichts drängt; auffällig, wenn der Ring geworfen werden muss
@@ -2449,6 +2470,7 @@ function updateLineSafety(dt: number) {
 const foulBtn = el('button', { type: 'button', class: 'primary foulbtn', title: 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' }, '🤿 Schraube klarieren');
 foulBtn.hidden = true;
 document.getElementById('app')!.append(foulBtn);
+mooringView.beimProst = () => { sound.anstossen(); fluche('prost'); };
 /** Anlegebier von Hand (sonst nach geschaffter Aufgabe): alle ins Cockpit, anstoßen; noch einmal tippen beendet es */
 function anlegebier() {
   const an = !mooringView.cheers;
@@ -2635,6 +2657,7 @@ stage.onFrame.push((t, dt) => {
     const env = environment(simTime);
     const sf = lastForces?.sail;
     sound.update({
+      boot: st.boat,
       throttle: input.throttle, engineOn: !!st.boat.motor || !mp.sails || input.throttle !== 0,
       speed: Math.hypot(sim.u, sim.v), aws: scheinbarerWind(sim, env).speed,
       flog: sf ? Math.max(0, (Math.max(sf.main?.luff ?? 0, sf.head?.luff ?? 0, sf.mizzen?.luff ?? 0) - 0.2) / 0.6) : 0,
@@ -2721,6 +2744,15 @@ stage.onFrame.push((t, dt) => {
   if (hudT > 0.1) { hudT = 0; renderHud(); }
 });
 
+// ── Startbildschirm ───────────────────────────────────────────────────
+// Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
+startbild = baueStartbild({ leiste, stelle: stelleZeile, ueberblick: !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, adresse: schreibeAdresse, blende });
+// auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
+zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
+document.getElementById('app')!.append(startbild.dock, startbild.root);
+new ResizeObserver(() => { if (einstellen) focusView(); }).observe(startbild.dock);
+stage.setRuhe(() => !ersterRahmen && startbild.offen);
+
 // ── Kompaktes Layout (Smartphone, Tablet hochkant) ────────────────────
 // Das Steuer bleibt immer sichtbar; der Info-Kasten öffnet als Sheet darüber.
 function setInfo(an: boolean) {
@@ -2743,7 +2775,6 @@ window.addEventListener('resize', applyHafenLayout);
 applyHafenLayout();
 // Höhe des Steuers als CSS-Variable: Instrumente und Sheets liegen darüber
 new ResizeObserver(() => { document.body.style.setProperty('--helm-h', `${helmEl.offsetHeight}px`); focusView(); }).observe(helmEl);
-new ResizeObserver(() => { if (einstellen) focusView(); }).observe(leiste.root);
 /** Das Bild rückt in den freien Teil: über die Startleiste bzw. hochkant über den Steuerstand, der dort die ganze
  *  Breite einnimmt – sonst liegt das Boot dahinter. weich: gleitend beim Öffnen und Schließen der Startleiste */
 function focusView(weich = false) {
@@ -2752,7 +2783,7 @@ function focusView(weich = false) {
   let ziel: Feld | null = null;
   if (einstellen || (b.contains('compact') && !b.contains('side-sheet'))) {
     const top = (einstellen ? topbar : hud).getBoundingClientRect().bottom;
-    const bottom = einstellen ? window.innerHeight - leisteEl().offsetHeight : helmEl.getBoundingClientRect().top;
+    const bottom = einstellen ? window.innerHeight - startbild.dock.offsetHeight : helmEl.getBoundingClientRect().top;
     ziel = { x: 0, y: top - vr.top, w: vr.width, h: Math.max(100, bottom - top) };
   }
   const von = feld ?? ganz, nach = ziel ?? ganz, lauf = ++feldLauf, t0 = performance.now();
@@ -2775,8 +2806,10 @@ restart();
 renderBoatInfo();
 setPaused(true);
 uebernimm(leiste.wahl, true);
-void baueStartbild();
-void schalterGeholt.then(baueStartbild);
+// Der Überblick braucht die 3D-Szene nicht: gleich zeigen. Die Zeichenprogramme übersetzt der Browser derweil nebeneinander; beim ersten Bild
+// geschähe es nacheinander und hielte die Seite an (E19)
+if (startbild.offen) geladen();
+void stage.vorbereiten().then(() => startbild.vorladen());
 
 // Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern
 (window as unknown as { __hafen: unknown }).__hafen = {
@@ -2787,10 +2820,16 @@ void schalterGeholt.then(baueStartbild);
   setTask: (t: TaskId) => { st.task = t; mode = t === 'frei' ? 'frei' : 'aufgabe'; harborView.setTask(harbor.tasks[t]); restart(); },
   /** Hafen in der Startleiste wählen, ohne die Karte zu öffnen (Browser-Test) */
   waehleHafen: (id: string) => leiste.waehleHafen(id),
+  /** Entwurf vor dem Start und seine Regler (Browser-Test) */
+  leiste,
   setBoat: (id: string) => { setBoat(findBoat(id, HARBOR_BOATS)!); },
   depthAt: (x: number, y: number) => tiefeHier(x, y),
   isWater: (x: number, y: number) => isWater(x, y),
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
+  /** Skipper etwas sagen lassen (Bilder, Test) */
+  sagt: (g: Fluchgrund) => fluche(g),
+  /** Liegeplatz der laufenden Aufgabe (Bilder) */
+  get platz() { return harbor.tasks[st.task].zone; },
   get mob() { return mob.st; }, get lessonApi() { return lessonApi(); },
   get boot() { return boatGroup; }, get nachbarNeigung() { return harborView.nachbarNeigung; }, get segelOben() { return sailView.group.visible; },
   /** Boot vorbeifahren lassen, das Wellen zieht (Browser-Test) */

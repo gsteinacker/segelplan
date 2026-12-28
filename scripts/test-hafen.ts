@@ -245,6 +245,8 @@ if (dran()) {
     // alle 20 s eine Panne: nie zweimal derselbe Spruch hintereinander, nach drei Pannen auch Wutanfälle
     let wuerfel = 0; const laune = new Skipperlaune(() => (wuerfel = (wuerfel + 0.37) % 1)), a = Array.from({ length: 24 }, (_, i) => laune.sagt('kai', i * 20));
     report('Skipper flucht', a.every((t, i) => !!t && (!i || t !== a[i - 1])) && new Set(a).size > 10, `${new Set(a).size} verschiedene Sprüche in ${a.length} Stößen`);
+    const prost = Array.from({ length: 12 }, (_, i) => { laune.neu(); return laune.sagt('prost', 1000 + i * 60); });
+    report('Trinksprüche beim Anlegebier', prost.every((p) => !!p) && new Set(prost).size === prost.length && prost.some((p) => /Rasmus|Neptun/.test(p!)), `${new Set(prost).size} verschiedene bei ${prost.length} Anlegern`);
     laune.neu(); const heck = laune.sagt('heck', 0) ?? '';
     report('Skipper flucht über das Heck', /Heck|Hinten|hinten|HINTEN|Vorn/.test(heck) && dauer(heck) >= 5.5 && dauer(heck) <= 10, `${heck} (${dauer(heck).toFixed(1)} s)`);
     laune.neu(); const ruhig = laune.sagt('geschafft', 0), leine = laune.sagt('leine', 1), nochmal = laune.sagt('leine', 14), unterbricht = laune.sagt('schraube', 15, true), drein = laune.sagt('kai', 16), fest = laune.sagt('geschafft', 40);
@@ -767,7 +769,7 @@ if (dran()) {
   // Richtfeuer Oudeschild: auf der Einfahrtslinie (291°) zu sehen, daneben dunkel; Notlichter brennen nicht
   const ou = PLANS.find((p) => p.id === 'oudeschild')!, st = ou.data.feuer.find((f) => f.name === 'STUURLICHT')!;
   const ab = (peil: number) => feuerFarbe(st, st.x - 500 * Math.sin((peil * Math.PI) / 180), st.y - 500 * Math.cos((peil * Math.PI) / 180));
-  report('Richtfeuer Oudeschild', ab(291) === 'W' && ab(280) === null && ab(302) === null && feuerFarbe(st, ou.start.x, ou.start.y) === 'W' && ou.data.feuer.length === 4, `291° ${ab(291)}, 280° ${ab(280) ?? 'dunkel'}, 302° ${ab(302) ?? 'dunkel'}, ${ou.data.feuer.length} Feuer`);
+  report('Richtfeuer Oudeschild', ab(291) === 'W' && ab(280) === null && ab(302) === null && feuerFarbe(st, ou.start.x, ou.start.y) === 'W' && ou.data.feuer.filter((f) => !f.fern).length === 4, `291° ${ab(291)}, 280° ${ab(280) ?? 'dunkel'}, 302° ${ab(302) ?? 'dunkel'}, ${ou.data.feuer.filter((f) => !f.fern).length} eigene Feuer`);
   // Gemessene Häuser (3DBAG) stehen auf den Umrissen aus OpenStreetMap: prüft die Umrechnung aus dem niederländischen Gitter
   const lage: string[] = []; let daneben = false;
   for (const p of PLANS.filter((q) => q.gemessen)) {
@@ -984,7 +986,12 @@ if (dran()) {
     const h = buildPlanHarbor(b, p), z = h.tasks.laengsseits?.zone, po = h.points.filter((q) => q.kind === 'poller');
     const weg = po.filter((q) => !h.areas.some((a) => rand(a.pts, q.x, q.y) < 1.55)).length;
     if (weg) falsch.push(`${p.id}: ${weg} neben der Kante`);
-    if (p.promenade && po.filter((q) => q.pfahl && Math.hypot(q.x - z!.x, q.y - z!.y) < 9).length < 4) falsch.push(`${p.id}: zu wenige Pfähle am Platz`);
+    // Riva an der Adria: keine Pfähle, sondern Poller an der Kante, im Mittel mindestens alle 20 m
+    if (p.promenade && p.land === 'HR') for (const [i, line] of p.promenade.entries()) {
+      const strecken = line.slice(1).map((q, k) => [line[k], q]), lang = strecken.reduce((t, [u, v]) => t + Math.hypot(v[0] - u[0], v[1] - u[1]), 0);
+      const an = po.filter((q) => strecken.some(([[ax, ay], [bx, by]]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(q.x - ax - t * dx, q.y - ay - t * dy) < 2.5; })).length;
+      if (an < lang / 20 || po.some((q) => q.pfahl)) falsch.push(`${p.id}: Riva ${i + 1} mit ${an} Pollern auf ${Math.round(lang)} m`);
+    } else if (p.promenade && po.filter((q) => q.pfahl && Math.hypot(q.x - z!.x, q.y - z!.y) < 9).length < 4) falsch.push(`${p.id}: zu wenige Pfähle am Platz`);
   }
   report('Poller an der Kante', !falsch.length, falsch.join(', ') || `${PLANS.length} Häfen`);
 }

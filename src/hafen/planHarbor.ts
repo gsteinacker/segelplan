@@ -3,6 +3,7 @@ import { bahnPunkte } from './brueckenstau';
 import type { BoatPreset } from '../model/types';
 import { naheAn, punktIn } from '../model/umriss';
 import BERGE from './berge.json';
+import BRUECKEN from './bruecken.json';
 import WINDRAEDER from './windraeder.json';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
@@ -94,7 +95,7 @@ const BUILDING_COLORS: [string, string][] = [
 
 /** Bauweise und übliche Geschosse je Land (Faustregel) */
 const BAUWEISE: Record<string, { land: Hausland; geschosse: [number, number] } | undefined> = {
-  DK: { land: 'dk', geschosse: [1, 2] }, NL: { land: 'nl', geschosse: [1, 2] }, HR: { land: 'hr', geschosse: [2, 3] },
+  DK: { land: 'dk', geschosse: [1, 2] }, NL: { land: 'nl', geschosse: [1, 2] }, HR: { land: 'hr', geschosse: [2, 3] }, DE: { land: 'de', geschosse: [1, 2] },
 };
 /** erfundene Bootsnamen und Heimathäfen je Flagge */
 /** Höhe (m), die der Import einträgt, wenn die Karte keine nennt (rund 90 % der Häuser) */
@@ -126,10 +127,11 @@ const TAUFE: Record<Land, [string[], string[]]> = {
   NL: [['Zeemeeuw', 'Vrijheid', 'Noorderlicht'], ['Enkhuizen', 'Harlingen', 'Amsterdam']],
 };
 
-const bboxOf = (pts: P[]) => ({
-  x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])),
-  y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])),
-});
+const bboxOf = (pts: P[]) => {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return { x0, x1, y0, y1 };
+};
 /** Ankerlieger liegen mit dem Bug zum Wind, eine Kettenlänge vom Anker; jeder ein paar Grad anders (Modell, ohne Strom) */
 function legeInDenWind(n: Neighbor, windFromDeg: number) {
   const a = n.anker!, w = rad(90 - windFromDeg + 9 * Math.sin(a.x * 0.31 + a.y * 0.17)), d = a.kette + n.boat.hull.loa / 2;
@@ -182,6 +184,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   for (const pts of D.land) addSolid(pts, 'land', 1.3, 1.3);
   for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h, m.holz);
 
+  // Schwimmdocks samt Betondalben: fest, und sie halten den Wind ab
+  for (const w of cfg.wahrzeichen ?? []) if (w.art === 'dock') {
+    const psi = rad(w.psiDeg), teile = [orientedRect(w.x, w.y, psi, w.l, w.b)];
+    if (w.dalbe) { const [u, v, r] = w.dalbe; teile.push(orientedRect(w.x + u * Math.cos(psi) - v * Math.sin(psi), w.y + u * Math.sin(psi) + v * Math.cos(psi), psi, 1.8 * r, 1.8 * r)); }
+    for (const pts of teile) { obstacles.push({ pts, closed: true, kind: 'kai' }); solids.push(pts); }
+    shelters.push({ ...bboxOf(teile[0]), h: w.h, pts: teile[0] });
+  }
+
   // Stege: Linien mit Breite → Rechtecke je Abschnitt; Klampen an beiden Kanten
   interface PierLine { line: P[]; w: number; h: number }
   const pierLines: PierLine[] = [];
@@ -199,6 +209,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       }
     }
   }
+  // Zugänge zu Stegen, die sonst kein Land erreichen (scripts/import-bruecken.ts): ohne Klampen
+  if (!cfg.ohneBruecken) for (const [ax, ay, bx, by, w] of (BRUECKEN as Record<string, number[][]>)[cfg.id] ?? []) addSolid(orientedRect((ax + bx) / 2, (ay + by) / 2, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay), w), 'steg', 1, 0);
   // Seezeichen: Tonnen sind Hindernisse (kleine Kreise)
   for (const m of D.marks) {
     const r = m.kind.startsWith('bake') ? 0.25 : 0.6;
@@ -225,11 +237,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     return { wand, dach, h: 2.7, zelt: undefined };
   };
   const geschaetzt = hoeheNachGrundriss([...D.buildings, ...(D.stadt ?? [])], !!BAUWEISE[cfg.land ?? 'DK']);
+  // Ohne Höhenangabe ist ein Haus, das ganz im Wasser oder auf einem Steg steht, eine Hafenmeisterei, ein Kassenhäuschen oder Badehaus: ein Geschoss (Faustregel)
+  const trockenes = [...D.land, ...D.moles.map((m) => m.pts)], trocken = (x: number, y: number) => trockenes.some((l) => pointIn(l as P[], x, y));
+  const freistehend = (pts: P[]) => !trocken(pts.reduce((q, p) => q + p[0], 0) / pts.length, pts.reduce((q, p) => q + p[1], 0) / pts.length) && !pts.some(([x, y]) => trocken(x, y));
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
-    b = { ...b, h: geschaetzt(b) };
+    b = { ...b, h: b.h === OHNE_HOEHE && freistehend(b.pts) ? Math.min(3.4, geschaetzt(b)) : geschaetzt(b) };
     const einzeln = badehuette(b.pts) ?? cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
-    const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
+    const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[(b.c + (farben.length > 6 ? 6 * Math.floor(Math.abs(b.pts[0][0] * 7.3 + b.pts[0][1] * 3.1)) : 0)) % farben.length] /* die Karte zählt nur bis sechs; längere Paletten verteilt die Lage */, fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
+    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(einzeln && 'halle' in einzeln && einzeln.halle ? { halle: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
   };
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
@@ -324,9 +339,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   for (const ar of areas) for (let i = 0; i < ar.pts.length; i++) edges.push([ar.pts[i], ar.pts[(i + 1) % ar.pts.length]]);
   const sheltered = (x: number, y: number) => {
     let hits = 0;
-    for (let k = 0; k < 16; k++) {
+    // Kanten außer Reichweite trifft kein Strahl: vorab weglassen (1 m Reserve)
+    const w = schutz + 1, nahe = edges.filter(([[ax, ay], [bx, by]]) => (ax > x - w || bx > x - w) && (ax < x + w || bx < x + w) && (ay > y - w || by > y - w) && (ay < y + w || by < y + w));
+    for (let k = 0; k < 16 && hits < 11 && hits + 16 - k >= 11; k++) {
       const dx = Math.cos((k * Math.PI) / 8), dy = Math.sin((k * Math.PI) / 8);
-      for (const [[ax, ay], [bx, by]] of edges) {
+      for (const [[ax, ay], [bx, by]] of nahe) {
         const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
         if (Math.abs(den) < 1e-9) continue;
         const t = ((ax - x) * ey - (ay - y) * ex) / den, u = ((ax - x) * dy - (ay - y) * dx) / den;
@@ -335,8 +352,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     }
     return hits >= 11;
   };
-  // Promenade: Die Pfähle mit den weißen Köpfen (src/view/promenade.ts) sind die Poller, andere gibt es dort nicht
-  if (cfg.promenade) {
+  // Promenade: Die Pfähle mit den weißen Köpfen (src/view/promenade.ts) sind die Poller, andere gibt es dort nicht. An der Adria bleiben die Poller
+  if (cfg.promenade && cfg.land !== 'HR') {
     const pfaehle = promenadenPfaehle(cfg.promenade), top = areas.find((a) => a.kind === 'land')?.top ?? 1.3;
     for (let i = points.length - 1; i >= 0; i--) if (points[i].kind === 'poller' && pfaehle.some(([x, y]) => Math.hypot(points[i].x - x, points[i].y - y) < 5)) points.splice(i, 1);
     for (const [x, y] of pfaehle) points.push({ x, y, z: top + 0.7, kind: 'poller', pfahl: true });
@@ -358,7 +375,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
         if (!nah.some((h) => polyDist(h.h, x, y) < weit) || nah.some((h) => pip(h.h, x, y) || polyDist(h.h, x, y) < 0.8)) continue;
         if (schon.some((p) => Math.hypot(p.x - x, p.y - y) < 5) || areas.some((q) => q !== ar && (pip(q.pts, x, y) || pip(q.pts, x - nx * 2, y - ny * 2)))) continue;
         if (!pip(ar.pts, x, y) || pip(ar.pts, x - nx * 4, y - ny * 4) || !sheltered(x - nx * 5, y - ny * 5)) continue;
-        neu.push({ x, y, z: ar.top + 0.3, kind: 'poller' });
+        neu.push({ x, y, z: ar.top + 0.3, kind: 'poller', kai: true });
       }
     }
     points.push(...neu);
@@ -371,7 +388,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     return boxRects.some((r) => r[0][0] > x0 - weit && r[0][0] < x1 + weit && r[0][1] > y0 - weit && r[0][1] < y1 + weit && probe.some(([x, y]) => pip(r, x, y)));
   };
   // Muringplätze am Stadtkai: die Kaikante wie ein Steg ohne Breite; auf der Landseite passt kein Boot
-  const plaetze: { line: P[]; w: number; gasse?: number }[] = [...pierLines, ...(cfg.muringkai ?? []).map((k) => ({ line: k.line as P[], w: 0, gasse: k.gasse }))];
+  const plaetze: { line: P[]; w: number; gasse?: number }[] = [...pierLines, ...[...cfg.muringkai ?? [], ...cfg.boxkai ?? []].map((k) => ({ line: k.line as P[], w: 0, gasse: k.gasse }))];
   plaetze.forEach((p, pi) => {
     // vom Land aus nach außen
     const d0 = Math.min(...D.land.map((l) => polyDist(l, ...p.line[0])));
@@ -403,6 +420,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
           if (probe.some(([x, y]) => solidNear(x, y, 0.25) || inBerth(x, y))) continue;
           if (!muring && pile.some(([x, y]) => solidNear(x, y, 1.0))) continue;
           if (boxNah(probe)) continue;
+          if (p.w && cfg.laengs?.some((q) => cx > q.x0 && cx < q.x1 && cy > q.y0 && cy < q.y1)) continue;
           if (cfg.ohnePlaetze?.some((q) => cx > q.x0 && cx < q.x1 && cy > q.y0 && cy < q.y1)) continue;
           // Fahrwasser vor den Dalben frei halten (mindestens 14 m bis zu Land, Steg oder anderer Box)
           const halb = (p.gasse ?? 14) / 2, fx = ex + nx * (boxL + halb), fy = ey + ny * (boxL + halb);
@@ -685,7 +703,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     text: `Fahr langsam in die freie Box ${cfg.boxText} (${boxW.toFixed(1)} m breit, grün markiert). An einer Seite liegt ein schmaler Ausleger, der niemanden trägt: Die Crew zieht die Leine vom Boot aus durch den Bügel an seiner Spitze. Fest bist du mit beiden Vorleinen und einer Leine am Ausleger.`,
     needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, schwimmstege: cfg.schwimmstege, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, nation: cfg.land ?? 'DK', tide: cfg.tide, schwimmstege: cfg.schwimmstege, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : cfg.ostsee || (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
@@ -707,7 +725,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     if (berth) reserviert.push(berth.rect);
     /** dicht abgetasteter Umriss */
     const probe = (pts: P[]) => pts.flatMap(([x, y], i) => { const [bx, by] = pts[(i + 1) % pts.length], n = Math.max(1, Math.ceil(Math.hypot(bx - x, by - y) / 1.2)); return Array.from({ length: n }, (_, k): P => [x + ((bx - x) * k) / n, y + ((by - y) * k) / n]); });
-    const beruehrt = (a: P[], b: P[], luft: number) => { const A = bboxOf(a), B = bboxOf(b); return A.x0 < B.x1 + luft && A.x1 > B.x0 - luft && A.y0 < B.y1 + luft && A.y1 > B.y0 - luft && (a.some(([x, y]) => pip(b, x, y) || polyDist(b, x, y) < luft) || b.some(([x, y]) => pip(a, x, y))); };
+    /** Umschließende Rechtecke merken: jeder Umriss wird mit hunderten verglichen */
+    const kaesten = new WeakMap<P[], ReturnType<typeof bboxOf>>(), kasten = (p: P[]) => { let k = kaesten.get(p); if (!k) kaesten.set(p, k = bboxOf(p)); return k; };
+    const beruehrt = (a: P[], b: P[], luft: number) => { const A = kasten(a), B = kasten(b); return A.x0 < B.x1 + luft && A.x1 > B.x0 - luft && A.y0 < B.y1 + luft && A.y1 > B.y0 - luft && (a.some(([x, y]) => pip(b, x, y) || polyDist(b, x, y) < luft) || b.some(([x, y]) => pip(a, x, y))); };
     const boote = () => obstacles.filter((q) => q.kind === 'boot').map((q) => q.pts as P[]);
     let da = boote(), ausweich = false;
     /** Platz für einen Umriss? Nichts Festes, kein Boot, keine Dalbe, genug Wasser */
@@ -719,7 +739,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     const start = cfg.startAufgabe ?? cfg.start, von: P = [start.x, start.y];
     const gehe = (ziel: P, ab: P = von) => { const w = sucheWeg(obstacles, ab, ziel, eng, nass, cfg.engstelle ? 1 : 2.5); if (w) wege.push(w); return w; };
     const dazu = (n: Neighbor) => {
-      const poly = boatPoly(n.boat, n.x, n.y, n.psi), o = obstacles.findIndex((q) => q.kind === 'boot' && neighbors.some((m) => m.anker && Math.hypot(m.x - (q.pts[0][0] + q.pts[Math.floor(q.pts.length / 2)][0]) / 2, m.y - (q.pts[0][1] + q.pts[Math.floor(q.pts.length / 2)][1]) / 2) < m.boat.hull.loa / 2));
+      const poly = boatPoly(n.boat, n.x, n.y, n.psi), ankernde = neighbors.filter((m) => m.anker), o = !ankernde.length ? -1 : obstacles.findIndex((q) => q.kind === 'boot' && ankernde.some((m) => Math.hypot(m.x - (q.pts[0][0] + q.pts[Math.floor(q.pts.length / 2)][0]) / 2, m.y - (q.pts[0][1] + q.pts[Math.floor(q.pts.length / 2)][1]) / 2) < m.boat.hull.loa / 2));
       const h: Obstacle = { pts: poly, closed: true, kind: 'boot' }, sh = { ...bboxOf(poly), h: 1.6, pts: poly };
       // Ankerlieger bleiben die letzten in beiden Listen (siehe schwojen)
       if (o < 0) { obstacles.push(h); shelters.push(sh); } else { const s = shelters.findIndex((q) => q.pts === obstacles[o].pts); shelters.splice(s < 0 ? shelters.length : s, 0, sh); obstacles.splice(o, 0, h); }
@@ -790,8 +810,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     for (const s of cfg.stau ?? []) { const b = Math.max(8, ...s.bahnen.flat().map((q) => Math.abs(q[1]))) + 6; for (let i = 0; i + 1 < s.linie.length; i++) { const [ax, ay] = s.linie[i], [bx, by] = s.linie[i + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 6); for (let k = 0; k <= n; k++) sperren.push({ p: [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n], r: b }); } }
     const wegPunkte = wege.flat();
     const frei2 = (u: P[], tief: number) => {
+      let dicht: P[];
       const k = bboxOf(u), nah = (x: number, y: number, r: number) => x > k.x0 - r && x < k.x1 + r && y > k.y0 - r && y < k.y1 + r && (pip(u, x, y) || polyDist(u, x, y) < r);
-      if (sperren.some((s) => nah(s.p[0], s.p[1], s.r)) || wegPunkte.some(([x, y]) => nah(x, y, platz)) || reserviert.some((r) => beruehrt(probe(u), r, 0))) return false;
+      if (sperren.some((s) => nah(s.p[0], s.p[1], s.r)) || wegPunkte.some(([x, y]) => nah(x, y, platz)) || (dicht = probe(u), reserviert.some((r) => beruehrt(dicht, r, 0)))) return false;
       if (cfg.ohnePlaetze?.some((q) => u.some(([x, y]) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1))) return false;
       if (!passt(u, Math.min(tief, 1.6))) return false;
       da.push(u); return true;
@@ -876,7 +897,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       if (cfg.schleuse) for (let a = -cfg.schleuse.l / 2 - 45; a <= cfg.schleuse.l / 2 + 45; a += 8) tabu.push({ p: [cfg.schleuse.x + a * Math.cos(cfg.schleuse.psi), cfg.schleuse.y + a * Math.sin(cfg.schleuse.psi)], r: 14 });
       for (const s of cfg.stau ?? []) for (const bahn of s.bahnen) for (const p of bahnPunkte(s.linie, bahn)) tabu.push({ p, r: 4.5 });
       for (const l of Object.values(cfg.schleuse?.aus ?? {})) for (let i = 0; i + 1 < l.length; i++) { const [ax, ay] = l[i], [bx, by] = l[i + 1], m = Math.ceil(Math.hypot(bx - ax, by - ay) / 3); for (let k = 0; k < m; k++) tabu.push({ p: [ax + ((bx - ax) * k) / m, ay + ((by - ay) * k) / m], r: 3 }); }
-      const erlaubt = (u: P[]) => { const k = bboxOf(u), nah = (x: number, y: number, r: number) => x > k.x0 - r && x < k.x1 + r && y > k.y0 - r && y < k.y1 + r && (pip(u, x, y) || polyDist(u, x, y) < r); return !tabu.some((q) => nah(q.p[0], q.p[1], q.r)) && !wegPunkte.some(([x, y]) => nah(x, y, platz)) && !reserviert.some((r) => beruehrt(probe(u), r, 0)); };
+      const erlaubt = (u: P[]) => { let dicht: P[]; const k = bboxOf(u), nah = (x: number, y: number, r: number) => x > k.x0 - r && x < k.x1 + r && y > k.y0 - r && y < k.y1 + r && (pip(u, x, y) || polyDist(u, x, y) < r); return !tabu.some((q) => nah(q.p[0], q.p[1], q.r)) && !wegPunkte.some(([x, y]) => nah(x, y, platz)) && (dicht = probe(u), !reserviert.some((r) => beruehrt(dicht, r, 0))); };
       const ufer: { x: number; y: number; u: P; n: P; weit: number; d: number; i: number }[] = [];
       const bezug: P[] = [mitte, von, ...(cfg.klapp ?? []).map((k): P => [k.x, k.y]), ...(cfg.schleuse ? [[cfg.schleuse.x, cfg.schleuse.y] as P] : [])];
       let nr = 0;

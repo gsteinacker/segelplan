@@ -66,6 +66,16 @@ export interface Windrad { x: number; y: number; nabe: number; rotor: number }
 export interface Schiff { art: 'segler' | 'faehre' | 'dampfer' | 'rahsegler' | 'frachter'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 interface Beltbruecke { x: number; y: number; psiDeg: 0; von: [number, number]; bis: [number, number]; h: number; pfeiler: number[]; turm: number; b: number }
+/** Halle einer Werft: Rechteck [u0, v0, u1, v1] im Rahmen der Werft, Höhe h. `giebel`: so viele Schiffe mit flachem Giebeldach, Firste längs u.
+ *  Alles Weitere sitzt auf der Seite `schau` (Maße in m ab ihrer linken Ecke): Fensterstreifen, Tor [von, bis, Höhe], Band [unten, oben], Schriftzüge */
+export interface Werftteil {
+  r: [number, number, number, number]; h: number; wand: string; dach: string; giebel?: number; schau?: 'u+' | 'u-' | 'v+' | 'v-';
+  streifen?: { n: number; breit: number; unten: number; oben: number; /** nur bis hierher (m), sonst die ganze Seite */ bis?: number }; tor?: [number, number, number]; band?: [number, number];
+  schrift?: { text: string; mitte: number; z: number; breit: number; hoch: number; farbe: string; /** eigene Tafel statt der Wandfarbe */ grund?: string }[];
+  /** Farbfelder auf der Schauseite: von, bis, unten, oben, Farbe */ felder?: [number, number, number, number, string][];
+  /** kleine Fenster auf der Schauseite: erstes, Abstand, Anzahl, Unterkante */ fenster?: [number, number, number, number][];
+  /** so viele weiße Lichtkuppeln in Reihe auf dem flachen Dach */ kuppeln?: number;
+}
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'bake'; x: number; y: number; psiDeg: number }
   /** Windmühle: b = Durchmesser unten, h = Höhe bis zur Haube; psiDeg: wohin die Flügel schauen */
@@ -119,10 +129,13 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Columbus-Center, Bremerhaven: Sockel bis h auf dem Umriss pts, darauf Hochhausteile [Höhe, Umriss] und Dachaufbauten [x, y, Höhe, von], alles in m im Hafenplan */
   | { art: 'columbus'; x: number; y: number; psiDeg: 0; h: number; pts: [number, number][]; tuerme: [number, [number, number][]][]; aufbau: [number, number, number, number][] }
   | { art: 'elbphilharmonie'; x: number; y: number; psiDeg: 0; h1: number; h: number; pts: [number, number][] }
+  /** Werfthallen (src/view/werft.ts), Teile im Rahmen psiDeg um x, y */
+  | { art: 'werft'; x: number; y: number; psiDeg: number; teile: Werftteil[] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
-  | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
+  /** Schwimmdock; kraene: Kräne auf den Seitenkästen [Ort längs, Seite, Farbe], dalbe: runder Betondalben [u, v, Radius] im Rahmen des Docks */
+  | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; farbe?: string; boden?: string; kraene?: [number, 1 | -1, string][]; dalbe?: [number, number, number] }
   /** Brücken als Kulisse, in Weltkoordinaten von … bis: Durchfahrtshöhe h, Pfeiler in m ab `von`. Fachwerk: Kasten auf Strompfeilern, über ihnen höher (Kleiner Belt, 1935);
    *  Hängebrücke: zwei Pylone der Höhe turm, Tragseile und Hänger (Kleiner Belt, 1970) */
   | ({ art: 'fachwerkbruecke' } & Beltbruecke) | ({ art: 'haengebruecke' } & Beltbruecke)
@@ -149,7 +162,7 @@ export function promenadenPfaehle(linien: [number, number][][]): [number, number
     return aus;
   });
 }
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** steht am bebauten Stadtkai: Dort ist gepflastert */ kai?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'anker' | 'muring';
@@ -203,6 +216,7 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   if (w.art === 'burg') return punktIn(w.pts, x, y) || punktIn(w.hof, x, y);
   if (w.art === 'stadtmauer') return w.tuerme.some((t) => punktIn(t.pts, px, py));
   if (w.art === 'badehotel') return Math.hypot(x - 34, y - 6) < 12; // Mitte des Umrisses
+  if (w.art === 'werft') { const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = (px - w.x) * c + (py - w.y) * s, v = -(px - w.x) * s + (py - w.y) * c; return w.teile.some(({ r }) => u > r[0] && u < r[2] && v > r[1] && v < r[3]); }
   if (w.art === 'stufenturm') { // Mitte des Umrisses, auf den Meter genau reicht
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c, xs = w.pts.map((p) => p[0]), ys = w.pts.map((p) => p[1]);
     return Math.hypot(u - (Math.min(...xs) + Math.max(...xs)) / 2, v - (Math.min(...ys) + Math.max(...ys)) / 2) < 15;
@@ -230,7 +244,7 @@ export interface Umgebung { baeume: [number, number][]; /** eigens als Palmen ei
   dinge?: { art: Kleinteil; x: number; y: number }[];
   /** Baumflächen nach ESA WorldCover (`baumdecke` im Import): ein Bit je Zelle, zeilenweise von Südwesten, base64 */
   baumdecke?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string; /** ebenso Buschland (Macchia), nur am Mittelmeer */ b?: string } }
-export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel';
+export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel' | 'ring' | 'leiter';
 
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
 export type FeuerFarbe = 'R' | 'G' | 'W';
@@ -252,10 +266,10 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
 /** Haus: h Oberkante, boden Gelände (beide über Wasser) */
-export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ zelt?: true };
+export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ /** Werkhalle: flaches Dach, keine Fenster */ halle?: true; zelt?: true };
 
 /** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
-export type Hausland = 'dk' | 'nl' | 'hr';
+export type Hausland = 'dk' | 'nl' | 'hr' | 'de';
 /** gemessene Häuser in dm: Baujahr, Lage, Ecken (relativ, Höhe über Gelände), Wände und Dachflächen als Nummern der Ecken */
 export interface Haeuser3d { quelle: string; haeuser: [jahr: number, x: number, y: number, ecken: number[], waende: number[][], daecher: number[][]][] }
 
@@ -297,6 +311,8 @@ export interface Harbor {
   shelters: Shelter[];
   /** Tide (Modell), nur wo es eine gibt */
   tide?: TidePlan;
+  /** Land, in dem der Hafen liegt (Flagge an den Fahnenmasten) */
+  nation?: string;
   /** Schleusenkammer (ADR 0033) */
   schleuse?: Kammer;
   /** Klappbrücken, die für wartende Boote öffnen */
@@ -306,13 +322,11 @@ export interface Harbor {
   /** Zeilen schmaler Häuser vor den Blöcken der Karte (nur Bild), Land links der Linie: Breite b, Traufhöhe h über Boden, Farben; Giebel zur Straße oder Zwerchgiebel
    *  [Lage, Breite]; Balkone als Anteil der Front; Maße nach Fotos geschätzt */
   hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; /** Fachwerk */ fach?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[]; /** Haustiefe, sonst 11 m */ tief?: number }[];
-  /** Verwinkelte und breite Häuser mit Walmdach statt Flachdach (Dänemark; in Kroatien immer) */
-  walmdach?: true;
   /** Umrisse, in denen der Boden zwischen den Häusern gepflastert ist und nichts wächst (nur Bild) */
   pflaster?: [number, number][][];
   /** Fähren und alte Segler am Kai; im Hafen feste Hindernisse */
   schiffe?: Schiff[];
-  /** Anteil der kleinen Häuser mit Fachwerk (Dänemark, Auswahl erfunden) */
+  /** Anteil der kleinen Häuser mit Fachwerk (Dänemark und Deutschland, Auswahl erfunden) */
   fachwerk?: number;
   /** Hafenpromenaden (nur Bild): Linie an der Kaikante, das Wasser liegt links */
   promenade?: [number, number][][];

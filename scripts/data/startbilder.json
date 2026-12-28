@@ -1,3 +1,5 @@
 {
-  "goes": "a"
+  "dubrovnik": { "ziel": [-140, -50], "ab": 210 },
+  "rovinj": { "ziel": [-20, 330], "ab": 210 },
+  "hoorn": { "ziel": [90, -10], "ab": 190 }
 }

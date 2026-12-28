@@ -112,16 +112,18 @@ npx tsx scripts/import-harbors.ts [id …]
   Ackerflächen werden in Schläge geteilt, was darauf wächst, ist erfunden, auch der Lavendel auf Hvar. An der Nordsee Weizen, Kartoffeln, Rüben und wenig Raps (Mischung geschätzt).
 - **Teiche:** `natural=water` der Karte ist oft Hafenbecken oder Kanal; `teicheAnLand` in `planHarbor.ts` zeichnet nur, was an Land liegt.
 - **Länderauszug statt Overpass:** Beim Anlegen vieler Häfen sperrte overpass-api.de die Adresse (2026-12-27). Für Mengen den Auszug des Landes von https://download.geofabrik.de holen und
-  `npx tsx scripts/import-harbors.ts --auszug=<datei.osm.pbf> <hafen …>` nutzen, ebenso `import-reviere.ts`. Vergleich an Cavtat und Hvar: alle 4631 Objekte gleich.
+  `npx tsx scripts/import-harbors.ts --auszug=<datei.osm.pbf> <hafen …>` nutzen, ebenso `import-reviere.ts`. Vergleich an Cavtat und Hvar: alle 4631 Objekte gleich. Liegt ein Hafen an einer Landesgrenze, mehrere Auszüge mit Komma angeben (Vegesack: Bremen und Niedersachsen); was in beiden steht, zählt einmal.
 - **Muringplätze am Stadtkai** (`muringkai` in `src/hafen/plans/index.ts`; Hvar, Vis, Komiža, Korčula, Stari Grad, Bol, Maslinica): Lage, Zahl und Belegung angenommen, ebenso die
   Fahrgassen und Tiefen davor. Den Osthafen von Korčula nutzen laut my-sea.com in Wirklichkeit nur Fahrgastschiffe (gelesen 2026-12-27); im Spiel liegen im kleinen Hafen Yachten.
-- **Windräder am Horizont** (`src/hafen/windraeder.json`): Standorte bis 5 km um den Hafen aus OpenStreetMap, `npx tsx scripts/import-windraeder.ts --auszug=<Länderauszug>`; Nabenhöhe und Rotor meist geschätzt. Orte an Förde, Elbe und Weser haben eigene Angaben im Plan. Die Niederlande fehlen noch (kein Länderauszug).
+- **Zugänge zu Stegen** (`src/hafen/bruecken.json`): Fußgängerbrücken aus OpenStreetMap für Stege, die im Plan kein Land erreichen. Erst je Land `npx tsx scripts/import-bruecken.ts --auszug=<Länderauszug>` (Zwischenstand in `.cache`), dann ohne `--auszug` rechnen.
+  Lücken bis 4 m aus dem Vereinfachen der Umrisse schließt dasselbe Skript mit einem 1,8 m breiten Stück (geschätzt). Wege von Ufer zu Ufer über mehr als 12 m Wasser zählen nicht: Das sind Brücken über der Durchfahrt.
+- **Windräder am Horizont** (`src/hafen/windraeder.json`): Standorte bis 5 km um den Hafen aus OpenStreetMap, `npx tsx scripts/import-windraeder.ts --auszug=<Länderauszug>`; Nabenhöhe und Rotor meist geschätzt. Orte an Förde, Elbe und Weser haben eigene Angaben im Plan. In den Niederlanden stehen Räder um 14 Orte (2026-12-28).
 - **Berge am Horizont** (`src/hafen/berge.json`, alle Häfen in Dalmatien, dazu alle Orte des Reviers Dubrovnik): Silhouette aus den Geländehöhen von EMODnet, `npx tsx scripts/import-berge.ts [hafen …]`; einzeln und mit
   Pausen, sonst weist der Dienst ab. Farben, Dunst und feine Zacken erfunden.
 - **Meeresgrund** (`src/view/grund.ts`): heller Kalk und Seegras in Dalmatien und Dänemark, Verteilung erfunden (Modell), nur fürs Bild.
 - **Feines Gelände und fernes Ufer** (`fein` im Import, bisher Flensburger Förde; nachtragen mit `--nur-hoehen`, ADR 0047): Copernicus DEM GLO-30 (`scripts/gelaende.ts`, Kacheln ohne Anmeldung), Pflichtangabe: „produced
   using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved“, dazu der Haftungssatz (Wortlaut
-  nach einer Websuche vom 2026-12-28, nicht am Lizenztext selbst geprüft). Ferne Feuer: `scripts/data/feuer-foerde.json`, `feuer-suedsee.json` (520 Seezeichen), `feuer-daenemark.json` (861, übriges Dänemark) und `feuer-nordsee.json` (1752, Elbe, Weser, Deutsche Bucht) sowie `feuer-adria.json` (849, Kroatien), OpenStreetMap, ODbL.
+  nach einer Websuche vom 2026-12-28, nicht am Lizenztext selbst geprüft). Ferne Feuer: `scripts/data/feuer-foerde.json`, `feuer-suedsee.json` (520 Seezeichen), `feuer-daenemark.json` (861, übriges Dänemark), `feuer-nordsee.json` (1752, Elbe, Weser, Deutsche Bucht) , `feuer-adria.json` (849, Kroatien) und `feuer-niederlande.json` (4543, Zeeland bis Wattenmeer), OpenStreetMap, ODbL. In ebenen Städten rechnet `flach: true` auch kleine Häuser aus dem Gelände (Niederlande ohne Cadzand, Terschelling und Vlieland, wo Dünen im Ort stehen).
 - **Haushöhen:** Rund 90 % der Häuser haben in der Karte keine. Dann schätzt `hoeheNachGrundriss` (`src/hafen/planHarbor.ts`) nach der Grundfläche: Hütte, kleines Haus, Haus mit zwei Geschossen (Faustregel).
 - **Gehölze nach Satellitenkarte** (für alle Häfen, `baumdecke: false` schaltet ab; nachtragen mit `--nur-baeume`): Baumflächen, am Mittelmeer auch Buschland, aus ESA WorldCover 2021 v200 (10 m, Sentinel-1/-2,
   CC BY 4.0, `scripts/worldcover.ts`), wo OpenStreetMap Ufer- und Feldgehölze nicht kennt. Vorgeschriebene Angabe: „© ESA WorldCover project 2021 / Contains modified
@@ -224,6 +226,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
 - Farben, Fenster, Türen und Läden sind erfunden (`STILE` in `src/view/haeuser.ts`), ebenso die Geschosszahl in Dänemark und Kroatien.
 - **Dächer in Kroatien:** OpenStreetMap kennt dort kaum Dachformen, gemessene Häuser gibt es nicht. Schmale Rechtecke tragen Satteldächer, alle übrigen Umrisse bis
   1200 m² flache Walmdächer aus dem geraden Skelett des Umrisses (`src/view/walmdach.ts`). Faustregel, kein Abbild der echten Dächer.
+  Deutschland: roter Klinker oder heller Putz mit weißen Sprossenfenstern nach allgemeinen Beschreibungen (sanier.de, fertighaus.de, gelesen 2026-12-28); Farbtöne, Neigung, Verteilung, Neubauten und Fachwerk sind geschätzt.
 - **Wahrzeichen der Adria** (Kirchen, Kastell und Augustustempel in Pula): Lage und Grundriss aus OpenStreetMap, auf Rechtecke vereinfacht. Höhen und Farben geschätzt, außer
   Sv. Eufemija in Rovinj, den Türmen von Rab und Sv. Martin in Vrsar. Angenommen ist die Lage des Kirchturms in Mali Lošinj. Der trockene Boden mit Kalkflecken ist erfunden.
 

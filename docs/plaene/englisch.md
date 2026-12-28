@@ -27,7 +27,7 @@ Grob gezählt am 2026-12-28 (Texte im Code, ohne Kommentare):
 
 ## Ton
 
-- **Britisches Englisch** (Vorschlag): Die RYA prägt die Ausbildung, und der Kartentisch nennt ihre Scheine schon. Also „mooring warps“, „pontoon“, „springs“, „fenders“, nicht „dock lines“ und „slip“.
+- **Britisches Englisch** (entschieden): Die RYA prägt die Ausbildung, und der Kartentisch nennt ihre Scheine schon. Also „mooring warps“, „pontoon“, „springs“, „fenders“, nicht „dock lines“ und „slip“.
 - **Der Skipper flucht wie ein Gentleman:** leise, ironisch, untertrieben. Je Anlass eigene Sprüche, keine Übersetzung. Beispiele:
   - Kai: „Ah. The quay. Right where they left it.“
   - Fremdes Boot: „I do hope they weren't fond of that side.“
@@ -96,8 +96,21 @@ Bis zur Freigabe hinter einem Schalter ([ADR 0042](../adr/0042-schalter.md)); vo
 
 Sinnvoller Zeitpunkt: nach der Entscheidung über den neuen Startbildschirm, sonst wird die alte Startleiste umsonst übersetzt. Schritt 1 geht vorher.
 
+## Entschieden am 2026-12-28
+
+- **Nur britisches Englisch.** Keine dänische, schwedische oder norwegische Fassung: Fast alle Segler dort verstehen Englisch.
+- **Neue Reviere für die neuen Gäste** (Paket Q in [reihenfolge.md](reihenfolge.md)): südenglische Küste und schwedische Schären, später Bornholm und die Erbseninseln.
+
+## Vorher, damit es überzeugt
+
+| Für | Vorher nötig |
+|---|---|
+| alle | Dächer und Häuser (Block A), Flaggen SE, NO, GB an Gastbooten, Heimathafen und Flagge des eigenen Boots wählbar |
+| Dänen | dänische Häfen durchsehen (A4), Ortsnamen und Schreibweisen prüfen |
+| Schweden und Norweger | schwedische Schären: Felsufer, Heckboje, mit dem Bug am Felsen und Heckanker |
+| Briten | südenglische Küste: Tidenhub und Strom, Fingerstege, Boje im Strom |
+
 ## Zu entscheiden
 
-- Britisch, wie vorgeschlagen, oder amerikanisch?
 - Wer liest gegen?
 - Kartentisch: nur das übertragen, was auch zur RYA passt, oder alles?

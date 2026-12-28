@@ -41,6 +41,21 @@ interface Szene {
   zoom?: number;
 }
 const SZENEN: Szene[] = [
+  { name: 'stade', hafen: 'stade', schiff: 'folkeboot', boot: { x: 34, y: 30, kurs: 265 }, kamera: [62, 48, 9], blick: [-20, -8, 4], motor: true },
+  { name: 'schafe', hafen: 'vlieland', schiff: 'avenir', boot: { x: 146, y: -80, kurs: 127 }, kamera: [163, -108, 8], blick: [122, -48, 1], motor: true },
+  { name: 'dannebrog', hafen: 'troense', schiff: 'folkeboot', boot: { x: -120, y: -110, kurs: 225 }, kamera: [-95, -92, 5], blick: [-190, -190, 6], motor: true, zoom: 1.4 },
+  { name: 'riva', hafen: 'trogir', schiff: 'avenir', boot: { x: 150, y: 62, kurs: 14 }, kamera: [122, 44, 4.5], blick: [178, 108, 5], motor: true },
+  { name: 'weitblick', hafen: 'komiza', schiff: 'avenir', boot: { x: -300, y: -40, kurs: 30 }, kamera: [-345, -72, 6], blick: [-120, 60, 26] },
+  { name: 'wein', hafen: 'starigrad', schiff: 'folkeboot', boot: { x: -330, y: -40, kurs: 0 }, kamera: [-215, -400, 26], blick: [-150, -445, 6], zoom: 1.2 },
+  { name: 'raps', hafen: 'lyoe', boot: { x: 60, y: 150, kurs: -100 }, kamera: [-60, -300, 14], blick: [-260, -480, 2], zoom: 1.5 },
+  { name: 'inseln', hafen: 'korcula', schiff: 'folkeboot', boot: { x: 40, y: 60, kurs: 200 }, kamera: [85, 95, 6], blick: [-90, -30, 14] },
+  { name: 'waelder', hafen: 'dyvig', schiff: 'auguste', boot: { x: 150, y: 330, kurs: 40 }, kamera: [118, 300, 4.5], blick: [185, 372, 7] },
+  { name: 'laub', hafen: 'thuroebund', boot: { x: -420, y: -190, kurs: 35 }, kamera: [-455, -225, 5], blick: [-330, -110, 6], motor: true, belegung: 'voll' },
+  { name: 'gedraenge', hafen: 'lemmer-ort', boot: { x: -20, y: 425, kurs: -15 }, kamera: [-62, 452, 13], blick: [30, 405, 0], motor: true, belegung: 'knallvoll' },
+  { name: 'crew', hafen: 'troense', schiff: 'auguste', boot: { x: -20, y: 10, kurs: 60 }, kamera: [-10, 17.5, 3.6], blick: [-19, 11, 1.7], motor: true, zoom: 1.35 },
+  { name: 'crew-vorn', hafen: 'lyoe', schiff: 'hr352', boot: { x: 30, y: 40, kurs: -100 }, kamera: [38, 26, 3.6], blick: [30, 38, 1.8], motor: true, zoom: 1.4 },
+  { name: 'so349', hafen: 'hvar', schiff: 'so349', boot: { x: -60, y: 60, kurs: 60 }, kamera: [-79, 48, 3.6], blick: [-58, 62, 4], wind: [12, 330] },
+  { name: 'haefen', hafen: 'hoorn', schiff: 'folkeboot', boot: { x: 150, y: -330, kurs: 105 }, kamera: [166, -362, 4], blick: [118, -240, 13], zoom: 1.2 },
   { name: 'abend', hafen: 'dubrovnik', schiff: 'schoner', boot: { x: -70, y: -420, kurs: -20 }, kamera: [-54.6, -444.8, 2.2], blick: [-109, -361, 20.7], zeit: 'abend', wind: [16, 45] },
   { name: 'flensburg', hafen: 'flensburg', boot: { x: -52, y: -150, kurs: 215 }, kamera: [-22, -118, 5], blick: [-118, -232, 12], motor: true },
   { name: 'svendborg', hafen: 'svendborg-stadt', boot: { x: 232, y: 385, kurs: 20 }, kamera: [262, 362, 5], blick: [205, 425, 7], motor: true },
@@ -71,7 +86,7 @@ mkdirSync(join(OUT, 'neues'), { recursive: true });
 const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), server: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'error' });
 await server.listen();
 const base = server.resolvedUrls!.local[0];
-const browser = await starteChrome({ executablePath: CHROME, protocolTimeout: 300_000, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await starteChrome({ executablePath: CHROME, protocolTimeout: 300_000, headless: true, args: process.platform === 'darwin' ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] : ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   for (const s of SHOTS.filter((s) => !wahl.length || wahl.includes(s.name))) {
     const page = await browser.newPage();
@@ -79,7 +94,7 @@ try {
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
     await page.goto(base + s.path, { waitUntil: 'networkidle0' });
     // Startfenster schließen (wie ein Klick auf „Los“)
-    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button, #startleiste .los')?.click(); });
+    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button, #startdock .los')?.click(); });
     await sleep(s.wait);
     // Segelplan: Die Suche nach dem perfekten Trimm läuft im Worker, erst danach steht der Knopf wieder richtig
     await page.waitForFunction(() => !document.querySelector('#busy.on') && ![...document.querySelectorAll('button')].some((b) => /^Suche\s*(…|\.\.\.)/.test(b.textContent ?? '')), { timeout: 60000 });
@@ -113,8 +128,8 @@ try {
     const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}&zeit=${s.zeit ?? 'tag'}`);
     await page.evaluate(async (s) => {
       const H = (window as any).__hafen, S = H.stage;
-      if (s.motor) [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')!.click();
-      document.querySelector<HTMLButtonElement>('#startleiste .los')!.click();
+      if (s.motor) H.leiste.aendere({ antrieb: 'motor' });
+      document.querySelector<HTMLButtonElement>('#startdock .los')!.click();
       const hin = () => Object.assign(H.sim, { x: s.boot.x, y: s.boot.y, psi: (s.boot.kurs * Math.PI) / 180, u: 0, v: 0, r: 0 });
       hin();
       if (s.wind) { [H.st.windKn, H.st.windFromDeg] = s.wind; H.sim.u = 3; await new Promise((f) => setTimeout(f, 4000)); }
@@ -137,12 +152,58 @@ try {
     await sleep(4000);
     await speichere(page, s.name);
   }
+  // Neuerungen an der Bedienung: das Spiel mit seiner Oberfläche, in dem Zustand, um den es geht
+  const los = (page: Page) => page.evaluate(() => document.querySelector<HTMLButtonElement>('#startdock .los')!.click());
+  const drueck = (page: Page, text: string) => page.evaluate((t) => { const b = [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.offsetHeight && (b.textContent!.trim().startsWith(t) || b.title.startsWith(t))); if (!b) throw new Error(`Knopf fehlt: ${t}`); b.click(); }, text);
+  const OBERFLAECHE: { name: string; pfad: string; tun: (page: Page) => Promise<unknown>; clip?: { x: number; y: number; width: number; height: number } }[] = [
+    { name: 'startbild', pfad: 'hafenkino/', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
+    // Anlegebier am Kai: Die Kamera steht vor dem Cockpit, der Skipper hat das Wort
+    { name: 'anlegebier', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&zeit=tag', clip: { x: 160, y: 0, width: 960, height: 600 }, tun: async (p) => {
+      await los(p); await p.evaluate(() => { const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); }); await sleep(2500);
+      await p.click('.hs-leinen .bier'); await p.waitForFunction(() => document.getElementById('fluch')!.className === 'on', { timeout: 60_000 });
+      await p.evaluate(() => { const H = (window as any).__hafen, S = H.stage, s = H.sim, c = Math.cos(s.psi), q = Math.sin(s.psi);
+        H.setCam('frei'); S.controls.enableDamping = false; S.controls.minDistance = 0;
+        S.camera.position.set(s.x - 9 * c - 3 * q, 3.6, -(s.y - 9 * q + 3 * c));  S.controls.target.set(s.x - 2.5 * c, 1.5, -(s.y - 2.5 * q));  });
+      await p.addStyleTag({ content: '#app > :not(#viewport):not(#fluch), body > :not(#app) { visibility: hidden !important; } #fluch { font-size: 20px !important; }' });
+    } },
+    { name: 'steuerrad', pfad: 'hafenkino/?boot=hr352&hafen=dyvig&zeit=tag', clip: { x: 480, y: 300, width: 720, height: 450 }, tun: async (p) => { await los(p); await sleep(1500); } },
+    { name: 'stelle', pfad: 'hafenkino/?boot=avenir&hafen=trogir&zeit=tag', clip: { x: 240, y: 140, width: 720, height: 450 }, tun: async (p) => {
+      await los(p); await sleep(1500); await drueck(p, '📍'); await sleep(500);
+      // die Adresse des Prüfservers gehört nicht ins Bild
+      await p.evaluate(() => { const f = document.querySelector<HTMLInputElement>('.stelle-link')!; f.value = f.value.replace(/^https?:\/\/[^/]+/, 'https://auguste-von-orust.de'); });
+    } },
+    ...([['tiefen', 'dyvig'], ['tiefen-nl', 'terschelling'], ['tiefen-suedsee', 'svendborg'], ['hafenplan', 'pula']] as const).map(([name, hafen]) => ({ name, pfad: `hafenkino/?boot=auguste&hafen=${hafen}&zeit=tag`, clip: { x: 240, y: 40, width: 960, height: 600 }, tun: async (p: Page) => { await los(p); await sleep(800); await p.keyboard.press('4'); } })),
+    { name: 'skipper', pfad: 'hafenkino/?boot=auguste&hafen=aeroeskoebing&zeit=tag', clip: { x: 160, y: 0, width: 960, height: 600 }, tun: async (p) => {
+      await los(p); await p.evaluate(() => { const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); }); await sleep(1500);
+      await p.evaluate(() => { const H = (window as any).__hafen, S = H.stage, s = H.sim, c = Math.cos(s.psi), q = Math.sin(s.psi); H.sagt('steg');
+        H.setCam('frei'); S.controls.enableDamping = false; S.controls.minDistance = 0;
+        S.camera.position.set(s.x + 12 * c - 6 * q, 4, -(s.y + 12 * q + 6 * c)); S.controls.target.set(s.x - c, 1.6, -(s.y - q)); });
+      await p.addStyleTag({ content: '#app > :not(#viewport):not(#fluch), body > :not(#app) { visibility: hidden !important; } #fluch { font-size: 20px !important; }' });
+    } },
+    // goldene Ringe: Leine gewählt, kurz vor dem Liegeplatz
+    { name: 'ringe', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&aufgabe=laengsseits&zeit=tag', clip: { x: 280, y: 150, width: 640, height: 400 }, tun: async (p) => {
+      await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' }));
+      await los(p); await sleep(800);
+      await p.evaluate(() => {
+        const H = (window as any).__hafen, z = H.platz, q = [-Math.sin(z.psi), Math.cos(z.psi)], s = H.isWater(z.x + q[0] * 9, z.y + q[1] * 9) ? 1 : -1;
+        Object.assign(H.sim, { x: z.x + q[0] * 2 * s, y: z.y + q[1] * 2 * s, psi: z.psi, u: 0, v: 0, r: 0 }); H.setCam('oben');
+      });
+      await sleep(400); for (const l of ['vor-bb', 'achter-bb']) await p.evaluate((l) => { const k = [...document.querySelectorAll<HTMLElement>('.dk-punkt')]; const e = k.find((x) => x.dataset.leine?.startsWith(l)); if (!e) throw new Error(k.map((x) => x.dataset.leine).join()); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); }, l);
+      await p.addStyleTag({ content: '#app > :not(#viewport), body > :not(#app) { visibility: hidden !important; }' });
+    } },
+    { name: 'rueckblick', pfad: 'hafenkino/?boot=auguste&hafen=bagenkop&zeit=tag', clip: { x: 240, y: 40, width: 960, height: 600 }, tun: async (p) => {
+      await los(p); await p.evaluate(() => { (window as any).__hafen.test.warp = 6; }); await sleep(9000); await p.evaluate(() => { (window as any).__hafen.test.warp = 1; }); await p.keyboard.press('6'); } },
+  ];
+  for (const o of OBERFLAECHE.filter((o) => neues(o.name))) {
+    const page = await seite(o.pfad, 1200, 750);
+    await o.tun(page); await sleep(2500);
+    await speichere(page, o.name, o.clip);
+  }
   if (neues('revierkarte')) {
-    const page = await seite('hafenkino/?boot=auguste&hafen=marstal', 1280, 800);
-    await page.evaluate(() => document.querySelector<HTMLElement>('.sl-hafen')!.click());
-    await page.waitForSelector('.rk-blatt');
-    await sleep(2500);
-    await speichere(page, 'revierkarte', { x: 20, y: 190, width: 640, height: 400 });
+    const page = await seite('hafenkino/?boot=auguste', 1280, 800);
+    await page.waitForSelector('[data-revier=suedsee]'); await page.evaluate(() => document.querySelector<HTMLElement>('[data-revier=suedsee]')!.click());
+    await page.waitForSelector('.sb-grosskarte .rk-punkt'); await sleep(2500);
+    await speichere(page, 'revierkarte', { x: 0, y: 0, width: 1280, height: 800 });
   }
 } finally {
   await browser.close();

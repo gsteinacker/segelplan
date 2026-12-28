@@ -59,7 +59,7 @@ export interface PlanConfig {
   /** oder Bauerndorf: niedrige weiße und rote Häuser, teils mit Reetdach (Farben und Verteilung erfunden) */
   ferienhaeuser?: true | 'dorf';
   /** einzelne Häuser nach Beschreibung: Punkt im Umriss, Farben von Wand und Dach, geschätzte Höhe (m) */
-  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  einzelhaus?: { x: number; y: number; /** Halle: flaches Dach, keine Fenster */ halle?: true; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
   /** Farben von Wand und Dach für alle Häuser ohne eigenen Eintrag, nach Fotos (welches Haus welche trägt, ist erfunden); die Höhe kommt aus der Karte */
   hausfarben?: [string, string][];
   /** Rechteck (Süd-West, Nord-Ost), in dem alle Häuschen unter 30 m² bunte Badehütten sind (Farben erfunden) */
@@ -78,8 +78,8 @@ export interface PlanConfig {
   naturufer?: true;
   /** Gelände aus dem Höhenraster weglassen: Felsen und Land sind eigens gebaut (Helgoland) */
   eben?: true;
-  /** Backsteinhäuser wie in den Niederlanden auch in Deutschland (Nordseeküste, Modell) */
-  backstein?: true;
+  /** Zugangsbrücken aus bruecken.json weglassen; nur für das Skript, das sie sucht */
+  ohneBruecken?: true;
   /** Durchfahrt unter 9 m: Die Wegsuche für die Belegung rechnet hier auf feinerem Raster */
   engstelle?: true;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
@@ -98,6 +98,10 @@ export interface PlanConfig {
   ausleger?: true;
   /** Stadtkai mit Muringplätzen: Linie an der Wasserkante; dort liegen die Boote mit dem Heck zur Mauer. `gasse`: freier Raum davor (m), sonst 14 */
   muringkai?: { line: [number, number][]; gasse?: number }[];
+  /** Kaikante (Linie an der Wasserkante) mit Boxen und Dalben davor, wie an einem Steg */
+  boxkai?: { line: [number, number][]; gasse?: number }[];
+  /** Stege in diesen Rechtecken ohne Boxen: Dort liegt man längsseits */
+  laengs?: { x0: number; y0: number; x1: number; y1: number }[];
   /** so weit (m) reicht die Suche nach Land ringsum, wenn Liegeplätze nur im Geschützten entstehen (sonst 150) */
   schutz?: number;
   /** Bereiche (Rechtecke), in denen keine Liegeplätze entstehen: Werft, Fischerei, Leitwände der Einfahrt */
@@ -125,7 +129,6 @@ export interface PlanConfig {
   klapp?: BrueckenPlan[];
   promenade?: P[][];
   gastro?: import('../../view/gastro').Gastro[];
-  walmdach?: true;
   /** Anteil der kleinen Häuser mit Fachwerk und dazu Schornsteine; nur in durchgesehenen Orten */
   fachwerk?: number;
   schiffe?: import('../harbor').Schiff[];
@@ -194,6 +197,8 @@ const SVENDBORG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'segler', x: 194, y: 439, psiDeg: 103.7, l: 20, b: 5.4, farbe: '#e9e4d6', masten: 1 }, { art: 'segler', x: 202.1, y: 403.9, psiDeg: 283.7, l: 23, b: 5.8, farbe: '#274a3a', masten: 2 },
   { art: 'segler', x: 278.1, y: 725.1, psiDeg: 57.6, l: 20, b: 5.4, farbe: '#2c5a86', masten: 1 }, { art: 'segler', x: 310.3, y: 599, psiDeg: 104.4, l: 34, b: 7.4, farbe: '#e9e4d6', masten: 3 },
   { art: 'faehre', x: 235.6, y: 491.7, psiDeg: 130, l: 48, b: 12, farbe: '#f2f2ee' }, { art: 'faehre', x: 225.8, y: 657.2, psiDeg: 105.9, l: 30, b: 8, farbe: '#24458c' },
+  // Ring-Andersen: alte Segelschiffe an der Werft; am Nordkai liegt meist etwas zur Reparatur (Art und Farben erfunden)
+  { art: 'segler', x: 376.5, y: 822.4, psiDeg: 60, l: 26, b: 6.2, farbe: '#20262c', masten: 2 }, { art: 'segler', x: 313.8, y: 789.4, psiDeg: 143, l: 24, b: 5.8, farbe: '#efe9dc', masten: 1 },
   { art: 'dampfer', x: 212.8, y: 732.5, psiDeg: 137, l: 22, b: 5, farbe: '#f2f2ee' },
 ];
 /** Svendborg: An der Sejlskibsbro und neben dem Segler an der Werft liegen die alten Schiffe, dort keine Yachten */
@@ -229,7 +234,48 @@ const LANGBALLIGAU_GASTRO: NonNullable<PlanConfig['gastro']> = [
   { art: 'tische', x: 114.5, y: -32, n: 4, a: [2.4, 0.6], platte: '#f3f1ea', gaeste: 0.4 },
   { art: 'strandkoerbe', dreh: 100, orte: [[98, 57], [106, 57], [111, 59], [114, 58.6], [117, 57.4], [120, 56], [132.5, 53], [126, 48]] },
 ];
-const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [{ x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 }];
+const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
+  { x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 },
+  // Frederiksø: roter Backstein der alten Werft und die hellblaue Halle nach Fotos von 2010 (Wikimedia Commons, gesehen 2026-12-28), übrige Farben angenommen, Höhen geschätzt
+  { x: 375, y: 590, wand: '#8f4030', dach: '#5a5c5e', h: 11 }, { x: 370, y: 624, r: 16, wand: '#8f4030', dach: '#5a5c5e', h: 9 }, { x: 375, y: 550, wand: '#8f4030', dach: '#6b4033', h: 8 },
+  { x: 449, y: 660, halle: true, wand: '#79b4cc', dach: '#c3c8ca', h: 9 },
+  // Nordkai: Lagerhäuser und Futtermittelwerk nach Fotos (Wikimedia Commons, 2024), Höhen geschätzt; die Silos stehen bei den Bauten
+  { x: 588, y: 900, halle: true, wand: '#8f5040', dach: '#6a6c6e', h: 11 }, { x: 493, y: 935, halle: true, wand: '#cfc8b6', dach: '#7a7d7e', h: 9 }, { x: 497, y: 965, halle: true, wand: '#8f5040', dach: '#6a6c6e', h: 9 }, { x: 413, y: 925, r: 30, wand: '#8f5040', dach: '#5a5c5e', h: 6 },
+  { x: 375, y: 768, wand: '#7c3b2c', dach: '#4a4c4e', h: 7 }, { x: 400, y: 712, wand: '#8f4030', dach: '#4a4c4e', h: 6 }, { x: 375, y: 692, wand: '#efe9dc', dach: '#8a4634', h: 6 },
+];
+/** Svendborg: Werftinsel, Fährkai und die Kais am Nordre Havn sind asphaltiert oder gepflastert (Luftbild im Hafenplan „Sommer 2021“); Grenze grob geschätzt */
+const SVENDBORG_PFLASTER: NonNullable<PlanConfig['pflaster']> = [
+  [[255, 700], [262, 676], [302, 664], [340, 513], [350, 480], [420, 560], [441, 588], [491, 648], [535, 653], [601, 597], [645, 663], [640, 676], [395, 841], [360, 778], [349, 754], [307, 762]],
+  [[191, 926], [220, 1037], [383, 960], [380, 950], [408, 885], [420, 885], [431, 932], [631, 824], [655, 862], [440, 1000], [230, 1088], [180, 1040], [120, 930], [135, 760], [140, 600], [148, 456], [200, 460], [190, 521], [266, 500], [212, 689], [239, 688], [191, 748], [174, 928]],
+];
+/** Svendborg: Kirchen (Lage aus OpenStreetMap, Höhen angenommen) und die drei Schwimmdocks auf Frederiksø. Lage nach dem Hafenplan „Sommer 2021“ von Svendborg Havn, Längen und Breiten der beiden
+ *  großen nach dem Lageplan der Werft Petersen & Sørensen (Trafikstyrelsen, beide gelesen 2026-12-28), Farben nach Fotos von 2010; das kleine gehört zur Holzschiffwerft Ring-Andersen. Höhen und Kräne geschätzt */
+const SVENDBORG_BAUTEN: Wahrzeichen[] = [
+  { art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' },
+  // Lange Halle am Nordkai der Insel (Gnisten & Thurøbund): unten weiß und schwarz, oben Backstein, Lichtkuppeln; dahinter die blaue Halle mit dem Schild. Umrisse aus OpenStreetMap,
+  // Aussehen nach einem Foto von 2024 und einem Panorama (Wikimedia Commons, gesehen 2026-12-28), Höhen und Teilung geschätzt
+  { art: 'werft', x: 525.5, y: 700, psiDeg: -34, teile: [
+    { r: [-86.3, -12, 34, 10.7], h: 7.2, wand: '#8d4a38', dach: '#4b4e50', kuppeln: 22, schau: 'v+', felder: [[0,8,0,3.4,'#e4e0d6'],[8,16,0,3.4,'#1f2224'],[16,24,0,3.4,'#e4e0d6'],[24,32,0,3.4,'#1f2224'],[32,40,0,3.4,'#e4e0d6'],[40,48,0,3.4,'#1f2224'],[48,56,0,3.4,'#e4e0d6'],[56,64,0,3.4,'#1f2224'],[64,72,0,3.4,'#e4e0d6'],[72,80,0,3.4,'#1f2224'],[80,88,0,3.4,'#e4e0d6'],[88,96,0,3.4,'#1f2224'],[96,104,0,3.4,'#e4e0d6'],[104,112,0,3.4,'#1f2224'],[112,120,0,3.4,'#e4e0d6']], fenster: [[4, 8, 15, 4.4], [4, 8, 15, 1]] },
+    { r: [34, -12.2, 87.4, 10.7], h: 8.2, wand: '#7da4b4', dach: '#5b6265', schau: 'v+', tor: [30, 38, 5.5], fenster: [[4, 7, 3, 1.2]], felder: [[0, 53.4, 7.4, 8.2, '#dfe4e6']] },
+    { r: [-56.9, -42, -10, -19.6], h: 12.6, wand: '#6590a4', dach: '#6d767a', giebel: 1, schau: 'v+', schrift: [{ text: 'Gnisten & Thurøbund', mitte: 11, z: 10, breit: 16, hoch: 3.4, farbe: '#e8e6dc', grund: '#16242f' }] },
+    { r: [-10, -35.5, -3.6, -19.6], h: 7, wand: '#6590a4', dach: '#6d767a' },
+  ] },
+  // Silos am Nordkai: weißes dlg-Silo, Backsteinturm des Futtermittelwerks mit grauem Anbau, Betonsilo im Osten. Lage nach Hafenplan und Blickrichtung im Panorama auf etwa 10 m, Höhen geschätzt
+  { art: 'werft', x: 583, y: 900, psiDeg: -32, teile: [
+    { r: [-10, -9, 12, 9], h: 34, wand: '#93584a', dach: '#5a5c5e', schau: 'v-', streifen: { n: 5, breit: 0.7, unten: 4, oben: 31 } }, { r: [-27, -7, -10, 9], h: 25, wand: '#a9b0b0', dach: '#7d8486' }, { r: [2, -4, 8, 4], h: 38, wand: '#a9b0b0', dach: '#7d8486' },
+    { r: [-92, -30, -80, -12], h: 29, wand: '#ddd8c8', dach: '#9a9a92' }, { r: [-80, -30, -68, -14], h: 38, wand: '#e4dfcf', dach: '#9a9a92', schau: 'v-', fenster: [[9.5, 4, 1, 30], [9.5, 4, 1, 24], [9.5, 4, 1, 18], [9.5, 4, 1, 12]], schrift: [{ text: 'dlg', mitte: 5, z: 34, breit: 6, hoch: 3.4, farbe: '#1f7a55' }] },
+    { r: [36, 64, 52, 82], h: 31, wand: '#a89c8a', dach: '#857d70' }, { r: [52, 64, 59, 80], h: 38, wand: '#b0a492', dach: '#857d70', schau: 'v-', streifen: { n: 1, breit: 0.8, unten: 6, oben: 35 } },
+  ] },
+  { art: 'dock', x: 530, y: 541, psiDeg: 51.7, l: 137, b: 28, h: 10, farbe: '#4f82b8', boden: '#9a5a3c', kraene: [[22, -1, '#e3c21f'], [-8, 1, '#5f686d']], dalbe: [-79.4, 15, 6] },
+  { art: 'dock', x: 518.7, y: 581, psiDeg: 51.7, l: 108, b: 23, h: 7.5, farbe: '#8b6a57', boden: '#7d4b36', kraene: [[10, 1, '#b5412f']] },
+  { art: 'dock', x: 333.4, y: 800.5, psiDeg: -34, l: 48, b: 14.5, h: 3.6, farbe: '#93603f', boden: '#8a5638' },
+];
+/** Svendborg Stadthafen: Boxen mit Dalben nur vor dem Kai der Altstadt, in der Nordwestecke und an den beiden Querstegen; der lange Steg ist beidseitig zum Längsseitsliegen.
+ *  Nach dem Hafenplan „Sommer 2021“ und den einzeln erfassten Dalben in OpenStreetMap; Breite und Tiefe der Boxen erzeugt */
+const SVENDBORG_BOXKAI: NonNullable<PlanConfig['boxkai']> = [
+  { line: [[176, 912], [180.4, 845]] }, { line: [[201.6, 965], [219, 1031]] }, { line: [[210, 961.4], [255, 940]] }, { line: [[192.5, 925.4], [227, 908.9]] }, { line: [[236, 904.6], [253.2, 896.4]] },
+];
+const SVENDBORG_LAENGS: NonNullable<PlanConfig['laengs']> = [{ x0: 205, y0: 790, x1: 262, y1: 915 }, { x0: 255, y0: 900, x1: 312, y1: 1005 }];
 
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
@@ -239,7 +285,7 @@ const LEMMER = {
   naturufer: true as const,
   // „Reus van Lemmer“: Nachbau von 1993, sechseckiger Gitterturm, 19 m, goldfarben mit schwarzer Laterne (Leuchtturmverzeichnis von R. Rowlett). Kirchtürme: Lage aus OpenStreetMap, Höhe geschätzt
   wahrzeichen: [{ art: 'gitterturm', x: 184.9, y: -352.7, psiDeg: 0, b: 7, h: 19, farben: ['#c79a2e'], laterne: '#23211f' }, { art: 'kirchturm', x: 590.3, y: 155.6, psiDeg: -11, b: 6.2, h: 25, helm: 14, dach: '#4b5058', wand: '#8a5a45' }, { art: 'kirchturm', x: 405.4, y: 330.7, psiDeg: 0, b: 4.7, h: 15, helm: 9, dach: '#4b5058', wand: '#8a5a45', laterne: true }] as Wahrzeichen[],
-  stadtkai: true, land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
+  stadtkai: true, land: 'NL', laden: () => import('./lemmer.json'), gemessen: () => import('../haeuser/lemmer.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'NL', 'DE'],
   kanaele: [ZIJLROEDE],
   // an der Lemstersluis, in der Zijlroede und an den Zufahrten bleiben die Ufer frei
   ohnePlaetze: [{ x0: 225, y0: -420, x1: 480, y1: 330 }, { x0: -900, y0: 330, x1: 480, y1: 720 }],
@@ -287,7 +333,7 @@ const FLENSBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
 
 const ELBE: Land[] = ['DE', 'DE', 'DE', 'DE', 'DE', 'NL', 'DK'];
 /** Altstädte an Elbe und Weser: Backstein und heller Putz (welches Haus welche Farbe trägt, ist erfunden) */
-const ELBE_FARBEN: [string, string][] = [['#9a5540', '#9c4032'], ['#efeae0', '#a5432f'], ['#a5553f', '#4e4b4a'], ['#e8dcc0', '#9c4032'], ['#8f4a38', '#8a3b2d'], ['#d8d5cc', '#a5432f']];
+const ELBE_FARBEN: [string, string][] = [['#9a5540', '#9c5038'], ['#efeae0', '#a65a3c'], ['#a5553f', '#4e4b4a'], ['#e8dcc0', '#9c5038'], ['#8f4a38', '#8c4a36'], ['#d8d5cc', '#a65a3c']];
 /** Lagen und die Höhe der Elbphilharmonie aus OpenStreetMap; Turmhöhen (Michel 132 m, St. Petri 132 m, St. Katharinen 117 m) aus allgemeinem Wissen gerundet, Bauformen vereinfacht */
 const HAMBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'elbphilharmonie', x: 345, y: -350, psiDeg: 0, h1: 37, h: 110, pts: [[281, -326], [388, -318], [389, -325], [392, -362], [395, -400], [282, -347]] },
@@ -362,7 +408,7 @@ const SVENDBORG_TIEF: PlanConfig['fairways'] = [
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
-    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'aeroeskoebing', stadtkai: true, name: 'Ærøskøbing', laden: () => import('./aeroeskoebing.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // Badehäuschen auf der Landzunge am Vesterstrand: jedes einzeln in OpenStreetMap, Aussehen nach Fotos (visitdenmark.com, bolius.dk, gesehen 2026-12-27)
     badehuetten: [-700, 540, -430, 870],
     // Kirche: Lage aus OpenStreetMap, Turm mit Laternenspitze nach Beschreibung; Höhe und Farbe angenommen
@@ -396,7 +442,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Der Strom quer vor der Einfahrt fehlt, die Fähre fährt nicht. ${OSTSEE}`,
   },
   {
-    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
     box: [55, -118], boxText: 'im mittleren Becken',
@@ -406,7 +452,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. ${OSTSEE}`,
   },
   {
-    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, walmdach: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
     // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt
     start: { x: 120, y: -345, psiDeg: 42 },
     startAufgabe: { x: 250, y: -200, psiDeg: 100 },
@@ -417,7 +463,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby liegen fest am Anleger, die Tiefen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
     // aus dem Snævringen von Nordosten zwischen dem grünen Feuer und der langen Mole hinein
     start: { x: -90, y: 130, psiDeg: 222 },
@@ -429,7 +475,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Der alte Hafen von 1837 ist heute ein Kulturhafen für Holzboote. Im Snævringen läuft oft kräftiger Strom quer zur Einfahrt; stell ihn dir unter „Böen, Strom“ ein. Tiefe im Becken: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
     start: { x: 420, y: -70, psiDeg: -35 },
     fairways: [{ line: [[420, -70], [520, -150], [546, -195], [549, -220], [558, -262]], w: 14, depth: 4 }],
@@ -449,7 +495,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   // ── Flensburger Förde ──
   // Kirchtürme Flensburg: Lage aus OpenStreetMap; St. Nikolai fast 90 m (ostsee.de), davon rund 60 m Schaft geschätzt, die übrigen Höhen geschätzt
   {
-    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, walmdach: true, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
     // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
     einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
     start: { x: -25, y: 330, psiDeg: -90 }, startAufgabe: { x: -20, y: 40, psiDeg: -90 },
@@ -458,7 +504,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Links die Altstadt mit Kompagnietor und St. Marien, rechts die Stege vor dem Hang von St. Jürgen. Am Kai liegt der Salondampfer Alexandra von 1908. Welche Segler am Bohlwerk liegen, ist erfunden. ${OSTSEE}`,
   },
   {
-    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, walmdach: true, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
     // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
     einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
     start: { x: -25, y: 330, psiDeg: -90 },
@@ -467,7 +513,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Am Bohlwerk liegen Gaffelsegler und Arbeitsboote aus der Zeit vor dem Motor; welche es sind, ist hier erfunden. ${OSTSEE}`,
   },
   {
-    id: 'quellental', name: 'Glücksburg (Quellental)', land: 'DE', ostsee: true, laden: () => import('./quellental.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[2814, -384], [670, -3164]]),
+    id: 'quellental', name: 'Glücksburg (Quellental)', land: 'DE', ostsee: true, laden: () => import('./quellental.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[2814, -384], [670, -3164]]),
     start: { x: 110, y: 380, psiDeg: -80 },
     fairways: [{ line: [[110, 380], [165, 190], [170, 114], [135, 84], [60, 90], [10, 68], [-50, 32]], w: 18, depth: 2.6 }],
     box: [95, 45], boxText: 'an der Zollhausbrücke',
@@ -475,7 +521,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Großer Yachthafen unter Buchen, gleich neben dem Strand von Glücksburg. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'bockholmwik', name: 'Bockholmwik', ausleger: true, land: 'DE', ostsee: true, laden: () => import('./bockholmwik.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: 13, y: -924, nabe: 12.4, rotor: 5.3 }, ...wind([[-3148, 445]])],
+    id: 'bockholmwik', name: 'Bockholmwik', ausleger: true, land: 'DE', ostsee: true, laden: () => import('./bockholmwik.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: 13, y: -924, nabe: 12.4, rotor: 5.3 }, ...wind([[-3148, 445]])],
     start: { x: -330, y: 215, psiDeg: -50 },
     fairways: [{ line: [[-330, 215], [-215, 70], [-150, 28], [-106, 32], [-98, 70], [-50, 80], [-10, 92]], w: 14, depth: 2.6 }],
     box: [-72, 62], boxText: 'an den Schwimmstegen',
@@ -483,7 +529,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Die Schwimmstege liegen wie eine Insel vor dem Ufer, eine lange Brücke führt an Land. Östlich davon liegt eine Sandbank, komm darum von Westen. Tiefe im Hafen: mindestens 2,50 m laut Hafenangabe. ${OSTSEE}`,
   },
   {
-    id: 'langballigau', name: 'Langballigau', land: 'DE', ostsee: true, laden: () => import('./langballigau.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: -2392, y: 99, nabe: 12.4, rotor: 5.3 }],
+    id: 'langballigau', name: 'Langballigau', land: 'DE', ostsee: true, laden: () => import('./langballigau.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: -2392, y: 99, nabe: 12.4, rotor: 5.3 }],
     einzelhaus: LANGBALLIGAU_HAUS, gastro: LANGBALLIGAU_GASTRO, flachdach: [[101, 30], [99, 9], [125, -15]],
     // Kaje mit Vorplatz und Parkplatz hinter den Buden
     pflaster: [[[70.5, 92], [78, 92], [80, 50], [110, 21], [150, 24], [152, -12], [136, -24], [100, -36], [84, -46], [70, -52], [58, -70], [44, -70], [38, -50.5], [71.5, -42.8], [74.4, -38.7], [74.6, -21.8], [71, 62.5]]],
@@ -494,7 +540,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Kleiner Fischer- und Yachthafen in der Mündung der Langballigau. Die Seebrücke vor der Einfahrt gehört den Ausflugsschiffen. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
+    id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
     // Bude auf dem Ponton: ein Geschoss, Farben geschätzt
     einzelhaus: [{ x: 588, y: 173, wand: '#efe9dc', dach: '#4a4d50', h: 3.8 }],
     start: { x: 130, y: 150, psiDeg: -125 },
@@ -504,7 +550,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Früher legte hier die Fähre nach Faaborg ab, heute liegen Yachten in ihrem Becken. Tiefe im Hafen: 2,50 bis 3,50 m laut Hafenangabe. ${OSTSEE}`,
   },
   {
-    id: 'wackerballig', name: 'Wackerballig', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND, engstelle: true,
+    id: 'wackerballig', name: 'Wackerballig', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND, engstelle: true,
     // Bude auf dem Ponton: ein Geschoss, Farben geschätzt
     einzelhaus: [{ x: 588, y: 173, wand: '#efe9dc', dach: '#4a4d50', h: 3.8 }],
     start: { x: 400, y: 200, psiDeg: 40 },
@@ -514,7 +560,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Inselhafen: Eine rund 250 m lange Brücke führt vom Strand hinüber. Ringsum ist die Geltinger Bucht flach. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'ochseninseln', name: 'Ochseninseln', laden: () => import('./ochseninseln.json'), naturufer: true, walmdach: true, dunst: 0.0005,
+    id: 'ochseninseln', name: 'Ochseninseln', laden: () => import('./ochseninseln.json'), naturufer: true, dunst: 0.0005,
     // Annies Kiosk: ein Geschoss, gelbe Holzwände, rot (Fotos); auf Store Okseø stehen seit 2020 nur noch kleine Schutzhütten aus Holz
     einzelhaus: [{ x: -433, y: 238, wand: '#e9c33c', dach: '#a8322a', h: 3.4 }, { x: 340, y: 60, r: 120, wand: '#6f5a41', dach: '#4b4238', h: 2.6 }],
     // Beide Inseln sind bis an den Strand dicht mit hohen Laubbäumen bewachsen (Fotos auf commons.wikimedia.org, gesehen 2026-12-28)
@@ -526,18 +572,20 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Store und Lille Okseø liegen vor dem dänischen Ufer, am Strand steht Annies Kiosk. Ob du genau hier ankern darfst, zeigt dir die Seekarte; die Ankerlieger sind erfunden. ${OSTSEE}`,
   },
   {
-    id: 'egernsund', name: 'Egernsund', laden: () => import('./egernsund.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, motorStart: true,
+    id: 'egernsund', name: 'Egernsund', laden: () => import('./egernsund.json'), naturufer: true, dunst: 0.0005, flaggen: FOERDE, motorStart: true,
     start: { x: -330, y: -640, psiDeg: 95 }, startAufgabe: { x: -215, y: -185, psiDeg: 66 },
     fairways: [{ line: [[-330, -640], [-325, -400], [-262, -240], [-181, -97], [-135, 0], [-95, 70], [-60, 110]], w: 24, depth: 6 }],
     // Egernsundbroen: Lage aus OpenStreetMap, Durchfahrt 25 m breit und geschlossen 4,8 m hoch (dort nach Den danske Havnelods)
     klapp: [{ name: 'Die Egernsunder Brücke', x: -181, y: -97, psi: (66.3 * Math.PI) / 180, weite: 25, bahn: 11, hoch: 4.8, fest: [[-125, -12.5], [12.5, 125]], nah: 130, warte: 3, art: 'zweiklappig', balken: true }],
+    // Bahnen erfunden: vor der Brücke warten, durchfahren, dahinter am Steg vor dem Ort fest
+    stau: [{ bruecke: 'Die Egernsunder Brücke', linie: [[-262, -240], [-181, -97], [-135, -10], [-90, 35], [-20, 62], [20, 85]], bahnen: [[[132, -4], [150, 0], [330, 0], [390, -23.5]], [[114, -6], [140, 0], [315, 0], [375, -24.5]]] }],
     hausfarben: ZIEGEL_FARBEN,
     box: [-205, 90], boxText: 'an den Stegen von Marina Toft',
     quay: [15, 52], quayText: 'am Kai von Egernsund',
     hinweis: `Hinter der Klappbrücke öffnet sich das Nybøl Nor mit seinen alten Ziegeleien. Die Brücke öffnet hier kurz nach deiner Ankunft, in Wirklichkeit zu festen Zeiten oder auf Anmeldung. ${OSTSEE}`,
   },
   {
-    id: 'marinaminde', name: 'Marina Minde', laden: () => import('./marinaminde.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[3011, -2888]]),
+    id: 'marinaminde', name: 'Marina Minde', laden: () => import('./marinaminde.json'), naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[3011, -2888]]),
     start: { x: -260, y: 430, psiDeg: -40 },
     fairways: [{ line: [[-260, 430], [-90, 325], [-27, 268], [-30, 214], [0, 155], [48, 80]], w: 16, depth: 3 }],
     box: [120, 75], boxText: 'an einem der langen Stege',
@@ -545,7 +593,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Große Marina am Hang, gegenüber liegt Glücksburg. Komm von Nordwesten um das grüne Feuer auf der Mole. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'hoeruphav', name: 'Høruphav', laden: () => import('./hoeruphav.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: DK_FLOTTE, windraeder: wind([[-1222, -2941], [-1175, -3036], [3877, 358], [4014, 156]]),
+    id: 'hoeruphav', name: 'Høruphav', laden: () => import('./hoeruphav.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE, windraeder: wind([[-1222, -2941], [-1175, -3036], [3877, 358], [4014, 156]]),
     start: { x: 260, y: -200, psiDeg: 145 },
     fairways: [{ line: [[260, -200], [110, -95], [46, -38], [37, -8], [24, 2], [-5, -8], [-50, -38]], w: 14, depth: 3 }],
     box: [-15, -5], boxText: 'am äußeren Steg',
@@ -563,7 +611,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Das ist der Yachthafen, nicht der Stadtkai am Alssund. ${OSTSEE}`,
   },
   {
-    id: 'soenderborg-stadt', stadtkai: true, name: 'Sønderborg (Stadthafen)', laden: () => import('./soenderborg-stadt.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE, molen: 'holz', motorStart: true, walmdach: true, kaiboote: true,
+    id: 'soenderborg-stadt', stadtkai: true, name: 'Sønderborg (Stadthafen)', laden: () => import('./soenderborg-stadt.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE, molen: 'holz', motorStart: true, kaiboote: true,
     // P-huset, Alssund-kollegiet, Kongebrohuset und Wohnblock daneben
     flachdach: [[-33, 695], [-35, 648], [-186, 762], [0, 575]],
     // Stadtkai von Nord nach Süd: Backsteinzeile, Grau, Ocker, Weiß, Mintgrün; hinter der Gasse das kleine weiße Haus, Rosa und so weiter bis zum gelben Eckhaus
@@ -588,12 +636,14 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-400, 815], [-250, 640], [-190, 450], [-134, 330], [-121, 220], [-70, 110], [-60, -60], [-190, -190]], w: 50, depth: 6 }],
     // Kong Christian den X's Bro: Klappe 30 m, geschlossen 4,5 m hoch (Kommune), Lage aus OpenStreetMap. Öffnet anders als in Wirklichkeit immer kurz nach Ankunft
     klapp: [{ name: 'Die Klappbrücke', x: -127.5, y: 277, psi: (-83.3 * Math.PI) / 180, weite: 30, bahn: 12.6, hoch: 4.5, fest: [[-46, -15], [15, 145]], nah: 130, warte: 3, art: 'zweiklappig' }],
+    // Bahnen erfunden: von Norden vor der Brücke warten, durchfahren, dahinter am Westufer fest
+    stau: [{ bruecke: 'Die Klappbrücke', linie: [[-190, 450], [-134, 330], [-121, 220], [-150, 110], [-205, 20], [-235, -30], [-238, -90]], bahnen: [[[115, -8], [150, 0], [470, 0], [560, -20]], [[95, -10], [140, 0], [455, 0], [545, -20]]] }],
     promenade: [[[-9.5, -60], [17.8, 11.5], [28.3, 117.3], [24.3, 238.2]]],
     box: [0, 0], boxText: '', quay: [23.5, 80], quayText: 'am Stadtkai vor der Häuserzeile',
     hinweis: `Fahr langsam auf die Brücke zu, dann öffnet sie nach wenigen Sekunden. In Wirklichkeit öffnet sie tagsüber nur etwa stündlich. Die Signale sind dänisch: ein Rot heißt warten, fünf rote blinkend gleich geht es los, fünf feste rote freie Fahrt für Sportboote. Der Strom im Sund fehlt. ${OSTSEE}`,
   },
   {
-    id: 'bagenkop', name: 'Bagenkop', land: 'DK', walmdach: true, laden: () => import('./bagenkop.json'), naturufer: true,
+    id: 'bagenkop', name: 'Bagenkop', land: 'DK', laden: () => import('./bagenkop.json'), naturufer: true,
     // Nach Fotos: Ferienhäuser mit roten Giebeln über weißem Erdgeschoss am Yachtbecken, Kunsthalle mit Ausguck, schwarzes „Havneblik“ mit vier Giebeln,
     // weiße Kirche mit Treppengiebeln, weißer Turm am Fischereihafen (seine Lage ist nach einem Foto geschätzt)
     wahrzeichen: [
@@ -625,7 +675,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Zwischen den Molen hindurch in den Vorhafen, das Yachtbecken liegt im Osten. Die Tiefe der Einfahrt ist geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: DK_FLOTTE, molen: 'holz',
+    id: 'birkholm', name: 'Birkholm', laden: () => import('./birkholm.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE, molen: 'holz',
     // Nach Fotos (visitdenmark.com, gesehen 2026-12-26): weiße Häuser mit roten Ziegeln oder grauem Eternit, schwarze Scheunen mit rotem Dach. Dachformen aus OpenStreetMap
     hausfarben: [['#f1eee6', '#a8432f'], ['#f1eee6', '#8d8a82'], ['#efece2', '#a8432f'], ['#2b2826', '#9c4032'], ['#f3f1ea', '#77736b'], ['#8d4a38', '#a04a35']], geschosse: [1, 1],
     einzelhaus: [
@@ -642,9 +692,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Bleib genau zwischen den Pricken: Die Rinne ist nur etwa 10 m breit und 2 m tief, daneben wird es sofort flach. In Wirklichkeit versandet sie zeitweise. ${OSTSEE}`,
   },
   {
-    id: 'svendborg', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
-    // St. Nikolai (Backstein, Laterne in Kupfer) und Vor Frue Kirke: Lage aus OpenStreetMap, Höhen angenommen
-    wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
+    id: 'svendborg', stadtkai: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    wahrzeichen: SVENDBORG_BAUTEN, boxkai: SVENDBORG_BOXKAI, laengs: SVENDBORG_LAENGS,
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
     // Falschfelder des 50-m-Rasters, nach Ortskenntnis keine Untiefen: Dort gilt die Tiefe ringsum
@@ -654,19 +703,18 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Im Svendborgsund läuft oft kräftiger Strom, der hier fehlt. ${OSTSEE}`,
   },
   {
-    id: 'svendborg-stadt', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
-    // Kirchen wie oben
-    wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
+    id: 'svendborg-stadt', stadtkai: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    wahrzeichen: SVENDBORG_BAUTEN, boxkai: SVENDBORG_BOXKAI, laengs: SVENDBORG_LAENGS,
     // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt
     start: { x: 760, y: 610, psiDeg: 122 },
     fairways: SVENDBORG_TIEF,
     startAufgabe: { x: 400, y: 868, psiDeg: 185 },
-    box: [250, 850], boxText: 'im Nordre Havn am langen Steg vor der Altstadt',
+    box: [188, 880], boxText: 'in der Boxenreihe am Kai vor der Altstadt',
     quay: [186, 790], quayText: 'am Kai vor der Altstadt',
     hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fahren nicht, und der oft kräftige Strom im Sund fehlt. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE,
     // Lyø Kirke: Lage und Grundriss aus OpenStreetMap, weiß mit Treppengiebeln und rotem Dach nach Fotos (visitdenmark.com, gesehen 2026-12-26); Höhen geschätzt
     wahrzeichen: [{ art: 'treppenkirche', x: -449.1, y: -995.8, psiDeg: -5.4, l: 17, b: 9, h: 5, helm: 0, chor: { l: 6.8, b: 7, h: 8.5 } }],
     // von Nordost aus tiefem Wasser in die schmale Einfahrt an der Ostmole
@@ -677,6 +725,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'pula', stadtkai: true, name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0005,
+    promenade: [[[416, -382.8], [713.4, -243.6], [687.3, -188.3]]], // Riva, Kante aus dem Hafenplan
     // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
     start: { x: -1046, y: -183, psiDeg: 28 },
     // Weg durch das Tor, nördlich um die Werftinsel und an der Nordbake vorbei zur Marina. EMODnet löst das Tor (rund 60 m zwischen
@@ -721,6 +770,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'rovinj', stadtkai: true, name: 'Rovinj', land: 'HR', kueste: 'fels', uferbaenke: true, laden: () => import('./rovinj.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // Nach einem Foto der Altstadt vom Wasser (commons.wikimedia.org, „Rovinj Old Town“, gesehen 2026-12-28): meist verwitterter grauer Putz und Stein, dazwischen Gelb, Orange und einzelne rote Häuser. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#bdb6a8', '#a9674a'], ['#cfc6b4', '#b0704f'], ['#aaa294', '#9c6048'], ['#e6d08a', '#b0704f'], ['#d8cdb8', '#a9674a'], ['#d99a62', '#a65f42'], ['#b9ab98', '#9c6048'], ['#c9bfae', '#b0704f'], ['#d9a98a', '#a9674a'], ['#dcc56a', '#a65f42'], ['#c4b6a2', '#a9674a'], ['#e9dfc6', '#b0704f'], ['#b5aea0', '#a9674a'], ['#d3c7ae', '#9c6048'], ['#e0b183', '#b0704f'], ['#c2bbac', '#a65f42'], ['#e2d3a4', '#a9674a'], ['#b0675e', '#a65f42']],
+    promenade: [[[27.7, 201.5], [0.3, 208.6], [-10.6, 216.8], [-22.3, 219.5], [-60.3, 233], [-62, 236.2], [-84.9, 244.2], [-90.9, 242.3], [-115.5, 253.3], [-120.5, 263.8], [-133.6, 270], [-136.3, 275.5], [-144.2, 280.2], [-163.3, 290.9], [-187, 296]]], // Riva, Kante aus dem Hafenplan
     // von Westen zwischen der Altstadt und der Insel Sv. Katarina, Kurs auf den Kopf der Zollmole
     start: { x: -330, y: 80, psiDeg: -8 },
     // Weg nach Osten um das Kardinalzeichen, dann nach Süden zur Einfahrt der Marina. Für Rovinj gibt es keine freien Echolot-Spuren:
@@ -747,6 +799,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005, wiesenAb: 400,
+    promenade: [[[272.3, 409.4], [269, 413.1], [193, 439], [172.1, 442.4], [155, 440.5], [-1.8, 406.8]]], // Riva, Kante aus dem Hafenplan
     // von Süden zwischen den Molenköpfen (rot an der Marina, grün am Fährhafen) auf den Palast zu
     start: { x: -20, y: -560, psiDeg: 90 },
     // ACI Marina: Einfahrt von Nordnordost zwischen dem roten Feuer am Kopf der Schwimmmole und dem Ufer (CruisersWiki, gelesen am 2026-12-27).
@@ -776,6 +829,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'trogir', stadtkai: true, name: 'Trogir', land: 'HR', kueste: 'fels', laden: () => import('./trogir.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005, wiesenAb: 150,
+    promenade: [[[358.5, 160.4], [242.3, 113], [170.8, 104], [49.8, 74.5]]], // Riva, Kante aus dem Hafenplan
     // Riva breit und hell gepflastert, davor Ausflugsschiffe längsseits; Häuser weiß bis cremefarben mit roten Ziegeln (nach zwei Luftbildern). Rand des Pflasters, Zahl, Größe und Lage der Schiffe geschätzt
     riva: [[-42, 48], [1, 60], [50, 72], [171, 102], [242, 111], [300, 134], [292, 152], [236, 143], [165, 134], [42, 106], [14, 84], [-14, 71], [-36, 78]],
     schiffe: [{ art: 'faehre', x: 199, y: 101.5, psiDeg: 7.2, l: 32, b: 7.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'faehre', x: 119.5, y: 85.8, psiDeg: 13.9, l: 26, b: 6.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'segler', x: 78, y: 75.6, psiDeg: 13.9, l: 24, b: 6.3, farbe: '#3b3a3c', masten: 2 }],
@@ -805,6 +859,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'hvar', stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    promenade: [[[81.1, 257.8], [17.3, 236.1], [3.1, 220.9], [-7.8, 194], [-54.3, 108.7]], [[125.4, -40.7], [140.2, 215.6]]], // Riva, Kante aus dem Hafenplan
     // von Westen zwischen der Stadt und der Insel Galešnik; Tiefen nach EMODnet, vor der Riva Richtwert
     start: { x: -330, y: -200, psiDeg: 25 },
     fairways: [{ line: [[-330, -200], [-60, -120], [50, -40], [65, 60], [60, 190]], w: 60, depth: 9 }, { line: [[65, 60], [115, 80]], w: 40, depth: 4.5 }, { line: [[120, 60], [124, 130], [128, 200]], w: 18, depth: 3.5 }],
@@ -982,7 +1037,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'vinogradisce', name: 'Uvala Vinogradišće (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./vinogradisce.json'), dunst: 0.0005,
+    id: 'vinogradisce', schwimmstege: true /* floating=yes in OpenStreetMap */, name: 'Uvala Vinogradišće (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./vinogradisce.json'), dunst: 0.0005,
     // von Süden zwischen den Huken hinein, auf der Südseite von Sv. Klement; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -150, y: -330, psiDeg: 80 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1178,7 +1233,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -366, y: -600, psiDeg: 0, b: 6, h: 20, rund: ['#e6dfcf', '#e6dfcf', '#e6dfcf'] }, { art: 'kirche', x: 559, y: 376, psiDeg: 0, h: 5, schiffe: [[-6, -3.5, 6, 3.5]], wand: '#ddd2b8', dach: '#b0704a', sued: true }],
   },
   {
-    id: 'zaklopatica', name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    id: 'zaklopatica', schwimmstege: true /* floating=yes in OpenStreetMap */, name: 'Zaklopatica, Lastovo', land: 'HR', kueste: 'pinien', laden: () => import('./zaklopatica.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
     // von Norden östlich um das Inselchen (rotes Feuer an der Ostseite) zu den Wirtshauskais, dort Muring, 2 bis 5 m (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: 60, y: 420, psiDeg: -70 },
     fairways: [{ line: [[60, 420], [118, 290], [126, 200], [122, 110], [90, 55]], w: 36, depth: 5 }, { line: [[172, 46], [150, 42], [90, 26], [40, 5]], w: 34, depth: 4 }],
@@ -1191,6 +1246,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0005,
+    promenade: [[[123.6, -482.1], [225.6, -511.4], [312.7, -570.9]], [[-177.7, -240.4], [-118.6, -296.4], [-60.7, -360.7], [-31.4, -389], [-6.2, -428.3], [3.8, -438.7], [38.4, -476.6]]], // Riva, Kante aus dem Hafenplan
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },
     // Tiefen nach Echolot-Spuren (OpenSeaMap, PDDL, abgelesen am 2026-12-22): Bucht 28–35 m, vor der Stadt 13–22 m, an der
@@ -1249,6 +1305,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'krk', stadtkai: true, name: 'Krk', land: 'HR', kueste: 'fels', laden: () => import('./krk.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0005,
+    // Nach zwei Fotos vom Hafen (commons.wikimedia.org, gesehen 2026-12-27): Weiß, Creme und blasses Rosa, Stein, orangerote Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#eee8dc', '#b8623f'], ['#e6d9bd', '#b0593a'], ['#cfc4ae', '#a9502f'], ['#f1ede4', '#b8623f'], ['#e2c3ab', '#b0593a'], ['#ddd0b4', '#a5553a']],
     // von Südosten auf die Einfahrt zwischen dem Wellenbrecher und der Mole vor der Stadtmauer
     start: { x: 330, y: -230, psiDeg: 135 },
     fairways: [{ line: [[330, -230], [120, 90], [20, 100], [-80, 120], [-180, 100]], w: 40, depth: 4.5 }, { line: [[120, 90], [40, 110]], w: 90, depth: 5, luecke: true }],
@@ -1294,7 +1352,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['AT', 'AT', 'HR', 'HR', 'IT', 'SI', 'DE', 'DE'],
   },
   {
-    id: 'oudeschild', stadtkai: 135, name: 'Oudeschild (Texel)', land: 'NL', laden: () => import('./oudeschild.json'), gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'oudeschild', stadtkai: 135, name: 'Oudeschild (Texel)', land: 'NL', laden: () => import('./oudeschild.json'), gemessen: () => import('../haeuser/oudeschild.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // De Traanroeier (achteckig, mit Galerie): Lage aus OpenStreetMap, 14 m nach Osten gerückt, weil dort der Kartenausschnitt endet; Höhe und Farbe geschätzt
     wahrzeichen: [{ art: 'muehle', x: -516.5, y: -364, psiDeg: 235, b: 10, h: 17, farbe: '#5f5140' }],
     // Werk- und Fischereihafen im Westen, Leitwand an der Einfahrt
@@ -1315,7 +1373,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 1.4, strom: 1.5, flutNach: 40, still: [[-210, -345], [-185, -300], [-240, -210], [-100, -170], [20, -150], [205, 130], [300, 480], [365, 620], [-700, 700], [-700, -700], [-430, -660], [-290, -385]] },
   },
   {
-    id: 'vlieland', stadtkai: true, name: 'Vlieland', land: 'NL', laden: () => import('./vlieland.json'), gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
+    id: 'vlieland', stadtkai: true, name: 'Vlieland', land: 'NL', laden: () => import('./vlieland.json'), gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
     // Leitwand an der Einfahrt und Laufsteg am Damm: Dort bleibt die Fahrgasse vor den Stegköpfen frei
     ohnePlaetze: [{ x0: 60, y0: -120, x1: 200, y1: 25 }, { x0: 0, y0: 0, x1: 76, y1: 85 }, { x0: -60, y0: 85, x1: 8, y1: 132 }, { x0: 8, y0: 85, x1: 31, y1: 106 }],
     // vor den Molenköpfen, Kurs auf die Lücke zwischen rotem und grünem Feuer
@@ -1333,7 +1391,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 1.9, strom: 1.3, flutNach: 250, still: [[140, -100], [176, -98], [235, 0], [300, 35], [480, 280], [700, 640], [-700, 640], [-700, 105], [-150, 105], [0, 45], [100, -100]] },
   },
   {
-    id: 'terschelling', stadtkai: true, name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
+    id: 'terschelling', stadtkai: true, name: 'Terschelling', land: 'NL', laden: () => import('./terschelling.json'), gemessen: () => import('../haeuser/terschelling.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
     // Liegeplätze nur in der Marina im Norden, nicht an Fähranleger, Fischerei und Leitdamm
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: 690 }],
     // vor der Einfahrt zwischen Hafendamm (rotes Feuer) und Leitdamm (grünes)
@@ -1354,7 +1412,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'leuchtturm', x: -283.1, y: 256.6, psiDeg: -8.5, b: 10.1, h: 54 }, { art: 'kirchturm', x: -225, y: 34.2, psiDeg: -60, b: 1.9, h: 14, helm: 4, dach: '#4b5058', wand: '#e6e2d6', laterne: true }],
   },
   {
-    id: 'enkhuizen', stadtkai: true, name: 'Enkhuizen', land: 'NL', laden: () => import('./enkhuizen.json'), gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'enkhuizen', stadtkai: true, name: 'Enkhuizen', land: 'NL', laden: () => import('./enkhuizen.json'), gemessen: () => import('../haeuser/enkhuizen.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Liegeplätze nur im Compagnieshaven
     ohnePlaetze: [{ x0: -900, y0: -900, x1: 900, y1: -30 }, { x0: -900, y0: -30, x1: -100, y1: 900 }],
     // im betonnten Fahrwasser zwischen KG 11 und KG 13, frei nach allen Seiten; die Einfahrt liegt hinter KG 13 an Steuerbord
@@ -1373,7 +1431,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'stadttor', x: -407, y: -247.4, psiDeg: -35, b: 15, h: 33 }, { art: 'kirchturm', x: -433, y: 83, psiDeg: 0, b: 9, h: 50, helm: 25, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
   },
   {
-    id: 'medemblik', stadtkai: true, name: 'Medemblik (Stadthafen)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik', stadtkai: true, name: 'Medemblik (Stadthafen)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Bonifaciuskerk: Lage aus OpenStreetMap, Gesamthöhe rund 63 m nach Verzeichnissen, Aufteilung geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -649.5, y: 116, psiDeg: 8, b: 8, h: 42, helm: 21, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
     // Einfahrt und Oosterhaven bleiben frei: Liegeplätze im Middenhaven, im Westerhaven und in der Marina
@@ -1381,6 +1439,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // nordöstlich der Einfahrt, Kurs auf die Lücke zwischen grünem und rotem Feuer
     start: { x: 170, y: 400, psiDeg: 225 },
     // Einfahrt, Oosterhaven, dann um die Ecke in den Middenhaven. Tiefen sind Richtwerte (geschätzt)
+    // Gäste liegen im Oosterhaven hinter der Engstelle an Nord- und Südseite (hollandbovenamsterdam.com, gelesen am 2026-12-28); Linie abgeschätzt
+    kanaele: [[[-110, 65], [-148, 28]]],
     fairways: [
       { line: [[170, 400], [31, 264]], w: 40, depth: 3.5 },
       { line: [[31, 264], [4, 215], [-37, 140], [-66, 75], [-55, 30], [-38, -10], [-31, -40], [-47, -61], [-82, -88]], w: 14, depth: 3 },
@@ -1391,7 +1451,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: MEDEMBLIK,
   },
   {
-    id: 'medemblik-marina', stadtkai: true, name: 'Medemblik (Marina)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik-marina', stadtkai: true, name: 'Medemblik (Marina)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Bonifaciuskerk wie im Stadthafen
     wahrzeichen: [{ art: 'kirchturm', x: -649.5, y: 116, psiDeg: 8, b: 8, h: 42, helm: 21, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
     // vor den Molen des Regatta Centers, Kurs auf die Lücke zwischen grünem und rotem Feuer
@@ -1430,7 +1490,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Du liegst in der Zijlroede. Vor dir sind zwei Klappbrücken, die Flevobrug und die Oude Sluisbrug, dahinter die Lemstersluis zum IJsselmeer. Wart langsam vor jeder Brücke, bis sie öffnet: Das dauert unterschiedlich lange, und manchmal liegen schon Boote vor dir. In die Schleuse bei Grün einlaufen, Vor- und Achterleine fest, dann hebt sie dich rund 30 cm. Schleusenzeiten und Brückengeld fehlen.',
   },
   {
-    id: 'stavoren', stadtkai: true, name: 'Stavoren', land: 'NL', laden: () => import('./stavoren.json'), gemessen: () => import('../haeuser/stavoren.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
+    id: 'stavoren', stadtkai: true, name: 'Stavoren', land: 'NL', laden: () => import('./stavoren.json'), gemessen: () => import('../haeuser/stavoren.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
     // Molenfeuer von 1885 (sechseckig, rot-weiß und grün-weiß, 7 m, Feuer auf 8 m) nach dem Leuchtturmverzeichnis von R. Rowlett; Kirchturm: Lage aus OpenStreetMap, Höhe geschätzt
     wahrzeichen: [{ art: 'gitterturm', x: -405.4, y: 733.4, psiDeg: 0, b: 2.6, h: 7, farben: ['#b3261e', '#f1efe8', '#b3261e', '#f1efe8'], laterne: '#b3261e', licht: 8 }, { art: 'gitterturm', x: -313.4, y: 688.7, psiDeg: 0, b: 2.6, h: 7, farben: ['#1f6b45', '#f1efe8', '#1f6b45', '#f1efe8'], laterne: '#1f6b45', licht: 8 }, { art: 'kirchturm', x: 116.6, y: 261.4, psiDeg: 10, b: 2.9, h: 15, helm: 5, dach: '#4b5058', wand: '#8a5a45' }],
     // von Südwesten auf die Lücke zwischen den Molen vor der Marina
@@ -1446,7 +1506,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Die Johan Frisosluis nebenan ist nicht zu befahren.',
   },
   {
-    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE, schutz: 500,
     // Badehotel: rot mit weißem Zierwerk und dunklem Dach, Grundriss aus OpenStreetMap, Fronten nach Fotos
     wahrzeichen: [{ art: 'badehotel', x: 530.7, y: 625.1, psiDeg: -5.6 }],
     // bewaldeter Hang gleich hinter dem Hotel, nach Fotos; Waldfläche aus OpenStreetMap, Baumhöhen geschätzt
@@ -1470,7 +1530,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Durchfahrt an der Sandzunge ist nur wenige Bootsbreiten breit. Halt dich genau zwischen den Tonnen, daneben wird es sofort flach. Die Tiefen dort sind geschätzt.',
   },
   {
-    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, walmdach: true, geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE, schutz: 500,
     // südwestlich vor dem Haken, Kurs auf die Lücke südlich seiner Spitze
     start: { x: -430, y: -330, psiDeg: 14 },
     // Zugang um die Spitze herum; Tiefe geschätzt, das 50-m-Raster verwischt sie mit dem Strand
@@ -1483,7 +1543,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'bake', x: -402.7, y: -64.3, psiDeg: 20 }],
   },
   {
-    id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'), naturufer: true, walmdach: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'thuroebund', name: 'Thurø Bund (Ankerbucht)', laden: () => import('./thuroebund.json'), naturufer: true, dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // Schwarze Hütten mit Reetdach beim Yachthafen Gambøt: Aussehen nach Foto (visitdenmark.com, gesehen 2026-12-27); dass es diese Reihe ist, ist angenommen
     einzelhaus: [[-259, 10], [-252, 10], [-242, 11], [-220, 8], [-214, 9], [-207, 7], [-200, 6], [-193, 4.5], [-182, 0], [-176, -2]].map(([x, y]) => ({ x, y, r: 2.5, wand: '#26231f', dach: '#6f604c', h: 3.4 })),
     // aus dem Svendborgsund, Kurs in die Bucht
@@ -1493,7 +1553,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Bucht ist nach Westen offen und sonst rundum geschützt. Südlich der Mitte wird es schnell flach.',
   },
   {
-    id: 'lindelse', name: 'Lindelse Nor (Ankerbucht)', laden: () => import('./lindelse.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'lindelse', name: 'Lindelse Nor (Ankerbucht)', laden: () => import('./lindelse.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
     // von Norden in das Noor
     start: { x: 100, y: 800, psiDeg: 235 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -1501,7 +1561,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Flaches, buchtenreiches Noor an der Westküste von Langeland mit unbewohnten Inselchen, ohne Steg. Um die Inseln herum ist es flach.',
   },
   {
-    id: 'cadzand', name: 'Cadzand-Bad', stadtkai: 60, land: 'NL', laden: () => import('./cadzand.json'), gemessen: () => import('../haeuser/cadzand.json').then(haeuser), dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'cadzand', name: 'Cadzand-Bad', stadtkai: 60, land: 'NL', laden: () => import('./cadzand.json'), gemessen: () => import('../haeuser/cadzand.json').then(haeuser), dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // von See aus Nordost, die roten Tonnen bleiben an Backbord
     start: { x: 345, y: 440, psiDeg: 266 },
     // Rinne zwischen den Molenköpfen und Gasse vor den Stegköpfen; Tiefen geschätzt
@@ -1516,7 +1576,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'veere', stadtkai: true, name: 'Veere', land: 'NL', laden: () => import('./veere.json'), gemessen: () => import('../haeuser/veere.json').then(haeuser),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
     wahrzeichen: [{ art: 'schaft', x: 106.8, y: 7.8, psiDeg: 0, r: 5.8, h: 16, farbe: '#a98f78', fenster: 3, dach: { h: 5, farbe: '#4b5058' } }, { art: 'kirche', x: -36, y: -314.3, psiDeg: 26.4, h: 20, schiffe: [[-30, -15, 12, 13], [0, -23, 12, 23], [12, -14, 40, 1]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -66.9, y: -330.8, psiDeg: 26.4, b: 17, h: 38, helm: 8, dach: '#4b5058', wand: '#b9a88a' }, { art: 'kirchturm', x: -26.6, y: -111.2, psiDeg: 33, b: 5, h: 28, helm: 25, dach: '#59636b', wand: '#cdbf9f', laterne: true }, { art: 'muehle', x: -485, y: -56, psiDeg: 220, b: 8.5, h: 20, farbe: '#8a5a45' }],
-    schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    schutz: 200, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // vom Veerse Meer auf den Campveerse Toren zu, die Einfahrt des Stadthafens liegt gleich nördlich davon
     start: { x: 360, y: 130, psiDeg: 200 },
     // schmale Einfahrt und Gasse zwischen den Stegen an beiden Ufern; Tiefen geschätzt
@@ -1531,7 +1591,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'brouwershaven', stadtkai: true, name: 'Brouwershaven', land: 'NL', laden: () => import('./brouwershaven.json'), gemessen: () => import('../haeuser/brouwershaven.json').then(haeuser),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
     wahrzeichen: [{ art: 'kirche', x: -191.7, y: -352.4, psiDeg: 1, h: 15, schiffe: [[-32, -9, 20, 17], [20, -6, 37, 12], [7, -17, 17, 18]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -179.8, y: -348.2, psiDeg: 1, b: 3.6, h: 25, helm: 10, dach: '#4b5058', wand: '#59636b', laterne: true }, { art: 'muehle', x: -125, y: 1, psiDeg: 235, b: 7.5, h: 14, farbe: '#8a5a45' }],
-    schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    schutz: 200, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // vom Grevelingenmeer zwischen den Baken auf die offene alte Schleuse zu
     start: { x: -45, y: 400, psiDeg: 285 },
     // Schleusenöffnung rund 9 m breit (Umriss aus OpenStreetMap), dahinter links am Ufer entlang ins alte Becken; Tiefen geschätzt.
@@ -1550,7 +1610,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'zierikzee', stadtkai: true, name: 'Zierikzee', land: 'NL', laden: () => import('./zierikzee.json'), gemessen: () => import('../haeuser/zierikzee.json').then(haeuser),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: 890.3, y: 638.8, psiDeg: 54, b: 8.6, h: 19, helm: 10, dach: '#4b5058', wand: '#9a7360', ecken: true }, { art: 'kirchturm', x: 913, y: 677, psiDeg: -20, b: 9, h: 9, helm: 7, dach: '#4b5058', wand: '#9a7360', giebel: true }, { art: 'kirchturm', x: 404, y: 967, psiDeg: 62, b: 5.5, h: 28, helm: 22, dach: '#59636b', wand: '#cdbf9f', laterne: true }, { art: 'kirche', x: 183.6, y: 945.9, psiDeg: 2.5, h: 12, schiffe: [[-26, -10, 29, 10]], wand: '#d9d2c0', dach: '#4b5058' }, { art: 'stumpf', x: 121, y: 943, psiDeg: 0, b: 25, h: 62 }, { art: 'muehle', x: 320, y: 561, psiDeg: 225, b: 9, h: 21, farbe: '#e8e2d2' }],
-    schutz: 250, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    schutz: 250, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // im Hafenkanal vor dem Sturmflutsperrwerk, das offen steht; dahinter Jachthaven, Nieuwe Haven und die Stadttore am alten Hafen
     start: { x: -330, y: -112, psiDeg: 41 },
     // Kanal und Hafenbecken; Tiefen geschätzt
@@ -1565,7 +1625,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
     // Molenfeuer: 11 m hoch, Feuer in Wirklichkeit 15 m über Wasser; die Mole ist im Modell niedriger, das Licht sitzt darum tiefer in der Laterne
     wahrzeichen: [{ art: 'gitterturm', x: -44.6, y: -387.6, psiDeg: 0, b: 4, h: 11, farben: ['#b3261e'], laterne: '#b3261e', licht: 10.5 }, { art: 'kirche', x: -114.8, y: -31.6, psiDeg: 5, h: 12, schiffe: [[-26, -14, 12, 14], [1, -22, 10, 22], [10, -9, 28, 7]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -135.6, y: -34.4, psiDeg: 5, b: 10, h: 32, helm: 21, dach: '#4b5058', wand: '#b9a88a', laterne: true }, { art: 'schaft', x: 90, y: -244, psiDeg: 0, r: 2, h: 65, farbe: '#c4c8cb', kopf: { r: 4.2, h: 5, farbe: '#5d6a75' } }, { art: 'schaft', x: -224, y: -280, psiDeg: 0, r: 1.7, h: 24, farbe: '#d5d3cb', kopf: { r: 2.8, h: 3.5, farbe: '#5d6a75' } }, { art: 'schaft', x: -688.7, y: 485.8, psiDeg: 0, r: 5.2, h: 29, farbe: '#9a7360', fenster: 5, dach: { h: 6, farbe: '#4b5058' } }, { art: 'schaft', x: -462, y: -102.5, psiDeg: 0, r: 7.2, h: 17, farbe: '#9a7360', fenster: 3, dach: { h: 10, farbe: '#4b5058' } }, { art: 'muehle', x: 320, y: -265, psiDeg: 235, b: 10, h: 19, farbe: '#e8e2d2' }],
-    schutz: 180, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'BE', 'DE'],
+    schutz: 180, dunst: 0.0005, flaggen: ['NL', 'NL', 'BE', 'BE', 'DE'],
     // von der Westerschelde zwischen die Molenköpfe, dann durch die schmale Öffnung in den Michiel de Ruyterhaven
     start: { x: 110, y: -560, psiDeg: 125 },
     // Öffnung im Umriss von OpenStreetMap rund 6 m breit; Tiefen im Vorhafen und im Becken geschätzt (gepeilt sind im Vorhafen nur 1 bis 2 m unter LAT)
@@ -1577,7 +1637,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'In der Öffnung zum Michiel de Ruyterhaven liegt in Wirklichkeit eine Schwelle, darüber eine Brücke, die nur zeitweise öffnet: Bei Niedrigwasser kommt man mit Tiefgang nicht hinein. Beides ist nicht nachgebildet, und auch der Vorhafen ist bei Niedrigwasser flacher als hier.',
   },
   {
-    id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), gemessen: () => import('../haeuser/haringvreter.json').then(haeuser), schutz: 200, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), gemessen: () => import('../haeuser/haringvreter.json').then(haeuser), schutz: 200, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // Vor dem Nordufer ist es bis an die roten Tonnen unter 1 m flach. Geankert wird auf der Kante neben der Hauptrinne: südwestlich der Insel, 3 bis 5 m tief,
     // rund 100 m breit (Bodenhöhen von Rijkswaterstaat); näher am Ufer steigt der Grund auf gut 1 m an. Ob dort wirklich geankert wird, ist nicht belegt
     start: { x: -745, y: -500, psiDeg: 300 },
@@ -1589,7 +1649,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'goes', engstelle: true, stadtkai: true, name: 'Goes', land: 'NL', laden: () => import('./goes.json'), gemessen: () => import('../haeuser/goes.json').then(haeuser),
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
     wahrzeichen: [{ art: 'kirche', x: -147.7, y: -752.7, psiDeg: -8, h: 20, schiffe: [[-33, -14, 0, 7], [0, -22, 15, 24], [14, -7, 38, 8], [-12, 7, 30, 20]], wand: '#b9a88a', dach: '#4b5058' }, { art: 'kirchturm', x: -141, y: -753, psiDeg: -8, b: 4.6, h: 32, helm: 17, dach: '#4b5058', wand: '#59636b', laterne: true }, { art: 'kirche', x: -227.1, y: -772.4, psiDeg: 12, h: 12, schiffe: [[-25, -10, 22, 8], [6, -14, 23, 15]], wand: '#9a4a38', dach: '#4b5058' }, { art: 'kirchturm', x: -233, y: -781, psiDeg: 12, b: 6, h: 27, helm: 20, dach: '#4b5058', wand: '#9a4a38' }, { art: 'schaft', x: -555.6, y: 92.2, psiDeg: 0, r: 5.4, h: 137, farbe: '#c9c7bf' }, { art: 'muehle', x: -447, y: -154, psiDeg: 225, b: 9, h: 21, farbe: '#8a5a45' }],
-    schutz: 300, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    schutz: 300, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
     // im Kanal vor der Stadt; zwei Engstellen (Brücken), dahinter der Stadthafen mitten im Ort
     start: { x: -88, y: 150, psiDeg: 266 },
     // Kanal und Engstellen nach OpenStreetMap, die schmalste rund 8 m; Tiefen geschätzt
@@ -1601,7 +1661,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Vor dem Stadthafen liegen in Wirklichkeit eine Schleuse (Goese Sas) und Brücken, die nur zu bestimmten Zeiten öffnen. Die Brücken sind nicht nachgebildet.',
   },
   {
-    id: 'norderney', backstein: true, name: 'Norderney', land: 'DE', laden: () => import('./norderney.json'), schutz: 200, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
+    id: 'norderney', name: 'Norderney', land: 'DE', laden: () => import('./norderney.json'), schutz: 200, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
     // Wasserturm (42 m) und Inselmühle: Lage und Turmhöhe aus OpenStreetMap, Mühle mit Reet nach Beschreibung, übrige Maße und Farben angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -575.5, y: 786.3, psiDeg: -14.5, b: 10.4, h: 36, helm: 6, dach: '#5a4a44', wand: '#9a4a38' }, { art: 'muehle', x: -569.9, y: 519.3, psiDeg: 225, b: 13, h: 19, farbe: '#7a6a52' }],
     // vom Riffgat um den Fähranleger herum in den langen Hafenbogen
@@ -1616,7 +1676,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     tide: { hub: 2.4, strom: 2, flutNach: 90, still: [[-10, -410], [10, -300], [140, -90], [300, -30], [980, -20], [980, 930], [-980, 930], [-980, -470], [-250, -430]] },
   },
   {
-    id: 'hoernum', backstein: true, name: 'Hörnum (Sylt)', land: 'DE', laden: () => import('./hoernum.json'), schutz: 200, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'DK'], naturufer: true,
+    id: 'hoernum', name: 'Hörnum (Sylt)', land: 'DE', laden: () => import('./hoernum.json'), schutz: 200, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'DK'], naturufer: true,
     // St. Thomas: weiß und segelförmig nach Beschreibung; Lage aus OpenStreetMap, Maße und Ausrichtung angenommen
     einzelhaus: [{ x: -204, y: -63, wand: '#efeee8', dach: '#e4e2da', h: 4 }],
     // aus dem Hörnumtief von Nordosten hinter die beiden Wellenbrecher
@@ -1631,7 +1691,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'segelkirche', x: -204, y: -63, psiDeg: 50, h: 19 }, { art: 'leuchtturm', x: -115.9, y: -599.2, psiDeg: 0, b: 8.8, h: 34, rund: ['#b3261e', '#f1efe8', '#b3261e'] }],
   },
   {
-    id: 'hooksiel', backstein: true, name: 'Hooksiel', land: 'DE', laden: () => import('./hooksiel.json'), schutz: 250, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
+    id: 'hooksiel', name: 'Hooksiel', land: 'DE', laden: () => import('./hooksiel.json'), schutz: 250, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
     // im Binnentief, von der Schleuse kommend auf die Stege zu
     start: { x: 330, y: 55, psiDeg: 203 },
     // Tiefen im Binnentief geschätzt
@@ -1741,7 +1801,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Der Hafen ist winzig, die Einfahrt im Umriss von OpenStreetMap keine 10 m breit. Die Tiefen sind geschätzt.',
   },
   {
-    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'troense', stadtkai: true, name: 'Troense', land: 'DK', laden: () => import('./troense.json'), schutz: 180, naturufer: true, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
     // Nach Fotos (visitdenmark.com, lex.dk, gesehen 2026-12-27): weiße und gelbe Schifferhäuser unter Reet, roten oder dunklen Ziegeln (Verteilung erfunden),
     // das weiße Hotel Troense mit dunklem Dach über dem Hafen (Höhe geschätzt)
     hausfarben: [['#f1eee6', '#6f604c'], ['#f3f1ea', '#a8432f'], ['#ecd9a0', '#6f604c'], ['#f1eee6', '#4a4b4d'], ['#e9dcc0', '#a8432f'], ['#9a4a38', '#a04a35'], ['#efece2', '#4a4b4d']],
@@ -1762,10 +1822,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [80, 77], boxText: 'an einem der langen Stege der Marina', quay: [90, -64], quayText: 'am Nordkai der Hafeneinfahrt',
   },
   {
-    id: 'hoorn', stadtkai: true, name: 'Hoorn', land: 'NL', laden: () => import('./hoorn.json'), gemessen: () => import('../haeuser/hoorn.json').then(haeuser), schutz: 220, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE'],
+    id: 'hoorn', stadtkai: true, name: 'Hoorn', land: 'NL', laden: () => import('./hoorn.json'), gemessen: () => import('../haeuser/hoorn.json').then(haeuser), schutz: 220, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE'],
     start: { x: 230, y: -520, psiDeg: 125 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[430, -820], [300, -620], [200, -470], [172, -392], [165, -330], [125, -180], [110, -40], [97, 12]], w: 22, depth: 3.2 }, { line: [[172, -392], [140, -366], [30, -362], [-48, -300], [-48, -180], [-36, -40]], w: 18, depth: 3 }],
+    // Binnenhaven: Platz für rund hundert Gäste (hollandbovenamsterdam.com, gelesen am 2026-12-28); Linie abgeschätzt
+    kanaele: [[[100, 177], [150, 230], [230, 320]]],
     startAufgabe: { x: 172, y: -400, psiDeg: 105 },
     box: [-75, -105], boxText: 'im Grashaven, an den Stegen vor der Altstadt', quay: [78, 15], quayText: 'am Kai unter dem Hoofdtoren',
     hinweis: 'Das Markermeer hat keine Tide. In der Einfahrt und neben ihr ist es stellenweise unter 2 m tief. Im Hafen sind die Tiefen geschätzt.',
@@ -1774,7 +1836,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'wehrturm', x: 76.8, y: 58.3, psiDeg: 0, b: 13, h: 15, ecken: 8, helm: { h: 11, dach: '#4b5058', wand: '#b3a68f' } }, { art: 'kirchturm', x: -141, y: 435, psiDeg: 0, b: 9, h: 38, helm: 22, dach: '#4b5058', wand: '#8a5a45' }, { art: 'kuppel', x: -292.2, y: 368.5, psiDeg: 19, r: 9, h: 27, wand: '#9a5a45', dach: '#5d6b66' }, { art: 'kirchturm', x: -319, y: 384, psiDeg: 19, b: 4, h: 26, helm: 8, dach: '#5d6b66', wand: '#9a5a45' }, { art: 'kirchturm', x: -316, y: 374.5, psiDeg: 19, b: 4, h: 26, helm: 8, dach: '#5d6b66', wand: '#9a5a45' }, { art: 'kirchturm', x: 90, y: 350, psiDeg: 18, b: 3, h: 19, helm: 8, dach: '#4b5058', wand: '#7a7468', laterne: true }],
   },
   {
-    id: 'hindeloopen', name: 'Hindeloopen', land: 'NL', laden: () => import('./hindeloopen.json'), gemessen: () => import('../haeuser/hindeloopen.json').then(haeuser), schutz: 200, dunst: 0.0008, flaggen: ['NL', 'NL', 'NL', 'DE'], naturufer: true,
+    id: 'hindeloopen', name: 'Hindeloopen', land: 'NL', laden: () => import('./hindeloopen.json'), gemessen: () => import('../haeuser/hindeloopen.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE'], naturufer: true,
     // Sint Gertrudis (Turm 1593, Spitze 1724 mit Kuppel): Lage und Grundriss aus OpenStreetMap, Höhe geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -105, y: -211.6, psiDeg: 0, b: 6.2, h: 22, helm: 17, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
     start: { x: 20, y: 380, psiDeg: 160 },
@@ -1785,7 +1847,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Das IJsselmeer hat keine Tide. Neben der Rinne ist es flach. Im Hafen sind die Tiefen geschätzt.',
   },
   {
-    id: 'workum', name: 'Workum', land: 'NL', laden: () => import('./workum.json'), gemessen: () => import('../haeuser/workum.json').then(haeuser), schutz: 200, dunst: 0.0004, flaggen: ['NL', 'NL', 'NL', 'DE'], naturufer: true,
+    id: 'workum', name: 'Workum', land: 'NL', laden: () => import('./workum.json'), gemessen: () => import('../haeuser/workum.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE'], naturufer: true,
     // Lage und Grundrisse aus OpenStreetMap, Höhen von Kirche, Turm und Mühle nach 3DBAG gerundet
     wahrzeichen: [{ art: 'kirchturm', x: -459.7, y: -580.5, psiDeg: 45, b: 3.2, h: 7, helm: 2, dach: '#4b5058', wand: '#efece4' },
       { art: 'kirche', x: 1557, y: 1436, psiDeg: -10.4, h: 11.5, schiffe: [[-23, -10.7, 9, 13.3], [-2, -17, 9.5, 20.4], [9, -4, 27, 7.7]], wand: '#8a5a45', dach: '#4b5058' },
@@ -1800,7 +1862,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Das IJsselmeer hat keine Tide. Bleib in der betonnten Rinne, daneben sitzt du schnell fest. Der Kanal endet hier vor der Zeesluis, sie bleibt geschlossen. Im Kanal und im Hafen sind die Tiefen geschätzt.',
   },
   {
-    id: 'middelburg', stadtkai: true, name: 'Middelburg', land: 'NL', laden: () => import('./middelburg.json'), gemessen: () => import('../haeuser/middelburg.json').then(haeuser), schutz: 120, naturufer: true, dunst: 0.0008, flaggen: ['NL', 'NL', 'BE', 'DE'],
+    id: 'middelburg', stadtkai: true, name: 'Middelburg', land: 'NL', laden: () => import('./middelburg.json'), gemessen: () => import('../haeuser/middelburg.json').then(haeuser), schutz: 120, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'BE', 'DE'],
     // Lage und Grundriss aus OpenStreetMap; Höhen: Lange Jan 90 m, Oostkerk 50 m (skyscraperpage), sonst geschätzt
     wahrzeichen: [{ art: 'achteckturm', x: -223.3, y: 117.8, psiDeg: 0, r: 7.2, h: 90.4, wand: '#a98268', dach: '#59636b' }, { art: 'kirche', x: -255.9, y: 119.9, psiDeg: 10.5, h: 17, schiffe: [[-18, -10, 20, 10]], wand: '#a98f78', dach: '#4b5058' }, { art: 'kirche', x: -204.9, y: 134.6, psiDeg: 10.5, h: 20, schiffe: [[-20, -7, 18, 6]], wand: '#a98f78', dach: '#4b5058' },
       { art: 'kuppel', x: 182.8, y: 467.8, psiDeg: 20, r: 13.5, h: 22, wand: '#b9a88a', dach: '#59636b' }, { art: 'kirchturm', x: -482.7, y: 43.3, psiDeg: 27, b: 6, h: 30, helm: 20, dach: '#59636b', wand: '#cdbf9f', laterne: true }, { art: 'muehle', x: 665.3, y: 771.2, psiDeg: 225, b: 9.2, h: 22, farbe: '#e8e2d2' }, { art: 'muehle', x: -716, y: -457, psiDeg: 225, b: 10, h: 26, farbe: '#8a5a45' }],
@@ -1815,7 +1877,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ohnePlaetze: [{ x0: 0, x1: 200, y0: -260, y1: -100 }, { x0: 200, x1: 485, y0: -150, y1: 45 }, { x0: -300, x1: 0, y0: -440, y1: -360 }],
   },
   {
-    id: 'greetsiel', stadtkai: true, backstein: true, name: 'Greetsiel', land: 'DE', laden: () => import('./greetsiel.json'), schutz: 160, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
+    id: 'greetsiel', stadtkai: true, name: 'Greetsiel', land: 'DE', laden: () => import('./greetsiel.json'), schutz: 160, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true,
     // Kirche mit dreigeschossigem Glockenturm (1641, Backstein, Zeltdach) nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     einzelhaus: [{ x: -155, y: -45, wand: '#9a4a38', dach: '#a1452f', h: 12, teile: [[[-170.5, -47.9], [-143.7, -32.6], [-138.6, -41.5], [-165.6, -56.6]]] }],
     start: { x: 520, y: 520, psiDeg: 232 },
@@ -1853,10 +1915,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   // ── Elbe und Weser ──────────────────────────────────────────────────
   {
-    id: 'hamburg', name: 'Hamburg (City-Sporthafen)', land: 'DE', laden: () => import('./hamburg.json'), backstein: true, dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schutz: 260, einzelhaus: SPEICHERSTADT, wahrzeichen: HAMBURG_BAUTEN, schiffe: HAMBURG_SCHIFFE,
+    id: 'hamburg', name: 'Hamburg (City-Sporthafen)', land: 'DE', laden: () => import('./hamburg.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schutz: 260, einzelhaus: SPEICHERSTADT, wahrzeichen: HAMBURG_BAUTEN, schiffe: HAMBURG_SCHIFFE,
     // von der Norderelbe zwischen Überseebrücke und Elbphilharmonie auf die Ostseite des Hafens
     // Yachten liegen nur im Sporthafen, nicht an den Kaimauern und Pontons ringsum
     ohnePlaetze: [/* zuletzt in Stufen die Außenseite des schrägen Pontons, dort zieht der Strom */ { x0: 230, y0: -900, x1: 1300, y1: 900 }, { x0: -1300, y0: -900, x1: -60, y1: 900 }, { x0: -60, y0: -900, x1: 230, y1: -182 }, { x0: 178, y0: -182, x1: 230, y1: -80 }, ...Array.from({ length: 15 }, (_, i) => ({ x0: -50 + i * 10, y0: -182, x1: -40 + i * 10, y1: -117 - i * 4.5 }))],
+    pflaster: [[[-900, -260], [1200, -260], [1200, 900], [-900, 900]]], // Innenstadt und HafenCity: Straßen und Kais statt Wiese, Parks bleiben grün
     start: { x: -150, y: -400, psiDeg: 15 }, startAufgabe: { x: 128, y: -235, psiDeg: 72 },
     box: [70, -125], boxText: 'an den Schwimmstegen im City-Sporthafen', quay: [30, -145], quayText: 'innen am Außenponton',
     // Tidenhub bis 3,6 m und Strom bis 3 kn, zeitweise quer (ADAC Skipper, gelesen 2026-12-28); Richtung nach dem Lauf der Elbe
@@ -1864,7 +1927,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Vor dir der Michel, an Steuerbord die Elbphilharmonie, am Ufer Rickmer Rickmers und Cap San Diego. Hinein geht es auf der Ostseite. Tide wählst du beim Start (Modell): Der Strom setzt kräftig quer zur Einfahrt. Fähren, Hafenrundfahrten und ihr Schwell fehlen. Tiefen sind Richtwerte.',
   },
   {
-    id: 'wedel', name: 'Wedel (Hamburger Yachthafen)', land: 'DE', laden: () => import('./wedel.json'), backstein: true, dunst: 0.0005, flaggen: ELBE, naturufer: true, schutz: 260,
+    id: 'wedel', name: 'Wedel (Hamburger Yachthafen)', land: 'DE', laden: () => import('./wedel.json'), dunst: 0.0005, flaggen: ELBE, naturufer: true, schutz: 260,
     // Die westlichen Gassen bleiben leer: sonst lägen schon bei normaler Belegung über 700 Nachbarboote im Bild, zu viel für ältere Rechner
     ohnePlaetze: [{ x0: -450, y0: -120, x1: -180, y1: 430 }],
     start: { x: -60, y: -430, psiDeg: 85 }, startAufgabe: { x: -35, y: -205, psiDeg: 90 },
@@ -1898,8 +1961,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Schwinge führt aus der Elbe bis vor die Altstadt. Dargestellt ist halbe Tide mit rund 2,5 m Wasser; bei Niedrigwasser fallen die Schwimmstege im echten Hafen trocken. Tiefen sind Richtwerte.',
   },
   {
-    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), backstein: true, dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
+    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
     // aus der Weser in den Vorhafen
+    pflaster: [[[-440, 100], [-250, 180], [300, -300], [500, 100], [0, 900], [-420, 900]]], // Havenwelten und Kais am Neuen Hafen, Grenze grob geschätzt
     start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
     fairways: [{ line: [[-640, 10], [-500, 60], [-425, 78], [-385, 125], [-345, 185], [-317, 218]], w: 24, depth: 4 }, { line: [[-279, 257], [-258, 290], [-262, 340], [-290, 430]], w: 24, depth: 3.5 }],
     // Kammer rund 50 × 14 m (bremerhaven.de, gelesen 2026-12-28), Lage aus OpenStreetMap; Hub geschätzt für halbe Tide
@@ -1909,11 +1973,28 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Durch die Sportbootschleuse neben dem Simon-Loschen-Leuchtturm geht es in den Neuen Hafen, dort liegt das Schulschiff Deutschland. Dargestellt ist halbe Tide: In der Schleuse geht es rund zwei Meter hinauf. Welche Museumsschiffe wie aussehen, ist vereinfacht. Im echten Hafen war die Schleuse ab Oktober 2026 für eine Überholung gesperrt. Tiefen sind Richtwerte.',
   },
   {
-    id: 'vegesack', name: 'Bremen-Vegesack', land: 'DE', laden: () => import('./vegesack.json'), backstein: true, hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
-    // Fähranleger und Ufer der Lesum bleiben frei
-    ohnePlaetze: [{ x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 }],
+    id: 'vegesack', name: 'Bremen-Vegesack', land: 'DE', laden: () => import('./vegesack.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
+    // Fähranleger und Ufer der Lesum bleiben frei, ebenso die Stege in Lemwerder: Dort setzt im Modell der Strom
+    ohnePlaetze: [{ x0: 0, y0: -900, x1: 260, y1: -640 }, { x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 }],
     start: { x: -60, y: -225, psiDeg: 8 }, startAufgabe: { x: 262, y: -170, psiDeg: 8 },
     fairways: [{ line: [[-60, -225], [150, -190], [255, -172], [330, -164], [381, -143], [420, -100], [450, -75]], w: 16, depth: 3 }],
+    // Werften in Lemwerder: gegenüber Abeking & Rasmussen (An der Fähre 2), weiter westlich Lürssen. Grundrisse aus OpenStreetMap, Höhen nach Fotos geschätzt
+    pflaster: [[[-22, -644], [90, -561], [92, -504], [-9, -367], [-150, -471]]], // Werfthof von Abeking & Rasmussen
+    wahrzeichen: [
+      { art: 'werft', x: -20.2, y: -511.9, psiDeg: 36.4, teile: [
+        { r: [-20.3, -162, 15.8, -101], h: 27, wand: '#eceeee', dach: '#c9cccb', schau: 'u+', streifen: { n: 5, breit: 3.6, unten: 4, oben: 21 } },
+        { r: [-76, -101, 15.8, -41], h: 23, wand: '#e4e6e6', dach: '#c4c7c6', schau: 'u+', band: [6, 10], schrift: [{ text: 'ABEKING & RASMUSSEN', mitte: 25, z: 17.5, breit: 27, hoch: 2.2, farbe: '#4b555c' }] },
+        { r: [-76, -3, -17, 87], h: 22, wand: '#e2e4e4', dach: '#bfc3c2' },
+        { r: [-17, 21.6, 20, 101], h: 26, wand: '#eceeee', dach: '#c9cccb', schau: 'v-', tor: [6, 31, 22] },
+        { r: [20, 21.6, 64.2, 101], h: 15, wand: '#e4e6e6', dach: '#b4b8b7' },
+        { r: [64.2, 8, 85, 26], h: 11, wand: '#e9e9e4', dach: '#a9adac', schau: 'u+', streifen: { n: 7, breit: 1.8, unten: 2, oben: 9.6 } },
+        { r: [64.2, 26, 85, 89], h: 13, wand: '#eceeee', dach: '#a9adac', schau: 'u+', streifen: { n: 9, breit: 2.6, unten: 1.6, oben: 11, bis: 52 }, schrift: [{ text: 'A&R', mitte: 58.5, z: 7, breit: 5, hoch: 3.4, farbe: '#c1272d' }] },
+      ] },
+      { art: 'werft', x: -673.6, y: -88.9, psiDeg: -125.1, teile: [
+        { r: [-75.6, 7, 89, 66.3], h: 16, wand: '#e6dcb4', dach: '#dedfd8', giebel: 3, schau: 'u-', tor: [24, 36, 11] },
+        { r: [0, -69.4, 101, 7], h: 15, wand: '#8f5f4b', dach: '#d3cfc4', giebel: 3 },
+      ] },
+    ],
     // Klappbrücke für Fußgänger: Lage aus OpenStreetMap, Maße geschätzt
     klapp: [{ name: 'Die Klappbrücke', x: 380.5, y: -142.7, psi: (44 * Math.PI) / 180, weite: 12, bahn: 2.8, hoch: 2.4, gesamt: 40 }],
     box: [468, -45], boxText: 'am Steg im Vegesacker Hafen', quay: [425, -66], quayText: 'an der Westkaje',
@@ -1922,14 +2003,14 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Hinter der Klappbrücke liegt einer der ältesten künstlichen Häfen Deutschlands, gegenüber mündet die Lesum. Weiter hinauf nach Bremen kommst du mit stehendem Mast nicht. Tide wählst du beim Start (Modell, geschätzt). Tiefen sind Richtwerte.',
   },
   {
-    id: 'fedderwardersiel', schwimmstege: true, name: 'Fedderwardersiel', land: 'DE', laden: () => import('./fedderwardersiel.json'), backstein: true, dunst: 0.0005, flaggen: ELBE, naturufer: true, windraeder: wind([[-1706, -622], [-1314, -2048], [-1766, -1680], [-1571, -1903], [-1131, -2326], [-1980, -1872], [-1542, -2352], [-1786, -2194], [-1292, -2562], [-2102, -2138], [-3044, -1700], [-3231, -1519], [-3400, -1335]]),
+    id: 'fedderwardersiel', schwimmstege: true, name: 'Fedderwardersiel', land: 'DE', laden: () => import('./fedderwardersiel.json'), dunst: 0.0005, flaggen: ELBE, naturufer: true, windraeder: wind([[-1706, -622], [-1314, -2048], [-1766, -1680], [-1571, -1903], [-1131, -2326], [-1980, -1872], [-1542, -2352], [-1786, -2194], [-1292, -2562], [-2102, -2138], [-3044, -1700], [-3231, -1519], [-3400, -1335]]),
     start: { x: 430, y: 330, psiDeg: 192 }, startAufgabe: { x: 80, y: 215, psiDeg: -128 },
     fairways: [{ line: [[430, 330], [250, 285], [140, 265], [80, 215], [20, 140], [-40, 80], [-85, 10]], w: 16, depth: 2.4 }],
     box: [-95, 45], boxText: 'an den kurzen Stegen auf der Westseite', quay: [-47, 25], quayText: 'an der Kaje der Kutter',
     hinweis: 'Kleiner Kutterhafen in Butjadingen, am Rand des Wattenmeers. Dargestellt ist halbe Tide; bei Niedrigwasser bleibt im echten Hafen kaum Wasser. Tiefen sind Richtwerte.',
   },
   {
-    id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'], backstein: true,
+    id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
     // Hamburger Leuchtturm (23 m), Radarturm (34 m), Wasserturm (48 m): Lage und Höhe aus OpenStreetMap, Bauformen vereinfacht. Windsemaphor und Turm von St. Petri: Höhen angenommen
     // Betriebsgebäude um den Radarturm; die Karte gibt ihm die Höhe des Turms
     einzelhaus: [{ x: 185, y: -61, wand: '#a79378', dach: '#5b5148', h: 10 }],
@@ -1944,7 +2025,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Auf der Elbe läuft der Strom hier kräftig, dicht vor der Einfahrt setzt er quer. Berufsschifffahrt und Fähren fehlen.',
   },
   {
-    id: 'borkum', name: 'Borkum (Schutzhafen)', land: 'DE', laden: () => import('./borkum.json'), schutz: 220, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'], naturufer: true, backstein: true,
+    id: 'borkum', name: 'Borkum (Schutzhafen)', land: 'DE', laden: () => import('./borkum.json'), schutz: 220, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'], naturufer: true,
     // von Süden auf die Einfahrt des Schutzhafens
     start: { x: 180, y: -540, psiDeg: 100 },
     // Einfahrt zwischen Molenkopf und Land; Tiefen geschätzt
