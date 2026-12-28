@@ -45,6 +45,7 @@ export function hausPfaehle(h: Harbor): { x: number; y: number }[] {
   const flaechen = h.areas.map((a) => ({ pts: a.pts as P[], k: kasten(a.pts as P[]) })), orte: { x: number; y: number }[] = [];
   const trocken = (x: number, y: number) => flaechen.some((f) => x > f.k[0] && x < f.k[2] && y > f.k[1] && y < f.k[3] && innen(f.pts, x, y));
   for (const b of h.buildings) {
+    if (!b.pts) continue; // Übungshafen: Kästen ohne Grundriss, stehen an Land
     const pts = b.pts as P[], nass = pts.filter(([x, y]) => !trocken(x, y)).length;
     if (nass < Math.max(2, pts.length / 4)) continue;
     let flaeche = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; flaeche += p[0] * q[1] - q[0] * p[1]; });
