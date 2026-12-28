@@ -15,14 +15,14 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
 | **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 2 | E9 bis E11, E14 und E15 fertig |
-| **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
+| **F** | Häfen nach Fotos, Hafen für Hafen | 99 von 113 Häfen | nach A bis C, sonst doppelte Arbeit; [Fotoliste](fotos.md) |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 18 | |
 | **I** | Üben: Lektionen und Vorführungen | 7 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 15 | M2, M3, M10, M11 und M14 bis M24; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 16 | M2, M3, M10, M11 und M14 bis M25; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -169,16 +169,20 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
 
 ## F. Häfen nach Fotos, Hafen für Hafen
 
-Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen). Fertig sind Birkholm, Bagenkop, Korshavn, Lindelse Nor, Lyø, Dyvig, Troense, Thurø Bund, Ærøskøbing, Faaborg (beide), Sønderborg Stadthafen.
+Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen). **Stand 2026-12-28:** 14 von 113 Häfen fertig: Birkholm, Bagenkop, Korshavn, Lindelse Nor, Lyø, Dyvig, Troense,
+Thurø Bund, Ærøskøbing, Faaborg (beide), Sønderborg Stadthafen, Ochseninseln, Langballigau. Für die übrigen 99 sind Fotos nützlich: [Fotoliste](fotos.md) mit den Motiven, die am meisten helfen.
+
+A bis C haben in allen Häfen schon erledigt: landestypische Dächer und Farben, Zugänge zu den Stegen, Pfähle, Museumsschiffe und Fähren. In F bleibt je Hafen: Häuserzeile am Wasser, Kaikante, Hafengebäude, das eine Besondere.
+Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauchbare Vorlage bleibt der Punkt offen, statt etwas zu erfinden.
 
 - [ ] **F1 [Yachthafen Sønderborg][soenderborg]:** Hafenbüro, Café, Hallen (Fotos fehlen, siehe M).
-- [ ] **F2 [Marstal][marstal] und [Svendborg][svendborg-stadt]:** Schiffe und Packhäuser stehen; offen die Hafenfront.
+- [ ] **F2 [Marstal][marstal] und [Svendborg][svendborg-stadt]:** Schiffe, Packhäuser und Werften stehen; offen die Hafenfront.
 - [ ] **F3 Smålandsinseln:** [Nyord][nyord], [Femø][femoe], [Vejrø][vejroe], [Omø][omoe], [Agersø][agersoe].
-- [ ] **F4 Elbe und Weser:** [Hamburg][hamburg], [Stade][stade], [Bremerhaven][bremerhaven], [Glückstadt][glueckstadt], [Vegesack][vegesack], [Cuxhaven][cuxhaven], [Wedel][wedel], [Fedderwardersiel][fedderwardersiel].
+- [ ] **F4 Elbe und Weser:** [Hamburg][hamburg], [Stade][stade], [Bremerhaven][bremerhaven], [Glückstadt][glueckstadt], [Vegesack][vegesack], [Cuxhaven][cuxhaven], [Wedel][wedel], [Fedderwardersiel][fedderwardersiel]. Speicherstadt, Dächer, Museumsschiffe und Containerhafen stehen seit 2026-12-28.
 - [ ] **F5 Adria:** [Rovinj][rovinj], [Mali Lošinj][losinj], [Rab][rab], [Krk][krk], [Pula][pula], danach [Split][split], [Trogir][trogir], [Hvar][hvar] und die Inseln.
 - [ ] **F6 Niederlande:** [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Medemblik][medemblik], [Veere][veere], [Zierikzee][zierikzee], danach [Stavoren][stavoren], [Workum][workum], [Hindeloopen][hindeloopen].
 - [ ] **F7 Deutsche Bucht:** [Greetsiel][greetsiel], [Helgoland][helgoland], [Norderney][norderney], danach die übrigen.
-- [ ] **F8 Flensburger Förde:** [Flensburg][flensburg], [Egernsund][egernsund], [Marina Minde][marinaminde], [Gelting][gelting], [Langballigau][langballigau]. Orte, die fehlen: Gråsten, Schleimünde, Maasholm.
+- [ ] **F8 Flensburger Förde:** [Flensburg][flensburg], [Egernsund][egernsund], [Marina Minde][marinaminde], [Gelting][gelting]. Orte, die fehlen: Gråsten, Schleimünde, Maasholm.
 - [x] **F10 [Ochseninseln][ochseninseln] nach Fotos** (gemeldet 2026-12-28): beide Inseln dicht bewaldete Kuppen mit hohen Laubbäumen, schmaler heller Strand, sandfarbener Abbruch im Osten, flaches Vorland mit Steg im Nordwesten; am Ufer Annies Kiosk (gelb, weiße Türen, rotes Band).
 - [ ] **F11 Hot Dogs von Annies Kiosk** (Idee vom 2026-12-28, nach F10): Am Steg vor dem Kiosk anlegen. Liegt das Boot fest, meldet sich ein Crewmitglied beim Skipper („Ich hol uns Hot Dogs“) und geht los.
   Solange es weg ist, kann man nicht ablegen; die übrige Crew sagt, warum. Kommt es zurück, schwenkt die Kamera kurz auf Crew und Hot Dogs, abbrechbar. Nur ein Spaß am Rande: einmal je Besuch, höchstens eine halbe Minute.
@@ -288,7 +292,7 @@ Ansehen, mit Ortskenntnis:
 
 Es fehlt:
 
-- [ ] **M10 Fotos:** [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt).
+- [ ] **M10 Fotos:** nützlich für 99 Häfen, die [Fotoliste](fotos.md) nennt Motive und beginnt mit den 24 dringendsten. Als Erstes [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt).
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
 - [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].

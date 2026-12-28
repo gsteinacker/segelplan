@@ -7,9 +7,8 @@ Ablauf je Hafen: [Einen Hafen ausbauen](../haefen-ausbauen.md).
 
 ### Überarbeitung nach Fotos und Beschreibungen
 
-Der Schritt, der am meisten ausmacht, und bisher nur in 12 von 64 Häfen getan: Birkholm, Bagenkop, Korshavn, Lindelse Nor, Lyø, Dyvig, Troense, Thurø Bund,
-Ærøskøbing, Faaborg (beide), Sønderborg Stadthafen. In den übrigen 52 sind höchstens einzelne Bauten (Kirchen, Türme, Mühlen) nach Beschreibung gebaut, der
-Rest kommt aus der Karte. Split, Trogir und Hvar (Entwurf) gehören noch dazu.
+Der Schritt, der am meisten ausmacht, und bisher nur in 14 von 113 Häfen getan (welche, steht in der [Fotoliste](fotos.md)). In den übrigen 99 sind höchstens einzelne Bauten
+(Kirchen, Türme, Mühlen) nach Beschreibung gebaut, der Rest kommt aus der Karte.
 
 Je Hafen (Ablauf: [Einen Hafen ausbauen](../haefen-ausbauen.md)):
 
