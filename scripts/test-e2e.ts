@@ -1543,13 +1543,14 @@ const TESTS: Record<string, () => Promise<void>> = {
         const nacht = H.stage.nacht, schattenNachts = H.stage.sun.shadow.intensity > 0;
         // eigene Laternen: von achtern nur das Hecklicht, von voraus Rot und Grün
         const wert = H.lichter.wert, n = H.lichter.n, eigene = () => [0, 1, 2].map((i) => (wert.getX(n + i) > 0 ? 1 : 0)).join('');
-        // während der Blende zeichnet die App nicht, die Laternen kennen dann die neue Kamera noch nicht
+        // Während der Blende und beim Übersetzen zeichnet die App nicht, die Laternen kennen dann die neue Kamera noch nicht: auf gezeichnete Bilder warten
         while (document.querySelector('#tagblende.an')) await bilder(1);
+        const gezeichnet = async (n: number) => { const z = H.stage.renderer.info.render; for (let i = 0; i < n; i++) { const f = z.frame, t = performance.now(); while (z.frame === f && performance.now() - t < 10000) await bilder(1); } };
         H.setPaused(true); H.st.cam = 'frei'; H.stage.controls.enableDamping = false;
         const schau = async (vor: number, quer: number) => {
           const g = H.stage.controls.target.constructor, s = H.sim, c = Math.cos(s.psi), d = Math.sin(s.psi);
           H.stage.controls.target.set(s.x, 2, -s.y);
-          H.stage.camera.position.copy(new g(s.x + vor * c + quer * d, 4, -(s.y + vor * d - quer * c))); await bilder(4); return eigene();
+          H.stage.camera.position.copy(new g(s.x + vor * c + quer * d, 4, -(s.y + vor * d - quer * c))); await gezeichnet(4); return eigene();
         };
         const achtern = await schau(-40, 0), steuerbord = await schau(20, 25), backbord = await schau(20, -25);
         H.lesson('verholen'); await bilder(3);
