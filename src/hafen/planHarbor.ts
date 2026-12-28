@@ -6,6 +6,7 @@ import BERGE from './berge.json';
 import BRUECKEN from './bruecken.json';
 import DACHFORM from './dachform.json';
 import WINDRAEDER from './windraeder.json';
+import SCHWIMMSTEGE from './schwimmstege.json';
 import SEEHAFEN from './seehafen.json';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
@@ -706,6 +707,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   if (arme && target) tasks.box = { ...tasks.box, title: 'In die Box mit Ausleger',
     text: `Fahr langsam in die freie Box ${cfg.boxText} (${boxW.toFixed(1)} m breit, grün markiert). An einer Seite liegt ein schmaler Ausleger, der niemanden trägt: Die Crew zieht die Leine vom Boot aus durch den Bügel an seiner Spitze. Fest bist du mit beiden Vorleinen und einer Leine am Ausleger.`,
     needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
+  // einzelne Schwimmstege laut Karte (scripts/import-schwimmstege.ts)
+  for (const [x, y] of (SCHWIMMSTEGE as unknown as Record<string, P[]>)[cfg.id] ?? []) { const a = areas.find((q) => q.kind === 'steg' && pointIn(q.pts, x, y)); if (a) a.schwimmt = true; }
   const hafen: Harbor = {
     id: cfg.id, name: cfg.name, nation: cfg.land ?? 'DK', tide: cfg.tide, schwimmstege: cfg.schwimmstege, seehafen: cfg.seeschiffe && { ...(SEEHAFEN as unknown as Record<string, Omit<Seehafen, 'schiffe'>>)[cfg.id], schiffe: cfg.seeschiffe }, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : cfg.ostsee || (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,

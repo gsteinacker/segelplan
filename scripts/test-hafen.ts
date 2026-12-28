@@ -27,6 +27,7 @@ import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { naheAn, punktIn } from '../src/model/umriss';
 import { Bildrate, stufeFuer } from '../src/view/quality';
+import { stegPfaehle } from '../src/view/pfahlwerk';
 import { gekappt, walmdach } from '../src/view/walmdach';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { Brueckenstau } from '../src/hafen/brueckenstau';
@@ -1108,4 +1109,9 @@ if (dran()) {
   const h = buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((p) => p.id === 'bremerhaven')!).seehafen!;
   const land = h.schiffe.filter((s) => pointIn(h.terminal, s.x, s.y)).length, fern = h.schiffe.filter((s) => s.art === 'container' && !h.kraene.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < s.l / 2)).length;
   report('Seehafen Bremerhaven', h.kraene.length > 40 && !land && !fern, `${h.kraene.length} Brücken, ${h.schiffe.length} Schiffe, ${land} auf Land, ${fern} ohne Brücke`);
+}
+// Gemischte Häfen: einzelne Stege schwimmen laut Karte, die übrigen stehen auf Pfahlpaaren
+if (dran()) {
+  const p = stegPfaehle(buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((q) => q.id === 'vrsar')!)), auf = p.filter((q) => q.schwimmt).length;
+  report('Schwimmstege je Steg (Vrsar)', auf > 10 && p.length - auf > 10, `${auf} Führungspfähle, ${p.length - auf} feste Pfähle`);
 }

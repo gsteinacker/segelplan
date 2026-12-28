@@ -32,7 +32,7 @@ import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
 import { buildGastro } from './gastro';
 import { KuehView } from './kuehe';
-import { hausPfaehle, stegeSchwimmen, stegPfaehle } from './pfahlwerk';
+import { hausPfaehle, stegPfaehle } from './pfahlwerk';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -290,12 +290,12 @@ export class HarborView {
     if (h.fuehrung?.length) { const f = verteilt(new THREE.CylinderGeometry(0.16, 0.16, 8, 14), new THREE.MeshStandardMaterial({ color: '#5b6166', metalness: 0.4, roughness: 0.6 }), h.fuehrung.map((p) => [p.x, -1.4, -p.y])); for (const m of f) m.castShadow = true; this.group.add(...f); }
     // Pfahlwerk unter den Stegen; wo Ausleger gezeichnet werden, stehen deren Führungspfähle schon
     if (!h.ausleger?.length) {
-      const orte = stegPfaehle(h), schwimmt = stegeSchwimmen(h), oben = 1.1 + (h.tide?.hub ?? 0) / 2;
+      const orte = stegPfaehle(h), oben = 1.1 + (h.tide?.hub ?? 0) / 2;
       const hoehen = [...new Set(orte.map((o) => o.deck))];
-      for (const deck of hoehen) {
+      for (const deck of hoehen) for (const schwimmt of [false, true]) {
         const kopf = schwimmt ? deck + oben : deck - 0.2, fuss = schwimmt ? -4 : -1.2;
         const m = verteilt(schwimmt ? new THREE.CylinderGeometry(0.16, 0.16, kopf - fuss, 10) : new THREE.CylinderGeometry(0.11, 0.12, kopf - fuss, 6, 1, true), schwimmt ? new THREE.MeshStandardMaterial({ color: '#5b6166', metalness: 0.4, roughness: 0.6 }) : pileMat,
-          orte.filter((o) => o.deck === deck).map((o) => [o.x, (kopf + fuss) / 2, -o.y]));
+          orte.filter((o) => o.deck === deck && o.schwimmt === schwimmt).map((o) => [o.x, (kopf + fuss) / 2, -o.y]));
         if (m.length) this.group.add(...m);
       }
     }

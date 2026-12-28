@@ -11,7 +11,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
 | **A** | Häuser und Dächer | 0 | fertig (2026-12-28); Rückfragen in M19 und M23 |
-| **B** | Stege, Brücken und Bauten im Wasser | 3 | Brücken, Lücken, Häuser im Wasser fertig (2026-12-28); B3 und B8 warten auf Fotos (M20), B7 zum Teil |
+| **B** | Stege, Brücken und Bauten im Wasser | 2 | alles Eigene fertig (2026-12-28); B3 und B8 warten auf Fotos (M20) |
 | **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
 | **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig; neu E20: realistische Nachtlichter in allen Häfen, nach Block C |
@@ -74,7 +74,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [x] **B4 Hochhaus auf dem Ponton in [Hamburg][hamburg]** (bei -50, -244, 245 m²): Ohne Höhe in der Karte gibt ihm `geschosse: [4, 6]` vier bis sechs Stockwerke. Häuser im Wasser ohne Höhe überall auf ein Geschoss begrenzen, im Bild und nicht nur im Import. **Fertig 2026-12-28.**
 - [x] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen. **Fertig 2026-12-28:** ohne Höhe in der Karte ein Geschoss (3,4 m).
 - [x] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend. **Fertig 2026-12-28:** Pfähle alle 2,5 m unter jeder Wand über Wasser (`hausPfaehle`).
-- [ ] **B7 Schwimmstege ohne Tide** je Hafen nach Fotos (`schwimmstege`), sonst stehen sie auf festen Pfählen. **Stand 2026-12-28:** Karte ausgewertet; Zaklopatica und Vinogradišće schwimmen. Gemischte Häfen (Vrsar 12 von 25, [Gruž][gruz] 8 von 95, Quellental 8 von 29) brauchen die Angabe je Steg statt je Hafen.
+- [x] **B7 Schwimmstege ohne Tide** je Hafen nach Fotos (`schwimmstege`), sonst stehen sie auf festen Pfählen. **Stand 2026-12-28:** Karte ausgewertet; Zaklopatica und Vinogradišće schwimmen. Gemischte Häfen (Vrsar 12 von 25, [Gruž][gruz] 8 von 95, Quellental 8 von 29) brauchen die Angabe je Steg statt je Hafen. **Fertig 2026-12-28:** je Steg aus `floating=yes` (`scripts/import-schwimmstege.ts`), einzelne Schwimmstege in 25 Häfen. Wo die Karte schweigt, bleiben feste Pfähle, bis ein Foto etwas anderes zeigt.
 - [ ] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, [Svendborg][svendborg-stadt], [Rab][rab], [Birkholm][birkholm], [Sønderborg Stadthafen][soenderborg-stadt]. **Stand 2026-12-28:** Svendborg 14 Molen aus Stein und Rab Mauerwerk laut Karte, passt so. Zu [Birkholm][birkholm] und [Sønderborg Stadthafen][soenderborg-stadt] schweigt die Karte (M20).
 
 ## C. Schiffe und Wahrzeichen
