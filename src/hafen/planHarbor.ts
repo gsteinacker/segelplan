@@ -234,8 +234,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     return { wand, dach, h: 2.7, zelt: undefined };
   };
   const geschaetzt = hoeheNachGrundriss([...D.buildings, ...(D.stadt ?? [])], !!BAUWEISE[cfg.land ?? 'DK']);
+  // Ohne Höhenangabe ist ein Haus, das ganz im Wasser oder auf einem Steg steht, eine Hafenmeisterei, ein Kassenhäuschen oder Badehaus: ein Geschoss (Faustregel)
+  const trockenes = [...D.land, ...D.moles.map((m) => m.pts)], trocken = (x: number, y: number) => trockenes.some((l) => pointIn(l as P[], x, y));
+  const freistehend = (pts: P[]) => !trocken(pts.reduce((q, p) => q + p[0], 0) / pts.length, pts.reduce((q, p) => q + p[1], 0) / pts.length) && !pts.some(([x, y]) => trocken(x, y));
   const haus = (b: { pts: P[]; h: number; c: number }): Haus => {
-    b = { ...b, h: geschaetzt(b) };
+    b = { ...b, h: b.h === OHNE_HOEHE && freistehend(b.pts) ? Math.min(3.4, geschaetzt(b)) : geschaetzt(b) };
     const einzeln = badehuette(b.pts) ?? cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
     const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[(b.c + (farben.length > 6 ? 6 * Math.floor(Math.abs(b.pts[0][0] * 7.3 + b.pts[0][1] * 3.1)) : 0)) % farben.length] /* die Karte zählt nur bis sechs; längere Paletten verteilt die Lage */, fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
     return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(einzeln && 'halle' in einzeln && einzeln.halle ? { halle: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
