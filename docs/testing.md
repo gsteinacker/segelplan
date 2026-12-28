@@ -96,7 +96,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenNacht` | Hafenkino bei Nacht in allen drei Darstellungsstufen: wählbar auch in echten Häfen (Marstal mit Feuern und Hinweis, Birkholm ohne Feuer), Seegang dort gesperrt, Sonnenschatten nur bei Tag, Lektionen bei Tag, Positionslaternen nur in ihrem Sektor |
 | `hafenRueckblick` | Rückblick nach einer kurzen Fahrt: Taste 6 hält das Spiel an, Marke und Zeitleiste ändern Bild und Werte, Abspielen läuft, Schließen fährt weiter; nach geschafftem Manöver Bewertung und Knopf; Smartphone nichts außerhalb |
 | `hafenTide` | Tide in Vlieland: Auswahl nur in Tidenhäfen, bei Flut setzt das Boot vor der Einfahrt quer, bei Niedrigwasser liegt der Kai höher und weniger Wasser unter dem Kiel, Schwimmstege bleiben auf dem Wasser |
-| `hafenSchleuse` | Übungsschleuse: fest in der Kammer schließt das Tor, das Wasser steigt (Mauer im Bild sinkt, Schwimmsteg nicht), Leinen werden lose, Obertor geht auf und bleibt offen |
+| `hafenSchleuse` | Übungsschleuse: fest in der Kammer schließt das Tor, das Wasser steigt (Mauer im Bild sinkt, Schwimmsteg nicht), Leinen werden lose, Obertor geht auf und bleibt offen; Stavoren: hinunter in den Kanal, die Klappbrücke über der Kammer öffnet mit dem Untertor, vorher kein Grün |
 | `hafenNeue` | Häfen ohne eigenen Test (Liste im Test ergänzen): lädt ohne Fehler, Zeichenaufrufe im Rahmen, erste Aufgabe startet |
 | `hafenBelegung` | Belegung in der Startleiste wählen (breit und Smartphone): mehr Boote, andere Aufgaben, Eintrag in der Adresse; im Übungshafen keine Auswahl |
 | `hafenRad` | Steuerrad im Kreis drehen und seitlich ziehen, bis zum Anschlag, an vier Bildschirmgrößen |

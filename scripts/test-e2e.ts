@@ -1743,6 +1743,23 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok([vorher, mitte, oben].every((q) => Math.abs(q.bank - (q.mauer - (q.mauer - 3) / 2 + 0.12)) < 0.05), `Bank der Zuschauer steht auf der Mauer (${[vorher, mitte, oben].map((q) => q.bank.toFixed(2))})`);
     ok(mitte.hoehe! > oben.hoehe! + 0.3, `Poller rückt an die Klampe heran (${mitte.hoehe?.toFixed(2)} → ${oben.hoehe?.toFixed(2)} m)`);
     ok(danach.phase === 'offen' && danach.seite === 'oben', 'schleust nicht gleich wieder zurück');
+    // Stavoren (Johan Frisosluis): Vom IJsselmeer hinunter in den Kanal; die Klappbrücke über der Kammer geht mit dem Untertor auf, vorher wird es nicht grün
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=stavoren`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.schleuse && !document.getElementById('laden'));
+    const st = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+      (document.querySelector('#startdock .los') as HTMLElement).click(); await warte(0.5);
+      // erst jetzt: Der Start stellt die Schleuse neu
+      const k = H.schleuse, c = Math.cos(k.k.psi), s = Math.sin(k.k.psi);
+      const seite = k.seite; let frueh = false, zuBeiWasser = false;
+      // an der Südmauer, Bug zum Kanal
+      Object.assign(H.sim, { x: k.k.x - 2.5 * s, y: k.k.y + 2.5 * c, psi: k.k.psi - Math.PI, u: 0, v: 0, r: 0 });
+      H.mooring.fastNow('vor-stb', -1, true); H.mooring.fastNow('achter-stb', -1, true); H.test.warp = 8;
+      for (let i = 0; i < 900 && !(k.phase === 'offen' && k.seite === 'unten'); i++) { await warte(0.05); if (k.signal('unten', true) === 'gruen' && H.klapp[0].auf < 1) frueh = true; if (k.phase === 'wasser' && H.klapp[0].auf === 0) zuBeiWasser = true; }
+      const r = { seite, danach: k.seite, phase: k.phase, stand: k.stand, klapp: H.klapp.map((b: any) => b.auf).join(), frueh, zuBeiWasser, licht: k.signal('unten', true), tore: H.klapp[0].hindernisse().length };
+      H.test.warp = 1; return r;
+    });
+    ok(st.seite === 'oben' && st.danach === 'unten' && st.phase === 'offen' && st.stand === 0 && st.klapp === '1,0' && !st.frueh && st.zuBeiWasser && st.licht === 'gruen' && st.tore === 0, `Stavoren: hinunter in den Kanal, Brücke öffnet mit dem Tor, die der Südkammer bleibt zu (${JSON.stringify(st)})`);
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },

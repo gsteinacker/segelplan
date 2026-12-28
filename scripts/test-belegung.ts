@@ -113,9 +113,9 @@ if (wahl.includes('schleuse')) {
   // Auslaufen: Alle kommen hinaus, ohne ein Boot, die Mauer, ein Tor oder das eigene Boot zu berühren, ob dieses zügig ablegt oder liegen bleibt
   const stoesse = new Set<string>(); let dauer = 0, faelle = 0;
   const schneidet = (a: P[], b: P[]) => { const A = box(a), B = box(b); return A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1] && (a.some(([x, y]) => punktIn(b, x, y)) || b.some(([x, y]) => punktIn(a, x, y))); };
-  for (const [id, nach] of [['lemmer-ort', 'oben'], ['lemmer', 'unten']] as const) { const hh = buildPlanHarbor(own, PLANS.find((q) => q.id === id)!, 'knallvoll'), fest = hh.obstacles.map((o) => ({ pts: o.pts as P[], b: box(o.pts as P[]) })); for (const bleibt of [false, true]) for (let n = 1; n <= 4; n++) {
+  for (const [id, nach] of [['lemmer-ort', 'oben'], ['lemmer', 'unten'], ['stavoren', 'oben'], ['stavoren', 'unten']] as const) { const hh = buildPlanHarbor(own, PLANS.find((q) => q.id === id)!, 'knallvoll'), fest = hh.obstacles.map((o) => ({ pts: o.pts as P[], b: box(o.pts as P[]) })); for (const bleibt of [false, true]) for (let n = 1; n <= 4; n++) {
     const k = hh.schleuse!, bel = belegeSchleuse(k, own, typen, saat(n * 104729), wandAus(hh), nach), a = new Auslauf(k, nach, bel.boote), wo = `${id} ${bleibt ? 'bleibt liegen' : 'legt ab'} ${n}`;
-    const bruecken = hh.klapp!.map((q) => new Klappbruecke(q, 5)), z = bel.platz ?? { ...k, psi: k.psi }, ich = new Auslaeufer(own, a.linie, { x: z.x, y: z.y, psi: z.psi + (nach === 'oben' ? 0 : Math.PI) });
+    const bruecken = hh.klapp!.map((q) => { const b = new Klappbruecke(q, 5); if (q.haupt === nach) b.auf = 1; /* über dem Haupt: mit dem Tor offen */ return b; }), z = bel.platz ?? { ...k, psi: k.psi }, ich = new Auslaeufer(own, a.linie, { x: z.x, y: z.y, psi: z.psi + (nach === 'oben' ? 0 : Math.PI) });
     if (!bel.platz && bleibt) continue; // mitten in der Kammer liegen bleiben geht nicht
     faelle++;
     // wer hinter dem liegen gebliebenen eigenen Boot nicht vorbeipasst, darf warten

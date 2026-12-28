@@ -930,10 +930,11 @@ function updateSchleuse(dt: number) {
   const c = Math.cos(sim.psi), s = Math.sin(sim.psi), umriss = mp.outline.map(([x, y]): [number, number] => [sim.x + x * c - y * s, sim.y + x * s + y * c]);
   for (const k of klapp) {
     const vor = k.b.auf, q = stau.find((x) => x.s.plan.bruecke === k.b.b.name)?.s, fahrt = Math.hypot(sim.u, sim.v);
-    const hinter = !!kammer?.a.vor(k.b.b.x, k.b.b.y), wort = k.b.update(dt, umriss, fahrt, q?.wartet || hinter, q?.angestellt(sim.x, sim.y, fahrt) || hinter);
+    const hinter = !!kammer?.a.vor(k.b.b.x, k.b.b.y), wort = k.b.update(dt, umriss, fahrt, q?.wartet || hinter, q?.angestellt(sim.x, sim.y, fahrt) || hinter, schleuse);
+    if (schleuse && k.b.b.haupt) schleuse.gesperrt = k.b.auf < 1 ? k.b.b.haupt : null;
     q?.update(dt, k.b.auf === 1, { x: sim.x, y: sim.y, loa: st.boat.hull.loa });
     if (wort) showToast(wort, 'info');
-    if (wort || k.b.auf !== vor) k.v.update();
+    if (wort || k.b.auf !== vor) { k.v.update(); if (k.b.b.haupt) tore?.update(); }
     k.v.group.position.y = -festTiefer;
   }
   if (!schleuse) return;

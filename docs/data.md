@@ -213,6 +213,10 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Vlieland, Herkunft:** alles aus OpenStreetMap; Tiefen im Hafen und in der Einfahrt sind Richtwerte (geschätzt). Fester Wasserstand, kein Strom.
 - **Terschelling, Herkunft:** alles aus OpenStreetMap, auch Lage, Höhe und Feuer des Brandaris (B 0904; er ist dort als Gebäude eingetragen, nicht als Punkt).
   Geschätzt sind die Tiefen im Hafen, die Höhe der Dämme und die Bauform des Turms. Fester Wasserstand, kein Strom.
+- **Johan Frisosluis in Stavoren** (gelesen 2026-12-28): Kammern, Kanal, Tore und beide Brücken aus OpenStreetMap (Länderauszug von Geofabrik). Maße, Wasserstände und Rolle aus nl.wikipedia.org „Johan Frisosluis“, dort nach
+  vaarweginformatie.nl: Nordkammer von 1966 mit 9 m Breite, 76,4 m Kammerlänge, 73 m nutzbar (63 m bei geschlossener Brücke), Stemmtore, Drempel 3,2 m unter Kanalpeil; Südkammer von 2014 mit 65 × 7 m und einzelnen Toren, für Boote bis
+  15 × 4,5 × 2,1 m (auch Provinz Fryslân, lokaleregelgeving.overheid.nl, CVDR726131). Berufs- und Sportschifffahrt, UKW 18. IJsselmeer im Sommer NAP −0,1 m, Kanal −0,52 m: Hub 0,4 m gerundet, im Winter fast null. Lichter wie in Lemmer
+  nach dem Binnenvaartpolitiereglement, für diese Schleuse nicht eigens belegt. **Geschätzt (Modell):** Fahrbahnbreite, Höhe und Aussehen der Klappbrücken, Tiefe von Vorhafen und Kanal, Dauer und Verhalten des Wärters; die Südkammer bleibt geschlossen.
 - **Enkhuizen, Herkunft:** Das IJsselmeer hat in OpenStreetMap keine Küstenlinie, sondern ist eine Seefläche (Relation 945096); ihr Rand dient beim
   Import als Küste (`see` in `scripts/import-harbors.ts`). Tiefen draußen aus EMODnet, im Hafen Richtwerte. Drommedaris: Lage, Grundriss und Höhe aus
   OpenStreetMap, Bauform vereinfacht. Windstau ist nicht nachgebildet.

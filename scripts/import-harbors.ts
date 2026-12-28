@@ -203,7 +203,10 @@ const HARBORS: Def[] = [
     mitten: { 115704319: [{ w: 1.7, line: [[-196.2, -264.8], [-231.4, -213.2]] }], 115704320: [{ w: 1.6, line: [[-220.6, -281.5], [-255.0, -231.1]] }], 849075935: [{ w: 1.7, line: [[-169.1, -246.3], [-205.5, -193.5]] }], 849075936: [{ w: 1.7, line: [[-107.3, -204.1], [-145.9, -148.0]] }], 849075937: [{ w: 1.6, line: [[-139.7, -226.3], [-177.2, -171.7]] }], 1105069062: [{ w: 1.4, line: [[-37.9, -157.3], [-78.9, -97.5]] }], 1105069063: [{ w: 1.5, line: [[-1.2, -131.9], [-43.4, -71.2]] }], 1105069064: [{ w: 1.5, line: [[-73.3, -181.5], [-112.9, -123.1]] }] } },
   // Lemstersluis im Ort und die Zijlroede dahinter; die Prinses Margrietsluis liegt außerhalb
   { id: 'lemmer', name: 'Lemmer', bbox: [52.8342, 5.6900, 52.8495, 5.7200], harbourDepth: 2.5, fein: { ufer: 12, flach: true, feuer: 'niederlande' }, rws: { netz: [], stand: -0.25 }, see: 945096, auchWasser: [422928438, 84794995, 84795159, 84794962, 84794815] },
-  { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, fein: { ufer: 12, flach: true, feuer: 'niederlande' }, rws: { netz: [], stand: -0.25 }, see: 945096 },
+  // Johan Frisosluis mit beiden Kammern, Kanal dahinter und die Marina daran
+  { id: 'stavoren', name: 'Stavoren', bbox: [52.8690, 5.3430, 52.8905, 5.3740], harbourDepth: 3.0, fein: { ufer: 12, flach: true, feuer: 'niederlande' }, rws: { netz: [], stand: -0.25 }, see: 945096, auchWasser: [6430742, 476677033, 854944804, 84789542],
+    // geschlossene Tore der Südkammer (Lage aus OpenStreetMap), sie ist nicht zu befahren
+    querung: [{ line: [[263.1, -142.2], [264.6, -134]], w: 0.7, h: 1.6 }, { line: [[334.3, -114.6], [337.3, -122.2]], w: 0.7, h: 1.6 }] },
   { id: 'dyvig', name: 'Dyvig', bbox: [55.0280, 9.6720, 55.0520, 9.7220], harbourDepth: 2.5, ddm: 'dyvig', ursprung: [55.039250, 9.695500], stadt: 30, fein: { ufer: 12, feuer: 'daenemark' } },
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ddm: 'korshavn', ursprung: [55.604500, 10.614000], stadt: 30, fein: { ufer: 12, feuer: 'daenemark' }, steil: { breit: 14, hoch: 1.8 },
     // T-Steg des Segelclubs und Fischersteg davor
