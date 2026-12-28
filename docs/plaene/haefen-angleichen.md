@@ -91,10 +91,10 @@ Medemblik, Veere, Zierikzee; Greetsiel, Helgoland, Norderney; danach die übrige
 
 ### Häuserblocks mit Innenhof fehlen
 
-Behoben in Faaborg, Sønderborg, Svendborg, Kerteminde, Vordingborg. Anteil der fehlenden Gebäudefläche anderswo (Zahl der Blocks):
+Behoben in Faaborg, Sønderborg, Svendborg, Kerteminde, Vordingborg. Seit 2026-12-28 auch in den unten genannten Orten außer Helgoland (dort stecken Gebäudeteile ineinander, erst filtern). Anteil der fehlenden Gebäudefläche anderswo (Zahl der Blocks):
 Nyord 8 % (2), Femø 7 % (1), Pula 5 % (4), Marstal 5 % (3), Helgoland 5 % (7), Troense 4 % (3), Dybvig und Vrsar 3 %, Mali Lošinj, Ærøskøbing und
 Thurø Bund 2 %, Cuxhaven, Krk, Rab, Karrebæksminde, Greetsiel 1 %. Beheben mit `bloecke: true` und `--nur-bloecke`. Danach prüfen, ob ein Wahrzeichen
-doppelt steht (dann `ohne`). In der Adria passen die dänischen Farben der Häuserzeilen nicht, dort braucht es erst eine eigene Palette.
+doppelt steht (dann `ohne`).
 
 ### Molen: Material aus der Karte
 

@@ -81,7 +81,7 @@ interface Def {
 const nullpunkt = (d: Def): [number, number] => d.ursprung ?? [(d.bbox[0] + d.bbox[2]) / 2, (d.bbox[1] + d.bbox[3]) / 2];
 
 const HARBORS: Def[] = [
-  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40 },
+  { id: 'aeroeskoebing', name: 'Ærøskøbing', bbox: [54.8855, 10.4000, 54.9000, 10.4260], harbourDepth: 3.0, bloecke: true, ddm: 'suedsee', ursprung: [54.892200, 10.412650], stadt: 40 },
   { id: 'marstal', name: 'Marstal', bbox: [54.8395, 10.5100, 54.8605, 10.5390], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [54.848350, 10.529750], stadt: 40, bloecke: true }, // nach Norden bis über die Einfahrt an der Werft
   { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, bloecke: true, ohne: [586254782] },
   // Gammel Havn und Nyhavn am engen Belt, südlich der neuen und westlich der alten Brücke
@@ -105,7 +105,7 @@ const HARBORS: Def[] = [
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40, bloecke: true },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40 },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
-  { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
+  { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, bloecke: true, ohne: [8832141, 9425201], holen: [44.862, 13.785, 44.900, 13.855], stadt: 60 },
   // Stadthafen vor dem Diokletianpalast, Fährhafen und ACI Marina in einem Becken; nach Süden bis vor die beiden Molenköpfe
   { id: 'split', name: 'Split', bbox: [43.4965, 16.4225, 43.5115, 16.4465], harbourDepth: 5.0, holen: [43.488, 16.405, 43.514, 16.455], stadt: 50, felskueste: true, bloecke: true },
   // Altstadtinsel zwischen Festland und Čiovo, ACI Marina gegenüber; Segler kommen von Westen (feste Brücke nach Čiovo)
@@ -170,10 +170,10 @@ const HARBORS: Def[] = [
       681362926: [{ w: 9, line: [[137.5, -340.5], [155, -304]] }, { w: 8, line: [[154, -304], [278, -232]] }, { w: 8, line: [[211.6, -276.7], [239.7, -323]] }, { w: 5, line: [[304, -354.5], [243, -326]] }, { w: 4.5, line: [[243.5, -323], [284, -281.4]] }, { w: 3.5, line: [[238.6, -327.3], [185, -382.2]] }],
     } },
   // ferne Feuer an der Einfahrt der Bucht im Nordwesten
-  { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
+  { id: 'losinj', name: 'Mali Lošinj', bbox: [44.5285, 14.4480, 44.5480, 14.4760], harbourDepth: 5.0, bloecke: true, holen: [44.526, 14.405, 44.575, 14.479], stadt: 40 },
   { id: 'cres', name: 'Cres', bbox: [44.9450, 14.3950, 44.9640, 14.4200], harbourDepth: 4.0, holen: [44.935, 14.370, 44.975, 14.424], stadt: 40, felskueste: true, ohne: [356899963, 356906245, 358229321] },
-  { id: 'rab', name: 'Rab', bbox: [44.7470, 14.7480, 44.7620, 14.7760], harbourDepth: 4.0, holen: [44.735, 14.740, 44.770, 14.790], stadt: 40, felskueste: true, ohne: [791493606, 791512464, 791823002, 798145784] },
-  { id: 'krk', name: 'Krk', bbox: [45.0170, 14.5650, 45.0300, 14.5860], harbourDepth: 4.0, holen: [45.005, 14.555, 45.034, 14.595], stadt: 40, felskueste: true, ohne: [334186271, 374530332] },
+  { id: 'rab', name: 'Rab', bbox: [44.7470, 14.7480, 44.7620, 14.7760], harbourDepth: 4.0, bloecke: true, holen: [44.735, 14.740, 44.770, 14.790], stadt: 40, felskueste: true, ohne: [16228118, 16228119, 791493606, 791512464, 791823002, 798145784] },
+  { id: 'krk', name: 'Krk', bbox: [45.0170, 14.5650, 45.0300, 14.5860], harbourDepth: 4.0, bloecke: true, holen: [45.005, 14.555, 45.034, 14.595], stadt: 40, felskueste: true, ohne: [4716858, 334186271, 374530332] },
   { id: 'ilovik', name: 'Ilovik', bbox: [44.4560, 14.5380, 44.4720, 14.5640], harbourDepth: 3.0, holen: [44.450, 14.525, 44.480, 14.575], stadt: 30, felskueste: true },
   { id: 'krivica', name: 'Krivica', bbox: [44.4930, 14.4850, 44.5030, 14.5000], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
   { id: 'balvanida', name: 'Balvanida', bbox: [44.4860, 14.4900, 44.4960, 14.5060], harbourDepth: 5.0, stadt: 30, felskueste: 9 },
@@ -199,7 +199,7 @@ const HARBORS: Def[] = [
   { id: 'korshavn', name: 'Korshavn', bbox: [55.5959, 10.5878, 55.6208, 10.6283], harbourDepth: 2.5, ddm: 'korshavn', ursprung: [55.604500, 10.614000], stadt: 30, steil: { breit: 14, hoch: 1.8 },
     // T-Steg des Segelclubs und Fischersteg davor
     mitten: { 849611813: [{ w: 3, line: [[-361.8, -17.9], [-301.6, 4.2]] }, { w: 2.6, line: [[-309.8, 31], [-295, -8.1]] }], 849611815: [{ w: 2.4, line: [[-309.2, -39], [-301.7, -36.8]] }, { w: 2.4, line: [[-289.4, -71.4], [-302.3, -36.6]] }, { w: 2, line: [[-296, -50], [-280, -43]] }, { w: 2, line: [[-301, -36.4], [-284.2, -28.8]] }] } },
-  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.042500, 10.672500], stadt: 30 },
+  { id: 'thuroebund', name: 'Thurø Bund', bbox: [55.0310, 10.6480, 55.0540, 10.6970], harbourDepth: 2.5, bloecke: true, ddm: 'suedsee', ursprung: [55.042500, 10.672500], stadt: 30 },
   { id: 'lindelse', name: 'Lindelse Nor', bbox: [54.8750, 10.6680, 54.8990, 10.7180], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [54.887000, 10.693500], stadt: 30, steil: { breit: 40, hoch: 1.6 } },
   // Wasserstände: LAT Vlissingen −2,56 m, Cadzand −2,52 m NAP; Veerse Meer Winterstand −0,30 m, Grevelingen Mittelstand −0,20 m NAP (Belege: docs/data.md)
   { id: 'cadzand', name: 'Cadzand', bbox: [51.3755, 3.3650, 51.3845, 3.3920], harbourDepth: 2.5, rws: { netz: [], zeeland: true, stand: -2.52 },
@@ -216,25 +216,25 @@ const HARBORS: Def[] = [
   { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40 },
   { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40 },
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40 },
-  { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, ddm: 'suedsee', stadt: 40 },
+  { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, bloecke: true, ddm: 'suedsee', stadt: 40 },
   { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, ddm: 'kerteminde', stadt: 40, bloecke: true },
   { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, rws: { netz: [], stand: -0.25 }, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40 },
   { id: 'hindeloopen', name: 'Hindeloopen', bbox: [52.9370, 5.3865, 52.9530, 5.4135], harbourDepth: 2.5, rws: { netz: ['MN_noord'], stand: -0.25 }, see: 945096, becken: true, naht: true, stadt: 40 },
   // Ausschnitt bis zur Altstadt mit der Gertrudiskerk; die Wasserfläche reicht von der Marina durch das It Soal bis vor die Zeesluis
   { id: 'workum', name: 'Workum', bbox: [52.9570, 5.4000, 52.9800, 5.4450], harbourDepth: 2.5, rws: { netz: ['MN_noord'], stand: -0.25 }, ursprung: [52.966000, 5.419750], see: 945096, auchWasser: [83859796], ohne: [293110652, 293115062, 293114474, 517221886], stadt: 60 },
   { id: 'middelburg', name: 'Middelburg', bbox: [51.4905, 3.6045, 51.5065, 3.6315], harbourDepth: 3.0, binnen: true, seeTiefe: 5.5, auchWasser: [10843736, 11206585], stadt: 40 },
-  { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40 },
-  { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, felskueste: true, ohne: [232303181], stadt: 40 },
+  { id: 'greetsiel', name: 'Greetsiel', bbox: [53.4930, 7.0825, 53.5090, 7.1095], harbourDepth: 2.4, bloecke: true, binnen: true, seeTiefe: 3, ohne: [318964721, 318964896], auchWasser: [38079871, 171647606, 306300255, 330153316, 545221399, 545221403, 2586970, 4777795], stadt: 40 },
+  { id: 'vrsar', name: 'Vrsar', bbox: [45.1420, 13.5855, 45.1580, 13.6125], harbourDepth: 4.0, bloecke: true, felskueste: true, ohne: [232303181], stadt: 40 },
   { id: 'velilosinj', name: 'Veli Lošinj und Rovenska', bbox: [44.5145, 14.4955, 44.5275, 14.5145], harbourDepth: 3.5, felskueste: true, ohne: [441173214, 1118057685], stadt: 40 },
   { id: 'omoe', name: 'Omø', bbox: [55.1620, 11.1455, 55.1780, 11.1725], harbourDepth: 2.5, ddm: 'omoe', stadt: 40 },
   { id: 'agersoe', name: 'Agersø', bbox: [55.2035, 11.1855, 55.2195, 11.2125], harbourDepth: 2.5, ddm: 'agersoe', ohne: [99052401], stadt: 40 },
   { id: 'vejroe', name: 'Vejrø', bbox: [55.0275, 11.3605, 55.0435, 11.3875], harbourDepth: 2.5, ddm: 'vejroe', stadt: 40 },
-  { id: 'femoe', name: 'Femø', bbox: [54.9650, 11.5025, 54.9810, 11.5295], harbourDepth: 2.5, ddm: 'femoe', stadt: 40 },
-  { id: 'dybvig', name: 'Dybvig (Fejø)', bbox: [54.9350, 11.4195, 54.9510, 11.4465], harbourDepth: 2.3, ddm: 'dybvig', stadt: 40 },
-  { id: 'karrebaeksminde', name: 'Karrebæksminde', bbox: [55.1680, 11.6355, 55.1840, 11.6625], harbourDepth: 3.0, ddm: 'karrebaeksminde', mitten: { 310543687: [{ line: [[-376, -73.5], [-349.5, -65.3], [-143, 2]], w: 2.5 }, { line: [[-143, 2], [-156, 43.5], [-213, 26]], w: 3 }] }, stadt: 40 },
+  { id: 'femoe', name: 'Femø', bbox: [54.9650, 11.5025, 54.9810, 11.5295], harbourDepth: 2.5, bloecke: true, ddm: 'femoe', stadt: 40 },
+  { id: 'dybvig', name: 'Dybvig (Fejø)', bbox: [54.9350, 11.4195, 54.9510, 11.4465], harbourDepth: 2.3, bloecke: true, ddm: 'dybvig', stadt: 40 },
+  { id: 'karrebaeksminde', name: 'Karrebæksminde', bbox: [55.1680, 11.6355, 55.1840, 11.6625], harbourDepth: 3.0, bloecke: true, ddm: 'karrebaeksminde', mitten: { 310543687: [{ line: [[-376, -73.5], [-349.5, -65.3], [-143, 2]], w: 2.5 }, { line: [[-143, 2], [-156, 43.5], [-213, 26]], w: 3 }] }, stadt: 40 },
   { id: 'vordingborg', name: 'Vordingborg (Nordhavn)', bbox: [54.9965, 11.8985, 55.0125, 11.9255], harbourDepth: 2.3, ddm: 'vordingborg', ohne: [232096104], stadt: 40, bloecke: true },
   { id: 'stubbekoebing', name: 'Stubbekøbing', bbox: [54.8845, 12.0325, 54.9005, 12.0595], harbourDepth: 3.0, ddm: 'stubbekoebing', stadt: 40 },
-  { id: 'nyord', name: 'Nyord', bbox: [55.0310, 12.1815, 55.0470, 12.2085], harbourDepth: 2.0, ddm: 'nyord', stadt: 40 },
+  { id: 'nyord', name: 'Nyord', bbox: [55.0310, 12.1815, 55.0470, 12.2085], harbourDepth: 2.0, bloecke: true, ddm: 'nyord', stadt: 40 },
   // Elbe und Weser: Fluss mit Tide, im Hafen Richtwerte
   { id: 'hamburg', name: 'Hamburg (City-Sporthafen)', bbox: [53.5370, 9.9620, 53.5520, 9.9960], harbourDepth: 3.0, ohne: [24981342], binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-160, -70], [-50, -112], [97, -179], [141, -182], [172, -140], [200, -90], [200, -60]], tiefe: 4 }], auchWasser: [8177500, 6679987, 2956875, 8140959, 4260122, 4260664, 23478579, 23564288, 25388265, 25388748, 25388887, 25389054, 25490767, 25859616, 295231475, 25444539], stadt: 40, bloecke: true,
     // Schwimmstege des City-Sporthafens sind Flächen; Mittellinien aus den Umrissen
@@ -245,7 +245,7 @@ const HARBORS: Def[] = [
   { id: 'bremerhaven', name: 'Bremerhaven', bbox: [53.5350, 8.5610, 53.5530, 8.5890], harbourDepth: 3.0, ohne: [184055372, 356048959], becken: true, auchWasser: [462988540, 144080225, 112655434, 118740614, 153136206, 36272620, 175997531], stadt: 40, bloecke: true },
   { id: 'vegesack', name: 'Bremen-Vegesack', bbox: [53.1620, 8.6060, 53.1770, 8.6330], harbourDepth: 2.5, binnen: true, seeTiefe: 8, beckentiefe: [{ pts: [[262, -150], [268, -190], [420, -170], [560, -60], [560, 0], [440, 0]], tiefe: 3 }], auchWasser: [3391431, 25312367, 27044519], stadt: 40 },
   { id: 'fedderwardersiel', name: 'Fedderwardersiel', bbox: [53.5890, 8.3430, 53.6050, 8.3690], harbourDepth: 2.5, stadt: 40 },
-  { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, ursprung: [53.873500, 8.707000], stadt: 60 },
+  { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, bloecke: true, ursprung: [53.873500, 8.707000], stadt: 60 },
   { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0, stadt: 40 },
   { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1850, 7.9050], harbourDepth: 4.0, ursprung: [54.175250, 7.893500], stadt: 40 },
 ];
