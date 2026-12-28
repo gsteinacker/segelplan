@@ -542,6 +542,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-330, -640], [-325, -400], [-262, -240], [-181, -97], [-135, 0], [-95, 70], [-60, 110]], w: 24, depth: 6 }],
     // Egernsundbroen: Lage aus OpenStreetMap, Durchfahrt 25 m breit und geschlossen 4,8 m hoch (dort nach Den danske Havnelods)
     klapp: [{ name: 'Die Egernsunder Brücke', x: -181, y: -97, psi: (66.3 * Math.PI) / 180, weite: 25, bahn: 11, hoch: 4.8, fest: [[-125, -12.5], [12.5, 125]], nah: 130, warte: 3, art: 'zweiklappig', balken: true }],
+    // Bahnen erfunden: vor der Brücke warten, durchfahren, dahinter am Steg vor dem Ort fest
+    stau: [{ bruecke: 'Die Egernsunder Brücke', linie: [[-262, -240], [-181, -97], [-135, -10], [-90, 35], [-20, 62], [20, 85]], bahnen: [[[132, -4], [150, 0], [330, 0], [390, -23.5]], [[114, -6], [140, 0], [315, 0], [375, -24.5]]] }],
     hausfarben: ZIEGEL_FARBEN,
     box: [-205, 90], boxText: 'an den Stegen von Marina Toft',
     quay: [15, 52], quayText: 'am Kai von Egernsund',
@@ -599,6 +601,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-400, 815], [-250, 640], [-190, 450], [-134, 330], [-121, 220], [-70, 110], [-60, -60], [-190, -190]], w: 50, depth: 6 }],
     // Kong Christian den X's Bro: Klappe 30 m, geschlossen 4,5 m hoch (Kommune), Lage aus OpenStreetMap. Öffnet anders als in Wirklichkeit immer kurz nach Ankunft
     klapp: [{ name: 'Die Klappbrücke', x: -127.5, y: 277, psi: (-83.3 * Math.PI) / 180, weite: 30, bahn: 12.6, hoch: 4.5, fest: [[-46, -15], [15, 145]], nah: 130, warte: 3, art: 'zweiklappig' }],
+    // Bahnen erfunden: von Norden vor der Brücke warten, durchfahren, dahinter am Westufer fest
+    stau: [{ bruecke: 'Die Klappbrücke', linie: [[-190, 450], [-134, 330], [-121, 220], [-150, 110], [-205, 20], [-235, -30], [-238, -90]], bahnen: [[[115, -8], [150, 0], [470, 0], [560, -20]], [[95, -10], [140, 0], [455, 0], [545, -20]]] }],
     promenade: [[[-9.5, -60], [17.8, 11.5], [28.3, 117.3], [24.3, 238.2]]],
     box: [0, 0], boxText: '', quay: [23.5, 80], quayText: 'am Stadtkai vor der Häuserzeile',
     hinweis: `Fahr langsam auf die Brücke zu, dann öffnet sie nach wenigen Sekunden. In Wirklichkeit öffnet sie tagsüber nur etwa stündlich. Die Signale sind dänisch: ein Rot heißt warten, fünf rote blinkend gleich geht es los, fünf feste rote freie Fahrt für Sportboote. Der Strom im Sund fehlt. ${OSTSEE}`,
