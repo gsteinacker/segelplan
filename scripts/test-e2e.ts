@@ -1504,7 +1504,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       const r = await page.evaluate(async () => {
         const H = (window as any).__hafen, S = H.stage, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
         const zeit = document.querySelector('#startleiste .sl-lage')!.querySelectorAll('select')[0];
-        const lage = () => ({ zeit: S.zeit, wahl: zeit.value, ost: S.sonne.x, sued: S.sonne.z, hoch: S.sonne.y, schatten: S.sun.castShadow, abend: 'ABEND' in S.water.mesh.material.defines, dunkel: document.body.classList.contains('nacht'), adresse: new URL(location.href).searchParams.get('zeit') });
+        const lage = () => ({ zeit: S.zeit, wahl: zeit.value, ost: S.sonne.x, sued: S.sonne.z, hoch: S.sonne.y, schatten: S.sun.shadow.intensity > 0, abend: 'ABEND' in S.water.mesh.material.defines, dunkel: document.body.classList.contains('nacht'), adresse: new URL(location.href).searchParams.get('zeit') });
         await bilder(4); const abend = lage();
         zeit.value = 'tag'; zeit.dispatchEvent(new Event('change')); await bilder(4); const tag = lage();
         zeit.value = 'abend'; zeit.dispatchEvent(new Event('change')); await bilder(4); const wieder = lage();
@@ -1543,7 +1543,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const birkholm = H.stage.nacht && H.st.harbor === 'birkholm' && H.lichter.feuer.length > 0 && /Im Hafen ist kein Feuer verzeichnet/.test(quelle());
         H.waehleHafen('uebung'); await bilder(3);
         (q('#startleiste .los') as HTMLButtonElement).click(); await bilder(5);
-        const nacht = H.stage.nacht, schattenNachts = H.stage.sun.castShadow;
+        const nacht = H.stage.nacht, schattenNachts = H.stage.sun.shadow.intensity > 0;
         // eigene Laternen: von achtern nur das Hecklicht, von voraus Rot und Grün
         const wert = H.lichter.wert, n = H.lichter.n, eigene = () => [0, 1, 2].map((i) => (wert.getX(n + i) > 0 ? 1 : 0)).join('');
         H.setPaused(true); H.st.cam = 'frei'; H.stage.controls.enableDamping = false;
@@ -1554,7 +1554,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         };
         const achtern = await schau(-40, 0), steuerbord = await schau(20, 25), backbord = await schau(20, -25);
         H.lesson('verholen'); await bilder(3);
-        const lektion = H.stage.nacht, schattenTag = H.stage.sun.castShadow;
+        const lektion = H.stage.nacht, schattenTag = H.stage.sun.shadow.intensity > 0;
         ([...document.querySelectorAll('#lesson .lesson-head button')].at(-1) as HTMLElement).click(); await bilder(3);
         return { text, marstal, birkholm, schattenNachts, schattenTag, nacht, achtern, steuerbord, backbord, lektion, danach: H.stage.nacht, dunkel: document.body.classList.contains('nacht') };
       });

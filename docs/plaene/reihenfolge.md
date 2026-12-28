@@ -18,12 +18,13 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 20 | |
-| **I** | Üben: Lektionen und Vorführungen | 10 | |
+| **I** | Üben: Lektionen und Vorführungen | 7 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 6 | einzeln entscheiden |
 | **M** | Wartet auf eine Antwort | 13 | Entscheidung oder Ortskenntnis nötig |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
+| **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
 
 Vorgeschlagene Folge: **A, B, C** (die Ursachen einmal zentral beheben), dann **D**, dann **F** mit **E**. G, sobald der Dienst antwortet.
@@ -81,8 +82,9 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in [Bremerhaven][bremerhaven], Segler im [Museumshafen Flensburg][flensburg-museum], „Bonavista“ in [Marstal][marstal] (Maße fehlen).
 - [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing].
 - [ ] **C4a Weserfähre Vegesack–Lemwerder** (Idee vom 2026-12-28, für später): pendelt zwischen dem Anleger in [Vegesack][vegesack] und Lemwerder, erst als Kulisse am Anleger, dann als fahrendes Schiff, dem man ausweichen muss. Zusammen mit den passierenden Schiffen bauen.
-- [ ] **C4b Werft und Liegeplätze in [Svendborg][svendborg-stadt]** (gemeldet 2026-12-28): Auf Frederiksø fehlen die Werften (Ring-Andersen mit Helling, Dock und alten Holzschiffen; Petersen & Sørensen mit Schwimmdocks), und an den Stegen macht man in Wirklichkeit anders fest als bei uns.
-  Baustein `werft` steht (`src/view/werft.ts`). Quellen zum Auswerten: [Lageplan mit Docks](https://www.trafikstyrelsen.dk/Media/638839287488300097/Bilag%207%20-%20Situationsplan%20med%20positionsnumre%20og%20udvidelse%20af%20dokke%20-%201-750.PDF), [Hafenkarte 2021 mit Kais für Sportboote](https://www.trafikstyrelsen.dk/media/18515/svendborghavn_kort_sommer2021.pdf). Festmachen (Dalben, Bojen, Ausleger, längsseits) ist noch nicht belegt.
+- [x] **C4b Werft und Liegeplätze in [Svendborg][svendborg-stadt]** (gemeldet 2026-12-28): Auf Frederiksø fehlen die Werften (Ring-Andersen mit Helling, Dock und alten Holzschiffen; Petersen & Sørensen mit Schwimmdocks), und an den Stegen macht man in Wirklichkeit anders fest als bei uns.
+  Baustein `werft` steht (`src/view/werft.ts`). Quellen zum Auswerten: [Lageplan mit Docks](https://www.trafikstyrelsen.dk/Media/638839287488300097/Bilag%207%20-%20Situationsplan%20med%20positionsnumre%20og%20udvidelse%20af%20dokke%20-%201-750.PDF), [Hafenkarte 2021 mit Kais für Sportboote](https://www.trafikstyrelsen.dk/media/18515/svendborghavn_kort_sommer2021.pdf). Festmachen (Dalben, Bojen, Ausleger, längsseits) ist noch nicht belegt. **Fertig 2026-12-28** nach dem Hafenplan „Sommer 2021“, dem Lageplan der Werft und Fotos: zwei große Schwimmdocks mit Kränen, Betondalben, das kleine Dock und alte Segler bei Ring-Andersen, Hallen ohne Fenster, gepflasterter Werfthof;
+  am langen Steg liegt man längsseits, Boxen mit Dalben nur vor der Altstadt, in der Nordwestecke und an den Querstegen. Dazu geneigte Dächer: 17 statt 959 falsche Flachdächer. Offen: das dritte, 2025 genehmigte Dock (180 m), Dächer in den übrigen Häfen (A2).
 - [ ] **C4c Weitere Schleusen** (Frage vom 2026-12-28; bisher Lemmer, Bremerhaven und die Übungsschleuse). Schon im Bild unserer Häfen laut OpenStreetMap: [Stavoren][stavoren] (Johan Frisosluis, dazu die alte Seeschleuse), [Vlissingen][vlissingen], [Workum][workum], [Medemblik][medemblik] (Westerhavensluis),
   [Hindeloopen][hindeloopen], [Middelburg][middelburg], [Glückstadt][glueckstadt]; Rolle für Sportboote jeweils prüfen. Ebenso [Lemmer][lemmer-ort] (Riensluis), [Enkhuizen][enkhuizen] (zwei ohne Namen in der Karte), Stade (Holzhafen), Cuxhaven (Seeschleuse am Fischereihafen).
   Knapp außerhalb: Enkhuizen (Naviduct und Krabbersgatsluis), Veere (Grote und Kleine Sluis, Kanal nach Middelburg), Lemmer (Prinses Margrietsluis), Vlissingen (große und kleine Seeschleuse), Workum (Zeesluis), Medemblik (Overlekersluis), Hooksiel,
@@ -146,7 +148,9 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
   Sønderborg ohne Unterschied (3,9 bis 4,1 gegen 3,9 bis 4,8 ms, 2,5 gegen 2,5 bis 2,6 ms je Bild).
   **Mac gemessen 2026-12-28** (`hafen-tempo.ts --zeiten`, Dubrovnik und Terschelling, drei Stufen): Abend wie Tag oder schneller, Nacht meist schneller (Stufe Hoch: Tag 3,8 bis 4,7, Abend 3,3 bis 4,0, Nacht 2,4 bis 3,2 ms je Bild).
   Das erste Umschalten auf Nacht braucht einmalig 0,2 bis 2,2 s; das verdeckt die Überblendung. **Safari im iPhone-Simulator** (`safari-simulator.ts --tempo=`): in allen Stufen und Zeiten 60 Bilder je Sekunde, Rechenzeit 1,4 bis 4,6 ms je Bild. Das allererste Umschalten auf Nacht dauerte dort bis 13,7 s (Dubrovnik, Stufe Einfach), danach 0,2 bis 1,6 s.
-  Offen: ob das auf echten iPhones auch so lange dauert (der Simulator übersetzt die Zeichenprogramme anders); `vorbereiten()` wartet höchstens 10 s. Dazu ein echtes älteres Tablet.
+  **Behoben 2026-12-28** (auch auf anderen Geräten gemeldet): Mit den Laternen, dem Schatten und auf „Einfach“ mit dem Dunst änderte sich der Aufbau aller Zeichenprogramme, 43 bis 48 wurden neu übersetzt. Jetzt bleiben Lichter und Dunst gleich gebaut, es sind noch 9 bis 11; im Simulator Nacht 0,03 statt 13,7 s.
+  Netz und Umfang gemessen: 0,6 bis 1 MB je Hafen, rund 60 Programme und 0,6 bis 1 Mio. Dreiecke. Offen: ein echtes älteres Tablet; weniger Programme beim Laden (E19).
+- [ ] **E19 Weniger Zeichenprogramme beim Laden** (aus E16): rund 60 je Hafen bei 130 bis 200 Materialien; ähnliche zusammenlegen, dann startet ein Hafen auf langsamen Geräten schneller.
 - [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
@@ -210,12 +214,8 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 ## I. Üben: Lektionen und Vorführungen
 
 - [ ] **I1 [Vorführung „Kräftedreieck“](hafenkino-ideen.md#vorführung-kräftedreieck-mit-motorkreuzer-und-linksdrehender-vindö-50)** hängt mit Motorkreuzer 34 und linksdrehender Vindö 50. Fahrweise prüfen, nicht das Boot.
-- [ ] **I2 Mann über Bord bei Welle** ([Idee](hafenkino-ideen.md#mann-über-bord-bei-welle)).
-- [ ] **I3 Aufstoppen und Boje bei Welle** ([Idee](hafenkino-ideen.md#aufstoppen-und-boje-bei-welle)).
 - [ ] **I4 Revieraufgaben der Adria:** [Hvar][hvar] bei Jugo verlassen, [Komiža][komiza] bei Westwind, enge Marina [Korčula][korcula].
 - [ ] **I5 Fehlerübung** „Crew springt auf den Schwimmer“ (mit H3).
-- [ ] **I6 Seegang in echten Häfen** (Wunsch vom 2026-12-28). Heute gibt es ihn nur im Übungshafen, weil das Wellenmodell nur dessen Mole kennt (`molenSchutz` in `src/physics/seegang.ts`); in echten Häfen ist das Feld ausgeblendet.
-  Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Danach Törns wie „Bei Starkwind und See nach [Helgoland][helgoland]“ und Starkwind-Übungen mit Welle. Neue Entscheidung (ADR), denn es berührt die Physik. Dabei klären: In der Stufe „einfach“ zeigt das Wasser keine Schiffswelle, und 0,6 m Schwell im Hafen ist viel.
 - [ ] **I7 Segelplan: „Was stimmt nicht?“** Das Boot segelt mit einem Trimmfehler, die Regler sind verdeckt: Ursache finden, dann beheben. Vier Aufgaben liegen fertig beschrieben vor ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)). Kleinster Schritt mit viel Lerngewinn.
 - [ ] **I8 Segelplan: Bö, Winddreher, auffrischender Wind** als kurze Abläufe mit Uhr, danach eine Abschlussfahrt ([Szenario](ausbildung-segelplan.md#2-szenario-mit-verlauf)); Wissensfragen an der Szene.
 - [ ] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen. Bilder und Töne gibt es schon, der Trainer kennt bisher nur Kennungen und Zeichen ([Stufe 1](trainer-erweitern.md)).
@@ -288,6 +288,19 @@ Wunsch vom 2026-12-28: Wer lieber übt als frei fährt, soll genauso viel Freude
 - [ ] **O4 Revierübungen:** erst Marstal, City-Sporthafen und Hvar, dann eine je Revier (mit I4).
 - [ ] **O5 Nachbesprechung und Bewertung:** eigene Spur neben der Vorführung, die zwei Momente, auf die es ankam.
 - [ ] **O6 Dranbleiben:** Lernpfade, kleine Fahrten, Aufgabe des Tages, passende Übung nach einem missglückten Anlegen.
+
+## P. Wetter und Wellen
+
+Wind und Tageszeit gibt es überall, Seegang bisher nur im Übungshafen. Schwell großer Schiffe steht bei C6. Einstellbar neben dem Wind und im Link teilbar, je Hafen gleich.
+
+- [ ] **P1 Nebel als Wetter in allen Häfen** (Idee vom 2026-12-28): stufenlos von leichtem Dunst bis „Waschküche“ (Sicht etwa 2 km, 500 m, 100 m, 30 m), neben Wind und Tageszeit einstellbar und im Link teilbar. Dazu Nebelsignale, Lichthöfe um Feuer und Laternen,
+  gedämpfte Farben; Tonnen und andere Boote tauchen erst spät auf. Die Dunstformel steht schon in `src/view/scene.ts` (`setDunst`), im Törn des Kartentischs gibt es Nebel bereits. Bringt Tempo, weil Fernes wegfällt.
+- [ ] **P2 Gewitter und Sturm** (Idee vom 2026-12-28): dunkle Wolkenwand, Böenwalze mit Winddreher, Regen auf dem Wasser, Blitz und Donner (abschaltbar, Blitze ohne grelles Flackern), Sturm mit Seegang und Gischt. Übungen: rechtzeitig reffen und bergen, Schutz suchen, abwettern.
+  Baut auf Böen, Reffen und Seegang auf; Physik nur nach ADR. Erst Regen und Böen, dann das volle Gewitter. Hinter einem Schalter.
+- [ ] **P3 Seegang in echten Häfen** (Wunsch vom 2026-12-28). Heute gibt es ihn nur im Übungshafen, weil das Wellenmodell nur dessen Mole kennt (`molenSchutz` in `src/physics/seegang.ts`); in echten Häfen ist das Feld ausgeblendet.
+  Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Danach Törns wie „Bei Starkwind und See nach [Helgoland][helgoland]“ und Starkwind-Übungen mit Welle. Neue Entscheidung (ADR), denn es berührt die Physik. Dabei klären: In der Stufe „einfach“ zeigt das Wasser keine Schiffswelle, und 0,6 m Schwell im Hafen ist viel.
+- [ ] **P4 Mann über Bord bei Welle** ([Idee](hafenkino-ideen.md#mann-über-bord-bei-welle)).
+- [ ] **P5 Aufstoppen und Boje bei Welle** ([Idee](hafenkino-ideen.md#aufstoppen-und-boje-bei-welle)).
 
 ## N. Englische Fassung
 

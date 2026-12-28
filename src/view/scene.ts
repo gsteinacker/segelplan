@@ -107,11 +107,19 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
   const water = makeWater();
   water.uniforms.uSun.value.copy(sunDir);
   scene.add(water.mesh);
-  const nebelEinfach = new THREE.Fog(0xb8ccd8, 140, 520);
   // Exponentiell in Horizontfarbe: Ferne geht in den Himmel über statt an einer Kante zu enden. Mit vierter statt zweiter Potenz:
   // Bis rund 800 m bleiben Felder und Bäume kräftig, erst dahinter nimmt der Dunst rasch zu (nach Augenschein eingestellt)
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogWeg = fogDensity * vFogDepth; fogWeg *= fogWeg; float fogFactor = 1.0 - exp( - fogWeg * fogWeg );');
+  // Lichter der Stärke 0 überspringen: Laternen, Handlampe und Sonnenschatten gehören bei jeder Tageszeit zum Programm (sonst übersetzt der
+  // erste Wechsel auf Nacht über 40 Programme neu, auf langsamen Geräten viele Sekunden), sollen aber nur kosten, wenn sie leuchten
+  if (!THREE.ShaderChunk.lights_fragment_begin.includes('/* nur wenn hell */')) {
+    const [vorher, ...rest] = THREE.ShaderChunk.lights_fragment_begin.split('RE_Direct( directLight,');
+    THREE.ShaderChunk.lights_fragment_begin = [vorher, ...rest].reduce((a, b, i) => `${a}${i <= 2 ? '/* nur wenn hell */ if ( directLight.visible ) ' : ''}RE_Direct( directLight,${b}`)
+      .replace('( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap', '( directLight.visible && receiveShadow && directionalLightShadow.shadowIntensity > 0.0 ) ? getShadow( directionalShadowMap');
+  }
   const nebelFoto = new THREE.FogExp2(HORIZONT.getHex(), 0.0022);
+  // „einfach“ am Tag: dichter Dunst, ab rund 500 m ist alles verdeckt. Gleiche Bauart wie die übrigen, sonst übersetzt der Wechsel der Tageszeit alles neu
+  const nebelEinfach = new THREE.FogExp2(0xb8ccd8, 0.00278);
   scene.fog = nebelEinfach;
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -151,14 +159,16 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
    *  6 bis 12 %. Zum Messen: window.__nachtSpar = Bitmaske, dann stage.sparen() */
   const sparen = () => {
     const m = nacht ? ((globalThis as any).__nachtSpar ?? 5) : 0;
-    if (sun.castShadow !== !(m & 1)) { sun.castShadow = !(m & 1); scene.traverse((o) => { const x = (o as THREE.Mesh).material; for (const y of Array.isArray(x) ? x : x ? [x] : []) y.needsUpdate = true; }); }
+    // Die Lichter bleiben immer dieselben, nur ihre Stärke ändert sich: Fiele der Schatten ganz weg, übersetzte die Grafikkarte jedes Programm neu
+    const schatten = !(m & 1);
+    if (sun.shadow.autoUpdate !== schatten) { sun.shadow.autoUpdate = schatten; sun.shadow.intensity = schatten ? 1 : 0; sun.shadow.needsUpdate = true; }
     spiegel.an = qualitaet === 'hoch' && !(m & 2);
     water.setSpiegel(spiegel.an ? spiegel.ziel.texture : null, spiegel.texturMatrix);
     post.ohneVerdeckung(!!(m & 4));
   };
   const setDunst = (d = 0.0022) => {
     nebelFoto.density = nebelNacht.density = nebelAbend.density = d;
-    nebelEinfach.far = (520 * 0.0022) / d;
+    nebelEinfach.density = (0.00278 * d) / 0.0022;
     water.setWeite(d < 0.0022);
   };
   const setZeit = (z: Zeit) => {

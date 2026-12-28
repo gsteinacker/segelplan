@@ -1531,6 +1531,7 @@ document.getElementById('app')!.append(lampBtn);
 function setLampe(an: boolean) {
   if (an && !lampe.an) lampe.voraus();
   lampe.an = an;
+  if (!an) lampe.licht.intensity = 0;
   lampBtn.hidden = !stage.nacht;
   lampBtn.textContent = an ? '🔦 Lampe aus (Y)' : '🔦 Handlampe (Y)';
   lampBtn.classList.toggle('an', an);

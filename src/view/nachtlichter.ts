@@ -39,7 +39,10 @@ export const imSektor = (l: { von: number; bis: number }, peil: number) => (((pe
 export interface Fahrzeug { boot: BoatPreset; group: THREE.Object3D; maschine: boolean }
 
 export class Nachtlichter {
+  /** immer sichtbar: Fielen die Lampen tags weg, übersetzte der Wechsel auf Nacht alle Shader neu. Tags haben sie die Stärke 0 */
   readonly group = new THREE.Group();
+  /** alles, was man nur nachts sieht */
+  private bild = new THREE.Group();
   private gebaut: Harbor | null = null;
   private fest = new THREE.Group();
   private geo = new THREE.BufferGeometry();
@@ -54,7 +57,7 @@ export class Nachtlichter {
   private lampen: THREE.PointLight[] = [];
 
   constructor() {
-    this.group.visible = false;
+    this.bild.visible = false; this.group.add(this.bild);
     this.geo.setAttribute('position', this.ort);
     this.geo.setAttribute('aFarbe', this.farbe);
     this.geo.setAttribute('aWert', this.wert);
@@ -108,9 +111,9 @@ export class Nachtlichter {
           gl_FragColor = vec4(vFarbe * a * a * kraus * mix(0.6, 0.2, vFlach), 1.0);
         }`,
     }));
-    for (const [o, r] of [[spiegel, 4], [licht, 5]] as const) { o.frustumCulled = false; o.renderOrder = r; this.group.add(o); }
+    for (const [o, r] of [[spiegel, 4], [licht, 5]] as const) { o.frustumCulled = false; o.renderOrder = r; this.bild.add(o); }
     for (let i = 0; i < NAH; i++) { const l = new THREE.PointLight(0xffa45c, 0, 34, 2); this.lampen.push(l); this.group.add(l); }
-    this.group.add(this.fest);
+    this.bild.add(this.fest);
   }
 
   private setze(i: number, x: number, y: number, z: number, f: readonly number[], hell: number, gross: number, grenze = -1e9) {
@@ -122,7 +125,8 @@ export class Nachtlichter {
   /** tiefer: Land und Kai liegen um so viel unter dem mittleren Stand (Tide) */
   setZeit(z: Zeit, h: Harbor, tiefer = 0) {
     const an = z === 'nacht', abend = z === 'abend';
-    this.group.visible = an;
+    this.bild.visible = an;
+    if (!an) for (const l of this.lampen) l.intensity = 0;
     // am Abend brennen die ersten Lichter in den Fenstern, schwächer als nachts
     FENSTERLICHT.value = an ? 0.9 : abend ? 0.6 : 0; fernDunkel.value = an ? 0.04 : abend ? 0.7 : 1;
     SEE.uLicht.value = an ? 0.035 : abend ? 0.6 : 1;

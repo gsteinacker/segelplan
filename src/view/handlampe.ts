@@ -8,7 +8,7 @@ import type { Water } from './scene';
 const WEITE = 55, OEFFNUNG = 0.15;
 
 export class Handlampe {
-  /** im Baum der Nachtlichter: nur nachts sichtbar. Aus heißt Helligkeit 0, sonst übersetzt jedes Schalten alle Shader neu */
+  /** im Baum der Nachtlichter. Aus heißt Helligkeit 0, sonst übersetzt jedes Schalten alle Shader neu */
   readonly licht = new THREE.SpotLight(0xf2f5ff, 0, WEITE, OEFFNUNG, 0.6, 1.2);
   an = false;
   /** Zeiger im Bild (−1 … 1); null = Richtung `ziel` halten oder voraus */

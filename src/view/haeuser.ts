@@ -251,11 +251,11 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     const mx = b.pts.reduce((q, v) => q + v[0], 0) / b.pts.length, my = b.pts.reduce((q, v) => q + v[1], 0) / b.pts.length;
     if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
-    const halle = werkhalle(p, b.h - boden, land), top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = halle ? 'dkStadt' : land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land === 'dk' && !b.fest && Math.abs(f) < 260 && Math.abs(f) > 30 && zufall(k + 130) < (h.fachwerk ?? 0) ? 'dkFach' : land;
-    const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach || b.zelt ? null : satteldach(p, top);
-    const w0 = s || flach || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), hoch = w0 ? Math.max(...w0.flat().map((v) => v[2])) : 0,
+    const eigen = !!b.halle, halle = eigen || werkhalle(p, b.h - boden, land), top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = halle ? 'dkStadt' : land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land === 'dk' && !b.fest && Math.abs(f) < 260 && Math.abs(f) > 30 && zufall(k + 130) < (h.fachwerk ?? 0) ? 'dkFach' : land;
+    const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach || b.zelt || eigen ? null : satteldach(p, top);
+    const w0 = s || flach || eigen || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), hoch = w0 ? Math.max(...w0.flat().map((v) => v[2])) : 0,
       walm = !wm || hoch <= wm.first ? w0 : !wm.ecken ? null : geschosse[1] === 1 ? dorfdach(w0!, hoch, wm.first) : gekappt(w0!, wm.first);
-    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = halle ? '#6d7476' : b.fest ? b.roof : wahl(STILE[stil].dach, k + 500), wand = halle ? wahl(HALLENWAND, k + 300) : b.fest ? b.color : undefined, fuss = boden - 0.05;
+    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = halle && !eigen ? '#6d7476' : b.fest ? b.roof : wahl(STILE[stil].dach, k + 500), wand = halle && !eigen ? wahl(HALLENWAND, k + 300) : b.fest ? b.color : undefined, fuss = boden - 0.05;
     p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, halle ? boden : traufe /* ohne Fenster */, stil, k, wand); });
     // Schornstein am First: vier Wände und ein Deckel je Haus (Dänemark; Lage erfunden)
     const schlot = (x: number, y: number, first: number) => {

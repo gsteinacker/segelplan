@@ -546,16 +546,32 @@ function stadttor(w: Extract<Wahrzeichen, { art: 'stadttor' }>): THREE.Group {
   return g;
 }
 
-/** Schwimmdock: Ponton mit zwei Seitenkästen, an den Enden offen */
+/** Schwimmdock: Ponton mit zwei Seitenkästen, an den Enden offen; Kräne und Betondalben nach Fotos (Svendborg), Maße geschätzt */
 function dock(w: Extract<Wahrzeichen, { art: 'dock' }>): THREE.Mesh {
-  const teile = [new THREE.BoxGeometry(w.l, 2.4, w.b).translate(0, 0.4, 0)];
+  const teile: THREE.BufferGeometry[] = [], wand = w.farbe ?? '#6d7f8c', spur = `#${new THREE.Color(wand).multiplyScalar(0.8).getHexString()}`;
+  const dazu = (g: THREE.BufferGeometry, hex: string) => { const f = new THREE.Color(hex), n = g.getAttribute('position').count; g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [f.r, f.g, f.b][i % 3]), 3)); teile.push(g.index ? g.toNonIndexed() : g); };
+  dazu(new THREE.BoxGeometry(w.l, 2.4, w.b).translate(0, 0.4, 0), w.boden ?? wand);
   for (const s of [-1, 1]) {
-    teile.push(new THREE.BoxGeometry(w.l * 0.94, w.h, 3.6).translate(0, w.h / 2 + 1, s * (w.b / 2 - 1.9)));
-    teile.push(new THREE.BoxGeometry(w.l * 0.94, 0.25, 4.4).translate(0, w.h + 1.1, s * (w.b / 2 - 1.9)));
+    const z = s * (w.b / 2 - 1.9);
+    dazu(new THREE.BoxGeometry(w.l * 0.94, w.h, 3.6).translate(0, w.h / 2 + 1, z), wand);
+    dazu(new THREE.BoxGeometry(w.l * 0.94, 0.25, 4.4).translate(0, w.h + 1.1, z), w.farbe ? '#8d969c' : wand);
+    if (!w.farbe) continue;
+    // Rostrand an der Wasserlinie, Laufspuren; Geländer und Aufbauten oben, Rippen innen
+    dazu(new THREE.BoxGeometry(w.l * 0.942, 0.9, 3.66).translate(0, 2, z), '#6e4a3a');
+    for (let i = 0; i < w.l / 4; i++) { const k = (i * 0.618 + 0.3 * s + 1) % 1, hoch = w.h * (0.25 + 0.6 * ((i * 0.37) % 1)); dazu(new THREE.BoxGeometry(0.3 + 0.9 * ((i * 0.73) % 1), hoch, 3.64).translate(w.l * 0.93 * (k - 0.5), w.h + 0.95 - hoch / 2, z), i % 3 ? spur : '#75685f'); }
+    for (const k of [-1, 1]) dazu(new THREE.BoxGeometry(w.l * 0.94, 0.08, 0.08).translate(0, w.h + 2.2, z + k * 2.1), '#c9ced0');
+    for (let i = 0; i < 4; i++) dazu(new THREE.BoxGeometry(4 + 2 * ((i * 7) % 3), 2.2, 2.4).translate(w.l * (-0.36 + 0.22 * i + 0.03 * s), w.h + 2.3, z), '#a9b0b3');
+    for (let x = -w.l * 0.44; x < w.l * 0.45; x += 9) dazu(new THREE.BoxGeometry(0.5, w.h * 0.9, 0.5).translate(x, w.h / 2 + 1, z - s * 1.95), '#4a4440');
   }
-  const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color: '#6d7f8c', roughness: 0.8 }));
+  for (const [u, s, hex] of w.kraene ?? []) {
+    const z = -s * (w.b / 2 - 1.9), y = w.h + 1.2;
+    dazu(new THREE.CylinderGeometry(0.7, 1.3, 5, 8).translate(u, y + 2.5, z), hex); dazu(new THREE.BoxGeometry(2.6, 2.4, 2.2).translate(u, y + 6, z), hex);
+    dazu(new THREE.BoxGeometry(0.7, 15, 0.7).translate(0, 7.5, 0).rotateZ(-0.3).translate(u + 0.8, y + 6.5, z), hex);
+  }
+  if (w.dalbe) { const [u, v, r] = w.dalbe; dazu(new THREE.CylinderGeometry(r, r, 5, 24).translate(u, 0.9, -v), '#a9a797'); dazu(new THREE.BoxGeometry(r * 1.6, 0.5, 1.6).translate(u + r * 1.4, 3, -v), '#9b9a8d'); }
+  const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
   teile.forEach((g) => g.dispose());
-  m.castShadow = true;
+  m.castShadow = m.receiveShadow = true;
   return m;
 }
 

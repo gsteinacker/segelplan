@@ -59,7 +59,7 @@ export interface PlanConfig {
   /** oder Bauerndorf: niedrige weiße und rote Häuser, teils mit Reetdach (Farben und Verteilung erfunden) */
   ferienhaeuser?: true | 'dorf';
   /** einzelne Häuser nach Beschreibung: Punkt im Umriss, Farben von Wand und Dach, geschätzte Höhe (m) */
-  einzelhaus?: { x: number; y: number; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  einzelhaus?: { x: number; y: number; /** Halle: flaches Dach, keine Fenster */ halle?: true; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
   /** Farben von Wand und Dach für alle Häuser ohne eigenen Eintrag, nach Fotos (welches Haus welche trägt, ist erfunden); die Höhe kommt aus der Karte */
   hausfarben?: [string, string][];
   /** Rechteck (Süd-West, Nord-Ost), in dem alle Häuschen unter 30 m² bunte Badehütten sind (Farben erfunden) */
@@ -98,6 +98,10 @@ export interface PlanConfig {
   ausleger?: true;
   /** Stadtkai mit Muringplätzen: Linie an der Wasserkante; dort liegen die Boote mit dem Heck zur Mauer. `gasse`: freier Raum davor (m), sonst 14 */
   muringkai?: { line: [number, number][]; gasse?: number }[];
+  /** Kaikante (Linie an der Wasserkante) mit Boxen und Dalben davor, wie an einem Steg */
+  boxkai?: { line: [number, number][]; gasse?: number }[];
+  /** Stege in diesen Rechtecken ohne Boxen: Dort liegt man längsseits */
+  laengs?: { x0: number; y0: number; x1: number; y1: number }[];
   /** so weit (m) reicht die Suche nach Land ringsum, wenn Liegeplätze nur im Geschützten entstehen (sonst 150) */
   schutz?: number;
   /** Bereiche (Rechtecke), in denen keine Liegeplätze entstehen: Werft, Fischerei, Leitwände der Einfahrt */
@@ -194,6 +198,8 @@ const SVENDBORG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'segler', x: 194, y: 439, psiDeg: 103.7, l: 20, b: 5.4, farbe: '#e9e4d6', masten: 1 }, { art: 'segler', x: 202.1, y: 403.9, psiDeg: 283.7, l: 23, b: 5.8, farbe: '#274a3a', masten: 2 },
   { art: 'segler', x: 278.1, y: 725.1, psiDeg: 57.6, l: 20, b: 5.4, farbe: '#2c5a86', masten: 1 }, { art: 'segler', x: 310.3, y: 599, psiDeg: 104.4, l: 34, b: 7.4, farbe: '#e9e4d6', masten: 3 },
   { art: 'faehre', x: 235.6, y: 491.7, psiDeg: 130, l: 48, b: 12, farbe: '#f2f2ee' }, { art: 'faehre', x: 225.8, y: 657.2, psiDeg: 105.9, l: 30, b: 8, farbe: '#24458c' },
+  // Ring-Andersen: alte Segelschiffe an der Werft; am Nordkai liegt meist etwas zur Reparatur (Art und Farben erfunden)
+  { art: 'segler', x: 376.5, y: 822.4, psiDeg: 60, l: 26, b: 6.2, farbe: '#20262c', masten: 2 }, { art: 'segler', x: 313.8, y: 789.4, psiDeg: 143, l: 24, b: 5.8, farbe: '#efe9dc', masten: 1 },
   { art: 'dampfer', x: 212.8, y: 732.5, psiDeg: 137, l: 22, b: 5, farbe: '#f2f2ee' },
 ];
 /** Svendborg: An der Sejlskibsbro und neben dem Segler an der Werft liegen die alten Schiffe, dort keine Yachten */
@@ -229,7 +235,32 @@ const LANGBALLIGAU_GASTRO: NonNullable<PlanConfig['gastro']> = [
   { art: 'tische', x: 114.5, y: -32, n: 4, a: [2.4, 0.6], platte: '#f3f1ea', gaeste: 0.4 },
   { art: 'strandkoerbe', dreh: 100, orte: [[98, 57], [106, 57], [111, 59], [114, 58.6], [117, 57.4], [120, 56], [132.5, 53], [126, 48]] },
 ];
-const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [{ x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 }];
+const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
+  { x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 },
+  // Frederiksø: roter Backstein der alten Werft und die hellblaue Halle nach Fotos von 2010 (Wikimedia Commons, gesehen 2026-12-28), übrige Farben angenommen, Höhen geschätzt
+  { x: 375, y: 590, wand: '#8f4030', dach: '#5a5c5e', h: 11 }, { x: 370, y: 624, r: 16, wand: '#8f4030', dach: '#5a5c5e', h: 9 }, { x: 375, y: 550, wand: '#8f4030', dach: '#6b4033', h: 8 },
+  { x: 449, y: 660, halle: true, wand: '#79b4cc', dach: '#c3c8ca', h: 9 }, { x: 490, y: 690, halle: true, wand: '#c9cecd', dach: '#4d5254', h: 10 }, { x: 520, y: 706, halle: true, wand: '#c9cecd', dach: '#4d5254', h: 10 },
+  { x: 375, y: 768, wand: '#7c3b2c', dach: '#4a4c4e', h: 7 }, { x: 400, y: 712, wand: '#8f4030', dach: '#4a4c4e', h: 6 }, { x: 375, y: 692, wand: '#efe9dc', dach: '#8a4634', h: 6 },
+];
+/** Svendborg: Werftinsel, Fährkai und die Kais am Nordre Havn sind asphaltiert oder gepflastert (Luftbild im Hafenplan „Sommer 2021“); Grenze grob geschätzt */
+const SVENDBORG_PFLASTER: NonNullable<PlanConfig['pflaster']> = [
+  [[255, 700], [262, 676], [302, 664], [340, 513], [350, 480], [420, 560], [441, 588], [491, 648], [535, 653], [601, 597], [645, 663], [640, 676], [395, 841], [360, 778], [349, 754], [307, 762]],
+  [[191, 926], [220, 1037], [383, 960], [380, 950], [408, 885], [420, 885], [431, 932], [631, 824], [655, 862], [440, 1000], [230, 1088], [180, 1040], [120, 930], [135, 760], [140, 600], [148, 456], [200, 460], [190, 521], [266, 500], [212, 689], [239, 688], [191, 748], [174, 928]],
+];
+/** Svendborg: Kirchen (Lage aus OpenStreetMap, Höhen angenommen) und die drei Schwimmdocks auf Frederiksø. Lage nach dem Hafenplan „Sommer 2021“ von Svendborg Havn, Längen und Breiten der beiden
+ *  großen nach dem Lageplan der Werft Petersen & Sørensen (Trafikstyrelsen, beide gelesen 2026-12-28), Farben nach Fotos von 2010; das kleine gehört zur Holzschiffwerft Ring-Andersen. Höhen und Kräne geschätzt */
+const SVENDBORG_BAUTEN: Wahrzeichen[] = [
+  { art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' },
+  { art: 'dock', x: 530, y: 541, psiDeg: 51.7, l: 137, b: 28, h: 10, farbe: '#4f82b8', boden: '#9a5a3c', kraene: [[22, -1, '#e3c21f'], [-8, 1, '#5f686d']], dalbe: [-79.4, 15, 6] },
+  { art: 'dock', x: 518.7, y: 581, psiDeg: 51.7, l: 108, b: 23, h: 7.5, farbe: '#8b6a57', boden: '#7d4b36', kraene: [[10, 1, '#b5412f']] },
+  { art: 'dock', x: 333.4, y: 800.5, psiDeg: -34, l: 48, b: 14.5, h: 3.6, farbe: '#93603f', boden: '#8a5638' },
+];
+/** Svendborg Stadthafen: Boxen mit Dalben nur vor dem Kai der Altstadt, in der Nordwestecke und an den beiden Querstegen; der lange Steg ist beidseitig zum Längsseitsliegen.
+ *  Nach dem Hafenplan „Sommer 2021“ und den einzeln erfassten Dalben in OpenStreetMap; Breite und Tiefe der Boxen erzeugt */
+const SVENDBORG_BOXKAI: NonNullable<PlanConfig['boxkai']> = [
+  { line: [[176, 912], [180.4, 845]] }, { line: [[201.6, 965], [219, 1031]] }, { line: [[210, 961.4], [255, 940]] }, { line: [[192.5, 925.4], [227, 908.9]] }, { line: [[236, 904.6], [253.2, 896.4]] },
+];
+const SVENDBORG_LAENGS: NonNullable<PlanConfig['laengs']> = [{ x0: 205, y0: 790, x1: 262, y1: 915 }, { x0: 255, y0: 900, x1: 312, y1: 1005 }];
 
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
@@ -606,9 +637,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Bleib genau zwischen den Pricken: Die Rinne ist nur etwa 10 m breit und 2 m tief, daneben wird es sofort flach. In Wirklichkeit versandet sie zeitweise. ${OSTSEE}`,
   },
   {
-    id: 'svendborg', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
-    // St. Nikolai (Backstein, Laterne in Kupfer) und Vor Frue Kirke: Lage aus OpenStreetMap, Höhen angenommen
-    wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
+    id: 'svendborg', stadtkai: true, walmdach: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    wahrzeichen: SVENDBORG_BAUTEN, boxkai: SVENDBORG_BOXKAI, laengs: SVENDBORG_LAENGS,
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
     // Falschfelder des 50-m-Rasters, nach Ortskenntnis keine Untiefen: Dort gilt die Tiefe ringsum
@@ -618,14 +648,13 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Im Svendborgsund läuft oft kräftiger Strom, der hier fehlt. ${OSTSEE}`,
   },
   {
-    id: 'svendborg-stadt', stadtkai: true, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
-    // Kirchen wie oben
-    wahrzeichen: [{ art: 'kirchturm', x: -136.5, y: 620.5, psiDeg: -10, b: 10, h: 24, helm: 12, dach: '#6f9c86', wand: '#9a4a38', laterne: true }, { art: 'kirchturm', x: -118, y: 808.5, psiDeg: -4, b: 9, h: 24, helm: 16, dach: '#6f9c86', wand: '#9a4a38' }],
+    id: 'svendborg-stadt', stadtkai: true, walmdach: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    wahrzeichen: SVENDBORG_BAUTEN, boxkai: SVENDBORG_BOXKAI, laengs: SVENDBORG_LAENGS,
     // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt
     start: { x: 760, y: 610, psiDeg: 122 },
     fairways: SVENDBORG_TIEF,
     startAufgabe: { x: 400, y: 868, psiDeg: 185 },
-    box: [250, 850], boxText: 'im Nordre Havn am langen Steg vor der Altstadt',
+    box: [188, 880], boxText: 'in der Boxenreihe am Kai vor der Altstadt',
     quay: [186, 790], quayText: 'am Kai vor der Altstadt',
     hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fahren nicht, und der oft kräftige Strom im Sund fehlt. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },

@@ -182,6 +182,14 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   for (const pts of D.land) addSolid(pts, 'land', 1.3, 1.3);
   for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h, m.holz);
 
+  // Schwimmdocks samt Betondalben: fest, und sie halten den Wind ab
+  for (const w of cfg.wahrzeichen ?? []) if (w.art === 'dock') {
+    const psi = rad(w.psiDeg), teile = [orientedRect(w.x, w.y, psi, w.l, w.b)];
+    if (w.dalbe) { const [u, v, r] = w.dalbe; teile.push(orientedRect(w.x + u * Math.cos(psi) - v * Math.sin(psi), w.y + u * Math.sin(psi) + v * Math.cos(psi), psi, 1.8 * r, 1.8 * r)); }
+    for (const pts of teile) { obstacles.push({ pts, closed: true, kind: 'kai' }); solids.push(pts); }
+    shelters.push({ ...bboxOf(teile[0]), h: w.h, pts: teile[0] });
+  }
+
   // Stege: Linien mit Breite → Rechtecke je Abschnitt; Klampen an beiden Kanten
   interface PierLine { line: P[]; w: number; h: number }
   const pierLines: PierLine[] = [];
@@ -229,7 +237,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     b = { ...b, h: geschaetzt(b) };
     const einzeln = badehuette(b.pts) ?? cfg.einzelhaus?.find((e) => e.teile?.includes(b.pts) || (e.r ? Math.hypot(b.pts.reduce((q, p) => q + p[0], 0) / b.pts.length - e.x, b.pts.reduce((q, p) => q + p[1], 0) / b.pts.length - e.y) < e.r : pointIn(b.pts, e.x, e.y)));
     const farben: [string, string][] = einzeln ? [[einzeln.wand, einzeln.dach]] : cfg.hausfarben ? cfg.hausfarben : cfg.ferienhaeuser === 'dorf' ? DORF_FARBEN : cfg.ferienhaeuser ? FERIENHAUS_FARBEN : BUILDING_COLORS, [color, roof] = farben[b.c % farben.length], fels = felsHoehe(cfg.wahrzeichen, b.pts[0][0], b.pts[0][1]), boden = fels ?? 1.3 + Math.min(...b.pts.map(([x, y]) => hoeheAt(hoehen, x, y)));
-    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
+    return { ...bboxOf(b.pts), pts: b.pts, h: (einzeln ? einzeln.h : cfg.ferienhaeuser ? Math.min(b.h, cfg.ferienhaeuser === 'dorf' ? 5.5 : 4.2) : b.h) + boden, color, roof, ...(einzeln || cfg.hausfarben ? { fest: true as const } : {}), ...(einzeln?.zelt ? { zelt: true as const } : {}), ...(einzeln && 'halle' in einzeln && einzeln.halle ? { halle: true as const } : {}), ...(hoehen || fels !== null ? { boden } : {}) };
   };
   // Pontons und Sockel im Wasser sind in der Karte auch „Häuser“: unter 2 m Höhe kein Haus zeichnen
   const imWasser = (p: P[]) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, y = p.reduce((s, q) => s + q[1], 0) / p.length; return !D.land.some((l) => pointIn(l as P[], x, y)); };
@@ -371,7 +379,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     return boxRects.some((r) => r[0][0] > x0 - weit && r[0][0] < x1 + weit && r[0][1] > y0 - weit && r[0][1] < y1 + weit && probe.some(([x, y]) => pip(r, x, y)));
   };
   // Muringplätze am Stadtkai: die Kaikante wie ein Steg ohne Breite; auf der Landseite passt kein Boot
-  const plaetze: { line: P[]; w: number; gasse?: number }[] = [...pierLines, ...(cfg.muringkai ?? []).map((k) => ({ line: k.line as P[], w: 0, gasse: k.gasse }))];
+  const plaetze: { line: P[]; w: number; gasse?: number }[] = [...pierLines, ...[...cfg.muringkai ?? [], ...cfg.boxkai ?? []].map((k) => ({ line: k.line as P[], w: 0, gasse: k.gasse }))];
   plaetze.forEach((p, pi) => {
     // vom Land aus nach außen
     const d0 = Math.min(...D.land.map((l) => polyDist(l, ...p.line[0])));
@@ -403,6 +411,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
           if (probe.some(([x, y]) => solidNear(x, y, 0.25) || inBerth(x, y))) continue;
           if (!muring && pile.some(([x, y]) => solidNear(x, y, 1.0))) continue;
           if (boxNah(probe)) continue;
+          if (p.w && cfg.laengs?.some((q) => cx > q.x0 && cx < q.x1 && cy > q.y0 && cy < q.y1)) continue;
           if (cfg.ohnePlaetze?.some((q) => cx > q.x0 && cx < q.x1 && cy > q.y0 && cy < q.y1)) continue;
           // Fahrwasser vor den Dalben frei halten (mindestens 14 m bis zu Land, Steg oder anderer Box)
           const halb = (p.gasse ?? 14) / 2, fx = ex + nx * (boxL + halb), fy = ey + ny * (boxL + halb);

@@ -31,7 +31,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Alte Segler in Svendborg und Marstal',
-    text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
+    text: 'In Svendborg liegen Holzschiffe an der Seglerbrücke und vor der Werftinsel, daneben die Fähre nach Ærø und das Ausflugsschiff Helge. Auf der Werftinsel stehen jetzt die Schwimmdocks, und am langen Steg vor der Altstadt machst du wie in Wirklichkeit längsseits fest. In Marstal hat der Schoner Bonavista am Stadtkai festgemacht.',
     bild: { name: 'svendborg', alt: 'Die Auguste vor den alten Holzschiffen an der Seglerbrücke in Svendborg' },
     link: { href: '/hafenkino/?hafen=svendborg-stadt', text: 'Nach Svendborg' },
   },

@@ -125,7 +125,8 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
   | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
-  | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
+  /** Schwimmdock; kraene: Kräne auf den Seitenkästen [Ort längs, Seite, Farbe], dalbe: runder Betondalben [u, v, Radius] im Rahmen des Docks */
+  | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; farbe?: string; boden?: string; kraene?: [number, 1 | -1, string][]; dalbe?: [number, number, number] }
   /** Brücken als Kulisse, in Weltkoordinaten von … bis: Durchfahrtshöhe h, Pfeiler in m ab `von`. Fachwerk: Kasten auf Strompfeilern, über ihnen höher (Kleiner Belt, 1935);
    *  Hängebrücke: zwei Pylone der Höhe turm, Tragseile und Hänger (Kleiner Belt, 1970) */
   | ({ art: 'fachwerkbruecke' } & Beltbruecke) | ({ art: 'haengebruecke' } & Beltbruecke)
@@ -250,7 +251,7 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
 /** Haus: h Oberkante, boden Gelände (beide über Wasser) */
-export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ zelt?: true };
+export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ /** Werkhalle: flaches Dach, keine Fenster */ halle?: true; zelt?: true };
 
 /** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
 export type Hausland = 'dk' | 'nl' | 'hr';
