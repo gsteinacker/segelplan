@@ -252,6 +252,8 @@ export interface Harbor {
   attribution?: string;
   /** Molen als Holzbollwerk statt Steinschüttung (nur Darstellung) */
   molen?: 'holz';
+  /** Stege schwimmen auch ohne Tide im Modell: Führungspfähle statt Pfahlreihen (nur Bild) */
+  schwimmstege?: true;
   /** Aufgaben, die es in diesem Hafen gibt (Reihenfolge der Auswahl) */
   available: TaskId[];
   /** echte Umrisse (statt blocks) */

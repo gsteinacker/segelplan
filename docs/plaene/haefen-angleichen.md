@@ -103,7 +103,7 @@ Beton), Svendborg (eine Beton), Rab (zwei Ziegel), Birkholm und Sønderborg Stad
 
 ### Für alle
 
-- **Pfahlwerk unter den Stegen** (gemeldet 2026-12-27 mit Bild): Stege und Häuser über dem Wasser liegen wie schwebende Platten, darunter fehlen die Pfähle.
+- **Pfahlwerk unter den Stegen** (gemeldet 2026-12-27 mit Bild; Stege gebaut am 2026-12-28 in `src/view/pfahlwerk.ts`, offen: Häuser über dem Wasser, Querbalken, Schwimmstege in Häfen ohne Tide über `schwimmstege` je Hafen nach Fotos): Stege und Häuser über dem Wasser liegen wie schwebende Platten, darunter fehlen die Pfähle.
   Feste Stege brauchen Pfahlreihen mit Querbalken, Schwimmstege Führungspfähle, die über das Deck ragen und mit der Tide nicht mitgehen, Häuser über dem Wasser
   einen Pfahlrost. Ob ein Steg fest ist oder schwimmt, nennt die Karte nur teilweise (`floating`), sonst je Hafen nach Fotos. Vorbild im Code: Pfahlwand in
   `src/view/holzmole.ts` (ein Netz für alle Pfähle). Nur Bild, keine neuen Hindernisse; Tempo vorher und nachher in den Häfen mit den meisten Stegen messen.

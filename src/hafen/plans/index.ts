@@ -82,6 +82,8 @@ export interface PlanConfig {
   engstelle?: true;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
   molen?: 'holz';
+  /** Stege schwimmen, obwohl der Plan keine Tide hat (nur Bild); mit `tide` gilt das ohnehin */
+  schwimmstege?: true;
   /** Land (Kürzel in der Auswahl), ohne Angabe Dänemark */
   land?: string;
   /** näherer Start für die Anlege-Aufgaben, wo der Weg vom Startpunkt weit ist */
@@ -1776,12 +1778,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-420, -330], [-230, -314], [-130, -312], [-40, -290], [60, -270], [180, -246], [265, -253], [345, -250], [440, -222], [500, -206], [580, -210]], w: 16, depth: 3 }],
     // Fußgängerbrücke hinter dem Sperrtor: Lage aus OpenStreetMap, Maße geschätzt; dargestellt als Klappbrücke, in Wirklichkeit wird sie eingezogen
     klapp: [{ name: 'Die Fußgängerbrücke', x: 307.7, y: -252.6, psi: 0, weite: 12, bahn: 2.6, hoch: 1.6, gesamt: 19 }],
-    box: [195, -285], boxText: 'an den Stegen im Außenhafen', quay: [500, -199], quayText: 'im Binnenhafen vor der Häuserzeile',
+    box: [195, -285], boxText: 'an den Stegen im Außenhafen', quay: [468, -203], quayText: 'im Binnenhafen vor der Häuserzeile',
     tide: { hub: 2.8, strom: 2, flutNach: 155, still: [[-172, -285], [-160, -338], [-60, -400], [250, -830], [980, -830], [980, 820], [-130, 820], [-60, 0], [-130, -180]] },
     hinweis: 'Durch den Außenhafen geht es am Sperrtor vorbei in den Binnenhafen mit seiner langen Häuserzeile. Tide wählst du beim Start (Modell, geschätzt): Vor den Molen setzt der Strom quer. Tiefen sind Richtwerte.',
   },
   {
-    id: 'stade', name: 'Stade', land: 'DE', laden: () => import('./stade.json'), hausfarben: ELBE_FARBEN, fachwerk: 0.7, dunst: 0.0008, flaggen: ELBE, stadtkai: 60, naturufer: true, motorStart: true, windraeder: wind([[-1923, 3770], [-1882, 4035]]),
+    id: 'stade', schwimmstege: true, name: 'Stade', land: 'DE', laden: () => import('./stade.json'), hausfarben: ELBE_FARBEN, fachwerk: 0.7, dunst: 0.0008, flaggen: ELBE, stadtkai: 60, naturufer: true, motorStart: true, windraeder: wind([[-1923, 3770], [-1882, 4035]]),
     // St. Cosmae und St. Wilhadi: Lage aus OpenStreetMap, Höhen geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -147, y: -189, psiDeg: 0, b: 9, h: 32, helm: 30, dach: '#5f8a78', wand: '#9a5540', laterne: true }, { art: 'kirchturm', x: -40, y: -339, psiDeg: 0, b: 10, h: 34, helm: 12, dach: '#5a5553', wand: '#93503c' }],
     start: { x: 415, y: 272, psiDeg: -153 }, startAufgabe: { x: 150, y: 143, psiDeg: -150 },
@@ -1790,7 +1792,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Schwinge führt aus der Elbe bis vor die Altstadt. Dargestellt ist halbe Tide mit rund 2,5 m Wasser; bei Niedrigwasser fallen die Schwimmstege im echten Hafen trocken. Tiefen sind Richtwerte.',
   },
   {
-    id: 'bremerhaven', name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), backstein: true, dunst: 0.0007, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
+    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), backstein: true, dunst: 0.0007, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
     // aus der Weser in den Vorhafen
     start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
     fairways: [{ line: [[-640, 10], [-500, 60], [-425, 78], [-385, 125], [-345, 185], [-317, 218]], w: 24, depth: 4 }, { line: [[-279, 257], [-258, 290], [-262, 340], [-290, 430]], w: 24, depth: 3.5 }],
@@ -1814,7 +1816,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Hinter der Klappbrücke liegt einer der ältesten künstlichen Häfen Deutschlands, gegenüber mündet die Lesum. Weiter hinauf nach Bremen kommst du mit stehendem Mast nicht. Tide wählst du beim Start (Modell, geschätzt). Tiefen sind Richtwerte.',
   },
   {
-    id: 'fedderwardersiel', name: 'Fedderwardersiel', land: 'DE', laden: () => import('./fedderwardersiel.json'), backstein: true, dunst: 0.0008, flaggen: ELBE, naturufer: true, windraeder: wind([[-1706, -622], [-1314, -2048], [-1766, -1680], [-1571, -1903], [-1131, -2326], [-1980, -1872], [-1542, -2352], [-1786, -2194], [-1292, -2562], [-2102, -2138], [-3044, -1700], [-3231, -1519], [-3400, -1335]]),
+    id: 'fedderwardersiel', schwimmstege: true, name: 'Fedderwardersiel', land: 'DE', laden: () => import('./fedderwardersiel.json'), backstein: true, dunst: 0.0008, flaggen: ELBE, naturufer: true, windraeder: wind([[-1706, -622], [-1314, -2048], [-1766, -1680], [-1571, -1903], [-1131, -2326], [-1980, -1872], [-1542, -2352], [-1786, -2194], [-1292, -2562], [-2102, -2138], [-3044, -1700], [-3231, -1519], [-3400, -1335]]),
     start: { x: 430, y: 330, psiDeg: 192 }, startAufgabe: { x: 80, y: 215, psiDeg: -128 },
     fairways: [{ line: [[430, 330], [250, 285], [140, 265], [80, 215], [20, 140], [-40, 80], [-85, 10]], w: 16, depth: 2.4 }],
     box: [-95, 45], boxText: 'an den kurzen Stegen auf der Westseite', quay: [-47, 25], quayText: 'an der Kaje der Kutter',
