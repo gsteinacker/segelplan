@@ -71,6 +71,38 @@ export function buildSchiffe(liste: Schiff[]): THREE.Group {
       for (const [x, h] of [[0.3, 12], [-0.32, 11]]) { rohr([L * x, D, 0], [L * x - 0.6, D + h, 0], 0.16, 0.07, holz); for (const z of [1, -1]) seil([L * x - 1.2, D + 0.4, z * B * 0.42], [L * x - 0.55, D + h * 0.9, 0]); }
       seil([L * 0.3 - 0.6, D + 12, 0], [L * 0.5, bord(1), 0]); seil([L * 0.3 - 0.6, D + 12, 0], [-L * 0.32 - 0.6, D + 11, 0]); seil([-L * 0.32 - 0.6, D + 11, 0], [-L * 0.5, bord(0), 0]);
       for (const z of [1, -1]) for (const y of [0.5, 1]) seil([-L * 0.38, D + 2.24 + y, z * B * 0.45], [L * 0.26, D + 2.24 + y, z * B * 0.45]);
+    } else if (s.art === 'rahsegler') {
+      // Dreimaster mit Rahen, die Segel aufgetucht: Großmast 54 m bei 97 m Länge über alles (Rickmer Rickmers, yacht.de, gelesen 2026-12-28); alles andere geschätzt.
+      // masten 2: am hinteren Mast nur Gaffelsegel (Bark), sonst Rahen an allen drei Masten (Vollschiff)
+      const bord = (t: number) => 3.9 + 5 * (t - 0.42) ** 2, holz = '#b98a4e', weiss = '#efece2', yD = bord(0.5) - 0.4;
+      rumpf((t) => Math.min(1, 0.55 + t * 1.8) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.62) / 0.38) ** 2)), bord, [[0, 0.2, '#7a2a26'], [0.2, 0.86, s.farbe], [0.86, 1, weiss]], '#b59a6e');
+      const spitze: V = [L * 0.6, bord(1) + 4.5, 0]; rohr([L * 0.46, bord(1) - 0.3, 0], spitze, 0.4, 0.16, holz);
+      for (const [x, l] of [[-0.36, 0.14], [-0.06, 0.12], [0.36, 0.1]]) { kasten(L * l, 2, B * 0.5, L * x, yD, weiss); kasten(L * l * 1.05, 0.15, B * 0.56, L * x, yD + 2, holz); }
+      const koepfe: V[] = [], H0 = L * 0.6;
+      ([[0.24, 0.95], [-0.04, 1], [-0.3, 0.86]] as const).forEach(([wo, wie], m) => {
+        const x = wo * L, H = H0 * wie, k: V = [x - H * 0.035, H, 0], am = (q: number): V => [x - H * 0.035 * q, yD + (H - yD) * q, 0]; koepfe.push(k);
+        rohr([x, yD, 0], am(0.42), 0.42, 0.36, holz); rohr(am(0.4), am(0.72), 0.27, 0.2, holz); rohr(am(0.7), k, 0.15, 0.07, holz);
+        const bark = s.masten === 2 && m === 2;
+        if (bark) { rohr([x - 0.3, yD + 2.6, 0], [x - L * 0.17, yD + 3.2, 0], 0.2, 0.14, holz); rohr([x - 0.3, yD + 3.3, 0], [x - L * 0.15, yD + 3.8, 0], 0.4, 0.22, weiss); rohr(am(0.36), [x - L * 0.12, yD + H * 0.46, 0], 0.16, 0.1, holz); }
+        else for (const [q, l] of [[0.24, 1.9], [0.4, 1.7], [0.5, 1.55], [0.64, 1.3], [0.78, 1]]) { const p = am(q), z = (B * l) / 2; rohr([p[0] + 0.5, p[1], -z], [p[0] + 0.5, p[1], z], 0.17, 0.17, holz); rohr([p[0] + 0.6, p[1] + 0.3, -z * 0.92], [p[0] + 0.6, p[1] + 0.3, z * 0.92], 0.24, 0.24, weiss); }
+        for (const z of [1, -1]) for (const [q, d] of [[0.4, -1], [0.4, 0.4], [0.4, 1.6], [0.72, -2.4], [0.98, -3.4]]) seil([x - 1 + d, bord(0.5 + wo), z * B * 0.48], am(q));
+      });
+      seil(koepfe[0], spitze); seil([koepfe[0][0], koepfe[0][1] * 0.72, 0], [L * 0.54, bord(1) + 2, 0]); seil([koepfe[0][0], koepfe[0][1] * 0.44, 0], [L * 0.49, bord(1), 0]);
+      for (const i of [1, 2]) { seil([koepfe[i][0], koepfe[i][1], 0], [koepfe[i - 1][0], koepfe[i - 1][1] * 0.74, 0]); seil([koepfe[i][0], koepfe[i][1] * 0.72, 0], [koepfe[i - 1][0], koepfe[i - 1][1] * 0.42, 0]); }
+      seil(koepfe[2], [-L * 0.5, bord(0), 0]);
+    } else if (s.art === 'frachter') {
+      // Stückgutfrachter „Cap San Diego“: 159,4 × 21,4 m, Baujahr 1961/62 (hamburg.de, gelesen 2026-12-28); Aufteilung, Höhen und Ladegeschirr geschätzt
+      const bord = (t: number) => 7 + 10 * (t - 0.4) ** 2 * (t > 0.4 ? 1.1 : 0.6), weiss = '#f1f1ec', rot = '#a83a30', glas = '#25323b', D = 6.9;
+      rumpf((t) => Math.min(1, 0.6 + t * 2.4) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.62) / 0.38) ** 1.7)), bord, [[0, 0.16, rot], [0.16, 1, s.farbe]], '#8d5a45');
+      // Aufbau hinter der Mitte in Stufen, vorn abgerundet gedacht; Fensterbänder
+      for (const [l, b, y, h] of [[0.25, 0.86, 0, 2.7], [0.21, 0.8, 2.7, 2.6], [0.17, 0.74, 5.3, 2.6], [0.1, 0.68, 7.9, 2.6]]) { kasten(L * l, h, B * b, -L * 0.12 + L * (0.25 - l) * 0.18, D + y, weiss); kasten(L * l * 0.94, 0.7, B * b + 0.12, -L * 0.12 + L * (0.25 - l) * 0.18, D + y + 1.2, glas); kasten(L * l + 1, 0.16, B * b + 1.2, -L * 0.12 + L * (0.25 - l) * 0.18, D + y + h, weiss); }
+      kasten(L * 0.045, 5.4, B * 0.3, -L * 0.17, D + 10.4, weiss); kasten(L * 0.046, 1.8, B * 0.31, -L * 0.17, D + 13.4, rot);
+      for (const x of [0.36, 0.25, 0.13, 0.03, -0.31, -0.41]) kasten(L * 0.065, 1.1, B * 0.4, L * x, D, '#6f7a78');
+      for (const [x, h] of [[0.305, 19], [0.19, 22], [0.075, 19], [-0.36, 18]]) {
+        for (const z of [1, -1]) { rohr([L * x, D, z * B * 0.2], [L * x, D + h, z * B * 0.13], 0.42, 0.26, weiss); for (const d of [1, -1]) { rohr([L * x + d, D + 1.5, z * B * 0.2], [L * x + d * L * 0.045, D + h * 0.82, z * B * 0.2], 0.2, 0.13, '#d9b56a'); seil([L * x, D + h, z * B * 0.13], [L * x + d * L * 0.045, D + h * 0.82, z * B * 0.2]); } }
+        kasten(0.8, 0.6, B * 0.34, L * x, D + h * 0.84, weiss);
+      }
+      seil([L * 0.305, D + 19, 0], [L * 0.49, bord(1), 0]);
     } else {
       // Inselfähre: vorn und achtern Klappen, offenes Autodeck zwischen hohen Seiten, Salon und Brücke darüber
       const form = (t: number) => Math.min(1, 0.72 + 3.2 * Math.min(t, 1 - t)), D = 2.9, weiss = '#eef0ef', glas = '#1b2730';

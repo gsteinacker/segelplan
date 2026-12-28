@@ -228,6 +228,35 @@ const FLENSBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'segler', x: -120.9, y: 104.7, psiDeg: 103.1, l: 22, b: 5.4, farbe: '#2c4a6e', masten: 2 },
 ];
 
+const ELBE: Land[] = ['DE', 'DE', 'DE', 'DE', 'DE', 'NL', 'DK'];
+/** Altstädte an Elbe und Weser: Backstein und heller Putz (welches Haus welche Farbe trägt, ist erfunden) */
+const ELBE_FARBEN: [string, string][] = [['#9a5540', '#9c4032'], ['#efeae0', '#a5432f'], ['#a5553f', '#4e4b4a'], ['#e8dcc0', '#9c4032'], ['#8f4a38', '#8a3b2d'], ['#d8d5cc', '#a5432f']];
+/** Lagen und die Höhe der Elbphilharmonie aus OpenStreetMap; Turmhöhen (Michel 132 m, St. Petri 132 m, St. Katharinen 117 m) aus allgemeinem Wissen gerundet, Bauformen vereinfacht */
+const HAMBURG_BAUTEN: Wahrzeichen[] = [
+  { art: 'elbphilharmonie', x: 345, y: -350, psiDeg: 0, h1: 37, h: 110, pts: [[281, -326], [388, -318], [389, -325], [392, -362], [395, -400], [282, -347]] },
+  { art: 'kirchturm', x: -32, y: 433, psiDeg: 0, b: 15, h: 84, helm: 48, dach: '#5b8c7a', wand: '#8f4a38', laterne: true },
+  { art: 'kirchturm', x: 1150, y: 647, psiDeg: 0, b: 12, h: 66, helm: 66, dach: '#5b8c7a', wand: '#8f4a38' },
+  { art: 'kirchturm', x: 995, y: 167, psiDeg: 0, b: 11, h: 62, helm: 55, dach: '#5b8c7a', wand: '#8f4a38', laterne: true },
+];
+/** Speicherstadt: lange Zeilen aus rotem Backstein unter grünen Kupferdächern und Schiefer; Umrisse aus OpenStreetMap, Farbe nach dem Gesamteindruck, Höhe geschätzt nach den Speichern mit Angabe */
+const SPEICHERSTADT: NonNullable<PlanConfig['einzelhaus']> = Array.from({ length: 11 }, (_, i) => ({ x: 480 + i * 56, y: -112 + i * 4.2, r: 48, wand: i % 3 === 1 ? '#8f4433' : '#9c4a36', dach: i % 3 === 0 ? '#5d6260' : '#6f9484', h: 24 }));
+/** Lage aus OpenStreetMap; das Feuerschiff im Sporthafen vereinfacht wie ein Dampfer */
+const HAMBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'rahsegler', x: -400.2, y: 9.3, psiDeg: 155.9, l: 87, b: 11.6, farbe: '#2f5d46', masten: 2 }, { art: 'frachter', x: -182.8, y: -144.4, psiDeg: 152.1, l: 157, b: 21.4, farbe: '#f1f1ec' },
+  { art: 'dampfer', x: -13, y: -112.4, psiDeg: 2, l: 42, b: 7.4, farbe: '#b3262a', schlot: '#b3262a' },
+];
+/** Lage und Länge aus OpenStreetMap, Bauform vereinfacht, Farben geschätzt */
+const BREMERHAVEN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'rahsegler', x: -188.4, y: 290.7, psiDeg: 120, l: 73, b: 10.5, farbe: '#f1f1ec', masten: 3 }, { art: 'dampfer', x: -194, y: 113.6, psiDeg: 118.4, l: 37, b: 7.3, farbe: '#1c2024' },
+  { art: 'dampfer', x: -325.2, y: 536.9, psiDeg: 120.8, l: 49, b: 12, farbe: '#20242a', schlot: '#1c1f22' }, { art: 'dampfer', x: -215.8, y: 156, psiDeg: 120.2, l: 45, b: 8.8, farbe: '#4a5256', schlot: '#c9ced0' },
+  { art: 'dampfer', x: -155.1, y: 237.2, psiDeg: 120.7, l: 36, b: 5.8, farbe: '#1c2024', schlot: '#1c1f22' },
+];
+/** Simon-Loschen-Leuchtturm (37 m) und Radarturm (114 m): Lage und Höhe aus OpenStreetMap, Form vereinfacht */
+const BREMERHAVEN_BAUTEN: Wahrzeichen[] = [
+  { art: 'kirchturm', x: -323.5, y: 257, psiDeg: 66, b: 7, h: 27, helm: 10, dach: '#5f7d6e', wand: '#a4603f', laterne: true },
+  { art: 'schaft', x: 349, y: -616, psiDeg: 0, r: 3.4, h: 114, farbe: '#c9c8c2', kopf: { r: 7, h: 12, farbe: '#aeb4b6' } },
+];
+
 const MIDDELFART_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: -46.5, y: -200, psiDeg: -21, b: 7.5, h: 22, helm: 11, dach: '#8f4a38', wand: '#a4553f' },
   { art: 'fachwerkbruecke', x: -1183, y: 1026, psiDeg: 0, von: [-1498, 531], bis: [-864, 1519], h: 33, pfeiler: [280, 438, 657, 822], turm: 0, b: 16 },
@@ -1713,6 +1742,83 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Kirchen: Grundrisse aus OpenStreetMap, vereinfacht; Höhen und Farben geschätzt
     wahrzeichen: [{ art: 'kirche', x: -295.6, y: 93.5, psiDeg: -69.1, h: 12, schiffe: [[-9, -12, 21, 12], [-20, -5, -9, 5]], wand: '#e7cdb0', dach: '#b0704a', sued: true }, { art: 'kirche', x: -228.6, y: -255.1, psiDeg: -53.1, h: 9, schiffe: [[-11.5, -6, 11.5, 6]], wand: '#e2d3b4', dach: '#b0704a', sued: true },
       { art: 'turm', x: -291.7, y: 131.3, psiDeg: -66.4, b: 6, h: 30 }, { art: 'wehrturm', x: -284, y: -14, psiDeg: 0, b: 9, h: 14, ecken: 24 }],
+  },
+  // ── Elbe und Weser ──────────────────────────────────────────────────
+  {
+    id: 'hamburg', name: 'Hamburg (City-Sporthafen)', land: 'DE', laden: () => import('./hamburg.json'), backstein: true, dunst: 0.0007, flaggen: ELBE, geschosse: [4, 6], schutz: 260, einzelhaus: SPEICHERSTADT, wahrzeichen: HAMBURG_BAUTEN, schiffe: HAMBURG_SCHIFFE,
+    // von der Norderelbe zwischen Überseebrücke und Elbphilharmonie auf die Ostseite des Hafens
+    // Yachten liegen nur im Sporthafen, nicht an den Kaimauern und Pontons ringsum
+    ohnePlaetze: [/* zuletzt in Stufen die Außenseite des schrägen Pontons, dort zieht der Strom */ { x0: 230, y0: -900, x1: 1300, y1: 900 }, { x0: -1300, y0: -900, x1: -60, y1: 900 }, { x0: -60, y0: -900, x1: 230, y1: -182 }, { x0: 178, y0: -182, x1: 230, y1: -80 }, ...Array.from({ length: 15 }, (_, i) => ({ x0: -50 + i * 10, y0: -182, x1: -40 + i * 10, y1: -117 - i * 4.5 }))],
+    start: { x: -150, y: -400, psiDeg: 15 }, startAufgabe: { x: 128, y: -235, psiDeg: 72 },
+    box: [70, -125], boxText: 'an den Schwimmstegen im City-Sporthafen', quay: [30, -145], quayText: 'innen am Außenponton',
+    // Tidenhub bis 3,6 m und Strom bis 3 kn, zeitweise quer (ADAC Skipper, gelesen 2026-12-28); Richtung nach dem Lauf der Elbe
+    tide: { hub: 3.6, strom: 2.5, flutNach: 95, still: [[-1100, 150], [-600, 95], [-400, 40], [-160, -82], [-49, -113], [97, -178], [141, -181], [172, -140], [200, -90], [280, -20], [280, 140], [1100, 140], [1100, 820], [-1100, 820]] },
+    hinweis: 'Vor dir der Michel, an Steuerbord die Elbphilharmonie, am Ufer Rickmer Rickmers und Cap San Diego. Hinein geht es auf der Ostseite. Tide wählst du beim Start (Modell): Der Strom setzt kräftig quer zur Einfahrt. Fähren, Hafenrundfahrten und ihr Schwell fehlen. Tiefen sind Richtwerte.',
+  },
+  {
+    id: 'wedel', name: 'Wedel (Hamburger Yachthafen)', land: 'DE', laden: () => import('./wedel.json'), backstein: true, dunst: 0.0008, flaggen: ELBE, naturufer: true, schutz: 260,
+    // Die westlichen Gassen bleiben leer: sonst lägen schon bei normaler Belegung über 700 Nachbarboote im Bild, zu viel für ältere Rechner
+    ohnePlaetze: [{ x0: -450, y0: -120, x1: -180, y1: 430 }],
+    start: { x: -60, y: -430, psiDeg: 85 }, startAufgabe: { x: -35, y: -205, psiDeg: 90 },
+    fairways: [{ line: [[-60, -430], [-35, -260], [-34, -138], [-40, -95]], w: 16, depth: 3 }],
+    box: [-30, 10], boxText: 'in einer der langen Gassen', quay: [60, 171], quayText: 'außen am Quersteg',
+    // Tidenhub gerundet, Strom geschätzt
+    tide: { hub: 3.3, strom: 2.5, flutNach: 100, still: [[-480, -40], [-360, -75], [-250, -112], [-75, -146], [-40, -141], [130, -190], [330, -205], [440, -240], [790, -300], [800, -200], [1150, -230], [1322, -420], [1322, 885], [-1322, 885], [-1322, 800], [-640, 220]] },
+    hinweis: 'Hinter der langen Mole liegt einer der größten Yachthäfen Nordeuropas. Tide wählst du beim Start (Modell, geschätzt): Vor beiden Einfahrten setzt der Strom quer. Große Schiffe im Fahrwasser fehlen. Tiefen sind Richtwerte.',
+  },
+  {
+    id: 'glueckstadt', name: 'Glückstadt', land: 'DE', laden: () => import('./glueckstadt.json'), hausfarben: ELBE_FARBEN, dunst: 0.0008, flaggen: ELBE, stadtkai: 60, naturufer: true,
+    // Stadtkirche: Lage aus OpenStreetMap, Höhe geschätzt
+    wahrzeichen: [{ art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 26, helm: 20, dach: '#5f7d6e', wand: '#9a5540', laterne: true }],
+    // Fähranleger im Norden
+    ohnePlaetze: [{ x0: -700, y0: 500, x1: 0, y1: 900 }],
+    start: { x: -420, y: -330, psiDeg: 5 }, startAufgabe: { x: 20, y: -275, psiDeg: 8 }, startQuay: { x: 345, y: -250, psiDeg: 12 },
+    fairways: [{ line: [[-420, -330], [-230, -314], [-130, -312], [-40, -290], [60, -270], [180, -246], [265, -253], [345, -250], [440, -222], [500, -206], [580, -210]], w: 16, depth: 3 }],
+    // Fußgängerbrücke hinter dem Sperrtor: Lage aus OpenStreetMap, Maße geschätzt; dargestellt als Klappbrücke, in Wirklichkeit wird sie eingezogen
+    klapp: [{ name: 'Die Fußgängerbrücke', x: 307.7, y: -252.6, psi: 0, weite: 12, bahn: 2.6, hoch: 1.6, gesamt: 19 }],
+    box: [195, -285], boxText: 'an den Stegen im Außenhafen', quay: [500, -199], quayText: 'im Binnenhafen vor der Häuserzeile',
+    tide: { hub: 2.8, strom: 2, flutNach: 155, still: [[-172, -285], [-160, -338], [-60, -400], [250, -830], [980, -830], [980, 820], [-130, 820], [-60, 0], [-130, -180]] },
+    hinweis: 'Durch den Außenhafen geht es am Sperrtor vorbei in den Binnenhafen mit seiner langen Häuserzeile. Tide wählst du beim Start (Modell, geschätzt): Vor den Molen setzt der Strom quer. Tiefen sind Richtwerte.',
+  },
+  {
+    id: 'stade', name: 'Stade', land: 'DE', laden: () => import('./stade.json'), hausfarben: ELBE_FARBEN, fachwerk: 0.7, dunst: 0.0008, flaggen: ELBE, stadtkai: 60, naturufer: true, motorStart: true, windraeder: wind([[-1923, 3770], [-1882, 4035]]),
+    // St. Cosmae und St. Wilhadi: Lage aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [{ art: 'kirchturm', x: -147, y: -189, psiDeg: 0, b: 9, h: 32, helm: 30, dach: '#5f8a78', wand: '#9a5540', laterne: true }, { art: 'kirchturm', x: -40, y: -339, psiDeg: 0, b: 10, h: 34, helm: 12, dach: '#5a5553', wand: '#93503c' }],
+    start: { x: 415, y: 272, psiDeg: -153 }, startAufgabe: { x: 150, y: 143, psiDeg: -150 },
+    fairways: [{ line: [[415, 272], [250, 195], [150, 143], [80, 95], [38, 65], [33, 0], [38, -80], [46, -135]], w: 16, depth: 2.5 }],
+    box: [48, -60], boxText: 'am Schwimmsteg auf der Ostseite', quay: [9, -30], quayText: 'am Westkai vor der Altstadt',
+    hinweis: 'Die Schwinge führt aus der Elbe bis vor die Altstadt. Dargestellt ist halbe Tide mit rund 2,5 m Wasser; bei Niedrigwasser fallen die Schwimmstege im echten Hafen trocken. Tiefen sind Richtwerte.',
+  },
+  {
+    id: 'bremerhaven', name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), backstein: true, dunst: 0.0007, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
+    // aus der Weser in den Vorhafen
+    start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
+    fairways: [{ line: [[-640, 10], [-500, 60], [-425, 78], [-385, 125], [-345, 185], [-317, 218]], w: 24, depth: 4 }, { line: [[-279, 257], [-258, 290], [-262, 340], [-290, 430]], w: 24, depth: 3.5 }],
+    // Kammer rund 50 × 14 m (bremerhaven.de, gelesen 2026-12-28), Lage aus OpenStreetMap; Hub geschätzt für halbe Tide
+    schleuse: { x: -298.2, y: 237.4, psi: (45.8 * Math.PI) / 180, l: 50, w: 14, breit: 15.5, hub: 1.9, tiefe: 3.4, bezug: 1.9,
+      aus: { unten: [[-317, 218], [-345, 185], [-385, 125], [-425, 78], [-500, 60], [-640, 10]], oben: [[-279, 257], [-258, 290], [-262, 340], [-290, 430], [-330, 500]] } },
+    box: [-330, 410], boxText: 'an den Stegen der Marina', quay: [-256, 432], quayText: 'an der Ostkaje',
+    hinweis: 'Durch die Sportbootschleuse neben dem Simon-Loschen-Leuchtturm geht es in den Neuen Hafen, dort liegt das Schulschiff Deutschland. Dargestellt ist halbe Tide: In der Schleuse geht es rund zwei Meter hinauf. Welche Museumsschiffe wie aussehen, ist vereinfacht. Im echten Hafen war die Schleuse ab Oktober 2026 für eine Überholung gesperrt. Tiefen sind Richtwerte.',
+  },
+  {
+    id: 'vegesack', name: 'Bremen-Vegesack', land: 'DE', laden: () => import('./vegesack.json'), backstein: true, hausfarben: ELBE_FARBEN, dunst: 0.0008, flaggen: ELBE, stadtkai: 60, naturufer: true,
+    // Fähranleger und Ufer der Lesum bleiben frei
+    ohnePlaetze: [{ x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 }],
+    start: { x: -60, y: -225, psiDeg: 8 }, startAufgabe: { x: 262, y: -170, psiDeg: 8 },
+    fairways: [{ line: [[-60, -225], [150, -190], [255, -172], [330, -164], [381, -143], [420, -100], [450, -75]], w: 16, depth: 3 }],
+    // Klappbrücke für Fußgänger: Lage aus OpenStreetMap, Maße geschätzt
+    klapp: [{ name: 'Die Klappbrücke', x: 380.5, y: -142.7, psi: (44 * Math.PI) / 180, weite: 12, bahn: 2.8, hoch: 2.4, gesamt: 40 }],
+    box: [468, -45], boxText: 'am Steg im Vegesacker Hafen', quay: [425, -66], quayText: 'an der Westkaje',
+    // Tidenhub gerundet, Strom geschätzt
+    tide: { hub: 3.8, strom: 2, flutNach: 125, still: [[262, -156], [268, -188], [400, -300], [900, -660], [900, 830], [-900, 830], [-900, 300], [-560, 245], [0, 0], [146, -113], [240, -128]] },
+    hinweis: 'Hinter der Klappbrücke liegt einer der ältesten künstlichen Häfen Deutschlands, gegenüber mündet die Lesum. Weiter hinauf nach Bremen kommst du mit stehendem Mast nicht. Tide wählst du beim Start (Modell, geschätzt). Tiefen sind Richtwerte.',
+  },
+  {
+    id: 'fedderwardersiel', name: 'Fedderwardersiel', land: 'DE', laden: () => import('./fedderwardersiel.json'), backstein: true, dunst: 0.0008, flaggen: ELBE, naturufer: true, windraeder: wind([[-1706, -622], [-1314, -2048], [-1766, -1680], [-1571, -1903], [-1131, -2326], [-1980, -1872], [-1542, -2352], [-1786, -2194], [-1292, -2562], [-2102, -2138], [-3044, -1700], [-3231, -1519], [-3400, -1335]]),
+    start: { x: 430, y: 330, psiDeg: 192 }, startAufgabe: { x: 80, y: 215, psiDeg: -128 },
+    fairways: [{ line: [[430, 330], [250, 285], [140, 265], [80, 215], [20, 140], [-40, 80], [-85, 10]], w: 16, depth: 2.4 }],
+    box: [-95, 45], boxText: 'an den kurzen Stegen auf der Westseite', quay: [-47, 25], quayText: 'an der Kaje der Kutter',
+    hinweis: 'Kleiner Kutterhafen in Butjadingen, am Rand des Wattenmeers. Dargestellt ist halbe Tide; bei Niedrigwasser bleibt im echten Hafen kaum Wasser. Tiefen sind Richtwerte.',
   },
   {
     id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0008, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'], backstein: true,

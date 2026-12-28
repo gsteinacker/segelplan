@@ -1,7 +1,23 @@
 # Elbe und Weser
 
 Wunsch vom 2026-12-27: Hamburg, Stade, Bremen, Bremerhaven und ein paar Inseln als eigenes Revier im Hafenkino. Schritt 21, zuletzt.
-Noch nicht recherchiert: Die Liste unten stammt aus allgemeinem Wissen, jeder Ort ist vor dem Bau an Karte und Fotos zu prüfen.
+**Gebaut am 2026-12-28:** Hamburg (City-Sporthafen), Wedel, Glückstadt, Stade, Bremerhaven (Neuer Hafen mit Schleuse), Vegesack und Fedderwardersiel als eigenes Revier; Cuxhaven gehört jetzt dazu
+und fehlt in der Deutschen Bucht, dort bleiben sechs Orte.
+
+Entschieden beim Bau:
+
+- **Bremen, Schlachte: weggelassen.** Dorthin führen feste niedrige Brücken, mit stehendem Mast kommt keine Segelyacht hin. Bremen vertritt Vegesack.
+- **Tiefen sind Richtwerte.** EMODnet kennt die Flüsse nicht (0,1 m in der Elbe), der Dienst der BAW (EasyGSH-DB) war nicht erreichbar. `seeTiefe` gibt dem Fluss eine Tiefe, `beckentiefe` begrenzt das Hafenbecken.
+- **Stade und Fedderwardersiel zeigen halbe Tide**, ohne Auswahl: Bei Niedrigwasser fällt dort fast alles trocken. **Bremerhaven** ebenso; die Schleuse hebt fest um 1,9 m.
+- **Yachten nur, wo welche liegen**: An den Kaimauern der HafenCity gibt es keine (`ohnePlaetze`).
+
+Offen: gemessene Tiefen; Strom, der dem Fluss folgt; große Schiffe und Schwell; Ausleger an den Schwimmstegen (Schalter `schwimmsteg`); Speicherstadt als Backsteinzeile, Atlantic Hotel und
+Columbus-Center in Bremerhaven; Ankern an einer Insel (Neuwerk, Pagensand, Harriersand).
+
+Quellen: ADAC Skipper zum City-Sporthafen (Tidenhub, Strom, Einfahrt), hamburg.de zur Cap San Diego, yacht.de zur Rickmer Rickmers und zur Sperrung der Schleuse Neuer Hafen, bremerhaven.de zur Schleuse, boatview.io und
+en.wikipedia.org zu Stade und Schwinge, alle gelesen am 2026-12-28. Lagen, Umrisse und viele Höhen aus OpenStreetMap.
+
+Die Liste unten ist der ursprüngliche Plan aus allgemeinem Wissen.
 
 ## Was das Revier eigen macht
 

@@ -60,6 +60,8 @@ interface Def {
   see?: number;
   /** See ohne Tiefen in EMODnet (Veerse Meer, Grevelingen): angenommene Tiefe (m) in der Mitte, zum Ufer hin 1 m flacher je 12 m (geschätzt) */
   seeTiefe?: number;
+  /** Hafenbecken an einem tieferen Fluss: Umriss (m) und größte Tiefe darin (Richtwert) */
+  beckentiefe?: { pts: P[]; tiefe: number }[];
   /** Becken hat an der gemeinsamen Kante Punkte, die im See fehlen: dort einfügen, sonst bleibt die Einfahrt zu (Hindeloopen) */
   naht?: true;
   /** Hafen an einem Kanal, keine Küstenlinie im Ausschnitt: Der Ausschnitt ist Land, alle Wasserflächen (wie `becken`) werden herausgeschnitten */
@@ -233,6 +235,16 @@ const HARBORS: Def[] = [
   { id: 'vordingborg', name: 'Vordingborg (Nordhavn)', bbox: [54.9965, 11.8985, 55.0125, 11.9255], harbourDepth: 2.3, ddm: 'vordingborg', ohne: [232096104], stadt: 40, bloecke: true },
   { id: 'stubbekoebing', name: 'Stubbekøbing', bbox: [54.8845, 12.0325, 54.9005, 12.0595], harbourDepth: 3.0, ddm: 'stubbekoebing', stadt: 40 },
   { id: 'nyord', name: 'Nyord', bbox: [55.0310, 12.1815, 55.0470, 12.2085], harbourDepth: 2.0, ddm: 'nyord', stadt: 40 },
+  // Elbe und Weser: Fluss mit Tide, im Hafen Richtwerte
+  { id: 'hamburg', name: 'Hamburg (City-Sporthafen)', bbox: [53.5370, 9.9620, 53.5520, 9.9960], harbourDepth: 3.0, ohne: [24981342], binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-160, -70], [-50, -112], [97, -179], [141, -182], [172, -140], [200, -90], [200, -60]], tiefe: 4 }], auchWasser: [8177500, 6679987, 2956875, 8140959, 4260122, 4260664, 23478579, 23564288, 25388265, 25388748, 25388887, 25389054, 25490767, 25859616, 295231475, 25444539], stadt: 40, bloecke: true,
+    // Schwimmstege des City-Sporthafens sind Flächen; Mittellinien aus den Umrissen
+    mitten: { 161960990: [{ w: 4, line: [[48, -106], [50, -136]] }], 161960996: [{ w: 3.6, line: [[88, -105], [90.5, -144.5]] }], 161961000: [{ w: 3.8, line: [[127.5, -105], [130, -135]] }], 161961001: [{ w: 2.6, line: [[-48.5, -113], [96, -178]] }] } },
+  { id: 'wedel', name: 'Wedel', bbox: [53.5640, 9.6600, 53.5800, 9.7000], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-480, -60], [-340, -80], [-250, -112], [-75, -138], [150, -160], [230, 180], [60, 420], [-420, 420]], tiefe: 2.8 }], auchWasser: [6412874, 57500590, 56995721, 56995722], stadt: 40 },
+  { id: 'glueckstadt', name: 'Glückstadt', bbox: [53.7800, 9.3960, 53.7950, 9.4260], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-120, -290], [-100, -350], [150, -400], [980, -400], [980, -150], [-60, -180]], tiefe: 3.2 }], auchWasser: [5207907, 57390762], stadt: 40, bloecke: true },
+  { id: 'stade', name: 'Stade', bbox: [53.5960, 9.4660, 53.6110, 9.4910], harbourDepth: 2.0, binnen: true, seeTiefe: 2.5, auchWasser: [22900904, 197501850, 22900869, 22900832], stadt: 40, bloecke: true },
+  { id: 'bremerhaven', name: 'Bremerhaven', bbox: [53.5350, 8.5610, 53.5530, 8.5890], harbourDepth: 3.0, ohne: [184055372, 356048959], becken: true, auchWasser: [462988540, 144080225, 112655434, 118740614, 153136206, 36272620, 175997531], stadt: 40, bloecke: true },
+  { id: 'vegesack', name: 'Bremen-Vegesack', bbox: [53.1620, 8.6060, 53.1770, 8.6330], harbourDepth: 2.5, binnen: true, seeTiefe: 8, beckentiefe: [{ pts: [[262, -150], [268, -190], [420, -170], [560, -60], [560, 0], [440, 0]], tiefe: 3 }], auchWasser: [3391431, 25312367, 27044519], stadt: 40 },
+  { id: 'fedderwardersiel', name: 'Fedderwardersiel', bbox: [53.5890, 8.3430, 53.6050, 8.3690], harbourDepth: 2.5, stadt: 40 },
   { id: 'cuxhaven', name: 'Cuxhaven', bbox: [53.8610, 8.6860, 53.8790, 8.7220], harbourDepth: 3.0, ursprung: [53.873500, 8.707000], stadt: 60 },
   { id: 'borkum', name: 'Borkum', bbox: [53.5535, 6.7350, 53.5665, 6.7620], harbourDepth: 3.0, stadt: 40 },
   { id: 'helgoland', name: 'Helgoland', bbox: [54.1690, 7.8820, 54.1850, 7.9050], harbourDepth: 4.0, ursprung: [54.175250, 7.893500], stadt: 40 },
@@ -641,7 +653,7 @@ function convert(d: Def, raw: any, wasser?: any) {
   const nearWater = (pts: P[]) => pts.some(([x, y]) => coastPts.some(([cx, cy]) => Math.abs(cx - x) < 120 && Math.abs(cy - y) < 120 && Math.hypot(cx - x, cy - y) < 120));
   const buildings: { pts: P[]; h: number; c: number }[] = [], stadt: typeof buildings = [];
   for (const x of ways) {
-    const t = x.tags ?? {}; if (!t.building || d.ohne?.includes(x.id)) continue;
+    const t = x.tags ?? {}; if (!t.building || t.building === 'ship' /* schwimmt, Schiffe stehen im Hafenplan */ || d.ohne?.includes(x.id)) continue;
     const pts: P[] = x.geometry.map(xy);
     // Schwimmdock: kein Haus, sondern eine feste Fläche im Wasser
     if (t.dock === 'floating') { piers.push({ pts: simplify(pts.slice(0, -1), 0.3), h: 1.0 }); continue; }
@@ -649,7 +661,9 @@ function convert(d: Def, raw: any, wasser?: any) {
     const fern = !nearWater(pts);
     if (fern && (!d.stadt || Math.abs(area(pts)) < d.stadt)) continue;
     const lv = parseFloat(t['building:levels']); const hh = parseFloat(t.height);
-    const h = isFinite(hh) ? hh : isFinite(lv) ? lv * 3 + 2 : t.building === 'industrial' || t.building === 'warehouse' ? 9 : d.stadt && t.building === 'church' ? 16 : 6.5; // ohne Angabe geschätzt
+    // Pavillons auf Pontons und Anlegern stehen im Wasser: ein Geschoss, sonst hielte sie das Bild für Stadthäuser ohne Angabe
+    const ponton = !fern && !land.some((l) => pts.some(([x, y]) => pointIn(l, x, y)));
+    const h = ponton ? Math.min(isFinite(hh) ? hh : 3.6, 6) : isFinite(hh) ? hh : isFinite(lv) ? lv * 3 + 2 : t.building === 'industrial' || t.building === 'warehouse' ? 9 : d.stadt && t.building === 'church' ? 16 : 6.5; // ohne Angabe geschätzt
     let c = 0; for (const ch of String(x.id)) c = (c * 31 + ch.charCodeAt(0)) % 997;
     (fern ? stadt : buildings).push({ pts: simplify(pts.slice(0, -1), fern ? 0.8 : 0.3), h: r1(h), c: c % 6 });
   }
@@ -841,6 +855,7 @@ function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'la
     if (boden && !gemessen[k] && !d.seeTiefe) v = Math.min(v, d.harbourDepth);
     const dd = dist(x, y);
     if (d.seeTiefe && !gemessen[k]) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / (d.binnen ? 4 : 12)); /* Kanalufer fallen steiler ab als Seeufer (Annahme) */ }
+    for (const b of gemessen[k] ? [] : d.beckentiefe ?? []) if (pointIn(b.pts, x, y)) v = Math.min(v, b.tiefe);
     if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }
     // Gepeilte Felder behalten ihren Wert auch neben Stegen und Molen, außer in einem angegebenen Becken (dort sind die Werte aus Landhöhen gemittelt)
     const w = d.nurIm ? +pointIn(d.nurIm, x, y) : gemessen[k] ? 0 : dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;

@@ -19,6 +19,13 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Neues Revier: Elbe und Weser',
+    text: 'Mit dem Strom nach Hamburg: In den City-Sporthafen geht es zwischen Cap San Diego und Elbphilharmonie, und die Tide setzt quer zur Einfahrt. Dazu kommen Wedel, Stade, Glückstadt mit seinem Binnenhafen, Vegesack und Fedderwardersiel. In Bremerhaven führt eine Schleuse in den Neuen Hafen zum Schulschiff Deutschland.',
+    bild: { name: 'hamburg', alt: 'Die Auguste auf der Norderelbe vor der Elbphilharmonie' },
+    vorn: true,
+    link: { href: '/hafenkino/?hafen=hamburg', text: 'Nach Hamburg' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Neues Revier: Flensburger Förde',
     text: 'Von der Flensburger Hafenspitze und dem Museumshafen bis Gelting: Dazu kommen Glücksburg, Bockholmwik, Langballigau und Wackerballig, auf der dänischen Seite die Ochseninseln, Egernsund mit seiner Klappbrücke, Marina Minde und Høruphav. Am Ufer blüht der Raps, dahinter drehen sich Windräder.',
     bild: { name: 'flensburg', alt: 'Die Auguste vor der Flensburger Altstadt mit dem Dampfer Alexandra und dem Turm von St. Marien' },
@@ -188,7 +195,6 @@ export const NEUES: Neuerung[] = [
     text: 'Stell ein, wie viel los ist. Sind alle Plätze belegt, bleiben das Päckchen, der Platz quer vor den Dalben oder die Traube am Stegkopf.',
     bild: { name: 'knallvoll', alt: 'Marstal, voll belegt: Boote dicht an dicht an allen Stegen' },
     link: { href: '/hafenkino/?hafen=marstal&belegung=knallvoll', text: 'In den vollen Hafen' },
-    vorn: true,
   },
   {
     datum: '2026-12-23', app: 'Hafenkino', titel: 'Schleusen und Klappbrücken',

@@ -73,3 +73,5 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
 - `windraeder`: Standorte aus dem Länderauszug (`power=generator`, `generator:source=wind`), bis rund 5 km um den Hafen. Gebaut in `src/view/windrad.ts`; rotes Licht nachts erst ab 100 m Gesamthöhe.
 - `ausleger: true`: schmale Ausleger statt Dalben, sichtbar nur mit dem Schalter `schwimmsteg` (ADR 0045). Beide Stellungen im Browser-Test `hafenAusleger`.
 - Liegt ein Hafen an einer Grenze, enthält ein Länderauszug nur die eigene Küste. Für die Revierkarte beide Auszüge zusammenführen.
+- Häfen an Flüssen: `binnen: true` und die Flussflächen in `auchWasser` (Kennungen aus dem Auszug), `seeTiefe` für den Fluss, `beckentiefe` für die Hafenbecken; EMODnet kennt Flüsse nicht.
+- Vor dem Bau prüfen, ob eine Segelyacht mit stehendem Mast überhaupt hinkommt (feste Brücken).

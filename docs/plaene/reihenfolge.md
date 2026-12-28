@@ -24,7 +24,7 @@ Vereinbarte Reihenfolge. Nach jedem Schritt hier nachtragen; „live“ erst, we
 | 18 | Segel setzen und bergen (2.10) | ✅ Zeiten live, ausgeschaltet, derselbe Schalter `reffen`; offen, ob die Crew dafür an den Leinen fehlt |
 | 19 | Middelfart (2.11) | ✅ live seit 2026-12-28 (Gammel Havn, Nyhavn, Marina) |
 | 20 | Leine an den Steg trotz „Ins Päckchen“; Auswahl „Ansage“ entfernt ([ADR 0037](../adr/0037-ansage-des-skippers.md)) | ✅ live seit 2026-12-27 |
-| 21 | Neues Revier Elbe und Weser: Hamburg, Stade, Bremen, Bremerhaven, Inseln ([Plan](elbe-und-weser.md)) | offen |
+| 21 | Neues Revier Elbe und Weser: Hamburg, Stade, Bremen, Bremerhaven, Inseln ([Plan](elbe-und-weser.md)) | 🔨 sieben neue Orte gebaut, dazu Cuxhaven; in Prüfung |
 | 22 | Flensburger Förde: Flensburg mit Museumshafen und Hafenspitze, Ochseninseln, Egernsund, Marina Minde, Bockholmwik, Gelting und weitere; Raps, Windräder, Hügel ([Plan](flensburger-foerde.md)) | 🔨 vorgezogen: eigenes Revier mit elf neuen Einträgen gebaut, in Prüfung; Tiefen auf der deutschen Seite nur grob |
 
 ## Alle offenen Themen, nach Empfehlung

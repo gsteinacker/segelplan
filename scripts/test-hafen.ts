@@ -111,7 +111,7 @@ if (dran()) {
   const schlecht: string[] = [], mit = PLANS.filter((q) => q.tide), boot = findBoat('hr352')!, mp = buildManeuverParams(boot);
   for (const q of mit) {
     const t = q.tide!, h = buildPlanHarbor(boot, q), flut = tidenstrom(t, 'flut')!, ebbe = tidenstrom(t, 'ebbe')!, kn = (v: number[]) => Math.hypot(v[0], v[1]) / KN;
-    const start = flut(q.start.x, q.start.y), gegen = ebbe(q.start.x, q.start.y), platz = (['laengsseits', 'box'] as const).map((a) => h.tasks[a].zone!).map((z) => kn(flut(z.x, z.y)));
+    const start = flut(q.start.x, q.start.y), gegen = ebbe(q.start.x, q.start.y), platz = (['laengsseits', 'box'] as const).flatMap((a) => h.tasks[a]?.zone ?? []).map((z) => kn(flut(z.x, z.y)));
     if (kn(start) < 0.9 * t.strom || Math.hypot(start[0] + gegen[0], start[1] + gegen[1]) > 1e-9) schlecht.push(`${q.id}: Strom am Start ${kn(start).toFixed(2)} kn`);
     if (Math.max(...platz) > 0) schlecht.push(`${q.id}: Strom am Liegeplatz`);
     if (h.neighbors.some((n) => kn(flut(n.x, n.y)) > 0)) schlecht.push(`${q.id}: Nachbarboot im Strom`);
@@ -603,6 +603,14 @@ if (dran()) {
     krivica: [[44, 14], []],
     balvanida: [[44, 14], []],
     // Smålandsfahrwasser und besonders schöne Häfen: wie in OpenStreetMap, nicht unabhängig geprüft
+    // Elbe und Weser: wie in OpenStreetMap, nicht unabhängig geprüft
+    'hamburg': [[53, 9], [['', 32.622, 58.414, 'W', 'Iso', 4], ['', 32.348, 58.681, 'G', 'F'], ['', 32.341, 58.772, 'R', 'F'], ['', 32.487, 58.964, 'W', 'Oc', 15], ['', 32.225, 59.118, 'G', 'F'], ['', 32.213, 59.232, 'R', 'F'], ['', 32.169, 59.312, 'G', 'F'], ['', 32.042, 59.409, 'R', 'F'], ['', 32.070, 59.429, 'G', 'F'], ['', 32.083, 59.579, 'R', 'F'], ['', 32.129, 59.666, 'G', 'F'], ['', 32.135, 59.834, 'R', 'F']]],
+    'wedel': [[53, 9], [['', 34.052, 39.421, 'G', 'Q', 1], ['', 34.330, 39.496, 'R', 'Q', 1], ['B1544', 34.276, 40.517, 'R', 'F'], ['B1544', 34.279, 40.537, 'G', 'F'], ['', 34.180, 40.600, 'R', 'Oc', 9], ['B1545', 34.245, 40.759, 'R', 'F'], ['B1545', 34.250, 40.777, 'G', 'F'], ['', 34.101, 41.957, 'R', 'F'], ['', 34.107, 41.978, 'G', 'F'], ['', 33.812, 42.184, 'G', 'Fl', 4]]],
+    'glueckstadt': [[53, 9], [['', 46.642, 23.760, 'R', 'Oc', 9], ['B1478', 47.099, 24.504, 'R', 'F'], ['B1478.1', 47.066, 24.521, 'G', 'F'], ['B1476', 47.117, 24.542, 'R', 'Oc', 6]]],
+    'stade': [[53, 9], []],
+    'bremerhaven': [[53, 8], [['', 33.142, 33.596, 'G', 'F'], ['B1264', 33.219, 33.597, 'G', 'F'], ['', 32.574, 33.630, 'W', 'Fl', 4], ['', 32.584, 33.654, 'W', 'Q', 10], ['', 33.024, 33.726, 'W', 'Q'], ['', 32.258, 33.943, 'G', 'Q', 1], ['B1268', 32.667, 34.188, 'W', 'Iso', 4], ['B1268.1', 32.779, 34.206, 'W', 'Iso', 4], ['', 32.290, 34.330, 'R', 'Q', 1], ['', 32.269, 34.382, 'W', 'Q', 15], ['', 32.174, 34.418, 'W', 'Q', 15], ['B1274', 32.153, 34.480, 'R', 'F'], ['B1275', 32.099, 34.504, 'G', 'F'], ['B1257', 31.882, 34.524, 'W', 'Oc', 6], ['B1257.1', 31.990, 34.774, 'W', 'Oc', 6]]],
+    'vegesack': [[53, 8], [['', 9.920, 37.240, 'W', 'Q+LFl', 15], ['', 10.016, 37.415, 'W', 'Q', 15]]],
+    'fedderwardersiel': [[53, 8], [['', 35.949, 21.500, 'G', 'F']]],
     // Flensburger Förde: wie in OpenStreetMap, nicht unabhängig geprüft
     'flensburg': [[54, 9], [['C1180.1', 48.201, 26.009, 'G', 'Iso', 4], ['C1180', 48.229, 26.066, 'G', 'Iso', 4]]],
     'flensburg-museum': [[54, 9], [['C1180.1', 48.201, 26.009, 'G', 'Iso', 4], ['C1180', 48.229, 26.066, 'G', 'Iso', 4]]],
