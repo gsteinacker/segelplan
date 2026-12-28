@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hoeheAt, imTurm, imWahrzeichen, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
 import { FENSTERLICHT, istHalle, satteldach } from './mauerwerk';
-import { mitSichtkegel } from './sichtkegel';
+import { mitSichtkegel, nurAussen } from './sichtkegel';
 import { gekappt, walmdach } from './walmdach';
 import { baueHauszeilen, hinterZeile } from './hauszeile';
 
@@ -212,7 +212,7 @@ export class Netz {
       f('position', o.p, 3); f('normal', o.n, 3); f('color', o.c, 3);
       if (art === 'wand') { f('aWand', this.w.wand, 4); f('aStil', this.w.stil, 2); }
       const m = new THREE.Mesh(g, material(art));
-      m.castShadow = m.receiveShadow = true;
+      m.castShadow = m.receiveShadow = true; nurAussen(m);
       gruppe.add(m);
     };
     netz(this.w, 'wand'); netz(this.d, 'dach');
