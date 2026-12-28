@@ -208,10 +208,21 @@ const LAND = /* glsl */ `
   lehm = mix(lehm, mix(mix(vec3(0.36, 0.34, 0.27), vec3(0.52, 0.49, 0.41), fl), vec3(0.27, 0.30, 0.15), smoothstep(0.35, 0.7, r2(vOrt.xz * 0.16 + 5.0))) * (0.8 + 0.3 * fein), uKarst); // Fels grau, dazwischen Macchia und Gras
   boden = mix(boden, lehm, hang);
   if (vWeltN.y > 0.5 || hang > 0.5) {
-    float f = fuge(vOrt.xz, vec2(0.24, 0.12), 0.012, id);
+    float f = fuge(vOrt.xz, mix(vec2(0.24, 0.12), vec2(0.8, 0.45), uKarst), 0.012, id);
     float stein = mix(h2(id), 0.5, smoothstep(0.06, 0.2, fwidth(vOrt.x) + fwidth(vOrt.z)));
+    f = mix(f, 0.14, smoothstep(0.05, 0.16, fwidth(vOrt.x) + fwidth(vOrt.z))); // von weitem nur der mittlere Ton, sonst flimmert das Muster
     vec3 pflaster = diffuseColor.rgb * (0.86 + 0.24 * stein) * (1.0 - 0.45 * f);
     pflaster *= 0.8 + 0.3 * r2(vOrt.xz * 0.35) + 0.1 * r2(vOrt.xz * 1.9);
+    // Gassen (im Sandkanal unter Pflaster): im Norden Granit in Reihen, an der Adria große, blank getretene Kalksteinplatten (Faustregel, keine Beläge aus der Karte)
+    float gasse = smoothstep(0.35, 0.65, sand + (fein - 0.5) * 0.12) * smoothstep(0.6, 0.85, hafen);
+    if (gasse > 0.0) {
+      float weit = smoothstep(0.06, 0.25, fwidth(vOrt.x) + fwidth(vOrt.z)); vec2 gid;
+      float gf = fuge(vOrt.xz, mix(vec2(0.18, 0.13), vec2(0.9, 0.5), uKarst), mix(0.014, 0.01, uKarst), gid);
+      vec3 stein2 = mix(mix(vec3(0.25, 0.23, 0.20), vec3(0.35, 0.28, 0.22), h2(gid + 3.0)), vec3(0.66, 0.62, 0.53), uKarst);
+      stein2 = mix(stein2, mix(vec3(0.30, 0.255, 0.21), vec3(0.66, 0.62, 0.53), uKarst), weit) * (0.88 + 0.2 * mix(h2(gid), 0.5, weit)) * (1.0 - mix(0.4, 0.22, uKarst) * mix(gf, 0.15, weit));
+      stein2 *= 0.88 + 0.2 * r2(vOrt.xz * 0.5);
+      pflaster = mix(pflaster, stein2, gasse); matt = mix(matt, mix(0.9, 0.5, uKarst), gasse * hafen);
+    }
     // Rand des Pflasters ausgefranst: Gras wächst in die Fugen
     farbe = mix(boden, pflaster, smoothstep(0.35, 0.65, hafen + (fl - 0.5) * 0.3));
   } else {

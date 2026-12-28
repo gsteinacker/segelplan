@@ -108,7 +108,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     return c.getImageData(0, 0, nx, ny).data;
   };
   const umrisse = (l: P[][]) => { c.clearRect(0, 0, nx, ny); for (const p of l) { pfad(p); c.fill(); } return lies(); };
-  const schotter = detail ? striche(['weg'], h.kueste ? 2.2 : 3.4) : null, spur = detail ? striche(['grasweg'], 2.6) : null, graben = detail ? striche(['graben'], 1.6) : null;
+  const schotter = detail ? striche(['weg'], h.kueste ? 2.2 : 3.4) : null, strasse = detail ? striche(['weg'], 4.5) : null, spur = detail ? striche(['grasweg'], 2.6) : null, graben = detail ? striche(['graben'], 1.6) : null;
   const deich = detail ? striche(['deich'], 1) : null, teich = umrisse(teiche), garten = umrisse(gaerten);
 
   const wasser = new Uint8Array(nx * ny);
@@ -138,12 +138,15 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const k = j * nx + i, x = b.x0 + (i + 0.5) * zelle, y = b.y0 + (j + 0.5) * zelle;
     const stoer = (rauschen(x / 9, y / 9) - 0.5) * 6;
     const stadt = 1 - glatt(5, 9, Math.min(dHaus[k] + stoer * 0.6, dHafen[k] + stoer - 5));
-    const pflaster = !detail ? stadt : Math.max(1 - glatt(1.5, 4, dKai[k] + stoer * 0.4), stadt * glatt(0.24, 0.34, dichte[k]), gemauert(x, y) ? 1 - glatt(12, 15, dWasser[k]) : 0, h.riva && inPoly(h.riva, x, y) ? 1 : 0);
+    // Straßen der Altstadt gepflastert statt Kies; schon bei lockererer Bebauung als die Höfe (Schwellen geschätzt, OSM-Beläge sind nicht eingelesen)
+    const gasse = strasse ? (strasse[k * 4 + 3] / 255) * glatt(0.13, 0.2, dichte[k]) : 0;
+    const pflaster = !detail ? stadt : Math.max(gasse, 1 - glatt(1.5, 4, dKai[k] + stoer * 0.4), stadt * glatt(0.24, 0.34, dichte[k]), gemauert(x, y) ? 1 - glatt(12, 15, dWasser[k]) : 0, h.riva && inPoly(h.riva, x, y) ? 1 : 0);
     let sand = (1 - glatt(1.5, 4 + rauschen(x / 25, y / 25) * 5, dWasser[k])) * (1 - pflaster);
     // Schotterweg hell wie Kies, Graswege, Grabenränder und Teichufer trocken und gelblich
     if (detail) sand = Math.max(sand, (schotter![k * 4 + 3] / 255) * (h.kueste ? 0.72 : 1) * (1 - pflaster), (spur![k * 4 + 3] / 255) * 0.62, (graben![k * 4 + 3] / 255) * 0.42, dTeich ? 0.45 * (1 - glatt(1, 5, dTeich[k])) : 0);
     bild.data[k * 4] = Math.round(pflaster * 255);
-    bild.data[k * 4 + 1] = strand[k] ? 255 : Math.round(sand * 255);
+    // Unter Pflaster ist der Sandkanal frei: dort steht, wo eine Gasse verläuft
+    bild.data[k * 4 + 1] = Math.round((pflaster > 0.6 ? gasse : strand[k] ? 1 : sand) * 255);
     bild.data[k * 4 + 2] = felder ? (felder.textur.image.data![k * 4 + 3] ? 255 : 0) : acker[k] && dWasser[k] > 6 ? 255 : 0;
     bild.data[k * 4 + 3] = 255;
     // Hügel: erst 20 m hinter dem Ufer und weg vom Hafen, bis gut 5 m hoch (Faustregel für flache Inseln)
