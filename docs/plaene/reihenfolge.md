@@ -17,7 +17,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **E** | Boden, Ufer und Landschaft | 12 | E9 bis E11: Förde fertig, andere Reviere folgen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 10 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung | 11 | |
+| **H** | Boote und Bedienung, Klang | 14 | |
 | **I** | Üben: Lektionen und Vorführungen | 10 | |
 | **J** | Tempo und ältere Geräte | 5 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
@@ -165,6 +165,12 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **H10 Schneller Trimaran** (Wunsch vom 2026-12-28): leicht, schnell, mit Schwimmern links und rechts. Nach dem Katamaran, denn Rümpfe, Breite und Liegeplätze sind dann vorbereitet; offen ist, ob die Ausleger im Hafen geklappt werden.
 - [ ] **H11 Foto knipsen und teilen** (Wunsch vom 2026-12-28). Stufe 1, ohne Server: Auslöser im Spiel, Bild ohne Bedienfelder, auf Wunsch mit Ort, Boot und Wind am Rand; dann Teilen-Menü des Geräts oder herunterladen,
   dazu der Link zur Stelle (gibt es schon). Die Quellenangabe muss mit ins Bild. Stufe 2: Fotos hinterlegen, siehe M14.
+- [ ] **H12 Motorgeräusch lebendiger** (Wunsch vom 2026-12-28): Heute zwei feste Töne mit gleichmäßigem Tuckern (`src/hafen/sound.ts`), nur die Drehzahl ändert die Höhe. Besser: einzelne Zündungen mit kleinen
+  Unregelmäßigkeiten, unrunder Leerlauf, tiefer und rauer unter Last, Kühlwasser, das am Auspuff plätschert, Anlasser und Nachlaufen, Schraubenwasser achteraus. Je Motor anders: alter Einzylinder, moderner Diesel, großer Motor im Schoner.
+- [ ] **H13 Aufprall kräftiger** (Wunsch vom 2026-12-28): nach Gegenüber und Rumpf unterscheiden (GFK kracht, Holz ächzt, Alu dröhnt), je Stoß etwas anders, mit Nachklang im Rigg, Geschirr unter Deck und quietschenden Fendern beim sanften Anlegen.
+- [ ] **H14 Entlangschrammen hinterlässt Spuren** (Wunsch vom 2026-12-28): Heute zählt nur der Stoß quer zur Kante (`contacts` in `src/physics/maneuver.ts`); wer mit 2 kn sanft am Kai entlangrutscht, zahlt nichts. Neu: Fahrt längs der Kante messen, solange der Rumpf anliegt.
+  Schaden nach Länge der Schramme, Druck und Kante: Stein schlimm, Holz milder, Fender schützen, solange sie dazwischen sind. Dazu anhaltendes Knirschen oder Quietschen, eine sichtbare Schramme am Rumpf, eigener Posten in der Werftrechnung
+  („3 m Schramme an Steuerbord“) und ein passender Fluch. Nur Messung und Bewertung, das Fahrverhalten bleibt, wie es ist.
 
 ## I. Üben: Lektionen und Vorführungen
 
