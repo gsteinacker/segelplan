@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Schiff } from '../hafen/harbor';
 import { feuerschiff, heckflagge, katamaran, plattboden, schlepper, type Bau, type V } from './schiffsformen';
+import { ausflug, binnenschiff, frachtschiff, kutter, polizeiboot, seenotretter } from './verkehrsformen';
 
 // Große Schiffe am Kai: alte Holzsegler mit Gaffeltakelung und Inselfähren. Bauform nach Fotos aus Faaborg (visitdenmark.com, commons.wikimedia.org, gesehen
 // 2026-12-27), Einzelheiten und Maße geschätzt. Alle Schiffe eines Hafens stecken in einem Netz, dazu das Tauwerk als Linien: zwei Zeichenaufrufe.
 
-const FORMEN = { feuerschiff, schlepper, plattboden, katamaran };
+const FORMEN = { feuerschiff, schlepper, plattboden, katamaran, frachtschiff, binnenschiff, kutter, seenotretter, polizeiboot, ausflug };
 
 export function buildSchiffe(liste: Schiff[]): THREE.Group {
   const gruppe = new THREE.Group(), teile: THREE.BufferGeometry[] = [], tau: number[] = []; gruppe.name = 'schiffe';

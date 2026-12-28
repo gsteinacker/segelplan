@@ -5,6 +5,7 @@ import type { Kammer } from './schleuse';
 import type { BrueckenPlan } from './klappbruecke';
 import type { StauPlan } from './brueckenstau';
 import type { Land } from '../view/flagge';
+import type { Fahrweg } from './verkehr';
 import type { Kennung } from '../model/kennung';
 import type { BoatPreset } from '../model/types';
 import { findBoat } from '../model/boats';
@@ -66,11 +67,13 @@ export interface Windrad { x: number; y: number; nabe: number; rotor: number }
 export interface Schiff {
   art: 'segler' | 'faehre' | 'dampfer' | 'rahsegler' | 'frachter'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string;
   /** eigene Bauform (src/view/schiffsformen.ts); `art` bestimmt dann nur Umriss und Windschatten: plattboden mit segler, feuerschiff und schlepper mit dampfer, katamaran mit faehre */
-  form?: 'feuerschiff' | 'schlepper' | 'plattboden' | 'katamaran';
+  form?: 'feuerschiff' | 'schlepper' | 'plattboden' | 'katamaran' | /* src/view/verkehrsformen.ts: */ 'frachtschiff' | 'binnenschiff' | 'kutter' | 'seenotretter' | 'polizeiboot' | 'ausflug';
   /** Farben: Deckshaus und Zeichen am Schornstein (Schlepper), Mast (Fähre, Schlepper) oder Segeltuch (Plattboden), Ringe am Schornstein von oben (Fähre) */
   aufbau?: string; marke?: string; mast?: string; ringe?: string[];
   /** Walfänger: Kanone auf dem Bug und Laufsteg dorthin */
   harpune?: true;
+  /** Frachtschiff: Container an Deck; Kutter: Bäume ausgeklappt, er fischt */
+  kisten?: true; fang?: true;
   /** Flagge am Heck, ohne Angabe Dänemark */
   flagge?: 'DK' | 'DE' | 'NL' | 'HR';
 }
@@ -291,6 +294,8 @@ export interface Haeuser3d { quelle: string; haeuser: [jahr: number, x: number, 
 export interface Harbor {
   id: string;
   name: string;
+  /** Fahrwege passierender Schiffe */
+  verkehr?: Fahrweg[];
   /** Quellenangabe (Kartendaten) */
   attribution?: string;
   /** Molen als Holzbollwerk statt Steinschüttung (nur Darstellung) */

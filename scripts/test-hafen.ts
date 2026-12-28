@@ -26,6 +26,7 @@ import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { naheAn, punktIn } from '../src/model/umriss';
+import { bahn, lageAuf, typ, umriss, Verkehr, type Fahrt, type Ich } from '../src/hafen/verkehr';
 import { Bildrate, stufeFuer } from '../src/view/quality';
 import { stegPfaehle } from '../src/view/pfahlwerk';
 import { gekappt, walmdach } from '../src/view/walmdach';
@@ -1114,4 +1115,64 @@ if (dran()) {
 if (dran()) {
   const p = stegPfaehle(buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((q) => q.id === 'vrsar')!)), auf = p.filter((q) => q.schwimmt).length;
   report('Schwimmstege je Steg (Vrsar)', auf > 10 && p.length - auf > 10, `${auf} Führungspfähle, ${p.length - auf} feste Pfähle`);
+}
+// Passierende Schiffe (Schalter „verkehr“): Die Fahrwege führen nur durch tiefes Wasser, frei von Land, Stegen, Booten, Tonnen und Startplatz
+const mitVerkehr = PLANS.filter((q) => q.verkehr);
+for (const cfg of mitVerkehr) {
+  if (!dran()) continue;
+  const boot = findBoat('hr352', HARBOR_BOATS)!, stufen = (['normal', 'voll', 'knallvoll'] as const).map((s) => buildPlanHarbor(boot, cfg, s)), h = stufen[0], g = h.bounds, f = h.fern, a = f ? atob(f.a) : '', fehler = new Set<string>();
+  const kasten = (q: [number, number][]) => [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))];
+  const fest = [...h.areas.map((x) => x.pts), ...stufen.flatMap((s) => s.obstacles.map((o) => o.pts as [number, number][]))].map((pts) => ({ pts, k: kasten(pts) }));
+  let flach = Infinity;
+  for (const w of cfg.verkehr!) for (const id of w.schiffe) for (const zurueck of w.einbahn ? [false] : [false, true]) {
+    const t = typ(id), B = bahn(w.weg, w.pendel ? 0 : w.spur ?? 0, zurueck);
+    for (let s = 0; s <= B.len; s += 10) {
+      const lage = lageAuf(B, s, t.bau.l), wo = `${id} bei ${lage.x.toFixed(0)},${lage.y.toFixed(0)}`;
+      const am = !!w.pendel && (s < 25 || s > B.len - 25), luft = am ? 0 : 6, U = umriss(lage, t.bau.l + 2 * luft, t.bau.b + 2 * luft), [x0, y0, x1, y1] = kasten(U);
+      const rand = U.flatMap(([x, y], i) => { const [p, q] = U[(i + 1) % U.length], n = Math.ceil(Math.hypot(p - x, q - y) / 6); return Array.from({ length: n }, (_, k) => [x + ((p - x) * k) / n, y + ((q - y) * k) / n]); });
+      // Am Rand des Plans laufen Umrisse und Tiefenraster auf Land aus, auch mitten im Strom: 40 m zählen nicht
+      const innen = (x: number, y: number) => x > g.x0 + 40 && x < g.x1 - 40 && y > g.y0 + 40 && y < g.y1 - 40, aussen = (x: number, y: number) => x < g.x0 || x > g.x1 || y < g.y0 || y > g.y1;
+      for (const [x, y] of rand) {
+        if (innen(x, y)) { const d = depthAt(h.depth!, x, y) - t.tiefgang; flach = Math.min(flach, d); if (d < 0.5) fehler.add(`${wo}: ${d.toFixed(1)} m unter dem Kiel`); }
+        else if (f && aussen(x, y)) { const u = Math.round((x - f.x0) / f.cell), v = Math.round((y - f.y0) / f.cell), c = u >= 0 && v >= 0 && u < f.n && v < f.n ? a.charCodeAt(v * f.n + u) : 0; if (c > 1) fehler.add(`${wo}: fernes Land`); }
+      }
+      if (fest.some((o) => o.k[0] < x1 && o.k[2] > x0 && o.k[1] < y1 && o.k[3] > y0 && (rand.some(([x, y]) => innen(x, y) && pointIn(o.pts, x, y)) || o.pts.some(([x, y]) => innen(x, y) && pointIn(U, x, y))))) fehler.add(`${wo}: Land, Steg oder Boot`);
+      for (const m of h.marks) if (pointIn(U, m.x, m.y)) fehler.add(`${wo}: Tonne ${m.x.toFixed(0)},${m.y.toFixed(0)}`);
+      if (pointIn(umriss(lage, t.bau.l + 60, t.bau.b + 40), cfg.start.x, cfg.start.y)) fehler.add(`${wo}: Startplatz`);
+    }
+  }
+  report(`Fahrweg ${cfg.id}`, !fehler.size, `mindestens ${flach.toFixed(1)} m unter dem Kiel${fehler.size ? `, ${fehler.size} Stellen: ${[...fehler].slice(0, 12).join(' | ')}` : ''}`);
+}
+// Verhalten: höchstens zwei Schiffe, nie ineinander und nie durch das eigene Boot; liegt es im Weg, kommt das Warnsignal, danach geht es weiter
+if (dran()) {
+  const boot = findBoat('hr352', HARBOR_BOATS)!, DT = 0.1, fern: Ich = { x: 9e4, y: 9e4, psi: 0, loa: boot.hull.loa, beam: boot.hull.beam };
+  const rumpf = (f: Fahrt) => umriss(f, f.t.bau.l, f.t.bau.b), schnitt = (a: [number, number][], b: [number, number][]) => a.some(([x, y]) => pointIn(b, x, y)) || b.some(([x, y]) => pointIn(a, x, y));
+  const dicht = (q: [number, number][]) => q.flatMap(([x, y], i) => { const [u, v] = q[(i + 1) % q.length]; return [0, 0.25, 0.5, 0.75].map((t): [number, number] => [x + (u - x) * t, y + (v - y) * t]); });
+  let kollision = 0, fahrten = 0, sprung = 0, ueberfahren = 0, ohneHorn = 0, haengt = 0, welle = 0; const wo: string[] = [];
+  for (const cfg of mitVerkehr) {
+    const h = buildPlanHarbor(boot, cfg);
+    // eine Stunde ohne eigenes Boot in der Nähe
+    const v = new Verkehr(cfg.verkehr!, h, fern, 7), alt = v.fahrten.map((f) => ({ x: f.x, y: f.y, nr: f.nr }));
+    for (let i = 0; i < 3600 / DT; i++) {
+      v.update(DT, fern);
+      v.fahrten.forEach((f, k) => { const a = alt[k]; if (f.aktiv && a.nr === f.nr && Math.hypot(f.x - a.x, f.y - a.y) > 0.7) { sprung++; if (wo.length < 6) wo.push(`${cfg.id} ${f.typ} springt ${Math.hypot(f.x - a.x, f.y - a.y).toFixed(1)} m`); } a.x = f.x; a.y = f.y; a.nr = f.nr; });
+      if (i % 10 === 0) { const [p, q] = v.fahrten; if (p.aktiv && q.aktiv && schnitt(dicht(rumpf(p)), dicht(rumpf(q)))) { kollision++; if (wo.length < 6) wo.push(`${cfg.id} ${p.typ} in ${q.typ}`); } }
+    }
+    fahrten += v.fahrten.reduce((s, f) => s + f.nr, 0);
+    // eigenes Boot quer in jeder Bahn: davor halten, hupen und nach dem Freimachen weiterfahren
+    for (const saat of [1, 2]) {
+      let hoerner = 0; const w = new Verkehr(cfg.verkehr!, h, fern, saat), f = w.fahrten[w.fahrten[1].aktiv && cfg.verkehr!.some((q) => q.pendel) && saat % 2 ? 1 : 0];
+      const i = Math.min(f.bahn.x.length - 1, Math.floor((f.s + f.t.bau.l / 2 + 150) / 5)), ich: Ich = { ...fern, x: f.bahn.x[i], y: f.bahn.y[i], psi: f.psi + 1.2 }, nr = f.nr, meins = umriss(ich, ich.loa, ich.beam);
+      if (cfg.verkehr!.some((q) => q.pendel) && f === w.fahrten[0]) { ich.x = (f.bahn.x[0] + f.bahn.x[f.bahn.x.length - 1]) / 2; ich.y = (f.bahn.y[0] + f.bahn.y[f.bahn.y.length - 1]) / 2; meins.splice(0, meins.length, ...umriss(ich, ich.loa, ich.beam)); }
+      for (let k = 0; k < 240 / DT; k++) { w.update(DT, ich, () => hoerner++); if (k % 3 === 0 && f.nr === nr && schnitt(dicht(rumpf(f)), dicht(meins))) ueberfahren++; welle = Math.max(welle, w.feld(ich.x + 20, ich.y + 20, 0).h); }
+      if (!hoerner && f !== w.fahrten[0]) ohneHorn++;
+      const s = f.s, hin = f.bahn; for (let k = 0; k < 120 / DT; k++) w.update(DT, fern);
+      if (f.nr === nr && f.bahn === hin && f.s - s < 40 && f.bahn.len - s > 60) { haengt++; if (wo.length < 6) wo.push(`${cfg.id} ${f.typ} hängt bei ${f.s.toFixed(0)}`); }
+      // plötzlich dicht vor dem Bug: Notstopp, trotzdem nicht hinein
+      const x = new Verkehr(cfg.verkehr!, h, fern, saat), g = x.fahrten[1].aktiv ? x.fahrten[1] : x.fahrten[0]; for (let k = 0; k < 20 / DT; k++) x.update(DT, fern);
+      const vor = g.t.bau.l / 2 + boot.hull.loa / 2 + 6, quer: Ich = { ...fern, x: g.x + Math.cos(g.psi) * vor, y: g.y + Math.sin(g.psi) * vor, psi: g.psi }, q = umriss(quer, quer.loa, quer.beam), n = g.nr;
+      for (let k = 0; k < 60 / DT; k++) { x.update(DT, quer); if (g.nr === n && schnitt(dicht(rumpf(g)), dicht(q))) { ueberfahren++; if (wo.length < 6) wo.push(`${cfg.id} ${g.typ} fährt hinein`); } }
+    }
+  }
+  report('Passierende Schiffe', !kollision && !sprung && !ueberfahren && !ohneHorn && !haengt && fahrten > 5 * mitVerkehr.length && welle > 0.02, `${fahrten} Fahrten je Stunde in ${mitVerkehr.length} Häfen, ineinander ${kollision}, Sprünge ${sprung}, ins eigene Boot ${ueberfahren}, ohne Warnsignal ${ohneHorn}, danach stehen geblieben ${haengt}, Welle bis ${welle.toFixed(2)} m${wo.length ? ` (${wo.join(', ')})` : ''}`);
 }

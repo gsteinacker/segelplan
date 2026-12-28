@@ -5,6 +5,7 @@
 
 import type { TidePlan } from '../tide';
 import type { Kammer } from '../schleuse';
+import type { Fahrweg } from '../verkehr';
 import type { BrueckenPlan } from '../klappbruecke';
 import type { StauPlan } from '../brueckenstau';
 import type { Land } from '../../view/flagge';
@@ -52,6 +53,8 @@ export interface PlanConfig {
   quay: P;
   /** gebaggerte Fahrwasser, die das 50-m-Tiefenraster nicht auflöst: Mittellinie, Breite (m), Tiefe (m) */
   fairways?: { line: P[]; w: number; depth: number; /** füllt nur eine Lücke im Raster, liegt nicht auf dem Weg vom Start zum Liegeplatz */ luecke?: boolean }[];
+  /** Fahrweg passierender Schiffe (Schalter „verkehr“, src/hafen/verkehr.ts); von Hand gelegt, scripts/test-hafen.ts prüft Land, Tonnen und Tiefe */
+  verkehr?: Fahrweg[];
   /** Beschreibung für die Aufgabentexte; leer: keine Box bzw. kein Liegeplatz längsseits */
   boxText: string;
   quayText: string;
@@ -479,6 +482,27 @@ const MIDDELFART_HAUS: PlanConfig['einzelhaus'] = [{ x: 505, y: -310, r: 25, wan
 const SVENDBORG_TIEF: PlanConfig['fairways'] = [
   { line: [[-325, -120], [-325, -420]], w: 50, depth: 3, luecke: true }, { line: [[-440, -295], [-340, -295]], w: 60, depth: 3, luecke: true },
 ];
+
+/** Fahrwege passierender Schiffe (Schalter „verkehr“): Linie nach der Tiefenkarte in den Strom gelegt, außerhalb des Plans nach dem fernen Ufer verlängert; `spur` ist der Abstand jeder
+ *  Richtung von der Mitte. Welche Schiffe fahren, ist nach dem Revier ausgesucht, nicht nach einem Fahrplan (Modell). scripts/test-hafen.ts prüft Land, Boote, Tonnen und Tiefe */
+const VERKEHR: Record<string, Fahrweg[]> = {
+  hamburg: [{ weg: [[-1325, -62], [-938, -46], [-614, -83], [-278, -290], [-240, -330], [-150, -396], [-40, -440], [118, -480], [598, -680], [838, -770], [1030, -800], [1469, -814]], spur: 42, schiffe: ['container', 'hafenfaehre', 'schlepper', 'frachter', 'polizei', 'binnenschiff'] }],
+  wedel: [{ weg: [[-1900, -300], [-480, -305], [-324, -380], [-85, -537], [17, -570], [1104, -558], [1440, -572], [1560, -620], [1900, -880]], spur: 60, schiffe: ['container', 'frachter', 'schlepper', 'polizei'] }],
+  glueckstadt: [{ weg: [[-632, 1233], [-853, 993], [-886, 825], [-856, 705], [-790, 585], [-449, 237], [-328, 94], [-298, 37], [-285, -54], [-315, -279], [-250, -879], [-37, -1335]], spur: 35, schiffe: ['frachter', 'schlepper', 'binnenschiff', 'kutter'] }],
+  cuxhaven: [{ weg: [[-900, 1500], [-236, 1021], [200, 690], [420, 390], [560, 20], [800, -400], [954, -700], [1294, -1171]], spur: 55, schiffe: ['container', 'kutter', 'frachter', 'seenotretter', 'schlepper'] }],
+  bremerhaven: [{ weg: [[-1470, 1500], [-1440, 915], [-1354, 723], [-841, 207], [-745, 43], [-690, -165], [-600, -480], [-480, -717], [-462, -1377]], spur: 45, schiffe: ['container', 'schlepper', 'seenotretter', 'frachter', 'kutter'] }],
+  // Die Fähre legt auf der Vegesacker Seite in der Bucht neben ihrem Ponton an (OpenStreetMap), gegenüber am Ufer von Lemwerder (Stelle geschätzt)
+  vegesack: [{ weg: [[-1579, 237], [-823, 162], [-571, 109], [-391, 48], [-259, -15], [45, -230], [136, -320], [204, -415], [358, -751], [421, -1015], [440, -1400]], spur: 28, schiffe: ['frachter', 'schlepper', 'binnenschiff', 'polizei'] },
+    { weg: [[168, -142], [48, -385]], schiffe: ['weserfaehre'], pendel: { halt: 45 } }],
+  // hinein auf der Westseite, vor der Hafenspitze gewendet und auf der Ostseite wieder hinaus
+  flensburg: [{ weg: [[60, 1500], [-90, 1000], [-125, 700], [-90, 430], [-62, 250], [-50, 60], [-48, -40], [-10, -85], [28, -40], [22, 60], [0, 250], [15, 430], [-30, 700], [0, 1000], [150, 1500]], einbahn: true, schiffe: ['dampfer', 'segler', 'ausflugDe'] }],
+  'svendborg-stadt': [{ weg: [[1613, 652], [1353, 577], [1185, 481], [1053, 477], [914, 540], [765, 553], [690, 535], [558, 430], [393, 330], [378, 259], [375, 80], [205, -197], [18, -420], [-63, -497], [-219, -586], [-420, -647], [-588, -742], [-735, -800], [-999, -810]], spur: 20, schiffe: ['sundfaehre', 'kutterDk', 'segler'] }],
+  norderney: [{ weg: [[-1670, -906], [-306, -887], [-222, -852], [-150, -797], [85, -569], [219, -384], [289, -325], [343, -304], [594, -257], [960, -255]], spur: 24, schiffe: ['inselfaehre', 'kutter', 'seenotretter', 'fischt'] }],
+  korcula: [{ weg: [[-1662, 600], [-202, 599], [-82, 558], [134, 400], [300, 380], [1473, 380]], spur: 40, schiffe: ['ausflug', 'segler'] }],
+  split: [{ weg: [[-1674, -795], [37, -795], [337, -870], [1569, -897]], spur: 40, schiffe: ['ausflug', 'segler'] }],
+  enkhuizen: [{ weg: [[1416, 683], [1144, 610], [1000, 510], [820, 406], [545, 234], [430, 124], [196, -45], [-200, -380], [-262, -474], [-300, -560], [-437, -640], [-546, -810], [-575, -1150]], spur: 28, schiffe: ['plattboden', 'binnenschiff', 'segler'] }],
+  vlissingen: [{ weg: [[-1474, -505], [-843, -560], [-531, -600], [-159, -719], [1305, -721], [1500, -664]], spur: 45, schiffe: ['container', 'binnenschiff', 'frachter', 'plattboden'] }],
+};
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
@@ -2128,7 +2152,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
 ];
 
 const daten = new Map<string, PlanData>();
-export const PLANS: PlanConfig[] = EINTRAEGE.map((e) => Object.defineProperty(e, 'data', {
+export const PLANS: PlanConfig[] = EINTRAEGE.map((e) => Object.defineProperty({ ...e, verkehr: VERKEHR[e.id === 'flensburg-museum' ? 'flensburg' : e.id] }, 'data', {
   enumerable: true,
   get: () => { const d = daten.get(e.id); if (!d) throw new Error(`Hafenplan ${e.id} ist noch nicht geladen`); return d; },
 }) as PlanConfig);
