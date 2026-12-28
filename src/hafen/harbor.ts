@@ -61,7 +61,9 @@ export interface Neighbor {
   muring?: true;
 }
 /** Großes Schiff fest am Kai (Mitte x, Nord y, Bug nach psiDeg mathematisch wie bei den Booten): alter Segler mit 1 bis 3 Masten oder Fähre; Länge l, Breite b */
-export interface Schiff { art: 'segler' | 'faehre'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
+/** Windrad: Standort (m), Nabenhöhe und Rotordurchmesser (m) */
+export interface Windrad { x: number; y: number; nabe: number; rotor: number }
+export interface Schiff { art: 'segler' | 'faehre' | 'dampfer'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 interface Beltbruecke { x: number; y: number; psiDeg: 0; von: [number, number]; bis: [number, number]; h: number; pfeiler: number[]; turm: number; b: number }
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
@@ -307,6 +309,7 @@ export interface Harbor {
   dichterWald?: [number, number, number, number][];
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
+  windraeder?: Windrad[];
   /** Berge am Horizont (berge.json) */
   berge?: import('../view/berge').Bergkulisse;
   /** Breite, gepflasterte Uferpromenade */

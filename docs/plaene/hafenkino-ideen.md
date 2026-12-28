@@ -224,6 +224,14 @@ Vorgehen:
 2. Zwei bis drei Entwürfe als Bilder, zuerst für das Smartphone. Sie sollen sich im Grundgedanken unterscheiden, nicht nur in der Anordnung.
 3. Gemeinsam auswählen und verfeinern, erst danach über die Umsetzung entscheiden.
 
+**Stand 2026-12-28:** Drei Entwürfe für das Smartphone liegen als Bilder in `.cache/entwuerfe/start-und-hafenauswahl/` (nicht im Git; `bau.py` erzeugt sie). Nichts davon ist umgesetzt.
+
+- **A, ein Satz statt eines Formulars:** „Ich fahre frei mit der Hallberg-Rassy 352 in Flensburg, 3 Bft aus West, am Tag.“ Jedes Wort lässt sich antippen.
+- **B, die Seekarte ist die Auswahl:** Reviere als Kartenblätter, dann Karte über den ganzen Schirm, der Ort als Karteikarte mit Bild.
+- **C, gleich losfahren:** fertige Törns zum Antippen, alles Weitere ändert man im laufenden Spiel über eine Leiste.
+
+Empfehlung: A als Einstieg, B für die Wahl des Orts dahinter. C ist der größte Umbau, seine Vorschläge passen auch als Zeile unter den Satz von A. Offen: Desktop und Querformat, das Üben (Lektionen).
+
 Fragen und Ansätze für die Entwürfe (noch nicht geprüft):
 
 - In zwei Schritten wählen: erst Revier, dann Hafen, mit Bild und einem Satz je Ort.

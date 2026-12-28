@@ -43,7 +43,7 @@ npx tsx scripts/import-harbors.ts [id …]
 - `--nur-umgebung` trägt nur Bäume, Baumreihen und Flächen (Wald, Gebüsch, Gras, Acker, Strand) nach, allein fürs Bild. Stege,
   Boxen und Windschutz, auf die Tests abgestimmt sind, bleiben unverändert.
 - Im Hafen – wo das grobe Raster nichts taugt – wird die Hafentiefe als Richtwert eingesetzt, mit Übergang nach außen.
-- **Danmarks Dybdemodel** (`ddm` in `HARBORS`): alle 27 dänischen Häfen nehmen die Tiefen draußen daraus. Neun aus dem Ausschnitt des Kartentischs
+- **Danmarks Dybdemodel** (`ddm` in `HARBORS`): alle 31 dänischen Häfen nehmen die Tiefen draußen daraus. Neun aus dem Ausschnitt des Kartentischs
   (`ddm50-suedsee.bin.gz`), die übrigen aus einem eigenen (`ddm50-<id>.bin.gz`). `--nur-tiefen` rechnet nur ihr Raster neu, ohne Netz. Für einen neuen Hafen `ddm: '<id>'` eintragen:
   Liegt die ganze Datei in `.cache/chart/ddm_50m.dybde.tiff` (134 MB, Anmeldung), schneidet der Import den Ausschnitt selbst. Danach Ankerlieger und Tonnenpaare
   prüfen (`test-hafen.ts`): Das Modell zeigt Flachs, die EMODnet verschmiert.

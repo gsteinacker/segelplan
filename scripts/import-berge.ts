@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const HAEFEN = ['split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica',
-  'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'middelfart', 'middelfart-marina'];
+  'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'middelfart', 'middelfart-marina', 'flensburg', 'quellental', 'bockholmwik', 'langballigau', 'gelting', 'ochseninseln', 'egernsund', 'marinaminde', 'hoeruphav'];
 /** wo das andere Ufer näher liegt: Beginn der ersten Kulisse (km) */
 const NAH: Record<string, number> = { middelfart: 0.75, 'middelfart-marina': 0.8 };
 const SCHRITT = 2.5, WEIT = 36, CACHE = '.cache/berge', ZIEL = 'src/hafen/berge.json';

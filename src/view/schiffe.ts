@@ -60,6 +60,17 @@ export function buildSchiffe(liste: Schiff[]): THREE.Group {
       for (let i = 1; i < top.length; i++) seil(top[i - 1], top[i]); seil(top[top.length - 1], [-L * 0.5, bord(0), 0]);
       // Dannebrog am Heck
       const x = -L * 0.5, y = bord(0); rohr([x, y - 0.2, 0], [x - 0.7, y + 3.2, 0], 0.05, 0.04, holz); kasten(1.7, 1.1, 0.04, x - 1.45, y + 1.9, '#c8202f'); kasten(0.2, 1.12, 0.06, x - 1.15, y + 1.89, '#f4f2ec'); kasten(1.72, 0.2, 0.06, x - 1.45, y + 2.35, '#f4f2ec');
+    } else if (s.art === 'dampfer') {
+      // Salondampfer „Alexandra“ (1908): 36,96 × 7,17 m (Deutsche Digitale Bibliothek); Aufbauten und Farben geschätzt
+      const bord = (t: number) => 2.1 + 3.4 * (t - 0.45) ** 2, weiss = '#f0eee6', holz = '#9a6a3a', glas = '#22303a';
+      rumpf((t) => Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.6) / 0.4) ** 2.2)) * Math.min(1, 0.62 + t * 1.6), bord, [[0, 0.22, '#7a2a26'], [0.22, 0.84, s.farbe], [0.84, 1, weiss]], '#b08a58');
+      const D = 1.9;
+      kasten(L * 0.6, 2.1, B * 0.66, -L * 0.06, D, weiss); for (const z of [1, -1]) for (let i = 0; i < 11; i++) kasten(1, 0.8, 0.1, L * (-0.33 + i * 0.054), D + 0.9, glas, z * B * 0.33);
+      kasten(L * 0.66, 0.14, B * 0.92, -L * 0.06, D + 2.1, weiss); kasten(2.6, 2, B * 0.42, L * 0.14, D + 2.24, holz); kasten(2.7, 0.7, B * 0.43, L * 0.14, D + 3.2, glas); kasten(3.2, 0.12, B * 0.52, L * 0.14, D + 4.24, weiss);
+      rohr([L * 0.03, D + 2.2, 0], [L * 0.01, D + 8, 0], 0.62, 0.58, s.schlot ?? '#d9a441'); rohr([L * 0.0125, D + 7.3, 0], [L * 0.01, D + 8.05, 0], 0.62, 0.61, '#1c1f22');
+      for (const [x, h] of [[0.3, 12], [-0.32, 11]]) { rohr([L * x, D, 0], [L * x - 0.6, D + h, 0], 0.16, 0.07, holz); for (const z of [1, -1]) seil([L * x - 1.2, D + 0.4, z * B * 0.42], [L * x - 0.55, D + h * 0.9, 0]); }
+      seil([L * 0.3 - 0.6, D + 12, 0], [L * 0.5, bord(1), 0]); seil([L * 0.3 - 0.6, D + 12, 0], [-L * 0.32 - 0.6, D + 11, 0]); seil([-L * 0.32 - 0.6, D + 11, 0], [-L * 0.5, bord(0), 0]);
+      for (const z of [1, -1]) for (const y of [0.5, 1]) seil([-L * 0.38, D + 2.24 + y, z * B * 0.45], [L * 0.26, D + 2.24 + y, z * B * 0.45]);
     } else {
       // Inselfähre: vorn und achtern Klappen, offenes Autodeck zwischen hohen Seiten, Salon und Brücke darüber
       const form = (t: number) => Math.min(1, 0.72 + 3.2 * Math.min(t, 1 - t)), D = 2.9, weiss = '#eef0ef', glas = '#1b2730';

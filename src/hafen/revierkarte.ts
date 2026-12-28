@@ -59,10 +59,14 @@ export function revierkarte(o: { waehle: (id: string) => void; zu: () => void })
     karte.style.setProperty('--rk-form', `${r.breit} / ${r.hoch}`);
     karte.style.setProperty('--rk-zahl', String(r.breit / r.hoch));
     const blatt = el('div', { class: 'rk-blatt', html: `<svg viewBox="0 0 ${r.breit} ${r.hoch}" aria-hidden="true"><path class="rk-land" d="${r.kueste}"/><path class="rk-see" fill-rule="evenodd" d="${r.seen}"/></svg>` });
+    const orte: [number, number][] = [];
     for (const id of ids) {
       const [lon, lat] = r.haefen[id], p = knopf(id, `rk-punkt${istBucht(id) ? ' bucht' : ''}`, el('i'), el('span', {}, hafenName(id).replace(' (Ankerbucht)', '')));
       p.tabIndex = -1; // mit der Tastatur wählt man in der Liste
-      p.style.left = `${((lon - w) / (e - w)) * 100}%`; p.style.top = `${((n - lat) / (n - s)) * 100}%`;
+      // Häfen am selben Ort (alter Hafen und Marina) nebeneinander, sonst deckte ein Punkt den anderen zu
+      let x = ((lon - w) / (e - w)) * 100; const y = ((n - lat) / (n - s)) * 100, form = r.hoch / r.breit;
+      while (orte.some(([a, b]) => Math.hypot(a - x, (b - y) * form) < 1.3)) x += 0.7;
+      orte.push([x, y]); p.style.left = `${x}%`; p.style.top = `${y}%`;
       blatt.append(p);
     }
     karte.replaceChildren(blatt);

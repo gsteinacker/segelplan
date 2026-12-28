@@ -66,3 +66,10 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
 - Angaben der Karte können fehlen: Code, der Wege, Hecken oder Bäume liest, muss auch ohne sie laufen (sonst bleibt der Hafen schwarz).
 - Vorlagen für ein Land passen nicht überall: Häuserzeilen, Dächer und Farben je Land prüfen, sonst stehen dänische Ziegelhäuser in Dalmatien.
 - Aussagen über Tempo nur mit Messung und Angabe des Rechners.
+
+## Ostseehäfen in Deutschland, Windräder, Ausleger
+
+- `ostsee: true` gibt deutschen Häfen Wasser, Seegras und Felder wie in Dänemark.
+- `windraeder`: Standorte aus dem Länderauszug (`power=generator`, `generator:source=wind`), bis rund 5 km um den Hafen. Gebaut in `src/view/windrad.ts`; rotes Licht nachts erst ab 100 m Gesamthöhe.
+- `ausleger: true`: schmale Ausleger statt Dalben, sichtbar nur mit dem Schalter `schwimmsteg` (ADR 0045). Beide Stellungen im Browser-Test `hafenAusleger`.
+- Liegt ein Hafen an einer Grenze, enthält ein Länderauszug nur die eigene Küste. Für die Revierkarte beide Auszüge zusammenführen.

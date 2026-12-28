@@ -1,6 +1,10 @@
 # Flensburger Förde
 
-Beauftragt am 2026-12-28, als letzter Schritt des laufenden Auftrags. Noch nichts gebaut.
+Beauftragt am 2026-12-28 als letzter Schritt, in derselben Nacht vorgezogen und gebaut: eigenes Revier mit elf neuen Einträgen (Flensburg Hafenspitze und Museumshafen, Glücksburg, Bockholmwik,
+Langballigau, Gelting-Mole, Wackerballig, Ochseninseln, Egernsund, Marina Minde, Høruphav), dazu Sønderborg aus der Südsee. Windräder (`src/view/windrad.ts`), Raps, Fernkulisse, Dampfer Alexandra.
+
+Offen: Tiefen auf der deutschen Seite nur aus EMODnet (rund 115 m Raster), Kirchtürme und Schiffsfarben geschätzt, Windräder schauen immer nach Westen, Gråsten, Schleimünde und Maasholm fehlen.
+Ausleger gibt es in Bockholmwik nur mit dem Schalter `schwimmsteg`. Die Liste unten ist der ursprüngliche Plan.
 
 ## Orte
 

@@ -1953,6 +1953,11 @@ const TESTS: Record<string, () => Promise<void>> = {
         ok(fest, `${wo}: Vorführung macht die Mittelleine am Ausleger fest`);
         ok(await page.evaluate(() => (window as any).__hafen.lessonApi.harbor.id === 'schwimmsteg'), `${wo}: spielt am Übungssteg`);
       }
+      // echter Hafen: Ausleger statt Dalben nur mit dem Schalter
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=bockholmwik&probe=${an ? '' : '-'}schwimmsteg`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const b = await page.evaluate(() => { const h = (window as any).__hafen.lessonApi.harbor; return { id: h.id, arme: h.ausleger?.length ?? 0, dalben: h.piles.length }; });
+      ok(b.id === 'bockholmwik' && (b.arme > 5) === an && (b.dalben > 5) === !an, `${wo}: Bockholmwik mit ${b.arme} Auslegern und ${b.dalben} Dalben`);
       ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();
     }
@@ -2275,7 +2280,7 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
   async hafenNeue() {
     // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet
-    const ids = ['soenderborg-stadt', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica', 'sesula', 'vinogradisce', 'stoncica', 'stiniva', 'krknjasi', 'lucice', 'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
+    const ids = ['soenderborg-stadt', 'flensburg', 'flensburg-museum', 'quellental', 'bockholmwik', 'langballigau', 'gelting', 'wackerballig', 'ochseninseln', 'egernsund', 'marinaminde', 'hoeruphav', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica', 'sesula', 'vinogradisce', 'stoncica', 'stiniva', 'krknjasi', 'lucice', 'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
     const eins = async (id: string) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });

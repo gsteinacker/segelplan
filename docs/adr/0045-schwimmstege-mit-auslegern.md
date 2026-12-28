@@ -24,6 +24,8 @@ Bisher galt jeder Steg als begehbar: Die Crew stieg überall über, wo Land näh
 - Lektion „Box mit schmalem Ausleger“: eine Leine auf den Bügel, eindampfen, dann über den Bug. Der Wind drückt vom Ausleger weg.
 - Echte Häfen können `ausleger` und `buegel` nutzen; ihre Lage kommt aus Fotos und Hafenplänen, OpenStreetMap nennt die Tragfähigkeit nicht.
 
+- Erster echter Hafen: Bockholmwik (`ausleger: true`), hinter demselben Schalter; ausgeschaltet liegen dort Dalben.
+
 ## Offen
 
 - Darf die Crew auch danebentreten (nasse Füße als Spaß)? Bisher weigert sie sich nur.

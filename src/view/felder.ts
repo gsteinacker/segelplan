@@ -3,7 +3,7 @@ import { beweidet, type Harbor } from '../hafen/harbor';
 
 // Bestellte Felder je Region. Wo Acker, Weinberg und Hain liegen, steht in OpenStreetMap (landuse=farmland, vineyard, orchard); was auf den
 // Äckern wächst, ist erfunden (Modell). Jahreszeit: Anfang Juni, da blüht später Raps noch und die Wintergerste wird schon hell.
-//   Dänemark: Raps, Weizen, Gerste, wenige Rüben. Raps ist häufiger als in Wirklichkeit, weil man ihn vom Wasser aus erkennt
+//   Dänemark und deutsche Ostseeküste: Raps, Weizen, Gerste, wenige Rüben. Raps ist häufiger als in Wirklichkeit, weil man ihn vom Wasser aus erkennt
 //   Niederlande und deutsche Nordseeküste: Kartoffeln und Rüben in Reihen, Weizen, wenig Gerste und Raps (Mischung geschätzt)
 //   Adria: Reben in Zeilen, Olivenhaine auf rötlichem Boden, Lavendel nur auf der Insel Hvar
 // Nur Bild, keine Physik.

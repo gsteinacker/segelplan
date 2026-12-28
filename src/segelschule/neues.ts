@@ -19,6 +19,13 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Neues Revier: Flensburger Förde',
+    text: 'Von der Flensburger Hafenspitze und dem Museumshafen bis Gelting: Dazu kommen Glücksburg, Bockholmwik, Langballigau und Wackerballig, auf der dänischen Seite die Ochseninseln, Egernsund mit seiner Klappbrücke, Marina Minde und Høruphav. Am Ufer blüht der Raps, dahinter drehen sich Windräder.',
+    bild: { name: 'flensburg', alt: 'Die Auguste vor der Flensburger Altstadt mit dem Dampfer Alexandra und dem Turm von St. Marien' },
+    vorn: true,
+    link: { href: '/hafenkino/?hafen=flensburg', text: 'Nach Flensburg' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Middelfart am Kleinen Belt',
     text: 'Drei neue Häfen: der alte Hafen mit Holzbooten und Kirchturm, Nyhavn rund um das Kulturhaus und die große Marina am Fænøsund. Über dem Belt stehen die alte und die neue Brücke.',
     bild: { name: 'middelfart', alt: 'Die Auguste läuft in den alten Hafen von Middelfart ein' },

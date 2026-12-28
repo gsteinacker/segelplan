@@ -6,6 +6,7 @@ import { SEE } from './brandung';
 import { TIEFENFARBE } from './harborView';
 import { FENSTERLICHT } from './mauerwerk';
 import { TOPLICHT, disposeGroup } from './rigView';
+import { windradLage } from './windrad';
 
 // Lichter bei Nacht: Molenfeuer mit Kennung, Laternen am Kai, Lichter der Stadt, Positionslaternen der Boote. Gezeichnet als
 // leuchtende Punkte mit Schein und als Streifen auf dem Wasser (zwei Zeichenaufrufe), nicht als echte Lichtquellen; nur die
@@ -140,6 +141,8 @@ export class Nachtlichter {
       this.kai.push(new THREE.Vector3(x, 5.5 - tiefer, -y));
       this.setze(this.n++, x, 5.7 - tiefer, -y, FARBE.warm, 0.75, 0.9);
     }
+    // Rotes Hinderniskennlicht auf hohen Windrädern (ab rund 100 m Gesamthöhe Pflicht, hier als festes Licht)
+    for (const w of h.windraeder ?? []) if (w.nabe + w.rotor / 2 >= 100) { const { x, y, k } = windradLage(w); this.setze(this.n++, x, (w.nabe * 1.04 + 8) * k - tiefer, -y, FARBE.R, 0.6, 0.6, 1e9); }
     // Ankerlicht: weißes Rundumlicht im Topp
     for (const n of h.neighbors) if (n.anker) this.setze(this.n++, n.x, n.boat.hull.loa * 1.4, -n.y, FARBE.W, 0.7, 1);
     if (echt) {

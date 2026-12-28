@@ -20,6 +20,8 @@ export interface BrueckenPlan {
   nah?: number; warte?: number;
   /** große Brücke mit zwei Klappen und dänischen Signalen (Sønderborg): ein Rot verboten, fünf blinkend gleich offen, fünf feste freie Fahrt */
   art?: 'zweiklappig';
+  /** wie `zweiklappig`, aber niedrige Balkenbrücke ohne Bogen mit nur einer Klappe (Egernsund, lex.dk) */
+  balken?: true;
 }
 
 /** Klappe heben oder senken (s); so nah (m) muss ein Boot sein, so weit weg, bis sie schließt (Modell) */

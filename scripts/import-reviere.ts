@@ -11,6 +11,7 @@ interface Rect { x0: number; y0: number; x1: number; y1: number }
 /** bbox S, W, N, E; binnen: Seen, die in OpenStreetMap nicht zur Küste gehören (IJsselmeer, Markermeer, Oosterschelde …), Relationen oder Wege (w…) */
 const REVIERE: { id: string; name: string; land: string; bbox: [number, number, number, number]; binnen?: string[] }[] = [
   { id: 'suedsee', name: 'Dänische Südsee', land: 'DK', bbox: [54.68, 9.35, 55.68, 11.05] },
+  { id: 'foerde', name: 'Flensburger Förde', land: 'DE', bbox: [54.70, 9.38, 54.96, 10.02] },
   { id: 'smaland', name: 'Smålandsfahrwasser', land: 'DK', bbox: [54.6, 11.05, 55.32, 12.35] },
   { id: 'nordsee', name: 'Deutsche Bucht', land: 'DE', bbox: [53.3, 6.3, 54.95, 9.1] },
   { id: 'ijsselmeer', name: 'IJsselmeer und Watten', land: 'NL', bbox: [52.35, 4.3, 53.5, 6.3], binnen: ['945096', '49368', '1321001', '1204456', '1316262'] },
@@ -131,7 +132,12 @@ for (const r of REVIERE) {
   }
   const pfad = (p: P[]) => { const q = simplify(p, 0.7); return q.length < 3 || Math.abs(area(q)) < 3 ? '' : `M${q.map(([x, y]) => `${Math.round(x * 2) / 2} ${Math.round((R.y1 - y) * 2) / 2}`).join('L')}Z`; };
   const teil = { land: landFlaechen(ketten, R).map(pfad).join(''), seen: seen.map(pfad).join('') };
-  const haefen = Object.fromEntries(PLANS.map((p) => [p, p.data.origin] as const).filter(([, q]) => q.lat > s && q.lat < n && q.lon > w && q.lon < e).map(([p, q]) => [p.id, [+q.lon.toFixed(4), +q.lat.toFixed(4)] as P]));
+  // Reviere dürfen sich überlappen (Förde und Südsee): Ein Hafen gehört zum kleinsten Ausschnitt, in dem er liegt
+  const haefen = Object.fromEntries(PLANS.map((p) => [p, p.data.origin] as const).filter(([, q]) => REVIERE.filter((x) => q.lat > x.bbox[0] && q.lat < x.bbox[2] && q.lon > x.bbox[1] && q.lon < x.bbox[3]).sort((x, y) => (x.bbox[2] - x.bbox[0]) * (x.bbox[3] - x.bbox[1]) - (y.bbox[2] - y.bbox[0]) * (y.bbox[3] - y.bbox[1]))[0] === r).map(([p, q]) => {
+    // Teilen sich zwei Häfen einen Ausschnitt, zählt die Lage des Liegeplatzes
+    const [x, y] = PLANS.some((o) => o !== p && o.data.origin.lat === q.lat && o.data.origin.lon === q.lon) && p.quayText ? p.quay : [0, 0];
+    return [p.id, [+(q.lon + x / (111320 * Math.cos((q.lat * Math.PI) / 180))).toFixed(4), +(q.lat + y / 110540).toFixed(4)] as P];
+  }));
   const teile = { id: r.id, name: r.name, land: r.land, bbox: r.bbox, breit: BREIT, hoch, kueste: teil.land, seen: teil.seen, haefen };
   out.push(teile);
   console.log(`${r.id}: ${raw.elements.length} Wege, ${lose} lose Enden, ${BREIT}×${hoch}, ${Math.round((teil.land.length + teil.seen.length) / 1024)} KB`);

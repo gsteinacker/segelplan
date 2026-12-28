@@ -6,7 +6,7 @@ import BERGE from './berge.json';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
-import { depthAt, felsHoehe, hoeheAt, imWahrzeichen, nachbarKlampen, promenadenPfaehle, type Haus, type Hausland, type HoehenGrid, type Area, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
+import { depthAt, felsHoehe, hoeheAt, imWahrzeichen, nachbarKlampen, promenadenPfaehle, type Haus, type Hausland, type HoehenGrid, type Area, type Ausleger, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
 import { pointIn } from './kai';
 import type { PlanConfig } from './plans';
 import type { Land } from '../view/flagge';
@@ -142,7 +142,9 @@ export function teicheAnLand(teiche: P[][], land: P[][], r: { x0: number; y0: nu
   });
 }
 
-export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Belegung = 'normal'): Harbor {
+/** `mitAuslegern`: Schwimmstege mit Auslegern statt Dalben, wo der Plan sie nennt (ADR 0045, Schalter „schwimmsteg“) */
+export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Belegung = 'normal', mitAuslegern = false): Harbor {
+  const holme: Ausleger[] = [], arme = mitAuslegern && !!cfg.ausleger;
   const D = cfg.data;
   const loa = own.hull.loa, beam = own.hull.beam;
   const obstacles: Obstacle[] = [];
@@ -399,7 +401,18 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     if (cfg.boxText) for (const b of boxes) { const d = Math.hypot(b.cx - cfg.box[0], b.cy - cfg.box[1]); if (d < bd) { bd = d; target = b; } }
   }
   // Dalben (doppelte zusammenfassen)
-  if (!muring) for (const b of boxes) for (const [x, y] of b.pile) {
+  // Ausleger wie am Übungssteg: zwischen je zwei Plätzen einer, 62 % der Bootslänge, mindestens 5 m
+  if (arme) for (const b of boxes) {
+    const [ex, ey] = b.pile[b.slot % 2 ? 0 : 1], c = Math.cos(b.psi), s = Math.sin(b.psi), lang = Math.max(5, 0.62 * loa), von: P = [ex + c * boxL, ey + s * boxL], bis: P = [von[0] - c * lang, von[1] - s * lang];
+    if (holme.some((h) => Math.hypot(h.bis[0] - bis[0], h.bis[1] - bis[1]) < 0.8)) continue;
+    // an Stegecken ragte er sonst in einen Platz des anderen Stegs
+    if (boxes.some((q) => (q.pier !== b.pier || q.side !== b.side || Math.abs(Math.sin(q.psi - b.psi)) > 0.1) && [0.2, 0.5, 0.8, 1].some((t) => pip(q.rect, von[0] + (bis[0] - von[0]) * t, von[1] + (bis[1] - von[1]) * t)))) continue;
+    const pts = orientedRect((von[0] + bis[0]) / 2, (von[1] + bis[1]) / 2, b.psi, lang, 0.5);
+    holme.push({ von, bis, b: 0.5 }); solids.push(pts);
+    obstacles.push({ pts, closed: true, kind: 'steg', weich: true });
+    points.push({ x: bis[0] + c * 0.25, y: bis[1] + s * 0.25, z: 0.75, kind: 'buegel' });
+  }
+  if (!muring && !arme) for (const b of boxes) for (const [x, y] of b.pile) {
     if (piles.some((q) => Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
     piles.push({ x, y });
     obstacles.push({ pts: orientedRect(x, y, 0, 0.4, 0.4), closed: true, kind: 'dalbe' });
@@ -446,6 +459,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const x = quay!.foot[0] + quay!.d[0] * along + quay!.n[0] * off, y = quay!.foot[1] + quay!.d[1] * along + quay!.n[1] * off;
       const poly = boatPoly(nb, x, y, berth!.psi);
       if (poly.some(([px, py]) => solidNear(px, py, 0.1))) return;
+      if (holme.some(({ von, bis }) => [0.1, 0.35, 0.6, 0.85, 1].some((t) => pip(poly, von[0] + (bis[0] - von[0]) * t, von[1] + (bis[1] - von[1]) * t)))) return;
       neighbors.push({ boat: nb, x, y, psi: k === 0 ? berth!.psi : berth!.psi + Math.PI, ...taufe(900 + k) });
     });
   }
@@ -485,7 +499,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   for (const s of cfg.schiffe ?? []) {
     const c = Math.cos((s.psiDeg * Math.PI) / 180), q = Math.sin((s.psiDeg * Math.PI) / 180), v = s.art === 'segler' ? 0.12 : 0.36;
     const pts = [[-0.5, -0.36], [-0.35, -0.5], [0.25, -0.5], [0.5, -v], [0.5, v], [0.25, 0.5], [-0.35, 0.5], [-0.5, 0.36]].map(([a, b]): P => [s.x + c * a * s.l - q * b * s.b, s.y + q * a * s.l + c * b * s.b]);
-    obstacles.push({ pts, closed: true, kind: 'boot' }); shelters.push({ ...bboxOf(pts), h: s.art === 'segler' ? 2.2 : 7, pts });
+    obstacles.push({ pts, closed: true, kind: 'boot' }); shelters.push({ ...bboxOf(pts), h: s.art === 'segler' ? 2.2 : s.art === 'dampfer' ? 4 : 7, pts });
   }
   for (const n of neighbors) {
     if (n.anker) legeInDenWind(n, 270);
@@ -646,9 +660,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     if (d < 1 && depth.m[k] > 0) depth.m[k] = Math.min(depth.m[k], u.depth + (depth.m[k] - u.depth) * d * d);
   }
 
+  if (arme && target) tasks.box = { ...tasks.box, title: 'In die Box mit Ausleger',
+    text: `Fahr langsam in die freie Box ${cfg.boxText} (${boxW.toFixed(1)} m breit, grün markiert). An einer Seite liegt ein schmaler Ausleger, der niemanden trägt: Die Crew zieht die Leine vom Boot aus durch den Bügel an seiner Spitze. Fest bist du mit beiden Vorleinen und einer Leine am Ausleger.`,
+    needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, tide: cfg.tide, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
-    wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,
+    id: cfg.id, name: cfg.name, tide: cfg.tide, windraeder: cfg.windraeder, ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, walmdach: cfg.walmdach, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.backstein ? 'NL' : cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : cfg.ostsee || (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger
     feuer: D.feuer.map((f) => { const w = cfg.wahrzeichen?.find((q) => Math.hypot(q.x - f.x, q.y - f.y) < 10); if (!w) return f;
@@ -656,7 +673,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
     }), laternen,
-    obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
+    ...(arme ? { ausleger: holme } : {}), obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   return hafen;
@@ -711,7 +728,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     if (voll) {
       for (const id of ['laengsseits', 'box', 'ablegen'] as TaskId[]) { const k = available.indexOf(id); if (k >= 0) available.splice(k, 1); tasks[id] = frei; }
       // Boxen voll: quer vor die Dalben, möglichst nah an der sonst freien Box
-      if (target && !muring) {
+      if (target && !muring && !arme) {
         const t0 = target, reihe = (b: Box) => boxes.filter((q) => q.pier === b.pier && q.side === b.side && Math.hypot(q.pierX - b.pierX, q.pierY - b.pierY) < loa / 2 + 0.6);
         for (const b of [...boxes].sort((p, q) => Math.hypot(p.cx - t0.cx, p.cy - t0.cy) - Math.hypot(q.cx - t0.cx, q.cy - t0.cy)).slice(0, 60)) {
           if (reihe(b).length < 3) continue;
