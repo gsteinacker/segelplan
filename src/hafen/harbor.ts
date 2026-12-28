@@ -299,6 +299,8 @@ export interface Harbor {
   shelters: Shelter[];
   /** Tide (Modell), nur wo es eine gibt */
   tide?: TidePlan;
+  /** Land, in dem der Hafen liegt (Flagge an den Fahnenmasten) */
+  nation?: string;
   /** Schleusenkammer (ADR 0033) */
   schleuse?: Kammer;
   /** Klappbrücken, die für wartende Boote öffnen */

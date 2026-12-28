@@ -528,6 +528,38 @@ function endLesson() {
   renderAufgabe();
 }
 
+/** Wo man vor der Übung war: Hafen, Ort, Wind und Aufgabe. Übungen spielen im Übungshafen, danach geht es dorthin zurück */
+let zuvor: { ort: Stelle; belegung: Belegung; task: TaskId; vorfuehrung: boolean; gust: number; currentKn: number; currentToDeg: number } | null = null;
+let gefahren = false;
+/** beim Wechsel vom Fahren in eine Übung; vorfuehrung: Sie zeigt nur, wie die laufende Aufgabe geht */
+function merkeZuvor(vorfuehrung: boolean) {
+  if (lesson || !gefahren) return;
+  zuvor = { ort: stelleJetzt(), belegung: st.belegung, task: mode === 'aufgabe' ? st.task : 'frei', vorfuehrung, gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg };
+}
+/** Aufgabe zu Ende: genau hier frei weiterfahren, Leinen bleiben fest */
+function freiWeiter() {
+  mode = 'frei'; st.task = 'frei'; ergebnis = null; bewertung = null; finished = true;
+  harborView.setTask(harbor.tasks.frei); harborView.setZone(null); plan.setZone(null);
+  freiZu = false; renderAufgabe(); freiAusblenden();
+}
+/** Übung zu Ende: zurück in den gewählten Hafen, an den Ort von vorhin; im Übungshafen einfach weiterfahren */
+async function verlasseLektion() {
+  const z = zuvor, ziel = z?.ort.hafen ?? letzteWahl.hafen; zuvor = null;
+  endLesson();
+  if (ziel === st.harbor && !z?.vorfuehrung) { freiWeiter(); return; }
+  if (ziel !== st.harbor) try { await ladePlan(ziel); } catch { freiWeiter(); showToast('Der Hafen ließ sich nicht laden. Du fährst hier frei weiter.', 'warn'); return; }
+  // inzwischen schon etwas anderes gewählt
+  if (lesson || einstellen) return;
+  if (z) { st.windKn = z.ort.windKn; st.windFromDeg = z.ort.windAus; st.gust = z.gust; st.currentKn = z.currentKn; st.currentToDeg = z.currentToDeg; } else setzeWind(letzteWahl);
+  st.belegung = z?.belegung ?? letzteWahl.belegung; st.crew = CREW;
+  st.task = z?.vorfuehrung ? z.task : 'frei'; mode = st.task === 'frei' ? 'frei' : 'aufgabe';
+  const vorher = stelle; if (z) stelle = { ...z.ort, name: 'von vorhin' };
+  setHarbor(ziel);
+  stelle = vorher; renderStelle(); schreibeAdresse();
+  freiZu = false; renderAufgabe(); freiAusblenden();
+  showToast(`Zurück: ${harbor.name}`);
+}
+
 function lessonApi(): LessonApi {
   const env = environment(simTime);
   const twa = -deg(Math.atan2(Math.sin(env.windFrom - sim.psi), Math.cos(env.windFrom - sim.psi)));
@@ -1249,11 +1281,11 @@ function renderAufgabe() {
   aufgabeCard.classList.toggle('mini', aufgabeMini);
   aufgabeCard.replaceChildren(
     el('div', { class: 'lesson-head' }, ...(frei ? [] : [el('span', { class: 'tag' }, 'Aufgabe')]), el('b', {}, frei ? 'Frei fahren' : harbor.tasks[st.task].title),
-      ...(!frei && vor ? [knopf('▶ Vorführen', () => startLesson(vor, true), 'ghost', 'Das Boot fährt die Aufgabe einmal selbst vor, mit Erklärung zum Nachmachen (im Übungshafen)')] : []),
+      ...(!frei && vor ? [knopf('▶ Vorführen', () => { merkeZuvor(true); startLesson(vor, true); }, 'ghost', 'Das Boot fährt die Aufgabe einmal selbst vor, mit Erklärung zum Nachmachen (im Übungshafen)')] : []),
       knopf(aufgabeMini ? '▾' : '▴', () => { clearTimeout(freiUhr); aufgabeMini = !aufgabeMini; localStorage.setItem('hafen.aufgabe.klein', aufgabeMini ? '1' : '0'); renderAufgabe(); }, 'ghost fold', aufgabeMini ? 'Text zeigen' : 'Text einklappen – mehr Sicht'),
-      ...(frei ? [knopf('✕', () => { freiZu = true; renderAufgabe(); }, 'ghost fold', 'Schließen')] : [])),
+      frei ? knopf('✕', () => { freiZu = true; renderAufgabe(); }, 'ghost fold', 'Schließen') : knopf('✕', freiWeiter, 'ghost fold', 'Aufgabe beenden, von hier aus frei weiterfahren')),
     el('p', { class: 'intro' }, harbor.tasks[st.task].text),
-    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`, ...(bewertung ? bewertungsText(bewertung) : [])), el('div', { class: 'btnrow' }, knopf('↺ Nochmal', restart, 'primary'), rueckblickKnopf(), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
+    ...(ergebnis ? [el('div', { class: 'result' }, el('b', {}, '✓ Geschafft'), ` ${ergebnis}`, ...(bewertung ? bewertungsText(bewertung) : [])), el('div', { class: 'btnrow' }, knopf('Frei weiterfahren', freiWeiter, 'primary', 'Aufgabe beenden und von hier aus fahren, wohin du willst'), knopf('↺ Nochmal', restart), rueckblickKnopf(), knopf('Anders einstellen', () => oeffneLeiste()))] : []),
   );
 }
 
@@ -1342,6 +1374,8 @@ function setzeWind(w: Wahl) { st.windKn = w.windKn; st.windFromDeg = w.windFromD
 /** Wahl der Startleiste ins Spiel übernehmen und an den Start setzen */
 function uebernimm(w: Wahl, vorschau: boolean) {
   const l = w.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === w.lektion) : undefined;
+  if (l && !vorschau) merkeZuvor(false);
+  if (!l) zuvor = null;
   if (lesson) endLesson();
   mode = w.modus === 'lektion' ? 'frei' : w.modus;
   setzeWind(w);
@@ -1361,6 +1395,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   // Das Spiel steht: ein Rechenschritt auf einer Kopie, damit die Segel im Bild schon zum Wind stehen
   if (vorschau) { step(mp, { ...sim }, input, environment(simTime), obstacles(), DT); return; }
   letzteWahl = w;
+  if (!l) gefahren = true;
   zaehle('modus', w.modus);
   if (!l) zaehle('hafen', hafenId);
   if (!l && w.belegung !== BELEGUNG_STANDARD) zaehle('belegung', w.belegung);
@@ -1450,7 +1485,7 @@ function renderLesson() {
   const again = el('button', { type: 'button', class: 'ghost' }, '↺ Lektion neu');
   again.addEventListener('click', () => restart());
   const end = el('button', { type: 'button', class: 'ghost' }, 'Beenden');
-  end.addEventListener('click', endLesson);
+  end.addEventListener('click', () => void verlasseLektion());
   const fold = el('button', { type: 'button', class: 'ghost fold', title: lessonMini ? 'Lektion ganz zeigen' : 'Nur den aktuellen Schritt zeigen – mehr Sicht' }, lessonMini ? '▾' : '▴');
   fold.addEventListener('click', () => { lessonMini = !lessonMini; localStorage.setItem('hafen.lektion.klein', lessonMini ? '1' : '0'); renderLesson(); });
   lessonCard.classList.toggle('mini', lessonMini);

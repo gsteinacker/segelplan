@@ -2043,6 +2043,18 @@ const TESTS: Record<string, () => Promise<void>> = {
       await auf(); await klick('[data-revier=suedsee]'); await page.waitForSelector('.sb-grosskarte .rk-punkt');
       await page.goBack(); await sleep(300);
       ok(await page.evaluate(() => document.querySelector<HTMLElement>('#startbild')?.dataset.seite === 'start' && !document.querySelector<HTMLElement>('#startbild')!.hidden), `${wo}: Zurück-Taste führt vom Revier in den Überblick`);
+      // Aufgabe beenden: an Ort und Stelle frei weiter. Übung beenden: zurück in den gewählten Hafen, an den Ort von vorhin
+      await auf('hafen=bagenkop&'); await klick('[data-fenster=aufgabe]'); await klick('#sd-fenster [data-aufgabe=laengsseits]'); await bereit(); await klick('#startdock .los'); await sleep(900);
+      const ort = () => page.evaluate(() => { const H = (window as any).__hafen; return { hafen: H.st.harbor, aufgabe: H.st.task, x: H.sim.x, y: H.sim.y }; }), fern = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
+      const mitA = await ort(); await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.title.startsWith('Aufgabe beenden, von hier aus'))!.click(); }); const ohneA = await ort();
+      ok(mitA.aufgabe === 'laengsseits' && ohneA.aufgabe === 'frei' && ohneA.hafen === 'bagenkop' && fern(mitA, ohneA) < 5, `${wo}: Aufgabe beendet, frei weiter an derselben Stelle (${fern(mitA, ohneA).toFixed(1)} m)`);
+      await klick('#neubtn'); await sleep(500); await klick('[data-fenster=aufgabe]');
+      await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('#sd-fenster button')].find((b) => b.textContent!.startsWith('Übungen'))!.click(); });
+      await page.evaluate(() => { [...document.querySelectorAll<HTMLButtonElement>('#startbild .sb-zeile')].find((b) => !b.disabled && b.offsetHeight)!.click(); }); await bereit(); const vorher = await ort(); await klick('#startdock .los'); await sleep(900);
+      const inUebung = await ort();
+      await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent === 'Beenden')!.click(); }); await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'bagenkop', { timeout: 20000 }).catch(() => {}); await sleep(300);
+      const zurueck = await ort();
+      ok(inUebung.hafen === 'uebung' && zurueck.hafen === 'bagenkop' && zurueck.aufgabe === 'frei' && fern(vorher, zurueck) < 12, `${wo}: Übung beendet, wieder in Bagenkop am Ort von vorhin (${fern(vorher, zurueck).toFixed(1)} m)`);
       // Aus dem Hafen geöffnete Seiten führen in den Hafen zurück, nicht in den Überblick
       await auf('hafen=bagenkop&');
       for (const [f, text] of [['boot', 'alle'], ['aufgabe', 'Übungen'], ['ort', 'Häfen in der Nähe']]) {

@@ -14,7 +14,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 5 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
-| **E** | Boden, Ufer und Landschaft | 8 | E9 bis E11, E14 und E15 fertig |
+| **E** | Boden, Ufer und Landschaft | 6 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 20 | |
@@ -137,7 +137,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E3 Altstadtpflaster** in [Ærøskøbing][aeroeskoebing] und [Svendborg][svendborg-stadt]; heller Kalkstein in [Rovinj][rovinj], [Krk][krk], [Rab][rab], [Trogir][trogir], [Hvar][hvar].
 - [x] **E4 Promenaden** in [Pula][pula], [Rovinj][rovinj], [Mali Lošinj][losinj], [Split][split], [Trogir][trogir], [Hvar][hvar] (2026-12-28, `src/view/promenade.ts`, an der Adria aus hellem Kalkstein).
 - [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
-- [ ] **E6 Windräder:** In den Niederlanden stehen sie seit 2026-12-28 um 14 Orte. Offen: Größe meist geschätzt; Räder nach dem Wind drehen.
+- [x] **E6 Windräder** drehen sich nach dem Wind und stehen bei Flaute (2026-12-28). Größe meist geschätzt.
 - [ ] **E7 Boote an Kanalufern** bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
 - [ ] **E8 Kleinteile, Segeltuch und Metall:** Dämmerung siehe E15; [Fotorealismus](fotorealismus.md).
 - [x] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
@@ -159,7 +159,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
   **Behoben 2026-12-28** (auch auf anderen Geräten gemeldet): Mit den Laternen, dem Schatten und auf „Einfach“ mit dem Dunst änderte sich der Aufbau aller Zeichenprogramme, 43 bis 48 wurden neu übersetzt. Jetzt bleiben Lichter und Dunst gleich gebaut, es sind noch 9 bis 11; im Simulator Nacht 0,03 statt 13,7 s.
   Netz und Umfang gemessen: 0,6 bis 1 MB je Hafen, rund 60 Programme und 0,6 bis 1 Mio. Dreiecke. Offen: ein echtes älteres Tablet; weniger Programme beim Laden (E19).
 - [ ] **E19 Weniger Zeichenprogramme beim Laden** (aus E16): rund 60 je Hafen bei 130 bis 200 Materialien; ähnliche zusammenlegen, dann startet ein Hafen auf langsamen Geräten schneller.
-- [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
+- [x] **E12 Typische Pflanzen je Region** (2026-12-28, `src/view/kuestenleben.ts`): Oleander und Agaven an der Adria, Kartoffelrosen an Strand und Dünen der Nordsee, Schafe auf den Deichen; Strandhafer gab es schon ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
 

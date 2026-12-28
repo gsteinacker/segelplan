@@ -19,8 +19,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Nach der Aufgabe einfach weitersegeln',
+    text: 'Ist eine Aufgabe geschafft oder beendet, fährst du an Ort und Stelle frei weiter. Beendest du eine Übung, bist du wieder in deinem Hafen, dort, wo du vorher warst.',
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Flanieren an der Riva',
-    text: 'In Pula, Rovinj, Mali Lošinj, Split, Trogir und Hvar säumen jetzt helle Promenaden mit Laternen, Bänken und Cafés das Ufer. In Hamburg, Bremerhaven, Stade, Vegesack und vielen anderen Stadthäfen reicht das Pflaster bis an die Kaikante, wo vorher Wiese war.',
+    text: 'In Pula, Rovinj, Mali Lošinj, Split, Trogir und Hvar säumen jetzt helle Promenaden mit Laternen, Bänken und Cafés das Ufer. In Hamburg, Bremerhaven, Stade, Vegesack und vielen anderen Stadthäfen reicht das Pflaster bis an die Kaikante, wo vorher Wiese war. Dazu Oleander und Agaven an der Adria, Kartoffelrosen auf den Nordseeinseln, Schafe auf den Deichen und Windräder, die sich nach dem Wind drehen.',
     link: { href: '/hafenkino/?hafen=trogir', text: 'An die Riva von Trogir' },
   },
   {

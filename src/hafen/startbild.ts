@@ -258,7 +258,7 @@ export function startbild(o: Opt): Startbild {
     return LESSON_TAGS.flatMap((tag) => {
       const ls = HARBOR_LESSONS.filter((l) => l.tag === tag && da.has(l.id)); if (!ls.length) return [];
       return [ueber(tag, `${ls.filter((l) => fertig.has(l.id)).length} von ${ls.length}`), el('div', { class: 'sb-liste' }, ...ls.map((l) => {
-        const nein = gehtNicht(l, boot), b = knopf(`sb-zeile${L.stand().lektion?.id === l.id ? ' an' : ''}`, () => fahre({ modus: 'lektion', lektion: l.id, hafen: l.setup.hafen?.startsWith('schleuse') ? 'schleuse' : 'uebung' }), el('b', {}, l.title, fertig.has(l.id) ? el('span', { class: 'ue-ok', 'aria-label': 'geschafft' }, ' ✓') : null), el('small', {}, nein ?? l.kurz));
+        const nein = gehtNicht(l, boot), b = knopf(`sb-zeile${L.stand().lektion?.id === l.id ? ' an' : ''}`, () => fahre({ modus: 'lektion', lektion: l.id }), el('b', {}, l.title, fertig.has(l.id) ? el('span', { class: 'ue-ok', 'aria-label': 'geschafft' }, ' ✓') : null), el('small', {}, nein ?? l.kurz));
         b.disabled = !!nein; b.dataset.lektion = l.id; return b;
       }))];
     });

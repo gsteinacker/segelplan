@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { baueFelsband, baueUferfels, UFER_SCHRITT, type Felspunkt, type Uferpunkt } from './uferfels';
 import { baueBildbaeume } from './baumbild';
 import { buildPalmen } from './palmen';
+import { buildAgaven, buildBluehend, buildSchafe } from './kuestenleben';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { BESTELLT, bestelle, type Felder } from './felder';
@@ -327,7 +328,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const fest = h.areas.filter((a) => a.kind === 'steg');
     const teile = buildKleinteile(dinge.filter((d) => bodenAn(d.x, d.y) >= 0), (x, y) => { const s = fest.find((a) => inPoly(a.pts, x, y)), k = bodenAn(x, y); return s ? s.top : LAND_TOP + (land[k] ? huegel[k] : 0); },
       // Kräne zeigen zum Wasser, alles andere steht, wie es will
-      (art, x, y) => { if (art !== 'kran') return hash(x, y) * 6.28; let best = 0, tief = -1; for (let i = 0; i < 16; i++) { const w = (i * Math.PI) / 8, k = bodenAn(x + Math.cos(w) * 5, y + Math.sin(w) * 5); const v = k < 0 || land[k] ? 0 : 1 + dWasserInnen(x + Math.cos(w) * 5, y + Math.sin(w) * 5); if (v > tief) { tief = v; best = w; } } return best; });
+      (art, x, y) => { if (art !== 'kran') return hash(x, y) * 6.28; let best = 0, tief = -1; for (let i = 0; i < 16; i++) { const w = (i * Math.PI) / 8, k = bodenAn(x + Math.cos(w) * 5, y + Math.sin(w) * 5); const v = k < 0 || land[k] ? 0 : 1 + dWasserInnen(x + Math.cos(w) * 5, y + Math.sin(w) * 5); if (v > tief) { tief = v; best = w; } } return best; }, h.nation);
     if (teile) group.add(teile);
   }
   function dWasserInnen(x: number, y: number) { let r = 0; while (r < 12) { const k = [0, 1, 2, 3, 4, 5].some((i) => { const q = bodenAn(x + Math.cos(i * 1.05) * r, y + Math.sin(i * 1.05) * r); return q >= 0 && land[q]; }); if (k) break; r += 1; } return r; }
@@ -336,6 +337,39 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const saum = linien.filter((l) => l.art === 'weg' && l.pts.some(([x, y]) => Math.hypot(x, y) < 450) && !h.pflaster?.some((p) => l.pts.some(([x, y]) => inPoly(p, x, y)))).flatMap((l) => [3.2, 4.4, -3.2, -4.4].map((q): P[] => l.pts.map(([x, y], i) => {
     const [ax, ay] = l.pts[Math.max(0, i - 1)], [bx, by] = l.pts[Math.min(l.pts.length - 1, i + 1)], lang = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / lang) * q, y + ((bx - ax) / lang) * q];
   })));
+  // Küstenleben: Zufallsorte im Umkreis des Hafens, die zur Bedingung passen
+  const zellhoehe = (x: number, y: number) => { const k = bodenAn(x, y); return LAND_TOP - 0.03 + (k < 0 ? 0 : huegel[k]); };
+  const streue = (versuche: number, hoechst: number, weit: number, passt: (k: number, x: number, y: number) => boolean) => {
+    const orte: { x: number; y: number; z: number }[] = [];
+    for (let i = 0; i < versuche && orte.length < hoechst; i++) {
+      const w = hash(i, 17.3) * 6.2832, r = Math.sqrt(hash(29.1, i)) * weit, x = Math.cos(w) * r, y = Math.sin(w) * r, k = bodenAn(x, y);
+      if (k >= 0 && land[k] && !haus[k] && !wald[k] && !teich[k] && (schotter?.[k * 4 + 3] ?? 0) < 40 && passt(k, x, y)) orte.push({ x, y, z: zellhoehe(x, y) });
+    }
+    return orte;
+  };
+  if (h.haeuser?.land === 'hr' || h.kueste) {
+    // Oleander an Hauswänden, Agaven am felsigen Ufer
+    group.add(buildBluehend(streue(9000, 170, 420, (k) => dHaus[k] > 0.8 && dHaus[k] < 3.6 && dWasser[k] > 5 && !acker[k]), 'oleander'));
+    group.add(buildAgaven(streue(9000, 110, 420, (k) => dWasser[k] > 3 && dWasser[k] < 16 && dHaus[k] > 5 && dHafen[k] > 7)));
+  } else if (h.tide) {
+    // Kartoffelrosen am Rand von Strand und Dünen
+    const dStrand = strand.some(Boolean) ? abstand(strand, nx, ny, zelle) : null;
+    if (dStrand) group.add(buildBluehend(streue(14000, 260, 700, (k, x, y) => dStrand[k] < 22 && dWasser[k] > 9 && dHaus[k] > 4 && dHafen[k] > 6 && rauschen(x / 14, y / 14) > 0.52), 'rose'));
+  }
+  // Schafe auf den Deichen der Nordsee und am IJsselmeer: Gruppen auf Krone und Böschung, nicht in der Stadt
+  if (dDeich && !h.pflaster && (h.tide || h.haeuser?.land === 'nl')) {
+    const schafe = linien.filter((l) => l.art === 'deich').flatMap((l, n) => l.pts.slice(1).flatMap(([bx, by], i) => {
+      const [ax, ay] = l.pts[i], lang = Math.hypot(bx - ax, by - ay), aus: { x: number; y: number; z: number; psi: number; liegt: boolean }[] = [];
+      for (let s = hash(n, i) * 9; s < lang; s += 5 + hash(s, n) * 9) {
+        const x0 = ax + ((bx - ax) * s) / lang, y0 = ay + ((by - ay) * s) / lang;
+        if (Math.hypot(x0, y0) > 750 || rauschen(x0 / 60 + 4, y0 / 60) < 0.55) continue;
+        const q = (hash(x0, y0) - 0.5) * 9, x = x0 - ((by - ay) / lang) * q, y = y0 + ((bx - ax) / lang) * q, k = bodenAn(x, y);
+        if (k >= 0 && land[k] && !haus[k] && !wald[k] && dWasser[k] > 2.5 && dHaus[k] > 9 && dHafen[k] > 6 && (schotter?.[k * 4 + 3] ?? 0) < 40) aus.push({ x, y, z: zellhoehe(x, y), psi: hash(y0, x0) * 6.28, liegt: hash(x0 + 1, y0) < 0.35 });
+      }
+      return aus;
+    })).slice(0, 140);
+    if (schafe.length) group.add(buildSchafe(schafe));
+  }
   if (h.naturufer) {
     const an = (r: Uint8Array | Float32Array, x: number, y: number) => { const i = Math.floor((x - b.x0) / zelle), j = Math.floor((y - b.y0) / zelle); return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : r[j * nx + i]; };
     group.add(buildNaturufer(h, { hash, rauschen, land: (x, y) => !!an(land, x, y), hafenFern: (x, y) => an(dHafen, x, y), strand: (x, y) => !!an(strand, x, y),
