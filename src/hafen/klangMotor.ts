@@ -87,6 +87,9 @@ function schwinger(ein: Float32Array, aus: Float32Array, moden: [number, number,
   }
 }
 
+/** Der Nutzer fand den ersten Wurf zu hell (2026-12-28): Resonanzen tiefer, der Druckstoß selbst als Bass dazu, weniger Nageln. Hier nachstellen */
+const TIEFER = { rohr: 0.8, block: 0.75, nageln: 0.6, bass: 0.55, kante: 0.2 };
+
 /** Eine nahtlose Schleife mit SPIELE Arbeitsspielen. x: Lage im Drehzahlbereich 0 … 1, zugleich die Last (der Propeller verlangt mit der Drehzahl mehr) */
 export function motorSchleife(m: Motorart, x: number, z: Zufall = Math.random): Float32Array<ArrayBuffer> {
   const u = m.drehzahl[0] + (m.drehzahl[1] - m.drehzahl[0]) * x, n = Math.round((SPIELE * 120 * RATE) / u), spiel = n / SPIELE;
@@ -115,13 +118,16 @@ export function motorSchleife(m: Motorart, x: number, z: Zufall = Math.random): 
     schlag[(t + Math.round(spiel * (0.31 + 0.02 * z()))) % n] += 0.25 * h;
   }
   const vor = Math.min(n, Math.round(0.3 * RATE));
+  // Bass: der Druckstoß selbst, geglättet (Tiefpass um 110 Hz, zweimal), wie ihn Rumpf und Deck weitertragen
+  const tief = new Float32Array(n), kt = 1 - Math.exp((-2 * Math.PI * 110) / RATE); let t1 = 0, t2 = 0;
+  for (let i = -vor; i < n; i++) { t1 += kt * (auspuff[(i + n) % n] - t1); t2 += kt * (t1 - t2); if (i >= 0) tief[i] = t2; }
   // Zu hören ist an der Öffnung nicht der Druck, sondern seine Änderung: Das hebt die Mitten, ohne sie bliebe auf kleinen Lautsprechern nichts übrig
   let davor = auspuff[n - 1];
   for (let i = 0; i < n; i++) { const p = auspuff[i]; auspuff[i] = (p - davor) * 6; davor = p; }
-  for (let i = 0; i < n; i++) aus[i] = 0.35 * auspuff[i];
+  for (let i = 0; i < n; i++) aus[i] = TIEFER.kante * auspuff[i] + TIEFER.bass * Math.min(1, 0.003 / m.stoss * (m.winkel.length > 3 ? 0.6 : 1.8)) * tief[i];
   // Unter Last trägt die Grundresonanz weniger: Sonst trifft die Zündfolge sie bei hoher Drehzahl genau, und es brummt nur noch ein einziger Ton
-  schwinger(auspuff, aus, m.rohr.map(([f, tau, a], i) => [f, i ? tau : tau * (1 - 0.55 * x), a * (i ? 1 + 0.9 * x : 1 - 0.5 * x)]), 0.45, vor);
-  schwinger(schlag, aus, m.block, 1.5 - 0.6 * x, vor);
+  schwinger(auspuff, aus, m.rohr.map(([f, tau, a], i) => [Math.max(Math.min(f, 62), f * TIEFER.rohr) /* tiefer gibt kein Lautsprecher am Laptop wieder */, i ? tau : tau * (1 - 0.55 * x), a * (i ? 1 + 0.9 * x : 1 - 0.5 * x)]), 0.45, vor);
+  schwinger(schlag, aus, m.block.map(([f, tau, a]) => [f * TIEFER.block, tau, a]), (1.5 - 0.6 * x) * TIEFER.nageln, vor);
   // Gleichanteil weg, auf gleichen Effektivwert bringen und die Spitzen weich begrenzen: unter Last früher, das klingt rauer
   let s = 0, q = 0; for (let i = 0; i < n; i++) s += aus[i]; s /= n;
   for (let i = 0; i < n; i++) { aus[i] -= s; q += aus[i] * aus[i]; }
@@ -138,10 +144,10 @@ export function plaetschern(z: Zufall = Math.random): Float32Array<ArrayBuffer> 
     for (let i = 0; i < 0.7 * RATE; i++) huelle[(i0 + i) % n] += a * (i < an ? i / an : Math.exp(-(i - an) / ab));
   }
   let l1 = 0, l2 = 0;
-  for (let i = 0; i < n; i++) { const w = 2 * z() - 1; l1 += 0.42 * (w - l1); l2 += 0.09 * (l1 - l2); aus[i] = 0.5 * huelle[i] * (l1 - l2); }
+  for (let i = 0; i < n; i++) { const w = 2 * z() - 1; l1 += 0.16 * (w - l1); l2 += 0.03 * (l1 - l2); aus[i] = 0.75 * huelle[i] * (l1 - l2); }
   for (let b = 0; b < 420; b++) {
     const i0 = Math.floor(z() * n); if (z() > huelle[i0] + 0.1) continue;
-    const f = 380 * Math.pow(7, z()), tau = (5 / f + 0.004) * RATE, a = (0.1 + 0.25 * z()) * Math.min(1, 900 / f), dauer = Math.round(5 * tau); let ph = 0;
+    const f = 150 * Math.pow(5, z()), tau = (5 / f + 0.004) * RATE, a = (0.1 + 0.25 * z()) * Math.min(1, 350 / f), dauer = Math.round(5 * tau); let ph = 0;
     for (let i = 0; i < dauer; i++) { ph += (6.2832 * f * (1 + (0.12 * i) / tau)) / RATE; aus[(i0 + i) % n] += a * Math.sin(ph) * Math.exp(-i / tau) * Math.min(1, i / 12); }
   }
   // Naht: Das Rauschen ist ohne Gedächtnis über die Schleife hinweg, ein kurzes Überblenden genügt

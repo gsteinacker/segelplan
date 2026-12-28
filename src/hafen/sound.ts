@@ -221,14 +221,14 @@ export class HarborSound {
     const ab = stufe(0.05, STUFEN[1], x), auf = stufe(STUFEN[1], 0.95, x);
     [1 - ab, ab * (1 - auf), auf].forEach((g, i) => e.stufen[i].gain.setTargetAtTime(g, t, 0.08));
     const m = this.maschine, an = this.phase === 'laeuft' ? 1 : 0;
-    m.filter.frequency.setTargetAtTime(1500 + 3200 * last, t, 0.15);
-    m.druck.gain.setTargetAtTime(3 * last, t, 0.2);
+    m.filter.frequency.setTargetAtTime(950 + 1900 * last, t, 0.15);
+    m.druck.gain.setTargetAtTime(3 + 2 * last, t, 0.2);
     m.gain.gain.setTargetAtTime(mute * art.laut * (an ? 0.14 + 0.21 * last : this.phase === 'anlasser' ? 0.05 : 0), t, this.phase === 'aus' ? 0.3 : 0.12);
     this.kuehlwasser?.gain.setTargetAtTime(mute * an * art.wasser * (0.07 + 0.05 * x), t, 0.25);
     // Schraubenwasser: achteraus wirft die Schraube den Strahl gegen den Rumpf, voraus geht er nach hinten weg und verliert sich mit der Fahrt
     const w = this.schraube, zurueck = s.throttle < 0, fahrt = Math.min(1, s.speed / 2.5);
     w.gain.gain.setTargetAtTime(mute * an * (zurueck ? 0.2 : 0.06 * (1 - 0.7 * fahrt)) * Math.pow(x, 0.8) * (1 + 0.5 * this.wandern), t, 0.3);
-    w.filter.frequency.setTargetAtTime(170 + (zurueck ? 330 : 160) * x, t, 0.3);
+    w.filter.frequency.setTargetAtTime(130 + (zurueck ? 200 : 100) * x, t, 0.3);
     w.lfo.frequency.setTargetAtTime((u / 60 / 2.5) * 0.5, t, 0.3); // Welle rund 2,5-fach untersetzt (Richtwert); halber Umlauf je Schwall, geschätzt
   }
   /** Anlasser: Surren des Ritzels, von jeder Verdichtung gebremst */
