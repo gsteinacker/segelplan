@@ -328,7 +328,7 @@ Es fehlt:
 - [ ] **M23 Bauten (A8, A9):** Als Nächstes das Klimahaus in [Bremerhaven][bremerhaven] (Glashülle statt Backstein)? Soll die Schule auf [Helgoland][helgoland] erscheinen? Soll der Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss wachsen (mehr Daten, längeres Laden)?
 - [ ] **M24 Schiffe (C3, C4):** Soll der Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger wachsen? In [Ærøskøbing][aeroeskoebing] löst laut Presse 2026 eine Elektrofähre die alte ab: umstellen? Gibt es Fotos oder Maße der „Bonavista“ in [Marstal][marstal]?
 - [ ] **M25 Containerhafen (C8):** Vom Neuen Hafen aus liegt die Stromkaje 3 bis 7 km entfernt und ist klein am Horizont. Reicht das, oder soll es einen eigenen Startplatz auf der Weser direkt davor geben? Stimmen die Farben der Brücken (blau, rot, grau geschätzt)?
-- [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus? Eintrag in „Was ist neu“ für Stavoren vor dem Livegang ergänzen.
+- [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
 
 ## O. Übungen großartig machen
 

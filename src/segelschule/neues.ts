@@ -20,6 +20,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Durch die Schleuse in Stavoren',
+    text: 'Vom IJsselmeer geht es jetzt durch die Johan Frisosluis in den Kanal nach Friesland und wieder zurück. Über der Kammer liegt eine Klappbrücke: Grün wird es erst, wenn sie ganz offen ist.',
+    link: { href: '/hafenkino/?hafen=stavoren&zeit=tag', text: 'Nach Stavoren' },
+  },
+  {
     datum: '2026-12-28', app: 'Alle Apps', titel: 'Seekarten zum Heranholen',
     text: 'Den Hafenplan (Taste 4) kannst du jetzt vergrößern und verschieben: Untiefen, Tonnen und deine Lage in der Rinne sind viel besser zu erkennen. Auch am Kartentisch gibt es Knöpfe zum Vergrößern, etwa für die Einfahrt von Marstal.',
     link: { href: '/hafenkino/?hafen=dyvig&zeit=tag', text: 'In die Dyvig' },
