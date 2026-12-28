@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hoeheAt, imTurm, imWahrzeichen, type Haeuser3d, type Harbor, type Hausland } from '../hafen/harbor';
-import { FENSTERLICHT, satteldach } from './mauerwerk';
+import { FENSTERLICHT, istHalle, satteldach } from './mauerwerk';
 import { mitSichtkegel } from './sichtkegel';
 import { gekappt, walmdach } from './walmdach';
 import { baueHauszeilen, hinterZeile } from './hauszeile';
@@ -37,17 +37,30 @@ const STILE = {
   dkZiegel: { ziegel: true, fenster: [1.1, 1.5, 2.3, 3], laeden: 0, scheiben: [2, 1], wand: ['#b0523a'], dach: ['#a94f33'], sockel: '#5a3a30', laden: '#444444', tuer: ['#3a3f42', '#5a3a30'], rahmen: '#f0eee8' },
   // Fachwerk nach Fotos aus Faaborg (Holkegade, Nygade; commons.wikimedia.org, gesehen 2026-12-27): dunkle Balken, Felder in Ocker, Orange und Weiß. Die Balken zeichnet der Shader, sie kosten kein Dreieck
   dkFach: { ziegel: false, fenster: [0.95, 1.2, 2.1, 2.6], laeden: 0, scheiben: [2, 3], wand: ['#e0ae4e', '#d9803f', '#efe8d6', '#e6bd68', '#cf6f3c', '#efe8d6'], dach: ['#a94f33', '#b45a3a', '#9a4630'], sockel: '#23211f', laden: '#444444', tuer: ['#1f5a4a', '#5a2a22'], rahmen: '#eeece4' },
+  // Norddeutschland: roter Klinker oder heller Putz, weiße Sprossenfenster, rote und anthrazitfarbene Pfannen (sanier.de, fertighaus.de, gelesen 2026-12-28; Farbtöne und Verteilung geschätzt)
+  de: { ziegel: true, fenster: [1.15, 1.35, 2.5, 2.8], laeden: 0, scheiben: [2, 2], wand: ['#96503c', '#8a4636', '#a5604a', '#efeae0', '#9c5a42', '#e8dfca', '#7f4538', '#dcd9d0'], dach: ['#a65a3c', '#4b4c4f', '#945039', '#b06545', '#55504e'], sockel: '#4d4843', laden: '#2f4d3c', tuer: ['#27493a', '#2b415c'], rahmen: '#f0eee8' },
+  // große Häuser ab etwa 1950: breite Fenster, glatte Fassaden, Flachdach mit Attika
+  deNeu: { ziegel: true, fenster: [1.9, 1.5, 3, 3], laeden: 0, scheiben: [2, 1], wand: ['#e4e1d9', '#a8674f', '#d3cfc4', '#8d5341', '#c9c4b6', '#eceae4'], dach: ['#6c6d6c', '#77766f'], sockel: '#6a6762', laden: '#444444', tuer: ['#3a4347', '#59605f'], rahmen: '#d9dbd9' },
+  // Fachwerk an der Unterelbe: dunkle Balken, Felder aus Backstein oder hell gestrichen (Farben geschätzt)
+  deFach: { ziegel: true, fenster: [0.95, 1.25, 2.1, 2.7], laeden: 0, scheiben: [2, 3], wand: ['#9a5540', '#efeae0', '#a86048', '#e9e0cc', '#8f4a38'], dach: ['#a65a3c', '#945039', '#b06545'], sockel: '#4d4843', laden: '#2f4d3c', tuer: ['#27493a', '#5a2a22'], rahmen: '#f0eee8' },
 } satisfies Record<string, Stil>;
 type StilName = keyof typeof STILE;
 const NAMEN = Object.keys(STILE) as StilName[];
 const nachJahr = (jahr: number): StilName => (jahr > 0 && jahr < 1850 ? 'nlAlt' : jahr > 0 && jahr < 1945 ? 'nlMitte' : 'nlNeu');
 
 /** Dachneigung gegenüber `satteldach` (gut 40°): Dänemark steiler, Mittelmeer flach (Faustregel) */
-const NEIGUNG: Record<Hausland, number> = { dk: 1.15, nl: 1.1, hr: 0.5 };
-/** Kroatien: verwinkelte und breite Häuser tragen flache Walmdächer, so geneigt wie die Satteldächer. Große Hallen und Hotels, oder wo der First
- *  zu hoch würde, bleiben flach (Faustregel). In Dänemark steiler,
- *  zu hohe oben abgeplattet, und nur in Häfen, die damit durchgesehen sind (`walmdach` in plans/index.ts) */
-const WALM: Partial<Record<Hausland, { neigung: number; grund: number; first: number; /** höchste Ecken; was höher würde als first, wird oben abgeplattet */ ecken?: number }>> = { hr: { neigung: 0.45, grund: 1200, first: 5 }, dk: { neigung: 0.85, grund: 2500, first: 5.5, ecken: 200 } };
+const NEIGUNG: Record<Hausland, number> = { dk: 1.15, nl: 1.1, hr: 0.5, de: 1.2 };
+/** Verwinkelte und breite Häuser. Kroatien: verwinkelte und breite Häuser tragen flache Walmdächer, so geneigt wie die Satteldächer. Große Hallen und Hotels, oder wo der First
+ *  zu hoch würde, bleiben flach (Faustregel). In Dänemark und Deutschland steiler,
+ *  zu hohe oben abgeplattet. In den Niederlanden sind die Dächer vermessen */
+const WALM: Partial<Record<Hausland, { neigung: number; grund: number; first: number; /** höchste Ecken; was höher würde als first, wird oben abgeplattet */ ecken?: number }>> = { hr: { neigung: 0.45, grund: 1200, first: 5 }, dk: { neigung: 0.85, grund: 2500, first: 5.5, ecken: 200 }, de: { neigung: 0.9, grund: 2500, first: 5.5, ecken: 200 } };
+/** Großer Neubau mit echtem Flachdach (Faustregel, Deutschland): ab 400 m² und vier Geschossen. Kein Mangel, siehe scripts/hafen-maengel.ts */
+export const neubau = (land: Hausland | undefined, grund: number, hoch: number) => land === 'de' && grund >= 400 && hoch >= 12;
+/** Bekommt ein verwinkeltes oder breites Haus ein geneigtes Dach? Auch für scripts/hafen-maengel.ts */
+export function walmFuer(land: Hausland, p: [number, number][], grund: number, hoch: number): P3[][] | null {
+  const wm = WALM[land]; if (!wm || grund > wm.grund || (wm.ecken && hoch > 18) || neubau(land, grund, hoch)) return null;
+  return walmdach(p, wm.neigung, 0.3, wm.ecken);
+}
 /** Höhe, die der Import ohne Angabe einträgt (scripts/import-harbors.ts): nur dann werden Geschosse geschätzt */
 const OHNE_ANGABE = 6.5;
 
@@ -87,7 +100,7 @@ const WAND = /* glsl */ `
     float breit = vWand.y / achsen, i = min(achsen - 1.0, floor(q.x / breit)), j = min(reihen - 1.0, floor(q.y / fe.w));
     vec2 l = vec2(q.x - (i + 0.5) * breit, q.y - j * fe.w);
     float z = hz(vec2(i + floor(vWand.y * 7.0) + vStil.y * 31.0, j)), hoch = fe.y * (j > 0.5 && id <= NL_MITTE ? 0.82 : 1.0), unten = min(0.85, fe.w - hoch - 0.35);
-    if (id == FACH) {
+    if (id == FACH || id == DE_FACH) {
       // Ständer neben den Fenstern und zwischen den Achsen, Riegel an Schwelle, Brüstung, Sturz und Geschoss
       float dx = min(abs(abs(l.x) - fe.x * 0.5 - 0.17), breit * 0.5 - abs(l.x)), dy = min(min(l.y, abs(fe.w - l.y)), min(abs(l.y - 0.72), abs(l.y - 0.98 - fe.y)));
       float holz = max(1.0 - smoothstep(0.075 - px.x, 0.075 + px.x, dx), 1.0 - smoothstep(0.075 - px.y, 0.075 + px.y, dy));
@@ -137,7 +150,7 @@ const TAFELN = [
   tafel('FENSTER', (s) => s.fenster, 'vec4'), tafel('ART', (s) => [+s.ziegel, s.laeden, ...s.scheiben], 'vec4'),
   tafel('SOCKEL', (s) => rgb(s.sockel), 'vec3'), tafel('LADEN', (s) => rgb(s.laden), 'vec3'), tafel('RAHMEN', (s) => rgb(s.rahmen), 'vec3'),
   tafel('TUER_A', (s) => rgb(s.tuer[0]), 'vec3'), tafel('TUER_B', (s) => rgb(s.tuer[1]), 'vec3'),
-  `const int HR = ${NAMEN.indexOf('hr')}; const int NL_MITTE = ${NAMEN.indexOf('nlMitte')}; const int FACH = ${NAMEN.indexOf('dkFach')};`,
+  `const int HR = ${NAMEN.indexOf('hr')}; const int NL_MITTE = ${NAMEN.indexOf('nlMitte')}; const int FACH = ${NAMEN.indexOf('dkFach')}; const int DE_FACH = ${NAMEN.indexOf('deFach')};`,
 ].join('\n');
 
 function material(art: 'wand' | 'dach'): THREE.MeshStandardMaterial {
@@ -251,11 +264,11 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     const mx = b.pts.reduce((q, v) => q + v[0], 0) / b.pts.length, my = b.pts.reduce((q, v) => q + v[1], 0) / b.pts.length;
     if (h.wahrzeichen?.some((w) => imWahrzeichen(w, mx, my))) return; // dort steht das eigens gebaute Wahrzeichen
     const f = flaeche(b.pts), p = f > 0 ? b.pts : [...b.pts].reverse(), boden = b.boden ?? 1.3;
-    const eigen = !!b.halle, halle = eigen || werkhalle(p, b.h - boden, land), top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = halle ? 'dkStadt' : land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : land === 'dk' && !b.fest && Math.abs(f) < 260 && Math.abs(f) > 30 && zufall(k + 130) < (h.fachwerk ?? 0) ? 'dkFach' : land;
+    const eigen = !!b.halle, halle = eigen || werkhalle(p, b.h - boden, land) || (land === 'de' && b.h - boden <= 9 && istHalle(p)), top = boden + (hinterZeile(h, (x, y) => innen(p, x, y)) ? 5.5 : bildhoehe(b.h - boden, Math.abs(f), land, geschosse, k)), stil: StilName = halle ? 'dkStadt' : land === 'nl' ? wahl(['nlAlt', 'nlMitte', 'nlNeu'] as const, k + 90) : neubau(land, Math.abs(f), top - boden) ? 'deNeu' : (land === 'de' ? top - boden < 11 : land === 'dk' && !b.fest) && Math.abs(f) < 260 && Math.abs(f) > 30 && zufall(k + 130) < (h.fachwerk ?? 0) ? (land === 'de' ? 'deFach' : 'dkFach') : land;
     const wm = WALM[land], flach = h.umgebung?.flach.some(([x, y]) => innen(p, x, y)), s = flach || b.zelt || eigen ? null : satteldach(p, top);
-    const w0 = s || flach || eigen || !wm || (land !== 'hr' && !h.walmdach && !b.zelt) || Math.abs(f) > wm.grund || (wm.ecken && top - boden > 18) ? null : walmdach(p, wm.neigung, 0.3, wm.ecken), hoch = w0 ? Math.max(...w0.flat().map((v) => v[2])) : 0,
+    const w0 = s || flach || eigen ? null : walmFuer(land, p, Math.abs(f), top - boden), hoch = w0 ? Math.max(...w0.flat().map((v) => v[2])) : 0,
       walm = !wm || hoch <= wm.first ? w0 : !wm.ecken ? null : geschosse[1] === 1 ? dorfdach(w0!, hoch, wm.first) : gekappt(w0!, wm.first);
-    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = halle && !eigen ? '#6d7476' : b.fest ? b.roof : wahl(STILE[stil].dach, k + 500), wand = halle && !eigen ? wahl(HALLENWAND, k + 300) : b.fest ? b.color : undefined, fuss = boden - 0.05;
+    const traufe = s ? s.traufe : top - (walm ? 1 : 0.25), dach = halle && !eigen ? '#6d7476' : b.fest && stil !== 'deNeu' ? b.roof : wahl(STILE[stil].dach, k + 500), wand = halle && !eigen ? wahl(HALLENWAND, k + 300) : b.fest && stil !== 'deFach' ? b.color : undefined, fuss = boden - 0.05;
     p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if (Math.hypot(bx - ax, by - ay) > 0.05) netz.wand([[ax, ay, fuss], [bx, by, fuss], [bx, by, traufe], [ax, ay, traufe]], boden, halle ? boden : traufe /* ohne Fenster */, stil, k, wand); });
     // Schornstein am First: vier Wände und ein Deckel je Haus (Dänemark; Lage erfunden)
     const schlot = (x: number, y: number, first: number) => {
@@ -266,7 +279,16 @@ export function haeuserAusUmriss(h: Harbor, land: Hausland, geschosse: [number, 
     const mitSchlot = h.fachwerk && land === 'dk' && !b.fest && Math.abs(f) > 45 && Math.abs(f) < 500;
     if (walm && mitSchlot) { const s0 = walm.flat().reduce((p0, v) => (v[2] > p0[2] ? v : p0)); schlot(s0[0], s0[1], traufe + s0[2]); }
     if (walm) { for (const t of walm) netz.dach(t.map(([x, y, z]) => [x, y, traufe + z]), dach); return; }
-    if (!s) { netz.dach(p.map(([x, y]) => [x, y, traufe]), dach); return; }
+    if (!s) {
+      // Neubau: Dachfläche hinter der Attika, darauf ein Aufbau für Aufzug und Lüftung, wo der Schwerpunkt im Umriss liegt
+      const neu = stil === 'deNeu', oben = neu ? traufe - 0.6 : traufe; netz.dach(p.map(([x, y]) => [x, y, oben]), dach);
+      if (neu && [[-3, -3], [3, -3], [3, 3], [-3, 3]].every(([u, v]) => innen(p, mx + u, my + v))) {
+        const q: P[] = [[mx - 2.6, my - 2], [mx + 2.6, my - 2], [mx + 2.6, my + 2], [mx - 2.6, my + 2]];
+        q.forEach(([ax, ay], i) => { const [bx, by] = q[(i + 1) % 4]; netz.wand([[ax, ay, oben], [bx, by, oben], [bx, by, oben + 2.6], [ax, ay, oben + 2.6]], oben, oben, 'deNeu', k, '#b9bbb8'); });
+        netz.dach(q.map(([x, y]): P3 => [x, y, oben + 2.6]), dach);
+      }
+      return;
+    }
     const g = s.g.getAttribute('position'), ecke = (i: number): P3 => [g.getX(i), -g.getZ(i), traufe + (g.getY(i) - traufe) * NEIGUNG[land]];
     // satteldach: erst vier Dreiecke Dach, dann die beiden Giebel
     for (let i = 0; i < g.count; i += 3) { const t = [ecke(i), ecke(i + 1), ecke(i + 2)]; if (i < 12) netz.dach(t, dach); else netz.wand(t, boden, traufe, stil, k, wand); }

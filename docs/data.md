@@ -224,6 +224,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
 - Farben, Fenster, Türen und Läden sind erfunden (`STILE` in `src/view/haeuser.ts`), ebenso die Geschosszahl in Dänemark und Kroatien.
 - **Dächer in Kroatien:** OpenStreetMap kennt dort kaum Dachformen, gemessene Häuser gibt es nicht. Schmale Rechtecke tragen Satteldächer, alle übrigen Umrisse bis
   1200 m² flache Walmdächer aus dem geraden Skelett des Umrisses (`src/view/walmdach.ts`). Faustregel, kein Abbild der echten Dächer.
+  Deutschland: roter Klinker oder heller Putz mit weißen Sprossenfenstern nach allgemeinen Beschreibungen (sanier.de, fertighaus.de, gelesen 2026-12-28); Farbtöne, Neigung, Verteilung, Neubauten und Fachwerk sind geschätzt.
 - **Wahrzeichen der Adria** (Kirchen, Kastell und Augustustempel in Pula): Lage und Grundriss aus OpenStreetMap, auf Rechtecke vereinfacht. Höhen und Farben geschätzt, außer
   Sv. Eufemija in Rovinj, den Türmen von Rab und Sv. Martin in Vrsar. Angenommen ist die Lage des Kirchturms in Mali Lošinj. Der trockene Boden mit Kalkflecken ist erfunden.
 

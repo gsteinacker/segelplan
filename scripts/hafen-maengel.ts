@@ -14,7 +14,7 @@ import { ladePlan, PLANS } from '../src/hafen/plans';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { HARBOR_BOATS } from '../src/model/boats';
 import { satteldach } from '../src/view/mauerwerk';
-import { walmdach } from '../src/view/walmdach';
+import { neubau, walmFuer } from '../src/view/haeuser';
 
 type P = [number, number];
 const flaeche = (p: P[]) => p.reduce((s, [ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; return s + ax * by - bx * ay; }, 0) / 2;
@@ -45,8 +45,8 @@ for (const cfg of PLANS.filter((p) => !namen.length || namen.includes(p.id))) {
     haeuser++;
     const p = flaeche(b.pts) > 0 ? b.pts : [...b.pts].reverse();
     if (!b.zelt && satteldach(p, b.h)) continue;
-    // hr: immer; dk und ohne Bauweise: nur mit `walmdach`; nl ohne vermessene Häuser: nie
-    const kann = land === 'hr' || ((land === 'dk' || !land) && (h.walmdach || b.zelt)) , w = kann ? walmdach(p, land === 'hr' ? 0.45 : 0.85, 0.3, land === 'hr' ? undefined : 200) : null;
+    const hoch = b.h - (b.boden ?? 1.3); if (neubau(land, f, hoch)) continue; // echtes Flachdach
+    const w = walmFuer(land ?? 'dk', p, land ? f : Math.min(f, 2500), land ? hoch : 0);
     if (w && (land !== 'hr' || Math.max(...w.flat().map((v) => v[2])) <= 5)) continue;
     flach++; const [x, y] = mitte(p); orte.push([f, `${x.toFixed(0)},${y.toFixed(0)} (${f.toFixed(0)} m²)`]);
   }
@@ -65,7 +65,7 @@ for (const cfg of PLANS.filter((p) => !namen.length || namen.includes(p.id))) {
   const hoch = stil?.gemessen ? [] : [...h.buildings, ...(h.stadt ?? [])].filter((b) => b.pts && b.h - (b.boden ?? 1.3) > 6 && !dicht(b.pts).concat([mitte(b.pts)]).some(([x, y]) => fest.some((f) => innen(f, x, y))) && !(h.wahrzeichen ?? []).some((w) => Math.hypot(w.x - mitte(b.pts!)[0], w.y - mitte(b.pts!)[1]) < 40));
   if (hoch.length) mehr.push(`hohe Häuser im Wasser oder auf Stegen: ${hoch.map((b) => `${mitte(b.pts!).map((v) => v.toFixed(0)).join(',')} (${(b.h - (b.boden ?? 1.3)).toFixed(0)} m hoch, ${Math.abs(flaeche(b.pts!)).toFixed(0)} m²)`).join(', ')}`);
   // Einträge ohne Wirkung
-  const ohne = [cfg.fachwerk && land !== 'dk' && 'fachwerk', cfg.walmdach && land === 'nl' && 'walmdach', cfg.geschosse && !stil && !cfg.ferienhaeuser && 'geschosse'].filter(Boolean) as string[];
+  const ohne = [cfg.fachwerk && land !== 'dk' && land !== 'de' && 'fachwerk', cfg.geschosse && !stil && !cfg.ferienhaeuser && 'geschosse'].filter(Boolean) as string[];
   if (ohne.length) mehr.push(`ohne Wirkung: ${ohne.join(', ')}`);
   zeilen.push({ id: cfg.id, wert: [anteil, lose.length, hoch.length], ohne, schwere: flach + 40 * lose.length + 100 * hoch.length, mehr,
     text: `${cfg.id.padEnd(20)} ${(cfg.land ?? 'DK').padEnd(3)} ${(stil?.gemessen ? 'vermessen' : land ?? 'keine').padEnd(9)} ${`${flach}/${haeuser}`.padStart(9)} ${`${anteil} %`.padStart(6)} ${String(lose.length).padStart(6)} ${String(hoch.length).padStart(8)}  ${ohne.join(', ')}` });

@@ -41,6 +41,7 @@ interface Szene {
   zoom?: number;
 }
 const SZENEN: Szene[] = [
+  { name: 'stade', hafen: 'stade', schiff: 'folkeboot', boot: { x: 34, y: 30, kurs: 265 }, kamera: [62, 48, 9], blick: [-20, -8, 4], motor: true },
   { name: 'schafe', hafen: 'vlieland', schiff: 'avenir', boot: { x: 146, y: -80, kurs: 127 }, kamera: [163, -108, 8], blick: [122, -48, 1], motor: true },
   { name: 'dannebrog', hafen: 'troense', schiff: 'folkeboot', boot: { x: -120, y: -110, kurs: 225 }, kamera: [-95, -92, 5], blick: [-190, -190, 6], motor: true, zoom: 1.4 },
   { name: 'riva', hafen: 'trogir', schiff: 'avenir', boot: { x: 150, y: 62, kurs: 14 }, kamera: [122, 44, 4.5], blick: [178, 108, 5], motor: true },

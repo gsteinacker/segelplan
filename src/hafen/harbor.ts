@@ -257,7 +257,7 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
 export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ /** Werkhalle: flaches Dach, keine Fenster */ halle?: true; zelt?: true };
 
 /** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
-export type Hausland = 'dk' | 'nl' | 'hr';
+export type Hausland = 'dk' | 'nl' | 'hr' | 'de';
 /** gemessene Häuser in dm: Baujahr, Lage, Ecken (relativ, Höhe über Gelände), Wände und Dachflächen als Nummern der Ecken */
 export interface Haeuser3d { quelle: string; haeuser: [jahr: number, x: number, y: number, ecken: number[], waende: number[][], daecher: number[][]][] }
 
@@ -310,13 +310,11 @@ export interface Harbor {
   /** Zeilen schmaler Häuser vor den Blöcken der Karte (nur Bild), Land links der Linie: Breite b, Traufhöhe h über Boden, Farben; Giebel zur Straße oder Zwerchgiebel
    *  [Lage, Breite]; Balkone als Anteil der Front; Maße nach Fotos geschätzt */
   hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; /** Fachwerk */ fach?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[]; /** Haustiefe, sonst 11 m */ tief?: number }[];
-  /** Verwinkelte und breite Häuser mit Walmdach statt Flachdach (Dänemark; in Kroatien immer) */
-  walmdach?: true;
   /** Umrisse, in denen der Boden zwischen den Häusern gepflastert ist und nichts wächst (nur Bild) */
   pflaster?: [number, number][][];
   /** Fähren und alte Segler am Kai; im Hafen feste Hindernisse */
   schiffe?: Schiff[];
-  /** Anteil der kleinen Häuser mit Fachwerk (Dänemark, Auswahl erfunden) */
+  /** Anteil der kleinen Häuser mit Fachwerk (Dänemark und Deutschland, Auswahl erfunden) */
   fachwerk?: number;
   /** Hafenpromenaden (nur Bild): Linie an der Kaikante, das Wasser liegt links */
   promenade?: [number, number][][];

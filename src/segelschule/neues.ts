@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Backstein, Fachwerk, steile Dächer',
+    text: 'Von Flensburg bis Borkum stehen jetzt norddeutsche Häuser: roter Klinker, heller Putz, weiße Sprossenfenster, in Stade auch Fachwerk. In Marstal, Vordingborg, Sønderborg und vielen anderen Orten sind aus flachen Kästen Häuser mit richtigen Dächern geworden.',
+    bild: { name: 'stade', alt: 'Folkeboot in Stade, dahinter Fachwerkhäuser und Backstein mit roten Dächern' },
+    link: { href: '/hafenkino/?hafen=stade&zeit=tag', text: 'Nach Stade' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Schafe auf dem Deich, Dannebrog im Garten',
     text: 'An der Nordsee weiden Schafe auf Deichen und Salzwiesen, daneben blühen Kartoffelrosen. In Dänemark weht der Dannebrog in vielen Gärten, an der Adria wachsen Oleander und Agaven. Windräder drehen sich nach dem Wind und stehen bei Flaute.',
     bild: { name: 'schafe', alt: 'Schafe auf der Wiese an der Hafeneinfahrt von Vlieland, das Boot läuft gerade ein' },

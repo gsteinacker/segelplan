@@ -73,19 +73,20 @@ Danach das Kachelbild für den Startbildschirm neu aufnehmen: `npx tsx scripts/s
 
 ## Dächer: welcher Eintrag wirkt wo
 
-Rechteckige Häuser bis 13 m Breite bekommen immer ein Satteldach. Alle anderen (gewinkelt oder breiter) bleiben **flach**, wenn nichts eingestellt ist:
+Rechteckige Häuser bis 13 m Breite bekommen immer ein Satteldach. Alle anderen (gewinkelt oder breiter) decken `walmFuer` und `neubau` in `src/view/haeuser.ts`, ohne Eintrag je Hafen:
 
 | Häuser gezeichnet nach | gilt für | gewinkelte und breite Häuser |
 |---|---|---|
-| Kroatien (`hr`) | `land: 'HR'` | immer Walmdach |
-| Dänemark (`dk`) | `land: 'DK'` oder ohne Angabe, ohne `ferienhaeuser` | nur mit `walmdach: true`, sonst flach |
-| Farben von Hand (`harborView.ts`) | `land: 'DE'` ohne `backstein`, Häfen mit `ferienhaeuser` | nur mit `walmdach: true`, sonst flach |
-| Niederlande (`nl`), vermessen | `land: 'NL'` mit `gemessen` | Dachform aus 3DBAG |
-| Niederlande (`nl`), nicht vermessen | `backstein: true`, also Hamburg, Bremerhaven, Cuxhaven und weitere | **immer flach, `walmdach` wirkt hier nicht** |
+| Kroatien (`hr`) | `land: 'HR'` | flaches Walmdach bis 1200 m² |
+| Dänemark (`dk`) | `land: 'DK'` oder ohne Angabe, ohne `ferienhaeuser` | Walmdach bis 2500 m² und 18 m Höhe, oben abgeplattet |
+| Deutschland (`de`) | `land: 'DE'`, ohne `ferienhaeuser` | wie Dänemark; ab 400 m² und 12 m Höhe Neubau mit echtem Flachdach und Attika |
+| Farben von Hand (`harborView.ts`) | Häfen mit `ferienhaeuser` | Walmdach bis 2500 m² |
+| Niederlande (`nl`) | `land: 'NL'` mit `gemessen` | Dachform aus 3DBAG |
 
-- `fachwerk` wirkt nur bei Dänemark. In Stade steht es im Eintrag und tut nichts.
+- Nennt die Karte ein Flachdach (`umgebung.flach`), bleibt es flach.
+- `fachwerk` ist der Anteil der kleinen Häuser (30 bis 260 m²) mit Balken, in Dänemark und Deutschland. Mit `hausfarben` wirkt es nur in Deutschland.
 - `geschosse` gilt für **jedes** Haus bis 600 m² ohne Höhe in der Karte, auch auf Pontons: Mit `[4, 6]` wird aus einem Kassenhäuschen ein Hochhaus (Hamburg).
-- Eine eigene Bauweise für Deutschland fehlt noch (Paket A in `docs/plaene/reihenfolge.md`). Bis dahin deutsche Orte ohne `backstein` und mit `walmdach: true` und `hausfarben` anlegen, wie Flensburg.
+- Niedrige, breite Hallen (`istHalle`, über 700 m² und 16 m breit) bekommen in Deutschland Wände ohne Fenster.
 
 ## Stege und Brücken
 
