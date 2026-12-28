@@ -113,7 +113,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 ## E. Boden, Ufer und Landschaft
 
 - [ ] **E1 Gras bis an den Stadtkai:** Vorsetzen in [Hamburg][hamburg], [Bremerhaven][bremerhaven], [Stade][stade], [Cuxhaven][cuxhaven], [Vegesack][vegesack]. `pflaster` setzen oder aus der Karte ableiten.
-- [ ] **E2 Übergroßes Schilf an der Kaimauer** in [Vegesack][vegesack]: `naturufer` darf an gemauerten Ufern nichts pflanzen.
+- [ ] **E2 Übergroßes Schilf an der Kaimauer** in [Vegesack][vegesack]: `naturufer` darf an gemauerten Ufern nichts pflanzen. Auch an den Steinkanten in Femø, Karrebæksminde, Kerteminde, Nyord, Bagenkop, Marstal und Svendborg (Kachelbilder vom 2026-12-28).
 - [ ] **E3 Altstadtpflaster** in [Ærøskøbing][aeroeskoebing] und [Svendborg][svendborg-stadt]; heller Kalkstein in [Rovinj][rovinj], [Krk][krk], [Rab][rab], [Trogir][trogir], [Hvar][hvar].
 - [ ] **E4 Promenaden** in [Pula][pula], [Rovinj][rovinj], [Mali Lošinj][losinj], [Split][split], [Trogir][trogir], [Hvar][hvar] (`src/view/promenade.ts`).
 - [ ] **E5 Hausfarben der Adria** nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
@@ -122,10 +122,10 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** Dämmerung als dritte Tageszeit; [Fotorealismus](fotorealismus.md).
 - [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
-  **Stand 2026-12-28:** Flensburger Förde und Dänische Südsee fertig, als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
-- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde und Dänische Südsee fertig.
+  **Stand 2026-12-28:** Flensburger Förde und alle dänischen Häfen fertig; es fehlen Elbe, Weser, Nordsee, Niederlande und Adria, als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
+- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde und alle dänischen Häfen fertig; es fehlen Elbe, Weser, Nordsee, Niederlande und Adria.
 - [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
-  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde und Dänische Südsee fertig.
+  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde und alle dänischen Häfen fertig; es fehlen Elbe, Weser, Nordsee, Niederlande und Adria.
 - [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen

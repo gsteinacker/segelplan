@@ -381,7 +381,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby liegen fest am Anleger, die Tiefen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0007, flaggen: DK_FLOTTE,
+    id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
     // aus dem Snævringen von Nordosten zwischen dem grünen Feuer und der langen Mole hinein
     start: { x: -90, y: 130, psiDeg: 222 },
@@ -393,7 +393,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Der alte Hafen von 1837 ist heute ein Kulturhafen für Holzboote. Im Snævringen läuft oft kräftiger Strom quer zur Einfahrt; stell ihn dir unter „Böen, Strom“ ein. Tiefe im Becken: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0007, flaggen: DK_FLOTTE,
+    id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', laden: () => import('./middelfart.json'), naturufer: true, walmdach: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
     start: { x: 420, y: -70, psiDeg: -35 },
     fairways: [{ line: [[420, -70], [520, -150], [546, -195], [549, -220], [558, -262]], w: 14, depth: 4 }],
@@ -402,7 +402,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Mitten im Becken steht das Kulturhaus auf einer runden Insel. Vor der Einfahrt läuft oft kräftiger Strom; stell ihn dir unter „Böen, Strom“ ein. Tiefe im Becken: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'middelfart-marina', name: 'Middelfart (Marina)', laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'middelfart-marina', name: 'Middelfart (Marina)', laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // vom Fænøsund aus Nordwest hinter die lange Mole mit dem grünen Feuer; nördlich davon ist es flach
     start: { x: -330, y: 60, psiDeg: -8 },
     fairways: [{ line: [[-330, 60], [-150, 22], [-60, 45], [60, 40], [130, -10], [190, -60]], w: 24, depth: 3 }],
@@ -517,7 +517,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Yachthafen tief in der Hørup Bucht auf Als. Südwestlich der Mole wird es schnell flach. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE,
+    id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // Schloss (Umriss aus OpenStreetMap, Relation 2415351), Marienkirche (roter Backstein, Turm von 1883) und Bymøllen: Höhen angenommen
     wahrzeichen: [{ art: 'schloss', x: -710, y: 932, psiDeg: 0, h: 15, turm: { x: -34.5, y: 32, r: 5.5, h: 17 }, fluegel: [[[-32.6, 19], [29.7, 19], [26.6, 31.7], [-34, 31.8]], [[-25, -19.2], [38.7, -19.2], [41.6, -31.3], [-21, -32]], [[-33.6, 24], [-21, 24], [-13, -18.5], [-25.5, -20.5]], [[20.5, 20], [29.7, 20], [38.7, -21], [29.5, -21]]] }, { art: 'kirchturm', x: -531, y: 1428.5, psiDeg: 16, b: 7, h: 26, helm: 18, dach: '#4b5058', wand: '#9a4a38' }, { art: 'muehle', x: -466.8, y: 874.8, psiDeg: 230, b: 9.5, h: 19, farbe: '#8a5a45' }],
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
@@ -527,7 +527,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Das ist der Yachthafen, nicht der Stadtkai am Alssund. ${OSTSEE}`,
   },
   {
-    id: 'soenderborg-stadt', stadtkai: true, name: 'Sønderborg (Stadthafen)', laden: () => import('./soenderborg-stadt.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE, molen: 'holz', motorStart: true, walmdach: true, kaiboote: true,
+    id: 'soenderborg-stadt', stadtkai: true, name: 'Sønderborg (Stadthafen)', laden: () => import('./soenderborg-stadt.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE, molen: 'holz', motorStart: true, walmdach: true, kaiboote: true,
     // P-huset, Alssund-kollegiet, Kongebrohuset und Wohnblock daneben
     flachdach: [[-33, 695], [-35, 648], [-186, 762], [0, 575]],
     // Stadtkai von Nord nach Süd: Backsteinzeile, Grau, Ocker, Weiß, Mintgrün; hinter der Gasse das kleine weiße Haus, Rosa und so weiter bis zum gelben Eckhaus
@@ -1410,7 +1410,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Marina liegt im Süden hinter der langen Bogenmole, der alte Hafen im Norden. Die Johan Frisosluis nebenan ist nicht zu befahren.',
   },
   {
-    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'dyvig', name: 'Dyvig (Ankerbucht)', laden: () => import('./dyvig.json'), naturufer: true, ferienhaeuser: 'dorf', walmdach: true, geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE, schutz: 500,
     // Badehotel: rot mit weißem Zierwerk und dunklem Dach, Grundriss aus OpenStreetMap, Fronten nach Fotos
     wahrzeichen: [{ art: 'badehotel', x: 530.7, y: 625.1, psiDeg: -5.6 }],
     // bewaldeter Hang gleich hinter dem Hotel, nach Fotos; Waldfläche aus OpenStreetMap, Baumhöhen geschätzt
@@ -1434,7 +1434,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Durchfahrt an der Sandzunge ist nur wenige Bootsbreiten breit. Halt dich genau zwischen den Tonnen, daneben wird es sofort flach. Die Tiefen dort sind geschätzt.',
   },
   {
-    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, walmdach: true, geschosse: [1, 1], dunst: 0.0006, flaggen: DK_FLOTTE, schutz: 500,
+    id: 'korshavn', name: 'Korshavn (Ankerbucht)', laden: () => import('./korshavn.json'), ferienhaeuser: true, naturufer: true, walmdach: true, geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE, schutz: 500,
     // südwestlich vor dem Haken, Kurs auf die Lücke südlich seiner Spitze
     start: { x: -430, y: -330, psiDeg: 14 },
     // Zugang um die Spitze herum; Tiefe geschätzt, das 50-m-Raster verwischt sie mit dem Strand
@@ -1608,7 +1608,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Das Binnentief liegt hinter einer Schleuse und hat keine Tide. Die Schleuse liegt außerhalb des Ausschnitts, die Tiefen sind geschätzt.',
   },
   {
-    id: 'omoe', name: 'Omø', land: 'DK', laden: () => import('./omoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    id: 'omoe', name: 'Omø', land: 'DK', laden: () => import('./omoe.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     // Omø Kirke (1828): weiß gekalkt, rote Dächer, schmaler Westturm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -237.2, y: -756.8, psiDeg: -10, b: 3.8, h: 10, helm: 5, dach: '#a1452f', wand: '#f1eee4' }],
     einzelhaus: [{ x: -230, y: -758, wand: '#f1eee4', dach: '#a1452f', h: 8.5, teile: [[[-236.6, -753.4], [-222, -756.1], [-223.1, -762.7], [-237.6, -760.2]]] }],
@@ -1624,7 +1624,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     einzelhaus: [{ x: -340, y: 20, wand: '#9a4a38', dach: '#a1452f', h: 9, teile: [[[-349.6, 14.3], [-330.7, 16.6], [-331.8, 26], [-350.7, 23.7]]] }],
     // Agersø Mølle: Lage aus OpenStreetMap, 14 m nach Osten gerückt, weil dort der Kartenausschnitt endet; Höhe und Farbe geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -351.2, y: 18.8, psiDeg: 7, b: 3.8, h: 11, helm: 5, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: -200, y: -114, psiDeg: 250, b: 9, h: 15, farbe: '#6f5a48' }],
-    schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
     start: { x: 330, y: -30, psiDeg: 187 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[420, -20], [200, -50], [60, -95], [10, -92], [-8, -70], [-30, -48], [-46, -30], [-56, -13]], w: 16, depth: 2.7 }, { line: [[-30, -48], [-50, -66], [-92, -66]], w: 12, depth: 2.7 }],
@@ -1632,7 +1632,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-85, -38], boxText: 'an einem der Stege', quay: [-60, -4], quayText: 'am Kai unterhalb der Fischerhütten',
   },
   {
-    id: 'vejroe', name: 'Vejrø', land: 'DK', laden: () => import('./vejroe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    id: 'vejroe', name: 'Vejrø', land: 'DK', laden: () => import('./vejroe.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     start: { x: 400, y: -220, psiDeg: 160 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[400, -220], [230, -170], [152, -118], [125, -95], [125, -50], [108, -28], [60, -10]], w: 18, depth: 2.8 }, { line: [[125, -95], [106, -114], [82, -133], [40, -108]], w: 12, depth: 2.8 }],
@@ -1640,7 +1640,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [95, -5], boxText: 'am nördlichen Steg', quay: [75, -44], quayText: 'am Kai der Mittelmole',
   },
   {
-    id: 'femoe', name: 'Femø', land: 'DK', laden: () => import('./femoe.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    id: 'femoe', name: 'Femø', land: 'DK', laden: () => import('./femoe.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     // Femø Kirke: weiß gekalkt, rote Dächer, Westturm mit Pyramidenhelm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: 402.7, y: -26.7, psiDeg: 5, b: 6.2, h: 13, helm: 7, dach: '#a1452f', wand: '#f1eee4' }],
     einzelhaus: [{ x: 412, y: -26, wand: '#f1eee4', dach: '#a1452f', h: 9, teile: [[[405, -22], [419.1, -20.7], [420.4, -30.1], [405.9, -30.9]]] }],
@@ -1651,7 +1651,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-95, -95], boxText: 'am Steg in der Hafenmitte', quay: [-92, -51], quayText: 'am Nordkai',
   },
   {
-    id: 'dybvig', name: 'Dybvig (Fejø)', land: 'DK', laden: () => import('./dybvig.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    id: 'dybvig', name: 'Dybvig (Fejø)', land: 'DK', laden: () => import('./dybvig.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     // Fejø Mølle: Holländermühle, Lage aus OpenStreetMap; Höhe und Farbe geschätzt
     wahrzeichen: [{ art: 'muehle', x: -11.3, y: 876.2, psiDeg: 230, b: 13, h: 20, farbe: '#6f5a48' }],
     start: { x: 300, y: -620, psiDeg: 105 },
@@ -1661,7 +1661,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [226, 140], boxText: 'am Steg gegenüber der Einfahrt', quay: [208, 149], quayText: 'am kleinen Kai',
   },
   {
-    id: 'karrebaeksminde', stadtkai: true, name: 'Karrebæksminde', land: 'DK', laden: () => import('./karrebaeksminde.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
+    id: 'karrebaeksminde', stadtkai: true, name: 'Karrebæksminde', land: 'DK', laden: () => import('./karrebaeksminde.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
     start: { x: -830, y: -155, psiDeg: 30 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-850, -165], [-745, -108], [-690, -78], [-560, -45], [-430, -15], [-340, 12], [-200, 58]], w: 30, depth: 3.2 }, { line: [[-390, -2], [-371, -20], [-366, -42], [-300, -32], [-190, 4]], w: 16, depth: 2.8 }],
@@ -1670,7 +1670,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Im Kanal nach Næstved setzt in Wirklichkeit oft kräftiger Strom. Er ist nicht nachgebildet, du kannst ihn unter „Mehr“ einstellen.',
   },
   {
-    id: 'vordingborg', name: 'Vordingborg (Nordhavn)', land: 'DK', laden: () => import('./vordingborg.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
+    id: 'vordingborg', name: 'Vordingborg (Nordhavn)', land: 'DK', laden: () => import('./vordingborg.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
     // Vor Frue Kirke: Lage aus OpenStreetMap, Bauform, Höhen und Farben angenommen
     einzelhaus: [{ x: -390, y: 441, wand: '#9a4a38', dach: '#a1452f', h: 13, teile: [[[-409.5, 435.3], [-372, 435.3], [-372, 447.6], [-409.5, 447.6]]] }],
     start: { x: 760, y: -520, psiDeg: 130 },
@@ -1682,7 +1682,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'kirchturm', x: -409.4, y: 440.2, psiDeg: 0, b: 8.2, h: 20, helm: 9, dach: '#a1452f', wand: '#9a4a38' }, { art: 'wehrturm', x: 31, y: 299, psiDeg: 0, b: 10.5, h: 26, ecken: 24, helm: { h: 10, dach: '#6f9c86', wand: '#9a5a45' } }],
   },
   {
-    id: 'stubbekoebing', stadtkai: true, name: 'Stubbekøbing', land: 'DK', laden: () => import('./stubbekoebing.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
+    id: 'stubbekoebing', stadtkai: true, name: 'Stubbekøbing', land: 'DK', laden: () => import('./stubbekoebing.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true,
     // Stubbekøbing Kirke: kräftiger Backsteinturm mit Treppengiebeln nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -140.9, y: -261.1, psiDeg: -3.5, b: 11.8, h: 19, helm: 8, dach: '#a1452f', wand: '#9a4a38', giebel: true }],
     einzelhaus: [{ x: -120, y: -264, wand: '#9a4a38', dach: '#a1452f', h: 12, teile: [[[-134.6, -257.2], [-101.1, -259.6], [-101.9, -272.2], [-135.3, -269.8]]] }],
@@ -1693,7 +1693,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [100, -92], boxText: 'an den Stegen im Yachthafen östlich des Handelshafens', quay: [-100, -66], quayText: 'am Kai im alten Handelshafen',
   },
   {
-    id: 'nyord', engstelle: true, name: 'Nyord', land: 'DK', laden: () => import('./nyord.json'), schutz: 180, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    id: 'nyord', engstelle: true, name: 'Nyord', land: 'DK', laden: () => import('./nyord.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     // Nyord Kirke (1846): achteckig, gelber Backstein, dunkles Dach mit Laterne nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'achteck', x: -23.2, y: 267.8, psiDeg: 26, r: 7.9, h: 5.5, wand: '#c9a55c', dach: '#2f3135' }],
     einzelhaus: [{ x: -23.2, y: 267.8, wand: '#c9a55c', dach: '#2f3135', h: 3 }],
@@ -1716,7 +1716,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-255, -262], boxText: 'an der Brücke des Yachthafens', quay: [62, -262], quayText: 'an der alten Schiffsbrücke',
   },
   {
-    id: 'kerteminde', stadtkai: true, name: 'Kerteminde', land: 'DK', laden: () => import('./kerteminde.json'), schutz: 180, naturufer: true, dunst: 0.0008, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
+    id: 'kerteminde', stadtkai: true, name: 'Kerteminde', land: 'DK', laden: () => import('./kerteminde.json'), schutz: 180, naturufer: true, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
     // St.-Laurentii-Kirche (Backstein, rotes Ziegeldach) und Svanemøllen: Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -439.5, y: -249.7, psiDeg: -2, b: 8, h: 17, helm: 6, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: -288.4, y: 482, psiDeg: 150, b: 11.5, h: 20, farbe: '#e8e2d2' }],
     start: { x: 420, y: 150, psiDeg: 130 },
