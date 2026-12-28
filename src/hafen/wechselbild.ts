@@ -33,7 +33,7 @@ export function wechselbild(unten: () => number): Wechselbild {
       name.textContent = hafenName(id); stand.textContent = `${hafenOrt(id)} · wird geladen …`;
       karte.replaceChildren();
       root.style.setProperty('--wb-unten', `${unten()}px`); root.style.setProperty('--wb-hoch', `${platz() - 24}px`);
-      karte.hidden = platz() < (document.body.classList.contains('mit-startbild') ? 170 : 90);
+      karte.hidden = platz() < 170;
       root.classList.remove('weg'); root.hidden = false;
       void lagekarte(id).then((k) => { if (k && n === nr && !karte.firstChild) karte.replaceChildren(k); }, () => { /* ohne Karte bleibt der Name */ });
     },

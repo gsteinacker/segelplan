@@ -80,7 +80,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `ansteuerung` | Ansteuerung nach Sicht: Beispiel mit vorgemachter Strecke, Marke per Mausklick, Vorführung biegt an jedem Wegpunkt selbst ab |
 | `buecher` | mehrere Bücher gleichzeitig, nach vorn holen, einzeln und alle schließen |
 | `maus` | echte Mausklicks: Wegpunkte setzen, im Törn per Klick in die Karte peilen, im Rundumblick auf ein Objekt zuhalten, nachts ein gemeldetes Feuer peilen |
-| `hafenStart` | Hafenkino auf Desktop, Smartphone hoch und quer: Startleiste mit Vorgaben (frei fahren, unter Segeln), Bild zeigt Hafen und Antrieb sofort, auflandig kein Absegeln, Auswahlkasten „Üben“ im Bild (im echten Hafen nur freie Aufgaben, Escape schließt ihn), „Leinen los“ lässt die Leiste zu „↺ Neu“ verschwinden, Quelle im Bild, Windanzeige frei, im Spiel gilt der Entwurf erst mit „Neu starten“, Lektion mit eigener Crew; Smartphone: Kopfleiste ab 360 px ganz im Bild, fünf Instrumente ohne Wischen, Ansicht-Knopf schaltet reihum, Windanzeige klein und aufklappbar; „Frei fahren“ verschwindet von selbst; Drehsinn des Propellers wählbar |
+| `hafenStart` | Hafenkino auf Desktop, Smartphone hoch und quer: Leiste mit Vorgaben (frei fahren, unter Segeln), jedes ihrer Fenster ganz im Bild, Bild zeigt Hafen und Antrieb sofort, auflandig kein Absegeln, nur Aufgaben, die es im Hafen gibt, Escape schließt nur das Fenster, alle Übungen wählbar, „Leinen los“ lässt die Leiste zu „↺ Neu“ verschwinden, Quelle im Bild, Windanzeige frei, im Spiel gilt der Entwurf erst mit „Neu starten“, Lektion mit eigener Crew; Smartphone: Kopfleiste ab 360 px ganz im Bild, fünf Instrumente ohne Wischen, Ansicht-Knopf schaltet reihum, Windanzeige klein und aufklappbar; „Frei fahren“ verschwindet von selbst; Drehsinn des Propellers wählbar |
 | `hafenLeinen` | Hafenkino auf Desktop und Smartphone, im 3D-Bild: Klampe antippen wählt die Leine daran, Poller antippen lässt die Crew die Vorleine dorthin umlegen; eine Frage in einer Lektion: falsche Antwort mit Begründung, richtige schaltet weiter |
 | `hafenBoote` | Hafenkino: jedes Boot wird ohne Shader- und Skriptfehler gezeichnet, Fender nur ohne Segel, Wiegen unter 1° (auch Nachbarboote), Marstal mit Steinmolen |
 | `hafenStufen` | Hafenkino in jeder Darstellungsstufe (ADR 0025), Marstal und Birkholm auf dem Desktop, Marstal auf dem Smartphone: keine Shader- und GL-Fehler, Bild weder schwarz noch überstrahlt noch leer, Spiegelbild nur in „hoch“; Knopf ✨ schaltet reihum und merkt sich die Wahl; bei vorgespielten 18 Bildern/s sinkt erst die Auflösung, dann die Stufe, bei 5 beides zusammen; die gesunkene Stufe ist getrennt von der eigenen Wahl gemerkt. Misst nicht, wie flüssig das Bild wirklich ist (`E2E_LOG=1` zeigt die Bildwerte) |
@@ -101,6 +101,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenRad` | Steuerrad im Kreis drehen und seitlich ziehen, bis zum Anschlag, an vier Bildschirmgrößen |
 | `hafenSchalter` | Schalter (ADR 0042), derzeit keiner: alte Probe-Links, alte Einstellungen und eine kaputte Datei stören nicht |
 | `hafenStelle` | Stelle merken: Start am Ort aus dem Link, Hinweis bei Land, unsinnige Werte schaden nicht, Dialog am Rechner und auf dem Handy |
+| `hafenStartbild` | Startbildschirm vom ersten Bild an: Kacheln, „Neu mischen“, Suche, Revier, Bootsseite, Leiste, Zurück-Taste, Tageszeit; Aufgabe und Übung beenden |
 | `hafenRevierkarte` | Revierkarte: Hafen auf der Karte wählen (breit und Smartphone); Lemmer im Ort, wartende Boote fahren durch die Brücke |
 | `hafenVorhaben` | Leinenkasten ohne Auswahl der Ansage (ADR 0037); goldene Ringe zeigen das Vorhaben der Crew vor dem Belegen, am Smartphone und am Rechner |
 | `hafenKuehe` | Dyvig: drei Kühe käuen wieder, die stehende hebt den Kopf vor dem Boot; bei „Bewegung reduzieren“ still |
@@ -146,6 +147,6 @@ Hinweise zu den Läufen:
 
 ## Safari auf iPhone und iPad (Simulator)
 
-`npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=startbild] [--aus=<Ordner>]` öffnet Startseite, Hafenkino, Fahrt, Hilfe, Segelplan und Kartentisch in echtem Safari, macht Bilder und meldet Fehler sowie
+`npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=reffen] [--aus=<Ordner>]` öffnet Startseite, Hafenkino, Fahrt, Hilfe, Segelplan und Kartentisch in echtem Safari, macht Bilder und meldet Fehler sowie
 Text und Knöpfe, die herausragen oder abgeschnitten sind. Braucht einen Mac mit Xcode, dauert rund eine halbe Minute und läuft nur von Hand, nicht vor dem Push. `safaridriver` findet die Simulatoren von Xcode 27 nicht; darum liefert
 das Skript die App mit einem kleinen Botenskript aus. Vorhandene Geräte: `xcrun simctl list devices available`. Nicht neben den Browser-Tests laufen lassen.

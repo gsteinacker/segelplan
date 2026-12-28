@@ -37,7 +37,6 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 
 | Schalter | Was | Lokal | Live | Mehr |
 |---|---|---|---|---|
-| `startbild` | neuer Startbildschirm | [an](http://localhost:5173/hafenkino/?probe=startbild) · [aus](http://localhost:5173/hafenkino/?probe=-startbild) | seit 2026-12-28 für alle an, [aus](https://auguste-von-orust.de/hafenkino/?probe=-startbild) | Paket D, [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md) |
 | `reffen` | Reffen, Zeiten zum Setzen und Bergen | [an](http://localhost:5173/hafenkino/?probe=reffen) · [aus](http://localhost:5173/hafenkino/?probe=-reffen) | [an](https://auguste-von-orust.de/hafenkino/?probe=reffen) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-reffen) | H2, M2, [ADR 0044](../adr/0044-reffen-und-segelzeiten.md) |
 | `schwimmsteg` | Lektion „Box mit schmalem Ausleger“ | [an](http://localhost:5173/hafenkino/?probe=schwimmsteg) · [aus](http://localhost:5173/hafenkino/?probe=-schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-schwimmsteg) | H3, M3, [ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md) |
 | `schwimmsteg` | Ausleger im echten Hafen Bockholmwik | [an](http://localhost:5173/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | wie oben |
@@ -101,7 +100,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 
 ## D. Startdialog, Hafen- und Bootswahl
 
-Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal ansehen](http://localhost:5173/hafenkino/?probe=startbild), [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md)); die alte Startleiste bleibt bis zur Entscheidung. Noch nicht live.
+Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://auguste-von-orust.de/hafenkino/), [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md)). Das alte Startmenü blitzte beim Laden kurz auf (gemeldet); es ist samt Schalter ausgebaut.
 
 - [x] **D1 Bootsauswahl** mit Bildern, Bootsseite mit gemessenen Balken
 - [x] **D2 Startseite** mit Fotokacheln: letzte Fahrt, Törns und Aufgaben, alle Reviere
@@ -266,7 +265,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 
 Entscheiden:
 
-- [x] **M1 Neuer Startbildschirm** ([lokal ansehen](http://localhost:5173/hafenkino/?probe=startbild)): so einschalten, oder was fehlt? **Antwort 2026-12-28:** eingeschaltet für alle.
+- [x] **M1 Neuer Startbildschirm** so einschalten, oder was fehlt? **Antwort 2026-12-28:** eingeschaltet für alle.
 - [ ] **M2 Reffen einschalten?** [Live ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=reffen). Passt die Dauer? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
 - [ ] **M3 Übungssteg mit schmalen Auslegern einschalten?** [Lektion live](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg), [Bockholmwik live](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg). Wie weich ist der Anschlag, darf die Crew danebentreten?
 

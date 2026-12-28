@@ -378,11 +378,7 @@ body.compact .foulbtn { bottom: calc(var(--tab-h) + var(--helm-h) + 54px); }
 :is(#lesson, #aufgabe) a.theory { color: var(--acc); white-space: nowrap; }
 
 
-/* ── Startleiste: Einstellungen vor dem Start, flach unter dem Bild ── */
-#startleiste { display: none; position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 12px; padding: 14px 16px; transform-origin: 0 0;
-  grid-template-columns: 264px 220px 180px 136px minmax(0, 1fr) auto; gap: 0 18px; align-items: center; background: rgba(10, 27, 44, 0.9); }
-body.einstellen #startleiste { display: grid; }
-body.leiste-fliegt #startleiste { display: grid; z-index: 8; pointer-events: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* ── Leiste vor dem Start (startbild.css) ── */
 /* Solange sie offen ist, bleibt alles andere weg – das Bild soll zu sehen sein */
 body.einstellen :is(#right, #hud, #helm, #windgauge, #mobbtn, #lampbtn, #mobtag, #lesson, #aufgabe, #quelle, .foulbtn, #topbar .viewbar, #topbar #neubtn) { visibility: hidden !important; pointer-events: none !important; }
 body.einstellen #topbar :is(.viewbar, #cambtn, #neubtn) { display: none; }
@@ -406,91 +402,15 @@ body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #neubtn.da { animation: neu-da-ruhig 4s step-end 1; } }
 @keyframes neu-da-ruhig { 0% { border-color: var(--gold); color: var(--gold); } 100% { border-color: var(--line); color: inherit; } }
 
-#startleiste > div { min-width: 0; }
-/* lange Hafennamen dürfen ihre Spalte nicht aufweiten, sonst liegen sie über dem Nachbarfeld */
-.sl-paar > * { min-width: 0; }
-#startleiste select { width: 100%; min-width: 0; padding: 0 8px; }
-/* Alle Felder gleich: Beschriftung oben, Bedienelement in einer Höhe darunter; je Spalte zwei Felder, so liegen die Zeilen auf einer Linie */
-#startleiste { --sl-h: 36px; }
-.sl-paar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; align-self: start; }
-.sl-was > :is(.sl-hin, .sl-uebung) { box-sizing: border-box; height: calc(var(--sl-h) + 20px); margin-top: 0; margin-bottom: 0; }
-.sl-was > .sl-hin { padding-top: 20px; min-height: 0; line-height: 1.35; }
-/* leuchten sollen nur die erste Wahl und „Leinen los“ */
-#startleiste .seg button.on { box-shadow: none; }
-#startleiste .sl-antrieb .seg button.on { background: rgba(51, 225, 255, .2); color: var(--text); box-shadow: inset 0 0 0 1px rgba(51, 225, 255, .55); }
-.sl-paar .select { margin: 0; gap: 4px; }
-.sl-paar :is(.select .lbl, .sl-feld > span) { display: block; margin: 0 0 4px; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
-.sl-paar .select .lbl { margin: 0; }
-/* mit Tide und Belegung drei Felder: zweite Spalte statt dritter Zeile */
-:is(body:not(.compact), body.compact.side-sheet) .sl-breit .sl-lage { grid-template: auto auto / 1fr 1fr; grid-auto-flow: column; }
-@media (min-width: 1261px) { body:not(.compact) #startleiste.sl-breit { grid-template-columns: 232px 200px 170px 212px minmax(0, 1fr) auto; } }
-#startleiste .sl-paar :is(select, .seg) { height: var(--sl-h); box-sizing: border-box; }
-#startleiste .sl-paar .seg button { padding: 0 6px; min-height: 0; }
-#startleiste select:disabled { opacity: .55; }
-#startleiste .seg { display: flex; }
-#startleiste .seg button { flex: 1; padding: 7px 6px; }
-#startleiste .seg button:disabled { opacity: .45; cursor: default; }
-#startleiste :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sl-hin { margin: 8px 2px 0; min-height: 34px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 .sl-hin.warn { color: var(--gold); }
 .sl-feld > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
-/* Übung wählen: Knopf mit zwei Zeilen, darüber der Kasten mit allen Themen */
-.sl-uebung { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 6px 10px; }
-.sl-uebung > span { min-width: 0; }
-.sl-uebung::after { content: '▴'; color: var(--acc); }
-.sl-uebung[aria-expanded=true] { border-color: var(--acc); }
-.ue-titel, .ue-kurz { display: block; }
-.ue-titel { font-weight: 600; line-height: 1.3; }
-.ue-kurz { font-size: 12px; line-height: 1.35; color: var(--muted); }
-.sl-uebung :is(.ue-titel, .ue-kurz) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#uebungen { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(100% + 8px); max-height: calc(100dvh - var(--leiste, 150px) - 84px); padding: 14px 16px; overflow-y: auto; overscroll-behavior: contain; background: #0d2237; text-align: left; }
-.ue-kopf { display: flex; justify-content: space-between; align-items: center; font-size: 15px; margin-bottom: 8px; }
-.ue-zu { width: 34px; height: 32px; padding: 0; }
-.ue-hin { margin: 0 0 10px; color: var(--gold); line-height: 1.6; }
-.ue-liste { columns: 235px; column-gap: 18px; }
-.ue-gruppe { margin-bottom: 12px; }
-.ue-gruppe summary { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 8px; cursor: pointer; list-style: none; font-size: 12px; font-weight: 700; color: var(--acc); break-after: avoid; }
-.ue-gruppe summary::-webkit-details-marker { display: none; }
-.ue-zahl { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
-#startleiste .ue { display: block; width: 100%; padding: 4px 8px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; text-align: left; border: 1px solid transparent; border-radius: 8px; background: none; break-inside: avoid; }
-#startleiste .ue:hover:not(:disabled) { background: rgba(255,255,255,0.06); }
-#startleiste .ue.frei { border-color: var(--line); margin-bottom: 3px; }
-#startleiste .ue.an { border-color: var(--acc); background: rgba(51,225,255,0.14); }
-#startleiste .ue:disabled { opacity: .45; cursor: default; }
+/* Revierkarten: Zwischenbild beim Hafenwechsel und Startbildschirm */
 .ue-ok { color: var(--acc2); }
-body.compact #uebungen { bottom: 0; max-height: none; height: calc(100dvh - 60px); padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
-body.compact .ue-kopf { position: sticky; top: -10px; z-index: 1; margin: -10px -12px 6px; padding: 10px 12px 8px; background: #0d2237; }
-body.compact .ue-zu { width: 44px; height: 40px; }
-body.compact .ue-gruppe { margin-bottom: 4px; break-inside: avoid; }
-body.compact .ue-gruppe summary { padding: 12px 8px; font-size: 14px; border-bottom: 1px solid var(--line); }
-body.compact .ue-gruppe summary span:first-child::before { content: '▸ '; }
-body.compact .ue-gruppe[open] summary span:first-child::before { content: '▾ '; }
-body.compact #startleiste .ue { padding: 8px; }
-body.compact.side-sheet .sl-uebung .ue-kurz { display: none; }
-/* Hafenwahl auf Revierkarten (src/hafen/revierkarte.ts) */
-#startleiste .sl-hafen { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; height: var(--sl-h); min-height: 0; padding: 0 10px; text-align: left; }
-.sl-hafen > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sl-hafen::after { content: '▴'; color: var(--acc); }
-.sl-hafen[aria-expanded=true] { border-color: var(--acc); }
-#revierkarte { --rk-h: min(560px, calc(100dvh - var(--leiste, 150px) - 250px)); position: absolute; z-index: 3; left: 0; bottom: calc(100% + 8px); max-width: 100%; padding: 14px 16px 10px; background: #0d2237; text-align: left; }
-.rk-reiter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-#startleiste .rk-tab { padding: 6px 11px; font: inherit; font-size: 13px; color: inherit; white-space: nowrap; cursor: pointer; border: 1px solid var(--line); border-radius: 999px; background: none; }
-#startleiste .rk-tab.offen { border-color: var(--acc); background: rgba(51,225,255,.14); }
-.rk-uebung { border-style: dashed !important; }
-.rk-uebung + .rk-tab:not(.rk-uebung) { margin-left: 10px; }
-.rk-zahl { margin-left: 6px; color: var(--muted); font-size: 12px; }
-.rk-inhalt { display: flex; gap: 14px; align-items: flex-start; }
-.rk-liste { flex: 0 0 210px; max-height: var(--rk-h); overflow-y: auto; }
-#startleiste .rk-eintrag { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; padding: 5px 9px; font: inherit; font-size: 13px; color: inherit; text-align: left; cursor: pointer; border: 1px solid transparent; border-radius: 8px; background: none; }
-#startleiste :is(.rk-eintrag, .rk-tab).zeigt { background: rgba(255,255,255,.08); }
-#startleiste :is(.rk-eintrag, .rk-uebung).an { border-color: var(--gold); }
-.rk-art { font-size: 11px; color: var(--muted); }
-.rk-karte { flex: none; width: min(calc(var(--rk-h) * var(--rk-zahl, 1.2)), calc(100vw - 300px)); }
 .rk-blatt { position: relative; aspect-ratio: var(--rk-form); overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #164463; }
 .rk-blatt svg { display: block; width: 100%; height: 100%; }
 .rk-land { fill: #b9ad85; stroke: #e6dcb8; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .rk-see { fill: #164463; stroke: #e6dcb8; stroke-width: 1; vector-effect: non-scaling-stroke; }
-#startleiste .rk-punkt { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
 .rk-punkt i { position: absolute; left: -6px; top: -6px; box-sizing: border-box; width: 12px; height: 12px; border: 2px solid #0d2237; border-radius: 50%; background: var(--acc); }
 .rk-punkt i::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
 .rk-punkt.bucht i { background: #0d2237; border-color: var(--acc); }
@@ -499,16 +419,6 @@ body.compact.side-sheet .sl-uebung .ue-kurz { display: none; }
 .rk-punkt.ohne:not(.zeigt) span { visibility: hidden; }
 .rk-punkt.zeigt { z-index: 2; }
 .rk-punkt.zeigt span { background: var(--acc); color: #0d2237; }
-.rk-quelle { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
-body.compact #revierkarte { right: 0; bottom: 0; height: calc(100dvh - 60px); padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px 16px 0 0; }
-body.compact .rk-reiter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px; }
-body.compact #startleiste .rk-tab { padding: 10px 13px; }
-body.compact:not(.side-sheet) .rk-inhalt { flex-direction: column-reverse; align-items: stretch; }
-body.compact:not(.side-sheet) .rk-karte { width: 100%; }
-body.compact:not(.side-sheet) .rk-liste { flex: none; max-height: none; }
-body.compact #startleiste .rk-eintrag { padding: 11px 9px; }
-body.compact.side-sheet .rk-karte { width: auto; flex: 1; }
-body.compact.side-sheet .rk-liste { flex-basis: 180px; max-height: none; }
 
 .sl-wetter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
 .sl-wetter .slider { margin: 4px 0 8px; }
@@ -522,46 +432,8 @@ body.compact.side-sheet .rk-liste { flex-basis: 180px; max-height: none; }
 .r-strich { stroke: var(--muted); }
 .r-text { fill: var(--muted); font-size: 14px; text-anchor: middle; }
 .r-griff { fill: var(--gold); stroke: #0a1b2c; stroke-width: 2; }
-.sl-mehrbtn { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; width: 100%; text-align: left; padding: 5px 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.sl-mehrbtn > span { overflow: hidden; text-overflow: ellipsis; }
-.sl-mehrbtn::after { content: '▴'; color: var(--acc); }
-.sl-mehrbtn[aria-expanded=true] { border-color: var(--acc); }
-.sl-mehr { position: absolute; right: 130px; bottom: calc(100% + 8px); width: 330px; padding: 14px; background: #0d2237; max-height: calc(100dvh - 24px); overflow-y: auto; }
-#startleiste .los { padding: 12px 22px; font-size: 15px; }
-.sl-fuss { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
-.sl-fuss > p { margin: 0; min-height: 0; }
-/* Mittlere Fenster: Spalten, Abstände und Rose schmaler, damit Windtext und Regler neben „Leinen los“ Platz haben */
-@media (min-width: 1261px) and (max-width: 1439px) {
-  body:not(.compact) #startleiste { grid-template-columns: 232px 190px 170px 120px minmax(0, 1fr) auto; column-gap: 14px; }
-  body:not(.compact) #startleiste.sl-breit { grid-template-columns: 220px 180px 160px 200px minmax(0, 1fr) auto; }
-  body:not(.compact) .sl-wetter { gap: 10px; }
-  body:not(.compact) .sl-rose { width: 100px; height: 100px; }
-  body:not(.compact) #startleiste .los { padding: 12px 18px; }
-  body:not(.compact) .sl-mehrbtn { white-space: normal; }
-}
-@media (max-width: 1260px) { #startleiste { grid-template-columns: 1.2fr 1fr 1fr .9fr; gap: 12px 18px; } .sl-wetter { grid-column: 1 / 4; } #startleiste .los { justify-self: stretch; } .sl-mehr { right: auto; left: 16px; } }
-
-/* Smartphone: Blatt am unteren Rand */
-body.compact #startleiste { left: 0; right: 0; bottom: 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; grid-template-columns: minmax(0, 1fr); gap: 9px; }
-body.compact .sl-wetter { grid-column: auto; }
-body.compact .sl-was .sl-hin { display: none; }
-body.compact #startleiste { --sl-h: 38px; }
-body.compact .sl-paar:not(.sl-was) { grid-template-columns: 1fr 1fr; }
-body.compact .sl-was { gap: 8px; }
-body.compact .sl-was > .sl-uebung { height: auto; }
-body.compact .sl-was .sl-feld > span { display: none; }
-body.compact .sl-rose { width: 92px; height: 92px; }
-body.compact .sl-fuss { margin: 0; }
-body.compact .sl-fuss .attribution { font-size: 10px; }
-body.compact .sl-mehr { left: 8px; right: 8px; width: auto; }
-body.compact.side-sheet #startleiste { left: 6px; right: 6px; bottom: 6px; border-radius: 14px; padding: 8px 12px; grid-template-columns: 1.2fr 1fr .9fr .9fr; gap: 6px 12px; }
-body.compact.side-sheet #startleiste { --sl-h: 34px; }
-body.compact.side-sheet .sl-paar:not(.sl-was) { grid-template-columns: 1fr; gap: 6px; }
-body.compact.side-sheet .sl-was .sl-feld > span { display: block; }
 body.compact.side-sheet .sl-wetter { grid-column: 1 / 4; }
 body.compact.side-sheet .sl-rose { width: 76px; height: 76px; }
-body.compact.side-sheet .sl-mehr { left: auto; right: 8px; width: 320px; bottom: 8px; z-index: 1; }
-body.compact.side-sheet .sl-mehr .slider { margin: 4px 0; }
 
 /* Quelle der Hafenpläne im Bild */
 /* Quelle: Pflicht (ODbL, CC BY), aber klein in der Fuge unter den Tafeln, damit sie nie über dem Boot steht */
@@ -636,7 +508,6 @@ body.einstellen #wechselplan { display: block; position: static; z-index: auto; 
 .sl-stelle { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; line-height: 1.3; min-width: 0; }
 .sl-stelle > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .sl-stelle > button { flex: none; padding: 5px 8px; font-size: 12px; }
-.sl-was:has(.sl-stelle:not([hidden])) .sl-hin { display: none; }
 .sl-stelle[hidden] { display: none; }
 .stelle-dialog { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; margin: auto; padding: 16px 18px; box-sizing: border-box; color: #e6f0fa; background: #0d2234; border: 1px solid rgba(140,190,240,.3); border-radius: 16px; font-size: 14px; line-height: 1.45; }
 .stelle-dialog::backdrop { background: rgba(4,12,22,.65); }

@@ -54,7 +54,7 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { an as schalter, ladeSchalter, probeText, schalterGeholt } from '../ui/schalter';
+import { an as schalter, ladeSchalter, probeText } from '../ui/schalter';
 import { mitReff, reffText } from '../model/reff';
 import { dauer as arbeitsdauer, Segelarbeit, type Arbeit } from './segelarbeit';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../model/rig';
@@ -65,7 +65,7 @@ import { dauer, Skipperlaune, type Fluchgrund } from './fluchen';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
-import type { Startbild } from './startbild';
+import { startbild as baueStartbild, type Startbild } from './startbild';
 
 starteZaehler('hafenkino');
 
@@ -989,8 +989,8 @@ const tasteVon = (e: KeyboardEvent) => (/^Digit\d$/.test(e.code) && !e.shiftKey 
 window.addEventListener('keydown', (e) => {
   // Startleiste offen: keine Spieltasten; Eingabe startet, Esc schließt
   if (einstellen) {
-    if (e.key === 'Escape') { if (!(startbild ? startbild.zurueck() : leiste.schliesseMehr()) && laeuft) schliesseLeiste(); }
-    else if (e.key === 'Enter' && e.target === document.body && !startbild?.offen) leisteEl().querySelector<HTMLButtonElement>('.los')!.click();
+    if (e.key === 'Escape') { if (!startbild.zurueck() && laeuft) schliesseLeiste(); }
+    else if (e.key === 'Enter' && e.target === document.body && !startbild.offen) startbild.dock.querySelector<HTMLButtonElement>('.los')!.click();
     return;
   }
   if ((e.target as HTMLElement).closest('input:not([type=range]):not([type=checkbox]), select, textarea')) return;
@@ -1299,19 +1299,16 @@ let letzteWahl: Wahl = {
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, zeit: st.zeit,
 };
-/** Neuer Startbildschirm (Schalter „startbild“); null: die Startleiste wie bisher */
-let startbild: Startbild | null = null;
-const leisteEl = (): HTMLElement => startbild?.dock ?? leiste.root;
-const wechsel = wechselbild(() => leisteEl().offsetHeight);
+/** Startbildschirm (ADR 0046): entsteht weiter unten, vor dem ersten Aufteilen des Bilds */
+let startbild: Startbild;
+const wechsel = wechselbild(() => startbild.dock.offsetHeight);
 document.getElementById('viewport')!.after(wechsel.root);
 const leiste = startleiste(letzteWahl, {
   wechsel,
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
   geaendert: (w, fertig) => { if (laeuft) return; const zeit = st.zeit; setzeWind(w); if (zeit !== st.zeit) schreibeAdresse(); if (fertig) uebernimm(w, true); if (zeit !== st.zeit && !blenden) void blende(st.zeit, () => {}, false); },
-  los: (w) => { startbild?.gestartet(w); schliesseLeiste(w); },
+  los: (w) => { startbild.gestartet(w); schliesseLeiste(w); },
 });
-document.getElementById('app')!.append(leiste.root);
-/** Nur hier gabelt sich der Weg: Schalter an, dann übernimmt der Startbildschirm die Regler der Startleiste. Lädt er nicht, bleibt die Leiste */
 /** Tageszeit mit Blende wechseln (Bild in hafen.css): zudecken, umstellen, im Hintergrund übersetzen, aufblenden */
 const blendeEl = el('div', { id: 'tagblende', 'aria-hidden': 'true' }, el('i'), el('b'));
 document.getElementById('viewport')!.after(blendeEl);
@@ -1327,25 +1324,10 @@ async function blende(z: Zeit, stelleUm: () => void, weich = true) {
     await satt;
   } finally { if (!--blenden) blendeEl.classList.remove('an'); }
 }
-async function baueStartbild() {
-  if (startbild || !schalter('startbild')) return;
-  document.body.classList.add('mit-startbild');
-  try {
-    const m = await import('./startbild');
-    // Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
-    startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, adresse: schreibeAdresse, blende });
-    // auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
-    zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
-    document.getElementById('app')!.append(startbild.dock, startbild.root);
-    new ResizeObserver(() => { if (einstellen) focusView(); }).observe(startbild.dock);
-    stage.setRuhe(() => !ersterRahmen && !!startbild?.offen);
-  } catch (e) { console.error(e); startbild = null; document.body.classList.remove('mit-startbild'); }
-}
 // ── Stelle merken und als Link teilen ─────────────────────────────────
 const stelleGilt = () => !!stelle && !lesson && st.task === 'frei' && st.harbor === stelle.hafen;
 const stellenName = (s: Stelle) => (s.name ? `„${s.name}“` : 'aus dem Link');
 const stelleText = el('span', {}), stelleWeg = el('button', { type: 'button', class: 'ghost' }, 'Normaler Start'), stelleZeile = el('div', { class: 'sl-stelle' }, stelleText, stelleWeg);
-leiste.root.querySelector('.sl-was')!.append(stelleZeile);
 stelleWeg.addEventListener('click', () => { stelle = null; schreibeAdresse(); renderStelle(); if (!laeuft) restart(); });
 function renderStelle() {
   stelleZeile.hidden = !stelleGilt();
@@ -1420,9 +1402,9 @@ function fliege(knopf: DOMRect, zurueck: boolean, fertig: () => void) {
   flug = null;
   if (ruhig()) { fertig(); return; }
   document.body.classList.add('leiste-fliegt');
-  const a = leisteEl().getBoundingClientRect();
+  const a = startbild.dock.getBoundingClientRect();
   const ziel = `translate(${knopf.left - a.left}px, ${knopf.top - a.top}px) scale(${knopf.width / a.width}, ${knopf.height / a.height})`;
-  flug = leisteEl().animate([{ transform: 'none', opacity: 1 }, { opacity: 0.95, offset: 0.75 }, { transform: ziel, opacity: 0.3 }],
+  flug = startbild.dock.animate([{ transform: 'none', opacity: 1 }, { opacity: 0.95, offset: 0.75 }, { transform: ziel, opacity: 0.3 }],
     { duration: zurueck ? 320 : 750, easing: 'cubic-bezier(.5, 0, .3, 1)', direction: zurueck ? 'reverse' : 'normal' });
   flug.onfinish = () => { flug = null; document.body.classList.remove('leiste-fliegt'); fertig(); };
 }
@@ -1435,7 +1417,7 @@ function oeffneLeiste() {
   document.body.classList.add('einstellen');
   setPaused(true);
   leiste.setze(wahlAusSpiel(), true);
-  startbild?.imHafen();
+  startbild.imHafen();
   focusView(true);
   fliege(knopf, true, () => { if (einstellen) leiste.fokus(); });
 }
@@ -2758,6 +2740,15 @@ stage.onFrame.push((t, dt) => {
   if (hudT > 0.1) { hudT = 0; renderHud(); }
 });
 
+// ── Startbildschirm ───────────────────────────────────────────────────
+// Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
+startbild = baueStartbild({ leiste, stelle: stelleZeile, ueberblick: !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, adresse: schreibeAdresse, blende });
+// auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
+zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
+document.getElementById('app')!.append(startbild.dock, startbild.root);
+new ResizeObserver(() => { if (einstellen) focusView(); }).observe(startbild.dock);
+stage.setRuhe(() => !ersterRahmen && startbild.offen);
+
 // ── Kompaktes Layout (Smartphone, Tablet hochkant) ────────────────────
 // Das Steuer bleibt immer sichtbar; der Info-Kasten öffnet als Sheet darüber.
 function setInfo(an: boolean) {
@@ -2780,7 +2771,6 @@ window.addEventListener('resize', applyHafenLayout);
 applyHafenLayout();
 // Höhe des Steuers als CSS-Variable: Instrumente und Sheets liegen darüber
 new ResizeObserver(() => { document.body.style.setProperty('--helm-h', `${helmEl.offsetHeight}px`); focusView(); }).observe(helmEl);
-new ResizeObserver(() => { if (einstellen) focusView(); }).observe(leiste.root);
 /** Das Bild rückt in den freien Teil: über die Startleiste bzw. hochkant über den Steuerstand, der dort die ganze
  *  Breite einnimmt – sonst liegt das Boot dahinter. weich: gleitend beim Öffnen und Schließen der Startleiste */
 function focusView(weich = false) {
@@ -2789,7 +2779,7 @@ function focusView(weich = false) {
   let ziel: Feld | null = null;
   if (einstellen || (b.contains('compact') && !b.contains('side-sheet'))) {
     const top = (einstellen ? topbar : hud).getBoundingClientRect().bottom;
-    const bottom = einstellen ? window.innerHeight - leisteEl().offsetHeight : helmEl.getBoundingClientRect().top;
+    const bottom = einstellen ? window.innerHeight - startbild.dock.offsetHeight : helmEl.getBoundingClientRect().top;
     ziel = { x: 0, y: top - vr.top, w: vr.width, h: Math.max(100, bottom - top) };
   }
   const von = feld ?? ganz, nach = ziel ?? ganz, lauf = ++feldLauf, t0 = performance.now();
@@ -2812,8 +2802,6 @@ restart();
 renderBoatInfo();
 setPaused(true);
 uebernimm(leiste.wahl, true);
-void baueStartbild();
-void schalterGeholt.then(baueStartbild);
 
 // Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern
 (window as unknown as { __hafen: unknown }).__hafen = {
@@ -2824,6 +2812,8 @@ void schalterGeholt.then(baueStartbild);
   setTask: (t: TaskId) => { st.task = t; mode = t === 'frei' ? 'frei' : 'aufgabe'; harborView.setTask(harbor.tasks[t]); restart(); },
   /** Hafen in der Startleiste wählen, ohne die Karte zu öffnen (Browser-Test) */
   waehleHafen: (id: string) => leiste.waehleHafen(id),
+  /** Entwurf vor dem Start und seine Regler (Browser-Test) */
+  leiste,
   setBoat: (id: string) => { setBoat(findBoat(id, HARBOR_BOATS)!); },
   depthAt: (x: number, y: number) => tiefeHier(x, y),
   isWater: (x: number, y: number) => isWater(x, y),

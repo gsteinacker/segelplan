@@ -33,7 +33,7 @@ const SEITEN: [string, (p: Page) => Promise<void>][] = [
     ok(await p.evaluate(() => { const c = document.querySelector('canvas'); return !!c && c.width > 0 && c.height > 0; }), 'Segelplan: 3D-Bild da');
   }],
   ['hafenkino/', async (p) => {
-    await p.locator('#startleiste .los').click();
+    await p.locator('#startdock .los').click();
     ok(await p.evaluate(() => !document.body.classList.contains('einstellen')), 'Hafenkino: „Leinen los“ startet');
     ok(await p.evaluate(() => { const c = document.querySelector('canvas'); return !!c && c.width > 0 && c.height > 0; }), 'Hafenkino: 3D-Bild da');
   }],

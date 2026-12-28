@@ -15,7 +15,7 @@ const app = await baue(ROOT), b = await chrome();
 try {
   const p = await oeffne(b, app.url, hafen);
   await p.setViewport({ width: 1300, height: 640 });
-  await p.addStyleTag({ content: '#app > *:not(canvas):not(:has(canvas)), #startleiste, #topbar { visibility: hidden !important }' });
+  await p.addStyleTag({ content: '#app > *:not(canvas):not(:has(canvas)), #startdock, #startbild, #topbar { visibility: hidden !important }' });
   for (const [n, blick] of blicke.entries()) {
     const [von, nach] = blick.split('>').map((q) => q.split(',').map(Number));
     if (!nach || [...von, ...nach].length !== 6 || [...von, ...nach].some(Number.isNaN)) throw new Error(`Blick unverständlich: ${blick}`);

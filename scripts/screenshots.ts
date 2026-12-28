@@ -93,7 +93,7 @@ try {
     await page.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
     await page.goto(base + s.path, { waitUntil: 'networkidle0' });
     // Startfenster schließen (wie ein Klick auf „Los“)
-    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button, #startleiste .los')?.click(); });
+    await page.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button, #startdock .los')?.click(); });
     await sleep(s.wait);
     // Segelplan: Die Suche nach dem perfekten Trimm läuft im Worker, erst danach steht der Knopf wieder richtig
     await page.waitForFunction(() => !document.querySelector('#busy.on') && ![...document.querySelectorAll('button')].some((b) => /^Suche\s*(…|\.\.\.)/.test(b.textContent ?? '')), { timeout: 60000 });
@@ -127,8 +127,8 @@ try {
     const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}&zeit=${s.zeit ?? 'tag'}`);
     await page.evaluate(async (s) => {
       const H = (window as any).__hafen, S = H.stage;
-      if (s.motor) [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')!.click();
-      document.querySelector<HTMLButtonElement>('#startleiste .los')!.click();
+      if (s.motor) H.leiste.aendere({ antrieb: 'motor' });
+      document.querySelector<HTMLButtonElement>('#startdock .los')!.click();
       const hin = () => Object.assign(H.sim, { x: s.boot.x, y: s.boot.y, psi: (s.boot.kurs * Math.PI) / 180, u: 0, v: 0, r: 0 });
       hin();
       if (s.wind) { [H.st.windKn, H.st.windFromDeg] = s.wind; H.sim.u = 3; await new Promise((f) => setTimeout(f, 4000)); }
@@ -152,10 +152,10 @@ try {
     await speichere(page, s.name);
   }
   // Neuerungen an der Bedienung: das Spiel mit seiner Oberfläche, in dem Zustand, um den es geht
-  const los = (page: Page) => page.evaluate(() => document.querySelector<HTMLButtonElement>('#startleiste .los')!.click());
+  const los = (page: Page) => page.evaluate(() => document.querySelector<HTMLButtonElement>('#startdock .los')!.click());
   const drueck = (page: Page, text: string) => page.evaluate((t) => { const b = [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.offsetHeight && (b.textContent!.trim().startsWith(t) || b.title.startsWith(t))); if (!b) throw new Error(`Knopf fehlt: ${t}`); b.click(); }, text);
   const OBERFLAECHE: { name: string; pfad: string; tun: (page: Page) => Promise<unknown>; clip?: { x: number; y: number; width: number; height: number } }[] = [
-    { name: 'startbild', pfad: 'hafenkino/?probe=startbild', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
+    { name: 'startbild', pfad: 'hafenkino/', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
     // Anlegebier am Kai: Die Kamera steht vor dem Cockpit, der Skipper hat das Wort
     { name: 'anlegebier', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&zeit=tag', clip: { x: 160, y: 0, width: 960, height: 600 }, tun: async (p) => {
       await los(p); await p.evaluate(() => { const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); }); await sleep(2500);
@@ -181,7 +181,7 @@ try {
     } },
     // goldene Ringe: Leine gewählt, kurz vor dem Liegeplatz
     { name: 'ringe', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&aufgabe=laengsseits&zeit=tag', clip: { x: 280, y: 150, width: 640, height: 400 }, tun: async (p) => {
-      await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('#startleiste button')].find((b) => b.textContent === 'Maschine')?.click());
+      await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' }));
       await los(p); await sleep(800);
       await p.evaluate(() => {
         const H = (window as any).__hafen, z = H.platz, q = [-Math.sin(z.psi), Math.cos(z.psi)], s = H.isWater(z.x + q[0] * 9, z.y + q[1] * 9) ? 1 : -1;
@@ -199,11 +199,10 @@ try {
     await speichere(page, o.name, o.clip);
   }
   if (neues('revierkarte')) {
-    const page = await seite('hafenkino/?boot=auguste&hafen=marstal', 1280, 800);
-    await page.evaluate(() => document.querySelector<HTMLElement>('.sl-hafen')!.click());
-    await page.waitForSelector('.rk-blatt');
-    await sleep(2500);
-    await speichere(page, 'revierkarte', { x: 20, y: 190, width: 640, height: 400 });
+    const page = await seite('hafenkino/?boot=auguste', 1280, 800);
+    await page.waitForSelector('[data-revier=suedsee]'); await page.evaluate(() => document.querySelector<HTMLElement>('[data-revier=suedsee]')!.click());
+    await page.waitForSelector('.sb-grosskarte .rk-punkt'); await sleep(2500);
+    await speichere(page, 'revierkarte', { x: 0, y: 0, width: 1280, height: 800 });
   }
 } finally {
   await browser.close();

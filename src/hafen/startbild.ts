@@ -1,4 +1,4 @@
-// Neuer Startbildschirm (Schalter „startbild“, ADR 0046): Fotokacheln statt Formular. Drei Ebenen:
+// Startbildschirm (ADR 0046): Fotokacheln statt Formular. Drei Ebenen:
 //   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
 //   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
 // Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
@@ -380,6 +380,6 @@ export function startbild(o: Opt): Startbild {
     root, dock, zurueck,
     get offen() { return offen; },
     imHafen: () => { warHafen = true; startet = false; fensterArt = null; if (offen) schliesse(); zeichneDock(); },
-    gestartet: (w) => { merke(FAHRT, w); merke(BOOTE, [w.boot, ...(Array.isArray(lies(BOOTE)) ? lies(BOOTE) as string[] : []).filter((x) => x !== w.boot)].slice(0, 5)); fenster(null); },
+    gestartet: (w) => { merke(FAHRT, w); merke(BOOTE, [w.boot, ...(Array.isArray(lies(BOOTE)) ? lies(BOOTE) as string[] : []).filter((x) => x !== w.boot)].slice(0, 5)); fenster(null); if (offen) schliesse(); },
   };
 }

@@ -1,7 +1,7 @@
 // Die App in echtem Safari auf dem iPhone- oder iPad-Simulator aus Xcode: Startseite, Hafen, Menü und Hilfe ansehen, Bilder machen und melden,
 // was seitlich herausragt oder abgeschnitten ist. Nur auf dem Mac mit Xcode. Tempo, Wärme und Speichergrenzen zeigt nur ein echtes Gerät.
 //
-// Aufruf: npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=startbild] [--aus=<Ordner>]
+// Aufruf: npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=reffen] [--aus=<Ordner>]
 // Mit --tempo=<hafen,hafen>: statt der Bilder Tag, Abend und Nacht in drei Grafikstufen messen (E16).
 // Ohne `safaridriver`: Der findet die Simulatoren von Xcode 27 nicht („no session hosts“, 2026-12-28). Stattdessen liefert ein kleiner Server die App mit einem
 // Botenskript aus, das sich Aufgaben abholt und Ergebnisse zurückschickt; Bilder macht `simctl`.
@@ -90,7 +90,7 @@ try {
   await zu('/segelschule/'); await schau('1-segelschule');
   await zu(`/hafenkino/?${q}`); await schau('2-hafenkino-start');
   await zu(`/hafenkino/?hafen=langballigau${q && `&${q}`}`); await schau('3-hafenkino-hafen');
-  if (await tippe('#startleiste .los, #startdock .los, .sb-los')) await schau('4-hafenkino-fahrt');
+  if (await tippe('#startdock .los, .sb-los')) await schau('4-hafenkino-fahrt');
   await zu('/hafenkino/hilfe/'); await schau('5-hafenkino-hilfe');
   await zu('/segelplan/'); await schau('6-segelplan');
   await zu('/kartentisch/'); await schau('7-kartentisch');

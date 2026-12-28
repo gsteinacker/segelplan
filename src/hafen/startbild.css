@@ -1,5 +1,4 @@
-/* Neuer Startbildschirm und Leiste im Hafen (src/hafen/startbild.ts, Schalter „startbild“) */
-body.mit-startbild #startleiste { display: none !important; }
+/* Startbildschirm und Leiste im Hafen (src/hafen/startbild.ts, ADR 0046) */
 #startbild, #startdock { --sb-grund: #0c1f2e; --sb-flaeche: #16334a; --sb-wasser: #0f3350; --sb-linie: #3b5a72; --sb-gold: #ffc53d; --sb-leise: #9db6c7; font-size: 15px; line-height: 1.35; color: #eaf3f8; }
 #startbild { position: fixed; inset: 0; z-index: 70; overflow-y: auto; overscroll-behavior: contain; background: var(--sb-grund); scrollbar-gutter: stable; }
 #startbild button, #startdock button { font: inherit; color: inherit; cursor: pointer; }
@@ -146,7 +145,6 @@ body.startbild-offen #startdock { visibility: hidden; }
 #startdock select { width: 100%; min-height: 42px; font-size: 16px; }
 #startdock .sd-taste:disabled { opacity: .45; cursor: default; }
 #startdock .sl-rose { width: 150px; height: 150px; }
-#startdock .sl-mehrbtn { display: none; }
 .sd-wind > * + * { margin-top: 10px; }
 .sd-boote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 #startdock .sb-k.boot { height: 128px; border-radius: 14px; }
