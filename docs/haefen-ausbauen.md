@@ -69,7 +69,7 @@ Flache Dächer, Stege ohne Land und Hochhäuser auf Pontons sind mehrfach live g
 **Altlasten:** Was am 2026-12-28 schon schlecht war, steht in `scripts/data/hafen-maengel.json`. Die Werte dürfen nur sinken: nach einer Verbesserung mit `--merken` nachziehen.
 Einen neuen Hafen dort nie eintragen, um die Prüfung zu umgehen. Einzige Ausnahme sind Stege, die laut Foto wirklich frei liegen; dann von Hand mit `grund`.
 
-Danach das Kachelbild für den Startbildschirm neu aufnehmen: `npx tsx scripts/startbilder.ts <hafen>`. Neue Häfen in `ALTSTADT` oder `MARINA` (`src/hafen/startbild.ts`) einordnen.
+Danach das Kachelbild für den Startbildschirm neu aufnehmen: `npx tsx scripts/startbilder.ts <hafen>` (oder `veraltet`: findet geänderte Häfen selbst). Dasselbe Foto steht beim Hafenwechsel als Vorschau, bis die 3D-Szene fertig ist. Neue Häfen in `ALTSTADT` oder `MARINA` (`src/hafen/startbild.ts`) einordnen.
 
 ## Dächer: welcher Eintrag wirkt wo
 

@@ -2,6 +2,7 @@
 //   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
 //   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
 // Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
+import { BOOTSBILD, HAFENBILD } from './hafenbild';
 import { ZEIT_VORGABE, ZEITEN, alsZeit, zeitName, type Zeit } from '../view/tageszeit';
 import './startbild.css';
 import { el } from '../ui/controls';
@@ -32,9 +33,6 @@ export interface Startbild {
 }
 interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; /** Adresszeile nach dem Zurückgehen im Verlauf wieder auf den jetzigen Stand bringen */ adresse: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
 
-const datei = (alle: Record<string, string>) => Object.fromEntries(Object.entries(alle).map(([k, v]) => [k.replace(/^.*\/|\.webp$/g, ''), v]));
-const HAFENBILD = datei(import.meta.glob('../../segelschule/bilder/haefen/*.webp', { eager: true, query: '?url', import: 'default' }));
-const BOOTSBILD = datei(import.meta.glob('../../segelschule/bilder/boote/*.webp', { eager: true, query: '?url', import: 'default' }));
 
 const ZEICHEN = {
   ort: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z M12 7.7a2.3 2.3 0 1 0 0 4.6a2.3 2.3 0 1 0 0-4.6',

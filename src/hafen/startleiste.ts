@@ -93,7 +93,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
         o.wechsel.zeige(id);
         ladePlan(id).then(async () => {
           await gezeichnet(); if (laedt !== id) return;
-          o.wechsel.plan(o.hafen(id, w.boot, w.belegung), boot().hull.draft);
+          o.wechsel.baut(); o.hafen(id, w.boot, w.belegung);
           await gezeichnet(); if (laedt === id) setze(teil, true);
         }, () => { if (laedt === id) { laedt = null; o.wechsel.weg(); ladefehler = `${PLANS.find((p) => p.id === id)!.name} ließ sich nicht laden. Bitte prüfe die Verbindung und wähle den Hafen noch einmal.`; zeichne(); } });
         zeichne();

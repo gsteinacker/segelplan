@@ -65,6 +65,8 @@ export interface StageOptionen {
 
 export function createStage(container: HTMLElement, opt: StageOptionen = {}): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: !opt.ohneMsaa, powerPreference: 'high-performance' });
+  // Fehlertexte der Zeichenprogramme nur beim Entwickeln und in den Tests: Die Abfrage wartet je Programm auf den Grafiktreiber (E19)
+  renderer.debug.checkShaderErrors = !!import.meta.env?.DEV;
   // Touch-Geräte: etwas geringere Auflösung und kleinere Schattenkarte schonen Akku und GPU
   const touch = matchMedia('(pointer: coarse)').matches;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));

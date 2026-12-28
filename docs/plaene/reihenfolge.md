@@ -158,6 +158,9 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
   **Behoben 2026-12-28** (auch auf anderen Geräten gemeldet): Mit den Laternen, dem Schatten und auf „Einfach“ mit dem Dunst änderte sich der Aufbau aller Zeichenprogramme, 43 bis 48 wurden neu übersetzt. Jetzt bleiben Lichter und Dunst gleich gebaut, es sind noch 9 bis 11; im Simulator Nacht 0,03 statt 13,7 s.
   Netz und Umfang gemessen: 0,6 bis 1 MB je Hafen, rund 60 Programme und 0,6 bis 1 Mio. Dreiecke. Offen: ein echtes älteres Tablet; weniger Programme beim Laden (E19).
 - [ ] **E19 Weniger Zeichenprogramme beim Laden** (aus E16): rund 60 je Hafen bei 130 bis 200 Materialien; ähnliche zusammenlegen, dann startet ein Hafen auf langsamen Geräten schneller.
+  **Stand 2026-12-28:** Zusammenlegen bringt wenig, die Paare unterscheiden sich in Nötigem (Durchsicht, Eckfarben, Rauheit). Stattdessen: Programme werden nebeneinander übersetzt, der Überblick wartet nicht mehr auf das erste 3D-Bild
+  (auf vierfach gebremstem Mac rund 25 % früher da; längster Halt beim ersten Bild in Trogir 960 → 340 ms), Belegung rechnet in 55 % der Zeit bei gleichem Ergebnis, beim Hafenwechsel steht sofort das Foto des Hafens (Wunsch).
+  Offen: Gelände (rund 250 ms) vorberechnen oder in den Hintergrund legen; letzten Hafen aufbauen, solange der Überblick offen ist.
 - [x] **E12 Typische Pflanzen je Region** (2026-12-28, `src/view/kuestenleben.ts`): Oleander und Agaven an der Adria, Kartoffelrosen an Strand und Dünen der Nordsee, Schafe auf den Deichen; Strandhafer gab es schon ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen

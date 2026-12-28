@@ -1,9 +1,12 @@
 // Bilder für den Startbildschirm des Hafenkinos: jeder Hafen (segelschule/bilder/haefen/) und jedes Boot (segelschule/bilder/boote/) aus dem Spiel.
-// Aufruf: npx tsx scripts/startbilder.ts [haefen|boote|<hafen>…] [--proben]
+// Aufruf: npx tsx scripts/startbilder.ts [haefen|boote|veraltet|<hafen>…] [--proben]
+// `veraltet` nimmt nur Häfen neu auf, deren Plan, Liegeplätze oder Angaben sich seit dem letzten Foto geändert haben (scripts/data/startbilder-stand.json).
+// Änderungen an der Darstellung (src/view) erkennt es nicht: dann `haefen`.
 // Standpunkt je Hafen: automatisch „b“ vor dem Liegeplatz mit Blick auf die Häuser oder „a“ vom Startplatz; Auswahl und Ausnahmen in
 // scripts/data/startbilder.json. `--proben` legt beide Blicke nach .cache/startbilder/, zum Aussuchen. Nach sichtbaren Änderungen an einem Hafen neu aufnehmen.
 
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
 import { findBoat, HARBOR_BOATS } from '../src/model/boats';
@@ -17,10 +20,14 @@ interface Blick { boot: [x: number, y: number, kurs: number]; kamera: P3; blick:
 const ROOT = resolve(import.meta.dirname, '..'), AUS = join(ROOT, 'segelschule/bilder'), PROBEN = join(ROOT, '.cache/startbilder'), WAHL = join(ROOT, 'scripts/data/startbilder.json');
 const wahl: Record<string, 'a' | 'b' | Blick> = existsSync(WAHL) ? JSON.parse(readFileSync(WAHL, 'utf8')) : {};
 const args = process.argv.slice(2), proben = args.includes('--proben'), nur = args.filter((a) => !a.startsWith('--'));
-const haefen = nur.includes('boote') && nur.length === 1 ? [] : ['uebung', 'schleuse', ...PLANS.map((p) => p.id)].filter((id) => !nur.length || nur.includes('haefen') || nur.includes(id));
 const boote = !nur.length || nur.includes('boote') ? HARBOR_BOATS.map((b) => b.id) : [];
 for (const d of [join(AUS, 'haefen'), join(AUS, 'boote'), PROBEN]) mkdirSync(d, { recursive: true });
 await ladeAllePlaene();
+/** Fingerabdruck je Hafen: alles, was der Plan ins Bild bringt */
+const STAND = join(ROOT, 'scripts/data/startbilder-stand.json'), stand: Record<string, string> = existsSync(STAND) ? JSON.parse(readFileSync(STAND, 'utf8')) : {};
+const abdruck = (id: string) => { const p = PLANS.find((q) => q.id === id); return p ? createHash('md5').update(JSON.stringify(buildPlanHarbor(findBoat('auguste', HARBOR_BOATS)!, p, 'voll'))).digest('hex').slice(0, 12) : 'fest'; };
+const haefen = nur.includes('boote') && nur.length === 1 ? [] : ['uebung', 'schleuse', ...PLANS.map((p) => p.id)].filter((id) => !nur.length || nur.includes('haefen') || nur.includes(id) || (nur.includes('veraltet') && stand[id] !== abdruck(id)));
+if (nur.includes('veraltet')) console.log(`veraltet: ${haefen.join(', ') || 'keine'}`);
 
 /** Boot auf dem Wasser, Kamera dahinter, Blickrichtung zu den nächsten Häusern (nahe zählen mehr) */
 function automatisch(id: string, art: 'a' | 'b'): Blick {
@@ -71,24 +78,26 @@ async function richte(p: Page, b: Blick) {
 }
 const foto = (p: Page, pfad: string) => p.screenshot({ path: pfad as `${string}.webp`, type: 'webp', quality: 72 });
 
-const auftraege: (() => Promise<void>)[] = [], fehler: string[] = [];
-const c = await chrome(); let fertig = 0;
-for (const id of haefen) auftraege.push(async () => {
+const auftraege: ((c: Awaited<ReturnType<typeof chrome>>) => Promise<void>)[] = [], fehler: string[] = [];
+let fertig = 0;
+for (const id of haefen) auftraege.push(async (c) => {
   const p = await c.newPage();
   try {
     await seite(p, 'auguste', id);
     if (proben) for (const art of ['a', 'b'] as const) { await richte(p, automatisch(id, art)); await foto(p, join(PROBEN, `${id}-${art}.webp`)); }
-    else { const w = wahl[id] ?? 'b'; await richte(p, typeof w === 'string' ? automatisch(id, w) : w); await foto(p, join(AUS, 'haefen', `${id}.webp`)); }
+    else { const w = wahl[id] ?? 'b'; await richte(p, typeof w === 'string' ? automatisch(id, w) : w); await foto(p, join(AUS, 'haefen', `${id}.webp`)); stand[id] = abdruck(id); }
   } catch (e) { fehler.push(`${id}: ${String(e).slice(0, 160)}`); } finally { await p.close(); }
 });
-// alle Boote am selben Ort im selben Abstand: Man sieht, wie groß sie sind
-for (const id of boote) auftraege.push(async () => {
+// alle Boote am selben Ort, im selben Abstand und 45° von vorn an Steuerbord (Wunsch vom 2026-12-28): So kann man Form und Größe vergleichen
+for (const id of boote) auftraege.push(async (c) => {
   const p = await c.newPage();
-  try { await seite(p, id, 'dyvig'); await richte(p, { boot: [285, 520, 40], kamera: [296, 501, 4.2], blick: [285.2, 520, 2.6], zoom: 1.75 }); await foto(p, join(AUS, 'boote', `${id}.webp`)); }
+  try { await seite(p, id, 'dyvig'); await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor', windFromDeg: 300, windKn: 6 })); /* Segel geborgen, sonst verdecken sie je nach Wind das Boot */ await richte(p, { boot: [285, 520, 105], kamera: [296, 501, 4.2], blick: [285.2, 520, 2.6], zoom: 1.9 }); await foto(p, join(AUS, 'boote', `${id}.webp`)); }
   catch (e) { fehler.push(`${id}: ${String(e).slice(0, 160)}`); } finally { await p.close(); }
 });
 const n = auftraege.length;
-await Promise.all([0, 1, 2].map(async () => { for (let a = auftraege.shift(); a; a = auftraege.shift()) { await a(); if (++fertig % 10 === 0 || fertig === n) console.log(`${fertig} von ${n}`); } }));
-await c.close(); await app.ende();
+// je Spur ein eigener Browser: In einem verdeckten Reiter zeichnet Chrome nicht, und die Ladeanzeige bliebe stehen
+await Promise.all([0, 1, 2].slice(0, n).map(async () => { const c = await chrome(); for (let a = auftraege.shift(); a; a = auftraege.shift()) { await a(c); if (++fertig % 10 === 0 || fertig === n) console.log(`${fertig} von ${n}`); } await c.close(); }));
+await app.ende();
+writeFileSync(STAND, JSON.stringify(Object.fromEntries(Object.entries(stand).sort(([a], [b]) => a.localeCompare(b))), null, 1) + '\n');
 if (fehler.length) { console.error(`FEHLER:\n${fehler.join('\n')}`); process.exit(1); }
 process.exit(0);

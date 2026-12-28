@@ -487,21 +487,16 @@ body.ohne-milchglas * { backdrop-filter: none !important; -webkit-backdrop-filte
 .result .bw-liste b { color: inherit; }
 
 /* Zwischenbild beim Hafenwechsel (wechselbild.ts): über dem 3D-Bild, unter der Startleiste */
-#wechselbild { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 64px 12px calc(var(--wb-unten, 0px) + 24px);
-  background: radial-gradient(circle at 50% 35%, #1b4a68, #0d2237); opacity: 1; transition: opacity .25s; }
+#wechselbild { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; padding: 64px 12px calc(var(--wb-unten, 0px) + 20px);
+  background: radial-gradient(circle at 50% 35%, #1b4a68, #0d2237); opacity: 1; transition: opacity .45s; }
 #wechselbild[hidden] { display: none; }
 #wechselbild.weg { opacity: 0; pointer-events: none; }
-.wb-text { display: grid; justify-items: center; gap: 2px; text-align: center; }
+#wechselbild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#wechselbild img[hidden] { display: none; }
+.wb-text { position: relative; display: grid; justify-items: center; gap: 2px; padding: 10px 18px; text-align: center; border-radius: 14px; background: rgba(10,27,44,.72); }
 .wb-text b { font-size: 24px; }
 .wb-stand { color: var(--muted); }
-.wb-karte { width: min(560px, 100%); min-height: 0; display: grid; justify-items: center; }
-.wb-karte[hidden] { display: none; }
-.wb-lage { width: 100%; }
-.wb-lage .rk-blatt { width: min(100%, calc(var(--wb-hoch) * var(--rk-zahl))); margin: 0 auto; }
-.wb-lage .rk-punkt { position: absolute; }
-.wb-quelle { margin: 6px 0 0; font-size: 11px; color: var(--muted); text-align: center; }
-body.einstellen #wechselplan { display: block; position: static; z-index: auto; width: 100%; box-sizing: border-box; }
-#wechselplan .hp-kopf { display: none; }
+.wb-text small { font-size: 11px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { #wechselbild { transition: none; } }
 
 /* Stelle merken und als Link teilen */

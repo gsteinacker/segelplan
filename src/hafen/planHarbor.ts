@@ -126,10 +126,11 @@ const TAUFE: Record<Land, [string[], string[]]> = {
   NL: [['Zeemeeuw', 'Vrijheid', 'Noorderlicht'], ['Enkhuizen', 'Harlingen', 'Amsterdam']],
 };
 
-const bboxOf = (pts: P[]) => ({
-  x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])),
-  y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])),
-});
+const bboxOf = (pts: P[]) => {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return { x0, x1, y0, y1 };
+};
 /** Ankerlieger liegen mit dem Bug zum Wind, eine Kettenlänge vom Anker; jeder ein paar Grad anders (Modell, ohne Strom) */
 function legeInDenWind(n: Neighbor, windFromDeg: number) {
   const a = n.anker!, w = rad(90 - windFromDeg + 9 * Math.sin(a.x * 0.31 + a.y * 0.17)), d = a.kette + n.boat.hull.loa / 2;
@@ -332,9 +333,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   for (const ar of areas) for (let i = 0; i < ar.pts.length; i++) edges.push([ar.pts[i], ar.pts[(i + 1) % ar.pts.length]]);
   const sheltered = (x: number, y: number) => {
     let hits = 0;
-    for (let k = 0; k < 16; k++) {
+    // Kanten außer Reichweite trifft kein Strahl: vorab weglassen (1 m Reserve)
+    const w = schutz + 1, nahe = edges.filter(([[ax, ay], [bx, by]]) => (ax > x - w || bx > x - w) && (ax < x + w || bx < x + w) && (ay > y - w || by > y - w) && (ay < y + w || by < y + w));
+    for (let k = 0; k < 16 && hits < 11 && hits + 16 - k >= 11; k++) {
       const dx = Math.cos((k * Math.PI) / 8), dy = Math.sin((k * Math.PI) / 8);
-      for (const [[ax, ay], [bx, by]] of edges) {
+      for (const [[ax, ay], [bx, by]] of nahe) {
         const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
         if (Math.abs(den) < 1e-9) continue;
         const t = ((ax - x) * ey - (ay - y) * ex) / den, u = ((ax - x) * dy - (ay - y) * dx) / den;
@@ -716,7 +719,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     if (berth) reserviert.push(berth.rect);
     /** dicht abgetasteter Umriss */
     const probe = (pts: P[]) => pts.flatMap(([x, y], i) => { const [bx, by] = pts[(i + 1) % pts.length], n = Math.max(1, Math.ceil(Math.hypot(bx - x, by - y) / 1.2)); return Array.from({ length: n }, (_, k): P => [x + ((bx - x) * k) / n, y + ((by - y) * k) / n]); });
-    const beruehrt = (a: P[], b: P[], luft: number) => { const A = bboxOf(a), B = bboxOf(b); return A.x0 < B.x1 + luft && A.x1 > B.x0 - luft && A.y0 < B.y1 + luft && A.y1 > B.y0 - luft && (a.some(([x, y]) => pip(b, x, y) || polyDist(b, x, y) < luft) || b.some(([x, y]) => pip(a, x, y))); };
+    /** Umschließende Rechtecke merken: jeder Umriss wird mit hunderten verglichen */
+    const kaesten = new WeakMap<P[], ReturnType<typeof bboxOf>>(), kasten = (p: P[]) => { let k = kaesten.get(p); if (!k) kaesten.set(p, k = bboxOf(p)); return k; };
+    const beruehrt = (a: P[], b: P[], luft: number) => { const A = kasten(a), B = kasten(b); return A.x0 < B.x1 + luft && A.x1 > B.x0 - luft && A.y0 < B.y1 + luft && A.y1 > B.y0 - luft && (a.some(([x, y]) => pip(b, x, y) || polyDist(b, x, y) < luft) || b.some(([x, y]) => pip(a, x, y))); };
     const boote = () => obstacles.filter((q) => q.kind === 'boot').map((q) => q.pts as P[]);
     let da = boote(), ausweich = false;
     /** Platz für einen Umriss? Nichts Festes, kein Boot, keine Dalbe, genug Wasser */
@@ -728,7 +733,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     const start = cfg.startAufgabe ?? cfg.start, von: P = [start.x, start.y];
     const gehe = (ziel: P, ab: P = von) => { const w = sucheWeg(obstacles, ab, ziel, eng, nass, cfg.engstelle ? 1 : 2.5); if (w) wege.push(w); return w; };
     const dazu = (n: Neighbor) => {
-      const poly = boatPoly(n.boat, n.x, n.y, n.psi), o = obstacles.findIndex((q) => q.kind === 'boot' && neighbors.some((m) => m.anker && Math.hypot(m.x - (q.pts[0][0] + q.pts[Math.floor(q.pts.length / 2)][0]) / 2, m.y - (q.pts[0][1] + q.pts[Math.floor(q.pts.length / 2)][1]) / 2) < m.boat.hull.loa / 2));
+      const poly = boatPoly(n.boat, n.x, n.y, n.psi), ankernde = neighbors.filter((m) => m.anker), o = !ankernde.length ? -1 : obstacles.findIndex((q) => q.kind === 'boot' && ankernde.some((m) => Math.hypot(m.x - (q.pts[0][0] + q.pts[Math.floor(q.pts.length / 2)][0]) / 2, m.y - (q.pts[0][1] + q.pts[Math.floor(q.pts.length / 2)][1]) / 2) < m.boat.hull.loa / 2));
       const h: Obstacle = { pts: poly, closed: true, kind: 'boot' }, sh = { ...bboxOf(poly), h: 1.6, pts: poly };
       // Ankerlieger bleiben die letzten in beiden Listen (siehe schwojen)
       if (o < 0) { obstacles.push(h); shelters.push(sh); } else { const s = shelters.findIndex((q) => q.pts === obstacles[o].pts); shelters.splice(s < 0 ? shelters.length : s, 0, sh); obstacles.splice(o, 0, h); }
@@ -799,8 +804,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     for (const s of cfg.stau ?? []) { const b = Math.max(8, ...s.bahnen.flat().map((q) => Math.abs(q[1]))) + 6; for (let i = 0; i + 1 < s.linie.length; i++) { const [ax, ay] = s.linie[i], [bx, by] = s.linie[i + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 6); for (let k = 0; k <= n; k++) sperren.push({ p: [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n], r: b }); } }
     const wegPunkte = wege.flat();
     const frei2 = (u: P[], tief: number) => {
+      let dicht: P[];
       const k = bboxOf(u), nah = (x: number, y: number, r: number) => x > k.x0 - r && x < k.x1 + r && y > k.y0 - r && y < k.y1 + r && (pip(u, x, y) || polyDist(u, x, y) < r);
-      if (sperren.some((s) => nah(s.p[0], s.p[1], s.r)) || wegPunkte.some(([x, y]) => nah(x, y, platz)) || reserviert.some((r) => beruehrt(probe(u), r, 0))) return false;
+      if (sperren.some((s) => nah(s.p[0], s.p[1], s.r)) || wegPunkte.some(([x, y]) => nah(x, y, platz)) || (dicht = probe(u), reserviert.some((r) => beruehrt(dicht, r, 0)))) return false;
       if (cfg.ohnePlaetze?.some((q) => u.some(([x, y]) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1))) return false;
       if (!passt(u, Math.min(tief, 1.6))) return false;
       da.push(u); return true;
@@ -885,7 +891,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       if (cfg.schleuse) for (let a = -cfg.schleuse.l / 2 - 45; a <= cfg.schleuse.l / 2 + 45; a += 8) tabu.push({ p: [cfg.schleuse.x + a * Math.cos(cfg.schleuse.psi), cfg.schleuse.y + a * Math.sin(cfg.schleuse.psi)], r: 14 });
       for (const s of cfg.stau ?? []) for (const bahn of s.bahnen) for (const p of bahnPunkte(s.linie, bahn)) tabu.push({ p, r: 4.5 });
       for (const l of Object.values(cfg.schleuse?.aus ?? {})) for (let i = 0; i + 1 < l.length; i++) { const [ax, ay] = l[i], [bx, by] = l[i + 1], m = Math.ceil(Math.hypot(bx - ax, by - ay) / 3); for (let k = 0; k < m; k++) tabu.push({ p: [ax + ((bx - ax) * k) / m, ay + ((by - ay) * k) / m], r: 3 }); }
-      const erlaubt = (u: P[]) => { const k = bboxOf(u), nah = (x: number, y: number, r: number) => x > k.x0 - r && x < k.x1 + r && y > k.y0 - r && y < k.y1 + r && (pip(u, x, y) || polyDist(u, x, y) < r); return !tabu.some((q) => nah(q.p[0], q.p[1], q.r)) && !wegPunkte.some(([x, y]) => nah(x, y, platz)) && !reserviert.some((r) => beruehrt(probe(u), r, 0)); };
+      const erlaubt = (u: P[]) => { let dicht: P[]; const k = bboxOf(u), nah = (x: number, y: number, r: number) => x > k.x0 - r && x < k.x1 + r && y > k.y0 - r && y < k.y1 + r && (pip(u, x, y) || polyDist(u, x, y) < r); return !tabu.some((q) => nah(q.p[0], q.p[1], q.r)) && !wegPunkte.some(([x, y]) => nah(x, y, platz)) && (dicht = probe(u), !reserviert.some((r) => beruehrt(dicht, r, 0))); };
       const ufer: { x: number; y: number; u: P; n: P; weit: number; d: number; i: number }[] = [];
       const bezug: P[] = [mitte, von, ...(cfg.klapp ?? []).map((k): P => [k.x, k.y]), ...(cfg.schleuse ? [[cfg.schleuse.x, cfg.schleuse.y] as P] : [])];
       let nr = 0;

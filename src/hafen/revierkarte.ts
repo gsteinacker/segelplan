@@ -1,6 +1,5 @@
 // Revierkarten (ADR 0034): Namen, Lagen und Beschriftung der Häfen auf der Übersichtskarte ihres Reviers. Karten und Lagen:
 // src/hafen/reviere.json aus scripts/import-reviere.ts, erst bei Bedarf geladen.
-import { el } from '../ui/controls';
 import { ERFUNDEN, PLANS } from './plans';
 
 export interface Revier { id: string; name: string; land: string; bbox: [number, number, number, number]; breit: number; hoch: number; kueste: string; seen: string; haefen: Record<string, [number, number]> }
@@ -11,18 +10,6 @@ export const hafenOrt = (id: string) => { const p = PLANS.find((q) => q.id === i
 export const istBucht = (id: string) => /\(Ankerbucht\)/.test(hafenName(id));
 
 export const ladeReviere = async () => (await import('./reviere.json')).default as unknown as Revier[];
-
-/** Kleine Karte des Reviers mit nur diesem Hafen (Zwischenbild beim Hafenwechsel); null, wenn er auf keiner Karte liegt */
-export async function lagekarte(id: string): Promise<HTMLElement | null> {
-  const r = (await ladeReviere()).find((x) => x.haefen[id]); if (!r) return null;
-  const [s, w, n, e] = r.bbox, [lon, lat] = r.haefen[id], punkt = el('div', { class: 'rk-punkt an' }, el('i'));
-  punkt.style.left = `${((lon - w) / (e - w)) * 100}%`; punkt.style.top = `${((n - lat) / (n - s)) * 100}%`;
-  const blatt = el('div', { class: 'rk-blatt', html: `<svg viewBox="0 0 ${r.breit} ${r.hoch}" aria-hidden="true"><path class="rk-land" d="${r.kueste}"/><path class="rk-see" fill-rule="evenodd" d="${r.seen}"/></svg>` });
-  blatt.append(punkt);
-  const k = el('div', { class: 'wb-lage' }, blatt, el('p', { class: 'wb-quelle' }, `${r.name} · Küste © OpenStreetMap-Mitwirkende (ODbL), vereinfacht. Nicht zur Navigation.`));
-  k.style.setProperty('--rk-form', `${r.breit} / ${r.hoch}`); k.style.setProperty('--rk-zahl', String(r.breit / r.hoch));
-  return k;
-}
 
 /** Namen so um die Punkte setzen, dass sie weder einander noch fremde Punkte verdecken; geht es nicht, steht der Name nur in der Liste */
 export function beschrifte(blatt: HTMLElement) {

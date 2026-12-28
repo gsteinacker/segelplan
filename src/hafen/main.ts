@@ -1301,7 +1301,7 @@ let letzteWahl: Wahl = {
 };
 /** Startbildschirm (ADR 0046): entsteht weiter unten, vor dem ersten Aufteilen des Bilds */
 let startbild: Startbild;
-const wechsel = wechselbild(() => startbild.dock.offsetHeight);
+const wechsel = wechselbild(() => startbild.dock.offsetHeight, () => stage.vorbereiten());
 document.getElementById('viewport')!.after(wechsel.root);
 const leiste = startleiste(letzteWahl, {
   wechsel,
@@ -2802,6 +2802,10 @@ restart();
 renderBoatInfo();
 setPaused(true);
 uebernimm(leiste.wahl, true);
+// Der Überblick braucht die 3D-Szene nicht: gleich zeigen. Die Zeichenprogramme übersetzt der Browser derweil nebeneinander; beim ersten Bild
+// geschähe es nacheinander und hielte die Seite an (E19)
+if (startbild.offen) geladen();
+void stage.vorbereiten();
 
 // Für Tests und Screenshots (scripts/shot.mjs): Zustand von außen lesen und steuern
 (window as unknown as { __hafen: unknown }).__hafen = {

@@ -90,6 +90,8 @@ function tag(datum: string): string {
   return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** So viele Einträge stehen unter den drei vorderen offen, ältere hinter „Mehr“ */
+export const OFFEN = 10;
 /** „Was ist neu?“ auf der Startseite (ADR 0039). Fehler in der Liste brechen den Build ab. */
 export function neues(liste: Neuerung[] = NEUES): string {
   liste.forEach((n, i) => {
@@ -99,7 +101,8 @@ export function neues(liste: Neuerung[] = NEUES): string {
   const eintrag = (n: Neuerung) => `<li${n.bild ? ' class="mit-bild"' : ''}>`
     + (n.bild ? `<img src="./bilder/neues/${n.bild.name}.webp" alt="${html(n.bild.alt)}" width="960" height="600" loading="lazy" />` : '')
     + `<div><span class="app">${html(n.app)}</span><h4>${html(n.titel)}</h4><p>${html(n.text)}</p>${n.link ? `<a href="${html(n.link.href)}">${html(n.link.text)} →</a>` : ''}</div></li>`;
-  const tage = [...new Set(liste.map((n) => n.datum))], vorn = liste.filter((n) => n.vorn).slice(0, 3);
+  const vorn = liste.filter((n) => n.vorn).slice(0, 3), rest = liste.filter((n) => !vorn.includes(n)), mehr = rest.slice(OFFEN);
+  const nachTagen = (l: Neuerung[]) => [...new Set(l.map((n) => n.datum))].map((t) => `      <h3><time datetime="${t}">${tag(t)}</time></h3>\n      <ul>\n${l.filter((n) => n.datum === t).map((n) => `        ${eintrag(n)}`).join('\n')}\n      </ul>`).join('\n');
   if (vorn.length < 3 || vorn.some((n) => !n.bild)) throw new Error('neues.ts: drei Einträge mit Bild brauchen „vorn: true“');
   return `<section class="neu-vorn" id="neues" aria-label="Was ist neu?">
       <h2>✨ Was ist neu?</h2>
@@ -108,11 +111,14 @@ ${vorn.map((n) => `        ${eintrag(n)}`).join('\n')}
       </ul>
       <p class="spende-zeile"><span>☕ Gefällt dir, was hier entsteht?</span> <a href="https://www.paypal.com/donate/?hosted_button_id=ZD9Z2XABKEBJ4" target="_blank" rel="noopener" data-spende="neues">Mit PayPal unterstützen</a></p>
     </section>
-    <details class="neues" id="neues-alle">
-      <summary><h2>Alle ${liste.length} Neuerungen zeigen</h2><span class="zuletzt">Zuletzt am ${tag(liste[0].datum)}</span></summary>
-${tage.map((t) => `      <h3><time datetime="${t}">${tag(t)}</time></h3>\n      <ul>\n${liste.filter((n) => n.datum === t).map((n) => `        ${eintrag(n)}`).join('\n')}\n      </ul>`).join('\n')}
-      <p class="quelle">Bilder aus der App. Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL), Häuser in den Niederlanden © <a href="https://3dbag.nl/">3DBAG by tudelft3d and 3DGI</a> (CC BY 4.0, vereinfacht). Nicht zur Navigation.</p>
-    </details>`;
+    <section class="neues" id="neues-liste" aria-label="Weitere Neuerungen">
+${nachTagen(rest.slice(0, OFFEN))}
+${mehr.length ? `      <details id="neues-alle">
+      <summary><h2>Mehr</h2><span class="zuletzt">${mehr.length} ältere Neuerungen</span></summary>
+${nachTagen(mehr)}
+      </details>
+` : ''}      <p class="quelle">Bilder aus der App. Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL), Häuser in den Niederlanden © <a href="https://3dbag.nl/">3DBAG by tudelft3d and 3DGI</a> (CC BY 4.0, vereinfacht). Nicht zur Navigation.</p>
+    </section>`;
 }
 
 export function seo(): Plugin {
