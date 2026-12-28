@@ -2833,16 +2833,26 @@ const TESTS: Record<string, () => Promise<void>> = {
       const spitze = async (an: boolean) => {
         const off = new OfflineAudioContext(1, 5 * 44100, 44100), echt = window.AudioContext; (window as any).AudioContext = function () { return off; };
         const ton = new T.HarborSound(an); ton.start(); (window as any).AudioContext = echt;
-        const lage = () => ton.update({ boot: B.findBoat('schoner'), throttle: -1, engineOn: true, speed: 3, aws: 14, flog: 1, bow: 1, paused: false });
+        const lage = () => ton.update({ boot: B.findBoat('schoner'), throttle: -1, engineOn: true, speed: 3, aws: 14, flog: 1, bow: 1, paused: false, schaben: { kn: 1.6, druck: 1, woran: 'kai' } });
         lage(); while (ton.arbeitet) await new Promise((f) => setTimeout(f, 20));
         for (let t = 0.1; t < 4.9; t += 0.1) void off.suspend(t).then(() => { lage(); if (Math.abs(off.currentTime - 3) < 0.05) { ton.krach('kai', 2); ton.bang(); } void off.resume(); });
         let p = 0; for (const v of (await off.startRendering()).getChannelData(0)) p = Math.max(p, Math.abs(v)); return p;
       };
-      return { schleifen, laut: await spitze(true), stumm: await spitze(false) };
+      // an der Mauer entlang, sonst alles aus: Effektivwert der letzten Sekunde
+      const schaben = async (kn: number, woran: string) => {
+        const off = new OfflineAudioContext(1, 2 * 44100, 44100), echt = window.AudioContext; (window as any).AudioContext = function () { return off; };
+        const ton = new T.HarborSound(true); ton.start(); (window as any).AudioContext = echt;
+        const lage = () => ton.update({ boot: B.findBoat('so349'), throttle: 0, engineOn: false, speed: 0, aws: 0, flog: 0, bow: 0, paused: false, schaben: { kn, druck: 1, woran } });
+        lage(); while (ton.arbeitet) await new Promise((f) => setTimeout(f, 20));
+        for (let t = 0.1; t < 1.9; t += 0.1) void off.suspend(t).then(() => { lage(); void off.resume(); });
+        const d = (await off.startRendering()).getChannelData(0).subarray(44100); return Math.sqrt(d.reduce((a: number, v: number) => a + v * v, 0) / d.length);
+      };
+      return { schleifen, laut: await spitze(true), stumm: await spitze(false), ruht: await schaben(0.05, 'kai'), mauer: await schaben(1, 'kai'), steg: await schaben(1, 'steg'), boot: await schaben(1, 'boot') };
     }, new URL(base).pathname);
     for (const s of r.schleifen) ok(Math.abs(s.hz / s.soll - 1) < 0.01 && s.p > 0.2 && s.p <= 0.6, `${s.name}: ${s.hz.toFixed(1)} statt ${s.soll.toFixed(1)} Zündungen je Sekunde, Spitze ${s.p.toFixed(2)}`);
     ok(r.laut > 0.3 && r.laut < 0.98, `alles zugleich übersteuert nicht (Spitze ${r.laut.toFixed(2)})`);
     ok(r.stumm === 0, `stumm ist still (${r.stumm})`);
+    for (const w of ['mauer', 'steg', 'boot'] as const) ok(r[w] > 0.01 && r[w] > 5 * r.ruht, `Schaben (${w}) ist zu hören, ruhiges Anliegen nicht (${r[w].toFixed(4)} gegen ${r.ruht.toFixed(4)})`);
     // im Spiel: Der Motor ist zu hören, Taste T schaltet alles ab
     await page.mouse.click(5, 400); // Browser erlauben Ton erst nach einer Bedienung
     await page.evaluate(() => { (document.querySelector('#startdock .los') as HTMLElement).click(); const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); });

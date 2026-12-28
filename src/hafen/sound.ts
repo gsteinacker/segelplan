@@ -6,7 +6,7 @@
 
 import type { BoatPreset } from '../model/types';
 import { MOTOREN, motorSchleife, motorVon, plaetschern, RATE, SPIELE, STUFEN, type Motorart } from './klangMotor';
-import { fenderKlang, gegenKlang, geschirrKlang, riggKlang, rumpfKlang, rumpfVon, type Gegenart, type Rumpfart } from './klangStoss';
+import { fenderKlang, gegenKlang, riggKlang, rumpfKlang, rumpfVon, schabKlang, type Gegenart, type Rumpfart, type Schabart } from './klangStoss';
 
 export interface SoundState {
   /** eigenes Boot: bestimmt Motor und Rumpf */
@@ -25,6 +25,8 @@ export interface SoundState {
   bow: number;
   /** Simulation angehalten: Dauergeräusche aus */
   paused: boolean;
+  /** Rumpf rutscht an einer Kante entlang: Fahrt (kn), Andruck 0 … 1 */
+  schaben?: { kn: number; druck: number; woran: string } | null;
 }
 
 /** Motor: drei Schleifen im selben Takt, überblendet nach Drehzahl */
@@ -57,8 +59,9 @@ export class HarborSound {
   private zuletzt = -1;
   /** langsames Schwanken, damit sich die Schleifen nicht erkennbar wiederholen */
   private wandern = 0;
-  private stoesse: { rumpf: AudioBuffer[]; gegen: Partial<Record<Gegenart, AudioBuffer[]>>; rigg: AudioBuffer[]; geschirr: AudioBuffer[]; fender: AudioBuffer[] } = { rumpf: [], gegen: {}, rigg: [], geschirr: [], fender: [] };
+  private stoesse: { rumpf: AudioBuffer[]; gegen: Partial<Record<Gegenart, AudioBuffer[]>>; rigg: AudioBuffer[]; fender: AudioBuffer[] } = { rumpf: [], gegen: {}, rigg: [], fender: [] };
   private rumpf: Rumpfart = 'gfk';
+  private schaben: Partial<Record<Schabart, { quelle: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode }>> = {};
   private arbeit: (() => void)[] = [];
   private arbeitet = false;
   private water!: Loop;
@@ -122,11 +125,14 @@ export class HarborSound {
       tief.connect(tg).connect(this.schraube.gain); tief.start(0, 2);
       this.kuehlwasser = g;
     });
+    for (const a of ['stein', 'holz', 'boot'] as const) this.spaeter(() => {
+      const quelle = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain(); quelle.buffer = this.puffer(schabKlang(a)); quelle.loop = true;
+      filter.type = 'lowpass'; filter.Q.value = 0.4; gain.gain.value = 0; quelle.connect(filter).connect(gain).connect(this.master); quelle.start(); this.schaben[a] = { quelle, filter, gain };
+    });
     for (let i = 0; i < 2; i++) {
       for (const a of ['stein', 'holz', 'boot', 'boje'] as const) this.spaeter(() => { (this.stoesse.gegen[a] ??= []).push(this.puffer(gegenKlang(a))); });
       this.spaeter(() => { this.stoesse.fender.push(this.puffer(fenderKlang())); });
       this.spaeter(() => { this.stoesse.rigg.push(this.puffer(riggKlang())); });
-      this.spaeter(() => { this.stoesse.geschirr.push(this.puffer(geschirrKlang())); });
     }
 
     this.water = this.noiseLoop('lowpass', 300, 0.7);
@@ -248,6 +254,13 @@ export class HarborSound {
     this.zuletzt = t;
     const mute = s.paused ? 0 : 1;
     this.motor(s, t, Math.min(0.5, dt), mute);
+    // Schaben an Mauer, Steg oder Boot: ab 0,12 kn, mit der Fahrt lauter, heller und schneller; loses Anliegen am Fender bleibt still
+    const sch = s.schaben, art: Schabart = sch?.woran === 'boot' || sch?.woran === 'boje' ? 'boot' : sch?.woran === 'steg' || sch?.woran === 'dalbe' ? 'holz' : 'stein';
+    for (const a of Object.keys(this.schaben) as Schabart[]) {
+      const q = this.schaben[a]!, x = sch && a === art ? stufe(0.12, 1.6, sch.kn) : 0, v = x > 0 ? Math.sqrt(x) * (0.35 + 0.65 * sch!.druck) : 0;
+      q.gain.gain.setTargetAtTime(mute * 0.55 * v, t, v > 0 ? 0.05 : 0.09);
+      if (v > 0) { q.filter.frequency.setTargetAtTime(700 + 2600 * x, t, 0.1); q.quelle.playbackRate.setTargetAtTime(0.7 + 0.5 * x, t, 0.12); }
+    }
     // Wasser: lauter und heller mit der Fahrt
     const sp = Math.min(1, Math.abs(s.speed) / 3);
     this.water.filter.frequency.setTargetAtTime(220 + 500 * sp, t, k);
@@ -316,18 +329,17 @@ export class HarborSound {
   }
 
   /** Zusammenstoß: Gegenüber (Stein mahlt, Holz pocht, ein Boot antwortet hohl) und eigener Rumpf (GFK kracht, Holz ächzt, Metall dröhnt).
-   *  Sanft angelegt quietschen nur die Fender; ab 0,3 kn klirrt das Rigg nach, ab gut 1 kn scheppert unter Deck das Geschirr */
+   *  Sanft angelegt quietschen nur die Fender; ab 0,3 kn pocht der Mast nach. Nichts klirrt */
   krach(woran: 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' | 'grund', kn: number) {
     const s = Math.max(0.12, Math.min(1, kn / 1.5)), k = this.stoesse, gegen: Gegenart = woran === 'kai' || woran === 'grund' ? 'stein' : woran === 'boot' || woran === 'boje' ? woran : 'holz';
     if (!k.rumpf.length) { this.bump(s); return; } // noch nicht fertig gerechnet
     // Wie weit der Stoß durch die Fender schlägt: unter 0,5 kn fangen sie ihn ab, ab 1 kn trifft der Rumpf selbst (geschätzt)
     const hart = woran === 'boje' ? 0.35 : stufe(0.35, 1, kn);
-    this.spiele(k.rumpf, 0.16 + 0.62 * s * (0.35 + 0.65 * hart), 260 + 7500 * hart * s);
-    this.spiele(k.gegen[gegen], 0.62 * s * (0.2 + 0.8 * hart), 500 + 8000 * hart, 0.006);
+    this.spiele(k.rumpf, 0.16 + 0.62 * s * (0.35 + 0.65 * hart), 260 + 3600 * hart * s);
+    this.spiele(k.gegen[gegen], 0.62 * s * (0.2 + 0.8 * hart), 450 + 3500 * hart, 0.006);
     if (woran !== 'boje') this.spiele(k.fender, 0.1 * (1 - 0.8 * hart) * (0.6 + 0.4 * Math.min(1, kn / 0.4)), 3200, 0.05, 0.2);
     if (kn < 0.3) return;
-    if (this.boot && !this.boot.motor) this.spiele(k.rigg, 0.17 * s * s + 0.02, 6500, 0.05);
-    if (kn > 1.1) this.spiele(k.geschirr, 0.2 * s, 7000, 0.12);
+    if (this.boot && !this.boot.motor) this.spiele(k.rigg, 0.12 * s * s, 1500, 0.05);
   }
 
   /** Motor und Wasser zurücknehmen, solange jemand spricht */

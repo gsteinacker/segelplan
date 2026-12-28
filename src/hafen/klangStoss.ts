@@ -1,5 +1,6 @@
-// Aufprall als vorab gerechnete Bausteine (H13): Rumpf, Gegenüber, Rigg, Geschirr und Fender einzeln, in sound.ts je Stoß neu gemischt.
-// Rechnet nur Zahlenfelder, ohne Web Audio und ohne DOM.
+// Aufprall als vorab gerechnete Bausteine (H13): Rumpf, Gegenüber, Rigg und Fender einzeln, in sound.ts je Stoß neu gemischt.
+// Rechnet nur Zahlenfelder, ohne Web Audio und ohne DOM. Dazu das Schaben, wenn der Rumpf an einer Kante entlangrutscht.
+// Kein Klirren (Wunsch vom 2026-12-28): Das Geschirr unter Deck ist weg, das Rigg pocht nur noch, im Laminat gibt es keine hellen Töne.
 //
 // Klang aus gedämpften Eigentönen. Woran man den Werkstoff erkennt, ist vor allem die Abklingzeit (Klatzky, Pai, Krotkov 2000): Kunststoff kurz, Holz kurz und
 // dumpf, Metall lang. Hohe Töne klingen schneller ab als tiefe. Frequenzen und Zeiten sind nach diesem Muster geschätzt (Modell), nicht an Booten gemessen.
@@ -47,10 +48,13 @@ export function rumpfKlang(art: Rumpfart, z: Zufall = Math.random): Feld {
   const aus = leer(art === 'metall' ? 2.4 : 1.3);
   ton(aus, 0, um(48, z), 0.09, 1.3, z); // das ganze Schiff, dumpf
   if (art === 'gfk') {
-    // Laminat: harter Schlag, dann eine Reihe feiner Risse, hohle Schale mit kurzem Nachklang
-    for (const [f, tau, a] of [[95, 0.075, 0.9], [168, 0.055, 0.8], [287, 0.04, 0.6], [455, 0.026, 0.45], [790, 0.014, 0.35]]) ton(aus, 0, um(f, z), tau, a, z);
-    rauschen(aus, 0, 0.012, 1.6, 0.8, 0.12, z);
-    for (let i = 0, t = 0.012; i < 11; i++) { t += 0.004 + 0.03 * z() * (1 + i / 5); const a = (0.3 + 0.7 * z()) / (1 + 0.16 * i); rauschen(aus, t, 0.003 + 0.004 * z(), 1.7 * a, 0.95, 0.35, z); ton(aus, t, 900 + 1900 * z(), 0.005, 0.35 * a, z); }
+    // Laminat bricht trocken und faserig: dumpfer Schlag auf die hohle Schale, ein Knacks, dann reißt es in schneller Folge weiter und knarzt nach. Alles unter rund 1,5 kHz und ohne Nachklang
+    for (const [f, tau, a] of [[92, 0.06, 1], [158, 0.042, 0.85], [262, 0.026, 0.6], [410, 0.015, 0.4]]) ton(aus, 0, um(f, z), tau, a, z);
+    rauschen(aus, 0, 0.016, 2.2, 0.3, 0.04, z);
+    const knack = (t: number, a: number) => { rauschen(aus, t, 0.003 + 0.005 * z(), 2.6 * a, 0.34, 0.07, z); ton(aus, t, um(330 + 330 * z(), z), 0.006 + 0.004 * z(), 0.5 * a, z); };
+    knack(0.018, 1); knack(0.03 + 0.012 * z(), 0.8);
+    for (let i = 0, t = 0.05; i < 26 && t < 0.62; i++) { t += (0.006 + 0.02 * z()) * (1 + i / 9); knack(t, (0.2 + 0.6 * z() * z()) / (1 + 0.09 * i)); }
+    rucke(aus, 0.12, 0.3 + 0.2 * z(), (q) => 95 - 50 * q + 20 * Math.sin(11 * q), [[240, 0.006, 1], [520, 0.004, 0.6]], 0.2, z);
   } else if (art === 'holz') {
     // Planken: weicher, tiefer Schlag, danach ächzt der Verband
     for (const [f, tau, a] of [[88, 0.06, 1], [142, 0.045, 0.9], [236, 0.032, 0.7], [388, 0.02, 0.4], [610, 0.012, 0.25]]) ton(aus, 0, um(f, z), tau, a, z);
@@ -70,9 +74,9 @@ export function gegenKlang(art: Gegenart, z: Zufall = Math.random): Feld {
   const aus = leer(art === 'stein' ? 0.95 : 0.8);
   if (art === 'stein') {
     // Kante trifft, dann mahlen Körner am Rumpf
-    rauschen(aus, 0, 0.009, 2.4, 0.95, 0.3, z); ton(aus, 0, um(1450, z), 0.006, 0.6, z);
-    for (let i = 0; i < 95; i++) { const t = 0.02 + 0.75 * z() * z(), a = Math.exp(-t / 0.25) * (0.15 + 0.85 * z() * z()); rauschen(aus, t, 0.0012 + 0.003 * z(), 1.7 * a, 0.95, 0.3, z); }
-    rauschen(aus, 0.01, 0.17, 0.35, 0.6, 0.15, z);
+    rauschen(aus, 0, 0.012, 2.4, 0.35, 0.06, z); ton(aus, 0, um(520, z), 0.008, 0.6, z);
+    for (let i = 0; i < 95; i++) { const t = 0.02 + 0.75 * z() * z(), a = Math.exp(-t / 0.25) * (0.15 + 0.85 * z() * z()); rauschen(aus, t, 0.002 + 0.004 * z(), 1.9 * a, 0.32, 0.06, z); }
+    rauschen(aus, 0.01, 0.17, 0.45, 0.35, 0.06, z);
   } else if (art === 'holz') {
     for (const [f, tau, a] of [[215, 0.03, 1], [405, 0.022, 0.8], [735, 0.012, 0.5], [1180, 0.007, 0.3]]) ton(aus, 0, um(f, z), tau, a, z);
     rauschen(aus, 0, 0.006, 0.8, 0.7, 0.15, z);
@@ -84,19 +88,11 @@ export function gegenKlang(art: Gegenart, z: Zufall = Math.random): Feld {
   return fertig(aus);
 }
 
-/** Fallen schlagen an den Mast (Rohr aus Aluminium), Wanten schwirren nach */
+/** Der Mast schüttelt nach: dumpfes Pochen der Fallen, ohne helles Klingeln */
 export function riggKlang(z: Zufall = Math.random): Feld {
   const aus = leer(2), h = 0.9 + 0.2 * z();
-  for (let i = 0, t = 0.02; t < 1.35; i++) { const v = (0.45 + 0.55 * z()) * Math.exp(-t / 0.55); for (const [f, tau, a] of [[415, 0.13, 0.6], [1120, 0.11, 1], [2160, 0.07, 0.6], [3480, 0.04, 0.35]]) ton(aus, t, f * h, tau, a * v * (0.7 + 0.6 * z()), z); t += 0.05 + 0.13 * z() * (1 + i / 6); }
+  for (let i = 0, t = 0.02; t < 1.35; i++) { const v = (0.45 + 0.55 * z()) * Math.exp(-t / 0.55); for (const [f, tau, a] of [[150, 0.05, 1], [290, 0.035, 0.7], [520, 0.018, 0.3]]) ton(aus, t, f * h, tau, a * v * (0.7 + 0.6 * z()), z); t += 0.05 + 0.13 * z() * (1 + i / 6); }
   for (const f of [83, 127, 211]) ton(aus, 0.01, um(f, z), 0.4, 0.22, z);
-  return fertig(aus);
-}
-
-/** Geschirr unter Deck: Teller und Becher klirren, ein Topf rutscht nach; gedämpft durch das Deck */
-export function geschirrKlang(z: Zufall = Math.random): Feld {
-  const aus = leer(1.5);
-  for (let i = 0; i < 20; i++) { const t = 0.05 + 1.05 * z() * z(), f = 1750 + 3000 * z(), v = (0.25 + 0.75 * z()) * Math.exp(-t / 0.6), tau = 0.018 + 0.035 * z(); ton(aus, t, f, tau, v, z); ton(aus, t, f * 1.62, tau * 0.6, 0.5 * v, z); rauschen(aus, t, 0.0015, 0.5 * v, 0.95, 0.4, z); }
-  const t = 0.3 + 0.35 * z(); for (const [f, tau, a] of [[540, 0.09, 0.6], [1010, 0.07, 0.5], [1730, 0.045, 0.35]]) ton(aus, t, um(f, z), tau, a, z);
   return fertig(aus);
 }
 
@@ -106,4 +102,20 @@ export function fenderKlang(z: Zufall = Math.random): Feld {
   rucke(aus, 0.04, d, (q) => h * (255 + 95 * Math.sin(3.1 * q + ph) + 30 * Math.sin(17 * q)), [[640 * h, 0.005, 1], [1290 * h, 0.003, 0.55]], 0.4, z);
   rauschen(aus, 0, 0.16, 0.9, 0.12, 0.02, z); // Druck auf den Fender, dumpf
   return fertig(aus);
+}
+
+export type Schabart = 'stein' | 'holz' | 'boot';
+/** Schaben, wenn der Rumpf an einer Kante entlangrutscht: nahtlose Schleife von 3 s, sound.ts regelt Tempo und Stärke. Stein: Körner kratzen dicht an dicht, dazu grollt die hohle Schale;
+ *  Holz: weicheres Reiben mit Ächzen; Boot an Boot: Fender quietschen und reiben. Dichte und Klangfarbe geschätzt (Modell) */
+export function schabKlang(art: Schabart, z: Zufall = Math.random): Feld {
+  const s = 3, n = s * RATE, lang = leer(s + 0.5), p = 6.28 * z(), wogt = (t: number) => 0.62 + 0.25 * Math.sin((6.2832 * 2 * t) / s + p) + 0.13 * Math.sin((6.2832 * 7 * t) / s + 2 * p);
+  const koerner = art === 'stein' ? 1500 : art === 'holz' ? 520 : 220, [tief, hoch] = art === 'stein' ? [0.42, 0.07] : art === 'holz' ? [0.22, 0.04] : [0.14, 0.03];
+  for (let i = 0; i < koerner; i++) { const t = s * z(), v = z(); rauschen(lang, t, 0.002 + 0.006 * z(), (0.15 + 0.85 * v * v * v) * wogt(t), tief, hoch, z); }
+  // große Brocken und Fugen: Die Schale antwortet
+  for (let t = 0.05; t < s; t += 0.05 + 0.16 * z()) { const a = 0.35 * wogt(t) * (0.3 + 0.7 * z()); for (const [f, tau] of [[118, 0.03], [205, 0.02], [345, 0.012]]) ton(lang, t, um(f, z), tau, a, z); }
+  if (art !== 'stein') for (let t = 0.2 * z(); t < s - 0.6; t += 0.7 + 0.5 * z()) { const h = 0.85 + 0.3 * z(), g = art === 'holz' ? 60 : 210; rucke(lang, t, 0.3 + 0.25 * z(), (q) => h * g * (1 + 0.3 * Math.sin(5 * q)), [[(art === 'holz' ? 300 : 560) * h, 0.007, 1], [(art === 'holz' ? 640 : 1050) * h, 0.004, 0.4]], 0.3, z); }
+  const aus = leer(s); for (let i = 0; i < lang.length; i++) aus[i % n] += lang[i]; // was über das Ende klingt, vorn anfügen
+  let q = 0; for (const v of aus) q += v * v; const g = 0.2 / Math.sqrt(q / n || 1);
+  for (let i = 0; i < n; i++) aus[i] = Math.tanh(g * aus[i]);
+  return aus;
 }

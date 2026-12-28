@@ -1096,3 +1096,10 @@ if (dran()) {
   console.log(`Ausleger: kein begehbares Land, Mittelleine am ${l.anchor?.kind ?? 'nichts'} auf Slip, Crew ${anLand ? 'an Land' : 'an Bord'} ${ok ? 'OK' : 'ABWEICHUNG'}`);
   if (!ok) process.exitCode = 1;
 }
+// Schaben (Ton): An der Kaimauer entlang meldet die Physik Fahrt längs der Kante, ein angedrückt liegendes Boot nicht
+if (dran()) {
+  const p = buildManeuverParams(findBoat('so349', HARBOR_BOATS)!), y = p.beam / 2 + 0.05, kai = [{ pts: [[-200, y], [200, y], [200, y + 10], [-200, y + 10]] as [number, number][], closed: true, kind: 'kai' as const }];
+  const anteil = (u: number) => { const s = initialState(0, 0, 0); s.u = u; let n = 0; for (let i = 0; i < 8 * 60; i++) { const f = step(p, s, { throttle: u ? 0.15 : 0, rudder: 0, bow: 0 }, { windSpeed: 9, windFrom: -Math.PI / 2, current: [0, 0] }, kai, 1 / 60); if (f.schleif && f.schleif.fahrt > 0.12 * KN) n++; } return n / 480; };
+  const faehrt = anteil(0.8), liegt = anteil(0);
+  report('Schaben an der Mauer', faehrt > 0.5 && liegt < 0.05, `entlanggefahren ${(100 * faehrt).toFixed(0)} % der Zeit, angelegt ${(100 * liegt).toFixed(0)} %`);
+}

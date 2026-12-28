@@ -316,6 +316,8 @@ export interface Forces {
   lines: number;
   /** Last auf dem Grund (N), 0 = frei */
   ground: number;
+  /** Der Rumpf rutscht an einer Kante entlang: Fahrt längs der Kante (m/s) und Andruck (N) an der schnellsten Stelle; nur Meldung (Ton), wirkt nicht zurück */
+  schleif: { fahrt: number; druck: number; kind: Obstacle['kind'] } | null;
 }
 
 export interface Contact { speed: number; kind: Obstacle['kind'] | 'grund'; x: number; y: number }
@@ -477,7 +479,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
   }
 
   // Berührung mit Hindernissen: Fender als weiche Feder mit Dämpfung
-  let contact = 0;
+  let contact = 0, schleif: Forces['schleif'] = null;
   if (obstacles.length) {
     const k = p.mass * 60;   // Federsteifigkeit (N/m)
     const c = p.mass * 6;    // Dämpfung (N·s/m)
@@ -505,6 +507,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         const fbx = fwx * cp + fwy * sp, fby = -fwx * sp + fwy * cp;
         X += fbx; Y += fby; N += bx * fby - by * fbx;
         contact += fn;
+        if (fn > 0 && Math.abs(vt) > (schleif?.fahrt ?? 0)) schleif = { fahrt: Math.abs(vt), druck: fn, kind: o.kind };
         if (contacts && vn < -0.05) contacts.push({ speed: -vn, kind: o.kind, x: wxp, y: wyp });
       }
     }
@@ -535,6 +538,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         const fbx = -fn * mx - ft * my, fby = -fn * my + ft * mx;
         X += fbx; Y += fby; N += lx * fby - ly * fbx;
         contact += fn;
+        if (fn > 0 && Math.abs(vt) > (schleif?.fahrt ?? 0)) schleif = { fahrt: Math.abs(vt), druck: fn, kind: o.kind };
         if (contacts && vin > 0.05) contacts.push({ speed: vin, kind: o.kind, x: ox, y: oy });
       }
     }
@@ -616,7 +620,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
     }
   }
 
-  return { X, Y, N, thrust, walk, rudderY, windY, bow: bowY, sail, contact, lines: lineSum, ground };
+  return { X, Y, N, thrust, walk, rudderY, windY, bow: bowY, sail, contact, lines: lineSum, ground, schleif };
 }
 
 /** Eindringtiefe eines Punkts in ein Hindernis und Normale (aus dem Hindernis heraus) */

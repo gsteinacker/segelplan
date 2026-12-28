@@ -2676,6 +2676,8 @@ stage.onFrame.push((t, dt) => {
       speed: Math.hypot(sim.u, sim.v), aws: scheinbarerWind(sim, env).speed,
       flog: sf ? Math.max(0, (Math.max(sf.main?.luff ?? 0, sf.head?.luff ?? 0, sf.mizzen?.luff ?? 0) - 0.2) / 0.6) : 0,
       bow: st.boat.hull.bowThruster ? input.bow : 0, paused: st.paused,
+      // voller Andruck, wenn die Kante den Rumpf mit einem Zwanzigstel seines Gewichts drückt (geschätzt)
+      schaben: lastForces?.schleif ? { kn: lastForces.schleif.fahrt / KN, druck: Math.min(1, lastForces.schleif.druck / (0.5 * mp.mass)), woran: lastForces.schleif.kind } : null,
     });
   }
   harborView.bewege(t, { kn: st.windKn, from: rad(90 - st.windFromDeg) }, ruhig(), wellenJetzt());
