@@ -142,3 +142,9 @@ Hinweise zu den Läufen:
 
 - Aussehen (Layout, Farben, Überdeckungen): Bildschirmfotos mit `scripts/shot.mjs` und von Hand ansehen.
 - Der Segelplan (`segelplan/`) hat außer der Physik und der Verlinkung keine Browser-Tests; das Hafenkino nur `hafenStart`, `hafenLeinen` und `hafenSteuerstand` (die Lektionen fährt `test-hafen.ts` in Node).
+
+## Safari auf iPhone und iPad (Simulator)
+
+`npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=startbild] [--aus=<Ordner>]` öffnet Startseite, Hafenkino, Fahrt, Hilfe, Segelplan und Kartentisch in echtem Safari, macht Bilder und meldet Fehler sowie
+Text und Knöpfe, die herausragen oder abgeschnitten sind. Braucht einen Mac mit Xcode, dauert rund eine halbe Minute und läuft nur von Hand, nicht vor dem Push. `safaridriver` findet die Simulatoren von Xcode 27 nicht; darum liefert
+das Skript die App mit einem kleinen Botenskript aus. Vorhandene Geräte: `xcrun simctl list devices available`. Nicht neben den Browser-Tests laufen lassen.

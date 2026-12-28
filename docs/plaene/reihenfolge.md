@@ -13,11 +13,11 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **A** | Häuser und Dächer | 10 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
-| **D** | Startdialog, Hafen- und Bootswahl | 6 | gebaut, wartet auf dein Urteil |
+| **D** | Startdialog, Hafen- und Bootswahl | 7 | gebaut, wartet auf dein Urteil |
 | **E** | Boden, Ufer und Landschaft | 12 | E9 bis E11: Förde fertig, andere Reviere folgen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung, Klang | 19 | |
+| **H** | Boote und Bedienung, Klang | 20 | |
 | **I** | Üben: Lektionen und Vorführungen | 10 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
@@ -97,8 +97,9 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [x] **D6 Leiste im Hafen:** Ort, Boot, Wind, Tag, Aufgabe
 - [x] **D7 Suche** ohne Sonderzeichen
 - [x] **D8 Querformat und Rechner**
-- [ ] **D9 Auf echtem iPhone und Tablet prüfen,** nicht nur im kleinen Browserfenster.
-  Vorstufe (Wunsch vom 2026-12-28): Skript mit dem iPhone- und iPad-Simulator aus Xcode, gesteuert über `safaridriver`. Prüft echtes Safari: Aufteilung, Adressleiste, Aussparungen, Tippen, Fehler in der Konsole. Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
+- [ ] **D9 Auf echtem iPhone und Tablet prüfen.** Vorstufe steht seit 2026-12-28: `npx tsx scripts/safari-simulator.ts` öffnet die App in echtem Safari im Simulator, macht Bilder und meldet, was herausragt oder abgeschnitten ist (`--geraet="iPad …"`).
+  Offen: Querformat, neuer Startbildschirm, alle Fenster (N1) und Vorführungen (O1). Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
+- [ ] **D15 Kartentisch auf dem Smartphone:** In der oberen Leiste liegt das Feedback-Zeichen über „Aufgaben“ (Simulator, 2026-12-28). „Boje über Bord (Z)“ nennt im Hafenkino eine Taste, die es dort nicht gibt.
 - [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
 - [ ] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen.
 - [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
@@ -183,6 +184,7 @@ Ablauf: [Nach Fotos überarbeiten](haefen-angleichen.md#überarbeitung-nach-foto
 - [ ] **H17 Concordia-Yawl** (Auswahl vom 2026-12-28): amerikanischer Holzklassiker, 1938 bis 1966, 103 Boote. 12,1 × 3,12 m, Wasserlinie 8,7 m, Tiefgang 1,73 m, 8,2 t. Lange Überhänge, kleiner Treiber ganz achtern. Schön als Fahrboot, der Treiber lehrt Beidrehen und Balance.
 - [ ] **H18 Drachen** (Auswahl vom 2026-12-28): Riss Johan Anker, 1929, 8,9 m lang, Tiefgang 1,2 m, übrige Maße aus den Klassenregeln holen. Kein Motor: Anlegen nur unter Segel, eine eigene Herausforderung. Auch als Lieger und Regattafeld auf der Förde.
 - [ ] **H19 Gaffelkutter nach Art von William Fife** (Auswahl vom 2026-12-28): Vorbilder wie „Moonbeam III“ (1903) und „Mariquita“ (1911) sind zum Anlegen viel zu groß. Erst als Lieger oder unter Segeln in der Ferne, später ein kleiner Kutter um 12 m zum Selbstfahren.
+- [ ] **H20 Leine als „Bucht“** (gemeldet am 2026-12-28): Sie lässt sich nur an Steuerbord und nur achtern ausbringen und weder fieren noch dichtholen. Beide Seiten, auch vorn, und beide Handgriffe ermöglichen.
 
 ## I. Üben: Lektionen und Vorführungen
 
