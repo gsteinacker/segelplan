@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 16 | M2, M3, M10, M11 und M14 bis M25; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 17 | M2, M3, M10, M11 und M14 bis M26; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -328,6 +328,7 @@ Es fehlt:
 - [ ] **M23 Bauten (A8, A9):** Als Nächstes das Klimahaus in [Bremerhaven][bremerhaven] (Glashülle statt Backstein)? Soll die Schule auf [Helgoland][helgoland] erscheinen? Soll der Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss wachsen (mehr Daten, längeres Laden)?
 - [ ] **M24 Schiffe (C3, C4):** Soll der Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger wachsen? In [Ærøskøbing][aeroeskoebing] löst laut Presse 2026 eine Elektrofähre die alte ab: umstellen? Gibt es Fotos oder Maße der „Bonavista“ in [Marstal][marstal]?
 - [ ] **M25 Containerhafen (C8):** Vom Neuen Hafen aus liegt die Stromkaje 3 bis 7 km entfernt und ist klein am Horizont. Reicht das, oder soll es einen eigenen Startplatz auf der Weser direkt davor geben? Stimmen die Farben der Brücken (blau, rot, grau geschätzt)?
+- [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus? Eintrag in „Was ist neu“ für Stavoren vor dem Livegang ergänzen.
 
 ## O. Übungen großartig machen
 

@@ -949,6 +949,20 @@ if (dran()) {
   report('Walmdach: Häuser der Adria', auf > 0.99 * alle, `${auf} von ${alle}`);
 }
 
+// Schleusen liegen genau zwischen ihren Mauern (Rückmeldung vom 2026-12-28: Bremerhaven war um 4,5° verdreht, ein Torflügel stand an Land)
+{
+  const schief: string[] = [], b = findBoat('hr352', HARBOR_BOATS)!; let zahl = 0;
+  for (const p of PLANS.filter((q) => q.schleuse)) {
+    const k = p.schleuse!, h = buildPlanHarbor(b, p), c = Math.cos(k.psi), n = Math.sin(k.psi), land = h.areas.filter((a) => a.kind !== 'steg');
+    zahl++;
+    for (const u of [-k.l / 2, k.l / 2]) {
+      // Abstand der Mauer von der Achse auf beiden Seiten, am Tor
+      const [li, re] = [1, -1].map((s) => { for (let v = 0; v < 25; v += 0.1) { const x = k.x + u * c - s * v * n, y = k.y + u * n + s * v * c; if (land.some((a) => pointIn(a.pts, x, y))) return v; } return 99; });
+      if (Math.abs(li - re) / 2 > 0.7) schief.push(`${p.id} Tor ${u < 0 ? 'unten' : 'oben'}: links ${li.toFixed(1)} m, rechts ${re.toFixed(1)} m`);
+    }
+  }
+  report('Schleusen sitzen mittig zwischen den Mauern', !schief.length && zahl >= 3, schief.join(', ') || `${zahl} Schleusen`);
+}
 // Lichter der Schleuse nach Art. 6.28a: innen nie Rot und Grün zusammen, außen Grün nur bei offenem Tor
 if (dran()) {
   const s = new Schleuse(UEBUNGSKAMMER), gesehen = new Set<string>(), falsch: string[] = [];

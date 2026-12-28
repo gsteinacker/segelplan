@@ -2063,7 +2063,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
     fairways: [{ line: [[-640, 10], [-500, 60], [-425, 78], [-385, 125], [-345, 185], [-317, 218]], w: 24, depth: 4 }, { line: [[-279, 257], [-258, 290], [-262, 340], [-290, 430]], w: 24, depth: 3.5 }],
     // Kammer rund 50 × 14 m (bremerhaven.de, gelesen 2026-12-28), Lage aus OpenStreetMap; Hub geschätzt für halbe Tide
-    schleuse: { x: -298.2, y: 237.4, psi: (45.8 * Math.PI) / 180, l: 50, w: 14, breit: 15.5, hub: 1.9, tiefe: 3.4, bezug: 1.9,
+    schleuse: { x: -296.55, y: 235.8, psi: (50.3 * Math.PI) / 180, l: 50, w: 14, breit: 15.5, hub: 1.9, tiefe: 3.4, bezug: 1.9,
       aus: { unten: [[-317, 218], [-345, 185], [-385, 125], [-425, 78], [-500, 60], [-640, 10]], oben: [[-279, 257], [-258, 290], [-262, 340], [-290, 430], [-330, 500]] } },
     box: [-330, 410], boxText: 'an den Stegen der Marina', quay: [-256, 432], quayText: 'an der Ostkaje',
     hinweis: 'Durch die Sportbootschleuse neben dem Simon-Loschen-Leuchtturm geht es in den Neuen Hafen, dort liegt das Schulschiff Deutschland. Dargestellt ist halbe Tide: In der Schleuse geht es rund zwei Meter hinauf. Welche Museumsschiffe wie aussehen, ist vereinfacht. Im echten Hafen war die Schleuse ab Oktober 2026 für eine Überholung gesperrt. Tiefen sind Richtwerte.',
