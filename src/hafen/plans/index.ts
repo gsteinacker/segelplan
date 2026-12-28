@@ -1396,6 +1396,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // nordöstlich der Einfahrt, Kurs auf die Lücke zwischen grünem und rotem Feuer
     start: { x: 170, y: 400, psiDeg: 225 },
     // Einfahrt, Oosterhaven, dann um die Ecke in den Middenhaven. Tiefen sind Richtwerte (geschätzt)
+    // Gäste liegen im Oosterhaven hinter der Engstelle an Nord- und Südseite (hollandbovenamsterdam.com, gelesen am 2026-12-28); Linie abgeschätzt
+    kanaele: [[[-110, 65], [-148, 28]]],
     fairways: [
       { line: [[170, 400], [31, 264]], w: 40, depth: 3.5 },
       { line: [[31, 264], [4, 215], [-37, 140], [-66, 75], [-55, 30], [-38, -10], [-31, -40], [-47, -61], [-82, -88]], w: 14, depth: 3 },
@@ -1781,6 +1783,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: 230, y: -520, psiDeg: 125 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[430, -820], [300, -620], [200, -470], [172, -392], [165, -330], [125, -180], [110, -40], [97, 12]], w: 22, depth: 3.2 }, { line: [[172, -392], [140, -366], [30, -362], [-48, -300], [-48, -180], [-36, -40]], w: 18, depth: 3 }],
+    // Binnenhaven: Platz für rund hundert Gäste (hollandbovenamsterdam.com, gelesen am 2026-12-28); Linie abgeschätzt
+    kanaele: [[[100, 177], [150, 230], [230, 320]]],
     startAufgabe: { x: 172, y: -400, psiDeg: 105 },
     box: [-75, -105], boxText: 'im Grashaven, an den Stegen vor der Altstadt', quay: [78, 15], quayText: 'am Kai unter dem Hoofdtoren',
     hinweis: 'Das Markermeer hat keine Tide. In der Einfahrt und neben ihr ist es stellenweise unter 2 m tief. Im Hafen sind die Tiefen geschätzt.',
