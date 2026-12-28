@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { baueBildbaeume, type Bildbaum } from './baumbild';
 import { OHNE_VERDECKUNG } from './berge';
+import type { Seehafen } from '../hafen/harbor';
+import { imSeehafen, seehafenGeometrie } from './seehafen';
 
 // Das Ufer jenseits des Hafenausschnitts bis 7 km: Höhen aus Copernicus GLO-30, Wald, Felder und Orte aus ESA WorldCover (scripts/import-harbors.ts,
 // `fern`), nur die Felder, die man vom Wasser aus sieht. Farbe der Äcker, einzelne Bäume und Häuser sind erfunden. Nur fürs Bild.
@@ -43,7 +45,7 @@ function fern(stoff: THREE.Material, nebel: { value: THREE.Color }) {
 }
 
 /** karst: Adria mit Macchia, Kalkfels und hellen Steinhäusern statt Feldern und Backstein */
-export function baueFernufer(f: Fernufer, karst = false): THREE.Group {
+export function baueFernufer(f: Fernufer, karst = false, seehafen?: Seehafen): THREE.Group {
   const gruppe = new THREE.Group(), n = f.n, zs = hoehenVon(f), as = atob(f.a), art = (k: number) => as.charCodeAt(k), nebel = { value: new THREE.Color('#cfd8dc') };
   gruppe.name = 'fernufer';
   const hoehe = (k: number) => (art(k) < 2 ? -2.5 : zs(k));
@@ -57,6 +59,7 @@ export function baueFernufer(f: Fernufer, karst = false): THREE.Group {
     pos.push(x, hoehe(k), -y);
     if (a < 2) c.set(karst ? '#cfc8b6' : '#c9bd98'); // Strand, an der Adria heller Kalk
     else if (karst) { const q = zufall(Math.floor(x / 140), Math.floor(y / 140)); if (a === 3) c.setHSL(0.25, 0.32, 0.14 + t * 0.04); else if (q > 0.82) c.setHSL(0.12, 0.12, 0.42 + t * 0.08); else c.setHSL(0.2, 0.24, 0.24 + q * 0.08 + t * 0.03); }
+    else if (seehafen && imSeehafen(seehafen, x, y)) c.setHSL(0.12, 0.03, 0.42 + t * 0.06);
     else if (a === 3) c.setHSL(0.27, 0.42, 0.13 + t * 0.03);
     else {
       // Schläge von rund 200 m: die nächste von neun verstreuten Mitten bestimmt die Frucht
@@ -93,7 +96,8 @@ export function baueFernufer(f: Fernufer, karst = false): THREE.Group {
   const WAND = (karst ? ['#e6dcc6', '#efe6d4', '#d9cbb0'] : ['#e9e4d8', '#f1ede4', '#9c5140', '#e3d3a6']).map((w) => new THREE.Color(w)), DACH = (karst ? ['#b5654a', '#a85a42', '#bd7354'] : ['#8c3b2c', '#a04a36', '#5a5552']).map((w) => new THREE.Color(w));
   for (let k = 0; k < n * n; k++) {
     const a = art(k); if (a < 2) continue;
-    const [x, y] = ort(k), wasser = [1, -1, n, -n].some((d) => art(k + d) === 1), nah = Math.hypot(x, y) < NAH, anzahl = a === 3 ? (wasser ? 7 : 4) * (nah ? 3 : 1) : a === 4 ? 2 : zufall(y, x) < 0.22 ? 1 : 0;
+    const [x, y] = ort(k); if (seehafen && imSeehafen(seehafen, x, y)) continue;
+    const wasser = [1, -1, n, -n].some((d) => art(k + d) === 1), nah = Math.hypot(x, y) < NAH, anzahl = a === 3 ? (wasser ? 7 : 4) * (nah ? 3 : 1) : a === 4 ? 2 : zufall(y, x) < 0.22 ? 1 : 0;
     for (let i = 0; i < anzahl; i++) {
       const bx = x + (zufall(x + i, y) - 0.5) * f.cell, by = y + (zufall(y, x + i) - 0.5) * f.cell, z = flach(bx, by), t = zufall(bx, by); if (z < 0.8) continue;
       const wald = a === 3; baeume.push({ x: bx, y: by, z: z - 1, t, strauch: false, form: Math.floor(t * 1.999), hoch: ((wald ? 17 : 11) + t * 5) * (karst ? 0.65 : 1), breit: nah ? (wald ? 14 : 10) + t * 5 : (wald ? 24 : 13) + t * 8, farbe: new THREE.Color().setHSL(0.24 + t * 0.06, 0.45, 0.2 + zufall(by, bx) * 0.08) });
@@ -111,6 +115,7 @@ export function baueFernufer(f: Fernufer, karst = false): THREE.Group {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(waende, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(wandFarbe, 3)); g.computeVertexNormals();
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); fern(m, nebel); gruppe.add(new THREE.Mesh(g, m));
   }
+  if (seehafen) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); fern(m, nebel); const o = new THREE.Mesh(seehafenGeometrie(seehafen), m); o.name = 'seehafen'; gruppe.add(o); }
   const wald = baueBildbaeume(baeume, false, 3500), stoffe = new Set<THREE.Material>();
   wald.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { m.castShadow = false; m.boundingSphere!.radius += 30; stoffe.add(m.material as THREE.Material); } });
   stoffe.forEach((m) => fern(m, nebel)); gruppe.add(wald);

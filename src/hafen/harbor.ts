@@ -254,6 +254,11 @@ export interface Umgebung { baeume: [number, number][]; /** eigens als Palmen ei
   dinge?: { art: Kleinteil; x: number; y: number }[];
   /** Baumflächen nach ESA WorldCover (`baumdecke` im Import): ein Bit je Zelle, zeilenweise von Südwesten, base64 */
   baumdecke?: { x0: number; y0: number; cell: number; nx: number; ny: number; m: string; /** ebenso Buschland (Macchia), nur am Mittelmeer */ b?: string } }
+/** Seehafen außerhalb des Ausschnitts (view/seehafen.ts): Kajenkante mit dem Land zur Rechten, Containerbrücken [x, y, Höhe mit Ausleger oben oder 0], Hallen nach Grundriss, Schiffe an der Kaje */
+export interface Seehafen {
+  kaje: [number, number][]; terminal: [number, number][]; /** übrige Hafenflächen: dort stehen keine erfundenen Häuser und Bäume */ flaechen: [number, number][][]; kraene: [number, number, number][]; hallen: { h: number; pts: [number, number][] }[];
+  schiffe: { art: 'container' | 'autos' | 'kreuzfahrt'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string }[];
+}
 export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel' | 'ring' | 'leiter';
 
 /** Feuer oder Laterne: Ort (m), Höhe über Wasser (m) */
@@ -354,6 +359,8 @@ export interface Harbor {
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
   windraeder?: Windrad[];
+  /** großer Seehafen am Horizont, nur fürs Bild; braucht `fern` */
+  seehafen?: Seehafen;
   /** das Ufer ringsum bis 7 km, nur fürs Bild */
   fern?: import('../view/fernufer').Fernufer;
   /** Berge am Horizont (berge.json) */

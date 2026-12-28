@@ -15,7 +15,7 @@ import { windradLage } from './windrad';
 // vier nächsten Laternen beleuchten Kai und Boote wirklich. Größe und Helligkeit sind Darstellung, keine Tragweiten.
 
 const FARBE = { R: [1, 0.05, 0.03], G: [0.03, 1, 0.32], W: [1, 0.93, 0.8], warm: [1, 0.6, 0.26] } as const;
-const MAX = 620, NAH = 4;
+const MAX = 700, NAH = 4;
 /** Tragweite (m) für ferne Feuer ohne Angabe, meist Tonnen: 3 sm geschätzt */
 const TRAGWEITE = 3 * 1852;
 
@@ -157,6 +157,8 @@ export class Nachtlichter {
     }
     // Rotes Hinderniskennlicht auf hohen Windrädern (ab rund 100 m Gesamthöhe Pflicht, hier als festes Licht)
     for (const w of h.windraeder ?? []) if (w.nabe + w.rotor / 2 >= 100) { const { x, y, k } = windradLage(w); this.setze(this.n++, x, (w.nabe * 1.04 + 8) * k - tiefer, -y, FARBE.R, 0.6, 0.6, 1e9); }
+    // Seehafen: Kennlicht auf jeder zweiten Brücke, Flutlicht über dem Terminal (Zahl und Höhe geschätzt)
+    h.seehafen?.kraene.forEach(([x, y, hoch], i) => { if (i % 2) return; this.setze(this.n++, x, (hoch || 105) - 12 - tiefer, -y, FARBE.R, 0.5, 0.5, 1e9); this.setze(this.n++, x + 60, 40 - tiefer, -y, FARBE.W, 0.8, 0.8, 1e9); });
     // Ankerlicht: weißes Rundumlicht im Topp
     for (const n of h.neighbors) if (n.anker) this.setze(this.n++, n.x, n.boat.hull.loa * 1.4, -n.y, FARBE.W, 0.7, 1);
     // Dörfer am anderen Ufer: erfunden, warm und schwach

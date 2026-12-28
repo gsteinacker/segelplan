@@ -1103,3 +1103,9 @@ if (dran()) {
   const faehrt = anteil(0.8), liegt = anteil(0);
   report('Schaben an der Mauer', faehrt > 0.5 && liegt < 0.05, `entlanggefahren ${(100 * faehrt).toFixed(0)} % der Zeit, angelegt ${(100 * liegt).toFixed(0)} %`);
 }
+// Seehafen am Horizont: Die Schiffe liegen im Wasser vor der Kaje, die Brücken stehen auf dem Terminal
+if (dran()) {
+  const h = buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((p) => p.id === 'bremerhaven')!).seehafen!;
+  const land = h.schiffe.filter((s) => pointIn(h.terminal, s.x, s.y)).length, fern = h.schiffe.filter((s) => s.art === 'container' && !h.kraene.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < s.l / 2)).length;
+  report('Seehafen Bremerhaven', h.kraene.length > 40 && !land && !fern, `${h.kraene.length} Brücken, ${h.schiffe.length} Schiffe, ${land} auf Land, ${fern} ohne Brücke`);
+}

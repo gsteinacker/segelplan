@@ -134,6 +134,8 @@ export interface PlanConfig {
   schiffe?: import('../harbor').Schiff[];
   /** Windräder in Sicht, bis rund 5 km (Standorte aus OpenStreetMap) */
   windraeder?: import('../harbor').Windrad[];
+  /** Schiffe an den Kajen des Seehafens am Horizont; Kräne und Hallen dazu stehen in seehafen.json */
+  seeschiffe?: import('../harbor').Seehafen['schiffe'];
   /** gepflasterte Viertel, siehe Harbor */
   pflaster?: [number, number][][];
   /** Umriss einer breiten, gepflasterten Uferpromenade (Riva) */
@@ -426,6 +428,16 @@ const BREMERHAVEN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'dampfer', form: 'schlepper', x: 219.3, y: -383.7, psiDeg: 314.2, l: 57, b: 9, farbe: '#1c1f22', aufbau: '#c9502f', marke: '#f0eee6', flagge: 'DE' },
   { art: 'dampfer', form: 'feuerschiff', x: 271.8, y: -427.4, psiDeg: 122.1, l: 37, b: 7.1, farbe: '#c22a30', masten: 3, flagge: 'DE' },
   { art: 'dampfer', form: 'schlepper', x: 118.2, y: -292.7, psiDeg: 43.9, l: 17.9, b: 4.2, farbe: '#1c1f22', flagge: 'DE' },
+];
+/** Große Schiffe an Stromkaje, Columbuskaje und im Kaiserhafen: erfundene Belegung mit üblichen Maßen (Containerschiffe bis 400 × 61 m), Lage an den Kajen aus OpenStreetMap */
+const BREMERHAVEN_SEESCHIFFE: NonNullable<PlanConfig['seeschiffe']> = [
+  { art: 'container', x: -2225, y: 3070, psiDeg: 119.4, l: 300, b: 43, farbe: '#1f3550' },
+  { art: 'container', x: -2449, y: 3460, psiDeg: 119.4, l: 366, b: 51, farbe: '#20242a' },
+  { art: 'container', x: -2784, y: 4064, psiDeg: 119.4, l: 335, b: 43, farbe: '#5b1f24' },
+  { art: 'container', x: -3194, y: 4774, psiDeg: 119.4, l: 400, b: 59, farbe: '#25507a' },
+  { art: 'container', x: -3996, y: 6017, psiDeg: 129.7, l: 399, b: 61, farbe: '#1e2328' },
+  { art: 'kreuzfahrt', x: -1504, y: 1742, psiDeg: 119.5, l: 300, b: 38, farbe: '#eef0ef' },
+  { art: 'autos', x: -1541, y: 3672, psiDeg: 85.2, l: 200, b: 32, farbe: '#2b4a6b' },
 ];
 /** Simon-Loschen-Leuchtturm (37 m) und Radarturm (114 m): Lage und Höhe aus OpenStreetMap, Form vereinfacht */
 const BREMERHAVEN_BAUTEN: Wahrzeichen[] = [
@@ -2023,7 +2035,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Schwinge führt aus der Elbe bis vor die Altstadt. Dargestellt ist halbe Tide mit rund 2,5 m Wasser; bei Niedrigwasser fallen die Schwimmstege im echten Hafen trocken. Tiefen sind Richtwerte.',
   },
   {
-    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
+    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, seeschiffe: BREMERHAVEN_SEESCHIFFE, wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
     // aus der Weser in den Vorhafen
     pflaster: [[[-440, 100], [-250, 180], [300, -300], [500, 100], [0, 900], [-420, 900]]], // Havenwelten und Kais am Neuen Hafen, Grenze grob geschätzt
     start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
