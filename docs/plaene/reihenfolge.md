@@ -10,7 +10,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
-| **A** | Häuser und Dächer | 10 | größter sichtbarer Mangel: rund 10.000 falsche Flachdächer in 36 Einträgen |
+| **A** | Häuser und Dächer | 3 | falsche Flachdächer behoben (2026-12-28); offen: Speicherstadt, Helgoland, Verfeinern |
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 4 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
@@ -51,14 +51,14 @@ Gemeldet am 2026-12-28 an Stade und Hamburg, davor schon in Middelburg, Bagenkop
 sind in Ordnung, betroffen sind **17 deutsche und 19 dänische** Einträge. Ursache: Gewinkelte und breite Häuser werden nur geneigt gedeckt, wenn ein Hafen `walmdach` trägt, und für
 Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-ausbauen.md#dächer-welcher-eintrag-wirkt-wo)
 
-- [ ] **A1 Bauweise Deutschland** in `src/view/haeuser.ts`: Backstein und Putz, steile Dächer, Fachwerk, eigene Fenster. Heute leihen sich 11 Häfen die niederländische, die übrigen haben keine.
+- [x] **A1 Bauweise Deutschland** in `src/view/haeuser.ts`: Backstein und Putz, steile Dächer, Fachwerk, eigene Fenster. Heute leihen sich 11 Häfen die niederländische, die übrigen haben keine. **Fertig 2026-12-28 für alle 21 deutschen Einträge; Farbtöne geschätzt.**
 - [x] **A10 Höhe nach Grundfläche** (gemeldet 2026-12-28 an der Seebrücke [Langballigau][langballigau]): Hütte, kleines Haus, Haus mit mehreren Geschossen statt pauschal 6,5 m, gilt für alle Häfen ohne vermessene Häuser.
-- [ ] **A2 Walmdach als Voreinstellung** statt Eintrag je Hafen; Ausnahmen nur mit Begründung (wie bei Bäumen und Hecken). Danach Dreiecke und Tempo messen.
-- [ ] **A3 Deutsche Häfen durchsehen** (Anteil flach): [Hamburg][hamburg] 59 %, [Borkum][borkum] 41, [Stade][stade] 37, [Bremerhaven][bremerhaven] 36, [Vegesack][vegesack] 35, [Cuxhaven][cuxhaven] 33, [Norderney][norderney] 27, [Wedel][wedel] 22, [Glückstadt][glueckstadt] 21, [Greetsiel][greetsiel] 18, [Hörnum][hoernum] 18, [Fedderwardersiel][fedderwardersiel] 11.
-- [ ] **A4 Dänische Häfen durchsehen:** [Marstal][marstal] 67 %, [Vordingborg][vordingborg] 60, [Sønderborg Yachthafen][soenderborg] 57, [Stubbekøbing][stubbekoebing] 55, [Femø][femoe] 55, [Svendborg][svendborg-stadt] (beide) 54, [Dybvig][dybvig] 54, [Karrebæksminde][karrebaeksminde] 51, [Middelfart Marina][middelfart-marina] 51, [Kerteminde][kerteminde] 48, [Vejrø][vejroe] 41, [Nyord][nyord] 34, [Omø][omoe] 32, [Agersø][agersoe] 30.
-- [ ] **A5 Fachwerk in [Stade][stade]** wirkt nicht (`fachwerk` gilt nur für Dänemark). Mit A1 beheben.
-- [ ] **A6 Hallen, Schuppen, Silos** sehen aus wie Wohnhäuser: Fensterreihen auf Lagerhallen ([Stade][stade] Ostufer, Frederiksø in [Svendborg][svendborg-stadt], Marstaler Kai, [Vegesack][vegesack], [Norderney][norderney]). Eigene Wand und flach geneigtes Blechdach.
-- [ ] **A7 Große moderne Häuser** in [Hamburg][hamburg] und [Bremerhaven][bremerhaven]: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt.
+- [x] **A2 Walmdach als Voreinstellung** statt Eintrag je Hafen; Ausnahmen nur mit Begründung (wie bei Bäumen und Hecken). Danach Dreiecke und Tempo messen. **Fertig 2026-12-28: rund ein Drittel mehr Dreiecke, bis 27 ms mehr Aufbau.**
+- [x] **A3 Deutsche Häfen durchsehen** (Anteil flach): [Hamburg][hamburg] 59 %, [Borkum][borkum] 41, [Stade][stade] 37, [Bremerhaven][bremerhaven] 36, [Vegesack][vegesack] 35, [Cuxhaven][cuxhaven] 33, [Norderney][norderney] 27, [Wedel][wedel] 22, [Glückstadt][glueckstadt] 21, [Greetsiel][greetsiel] 18, [Hörnum][hoernum] 18, [Fedderwardersiel][fedderwardersiel] 11. **Fertig 2026-12-28: höchstens 1 % flach, Hamburg 7 %.**
+- [x] **A4 Dänische Häfen durchsehen:** [Marstal][marstal] 67 %, [Vordingborg][vordingborg] 60, [Sønderborg Yachthafen][soenderborg] 57, [Stubbekøbing][stubbekoebing] 55, [Femø][femoe] 55, [Svendborg][svendborg-stadt] (beide) 54, [Dybvig][dybvig] 54, [Karrebæksminde][karrebaeksminde] 51, [Middelfart Marina][middelfart-marina] 51, [Kerteminde][kerteminde] 48, [Vejrø][vejroe] 41, [Nyord][nyord] 34, [Omø][omoe] 32, [Agersø][agersoe] 30. **Fertig 2026-12-28: höchstens 1 % flach.**
+- [x] **A5 Fachwerk in [Stade][stade]** wirkt nicht (`fachwerk` gilt nur für Dänemark). Mit A1 beheben. **Fertig 2026-12-28.**
+- [x] **A6 Hallen, Schuppen, Silos** sehen aus wie Wohnhäuser: Fensterreihen auf Lagerhallen ([Stade][stade] Ostufer, Frederiksø in [Svendborg][svendborg-stadt], Marstaler Kai, [Vegesack][vegesack], [Norderney][norderney]). Eigene Wand und flach geneigtes Blechdach. **Fertig 2026-12-28 nach der Form (über 700 m², 16 m breit, höchstens 9 m hoch); die Nutzung kennt der Import nicht.**
+- [x] **A7 Große moderne Häuser** in [Hamburg][hamburg] und [Bremerhaven][bremerhaven]: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt. **Fertig 2026-12-28 als Faustregel: ab 400 m² und 12 m Höhe.**
 - [ ] **A8 Speicherstadt** als Backsteinzeile, Atlantic Hotel und Columbus-Center in [Bremerhaven][bremerhaven].
 - [ ] **A9 Häuserblocks auf [Helgoland][helgoland]:** Dort stecken Gebäudeteile ineinander, erst filtern, dann `--nur-bloecke`.
 - [ ] **A11 Häuser verfeinern:** feine weiße Striche an Fensterachsen, Fassaden ohne Fenster; Ziegel aus Fotos nur in der Stufe „Hoch“, erst nach A1.
