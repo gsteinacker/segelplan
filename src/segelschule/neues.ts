@@ -33,7 +33,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Neues Revier: Flensburger Förde',
-    text: 'Von der Flensburger Hafenspitze und dem Museumshafen bis Gelting: Dazu kommen Glücksburg, Bockholmwik, Langballigau und Wackerballig, auf der dänischen Seite die Ochseninseln, Egernsund mit seiner Klappbrücke, Marina Minde und Høruphav. Am Ufer blüht der Raps, dahinter drehen sich Windräder. An den Ochseninseln siehst du bis ans andere Ufer der Förde, und nachts leuchten dort die echten Feuer von Holnis bis Kielseng.',
+    text: 'Von der Flensburger Hafenspitze und dem Museumshafen bis Gelting: Dazu kommen Glücksburg, Bockholmwik, Langballigau und Wackerballig, auf der dänischen Seite die Ochseninseln, Egernsund mit seiner Klappbrücke, Marina Minde und Høruphav. Am Ufer blüht der Raps, dahinter drehen sich Windräder. Überall siehst du bis ans andere Ufer, und nachts leuchten die echten Feuer von Kielseng über Holnis bis Kegnæs.',
     bild: { name: 'flensburg', alt: 'Die Auguste vor der Flensburger Altstadt mit dem Dampfer Alexandra und dem Turm von St. Marien' },
     vorn: true,
     link: { href: '/hafenkino/?hafen=flensburg', text: 'Nach Flensburg' },

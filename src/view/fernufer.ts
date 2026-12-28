@@ -10,6 +10,8 @@ export interface Fernufer { x0: number; y0: number; cell: number; n: number; /**
 const zufall = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** Dunst je Meter: Der Nebel des Hafens verschluckte alles hinter 2 km; an klaren Tagen sieht man das andere Ufer der Förde (geschätzt) */
 const DUNST = 1 / 9000;
+/** Bis hierhin (m um den Hafen) stehen einzelne Bäume, dahinter eine breite Tafel je Baumgruppe */
+const NAH = 2300;
 
 /** Helligkeit des fernen Ufers, nachts fast schwarz (nachtlichter.ts) */
 export const fernDunkel = { value: 1 };
@@ -85,10 +87,10 @@ export function baueFernufer(f: Fernufer): THREE.Group {
   const WAND = ['#e9e4d8', '#f1ede4', '#9c5140', '#e3d3a6'].map((w) => new THREE.Color(w)), DACH = ['#8c3b2c', '#a04a36', '#5a5552'].map((w) => new THREE.Color(w));
   for (let k = 0; k < n * n; k++) {
     const a = art(k); if (a < 2) continue;
-    const [x, y] = ort(k), wasser = [1, -1, n, -n].some((d) => art(k + d) === 1), anzahl = a === 3 ? (wasser ? 7 : 4) : a === 4 ? 2 : zufall(y, x) < 0.22 ? 1 : 0;
+    const [x, y] = ort(k), wasser = [1, -1, n, -n].some((d) => art(k + d) === 1), nah = Math.hypot(x, y) < NAH, anzahl = a === 3 ? (wasser ? 7 : 4) * (nah ? 3 : 1) : a === 4 ? 2 : zufall(y, x) < 0.22 ? 1 : 0;
     for (let i = 0; i < anzahl; i++) {
       const bx = x + (zufall(x + i, y) - 0.5) * f.cell, by = y + (zufall(y, x + i) - 0.5) * f.cell, z = flach(bx, by), t = zufall(bx, by); if (z < 0.8) continue;
-      const wald = a === 3; baeume.push({ x: bx, y: by, z: z - 1, t, strauch: false, form: Math.floor(t * 1.999), hoch: (wald ? 17 : 11) + t * 5, breit: (wald ? 24 : 13) + t * 8, farbe: new THREE.Color().setHSL(0.24 + t * 0.06, 0.45, 0.2 + zufall(by, bx) * 0.08) });
+      const wald = a === 3; baeume.push({ x: bx, y: by, z: z - 1, t, strauch: false, form: Math.floor(t * 1.999), hoch: (wald ? 17 : 11) + t * 5, breit: nah ? (wald ? 14 : 10) + t * 5 : (wald ? 24 : 13) + t * 8, farbe: new THREE.Color().setHSL(0.24 + t * 0.06, 0.45, 0.2 + zufall(by, bx) * 0.08) });
     }
     if (a === 4) for (let i = 0; i < 2; i++) {
       const hx = x + (zufall(x, y + 5 + i) - 0.5) * f.cell, hy = y + (zufall(y + 9 + i, x) - 0.5) * f.cell, z = flach(hx, hy); if (z < 1) continue;

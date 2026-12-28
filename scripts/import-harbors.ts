@@ -93,17 +93,17 @@ const HARBORS: Def[] = [
   { id: 'middelfart', name: 'Middelfart (Gammel Havn)', bbox: [55.5025, 9.7150, 55.5145, 9.7420], harbourDepth: 3.5, ddm: 'middelfart', stadt: 40, bloecke: true },
   { id: 'middelfart-marina', name: 'Middelfart (Marina)', bbox: [55.4855, 9.7130, 55.4985, 9.7370], harbourDepth: 3.0, ddm: 'middelfart-marina', stadt: 40 },
   // Flensburger Förde. Deutsche Seite: Tiefen aus EMODnet (Danmarks Dybdemodel endet an der Grenze), im Hafen Richtwerte
-  { id: 'flensburg', name: 'Flensburg', bbox: [54.7850, 9.4240, 54.8000, 9.4480], harbourDepth: 4.0, stadt: 40, bloecke: true, ohne: [626918643, 626918644] }, // „Alexandra“ und „Gesine“ stehen als Haus in der Karte
-  { id: 'bockholmwik', name: 'Bockholmwik', bbox: [54.8240, 9.6020, 54.8380, 9.6290], harbourDepth: 2.5, stadt: 40 },
-  { id: 'langballigau', name: 'Langballigau', bbox: [54.8145, 9.6400, 54.8290, 9.6660], harbourDepth: 2.5, stadt: 40 },
-  { id: 'gelting', name: 'Gelting', bbox: [54.7470, 9.8450, 54.7640, 9.8830], harbourDepth: 2.8, stadt: 40 },
-  { id: 'quellental', name: 'Glücksburg', bbox: [54.8310, 9.5080, 54.8460, 9.5370], harbourDepth: 2.5, stadt: 40 },
+  { id: 'flensburg', name: 'Flensburg', bbox: [54.7850, 9.4240, 54.8000, 9.4480], harbourDepth: 4.0, stadt: 40, fein: { ufer: 12, feuer: 'foerde' }, bloecke: true, ohne: [626918643, 626918644] }, // „Alexandra“ und „Gesine“ stehen als Haus in der Karte
+  { id: 'bockholmwik', name: 'Bockholmwik', bbox: [54.8240, 9.6020, 54.8380, 9.6290], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  { id: 'langballigau', name: 'Langballigau', bbox: [54.8145, 9.6400, 54.8290, 9.6660], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  { id: 'gelting', name: 'Gelting', bbox: [54.7470, 9.8450, 54.7640, 9.8830], harbourDepth: 2.8, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  { id: 'quellental', name: 'Glücksburg', bbox: [54.8310, 9.5080, 54.8460, 9.5370], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'ochseninseln', name: 'Ochseninseln', bbox: [54.8480, 9.4830, 54.8670, 9.5230], harbourDepth: 2.5, ddm: 'ochseninseln', stadt: 40,
     // Store Okseø 18 m, Lille Okseø 8 m (lex.dk/Okseøerne, gesehen 2026-12-28)
     fein: { ufer: 12, feuer: 'foerde', hoechst: [[420, 20, 330, 18], [0, 10, 220, 8]] } },
-  { id: 'egernsund', name: 'Egernsund', bbox: [54.8990, 9.5870, 54.9170, 9.6170], harbourDepth: 3.0, ddm: 'egernsund', stadt: 40 },
-  { id: 'marinaminde', name: 'Marina Minde', bbox: [54.8880, 9.6010, 54.9030, 9.6320], harbourDepth: 3.0, ddm: 'marinaminde', stadt: 40 },
-  { id: 'hoeruphav', name: 'Høruphav', bbox: [54.8990, 9.8750, 54.9130, 9.9030], harbourDepth: 3.0, ddm: 'hoeruphav', stadt: 40 },
+  { id: 'egernsund', name: 'Egernsund', bbox: [54.8990, 9.5870, 54.9170, 9.6170], harbourDepth: 3.0, ddm: 'egernsund', stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  { id: 'marinaminde', name: 'Marina Minde', bbox: [54.8880, 9.6010, 54.9030, 9.6320], harbourDepth: 3.0, ddm: 'marinaminde', stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  { id: 'hoeruphav', name: 'Høruphav', bbox: [54.8990, 9.8750, 54.9130, 9.9030], harbourDepth: 3.0, ddm: 'hoeruphav', stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ddm: 'soenderborg', ursprung: [54.898500, 9.795000], stadt: 40, bloecke: true, ohne: [2415351] },
   // Stadthafen: vom Schloss durch die Klappbrücke bis in den Alssund an der Marina Verdens Ende
   { id: 'soenderborg-stadt', name: 'Sønderborg (Stadthafen)', bbox: [54.9040, 9.7690, 54.9195, 9.7945], harbourDepth: 5.0, ddm: 'soenderborg-stadt', ursprung: [54.908500, 9.785000], stadt: 40, bloecke: true, ohne: [2415351] },
@@ -902,6 +902,8 @@ function hoehenGrid(d: Def, plan: ReturnType<typeof convert>, raw: { lats: numbe
 
 /** Wald hebt das Höhenmodell um so viel an (m); geschätzt an den Ochseninseln, wo die wahren Höhen bekannt sind */
 const KRONEN = 4;
+/** ebenso dichte Bebauung (m, geschätzt) */
+const HAEUSER = 2;
 const lageVon = (d: Def) => { const [lat0, lon0] = nullpunkt(d), kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540; return { lat: (y: number) => lat0 + y / ky, lon: (x: number) => lon0 + x / kx }; };
 
 /** wie hoehenGrid, aus dem feinen Höhenmodell */
@@ -917,7 +919,7 @@ async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1:
     const x = Math.min(B.x1, B.x0 + i * cell), y = Math.min(B.y1, B.y0 + j * cell);
     if (!plan.land.some((pts) => pointIn(pts, x, y))) continue;
     let dd = Infinity; for (const [a, b] of kanten) dd = Math.min(dd, segD(a[0], a[1], b[0], b[1], x, y));
-    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), wald = klasse(lat(y), lon(x)) === BAUM, hier = z(lat(y), lon(x)) - (wald ? KRONEN : 0);
+    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), k = klasse(lat(y), lon(x)), hier = z(lat(y), lon(x)) - (k === BAUM ? KRONEN : k === 50 ? HAEUSER : 0);
     const hoechst = Math.min(Infinity, ...(d.fein!.hoechst ?? []).filter((h) => Math.hypot(h[0] - x, h[1] - y) < h[2]).map((h) => h[3]));
     out[j * nx + i] = Math.min(255, Math.round(4 * Math.max(0, Math.min(hier, hoechst) - 1.3) * t * t * (3 - 2 * t)));
   }

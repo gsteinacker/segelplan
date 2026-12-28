@@ -14,7 +14,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 7 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 6 | gebaut, wartet auf dein Urteil |
-| **E** | Boden, Ufer und Landschaft | 11 | E9 bis E11 in Arbeit, zuerst die Flensburger Förde |
+| **E** | Boden, Ufer und Landschaft | 11 | E9 bis E11: Förde fertig, andere Reviere folgen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 10 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung | 11 | |
@@ -50,8 +50,8 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **A1 Bauweise Deutschland** in `src/view/haeuser.ts`: Backstein und Putz, steile Dächer, Fachwerk, eigene Fenster. Heute leihen sich 11 Häfen die niederländische, die übrigen haben keine.
 - [x] **A10 Höhe nach Grundfläche** (gemeldet 2026-12-28 an der Seebrücke [Langballigau][langballigau]): Hütte, kleines Haus, Haus mit mehreren Geschossen statt pauschal 6,5 m, gilt für alle Häfen ohne vermessene Häuser.
 - [ ] **A2 Walmdach als Voreinstellung** statt Eintrag je Hafen; Ausnahmen nur mit Begründung (wie bei Bäumen und Hecken). Danach Dreiecke und Tempo messen.
-- [ ] **A3 Deutsche Häfen durchsehen** (Anteil flach): [Hamburg][hamburg] 59 %, [Borkum][borkum] 41, [Stade][stade] 37, [Bremerhaven][bremerhaven] 36, [Vegesack][vegesack] 35, [Cuxhaven][cuxhaven] 33, [Quellental][quellental] 33, [Gelting][gelting] und [Wackerballig][wackerballig] 29, [Langballigau][langballigau] 28, [Norderney][norderney] 27, [Bockholmwik][bockholmwik] 24, [Wedel][wedel] 22, [Glückstadt][glueckstadt] 21, [Greetsiel][greetsiel] 18, [Hörnum][hoernum] 18, [Fedderwardersiel][fedderwardersiel] 11.
-- [ ] **A4 Dänische Häfen durchsehen:** [Marstal][marstal] 67 %, [Egernsund][egernsund] 64, [Høruphav][hoeruphav] 64, [Vordingborg][vordingborg] 60, [Sønderborg Yachthafen][soenderborg] 57, [Stubbekøbing][stubbekoebing] 55, [Femø][femoe] 55, [Svendborg][svendborg-stadt] (beide) 54, [Dybvig][dybvig] 54, [Karrebæksminde][karrebaeksminde] 51, [Middelfart Marina][middelfart-marina] 51, [Kerteminde][kerteminde] 48, [Marina Minde][marinaminde] 46, [Vejrø][vejroe] 41, [Nyord][nyord] 34, [Omø][omoe] 32, [Agersø][agersoe] 30.
+- [ ] **A3 Deutsche Häfen durchsehen** (Anteil flach): [Hamburg][hamburg] 59 %, [Borkum][borkum] 41, [Stade][stade] 37, [Bremerhaven][bremerhaven] 36, [Vegesack][vegesack] 35, [Cuxhaven][cuxhaven] 33, [Norderney][norderney] 27, [Wedel][wedel] 22, [Glückstadt][glueckstadt] 21, [Greetsiel][greetsiel] 18, [Hörnum][hoernum] 18, [Fedderwardersiel][fedderwardersiel] 11.
+- [ ] **A4 Dänische Häfen durchsehen:** [Marstal][marstal] 67 %, [Vordingborg][vordingborg] 60, [Sønderborg Yachthafen][soenderborg] 57, [Stubbekøbing][stubbekoebing] 55, [Femø][femoe] 55, [Svendborg][svendborg-stadt] (beide) 54, [Dybvig][dybvig] 54, [Karrebæksminde][karrebaeksminde] 51, [Middelfart Marina][middelfart-marina] 51, [Kerteminde][kerteminde] 48, [Vejrø][vejroe] 41, [Nyord][nyord] 34, [Omø][omoe] 32, [Agersø][agersoe] 30.
 - [ ] **A5 Fachwerk in [Stade][stade]** wirkt nicht (`fachwerk` gilt nur für Dänemark). Mit A1 beheben.
 - [ ] **A6 Hallen, Schuppen, Silos** sehen aus wie Wohnhäuser: Fensterreihen auf Lagerhallen ([Stade][stade] Ostufer, Frederiksø in [Svendborg][svendborg-stadt], Marstaler Kai, [Vegesack][vegesack], [Norderney][norderney]). Eigene Wand und flach geneigtes Blechdach.
 - [ ] **A7 Große moderne Häuser** in [Hamburg][hamburg] und [Bremerhaven][bremerhaven]: echte Flachdächer erkennen und als solche zeigen (Kante, Aufbauten), damit A2 sie nicht in Walmdächer verwandelt.
@@ -66,7 +66,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **B2 Kleine Lücken schließen** (1,5 bis 4 m, vom Vereinfachen der Umrisse): [Vlieland][vlieland], [Lošinj][losinj], [Split][split], [Oudeschild][oudeschild], [Norderney][norderney], [Okuklje][okuklje], [Šipan][sipan], [Sønderborg Yachthafen][soenderborg], [Nyord][nyord], [Gelting][gelting], Teile von [Thurø Bund][thuroebund]. Im Import bis ans Ufer verlängern.
 - [ ] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`.
 - [ ] **B4 Hochhaus auf dem Ponton in [Hamburg][hamburg]** (bei -50, -244, 245 m²): Ohne Höhe in der Karte gibt ihm `geschosse: [4, 6]` vier bis sechs Stockwerke. Häuser im Wasser ohne Höhe überall auf ein Geschoss begrenzen, im Bild und nicht nur im Import.
-- [ ] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Quellental][quellental] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen.
+- [ ] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen.
 - [ ] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend.
 - [ ] **B7 Schwimmstege ohne Tide** je Hafen nach Fotos (`schwimmstege`), sonst stehen sie auf festen Pfählen.
 - [ ] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, [Svendborg][svendborg-stadt], [Rab][rab], [Birkholm][birkholm], [Sønderborg Stadthafen][soenderborg-stadt].
@@ -95,6 +95,7 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [x] **D7 Suche** ohne Sonderzeichen
 - [x] **D8 Querformat und Rechner**
 - [ ] **D9 Auf echtem iPhone und Tablet prüfen,** nicht nur im kleinen Browserfenster.
+  Vorstufe (Wunsch vom 2026-12-28): Skript mit dem iPhone- und iPad-Simulator aus Xcode, gesteuert über `safaridriver`. Prüft echtes Safari: Aufteilung, Adressleiste, Aussparungen, Tippen, Fehler in der Konsole. Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
 - [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
 - [ ] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen.
 - [ ] **D12 Datenschutzseite** um `hafen.letzte` und `hafen.boote` ergänzen, bevor der Schalter umgelegt wird.
@@ -117,10 +118,10 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
 - [ ] **E8 Dämmerung, Kleinteile, Segeltuch und Metall:** [Nacht](hafenkino-nacht.md#offene-fragen), [Fotorealismus](fotorealismus.md).
 - [ ] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
-  **Stand 2026-12-28:** Ochseninseln fertig, als Nächstes die übrige Förde ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
-- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Ochseninseln fertig.
+  **Stand 2026-12-28:** Flensburger Förde fertig, als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).
+- [ ] **E10 Ufer und Hintergrund, wo man nicht hinfährt** (Wunsch vom 2026-12-28): mehr Struktur, Wald, Felder, Häuser statt glatter Flächen. Erst an der Förde, dann alle Häfen durchsehen. **Stand 2026-12-28:** Flensburger Förde fertig.
 - [ ] **E11 Echte Feuer im Umkreis bei Nacht** (Wunsch vom 2026-12-28): Bisher kommen nur Feuer aus dem Hafenausschnitt mit, an den [Ochseninseln][ochseninseln] keines. In der Karte stehen allein für die Förde 72:
-  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** an den Ochseninseln 21 Feuer.
+  Richtfeuer Rinkenæs, Skodsbøl, Lågemade, Egernsund und Gråsten, Holnis, Kegnæs, Kielseng und die Leuchttonnen. Erst die Förde, dann die anderen Reviere. Für Kalkgrund fehlt in der Karte die Kennung. **Stand 2026-12-28:** Flensburger Förde fertig, je Hafen 4 bis 35 Feuer.
 
 ## F. Häfen nach Fotos, Hafen für Hafen
 

@@ -1,6 +1,6 @@
 # 0047 – Hafenkino: feines Gelände, das Ufer jenseits des Hafens und ferne Feuer
 
-- Status: angenommen; zuerst an den Ochseninseln, die übrige Förde folgt
+- Status: angenommen; gilt an der ganzen Flensburger Förde, weitere Reviere folgen
 - Datum: 2026-12-28
 
 ## Kontext
@@ -22,5 +22,6 @@ lag ein glatter, blassgrüner Streifen, und nachts leuchteten nur Feuer aus dem 
 ## Folgen
 
 - Ochseninseln: 517.000 → 692.000 Dreiecke, 2,3 → 2,6 ms je Bild, Datei gepackt 43 → 64 KB (gemessen 2026-12-28).
+  Flensburg und Marina Minde: höchstens 0,2 ms mehr je Bild.
 - Der Quellenvermerk für das Höhenmodell ist Pflicht und steht im Bild und in den Kartendaten.
 - Nachtragen ohne Stege und Boxen zu berühren: `npx tsx scripts/import-harbors.ts --nur-hoehen <hafen>`.

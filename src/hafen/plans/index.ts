@@ -382,21 +382,25 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   // ── Flensburger Förde ──
   // Kirchtürme Flensburg: Lage aus OpenStreetMap; St. Nikolai fast 90 m (ostsee.de), davon rund 60 m Schaft geschätzt, die übrigen Höhen geschätzt
   {
-    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, walmdach: true, dunst: 0.0007, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, walmdach: true, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
+    einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
     start: { x: -25, y: 330, psiDeg: -90 }, startAufgabe: { x: -20, y: 40, psiDeg: -90 },
     box: [85, -140], boxText: 'an den Stegen am Ostufer',
     quay: [-121, -60], quayText: 'an der Schiffbrücke vor der Altstadt',
     hinweis: `Links die Altstadt mit Kompagnietor und St. Marien, rechts die Stege vor dem Hang von St. Jürgen. Am Kai liegt der Salondampfer Alexandra von 1908. Welche Segler am Bohlwerk liegen, ist erfunden. ${OSTSEE}`,
   },
   {
-    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, walmdach: true, dunst: 0.0007, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, walmdach: true, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
+    einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
     start: { x: -25, y: 330, psiDeg: -90 },
     box: [0, 0], boxText: '',
     quay: [-115, 71], quayText: 'am Bohlwerk hinter den alten Seglern',
     hinweis: `Am Bohlwerk liegen Gaffelsegler und Arbeitsboote aus der Zeit vor dem Motor; welche es sind, ist hier erfunden. ${OSTSEE}`,
   },
   {
-    id: 'quellental', name: 'Glücksburg (Quellental)', land: 'DE', ostsee: true, laden: () => import('./quellental.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0008, flaggen: FOERDE, windraeder: wind([[2814, -384], [670, -3164]]),
+    id: 'quellental', name: 'Glücksburg (Quellental)', land: 'DE', ostsee: true, laden: () => import('./quellental.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[2814, -384], [670, -3164]]),
     start: { x: 110, y: 380, psiDeg: -80 },
     fairways: [{ line: [[110, 380], [165, 190], [170, 114], [135, 84], [60, 90], [10, 68], [-50, 32]], w: 18, depth: 2.6 }],
     box: [95, 45], boxText: 'an der Zollhausbrücke',
@@ -404,7 +408,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Großer Yachthafen unter Buchen, gleich neben dem Strand von Glücksburg. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'bockholmwik', name: 'Bockholmwik', ausleger: true, land: 'DE', ostsee: true, laden: () => import('./bockholmwik.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0008, flaggen: FOERDE, windraeder: [{ x: 13, y: -924, nabe: 12.4, rotor: 5.3 }, ...wind([[-3148, 445]])],
+    id: 'bockholmwik', name: 'Bockholmwik', ausleger: true, land: 'DE', ostsee: true, laden: () => import('./bockholmwik.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: 13, y: -924, nabe: 12.4, rotor: 5.3 }, ...wind([[-3148, 445]])],
     start: { x: -330, y: 215, psiDeg: -50 },
     fairways: [{ line: [[-330, 215], [-215, 70], [-150, 28], [-106, 32], [-98, 70], [-50, 80], [-10, 92]], w: 14, depth: 2.6 }],
     box: [-72, 62], boxText: 'an den Schwimmstegen',
@@ -412,7 +416,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Die Schwimmstege liegen wie eine Insel vor dem Ufer, eine lange Brücke führt an Land. Östlich davon liegt eine Sandbank, komm darum von Westen. Tiefe im Hafen: mindestens 2,50 m laut Hafenangabe. ${OSTSEE}`,
   },
   {
-    id: 'langballigau', name: 'Langballigau', land: 'DE', ostsee: true, laden: () => import('./langballigau.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0008, flaggen: FOERDE, windraeder: [{ x: -2392, y: 99, nabe: 12.4, rotor: 5.3 }],
+    id: 'langballigau', name: 'Langballigau', land: 'DE', ostsee: true, laden: () => import('./langballigau.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: -2392, y: 99, nabe: 12.4, rotor: 5.3 }],
     start: { x: 25, y: 330, psiDeg: -85 },
     fairways: [{ line: [[25, 330], [45, 180], [56, 90], [52, 40], [32, 0], [31, -18], [29, -36]], w: 14, depth: 2.6 }],
     box: [0, -40], boxText: 'an einem der beiden Stege in der Mitte',
@@ -420,7 +424,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Kleiner Fischer- und Yachthafen in der Mündung der Langballigau. Die Seebrücke vor der Einfahrt gehört den Ausflugsschiffen. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0007, flaggen: FOERDE, windraeder: GELTING_WIND,
+    id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
+    // Bude auf dem Ponton: ein Geschoss, Farben geschätzt
+    einzelhaus: [{ x: 588, y: 173, wand: '#efe9dc', dach: '#4a4d50', h: 3.8 }],
     start: { x: 130, y: 150, psiDeg: -125 },
     fairways: [{ line: [[130, 150], [45, -10], [-5, -80], [-48, -103], [-85, -135], [-180, -135]], w: 20, depth: 3 }],
     box: [-75, -195], boxText: 'an einem der langen Stege',
@@ -428,7 +434,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Früher legte hier die Fähre nach Faaborg ab, heute liegen Yachten in ihrem Becken. Tiefe im Hafen: 2,50 bis 3,50 m laut Hafenangabe. ${OSTSEE}`,
   },
   {
-    id: 'wackerballig', name: 'Wackerballig', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0007, flaggen: FOERDE, windraeder: GELTING_WIND, engstelle: true,
+    id: 'wackerballig', name: 'Wackerballig', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND, engstelle: true,
+    // Bude auf dem Ponton: ein Geschoss, Farben geschätzt
+    einzelhaus: [{ x: 588, y: 173, wand: '#efe9dc', dach: '#4a4d50', h: 3.8 }],
     start: { x: 400, y: 200, psiDeg: 40 },
     fairways: [{ line: [[400, 200], [478, 262], [515, 292], [545, 305], [582, 312], [587, 260]], w: 14, depth: 2.8 }],
     box: [625, 250], boxText: 'an einem der drei Stege',
@@ -448,7 +456,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Store und Lille Okseø liegen vor dem dänischen Ufer, am Strand steht Annies Kiosk. Ob du genau hier ankern darfst, zeigt dir die Seekarte; die Ankerlieger sind erfunden. ${OSTSEE}`,
   },
   {
-    id: 'egernsund', name: 'Egernsund', laden: () => import('./egernsund.json'), naturufer: true, dunst: 0.0008, flaggen: FOERDE, motorStart: true,
+    id: 'egernsund', name: 'Egernsund', laden: () => import('./egernsund.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, motorStart: true,
     start: { x: -330, y: -640, psiDeg: 95 }, startAufgabe: { x: -215, y: -185, psiDeg: 66 },
     fairways: [{ line: [[-330, -640], [-325, -400], [-262, -240], [-181, -97], [-135, 0], [-95, 70], [-60, 110]], w: 24, depth: 6 }],
     // Egernsundbroen: Lage aus OpenStreetMap, Durchfahrt 25 m breit und geschlossen 4,8 m hoch (dort nach Den danske Havnelods)
@@ -459,7 +467,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Klappbrücke öffnet sich das Nybøl Nor mit seinen alten Ziegeleien. Die Brücke öffnet hier kurz nach deiner Ankunft, in Wirklichkeit zu festen Zeiten oder auf Anmeldung. ${OSTSEE}`,
   },
   {
-    id: 'marinaminde', name: 'Marina Minde', laden: () => import('./marinaminde.json'), naturufer: true, dunst: 0.0008, flaggen: FOERDE, windraeder: wind([[3011, -2888]]),
+    id: 'marinaminde', name: 'Marina Minde', laden: () => import('./marinaminde.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[3011, -2888]]),
     start: { x: -260, y: 430, psiDeg: -40 },
     fairways: [{ line: [[-260, 430], [-90, 325], [-27, 268], [-30, 214], [0, 155], [48, 80]], w: 16, depth: 3 }],
     box: [120, 75], boxText: 'an einem der langen Stege',
@@ -467,7 +475,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Große Marina am Hang, gegenüber liegt Glücksburg. Komm von Nordwesten um das grüne Feuer auf der Mole. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'hoeruphav', name: 'Høruphav', laden: () => import('./hoeruphav.json'), naturufer: true, dunst: 0.0008, flaggen: DK_FLOTTE, windraeder: wind([[-1222, -2941], [-1175, -3036], [3877, 358], [4014, 156]]),
+    id: 'hoeruphav', name: 'Høruphav', laden: () => import('./hoeruphav.json'), naturufer: true, walmdach: true, dunst: 0.0005, flaggen: DK_FLOTTE, windraeder: wind([[-1222, -2941], [-1175, -3036], [3877, 358], [4014, 156]]),
     start: { x: 260, y: -200, psiDeg: 145 },
     fairways: [{ line: [[260, -200], [110, -95], [46, -38], [37, -8], [24, 2], [-5, -8], [-50, -38]], w: 14, depth: 3 }],
     box: [-15, -5], boxText: 'am äußeren Steg',
