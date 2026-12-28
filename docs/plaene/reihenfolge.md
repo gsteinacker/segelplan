@@ -14,7 +14,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **B** | Stege, Brücken und Bauten im Wasser | 8 | gemeldet; eine Ursache im Import erklärt die meisten Fälle |
 | **C** | Schiffe und Wahrzeichen | 9 | gemeldet: Feuerschiff Hamburg |
 | **D** | Startdialog, Hafen- und Bootswahl | 4 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
-| **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig |
+| **E** | Boden, Ufer und Landschaft | 2 | E9 bis E11, E14 und E15 fertig |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 12 Gruppen, 1 Frage | nach A bis C, sonst doppelte Arbeit |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 20 | |
@@ -139,7 +139,7 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
 - [ ] **E5 Hausfarben der Adria** (Stand 2026-12-28: Rovinj, Krk und Trogir nach Fotos; für die übrigen Orte fehlen Tageslichtfotos, die Bildersuche war überlastet) nach Fotos, auch für Häuserzeilen; Hafengebäude auf [Norderney][norderney], [Hooksiel][hooksiel], [Borkum][borkum], [Helgoland][helgoland].
 - [x] **E6 Windräder** drehen sich nach dem Wind und stehen bei Flaute (2026-12-28). Größe meist geschätzt.
 - [x] **E7 Boote an Kanalufern** (2026-12-28: vor den Klappbrücken in Egernsund und im Stadthafen Sønderborg warten bis zu zwei Boote, fahren mit durch und machen dahinter fest, wie schon in Lemmer; Medemblik Oosterhaven und Hoorn Binnenhaven belegt; Zierikzee ist schon voll, Enkhuizens Stadthäfen liegen über 700 m vom Liegeplatz, für Workum und Stavoren keine Liegeerlaubnis gefunden; Middelburg bleibt: Binnenhafen ist voll, an der Loskade liegen Sportboote nur ab 15 m und vorübergehend) bei „voll“ in [Medemblik][medemblik], [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Zierikzee][zierikzee], [Workum][workum], [Stavoren][stavoren]: erst prüfen, wo man liegen darf. Mehr Boote vor Klappbrücken, [Middelburg][middelburg] voller.
-- [ ] **E8 Kleinteile, Segeltuch und Metall:** Dämmerung siehe E15; [Fotorealismus](fotorealismus.md).
+- [x] **E8 Kleinteile, Segeltuch und Metall** (2026-12-28: Segel scheinen gegen die Sonne durch und haben Nähte und Falten, Mast und Baum sind matter, Rettungsringe und Leitern an Kaimauern in 77 von 113 Einträgen, `rettung` in `src/view/kleinteile.ts`, Orte erfunden); Dämmerung siehe E15; [Fotorealismus](fotorealismus.md).
 - [x] **E9 Gelände nach feinen Höhen** (gemeldet 2026-12-28 für die [Ochseninseln][ochseninseln]): Die Höhen kommen aus einem Meeresboden-Raster mit rund 115 m groben Blöcken, dazu flacht der Import die ersten 25 bis 100 m am Ufer ab.
   Folge: Store Okseø ist 7 statt 18 m hoch, Steilufer fehlen, am Festland stehen Treppenstufen. Lösung: Copernicus GLO-30 (30 m, frei). Erst Ochseninseln, dann die übrige Förde, danach alle Häfen mit `stadt` oder `steil`.
   **Stand 2026-12-28:** Flensburger Förde, alle dänischen Häfen, Elbe, Weser, deutsche Nordsee und Adria fertig; es fehlen die Niederlande (Länderauszug), als Nächstes die anderen Reviere ([ADR 0047](../adr/0047-fernes-ufer-und-ferne-feuer.md)).

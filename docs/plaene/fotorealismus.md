@@ -5,7 +5,7 @@ Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
 Stand: 19. Dezember 2026. Umgesetzt: Boote (Schritt 1) und Steinmolen (Teil von Schritt 5), ebenso Kai, Häuser und
 Schwell fürs Bild; siehe ADR 0024. Dazu Darstellungsstufen (Schritt 0), Himmel und Licht (Schritt 2, ohne Sonnenstand
 und CSM), Gerstner-Wasser (Schritt 3a), Nachbearbeitung (Schritt 4), Stege und Dalben; siehe ADR 0025.
-Spiegelungen (3b) in Stufe „hoch“. Offen: Kontaktschaum über den Tiefenpuffer, Sonnenstand aus Uhrzeit, Segeltuch und Metall,
+Spiegelungen (3b) in Stufe „hoch“. Segeltuch, Metall, Rettungsringe und Leitern seit 2026-12-28. Offen: Kontaktschaum über den Tiefenpuffer, Sonnenstand aus Uhrzeit,
 Schritte 6 und 7.
 
 **Umfang: nur das Hafenkino.** Der Segelplan bleibt, wie er ist. Beide Seiten teilen sich aber `src/view/` (Bühne,
