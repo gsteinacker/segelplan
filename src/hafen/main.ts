@@ -1275,21 +1275,24 @@ document.getElementById('viewport')!.after(wechsel.root);
 const leiste = startleiste(letzteWahl, {
   wechsel,
   hafen: hafenFuer, quelle: attribution, quelleNoetig: () => laeuft && !!harbor.attribution,
-  geaendert: (w, fertig) => { if (laeuft) return; const zeit = st.zeit; setzeWind(w); if (zeit !== st.zeit) schreibeAdresse(); if (fertig) uebernimm(w, true); },
+  geaendert: (w, fertig) => { if (laeuft) return; const zeit = st.zeit; setzeWind(w); if (zeit !== st.zeit) schreibeAdresse(); if (fertig) uebernimm(w, true); if (zeit !== st.zeit && !blenden) void blende(st.zeit, () => {}, false); },
   los: (w) => { startbild?.gestartet(w); schliesseLeiste(w); },
 });
 document.getElementById('app')!.append(leiste.root);
 /** Nur hier gabelt sich der Weg: Schalter an, dann übernimmt der Startbildschirm die Regler der Startleiste. Lädt er nicht, bleibt die Leiste */
-/** Tag und Nacht mit Blende wechseln (Schalter „startbild“): abdunkeln, umstellen, im Hintergrund übersetzen, aufblenden */
-const blendeEl = el('div', { id: 'tagblende', 'aria-hidden': 'true' }, el('i'));
+/** Tageszeit mit Blende wechseln (Bild in hafen.css): zudecken, umstellen, im Hintergrund übersetzen, aufblenden */
+const blendeEl = el('div', { id: 'tagblende', 'aria-hidden': 'true' }, el('i'), el('b'));
+document.getElementById('viewport')!.after(blendeEl);
 let blenden = 0;
 async function blende(z: Zeit, stelleUm: () => void, weich = true) {
   blenden++;
   blendeEl.className = `an ${z}`;
+  const satt = new Promise((r) => setTimeout(r, 1350)); // so lange läuft das Bild
   try {
-    await new Promise((r) => setTimeout(r, weich ? 380 : 0)); // Dauer der Blende in startbild.css
+    await new Promise((r) => setTimeout(r, weich ? 300 : 0)); // Zudecken, Dauer in hafen.css
     stelleUm();
     await stage.vorbereiten();
+    await satt;
   } finally { if (!--blenden) blendeEl.classList.remove('an'); }
 }
 async function baueStartbild() {
@@ -1299,7 +1302,6 @@ async function baueStartbild() {
     const m = await import('./startbild');
     // Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
     startbild ??= m.startbild({ leiste, stelle: stelleZeile, ueberblick: einstellen && !laeuft && !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, blende });
-    document.getElementById('viewport')!.after(blendeEl);
     // auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
     zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
     document.getElementById('app')!.append(startbild.dock, startbild.root);

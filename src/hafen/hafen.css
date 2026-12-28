@@ -407,10 +407,12 @@ body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 @keyframes neu-da-ruhig { 0% { border-color: var(--gold); color: var(--gold); } 100% { border-color: var(--line); color: inherit; } }
 
 #startleiste > div { min-width: 0; }
+/* lange Hafennamen dürfen ihre Spalte nicht aufweiten, sonst liegen sie über dem Nachbarfeld */
+.sl-paar > * { min-width: 0; }
 #startleiste select { width: 100%; min-width: 0; padding: 0 8px; }
 /* Alle Felder gleich: Beschriftung oben, Bedienelement in einer Höhe darunter; je Spalte zwei Felder, so liegen die Zeilen auf einer Linie */
 #startleiste { --sl-h: 36px; }
-.sl-paar { display: grid; gap: 10px; align-content: start; align-self: start; }
+.sl-paar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; align-self: start; }
 .sl-was > :is(.sl-hin, .sl-uebung) { box-sizing: border-box; height: calc(var(--sl-h) + 20px); margin-top: 0; margin-bottom: 0; }
 .sl-was > .sl-hin { padding-top: 20px; min-height: 0; line-height: 1.35; }
 /* leuchten sollen nur die erste Wahl und „Leinen los“ */
@@ -653,3 +655,35 @@ body.einstellen #wechselplan { display: block; position: static; z-index: auto; 
 .stelle-dialog button { font: inherit; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(140,190,240,.3); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
 .stelle-dialog button.los { color: #04131f; background: #33e1ff; border-color: transparent; font-weight: 600; }
 .stelle-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* Blende beim Wechsel der Tageszeit, während die Oberflächen im Hintergrund übersetzt werden: Zum Abend sinkt die Sonne, zur Nacht geht sie unter und der
+   Mond auf, zum Tag steigt sie. Grund ist die Tageszeit davor, ::before die neue. Nur opacity und transform, damit es auch bei voller Grafikkarte läuft */
+#tagblende { --tag: linear-gradient(#8fc4de, #f6e3bd); --abend: linear-gradient(#39507f, #c98a78 60%, #f0a05c); --nacht: linear-gradient(#040a14, #10273c); position: absolute; inset: 0; overflow: hidden; background: var(--nacht); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+#tagblende.an { opacity: 1; }
+#tagblende.abend { background: var(--tag); }
+#tagblende.nacht { background: var(--abend); }
+#tagblende::before { content: ''; position: absolute; inset: 0; background: var(--tag); }
+#tagblende.abend::before { background: var(--abend); }
+#tagblende.nacht::before { background: var(--nacht); }
+#tagblende i, #tagblende b { position: absolute; left: calc(50% - 32px); top: calc(22vh - 32px); width: 64px; height: 64px; border-radius: 50%; }
+#tagblende i { background: #ffd34d; box-shadow: 0 0 60px 18px rgba(255, 211, 77, .55); }
+#tagblende i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #ff8f3c; box-shadow: 0 0 70px 24px rgba(255, 130, 50, .6); opacity: 0; }
+#tagblende.nacht i::after { opacity: 1; }
+#tagblende b { background: #e9eef5; box-shadow: 0 0 50px 10px rgba(200, 220, 255, .35); opacity: 0; }
+#tagblende.tag::before { animation: tz-grund-tag 1.2s ease both; }
+#tagblende.abend::before { animation: tz-grund-abend 1.2s ease both; }
+#tagblende.nacht::before { animation: tz-grund-nacht 1.2s ease both; }
+#tagblende.tag i { animation: tz-steigt 1.2s cubic-bezier(.2, .7, .3, 1) both; }
+#tagblende.abend i { animation: tz-sinkt 1.2s ease-in-out both; }
+#tagblende.abend i::after { animation: tz-glut 1.2s ease both; }
+#tagblende.nacht i { animation: tz-unter .8s ease-in both; }
+#tagblende.nacht b { animation: tz-mond .9s .4s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes tz-grund-tag { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tz-grund-abend { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tz-grund-nacht { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tz-glut { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tz-steigt { from { transform: translateY(60vh); } to { transform: translateY(-4vh); } }
+@keyframes tz-sinkt { from { transform: translateY(-6vh); } to { transform: translateY(11vh); } }
+@keyframes tz-unter { from { transform: translateY(11vh); } to { transform: translateY(70vh); } }
+@keyframes tz-mond { from { opacity: 0; transform: translateY(20vh); } to { opacity: 1; transform: translateY(-2vh); } }
+@media (prefers-reduced-motion: reduce) { #tagblende::before, #tagblende i, #tagblende i::after, #tagblende b { animation-duration: 1ms !important; animation-delay: 0s !important; } }

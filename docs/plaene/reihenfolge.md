@@ -131,6 +131,9 @@ Entwurf D ist umgesetzt, hinter dem ausgeschalteten Schalter `startbild` ([lokal
   Betrifft Schatten, Glitzern auf dem Wasser, Himmel und Wolken; danach alle Kachelbilder und Bildschirmfotos neu. Der Segelplan nutzt dieselbe Szene, dort ebenso prüfen. Passt zu E15 (Abend): Sonnenstand gleich je Tageszeit einstellbar machen. **Fertig 2026-12-28:** 210°, 40° hoch (`src/view/tageszeit.ts`), auch die Schatten. Der Segelplan kennt keine Himmelsrichtung und behält sein Licht.
 - [x] **E15 Tageszeit „Abend“** (Idee vom 2026-12-28) neben Tag und Nacht: tiefstehende Sonne im Westen, Abendrot, warmes Licht auf Häusern und Segeln, lange Schatten, Glitzerbahn auf dem Wasser, erste Lichter in den Fenstern.
   Nach E14, denn beides braucht einen einstellbaren Sonnenstand. Auch als Link teilbar; gute Vorlage für Werbebilder. Tempo auf älteren Geräten messen. **Fertig 2026-12-28:** 250°, 10° hoch, seit demselben Tag Voreinstellung beim freien Fahren (`ZEIT_VORGABE`); andere Zeiten stehen als `&zeit=tag` oder `&zeit=nacht` im Link.
+- [ ] **E16 Tempo je Tageszeit prüfen** (gewünscht 2026-12-28): Tag, Abend und Nacht nacheinander in denselben Häfen messen (Bildzeit, langsamste 5 %, Ladezeit, Dauer des Umschaltens), in allen drei Stufen,
+  dazu iPhone-Simulator und möglichst ein älteres Tablet. `scripts/hafen-tempo.ts` bekommt dafür `--zeit=`. Vorab gemessen, nur Stufe des Skripts und nur am Mac: Abend jetzt gegen Tag vorher in Dubrovnik und
+  Sønderborg ohne Unterschied (3,9 bis 4,1 gegen 3,9 bis 4,8 ms, 2,5 gegen 2,5 bis 2,6 ms je Bild).
 - [ ] **E12 Typische Pflanzen je Region,** soweit noch nicht gebaut: Oleander und Agaven an der Adria, Strandhafer und Kartoffelrosen auf den Nordseeinseln, Schafe am Deich ([Tabelle](hafenkino-ideen.md#typische-bepflanzung-je-region)).
 
 ## F. Häfen nach Fotos, Hafen für Hafen
