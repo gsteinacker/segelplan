@@ -20,6 +20,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-28', app: 'Hafenkino', titel: 'Häfen bei Nacht',
+    text: 'Nachts leuchten Laternen, Uferwege und Lokale jetzt dort, wo sie auch in der Karte stehen. Marinas haben Lichter am Steg, Fähren und Frachter helle Fenster, und in den stillen Ankerbuchten bleibt es dunkel. Findest du die Feuer der Einfahrt?',
+    link: { href: '/hafenkino/?hafen=dubrovnik&zeit=nacht', text: 'Nachts nach Dubrovnik' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Durch die Schleuse in Stavoren',
     text: 'Vom IJsselmeer geht es jetzt durch die Johan Frisosluis in den Kanal nach Friesland und wieder zurück. Über der Kammer liegt eine Klappbrücke: Grün wird es erst, wenn sie ganz offen ist.',
     link: { href: '/hafenkino/?hafen=stavoren&zeit=tag', text: 'Nach Stavoren' },
