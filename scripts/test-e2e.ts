@@ -1535,6 +1535,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         const nacht = H.stage.nacht, schattenNachts = H.stage.sun.shadow.intensity > 0;
         // eigene Laternen: von achtern nur das Hecklicht, von voraus Rot und Grün
         const wert = H.lichter.wert, n = H.lichter.n, eigene = () => [0, 1, 2].map((i) => (wert.getX(n + i) > 0 ? 1 : 0)).join('');
+        // während der Blende zeichnet die App nicht, die Laternen kennen dann die neue Kamera noch nicht
+        while (document.querySelector('#tagblende.an')) await bilder(1);
         H.setPaused(true); H.st.cam = 'frei'; H.stage.controls.enableDamping = false;
         const schau = async (vor: number, quer: number) => {
           const g = H.stage.controls.target.constructor, s = H.sim, c = Math.cos(s.psi), d = Math.sin(s.psi);
@@ -2530,9 +2532,9 @@ const TESTS: Record<string, () => Promise<void>> = {
         const c = H.stage.controls; c.enableDamping = false;
         return weg;
       });
-      // erst wenn die Startleiste weggeflogen ist: Unter Last lag sie sonst noch über dem Dalben
-      await page.waitForFunction(() => !document.body.classList.contains('leiste-fliegt') && getComputedStyle(document.querySelector('#startdock')!).display === 'none', { timeout: 20000 });
-      await new Promise((r) => setTimeout(r, 300));
+      // erst wenn die Startleiste weggeflogen und die Blende zur Nacht vorbei ist: Sonst liegt noch Abendlicht über dem Dalben
+      await page.waitForFunction(() => !document.body.classList.contains('leiste-fliegt') && getComputedStyle(document.querySelector('#startdock')!).display === 'none' && !document.querySelector('#tagblende.an'), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 700));
       const ort = await page.evaluate(async () => {
         const H = (window as any).__hafen, c = H.stage.controls, V = c.target.constructor;
         c.target.set(-38, 1, 32); H.stage.camera.position.set(-52, 9, 44); c.update();
