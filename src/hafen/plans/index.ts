@@ -53,7 +53,7 @@ export interface PlanConfig {
   quay: P;
   /** gebaggerte Fahrwasser, die das 50-m-Tiefenraster nicht auflöst: Mittellinie, Breite (m), Tiefe (m) */
   fairways?: { line: P[]; w: number; depth: number; /** füllt nur eine Lücke im Raster, liegt nicht auf dem Weg vom Start zum Liegeplatz */ luecke?: boolean }[];
-  /** Fahrweg passierender Schiffe (Schalter „verkehr“, src/hafen/verkehr.ts); von Hand gelegt, scripts/test-hafen.ts prüft Land, Tonnen und Tiefe */
+  /** Fahrweg passierender Schiffe (src/hafen/verkehr.ts); von Hand gelegt, scripts/test-hafen.ts prüft Land, Tonnen und Tiefe */
   verkehr?: Fahrweg[];
   /** Beschreibung für die Aufgabentexte; leer: keine Box bzw. kein Liegeplatz längsseits */
   boxText: string;
@@ -97,7 +97,7 @@ export interface PlanConfig {
   startQuay?: { x: number; y: number; psiDeg: number };
   /** Muring statt Dalben: Heck zum Steg, der Bug hängt an einer Grundleine */
   liegen?: 'muring';
-  /** Schwimmstege mit Auslegern; gezeichnet werden sie nur mit dem Schalter „schwimmsteg“ (ADR 0045), sonst Dalben */
+  /** Schwimmstege mit Auslegern (ADR 0045), sonst Dalben */
   ausleger?: true;
   /** Stadtkai mit Muringplätzen: Linie an der Wasserkante; dort liegen die Boote mit dem Heck zur Mauer. `gasse`: freier Raum davor (m), sonst 14 */
   muringkai?: { line: [number, number][]; gasse?: number }[];
@@ -109,6 +109,10 @@ export interface PlanConfig {
   schutz?: number;
   /** Bereiche (Rechtecke), in denen keine Liegeplätze entstehen: Werft, Fischerei, Leitwände der Einfahrt */
   ohnePlaetze?: { x0: number; y0: number; x1: number; y1: number }[];
+  /** wie `ohnePlaetze`, aber als Vieleck: Einfahrt, Durchgänge und Stege, an denen niemand liegt */
+  freihalten?: [number, number][][];
+  /** Stegstücke ohne Boxen, je ein Punkt darauf: Dort liegt man höchstens längsseits */
+  ohneBoxen?: [number, number][];
   /** Mittellinien der Kanäle, deren Ufer bei „knallvoll“ belegt sind (ADR 0038) */
   kanaele?: P[][];
   /** Untiefen, die das Tiefenraster nicht kennt: Mitte, Radius (m), Tiefe in der Mitte (m) */
@@ -489,7 +493,7 @@ const SVENDBORG_TIEF: PlanConfig['fairways'] = [
   { line: [[-325, -120], [-325, -420]], w: 50, depth: 3, luecke: true }, { line: [[-440, -295], [-340, -295]], w: 60, depth: 3, luecke: true },
 ];
 
-/** Fahrwege passierender Schiffe (Schalter „verkehr“): Linie nach der Tiefenkarte in den Strom gelegt, außerhalb des Plans nach dem fernen Ufer verlängert; `spur` ist der Abstand jeder
+/** Fahrwege passierender Schiffe: Linie nach der Tiefenkarte in den Strom gelegt, außerhalb des Plans nach dem fernen Ufer verlängert; `spur` ist der Abstand jeder
  *  Richtung von der Mitte. Welche Schiffe fahren, ist nach dem Revier ausgesucht, nicht nach einem Fahrplan (Modell). scripts/test-hafen.ts prüft Land, Boote, Tonnen und Tiefe */
 const VERKEHR: Record<string, Fahrweg[]> = {
   hamburg: [{ weg: [[-1325, -62], [-938, -46], [-614, -83], [-278, -290], [-240, -330], [-150, -396], [-40, -440], [118, -480], [598, -680], [838, -770], [1030, -800], [1469, -814]], spur: 42, schiffe: ['container', 'hafenfaehre', 'schlepper', 'frachter', 'polizei', 'binnenschiff'] }],
@@ -508,6 +512,40 @@ const VERKEHR: Record<string, Fahrweg[]> = {
   split: [{ weg: [[-1674, -795], [37, -795], [337, -870], [1569, -897]], spur: 40, schiffe: ['ausflug', 'segler'] }],
   enkhuizen: [{ weg: [[1416, 683], [1144, 610], [1000, 510], [820, 406], [545, 234], [430, 124], [196, -45], [-200, -380], [-262, -474], [-300, -560], [-437, -640], [-546, -810], [-575, -1150]], spur: 28, schiffe: ['plattboden', 'binnenschiff', 'segler'] }],
   vlissingen: [{ weg: [[-1474, -505], [-843, -560], [-531, -600], [-159, -719], [1305, -721], [1500, -664]], spur: 45, schiffe: ['container', 'binnenschiff', 'frachter', 'plattboden'] }],
+  // Übrige Häfen (2026-12-29): Linie durch das tiefste freie Wasser vor der Einfahrt gesucht, von Rand zu Rand mit Abstand zu Land, Stegen, Tonnen und Startplatz
+  faaborg: [{ weg: [[709, -1257], [207, -769], [-318, -259], [-738, -64], [-1146, 125]], spur: 30, schiffe: ['sundfaehre', 'kutterDk', 'segler'] }],
+  'faaborg-stadt': [{ weg: [[1068, -1092], [447, -769], [-333, -364], [-738, -214], [-1207, -41]], spur: 30, schiffe: ['sundfaehre', 'kutterDk', 'segler'] }],
+  aeroeskoebing: [{ weg: [[1290, -770], [818, -253], [338, 272], [338, 707], [263, 827], [157, 996]], spur: 22, schiffe: ['sundfaehre', 'kutterDk', 'segler'] }],
+  middelfart: [{ weg: [[1317, -65], [807, 139], [-393, 619], [-1043, 879]], spur: 30, schiffe: ['frachter', 'kutterDk', 'segler'] }],
+  'middelfart-nyhavn': [{ weg: [[807, -86], [-813, 379], [-1006, 434]], spur: 16, schiffe: ['frachter', 'kutterDk', 'segler'] }],
+  'middelfart-marina': [{ weg: [[425, -989], [31, -681], [-719, -96], [-995, 119]], spur: 30, schiffe: ['frachter', 'kutterDk', 'segler'] }],
+  soenderborg: [{ weg: [[537, -894], [-84, -570], [-1179, 0], [-1489, 161]], spur: 30, schiffe: ['kutterDk', 'segler'] }],
+  egernsund: [{ weg: [[379, -1237], [-262, -957], [-952, -657], [-1319, -498]], spur: 30, schiffe: ['kutterDk', 'segler'] }],
+  troense: [{ weg: [[1149, -528], [826, -292], [436, -7], [31, -7], [-59, -127], [-164, 293], [-239, 833], [-254, 848]], spur: 22, schiffe: ['kutterDk', 'segler'] }],
+  bagenkop: [{ weg: [[-1240, -264], [-685, 163], [-100, 613], [58, 735]], spur: 30, schiffe: ['kutterDk', 'segler'] }],
+  kerteminde: [{ weg: [[1048, -774], [820, -112], [490, 848], [425, 1037]], spur: 30, schiffe: ['kutterDk', 'segler'] }],
+  stubbekoebing: [{ weg: [[-1275, 57], [-827, 278], [328, 848], [956, 1158]], spur: 29, schiffe: ['kutterDk', 'segler'] }],
+  langballigau: [{ weg: [[1408, -95], [794, 241], [-166, 766], [-780, 1102]], spur: 30, schiffe: ['segler', 'ausflugDe', 'kutter'] }],
+  hoernum: [{ weg: [[269, -1205], [323, -1013], [698, 307], [863, 412], [1454, 788]], spur: 30, schiffe: ['kutter', 'ausflugDe', 'seenotretter'] }],
+  borkum: [{ weg: [[-25, -1301], [300, -681], [615, -81], [615, 39], [855, 384], [1255, 959]], spur: 22, schiffe: ['kutter', 'fischt'] }],
+  helgoland: [{ weg: [[-189, -920], [458, -653], [713, -548], [1360, -282]], spur: 30, schiffe: ['frachter', 'kutter', 'seenotretter'] }],
+  oudeschild: [{ weg: [[-359, -1156], [71, -604], [386, -199], [491, -169], [1164, 24]], spur: 22, schiffe: ['plattboden', 'segler'] }],
+  terschelling: [{ weg: [[-912, -1219], [-319, -847], [206, -517], [866, -232], [1508, 46]], spur: 30, schiffe: ['plattboden', 'segler'] }],
+  medemblik: [{ weg: [[-535, 501], [-85, 501], [50, 501], [750, 501]], spur: 30, schiffe: ['plattboden', 'segler'] }],
+  stavoren: [{ weg: [[535, -1680], [76, -1151], [-1004, 94], [-1462, 623]], spur: 30, schiffe: ['plattboden', 'binnenschiff', 'segler'] }],
+  hoorn: [{ weg: [[791, -1181], [176, -847], [-874, -277], [-1138, -134]], spur: 30, schiffe: ['plattboden', 'segler'] }],
+  hindeloopen: [{ weg: [[-1366, -693], [-898, -172], [17, 848], [484, 1369]], spur: 22, schiffe: ['plattboden', 'segler'] }],
+  rovinj: [{ weg: [[-1167, -563], [-749, -1], [-269, 644], [-14, 734], [599, 950]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  hvar: [{ weg: [[118, -1351], [55, -653], [25, -323], [-320, -128], [-815, 22], [-1485, 225]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  komiza: [{ weg: [[282, -1349], [-56, -736], [-611, 269], [-776, 164], [-1367, -212]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  bol: [{ weg: [[-1187, -880], [-535, -626], [890, -71], [1170, 38]], spur: 16, schiffe: ['ausflug', 'segler'] }],
+  dubrovnik: [{ weg: [[-1004, -653], [-304, -653], [-214, -653], [486, -653]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  gruz: [{ weg: [[-1229, 438], [-945, 533], [0, 848], [48, 864]], spur: 22, schiffe: ['ausflug', 'segler'] }],
+  cavtat: [{ weg: [[-1140, -257], [-864, 386], [-729, 701], [-453, 1345]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  rab: [{ weg: [[-204, -1509], [-334, -822], [-484, -27], [-1069, 573], [-1558, 1075]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  krk: [{ weg: [[-525, -1055], [66, -681], [801, -216], [970, -109]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  velilosinj: [{ weg: [[-1176, 684], [-476, 684], [-161, 684], [539, 684]], spur: 30, schiffe: ['ausflug', 'segler'] }],
+  lopud: [{ weg: [[-1216, 285], [-863, 639], [-818, 684], [-323, 1179]], spur: 30, schiffe: ['ausflug', 'segler'] }],
 };
 
 const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
@@ -629,7 +667,15 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: -330, y: 215, psiDeg: -50 },
     fairways: [{ line: [[-330, 215], [-215, 70], [-150, 28], [-106, 32], [-98, 70], [-50, 80], [-10, 92]], w: 14, depth: 2.6 }],
     box: [-72, 62], boxText: 'an den Schwimmstegen',
-    quay: [-65, 104], quayText: 'innen am äußeren Schwimmsteg',
+    quay: [-121, 76], quayText: 'außen am westlichen Schwimmsteg',
+    // Nach dem Luftbild DOP20 (© GeoBasis-DE/LVermGeo SH/CC BY 4.0, gelesen 2026-12-29) und dem Hinweis eines Ortskundigen: Boxen nur innen am Nordsteg und
+    // beiderseits der beiden Mittelstege, außen liegt man längsseits. Frei bleiben Einfahrt und Durchgang am grünen Feuer, der Steg zum Land und innen der Oststeg
+    ohneBoxen: [[-115, 75], [-85, 42], [-79, 23], [-66, -30], [-55, -80], [-45, -110], [5, 100], [16, 58], [22, 34]],
+    freihalten: [
+      [[-114, 80], [-79, 86], [-78, 54], [-71, 43], [-66, 30], [-80, 30], [-86, 44], [-104, 44], [-112, 52]],
+      [[-97, 9], [-76.5, 9], [-73, -2], [-35, -2], [-20, -100], [-70, -125], [-97, -60]],
+      [[-16, 106], [2, 112], [8, 90], [-8, 86]], [[3, 64], [15, 64], [19, 47], [6, 47]],
+    ],
     hinweis: `Die Schwimmstege liegen wie eine Insel vor dem Ufer, eine lange Brücke führt an Land. Östlich davon liegt eine Sandbank, komm darum von Westen. Tiefe im Hafen: mindestens 2,50 m laut Hafenangabe. ${OSTSEE}`,
   },
   {
@@ -815,7 +861,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: 400, y: 868, psiDeg: 185 },
     box: [188, 880], boxText: 'in der Boxenreihe am Kai vor der Altstadt',
     quay: [186, 790], quayText: 'am Kai vor der Altstadt',
-    hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Fähren und Ausflugsschiffe fahren nicht, und der oft kräftige Strom im Sund fehlt. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
+    hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Beim freien Fahren kommen im Sund Fähren und Kutter vorbei; der oft kräftige Strom fehlt. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
   },
   {
     id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE,
@@ -917,7 +963,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: -200, y: 40, psiDeg: 170 },
     box: [-310, -125], boxText: 'an einem der Stege der ACI Marina',
     quay: [175, 425], quayText: 'an der Riva vor dem Diokletianpalast',
-    hinweis: 'Zwischen den Molenköpfen kommen dir Fähren entgegen, sie sind hier nicht nachgebildet. In die ACI Marina geht es von Norden um das rote Feuer am Kopf der Schwimmmole herum. Ob an der Riva Platz für Yachten ist, entscheidet dort der Hafenmeister.',
+    hinweis: 'Zwischen den Molenköpfen kommen dir in Wirklichkeit Fähren entgegen; hier fahren beim freien Fahren Ausflugsschiffe draußen vorbei. In die ACI Marina geht es von Norden um das rote Feuer am Kopf der Schwimmmole herum. Ob an der Riva Platz für Yachten ist, entscheidet dort der Hafenmeister.',
     flaggen: ['HR', 'HR', 'HR', 'AT', 'AT', 'DE', 'DE', 'IT', 'SI'],
     // Fähren an ihren Piers: große nach der „Tin Ujević“ (98,3 × 17 m, Wikipedia, gelesen am 2026-12-27); Belegung und Farben erfunden
     schiffe: [{ art: 'faehre', x: 382, y: 47, psiDeg: 1.5, l: 90, b: 16, farbe: '#eef1f2', schlot: '#24458c' }, { art: 'faehre', x: 334, y: -104, psiDeg: 1.1, l: 98, b: 17, farbe: '#eef1f2', schlot: '#24458c' }, { art: 'faehre', x: 400, y: 264.5, psiDeg: 2, l: 42, b: 11, farbe: '#24458c' }],
@@ -2044,7 +2090,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [70, -125], boxText: 'an den Schwimmstegen im City-Sporthafen', quay: [30, -145], quayText: 'innen am Außenponton',
     // Tidenhub bis 3,6 m und Strom bis 3 kn, zeitweise quer (ADAC Skipper, gelesen 2026-12-28); Richtung nach dem Lauf der Elbe
     tide: { hub: 3.6, strom: 2.5, flutNach: 95, still: [[-1100, 150], [-600, 95], [-400, 40], [-160, -82], [-49, -113], [97, -178], [141, -181], [172, -140], [200, -90], [280, -20], [280, 140], [1100, 140], [1100, 820], [-1100, 820]] },
-    hinweis: 'Vor dir der Michel, an Steuerbord die Elbphilharmonie, am Ufer Rickmer Rickmers und Cap San Diego. Hinein geht es auf der Ostseite. Tide wählst du beim Start (Modell): Der Strom setzt kräftig quer zur Einfahrt. Fähren, Hafenrundfahrten und ihr Schwell fehlen. Tiefen sind Richtwerte.',
+    hinweis: 'Vor dir der Michel, an Steuerbord die Elbphilharmonie, am Ufer Rickmer Rickmers und Cap San Diego. Hinein geht es auf der Ostseite. Tide wählst du beim Start (Modell): Der Strom setzt kräftig quer zur Einfahrt. Beim freien Fahren kommen Containerschiffe, Hafenfähren und Schlepper vorbei. Tiefen sind Richtwerte.',
   },
   {
     id: 'wedel', name: 'Wedel (Hamburger Yachthafen)', land: 'DE', laden: () => import('./wedel.json'), dunst: 0.0005, flaggen: ELBE, naturufer: true, schutz: 260,
@@ -2149,7 +2195,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [-80, 130], boxText: 'an einem der langen Stege', quay: [-60, 0], quayText: 'an der Südwestmauer', stadtkai: 135,
     // die Flut läuft die Elbe hinauf (geschätzt)
     tide: { hub: 3.0, strom: 2.5, flutNach: 145, still: [[52, 92], [120, 15], [250, -95], [345, -185], [430, -310], [500, -400], [984, -900], [1120, -1020], [1120, -2000], [-1400, -2000], [-1400, 420], [-700, 450], [-480, 450], [-400, 400], [-170, 390], [-120, 330]] },
-    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Auf der Elbe läuft der Strom hier kräftig, dicht vor der Einfahrt setzt er quer. Berufsschifffahrt und Fähren fehlen.',
+    hinweis: 'Tide wählst du beim Start (Modell, geschätzt): Auf der Elbe läuft der Strom hier kräftig, dicht vor der Einfahrt setzt er quer. Beim freien Fahren kommen große Schiffe vorbei; die Fähre fehlt.',
   },
   {
     id: 'borkum', name: 'Borkum (Schutzhafen)', land: 'DE', laden: () => import('./borkum.json'), schutz: 220, dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL', 'NL'], naturufer: true,

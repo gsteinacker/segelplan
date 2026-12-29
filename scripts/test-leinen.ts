@@ -59,11 +59,11 @@ function lauf(h: Harbor, task: Task, ziel: { x: number; y: number }, psi: number
   return { m, nass, dauer: isNaN(fertig) ? NaN : Math.max(0, fertig - da), meldungen: [...new Set(meldungen)] };
 }
 
-type Art = 'land' | 'dalbe' | 'boot';
-const artVon = (p: ShorePoint): Art => (p.kind === 'dalbe' ? 'dalbe' : p.boot ? 'boot' : 'land');
-function pruefe(wo: string, lage: string, h: Harbor, task: Task, ziel: { x: number; y: number }, psi: number, land: 1 | -1 | 0, rueck: boolean, bootId: string, soll: (id: LineId) => Art) {
+type Art = 'land' | 'dalbe' | 'boot' | 'buegel';
+const artVon = (p: ShorePoint): Art => (p.kind === 'dalbe' ? 'dalbe' : p.kind === 'buegel' ? 'buegel' : p.boot ? 'boot' : 'land');
+function pruefe(wo: string, lage: string, h: Harbor, task: Task, ziel: { x: number; y: number }, psi: number, land: 1 | -1 | 0, rueck: boolean, bootId: string, soll: (id: LineId) => Art, nur?: LineId[]) {
   const seite = land > 0 ? 'bb' : 'stb', L = findBoat(bootId, HARBOR_BOATS)!.hull.loa;
-  const leinen = (land ? [`vor-${seite}`, `achter-${seite}`] : rueck ? ['vor-bb', 'vor-stb', 'achter-bb', 'achter-stb'] : ['achter-bb', 'achter-stb', 'vor-bb', 'vor-stb']) as LineId[];
+  const leinen = nur ?? (land ? [`vor-${seite}`, `achter-${seite}`] : rueck ? ['vor-bb', 'vor-stb', 'achter-bb', 'achter-stb'] : ['achter-bb', 'achter-stb', 'vor-bb', 'vor-stb']) as LineId[];
   /** gäbe es einen besseren? Ist der Nachbar kürzer als das eigene Boot, ist seine äußerste Klampe richtig */
   const besser = (id: LineId, art: Art, s: number, ist: number) => (p: ShorePoint) => {
     const [u, q] = rel(ziel, psi, p), n = id.startsWith('vor') ? u - L / 2 : -u - L / 2;
@@ -76,7 +76,7 @@ function pruefe(wo: string, lage: string, h: Harbor, task: Task, ziel: { x: numb
     const [u, q] = rel(ziel, psi, a), ist = artVon(a), nachAussen = vor ? u - L / 2 : -u - L / 2;
     if (ist !== soll(id)) was.push(`${id} an ${ist} statt ${soll(id)}`);
     // Vorleine nach vorn, Achterleine nach achtern: höchstens 2,5 m hinter dem Bootsende, nicht weiter als 9 m davor
-    else if ((nachAussen < -2.5 || nachAussen > 9) && h.points.some(besser(id, soll(id), s, nachAussen))) was.push(`${id} ${nachAussen < 0 ? `zu weit innen (${(-nachAussen).toFixed(1)} m)` : `zu weit weg (${nachAussen.toFixed(1)} m)`}`);
+    else if (!id.startsWith('mittel') && (nachAussen < -2.5 || nachAussen > 9) && h.points.some(besser(id, soll(id), s, nachAussen))) was.push(`${id} ${nachAussen < 0 ? `zu weit innen (${(-nachAussen).toFixed(1)} m)` : `zu weit weg (${nachAussen.toFixed(1)} m)`}`);
     else if (q * s < -0.8) was.push(`${id} auf der falschen Seite`);
   }
   if (r.nass > 0.5) was.push(`${r.nass.toFixed(1)} s über dem Wasser`);
@@ -93,12 +93,15 @@ function hafen(wo: string, g: Harbor, bootId: string) {
     for (const [modus, task] of [['Aufgabe', t], ['frei', h.tasks.frei]] as [string, Task][]) {
       if (id === 'box') {
         if (t.needLines?.some((g) => g.includes('muring'))) continue;
-        for (const rueck of [false, true]) {
+        // Box mit Ausleger (ADR 0045): vorwärts, beide Vorleinen am Steg und die Mittelleine am Bügel der Seite, an der er liegt
+        const bs = h.ausleger && h.points.filter((p) => p.kind === 'buegel').map((p) => rel(z, z.psi, p)).filter(([u, q]) => Math.abs(q) < z.w / 2 + 1.5 && Math.abs(u) < L).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]))[0];
+        for (const rueck of h.ausleger ? [false] : [false, true]) {
           // fertig liegt das Boot mit Bug oder Heck gut einen halben Meter vor dem Steg
           const c = Math.cos(z.psi), s = Math.sin(z.psi), psi = rueck ? z.psi + Math.PI : z.psi;
           let ziel = { x: z.x, y: z.y };
           for (let d = -3; d < 4; d += 0.05) { const q = { x: z.x + c * d, y: z.y + s * d }; if (t.done({ ...initialState(q.x, q.y, psi) } as never)) ziel = q; }
-          pruefe(wo, `Box ${rueck ? 'rückwärts' : 'vorwärts'} (${modus})`, h, task, ziel, psi, 0, rueck, bootId, (l) => (l.startsWith('vor') === rueck ? 'dalbe' : 'land'));
+          if (bs) pruefe(wo, `Box mit Ausleger (${modus})`, h, task, ziel, psi, 0, false, bootId, (l) => (l.startsWith('mittel') ? 'buegel' : 'land'), [bs[1] > 0 ? 'mittel-bb' : 'mittel-stb', 'vor-bb', 'vor-stb']);
+          else pruefe(wo, `Box ${rueck ? 'rückwärts' : 'vorwärts'} (${modus})`, h, task, ziel, psi, 0, rueck, bootId, (l) => (l.startsWith('vor') === rueck ? 'dalbe' : 'land'));
         }
         continue;
       }

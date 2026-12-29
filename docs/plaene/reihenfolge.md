@@ -1,6 +1,6 @@
 # Plan: offene Pakete und Erledigtes
 
-Stand: 2026-12-28. Diese Datei ist die eine Stelle für den ganzen Plan. Oben steht, was **offen** ist, in Paketen mit einzelnen Punkten; unten, was **erledigt** ist.
+Stand: 2026-12-29. Diese Datei ist die eine Stelle für den ganzen Plan. Oben steht, was **offen** ist, in Paketen mit einzelnen Punkten; unten, was **erledigt** ist.
 Einzelheiten stehen in den verlinkten Plänen. Rückmeldungen von Nutzern gehen vor.
 
 **So wird die Liste geführt:** Jeder Mangel und jeder Wunsch bekommt einen eigenen Punkt mit Kennung (A1, B3 …). Ein erledigter Punkt wird abgehakt, „live“ erst, wenn die Webseite
@@ -11,18 +11,18 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
 | **A** | Häuser und Dächer | 0 | fertig (2026-12-28); Rückfragen in M19 und M23 |
-| **B** | Stege, Brücken und Bauten im Wasser | 2 | alles Eigene fertig (2026-12-28); B3 und B8 warten auf Fotos (M20) |
-| **C** | Schiffe und Wahrzeichen | 10 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
+| **B** | Stege, Brücken und Bauten im Wasser | 1 | alles Eigene fertig (2026-12-28); B3 wartet auf Fotos (M20) |
+| **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
 | **D** | Startdialog, Hafen- und Bootswahl | 2 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig; E20 Nachtlichter gebaut, Reste offen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 99 von 113 Häfen | nach A bis C, sonst doppelte Arbeit; [Fotoliste](fotos.md) |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung, Klang | 17 | |
+| **H** | Boote und Bedienung, Klang | 16 | |
 | **I** | Üben: Lektionen und Vorführungen | 7 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 18 | M2, M3, M10, M11 und M14 bis M21, M23 bis M28; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 14 | M2, M10, M11, M14 bis M20, M23, M24, M26 und M28; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -46,10 +46,6 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 | Schalter | Was | Lokal | Live | Mehr |
 |---|---|---|---|---|
 | `reffen` | Reffen, Zeiten zum Setzen und Bergen | [an](http://localhost:5173/hafenkino/?probe=reffen) · [aus](http://localhost:5173/hafenkino/?probe=-reffen) | [an](https://auguste-von-orust.de/hafenkino/?probe=reffen) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-reffen) | H2, M2, [ADR 0044](../adr/0044-reffen-und-segelzeiten.md) |
-| `schwimmsteg` | Lektion „Box mit schmalem Ausleger“ | [an](http://localhost:5173/hafenkino/?probe=schwimmsteg) · [aus](http://localhost:5173/hafenkino/?probe=-schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-schwimmsteg) | H3, M3, [ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md) |
-| `schwimmsteg` | Ausleger im echten Hafen Bockholmwik | [an](http://localhost:5173/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | [an](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg) | wie oben |
-| `verkehr` | Passierende Schiffe auf der Elbe, nur bei „Frei fahren“ | [an](http://localhost:5173/hafenkino/?hafen=hamburg&probe=verkehr) · [aus](http://localhost:5173/hafenkino/?hafen=hamburg&probe=-verkehr) | [an](https://auguste-von-orust.de/hafenkino/?hafen=hamburg&probe=verkehr) · [aus](https://auguste-von-orust.de/hafenkino/?hafen=hamburg&probe=-verkehr) | C4a, C6, C7 |
-| `verkehr` | Weserfähre und Schiffe auf der Weser | [an](http://localhost:5173/hafenkino/?hafen=vegesack&probe=verkehr) · [aus](http://localhost:5173/hafenkino/?hafen=vegesack&probe=-verkehr) | [an](https://auguste-von-orust.de/hafenkino/?hafen=vegesack&probe=verkehr) · [aus](https://auguste-von-orust.de/hafenkino/?hafen=vegesack&probe=-verkehr) | C4a, C6, C7 |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -85,7 +81,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [x] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen. **Fertig 2026-12-28:** ohne Höhe in der Karte ein Geschoss (3,4 m).
 - [x] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend. **Fertig 2026-12-28:** Pfähle alle 2,5 m unter jeder Wand über Wasser (`hausPfaehle`).
 - [x] **B7 Schwimmstege ohne Tide** je Hafen nach Fotos (`schwimmstege`), sonst stehen sie auf festen Pfählen. **Stand 2026-12-28:** Karte ausgewertet; Zaklopatica und Vinogradišće schwimmen. Gemischte Häfen (Vrsar 12 von 25, [Gruž][gruz] 8 von 95, Quellental 8 von 29) brauchen die Angabe je Steg statt je Hafen. **Fertig 2026-12-28:** je Steg aus `floating=yes` (`scripts/import-schwimmstege.ts`), einzelne Schwimmstege in 25 Häfen. Wo die Karte schweigt, bleiben feste Pfähle, bis ein Foto etwas anderes zeigt.
-- [ ] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, [Svendborg][svendborg-stadt], [Rab][rab], [Birkholm][birkholm], [Sønderborg Stadthafen][soenderborg-stadt]. **Stand 2026-12-28:** Svendborg 14 Molen aus Stein und Rab Mauerwerk laut Karte, passt so. Zu [Birkholm][birkholm] und [Sønderborg Stadthafen][soenderborg-stadt] schweigt die Karte (M20).
+- [x] **B8 Molen aus Holz:** [Material prüfen](haefen-angleichen.md#molen-material-aus-der-karte) in Wyk, [Svendborg][svendborg-stadt], [Rab][rab], [Birkholm][birkholm], [Sønderborg Stadthafen][soenderborg-stadt]. **Stand 2026-12-28:** Svendborg 14 Molen aus Stein und Rab Mauerwerk laut Karte, passt so. Zu [Birkholm][birkholm] und [Sønderborg Stadthafen][soenderborg-stadt] schweigt die Karte (M20). **Erledigt laut Rückmeldung vom 2026-12-29.**
 
 ## C. Schiffe und Wahrzeichen
 
@@ -93,11 +89,12 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **C2 Prägendes je Hafen abhaken** (Schritt 3 der [Abnahme](../haefen-ausbauen.md#abnahme-pflicht-für-jeden-hafen)), zuerst in den neuen Revieren Elbe und Weser und Flensburger Förde.
 - [x] **C3 Platzhalter ersetzen:** Schlepper und Museumsschiffe in [Bremerhaven][bremerhaven], Segler im [Museumshafen Flensburg][flensburg-museum], „Bonavista“ in [Marstal][marstal] (Maße fehlen). **Fertig 2026-12-28:** Schlepper Wal, Rau IX, Welle, Seefalke, Feuerschiff Elbe 3; sieben Boote in Flensburg; Bonavista mit geschätzten Maßen (M24). Nicht gebaut: U-Boot Wilhelm Bauer und vier kleinere.
 - [ ] **C4 Plattbodenschiffe** in [Enkhuizen][enkhuizen] und [Hoorn][hoorn]; Fähren in [Terschelling][terschelling], [Vlieland][vlieland], [Norderney][norderney], [Hvar][hvar], [Rab][rab], [Ærøskøbing][aeroeskoebing]. **Stand 2026-12-28:** 14 Plattbodenschiffe und die Fähren sind da, außer in Vlieland: Der Anleger liegt 270 m außerhalb des Ausschnitts (M24).
-- [ ] **C4a Weserfähre Vegesack–Lemwerder**: pendelt hinter dem Schalter `verkehr` in [Vegesack][vegesack], wartet am Anleger, bis der Weg frei ist. Offen: Anleger in Lemwerder, Maße und Farben sind geschätzt; ein Foto der Fähre würde helfen.
+- [ ] **C4a Weserfähre Vegesack–Lemwerder**: pendelt in [Vegesack][vegesack], wartet am Anleger, bis der Weg frei ist. Offen: Anleger in Lemwerder, Maße und Farben sind geschätzt; ein Foto der Fähre würde helfen.
 - [x] **C4b Werft und Liegeplätze in [Svendborg][svendborg-stadt]** (gemeldet 2026-12-28): Auf Frederiksø fehlen die Werften (Ring-Andersen mit Helling, Dock und alten Holzschiffen; Petersen & Sørensen mit Schwimmdocks), und an den Stegen macht man in Wirklichkeit anders fest als bei uns.
   Baustein `werft` steht (`src/view/werft.ts`). Quellen zum Auswerten: [Lageplan mit Docks](https://www.trafikstyrelsen.dk/Media/638839287488300097/Bilag%207%20-%20Situationsplan%20med%20positionsnumre%20og%20udvidelse%20af%20dokke%20-%201-750.PDF), [Hafenkarte 2021 mit Kais für Sportboote](https://www.trafikstyrelsen.dk/media/18515/svendborghavn_kort_sommer2021.pdf). Festmachen (Dalben, Bojen, Ausleger, längsseits) ist noch nicht belegt. **Fertig 2026-12-28** nach dem Hafenplan „Sommer 2021“, dem Lageplan der Werft und Fotos: zwei große Schwimmdocks mit Kränen, Betondalben, das kleine Dock und alte Segler bei Ring-Andersen, Hallen ohne Fenster, gepflasterter Werfthof;
   am langen Steg liegt man längsseits, Boxen mit Dalben nur vor der Altstadt, in der Nordwestecke und an den Querstegen. Dazu geneigte Dächer: 17 statt 959 falsche Flachdächer. Offen: das dritte, 2025 genehmigte Dock (180 m), Dächer in den übrigen Häfen (A2).
 - [x] **C8 Seehafen am Horizont** (Wunsch vom 2026-12-28): [Bremerhaven][bremerhaven] mit Stromkaje (44 Containerbrücken), Stapeln, Hallen, Containerschiffen, Kreuzfahrtschiff und Autotransporter, 1 bis 7 km entfernt (`src/view/seehafen.ts`). **Fertig 2026-12-28.** Danach möglich: Waltershof in [Hamburg][hamburg].
+- [ ] **C9 Startplatz vor der Stromkaje** (entschieden 2026-12-29, früher M25): in [Bremerhaven][bremerhaven] zum freien Fahren auf der Weser direkt vor den Containerbrücken beginnen. Zu klären: Fahrwasser und Tiefe dort, Kaje und Schiffe zum Anfassen nah statt Horizontbild, Tempo auf dem Smartphone.
 - [ ] **C4c Weitere Schleusen** (Frage vom 2026-12-28; bisher Lemmer, Bremerhaven, die Übungsschleuse und seit 2026-12-28 [Stavoren][stavoren], Nordkammer der Johan Frisosluis). In Stavoren offen: die gebogene Südkammer von 2014 (einzelne Tore, andere Bauart), die alte Seeschleuse, Aussehen von Brücken und Schleusenhaus nach Fotos. Schon im Bild unserer Häfen laut OpenStreetMap: [Vlissingen][vlissingen], [Workum][workum], [Medemblik][medemblik] (Westerhavensluis),
   [Hindeloopen][hindeloopen], [Middelburg][middelburg], [Glückstadt][glueckstadt]; Rolle für Sportboote jeweils prüfen. Ebenso [Lemmer][lemmer-ort] (Riensluis), [Enkhuizen][enkhuizen] (zwei ohne Namen in der Karte), Stade (Holzhafen), Cuxhaven (Seeschleuse am Fischereihafen).
   Knapp außerhalb: Enkhuizen (Naviduct und Krabbersgatsluis), Veere (Grote und Kleine Sluis, Kanal nach Middelburg), Lemmer (Prinses Margrietsluis), Vlissingen (große und kleine Seeschleuse), Workum (Zeesluis), Medemblik (Overlekersluis), Hooksiel,
@@ -109,17 +106,11 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
   Stand 2026-12-28 (C2/C5): Große Kirche Bremerhaven (86 m), Stadtkirche Glückstadt (53 m), Hapag-Turm Cuxhaven (37 m), Radarturm Vegesack (40 m), Schiffertorsmühle Stade, Seenotrettungskreuzer und Löschboot in Vegesack.
   Es fehlen: Gaffelschoner Hermine in Cuxhaven (ihr Liegeplatz ist in der Karte Land), Greundiek in Stade (liegt genau am Liegeplatz der Aufgabe „am Westkai“, der müsste umziehen), Feuerschiff Elbe 1 in Cuxhaven (Lage am Kai und Maße), U-Boot Wilhelm Bauer (eigene Form), Tretkran und Bockwindmühle Stade (eigene Form),
   Wassertürme Glückstadt und Vegesack (Höhe nicht gefunden), Nordertor und Hafenkran Flensburg; danach dieselbe Durchsicht für die Adria. Dänemark und Holland sind durchgesehen (13 Häfen, 2026-12-29), dort fehlen nur Wasserturm Marstal (Höhe nicht gefunden), Den Blå Kirke in Svendborg und die Oosterpoort in Hoorn.
-- [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell: gebaut hinter dem Schalter `verkehr`, zusammen mit C7.
-- [ ] **C7 Passierende Schiffe**: gebaut hinter dem Schalter `verkehr` (`src/hafen/verkehr.ts`, Fahrwege in `VERKEHR` in `src/hafen/plans/index.ts`), nur beim freien Fahren, höchstens zwei zugleich. Hamburg, Wedel, Glückstadt,
-  Cuxhaven, Bremerhaven, Vegesack, Flensburg (beide), Svendborg (Stadthafen), Norderney, Korčula, Split, Enkhuizen und Vlissingen. Der Nutzer entscheidet, ob es für alle angeht.
-- [ ] **C7a Weitere Häfen mit Verkehr**: nächste Häfen mit tiefem Fahrwasser im Bild. In Stade nicht: Die Schwinge ist in der Stadt nur 2 bis 3 m tief und schmal.
-- [ ] **C7b Beim Einschalten von `verkehr`**: Hinweistexte in Hamburg, Split und Svendborg ändern (dort steht, dass Fähren fehlen), Hilfe und „Was ist neu?“ ergänzen, Bildzeit auf einem Telefon messen.
-- [ ] **C7c Verkehr auch in Aufgaben?** Bisher fährt dort nichts, damit die Übung gleich bleibt.
-
-## D. Startdialog, Hafen- und Bootswahl
-
-Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://auguste-von-orust.de/hafenkino/), [ADR 0046](../adr/0046-startbildschirm-mit-fotokacheln.md)). Das alte Startmenü blitzte beim Laden kurz auf (gemeldet); es ist samt Schalter ausgebaut.
-
+- [x] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell: für alle an, Schalter `verkehr` ausgebaut (entschieden 2026-12-29).
+- [x] **C7 Passierende Schiffe** beim freien Fahren, höchstens zwei zugleich (`src/hafen/verkehr.ts`, Fahrwege in `VERKEHR` in `src/hafen/plans/index.ts`): für alle an (2026-12-29).
+- [x] **C7a Weitere Häfen mit Verkehr** (2026-12-29): 33 Häfen dazu, darunter Middelfart, Kerteminde, Helgoland, Borkum, Hörnum, Terschelling, Stavoren, Hoorn, Rovinj, Hvar, Dubrovnik. Ohne Verkehr bleiben Ankerbuchten und Häfen, vor denen kein tiefes, freies Wasser durchs Bild läuft; dazu Sønderborg Stadthafen (die Schiffe führen durch die geschlossene Klappbrücke), Trogir (feste Brücke), Pula (Bucht ohne Ausgang) und Gelting (zu flach).
+- [ ] **C7b Bildzeit mit Verkehr auf einem Telefon messen** (Hinweistexte, Hilfe und „Was ist neu?“ sind seit 2026-12-29 angepasst).
+- [x] **C7c Verkehr auch in Aufgaben?** Entschieden am 2026-12-29: erstmal nicht, die Übung bleibt gleich.
 - [x] **D1 Bootsauswahl** mit Bildern, Bootsseite mit gemessenen Balken
 - [x] **D2 Startseite** mit Fotokacheln: letzte Fahrt, Törns und Aufgaben, alle Reviere
 - [x] **D3 Törns und Aufgaben:** Vorrat über 100 plus alle Lektionen, „Neu mischen“
@@ -228,7 +219,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 
 - [ ] **H1 Schoner:** [zweites Vorsegel, richtige Namen](hafenkino-ideen.md#schoner-zweites-vorsegel-und-richtige-namen).
 - [ ] **H2 [Reffen](https://auguste-von-orust.de/hafenkino/?probe=reffen)** nach der Entscheidung (M2) einschalten und den Schalter ausbauen ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)).
-- [ ] **H3 [Schmale Ausleger](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg)** ebenso (M3), danach in echten Häfen ([ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md)).
+- [x] **H3 Schmale Ausleger** (2026-12-29): Lektion „Box mit schmalem Ausleger“ und [Bockholmwik][bockholmwik] für alle, Schalter ausgebaut ([ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md)). In Bockholmwik liegen die Boote jetzt wie auf dem Luftbild: Einfahrt, Durchgang und der Steg zum Land frei, außen nur längsseits. Weitere Häfen mit Auslegern bei F.
 - [ ] **H4 Kamera** [nicht unter Deck](hafenkino-ideen.md#kamera-nicht-unter-deck).
 - [ ] **H5 Hinnerk und Fiete** [für alle, mit Schalter](hafenkino-ideen.md#werftrechnung-und-zuschauer).
 - [ ] **H6 Boje in [Stiniva][stiniva],** Bojenfelder in den Ankerbuchten.
@@ -303,8 +294,8 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 Entscheiden:
 
 - [x] **M1 Neuer Startbildschirm** so einschalten, oder was fehlt? **Antwort 2026-12-28:** eingeschaltet für alle.
-- [ ] **M2 Reffen einschalten?** [Live ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=reffen). Passt die Dauer? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
-- [ ] **M3 Übungssteg mit schmalen Auslegern einschalten?** [Lektion live](https://auguste-von-orust.de/hafenkino/?probe=schwimmsteg), [Bockholmwik live](https://auguste-von-orust.de/hafenkino/?hafen=bockholmwik&probe=schwimmsteg). Wie weich ist der Anschlag, darf die Crew danebentreten?
+- [ ] **M2 Reffen einschalten?** [Live ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=reffen). Passt die Dauer (Bergen am 2026-12-29 auf rund 10 s gekürzt, der Knopf füllt sich dabei)? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
+- [x] **M3 Schmale Ausleger:** entschieden am 2026-12-29: für alle an, Schalter weg.
 
 Ansehen, mit Ortskenntnis:
 
@@ -326,15 +317,15 @@ Es fehlt:
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 - [ ] **M18 Reviere aus der Luft (L7):** Luftbilder aus der App oder echte Fotos? Orte von jedermann: Reicht es am Anfang, eigene Orte per Link zu teilen? ([Plan](flugsimulation.md))
 - [ ] **M19 Häuser in Deutschland (A1):** Stimmen Farben und Mischung aus Klinker, Putz und Fachwerk? Ansehen: [Stade][stade], [Flensburg][flensburg], [Norderney][norderney]. Farbtöne sind geschätzt.
-- [ ] **M20 Stege und Molen (B3, B8):** Sind die Molen in [Birkholm][birkholm] und im [Stadthafen Sønderborg][soenderborg-stadt] aus Holz? Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
-- [ ] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)? **Rückmeldung 2026-12-28:** Motor zu hell, mehr Bass, tiefer; umgesetzt (`TIEFER` in `klangMotor.ts`), noch einmal anhören. Aufprall: kein Glas, brechender Kunststoff, Schaben an der Mauer; umgesetzt. **Klang abgenommen 2026-12-28.** Offen nur noch Motoren je Boot, Anlasser und Drehzahlanzeige.
+- [ ] **M20 Stege (B3):** Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
+- [x] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)? **Rückmeldung 2026-12-28:** Motor zu hell, mehr Bass, tiefer; umgesetzt (`TIEFER` in `klangMotor.ts`), noch einmal anhören. Aufprall: kein Glas, brechender Kunststoff, Schaben an der Mauer; umgesetzt. **Klang abgenommen 2026-12-28.** Offen nur noch Motoren je Boot, Anlasser und Drehzahlanzeige. **Abgenommen am 2026-12-29.**
 - [x] **M22 Bucht (H20):** entschieden am 2026-12-29: für alle an, Schalter weg, die Crew meldet, was nicht geht.
 - [ ] **M23 Bauten (A8, A9):** Als Nächstes das Klimahaus in [Bremerhaven][bremerhaven] (Glashülle statt Backstein)? Soll die Schule auf [Helgoland][helgoland] erscheinen? Soll der Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss wachsen (mehr Daten, längeres Laden)?
 - [ ] **M24 Schiffe (C3, C4):** Soll der Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger wachsen? In [Ærøskøbing][aeroeskoebing] löst laut Presse 2026 eine Elektrofähre die alte ab: umstellen? Gibt es Fotos oder Maße der „Bonavista“ in [Marstal][marstal]?
-- [ ] **M25 Containerhafen (C8):** Vom Neuen Hafen aus liegt die Stromkaje 3 bis 7 km entfernt und ist klein am Horizont. Reicht das, oder soll es einen eigenen Startplatz auf der Weser direkt davor geben? Stimmen die Farben der Brücken (blau, rot, grau geschätzt)?
+- [x] **M25 Containerhafen (C8):** entschieden am 2026-12-29: eigener Startplatz auf der Weser vor der Stromkaje, siehe C9.
 - [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
-- [ ] **M27 Nachtlichter (E20):** (Hinweis „Laternen erfunden“ entfernt am 2026-12-29.) Split angestrahlt lassen, obwohl schwach belegt? Eintrag in „Was ist neu“ (Empfehlung: ja)?
-- [ ] **M28 Fahrende Schiffe (Schalter `verkehr`):** Auch in Aufgaben? Foto der Weserfähre und des Anlegers Lemwerder?
+- [x] **M27 Nachtlichter (E20):** Hinweis „Laternen erfunden“ entfernt, Split bleibt angestrahlt (2026-12-29).
+- [ ] **M28 Fahrende Schiffe:** (In Aufgaben erstmal nicht, entschieden 2026-12-29.) Foto der Weserfähre und des Anlegers Lemwerder?
 
 ## O. Übungen großartig machen
 
@@ -401,7 +392,7 @@ Wunsch vom 2026-12-28. **Entschieden: nur britisches Englisch.** Umfang, Ton, Be
 | Revier Elbe und Weser, acht Orte; Mängel daraus in A bis E | 2026-12-28 |
 | Revier Flensburger Förde, 13 Orte; Mängel daraus in A, B und F | 2026-12-28 |
 | Reffen, Zeiten zum Setzen und Bergen (ausgeschaltet, Schalter `reffen`) | 2026-12-28 |
-| Übungssteg mit schmalen Auslegern samt Lektion (ausgeschaltet, Schalter `schwimmsteg`) | 2026-12-28 |
+| Übungssteg mit schmalen Auslegern samt Lektion (seit 2026-12-29 für alle) | 2026-12-28 |
 
 Früher Erledigtes steht in `src/segelschule/neues.ts` und in den [Entscheidungen](../adr/README.md).
 

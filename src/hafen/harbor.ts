@@ -302,6 +302,8 @@ export interface Harbor {
   molen?: 'holz';
   /** Stege schwimmen auch ohne Tide im Modell: Führungspfähle statt Pfahlreihen (nur Bild) */
   schwimmstege?: true;
+  /** Lage der Liegeplätze aus einem Luftbild abgelesen: Quelle nennen */
+  platzLuftbild?: boolean;
   /** Aufgaben, die es in diesem Hafen gibt (Reihenfolge der Auswahl) */
   available: TaskId[];
   /** echte Umrisse (statt blocks) */

@@ -1993,42 +1993,42 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenAusleger() {
-    // Schalter „schwimmsteg“ (ADR 0045): aus fehlt die Lektion in der Auswahl; an steht sie da, und ihre Vorführung kommt im Browser durch
-    for (const an of [false, true]) {
-      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Schalter ${an ? 'an' : 'aus'}`;
+    // Schmale Ausleger (ADR 0045): Die Lektion steht in der Auswahl, ihre Vorführung kommt im Browser durch
+    {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = 'Ausleger';
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.vorfuehrung.halt', 'aus'); localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352&probe=${an ? '' : '-'}schwimmsteg`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       const da = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!.click(); [...document.querySelectorAll<HTMLElement>('#sd-fenster .sd-zeile')].find((b) => b.textContent!.startsWith('Übungen'))!.click(); return [...document.querySelectorAll('#startbild .sb-zeile')].some((e) => e.textContent!.includes('schmalem Ausleger')); });
-      ok(da === an, `${wo}: Lektion ${da ? 'steht' : 'fehlt'} in der Auswahl`);
-      if (an) {
+      ok(da, `${wo}: Lektion steht in der Auswahl`);
+      {
         await page.evaluate(() => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.lesson('box-ausleger', true); }); await sleep(500);
         await page.evaluate(() => { for (const b of document.querySelectorAll('button')) if (b.textContent!.trim() === '4×') b.click(); });
         const fest = await page.waitForFunction(() => (window as any).__hafen.lessonApi.mooring.isFast('mittel-bb'), { timeout: 90000 }).then(() => true, () => false);
         ok(fest, `${wo}: Vorführung macht die Mittelleine am Ausleger fest`);
         ok(await page.evaluate(() => (window as any).__hafen.lessonApi.harbor.id === 'schwimmsteg'), `${wo}: spielt am Übungssteg`);
       }
-      // echter Hafen: Ausleger statt Dalben nur mit dem Schalter
-      await page.goto(`${base}hafenkino/?boot=hr352&hafen=bockholmwik&probe=${an ? '' : '-'}schwimmsteg`, { waitUntil: 'load' });
+      // echter Hafen: Ausleger statt Dalben
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=bockholmwik`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       const b = await page.evaluate(() => { const h = (window as any).__hafen.lessonApi.harbor; return { id: h.id, arme: h.ausleger?.length ?? 0, dalben: h.piles.length }; });
-      ok(b.id === 'bockholmwik' && (b.arme > 5) === an && (b.dalben > 5) === !an, `${wo}: Bockholmwik mit ${b.arme} Auslegern und ${b.dalben} Dalben`);
+      ok(b.id === 'bockholmwik' && b.arme > 5 && b.dalben === 0, `${wo}: Bockholmwik mit ${b.arme} Auslegern und ${b.dalben} Dalben`);
       ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();
     }
   },
   async hafenVerkehr() {
-    // Schalter „verkehr“: aus fährt kein Schiff; an kommen sie beim freien Fahren vorbei, tags und nachts mit Lichtern, hupen vor dem eigenen Boot und halten.
-    // In Aufgaben, Lektionen und Törns fährt auch dann keins
-    for (const an of [false, true]) {
-      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Schalter ${an ? 'an' : 'aus'}`;
+    // Schiffe kommen beim freien Fahren vorbei, tags und nachts mit Lichtern, hupen vor dem eigenen Boot und halten.
+    // In Aufgaben, Lektionen und Törns fährt keins
+    {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = 'Verkehr';
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
       await page.setViewport({ width: 900, height: 600 });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352&hafen=vegesack&probe=${an ? '' : '-'}verkehr`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=vegesack`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
       const r = await page.evaluate(async () => {
         (document.querySelector('#startdock .los') as HTMLButtonElement).click();
@@ -2055,7 +2055,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         return { schiffe, wellen: H.wellen !== undefined, frei, faehrt, licht, sektoren, hupt, naehe, aufgabe, lektion };
       });
       const txt = JSON.stringify(r, (_, w) => (typeof w === 'number' ? Math.round(w * 10) / 10 : w));
-      if (an) {
+      {
         ok(r.schiffe >= 1 && r.schiffe <= 2 && r.faehrt > 3 && r.frei, `${wo}: Schiffe fahren (${txt})`);
         ok(r.licht >= 8, `${wo}: nachts mit ${r.licht} Laternen`);
         ok(r.sektoren.every((s: string) => s === 'GRW GW RW W'), `${wo}: Sektoren der Lichter ${r.sektoren.join(' | ')}`);
@@ -2063,7 +2063,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         ok(!r.aufgabe && !r.lektion, `${wo}: keins in Aufgabe und Lektion`);
         const toern = await page.evaluate(async () => { const H = (window as any).__hafen; H.leiste.aendere({ toern: true, modus: 'frei', hafen: 'vegesack' }); await new Promise((r) => setTimeout(r, 1500)); (document.querySelector('#startdock .los') as HTMLButtonElement).click(); await new Promise((r) => setTimeout(r, 500)); return !!H.verkehr; });
         ok(!toern, `${wo}: keins im Törn`);
-      } else ok(!r.schiffe && !r.wellen, `${wo}: kein Schiff, keine Wellen`);
+      }
       ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();
     }
@@ -2232,6 +2232,11 @@ const TESTS: Record<string, () => Promise<void>> = {
       s = await stand();
       ok(an ? s.up && s.arbeit === 'bergen' : !s.up && !s.arbeit, `${wo}: Groß bergen ${an ? 'dauert' : 'wirkt sofort'}`);
       if (an) {
+        // der Knopf füllt sich, der Text passt hinein
+        await sleep(2500);
+        const f = await page.evaluate(() => { const r = document.querySelector('.sailrow.arbeit') as HTMLElement | null; return r && { anteil: parseFloat(r.style.getPropertyValue('--anteil')), bild: getComputedStyle(r).backgroundImage.includes('gradient'), passt: r.scrollWidth <= r.clientWidth + 1, text: r.innerText.replace(/\s+/g, ' ') }; });
+        ok(!!f && f.anteil > 3 && f.anteil < 100 && f.bild && f.passt, `${wo}: Knopf füllt sich beim Bergen (${JSON.stringify(f)})`);
+        if (process.env.BILD) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/bergen-${w}.png` }); }
         await page.evaluate(() => { (window as any).__hafen.test.warp = 20; });
         await page.waitForFunction(() => { const H = (window as any).__hafen; return !H.st.up.main && !H.arbeit.lauf; }, { timeout: 20000 });
         await page.keyboard.press('8'); s = await stand();

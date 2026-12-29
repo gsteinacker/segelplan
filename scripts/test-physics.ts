@@ -299,7 +299,10 @@ if (dran()) {
       }
       const s = { ...t.start, x: z.x - c * 14, y: z.y - sn * 14, psi: z.psi, u: 0.5, v: 0, r: 0 };
       const m = new Mooring(p, hh, 2); m.reset(t, s, 2);
-      m.command('achter-bb', 'fest'); m.command('achter-stb', 'fest');
+      // Ausleger statt Dalben (ADR 0045): erst die Mittelleine an den Bügel der Seite, an der er liegt, dann beide Vorleinen
+      const quer = (q: { x: number; y: number }) => -(q.x - z.x) * sn + (q.y - z.y) * c, buegel = hh.points.filter((q) => q.kind === 'buegel').sort((a, e) => Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(e.x - z.x, e.y - z.y))[0];
+      const erst = buegel ? [quer(buegel) > 0 ? 'mittel-bb' as const : 'mittel-stb' as const] : ['achter-bb' as const, 'achter-stb' as const];
+      for (const l of erst) m.command(l, 'fest');
       let bow = false, ok = false;
       for (let T = 0, held = 0; T < 90 && !ok; T += dt) {
         const along = (s.x - z.x) * c + (s.y - z.y) * sn, lat = -(s.x - z.x) * sn + (s.y - z.y) * c;
@@ -307,8 +310,8 @@ if (dran()) {
         const thr = gap < 4 ? (s.u > 0.25 ? -0.4 : gap > 0.5 ? 0.1 : 0) : 0.2;
         step(p, s, { throttle: thr, rudder: Math.max(-0.6, Math.min(0.6, -3 * wrap(s.psi - z.psi) - 3 * s.r - 0.3 * lat)) }, env, hh.obstacles, dt, [], m.attachments());
         m.update(dt);
-        if (!bow && m.isFast('achter-bb') && m.isFast('achter-stb')) { bow = true; m.command('vor-bb', 'fest'); }
-        if (m.isFast('vor-bb')) { m.belay('achter-bb'); m.belay('achter-stb'); }
+        if (!bow && erst.every((l) => m.isFast(l))) { bow = true; m.command('vor-bb', 'fest'); if (buegel) m.command('vor-stb', 'fest'); }
+        if (m.isFast('vor-bb')) for (const l of erst) m.belay(l);
         held = t.done(s) && linesDone(m, t).ok && Math.hypot(s.u, s.v) < 0.12 ? held + dt : 0;
         ok = held > 2;
       }
@@ -478,5 +481,5 @@ if (dran()) {
   report('Ablauf', k1 === 'klemmt' && k2 === null && f === 'fertig' && n === 10 && a.reff.main === 1 && !a.lauf, `klemmt unter Druck, danach fertig nach ${n} s`);
   a.beginne('setzen', 'main', 10); let halb = 0; for (let i = 1; i <= 10; i++) if (a.schritt(1, false) === 'halb') halb = i;
   report('Setzen', halb === 5 && a.wirkt().main === 1, 'zur Hälfte zieht es schon, danach mit dem eingestellten Reff');
-  report('Zeiten', dauer('reffen', 'main', 27, true) > 60 && dauer('reffen', 'main', 27, true) < 90 && dauer('bergen', 'main', 27, true) < dauer('setzen', 'main', 27, true), `Groß 27 m²: setzen ${dauer('setzen', 'main', 27, true).toFixed(0)} s, bergen ${dauer('bergen', 'main', 27, true).toFixed(0)} s, reffen ${dauer('reffen', 'main', 27, true).toFixed(0)} s`);
+  report('Zeiten', dauer('reffen', 'main', 27, true) > 60 && dauer('reffen', 'main', 27, true) < 90 && dauer('bergen', 'main', 27, true) <= 10, `Groß 27 m²: setzen ${dauer('setzen', 'main', 27, true).toFixed(0)} s, bergen ${dauer('bergen', 'main', 27, true).toFixed(0)} s, reffen ${dauer('reffen', 'main', 27, true).toFixed(0)} s`);
 }

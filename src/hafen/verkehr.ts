@@ -3,7 +3,7 @@ import { schiffsWellen, schwellWerte, ueberlagert, type SchiffsWelle, type Welle
 import type { Harbor, Schiff } from './harbor';
 import { istWasser } from './kai';
 
-// Passierende Schiffe auf dem Fahrwasser (Schalter „verkehr“, Modell). Sie fahren eine feste Linie aus dem Hafenplan ab (Kinematik, kein eigenes Fahrmodell), jede
+// Passierende Schiffe auf dem Fahrwasser (Modell). Sie fahren eine feste Linie aus dem Hafenplan ab (Kinematik, kein eigenes Fahrmodell), jede
 // Richtung auf ihrer rechten Seite (KVR Regel 9). Liegt etwas auf ihrer Bahn, geben sie das Warnsignal und stoppen davor auf. Höchstens zwei zugleich.
 // Ohne DOM und three.js; das Bild steht in src/view/verkehrsschiffe.ts.
 

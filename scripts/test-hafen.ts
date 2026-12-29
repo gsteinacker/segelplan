@@ -1186,7 +1186,7 @@ if (dran()) {
   report('Nachtlichter aller Häfen', !falsch.length, falsch.join('; ') || `${PLANS.length} Häfen, ${ausKarte} mit Laternen aus der Karte, im Mittel ${Math.round(summe / PLANS.length)}, höchstens ${meist} Lampen`);
 }
 
-// Passierende Schiffe (Schalter „verkehr“): Die Fahrwege führen nur durch tiefes Wasser, frei von Land, Stegen, Booten, Tonnen und Startplatz
+// Passierende Schiffe: Die Fahrwege führen nur durch tiefes Wasser, frei von Land, Stegen, Booten, Tonnen und Startplatz
 const mitVerkehr = PLANS.filter((q) => q.verkehr);
 for (const cfg of mitVerkehr) {
   if (!dran()) continue;

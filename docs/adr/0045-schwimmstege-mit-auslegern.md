@@ -1,6 +1,6 @@
 # 0045 – Hafenkino: Ausleger an Schwimmstegen, die niemanden tragen
 
-- Status: angenommen; die Lektion dazu steckt hinter dem Schalter `schwimmsteg`, für alle aus
+- Status: angenommen; seit 2026-12-29 für alle an, der Schalter `schwimmsteg` ist ausgebaut
 - Datum: 2026-12-28
 
 ## Kontext

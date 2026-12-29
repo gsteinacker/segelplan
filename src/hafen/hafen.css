@@ -32,6 +32,9 @@ body:not(.compact) #app:has(#right.offen) .hs-leinen { visibility: hidden; }
 .segelbild { grid-area: bild; width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: pointer; }
 .sailrows { grid-area: wahl; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 #helm .sailrow { flex: 1; max-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+/* Setzen, Bergen, Reffen: füllt sich von links nach rechts; klemmt das Segel, in Rot */
+#helm .sailrow.arbeit { background-image: linear-gradient(90deg, var(--fuell, rgba(51, 225, 255, .38)) var(--anteil, 0%), transparent var(--anteil, 0%)); }
+#helm .sailrow.klemmt { --fuell: rgba(255, 90, 54, .5); }
 .winsch, .sailacts { display: flex; gap: 6px; }
 .winsch { grid-area: winsch; }
 .sailacts { grid-area: acts; font-size: 12px; }

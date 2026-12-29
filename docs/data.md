@@ -114,6 +114,7 @@ npx tsx scripts/import-harbors.ts [id …]
   Auf Helgoland blieb so von zehn Relationen eine übrig, die Schule auf dem Oberland.
 - **Gastronomie in Langballigau** (`src/view/gastro.ts`, Lage in `src/hafen/plans/index.ts`): Tische, Glasvorbau, Strandkörbe und Aufteilung der Häuser aus dem Luftbild DOP20 von 2024 abgelesen, © GeoBasis-DE/LVermGeo SH/CC BY 4.0
   (geladen über Wikimedia Commons, 2026-12-28), auf wenige Meter genau. Farben nach zwei Fotos auf Commons (2003, 2017; nur als Vorlage). **Geschätzt:** Höhen. **Erfunden:** Gäste, Schirme, Lichterketten, Aufschriften; echte Betriebe sind nicht benannt.
+- **Liegeplätze in Bockholmwik** (`ohneBoxen`, `freihalten` in `src/hafen/plans/index.ts`): Welche Stegseiten Boxen haben und was frei bleibt, aus dem Luftbild DOP20 abgelesen, © GeoBasis-DE/LVermGeo SH/CC BY 4.0 (Kartendienst des Landes, 2026-12-29).
 - **Flensburger Förde und Middelfart, Herkunft:** Lagen aus OpenStreetMap, Tiefen auf der dänischen Seite aus Danmarks Dybdemodel, auf der deutschen nur aus EMODnet, in den Becken Richtwerte. **Geschätzt:** Kirchtürme, Kulturhaus und Schiffsfarben.
   Strom im Belt ist nicht belegt und darum nur im Hinweis erwähnt.
 - **Weinberge, Olivenhaine, Lavendel** (`src/view/felder.ts`): Weinberge (`landuse=vineyard`) und Haine (`orchard`) liegen an der Adria wie in OpenStreetMap; Abstand der Reihen geschätzt. Große
@@ -292,7 +293,7 @@ Einstiege von See), stehen je Revier in `REVIERE` (`src/karte/reviere.ts`).
 Große Schiffe am Kai stehen von Hand in `src/hafen/plans/index.ts` (`…_SCHIFFE`), gezeichnet in `src/view/schiffe.ts` und `src/view/schiffsformen.ts`. Fotos (Wikimedia Commons,
 gesehen am 2026-12-28) dienten nur als Vorlage und liegen nicht im Projekt. Anleger und die Umrisse der Museumsschiffe kommen aus OpenStreetMap (ODbL). Höhen, Aufbauten und Takelage sind immer geschätzt.
 
-Passierende Schiffe (Schalter `verkehr`) stehen mit Maßen, Fahrt und Tiefgang in `src/hafen/verkehr.ts`: Seenotretter 27,90 × 6,20 m, 1,95 m Tiefgang (Datenblatt der 28-Meter-Klasse, seenotretter.de), Hafenfähre 30 × 8 m, 2 m Tiefgang
+Passierende Schiffe stehen mit Maßen, Fahrt und Tiefgang in `src/hafen/verkehr.ts`: Seenotretter 27,90 × 6,20 m, 1,95 m Tiefgang (Datenblatt der 28-Meter-Klasse, seenotretter.de), Hafenfähre 30 × 8 m, 2 m Tiefgang
 (electrive.net, neue Hamburger Fähren), beide gelesen am 2026-12-28; alles andere sind übliche Größen, geschätzt. Fahrwege sind von Hand in die Tiefenkarte gelegt, kein amtliches Fahrwasser; welche Schiffe wann kommen, ist erfunden.
 
 | Schiff | Maße (m) | Quelle der Maße (gelesen 2026-12-28) | Geschätzt oder erfunden |

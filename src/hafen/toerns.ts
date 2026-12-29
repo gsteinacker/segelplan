@@ -1,6 +1,5 @@
 // Vorrat an Törns und Aufgaben für den Startbildschirm. Gezeigt werden immer nur wenige, „Neu mischen“ zieht andere; der Vorrat darf darum beliebig wachsen.
 // Unterzeile (Ort, Wind, Nacht) und Bild entstehen aus der Wahl. Dass es Hafen und Aufgabe gibt, prüft scripts/test-hafen.ts. Ohne DOM.
-import { an } from '../ui/schalter';
 import type { Belegung } from './belegung';
 import type { TaskId } from './harbor';
 import { HARBOR_LESSONS } from './lessons';
@@ -135,7 +134,7 @@ export const TOERNS: Toern[] = [
   { art: 'Aufgabe', titel: 'Ins Päckchen', hafen: 'uebung', aufgabe: 'paeckchen', windKn: 7 },
 ];
 /** alles, was gemischt wird: Törns, Aufgaben und jede Lektion */
-export const vorrat = (): Toern[] => [...TOERNS, ...HARBOR_LESSONS.filter((l) => l.setup.hafen !== 'schwimmsteg' || an('schwimmsteg')).map((l): Toern => ({ art: 'Lektion', titel: l.title, hafen: l.setup.hafen?.startsWith('schleuse') ? 'schleuse' : 'uebung', lektion: l.id }))];
+export const vorrat = (): Toern[] => [...TOERNS, ...HARBOR_LESSONS.map((l): Toern => ({ art: 'Lektion', titel: l.title, hafen: l.setup.hafen?.startsWith('schleuse') ? 'schleuse' : 'uebung', lektion: l.id }))];
 
 /** Stapel, der erst wieder von vorn anfängt, wenn alles einmal dran war. Je Zug kein Bild doppelt und höchstens eine Lektion */
 export function mischer(alle: Toern[], zufall: () => number = Math.random) {

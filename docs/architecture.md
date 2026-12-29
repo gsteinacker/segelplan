@@ -91,7 +91,7 @@ Hintergrund einmal je Hafen, Ziel oder Fenstergröße auf eine eigene Leinwand, 
 Leinen (ADR 0019): Eine Leine kann um den Festpunkt zurück an Bord laufen (Slip, Bucht), jeder Schenkel mit
 eigener Länge und Seilreibung am Poller. Losgeworfene Leinen treiben im Wasser, bis die Crew sie einholt, und
 können sich in die Schraube wickeln. Anker, Muring und Verholen (`Mooring.shift`) stecken ebenfalls in
-`hafen/crew.ts`. Gegenverkehr fährt kinematisch (`hafen/traffic.ts`), ebenso passierende Schiffe auf festen Fahrwegen (`hafen/verkehr.ts`, Bild in `view/verkehrsschiffe.ts`, Schalter `verkehr`). Bedient werden sie
+`hafen/crew.ts`. Gegenverkehr fährt kinematisch (`hafen/traffic.ts`), ebenso passierende Schiffe auf festen Fahrwegen (`hafen/verkehr.ts`, Bild in `view/verkehrsschiffe.ts`). Bedient werden sie
 in einem Kasten (ADR 0023): `hafen/decksplan.ts` zeichnet das Schema, `renderMooringUI` in `main.ts` füllt es. Es gibt
 eine gewählte Leine (`leine`), gleich ob im Plan oder an der Klampe im 3D-Bild angetippt; ein angetippter Festpunkt gilt ihr.
 `scripts/hafen-lektionen.ts` fährt jede Lektion in Node mit ihrer Vorführung (Selbsttest `scripts/test-hafen.ts`).

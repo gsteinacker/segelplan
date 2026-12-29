@@ -20,6 +20,16 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Schiffe kommen vorbei',
+    text: 'Beim freien Fahren bist du nicht mehr allein: Auf der Elbe ziehen Containerschiffe vorbei, auf der Weser pendelt die Fähre, im Svendborgsund kommen Fähren und Kutter, auf dem IJsselmeer Plattbodenschiffe. Ihr Schwell erreicht auch dich. Liegst du im Weg, hupen sie.',
+    link: { href: '/hafenkino/?hafen=vegesack', text: 'Nach Vegesack' },
+  },
+  {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Schwimmstege mit schmalen Auslegern',
+    text: 'In Bockholmwik liegen die Boote jetzt zwischen schmalen Auslegern statt zwischen Pfählen, und die Einfahrt ist frei. Auf den Ausleger steigt niemand: Die Crew nimmt den Bügel an der Spitze vom Boot aus. Üben kannst du das in einer eigenen Lektion.',
+    link: { href: '/hafenkino/?hafen=bockholmwik', text: 'Nach Bockholmwik' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Die Crew redet mit',
     text: 'Geht etwas nicht, sagen Anna, Ben und Carla dir jetzt in einer Sprechblase, warum: zu viel Zug auf der Leine, zu viel Fahrt, zu weit weg vom Kai. Und die Leine als Bucht geht nun an beiden Seiten, auch vom Bug.',
     link: { href: '/hafenkino/?aufgabe=ablegen', text: 'Ablegen vom Kai' },

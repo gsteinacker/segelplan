@@ -164,7 +164,7 @@ function applySails() {
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string, belegung: Belegung = 'normal'): Harbor {
   const key = `${id}/${bootId}/${belegung}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung, schalter('schwimmsteg')) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b, id === 'schwimmsteg'));
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b, id === 'schwimmsteg'));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -453,7 +453,7 @@ function rebuildHarbor() {
   quelleHaeuser.hidden = !harbor.haeuser?.gemessen;
   quelleBaeume.hidden = !harbor.umgebung?.baumdecke;
   quelleHoehen.hidden = !harbor.fern;
-  quelleLuftbild.hidden = !harbor.gastro;
+  quelleLuftbild.hidden = !harbor.gastro && !harbor.platzLuftbild; luftbildWas.textContent = harbor.gastro ? ', Tische am Kai' : ', Liegeplätze';
   quelleTiefen.replaceChildren(ausDybdemodel(harbor.depth) ? el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Danmarks Dybdemodel (Geodatastyrelsen)') : ausRws(harbor.depth) ? el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Rijkswaterstaat') : 'EMODnet');
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
@@ -764,7 +764,7 @@ function freieWellen() {
   setupTraffic(pendler?.cfg);
   setSee(hier ? { hoehe: st.see, nachDeg: seeNach(st.windFromDeg) } : undefined);
 }
-/** Passierende Schiffe (Schalter „verkehr“): nur beim freien Fahren in Häfen mit Fahrweg, nicht in Aufgaben, Lektionen, Vorführungen und Törns */
+/** Passierende Schiffe : nur beim freien Fahren in Häfen mit Fahrweg, nicht in Aufgaben, Lektionen, Vorführungen und Törns */
 let verkehr: Verkehr | null = null;
 let verkehrsbild: Verkehrsbild | null = null;
 let imToern = false;
@@ -772,7 +772,7 @@ const ich = { x: 0, y: 0, psi: 0, loa: 0, beam: 0 };
 const meinBoot = () => { ich.x = sim.x; ich.y = sim.y; ich.psi = sim.psi; ich.loa = st.boat.hull.loa; ich.beam = st.boat.hull.beam; return ich; };
 function setzeVerkehr() {
   verkehrsbild?.entferne(); verkehr = null; verkehrsbild = null;
-  if (!schalter('verkehr') || !harbor.verkehr || lesson || demo.on || mode !== 'frei' || imToern) return;
+  if (!harbor.verkehr || lesson || demo.on || mode !== 'frei' || imToern) return;
   verkehr = new Verkehr(harbor.verkehr, harbor, meinBoot(), Math.random() * 4e9);
   verkehrsbild = new Verkehrsbild();
   stage.scene.add(verkehrsbild.group);
@@ -1260,7 +1260,7 @@ const quelleFeuer = el('span', {});
 const quelleHaeuser = el('span', {}, ', Häuser © ', el('a', { href: 'https://docs.3dbag.nl/en/copyright/', target: '_blank', rel: 'noopener' }, '3DBAG by tudelft3d and 3DGI'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ', vereinfacht)');
 const quelleBaeume = el('span', {}, ', Bäume © ', el('a', { href: 'https://esa-worldcover.org/', target: '_blank', rel: 'noopener' }, 'ESA WorldCover 2021'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ')');
 const quelleHoehen = el('span', {}, ', Gelände © DLR, Airbus DS, provided under COPERNICUS by the EU and ESA');
-const quelleLuftbild = el('span', {}, ', Tische am Kai nach Luftbild © ', el('a', { href: 'https://geodaten.schleswig-holstein.de/', target: '_blank', rel: 'noopener' }, 'GeoBasis-DE/LVermGeo SH'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ')');
+const luftbildWas = el('span', {}), quelleLuftbild = el('span', {}, luftbildWas, ' nach Luftbild © ', el('a', { href: 'https://geodaten.schleswig-holstein.de/', target: '_blank', rel: 'noopener' }, 'GeoBasis-DE/LVermGeo SH'), ' (', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/deed.de', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ')');
 /** EMODnet, Danmarks Dybdemodel oder Rijkswaterstaat, je Hafen (rebuildHarbor) */
 const quelleTiefen = el('span', {}, 'EMODnet');
 const quelleBild = el('p', { id: 'quelle' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap-Mitwirkende'), ' (ODbL)', el('span', { class: 'q-lang' }, ', Tiefen ', quelleTiefen, quelleHaeuser, quelleBaeume, quelleHoehen, quelleLuftbild), ' – nicht zur Navigation', el('span', { class: 'q-lang' }, quelleFeuer),
@@ -1864,10 +1864,10 @@ function cleatUnderMouse(e: MouseEvent): { ids: LineId[]; d: number } | null {
   }
   return best && { ids: best, d: bd };
 }
-/** Klampe gewählt: zuerst eine Leine, die noch an Bord ist; nochmal antippen nimmt die nächste daran */
+/** Klampe gewählt: zuerst eine Leine, die noch an Bord ist; nochmal antippen nimmt die nächste daran. Die Bucht nie zuerst: Sonst verdrängt sie die feste Vorleine, die man fieren will */
 function selectCleat(ids: LineId[]) {
   const i = leine ? ids.indexOf(leine) : -1;
-  waehleLeine(i >= 0 ? ids[(i + 1) % ids.length] : ids.find((id) => !mooring.lines[id].att) ?? ids[0], true);
+  waehleLeine(i >= 0 ? ids[(i + 1) % ids.length] : ids.find((id) => !mooring.lines[id].att && !istBucht(id)) ?? ids[0], true);
 }
 /** goldener Ring an der gewählten Klampe */
 const selRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: '#ffd23f', depthTest: false }));
@@ -2324,7 +2324,11 @@ function renderSheets() {
     // Auf dem Smartphone ist nur Platz für die Gradzahl, den Zustand zeigen dort Farbe und Bild
     setText(val, zustand === 'unten' ? (short ? '–' : 'geborgen') : zustand === 'back' ? 'back' : short ? grad : `${grad} ${STATE_TEXT[zustand]}`);
     const l = arbeit.lauf;
-    if (l?.g === g) setText(val, `${short ? '' : l.klemmt ? 'klemmt ' : l.was === 'setzen' ? 'wird gesetzt ' : l.was === 'bergen' ? 'wird geborgen ' : l.ziel ? 'wird gerefft ' : 'wird ausgerefft '}${Math.round(arbeit.anteil * 100)} %`);
+    // Fortschritt: Der Knopf füllt sich von links nach rechts, für eine Prozentzahl ist kein Platz
+    const dran = l?.g === g;
+    row.classList.toggle('arbeit', dran); row.classList.toggle('klemmt', dran && l.klemmt);
+    if (dran) row.style.setProperty('--anteil', `${(arbeit.anteil * 100).toFixed(1)}%`);
+    if (dran) setText(val, l.klemmt ? 'klemmt' : short ? '…' : l.was === 'reffen' && !l.ziel ? 'ausreffen' : l.was);
     else if (g !== 'mizzen' && arbeit.reff[g] && !short) setText(val, `${zustand === 'unten' ? 'geborgen' : grad} · ${arbeit.reff[g]}. Reff`);
     const cls = `sheetval z-${zustand}`;
     if (val.className !== cls) val.className = cls;

@@ -89,7 +89,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 | `hafenBucht` | Desktop und Smartphone: Leine als Bucht nach Ende und Seite der gewählten Leine, über den Punkt im Plan wieder wählbar, fieren, dichtholen, los; bei zu viel Zug sagt die Crew es in einer Sprechblase |
 | `hafenSteuerstand` | Hafenkino auf Desktop, Smartphone hoch und quer: Gashebel (oben voraus), Rad und Pinne mit richtigem Drehsinn, Segel wählen, fieren/auto/bergen, Schot im Bild ziehen (nur Maus), Motorboot ohne Segelrahmen, nichts ragt aus den Rahmen; „Fock back“ / „Fock über“ je ein Tipp, auch bei gewähltem Groß |
 | `hafenSchwell` | Hafenkino: Wellen eines vorbeifahrenden Boots bewegen Boot, Nachbarn und Leinen, je Darstellungsstufe; „Bewegung reduzieren“ hält nur das Bild ruhig |
-| `hafenVerkehr` | Hafenkino, Schalter `verkehr` aus und an: Schiffe fahren, nachts mit den richtigen Lichtern und Sektoren, hupen und halten vor dem eigenen Boot; keins in Aufgabe, Lektion und Törn |
+| `hafenVerkehr` | Hafenkino, freies Fahren: Schiffe fahren, nachts mit den richtigen Lichtern und Sektoren, hupen und halten vor dem eigenen Boot; keins in Aufgabe, Lektion und Törn |
 | `hafenEinfahrtLektion` | Hafenkino: Vorführung „Einfahrt bei Seegang“ im Zeitraffer bis zum Ende; danach kein Seegang mehr |
 | `hafenFreieWellen` | Hafenkino: Seegang und Schwell aus der Startleiste wirken im freien Fahren, nicht in Lektionen und nur im Übungshafen; das Feld passt auf Desktop und Smartphone |
 | `hafenLaden` | Beim Aufruf kommt nur der eingestellte Hafenplan, ein anderer erst bei der Wahl; ohne Netz bleibt der bisherige Hafen mit Hinweis |
