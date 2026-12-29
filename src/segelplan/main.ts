@@ -61,6 +61,8 @@ const state = {
   polarRef: null as PolarPoint[] | null,
   polarKey: '',
 };
+/** Diagnose einer Aufgabe: Regler gesperrt, Werte und Tipps verdeckt (verdeckeRegler) */
+let reglerZu = false;
 
 // ---------------------------------------------------------------------------------
 // Worker
@@ -382,8 +384,8 @@ function renderBoatInfo() {
     <div class="kv"><span>Breite / Tiefgang</span><b>${b.hull.beam.toFixed(2)} / ${b.hull.draft.toFixed(2)} m</b></div>
     <div class="kv"><span>Verdrängung / Ballast</span><b>${(b.hull.displacement / 1000).toFixed(2)} t / ${(b.hull.ballast / 1000).toFixed(2)} t (${Math.round((b.hull.ballast / b.hull.displacement) * 100)} %)</b></div>
     <div class="kv"><span>I / J / P / E</span><b>${b.rig.I.toFixed(2)} / ${b.rig.J.toFixed(2)} / ${b.rig.P.toFixed(2)} / ${b.rig.E.toFixed(2)} m</b></div>
-    <div class="kv"><span>Segelfläche (gesetzt)</span><b>${area.toFixed(1)} m²</b></div>
-    <div class="kv"><span>Segeltragezahl SA/D</span><b>${sad.toFixed(1)}</b></div>
+    <div class="kv"><span>Segelfläche (gesetzt)</span><b>${reglerZu ? 'verdeckt' : `${area.toFixed(1)} m²`}</b></div>
+    <div class="kv"><span>Segeltragezahl SA/D</span><b>${reglerZu ? 'verdeckt' : sad.toFixed(1)}</b></div>
     <div class="kv"><span>Rumpfgeschw. (Fn 0,4)</span><b>${(hydro.hullSpeed / KN).toFixed(1)} kn</b></div>
     <div class="kv"><span>Anfangsstabilität GM</span><b>${hydro.gm.toFixed(2)} m · ${Math.round(rightingMoment(b, hydro, 1, 0))} N·m/°</b></div>
     <div class="kv"><span>Kiel</span><b>${hydro.keelLabel}, Lateralfläche ${hydro.keelArea.toFixed(1)} m²</b></div>
@@ -558,7 +560,7 @@ function runOptimize(silent: boolean) {
   send({ id, type: 'optimize', boat: state.boat, trims: state.trims, wind: state.wind }, (m) => {
     if (m.type !== 'optimized') return;
     pending.delete(id);
-    autoBtn.disabled = false;
+    autoBtn.disabled = reglerZu;
     autoBtn.textContent = '✦ Perfekter Trimm';
     // inzwischen anderes Boot geladen (z. B. eine Aufgabe gestartet): Ergebnis passt nicht mehr
     if (state.boat !== boatAtStart) return;
@@ -571,7 +573,7 @@ function runOptimize(silent: boolean) {
       : '<b>Trimm optimiert.</b> Der vorherige Zustand ist als Vergleich gespeichert (Δ-Werte in der Anzeige).';
   });
 }
-autoBtn.addEventListener('click', () => { aufgaben.perfekterTrimm(); runOptimize(false); });
+autoBtn.addEventListener('click', () => { if (reglerZu) return; aufgaben.perfekterTrimm(); runOptimize(false); });
 snapBtn.addEventListener('click', () => {
   if (state.result) {
     state.snapshot = { label: 'gemerkt', r: state.result };
@@ -588,7 +590,25 @@ cockpitHint.addEventListener('click', () => openCockpit());
 const simpleColor = segmented<SailColorMode>([['druck', 'Druck'], ['stroemung', 'Strömung'], ['tuch', 'Tuch']], state.view.colorMode, (m) => setColorMode(m), 'small');
 const simpleLegend = el('div', { class: 'simple-legend' });
 const simpleView = el('div', { class: 'simple-only' }, section('Segelfarbe', simpleColor.root, simpleLegend));
-right.append(windSect, section('Trimm', el('div', { class: 'btnrow' }, autoBtn, snapBtn, cockpitHint), trimStatus, trimSect), simpleView);
+const reglerHinweis = el('p', { class: 'regler-zu', hidden: '' }, 'Wind und Trimm sind gesperrt, bis du die Ursache gefunden hast.');
+right.append(reglerHinweis, windSect, section('Trimm', el('div', { class: 'btnrow' }, autoBtn, snapBtn, cockpitHint), trimStatus, trimSect), simpleView);
+
+/** Diagnose einer Aufgabe: Alles, was am Trimm dreht oder ihn verrät, sperren bzw. freigeben */
+function verdeckeRegler(zu: boolean) {
+  reglerZu = zu;
+  cockpit.setVerdeckt(zu);
+  trimSect.hidden = zu;
+  reglerHinweis.hidden = !zu;
+  autoBtn.disabled = zu;
+  // „inert“ nimmt Maus, Tastatur und Vorleser zugleich weg
+  windSect.inert = zu;
+  modeSeg.root.inert = zu;
+  leftTabs.root.inert = zu;
+  if (zu) { leftTabs.set('boot'); showLeft('boot'); }
+  trimStatus.innerHTML = '';
+  renderBoatInfo();
+  if (state.result) updateInsights(state.result);
+}
 
 let trimRoles = '';
 const trimSliders: Partial<Record<SailRole, Record<keyof SailTrim, Slider>>> = {};
@@ -716,11 +736,13 @@ const aufgaben = new AufgabenPanel({
     rebuildBoat();
     setView(a.lage.ansicht ?? 'perspektive');
     if (a.lage.farbe) setColorMode(a.lage.farbe);
-    if (a.segel && rig.sails.some((x) => x.role === a.segel)) cockpit.select(a.segel);
+    // bei einer Diagnose verriete das Segel der Aufgabe die Ursache
+    if (a.diagnose) cockpit.select('main');
+    else if (a.segel && rig.sails.some((x) => x.role === a.segel)) cockpit.select(a.segel);
     // auf dem Desktop gleich die Leinen zeigen; auf dem Smartphone bleibt die Aufgabe offen (Hinweis „unten auf Segel“)
     if (!compact) openCockpit();
     // eine noch laufende Optimierung gilt dem alten Boot und wird verworfen – Knopf wieder freigeben
-    autoBtn.disabled = false;
+    autoBtn.disabled = reglerZu;
     autoBtn.textContent = '✦ Perfekter Trimm';
     requestSolve();
   },
@@ -750,6 +772,14 @@ const aufgaben = new AufgabenPanel({
     if (rigNeu) rebuildBoat();
     requestSolve();
   },
+  verdecke: (zu, segel) => {
+    if (zu === reglerZu) return;
+    verdeckeRegler(zu);
+    if (zu) return;
+    if (segel) cockpit.select(segel);
+    if (!compact) openCockpit();
+  },
+  reffe: (reff) => { state.boat.rig.mainReef = reff; syncRigUi(); rebuildBoat(); requestSolve(); },
   experiment: (id) => {
     const i = LESSONS.findIndex((l) => l.id === id);
     if (i < 0) return null;
@@ -780,6 +810,12 @@ dock.classList.add('collapsed');
 dockToggle.textContent = '▴';
 
 function updateInsights(r: VppLite) {
+  if (reglerZu) {
+    // die Tipps nennen die Ursache beim Namen
+    paneInsights.innerHTML = '<p class="muted">Die Tipps sind verdeckt, bis du die Ursache gefunden hast.</p>';
+    insightBadge.textContent = tabBadge.textContent = '';
+    return;
+  }
   const ins = makeInsights(state.boat, state.wind, r);
   const icon = { warn: '⚠', tip: '➜', info: 'ℹ', good: '✓', model: '≈' } as const;
   paneInsights.innerHTML = ins.map((i) => `<div class="ins ${i.level}"><span class="ic">${icon[i.level]}</span><div><b>${i.title}</b><p>${i.text}</p></div></div>`).join('')
@@ -920,6 +956,7 @@ function renderCompare(out: HTMLElement, res: VariantResult[], variants: Variant
   res.forEach((r, i) => {
     const b = el('button', { type: 'button', class: 'ghost' }, `„${r.label}“ laden`);
     b.addEventListener('click', () => {
+      if (reglerZu) aufgaben.stop();
       state.boat = cloneBoat(variants[i].boat);
       state.trims = JSON.parse(JSON.stringify(r.trims));
       state.wind = { ...variants[i].wind };
@@ -1100,6 +1137,8 @@ function startTrims(b: BoatPreset, wind: WindState): Trims {
 function loadBoat(id: string, solve = true) {
   const b = findBoat(id);
   if (!b) return;
+  // anderes Boot gewählt: Die Diagnose ist damit beendet
+  if (reglerZu) aufgaben.stop();
   const url = new URL(location.href);
   url.searchParams.set('boot', b.id);
   history.replaceState(null, '', url);
@@ -1117,6 +1156,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.key;
   const map: Record<string, ViewName> = { '1': 'perspektive', '2': 'seite', '3': 'lee', '4': 'vorn', '5': 'achtern', '6': 'oben', '7': 'unterwasser' };
   if (map[k]) setView(map[k]);
+  if (k === 'Tab' && aufgaben.diagnose && (e.target as HTMLElement).closest('.aufgaben, .auf-leiste')) return;
   if (!e.metaKey && !e.ctrlKey && !e.altKey && cockpit.handleKey(e)) e.preventDefault();
 });
 

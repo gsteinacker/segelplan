@@ -213,6 +213,20 @@ button.ghost:hover { border-color: var(--acc); }
 .auf-grenzen { font-size: 11px; }
 .auf-exp { margin: 2px 0 4px; }
 .auf-knoepfe { margin-top: 6px; }
+/* Diagnose: Frage, Antworten, verdeckte Regler */
+.auf-frage { margin: 10px 0 6px; font-size: 13px; }
+.auf-frage:focus, .auf-gefunden:focus, .auf-ergebnis:focus { outline: none; }
+.auf-antworten { display: flex; flex-direction: column; gap: 6px; max-width: 460px; }
+.auf-antworten button { text-align: left; font-size: 12.5px; }
+.auf-antworten button:disabled { opacity: .55; cursor: progress; }
+.auf-antworten button.falsch { border-color: var(--warn); color: var(--muted); cursor: default; }
+.auf-meldung { max-width: 560px; }
+.auf-falsch b { color: var(--warn); }
+.auf-gefunden { margin: 6px 0; padding: 8px 10px; border: 1px solid var(--acc2); border-radius: 8px; background: rgba(61,255,139,0.08); font-size: 12px; line-height: 1.5; }
+.auf-gefunden b { color: var(--acc2); }
+.auf-reff { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0; font-size: 12px; }
+.regler-zu { margin: 4px 0 8px; padding: 10px; border: 1px dashed var(--gold); border-radius: 9px; color: var(--gold); font-size: 12px; line-height: 1.5; }
+.sect[inert], .tabs[inert], .seg[inert] { opacity: .4; }
 .auf-ergebnis { margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--acc); border-radius: 10px; background: rgba(51,225,255,0.06); }
 .auf-ergebnis table { margin: 8px 0 4px; }
 .auf-ergebnis ul { margin: 2px 0 8px; }
@@ -424,6 +438,7 @@ button, .ck-btn, input[type=range], select { touch-action: manipulation; }
   .slider { margin: 14px 0; }
   .ck-btn { min-height: 36px; font-size: 13px; }
   .ck-row { grid-template-columns: minmax(0, 1fr) 140px; }
+  .auf-antworten button { min-height: 44px; font-size: 14px; }
   .ck-chip { padding: 6px 11px; font-size: 12.5px; }
   .ck-keys { display: none; }
   .tabs button, .seg button, .chip { min-height: 34px; }

@@ -43,6 +43,8 @@ export class Cockpit {
   private chipKey = '';
   private lines: Line[] = [];
   private valueEls = new Map<string, HTMLElement>();
+  private verdeckt = false;
+  private keys = el('div', { class: 'ck-keys' });
   private fold: HTMLButtonElement;
   /** Darf der Kopf das Cockpit einklappen? (Im Bottom-Sheet auf dem Smartphone nicht.) */
   canFold: () => boolean = () => true;
@@ -53,9 +55,8 @@ export class Cockpit {
     head.addEventListener('click', () => { if (this.canFold()) this.setCollapsed(!this.root.classList.contains('collapsed')); });
     head.style.cursor = 'pointer';
     head.append(this.fold);
-    const keys = el('div', { class: 'ck-keys' });
-    keys.innerHTML = '<kbd>W</kbd><kbd>S</kbd> Schot · <kbd>E</kbd><kbd>D</kbd> Twist · <kbd>R</kbd><kbd>F</kbd> Achterstag · <kbd>←</kbd><kbd>→</kbd> Kurs · <kbd>Tab</kbd> Segel';
-    this.root.append(head, this.chips, this.rows, this.status, keys);
+    this.keys.innerHTML = '<kbd>W</kbd><kbd>S</kbd> Schot · <kbd>E</kbd><kbd>D</kbd> Twist · <kbd>R</kbd><kbd>F</kbd> Achterstag · <kbd>←</kbd><kbd>→</kbd> Kurs · <kbd>Tab</kbd> Segel';
+    this.root.append(head, this.chips, this.rows, this.status, this.keys);
   }
 
   get selectedRole(): SailRole { return this.role; }
@@ -64,6 +65,15 @@ export class Cockpit {
     this.root.classList.toggle('collapsed', c);
     this.fold.textContent = c ? '▸' : '▾';
     window.dispatchEvent(new CustomEvent('ui-layout'));
+  }
+
+  /** Leinen und Werte wegnehmen (Diagnose einer Aufgabe). Segel wählen und Fäden ansehen geht weiter */
+  setVerdeckt(v: boolean) {
+    if (v === this.verdeckt) return;
+    this.verdeckt = v;
+    this.keys.hidden = v;
+    this.chipKey = '';
+    this.render();
   }
 
   select(role: SailRole) {
@@ -97,6 +107,7 @@ export class Cockpit {
 
   /** Tastatur; gibt true zurück, wenn die Taste verbraucht wurde. */
   handleKey(e: KeyboardEvent): boolean {
+    if (this.verdeckt) return false;
     const k = e.key;
     if (k === 'Tab') {
       const sails = this.host.sails();
@@ -144,6 +155,11 @@ export class Cockpit {
   private buildLines() {
     const sail = this.host.sails().find((s) => s.role === this.role);
     this.lines = [];
+    if (this.verdeckt) {
+      this.valueEls.clear();
+      this.rows.replaceChildren(el('p', { class: 'regler-zu' }, 'Regler verdeckt. Finde erst die Ursache, dann kannst du trimmen.'));
+      return;
+    }
     if (!sail) return;
     const role = this.role;
     const T = () => this.host.trims()[role];

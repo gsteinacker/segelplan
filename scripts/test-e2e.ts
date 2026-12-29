@@ -3260,6 +3260,110 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(await handy.evaluate(() => /unten auf „⛵ Segel“/.test(document.querySelector('.auf-wie')?.textContent ?? '')), 'Handy: Hinweis, wo getrimmt wird');
     await handy.close();
   },
+
+  /** Segelplan, „Was stimmt nicht?“: Regler und Werte verdeckt, Ursache wählen (Maus, Tastatur, Smartphone), dann beheben und abgeben */
+  async segelplanDiagnose() {
+    const errors: string[] = [];
+    const seite = async (breite: number, hoehe: number, handy = false) => {
+      const p = await browser.newPage();
+      await p.setViewport({ width: breite, height: hoehe, isMobile: handy, hasTouch: handy });
+      p.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text()); });
+      await p.evaluateOnNewDocument('globalThis.__name = (f) => f; if (!sessionStorage.getItem("e2e")) { localStorage.clear(); sessionStorage.setItem("e2e", "1"); }');
+      await p.goto(base + 'segelplan/' + (handy ? '' : '?pro=1'), { waitUntil: 'networkidle0' });
+      return p;
+    };
+    const bereit = (p: Page) => p.waitForFunction(() => { const b = [...document.querySelectorAll<HTMLButtonElement>('.auf-antworten button')]; return b.length >= 3 && b.every((x) => !x.disabled); }, { timeout: 90000 });
+    const trimm = (p: Page) => p.evaluate(() => { const s = (window as any).segelplan.state; return JSON.stringify([s.trims, s.boat.rig, s.wind]); });
+    // Vorlesern bleibt verborgen, was `hidden`, `inert` oder `display: none` ist – der Rest zählt als sichtbar
+    const offen = (p: Page) => p.evaluate(() => {
+      const da = (e: Element) => !e.closest('[hidden], [inert]') && e.getClientRects().length > 0;
+      return {
+        werte: [...document.querySelectorAll('.ck-val, .ck-btn, .trim-card input')].filter(da).length,
+        regler: [...document.querySelectorAll('input[type=range]')].filter((e) => da(e) && !e.closest('#displaybar')).length,
+        tipps: (document.querySelector('.insights')?.textContent ?? '').trim(), ziele: document.querySelectorAll('.auf-ziele .goal').length,
+        flaeche: /Segelfläche \(gesetzt\)\s*verdeckt/.test(document.querySelector('.boat-info')?.textContent ?? ''),
+        leiste: document.querySelector('.auf-leiste')?.textContent ?? '',
+      };
+    });
+    const fertig = (p: Page) => p.waitForFunction(() => { const z = [...document.querySelectorAll('.auf-ziele .goal')]; return z.length > 0 && z.every((g) => g.classList.contains('ok')); }, { timeout: 30000 });
+
+    // Rechner, „Pro“ mit allen Panels, nur mit der Tastatur
+    const page = await seite(1600, 1000);
+    await page.evaluate(() => { (document.querySelector('#dock button[data-id="aufgaben"]') as HTMLButtonElement).click(); if (document.body.classList.contains('no-left')) (document.querySelector('.panel-btn') as HTMLButtonElement).click(); });
+    await click(page, 'Kaum Fahrt', '.aufgaben .lesson-list');
+    const v0 = await offen(page);
+    ok(!v0.werte && !v0.regler, `Diagnose: von Anfang an keine Werte und Regler offen (${JSON.stringify(v0)})`);
+    await bereit(page);
+    await page.waitForFunction(() => !document.querySelector('#busy.on'), { timeout: 30000 });
+    await sleep(500);
+    const v = await offen(page);
+    ok(!v.werte && !v.regler && !v.ziele && v.flaeche && /verdeckt/.test(v.tipps) && !/Fock|Groß/.test(v.leiste), `Diagnose: Werte, Regler, Ziele und Tipps verdeckt (${JSON.stringify(v)})`);
+    ok(await page.evaluate(() => /Regler verdeckt/.test(document.querySelector('.cockpit')?.textContent ?? '') && /% /.test(document.querySelector('.ck-status')?.textContent ?? '')), 'Diagnose: Cockpit nennt die Sperre, die Fäden bleiben ablesbar');
+    const vorher = await trimm(page);
+    for (const k of ['w', 's', 'e', 'd', 'r', 'f', 'ArrowLeft', 'ArrowRight'] as const) await page.keyboard.press(k);
+    await click(page, '✦ Perfekter Trimm');
+    await sleep(1500);
+    ok(await trimm(page) === vorher, 'Diagnose: Tasten und „Perfekter Trimm“ verstellen nichts');
+    ok(await page.evaluate(() => document.activeElement?.id === 'auf-frage'), 'Diagnose: Fokus steht auf der Frage');
+    await page.keyboard.press('Tab');
+    ok(await page.evaluate(() => document.activeElement === document.querySelector('.auf-antworten button')), 'Diagnose: Tab führt zur ersten Antwort');
+    await page.keyboard.press('Enter');
+    const f1 = await page.evaluate(() => ({ text: document.querySelector('.auf-meldung[role=status]')?.textContent ?? '', zu: !document.querySelector('.ck-btn'), aus: document.activeElement?.getAttribute('aria-disabled') }));
+    ok(/Das ist es nicht/.test(f1.text) && f1.zu && f1.aus === 'true', `Diagnose: falsche Antwort mit Begründung, Regler bleiben zu (${JSON.stringify(f1)})`);
+    await page.keyboard.press('Enter'); // dieselbe noch einmal zählt nicht doppelt
+    await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    const g = await page.evaluate(() => ({ text: document.querySelector('.auf-gefunden')?.textContent ?? '', knoepfe: document.querySelectorAll('.ck-btn').length, segel: document.querySelector('.ck-chip.on')?.textContent, ziele: document.querySelectorAll('.auf-ziele .goal').length, regler: [...document.querySelectorAll('.trim-card input')].filter((e) => e.getClientRects().length && !e.closest('[hidden], [inert]')).length }));
+    ok(/^✓/.test(g.text) && g.knoepfe > 0 && g.segel === 'Fock' && g.ziele === 2 && g.regler > 0, `Diagnose: Ursache gefunden, Regler frei, Segel gewählt (${JSON.stringify(g)})`);
+    // beheben: Vorsegelschot dicht, bis beide Ziele erfüllt sind
+    for (let i = 0; i < 4; i++) await page.keyboard.press('w');
+    await fertig(page).catch(() => {});
+    for (let i = 0; i < 6 && !(await page.evaluate(() => /Abgeben/.test(document.activeElement?.textContent ?? '') && document.activeElement?.tagName === 'BUTTON')); i++) await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await sleep(200);
+    const e = await page.evaluate(() => ({ sterne: document.querySelector('.auf-ergebnis .auf-sterne')?.textContent, text: document.querySelector('.auf-ergebnis p')?.textContent ?? '', f: JSON.parse(localStorage.getItem('segelschule.fortschritt.segelplan') ?? '{}') }));
+    ok(e.sterne === '★★☆' && /1 falsche Antwort/.test(e.text), `Diagnose: von Hand behoben, eine falsche Antwort kostet einen Stern (${e.sterne} ${e.text})`);
+    ok(e.f.v === 1 && e.f.aufgaben?.['d-vorsegel']?.sterne === 2, 'Diagnose: Fortschritt im vorhandenen Schema');
+    // mittendrin ein anderes Boot: Diagnose beendet, Regler wieder da
+    await click(page, 'Langsam trotz', '.aufgaben .lesson-list');
+    await bereit(page);
+    await page.evaluate(() => (document.querySelector('.boat-card[data-id="folkeboot"]') as HTMLButtonElement).click());
+    ok(await page.evaluate(() => document.querySelectorAll('.ck-btn').length > 0 && (document.querySelector('.auf-leiste') as HTMLElement).hidden), 'Diagnose: anderes Boot beendet sie, Regler frei');
+    await page.close();
+
+    // Smartphone: Reff-Frage, danach Reff direkt in der Aufgabe wählen (den Regler am Rigg gibt es nur in „Pro“)
+    const handy = await seite(390, 844, true);
+    // Startfenster wirklich schließen: Hier wird echt getippt, es läge sonst über den Antworten
+    await handy.evaluate(() => (document.querySelector('#intro button') as HTMLButtonElement | null)?.click());
+    await handy.waitForFunction(() => !document.getElementById('intro'), { timeout: 5000 });
+    await click(handy, '🎯', '#tabbar');
+    await click(handy, 'Reffen – ja', '.aufgaben .lesson-list');
+    await bereit(handy);
+    const masse = await handy.evaluate(() => [...document.querySelectorAll('.auf-antworten button')].map((b) => { const r = b.getBoundingClientRect(); return { h: Math.round(r.height), l: r.left, r: r.right }; }));
+    ok(masse.length === 4 && masse.every((m) => m.h >= 44 && m.l >= 0 && m.r <= 390), `Handy: Antworten groß genug und im Bild (${JSON.stringify(masse)})`);
+    await click(handy, '⛵', '#tabbar');
+    await sleep(300);
+    const h = await offen(handy);
+    ok(!h.werte && !h.regler && /Ursache wählen/.test(h.leiste), 'Handy: Blatt „Segel“ ohne Werte, Zielleiste führt zur Frage');
+    await click(handy, 'Ursache wählen', '.auf-leiste');
+    await sleep(300);
+    const tippe = async (text: string) => { const b = await handy.evaluateHandle((t) => [...document.querySelectorAll('.auf-antworten button')].find((x) => (x.textContent ?? '').includes(t)) as HTMLElement, text); await (b.asElement() as any).tap(); };
+    await tippe('zu flach');
+    await handy.waitForSelector('.auf-falsch', { timeout: 5000 });
+    await sleep(200);
+    const m = await handy.evaluate(() => { const r = document.querySelector('.auf-falsch')!.getBoundingClientRect(), t = document.getElementById('tabbar')!.getBoundingClientRect(); return { oben: Math.round(r.top), unten: Math.round(r.bottom), rand: Math.round(t.top) }; });
+    ok(m.oben > 0 && m.unten <= m.rand, `Handy: Begründung zur falschen Antwort im Bild (${JSON.stringify(m)})`);
+    await tippe('Segelfläche');
+    await handy.waitForSelector('.auf-gefunden', { timeout: 5000 });
+    await click(handy, '2. Reff', '.auf-reff');
+    await fertig(handy).catch(() => {});
+    await click(handy, 'Abgeben', '.aufgaben');
+    await sleep(200);
+    ok(await handy.evaluate(() => document.querySelector('.auf-ergebnis .auf-sterne')?.textContent === '★★☆'), 'Handy: Ursache im zweiten Anlauf, gerefft, zwei Sterne');
+    await handy.close();
+    ok(!errors.length, `keine Fehler (${errors[0] ?? ''})`);
+  },
 };
 
 // ── Lauf ──

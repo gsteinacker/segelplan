@@ -26,6 +26,11 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?hafen=stromkaje&zeit=tag', text: 'An die Stromkaje' },
   },
   {
+    datum: '2026-12-29', app: 'Segelplan', titel: 'Was stimmt nicht?',
+    text: 'Vier neue Aufgaben zur Fehlersuche: Das Boot läuft schlecht, und die Regler sind verdeckt. Finde an Segeln, Fäden, Krängung und Ruder die Ursache, dann behebst du den Fehler selbst und holst dir bis zu drei Sterne.',
+    link: { href: '/segelplan/', text: 'Zum Segelplan' },
+  },
+  {
     datum: '2026-12-29', app: 'Kartentisch', titel: 'Trainer: Flaggen, Lichter, Signalkörper und Schall',
     text: 'Der Trainer fragt jetzt auch, was eine Flagge bedeutet, welches Fahrzeug nachts diese Lichter führt, wer am Tag diese Signalkörper zeigt und was du im Nebel hörst. Die Töne spielst du so oft ab, wie du magst, oder du siehst sie dir als Bildfolge an. Nach jeder Antwort steht dabei, nach welcher Regel sie gilt. Das alles geht gut auf dem Handy.',
     link: { href: '/kartentisch/', text: 'Zum Kartentisch' },

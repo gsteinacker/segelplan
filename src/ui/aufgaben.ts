@@ -3,15 +3,15 @@
 
 import { cloneBoat, findBoat } from '../model/boats';
 import { grenzen, type Grenzen } from '../model/grenzen';
-import { DEFAULT_TRIMS } from '../model/rig';
+import { DEFAULT_TRIMS, SCHOT_MAX } from '../model/rig';
 import type { BoatPreset, SailRole, SailTrim, Trims, WindState } from '../model/types';
 import { heuristicTrims } from '../physics/vpp';
 import type { VppLite } from '../physics/protocol';
 import type { SailColorMode } from '../view/rigView';
 import type { ViewName } from '../view/scene';
 
-export type Gruppe = 'trimmen' | 'starkwind' | 'kurs';
-export const GRUPPEN: [Gruppe, string][] = [['trimmen', 'Trimmen'], ['starkwind', 'Starkwind'], ['kurs', 'Kurs wählen']];
+export type Gruppe = 'trimmen' | 'starkwind' | 'kurs' | 'diagnose';
+export const GRUPPEN: [Gruppe, string][] = [['trimmen', 'Trimmen'], ['starkwind', 'Starkwind'], ['kurs', 'Kurs wählen'], ['diagnose', 'Was stimmt nicht?']];
 
 /** Themen angelehnt an die SKS-Theorie (Seemannschaft); auch für das spätere Quiz */
 export type Thema = 'Kurse zum Wind' | 'Wind (wahr/scheinbar)' | 'Segeltrimm' | 'Segel und Rigg' | 'Starkwind und Reffen' | 'Gewichtstrimm und Stabilität';
@@ -32,6 +32,19 @@ export interface Lage {
   ansicht?: ViewName;
   farbe?: SailColorMode;
 }
+
+/** Fehlerbaustein: Abweichung vom besten Trimm. So passt derselbe Fehler zu jedem Boot, auch wenn sich die Physik ändert */
+export interface Fehler {
+  /** Unterschiede zum besten Trimm (Schot und Twist in Grad, + = offener) */
+  trimm?: Partial<Record<SailRole, Partial<SailTrim>>>;
+  /** falsches Reff statt des besten */
+  reff?: number;
+}
+
+export interface Antwort { text: string; /** Begründung nach dem Antippen */ warum: string; richtig?: true }
+
+/** „Was stimmt nicht?“: Regler verdeckt, erst die Ursache wählen, dann beheben */
+export interface Diagnose { frage: string; fehler: Fehler; antworten: Antwort[] }
 
 export interface Aufgabe {
   id: string;
@@ -54,6 +67,8 @@ export interface Aufgabe {
   kursWahl?: number[];
   /** eigener Satz „So geht's“ statt des Standards */
   wie?: string;
+  /** Fehlerdiagnose vor dem Trimmen; der erste Hinweis hilft bei der Frage, die beiden anderen beim Beheben */
+  diagnose?: Diagnose;
 }
 
 export const AUFGABEN: Aufgabe[] = [
@@ -169,6 +184,111 @@ export const AUFGABEN: Aufgabe[] = [
       'Probier in kleinen Schritten zwischen 40° und 50° und vergleiche die VMG.',
     ],
   },
+  {
+    id: 'd-vorsegel',
+    titel: 'Kaum Fahrt am Wind',
+    gruppe: 'diagnose',
+    thema: 'Segeltrimm',
+    intro: '12 kn am Wind, der Kurs stimmt. Trotzdem kommt das Boot nicht in Fahrt und liegt fast aufrecht.',
+    lage: { boot: 'cruiser2022', wind: { tws: 12, twa: 45 }, ansicht: 'lee', farbe: 'stroemung' },
+    diagnose: {
+      frage: 'Was bremst das Boot?',
+      fehler: { trimm: { jib: { sheet: 8 } } },
+      antworten: [
+        { text: 'Das Vorsegel ist zu dicht', warum: 'Dann würden die Fäden in Lee abreißen. Hier steigen sie in Luv, und das Vorliek fällt ein.' },
+        { text: 'Das Groß ist zu dicht', warum: 'Am Groß strömen die Fäden überwiegend glatt. Vergleiche es mit dem Vorsegel.' },
+        { text: 'Das Vorsegel ist zu weit offen', richtig: true, warum: 'Die Luvfäden steigen und das Vorliek killt: Der Wind trifft das Vorsegel zu spitz, es zieht kaum.' },
+        { text: 'Das Groß ist zu weit offen', warum: 'Dann würde das Groß am Vorliek einfallen. Es steht aber ruhig.' },
+      ],
+    },
+    ziele: [{ art: 'telltales', segel: 'jib', anteil: 0.8 }, { art: 'fahrt', prozent: 92 }],
+    hinweise: [
+      'Vergleiche die Fäden an beiden Segeln: Steigen sie in Luv, ist das Segel zu offen. Reißen sie in Lee ab, ist es zu dicht.',
+      'Es geht nur um die Vorsegelschot.',
+      'Vorsegelschot dichter holen, bis die Luvfäden wieder glatt wehen.',
+    ],
+    experiment: 'telltales',
+    segel: 'jib',
+  },
+  {
+    id: 'd-gross',
+    titel: 'Langsam trotz gutem Wind',
+    gruppe: 'diagnose',
+    thema: 'Segeltrimm',
+    intro: 'HR 352 bei 12 kn am Wind. Die Segel stehen voll, nichts schlägt. Trotzdem ist das Boot langsamer, als es sein könnte.',
+    lage: { boot: 'hr352', wind: { tws: 12, twa: 45 }, ansicht: 'achtern', farbe: 'stroemung' },
+    diagnose: {
+      frage: 'Woran liegt es?',
+      fehler: { trimm: { main: { sheet: -8, twist: -5 } } },
+      antworten: [
+        { text: 'Das Vorsegel ist zu weit offen', warum: 'Dann würden die Luvfäden am Vorsegel steigen. Dort strömt es aber fast überall sauber.' },
+        { text: 'Das Groß ist zu dicht und oben geschlossen', richtig: true, warum: 'Am Groß reißt die Strömung in Lee ab, oben zuerst. Ein solches Segel bremst, obwohl es voll steht.' },
+        { text: 'Das Groß hat zu viel Twist', warum: 'Bei zu viel Twist fällt das Groß oben ein und killt. Hier reißt die Strömung oben in Lee ab: Es ist zu weit geschlossen.' },
+        { text: 'Das Vorsegel ist zu dicht', warum: 'Dann würde die Strömung am Vorsegel abreißen. Schau auf das andere Segel.' },
+      ],
+    },
+    ziele: [{ art: 'telltales', segel: 'main', anteil: 0.8 }, { art: 'fahrt', prozent: 92 }],
+    hinweise: [
+      'Suche das Segel, an dem die Strömung abreißt, und schau, ob das oben oder unten beginnt.',
+      'Großschot bzw. Traveller und Twist (Kicker).',
+      'Groß fieren und oben öffnen (mehr Twist), bis die Strömung wieder anliegt.',
+    ],
+    experiment: 'twist',
+    segel: 'main',
+  },
+  {
+    id: 'd-reff',
+    titel: 'Reffen – ja oder nein?',
+    gruppe: 'diagnose',
+    thema: 'Starkwind und Reffen',
+    intro: 'Der Wind hat auf 22 kn aufgefrischt. Das Boot ist schnell, liegt aber weit auf der Seite und lässt sich kaum noch steuern.',
+    lage: { boot: 'cruiser2022', wind: { tws: 22, twa: 50 }, ansicht: 'vorn', farbe: 'stroemung' },
+    diagnose: {
+      frage: 'Was ist die Ursache?',
+      fehler: { reff: 0 },
+      antworten: [
+        { text: 'Es steht zu viel Segelfläche', richtig: true, warum: 'Die Segel ziehen gut, nur zu stark. Ein Reff bringt das Boot aufrechter, und es bleibt fast genauso schnell.' },
+        { text: 'Das Vorsegel ist zu dicht', warum: 'Dann würden seine Fäden in Lee schon unten abreißen, und das Boot wäre langsam.' },
+        { text: 'Die Segel sind zu flach getrimmt', warum: 'Flache Segel ziehen weniger und mindern die Krängung. Bei viel Wind ist flach richtig.' },
+        { text: 'Der Kurs ist zu hoch am Wind', warum: 'Dann würden die Segel killen, und das Boot würde langsam und richtete sich auf.' },
+      ],
+    },
+    ziele: [{ art: 'kraengung' }, { art: 'ruder' }, { art: 'fahrt', prozent: 90 }],
+    reffWahl: true,
+    hinweise: [
+      'Prüfe zuerst, ob ein Segel falsch steht. Strömt es fast überall gut, ist nicht der Trimm schuld.',
+      'Das Reff im Groß.',
+      'Reff einbinden. Liegt das Boot danach noch zu weit, ein zweites Reff oder das Groß etwas fieren.',
+    ],
+    experiment: 'reffen',
+    segel: 'main',
+  },
+  {
+    id: 'd-ruder',
+    titel: 'Warum zieht das Boot in den Wind?',
+    gruppe: 'diagnose',
+    thema: 'Starkwind und Reffen',
+    intro: 'Vindö 50 bei 20 kn am Wind, ungerefft. Du hältst kräftig gegen, sonst dreht das Boot in den Wind. Das nennt man luvgierig.',
+    lage: { boot: 'vindo50', wind: { tws: 20, twa: 50 }, ansicht: 'oben', farbe: 'druck' },
+    diagnose: {
+      frage: 'Woher kommt der Ruderdruck?',
+      fehler: { trimm: { main: { sheet: -8 } } },
+      antworten: [
+        { text: 'Das Vorsegel ist zu dicht', warum: 'Zug am Vorsegel drückt den Bug nach Lee, also vom Wind weg. Das Boot will aber nach Luv.' },
+        { text: 'Der Kurs ist zu hoch am Wind', warum: 'Dann würden die Segel killen, und das Boot würde langsam. Es läuft aber schnell.' },
+        { text: 'Das Groß ist zu weit offen', warum: 'Ein offenes Groß hat weniger Druck. Damit ließe der Zug nach Luv nach.' },
+        { text: 'Das Groß ist zu dicht', richtig: true, warum: 'Das Groß zieht hinter dem Mast und dreht das Heck nach Lee, den Bug nach Luv. Die starke Krängung verstärkt das.' },
+      ],
+    },
+    ziele: [{ art: 'ruder' }, { art: 'kraengung' }, { art: 'fahrt', prozent: 90 }],
+    hinweise: [
+      'Überlege, welches Segel vor und welches hinter dem Drehpunkt des Bootes zieht.',
+      'Großschot oder Traveller.',
+      'Traveller nach Lee oder Großschot fieren, bis der Ruderdruck nachlässt. Das Groß darf dabei vorn leicht einfallen.',
+    ],
+    experiment: 'reffen',
+    segel: 'main',
+  },
 ];
 
 /** Grenzen der Aufgabe: Bootstyp, mit Ausnahmen aus den Zielen */
@@ -181,7 +301,7 @@ export function grenzenFuer(a: Aufgabe, boat: BoatPreset): Grenzen {
   return g;
 }
 
-/** Boot, Wind und Trimm der Ausgangslage */
+/** Boot, Wind und Trimm der Ausgangslage. Bei Diagnosen noch ohne Fehler: Der kommt mit `mitFehler` in den besten Trimm */
 export function lageZustand(a: Aufgabe): { boat: BoatPreset; wind: WindState; trims: Trims } {
   const boat = cloneBoat(findBoat(a.lage.boot)!);
   if (a.lage.reff !== undefined) boat.rig.mainReef = a.lage.reff;
@@ -189,6 +309,20 @@ export function lageZustand(a: Aufgabe): { boat: BoatPreset; wind: WindState; tr
   const trims = heuristicTrims(boat, JSON.parse(JSON.stringify(DEFAULT_TRIMS)), wind);
   for (const [role, t] of Object.entries(a.lage.trimm ?? {}) as [SailRole, Partial<SailTrim>][]) Object.assign(trims[role], t);
   return { boat, wind, trims };
+}
+
+/** Fehler in den besten Trimm einbauen (Grenzen wie an den Leinen im Cockpit) */
+export function mitFehler(best: { trims: Trims; reff: number }, f: Fehler): { trims: Trims; reff: number } {
+  const trims = JSON.parse(JSON.stringify(best.trims)) as Trims;
+  const klemme = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  for (const [role, d] of Object.entries(f.trimm ?? {}) as [SailRole, Partial<SailTrim>][]) {
+    const t = trims[role], vorn = role === 'jib' || role === 'jib2' || role === 'foresail';
+    t.sheet = klemme(t.sheet + (d.sheet ?? 0), -5, vorn ? SCHOT_MAX.vorn : SCHOT_MAX.achtern);
+    t.twist = klemme(t.twist + (d.twist ?? 0), 0, 35);
+    t.camber = klemme(t.camber + (d.camber ?? 0), 0.03, 0.22);
+    t.draft = klemme(t.draft + (d.draft ?? 0), 0.28, 0.6);
+  }
+  return { trims, reff: f.reff ?? best.reff };
 }
 
 /** Wind für den Bestwert: Grenzen der Aufgabe als Krängungs- und Rudergrenze des Optimierers. Etwas Abstand,
@@ -209,6 +343,8 @@ export function mass(a: Aufgabe, r: VppLite): number {
 
 /** Reffstufen, unter denen der Bestwert gesucht wird */
 export function reffStufen(a: Aufgabe, boat: BoatPreset): number[] {
+  // fehlt bei einer Diagnose das Reff, ist der beste gereffte Trimm das Vorbild (ungerefft mit weit offenem Groß wäre fast gleich schnell)
+  if (a.diagnose?.fehler.reff === 0) return [1, 2];
   return a.reffWahl ? [0, 1, 2] : [boat.rig.mainReef ?? 0];
 }
 
@@ -273,12 +409,13 @@ export function pruefeZiel(z: Ziel, r: VppLite, best: VppLite | null, g: Grenzen
 
 export interface Bewertung { sterne: 0 | 1 | 2 | 3; alleOk: boolean; prozent: number }
 
-export function bewerte(a: Aufgabe, r: VppLite, best: VppLite, g: Grenzen, hinweise: number): Bewertung {
+/** `abzug`: genutzte Hinweise und falsche Diagnosen, jeder kostet einen Stern */
+export function bewerte(a: Aufgabe, r: VppLite, best: VppLite, g: Grenzen, abzug: number): Bewertung {
   const alleOk = a.ziele.every((z) => pruefeZiel(z, r, best, g).ok);
   const prozent = (100 * mass(a, r)) / Math.max(1e-6, mass(a, best));
   const [s2, s3] = a.sterne ?? [95, 98];
   const roh = !alleOk ? 0 : prozent >= s3 ? 3 : prozent >= s2 ? 2 : 1;
-  return { sterne: Math.max(alleOk ? 1 : 0, roh - hinweise) as Bewertung['sterne'], alleOk, prozent };
+  return { sterne: Math.max(alleOk ? 1 : 0, roh - abzug) as Bewertung['sterne'], alleOk, prozent };
 }
 
 // ---- Fortschritt (gemeinsames Schema der Segelschule: segelschule.fortschritt.<seite>) ------------------------

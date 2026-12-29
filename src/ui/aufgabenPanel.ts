@@ -1,18 +1,19 @@
 // Reiter „Aufgaben“ im Segelplan: Liste mit Sternen, laufende Aufgabe mit Live-Zielen, Hinweisen, Abgabe und Ergebnis.
+// Bei Diagnosen („Was stimmt nicht?“) kommt vorher die Frage nach der Ursache, so lange sind die Regler verdeckt.
 // Dazu eine schmale Zielleiste über der Szene, damit man beim Trimmen (auch auf dem Smartphone) die Ziele sieht.
 // Die Seite verdrahtet Zustand, Worker und Ansicht über AufgabenHost.
 
 import { cloneBoat } from '../model/boats';
 import type { Grenzen } from '../model/grenzen';
-import type { BoatPreset, Trims, WindState } from '../model/types';
+import type { BoatPreset, SailRole, Trims, WindState } from '../model/types';
 import { KN } from '../physics/aero';
 import type { VppLite } from '../physics/protocol';
 import { limitPenalty } from '../physics/vpp';
 import {
-  AUFGABEN, FORTSCHRITT_KEY, GRUPPEN, bestwertWind, bewerte, grenzenFuer, kursStufen, lageZustand, leseFortschritt, mass, pruefeZiel,
-  reffStufen, segelName, trageEin, type Aufgabe, type Bewertung, type Fortschritt,
+  AUFGABEN, FORTSCHRITT_KEY, GRUPPEN, bestwertWind, bewerte, grenzenFuer, kursStufen, lageZustand, leseFortschritt, mass, mitFehler, pruefeZiel,
+  reffStufen, segelName, trageEin, type Antwort, type Aufgabe, type Bewertung, type Fortschritt,
 } from './aufgaben';
-import { el } from './controls';
+import { el, segmented } from './controls';
 
 export interface AufgabenHost {
   /** Lage übernehmen: Boot, Wind, Trimm, Ansicht, Segel im Cockpit auswählen – und rechnen */
@@ -22,6 +23,10 @@ export interface AufgabenHost {
   optimiere(boat: BoatPreset, trims: Trims, wind: WindState, eilig?: boolean): Promise<{ trims: Trims; result: VppLite }>;
   /** Trimm, Reff und ggf. Kurs übernehmen (Bestwert ansehen, automatischer Trimm bei Kurswahl) */
   zeige(reff: number, trims: Trims, twa?: number): void;
+  /** Regler sperren und ihre Werte verdecken (Diagnose) bzw. freigeben, dann mit diesem Segel im Cockpit */
+  verdecke(zu: boolean, segel?: SailRole): void;
+  /** Reff im Groß setzen, Trimm bleibt */
+  reffe(reff: number): void;
   /** Reiter „Aufgaben“ zeigen (auf dem Smartphone als Blatt) */
   oeffne(): void;
   /** Smartphone-Layout (Blätter statt Panels)? */
@@ -41,6 +46,12 @@ interface Lauf {
   trimTwa: number;
   autoLaeuft: boolean;
   hinweise: number;
+  /** Diagnose: Boot segelt mit dem Fehler, die Frage kann beantwortet werden */
+  bereit: boolean;
+  /** Ursache gefunden, Regler frei (ohne Diagnose von Anfang an) */
+  geloest: boolean;
+  /** falsch gewählte Antworten, jede kostet einen Stern */
+  falsch: Set<Antwort>;
   ergebnis: Bewertung | null;
   nr: number;
 }
@@ -57,6 +68,10 @@ export class AufgabenPanel {
   private goals = el('div', { class: 'auf-ziele' });
   private warn = el('div', { class: 'auf-warn' });
   private hints = el('div', { class: 'auf-hinweise' });
+  /** Diagnose: Rückmeldung zur letzten Antwort, wird Vorlesern angesagt */
+  private meldung = el('div', { class: 'auf-meldung', role: 'status' });
+  /** Diagnose mit Reff: Wahl des Reffs in der Aufgabe, der Regler am Rigg ist nur in „Pro“ zu sehen */
+  private reffSeg: { root: HTMLElement; set: (v: string) => void } | null = null;
   private lauf: Lauf | null = null;
   private laufNr = 0;
   private fortschritt: Fortschritt;
@@ -70,6 +85,8 @@ export class AufgabenPanel {
 
   /** Läuft gerade eine Aufgabe? (z. B. um sie beim Start eines Experiments zu beenden) */
   get aktiv(): boolean { return !!this.lauf; }
+  /** Läuft eine Diagnose? Dann bleibt die Tab-Taste in der Aufgabe bei den Knöpfen */
+  get diagnose(): boolean { return !!this.lauf?.a.diagnose; }
   /** Titel der laufenden Aufgabe (Feedback) */
   get titel(): string | undefined { return this.lauf?.a.titel; }
 
@@ -77,7 +94,7 @@ export class AufgabenPanel {
   perfekterTrimm() {
     const l = this.lauf;
     // bei Kurswahl trimmt das Modell ohnehin selbst – kein Abzug
-    if (!l || l.ergebnis || l.a.kursWahl || l.hinweise >= l.a.hinweise.length) return;
+    if (!l || l.ergebnis || !l.geloest || l.a.kursWahl || l.hinweise >= l.a.hinweise.length) return;
     l.hinweise = l.a.hinweise.length;
     this.host.zaehle('aufgabe-hinweis', `${l.a.id}:auto`);
     this.hints.append(el('p', {}, '✦ Perfekter Trimm benutzt – zählt wie alle Hinweise (höchstens ein Stern).'));
@@ -85,6 +102,7 @@ export class AufgabenPanel {
   }
 
   stop() {
+    if (this.lauf && !this.lauf.geloest) this.host.verdecke(false);
     this.lauf = null;
     this.root.classList.remove('laeuft');
     this.leiste.hidden = true;
@@ -166,14 +184,24 @@ export class AufgabenPanel {
   start(a: Aufgabe) {
     this.host.zaehle('aufgabe-start', a.id);
     const z = lageZustand(a);
+    const faustregel = z.trims;
     const g = grenzenFuer(a, z.boat);
+    if (a.diagnose) {
+      // bis der beste Trimm gerechnet ist, segelt das Boot mit demselben Fehler im Faustregel-Trimm – sonst sähe man vorher und nachher
+      const f = mitFehler({ trims: z.trims, reff: z.boat.rig.mainReef ?? 0 }, a.diagnose.fehler);
+      z.trims = f.trims;
+      z.boat.rig.mainReef = f.reff;
+    }
     const nr = ++this.laufNr;
     this.root.classList.add('laeuft');
-    this.lauf = { a, g, boot: z.boat.id, wind: { tws: z.wind.tws, twa: z.wind.twa }, reff: z.boat.rig.mainReef ?? 0, best: null, hinweise: 0, ergebnis: null, nr, trimTwa: z.wind.twa, autoLaeuft: false };
+    this.lauf = { a, g, boot: z.boat.id, wind: { tws: z.wind.tws, twa: z.wind.twa }, reff: z.boat.rig.mainReef ?? 0, best: null, hinweise: 0, bereit: false, geloest: !a.diagnose, falsch: new Set(), ergebnis: null, nr, trimTwa: z.wind.twa, autoLaeuft: false };
     this.renderList();
     this.renderDetail();
+    this.host.verdecke(!!a.diagnose);
     this.host.lade(z, a);
-    this.berechneBestwert(z.boat, z.trims, z.wind, g, nr);
+    this.berechneBestwert(z.boat, faustregel, z.wind, g, nr);
+    // der angeklickte Eintrag ist neu gezeichnet und hat den Fokus verloren: mit der Tastatur bei der Frage weitermachen
+    this.detail.querySelector<HTMLElement>('.auf-frage')?.focus({ preventScroll: true });
   }
 
   private berechneBestwert(boat: BoatPreset, trims: Trims, wind: WindState, g: Grenzen, nr: number) {
@@ -189,6 +217,14 @@ export class AufgabenPanel {
       // Maßstab (Fahrt oder VMG) abzüglich der Strafe für überschrittene Grenzen
       const score = (r: VppLite) => mass(l.a, r) - limitPenalty(r, bw);
       this.lauf.best = rs.reduce((a, b) => (score(b.result) > score(a.result) ? b : a));
+      if (l.a.diagnose) {
+        // jetzt der eigentliche Fehler: Abweichung vom besten Trimm
+        const f = mitFehler(this.lauf.best, l.a.diagnose.fehler);
+        l.reff = f.reff;
+        l.bereit = true;
+        this.host.zeige(f.reff, f.trims);
+        this.zeigeBereit();
+      }
       const r = this.host.zustand().result;
       if (r && !this.lauf.ergebnis) this.renderZiele(r);
     }).catch(() => { /* Worker-Fehler: Ziele bleiben bei „wird berechnet“ */ });
@@ -206,14 +242,71 @@ export class AufgabenPanel {
     return null;
   }
 
-  private renderDetail() {
+  /** Frage nach der Ursache; die Antworten gehen erst, wenn das Boot mit dem Fehler segelt */
+  private frage(): HTMLElement {
+    const l = this.lauf!, d = l.a.diagnose!;
+    const liste = el('div', { class: 'auf-antworten', role: 'group', 'aria-labelledby': 'auf-frage' });
+    for (const w of d.antworten) {
+      const b = el('button', { type: 'button', class: 'ghost' }, w.text);
+      b.disabled = true;
+      b.addEventListener('click', () => this.antworte(w, b));
+      liste.append(b);
+    }
+    return el('div', {}, el('h4', { class: 'auf-frage', id: 'auf-frage', tabindex: '-1' }, d.frage), liste);
+  }
+
+  private zeigeBereit() {
+    this.meldung.replaceChildren();
+    this.detail.querySelectorAll<HTMLButtonElement>('.auf-antworten button').forEach((b) => (b.disabled = false));
+  }
+
+  private antworte(w: Antwort, b: HTMLButtonElement) {
+    const l = this.lauf;
+    if (!l || !l.bereit || l.geloest || l.falsch.has(w)) return;
+    this.host.zaehle('aufgabe-diagnose', `${l.a.id}:${w.richtig ? 'richtig' : 'falsch'}`);
+    if (!w.richtig) {
+      l.falsch.add(w);
+      // nicht „disabled“: Der Knopf behält den Fokus, und Vorleser lesen ihn weiter vor
+      b.setAttribute('aria-disabled', 'true');
+      b.classList.add('falsch');
+      this.meldung.replaceChildren(el('p', { class: 'auf-falsch' }, el('b', {}, 'Das ist es nicht. '), w.warum));
+      this.meldung.scrollIntoView({ block: 'nearest' }); // auf dem Smartphone sonst unter dem Rand
+      return;
+    }
+    l.geloest = true;
+    this.renderDetail(false);
+    this.host.verdecke(false, l.a.segel);
+    const box = el('div', { class: 'auf-gefunden', tabindex: '-1' }, el('b', {}, `✓ ${w.text}. `), w.warum);
+    this.meldung.replaceChildren(box);
+    box.focus({ preventScroll: true });
+    this.detail.querySelector('h3')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private renderDetail(neu = true) {
     const l = this.lauf!;
     const a = l.a;
     this.detail.innerHTML = '';
-    this.hints.innerHTML = '';
+    if (neu) { this.hints.innerHTML = ''; this.meldung.innerHTML = ''; }
+    this.reffSeg = null;
     this.goals.innerHTML = '';
     this.warn.innerHTML = '';
     this.detail.append(el('h3', {}, a.titel), el('p', {}, a.intro));
+    if (!l.geloest) {
+      this.detail.append(
+        el('p', { class: 'auf-wie' }, 'Schau auf Segel, Fäden, Krängung und Ruder. Die Regler sind verdeckt, bis du die Ursache gefunden hast. Jede falsche Antwort kostet einen Stern.'),
+        this.frage(), this.meldung, this.hints, el('div', { class: 'btnrow auf-knoepfe' }, this.hinweisKnopf(1), this.neuKnopf()));
+      if (l.bereit) this.zeigeBereit();
+      else this.meldung.replaceChildren(el('p', { class: 'muted' }, el('span', { class: 'auf-spin' }), 'Das Boot wird vorbereitet …'));
+      this.renderLeiste(null);
+      return;
+    }
+    if (a.diagnose) this.detail.append(this.meldung);
+    if (a.diagnose && a.reffWahl) {
+      this.reffSeg = segmented([['0', 'ungerefft'], ['1', '1. Reff'], ['2', '2. Reff']], String(this.host.zustand().boat.rig.mainReef ?? 0), (v) => this.host.reffe(Number(v)));
+      this.reffSeg.root.setAttribute('role', 'group');
+      this.reffSeg.root.setAttribute('aria-label', 'Reff im Groß');
+      this.detail.append(el('div', { class: 'auf-reff' }, el('span', {}, 'Reff im Groß'), this.reffSeg.root));
+    }
     const wo = a.wie ?? (this.host.kompakt()
       ? 'Trimmen: unten auf „⛵ Segel“, Segel wählen (oder im Bild antippen) und mit dicht/fieren verstellen. Die Ziele stehen oben über dem Boot.'
       : 'Trimmen: im Panel „Trimm am Boot“ oben das Segel wählen (oder im Bild anklicken) und mit dicht/fieren verstellen.');
@@ -227,26 +320,41 @@ export class AufgabenPanel {
     if (a.ziele.some((z) => z.art === 'kraengung' || z.art === 'ruder')) {
       this.detail.append(el('p', { class: 'muted auf-grenzen' }, `Grenzen für dieses Boot (${l.g.typ}): Krängung ${l.g.heel}°, Ruder ${l.g.helm}° – Faustregel, Modell.`));
     }
-    const hintBtn = el('button', { type: 'button', class: 'ghost auf-hinweis-btn' }, 'Hinweis (kostet einen Stern)');
-    hintBtn.addEventListener('click', () => {
-      if (l.hinweise >= a.hinweise.length) return;
-      this.hints.append(el('p', {}, `💡 ${a.hinweise[l.hinweise]}`));
-      l.hinweise++;
-      this.host.zaehle('aufgabe-hinweis', `${a.id}:${l.hinweise}`);
-      if (l.hinweise >= a.hinweise.length) hintBtn.disabled = true;
-    });
     const abgeben = el('button', { type: 'button', class: 'primary' }, 'Abgeben');
     abgeben.addEventListener('click', () => this.abgeben());
-    const neu = el('button', { type: 'button', class: 'ghost' }, 'Neu beginnen');
-    neu.addEventListener('click', () => this.start(a));
-    this.detail.append(el('h4', { class: 'auf-zwischen' }, 'Ziele'), this.warn, this.goals, this.hints, el('div', { class: 'btnrow auf-knoepfe' }, abgeben, hintBtn, neu));
+    this.detail.append(el('h4', { class: 'auf-zwischen' }, 'Ziele'), this.warn, this.goals, this.hints, el('div', { class: 'btnrow auf-knoepfe' }, abgeben, this.hinweisKnopf(a.hinweise.length), this.neuKnopf()));
     const r = this.host.zustand().result;
     if (r && this.host.zustand().boat.id === l.boot) this.renderZiele(r);
     else this.renderLeiste(null);
   }
 
+  /** Knopf für den nächsten Hinweis, höchstens `max` insgesamt (vor der Diagnose nur der erste, die anderen verraten die Ursache) */
+  private hinweisKnopf(max: number): HTMLButtonElement {
+    const l = this.lauf!, a = l.a;
+    const b = el('button', { type: 'button', class: 'ghost auf-hinweis-btn' }, 'Hinweis (kostet einen Stern)');
+    b.disabled = l.hinweise >= max;
+    b.addEventListener('click', () => {
+      if (l.hinweise >= max) return;
+      this.hints.append(el('p', {}, `💡 ${a.hinweise[l.hinweise]}`));
+      l.hinweise++;
+      this.host.zaehle('aufgabe-hinweis', `${a.id}:${l.hinweise}`);
+      if (l.hinweise >= max) b.disabled = true;
+    });
+    return b;
+  }
+
+  private neuKnopf(): HTMLButtonElement {
+    const l = this.lauf!;
+    const b = el('button', { type: 'button', class: 'ghost' }, 'Neu beginnen');
+    b.addEventListener('click', () => this.start(l.a));
+    return b;
+  }
+
   private renderZiele(r: VppLite) {
     const l = this.lauf!;
+    // die Ziele nennen das Segel – vor der Diagnose verrieten sie die Ursache
+    if (!l.geloest) return;
+    this.reffSeg?.set(String(this.host.zustand().boat.rig.mainReef ?? 0));
     const weg = this.lageVerlassen();
     this.warn.innerHTML = '';
     if (weg) {
@@ -279,6 +387,12 @@ export class AufgabenPanel {
       this.leiste.append(b);
       return;
     }
+    if (!l.geloest) {
+      const b = el('button', { type: 'button', class: 'primary auf-l-ab' }, 'Ursache wählen');
+      b.addEventListener('click', () => { this.host.oeffne(); this.detail.querySelector<HTMLElement>('.auf-frage')?.focus(); });
+      this.leiste.append(el('span', { class: 'auf-l-ziel' }, 'Regler verdeckt'), b);
+      return;
+    }
     if (!r) { this.leiste.append(el('span', { class: 'auf-l-ziel' }, this.lageVerlassen() ? '⚠ Lage verändert' : '…')); return; }
     for (const z of l.a.ziele) {
       const s = pruefeZiel(z, r, l.best?.result ?? null, l.g);
@@ -293,10 +407,10 @@ export class AufgabenPanel {
   private abgeben() {
     const l = this.lauf;
     const r = this.host.zustand().result;
-    if (!l || !r || l.ergebnis) return;
+    if (!l || !r || l.ergebnis || !l.geloest) return;
     if (this.lageVerlassen()) { this.renderZiele(r); return; }
     if (!l.best) { this.warn.innerHTML = '<p class="muted">Der beste Trimm wird noch berechnet – einen Moment.</p>'; return; }
-    const b = bewerte(l.a, r, l.best.result, l.g, l.hinweise);
+    const b = bewerte(l.a, r, l.best.result, l.g, l.hinweise + l.falsch.size);
     l.ergebnis = b;
     this.fortschritt = trageEin(this.fortschritt, l.a.id, b, new Date().toISOString().slice(0, 10));
     localStorage.setItem(FORTSCHRITT_KEY, JSON.stringify(this.fortschritt));
@@ -333,7 +447,7 @@ export class AufgabenPanel {
     weiter.addEventListener('click', () => this.start(AUFGABEN[i + 1]));
     const box = el('div', { class: 'auf-ergebnis' },
       el('div', { class: 'auf-sterne gross' }, STERNE(b.sterne)),
-      el('p', {}, `${text} ${l.a.kursWahl ? 'VMG' : 'Fahrt'} ${Math.round(b.prozent)} % des Möglichen${l.hinweise ? `, ${l.hinweise} Hinweis${l.hinweise > 1 ? 'e' : ''} genutzt` : ''}.`),
+      el('p', {}, `${text} ${l.a.kursWahl ? 'VMG' : 'Fahrt'} ${Math.round(b.prozent)} % des Möglichen${l.hinweise ? `, ${l.hinweise} Hinweis${l.hinweise > 1 ? 'e' : ''} genutzt` : ''}${l.falsch.size ? `, ${l.falsch.size} falsche Antwort${l.falsch.size > 1 ? 'en' : ''}` : ''}.`),
     );
     if (offen.length) box.append(el('ul', {}, ...offen.map((t) => el('li', {}, t))));
     if (l.a.kursWahl) box.append(el('p', { class: 'muted' }, `Bester Kurs im Modell: ${best.twa}° zum wahren Wind. Rund um den besten Kurs ändert sich die VMG kaum – ein paar Grad tiefer kosten wenig Höhe, bringen aber Fahrt und Ruhe ins Boot. Zu hoch dagegen bricht die Fahrt schnell ein.`));
@@ -349,6 +463,10 @@ export class AufgabenPanel {
     this.detail.querySelector('.auf-zwischen')?.remove();
     this.detail.querySelector('.auf-wie')?.remove();
     this.detail.querySelector('h3')?.after(box);
+    this.detail.querySelector('.auf-reff')?.remove();
+    this.meldung.remove();
     box.scrollIntoView({ block: 'nearest' });
+    // „Abgeben“ ist weg: mit der Tastatur beim Ergebnis weitermachen
+    if (l.a.diagnose) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
   }
 }

@@ -4,7 +4,7 @@ Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
 
 - Stand: 2026-12-11
 - Geltungsbereich: Segelplan (`src/segelplan`, `src/ui/lessons.ts`, neu `src/ui/aufgaben*.ts`), Physik nur lesend
-- Status: Stufen 0 und 1 umgesetzt (ADR 0020, 0021); weitere Stufen offen
+- Status: Stufen 0 bis 2 umgesetzt (ADR 0020, 0021); weitere Stufen offen
 - Prototyp: [`prototypen/segelplan-aufgaben.html`](prototypen/segelplan-aufgaben.html) (eigenständig, im Browser
   öffnen; stark vereinfachtes 2D-Modell, nicht Teil des Builds)
 
@@ -131,6 +131,18 @@ Fehlerbausteine (jeweils als Abweichung vom optimierten Trimm erzeugt, damit sie
 Genua zu dicht / zu offen, Groß zu dicht (Achterliek stallt), zu viel Twist oben, zu bauchig bei Starkwind,
 Holepunkt falsch (Twist Genua), Reff fehlt, zu viel Reff bei Leichtwind, Kurs zu hoch (Genua killt).
 
+**Umgesetzt (2026-12-29):** vier Aufgaben (`d-vorsegel`, `d-gross`, `d-reff`, `d-ruder` in `ui/aufgaben.ts`), jede mit einem Fehler (`mitFehler`: Abweichung
+vom besten Trimm). Abweichungen vom Entwurf:
+
+- Die Titel nennen das Symptom statt des Segels („Kaum Fahrt am Wind“ statt „Genua“), sonst verrieten sie die halbe Antwort.
+- Aufgabe 8 zeigt das Vorsegel **zu weit offen**; zu dicht ist es schon in „Vorsegel nach Telltales“.
+- Jede falsche Antwort kostet einen Stern, wie ein Hinweis. Vor der Diagnose gibt es nur den ersten Hinweis, die anderen verraten den Regler.
+- Verdeckt sind auch Tipps, Ziele, Segelfläche im Datenblatt und das vorausgewählte Segel. Fadenbild und Messwerte bleiben, sie sind die Spur.
+- Beim Reffen ist der beste **gereffte** Trimm der Bezug: Mit weit offenem Groß wäre das Boot im Modell ungerefft fast gleich schnell.
+- Das Reff wählt man nach der Diagnose in der Aufgabe, den Regler am Rigg gibt es nur in „Pro“.
+
+Offen: zwei Fehler zugleich; die Bausteine Twist, Profiltiefe, Holepunkt, zu viel Reff und Kurs zu hoch.
+
 ### 4. Wissensfragen (Quiz)
 
 Kurze Fragen nah an SKS/SBF-Theorie, **immer an der Szene**: Die Frage stellt eine Lage in 3D ein, die
@@ -241,7 +253,7 @@ Regler zu verstellen).
 |---|---|---|
 | 0 | ✓ ADR 0020/0021, Physik „Rumpf unter Krängung“, `maxHelm` und Grenzen je Bootstyp, Reiter „Aufgaben“, Fortschritt, Bewertung relativ zum besten Trimm | ja |
 | 1 | ✓ Trimm-Aufgaben 4–7, 10, 18 mit Sternen und Hilfe; ✓ 16 „Kreuzen“ (Bestwert über Kurs und Trimm, Trimm folgt dem Kurs automatisch, bewertet nach VMG); ✓ Pinne in der Ruderanzeige; Usability-Durchgang (Zielleiste, Smartphone); Node- und Browser-Tests. VMG über Grund mit Abdrift | ja |
-| 2 | Fehlerdiagnose (8, 9, 11, 19), Regler abdecken, Fehlerbausteine | ja |
+| 2 | ✓ Fehlerdiagnose (8, 9, 11, 19), Regler abdecken, Fehlerbausteine, eigene Gruppe „Was stimmt nicht?“ | ja |
 | 3 | Quiz mit Auswahl und Schätzfrage (1, 2), SKS-Themen, Wiederholung | ja |
 | 4 | Szenario-Ablauf (12–15), Zeitleiste, Bewertung über die Zeit | ja |
 | 5 | Bauteile antippen (3), Abschlussfahrt (17), Böen auf dem Wasser | ja |

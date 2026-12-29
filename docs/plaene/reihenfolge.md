@@ -258,7 +258,9 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **I1 [Vorführung „Kräftedreieck“](hafenkino-ideen.md#vorführung-kräftedreieck-mit-motorkreuzer-und-linksdrehender-vindö-50)** hängt mit Motorkreuzer 34 und linksdrehender Vindö 50. Fahrweise prüfen, nicht das Boot.
 - [ ] **I4 Revieraufgaben der Adria:** [Hvar][hvar] bei Jugo verlassen, [Komiža][komiza] bei Westwind, enge Marina [Korčula][korcula].
 - [ ] **I5 Fehlerübung** „Crew springt auf den Schwimmer“ (mit H3).
-- [ ] **I7 Segelplan: „Was stimmt nicht?“** Das Boot segelt mit einem Trimmfehler, die Regler sind verdeckt: Ursache finden, dann beheben. Vier Aufgaben liegen fertig beschrieben vor ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)). Kleinster Schritt mit viel Lerngewinn.
+- [x] **I7 Segelplan: „Was stimmt nicht?“** Das Boot segelt mit einem Trimmfehler, die Regler sind verdeckt: Ursache finden, dann beheben. Vier Aufgaben ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)). Noch nicht live.
+- [ ] **I13 Segelplan: mehr Diagnosen.** Zu viel Twist, zu bauchig bei Starkwind, Holepunkt falsch, zu viel Reff bei Leichtwind, Kurs zu hoch; danach zwei Fehler zugleich ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)).
+- [ ] **I14 Segelplan, „Pro“ auf dem Smartphone:** Bei 390 px liegt der Umschalter „Segeln / Windkanal“ in der Kopfleiste über dem Namen (gesehen am 2026-12-29).
 - [ ] **I8 Segelplan: Bö, Winddreher, auffrischender Wind** als kurze Abläufe mit Uhr, danach eine Abschlussfahrt ([Szenario](ausbildung-segelplan.md#2-szenario-mit-verlauf)); Wissensfragen an der Szene.
 - [x] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen ([Stufe 1](trainer-erweitern.md)). Noch nicht live.
 - [ ] **I11 Trainer, Stufe 2:** Notzeichen und Manöversignale nach Regel 34 ([Plan](trainer-erweitern.md#stufe-2--mittlerer-aufwand)).
