@@ -70,6 +70,10 @@ export class HarborSound {
   private thruster!: { osc: OscillatorNode; loop: Loop };
   private on: boolean;
 
+  /** iPhone: Der Stummschalter an der Seite schaltet auch Web Audio stumm. Wer den Ton hier selbst einschaltet, will ihn hören;
+   *  von allein bleibt die Seite bei stummem Telefon still (Safari ab 16.4, andere Browser kennen das nicht) */
+  trotzStumm(ja: boolean) { const a = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (a) a.type = ja ? 'playback' : 'auto'; }
+
   constructor(enabled: boolean) { this.on = enabled; }
 
   get enabled() { return this.on; }
@@ -82,11 +86,13 @@ export class HarborSound {
 
   /** aus einer Bedienung heraus aufrufen (Klick, Taste) – baut den Audiograph beim ersten Mal */
   start() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    // „interrupted“ gibt es nur in Safari: nach Anruf, Sperre oder Wechsel der App
+    if (this.ctx) { if ((this.ctx.state as string) !== 'running') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     this.master = ctx.createGain();
     this.master.gain.value = this.on ? 0.8 : 0;
     // sanfter Begrenzer gegen Übersteuern bei mehreren Ereignissen zugleich

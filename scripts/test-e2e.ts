@@ -2965,6 +2965,23 @@ const TESTS: Record<string, () => Promise<void>> = {
     const still = await pegel(); ok(still >= 0 && still < 1e-5, `Taste T: still (${still})`);
     ok(!errors.length, `Ton: keine Fehler (${errors[0] ?? ''})`);
     await page.close();
+    // iPhone nachgestellt: Ton nur aus einer gültigen Bedienung (beim Finger erst das Loslassen), nach einem Anruf heißt der Zustand „interrupted“
+    const ctx = await browser.createBrowserContext(), tel = await ctx.newPage();
+    await tel.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await tel.evaluateOnNewDocument(() => {
+      (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach');
+      const W = window as any; W.__ton = 'suspended'; W.__erlaubt = false;
+      for (const e of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(e, () => { W.__erlaubt = true; setTimeout(() => { W.__erlaubt = false; }); }, { capture: true });
+      Object.defineProperty(AudioContext.prototype, 'state', { get: () => W.__ton });
+      const echt = AudioContext.prototype.resume; AudioContext.prototype.resume = function () { if (!W.__erlaubt) return new Promise(() => {}); W.__ton = 'running'; return echt.call(this); };
+    });
+    await tel.goto(`${base}hafenkino/`, { waitUntil: 'load' });
+    await tel.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+    const zustand = () => tel.evaluate(() => (window as any).__ton as string);
+    await tel.touchscreen.tap(195, 300); ok(await zustand() === 'running', `iPhone: ein Antippen schaltet den Ton frei (${await zustand()})`);
+    await tel.evaluate(() => { (window as any).__ton = 'interrupted'; });
+    await tel.touchscreen.tap(195, 300); ok(await zustand() === 'running', `iPhone: nach einer Unterbrechung geht der Ton wieder an (${await zustand()})`);
+    await ctx.close();
   },
 
   /** Segelplan, Reiter „Aufgaben“: Lage laden, Ziele live, Abgabe mit Bewertung, „Perfekter Trimm“ zählt wie alle Hinweise */

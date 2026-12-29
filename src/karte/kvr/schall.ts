@@ -6,6 +6,7 @@ let ctx: AudioContext | null = null;
 /** Folge abspielen: – lang, · kurz, G Glockenschlag, O Gong, _ kurze Pause; liefert die Dauer in ms */
 export function spiele(folge: string): number {
   ctx ??= new AudioContext();
+  if ((ctx.state as string) !== 'running') ctx.resume().catch(() => {}); // Safari: nach Anruf oder Sperre „interrupted“
   const a = ctx, t0 = a.currentTime + 0.05;
   let t = t0;
   for (let i = 0; i < folge.length; i++) {

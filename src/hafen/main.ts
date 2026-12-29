@@ -1216,11 +1216,11 @@ pauseBtn.addEventListener('click', () => setPaused(!st.paused));
 const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');
 const soundBtn = el('button', { type: 'button', class: 'ghost', title: 'Ton ein/aus (T)' });
 function renderSoundBtn() { soundBtn.textContent = sound.enabled ? '🔊' : '🔇'; }
-function setSound(on: boolean) { sound.setEnabled(on); sound.start(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
+function setSound(on: boolean) { sound.trotzStumm(on); sound.setEnabled(on); sound.start(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
 renderSoundBtn();
 soundBtn.addEventListener('click', () => setSound(!sound.enabled));
-// Browser erlauben Ton erst nach einer Bedienung
-for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => { sound.start(); }, { capture: true });
+// Browser erlauben Ton erst nach einer Bedienung. Beim Finger zählt dafür erst das Loslassen (HTML: pointerup, touchend), das Berühren allein nicht
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const) window.addEventListener(ev, () => { sound.start(); }, { capture: true });
 function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '▶' : '⏸', el('span', { class: 'tb-lbl' }, p ? ' Weiter' : ' Pause')); }
 // „↺ Neu“ holt die Startleiste zurück; beim Start fliegt sie dorthin, damit man den Knopf findet
 const neuBtn = el('button', { type: 'button', class: 'ghost', id: 'neubtn', title: 'Neu starten oder anders einstellen (gleich noch einmal: R)' }, '↺ Neu');
