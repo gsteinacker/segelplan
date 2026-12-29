@@ -77,8 +77,6 @@ export class MooringView {
   cheers = false;
   /** zum Bier gibt es Hot Dogs */
   hotdogs = false;
-  /** Die Möwe war da: Der Erste in der Crew hat nichts mehr in der Hand */
-  geklaut = false;
   speise: { form: Essen; becher: Becher; plop?: true } = { form: 'hotdog', becher: 'flasche' };
   /** s seit dem Anstoßen; 0, solange noch jemand unterwegs ist */
   get seitProst() { return this.cheersAt === null ? 0 : performance.now() / 1000 - this.cheersAt; }
@@ -141,7 +139,7 @@ export class MooringView {
       else mat.color.copy(C_LOAD).lerp(C_HIGH, Math.min(1, (T - 6000) / 14000));
     }
     this.bewegeCrew(m, boat, s, landZ, sitzen);
-    if (!this.cheers) { this.cheersAt = null; this.geprostet = false; this.hotdogs = false; this.geklaut = false; }
+    if (!this.cheers) { this.cheersAt = null; this.geprostet = false; this.hotdogs = false; }
     else if (this.cheersAt == null && m.inCockpit()) this.cheersAt = performance.now() / 1000;
     else if (!this.geprostet && performance.now() / 1000 - this.cheersAt! > 0.8) { this.geprostet = true; this.beimProst?.(); }
   }
@@ -214,7 +212,7 @@ export class MooringView {
       const boje = job?.kind === 'fest' && ((phase === 'lasso' && (anker?.kind === 'boje' || anker?.kind === 'buegel')) || (phase === 'warten' && cm.status.includes('Bootshaken')));
       const mitLeine = !!l && ((job!.kind === 'fest' && phase !== 'belegen' && !boje) || (job!.kind === 'belegen' && phase === 'gehen'));
       const prost = this.cheers && cm.aboard && !job && !geht;
-      f.zubehoer({ flasche: prost, hotdog: (prost && this.hotdogs && !(this.geklaut && cm === m.crew[0])) || (job?.kind === 'kiosk' && phase === 'einholen'), essen: this.speise.form, becher: prost && this.hotdogs ? this.speise.becher : 'flasche', haken: boje, bund: mitLeine && !(phase === 'werfen' && job!.t > 1.2) && !(phase === 'lasso' && job!.t > 2.2) });
+      f.zubehoer({ flasche: prost, hotdog: (prost && this.hotdogs) || (job?.kind === 'kiosk' && phase === 'einholen'), essen: this.speise.form, becher: prost && this.hotdogs ? this.speise.becher : 'flasche', haken: boje, bund: mitLeine && !(phase === 'werfen' && job!.t > 1.2) && !(phase === 'lasso' && job!.t > 2.2) });
       if (geht) {
         c.phase += (schritt * 2 * Math.PI) / (1.15 + 0.35 * Math.min(1, c.tempo / 2.5));
         f.bewege(HALTUNG.gehen(c.phase, Math.max(0, Math.min(1, (c.tempo - 1.7) / 0.8))), dt, 16);

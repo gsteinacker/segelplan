@@ -494,5 +494,5 @@ if (dran()) {
   report('Setzen', halb === 5 && a.wirkt().main === 1, 'zur Hälfte zieht es schon, danach mit dem eingestellten Reff');
   a.beginne('bergen', 'main', 10);
   report('Rollfock ohne Crew', !a.imWeg('head', true, true) && !!a.imWeg('head', false, false) && !!a.imWeg('mizzen', false, true) && !!a.imWeg('main', false, true), 'geht neben der Arbeit am Groß, die Fock an Stagreitern nicht');
-  report('Zeiten', dauer('reffen', 'main', 27, true) === dauer('bergen', 'main', 27, true) && (['setzen', 'bergen', 'reffen'] as const).every((w) => dauer(w, 'head', 27, true) * 2 <= dauer(w, 'main', 27, true)) && dauer('bergen', 'main', 27, true) <= 10, `Groß 27 m²: setzen ${dauer('setzen', 'main', 27, true).toFixed(0)} s, bergen ${dauer('bergen', 'main', 27, true).toFixed(0)} s, reffen ${dauer('reffen', 'main', 27, true).toFixed(0)} s`);
+  report('Zeiten', dauer('main', true) === 15 && dauer('mizzen', true) === 15 && dauer('head', false) === 15 && dauer('head', true) === 7.5, `Groß ${dauer('main', true)} s, Rollfock ${dauer('head', true)} s, zum Setzen, Bergen und Reffen`);
 }

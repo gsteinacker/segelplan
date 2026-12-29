@@ -1244,11 +1244,14 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'stoncica', name: 'Uvala Stončica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./stoncica.json'), dunst: 0.0005,
+    id: 'stoncica', name: 'Uvala Stončica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./stoncica.json'), geschosse: [1, 1], dunst: 0.0005,
     // von Norden, das Leuchtfeuer Rt Stončica (E3432) bleibt im Osten; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -250, y: 250, psiDeg: -113 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
     anker: { lieger: [[-370, -180], [-430, -320], [-430, -140], [-350, -110], [-450, -390]], platz: [-420, -240], r: 36, text: 'in der Mitte der Bucht' },
+    // Konoba Stončica (OpenStreetMap-Knoten 5521655821): Schild, Tische und Schirme vor der Seeseite, Anordnung angenommen
+    gastro: [{ art: 'front', p: [-533.1, -561], q: [-542.1, -557], text: 'KONOBA STONČICA', farbe: '#5b6f4a' },
+      { art: 'tische', x: -539.6, y: -553.6, n: 5, a: [2.5, -1.1], m: 2, b: [1.15, 2.6], platte: '#a88458', schirme: 2, schirm: '#efe6cf', gaeste: 0.6 }],
     hinweis: 'Quellen nennen in der Mitte 6 bis 7 m, manche mehr. Zum Strand am Ende wird es flach.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },

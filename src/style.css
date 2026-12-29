@@ -547,15 +547,19 @@ a.applink { text-decoration: none; display: inline-flex; align-items: center; }
 .sitenav-btn:hover, .sitenav.open .sitenav-btn { background: rgba(51, 225, 255, 0.1); }
 .sitenav-name { display: flex; flex-direction: column; line-height: 1.05; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; text-align: left; }
 .sitenav-icon { font-size: 15px; opacity: 0.85; }
-.sitenav-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 190px; z-index: 50; display: flex; flex-direction: column;
+.sitenav-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 190px; max-height: calc(100dvh - 76px); overflow-y: auto; z-index: 50; display: flex; flex-direction: column;
   padding: 6px; border-radius: 12px; background: rgba(10, 26, 42, 0.97); border: 1px solid rgba(140, 190, 240, 0.2);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); backdrop-filter: blur(10px); }
 .sitenav-menu[hidden] { display: none; }
+.sitenav-menu > * { flex: none; }
 .sitenav-menu a, .sitenav-menu button { color: inherit; text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 .sitenav-menu button { font-family: inherit; line-height: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
 .sitenav-menu :is(a, button):hover { background: rgba(51, 225, 255, 0.12); }
 .sitenav-menu a.current { color: var(--acc, #33e1ff); }
 .sitenav-menu a.small { padding: 4px 12px; font-size: 12px; opacity: 0.7; }
+.sitenav-menu .einst-kopf { padding: 6px 12px 2px; font-size: 12px; opacity: 0.7; }
+.sitenav-menu .einst { display: flex; align-items: center; justify-content: space-between; gap: 22px; white-space: nowrap; }
+.sitenav-menu .einst b { color: var(--acc, #33e1ff); font-weight: 600; }
 .sitenav-menu hr { border: 0; border-top: 1px solid rgba(140, 190, 240, 0.16); margin: 6px 4px; }
 @media (max-width: 1350px) { .sitenav-name { display: none; } }
 body.compact .sitenav-btn { height: 32px; padding: 0 9px; }

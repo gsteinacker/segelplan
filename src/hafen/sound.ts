@@ -417,9 +417,6 @@ export class HarborSound {
   /** Bügelflaschen gehen auf, eine nach der anderen: kurzer, hohler Knall und etwas Zischen */
   plop(flaschen = 1) { for (let i = 0; i < flaschen; i++) { const ab = 0.7 + i * 0.55; this.tone('sine', 420, 950, 0.07, 0.3, ab); this.tone('sine', 190, 120, 0.09, 0.25, ab); this.burst('highpass', 5200, 3800, 0.32, 0.03, 0.7, ab + 0.04); } }
 
-  /** Platschen, Schnaufen, Feuer für die Scherze */
-  rausch(hz: number, dauer: number, laut: number) { this.burst('bandpass', hz, hz * 0.6, dauer, laut, 0.8); }
-
   /** Warnung: zwei fallende Töne */
   alert() { this.tone('triangle', 520, 500, 0.16, 0.14); this.tone('triangle', 390, 370, 0.24, 0.14, 0.17); }
 }

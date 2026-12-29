@@ -18,7 +18,7 @@ const SITE = [
 export { onAugusteSite };
 
 /** Menüknopf mit Ausklappmenü */
-export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () => string): HTMLElement {
+export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () => string, /** Zeilen ganz oben im Menü */ einstellungen?: HTMLElement[]): HTMLElement {
   const site = onAugusteSite();
   const root = document.createElement('div');
   root.className = 'sitenav';
@@ -41,6 +41,10 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
     menu.append(a);
     return a;
   };
+  if (einstellungen) {
+    const kopf = document.createElement('div'); kopf.className = 'einst-kopf'; kopf.textContent = 'Einstellungen';
+    menu.append(kopf, ...einstellungen, document.createElement('hr'));
+  }
   link('🎓 Segelschule', LINKS.segelschule);
   const apps: [typeof current, string, string][] = [['segelplan', '⛵ Segelplan', LINKS.segelplan], ['hafen', '⚓ Hafenkino', LINKS.hafen], ['karte', '🧭 Kartentisch', LINKS.karte]];
   for (const [id, label, href] of apps) {
@@ -53,7 +57,7 @@ export function siteNav(current: 'segelplan' | 'hafen' | 'karte', boatId?: () =>
   link('✨ Was ist neu?', LINKS.neues);
   link('⌨ Tastatur und Hilfe', { segelplan: LINKS.hilfeSegelplan, hafen: LINKS.hilfeHafen, karte: LINKS.hilfeKarte }[current]);
   const fb = document.createElement('button');
-  fb.type = 'button'; fb.textContent = '💬 Feedback geben';
+  fb.type = 'button'; fb.className = 'fb-menue'; fb.textContent = '💬 Feedback geben';
   fb.addEventListener('click', () => { set(false); oeffneFeedback(); });
   menu.append(fb);
   // im neuen Tab, damit das laufende Manöver nicht verloren geht; nur ein Link, von PayPal lädt vor dem Klick nichts

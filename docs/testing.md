@@ -149,6 +149,6 @@ Hinweise zu den Läufen:
 
 ## Safari auf iPhone und iPad (Simulator)
 
-`npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=reffen] [--aus=<Ordner>]` öffnet Startseite, Hafenkino, Fahrt, Hilfe, Segelplan und Kartentisch in echtem Safari, macht Bilder und meldet Fehler sowie
+`npx tsx scripts/safari-simulator.ts [--geraet="iPhone 17e"] [--probe=<kennung>] [--aus=<Ordner>]` öffnet Startseite, Hafenkino, Fahrt, Hilfe, Segelplan und Kartentisch in echtem Safari, macht Bilder und meldet Fehler sowie
 Text und Knöpfe, die herausragen oder abgeschnitten sind. Braucht einen Mac mit Xcode, dauert rund eine halbe Minute und läuft nur von Hand, nicht vor dem Push. `safaridriver` findet die Simulatoren von Xcode 27 nicht; darum liefert
 das Skript die App mit einem kleinen Botenskript aus. Vorhandene Geräte: `xcrun simctl list devices available`. Nicht neben den Browser-Tests laufen lassen.

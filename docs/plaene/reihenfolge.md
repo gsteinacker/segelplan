@@ -22,7 +22,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 12 | M2, M10, M11, M14 bis M16, M18, M20, M26, M28, M30 und M31 |
+| **M** | Wartet auf eine Antwort | 9 | M10, M11, M14 bis M16, M18, M20, M26 und M28 |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Solent, West Country, schwedische Schären, später Bornholm | 5 | Q1 Flaggen zuerst; Q2, Q3 und Q5 vor dem Einschalten der englischen Fassung |
@@ -45,7 +45,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 
 | Schalter | Was | Lokal | Live | Mehr |
 |---|---|---|---|---|
-| `reffen` | Reffen, Zeiten zum Setzen und Bergen | [an](http://localhost:5173/hafenkino/?probe=reffen) · [aus](http://localhost:5173/hafenkino/?probe=-reffen) | [an](https://auguste-von-orust.de/hafenkino/?probe=reffen) · [aus](https://auguste-von-orust.de/hafenkino/?probe=-reffen) | H2, M2, [ADR 0044](../adr/0044-reffen-und-segelzeiten.md) |
+| (derzeit keiner) | | | | |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -226,7 +226,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 ## H. Boote und Bedienung
 
 - [ ] **H1 Schoner:** [zweites Vorsegel, richtige Namen](hafenkino-ideen.md#schoner-zweites-vorsegel-und-richtige-namen).
-- [ ] **H2 [Reffen](https://auguste-von-orust.de/hafenkino/?probe=reffen)** nach der Entscheidung (M2) einschalten und den Schalter ausbauen ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)).
+- [x] **H2 [Reffen](https://auguste-von-orust.de/hafenkino/?probe=reffen)** nach der Entscheidung (M2) einschalten und den Schalter ausbauen ([ADR 0044](../adr/0044-reffen-und-segelzeiten.md)).
 - [x] **H3 Schmale Ausleger** (2026-12-29): Lektion „Box mit schmalem Ausleger“ und [Bockholmwik][bockholmwik] für alle, Schalter ausgebaut ([ADR 0045](../adr/0045-schwimmstege-mit-auslegern.md)). In Bockholmwik liegen die Boote jetzt wie auf dem Luftbild: Einfahrt, Durchgang und der Steg zum Land frei, außen nur längsseits. Weitere Häfen mit Auslegern bei F.
 - [ ] **H4 Kamera** [nicht unter Deck](hafenkino-ideen.md#kamera-nicht-unter-deck).
 - [ ] **H5 Hinnerk und Fiete** [für alle, mit Schalter](hafenkino-ideen.md#werftrechnung-und-zuschauer).
@@ -302,7 +302,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 Entscheiden:
 
 - [x] **M1 Neuer Startbildschirm** so einschalten, oder was fehlt? **Antwort 2026-12-28:** eingeschaltet für alle.
-- [ ] **M2 Reffen einschalten?** [Live ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=reffen). Passt die Dauer (Bergen am 2026-12-29 auf rund 10 s gekürzt, der Knopf füllt sich dabei)? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
+- [x] **M2 Reffen einschalten?** Ja (2026-12-29), je 15 s, abstellbar. [Live ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=reffen). Passt die Dauer (Bergen am 2026-12-29 auf rund 10 s gekürzt, der Knopf füllt sich dabei)? Bei Starkwind schon gerefft starten? Soll die Crew beim Setzen und Bergen an Leinen und Fendern fehlen?
 - [x] **M3 Schmale Ausleger:** entschieden am 2026-12-29: für alle an, Schalter weg.
 
 Ansehen, mit Ortskenntnis:
@@ -320,8 +320,8 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
 - [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].
-- [ ] **M30 Scherze:** Welche bleiben, werden anders oder kommen weg? ([Liste](scherze.md)) Wo auf Store Okseø standen Haus und Werft? Angenommen: hinter dem Anleger im Nordwesten.
-- [ ] **M31 Einstellungen und Menü:** Ton, Grafik, Verkehr, Scherze, Flüche und Schalter an einem Ort, gemerkt auf dem Gerät. Drei Entwürfe: (A) Zahnrad in der Leiste, (B) alles im Menü ☰, (C) im Pausenbild. Empfohlen: B.
+- [x] **M30 Scherze:** Beantwortet am 2026-12-29 ([Stand](scherze.md)); offen nur die Stelle auf Store Okseø. Welche bleiben, werden anders oder kommen weg? ([Liste](scherze.md)) Wo auf Store Okseø standen Haus und Werft? Angenommen: hinter dem Anleger im Nordwesten.
+- [x] **M31 Einstellungen und Menü:** B gewählt und gebaut (2026-12-29). Ton, Grafik, Verkehr, Scherze, Flüche und Schalter an einem Ort, gemerkt auf dem Gerät. Drei Entwürfe: (A) Zahnrad in der Leiste, (B) alles im Menü ☰, (C) im Pausenbild. Empfohlen: B.
 - [x] **M29 Steg C in Flensburg:** Der dritte von der Hafenspitze aus stimmt (Antwort 2026-12-29).
 - [ ] **M16 Kurzer Test auf echtem iPhone und Tablet** (D9), auch Tempo auf einem älteren Tablet (E16).
 - [x] **M17 Englische Fassung:** Freiwillige lesen gegen, oder der Eigner; sonst langsam live stellen, hinter einem Schalter (Antwort 2026-12-29, für N).
@@ -413,7 +413,7 @@ Wunsch vom 2026-12-28. **Entschieden: nur britisches Englisch.** Umfang, Ton, Be
 | Middelfart: Gammel Havn, Nyhavn, Marina | 2026-12-28 |
 | Revier Elbe und Weser, acht Orte; Mängel daraus in A bis E | 2026-12-28 |
 | Revier Flensburger Förde, 13 Orte; Mängel daraus in A, B und F | 2026-12-28 |
-| Reffen, Zeiten zum Setzen und Bergen (ausgeschaltet, Schalter `reffen`) | 2026-12-28 |
+| Reffen, Zeiten zum Setzen und Bergen (seit 2026-12-29 für alle) | 2026-12-28 |
 | Übungssteg mit schmalen Auslegern samt Lektion (seit 2026-12-29 für alle) | 2026-12-28 |
 
 Früher Erledigtes steht in `src/segelschule/neues.ts` und in den [Entscheidungen](../adr/README.md).

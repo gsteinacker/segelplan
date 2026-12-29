@@ -1,4 +1,4 @@
-// Segel setzen, bergen und reffen dauert (hinter dem Schalter „reffen“). Die Crew macht eine Arbeit zur Zeit; die Rollfock bedient der Skipper
+// Segel setzen, bergen und reffen dauert (ADR 0044; in den Einstellungen auf „sofort“ zu stellen). Die Crew macht eine Arbeit zur Zeit; die Rollfock bedient der Skipper
 // aus dem Cockpit, auch gleichzeitig (Wunsch des Eigners, 2026-12-29).
 // Reine Rechnung ohne DOM; main.ts sagt je Schritt, ob das Segel gerade Druck hat, und wendet das Ergebnis an.
 import { UNGEREFFT, type Reff } from '../model/reff';
@@ -6,13 +6,9 @@ import { UNGEREFFT, type Reff } from '../model/reff';
 export type SegelGruppe = 'head' | 'main' | 'mizzen';
 export type Arbeit = 'setzen' | 'bergen' | 'reffen';
 
-/** Dauer in Sekunden nach Segelfläche (m²) – Modell, auf flüssiges Spiel abgestimmt. Bergen geht schnell: Fall los, das Tuch fällt von selbst in die Lazy Jacks
- *  (Rückmeldung 2026-12-29). Reffen dauert wie Bergen, die Rollfock ist bei allem doppelt so schnell (Vorgabe des Eigners, 2026-12-29); echt sind für ein Reff
- *  60 bis 90 s üblich (Yachting Monthly, Cruising World) */
-export function dauer(was: Arbeit, g: SegelGruppe, flaeche: number, rolle: boolean): number {
-  const bergen = 5 + 0.15 * flaeche;
-  return g === 'head' && rolle ? bergen / 2 : was === 'setzen' ? 20 + 0.9 * flaeche : bergen;
-}
+/** Dauer in Sekunden: Setzen, Bergen und Reffen gleich schnell, die Rollfock doppelt so schnell (Vorgabe des Eigners, 2026-12-29) – Modell, auf flüssiges Spiel abgestimmt;
+ *  echt sind allein für ein Reff 60 bis 90 s üblich (Yachting Monthly, Cruising World) */
+export const dauer = (g: SegelGruppe, rolle: boolean): number => (g === 'head' && rolle ? 7.5 : 15);
 
 export interface Lauf { was: Arbeit; g: SegelGruppe; ziel: number; t: number; dauer: number; klemmt: boolean }
 export type Ereignis = 'halb' | 'fertig' | 'klemmt';

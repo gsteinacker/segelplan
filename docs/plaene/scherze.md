@@ -16,28 +16,36 @@ Beleg: „ja“ = am 2026-12-29 nachgelesen.
 
 - **Wedel, Willkomm-Höft** (Wunsch): Mast mit Hamburger Flagge und Fährhaus an der echten Stelle. Beim Vorbeifahren Durchsage mit Bootsname, Länge und Gewicht, die Flagge dippt; elbabwärts „Auf Wiedersehen“. Nicht nachts.
 - **Store Okseø** (Wunsch, Fotos des Eigners): Wer davor ankert, sieht für 22 s das gelbe Haus und die Werfthallen als Geist, danach denkt der Skipper an den roten Kutter (Foto). Stelle auf der Insel angenommen.
-- **Kneipen des Eigners** (Wunsch): Sobald das Boot fest liegt, erinnert sich der Skipper. Sønderborg Stadthafen: Fox & Hounds mit Foto, Guinness und Schach. Sønderborg Marina: Hafenbistro mit Burger und Fuglsang Black Bird. Lyø: der Kro im Dorf. Femø: Femø Kro.
+- **Kneipen des Eigners** (Wunsch): Sobald das Boot fest liegt, erinnert sich der Skipper. Sønderborg Stadthafen: Fox & Hounds mit Foto, Guinness und Schach. Sønderborg Marina: Hafenbistro mit Burger und Fuglsang Black Bird. Lyø: der Obmand im Dorf. Femø: Femø Kro.
 - **Ideenliste vom selben Tag:**
 
 | Kennung | Hafen | Was passiert | Beleg |
 |---|---|---|---|
-| `gans` | Vordingborg | Goldene Gans auf dem Gänseturm: 77 schnatternde Gänse. Der Sage nach verspottete Valdemar Atterdag so die Hanse | ja |
-| `euphemia` | Rovinj | Statue auf dem Kirchturm dreht sich mit dem Wind, der Skipper liest ihn daran ab | ja |
-| `drachen` | Dubrovnik | vor Anker: Drache über dem Boot | Drehort nicht belegt gefunden |
-| `robbe` | Hörnum | Kegelrobbe taucht am Boot auf | ja, eine Quelle |
-| `delfine`, `schweinswale` | Mali Lošinj, Middelfart | begleiten das Boot | ja |
-| `vrouwtje` | Stavoren | wirft den Ring ins Wasser, später steckt er im Fisch | ja |
-| `boerteboot` | Helgoland | will euch ausbooten, obwohl ihr schon da seid; 10 m | ja |
-| `schiffsjungen` | Hoorn | drei Bronzefiguren (1968) bewerten das Anlegen | ja |
-| `walkiefer` | Vegesack | „Da passt der Mast durch.“ | ja |
 | `semaphor` | Cuxhaven | der Skipper liest ihn vor, falsch herum | ja |
-| `krane` | Pula | Spruch zu den bunten Werftkranen, nachts | ja |
-| `noten` | Enkhuizen | Zuschauer am Ufer halten Noten hoch | erfunden |
+| `krane` | Pula | Spruch zu den bunten Werftkranen, nachts; Krane am 2026-12-29 als Fachwerk neu gebaut | ja |
 | `almanak` | Medemblik | Wetter aus dem Enkhuizer Almanak, stimmt nie | ja |
-| `jastozera`, `hummer`, `grill` | Komiža, Zaklopatica, Stončica | Worte zu den Lokalen | ja |
+| `grill` | Stončica | Konoba am Strand mit Tischen, Grill und Rauch (Lage aus OpenStreetMap, Anordnung angenommen) | ja |
 | `veere`, `terschelling` | Veere, Terschelling | Campveerse Toren, Café De Zeevaart | ja |
-| `huhn` | Lyø, Birkholm | läuft übers Deck | erfunden |
-| `moewe` | in jedem vierten Hafen | klaut das Essen aus der Hand | erfunden |
+
+**Regatten und Klassikertreffen** (Wunsch, je einmal je Sitzung nach dem Festmachen):
+
+| Kennung | Hafen | Anlass | Beleg |
+|---|---|---|---|
+| `vindoe` | Ærøskøbing | Vindö-Treffen, mit der Auguste ein anderer Spruch | vom Eigner |
+| `silverrudder` | Svendborg | Einhandrennen rund Fünen, September | ja |
+| `oehavet` | Faaborg | Øhavet på tværs: Klassiker über Ærøskøbing nach Svendborg | ja |
+| `rumregatta` | Flensburg, Museumshafen | Himmelfahrt, der Zweite bekommt den guten Rum | ja |
+| `nordseewoche` | Helgoland | Pfingsten, Rund Helgoland seit 1925 | ja |
+| `klipperrace` | Enkhuizen | Frachtsegler auf dem IJsselmeer | ja |
+| `skutsjes` | Stavoren, Lemmer | Skûtsjesilen, 14 Schiffe | ja |
+| `viska` | Vis | Viška regata aus Split, Herbst, über 1000 Segler | ja |
+| `batana` | Rovinj | Regatta der Batanas, Juni | ja |
+| `classicweek` | Dyvig | Classic Week 2024, rund 200 Klassiker | ja |
+
+Femø: nach dem Kro der Hinweis auf das Femø Jazz Festival (Anfang August). Lyø: kein Kro, sondern der Obmand (Eigner).
+
+Vom Eigner aussortiert (2026-12-29, „zu comichaft“): Goldene Gans, Euphemia, Drache, Kegelrobbe, Delfine, Schweinswale, Vrouwtje, Börteboot, Schiffsjungen, Walkiefer, Noten, Huhn, Möwe, Jastožera, Hummer Horst.
+Lehre: Worte und echte Orte ja, Trickfilmfiguren nein.
 
 Vom Eigner verworfen: Klabautermann, die Hymne am Willkomm-Höft und alle künstlichen Tierlaute (klangen nach C64). **Töne nur, wenn sie echt klingen, sonst ohne.**
 

@@ -63,30 +63,54 @@ function arena(w: Extract<Wahrzeichen, { art: 'arena' }>): THREE.Group {
   return g;
 }
 
-/** Portalkran: Beine, Turm, schräger Ausleger, Gegengewicht; Ausleger zeigt nach +x */
-function kran(w: Extract<Wahrzeichen, { art: 'kran' }>, nr: number): THREE.Mesh {
-  const teile: THREE.BufferGeometry[] = [];
-  const stab = (a: [number, number, number], b: [number, number, number], d: number) => {
+/** Werftkran auf Portal: vier Kastenbeine, Turm und Ausleger als Fachwerk, Maschinenhaus, Führerhaus, Gegengewicht, Seil und Haken; Ausleger zeigt nach +x.
+ *  Höhe aus dem Plan, die übrigen Maße geschätzt */
+function kran(w: Extract<Wahrzeichen, { art: 'kran' }>, nr: number): THREE.Group {
+  type V = [number, number, number];
+  const teile: THREE.BufferGeometry[] = [], dunkel: THREE.BufferGeometry[] = [];
+  const stab = (a: V, b: V, d: number, wohin = teile) => {
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), l = A.distanceTo(B);
     const q = new THREE.BoxGeometry(d, l, d);
     q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()));
     q.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
-    teile.push(q);
+    wohin.push(q);
   };
-  const p = w.h * 0.3, t = w.h * 0.62, s = 4.5;
-  for (const x of [-s, s]) for (const z of [-s, s]) { stab([x, 0, z], [x * 0.55, p, z * 0.55], 0.9); stab([x * 0.45, p, z * 0.45], [x * 0.25, t, z * 0.25], 0.5); }
-  teile.push(new THREE.BoxGeometry(6.5, 1.2, 6.5).translate(0, p, 0), new THREE.BoxGeometry(5, 3.4, 4).translate(-0.5, t + 1.7, 0), new THREE.BoxGeometry(3.5, 2.5, 3.5).translate(-6.5, t + 2, 0));
-  const spitze: [number, number, number] = [w.h * 0.72, w.h, 0];
-  for (const z of [-1, 1]) { stab([1.5, t + 2, z], [spitze[0], spitze[1], z * 0.3], 0.5); stab([1.5, t + 4.2, z], [spitze[0], spitze[1], z * 0.3], 0.3); }
-  stab([-2, t + 3, 0], [-1, t + 9, 0], 0.6); stab([-1, t + 9, 0], spitze, 0.18); stab([-1, t + 9, 0], [-6.5, t + 3, 0], 0.25);
+  const kasten = (l: number, h: number, b: number, x: number, y: number, z: number, wohin = teile) => wohin.push(new THREE.BoxGeometry(l, h, b).translate(x, y, z));
+  /** Fachwerk zwischen zwei Vierecken: Gurte, Riegel und Diagonalen in jedem Feld */
+  const fachwerk = (von: V[], bis: V[], felder: number, gurt: number, strebe: number) => {
+    const p = (i: number, t: number): V => [0, 1, 2].map((k) => von[i][k] + (bis[i][k] - von[i][k]) * t) as V;
+    for (let i = 0; i < 4; i++) {
+      stab(von[i], bis[i], gurt); const j = (i + 1) % 4;
+      for (let f = 0; f < felder; f++) { const a = f / felder, b = (f + 1) / felder; stab(p(i, b), p(j, b), strebe); if (f % 2) stab(p(i, a), p(j, b), strebe); else stab(p(j, a), p(i, b), strebe); }
+    }
+  };
+  const viereck = (y: number, r: number): V[] => [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, r]];
+  const p = w.h * 0.26, t = w.h * 0.56, s = 5;
+  // Portal: Fahrwerke, Beine, Riegel, Bühne mit Geländer
+  for (const z of [-s, s]) { kasten(3.4, 1.1, 1.3, -s, 0.55, z, dunkel); kasten(3.4, 1.1, 1.3, s, 0.55, z, dunkel); kasten(2 * s, 0.9, 0.7, 0, 2.6, z); }
+  for (const x of [-s, s]) for (const z of [-s, s]) stab([x, 1, z], [x * 0.62, p, z * 0.62], 1.25);
+  kasten(8, 1.3, 8, 0, p, 0); for (const q of [-3.9, 3.9]) { kasten(7.9, 0.1, 0.1, 0, p + 1.7, q); kasten(0.1, 0.1, 7.9, q, p + 1.7, 0); }
+  fachwerk(viereck(p + 0.6, 2.4), viereck(t, 1.9), 4, 0.5, 0.24);
+  // Drehkranz, Maschinenhaus mit Fensterband, Führerhaus vorn, Gegengewicht hinten
+  teile.push(new THREE.CylinderGeometry(3, 3, 0.9, 20).translate(0, t + 0.4, 0));
+  kasten(9, 3.6, 4.8, -2.6, t + 2.7, 0); kasten(9.3, 0.3, 5.1, -2.6, t + 4.6, 0, dunkel); kasten(6, 0.9, 4.9, -2.6, t + 3.3, 0, dunkel);
+  kasten(2.2, 2.4, 2, 2.6, t + 2.1, 3, teile); kasten(2.3, 1.1, 2.1, 2.7, t + 2.5, 3, dunkel); kasten(2.6, 3, 5, -8, t + 2.4, 0, dunkel);
+  // Bock über dem Haus, Ausleger, Abspannung
+  const spitze: V = [w.h * 0.72, w.h, 0], bock: V = [-2.4, t + 12, 0];
+  for (const z of [-1.7, 1.7]) { stab([0.8, t + 4.4, z], bock, 0.45); stab([-6, t + 4.4, z], bock, 0.4); }
+  const fuss: V[] = [[1.6, t + 3, -1.6], [1.6, t + 3, 1.6], [0.6, t + 5, 1.6], [0.6, t + 5, -1.6]], ende: V[] = [-0.4, 0.4, 0.4, -0.4].map((z, i) => [spitze[0], spitze[1] - (i < 2 ? 0.8 : 0), z]);
+  fachwerk(fuss, ende, 9, 0.36, 0.17);
+  for (const z of [-0.6, 0.6]) stab([bock[0], bock[1], z], [spitze[0], spitze[1], z * 0.6], 0.14, dunkel);
+  const haken = p * 0.9; for (const z of [-0.25, 0.25]) stab([spitze[0], spitze[1] - 0.5, z], [spitze[0], haken + 1.4, z], 0.09, dunkel); kasten(0.9, 1.5, 0.7, spitze[0], haken + 0.7, 0, dunkel);
   const f = (nr * 0.137) % 1;
-  // langsamer Farbwechsel, jeder Kran versetzt
+  // Langsamer Farbwechsel, jeder Kran versetzt. Scheinwerfer von unten: am Portal und am Turmfuß am hellsten, nach oben schwächer, und jede Fläche nach ihrer Richtung verschieden hell
   const m = angestrahlt(new THREE.MeshStandardMaterial({ color: ['#c9a227', '#4d7fa8', '#b9bdc0'][nr % 3], roughness: 0.7 }),
-    `(0.55 + 0.45 * cos(6.2832 * (uZeit * 0.02 + ${f.toFixed(3)} + vec3(0.0, 0.33, 0.67)))) * 0.9`, `kran-${nr}`);
-  const k = new THREE.Mesh(mergeGeometries(teile), m);
-  k.castShadow = true;
-  teile.forEach((q) => q.dispose());
-  return k;
+    `(0.5 + 0.5 * cos(6.2832 * (uZeit * 0.02 + ${f.toFixed(3)} + vec3(0.0, 0.33, 0.67)))) * (0.12 + 0.5 * exp(-fract(vHoehe / ${(w.h * 0.3).toFixed(2)}) * 1.6)) * (0.3 + 0.9 * abs(normal.x) + 0.35 * max(0.0, -normal.y))`, `kran-${nr}`);
+  const g = new THREE.Group();
+  for (const [liste, stoff] of [[teile, m], [dunkel, new THREE.MeshStandardMaterial({ color: '#3a4046', roughness: 0.85 })]] as const) {
+    const k = new THREE.Mesh(mergeGeometries(liste.map((q) => (q.index ? q.toNonIndexed() : q))), stoff); k.castShadow = true; g.add(k); liste.forEach((q) => q.dispose());
+  }
+  return g;
 }
 
 /** Glockenturm nach venezianischem Vorbild: Schaft, offene Glockenstube, Würfel, Pyramide, Figur auf der Spitze */

@@ -1,6 +1,6 @@
 # 0044 – Hafenkino: Reffen, und Segel brauchen Zeit
 
-- Status: vorgeschlagen (hinter dem Schalter `reffen`, für alle aus)
+- Status: angenommen (Schalter `reffen` am 2026-12-29 ausgebaut)
 - Datum: 2026-12-28
 
 ## Kontext
@@ -12,8 +12,9 @@ Die Segelrechnung kennt Reffs im Groß und die eingerollte Fock schon aus dem Se
 
 - **Drei Stufen je Segel** (voll, 1., 2. Reff), Knopf im Segelkasten und Tasten 8 und 9. Rollfock 30 und 52 % eingerollt, bei Stagreitern eine kleinere Fock (Annahmen).
   Der Besan wird nicht gerefft, nur geborgen.
-- **Eine Arbeit der Crew zur Zeit**, mit Dauer nach Segelfläche (`segelarbeit.ts`). Reffen dauert wie Bergen, rund 10 s (Vorgabe des Eigners, 2026-12-29). In Wirklichkeit braucht ein Reff
+- **Eine Arbeit der Crew zur Zeit** (`segelarbeit.ts`). In Wirklichkeit braucht ein Reff
   60 bis 90 s, mit Crew 2 bis 4 Minuten (Yachting Monthly, Cruising World, gelesen 2026-12-28); das war im Spiel zu zäh.
+- **Setzen, Bergen und Reffen dauern je 15 s**, bei jedem Boot, die Rollfock 7,5 s; im Menü ☰ auf „sofort“ zu stellen (Vorgaben des Eigners, 2026-12-29, nach Versuchen mit Zeiten je Segelfläche).
 - **Die Rollfock bedient der Skipper allein** aus dem Cockpit, auch während die Crew am Groß arbeitet, Leinen bedient oder Bier trinkt, und doppelt so schnell wie das Bergen der anderen Segel.
 - **Druck hält auf:** Setzen nur nahe am Wind, Bergen und Reffen nur, solange das Groß mit loser Schot auswehen kann. Sonst klemmt es und geht nach dem Anluven weiter.
 - **Halb oben zieht wie doppelt gerefft** (Annahme), damit keine eigenen Zwischenstufen zu rechnen sind.

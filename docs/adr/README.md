@@ -51,7 +51,7 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0041](0041-laubbaeume-als-bilder.md) | Hafenkino: Laubbäume als gemalte Bilder | angenommen |
 | [0042](0042-schalter.md) | Schalter: Neues ausgeschaltet live stellen, ohne Auslieferung umlegen | angenommen |
 | [0043](0043-tests-abgrenzen-und-verteilen.md) | Tests nach Importen auswählen, nebeneinander fahren, nachts alles | angenommen |
-| [0044](0044-reffen-und-segelzeiten.md) | Hafenkino: Reffen, und Segel brauchen Zeit (hinter dem Schalter `reffen`) | vorgeschlagen |
+| [0044](0044-reffen-und-segelzeiten.md) | Hafenkino: Reffen, und Segel brauchen Zeit | angenommen |
 | [0045](0045-schwimmstege-mit-auslegern.md) | Hafenkino: Ausleger an Schwimmstegen, die niemanden tragen | angenommen |
 | [0046](0046-startbildschirm-mit-fotokacheln.md) | Hafenkino: Startbildschirm mit Fotokacheln | angenommen |
 | [0047](0047-fernes-ufer-und-ferne-feuer.md) | Hafenkino: feines Gelände, das Ufer jenseits des Hafens und ferne Feuer | angenommen |

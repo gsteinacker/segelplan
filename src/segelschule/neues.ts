@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Reffen, wenn es aufbrist', vorn: true,
+    text: 'Bei viel Wind verkleinerst du jetzt Groß und Vorsegel in zwei Stufen und startest gleich gerefft, wenn es stark weht. Setzen, Bergen und Reffen brauchen ein paar Sekunden, die Rollfock geht auch ohne Crew. Wer nicht warten mag, stellt im Menü ☰ auf „sofort“. Dort liegen jetzt auch Ton, Bildqualität und Schiffsverkehr.',
+    bild: { name: 'reffen', alt: 'Zweimaster mit gerefftem Groß und kleiner Fock legt sich bei viel Wind auf die Seite' },
+    link: { href: '/hafenkino/?boot=auguste&stelle=0%2C-600%2C45%2C5&wind=24%2C100&segel=1', text: 'Bei 24 Knoten reffen' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Hot Dogs bei Annies Kiosk', vorn: true,
     text: 'Vor den Ochseninseln in der Flensburger Förde darfst du jetzt an Annies Kiosk festmachen. Was dann passiert, riecht deine Crew zuerst. Und auch in anderen Häfen lohnt es sich, die Augen offen zu halten.',
     bild: { name: 'annies-kiosk', alt: 'Anna und Ben sitzen mit Hot Dog und Bier im Cockpit, hinter ihnen Steg und Strand vor Annies gelbem Kiosk' },

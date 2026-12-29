@@ -148,6 +148,8 @@ export function oeffneFeedback() {
 }
 
 /** Seite anmelden; liefert den Knopf für die Kopfleiste */
+/** ohne eigenen Knopf: Feedback über das Menü ☰ */
+export function feedbackAngaben(q: FeedbackQuelle) { quelle = q; }
 export function feedbackKnopf(q: FeedbackQuelle): HTMLButtonElement {
   quelle = q;
   const b = el('button', { type: 'button', class: 'tb-toggle fb-knopf', title: 'Feedback geben: Fehler, Ideen, Unverständliches', 'aria-label': 'Feedback geben' }, '💬', el('span', { class: 'fb-lbl' }, ' Feedback'));

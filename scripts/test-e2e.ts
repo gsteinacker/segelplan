@@ -682,13 +682,14 @@ const TESTS: Record<string, () => Promise<void>> = {
     });
     const info = (t: string) => page.waitForFunction((x) => document.querySelector('.fb-info')!.textContent!.includes(x), { timeout: 5000 }, t).then(() => true, () => false);
     const TEXT = 'Zeile 1 & mehr\nkrs 100 % ä?';
-    for (const [pfad, app, knopf] of [['segelschule/', 'Startseite', '[data-feedback]'], ['segelschule/hilfe/', 'Hilfe', '[data-feedback]'], ['segelplan/', 'Segelplan', '.fb-knopf'], ['hafenkino/', 'Hafenkino', '.fb-knopf'], ['kartentisch/?karte=suedsee', 'Kartentisch', '.fb-knopf']]) {
+    for (const [pfad, app, knopf] of [['segelschule/', 'Startseite', '[data-feedback]'], ['segelschule/hilfe/', 'Hilfe', '[data-feedback]'], ['segelplan/', 'Segelplan', '.fb-knopf'], ['hafenkino/', 'Hafenkino', '.fb-menue'], ['kartentisch/?karte=suedsee', 'Kartentisch', '.fb-knopf']]) {
       // 3D-Bild ohne Grafikkarte zu zäh (ADR 0022) – diese beiden Seiten nur auf dem eigenen Rechner
       if (process.env.CI && /^(segelplan|hafenkino)/.test(pfad)) continue;
       for (const [breite, hoehe] of [[1600, 1000], [1024, 768], [390, 844]]) {
         await page.setViewport({ width: breite, height: hoehe });
         await page.goto(base + pfad, { waitUntil: 'networkidle0' });
         await page.waitForSelector(knopf);
+        if (knopf === '.fb-menue') await page.$eval('.sitenav-btn', (b) => (b as HTMLElement).click());
         const r = await page.$eval(knopf, (b) => { const x = b.getBoundingClientRect(); return { l: x.left, r: x.right, b: x.width }; });
         ok(r.b > 0 && r.l >= 0 && r.r <= breite, `${app} (${breite}): Knopf im Bild (${Math.round(r.l)}–${Math.round(r.r)})`);
       }
@@ -2101,7 +2102,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = 'Bier';
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.setViewport({ width: 1200, height: 800 });
-    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.segelzeit', 'aus'); localStorage.setItem('hafen.qualitaet', 'einfach'); });
     await page.goto(`${base}hafenkino/?boot=hr352&hafen=ochseninseln`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
     const r = await page.evaluate(async () => {
@@ -2147,7 +2148,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => { (document.querySelector('#startdock .los') as HTMLButtonElement).click(); const H = (window as any).__hafen; H.setTask('frei'); H.st.windKn = 3; H.setPaused(false); });
       await sleep(1500); const vorher = geladen.length;
       await page.evaluate(tu);
-      const worte = await page.waitForFunction(() => { const t = [...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' '); return /Willkommen in Hamburg|Wirtschaft|Fox & Hounds|Black Bird|Kro/.test(t) && t; }, { timeout: 30000 }).then((h) => h.jsonValue(), () => '');
+      const worte = await page.waitForFunction(() => { const t = [...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' '); return /Willkommen in Hamburg|Wirtschaft|Fox & Hounds|Black Bird|Kro|Obmand/.test(t) && t; }, { timeout: 30000 }).then((h) => h.jsonValue(), () => '');
       const bild = await page.evaluate(() => !!document.querySelector('#fluch.on img')); await ctx.close();
       ok(!errors.length, `Scherz ${hafen}: keine Fehler (${errors[0] ?? ''})`);
       return { vorher, worte: String(worte), bild };
@@ -2159,7 +2160,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const fest = "{ const H = window.__hafen, m = H.mooring; H.setTask('ablegen'); const s = { ...H.sim }, l = Object.values(m.lines).filter((q) => q.att).map((q) => [q.def.id, q.side]); H.setTask('frei'); Object.assign(H.sim, s, { u: 0, v: 0, r: 0 }); for (const [i, d] of l) m.fastNow(i, d); }";
     const f = await lauf('soenderborg-stadt', fest);
     ok(f.bild && /Fox/.test(f.worte), `Sønderborg: Erinnerung mit Foto (${f.worte})`);
-    for (const [h, wort] of [['soenderborg', /Black Bird/], ['lyoe', /Kro/], ['femoe', /Femø Kro/]] as const) { const r = await lauf(h, fest); ok(wort.test(r.worte), `${h}: Erinnerung nach dem Festmachen (${r.worte})`); }
+    for (const [h, wort] of [['soenderborg', /Black Bird/], ['lyoe', /Obmand/], ['femoe', /Femø Kro/]] as const) { const r = await lauf(h, fest); ok(wort.test(r.worte), `${h}: Erinnerung nach dem Festmachen (${r.worte})`); }
   },
   async hafenSzenen() {
     // ?scherz=kennung stellt das Boot an Ort und Stelle; dazu das Essen auf Klick aufs Bier: Hot Dogs in Dänemark, Fischbrötchen in Deutschland, sonst nur Bier, je Hafen einmal
@@ -2172,7 +2173,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       if (wort) { await page.waitForFunction((q) => new RegExp(q).test([...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' ')), { timeout: 45000 }, wort.source).catch(() => 0); const w = await worte(); ok(wort.test(w) && !errors.length, `Szene ${scherz} in ${hafen} (${w} ${errors[0] ?? ''})`); }
       return { page, worte, errors, ende: () => ctx.close() };
     };
-    for (const [h, id, wort] of [['lyoe', 'huhn', /Huhn/], ['enkhuizen', 'noten', /Wertung/]] as const) await (await lauf(h, id, wort)).ende();
+    for (const [h, id, wort] of [['aeroeskoebing', 'vindoe', /Vindö/], ['femoe', 'femoe', /Jazz/], ['stoncica', 'grill', /Grill/]] as const) { const r = await lauf(h, id, wort); ok(!r.errors.length, `${h}: keine Fehler (${r.errors[0] ?? ''})`); await r.ende(); }
     // Eine unbekannte Kennung stellt nur das Boot nicht um: hier selbst festmachen
     for (const [h, wort] of [['svendborg', /Hot Dogs|Pølser/], ['wackerballig', /Fischbrötchen/], ['medemblik', null]] as const) {
       const r = await lauf(h, 'keiner', null), klick = () => r.page.evaluate(() => (document.querySelector('.hs-leinen .bier') as HTMLElement).click()), stand = () => r.page.evaluate(() => { const m = (window as any).__hafen.mooring; return { weg: !!m.amKiosk, bier: !!m.gather }; });
@@ -2337,19 +2338,23 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenReffen() {
-    // Schalter „reffen“ (ADR 0044) in beiden Stellungen: aus wie bisher (sofort, kein Knopf), an mit Knopf, Zeiten und gerefftem Start
+    // Reffen (ADR 0044): Knopf und gereffter Start; Segel brauchen Zeit, in den Einstellungen auf „sofort“ umzustellen
     for (const [w, h, an] of [[1280, 800, false], [1280, 800, true], [390, 844, true]] as const) {
-      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `${w}px, Schalter ${an ? 'an' : 'aus'}`;
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `${w}px, ${an ? 'dauert' : 'sofort'}`;
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352&stelle=0,-600,45,5&wind=24,45&segel=1&probe=${an ? '' : '-'}reffen`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352&stelle=0,-600,45,5&wind=24,45&segel=1`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      if (!an) { // im Menü ☰ umstellen
+        const t = await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLElement).click(); const b = document.getElementById('einst-segelzeit')!; b.click(); const r = b.getBoundingClientRect(), t = b.textContent; (document.querySelector('.sitenav-btn') as HTMLElement).click(); return [t, r.width > 0, localStorage.getItem('hafen.segelzeit')].join(); });
+        ok(/sofort,true,aus$/.test(t), `${wo}: im Menü umgestellt (${t})`);
+      }
       await page.evaluate(() => (document.querySelector('#startdock .los') as HTMLElement).click()); await sleep(500);
       const stand = () => page.evaluate(() => { const b = document.querySelector('.reffbtn') as HTMLElement, H = (window as any).__hafen, k = document.querySelector('.hs-sail')!.getBoundingClientRect(); return { knopf: !b.hidden && b.offsetWidth > 0, text: b.textContent, up: H.st.up.main as boolean, arbeit: H.arbeit.laeufe[0]?.was ?? null, reff: { ...H.arbeit.reff }, raus: [...document.querySelectorAll('.sailacts button')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.bottom > k.bottom || r.right > k.right); }) }; });
       let s = await stand();
-      ok(s.knopf === an && (s.reff.main > 0) === an && !s.raus, `${wo}: Knopf ${s.knopf}, Start im ${s.reff.main}. Reff, Knöpfe im Kasten`);
-      // im Wind bergen: aus = sofort, an = dauert
+      ok(s.knopf && s.reff.main > 0 && !s.raus, `${wo}: Knopf ${s.knopf}, Start im ${s.reff.main}. Reff, Knöpfe im Kasten`);
+      // im Wind bergen: sofort oder mit Zeit
       await page.evaluate(() => { (window as any).__imWind = setInterval(() => { const H = (window as any).__hafen; H.sim.psi = Math.PI / 4; H.sim.u = H.sim.v = H.sim.r = 0; }, 5); });
       await page.waitForFunction(() => (window as any).__hafen.lastForces?.sail?.luff > 0.5, { timeout: 10000 }).catch(() => {}); await sleep(300);
       await page.evaluate(() => (window as any).__hafen.toggleSail('main'));

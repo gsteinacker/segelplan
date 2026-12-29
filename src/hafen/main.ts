@@ -35,7 +35,7 @@ import { buildPlanHarbor, schwojen } from './planHarbor';
 import { PILOTS } from './pilots';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind, merkeLauf, SCHWELL_PENDEL, type HarborLesson, type Laufwerte, type LessonApi } from './lessons';
 import { HarborSound } from './sound';
-import { feedbackKnopf } from '../ui/feedback';
+import { feedbackAngaben } from '../ui/feedback';
 import { siteNav } from '../ui/siteNav';
 import { ManOverboard, MOB_NAME, MobView } from './mob';
 import { deckHeight } from '../model/rig';
@@ -57,7 +57,8 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { an as schalter, ladeSchalter, probeText } from '../ui/schalter';
+import { ladeSchalter, probeText } from '../ui/schalter';
+import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
 import { dauer as arbeitsdauer, Segelarbeit, type Arbeit, type Ereignis, type Lauf } from './segelarbeit';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../model/rig';
@@ -241,7 +242,6 @@ const bildrate = new Bildrate((stark) => {
   if (stage.qualitaet === 'normal') stage.water.setWolken(false);
   merkeGesunken(stage.qualitaet);
   qualBtn.title = `Bild ruckelte, darum eine Stufe einfacher. ${qualTitel}`;
-  flash(qualBtn);
 });
 stage.onRawFrame.push((dt) => bildrate.tick(dt));
 
@@ -456,7 +456,8 @@ function rebuildHarbor() {
   quelleHaeuser.hidden = !harbor.haeuser?.gemessen;
   quelleBaeume.hidden = !harbor.umgebung?.baumdecke;
   quelleHoehen.hidden = !harbor.fern;
-  quelleLuftbild.hidden = !harbor.gastro && !harbor.abstellplatz && !harbor.platzLuftbild; luftbildWas.textContent = harbor.gastro ? ', Tische am Kai' : harbor.abstellplatz ? ', Parkplätze' : ', Liegeplätze';
+  const tische = harbor.gastro && harbor.nation === 'DE'; // andernorts sind die Tische angenommen
+  quelleLuftbild.hidden = !tische && !harbor.abstellplatz && !harbor.platzLuftbild; luftbildWas.textContent = tische ? ', Tische am Kai' : harbor.abstellplatz ? ', Parkplätze' : ', Liegeplätze';
   quelleTiefen.replaceChildren(ausDybdemodel(harbor.depth) ? el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Danmarks Dybdemodel (Geodatastyrelsen)') : ausRws(harbor.depth) ? el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Rijkswaterstaat') : 'EMODnet');
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
@@ -775,7 +776,7 @@ const ich = { x: 0, y: 0, psi: 0, loa: 0, beam: 0, vx: 0, vy: 0 };
 const meinBoot = () => { ich.x = sim.x; ich.y = sim.y; ich.psi = sim.psi; ich.loa = st.boat.hull.loa; ich.beam = st.boat.hull.beam; ich.vx = sim.u * Math.cos(sim.psi) - sim.v * Math.sin(sim.psi); ich.vy = sim.u * Math.sin(sim.psi) + sim.v * Math.cos(sim.psi); return ich; };
 function setzeVerkehr() {
   verkehrsbild?.entferne(); verkehr = null; verkehrsbild = null; russ = { nr: -1, seit: 0 };
-  const faehrt = !!harbor.verkehr && !lesson && !demo.on && mode === 'frei' && !imToern;
+  const faehrt = !!harbor.verkehr && !lesson && !demo.on && mode === 'frei' && !imToern && eingestellt('verkehr');
   laufeAus(faehrt);
   if (!harbor.verkehr || !faehrt) return;
   verkehr = new Verkehr(harbor.verkehr, harbor, meinBoot(), Math.random() * 4e9);
@@ -1258,23 +1259,18 @@ function updateRaffer(dt: number) {
 const pauseBtn = el('button', { type: 'button', class: 'ghost' });
 // Darstellungsstufe: Knopf schaltet reihum, gespeichert im Browser
 const qualTitel = 'Bildqualität: Einfach, Normal (Wellen und Wolken als Modell, Kantenglättung) oder Hoch (dazu Spiegelbilder im Wasser, Schatten in Ecken und Kontakten, weiter reichende Schatten)';
-const qualBtn = el('button', { type: 'button', class: 'ghost', id: 'qualbtn', title: qualTitel });
-function renderQualBtn() { qualBtn.replaceChildren('✨', el('span', { class: 'tb-lbl' }, ' ' + QUALITAETEN.find(([q]) => q === stage.qualitaet)![1])); }
-qualBtn.addEventListener('click', () => {
+const qualZeile = zeile('✨ Bildqualität', qualTitel, () => QUALITAETEN.find(([q]) => q === stage.qualitaet)![1], () => {
   const i = QUALITAETEN.findIndex(([q]) => q === stage.qualitaet);
   qualBtn.title = qualTitel;
   setQualitaet(QUALITAETEN[(i + 1) % QUALITAETEN.length][0]);
-});
+}, 'qualbtn'), qualBtn = qualZeile.knopf;
+function renderQualBtn() { qualZeile.zeige(); }
 setQualitaet(startQualitaet(geraet(stage.renderer.getContext(), stage.renderer.capabilities.maxTextureSize)), false);
-const helpBtn = el('a', { class: 'ghost applink only-mouse', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?');
 pauseBtn.addEventListener('click', () => setPaused(!st.paused));
-// Ton: Schalter in der Kopfleiste und Taste T, gespeichert im Browser
+// Ton: Schalter im Menü ☰ und Taste T, gespeichert im Browser
 const sound = new HarborSound(localStorage.getItem('hafen.ton') !== 'aus');
-const soundBtn = el('button', { type: 'button', class: 'ghost', title: 'Ton ein/aus (T)' });
-function renderSoundBtn() { soundBtn.textContent = sound.enabled ? '🔊' : '🔇'; }
-function setSound(on: boolean) { sound.trotzStumm(on); sound.setEnabled(on); sound.start(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); renderSoundBtn(); }
-renderSoundBtn();
-soundBtn.addEventListener('click', () => setSound(!sound.enabled));
+const tonZeile = zeile('🔊 Ton', 'Ton ein/aus (T)', () => (sound.enabled ? 'an' : 'aus'), () => setSound(!sound.enabled), 'tonbtn');
+function setSound(on: boolean) { sound.trotzStumm(on); sound.setEnabled(on); sound.start(); localStorage.setItem('hafen.ton', on ? 'an' : 'aus'); tonZeile.zeige(); }
 // Browser erlauben Ton erst nach einer Bedienung. Beim Finger zählt dafür erst das Loslassen (HTML: pointerup, touchend), das Berühren allein nicht
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const) window.addEventListener(ev, () => { sound.start(); }, { capture: true });
 function setPaused(p: boolean) { st.paused = p; pauseBtn.replaceChildren(p ? '▶' : '⏸', el('span', { class: 'tb-lbl' }, p ? ' Weiter' : ' Pause')); }
@@ -1284,8 +1280,7 @@ neuBtn.addEventListener('click', () => oeffneLeiste());
 const weiterBtn = el('button', { type: 'button', class: 'ghost', id: 'weiterbtn' }, 'Weiterfahren');
 weiterBtn.addEventListener('click', () => schliesseLeiste());
 const stelleBtn = el('button', { type: 'button', class: 'ghost', id: 'stellebtn', title: 'Stelle merken, als Link teilen oder eine gemerkte anfahren', 'aria-label': 'Stelle merken' }, '📍');
-const hilfeLink = el('a', { class: 'ghost applink', id: 'hilfelink', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener' }, 'So geht’s');
-const feedbackBtn = feedbackKnopf({
+feedbackAngaben({
   app: 'Hafenkino',
   angaben: () => ({ Boot: st.boat.name, Hafen: harbor.name, Lektion: lesson?.title, Aufgabe: mode === 'aufgabe' ? st.task : null, Probe: probeText() }),
   // das Boot soll beim Schreiben nicht weiterfahren
@@ -1293,9 +1288,16 @@ const feedbackBtn = feedbackKnopf({
 });
 topbar.append(
   el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
-  camSeg.root, camBtn, planBtn, rafferBtn, el('div', { class: 'grow' }), hilfeLink, qualBtn, soundBtn, helpBtn, feedbackBtn, stelleBtn, neuBtn, pauseBtn, weiterBtn,
+  camSeg.root, camBtn, planBtn, rafferBtn, el('div', { class: 'grow' }), stelleBtn, neuBtn, pauseBtn, weiterBtn,
 );
-topbar.prepend(siteNav('hafen', () => st.boat.id));
+// Alles Einstellbare liegt im Menü ☰, nicht in der Leiste (Auswahl des Eigners, 2026-12-29)
+topbar.prepend(siteNav('hafen', () => st.boat.id, [
+  tonZeile.knopf, qualBtn,
+  schalterzeile('segelzeit', '⛵ Segel setzen und reffen', 'Wie im echten Leben ein paar Sekunden warten, oder alles sofort (0 s)', ['dauert', 'sofort']),
+  schalterzeile('verkehr', '🚢 Schiffsverkehr', 'Vorbeifahrende Schiffe beim freien Fahren', undefined, () => setzeVerkehr()),
+  schalterzeile('scherze', '🎈 Überraschungen', 'Kleine Szenen und Geschichten in den Häfen'),
+  schalterzeile('fluchen', '🤬 Skipper flucht', 'Wenn etwas schiefgeht'),
+]));
 
 function setHarbor(id: string) {
   st.harbor = id;
@@ -1840,7 +1842,6 @@ function setText(e: HTMLElement, t: string) { if (e.textContent !== t) e.textCon
 function setFlag(e: HTMLElement, k: 'hidden' | 'disabled', v: boolean) { if ((e as HTMLButtonElement)[k] !== v) (e as HTMLButtonElement)[k] = v; }
 function setAttr(e: HTMLElement, k: string, v: string) { if (e.getAttribute(k) !== v) e.setAttribute(k, v); }
 /** kurzes Aufleuchten als Rückmeldung auf einen Klick */
-function flash(b: HTMLElement) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
 const LINE_BTN_TITLE = 'ausbringen: Ein freies Crewmitglied nimmt die Leine, geht damit zur Bordwand auf der Landseite und steigt über, sobald sie höchstens 1 m vom Land ist und das Boot kaum Fahrt macht. Steht schon jemand an Land, wird die Leine zugeworfen; an Dalben und Bojen mit Lasso bzw. Bootshaken. Ist gerade niemand frei, wird die Leine vorgemerkt. – los: Leine loswerfen (auf Slip von Bord, sonst von jemandem an Land).';
 /** Leinenknopf: fest, los, stopp oder belegen – je nach Zustand */
 function lineAction(id: LineId, anchor: ShorePoint | null = null, slip = false) {
@@ -2208,8 +2209,8 @@ function setzeSegel(g: SheetGroup, oben: boolean) {
   applySails();
   showToast(`${g === 'main' ? 'Groß' : g === 'mizzen' ? 'Besan' : 'Vorsegel'} ${st.up[g] ? 'gesetzt' : 'geborgen'}`, 'info');
 }
-// Reffen und Segelzeiten (Schalter „reffen“, ADR 0044): In Lektionen und Vorführungen bleibt alles wie bisher, ihre Zeiten sind darauf abgestimmt
-function mitZeit() { return schalter('reffen') && !lesson && !demo.on; }
+// Reffen und Segelzeiten (ADR 0044): In Lektionen und Vorführungen bleibt alles wie bisher, ihre Zeiten sind darauf abgestimmt
+function mitZeit() { return !lesson && !demo.on; }
 const SEGELNAME: Record<SheetGroup, string> = { main: 'Groß', mizzen: 'Besan', head: 'Vorsegel' };
 function rolle() { return st.boat.rig.handling === 'rollfock'; }
 /** Die Rollfock bedient der Skipper aus dem Cockpit: Bier, Leinen und Arbeit am Groß halten ihn nicht auf */
@@ -2224,11 +2225,15 @@ const besetzt = (g: SheetGroup) => crewSagt(mooring.sprecher(), `Die Crew ist no
 /** Schot, wie sie vor der Arbeit stand: Dafür wirft die Crew sie los, damit das Tuch keinen Druck hat */
 let schotVorher: number | null = null;
 function beginneArbeit(was: Arbeit, g: SheetGroup, ziel = 0) {
-  const flaeche = buildRig(st.boat, DEFAULT_TRIMS).sails.filter((s) => (g === 'head' ? s.headsail : s.role === g)).reduce((q, s) => q + sailArea(s), 0);
-  const lauf = arbeit.beginne(was, g, arbeitsdauer(was, g, flaeche, rolle()), ziel);
+  if (!eingestellt('segelzeit')) { // „sofort“ in den Einstellungen
+    if (was !== 'reffen') { setzeSegel(g, was === 'setzen'); return; }
+    if (g !== 'mizzen') { arbeit.reff[g] = ziel as 0 | 1 | 2; applySails(); showToast(`${SEGELNAME[g]}: ${reffText(g, ziel, rolle())}`, 'ok'); }
+    return;
+  }
+  const lauf = arbeit.beginne(was, g, arbeitsdauer(g, rolle()), ziel);
   if (g !== 'head') { schotVorher = st.sheet[g]; if (was !== 'setzen') st.sheet[g] = SCHOT_MAX.achtern; }
   const text = was === 'setzen' ? 'wird gesetzt' : was === 'bergen' ? 'wird geborgen' : ziel ? 'wird gerefft' : 'wird ausgerefft';
-  showToast(`${SEGELNAME[g]} ${text}: rund ${Math.round(lauf.dauer / 5) * 5} s (Modell)${g === 'head' ? '' : '. So lange nicht abfallen, sonst bekommt es Druck'}.`, 'info');
+  showToast(`${SEGELNAME[g]} ${text}: rund ${Math.round(lauf.dauer)} s (Modell)${g === 'head' ? '' : '. So lange nicht abfallen, sonst bekommt es Druck'}.`, 'info');
 }
 /** Hat das Segel an Mast und Rutschern Druck? Beim Setzen zählt der Winkel zum Wind, sonst, ob es mit offener Schot auswehen kann */
 function hatDruck(g: SheetGroup): boolean {
@@ -2480,7 +2485,7 @@ function crewSagt(wer: string, text: string) {
 }
 /** Bei Mensch über Bord bleibt er ernst */
 function fluche(grund: Fluchgrund, heftig = false): boolean {
-  if (einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return false;
+  if (!eingestellt('fluchen') || einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return false;
   const wort = laune.sagt(grund, performance.now() / 1000, heftig);
   if (!wort) return false;
   skipperSagt(wort);
@@ -2640,14 +2645,11 @@ const scherze = new Scherze(params.get('scherz'));
 const buehne = (): Buehne => ({
   mooring, x: sim.x, y: sim.y, loa: st.boat.hull.loa, fahrt: Math.hypot(sim.u, sim.v), festeLeinen: festeLeinen(), bier: mooringView.cheers, crewSagt, skipperSagt,
   vx: sim.u * Math.cos(sim.psi) - sim.v * Math.sin(sim.psi), ankert: !!mooring.lines.anker.att && !mooring.lines.anker.running, windKn: st.windKn, windNach: rad(90 - st.windFromDeg) + Math.PI, nacht: stage.nacht, szene: stage.scene,
-  schiff: { name: eigenerName(st.boat)[0], hafen: eigenerName(st.boat)[1], laenge: st.boat.hull.loa, tonnen: st.boat.hull.displacement / 1000, motor: !!st.boat.motor },
+  schiff: { name: eigenerName(st.boat)[0], typ: st.boat.name, hafen: eigenerName(st.boat)[1], laenge: st.boat.hull.loa, tonnen: st.boat.hull.displacement / 1000, motor: !!st.boat.motor },
   schau: (x, y, dauer, hoch, abstand) => schwenke(dauer, [x, y], hoch, abstand),
   nahe: (dauer) => schwenke(dauer, 'boot'),
-  psi: sim.psi, windAus: st.windFromDeg, wasser: boatGroup.position.y, breite: st.boat.hull.beam, isst: mooringView.cheers && mooringView.hotdogs && mooringView.seitProst > 3,
-  boot: boatGroup, deck: (x) => deckHeight(st.boat, st.boat.hull.loa / 2 - x), frei: isWater, ganzFrei: (r) => Array.from({ length: 12 }, (_, i) => (i / 6) * Math.PI).every((w) => isWater(sim.x + r * Math.cos(w), sim.y + r * Math.sin(w))),
-  freieSeite: ([vor, stb]) => { const c = Math.cos(sim.psi), s = Math.sin(sim.psi), frei = (q: number) => isWater(sim.x + vor * c + q * s, sim.y + vor * s - q * c); return [vor, frei(stb) || !frei(-stb) ? stb : -stb]; },
+  psi: sim.psi, windAus: st.windFromDeg, wasser: boatGroup.position.y, breite: st.boat.hull.beam,
   land: landZ, uferplatz, crew: (text) => { if (mooring.crew.length) crewSagt(mooring.sprecher(), text); else skipperSagt(text); },
-  klau: () => { mooringView.geklaut = true; return mooring.crew[0]?.name ?? null; }, rausch: (hz, dauer, laut) => sound.rausch(hz, dauer, laut),
   traegt: (speise) => { mooringView.speise = speise; },
   hotdogs: () => { if (mooringView.speise.plop) sound.plop(mooring.crew.length); setzeBier(true, bierVonHand); mooringView.hotdogs = true; schwenke(SCHWENK); },
 });
@@ -2671,7 +2673,7 @@ stage.controls.addEventListener('start', () => { schwenk = 0; });
 function bierUndScherze(dt: number) {
   if (mob.st.inWater && mooringView.cheers) setzeBier(false);
   if (bierVonHand && mooringView.seitProst > SCHLUCK && festeLeinen() < 2) { setzeBier(false); crewSagt(mooring.sprecher(), sprueche.weiter.zieh()); }
-  if (!lesson && !demo.on && !einstellen && st.task === 'frei') scherze.schritt(buehne, sim.x, sim.y, dt);
+  if ((eingestellt('scherze') || params.get('scherz')) && !lesson && !demo.on && !einstellen && st.task === 'frei') scherze.schritt(buehne, sim.x, sim.y, dt);
 }
 /** Bier von Hand (sonst nach geschaffter Aufgabe und zu den Hot Dogs): alle ins Cockpit, anstoßen; noch einmal tippen beendet es */
 function anlegebier() {

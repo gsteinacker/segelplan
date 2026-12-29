@@ -165,6 +165,15 @@ try {
         S.camera.position.set(f.x - 2, 5, -(f.y + 74)); S.controls.target.set(f.x - 17, 9, -f.y); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
     } },
+    // Auguste im 2. Reff bei 24 kn hoch am Wind, von Lee
+    { name: 'reffen', pfad: 'hafenkino/?boot=auguste&hafen=ochseninseln&zeit=tag&stelle=300,-600,150,5&wind=24,300&segel=1', tun: async (p) => {
+      await los(p); await sleep(500);
+      await p.evaluate(async () => { const H = (window as any).__hafen, z = H.zeit; H.arbeit.reff = { head: 2, main: 2 }; H.toggleSail && (H.st.sheet.main = null); H.setPaused(false);
+        const psi = ((90 - 300 + 50) * Math.PI) / 180; H.sim.psi = psi; H.sim.u = 3; while (H.zeit - z < 12) { H.sim.psi = psi; H.sim.r = 0; await new Promise(requestAnimationFrame); }
+        H.setPaused(true); H.setCam('frei'); const S = H.stage, s = H.sim; S.controls.enableDamping = false; S.controls.minDistance = 0; S.controls.maxDistance = 1e4; S.controls.maxPolarAngle = Math.PI;
+        const w = psi + 0.75; S.camera.position.set(s.x + 24 * Math.cos(w), 4, -(s.y + 24 * Math.sin(w))); S.controls.target.set(s.x, 5.5, -s.y); });
+      await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
+    } },
     // Hot Dogs und Bier im Cockpit, dahinter Annies Kiosk
     { name: 'annies-kiosk', pfad: 'hafenkino/?boot=hr352&hafen=ochseninseln&zeit=tag', tun: async (p) => {
       await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' })); await los(p);
