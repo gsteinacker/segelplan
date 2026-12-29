@@ -38,6 +38,7 @@ import { ausruf } from '../src/hafen/bekannte';
 import { bahn, imRuss, lageAuf, typ, umriss, Verkehr, type Fahrt, type Ich } from '../src/hafen/verkehr';
 import { Bildrate, stufeFuer } from '../src/view/quality';
 import { stegPfaehle } from '../src/view/pfahlwerk';
+import { istHalle } from '../src/view/mauerwerk';
 import { gekappt, walmdach } from '../src/view/walmdach';
 import { ladeAllePlaene, ladePlan, PLANS } from '../src/hafen/plans';
 import { Brueckenstau } from '../src/hafen/brueckenstau';
@@ -1017,6 +1018,12 @@ if (dran()) {
 if (dran()) {
   const ah = buildPlanHarbor(b, PLANS.find((q) => q.id === 'aeroeskoebing')!), huetten = [...ah.buildings, ...(ah.stadt ?? [])].filter((q) => q.fest);
   report('Ærøskøbing: Badehäuschen am Vesterstrand', huetten.length >= 35 && huetten.length <= 50 && new Set(huetten.map((q) => q.color)).size >= 5 && huetten.every((q) => q.h < 8), `${huetten.length} Häuschen, ${new Set(huetten.map((q) => q.color)).size} Farben`);
+}
+
+// Stade: Das große Haus am Startplatz ist über der Hallengröße, hat aber einen eigenen Eintrag und bleibt ein Klinkerhaus mit Fenstern
+{
+  const sh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'stade')!), h = [...sh.buildings, ...(sh.stadt ?? [])].filter((q) => q.halle === false);
+  report('Stade: Haus am Startplatz ist keine Halle', h.length === 1 && !!h[0].pts && istHalle(h[0].pts) && h[0].color === '#a5553f', `${h.length} Haus, Wand ${h[0]?.color}`);
 }
 
 // Faaborg: Altstadt aus den Häuserblocks der Karte, Schiffe als feste Hindernisse, Start und Einfahrt bleiben frei davon
