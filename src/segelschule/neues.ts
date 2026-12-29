@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Die Alexandra unter Dampf', vorn: true,
+    text: 'In Flensburg fährt der Salondampfer Alexandra von 1908 vorbei, mit langer Rauchfahne. Bleib in Luv, sonst hörst du, was der Skipper von Ruß auf dem Teakdeck hält. Und am Ostufer liegt jemand, den er kennt.',
+    bild: { name: 'alexandra', alt: 'Schwarz-weißer Dampfer mit gelbem Schornstein zieht eine dunkle Rauchfahne durch den Flensburger Hafen' },
+    link: { href: '/hafenkino/?hafen=flensburg', text: 'Nach Flensburg' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Schiffe kommen vorbei',
     text: 'Beim freien Fahren bist du nicht mehr allein: Auf der Elbe ziehen Containerschiffe vorbei, auf der Weser pendelt die Fähre, im Svendborgsund kommen Fähren und Kutter, auf dem IJsselmeer Plattbodenschiffe. Ihr Schwell erreicht auch dich. Liegst du im Weg, hupen sie.',
     link: { href: '/hafenkino/?hafen=vegesack', text: 'Nach Vegesack' },

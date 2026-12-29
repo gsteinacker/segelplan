@@ -31,6 +31,7 @@ import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
 import { buildGastro } from './gastro';
+import { buildAbstellplaetze } from './parkplatz';
 import { KuehView } from './kuehe';
 import { hausPfaehle, stegPfaehle } from './pfahlwerk';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
@@ -341,6 +342,8 @@ export class HarborView {
     const steht = this.tiefer; this.tiefer = 0; this.setWasserstand(steht);
   }
   kuehe: KuehView | null = null;
+  /** Schiffe, die beim freien Fahren mitfahren und dann nicht am Kai liegen */
+  ausflug: THREE.Group | null = null;
   private feld: Bootsfeld | null = null;
   /** um so viel (m) liegen Land, Kaimauern und Pfähle tiefer als bei mittlerem Wasserstand (Tide) */
   private tiefer = 0;
@@ -402,6 +405,7 @@ export class HarborView {
     this.group.add(ls.group);
     if (h.promenade) this.group.add(buildPromenade(h));
     if (h.gastro) this.group.add(buildGastro(h));
+    if (h.abstellplatz) this.group.add(buildAbstellplaetze(h));
     if (h.kuehe) {
       // Boden aus dem Bild: Am Ufer läuft der Hang flach aus, mit der Geländehöhe allein schwebten sie
       const strahl = new THREE.Raycaster(), flach = h.areas.find((a) => a.kind === 'land')?.top ?? 1.3;
@@ -432,7 +436,11 @@ export class HarborView {
       this.group.add(m);
       gs.forEach((g) => g.dispose());
     }
-    if (h.schiffe) this.group.add(buildSchiffe(h.schiffe));
+    if (h.schiffe) {
+      const amKai = h.schiffe.filter((s) => !s.faehrt), faehrt = h.schiffe.filter((s) => s.faehrt);
+      if (amKai.length) this.group.add(buildSchiffe(amKai));
+      if (faehrt.length) { this.ausflug = buildSchiffe(faehrt); this.ausflug.visible = !h.ausgelaufen; this.group.add(this.ausflug); }
+    }
     if (h.berge) this.group.add(baueBerge(h.fern ? { ...h.berge, lagen: [h.berge.lagen[0].map(() => 0), ...h.berge.lagen.slice(1)] } : h.berge, h.fern ? 0 : undefined));
     if (h.fern) this.group.add(baueFernufer(h.fern, h.grund === 'karst', h.seehafen));
     if (h.windraeder) this.group.add(this.raeder = baueWindraeder(h.windraeder, (x, y) => 1.3 + hoeheAt(h.hoehen, x, y)));

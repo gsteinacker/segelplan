@@ -60,6 +60,8 @@ export interface Neighbor {
   anker?: { x: number; y: number; kette: number };
   /** liegt mit dem Heck zum Steg, der Bug hängt an einer Muringleine */
   muring?: true;
+  /** ein Boot, das der Skipper im Vorbeifahren erkennt (src/hafen/bekannte.ts) */
+  bekannt?: true;
 }
 /** Windrad: Standort (m), Nabenhöhe und Rotordurchmesser (m) */
 export interface Windrad { x: number; y: number; nabe: number; rotor: number }
@@ -76,6 +78,8 @@ export interface Schiff {
   kisten?: true; fang?: true;
   /** Flagge am Heck, ohne Angabe Dänemark */
   flagge?: 'DK' | 'DE' | 'NL' | 'HR';
+  /** fährt beim freien Fahren selbst im Verkehr mit (Harbor.ausgelaufen); dann ist der Platz am Kai leer */
+  faehrt?: true;
 }
 /** Wahrzeichen, vereinfacht gezeichnet: Amphitheater (Achsen und Höhe in m), Werftkran, Glockenturm und viereckiger Leuchtturm (Breite, Höhe), rundes Stadttor (Durchmesser, Höhe der Spitze), Schwimmdock, Felsen mit Steilküste (Umriss in Weltkoordinaten, Höhe der West- und der Ostkante; auf ihm bei x, y ein Turm, daneben frei stehende Nadeln); psi: lange Achse bzw. Ausleger */
 interface Beltbruecke { x: number; y: number; psiDeg: 0; von: [number, number]; bis: [number, number]; h: number; pfeiler: number[]; turm: number; b: number }
@@ -351,14 +355,20 @@ export interface Harbor {
   hauszeilen?: { von: [number, number]; bis: [number, number]; haeuser: { b: number; h: number; wand: string; dach: string; ziegel?: true; giebel?: true; /** Fachwerk */ fach?: true; zwerch?: [number, number][]; balkon?: number[]; markise?: string }[]; /** Haustiefe, sonst 11 m */ tief?: number }[];
   /** Umrisse, in denen der Boden zwischen den Häusern gepflastert ist und nichts wächst (nur Bild) */
   pflaster?: [number, number][][];
+  /** Parkplätze: befestigter Boden, darauf wächst nichts (nur Bild) */
+  parkflaeche?: [number, number][][];
   /** Fähren und alte Segler am Kai; im Hafen feste Hindernisse */
   schiffe?: Schiff[];
+  /** Die Schiffe mit `faehrt` sind unterwegs: nicht am Kai zu sehen und dort kein Hindernis (setzt main.ts) */
+  ausgelaufen?: boolean;
   /** Anteil der kleinen Häuser mit Fachwerk (Dänemark und Deutschland, Auswahl erfunden) */
   fachwerk?: number;
   /** Hafenpromenaden (nur Bild): Linie an der Kaikante, das Wasser liegt links */
   promenade?: [number, number][][];
   /** Tische, Buden und Strandkörbe am Ufer (nur Bild) */
   gastro?: import('../view/gastro').Gastro[];
+  /** Parkende Autos, Boote an Land, Bootskräne (nur Bild) */
+  abstellplatz?: import('../view/parkplatz').Abstellplatz[];
   /** Boote, die davor warten können */
   stau?: StauPlan[];
   /** Start unter Maschine mit geborgenen Segeln */

@@ -157,6 +157,14 @@ try {
   const los = (page: Page) => page.evaluate(() => document.querySelector<HTMLButtonElement>('#startdock .los')!.click());
   const drueck = (page: Page, text: string) => page.evaluate((t) => { const b = [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.offsetHeight && (b.textContent!.trim().startsWith(t) || b.title.startsWith(t))); if (!b) throw new Error(`Knopf fehlt: ${t}`); b.click(); }, text);
   const OBERFLAECHE: { name: string; pfad: string; tun: (page: Page) => Promise<unknown>; clip?: { x: number; y: number; width: number; height: number } }[] = [
+    // Alexandra unter Dampf vor der Altstadt, ein Segler in Lee
+    { name: 'alexandra', pfad: 'hafenkino/?boot=hr352&hafen=flensburg&zeit=tag', tun: async (p) => {
+      await los(p); await p.evaluate(() => { const H = (window as any).__hafen; H.setTask('frei'); H.st.windKn = 9; H.st.windFromDeg = 100; H.setPaused(false); });
+      await p.evaluate(async () => { const H = (window as any).__hafen, f = H.verkehr.fahrten[0], z = H.zeit; while (H.zeit - z < 17) { Object.assign(H.sim, { x: -34, y: 146, psi: 1.2, u: 0, v: 0, r: 0 }); await new Promise(requestAnimationFrame); }
+        H.setPaused(true); H.setCam('frei'); const S = H.stage; S.controls.enableDamping = false; S.controls.minDistance = 0; S.controls.maxDistance = 1e4; S.controls.maxPolarAngle = Math.PI;
+        S.camera.position.set(f.x - 2, 5, -(f.y + 74)); S.controls.target.set(f.x - 17, 9, -f.y); });
+      await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
+    } },
     { name: 'startbild', pfad: 'hafenkino/', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
     // Anlegebier am Kai: Die Kamera steht vor dem Cockpit, der Skipper hat das Wort
     { name: 'anlegebier', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&zeit=tag', clip: { x: 160, y: 0, width: 960, height: 600 }, tun: async (p) => {

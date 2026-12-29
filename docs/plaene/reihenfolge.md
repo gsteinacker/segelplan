@@ -121,7 +121,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [x] **D6 Leiste im Hafen:** Ort, Boot, Wind, Tag, Aufgabe
 - [x] **D7 Suche** ohne Sonderzeichen
 - [x] **D8 Querformat und Rechner**
-- [ ] **D9 Auf echtem iPhone und Tablet prüfen.** Vorstufe steht seit 2026-12-28: `npx tsx scripts/safari-simulator.ts` öffnet die App in echtem Safari im Simulator, macht Bilder und meldet, was herausragt oder abgeschnitten ist (`--geraet="iPad …"`).
+- [ ] **D9 Auf echtem iPhone und Tablet prüfen.** Ton auf dem iPhone vom Nutzer bestätigt am 2026-12-29. Vorstufe steht seit 2026-12-28: `npx tsx scripts/safari-simulator.ts` öffnet die App in echtem Safari im Simulator, macht Bilder und meldet, was herausragt oder abgeschnitten ist (`--geraet="iPad …"`).
   Offen: Querformat, neuer Startbildschirm, alle Fenster (N1) und Vorführungen (O1). Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
 - [x] **D15 Kartentisch auf dem Smartphone** (2026-12-28): Das Feedback-Zeichen liegt nicht mehr über „Aufgaben“, die Leiste rollt und läuft rechts weich aus. Auf Touchgeräten nennen „Boje über Bord“ und „Rettungsring werfen“ keine Tasten mehr.
 - [x] **D10 Bilder neu aufnehmen** (2026-12-29, alle 115; das Boot steht nicht mehr in Stegen oder Steinen), sobald Dächer (A) und Stege (B) stimmen.
@@ -205,7 +205,9 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **F11 Hot Dogs von Annies Kiosk** (Idee vom 2026-12-28, nach F10): Am Steg vor dem Kiosk anlegen. Liegt das Boot fest, meldet sich ein Crewmitglied beim Skipper („Ich hol uns Hot Dogs“) und geht los.
   Solange es weg ist, kann man nicht ablegen; die übrige Crew sagt, warum. Kommt es zurück, schwenkt die Kamera kurz auf Crew und Hot Dogs, abbrechbar. Nur ein Spaß am Rande: einmal je Besuch, höchstens eine halbe Minute.
 - [x] **F12 Gastronomie in [Langballigau][langballigau]:** gebaut am 2026-12-28 nach dem Luftbild des Landes: Buden, Tische mit Gästen, Glasvorbau, Eisgarten, Strandkörbe, nachts Lichterketten. Kein eigener Punkt mehr.
-- [ ] **F14 Luftbilder des Landes Schleswig-Holstein auswerten:** DOP20 (CC BY 4.0) zeigt Tische, Autos, Dächer und Wege mit 20 cm je Bildpunkt. Damit Flensburg, Gelting, Bockholmwik und Quellental ausstatten; Baustein `src/view/gastro.ts` ist da. Auf den Parkplätzen fehlen noch Autos.
+- [ ] **F14 Luftbilder des Landes Schleswig-Holstein auswerten:** DOP20 (CC BY 4.0) zeigt Tische, Autos, Dächer und Wege mit 20 cm je Bildpunkt. Damit Flensburg, Gelting, Bockholmwik und Quellental ausstatten; Baustein `src/view/gastro.ts` ist da. **Begonnen 2026-12-29:** Baustein `src/view/parkplatz.ts` (Autos, Boote an Land, Bootskran); Flensburg (Hafermarkt, Kiosk am Ostufer), Gelting (Winterlager, Kran) und Quellental (Parkplätze, Terrasse) nach dem Luftbild. Offen: Bockholmwik, Wackerballig, Terrasse auf dem Wasser in Flensburg, die schwimmenden Kleinigkeiten am Museumshafen.
+- [x] **F15 Alexandra unter Dampf** (Wunsch vom 2026-12-29): Sie fährt beim freien Fahren in Flensburg mit Rauchfahne (`src/view/rauch.ts`), ihr Platz am Kai ist dann leer. Zieht der Rauch über das eigene Boot, flucht der Skipper.
+- [x] **F16 „Guck mal, die Lille Svea!“** (Wunsch vom 2026-12-29): Fellowship 28 am Ostufer, der Skipper erkennt sie im Vorbeifahren (`src/hafen/bekannte.ts`).
 - [ ] **F13 Noch fehlende Orte:** Ankern an einer Flussinsel (Neuwerk, Pagensand oder Harriersand), Kongebro bei [Middelfart][middelfart], Palmižana auf den Pakleni-Inseln.
 - [ ] **F9 Häfen in [Flensburg][flensburg] zusammenlegen?** (Frage vom 2026-12-28) Hafenspitze und [Museumshafen][flensburg-museum] lassen sich kaum trennen: Prüfen, ob ein Eintrag mit mehreren Liegeplätzen besser ist als zwei. Dabei auch die übrigen Doppel ansehen: [Faaborg][faaborg-stadt], [Middelfart][middelfart], [Svendborg][svendborg-stadt], Sønderborg, [Medemblik][medemblik], [Lemmer][lemmer-ort]. Alte Links müssen weiter führen.
 
@@ -314,6 +316,7 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
 - [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].
+- [ ] **M29 Welcher Steg am Ostufer in Flensburg ist Steg C?** Angenommen ist der dritte von der Hafenspitze aus; Karte und Hafenseiten nennen keine Buchstaben.
 - [ ] **M16 Kurzer Test auf echtem iPhone und Tablet** (D9), auch Tempo auf einem älteren Tablet (E16).
 - [ ] **M17 Englische Fassung:** Wer liest die Texte gegen (N)?
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.

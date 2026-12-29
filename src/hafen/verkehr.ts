@@ -47,7 +47,7 @@ export const typ = (id: TypId): SchiffsTyp => TYPEN[id];
 
 /** Fahrweg im Hafenplan (`verkehr`): Mittellinie, wie weit (m) jede Richtung rechts davon fährt und welche Schiffe kommen. `einbahn`: nur in Zeichenrichtung, eins nach
  *  dem anderen (hinein, gewendet, hinaus). `pendel`: eine Fähre zwischen den Enden, dort liegt sie `halt` s */
-export interface Fahrweg { weg: P[]; spur?: number; schiffe: TypId[]; einbahn?: true; pendel?: { halt: number } }
+export interface Fahrweg { weg: P[]; spur?: number; schiffe: TypId[]; /** kommt nach dem Start als Erstes */ zuerst?: TypId; einbahn?: true; pendel?: { halt: number } }
 
 /** Punkte in festem Abstand entlang der Bahn */
 export interface Bahn { x: Float32Array; y: Float32Array; len: number; /** Abstand der Punkte (m), rund 5 */ d: number }
@@ -110,6 +110,15 @@ export class Fahrt {
   lage() { lageAuf(this.bahn, this.s, this.t.bau.l, this); }
 }
 
+/** Liegt das eigene Boot in der Rauchfahne? Sie zieht vom Schornstein weg mit dem Wind abzüglich der Fahrt des Dampfers und wird dabei breiter. Der Dampfer muss dafür
+ *  in Luv sein. wx, wy: wohin der Wind weht (m/s, Ost und Nord). Breite und Reichweite der Fahne geschätzt (Modell) */
+export function imRuss(f: { x: number; y: number; psi: number; v: number }, ich: Ich, wx: number, wy: number): boolean {
+  const w = Math.hypot(wx, wy), rx = ich.x - f.x, ry = ich.y - f.y, d = Math.hypot(rx, ry);
+  if (w < 1 || d > 160 || rx * wx + ry * wy < 0.35 * d * w) return false;
+  const ax = wx - f.v * Math.cos(f.psi), ay = wy - f.v * Math.sin(f.psi), a = Math.hypot(ax, ay);
+  return a > 0.3 && rx * ax + ry * ay > 0 && Math.abs(rx * ay - ry * ax) / a < ich.loa / 2 + 3 + 0.1 * d;
+}
+
 /** Umriss für Physik und Selbsttest */
 export function umriss(f: { x: number; y: number; psi: number }, l: number, b: number): P[] {
   const c = Math.cos(f.psi), n = Math.sin(f.psi), L = l / 2, B = b / 2;
@@ -141,7 +150,7 @@ export class Verkehr {
     // das erste ist schon unterwegs und bald zu sehen, aber mit Abstand zum eigenen Boot
     const f = this.fahrten[this.faehre ? 1 : 0], b = this.bahnen[this.richtung = this.weg.einbahn || this.zufall() < 0.5 ? 0 : 1];
     let nah = 0, d = Infinity; for (let i = 0; i < b.x.length; i++) { const q = Math.hypot(b.x[i] - ich.x, b.y[i] - ich.y); if (q < d) { d = q; nah = i * b.d; } }
-    this.setze(f, this.waehle(), b, Math.max(0, nah - 330 - f.t.bau.l / 2));
+    this.setze(f, (this.zuletzt = this.weg.zuerst ?? this.waehle()), b, Math.max(0, nah - 330 - f.t.bau.l / 2));
     if (!this.platz(f, ich, 180)) { f.s = 0; f.lage(); }
     if (!this.faehre) this.fahrten[1].warte = this.weg.einbahn ? Infinity : 45 + 50 * this.zufall();
     this.schwellListe = this.fahrten.map((q) => q.werte);

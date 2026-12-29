@@ -112,6 +112,7 @@ npx tsx scripts/import-harbors.ts [id …]
   **Geschätzt:** Rundung des Segels, Gerüst, Mast, Fensterteilung, Höhe des Sockels (13 m), Stufen und Aufbauten der Türme. Wind: Der Windschutz rechnet weiter mit den Höhen aus der Karte.
 - **Häuserblocks:** Relationen vom Typ `building` fassen ein Haus und seine Teile zusammen. Der Import nimmt nur ihren Umriss, lässt Dächer ohne Wände (`building=roof`) weg und überspringt Blocks, die zu mehr als 30 % unter vorhandenen Häusern liegen.
   Auf Helgoland blieb so von zehn Relationen eine übrig, die Schule auf dem Oberland.
+- **Parkplätze, Boote an Land und Bootskran** (`src/view/parkplatz.ts`) sowie Tische in Flensburg und Quellental: Reihen und Richtungen aus dem Luftbild DOP20 (© GeoBasis-DE/LVermGeo SH/CC BY 4.0, gelesen 2026-12-29); Farben und Belegung erfunden
 - **Gastronomie in Langballigau** (`src/view/gastro.ts`, Lage in `src/hafen/plans/index.ts`): Tische, Glasvorbau, Strandkörbe und Aufteilung der Häuser aus dem Luftbild DOP20 von 2024 abgelesen, © GeoBasis-DE/LVermGeo SH/CC BY 4.0
   (geladen über Wikimedia Commons, 2026-12-28), auf wenige Meter genau. Farben nach zwei Fotos auf Commons (2003, 2017; nur als Vorlage). **Geschätzt:** Höhen. **Erfunden:** Gäste, Schirme, Lichterketten, Aufschriften; echte Betriebe sind nicht benannt.
 - **Liegeplätze in Bockholmwik** (`ohneBoxen`, `freihalten` in `src/hafen/plans/index.ts`): Welche Stegseiten Boxen haben und was frei bleibt, aus dem Luftbild DOP20 abgelesen, © GeoBasis-DE/LVermGeo SH/CC BY 4.0 (Kartendienst des Landes, 2026-12-29).

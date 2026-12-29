@@ -484,7 +484,16 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     const f = cfg.flaggen[Math.floor(hash(i, 5) * cfg.flaggen.length)], [namen, orte] = TAUFE[f];
     return { name: [namen[Math.floor(hash(i, 6) * namen.length)], orte[Math.floor(hash(i, 7) * orte.length)]], ...(hash(i, 8) < 0.75 ? { flagge: f } : {}) };
   };
+  // Boot, das der Skipper kennt: in der freien Box, die dem genannten Punkt am nächsten liegt, bei jeder Belegung
+  const kennt = cfg.bekannt, kenntBoot = kennt && findBoat(kennt.boot);
+  const abstand = (b: (typeof boxes)[number]) => (b === target || !kennt ? Infinity : Math.hypot(b.pierX - kennt.ort[0], b.pierY - kennt.ort[1]));
+  const kenntBox = kenntBoot && kenntBoot.hull.beam <= boxW - 0.5 && kenntBoot.hull.loa <= boxL - 0.8 ? boxes.reduce((m, b, i) => (abstand(b) < abstand(boxes[m]) ? i : m), 0) : -1;
   boxes.forEach((b, i) => {
+    if (i === kenntBox && abstand(b) < 15) {
+      const off = 0.6 + kenntBoot!.hull.loa / 2;
+      neighbors.push({ boat: kenntBoot!, x: b.pierX - Math.cos(b.psi) * off, y: b.pierY - Math.sin(b.psi) * off, psi: b.psi, name: kennt!.name, flagge: 'DE', bekannt: true });
+      return;
+    }
     if (b === target && belegung !== 'knallvoll') return;
     const adjacent = target && b.pier === target.pier && b.side === target.side && Math.abs(b.slot - target.slot) === 1;
     if (!adjacent && hash(i, b.pier) > (belegung === 'knallvoll' ? 1 : belegung === 'voll' ? 0.93 : muring ? 0.8 : 0.68)) return;
@@ -725,7 +734,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   // einzelne Schwimmstege laut Karte (scripts/import-schwimmstege.ts)
   for (const [x, y] of (SCHWIMMSTEGE as unknown as Record<string, P[]>)[cfg.id] ?? []) { const a = areas.find((q) => q.kind === 'steg' && pointIn(q.pts, x, y)); if (a) a.schwimmt = true; }
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, verkehr: cfg.verkehr, nation: cfg.land ?? 'DK', tide: cfg.tide, schwimmstege: cfg.schwimmstege, platzLuftbild: !!cfg.ohneBoxen, seehafen: cfg.seeschiffe && { ...(SEEHAFEN as unknown as Record<string, Omit<Seehafen, 'schiffe'>>)[cfg.id], schiffe: cfg.seeschiffe }, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, verkehr: cfg.verkehr, nation: cfg.land ?? 'DK', tide: cfg.tide, schwimmstege: cfg.schwimmstege, platzLuftbild: !!cfg.ohneBoxen, seehafen: cfg.seeschiffe && { ...(SEEHAFEN as unknown as Record<string, Omit<Seehafen, 'schiffe'>>)[cfg.id], schiffe: cfg.seeschiffe }, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, abstellplatz: cfg.abstellplatz, parkflaeche: cfg.parkflaeche, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : cfg.ostsee || (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger

@@ -42,7 +42,8 @@ import { deckHeight } from '../model/rig';
 import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
-import { Verkehr, type Fahrt } from './verkehr';
+import { ausruf } from './bekannte';
+import { imRuss, Verkehr, type Fahrt } from './verkehr';
 import { Verkehrsbild } from '../view/verkehrsschiffe';
 import { drehzahl } from '../model/drehzahl';
 import { Klappbruecke } from './klappbruecke';
@@ -453,7 +454,7 @@ function rebuildHarbor() {
   quelleHaeuser.hidden = !harbor.haeuser?.gemessen;
   quelleBaeume.hidden = !harbor.umgebung?.baumdecke;
   quelleHoehen.hidden = !harbor.fern;
-  quelleLuftbild.hidden = !harbor.gastro && !harbor.platzLuftbild; luftbildWas.textContent = harbor.gastro ? ', Tische am Kai' : ', Liegeplätze';
+  quelleLuftbild.hidden = !harbor.gastro && !harbor.abstellplatz && !harbor.platzLuftbild; luftbildWas.textContent = harbor.gastro ? ', Tische am Kai' : harbor.abstellplatz ? ', Parkplätze' : ', Liegeplätze';
   quelleTiefen.replaceChildren(ausDybdemodel(harbor.depth) ? el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Danmarks Dybdemodel (Geodatastyrelsen)') : ausRws(harbor.depth) ? el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Rijkswaterstaat') : 'EMODnet');
   harborView.build(harbor);
   harborView.setTask(harbor.tasks[st.task]);
@@ -771,11 +772,35 @@ let imToern = false;
 const ich = { x: 0, y: 0, psi: 0, loa: 0, beam: 0 };
 const meinBoot = () => { ich.x = sim.x; ich.y = sim.y; ich.psi = sim.psi; ich.loa = st.boat.hull.loa; ich.beam = st.boat.hull.beam; return ich; };
 function setzeVerkehr() {
-  verkehrsbild?.entferne(); verkehr = null; verkehrsbild = null;
-  if (!harbor.verkehr || lesson || demo.on || mode !== 'frei' || imToern) return;
+  verkehrsbild?.entferne(); verkehr = null; verkehrsbild = null; russ = { nr: -1, seit: 0 };
+  const faehrt = !!harbor.verkehr && !lesson && !demo.on && mode === 'frei' && !imToern;
+  laufeAus(faehrt);
+  if (!harbor.verkehr || !faehrt) return;
   verkehr = new Verkehr(harbor.verkehr, harbor, meinBoot(), Math.random() * 4e9);
   verkehrsbild = new Verkehrsbild();
   stage.scene.add(verkehrsbild.group);
+}
+/** Schiffe, die im Verkehr mitfahren, liegen dann nicht zugleich am Kai: Bild, Hindernis, Windschatten und Lichter weg oder wieder da */
+let vomKai: { obstacles: typeof harbor.obstacles; shelters: typeof harbor.shelters } | null = null;
+function laufeAus(weg: boolean) {
+  if (!harbor.schiffe?.some((s) => s.faehrt) || !!harbor.ausgelaufen === weg) return;
+  harbor.ausgelaufen = weg;
+  if (weg) {
+    const orte = harbor.schiffe.filter((s) => s.faehrt), dort = (pts: [number, number][]) => orte.some((s) => pts.length === 8 && Math.hypot(pts.reduce((q, p) => q + p[0], 0) / 8 - s.x, pts.reduce((q, p) => q + p[1], 0) / 8 - s.y) < s.l * 0.1);
+    vomKai = { obstacles: harbor.obstacles.filter((o) => o.kind === 'boot' && dort(o.pts)), shelters: harbor.shelters.filter((s) => s.pts && dort(s.pts as [number, number][])) };
+    for (const o of vomKai.obstacles) harbor.obstacles.splice(harbor.obstacles.indexOf(o), 1);
+    for (const s of vomKai.shelters) harbor.shelters.splice(harbor.shelters.indexOf(s), 1);
+  } else if (vomKai) { harbor.obstacles.unshift(...vomKai.obstacles); harbor.shelters.unshift(...vomKai.shelters); vomKai = null; }
+  if (harborView.ausflug) harborView.ausflug.visible = !weg;
+  if (stage.nacht) nachtlichter.setZeit(stage.zeit, harbor, festTiefer);
+}
+/** Seit wann das Boot im Ruß des Dampfers liegt; je Vorbeifahrt flucht der Skipper einmal */
+let russ = { nr: -1, seit: 0 };
+function russPruefen() {
+  const f = verkehr!.fahrten.find((q) => q.aktiv && q.typ === 'dampfer'); if (!f || russ.nr === f.nr) return;
+  const w = rad(90 - st.windFromDeg), ms = st.windKn * KN;
+  if (f.da < 0.5 || !imRuss(f, meinBoot(), -Math.cos(w) * ms, -Math.sin(w) * ms)) { russ.seit = simTime; return; }
+  if (simTime - russ.seit > 1.5 && fluche('russ')) russ.nr = f.nr;
 }
 /** Ein Schiff kommt am eigenen Boot nicht vorbei: Warnsignal, und einmal sagen, was es heißt */
 function warnsignal(f: Fahrt) {
@@ -833,7 +858,7 @@ function restart() {
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
   stelleTide();
   stelleSchleuse();
-  setzeVerkehr();
+  setzeVerkehr(); erkannt = false;
   stelleZeit();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
@@ -2411,15 +2436,26 @@ function crewSagt(wer: string, text: string) {
   window.setTimeout(() => wort.remove(), dauer(text) * 1000);
 }
 /** Bei Mensch über Bord bleibt er ernst */
-function fluche(grund: Fluchgrund, heftig = false) {
-  if (einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return;
+function fluche(grund: Fluchgrund, heftig = false): boolean {
+  if (einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return false;
   const wort = laune.sagt(grund, performance.now() / 1000, heftig);
-  if (!wort) return;
+  if (!wort) return false;
+  skipperSagt(wort);
+  return true;
+}
+function skipperSagt(wort: string) {
   blase.replaceChildren(el('b', {}, 'Skipper'), ` „${wort}“`);
   blase.className = 'on';
   setzeBlasen();
   clearTimeout(blaseTimer);
   blaseTimer = window.setTimeout(() => { blase.className = ''; setzeBlasen(); }, dauer(wort) * 1000);
+}
+/** Bekanntes Boot in der Nähe: einmal je Fahrt, und nur wenn er gerade nichts anderes sagt */
+let erkannt = false;
+function halteAusschau() {
+  if (erkannt || lesson || demo.on || einstellen || blase.className === 'on' || mob.st.inWater) return;
+  const wort = ausruf(harbor.neighbors, sim);
+  if (wort) { erkannt = true; skipperSagt(wort); }
 }
 
 const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot', boje: 'Boje', grund: 'Grund' } as const;
@@ -2744,7 +2780,8 @@ stage.onFrame.push((t, dt) => {
   stage.water.uniforms.uWind.value.set(-Math.cos(wf), Math.sin(wf));
   stage.water.uniforms.uWave.value = stage.qualitaet === 'einfach' ? 0.04 : ruhig() ? 0.01 : Math.min(0.09, 0.012 + st.windKn * 0.0025);
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
-  if (verkehr) verkehrsbild!.bewege(verkehr, wf, st.windKn);
+  halteAusschau();
+  if (verkehr) { verkehrsbild!.bewege(verkehr, wf, st.windKn, simTime, stage.nacht ? 0.16 : stage.zeit === 'abend' ? 0.6 : 1); russPruefen(); }
   if (traffic && trafficGroup) placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
   for (const q of stau) q.s.boote.forEach((b, i) => placeBoat(q.bilder[i], b.x, b.y, b.psi));
   kammer?.a.boote.forEach((b, i) => { if (b.los) placeBoat(kammer!.bilder[i], b.x, b.y, b.psi); });

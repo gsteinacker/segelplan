@@ -4,6 +4,7 @@ import type { BoatPreset } from '../model/types';
 import { typ, type SchiffsTyp, type TypId, type Verkehr } from '../hafen/verkehr';
 import { buildMooredBoat } from './harborView';
 import type { Fahrzeug, Laterne } from './nachtlichter';
+import { Rauchfahne } from './rauch';
 import { disposeGroup } from './rigView';
 import { buildSchiffe } from './schiffe';
 
@@ -109,6 +110,8 @@ export class Verkehrsbild {
   private bilder = new Map<TypId, Bild>();
   private zeigt: (Bild | null)[] = [null, null];
   private lichter: Fahrzeug[] = [];
+  /** entsteht mit dem ersten Dampfer */
+  rauch: Rauchfahne | null = null; private schlot = new THREE.Vector3();
   constructor() { this.group.name = 'verkehr'; }
 
   private baue(id: TypId): Bild {
@@ -124,8 +127,8 @@ export class Verkehrsbild {
     return b;
   }
 
-  /** je Bild; windAus: Richtung, aus der es weht (rad, 0 = Ost); windKn Stärke */
-  bewege(v: Verkehr, windAus: number, windKn: number) {
+  /** je Bild; windAus: Richtung, aus der es weht (rad, 0 = Ost); windKn Stärke; t: Uhr der Simulation (s); hell: 1 am Tag */
+  bewege(v: Verkehr, windAus: number, windKn: number, t: number, hell: number) {
     for (const b of this.bilder.values()) b.group.visible = false;
     this.lichter.length = 0;
     v.fahrten.forEach((f, i) => {
@@ -142,10 +145,20 @@ export class Verkehrsbild {
       }
       if (f.da > 0.4) { b.licht.maschine = !b.segelt; b.licht.laternen = b.laternen[f.achteraus ? 1 : 0]; this.lichter.push(b.licht); }
     });
+    this.rauche(v, windAus, windKn, t, hell);
+  }
+  /** Mündung des Schornsteins wie in schiffe.ts (Dampfer): fast mittschiffs, 9,9 m hoch */
+  private rauche(v: Verkehr, windAus: number, windKn: number, t: number, hell: number) {
+    const f = v.fahrten.find((q) => q.aktiv && q.typ === 'dampfer');
+    if (!f && !this.rauch) return;
+    if (!this.rauch) this.group.add((this.rauch = new Rauchfahne()).group);
+    const ms = windKn * 0.5144;
+    if (f) this.schlot.set(f.x + Math.cos(f.psi) * f.t.bau.l * 0.01, 10.1, -(f.y + Math.sin(f.psi) * f.t.bau.l * 0.01));
+    this.rauch.bewege(t, f ? this.schlot : null, -Math.cos(windAus) * ms, Math.sin(windAus) * ms, hell, f ? f.da : 1);
   }
   /** für Nachtlichter.bewege */
   get fahrzeuge(): Fahrzeug[] { return this.lichter; }
   /** Stand je Schiff (Browser-Test) */
   get stand() { return this.zeigt.map((b) => b && { sichtbar: b.group.visible, segelt: b.segelt, lichter: b.laternen[0].length }); }
-  entferne() { disposeGroup(this.group); this.group.removeFromParent(); this.bilder.clear(); }
+  entferne() { this.rauch?.entferne(); disposeGroup(this.group); this.group.removeFromParent(); this.bilder.clear(); }
 }

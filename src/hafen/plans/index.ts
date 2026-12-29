@@ -136,6 +136,10 @@ export interface PlanConfig {
   klapp?: BrueckenPlan[];
   promenade?: P[][];
   gastro?: import('../../view/gastro').Gastro[];
+  /** ein bestimmtes Boot in der Box, die `ort` am nächsten liegt; der Skipper erkennt es im Vorbeifahren */
+  bekannt?: { boot: string; name: [string, string]; ort: [number, number] };
+  abstellplatz?: import('../../view/parkplatz').Abstellplatz[];
+  parkflaeche?: [number, number][][];
   /** Anteil der kleinen Häuser mit Fachwerk und dazu Schornsteine; nur in durchgesehenen Orten */
   fachwerk?: number;
   schiffe?: import('../harbor').Schiff[];
@@ -294,6 +298,40 @@ const LANGBALLIGAU_GASTRO: NonNullable<PlanConfig['gastro']> = [
   { art: 'tische', x: 114.5, y: -32, n: 4, a: [2.4, 0.6], platte: '#f3f1ea', gaeste: 0.4 },
   { art: 'strandkoerbe', dreh: 100, orte: [[98, 57], [106, 57], [111, 59], [114, 58.6], [117, 57.4], [120, 56], [132.5, 53], [126, 48]] },
 ];
+// Reihen und Richtungen nach dem Luftbild DOP20, © GeoBasis-DE/LVermGeo SH/CC BY 4.0, gelesen 2026-12-29: gezählt und auf rund 1 m abgelesen, welche Plätze frei sind, ist gewürfelt
+const FLENSBURG_PARK: NonNullable<PlanConfig['abstellplatz']> = [
+  // großer Platz am Hafermarkt hinter dem Ostufer, schräg in Doppelreihen
+  { art: 'autos', x: 132.8, y: -428.5, n: 27, a: [0.49, -3.06], dreh: -30, frei: 0.15 }, { art: 'autos', x: 137.5, y: -428, n: 27, a: [0.49, -3.06], dreh: -30, frei: 0.12 },
+  { art: 'autos', x: 145.6, y: -429, n: 26, a: [0.56, -3.1], dreh: 30, frei: 0.1 }, { art: 'autos', x: 152, y: -433.4, n: 24, a: [0.54, -3.1], dreh: -20, frei: 0.12 },
+  { art: 'autos', x: 127.5, y: -450, n: 14, a: [0.5, -3.1], dreh: -50, frei: 0.15 }, { art: 'autos', x: 145.5, y: -363.5, n: 5, a: [0.3, -4.6], dreh: -35, frei: 0.1 },
+  { art: 'autos', x: 133.7, y: -222, n: 14, a: [0, -3.3], dreh: 0, frei: 0.2 }, { art: 'autos', x: 138, y: 21, n: 5, a: [-0.6, -3.4], dreh: 0 },
+];
+/** Wunsch des Eigners (2026-12-29): am Steg C am Ostufer. Welcher Steg C heißt, steht weder in OpenStreetMap noch in den gefundenen Hafenplänen; angenommen ist der dritte von der Hafenspitze aus */
+const LILLE_SVEA: PlanConfig['bekannt'] = { boot: 'fellowship28', name: ['Lille Svea', 'Flensburg'], ort: [58, -252] };
+const FLENSBURG_FLAECHE: PlanConfig['parkflaeche'] = [[[124, -425], [163, -425], [174, -520], [136, -520]], [[130, -218], [139, -218], [139, -270], [130, -270]], [[140, -358], [151, -358], [151, -386], [142, -386]]];
+const GELTING_FLAECHE: PlanConfig['parkflaeche'] = [[[-265, -293], [-125, -336], [-138, -382], [-272, -342]]];
+const QUELLENTAL_FLAECHE: PlanConfig['parkflaeche'] = [[[-139, -50], [-121, -38], [-100, -90], [-115, -97]], [[-85, -115], [-78, -110], [-50, -142], [-60, -150]], [[155, -78], [163, -78], [183, -105], [188, -150], [169, -152], [173, -215], [160, -215], [152, -110]]];
+const FLENSBURG_GASTRO: NonNullable<PlanConfig['gastro']> = [
+  // Tische vor dem Kiosk am Ostufer und vor dem roten Zelt südlich davon
+  { art: 'tische', x: 98.6, y: -365, n: 3, a: [-0.3, -2.4], m: 2, b: [2.5, 0], platte: '#c99a5e', baenke: true, gaeste: 0.6 }, { art: 'tische', x: 97.7, y: -374.5, n: 5, a: [-0.25, -2.4], m: 2, b: [2.6, 0], platte: '#a9743f', baenke: true, schirme: 3, schirm: '#efe6cf', gaeste: 0.5 },
+  { art: 'tische', x: 86.6, y: -428, n: 5, a: [0, -2.7], platte: '#f0ede4', gaeste: 0.5 }, { art: 'lichterkette', line: [[96.4, -363], [96, -374], [95.4, -385]] },
+];
+const GELTING_PARK: NonNullable<PlanConfig['abstellplatz']> = [
+  { art: 'autos', x: -261, y: -300, n: 8, a: [-0.5, -2.5], dreh: -10, frei: 0.1 }, { art: 'autos', x: -250, y: -304, n: 2, a: [-1.5, -7], dreh: 80 },
+  { art: 'autos', x: -148, y: -335, n: 6, a: [-0.7, -2.9], dreh: -20 }, { art: 'autos', x: -141.2, y: -334, n: 5, a: [-0.9, -3], dreh: -20, frei: 0.1 }, { art: 'autos', x: -132.8, y: -347.5, n: 7, a: [-0.95, -2.8], dreh: -17 },
+  { art: 'boote', x: -244.6, y: -303, n: 5, a: [4.3, -1.25], dreh: 70 }, { art: 'boote', x: -218.5, y: -310.6, n: 3, a: [5.2, -2.1], dreh: 70 }, { art: 'boote', x: -199, y: -318.7, n: 2, a: [5.2, -1.5], dreh: 70 }, { art: 'boote', x: -185.4, y: -324.6, n: 2, a: [5, -1.2], dreh: 70 },
+  { art: 'boote', x: -240.6, y: -345.6, n: 3, a: [4, -1.6], dreh: -110 }, { art: 'boote', x: -209.8, y: -356.5, n: 11, a: [4.62, -1.7], dreh: -110, frei: 0.08 },
+  { art: 'bootskran', x: -72.5, y: -317, dreh: -77 },
+];
+const QUELLENTAL_PARK: NonNullable<PlanConfig['abstellplatz']> = [
+  // am Waldrand im Westen und an der Bootshalle im Osten
+  { art: 'autos', x: -123, y: -44, n: 2, a: [2.6, -3.4], dreh: -30 }, { art: 'autos', x: -112, y: -62, n: 2, a: [6.5, -13], dreh: -30 }, { art: 'autos', x: -139, y: -61, n: 2, a: [11, -6], dreh: 0 },
+  { art: 'autos', x: -80, y: -115, n: 6, a: [4.7, -5.5], dreh: 35, frei: 0.1 }, { art: 'autos', x: 172.3, y: -181, n: 5, a: [0.4, -2.9], dreh: 0 },
+];
+const QUELLENTAL_GASTRO: NonNullable<PlanConfig['gastro']> = [
+  // Terrasse um das Lokal, zum Wasser hin
+  { art: 'tische', x: 123.5, y: -138, n: 8, a: [1.1, -2.4], platte: '#8a8f92', gaeste: 0.45 }, { art: 'tische', x: 126.5, y: -135, n: 7, a: [2.7, 1.1], platte: '#8a8f92', gaeste: 0.55 },
+];
 const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
   { x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 },
   // Frederiksø: roter Backstein der alten Werft und die hellblaue Halle nach Fotos von 2010 (Wikimedia Commons, gesehen 2026-12-28), übrige Farben angenommen, Höhen geschätzt
@@ -394,7 +432,7 @@ const FLENSBURG_BAUTEN: Wahrzeichen[] = [
  *  (Luftbild auf Wikimedia Commons, „Museumshafen-Flensburg-Draufsicht“, gesehen 2026-12-28): Reihenfolge, Art und Farben danach, Maße geschätzt; ein Haikutter wie
  *  die Dagmar Aaen misst 18 m über Deck und 4,80 m Breite (dewiki.de). Wer gerade dort liegt, wechselt. */
 const FLENSBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
-  { art: 'dampfer', x: -94, y: -217, psiDeg: 31, l: 37, b: 7.2, farbe: '#1c2024' }, { art: 'segler', x: -99, y: -243, psiDeg: 31, l: 20, b: 5, farbe: '#24452f', masten: 2, flagge: 'DE' },
+  { art: 'dampfer', x: -94, y: -217, psiDeg: 31, l: 37, b: 7.2, farbe: '#1c2024', faehrt: true }, { art: 'segler', x: -99, y: -243, psiDeg: 31, l: 20, b: 5, farbe: '#24452f', masten: 2, flagge: 'DE' },
   { art: 'segler', x: -113.4, y: 98, psiDeg: 11.1, l: 13, b: 4.4, farbe: '#b9733f', masten: 1, flagge: 'DE' }, { art: 'segler', x: -116.3, y: 113, psiDeg: 11.1, l: 13, b: 3.9, farbe: '#2a2420', masten: 1, flagge: 'DE' },
   { art: 'segler', x: -118.7, y: 120, psiDeg: 11.1, l: 11, b: 3.6, farbe: '#8a5a34', masten: 1, flagge: 'DE' }, { art: 'segler', form: 'plattboden', x: -118.6, y: 131, psiDeg: 11.1, l: 16, b: 4.4, farbe: '#1f6b50', masten: 1, flagge: 'DE' },
   { art: 'segler', x: -122.2, y: 157.5, psiDeg: 11.1, l: 18, b: 4.8, farbe: '#a3231f', masten: 2, flagge: 'DE' }, { art: 'segler', x: -125.7, y: 171.5, psiDeg: 11.1, l: 17, b: 4.8, farbe: '#5d8fb5', masten: 2, flagge: 'DE' },
@@ -512,7 +550,7 @@ const VERKEHR: Record<string, Fahrweg[]> = {
   vegesack: [{ weg: [[-1579, 237], [-823, 162], [-571, 109], [-391, 48], [-259, -15], [45, -230], [136, -320], [204, -415], [358, -751], [421, -1015], [440, -1400]], spur: 28, schiffe: ['frachter', 'schlepper', 'binnenschiff', 'polizei'] },
     { weg: [[168, -142], [48, -385]], schiffe: ['weserfaehre'], pendel: { halt: 45 } }],
   // hinein auf der Westseite, vor der Hafenspitze gewendet und auf der Ostseite wieder hinaus
-  flensburg: [{ weg: [[60, 1500], [-90, 1000], [-125, 700], [-90, 430], [-62, 250], [-50, 60], [-48, -40], [-10, -85], [28, -40], [22, 60], [0, 250], [15, 430], [-30, 700], [0, 1000], [150, 1500]], einbahn: true, schiffe: ['dampfer', 'segler', 'ausflugDe'] }],
+  flensburg: [{ weg: [[60, 1500], [-90, 1000], [-125, 700], [-90, 430], [-62, 250], [-50, 60], [-48, -40], [-10, -85], [28, -40], [22, 60], [0, 250], [15, 430], [-30, 700], [0, 1000], [150, 1500]], einbahn: true, zuerst: 'dampfer', schiffe: ['dampfer', 'segler', 'dampfer', 'ausflugDe'] }],
   'svendborg-stadt': [{ weg: [[1613, 652], [1353, 577], [1185, 481], [1053, 477], [914, 540], [765, 553], [690, 535], [558, 430], [393, 330], [378, 259], [375, 80], [205, -197], [18, -420], [-63, -497], [-219, -586], [-420, -647], [-588, -742], [-735, -800], [-999, -810]], spur: 20, schiffe: ['sundfaehre', 'kutterDk', 'segler'] }],
   norderney: [{ weg: [[-1670, -906], [-306, -887], [-222, -852], [-150, -797], [85, -569], [219, -384], [289, -325], [343, -304], [594, -257], [960, -255]], spur: 24, schiffe: ['inselfaehre', 'kutter', 'seenotretter', 'fischt'] }],
   korcula: [{ weg: [[-1662, 600], [-202, 599], [-82, 558], [134, 400], [300, 380], [1473, 380]], spur: 40, schiffe: ['ausflug', 'segler'] }],
@@ -644,16 +682,16 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   // ── Flensburger Förde ──
   // Kirchtürme Flensburg: Lage aus OpenStreetMap; St. Nikolai fast 90 m (ostsee.de), davon rund 60 m Schaft geschätzt, die übrigen Höhen geschätzt
   {
-    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
     // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
     einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
     start: { x: -25, y: 330, psiDeg: -90 }, startAufgabe: { x: -20, y: 40, psiDeg: -90 },
     box: [85, -140], boxText: 'an den Stegen am Ostufer',
     quay: [-121, -60], quayText: 'an der Schiffbrücke vor der Altstadt',
-    hinweis: `Links die Altstadt mit Kompagnietor und St. Marien, rechts die Stege vor dem Hang von St. Jürgen. Am Kai liegt der Salondampfer Alexandra von 1908. Welche Segler am Bohlwerk liegen, ist erfunden. ${OSTSEE}`,
+    hinweis: `Links die Altstadt mit Kompagnietor und St. Marien, rechts die Stege vor dem Hang von St. Jürgen. Hier ist der Salondampfer Alexandra von 1908 zu Hause. Welche Segler am Bohlwerk liegen, ist erfunden. ${OSTSEE}`,
   },
   {
-    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
     // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
     einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
     start: { x: -25, y: 330, psiDeg: -90 },
@@ -662,7 +700,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Am Bohlwerk liegen Gaffelsegler und Arbeitsboote aus der Zeit vor dem Motor; welche es sind, ist hier erfunden. ${OSTSEE}`,
   },
   {
-    id: 'quellental', name: 'Glücksburg (Quellental)', land: 'DE', ostsee: true, laden: () => import('./quellental.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[2814, -384], [670, -3164]]),
+    id: 'quellental', name: 'Glücksburg (Quellental)', land: 'DE', ostsee: true, laden: () => import('./quellental.json'), gastro: QUELLENTAL_GASTRO, abstellplatz: QUELLENTAL_PARK, parkflaeche: QUELLENTAL_FLAECHE, hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[2814, -384], [670, -3164]]),
     start: { x: 110, y: 380, psiDeg: -80 },
     fairways: [{ line: [[110, 380], [165, 190], [170, 114], [135, 84], [60, 90], [10, 68], [-50, 32]], w: 18, depth: 2.6 }],
     box: [95, 45], boxText: 'an der Zollhausbrücke',
@@ -697,7 +735,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Kleiner Fischer- und Yachthafen in der Mündung der Langballigau. Die Seebrücke vor der Einfahrt gehört den Ausflugsschiffen. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
+    id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), abstellplatz: GELTING_PARK, parkflaeche: GELTING_FLAECHE, hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
     // Bude auf dem Ponton: ein Geschoss, Farben geschätzt
     einzelhaus: [{ x: 588, y: 173, wand: '#efe9dc', dach: '#4a4d50', h: 3.8 }],
     start: { x: 130, y: 150, psiDeg: -125 },

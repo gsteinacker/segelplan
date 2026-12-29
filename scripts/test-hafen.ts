@@ -26,7 +26,8 @@ import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { naheAn, punktIn } from '../src/model/umriss';
-import { bahn, lageAuf, typ, umriss, Verkehr, type Fahrt, type Ich } from '../src/hafen/verkehr';
+import { ausruf } from '../src/hafen/bekannte';
+import { bahn, imRuss, lageAuf, typ, umriss, Verkehr, type Fahrt, type Ich } from '../src/hafen/verkehr';
 import { Bildrate, stufeFuer } from '../src/view/quality';
 import { stegPfaehle } from '../src/view/pfahlwerk';
 import { gekappt, walmdach } from '../src/view/walmdach';
@@ -251,6 +252,11 @@ if (dran()) {
     report('Skipper flucht', a.every((t, i) => !!t && (!i || t !== a[i - 1])) && new Set(a).size > 10, `${new Set(a).size} verschiedene Sprüche in ${a.length} Stößen`);
     const prost = Array.from({ length: 12 }, (_, i) => { laune.neu(); return laune.sagt('prost', 1000 + i * 60); });
     report('Trinksprüche beim Anlegebier', prost.every((p) => !!p) && new Set(prost).size === prost.length && prost.some((p) => /Rasmus|Neptun/.test(p!)), `${new Set(prost).size} verschiedene bei ${prost.length} Anlegern`);
+    // Rauchfahne: Dampfer fährt mit 3,6 m/s nach Norden, der Wind weht mit 5 m/s nach Westen. Boot in Lee der Fahne ja, in Luv, weit weg oder bei Flaute nein
+    const d = { x: 0, y: 0, psi: Math.PI / 2, v: 3.6 }, da = (x: number, y: number, w = 5) => imRuss(d, { x, y, psi: 0, loa: 10, beam: 3 }, -w, 0);
+    report('Ruß des Dampfers', da(-40, -29) && !da(40, 29) && !da(40, 0) && !da(-40, 40) && !da(-200, -144) && !da(-40, -29, 0.5), 'nur in Lee und in der Fahne');
+    const svea = [{ boat: findBoat('fellowship28', HARBOR_BOATS)!, x: 30, y: 0, psi: 0, name: ['Lille Svea', 'Flensburg'] as [string, string], bekannt: true as const }], ruf = (x: number, psi: number, u = 1, q = 0.999) => ausruf(svea, { x, y: 0, psi, u }, () => q);
+    report('Skipper erkennt ein Boot', /Lille Svea/.test(ruf(0, 0) ?? '') && /Fellowship 28/.test(ruf(0, 0, 1, 0.7) ?? '') && !/vorne/.test(ruf(0, Math.PI) ?? 'vorne') && !ruf(-60, 0) && !ruf(0, 0, 0), ruf(0, 0) ?? '');
     laune.neu(); const heck = laune.sagt('heck', 0) ?? '';
     report('Skipper flucht über das Heck', /Heck|Hinten|hinten|HINTEN|Vorn/.test(heck) && dauer(heck) >= 5.5 && dauer(heck) <= 10, `${heck} (${dauer(heck).toFixed(1)} s)`);
     laune.neu(); const ruhig = laune.sagt('geschafft', 0), leine = laune.sagt('leine', 1), nochmal = laune.sagt('leine', 14), unterbricht = laune.sagt('schraube', 15, true), drein = laune.sagt('kai', 16), fest = laune.sagt('geschafft', 40);

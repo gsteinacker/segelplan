@@ -2068,6 +2068,34 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenDampfer() {
+    // Flensburg: Die Alexandra fährt mit Rauchfahne, ihr Platz am Kai ist dann leer; in Aufgaben liegt sie dort. In Lee flucht der Skipper über den Ruß, und am Steg erkennt er die Lille Svea
+    const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = 'Dampfer';
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+    await page.setViewport({ width: 900, height: 600 });
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=flensburg`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
+    const r = await page.evaluate(async () => {
+      (document.querySelector('#startdock .los') as HTMLButtonElement).click();
+      const H = (window as any).__hafen, bild = () => new Promise(requestAnimationFrame), blase = document.getElementById('fluch')!, amKai = () => H.harborView.ausflug.visible as boolean;
+      H.setTask('frei'); H.st.windKn = 10; H.st.windFromDeg = 90; H.setPaused(false); H.test.warp = 3;
+      const f = H.verkehr.fahrten[0], typ = f.typ, frei = amKai(), X = f.x - 38, Y = f.y + 45, t0 = performance.now(); let russ = '';
+      while (!russ && performance.now() - t0 < 25000) { H.sim.x = X; H.sim.y = Y; H.sim.u = H.sim.v = H.sim.r = 0; if (blase.className === 'on') russ = blase.textContent!; await bild(); }
+      const ballen = H.verkehrsbild.rauch.zahl; H.test.warp = 1;
+      H.setTask('laengsseits'); const aufgabe = amKai(); blase.className = '';
+      H.setTask('frei'); H.sim.x = 30; H.sim.y = -215; H.sim.psi = -1.5; H.sim.u = 1.2;
+      const t1 = performance.now(); let svea = ''; while (!svea && performance.now() - t1 < 6000) { if (blase.className === 'on') svea = blase.textContent!; await bild(); }
+      return { typ, frei, aufgabe, russ, ballen, svea };
+    });
+    ok(r.typ === 'dampfer' && r.ballen > 40, `${wo}: fährt mit Rauchfahne (${r.ballen} Ballen)`);
+    ok(!r.frei && r.aufgabe, `${wo}: Platz am Kai unterwegs leer, in der Aufgabe belegt`);
+    ok(/Skipper/.test(r.russ), `${wo}: in Lee flucht der Skipper (${r.russ})`);
+    ok(/Lille Svea|Fellowship 28/.test(r.svea), `${wo}: Skipper erkennt das Boot (${r.svea})`);
+    ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+    await ctx.close();
+  },
   async hafenBucht() {
     // Die Bucht folgt Ende und Seite der gewählten Leine. Sie hat draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord
     for (const [w, h] of [[1280, 800], [390, 844]]) {

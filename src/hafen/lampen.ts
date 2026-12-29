@@ -73,7 +73,7 @@ export function hafenLampen(h: Harbor, karte?: Kartenlampen): Lampe[] {
     for (let j = 0; j < 6; j++) { const q = (j - 2.5) * 1.5, tief = 0.35 * (1 - ((j - 2.5) / 2.5) ** 2); aus.push({ x: x + 1.6 * Math.cos(w) - q * Math.sin(w), y: y + 1.6 * Math.sin(w) + q * Math.cos(w), z: z + 3 - tief, farbe: 'warm', hell: 0.55, gross: 0.36, spiegelt: true, ...(s ? { schwimmt: true as const } : {}) }); }
   }
   const schiff = (s: { x: number; y: number; psiDeg: number }, liste: ReturnType<typeof schiffslichter>, spiegelt: boolean) => { const c = Math.cos((s.psiDeg * Math.PI) / 180), q = Math.sin((s.psiDeg * Math.PI) / 180); for (const [a, z, b, farbe, hell, gross] of liste) aus.push({ x: s.x + a * c + b * q, y: s.y + a * q - b * c, z, farbe, hell, gross, schwimmt: true, ...(spiegelt ? { spiegelt: true as const } : {}) }); };
-  for (const s of h.schiffe ?? []) schiff(s, schiffslichter(s), true);
+  for (const s of h.schiffe ?? []) if (!(s.faehrt && h.ausgelaufen)) schiff(s, schiffslichter(s), true);
   for (const s of h.seehafen?.schiffe ?? []) schiff(s, seeschiff(s), false);
   // Schwimmdock: Flutlicht auf den vier Ecken der Seitenkästen
   for (const w of h.wahrzeichen ?? []) if (w.art === 'dock') schiff(w, [[-0.45, 0.45], [0.45, 0.45], [-0.45, -0.45], [0.45, -0.45]].map(([a, b]) => [w.l * a, w.h + 2.5, w.b * b, 'natrium', 0.7, 0.6]), true);
