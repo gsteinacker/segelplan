@@ -181,3 +181,18 @@ export function uboot(b: Bau) {
   for (const z of [0.5, -0.5]) { for (const q of [0.55, 1]) { seil([-L * 0.44, 1.2 + q, z * B * 0.42], [x - l * 0.64, 1.2 + q, z * B * 0.5]); seil([x + l * 0.52, 1.2 + q, z * B * 0.5], [L * 0.4, 1.7 + q, z * B * 0.36]); } }
   heckflagge(b, x - l * 0.55, y + 3.8, WEISS);
 }
+
+/** Oder-Haffkahn (Emma, 1928/29, 41,5 m): langer flacher Rumpf mit braunen Luken, drei klappbare Masten mit Spreizgaffeln, Seitenschwerter.
+ *  Aufteilung nach dem Foto auf dsm.museum, Maße der Takelage daraus geschätzt */
+export function haffkahn(b: Bau) {
+  const { s, kasten, rohr, seil, rumpf } = b, L = s.l, B = s.b, braun = '#7a4a35', holz = '#8a5233';
+  rumpf((t) => Math.min(1, 0.45 + t * 9) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.9) / 0.1) ** 2.2)), (t) => 1.75 + 0.55 * Math.max(0, (t - 0.82) / 0.18) ** 1.5 + 0.35 * Math.max(0, (0.1 - t) / 0.1), [[0, 0.72, s.farbe], [0.72, 0.9, braun], [0.9, 1, WEISS]], '#6d5a48');
+  kasten(L * 0.66, 0.75, B * 0.72, -L * 0.01, 1.35, braun); for (let i = 0; i < 9; i++) kasten(0.12, 0.12, B * 0.74, -L * 0.31 + (i * L * 0.6) / 8, 2.1, '#5f3a2a');
+  kasten(L * 0.07, 1.1, B * 0.6, -L * 0.42, 1.4, holz); kasten(L * 0.078, 0.1, B * 0.66, -L * 0.42, 2.5, '#4d4a45');
+  for (const [d, h, weit] of [[0.21, 19, 7], [-0.27, 15.5, 5.2], [-0.4, 11, 2.4]]) {
+    const x = L * d, y = 1.6; rohr([x, y, 0], [x, y + h, 0], 0.17, 0.1, holz); rohr([x + 0.3, y + 0.8, 0], [x + weit, y + h * 0.94, 0], 0.13, 0.08, holz);
+    seil([x, y + h * 0.95, 0], [x + weit, y + h * 0.94, 0]); seil([x, y + h * 0.9, 0], [x - h * 0.22, 1.9, B * 0.42]); seil([x, y + h * 0.9, 0], [x - h * 0.22, 1.9, -B * 0.42]); seil([x + weit, y + h * 0.94, 0], [x + weit + 0.6, 1.9, 0]);
+  }
+  for (const z of [1, -1]) keil(b, -L * 0.36, -L * 0.29, 0.2, 2, 0.12, 0.12, braun, z * (B * 0.5 + 0.14));
+  heckflagge(b, -L * 0.485, 2, WEISS);
+}

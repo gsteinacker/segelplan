@@ -27,7 +27,7 @@ export const NEUES: Neuerung[] = [
   },
   {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Museumsschiffe an Elbe und Weser',
-    text: 'In Cuxhaven liegt das Feuerschiff Elbe 1 an der Alten Liebe, in Stade der Frachter Greundiek und in Bremerhaven das U-Boot Wilhelm Bauer. In Stade und Flensburg stehen die alten Hafenkräne am Wasser.',
+    text: 'In Cuxhaven liegt das Feuerschiff Elbe 1 an der Alten Liebe, in Stade der Frachter Greundiek und in Bremerhaven das U-Boot Wilhelm Bauer, daneben der alte Haffkahn Emma. In Stade und Flensburg stehen die alten Hafenkräne am Wasser.',
     bild: { name: 'elbe1', alt: 'Das rote Feuerschiff Elbe 1 in Cuxhaven, davor eine Segelyacht' },
     link: { href: '/hafenkino/?hafen=cuxhaven&zeit=tag', text: 'Nach Cuxhaven' },
   },

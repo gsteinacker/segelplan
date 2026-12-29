@@ -140,6 +140,57 @@ function torhaus(w: Extract<Wahrzeichen, { art: 'torhaus' }>): THREE.Group {
   return netze(new THREE.Group(), [[[tiefe(haus, b, -b / 2), tiefe(giebel, 0.7, b / 2 - 0.7), tiefe(giebel, 0.7, -b / 2)], w.wand], [[tiefe(dach, b - 1.4, -b / 2 + 0.7)], w.dach], [blenden, '#e6dfd0']]);
 }
 
+/** Kompagnietor in Flensburg: Traufenhaus mit Zwerchgiebel, Durchfahrt links der Mitte (von der Schiffbrücke gesehen). Grundriss aus OpenStreetMap,
+ *  Gliederung und Höhen nach einem Foto (Wikimedia Commons, „Kompagnietor Flensburg2007“) geschätzt */
+function kompagnietor(w: Extract<Wahrzeichen, { art: 'kompagnietor' }>): THREE.Group {
+  const { l, b, h } = w, a = l / 2, traufe = h * 0.55, tor = -0.09 * l, br = 3.6, gm = -0.07 * l, gb = l * 0.15;
+  const form = (pts: number[][]) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), tiefe = (s: THREE.Shape, d: number, z: number) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, z);
+  const haus = form([[-a, -1], [a, -1], [a, traufe], [-a, traufe]]), p = new THREE.Path();
+  p.moveTo(tor - br / 2, -0.9); p.lineTo(tor + br / 2, -0.9); p.lineTo(tor + br / 2, 1.5); p.absarc(tor, 1.5, br / 2, 0, Math.PI, false); p.lineTo(tor - br / 2, -0.9); haus.holes.push(p);
+  // Satteldach mit dem First längs l, Zwerchgiebel zu beiden Seiten
+  const dach = tiefe(form([[-b / 2 - 0.35, traufe], [b / 2 + 0.35, traufe], [0, h]]), l, -a).rotateY(Math.PI / 2), wandgiebel = tiefe(form([[-b / 2, traufe], [b / 2, traufe], [0, h - 0.35]]), l + 0.12, -a - 0.06).rotateY(Math.PI / 2);
+  const g1 = traufe + (h - traufe) * 0.42, giebel = tiefe(form([[gm - gb, traufe - 0.05], [gm + gb, traufe - 0.05], [gm + gb, g1], [gm, h], [gm - gb, g1]]), b + 0.24, -b / 2 - 0.12), querdach = tiefe(form([[gm - gb - 0.2, g1 - 0.1], [gm, h + 0.12], [gm + gb + 0.2, g1 - 0.1], [gm + gb + 0.2, g1 + 0.1], [gm, h + 0.32], [gm - gb - 0.2, g1 + 0.1]]), b - 0.2, -b / 2 + 0.1);
+  const hell: THREE.BufferGeometry[] = [], glas: THREE.BufferGeometry[] = [], gruen: THREE.BufferGeometry[] = [], sockel: THREE.BufferGeometry[] = [], kasten = (z: THREE.BufferGeometry[], bx: number, hoch: number, x: number, y: number, t: number, s: number) => z.push(new THREE.BoxGeometry(bx, hoch, t).translate(x, y + hoch / 2, s * (b / 2 + t / 2)));
+  for (const s of [1, -1]) {
+    for (const [x, reihen] of [[-0.42, 2], [-0.305, 2], [-0.178, 1], [0.013, 1], [0.17, 2], [0.34, 2]]) for (let i = 0; i < reihen; i++) { const y = traufe * (i === reihen - 1 ? 0.62 : 0.1), hoch = traufe * 0.3; kasten(hell, 1.65, hoch, x * l, y, 0.08, s); for (const u of [-1, 1]) for (let k = 0; k < 2; k++) kasten(glas, 0.62, hoch / 2 - 0.18, x * l + u * 0.38, y + 0.12 + (k * hoch) / 2, 0.11, s); }
+    kasten(gruen, 1.7, 1.9, gm, traufe + 0.35, 0.2, s); kasten(gruen, 0.9, 1, gm, traufe + (h - traufe) * 0.55, 0.2, s);
+    kasten(sockel, tor - br / 2 + a, 1.6, (tor - br / 2 - a) / 2, -1, 0.06, s); kasten(sockel, a - tor - br / 2, 1.6, (tor + br / 2 + a) / 2, -1, 0.06, s);
+  }
+  return netze(new THREE.Group(), [[[tiefe(haus, b, -b / 2), wandgiebel, giebel], '#96694f'], [[dach, querdach], '#c05a38'], [[new THREE.BoxGeometry(0.8, 1.6, 0.8).translate(-a * 0.93, h + 0.1, 0)], '#7d4a38'], [hell, '#eeeae0'], [glas, '#39444a'], [gruen, '#24433f'], [sockel, '#2c2b2a']]);
+}
+
+/** Wiebke-Kruse-Turm: achteckiger Backsteinturm, Haube in zwei Schwüngen mit Kugel. Grundriss aus OpenStreetMap, Verhältnisse nach einem Foto
+ *  (Wikimedia Commons, „Wiebeke-Kruse-Turm“), Höhe geschätzt */
+function treppenturm(w: Extract<Wahrzeichen, { art: 'treppenturm' }>): THREE.Group {
+  const { r, h } = w, ring = (ro: number, ru: number, y0: number, y1: number) => new THREE.CylinderGeometry(ro, ru, y1 - y0, 8).translate(0, (y0 + y1) / 2, 0), hell: THREE.BufferGeometry[] = [], glas: THREE.BufferGeometry[] = [], band: THREE.BufferGeometry[] = [];
+  const fenster = (k: number, y: number, hoch: number) => { const ab = r * Math.cos(Math.PI / 8); for (const [z, b, d, q] of [[hell, 0.75, 0.1, 0], [glas, 0.55, 0.14, 0.1]] as const) z.push(new THREE.BoxGeometry(b, hoch - q * 2, d).translate(0, y, ab).rotateY(((k + 0.5) * Math.PI) / 4)); };
+  for (let k = 0; k < 8; k++) fenster(k, h - 0.95, 1); for (const [y, k] of [[0.82, 0], [0.82, 4], [0.6, 0], [0.6, 4], [0.33, 0], [0.33, 4]]) fenster(k, h * y, 0.85);
+  for (const y of [0.78, 0.56, 0.3]) band.push(ring(r * 1.012, r * 1.012, h * y - 0.12, h * y + 0.12));
+  const profil = [[1.12, 0], [0.8, 0.35], [0.74, 0.9], [0.62, 1.45], [0.42, 1.85], [0.44, 1.95], [0.3, 2.25], [0.29, 2.75], [0.2, 3.15], [0.07, 3.4], [0.02, 4.1]].map(([q, y]) => new THREE.Vector2(q * r, y * r * 0.95));
+  return netze(new THREE.Group(), [[[ring(r, r * 1.04, -1, h)], '#96452f'], [band, '#b99a62'], [hell, '#eeeae0'], [glas, '#39444a'],
+    [[ring(r * 1.13, r * 1.1, h, h + 0.22), new THREE.LatheGeometry(profil, 8).translate(0, h + 0.2, 0), new THREE.SphereGeometry(0.2, 10, 8).translate(0, h + 0.2 + r * 4, 0), new THREE.CylinderGeometry(0.03, 0.04, 2.2, 6).translate(0, h + r * 4 + 1.1, 0), new THREE.BoxGeometry(0.7, 0.35, 0.05).translate(0, h + r * 4 + 1.4, 0)], '#4a4d52']]);
+}
+
+/** Leitstand am Naviduct Enkhuizen: runder Glaskranz mit flacher Kuppel über einem Betonblock. Grundriss aus OpenStreetMap, Höhe nach 3DBAG,
+ *  Gliederung nach dem Luftbild von Rijkswaterstaat auf Wikimedia Commons („Krabbersgat naviduct“) geschätzt */
+function leitstand({ l, b, r, h }: Extract<Wahrzeichen, { art: 'leitstand' }>): THREE.Group {
+  const x = -l * 0.22, z = b * 0.35, zyl = (ro: number, ru: number, y0: number, y1: number) => new THREE.CylinderGeometry(ro, ru, y1 - y0, 32).translate(x, (y0 + y1) / 2, z), pfosten: THREE.BufferGeometry[] = [], block = h * 0.45;
+  for (let k = 0; k < 16; k++) pfosten.push(new THREE.BoxGeometry(0.12, h * 0.2, 0.12).translate(x + r * 0.98 * Math.cos((k * Math.PI) / 8), h * 0.74, z + r * 0.98 * Math.sin((k * Math.PI) / 8)));
+  return netze(new THREE.Group(), [[[new THREE.BoxGeometry(l, block + 1, b).translate(0, (block - 1) / 2, 0), zyl(r * 0.72, r * 0.72, -1, h * 0.58), zyl(r, r * 0.74, h * 0.56, h * 0.64)], '#a5a39c'], [[zyl(r * 0.97, r * 0.97, h * 0.64, h * 0.84)], '#33454e'],
+    [[zyl(r * 1.08, r * 1.08, h * 0.84, h * 0.88), zyl(r * 0.45, r * 1.04, h * 0.88, h), ...pfosten], '#d3d5d3'], [[new THREE.BoxGeometry(2.2, block * 0.5, 0.1).translate(l * 0.2, block * 0.3, b / 2), new THREE.BoxGeometry(3, 1, 0.1).translate(l * 0.2, block * 0.75, b / 2), new THREE.BoxGeometry(3, 1, 0.1).translate(l * 0.2, block * 0.75, -b / 2)], '#33454e']]);
+}
+
+/** Molenfeuer Glückstadt (1995): weißer Zylinder mit breiter Galerie auf Granitsockel, 9 m (Lighthouse Directory, ibiblio.org), Verhältnisse nach einem Foto
+ *  (Wikimedia Commons, „Glückstadt Nordmole Leitfeuer Leuchtturm“). Die Laterne bleibt ringsum offen, damit das Licht zu sehen ist */
+function molenfeuer({ h }: Extract<Wahrzeichen, { art: 'molenfeuer' }>): THREE.Group {
+  const zyl = (ro: number, ru: number, y0: number, y1: number, n = 24) => new THREE.CylinderGeometry(ro * h, ru * h, (y1 - y0) * h, n).translate(0, ((y0 + y1) / 2) * h, 0), weiss: THREE.BufferGeometry[] = [], rahmen: THREE.BufferGeometry[] = [];
+  weiss.push(zyl(0.104, 0.104, 0.28, 0.61), zyl(0.232, 0.232, 0.62, 0.645), zyl(0.225, 0.11, 0.57, 0.62), zyl(0.147, 0.147, 0.645, 0.77), zyl(0.025, 0.17, 0.87, 0.94), zyl(0.17, 0.17, 0.86, 0.87), new THREE.SphereGeometry(0.025 * h, 12, 8).translate(0, 0.965 * h, 0));
+  for (let k = 0; k < 24; k++) { const f = (k * Math.PI) / 12; weiss.push(zyl(0.0025, 0.0025, 0.645, 0.77, 4).translate(0.226 * h * Math.cos(f), 0, 0.226 * h * Math.sin(f))); if (k % 3 === 0) rahmen.push(zyl(0.005, 0.005, 0.77, 0.86, 5).translate(0.143 * h * Math.cos(f), 0, 0.143 * h * Math.sin(f))); }
+  weiss.push(new THREE.TorusGeometry(0.226 * h, 0.004 * h, 5, 32).rotateX(Math.PI / 2).translate(0, 0.77 * h, 0));
+  const vier = (ro: number, ru: number, y0: number, y1: number) => zyl(ro * Math.SQRT2, ru * Math.SQRT2, y0, y1, 4).rotateY(Math.PI / 4);
+  return netze(new THREE.Group(), [[weiss, '#f1f1ec'], [rahmen, '#d8d8d2'], [[vier(0.24, 0.26, -0.1, 0.23)], '#7d706a'], [[vier(0.252, 0.252, 0.23, 0.285)], '#8a8986']]);
+}
+
 /** Bockwindmühle: Bretterkasten mit Satteldach, drehbar auf einem Bock. Maße nach b (Breite) und h (Firsthöhe), Gliederung geschätzt */
 function bockmuehle(w: Extract<Wahrzeichen, { art: 'muehle' }>): THREE.Group {
   const { b, h } = w, unten = h * 0.28, t = b * 0.8, wand = h * 0.8, nabe = h * 0.78, vorn = b / 2 + 0.9, fl = h * 0.66, holz: THREE.BufferGeometry[] = [];
@@ -743,7 +794,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
     if (w.art === 'fachwerkbruecke' || w.art === 'haengebruecke') { g.add(beltbruecke(w)); return; } // ebenso
     if (w.art === 'stadtmauer') { const m = baueStadtmauer(w, boden); if (belegt(hafen, w.art)) flutlicht(m); g.add(m); return; } // ebenso
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'tretkran' ? tretkran(w) : w.art === 'torhaus' ? torhaus(w) : w.art === 'turm' ? turm(w) : w.art === 'elbphilharmonie' ? elbphilharmonie(w) : w.art === 'speicher' ? speicherstadt(w) : w.art === 'wasserschloss' ? wasserschloss() : w.art === 'segelturm' ? segelturm(w) : w.art === 'columbus' ? columbus(w) : w.art === 'klimahaus' ? klimahaus(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'werft' ? werft(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'tretkran' ? tretkran(w) : w.art === 'torhaus' ? torhaus(w) : w.art === 'kompagnietor' ? kompagnietor(w) : w.art === 'treppenturm' ? treppenturm(w) : w.art === 'molenfeuer' ? molenfeuer(w) : w.art === 'leitstand' ? leitstand(w) : w.art === 'turm' ? turm(w) : w.art === 'elbphilharmonie' ? elbphilharmonie(w) : w.art === 'speicher' ? speicherstadt(w) : w.art === 'wasserschloss' ? wasserschloss() : w.art === 'segelturm' ? segelturm(w) : w.art === 'columbus' ? columbus(w) : w.art === 'klimahaus' ? klimahaus(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'werft' ? werft(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     // Arena und Kräne in Pula haben eigenes Licht

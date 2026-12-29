@@ -69,7 +69,7 @@ export interface Windrad { x: number; y: number; nabe: number; rotor: number }
 export interface Schiff {
   art: 'segler' | 'faehre' | 'dampfer' | 'rahsegler' | 'frachter'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string;
   /** eigene Bauform (src/view/schiffsformen.ts); `art` bestimmt dann nur Umriss und Windschatten: plattboden mit segler, feuerschiff und schlepper mit dampfer, katamaran mit faehre */
-  form?: 'feuerschiff' | 'schlepper' | 'plattboden' | 'katamaran' | /* src/view/verkehrsformen.ts: */ 'frachtschiff' | 'binnenschiff' | 'kutter' | 'seenotretter' | 'polizeiboot' | 'ausflug' | /* src/view/schiffsformen.ts: */ 'uboot';
+  form?: 'feuerschiff' | 'schlepper' | 'plattboden' | 'katamaran' | /* src/view/verkehrsformen.ts: */ 'frachtschiff' | 'binnenschiff' | 'kutter' | 'seenotretter' | 'polizeiboot' | 'ausflug' | /* src/view/schiffsformen.ts: */ 'uboot' | 'haffkahn';
   /** Aufschrift am Rumpf des Feuerschiffs mit drei Masten, sonst „ELBE 3“ */
   schriftzug?: string;
   /** Farben: Deckshaus und Zeichen am Schornstein (Schlepper), Mast (Fähre, Schlepper) oder Segeltuch (Plattboden), Ringe am Schornstein von oben (Fähre) */
@@ -102,6 +102,14 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Hölzerner Hafenkran mit Tretrad im runden Haus: Durchmesser, Höhe der Auslegerspitze; psiDeg: wohin der Ausleger zeigt */
   | { art: 'tretkran'; x: number; y: number; psiDeg: number; b: number; h: number }
   /** Stadttor aus Backstein: Treppengiebel auf beiden Schauseiten (Länge l längs psiDeg), Durchfahrt quer (Tiefe b), Höhe h der Giebelspitze */
+  /** Kompagnietor (Flensburg): breites Backsteinhaus mit Ziegeldach, Zwerchgiebel über der Durchfahrt; Länge l längs psiDeg, Tiefe b, First h */
+  | { art: 'kompagnietor'; x: number; y: number; psiDeg: number; l: number; b: number; h: number }
+  /** Achteckiger Treppenturm mit zweifach geschweifter Haube (Wiebke-Kruse-Turm): Umkreis r, Mauerhöhe h */
+  | { art: 'treppenturm'; x: number; y: number; psiDeg: number; r: number; h: number }
+  /** Leitstand des Naviducts: Betonblock (Länge l längs psiDeg, Tiefe b, um x, y), daneben auf rundem Fuß der Glaskranz mit Radius r, Höhe h */
+  | { art: 'leitstand'; x: number; y: number; psiDeg: number; l: number; b: number; r: number; h: number }
+  /** Kleines weißes Molenfeuer auf gemauertem Sockel (Glückstadt): h bis zur Dachspitze */
+  | { art: 'molenfeuer'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'torhaus'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; wand: string; dach: string }
   /** Schloss aus Backsteinflügeln (Umrisse um x, y) mit roten Satteldächern und rundem Eckturm; Höhe h bis zum First etwa, geschätzt */
   | { art: 'schloss'; x: number; y: number; psiDeg: 0; h: number; fluegel: [number, number][][]; turm: { x: number; y: number; r: number; h: number } }
@@ -234,7 +242,10 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
     return w.art === 'treppenkirche' ? Math.abs(u) < w.l && Math.abs(v) < w.b / 2 : u > 0 && u < w.l && v > 0 && v < w.t + 2;
   }
   if (w.art === 'tretkran') return d < w.b / 2;
-  if (w.art === 'torhaus') return d < w.l / 3;
+  if (w.art === 'torhaus' || w.art === 'kompagnietor') return d < w.l / 3;
+  if (w.art === 'treppenturm') return d < w.r * 0.6;
+  if (w.art === 'molenfeuer') return d < 2;
+  if (w.art === 'leitstand') return d < w.l / 2;
   if (w.art === 'segelturm') return d < 16;
   if (w.art === 'wasserschloss') return d < 14;
   if (w.art === 'columbus' || w.art === 'klimahaus') return punktIn(w.pts, px, py);

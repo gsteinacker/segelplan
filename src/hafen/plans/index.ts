@@ -442,6 +442,8 @@ const FLENSBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'schaft', x: 677, y: 402, psiDeg: 0, r: 3.2, h: 37.5, farbe: '#c9c6bd', trichter: 9 },
   // Nordertor (1595/96): Lage und Grundriss aus OpenStreetMap, Höhe und Gliederung geschätzt. Hafenkran am Bohlwerk: Lage aus OpenStreetMap, Maße geschätzt
   { art: 'torhaus', x: -374.3, y: 336.1, psiDeg: 34.4, l: 14.5, b: 7.8, h: 15, wand: '#93503c', dach: '#a5432f' }, { art: 'tretkran', x: -146.3, y: 193, psiDeg: 0, b: 3.4, h: 8 },
+  // Kompagnietor (1602) an der Schiffbrücke, Durchfahrt nach Osten zum Hafen
+  { art: 'kompagnietor', x: -156.7, y: -253.7, psiDeg: 90, l: 22.8, b: 9.6, h: 14 },
 ];
 /** Alexandra und Gesine an ihrem Platz laut OpenStreetMap. Am Bohlwerk des Museumshafens liegen die Segler mit dem Heck zum Steg und dem Bug zu den Dalben
  *  (Luftbild auf Wikimedia Commons, „Museumshafen-Flensburg-Draufsicht“, gesehen 2026-12-28): Reihenfolge, Art und Farben danach, Maße geschätzt; ein Haikutter wie
@@ -506,6 +508,8 @@ const BREMERHAVEN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'dampfer', form: 'feuerschiff', x: 271.8, y: -427.4, psiDeg: 122.1, l: 37, b: 7.1, farbe: '#c22a30', masten: 3, flagge: 'DE' },
   // U-Boot „Wilhelm Bauer“ (Typ XXI): Lage und Grundriss über Wasser aus OpenStreetMap, 76,7 m lang; Form vereinfacht
   { art: 'dampfer', form: 'uboot', x: 184.1, y: -284, psiDeg: 121, l: 76.7, b: 6, farbe: '#7d868a', flagge: 'DE' },
+  // Oder-Haffkahn „Emma“ (1928/29, 41,5 m; bremerhaven.de, gelesen 2026-12-29): Lage aus OpenStreetMap, Bug nach dem Foto auf dsm.museum
+  { art: 'dampfer', form: 'haffkahn', x: 168, y: -362.3, psiDeg: 134, l: 41.5, b: 5.4, farbe: '#33383c', flagge: 'DE' },
   { art: 'dampfer', form: 'schlepper', x: 118.2, y: -292.7, psiDeg: 43.9, l: 17.9, b: 4.2, farbe: '#1c1f22', flagge: 'DE' },
 ];
 /** Große Schiffe an Stromkaje, Columbuskaje und im Kaiserhafen: erfundene Belegung mit üblichen Maßen (Containerschiffe bis 400 × 61 m), Lage an den Kajen aus OpenStreetMap */
@@ -1671,6 +1675,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Westkammer 125 m lang, größter Tiefgang 4,5 m, Lage der Tore und Breite (12 m) aus OpenStreetMap nach vaarweginformatie.nl; die Ostkammer daneben bleibt hier geschlossen.
     // Beide Seen stehen im Sommer fast gleich hoch, der Hub von 10 cm ist angenommen. Unter der Schleuse fährt die Straße nach Lelystad durch einen Tunnel, er ist nicht zu sehen
     schleuse: { x: 38.1, y: -107.3, psi: (79.8 * Math.PI) / 180, l: 132, w: 12, breit: 12.4, hub: 0.1, tiefe: 4.5, bezug: 0.1, aus: { unten: NAVIDUCT_SUED, oben: NAVIDUCT_NORD } },
+    // Leitstand zwischen Schleuse und Damm
+    wahrzeichen: [{ art: 'leitstand', x: 95, y: -33, psiDeg: 260, l: 21, b: 8.5, r: 6.6, h: 12 }],
     // Schleuse und Mole der Werft bleiben frei
     ohnePlaetze: [{ x0: -170, y0: -420, x1: 200, y1: 290 }, { x0: -320, y0: 620, x1: 20, y1: 912 }],
     box: [-600, 570], boxText: 'im Krabbershaven', quay: [-655, 590], quayText: 'am langen Steg im Krabbershaven',
@@ -2241,7 +2247,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'glueckstadt', name: 'Glückstadt', land: 'DE', laden: () => import('./glueckstadt.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
     // Stadtkirche: Lage aus OpenStreetMap, Turm 53 m hoch (komoot.com nach Wikipedia), Teilung geschätzt
     // Wasserturm (1891) auf der alten Bastion: Lage und Grundriss aus OpenStreetMap, Höhe und Teilung geschätzt
-    wahrzeichen: [{ art: 'schaft', x: 602.7, y: 312.6, psiDeg: 0, r: 6.4, h: 34, farbe: '#96503c', fenster: 3, kopf: { r: 7.8, h: 9, farbe: '#8a4835' }, dach: { h: 6, farbe: '#4b5058' } }, { art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 30, helm: 23, dach: '#5f7d6e', wand: '#9a5540', laterne: true }],
+    wahrzeichen: [{ art: 'schaft', x: 602.7, y: 312.6, psiDeg: 0, r: 6.4, h: 34, farbe: '#96503c', fenster: 3, kopf: { r: 7.8, h: 9, farbe: '#8a4835' }, dach: { h: 6, farbe: '#4b5058' } }, { art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 30, helm: 23, dach: '#5f7d6e', wand: '#9a5540', laterne: true },
+      { art: 'molenfeuer', x: -129, y: -245.2, psiDeg: 45, h: 9 }, { art: 'treppenturm', x: 498.5, y: -162.4, psiDeg: 0, r: 2, h: 14.5 } ],
     // Fähranleger im Norden
     ohnePlaetze: [{ x0: -700, y0: 500, x1: 0, y1: 900 }],
     start: { x: -420, y: -330, psiDeg: 5 }, startAufgabe: { x: 20, y: -275, psiDeg: 8 }, startQuay: { x: 345, y: -250, psiDeg: 12 },
