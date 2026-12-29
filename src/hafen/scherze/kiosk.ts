@@ -2,7 +2,10 @@
 import { Spruchbeutel } from '../bier';
 import type { Scherz } from '../scherze';
 
-const LOS = ['Riecht ihr das? Ich hol uns Hot Dogs!', 'Annies Kiosk! Ich lauf schnell rüber und hol uns Hot Dogs.', 'Hot Dogs für alle? Bin gleich wieder da!'];
+const LOS = [
+  'Riecht ihr das? Das ist Annies Kiosk! Ich hol uns Hot Dogs!', 'Annies Kiosk! Ich lauf schnell rüber und hol uns Hot Dogs.', 'Hot Dogs von Annies Kiosk für alle? Bin gleich wieder da!',
+  'Da drüben ist Annies Kiosk, da gibt es die besten Hot Dogs der Förde. Bin schon weg!',
+];
 const DA = ['Hot Dogs! Mit allem, und Remoulade bis zum Ellbogen.', 'Bitte sehr: mit Röstzwiebeln und Gurke!', 'Einer für jeden. Und keiner kleckert aufs Teak!'];
 const FEHLT = [(n: string) => `Moment, ${n} holt noch die Hot Dogs!`, (n: string) => `Ohne ${n} legen wir nicht ab. Und ohne Hot Dogs schon gar nicht!`, (n: string) => `Leinen los? ${n} steht noch am Kiosk!`];
 const los = new Spruchbeutel(LOS), da = new Spruchbeutel(DA), fehlt = new Spruchbeutel(FEHLT);

@@ -2129,7 +2129,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(r.da && /Bier|trink|Flasche|Schluck|Meuterei|Rasmus/.test(r.nein) && r.blieb, `${wo}: Manöverschluck, Crew verweigert das Vorsegel (${r.nein})`);
     ok(r.prost, `${wo}: Trinkspruch (${r.spruch})`);
     ok(r.aus && r.geht, `${wo}: Pause beendet, Kommando wird ausgeführt`);
-    ok(r.los && /Hot Dogs/.test(r.ruf), `${wo}: am Steg geht jemand los (${r.ruf})`);
+    ok(r.los && /Annies Kiosk/.test(r.ruf) && /Hot Dogs/.test(r.ruf), `${wo}: am Steg geht jemand los (${r.ruf})`);
     ok(r.fest && /Kiosk|Hot Dogs/.test(r.halt), `${wo}: so lange kein Ablegen (${r.halt})`);
     ok(r.zurueck && r.schwenk > 5, `${wo}: Hot Dogs an Bord, Kamera schwenkt ${r.schwenk.toFixed(0)} m (${r.bringt})`);
     ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
