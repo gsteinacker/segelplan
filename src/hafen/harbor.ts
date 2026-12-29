@@ -98,7 +98,7 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Kirchturm: quadratischer Schaft (Breite b, Höhe h), darauf Pyramidenhelm oder Haube mit Laterne (Höhe helm); Maße geschätzt */
   | { art: 'kirchturm'; x: number; y: number; psiDeg: number; b: number; h: number; helm: number; dach: string; wand: string; laterne?: true; /** Satteldach (First in Richtung psiDeg, Höhe helm) zwischen Treppengiebeln statt Pyramidenhelm */ giebel?: true; /** Erkertürmchen mit Spitzen an den vier Ecken (Stadttor) */ ecken?: true }
   /** Runder Turm (Radarturm, Wasserturm, Schornstein): Radius r, Höhe h, wahlweise breiterer Kopf aus den obersten Metern und Kegeldach; Form vereinfacht */
-  | { art: 'schaft'; x: number; y: number; psiDeg: 0; r: number; h: number; farbe: string; kopf?: { r: number; h: number; farbe: string }; dach?: { h: number; farbe: string }; /** Reihen kleiner Fenster (Wohn- und Wehrturm) */ fenster?: number }
+  | { art: 'schaft'; x: number; y: number; psiDeg: 0; r: number; h: number; farbe: string; kopf?: { r: number; h: number; farbe: string }; dach?: { h: number; farbe: string }; /** Reihen kleiner Fenster (Wohn- und Wehrturm) */ fenster?: number; /** Radius oben: Der Schaft weitet sich wie ein Trompetentrichter */ trichter?: number }
   /** Windsemaphor (Cuxhaven): Gittermast mit waagerechten Armen zu beiden Seiten; Höhe und Zahl der Arme geschätzt */
   | { art: 'semaphor'; x: number; y: number; psiDeg: number; h: number }
   /** Kirche in Segelform (St. Thomas, Hörnum): drei weiße Baukörper mit schrägen Dächern; Maße geschätzt */

@@ -383,9 +383,12 @@ const GELTING_WIND = wind([[611, -2132], [-2960, -302], [-3445, 522], [-3278, -1
 const FLENSBURG_FARBEN: [string, string][] = [['#efeae0', '#a5432f'], ['#a5553f', '#9c4032'], ['#e8dcc0', '#a5432f'], ['#efeae0', '#5a5553'], ['#8f4a38', '#8a3b2d'], ['#e3cf9c', '#a04a35'], ['#d8d5cc', '#a5432f'], ['#b0674c', '#4e4b4a']];
 /** Dörfer an der Förde: roter und gelber Ziegel aus der Gegend, dazwischen Weiß (Verteilung erfunden) */
 const ZIEGEL_FARBEN: [string, string][] = [['#a5553f', '#9c4032'], ['#efeae0', '#a5432f'], ['#c9a76a', '#9c4032'], ['#93503c', '#4e4b4a'], ['#efeae0', '#4e4b4a'], ['#b0674c', '#a5432f']];
+/** St. Nikolai fast 90 m (ostsee.de, gelesen 2026-12-29); St. Marien und St. Jürgen geschätzt, dazu keine Angabe gefunden */
 const FLENSBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: -276, y: -290, psiDeg: 0, b: 8, h: 34, helm: 28, dach: '#5f7d6e', wand: '#8f4a38' }, { art: 'kirchturm', x: -50, y: -1031, psiDeg: 0, b: 11, h: 58, helm: 31, dach: '#5f7d6e', wand: '#8f4a38' },
   { art: 'kirchturm', x: 335, y: -157, psiDeg: 0, b: 8, h: 36, helm: 26, dach: '#4d5a58', wand: '#93503c' },
+  // Wasserturm Mürwik („Blumenvase“, Beton): Lage, Höhe 37,5 m und Umriss aus OpenStreetMap, Trompetenform nach Beschreibung (wanderlog.com), Rundungen und Farbe geschätzt
+  { art: 'schaft', x: 677, y: 402, psiDeg: 0, r: 3.2, h: 37.5, farbe: '#c9c6bd', trichter: 9 },
 ];
 /** Alexandra und Gesine an ihrem Platz laut OpenStreetMap. Am Bohlwerk des Museumshafens liegen die Segler mit dem Heck zum Steg und dem Bug zu den Dalben
  *  (Luftbild auf Wikimedia Commons, „Museumshafen-Flensburg-Draufsicht“, gesehen 2026-12-28): Reihenfolge, Art und Farben danach, Maße geschätzt; ein Haikutter wie
@@ -401,12 +404,16 @@ const FLENSBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
 const ELBE: Land[] = ['DE', 'DE', 'DE', 'DE', 'DE', 'NL', 'DK'];
 /** Altstädte an Elbe und Weser: Backstein und heller Putz (welches Haus welche Farbe trägt, ist erfunden) */
 const ELBE_FARBEN: [string, string][] = [['#9a5540', '#9c5038'], ['#efeae0', '#a65a3c'], ['#a5553f', '#4e4b4a'], ['#e8dcc0', '#9c5038'], ['#8f4a38', '#8c4a36'], ['#d8d5cc', '#a65a3c']];
-/** Lagen und die Höhe der Elbphilharmonie aus OpenStreetMap; Turmhöhen (Michel 132 m, St. Petri 132 m, St. Katharinen 117 m) aus allgemeinem Wissen gerundet, Bauformen vereinfacht */
+/** Lagen und die Höhe der Elbphilharmonie aus OpenStreetMap; Turmhöhen (Michel 132 m, St. Petri 132 m, St. Katharinen 117 m) gerundet, geprüft an OpenStreetMap und Wikipedia (2026-12-29), Bauformen vereinfacht */
 const HAMBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'elbphilharmonie', x: 345, y: -350, psiDeg: 0, h1: 37, h: 110, pts: [[281, -326], [388, -318], [389, -325], [392, -362], [395, -400], [282, -347]] },
   { art: 'kirchturm', x: -32, y: 433, psiDeg: 0, b: 15, h: 84, helm: 48, dach: '#5b8c7a', wand: '#8f4a38', laterne: true },
   { art: 'kirchturm', x: 1150, y: 647, psiDeg: 0, b: 12, h: 66, helm: 66, dach: '#5b8c7a', wand: '#8f4a38' },
   { art: 'kirchturm', x: 995, y: 167, psiDeg: 0, b: 11, h: 62, helm: 55, dach: '#5b8c7a', wand: '#8f4a38', laterne: true },
+  // Turm der Ruine St. Nikolai (147 m), St. Jacobi (125 m) und Rathausturm (112 m): Lage, Höhe, Helmhöhe und Farben aus OpenStreetMap, Bauformen vereinfacht
+  { art: 'kirchturm', x: 772, y: 332, psiDeg: 0, b: 11, h: 87, helm: 60, dach: '#4a4844', wand: '#95887e' },
+  { art: 'kirchturm', x: 1414, y: 648, psiDeg: 0, b: 10.5, h: 74, helm: 51, dach: '#9b877e', wand: '#a8674c' },
+  { art: 'kirchturm', x: 900, y: 666, psiDeg: 0, b: 14, h: 68, helm: 44, dach: '#87d1ac', wand: '#cac1a2', laterne: true },
   // Speicherstadt: Blöcke D, L, E, G und M/N. Grundriss, Gesamthöhe und meist Dachhöhe aus OpenStreetMap, fehlende Dachhöhen geschätzt (src/view/speicherstadt.ts)
   { art: 'speicher', x: 622, y: -87, psiDeg: 6.5, haeuser: [[527.8, 547.1, -170.7, -142.4, -142.3, 20, 28], [547.1, 572.3, -170.7, -142.3, -142.4, 20, 28], [572.3, 598.1, -170.7, -140.6, -140.6, 20, 28, true], [598.1, 614.4, -170.9, -138.7, -138.9, 20, 28], [614.4, 651, -170.9, -145.9, -145.9, 20, 27.5], [651, 688.8, -170.9, -145.9, -146, 20, 27.5]] },
   { art: 'speicher', x: 635, y: -138, psiDeg: 6.5, haeuser: [[527.1, 556.8, -223.6, -195.2, -195.3, 17, 25], [556.8, 586.2, -223.7, -195.3, -195.3, 17, 25], [586.2, 615.1, -223.7, -195.3, -195.6, 17, 25], [615.1, 644.4, -223.6, -195.6, -195.7, 17, 25], [644.4, 673.5, -223.7, -195.7, -196.1, 17, 25], [673.5, 702.5, -223.8, -196.1, -195.8, 17, 25]] },
@@ -970,6 +977,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Glockenturm von Sv. Duje: Höhe 57 m (Wikipedia, gelesen am 2026-12-27), Lage aus OpenStreetMap; Kathedrale als Achteck, venezianischer Turm und Tempel vereinfacht, Höhen geschätzt
     wahrzeichen: [
       { art: 'turm', x: 462, y: 440, psiDeg: -21, b: 9, h: 57 },
+      // Leuchtturm-Denkmal „Pomorac“ auf dem Katalinića brig: rechteckiger Betonturm, 34 m (tportal.hr); Lage aus OpenStreetMap, Breite und Gliederung geschätzt
+      { art: 'leuchtturm', x: 701, y: -344, psiDeg: 0, b: 5.5, h: 34 },
       { art: 'achteck', x: 485, y: 451, psiDeg: 1.5, r: 13, h: 15, wand: '#ddd2b8', dach: '#b0704a' },
       { art: 'stumpf', x: 310.5, y: 460, psiDeg: -21, b: 9, h: 18 },
       // Palastfront hinter der Ladenzeile: Lage aus dem Stadtplan, Höhe geschätzt
@@ -1023,6 +1032,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [
       { art: 'festung', x: 219, y: 500, psiDeg: 0, h: 12, pts: [[-20, -10], [19, -9], [20, 11], [-14, 9]] },
       { art: 'kirche', x: 311, y: 212, psiDeg: 5, h: 11, schiffe: [[-13, -9, 14, 9]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 300, y: 224, psiDeg: 5, b: 5, h: 26 },
+      { art: 'turm', x: 174, y: 273, psiDeg: 5, b: 5, h: 15 }, // Uhrturm Leroj neben der Loggia: Lage aus OpenStreetMap, Höhe geschätzt (keine Angabe gefunden)
       { art: 'kirche', x: 289, y: -222, psiDeg: 80, h: 7, schiffe: [[-18, -11, 18, 11]], wand: '#ddd2b8', dach: '#b0704a', sued: true }, { art: 'turm', x: 283, y: -208, psiDeg: 80, b: 4, h: 22 },
     ],
   },
@@ -2184,7 +2194,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'cuxhaven', name: 'Cuxhaven (Yachthafen)', land: 'DE', laden: () => import('./cuxhaven.json'), dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'DE', 'NL'],
     // Hapag-Hallen: Turm 37 m (dewiki.de), Form vereinfacht.
-    // Hamburger Leuchtturm (23 m), Radarturm (34 m), Wasserturm (48 m): Lage und Höhe aus OpenStreetMap, Bauformen vereinfacht. Windsemaphor und Turm von St. Petri: Höhen angenommen
+    // Hamburger Leuchtturm (23 m), Radarturm (34 m), Wasserturm (48 m): Lage und Höhe aus OpenStreetMap, Bauformen vereinfacht. Kirchturm in Ritzebüttel 37 m (OpenStreetMap). Windsemaphor: Zeiger in rund 10 m (de.wikipedia.org), Gesamthöhe angenommen
     // Betriebsgebäude um den Radarturm; die Karte gibt ihm die Höhe des Turms
     einzelhaus: [{ x: 185, y: -61, wand: '#a79378', dach: '#5b5148', h: 10 }],
     wahrzeichen: [{ art: 'kirchturm', x: 359, y: -642, psiDeg: 0, b: 8, h: 29, helm: 8, dach: '#5a7a6c', wand: '#96503c' }, { art: 'leuchtturm', x: 87, y: -165, psiDeg: 0, b: 6.4, h: 23, rund: ['#b2865f', '#b2865f', '#b2865f'] }, { art: 'schaft', x: 186, y: -59, psiDeg: 0, r: 4.2, h: 34, farbe: '#a79378', kopf: { r: 6.2, h: 7, farbe: '#8f8270' } }, { art: 'semaphor', x: 188, y: -141, psiDeg: 40, h: 18 }, { art: 'schaft', x: -398.6, y: -1279.3, psiDeg: 0, r: 7.5, h: 48, farbe: '#96503c', kopf: { r: 9.2, h: 12, farbe: '#8a4a38' }, dach: { h: 7, farbe: '#5a7a6c' } }, { art: 'kirchturm', x: -1098, y: 136, psiDeg: -20, b: 8, h: 28, helm: 20, dach: '#5a7a6c', wand: '#9a4a38' }],

@@ -164,7 +164,7 @@ function netze(g: THREE.Group, liste: [THREE.BufferGeometry[], string][]): THREE
 function schaft(w: Extract<Wahrzeichen, { art: 'schaft' }>): THREE.Group {
   const { r, h, kopf, dach } = w, oben = h - (dach?.h ?? 0), y1 = oben - (kopf?.h ?? 0);
   return netze(new THREE.Group(), [
-    [[new THREE.CylinderGeometry(r * 0.94, r, y1 + 1, 24).translate(0, (y1 - 1) / 2, 0)], w.farbe],
+    [[w.trichter ? new THREE.LatheGeometry([...Array.from({ length: 13 }, (_, i) => new THREE.Vector2(r + (w.trichter! - r) * (i / 12) ** 2.6, -1 + ((y1 + 1) * i) / 12)), new THREE.Vector2(0.01, y1)], 32) : new THREE.CylinderGeometry(r * 0.94, r, y1 + 1, 24).translate(0, (y1 - 1) / 2, 0)], w.farbe],
     [kopf ? [new THREE.CylinderGeometry(kopf.r, kopf.r * 0.9, kopf.h, 24).translate(0, oben - kopf.h / 2, 0)] : [], kopf?.farbe ?? w.farbe],
     [Array.from({ length: (w.fenster ?? 0) * 8 }, (_, i) => new THREE.BoxGeometry(0.9, 1.4, 0.15).translate(0, (y1 * (Math.floor(i / 8) + 0.6)) / w.fenster!, r * 0.985).rotateY(((i % 8) + 0.5 * (Math.floor(i / 8) % 2)) * (Math.PI / 4))), '#2b2d30'],
     [dach ? [new THREE.ConeGeometry((kopf?.r ?? r) * 1.06, dach.h, 24).translate(0, oben + dach.h / 2, 0)] : [], dach?.farbe ?? w.farbe],
