@@ -2019,6 +2019,55 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenVerkehr() {
+    // Schalter „verkehr“: aus fährt kein Schiff; an kommen sie beim freien Fahren vorbei, tags und nachts mit Lichtern, hupen vor dem eigenen Boot und halten.
+    // In Aufgaben, Lektionen und Törns fährt auch dann keins
+    for (const an of [false, true]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Schalter ${an ? 'an' : 'aus'}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.setViewport({ width: 900, height: 600 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=vegesack&probe=${an ? '' : '-'}verkehr`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
+      const r = await page.evaluate(async () => {
+        (document.querySelector('#startdock .los') as HTMLButtonElement).click();
+        const H = (window as any).__hafen, bild = () => new Promise(requestAnimationFrame), bis = async (s: number) => { const t0 = H.zeit, ende = performance.now() + 20000; while (H.zeit - t0 < s && performance.now() < ende) await bild(); };
+        H.setTask('frei'); H.st.windKn = 0; H.setPaused(false);
+        const v = () => H.verkehr as any, weg = v()?.fahrten.map((f: any) => [f.x, f.y]);
+        await bis(3);
+        if (!v()) return { schiffe: 0, wellen: H.wellen !== undefined, frei: false, faehrt: 0, licht: 0, sektoren: [] as string[], hupt: false, naehe: 0, aufgabe: false, lektion: false };
+        const schiffe = v().fahrten.filter((f: any) => f.aktiv).length, faehrt = Math.max(...v().fahrten.map((f: any, i: number) => Math.hypot(f.x - weg[i][0], f.y - weg[i][1])));
+        H.stelleZeit('nacht'); await bis(1);
+        const licht = H.verkehrsbild.fahrzeuge.reduce((s: number, f: any) => s + f.laternen.length, 0);
+        // Sektoren nach KVR: von vorn beide Seiten- und das Topplicht, von achtern nur das Hecklicht, querab eine Farbe
+        const sicht = (f: any, um: number, peil: number) => f.laternen.filter((l: any) => ((((peil + um - l.von) % 360) + 360) % 360) <= l.bis - l.von).map((l: any) => l.farbe).sort().join('');
+        const sektoren = H.verkehrsbild.fahrzeuge.map((f: any) => { const um = f.laternen.some((l: any) => l.farbe === 'G' && l.von === 180) ? 180 : 0; return [0, 60, -60, 180].map((q) => sicht(f, um, q).replace('WW', 'W')).join(' '); });
+        H.stelleZeit('tag');
+        // eigenes Boot dem Schiff 70 m vor den Bug legen
+        const s = v().fahrten[1], d = s.t.bau.l / 2 + 70; let naehe = 1e9, hupt = false;
+        H.test.warp = 6; H.sim.x = s.x + Math.cos(s.psi) * d; H.sim.y = s.y + Math.sin(s.psi) * d; H.sim.psi = s.psi + 1.5; H.sim.u = 0;
+        const t0 = H.zeit, ende = performance.now() + 25000;
+        while (H.zeit - t0 < 45 && performance.now() < ende) { await bild(); naehe = Math.min(naehe, Math.hypot(H.sim.x - s.x, H.sim.y - s.y) - s.t.bau.l / 2); hupt ||= s.hornZahl > 0; }
+        H.setTask('laengsseits'); const aufgabe = !!v();
+        H.setTask('frei'); const frei = !!v();
+        H.lesson('ablandig'); const lektion = !!v();
+        return { schiffe, wellen: H.wellen !== undefined, frei, faehrt, licht, sektoren, hupt, naehe, aufgabe, lektion };
+      });
+      const txt = JSON.stringify(r, (_, w) => (typeof w === 'number' ? Math.round(w * 10) / 10 : w));
+      if (an) {
+        ok(r.schiffe >= 1 && r.schiffe <= 2 && r.faehrt > 3 && r.frei, `${wo}: Schiffe fahren (${txt})`);
+        ok(r.licht >= 8, `${wo}: nachts mit ${r.licht} Laternen`);
+        ok(r.sektoren.every((s: string) => s === 'GRW GW RW W'), `${wo}: Sektoren der Lichter ${r.sektoren.join(' | ')}`);
+        ok(r.hupt && r.naehe > 1, `${wo}: Warnsignal, und es hält ${r.naehe.toFixed(0)} m vor dem eigenen Boot`);
+        ok(!r.aufgabe && !r.lektion, `${wo}: keins in Aufgabe und Lektion`);
+        const toern = await page.evaluate(async () => { const H = (window as any).__hafen; H.leiste.aendere({ toern: true, modus: 'frei', hafen: 'vegesack' }); await new Promise((r) => setTimeout(r, 1500)); (document.querySelector('#startdock .los') as HTMLButtonElement).click(); await new Promise((r) => setTimeout(r, 500)); return !!H.verkehr; });
+        ok(!toern, `${wo}: keins im Törn`);
+      } else ok(!r.schiffe && !r.wellen, `${wo}: kein Schiff, keine Wellen`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+      await ctx.close();
+    }
+  },
   async hafenBucht() {
     // Schalter „bucht“: aus gibt es nur die eine Heck–Mitte zur Landseite, an folgt sie Ende und Seite der gewählten Leine.
     // In beiden Stellungen hat sie draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord

@@ -307,6 +307,12 @@ export class HarborSound {
     o.start(t); o.stop(t + dur + 0.05);
   }
 
+  /** Schiffshorn: fünf kurze Töne, „Deine Absicht ist unklar“ (KVR Regel 34 d); ton: Grundton (Hz), weit: Abstand (m) */
+  horn(ton: number, weit: number) {
+    const laut = 0.3 / (1 + weit / 90);
+    for (let i = 0; i < 5; i++) for (const [f, v] of [[1, 1], [1.5, 0.5], [2.01, 0.35]]) this.tone(f === 1 ? 'sawtooth' : 'triangle', ton * f, ton * f * 0.985, 0.62, laut * v, i * 0.85 + weit / 340);
+  }
+
   /** Gang rastet ein bzw. aus */
   clunk() { this.burst('lowpass', 500, 120, 0.09, 0.35); this.tone('sine', 110, 70, 0.1, 0.25); }
 

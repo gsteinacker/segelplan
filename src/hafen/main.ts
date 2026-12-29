@@ -42,6 +42,8 @@ import { deckHeight } from '../model/rig';
 import { LINKS } from '../ui/links';
 import { starteZaehler, zaehle } from '../ui/zaehler';
 import { Pendler, Traffic, type TrafficSetup } from './traffic';
+import { Verkehr, type Fahrt } from './verkehr';
+import { Verkehrsbild } from '../view/verkehrsschiffe';
 import { drehzahl } from '../model/drehzahl';
 import { Klappbruecke } from './klappbruecke';
 import { Brueckenstau } from './brueckenstau';
@@ -762,14 +764,34 @@ function freieWellen() {
   setupTraffic(pendler?.cfg);
   setSee(hier ? { hoehe: st.see, nachDeg: seeNach(st.windFromDeg) } : undefined);
 }
+/** Passierende Schiffe (Schalter „verkehr“): nur beim freien Fahren in Häfen mit Fahrweg, nicht in Aufgaben, Lektionen, Vorführungen und Törns */
+let verkehr: Verkehr | null = null;
+let verkehrsbild: Verkehrsbild | null = null;
+let imToern = false;
+const ich = { x: 0, y: 0, psi: 0, loa: 0, beam: 0 };
+const meinBoot = () => { ich.x = sim.x; ich.y = sim.y; ich.psi = sim.psi; ich.loa = st.boat.hull.loa; ich.beam = st.boat.hull.beam; return ich; };
+function setzeVerkehr() {
+  verkehrsbild?.entferne(); verkehr = null; verkehrsbild = null;
+  if (!schalter('verkehr') || !harbor.verkehr || lesson || demo.on || mode !== 'frei' || imToern) return;
+  verkehr = new Verkehr(harbor.verkehr, harbor, meinBoot(), Math.random() * 4e9);
+  verkehrsbild = new Verkehrsbild();
+  stage.scene.add(verkehrsbild.group);
+}
+/** Ein Schiff kommt am eigenen Boot nicht vorbei: Warnsignal, und einmal sagen, was es heißt */
+function warnsignal(f: Fahrt) {
+  sound.horn(f.t.ton, Math.hypot(f.x - sim.x, f.y - sim.y));
+  if (f.hornZahl <= 2) showToast(`${f.t.name}: fünf kurze Töne. Du liegst in seinem Fahrweg, mach Platz`, 'warn');
+}
 /** Wellen im Augenblick (Modell, ADR 0027): vorbeifahrendes Boot und Seegang; ohne beides keine */
 function wellenJetzt(t = simTime): WellenAn | undefined {
+  if (verkehr) return verkehr.feld;
   const w = (traffic?.wellen() ?? []).map((s) => schiffsWellen(s, 0));
   if (see) w.push(seegang(see, t));
   return w.length ? ueberlagert(w) : undefined;
 }
 /** Hindernisse für die Physik: der Hafen und ggf. das entgegenkommende Boot */
-const obstacles = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle)), ...(kammer?.a.boote.flatMap((b) => (b.fort ? [] : [b.obstacle])) ?? [])] : harbor.obstacles);
+const obstacles = () => (verkehr?.nah.length ? [...festeHindernisse(), ...verkehr.nah] : festeHindernisse());
+const festeHindernisse = () => (traffic ? [...harbor.obstacles, traffic.obstacle] : schleuse || klapp.length ? [...harbor.obstacles, ...(schleuse?.hindernisse() ?? []), ...klapp.flatMap((k) => k.b.hindernisse()), ...stau.flatMap((q) => q.s.boote.map((b) => b.obstacle)), ...(kammer?.a.boote.flatMap((b) => (b.fort ? [] : [b.obstacle])) ?? [])] : harbor.obstacles);
 
 function restart() {
   setRaffer(false);
@@ -811,6 +833,7 @@ function restart() {
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
   stelleTide();
   stelleSchleuse();
+  setzeVerkehr();
   stelleZeit();
   mooringView.rebuild(mooring, st.boat);
   buildMooringUI();
@@ -1299,7 +1322,7 @@ let laeuft = false;
 let letzteWahl: Wahl = {
   modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, belegung: st.belegung, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
-  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, zeit: st.zeit,
+  windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, zeit: st.zeit, toern: false,
 };
 /** Startbildschirm (ADR 0046): entsteht weiter unten, vor dem ersten Aufteilen des Bilds */
 let startbild: Startbild;
@@ -1362,6 +1385,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   if (!l) zuvor = null;
   if (lesson) endLesson();
   mode = w.modus === 'lektion' ? 'frei' : w.modus;
+  imToern = !!w.toern;
   setzeWind(w);
   st.antrieb = w.antrieb;
   st.crew = CREW;
@@ -2616,6 +2640,7 @@ stage.onFrame.push((t, dt) => {
         if (neu) setupTraffic(neu);
       }
       if (traffic && (!pendler || pendler.faehrt)) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }
+      verkehr?.update(DT, meinBoot(), warnsignal);
       lastForces = step(mp, sim, input, environment(simTime), obstacles(), DT, contacts, mooring.attachments());
       checkGybe();
       segelSchritt(DT);
@@ -2684,7 +2709,7 @@ stage.onFrame.push((t, dt) => {
   harborView.bewege(t, { kn: st.windKn, from: rad(90 - st.windFromDeg) }, ruhig(), wellenJetzt());
   harborView.kuehe?.bewege(t, sim.x, sim.y, ruhig());
   // Bewegung reduzieren: Das Bild bleibt ruhig, das Fahrmodell rechnet die Wellen trotzdem
-  stage.water.setSchwell(ruhig() ? [] : (traffic?.wellen() ?? []).map(schwellWerte));
+  stage.water.setSchwell(ruhig() ? [] : verkehr ? verkehr.schwell() : (traffic?.wellen() ?? []).map(schwellWerte));
   stage.water.setSeegang(see && !ruhig() ? seeWerte(see, simTime) : null);
   // Wohin der Wind weht, in der Weltebene (x, z = −y): Wolken ziehen und Wellen laufen damit.
   // Modell: Wellenhöhe im Hafenbecken als Faustregel aus dem Wind (kurzer Anlauf, kaum Seegang), nicht gemessen.
@@ -2695,6 +2720,7 @@ stage.onFrame.push((t, dt) => {
   stage.water.uniforms.uWind.value.set(-Math.cos(wf), Math.sin(wf));
   stage.water.uniforms.uWave.value = stage.qualitaet === 'einfach' ? 0.04 : ruhig() ? 0.01 : Math.min(0.09, 0.012 + st.windKn * 0.0025);
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
+  if (verkehr) verkehrsbild!.bewege(verkehr, wf, st.windKn);
   if (traffic && trafficGroup) placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
   for (const q of stau) q.s.boote.forEach((b, i) => placeBoat(q.bilder[i], b.x, b.y, b.psi));
   kammer?.a.boote.forEach((b, i) => { if (b.los) placeBoat(kammer!.bilder[i], b.x, b.y, b.psi); });
@@ -2704,6 +2730,7 @@ stage.onFrame.push((t, dt) => {
     nachtlichter.bewege(simTime, stage.camera, stage.renderer.getPixelRatio(), [
       { boot: st.boat, group: boatGroup, maschine },
       ...(traffic && trafficGroup ? [{ boot: traffic.boat, group: trafficGroup, maschine: true }] : []),
+      ...(verkehrsbild?.fahrzeuge ?? []),
       ...stau.flatMap((q) => q.s.boote.map((b, i) => ({ boot: b.boot, group: q.bilder[i], maschine: true }))),
       ...(kammer?.a.boote.flatMap((b, i) => (b.los && !b.fort ? [{ boot: b.boot, group: kammer!.bilder[i], maschine: true }] : [])) ?? []),
     ]);
@@ -2858,7 +2885,7 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   /** Figuren der Crew (Browser-Test) */
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
-  harborView, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; }, get auslauf() { return kammer?.a ?? null; },
+  harborView, get verkehr() { return verkehr; }, get verkehrsbild() { return verkehrsbild; }, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; }, get auslauf() { return kammer?.a ?? null; },
   zuschauer, schaeden,
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail, arbeit,
 };
