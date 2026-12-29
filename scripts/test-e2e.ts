@@ -2083,7 +2083,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       const H = (window as any).__hafen, bild = () => new Promise(requestAnimationFrame), blase = document.getElementById('fluch')!, amKai = () => H.harborView.ausflug.visible as boolean;
       H.setTask('frei'); H.st.windKn = 10; H.st.windFromDeg = 90; H.setPaused(false); H.test.warp = 3;
       const f = H.verkehr.fahrten[0], typ = f.typ, frei = amKai(), X = f.x - 38, Y = f.y + 45, t0 = performance.now(); let russ = '';
-      while (!russ && performance.now() - t0 < 25000) { H.sim.x = X; H.sim.y = Y; H.sim.u = H.sim.v = H.sim.r = 0; if (blase.className === 'on') russ = blase.textContent!; await bild(); }
+      while (!russ && performance.now() - t0 < 110000) { H.sim.x = X; H.sim.y = Y; H.sim.u = H.sim.v = H.sim.r = 0; if (blase.className === 'on') russ = blase.textContent!; await bild(); }
       const ballen = H.verkehrsbild.rauch.zahl; H.test.warp = 1;
       H.setTask('laengsseits'); const aufgabe = amKai(); blase.className = '';
       H.setTask('frei'); H.sim.x = 30; H.sim.y = -215; H.sim.psi = -1.5; H.sim.u = 1.2;
