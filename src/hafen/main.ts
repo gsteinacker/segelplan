@@ -278,7 +278,7 @@ function stelleZeit(z: Zeit = lesson ? (lesson.setup.nacht ? 'nacht' : 'tag') : 
   windStreaks.setZeit(z);
   (track.line.material as THREE.LineBasicMaterial).opacity = an ? 0.08 : 0.45;
   document.body.classList.toggle('nacht', an);
-  quelleFeuer.textContent = !an || !harbor.attribution ? '' : harbor.feuer?.some((f) => !f.fern) ? ' · Feuer vielleicht unvollständig, Laternen erfunden' : harbor.feuer?.length ? ' · Im Hafen ist kein Feuer verzeichnet, Feuer der Umgebung vielleicht unvollständig, Laternen erfunden' : ' · Hier ist kein Feuer verzeichnet, Laternen erfunden';
+  quelleFeuer.textContent = !an || !harbor.attribution ? '' : harbor.feuer?.some((f) => !f.fern) ? ' · Feuer vielleicht unvollständig' : harbor.feuer?.length ? ' · Im Hafen ist kein Feuer verzeichnet, Feuer der Umgebung vielleicht unvollständig' : ' · Hier ist kein Feuer verzeichnet';
   setLampe(an && lampe.an);
   if (dunkler && st.cam !== 'frei') snapCamera();
   if (neu) zeitWechsel?.(z);

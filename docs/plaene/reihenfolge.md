@@ -333,7 +333,7 @@ Es fehlt:
 - [ ] **M24 Schiffe (C3, C4):** Soll der Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger wachsen? In [Ærøskøbing][aeroeskoebing] löst laut Presse 2026 eine Elektrofähre die alte ab: umstellen? Gibt es Fotos oder Maße der „Bonavista“ in [Marstal][marstal]?
 - [ ] **M25 Containerhafen (C8):** Vom Neuen Hafen aus liegt die Stromkaje 3 bis 7 km entfernt und ist klein am Horizont. Reicht das, oder soll es einen eigenen Startplatz auf der Weser direkt davor geben? Stimmen die Farben der Brücken (blau, rot, grau geschätzt)?
 - [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
-- [ ] **M27 Nachtlichter (E20):** Der Hinweis in der App nennt die Laternen noch „erfunden“ (`quelleFeuer` in `src/hafen/main.ts`), anpassen? Split angestrahlt lassen, obwohl schwach belegt? Eintrag in „Was ist neu“ (Empfehlung: ja)?
+- [ ] **M27 Nachtlichter (E20):** (Hinweis „Laternen erfunden“ entfernt am 2026-12-29.) Split angestrahlt lassen, obwohl schwach belegt? Eintrag in „Was ist neu“ (Empfehlung: ja)?
 - [ ] **M28 Fahrende Schiffe (Schalter `verkehr`):** Auch in Aufgaben? Foto der Weserfähre und des Anlegers Lemwerder? Vierter Schalter, vorgesehen sind höchstens drei: Welcher von `reffen`, `schwimmsteg`, `bucht` kann entschieden werden?
 
 ## O. Übungen großartig machen
