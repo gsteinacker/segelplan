@@ -690,6 +690,10 @@ if (dran()) {
     'marinaminde': [[54, 9], [['C1154', 54.417, 35.959, 'G', 'Fl', 3], ['C1140', 54.110, 36.862, 'R', 'Iso', 2], ['C1137', 53.873, 36.955, 'G', 'F'], ['C1140.1', 54.357, 37.340, 'R', 'Iso', 4]]],
     'hoeruphav': [[54, 9], [['C1115.4', 54.345, 53.398, 'G', 'Fl', 3]]],
     // Middelfart ebenso
+    // Kongebro (Durchfahrtsfeuer der alten Brücke) und Palmižana: wie in OpenStreetMap, nicht unabhängig geprüft
+    kongebro: [[55, 9], [['C0930.12', 30.929, 42.431, 'R', 'Fl', 3], ['C0930.41', 31.046, 42.589, 'W', 'Iso', 4]]],
+    harriersand: [[53, 8], [['', 19.768, 29.210, 'R', 'Iso', 4], ['', 19.440, 29.845, 'W', 'Oc', 6]]],
+    palmizana: [[43, 16], [['E3405', 10.093, 23.701, 'W', 'Fl', 10]]],
     'middelfart': [[55, 9], [['C0928', 30.483, 43.481, 'G', 'F']]],
     'middelfart-nyhavn': [[55, 9], [['C0928', 30.483, 43.481, 'G', 'F']]],
     'middelfart-marina': [[55, 9], [['C0964', 29.516, 43.407, 'G', 'F']]],

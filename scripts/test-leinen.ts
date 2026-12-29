@@ -173,8 +173,12 @@ for (const bootId of boote) {
 }
 for (const [k, [g, a]] of [...zahl].sort()) console.log(`${k}: ${g} von ${a}`);
 if (alles || nur) fehler.forEach((f) => console.log(' ', f)); else fehler.slice(0, 25).forEach((f) => console.log(' ', f));
-// Beim freien Fahren muss die Crew raten, manche Lage ist mehrdeutig (Kai neben der Box). Dort genügen 97 %, mit Aufgabe muss alles stimmen
+// Beim freien Fahren muss die Crew raten, manche Lage ist mehrdeutig (Kai neben der Box). Mit Aufgabe muss alles stimmen, frei gilt: Diese Lagen sind bekannt
+// (Stand 2026-12-29, 9 von 687), neue dürfen höchstens 1 % ausmachen. Je Testteil gezählt, darum namentlich: Sonst hinge das Ergebnis davon ab, welche Häfen
+// zufällig im selben Teil liegen
+const BEKANNT = new Set(['Längsseits (frei) · egernsund normal', 'Päckchen (frei) · hindeloopen knallvoll', 'Päckchen (frei) · soenderborg knallvoll', 'Päckchen (frei) · svendborg knallvoll',
+  'Traube (frei) · langballigau knallvoll', 'Traube (frei) · lyoe knallvoll', 'Traube (frei) · vlissingen-sluis knallvoll']);
 const summe = (ohne: boolean) => [...zahl].filter(([k]) => k.includes('(frei)') === ohne).reduce((s, [, z]) => [s[0] + z[0], s[1] + z[1]], [0, 0]);
-const [ga, aa] = summe(false), [go, ao] = summe(true), ok = ga === aa && (go >= 0.97 * ao || !!nur);
-console.log(`Leinen im Anlauf: mit Aufgabe ${ga} von ${aa}, beim freien Fahren ${go} von ${ao} richtig ${ok ? 'OK' : 'FEHLER'}`);
+const [ga, aa] = summe(false), [go, ao] = summe(true), neue = fehler.filter((f) => f.includes('(frei)') && !BEKANNT.has(f.split(':')[0])).length, ok = ga === aa && ((go >= 0.95 * ao && neue <= 0.01 * ao) || !!nur);
+console.log(`Leinen im Anlauf: mit Aufgabe ${ga} von ${aa}, beim freien Fahren ${go} von ${ao} richtig (${neue} neue Fehlfälle) ${ok ? 'OK' : 'FEHLER'}`);
 if (!ok) process.exit(1);

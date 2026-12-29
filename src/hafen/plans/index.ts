@@ -564,6 +564,8 @@ const MIDDELFART_BAUTEN: Wahrzeichen[] = [
   { art: 'fachwerkbruecke', x: -1183, y: 1026, psiDeg: 0, von: [-1498, 531], bis: [-864, 1519], h: 33, pfeiler: [280, 438, 657, 822], turm: 0, b: 16 },
   { art: 'haengebruecke', x: 1340, y: 1105, psiDeg: 0, von: [536, 1392], bis: [2149, 822], h: 44, pfeiler: [524, 1124], turm: 120, b: 30 },
 ];
+/** dieselben Brücken vom Hafen Kongebro aus (Ursprung 1198 m weiter westlich, 445 m weiter nördlich) */
+const KONGEBRO_BAUTEN: Wahrzeichen[] = MIDDELFART_BAUTEN.flatMap((w) => ('von' in w && 'bis' in w ? [{ ...w, x: w.x + 1198, y: w.y - 445, von: [w.von[0] + 1198, w.von[1] - 445], bis: [w.bis[0] + 1198, w.bis[1] - 445] } as Wahrzeichen] : []));
 const MIDDELFART_HAUS: PlanConfig['einzelhaus'] = [{ x: 505, y: -310, r: 25, wand: '#7b858a', dach: '#6c757a', h: 13 }];
 const SVENDBORG_TIEF: PlanConfig['fairways'] = [
   { line: [[-325, -120], [-325, -420]], w: 50, depth: 3, luecke: true }, { line: [[-440, -295], [-340, -295]], w: 60, depth: 3, luecke: true },
@@ -579,6 +581,7 @@ const VERKEHR: Record<string, Fahrweg[]> = {
   stromkaje: [{ weg: [[1080, -1280], [560, -355], [230, 230], [-330, 1225]], spur: 60, schiffe: ['container', 'schlepper', 'frachter', 'seenotretter', 'container', 'kutter'], zuerst: 'container' }],
   bremerhaven: [{ weg: [[-1470, 1500], [-1440, 915], [-1354, 723], [-841, 207], [-745, 43], [-690, -165], [-600, -480], [-480, -717], [-462, -1377]], spur: 45, schiffe: ['container', 'schlepper', 'seenotretter', 'frachter', 'kutter'] }],
   // Die Fähre legt auf der Vegesacker Seite in der Bucht neben ihrem Ponton an (OpenStreetMap), gegenüber am Ufer von Lemwerder (Stelle geschätzt)
+  harriersand: [{ weg: [[-680, -1400], [-620, -603], [-430, 0], [-190, 600], [10, 1134], [70, 1400]], spur: 35, schiffe: ['frachter', 'binnenschiff', 'schlepper', 'polizei'] }],
   vegesack: [{ weg: [[-1579, 237], [-823, 162], [-571, 109], [-391, 48], [-259, -15], [45, -230], [136, -320], [204, -415], [358, -751], [421, -1015], [440, -1400]], spur: 28, schiffe: ['frachter', 'schlepper', 'binnenschiff', 'polizei'] },
     { weg: [[168, -142], [48, -385]], schiffe: ['weserfaehre'], pendel: { halt: 45 } }],
   // hinein auf der Westseite, vor der Hafenspitze gewendet und auf der Ostseite wieder hinaus
@@ -701,6 +704,14 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [590, -262], boxText: 'an einem der beiden Stege im Osten',
     quay: [512, -266], quayText: 'am Steg rund um das Kulturhaus',
     hinweis: `Mitten im Becken steht das Kulturhaus auf einer runden Insel. Vor der Einfahrt läuft oft kräftiger Strom; stell ihn dir unter „Böen, Strom“ ein. Tiefe im Becken: Richtwert. ${OSTSEE}`,
+  },
+  {
+    id: 'kongebro', name: 'Kongebro', laden: () => import('./kongebro.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE, wahrzeichen: KONGEBRO_BAUTEN,
+    start: { x: 190, y: 170, psiDeg: 215 }, startAufgabe: { x: 70, y: 105, psiDeg: 220 },
+    // Einfahrt nach Norden, elf Meter zwischen den Molenköpfen (OpenStreetMap); 2,0 bis 2,4 m je nach Quelle (visitdenmark.com, seame.com, gelesen 2026-12-29)
+    fairways: [{ line: [[190, 170], [70, 105], [12, 58], [5.5, 38], [4.5, 22], [12, 4], [42, -18], [66, -36]], w: 9, depth: 2.4 }],
+    box: [45, -5], boxText: 'an der Mole im kleinen Hafen', quay: [25, -20], quayText: 'am Landsteg im kleinen Hafen',
+    hinweis: `Kleiner Hafen am Waldrand gleich neben der alten Lillebæltbrücke. Die Einfahrt ist schmal und flach. Im Snævringen läuft oft kräftiger Strom; stell ihn dir unter „Böen, Strom“ ein. ${OSTSEE}`,
   },
   {
     id: 'middelfart-marina', name: 'Middelfart (Marina)', laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
@@ -1301,6 +1312,16 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
     anker: { lieger: [[95, -45], [195, 75], [235, 15], [145, -105], [55, -105]], platz: [145, 15], r: 30, text: 'im mittleren Arm' },
     hinweis: 'Schmale Bucht mit Restaurants, die eigene Bojen auslegen; die fehlen hier. Bei starkem Jugo kommt Schwell herein, der ist nicht nachgebildet.',
+    flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
+  },
+  {
+    id: 'palmizana', schwimmstege: true /* floating=yes in OpenStreetMap */, name: 'Palmižana', land: 'HR', kueste: 'pinien', laden: () => import('./palmizana.json'), geschosse: [1, 2], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // von Norden zwischen Hrid Baba und der Halbinsel hinein; 3 bis 10 m je nach Quelle (kroati.de, cruiserswiki.org, gelesen 2026-12-29), hier Richtwert
+    start: { x: 300, y: 600, psiDeg: -92 }, startAufgabe: { x: 260, y: 260, psiDeg: -110 },
+    fairways: [{ line: [[300, 600], [290, 350], [220, 140], [110, 55]], w: 50, depth: 9 }, { line: [[110, 55], [20, 60], [-60, 55], [-105, 48]], w: 14, depth: 5 }, { line: [[110, 55], [70, 26], [0, 22], [-95, 6]], w: 14, depth: 5 }],
+    ohnePlaetze: [{ x0: -500, y0: -760, x1: 0, y1: -200 }], // Vinogradišće auf der Südseite ist ein eigener Ort
+    box: [-40, 48], boxText: 'an einem der Schwimmstege, mit dem Heck zum Steg', quay: [70, 105], quayText: 'am Kai an der Nordseite',
+    hinweis: 'Gut geschützte Marina auf der Insel Sveti Klement, offen von April bis Oktober. Halte dich in der Einfahrt frei von der Klippe Baba mit ihrer schwarz-roten Bake.',
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
@@ -2333,6 +2354,17 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
     tide: { hub: 3.8, strom: 2.5, flutNach: 150.6, still: [] },
     hinweis: 'Knapp fünf Kilometer Kaje mit Containerbrücken am Stück. Festmachen kann man hier nicht: Bleib vom Kai und von den Liegeplätzen klar und halte dich am Rand des Fahrwassers. Wer Platz braucht, findet ihn westlich der grünen Tonnen, dort wird es aber schnell flach. Tiefen sind Richtwerte.',
+  },
+  {
+    id: 'harriersand', name: 'Harriersand (Ankerplatz)', land: 'DE', laden: () => import('./harriersand.json'), dunst: 0.0005, flaggen: ELBE, naturufer: true,
+    // Weserinsel gegenüber von Brake; die roten Tonnen begrenzen das Fahrwasser, zwischen ihnen und dem Strand liegen die Anker (Plätze erfunden)
+    ohnePlaetze: [{ x0: -900, y0: -1000, x1: 900, y1: 1000 }],
+    start: { x: -450, y: -430, psiDeg: 62 },
+    fairways: [],
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    anker: { lieger: [[-145, 20], [-100, 125], [-45, 235], [-270, -345], [-310, -455]], platz: [-165, -90], r: 30, text: 'zwischen den roten Tonnen und dem Strand' },
+    tide: { hub: 3.8, strom: 2, flutNach: 200, still: [[-430, -912], [-385, -455], [-340, -345], [-300, -90], [-270, 20], [-190, 125], [-110, 235], [190, 912], [824, 912], [824, -912]] },
+    hinweis: 'Flussinsel in der Weser, gegenüber liegt der Hafen von Brake. Große Schiffe laufen dicht vorbei und machen Wellen, also gut einfahren. Tide wählst du beim Start (Modell, geschätzt): Der Strom setzt nur im Fahrwasser, am Ankerplatz fehlt er. Ob du genau hier ankern darfst, zeigt dir die Seekarte; Tiefen sind Richtwerte.',
   },
   {
     id: 'vegesack', name: 'Bremen-Vegesack', land: 'DE', laden: () => import('./vegesack.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,

@@ -100,6 +100,7 @@ const HARBORS: Def[] = [
   { id: 'faaborg', name: 'Faaborg', bbox: [55.0880, 10.2230, 55.1020, 10.2520], harbourDepth: 3.5, ddm: 'suedsee', ursprung: [55.095300, 10.234700], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' }, bloecke: true, ohne: [586254782] },
   // Gammel Havn und Nyhavn am engen Belt, südlich der neuen und westlich der alten Brücke
   { id: 'middelfart', name: 'Middelfart (Gammel Havn)', bbox: [55.5025, 9.7150, 55.5145, 9.7420], harbourDepth: 3.5, ddm: 'middelfart', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' }, bloecke: true },
+  { id: 'kongebro', name: 'Kongebro', bbox: [55.5060, 9.6960, 55.5190, 9.7230], harbourDepth: 2.5, ddm: 'kongebro', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' }, ohne: [206233684, 206233685, 206233686] }, // Pfeiler der alten Brücke, eigens gebaut
   { id: 'middelfart-marina', name: 'Middelfart (Marina)', bbox: [55.4855, 9.7130, 55.4985, 9.7370], harbourDepth: 3.0, ddm: 'middelfart-marina', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' } },
   // Flensburger Förde. Deutsche Seite: Tiefen aus EMODnet (Danmarks Dybdemodel endet an der Grenze), im Hafen Richtwerte
   { id: 'flensburg', name: 'Flensburg', bbox: [54.7850, 9.4240, 54.8000, 9.4480], harbourDepth: 4.0, stadt: 40, fein: { ufer: 12, feuer: 'foerde' }, bloecke: true, ohne: [626918643, 626918644] }, // „Alexandra“ und „Gesine“ stehen als Haus in der Karte
@@ -135,6 +136,7 @@ const HARBORS: Def[] = [
     // grüne Baken an der Steuerbordseite, das Licht ist dort als rot eingetragen (2026-12-27)
     lichtFarbe: { 3329142350: 'G', 3743353585: 'G' } },
   // Stadtbucht mit der Riva, dem Platz und der Festung am Hang; nach Süden bis vor die Insel Galešnik
+  { id: 'palmizana', name: 'Palmižana', bbox: [43.1555, 16.3800, 43.1690, 16.4080], harbourDepth: 5.0, stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, anschluss: { 40773886: [-126, 25], 40773885: [-113, -19] } },
   { id: 'hvar', name: 'Hvar', bbox: [43.1640, 16.4290, 43.1765, 16.4500], harbourDepth: 5.0, holen: [43.150, 16.400, 43.180, 16.460], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
   // Bucht Sv. Juraj mit der Riva im Westen und dem Ortsteil Kut im Osten
   { id: 'vis', name: 'Vis', bbox: [43.0535, 16.1750, 43.0720, 16.2010], harbourDepth: 4.0, holen: [43.050, 16.170, 43.085, 16.215], stadt: 40, fein: { ufer: 12, feuer: 'adria' }, felskueste: true, bloecke: true },
@@ -274,6 +276,8 @@ const HARBORS: Def[] = [
     // Schwimmstege des City-Sporthafens sind Flächen; Mittellinien aus den Umrissen
     mitten: { 161960990: [{ w: 4, line: [[48, -106], [50, -136]] }], 161960996: [{ w: 3.6, line: [[88, -105], [90.5, -144.5]] }], 161961000: [{ w: 3.8, line: [[127.5, -105], [130, -135]] }], 161961001: [{ w: 2.6, line: [[-48.5, -113], [96, -178]] }] } },
   { id: 'wedel', name: 'Wedel', bbox: [53.5640, 9.6600, 53.5800, 9.7000], harbourDepth: 2.5, binnen: true, offen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-480, -60], [-340, -80], [-250, -112], [-75, -138], [150, -160], [230, 180], [60, 420], [-420, 420]], tiefe: 2.8 }], auchWasser: [6412874, 57500590, 56995721, 56995722], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  // Weserinsel gegenüber von Brake: Strand, Anleger und Ausflugslokal
+  { id: 'harriersand', name: 'Harriersand', bbox: [53.3250, 8.4862, 53.3415, 8.5110], harbourDepth: 3, offen: true, binnen: true, seeTiefe: 9, auchWasser: [24722210, 12249084, 27055110], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'glueckstadt', name: 'Glückstadt', bbox: [53.7800, 9.3960, 53.7950, 9.4260], harbourDepth: 2.5, offen: true, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-120, -290], [-100, -350], [150, -400], [980, -400], [980, -150], [-60, -180]], tiefe: 3.2 }], auchWasser: [5207907, 57390762], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
   { id: 'stade', name: 'Stade', bbox: [53.5960, 9.4660, 53.6110, 9.4910], harbourDepth: 2.0, offen: true, binnen: true, seeTiefe: 2.5, auchWasser: [22900904, 197501850, 22900869, 22900832], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
   { id: 'bremerhaven', name: 'Bremerhaven', bbox: [53.5350, 8.5610, 53.5530, 8.5890], harbourDepth: 3.0, offen: true, ohne: [184055372, 356048959], becken: true, auchWasser: [462988540, 144080225, 112655434, 118740614, 153136206, 36272620, 175997531], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },

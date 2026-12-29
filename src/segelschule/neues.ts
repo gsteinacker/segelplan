@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Kongebro, Palmižana und eine Insel in der Weser',
+    text: 'In Kongebro steuerst du neben der alten Lillebæltbrücke durch eine elf Meter schmale Einfahrt. In Palmižana legst du zwischen Pinien mit dem Heck an die Schwimmstege, gut geschützt vor den Winden aus Süden. Vor Harriersand ankerst du in der Weser am Strand, während die Frachter vorbeiziehen.',
+    bild: { name: 'kongebro', alt: 'Segelboot vor der alten Lillebæltbrücke bei Kongebro' },
+    link: { href: '/hafenkino/?hafen=kongebro&zeit=tag', text: 'Nach Kongebro' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Segeln unter Containerbrücken', vorn: true,
     text: 'Vor der Stromkaje in Bremerhaven segelst du auf der Weser direkt an den großen Containerschiffen vorbei. In ihrem Windschatten wird es still, dazu kommen der Strom und der Verkehr im Fahrwasser.',
     bild: { name: 'stromkaje', alt: 'Segelboot vor Containerschiff und roten Containerbrücken an der Stromkaje in Bremerhaven' },
