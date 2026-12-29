@@ -669,6 +669,7 @@ if (dran()) {
     'glueckstadt': [[53, 9], [['', 46.642, 23.760, 'R', 'Oc', 9], ['B1478', 47.099, 24.504, 'R', 'F'], ['B1478.1', 47.066, 24.521, 'G', 'F'], ['B1476', 47.117, 24.542, 'R', 'Oc', 6]]],
     'stade': [[53, 9], []],
     'bremerhaven': [[53, 8], [['', 33.142, 33.596, 'G', 'F'], ['B1264', 33.219, 33.597, 'G', 'F'], ['', 32.574, 33.630, 'W', 'Fl', 4], ['', 32.584, 33.654, 'W', 'Q', 10], ['', 33.024, 33.726, 'W', 'Q'], ['', 32.258, 33.943, 'G', 'Q', 1], ['B1268', 32.667, 34.188, 'W', 'Iso', 4], ['B1268.1', 32.779, 34.206, 'W', 'Iso', 4], ['', 32.290, 34.330, 'R', 'Q', 1], ['', 32.269, 34.382, 'W', 'Q', 15], ['', 32.174, 34.418, 'W', 'Q', 15], ['B1274', 32.153, 34.480, 'R', 'F'], ['B1275', 32.099, 34.504, 'G', 'F'], ['B1257', 31.882, 34.524, 'W', 'Oc', 6], ['B1257.1', 31.990, 34.774, 'W', 'Oc', 6]]],
+    'hooksiel-aussen': [[53, 8], [['', 38.589, 5.191, 'R', 'LFl', 6], ['', 38.597, 5.573, 'G', 'Fl', 4]]],
     'stromkaje': [[53, 8], [['', 35.362, 30.822, 'W', 'Q', 10], ['', 34.989, 31.185, 'W', 'Q', 10], ['', 34.910, 31.316, 'G', 'Oc', 4], ['', 34.572, 31.594, 'W', 'Q', 10], ['', 34.416, 31.859, 'G', 'Oc', 4]]],
     'vegesack': [[53, 8], [['', 9.920, 37.240, 'W', 'Q+LFl', 15], ['', 10.016, 37.415, 'W', 'Q', 15]]],
     'fedderwardersiel': [[53, 8], [['', 35.949, 21.500, 'G', 'F']]],
@@ -1183,9 +1184,9 @@ if (dran()) {
   const p = stegPfaehle(buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((q) => q.id === 'vrsar')!)), auf = p.filter((q) => q.schwimmt).length;
   report('Schwimmstege je Steg (Vrsar)', auf > 10 && p.length - auf > 10, `${auf} Führungspfähle, ${p.length - auf} feste Pfähle`);
 }
-// Johan Frisosluis in Stavoren: in beiden Richtungen vom IJsselmeer in den Kanal und zurück. Ein gedachtes Boot folgt der Fahrlinie, hält in der Kammer, und Tor und Brücke gehen nacheinander auf
-if (dran()) {
-  const h = buildPlanHarbor(b, PLANS.find((p) => p.id === 'stavoren')!, 'voll'), k = h.schleuse!, fehler = new Set<string>(), zeiten: number[] = [];
+// Seeschleusen mit Brücke in Stavoren und Hooksiel: in beiden Richtungen hindurch. Ein gedachtes Boot folgt der Fahrlinie, hält in der Kammer, und Tor und Brücke gehen nacheinander auf
+for (const [id, was] of [['stavoren', 'Stavoren: durch die Johan Frisosluis'], ['hooksiel-aussen', 'Hooksiel: durch die Seeschleuse']] as const) if (dran()) {
+  const h = buildPlanHarbor(b, PLANS.find((p) => p.id === id)!, 'voll'), k = h.schleuse!, fehler = new Set<string>(), zeiten: number[] = [];
   const kern = h.obstacles.filter((o) => o.closed && o.pts.some(([x, y]) => x > -250 && x < 1000 && y > -700 && y < 150));
   const boot = findBoat('hr352', HARBOR_BOATS)!; let engste = Infinity;
   for (const nach of ['unten', 'oben'] as const) {
@@ -1207,7 +1208,7 @@ if (dran()) {
     if (!fertig || t >= 3000) fehler.add(`nach ${nach}: bleibt bei ${punkt(d).map((q) => q.toFixed(0))} stehen`);
     zeiten.push(Math.round(t / 60));
   }
-  report('Stavoren: durch die Johan Frisosluis', !fehler.size && engste > 2.3, [...fehler].slice(0, 6).join('; ') || `in ${zeiten.join(' und ')} Minuten ohne Berührung, mindestens ${engste.toFixed(1)} m Wasser`);
+  report(was, !fehler.size && engste > 2.3, [...fehler].slice(0, 6).join('; ') || `in ${zeiten.join(' und ')} Minuten ohne Berührung, mindestens ${engste.toFixed(1)} m Wasser`);
 }
 
 // Nachtlichter aller Häfen: Ankerbuchten ohne Kai und Naturhäfen dunkel, Marinas mit Stegleuchten, nirgends Rot oder Grün aus einer Lampe, und alles passt in das eine Punktnetz

@@ -422,8 +422,9 @@ export class HarborView {
     const festes = h.areas.filter((a) => a.kind !== 'steg');
     const poller = h.points.filter((p) => p.kind === 'poller');
     for (const a of h.areas) {
-      // Wo man anlegt (Poller), bleibt die Mole eine Mauer; sonst geschüttete Steine
-      if (a.kind === 'mole' && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) {
+      // Wo man anlegt (Poller) oder die Kaimauer ausdrücklich eingetragen ist und sie ganz enthält, bleibt die Mole eine Mauer; sonst geschüttete Steine
+      const mauer = h.kaimauer?.some(([x0, y0, x1, y1]) => a.pts.every(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1));
+      if (a.kind === 'mole' && !mauer && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) {
         const fest = festes.filter((q) => q !== a).map((q) => q.pts);
         this.group.add(h.molen === 'holz' || a.holz ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
       }

@@ -14,8 +14,8 @@ export function offenerRand(land: P[][], r: Rechteck, streifen = 3): P[][] {
   const aus: P[][] = [];
   for (const roh of land) {
     const p = flaeche(roh) < 0 ? [...roh].reverse() : roh, n = p.length;
-    // nur das große Rechteck mit ausgestanztem Wasser
-    if (p.filter(([x, y]) => (x === r.x0 || x === r.x1) && (y === r.y0 || y === r.y1)).length < 4) { aus.push(roh); continue; }
+    // nur Land, das an eine Ecke des Rechtecks reicht: das ganze Rechteck mit ausgestanztem Wasser oder ein Festland bis zur Küste, keine Inseln
+    if (p.filter(([x, y]) => (x === r.x0 || x === r.x1) && (y === r.y0 || y === r.y1)).length < 1) { aus.push(roh); continue; }
     // Uferstücke zwischen den Randstrecken; Land liegt links
     const start = p.findIndex((q, i) => amRand(q, p[(i + 1) % n]) && !amRand(p[(i + 1) % n], p[(i + 2) % n])), ketten: P[][] = [];
     if (start < 0) { aus.push(roh); continue; }

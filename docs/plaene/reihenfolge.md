@@ -101,7 +101,8 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
   Vegesack (Lesumsperrwerk), Bremerhaven (Kaiser-, Nord- und Fischereihafenschleuse).
   Neue Orte, Niederlande: Kornwerderzand, Den Oever. Jade und Ostfriesland: Harlesiel, Wilhelmshaven, Mariensiel, Emden (Große Seeschleuse, Nesserlander, Borssumer und Kesselschleuse), Oldersum, Leysiel/Greetsiel. Ems und Leda: Leer, Weener, Papenburg.
   Weser und Hunte: Elsfleth, Oldenburg, Bremen (Oslebshausen, Hemelingen). Elbe und Nord-Ostsee-Kanal: Brunsbüttel, Otterndorf (Hadelner Kanal), Gieselau, Kasenort (Stör). Eider und Husum: Friedrichstadt, Nordfeld, Lexfähre, Husum (Sperrwerk).
-  Empfehlung (Recherche vom 2026-12-28): als Nächstes Hooksiel (einzige Passage zur Jade für über 600 Boote, Kammer 70 × 7,9 m, bis 3 m tief; Ausschnitt nach Osten erweitern, Tide klären), dann Vlissingen (kleine Kammer für Schiffe bis 64,8 × 8 m, UKW 18, 500 m östlich des Ausschnitts, mit Tide), dann Enkhuizen (Naviduct, 125 × 12,5 m, zwei Kammern, 800 m südlich). Tore in Hoorn und Zierikzee sind Sperrtore und stehen meist offen.
+  **Hooksiel fertig (2026-12-29):** eigener Ort [Außenhafen](https://auguste-von-orust.de/hafenkino/?hafen=hooksiel-aussen) mit Vorhafen, Seeschleuse, Brücke der Bäderstraße, Hooksmeer und Werft. Offen: Brücke, Schleusenhaus und Schwimmstege in der Kammer nach Fotos, Tide im Vorhafen.
+  Empfehlung (Recherche vom 2026-12-28): als Nächstes Vlissingen (kleine Kammer für Schiffe bis 64,8 × 8 m, UKW 18, 500 m östlich des Ausschnitts, mit Tide), dann Enkhuizen (Naviduct, 125 × 12,5 m, zwei Kammern, 800 m südlich). Tore in Hoorn und Zierikzee sind Sperrtore und stehen meist offen.
 - [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
   **Stand 2026-12-29:** an OpenStreetMap, Wikipedia und Tourismusseiten geprüft. Belegt und richtig: Hamburg (Michel, St. Petri, St. Katharinen), St. Nikolai Flensburg, St. Cosmae Stade, Glückstadt, Ritzebüttel, Wasser- und Radarturm Cuxhaven. Neu: Rathausturm (112 m), Ruine St. Nikolai (147 m) und St. Jacobi (125 m) in Hamburg, Wasserturm Mürwik (37,5 m).
   Weiter geschätzt, weil keine Quelle eine Höhe nennt: St. Marien und St. Jürgen Flensburg, St. Wilhadi Stade, Sankt Marie Sønderborg, Sankt Nicolai Middelfart, Windsemaphor Cuxhaven (Zeiger in rund 10 m, bei uns 18 m hoch). Ein Foto mit Nachbarhaus genügt.
@@ -231,7 +232,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **H4 Kamera** [nicht unter Deck](hafenkino-ideen.md#kamera-nicht-unter-deck).
 - [ ] **H5 Hinnerk und Fiete** [für alle, mit Schalter](hafenkino-ideen.md#werftrechnung-und-zuschauer).
 - [ ] **H6 Boje in [Stiniva][stiniva],** Bojenfelder in den Ankerbuchten.
-- [ ] **H7 Festmachen** ist nur mit der HR 352 in allen Häfen durchgespielt: auch mit einem kleinen und einem großen Boot.
+- [ ] **H7 Festmachen** ist nur mit der HR 352 in allen Häfen durchgespielt: auch mit einem kleinen und einem großen Boot. Mit der Sunbeam 40 fällt `test-belegung.ts sunbeam40` heute durch: Veere bei „voll“ ohne Weg zu den Plätzen, einzelne Boote an Land oder ineinander in Split und Trogir (gefunden 2026-12-29, auch live).
 - [ ] **H8 Ansage des Skippers** bei Bedarf neu denken: darf bevorzugen, nichts ausschließen ([ADR 0037](../adr/0037-ansage-des-skippers.md)).
 - [ ] **H9 Fahrten-Katamaran** (Wunsch vom 2026-12-28): breit, zwei Maschinen, dreht auf dem Teller, viel Windfläche. Das Fahrmodell kennt bisher nur einen Rumpf mit einem Propeller; nötig sind zwei Rümpfe, zwei Gashebel, eigene Leinenpunkte und breitere Liegeplätze.
 - [ ] **H10 Schneller Trimaran** (Wunsch vom 2026-12-28): leicht, schnell, mit Schwimmern links und rechts. Nach dem Katamaran, denn Rümpfe, Breite und Liegeplätze sind dann vorbereitet; offen ist, ob die Ausleger im Hafen geklappt werden.
@@ -338,9 +339,11 @@ Es fehlt:
 - [x] **M23 Bauten (A8, A9):** dreimal ja (2026-12-29), siehe F19.
 - [x] **M24 Schiffe (C3, C4):** nach eigenem Ermessen, Fotos gibt es keine (2026-12-29), siehe F20.
 - [x] **M25 Containerhafen (C8):** entschieden am 2026-12-29: eigener Startplatz auf der Weser vor der Stromkaje, siehe C9.
-- [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
+- [ ] **M26 Schleusen (C4c):** Hooksiel ist gebaut; Vlissingen als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
 - [x] **M27 Nachtlichter (E20):** Hinweis „Laternen erfunden“ entfernt, Split bleibt angestrahlt (2026-12-29).
 - [ ] **M28 Fahrende Schiffe:** (In Aufgaben erstmal nicht, entschieden 2026-12-29.) Foto der Weserfähre und des Anlegers Lemwerder?
+- [ ] **M31 Trainer (I9):** Soll er sich den Lernstand dauerhaft merken? Dürfen der Hinweis „Der Kartentisch braucht Platz“ und der Trainer-Knopf auch Flaggen, Lichter und Schall nennen (I12)?
+- [ ] **M32 „Was stimmt nicht?“ (I7):** Aufgabe 8 zeigt das Vorsegel zu weit offen, weil „zu dicht“ schon geübt wird; die Titel nennen das Symptom statt des Segels. Beim Reffen erfüllt im Modell auch ein weit offenes, ungerefftes Groß fast die Ziele. So lassen?
 
 ## O. Übungen großartig machen
 

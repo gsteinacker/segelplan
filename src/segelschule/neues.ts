@@ -26,13 +26,21 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?hafen=stromkaje&zeit=tag', text: 'An die Stromkaje' },
   },
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Durch die Seeschleuse in Hooksiel',
+    text: 'Von der Jade geht es durch den Vorhafen in die Schleuse und weiter ins Hooksmeer, vorbei an der Klappbrücke bis an die Stege der Werft. Draußen fällt das Wasser, drinnen bleibt es immer gleich hoch.',
+    bild: { name: 'hooksiel', alt: 'Auguste im Vorhafen von Hooksiel, voraus die Schleuse mit Klappbrücke und Schleusenhaus' },
+    link: { href: '/hafenkino/?hafen=hooksiel-aussen&zeit=tag', text: 'Nach Hooksiel' },
+  },
+  {
     datum: '2026-12-29', app: 'Segelplan', titel: 'Was stimmt nicht?',
     text: 'Vier neue Aufgaben zur Fehlersuche: Das Boot läuft schlecht, und die Regler sind verdeckt. Finde an Segeln, Fäden, Krängung und Ruder die Ursache, dann behebst du den Fehler selbst und holst dir bis zu drei Sterne.',
+    bild: { name: 'diagnose', alt: 'Boot im Segelplan mit wenig Fahrt, die Regler sind verdeckt, daneben der Knopf „Ursache wählen“' },
     link: { href: '/segelplan/', text: 'Zum Segelplan' },
   },
   {
     datum: '2026-12-29', app: 'Kartentisch', titel: 'Trainer: Flaggen, Lichter, Signalkörper und Schall',
     text: 'Der Trainer fragt jetzt auch, was eine Flagge bedeutet, welches Fahrzeug nachts diese Lichter führt, wer am Tag diese Signalkörper zeigt und was du im Nebel hörst. Die Töne spielst du so oft ab, wie du magst, oder du siehst sie dir als Bildfolge an. Nach jeder Antwort steht dabei, nach welcher Regel sie gilt. Das alles geht gut auf dem Handy.',
+    bild: { name: 'trainer', alt: 'Trainer mit der Frage, welches Fahrzeug diese Lichter führt' },
     link: { href: '/kartentisch/', text: 'Zum Kartentisch' },
   },
   {

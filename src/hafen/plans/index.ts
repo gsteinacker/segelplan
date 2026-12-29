@@ -383,6 +383,9 @@ const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
 
 /** Stavoren: von der Johan Frisosluis nach Südwesten durch den Vorhafen aufs IJsselmeer und nach Osten in den Johan Frisokanaal (Fahrlinien aus OpenStreetMap, im Kanal die Mitte zwischen den Ufern) */
+/** Hooksiel: von der Einfahrt bis vor das Außenhaupt und hinter der Schleuse ins Hooksmeer (Mittellinie des Hooksieler Tiefs aus OpenStreetMap) */
+const HOOKSIEL_VORHAFEN: P[] = [[105, 46], [40, 14], [-30, -32], [-100, -75], [-145, -102]];
+const HOOKSIEL_TIEF: P[] = [[-272, -180], [-288, -192], [-321, -224], [-400, -298], [-474, -367], [-530, -410], [-640, -482]];
 const STAVOREN_VORHAFEN: P[] = [[253, -107], [243, -110], [197, -136], [111, -212], [100, -227], [89.6, -250], [52.8, -404], [20, -470], [-160, -620]];
 const STAVOREN_KANAL: P[] = [[352, -76.6], [380, -67], [420, -57], [500, -33], [559, -12], [640, 12], [700, 31], [850, 76], [930, 100]];
 /** Lemmer: gemeinsam für den Hafen am IJsselmeer und den Ort hinter der Schleuse */
@@ -1936,6 +1939,27 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     startAufgabe: { x: 30, y: -72, psiDeg: 203 },
     box: [-90, 109], boxText: 'an den Stegen im nördlichen Becken', quay: [-306, -209], quayText: 'am langen Steg vor dem Ort',
     hinweis: 'Das Binnentief liegt hinter einer Schleuse und hat keine Tide. Die Schleuse liegt außerhalb des Ausschnitts, die Tiefen sind geschätzt.',
+  },
+  {
+    // Vorhafen an der Jade, Schleuse und Werfthafen, 2 km östlich des Orts
+    id: 'hooksiel-aussen', name: 'Hooksiel (Außenhafen)', land: 'DE', laden: () => import('./hooksiel-aussen.json'), dunst: 0.0005, flaggen: ['DE', 'DE', 'DE', 'NL'], naturufer: true, schwimmstege: true,
+    // von der Jade in der Richtlinie auf die Einfahrt zu (Richtbaken aus OpenStreetMap)
+    start: { x: 400, y: 43, psiDeg: 175 }, startAufgabe: { x: 105, y: 46, psiDeg: 205 },
+    // Tiefen sind Richtwerte
+    fairways: [
+      { line: [[680, 18], [400, 43], [200, 61], [150, 60], ...HOOKSIEL_VORHAFEN], w: 24, depth: 3 },
+      { line: HOOKSIEL_TIEF, w: 24, depth: 3 },
+    ],
+    // Kammer 70 × 7,9 m nutzbar, Drempel NN −3,5 m, binnen NN −0,2 m, mittleres Niedrigwasser NN −1,9 m, mittleres Hochwasser NN +1,5 m (Benutzungsordnung der Wangerland Touristik, gelesen 2026-12-29);
+    // Lage und Torabstand aus OpenStreetMap. Dargestellt ist fallendes Wasser: draußen NN −1,0 m, also 0,8 m tiefer als binnen
+    schleuse: { x: -218.4, y: -147, psi: (211.4 * Math.PI) / 180, l: 82, w: 7.9, breit: 9.4, hub: 0.8, tiefe: 2.5, bezug: 0.8, aus: { unten: [...HOOKSIEL_VORHAFEN].reverse(), oben: HOOKSIEL_TIEF } },
+    // Klappbrücke der Bäderstraße am Außenhaupt: Lage und Breite aus OpenStreetMap, Höhe geschätzt, Aussehen erfunden
+    klapp: [{ name: 'Die Brücke der Bäderstraße', x: -177.9, y: -119.2, psi: (31.4 * Math.PI) / 180, weite: 7.9, bahn: 8, hoch: 2.2, haupt: 'unten', warte: 5 }],
+    ohnePlaetze: [{ x0: -290, y0: -200, x1: -105, y1: -55 }],
+    // Umschlagkaje im Süden und Kai im Nordwesten des Vorhafens; Asphalt auf der Kaje angenommen
+    kaimauer: [[-190, -155, 15, 70]], pflaster: [[[-60, -108], [-38, -140], [16, -103], [-3, -72]]],
+    box: [-450, -245], boxText: 'an den Stegen der Werft', quay: [-60, 28], quayText: 'am Kai im Vorhafen',
+    hinweis: 'Von der Jade geht es durch den Vorhafen und die Seeschleuse ins Hooksmeer, das immer gleich hoch steht. Dargestellt ist ablaufendes Wasser, draußen steht es 80 cm tiefer. Der alte Hafen im Ort ist ein eigener Eintrag. Tiefen sind Richtwerte.',
   },
   {
     id: 'omoe', name: 'Omø', land: 'DK', laden: () => import('./omoe.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',

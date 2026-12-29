@@ -67,7 +67,7 @@ interface Def {
   /** See ohne Tiefen in EMODnet (Veerse Meer, Grevelingen): angenommene Tiefe (m) in der Mitte, zum Ufer hin 1 m flacher je 12 m (geschätzt) */
   seeTiefe?: number;
   /** Hafenbecken an einem tieferen Fluss: Umriss (m) und größte Tiefe darin (Richtwert) */
-  beckentiefe?: { pts: P[]; tiefe: number }[];
+  beckentiefe?: { pts: P[]; tiefe: number; fest?: true /* überall so tief: EMODnet verschmiert dort Land und Wasser */ }[];
   /** Becken hat an der gemeinsamen Kante Punkte, die im See fehlen: dort einfügen, sonst bleibt die Einfahrt zu (Hindeloopen) */
   naht?: true;
   /** Hafen an einem Kanal, keine Küstenlinie im Ausschnitt: Der Ausschnitt ist Land, alle Wasserflächen (wie `becken`) werden herausgeschnitten */
@@ -76,6 +76,8 @@ interface Def {
   offen?: true;
   /** weitere Wasserflächen (Way-Nummer), die zum Hafen gehören, aber nicht als Hafenbecken eingetragen sind */
   auchWasser?: number[];
+  /** Kajen, die in der Karte als Steg (man_made=pier) eingetragen sind: Mauerwerk statt Holz (Way-Nummer) */
+  kaje?: number[];
   /** Klappbrücken: Wasserfläche darunter (Way-Nummer) und Höhe über Wasser (m); immer geschlossen, also ein festes Hindernis */
   bruecken?: Record<number, number>;
   /** Steg (Way-Nummer) endet in der Karte kurz vor dem Ufer: diesen Punkt (m) am näheren Ende anfügen */
@@ -231,6 +233,11 @@ const HARBORS: Def[] = [
   { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'hoernum', name: 'Hörnum', bbox: [54.7500, 8.2800, 54.7690, 8.3080], harbourDepth: 2.5, ohne: [198473719], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'hooksiel', name: 'Hooksiel', bbox: [53.6290, 8.0340, 53.6395, 8.0600], harbourDepth: 3.0, see: 949303, seeTiefe: 4, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  // Vorhafen an der Jade, Seeschleuse und das östliche Ende des Hooksmeers mit der Werft; der Ort selbst liegt 2 km westlich (hooksiel)
+  { id: 'hooksiel-aussen', name: 'Hooksiel (Außenhafen)', bbox: [53.6380, 8.0735, 53.6475, 8.0945], harbourDepth: 3.0, becken: true, naht: true, offen: true, auchWasser: [949303],
+    // Die Kaimauer ist in der Karte zugleich Küstenlinie und liefe als Steg quer durch die Schleuse
+    mitten: { 541664847: [] }, kaje: [505798762],
+    beckentiefe: [{ pts: [[-692, -524], [-260, -524], [-260, -165], [-692, -165]], tiefe: 3, fest: true }, { pts: [[-185, -50], [-100, -160], [150, -40], [165, 85], [10, 110]], tiefe: 3, fest: true }], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'troense', name: 'Troense', bbox: [55.0290, 10.6355, 55.0450, 10.6625], harbourDepth: 2.5, bloecke: true, ddm: 'suedsee', stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   { id: 'kerteminde', name: 'Kerteminde', bbox: [55.4435, 10.6515, 55.4595, 10.6785], harbourDepth: 3.0, ddm: 'kerteminde', stadt: 40, fein: { ufer: 12, feuer: 'daenemark' }, bloecke: true },
   { id: 'hoorn', name: 'Hoorn', bbox: [52.6285, 5.0485, 52.6445, 5.0755], harbourDepth: 2.8, rws: { netz: [], stand: -0.25 }, ohne: [274859396], see: 49368, seeTiefe: 3.5, becken: true, stadt: 40, fein: { ufer: 12, flach: true, feuer: 'niederlande' } },
@@ -635,6 +642,8 @@ function convert(d: Def, raw: any, wasser?: any) {
       if (k.length > 2) becken.push(k);
     }
   }
+  // Fast gleiche Punkte (bis 0,3 m) auf die Küste rücken, sonst bleibt zwischen Becken und Meer ein Splitter Land (Hooksiel)
+  if (d.naht) { const rand = chains.flat(); for (const b of becken) b.forEach((p, i) => { const q = rand.find((c) => Math.hypot(c[0] - p[0], c[1] - p[1]) < 0.3); if (q) b[i] = q; }); }
   const kueste = d.binnen ? [corners(R).map(([, p]) => p)] : landFromCoast(chains, R);
   const landRoh = (becken.length ? ohneBecken(d.naht ? kueste.map((l) => genaeht(l, becken)) : kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
   const land = d.offen ? offenerRand(landRoh, R) : landRoh;
@@ -652,7 +661,8 @@ function convert(d: Def, raw: any, wasser?: any) {
       else for (const q of buffer(simplify(pts, 0.2), widthOf(t, 5))) moles.push({ pts: q, h: 2.5, ...(t.material === 'wood' ? { holz: true as const } : {}) });
     } else if (t.man_made === 'pier' || t.man_made === 'quay') {
       const mitten = d.mitten?.[x.id];
-      if (mitten) for (const m of mitten) piers.push({ pts: [], line: m.line, w: m.w, h: 1.0 });
+      if (d.kaje?.includes(x.id)) moles.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 1.6 });
+      else if (mitten) for (const m of mitten) piers.push({ pts: [], line: m.line, w: m.w, h: 1.0 });
       else if (closed) piers.push({ pts: simplify(pts.slice(0, -1), 0.2), h: 1.0 });
       else {
         const line = simplify(pts, 0.2), wd = widthOf(t, 2.2);
@@ -878,7 +888,7 @@ function depthGrid(d: Def, plan: Pick<ReturnType<typeof convert>, 'bounds' | 'la
     if (boden && !gemessen[k] && !d.seeTiefe) v = Math.min(v, d.harbourDepth);
     const dd = dist(x, y);
     if (d.seeTiefe && !gemessen[k]) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 0.6 + ufer / (d.binnen ? 4 : 12)); /* Kanalufer fallen steiler ab als Seeufer (Annahme) */ }
-    for (const b of gemessen[k] ? [] : d.beckentiefe ?? []) if (pointIn(b.pts, x, y)) v = Math.min(v, b.tiefe);
+    for (const b of gemessen[k] ? [] : d.beckentiefe ?? []) if (pointIn(b.pts, x, y)) v = b.fest ? b.tiefe : Math.min(v, b.tiefe);
     if (d.felskueste) { let ufer = Infinity; for (const q of kueste) ufer = Math.min(ufer, segD(q[0], q[1], q[2], q[3], x, y)); v = Math.min(v, 1 + ufer / (d.felskueste === true ? 4 : d.felskueste)); }
     // Gepeilte Felder behalten ihren Wert auch neben Stegen und Molen, außer in einem angegebenen Becken (dort sind die Werte aus Landhöhen gemittelt)
     const w = d.nurIm ? +pointIn(d.nurIm, x, y) : gemessen[k] ? 0 : dd <= 30 ? 1 : dd >= 90 ? 0 : 1 - (dd - 30) / 60;

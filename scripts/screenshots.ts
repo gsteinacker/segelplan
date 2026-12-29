@@ -41,6 +41,7 @@ interface Szene {
   zoom?: number;
 }
 const SZENEN: Szene[] = [
+  { name: 'hooksiel', hafen: 'hooksiel-aussen', belegung: 'normal', motor: true, boot: { x: -112, y: -82, kurs: 211 }, kamera: [-86, -52, 7], blick: [-178, -119, 3], zoom: 1.15 },
   { name: 'stromkaje', hafen: 'stromkaje', belegung: 'normal', boot: { x: 590, y: -470, kurs: 330 }, kamera: [545, -515, 6], blick: [700, -250, 22], zoom: 1 },
   { name: 'museumsschiffe', hafen: 'bremerhaven', belegung: 'normal', motor: true, boot: { x: -322, y: 492, kurs: 118 }, kamera: [-296, 452, 5], blick: [-334, 540, 7.5], zoom: 1.25 },
   { name: 'stade', hafen: 'stade', schiff: 'folkeboot', boot: { x: 34, y: 30, kurs: 265 }, kamera: [62, 48, 9], blick: [-20, -8, 4], motor: true },
@@ -224,6 +225,24 @@ try {
     { name: 'rueckblick', pfad: 'hafenkino/?boot=auguste&hafen=bagenkop&zeit=tag', clip: { x: 240, y: 40, width: 960, height: 600 }, tun: async (p) => {
       await los(p); await p.evaluate(() => { (window as any).__hafen.test.warp = 6; }); await sleep(9000); await p.evaluate(() => { (window as any).__hafen.test.warp = 1; }); await p.keyboard.press('6'); } },
   ];
+  // Kartentisch und Segelplan: Seiten ohne Hafen
+  const APPS: { name: string; pfad: string; tun: (page: Page) => Promise<unknown>; clip: { x: number; y: number; width: number; height: number } }[] = [
+    { name: 'trainer', pfad: 'kartentisch/', clip: { x: 0, y: 127, width: 390, height: 248 }, tun: async (p) => {
+      await p.evaluate(() => (document.querySelector('[data-klein=trainer]') as HTMLElement).click());
+      await drueck(p, '🚢'); await sleep(400);
+    } },
+    { name: 'diagnose', pfad: 'segelplan/', clip: { x: 280, y: 60, width: 1040, height: 650 }, tun: async (p) => {
+      await p.evaluate(() => { document.querySelector<HTMLButtonElement>('#intro button')?.click(); document.querySelector<HTMLButtonElement>('#dock button[data-id="aufgaben"]')!.click(); if (document.body.classList.contains('no-left')) document.querySelector<HTMLButtonElement>('.panel-btn')!.click(); });
+      await sleep(500); await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.aufgaben .lesson-list button')].find((b) => b.textContent!.includes('Kaum Fahrt'))!.click());
+      await p.waitForFunction(() => { const b = [...document.querySelectorAll<HTMLButtonElement>('.auf-antworten button')]; return b.length >= 3 && b.every((x) => !x.disabled); }, { timeout: 90_000 }); await sleep(2500);
+    } },
+  ];
+  for (const a of APPS.filter((x) => neues(x.name))) {
+    const page = await browser.newPage();
+    await page.setViewport(a.name === 'trainer' ? { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { width: 1600, height: 1000 });
+    await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+    await page.goto(base + a.pfad, { waitUntil: 'networkidle0' }); await a.tun(page); await speichere(page, a.name, a.clip);
+  }
   for (const o of OBERFLAECHE.filter((o) => neues(o.name))) {
     const page = await seite(o.pfad, 1200, 750);
     await o.tun(page); await sleep(2500);
