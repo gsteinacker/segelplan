@@ -476,10 +476,23 @@ if (dran()) {
     const h = ([0, 1, 2] as const).map((n) => { const p = buildManeuverParams(b); p.sails = buildSailModel(mitReff(b, { head: n, main: n })); return kraengungAmWind(p, 24 * KN); });
     report(b.id, h[0] - h[1] > 2 && h[1] - h[2] > 2 && h[2] < 29, `Krängung am Wind bei 24 kn ${h.map((v) => v.toFixed(0)).join('° / ')}° (voll / 1. / 2. Reff)`);
   }
+  // Starkwind: Der Langkieler kommt im 2. Reff durch den Wind, bei 24 kn auch ohne Besan, bei 30 kn mit Anlauf aus 60° (Rückmeldung 2026-12-29)
+  {
+    const { initialState, step, RUDDER_MAX } = await import('../src/physics/maneuver'), b = HARBOR_BOATS.find((x) => x.id === 'vindo50ketch')!, D = Math.PI / 180, dt = 1 / 60, wf = Math.PI / 2, wrap = (w: number) => Math.atan2(Math.sin(w), Math.cos(w));
+    for (const [kn, am, ohne] of [[24, 50, ['mizzen']], [30, 60, []]] as const) {
+      const p = buildManeuverParams(b), q = mitReff(b, { head: 2, main: 2 }), soll = wf + am * D, w = initialState(0, 0, soll), env = { windSpeed: kn * KN, windFrom: wf, current: [0, 0] as [number, number] };
+      p.sails = buildSailModel({ ...q, rig: { ...q.rig, hidden: [...(q.rig.hidden ?? []), ...ohne] } }); w.u = 2.5;
+      for (let t = 0; t < 50; t += dt) step(p, w, { throttle: 0, rudder: Math.max(-RUDDER_MAX, Math.min(RUDDER_MAX, 2.5 * wrap(soll - w.psi) - 6 * w.r)) }, env, [], dt);
+      let t = 0; for (; t < 45 && wrap(w.psi - wf) > -40 * D; t += dt) step(p, w, { throttle: 0, rudder: -RUDDER_MAX }, env, [], dt);
+      report(`Wende ${b.id} ${kn} kn`, t < 30, t < 45 ? `durch nach ${t.toFixed(0)} s` : 'nicht durch den Wind');
+    }
+  }
   const a = new Segelarbeit(); a.beginne('reffen', 'main', 10, 1);
-  const k1 = a.schritt(1, true), k2 = a.schritt(1, true); let f: string | null = null, n = 0; while (!f && n++ < 20) f = a.schritt(1, false);
-  report('Ablauf', k1 === 'klemmt' && k2 === null && f === 'fertig' && n === 10 && a.reff.main === 1 && !a.lauf, `klemmt unter Druck, danach fertig nach ${n} s`);
-  a.beginne('setzen', 'main', 10); let halb = 0; for (let i = 1; i <= 10; i++) if (a.schritt(1, false) === 'halb') halb = i;
+  const tu = (druck: boolean) => a.schritt(1, () => druck)[0]?.[1] ?? null, k1 = tu(true), k2 = tu(true); let f: string | null = null, n = 0; while (!f && n++ < 20) f = tu(false);
+  report('Ablauf', k1 === 'klemmt' && k2 === null && f === 'fertig' && n === 10 && a.reff.main === 1 && !a.laeufe.length, `klemmt unter Druck, danach fertig nach ${n} s`);
+  a.beginne('setzen', 'main', 10); let halb = 0; for (let i = 1; i <= 10; i++) if (tu(false) === 'halb') halb = i;
   report('Setzen', halb === 5 && a.wirkt().main === 1, 'zur Hälfte zieht es schon, danach mit dem eingestellten Reff');
-  report('Zeiten', dauer('reffen', 'main', 27, true) > 60 && dauer('reffen', 'main', 27, true) < 90 && dauer('bergen', 'main', 27, true) <= 10, `Groß 27 m²: setzen ${dauer('setzen', 'main', 27, true).toFixed(0)} s, bergen ${dauer('bergen', 'main', 27, true).toFixed(0)} s, reffen ${dauer('reffen', 'main', 27, true).toFixed(0)} s`);
+  a.beginne('bergen', 'main', 10);
+  report('Rollfock ohne Crew', !a.imWeg('head', true, true) && !!a.imWeg('head', false, false) && !!a.imWeg('mizzen', false, true) && !!a.imWeg('main', false, true), 'geht neben der Arbeit am Groß, die Fock an Stagreitern nicht');
+  report('Zeiten', dauer('reffen', 'main', 27, true) === dauer('bergen', 'main', 27, true) && (['setzen', 'bergen', 'reffen'] as const).every((w) => dauer(w, 'head', 27, true) * 2 <= dauer(w, 'main', 27, true)) && dauer('bergen', 'main', 27, true) <= 10, `Groß 27 m²: setzen ${dauer('setzen', 'main', 27, true).toFixed(0)} s, bergen ${dauer('bergen', 'main', 27, true).toFixed(0)} s, reffen ${dauer('reffen', 'main', 27, true).toFixed(0)} s`);
 }

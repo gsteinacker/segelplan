@@ -1,13 +1,10 @@
-// Willkomm-Höft am Schulauer Fährhaus in Wedel: Die Schiffsbegrüßungsanlage begrüßt dort seit 1952 große Schiffe mit Durchsage und Hymne, kleinere durch Dippen
+// Willkomm-Höft am Schulauer Fährhaus in Wedel: Die Schiffsbegrüßungsanlage begrüßt dort seit 1952 große Schiffe mit Durchsage und Hymne (hier ohne: aus dem Rechner klang sie nach Spielkonsole), kleinere durch Dippen
 // der Hamburger Flagge (hamburg-tourism.de, gelesen 2026-12-29). Hier bekommt auch die eigene Yacht das volle Programm. Wortlaut erfunden.
 // Lage 53,56806° N 9,70251° O (Wikivoyage), Mast 40 m (Frommer’s), Fährhaus vereinfacht.
 import * as THREE from 'three';
 import type { Buehne, Scherz } from '../scherze';
 
 const ORT = [1488, -439] as const, MAST = 40, HOERT = 430;
-/** Haydn, „Gott erhalte Franz den Kaiser“ (1797), die ersten vier Takte: Halbtöne über dem Grundton und Schläge */
-const HYMNE: [number, number][] = [[0, 1.5], [2, 0.5], [4, 1], [2, 1], [5, 1], [4, 1], [2, 0.5], [-1, 0.5], [0, 1], [9, 1], [7, 1], [5, 1], [4, 1], [2, 1], [4, 0.5], [0, 0.5], [7, 2]];
-const SCHLAG = 0.62;
 
 /** Hamburger Flagge: weiße Burg auf Rot, stark vereinfacht */
 function flagge(): THREE.Mesh {
@@ -47,7 +44,7 @@ export function neu(): Scherz {
       if (t < 0) return;
       // begrüßt wird nur bis Sonnenuntergang
       if (!t && (b.nacht || Math.hypot(b.x - ORT[0], b.y - ORT[1]) > HOERT)) return;
-      if (!t) { b.crewSagt('Willkomm-Höft', gruss(b)); b.melodie(HYMNE.map(([n, d]) => [262 * 2 ** (n / 12), d * SCHLAG]), 2.5); }
+      if (!t) { b.crewSagt('Willkomm-Höft', gruss(b)); b.schau(ORT[0], ORT[1], 12, 22, 75); }
       t += dt;
       // dippen: ein Drittel herunter, stehen lassen, wieder vor
       const tief = Math.min(1, Math.max(0, (t - 1) / 3), Math.max(0, (15 - t) / 3)); bau.f.position.y = MAST - 3.4 - tief * MAST * 0.3;

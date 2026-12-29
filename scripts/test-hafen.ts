@@ -18,6 +18,7 @@ import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
 import { Spruchbeutel } from '../src/hafen/bier';
+import { wegAnLand } from '../src/hafen/scherze/landgang';
 import { ANNIE, stegAm, wegZumKiosk } from '../src/hafen/scherze/kiosk';
 import { dauer, Skipperlaune } from '../src/hafen/fluchen';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../src/model/rig';
@@ -269,6 +270,17 @@ if (dran()) {
       return { ok: steg === i && !!wer && m.hotdogs === wer && fort && t < 40 && m.allAboard() && !m.amKiosk, t };
     });
     report('Hot Dogs an allen drei Stegen', lauf.every((l) => l.ok) && stegAm(k, -520, -620, b.hull.loa) < 0, lauf.map((l) => `${l.t.toFixed(0)} s${l.ok ? '' : ' (!)'}`).join(', '));
+    // Pølser in jedem dänischen Hafen mit Ablegen vom Kai: Jemand kommt über Steg und Land weg und wieder an Bord, ohne nasse Füße (Fugen bis 1,5 m zählen nicht)
+    const poelser: string[] = []; let daenisch = 0;
+    for (const c of PLANS.filter((q) => (q.land ?? 'DK') === 'DK' && q.id !== 'ochseninseln')) {
+      await ladePlan(c.id); const h = buildPlanHarbor(b, c); if (!h.available.includes('ablegen')) continue;
+      daenisch++; const s = { ...h.tasks.ablegen.start }, m = new Mooring(kp, h, 2); m.reset(h.tasks.ablegen, s, 2);
+      const weg = wegAnLand(h, s.x, s.y, b.hull.loa / 2 + 5), wer = weg && m.zumKiosk(weg, (x, y) => wegAnLand(h, x, y, 3));
+      const fest = (x: number, y: number) => h.areas.some((a) => punktIn(a.pts, x, y)) || h.areas.some((a) => naheAn(a.pts, x, y, 1.2));
+      let t = 0, nass = 0; while (wer && !m.hotdogs && t < 90) { m.update(0.05); t += 0.05; const k = m.amKiosk; if (k?.job?.kind === 'kiosk' && !fest(k.wx, k.wy)) nass++; }
+      if (!wer || !m.hotdogs || t > 45 || nass) poelser.push(`${c.id}: ${!weg ? 'kein Weg' : !m.hotdogs ? 'kommt nicht zurück' : nass ? `nass ${(nass * 0.05).toFixed(1)} s` : `${t.toFixed(0)} s`}`);
+    }
+    report('Pølser in dänischen Häfen', !poelser.length && daenisch > 15, `${daenisch} Häfen ${poelser.join(', ')}`);
     // Rauchfahne: Dampfer fährt mit 3,6 m/s nach Norden, der Wind weht mit 5 m/s nach Westen. Boot in Lee der Fahne ja, in Luv, weit weg oder bei Flaute nein
     const d = { x: 0, y: 0, psi: Math.PI / 2, v: 3.6 }, da = (x: number, y: number, w = 5) => imRuss(d, { x, y, psi: 0, loa: 10, beam: 3 }, -w, 0);
     report('Ruß des Dampfers', da(-40, -29) && !da(40, 29) && !da(40, 0) && !da(-40, 40) && !da(-200, -144) && !da(-40, -29, 0.5), 'nur in Lee und in der Fahne');
@@ -1266,6 +1278,18 @@ if (dran()) {
       const vor = g.t.bau.l / 2 + boot.hull.loa / 2 + 6, quer: Ich = { ...fern, x: g.x + Math.cos(g.psi) * vor, y: g.y + Math.sin(g.psi) * vor, psi: g.psi }, q = umriss(quer, quer.loa, quer.beam), n = g.nr;
       for (let k = 0; k < 60 / DT; k++) { x.update(DT, quer); if (g.nr === n && schnitt(dicht(rumpf(g)), dicht(q))) { ueberfahren++; if (wo.length < 6) wo.push(`${cfg.id} ${g.typ} fährt hinein`); } }
     }
+  }
+  // Wer mit 4 kn auf den Weg vor den Bug zuhält, hört das Horn lange vorher; wer achtern durchgeht, nicht
+  {
+    const h = buildPlanHarbor(boot, mitVerkehr[0]), warnt = (vorn: number) => {
+      const w = new Verkehr(mitVerkehr[0].verkehr!, h, fern, 1), f = w.fahrten.find((q) => q.aktiv && q.v > 0.5)!; for (let k = 0; k < 20 / DT; k++) w.update(DT, fern);
+      const T = 40, v = 4 * KN, s = Math.min(f.bahn.len - 5, f.s + f.v * T + vorn), i = Math.floor(s / f.bahn.d), zx = f.bahn.x[i], zy = f.bahn.y[i], c = Math.cos(f.psi + Math.PI / 2), n = Math.sin(f.psi + Math.PI / 2);
+      const ich: Ich = { ...fern, x: zx + c * v * T, y: zy + n * v * T, psi: f.psi - Math.PI / 2, vx: -c * v, vy: -n * v }; let um = -1;
+      for (let k = 0; k < T / DT && um < 0; k++) { w.update(DT, ich, () => { um = T - k * DT; }); ich.x += ich.vx! * DT; ich.y += ich.vy! * DT; }
+      return um;
+    };
+    const vor = warnt(10), achtern = warnt(-90);
+    report('Horn rechtzeitig', vor > 25 && achtern < 0, `vor dem Bug: ${vor.toFixed(0)} s vorher, achtern durch: ${achtern < 0 ? 'kein Horn' : achtern.toFixed(0) + ' s vorher'}`);
   }
   report('Passierende Schiffe', !kollision && !sprung && !ueberfahren && !ohneHorn && !haengt && fahrten > 5 * mitVerkehr.length && welle > 0.02, `${fahrten} Fahrten je Stunde in ${mitVerkehr.length} Häfen, ineinander ${kollision}, Sprünge ${sprung}, ins eigene Boot ${ueberfahren}, ohne Warnsignal ${ohneHorn}, danach stehen geblieben ${haengt}, Welle bis ${welle.toFixed(2)} m${wo.length ? ` (${wo.join(', ')})` : ''}`);
 }

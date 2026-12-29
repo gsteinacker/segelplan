@@ -59,13 +59,13 @@ import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ue
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { an as schalter, ladeSchalter, probeText } from '../ui/schalter';
 import { mitReff, reffText } from '../model/reff';
-import { dauer as arbeitsdauer, Segelarbeit, type Arbeit } from './segelarbeit';
+import { dauer as arbeitsdauer, Segelarbeit, type Arbeit, type Ereignis, type Lauf } from './segelarbeit';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../model/rig';
 import { ausAdresse, gemerkte, hindernis, inAdresse, kursAusPsi, psiAusKurs, saubererName, speichere, type Stelle } from './stelle';
 import { stelleDialog } from './stelleDialog';
 import { bankPlatz } from './zuschauer';
 import { dauer, Skipperlaune, type Fluchgrund } from './fluchen';
-import { sprueche } from './bier';
+import { antwort, sprueche } from './bier';
 import { Scherze, type Buehne } from './scherze';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
@@ -771,8 +771,8 @@ function freieWellen() {
 let verkehr: Verkehr | null = null;
 let verkehrsbild: Verkehrsbild | null = null;
 let imToern = false;
-const ich = { x: 0, y: 0, psi: 0, loa: 0, beam: 0 };
-const meinBoot = () => { ich.x = sim.x; ich.y = sim.y; ich.psi = sim.psi; ich.loa = st.boat.hull.loa; ich.beam = st.boat.hull.beam; return ich; };
+const ich = { x: 0, y: 0, psi: 0, loa: 0, beam: 0, vx: 0, vy: 0 };
+const meinBoot = () => { ich.x = sim.x; ich.y = sim.y; ich.psi = sim.psi; ich.loa = st.boat.hull.loa; ich.beam = st.boat.hull.beam; ich.vx = sim.u * Math.cos(sim.psi) - sim.v * Math.sin(sim.psi); ich.vy = sim.u * Math.sin(sim.psi) + sim.v * Math.cos(sim.psi); return ich; };
 function setzeVerkehr() {
   verkehrsbild?.entferne(); verkehr = null; verkehrsbild = null; russ = { nr: -1, seit: 0 };
   const faehrt = !!harbor.verkehr && !lesson && !demo.on && mode === 'frei' && !imToern;
@@ -869,7 +869,7 @@ function restart() {
   simTime = 0; bumps = 0; laune.neu(); fluchWeg(); maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
-  scherze.neu(harbor.id); schwenk = 0; bierVonHand = false;
+  scherze.neu(harbor.id, harbor.nation); schwenk = 0; bierVonHand = false;
   schaeden.length = 0; vergeblich = 0; haengt = haengtT = querT = kreuzT = liegtT = 0; gehangen = false;
   zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : harbor.schleuse ?? null)), festTiefer);
   track.reset(); aufzeichnung.neu(); rueck.schliesse();
@@ -1057,7 +1057,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 't') setSound(!sound.enabled);
   if (k === 'r') restart();
   if (k === 'x') throwRing();
-  if (k === '5' && (raffer || rafferGeht())) setRaffer(!raffer);
+  if (k === '5') setRaffer(!raffer);
   if (k === 'z') dropBuoy();
   if (k === 'y' && stage.nacht) setLampe(!lampe.an);
   if (k === 'c') cDown = performance.now();
@@ -1171,11 +1171,15 @@ function updateCamera(dt: number) {
     schwenkNeu = false; schwenk = Math.max(0, schwenk - dt);
     const L = st.boat.hull.loa, k = 1 - Math.exp(-dt * 3), fwd = new THREE.Vector3(Math.cos(sim.psi), 0, -Math.sin(sim.psi)), quer = new THREE.Vector3(fwd.z, 0, -fwd.x);
     let tgt = boatPos.clone().addScaledVector(fwd, -0.2 * L).setY(1.8), pos = tgt.clone().addScaledVector(fwd, -5).addScaledVector(quer, 3).setY(4.2);
-    if (schwenkZiel) {
+    if (schwenkZiel === 'boot') {
+      const seite = isWater(sim.x + 9 * Math.sin(sim.psi), sim.y - 9 * Math.cos(sim.psi)) ? 1 : -1;
+      tgt = boatPos.clone().setY(1.2); pos = boatPos.clone().addScaledVector(fwd, -0.15 * L).addScaledVector(quer, -seite * (5 + 0.5 * L)).setY(4.2);
+    } else if (schwenkZiel) {
       // neben dem eigenen Boot vorbei, damit Mast und Segel nicht davor stehen
       const hin = new THREE.Vector3(schwenkZiel[0], 0, -schwenkZiel[1]).sub(boatPos).normalize();
       pos = boatPos.clone().addScaledVector(hin, -1.3 * L).addScaledVector(new THREE.Vector3(-hin.z, 0, hin.x), 0.75 * L).setY(5.5);
-      tgt = new THREE.Vector3(schwenkZiel[0], 5, -schwenkZiel[1]);
+      tgt = new THREE.Vector3(schwenkZiel[0], schwenkHoch, -schwenkZiel[1]);
+      if (schwenkNah) pos = tgt.clone().addScaledVector(hin, -schwenkNah).setY(schwenkHoch + 0.12 * schwenkNah + 0.6);
     }
     stage.camera.position.lerp(pos, k);
     stage.controls.target.lerp(tgt, k);
@@ -1220,6 +1224,7 @@ let raffer = false, rafferT = 0;
 const rafferBtn = el('button', { type: 'button', class: 'ghost', id: 'rafferbtn', title: `Zeitraffer ${RAFFER}× ein/aus (5)`, 'aria-label': `Zeitraffer ${RAFFER}×`, 'aria-pressed': 'false' }, '⏩', el('span', { class: 'tb-lbl' }, ` ${RAFFER}×`));
 rafferBtn.addEventListener('click', () => { setRaffer(!raffer); rafferBtn.blur(); });
 const rafferGeht = () => mode === 'frei' && !lesson && !!harbor.attribution;
+const rafferNein = () => (rafferGeht() ? rafferSperre() : !harbor.attribution ? 'im Übungshafen ist kein Platz' : 'nur im freien Fahren');
 /** Warum es für den Zeitraffer zu eng ist (null: genug Platz) */
 function rafferSperre(): string | null {
   if (mob.st.inWater) return 'Mensch über Bord';
@@ -1233,7 +1238,7 @@ function rafferSperre(): string | null {
   return null;
 }
 function setRaffer(an: boolean) {
-  const warum = an ? (rafferGeht() ? rafferSperre() : 'nur im freien Fahren') : null;
+  const warum = an ? rafferNein() : null;
   if (warum) showToast(`Zeitraffer geht hier nicht: ${warum}`, 'warn');
   raffer = an && !warum; rafferT = 0;
   rafferBtn.classList.toggle('on', raffer);
@@ -1528,7 +1533,7 @@ function updateLessonLine() {
 }
 function updateDemoLine() {
   if (!demo.on) return;
-  // Ruderlage wie in der Anzeige unten (Ruderblatt nach Bb/Stb); bei der Pinne zeigt die Pinne zur anderen Seite
+  // Ruderlage als Stellung des Ruderblatts (Bb/Stb); bei der Pinne zeigt die Pinne zur anderen Seite
   const rd = deg(input.rudder);
   const steer = `Ruder ${rudderText(rd)}${st.steering === 'pinne' && Math.abs(rd) >= 0.5 ? ` (Pinne nach ${rd > 0 ? 'Stb' : 'Bb'})` : ''}`;
   if (!ls.done && lesson?.steps[ls.step]?.ask) { demoLine.textContent = 'Antworte selbst, oder warte: Die Vorführung löst gleich auf.'; return; }
@@ -2174,8 +2179,7 @@ const DOUSE_CALM = 2.6;
 const HOIST_AWA = 35;
 function toggleSail(g: SheetGroup) {
   takeOver();
-  if (bierpause()) return;
-  if (arbeit.lauf) { besetzt(); return; }
+  if (segelBesetzt(g)) return;
   // Groß und Besan kommen nur herunter, wenn sie keinen Druck haben: Das Tuch klemmt sonst in der
   // Mastnut bzw. an den Rutschern. Das Vorsegel ist eine Rollfock und lässt sich immer einrollen.
   // Gesetzt wird ebenso nur im Wind: Sonst legt sich das Tuch beim Hochziehen an Wanten und Lazy Jacks.
@@ -2208,26 +2212,34 @@ function setzeSegel(g: SheetGroup, oben: boolean) {
 function mitZeit() { return schalter('reffen') && !lesson && !demo.on; }
 const SEGELNAME: Record<SheetGroup, string> = { main: 'Groß', mizzen: 'Besan', head: 'Vorsegel' };
 function rolle() { return st.boat.rig.handling === 'rollfock'; }
-const besetzt = () => crewSagt(mooring.sprecher(), `Die Crew ist noch am ${SEGELNAME[arbeit.lauf!.g]}: erst fertig machen${raffer ? '' : ', der Zeitraffer (5) hilft'}.`);
+/** Die Rollfock bedient der Skipper aus dem Cockpit: Bier, Leinen und Arbeit am Groß halten ihn nicht auf */
+const allein = (g: SheetGroup) => g === 'head' && rolle();
+function segelBesetzt(g: SheetGroup): boolean {
+  if (!allein(g) && bierpause()) return true;
+  const l = arbeit.imWeg(g, allein(g), rolle()); if (!l) return false;
+  if (allein(g)) showToast('Die Rollfock läuft noch, einen Moment.', 'info'); else besetzt(l.g);
+  return true;
+}
+const besetzt = (g: SheetGroup) => crewSagt(mooring.sprecher(), `Die Crew ist noch am ${SEGELNAME[g]}: erst fertig machen${raffer || rafferNein() ? '' : ', der Zeitraffer hilft (Taste 5 oder ⏩)'}.`);
 /** Schot, wie sie vor der Arbeit stand: Dafür wirft die Crew sie los, damit das Tuch keinen Druck hat */
 let schotVorher: number | null = null;
 function beginneArbeit(was: Arbeit, g: SheetGroup, ziel = 0) {
   const flaeche = buildRig(st.boat, DEFAULT_TRIMS).sails.filter((s) => (g === 'head' ? s.headsail : s.role === g)).reduce((q, s) => q + sailArea(s), 0);
-  arbeit.beginne(was, g, arbeitsdauer(was, g, flaeche, rolle()), ziel);
+  const lauf = arbeit.beginne(was, g, arbeitsdauer(was, g, flaeche, rolle()), ziel);
   if (g !== 'head') { schotVorher = st.sheet[g]; if (was !== 'setzen') st.sheet[g] = SCHOT_MAX.achtern; }
   const text = was === 'setzen' ? 'wird gesetzt' : was === 'bergen' ? 'wird geborgen' : ziel ? 'wird gerefft' : 'wird ausgerefft';
-  showToast(`${SEGELNAME[g]} ${text}: rund ${Math.round(arbeit.lauf!.dauer / 5) * 5} s (Modell)${g === 'head' ? '' : '. So lange nicht abfallen, sonst bekommt es Druck'}.`, 'info');
+  showToast(`${SEGELNAME[g]} ${text}: rund ${Math.round(lauf.dauer / 5) * 5} s (Modell)${g === 'head' ? '' : '. So lange nicht abfallen, sonst bekommt es Druck'}.`, 'info');
 }
 /** Hat das Segel an Mast und Rutschern Druck? Beim Setzen zählt der Winkel zum Wind, sonst, ob es mit offener Schot auswehen kann */
 function hatDruck(g: SheetGroup): boolean {
   if (g === 'head') return false;
   const env = environment(simTime), awa = Math.abs(deg(scheinbarerWind(sim, env).winkel));
-  return env.windSpeed > DOUSE_CALM && awa > (arbeit.lauf?.was === 'setzen' ? HOIST_AWA + 15 : 95);
+  return env.windSpeed > DOUSE_CALM && awa > (arbeit.am(g)?.was === 'setzen' ? HOIST_AWA + 15 : 95);
 }
 function segelSchritt(dt: number) {
-  const l = arbeit.lauf; if (!l) return;
-  const was = arbeit.schritt(dt, hatDruck(l.g));
-  if (!was) return;
+  for (const [l, was] of arbeit.schritt(dt, (q) => hatDruck(q.g))) segelEreignis(l, was);
+}
+function segelEreignis(l: Lauf, was: Ereignis) {
   if (was === 'klemmt') { crewSagt(mooring.sprecher(), `${SEGELNAME[l.g]} klemmt: Es hat Druck. Luv an, dann geht es weiter.`); fluche('klemmt'); return; }
   if (was === 'halb') { if (l.was === 'setzen') st.up[l.g] = true; applySails(); return; }
   if (l.g !== 'head') st.sheet[l.g] = l.was === 'reffen' ? schotVorher : null;
@@ -2240,8 +2252,7 @@ const naechstesReff = (g: 'head' | 'main') => (arbeit.reff[g] + 1) % 3;
 function reffe(g: 'head' | 'main') {
   if (!mitZeit()) return;
   takeOver();
-  if (bierpause()) return;
-  if (arbeit.lauf) { besetzt(); return; }
+  if (segelBesetzt(g)) return;
   // Geborgen: Das Reff lässt sich in Ruhe vorbereiten und gilt beim nächsten Setzen
   if (!st.up[g]) { arbeit.reff[g] = naechstesReff(g) as 0 | 1 | 2; showToast(`${SEGELNAME[g]} vorbereitet: ${reffText(g, arbeit.reff[g], rolle())}`, 'info'); return; }
   if (g === 'main' && hatDruck(g)) { crewSagt(mooring.sprecher(), 'Das Groß steht unter Druck und lässt sich so nicht reffen. Erst anluven, bis der Wind von der Seite oder von vorn kommt.'); fluche('klemmt'); return; }
@@ -2380,11 +2391,11 @@ function renderSheets() {
     const grad = `${Math.round(winkel)}°`;
     // Auf dem Smartphone ist nur Platz für die Gradzahl, den Zustand zeigen dort Farbe und Bild
     setText(val, zustand === 'unten' ? (short ? '–' : 'geborgen') : zustand === 'back' ? 'back' : short ? grad : `${grad} ${STATE_TEXT[zustand]}`);
-    const l = arbeit.lauf;
+    const l = arbeit.am(g);
     // Fortschritt: Der Knopf füllt sich von links nach rechts, für eine Prozentzahl ist kein Platz
-    const dran = l?.g === g;
+    const dran = !!l;
     row.classList.toggle('arbeit', dran); row.classList.toggle('klemmt', dran && l.klemmt);
-    if (dran) row.style.setProperty('--anteil', `${(arbeit.anteil * 100).toFixed(1)}%`);
+    if (dran) row.style.setProperty('--anteil', `${(arbeit.anteil(g) * 100).toFixed(1)}%`);
     if (dran) setText(val, l.klemmt ? 'klemmt' : short ? '…' : l.was === 'reffen' && !l.ziel ? 'ausreffen' : l.was);
     else if (g !== 'mizzen' && arbeit.reff[g] && !short) setText(val, `${zustand === 'unten' ? 'geborgen' : grad} · ${arbeit.reff[g]}. Reff`);
     const cls = `sheetval z-${zustand}`;
@@ -2406,7 +2417,7 @@ function renderSheets() {
   setTitle(backBtn, jibLatched ? 'Fockschot loswerfen: Die Fock geht auf die neue Leeseite (C antippen)' : 'Fockschot nicht loswerfen: Die Fock bleibt auf ihrer Seite. In der Wende steht sie dann back und drückt den Bug herum (C antippen oder gedrückt halten)');
   reffBtn.hidden = !mitZeit() || sailSel === 'mizzen';
   reffBtn.parentElement!.classList.toggle('mitreff', !reffBtn.hidden);
-  if (!reffBtn.hidden && sailSel !== 'mizzen') { const n = naechstesReff(sailSel); setText(reffBtn, `Reff ${n}`); reffBtn.disabled = !!arbeit.lauf; setTitle(reffBtn, `${name}: ${reffText(sailSel, n, rolle())} (${sailSel === 'main' ? '8' : '9'})`); }
+  if (!reffBtn.hidden && sailSel !== 'mizzen') { const n = naechstesReff(sailSel); setText(reffBtn, `Reff ${n}`); reffBtn.disabled = !!arbeit.imWeg(sailSel, allein(sailSel), rolle()); setTitle(reffBtn, `${name}: ${reffText(sailSel, n, rolle())} (${sailSel === 'main' ? '8' : '9'})`); }
   setText(hoistBtn, isUp ? 'bergen' : 'setzen');
   setTitle(hoistBtn, `${name} ${isUp ? 'bergen' : 'setzen'} (${kh})`);
 }
@@ -2420,18 +2431,18 @@ function rudderText(v: number) { return Math.abs(v) < 0.5 ? 'mittschiffs' : `${M
 
 // HUD
 const hud = document.getElementById('hud')!;
-/** kurz: Beschriftung auf dem Smartphone, null: dort weglassen (Rad und Gashebel zeigen Ruder und Gang selbst) */
+/** kurz: Beschriftung, `name` steht ausgeschrieben im Hinweis; `gross`: nur auf großen Bildschirmen. Ruder und Maschine zeigen Rad und Gashebel selbst */
 const schmal = matchMedia('(max-width: 640px)');
-function metric(label: string, kurz: string | null = label) {
-  const b = el('b', {}, '–'), u = el('span', { class: 'mu' });
-  hud.append(el('div', { class: kurz === null ? 'metric nur-gross' : 'metric' }, el('span', { class: 'ml', title: label }, ...longShort(label, kurz ?? label)), b, u));
-  return (v: string, unit = '') => { b.textContent = v; u.textContent = unit; };
+function metric(kurz: string, name: string, gross = false) {
+  const b = el('b', {}, '–'), u = el('span', { class: 'mu' }), box = el('div', { class: gross ? 'metric nur-gross' : 'metric', title: name }, el('span', { class: 'ml', 'aria-label': name }, kurz), b, u);
+  hud.append(box);
+  return Object.assign((v: string, unit = '') => { b.textContent = v; u.textContent = unit; }, { box });
 }
 const m = {
-  sog: metric('Fahrt ü. Grund', 'FüG'), stw: metric('durchs Wasser', 'FdW'), hdg: metric('Kurs'), rot: metric('Drehrate', null),
-  gear: metric('Maschine', null), rudder: metric('Ruderlage', null), depth: metric('Wassertiefe', 'Tiefe'), time: metric('Zeit'),
+  sog: metric('FüG', 'Fahrt über Grund'), stw: metric('FdW', 'Fahrt durchs Wasser'), hdg: metric('rwK', 'rechtweisender Kurs'), rot: metric('Dreh', 'Drehrate', true),
+  depth: metric('Tiefe', 'Wassertiefe'),
 };
-const depthMetric = hud.children[hud.children.length - 2] as HTMLElement;
+const depthMetric = m.depth.box;
 
 const toast = document.getElementById('toast')!;
 let toastTimer = 0;
@@ -2603,7 +2614,7 @@ document.getElementById('app')!.append(foulBtn);
 // ── Bier und Scherze ──────────────────────────────────────────────────
 mooringView.beimProst = () => {
   sound.anstossen(); laune.verstumme(); fluche('prost');
-  if (mooring.crew.length) window.setTimeout(() => { if (mooringView.cheers) crewSagt(mooring.sprecher(), sprueche.antwort.zieh()); }, 1600);
+  if (mooring.crew.length) window.setTimeout(() => { if (mooringView.cheers) crewSagt(mooring.sprecher(), antwort(harbor.id)); }, 1600);
 };
 /** Der Knopf 🍺 ist gedrückt: Die Crew nimmt keine Kommandos an. Das Bier nach einer Aufgabe oder zu den Hot Dogs hält niemanden auf */
 let bierVonHand = false;
@@ -2625,31 +2636,48 @@ function bierpause(): boolean {
   }
   return true;
 }
-const scherze = new Scherze();
+const scherze = new Scherze(params.get('scherz'));
 const buehne = (): Buehne => ({
   mooring, x: sim.x, y: sim.y, loa: st.boat.hull.loa, fahrt: Math.hypot(sim.u, sim.v), festeLeinen: festeLeinen(), bier: mooringView.cheers, crewSagt, skipperSagt,
   vx: sim.u * Math.cos(sim.psi) - sim.v * Math.sin(sim.psi), ankert: !!mooring.lines.anker.att && !mooring.lines.anker.running, windKn: st.windKn, windNach: rad(90 - st.windFromDeg) + Math.PI, nacht: stage.nacht, szene: stage.scene,
   schiff: { name: eigenerName(st.boat)[0], hafen: eigenerName(st.boat)[1], laenge: st.boat.hull.loa, tonnen: st.boat.hull.displacement / 1000, motor: !!st.boat.motor },
-  melodie: (noten, warte) => sound.melodie(noten, warte), schau: (x, y, dauer) => schwenke(dauer, [x, y]),
-  hotdogs: () => { setzeBier(true, bierVonHand); mooringView.hotdogs = true; schwenke(SCHWENK); },
+  schau: (x, y, dauer, hoch, abstand) => schwenke(dauer, [x, y], hoch, abstand),
+  nahe: (dauer) => schwenke(dauer, 'boot'),
+  psi: sim.psi, windAus: st.windFromDeg, wasser: boatGroup.position.y, breite: st.boat.hull.beam, isst: mooringView.cheers && mooringView.hotdogs && mooringView.seitProst > 3,
+  boot: boatGroup, deck: (x) => deckHeight(st.boat, st.boat.hull.loa / 2 - x), frei: isWater, ganzFrei: (r) => Array.from({ length: 12 }, (_, i) => (i / 6) * Math.PI).every((w) => isWater(sim.x + r * Math.cos(w), sim.y + r * Math.sin(w))),
+  freieSeite: ([vor, stb]) => { const c = Math.cos(sim.psi), s = Math.sin(sim.psi), frei = (q: number) => isWater(sim.x + vor * c + q * s, sim.y + vor * s - q * c); return [vor, frei(stb) || !frei(-stb) ? stb : -stb]; },
+  land: landZ, uferplatz, crew: (text) => { if (mooring.crew.length) crewSagt(mooring.sprecher(), text); else skipperSagt(text); },
+  klau: () => { mooringView.geklaut = true; return mooring.crew[0]?.name ?? null; }, rausch: (hz, dauer, laut) => sound.rausch(hz, dauer, laut),
+  traegt: (speise) => { mooringView.speise = speise; },
+  hotdogs: () => { if (mooringView.speise.plop) sound.plop(mooring.crew.length); setzeBier(true, bierVonHand); mooringView.hotdogs = true; schwenke(SCHWENK); },
 });
 /** Leinen los, während jemand für alle Hot Dogs holt? */
-const hotdogsFehlen = () => scherze.haeltFest(buehne);
+const hotdogsFehlen = () => st.task === 'frei' && scherze.haeltFest(buehne);
 /** Kameraschwenk auf Crew und Hot Dogs: verbleibende s */
 let schwenk = 0, schwenkNeu = false;
 /** Wohin: ein Ort an Land, über das eigene Boot hinweg gesehen; null: ins Cockpit */
-let schwenkZiel: [number, number] | null = null;
+let schwenkZiel: [number, number] | 'boot' | null = null, schwenkHoch = 5, schwenkNah = 0;
 const SCHWENK = 6;
-function schwenke(dauer: number, ziel: [number, number] | null = null) { schwenk = dauer; schwenkNeu = true; schwenkZiel = ziel; }
+/** freier Platz an Land oder Steg, von dem aus jemand herüberschaut */
+function uferplatz(von: number, bis: number): [number, number] | null {
+  for (let r = von; r <= bis; r += 2) for (let i = 0; i < 24; i++) {
+    const w = sim.psi + (i / 12) * Math.PI, x = sim.x + r * Math.cos(w), y = sim.y + r * Math.sin(w);
+    if ([[0, 0], [2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]].every(([a, b]) => harbor.areas.some((q) => pointIn(q.pts, x + a, y + b)) && !harbor.buildings.some((q) => q.pts && pointIn(q.pts, x + a, y + b)))) return [x, y];
+  }
+  return null;
+}
+function schwenke(dauer: number, ziel: typeof schwenkZiel = null, hoch = 5, abstand = 0) { schwenkNah = abstand; schwenkHoch = hoch; schwenk = dauer; schwenkNeu = true; schwenkZiel = ziel; }
 stage.controls.addEventListener('start', () => { schwenk = 0; });
 function bierUndScherze(dt: number) {
   if (mob.st.inWater && mooringView.cheers) setzeBier(false);
   if (bierVonHand && mooringView.seitProst > SCHLUCK && festeLeinen() < 2) { setzeBier(false); crewSagt(mooring.sprecher(), sprueche.weiter.zieh()); }
-  if (!lesson && !demo.on && !einstellen) scherze.schritt(buehne, sim.x, sim.y, dt);
+  if (!lesson && !demo.on && !einstellen && st.task === 'frei') scherze.schritt(buehne, sim.x, sim.y, dt);
 }
 /** Bier von Hand (sonst nach geschaffter Aufgabe und zu den Hot Dogs): alle ins Cockpit, anstoßen; noch einmal tippen beendet es */
 function anlegebier() {
   const an = !mooringView.cheers, unterwegs = festeLeinen() < 2;
+  if (an && hotdogsFehlen()) return;
+  if (an && !unterwegs && !lesson && !demo.on && st.task === 'frei' && mooring.crew.length && scherze.holt(harbor.id ?? '', harbor.nation ?? '', () => { if (!mooringView.cheers) setzeBier(true, true); })) return;
   setzeBier(an, true);
   if (an) showToast(`${unterwegs ? 'Manöverschluck' : 'Anlegebier'} 🍺 – die Crew kommt ins Cockpit`, 'ok');
 }
@@ -2657,6 +2685,8 @@ function klariereSchraube() { mooring.clearFoul(); engineDead = false; renderFou
 foulBtn.addEventListener('click', klariereSchraube);
 function renderFoul() { foulBtn.hidden = !engineDead; }
 
+/** Rundet auf Stellen und macht aus −0 eine 0 */
+const ohneMinus = (v: number, stellen: number) => Math.round(v * 10 ** stellen) / 10 ** stellen || 0;
 function renderHud() {
   updateDemoLine();
   updateLessonLine();
@@ -2664,13 +2694,9 @@ function renderHud() {
   const env = environment(simTime);
   const cu = env.current[0] * cp + env.current[1] * sp;
   m.sog(fmt(Math.hypot(sim.u, sim.v) / KN), 'kn');
-  m.stw(fmt((sim.u - cu) / KN), 'kn');
+  m.stw(fmt(ohneMinus((sim.u - cu) / KN, 1)), 'kn');
   m.hdg(String(Math.round(((90 - deg(sim.psi)) % 360 + 360) % 360) % 360).padStart(3, '0'), '°');
-  m.rot(fmt(deg(sim.r) * 60, 0), '°/min');
-  // Unter Segeln steht die Maschine, bis man den Hebel anfasst; die Drehzahl folgt dem Hebel träge wie der Schub
-  if (engineDead || (mp.sails && !st.boat.motor && input.throttle === 0 && Math.abs(sim.throttle) < 0.04)) m.gear('aus');
-  else m.gear(String(drehzahl(st.boat, sim.throttle)), `U/min ${Math.abs(sim.throttle) < 0.04 ? 'neutral' : sim.throttle > 0 ? 'voraus' : 'zurück'}`);
-  m.rudder(rudderText(deg(sim.rudder)));
+  m.rot(fmt(ohneMinus(deg(sim.r) * 60, 0), 0), '°/min');
   // Echolot: Wassertiefe am Kiel; gelb unter 0,5 m Wasser unterm Kiel, rot bei Grundberührung
   if (harbor.depth) {
     const d = tiefeHier(sim.x, sim.y);
@@ -2679,7 +2705,6 @@ function renderHud() {
     depthMetric.classList.toggle('warn', under < 0.5);
     depthMetric.classList.toggle('alarm', under < 0.05);
   } else m.depth('tief', '');
-  m.time(fmtTime(simTime));
   const f = lastForces;
   if (f) {
     forceBox.replaceChildren(
@@ -3031,3 +3056,25 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail, arbeit,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });
+
+/** ?scherz=kennung: diesen einen Scherz an Ort und Stelle vorführen (scherze/vorfuehren.ts) */
+async function fuehreVor(id: string) {
+  const v = (await import('./scherze/vorfuehren')).VORFUEHRUNG[id], land = id === 'imbiss';
+  if (!v && !land) return;
+  while (document.getElementById('laden') || !startbild.dock.querySelector('.los')) await new Promise((r) => setTimeout(r, 100));
+  leiste.aendere({ antrieb: 'motor' });
+  startbild.dock.querySelector<HTMLButtonElement>('.los')!.click();
+  st.task = 'frei'; mode = 'frei'; harborView.setTask(harbor.tasks.frei); restart();
+  st.windKn = 4; st.gust = 0;
+  const lage = v?.lage ?? 'kai', t = harbor.tasks.ablegen;
+  if (lage === 'kai') {
+    Object.assign(sim, t.start, { u: 0, v: 0, r: 0 });
+    for (const l of t.startLines ?? []) mooring.fastNow(l.id, l.side);
+  } else if (lage !== 'anker') {
+    Object.assign(sim, { x: lage[0], y: lage[1], psi: rad(lage[2]), u: lage[3], v: 0, r: 0 });
+    if (id === 'kiosk') { sim.x -= 2.9 * Math.sin(sim.psi); sim.y += 2.9 * Math.cos(sim.psi); for (const l of ['vor-stb', 'achter-stb'] as const) mooring.fastNow(l, -1); }
+  }
+  if (lage === 'anker') { if (id === 'okseoe') Object.assign(sim, { x: 215, y: 60, psi: 1.5, u: 0, v: 0, r: 0 }); mooring.command('anker', 'fest'); setTimeout(() => mooring.belay('anker'), 1500); }
+  setPaused(false);
+}
+if (params.get('scherz')) void fuehreVor(params.get('scherz')!);

@@ -10,7 +10,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
-| **A** | Häuser und Dächer | 0 | fertig (2026-12-28); Rückfragen in M19 und M23 |
+| **A** | Häuser und Dächer | 0 | fertig (2026-12-28) |
 | **B** | Stege, Brücken und Bauten im Wasser | 1 | alles Eigene fertig (2026-12-28); B3 wartet auf Fotos (M20) |
 | **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
 | **D** | Startdialog, Hafen- und Bootswahl | 2 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
@@ -22,10 +22,10 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 14 | M2, M10, M11, M14 bis M20, M23, M24, M26 und M28; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 12 | M2, M10, M11, M14 bis M16, M18, M20, M26, M28, M30 und M31 |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
-| **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
+| **Q** | Neue Reviere: Solent, West Country, schwedische Schären, später Bornholm | 5 | Q1 Flaggen zuerst; Q2, Q3 und Q5 vor dem Einschalten der englischen Fassung |
 | **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
 
 **Festgelegte Folge (2026-12-28):** 1. **E** abschließen, 2. **D** ohne D16 (zum Nachbarhafen hinsegeln, später), 3. **A** Häuser und Dächer. Davor geht alles Fertige live, zusammen mit dem neuen Startbildschirm für alle.
@@ -204,7 +204,9 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [x] **F10 [Ochseninseln][ochseninseln] nach Fotos** (gemeldet 2026-12-28): beide Inseln dicht bewaldete Kuppen mit hohen Laubbäumen, schmaler heller Strand, sandfarbener Abbruch im Osten, flaches Vorland mit Steg im Nordwesten; am Ufer Annies Kiosk (gelb, weiße Türen, rotes Band).
 - [x] **F11 Hot Dogs von Annies Kiosk** (2026-12-29): An jedem der drei Stege vor dem Kiosk holt jemand Hot Dogs, rund 33 s; so lange legt niemand ab. Danach Bier dazu und ein kurzer Kameraschwenk.
   Trinksprüche zu jedem Bier. Mit 🍺 gibt es auch unterwegs einen Manöverschluck; so lange verweigert die Crew Kommandos und sagt, warum. Erster Scherz, der nur vor Ort geladen wird (`src/hafen/scherze.ts`).
-- [ ] **F17 Weitere Scherze** (2026-12-29): fertig sind Willkomm-Höft, Store Okseø und die Kneipen des Eigners (Fox & Hounds, Sønderborg Marina, Lyø, Femø); Rest in der [Ideenliste](scherze.md), Auswahl siehe M30.
+- [x] **F17 Weitere Scherze** (2026-12-29): die ganze [Ideenliste](scherze.md) ist gebaut, je Szene ein Link über `?scherz=`; was bleibt, entscheidet M30.
+- [ ] **F19 Bauten aus M23:** Klimahaus in [Bremerhaven][bremerhaven] mit Glashülle, Schule auf [Helgoland][helgoland], Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss (Ladezeit vorher und nachher messen).
+- [ ] **F20 Schiffe aus M24:** Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger samt Fähre. Elektrofähre in [Ærøskøbing][aeroeskoebing]: erst prüfen, ob sie schon fährt. „Bonavista“ bleibt mit geschätzten Maßen.
 - [ ] **F18 Steinwall am Kartenrand** (gefunden 2026-12-29): In Wedel behoben (`offen` im Import, `scripts/rand-oeffnen.ts`). Noch 2 m Land quer im Wasser: Glückstadt, Hamburg, Vegesack, Bremerhaven, Lemmer, Greetsiel, Goes, Middelburg, Stade, Stavoren, Veere, Zierikzee.
 - [x] **F12 Gastronomie in [Langballigau][langballigau]:** gebaut am 2026-12-28 nach dem Luftbild des Landes: Buden, Tische mit Gästen, Glasvorbau, Eisgarten, Strandkörbe, nachts Lichterketten. Kein eigener Punkt mehr.
 - [ ] **F14 Luftbilder des Landes Schleswig-Holstein auswerten:** DOP20 (CC BY 4.0) zeigt Tische, Autos, Dächer und Wege mit 20 cm je Bildpunkt. Damit Flensburg, Gelting, Bockholmwik und Quellental ausstatten; Baustein `src/view/gastro.ts` ist da. **Begonnen 2026-12-29:** Baustein `src/view/parkplatz.ts` (Autos, Boote an Land, Bootskran); Flensburg (Hafermarkt, Kiosk am Ostufer), Gelting (Winterlager, Kran) und Quellental (Parkplätze, Terrasse) nach dem Luftbild. Offen: Bockholmwik, Wackerballig, Terrasse auf dem Wasser in Flensburg, die schwimmenden Kleinigkeiten am Museumshafen.
@@ -318,18 +320,19 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
 - [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].
-- [ ] **M30 Scherze:** Welche aus der [Ideenliste](scherze.md) als Nächstes? Wo auf Store Okseø standen Haus und Werft? Angenommen: hinter dem Anleger im Nordwesten.
-- [ ] **M29 Welcher Steg am Ostufer in Flensburg ist Steg C?** Angenommen ist der dritte von der Hafenspitze aus; Karte und Hafenseiten nennen keine Buchstaben.
+- [ ] **M30 Scherze:** Welche bleiben, werden anders oder kommen weg? ([Liste](scherze.md)) Wo auf Store Okseø standen Haus und Werft? Angenommen: hinter dem Anleger im Nordwesten.
+- [ ] **M31 Einstellungen und Menü:** Ton, Grafik, Verkehr, Scherze, Flüche und Schalter an einem Ort, gemerkt auf dem Gerät. Drei Entwürfe: (A) Zahnrad in der Leiste, (B) alles im Menü ☰, (C) im Pausenbild. Empfohlen: B.
+- [x] **M29 Steg C in Flensburg:** Der dritte von der Hafenspitze aus stimmt (Antwort 2026-12-29).
 - [ ] **M16 Kurzer Test auf echtem iPhone und Tablet** (D9), auch Tempo auf einem älteren Tablet (E16).
-- [ ] **M17 Englische Fassung:** Wer liest die Texte gegen (N)?
+- [x] **M17 Englische Fassung:** Freiwillige lesen gegen, oder der Eigner; sonst langsam live stellen, hinter einem Schalter (Antwort 2026-12-29, für N).
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 - [ ] **M18 Reviere aus der Luft (L7):** Luftbilder aus der App oder echte Fotos? Orte von jedermann: Reicht es am Anfang, eigene Orte per Link zu teilen? ([Plan](flugsimulation.md))
-- [ ] **M19 Häuser in Deutschland (A1):** Stimmen Farben und Mischung aus Klinker, Putz und Fachwerk? Ansehen: [Stade][stade], [Flensburg][flensburg], [Norderney][norderney]. Farbtöne sind geschätzt.
+- [x] **M19 Häuser in Deutschland (A1):** Farben und Mischung passen (Antwort 2026-12-29).
 - [ ] **M20 Stege (B3):** Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
 - [x] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)? **Rückmeldung 2026-12-28:** Motor zu hell, mehr Bass, tiefer; umgesetzt (`TIEFER` in `klangMotor.ts`), noch einmal anhören. Aufprall: kein Glas, brechender Kunststoff, Schaben an der Mauer; umgesetzt. **Klang abgenommen 2026-12-28.** Offen nur noch Motoren je Boot, Anlasser und Drehzahlanzeige. **Abgenommen am 2026-12-29.**
 - [x] **M22 Bucht (H20):** entschieden am 2026-12-29: für alle an, Schalter weg, die Crew meldet, was nicht geht.
-- [ ] **M23 Bauten (A8, A9):** Als Nächstes das Klimahaus in [Bremerhaven][bremerhaven] (Glashülle statt Backstein)? Soll die Schule auf [Helgoland][helgoland] erscheinen? Soll der Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss wachsen (mehr Daten, längeres Laden)?
-- [ ] **M24 Schiffe (C3, C4):** Soll der Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger wachsen? In [Ærøskøbing][aeroeskoebing] löst laut Presse 2026 eine Elektrofähre die alte ab: umstellen? Gibt es Fotos oder Maße der „Bonavista“ in [Marstal][marstal]?
+- [x] **M23 Bauten (A8, A9):** dreimal ja (2026-12-29), siehe F19.
+- [x] **M24 Schiffe (C3, C4):** nach eigenem Ermessen, Fotos gibt es keine (2026-12-29), siehe F20.
 - [x] **M25 Containerhafen (C8):** entschieden am 2026-12-29: eigener Startplatz auf der Weser vor der Stromkaje, siehe C9.
 - [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
 - [x] **M27 Nachtlichter (E20):** Hinweis „Laternen erfunden“ entfernt, Split bleibt angestrahlt (2026-12-29).
@@ -364,8 +367,19 @@ Wind und Tageszeit gibt es überall, Seegang bisher nur im Übungshafen. Schwell
 Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschläge. Je Revier mindestens sechs Häfen und Ankerbuchten, Ablauf in [haefen-ausbauen.md](../haefen-ausbauen.md). Vor jedem Revier klären: Quelle und Lizenz für Tiefen und Höhen, Fotos als Vorlage.
 
 - [ ] **Q1 Flaggen** Schweden, Norwegen, Großbritannien an Gastbooten; Flagge und Heimathafen des eigenen Boots wählbar.
-- [ ] **Q2 Südenglische Küste:** Solent mit Cowes, Yarmouth, Lymington, Hamble und Beaulieu River, dazu Poole und Dartmouth. Neu: großer Tidenhub, Strom quer zur Box, Fingerstege, Boje und Pfahl im Strom, Backstein, Fachwerk und Kreideküste.
-- [ ] **Q3 Schwedische Schären:** Westküste mit Marstrand, Smögen und Fjällbacka, danach Stockholmer Schären mit Sandhamn. Neu: runde Granitfelsen, rote und weiße Holzhäuser, Heckboje, Festmachen mit dem Bug am Felsen und Heckanker.
+- [ ] **Q2 Solent und Isle of Wight:** Kern in dieser Folge: Cowes, Yarmouth, Lymington, Hamble, Island Harbour (River Medina); danach Portsmouth (Gunwharf Quays) und Bembridge (Barre, nur bei Hochwasser),
+  später Beaulieu River, Newtown Creek, Wootton Creek, Poole. Neu: großer Tidenhub, Strom quer zur Box, Fingerstege, Boje und Pfahl im Strom, viel Verkehr mit Fähren, Backstein, Fachwerk und Kreideküste.
+- [ ] **Q5 West Country (South Devon und Cornwall),** Vorschlag eines Nutzers vom 2026-12-29: Kern in dieser Folge: Dartmouth (mit Kingswear und Castle), Salcombe (Barre, verzweigt),
+  Fowey, Falmouth, St Mawes, Mevagissey (enges Fischerbecken); später Brixham, Plymouth Sutton Harbour, Charlestown, River Yealm, Weymouth. Neu: Flussmündungen mit enger Einfahrt,
+  Bojenfelder statt Marina, Schiefer und Granit, Steilküste. Für Q2 und Q5 gilt: Gezeiten und Strom gehören zum Revier (Einfahrt bei Niedrigwasser prüfen), Tiefen aus amtlicher Quelle
+  (UKHO/Admiralty, Lizenz klären), OSM nur für Geometrie; je Hafen zwei bis drei Fotos (Luft, vom Wasser, Ort) mit Urheber und Lizenz; lieber wenige Häfen gut als viele dünn.
+- [ ] **Q3 Schwedische Schären,** Vorschlag eines Nutzers vom 2026-12-29, als drei eigene Gebiete statt einer Küste:
+  - **Q3a Stockholmer Schärengarten:** Sandhamn (KSSS), Vaxholm (Festung), Möja Kyrkviken, Grinda Hemviken, Utö Gruvbryggan, Finnhamn.
+  - **Q3b Bohuslän:** Marstrand (Carlsten), Smögen (Smögenbryggan), Fjällbacka (Vetteberget), Käringön, Grundsund; später Mollösund, Hamburgsund, Dyrön, Skärhamn.
+  - **Q3c Sankt Anna und Gryt** (nach Q3a und Q3b): zuerst Harstena, später Tyrislöt, Arkösund, Fyrudden, Stegeborg.
+  - Neu: runde Granitfelsen, rote und weiße Holzhäuser und Bootsschuppen, Wald- gegen kahle Felsinseln, Steine knapp unter Wasser, Heckboje, Päckchen,
+    Naturhafen ohne Steg, Ankern in der Bucht und **Festmachen mit dem Bug am Felsen und Heckanker** (eigene Erweiterung der Simulation, als eigener Punkt unter H einplanen, wenn Q3 ansteht).
+  - Tiefen und Steine aus Sjöfartsverket-Seekarten (Lizenz klären), OSM nur für Geometrie; je Hafen bis zu vier Fotos (Luft mit Inseln, Einfahrt, vom Wasser, bei Naturhäfen die Felsstelle), Urheber und Lizenz je Bild.
 - [ ] **Q4 Bornholm und Erbseninseln** (später): Rønne, Hammerhavn, Allinge, Gudhjem, Svaneke, Nexø, Christiansø mit Frederiksø. Neu: enge Felshäfen, Räuchereien, Festung.
 
 ## N. Englische Fassung

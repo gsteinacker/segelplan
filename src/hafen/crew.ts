@@ -180,16 +180,16 @@ export class Mooring {
   }
 
   /** Unterwegs zum Kiosk: Nummer in der Crew und wie weit es ist */
-  private kiosk: { wer: number; weg: [number, number][]; t: number; stand: 'raus' | 'unterwegs' | 'zurueck' } | null = null;
+  private kiosk: { wer: number; weg: [number, number][]; vonHier?: (x: number, y: number) => [number, number][] | null; t: number; stand: 'raus' | 'unterwegs' | 'zurueck' } | null = null;
   /** Wer ist gerade Hot Dogs holen? */
   get amKiosk(): CrewMember | null { return this.kiosk ? this.crew[this.kiosk.wer] : null; }
   /** Jemand geht zum Kiosk; gibt den Namen zurück, null wenn gerade niemand frei ist */
-  zumKiosk(weg: [number, number][]): string | null {
+  zumKiosk(weg: [number, number][], vonHier?: (x: number, y: number) => [number, number][] | null): string | null {
     const wer = this.crew.findIndex((c) => !c.job);
     if (wer < 0 || this.kiosk) return null;
     const c = this.crew[wer];
     if (c.aboard) c.job = { kind: 'anLand', phase: 'gehen', t: 0 };
-    this.kiosk = { wer, weg, t: 0, stand: 'raus' };
+    this.kiosk = { wer, weg, vonHier, t: 0, stand: 'raus' };
     return c.name;
   }
   /** kommt nicht an Land oder das Boot ist weg: Dann gibt es keine Hot Dogs. true, sobald alle mit den Hot Dogs an Bord sind */
@@ -197,7 +197,7 @@ export class Mooring {
     const k = this.kiosk; if (!k) return;
     const c = this.crew[k.wer]; k.t += dt;
     if (k.stand === 'raus') {
-      if (!c.aboard && !c.job) { k.stand = 'unterwegs'; c.job = { kind: 'kiosk', phase: 'gehen', t: 0, weg: [[c.wx, c.wy], ...k.weg], s: 0 }; }
+      if (!c.aboard && !c.job) { k.stand = 'unterwegs'; c.job = { kind: 'kiosk', phase: 'gehen', t: 0, weg: [[c.wx, c.wy], ...(k.vonHier?.(c.wx, c.wy) ?? k.weg)], s: 0 }; }
       else if (k.t > 25) { if (c.job?.kind === 'anLand') c.job = null; this.kiosk = null; }
     } else if (k.stand === 'unterwegs' && c.job?.kind !== 'kiosk') { k.stand = 'zurueck'; c.job = { kind: 'anBord', phase: 'gehen', t: 0 }; }
     else if (k.stand === 'zurueck' && c.aboard && !c.job) { this.kiosk = null; this.hotdogs = c.name; }
@@ -1101,9 +1101,9 @@ export class Mooring {
     const j = c.job;
     if (!j) { c.status = c.aboard ? 'an Bord, frei' : 'an Land, frei'; return; }
     if (j.kind === 'kiosk') {
-      c.status = j.phase === 'einholen' ? 'kommt mit Hot Dogs zurück' : 'holt Hot Dogs';
+      c.status = j.phase === 'einholen' ? 'kommt mit dem Essen zurück' : 'holt etwas zu essen';
       j.t += dt;
-      const lang = j.weg.slice(1).reduce((s, [x, y], i) => s + Math.hypot(x - j.weg[i][0], y - j.weg[i][1]), 0), weit = Math.min(lang - 2, KIOSK_LAUF * KIOSK_SICHT);
+      const lang = j.weg.slice(1).reduce((s, [x, y], i) => s + Math.hypot(x - j.weg[i][0], y - j.weg[i][1]), 0), weit = Math.min(Math.max(1, lang - 2), KIOSK_LAUF * KIOSK_SICHT);
       if (j.phase === 'warten') { c.fort = true; if (j.t < KIOSK_TRESEN) return; j.phase = 'einholen'; c.fort = false; }
       j.s += (j.phase === 'gehen' ? 1 : -1) * KIOSK_LAUF * dt;
       if (j.phase === 'gehen' && j.s >= weit) { j.s = weit; j.phase = 'warten'; j.t = 0; }

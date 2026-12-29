@@ -40,6 +40,37 @@ const stufe = (a: number, b: number, x: number) => { const q = Math.max(0, Math.
 
 interface Loop { gain: GainNode; filter: BiquadFilterNode }
 
+/** Druckluft-Typhon (Modell, nach Gehör zu beurteilen): drei leicht verstimmte Membranen mit vielen Obertönen, die beim Ansprechen von unten in die Tonhöhe ziehen; dazu
+ *  Druckluft. Mit dem Abstand verschwinden die Höhen, Wasser und Ufer werfen den Ton zurück (Faltung mit ausklingendem Rauschen) */
+export function hornSignal(ctx: BaseAudioContext, ziel: AudioNode, rauschen: AudioBuffer, ton: number, weit: number, toene = 5) {
+  const LANG = 1.15, PAUSE = 0.65, t0 = ctx.currentTime + 0.03 + weit / 340, ende = t0 + toene * (LANG + PAUSE), laut = 0.62 / (1 + weit / 160);
+  const n = 26, re = new Float32Array(n), im = new Float32Array(n);
+  // Obertöne: kräftig bis rund 900 Hz, zwei Schalltrichter-Resonanzen, darüber schnell weniger
+  for (let k = 1; k < n; k++) { const f = k * ton; im[k] = (1 / k ** 0.55) * Math.exp(-f / 1100) * (1 + 0.9 * Math.exp(-(((f - 420) / 150) ** 2)) + 0.5 * Math.exp(-(((f - 900) / 220) ** 2))) * (k === 1 ? 0.8 : 1); re[k] = im[k] * 0.3 * Math.sin(k * 2.4); }
+  const klang = ctx.createPeriodicWave(re, im), huelle = ctx.createGain(), hoehe = ctx.createBiquadFilter(), aus = ctx.createGain();
+  huelle.gain.value = 0; hoehe.type = 'lowpass'; hoehe.Q.value = 0.4; aus.gain.value = laut;
+  const hell = Math.max(500, 2600 / (1 + weit / 220));
+  hoehe.frequency.value = 220;
+  const quellen: AudioScheduledSourceNode[] = [];
+  for (const [f, v] of [[1, 0.42], [1.0045, 0.36], [0.5, 0.16]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.setPeriodicWave(klang); g.gain.value = v; o.connect(g).connect(huelle); quellen.push(o); o.frequency.value = ton * f;
+    for (let i = 0; i < toene; i++) { const a = t0 + i * (LANG + PAUSE); o.frequency.setValueAtTime(ton * f * 0.93, a); o.frequency.exponentialRampToValueAtTime(ton * f, a + 0.16); o.frequency.setValueAtTime(ton * f, a + LANG); o.frequency.exponentialRampToValueAtTime(ton * f * 0.95, a + LANG + 0.25); }
+  }
+  const luft = ctx.createBufferSource(), band = ctx.createBiquadFilter(), lg = ctx.createGain(); luft.buffer = rauschen; luft.loop = true; band.type = 'bandpass'; band.frequency.value = 700; band.Q.value = 0.6; lg.gain.value = 0.05; luft.connect(band).connect(lg).connect(huelle); quellen.push(luft);
+  for (let i = 0; i < toene; i++) {
+    const a = t0 + i * (LANG + PAUSE), g = huelle.gain, h = hoehe.frequency;
+    g.setValueAtTime(0, a); g.linearRampToValueAtTime(0.75, a + 0.09); g.linearRampToValueAtTime(1, a + 0.3); g.setValueAtTime(1, a + LANG); g.setTargetAtTime(0, a + LANG, 0.075); g.setValueAtTime(0, a + LANG + 0.5);
+    h.setValueAtTime(220, a); h.exponentialRampToValueAtTime(hell, a + 0.22); h.setValueAtTime(hell, a + LANG); h.exponentialRampToValueAtTime(260, a + LANG + 0.3);
+  }
+  huelle.connect(hoehe).connect(aus).connect(ziel);
+  // Hall über Wasser und Ufer: 2,6 s, die ersten Echos nach gut 0,2 s; je weiter weg, desto mehr davon
+  const r = ctx.sampleRate, ir = ctx.createBuffer(2, Math.ceil(r * 2.6), r);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let tief = 0; for (let i = 0; i < d.length; i++) { const t = i / r; tief += 0.16 * (Math.random() * 2 - 1 - tief); d[i] = tief * Math.exp(-t * 2.1) * Math.min(1, t / 0.12) * (1 + 1.4 * Math.exp(-(((t - 0.24 - c * 0.05) / 0.03) ** 2)) + Math.exp(-(((t - 0.61 + c * 0.07) / 0.05) ** 2))); } }
+  const hall = ctx.createConvolver(), nass = ctx.createGain(); hall.buffer = ir; nass.gain.value = 0.5 + Math.min(0.5, weit / 500); aus.connect(hall).connect(nass).connect(ziel);
+  for (const q of quellen) { q.start(t0); q.stop(ende + 0.6); }
+  quellen[0].onended = () => setTimeout(() => { aus.disconnect(); nass.disconnect(); }, 3500);
+}
+
 export class HarborSound {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -313,16 +344,10 @@ export class HarborSound {
     o.start(t); o.stop(t + dur + 0.05);
   }
 
-  /** Schiffshorn: fünf kurze Töne, „Deine Absicht ist unklar“ (KVR Regel 34 d); ton: Grundton (Hz), weit: Abstand (m) */
+  /** Schiffshorn: fünf kurze Töne von je gut einer Sekunde, „Deine Absicht ist unklar“ (KVR Regel 34 d); ton: Grundton (Hz), weit: Abstand (m) */
   horn(ton: number, weit: number) {
-    const laut = 0.3 / (1 + weit / 90);
-    for (let i = 0; i < 5; i++) for (const [f, v] of [[1, 1], [1.5, 0.5], [2.01, 0.35]]) this.tone(f === 1 ? 'sawtooth' : 'triangle', ton * f, ton * f * 0.985, 0.62, laut * v, i * 0.85 + weit / 340);
-  }
-
-  /** Melodie aus dem Lautsprecher am Ufer: Höhe (Hz) und Länge (s) je Ton */
-  melodie(noten: [number, number][], warte = 0) {
-    let t = warte;
-    for (const [f, d] of noten) { for (const [k, v] of [[1, 0.13], [2, 0.05], [0.5, 0.07]]) this.tone('triangle', f * k, f * k, d * 1.25, v, t); this.tone('sawtooth', f, f, d, 0.025, t); t += d; }
+    const ctx = this.ctx; if (!ctx || !this.on) return;
+    hornSignal(ctx, this.master!, this.noise!, ton, weit);
   }
 
   /** Gang rastet ein bzw. aus */
@@ -388,6 +413,12 @@ export class HarborSound {
 
   /** Flaschen stoßen an: zwei kurze, unreine Glastöne */
   anstossen() { this.tone('sine', 2350, 2320, 0.28, 0.07); this.tone('sine', 3710, 3680, 0.18, 0.045, 0.015); }
+
+  /** Bügelflaschen gehen auf, eine nach der anderen: kurzer, hohler Knall und etwas Zischen */
+  plop(flaschen = 1) { for (let i = 0; i < flaschen; i++) { const ab = 0.7 + i * 0.55; this.tone('sine', 420, 950, 0.07, 0.3, ab); this.tone('sine', 190, 120, 0.09, 0.25, ab); this.burst('highpass', 5200, 3800, 0.32, 0.03, 0.7, ab + 0.04); } }
+
+  /** Platschen, Schnaufen, Feuer für die Scherze */
+  rausch(hz: number, dauer: number, laut: number) { this.burst('bandpass', hz, hz * 0.6, dauer, laut, 0.8); }
 
   /** Warnung: zwei fallende Töne */
   alert() { this.tone('triangle', 520, 500, 0.16, 0.14); this.tone('triangle', 390, 370, 0.24, 0.14, 0.17); }

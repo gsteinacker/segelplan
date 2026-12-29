@@ -82,7 +82,9 @@ const HALT = 14, LUFT = 4, WARN = 130;
 /** auf dieser Strecke (m) tauchen Schiffe am Ende ihres Wegs auf und unter */
 const RAND = 130;
 
-export interface Ich { x: number; y: number; psi: number; loa: number; beam: number }
+export interface Ich { x: number; y: number; psi: number; loa: number; beam: number; /** Fahrt über Grund (m/s) */ vx?: number; vy?: number }
+/** So weit (s) voraus schaut der Schiffsführer, wenn jemand auf seinen Weg zuhält, und so nah (m) darf es höchstens werden */
+const VORAUS = 45, KNAPP = 8;
 
 /** Ein fahrendes Schiff; wird für das nächste wiederverwendet */
 export class Fahrt {
@@ -95,6 +97,8 @@ export class Fahrt {
   da = 0;
   /** steht oder bremst, weil jemand davor liegt */
   gestoppt = false;
+  /** fahren beide so weiter, wird es eng */
+  droht = false;
   /** zählt hoch, wenn ein neues Schiff eingesetzt wird */
   nr = 0;
   bahn!: Bahn;
@@ -169,7 +173,7 @@ export class Verkehr {
     return s;
   }
   private setze(f: Fahrt, id: TypId, b: Bahn, s: number) {
-    f.aktiv = true; f.typ = id; f.t = typ(id); f.bahn = b; f.s = s; f.v = f.t.kn * KN; f.nr++; f.frei = Infinity; f.gestoppt = false; f.hornPause = 0; f.hornZahl = 0; f.schutz = f.schutzZiel = 0; f.achteraus = false;
+    f.aktiv = true; f.typ = id; f.t = typ(id); f.bahn = b; f.s = s; f.v = f.t.kn * KN; f.nr++; f.frei = Infinity; f.gestoppt = f.droht = false; f.hornPause = 0; f.hornZahl = 0; f.schutz = f.schutzZiel = 0; f.achteraus = false;
     f.da = 0; f.lage();
     f.welle.fahrt = f.v; f.welle.hoehe = 0;
     const w = schwellWerte(f.welle); f.werte.mass[0] = w.mass[0]; f.werte.mass[1] = w.mass[1]; f.werte.mass[2] = 0;
@@ -191,11 +195,11 @@ export class Verkehr {
         this.richtung = r; this.setze(f, this.waehle(), this.bahnen[r], 0);
         if (!this.platz(f, ich, 80)) { f.aktiv = false; f.warte = 15; continue; }
       }
-      if (pruefen) { f.frei = this.voraus(f, ich); f.schutzZiel = this.offen(f, ich); }
+      if (pruefen) { f.frei = this.voraus(f, ich); f.schutzZiel = this.offen(f, ich); f.droht = this.kreuzt(f, ich); }
       f.hornPause -= dt;
       if (pendelt && f.warte > 0) { f.warte -= dt; f.v = 0; if (f.warte <= 0 && !this.freieFahrt(ich)) f.warte = 4; }
       else this.fahre(f, dt, pendelt);
-      if (f.gestoppt && f.hornPause <= 0) { f.hornPause = 20 * 2 ** Math.min(4, f.hornZahl++); horn?.(f); }
+      if ((f.gestoppt || f.droht) && f.hornPause <= 0) { f.hornPause = 20 * 2 ** Math.min(4, f.hornZahl++); horn?.(f); }
       f.lage();
       f.schutz += (f.schutzZiel - f.schutz) * Math.min(1, dt / 2);
       f.da = pendelt ? 1 : Math.max(0, Math.min(1, Math.min(f.s, f.bahn.len - f.s) / RAND));
@@ -233,6 +237,18 @@ export class Verkehr {
       if (faehre) for (let k = -4; k <= 4; k++) { const q = (k * g.t.bau.l) / 8; if ((g.x + q * gc - x) ** 2 + (g.y + q * gs - y) ** 2 < gr) return s - L / 2; }
     }
     return Infinity;
+  }
+  /** Kurs halten beide, kommt das eigene Boot dem Schiff vor den Bug? Gefragt wird nur, wer vor der Schiffsmitte liegt; wer liegt oder treibt, für den gilt `voraus` */
+  private kreuzt(f: Fahrt, ich: Ich): boolean {
+    const vx = ich.vx ?? 0, vy = ich.vy ?? 0, L = f.t.bau.l / 2, B = f.t.bau.b / 2;
+    if (Math.hypot(vx, vy) < 0.4 || f.v < 0.5 || f.da < 0.5) return false;
+    for (let t = 0; t <= VORAUS; t += 1.5) {
+      const s = f.s + f.v * t; if (s + L > f.bahn.len) return false;
+      const x = wert(f.bahn.x, s / f.bahn.d), y = wert(f.bahn.y, s / f.bahn.d), dx = wert(f.bahn.x, s / f.bahn.d + 1) - x, dy = wert(f.bahn.y, s / f.bahn.d + 1) - y, l = Math.hypot(dx, dy) || 1;
+      const ex = ich.x + vx * t - x, ey = ich.y + vy * t - y, laengs = (ex * dx + ey * dy) / l, quer = Math.abs(ey * dx - ex * dy) / l;
+      if (laengs > 0 && laengs < L + ich.loa / 2 + 12 && quer < B + ich.beam / 2 + KNAPP) return true;
+    }
+    return false;
   }
   /** Fähre am Anleger: erst los, wenn das andere Schiff durch ist oder noch weit weg, und das eigene Boot nicht davor liegt */
   private freieFahrt(ich: Ich): boolean {

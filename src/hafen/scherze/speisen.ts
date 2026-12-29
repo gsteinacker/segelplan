@@ -1,0 +1,53 @@
+// Was jemand zu essen und zu trinken holt. Von selbst nur dort, wo es eine besondere Bude gibt (BUDEN); sonst auf Klick aufs Bier: in Dänemark Hot Dogs, in Deutschland Fischbrötchen.
+// Das Bier ist das ortsübliche. * am 2026-12-29 nachgelesen, sonst aus dem Gedächtnis; weitere Speisen auf Vorrat: docs/plaene/scherze.md
+import type { Becher, Essen } from '../../view/essen';
+
+export interface Speise {
+  /** ohne Artikel, wie in „Ich hol uns …“ */
+  essen: string; form: Essen;
+  /** mit Artikel, wie in „und dazu …“ */
+  trinken: string; becher: Becher;
+  /** Bude, wie in „Ich lauf schnell …“; ort: dorthin geht es, wenn das Boot nah genug liegt */
+  wohin?: string; ort?: [number, number];
+  /** ein eigener Spruch beim Losgehen oder beim Bringen, reihum mit den üblichen */
+  los?: string[]; da?: string[];
+  /** Der Skipper mag keinen Fisch */
+  fisch?: true;
+  /** Bügelflasche: Plop! */
+  plop?: true;
+}
+
+const BITTE: Record<string, string> = { DK: 'Værsgo!', NL: 'Alsjeblieft!' };
+export const bitte = (nation: string) => BITTE[nation] ?? 'So, bitte!';
+
+const flasche = (trinken: string) => ({ trinken: `ein ${trinken}`, becher: 'flasche' as const, ...(trinken === 'Flens' ? { plop: true as const } : {}) });
+const LAND: Record<string, Speise> = {
+  DK: { essen: 'Hot Dogs', form: 'hotdog', ...flasche('Tuborg'), los: ['Bier ohne Hot Dogs? In Dänemark? Bin gleich wieder da!', 'Dänemark! Das heißt: Pølser. Ich hol uns Hot Dogs dazu.'], da: ['Hot Dogs! Rød pølse mit allem, und Remoulade bis zum Ellbogen.', 'Hot Dogs mit Röstzwiebeln und Gurke. Und keiner kleckert aufs Teak!'] },
+  DE: { essen: 'Fischbrötchen', form: 'broetchen', fisch: true, ...flasche('kühles Pils'), los: ['Zum Bier gehört ein Fischbrötchen. Bin gleich wieder da!'], da: ['Fischbrötchen! Bismarck, Matjes, Lachs. Wer zuerst greift, hat die Wahl.', 'Fischbrötchen für alle! Zwiebeln sind drauf, heute küsst hier keiner mehr.'] },
+};
+/** Bier der Gegend: Fuglsang aus Haderslev*, Albani aus Odense, Flens, Astra, Beck’s, Jever */
+const BIER: [string, string[]][] = [
+  ['Fuglsang', ['soenderborg', 'soenderborg-stadt', 'dyvig', 'hoeruphav', 'egernsund', 'marinaminde']],
+  ['Albani', ['faaborg', 'faaborg-stadt', 'svendborg', 'svendborg-stadt', 'troense', 'thuroebund', 'kerteminde', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'korshavn']],
+  ['Flens', ['flensburg', 'flensburg-museum', 'langballigau', 'quellental', 'bockholmwik', 'wackerballig']],
+  ['Angeliter Dunkel', ['gelting']],
+  ['Astra', ['hamburg', 'wedel', 'stade']],
+  ['Beck’s', ['vegesack', 'bremerhaven']],
+  ['Jever', ['greetsiel', 'norderney', 'borkum', 'hooksiel', 'fedderwardersiel', 'cuxhaven', 'hoernum', 'helgoland']],
+];
+/** Besondere Buden, zu denen von selbst jemand losläuft, einmal je Hafen. Lage aus OpenStreetMap */
+const BUDEN: Record<string, Speise & { wohin: string; ort: [number, number] }> = {
+  langballigau: { essen: 'Fischbrötchen', form: 'broetchen', fisch: true, ...flasche('Flens'), wohin: 'zum Odinfischer', ort: [82.5, 19.5], da: ['Fischbrötchen vom Odinfischer! Schnell essen, die Möwe guckt schon.'] },
+  'flensburg-museum': { essen: 'Fischbrötchen', form: 'broetchen', fisch: true, ...flasche('Flens'), wohin: 'zu Bens Fischhütte', ort: [-134, 129], da: ['Fischbrötchen aus Bens Fischhütte! Ben behauptet immer noch, die gehört ihm.'] },
+  aeroeskoebing: { essen: 'geräucherte Makrele', form: 'teller', fisch: true, ...flasche('Bier von der Insel'), wohin: 'zur Røgeri', ort: [31, -194], da: ['Makrele aus dem Rauch, noch warm! Der Geruch bleibt eine Woche im Cockpit.'] },
+  'faaborg-stadt': { essen: 'Räucherlachs', form: 'broetchen', fisch: true, ...flasche('Albani'), wohin: 'zur Røgeri', ort: [195, -45] },
+  hoernum: { essen: 'Fischbrötchen', form: 'broetchen', fisch: true, ...flasche('Jever'), wohin: 'zu Fisch Matthiesen', ort: [-50, -232] },
+  // * Räucherei Van der Star, Skuumkoppe aus der Brauerei im Ort
+  oudeschild: { essen: 'Räucheraal', form: 'broetchen', fisch: true, ...flasche('Skuumkoppe'), wohin: 'zu Van der Star', ort: [-571, -310], da: ['Räucheraal von Van der Star! Und ein Skuumkoppe, gebraut hier im Ort.'] },
+};
+export const bude = (hafen: string): Speise | undefined => BUDEN[hafen];
+/** Auf Klick aufs Bier; undefined: Hier gibt es nur Bier. Vor den Ochseninseln ist Annie zuständig */
+export function zumBier(hafen: string, nation: string): Speise | undefined {
+  const s = BUDEN[hafen] ?? LAND[nation], bier = BIER.find(([, h]) => h.includes(hafen))?.[0];
+  return hafen === 'ochseninseln' || !s ? undefined : BUDEN[hafen] || !bier ? s : { ...s, ...flasche(bier) };
+}

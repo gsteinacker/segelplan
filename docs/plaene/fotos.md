@@ -17,13 +17,13 @@ Handyfotos genügen, auch alte. Gesichter und Kennzeichen sind egal, weil nichts
 | Hafen | Gesucht |
 |---|---|
 | [Sønderborg](https://auguste-von-orust.de/hafenkino/?hafen=soenderborg) | Hafenbüro, Café, Hallen, Einfahrt (M10) |
-| [Marstal](https://auguste-von-orust.de/hafenkino/?hafen=marstal) | Hafenfront, Werften; Schoner „Bonavista“ von der Seite (M24) |
+| [Marstal](https://auguste-von-orust.de/hafenkino/?hafen=marstal) | Hafenfront, Werften; Schoner „Bonavista“ von der Seite |
 | [Svendborg (Stadthafen)](https://auguste-von-orust.de/hafenkino/?hafen=svendborg-stadt) | Hafenfront am Nordkai, Festmachen an den Stegen |
 | [Hamburg (City-Sporthafen)](https://auguste-von-orust.de/hafenkino/?hafen=hamburg) | Häuserzeile hinter den Landungsbrücken, Ponton im City-Sporthafen |
-| [Stade](https://auguste-von-orust.de/hafenkino/?hafen=stade) | Häuserzeile am Hafen, Farben von Klinker, Putz und Fachwerk (M19) |
-| [Bremerhaven (Neuer Hafen)](https://auguste-von-orust.de/hafenkino/?hafen=bremerhaven) | Containerbrücken von der Weser aus (Farben, M25), Klimahaus und Zoo am Meer (M23) |
-| [Norderney](https://auguste-von-orust.de/hafenkino/?hafen=norderney) | Häuser am Hafen, Fähranleger (M19) |
-| [Flensburg (Hafenspitze)](https://auguste-von-orust.de/hafenkino/?hafen=flensburg) | Schiffbrücke und Bohlwerk vom Wasser, Farben der Häuser (M19) |
+| [Stade](https://auguste-von-orust.de/hafenkino/?hafen=stade) | Häuserzeile am Hafen, Farben von Klinker, Putz und Fachwerk |
+| [Bremerhaven (Neuer Hafen)](https://auguste-von-orust.de/hafenkino/?hafen=bremerhaven) | Containerbrücken von der Weser aus (Farben, M25), Klimahaus und Zoo am Meer |
+| [Norderney](https://auguste-von-orust.de/hafenkino/?hafen=norderney) | Häuser am Hafen, Fähranleger |
+| [Flensburg (Hafenspitze)](https://auguste-von-orust.de/hafenkino/?hafen=flensburg) | Schiffbrücke und Bohlwerk vom Wasser, Farben der Häuser |
 | [Hvar](https://auguste-von-orust.de/hafenkino/?hafen=hvar) | Hafenfront bei Tageslicht (M15) |
 | [Korčula](https://auguste-von-orust.de/hafenkino/?hafen=korcula) | Altstadt bei Tageslicht, Liegeplätze im West- und Osthafen: Wo liegen Muringleinen? (M11, M15) |
 | [Vis](https://auguste-von-orust.de/hafenkino/?hafen=vis) | Hafenfront bei Tageslicht (M15) |
@@ -33,13 +33,13 @@ Handyfotos genügen, auch alte. Gesichter und Kennzeichen sind egal, weil nichts
 | [Trogir](https://auguste-von-orust.de/hafenkino/?hafen=trogir) | Riva, Molen aus der Nähe (Größe der Steinblöcke), Einfahrt bei Nacht (M11) |
 | [Middelburg](https://auguste-von-orust.de/hafenkino/?hafen=middelburg) | einzelne Stege: Gibt es einen Zugang vom Land? (M20) |
 | [Goes](https://auguste-von-orust.de/hafenkino/?hafen=goes) | einzelne Stege: Gibt es einen Zugang vom Land? (M20) |
-| [Vlieland](https://auguste-von-orust.de/hafenkino/?hafen=vlieland) | Fähranleger und Weg zum Yachthafen (M24) |
-| [Helgoland (Südhafen)](https://auguste-von-orust.de/hafenkino/?hafen=helgoland) | Hummerbuden, Unterland vom Südhafen, Schule (M23) |
+| [Vlieland](https://auguste-von-orust.de/hafenkino/?hafen=vlieland) | Fähranleger und Weg zum Yachthafen |
+| [Helgoland (Südhafen)](https://auguste-von-orust.de/hafenkino/?hafen=helgoland) | Hummerbuden, Unterland vom Südhafen, Schule |
 | [Birkholm](https://auguste-von-orust.de/hafenkino/?hafen=birkholm) | Molen: Holz oder Stein? (M20) |
 | [Sønderborg (Stadthafen)](https://auguste-von-orust.de/hafenkino/?hafen=soenderborg-stadt) | Molen: Holz oder Stein? (M20) |
 | [Troense](https://auguste-von-orust.de/hafenkino/?hafen=troense) | einzelne Stege: Gibt es einen Zugang vom Land? (M20) |
 | [Thurø Bund (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=thuroebund) | einzelne Stege: Gibt es einen Zugang vom Land? (M20) |
-| [Ærøskøbing](https://auguste-von-orust.de/hafenkino/?hafen=aeroeskoebing) | neue Elektrofähre (M24) |
+| [Ærøskøbing](https://auguste-von-orust.de/hafenkino/?hafen=aeroeskoebing) | neue Elektrofähre |
 
 ## Alle übrigen offenen Häfen
 

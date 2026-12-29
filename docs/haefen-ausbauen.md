@@ -37,6 +37,8 @@ Häfen: Dateien vorher und nachher vergleichen (nur der gewünschte Teil darf si
 6. **Tests:** Feuer in `scripts/test-hafen.ts`, Hafen in der Liste in `scripts/test-e2e.ts`.
 7. Weiter mit dem Ausbau unten, **bevor** der Hafen veröffentlicht wird.
 
+Liegt am Hafen eine besondere Fischbude, dann `BUDEN`, und das Bier der Gegend in `BIER` (`src/hafen/scherze/speisen.ts`, Regeln in `docs/plaene/scherze.md`).
+
 ## Bestehenden Hafen ausbauen
 
 1. **Karte auffrischen,** wenn die Daten alt sind: Dateien des Hafens in `.cache/osm` löschen und den passenden Teillauf starten.

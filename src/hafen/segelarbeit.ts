@@ -1,39 +1,49 @@
-// Segel setzen, bergen und reffen dauert (hinter dem Schalter „reffen“). Eine Arbeit zur Zeit, die Crew macht sie nacheinander.
+// Segel setzen, bergen und reffen dauert (hinter dem Schalter „reffen“). Die Crew macht eine Arbeit zur Zeit; die Rollfock bedient der Skipper
+// aus dem Cockpit, auch gleichzeitig (Wunsch des Eigners, 2026-12-29).
 // Reine Rechnung ohne DOM; main.ts sagt je Schritt, ob das Segel gerade Druck hat, und wendet das Ergebnis an.
 import { UNGEREFFT, type Reff } from '../model/reff';
 
 export type SegelGruppe = 'head' | 'main' | 'mizzen';
 export type Arbeit = 'setzen' | 'bergen' | 'reffen';
 
-/** Dauer in Sekunden nach Segelfläche (m²) – Modell. Reffen: laut Yachting Monthly und Cruising World 60 bis 90 s für eine geübte Person auf einem
- *  gut eingerichteten Boot, 2 bis 4 Minuten für eine Crew; hier der schnelle Fall. Setzen, Bergen und Rollen sind geschätzt.
- *  Bergen geht schnell: Fall los, das Tuch fällt von selbst in die Lazy Jacks, die Fock rollt ein (Rückmeldung 2026-12-29, vorher rund dreimal so lang) */
+/** Dauer in Sekunden nach Segelfläche (m²) – Modell, auf flüssiges Spiel abgestimmt. Bergen geht schnell: Fall los, das Tuch fällt von selbst in die Lazy Jacks
+ *  (Rückmeldung 2026-12-29). Reffen dauert wie Bergen, die Rollfock ist bei allem doppelt so schnell (Vorgabe des Eigners, 2026-12-29); echt sind für ein Reff
+ *  60 bis 90 s üblich (Yachting Monthly, Cruising World) */
 export function dauer(was: Arbeit, g: SegelGruppe, flaeche: number, rolle: boolean): number {
-  if (g === 'head') return rolle ? (was === 'setzen' ? 8 + 0.15 * flaeche : was === 'bergen' ? 4 + 0.12 * flaeche : 6 + 0.15 * flaeche) : was === 'setzen' ? 25 + 0.6 * flaeche : was === 'bergen' ? 6 + 0.2 * flaeche : 60 + 1.2 * flaeche;
-  return was === 'setzen' ? 20 + 0.9 * flaeche : was === 'bergen' ? 5 + 0.15 * flaeche : 45 + 1.2 * flaeche;
+  const bergen = 5 + 0.15 * flaeche;
+  return g === 'head' && rolle ? bergen / 2 : was === 'setzen' ? 20 + 0.9 * flaeche : bergen;
 }
 
 export interface Lauf { was: Arbeit; g: SegelGruppe; ziel: number; t: number; dauer: number; klemmt: boolean }
+export type Ereignis = 'halb' | 'fertig' | 'klemmt';
+const anteil = (l: Lauf) => Math.min(1, l.t / l.dauer);
 
 export class Segelarbeit {
   /** eingestellte Stufen */
   reff: Reff = { ...UNGEREFFT };
-  lauf: Lauf | null = null;
-  neu(reff: Reff = UNGEREFFT) { this.reff = { ...reff }; this.lauf = null; }
-  beginne(was: Arbeit, g: SegelGruppe, sekunden: number, ziel = 0) { this.lauf = { was, g, ziel, t: 0, dauer: sekunden, klemmt: false }; }
+  /** höchstens eine Arbeit der Crew und eine an der Rollfock */
+  laeufe: Lauf[] = [];
+  neu(reff: Reff = UNGEREFFT) { this.reff = { ...reff }; this.laeufe = []; }
+  /** gibt zurück, was dem im Weg steht: dasselbe Segel, oder die Crew ist schon woanders (allein: braucht keine Crew) */
+  imWeg(g: SegelGruppe, allein: boolean, rolle: boolean): Lauf | null { return this.laeufe.find((l) => l.g === g || (!allein && !(l.g === 'head' && rolle))) ?? null; }
+  beginne(was: Arbeit, g: SegelGruppe, sekunden: number, ziel = 0): Lauf { const l = { was, g, ziel, t: 0, dauer: sekunden, klemmt: false }; this.laeufe.push(l); return l; }
+  am(g: SegelGruppe): Lauf | null { return this.laeufe.find((l) => l.g === g) ?? null; }
   /** Anteil 0..1 */
-  get anteil() { return this.lauf ? Math.min(1, this.lauf.t / this.lauf.dauer) : 0; }
-  /** halb oben: zweite Hälfte beim Setzen, erste beim Bergen */
-  halb(g: SegelGruppe): boolean { const l = this.lauf; return !!l && l.g === g && (l.was === 'setzen' ? this.anteil >= 0.5 : l.was === 'bergen' && this.anteil >= 0.5); }
+  anteil(g: SegelGruppe) { const l = this.am(g); return l ? anteil(l) : 0; }
+  /** halb oben: zweite Hälfte beim Setzen, zweite beim Bergen */
+  halb(g: SegelGruppe): boolean { const l = this.am(g); return !!l && l.was !== 'reffen' && anteil(l) >= 0.5; }
   /** was gerade wirklich steht: ein halb gesetztes oder halb geborgenes Segel zieht etwa wie doppelt gerefft (Annahme) */
   wirkt(): Reff { return { head: this.halb('head') ? 2 : this.reff.head, main: this.halb('main') ? 2 : this.reff.main }; }
   /** Ein Rechenschritt; druck: Das Segel hat Wind und lässt sich nicht bewegen. Gibt zurück, was sich geändert hat */
-  schritt(dt: number, druck: boolean): 'halb' | 'fertig' | 'klemmt' | null {
-    const l = this.lauf; if (!l) return null;
-    if (druck) { const neu = !l.klemmt; l.klemmt = true; return neu ? 'klemmt' : null; }
-    l.klemmt = false;
-    const vorher = this.anteil; l.t += dt;
-    if (l.t >= l.dauer) { if (l.was === 'reffen' && l.g !== 'mizzen') this.reff[l.g] = l.ziel as 0 | 1 | 2; this.lauf = null; return 'fertig'; }
-    return vorher < 0.5 && this.anteil >= 0.5 && l.was !== 'reffen' ? 'halb' : null;
+  schritt(dt: number, druck: (l: Lauf) => boolean): [Lauf, Ereignis][] {
+    const aus: [Lauf, Ereignis][] = [];
+    for (const l of [...this.laeufe]) {
+      if (druck(l)) { if (!l.klemmt) aus.push([l, 'klemmt']); l.klemmt = true; continue; }
+      l.klemmt = false;
+      const vorher = anteil(l); l.t += dt;
+      if (l.t >= l.dauer) { if (l.was === 'reffen' && l.g !== 'mizzen') this.reff[l.g] = l.ziel as 0 | 1 | 2; this.laeufe = this.laeufe.filter((q) => q !== l); aus.push([l, 'fertig']); }
+      else if (vorher < 0.5 && anteil(l) >= 0.5 && l.was !== 'reffen') aus.push([l, 'halb']);
+    }
+    return aus;
   }
 }

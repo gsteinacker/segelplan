@@ -268,7 +268,7 @@ const SVENDBORG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
 /** Svendborg: An der Sejlskibsbro und neben dem Segler an der Werft liegen die alten Schiffe, dort keine Yachten */
 const SVENDBORG_KAI: NonNullable<PlanConfig['ohnePlaetze']> = [{ x0: 176, y0: 365, x1: 232, y1: 470 }, { x0: 262, y0: 705, x1: 294, y1: 745 }];
 /** Svendborg: Det Gule Pakhus (Kornspeicher), Lage aus OpenStreetMap, Farbe nach dem Namen, Höhe geschätzt */
-/** Langballigau, Ostseite: Häuser und Tische nach dem Luftbild des Landes von 2024 und Fotos von 2003 und 2017 (Herkunft in docs/data.md); Höhen geschätzt, Aufschriften erfunden */
+/** Langballigau, Ostseite: Häuser und Tische nach dem Luftbild des Landes von 2024 und Fotos von 2003 und 2017 (Herkunft in docs/data.md); Höhen geschätzt, Aufschriften erfunden bis auf den Odinfischer (Lage nach OpenStreetMap) */
 const LANGBALLIGAU_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
   // Gasthaus am Hafen: langes Haus mit Ostflügel; der Glasvorbau davor steht bei den Tischen
   { x: 93, y: -21, wand: '#a8674c', dach: '#7a4636', h: 4, teile: [[[86.5, -7.3], [95.2, -5.2], [100, -32], [91.3, -33.8]], [[97.6, -16.6], [108.8, -14.2], [111, -24.2], [98.9, -26.9]]] },
@@ -289,7 +289,7 @@ const LANGBALLIGAU_GASTRO: NonNullable<PlanConfig['gastro']> = [
   { art: 'glas', pts: [[82.8, -8], [86.4, -7.4], [89.2, -23], [84, -24]], h: 3 },
   { art: 'windschutz', line: [[84, -24.2], [88.7, -36.6], [91.6, -36]] },
   { art: 'front', p: [82.3, 29.6], q: [83.3, 23.6], text: 'Fischbrötchen', farbe: '#2c5b86' },
-  { art: 'front', p: [83.6, 22.2], q: [84.6, 16.2], text: 'Räucherfisch', farbe: '#a8392f' },
+  { art: 'front', p: [83.6, 22.2], q: [84.6, 16.2], text: 'Odinfischer', farbe: '#a8392f' },
   { art: 'front', p: [84.9, 11.6], q: [86.3, 2], text: 'Hafenladen', farbe: '#3f7a5a' },
   { art: 'schlange', x: 81.3, y: 25.5, n: 4, a: [-0.75, -0.1] },
   { art: 'lichterkette', line: [[80.9, -4], [80.9, -13], [80.9, -22], [81.2, -33]] }, { art: 'lichterkette', line: [[78.4, 29], [79.8, 20], [81.4, 11], [82.9, 2]] },

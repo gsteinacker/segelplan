@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gefaess, speise, type Becher, type Essen } from './essen';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Menschliche Figur aus starren Teilen mit Gelenken (Hüfte, Knie, Schulter, Ellbogen), ganz gerechnet: keine fremden Modelle.
@@ -101,7 +102,7 @@ export class Figur {
   readonly group = new THREE.Group();
   /** Hände (Drehpunkt am Handteller); hier hängen Flasche, Leine und Bootshaken */
   readonly handL = new THREE.Group(); readonly handR = new THREE.Group();
-  readonly flasche = new THREE.Group(); readonly bund: THREE.Mesh; readonly haken: THREE.Mesh; private hotdog: THREE.Mesh | null = null; private mat!: THREE.Material;
+  readonly flasche = new THREE.Group(); readonly bund: THREE.Mesh; readonly haken: THREE.Mesh; private imbiss: THREE.Mesh | null = null; private essen: Essen = 'hotdog'; private becher: Becher = 'flasche'; private glas: THREE.Mesh | null = null; private mat!: THREE.Material;
   private huefte = new THREE.Group(); private oben = new THREE.Group(); private hals = new THREE.Group();
   private gelenke: Record<'hL' | 'kL' | 'hR' | 'kR' | 'sL' | 'eL' | 'sR' | 'eR', THREE.Group>;
   private ist: Haltung = { ...STEHEN };
@@ -159,16 +160,20 @@ export class Figur {
     this.setze(STEHEN);
   }
 
-  /** Hot Dog in der linken Hand: Brötchen, Würstchen in dänischem Rot, Senf. Gebaut erst, wenn es einen gibt */
-  private nimmHotdog(): THREE.Mesh {
-    if (!this.hotdog) {
-      this.hotdog = netz([[new THREE.CapsuleGeometry(0.032, 0.11, 4, 10).rotateZ(Math.PI / 2).scale(1, 0.8, 1.15), '#d9a05a'], [new THREE.CapsuleGeometry(0.019, 0.15, 4, 10).rotateZ(Math.PI / 2).translate(0, 0.024, 0), '#b8372a'], [quader(0.12, 0.008, 0.012, 0, 0.046, 0), '#e8c13a']], this.mat);
-      this.hotdog.position.set(0.03, -0.03, 0); this.handL.add(this.hotdog);
-    }
-    return this.hotdog;
+  /** Essen in der linken Hand, gebaut erst, wenn es welches gibt */
+  private nimmEssen(): THREE.Mesh {
+    if (!this.imbiss) { this.imbiss = netz(speise(this.essen), this.mat); this.imbiss.position.set(0.03, -0.03, 0); this.handL.add(this.imbiss); }
+    return this.imbiss;
   }
-  zubehoer(z: { flasche?: boolean; bund?: boolean; haken?: boolean; hotdog?: boolean }) {
-    this.flasche.visible = !!z.flasche; if (z.hotdog || this.hotdog) this.nimmHotdog().visible = !!z.hotdog; this.bund.visible = !!z.bund; this.haken.visible = !!z.haken;
+  zubehoer(z: { flasche?: boolean; bund?: boolean; haken?: boolean; hotdog?: boolean; essen?: Essen; becher?: Becher }) {
+    if (z.essen && z.essen !== this.essen) { this.essen = z.essen; if (this.imbiss) { this.imbiss.removeFromParent(); this.imbiss.geometry.dispose(); this.imbiss = null; } }
+    const becher = z.becher ?? 'flasche';
+    if (becher !== this.becher) {
+      this.becher = becher; if (this.glas) { this.glas.removeFromParent(); this.glas.geometry.dispose(); (this.glas.material as THREE.Material).dispose(); this.glas = null; }
+      for (const c of this.flasche.children) c.visible = becher === 'flasche';
+      if (becher !== 'flasche') this.flasche.add((this.glas = gefaess(becher)));
+    }
+    this.flasche.visible = !!z.flasche; if (z.hotdog || this.imbiss) this.nimmEssen().visible = !!z.hotdog; this.bund.visible = !!z.bund; this.haken.visible = !!z.haken;
   }
 
   /** auf die Haltung zugleiten; schnelle Bewegungen (Gang, Wurf) mit großem tempo (1/s) */
@@ -202,10 +207,10 @@ export class Figur {
     const i = this.ist; // Flasche gegen die Armdrehung aufrecht, nur beim Trinken kippt sie zum Mund
     this.flasche.rotation.z = i.beuge - i.schulterR - i.ellbogenR + 1.5 * s - 0.2 * p;
     if (isst) {
-      // links der Hot Dog: alle 5 s ein Bissen
+      // links das Essen: alle 5 s ein Bissen
       const q = (t % 5) / 5, b = t > 4.5 ? weich(q, 0.1, 0.28) * (1 - weich(q, 0.45, 0.62)) : 0;
       h.schulterL = 0.45 + 0.35 * b; h.ellbogenL = 1.15 + 0.95 * b; h.kopf -= 0.05 * b;
-      this.nimmHotdog().rotation.z = i.beuge - i.schulterL - i.ellbogenL;
+      this.nimmEssen().rotation.z = i.beuge - i.schulterL - i.ellbogenL;
     }
     return h;
   }

@@ -145,6 +145,14 @@ function wantenstoff(): THREE.LineBasicMaterial {
   return m;
 }
 
+/** Rollfock zum Zeichnen: Um das Vorstag gewickelt fehlt überall derselbe Streifen am Vorliek, übrig bleibt ein ähnliches, kleineres Dreieck; auch die Spitze kommt herunter.
+ *  Die Fläche ist dieselbe wie in der Rechnung, die nur die Breite kürzt (rig.ts, chordAt) */
+function eingerollt(s: SailGeom): SailGeom {
+  if (!s.furl) return s;
+  const k = Math.sqrt(1 - s.furl), [a, b] = [s.luffBottom, s.luffTop];
+  return { ...s, furl: 0, footChord: s.footChord * k, headChord: s.headChord * k, luffTop: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k] };
+}
+
 export class RigView {
   group = new THREE.Group();
   private static = new THREE.Group();
@@ -242,7 +250,7 @@ export class RigView {
     this.telltales = [];
 
     results.forEach((res, si) => {
-      const geom = rig.sails[si] ?? res.geom;
+      const geom = eingerollt(rig.sails[si] ?? res.geom);
       const shape: SailShape = res.shape;
       const n = (SU + 1) * (SV + 1);
       const pos = new Float32Array(n * 3);

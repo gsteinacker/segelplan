@@ -282,6 +282,7 @@ button.ghost.full { width: 100%; margin: 6px 0 2px; }
 .crew-help ul { margin: 4px 0 2px; padding-left: 16px; line-height: 1.45; }
 .crew-help li { margin: 2px 0; }
 .crew-help b { color: var(--text); }
+#hud .metric .ml { text-transform: none; letter-spacing: .03em; font-size: 10.5px; }
 #hud .metric.warn b { color: var(--gold); }
 #hud .metric.alarm b { color: #ff5a5a; }
 
@@ -330,9 +331,9 @@ body.compact .lbl-long { display: none; }
 body.compact #topbar:has(.sitenav) .brand { display: none; }
 body.compact .metric { min-width: 0; padding: 4px 8px 3px; }
 body.compact .metric b { font-size: 16px; }
-/* Smartphone: Drehrate, Gang und Ruderlage fehlen, der Rest steht hochkant ohne Wischen in einer Zeile */
+/* Smartphone: Die Drehrate fehlt, der Rest steht hochkant ohne Wischen in einer Zeile */
 body.compact .metric.nur-gross { display: none; }
-body.compact .metric .ml { text-transform: none; font-size: 10px; letter-spacing: .02em; }
+body.compact .metric .ml { font-size: 10px; letter-spacing: .02em; }
 @media (max-width: 640px) {
   body.compact #hud { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   body.compact .metric { white-space: nowrap; }

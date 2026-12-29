@@ -66,6 +66,8 @@ const schotMax = (r: SailRole) => ((HEAD as readonly string[]).includes(r) ? SCH
 const LOW_U = 0.15;
 /** scheinbarer Windwinkel hoch am Wind (°): so dicht stehen die Schoten höchstens */
 const CLOSE_AWA = 26;
+/** darunter (scheinbarer Wind, °) killt die dichte Fock, und die Crew wirft sie los (Faustregel) */
+const LUFF_AWA = 20;
 const AUTO: SheetSet = { head: null, main: null };
 const keyOf = (k: number[], sh: SheetSet) => `${k.join('|')}|${sh.head ?? 'a'}|${sh.main ?? 'a'}|${sh.mizzen ?? 'a'}|${sh.back ? 'b' : ''}`;
 
@@ -104,7 +106,10 @@ export function buildSailModel(boat: BoatPreset): SailModel {
       if (sheet >= free) { trims[r].sheet = Math.min(schotMax(r), Math.max(0, awa)); trims[r].camber = 0.03; flog.add(r); }
       else trims[r].sheet = Math.min(schotMax(r), sheet);
     };
-    if (sh.head !== null && !sh.back) for (const r of HEAD) set(r, sh.head);
+    // Automatik: Killt die Fock beim Anluven (Wende, Aufschießer), wirft die Crew die Schot los. Dicht gehalten drückte sie den Bug bei viel Wind wieder vom Wind weg,
+    // und ein Langkieler kam ab etwa 25 kn nicht mehr herum (Rückmeldung 2026-12-29)
+    const los = sh.head === null && awa < LUFF_AWA;
+    if ((sh.head !== null || los) && !sh.back) for (const r of HEAD) set(r, los ? 180 : sh.head!);
     if (sh.back) for (const r of HEAD) trims[r].sheet = -BACK_SHEET;
     // Wenig Fahrt am Wind (nach der Wende, beim Anfahren): Das Ruder greift noch nicht, das achterste Segel
     // drückt das Heck nach Lee und den Bug in den Wind. Die Crew lässt es auswehen, bis das Boot läuft –
