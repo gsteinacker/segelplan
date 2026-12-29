@@ -64,6 +64,8 @@ interface Def {
   becken?: boolean;
   /** Hafen an einem See ohne Küstenlinie (IJsselmeer): Nummer der Seefläche (Relation); ihr Rand dient als Küste, Becken wie bei `becken` */
   see?: number;
+  /** zweiter See hinter einer Schleuse (Markermeer), Relation wie `see` */
+  zweiterSee?: number;
   /** See ohne Tiefen in EMODnet (Veerse Meer, Grevelingen): angenommene Tiefe (m) in der Mitte, zum Ufer hin 1 m flacher je 12 m (geschätzt) */
   seeTiefe?: number;
   /** Hafenbecken an einem tieferen Fluss: Umriss (m) und größte Tiefe darin (Richtwert) */
@@ -203,6 +205,10 @@ const HARBORS: Def[] = [
     nurIm: [[164, 777], [473, 865], [513, 861], [506, 734], [412, 693], [264, 653], [261, 593], [211, 539], [110, 418], [43, 297], [3, 173], [-4, 89], [-91, 62], [-115, 123], [-48, 448], [26, 455], [110, 599], [164, 673]], stadt: 40, ohne: [270707952] },
   { id: 'enkhuizen', name: 'Enkhuizen', bbox: [52.6975, 5.2880, 52.7085, 5.3100], harbourDepth: 3.0, rws: { netz: ['MN_noord'], stand: -0.25 }, see: 945096, stadt: 60, fein: { ufer: 12, flach: true, feuer: 'niederlande' }, ohne: [276265474] },
   // Oosterhaven, Middenhaven, Westerhaven (hinter der Kwikkelsbrug, 1,7 m) und die Marina im Regatta Center
+  // Krabbersgat südlich der Stadt: Naviduct zwischen IJsselmeer und Markermeer mit den Leitdämmen davor
+  { id: 'enkhuizen-naviduct', name: 'Enkhuizen (Naviduct)', bbox: [52.6835, 5.2805, 52.7000, 5.3045], ursprung: [52.69175, 5.29475], harbourDepth: 3.5, rws: { netz: ['MN_noord'], stand: -0.25 }, see: 945096, zweiterSee: 49368, becken: true, naht: true, offen: true, auchWasser: [280277056, 280277057], stadt: 60, fein: { ufer: 12, flach: true, feuer: 'niederlande' },
+    // Wartestege vor den Toren liegen in der Karte frei im Wasser; ohne Foto als Beleg weggelassen (Abnahme in docs/haefen-ausbauen.md)
+    mitten: { 122160181: [], 122160182: [], 122160183: [], 122160184: [], 122160185: [], 122160186: [], 122160187: [], 122160189: [], 122160190: [], 122160191: [], 122160193: [], 122160194: [], 122160195: [], 122160199: [] } },
   { id: 'medemblik', name: 'Medemblik', bbox: [52.7672, 5.1025, 52.7770, 5.1235], harbourDepth: 3.0, rws: { netz: [], stand: -0.25 }, see: 945096, auchWasser: [90326545], bruecken: { 1013202369: 1.7 }, stadt: 60, fein: { ufer: 12, flach: true, feuer: 'niederlande' },
     // Fingerstege im Middenhaven
     mitten: { 115704319: [{ w: 1.7, line: [[-196.2, -264.8], [-231.4, -213.2]] }], 115704320: [{ w: 1.6, line: [[-220.6, -281.5], [-255.0, -231.1]] }], 849075935: [{ w: 1.7, line: [[-169.1, -246.3], [-205.5, -193.5]] }], 849075936: [{ w: 1.7, line: [[-107.3, -204.1], [-145.9, -148.0]] }], 849075937: [{ w: 1.6, line: [[-139.7, -226.3], [-177.2, -171.7]] }], 1105069062: [{ w: 1.4, line: [[-37.9, -157.3], [-78.9, -97.5]] }], 1105069063: [{ w: 1.5, line: [[-1.2, -131.9], [-43.4, -71.2]] }], 1105069064: [{ w: 1.5, line: [[-73.3, -181.5], [-112.9, -123.1]] }] } },
@@ -629,12 +635,14 @@ function convert(d: Def, raw: any, wasser?: any) {
     }
     return out;
   };
-  const see = d.see && wasser?.elements.find((x: any) => x.type === 'relation' && x.id === d.see);
-  if (d.see && !see) throw new Error(`${d.id}: Seefläche ${d.see} fehlt in den Rohdaten`);
-  if (see) for (const rolle of ['outer', 'inner']) for (const q of ringe(see.members.filter((m: any) => m.role === rolle && m.geometry).map((m: any) => m.geometry.map(xy)))) {
+  for (const nr of [d.see, d.zweiterSee]) {
+   const see = nr && wasser?.elements.find((x: any) => x.type === 'relation' && x.id === nr);
+   if (nr && !see) throw new Error(`${d.id}: Seefläche ${nr} fehlt in den Rohdaten`);
+   if (see) for (const rolle of ['outer', 'inner']) for (const q of ringe(see.members.filter((m: any) => m.role === rolle && m.geometry).map((m: any) => m.geometry.map(xy)))) {
     // Land links wie bei einer Küstenlinie: außen im Uhrzeigersinn, Inseln dagegen; Anfang außerhalb des Ausschnitts, damit nichts zerschnitten wird
     const g = area(q) > 0 === (rolle === 'inner') ? q : [...q].reverse(), k = Math.max(0, g.findIndex((p) => !inRect(p, R)));
     chains.push([...g.slice(k), ...g.slice(0, k), g[k]]);
+  }
   }
   for (const x of wasser?.elements ?? []) {
     if (x.tags?.water !== 'harbour' && !(d.auchWasser?.includes(x.id) || (x.type === 'way' && d.bruecken?.[x.id]))) continue;

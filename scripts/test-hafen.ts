@@ -713,6 +713,7 @@ if (dran()) {
     zierikzee: [[51, 3], [['', 37.707, 53.835, 'R', 'Iso', 4], ['', 37.692, 55.520, 'W', 'Iso', 3], ['', 37.842, 55.603, 'W', 'Iso', 3]]],
     goes: [[51, 3], []],
     // wie in OpenStreetMap, nicht unabhängig geprüft
+    'enkhuizen-naviduct': [[52, 5], [['', 41.693, 17.138, 'R', 'F'], ['', 41.736, 17.186, 'G', 'F'], ['', 41.272, 17.483, 'G', 'Iso', 2], ['', 41.963, 17.583, 'R', 'F'], ['', 41.798, 17.599, 'G', 'Q'], ['', 41.977, 17.626, 'G', 'F']]],
     'vlissingen-sluis': [[51, 3], [['B0202', 26.385, 36.055, 'R', 'F'], ['', 26.390, 36.335, 'W', 'Q', 15], ['B0202.2', 26.415, 36.375, 'G', 'F']]],
     vlissingen: [[51, 3], [['', 26.688, 33.738, 'R', 'Q'], ['', 26.362, 33.783, 'W', 'VQ', 5], ['B0192', 26.431, 34.145, 'R', 'Oc', 5], ['B0200', 26.370, 34.521, 'R', 'Iso', 3], ['B0192.1', 26.301, 34.557, 'W', 'Oc', 5], ['', 26.322, 34.576, 'R', 'F'], ['', 26.323, 34.664, 'G', 'F']]],
     brouwershaven: [[51, 3], []],
@@ -826,7 +827,8 @@ if (dran()) {
     const jahr = d.haeuser.filter(([j]) => j > 1300 && j < 2030).length / d.haeuser.length;
     lage.push(`${p.name} ${mitten.length}, ${(auf * 100).toFixed(0)} % der ${karte.length} Häuser aus der Karte getroffen, im Mittel ${versatz.toFixed(1)} m verschoben, ${(jahr * 100).toFixed(0)} % mit Baujahr`);
     // Vlissingen (Schleuse): Tanks und einige neue Hallen fehlen in 3DBAG, sie kommen aus der Karte
-    if (auf < (p.id === 'vlissingen-sluis' ? 0.65 : 0.8) || versatz > 0.6 || jahr < 0.9 || !/3DBAG.*CC BY 4\.0/.test(d.quelle)) daneben = true;
+    // Enkhuizen (Naviduct): die Reihenhäuser am Rand stehen über 300 m vom Wasser, dort lässt der Import kleine Häuser weg
+    if (auf < (p.id === 'vlissingen-sluis' ? 0.65 : p.id === 'enkhuizen-naviduct' ? 0.55 : 0.8) || versatz > 0.6 || jahr < 0.9 || !/3DBAG.*CC BY 4\.0/.test(d.quelle)) daneben = true;
   }
   report('Gemessene Häuser', !daneben, lage.join('; '));
 }
@@ -1188,7 +1190,7 @@ if (dran()) {
   report('Schwimmstege je Steg (Vrsar)', auf > 10 && p.length - auf > 10, `${auf} Führungspfähle, ${p.length - auf} feste Pfähle`);
 }
 // Seeschleusen mit Brücke in Stavoren und Hooksiel: in beiden Richtungen hindurch. Ein gedachtes Boot folgt der Fahrlinie, hält in der Kammer, und Tor und Brücke gehen nacheinander auf
-for (const [id, was] of [['stavoren', 'Stavoren: durch die Johan Frisosluis'], ['hooksiel-aussen', 'Hooksiel: durch die Seeschleuse'], ['vlissingen-sluis', 'Vlissingen: durch die kleine Kammer']] as const) if (dran()) {
+for (const [id, was] of [['stavoren', 'Stavoren: durch die Johan Frisosluis'], ['hooksiel-aussen', 'Hooksiel: durch die Seeschleuse'], ['vlissingen-sluis', 'Vlissingen: durch die kleine Kammer'], ['enkhuizen-naviduct', 'Enkhuizen: durch das Naviduct']] as const) if (dran()) {
   const h = buildPlanHarbor(b, PLANS.find((p) => p.id === id)!, 'voll'), k = h.schleuse!, fehler = new Set<string>(), zeiten: number[] = [];
   const kern = h.obstacles.filter((o) => o.closed && o.pts.some(([x, y]) => x > -250 && x < 1000 && y > -700 && y < 150));
   const boot = findBoat('hr352', HARBOR_BOATS)!; let engste = Infinity;

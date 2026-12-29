@@ -387,6 +387,9 @@ export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder
 /** Vlissingen: vom Untertor durch den Buitenhaven bis zur Westerschelde und vom Obertor durch den Kanal bis zum Yachthafen Schelde, nach dem Umriss in OpenStreetMap */
 const SLUIS_BUITENHAVEN: P[] = [[-55, -118.5], [0, -139], [24, -150], [75, -168], [180, -205], [330, -265], [430, -335], [475, -420], [478, -520]];
 const SLUIS_KANAL: P[] = [[-190, -66], [-230, -58], [-330, -45], [-430, -22], [-560, 10], [-645, 85], [-712, 150], [-752, 240], [-771, 330], [-778, 400], [-768, 436], [-735, 442], [-690, 428]];
+/** Naviduct Enkhuizen: Westkammer nach Süden ins Markermeer und nach Norden durchs Krabbersgat, nach der Fahrlinie in OpenStreetMap */
+const NAVIDUCT_SUED: P[] = [[22, -200], [17, -250], [12, -311], [-2, -349], [-25, -385], [-67, -430], [-257, -582], [-340, -650]];
+const NAVIDUCT_NORD: P[] = [[56, -8], [70, 34], [97, 180], [100, 224], [70, 320], [-60, 370], [-300, 365], [-560, 375], [-605, 410], [-606, 455], [-585, 505], [-535, 545]];
 const HOOKSIEL_VORHAFEN: P[] = [[105, 46], [40, 14], [-30, -32], [-100, -75], [-145, -102]];
 const HOOKSIEL_TIEF: P[] = [[-272, -180], [-288, -192], [-321, -224], [-400, -298], [-474, -367], [-530, -410], [-640, -482]];
 const STAVOREN_VORHAFEN: P[] = [[253, -107], [243, -110], [197, -136], [111, -212], [100, -227], [89.6, -250], [52.8, -404], [20, -470], [-160, -620]];
@@ -1657,6 +1660,21 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Drommedaris am alten Hafen: Lage, Grundriss und Höhe der Spitze aus OpenStreetMap, Bauform vereinfacht
     // Zuiderkerk: Lage aus OpenStreetMap, rund 75 m nach mehreren Beschreibungen, Backstein mit Holzlaterne, Aufteilung geschätzt
     wahrzeichen: [{ art: 'stadttor', x: -407, y: -247.4, psiDeg: -35, b: 15, h: 33 }, { art: 'kirchturm', x: -433, y: 83, psiDeg: 0, b: 9, h: 50, helm: 25, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
+  },
+  {
+    id: 'enkhuizen-naviduct', name: 'Enkhuizen (Naviduct)', land: 'NL', laden: () => import('./enkhuizen-naviduct.json'), gemessen: () => import('../haeuser/enkhuizen-naviduct.json').then(haeuser),
+    schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    // aus dem Markermeer auf die Wartestege zu
+    start: { x: -340, y: -650, psiDeg: 40 }, startAufgabe: { x: -40, y: -402, psiDeg: 50 },
+    // Fahrlinien aus OpenStreetMap, Tiefen gepeilt (Rijkswaterstaat) und in den Fahrwegen Richtwerte
+    fairways: [{ line: [...NAVIDUCT_SUED].reverse(), w: 24, depth: 4 }, { line: NAVIDUCT_NORD, w: 24, depth: 3.5 }, { line: [[100, 224], [103, 420], [75, 699], [70, 758], [106, 874]], w: 40, depth: 4 }],
+    // Westkammer 125 m lang, größter Tiefgang 4,5 m, Lage der Tore und Breite (12 m) aus OpenStreetMap nach vaarweginformatie.nl; die Ostkammer daneben bleibt hier geschlossen.
+    // Beide Seen stehen im Sommer fast gleich hoch, der Hub von 10 cm ist angenommen. Unter der Schleuse fährt die Straße nach Lelystad durch einen Tunnel, er ist nicht zu sehen
+    schleuse: { x: 38.1, y: -107.3, psi: (79.8 * Math.PI) / 180, l: 132, w: 12, breit: 12.4, hub: 0.1, tiefe: 4.5, bezug: 0.1, aus: { unten: NAVIDUCT_SUED, oben: NAVIDUCT_NORD } },
+    // Schleuse und Mole der Werft bleiben frei
+    ohnePlaetze: [{ x0: -170, y0: -420, x1: 200, y1: 290 }, { x0: -320, y0: 620, x1: 20, y1: 912 }],
+    box: [-600, 570], boxText: 'im Krabbershaven', quay: [-655, 590], quayText: 'am langen Steg im Krabbershaven',
+    hinweis: 'Das Naviduct verbindet das Markermeer mit dem IJsselmeer: Oben schleusen die Boote, darunter fährt die Straße hindurch. Der Wasserstand ändert sich kaum. Dargestellt ist die westliche Kammer (Modell). Die Stadt mit dem alten Hafen ist ein eigener Eintrag. Tiefen sind Richtwerte.',
   },
   {
     id: 'medemblik', stadtkai: true, name: 'Medemblik (Stadthafen)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],

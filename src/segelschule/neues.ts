@@ -32,8 +32,8 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?hafen=cuxhaven&zeit=tag', text: 'Nach Cuxhaven' },
   },
   {
-    datum: '2026-12-29', app: 'Hafenkino', titel: 'Durch die Seeschleusen in Hooksiel und Vlissingen',
-    text: 'In Hooksiel geht es von der Jade durch die Schleuse ins Hooksmeer, vorbei an der Klappbrücke bis an die Stege der Werft. In Vlissingen führt die kleine Kammer von der Westerschelde in den Kanal durch Walcheren und zum Yachthafen Schelde. Draußen fällt das Wasser, drinnen bleibt es immer gleich hoch.',
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Drei neue Schleusen: Hooksiel, Vlissingen und Enkhuizen',
+    text: 'In Hooksiel geht es von der Jade durch die Schleuse ins Hooksmeer, vorbei an der Klappbrücke bis an die Stege der Werft. In Vlissingen führt die kleine Kammer von der Westerschelde in den Kanal durch Walcheren und zum Yachthafen Schelde. In Enkhuizen geht es durch das Naviduct vom Markermeer ins IJsselmeer.',
     bild: { name: 'hooksiel', alt: 'Auguste im Vorhafen von Hooksiel, voraus die Schleuse mit Klappbrücke und Schleusenhaus' },
     link: { href: '/hafenkino/?hafen=hooksiel-aussen&zeit=tag', text: 'Nach Hooksiel' },
   },
