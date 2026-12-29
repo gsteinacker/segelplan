@@ -787,6 +787,33 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Inselhafen: Eine rund 250 m lange Brücke führt vom Strand hinüber. Ringsum ist die Geltinger Bucht flach. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
+    id: 'schleimuende', name: 'Schleimünde', land: 'DE', ostsee: true, laden: () => import('./schleimuende.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE,
+    // Leuchtturm (1871) auf der Nordmole: 14,3 m, weiß mit grünem Band und grüner Laterne (de.wikipedia.org, gelesen 2026-12-29), Breite nach dem Foto dort
+    wahrzeichen: [{ art: 'leuchtturm', x: 306.8, y: -35.2, psiDeg: 0, b: 4.4, h: 14.3, rund: ['#f1f1ec', '#1f8a48', '#f1f1ec'], laterne: '#1f8a48' }],
+    // Olpenitz im Süden ist ein eigener Hafen
+    ohnePlaetze: [{ x0: -1200, y0: -1200, x1: 400, y1: -400 }],
+    // von See kommend vor den Molen
+    start: { x: 520, y: -140, psiDeg: 172 }, startAufgabe: { x: 130, y: 20, psiDeg: 145 },
+    // Fahrwasser zwischen den Molen und Einfahrt von Süden zwischen den beiden Steinschüttungen, Tiefen geschätzt
+    fairways: [{ line: [[520, -140], [380, -115], [290, -88], [190, -20], [90, 50], [-80, 125], [-250, 202], [-500, 290], [-803, 380]], w: 60, depth: 5 },
+      { line: [[90, 50], [62, 95], [60, 140], [66, 170], [84, 192]], w: 14, depth: 2.8 }],
+    box: [92, 185], boxText: 'an den Stegen im kleinen Hafen', quay: [100, 155], quayText: 'am langen Holzsteg',
+    hinweis: `Hinter der Mole mit dem grün-weißen Leuchtturm liegt der kleine Hafen der Lotseninsel. Er ist nur vom Wasser aus zu erreichen. Die Strömung in der Mündung fehlt hier. ${OSTSEE}`,
+  },
+  {
+    id: 'maasholm', name: 'Maasholm', land: 'DE', ostsee: true, laden: () => import('./maasholm.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE,
+    // Seenotretter der 20-Meter-Klasse am Steg vor dem Rettungsschuppen (Station laut OpenStreetMap, genaue Lage am Steg geschätzt)
+    schiffe: [{ art: 'dampfer', form: 'seenotretter', x: -80.6, y: -262, psiDeg: -86, l: 19.9, b: 5, farbe: '#f1f1ec', flagge: 'DE' }],
+    // Platz des Seenotretters
+    ohnePlaetze: [{ x0: -91, y0: -280, x1: -68, y1: -228 }],
+    start: { x: -20, y: -660, psiDeg: 105 }, startAufgabe: { x: -58, y: -500, psiDeg: 100 },
+    // Einfahrt zwischen den beiden Molenfeuern, links in den Fischereihafen, rechts durch die Lücke im Außensteg; Tiefen geschätzt
+    fairways: [{ line: [[-20, -660], [-50, -540], [-61, -468], [-40, -446], [5, -452], [25, -440], [30, -424], [52, -422], [81, -424], [86, -345]], w: 14, depth: 2.8 },
+      { line: [[-61, -468], [-62, -400], [-62, -337], [-66, -300], [-62, -258], [-45, -246]], w: 11, depth: 2.8 }],
+    box: [83, -340], boxText: 'an den Stegen im Yachthafen', quay: [-40, -236], quayText: 'am Kai im Fischereihafen',
+    hinweis: `Fischerdorf auf einer Halbinsel in der Schlei. Zwischen den Molenfeuern geht es links in den Fischereihafen, rechts zu den Yachtstegen. ${OSTSEE}`,
+  },
+  {
     id: 'ochseninseln', name: 'Ochseninseln', laden: () => import('./ochseninseln.json'), naturufer: true, dunst: 0.0005,
     // Annies Kiosk: ein Geschoss, gelbe Holzwände, rot (Fotos); auf Store Okseø stehen seit 2020 nur noch kleine Schutzhütten aus Holz
     einzelhaus: [{ x: -433, y: 238, wand: '#e9c33c', dach: '#a8322a', h: 3.4 }, { x: 340, y: 60, r: 120, wand: '#6f5a41', dach: '#4b4238', h: 2.6 }],

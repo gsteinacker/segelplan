@@ -41,6 +41,7 @@ interface Szene {
   zoom?: number;
 }
 const SZENEN: Szene[] = [
+  { name: 'schleimuende', hafen: 'schleimuende', boot: { x: 258, y: -62, kurs: 300 }, kamera: [238, -100, 5], blick: [288, -46, 6.5], zoom: 1.25 },
   { name: 'elbe1', hafen: 'cuxhaven', belegung: 'normal', motor: true, boot: { x: 281, y: -218, kurs: 128 }, kamera: [262, -246, 6], blick: [298, -196, 6], zoom: 1.05 },
   { name: 'hooksiel', hafen: 'hooksiel-aussen', belegung: 'normal', motor: true, boot: { x: -112, y: -82, kurs: 211 }, kamera: [-86, -52, 7], blick: [-178, -119, 3], zoom: 1.15 },
   { name: 'stromkaje', hafen: 'stromkaje', belegung: 'normal', boot: { x: 590, y: -470, kurs: 330 }, kamera: [545, -515, 6], blick: [700, -250, 22], zoom: 1 },

@@ -167,7 +167,7 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Werfthallen (src/view/werft.ts), Teile im Rahmen psiDeg um x, y */
   | { art: 'werft'; x: number; y: number; psiDeg: number; teile: Werftteil[] }
   | { art: 'stumpf'; x: number; y: number; psiDeg: number; b: number; h: number }
-  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[] }
+  | { art: 'turm'; x: number; y: number; psiDeg: number; b: number; h: number; /** Haube statt Pyramide */ zwiebel?: true; /** Farbe des Helms, sonst Stein */ dach?: string } | { art: 'wehrturm'; x: number; y: number; psiDeg: number; b: number; h: number; ecken: number; /** spitzer Helm darauf (Höhe in m), Farben von Dach und Mauer */ helm?: { h: number; dach: string; wand: string } } | { art: 'glockenturm'; x: number; y: number; psiDeg: number; b: number; h: number } | { art: 'leuchtturm'; x: number; y: number; psiDeg: number; b: number; h: number; /** runder Turm mit waagerechten Farbbändern, von unten; fehlt: viereckig aus Backstein (Brandaris) */ rund?: string[]; /** Farbe von Galerie und Dach (nur `rund`) */ laterne?: string }
   | { art: 'stadttor'; x: number; y: number; psiDeg: number; b: number; h: number }
   /** Schwimmdock; kraene: Kräne auf den Seitenkästen [Ort längs, Seite, Farbe], dalbe: runder Betondalben [u, v, Radius] im Rahmen des Docks */
   | { art: 'dock'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; farbe?: string; boden?: string; kraene?: [number, 1 | -1, string][]; dalbe?: [number, number, number] }
@@ -245,6 +245,7 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
   if (w.art === 'torhaus' || w.art === 'kompagnietor') return d < w.l / 3;
   if (w.art === 'treppenturm') return d < w.r * 0.6;
   if (w.art === 'molenfeuer') return d < 2;
+  if (w.art === 'leuchtturm' && w.rund) return d < w.b * 0.4;
   if (w.art === 'leitstand') return d < w.l / 2;
   if (w.art === 'segelturm') return d < 16;
   if (w.art === 'wasserschloss') return d < 14;

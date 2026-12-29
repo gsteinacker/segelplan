@@ -11,7 +11,7 @@ interface Rect { x0: number; y0: number; x1: number; y1: number }
 /** bbox S, W, N, E; binnen: Seen, die in OpenStreetMap nicht zur Küste gehören (IJsselmeer, Markermeer, Oosterschelde …), Relationen oder Wege (w…) */
 const REVIERE: { id: string; name: string; land: string; bbox: [number, number, number, number]; binnen?: string[] }[] = [
   { id: 'suedsee', name: 'Dänische Südsee', land: 'DK', bbox: [54.68, 9.35, 55.68, 11.05] },
-  { id: 'foerde', name: 'Flensburger Förde', land: 'DE', bbox: [54.70, 9.38, 54.96, 10.02] },
+  { id: 'foerde', name: 'Flensburger Förde', land: 'DE', bbox: [54.63, 9.38, 54.96, 10.09], binnen: ['2340930'] },
   { id: 'smaland', name: 'Smålandsfahrwasser', land: 'DK', bbox: [54.6, 11.05, 55.32, 12.35] },
   { id: 'nordsee', name: 'Deutsche Bucht', land: 'DE', bbox: [53.3, 6.3, 54.95, 9.1] },
   { id: 'elbe', name: 'Elbe und Weser', land: 'DE', bbox: [53.05, 8.2, 53.95, 10.1], binnen: ['w12249084', 'w24722210', 'w25312304', 'w25312369', 'w25915288', 'w27035438', 'w27044519', 'w27046798', 'w27046997', 'w27049041', 'w27055110', 'w27715891', 'w57390762', 'w57500590', 'w57500617', 'w349569249', '1648989', '3352832', '3391431', '5207907', '5418960', '6412874', '18720134', 'w4261022', '8177500', '8307013'] },

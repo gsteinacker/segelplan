@@ -29,7 +29,7 @@ const LAND: Record<string, Speise> = {
 const BIER: [string, string[]][] = [
   ['Fuglsang', ['soenderborg', 'soenderborg-stadt', 'dyvig', 'hoeruphav', 'egernsund', 'marinaminde']],
   ['Albani', ['faaborg', 'faaborg-stadt', 'svendborg', 'svendborg-stadt', 'troense', 'thuroebund', 'kerteminde', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'korshavn']],
-  ['Flens', ['flensburg', 'flensburg-museum', 'langballigau', 'quellental', 'bockholmwik', 'wackerballig']],
+  ['Flens', ['flensburg', 'flensburg-museum', 'langballigau', 'quellental', 'bockholmwik', 'wackerballig', 'schleimuende', 'maasholm']],
   ['Angeliter Dunkel', ['gelting']],
   ['Astra', ['hamburg', 'wedel', 'stade']],
   ['Beck’s', ['vegesack', 'bremerhaven']],
@@ -39,6 +39,8 @@ const BIER: [string, string[]][] = [
 const BUDEN: Record<string, Speise & { wohin: string; ort: [number, number] }> = {
   langballigau: { essen: 'Fischbrötchen', form: 'broetchen', fisch: true, ...flasche('Flens'), wohin: 'zum Odinfischer', ort: [82.5, 19.5], da: ['Fischbrötchen vom Odinfischer! Schnell essen, die Möwe guckt schon.'] },
   'flensburg-museum': { essen: 'Fischbrötchen', form: 'broetchen', fisch: true, ...flasche('Flens'), wohin: 'zu Bens Fischhütte', ort: [-134, 129], da: ['Fischbrötchen aus Bens Fischhütte! Ben behauptet immer noch, die gehört ihm.'] },
+  // Wunsch des Eigners; genaue Lage der Bude am Hafen geschätzt
+  maasholm: { essen: 'Currywurst', form: 'teller', ...flasche('Flens'), wohin: 'zur Bude am Hafen', ort: [31, -223], los: ['Hier gibt’s die beste Currywurst der Welt! Bin gleich wieder da.'], da: ['Currywurst! Mit der Spezialsoße. Was da drin ist, verraten sie nicht.'] },
   aeroeskoebing: { essen: 'geräucherte Makrele', form: 'teller', fisch: true, ...flasche('Bier von der Insel'), wohin: 'zur Røgeri', ort: [31, -194], da: ['Makrele aus dem Rauch, noch warm! Der Geruch bleibt eine Woche im Cockpit.'] },
   'faaborg-stadt': { essen: 'Räucherlachs', form: 'broetchen', fisch: true, ...flasche('Albani'), wohin: 'zur Røgeri', ort: [195, -45] },
   hoernum: { essen: 'Fischbrötchen', form: 'broetchen', fisch: true, ...flasche('Jever'), wohin: 'zu Fisch Matthiesen', ort: [-50, -232] },

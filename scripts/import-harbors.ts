@@ -106,6 +106,9 @@ const HARBORS: Def[] = [
   { id: 'bockholmwik', name: 'Bockholmwik', bbox: [54.8240, 9.6020, 54.8380, 9.6290], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'langballigau', name: 'Langballigau', bbox: [54.8145, 9.6400, 54.8290, 9.6660], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'gelting', name: 'Gelting', bbox: [54.7470, 9.8450, 54.7640, 9.8830], harbourDepth: 2.8, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  // Mündung der Schlei: Lotseninsel mit dem kleinen Hafen, Molen und Leuchtturm; Maasholm liegt drinnen auf seiner Halbinsel
+  { id: 'schleimuende', name: 'Schleimünde', bbox: [54.6640, 10.0180, 54.6795, 10.0450], harbourDepth: 2.5, becken: true, naht: true, offen: true, auchWasser: [2340930], stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  { id: 'maasholm', name: 'Maasholm', bbox: [54.6775, 9.9790, 54.6915, 10.0060], harbourDepth: 2.8, see: 2340930, becken: true, auchWasser: [26602924], stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'quellental', name: 'Glücksburg', bbox: [54.8310, 9.5080, 54.8460, 9.5370], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'ochseninseln', name: 'Ochseninseln', bbox: [54.8480, 9.4830, 54.8670, 9.5230], harbourDepth: 2.5, ddm: 'ochseninseln', stadt: 40,
     // Store Okseø 18 m, Lille Okseø 8 m (lex.dk/Okseøerne, gesehen 2026-12-28)

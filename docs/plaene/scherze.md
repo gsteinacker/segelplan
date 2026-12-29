@@ -58,7 +58,7 @@ Regeln des Eigners:
 - Ortsübliches: das Bier der Gegend. In Gelting Angeliter Dunkel, angestoßen wird auf Hannes, den Braumeister.
 - **Der Skipper hasst Fisch** und sagt das jedes Mal (`fisch: true`). Er bekommt Bockwurst.
 
-Wartet auf die Häfen (F8):
+Gebaut am 2026-12-29 mit den Häfen (F8):
 
 - **Schleimünde:** vor der Tür der Giftbude sitzen und den Booten zuschauen, daneben der grün-weiße Leuchtturm. Stark beschädigt durch die Sturmflut im Oktober 2023; heute „Lütte Giftbude“ des Fördervereins.
 - **Maasholm:** beste Currywurst der Welt direkt am Hafen, mit Spezialsoße, dazu ein Flensburger (Plop!).

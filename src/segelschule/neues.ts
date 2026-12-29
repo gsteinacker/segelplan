@@ -26,6 +26,12 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?hafen=stromkaje&zeit=tag', text: 'An die Stromkaje' },
   },
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'In die Schlei: Schleimünde und Maasholm',
+    text: 'Am grün-weißen Leuchtturm vorbei geht es von der Ostsee in die Schlei. Mach im kleinen Hafen der Lotseninsel fest oder im Fischerdorf Maasholm. Dort gibt es Currywurst, sobald die Leinen fest sind.',
+    bild: { name: 'schleimuende', alt: 'Segelboot vor dem grün-weißen Leuchtturm Schleimünde auf der Nordmole' },
+    link: { href: '/hafenkino/?hafen=schleimuende&zeit=tag', text: 'Nach Schleimünde' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Museumsschiffe an Elbe und Weser',
     text: 'In Cuxhaven liegt das Feuerschiff Elbe 1 an der Alten Liebe, in Stade der Frachter Greundiek und in Bremerhaven das U-Boot Wilhelm Bauer, daneben der alte Haffkahn Emma. In Stade und Flensburg stehen die alten Hafenkräne am Wasser.',
     bild: { name: 'elbe1', alt: 'Das rote Feuerschiff Elbe 1 in Cuxhaven, davor eine Segelyacht' },

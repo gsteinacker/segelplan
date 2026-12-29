@@ -602,7 +602,7 @@ function glockenturm(w: Extract<Wahrzeichen, { art: 'glockenturm' }>): THREE.Gro
 }
 
 /** Runder gusseiserner Leuchtturm, nach oben schlanker, mit Farbbändern, Galerie und Laterne. Aufteilung der Höhe geschätzt */
-function runderLeuchtturm({ b, h }: { b: number; h: number }, farben: string[]): THREE.Group {
+function runderLeuchtturm({ b, h, laterne }: { b: number; h: number; laterne?: string }, farben: string[]): THREE.Group {
   const g = new THREE.Group(), schaft = h * 0.84, r = (y: number) => (b / 2) * (1 - 0.32 * (y / schaft)), n = farben.length;
   const zyl = (ro: number, ru: number, y0: number, y1: number, k = 28) => new THREE.CylinderGeometry(ro, ru, y1 - y0, k).translate(0, (y0 + y1) / 2, 0);
   const teil = (teile: THREE.BufferGeometry[], color: string) => { const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.75 })); teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m); };
@@ -611,7 +611,7 @@ function runderLeuchtturm({ b, h }: { b: number; h: number }, farben: string[]):
   for (let k = 0; k < 12; k++) dunkel.push(zyl(0.05, 0.05, schaft + 0.35, schaft + 1.4, 5).translate(ro * 1.4 * Math.cos((k * Math.PI) / 6), 0, ro * 1.4 * Math.sin((k * Math.PI) / 6)));
   for (let k = 0; k < 8; k++) dunkel.push(zyl(0.07, 0.07, schaft + 0.35, h * 0.94, 5).translate(ro * 0.8 * Math.cos((k * Math.PI) / 4), 0, ro * 0.8 * Math.sin((k * Math.PI) / 4)));
   for (let k = 0; k < 4; k++) dunkel.push(new THREE.BoxGeometry(0.15, 1.6, 0.8).translate(r(schaft * (0.2 + k * 0.2)) + 0.02, schaft * (0.2 + k * 0.2), 0).rotateY(k * 1.3));
-  teil(dunkel, '#3b3a37');
+  teil(dunkel, laterne ?? '#3b3a37');
   return g;
 }
 
