@@ -48,7 +48,6 @@ body:not(.compact) .sailacts.mitreff { flex-wrap: wrap; }
 body:not(.compact) .sailacts.mitreff button { flex: 1 1 calc(50% - 3px); }
 body.compact .sailacts.mitreff button { min-width: 0; padding: 0; font-size: 11px; }
 body.compact .sailacts button { padding-left: 2px; padding-right: 2px; font-size: 11.5px; line-height: 1.1; }
-body.compact .sailacts.mitreff .backbtn { flex: 1.1; white-space: normal; } /* zwei Zeilen, sonst ragt „Fock back“ im Querformat hinaus */
 .sheetval { font-variant-numeric: tabular-nums; }
 .z-steht { color: var(--acc2); stroke: var(--acc2); }
 .z-killt, .z-back { color: var(--gold); stroke: var(--gold); }
@@ -310,6 +309,10 @@ body.compact.side-sheet #helm > .hs-motor { flex: 0 0 auto; width: 264px; max-wi
 body.compact.side-sheet #helm .mid { place-self: center; width: 36px; height: 40px; padding: 0; }
 body.compact.side-sheet .bowbox { flex-direction: column; }
 body.compact.side-sheet #app:has(.sheet-open) .hs-sail { grid-template: 'wahl winsch' minmax(0, 1fr) 'wahl acts' 40px / minmax(80px, 1fr) minmax(110px, 1.3fr); }
+/* Reffknopf im Querformat: zwei Reihen, in einer wären die vier Knöpfe nur 26 px breit */
+body.compact.side-sheet #app #helm > .hs-sail:has(.mitreff) { grid-template-rows: minmax(0, 1fr) 70px; }
+body.compact.side-sheet .sailacts.mitreff { flex-wrap: wrap; }
+body.compact.side-sheet .sailacts.mitreff button { flex: 1 1 calc(50% - 3px); font-size: 12px; }
 /* Querformat: Umschalter als Spalte zwischen Leinen und Motor, Plan links neben den Knöpfen */
 body.compact.side-sheet #helm > .hs-leinen { flex: 0 1 auto; width: 330px; max-width: none; grid-template: 'plan kopf' minmax(0, 1fr) 'plan tat' 44px 'plan crew' 34px / 148px minmax(0, 1fr); gap: 5px 8px; }
 body.compact.side-sheet .dk { align-self: center; }
