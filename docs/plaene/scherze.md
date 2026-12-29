@@ -16,7 +16,29 @@ Beleg: „ja“ = am 2026-12-29 nachgelesen, „prüfen“ = aus dem Gedächtnis
 
 - **Wedel, Willkomm-Höft** (Wunsch): Mast mit Hamburger Flagge und Fährhaus an der echten Stelle. Beim Vorbeifahren Durchsage mit Bootsname, Länge und Gewicht, Hymne von Haydn, die Flagge dippt; elbabwärts „Auf Wiedersehen“. Nicht nachts.
 - **Store Okseø** (Wunsch, Fotos des Eigners): Wer davor ankert, sieht für 22 s das gelbe Haus und die Werfthallen als Geist, danach denkt der Skipper an den roten Kutter (Foto). Stelle auf der Insel angenommen.
-- **Sønderborg, Stadthafen** (Wunsch, Foto des Eigners): Fest am Kai fällt dem Skipper das Fox & Hounds ein.
+- **Kneipen des Eigners** (Wunsch): Sobald das Boot fest liegt, erinnert sich der Skipper. Sønderborg Stadthafen: Fox & Hounds mit Foto, Guinness und Schach. Sønderborg Marina: Hafenbistro mit Burger und Fuglsang Black Bird. Lyø: der Kro im Dorf. Femø: Femø Kro.
+
+## Essen und Trinken
+
+Vom Eigner, wartet auf die Häfen (F8):
+
+- **Schleimünde:** vor der Tür der Giftbude sitzen und den Booten zuschauen, daneben der grün-weiße Leuchtturm. Stark beschädigt durch die Sturmflut im Oktober 2023; heute „Lütte Giftbude“ des Fördervereins.
+- **Maasholm:** beste Currywurst der Welt direkt am Hafen, mit Spezialsoße, dazu ein Flensburger (Plop!). Das Plop als Geräusch.
+
+Gefunden (gelesen in Suchergebnissen vom 2026-12-29; Lage und Betrieb vor dem Bau prüfen):
+
+| Hafen | Lokal | Idee |
+|---|---|---|
+| Komiža | Jastožera, ehemaliges Hummerhaus auf Pfählen, kleine Boote fuhren hinein | „Da passen wir rein.“ Der Mast: nein |
+| Zaklopatica, Lastovo | Augusta Insula, Hummer im Käfig am Steg | Die Crew gibt dem Hummer einen Namen, danach bestellt niemand mehr Hummer |
+| Stončica, Vis | Konoba Stončica in der Bucht | vor Anker: „Riecht ihr den Grill?“ |
+| Enkhuizen | ’t Ankertje, Terrasse mit Blick auf Drommedaris und einlaufende Schiffe | Die Terrasse vergibt Noten fürs Anlegen |
+| Veere | Campveerse Toren, einer der ältesten Gasthöfe der Niederlande, um 1575 Hochzeitsmahl Wilhelms von Oranien | „Seit fast 500 Jahren wird hier gezapft. Und wir kommen kurz vor Küchenschluss.“ |
+| Terschelling | Café De Zeevaart, Café Lieman (ältestes der Insel) | Landgang mit Folgen |
+| Oudeschild | Räucherei Van der Star, Aal | jemand holt Räucherfisch |
+| Ærøskøbing, Faaborg, Marstal | Räuchereien am Hafen (in Marstal Prinsebroen) | Fischteller statt Hot Dog |
+| Flensburg | Ben’s Fischhütte am Museumshafen, lange Schlange | Ben besteht darauf, dass sie ihm gehört |
+| Helgoland | Hummerbuden, Knieper, Bunte Kuh | „Zollfrei heißt nicht umsonst.“ |
 
 ## Nur ein Spruch (klein)
 

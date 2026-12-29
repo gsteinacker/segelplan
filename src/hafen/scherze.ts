@@ -42,10 +42,14 @@ export interface Scherz {
 }
 interface Ort { hafen: string; ort: [number, number]; /** ab hier laden (m) */ nah: number; laden: () => Promise<{ neu: () => Scherz }> }
 
+const kneipe = (wo: 'foxandhounds' | 'marina' | 'lyoe' | 'femoe') => () => import('./scherze/kneipen').then((m) => ({ neu: () => m.neu(wo) }));
 const ORTE: Ort[] = [
   { hafen: 'ochseninseln', ort: [-370, 220], nah: 250, laden: () => import('./scherze/kiosk') },
   { hafen: 'ochseninseln', ort: [284, 70], nah: 400, laden: () => import('./scherze/okseoe') },
-  { hafen: 'soenderborg-stadt', ort: [0, 0], nah: 2000, laden: () => import('./scherze/foxandhounds') },
+  { hafen: 'soenderborg-stadt', ort: [0, 0], nah: 2000, laden: kneipe('foxandhounds') },
+  { hafen: 'soenderborg', ort: [0, 0], nah: 2000, laden: kneipe('marina') },
+  { hafen: 'lyoe', ort: [0, 0], nah: 2000, laden: kneipe('lyoe') },
+  { hafen: 'femoe', ort: [0, 0], nah: 2000, laden: kneipe('femoe') },
   { hafen: 'wedel', ort: [1488, -439], nah: 1000, laden: () => import('./scherze/willkommhoeft') },
 ];
 
