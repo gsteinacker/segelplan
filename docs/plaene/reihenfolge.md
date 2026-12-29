@@ -108,7 +108,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
   Stand 2026-12-28 (C2/C5): Große Kirche Bremerhaven (86 m), Stadtkirche Glückstadt (53 m), Hapag-Turm Cuxhaven (37 m), Radarturm Vegesack (40 m), Schiffertorsmühle Stade, Seenotrettungskreuzer und Löschboot in Vegesack.
   Es fehlen: Gaffelschoner Hermine in Cuxhaven (ihr Liegeplatz ist in der Karte Land), Greundiek in Stade (liegt genau am Liegeplatz der Aufgabe „am Westkai“, der müsste umziehen), Feuerschiff Elbe 1 in Cuxhaven (Lage am Kai und Maße), U-Boot Wilhelm Bauer (eigene Form), Tretkran und Bockwindmühle Stade (eigene Form),
-  Wassertürme Glückstadt und Vegesack (Höhe nicht gefunden), Nordertor und Hafenkran Flensburg; danach dieselbe Durchsicht für Dänemark, Holland und die Adria.
+  Wassertürme Glückstadt und Vegesack (Höhe nicht gefunden), Nordertor und Hafenkran Flensburg; danach dieselbe Durchsicht für die Adria. Dänemark und Holland sind durchgesehen (13 Häfen, 2026-12-29), dort fehlen nur Wasserturm Marstal (Höhe nicht gefunden), Den Blå Kirke in Svendborg und die Oosterpoort in Hoorn.
 - [ ] **C6 Große Schiffe in Fahrt** auf Elbe und Weser mit Schwell: gebaut hinter dem Schalter `verkehr`, zusammen mit C7.
 - [ ] **C7 Passierende Schiffe**: gebaut hinter dem Schalter `verkehr` (`src/hafen/verkehr.ts`, Fahrwege in `VERKEHR` in `src/hafen/plans/index.ts`), nur beim freien Fahren, höchstens zwei zugleich. Hamburg, Wedel, Glückstadt,
   Cuxhaven, Bremerhaven, Vegesack, Flensburg (beide), Svendborg (Stadthafen), Norderney, Korčula, Split, Enkhuizen und Vlissingen. Der Nutzer entscheidet, ob es für alle angeht.
@@ -131,7 +131,7 @@ Entwurf D ist umgesetzt und seit 2026-12-28 für alle da ([ansehen](https://augu
 - [ ] **D9 Auf echtem iPhone und Tablet prüfen.** Vorstufe steht seit 2026-12-28: `npx tsx scripts/safari-simulator.ts` öffnet die App in echtem Safari im Simulator, macht Bilder und meldet, was herausragt oder abgeschnitten ist (`--geraet="iPad …"`).
   Offen: Querformat, neuer Startbildschirm, alle Fenster (N1) und Vorführungen (O1). Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
 - [x] **D15 Kartentisch auf dem Smartphone** (2026-12-28): Das Feedback-Zeichen liegt nicht mehr über „Aufgaben“, die Leiste rollt und läuft rechts weich aus. Auf Touchgeräten nennen „Boje über Bord“ und „Rettungsring werfen“ keine Tasten mehr.
-- [ ] **D10 Bilder neu aufnehmen,** sobald Dächer (A) und Stege (B) stimmen.
+- [x] **D10 Bilder neu aufnehmen** (2026-12-29, alle 115; das Boot steht nicht mehr in Stegen oder Steinen), sobald Dächer (A) und Stege (B) stimmen.
 - [x] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen (2026-12-28).
 - [x] **D12 Datenschutzseite** nennt seit 2026-12-28 alles, was die Apps im Browser speichern.
 - [x] **D17 Kopfleiste bei mittlerer Breite:** Bei 900 px liegt der Schriftzug „Hafenkino“ unter dem Knopf „Von oben“ (gesehen 2026-12-28). **Behoben 2026-12-28:** Bis 1020 px bleibt nur der Anker stehen.

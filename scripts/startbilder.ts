@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
 import { findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { hoeheAt } from '../src/hafen/harbor';
-import { istWasser } from '../src/hafen/kai';
+import { istWasser, pointIn } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 import { baue, chrome } from './hafen-chrome';
@@ -41,6 +41,13 @@ function automatisch(id: string, von?: { ziel: [number, number]; ab?: number }):
   // außerhalb des Ausschnitts gilt alles als Wasser, auch Land
   const drin = (x: number, y: number) => x > h.bounds.x0 + 40 && x < h.bounds.x1 - 40 && y > h.bounds.y0 + 40 && y < h.bounds.y1 - 40;
   const frei = (x: number, y: number, r: number) => drin(x, y) && istWasser(h, x, y) && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => istWasser(h, x + r * Math.cos((i * Math.PI) / 4), y + r * Math.sin((i * Math.PI) / 4)));
+  // Rumpf mit 3 m Luft ringsum und 12 m voraus: kein Steg, Stein oder Nachbarboot darin (istWasser kennt nur Land); in engen Hafenbecken weniger
+  const boot = findBoat('auguste', HARBOR_BOATS)!, L = boot.hull.loa / 2, B = boot.hull.beam / 2, fest = [...h.areas.map((a) => a.pts), ...h.obstacles.map((o) => o.pts)].map((pts) => ({ pts, x: pts.map((q) => q[0]), y: pts.map((q) => q[1]) })).map((o) => ({ pts: o.pts, k: [Math.min(...o.x), Math.min(...o.y), Math.max(...o.x), Math.max(...o.y)] }));
+  const platz = (x: number, y: number, kurs: number, l: number) => {
+    const w = ((90 - kurs) * Math.PI) / 180, c = Math.cos(w), s = Math.sin(w), nah = fest.filter((o) => o.k[0] < x + 40 && o.k[2] > x - 40 && o.k[1] < y + 40 && o.k[3] > y - 40);
+    for (let u = -L - 3 * l; u <= L + 12 * l; u += 1.5) for (let v = -B - 3 * l; v <= B + 3 * l; v += 1.5) { const px = x + u * c - v * s, py = y + u * s + v * c; if (nah.some((o) => (o.pts.length > 2 && pointIn(o.pts, px, py)) || o.pts.some(([a, b]) => Math.hypot(a - px, b - py) < 1.2))) return false; }
+    return true;
+  };
   const orte = [...h.buildings, ...(h.stadt ?? [])].map((b) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, r: Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2, h: b.h, g: 1 }));
   for (const w of h.wahrzeichen ?? []) if ('h' in w) orte.push({ x: w.x, y: w.y, r: 8, h: w.h + ('helm' in w ? w.helm : 0), g: 2 });
   let best: Blick | undefined, max = -Infinity;
@@ -62,7 +69,7 @@ function automatisch(id: string, von?: { ziel: [number, number]; ab?: number }):
       for (let b = 0; b < 29; b++) for (const l of [250, 500, 900]) { const z = e + ((b - 14) * Math.PI) / 90, m = h.hoehen ? hoeheAt(h.hoehen, kx + l * Math.cos(z), ky + l * Math.sin(z)) : 0; linie[b] = Math.max(linie[b], 0.6 * Math.sqrt(Math.max(0, (Math.atan2(m, l) * 180) / Math.PI))); }
       let wert = 0; linie.forEach((v, b) => { wert += v * (1.3 - Math.abs(b - 14) / 20); });
       wert *= nah ? 0.6 : 1; wert *= 1 - Math.max(0, d - 270) / 600;
-      if (wert > max) { max = wert; best = k; }
+      if (wert > max && platz(x, y, k.boot[2], eng === 1 ? 1 : 0.3)) { max = wert; best = k; }
     }
   }
   if (!best) { console.log(`${id}: kein freier Blick auf den Liegeplatz, nehme den Startplatz`); return blickVon(p.start.x, p.start.y, (p.start.psiDeg * Math.PI) / 180); }
