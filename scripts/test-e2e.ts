@@ -2987,7 +2987,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile });
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
-      await page.evaluateOnNewDocument('globalThis.__name = (f) => f;');
+      await page.evaluateOnNewDocument("globalThis.__name = (f) => f; localStorage.setItem('hafen.segelzeit', 'aus');"); // Segel ohne Wartezeit, die prüft hafenReffen
       await page.goto(`${base}hafenkino/?boot=auguste`, { waitUntil: 'networkidle0' });
       // Wind ist beim Öffnen ausgelost – hier fest aus West, damit die Segel immer gleich stehen
       await page.evaluate(() => { (document.querySelector('#startdock .los') as HTMLButtonElement).click(); const H = (window as any).__hafen; H.st.windFromDeg = 270; H.restart(); });
