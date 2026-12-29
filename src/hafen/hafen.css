@@ -42,12 +42,13 @@ body:not(.compact) #app:has(#right.offen) .hs-leinen { visibility: hidden; }
 .sailacts button { flex: 1; }
 .sailacts .hoist { flex: 1.3; }
 .sailacts .backbtn { flex: 1; padding: 0 2px; line-height: 1.1; }
-/* mit Reffknopf (Schalter „reffen“): am Desktop zwei Reihen, am Smartphone eine */
+/* mit Reffknopf: am Desktop zwei Reihen, am Smartphone eine */
 body:not(.compact) .hs-sail:has(.mitreff) { grid-template-rows: 1fr 40px 66px; }
 body:not(.compact) .sailacts.mitreff { flex-wrap: wrap; }
 body:not(.compact) .sailacts.mitreff button { flex: 1 1 calc(50% - 3px); }
 body.compact .sailacts.mitreff button { min-width: 0; padding: 0; font-size: 11px; }
 body.compact .sailacts button { padding-left: 2px; padding-right: 2px; font-size: 11.5px; line-height: 1.1; }
+body.compact .sailacts.mitreff .backbtn { flex: 1.1; white-space: normal; } /* zwei Zeilen, sonst ragt „Fock back“ im Querformat hinaus */
 .sheetval { font-variant-numeric: tabular-nums; }
 .z-steht { color: var(--acc2); stroke: var(--acc2); }
 .z-killt, .z-back { color: var(--gold); stroke: var(--gold); }
