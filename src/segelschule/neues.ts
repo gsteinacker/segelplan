@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Segeln unter Containerbrücken', vorn: true,
+    text: 'Vor der Stromkaje in Bremerhaven segelst du auf der Weser direkt an den großen Containerschiffen vorbei. In ihrem Windschatten wird es still, dazu kommen der Strom und der Verkehr im Fahrwasser.',
+    bild: { name: 'stromkaje', alt: 'Segelboot vor Containerschiff und roten Containerbrücken an der Stromkaje in Bremerhaven' },
+    link: { href: '/hafenkino/?hafen=stromkaje&zeit=tag', text: 'An die Stromkaje' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Reffen, wenn es aufbrist', vorn: true,
     text: 'Bei viel Wind verkleinerst du jetzt Groß und Vorsegel in zwei Stufen und startest gleich gerefft, wenn es stark weht. Setzen, Bergen und Reffen brauchen ein paar Sekunden, die Rollfock geht auch ohne Crew. Wer nicht warten mag, stellt im Menü ☰ auf „sofort“. Dort liegen jetzt auch Ton, Bildqualität und Schiffsverkehr.',
     bild: { name: 'reffen', alt: 'Zweimaster mit gerefftem Groß und kleiner Fock legt sich bei viel Wind auf die Seite' },

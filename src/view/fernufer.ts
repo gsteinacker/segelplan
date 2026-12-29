@@ -48,8 +48,9 @@ function fern(stoff: THREE.Material, nebel: { value: THREE.Color }) {
 export function baueFernufer(f: Fernufer, karst = false, seehafen?: Seehafen): THREE.Group {
   const gruppe = new THREE.Group(), n = f.n, zs = hoehenVon(f), as = atob(f.a), art = (k: number) => as.charCodeAt(k), nebel = { value: new THREE.Color('#cfd8dc') };
   gruppe.name = 'fernufer';
-  const hoehe = (k: number) => (art(k) < 2 ? -2.5 : zs(k));
   const ort = (k: number): [number, number] => [f.x0 + (k % n) * f.cell, f.y0 + Math.floor(k / n) * f.cell];
+  // Das Höhenmodell misst die Containerstapel mit; von nahem lägen sonst Hügel auf dem Terminal
+  const hoehe = (k: number) => (art(k) < 2 ? -2.5 : seehafen?.nah && imSeehafen(seehafen, ...ort(k)) ? 1 : zs(k));
   // Gelände: ein Punkt je Feld; wo Wasser ist, liegt er darunter, so läuft das Ufer schräg hinein
   const pos: number[] = [], farbe: number[] = [], idx: number[] = [], nr = new Map<number, number>(), c = new THREE.Color();
   const punkt = (k: number) => {

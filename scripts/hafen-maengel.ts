@@ -59,7 +59,9 @@ for (const cfg of PLANS.filter((p) => !namen.length || namen.includes(p.id))) {
   for (let neu = true; neu;) { neu = false; for (const s of los) if (stege.some((t) => !los.has(t) && nah(s, t.pts))) { los.delete(s); neu = true; } }
   const gruppen: (typeof stege)[] = [], rest = new Set(los);
   for (const s of los) { if (!rest.delete(s)) continue; const g = [s]; for (const t of g) for (const u of rest) if (nah(t, u.pts)) { rest.delete(u); g.push(u); } gruppen.push(g); }
-  const lose = gruppen.map((g) => { const alle = g.flatMap((s) => s.rand), weit = Math.min(...alle.map(([x, y]) => Math.min(...fest.map((f) => abstand(f, x, y))))), [x, y] = mitte(alle), k = kasten(alle); return { n: g.length, weit, x, y, l: Math.hypot(k[2] - k[0], k[3] - k[1]) }; }).filter((g) => g.l > 4).sort((a, b) => b.l - a.l);
+  // Was am Kartenrand liegt oder darüber hinausragt, hat sein Land außerhalb: zählt nicht
+  const imBild = (g: { x: number; y: number }) => { const b = h.bounds; return g.x > b.x0 + 30 && g.x < b.x1 - 30 && g.y > b.y0 + 30 && g.y < b.y1 - 30; };
+  const lose = gruppen.map((g) => { const alle = g.flatMap((s) => s.rand), weit = Math.min(...alle.map(([x, y]) => Math.min(...fest.map((f) => abstand(f, x, y))))), [x, y] = mitte(alle), k = kasten(alle); return { n: g.length, weit, x, y, l: Math.hypot(k[2] - k[0], k[3] - k[1]) }; }).filter((g) => g.l > 4 && imBild(g)).sort((a, b) => b.l - a.l);
   if (lose.length) mehr.push(`Stege ohne Land: ${lose.slice(0, 8).map((g) => `${g.x.toFixed(0)},${g.y.toFixed(0)} (${g.l.toFixed(0)} m lang, ${g.weit.toFixed(0)} m bis Land)`).join(', ')}${lose.length > 8 ? ` und ${lose.length - 8} weitere` : ''}`);
   // Hochbau im Wasser
   const hoch = stil?.gemessen ? [] : [...h.buildings, ...(h.stadt ?? [])].filter((b) => b.pts && b.h - (b.boden ?? 1.3) > 6 && !dicht(b.pts).concat([mitte(b.pts)]).some(([x, y]) => fest.some((f) => innen(f, x, y))) && !(h.wahrzeichen ?? []).some((w) => Math.hypot(w.x - mitte(b.pts!)[0], w.y - mitte(b.pts!)[1]) < 40));
@@ -80,7 +82,7 @@ if (arg.includes('--merken')) {
 }
 if (arg.includes('--streng')) {
   const zuviel = zeilen.flatMap((z) => [...ART.flatMap((k, i) => { const darf = Math.max(GRENZE[i], altlasten[z.id]?.[k] ?? 0); return z.wert[i] > darf ? [`${z.id}: ${z.wert[i]} ${WAS[i]}, erlaubt ${darf}`] : []; }), ...z.ohne.filter((o) => !altlasten[z.id]?.ohne?.includes(o)).map((o) => `${z.id}: Eintrag \`${o}\` hat keine Wirkung`)]);
-  for (const t of zuviel) console.log(`ABWEICHUNG  ${t}`);
+  for (const t of zuviel) console.log(`FEHLER  ${t}`);
   console.log(zuviel.length ? 'Abhilfe: docs/haefen-ausbauen.md, Abschnitt „Abnahme“' : `OK  Hafenmängel: ${zeilen.length} Häfen, ${Object.keys(altlasten).length} mit Altlasten`);
   if (zuviel.length) process.exitCode = 1;
 }

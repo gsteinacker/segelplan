@@ -167,6 +167,15 @@ export function teicheAnLand(teiche: P[][], land: P[][], r: { x0: number; y0: nu
   });
 }
 
+/** Seehafen aus der Karte, bei `seehafenVon` auf den eigenen Nullpunkt umgerechnet */
+function seehafenFuer(cfg: PlanConfig, o: { lat: number; lon: number }): Seehafen {
+  const alle = SEEHAFEN as unknown as Record<string, Omit<Seehafen, 'schiffe'> & { origin?: { lat: number; lon: number } }>, q = alle[cfg.seehafenVon ?? cfg.id], schiffe = cfg.seeschiffe!;
+  if (!cfg.seehafenVon) return { ...q, schiffe };
+  const von = q.origin!, k = (lat: number) => Math.cos(rad(lat)) * 111320, dx = (von.lon - o.lon) * k(o.lat), dy = (von.lat - o.lat) * 110540, f = k(o.lat) / k(von.lat);
+  const um = ([x, y]: P): P => [x * f + dx, y + dy];
+  return { kaje: q.kaje.map(um), terminal: q.terminal.map(um), flaechen: q.flaechen.map((a) => a.map(um)), kraene: q.kraene.map(([x, y, h]) => [...um([x, y]), h]), hallen: q.hallen.map((a) => ({ ...a, pts: a.pts.map(um) })), schiffe, nah: true };
+}
+
 export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Belegung = 'normal'): Harbor {
   const holme: Ausleger[] = [], arme = !!cfg.ausleger;
   const D = cfg.data;
@@ -733,8 +742,16 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
   // einzelne Schwimmstege laut Karte (scripts/import-schwimmstege.ts)
   for (const [x, y] of (SCHWIMMSTEGE as unknown as Record<string, P[]>)[cfg.id] ?? []) { const a = areas.find((q) => q.kind === 'steg' && pointIn(q.pts, x, y)); if (a) a.schwimmt = true; }
+  const seehafen = cfg.seeschiffe && seehafenFuer(cfg, D.origin);
+  // vor der Kaje: Schiffe längsseits als Hindernis, vorn spitz wie im Bild (view/seehafen.ts)
+  if (seehafen && cfg.seehafenVon) for (const s of seehafen.schiffe) {
+    const w = rad(s.psiDeg), c = Math.cos(w), n = Math.sin(w);
+    const pts = ([[-0.5, -0.5], [0.33, -0.5], [0.44, -0.3], [0.5, 0], [0.44, 0.3], [0.33, 0.5], [-0.5, 0.5]] as P[]).map(([u, v]): P => [s.x + u * s.l * c - v * s.b * n, s.y + u * s.l * n + v * s.b * c]);
+    if (s.x > D.bounds.x0 - s.l && s.x < D.bounds.x1 + s.l && s.y > D.bounds.y0 - s.l && s.y < D.bounds.y1 + s.l)
+      { obstacles.push({ pts, closed: true, kind: 'boot' }); shelters.push({ ...bboxOf(pts), h: s.b * 0.6, pts }); } // Bordwand und Containerstapel nehmen den Wind weg, mittlere Höhe geschätzt
+  }
   const hafen: Harbor = {
-    id: cfg.id, name: cfg.name, verkehr: cfg.verkehr, nation: cfg.land ?? 'DK', tide: cfg.tide, schwimmstege: cfg.schwimmstege, platzLuftbild: !!cfg.ohneBoxen, seehafen: cfg.seeschiffe && { ...(SEEHAFEN as unknown as Record<string, Omit<Seehafen, 'schiffe'>>)[cfg.id], schiffe: cfg.seeschiffe }, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, abstellplatz: cfg.abstellplatz, parkflaeche: cfg.parkflaeche, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken(D.bloecke.filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
+    id: cfg.id, name: cfg.name, verkehr: cfg.verkehr, nation: cfg.land ?? 'DK', tide: cfg.tide, schwimmstege: cfg.schwimmstege, platzLuftbild: !!cfg.ohneBoxen, seehafen, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, abstellplatz: cfg.abstellplatz, parkflaeche: cfg.parkflaeche, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length || D.grossbauten?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken((D.bloecke ?? []).filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : cfg.ostsee || (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,
     areas, marks: D.marks, bounds: D.bounds, depth,
     // steht am Ort des Feuers ein Turm als Wahrzeichen, entfällt der eigene Träger

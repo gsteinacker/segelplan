@@ -138,7 +138,7 @@ function buchten() {
     m.command(id, 'los'); lauf(30, 0, () => !l.att && !l.wet && !l.busy);
     if (l.att || l.wet || l.busy) was.push(`${wo} nicht wieder an Bord`);
   }
-  console.log(`Bucht: beide Seiten, achtern und vorn, fieren, dichtholen, los ${was.length ? was.join('; ') + ' ABWEICHUNG' : 'OK'}`);
+  console.log(`Bucht: beide Seiten, achtern und vorn, fieren, dichtholen, los ${was.length ? was.join('; ') + ' FEHLER' : 'OK'}`);
   if (was.length) process.exitCode = 1;
 }
 /** Geht etwas nicht, sagt die Crew es – einmal, nicht in jedem Schritt, und nicht im normalen Anlauf */
@@ -161,7 +161,7 @@ function klagen() {
     for (let t = 0; t < 18; t += D) { s.u = fahrt; m.update(D); texte.push(...m.drainKlagen().map((k) => k.text)); }
     soll(wo, texte, muster);
   }
-  console.log(`Crew sagt, was nicht geht ${was.length ? was.join('; ') + ' ABWEICHUNG' : 'OK'}`);
+  console.log(`Crew sagt, was nicht geht ${was.length ? was.join('; ') + ' FEHLER' : 'OK'}`);
   if (was.length) process.exitCode = 1;
 }
 const teil = (arg.find((a) => a.startsWith('--teil='))?.slice(7) ?? '0/1').split('/').map(Number);
@@ -176,5 +176,5 @@ if (alles || nur) fehler.forEach((f) => console.log(' ', f)); else fehler.slice(
 // Beim freien Fahren muss die Crew raten, manche Lage ist mehrdeutig (Kai neben der Box). Dort genügen 97 %, mit Aufgabe muss alles stimmen
 const summe = (ohne: boolean) => [...zahl].filter(([k]) => k.includes('(frei)') === ohne).reduce((s, [, z]) => [s[0] + z[0], s[1] + z[1]], [0, 0]);
 const [ga, aa] = summe(false), [go, ao] = summe(true), ok = ga === aa && (go >= 0.97 * ao || !!nur);
-console.log(`Leinen im Anlauf: mit Aufgabe ${ga} von ${aa}, beim freien Fahren ${go} von ${ao} richtig ${ok ? 'OK' : 'ABWEICHUNG'}`);
+console.log(`Leinen im Anlauf: mit Aufgabe ${ga} von ${aa}, beim freien Fahren ${go} von ${ao} richtig ${ok ? 'OK' : 'FEHLER'}`);
 if (!ok) process.exit(1);

@@ -5,6 +5,7 @@
 //   npm run pruefen                 Änderungen gegenüber dem Stand auf GitHub (origin/main), auch ungespeicherte
 //   npm run pruefen -- --alles      alles
 //   npm run pruefen -- --basis=REF  gegenüber REF
+//   npm run pruefen -- --plan       nur zeigen, was laufen würde
 //   (Git-Hook vor dem Push)         --hook: liest die zu pushenden Commits von stdin
 //
 // Ist der Stand schon geprüft (`npm run ausliefern` setzt SEGELPLAN_GEPRUEFT auf den Commit), prüft der Hook nicht
@@ -60,6 +61,12 @@ export function pruefe(plan: Plan): boolean {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const fremd = args.filter((a) => !['--alles', '--hook', '--plan', '--hilfe', '--help'].includes(a) && !a.startsWith('--basis='));
+  if (fremd.length || args.includes('--hilfe') || args.includes('--help')) {
+    if (fremd.length) console.log(`Unbekannt: ${fremd.join(', ')}`);
+    console.log('npm run pruefen [-- --alles | --basis=REF | --plan]   --plan zeigt nur, was laufen würde');
+    process.exit(fremd.length ? 2 : 0);
+  }
   if (args.includes('--hook') && process.env.SEGELPLAN_GEPRUEFT === git('rev-parse', 'HEAD')) {
     console.log('Schon geprüft (npm run ausliefern).');
     process.exit(0);
@@ -69,6 +76,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(files ? `Geändert: ${files.length} Dateien` : 'Prüfe alles.');
   for (const g of plan.grund.slice(0, 12)) console.log(`  ${g}`);
   if (plan.grund.length > 12) console.log(`  … und ${plan.grund.length - 12} weitere`);
+  if (args.includes('--plan')) { console.log(`Selbsttests: ${[...plan.node].join(', ') || 'keine'}\nBrowser-Tests: ${[...plan.e2e].join(', ') || 'keine'}`); process.exit(0); }
   const ok = pruefe(plan);
   console.log(ok ? '\nAlles grün.' : '\nNicht grün – nicht pushen.');
   process.exit(ok ? 0 : 1);

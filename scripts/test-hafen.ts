@@ -47,7 +47,7 @@ import { runLesson } from './hafen-lektionen';
 import { FAELLE, versuch } from './seegang-versuch';
 
 await ladeAllePlaene();
-const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
 const b = cloneBoat(findBoat('hr352', HARBOR_BOATS)!);
 const p = buildManeuverParams(b), h = buildHarbor(b);
 const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
@@ -669,6 +669,7 @@ if (dran()) {
     'glueckstadt': [[53, 9], [['', 46.642, 23.760, 'R', 'Oc', 9], ['B1478', 47.099, 24.504, 'R', 'F'], ['B1478.1', 47.066, 24.521, 'G', 'F'], ['B1476', 47.117, 24.542, 'R', 'Oc', 6]]],
     'stade': [[53, 9], []],
     'bremerhaven': [[53, 8], [['', 33.142, 33.596, 'G', 'F'], ['B1264', 33.219, 33.597, 'G', 'F'], ['', 32.574, 33.630, 'W', 'Fl', 4], ['', 32.584, 33.654, 'W', 'Q', 10], ['', 33.024, 33.726, 'W', 'Q'], ['', 32.258, 33.943, 'G', 'Q', 1], ['B1268', 32.667, 34.188, 'W', 'Iso', 4], ['B1268.1', 32.779, 34.206, 'W', 'Iso', 4], ['', 32.290, 34.330, 'R', 'Q', 1], ['', 32.269, 34.382, 'W', 'Q', 15], ['', 32.174, 34.418, 'W', 'Q', 15], ['B1274', 32.153, 34.480, 'R', 'F'], ['B1275', 32.099, 34.504, 'G', 'F'], ['B1257', 31.882, 34.524, 'W', 'Oc', 6], ['B1257.1', 31.990, 34.774, 'W', 'Oc', 6]]],
+    'stromkaje': [[53, 8], [['', 35.362, 30.822, 'W', 'Q', 10], ['', 34.989, 31.185, 'W', 'Q', 10], ['', 34.910, 31.316, 'G', 'Oc', 4], ['', 34.572, 31.594, 'W', 'Q', 10], ['', 34.416, 31.859, 'G', 'Oc', 4]]],
     'vegesack': [[53, 8], [['', 9.920, 37.240, 'W', 'Q+LFl', 15], ['', 10.016, 37.415, 'W', 'Q', 15]]],
     'fedderwardersiel': [[53, 8], [['', 35.949, 21.500, 'G', 'F']]],
     // Flensburger Förde: wie in OpenStreetMap, nicht unabhängig geprüft
@@ -1152,7 +1153,7 @@ if (dran()) {
   let anLand = false;
   for (let i = 0; i < 40 * 60; i++) { step(p, sim, input, env, h.obstacles, 1 / 60, undefined, m.attachments()); m.update(1 / 60); anLand ||= !m.allAboard(); }
   const l = m.lines['mittel-bb'], ok = !auf && !anLand && l.anchor?.kind === 'buegel' && l.slip;
-  console.log(`Ausleger: kein begehbares Land, Mittelleine am ${l.anchor?.kind ?? 'nichts'} auf Slip, Crew ${anLand ? 'an Land' : 'an Bord'} ${ok ? 'OK' : 'ABWEICHUNG'}`);
+  console.log(`Ausleger: kein begehbares Land, Mittelleine am ${l.anchor?.kind ?? 'nichts'} auf Slip, Crew ${anLand ? 'an Land' : 'an Bord'} ${ok ? 'OK' : 'FEHLER'}`);
   if (!ok) process.exitCode = 1;
 }
 // Schaben (Ton): An der Kaimauer entlang meldet die Physik Fahrt längs der Kante, ein angedrückt liegendes Boot nicht
@@ -1167,6 +1168,15 @@ if (dran()) {
   const h = buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, PLANS.find((p) => p.id === 'bremerhaven')!).seehafen!;
   const land = h.schiffe.filter((s) => pointIn(h.terminal, s.x, s.y)).length, fern = h.schiffe.filter((s) => s.art === 'container' && !h.kraene.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < s.l / 2)).length;
   report('Seehafen Bremerhaven', h.kraene.length > 40 && !land && !fern, `${h.kraene.length} Brücken, ${h.schiffe.length} Schiffe, ${land} auf Land, ${fern} ohne Brücke`);
+}
+// Stromkaje: dieselben Daten auf eigenem Nullpunkt. Die Kaje liegt auf der Uferlinie, die Schiffe sind Hindernisse längsseits davor, Start und Fahrweg liegen frei in tiefem Wasser
+if (dran()) {
+  const plan = PLANS.find((p) => p.id === 'stromkaje')!, h = buildPlanHarbor(findBoat('hr352', HARBOR_BOATS)!, plan), s = h.seehafen!, [a, b] = s.kaje, l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const quer = (x: number, y: number) => ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / l, ufer = plan.data.land.flat().filter(([x, y]) => Math.abs(x) < 1100 && Math.abs(y) < 990 || Math.abs(quer(x, y)) < 30).map(([x, y]) => Math.abs(quer(x, y)));
+  const da = s.schiffe.filter((q) => q.art === 'container' && Math.hypot(q.x, q.y) < 1400), spalt = da.map((q) => quer(q.x, q.y) - q.b / 2), boote = h.obstacles.filter((o) => o.kind === 'boot').length;
+  const wege = plan.verkehr!.flatMap((v) => v.weg).filter(([x, y]) => Math.abs(x) < 1100 && Math.abs(y) < 950), frei = [[plan.start.x, plan.start.y], ...wege].map(([x, y]) => [quer(x, y), depthAt(h.depth!, x, y)]);
+  report('Stromkaje', Math.max(...ufer) < 6 && da.length === 4 && boote >= 4 && spalt.every((q) => q > 0.5 && q < 25) && frei.every(([q, t]) => q > 110 && t > 12) && h.neighbors.length === 0,
+    `Kaje ${Math.max(...ufer).toFixed(1)} m neben dem Ufer, ${da.length} Schiffe ${Math.min(...spalt).toFixed(1)} bis ${Math.max(...spalt).toFixed(1)} m vor der Kaje, Start und Fahrweg ab ${Math.min(...frei.map((q) => q[0])).toFixed(0)} m Abstand und ${Math.min(...frei.map((q) => q[1])).toFixed(1)} m tief`);
 }
 // Gemischte Häfen: einzelne Stege schwimmen laut Karte, die übrigen stehen auf Pfahlpaaren
 if (dran()) {

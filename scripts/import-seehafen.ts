@@ -25,7 +25,7 @@ for (const o of ORTE) {
     return Math.abs(a / 2) > 5000 && g[0][1] > o.ab && t.building !== 'dock' && t.building !== 'school';
   });
   alle[o.id] = {
-    kaje, terminal, flaechen: flaechen.filter((w) => w.tags.cargo !== 'container').map(punkte),
+    origin, kaje, terminal, flaechen: flaechen.filter((w) => w.tags.cargo !== 'container').map(punkte),
     // Höhe mit hochgeklapptem Ausleger, wo die Karte sie nennt
     kraene: kraene.map((k) => [...punkte(k)[0], parseFloat(k.tags.height) || 0]).filter((k) => pointIn(terminal, k[0], k[1])),
     // Höhe nach Geschossen, sonst 14 m geschätzt

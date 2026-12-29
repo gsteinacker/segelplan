@@ -132,3 +132,20 @@ export function speicherstadt(w: Extract<Wahrzeichen, { art: 'speicher' }>): THR
   });
   return o.bauen((material ??= fassadenMaterial('speicher', MALEN)));
 }
+
+/** Wasserschloss (HHLA: 1905 bis 1907) auf der Spitze zwischen zwei Fleeten. Grundriss 33 × 12 m aus OpenStreetMap; Höhen, Giebel, Zahl und Lage der Türme geschätzt (Modell) */
+export function wasserschloss(): THREE.Mesh {
+  const o = new Bau(), stein = ZIEGEL[0], L = 15.5, B = 6, T = 11, F = 18, G = GIEBEL + 1, gruen = KUPFER[0];
+  o.waende([[-L, -B], [L, -B], [L, B], [-L, B]], -1, T, stein, WAND, 0.11);
+  for (const s of [1, -1]) o.flaeche(s > 0 ? [[L + 0.4, -B - 0.4, T - 0.3], [L + 0.4, 0, F], [-L - 0.4, 0, F], [-L - 0.4, -B - 0.4, T - 0.3]].reverse() as P3[] : [[L + 0.4, B + 0.4, T - 0.3], [L + 0.4, 0, F], [-L - 0.4, 0, F], [-L - 0.4, B + 0.4, T - 0.3]] as P3[], gruen, DACH);
+  // Staffelgiebel an beiden Stirnseiten und je ein Quergiebel zum Fleet
+  for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const b = B - k * 1.5, z = T + k * 2; o.waende([[s * L - 0.35, -b], [s * L + 0.35, -b], [s * L + 0.35, b], [s * L - 0.35, b]], z, z + 2, stein, G); o.deckel([[s * L - 0.35, -b], [s * L + 0.35, -b], [s * L + 0.35, b], [s * L - 0.35, b]], z + 2, '#4a3630', G); }
+  for (const s of [1, -1]) for (let k = 0; k < 3; k++) { const b = 3.4 - k * 1.1, z = T - 0.5 + k * 1.9, y = s * (B - 1.2); o.waende([[-b, y - 1.4], [b, y - 1.4], [b, y + 1.4], [-b, y + 1.4]], z, z + 1.9, stein, G); o.deckel([[-b, y - 1.4], [b, y - 1.4], [b, y + 1.4], [-b, y + 1.4]], z + 1.9, '#4a3630', G); }
+  // Ecktürme mit spitzen Kupferhelmen, der eine höher
+  for (const [x, y, r, h, helm] of [[-L, -B, 2.6, 17, 11], [-L, B, 2, 13.5, 8], [L, -B, 2, 13.5, 8]]) {
+    const ring = (q: number): [number, number][] => Array.from({ length: 8 }, (_, i) => [x + q * Math.cos((i * Math.PI) / 4 + 0.39), y + q * Math.sin((i * Math.PI) / 4 + 0.39)]);
+    o.waende(ring(r), -1, h, stein, G); const e = ring(r + 0.35); o.deckel(e, h, '#4a3630', G, true);
+    e.forEach((a, i) => { const b = e[(i + 1) % 8]; o.flaeche([[...a, h], [...b, h], [x, y, h + helm]], gruen, DACH); });
+  }
+  return o.bauen((material ??= fassadenMaterial('speicher', MALEN)));
+}

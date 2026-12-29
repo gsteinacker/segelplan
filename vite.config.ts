@@ -21,7 +21,8 @@ export default defineConfig({
     name: 'version',
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'segelschule/version.json', source: JSON.stringify({ commit, gebaut: new Date().toISOString() }) }); },
   }],
-  server: { open: '/segelschule/' },
+  // Arbeitskopien von Assistenten liegen im Projektordner: Ihre Änderungen dürfen die Seiten hier nicht neu laden
+  server: { open: '/segelschule/', watch: { ignored: ['**/.claude/**'] } },
   build: {
     assetsDir: 'segelschule/assets',
     rollupOptions: {

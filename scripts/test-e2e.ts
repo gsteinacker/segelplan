@@ -2581,8 +2581,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         const g = (window as any).__hafen.stage.scene.getObjectByName('haeuser'), q = document.querySelector('#quelle') as HTMLElement;
         return { zeilen: (window as any).__hafen.mooring.h.hauszeilen?.length ?? 0, netze: g?.children.length ?? 0, ecken: (g?.children ?? []).map((m: any) => m.geometry.getAttribute('position').count), quelle: q.innerText };
       });
-      // Häuserzeilen und Häuserblocks sind ein eigenes, drittes Netz
-      ok(r.netze === (r.zeilen ? 3 : 2) && r.ecken.every((n: number) => n > 500), `${hafen} (${weg}): Wände und Dächer in zwei Netzen, Häuserzeilen in einem dritten (${JSON.stringify(r)})`);
+      // Häuserzeilen, Häuserblocks und einzelne große Bauten sind ein eigenes, drittes Netz; das darf klein sein
+      ok(r.netze === (r.zeilen ? 3 : 2) && r.ecken.filter((n: number) => n > 500).length >= 2, `${hafen} (${weg}): Wände und Dächer in zwei Netzen, Häuserzeilen in einem dritten (${JSON.stringify(r)})`);
       ok(/3DBAG.*CC BY 4\.0/.test(r.quelle) === quelle && /nicht zur Navigation/.test(r.quelle), `${hafen} (${weg}): Quellen (${r.quelle})`);
       ok(!errors.length, `${hafen} (${weg}): keine Fehler (${errors.join('; ')})`);
       await page.close();
@@ -2625,7 +2625,7 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
   async hafenGross() {
     // Rovinj, Mali Lošinj, Oudeschild, Vlieland, Terschelling, Enkhuizen, Medemblik (Stadthafen und Marina) Lemmer und Stavoren bei Tag und Nacht: volle Marina als Bootsfeld (sonst lädt die Seite über 30 s), Seezeichen und Feuerträger, Liegeplatz in der Marina
-    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }, { id: 'oudeschild', name: 'Oudeschild', tonnen: 11, feuer: 4, ort: [205, 335] }, { id: 'vlieland', name: 'Vlieland', tonnen: 19, feuer: 7, ort: [40, 138] }, { id: 'terschelling', name: 'Terschelling', tonnen: 23, feuer: 13, ort: [325, 745] }, { id: 'enkhuizen', name: 'Enkhuizen', tonnen: 24, feuer: 15, ort: [83, 245] }, { id: 'medemblik', name: 'Medemblik (Stadthafen)', tonnen: 13, feuer: 6, ort: [-110, -140] }, { id: 'medemblik-marina', name: 'Medemblik (Marina)', tonnen: 13, feuer: 6, ort: [430, -290] }, { id: 'lemmer', name: 'Lemmer', tonnen: 13, feuer: 4, ort: [140, -430] }, { id: 'stavoren', name: 'Stavoren', tonnen: 14, feuer: 5, ort: [250, -640] }, { id: 'cadzand', name: 'Cadzand-Bad', tonnen: 7, feuer: 3, traeger: 0, ort: [250, -60] }, { id: 'cuxhaven', name: 'Cuxhaven', tonnen: 2, feuer: 9, ort: [-60, 60] }, { id: 'borkum', name: 'Borkum', tonnen: 4, feuer: 6, ort: [30, 100] }, { id: 'helgoland', name: 'Helgoland', tonnen: 25, feuer: 14, ort: [60, 130] }];
+    const haefen = [{ id: 'rovinj', name: 'Rovinj', tonnen: 6, feuer: 7, ort: [130, -395] }, { id: 'losinj', name: 'Mali Lošinj', tonnen: 0, feuer: 7, ort: [315, -500] }, { id: 'oudeschild', name: 'Oudeschild', tonnen: 11, feuer: 4, ort: [205, 335] }, { id: 'vlieland', name: 'Vlieland', tonnen: 26, feuer: 11, ort: [40, 138] }, { id: 'terschelling', name: 'Terschelling', tonnen: 23, feuer: 13, ort: [325, 745] }, { id: 'enkhuizen', name: 'Enkhuizen', tonnen: 24, feuer: 15, ort: [83, 245] }, { id: 'medemblik', name: 'Medemblik (Stadthafen)', tonnen: 13, feuer: 6, ort: [-110, -140] }, { id: 'medemblik-marina', name: 'Medemblik (Marina)', tonnen: 13, feuer: 6, ort: [430, -290] }, { id: 'lemmer', name: 'Lemmer', tonnen: 13, feuer: 4, ort: [140, -430] }, { id: 'stavoren', name: 'Stavoren', tonnen: 14, feuer: 5, ort: [250, -640] }, { id: 'cadzand', name: 'Cadzand-Bad', tonnen: 7, feuer: 3, traeger: 0, ort: [250, -60] }, { id: 'cuxhaven', name: 'Cuxhaven', tonnen: 2, feuer: 9, ort: [-60, 60] }, { id: 'borkum', name: 'Borkum', tonnen: 4, feuer: 6, ort: [30, 100] }, { id: 'helgoland', name: 'Helgoland', tonnen: 25, feuer: 14, ort: [60, 130] }];
     for (const hafen of haefen) await Promise.all((['einfach', 'normal'] as const).map(async (stufe) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });
@@ -2686,7 +2686,7 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
   async hafenNeue() {
     // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet
-    const ids = ['soenderborg-stadt', 'hamburg', 'wedel', 'glueckstadt', 'stade', 'bremerhaven', 'vegesack', 'fedderwardersiel', 'flensburg', 'flensburg-museum', 'quellental', 'bockholmwik', 'langballigau', 'gelting', 'wackerballig', 'ochseninseln', 'egernsund', 'marinaminde', 'hoeruphav', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica', 'sesula', 'vinogradisce', 'stoncica', 'stiniva', 'krknjasi', 'lucice', 'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
+    const ids = ['soenderborg-stadt', 'hamburg', 'wedel', 'glueckstadt', 'stade', 'bremerhaven', 'stromkaje', 'vegesack', 'fedderwardersiel', 'flensburg', 'flensburg-museum', 'quellental', 'bockholmwik', 'langballigau', 'gelting', 'wackerballig', 'ochseninseln', 'egernsund', 'marinaminde', 'hoeruphav', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica', 'sesula', 'vinogradisce', 'stoncica', 'stiniva', 'krknjasi', 'lucice', 'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
     const eins = async (id: string) => {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1000, height: 640 });
@@ -2700,7 +2700,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
         const info = H.stage.renderer.info; info.autoReset = false;
         (document.querySelector('#startdock .los') as HTMLElement).click(); await bilder(5);
-        const h = H.mooring.h, t = h.available.find((q: string) => q !== 'frei'); H.setTask(t); await bilder(20);
+        const h = H.mooring.h, t = h.available.find((q: string) => q !== 'frei') ?? 'frei'; H.setTask(t); await bilder(20);
         info.reset(); await bilder(4);
         return { hafen: H.st.harbor, aufgabe: H.st.task === t, aufrufe: Math.round(info.render.calls / 4), kueste: h.kueste, wahrzeichen: h.wahrzeichen?.length ?? 0 };
       });

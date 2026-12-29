@@ -141,8 +141,12 @@ export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; 
   /** Elbphilharmonie: gemauerter Speicher auf dem Umriss pts (Weltkoordinaten) bis h1, darüber zurückgesetzte Fuge und Glasbau mit Wellendach bis h; x, y: Mitte */
   /** Speicherstadt: Häuser einer Zeile als [u0, u1, Südwand, Nordwand links, Nordwand rechts, Traufe, First, brauner statt grüner Kupfer]; u, v: Achsen des Hafenplans, um psiDeg gedreht */
   | { art: 'speicher'; x: number; y: number; psiDeg: number; haeuser: [number, number, number, number, number, number, number, true?][] }
+  /** Wasserschloss in der Speicherstadt: Form steht in src/view/speicherstadt.ts */
+  | { art: 'wasserschloss'; x: number; y: number; psiDeg: number }
   /** Atlantic Hotel Sail City, Bremerhaven: Form steht in src/view/bremerhaven.ts */
   | { art: 'segelturm'; x: number; y: number; psiDeg: 0 }
+  /** Klimahaus Bremerhaven: Glashülle auf dem Umriss pts (m im Hafenplan), h hoch */
+  | { art: 'klimahaus'; x: number; y: number; psiDeg: 0; h: number; pts: [number, number][] }
   /** Columbus-Center, Bremerhaven: Sockel bis h auf dem Umriss pts, darauf Hochhausteile [Höhe, Umriss] und Dachaufbauten [x, y, Höhe, von], alles in m im Hafenplan */
   | { art: 'columbus'; x: number; y: number; psiDeg: 0; h: number; pts: [number, number][]; tuerme: [number, [number, number][]][]; aufbau: [number, number, number, number][] }
   | { art: 'elbphilharmonie'; x: number; y: number; psiDeg: 0; h1: number; h: number; pts: [number, number][] }
@@ -224,7 +228,8 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
     return w.art === 'treppenkirche' ? Math.abs(u) < w.l && Math.abs(v) < w.b / 2 : u > 0 && u < w.l && v > 0 && v < w.t + 2;
   }
   if (w.art === 'segelturm') return d < 16;
-  if (w.art === 'columbus') return punktIn(w.pts, px, py);
+  if (w.art === 'wasserschloss') return d < 14;
+  if (w.art === 'columbus' || w.art === 'klimahaus') return punktIn(w.pts, px, py);
   if (w.art === 'speicher') {
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = px * c + py * s, v = -px * s + py * c;
     return w.haeuser.some(([u0, u1, s0, nl, nr]) => u > u0 && u < u1 && v > s0 && v < Math.max(nl, nr));
@@ -265,6 +270,8 @@ export interface Umgebung { baeume: [number, number][]; /** eigens als Palmen ei
 export interface Seehafen {
   kaje: [number, number][]; terminal: [number, number][]; /** übrige Hafenflächen: dort stehen keine erfundenen Häuser und Bäume */ flaechen: [number, number][][]; kraene: [number, number, number][]; hallen: { h: number; pts: [number, number][] }[];
   schiffe: { art: 'container' | 'autos' | 'kreuzfahrt'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string }[];
+  /** Man fährt direkt davor: Container, Brücken und Kaje genauer */
+  nah?: true;
 }
 export type Kleinteil = 'bank' | 'tisch' | 'laterne' | 'mast' | 'kran' | 'schaukel' | 'ring' | 'leiter';
 

@@ -30,7 +30,7 @@ for (const twa of [40, 50, 70, 90, 120, 150, 175]) {
   console.log(`TWA ${twa}: heur ${f(res0.speed / KN, 2)} kn -> opt ${f(res.speed / KN, 2)} kn, heel ${f(res.heel)}°, leeway ${f(res.res!.leeway)}°, helm ${f(res.res!.helm)}°, AWA ${f(res.aero.awa)} AWS ${f(res.aero.aws)}  [solve ${f(t1 - t0, 0)}ms opt ${f(t2 - t1, 0)}ms]`);
   for (const s of res.aero.sails) console.log(`   ${s.geom.label.padEnd(14)} A=${f(s.area)} drive=${f(s.drive, 0)} side=${f(s.side, 0)} sheet=${f(s.geom.trim.sheet)} tw=${f(s.geom.trim.twist)} cam=${f(s.shape.camber, 3)} sep=${f(s.sepMean, 2)} luff=${f(s.luffMean, 2)} tt=${s.strips.map(x => x.telltale[0]).join('')}`);
   // Die Faustregel-Schätzung darf das Boot nicht in den Treibzustand schicken (war bei 40° der Fall: 0,7 kn)
-  if (res0.speed < 0.75 * res.speed) { console.log(`   ABWEICHUNG: Schätzung nur ${f((100 * res0.speed) / res.speed, 0)} % der optimierten Fahrt`); process.exitCode = 1; }
+  if (res0.speed < 0.75 * res.speed) { console.log(`   FEHLER: Schätzung nur ${f((100 * res0.speed) / res.speed, 0)} % der optimierten Fahrt`); process.exitCode = 1; }
   console.log(`   R: rf ${f(res.res!.rf, 0)} rr ${f(res.res!.rr, 0)} ri ${f(res.res!.ri, 0)} rud ${f(res.res!.rRudder, 0)}  GM=${f(res.hydro.gm, 2)}`);
 }
 
@@ -42,7 +42,7 @@ if (dran()) {
   const w: WindState = { mode: 'segeln', tws: 25, twa: 55, aws: 0, awa: 0, crew: 0, maxHeel: 40 };
   const r = solveVPP(aug, optimizeTrim(aug, heuristicTrims(aug, DEFAULT_TRIMS, w), w), w);
   const ok = r.heel >= 22 && r.heel <= 34 && r.speed / KN > 6;
-  console.log(`Auguste, Genua 2 + Besan, Böe 6 Bft: ${(r.speed / KN).toFixed(1)} kn, ${r.heel.toFixed(0)}° (Bericht: 25–30°, > 6 kn) ${ok ? 'OK' : 'ABWEICHUNG'}`);
+  console.log(`Auguste, Genua 2 + Besan, Böe 6 Bft: ${(r.speed / KN).toFixed(1)} kn, ${r.heel.toFixed(0)}° (Bericht: 25–30°, > 6 kn) ${ok ? 'OK' : 'FEHLER'}`);
   if (!ok) process.exitCode = 1;
 }
 
@@ -79,7 +79,7 @@ if (dran()) {
       checks.push([`Bugstrahl 90° in ${t.toFixed(0)} s (6–40), bei 4 kn ${Math.round((100 * f0) / pb.bowThrust)} %`, t > 6 && t < 40 && f0 < 0.3 * pb.bowThrust]);
     }
     const bad = checks.filter(([, ok]) => !ok);
-    console.log(`Hafen ${b.name}: ${checks.map(([t]) => t).join(', ')} ${bad.length ? 'ABWEICHUNG' : 'OK'}`);
+    console.log(`Hafen ${b.name}: ${checks.map(([t]) => t).join(', ')} ${bad.length ? 'FEHLER' : 'OK'}`);
     if (bad.length) process.exitCode = 1;
   }
 }
@@ -95,7 +95,7 @@ if (dran()) {
   const h = buildHarbor(b);
   const dt = 1 / 120;
   const calm = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] };
-  const report = (name: string, ok: boolean, txt: string) => { console.log(`Hafen ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Hafen ${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
 
   // Seitenwind 20 kn querab, Kurs halten: langsam starker Versatz, mit Fahrt wenig
   const cross = (thr: number) => {
@@ -270,7 +270,7 @@ if (dran()) {
       const need = Math.min(deepest + 0.3, g.harbourDepth);
       const shallow = spots.map(([n, x, y]) => [n, depthAt(g, x, y)] as const).filter(([, d]) => d < need - 0.05);
       report(`${cfg.name}: Tiefe`, !shallow.length, shallow.length ? `zu flach: ${shallow.map(([n, d]) => `${n} ${d.toFixed(1)} m`).join(', ')}` : `Start, Box und Kai ≥ ${need.toFixed(1)} m`);
-      if (!hh.available.includes('box')) { report(`${cfg.name}: Liegeplätze`, hh.available.includes('laengsseits') || !!cfg.anker, `keine Boxen, Längsseits ${hh.available.includes('laengsseits') ? 'ja' : 'nein'}`); continue; }
+      if (!hh.available.includes('box')) { report(`${cfg.name}: Liegeplätze`, hh.available.includes('laengsseits') || !!cfg.anker || !!cfg.nurFrei, `keine Boxen, Längsseits ${hh.available.includes('laengsseits') ? 'ja' : 'nein'}`); continue; }
       const t = hh.tasks.box, z = t.zone!, c = Math.cos(z.psi), sn = Math.sin(z.psi);
       if (cfg.liegen === 'muring') {
         // rückwärts an den Steg: aus 6 m Abstand achteraus, erst beide Achterleinen, dann die Muring
@@ -329,7 +329,7 @@ if (dran()) {
   const { DEFAULT_TRIMS } = await import('../src/model/rig');
   const { MESH_COARSE } = await import('../src/physics/aero');
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-  const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
   const D = Math.PI / 180, dt = 1 / 60, windFrom = Math.PI / 2;
   const env = { windSpeed: 12 * KN, windFrom, current: [0, 0] as [number, number] };
   for (const id of ['hr352', 'vindo50ketch', 'performance36']) {
@@ -393,7 +393,7 @@ if (dran()) {
 
 // Gezeitenmodell Deutsche Bucht (Modell): Form der Tidenkurve, Kartennull, Anschlussorte wie die Tabellenrechnung, Strom, Windstau
 if (dran()) {
-  const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
   const t0 = Date.UTC(2027, 0, 1), t1 = Date.UTC(2028, 0, 1), ex = extremes(helgoland, t0, t1);
   let rise = 0, fall = 0, nr = 0, nf = 0;
   for (let i = 1; i < ex.length; i++) { const d = (ex[i].t - ex[i - 1].t) / 3600e3; if (ex[i].hw) { rise += d; nr++; } else { fall += d; nf++; } }
@@ -417,7 +417,7 @@ if (dran()) {
 
 // Gezeitenmodell Kanalinseln (Modell): Hub St Helier, Kartennull, Alderney Race
 if (dran()) {
-  const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Gezeiten ${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
   setzeGezeitengebiet('kanalinseln');
   const t0 = Date.UTC(2027, 0, 1), t1 = Date.UTC(2028, 0, 1), ex = extremes(helgoland, t0, t1);
   const hubs = ex.slice(1).map((e, i) => Math.abs(e.h - ex[i].h)), maxHub = Math.max(...hubs), minHub = Math.min(...hubs);
@@ -446,7 +446,7 @@ if (dran()) {
   const THREE = await import('three');
   const { buildHull } = await import('../src/view/hull');
   const { buildHydro } = await import('../src/physics/hydro');
-  const report = (name: string, ok: boolean, txt: string) => { console.log(`Rumpf ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Rumpf ${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
   const ray = new THREE.Raycaster();
   for (const b of HARBOR_BOATS.filter((x) => x.hull.bowThruster)) {
     const g = buildHull(b, buildHydro(b));
@@ -471,7 +471,7 @@ if (dran()) {
 if (dran()) {
   const { buildSailModel } = await import('../src/physics/sailForces'), { mitReff } = await import('../src/model/reff'), { dauer, Segelarbeit } = await import('../src/hafen/segelarbeit');
   const { buildManeuverParams, KN, kraengungAmWind } = await import('../src/physics/maneuver');
-  const report = (name: string, ok: boolean, txt: string) => { console.log(`Reffen ${name}: ${txt} ${ok ? 'OK' : 'ABWEICHUNG'}`); if (!ok) process.exitCode = 1; };
+  const report = (name: string, ok: boolean, txt: string) => { console.log(`Reffen ${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
   for (const b of HARBOR_BOATS.filter((x) => !x.motor)) {
     const h = ([0, 1, 2] as const).map((n) => { const p = buildManeuverParams(b); p.sails = buildSailModel(mitReff(b, { head: n, main: n })); return kraengungAmWind(p, 24 * KN); });
     report(b.id, h[0] - h[1] > 2 && h[1] - h[2] > 2 && h[2] < 29, `Krängung am Wind bei 24 kn ${h.map((v) => v.toFixed(0)).join('° / ')}° (voll / 1. / 2. Reff)`);

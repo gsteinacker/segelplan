@@ -121,6 +121,8 @@ export interface PlanConfig {
   stadtkai?: boolean | number;
   /** Ankerbucht: Ankerplätze anderer Boote (Ort des Ankers) und der freie Platz für die eigene Aufgabe mit Radius (m); erzeugt, nicht nach Vorbild */
   anker?: { lieger: P[]; platz: P; r: number; text: string };
+  /** kein Liegeplatz für Sportboote: nur freies Fahren, keine Aufgabe */
+  nurFrei?: true;
   /** Hinweis im Text zum freien Fahren */
   hinweis?: string;
   /** Geschosse der Häuser ohne Angabe in der Karte, von … bis (geschätzt, nur Bild); sonst nach Land */
@@ -147,6 +149,8 @@ export interface PlanConfig {
   windraeder?: import('../harbor').Windrad[];
   /** Schiffe an den Kajen des Seehafens am Horizont; Kräne und Hallen dazu stehen in seehafen.json */
   seeschiffe?: import('../harbor').Seehafen['schiffe'];
+  /** Kräne und Hallen gehören in seehafen.json zu diesem Hafen; sie werden auf den eigenen Nullpunkt umgerechnet, die Schiffe sind Hindernisse */
+  seehafenVon?: string;
   /** gepflasterte Viertel, siehe Harbor */
   pflaster?: [number, number][][];
   /** Umriss einer breiten, gepflasterten Uferpromenade (Riva) */
@@ -458,6 +462,13 @@ const HAMBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'speicher', x: 830, y: -62, psiDeg: 6.5, haeuser: [[717.1, 734.1, -170.8, -140.5, -139, 20, 28], [734.1, 757, -170.8, -139, -139.2, 17.5, 24], [757, 780.3, -170.9, -139.2, -142.9, 17.5, 24], [780.3, 810.3, -170.9, -142.9, -147.6, 17, 24, true], [810.3, 841, -171, -147.6, -152.8, 15, 22], [841, 871.7, -171.1, -152.8, -155.1, 14, 21], [871.7, 885.1, -171.1, -155.1, -155, 13, 20], [885.1, 917.7, -170.9, -155, -154.7, 13, 21]] },
   { art: 'speicher', x: 969, y: -53, psiDeg: 6.5, haeuser: [[923.8, 951, -171.2, -154.3, -153.7, 13, 21], [951, 976.6, -170.9, -153.7, -152.8, 13, 21], [976.6, 990.2, -170, -152.8, -152.4, 13, 19]] },
   { art: 'speicher', x: 874, y: -112, psiDeg: 6.5, haeuser: [[793.1, 817.8, -223.8, -195.8, -195.7, 14.5, 18, true], [817.8, 846.8, -223.8, -195.7, -196.1, 18, 24], [846.8, 866.8, -223.8, -196.1, -196.2, 18, 24], [866.8, 882.4, -223.8, -196.2, -196.1, 18, 24], [882.4, 897, -223.9, -196.1, -196.3, 18, 24], [897, 919, -224, -196.3, -196.3, 18, 24]] },
+  // Blöcke P bis X im Osten: Reihen aus den Grundrissen gerechnet, Dachhöhe meist geschätzt (die Karte nennt 1 bis 2 m); Block H und S/T bleiben gewöhnliche Häuser
+  { art: 'speicher', x: 1136, y: 75, psiDeg: 30.3, haeuser: [[951.5, 985.3, -524.2, -497.7, -497.7, 21, 28, true], [985.3, 1019.8, -524.6, -498, -498, 21, 28, true], [1019.8, 1054.4, -524.7, -498.3, -498.3, 21, 28, true], [1054.4, 1080.7, -524.7, -498.6, -498.6, 21, 28, true]] },
+  { art: 'speicher', x: 1135, y: 12, psiDeg: 26.9, haeuser: [[985.9, 1000.3, -517.3, -489.5, -489.5, 18, 24], [1000.3, 1011.6, -517.4, -489.6, -489.6, 18, 24], [1011.6, 1022.9, -517.6, -489.7, -489.7, 18, 24], [1022.9, 1035.6, -517.8, -489.8, -489.8, 21, 27], [1035.6, 1047.3, -518, -490, -490, 21, 27]] },
+  { art: 'speicher', x: 1293, y: 83, psiDeg: 19.7, haeuser: [[1171.5, 1195.5, -374.9, -344.7, -344.7, 20, 25, true], [1195.5, 1212.8, -372.5, -345.4, -345.4, 20, 25, true], [1212.8, 1229.6, -370.5, -345.8, -345.8, 20, 25, true], [1229.6, 1246.6, -369.2, -346.5, -346.5, 20, 25, true], [1246.6, 1267.3, -367.3, -346.7, -346.7, 20, 25, true], [1267.3, 1280.9, -364.7, -347.5, -347.5, 20, 25, true], [1280.9, 1291.7, -362.9, -348.4, -348.4, 20, 25, true], [1291.7, 1313.3, -361.3, -349.2, -349.2, 11, 16, true]] },
+  { art: 'speicher', x: 1339, y: 45, psiDeg: 26.5, haeuser: [[1162.5, 1179.9, -568, -544.7, -544.7, 21, 26, true], [1179.9, 1196.5, -567.9, -544.9, -544.9, 21, 26, true], [1196.5, 1212.9, -568.4, -545, -545, 21, 26, true], [1212.9, 1229.5, -568.5, -545.2, -545.2, 21, 26, true], [1229.5, 1245.9, -568.5, -545, -545, 21, 26, true], [1245.9, 1259.4, -568.6, -545, -545, 21, 26, true]] },
+  { art: 'speicher', x: 1445, y: 98, psiDeg: 26.4, haeuser: [[1270.8, 1287.5, -566, -542, -542, 21, 26, true], [1287.5, 1304.1, -566, -542, -542, 21, 26, true], [1304.1, 1321.2, -566.1, -542.1, -542.1, 21, 26, true], [1321.2, 1337.8, -566.1, -542.1, -542.1, 21, 26, true], [1337.8, 1354.6, -566.3, -542.2, -542.2, 21, 26, true], [1354.6, 1371.5, -566.3, -542.3, -542.3, 21, 26, true], [1371.5, 1388.3, -566.4, -542.3, -542.3, 21, 26, true], [1388.3, 1404.7, -566.4, -542.4, -542.4, 21, 26, true]] },
+  { art: 'wasserschloss', x: 1403.5, y: 117.5, psiDeg: 26.6 },
   // Kesselhaus: zwei stählerne Schornsteine, 40 m (OpenStreetMap)
   ...[[753.3, -127.7], [785.3, -124.5]].map(([x, y]) => ({ art: 'schaft' as const, x, y, psiDeg: 0 as const, r: 0.95, h: 40, farbe: '#9aa0a2' })),
 ];
@@ -494,6 +505,8 @@ const BREMERHAVEN_SEESCHIFFE: NonNullable<PlanConfig['seeschiffe']> = [
   { art: 'kreuzfahrt', x: -1504, y: 1742, psiDeg: 119.5, l: 300, b: 38, farbe: '#eef0ef' },
   { art: 'autos', x: -1541, y: 3672, psiDeg: 85.2, l: 200, b: 32, farbe: '#2b4a6b' },
 ];
+/** dieselben Containerschiffe im Ausschnitt „Stromkaje“: der Ursprung liegt 3271 m westlich und 3869 m nördlich */
+const STROMKAJE_SCHIFFE = BREMERHAVEN_SEESCHIFFE.map((s) => ({ ...s, x: s.x + 3271, y: s.y - 3869 }));
 /** Simon-Loschen-Leuchtturm (37 m) und Radarturm (114 m): Lage und Höhe aus OpenStreetMap, Form vereinfacht */
 const BREMERHAVEN_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: -323.5, y: 257, psiDeg: 66, b: 7, h: 27, helm: 10, dach: '#5f7d6e', wand: '#a4603f', laterne: true },
@@ -504,6 +517,7 @@ const BREMERHAVEN_BAUTEN: Wahrzeichen[] = [
   // Atlantic Hotel Sail City: Dach 86 m, mit Mast 147 m; Columbus-Center: drei Hochhäuser mit 88, 78 und 58 m. Höhen aus Wikipedia, Grundrisse der Teile aus OpenStreetMap;
   // welcher Turm welche Höhe hat, folgt aus den Geschossen der Karte, die Höhe der Stufen ist daraus umgerechnet; Sockel (zwei Parkdecks, zwei Ladengeschosse) und Dachaufbauten geschätzt
   { art: 'segelturm', x: -85, y: -132, psiDeg: 0 },
+  { art: 'klimahaus', x: -36, y: -88, psiDeg: 0, h: 30, pts: [[-79.4, -53.9], [-80, -61.2], [-79.4, -69.1], [-76.6, -81.7], [-71.3, -94.4], [-63.5, -110.6], [-50.9, -130.7], [-46.9, -134.5], [-41.5, -138.3], [-33.7, -140.8], [-24.5, -141.2], [-17.5, -139], [-9.8, -135.2], [0.7, -126.8], [5.2, -121.3], [8.6, -114.3], [8.2, -102.5], [5.4, -92.4], [0.2, -81.1], [-11.1, -64.5], [-18.8, -54.8], [-27.3, -45.4], [-33.7, -39.2], [-42, -34.9], [-50.5, -34.5], [-58.1, -35.9], [-66.3, -39.5], [-72.9, -43.9], [-76.9, -48]] },
   { art: 'columbus', x: 170, y: -130, psiDeg: 0, h: 13, pts: [[272.7, -331.6], [316.5, -306.2], [312.1, -299.4], [276, -236.4], [264.9, -217.9], [265.8, -217.3], [175.3, -58.3], [152.6, -71.1], [101.9, 17.9], [62, -4.4], [110, -88.8], [123.8, -81], [164.3, -152.2], [150, -159.9], [250.5, -334], [252.8, -332.7], [262.9, -332.3]], aufbau: [[203, -178, 82, 78], [252, -252, 92, 86], [266, -270, 85, 73], [101, -13, 61.5, 50], [112, -45, 58, 54]], tuerme: [
     [78.0, [[184.7, -149], [188.1, -155], [189.1, -154.4], [191.3, -158.2], [192.6, -157.5], [197.5, -166.2], [195.7, -167.2], [206.7, -186.9], [208.7, -185.8], [210, -188.2], [212.5, -186.8], [214.5, -190.4], [213, -191.3], [216.3, -197.2], [214.3, -198.3], [218.9, -206.4], [204.2, -214.2], [171.4, -155.9], [174.5, -154.6]]],
     [50.8, [[123.9, -47.2], [126.4, -45.9], [131.4, -54.3], [130, -55.1], [132.5, -59.3], [130.6, -60.4], [131.4, -61.7], [127.1, -64.1], [126.9, -62.6], [128.3, -61.3], [124.8, -55.3], [127.8, -53.7]]],
@@ -545,6 +559,7 @@ const VERKEHR: Record<string, Fahrweg[]> = {
   wedel: [{ weg: [[-1900, -300], [-480, -305], [-324, -380], [-85, -537], [17, -570], [1104, -558], [1440, -572], [1560, -620], [1900, -880]], spur: 60, schiffe: ['container', 'frachter', 'schlepper', 'polizei'] }],
   glueckstadt: [{ weg: [[-632, 1233], [-853, 993], [-886, 825], [-856, 705], [-790, 585], [-449, 237], [-328, 94], [-298, 37], [-285, -54], [-315, -279], [-250, -879], [-37, -1335]], spur: 35, schiffe: ['frachter', 'schlepper', 'binnenschiff', 'kutter'] }],
   cuxhaven: [{ weg: [[-900, 1500], [-236, 1021], [200, 690], [420, 390], [560, 20], [800, -400], [954, -700], [1294, -1171]], spur: 55, schiffe: ['container', 'kutter', 'frachter', 'seenotretter', 'schlepper'] }],
+  stromkaje: [{ weg: [[1080, -1280], [560, -355], [230, 230], [-330, 1225]], spur: 60, schiffe: ['container', 'schlepper', 'frachter', 'seenotretter', 'container', 'kutter'], zuerst: 'container' }],
   bremerhaven: [{ weg: [[-1470, 1500], [-1440, 915], [-1354, 723], [-841, 207], [-745, 43], [-690, -165], [-600, -480], [-480, -717], [-462, -1377]], spur: 45, schiffe: ['container', 'schlepper', 'seenotretter', 'frachter', 'kutter'] }],
   // Die Fähre legt auf der Vegesacker Seite in der Bucht neben ihrem Ponton an (OpenStreetMap), gegenüber am Ufer von Lemwerder (Stelle geschätzt)
   vegesack: [{ weg: [[-1579, 237], [-823, 162], [-571, 109], [-391, 48], [-259, -15], [45, -230], [136, -320], [204, -415], [358, -751], [421, -1015], [440, -1400]], spur: 28, schiffe: ['frachter', 'schlepper', 'binnenschiff', 'polizei'] },
@@ -1576,7 +1591,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'vlieland', stadtkai: true, name: 'Vlieland', land: 'NL', laden: () => import('./vlieland.json'), gemessen: () => import('../haeuser/vlieland.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'], naturufer: true,
     // Leitwand an der Einfahrt und Laufsteg am Damm: Dort bleibt die Fahrgasse vor den Stegköpfen frei
-    ohnePlaetze: [{ x0: 60, y0: -120, x1: 200, y1: 25 }, { x0: 0, y0: 0, x1: 76, y1: 85 }, { x0: -60, y0: 85, x1: 8, y1: 132 }, { x0: 8, y0: 85, x1: 31, y1: 106 }],
+    ohnePlaetze: [{ x0: -1181, y0: -300, x1: -640, y1: 130 }, { x0: 60, y0: -120, x1: 200, y1: 25 }, { x0: 0, y0: 0, x1: 76, y1: 85 }, { x0: -60, y0: 85, x1: 8, y1: 132 }, { x0: 8, y0: 85, x1: 31, y1: 106 }],
+    // Fähre „Vlieland“ (2005), 68 × 17 m (maritimeoptima.com, gelesen 2026-12-29), am Anleger von Oost-Vlieland; auf der tiefen Westseite, Lage an der Kaikante geschätzt, Farben wie die Fähre in Terschelling
+    schiffe: [{ art: 'faehre', form: 'katamaran', x: -934, y: 25, psiDeg: 130.7, l: 68, b: 17, farbe: '#20407c', schlot: '#c8352c', flagge: 'NL' }],
     // vor den Molenköpfen, Kurs auf die Lücke zwischen rotem und grünem Feuer
     start: { x: 230, y: -210, psiDeg: 122 },
     // Tiefen im Hafen und in der Rinne sind Richtwerte (geschätzt)
@@ -2188,6 +2205,16 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       aus: { unten: [[-317, 218], [-345, 185], [-385, 125], [-425, 78], [-500, 60], [-640, 10]], oben: [[-279, 257], [-258, 290], [-262, 340], [-290, 430], [-330, 500]] } },
     box: [-330, 410], boxText: 'an den Stegen der Marina', quay: [-256, 432], quayText: 'an der Ostkaje',
     hinweis: 'Durch die Sportbootschleuse neben dem Simon-Loschen-Leuchtturm geht es in den Neuen Hafen, dort liegt das Schulschiff Deutschland. Dargestellt ist halbe Tide: In der Schleuse geht es rund zwei Meter hinauf. Welche Museumsschiffe wie aussehen, ist vereinfacht. Im echten Hafen war die Schleuse ab Oktober 2026 für eine Überholung gesperrt. Tiefen sind Richtwerte.',
+  },
+  {
+    // Weser vor dem Containerterminal, Karte und Tiefen wie überall, Brücken, Kaje und Hallen aus seehafen.json. Schiffe wie in Bremerhaven, dieselben Plätze.
+    // Tidenhub 3,8 m wie Bremerhaven (src/physics/tide.ts), Strom geschätzt; der Flutstrom setzt längs der Kaje stromauf
+    id: 'stromkaje', name: 'Bremerhaven (Stromkaje)', land: 'DE', laden: () => import('./stromkaje.json'), dunst: 0.0005, flaggen: ELBE, seehafenVon: 'bremerhaven', nurFrei: true, eben: true,
+    seeschiffe: STROMKAJE_SCHIFFE, pflaster: [[[40, 1000], [1160, -990], [1160, 1000]]],
+    start: { x: 640, y: -480, psiDeg: 119.4 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    tide: { hub: 3.8, strom: 2.5, flutNach: 150.6, still: [] },
+    hinweis: 'Knapp fünf Kilometer Kaje mit Containerbrücken am Stück. Festmachen kann man hier nicht: Bleib vom Kai und von den Liegeplätzen klar und halte dich am Rand des Fahrwassers. Wer Platz braucht, findet ihn westlich der grünen Tonnen, dort wird es aber schnell flach. Tiefen sind Richtwerte.',
   },
   {
     id: 'vegesack', name: 'Bremen-Vegesack', land: 'DE', laden: () => import('./vegesack.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,

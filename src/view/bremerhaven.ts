@@ -67,6 +67,18 @@ export function segelturm(_: Extract<Wahrzeichen, { art: 'segelturm' }>): THREE.
   return fertig(o);
 }
 
+/** Klimahaus: rundum gewölbte Glashülle aus über 4700 Scheiben um einen Kern von 125 × 82 m, 23 m hoch (baunetzwissen.de, heinze.de; gelesen 2026-12-29).
+ *  Umriss und 30 m Höhe aus OpenStreetMap; Wölbung, Teilung der Scheiben und die Grenze zum Metalldach geschätzt */
+export function klimahaus(w: Extract<Wahrzeichen, { art: 'klimahaus' }>): THREE.Mesh {
+  const o = new Bau(), n = w.pts.length, PROFIL: P[] = [[-1, 0.88], [3, 0.93], [7, 0.975], [11, 1], [15, 1], [19, 0.97], [22.5, 0.9], [25.5, 0.78], [28, 0.58], [29.5, 0.32], [30, 0]];
+  const ring = ([z, k]: P): P3[] => w.pts.map(([x, y]) => [(x - w.x) * k, (y - w.y) * k, z * (w.h / 30)]);
+  for (let j = 0; j + 1 < PROFIL.length; j++) {
+    const a = ring(PROFIL[j]), b = ring(PROFIL[j + 1]), dach = PROFIL[j][0] >= 22;
+    for (let i = 0; i < n; i++) { const k = (i + 1) % n; o.flaeche(PROFIL[j + 1][1] ? [a[i], a[k], b[k], b[i]] : [a[i], a[k], b[i]], dach ? '#b4bdc1' : '#c9d2d5', dach ? GLATT : GLAS, i); }
+  }
+  return fertig(o);
+}
+
 export function columbus(w: Extract<Wahrzeichen, { art: 'columbus' }>): THREE.Mesh {
   const o = new Bau(), lokal = (pts: P[]): P[] => { const f = pts.reduce((s, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return s + ax * by - bx * ay; }, 0), q = pts.map(([x, y]): P => [x - w.x, y - w.y]); return f > 0 ? q : q.reverse(); };
   // Sockel: Parkdecks und Einkaufszentrum mit dunklen Bändern

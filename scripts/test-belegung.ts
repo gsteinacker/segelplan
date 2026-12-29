@@ -16,7 +16,7 @@ import { ladePlan, PLANS } from '../src/hafen/plans';
 import { wegsuche } from './wegsuche';
 
 let fails = 0;
-const report = (was: string, ok: boolean, text: string) => { if (!ok) fails++; console.log(`${was}: ${text} ${ok ? 'OK' : 'ABWEICHUNG'}`); };
+const report = (was: string, ok: boolean, text: string) => { if (!ok) fails++; console.log(`${was}: ${text} ${ok ? 'OK' : 'FEHLER'}`); };
 type P = [number, number];
 const box = (p: P[]) => [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
 
@@ -37,7 +37,7 @@ for (const id of wahl.filter((w) => w !== 'schleuse')) {
     for (const s of ['normal', 'voll', 'knallvoll'] as const) {
       const h = buildPlanHarbor(o, p, s), w = wegsuche(h, o.hull.draft + 0.1, 2.2, p.engstelle ? 1 : 2), wo = `${p.id} ${s}`, da = h.available.filter((t) => t !== 'frei');
       zahl.push(h.neighbors.length);
-      if (!da.length) fehler.push(`${wo}: keine Aufgabe`);
+      if (!da.length !== !!p.nurFrei) fehler.push(p.nurFrei ? `${wo}: Aufgabe, obwohl nur freies Fahren` : `${wo}: keine Aufgabe`);
       if (s === 'knallvoll' && da.some((t) => ['box', 'laengsseits', 'ablegen'].includes(t))) fehler.push(`${wo}: freier Platz`);
       if (s === 'normal') boxen = da.includes('box');
       if (s === 'voll' && boxen && !da.includes('box')) fehler.push(`${wo}: keine freie Box`);
@@ -70,7 +70,7 @@ for (const id of wahl.filter((w) => w !== 'schleuse')) {
       }
       meist = Math.max(meist, h.neighbors.length);
     }
-    if (!(zahl[0] < zahl[1] && zahl[1] < zahl[2])) fehler.push(`${p.id}: ${zahl.join(' / ')} Boote`);
+    if (!p.nurFrei && !(zahl[0] < zahl[1] && zahl[1] < zahl[2])) fehler.push(`${p.id}: ${zahl.join(' / ')} Boote`);
   }
   report(`Belegung mit ${o.name}`, !fehler.length, fehler.length ? fehler.join('; ') : `${gerechnet} Häfen voll und knallvoll befahrbar, höchstens ${meist} Boote`);
 }
