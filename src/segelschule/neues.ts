@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Hot Dogs bei Annies Kiosk', vorn: true,
+    text: 'Vor den Ochseninseln in der Flensburger Förde darfst du jetzt an Annies Kiosk festmachen. Was dann passiert, riecht deine Crew zuerst. Und auch in anderen Häfen lohnt es sich, die Augen offen zu halten.',
+    bild: { name: 'annies-kiosk', alt: 'Anna und Ben sitzen mit Hot Dog und Bier im Cockpit, hinter ihnen Steg und Strand vor Annies gelbem Kiosk' },
+    link: { href: '/hafenkino/?hafen=ochseninseln&zeit=tag&stelle=-410%2C110%2C0%2C1.5&wind=4%2C240', text: 'Zu Annies Kiosk' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Die Alexandra unter Dampf', vorn: true,
     text: 'In Flensburg fährt der Salondampfer Alexandra von 1908 vorbei, mit langer Rauchfahne. Bleib in Luv, sonst hörst du, was der Skipper von Ruß auf dem Teakdeck hält. Und am Ostufer liegt jemand, den er kennt.',
     bild: { name: 'alexandra', alt: 'Schwarz-weißer Dampfer mit gelbem Schornstein zieht eine dunkle Rauchfahne durch den Flensburger Hafen' },

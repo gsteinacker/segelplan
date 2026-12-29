@@ -165,6 +165,17 @@ try {
         S.camera.position.set(f.x - 2, 5, -(f.y + 74)); S.controls.target.set(f.x - 17, 9, -f.y); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
     } },
+    // Hot Dogs und Bier im Cockpit, dahinter Annies Kiosk
+    { name: 'annies-kiosk', pfad: 'hafenkino/?boot=hr352&hafen=ochseninseln&zeit=tag', tun: async (p) => {
+      await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' })); await los(p);
+      await p.evaluate(() => { const H = (window as any).__hafen, m = H.mooring, psi = Math.atan2(32, -15); H.setTask('frei'); H.st.windKn = 3; H.setPaused(false);
+        Object.assign(H.sim, { x: -389.5 - 2.9 * Math.sin(psi), y: 212 + 2.9 * Math.cos(psi), psi, u: 0, v: 0, r: 0 }); for (const id of ['vor-stb', 'achter-stb']) m.fastNow(id, -1); });
+      await p.waitForFunction(() => (window as any).__hafen.mooring.gather, { timeout: 90_000 });
+      await p.evaluate(() => { const H = (window as any).__hafen, S = H.stage, s = H.sim, L = H.st.boat.hull.loa, x = s.x - 0.2 * L * Math.cos(s.psi), y = s.y - 0.2 * L * Math.sin(s.psi), w = Math.hypot(-433 - x, 236 - y), dx = (-433 - x) / w, dy = (236 - y) / w;
+        H.setCam('frei'); S.controls.enableDamping = false; S.controls.minDistance = 0;
+        S.camera.position.set(x - 4.6 * dx, 3.5, -(y - 4.6 * dy)); S.controls.target.set(x + 3 * dx, 1.9, -(y + 3 * dy)); });
+      await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(4000);
+    } },
     { name: 'startbild', pfad: 'hafenkino/', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
     // Anlegebier am Kai: Die Kamera steht vor dem Cockpit, der Skipper hat das Wort
     { name: 'anlegebier', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&zeit=tag', clip: { x: 160, y: 0, width: 960, height: 600 }, tun: async (p) => {
