@@ -15,6 +15,8 @@ export type Gastro =
   | { art: 'front'; p: P; q: P; text: string; farbe: string }
   /** Glasvorbau mit weißen Sprossen auf diesem Umriss */
   | { art: 'glas'; pts: P[]; h: number }
+  /** quadratisches Zeltdach auf vier Pfosten, Kantenlänge b, Mitte x, y */
+  | { art: 'zeltdach'; x: number; y: number; b: number; dreh: number; farbe: string }
   /** Windschutz aus Glas entlang der Linie */
   | { art: 'windschutz'; line: P[] }
   /** Lichterkette zwischen Masten entlang der Linie */
@@ -81,6 +83,12 @@ export function buildGastro(h: Harbor): THREE.Group {
       for (const s of [-1, 1]) dazu(GEFLECHT, quader(0.62, 1.0, 0.05, 0.02, 1.04, s * 0.61), x, y, w); dazu(streifen, new THREE.BoxGeometry(0.85, 0.05, 1.3).rotateZ(-0.15).translate(0.06, 1.6, 0), x, y, w);
     }
     if (e.art === 'schlange') for (let i = 0; i < e.n; i++) mensch(e.x + e.a[0] * i + 0.25 * (zufall() - 0.5), e.y + e.a[1] * i + 0.25 * (zufall() - 0.5), Math.atan2(-e.a[1], -e.a[0]) + 0.8 * (zufall() - 0.5), false);
+    if (e.art === 'zeltdach') {
+      const w = (e.dreh * Math.PI) / 180, z = boden(e.x, e.y), r = e.b / 2;
+      for (const u of [-1, 1]) for (const v of [-1, 1]) dazu(WEISS, quader(0.09, 2.5, 0.09, u * (r - 0.1), 1.25, v * (r - 0.1)), e.x, e.y, w, z);
+      dazu(e.farbe, new THREE.ConeGeometry(r * Math.SQRT2, 1.5, 4, 1, true).rotateY(Math.PI / 4).translate(0, 3.25, 0), e.x, e.y, w, z);
+      for (const s of [-1, 1]) { dazu(e.farbe, quader(e.b, 0.28, 0.03, 0, 2.38, s * r), e.x, e.y, w, z); dazu(e.farbe, quader(0.03, 0.28, e.b, s * r, 2.38, 0), e.x, e.y, w, z); }
+    }
     if (e.art === 'windschutz') for (let i = 0; i + 1 < e.line.length; i++) {
       const [a, b] = [e.line[i], e.line[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 2)), z = boden(...a);
       flaeche(glas, a, b, 0.1, 1.5, z); for (let k = 0; k <= n; k++) dazu(WEISS, quader(0.07, 1.55, 0.07, 0, 0.78, 0), a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, 0, z);

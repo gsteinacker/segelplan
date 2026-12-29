@@ -14,6 +14,7 @@ const HAEFEN = ['Kiel', 'Flensburg', 'Lübeck', 'Rostock', 'Stralsund', 'Eckernf
 export const eigenerName = (b: BoatPreset): [string, string] => b.id === 'vindo50ketch' ? AUGUSTE : b.id === 'avenir' ? ['Avenir', 'Flensburg'] : bootsName(0);
 export function bootsName(n: number): [string, string] { return [NAMEN[n % NAMEN.length], HAEFEN[(n * 7 + 3) % HAEFEN.length]]; }
 import { buildSteinmole } from './steinmole';
+import { buildPrahm } from './prahm';
 import { buildHolzmole } from './holzmole';
 import { baueFernufer } from './fernufer';
 import { buildLandschaft } from './landschaft';
@@ -426,7 +427,7 @@ export class HarborView {
       const mauer = h.kaimauer?.some(([x0, y0, x1, y1]) => a.pts.every(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1));
       if (a.kind === 'mole' && !mauer && !poller.some((p) => imUmriss(a.pts, p.x, p.y))) {
         const fest = festes.filter((q) => q !== a).map((q) => q.pts);
-        this.group.add(h.molen === 'holz' || a.holz ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
+        this.group.add(a.prahm ? buildPrahm(a.pts, a.top) : h.molen === 'holz' || a.holz ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
       }
       else groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
     }

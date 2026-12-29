@@ -226,7 +226,7 @@ export interface Task {
 }
 
 /** Fläche zum Zeichnen (echte Hafenpläne): Land/Kai, Mole, Steg mit Oberkante über Wasser */
-export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number; holz?: true; /** dieser Steg schwimmt, obwohl der Hafen sonst feste hat (nur Bild) */ schwimmt?: true }
+export interface Area { kind: 'land' | 'mole' | 'steg'; pts: [number, number][]; top: number; holz?: true; /** alter Lastkahn statt Steinen (nur Bild) */ prahm?: true; /** dieser Steg schwimmt, obwohl der Hafen sonst feste hat (nur Bild) */ schwimmt?: true }
 /** Schmaler Ausleger an einem Schwimmsteg, nicht begehbar (ADR 0045): von der Wurzel am Steg zur Spitze mit Schwimmer und Bügel, Breite des Holms */
 export interface Ausleger { von: [number, number]; bis: [number, number]; b: number }
 export interface Mark { x: number; y: number; kind: string }

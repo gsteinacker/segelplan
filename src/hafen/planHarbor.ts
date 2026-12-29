@@ -178,7 +178,10 @@ function seehafenFuer(cfg: PlanConfig, o: { lat: number; lon: number }): Seehafe
 
 export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Belegung = 'normal'): Harbor {
   const holme: Ausleger[] = [], arme = !!cfg.ausleger;
-  const D = cfg.data;
+  // offene Decks stehen in der Karte als Haus: hier sind sie Stege, so hoch wie der Kai
+  const istDeck = (pts: P[]) => cfg.offenesDeck?.some(([x, y]) => pointIn(pts, x, y));
+  const D = !cfg.offenesDeck && !cfg.floss ? cfg.data : { ...cfg.data, buildings: cfg.data.buildings.filter((b) => !istDeck(b.pts as P[])), stadt: cfg.data.stadt?.filter((b) => !istDeck(b.pts as P[])),
+    piers: [...cfg.data.piers, ...cfg.data.buildings.filter((b) => istDeck(b.pts as P[])).map((b) => ({ pts: b.pts as P[], h: 1.3 })), ...(cfg.floss ?? []).map((pts) => ({ pts, h: 0.8 }))] };
   const loa = own.hull.loa, beam = own.hull.beam;
   const obstacles: Obstacle[] = [];
   const land: Obstacle[] = [];
@@ -194,7 +197,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     if (shelterH > 0) shelters.push({ ...bboxOf(pts), h: shelterH, pts });
   };
   for (const pts of D.land) addSolid(pts, 'land', 1.3, 1.3);
-  for (const m of D.moles) addSolid(m.pts, 'mole', m.h, m.h, m.holz);
+  for (const m of D.moles) { addSolid(m.pts, 'mole', m.h, m.h, m.holz); if (cfg.prahm?.some(([x, y]) => pointIn(m.pts, x, y))) areas[areas.length - 1].prahm = true; }
 
   // Schwimmdocks samt Betondalben: fest, und sie halten den Wind ab
   for (const w of cfg.wahrzeichen ?? []) if (w.art === 'dock') {

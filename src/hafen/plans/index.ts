@@ -87,6 +87,12 @@ export interface PlanConfig {
   engstelle?: true;
   /** Molen an der Einfahrt als Holzbollwerk (Pfahlwand mit Bohlendeck) statt Steinschüttung, nach Fotos */
   molen?: 'holz';
+  /** Molen, die ein alter Lastkahn sind: je ein Punkt darin */
+  prahm?: P[];
+  /** Häuser der Karte, die nur ein offenes Deck sind (je ein Punkt darin): Steg auf Höhe des Kais statt Haus */
+  offenesDeck?: P[];
+  /** weitere Flöße und Anleger, die in der Karte fehlen (Umrisse) */
+  floss?: P[][];
   /** Stege schwimmen, obwohl der Plan keine Tide hat (nur Bild); mit `tide` gilt das ohnehin */
   schwimmstege?: true;
   /** Land (Kürzel in der Auswahl), ohne Angabe Dänemark */
@@ -313,9 +319,14 @@ const FLENSBURG_PARK: NonNullable<PlanConfig['abstellplatz']> = [
 /** Wunsch des Eigners (2026-12-29): am Steg C am Ostufer. Welcher Steg C heißt, steht weder in OpenStreetMap noch in den gefundenen Hafenplänen; angenommen ist der dritte von der Hafenspitze aus */
 const LILLE_SVEA: PlanConfig['bekannt'] = { boot: 'fellowship28', name: ['Lille Svea', 'Flensburg'], ort: [58, -252] };
 const FLENSBURG_FLAECHE: PlanConfig['parkflaeche'] = [[[124, -425], [163, -425], [174, -520], [136, -520]], [[130, -218], [139, -218], [139, -270], [130, -270]], [[140, -358], [151, -358], [151, -386], [142, -386]]];
+const FLENSBURG_FLOSS: PlanConfig['floss'] = [[[-149.5, 252], [-122, 265], [-118, 254], [-145, 242.5]], [[-154.5, 206], [-151, 206], [-148.5, 243], [-152, 243]], [[-150, 241], [-143.5, 241], [-143.5, 244], [-150, 244]]];
 const GELTING_FLAECHE: PlanConfig['parkflaeche'] = [[[-265, -293], [-125, -336], [-138, -382], [-272, -342]]];
 const QUELLENTAL_FLAECHE: PlanConfig['parkflaeche'] = [[[-139, -50], [-121, -38], [-100, -90], [-115, -97]], [[-85, -115], [-78, -110], [-50, -142], [-60, -150]], [[155, -78], [163, -78], [183, -105], [188, -150], [169, -152], [173, -215], [160, -215], [152, -110]]];
 const FLENSBURG_GASTRO: NonNullable<PlanConfig['gastro']> = [
+  // Terrasse auf dem Wasser: Tische ringsum, in der Mitte vier rote Zeltdächer
+  ...([[65.7, -422.5], [71, -423.6], [64.6, -427.7], [69.9, -428.8]] as const).map(([x, y]) => ({ art: 'zeltdach' as const, x: x + 0.3, y: y + 2.4, b: 5.2, dreh: -11, farbe: '#d6574c' })),
+  { art: 'tische', x: 63.4, y: -415.2, n: 6, a: [2.3, -0.45], platte: '#f3f1ea', gaeste: 0.5 }, { art: 'tische', x: 60.6, y: -427.6, n: 6, a: [2.35, -0.47], platte: '#f3f1ea', gaeste: 0.45 },
+  { art: 'tische', x: 61.9, y: -417.8, n: 4, a: [-0.45, -2.4], platte: '#f3f1ea', gaeste: 0.55 }, { art: 'tische', x: 75.3, y: -419, n: 4, a: [-0.5, -2.6], platte: '#f3f1ea', gaeste: 0.5 },
   // Tische vor dem Kiosk am Ostufer und vor dem roten Zelt südlich davon
   { art: 'tische', x: 98.6, y: -365, n: 3, a: [-0.3, -2.4], m: 2, b: [2.5, 0], platte: '#c99a5e', baenke: true, gaeste: 0.6 }, { art: 'tische', x: 97.7, y: -374.5, n: 5, a: [-0.25, -2.4], m: 2, b: [2.6, 0], platte: '#a9743f', baenke: true, schirme: 3, schirm: '#efe6cf', gaeste: 0.5 },
   { art: 'tische', x: 86.6, y: -428, n: 5, a: [0, -2.7], platte: '#f0ede4', gaeste: 0.5 }, { art: 'lichterkette', line: [[96.4, -363], [96, -374], [95.4, -385]] },
@@ -327,6 +338,12 @@ const GELTING_PARK: NonNullable<PlanConfig['abstellplatz']> = [
   { art: 'boote', x: -240.6, y: -345.6, n: 3, a: [4, -1.6], dreh: -110 }, { art: 'boote', x: -209.8, y: -356.5, n: 11, a: [4.62, -1.7], dreh: -110, frei: 0.08 },
   { art: 'bootskran', x: -72.5, y: -317, dreh: -77 },
 ];
+const BOCKHOLMWIK_PARK: NonNullable<PlanConfig['abstellplatz']> = [
+  // am Waldrand und an der Straße, Boote hinter der Halle
+  { art: 'autos', x: -53, y: -179.5, n: 9, a: [3.4, 0.9], dreh: 75, frei: 0.15 }, { art: 'autos', x: 6.5, y: -165, n: 4, a: [3.6, 1.7], dreh: 65, frei: 0.2 }, { art: 'autos', x: -163, y: -174, n: 2, a: [16, 0.2], dreh: 88 },
+  { art: 'boote', x: -83, y: -271.5, n: 3, a: [7, -6.4], dreh: 112 }, { art: 'boote', x: -59, y: -278, n: 1, a: [0, 0], dreh: 115 },
+];
+const BOCKHOLMWIK_FLAECHE: PlanConfig['parkflaeche'] = [[[-200, -171], [-140, -171], [-116, -168], [-60, -166], [-20, -159], [28, -148], [28, -153], [5, -168], [-20, -177], [-52, -184], [-58, -171.5], [-118, -178], [-200, -181]], [[-95, -238], [-64, -238], [-52, -272], [-60, -290], [-74, -290], [-92, -255]]];
 const QUELLENTAL_PARK: NonNullable<PlanConfig['abstellplatz']> = [
   // am Waldrand im Westen und an der Bootshalle im Osten
   { art: 'autos', x: -123, y: -44, n: 2, a: [2.6, -3.4], dreh: -30 }, { art: 'autos', x: -112, y: -62, n: 2, a: [6.5, -13], dreh: -30 }, { art: 'autos', x: -139, y: -61, n: 2, a: [11, -6], dreh: 0 },
@@ -454,6 +471,9 @@ const FLENSBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'segler', x: -118.7, y: 120, psiDeg: 11.1, l: 11, b: 3.6, farbe: '#8a5a34', masten: 1, flagge: 'DE' }, { art: 'segler', form: 'plattboden', x: -118.6, y: 131, psiDeg: 11.1, l: 16, b: 4.4, farbe: '#1f6b50', masten: 1, flagge: 'DE' },
   { art: 'segler', x: -122.2, y: 157.5, psiDeg: 11.1, l: 18, b: 4.8, farbe: '#a3231f', masten: 2, flagge: 'DE' }, { art: 'segler', x: -125.7, y: 171.5, psiDeg: 11.1, l: 17, b: 4.8, farbe: '#5d8fb5', masten: 2, flagge: 'DE' },
   { art: 'segler', x: -127.2, y: 188, psiDeg: 11.1, l: 22, b: 5.4, farbe: '#20242a', masten: 2, flagge: 'DE' },
+  // am Kopf des Bohlwerks und am Floß: Lage und Länge nach dem Luftbild DOP20, Art und Farben erfunden
+  { art: 'segler', x: -141.8, y: 206, psiDeg: -76, l: 21, b: 5.2, farbe: '#5a3d28', masten: 2, flagge: 'DE' }, { art: 'segler', x: -135.4, y: 205.5, psiDeg: 104, l: 16, b: 4.6, farbe: '#e8e4d8', masten: 1, flagge: 'DE' },
+  { art: 'segler', x: -144.8, y: 230, psiDeg: 85, l: 17, b: 4.8, farbe: '#4d7fa8', masten: 1, flagge: 'DE' }, { art: 'segler', x: -114.4, y: 246, psiDeg: -95, l: 23, b: 5.4, farbe: '#3f5a74', masten: 2, flagge: 'DE' },
 ];
 
 const ELBE: Land[] = ['DE', 'DE', 'DE', 'DE', 'DE', 'NL', 'DK'];
@@ -726,8 +746,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   // Kirchtürme Flensburg: Lage aus OpenStreetMap; St. Nikolai fast 90 m (ostsee.de), davon rund 60 m Schaft geschätzt, die übrigen Höhen geschätzt
   {
     id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
-    // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
-    einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
+    // Terrasse auf dem Wasser: offenes Deck mit vier Zeltdächern; Arbeitsfloß und Fingersteg am Museumshafen (Luftbild DOP20)
+    offenesDeck: [[68, -422]], floss: FLENSBURG_FLOSS,
+    einzelhaus: [{ x: 98, y: -418, r: 16, wand: '#c9b08a', dach: '#b5623a', h: 5 }],
     start: { x: -25, y: 330, psiDeg: -90 }, startAufgabe: { x: -20, y: 40, psiDeg: -90 },
     box: [85, -140], boxText: 'an den Stegen am Ostufer',
     quay: [-121, -60], quayText: 'an der Schiffbrücke vor der Altstadt',
@@ -735,8 +756,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
-    // Wasserterrasse auf Pfählen: ein Geschoss, Farben geschätzt
-    einzelhaus: [{ x: 68, y: -422, wand: '#8a6a48', dach: '#4a4d50', h: 3.8 }],
+    // Terrasse auf dem Wasser: offenes Deck mit vier Zeltdächern; Arbeitsfloß und Fingersteg am Museumshafen (Luftbild DOP20)
+    offenesDeck: [[68, -422]], floss: FLENSBURG_FLOSS,
+    einzelhaus: [{ x: 98, y: -418, r: 16, wand: '#c9b08a', dach: '#b5623a', h: 5 }],
     start: { x: -25, y: 330, psiDeg: -90 },
     box: [0, 0], boxText: '',
     quay: [-115, 71], quayText: 'am Bohlwerk hinter den alten Seglern',
@@ -751,7 +773,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Großer Yachthafen unter Buchen, gleich neben dem Strand von Glücksburg. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'bockholmwik', name: 'Bockholmwik', ausleger: true, land: 'DE', ostsee: true, laden: () => import('./bockholmwik.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: 13, y: -924, nabe: 12.4, rotor: 5.3 }, ...wind([[-3148, 445]])],
+    id: 'bockholmwik', name: 'Bockholmwik', ausleger: true, abstellplatz: BOCKHOLMWIK_PARK, parkflaeche: BOCKHOLMWIK_FLAECHE, land: 'DE', ostsee: true, laden: () => import('./bockholmwik.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: [{ x: 13, y: -924, nabe: 12.4, rotor: 5.3 }, ...wind([[-3148, 445]])],
     start: { x: -330, y: 215, psiDeg: -50 },
     fairways: [{ line: [[-330, 215], [-215, 70], [-150, 28], [-106, 32], [-98, 70], [-50, 80], [-10, 92]], w: 14, depth: 2.6 }],
     box: [-72, 62], boxText: 'an den Schwimmstegen',
@@ -779,8 +801,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), abstellplatz: GELTING_PARK, parkflaeche: GELTING_FLAECHE, hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
-    // Bude auf dem Ponton: ein Geschoss, Farben geschätzt
-    einzelhaus: [{ x: 588, y: 173, wand: '#efe9dc', dach: '#4a4d50', h: 3.8 }],
+    offenesDeck: [[588, 173]], prahm: [[531, 319]], // Terrasse und Lastkahn drüben in Wackerballig
     start: { x: 130, y: 150, psiDeg: -125 },
     fairways: [{ line: [[130, 150], [45, -10], [-5, -80], [-48, -103], [-85, -135], [-180, -135]], w: 20, depth: 3 }],
     box: [-75, -195], boxText: 'an einem der langen Stege',
@@ -789,8 +810,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'wackerballig', name: 'Wackerballig', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND, engstelle: true,
-    // Bude auf dem Ponton: ein Geschoss, Farben geschätzt
-    einzelhaus: [{ x: 588, y: 173, wand: '#efe9dc', dach: '#4a4d50', h: 3.8 }],
+    // Haus auf dem Ponton mit rotem Dach, auf der Westseite eine Terrasse; vor der Einfahrt liegt ein alter Lastkahn als Wellenbrecher (Luftbild DOP20)
+    offenesDeck: [[588, 173]], prahm: [[531, 319]],
+    gastro: [{ art: 'tische', x: 585, y: 168.5, n: 4, a: [3.2, 0.2], m: 3, b: [0, 2.9], platte: '#8a8f92', gaeste: 0.4 }],
     start: { x: 400, y: 200, psiDeg: 40 },
     fairways: [{ line: [[400, 200], [478, 262], [515, 292], [545, 305], [582, 312], [587, 260]], w: 14, depth: 2.8 }],
     box: [625, 250], boxText: 'an einem der drei Stege',
