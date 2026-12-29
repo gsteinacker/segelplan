@@ -20,6 +20,11 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Die Crew redet mit',
+    text: 'Geht etwas nicht, sagen Anna, Ben und Carla dir jetzt in einer Sprechblase, warum: zu viel Zug auf der Leine, zu viel Fahrt, zu weit weg vom Kai. Und die Leine als Bucht geht nun an beiden Seiten, auch vom Bug.',
+    link: { href: '/hafenkino/?aufgabe=ablegen', text: 'Ablegen vom Kai' },
+  },
+  {
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Häfen bei Nacht',
     text: 'Nachts leuchten Laternen, Uferwege und Lokale jetzt dort, wo sie auch in der Karte stehen. Marinas haben Lichter am Steg, Fähren und Frachter helle Fenster, und in den stillen Ankerbuchten bleibt es dunkel. Findest du die Feuer der Einfahrt?',
     link: { href: '/hafenkino/?hafen=dubrovnik&zeit=nacht', text: 'Nachts nach Dubrovnik' },

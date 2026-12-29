@@ -58,7 +58,7 @@ export const LINE_DEFS: LineDef[] = [
   { id: 'achterspring2', label: 'Achterspring', cleat: 'heckseite', side: 0, ideal: (L) => [0.45 * L, 1.6] },
   // Kräftedreieck: von der Heckklampe um einen Poller zwischen Heck und Mitte zurück zur Mittelklampe
   { id: 'bucht', label: 'Bucht Heck–Mitte', cleat: 'heck', side: 0, back: 'mitte', ideal: (L) => [0.3 * L, 1.4] },
-  // dieselbe Bucht auf der anderen Seite und gespiegelt vom Bug (hält beim Eindampfen achteraus), Schalter „bucht“
+  // dieselbe Bucht auf der anderen Seite und gespiegelt vom Bug (hält beim Eindampfen achteraus)
   { id: 'bucht2', label: 'Bucht Heck–Mitte', cleat: 'heck', side: 0, back: 'mitte', ideal: (L) => [0.3 * L, 1.4] },
   { id: 'buchtvorn', label: 'Bucht Bug–Mitte', cleat: 'bug', side: 0, back: 'mitte', ideal: (L) => [-0.3 * L, 1.4] },
   { id: 'buchtvorn2', label: 'Bucht Bug–Mitte', cleat: 'bug', side: 0, back: 'mitte', ideal: (L) => [-0.3 * L, 1.4] },
@@ -122,7 +122,14 @@ export interface CrewMember {
   weg?: { zu: [number, number]; pts: [number, number][] };
   job: Job | null;
   status: string;
+  /** kommt gerade nicht weiter: seit t Sekunden aus demselben Grund */
+  hakt?: { art: string; text: string; t: number; noch: boolean } | null;
 }
+
+/** Was die Crew sagt, wenn etwas nicht geht; zu: die Meldung, die sie damit ersetzt */
+export interface Klage { wer: string; text: string; zu?: string }
+const HAKT_NACH = 4;         // s: so lange versucht sie es, bevor sie etwas sagt
+const KLAGE_PAUSE = 20;      // s: so lange sagt dieselbe Person dasselbe nicht noch einmal
 
 const CREW_NAMES: [string, string][] = [['Anna', '#ff5a36'], ['Ben', '#ffd23f'], ['Carla', '#3dff8b']];
 
@@ -140,6 +147,9 @@ export class Mooring {
   h: Harbor;
   private sim!: ManeuverState;
   private events: string[] = [];
+  private klagen: Klage[] = [];
+  private zeit = 0;
+  private zuletztGesagt = new Map<string, number>();
   /** Reihenfolge der vorgemerkten Leinen */
   private queue: LineId[] = [];
   /** Reihenfolge, in der die Leinen seit dem Start zum ersten Mal fest waren (ohne die Startleinen) */
@@ -182,7 +192,7 @@ export class Mooring {
     this.platz = this.vorgabe && this.vorgabe !== 'box' && task.zone ? task.zone : null;
     this.kaiLage.x = this.woranLage.x = this.endeVon.x = NaN;
     this.setCrew(crewCount);
-    this.queue = [];
+    this.queue = []; this.klagen = []; this.zuletztGesagt.clear();
     this.gather = false;
     this.dragging = false;
     for (const l of Object.values(this.lines)) { l.fix = null; l.att = null; l.anchor = null; l.slip = false; l.slipWunsch = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.wet = null; l.fouled = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
@@ -425,10 +435,8 @@ export class Mooring {
     return best;
   }
 
-  /** Bucht an beiden Seiten und auch vorn (Schalter „bucht“); aus gibt es nur die eine Heck–Mitte, die zur Landseite geht */
-  buchten = false;
   /** die Spring oder Bucht derselben Art auf der anderen Seite */
-  partner(l: LineState): LineState | null { const id = l.def.back && !this.buchten ? undefined : PARTNER[l.def.id]; return id ? this.lines[id] : null; }
+  partner(l: LineState): LineState | null { const id = PARTNER[l.def.id]; return id ? this.lines[id] : null; }
   /** ist die Leine nicht mehr einfach an Bord? */
   inGebrauch(l: LineState) { return !!(l.att || l.busy || l.queued || l.wet); }
 
@@ -640,13 +648,16 @@ export class Mooring {
   }
 
   /** Leine dichtholen (dir < 0) oder fieren (dir > 0) */
-  haul(id: LineId, dir: number, dt: number) {
+  haul(id: LineId, dir: number, dt: number, wer = this.sprecher(id)) {
     const l = this.lines[id];
     if (!l.att) return;
     if (dir < 0 && l.running) this.belay(id); // dichtholen heißt: die Crew hält die Leine
-    if (dir < 0 && l.att.tension > HAUL_MAX) return;
+    if (dir < 0 && l.att.tension > HAUL_MAX) { this.sage(wer, `zug-${id}`, `Ich kriege die ${l.def.label} nicht dichter, da sind ${fmt(l.att.tension / 1000)} kN drauf!`, 8); return; }
     // Anker: die Kette läuft nicht kürzer als bis senkrecht unter den Bug
     const min = l.def.id === 'anker' ? this.depth + 0.5 : 0.3;
+    const anker = l.def.id === 'anker';
+    if (dir < 0 && l.att.length <= min) this.sage(wer, `kurz-${id}`, anker ? 'Kürzer geht es nicht, die Kette steht schon senkrecht.' : `Kürzer geht die ${l.def.label} nicht.`, 8);
+    if (dir > 0 && l.att.length >= this.maxLen(l)) this.sage(wer, `lang-${id}`, anker ? 'Mehr Kette haben wir nicht.' : `Mehr Leine habe ich nicht, die ${l.def.label} ist zu Ende.`, 8);
     if (dir < 0) {
       // Lose kommt schnell herein; sobald die Leine steif wird, geht es langsam und mit wachsendem Zug immer schwerer
       const lose = l.def.id === 'anker' || l.att.tension > 0 ? 0 : Math.max(0, l.att.length - this.pathLength(l.att));
@@ -674,6 +685,34 @@ export class Mooring {
   isFast(id: LineId) { return !!this.lines[id].att || !!this.partner(this.lines[id])?.att; }
   anyFast() { return Object.values(this.lines).some((l) => l.att); }
   allAboard() { return this.crew.every((c) => c.aboard); }
+
+  /** Wer spricht für diese Leine: wer daran arbeitet, sonst wer an Bord frei ist, sonst irgendwer */
+  sprecher(id?: LineId): string {
+    const c = this.crew;
+    return (c.find((m) => m.job && 'line' in m.job && m.job.line === id) ?? c.find((m) => m.aboard && !m.job) ?? c[0])?.name ?? 'Crew';
+  }
+  /** sagen, dass etwas nicht geht; dasselbe erst nach einer Pause wieder */
+  private sage(wer: string, art: string, text: string, pause = KLAGE_PAUSE, zu?: string) {
+    if (!zu && this.zeit - (this.zuletztGesagt.get(art) ?? -1e9) < pause) return;
+    this.zuletztGesagt.set(art, this.zeit);
+    if (this.klagen.length < 6) this.klagen.push({ wer, text, zu });
+  }
+  /** Auftrag gescheitert: wie bisher eine Meldung (Aufzeichnung, Zuschauer), gesagt wird sie von der Crew */
+  private scheitert(c: CrewMember, meldung: string, text: string) { this.events.push(meldung); this.sage(c.name, meldung, text, 0, meldung); }
+  /** in jedem Schritt rufen, solange es hakt; gesagt wird es nach HAKT_NACH. Fehlt nur Abstand, zählt es erst, wenn das Boot steht: Im Anlauf ist Warten normal */
+  private hakt(c: CrewMember, art: 'abstand' | 'fahrt' | 'reicht' | 'zug' | 'frage', text: string) {
+    if (art === 'abstand' && this.pointSpeed(0, 0) > 0.15) return;
+    c.hakt = { art, text, t: c.hakt?.art === art ? c.hakt.t : 0, noch: true };
+  }
+  private pruefeHakt(c: CrewMember, dt: number) {
+    const h = c.hakt;
+    if (!h) return;
+    if (!h.noch) { c.hakt = null; return; }
+    h.noch = false;
+    if ((h.t += dt) >= HAKT_NACH) this.sage(c.name, `${c.name}-${h.art}`, h.text);
+  }
+  /** Klagen der Crew seit dem letzten Abruf */
+  drainKlagen(): Klage[] { const k = this.klagen; this.klagen = []; return k; }
 
   /** Meldungen seit dem letzten Abruf */
   drain(): string[] { const e = this.events; this.events = []; return e; }
@@ -720,7 +759,10 @@ export class Mooring {
     }
   }
 
+  /** seit so vielen Sekunden wartet eine Leine, und niemand kann sie bringen */
+  private ratlos = 0;
   update(dt: number) {
+    this.zeit += dt;
     this.zeigeVorhaben(dt);
     // Leinen reißen bei Überlast; auslaufende Leinen geben nach
     for (const l of Object.values(this.lines)) {
@@ -731,7 +773,8 @@ export class Mooring {
         l.att.length = Math.max(soll, l.def.id === 'anker' ? l.att.length : l.att.length - LOSE_HOLEN * dt);
         if (l.def.id === 'anker') l.att.pull = CHAIN_PULL;
         if (l.att.length > this.maxLen(l)) {
-          this.events.push(`${l.def.label}: Leine ausgerauscht`);
+          const meldung = `${l.def.label}: Leine ausgerauscht`;
+          this.events.push(meldung); this.sage(this.sprecher(l.def.id), meldung, `Die ${l.def.label} ist ausgerauscht, sie war zu kurz!`, 0, meldung);
           this.toWater(l, MAX_LINE);
           continue;
         }
@@ -764,6 +807,13 @@ export class Mooring {
       if (!l.queued) { this.queue = this.queue.filter((q) => q !== id); continue; }
       if ((l.queued === 'fest' && l.att) || (l.queued === 'los' && !l.att)) { l.queued = null; continue; }
       if (this.assign(l, l.queued)) { l.queued = null; this.queue = this.queue.filter((q) => q !== id); }
+    }
+    // Alle haben frei, und trotzdem kann niemand die Leine bringen: Die Crew steht an Land
+    const offen = this.crew.some((c) => c.job) ? undefined : this.queue.find((id) => this.lines[id].queued === 'fest');
+    this.ratlos = offen ? this.ratlos + dt : 0;
+    if (offen && this.ratlos > HAKT_NACH) {
+      const l = this.lines[offen], c = l.who != null ? this.crew[l.who] : this.crew[0];
+      if (c && !c.aboard) this.sage(c.name, 'ratlos', l.who != null ? `Ich stehe an Land und kann die ${l.def.label} nicht bringen. Hol mich an Bord oder nimm jemand anderen.` : `Wir sind alle an Land, die ${l.def.label} liegt noch an Bord. Hol jemanden zurück.`);
     }
     // Leinen im Wasser: wer an Bord frei ist, holt sie ein (eine in der Schraube muss erst klariert werden)
     for (const l of Object.values(this.lines)) {
@@ -935,7 +985,7 @@ export class Mooring {
   }
 
   /** kann die Crew an Deckposition x/side jetzt an Land steigen? */
-  private stepCheck(x: number, side: 1 | -1): { ok: boolean; why: string; land: { x: number; y: number } } {
+  private stepCheck(x: number, side: 1 | -1): { ok: boolean; why: string; art?: 'abstand' | 'fahrt'; sagt?: string; land: { x: number; y: number } } {
     // über die Bordwand – oder vorn/achtern über Bug bzw. Heck (Box, Heck zum Steg)
     const cand: [number, number][] = [[x, side * this.halfBeamAt(x)]];
     const xs = this.p.outline.map((o) => o[0]);
@@ -947,8 +997,8 @@ export class Mooring {
       if (m.d < n.d) { n = m; bx = cx; by = cy; }
     }
     const v = this.pointSpeed(bx, by);
-    if (n.d > STEP_GAP) return { ok: false, why: `wartet: ${fmt(n.d)} m bis zum Land`, land: n };
-    if (v > STEP_SPEED) return { ok: false, why: `wartet: zu viel Fahrt (${fmt(v / KN)} kn)`, land: n };
+    if (n.d > STEP_GAP) return { ok: false, why: `wartet: ${fmt(n.d)} m bis zum Land`, art: 'abstand', sagt: `Ich komme nicht an Land, es fehlen noch ${fmt(n.d)} m.`, land: n };
+    if (v > STEP_SPEED) return { ok: false, why: `wartet: zu viel Fahrt (${fmt(v / KN)} kn)`, art: 'fahrt', sagt: `Bei ${fmt(v / KN)} kn steige ich nicht über. Stopp erst auf!`, land: n };
     return { ok: true, why: '', land: n };
   }
 
@@ -973,14 +1023,14 @@ export class Mooring {
   private muringJob(c: CrewMember, l: LineState, j: Extract<Job, { kind: 'fest' }>, dt: number) {
     const L = this.p.loa, sternX = -L / 2 + 0.5;
     const sinker = this.h.points.find((pt) => pt.kind === 'muring' && Math.hypot(pt.x - this.sim.x, pt.y - this.sim.y) < 3 * L);
-    if (!sinker) { c.job = null; l.busy = false; this.events.push('Hier liegt keine Muring'); return; }
+    if (!sinker) { c.job = null; l.busy = false; this.scheitert(c, 'Hier liegt keine Muring', 'Ich finde hier keine Muring.'); return; }
     if (j.phase === 'gehen') {
       c.status = 'geht nach achtern zur Leitleine';
       if (!this.walkDeck(c, sternX, c.side, dt)) return;
       const [sx, sy] = this.toWorld(-L / 2, 0);
       const gap = this.nearestLand(sx, sy).d;
       const helfer = this.anLandBei(sx, sy);
-      if (gap > (helfer ? 2.5 : 1.6)) { c.status = `wartet am Heck: Pier ${fmt(gap)} m weg – erst mit dem Heck heran`; return; }
+      if (gap > (helfer ? 2.5 : 1.6)) { c.status = `wartet am Heck: Pier ${fmt(gap)} m weg – erst mit dem Heck heran`; this.hakt(c, 'abstand', `Ich komme nicht an die Leitleine, bis zur Pier sind es noch ${fmt(gap)} m.`); return; }
       j.phase = 'aufnehmen'; j.t = 0;
       return;
     }
@@ -1011,6 +1061,7 @@ export class Mooring {
   private updateCrew(c: CrewMember, dt: number) {
     this.ufer = this.uferFuer(c);
     this.bewegeCrew(c, dt);
+    this.pruefeHakt(c, dt);
     this.ufer = null;
   }
   private bewegeCrew(c: CrewMember, dt: number) {
@@ -1050,21 +1101,23 @@ export class Mooring {
           // längsseits an die Pfähle, ohne markierten Platz: nicht im Vorbeigleiten über den ersten werfen
           if (!buoy && !fixed && !this.platz && this.woran() === 'dalben' && (v > 0.5 || Math.abs(Math.sin(this.endlage().psi - this.sim.psi)) > 0.35)) {
             c.status = `${l.def.label}: bereit für die Dalben – ${v > 0.5 ? `zu viel Fahrt (${fmt(v / KN)} kn)` : 'erst parallel zu den Pfählen'}`;
+            this.hakt(c, v > 0.5 ? 'fahrt' : 'abstand', v > 0.5 ? `Bei ${fmt(v / KN)} kn kriege ich keine Leine über den Dalben. Langsamer!` : 'So schräg komme ich an die Dalben nicht heran. Leg das Boot erst parallel.');
             if (Math.abs(c.x - cx) > 0.05) this.walkDeck(c, cx, l.side, dt);
             return;
           }
+          const zuSchnell = (kn: number) => this.hakt(c, 'fahrt', `Bei ${fmt(kn / KN)} kn erwische ich ${pile.kind === 'boje' ? 'die Boje' : pile.kind === 'buegel' ? 'den Ausleger' : 'den Dalben'} nicht. Langsamer!`);
           const an = d > reach && pile.kind !== 'boje' ? this.bordwandNah(pile, l.side) : null;
           if (an && an.d <= reach) {
             const da = this.walkDeck(c, an.x, l.side, dt) || Math.abs(c.x - an.x) < 0.5;
             const fahrt = this.pointSpeed(an.x, l.side * this.halfBeamAt(an.x));
             if (!da) c.status = `${l.def.label}: geht mit der Leine zum ${pile.kind === 'buegel' ? 'Ausleger' : 'Dalben'} (${an.x < cx ? 'nach achtern' : 'nach vorn'})`;
-            else if (fahrt > (buoy ? HOOK_SPEED : LASSO_SPEED)) c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(fahrt / KN)} kn)`;
+            else if (fahrt > (buoy ? HOOK_SPEED : LASSO_SPEED)) { c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(fahrt / KN)} kn)`; zuSchnell(fahrt); }
             else { j.anchor = pile; j.phase = 'lasso'; j.t = 0; }
             return;
           }
           if (d > reach && Math.abs(c.x - cx) > 0.05) this.walkDeck(c, cx, l.side, dt); // Dalben außer Reichweite: zurück zur Klampe
-          if (d > reach) { c.status = `wartet ${what} ${fmt(d)} m entfernt (wirft ab ${fmt(reach, 0)} m)`; return; }
-          if (v > (buoy ? HOOK_SPEED : LASSO_SPEED)) { c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(v / KN)} kn)`; return; }
+          if (d > reach) { c.status = `wartet ${what} ${fmt(d)} m entfernt (wirft ab ${fmt(reach, 0)} m)`; if (d < 8) this.hakt(c, 'abstand', `Bis ${pile.kind === 'boje' ? 'zur Boje' : pile.kind === 'buegel' ? 'zum Ausleger' : 'zum Dalben'} sind es ${fmt(d)} m, ich reiche nur ${fmt(reach, 0)} m weit.`); return; }
+          if (v > (buoy ? HOOK_SPEED : LASSO_SPEED)) { c.status = `wartet ${what.split(':')[0]}: zu viel Fahrt (${fmt(v / KN)} kn)`; zuSchnell(v); return; }
           j.anchor = pile; j.phase = 'lasso'; j.t = 0;
           return;
         }
@@ -1090,18 +1143,21 @@ export class Mooring {
           j.t += dt;
           if (j.t < 3) { c.status = `${l.def.label}: bereit`; return; }
           const otherLine = LINE_DEFS.find((d) => d.cleat === l.def.cleat && d.side === -l.side);
-          this.events.push(`${l.def.label}: Das Land liegt an ${l.side > 0 ? 'Steuerbord' : 'Backbord'} – nimm die ${otherLine?.label ?? (l.fix ? `${l.def.label} dort` : 'andere Leine')}`);
+          const land = `Das Land liegt an ${l.side > 0 ? 'Steuerbord' : 'Backbord'}`, nimm = `die ${otherLine?.label ?? (l.fix ? `${l.def.label} dort` : 'andere Leine')}`;
+          this.scheitert(c, `${l.def.label}: ${land} – nimm ${nimm}`, `${land}. Nimm ${nimm}!`);
           c.job = null; l.busy = false;
           return;
         }
         // noch frei im Becken: an der Klampe bereit bleiben, nicht hin und her laufen
         if (best.gap > 2.5 && !this.stepCheck(cx, l.side).ok) {
           if (Math.abs(c.x - cx) > 0.05) { this.walkDeck(c, cx, l.side, dt); }
+          if (best.gap < 6) this.hakt(c, 'abstand', `Ich komme mit der ${l.def.label} nicht an Land, es fehlen noch ${fmt(best.gap)} m.`);
           const near = this.h.points.find((pt) => pt.kind === 'boje' && Math.hypot(pt.x - cwx, pt.y - cwy) < 15);
           // Pfähle neben dem Boot, aber keine Aufgabe dazu: Die Crew weiß nicht, ob sie dort festmachen soll
           const pfahl = !fixed && !pile && !this.woran() && this.pickAnchor(l, true);
           c.status = pfahl && pfahl.kind === 'dalbe' && Math.hypot(pfahl.x - cwx, pfahl.y - cwy) < 6 && this.pointSpeed(0, 0) < 0.3 ? `${l.def.label}: An die Dalben? Dann den blauen Ring dort antippen` : near ? `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(near.x - cwx, near.y - cwy))} m entfernt`
             : `${l.def.label}: bereit – ${pile ? `Dalben ${fmt(dPile, 0)} m, ` : ''}${fixed ? `${fixed.kind === 'poller' ? 'Poller' : 'Klampe'} ${fmt(Math.hypot(fixed.x - cwx, fixed.y - cwy), 0)} m, ` : ''}Land ${fmt(best.gap, 0)} m`;
+          if (c.status.includes('An die Dalben?')) this.hakt(c, 'frage', `Soll die ${l.def.label} an die Dalben? Dann tipp dort den blauen Ring an.`);
           return;
         }
         const stepX = this.stepCheck(cx, l.side).ok ? cx : best.x;
@@ -1115,6 +1171,7 @@ export class Mooring {
         const boje = !chk.ok ? this.h.points.find((pt) => pt.kind === 'boje' && Math.hypot(pt.x - cwx, pt.y - cwy) < 15) : undefined;
         if (boje) { c.status = `wartet mit dem Bootshaken: Boje ${fmt(Math.hypot(boje.x - cwx, boje.y - cwy))} m entfernt`; return; }
         c.status = `${l.def.label}: ${chk.why || 'steigt über'}`;
+        if (chk.art) this.hakt(c, chk.art, chk.sagt!);
         if (chk.ok) { j.phase = 'steigen'; j.t = 0; }
         return;
       }
@@ -1123,7 +1180,7 @@ export class Mooring {
         // vom Boot aus: Leine mit dem Bootshaken durch den Bügel an der Spitze des Auslegers, zurück an Bord (auf Slip)
         c.status = `zieht die ${l.def.label} durch den Bügel am Ausleger`;
         const nah = this.bordwandNah(j.anchor, l.side);
-        if (!nah || nah.d > HOOK_REACH + 0.6) { j.phase = 'warten'; this.events.push(`${c.name}: Ausleger verloren – zu weit weg`); return; }
+        if (!nah || nah.d > HOOK_REACH + 0.6) { j.phase = 'warten'; this.scheitert(c, `${c.name}: Ausleger verloren – zu weit weg`, 'Der Ausleger ist mir entwischt, wir sind zu weit weg!'); return; }
         if (j.t > 3) {
           this.makeFast(l, j.anchor, true, 0.3);
           l.busy = false; c.job = null;
@@ -1135,7 +1192,7 @@ export class Mooring {
         c.status = `pickt die Boje auf, ${l.def.label} durch den Ring`;
         // währenddessen darf das Boot nicht wegtreiben
         if (Math.hypot(j.anchor.x - cwx, j.anchor.y - cwy) > HOOK_REACH + 0.6) {
-          j.phase = 'warten'; this.events.push(`${c.name}: Boje verloren – zu weit weg`); return;
+          j.phase = 'warten'; this.scheitert(c, `${c.name}: Boje verloren – zu weit weg`, 'Die Boje ist mir entwischt, wir sind zu weit weg!'); return;
         }
         if (j.t > 4) {
           this.makeFast(l, j.anchor, true, 1.5); // Leine auf Slip durch den Ring, etwa 1,5 m Lose
@@ -1170,11 +1227,11 @@ export class Mooring {
         if (j.t > 1.2) {
           // während des Übersteigens kann das Boot weggetrieben sein
           const chk = this.stepCheck(c.x, l.side);
-          if (!chk.ok && chk.why.includes('bis zum Land')) { j.phase = 'warten'; this.events.push(`${c.name}: zu weit zum Übersteigen`); return; }
+          if (!chk.ok && chk.why.includes('bis zum Land')) { j.phase = 'warten'; this.scheitert(c, `${c.name}: zu weit zum Übersteigen`, 'Zu weit, da springe ich nicht!'); return; }
           this.goAshore(c, chk.land);
           j.phase = 'anLand'; j.t = 0;
           j.anchor = l.target ?? this.zuFuss(l, c);
-          if (!j.anchor) { c.job = null; l.busy = false; this.events.push(`${l.def.label}: kein Festpunkt in Reichweite`); }
+          if (!j.anchor) { c.job = null; l.busy = false; this.scheitert(c, `${l.def.label}: kein Festpunkt in Reichweite`, `Hier ist nichts, woran ich die ${l.def.label} festmachen kann.`); }
         }
         return;
       }
@@ -1189,7 +1246,7 @@ export class Mooring {
       if (j.phase === 'belegen') {
         c.status = `belegt die ${l.def.label}`;
         const [bx, by] = this.toWorld(...this.cleat(l));
-        if (Math.hypot(j.anchor!.x - bx, j.anchor!.y - by) > MAX_LINE) { c.status = `${l.def.label} reicht nicht bis hier (${fmt(MAX_LINE, 0)} m) – wartet`; j.t = 0; return; }
+        if (Math.hypot(j.anchor!.x - bx, j.anchor!.y - by) > MAX_LINE) { c.status = `${l.def.label} reicht nicht bis hier (${fmt(MAX_LINE, 0)} m) – wartet`; j.t = 0; this.hakt(c, 'reicht', `Die ${l.def.label} reicht nicht bis hierher. Komm näher heran!`); return; }
         if (j.t > 2.5) { this.belegtAnLand(l, j.anchor!); c.job = null; }
         return;
       }
@@ -1235,7 +1292,7 @@ export class Mooring {
       // Anker auf: Kette einholen, bis der Anker ausbricht (geht nur, wenn das Boot nicht zu stark zieht)
       if (l.def.id === 'anker') {
         c.status = l.att.tension > HAUL_MAX ? 'Anker auf: Kette steht steif – langsam voraus zum Anker' : `Anker auf: holt die Kette ein (${fmt(l.att.length, 0)} m)`;
-        if (l.att.tension <= HAUL_MAX) l.att.length -= 0.35 * dt;
+        if (l.att.tension <= HAUL_MAX) l.att.length -= 0.35 * dt; else this.hakt(c, 'zug', 'Ich kriege die Kette nicht herein, sie steht steif. Fahr langsam auf den Anker zu!');
         if (l.att.length <= this.depth + 0.6) { l.att = null; l.anchor = null; l.running = false; l.busy = false; c.job = null; this.dragging = false; this.events.push('Anker ist aus dem Grund ✓'); }
         return;
       }
@@ -1282,7 +1339,7 @@ export class Mooring {
         l.att.ax = c.wx; l.att.ay = c.wy;
         if (l.anchor) { l.anchor.x = c.wx; l.anchor.y = c.wy; }
         l.att.length = Math.max(l.att.length, this.pathLength(l.att) + 0.2);
-        if (l.att.length > this.maxLen(l)) { c.status = `${l.def.label} reicht nicht weiter`; return; }
+        if (l.att.length > this.maxLen(l)) { c.status = `${l.def.label} reicht nicht weiter`; this.hakt(c, 'reicht', `Weiter reicht die ${l.def.label} nicht. Komm näher heran oder nimm einen Festpunkt dichter am Boot.`); return; }
         if (done) { j.phase = 'belegen'; j.t = 0; }
         return;
       }
@@ -1320,6 +1377,7 @@ export class Mooring {
       const chk = this.stepCheck(c.x, c.side);
       if (j.phase === 'warten') {
         c.status = chk.why || 'steigt über';
+        if (chk.art) this.hakt(c, chk.art, chk.sagt!);
         if (chk.ok) { j.phase = 'steigen'; j.t = 0; }
         else if (chk.why.includes('bis zum Land')) {
           // vielleicht ist eine andere Stelle an Deck näher
@@ -1360,10 +1418,10 @@ export class Mooring {
           const pull = Object.values(this.lines)
             .filter((l) => l.att && l.anchor && !isFromBoat(l.anchor) && Math.hypot(l.att.ax - c.wx, l.att.ay - c.wy) < 10)
             .sort((a, b2) => Math.hypot(a.att!.ax - c.wx, a.att!.ay - c.wy) - Math.hypot(b2.att!.ax - c.wx, b2.att!.ay - c.wy))[0];
-          if (pull) { this.haul(pull.def.id, -1, dt); c.status = `holt das Boot an der ${pull.def.label} heran (${fmt(n.d)} m)`; return; }
-          c.status = `wartet an Land: Boot ${fmt(n.d)} m weg`; return;
+          if (pull) { this.haul(pull.def.id, -1, dt, c.name); c.status = `holt das Boot an der ${pull.def.label} heran (${fmt(n.d)} m)`; return; }
+          c.status = `wartet an Land: Boot ${fmt(n.d)} m weg`; this.hakt(c, 'abstand', `Ich komme nicht an Bord, das Boot ist ${fmt(n.d)} m weg.`); return;
         }
-        if (v > STEP_SPEED) { c.status = `wartet an Land: Boot zu schnell (${fmt(v / KN)} kn)`; return; }
+        if (v > STEP_SPEED) { c.status = `wartet an Land: Boot zu schnell (${fmt(v / KN)} kn)`; this.hakt(c, 'fahrt', `Bei ${fmt(v / KN)} kn komme ich nicht an Bord. Halt an!`); return; }
         j.phase = 'steigen'; j.t = 0;
         return;
       }

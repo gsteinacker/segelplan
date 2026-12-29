@@ -2069,14 +2069,13 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenBucht() {
-    // Schalter „bucht“: aus gibt es nur die eine Heck–Mitte zur Landseite, an folgt sie Ende und Seite der gewählten Leine.
-    // In beiden Stellungen hat sie draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord
-    for (const [w, h] of [[1280, 800], [390, 844]]) for (const an of [false, true]) {
-      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], mobil = w < 800, wo = `${w}px, Schalter ${an ? 'an' : 'aus'}`;
+    // Die Bucht folgt Ende und Seite der gewählten Leine. Sie hat draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord
+    for (const [w, h] of [[1280, 800], [390, 844]]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], mobil = w < 800, wo = `${w}px`;
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: w, height: h, isMobile: mobil, hasTouch: mobil });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352&probe=${an ? '' : '-'}bucht`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       await page.evaluate((m) => { (document.querySelector('#startdock .los') as HTMLElement).click(); const H = (window as any).__hafen; if (m) H.lesson('verholen'); else H.setTask('ablegen'); H.setPaused(false); }, mobil);
       await page.waitForFunction(() => !document.body.classList.contains('leiste-fliegt'), { timeout: 20000 });
@@ -2093,14 +2092,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       const tempo = (n: number) => page.evaluate((v) => { (window as any).__hafen.test.warp = v; }, n);
       // alle vier Lagen wählen und wieder abwählen (am Smartphone macht der Knopf dem Namen Platz)
       for (const [ende, text] of [['achter', 'Heck'], ['vor', 'Bug']]) for (const [seite, S] of [[gegen, G], [kai, K]]) {
-        if (mobil && !an && ende === 'vor') continue;
         await punkt(`${ende}-${seite}`); await tippe('Bucht');
-        const soll = an ? `Bucht ${text}–Mitte ${S}` : 'Bucht Heck–Mitte', n = await name();
+        const soll = `Bucht ${text}–Mitte ${S}`, n = await name();
         ok(n === soll && await passt(), `${wo}: ${ende}-${seite}, dann „Bucht“: ${soll} (${n})`);
         if (mobil) { await punkt('mittel-bb'); await punkt('mittel-bb'); } else await tippe('Bucht');
       }
-      if (mobil && !an) { await punkt('vor-bb'); ok(!(await knopf('Bucht')), `${wo}: bei der Vorleine kein Knopf „Bucht“`); await punkt('vor-bb'); }
-      for (const ende of an ? ['achter', 'vor'] : ['achter']) {
+      for (const ende of ['achter', 'vor']) {
         await punkt(`${ende}-${kai}`); await tippe('Bucht'); await tippe('ausbringen'); await tempo(4);
         const id = await page.waitForFunction((v) => Object.values((window as any).__hafen.mooring.lines as Record<string, any>).find((l) => l.def.back && l.att && l.def.cleat === v)?.def.id, { timeout: 60000 }, ende === 'vor' ? 'bug' : 'heck').then((x) => x.jsonValue() as Promise<string>, () => '');
         await tempo(1);
@@ -2111,7 +2108,11 @@ const TESTS: Record<string, () => Promise<void>> = {
         await punkt(id); ok(/^Bucht/.test(await name()), `${wo}: feste Bucht über ihren Punkt wählbar`);
         const l0 = await laenge(id); await halte('fieren'); const l1 = await laenge(id); await halte('dicht'); const l2 = await laenge(id);
         ok(l1 > l0 + 0.2 && l2 < l1 - 0.2, `${wo}: ${id} fieren und dichtholen (${[l0, l1, l2].map((v) => v.toFixed(2)).join(' → ')} m)`);
-        if (process.env.BILD) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/bucht-${w}-${an ? 'an' : 'aus'}-${ende}.png` }); }
+        if (process.env.BILD) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/bucht-${w}-${ende}.png` }); }
+        // zu viel Zug: Die Crew sagt es in einer Sprechblase, einmal und ganz im Bild
+        const blase = await page.evaluate((i) => { const m = (window as any).__hafen.mooring; for (let n = 0; n < 20; n++) { m.lines[i].att.tension = 2000; m.haul(i, -1, 0.001); } return new Promise<{ texte: string[]; drin: boolean }>((f) => setTimeout(() => { const b = [...document.querySelectorAll('#crewworte .sprechblase')], r = document.getElementById('crewworte')!.getBoundingClientRect(); f({ texte: b.map((e) => e.textContent ?? ''), drin: r.width > 0 && r.left >= 0 && r.right <= innerWidth }); }, 300)); }, id);
+        ok(blase.drin && blase.texte.filter((t) => /^(Anna|Ben|Carla) „.*nicht dichter/.test(t)).length === 1, `${wo}: Crew sagt, dass sie die Leine nicht dichter bekommt (${blase.texte.join(' | ')})`);
+        if (process.env.BILD) await page.screenshot({ path: `${OUT}/crewwort-${w}-${ende}.png` });
         await tippe('los'); await tempo(4);
         ok(await page.waitForFunction((i) => { const l = (window as any).__hafen.mooring.lines[i]; return !l.att && !l.wet && !l.busy; }, { timeout: 40000 }, id).then(() => true, () => false), `${wo}: ${id} los und wieder an Bord`);
         await sleep(200);

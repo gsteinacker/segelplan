@@ -12,17 +12,17 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 |---|---|---|---|
 | **A** | Häuser und Dächer | 0 | fertig (2026-12-28); Rückfragen in M19 und M23 |
 | **B** | Stege, Brücken und Bauten im Wasser | 2 | alles Eigene fertig (2026-12-28); B3 und B8 warten auf Fotos (M20) |
-| **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
-| **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
+| **C** | Schiffe und Wahrzeichen | 10 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
+| **D** | Startdialog, Hafen- und Bootswahl | 2 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig; E20 Nachtlichter gebaut, Reste offen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 99 von 113 Häfen | nach A bis C, sonst doppelte Arbeit; [Fotoliste](fotos.md) |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
-| **H** | Boote und Bedienung, Klang | 18 | |
+| **H** | Boote und Bedienung, Klang | 17 | |
 | **I** | Üben: Lektionen und Vorführungen | 7 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
 | **K** | Werkzeuge und Regeln | 5 | |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
-| **M** | Wartet auf eine Antwort | 19 | M2, M3, M10, M11 und M14 bis M28; Antworten später (2026-12-28) |
+| **M** | Wartet auf eine Antwort | 18 | M2, M3, M10, M11 und M14 bis M21, M23 bis M28; Antworten später (2026-12-28) |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
 | **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Südengland, schwedische Schären, später Bornholm | 4 | Q1 Flaggen zuerst; Q2 und Q3 vor dem Einschalten der englischen Fassung |
@@ -252,7 +252,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **H17 Concordia-Yawl** (Auswahl vom 2026-12-28): amerikanischer Holzklassiker, 1938 bis 1966, 103 Boote. 12,1 × 3,12 m, Wasserlinie 8,7 m, Tiefgang 1,73 m, 8,2 t. Lange Überhänge, kleiner Treiber ganz achtern. Schön als Fahrboot, der Treiber lehrt Beidrehen und Balance.
 - [ ] **H18 Drachen** (Auswahl vom 2026-12-28): Riss Johan Anker, 1929, 8,9 m lang, Tiefgang 1,2 m, übrige Maße aus den Klassenregeln holen. Kein Motor: Anlegen nur unter Segel, eine eigene Herausforderung. Auch als Lieger und Regattafeld auf der Förde.
 - [ ] **H19 Gaffelkutter nach Art von William Fife** (Auswahl vom 2026-12-28): Vorbilder wie „Moonbeam III“ (1903) und „Mariquita“ (1911) sind zum Anlegen viel zu groß. Erst als Lieger oder unter Segeln in der Ferne, später ein kleiner Kutter um 12 m zum Selbstfahren.
-- [ ] **H20 Leine als „Bucht“** (gemeldet am 2026-12-28): Sie lässt sich nur an Steuerbord und nur achtern ausbringen und weder fieren noch dichtholen. Beide Seiten, auch vorn, und beide Handgriffe ermöglichen. **Stand 2026-12-28:** Eine ausgebrachte Bucht hat einen Punkt im Decksplan und lässt sich dort wieder wählen, fieren und dichtholen. Beide Seiten und vorn stecken hinter dem Schalter `bucht` ([ausprobieren](https://auguste-von-orust.de/hafenkino/?probe=bucht), nach dem Livegang); Entscheidung in M22.
+- [x] **H20 Leine als „Bucht“** (2026-12-29): an beiden Seiten, achtern und vorn, mit „dicht“, „fieren“ und „los“; Schalter ausgebaut. Dazu sagt die Crew in Sprechblasen, was nicht geht (Zug über 1,5 kN, zu viel Fahrt, zu weit weg, Leine zu kurz, Segel unter Druck, alle an Land).
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -328,13 +328,13 @@ Es fehlt:
 - [ ] **M19 Häuser in Deutschland (A1):** Stimmen Farben und Mischung aus Klinker, Putz und Fachwerk? Ansehen: [Stade][stade], [Flensburg][flensburg], [Norderney][norderney]. Farbtöne sind geschätzt.
 - [ ] **M20 Stege und Molen (B3, B8):** Sind die Molen in [Birkholm][birkholm] und im [Stadthafen Sønderborg][soenderborg-stadt] aus Holz? Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
 - [ ] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)? **Rückmeldung 2026-12-28:** Motor zu hell, mehr Bass, tiefer; umgesetzt (`TIEFER` in `klangMotor.ts`), noch einmal anhören. Aufprall: kein Glas, brechender Kunststoff, Schaben an der Mauer; umgesetzt. **Klang abgenommen 2026-12-28.** Offen nur noch Motoren je Boot, Anlasser und Drehzahlanzeige.
-- [ ] **M22 Bucht (H20):** Vorn ist sie das Spiegelbild von achtern: vom Bug um den Poller zur Mittelklampe. So gemeint? Dann für alle einschalten? Über rund 1,5 kN Zug holt die Crew keine Leine dichter, ohne etwas zu sagen: Soll sie das melden?
+- [x] **M22 Bucht (H20):** entschieden am 2026-12-29: für alle an, Schalter weg, die Crew meldet, was nicht geht.
 - [ ] **M23 Bauten (A8, A9):** Als Nächstes das Klimahaus in [Bremerhaven][bremerhaven] (Glashülle statt Backstein)? Soll die Schule auf [Helgoland][helgoland] erscheinen? Soll der Ausschnitt von [Hamburg][hamburg] nach Osten bis zum Wasserschloss wachsen (mehr Daten, längeres Laden)?
 - [ ] **M24 Schiffe (C3, C4):** Soll der Ausschnitt von [Vlieland][vlieland] bis zum Fähranleger wachsen? In [Ærøskøbing][aeroeskoebing] löst laut Presse 2026 eine Elektrofähre die alte ab: umstellen? Gibt es Fotos oder Maße der „Bonavista“ in [Marstal][marstal]?
 - [ ] **M25 Containerhafen (C8):** Vom Neuen Hafen aus liegt die Stromkaje 3 bis 7 km entfernt und ist klein am Horizont. Reicht das, oder soll es einen eigenen Startplatz auf der Weser direkt davor geben? Stimmen die Farben der Brücken (blau, rot, grau geschätzt)?
 - [ ] **M26 Schleusen (C4c):** Hooksiel als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
 - [ ] **M27 Nachtlichter (E20):** (Hinweis „Laternen erfunden“ entfernt am 2026-12-29.) Split angestrahlt lassen, obwohl schwach belegt? Eintrag in „Was ist neu“ (Empfehlung: ja)?
-- [ ] **M28 Fahrende Schiffe (Schalter `verkehr`):** Auch in Aufgaben? Foto der Weserfähre und des Anlegers Lemwerder? Vierter Schalter, vorgesehen sind höchstens drei: Welcher von `reffen`, `schwimmsteg`, `bucht` kann entschieden werden?
+- [ ] **M28 Fahrende Schiffe (Schalter `verkehr`):** Auch in Aufgaben? Foto der Weserfähre und des Anlegers Lemwerder?
 
 ## O. Übungen großartig machen
 

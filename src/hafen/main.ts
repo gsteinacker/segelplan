@@ -1673,17 +1673,17 @@ let nah = false;
 let wer: number | null = null;
 /** „auf Slip“ gedrückt: Die gewählte Leine kommt auf Slip aus, egal ob mit Ring im Bild oder mit „ausbringen“ */
 let slipVor = false;
-/** Rückmeldung unter der Leine (bleibt ein paar Sekunden stehen); Warnungen auch im Bild, auf dem Smartphone fehlt die Zeile */
+/** Rückmeldung unter der Leine (bleibt ein paar Sekunden stehen); Warnungen sagt auch die Crew im Bild, auf dem Smartphone fehlt die Zeile */
 let notiz: { id: LineId; text: string; kind: 'warn' | 'ok' | 'info'; bis: number } | null = null;
 function lineNote(id: LineId, text: string, kind: 'warn' | 'ok' | 'info' = 'warn', ms = 5000) {
   notiz = { id, text, kind, bis: performance.now() + ms };
-  if (kind === 'warn') showToast(text, 'warn');
+  if (kind === 'warn') crewSagt(mooring.sprecher(id), text);
 }
 const istBucht = (id: LineId | null) => !!id && !!mooring.lines[id].def.back;
 /** Knopf „Bucht“: Ende und Seite kommen von der gewählten Leine (Vorleine Bb: Bug–Mitte an Backbord), ohne Wahl achtern */
 function buchtZurWahl(): LineId {
   const l = leine && mooring.lines[leine];
-  if (!mooring.buchten || !l || l.def.extra) return 'bucht';
+  if (!l || l.def.extra) return 'bucht';
   const b = mooring.lines[l.def.cleat.startsWith('bug') ? 'buchtvorn' : 'bucht'];
   return leinenSeite(b) === leinenSeite(l) ? b.def.id : mooring.partner(b)!.def.id;
 }
@@ -1823,7 +1823,6 @@ function bringeZu(id: LineId, pt: ShorePoint) {
 /** Anker und Muring nur zeigen, wo es sie gibt */
 function lineRelevant(id: LineId) {
   const l = mooring.lines[id];
-  if (l.def.back && id !== 'bucht' && !mooring.buchten) return false;
   if (!l.def.extra || l.att || l.wet || l.busy) return true;
   if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && (st.task === 'frei' || st.task === 'ankern'));
   return harbor.points.some((pt) => pt.kind === 'muring' && Math.hypot(pt.x - sim.x, pt.y - sim.y) < 3 * st.boat.hull.loa);
@@ -1933,7 +1932,6 @@ function leinenText(l: LineState): [string, string] {
 }
 
 function renderMooringUI() {
-  mooring.buchten = schalter('bucht');
   const now = performance.now();
   if (now > landT) { landT = now + 400; findeLand(); }
   if (leine && !lineRelevant(leine)) leine = null;
@@ -1976,9 +1974,9 @@ function renderMooringUI() {
     setFlag(u.slip, 'hidden', !!w.att || w.busy || !!w.queued || !!w.wet || w.fouled || id === 'anker' || id === 'muring' || !!w.def.back);
     u.slip.classList.toggle('on', slipVor); setAttr(u.slip, 'aria-pressed', String(slipVor));
   } else { setText(u.notiz, ''); setAttr(u.notiz, 'class', 'ln-notiz'); setFlag(u.slip, 'hidden', true); }
-  for (const b of u.bucht) { b.classList.toggle('on', istBucht(leine)); setAttr(b, 'aria-pressed', String(istBucht(leine))); if (mooring.buchten) setAttr(b, 'title', BUCHT_TITEL); }
+  for (const b of u.bucht) { b.classList.toggle('on', istBucht(leine)); setAttr(b, 'aria-pressed', String(istBucht(leine))); }
   // Smartphone: der Knopf „Bucht“ steht bei den Leinen, von deren Klampe sie ausgeht
-  u.root.classList.toggle('heck', !!w && (w.def.cleat === 'heck' || (mooring.buchten && w.def.cleat === 'bug' && !w.def.extra)));
+  u.root.classList.toggle('heck', !!w && (w.def.cleat === 'heck' || (w.def.cleat === 'bug' && !w.def.extra)));
   setFlag(u.alleLos, 'disabled', !mooring.anyFast());
   const fest = Object.values(mooring.lines).filter((l) => l.att && !l.running && !l.busy).length;
   setFlag(u.bier, 'hidden', fest < 2);
@@ -2133,11 +2131,11 @@ function toggleSail(g: SheetGroup) {
     if (st.up[g]) {
       const f = lastForces?.sail?.[g];
       if (f && f.luff <= 0.35 && f.sheet >= 0 && env.windSpeed > DOUSE_CALM) {
-        showToast(`${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${g === 'main' ? 'B' : 'I'}), bis es killt.`, 'warn'); fluche('klemmt');
+        crewSagt(mooring.sprecher(), `${name} steht unter Druck und kommt so nicht herunter. Erst in den Wind gehen oder die Schot ganz fieren (${g === 'main' ? 'B' : 'I'}), bis es killt.`); fluche('klemmt');
         return;
       }
     } else if (env.windSpeed > DOUSE_CALM && Math.abs(deg(scheinbarerWind(sim, env).winkel)) > HOIST_AWA) {
-      showToast(`${name} lässt sich so nicht setzen – es füllt sich beim Hochziehen und klemmt. Erst in den Wind gehen (Bug höchstens ${HOIST_AWA}° vom scheinbaren Wind), dann setzen.`, 'warn'); fluche('klemmt');
+      crewSagt(mooring.sprecher(), `${name} lässt sich so nicht setzen – es füllt sich beim Hochziehen und klemmt. Erst in den Wind gehen (Bug höchstens ${HOIST_AWA}° vom scheinbaren Wind), dann setzen.`); fluche('klemmt');
       return;
     }
   }
@@ -2156,7 +2154,7 @@ function setzeSegel(g: SheetGroup, oben: boolean) {
 function mitZeit() { return schalter('reffen') && !lesson && !demo.on; }
 const SEGELNAME: Record<SheetGroup, string> = { main: 'Groß', mizzen: 'Besan', head: 'Vorsegel' };
 function rolle() { return st.boat.rig.handling === 'rollfock'; }
-const besetzt = () => showToast(`Die Crew ist noch am ${SEGELNAME[arbeit.lauf!.g]}: erst fertig machen${raffer ? '' : ', der Zeitraffer (5) hilft'}.`, 'info');
+const besetzt = () => crewSagt(mooring.sprecher(), `Die Crew ist noch am ${SEGELNAME[arbeit.lauf!.g]}: erst fertig machen${raffer ? '' : ', der Zeitraffer (5) hilft'}.`);
 /** Schot, wie sie vor der Arbeit stand: Dafür wirft die Crew sie los, damit das Tuch keinen Druck hat */
 let schotVorher: number | null = null;
 function beginneArbeit(was: Arbeit, g: SheetGroup, ziel = 0) {
@@ -2176,7 +2174,7 @@ function segelSchritt(dt: number) {
   const l = arbeit.lauf; if (!l) return;
   const was = arbeit.schritt(dt, hatDruck(l.g));
   if (!was) return;
-  if (was === 'klemmt') { showToast(`${SEGELNAME[l.g]} klemmt: Es hat Druck. Luv an, dann geht es weiter.`, 'warn'); fluche('klemmt'); return; }
+  if (was === 'klemmt') { crewSagt(mooring.sprecher(), `${SEGELNAME[l.g]} klemmt: Es hat Druck. Luv an, dann geht es weiter.`); fluche('klemmt'); return; }
   if (was === 'halb') { if (l.was === 'setzen') st.up[l.g] = true; applySails(); return; }
   if (l.g !== 'head') st.sheet[l.g] = l.was === 'reffen' ? schotVorher : null;
   if (l.was !== 'reffen') { setzeSegel(l.g, l.was === 'setzen'); return; }
@@ -2191,7 +2189,7 @@ function reffe(g: 'head' | 'main') {
   if (arbeit.lauf) { besetzt(); return; }
   // Geborgen: Das Reff lässt sich in Ruhe vorbereiten und gilt beim nächsten Setzen
   if (!st.up[g]) { arbeit.reff[g] = naechstesReff(g) as 0 | 1 | 2; showToast(`${SEGELNAME[g]} vorbereitet: ${reffText(g, arbeit.reff[g], rolle())}`, 'info'); return; }
-  if (g === 'main' && hatDruck(g)) { showToast('Das Groß steht unter Druck und lässt sich so nicht reffen. Erst anluven, bis der Wind von der Seite oder von vorn kommt.', 'warn'); fluche('klemmt'); return; }
+  if (g === 'main' && hatDruck(g)) { crewSagt(mooring.sprecher(), 'Das Groß steht unter Druck und lässt sich so nicht reffen. Erst anluven, bis der Wind von der Seite oder von vorn kommt.'); fluche('klemmt'); return; }
   beginneArbeit('reffen', g, naechstesReff(g));
 }
 /** Mehr Krängung hoch am Wind soll es zum Start nicht sein (°, Faustregel: Ab 20 bis 25° laufen Fahrtenyachten gerefft besser) */
@@ -2252,13 +2250,13 @@ function baueLeinenkasten() {
   // Anlegebier: etwas versteckt in der unteren Zeile, erst wenn mindestens zwei Leinen fest sind
   const bier = knopf('🍺', 'Anlegebier: Die Crew kommt ins Cockpit und stößt an', () => anlegebier(), 'bier');
   bier.setAttribute('aria-label', 'Anlegebier');
-  const buchtKnopf = () => knopf('Bucht', 'Bucht: vom Heck um den Poller zurück zur Mittelklampe (Kräftedreieck)', () => waehleLeine(istBucht(leine) ? null : buchtZurWahl()), 'bucht');
+  const buchtKnopf = () => knopf('Bucht', BUCHT_TITEL, () => waehleLeine(istBucht(leine) ? null : buchtZurWahl()), 'bucht');
   const bucht = [buchtKnopf(), buchtKnopf()];
   const alleLos = knopf('Alle los', 'Alle Leinen loswerfen', () => {
     takeOver();
     let msg: string | null = null;
     for (const l of Object.values(mooring.lines)) if (l.att && !l.busy) msg = mooring.command(l.def.id, 'los') ?? msg;
-    showToast(msg ?? 'Alle Leinen los!', msg ? 'warn' : 'info');
+    if (msg) crewSagt(mooring.sprecher(), msg); else showToast('Alle Leinen los!', 'info');
   }, 'alle');
   const name = el('b', { class: 'ln-name' }), kurz = el('span', { class: 'ln-kurz' }), notizZeile = el('p', { class: 'ln-notiz', 'aria-live': 'polite' });
   const leer = el('span', { class: 'ln-leer' }, ...longShort('Leine im Plan oder Klampe am Boot antippen', 'Leine antippen'));
@@ -2267,7 +2265,7 @@ function baueLeinenkasten() {
     if (wer === null) return;
     takeOver();
     const msg = mooring.crewCommand(wer);
-    if (msg) showToast(msg, 'warn');
+    if (msg) crewSagt(mooring.crew[wer].name, msg);
     renderMooringUI();
   });
   const infoBtn = () => { const b = knopf('ⓘ', 'Antrieb, Kräfte und wie die Crew arbeitet', () => setInfo(true), 'infobtn'); b.setAttribute('aria-label', 'Info'); return b; };
@@ -2382,23 +2380,42 @@ function showToast(text: string, kind: 'warn' | 'ok' | 'info' = 'info') {
   toast.className = 'on ' + kind;
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { toast.className = ''; }, 2600);
+  if (blase.className === 'on' || worte.firstChild) setzeBlasen();
 }
 
 // Der Skipper flucht in einer eigenen Sprechblase unter der Meldung: Sie bleibt lange stehen, die nächste Meldung löscht sie nicht
 const blase = el('div', { id: 'fluch', role: 'status' });
 toast.after(blase);
 let blaseTimer = 0;
-function fluchWeg() { clearTimeout(blaseTimer); blase.className = ''; }
+function fluchWeg() { clearTimeout(blaseTimer); blase.className = ''; worte.replaceChildren(); }
+// Die Crew sagt selbst, was nicht geht (Wunsch des Eigners): höchstens zwei Sprechblasen, unter der des Skippers
+const worte = el('div', { id: 'crewworte', role: 'status' });
+blase.after(worte);
+function setzeBlasen() {
+  const oben = toast.offsetTop + (toast.classList.contains('on') ? toast.offsetHeight + 8 : 0);
+  blase.style.top = `${oben}px`;
+  worte.style.top = `${oben + (blase.className === 'on' ? blase.offsetHeight + 8 : 0)}px`;
+}
+function crewSagt(wer: string, text: string) {
+  if (einstellen || (wer === MOB_NAME && mob.st.inWater && mobKind() !== 'buoy')) return;
+  const wort = el('div', { class: 'sprechblase' }, el('b', { style: `--farbe:${mooring.crew.find((c) => c.name === wer)?.color ?? '#8a4b12'}` }, wer), ` „${text}“`);
+  // dasselbe noch einmal: nicht doppelt zeigen, nur länger
+  for (const alt of [...worte.children]) if (alt.textContent === wort.textContent) alt.remove();
+  while (worte.children.length > 1) worte.firstChild!.remove();
+  worte.append(wort);
+  setzeBlasen();
+  window.setTimeout(() => wort.remove(), dauer(text) * 1000);
+}
 /** Bei Mensch über Bord bleibt er ernst */
 function fluche(grund: Fluchgrund, heftig = false) {
   if (einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return;
   const wort = laune.sagt(grund, performance.now() / 1000, heftig);
   if (!wort) return;
   blase.replaceChildren(el('b', {}, 'Skipper'), ` „${wort}“`);
-  blase.style.top = `${toast.offsetTop + toast.offsetHeight + 8}px`;
   blase.className = 'on';
+  setzeBlasen();
   clearTimeout(blaseTimer);
-  blaseTimer = window.setTimeout(() => { blase.className = ''; }, dauer(wort) * 1000);
+  blaseTimer = window.setTimeout(() => { blase.className = ''; setzeBlasen(); }, dauer(wort) * 1000);
 }
 
 const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot', boje: 'Boje', grund: 'Grund' } as const;
@@ -2668,13 +2685,16 @@ stage.onFrame.push((t, dt) => {
       liegtT = f('vor') && f('achter') && Math.hypot(sim.u, sim.v) < 0.12 ? liegtT + sdt : 0;
       if (liegtT > 3) { liegtT = -1; if (maxBump < 0.8 * KN) zuschauer.reagiere('lob'); }
     }
+    // In der Vorführung fährt der Autopilot, da klagt niemand
+    const klagen = mooring.drainKlagen(), gesagt = new Set(demo.on ? [] : klagen.map((k) => k.zu));
+    if (!demo.on) for (const k of klagen) crewSagt(k.wer, k.text);
     for (const e of mooring.drain()) {
       aufzeichnung.merke(simTime, e.includes('in der Schraube') ? 'schraube' : 'leine', e.replace(/ ✓.*| – .*|!.*/, ''), sim, /gerissen|in der Schraube/.test(e));
       if (e.includes('gerissen')) { schaeden.push(LEINE_GERISSEN); zuschauer?.reagiere('gerissen'); }
       else if (e.includes('in der Schraube')) { schaeden.push(TAUCHER); zuschauer?.reagiere('schraube'); }
       else if (/zu weit|kein Festpunkt|verloren|ausgerauscht/.test(e)) zuschauer?.reagiere('leine');
       if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
-      showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
+      if (!gesagt.has(e)) showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
       if (e.includes('gerissen')) fluche('gerissen', true); else if (/zu weit|verloren|ausgerauscht/.test(e)) fluche('leine');
     }
     aufzeichnung.nimm(simTime, sim);

@@ -113,13 +113,13 @@ function hafen(wo: string, g: Harbor, bootId: string) {
     }
   }
 }
-/** Bucht (Schalter „bucht“): an beiden Seiten, achtern und vorn – ausbringen, fieren, dichtholen, loswerfen. Ohne den Schalter bleibt es bei der einen Heck–Mitte */
+/** Bucht: an beiden Seiten, achtern und vorn – ausbringen, fieren, dichtholen, loswerfen */
 function buchten() {
   const eigen = findBoat('hr352', HARBOR_BOATS)!, h = buildHarbor(eigen), mp = buildManeuverParams(eigen), z = h.tasks.laengsseits.zone!, D = 1 / 60, was: string[] = [];
   const env = { windSpeed: 0, windFrom: 0, current: [0, 0] as P };
   for (const psi of [0, Math.PI]) for (const id of ['bucht', 'buchtvorn'] as LineId[]) {
     const s = initialState(z.x, z.y, psi), m = new Mooring(mp, h, 2), seite = psi ? -1 : 1, wo = `${id} ${seite > 0 ? 'Bb' : 'Stb'}`;
-    m.buchten = true; m.reset(h.tasks.laengsseits, s, 2);
+    m.reset(h.tasks.laengsseits, s, 2);
     const lauf = (sek: number, zieh = 0, bis = () => false) => { for (let t = 0; t < sek && !bis(); t += D) { if (zieh) m.haul(id, zieh, D); step(mp, s, { throttle: 0, rudder: 0 }, env, h.obstacles, D, [], m.attachments()); m.update(D); } };
     m.command(id, 'fest', { side: seite });
     lauf(60, 0, () => !!m.lines[id].att);
@@ -135,12 +135,34 @@ function buchten() {
     m.command(id, 'los'); lauf(30, 0, () => !l.att && !l.wet && !l.busy);
     if (l.att || l.wet || l.busy) was.push(`${wo} nicht wieder an Bord`);
   }
-  if (new Mooring(mp, h, 1).partner(new Mooring(mp, h, 1).lines.bucht)) was.push('ohne Schalter hat die Bucht eine zweite Seite');
   console.log(`Bucht: beide Seiten, achtern und vorn, fieren, dichtholen, los ${was.length ? was.join('; ') + ' ABWEICHUNG' : 'OK'}`);
   if (was.length) process.exitCode = 1;
 }
+/** Geht etwas nicht, sagt die Crew es – einmal, nicht in jedem Schritt, und nicht im normalen Anlauf */
+function klagen() {
+  const eigen = findBoat('hr352', HARBOR_BOATS)!, h = buildHarbor(eigen), mp = buildManeuverParams(eigen), z = h.tasks.laengsseits.zone!, D = 1 / 60, was: string[] = [];
+  const neu = (quer = 0) => { const s = initialState(z.x - Math.sin(z.psi) * quer, z.y + Math.cos(z.psi) * quer, z.psi), m = new Mooring(mp, h, 2); m.reset(h.tasks.laengsseits, s, 2); return { s, m }; };
+  const soll = (wo: string, texte: string[], muster: RegExp | null, zahl = 1) => { const n = muster ? texte.filter((t) => muster.test(t)).length : texte.length; if (n !== (muster ? zahl : 0)) was.push(`${wo}: ${n}-mal gesagt (${texte.join(' | ')})`); };
+  const land = (() => { const { m } = neu(); return m.landSide().side; })(), seite = land > 0 ? 'bb' : 'stb';
+  { // zu viel Zug: gedrückt gehalten nur einmal, gelöst nicht dichter
+    const { m } = neu(), id = `vor-${seite}` as LineId; m.fastNow(id, land); const a = m.lines[id].att!; a.tension = 2000; const l0 = a.length;
+    for (let i = 0; i < 120; i++) m.haul(id, -1, D);
+    soll('Zug', m.drainKlagen().map((k) => k.text), /nicht dichter.*2,0 kN/); if (a.length !== l0) was.push('Zug: trotzdem dichter');
+    a.tension = 500; m.haul(id, -1, D); soll('wenig Zug', m.drainKlagen().map((k) => k.text), null);
+    a.tension = 0; for (let i = 0; i < 6000; i++) m.haul(id, 1, D); soll('zu Ende', m.drainKlagen().map((k) => k.text), /zu Ende/);
+  }
+  for (const [wo, quer, fahrt, muster] of [['zu schnell', 0, 0.8, /kn steige ich nicht über/], ['zu weit', -land * 2, 0, /fehlen noch/], ['im Anlauf', -land * 2, 0.4, null]] as const) {
+    const { s, m } = neu(quer); m.command(`vor-${seite}` as LineId, 'fest');
+    const texte: string[] = [];
+    // Boot an Ort und Stelle gehalten, nur die Fahrt vorgegeben
+    for (let t = 0; t < 18; t += D) { s.u = fahrt; m.update(D); texte.push(...m.drainKlagen().map((k) => k.text)); }
+    soll(wo, texte, muster);
+  }
+  console.log(`Crew sagt, was nicht geht ${was.length ? was.join('; ') + ' ABWEICHUNG' : 'OK'}`);
+  if (was.length) process.exitCode = 1;
+}
 const teil = (arg.find((a) => a.startsWith('--teil='))?.slice(7) ?? '0/1').split('/').map(Number);
-if (teil[0] === 0 && (!nur || nur.includes('uebung'))) buchten();
+if (teil[0] === 0 && (!nur || nur.includes('uebung'))) { buchten(); klagen(); }
 for (const bootId of boote) {
   const eigen = findBoat(bootId, HARBOR_BOATS)!;
   if (teil[0] === 0 && (!nur || nur.includes('uebung'))) hafen(`Übungshafen ${bootId}`, buildHarbor(eigen), bootId);
