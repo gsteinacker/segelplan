@@ -21,7 +21,7 @@ const alle: Teil[] = [
   ...geteilt('physik', 'Physik', 'scripts/test-physics.ts', 8),
   ...geteilt('hafen', 'Hafenkino', 'scripts/test-hafen.ts', 4),
   { id: 'hafen', name: 'Hafenmängel', args: ['scripts/hafen-maengel.ts', '--streng', '--kurz'] },
-  ...['hr352', 'contessa32'].flatMap((b) => geteilt('belegung', `Hafenbelegung ${b}`, 'scripts/test-belegung.ts', 2, b)),
+  ...['hr352', 'contessa32', 'sunbeam40', 'folkeboot'].flatMap((b) => geteilt('belegung', `Hafenbelegung ${b}`, 'scripts/test-belegung.ts', 2, b)),
   ...geteilt('leinen', 'Leinen im Anlauf', 'scripts/test-leinen.ts', 4),
   ...geteilt('aufgaben', 'Aufgaben Segelplan', 'scripts/test-aufgaben.ts', 2),
   { id: 'belegung', name: 'Hafenbelegung Schleuse', args: ['scripts/test-belegung.ts', 'schleuse'] },

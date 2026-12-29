@@ -517,6 +517,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     neighbors.push({ boat: nb, x: b.pierX - Math.cos(b.psi) * off, y: b.pierY - Math.sin(b.psi) * off, psi: muring ? b.psi + Math.PI : b.psi, ...(muring ? { muring: true as const } : {}), ...taufe(i) });
   });
   const inBoxen = neighbors.length;
+  // Umriss der festen Schiffe: vorn und achtern etwas schmaler
+  const schiffsrumpf = (cfg.schiffe ?? []).map((s) => {
+    const c = Math.cos((s.psiDeg * Math.PI) / 180), q = Math.sin((s.psiDeg * Math.PI) / 180), v = s.art === 'segler' ? 0.12 : 0.36;
+    return [[-0.5, -0.36], [-0.35, -0.5], [0.25, -0.5], [0.5, -v], [0.5, v], [0.25, 0.5], [-0.35, 0.5], [-0.5, 0.36]].map(([a, b]): P => [s.x + c * a * s.l - q * b * s.b, s.y + q * a * s.l + c * b * s.b]);
+  });
   if (berth) {
     const nbs = [findBoat('hr352')!, findBoat('cruiser2005')!].map((b) => (b.id === own.id ? findBoat('contessa32')! : b));
     nbs.forEach((nb, k) => {
@@ -524,10 +529,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const along = sgn * (gap / 2 + nb.hull.loa / 2);
       const off = nb.hull.beam / 2 + 0.35;
       const x = quay!.foot[0] + quay!.d[0] * along + quay!.n[0] * off, y = quay!.foot[1] + quay!.d[1] * along + quay!.n[1] * off;
-      const poly = boatPoly(nb, x, y, berth!.psi);
+      const psi = k === 0 ? berth!.psi : berth!.psi + Math.PI, poly = boatPoly(nb, x, y, psi);
       if (poly.some(([px, py]) => solidNear(px, py, 0.1))) return;
+      // neben einem langen Boot rückt der Nachbar bis an das Schiff, das dort fest liegt: dann entfällt er
+      if (schiffsrumpf.some((q) => poly.some(([px, py]) => pip(q, px, py)) || q.some(([px, py]) => pip(poly, px, py)))) return;
       if (holme.some(({ von, bis }) => [0.1, 0.35, 0.6, 0.85, 1].some((t) => pip(poly, von[0] + (bis[0] - von[0]) * t, von[1] + (bis[1] - von[1]) * t)))) return;
-      neighbors.push({ boat: nb, x, y, psi: k === 0 ? berth!.psi : berth!.psi + Math.PI, ...taufe(900 + k) });
+      neighbors.push({ boat: nb, x, y, psi, ...taufe(900 + k) });
     });
   }
   // Kai mit Promenade: Dort liegen Gastboote hintereinander, manche zu zweit; die Lücke der Aufgabe bleibt frei (Zahl und Lage erfunden)
@@ -562,12 +569,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     });
     neighbors.splice(0, inBoxen, ...bleibt);
   }
-  // Fähren und Segler: Umriss vorn und achtern etwas schmaler; sie halten auch den Wind ab
-  for (const s of cfg.schiffe ?? []) {
-    const c = Math.cos((s.psiDeg * Math.PI) / 180), q = Math.sin((s.psiDeg * Math.PI) / 180), v = s.art === 'segler' ? 0.12 : 0.36;
-    const pts = [[-0.5, -0.36], [-0.35, -0.5], [0.25, -0.5], [0.5, -v], [0.5, v], [0.25, 0.5], [-0.35, 0.5], [-0.5, 0.36]].map(([a, b]): P => [s.x + c * a * s.l - q * b * s.b, s.y + q * a * s.l + c * b * s.b]);
+  // Fähren und Segler halten auch den Wind ab
+  (cfg.schiffe ?? []).forEach((s, i) => {
+    const pts = schiffsrumpf[i];
     obstacles.push({ pts, closed: true, kind: 'boot' }); shelters.push({ ...bboxOf(pts), h: s.art === 'segler' ? 2.2 : s.art === 'dampfer' ? 4 : 7, pts });
-  }
+  });
   for (const n of neighbors) {
     if (n.anker) legeInDenWind(n, 270);
     const poly = boatPoly(n.boat, n.x, n.y, n.psi);
@@ -788,7 +794,24 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
         && !piles.some((q) => q.x > k.x0 - 1 && q.x < k.x1 + 1 && q.y > k.y0 - 1 && q.y < k.y1 + 1 && (pip(u, q.x, q.y) || polyDist(u, q.x, q.y) < 0.3));
     };
     const start = cfg.startAufgabe ?? cfg.start, von: P = [start.x, start.y];
-    const gehe = (ziel: P, ab: P = von) => { const w = sucheWeg(obstacles, ab, ziel, eng, nass, cfg.engstelle ? 1 : 2.5); if (w) wege.push(w); return w; };
+    const gehe = (ziel: P, ab: P = von) => {
+      const raster = cfg.engstelle ? 1 : 2.5, suche = (h: Obstacle[]) => sucheWeg(h, ab, ziel, eng, nass, raster);
+      let w = suche(obstacles);
+      // Boxenboote verengen die Gasse (große Boxen für ein großes Boot, Veere): Weg ohne sie suchen, und wer darin liegt, entfällt
+      if (!w) {
+        const rumpf = new Map(neighbors.filter((n) => !n.anker && !n.bekannt).map((n) => [n, boatPoly(n.boat, n.x, n.y, n.psi)])), gleich = (a: P[], b: P[]) => a.length === b.length && a.every(([x, y], i) => x === b[i][0] && y === b[i][1]);
+        const ohne = obstacles.filter((o) => o.kind !== 'boot' || ![...rumpf.values()].some((r) => gleich(r, o.pts as P[])));
+        w = suche(ohne);
+        if (w) for (const [n, r] of rumpf) if (w.some(([x, y]) => Math.hypot(x - n.x, y - n.y) < 15 && (pip(r, x, y) || polyDist(r, x, y) < eng + 0.4))) {
+          neighbors.splice(neighbors.indexOf(n), 1);
+          const o = obstacles.findIndex((q) => q.kind === 'boot' && gleich(r, q.pts as P[])), sh = shelters.findIndex((q) => q.pts === obstacles[o]?.pts);
+          if (sh >= 0) shelters.splice(sh, 1);
+          if (o >= 0) obstacles.splice(o, 1);
+          da = da.filter((q) => !gleich(r, q));
+        }
+      }
+      if (w) wege.push(w); return w;
+    };
     const dazu = (n: Neighbor) => {
       const poly = boatPoly(n.boat, n.x, n.y, n.psi), ankernde = neighbors.filter((m) => m.anker), o = !ankernde.length ? -1 : obstacles.findIndex((q) => q.kind === 'boot' && ankernde.some((m) => Math.hypot(m.x - (q.pts[0][0] + q.pts[Math.floor(q.pts.length / 2)][0]) / 2, m.y - (q.pts[0][1] + q.pts[Math.floor(q.pts.length / 2)][1]) / 2) < m.boat.hull.loa / 2));
       const h: Obstacle = { pts: poly, closed: true, kind: 'boot' }, sh = { ...bboxOf(poly), h: 1.6, pts: poly };
@@ -824,7 +847,12 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
         const t0 = target, reihe = (b: Box) => boxes.filter((q) => q.pier === b.pier && q.side === b.side && Math.hypot(q.pierX - b.pierX, q.pierY - b.pierY) < loa / 2 + 0.6);
         for (const b of [...boxes].sort((p, q) => Math.hypot(p.cx - t0.cx, p.cy - t0.cy) - Math.hypot(q.cx - t0.cx, q.cy - t0.cy)).slice(0, 60)) {
           if (reihe(b).length < 3) continue;
-          const n: P = [-Math.cos(b.psi), -Math.sin(b.psi)], q = boxL + 0.55 + beam / 2, z = { x: b.pierX + n[0] * q, y: b.pierY + n[1] * q, psi: b.psi + Math.PI / 2 };
+          const n: P = [-Math.cos(b.psi), -Math.sin(b.psi)], q = boxL + 0.55 + beam / 2;
+          // Von Bug- und Heckklampe (rund 0,47 der Länge vor und hinter der Mitte) muss die Leine über einen Dalben reichen, Wurfweite 3 m (crew.ts), hier ab Bootsmitte gerechnet. Breite Boote
+          // haben breite Boxen; liegt keiner nah genug, rückt der Platz um eine halbe Box längs der Reihe
+          const reicht = (x: number, y: number) => [1, -1].every((v) => piles.some((d) => Math.hypot(d.x - x + n[1] * v * 0.47 * loa, d.y - y - n[0] * v * 0.47 * loa) < 3.05));
+          const lagen = [0, 0.5, -0.5].map((v): P => [b.pierX + n[0] * q - n[1] * v * boxW, b.pierY + n[1] * q + n[0] * v * boxW]), [zx, zy] = lagen.find(([x, y]) => reicht(x, y)) ?? lagen[0];
+          const z = { x: zx, y: zy, psi: b.psi + Math.PI / 2 };
           if (!passt(boatPoly(own, z.x, z.y, z.psi), own.hull.draft) || !gehe([z.x + n[0] * (beam / 2 + 5), z.y + n[1] * (beam / 2 + 5)])) continue;
           reserviert.push(orientedRect(z.x, z.y, z.psi, loa + 4, beam + 1));
           tasks.quer = {

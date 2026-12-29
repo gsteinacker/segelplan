@@ -24,12 +24,12 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
 | **M** | Wartet auf eine Antwort | 9 | M10, M11, M14 bis M16, M18, M20, M26 und M28 |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
-| **P** | Wetter und Wellen: Nebel, Gewitter, Seegang | 5 | P1 Nebel und P3 Seegang in echten Häfen zuerst; P2, P4 und P5 bauen darauf auf |
+| **P** | Wellen: Schwell in Einfahrten, Manöver bei Welle | 3 | P3 zuerst; P4 und P5 bauen darauf auf |
 | **Q** | Neue Reviere: Solent, West Country, schwedische Schären, später Bornholm | 5 | Q1 Flaggen zuerst; Q2, Q3 und Q5 vor dem Einschalten der englischen Fassung |
 | **N** | Englische Fassung | 7 | N1 geht sofort, der Rest nach der Entscheidung über den Startbildschirm |
 
 **Festgelegte Folge (2026-12-28):** 1. **E** abschließen, 2. **D** ohne D16 (zum Nachbarhafen hinsegeln, später), 3. **A** Häuser und Dächer. Davor geht alles Fertige live, zusammen mit dem neuen Startbildschirm für alle.
-Danach **B** und **C** (Ursachen einmal zentral beheben), dann **E20** Nachtlichter und die neuen Hafenfotos (D10), dann **F**. G, sobald der Dienst antwortet; **P** Wetter und Wellen und D16 sind noch nicht eingeordnet.
+Danach **B** und **C** (Ursachen einmal zentral beheben), dann **E20** Nachtlichter und die neuen Hafenfotos (D10), dann **F**. G, sobald der Dienst antwortet; **P** Wellen und D16 sind noch nicht eingeordnet.
 
 ## Vorgezogen: Rückmeldung eines Nutzers (2026-12-28)
 
@@ -239,7 +239,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **H4 Kamera** [nicht unter Deck](hafenkino-ideen.md#kamera-nicht-unter-deck).
 - [ ] **H5 Hinnerk und Fiete** [für alle, mit Schalter](hafenkino-ideen.md#werftrechnung-und-zuschauer).
 - [ ] **H6 Boje in [Stiniva][stiniva],** Bojenfelder in den Ankerbuchten.
-- [ ] **H7 Festmachen** ist nur mit der HR 352 in allen Häfen durchgespielt: auch mit einem kleinen und einem großen Boot. Mit der Sunbeam 40 fällt `test-belegung.ts sunbeam40` heute durch: Veere bei „voll“ ohne Weg zu den Plätzen, einzelne Boote an Land oder ineinander in Split und Trogir (gefunden 2026-12-29, auch live).
+- [x] **H7 Festmachen** mit kleinem und großem Boot: `test-belegung.ts` spielt jetzt vier Boote in allen Häfen durch (HR 352, Contessa 32, Sunbeam 40, Folkeboot). Behoben: Nachbarboote an Land oder ineinander (Split, Trogir), versperrte Gasse in Veere, Leinen quer vor den Dalben mit breiten Booten, eingeklemmter Kaiplatz in Vegesack. Bleibt so: Birkholm, Nyord, Dybvig und Vordingborg sind für Boote ab etwa 2 m Tiefgang zu flach oder knapp, die App warnt davor; in Goes gibt es bei „knallvoll“ für breite Boote nur freies Fahren.
 - [ ] **H8 Ansage des Skippers** bei Bedarf neu denken: darf bevorzugen, nichts ausschließen ([ADR 0037](../adr/0037-ansage-des-skippers.md)).
 - [ ] **H9 Fahrten-Katamaran** (Wunsch vom 2026-12-28): breit, zwei Maschinen, dreht auf dem Teller, viel Windfläche. Das Fahrmodell kennt bisher nur einen Rumpf mit einem Propeller; nötig sind zwei Rümpfe, zwei Gashebel, eigene Leinenpunkte und breitere Liegeplätze.
 - [ ] **H10 Schneller Trimaran** (Wunsch vom 2026-12-28): leicht, schnell, mit Schwimmern links und rechts. Nach dem Katamaran, denn Rümpfe, Breite und Liegeplätze sind dann vorbereitet; offen ist, ob die Ausleger im Hafen geklappt werden.
@@ -260,6 +260,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **H18 Drachen** (Auswahl vom 2026-12-28): Riss Johan Anker, 1929, 8,9 m lang, Tiefgang 1,2 m, übrige Maße aus den Klassenregeln holen. Kein Motor: Anlegen nur unter Segel, eine eigene Herausforderung. Auch als Lieger und Regattafeld auf der Förde.
 - [ ] **H19 Gaffelkutter nach Art von William Fife** (Auswahl vom 2026-12-28): Vorbilder wie „Moonbeam III“ (1903) und „Mariquita“ (1911) sind zum Anlegen viel zu groß. Erst als Lieger oder unter Segeln in der Ferne, später ein kleiner Kutter um 12 m zum Selbstfahren.
 - [x] **H20 Leine als „Bucht“** (2026-12-29): an beiden Seiten, achtern und vorn, mit „dicht“, „fieren“ und „los“; Schalter ausgebaut. Dazu sagt die Crew in Sprechblasen, was nicht geht (Zug über 1,5 kN, zu viel Fahrt, zu weit weg, Leine zu kurz, Segel unter Druck, alle an Land).
+- [ ] **H21 Dalben statt Nachbar:** Liegt an der Traube ein Dalben neben der Klampe, legt die Crew beim freien Fahren die Leine dorthin statt auf das Nachbarboot (Hindeloopen, Medemblik, Veere, Vlissingen, Langballigau; mit Aufgabe richtig). Liste `BEKANNT` in `scripts/test-leinen.ts`.
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -269,7 +270,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [x] **I7 Segelplan: „Was stimmt nicht?“** Das Boot segelt mit einem Trimmfehler, die Regler sind verdeckt: Ursache finden, dann beheben. Vier Aufgaben ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)). Noch nicht live.
 - [ ] **I13 Segelplan: mehr Diagnosen.** Zu viel Twist, zu bauchig bei Starkwind, Holepunkt falsch, zu viel Reff bei Leichtwind, Kurs zu hoch; danach zwei Fehler zugleich ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)).
 - [ ] **I14 Segelplan, „Pro“ auf dem Smartphone:** Bei 390 px liegt der Umschalter „Segeln / Windkanal“ in der Kopfleiste über dem Namen (gesehen am 2026-12-29).
-- [ ] **I8 Segelplan: Bö, Winddreher, auffrischender Wind** als kurze Abläufe mit Uhr, danach eine Abschlussfahrt ([Szenario](ausbildung-segelplan.md#2-szenario-mit-verlauf)); Wissensfragen an der Szene.
+- [ ] **I8 Segelplan: Bö, Winddreher, auffrischender Wind** als kurze Abläufe mit Uhr, danach eine Abschlussfahrt ([Szenario](ausbildung-segelplan.md#2-szenario-mit-verlauf)); Wissensfragen an der Szene. Dazu eine Übung im Hafenkino: Der Wind frischt auf, rechtzeitig reffen oder bergen.
 - [x] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen ([Stufe 1](trainer-erweitern.md)). Noch nicht live.
 - [ ] **I11 Trainer, Stufe 2:** Notzeichen und Manöversignale nach Regel 34 ([Plan](trainer-erweitern.md#stufe-2--mittlerer-aufwand)).
 - [ ] **I12 Trainer, Texte im Umfeld:** Der Hinweis „Der Kartentisch braucht Platz“ und der Trainer-Knopf im Willkommensfenster nennen nur Feuer und Tonnen. Um Flaggen, Lichter und Schall ergänzen.
@@ -363,16 +364,12 @@ Wunsch vom 2026-12-28: Wer lieber übt als frei fährt, soll genauso viel Freude
 - [ ] **O5 Nachbesprechung und Bewertung:** eigene Spur neben der Vorführung, die zwei Momente, auf die es ankam.
 - [ ] **O6 Dranbleiben:** Lernpfade, kleine Fahrten, Aufgabe des Tages, passende Übung nach einem missglückten Anlegen.
 
-## P. Wetter und Wellen
+## P. Wellen
 
-Wind und Tageszeit gibt es überall, Seegang bisher nur im Übungshafen. Schwell großer Schiffe steht bei C6. Einstellbar neben dem Wind und im Link teilbar, je Hafen gleich.
+Seegang gibt es bisher nur im Übungshafen. Schwell großer Schiffe steht bei C6. Einstellbar neben dem Wind und im Link teilbar.
 
-- [ ] **P1 Nebel als Wetter in allen Häfen** (Idee vom 2026-12-28): stufenlos von leichtem Dunst bis „Waschküche“ (Sicht etwa 2 km, 500 m, 100 m, 30 m), neben Wind und Tageszeit einstellbar und im Link teilbar. Dazu Nebelsignale, Lichthöfe um Feuer und Laternen,
-  gedämpfte Farben; Tonnen und andere Boote tauchen erst spät auf. Die Dunstformel steht schon in `src/view/scene.ts` (`setDunst`), im Törn des Kartentischs gibt es Nebel bereits. Bringt Tempo, weil Fernes wegfällt.
-- [ ] **P2 Gewitter und Sturm** (Idee vom 2026-12-28): dunkle Wolkenwand, Böenwalze mit Winddreher, Regen auf dem Wasser, Blitz und Donner (abschaltbar, Blitze ohne grelles Flackern), Sturm mit Seegang und Gischt. Übungen: rechtzeitig reffen und bergen, Schutz suchen, abwettern.
-  Baut auf Böen, Reffen und Seegang auf; Physik nur nach ADR. Erst Regen und Böen, dann das volle Gewitter. Hinter einem Schalter.
-- [ ] **P3 Seegang in echten Häfen** (Wunsch vom 2026-12-28). Heute gibt es ihn nur im Übungshafen, weil das Wellenmodell nur dessen Mole kennt (`molenSchutz` in `src/physics/seegang.ts`); in echten Häfen ist das Feld ausgeblendet.
-  Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Danach Törns wie „Bei Starkwind und See nach [Helgoland][helgoland]“ und Starkwind-Übungen mit Welle. Neue Entscheidung (ADR), denn es berührt die Physik. Dabei klären: In der Stufe „einfach“ zeigt das Wasser keine Schiffswelle, und 0,6 m Schwell im Hafen ist viel.
+- [ ] **P3 Schwell in bekannten Einfahrten** (Wunsch vom 2026-12-28, verkleinert am 2026-12-29): nur dort, wo er das Boot beim Manöver spürbar versetzt, nicht als reine Optik und nicht in jedem Hafen. Heute gibt es Seegang nur im Übungshafen, weil das Wellenmodell nur dessen Mole kennt (`molenSchutz` in `src/physics/seegang.ts`).
+  Nötig: Schutz hinter Molen und Land aus dem Hafenplan je Wellenrichtung, für Physik und Wasserbild gleich. Neue Entscheidung (ADR), denn es berührt die Physik. Dabei klären: In der Stufe „einfach“ zeigt das Wasser keine Schiffswelle, und 0,6 m Schwell im Hafen ist viel.
 - [ ] **P4 Mann über Bord bei Welle** ([Idee](hafenkino-ideen.md#mann-über-bord-bei-welle)).
 - [ ] **P5 Aufstoppen und Boje bei Welle** ([Idee](hafenkino-ideen.md#aufstoppen-und-boje-bei-welle)).
 

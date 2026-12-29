@@ -2421,7 +2421,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     ],
     // Klappbrücke für Fußgänger: Lage aus OpenStreetMap, Maße geschätzt
     klapp: [{ name: 'Die Klappbrücke', x: 380.5, y: -142.7, psi: (44 * Math.PI) / 180, weite: 12, bahn: 2.8, hoch: 2.4, gesamt: 40 }],
-    box: [443, -60], boxText: 'am Steg im Vegesacker Hafen', quay: [425, -66], quayText: 'an der Westkaje',
+    box: [443, -60], boxText: 'am Steg im Vegesacker Hafen', quay: [465, -26], quayText: 'am Ponton vor der Westkaje',
     // Tidenhub gerundet, Strom geschätzt
     tide: { hub: 3.8, strom: 2, flutNach: 125, still: [[262, -156], [268, -188], [400, -300], [900, -660], [900, 830], [-900, 830], [-900, 300], [-560, 245], [0, 0], [146, -113], [240, -128]] },
     hinweis: 'Hinter der Klappbrücke liegt einer der ältesten künstlichen Häfen Deutschlands, gegenüber mündet die Lesum. Weiter hinauf nach Bremen kommst du mit stehendem Mast nicht. Tide wählst du beim Start (Modell, geschätzt). Tiefen sind Richtwerte.',

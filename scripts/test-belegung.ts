@@ -20,10 +20,10 @@ const report = (was: string, ok: boolean, text: string) => { if (!ok) fails++; c
 type P = [number, number];
 const box = (p: P[]) => [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
 
-// Ohne Angabe beide Boote und die Schleuse, jedes in einem eigenen Prozess nebeneinander (zusammen sonst gut zwei Minuten)
+// Ohne Angabe vier Boote (mittel, klein, groß) und die Schleuse, jedes in einem eigenen Prozess nebeneinander (zusammen sonst gut zwei Minuten)
 const wahl = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!wahl.length) {
-  const ende = await Promise.all(['hr352', 'contessa32', 'schleuse'].map((b) => new Promise<number | null>((f) => spawn(process.execPath, ['--import', 'tsx', process.argv[1], b], { stdio: 'inherit' }).on('exit', f))));
+  const ende = await Promise.all(['hr352', 'contessa32', 'sunbeam40', 'folkeboot', 'schleuse'].map((b) => new Promise<number | null>((f) => spawn(process.execPath, ['--import', 'tsx', process.argv[1], b], { stdio: 'inherit' }).on('exit', f))));
   process.exit(ende.every((c) => c === 0) ? 0 : 1);
 }
 
@@ -42,6 +42,11 @@ for (const id of wahl.filter((w) => w !== 'schleuse')) {
       if (s === 'normal') boxen = da.includes('box');
       if (s === 'voll' && boxen && !da.includes('box')) fehler.push(`${wo}: keine freie Box`);
       for (const t of da) { const a = h.tasks[t]; if (t !== 'ablegen' && a.zone && !w.weg(a.start, a.zone)) fehler.push(`${wo}: kein Weg zu ${t}`); }
+      // bis neben den Kaiplatz, nicht nur in seine Nähe: In Vegesack lag er in einem 2 m breiten Spalt hinter einem Ponton
+      if (s === 'normal' && da.includes('laengsseits')) {
+        const { start, zone } = h.tasks.laengsseits, z = zone!, q = o.hull.beam / 2 + 2.2, eng = wegsuche(h, o.hull.draft + 0.1, 1.9, 1);
+        if (![1, -1].some((v) => eng.weg(start, { x: z.x - Math.sin(z.psi) * v * q, y: z.y + Math.cos(z.psi) * v * q }, 1.6))) fehler.push(`${wo}: Kaiplatz eingeklemmt`);
+      }
       // an den Ausweichplätzen bekommt die Crew die verlangten Leinen fest (Boot liegt still auf dem Platz)
       if (s === 'knallvoll') for (const t of da) if (['quer', 'paeckchen', 'traube'].includes(t)) {
         // Bug in beide Richtungen, Leinen je Seite (die Springs suchen sich ihre Seite selbst)
@@ -70,7 +75,8 @@ for (const id of wahl.filter((w) => w !== 'schleuse')) {
       }
       meist = Math.max(meist, h.neighbors.length);
     }
-    if (!p.nurFrei && !(zahl[0] < zahl[1] && zahl[1] < zahl[2])) fehler.push(`${p.id}: ${zahl.join(' / ')} Boote`);
+    // Birkholm ist mit einem großen Boot bei „voll“ schon mit einem Nachbarn voll
+    if (!p.nurFrei && !((zahl[0] < zahl[1] || (p.id === 'birkholm' && zahl[0] === zahl[1])) && zahl[1] < zahl[2])) fehler.push(`${p.id}: ${zahl.join(' / ')} Boote`);
   }
   report(`Belegung mit ${o.name}`, !fehler.length, fehler.length ? fehler.join('; ') : `${gerechnet} Häfen voll und knallvoll befahrbar, höchstens ${meist} Boote`);
 }
