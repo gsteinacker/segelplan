@@ -4,7 +4,7 @@ Reihenfolge aller offenen Themen: [reihenfolge.md](reihenfolge.md)
 
 - Stand: 2026-12-13
 - Geltungsbereich: Kartentisch, Trainer (`src/karte/trainer.ts`, `src/karte/kvr/`, `src/karte/karte.css`)
-- Status: offen
+- Status: Stufe 1 gebaut (2026-12-29), Stufen 2 und 3 offen
 
 ## Ziel
 
@@ -14,13 +14,26 @@ Kennungen der Feuer und Tonnen nach Karte 1 ab. Er soll weitere prüfungsrelevan
 
 ## Ausgangslage
 
-- `Trainer` kennt `Modus = 'kennung' | 'zeichen'`, je Modus ein Tab. Eine Frage ist
+- Vor Stufe 1: `Trainer` kennt `Modus = 'kennung' | 'zeichen'`, je Modus ein Tab. Eine Frage ist
   `{ bild, richtig, optionen, erklaerung, stopp? }` mit vier Antworten; neue Fragetypen brauchen nur einen Tab und
   eine Funktion `xyFrage(): Frage`.
 - Das KVR-Buch (`src/karte/kvr/buch.ts`) hat fertige Bilder und Texte, die meisten Bildfunktionen sind aber privat.
 - Zähler: `zaehle('trainer', modus, true)` – neue Modi zählen automatisch mit.
 
-## Stufe 1 – geringer Aufwand (empfohlen zuerst)
+## Stufe 1 – gebaut am 2026-12-29
+
+37 Karten in `src/karte/kvr/fragen.ts`: 10 Flaggen, 13 Lichterbilder, 8 Signalkörper, 6 Schallsignale. Jede kommt einmal
+dran, bevor sich eine wiederholt. Abweichend vom Plan unten:
+
+- Ablenker, die auch zutreffen könnten, sind je Karte ausgeschlossen, mit Regel im Kommentar. Beispiel: Das zweite Topplicht darf
+  auch ein Fahrzeug unter 50 m führen (Regel 23 a ii). Der Selbsttest prüft alle Karten.
+- Keine eigene Lichterkarte haben der Segler unter Motor und das Maschinenfahrzeug ohne Fahrt durchs Wasser: Sie sehen aus wie jedes Maschinenfahrzeug.
+- Nicht dabei, weil nicht im Katalog: Gong ab 100 m Länge, geschleppte Fahrzeuge, Minenräumer.
+- Schall geht auch ohne Ton, als Bildfolge.
+- Berichtigt, auch im KVR-Buch: Flagge O (Rot oben außen, Gelb unten am Stock), Topplicht des Trawlers über dem grünen Licht.
+- Die Texte in `kartentisch/index.html` und `willkommen.ts` sind unverändert (Punkt I12).
+
+Ursprünglicher Plan:
 
 | Modus | Frage | Quelle | Nötige Änderung |
 |---|---|---|---|

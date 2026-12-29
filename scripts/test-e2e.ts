@@ -256,7 +256,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
 
-  /** Smartphone: Hinweis „braucht Platz“ statt Willkommen, führt in den Trainer; Kennung und Tonne beantworten */
+  /** Smartphone: Hinweis „braucht Platz“ statt Willkommen, führt in den Trainer; in jedem Thema eine Frage beantworten */
   async trainer() {
     const page = await browser.newPage();
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
@@ -268,17 +268,50 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(await sicht('#small-notice') && !(await sicht('.welcome')), 'Handy: Hinweis statt Willkommensfenster');
     await page.evaluate(() => (document.querySelector('[data-klein=trainer]') as HTMLElement).click());
     ok(await sicht('.trainer') && !(await sicht('#small-notice')), 'Handy: „Zum Trainer“ öffnet den Trainer');
-    for (const tab of ['💡 Kennungen', '🛟 Tonnen']) {
+    for (const tab of ['💡 Kennungen', '🛟 Tonnen', '🚩 Flaggen', '🚢 Lichter', '⚫ Signalkörper', '🔊 Schall']) {
       await click(page, tab, '.tr-tabs');
       const r = await page.evaluate(() => {
         const opts = [...document.querySelectorAll<HTMLButtonElement>('.tr-option')];
-        const breit = Math.max(...opts.map((o) => o.getBoundingClientRect().right));
+        const T = document.querySelector('.trainer')!, breit = Math.max(T.scrollWidth, ...[...T.querySelectorAll('button, svg, canvas')].map((o) => o.getBoundingClientRect().right));
+        // Das Bild darf Vorlesern beschreiben, was zu sehen ist, aber keine der Antworten nennen
+        const alt = document.querySelector('.tr-buehne [role=img]')?.getAttribute('aria-label') ?? '';
+        const verraten = opts.some((o) => alt.toLowerCase().includes(o.textContent!.toLowerCase()));
         opts[0].click();
-        return { n: opts.length, eine: document.querySelectorAll('.tr-option.tr-ok').length, text: document.querySelector('.tr-ergebnis')!.textContent ?? '', breit };
+        return { alt, verraten, n: opts.length, eine: document.querySelectorAll('.tr-option.tr-ok').length, text: document.querySelector('.tr-ergebnis')!.textContent ?? '', breit };
       });
       ok(r.n === 4 && r.eine === 1 && /Richtig|richtig ist/.test(r.text), `Trainer ${tab}: vier Antworten, eine richtig markiert (${JSON.stringify(r)})`);
-      ok(r.breit <= 390, `Trainer ${tab}: Antworten passen in die Breite (${r.breit})`);
+      ok(r.breit <= 390, `Trainer ${tab}: alles passt in die Breite (${r.breit})`);
+      if (!/Kennungen|Tonnen/.test(tab)) ok(r.alt.length > 10 && !r.verraten, `Trainer ${tab}: Bild beschrieben, ohne die Lösung zu nennen („${r.alt}“)`);
     }
+    // Schall: kein Ton von allein, Knopf „noch einmal“, die Bildfolge geht auch ohne Ton
+    await page.evaluate(() => {
+      const w = window as any, A = w.AudioContext; w.toene = 0;
+      const alt = A.prototype.createOscillator; A.prototype.createOscillator = function (this: AudioContext) { w.toene++; return alt.call(this); };
+    });
+    const toene = () => page.evaluate(() => (window as any).toene as number);
+    await click(page, '🔊 Schall', '.tr-tabs');
+    ok(await toene() === 0 && !(await sicht('.tr-folge')), 'Trainer Schall: kein Ton und keine Bildfolge vor dem Tippen');
+    await click(page, 'Als Bild zeigen', '.trainer');
+    ok(await sicht('.tr-folge') && await toene() === 0, 'Trainer Schall: Bildfolge ohne Ton');
+    await click(page, '▶ Signal abspielen', '.trainer');
+    const einmal = await toene();
+    await click(page, '🔊 Noch einmal', '.trainer');
+    ok(einmal > 0 && await toene() === 2 * einmal, `Trainer Schall: abspielen und noch einmal (${einmal})`);
+    // Tastatur: Antwort mit Enter, Fokus auf „Weiter“, danach steht er bei der neuen Frage; der Ton ist aus
+    await click(page, '🚩 Flaggen', '.tr-tabs');
+    await page.focus('.tr-option');
+    await page.keyboard.press('Enter');
+    ok(await page.evaluate(() => document.activeElement?.textContent?.startsWith('Weiter')), 'Trainer: nach der Antwort Fokus auf „Weiter“');
+    await page.keyboard.press('Enter');
+    ok(await page.evaluate(() => document.activeElement?.className === 'tr-buehne' && !document.querySelector('.tr-ok')), 'Trainer: nach „Weiter“ Fokus auf der neuen Frage');
+    await page.keyboard.press('Tab');
+    ok(await page.evaluate(() => document.activeElement?.classList.contains('tr-option')), 'Trainer: Tab führt zu den Antworten');
+    // jede Flagge einmal, bevor sich eine wiederholt
+    const gesehen = new Set<string>();
+    for (let i = 0; i < 40; i++) { gesehen.add(await page.evaluate(() => document.querySelector('.tr-buehne [role=img]')!.getAttribute('aria-label')!)); await page.evaluate(() => { (document.querySelector('.tr-option') as HTMLElement).click(); (document.querySelector('.tr-aktion button') as HTMLElement).click(); }); }
+    ok(gesehen.size === 10, `Trainer Flaggen: alle zehn kommen vor (${gesehen.size})`);
+    await page.keyboard.press('Escape');
+    ok(!(await sicht('.trainer')), 'Trainer: Esc schließt');
     ok(!errors.length, `Trainer: keine Fehler (${errors[0] ?? ''})`);
     await page.close();
   },

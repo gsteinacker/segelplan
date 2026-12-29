@@ -83,7 +83,21 @@ export function aspektName(asp: number): 'vorn' | 'stb' | 'bb' | 'achtern' {
 }
 export const ASPEKT_TEXT = { vorn: 'von vorn – es kommt auf uns zu', stb: 'seine Steuerbordseite', bb: 'seine Backbordseite', achtern: 'von achtern – es läuft von uns weg' };
 
-const FARBE: Record<Farbe, string> = { W: 'weiß', R: 'rot', G: 'grün', Y: 'gelb' };
+/** Lichter im Bild querab von Steuerbord (Bug rechts), von oben nach unten; x längs wie im Katalog, y im Bild von 8 (oben)
+ *  bis 50 (Deck). Senkrechte Rundumlichter mit festem Abstand, damit man sie unterscheidet: nicht maßstäblich, aber was
+ *  höher sitzt, steht höher. Das Topplicht des Trawlers sitzt über den Rundumlichtern (Regel 26 b ii). */
+export function lichterLage(f: Fahrzeug): { l: Licht; y: number }[] {
+  const maxH = Math.max(8, ...f.lichter.map((l) => l.h)), Y = (h: number) => 50 - (h / maxH) * 42;
+  const zuSehen = f.lichter.filter((l) => sichtbar(l, 90)).sort((a, b) => b.h - a.h);
+  const senk = zuSehen.filter((l) => l.s === 'rund' && Math.abs(l.x) < 0.3), top = zuSehen.filter((l) => l.s === 'top');
+  const oben = senk.length && top.length === 1 && top[0].h > senk[0].h ? top : [];
+  const out = [...oben, ...senk].map((l, k) => ({ l, y: 8 + k * 9 }));
+  let frei = 8 + out.length * 9;
+  for (const l of zuSehen) if (!oben.includes(l) && !senk.includes(l)) { const y = Math.max(frei, Y(l.h)); out.push({ l, y }); frei = y + 6; }
+  return out;
+}
+
+export const FARBE: Record<Farbe, string> = { W: 'weiß', R: 'rot', G: 'grün', Y: 'gelb' };
 /** Lichterführung in Worten, z. B. „rot über weiß rundum; Topplicht, Seitenlichter, Hecklicht“ */
 export function lichterText(f: Fahrzeug): string {
   const r = f.lichter.filter((l) => l.s === 'rund').sort((a, b) => b.h - a.h);
@@ -99,5 +113,5 @@ export function lichterText(f: Fahrzeug): string {
   if (f.lichter.some((l) => l.s === 'schlepp')) teile.push('gelbes Schlepplicht über dem Hecklicht');
   return teile.join('; ');
 }
-const KOERPER: Record<Koerper, string> = { ball: 'Ball', 'kegel-oben': 'Kegel Spitze oben', 'kegel-unten': 'Kegel Spitze unten', zylinder: 'Zylinder', rhombus: 'Rhombus' };
+export const KOERPER: Record<Koerper, string> = { ball: 'Ball', 'kegel-oben': 'Kegel Spitze oben', 'kegel-unten': 'Kegel Spitze unten', zylinder: 'Zylinder', rhombus: 'Rhombus' };
 export const koerperText = (f: Fahrzeug) => f.koerper.join() === 'kegel-unten,kegel-oben' ? 'zwei Kegel Spitze an Spitze' : f.koerper.length ? f.koerper.map((k) => KOERPER[k]).join(' über ') : '–';

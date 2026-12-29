@@ -1,33 +1,45 @@
-// Trainer: kurze Abfragen ohne Karte – Kennungen der Feuer dieses Reviers bei Nacht erkennen und Tonnen nach Karte 1
-// benennen. Für zwischendurch und für kleine Bildschirme, auf denen die Kartenarbeit keinen Platz hat.
+// Trainer: kurze Abfragen ohne Karte – Kennungen der Feuer dieses Reviers bei Nacht erkennen, Tonnen nach Karte 1
+// benennen, dazu Flaggen, Lichter, Signalkörper und Schallsignale (Fragen in kvr/fragen.ts). Für zwischendurch und für kleine Bildschirme, auf denen die Kartenarbeit keinen Platz hat.
 import { colAbbr, lightLabel, type ChartData, type Mark } from './chart';
 import { lightSequence } from '../model/kennung';
 import { describe } from './kennung';
 import { zeichenBild, zeichenProben } from './int1';
+import { koerperBild, lichterBild, schallZeichen } from './kvr/buch';
+import { fahrzeug } from './kvr/fahrzeuge';
+import { flaggenBild } from './kvr/flaggen';
+import { antworten, KARTEN, mische, type Karte, type Thema } from './kvr/fragen';
+import { spiele, stoppe } from './kvr/schall';
 import { el } from '../ui/controls';
 import { zaehle } from '../ui/zaehler';
 
 type Light = NonNullable<Mark['light']>;
-type Modus = 'kennung' | 'zeichen';
+type Modus = 'kennung' | 'zeichen' | Thema;
 interface Frage { bild: () => HTMLElement | SVGSVGElement; richtig: string; optionen: string[]; erklaerung: string; stopp?: () => void }
 
 const GLOW: Record<string, string> = { W: '#fffbe8', R: '#ff3b2f', G: '#3dff7a', Y: '#ffd21f' };
 /** Ablenker, falls das Revier zu wenige verschiedene Kennungen hat */
 const ERSATZ = ['Fl.5s', 'Fl(2).10s', 'Oc.6s', 'Iso.4s', 'Q', 'VQ', 'LFl.10s', 'Fl(3).12s', 'Oc(2).8s', 'Mo(A).8s'];
 
-const mische = <T>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const KARTE1 = 'Kennungen aus der Übungskarte dieses Reviers, Zeichen nach Karte 1 (IALA Region A) – nicht zur Navigation.';
+const KVR = 'Nach den Kollisionsverhütungsregeln (KVR), Auszug zum Üben – nicht zur Navigation.';
+const QUELLE: Record<Modus, string> = { kennung: KARTE1, zeichen: KARTE1, lichter: KVR, koerper: KVR, schall: KVR,
+  flaggen: 'Bedeutungen gekürzt nach dem Internationalen Signalbuch, Auszug zum Üben – nicht zur Navigation.' };
+const FRAGE: Record<Thema, string> = { flaggen: 'Was bedeutet diese Flagge?', lichter: 'Welches Fahrzeug führt diese Lichter?', koerper: 'Welches Fahrzeug zeigt am Tag diese Signalkörper?', schall: 'Was bedeutet dieses Signal im Nebel?' };
 
 export class Trainer {
   readonly root: HTMLElement;
   private modus: Modus = 'kennung';
   private feuer: { l: Light; label: string; name?: string }[];
-  private buehne = el('div', { class: 'tr-buehne' });
+  private buehne = el('div', { class: 'tr-buehne', role: 'group', 'aria-label': 'Frage', tabindex: '-1' });
   private optionen = el('div', { class: 'tr-optionen' });
-  private ergebnis = el('div', { class: 'tr-ergebnis' });
+  private ergebnis = el('div', { class: 'tr-ergebnis', role: 'status' });
   private stand = el('span', { class: 'tr-stand' });
   private weiter = el('button', { type: 'button', class: 'chip primary', hidden: '' }, 'Weiter →');
   private tabs: Record<Modus, HTMLButtonElement>;
   private frage: Frage | null = null;
+  private quelle = el('p', { class: 'welcome-note' });
+  /** noch nicht gefragte Karten je Thema: Jede kommt einmal dran, bevor sich eine wiederholt */
+  private stapel: Partial<Record<Thema, Karte[]>> = {};
   private zahl = { richtig: 0, gestellt: 0 };
 
   constructor(data: ChartData) {
@@ -37,31 +49,37 @@ export class Trainer {
     const close = el('button', { type: 'button', class: 'm-close', title: 'Schließen (Esc)' }, '×');
     close.addEventListener('click', () => this.hide());
     const tab = (m: Modus, text: string) => { const b = el('button', { type: 'button', class: 'chip' }, text); b.addEventListener('click', () => this.start(m)); return b; };
-    this.tabs = { kennung: tab('kennung', '💡 Kennungen'), zeichen: tab('zeichen', '🛟 Tonnen') };
-    this.weiter.addEventListener('click', () => this.naechste());
+    this.tabs = { kennung: tab('kennung', '💡 Kennungen'), zeichen: tab('zeichen', '🛟 Tonnen'),
+      flaggen: tab('flaggen', '🚩 Flaggen'), lichter: tab('lichter', '🚢 Lichter'), koerper: tab('koerper', '⚫ Signalkörper'), schall: tab('schall', '🔊 Schall') };
+    this.weiter.addEventListener('click', () => { this.naechste(); this.zurFrage(); });
     this.root = el('div', { class: 'panel trainer', hidden: '', role: 'dialog', 'aria-label': 'Trainer' },
       el('div', { class: 'm-title' }, el('span', {}, 'Trainer'), close),
-      el('div', { class: 'tr-tabs' }, this.tabs.kennung, this.tabs.zeichen, this.stand),
+      el('div', { class: 'tr-tabs' }, ...Object.values(this.tabs)),
       this.buehne, this.optionen, this.ergebnis,
-      el('div', { class: 'tr-aktion' }, this.weiter),
-      el('p', { class: 'welcome-note' }, 'Kennungen aus der Übungskarte dieses Reviers, Zeichen nach Karte 1 (IALA Region A) – nicht zur Navigation.'));
+      el('div', { class: 'tr-aktion' }, this.stand, this.weiter),
+      this.quelle);
     this.root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.hide(); } });
   }
 
   get isOpen() { return !this.root.hidden; }
-  show(m: Modus = this.modus) { this.root.hidden = false; this.start(m); }
+  show(m: Modus = this.modus) { this.root.hidden = false; this.start(m); this.zurFrage(); }
   hide() { this.root.hidden = true; this.frage?.stopp?.(); }
+
+  /** Tastatur und Vorleser stehen bei der neuen Frage, der nächste Tab führt zu den Antworten */
+  private zurFrage() { this.root.scrollTop = 0; this.buehne.focus({ preventScroll: true }); }
 
   private start(m: Modus) {
     this.modus = m; this.zahl = { richtig: 0, gestellt: 0 };
-    for (const [k, b] of Object.entries(this.tabs)) b.classList.toggle('on', k === m);
+    for (const [k, b] of Object.entries(this.tabs)) { b.classList.toggle('on', k === m); b.setAttribute('aria-pressed', String(k === m)); }
+    this.quelle.textContent = QUELLE[m];
     zaehle('trainer', m, true);
     this.naechste();
   }
 
   private naechste() {
     this.frage?.stopp?.();
-    this.frage = this.modus === 'kennung' && this.feuer.length ? this.kennungFrage() : this.zeichenFrage();
+    const m = this.modus;
+    this.frage = m === 'kennung' && this.feuer.length ? this.kennungFrage() : m === 'kennung' || m === 'zeichen' ? this.zeichenFrage() : this.themaFrage(m);
     this.buehne.replaceChildren(this.frage.bild());
     this.ergebnis.replaceChildren();
     this.weiter.hidden = true;
@@ -81,7 +99,7 @@ export class Trainer {
       if (x.textContent === f.richtig) x.classList.add('tr-ok');
     }
     if (!ok) b.classList.add('tr-falsch');
-    this.ergebnis.replaceChildren(el('b', { class: ok ? 'tr-ok-text' : 'tr-falsch-text' }, ok ? 'Richtig. ' : `Nicht ganz – richtig ist ${f.richtig}. `), f.erklaerung);
+    this.ergebnis.replaceChildren(el('b', { class: ok ? 'tr-ok-text' : 'tr-falsch-text' }, ok ? 'Richtig. ' : `Nicht ganz – richtig ist ${this.modus in KARTEN ? `„${f.richtig}“` : f.richtig}. `), f.erklaerung);
     this.weiter.hidden = false; this.weiter.focus();
     this.zeigeStand();
   }
@@ -132,4 +150,32 @@ export class Trainer {
       erklaerung: z.text,
     };
   }
+
+  private themaFrage(thema: Thema): Frage {
+    if (!this.stapel[thema]?.length) this.stapel[thema] = mische(KARTEN[thema]);
+    const k = this.stapel[thema]!.pop()!;
+    return {
+      bild: () => thema === 'schall' ? this.schallBuehne(k) : el('div', { class: `tr-zeichen tr-${thema}` }, bildMit(k, thema === 'flaggen' ? flaggenBild(k.id, 180) : thema === 'lichter' ? lichterBild(fahrzeug(k.id)) : koerperBild(fahrzeug(k.id)) as SVGSVGElement), el('div', { class: 'tr-frage' }, FRAGE[thema])),
+      richtig: k.richtig, optionen: antworten(k), erklaerung: k.erklaerung,
+      stopp: thema === 'schall' ? stoppe : undefined,
+    };
+  }
+
+  /** Schallsignal: Ton nur nach Tippen. Ohne Ton zeigt die Bildfolge dasselbe */
+  private schallBuehne(k: Karte): HTMLElement {
+    const { folge } = fahrzeug(k.id).schall, bild = el('div', { class: 'tr-folge', hidden: '' }, bildMit(k, schallZeichen(folge)));
+    const ton = el('button', { type: 'button', class: 'chip primary' }, '▶ Signal abspielen'), zeige = el('button', { type: 'button', class: 'chip' }, 'Als Bild zeigen');
+    const zeigeBild = () => { bild.hidden = false; zeige.disabled = true; };
+    ton.addEventListener('click', () => {
+      try { spiele(folge); ton.textContent = '🔊 Noch einmal'; } catch { ton.textContent = 'Kein Ton möglich'; ton.disabled = true; zeigeBild(); }
+    });
+    zeige.addEventListener('click', zeigeBild);
+    return el('div', { class: 'tr-schall' }, el('div', { class: 'tr-frage' }, FRAGE.schall), el('div', { class: 'tr-knoepfe' }, ton, zeige), bild);
+  }
+}
+
+/** Bild für Vorleser beschreiben, ohne die Lösung zu nennen */
+function bildMit<T extends Element>(k: Karte, bild: T): T {
+  bild.setAttribute('role', 'img'); bild.setAttribute('aria-label', k.sicht);
+  return bild;
 }

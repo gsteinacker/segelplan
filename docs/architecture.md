@@ -113,7 +113,7 @@ ist die Oberfläche dazu. Szenarien (`karte/szenario/`, Vorlagen in `vorlagen.ts
 Navigator plant, der Steuermann fährt den Plan und meldet sich unterwegs ([ADR 0010](adr/0010-szenarien-mit-navigator-und-steuermann.md)). Das Willkommensfenster
 (`karte/willkommen.ts`) bietet eine Demo (`karte/szenario/demo.ts`) an: ein eigenes Beispielszenario mit festem Zufall,
 das sich selbst vorspielt, samt Kursdreieck, Zirkel und Peilkompass. Der Trainer (`karte/trainer.ts`) fragt ohne Karte Kennungen der Feuer des Reviers und Tonnen nach Karte 1
-ab; auf dem Smartphone ist er neben „Trotzdem ansehen“ das Angebot im Hinweis „Der Kartentisch braucht Platz“.
+ab, dazu Flaggen, Lichter, Signalkörper und Schallsignale (Karten mit erlaubten Ablenkern in `karte/kvr/fragen.ts`, ohne DOM); auf dem Smartphone ist er neben „Trotzdem ansehen“ das Angebot im Hinweis „Der Kartentisch braucht Platz“.
 
 Aufgaben stehen in `karte/lessons.ts`, ihr Prüfungsbezug (SBF, SKS, SSS, RYA) zentral in `karte/scheine.ts`
 ([ADR 0014](adr/0014-pruefungsbezug-der-aufgaben.md)). Die Gezeitenbücher (`karte/gezeitenbuch.ts`: Kalender je

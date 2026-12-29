@@ -260,7 +260,9 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **I5 Fehlerübung** „Crew springt auf den Schwimmer“ (mit H3).
 - [ ] **I7 Segelplan: „Was stimmt nicht?“** Das Boot segelt mit einem Trimmfehler, die Regler sind verdeckt: Ursache finden, dann beheben. Vier Aufgaben liegen fertig beschrieben vor ([Fehlerdiagnose](ausbildung-segelplan.md#3-fehlerdiagnose)). Kleinster Schritt mit viel Lerngewinn.
 - [ ] **I8 Segelplan: Bö, Winddreher, auffrischender Wind** als kurze Abläufe mit Uhr, danach eine Abschlussfahrt ([Szenario](ausbildung-segelplan.md#2-szenario-mit-verlauf)); Wissensfragen an der Szene.
-- [ ] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen. Bilder und Töne gibt es schon, der Trainer kennt bisher nur Kennungen und Zeichen ([Stufe 1](trainer-erweitern.md)).
+- [x] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen ([Stufe 1](trainer-erweitern.md)). Noch nicht live.
+- [ ] **I11 Trainer, Stufe 2:** Notzeichen und Manöversignale nach Regel 34 ([Plan](trainer-erweitern.md#stufe-2--mittlerer-aufwand)).
+- [ ] **I12 Trainer, Texte im Umfeld:** Der Hinweis „Der Kartentisch braucht Platz“ und der Trainer-Knopf im Willkommensfenster nennen nur Feuer und Tonnen. Um Flaggen, Lichter und Schall ergänzen.
 - [ ] **I10 Törn ablösen:** doppelte Funktion im Kartentisch, fünf Lücken schließen, dann entfernen ([Plan](toern-abloesen.md)). Vor der englischen Fassung, sonst wird er umsonst übersetzt.
 
 ## J. Tempo und ältere Geräte

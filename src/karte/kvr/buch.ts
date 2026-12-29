@@ -3,7 +3,7 @@
 
 import { el } from '../../ui/controls';
 import { s } from '../chart';
-import { FAHRZEUGE, koerperText, lichterText, type Fahrzeug, type Koerper } from './fahrzeuge';
+import { FAHRZEUGE, koerperText, lichterLage, lichterText, type Fahrzeug, type Koerper } from './fahrzeuge';
 import { spiele } from './schall';
 import { FLAGGEN, flaggenBild } from './flaggen';
 
@@ -39,24 +39,19 @@ function wortlaut(regel: string, datei: string, ...absaetze: string[]): HTMLElem
 }
 const LICHT: Record<string, string> = { W: '#fff7d6', R: '#ff3b30', G: '#2ee66b', Y: '#ffcc00' };
 /** Lichterbild von der Steuerbordseite gesehen (Bug rechts): Rumpf, Mast, alle von dort sichtbaren Lichter */
-function lichterBild(f: Fahrzeug): SVGSVGElement {
-  const W = 120, H = 64, w = 50, L = f.laenge, maxH = Math.max(8, ...f.lichter.map((l) => l.h));
-  const X = (x: number) => 60 + x * 90, Y = (h: number) => w - (h / maxH) * (w - 8);
+export function lichterBild(f: Fahrzeug): SVGSVGElement {
+  const W = 120, H = 64, w = 50, X = (x: number) => 60 + x * 90;
   const v = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'kvr-bild', width: '120', height: '64' });
   v.append(s('rect', { x: 0, y: 0, width: W, height: H, fill: '#0d1824', rx: 4 }), s('path', { d: `M${X(-0.5)} ${w}L${X(0.5) + 4} ${w - 4}L${X(0.5)} ${w + 5}H${X(-0.5) + 2}Z`, fill: '#3a4654' }));
-  void L;
-  // senkrechte Rundumlichter mit festem Abstand übereinander, damit man sie unterscheidet (im Bild nicht maßstäblich)
-  const senk = f.lichter.filter((l) => l.s === 'rund' && Math.abs(l.x) < 0.3).sort((a, b) => b.h - a.h);
-  for (const l of f.lichter) {
-    if (l.s === 'bb' || l.s === 'heck' || l.s === 'schlepp') continue; // querab von Steuerbord nicht zu sehen
-    const k = senk.indexOf(l), x = X(l.x), y = k >= 0 ? 8 + k * 9 : Math.max(8 + senk.length * 9, Y(l.h));
+  for (const { l, y } of lichterLage(f)) {
+    const x = X(l.x);
     v.append(s('path', { d: `M${x} ${w}V${y}`, stroke: '#3a4654', 'stroke-width': 1 }), s('circle', { cx: x, cy: y, r: 6, fill: LICHT[l.f], opacity: 0.25 }), s('circle', { cx: x, cy: y, r: 2.6, fill: LICHT[l.f] }));
   }
   v.append(s('text', { x: 4, y: H - 4, 'font-size': 7, fill: '#9fb3c8', 'font-family': 'Inter, system-ui, sans-serif' }, 'querab von Stb · Bug rechts'));
   return v;
 }
 /** Signalkörper am Mast, von oben nach unten */
-function koerperBild(f: Fahrzeug): SVGSVGElement | string {
+export function koerperBild(f: Fahrzeug): SVGSVGElement | string {
   if (!f.koerper.length) return '';
   const n = f.koerper.length, H = 16 + n * 22, v = s('svg', { viewBox: `0 0 44 ${H}`, class: 'kvr-bild', width: '44', height: String(H) });
   v.append(s('path', { d: `M22 2V${H}`, stroke: '#555', 'stroke-width': 1.4 }));
@@ -98,7 +93,7 @@ function notzeichenTafel(): HTMLElement {
   return el('div', { class: 'kvr-not-tafel' }, ...z.map(([b, bild, text]) => el('figure', { class: 'kvr-fig' }, bild, el('figcaption', {}, el('b', {}, `${b}) `), text))));
 }
 /** Schallsignal als Zeichen: langer Ton als Balken, kurzer als Punkt, Glockenschläge einzeln, rasches Läuten als Band */
-function schallZeichen(folge: string): HTMLElement {
+export function schallZeichen(folge: string): HTMLElement {
   const out = el('span', { class: 'kvr-schall' });
   for (const teil of folge.match(/–|·|G+|_+/g) ?? []) {
     if (teil === '–') out.append(el('span', { class: 'kvr-lang', title: 'langer Ton (4–6 s)' }));

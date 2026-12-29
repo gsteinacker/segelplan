@@ -234,6 +234,49 @@ if (R.revier.id === 'suedsee') {
   ok(Math.abs(aspekt(0, 90) - 90) < 1e-9 && Math.abs(aspekt(90, 0) + 90) < 1e-9, 'Aspekt: Beobachter an Steuerbord positiv');
 }
 
+// ── Trainer: jede Karte hat genau eine richtige Antwort, die Ablenker sind eindeutig falsch ──
+if (R.revier.id === 'suedsee') {
+  section('Trainer: Karten');
+  const { KARTEN, antworten } = await import('../src/karte/kvr/fragen');
+  const { FAHRZEUGE, fahrzeug, lichterLage } = await import('../src/karte/kvr/fahrzeuge');
+  const { FLAGGEN } = await import('../src/karte/kvr/flaggen');
+  // hier noch einmal unabhängig von fragen.ts: Was ist auf dem Bild, wer darf es zeigen?
+  const lichtbild = (id: string) => lichterLage(fahrzeug(id)).map(({ l }) => `${l.f}${l.x}`).join(' ');
+  const zeichen = { lichter: lichtbild, koerper: (id: string) => fahrzeug(id).koerper.join(), schall: (id: string) => fahrzeug(id).schall.folge };
+  const anzahl = { flaggen: 10, lichter: 13, koerper: 8, schall: 6 };
+  for (const [thema, karten] of Object.entries(KARTEN) as [keyof typeof KARTEN, (typeof KARTEN)['lichter']][]) {
+    ok(karten.length === anzahl[thema], `${thema}: ${karten.length} Karten`);
+    ok(new Set(karten.map((k) => k.richtig)).size === karten.length && new Set(karten.map((k) => k.sicht)).size === karten.length, `${thema}: gleiches Bild oder gleiche Antwort auf zwei Karten`);
+    for (const k of karten) {
+      const texte = k.falsch.map((x) => x.text), wo = `${thema}/${k.id}`;
+      ok(texte.length >= 3 && new Set(texte).size === texte.length && !texte.includes(k.richtig), `${wo}: drei verschiedene falsche Antworten (${texte.length})`);
+      ok(/^Regel \d\d( [a-k]( und [a-k])?)? KVR: \S|Internationalen Signalbuch\.$/.test(k.erklaerung), `${wo}: Beleg fehlt (${k.erklaerung})`);
+      ok(!k.sicht.toLowerCase().includes(k.richtig.toLowerCase()) && !/fahrzeug|segler|anker|fisch|trawl|lots|grund,/i.test(k.sicht), `${wo}: Beschreibung verrät die Lösung (${k.sicht})`);
+      for (let n = 0; n < 50; n++) {
+        const a = antworten(k);
+        ok(a.length === 4 && new Set(a).size === 4 && a.filter((x) => x === k.richtig).length === 1 && a.every((x) => x === k.richtig || texte.includes(x)), `${wo}: vier Antworten, eine richtig (${a.join(' | ')})`);
+      }
+      if (thema === 'flaggen') continue;
+      // kein Ablenker darf für ein Fahrzeug stehen, das dasselbe zeigt
+      const gleich = FAHRZEUGE.filter((f) => f.id !== k.id && zeichen[thema](f.id) === zeichen[thema](k.id));
+      for (const f of gleich) ok(!texte.some((x) => x === f.name || f.name.startsWith(`${x},`)), `${wo}: „${f.name}“ zeigt dasselbe`);
+    }
+  }
+  const falsch = (thema: keyof typeof KARTEN, id: string) => KARTEN[thema].find((k) => k.id === id)!.falsch.map((x) => x.text);
+  const name = (id: string) => fahrzeug(id).name;
+  for (const id of ['motor', 'motor-stopp', 'segler-motor']) ok(!falsch('lichter', 'motor-gross').includes(name(id)), `zweites Topplicht auch unter 50 m erlaubt (Regel 23 a ii): ${id}`);
+  ok(!falsch('lichter', 'anker-gross').includes(name('anker')), 'zwei Ankerlichter auch unter 50 m erlaubt (Regel 30 b)');
+  for (const id of ['schlepp', 'fischer', 'trawler', 'nuc', 'ram', 'tiefgang', 'lotse']) ok(!['motor', 'motor-gross', 'motor-stopp'].some((m) => falsch('lichter', id).includes(name(m))), `${id} kann selbst ein Maschinenfahrzeug sein (Regel 3 b)`);
+  for (const id of ['motor', 'motor-stopp', 'segler-motor', 'segler']) ok(!falsch('lichter', 'anker').includes(name(id)), `ein weißes Licht genügt kleinen Booten (Regeln 23 d, 25 d): ${id}`);
+  for (const id of ['motor', 'motor-stopp', 'anker']) ok(!falsch('schall', id).includes('Lotsenfahrzeug im Dienst'), `Lotse gibt auch dieses Signal (Regel 35 k): ${id}`);
+  ok(!falsch('schall', 'segler').includes('Vor Anker'), 'lang – kurz – kurz auch vor Anker (Regel 35 d)');
+  ok(!falsch('schall', 'anker').concat(falsch('schall', 'fest')).some((x) => x.startsWith('Segler')), 'Glocke auch bei Seglern (Regel 35 g, h)');
+  ok(!falsch('flaggen', 'W').includes('Ich benötige Hilfe') && falsch('flaggen', 'V').includes('Ich benötige ärztliche Hilfe'), 'Flagge W: „Hilfe“ ist kein Ablenker');
+  ok(FLAGGEN.every((f) => !/[„“]|Flagge/.test(f.muster)), 'Flaggenmuster nennt keinen Buchstaben');
+  const t = lichterLage(fahrzeug('trawler')).map(({ l }) => `${l.f}${l.s}`).join(' ');
+  ok(t === 'Wtop Grund Wrund Gstb', `Trawler: Topplicht über Grün über Weiß (Regel 26 b) (${t})`);
+}
+
 // ── 10) Übungsstrecken der Aufgaben: genug Auswahl, keine quert einen Tonnenstrich ──
 section('Übungsstrecken');
 {

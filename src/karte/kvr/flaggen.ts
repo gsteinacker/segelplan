@@ -4,19 +4,19 @@ import { s } from '../chart';
 
 const B = '#1d4f86', R = '#d62718', G = '#f2c200', W = '#ffffff', K = '#1b1b1b';
 
-export interface Flagge { id: string; bedeutung: string }
+export interface Flagge { id: string; bedeutung: string; /** Aussehen in Worten, ohne Buchstabe und Bedeutung */ muster: string }
 /** Einflaggensignale mit gekürzter Bedeutung (Internationales Signalbuch) */
 export const FLAGGEN: Flagge[] = [
-  { id: 'A', bedeutung: 'Ich habe Taucher unten; halten Sie gut frei und fahren Sie langsam.' },
-  { id: 'B', bedeutung: 'Ich lade, lösche oder befördere gefährliche Güter.' },
-  { id: 'C', bedeutung: 'Ja (bejahend).' },
-  { id: 'G', bedeutung: 'Ich benötige einen Lotsen.' },
-  { id: 'H', bedeutung: 'Ich habe einen Lotsen an Bord.' },
-  { id: 'N', bedeutung: 'Nein (verneinend).' },
-  { id: 'O', bedeutung: 'Mensch über Bord.' },
-  { id: 'Q', bedeutung: 'Mein Schiff ist gesund, ich bitte um freie Verkehrserlaubnis.' },
-  { id: 'V', bedeutung: 'Ich benötige Hilfe.' },
-  { id: 'W', bedeutung: 'Ich benötige ärztliche Hilfe.' },
+  { id: 'A', bedeutung: 'Ich habe Taucher unten; halten Sie gut frei und fahren Sie langsam.', muster: 'weiß und blau senkrecht geteilt, Schwalbenschwanz' },
+  { id: 'B', bedeutung: 'Ich lade, lösche oder befördere gefährliche Güter.', muster: 'ganz rot, Schwalbenschwanz' },
+  { id: 'C', bedeutung: 'Ja (bejahend).', muster: 'waagerechte Streifen blau, weiß, rot, weiß, blau' },
+  { id: 'G', bedeutung: 'Ich benötige einen Lotsen.', muster: 'sechs senkrechte Streifen, gelb und blau im Wechsel' },
+  { id: 'H', bedeutung: 'Ich habe einen Lotsen an Bord.', muster: 'senkrecht geteilt, weiß am Stock, rot außen' },
+  { id: 'N', bedeutung: 'Nein (verneinend).', muster: 'blau-weißes Schachbrett' },
+  { id: 'O', bedeutung: 'Mensch über Bord.', muster: 'schräg geteilt, rot oben außen, gelb unten am Stock' },
+  { id: 'Q', bedeutung: 'Mein Schiff ist gesund, ich bitte um freie Verkehrserlaubnis.', muster: 'ganz gelb' },
+  { id: 'V', bedeutung: 'Ich benötige Hilfe.', muster: 'rotes schräges Kreuz auf weißem Grund' },
+  { id: 'W', bedeutung: 'Ich benötige ärztliche Hilfe.', muster: 'blauer Rand, darin Weiß, in der Mitte Rot' },
 ];
 
 /** Flagge als SVG-Gruppe, links oben bei x, y, Breite w (Seitenverhältnis 3 : 2) */
@@ -31,9 +31,9 @@ export function flagge(id: string, x: number, y: number, w: number): SVGGElement
     case 'G': for (let i = 0; i < 6; i++) r(i / 6, 0, 1 / 6, 1, i % 2 ? B : G); break;
     case 'H': r(0, 0, 0.5, 1, W); r(0.5, 0, 0.5, 1, R); break;
     case 'N': for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) r(i / 4, j / 4, 0.25, 0.25, (i + j) % 2 ? W : B); break;
-    case 'O': p([[0, 0], [1, 0], [0, 1]], R); p([[1, 0], [1, 1], [0, 1]], G); break;
+    case 'O': p([[0, 0], [1, 0], [1, 1]], R); p([[0, 0], [1, 1], [0, 1]], G); break; // Rot oben außen, Gelb unten am Stock
     case 'Q': r(0, 0, 1, 1, G); break;
-    case 'V': r(0, 0, 1, 1, W); g.append(s('path', { d: `M${x} ${y}L${x + w} ${y + h}M${x + w} ${y}L${x} ${y + h}`, stroke: R, 'stroke-width': w * 0.14 })); break;
+    case 'V': r(0, 0, 1, 1, W); p([[0, 0], [0.09, 0], [1, 0.865], [1, 1], [0.91, 1], [0, 0.135]], R); p([[1, 0], [1, 0.135], [0.09, 1], [0, 1], [0, 0.865], [0.91, 0]], R); break;
     case 'W': r(0, 0, 1, 1, B); r(1 / 6, 1 / 6, 2 / 3, 2 / 3, W); r(1 / 3, 1 / 3, 1 / 3, 1 / 3, R); break;
   }
   if (rand) g.append(s('rect', { x, y, width: w, height: h, fill: 'none', stroke: K, 'stroke-width': 0.6 }));
