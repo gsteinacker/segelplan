@@ -101,7 +101,7 @@ export class Figur {
   readonly group = new THREE.Group();
   /** Hände (Drehpunkt am Handteller); hier hängen Flasche, Leine und Bootshaken */
   readonly handL = new THREE.Group(); readonly handR = new THREE.Group();
-  readonly flasche = new THREE.Group(); readonly bund: THREE.Mesh; readonly haken: THREE.Mesh;
+  readonly flasche = new THREE.Group(); readonly bund: THREE.Mesh; readonly haken: THREE.Mesh; private hotdog: THREE.Mesh | null = null; private mat!: THREE.Material;
   private huefte = new THREE.Group(); private oben = new THREE.Group(); private hals = new THREE.Group();
   private gelenke: Record<'hL' | 'kL' | 'hR' | 'kR' | 'sL' | 'eL' | 'sR' | 'eR', THREE.Group>;
   private ist: Haltung = { ...STEHEN };
@@ -150,6 +150,7 @@ export class Figur {
     this.flasche.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 10), glas), new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.03, 0.09, 8).translate(0, 0.125, 0), glas),
       new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.06, 10), new THREE.MeshStandardMaterial({ color: '#e9dcb0', roughness: 0.8 })));
     this.handR.add(this.flasche);
+    this.mat = mat;
     this.bund = netz([0, 1, 2].map((i): Teil => [new THREE.TorusGeometry(0.14 - 0.012 * i, 0.014, 6, 20).scale(0.72, 1, 1).rotateY(0.25 * (i - 1)).translate(0, -0.12, 0.012 * (i - 1)), '#e8e4d8']), mat);
     this.handL.add(this.bund);
     this.haken = netz([[new THREE.CylinderGeometry(0.014, 0.014, 2.1, 7).rotateZ(-0.55).translate(0.35, -0.55, 0), '#c4cad1'], [new THREE.TorusGeometry(0.05, 0.012, 5, 10, Math.PI).translate(0.9, -1.45, 0), '#c8342b']], mat);
@@ -158,8 +159,16 @@ export class Figur {
     this.setze(STEHEN);
   }
 
-  zubehoer(z: { flasche?: boolean; bund?: boolean; haken?: boolean }) {
-    this.flasche.visible = !!z.flasche; this.bund.visible = !!z.bund; this.haken.visible = !!z.haken;
+  /** Hot Dog in der linken Hand: Brötchen, Würstchen in dänischem Rot, Senf. Gebaut erst, wenn es einen gibt */
+  private nimmHotdog(): THREE.Mesh {
+    if (!this.hotdog) {
+      this.hotdog = netz([[new THREE.CapsuleGeometry(0.032, 0.11, 4, 10).rotateZ(Math.PI / 2).scale(1, 0.8, 1.15), '#d9a05a'], [new THREE.CapsuleGeometry(0.019, 0.15, 4, 10).rotateZ(Math.PI / 2).translate(0, 0.024, 0), '#b8372a'], [quader(0.12, 0.008, 0.012, 0, 0.046, 0), '#e8c13a']], this.mat);
+      this.hotdog.position.set(0.03, -0.03, 0); this.handL.add(this.hotdog);
+    }
+    return this.hotdog;
+  }
+  zubehoer(z: { flasche?: boolean; bund?: boolean; haken?: boolean; hotdog?: boolean }) {
+    this.flasche.visible = !!z.flasche; if (z.hotdog || this.hotdog) this.nimmHotdog().visible = !!z.hotdog; this.bund.visible = !!z.bund; this.haken.visible = !!z.haken;
   }
 
   /** auf die Haltung zugleiten; schnelle Bewegungen (Gang, Wurf) mit großem tempo (1/s) */
@@ -186,12 +195,18 @@ export class Figur {
   }
 
   /** Anlegebier: t Sekunden seit dem Zuprosten – anstoßen, ein Schluck, dann Flasche in der Hand */
-  prost(t: number, sitzt: boolean): Haltung {
+  prost(t: number, sitzt: boolean, isst = false): Haltung {
     const p = weich(t, 0, 0.8) * (1 - weich(t, 1.4, 2)), s = weich(t, 2, 2.7) * (1 - weich(t, 3.6, 4.3));
     const h = sitzt ? HALTUNG.sitzen(t) : HALTUNG.stehen(t);
     h.schulterR = 0.4 + 0.95 * p + 0.45 * s; h.ellbogenR = 1.05 - 0.75 * p + 1.15 * s; h.kopf -= 0.3 * s; h.beuge += 0.15 * p;
     const i = this.ist; // Flasche gegen die Armdrehung aufrecht, nur beim Trinken kippt sie zum Mund
     this.flasche.rotation.z = i.beuge - i.schulterR - i.ellbogenR + 1.5 * s - 0.2 * p;
+    if (isst) {
+      // links der Hot Dog: alle 5 s ein Bissen
+      const q = (t % 5) / 5, b = t > 4.5 ? weich(q, 0.1, 0.28) * (1 - weich(q, 0.45, 0.62)) : 0;
+      h.schulterL = 0.45 + 0.35 * b; h.ellbogenL = 1.15 + 0.95 * b; h.kopf -= 0.05 * b;
+      this.nimmHotdog().rotation.z = i.beuge - i.schulterL - i.ellbogenL;
+    }
     return h;
   }
 }

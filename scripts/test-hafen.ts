@@ -17,6 +17,8 @@ import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_M
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
+import { Spruchbeutel } from '../src/hafen/bier';
+import { ANNIE, stegAm, wegZumKiosk } from '../src/hafen/scherze/kiosk';
 import { dauer, Skipperlaune } from '../src/hafen/fluchen';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../src/model/rig';
 import { leuchtet, lightSequence } from '../src/model/kennung';
@@ -31,7 +33,7 @@ import { bahn, imRuss, lageAuf, typ, umriss, Verkehr, type Fahrt, type Ich } fro
 import { Bildrate, stufeFuer } from '../src/view/quality';
 import { stegPfaehle } from '../src/view/pfahlwerk';
 import { gekappt, walmdach } from '../src/view/walmdach';
-import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
+import { ladeAllePlaene, ladePlan, PLANS } from '../src/hafen/plans';
 import { Brueckenstau } from '../src/hafen/brueckenstau';
 import reviere from '../src/hafen/reviere.json';
 import { hafenLampen, ohneKai, schiffslichter } from '../src/hafen/lampen';
@@ -252,6 +254,21 @@ if (dran()) {
     report('Skipper flucht', a.every((t, i) => !!t && (!i || t !== a[i - 1])) && new Set(a).size > 10, `${new Set(a).size} verschiedene Sprüche in ${a.length} Stößen`);
     const prost = Array.from({ length: 12 }, (_, i) => { laune.neu(); return laune.sagt('prost', 1000 + i * 60); });
     report('Trinksprüche beim Anlegebier', prost.every((p) => !!p) && new Set(prost).size === prost.length && prost.some((p) => /Rasmus|Neptun/.test(p!)), `${new Set(prost).size} verschiedene bei ${prost.length} Anlegern`);
+    const beutel = new Spruchbeutel(['a', 'b', 'c'], () => 0.99), zug = Array.from({ length: 9 }, () => beutel.zieh());
+    report('Sprüche der Crew', zug.every((w, i) => !i || w !== zug[i - 1]) && new Set(zug.slice(3, 6)).size === 3, zug.join(' '));
+    // Annies Kiosk: An jedem der drei Stege holt jemand Hot Dogs, zu Fuß und in höchstens 40 s wieder an Bord
+    await ladePlan('ochseninseln');
+    const b = findBoat('hr352', HARBOR_BOATS)!, kp = buildManeuverParams(b), kh = buildPlanHarbor(b, PLANS.find((q) => q.id === 'ochseninseln')!), k = ANNIE;
+    const lauf = k.stege.map(([a, e], i) => {
+      // auf der freieren Seite längsseits
+      const L = Math.hypot(e[0] - a[0], e[1] - a[1]), ux = (e[0] - a[0]) / L, uy = (e[1] - a[1]) / L, mitte = Math.min(L / 2, 12), quer = kp.beam / 2 + 1.35;
+      const [x, y] = ([1, -1] as const).map((s) => [a[0] + ux * mitte - uy * quer * s, a[1] + uy * mitte + ux * quer * s]).sort((p, q) => Math.min(...kh.neighbors.map((n) => Math.hypot(n.x - q[0], n.y - q[1]))) - Math.min(...kh.neighbors.map((n) => Math.hypot(n.x - p[0], n.y - p[1]))))[0];
+      const s = initialState(x, y, Math.atan2(uy, ux), 0), m = new Mooring(kp, kh, 2); m.reset(kh.tasks.frei, s, 2);
+      const steg = stegAm(k, x, y, b.hull.loa), wer = m.zumKiosk(wegZumKiosk(k, steg, x, y));
+      let t = 0, fort = false; while (!m.hotdogs && t < 90) { m.update(0.05); t += 0.05; fort ||= m.crew.some((c) => !!c.fort); }
+      return { ok: steg === i && !!wer && m.hotdogs === wer && fort && t < 40 && m.allAboard() && !m.amKiosk, t };
+    });
+    report('Hot Dogs an allen drei Stegen', lauf.every((l) => l.ok) && stegAm(k, -520, -620, b.hull.loa) < 0, lauf.map((l) => `${l.t.toFixed(0)} s${l.ok ? '' : ' (!)'}`).join(', '));
     // Rauchfahne: Dampfer fährt mit 3,6 m/s nach Norden, der Wind weht mit 5 m/s nach Westen. Boot in Lee der Fahne ja, in Luv, weit weg oder bei Flaute nein
     const d = { x: 0, y: 0, psi: Math.PI / 2, v: 3.6 }, da = (x: number, y: number, w = 5) => imRuss(d, { x, y, psi: 0, loa: 10, beam: 3 }, -w, 0);
     report('Ruß des Dampfers', da(-40, -29) && !da(40, 29) && !da(40, 0) && !da(-40, 40) && !da(-200, -144) && !da(-40, -29, 0.5), 'nur in Lee und in der Fahne');

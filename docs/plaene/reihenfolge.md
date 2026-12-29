@@ -200,10 +200,11 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **F5 Adria:** [Rovinj][rovinj], [Mali Lošinj][losinj], [Rab][rab], [Krk][krk], [Pula][pula], danach [Split][split], [Trogir][trogir], [Hvar][hvar] und die Inseln.
 - [ ] **F6 Niederlande:** [Enkhuizen][enkhuizen], [Hoorn][hoorn], [Medemblik][medemblik], [Veere][veere], [Zierikzee][zierikzee], danach [Stavoren][stavoren], [Workum][workum], [Hindeloopen][hindeloopen].
 - [ ] **F7 Deutsche Bucht:** [Greetsiel][greetsiel], [Helgoland][helgoland], [Norderney][norderney], danach die übrigen.
-- [ ] **F8 Flensburger Förde:** [Flensburg][flensburg], [Egernsund][egernsund], [Marina Minde][marinaminde], [Gelting][gelting]. Orte, die fehlen: Gråsten, Schleimünde, Maasholm.
+- [ ] **F8 Flensburger Förde:** [Flensburg][flensburg], [Egernsund][egernsund], [Marina Minde][marinaminde], [Gelting][gelting]. Orte, die fehlen: Gråsten, Schleimünde mit der "Giftbude" (Spruch vom Skipper: leider geschlossen, war immer nett hier), Maasholm.
 - [x] **F10 [Ochseninseln][ochseninseln] nach Fotos** (gemeldet 2026-12-28): beide Inseln dicht bewaldete Kuppen mit hohen Laubbäumen, schmaler heller Strand, sandfarbener Abbruch im Osten, flaches Vorland mit Steg im Nordwesten; am Ufer Annies Kiosk (gelb, weiße Türen, rotes Band).
-- [ ] **F11 Hot Dogs von Annies Kiosk** (Idee vom 2026-12-28, nach F10): Am Steg vor dem Kiosk anlegen. Liegt das Boot fest, meldet sich ein Crewmitglied beim Skipper („Ich hol uns Hot Dogs“) und geht los.
-  Solange es weg ist, kann man nicht ablegen; die übrige Crew sagt, warum. Kommt es zurück, schwenkt die Kamera kurz auf Crew und Hot Dogs, abbrechbar. Nur ein Spaß am Rande: einmal je Besuch, höchstens eine halbe Minute.
+- [x] **F11 Hot Dogs von Annies Kiosk** (2026-12-29): An jedem der drei Stege vor dem Kiosk holt jemand Hot Dogs, rund 33 s; so lange legt niemand ab. Danach Bier dazu und ein kurzer Kameraschwenk.
+  Trinksprüche zu jedem Bier. Mit 🍺 gibt es auch unterwegs einen Manöverschluck; so lange verweigert die Crew Kommandos und sagt, warum. Erster Scherz, der nur vor Ort geladen wird (`src/hafen/scherze.ts`).
+- [ ] **F17 Weitere Scherze** (2026-12-29): [Ideenliste](scherze.md), Auswahl siehe M30.
 - [x] **F12 Gastronomie in [Langballigau][langballigau]:** gebaut am 2026-12-28 nach dem Luftbild des Landes: Buden, Tische mit Gästen, Glasvorbau, Eisgarten, Strandkörbe, nachts Lichterketten. Kein eigener Punkt mehr.
 - [ ] **F14 Luftbilder des Landes Schleswig-Holstein auswerten:** DOP20 (CC BY 4.0) zeigt Tische, Autos, Dächer und Wege mit 20 cm je Bildpunkt. Damit Flensburg, Gelting, Bockholmwik und Quellental ausstatten; Baustein `src/view/gastro.ts` ist da. **Begonnen 2026-12-29:** Baustein `src/view/parkplatz.ts` (Autos, Boote an Land, Bootskran); Flensburg (Hafermarkt, Kiosk am Ostufer), Gelting (Winterlager, Kran) und Quellental (Parkplätze, Terrasse) nach dem Luftbild. Offen: Bockholmwik, Wackerballig, Terrasse auf dem Wasser in Flensburg, die schwimmenden Kleinigkeiten am Museumshafen.
 - [x] **F15 Alexandra unter Dampf** (Wunsch vom 2026-12-29): Sie fährt beim freien Fahren in Flensburg mit Rauchfahne (`src/view/rauch.ts`), ihr Platz am Kai ist dann leer. Zieht der Rauch über das eigene Boot, flucht der Skipper.
@@ -316,6 +317,7 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
 - [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].
+- [ ] **M30 Scherze:** Welche aus der [Ideenliste](scherze.md) zuerst?
 - [ ] **M29 Welcher Steg am Ostufer in Flensburg ist Steg C?** Angenommen ist der dritte von der Hafenspitze aus; Karte und Hafenseiten nennen keine Buchstaben.
 - [ ] **M16 Kurzer Test auf echtem iPhone und Tablet** (D9), auch Tempo auf einem älteren Tablet (E16).
 - [ ] **M17 Englische Fassung:** Wer liest die Texte gegen (N)?

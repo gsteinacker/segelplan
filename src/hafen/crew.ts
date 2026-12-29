@@ -21,6 +21,8 @@ const KLAMPE_HOCH = 1.1;      // m: Klampe über Wasser (Richtwert)
 const KAI_NAH = 2;            // m: näher an der Bordwand passt kein Nachbarboot dazwischen (das schmalste ist 2,2 m breit)
 const MAX_LINE = 15;         // m Leinenlänge
 const WALK_DECK = 1.3;       // m/s an Deck (zügig, beim Manöver)
+/** Kiosk: im Laufschritt (m/s), so lange (s) zu sehen und so lange am Tresen. Der ganze Ausflug dauert höchstens rund 30 s, ein längerer Weg wird abgekürzt (Modell) */
+const KIOSK_LAUF = 3, KIOSK_SICHT = 12, KIOSK_TRESEN = 5;
 const WALK_LAND = 1.6;       // m/s an Land (zügig)
 const RUN_LAND = 2.5;        // m/s – herbeilaufen, um eine Leine anzunehmen
 const HAUL_MAX = 1500;       // N: mehr kann die Crew (mit Winsch) nicht dichtholen
@@ -108,6 +110,8 @@ type Job =
   | { kind: 'umlegen'; line: LineId; phase: Phase; t: number; anchor: ShorePoint }
   | { kind: 'anLand'; phase: Phase; t: number }
   | { kind: 'anBord'; phase: Phase; t: number }
+  /** Hot Dogs vom Kiosk: weg = Wegpunkte, s = zurückgelegte Strecke (m); einholen heißt hier: auf dem Rückweg */
+  | { kind: 'kiosk'; phase: 'gehen' | 'warten' | 'einholen'; t: number; weg: [number, number][]; s: number }
   | { kind: 'belegen'; line: LineId; phase: Phase; t: number; anchor: ShorePoint; skipper?: boolean };
 
 export interface CrewMember {
@@ -120,6 +124,8 @@ export interface CrewMember {
   wx: number; wy: number;
   /** an Land unterwegs: Ziel und Wegpunkte bis dorthin */
   weg?: { zu: [number, number]; pts: [number, number][] };
+  /** gerade außer Sicht (am Kiosk) */
+  fort?: boolean;
   job: Job | null;
   status: string;
   /** kommt gerade nicht weiter: seit t Sekunden aus demselben Grund */
@@ -173,6 +179,32 @@ export class Mooring {
     return { x: -0.2 * this.p.loa + Math.floor(i / 2) * 0.6, side: i % 2 ? 1 : -1 };
   }
 
+  /** Unterwegs zum Kiosk: Nummer in der Crew und wie weit es ist */
+  private kiosk: { wer: number; weg: [number, number][]; t: number; stand: 'raus' | 'unterwegs' | 'zurueck' } | null = null;
+  /** Wer ist gerade Hot Dogs holen? */
+  get amKiosk(): CrewMember | null { return this.kiosk ? this.crew[this.kiosk.wer] : null; }
+  /** Jemand geht zum Kiosk; gibt den Namen zurück, null wenn gerade niemand frei ist */
+  zumKiosk(weg: [number, number][]): string | null {
+    const wer = this.crew.findIndex((c) => !c.job);
+    if (wer < 0 || this.kiosk) return null;
+    const c = this.crew[wer];
+    if (c.aboard) c.job = { kind: 'anLand', phase: 'gehen', t: 0 };
+    this.kiosk = { wer, weg, t: 0, stand: 'raus' };
+    return c.name;
+  }
+  /** kommt nicht an Land oder das Boot ist weg: Dann gibt es keine Hot Dogs. true, sobald alle mit den Hot Dogs an Bord sind */
+  private pruefeKiosk(dt: number) {
+    const k = this.kiosk; if (!k) return;
+    const c = this.crew[k.wer]; k.t += dt;
+    if (k.stand === 'raus') {
+      if (!c.aboard && !c.job) { k.stand = 'unterwegs'; c.job = { kind: 'kiosk', phase: 'gehen', t: 0, weg: [[c.wx, c.wy], ...k.weg], s: 0 }; }
+      else if (k.t > 25) { if (c.job?.kind === 'anLand') c.job = null; this.kiosk = null; }
+    } else if (k.stand === 'unterwegs' && c.job?.kind !== 'kiosk') { k.stand = 'zurueck'; c.job = { kind: 'anBord', phase: 'gehen', t: 0 }; }
+    else if (k.stand === 'zurueck' && c.aboard && !c.job) { this.kiosk = null; this.hotdogs = c.name; }
+  }
+  /** Name dessen, der gerade mit Hot Dogs an Bord gekommen ist; holt main.ts ab */
+  hotdogs: string | null = null;
+
   /** Anlegebier: wer frei ist, kommt (von Land) zurück ins Cockpit */
   gather = false;
   /** alle sitzen im Cockpit, niemand hat noch etwas zu tun */
@@ -193,7 +225,7 @@ export class Mooring {
     this.kaiLage.x = this.woranLage.x = this.endeVon.x = NaN;
     this.setCrew(crewCount);
     this.queue = []; this.klagen = []; this.zuletztGesagt.clear();
-    this.gather = false;
+    this.gather = false; this.kiosk = null; this.hotdogs = null;
     this.dragging = false;
     for (const l of Object.values(this.lines)) { l.fix = null; l.att = null; l.anchor = null; l.slip = false; l.slipWunsch = false; l.running = false; l.broken = false; l.busy = false; l.queued = null; l.target = null; l.who = null; l.wet = null; l.fouled = false; l.side = l.def.side === 0 ? -1 : l.def.side; }
     for (const sl of task.startLines ?? []) {
@@ -793,6 +825,7 @@ export class Mooring {
       l.att.hoehe0 ??= l.att.hoehe;
     }
     for (const c of this.crew) this.updateCrew(c, dt);
+    this.pruefeKiosk(dt);
     // Anlegebier: freie Crew kommt an Bord und geht ins Cockpit (nur wenn keine Leine mehr wartet)
     if (this.gather && !this.queue.length) this.crew.forEach((c, i) => {
       if (c.job) return;
@@ -1067,6 +1100,20 @@ export class Mooring {
   private bewegeCrew(c: CrewMember, dt: number) {
     const j = c.job;
     if (!j) { c.status = c.aboard ? 'an Bord, frei' : 'an Land, frei'; return; }
+    if (j.kind === 'kiosk') {
+      c.status = j.phase === 'einholen' ? 'kommt mit Hot Dogs zurück' : 'holt Hot Dogs';
+      j.t += dt;
+      const lang = j.weg.slice(1).reduce((s, [x, y], i) => s + Math.hypot(x - j.weg[i][0], y - j.weg[i][1]), 0), weit = Math.min(lang - 2, KIOSK_LAUF * KIOSK_SICHT);
+      if (j.phase === 'warten') { c.fort = true; if (j.t < KIOSK_TRESEN) return; j.phase = 'einholen'; c.fort = false; }
+      j.s += (j.phase === 'gehen' ? 1 : -1) * KIOSK_LAUF * dt;
+      if (j.phase === 'gehen' && j.s >= weit) { j.s = weit; j.phase = 'warten'; j.t = 0; }
+      let rest = Math.max(0, j.s), i = 0;
+      for (; i < j.weg.length - 2; i++) { const l = Math.hypot(j.weg[i + 1][0] - j.weg[i][0], j.weg[i + 1][1] - j.weg[i][1]); if (rest <= l) break; rest -= l; }
+      const [a, b] = [j.weg[i], j.weg[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      c.wx = a[0] + ((b[0] - a[0]) * rest) / l; c.wy = a[1] + ((b[1] - a[1]) * rest) / l;
+      if (j.phase === 'einholen' && j.s <= 0) { c.job = null; c.weg = undefined; }
+      return;
+    }
     const L = this.p.loa;
     if (j.kind === 'fest') {
       const l = this.lines[j.line];

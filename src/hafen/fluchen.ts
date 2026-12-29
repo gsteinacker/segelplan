@@ -24,7 +24,7 @@ const SPRUECHE: Record<Fluchgrund, string[]> = {
   russ: ['Der Ruß! Der ganze Ruß auf mein Teakdeck!', 'Pfui Deibel! Unter Deck mit der Wäsche!', 'Himmel, Arsch und Kohlenkeller! Das Segel war WEISS!', 'Schönes Schiff. Aber muss der in Luv vorbei?!', 'Ich hab Kohle im Kaffee! KOHLE! Im KAFFEE!',
     'Neunzehnhundertacht! Da gab es noch keine Filter!', 'Luken dicht! Der heizt mit Briketts!', 'Kruzifix, wir sehen aus wie die Schornsteinfeger!', 'Fahr doch in Lee, du alter Kohlenkasten!'],
   // Trinksprüche beim Anlegebier: trocken, Rasmus und Neptun bekommen ihren Schluck
-  prost: ['Prost! Ein Schluck für Rasmus, der Rest für uns.', 'Auf Rasmus! Möge er morgen von achtern pusten.', 'Prost, Neptun! Danke, dass du uns zurückgegeben hast.', 'Nich lang schnacken, Kopp in’n Nacken!', 'Prost! Der Kai steht noch, wir auch.',
+  prost: ['Skål!', 'Auf Rasmus!', 'Auf die Gesundheit!', 'Prost! Ein Schluck für Rasmus, der Rest für uns.', 'Auf Rasmus! Möge er morgen von achtern pusten.', 'Prost, Neptun! Danke, dass du uns zurückgegeben hast.', 'Nich lang schnacken, Kopp in’n Nacken!', 'Prost! Der Kai steht noch, wir auch.',
     'Auf die Crew! Keiner ging baden, das ist die halbe Miete.', 'Das beste Manöver des Tages: Flasche auf.', 'Rasmus kriegt den ersten Schluck. Einen kleinen. Er war heute frech.', 'Neptun hat zugesehen. Ich glaube, er hat genickt.', 'Prost! Ab jetzt wird jeder andere Anleger kommentiert.',
     'Skål! Auf eine Handbreit Wasser unterm Kiel und keine im Schiff.', 'Leinen fest, Motor aus, Flasche auf. In dieser Reihenfolge.', 'Prost! Und morgen erzählen wir, es waren sieben Windstärken.', 'Ein Boot ist ein Loch im Wasser. Dieses hier hat wenigstens Bier.', 'Auf uns! Und auf die Fender, die Helden des Alltags.',
     'Neptun, alter Freund, der hier geht auf dich. Also, der Schaum.', 'Prost! Schweigen, trinken, wichtig aufs Wasser gucken.', 'Rasmus, hier dein Anteil. Quittung brauche ich keine.'],
@@ -48,6 +48,8 @@ export class Skipperlaune {
   private redet = { bis: -1, rang: 0 };
   constructor(private zufall: () => number = Math.random) {}
   neu() { this.wut = 0; this.gesagt = this.gesagt.filter((s) => SPRUECHE.prost.includes(s)); /* Trinksprüche wechseln auch von Anleger zu Anleger ab */ this.zuletzt = {}; this.redet = { bis: -1, rang: 0 }; }
+  /** Beim Anstoßen fällt er sich selbst ins Wort: Zu jedem Bier gehört ein Trinkspruch */
+  verstumme() { this.redet = { bis: -1, rang: 0 }; }
   /** t = Uhr in s; heftig zählt doppelt. null: Er schweigt, weil er noch redet, sich gerade erst aufgeregt hat oder nichts zu meckern hatte */
   sagt(grund: Fluchgrund, t: number, heftig = false): string | null {
     if (t < this.redet.bis && RANG[grund] <= this.redet.rang) return null;

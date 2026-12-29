@@ -971,9 +971,9 @@ const TESTS: Record<string, () => Promise<void>> = {
     const lage = () => page.evaluate(() => { const H = (window as any).__hafen, g = H.crewBild()[0], b = H.boot; g.updateWorldMatrix(true, false); b.updateWorldMatrix(true, false); const e = g.matrixWorld.elements; return { y: e[13], x: e[12], z: e[14], amBoot: g.parent === b, h: g.children[0].position.y as number }; });
     const sitzt = await lage();
     ok(sitzt.amBoot && sitzt.h < 0.65, `freie Crew sitzt in der Plicht (Hüfte ${sitzt.h.toFixed(2)} m über den Füßen)`);
-    // Anlegebier erst ab zwei festen Leinen (beim Ablegen liegen vier auf Slip); „auf Slip“ nur für eine Leine an Bord
+    // Bier geht immer: fest als Anlegebier, unterwegs als Manöverschluck; „auf Slip“ nur für eine Leine an Bord
     const knopf = (sel: string) => page.evaluate((sel: string) => { const e = document.querySelector<HTMLElement>(sel)!; return !e.hidden && !!e.offsetParent; }, sel);
-    ok(await knopf('.hs-leinen .bier'), 'Anlegebier-Knopf sichtbar, wenn Leinen fest sind');
+    ok(await knopf('.hs-leinen .bier'), 'Anlegebier-Knopf sichtbar');
     await page.click('.hs-leinen .bier'); await sleep(200);
     ok(await page.evaluate(() => (window as any).__hafen.mooring.gather), 'Anlegebier-Knopf ruft die Crew ins Cockpit');
     const spruch = await page.waitForFunction(() => { const b = document.getElementById('fluch')!; return b.className === 'on' && b.textContent; }, { timeout: 40_000 }).then((h) => h.jsonValue(), () => null);
@@ -2093,6 +2093,45 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!r.frei && r.aufgabe, `${wo}: Platz am Kai unterwegs leer, in der Aufgabe belegt`);
     ok(/Skipper/.test(r.russ), `${wo}: in Lee flucht der Skipper (${r.russ})`);
     ok(/Lille Svea|Fellowship 28/.test(r.svea), `${wo}: Skipper erkennt das Boot (${r.svea})`);
+    ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+    await ctx.close();
+  },
+  async hafenBier() {
+    // Manöverschluck unterwegs: Die Crew nimmt keine Kommandos an und sagt es. Vor Annies Kiosk holt jemand Hot Dogs: So lange kein Ablegen, danach Bier dazu und ein Kameraschwenk
+    const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = 'Bier';
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.setViewport({ width: 1200, height: 800 });
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=ochseninseln`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
+    const r = await page.evaluate(async () => {
+      (document.querySelector('#startdock .los') as HTMLButtonElement).click();
+      const H = (window as any).__hafen, warte = async (f: () => unknown, ms: number) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await new Promise(requestAnimationFrame); return !!f(); };
+      const bier = document.querySelector('.hs-leinen .bier') as HTMLButtonElement, worte = () => [...document.querySelectorAll('.sprechblase')].map((e) => e.textContent).join(' '), skipper = () => document.getElementById('fluch')!.textContent!;
+      const taste = (key: string) => { for (const type of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true })); };
+      H.setTask('frei'); H.st.windKn = 0; H.setPaused(false);
+      const da = !bier.hidden; bier.click();
+      const segel = JSON.stringify(H.st.up); taste('j');
+      const nein = worte(), blieb = JSON.stringify(H.st.up) === segel;
+      const prost = await warte(() => /Skipper/.test(skipper()), 20000), spruch = skipper();
+      bier.click(); const aus = !H.mooring.gather; taste('j'); const geht = JSON.stringify(H.st.up) !== segel;
+      // längsseits am mittleren Steg
+      H.setTask('frei'); const psi = Math.atan2(32, -15), m = H.mooring;
+      H.sim.x = -389.5 - 2.9 * Math.sin(psi) * -1 * -1; H.sim.y = 212 + 2.9 * Math.cos(psi); H.sim.psi = psi; H.sim.u = H.sim.v = H.sim.r = 0;
+      for (const id of ['vor-bb', 'achter-bb', 'vor-stb', 'achter-stb']) if (Object.values(m.lines).filter((l: any) => l.att).length < 2) m.fastNow(id, id.endsWith('bb') ? 1 : -1);
+      const los = await warte(() => m.amKiosk, 15000), ruf = worte();
+      (document.querySelector('.hs-leinen .alle') as HTMLButtonElement).click(); const halt = worte(), fest = m.anyFast();
+      const vorher = H.stage.camera.position.clone();
+      const zurueck = await warte(() => !m.amKiosk && m.gather, 60000), bringt = worte();
+      await warte(() => false, 2500); const schwenk = vorher.distanceTo(H.stage.camera.position);
+      return { da, nein, blieb, prost, spruch, aus, geht, los, ruf, halt, fest, zurueck, bringt, schwenk };
+    });
+    ok(r.da && /Bier|trink|Flasche|Schluck|Meuterei|Rasmus/.test(r.nein) && r.blieb, `${wo}: Manöverschluck, Crew verweigert das Vorsegel (${r.nein})`);
+    ok(r.prost, `${wo}: Trinkspruch (${r.spruch})`);
+    ok(r.aus && r.geht, `${wo}: Pause beendet, Kommando wird ausgeführt`);
+    ok(r.los && /Hot Dogs/.test(r.ruf), `${wo}: am Steg geht jemand los (${r.ruf})`);
+    ok(r.fest && /Kiosk|Hot Dogs/.test(r.halt), `${wo}: so lange kein Ablegen (${r.halt})`);
+    ok(r.zurueck && r.schwenk > 5, `${wo}: Hot Dogs an Bord, Kamera schwenkt ${r.schwenk.toFixed(0)} m (${r.bringt})`);
     ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
     await ctx.close();
   },

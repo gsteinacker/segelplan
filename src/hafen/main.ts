@@ -65,6 +65,8 @@ import { ausAdresse, gemerkte, hindernis, inAdresse, kursAusPsi, psiAusKurs, sau
 import { stelleDialog } from './stelleDialog';
 import { bankPlatz } from './zuschauer';
 import { dauer, Skipperlaune, type Fluchgrund } from './fluchen';
+import { sprueche } from './bier';
+import { Scherze, type Buehne } from './scherze';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
 import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
@@ -694,7 +696,7 @@ function updateLesson(dt: number) {
     if (naechstes) setupTraffic(naechstes);
     // vor einer Frage nicht anhalten: Sie wartet ohnehin auf eine Antwort
     if (demo.on && demo.stops && ls.step < lesson.steps.length && !lesson.steps[ls.step].ask) demo.halted = true;
-    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { mooringView.cheers = true; mooring.gather = true; } }
+    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { setzeBier(true); } }
     else showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
@@ -867,6 +869,7 @@ function restart() {
   simTime = 0; bumps = 0; laune.neu(); fluchWeg(); maxBump = 0; nachbarStoss = 0; doneTimer = 0; finished = false; aground = false; groundings = 0;
   engineDead = false; care.wetGear = 0; care.fouls = 0; care.warnT = 0; renderFoul();
   mooringView.cheers = false;
+  scherze.neu(harbor.id); schwenk = 0; bierVonHand = false;
   schaeden.length = 0; vergeblich = 0; haengt = haengtT = querT = kreuzT = liegtT = 0; gehangen = false;
   zuschauer?.setze(bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : harbor.schleuse ?? null)), festTiefer);
   track.reset(); aufzeichnung.neu(); rueck.schliesse();
@@ -1112,7 +1115,7 @@ function applyKeys(dt: number) {
     if (dm || sheetHold.main) trimSheet('main', (dm || sheetHold.main) * SHEET_RATE * dt);
     if (dh || sheetHold.head) trimSheet('head', (dh || sheetHold.head) * SHEET_RATE * dt);
     if (dz || sheetHold.mizzen) trimSheet('mizzen', (dz || sheetHold.mizzen) * SHEET_RATE * dt);
-    backHeld = keys.has('c') || jibLatched;
+    backHeld = (keys.has('c') && !bierpause()) || jibLatched;
   }
   const left = keys.has('arrowleft') || keys.has('a');
   const right = keys.has('arrowright') || keys.has('d');
@@ -1144,6 +1147,7 @@ function snapCamera() {
   lastBoatPos.set(sim.x, 0, -sim.y);
 }
 function setCam(m: CamMode) {
+  schwenk = 0;
   st.cam = m;
   camSeg.set(m);
   renderCamBtn();
@@ -1161,13 +1165,29 @@ function updateCamera(dt: number) {
   stage.camera.position.add(delta);
   stage.controls.target.add(delta);
   if (userOrbit >= 0) userOrbit += dt;
+  if (schwenk > 0) {
+    // kurz schräg von vorn ins Cockpit schauen; in der freien Ansicht wieder zurück zum alten Blick
+    if (schwenk === SCHWENK) vorSchwenk = { pos: stage.camera.position.clone().sub(boatPos), tgt: stage.controls.target.clone().sub(boatPos) };
+    schwenk = Math.max(0, schwenk - dt);
+    const L = st.boat.hull.loa, k = 1 - Math.exp(-dt * 3), fwd = new THREE.Vector3(Math.cos(sim.psi), 0, -Math.sin(sim.psi)), quer = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const tgt = boatPos.clone().addScaledVector(fwd, -0.2 * L).setY(1.8);
+    stage.camera.position.lerp(tgt.clone().addScaledVector(fwd, -5).addScaledVector(quer, 3).setY(4.2), k);
+    stage.controls.target.lerp(tgt, k);
+    if (schwenk === 0 && st.cam === 'frei' && vorSchwenk) { stage.camera.position.copy(boatPos).add(vorSchwenk.pos); stage.controls.target.copy(boatPos).add(vorSchwenk.tgt); }
+    return folgeBoot();
+  }
   if (st.cam !== 'frei' && userOrbit > 2.5) {
     const g = camGoal();
     const k = 1 - Math.exp(-dt * 2.2);
     stage.camera.position.lerp(g.pos, k);
     stage.controls.target.lerp(g.tgt, k);
   }
-  // Schatten und Wasser folgen dem Boot
+  folgeBoot();
+}
+/** Blick vor dem Schwenk, vom Boot aus */
+let vorSchwenk: { pos: THREE.Vector3; tgt: THREE.Vector3 } | null = null;
+/** Schatten und Wasser folgen dem Boot */
+function folgeBoot() {
   stage.sun.target.position.copy(boatPos);
   stage.sun.position.copy(boatPos).addScaledVector(stage.sonne, stage.zeit === 'abend' ? 90 : 50);
   stage.water.mesh.position.set(Math.round(sim.x / 5) * 5, 0, Math.round(-sim.y / 5) * 5);
@@ -1817,8 +1837,10 @@ function lineAction(id: LineId, anchor: ShorePoint | null = null, slip = false) 
   if (mooring.lines[id].fouled) { klariereSchraube(); return; }
   takeOver();
   const l = mooring.lines[id];
+  // Eine auslaufende Kette oder Leine belegt sie auch mit der Flasche in der Hand
   if (l.running) { mooring.belay(id); lineNote(id, 'wird belegt', 'ok', 2000); return; }
   if (l.busy || l.queued) { mooring.cancel(id); lineNote(id, 'Auftrag abgebrochen', 'info', 3000); return; }
+  if (bierpause() || (l.att && hotdogsFehlen())) return;
   notiz = null;
   // Wer schon an Land ist, kann keine Leine bringen, nur annehmen – dann geht, wer frei ist
   const fest = !!l.att, who = wer !== null && mooring.crew[wer]?.aboard ? wer : null;
@@ -1836,6 +1858,7 @@ function bringeZu(id: LineId, pt: ShorePoint) {
   if (l.busy || l.queued || pt === l.anchor) return;
   if (l.att) {
     takeOver();
+    if (bierpause() || hotdogsFehlen()) return;
     const msg = mooring.shift(id, pt);
     if (msg) { lineNote(id, msg, 'warn', 6000); return; }
   } else {
@@ -2003,8 +2026,6 @@ function renderMooringUI() {
   // Smartphone: der Knopf „Bucht“ steht bei den Leinen, von deren Klampe sie ausgeht
   u.root.classList.toggle('heck', !!w && (w.def.cleat === 'heck' || (w.def.cleat === 'bug' && !w.def.extra)));
   setFlag(u.alleLos, 'disabled', !mooring.anyFast());
-  const fest = Object.values(mooring.lines).filter((l) => l.att && !l.running && !l.busy).length;
-  setFlag(u.bier, 'hidden', fest < 2);
   u.bier.classList.toggle('on', mooringView.cheers);
   setAttr(u.bier, 'aria-pressed', String(mooringView.cheers));
   mooring.crew.forEach((c, i) => {
@@ -2091,6 +2112,7 @@ const SHEET_RATE = 14; // °/s
 let backHeld = false, jibLatched = false, cDown = 0;
 function trimSheet(g: SheetGroup, d: number) {
   takeOver();
+  if (bierpause()) return;
   const cur = st.sheet[g] ?? lastForces?.sail?.[g]?.sheet ?? 25;
   setSheet(g, Math.max(0, cur) + d);
 }
@@ -2146,6 +2168,7 @@ const DOUSE_CALM = 2.6;
 const HOIST_AWA = 35;
 function toggleSail(g: SheetGroup) {
   takeOver();
+  if (bierpause()) return;
   if (arbeit.lauf) { besetzt(); return; }
   // Groß und Besan kommen nur herunter, wenn sie keinen Druck haben: Das Tuch klemmt sonst in der
   // Mastnut bzw. an den Rutschern. Das Vorsegel ist eine Rollfock und lässt sich immer einrollen.
@@ -2211,6 +2234,7 @@ const naechstesReff = (g: 'head' | 'main') => (arbeit.reff[g] + 1) % 3;
 function reffe(g: 'head' | 'main') {
   if (!mitZeit()) return;
   takeOver();
+  if (bierpause()) return;
   if (arbeit.lauf) { besetzt(); return; }
   // Geborgen: Das Reff lässt sich in Ruhe vorbereiten und gilt beim nächsten Setzen
   if (!st.up[g]) { arbeit.reff[g] = naechstesReff(g) as 0 | 1 | 2; showToast(`${SEGELNAME[g]} vorbereitet: ${reffText(g, arbeit.reff[g], rolle())}`, 'info'); return; }
@@ -2234,12 +2258,12 @@ const SAIL_KEYS: Record<SheetGroup, [string, string, string]> = { main: ['G', 'B
 const tightBtn = sheetBtn('dicht', '', () => { sheetHold[sailSel] = -1; }, releaseSheets);
 const easeBtn = sheetBtn('fieren', '', () => { sheetHold[sailSel] = 1; }, releaseSheets);
 const autoBtn = el('button', { type: 'button', class: 'ghost', title: 'Die Crew trimmt die Schot nach dem Wind' }, 'auto');
-autoBtn.addEventListener('click', () => { takeOver(); st.sheet[sailSel] = null; });
+autoBtn.addEventListener('click', () => { takeOver(); if (!bierpause()) st.sheet[sailSel] = null; });
 const hoistBtn = el('button', { type: 'button', class: 'ghost hoist' }, 'bergen');
 hoistBtn.addEventListener('click', () => toggleSail(sailSel));
 const reffBtn = el('button', { type: 'button', class: 'ghost reffbtn' }, 'reffen');
 reffBtn.addEventListener('click', () => { if (sailSel !== 'mizzen') reffe(sailSel); });
-const sailPic = segelbild({ waehle: selectSail, schot: (g, v) => { takeOver(); setSheet(g, v); } });
+const sailPic = segelbild({ waehle: selectSail, schot: (g, v) => { takeOver(); if (!bierpause()) setSheet(g, v); } });
 /** Schaltet um: einmal tippen – Fock bleibt auf ihrer Seite (back), noch einmal – Fock über. Nicht gedrückt halten müssen,
  *  damit die Finger für Ruder und Schoten frei sind; auch bei gewähltem Groß oder Besan zu sehen */
 const backBtn = el('button', { type: 'button', class: 'ghost backbtn', 'aria-pressed': 'false' }, 'Fock back');
@@ -2248,7 +2272,7 @@ backBtn.addEventListener('pointerdown', (e) => { if (e.button) return; e.prevent
 backBtn.addEventListener('click', (e) => { if (e.detail === 0) { takeOver(); setJibLatch(!jibLatched); } });
 /** Fock back belegt (Wende, Beiliegen): bleibt, bis man „Fock über“ oder C antippt */
 function setJibLatch(on: boolean) {
-  if (on === jibLatched) return;
+  if (on === jibLatched || bierpause()) return;
   jibLatched = on;
   showToast(on ? 'Fock bleibt back, bis du „Fock über“ antippst' : 'Fock geht über', 'info');
 }
@@ -2267,18 +2291,19 @@ function baueLeinenkasten() {
     return b;
   };
   const plan = decksplan(LINE_DEFS.map((d) => d.id), (id) => waehleLeine(id === leine ? null : id));
-  const zieh = (text: string, title: string, dir: number) => sheetBtn(text, title, () => { if (leine) hauling = { id: leine, dir }; }, () => { hauling = null; });
+  const zieh = (text: string, title: string, dir: number) => sheetBtn(text, title, () => { if (leine && !bierpause()) hauling = { id: leine, dir }; }, () => { hauling = null; });
   const winsch = [zieh('dicht', 'Leine dichtholen (gedrückt halten)', -1), zieh('fieren', 'Leine fieren (gedrückt halten)', 1)];
   const tat = knopf('ausbringen', LINE_BTN_TITLE, () => { if (leine) { lineAction(leine, null, slipVor); renderMooringUI(); } }, 'tat');
   // nur solange die Leine an Bord ist (dann sind „dicht“ und „fieren“ ausgeblendet, der Platz ist frei)
   const slip = knopf('auf Slip', 'Auf Slip ein/aus: Die Leine läuft an Land um Poller oder Klampe und zurück an Bord, so lässt sie sich zum Ablegen von Bord lösen. Danach blauen Ring im Bild antippen oder „ausbringen“', () => { slipVor = !slipVor; renderMooringUI(); }, 'slip');
-  // Anlegebier: etwas versteckt in der unteren Zeile, erst wenn mindestens zwei Leinen fest sind
-  const bier = knopf('🍺', 'Anlegebier: Die Crew kommt ins Cockpit und stößt an', () => anlegebier(), 'bier');
-  bier.setAttribute('aria-label', 'Anlegebier');
+  // Bier: etwas versteckt in der unteren Zeile. Fest gemacht ist es das Anlegebier, unterwegs der Manöverschluck
+  const bier = knopf('🍺', 'Anlegebier oder Manöverschluck: Die Crew kommt ins Cockpit und stößt an. So lange nimmt sie keine Kommandos an; noch einmal tippen beendet die Pause', () => anlegebier(), 'bier');
+  bier.setAttribute('aria-label', 'Anlegebier oder Manöverschluck');
   const buchtKnopf = () => knopf('Bucht', BUCHT_TITEL, () => waehleLeine(istBucht(leine) ? null : buchtZurWahl()), 'bucht');
   const bucht = [buchtKnopf(), buchtKnopf()];
   const alleLos = knopf('Alle los', 'Alle Leinen loswerfen', () => {
     takeOver();
+    if (bierpause() || hotdogsFehlen()) return;
     let msg: string | null = null;
     for (const l of Object.values(mooring.lines)) if (l.att && !l.busy) msg = mooring.command(l.def.id, 'los') ?? msg;
     if (msg) crewSagt(mooring.sprecher(), msg); else showToast('Alle Leinen los!', 'info');
@@ -2289,6 +2314,7 @@ function baueLeinenkasten() {
   const wechsel = knopf('an Land', 'Ohne Leine an Land steigen (dort kann sie Leinen annehmen) bzw. wieder an Bord kommen', () => {
     if (wer === null) return;
     takeOver();
+    if (bierpause()) return;
     const msg = mooring.crewCommand(wer);
     if (msg) crewSagt(mooring.crew[wer].name, msg);
     renderMooringUI();
@@ -2531,7 +2557,7 @@ function checkTask(dt: number) {
   sound.chime();
   showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
   fluche('geschafft');
-  if (st.task !== 'ablegen' && st.task !== 'frei') { mooringView.cheers = true; mooring.gather = true; }
+  if (st.task !== 'ablegen' && st.task !== 'frei') { setzeBier(true); }
 }
 function fmtTime(s: number) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
@@ -2566,13 +2592,52 @@ function updateLineSafety(dt: number) {
 const foulBtn = el('button', { type: 'button', class: 'primary foulbtn', title: 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' }, '🤿 Schraube klarieren');
 foulBtn.hidden = true;
 document.getElementById('app')!.append(foulBtn);
-mooringView.beimProst = () => { sound.anstossen(); fluche('prost'); };
-/** Anlegebier von Hand (sonst nach geschaffter Aufgabe): alle ins Cockpit, anstoßen; noch einmal tippen beendet es */
+// ── Bier und Scherze ──────────────────────────────────────────────────
+mooringView.beimProst = () => {
+  sound.anstossen(); laune.verstumme(); fluche('prost');
+  if (mooring.crew.length) window.setTimeout(() => { if (mooringView.cheers) crewSagt(mooring.sprecher(), sprueche.antwort.zieh()); }, 1600);
+};
+/** Der Knopf 🍺 ist gedrückt: Die Crew nimmt keine Kommandos an. Das Bier nach einer Aufgabe oder zu den Hot Dogs hält niemanden auf */
+let bierVonHand = false;
+let verweigertUm = -1e9;
+/** s nach dem Anstoßen: So lange dauert ein Manöverschluck, danach geht es von selbst weiter */
+const SCHLUCK = 20;
+const festeLeinen = () => Object.values(mooring.lines).filter((l) => l.att && !l.running && !l.busy).length;
+function setzeBier(an: boolean, vonHand = false) { mooringView.cheers = an; mooring.gather = an; bierVonHand = an && vonHand; renderMooringUI(); }
+/** Vor jedem Kommando an die Crew fragen. true: Sie trinkt und sagt, warum nichts passiert */
+function bierpause(): boolean {
+  if (!mooringView.cheers || demo.on || !mooring.crew.length) return false;
+  if (!bierVonHand) { setzeBier(false); return false; }
+  // Wer eine Taste hält, fragt in jedem Bild; geantwortet wird alle paar Sekunden
+  const jetzt = performance.now() / 1000;
+  if (jetzt - verweigertUm > 2.5) {
+    crewSagt(mooring.sprecher(), sprueche.weigert.zieh());
+    showToast('Bierpause: 🍺 noch einmal antippen, dann packt die Crew wieder an', 'info');
+    verweigertUm = jetzt;
+  }
+  return true;
+}
+const scherze = new Scherze();
+const buehne = (): Buehne => ({
+  mooring, x: sim.x, y: sim.y, loa: st.boat.hull.loa, fahrt: Math.hypot(sim.u, sim.v), festeLeinen: festeLeinen(), bier: mooringView.cheers, crewSagt, skipperSagt,
+  hotdogs: () => { setzeBier(true, bierVonHand); mooringView.hotdogs = true; schwenk = SCHWENK; },
+});
+/** Leinen los, während jemand für alle Hot Dogs holt? */
+const hotdogsFehlen = () => scherze.haeltFest(buehne);
+/** Kameraschwenk auf Crew und Hot Dogs: verbleibende s */
+let schwenk = 0;
+const SCHWENK = 6;
+stage.controls.addEventListener('start', () => { schwenk = 0; });
+function bierUndScherze(dt: number) {
+  if (mob.st.inWater && mooringView.cheers) setzeBier(false);
+  if (bierVonHand && mooringView.seitProst > SCHLUCK && festeLeinen() < 2) { setzeBier(false); crewSagt(mooring.sprecher(), sprueche.weiter.zieh()); }
+  if (!lesson && !demo.on && !einstellen) scherze.schritt(buehne, sim.x, sim.y, dt);
+}
+/** Bier von Hand (sonst nach geschaffter Aufgabe und zu den Hot Dogs): alle ins Cockpit, anstoßen; noch einmal tippen beendet es */
 function anlegebier() {
-  const an = !mooringView.cheers;
-  mooringView.cheers = an; mooring.gather = an;
-  if (an) showToast('Anlegebier 🍺 – die Crew kommt ins Cockpit', 'ok');
-  renderMooringUI();
+  const an = !mooringView.cheers, unterwegs = festeLeinen() < 2;
+  setzeBier(an, true);
+  if (an) showToast(`${unterwegs ? 'Manöverschluck' : 'Anlegebier'} 🍺 – die Crew kommt ins Cockpit`, 'ok');
 }
 function klariereSchraube() { mooring.clearFoul(); engineDead = false; renderFoul(); showToast('Schraube klar – der Motor läuft wieder', 'ok'); }
 foulBtn.addEventListener('click', klariereSchraube);
@@ -2715,6 +2780,7 @@ stage.onFrame.push((t, dt) => {
     updateSchleuse(sdt);
     mooring.update(sdt);
     updateLineSafety(sdt);
+    bierUndScherze(sdt);
     if (zuschauer) {
       vergeblich = mooring.crew.some((c) => /zu viel Fahrt|reicht nicht|zu schnell/.test(c.status)) ? vergeblich + sdt : Math.min(0, vergeblich + sdt);
       if (vergeblich > 4) { vergeblich = -25; zuschauer.reagiere('leine'); }

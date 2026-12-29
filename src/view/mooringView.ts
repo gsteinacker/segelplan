@@ -74,6 +74,10 @@ export class MooringView {
 
   /** Anlegebier: sobald alles fest ist, gibt es eins (gesetzt von außen, zurückgesetzt beim Neustart) */
   cheers = false;
+  /** zum Bier gibt es Hot Dogs */
+  hotdogs = false;
+  /** s seit dem Anstoßen; 0, solange noch jemand unterwegs ist */
+  get seitProst() { return this.cheersAt === null ? 0 : performance.now() / 1000 - this.cheersAt; }
   /** Beginn des Zuprostens (s), sobald alle im Cockpit sitzen */
   private cheersAt: number | null = null;
   /** Die Flaschen stoßen zusammen (einmal je Anlegebier) */
@@ -133,7 +137,7 @@ export class MooringView {
       else mat.color.copy(C_LOAD).lerp(C_HIGH, Math.min(1, (T - 6000) / 14000));
     }
     this.bewegeCrew(m, boat, s, landZ, sitzen);
-    if (!this.cheers) { this.cheersAt = null; this.geprostet = false; }
+    if (!this.cheers) { this.cheersAt = null; this.geprostet = false; this.hotdogs = false; }
     else if (this.cheersAt == null && m.inCockpit()) this.cheersAt = performance.now() / 1000;
     else if (!this.geprostet && performance.now() / 1000 - this.cheersAt! > 0.8) { this.geprostet = true; this.beimProst?.(); }
   }
@@ -148,6 +152,7 @@ export class MooringView {
     m.crew.forEach((cm, i) => {
       const c = this.crew[i];
       if (!c) return;
+      c.figur.group.visible = !cm.fort;
       const f = c.figur, g = f.group, job = cm.job, t = jetzt + 1.7 * i;
       const l = job && 'line' in job ? m.lines[job.line] : null;
       const h = m.home(i), daheim = cm.aboard && !job && cm.side === h.side && Math.abs(cm.x - h.x) < 0.05;
@@ -205,16 +210,16 @@ export class MooringView {
       const boje = job?.kind === 'fest' && ((phase === 'lasso' && (anker?.kind === 'boje' || anker?.kind === 'buegel')) || (phase === 'warten' && cm.status.includes('Bootshaken')));
       const mitLeine = !!l && ((job!.kind === 'fest' && phase !== 'belegen' && !boje) || (job!.kind === 'belegen' && phase === 'gehen'));
       const prost = this.cheers && cm.aboard && !job && !geht;
-      f.zubehoer({ flasche: prost, haken: boje, bund: mitLeine && !(phase === 'werfen' && job!.t > 1.2) && !(phase === 'lasso' && job!.t > 2.2) });
+      f.zubehoer({ flasche: prost, hotdog: (prost && this.hotdogs) || (job?.kind === 'kiosk' && phase === 'einholen'), haken: boje, bund: mitLeine && !(phase === 'werfen' && job!.t > 1.2) && !(phase === 'lasso' && job!.t > 2.2) });
       if (geht) {
         c.phase += (schritt * 2 * Math.PI) / (1.15 + 0.35 * Math.min(1, c.tempo / 2.5));
         f.bewege(HALTUNG.gehen(c.phase, Math.max(0, Math.min(1, (c.tempo - 1.7) / 0.8))), dt, 16);
-      } else if (prost) f.bewege(f.prost(this.cheersAt == null ? 0 : jetzt - this.cheersAt, sitzt), dt);
+      } else if (prost) f.bewege(f.prost(this.cheersAt == null ? 0 : jetzt - this.cheersAt, sitzt, this.hotdogs), dt);
       else if (boje) f.bewege(phase === 'lasso' ? HALTUNG.haken(t) : HALTUNG.bereit(t), dt);
       else if (phase === 'steigen') f.bewege(HALTUNG.steigen(job!.t), dt, 12);
       else if (phase === 'werfen') f.bewege(HALTUNG.werfen(job!.t), dt, 20);
       else if (phase === 'lasso') f.bewege(HALTUNG.lasso(job!.t), dt, 20);
-      else if (phase === 'einholen' || (phase === 'loesen' && l?.def.id === 'anker')) f.bewege(HALTUNG.holen(t), dt, 14);
+      else if ((phase === 'einholen' && job!.kind !== 'kiosk') || (phase === 'loesen' && l?.def.id === 'anker')) f.bewege(HALTUNG.holen(t), dt, 14);
       else if (phase === 'belegen' || phase === 'loesen') f.bewege(HALTUNG.belegen(t), dt, 12);
       else if (job?.kind === 'belegen' && phase === 'warten') f.bewege(HALTUNG.fangen(t), dt);
       else if (mitLeine) f.bewege(HALTUNG.bereit(t), dt);
