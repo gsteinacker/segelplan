@@ -57,7 +57,7 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { ladeSchalter, probeText } from '../ui/schalter';
+import { an, ladeSchalter, probeText } from '../ui/schalter';
 import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
 import { dauer as arbeitsdauer, Segelarbeit, type Arbeit, type Ereignis, type Lauf } from './segelarbeit';
@@ -220,6 +220,7 @@ const harborView = new HarborView();
 function setQualitaet(q: Qualitaet, merken = true) {
   stage.setAufloesung(1);
   stage.water.setWolken(true);
+  stage.water.setWellenbild(q !== 'einfach' && an('wasser')); // vor dem Übersetzen, sonst geschähe es zweimal
   stage.setQualitaet(q);
   const r = q === 'hoch' ? 60 : 30;
   sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.far = q === 'hoch' ? 260 : 200; sc.updateProjectionMatrix();
@@ -2885,6 +2886,7 @@ stage.onFrame.push((t, dt) => {
   // Kräuseln treibt mit dem Strom am Ort des Boots
   if (!st.paused) { const [cx, cy] = environment(simTime).current; stage.water.uniforms.uFlow.value.x -= cx * dt; stage.water.uniforms.uFlow.value.y += cy * dt; }
   stage.water.uniforms.uWind.value.set(-Math.cos(wf), Math.sin(wf));
+  stage.water.setWellenbild(stage.qualitaet !== 'einfach' && an('wasser')); // der Schalter kommt etwas später an
   stage.water.uniforms.uWave.value = stage.qualitaet === 'einfach' ? 0.04 : ruhig() ? 0.01 : Math.min(0.09, 0.012 + st.windKn * 0.0025);
   placeBoat(boatGroup, sim.x, sim.y, sim.psi);
   halteAusschau();

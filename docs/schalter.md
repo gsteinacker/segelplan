@@ -1,7 +1,7 @@
 # Schalter (Feature Toggles)
 
 Neues ausgeschaltet live stellen, auf einzelnen Geräten ausprobieren, dann für alle umlegen – ohne neue Auslieferung.
-Derzeit gibt es keinen. Der erste, das Steuerrad im Kreis, ist seit dem 2026-12-27 für alle an und ausgebaut, `bucht` (Leine als Bucht an beiden Seiten, auch vom Bug) `schwimmsteg` ([ADR 0045](adr/0045-schwimmstege-mit-auslegern.md)) und `verkehr` (passierende Schiffe beim freien Fahren) seit dem 2026-12-29, ebenso `reffen` ([ADR 0044](adr/0044-reffen-und-segelzeiten.md)).
+Derzeit gibt es einen: `wasser` (natürlicheres Wasser im Hafenkino, seit 2026-12-29). Der erste, das Steuerrad im Kreis, ist seit dem 2026-12-27 für alle an und ausgebaut, `bucht` (Leine als Bucht an beiden Seiten, auch vom Bug) `schwimmsteg` ([ADR 0045](adr/0045-schwimmstege-mit-auslegern.md)) und `verkehr` (passierende Schiffe beim freien Fahren) seit dem 2026-12-29, ebenso `reffen` ([ADR 0044](adr/0044-reffen-und-segelzeiten.md)).
 Begründung: [ADR 0042](adr/0042-schalter.md). Code: `src/ui/schalter.ts`, Umlegen: `scripts/schalter.ts`.
 
 ## Wann ein Schalter, wann nicht

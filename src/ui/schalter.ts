@@ -11,6 +11,7 @@ export interface Schalter {
   seit: string;
 }
 export const SCHALTER = {
+  wasser: { name: 'Natürlicheres Wasser', an: false, seit: '2026-12-29' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
 const LISTE: Record<string, Schalter> = SCHALTER;

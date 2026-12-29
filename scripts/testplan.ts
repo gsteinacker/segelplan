@@ -13,14 +13,14 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'kartenZoom', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
-  hafen: ['hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenDampfer', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenVerkehr', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
+  hafen: ['hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenDampfer', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenVerkehr', 'hafenRad', 'hafenSchalter', 'hafenWasser', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
   segelplan: ['segelplanAufgaben'],
 } as const;
 const ALLE_E2E: string[] = Object.values(E2E).flat();
 
 /** Browser-Tests, die nur auf dem eigenen Rechner laufen, nicht in der CI: 3D-Bild (dort ohne Grafikkarte zu
  *  langsam und unzuverlässig) und Referenzläufe, deren Kartenebene je Prozessor in der letzten Stelle abweicht */
-export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon', 'segelplanAufgaben'];
+export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenWasser', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon', 'segelplanAufgaben'];
 
 /** Tests, die Zeit oder Bilder je Sekunde messen: nie neben anderen (scripts/nebeneinander.ts) */
 export const E2E_ALLEIN: readonly string[] = ['hafenStufen', 'hafenLaden', 'hafenGross', 'hafenBootsfeld'];
@@ -127,6 +127,6 @@ export function alles(grund: string[] = ['alles verlangt']): Plan {
 }
 
 /** Vor dem Push, wenn Neues ausgeschaltet live geht (ADR 0043): Die Seiten bauen sich auf, das Hafenkino startet und spielt, die Schalter wirken */
-export const KURZTEST = ['hafenSchalter', 'hafenStart', 'ladeanzeige', 'neues'];
+export const KURZTEST = ['hafenSchalter', 'hafenWasser', 'hafenStart', 'ladeanzeige', 'neues'];
 /** Physik, Boote, Häfen und Daten wirken auch bei ausgeschaltetem Schalter, die Auslieferung selbst sowieso */
 export const schaltbar = (f: string) => !/^src\/(model|physics)\/|^src\/(hafen\/(plans|haeuser)|karte\/charts)\/|\.json$|^vite\.config|^tsconfig/.test(f) || f === 'package.json';

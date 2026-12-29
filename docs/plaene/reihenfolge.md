@@ -45,7 +45,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 
 | Schalter | Was | Lokal | Live | Mehr |
 |---|---|---|---|---|
-| (derzeit keiner) | | | | |
+| `wasser` | Natürlicheres Wasser in „Normal“ und „Hoch“: ohne Karomuster und eckige Schaumflecken, mit Böen | [an](http://localhost:5173/hafenkino/?probe=wasser), [aus](http://localhost:5173/hafenkino/?probe=-wasser) | [an](https://auguste-von-orust.de/hafenkino/?probe=wasser), [aus](https://auguste-von-orust.de/hafenkino/?probe=-wasser) | Guido entscheidet nach Vergleich von Aussehen und Bildrate auf Mac und Smartphone |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
