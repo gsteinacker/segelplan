@@ -46,8 +46,10 @@
 #startbild .sb-revier { height: 160px; background: var(--sb-flaeche); }
 .sb-karte { position: absolute; inset: 0 0 52px; overflow: hidden; background: var(--sb-wasser); }
 .sb-karte svg, .sb-grosskarte svg { display: block; width: 100%; height: 100%; }
-.sb-revier .sb-text { bottom: 7px; }
-.sb-revier b { font-size: 14px; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-revier .sb-text { bottom: 7px; z-index: 0; }
+/* lange Namen brechen um: eigener Grund, damit die erste Zeile nicht auf der Karte steht */
+.sb-revier .sb-text::before { content: ''; position: absolute; inset: -7px -40px -10px; background: var(--sb-flaeche); z-index: -1; }
+.sb-revier b { font-size: 14px; letter-spacing: -.2px; line-height: 1.15; text-wrap: balance; }
 .sb-revier small { margin: 0; font-size: 12.5px; }
 .sb-land { fill: #2f6273; stroke: #79b3c0; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .sb-see { fill: var(--sb-wasser); }

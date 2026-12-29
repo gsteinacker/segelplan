@@ -3037,6 +3037,7 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   setBoat: (id: string) => { setBoat(findBoat(id, HARBOR_BOATS)!); },
   depthAt: (x: number, y: number) => tiefeHier(x, y),
   isWater: (x: number, y: number) => isWater(x, y),
+  lektionen: HARBOR_LESSONS.map((l) => l.id),
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
   /** Skipper etwas sagen lassen (Bilder, Test) */
   sagt: (g: Fluchgrund) => fluche(g),

@@ -359,7 +359,7 @@ Wunsch vom 2026-12-28: Wer lieber übt als frei fährt, soll genauso viel Freude
 
 - [ ] **O1 Alle Vorführungen in Safari auf dem Tablet abspielen,** automatisch im Simulator, Mängel beheben. Läuft nebenbei, sobald D9 steht.
 - [ ] **O2 Alle Übungen von Hand durchspielen,** Befunde als Tabelle.
-- [ ] **O3 Bedienung:** noch einmal ab der entscheidenden Stelle, Vorführung anhalten und selbst übernehmen, kürzere Texte.
+- [ ] **O3 Bedienung:** noch einmal ab der entscheidenden Stelle, Vorführung anhalten und selbst übernehmen, kürzere Texte. Rückmeldung vom 2026-12-29: Die Übungen gefallen noch nicht, vor allem auf kleinen Geräten. Drei Entwürfe gezeichnet: A schmale Leiste oben, B Sprechblase des Skippers, C Anweisung direkt über den Bedienfeldern (Empfehlung; quer die Leiste aus A). Entscheidung steht aus.
 - [ ] **O4 Revierübungen:** erst Marstal, City-Sporthafen und Hvar, dann eine je Revier (mit I4).
 - [ ] **O5 Nachbesprechung und Bewertung:** eigene Spur neben der Vorführung, die zwei Momente, auf die es ankam.
 - [ ] **O6 Dranbleiben:** Lernpfade, kleine Fahrten, Aufgabe des Tages, passende Übung nach einem missglückten Anlegen.
@@ -397,7 +397,7 @@ Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschl
 
 Wunsch vom 2026-12-28. **Entschieden: nur britisches Englisch.** Umfang, Ton, Beispiele für Flüche und bekannte Fallen im [Plan](englisch.md).
 
-- [ ] **N1 Passen die Texte?** Prüfung aller Fenster und Knöpfe auf iPhone, Tablet und Rechner, zuerst auf Deutsch. Geht sofort.
+- [ ] **N1 Passen die Texte?** Prüfung aller Fenster und Knöpfe auf iPhone, Tablet und Rechner, zuerst auf Deutsch. Stand 2026-12-29: `scripts/textpruefung.ts` prüft Seiten, Startauswahl und alle 42 Übungen samt Vorführung in vier Bildgrößen; Kacheln der Reviere und Kopfleiste des Kartentischs behoben. Offen: Die Übungskarte muss man hochkant bei 24, quer bei 32 von 84 Ansichten rollen (Umbau mit O3); Einstellungen, Menüs und Dialoge fehlen in der Prüfung noch.
 - [ ] **N2 ADR** zu Ablage der Texte, Adressen und Spracherkennung.
 - [ ] **N3 Begriffsliste** und Tonbeispiele zum Abnicken.
 - [ ] **N4 Umschalter** im Menü ☰, Browsersprache, Zahlen und Einheiten.
