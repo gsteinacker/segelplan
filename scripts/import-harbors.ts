@@ -18,6 +18,7 @@
 // --nur-details trägt Hecken, Wege, Teiche und Kleinteile in die Häfen mit `details` ein, der Rest der Umgebung bleibt.
 // --nur-tiefen rechnet nur das Tiefenraster der Häfen mit `ddm` oder `rws` neu, ohne Rohdaten aus dem Netz.
 import { BAUM, BUSCH, bodenklassen } from './worldcover';
+import { offenerRand } from './rand-oeffnen';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { gelaende } from './gelaende';
@@ -71,6 +72,8 @@ interface Def {
   naht?: true;
   /** Hafen an einem Kanal, keine Küstenlinie im Ausschnitt: Der Ausschnitt ist Land, alle Wasserflächen (wie `becken`) werden herausgeschnitten */
   binnen?: boolean;
+  /** wie `binnen`, aber an einem breiten Fluss: Am Kartenrand bleibt das Wasser offen statt durch 2 m Land geschlossen (rand-oeffnen.ts) */
+  offen?: true;
   /** weitere Wasserflächen (Way-Nummer), die zum Hafen gehören, aber nicht als Hafenbecken eingetragen sind */
   auchWasser?: number[];
   /** Klappbrücken: Wasserfläche darunter (Way-Nummer) und Höhe über Wasser (m); immer geschlossen, also ein festes Hindernis */
@@ -251,7 +254,7 @@ const HARBORS: Def[] = [
   { id: 'hamburg', name: 'Hamburg (City-Sporthafen)', bbox: [53.5370, 9.9620, 53.5520, 9.9960], harbourDepth: 3.0, ohne: [24981342], binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-160, -70], [-50, -112], [97, -179], [141, -182], [172, -140], [200, -90], [200, -60]], tiefe: 4 }], auchWasser: [8177500, 6679987, 2956875, 8140959, 4260122, 4260664, 23478579, 23564288, 25388265, 25388748, 25388887, 25389054, 25490767, 25859616, 295231475, 25444539], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true,
     // Schwimmstege des City-Sporthafens sind Flächen; Mittellinien aus den Umrissen
     mitten: { 161960990: [{ w: 4, line: [[48, -106], [50, -136]] }], 161960996: [{ w: 3.6, line: [[88, -105], [90.5, -144.5]] }], 161961000: [{ w: 3.8, line: [[127.5, -105], [130, -135]] }], 161961001: [{ w: 2.6, line: [[-48.5, -113], [96, -178]] }] } },
-  { id: 'wedel', name: 'Wedel', bbox: [53.5640, 9.6600, 53.5800, 9.7000], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-480, -60], [-340, -80], [-250, -112], [-75, -138], [150, -160], [230, 180], [60, 420], [-420, 420]], tiefe: 2.8 }], auchWasser: [6412874, 57500590, 56995721, 56995722], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
+  { id: 'wedel', name: 'Wedel', bbox: [53.5640, 9.6600, 53.5800, 9.7000], harbourDepth: 2.5, binnen: true, offen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-480, -60], [-340, -80], [-250, -112], [-75, -138], [150, -160], [230, 180], [60, 420], [-420, 420]], tiefe: 2.8 }], auchWasser: [6412874, 57500590, 56995721, 56995722], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
   { id: 'glueckstadt', name: 'Glückstadt', bbox: [53.7800, 9.3960, 53.7950, 9.4260], harbourDepth: 2.5, binnen: true, seeTiefe: 9, beckentiefe: [{ pts: [[-120, -290], [-100, -350], [150, -400], [980, -400], [980, -150], [-60, -180]], tiefe: 3.2 }], auchWasser: [5207907, 57390762], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
   { id: 'stade', name: 'Stade', bbox: [53.5960, 9.4660, 53.6110, 9.4910], harbourDepth: 2.0, binnen: true, seeTiefe: 2.5, auchWasser: [22900904, 197501850, 22900869, 22900832], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
   { id: 'bremerhaven', name: 'Bremerhaven', bbox: [53.5350, 8.5610, 53.5530, 8.5890], harbourDepth: 3.0, ohne: [184055372, 356048959], becken: true, auchWasser: [462988540, 144080225, 112655434, 118740614, 153136206, 36272620, 175997531], stadt: 40, fein: { ufer: 12, feuer: 'nordsee' }, bloecke: true },
@@ -631,7 +634,8 @@ function convert(d: Def, raw: any, wasser?: any) {
     }
   }
   const kueste = d.binnen ? [corners(R).map(([, p]) => p)] : landFromCoast(chains, R);
-  const land = (becken.length ? ohneBecken(d.naht ? kueste.map((l) => genaeht(l, becken)) : kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
+  const landRoh = (becken.length ? ohneBecken(d.naht ? kueste.map((l) => genaeht(l, becken)) : kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
+  const land = d.offen ? offenerRand(landRoh, R) : landRoh;
 
   const near = (pts: P[], m = 30) => pts.some(([x, y]) => x > R.x0 - m && x < R.x1 + m && y > R.y0 - m && y < R.y1 + m);
   const widthOf = (t: any, def: number) => { const v = parseFloat(t?.width); return isFinite(v) && v >= 0.5 && v < 30 ? v : def; };

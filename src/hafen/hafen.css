@@ -183,6 +183,7 @@ body.compact .ln-tat > .slip { flex-basis: 60px; }
 #crewworte { position: absolute; top: 122px; left: 50%; width: max-content; max-width: min(460px, calc(100vw - 24px)); transform: translateX(-50%); z-index: 5; pointer-events: none; display: grid; gap: 8px; justify-items: center; }
 .sprechblase { background: #fff; }
 .sprechblase b::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--farbe); border: 1px solid #14202c; }
+#fluch img { display: block; max-width: min(300px, 70vw); max-height: min(300px, 38vh); margin: 8px auto 2px; border-radius: 12px; filter: sepia(.35); }
 #fluch.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* Kompaktes Layout (body.compact, per JS): Tab-Leiste unten, darüber das Steuer, Panels als Sheet über dem Steuer */

@@ -319,6 +319,12 @@ export class HarborSound {
     for (let i = 0; i < 5; i++) for (const [f, v] of [[1, 1], [1.5, 0.5], [2.01, 0.35]]) this.tone(f === 1 ? 'sawtooth' : 'triangle', ton * f, ton * f * 0.985, 0.62, laut * v, i * 0.85 + weit / 340);
   }
 
+  /** Melodie aus dem Lautsprecher am Ufer: Höhe (Hz) und Länge (s) je Ton */
+  melodie(noten: [number, number][], warte = 0) {
+    let t = warte;
+    for (const [f, d] of noten) { for (const [k, v] of [[1, 0.13], [2, 0.05], [0.5, 0.07]]) this.tone('triangle', f * k, f * k, d * 1.25, v, t); this.tone('sawtooth', f, f, d, 0.025, t); t += d; }
+  }
+
   /** Gang rastet ein bzw. aus */
   clunk() { this.burst('lowpass', 500, 120, 0.09, 0.35); this.tone('sine', 110, 70, 0.1, 0.25); }
 

@@ -2135,6 +2135,30 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
     await ctx.close();
   },
+  async hafenScherze() {
+    // Scherze werden erst vor Ort geladen: Begrüßung am Willkomm-Höft (Wedel), Geisterhäuser vor Anker (Ochseninseln), Fox & Hounds im Stadthafen Sønderborg
+    const lauf = async (hafen: string, tu: string) => {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], geladen: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e))); page.on('request', (r) => { if (r.url().includes('/scherze/')) geladen.push(r.url()); });
+      await page.setViewport({ width: 900, height: 600 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}&zeit=tag`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
+      await page.evaluate(() => { (document.querySelector('#startdock .los') as HTMLButtonElement).click(); const H = (window as any).__hafen; H.setTask('frei'); H.st.windKn = 3; H.setPaused(false); });
+      await sleep(1500); const vorher = geladen.length;
+      await page.evaluate(tu);
+      const worte = await page.waitForFunction(() => { const t = [...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' '); return /Willkommen in Hamburg|Wirtschaft|Fox & Hounds/.test(t) && t; }, { timeout: 30000 }).then((h) => h.jsonValue(), () => '');
+      const bild = await page.evaluate(() => !!document.querySelector('#fluch.on img')); await ctx.close();
+      ok(!errors.length, `Scherz ${hafen}: keine Fehler (${errors[0] ?? ''})`);
+      return { vorher, worte: String(worte), bild };
+    };
+    const w = await lauf('wedel', "{ const s = window.__hafen.sim; s.x = 1150; s.y = -520; s.psi = 0; s.u = 1; }");
+    ok(w.vorher === 0 && /„Möwe“/.test(w.worte), `Willkomm-Höft begrüßt das eigene Boot, geladen erst vor Ort (${w.worte})`);
+    const o = await lauf('ochseninseln', "{ const H = window.__hafen, s = H.sim; s.x = 215; s.y = 60; s.psi = 1.5; s.u = 0; H.mooring.command('anker', 'fest'); setTimeout(() => H.mooring.belay('anker'), 800); }");
+    ok(o.vorher === 0 && /Werft/.test(o.worte), `Store Okseø: Geisterhäuser vor Anker (${o.worte})`);
+    const f = await lauf('soenderborg-stadt', "{ const H = window.__hafen, m = H.mooring; H.setTask('ablegen'); const s = { ...H.sim }, l = Object.values(m.lines).filter((q) => q.att).map((q) => [q.def.id, q.side]); H.setTask('frei'); Object.assign(H.sim, s, { u: 0, v: 0, r: 0 }); for (const [i, d] of l) m.fastNow(i, d); }");
+    ok(f.bild && /Fox/.test(f.worte), `Sønderborg: Erinnerung mit Foto (${f.worte})`);
+  },
   async hafenBucht() {
     // Die Bucht folgt Ende und Seite der gewählten Leine. Sie hat draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord
     for (const [w, h] of [[1280, 800], [390, 844]]) {

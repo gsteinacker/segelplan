@@ -1167,11 +1167,17 @@ function updateCamera(dt: number) {
   if (userOrbit >= 0) userOrbit += dt;
   if (schwenk > 0) {
     // kurz schräg von vorn ins Cockpit schauen; in der freien Ansicht wieder zurück zum alten Blick
-    if (schwenk === SCHWENK) vorSchwenk = { pos: stage.camera.position.clone().sub(boatPos), tgt: stage.controls.target.clone().sub(boatPos) };
-    schwenk = Math.max(0, schwenk - dt);
+    if (schwenkNeu) vorSchwenk = { pos: stage.camera.position.clone().sub(boatPos), tgt: stage.controls.target.clone().sub(boatPos) };
+    schwenkNeu = false; schwenk = Math.max(0, schwenk - dt);
     const L = st.boat.hull.loa, k = 1 - Math.exp(-dt * 3), fwd = new THREE.Vector3(Math.cos(sim.psi), 0, -Math.sin(sim.psi)), quer = new THREE.Vector3(fwd.z, 0, -fwd.x);
-    const tgt = boatPos.clone().addScaledVector(fwd, -0.2 * L).setY(1.8);
-    stage.camera.position.lerp(tgt.clone().addScaledVector(fwd, -5).addScaledVector(quer, 3).setY(4.2), k);
+    let tgt = boatPos.clone().addScaledVector(fwd, -0.2 * L).setY(1.8), pos = tgt.clone().addScaledVector(fwd, -5).addScaledVector(quer, 3).setY(4.2);
+    if (schwenkZiel) {
+      // neben dem eigenen Boot vorbei, damit Mast und Segel nicht davor stehen
+      const hin = new THREE.Vector3(schwenkZiel[0], 0, -schwenkZiel[1]).sub(boatPos).normalize();
+      pos = boatPos.clone().addScaledVector(hin, -1.3 * L).addScaledVector(new THREE.Vector3(-hin.z, 0, hin.x), 0.75 * L).setY(5.5);
+      tgt = new THREE.Vector3(schwenkZiel[0], 5, -schwenkZiel[1]);
+    }
+    stage.camera.position.lerp(pos, k);
     stage.controls.target.lerp(tgt, k);
     if (schwenk === 0 && st.cam === 'frei' && vorSchwenk) { stage.camera.position.copy(boatPos).add(vorSchwenk.pos); stage.controls.target.copy(boatPos).add(vorSchwenk.tgt); }
     return folgeBoot();
@@ -2469,8 +2475,10 @@ function fluche(grund: Fluchgrund, heftig = false): boolean {
   skipperSagt(wort);
   return true;
 }
-function skipperSagt(wort: string) {
-  blase.replaceChildren(el('b', {}, 'Skipper'), ` „${wort}“`);
+/** Foto in der Sprechblase; erst mit ihm steht ihre Höhe fest */
+function erinnerung(src: string) { const i = el('img', { src, alt: '' }); i.addEventListener('load', setzeBlasen); return i; }
+function skipperSagt(wort: string, bild?: string) {
+  blase.replaceChildren(el('b', {}, 'Skipper'), ` „${wort}“`, ...(bild ? [erinnerung(bild)] : []));
   blase.className = 'on';
   setzeBlasen();
   clearTimeout(blaseTimer);
@@ -2620,13 +2628,19 @@ function bierpause(): boolean {
 const scherze = new Scherze();
 const buehne = (): Buehne => ({
   mooring, x: sim.x, y: sim.y, loa: st.boat.hull.loa, fahrt: Math.hypot(sim.u, sim.v), festeLeinen: festeLeinen(), bier: mooringView.cheers, crewSagt, skipperSagt,
-  hotdogs: () => { setzeBier(true, bierVonHand); mooringView.hotdogs = true; schwenk = SCHWENK; },
+  vx: sim.u * Math.cos(sim.psi) - sim.v * Math.sin(sim.psi), ankert: !!mooring.lines.anker.att && !mooring.lines.anker.running, windKn: st.windKn, windNach: rad(90 - st.windFromDeg) + Math.PI, nacht: stage.nacht, szene: stage.scene,
+  schiff: { name: eigenerName(st.boat)[0], hafen: eigenerName(st.boat)[1], laenge: st.boat.hull.loa, tonnen: st.boat.hull.displacement / 1000, motor: !!st.boat.motor },
+  melodie: (noten, warte) => sound.melodie(noten, warte), schau: (x, y, dauer) => schwenke(dauer, [x, y]),
+  hotdogs: () => { setzeBier(true, bierVonHand); mooringView.hotdogs = true; schwenke(SCHWENK); },
 });
 /** Leinen los, während jemand für alle Hot Dogs holt? */
 const hotdogsFehlen = () => scherze.haeltFest(buehne);
 /** Kameraschwenk auf Crew und Hot Dogs: verbleibende s */
-let schwenk = 0;
+let schwenk = 0, schwenkNeu = false;
+/** Wohin: ein Ort an Land, über das eigene Boot hinweg gesehen; null: ins Cockpit */
+let schwenkZiel: [number, number] | null = null;
 const SCHWENK = 6;
+function schwenke(dauer: number, ziel: [number, number] | null = null) { schwenk = dauer; schwenkNeu = true; schwenkZiel = ziel; }
 stage.controls.addEventListener('start', () => { schwenk = 0; });
 function bierUndScherze(dt: number) {
   if (mob.st.inWater && mooringView.cheers) setzeBier(false);

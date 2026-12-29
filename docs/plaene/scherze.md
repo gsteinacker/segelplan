@@ -12,6 +12,12 @@ in der Nähe ist; bis dahin kostet er einen Abstandsvergleich je Sekunde, und nu
 
 Beleg: „ja“ = am 2026-12-29 nachgelesen, „prüfen“ = aus dem Gedächtnis, vor dem Bau nachschlagen.
 
+## Umgesetzt (2026-12-29)
+
+- **Wedel, Willkomm-Höft** (Wunsch): Mast mit Hamburger Flagge und Fährhaus an der echten Stelle. Beim Vorbeifahren Durchsage mit Bootsname, Länge und Gewicht, Hymne von Haydn, die Flagge dippt; elbabwärts „Auf Wiedersehen“. Nicht nachts.
+- **Store Okseø** (Wunsch, Fotos des Eigners): Wer davor ankert, sieht für 22 s das gelbe Haus und die Werfthallen als Geist, danach denkt der Skipper an den roten Kutter (Foto). Stelle auf der Insel angenommen.
+- **Sønderborg, Stadthafen** (Wunsch, Foto des Eigners): Fest am Kai fällt dem Skipper das Fox & Hounds ein.
+
 ## Nur ein Spruch (klein)
 
 | Hafen | Was passiert | Beleg |
@@ -40,7 +46,6 @@ Beleg: „ja“ = am 2026-12-29 nachgelesen, „prüfen“ = aus dem Gedächtnis
 
 | Hafen | Was passiert | Beleg |
 |---|---|---|
-| Wedel | Willkomm-Höft: Große Schiffe werden mit Hymne begrüßt. Fährt die eigene Yacht vorbei, dippt die Flagge; dippt man zurück, gibt es einen Tusch | ja |
 | Pula | Die Hafenkräne leuchten abends in Farben auf, wenn man vorbeifährt | prüfen |
 | Cuxhaven | Der Windsemaphor zeigt den Wind auf Borkum und Helgoland. Der Skipper liest ihn vor, garantiert falsch herum | prüfen |
 | Vegesack, Borkum | Walkiefer am Ufer: „Da passt der Mast durch.“ Tut er nicht | prüfen |
@@ -49,4 +54,4 @@ Beleg: „ja“ = am 2026-12-29 nachgelesen, „prüfen“ = aus dem Gedächtnis
 
 ## Vorschlag für den Anfang
 
-Euphemia in Rovinj, Gans in Vordingborg (beide nur Worte), die Robbe in Hörnum, die Möwe und die Flagge in Wedel.
+Euphemia in Rovinj, Gans in Vordingborg (beide nur Worte), die Robbe in Hörnum und die Möwe.

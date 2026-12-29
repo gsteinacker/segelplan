@@ -204,7 +204,8 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [x] **F10 [Ochseninseln][ochseninseln] nach Fotos** (gemeldet 2026-12-28): beide Inseln dicht bewaldete Kuppen mit hohen Laubbäumen, schmaler heller Strand, sandfarbener Abbruch im Osten, flaches Vorland mit Steg im Nordwesten; am Ufer Annies Kiosk (gelb, weiße Türen, rotes Band).
 - [x] **F11 Hot Dogs von Annies Kiosk** (2026-12-29): An jedem der drei Stege vor dem Kiosk holt jemand Hot Dogs, rund 33 s; so lange legt niemand ab. Danach Bier dazu und ein kurzer Kameraschwenk.
   Trinksprüche zu jedem Bier. Mit 🍺 gibt es auch unterwegs einen Manöverschluck; so lange verweigert die Crew Kommandos und sagt, warum. Erster Scherz, der nur vor Ort geladen wird (`src/hafen/scherze.ts`).
-- [ ] **F17 Weitere Scherze** (2026-12-29): [Ideenliste](scherze.md), Auswahl siehe M30.
+- [ ] **F17 Weitere Scherze** (2026-12-29): fertig sind Willkomm-Höft, Store Okseø und Fox & Hounds; Rest in der [Ideenliste](scherze.md), Auswahl siehe M30.
+- [ ] **F18 Steinwall am Kartenrand** (gefunden 2026-12-29): In Wedel behoben (`offen` im Import, `scripts/rand-oeffnen.ts`). Noch 2 m Land quer im Wasser: Glückstadt, Hamburg, Vegesack, Bremerhaven, Lemmer, Greetsiel, Goes, Middelburg, Stade, Stavoren, Veere, Zierikzee.
 - [x] **F12 Gastronomie in [Langballigau][langballigau]:** gebaut am 2026-12-28 nach dem Luftbild des Landes: Buden, Tische mit Gästen, Glasvorbau, Eisgarten, Strandkörbe, nachts Lichterketten. Kein eigener Punkt mehr.
 - [ ] **F14 Luftbilder des Landes Schleswig-Holstein auswerten:** DOP20 (CC BY 4.0) zeigt Tische, Autos, Dächer und Wege mit 20 cm je Bildpunkt. Damit Flensburg, Gelting, Bockholmwik und Quellental ausstatten; Baustein `src/view/gastro.ts` ist da. **Begonnen 2026-12-29:** Baustein `src/view/parkplatz.ts` (Autos, Boote an Land, Bootskran); Flensburg (Hafermarkt, Kiosk am Ostufer), Gelting (Winterlager, Kran) und Quellental (Parkplätze, Terrasse) nach dem Luftbild. Offen: Bockholmwik, Wackerballig, Terrasse auf dem Wasser in Flensburg, die schwimmenden Kleinigkeiten am Museumshafen.
 - [x] **F15 Alexandra unter Dampf** (Wunsch vom 2026-12-29): Sie fährt beim freien Fahren in Flensburg mit Rauchfahne (`src/view/rauch.ts`), ihr Platz am Kai ist dann leer. Zieht der Rauch über das eigene Boot, flucht der Skipper.
@@ -317,7 +318,7 @@ Es fehlt:
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
 - [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].
-- [ ] **M30 Scherze:** Welche aus der [Ideenliste](scherze.md) zuerst?
+- [ ] **M30 Scherze:** Welche aus der [Ideenliste](scherze.md) als Nächstes? Wo auf Store Okseø standen Haus und Werft? Angenommen: hinter dem Anleger im Nordwesten.
 - [ ] **M29 Welcher Steg am Ostufer in Flensburg ist Steg C?** Angenommen ist der dritte von der Hafenspitze aus; Karte und Hafenseiten nennen keine Buchstaben.
 - [ ] **M16 Kurzer Test auf echtem iPhone und Tablet** (D9), auch Tempo auf einem älteren Tablet (E16).
 - [ ] **M17 Englische Fassung:** Wer liest die Texte gegen (N)?
