@@ -53,7 +53,7 @@ const ohneArt = (id: string) => hafenName(id).replace(/ \(Anker(bucht|platz)\)/,
 // ── Einordnung der Orte ──
 /** Orte mit altem Stadthafen bzw. reine Yachthäfen, von Hand zugeordnet; wer in keiner Liste steht, erscheint nur unter „Alle“ */
 const ALTSTADT = new Set('aeroeskoebing marstal faaborg faaborg-stadt middelfart flensburg flensburg-museum soenderborg-stadt svendborg-stadt kerteminde rovinj split trogir hvar vis komiza korcula starigrad vrboska bol dubrovnik cavtat losinj velilosinj cres rab krk vrsar pula enkhuizen medemblik lemmer-ort stavoren hoorn hindeloopen workum middelburg veere zierikzee brouwershaven goes glueckstadt stade greetsiel vegesack'.split(' '));
-const MARINA = new Set('faaborg middelfart-nyhavn middelfart-marina quellental gelting wackerballig marinaminde hoeruphav soenderborg svendborg gruz komolac medemblik-marina lemmer cadzand wedel hamburg cuxhaven bremerhaven langballigau egernsund milna maslinica oudeschild vlieland terschelling norderney hooksiel'.split(' '));
+const MARINA = new Set('hooksiel-aussen vlissingen-sluis faaborg middelfart-nyhavn middelfart-marina quellental gelting wackerballig marinaminde hoeruphav soenderborg svendborg gruz komolac medemblik-marina lemmer cadzand wedel hamburg cuxhaven bremerhaven langballigau egernsund milna maslinica oudeschild vlieland terschelling norderney hooksiel'.split(' '));
 const ankert = (id: string) => istBucht(id) || !!PLANS.find((p) => p.id === id)?.anker;
 const FILTER: [string, (id: string) => boolean][] = [['Altstadt', (id) => ALTSTADT.has(id)], ['Ankern', ankert], ['Marina', (id) => MARINA.has(id)]];
 /** Kurze Zeile unter dem Namen, nur aus dem, was im Hafenplan steht */

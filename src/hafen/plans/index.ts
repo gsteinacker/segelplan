@@ -384,6 +384,9 @@ export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder
 
 /** Stavoren: von der Johan Frisosluis nach Südwesten durch den Vorhafen aufs IJsselmeer und nach Osten in den Johan Frisokanaal (Fahrlinien aus OpenStreetMap, im Kanal die Mitte zwischen den Ufern) */
 /** Hooksiel: von der Einfahrt bis vor das Außenhaupt und hinter der Schleuse ins Hooksmeer (Mittellinie des Hooksieler Tiefs aus OpenStreetMap) */
+/** Vlissingen: vom Untertor durch den Buitenhaven bis zur Westerschelde und vom Obertor durch den Kanal bis zum Yachthafen Schelde, nach dem Umriss in OpenStreetMap */
+const SLUIS_BUITENHAVEN: P[] = [[-55, -118.5], [0, -139], [24, -150], [75, -168], [180, -205], [330, -265], [430, -335], [475, -420], [478, -520]];
+const SLUIS_KANAL: P[] = [[-190, -66], [-230, -58], [-330, -45], [-430, -22], [-560, 10], [-645, 85], [-712, 150], [-752, 240], [-771, 330], [-778, 400], [-768, 436], [-735, 442], [-690, 428]];
 const HOOKSIEL_VORHAFEN: P[] = [[105, 46], [40, 14], [-30, -32], [-100, -75], [-145, -102]];
 const HOOKSIEL_TIEF: P[] = [[-272, -180], [-288, -192], [-321, -224], [-400, -298], [-474, -367], [-530, -410], [-640, -482]];
 const STAVOREN_VORHAFEN: P[] = [[253, -107], [243, -110], [197, -136], [111, -212], [100, -227], [89.6, -250], [52.8, -404], [20, -470], [-160, -620]];
@@ -1876,6 +1879,23 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [30, -221], boxText: 'im Michiel de Ruyterhaven', quay: [-85, -318], quayText: 'am Kai der Koopmanshaven',
     tide: { hub: 3.8, strom: 2, flutNach: 110, still: [[-3, -525], [120, -477], [20, -337], [700, -230], [900, -200], [900, 700], [-900, 700], [-900, 320], [-580, 80], [-480, -180], [-400, -320], [-150, -390], [-60, -450]] },
     hinweis: 'In der Öffnung zum Michiel de Ruyterhaven liegt in Wirklichkeit eine Schwelle, darüber eine Brücke, die nur zeitweise öffnet: Bei Niedrigwasser kommt man mit Tiefgang nicht hinein. Beides ist nicht nachgebildet, und auch der Vorhafen ist bei Niedrigwasser flacher als hier.',
+  },
+  {
+    id: 'vlissingen-sluis', name: 'Vlissingen (Schleuse)', land: 'NL', laden: () => import('./vlissingen-sluis.json'), gemessen: () => import('../haeuser/vlissingen-sluis.json').then(haeuser),
+    schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'BE', 'BE', 'DE'], stadtkai: 60,
+    // von der Westerschelde zwischen den Molenfeuern in den Buitenhaven
+    start: { x: 478, y: -540, psiDeg: 92 }, startAufgabe: { x: 250, y: -233, psiDeg: 158 },
+    // Buitenhaven gepeilt (Rijkswaterstaat), Kanal und Yachthafen sind Richtwerte
+    fairways: [{ line: [...SLUIS_BUITENHAVEN].reverse(), w: 12, depth: 4 }, { line: SLUIS_KANAL, w: 10, depth: 3.5 }],
+    // Kleine Kammer („Kleine kolk“): 64,8 × 8 m, größter Tiefgang 5,5 m, Lage der Tore und Umriss aus OpenStreetMap. Kanal rund NAP +0,9 m, dargestellt ist fallendes Wasser, draußen 1 m tiefer
+    // (beide Wasserstände angenommen). Die große Kammer daneben (140,7 × 22,5 m, CEMT Va) ist für Schiffe und bleibt hier geschlossen
+    schleuse: { x: -122.8, y: -92.1, psi: (158.5 * Math.PI) / 180, l: 74, w: 8, breit: 9.4, hub: 1, tiefe: 4.5, bezug: 1, aus: { unten: SLUIS_BUITENHAVEN, oben: SLUIS_KANAL } },
+    // Kutter an der Ostseite des Fischereihafens: Belegung erfunden, übliche Maße
+    schiffe: [[-263.5, 352, '#1f3f6b'], [-263.7, 318, '#2b2f33'], [-264, 210, '#1d5a45']].map(([x, y, farbe]) => ({ art: 'dampfer' as const, form: 'kutter' as const, x: x as number, y: y as number, psiDeg: 90, l: 26, b: 7, farbe: farbe as string, flagge: 'NL' as const })),
+    // Schleusen, Fischereihafen, Fähranleger und Umschlagkajen bleiben frei
+    ohnePlaetze: [{ x0: -480, y0: -240, x1: 60, y1: 640 }, { x0: 60, y0: -300, x1: 805, y1: 655 }],
+    box: [-664, 480], boxText: 'im Yachthafen Schelde', quay: [-700, 425], quayText: 'am langen Steg vor dem Yachthafen',
+    hinweis: 'Von der Westerschelde geht es durch den Buitenhaven und die kleine Schleusenkammer in den Kanaal door Walcheren, dahinter liegt der Yachthafen Schelde. Der Kanal steht immer gleich hoch, draußen steht das Wasser hier 1 m tiefer (Modell). Die Fähren nach Breskens und die großen Schiffe sind nicht dargestellt. Der Hafen im Zentrum ist ein eigener Eintrag. Tiefen sind Richtwerte.',
   },
   {
     id: 'haringvreter', name: 'Haringvreter (Veerse Meer)', land: 'NL', laden: () => import('./haringvreter.json'), gemessen: () => import('../haeuser/haringvreter.json').then(haeuser), schutz: 200, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],

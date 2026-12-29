@@ -104,7 +104,8 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
   Neue Orte, Niederlande: Kornwerderzand, Den Oever. Jade und Ostfriesland: Harlesiel, Wilhelmshaven, Mariensiel, Emden (Große Seeschleuse, Nesserlander, Borssumer und Kesselschleuse), Oldersum, Leysiel/Greetsiel. Ems und Leda: Leer, Weener, Papenburg.
   Weser und Hunte: Elsfleth, Oldenburg, Bremen (Oslebshausen, Hemelingen). Elbe und Nord-Ostsee-Kanal: Brunsbüttel, Otterndorf (Hadelner Kanal), Gieselau, Kasenort (Stör). Eider und Husum: Friedrichstadt, Nordfeld, Lexfähre, Husum (Sperrwerk).
   **Hooksiel fertig (2026-12-29):** eigener Ort [Außenhafen](https://auguste-von-orust.de/hafenkino/?hafen=hooksiel-aussen) mit Vorhafen, Seeschleuse, Brücke der Bäderstraße, Hooksmeer und Werft. Offen: Brücke, Schleusenhaus und Schwimmstege in der Kammer nach Fotos, Tide im Vorhafen.
-  Empfehlung (Recherche vom 2026-12-28): als Nächstes Vlissingen (kleine Kammer für Schiffe bis 64,8 × 8 m, UKW 18, 500 m östlich des Ausschnitts, mit Tide), dann Enkhuizen (Naviduct, 125 × 12,5 m, zwei Kammern, 800 m südlich). Tore in Hoorn und Zierikzee sind Sperrtore und stehen meist offen.
+  **Vlissingen fertig (2026-12-29):** eigener Ort [Schleuse](https://auguste-von-orust.de/hafenkino/?hafen=vlissingen-sluis) mit Buitenhaven, kleiner Kammer, Kanal und Yachthafen Schelde. Offen: große Kammer mit Berufsschifffahrt, Laufstege auf den Toren, Fähre nach Breskens, Tide im Buitenhaven, Wasserstände belegen.
+  Empfehlung: als Nächstes Enkhuizen (Naviduct, 125 × 12,5 m, zwei Kammern, 800 m südlich). Tore in Hoorn und Zierikzee sind Sperrtore und stehen meist offen.
 - [ ] **C5 Kirchtürme und Höhen** in der Förde, in [Middelfart][middelfart] und an der Elbe sind geschätzt: nach Fotos prüfen.
   **Stand 2026-12-29:** an OpenStreetMap, Wikipedia und Tourismusseiten geprüft. Belegt und richtig: Hamburg (Michel, St. Petri, St. Katharinen), St. Nikolai Flensburg, St. Cosmae Stade, Glückstadt, Ritzebüttel, Wasser- und Radarturm Cuxhaven. Neu: Rathausturm (112 m), Ruine St. Nikolai (147 m) und St. Jacobi (125 m) in Hamburg, Wasserturm Mürwik (37,5 m).
   Weiter geschätzt, weil keine Quelle eine Höhe nennt: St. Marien und St. Jürgen Flensburg, St. Wilhadi Stade, Sankt Marie Sønderborg, Sankt Nicolai Middelfart, Windsemaphor Cuxhaven (Zeiger in rund 10 m, bei uns 18 m hoch). Ein Foto mit Nachbarhaus genügt.
@@ -341,7 +342,7 @@ Es fehlt:
 - [x] **M23 Bauten (A8, A9):** dreimal ja (2026-12-29), siehe F19.
 - [x] **M24 Schiffe (C3, C4):** nach eigenem Ermessen, Fotos gibt es keine (2026-12-29), siehe F20.
 - [x] **M25 Containerhafen (C8):** entschieden am 2026-12-29: eigener Startplatz auf der Weser vor der Stromkaje, siehe C9.
-- [ ] **M26 Schleusen (C4c):** Hooksiel ist gebaut; Vlissingen als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
+- [ ] **M26 Schleusen (C4c):** Hooksiel und Vlissingen sind gebaut; Enkhuizen als Nächstes? Soll in Stavoren auch die gebogene Südkammer befahrbar werden (neue Torart)? Gibt es Fotos von Schleuse, Brücken und Schleusenhaus?
 - [x] **M27 Nachtlichter (E20):** Hinweis „Laternen erfunden“ entfernt, Split bleibt angestrahlt (2026-12-29).
 - [ ] **M28 Fahrende Schiffe:** (In Aufgaben erstmal nicht, entschieden 2026-12-29.) Foto der Weserfähre und des Anlegers Lemwerder?
 - [ ] **M31 Trainer (I9):** Soll er sich den Lernstand dauerhaft merken? Dürfen der Hinweis „Der Kartentisch braucht Platz“ und der Trainer-Knopf auch Flaggen, Lichter und Schall nennen (I12)?

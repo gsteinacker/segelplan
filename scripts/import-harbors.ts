@@ -228,6 +228,10 @@ const HARBORS: Def[] = [
   { id: 'vlissingen', name: 'Vlissingen', bbox: [51.4370, 3.5640, 51.4490, 3.5880], harbourDepth: 3.0, fein: { ufer: 12, flach: true, feuer: 'niederlande' }, becken: true, auchWasser: [127998223], rws: { netz: ['ZD_zuid'], zeeland: true, stand: -2.56 },
     // Vorhafen und Becken: gepeilt sind dort nur 1 bis 2 m unter LAT, das Hafenkino rechnet ohne Tide aber mit genau diesem Wasserstand
     nurIm: [[-5, -484], [22, -437], [45, -372], [18, -335], [-3, -284], [2, -259], [131, -152], [89, -131], [-50, -229], [-36, -279], [-61, -299], [-116, -272], [-65, -343], [-28, -367], [-29, -396]], ohne: [276968068], stadt: 40 },
+  // Buitenhaven an der Westerschelde, beide Schleusenkammern und der Kanaal door Walcheren mit dem Yachthafen Schelde; der Hafen im Zentrum ist ein eigener Eintrag
+  { id: 'vlissingen-sluis', name: 'Vlissingen (Schleuse)', bbox: [51.4380, 3.5852, 51.4498, 3.6084], harbourDepth: 4.0, becken: true, naht: true, offen: true, auchWasser: [11206585, 480922703, 491657971], rws: { netz: ['ZD_zuid'], zeeland: true, stand: -2.56 }, stadt: 40, fein: { ufer: 12, flach: true, feuer: 'niederlande' },
+    // Der zweite Ponton am Fähranleger hängt am ersten; der Leitsteg vor der Schleuse beginnt am Ufer
+    mitten: { 581207809: [{ w: 7, line: [[80, 14], [124, 15]] }] }, anschluss: { 581207808: [24, 0] } },
   { id: 'brouwershaven', name: 'Brouwershaven', bbox: [51.7210, 3.9000, 51.7370, 3.9260], harbourDepth: 2.5, see: 940363, seeTiefe: 5, rws: { netz: ['ZD_noord'], zeeland: true, stand: -0.2 }, ohne: [276104647], stadt: 40, fein: { ufer: 12, flach: true, feuer: 'niederlande' } },
   { id: 'haringvreter', name: 'Haringvreter', bbox: [51.5430, 3.6780, 51.5580, 3.7060], harbourDepth: 2.5, see: 1188130, seeTiefe: 6, rws: { netz: ['ZD_noord'], zeeland: true, stand: -0.3 }, stadt: 40, fein: { ufer: 12, flach: true, feuer: 'niederlande' } },
   { id: 'norderney', name: 'Norderney', bbox: [53.6930, 7.1500, 53.7100, 7.1800], harbourDepth: 2.5, stadt: 40, fein: { ufer: 12, feuer: 'nordsee' } },
@@ -643,7 +647,9 @@ function convert(d: Def, raw: any, wasser?: any) {
     }
   }
   // Fast gleiche Punkte (bis 0,3 m) auf die Küste rücken, sonst bleibt zwischen Becken und Meer ein Splitter Land (Hooksiel)
-  if (d.naht) { const rand = chains.flat(); for (const b of becken) b.forEach((p, i) => { const q = rand.find((c) => Math.hypot(c[0] - p[0], c[1] - p[1]) < 0.3); if (q) b[i] = q; }); }
+  if (d.naht) { const rand = chains.flat(); for (const b of becken) b.forEach((p, i) => { const q = rand.find((c) => Math.hypot(c[0] - p[0], c[1] - p[1]) < 0.3); if (q) b[i] = q; });
+    // und umgekehrt: Punkte der Küste, die auf einer Kante des Beckens liegen (Vlissingen)
+    becken.forEach((b, i) => { becken[i] = genaeht(b, [rand]); }); }
   const kueste = d.binnen ? [corners(R).map(([, p]) => p)] : landFromCoast(chains, R);
   const landRoh = (becken.length ? ohneBecken(d.naht ? kueste.map((l) => genaeht(l, becken)) : kueste, becken, d.binnen) : kueste).map((p) => simplify(p, 0.3)).filter((p) => Math.abs(area(p)) > 4);
   const land = d.offen ? offenerRand(landRoh, R) : landRoh;
