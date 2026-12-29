@@ -26,6 +26,12 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?hafen=stromkaje&zeit=tag', text: 'An die Stromkaje' },
   },
   {
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Museumsschiffe an Elbe und Weser',
+    text: 'In Cuxhaven liegt das Feuerschiff Elbe 1 an der Alten Liebe, in Stade der Frachter Greundiek und in Bremerhaven das U-Boot Wilhelm Bauer. In Stade und Flensburg stehen die alten Hafenkräne am Wasser.',
+    bild: { name: 'elbe1', alt: 'Das rote Feuerschiff Elbe 1 in Cuxhaven, davor eine Segelyacht' },
+    link: { href: '/hafenkino/?hafen=cuxhaven&zeit=tag', text: 'Nach Cuxhaven' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Durch die Seeschleuse in Hooksiel',
     text: 'Von der Jade geht es durch den Vorhafen in die Schleuse und weiter ins Hooksmeer, vorbei an der Klappbrücke bis an die Stege der Werft. Draußen fällt das Wasser, drinnen bleibt es immer gleich hoch.',
     bild: { name: 'hooksiel', alt: 'Auguste im Vorhafen von Hooksiel, voraus die Schleuse mit Klappbrücke und Schleusenhaus' },

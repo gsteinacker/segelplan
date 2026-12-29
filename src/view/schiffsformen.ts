@@ -35,7 +35,7 @@ const trommel = (b: Bau, x: number, y: number, h: number, r0: number, r1: number
 const wanten = (b: Bau, x: number, y: number, z: number, top: V, d = [-1.6, 0.2]) => { for (const s of [1, -1]) for (const q of d) b.seil([x + q, y, s * z], top); };
 
 /** Buchstaben aus Rechtecken (5 Zeilen zu 3 Punkten), beidseits am Rumpf */
-const ZEICHEN: Record<string, string> = { E: '111100111100111', L: '100100100100111', B: '110101110101110', '3': '111001111001111', ' ': '' };
+const ZEICHEN: Record<string, string> = { '1': '010110010010111', E: '111100111100111', L: '100100100100111', B: '110101110101110', '3': '111001111001111', ' ': '' };
 function schrift(b: Bau, text: string, y: number, h: number, z: number) {
   const p = h / 5, w = p * 4.2, x0 = (text.length * w) / 2;
   for (const s of [1, -1]) [...text].forEach((c, i) => { for (let r = 0; r < 5; r++) for (const m of ZEICHEN[c].slice(r * 3, r * 3 + 3).matchAll(/1+/g)) {
@@ -50,7 +50,7 @@ export function feuerschiff(b: Bau) {
   rumpf((t) => Math.min(1, 0.6 + t * 2) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.6) / 0.4) ** 2.1)), bord, elbe ? [[0, 0.2, '#4a1916'], [0.2, 0.9, rot], [0.9, 1, WEISS]] : [[0, 0.2, '#4a1916'], [0.2, 1, rot]], '#8d6f4c');
   const D = 2.15, runde = (x: number, y: number, z: number) => { for (const q of [1, -1]) dazu(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 8).rotateX(Math.PI / 2).translate(x, y, q * z), GLAS); };
   if (elbe) {
-    schrift(b, 'ELBE 3', 0.95, 1.25, B * 0.485);
+    schrift(b, s.schriftzug ?? 'ELBE 3', 0.95, 1.25, B * 0.485);
     keil(b, L * 0.3, L * 0.47, D + 0.5, D + 2.1, B * 0.8, B * 0.22, WEISS, 0, D + 2.5, D + 1);
     kasten(L * 0.14, 2.1, B * 0.5, -L * 0.03, D, WEISS); kasten(L * 0.15, 0.12, B * 0.56, -L * 0.03, D + 2.1, '#b9b4a6'); for (let i = 0; i < 3; i++) runde(L * (-0.07 + i * 0.04), D + 1.4, B * 0.25);
     kasten(L * 0.1, 1.9, B * 0.42, -L * 0.3, D, WEISS); kasten(2.2, 1.6, B * 0.3, L * 0.15, D, WEISS);
@@ -168,4 +168,16 @@ export function katamaran(b: Bau) {
     { const x = -L * (gross ? 0.22 : 0.3), l = L * 0.05; kasten(l, 1.9, B * 0.1, x, y - 2.2, WEISS, z * B * 0.37); kasten(l * 1.02, 0.6, B * 0.105, x, y - 1.3, s.schlot ?? s.farbe, z * B * 0.37); kasten(l * 0.6, 0.35, B * 0.06, x, y - 0.3, '#1c1f22', z * B * 0.37); } for (let i = 0; i < 3; i++) kasten(1.4, 0.7, 0.7, L * (-0.12 + i * 0.05), y - 2, '#e8762c', z * B * 0.4);
     const x0 = gross ? -0.27 : -0.36; for (const h of [0.55, 1.05]) seil([L * x0, y - 2.2 + h, z * B * 0.43], [L * 0.1, y - 2.2 + h, z * B * 0.43]);
   }
+}
+
+/** U-Boot des Typs XXI (Wilhelm Bauer): flacher grauer Rumpf mit schmalem Deck, langer verkleideter Turm, Sehrohre. Aufteilung und Farben geschätzt */
+export function uboot(b: Bau) {
+  const { s, kasten, rohr, seil, rumpf } = b, L = s.l, B = s.b, grau = s.farbe, dunkel = '#3a4044';
+  rumpf((t) => Math.min(1, 0.12 + t * 3) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.7) / 0.3) ** 2)), (t) => 1.35 + 1.1 * Math.max(0, t - 0.75) * 3, [[0, 0.3, '#4a3b36'], [0.3, 1, grau]], dunkel);
+  const x = L * 0.03, l = 14, y = 1.3;
+  keil(b, x - l * 0.5, x + l * 0.3, y, y + 3.6, 1.9, 2.1, grau); keil(b, x + l * 0.3, x + l * 0.5, y, y + 3.6, 2.1, 0.7, grau, 0, y + 3.2); keil(b, x - l * 0.62, x - l * 0.5, y, y + 3.6, 0.6, 1.9, grau, 0, y + 3.6);
+  keil(b, x - l * 0.2, x + l * 0.24, y + 3.6, y + 4.15, 1.5, 1.7, grau); kasten(1.6, 0.45, 1.72, x + l * 0.1, y + 3.62, GLAS);
+  for (const [d, h, r] of [[0.02, 4.6, 0.11], [-0.07, 3.6, 0.13], [-0.16, 2.2, 0.22]]) rohr([x + l * d, y + 3.6, 0], [x + l * d, y + 3.6 + h, 0], r, r * 0.8, dunkel);
+  for (const z of [0.5, -0.5]) { for (const q of [0.55, 1]) { seil([-L * 0.44, 1.2 + q, z * B * 0.42], [x - l * 0.64, 1.2 + q, z * B * 0.5]); seil([x + l * 0.52, 1.2 + q, z * B * 0.5], [L * 0.4, 1.7 + q, z * B * 0.36]); } }
+  heckflagge(b, x - l * 0.55, y + 3.8, WEISS);
 }

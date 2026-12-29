@@ -298,6 +298,9 @@ Einstiege von See), stehen je Revier in `REVIERE` (`src/karte/reviere.ts`).
 Große Schiffe am Kai stehen von Hand in `src/hafen/plans/index.ts` (`…_SCHIFFE`), gezeichnet in `src/view/schiffe.ts` und `src/view/schiffsformen.ts`. Fotos (Wikimedia Commons,
 gesehen am 2026-12-28) dienten nur als Vorlage und liegen nicht im Projekt. Anleger und die Umrisse der Museumsschiffe kommen aus OpenStreetMap (ODbL). Höhen, Aufbauten und Takelage sind immer geschätzt.
 
+Museumsschiffe (gelesen 2026-12-29): [Greundiek](https://www.hamburg.de/tourismus/hamburger-hafen/maritimes-erbe/historische-schiffe/greundiek-357466) 46,55 × 7,60 m; [Elbe 1](https://nds.museum-digital.de/pdf/object/86645.pdf?lang=de) 49,00 m zwischen den Loten, 9,50 m breit; Wilhelm Bauer: Umriss über Wasser aus OpenStreetMap, 76,7 m Länge ist das bekannte Maß des Typs XXI, ohne nachgesehene Quelle.
+Wassertürme in Glückstadt und Vegesack, Nordertor, Hafenkräne in Stade und Flensburg, Bockwindmühle in Stade: Lage und Grundriss aus OpenStreetMap, Höhen und Gliederung geschätzt.
+
 Passierende Schiffe stehen mit Maßen, Fahrt und Tiefgang in `src/hafen/verkehr.ts`: Seenotretter 27,90 × 6,20 m, 1,95 m Tiefgang (Datenblatt der 28-Meter-Klasse, seenotretter.de), Hafenfähre 30 × 8 m, 2 m Tiefgang
 (electrive.net, neue Hamburger Fähren), beide gelesen am 2026-12-28; alles andere sind übliche Größen, geschätzt. Fahrwege sind von Hand in die Tiefenkarte gelegt, kein amtliches Fahrwasser; welche Schiffe wann kommen, ist erfunden.
 

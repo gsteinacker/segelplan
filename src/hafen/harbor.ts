@@ -69,7 +69,9 @@ export interface Windrad { x: number; y: number; nabe: number; rotor: number }
 export interface Schiff {
   art: 'segler' | 'faehre' | 'dampfer' | 'rahsegler' | 'frachter'; x: number; y: number; psiDeg: number; l: number; b: number; farbe: string; masten?: 1 | 2 | 3; schlot?: string;
   /** eigene Bauform (src/view/schiffsformen.ts); `art` bestimmt dann nur Umriss und Windschatten: plattboden mit segler, feuerschiff und schlepper mit dampfer, katamaran mit faehre */
-  form?: 'feuerschiff' | 'schlepper' | 'plattboden' | 'katamaran' | /* src/view/verkehrsformen.ts: */ 'frachtschiff' | 'binnenschiff' | 'kutter' | 'seenotretter' | 'polizeiboot' | 'ausflug';
+  form?: 'feuerschiff' | 'schlepper' | 'plattboden' | 'katamaran' | /* src/view/verkehrsformen.ts: */ 'frachtschiff' | 'binnenschiff' | 'kutter' | 'seenotretter' | 'polizeiboot' | 'ausflug' | /* src/view/schiffsformen.ts: */ 'uboot';
+  /** Aufschrift am Rumpf des Feuerschiffs mit drei Masten, sonst „ELBE 3“ */
+  schriftzug?: string;
   /** Farben: Deckshaus und Zeichen am Schornstein (Schlepper), Mast (Fähre, Schlepper) oder Segeltuch (Plattboden), Ringe am Schornstein von oben (Fähre) */
   aufbau?: string; marke?: string; mast?: string; ringe?: string[];
   /** Walfänger: Kanone auf dem Bug und Laufsteg dorthin */
@@ -96,7 +98,11 @@ export interface Werftteil {
 export type Wahrzeichen = { art: 'arena'; x: number; y: number; psiDeg: number; l: number; b: number; h: number } | { art: 'kran'; x: number; y: number; psiDeg: number; h: number }
   | { art: 'bake'; x: number; y: number; psiDeg: number }
   /** Windmühle: b = Durchmesser unten, h = Höhe bis zur Haube; psiDeg: wohin die Flügel schauen */
-  | { art: 'muehle'; x: number; y: number; psiDeg: number; b: number; h: number; farbe: string }
+  | { art: 'muehle'; x: number; y: number; psiDeg: number; b: number; h: number; farbe: string; /** Bockwindmühle: Bretterkasten auf einem Bock */ bock?: true }
+  /** Hölzerner Hafenkran mit Tretrad im runden Haus: Durchmesser, Höhe der Auslegerspitze; psiDeg: wohin der Ausleger zeigt */
+  | { art: 'tretkran'; x: number; y: number; psiDeg: number; b: number; h: number }
+  /** Stadttor aus Backstein: Treppengiebel auf beiden Schauseiten (Länge l längs psiDeg), Durchfahrt quer (Tiefe b), Höhe h der Giebelspitze */
+  | { art: 'torhaus'; x: number; y: number; psiDeg: number; l: number; b: number; h: number; wand: string; dach: string }
   /** Schloss aus Backsteinflügeln (Umrisse um x, y) mit roten Satteldächern und rundem Eckturm; Höhe h bis zum First etwa, geschätzt */
   | { art: 'schloss'; x: number; y: number; psiDeg: 0; h: number; fluegel: [number, number][][]; turm: { x: number; y: number; r: number; h: number } }
   /** Kirchturm: quadratischer Schaft (Breite b, Höhe h), darauf Pyramidenhelm oder Haube mit Laterne (Höhe helm); Maße geschätzt */
@@ -227,6 +233,8 @@ export function imWahrzeichen(w: Wahrzeichen, px: number, py: number): boolean {
     const c = Math.cos((w.psiDeg * Math.PI) / 180), s = Math.sin((w.psiDeg * Math.PI) / 180), u = x * c + y * s, v = -x * s + y * c;
     return w.art === 'treppenkirche' ? Math.abs(u) < w.l && Math.abs(v) < w.b / 2 : u > 0 && u < w.l && v > 0 && v < w.t + 2;
   }
+  if (w.art === 'tretkran') return d < w.b / 2;
+  if (w.art === 'torhaus') return d < w.l / 3;
   if (w.art === 'segelturm') return d < 16;
   if (w.art === 'wasserschloss') return d < 14;
   if (w.art === 'columbus' || w.art === 'klimahaus') return punktIn(w.pts, px, py);

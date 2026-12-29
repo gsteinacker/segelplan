@@ -29,6 +29,8 @@ export function schiffslichter(s: Schiff): [x: number, y: number, z: number, far
   const L = s.l, B = s.b, beidseits = <T,>(f: (z: 1 | -1) => T[]) => [...f(1), ...f(-1)], reihe = (n: number, von: number, bis: number) => Array.from({ length: n }, (_, i) => L * (von + ((bis - von) * i) / Math.max(1, n - 1)));
   if (s.form === 'feuerschiff') return [[...(s.masten === 3 ? [-L * 0.005 - 0.3, 13.7] : [-L * 0.02, 11.8]), 0, 'W', 0.9, 0.9] as never, [L * 0.3, 5.2, 0, 'warm', 0.5, 0.4], [-L * 0.36, 5, 0, 'warm', 0.5, 0.4]];
   if (s.form === 'katamaran') { const k = L > 55 ? 1.45 : 1; return [...beidseits((z) => reihe(L > 55 ? 7 : 4, -0.4, 0.2).map((x): any => [x, 4.7 * k, z * B * 0.49, 'led', 0.6, 0.42])), [-L * 0.47, 5.2 * k, 0, 'led', 0.8, 0.55]]; }
+  if (s.form === 'uboot') return [[L * 0.03 + 5.6, 3.6, 0, 'warm', 0.45, 0.35]];
+  if (s.form === 'frachtschiff') return beidseits((z) => [[-L * 0.32, 6.4 * (B / 14), z * B * 0.36, 'warm', 0.5, 0.42] as any]);
   if (s.form === 'plattboden') return [[-L * 0.33, 2.8, 0, 'warm', 0.45, 0.35]];
   if (s.form === 'schlepper') return [[-L * 0.14, 5.4 * Math.min(1.25, Math.max(0.5, L / 45)), B * 0.3, 'warm', 0.5, 0.42], ...(L > 25 ? [[L * 0.18, 5.6, 0, 'warm', 0.5, 0.42] as any] : [])];
   // Autofähre: Lampen unter dem Salondeck, Flutlicht über beiden Klappen

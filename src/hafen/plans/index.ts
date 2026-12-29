@@ -434,6 +434,8 @@ const FLENSBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: 335, y: -157, psiDeg: 0, b: 8, h: 36, helm: 26, dach: '#4d5a58', wand: '#93503c' },
   // Wasserturm Mürwik („Blumenvase“, Beton): Lage, Höhe 37,5 m und Umriss aus OpenStreetMap, Trompetenform nach Beschreibung (wanderlog.com), Rundungen und Farbe geschätzt
   { art: 'schaft', x: 677, y: 402, psiDeg: 0, r: 3.2, h: 37.5, farbe: '#c9c6bd', trichter: 9 },
+  // Nordertor (1595/96): Lage und Grundriss aus OpenStreetMap, Höhe und Gliederung geschätzt. Hafenkran am Bohlwerk: Lage aus OpenStreetMap, Maße geschätzt
+  { art: 'torhaus', x: -374.3, y: 336.1, psiDeg: 34.4, l: 14.5, b: 7.8, h: 15, wand: '#93503c', dach: '#a5432f' }, { art: 'tretkran', x: -146.3, y: 193, psiDeg: 0, b: 3.4, h: 8 },
 ];
 /** Alexandra und Gesine an ihrem Platz laut OpenStreetMap. Am Bohlwerk des Museumshafens liegen die Segler mit dem Heck zum Steg und dem Bug zu den Dalben
  *  (Luftbild auf Wikimedia Commons, „Museumshafen-Flensburg-Draufsicht“, gesehen 2026-12-28): Reihenfolge, Art und Farben danach, Maße geschätzt; ein Haikutter wie
@@ -496,6 +498,8 @@ const BREMERHAVEN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'dampfer', form: 'schlepper', x: -155.1, y: 237.2, psiDeg: 120.5, l: 36, b: 5.8, farbe: '#1c2024', aufbau: '#8a5a34', flagge: 'DE' },
   { art: 'dampfer', form: 'schlepper', x: 219.3, y: -383.7, psiDeg: 314.2, l: 57, b: 9, farbe: '#1c1f22', aufbau: '#c9502f', marke: '#f0eee6', flagge: 'DE' },
   { art: 'dampfer', form: 'feuerschiff', x: 271.8, y: -427.4, psiDeg: 122.1, l: 37, b: 7.1, farbe: '#c22a30', masten: 3, flagge: 'DE' },
+  // U-Boot „Wilhelm Bauer“ (Typ XXI): Lage und Grundriss über Wasser aus OpenStreetMap, 76,7 m lang; Form vereinfacht
+  { art: 'dampfer', form: 'uboot', x: 184.1, y: -284, psiDeg: 121, l: 76.7, b: 6, farbe: '#7d868a', flagge: 'DE' },
   { art: 'dampfer', form: 'schlepper', x: 118.2, y: -292.7, psiDeg: 43.9, l: 17.9, b: 4.2, farbe: '#1c1f22', flagge: 'DE' },
 ];
 /** Große Schiffe an Stromkaje, Columbuskaje und im Kaiserhafen: erfundene Belegung mit üblichen Maßen (Containerschiffe bis 400 × 61 m), Lage an den Kajen aus OpenStreetMap */
@@ -2198,7 +2202,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'glueckstadt', name: 'Glückstadt', land: 'DE', laden: () => import('./glueckstadt.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
     // Stadtkirche: Lage aus OpenStreetMap, Turm 53 m hoch (komoot.com nach Wikipedia), Teilung geschätzt
-    wahrzeichen: [{ art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 30, helm: 23, dach: '#5f7d6e', wand: '#9a5540', laterne: true }],
+    // Wasserturm (1891) auf der alten Bastion: Lage und Grundriss aus OpenStreetMap, Höhe und Teilung geschätzt
+    wahrzeichen: [{ art: 'schaft', x: 602.7, y: 312.6, psiDeg: 0, r: 6.4, h: 34, farbe: '#96503c', fenster: 3, kopf: { r: 7.8, h: 9, farbe: '#8a4835' }, dach: { h: 6, farbe: '#4b5058' } }, { art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 30, helm: 23, dach: '#5f7d6e', wand: '#9a5540', laterne: true }],
     // Fähranleger im Norden
     ohnePlaetze: [{ x0: -700, y0: 500, x1: 0, y1: 900 }],
     start: { x: -420, y: -330, psiDeg: 5 }, startAufgabe: { x: 20, y: -275, psiDeg: 8 }, startQuay: { x: 345, y: -250, psiDeg: 12 },
@@ -2212,14 +2217,21 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'stade', schwimmstege: true, name: 'Stade', land: 'DE', laden: () => import('./stade.json'), hausfarben: ELBE_FARBEN, fachwerk: 0.7, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true, motorStart: true, windraeder: wind([[-1923, 3770], [-1882, 4035]]),
     // St. Cosmae (62 m, Wikipedia) und St. Wilhadi (Höhe geschätzt): Lage aus OpenStreetMap. Schiffertorsmühle: Grundriss aus OpenStreetMap, Höhe geschätzt
-    wahrzeichen: [{ art: 'muehle', x: -804.6, y: 169, psiDeg: 220, b: 10, h: 17, farbe: '#8f4f3a' }, { art: 'kirchturm', x: -147, y: -189, psiDeg: 0, b: 9, h: 32, helm: 30, dach: '#5f8a78', wand: '#9a5540', laterne: true }, { art: 'kirchturm', x: -40, y: -339, psiDeg: 0, b: 10, h: 34, helm: 12, dach: '#5a5553', wand: '#93503c' }],
+    // Holztretkran am Alten Hafen und Bockwindmühle auf der Insel: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt.
+    // Küstenmotorschiff „Greundiek“ (1950): 46,55 × 7,60 m (hamburg.de, gelesen 2026-12-29), Liegeplatz aus OpenStreetMap, Bauform vereinfacht, Farben geschätzt
+    schiffe: [{ art: 'dampfer', form: 'frachtschiff', x: 14.3, y: -8.6, psiDeg: 104.4, l: 46.6, b: 7.6, farbe: '#2b3a44', schlot: '#c8a24a', flagge: 'DE' }],
+    wahrzeichen: [{ art: 'tretkran', x: -151, y: -43.4, psiDeg: 115, b: 7.6, h: 12 }, { art: 'muehle', x: -483.7, y: -448.9, psiDeg: 220, b: 6.2, h: 13, farbe: '#6b5a47', bock: true }, { art: 'muehle', x: -804.6, y: 169, psiDeg: 220, b: 10, h: 17, farbe: '#8f4f3a' }, { art: 'kirchturm', x: -147, y: -189, psiDeg: 0, b: 9, h: 32, helm: 30, dach: '#5f8a78', wand: '#9a5540', laterne: true }, { art: 'kirchturm', x: -40, y: -339, psiDeg: 0, b: 10, h: 34, helm: 12, dach: '#5a5553', wand: '#93503c' }],
+    // Liegeplatz der Greundiek
+    ohnePlaetze: [{ x0: 0, y0: -38, x1: 25, y1: 20 }],
     start: { x: 415, y: 272, psiDeg: -153 }, startAufgabe: { x: 150, y: 143, psiDeg: -150 },
     fairways: [{ line: [[415, 272], [250, 195], [150, 143], [80, 95], [38, 65], [33, 0], [38, -80], [46, -135]], w: 16, depth: 2.5 }],
-    box: [48, -60], boxText: 'am Schwimmsteg auf der Ostseite', quay: [9, -30], quayText: 'am Westkai vor der Altstadt',
+    box: [48, -60], boxText: 'am Schwimmsteg auf der Ostseite', quay: [0, 42], quayText: 'am Westkai vor der Altstadt',
     hinweis: 'Die Schwinge führt aus der Elbe bis vor die Altstadt. Dargestellt ist halbe Tide mit rund 2,5 m Wasser; bei Niedrigwasser fallen die Schwimmstege im echten Hafen trocken. Tiefen sind Richtwerte.',
   },
   {
     id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, seeschiffe: BREMERHAVEN_SEESCHIFFE, einzelhaus: [{ x: 291, y: 41, wand: '#8f4a38', dach: '#4a4d50', h: 12 }], wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
+    // Am Steg vor dem U-Boot liegen im Modell keine Yachten: Er ist der Zugang zum Museumsschiff
+    ohnePlaetze: [[162, -250], [167, -257], [172, -265], [177, -273], [182, -281], [187, -289], [191, -297], [196, -305]].map(([x, y]) => ({ x0: x - 5, y0: y - 6, x1: x + 9, y1: y + 6 })),
     // aus der Weser in den Vorhafen
     pflaster: [[[-440, 100], [-250, 180], [300, -300], [500, 100], [0, 900], [-420, 900]]], // Havenwelten und Kais am Neuen Hafen, Grenze grob geschätzt
     start: { x: -640, y: 10, psiDeg: 15 }, startAufgabe: { x: -262, y: 300, psiDeg: 100 },
@@ -2254,6 +2266,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     schiffe: [{ art: 'dampfer', form: 'schlepper', x: 499.3, y: -62.6, psiDeg: 49, l: 17.4, b: 4.1, farbe: '#f0f0ec', aufbau: '#f0f0ec', marke: '#d8402c', flagge: 'DE' },
       { art: 'dampfer', form: 'schlepper', x: 440.2, y: -122, psiDeg: 45, l: 19.6, b: 5.3, farbe: '#b8282c', flagge: 'DE' }],
     wahrzeichen: [
+      // Alter Wasserturm: Lage und Grundriss aus OpenStreetMap, Höhe und Teilung geschätzt
+      { art: 'schaft', x: -255.4, y: 550.5, psiDeg: 0, r: 4.4, h: 30, farbe: '#96503c', fenster: 3, kopf: { r: 5.3, h: 8, farbe: '#8a4835' }, dach: { h: 5, farbe: '#4b5058' } },
       { art: 'schaft', x: 430, y: -462, psiDeg: 0, r: 2.2, h: 40, farbe: '#c9c8c2', kopf: { r: 4, h: 6, farbe: '#aeb4b6' } },
       { art: 'werft', x: -20.2, y: -511.9, psiDeg: 36.4, teile: [
         { r: [-20.3, -162, 15.8, -101], h: 27, wand: '#eceeee', dach: '#c9cccb', schau: 'u+', streifen: { n: 5, breit: 3.6, unten: 4, oben: 21 } },
@@ -2288,6 +2302,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Hapag-Hallen: Turm 37 m (dewiki.de), Form vereinfacht.
     // Hamburger Leuchtturm (23 m), Radarturm (34 m), Wasserturm (48 m): Lage und Höhe aus OpenStreetMap, Bauformen vereinfacht. Kirchturm in Ritzebüttel 37 m (OpenStreetMap). Windsemaphor: Zeiger in rund 10 m (de.wikipedia.org), Gesamthöhe angenommen
     // Betriebsgebäude um den Radarturm; die Karte gibt ihm die Höhe des Turms
+    // Feuerschiff „Elbe 1“ (Bürgermeister O'Swald II): Länge über alles geschätzt nach 49,00 m zwischen den Loten, Breite 9,50 m (museum-digital.de, gelesen 2026-12-29);
+    // Platz an der Alten Liebe aus OpenStreetMap, längs des Anlegers, Aufbau vereinfacht
+    schiffe: [{ art: 'dampfer', form: 'feuerschiff', x: 299.8, y: -197, psiDeg: 123.3, l: 54, b: 9.5, farbe: '#c22a30', masten: 3, schriftzug: 'ELBE 1', flagge: 'DE' }],
     einzelhaus: [{ x: 185, y: -61, wand: '#a79378', dach: '#5b5148', h: 10 }],
     wahrzeichen: [{ art: 'kirchturm', x: 359, y: -642, psiDeg: 0, b: 8, h: 29, helm: 8, dach: '#5a7a6c', wand: '#96503c' }, { art: 'leuchtturm', x: 87, y: -165, psiDeg: 0, b: 6.4, h: 23, rund: ['#b2865f', '#b2865f', '#b2865f'] }, { art: 'schaft', x: 186, y: -59, psiDeg: 0, r: 4.2, h: 34, farbe: '#a79378', kopf: { r: 6.2, h: 7, farbe: '#8f8270' } }, { art: 'semaphor', x: 188, y: -141, psiDeg: 40, h: 18 }, { art: 'schaft', x: -398.6, y: -1279.3, psiDeg: 0, r: 7.5, h: 48, farbe: '#96503c', kopf: { r: 9.2, h: 12, farbe: '#8a4a38' }, dach: { h: 7, farbe: '#5a7a6c' } }, { art: 'kirchturm', x: -1098, y: 136, psiDeg: -20, b: 8, h: 28, helm: 20, dach: '#5a7a6c', wand: '#9a4a38' }],
     // von der Elbe auf die Einfahrt neben der Seebäderbrücke

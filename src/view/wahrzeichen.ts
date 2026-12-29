@@ -115,7 +115,43 @@ function kran(w: Extract<Wahrzeichen, { art: 'kran' }>, nr: number): THREE.Group
 
 /** Glockenturm nach venezianischem Vorbild: Schaft, offene Glockenstube, Würfel, Pyramide, Figur auf der Spitze */
 /** Holländische Windmühle: runder Turm, Galerie, drehbare Haube, vier Gatterfluegel (stehen still). Maße der Teile geschätzt */
+/** Hafenkran mit Tretrad: rundes Bretterhaus, darüber das drehbare Dach mit schrägem Ausleger. Gliederung geschätzt */
+function tretkran(w: Extract<Wahrzeichen, { art: 'tretkran' }>): THREE.Group {
+  const { b, h } = w, r = b / 2, y1 = h * 0.42, balken = (x0: number, y0: number, x1: number, y2: number, d: number, z = 0) => { const l = Math.hypot(x1 - x0, y2 - y0); return new THREE.BoxGeometry(l, d, d).rotateZ(Math.atan2(y2 - y0, x1 - x0)).translate((x0 + x1) / 2, (y0 + y2) / 2, z); };
+  return netze(new THREE.Group(), [
+    [[new THREE.CylinderGeometry(r * 0.94, r, y1 + 1, 24).translate(0, (y1 - 1) / 2, 0)], '#7d6248'],
+    [[...Array.from({ length: 12 }, (_, i) => new THREE.BoxGeometry(0.18, y1, 0.14).translate(0, y1 / 2, r * 0.98).rotateY((i * Math.PI) / 6)), new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.3, 24).translate(0, y1, 0),
+      balken(-r * 0.7, y1 + 0.3, r * 2.5, h, 0.42, 0.45), balken(-r * 0.7, y1 + 0.3, r * 2.5, h, 0.42, -0.45), balken(r * 0.6, y1 * 0.95, r * 1.7, y1 + (h - y1) * 0.72, 0.28), new THREE.CylinderGeometry(0.4, 0.4, 0.9, 12).rotateX(Math.PI / 2).translate(r * 2.45, h - 0.1, 0)], '#4d3b2c'],
+    [[new THREE.ConeGeometry(r * 1.16, h * 0.4, 24).translate(0, y1 + h * 0.2, 0)], '#5b5148'],
+    [[new THREE.CylinderGeometry(0.05, 0.05, h * 0.55, 6).translate(r * 2.6, h * 0.72, 0), new THREE.BoxGeometry(0.35, 0.5, 0.35).translate(r * 2.6, h * 0.44, 0)], '#2b2723'],
+  ]);
+}
+
+/** Stadttor aus Backstein mit Treppengiebeln und Durchfahrt (Nordertor Flensburg). Stufen, Blenden und Höhen geschätzt */
+function torhaus(w: Extract<Wahrzeichen, { art: 'torhaus' }>): THREE.Group {
+  const { l, b, h } = w, traufe = h * 0.46, stufen = 6, br = Math.min(3.6, l * 0.27), kaempfer = 2.6, a = l / 2;
+  const tor = () => { const p = new THREE.Path(); p.moveTo(-br / 2, -0.9); p.lineTo(br / 2, -0.9); p.lineTo(br / 2, kaempfer); p.absarc(0, kaempfer, br / 2, 0, Math.PI, false); p.lineTo(-br / 2, -0.9); return p; };
+  const haus = new THREE.Shape([[-a, -1], [a, -1], [a, traufe], [-a, traufe]].map(([x, y]) => new THREE.Vector2(x, y))); haus.holes.push(tor());
+  const pts: [number, number][] = []; for (let i = 0; i <= stufen; i++) { const x = a * (1 - i / (stufen + 0.6)), y = traufe + ((h - traufe) * (i + 0.6)) / (stufen + 0.6); pts.push([x, y], [a * (1 - (i + 1) / (stufen + 0.6)), y]); }
+  const rand = pts.slice(0, -1).concat([[a * 0.06, h]]), giebel = new THREE.Shape([[a, traufe - 0.02], ...rand, ...[...rand].reverse().map(([x, y]): [number, number] => [-x, y]), [-a, traufe - 0.02]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const dach = new THREE.Shape([[-a * 0.98, traufe], [a * 0.98, traufe], [0, h * 0.93]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const tiefe = (s: THREE.Shape, d: number, z: number) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, z);
+  const blenden: THREE.BufferGeometry[] = []; for (const z of [1, -1]) for (const [y, n, hoch] of [[traufe * 0.72, 3, 1.2], [traufe + 0.7, 3, 1.5], [traufe + (h - traufe) * 0.42, 2, 1.5]]) for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * l * 0.2; if (y < traufe && Math.abs(x) < br * 0.6) continue; blenden.push(new THREE.BoxGeometry(1.05, hoch, 0.08).translate(x, y + hoch / 2, z * (b / 2 + 0.02))); }
+  return netze(new THREE.Group(), [[[tiefe(haus, b, -b / 2), tiefe(giebel, 0.7, b / 2 - 0.7), tiefe(giebel, 0.7, -b / 2)], w.wand], [[tiefe(dach, b - 1.4, -b / 2 + 0.7)], w.dach], [blenden, '#e6dfd0']]);
+}
+
+/** Bockwindmühle: Bretterkasten mit Satteldach, drehbar auf einem Bock. Maße nach b (Breite) und h (Firsthöhe), Gliederung geschätzt */
+function bockmuehle(w: Extract<Wahrzeichen, { art: 'muehle' }>): THREE.Group {
+  const { b, h } = w, unten = h * 0.28, t = b * 0.8, wand = h * 0.8, nabe = h * 0.78, vorn = b / 2 + 0.9, fl = h * 0.66, holz: THREE.BufferGeometry[] = [];
+  const dach = new THREE.ExtrudeGeometry(new THREE.Shape([[-t / 2 - 0.25, wand], [t / 2 + 0.25, wand], [0, h]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: b + 0.5, bevelEnabled: false }).translate(0, 0, -b / 2 - 0.25).rotateY(Math.PI / 2);
+  const bock: THREE.BufferGeometry[] = [0, 1, 2, 3].map((i) => new THREE.BoxGeometry(0.4, h * 0.42, 0.4).translate(0, h * 0.18, 0).rotateZ(0.62).translate(1.9, -0.2, 0).rotateY((i * Math.PI) / 2)); bock.push(new THREE.BoxGeometry(0.75, h * 0.4, 0.75).translate(0, h * 0.2, 0), new THREE.BoxGeometry(0.25, 0.25, 7).rotateX(0.35).translate(0, unten * 0.5, 0).rotateY(-Math.PI / 2).translate(-b * 0.7, 0, 0));
+  bock.push(new THREE.CylinderGeometry(0.28, 0.28, vorn, 8).rotateZ(Math.PI / 2).translate(vorn / 2, nabe, 0));
+  for (let k = 0; k < 4; k++) { const arm: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.2, fl, 0.22).translate(0, fl / 2, 0), new THREE.BoxGeometry(0.07, fl * 0.8, 0.07).translate(0, fl * 0.57, 1.4)]; for (let i = 0; i <= 10; i++) arm.push(new THREE.BoxGeometry(0.06, 0.06, 1.4).translate(0, fl * (0.17 + (0.8 * i) / 10), 0.7)); for (const q of arm) holz.push(q.rotateX((k * Math.PI) / 2 + Math.PI / 4).translate(vorn, nabe, 0)); }
+  return netze(new THREE.Group(), [[[new THREE.BoxGeometry(b, wand - unten, t).translate(0, (wand + unten) / 2, 0)], w.farbe], [[dach], '#4a4540'], [bock, '#54432f'], [holz, '#e9e3d4']]);
+}
+
 function muehle(w: Extract<Wahrzeichen, { art: 'muehle' }>): THREE.Group {
+  if (w.bock) return bockmuehle(w);
   const g = new THREE.Group(), { b, h } = w, oben = b * 0.3, holz: THREE.BufferGeometry[] = [], fluegel = h * 0.62;
   const teil = (teile: THREE.BufferGeometry[], color: string) => { const m = new THREE.Mesh(mergeGeometries(teile), new THREE.MeshStandardMaterial({ color, roughness: 0.9 })); teile.forEach((t) => t.dispose()); m.castShadow = true; g.add(m); };
   teil([new THREE.CylinderGeometry(oben, b / 2, h * 0.86, 20).translate(0, h * 0.43, 0)], w.farbe);
@@ -707,7 +743,7 @@ export function buildWahrzeichen(liste: Wahrzeichen[], boden: (x: number, y: num
     if (w.art === 'felsen') { g.add(felsen(w)); return; } // steht schon in Weltkoordinaten
     if (w.art === 'fachwerkbruecke' || w.art === 'haengebruecke') { g.add(beltbruecke(w)); return; } // ebenso
     if (w.art === 'stadtmauer') { const m = baueStadtmauer(w, boden); if (belegt(hafen, w.art)) flutlicht(m); g.add(m); return; } // ebenso
-    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'turm' ? turm(w) : w.art === 'elbphilharmonie' ? elbphilharmonie(w) : w.art === 'speicher' ? speicherstadt(w) : w.art === 'wasserschloss' ? wasserschloss() : w.art === 'segelturm' ? segelturm(w) : w.art === 'columbus' ? columbus(w) : w.art === 'klimahaus' ? klimahaus(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'werft' ? werft(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
+    const o = w.art === 'arena' ? arena(w) : w.art === 'muehle' ? muehle(w) : w.art === 'stumpf' ? stumpf(w) : w.art === 'tretkran' ? tretkran(w) : w.art === 'torhaus' ? torhaus(w) : w.art === 'turm' ? turm(w) : w.art === 'elbphilharmonie' ? elbphilharmonie(w) : w.art === 'speicher' ? speicherstadt(w) : w.art === 'wasserschloss' ? wasserschloss() : w.art === 'segelturm' ? segelturm(w) : w.art === 'columbus' ? columbus(w) : w.art === 'klimahaus' ? klimahaus(w) : w.art === 'stufenturm' ? stufenturm(w) : w.art === 'werft' ? werft(w) : w.art === 'badehotel' ? badehotel() : w.art === 'giebelreihe' ? giebelreihe(w) : w.art === 'eisturm' ? eisturm(w) : w.art === 'treppenkirche' ? treppenkirche(w) : w.art === 'festung' ? festung(w) : w.art === 'burg' ? burg(w) : w.art === 'palastfront' ? palastfront(w) : w.art === 'tempel' ? tempel(w) : w.art === 'schloss' ? schloss(w) : w.art === 'schaft' ? schaft(w) : w.art === 'gitterturm' ? gitterturm(w) : w.art === 'kuppel' ? kuppel(w) : w.art === 'kirche' ? kirche(w) : w.art === 'achteckturm' ? achteckturm(w) : w.art === 'semaphor' ? semaphor(w) : w.art === 'segelkirche' ? segelkirche(w) : w.art === 'achteck' ? achteck(w) : w.art === 'kirchturm' ? kirchturm(w) : w.art === 'wehrturm' ? wehrturm(w) : w.art === 'glockenturm' ? glockenturm(w) : w.art === 'bake' ? bake() : w.art === 'leuchtturm' ? leuchtturm(w) : w.art === 'stadttor' ? stadttor(w) : w.art === 'dock' ? dock(w) : kran(w, i);
     o.position.set(w.x, (felsHoehe(liste, w.x, w.y) ?? boden(w.x, w.y)) - 0.3, -w.y);
     o.rotation.y = (w.psiDeg * Math.PI) / 180;
     // Arena und Kräne in Pula haben eigenes Licht
