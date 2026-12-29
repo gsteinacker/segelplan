@@ -70,7 +70,7 @@ const ORTE: Ort[] = [
   { id: 'krane', hafen: 'pula', ort: [100, -110], nah: 500, laden: sprich('krane') },
   // Regatten und Klassikertreffen (Wunsch des Eigners)
   ...([['vindoe', 'aeroeskoebing'], ['silverrudder', 'svendborg'], ['silverrudder', 'svendborg-stadt'], ['oehavet', 'faaborg'], ['rumregatta', 'flensburg-museum'], ['nordseewoche', 'helgoland'],
-    ['klipperrace', 'enkhuizen'], ['skutsjes', 'stavoren'], ['skutsjes', 'lemmer'], ['viska', 'vis'], ['batana', 'rovinj'], ['giftbude', 'schleimuende']] as const).map(([id, hafen]): Ort => ({ id, hafen, ort: [0, 0], nah: 2000, wenn: fest, laden: sprich(id) })),
+    ['klipperrace', 'enkhuizen'], ['skutsjes', 'stavoren'], ['skutsjes', 'lemmer'], ['viska', 'vis'], ['batana', 'rovinj'], ['giftbude', 'schleimuende'], ['gravensteiner', 'graasten']] as const).map(([id, hafen]): Ort => ({ id, hafen, ort: [0, 0], nah: 2000, wenn: fest, laden: sprich(id) })),
   { id: 'classicweek', hafen: 'dyvig', ort: [0, 0], nah: 2000, wenn: (b) => b.ankert, laden: sprich('classicweek') },
   { id: 'almanak', hafen: 'medemblik', ort: [0, 0], nah: 2000, wenn: fest, laden: sprich('almanak') },
 ];

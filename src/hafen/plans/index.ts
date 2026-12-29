@@ -839,6 +839,16 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Klappbrücke öffnet sich das Nybøl Nor mit seinen alten Ziegeleien. Die Brücke öffnet hier kurz nach deiner Ankunft, in Wirklichkeit zu festen Zeiten oder auf Anmeldung. ${OSTSEE}`,
   },
   {
+    id: 'graasten', name: 'Gråsten', laden: () => import('./graasten.json'), naturufer: true, dunst: 0.0005, flaggen: FOERDE, hausfarben: ZIEGEL_FARBEN,
+    start: { x: 400, y: -880, psiDeg: 118 }, startAufgabe: { x: 130, y: -340, psiDeg: 116 },
+    // Betonntes Fahrwasser aus dem Nybøl Nor zum Stadthafen (5 m laut visitdenmark.com, gelesen 2026-12-29), Abzweig zur Marina Fiskenæs (dort 1,2 bis 2,5 m)
+    fairways: [{ line: [[400, -880], [255, -620], [130, -340], [57, -188], [34, -108], [48, -55], [85, -22], [170, -14]], w: 22, depth: 4.5 },
+      { line: [[130, -340], [250, -290], [350, -245], [398, -225], [394, -175]], w: 16, depth: 2.5 }],
+    box: [394, -180], boxText: 'an den Stegen der Marina Fiskenæs',
+    quay: [100, 0], quayText: 'am Kai im Stadthafen',
+    hinweis: `Hinter der Egernsunder Brücke, ganz am Ende des Nybøl Nor. Folge den Tonnen zum Kai der Stadt oder bieg vorher nach Osten zur Marina ab. ${OSTSEE}`,
+  },
+  {
     id: 'marinaminde', name: 'Marina Minde', laden: () => import('./marinaminde.json'), naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: wind([[3011, -2888]]),
     start: { x: -260, y: 430, psiDeg: -40 },
     fairways: [{ line: [[-260, 430], [-90, 325], [-27, 268], [-30, 214], [0, 155], [48, 80]], w: 16, depth: 3 }],

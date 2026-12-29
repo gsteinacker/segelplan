@@ -114,6 +114,7 @@ const HARBORS: Def[] = [
     // Store Okseø 18 m, Lille Okseø 8 m (lex.dk/Okseøerne, gesehen 2026-12-28)
     fein: { ufer: 12, feuer: 'foerde', hoechst: [[420, 20, 330, 18], [0, 10, 220, 8]] } },
   { id: 'egernsund', name: 'Egernsund', bbox: [54.8990, 9.5870, 54.9170, 9.6170], harbourDepth: 3.0, ddm: 'egernsund', stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
+  { id: 'graasten', name: 'Gråsten', bbox: [54.9105, 9.5830, 54.9275, 9.6120], harbourDepth: 3.0, ddm: 'graasten', stadt: 40, fein: { ufer: 12, feuer: 'foerde' }, bloecke: true },
   { id: 'marinaminde', name: 'Marina Minde', bbox: [54.8880, 9.6010, 54.9030, 9.6320], harbourDepth: 3.0, ddm: 'marinaminde', stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'hoeruphav', name: 'Høruphav', bbox: [54.8990, 9.8750, 54.9130, 9.9030], harbourDepth: 3.0, ddm: 'hoeruphav', stadt: 40, fein: { ufer: 12, feuer: 'foerde' } },
   { id: 'soenderborg', name: 'Sønderborg', bbox: [54.8930, 9.7760, 54.9130, 9.8060], harbourDepth: 3.0, ddm: 'soenderborg', ursprung: [54.898500, 9.795000], stadt: 40, fein: { ufer: 12, feuer: 'daenemark' }, bloecke: true, ohne: [2415351] },

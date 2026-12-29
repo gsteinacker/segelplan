@@ -27,7 +27,7 @@ const LAND: Record<string, Speise> = {
 };
 /** Bier der Gegend: Fuglsang aus Haderslev*, Albani aus Odense, Flens, Astra, Beck’s, Jever */
 const BIER: [string, string[]][] = [
-  ['Fuglsang', ['soenderborg', 'soenderborg-stadt', 'dyvig', 'hoeruphav', 'egernsund', 'marinaminde']],
+  ['Fuglsang', ['soenderborg', 'soenderborg-stadt', 'dyvig', 'hoeruphav', 'egernsund', 'graasten', 'marinaminde']],
   ['Albani', ['faaborg', 'faaborg-stadt', 'svendborg', 'svendborg-stadt', 'troense', 'thuroebund', 'kerteminde', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'korshavn']],
   ['Flens', ['flensburg', 'flensburg-museum', 'langballigau', 'quellental', 'bockholmwik', 'wackerballig', 'schleimuende', 'maasholm']],
   ['Angeliter Dunkel', ['gelting']],

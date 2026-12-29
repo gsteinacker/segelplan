@@ -26,8 +26,8 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/?hafen=stromkaje&zeit=tag', text: 'An die Stromkaje' },
   },
   {
-    datum: '2026-12-29', app: 'Hafenkino', titel: 'In die Schlei: Schleimünde und Maasholm',
-    text: 'Am grün-weißen Leuchtturm vorbei geht es von der Ostsee in die Schlei. Mach im kleinen Hafen der Lotseninsel fest oder im Fischerdorf Maasholm. Dort gibt es Currywurst, sobald die Leinen fest sind.',
+    datum: '2026-12-29', app: 'Hafenkino', titel: 'Neu an der Förde: Schleimünde, Maasholm und Gråsten',
+    text: 'Am grün-weißen Leuchtturm vorbei geht es von der Ostsee in die Schlei. Mach im kleinen Hafen der Lotseninsel fest oder im Fischerdorf Maasholm. Dort gibt es Currywurst, sobald die Leinen fest sind. Hinter der Egernsunder Brücke kommt Gråsten dazu, die Heimat des Gravensteiner Apfels.',
     bild: { name: 'schleimuende', alt: 'Segelboot vor dem grün-weißen Leuchtturm Schleimünde auf der Nordmole' },
     link: { href: '/hafenkino/?hafen=schleimuende&zeit=tag', text: 'Nach Schleimünde' },
   },
