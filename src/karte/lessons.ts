@@ -2481,7 +2481,8 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
   const out: Partial<Record<Key, Res>> = {};
   const val: Partial<Record<Key, number>> = {};
   const B = (k: Key) => T.given[k] ?? val[k] ?? T.truth[k]!;      // Grundlage: eigene Werte, sonst die richtigen
-  const R = (k: Key) => T.given[k] ?? T.truth[k]!;                 // richtige Grundlage
+  // richtige Grundlage; ein als richtig gewerteter Wert (z. B. zulässige zweite Ablenkung) gilt mit
+  const R = (k: Key) => T.given[k] ?? (out[k]?.state === 'ok' && val[k] !== undefined ? val[k]! : T.truth[k]!);
   const order = workOrder(L);
   const chart = new Set([...(L.fromChart ?? []), ...(Object.keys(L.tol ?? {}) as Key[])]);
 

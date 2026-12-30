@@ -33,7 +33,7 @@ export const ablAt = (mgk: number) => entry(Math.round(norm(mgk) / DEV_STEP)).ab
 /** zulässige Werte: nächster Eintrag; liegt der Kurs fast mittig zwischen zwei Einträgen, beide */
 export function ablSet(mgk: number): number[] {
   const f = norm(mgk) / DEV_STEP, lo = Math.floor(f), frac = f - lo;
-  if (frac > 0.36 && frac < 0.64) return [...new Set([entry(lo).abl, entry(lo + 1).abl])];
+  if (frac > 0.4 && frac < 0.6) return [...new Set([entry(lo).abl, entry(lo + 1).abl])];
   return [ablAt(mgk)];
 }
 /** vom mwK zum MgK: Ablenkung zunächst beim mwK nehmen, dann beim errechneten MgK nachsehen */
