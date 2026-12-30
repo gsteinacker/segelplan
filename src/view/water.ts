@@ -29,6 +29,9 @@ export interface Water {
     uSee: { value: THREE.Vector4[] };
     uSeeMole: { value: THREE.Vector3 };
     uSeeEnden: { value: THREE.Vector2 };
+    uStufe: { value: THREE.Vector4 };
+    uStufeMass: { value: THREE.Vector2 };
+    uStufeZeige: { value: THREE.Vector3 };
   };
   /** Gerstner-Wellen und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
   setFotoreal: (an: boolean) => void;
@@ -41,6 +44,12 @@ export interface Water {
   setSchwell: (s: SchwellWerte[]) => void;
   /** Seegang von See her, hinter der Mole schwächer; null = aus */
   setSeegang: (s: SeeWerte | null) => void;
+  /** Schleuse mit Wasser auf eigener Höhe je Bereich (unten, Kammer, oben); null = ein Wasserspiegel. Lage im Plan (x, y, psi), halbe Länge und Breite der Kammer */
+  setStufen: (k: { x: number; y: number; psi: number; l: number; w: number } | null) => void;
+  /** Höhe (m) des Wassers je Bereich über dem Hauptwasser: unten, Kammer, oben */
+  setStufenHoehen: (d: [number, number, number]) => void;
+  /** Beim Rendern vor dem Hauptwasser: zeigt nur die Bereiche auf seiner Höhe */
+  vorHauptwasser: () => void;
 }
 /** Seegang, Maße wie seeWerte() in src/physics/seegang.ts */
 export interface SeeWerte { wellen: number[][]; mole: number[]; enden: number[] }
@@ -157,6 +166,9 @@ export function makeWater(): Water {
     uSee: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1, 0, 0)) },
     uSeeMole: { value: new THREE.Vector3() },
     uSeeEnden: { value: new THREE.Vector2() },
+    uStufe: { value: new THREE.Vector4() },
+    uStufeMass: { value: new THREE.Vector2() },
+    uStufeZeige: { value: new THREE.Vector3(1, 1, 1) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -271,7 +283,16 @@ export function makeWater(): Water {
           return (noiseGrad(a) * 2.3 + noiseGrad(b) * 3.7 * 0.6) * 0.035;
         }
       #endif
+      #ifdef STUFEN
+        uniform vec4 uStufe; uniform vec2 uStufeMass; uniform vec3 uStufeZeige;
+      #endif
       void main() {
+        #ifdef STUFEN
+          // Schleuse: unten, Kammer, oben; dieses Netz zeichnet nur die Bereiche auf seiner Höhe
+          vec2 stP = vec2(vWorld.x, -vWorld.z) - uStufe.xy; float sa = dot(stP, uStufe.zw), sq = dot(stP, vec2(-uStufe.w, uStufe.z));
+          float zeige = sa > uStufeMass.x ? uStufeZeige.z : sa > -uStufeMass.x && abs(sq) < uStufeMass.y ? uStufeZeige.y : uStufeZeige.x;
+          if (zeige < 0.5) discard;
+        #endif
         vec3 V = normalize(cameraPosition - vWorld);
         vec2 q = vWorld.xz + uFlow;
         vec3 nw = vNormal;
@@ -406,5 +427,21 @@ export function makeWater(): Water {
     if (s) mat.defines.SEEGANG = ''; else delete mat.defines.SEEGANG;
     mat.needsUpdate = true;
   };
-  return { mesh, uniforms, setFotoreal, setZeit, setWolken, setSpiegel, setSchwell, setSeegang, setWeite };
+  // Wasser der anderen Bereiche einer Schleuse auf eigener Höhe: dasselbe Netz und Material, je Bereich ein Kind des Hauptwassers
+  const hoehen: [number, number, number] = [0, 0, 0], zusatz = [0, 1, 2].map((i) => {
+    const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.visible = false; m.frustumCulled = false;
+    m.onBeforeRender = () => { uniforms.uStufeZeige.value.set(+(i === 0), +(i === 1), +(i === 2)); mat.uniformsNeedUpdate = true; };
+    mesh.add(m); return m;
+  });
+  const gleich = (i: number) => Math.abs(hoehen[i]) < 1e-3;
+  const vorHauptwasser = () => { if (!('STUFEN' in mat.defines)) return; uniforms.uStufeZeige.value.set(+gleich(0), +gleich(1), +gleich(2)); mat.uniformsNeedUpdate = true; };
+  const setStufenHoehen = (d: [number, number, number]) => {
+    d.forEach((v, i) => { hoehen[i] = v; zusatz[i].position.y = v; zusatz[i].visible = 'STUFEN' in mat.defines && !gleich(i); });
+  };
+  const setStufen = (k: { x: number; y: number; psi: number; l: number; w: number } | null) => {
+    if (k) { uniforms.uStufe.value.set(k.x, k.y, Math.cos(k.psi), Math.sin(k.psi)); uniforms.uStufeMass.value.set(k.l, k.w); }
+    if (('STUFEN' in mat.defines) !== !!k) { if (k) mat.defines.STUFEN = ''; else delete mat.defines.STUFEN; mat.needsUpdate = true; }
+    setStufenHoehen([0, 0, 0]);
+  };
+  return { mesh, uniforms, setFotoreal, setZeit, setWolken, setSpiegel, setSchwell, setSeegang, setWeite, setStufen, setStufenHoehen, vorHauptwasser };
 }

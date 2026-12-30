@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { entlang, KAI, ortsHoehe, STRASSEN, ufer } from '../hafen/foerdeby';
+import { entlang, hoeheMit, KAI, ortsHoehe, rinnenAbstand, STRASSEN, ufer, type OrtLage } from '../hafen/foerdeby';
 import type { Harbor } from '../hafen/harbor';
 import { baueBildbaeume, type Bildbaum } from './baumbild';
 import { Figur, HALTUNG } from './figur';
@@ -14,6 +14,9 @@ import { buildAbstellplaetze } from './parkplatz';
 // stehen genau auf den Grundrissen aus `buildHarbor` (harbor.ts), damit Windschutz und Vorführungen gleich bleiben; alles andere liegt dahinter.
 
 const HINTEN = 41.8;
+/** Gelände des Orts, mit der Rinne der Schleuse, falls sie hier liegt (gesetzt in baueFoerdeby) */
+let hoehe = ortsHoehe, lage: OrtLage | null = null;
+const inRinne = (x: number, y: number, r: number) => !!lage && rinnenAbstand(lage, x, y) < r;
 const zufall = (k: number) => { const v = Math.sin(k * 127.1 + 11.7) * 43758.5; return v - Math.floor(v); };
 const weich = (a: number, b: number, v: number) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
@@ -29,7 +32,7 @@ function gelaende(): THREE.Mesh {
   const x0 = -520, x1 = 520, y1 = 520, nx = 208, ny = 96, pos: number[] = [], col: number[] = [], idx: number[] = [], c = new THREE.Color();
   const wiese = new THREE.Color('#6f8a45'), korn = new THREE.Color('#b9a457'), sand = new THREE.Color('#d8c79c'), pflaster = new THREE.Color('#a39d92');
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const t = j / ny, x = x0 + ((x1 - x0) * i) / nx, y = HINTEN - 10 * +(Math.abs(x) > 74) + (y1 - HINTEN) * t * t * 0.7 + (y1 - HINTEN) * t * 0.3, z = ortsHoehe(x, y);
+    const t = j / ny, x = x0 + ((x1 - x0) * i) / nx, y = HINTEN - 10 * +(Math.abs(x) > 74) + (y1 - HINTEN) * t * t * 0.7 + (y1 - HINTEN) * t * 0.3, z = hoehe(x, y);
     // Felder oben am Hang, je 90 m eine Frucht
     const feld = zufall(Math.floor((x + y * 0.3) / 95) * 7 + Math.floor((y - x * 0.15) / 80) * 31);
     c.copy(wiese).multiplyScalar(0.85 + 0.25 * zufall(i * 3.1 + j * 17.3)); if (y > 200) c.lerp(feld > 0.55 ? korn : feld > 0.3 ? new THREE.Color('#87a04a') : wiese, 0.7);
@@ -45,11 +48,14 @@ function gelaende(): THREE.Mesh {
 function strassen(): THREE.Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], teer = new THREE.Color('#77777a'), sand = new THREE.Color('#b3a582'), c = new THREE.Color();
   STRASSEN.forEach((l, n) => {
-    const punkte = entlang(l, 3); punkte.forEach(({ x, y }, i) => {
+    const punkte = entlang(l, 3); let vorher = false; punkte.forEach(({ x, y }, i) => {
+      // an Schleuse und Kanal endet die Straße auf beiden Seiten
+      if (inRinne(x, y, 12)) { vorher = false; return; }
       // Richtung aus den Nachbarn, damit das Band in den Biegungen nicht reißt
       const a = punkte[Math.max(0, i - 2)], b = punkte[Math.min(punkte.length - 1, i + 2)], w = Math.atan2(b.y - a.y, b.x - a.x), br = 2.6 - 1 * weich(165, 210, y); c.copy(teer).lerp(sand, weich(165, 205, y));
-      for (const s of [-1, 0, 1]) { const u = x - s * br * Math.sin(w), v = y + s * br * Math.cos(w); pos.push(u, ortsHoehe(u, v) + 0.1 + 0.01 * n, -v); col.push(c.r, c.g, c.b); }
-      if (i) { const k = pos.length / 3 - 6; for (const q of [k, k + 1]) idx.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); }
+      for (const s of [-1, 0, 1]) { const u = x - s * br * Math.sin(w), v = y + s * br * Math.cos(w); pos.push(u, hoehe(u, v) + 0.1 + 0.01 * n, -v); col.push(c.r, c.g, c.b); }
+      if (vorher) { const k = pos.length / 3 - 6; for (const q of [k, k + 1]) idx.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); }
+      vorher = true;
     });
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -57,8 +63,8 @@ function strassen(): THREE.Mesh {
 }
 
 /** Wohnhaus im Ort: Mitte, Drehung, Front × Tiefe, Traufhöhe */
-function haus(netz: Netz, k: number, x: number, y: number, dreh: number, b: number, t: number, h: number, wand: string, dach: string, stil: 'dkStadt' | 'dkZiegel' | 'dkFach' = 'dkStadt') {
-  const c = Math.cos(dreh), s = Math.sin(dreh), o = ([u, v, q]: P3): P3 => [x + c * u - s * v, y + s * u + c * v, q], boden = Math.min(...[[-b, -t], [b, -t], [b, t], [-b, t]].map(([u, v]) => ortsHoehe(x + (c * u - s * v) / 2, y + (s * u + c * v) / 2))) + 0.25;
+function haus(netz: Netz, k: number, x: number, y: number, dreh: number, b: number, t: number, h: number, wand: string, dach: string, stil: 'dkStadt' | 'dkZiegel' | 'dkFach' = 'dkStadt', auf?: number) {
+  const c = Math.cos(dreh), s = Math.sin(dreh), o = ([u, v, q]: P3): P3 => [x + c * u - s * v, y + s * u + c * v, q], boden = auf ?? Math.min(...[[-b, -t], [b, -t], [b, t], [-b, t]].map(([u, v]) => hoehe(x + (c * u - s * v) / 2, y + (s * u + c * v) / 2))) + 0.25;
   const f = boden - 1.4, tr = boden + h, r = tr + (t / 2) * 0.95, B = b / 2, T = t / 2, w = (p: P3[]) => netz.wand(p.map(o), boden, tr, stil, k, wand), d = (p: P3[]) => netz.dach(p.map(o), dach);
   w([[-B, -T, f], [B, -T, f], [B, -T, tr], [-B, -T, tr]]); w([[B, T, f], [-B, T, f], [-B, T, tr], [B, T, tr]]);
   w([[B, -T, f], [B, T, f], [B, T, tr], [B, 0, r], [B, -T, tr]]); w([[-B, T, f], [-B, -T, f], [-B, -T, tr], [-B, 0, r], [-B, T, tr]]);
@@ -67,7 +73,7 @@ function haus(netz: Netz, k: number, x: number, y: number, dreh: number, b: numb
 
 /** Dorfkirche auf dem Hügel, weiß gekalkt mit spitzem Turm: Merkpunkt beim Einlaufen */
 function kirche(netz: Netz, x: number, y: number) {
-  const z = ortsHoehe(x, y) - 0.3, w = (x0: number, y0: number, x1: number, y1: number, h: number) => ([[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]] as const).forEach(([a, b, c, d], i) => netz.wand([[a, b, z], [c, d, z], [c, d, z + h], [a, b, z + h]], z, z, 'dkStadt', 900 + i, '#efe9dc'));
+  const z = hoehe(x, y) - 0.3, w = (x0: number, y0: number, x1: number, y1: number, h: number) => ([[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]] as const).forEach(([a, b, c, d], i) => netz.wand([[a, b, z], [c, d, z], [c, d, z + h], [a, b, z + h]], z, z, 'dkStadt', 900 + i, '#efe9dc'));
   haus(netz, 910, x + 13, y, 0, 18, 9, 6.5, '#efe9dc', '#a4492f'); w(x - 3, y - 3, x + 3, y + 3, 17);
   for (const [a, b, c, d] of [[-3.3, -3.3, 3.3, -3.3], [3.3, -3.3, 3.3, 3.3], [3.3, 3.3, -3.3, 3.3], [-3.3, 3.3, -3.3, -3.3]]) netz.dach([[x + a, y + b, z + 17], [x + c, y + d, z + 17], [x, y, z + 32]], '#4c5a58');
 }
@@ -134,6 +140,7 @@ function mast(teile: THREE.BufferGeometry[], x: number, y: number) {
 
 export function baueFoerdeby(h: Harbor): THREE.Group {
   const g = new THREE.Group(), teile: THREE.BufferGeometry[] = [], netz = new Netz(); g.name = 'foerdeby';
+  lage = h.ortLage ?? null; hoehe = hoeheMit(lage);
   g.add(gelaende(), strassen());
   // ── am Kai: dieselben Grundrisse wie bisher ──
   const fake = { ...h, hoehen: undefined, wahrzeichen: undefined, haeuser: { land: 'dk', geschosse: [1, 2] }, areas: [{ kind: 'land', top: KAI, pts: [] }],
@@ -141,7 +148,7 @@ export function baueFoerdeby(h: Harbor): THREE.Group {
       { von: [-62, 35], bis: [-34, 35], tief: 6.5, haeuser: [{ b: 6.5, h: 5.4, wand: '#e3b04b', dach: '#a4492f', giebel: true }, { b: 7.5, h: 5.8, wand: '#f1eadb', dach: '#8d3f2b', zwerch: [[0.5, 3]] }, { b: 6, h: 5.2, wand: '#7fa3ad', dach: '#a4492f', giebel: true }, { b: 8, h: 5.6, wand: '#c4694c', dach: '#6b3527', ziegel: true, markise: '#3f7a5a' }] },
       { von: [38, 34.5], bis: [62, 34.5], tief: 7, haeuser: [{ b: 7.5, h: 5.2, wand: '#9c2f24', dach: '#3b4146', giebel: true }, { b: 8.5, h: 6, wand: '#efe3c4', dach: '#a4492f', fach: true }, { b: 8, h: 6.4, wand: '#d98a5b', dach: '#8d3f2b', giebel: true }] },
     ],
-    gastro: [{ art: 'tische', x: -9.8, y: 34.1, n: 3, a: [2, 0], platte: '#efe6d2', schirme: 2, schirm: '#f1efe8', gaeste: 0.6 }, { art: 'tische', x: -33, y: 33.6, n: 2, a: [2.2, 0], platte: '#8a6a48', baenke: true, gaeste: 0.6 }, { art: 'strandkoerbe', orte: [[96, 53], [101, 54.5], [107, 54], [113, 56], [-99, 54], [-106, 55.5]], dreh: -90 }],
+    gastro: [{ art: 'tische', x: -9.8, y: 34.1, n: 3, a: [2, 0], platte: '#efe6d2', schirme: 2, schirm: '#f1efe8', gaeste: 0.6 }, { art: 'tische', x: -33, y: 33.6, n: 2, a: [2.2, 0], platte: '#8a6a48', baenke: true, gaeste: 0.6 }, { art: 'strandkoerbe', orte: ([[96, 53], [101, 54.5], [107, 54], [113, 56], [-99, 54], [-106, 55.5]] as [number, number][]).filter(([x, y]) => !inRinne(x, y, 30)), dreh: -90 }],
     abstellplatz: [{ art: 'autos', x: 40, y: 47, n: 7, a: [2.8, 0], dreh: 90, frei: 0.3 }, { art: 'boote', x: 19, y: 47, n: 4, a: [4.4, 0.2], dreh: -90 }],
   } as unknown as Harbor;
   baueHauszeilen(fake, netz, g); g.add(buildGastro(fake), buildAbstellplaetze(fake));
@@ -154,7 +161,7 @@ export function baueFoerdeby(h: Harbor): THREE.Group {
   mast(teile, MAST.x, MAST.y);
   // ── der Ort dahinter ──
   const wand = ['#f1eadb', '#e3b04b', '#c4694c', '#f3f0e8', '#d9b48a', '#9db4b0', '#b5553c', '#efe3c4', '#e7c9b0'], dach = ['#a4492f', '#8d3f2b', '#b0563a', '#5b4038', '#4a4f52'], orte: [number, number, number][] = [];
-  const frei = (x: number, y: number, r: number) => orte.every(([a, b, q]) => Math.hypot(a - x, b - y) > q + r);
+  const frei = (x: number, y: number, r: number) => !inRinne(x, y, r + 9) && orte.every(([a, b, q]) => Math.hypot(a - x, b - y) > q + r);
   orte.push([-66, 122, 17], [26, 48, 13], [50, 47, 5], [42, 47, 5], [58, 47, 5]); for (const l of STRASSEN) for (const p of entlang(l, 3)) orte.push([p.x, p.y, 2.4]);
   let k = 60;
   for (const [y0, n, breit] of [[56, 13, 160], [76, 14, 200], [98, 14, 230], [122, 12, 240], [148, 10, 260]] as const) for (let i = 0; i < n; i++) {
@@ -162,10 +169,15 @@ export function baueFoerdeby(h: Harbor): THREE.Group {
     const l = 8 + 4 * zufall(k + 1), t = 6.4 + 1.4 * zufall(k + 2); orte.push([x, y, 6]);
     haus(netz, k, x, y, (zufall(k + 3) < 0.35 ? Math.PI / 2 : 0) + 0.16 * (zufall(k + 4) - 0.5), l, t, zufall(k + 5) < 0.4 ? 5.4 : 3.1, wand[Math.floor(zufall(k + 6) * wand.length)], dach[Math.floor(zufall(k + 7) * dach.length)], zufall(k + 8) < 0.16 ? 'dkFach' : 'dkStadt');
   }
-  kirche(netz, -72, 122); netz.bauen(g);
+  kirche(netz, -72, 122);
+  // Wärterhaus auf der Mauer der Schleuse (erstes Haus des Plans)
+  if (lage) { const w = h.buildings[0], x = (w.x0 + w.x1) / 2 - lage.dx, y = (w.y0 + w.y1) / 2 - lage.dy; haus(netz, 950, x, y, Math.PI / 2, w.y1 - w.y0, w.x1 - w.x0, 3.1, w.color, w.roof, 'dkStadt', lage.krone + 0.1);
+    // Namensschild an der Wand zur Kammer
+    const sch = schild('Schleuse Fördeby', 6.4, 1.1, '#f7f2e2', '#1f3f57'); sch.rotation.y = -Math.PI / 2; sch.position.set(x - (w.x1 - w.x0) / 2 - 0.12, lage.krone + 2.3, -y); g.add(sch); }
+  netz.bauen(g);
   // ── Bäume: im Ort einzeln, am Hang Buchenwald ──
   const baeume: Bildbaum[] = [], gruen = ['#5f7a35', '#6c8a3c', '#4f6d30', '#77904a'];
-  const baum = (x: number, y: number, hoch: number, i: number, strauch = false) => baeume.push({ x, y, z: ortsHoehe(x, y) - 0.2, hoch, breit: hoch * (0.75 + 0.3 * zufall(i + 1)), t: zufall(i + 2), strauch, farbe: new THREE.Color(gruen[Math.floor(zufall(i + 3) * 4)]) });
+  const baum = (x: number, y: number, hoch: number, i: number, strauch = false) => baeume.push({ x, y, z: hoehe(x, y) - 0.2, hoch, breit: hoch * (0.75 + 0.3 * zufall(i + 1)), t: zufall(i + 2), strauch, farbe: new THREE.Color(gruen[Math.floor(zufall(i + 3) * 4)]) });
   for (let i = 0; i < 260; i++) { const x = -140 + 280 * zufall(i + 1000), y = 47 + 125 * zufall(i + 1300); if (Math.abs(x) > 74 && y < ufer(x) + 26) continue; if (frei(x, y, 3.2)) { const st = zufall(i + 1600) < 0.4; baum(x, y, st ? 2.4 : 6 + 5 * zufall(i + 1700), i + 2000, st); orte.push([x, y, 1.5]); } }
   for (let i = 0; i < 1500; i++) { const x = -500 + 1000 * zufall(i + 5000), y = 150 + 340 * zufall(i + 7000), w = Math.sin(x * 0.014 + 1.3) + Math.sin(y * 0.019 + x * 0.006), rand = Math.abs(x) > 150 && y > ufer(x) + 34; if (w > 0.35 || (rand && w > -0.2)) if (frei(x, y, 4)) baum(x, y, 13 + 6 * zufall(i + 9000), i + 11000); }
   g.add(baueBildbaeume(baeume));

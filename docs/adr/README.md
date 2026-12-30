@@ -56,3 +56,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0046](0046-startbildschirm-mit-fotokacheln.md) | Hafenkino: Startbildschirm mit Fotokacheln | angenommen |
 | [0047](0047-fernes-ufer-und-ferne-feuer.md) | Hafenkino: feines Gelände, das Ufer jenseits des Hafens und ferne Feuer | angenommen |
 | [0048](0048-uebungen-nach-manoevern-mit-segellehrer.md) | Hafenkino: Übungen nach Manövern, mit Segellehrer in Sprechblasen | angenommen |
+| [0049](0049-schleuse-mit-zwei-wasserstaenden.md) | Hafenkino: Schleuse in Fördeby mit zwei sichtbaren Wasserständen | angenommen |

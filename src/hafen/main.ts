@@ -57,7 +57,7 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { ladeSchalter, probeText } from '../ui/schalter';
+import { an, ladeSchalter, probeText } from '../ui/schalter';
 import { aufgabenAuftrag, lehrer as baueLehrer, lesezeit } from './lehrer';
 import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
@@ -119,7 +119,7 @@ const st = {
   paused: false,
   crew: CREW,
   /** Segelboote: Start mit gesetzten Segeln oder unter Maschine */
-  antrieb: 'segel' as 'segel' | 'motor',
+  antrieb: (params.get('hafen')?.startsWith('schleuse') ? 'motor' : 'segel') as 'segel' | 'motor',
   steering: 'rad' as Steering,
   /** Schoten: null = Autotrimm, sonst Schotwinkel (°) */
   sheet: { head: null, main: null, mizzen: null } as Record<SheetGroup, number | null>,
@@ -170,8 +170,8 @@ function applySails() {
 /** je Hafen und Boot nur einmal gebaut: große Häfen kosten spürbar Zeit; am fertigen Hafen ändert niemand etwas */
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string, belegung: Belegung = 'normal'): Harbor {
-  const key = `${id}/${bootId}/${belegung}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b, id === 'schwimmsteg'));
+  const ort = id.startsWith('schleuse') && an('schleuse-foerdeby'), key = `${id}/${bootId}/${belegung}${ort ? '/ort' : ''}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse', ort) : buildHarbor(b, id === 'schwimmsteg'));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -991,9 +991,25 @@ function stelleSchleuse() {
   if (tore) wegDamit(tore.group);
   schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
   tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
-  if (tore) tore.group.position.y = -schleuse!.stand;
+  if (tore && !harbor.ortLage) tore.group.position.y = -schleuse!.stand;
   if (tore) stage.scene.add(tore.group);
-  mooring.wasser = schleuse?.ueber ?? null;
+  const k = harbor.ortLage ? harbor.schleuse : null;
+  stage.water.setStufen(k ? { x: k.x, y: k.y, psi: k.psi, l: k.l / 2, w: k.w / 2 + 0.5 } : null);
+  if (schleuse && harbor.ortLage) stelleSchleusenbild(); else mooring.wasser = schleuse?.ueber ?? null;
+}
+/** Wasserstand unter dem Boot über dem Bezug der Höhen. In Fördeby liegen Ober- und Unterwasser sichtbar auf eigener Höhe (ADR 0049):
+ *  Das Bild folgt dem Wasser unter dem Boot, sonst wie bisher dem in der Kammer (ADR 0033) */
+function schleusenPegel(): number {
+  const s = schleuse!, k = s.k;
+  if (!harbor.ortLage) return s.ueber;
+  const a = (sim.x - k.x) * Math.cos(k.psi) + (sim.y - k.y) * Math.sin(k.psi);
+  return (a > k.l / 2 ? k.hub : a < -k.l / 2 ? 0 : s.stand) - (k.bezug ?? 0);
+}
+function stelleSchleusenbild() {
+  const s = schleuse!, p = schleusenPegel(), b = s.k.bezug ?? 0;
+  mooring.wasser = festTiefer = mooringView.tiefer = p;
+  harborView.setWasserstand(p); tore!.group.position.y = -(p + b); tore!.update();
+  if (harbor.ortLage) stage.water.setStufenHoehen([0 - b - p, s.stand - b - p, s.k.hub - b - p]);
 }
 /** Krängung (rad, nur Bild), weil das Boot beim Absinken in den Leinen hängt; Zeiten für die Zuschauer */
 let gehangen = false, liegtT = 0;
@@ -1027,7 +1043,7 @@ function updateSchleuse(dt: number) {
   }
   const e = schleuse.update(dt, umriss, Math.hypot(sim.u, sim.v), mooring.anyFast());
   if (e) showToast(e, 'info');
-  mooring.wasser = festTiefer = mooringView.tiefer = schleuse.ueber;
+  mooring.wasser = festTiefer = mooringView.tiefer = schleusenPegel();
   aufhaengen(dt);
   // glatt geschleust: vorsichtiges Lob
   if (e?.startsWith('Grün') && schleuse.drin(umriss) && maxBump < 0.8 * KN && !gehangen) zuschauer?.reagiere('lob');
@@ -1040,7 +1056,7 @@ function updateSchleuse(dt: number) {
     if (querT > 2) { querT = -40; zuschauer.reagiere('quer'); } else if (kreuzT > 2) { kreuzT = -60; zuschauer.reagiere('kreuz'); }
   }
   // Bild nur bei Änderung nachstellen
-  if (schleuse.phase !== 'offen' || e) { harborView.setWasserstand(schleuse.ueber); tore!.group.position.y = -schleuse.stand; tore!.update(); }
+  if (schleuse.phase !== 'offen' || e || harbor.ortLage) stelleSchleusenbild();
 }
 function environment(t: number): Environment {
   // Böen: langsame Schwankung aus überlagerten Sinuswellen (Stärke und etwas Richtung)
@@ -1461,7 +1477,7 @@ function stellenLink(s: Stelle): string {
 }
 const oeffneStellen = stelleDialog({
   jetzt: stelleJetzt, link: stellenLink, liste: gemerkte, speichere, name: saubererName,
-  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id === 'schleuse' ? 'Übungsschleuse' : 'Fördeby (Übungshafen)'),
+  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id === 'schleuse' ? (an('schleuse-foerdeby') ? 'Fördeby – Schleuse' : 'Übungsschleuse') : 'Fördeby (Übungshafen)'),
   anhalten: () => { const vorher = st.paused; setPaused(true); keys.clear(); return () => setPaused(vorher); },
   gemerkt: () => zaehle('stelle', 'gemerkt'), geteilt: () => zaehle('stelle', 'geteilt'),
 });

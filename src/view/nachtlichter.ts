@@ -1,4 +1,4 @@
-import { ortsHoehe } from '../hafen/foerdeby';
+import { ortsHoeheIm } from '../hafen/foerdeby';
 import * as THREE from 'three';
 import type { Zeit } from './tageszeit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -180,7 +180,7 @@ export class Nachtlichter {
     // Übungshafen: Lichter der Stadt dahinter, erfunden, dazwischen ein paar rote und grüne, die keine Feuer sind (Werbung, Ampeln)
     if (!h.areas.length) {
       const kante = h.bounds.y1, zufall = (k: number) => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
-      for (let k = 0; k < 54; k++) { const x = (zufall(k) - 0.5) * 620, y = kante + 25 + zufall(k + 100) * 260; fest(x, y, h.ort ? ortsHoehe(x, y) + 2.5 + 2 * zufall(k + 200) : 4 + zufall(k + 200) * 13, k % 18 === 5 ? FARBE.R : k % 18 === 11 ? FARBE.G : zufall(k + 300) < 0.6 ? FARBE.warm : FARBE.W, 0.22 + 0.3 * zufall(k + 400), 0.45, -kante + 12); }
+      for (let k = 0; k < 54; k++) { const x = (zufall(k) - 0.5) * 620, y = kante + 25 + zufall(k + 100) * 260; fest(x, y, h.ort ? ortsHoeheIm(h.ortLage)(x, y) + 2.5 + 2 * zufall(k + 200) : 4 + zufall(k + 200) * 13, k % 18 === 5 ? FARBE.R : k % 18 === 11 ? FARBE.G : zufall(k + 300) < 0.6 ? FARBE.warm : FARBE.W, 0.22 + 0.3 * zufall(k + 400), 0.45, -kante + 12); }
     }
     this.geo.setDrawRange(0, i);
     for (const a of [this.ort, this.farbe, this.wert]) { a.clearUpdateRanges(); a.needsUpdate = true; }

@@ -1810,6 +1810,34 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenSchleuseFoerdeby() {
+    // Schalter schleuse-foerdeby: Die Übungsschleuse liegt in Fördeby; aus bleibt sie, wie sie war. Alte Links gelten in beiden Stellungen
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    for (const [probe, hafen] of [['schleuse-foerdeby', 'schleuse'], ['schleuse-foerdeby', 'schleuse-auf'], ['-schleuse-foerdeby', 'schleuse']] as const) {
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}&probe=${probe}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.schleuse && !document.getElementById('laden'));
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+        (document.querySelector('#startdock .los') as HTMLElement).click(); await warte(0.5);
+        const h = H.mooring.h, ort = H.harborView.group.children.find((o: any) => o.name === 'foerdeby');
+        const motor = H.st.antrieb === 'motor';
+        H.lesson('schleuse'); await warte(0.5);
+        const l = H.mooring.h;
+        const stufen = H.stage.water.mesh.children.filter((c: any) => c.visible).length;
+        return { motor, stufen, name: h.name, lage: !!h.ortLage, x: ort ? ort.position.x : null, kammer: [h.schleuse.x, h.schleuse.y], bezug: h.schleuse.bezug ?? 0, lektion: l.id, lektionOrt: !!l.ortLage, start: [H.sim.x, H.sim.y] };
+      });
+      const an = !probe.startsWith('-'), txt = JSON.stringify(r);
+      ok(an ? r.name === 'Fördeby – Schleuse' && r.lage && r.x === -115 && r.bezug === 0 && r.stufen >= 1 : r.name === 'Übungsschleuse' && !r.lage && r.x === null && r.bezug === 0 && r.stufen === 0, `${hafen}, Schalter ${an ? 'an: in Fördeby' : 'aus: wie bisher'} (${txt})`);
+      ok(r.motor, `${hafen}: Start unter Maschine (${txt})`);
+      ok(r.kammer.join() === '0,0' && r.lektion === 'schleuse-auf' && r.lektionOrt === an && Math.hypot(r.start[0] - 2, r.start[1] + 58) < 2, `Lektion startet vor dem Unterhaupt (${txt})`);
+    }
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
   async hafenAufhaengen() {
     // Abwärts schleusen: Wer nicht fiert, hängt in den Leinen, und die Alten freuen sich; eine Leine genügt dem Wärter
     const page = await browser.newPage();

@@ -5,7 +5,8 @@
 
 import { initialState, type Obstacle } from '../physics/maneuver';
 import type { BoatPreset } from '../model/types';
-import type { Harbor, ShorePoint, Task, TaskId } from './harbor';
+import { buildHarbor, type Harbor, type ShorePoint, type Task, type TaskId } from './harbor';
+import { KAI } from './foerdeby';
 
 type P = [number, number];
 export type Haupt = 'unten' | 'oben';
@@ -166,7 +167,7 @@ const MAUER_UEBER = 0.8;
 export const KAMMER_AB: Kammer = { ...UEBUNGSKAMMER, hub: 2.5 };
 
 /** Wählbar ist sie nur abwärts, Start im Oberwasser; aufwärts mit einem Meter Hub fährt die Lektion (Hafen „schleuse-auf“) */
-export function uebungsschleuse(own: BoatPreset, ab = true): Harbor {
+export function uebungsschleuse(own: BoatPreset, ab = true, foerdeby = false): Harbor {
   const kammer = ab ? KAMMER_AB : UEBUNGSKAMMER, MAUER = kammer.hub + MAUER_UEBER;
   const { l, w } = kammer, B = w / 2, E = l / 2 + 6, beam = own.hull.beam, loa = own.hull.loa;
   const blocks: Harbor['blocks'] = [
@@ -203,9 +204,37 @@ export function uebungsschleuse(own: BoatPreset, ab = true): Harbor {
     start, zone: { x: vz * xl, y: 0, l: loa + 6, w: beam + 0.8, psi: (vz * Math.PI) / 2 },
     done: (s) => Math.abs(s.y) < (l - loa) / 2 && Math.abs(Math.cos(s.psi)) < 0.2 && B - Math.abs(s.x) - beam / 2 < 1, stop: true,
   };
-  return {
+  const h: Harbor = {
     id: ab ? 'schleuse' : 'schleuse-auf', name: 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
     obstacles, neighbors: [], piles: [], buoys: [], points, land: obstacles.slice(), shelters: [...blocks.filter((b) => b.kind === 'kai').map((b) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: MAUER })), ...buildings],
     buildings, blocks, tasks, schleuse: kammer,
+  };
+  return foerdeby ? amOrt(h, own, ab) : h;
+}
+
+/** Ursprung von Fördeby in Koordinaten der Schleuse: Die Kammer liegt am Strand östlich des Übungshafens, das Oberwasser ist ein Kanal den Hang hinauf */
+const ORT = { dx: -115, dy: -64 };
+/** Die Übungsschleuse in Fördeby (Schalter schleuse-foerdeby). Kammer, Stege, Start und Aufgaben bleiben, wo sie sind; der Ort rückt daneben.
+ *  Die Höhen gelten fürs Unterwasser wie im Übungshafen; Kanal und See liegen um den Hub höher (ADR 0049). */
+function amOrt(h: Harbor, own: BoatPreset, ab: boolean): Harbor {
+  const k = h.schleuse!, B = k.w / 2, E = k.l / 2 + 6, H = KAI + k.hub, C = 18, N = 120, S = -E - 40, { dx, dy } = ORT;
+  const kai = (x0: number, y0: number, x1: number, y1: number) => ({ kind: 'kai' as const, hoch: H, x0, y0, x1, y1 });
+  // Kammer, Kanal, Leitwerke unten, die Wartestege wie bisher
+  const eigene: Harbor['blocks'] = [kai(-C - 8, -E, -B, E), kai(B, -E, C + 8, E), kai(-C - 8, E, -C, N), kai(C, E, C + 8, N), kai(-C - 8, S, -C, -E), kai(C, S, C + 8, -E), ...h.blocks.filter((b) => b.kind === 'steg')];
+  const rect = (b: { x0: number; y0: number; x1: number; y1: number }): P[] => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
+  const mv = <T extends { x: number; y: number }>(q: T): T => ({ ...q, x: q.x + dx, y: q.y + dy });
+  const mvB = <T extends { x0: number; y0: number; x1: number; y1: number }>(b: T): T => ({ ...b, x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
+  const mvO = (o: Obstacle): Obstacle => ({ ...o, pts: o.pts.map(([x, y]) => [x + dx, y + dy] as P) });
+  // der Übungshafen ohne Boote und Bojen: Kai, Molen, Steg und Dalben
+  const u = buildHarbor(own), blocks = [...eigene, ...u.blocks.map(mvB)], waerter = h.buildings[0], buildings = [waerter, ...u.buildings.map(mvB)];
+  // Oben mündet der Kanal in einen See (nur Bild); gefahren wird bis kurz dahinter
+  const grenze: Obstacle = { pts: rect({ x0: -C - 60, y0: N + 40, x1: C + 60, y1: N + 42 }), closed: true, kind: 'kai' };
+  const obstacles = [grenze, ...eigene.map((b): Obstacle => ({ pts: rect(b), closed: true, kind: b.kind })), ...u.obstacles.filter((o) => o.kind !== 'boot' && o.kind !== 'boje').map(mvO)];
+  return {
+    ...h, name: 'Fördeby – Schleuse', bounds: { x0: -190, y0: -264, x1: C + 60, y1: N + 42 }, blocks, buildings, obstacles, land: obstacles.slice(),
+    piles: u.piles.map(mv), points: [...h.points, ...u.points.filter((p) => !p.boot && p.kind !== 'boje' && p.kind !== 'muring').map(mv)],
+    shelters: [...blocks.filter((b) => b.kind === 'kai').map((b) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: b.hoch ?? 1.3 })), ...buildings],
+    feuer: u.feuer?.map(mv), laternen: u.laternen?.map(([x, y]): [number, number] => [x + dx, y + dy]), schleuse: k, ort: 'foerdeby',
+    ortLage: { dx, dy, krone: H, rinne: [[-B - dx, -E - dy, B - dx, E - dy], [-C - dx, E - dy, C - dx, N + 15 - dy], [-C - dx, S - 30 - dy, C - dx, -E - dy]], see: [170, 380, 170, 200] },
   };
 }

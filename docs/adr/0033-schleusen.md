@@ -1,6 +1,6 @@
 # 0033 – Hafenkino: Schleusen und Klappbrücken
 
-- Status: angenommen
+- Status: angenommen; für die Schleuse in Fördeby ergänzt durch [0049](0049-schleuse-mit-zwei-wasserstaenden.md)
 - Datum: 2026-12-23
 
 ## Kontext

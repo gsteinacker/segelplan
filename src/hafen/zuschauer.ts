@@ -140,7 +140,7 @@ function bankPlatzBei(h: Harbor, zx: number, zy: number): Platz | null {
   const land = h.areas.length ? h.areas.filter((a) => a.kind === 'land') : h.blocks.filter((b) => b.kind === 'kai' && !b.mole)
     .map((b) => ({ kind: 'land' as const, top: (b.hoch ?? 1.3) + 0.12 /* Deckplatte */, pts: [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]] as [number, number][] }));
   const rand = 1, haeuser = [...h.buildings, ...(h.stadt ?? [])].filter((b) => b.x0 < zx + 105 && b.x1 > zx - 105 && b.y0 < zy + 105 && b.y1 > zy - 105);
-  const imHaus = (x: number, y: number) => (!!h.ort && ZUGESTELLT.some(([a, b, c, d]) => x > a - rand && x < c + rand && y > b - rand && y < d + rand)) || haeuser.some((b) => x > b.x0 - rand && x < b.x1 + rand && y > b.y0 - rand && y < b.y1 + rand
+  const imHaus = (x: number, y: number) => (!!h.ort && ZUGESTELLT.some(([a, b, c, d]) => { const u = x - (h.ortLage?.dx ?? 0), v = y - (h.ortLage?.dy ?? 0); return u > a - rand && u < c + rand && v > b - rand && v < d + rand; })) || haeuser.some((b) => x > b.x0 - rand && x < b.x1 + rand && y > b.y0 - rand && y < b.y1 + rand
     // schräge oder verwinkelte Häuser: der Umriss zählt, nicht das Rechteck darum
     && (!b.pts || [[0, 0], [rand, 0], [-rand, 0], [0, rand], [0, -rand]].some(([u, v]) => pointIn(b.pts!, x + u, y + v))));
   const baeume = h.umgebung?.baeume ?? [];
