@@ -386,7 +386,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       },
       {
         text: () => 'Aufstoppen: Gashebel voraus, bis das Boot steht. Voraus ist der Radeffekt schwach – das Boot läuft fast gerade.',
-        check: (a) => a.sog < 0.1 && a.sim.throttle >= 0,
+        check: (a) => a.sog < 0.3 * KN && a.sim.throttle > -0.04, // ausgekuppelt nähert sich der Hebel von hinten nur an null an
         hold: 1,
       },
     ],

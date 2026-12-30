@@ -146,6 +146,17 @@ if (dran()) {
   }
   report('Mindestens drei Übungen je Hafen', !wenig.length && !eng.length && buchten > 15, `${PLANS.length} Häfen, ${buchten} Buchten${[...wenig, ...eng].map((t) => `; ${t}`).join('')}`);
 }
+// Radeffekt, letzter Schritt: Auch wer mit einem Hauch rückwärts zum Stehen kommt und dann auskuppelt, ist fertig (Meldung des Eigners, 2026-12-30)
+if (dran()) {
+  const l = HARBOR_LESSONS.find((x) => x.id === 'radeffekt')!, dauer = HARBOR_BOATS.map((x) => {
+    const q = buildManeuverParams(x), s = initialState(0, -20, 0), u = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] }; s.u = 0.5 * KN; s.throttle = -0.3;
+    let steht = 0, t = 0;
+    for (; t < 60 && steht < l.steps[2].hold!; t += 1 / 120) { step(q, s, { throttle: s.u > 0.05 && t < 5 ? -0.3 : 0, rudder: 0, bow: 0 }, u, [], 1 / 120); steht = l.steps[2].check({ sim: s, sog: Math.hypot(s.u, s.v) } as never) ? steht + 1 / 120 : 0; }
+    return { id: x.id, t };
+  });
+  const lang = dauer.filter((d) => d.t > 15);
+  report('Radeffekt endet nach dem Auskuppeln', !lang.length, `höchstens ${Math.max(...dauer.map((d) => d.t)).toFixed(0)} s${lang.map((d) => `; ${d.id} ${d.t.toFixed(0)} s`).join('')}`);
+}
 // Drehzahl zur Hebelstellung (nur Anzeige): Leerlauf in Neutral, Höchstdrehzahl bei Vollgas; keine Prozentangaben mehr in den Lektionen
 if (dran()) {
   const w = [0, 0.3, -0.3, 1].map((v) => drehzahl(b, v)), prozent = HARBOR_LESSONS.filter((l) => l.steps.some((s) => /(voraus|zurück) \([^)]*%/.test(String(s.text)))).map((l) => l.id);
