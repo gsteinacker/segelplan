@@ -67,6 +67,8 @@ export function aufgabenAuftrag(id: string, titel: string): string {
     quer: 'Alle Boxen sind belegt. Leg dich außen quer vor die Dalben und mach fest.',
     boje: 'Nimm die Boje auf und mach das Boot vorn daran fest.',
     ankern: 'Such dir einen Platz und anker so, dass es hält.',
+    ankerauf: 'Hol den Anker auf und bring uns aus der Bucht, ohne den anderen zu nahe zu kommen.',
+    mob: 'Fahr los. Gleich fällt eine Boje über Bord, sie ist unser Mensch im Wasser. Hol sie zurück.',
   } as Record<string, string>)[id] ?? '';
 }
 

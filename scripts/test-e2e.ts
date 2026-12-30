@@ -2274,7 +2274,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await los('ablegen'); q = await lage(); ok(/Leg ab, ohne die Nachbarn/.test(q.blase) && /Ablegen vom Kai/.test(q.stand) && !await karten(), `${wo}: „Hier ablegen“ sagt Enno an, ohne Karte (${await karten()})`);
       await page.keyboard.press('Enter'); await sleep(200); ok(/längsseits zwischen zwei Booten/.test((await lage()).blase), `${wo}: dann die Einzelheiten zum Platz`);
       await sleep(1000); await page.keyboard.press('ArrowLeft'); await sleep(100); ok(!(await lage()).blase, `${wo}: steuern schließt auch hier`);
-      await page.evaluate(() => (window as any).__hafen.aufgabeGeschafft()); ok(/Geschafft, in 2:30[\s\S]*Nächste Übung: Längsseits/.test((await lage()).blase), `${wo}: am Ende die nächste Aufgabe`); if (w === 390) await page.screenshot({ path: '.cache/lehrer-aufgabe.png' });
+      await page.evaluate(() => (window as any).__hafen.aufgabeGeschafft()); ok(/Geschafft, in 2:30[\s\S]*Nächste Übung: Mensch über Bord/.test((await lage()).blase), `${wo}: am Ende die nächste Aufgabe`); if (w === 390) await page.screenshot({ path: '.cache/lehrer-aufgabe.png' });
       await page.evaluate(() => ([...document.querySelectorAll('#lehrer button')].find((b) => /Frei fahren/.test(b.textContent!)) as HTMLElement).click()); await sleep(200); q = await lage(); ok(!q.blase && !q.stand && !await karten(), `${wo}: frei fahren räumt alles weg`);
       await los('frei'); q = await lage(); ok(!q.blase && !q.stand && !await karten(), `${wo}: beim freien Fahren ist er still`);
       // Eine Übung über die Auswahl, danach dasselbe im gewählten Hafen. Die Sterne stehen auf der Kachel
@@ -2294,6 +2294,40 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.waitForFunction(() => [...document.querySelectorAll('#lehrer button')].some((b) => /weiter/.test(b.textContent!)), { timeout: 40000 }).then(() => true, () => false), `${wo}: Vorführung wartet auf „weiter“`);
       ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`); await ctx.close();
     }
+  },
+  async hafenUeberall() {
+    // „Anker auf“ und „Mensch über Bord“ mit der Übungsboje: gibt es in den echten Häfen, von der Auswahl bis zur Bewertung
+    await Promise.all((['krivica', 'marstal'] as const).map(async (hafen) => {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], bucht = hafen === 'krivica';
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}&aufgabe=${bucht ? 'ankerauf' : 'mob'}&wind=8`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.evaluate((a) => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.st.antrieb = 'motor'; (window as any).__hafen.setTask(a); }, bucht ? 'ankerauf' : 'mob'); await sleep(1500);
+      if (bucht) {
+        const s = await page.evaluate(() => { const h = (window as any).__hafen, l = h.mooring.lines.anker, q = { fest: !!l.att, kette: l.att?.length ?? 0, x: h.sim.x, y: h.sim.y }; return q; });
+        await sleep(2500);
+        ok(s.fest && s.kette >= 12 && s.kette <= 30 && await page.evaluate((x, y) => { const h = (window as any).__hafen; return !h.mooring.dragging && Math.hypot(h.sim.x - x, h.sim.y - y) < 3; }, s.x, s.y), `Anker auf: liegt zu Beginn ruhig vor ${s.kette.toFixed(0)} m Kette`);
+        // Bug über den Anker setzen und die Kette kürzen, sonst dauert das Aufholen über eine Minute
+        await page.evaluate(() => { const h = (window as any).__hafen, a = h.mooring.lines.anker.att, L = 5.3; Object.assign(h.sim, { x: a.ax - Math.cos(h.sim.psi) * L, y: a.ay - Math.sin(h.sim.psi) * L, u: 0, v: 0, r: 0 }); a.length = h.mooring.depth + 2; h.mooring.command('anker', 'los'); });
+        await page.waitForFunction(() => !(window as any).__hafen.mooring.lines.anker.att && !(window as any).__hafen.mooring.lines.anker.busy, { timeout: 60000 });
+        ok(!await page.evaluate(() => /Geschafft/.test(document.getElementById('lehrer')!.innerText)), 'Anker auf: oben allein genügt nicht, das Boot muss weg');
+        await page.evaluate(() => { (window as any).__hafen.sim.y += 90; }); await sleep(800);
+      } else {
+        await sleep(2500); await page.evaluate(() => { (window as any).__hafen.sim.u = 0; }); await sleep(300);
+        ok(!await page.evaluate(() => (window as any).__hafen.mob.inWater), 'Mensch über Bord: ohne Fahrt fällt nichts');
+        for (let i = 0; i < 40 && !await page.evaluate(() => { const h = (window as any).__hafen; if (!h.mob.inWater) h.sim.u = 2.2; return h.mob.inWater; }); i++) await sleep(300);
+        const da = await page.evaluate(() => { const h = (window as any).__hafen; h.throwRing(); return { faellt: h.mob.inWater, taste: (document.getElementById('mobbtn') as HTMLElement).innerText }; });
+        ok(da.faellt, 'Mensch über Bord: mit Fahrt fällt die Boje'); 
+        await page.evaluate(() => { const h = (window as any).__hafen, m = h.mob; Object.assign(h.sim, { x: m.x + 2.6 * Math.sin(h.sim.psi), y: m.y - 2.6 * Math.cos(h.sim.psi), u: 0, v: 0, r: 0 }); });
+        await page.waitForFunction(() => /Geschafft/.test(document.getElementById('lehrer')!.innerText), { timeout: 15000 }).catch(() => {});
+      }
+      const e = await page.evaluate(() => (document.getElementById('lehrer') as HTMLElement).innerText);
+      ok(/Geschafft/.test(e) && (bucht ? !/Fahrt vor dem Platz/.test(e) : /Bei der Boje/.test(e) && /Rettungsring: lag bei ihr/.test(e)) && !/Fest/.test(e), `${bucht ? 'Anker auf' : 'Mensch über Bord'}: geschafft und bewertet (${e.slice(0, 60).replace(/\n/g, ' ')})`);
+      ok(!errors.length, `${hafen}: keine Fehler ${errors.join()}`);
+      await ctx.close();
+    }));
   },
   async hafenBucht() {
     // Die Bucht folgt Ende und Seite der gewählten Leine. Sie hat draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord

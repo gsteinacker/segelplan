@@ -659,11 +659,24 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       start: vorn, zone: { x, y, l: 2 * r, w: 2 * r, psi: 0 },
       done: (st) => Math.hypot(st.x - x, st.y - y) < r + 15, stop: true,
     };
-    available.push('ankern');
+    const weg = r + 30;
+    tasks.ankerauf = {
+      id: 'ankerauf', title: 'Anker auf',
+      text: `Drück beim Anker „auf“, dann holt die Crew die Kette ein. Fahr dabei langsam auf den Anker zu. Gib erst Gas, wenn er oben ist, und fahr aus der Bucht, ohne den anderen Booten zu nahe zu kommen.`,
+      start: initialState(x, y, 0), vorAnker: { x, y, r }, done: (st) => Math.hypot(st.x - x, st.y - y) > weg, stop: false,
+    };
+    available.push('ankern', 'ankerauf');
   }
+  // Überall: Die Übungsboje spielt den Menschen im Wasser; geborgen meldet main.ts
+  tasks.mob = {
+    id: 'mob', title: 'Mensch über Bord',
+    text: 'Sobald das Boot Fahrt hat, fällt eine Boje über Bord. Sie spielt den Menschen im Wasser. Wirf den Rettungsring, dreh um und halte neben ihr an, mit ausgekuppelter Maschine.',
+    start: vorn, done: () => false, stop: false,
+  };
+  available.push('mob');
   available.push('frei');
   tasks.frei = frei;
-  for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern', 'quer', 'traube'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
+  for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern', 'ankerauf', 'quer', 'traube'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
 
   // Kailaternen: geschätzt, etwa alle 24 m, die nächsten am Liegeplatz zuerst; wo die Karte Laternen kennt, entfallen sie (lampen.ts).
   // Stege: Als Marina gilt ein Hafen mit Liegeplätzen und mindestens 240 m Steg (Faustregel). Dort leuchtet an jedem Steg etwa alle 14 m eine Stromsäule, höchstens 180;
@@ -759,6 +772,8 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     if (s.x > D.bounds.x0 - s.l && s.x < D.bounds.x1 + s.l && s.y > D.bounds.y0 - s.l && s.y < D.bounds.y1 + s.l)
       { obstacles.push({ pts, closed: true, kind: 'boot' }); shelters.push({ ...bboxOf(pts), h: s.b * 0.6, pts }); } // Bordwand und Containerstapel nehmen den Wind weg, mittlere Höhe geschätzt
   }
+  // Reicht der Vorrat von 30 m nicht für das Vierfache (kettenvorrat in crew.ts), steckt man alles
+  if (cfg.anker && depth && (cfg.land ?? 'DK') !== 'HR' && 4 * depthAt(depth, ...cfg.anker.platz) > 32) tasks.ankern.text = tasks.ankern.text.replace('mindestens das Vierfache der Wassertiefe an Kette', 'alle 30 m Kette, mehr haben wir nicht');
   const hafen: Harbor = {
     id: cfg.id, name: cfg.name, verkehr: cfg.verkehr, nation: cfg.land ?? 'DK', tide: cfg.tide, schwimmstege: cfg.schwimmstege, platzLuftbild: !!cfg.ohneBoxen, seehafen, windraeder: cfg.windraeder ?? (WINDRAEDER as Record<string, number[][]>)[cfg.id]?.map(([x, y, nabe, rotor]) => ({ x, y, nabe, rotor })), ankerWind: cfg.anker ? 270 : undefined, schleuse: cfg.schleuse, klapp: cfg.klapp, promenade: cfg.promenade, gastro: cfg.gastro, abstellplatz: cfg.abstellplatz, parkflaeche: cfg.parkflaeche, fachwerk: cfg.fachwerk, schiffe: cfg.schiffe, pflaster: cfg.pflaster, hauszeilen: D.bloecke?.length || D.grossbauten?.length ? [...(cfg.hauszeilen ?? []), ...zeilenAusBloecken((D.bloecke ?? []).filter((b) => !ersetzt(b as P[])), cfg.fachwerk ?? 0, cfg.land === 'HR'), ...fluegelAusBauten(D.grossbauten ?? [], cfg.land === 'HR')] : cfg.hauszeilen, kuehe: cfg.kuehe, dichterWald: cfg.dichterWald, stau: cfg.stau, motorStart: cfg.motorStart, stadt, hoehen, wahrzeichen: cfg.wahrzeichen, putz: cfg.ferienhaeuser === 'dorf', dunst: cfg.dunst, haeuser: cfg.ferienhaeuser ? undefined : BAUWEISE[cfg.land ?? 'DK'] && { ...BAUWEISE[cfg.land ?? 'DK']!, ...(cfg.geschosse ? { geschosse: cfg.geschosse } : {}), gemessen: cfg.gemessen }, attribution: D.attribution, available, molen: cfg.molen,
     wiesenAb: cfg.wiesenAb, kaimauer: cfg.kaimauer, grund: cfg.land === 'HR' ? 'karst' : cfg.ostsee || (cfg.land ?? 'DK') === 'DK' ? 'sund' : undefined,

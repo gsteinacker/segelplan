@@ -35,7 +35,7 @@ for (const id of wahl.filter((w) => w !== 'schleuse')) {
     gerechnet++;
     const zahl: number[] = []; let boxen = false;
     for (const s of ['normal', 'voll', 'knallvoll'] as const) {
-      const h = buildPlanHarbor(o, p, s), w = wegsuche(h, o.hull.draft + 0.1, 2.2, p.engstelle ? 1 : 2), wo = `${p.id} ${s}`, da = h.available.filter((t) => t !== 'frei');
+      const h = buildPlanHarbor(o, p, s), w = wegsuche(h, o.hull.draft + 0.1, 2.2, p.engstelle ? 1 : 2), wo = `${p.id} ${s}`, da = h.available.filter((t) => t !== 'frei' && t !== 'mob'); // „Mensch über Bord“ braucht keinen Platz und geht überall
       zahl.push(h.neighbors.length);
       if (!da.length !== !!p.nurFrei) fehler.push(p.nurFrei ? `${wo}: Aufgabe, obwohl nur freies Fahren` : `${wo}: keine Aufgabe`);
       if (s === 'knallvoll' && da.some((t) => ['box', 'laengsseits', 'ablegen'].includes(t))) fehler.push(`${wo}: freier Platz`);

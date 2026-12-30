@@ -34,7 +34,10 @@ const MID_CLEAT = 0.0;      // Mittelklampe: mittschiffs, an der breitesten Stel
 const TAKE_IN = 0.9;         // m/s: so schnell holt die Crew eine Leine aus dem Wasser
 const FOUL_DIST = 0.9;       // m: so nah an der drehenden Schraube wickelt sich eine treibende Leine (Modell)
 const FOUL_RATE = 2.5;       // 1/s: Wahrscheinlichkeit je Sekunde, solange sie so nah ist (Modell)
-const ANCHOR_CHAIN = 50;     // m Kette
+/** Kette an Bord (m): In Nord- und Ostsee hat kaum ein Fahrtenboot mehr als 30 m (Hinweis des Eigners), in Kroatien ankert man tiefer und hat mehr (Schätzung) */
+export const kettenvorrat = (h: Pick<Harbor, 'nation'>) => (h.nation === 'HR' ? 50 : 30);
+/** so viel Kette (m) muss beim Ankern mindestens draußen sein: das Vierfache der Tiefe, wo der Vorrat nicht reicht fast alles */
+export const mindestKette = (h: Pick<Harbor, 'nation'>, tiefe: number) => Math.min(3.8 * tiefe, kettenvorrat(h) - 1);
 const CHAIN_PULL = 60;       // N: so stark zieht auslaufende Kette am Bug (Gewicht, Reibung am Bugbeschlag – Schätzung)
 const ANCHOR_HOLD = 4500;    // N: Haltekraft eines eingefahrenen Ankers bei reichlich Kette (Modell, Größenordnung 10–15-kg-Anker in Sand)
 
@@ -560,7 +563,7 @@ export class Mooring {
   }
 
   /** Höchstlänge einer Leine (Slip und Bucht: beide Schenkel) */
-  private maxLen(l: LineState) { return l.def.id === 'anker' ? ANCHOR_CHAIN : (l.att?.b2 ? 2 : 1) * MAX_LINE + 3; }
+  private maxLen(l: LineState) { return l.def.id === 'anker' ? kettenvorrat(this.h) : (l.att?.b2 ? 2 : 1) * MAX_LINE + 3; }
 
   // ── Befehle ─────────────────────────────────────────────────────────
   /** Leine festmachen oder loswerfen. Gibt eine Meldung zurück, wenn es nicht geht. */
@@ -936,6 +939,13 @@ export class Mooring {
     const d = Math.hypot(bx - att.ax, by - att.ay) || 1, v = 0.6 * Math.min(1, (att.tension - hold) / hold + 0.3);
     att.ax += ((bx - att.ax) / d) * v * dt; att.ay += ((by - att.ay) / d) * v * dt;
     if (l.anchor) { l.anchor.x = att.ax; l.anchor.y = att.ay; }
+  }
+
+  /** Beginn einer Aufgabe vor Anker: eingefahren an (x, y), so viel Kette ist draußen (m) */
+  liegtVorAnker(x: number, y: number, tiefe: number, kette: number) {
+    this.depth = tiefe;
+    const l = this.lines.anker;
+    this.makeFast(l, { x, y, z: -tiefe, kind: 'anker' }, false, 0); l.att!.length = kette; this.order = [];
   }
 
   /** Anker fallen lassen: liegt unter dem Bug, Kette läuft aus, bis „belegen“ */

@@ -17,6 +17,8 @@ export interface Lauf {
   schraube: number; gerissen: number; nasseLeine: number;
   /** Zielplatz, ohne: beim Ablegen */
   zone: { x: number; y: number; psi: number } | null;
+  /** Mensch über Bord: Boje überfahren, Schraube neben ihr gedreht (Zahl der Warnungen), Ring erreicht */
+  boje?: { ueberfahren: number; schraube: number; ring: boolean };
 }
 
 const de = (v: number, n = 1) => v.toFixed(n).replace('.', ',');
@@ -49,7 +51,12 @@ export function bewerte(a: Aufzeichnung, l: Lauf): Bewertung {
     : l.nachbar && h > 0.3 ? { name: 'Berührungen', punkte: h > 0.6 ? 0 : 1, text: `${viele}, auch das Nachbarboot` }
       : { name: 'Berührungen', punkte: h > 1.5 ? 0 : stufe(h, 0.3, 0.6), text: `${viele}${h > 0.6 ? ' – das fängt kein Fender mehr ab' : h > 0.3 ? ' – geht sanfter' : ' – sanft am Fender'}` });
   if (l.aufgelaufen) u.push({ name: 'Wassertiefe', punkte: 0, text: `${l.aufgelaufen}× aufgelaufen` });
-  if (l.aufgabe !== 'ablegen') {
+  if (l.boje) {
+    const { ueberfahren, schraube, ring } = l.boje, v = runde(fahrtVorDemPlatz(a));
+    u.push({ name: 'Bei der Boje', punkte: ueberfahren ? 0 : schraube ? 1 : 3, text: ueberfahren ? 'überfahren' : schraube ? 'Schraube drehte neben ihr' : 'ausgekuppelt und mit Abstand' });
+    u.push({ name: 'Anlauf', punkte: stufe(v, 2.5, 3.5), text: `höchstens ${de(v)} kn auf den letzten 15 m` });
+    u.push({ name: 'Rettungsring', punkte: ring ? 3 : 1, text: ring ? 'lag bei ihr' : 'hat sie nicht erreicht' });
+  } else if (l.aufgabe !== 'ablegen' && l.aufgabe !== 'ankerauf') {
     const v = runde(fahrtVorDemPlatz(a));
     u.push({ name: 'Fahrt vor dem Platz', punkte: stufe(v, 1.5, 2.5), text: `höchstens ${de(v)} kn auf den letzten 15 m${v > 1.5 ? ' – langsamer, dann bleibt Zeit zum Verbessern' : ''}` });
     const e = a.proben.at(-1);

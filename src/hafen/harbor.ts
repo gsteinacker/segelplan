@@ -202,7 +202,7 @@ export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'bucht2' | 'buchtvorn' | 'buchtvorn2' | 'anker' | 'muring';
 
-export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'quer' | 'traube' | 'frei';
+export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'ankerauf' | 'mob' | 'quer' | 'traube' | 'frei';
 
 export interface Buoy { x: number; y: number; free: boolean }
 
@@ -223,6 +223,8 @@ export interface Task {
   anDalben?: boolean;
   /** Leinen, die zu Beginn belegt sind (auf Slip, damit die Crew sie von Bord loswerfen kann) */
   startLines?: { id: LineId; side: 1 | -1 }[];
+  /** Beginn vor Anker: Ort des Ankers und Platz zum Schwojen (m); das Boot liegt mit dem Bug zum Wind davon weg */
+  vorAnker?: { x: number; y: number; r: number };
 }
 
 /** Fläche zum Zeichnen (echte Hafenpläne): Land/Kai, Mole, Steg mit Oberkante über Wasser */
@@ -635,7 +637,7 @@ export function buildHarbor(own: BoatPreset, ausleger = false): Harbor {
       stop: false,
     },
     get quer() { return this.frei; }, get traube() { return this.frei; }, // nur in echten Häfen, wenn sie knallvoll sind
-    get ankern() { return this.frei; }, // eigene Lektion „Ankern“, hier keine Aufgabe
+    get ankern() { return this.frei; }, get ankerauf() { return this.frei; }, get mob() { return this.frei; }, // eigene Lektion „Ankern“, hier keine Aufgabe
   };
   if (ausleger) {
     tasks.box = { ...tasks.box, title: 'In die Box mit Ausleger',

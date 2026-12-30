@@ -16,7 +16,7 @@ import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, t
 import { bankPlatz } from '../src/hafen/zuschauer';
 import { ortsHoehe, STRASSENLAMPEN, ZUGESTELLT } from '../src/hafen/foerdeby';
 import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
-import { Mooring } from '../src/hafen/crew';
+import { mindestKette, Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { AUFTRAG } from '../src/hafen/lehrer';
 import { REIHENFOLGE } from '../src/hafen/uebungsthemen';
@@ -127,6 +127,24 @@ if (dran()) {
   for (const [k, t] of Object.entries(h.tasks)) { const q = bankPlatz(h, t.zone ?? t.start); if (q && ZUGESTELLT.some(([a, c, d, e]) => q.x > a && q.x < d && q.y > c && q.y < e)) fehler.push(`Bank bei ${k}`); }
   for (const [x, y] of STRASSENLAMPEN) if (ortsHoehe(x, y) < 1 || h.buildings.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1)) fehler.push(`Laterne ${x.toFixed()},${y.toFixed()}`);
   report('Fördeby', !fehler.length && STRASSENLAMPEN.length > 15, `${STRASSENLAMPEN.length} Straßenlaternen${fehler.length ? `; ${fehler.join('; ')}` : ''}`);
+}
+// In jedem Hafen mindestens drei Übungen (Wunsch des Eigners, 2026-12-30); an der Stromkaje legen nur Containerschiffe an. „Anker auf“ beginnt frei von Booten und Land
+if (dran()) {
+  const wenig: string[] = [], eng: string[] = [], L = b.hull.loa; let buchten = 0;
+  for (const p of PLANS) {
+    const q = buildPlanHarbor(b, p, 'normal'), n = q.available.filter((t) => t !== 'frei').length, a = q.tasks.ankerauf.vorAnker;
+    if (n < (p.id === 'stromkaje' ? 1 : 3)) wenig.push(`${p.id} ${n}`);
+    if (!a) continue;
+    buchten++;
+    // mindestens 3 : 1 muss der Vorrat an Bord hergeben, sonst lässt sich dort nicht ankern
+    const t = q.depth ? depthAt(q.depth, a.x, a.y) : 5; if (mindestKette(q, t) < 3 * t) eng.push(`${p.id}: Kette reicht nicht für ${t.toFixed(1)} m`);
+    for (let w = 0; w < 360; w += 45) {
+      schwojen(q, w);
+      const psi = ((90 - w) * Math.PI) / 180, d = 30 + L / 2, o = boatPoly(b, a.x - Math.cos(psi) * d, a.y - Math.sin(psi) * d, psi);
+      if (o.some(([x, y]) => (q.depth && depthAt(q.depth, x, y) < b.hull.draft + 0.2) || q.obstacles.some((h) => h.pts.some(([u, v]) => Math.hypot(u - x, v - y) < 2)))) eng.push(`${p.id} bei Wind aus ${w}°`);
+    }
+  }
+  report('Mindestens drei Übungen je Hafen', !wenig.length && !eng.length && buchten > 15, `${PLANS.length} Häfen, ${buchten} Buchten${[...wenig, ...eng].map((t) => `; ${t}`).join('')}`);
 }
 // Drehzahl zur Hebelstellung (nur Anzeige): Leerlauf in Neutral, Höchstdrehzahl bei Vollgas; keine Prozentangaben mehr in den Lektionen
 if (dran()) {

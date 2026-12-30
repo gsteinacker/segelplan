@@ -20,6 +20,8 @@ const BILD: Record<TaskId, string> = {
   quer: land(0, 0, 120, 12) + boot(38, 28, -90, 'fremd') + boot(82, 28, -90, 'fremd') + pfahl(24, 47) + pfahl(52, 47) + pfahl(68, 47) + pfahl(96, 47) + boot(60, 56) + leine('M46 52 52 47M74 52 68 47'),
   traube: '<rect class="ak-land" x="54" y="0" width="12" height="26"/>' + boot(60, 34, 0, 'fremd') + boot(34, 22, -62, 'fremd') + boot(86, 22, -118, 'fremd') + boot(60, 49),
   ankern: '<path class="ak-land" d="M0 0H120V12C100 26 84 10 62 15 40 20 22 30 0 22Z"/>' + boot(38, 46) + leine('M55 46 86 38') + '<path class="ak-anker" transform="translate(94 36)" d="M0-9V9M-8 2C-7 8-3 9 0 9S7 8 8 2M-4-4H4"/>',
+  ankerauf: '<path class="ak-land" d="M0 0H120V12C100 26 84 10 62 15 40 20 22 30 0 22Z"/>' + boot(56, 46) + leine('M73 46 82 40') + '<path class="ak-anker" transform="translate(88 38)" d="M0-9V9M-8 2C-7 8-3 9 0 9S7 8 8 2M-4-4H4"/>' + weg('M88 24V18', 88, 14, -90),
+  mob: boot(34, 44, -20) + weg('M52 36C70 26 88 24 92 40', 92, 46, 95) + '<circle class="ak-ring" cx="92" cy="56" r="6"/>',
 };
 const huelle = (inhalt: string) => `<svg viewBox="0 0 120 66" preserveAspectRatio="xMidYMid slice">${inhalt}</svg>`;
 export const skizze = (id: TaskId) => huelle(BILD[id]);

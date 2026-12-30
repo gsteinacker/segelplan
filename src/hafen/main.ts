@@ -14,7 +14,7 @@ import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track }
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
 import { ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
-import { LINE_DEFS, linesDone, Mooring, type LineState, zugWort } from './crew';
+import { LINE_DEFS, linesDone, mindestKette, Mooring, type LineState, zugWort } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
 import { SICHT } from '../view/sichtkegel';
@@ -487,7 +487,7 @@ const demo = { on: false, speed: 1, mem: {} as Record<string, any>,
   /** Haltepunkte: Die Vorführung hält nach jedem Schritt an, bis man „weiter“ drückt */
   stops: localStorage.getItem('hafen.vorfuehrung.halt') !== 'aus', halted: false };
 /** welche Lektion eine Aufgabe vorführt */
-const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', traube: 'paeckchen', boje: 'boje', ablegen: 'vorspring', ankern: 'ankern' };
+const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', traube: 'paeckchen', boje: 'boje', ablegen: 'vorspring', ankern: 'ankern', mob: 'mob-motor' };
 
 /** vorschau: nur Boot, Hafen und Wind der Lektion zeigen (Startleiste), noch nicht zählen */
 function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = false) {
@@ -590,7 +590,8 @@ function mobApi(): LessonApi['mob'] {
   return { inWater: m.inWater, since: m.since, ring: !m.ring ? 'none' : m.ring.reached ? 'ok' : 'short', bx: r.bx, gap: r.gap, side: r.side, dist: r.dist, propDist: mob.propDist(sim), x: m.x, y: m.y, fell: lesson.setup.mob.side };
 }
 // Übungsboje in freier Fahrt: Z wirft sie über Bord, X den Rettungsring; geborgen, wenn das Boot neben ihr steht
-const drill = { on: false, hold: 0, warnT: 0 };
+const drill = { on: false, hold: 0, warnT: 0, fahrtT: 0, ueberfahren: 0, schraube: 0, ring: false, geborgen: false };
+const mobAufgabe = () => !lesson && mode === 'aufgabe' && st.task === 'mob' && !finished;
 /** was gerade im Wasser treibt bzw. gleich fällt: Carla (Lektion), Übungsboje (freie Fahrt) oder nichts */
 function mobKind(): 'person' | 'buoy' | null { return lesson?.setup.mob ? 'person' : drill.on ? 'buoy' : null; }
 function mobLabel() { return mobKind() === 'buoy' ? 'Boje' : MOB_NAME; }
@@ -604,6 +605,8 @@ function updateMob(dt: number) {
     renderLesson();
     renderMobBtn();
   }
+  // Aufgabe „Mensch über Bord“: Die Boje fällt erst, wenn das Boot 4 s lang Fahrt macht, sonst läge sie gleich daneben
+  if (mobAufgabe() && !drill.on && !drill.geborgen) { drill.fahrtT = Math.hypot(sim.u, sim.v) > 2.5 * KN ? drill.fahrtT + dt : 0; if (drill.fahrtT > 4) dropBuoy(); }
   if (!mobKind()) return;
   const env = environment(simTime);
   mob.update(dt, { speed: env.windSpeed, from: env.windFrom }, env.current);
@@ -612,10 +615,11 @@ function updateMob(dt: number) {
 /** Übungsboje über Bord (Taste Z) – nicht in Lektionen; ein zweites Mal gibt sie auf */
 function dropBuoy() {
   if (lesson) { showToast('In einer Lektion fällt Carla von selbst – die Übungsboje gibt es beim freien Fahren.', 'info'); return; }
+  if (drill.on && mobAufgabe()) return;
   if (drill.on) { drill.on = false; mob.reset(); showToast('Übungsboje aufgegeben', 'info'); renderMobBtn(); return; }
   const side: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
   mob.fall(sim, side);
-  drill.on = true; drill.hold = 0; drill.warnT = 0;
+  Object.assign(drill, { on: true, hold: 0, warnT: 0, fahrtT: 0, ueberfahren: 0, schraube: 0, ring: false });
   sound.splash();
   showToast(`Boje über Bord an ${side > 0 ? 'Backbord' : 'Steuerbord'}! Ring werfen${taste('X')}, zurück und neben ihr aufstoppen.`, 'warn');
   renderMobBtn();
@@ -625,15 +629,15 @@ function checkDrill(dt: number) {
   const r = mob.rel(sim), L = st.boat.hull.loa, sog = Math.hypot(sim.u, sim.v);
   drill.warnT = Math.max(0, drill.warnT - dt);
   if (!drill.warnT && mob.st.since > 1.5) {
-    if (r.gap < -0.1 && sog > 0.8 * KN) { showToast('Boje überfahren – mit einer Person wäre das gefährlich. Langsamer und neben ihr anhalten.', 'warn'); drill.warnT = 5; }
-    else if (mob.propDist(sim) < 2.5 && Math.abs(input.throttle) > 0.05) { showToast('Schraube dreht neben der Boje! In ihrer Nähe immer auskuppeln.', 'warn'); drill.warnT = 5; }
+    if (r.gap < -0.1 && sog > 0.8 * KN) { showToast('Boje überfahren – mit einer Person wäre das gefährlich. Langsamer und neben ihr anhalten.', 'warn'); drill.warnT = 5; drill.ueberfahren++; }
+    else if (mob.propDist(sim) < 2.5 && Math.abs(input.throttle) > 0.05) { showToast('Schraube dreht neben der Boje! In ihrer Nähe immer auskuppeln.', 'warn'); drill.warnT = 5; drill.schraube++; }
   }
   const ok = r.gap > -0.2 && r.gap < 2 && Math.abs(r.bx) < L / 2 - 0.4 && sog < 0.5 * KN && Math.abs(input.throttle) < 0.05;
   drill.hold = ok ? drill.hold + dt : 0;
   if (drill.hold >= 2) {
     sound.chime();
     showToast(`Boje geborgen ✓ – nach ${fmtTime(mob.st.since)} im Wasser`, 'ok');
-    drill.on = false;
+    drill.on = false; drill.geborgen = true;
     mob.reset();
     renderMobBtn();
   }
@@ -644,6 +648,7 @@ function throwRing() {
   const r = mob.throwRing(sim);
   if (!r) return;
   sound.splash();
+  drill.ring = r === 'ok';
   if (r === 'ok') showToast(mobKind() === 'buoy' ? 'Der Ring liegt bei der Boje ✓' : `Der Ring liegt bei ${MOB_NAME} – sie hält sich daran fest`, 'ok');
   else showToast('Zu spät – das Boot ist schon zu weit weg, der Ring fällt ins Leere. Schneller werfen!', 'warn');
   renderMobBtn();
@@ -836,17 +841,26 @@ function restart() {
   // Segelboote starten mit gesetzten Segeln vor dem Hafen in Fahrt – so bleibt Zeit, sie vor der Einfahrt
   // zu bergen. Ablegen beginnt am Kai: unter Segeln nur, wenn der Wind vom Land weht. Lektionen nach Thema.
   const task = harbor.tasks[st.task];
-  const ab = stelleGilt() ? stelle : null;
+  const amAnker = lesson ? undefined : task.vorAnker;
+  const ab = stelleGilt() && !amAnker ? stelle : null;
   stelleBelegt = ab && hindernis(harbor, st.boat, ab, tiefeHier);
   const hier = ab && !stelleBelegt ? ab : null;
   if (hier) sim = { ...initialState(hier.x, hier.y, psiAusKurs(hier.kurs)), u: hier.kn * KN };
   if (ab) { renderStelle(); showToast(hier ? `Start an der Stelle ${stellenName(ab)}` : `Die Stelle ${stellenName(ab)} ${stelleBelegt}. Du startest am üblichen Ort.`, hier ? 'info' : 'warn'); }
-  const sailsUp = lesson ? !!lesson.setup.sails : hier ? !st.boat.motor && st.antrieb === 'segel' : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
+  let ankerKette = 0, ankerTiefe = 0;
+  if (amAnker) {
+    // Kette 4 × Wassertiefe (Faustregel bei ruhigem Wetter), höchstens 30 m, damit das Aufholen nicht länger als anderthalb Minuten dauert
+    const w = rad(90 - st.windFromDeg);
+    ankerTiefe = Math.max(2.5, harbor.depth ? depthAt(harbor.depth, amAnker.x, amAnker.y) : 5); ankerKette = Math.max(ankerTiefe + 8, Math.min(4 * ankerTiefe, amAnker.r + 5, 30));
+    const d = 0.97 * Math.sqrt(ankerKette ** 2 - (ankerTiefe + 1) ** 2) + st.boat.hull.loa / 2;
+    sim = initialState(amAnker.x - Math.cos(w) * d, amAnker.y - Math.sin(w) * d, w);
+  }
+  const sailsUp = amAnker ? false : lesson ? !!lesson.setup.sails : hier ? !st.boat.motor && st.antrieb === 'segel' : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
   resetSails(sailsUp);
   arbeit.neu();
   applySails();
   let motorIn = false;
-  if (mp.sails && !lesson && !task.startLines && !hier) {
+  if (mp.sails && !lesson && !task.startLines && !hier && !amAnker) {
     const ss = sailStart(sim);
     sim = ss.sim;
     if (!ss.sailable) { motorIn = true; resetSails(false); applySails(); showToast('Gegenwind in der Einfahrt: kein segelbarer Kurs zum Hafen. Die Segel sind geborgen, du läufst unter Motor ein.', 'info'); }
@@ -855,7 +869,7 @@ function restart() {
   if (!lesson && mp.sails) reffVorschlag();
   gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
   mob.reset();
-  drill.on = false;
+  Object.assign(drill, { on: false, fahrtT: 0, geborgen: false });
   jibLatched = false;
   const zone = lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null);
   harborView.setZone(zone);
@@ -865,6 +879,7 @@ function restart() {
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   if (schwojen(harbor, st.windFromDeg)) harborView.build(harbor);
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
+  if (amAnker) mooring.liegtVorAnker(amAnker.x, amAnker.y, ankerTiefe, ankerKette);
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
   stelleTide();
@@ -1926,7 +1941,7 @@ function bringeZu(id: LineId, pt: ShorePoint) {
 function lineRelevant(id: LineId) {
   const l = mooring.lines[id];
   if (!l.def.extra || l.att || l.wet || l.busy) return true;
-  if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && (st.task === 'frei' || st.task === 'ankern'));
+  if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && (st.task === 'frei' || st.task === 'ankern' || st.task === 'ankerauf'));
   return harbor.points.some((pt) => pt.kind === 'muring' && Math.hypot(pt.x - sim.x, pt.y - sim.y) < 3 * st.boat.hull.loa);
 }
 
@@ -2593,7 +2608,8 @@ function handleContacts(cs: Contact[]) {
 function checkTask(dt: number) {
   if (finished) return;
   const t = harbor.tasks[st.task];
-  if (!t.done(sim)) { doneTimer = 0; return; }
+  if (st.task === 'mob' ? !drill.geborgen : !t.done(sim)) { doneTimer = 0; return; }
+  if (st.task === 'ankerauf' && (mooring.lines.anker.att || mooring.lines.anker.busy)) { doneTimer = 0; return; }
   if (st.task === 'ablegen') {
     if (mooring.anyFast()) { doneTimer = 0; return; }
     if (!mooring.allAboard()) {
@@ -2603,7 +2619,7 @@ function checkTask(dt: number) {
   }
   if (!linesDone(mooring, t).ok) { doneTimer = 0; return; }
   // Anker: genug Kette, belegt, eingefahren und er hält
-  if (st.task === 'ankern') { const l = mooring.lines.anker; if (l.running || !l.att || l.att.length < 3.8 * mooring.depth || mooring.dragging || Math.abs(sim.throttle) > 0.04) { doneTimer = 0; return; } }
+  if (st.task === 'ankern') { const l = mooring.lines.anker; if (l.running || !l.att || l.att.length < mindestKette(harbor, mooring.depth) || mooring.dragging || Math.abs(sim.throttle) > 0.04) { doneTimer = 0; return; } }
   const sog = Math.hypot(sim.u, sim.v);
   // am Anker schwojt das Boot immer ein wenig (Faustregel: bis 0,6 kn und 4°/s gelten als liegend)
   const ruhig = st.task === 'ankern' ? [0.3, rad(4)] : [0.12, rad(1.5)];
@@ -2614,17 +2630,18 @@ function checkTask(dt: number) {
   if (mode === 'aufgabe' && !demo.on) zaehle('aufgabe-geschafft', st.task, true);
   const zone = st.task === 'ablegen' ? null : harbor.tasks[st.task].zone ?? null;
   bewertung = bewerte(aufzeichnung, {
+    ...(st.task === 'mob' ? { boje: { ueberfahren: drill.ueberfahren, schraube: drill.schraube, ring: drill.ring } } : {}),
     aufgabe: st.task, beruehrungen: bumps, haerteste: maxBump / KN, nachbar: nachbarStoss > 0.3, aufgelaufen: groundings, zone,
     schraube: care.fouls, gerissen: aufzeichnung.marken.filter((m) => m.art === 'leine' && m.schlimm).length, nasseLeine: care.wetGear,
   });
   ergebnis = `in ${fmtTime(simTime)}.${zuschauer ? ` ${rechnung(schaeden)}` : ''}`;
   zuschauer?.reagiere(summe(schaeden).euro ? 'teuer' : 'sauber');
-  aufzeichnung.merke(simTime, 'ziel', st.task === 'ablegen' ? 'Hafen verlassen' : 'fest', sim);
+  aufzeichnung.merke(simTime, 'ziel', st.task === 'ablegen' ? 'Hafen verlassen' : st.task === 'mob' ? 'geborgen' : st.task === 'ankerauf' ? 'unterwegs' : 'fest', sim);
   renderAufgabe();
   sound.chime();
-  showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
+  if (st.task !== 'mob') showToast(st.task === 'ablegen' ? 'Hafen verlassen ✓' : st.task === 'ankerauf' ? 'Anker auf und klar von den anderen ✓' : 'Fest ✓ – Zeit für das Anlegebier 🍺', 'ok');
   fluche('geschafft');
-  if (st.task !== 'ablegen' && st.task !== 'frei') { setzeBier(true); }
+  if (!['ablegen', 'ankerauf', 'mob', 'frei'].includes(st.task)) { setzeBier(true); }
 }
 function fmtTime(s: number) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
