@@ -213,6 +213,8 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [x] **F11 Hot Dogs von Annies Kiosk** (2026-12-29): An jedem der drei Stege vor dem Kiosk holt jemand Hot Dogs, rund 33 s; so lange legt niemand ab. Danach Bier dazu und ein kurzer Kameraschwenk.
   Trinksprüche zu jedem Bier. Mit 🍺 gibt es auch unterwegs einen Manöverschluck; so lange verweigert die Crew Kommandos und sagt, warum. Erster Scherz, der nur vor Ort geladen wird (`src/hafen/scherze.ts`).
 - [x] **F17 Weitere Scherze** (2026-12-29): die ganze [Ideenliste](scherze.md) ist gebaut, je Szene ein Link über `?scherz=`; was bleibt, entscheidet M30.
+- [ ] **F21 Der Skipper trinkt Rum** (Idee vom 2026-12-30): Wenn die Crew anstößt, gibt es für ihn statt Bier einen Rum.
+- [ ] **F22 Holland: Bitterballen und Frikandeln** (Idee vom 2026-12-30): In den Niederlanden holt die Crew zum Bier Bitterballen mit Senf, dazu vielleicht Frikandeln (üblich „speciaal“: Mayonnaise, Curryketchup, Zwiebeln). Der Skipper liebt Bitterballen!
 - [x] **F19 Bauten aus M23** (fertig 2026-12-29): Klimahaus in [Bremerhaven][bremerhaven] als gewölbte Glashülle, Schule auf [Helgoland][helgoland] (große Einzelbauten werden jetzt auch ohne Häuserblocks gezeichnet, davon profitieren Mali Lošinj, Bol und Vrsar), [Hamburg][hamburg] bis zum Wasserschloss mit den Speicherblöcken P bis X. Die Hafendaten Hamburgs wachsen von 757 auf 894 KB (ungepackt). Türme und Giebel des Wasserschlosses sind geschätzt; Block H, S und T sind gewöhnliche Häuser.
 - [x] **F20 Schiffe aus M24** (fertig 2026-12-29): [Vlieland][vlieland] reicht bis zum Fähranleger, dort liegt die Fähre „Vlieland“ (68 × 17 m). Elektrofähre in [Ærøskøbing][aeroeskoebing]: keine Belege; die „Ellen“ fährt Søby–Fynshav, darum bleibt die heutige Fähre. „Bonavista“ bleibt mit geschätzten Maßen.
 - [x] **F18 Steinwall am Kartenrand** (fertig 2026-12-29, `offen` im Import): offen sind Wedel, Glückstadt, Hamburg, Vegesack, Bremerhaven, Lemmer, Greetsiel, Stade, Stavoren, Veere, Zierikzee. In Goes und Middelburg bleibt der Rand zu: Dort ist kein Umland gerechnet, der Kanal mündete sonst ins offene Meer.
@@ -263,6 +265,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [x] **H20 Leine als „Bucht“** (2026-12-29): an beiden Seiten, achtern und vorn, mit „dicht“, „fieren“ und „los“; Schalter ausgebaut. Dazu sagt die Crew in Sprechblasen, was nicht geht (Zug über 1,5 kN, zu viel Fahrt, zu weit weg, Leine zu kurz, Segel unter Druck, alle an Land).
 - [ ] **H21 Dalben statt Nachbar:** Liegt an der Traube ein Dalben neben der Klampe, legt die Crew beim freien Fahren die Leine dorthin statt auf das Nachbarboot (Hindeloopen, Medemblik, Veere, Vlissingen, Langballigau; mit Aufgabe richtig). Liste `BEKANNT` in `scripts/test-leinen.ts`.
 - [ ] **H22 Leinen nachträglich auf Slip legen** (Idee vom 2026-12-30): Eine schon belegte Leine (Vor-, Achterleine, Spring) per Tipp auf Slip umlegen, damit man vor dem Ablegen von Bord aus loswerfen kann, ohne dass jemand an Land muss.
+- [ ] **H23 Swede 55** (Idee vom 2026-12-30): schlanker Klassiker von Knud Reimers in der Linie der Schärenkreuzer. Der Skipper erwähnt Erdmann Braschos (Segeljournalist, schreibt viel und gern über Schärenkreuzer), wenn er einsegelt, und beim ersten Blötschen: „Wenn das der Erdmann gesehen hätte …“
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -309,6 +312,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **L4 Ausbildung, Törn, Trainer:** [Kartentisch](ausbildung-kartentisch.md), [Segelplan](ausbildung-segelplan.md), [Törn ablösen](toern-abloesen.md), [Trainer erweitern](trainer-erweitern.md)
 - [ ] **L5 Englische Fassung,** siehe Paket N.
 - [ ] **L7 Reviere aus der Luft** (Idee vom 2026-12-28): eigene App, in der man mit dem Flugzeug über die Reviere fliegt; Luftbilder von Häfen und Orten, Lieblingsorte, möglichst auch von jedermann ([Plan](flugsimulation.md))
+- [ ] **L8 Revier Ionisches Meer, Griechenland** (Idee vom 2026-12-30): Lefkas, Shipwreck Bay (Navagio, Zakynthos), Lakka (Paxos) und weitere; im Hafen römisch-katholisch mit Buganker (O15).
 - [ ] **L6 Newsletter der Segelschule** (Idee vom 2026-12-28): Neuigkeiten aus „Was ist neu?“ per E-Mail und als RSS-Feed, mit denselben Funktionen wie beim Blog der Auguste
   (kurze Mail mit Bild, Titel, Anriss und Link, Bestätigungsmail, Abmeldelink, kein Tracking). **Beide sind getrennt abonnierbar und getrennt abzumelden, werden aber an einer Stelle verwaltet.**
   - Vorbild im Blog-Repo: Buttondown, `scripts/send-newsletter.rb`, Versand nach dem Deploy, Abo-Seite `/abonnieren/`. Dort gemeinsam beide Abos anbieten, je mit eigenem Häkchen.
@@ -374,7 +378,9 @@ Wunsch vom 2026-12-28: Wer lieber übt als frei fährt, soll genauso viel Freude
 - [ ] **O9 Hinweise zur Lage und Vorführen im echten Hafen:** Enno leitet aus Wind, Liegeplatz und Boot einen Rat ab. Versuch: Ablegen im gewählten Hafen vorführen, aber nur anbieten, wenn eine Rechnung im Hintergrund ohne Berührung durchläuft.
 - [x] **O10 In jedem Hafen mindestens drei Übungen** (Wunsch des Eigners, 2026-12-30): „Mensch über Bord“ mit der Übungsboje (`mob`), auf freiem Wasser mit mindestens 70 m Halbmesser (`freiwasser.ts`); in Goes, Stade, Lemmer Ort, Zierikzee, Vordingborg, Middelburg und Fedderwardersiel ist dafür kein Platz, „Anker auf“ in jeder der 21 Buchten (`ankerauf`). Nur an der Stromkaje bleibt es bei einer, dort legen Containerschiffe an. `scripts/test-hafen.ts` prüft die Zahl je Ort.
 - [ ] **O12 Weitere Übungen im echten Hafen:** Festmacheboje aufnehmen, wo OpenStreetMap Bojen kennt; Ankern mit Landleine in engen kroatischen Buchten.
-- [ ] **O13 Übungsschleuse wird „Fördeby Schleuse“** (Wunsch des Eigners, 2026-12-30, nur notiert): umbenennen und neben den Ort Fördeby legen, mit derselben Umgebung statt eines eigenen Hafens ohne Ort.
+- [x] **O13 Übungsschleuse wird „Fördeby Schleuse“** (Wunsch des Eigners, 2026-12-30): erledigt am 2026-12-30, liegt am Ostrand von Fördeby mit Kanal und Binnensee (ADR 0049).
+- [ ] **O14 Muring verständlicher** (2026-12-30): Beim Aufnehmen der Muringleine zeigt Enno, wo man tippen muss („aufnehmen“ in der Leinentafel); mit O3.
+- [ ] **O15 Römisch-katholisch anlegen** (Idee vom 2026-12-30, wie in Griechenland): Buganker fallen lassen und rückwärts an die Pier, genug Kette stecken; Ablegen am Anker heraus, gekreuzte Ankerketten der Nachbarn. Gut mit einem Revier Ionisches Meer (L8).
 - [ ] **O5 Nachbesprechung und Bewertung:** eigene Spur neben der Vorführung, die zwei Momente, auf die es ankam.
 - [ ] **O6 Dranbleiben:** Lernpfade, kleine Fahrten, Aufgabe des Tages, passende Übung nach einem missglückten Anlegen.
 

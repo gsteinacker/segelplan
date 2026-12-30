@@ -57,7 +57,6 @@ Regeln des Eigners:
 - Auf Klick aufs Bier holt jemand etwas dazu: in Dänemark Hot Dogs, in Deutschland Fischbrötchen, sonst bleibt es beim Bier.
 - Ortsübliches: das Bier der Gegend. In Gelting Angeliter Dunkel, angestoßen wird auf Hannes, den Braumeister.
 - **Der Skipper hasst Fisch** und sagt das jedes Mal (`fisch: true`). Er bekommt Bockwurst.
-- **Idee (2026-12-30): Der Skipper trinkt natürlich Rum!** Wenn die Crew anstößt, gibt es für ihn statt Bier einen Rum (eigenes Glas/Flasche im Bild, eigener Spruch); gut zur Rumregatta in Flensburg und vor Ærø. Offen: immer oder nur abends, und welcher Rum je Revier (Flensburger Rum, dänischer Rom).
 
 Gebaut am 2026-12-29 mit den Häfen (F8):
 
