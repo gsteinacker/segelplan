@@ -4,7 +4,7 @@ import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, initialState, KN, step, type Contact, type Environment } from '../src/physics/maneuver';
 import { shelterFactor } from '../src/physics/shelter';
 import { buildHarbor, UEBUNG_MOLE } from '../src/hafen/harbor';
-import { Schleuse, uebungsschleuse } from '../src/hafen/schleuse';
+import { istSchleuse, Schleuse, SCHLEUSEN, uebungsschleuse } from '../src/hafen/schleuse';
 import { Mooring } from '../src/hafen/crew';
 import { HARBOR_LESSONS, lektionsWind, merkeLauf, type Laufwerte, type LessonApi } from '../src/hafen/lessons';
 import { PILOTS } from '../src/hafen/pilots';
@@ -17,15 +17,15 @@ function mulberry(seed: number) {
   return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = false, /** Beginn im Seegang (s): andere Wellen an derselben Stelle */ phase = 0, propeller?: 'rechts' | 'links'): LessonRun {
+export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = false, /** Beginn im Seegang (s): andere Wellen an derselben Stelle */ phase = 0, propeller?: 'rechts' | 'links', /** kräftiger Strom in der Schleuse (Schalter „schleuse-strom“) */ stark?: boolean): LessonRun {
   const l = HARBOR_LESSONS.find((x) => x.id === lessonId)!;
   const b = cloneBoat(findBoat(boatId, HARBOR_BOATS)!);
   if (propeller) b.hull.propHand = propeller;
   const p = buildManeuverParams(b);
-  const h = l.setup.hafen === 'schleuse-auf' ? uebungsschleuse(b, false) : buildHarbor(b, l.setup.hafen === 'schwimmsteg');
-  const schleuse = h.schleuse ? new Schleuse(h.schleuse) : null;
+  const ort = l.setup.hafen, h = istSchleuse(ort) ? uebungsschleuse(b, SCHLEUSEN[ort].ab, SCHLEUSEN[ort].hub) : buildHarbor(b, ort === 'schwimmsteg');
   const task = h.tasks[l.setup.task];
   const sim = l.setup.start ? l.setup.start(h, b) : { ...task.start };
+  const schleuse = h.schleuse ? new Schleuse(h.schleuse, sim, stark ?? l.schalter === 'schleuse-strom') : null;
   const crew = l.setup.crew ?? 2;
   const m = new Mooring(p, h, crew);
   m.reset(task, sim, crew);

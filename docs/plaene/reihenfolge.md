@@ -43,7 +43,9 @@ Danach **B** und **C** (Ursachen einmal zentral beheben), dann **E20** Nachtlich
 
 Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich. Alles zurück: [lokal](http://localhost:5173/hafenkino/?probe=aus), [live](https://auguste-von-orust.de/hafenkino/?probe=aus).
 
-Derzeit gibt es keinen.
+| Schalter | Was | Ein | Aus | Entscheidet |
+|---|---|---|---|---|
+| `schleuse-strom` (seit 2026-12-30) | Kräftiger Strom beim Schleusen (Schützstrahl am Obertor, Ausstrom unter dem Unterhaupt, Modell) und drei Übungen mehr unter „Besondere Lagen“: aufwärts 3 m, abwärts 2,5 m, abwärts 1 m | [lokal](http://localhost:5173/hafenkino/?probe=schleuse-strom), [live](https://auguste-von-orust.de/hafenkino/?probe=schleuse-strom) | [lokal](http://localhost:5173/hafenkino/?probe=-schleuse-strom), [live](https://auguste-von-orust.de/hafenkino/?probe=-schleuse-strom) | Eigner: Ist der Strom spürbar und noch fahrbar? Dann für alle an, Hilfe und `neues.ts` ergänzen |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 

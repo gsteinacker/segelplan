@@ -75,6 +75,10 @@ const UEBUNG: Record<string, string> = {
   'mob-hamburger': wind(60, 10, 90) + person(94, 26) + boot(34, 46, -14) + weg('M53 42C66 50 84 50 91 38', 93, 35, -65),
   'mob-muenchner': wind(24, 14, 45) + person(98, 50) + boot(54, 24, -20) + weg('M58 36C64 44 74 49 86 50', 90, 50, 0),
   schleuse: land(0, 0, 44, 24) + land(76, 0, 44, 24) + boot(60, 42, -90) + '<path class="ak-nein" d="M44 10H76"/><circle fill="#3ddc84" cx="38" cy="30" r="3"/><circle fill="#3ddc84" cx="82" cy="30" r="3"/>',
+  // Schleusen mit Strom: Pfeil zeigt die Strömung zum Unterwasser
+  'schleuse-auf-strom': land(0, 0, 44, 24) + land(76, 0, 44, 24) + boot(60, 50, -90) + '<path class="ak-nein" d="M44 10H76"/>' + weg('M60 14V26', 60, 29, 90),
+  'schleuse-ab-strom': land(0, 26, 44, 24) + land(76, 26, 44, 24) + boot(60, 18, 90) + '<path class="ak-nein" d="M44 60H76"/>' + weg('M60 36V50', 60, 53, 90),
+  'schleuse-ab-wenig': land(0, 26, 44, 24) + land(76, 26, 44, 24) + boot(60, 18, 90) + '<path class="ak-nein" d="M44 60H76"/>' + weg('M60 42V50', 60, 53, 90),
   gegenverkehr: land(0, 0, 120, 8) + land(0, 58, 120, 8) + boot(30, 43) + weg('M50 43H72', 75, 43, 0) + boot(90, 23, 180, 'fremd') + '<path class="ak-leine" stroke-dasharray="5 4" d="M70 23H50"/>',
   'einfahrt-seegang': land(0, 8, 42, 9) + land(78, 8, 42, 9) + wellen(40) + wellen(52) + wellen(64) + boot(60, 44, -90) + weg('M60 24V13', 60, 9, -90),
   'einlaufen-nacht': '<rect width="120" height="66" fill="#0b1c2c"/>' + land(0, 10, 42, 7) + land(78, 10, 42, 7) + '<circle fill="#ff5a4d" cx="40" cy="13" r="4"/><circle fill="#3ddc84" cx="80" cy="13" r="4"/><path fill="#ffe9a8" opacity=".35" d="M60 34 44 0H76Z"/>' + boot(60, 48, -90),

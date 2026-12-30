@@ -2039,6 +2039,33 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenSchleusenStrom() {
+    // Schalter „schleuse-strom“: an mit Schützstrahl und Ausstrom und drei Schleusenübungen mehr, aus wie bisher
+    for (const ein of [true, false]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Schleusenstrom ${ein ? 'an' : 'aus'}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: 1280, height: 800 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352${ein ? '&probe=schleuse-strom' : ''}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      const da = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!.click(); document.querySelector<HTMLElement>('#startbild [data-thema=lagen]')!.click(); return ['schleuse', 'schleuse-auf-strom', 'schleuse-ab-strom', 'schleuse-ab-wenig'].map((i) => !!document.querySelector(`#startbild [data-lektion=${i}]`)); });
+      ok(da[0] && da.slice(1).every((x) => x === ein), `${wo}: Übungen in der Auswahl (${da.join()})`);
+      await page.evaluate((id) => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.lesson(id); }, ein ? 'schleuse-ab-strom' : 'schleuse');
+      await page.waitForFunction(() => (window as any).__hafen.schleuse);
+      // ins Boot an die Mauer legen, festmachen und schleusen lassen; gemessen wird vor dem Tor, durch das das Wasser hinausläuft
+      await page.evaluate((ab) => {
+        const H = (window as any).__hafen, x = ab ? -2.5 : 2.5;
+        Object.assign(H.sim, { x, y: 0, psi: ab ? -Math.PI / 2 : Math.PI / 2, u: 0, v: 0, r: 0 });
+        H.mooring.fastNow('vor-stb', -1, true); H.mooring.fastNow('achter-stb', -1, true);
+        H.test.warp = 8;
+      }, ein);
+      await page.waitForFunction(() => { const k = (window as any).__hafen.schleuse; return k.phase === 'wasser' && Math.abs(k.steigt) > 0.005; }, { timeout: 40000 });
+      const r = await page.evaluate(() => { const k = (window as any).__hafen.schleuse, h = k.k.l / 2, tor = k.steigt > 0 ? h - 3 : -h + 3, aus = -h - 15; return { stark: k.stark, tor: Math.hypot(...k.strom(...k.welt(tor, 0))), aus: Math.hypot(...k.strom(...k.welt(aus, 0))) }; });
+      ok(ein ? r.stark && r.tor > 0.5 && r.aus > 0.3 : !r.stark && r.tor < 0.6 && r.aus === 0, `${wo}: Strom am Tor ${r.tor.toFixed(2)} m/s, unter dem Unterhaupt ${r.aus.toFixed(2)} m/s`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+      await ctx.close();
+    }
+  },
   async hafenAusleger() {
     // Schmale Ausleger (ADR 0045): Die Lektion steht in der Auswahl, ihre Vorführung kommt im Browser durch
     {

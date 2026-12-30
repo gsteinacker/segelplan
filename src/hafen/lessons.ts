@@ -1,4 +1,5 @@
-import type { Schleuse } from './schleuse';
+import type { Schleuse, SchleusenId } from './schleuse';
+import type { SchalterId } from '../ui/schalter';
 import { drehzahlText } from '../model/drehzahl';
 import type { BoatPreset } from '../model/types';
 import type { ManeuverParams, ManeuverState } from '../physics/maneuver';
@@ -85,7 +86,7 @@ export interface LessonZone { x: number; y: number; l: number; w: number; psi: n
 
 export interface LessonSetup {
   /** spielt in der Übungsschleuse oder am Übungssteg statt im Übungshafen */
-  hafen?: 'schleuse-auf' | 'schwimmsteg';
+  hafen?: Exclude<SchleusenId, 'schleuse'> | 'schleuse' | 'schwimmsteg';
   /** Windstärke (kn) mit Doppelruder, wenn sie von `wind` abweicht */
   windDoppelruder?: number;
   task: TaskId;
@@ -150,6 +151,8 @@ export interface HarborLesson {
   strahl?: boolean;
   /** Messwerte für die Nachbesprechung */
   werte?: (a: LessonApi) => string;
+  /** nur zu sehen, solange dieser Schalter an ist (docs/schalter.md) */
+  schalter?: SchalterId;
 }
 
 /** Warum die Lektion mit diesem Boot nicht geht; null = sie geht */
@@ -365,6 +368,48 @@ const ABLANDIG_STEPS: LessonStep[] = [
   },
   { text: () => 'Vor- und Achterleine fest, dann auskuppeln.', check: (a) => linesDone(a.mooring, a.harbor.tasks.laengsseits).ok && Math.abs(a.sim.throttle) < 0.04 },
 ];
+
+/**
+ * Schleusen mit kräftigem Strom (Schalter „schleuse-strom“): aufwärts kommt der Füllstrom von vorn, abwärts läuft das Wasser nach achtern
+ * zum Untertor hinaus. Stärke wie in Schleuse.stromStark, ein Modell. Schritte wie in „schleuse“, damit eine Vorführung für alle reicht.
+ */
+function schleusenUebung(id: string, hafen: 'schleuse' | 'schleuse-ab-1' | 'schleuse-auf-3', title: string, kurz: string): HarborLesson {
+  const ab = hafen !== 'schleuse-auf-3', hub = hafen === 'schleuse-ab-1' ? 1 : hafen === 'schleuse' ? 2.5 : 3, viel = hub > 2, vz = ab ? -1 : 1;
+  const m = `${komma(hub)} m`, von = ab ? 'von achtern' : 'von vorn';
+  return {
+    id, title, tag: 'Besondere Lagen', kurz, schalter: 'schleuse-strom',
+    intro: () => `Diese Schleuse bringt dich ${m} ${ab ? 'hinunter' : 'hinauf'}. ${ab ? 'Beim Leeren läuft das Wasser zum Untertor hinaus, der Strom kommt also von achtern.' : 'Beim Füllen schießt das Wasser durch die Schütze im Obertor herein, der Strom kommt von vorn.'} ${viel ? 'Bei so viel Hub ist er kräftig, nahe am Tor über 1 m/s.' : 'Bei einem Meter Hub ist er mäßig.'} Stärke und Zeiten sind ein Modell.`,
+    setup: { task: 'laengsseits', hafen, crew: 2, wind: { kn: 5, fromDeg: 250, gust: 0.1 }, start: () => initialState(2, vz * -58, (vz * Math.PI) / 2), throttle: 0 },
+    steps: [
+      ask(`Wohin legst du dich in der Kammer, wenn es ${ab ? 'abwärts' : 'aufwärts'} geht?`, [
+        ab
+          ? { text: 'Nicht zu dicht ans Untertor, am Drempel ist Abstand nötig', ok: true, why: 'Richtig. Beim Leeren zieht der Strom zum Untertor. Unter dem Obertor liegt der Drempel, auf dem das Heck aufsetzen kann: Abstand halten zu beiden Toren.' }
+          : { text: 'Weg vom Obertor, eher hinten in der Kammer', ok: true, why: 'Richtig. Am Obertor schießt das Wasser aus den Schützen und wirbelt. Weiter hinten ist es ruhiger.' },
+        { text: 'Ganz vorn ans Tor, dann bin ich zuerst draußen', ok: false, why: ab ? 'Am Untertor zieht der Strom am stärksten, und du drückst gegen das Tor.' : 'Direkt am Obertor ist der Füllstrom am stärksten und wirft das Boot herum.' },
+        { text: 'Egal, der Strom ist überall gleich', ok: false, why: 'Am Tor, an dem das Wasser ein- oder ausläuft, ist er am stärksten und wirbelt.' },
+      ]),
+      {
+        text: (a) => `Es ist Grün. Lauf langsam in die Kammer und mach rechts mit Vor- und Achterleine Stb fest, beide auf Slip.${a.sog > 2.3 * KN && Math.abs(a.sim.y) < 45 ? ` ${komma(a.sog / KN)} kn sind zu schnell.` : ''} Maschine auf neutral.`,
+        check: (a) => (fast(a, 'vor-stb') || fast(a, 'vor-bb')) && (fast(a, 'achter-stb') || fast(a, 'achter-bb')) && a.schleuse!.drin(rumpf(a)) && a.sog < 0.3 * KN,
+      },
+      ask(`Der Strom kommt gleich ${von}. Welche Leine hält dagegen?`, [
+        { text: ab ? 'Die Vorleine' : 'Die Achterleine', ok: false, why: ab ? 'Von achtern drückt der Strom das Boot nach vorn, dagegen hält die Achterleine.' : 'Von vorn drückt der Strom das Boot nach achtern, dagegen hält die Vorleine.' },
+        { text: ab ? 'Die Achterleine' : 'Die Vorleine', ok: true, why: `Richtig. ${ab ? 'Fier sie trotzdem laufend mit, sonst hängst du dich beim Sinken auf.' : 'Hol sie laufend dicht, das Boot steigt und sie wird lose.'}` },
+        { text: 'Keine, die Maschine hält', ok: false, why: 'In der Kammer bleibt die Maschine auf neutral. Das Schraubenwasser träfe die anderen Boote.' },
+      ]),
+      {
+        text: (a) => {
+          const s = a.schleuse!, z = mauerAbstand(a), rest = ab ? s.stand : s.k.hub - s.stand;
+          return `${a.mooring.allAboard() ? '' : 'Crew zurück an Bord. '}${ab ? 'Fier die Leinen laufend, aber nicht zu viel' : 'Hol die Leinen dicht, sobald sie lose werden'}, und bleib an der Mauer.${s.phase === 'wasser' ? ` Noch ${komma(Math.max(0, rest))} m.` : ''}${z > 1.2 ? ` Du bist ${komma(z)} m von der Mauer weg.` : ''}`;
+        },
+        check: (a) => a.schleuse!.phase === 'offen' && a.schleuse!.seite === (ab ? 'unten' : 'oben'),
+      },
+      { text: (a) => a.mooring.allAboard() ? 'Grün, das Tor ist offen. Leinen los, einholen und langsam hinausfahren.' : 'Grün, das Tor ist offen. Hol erst die Crew an Bord.', check: (a) => vz * a.sim.y - a.p.loa / 2 > a.schleuse!.k.l / 2 + 6 },
+    ],
+    fail: (a) => (a.schleuse!.phase === 'wasser' && a.schleuse!.drin(rumpf(a)) && mauerAbstand(a) > 3.2 ? 'Das Boot treibt frei in der Kammer. Die Leinen besser bedienen.' : null),
+    outro: `${ab ? 'Abwärts kommt der Strom von achtern: Achterleine führt, fieren nicht vergessen.' : 'Aufwärts kommt der Strom von vorn: Vorleine führt, laufend dichtholen.'} Je größer der Hub, desto kräftiger der Strom, am stärksten zu Beginn und nahe dem Tor, durch das das Wasser läuft. Die Werte sind ein Modell.`,
+  };
+}
 
 export const HARBOR_LESSONS: HarborLesson[] = [
   {
@@ -909,6 +954,9 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     fail: (a) => (a.schleuse!.phase !== 'offen' && a.schleuse!.seite === 'unten' && a.schleuse!.drin(rumpf(a)) && mauerAbstand(a) > 3.2 ? 'Das Boot treibt frei in der Kammer. Die Leinen früher dichtholen.' : null),
     outro: 'Vorher gehört dazu: Fender auf beiden Seiten und lange Leinen auf Slip klarmachen. In der Kammer Maschine auf neutral und niemals eine Leine fest belegen. Hinausfahren erst bei Grün und langsam, das Schraubenwasser trifft sonst die Boote hinter dir. In den Niederlanden hängen an vielen Schleusen Wartestege mit dem Schild „Sport“ für Sportboote.',
   },
+  schleusenUebung('schleuse-auf-strom', 'schleuse-auf-3', 'Schleuse aufwärts mit viel Hub', 'Drei Meter hinauf, kräftiger Strom von vorn'),
+  schleusenUebung('schleuse-ab-strom', 'schleuse', 'Schleuse abwärts', 'Zweieinhalb Meter hinunter, Strom von achtern'),
+  schleusenUebung('schleuse-ab-wenig', 'schleuse-ab-1', 'Schleuse abwärts mit wenig Hub', 'Ein Meter hinunter, mäßiger Strom von achtern'),
   {
     id: 'ankern',
     title: 'Ankern',
