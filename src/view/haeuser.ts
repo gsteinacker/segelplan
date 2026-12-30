@@ -12,7 +12,7 @@ import { MUSTER } from './fassade';
 // Alle Häuser eines Hafens stecken in zwei Netzen (Wände, Dächer), der Stil steht an jeder Ecke: zwei Zeichenaufrufe statt vierzig.
 
 type P = [number, number];
-type P3 = [number, number, number];
+export type P3 = [number, number, number];
 
 interface Stil {
   /** Ziegel oder Putz */

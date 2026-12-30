@@ -71,7 +71,7 @@ import { antwort, sprueche } from './bier';
 import { Scherze, type Buehne } from './scherze';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
-import { REIHENFOLGE, themaVon, verb } from './uebungsthemen';
+import { REIHENFOLGE, THEMEN, themaVon, verb } from './uebungsthemen';
 import { hafenName } from './revierkarte';
 import { lektionenGeschafft, merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
 import { startbild as baueStartbild, type Startbild } from './startbild';
@@ -219,6 +219,9 @@ sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.updateProjectionM
 stage.water.uniforms.uWave.value = 0.04; // Hafenbecken: kaum Seegang
 
 const harborView = new HarborView();
+/** Fördeby: Am Mast der Segelschule weht je Thema ein Wimpel, bunt, wenn alle seine Übungen geschafft sind */
+const wimpel = () => { const d = lektionenGeschafft(); harborView.setzeWimpel(THEMEN.map((t) => t.uebungen.every(([id]) => d.has(id)))); };
+wimpel();
 // Darstellungsstufe (ADR 0025): „hoch“ mit größerem Schattenbereich, damit auch Kai und Nachbarn Schatten werfen
 function setQualitaet(q: Qualitaet, merken = true) {
   stage.setAufloesung(1);
@@ -703,7 +706,7 @@ function updateLesson(dt: number) {
     if (naechstes) setupTraffic(naechstes);
     // vor einer Frage nicht anhalten: Sie wartet ohnehin auf eine Antwort
     if (demo.on && demo.stops && ls.step < lesson.steps.length && !lesson.steps[ls.step].ask) demo.halted = true;
-    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id, grade().stars); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { setzeBier(true); } }
+    if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id, grade().stars); wimpel(); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { setzeBier(true); } }
     renderLesson();
   }
 }
@@ -1435,7 +1438,7 @@ function stellenLink(s: Stelle): string {
 }
 const oeffneStellen = stelleDialog({
   jetzt: stelleJetzt, link: stellenLink, liste: gemerkte, speichere, name: saubererName,
-  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id === 'schleuse' ? 'Übungsschleuse' : 'Übungshafen'),
+  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id === 'schleuse' ? 'Übungsschleuse' : 'Fördeby (Übungshafen)'),
   anhalten: () => { const vorher = st.paused; setPaused(true); keys.clear(); return () => setPaused(vorher); },
   gemerkt: () => zaehle('stelle', 'gemerkt'), geteilt: () => zaehle('stelle', 'geteilt'),
 });

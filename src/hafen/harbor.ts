@@ -426,6 +426,8 @@ export interface Harbor {
   kaimauer?: [number, number, number, number][];
   /** Sandstreifen, Schilf und Findlinge statt Steinkante am unbebauten Ufer (nur Bild, view/naturufer.ts) */
   naturufer?: boolean;
+  /** erfundener Ort um den Übungshafen (view/foerdeby.ts), nur Bild */
+  ort?: 'foerdeby';
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach
   /** Häuser weiter weg vom Wasser: nur Bild, ohne Windschutz */
   stadt?: Haus[];
@@ -641,10 +643,10 @@ export function buildHarbor(own: BoatPreset, ausleger = false): Harbor {
       needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
   }
   return {
-    id: ausleger ? 'schwimmsteg' : 'uebung', name: ausleger ? 'Übungssteg' : 'Übungshafen', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
+    id: ausleger ? 'schwimmsteg' : 'uebung', name: ausleger ? 'Übungssteg' : 'Fördeby (Übungshafen)', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
     areas: [], marks: [], // Süden offen bis auf die Übungsfläche vor dem Hafen (Start unter Segeln, Segel-Lektionen)
     bounds: { x0: -75, y0: ENTRANCE_Y - 140, x1: 75, y1: QUAY_Y + 12 },
-    obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks,
+    obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks, ort: 'foerdeby',
     ...(ausleger ? { ausleger: arme, fuehrung: [2, 12, 22].map((y) => ({ x: STEG_X + 2.45, y })) } : {}),
     feuer: UEBUNG_FEUER, laternen: [-69, -48, -17, 4, 25, 46, 69].map((x) => [x, QUAY_Y + 2]),
   };

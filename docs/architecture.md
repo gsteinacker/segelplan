@@ -79,7 +79,7 @@ Grenzen aus `model/grenzen.ts`; Krängung und Ruder des Rumpfes unter Krängung 
 Läuft im Hauptthread mit festem Zeitschritt (`DT = 1/120 s`): `physics/maneuver.ts#step` (3 Freiheitsgrade),
 dazu Segelkräfte (`sailForces.ts`), Windabdeckung (`shelter.ts`), Leinen und Crew (`hafen/crew.ts`).
 `hafen/startbild.ts` zeigt vor dem Start Überblick und Leiste (ADR 0046). Einstellungen (Aufgabe, Boot, Hafen, Antrieb, Drehsinn des Propellers, Wind, Strom),
-ihre Regeln und Regler stehen nur in `hafen/startleiste.ts`; der Startbildschirm setzt sie ein. Aufgaben (`hafen/uebungen.ts`) und Lektionen (`lessons.ts`) bleiben im Code getrennt; für Nutzer heißt beides „Übung“, geordnet nach Manövern in `hafen/uebungsthemen.ts`, angesagt vom Segellehrer (`hafen/lehrer.ts`, ADR 0048). Die Startleiste
+ihre Regeln und Regler stehen nur in `hafen/startleiste.ts`; der Startbildschirm setzt sie ein. Aufgaben (`hafen/uebungen.ts`) und Lektionen (`lessons.ts`) bleiben im Code getrennt; für Nutzer heißt beides „Übung“, geordnet nach Manövern in `hafen/uebungsthemen.ts` (der Übungshafen ist der erfundene Ort Fördeby: Gelände, Straßen und Lampen in `hafen/foerdeby.ts`, Bild in `view/foerdeby.ts`, Kai und Liegeplätze weiter in `buildHarbor`), angesagt vom Segellehrer (`hafen/lehrer.ts`, ADR 0048). Die Startleiste
 hält einen Entwurf (`Wahl`): Vor dem ersten Start zeigt das Bild ihn sofort, im Spiel gilt er erst mit „Neu starten“
 (`uebernimm` in `main.ts`). Offen trägt `body` die Klasse `einstellen`, alles andere ist dann ausgeblendet und das Spiel
 steht. Den Hafen wählt man auf Revierkarten (`hafen/revierkarte.ts`, ADR 0034). `hafen/kai.ts` bestimmt je Hafen, woher es ablandig weht – zum Auslosen des Winds und für das Absegeln vom Kai.

@@ -256,7 +256,7 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
     c.beginPath(); c.moveTo(10, ch - 14); c.lineTo(10 + l, ch - 14); c.moveTo(10, ch - 18); c.lineTo(10, ch - 10); c.moveTo(10 + l, ch - 18); c.lineTo(10 + l, ch - 10); c.stroke();
     c.textAlign = 'left'; c.fillText(`${meter} m`, 14 + l, ch - 10);
     titel.textContent = opt.titel ? `${opt.titel}: ${h.name}` : h.name;
-    fuss.textContent = (h.attribution ? 'Skizze nach OpenStreetMap' : 'Übungshafen, erfunden')
+    fuss.textContent = (h.attribution ? 'Skizze nach OpenStreetMap' : 'Fördeby, erfunden')
       + (g ? `, Tiefen in Metern nach ${ausDybdemodel(g) ? 'Danmarks Dybdemodel 50 m (Geodatastyrelsen)' : ausRws(g) ? 'Rijkswaterstaat' : 'EMODnet'}, im Hafen Richtwert (Modell) · dicke Linie: ${(tiefgang + 0.3).toFixed(1).replace('.', ',')} m, dein Tiefgang + 0,3 m` : ' · überall tief genug')
       + ' · nicht zur Navigation';
     neu = false;

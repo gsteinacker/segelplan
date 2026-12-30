@@ -13,6 +13,8 @@ import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
+import { bankPlatz } from '../src/hafen/zuschauer';
+import { ortsHoehe, STRASSENLAMPEN, ZUGESTELLT } from '../src/hafen/foerdeby';
 import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
@@ -117,6 +119,14 @@ if (dran()) {
 if (dran()) {
   const ids = HARBOR_LESSONS.map((l) => l.id), fehlt = ids.filter((i) => REIHENFOLGE.filter((x) => x === i).length !== 1 || !AUFTRAG[i] || !hatSkizze(i)), fremd = REIHENFOLGE.filter((i) => !ids.includes(i));
   report('Übungsauswahl', !fehlt.length && !fremd.length, `${ids.length} Übungen${fehlt.length ? `; unvollständig: ${fehlt.join()}` : ''}${fremd.length ? `; unbekannt: ${fremd.join()}` : ''}`);
+}
+// Fördeby (src/hafen/foerdeby.ts): Nichts steht am Streifen der Leinen, die Bank nicht in Terrasse, Mast oder Jollen, keine Laterne im Wasser oder im Haus am Kai
+if (dran()) {
+  const fehler: string[] = [];
+  for (const [x0, y0, x1, y1] of ZUGESTELLT) if (h.points.some((q) => q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1)) fehler.push(`Poller zugestellt bei ${x0},${y0}`);
+  for (const [k, t] of Object.entries(h.tasks)) { const q = bankPlatz(h, t.zone ?? t.start); if (q && ZUGESTELLT.some(([a, c, d, e]) => q.x > a && q.x < d && q.y > c && q.y < e)) fehler.push(`Bank bei ${k}`); }
+  for (const [x, y] of STRASSENLAMPEN) if (ortsHoehe(x, y) < 1 || h.buildings.some((q) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1)) fehler.push(`Laterne ${x.toFixed()},${y.toFixed()}`);
+  report('Fördeby', !fehler.length && STRASSENLAMPEN.length > 15, `${STRASSENLAMPEN.length} Straßenlaternen${fehler.length ? `; ${fehler.join('; ')}` : ''}`);
 }
 // Drehzahl zur Hebelstellung (nur Anzeige): Leerlauf in Neutral, Höchstdrehzahl bei Vollgas; keine Prozentangaben mehr in den Lektionen
 if (dran()) {

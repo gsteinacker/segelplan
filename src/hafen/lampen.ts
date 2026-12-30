@@ -1,3 +1,4 @@
+import { KAI, ortsHoehe, STRASSENLAMPEN } from './foerdeby';
 import type { Harbor, Schiff } from './harbor';
 import { hoeheAt } from './harbor';
 import { punktIn as pointIn } from '../model/umriss';
@@ -64,6 +65,8 @@ export function hafenLampen(h: Harbor, karte?: Kartenlampen): Lampe[] {
     aus.push({ x, y, z: z + 4.6, farbe, hell: (nah ? 0.6 : 0.4) + 0.12 * zufall(i), gross: nah ? 0.68 : 0.5, ...(nah ? { spiegelt: true as const, fuss: z - 0.3, strahlt: 14 } : {}) });
   });
   for (const [x, y] of paare(k?.s)) { const top = aufSteg(x, y)?.top ?? 1; strassen.push([x, y]); aus.push({ x, y, z: top + 3.2, farbe: 'warm', hell: 0.55, gross: 0.55, schwimmt: true, spiegelt: true, fuss: top, strahlt: 9 }); }
+  // Fördeby: Laternen an den erfundenen Straßen, dazu eine Lampe über dem Schild der Segelschule
+  if (h.ort) { STRASSENLAMPEN.forEach(([x, y], i) => aus.push({ x, y, z: ortsHoehe(x, y) + 4.6, farbe: i % 5 === 3 ? 'W' : 'warm', hell: 0.45, gross: 0.5, fuss: ortsHoehe(x, y) - 0.2 })); for (const x of [-7, -1]) aus.push({ x, y: 34.4, z: KAI + 6.2, farbe: 'warm', hell: 0.6, gross: 0.5, spiegelt: true, strahlt: 10 }); }
   const frei = (x: number, y: number, r: number) => strassen.every(([u, v]) => Math.hypot(u - x, v - y) > r);
   // Kailaternen, wo die Karte keine nennt
   for (const [x, y] of h.laternen ?? []) if (frei(x, y, 26)) { const s = aufSteg(x, y); aus.push({ x, y, z: s ? s.top + 4.4 : 5.7, farbe: 'warm', hell: 0.75, gross: 0.9, spiegelt: true, fuss: s ? s.top : h.areas.length ? 0.8 : 1.3, strahlt: 14, ...(s ? { schwimmt: true as const } : {}) }); }
