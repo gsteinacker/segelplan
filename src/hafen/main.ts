@@ -52,12 +52,12 @@ import { Auslauf } from './auslauf';
 import { belegeSchleuse, Kammerboote, wandAus } from './schleusenboote';
 import { KlappbrueckeView } from '../view/klappbrueckeView';
 import { ZweiklappenbrueckeView } from '../view/zweiklappenbruecke';
-import { Schleuse, uebungsschleuse } from './schleuse';
+import { istSchleuse, Schleuse, SCHLEUSEN, uebungsschleuse } from './schleuse';
 import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { ladeSchalter, probeText } from '../ui/schalter';
+import { an, ladeSchalter, probeText } from '../ui/schalter';
 import { aufgabenAuftrag, lehrer as baueLehrer, lesezeit } from './lehrer';
 import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
@@ -71,7 +71,7 @@ import { antwort, sprueche } from './bier';
 import { Scherze, type Buehne } from './scherze';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
-import { REIHENFOLGE, THEMEN, themaVon, verb } from './uebungsthemen';
+import { reihenfolge, THEMEN, themaVon, verb } from './uebungsthemen';
 import { hafenName } from './revierkarte';
 import { lektionenGeschafft, merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
 import { startbild as baueStartbild, type Startbild } from './startbild';
@@ -171,7 +171,7 @@ function applySails() {
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string, belegung: Belegung = 'normal'): Harbor {
   const key = `${id}/${bootId}/${belegung}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : id === 'schleuse' || id === 'schleuse-auf' ? uebungsschleuse(b, id === 'schleuse') : buildHarbor(b, id === 'schwimmsteg'));
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : istSchleuse(id) ? uebungsschleuse(b, SCHLEUSEN[id].ab, SCHLEUSEN[id].hub) : buildHarbor(b, id === 'schwimmsteg'));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -989,7 +989,7 @@ function stelleSchleuse() {
   stelleStau();
   stelleKammer();
   if (tore) wegDamit(tore.group);
-  schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
+  schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim, an('schleuse-strom')) : null;
   tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
   if (tore) tore.group.position.y = -schleuse!.stand;
   if (tore) stage.scene.add(tore.group);
@@ -1461,7 +1461,7 @@ function stellenLink(s: Stelle): string {
 }
 const oeffneStellen = stelleDialog({
   jetzt: stelleJetzt, link: stellenLink, liste: gemerkte, speichere, name: saubererName,
-  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id === 'schleuse' ? 'Übungsschleuse' : 'Fördeby (Übungshafen)'),
+  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id.startsWith('schleuse') ? 'Übungsschleuse' : 'Fördeby (Übungshafen)'),
   anhalten: () => { const vorher = st.paused; setPaused(true); keys.clear(); return () => setPaused(vorher); },
   gemerkt: () => zaehle('stelle', 'gemerkt'), geteilt: () => zaehle('stelle', 'geteilt'),
 });
@@ -1570,7 +1570,7 @@ const lehrer = baueLehrer({
 document.getElementById('app')!.append(lehrer.leiste, lehrer.blase);
 /** Vorschlag nach einer Übung: die nächste noch nicht geschaffte, die mit diesem Boot geht, erst dahinter, dann von vorn. Die Liste steigert sich innerhalb eines Themas */
 function naechsteUebung(l: HarborLesson): HarborLesson | null {
-  const alle = REIHENFOLGE.map((id) => HARBOR_LESSONS.find((x) => x.id === id)!), i = alle.indexOf(l), fertig = lektionenGeschafft(), rest = [...alle.slice(i + 1), ...alle.slice(0, i)].filter((x) => !gehtNicht(x, st.boat));
+  const alle = reihenfolge().map((id) => HARBOR_LESSONS.find((x) => x.id === id)!), i = alle.indexOf(l), fertig = lektionenGeschafft(), rest = [...alle.slice(i + 1), ...alle.slice(0, i)].filter((x) => !gehtNicht(x, st.boat));
   return rest.find((x) => !fertig.has(x.id)) ?? rest[0] ?? null;
 }
 /** dasselbe Manöver im gewählten Hafen, wenn es dort Platz dafür gibt; im Übungshafen selbst nicht */

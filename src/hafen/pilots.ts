@@ -132,12 +132,12 @@ function alongsidePilot(a: LessonApi, s: number, mem: Record<string, any>, dt: n
   return { throttle: m.isFast('vor-bb') && m.isFast('achter-bb') ? 0 : 0.5, rudder, bow: bug(a, 0) };
 }
 
-export const PILOTS: Record<string, Pilot> = {
-  // Schleuse: rechts an die Mauer, festmachen, beim Füllen dichtholen, bei Grün hinaus
-  schleuse: (a, s, mem, dt) => {
-    const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!, up = Math.PI / 2;
+/** Schleuse: rechts an die Mauer, festmachen, aufwärts (vz = 1) dichtholen, abwärts (vz = -1) fieren, bei Grün hinaus */
+function schleusenPilot(vz: 1 | -1): Pilot {
+  return (a, s, mem, dt) => {
+    const m = a.mooring, z = a.harbor.tasks.laengsseits.zone!, up = (vz * Math.PI) / 2;
     if (s === 1) {
-      const rest = z.y - a.sim.y, x = rest > 26 ? 0.4 : z.x - 0.1;
+      const rest = vz * (z.y - a.sim.y), x = rest > 26 ? vz * 0.4 : z.x - vz * 0.1;
       if (rest < 24 && !mem.l) { mem.l = true; m.command('vor-stb', 'fest', { slip: true }); m.command('achter-stb', 'fest', { slip: true }); }
       const o = follow(a, x, 0, up, Math.min(1.9, Math.max(0, 0.45 + rest * 0.09)), false, 9);
       if (rest < 0.6) return { throttle: clamp(-2.5 * a.sim.u, 0.5), rudder: 0, bow: bug(a, up) };
@@ -145,16 +145,31 @@ export const PILOTS: Record<string, Pilot> = {
     }
     if (s === 3) {
       m.crew.forEach((c, i) => { if (!c.aboard && !c.job) m.crewCommand(i); });
-      for (const id of ['vor-stb', 'achter-stb'] as const) { const l = m.lines[id]; if (l.att && l.att.tension < 150) m.haul(id, -1, dt); }
+      for (const id of ['vor-stb', 'achter-stb'] as const) {
+        const l = m.lines[id];
+        if (!l.att) continue;
+        if (vz > 0 ? l.att.tension < 150 : false) m.haul(id, -1, dt);
+        // abwärts: fieren, sobald sie Zug bekommt, aber nicht so weit, dass das Boot vertreibt
+        else if (vz < 0 && l.att.tension > 400) m.haul(id, 1, dt);
+        else if (vz < 0 && l.att.tension < 30) m.haul(id, -1, dt);
+      }
       return STOP;
     }
     if (s === 4) {
       if (!mem.los) { mem.los = true; m.command('achter-stb', 'los'); m.command('vor-stb', 'los'); }
       if (m.anyFast() || a.wet || !m.allAboard()) return STOP;
-      return follow(a, a.sim.y < 8 ? Math.min(a.sim.x, 1.5) : 0, 0, up, 1.8, false, 12);
+      return follow(a, vz * a.sim.y < 8 ? vz * Math.min(vz * a.sim.x, 1.5) : 0, 0, up, 1.8, false, 12);
     }
     return STOP;
-  },
+  };
+}
+
+export const PILOTS: Record<string, Pilot> = {
+  // Schleuse: rechts an die Mauer, festmachen, beim Füllen dichtholen, bei Grün hinaus
+  schleuse: schleusenPilot(1),
+  'schleuse-auf-strom': schleusenPilot(1),
+  'schleuse-ab-strom': schleusenPilot(-1),
+  'schleuse-ab-wenig': schleusenPilot(-1),
   radeffekt: (a, s, mem) =>
     s === 0 ? { throttle: -0.5, rudder: 0 }
       // nur so viel Fahrt achteraus wie nötig (ein Motorboot läuft rückwärts schnell, das Becken ist klein)

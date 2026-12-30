@@ -38,6 +38,15 @@ const FLOTT = 2.5 * 0.5144, VORFELD = 20, ZOEGERT = 100;
 const WARTET = 90;
 /** Schräge der geschlossenen Torflügel zum Oberwasser hin und ihre Dicke (Stemmtor, gerundet) */
 const STEMM = (18 * Math.PI) / 180, DICKE = 0.45;
+/**
+ * Kräftiger Strom (Schalter „schleuse-strom“), Modell. Belegt ist nur die Physik: Aus einem Schütz schießt das Wasser mit √(2 g Δh) (Torricelli),
+ * bei 1 m Unterschied gut 4 m/s, und die mittlere Strömung folgt aus der Menge (Mengenerhaltung). Geschätzt ist der Rest: Der Strahl mischt sich
+ * mit dem Kammerwasser und kommt am Boot mit etwa einem Viertel davon an, höchstens STRAHL_MAX, und klingt über STRAHL_L ab; vor dem Unterhaupt
+ * läuft der Ausstrom als Strahl weit ins Unterwasser, vor dem Obertor saugt der Zulauf von allen Seiten (Halbkreis um das Tor).
+ * Größenordnung: Im Lehrstoff zum Sportbootführerschein Binnen gilt: Beim Füllen strömt und wirbelt es am Obertor stark, dort nicht
+ * festmachen; mehrere Zehntel bis über 1 m/s nahe dem Tor sind dafür plausibel, gemessen ist es hier nicht.
+ */
+const STRAHL_ANTEIL = 0.25, STRAHL_MAX = 1.6, STRAHL_L = 9, AUSSTROM_L = 35, G = 9.81;
 
 export class Schleuse {
   /** Wasserstand der Kammer über Unterwasser (m) und wie weit die Tore offen sind (0 … 1) */
@@ -59,8 +68,8 @@ export class Schleuse {
   besetzt = false;
   /** eine Klappbrücke über diesem Haupt ist noch nicht ganz offen: So lange wird es nicht grün */
   gesperrt: Haupt | null = null;
-  /** ort: hier liegt das Boot beim Start; das Tor auf seiner Seite ist offen */
-  constructor(readonly k: Kammer, ort?: { x: number; y: number }) {
+  /** ort: hier liegt das Boot beim Start; das Tor auf seiner Seite ist offen. stark: Schützstrahl und Ausstrom (Schalter „schleuse-strom“, Modell) */
+  constructor(readonly k: Kammer, ort?: { x: number; y: number }, readonly stark = false) {
     if (ort && this.lage(ort.x, ort.y)[0] > 0) { this.seite = 'oben'; this.stand = k.hub; this.tor = { unten: 0, oben: 1 }; }
   }
   /** Wasserstand gegenüber dem, für den die Höhen im Hafen gelten (m) */
@@ -129,12 +138,44 @@ export class Schleuse {
    * Unterwasser hin. Die Stärke folgt aus der Menge (Anstieg mal Fläche durch Querschnitt), der Wirbel darüber ist geschätzt.
    */
   strom = (x: number, y: number): P => {
+    if (this.stark) return this.stromStark(x, y);
     const k = this.k, [a, q] = this.lage(x, y);
     if (!this.steigt || Math.abs(a) > k.l / 2 || Math.abs(q) > this.halb + 1) return [0, 0];
     const weg = this.steigt > 0 ? a + k.l / 2 : k.l / 2 - a, u = (Math.abs(this.steigt) * weg) / (k.tiefe + this.stand);
     const quer = 0.5 * u * Math.sin(this.wirbel * 0.7 + a * 0.35), c = Math.cos(k.psi), s = Math.sin(k.psi);
     return [-u * c - quer * s, -u * s + quer * c];
   };
+
+  /** Restunterschied zwischen Kammer und dem Wasser, aus dem oder in das sie gerade läuft (m) */
+  private get rest(): number { return this.steigt > 0 ? this.k.hub - this.stand : this.stand; }
+  /** Strahl am Schütz, wie er am Boot ankommt (m/s, Modell) */
+  get strahl(): number { return this.steigt ? Math.min(STRAHL_MAX, STRAHL_ANTEIL * Math.sqrt(2 * G * Math.max(0, this.rest))) : 0; }
+
+  /** Kräftiger Strom (Modell, siehe STRAHL_ANTEIL): in der Kammer Menge plus Strahl vom Obertor, draußen Sog vor dem Obertor oder Ausstrom unter dem Unterhaupt */
+  private stromStark(x: number, y: number): P {
+    const k = this.k, [a, q] = this.lage(x, y), l2 = k.l / 2;
+    if (!this.steigt || Math.abs(q) > 45) return [0, 0];
+    const menge = Math.abs(this.steigt) * k.l * k.w, c = Math.cos(k.psi), s = Math.sin(k.psi);
+    let ua = 0, uq = 0;
+    if (Math.abs(a) <= l2) {
+      if (Math.abs(q) > this.halb + 1) return [0, 0];
+      const weg = this.steigt > 0 ? a + l2 : l2 - a, mittel = (Math.abs(this.steigt) * weg) / (k.tiefe + this.stand);
+      // Füllen: Strahl vom Obertor her in die Kammer; Leeren: Sog zum Untertor, schmaler, weil das Wasser von überall kommt
+      const vomTor = this.steigt > 0 ? l2 - a : a + l2, strahl = this.strahl * Math.exp(-vomTor / STRAHL_L) * (this.steigt > 0 ? 1 : 0.5);
+      ua = -(mittel + strahl);
+      uq = 0.6 * (mittel + strahl) * Math.sin(this.wirbel * 0.9 + a * 0.4) * Math.cos(q * 0.5);
+    } else if (this.steigt < 0 && a < -l2) {
+      // Ausstrom ins Unterwasser: ein Strahl, der breiter und langsamer wird; die Menge bleibt
+      const d = -l2 - a, breit = k.w / 2 + 0.25 * d, tief = k.tiefe, mitte = Math.max(menge / (2 * breit * tief), this.strahl * Math.exp(-d / AUSSTROM_L));
+      ua = -mitte * Math.exp(-((q / breit) ** 2));
+      uq = 0.3 * mitte * Math.sin(this.wirbel * 0.6 + d * 0.2) * Math.exp(-((q / breit) ** 2));
+    } else if (this.steigt > 0 && a > l2) {
+      // Zulauf zum Obertor: Sog aus einem Halbkreis, gerichtet auf die Tormitte
+      const da = a - l2, r = Math.max(k.w / 2, Math.hypot(da, q)), u = menge / (Math.PI * r * (k.tiefe + k.hub));
+      ua = (-u * da) / r; uq = (-u * q) / r;
+    }
+    return [ua * c - uq * s, ua * s + uq * c];
+  }
 
   /** Torflügel als Vierecke: Drehpunkt an der Wand, geschlossen schräg zum Oberwasser, offen in der Nische */
   fluegel(h: Haupt): P[][] {
@@ -165,9 +206,14 @@ const MAUER_UEBER = 0.8;
 /** abwärts mit mehr Hub: Bei einem Meter hängt man sich kaum auf */
 export const KAMMER_AB: Kammer = { ...UEBUNGSKAMMER, hub: 2.5 };
 
+/** Spielarten der Übungsschleuse: Richtung und Hub. „schleuse“ und „schleuse-auf“ gibt es von Anfang an, die anderen für die Lektionen mit kräftigem Strom */
+export const SCHLEUSEN = { schleuse: { ab: true, hub: 2.5 }, 'schleuse-auf': { ab: false, hub: 1 }, 'schleuse-ab-1': { ab: true, hub: 1 }, 'schleuse-auf-3': { ab: false, hub: 3 } } as const;
+export type SchleusenId = keyof typeof SCHLEUSEN;
+export const istSchleuse = (id: string | undefined): id is SchleusenId => !!id && Object.hasOwn(SCHLEUSEN, id);
+
 /** Wählbar ist sie nur abwärts, Start im Oberwasser; aufwärts mit einem Meter Hub fährt die Lektion (Hafen „schleuse-auf“) */
-export function uebungsschleuse(own: BoatPreset, ab = true): Harbor {
-  const kammer = ab ? KAMMER_AB : UEBUNGSKAMMER, MAUER = kammer.hub + MAUER_UEBER;
+export function uebungsschleuse(own: BoatPreset, ab = true, hub?: number): Harbor {
+  const kammer = hub === undefined ? (ab ? KAMMER_AB : UEBUNGSKAMMER) : { ...UEBUNGSKAMMER, hub }, MAUER = kammer.hub + MAUER_UEBER;
   const { l, w } = kammer, B = w / 2, E = l / 2 + 6, beam = own.hull.beam, loa = own.hull.loa;
   const blocks: Harbor['blocks'] = [
     { kind: 'kai', hoch: MAUER, x0: -70, y0: -E, x1: -B, y1: E }, { kind: 'kai', hoch: MAUER, x0: B, y0: -E, x1: 70, y1: E },
@@ -192,7 +238,7 @@ export function uebungsschleuse(own: BoatPreset, ab = true): Harbor {
   }
   const vz = ab ? -1 : 1, start = initialState(0, vz * (-E - 55), (vz * Math.PI) / 2), xl = B - beam / 2 - 0.35;
   const frei: Task = {
-    id: 'frei', title: 'Freies Fahren', text: 'Übungsschleuse, erfunden. Lauf bei Grün ein und mach fest. Der Wärter wartet nicht lange, dann schließt er das Tor. ' + (ab ? 'Hier geht es 2,5 m abwärts: Fier die Leinen laufend, sonst hängst du dich auf.' : 'Kommst du von der anderen Seite, warte vor dem Tor.'),
+    id: 'frei', title: 'Freies Fahren', text: 'Übungsschleuse, erfunden. Lauf bei Grün ein und mach fest. Der Wärter wartet nicht lange, dann schließt er das Tor. ' + (ab ? `Hier geht es ${String(kammer.hub).replace('.', ',')} m abwärts: Fier die Leinen laufend, sonst hängst du dich auf.` : 'Kommst du von der anderen Seite, warte vor dem Tor.'),
     start, done: () => false, stop: false,
   };
   const tasks = Object.fromEntries((['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern', 'ankerauf', 'mob', 'quer', 'traube', 'frei'] as TaskId[]).map((id) => [id, { ...frei, id }])) as Record<TaskId, Task>;
@@ -204,7 +250,7 @@ export function uebungsschleuse(own: BoatPreset, ab = true): Harbor {
     done: (s) => Math.abs(s.y) < (l - loa) / 2 && Math.abs(Math.cos(s.psi)) < 0.2 && B - Math.abs(s.x) - beam / 2 < 1, stop: true,
   };
   return {
-    id: ab ? 'schleuse' : 'schleuse-auf', name: 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
+    id: (Object.keys(SCHLEUSEN) as SchleusenId[]).find((i) => SCHLEUSEN[i].ab === ab && SCHLEUSEN[i].hub === kammer.hub) ?? (ab ? 'schleuse' : 'schleuse-auf'), name: 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
     obstacles, neighbors: [], piles: [], buoys: [], points, land: obstacles.slice(), shelters: [...blocks.filter((b) => b.kind === 'kai').map((b) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: MAUER })), ...buildings],
     buildings, blocks, tasks, schleuse: kammer,
   };

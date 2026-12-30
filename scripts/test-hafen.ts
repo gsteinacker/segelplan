@@ -19,7 +19,7 @@ import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_M
 import { mindestKette, Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { AUFTRAG } from '../src/hafen/lehrer';
-import { REIHENFOLGE } from '../src/hafen/uebungsthemen';
+import { reihenfolge } from '../src/hafen/uebungsthemen';
 import { hatSkizze } from '../src/hafen/aufgabenskizzen';
 import { PILOTS } from '../src/hafen/pilots';
 import { Spruchbeutel } from '../src/hafen/bier';
@@ -117,7 +117,8 @@ if (dran()) {
 
 // Übungsauswahl (ADR 0048): Jede Übung steht genau einmal unter einem Thema, mit Auftrag und Skizze
 if (dran()) {
-  const ids = HARBOR_LESSONS.map((l) => l.id), fehlt = ids.filter((i) => REIHENFOLGE.filter((x) => x === i).length !== 1 || !AUFTRAG[i] || !hatSkizze(i)), fremd = REIHENFOLGE.filter((i) => !ids.includes(i));
+  // Übungen hinter einem Schalter stehen nur bei eingeschaltetem in der Auswahl; Auftrag und Skizze brauchen sie trotzdem
+  const REIHENFOLGE = reihenfolge(), ids = HARBOR_LESSONS.filter((l) => !l.schalter).map((l) => l.id), fehlt = [...ids.filter((i) => REIHENFOLGE.filter((x) => x === i).length !== 1), ...HARBOR_LESSONS.map((l) => l.id).filter((i) => !AUFTRAG[i] || !hatSkizze(i))], fremd = REIHENFOLGE.filter((i) => !ids.includes(i));
   report('Übungsauswahl', !fehlt.length && !fremd.length, `${ids.length} Übungen${fehlt.length ? `; unvollständig: ${fehlt.join()}` : ''}${fremd.length ? `; unbekannt: ${fremd.join()}` : ''}`);
 }
 // Fördeby (src/hafen/foerdeby.ts): Nichts steht am Streifen der Leinen, die Bank nicht in Terrasse, Mast oder Jollen, keine Laterne im Wasser oder im Haus am Kai
@@ -228,6 +229,10 @@ if (dran()) {
   report('Schleuse: Tempo der Einfahrt', tempo.join('|') === 'schnell||zoegerlich', `3,5 kn „${tempo[0]}“, 1,6 kn „${tempo[1]}“, 0,4 kn „${tempo[2]}“`);
   report('Schleuse: Ablauf', lose && s.stand === k.hub && zurueck === 'offen' && t > 90 && t < 160, `ohne Leinen mahnt er und schließt trotzdem, mit Leine oben nach ${t.toFixed(0)} s, dann wartet sie auf die Ausfahrt`);
   report('Schleuse: Strömung', u > 0.1 && u < 0.6, `am Obertor bis ${u.toFixed(2)} m/s bei ${(rauf * 100).toFixed(1)} cm/s Anstieg`);
+  // Schalter „schleuse-strom“ (Modell): Strahl am Obertor über 1 m/s, mit wenig Hub schwächer; beim Leeren Ausstrom vor dem Unterhaupt
+  const spitze = (hub: number, ab: boolean, a: number) => { const q = new Schleuse({ ...k, hub }, ab ? { x: 0, y: 60 } : undefined, true); let m = 0; for (let z = 0; z < 300 && !(z > 20 && q.phase === 'offen'); z += 0.1) { q.update(0.1, kasten(ab ? 5 : -5), 0, true); m = Math.max(m, Math.hypot(...q.strom(0, a))); } return m; };
+  const st = { auf3: spitze(3, false, 17), auf1: spitze(1, false, 17), mitte: spitze(3, false, 0), ab: spitze(2.5, true, -35), ab1: spitze(1, true, -35) };
+  report('Schleuse: kräftiger Strom', st.auf3 > 1.2 && st.auf3 < 2.5 && st.auf1 < st.auf3 && st.mitte < 0.8 && st.ab > 0.8 && st.ab1 < st.ab, Object.entries(st).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(', ') + ' m/s');
   const im = new Schleuse(k); im.update(0.1, kasten(k.l / 2 * -1), 0, true);
   report('Schleuse: Boot im Tor', im.phase === 'offen' && !im.drin(kasten(-k.l / 2)), 'Tor bleibt offen');
   // Zug in einer 3 m langen Leine, wenn der Poller 1,5 m höher rückt
