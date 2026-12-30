@@ -830,7 +830,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       for (const [dx, q] of nachbarKlampen(wirt.boat)) points.push({ x: wirt.x + c * dx + n[0] * q, y: wirt.y + s * dx + n[1] * q, z: wirt.boat.hull.freeboard, kind: 'klampe', dir: wirt.psi, boot: true });
       tasks[id] = {
         id, title: id === 'paeckchen' ? 'Ins Päckchen' : 'An die Traube am Stegkopf',
-        text: `Alles belegt. ${wo} liegt ${wirt.boat.name}${wirt.name ? ` „${wirt.name[0]}“` : ''} außen: Leg dich längsseits daran (grün markiert). Die Crew steigt über und belegt an den Klampen des Nachbarn. Fest bist du mit Vor- und Achterleine und mindestens einer Spring. Boote und Platz sind erfunden (Modell).`,
+        text: `Alles belegt. ${wo} liegt ${wirt.boat.name}${wirt.name ? ` „${wirt.name[0]}“` : ''} außen: Leg dich längsseits daran (grün markiert). Die Crew steigt über und belegt an den Klampen des Nachbarn. Fest bist du mit Vor- und Achterleine und mindestens einer Spring. Boote und Platz sind erfunden.`,
         needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb'], ['vorspring', 'achterspring']], anDalben: false,
         start: ab ? initialState(ab.x, ab.y, rad(ab.psiDeg)) : initialState(start.x, start.y, rad(start.psiDeg)), zone: { x: z.x, y: z.y, l: loa + 1, w: beam + 0.6, psi: z.psi },
         done: (st) => { const a = Math.cos(z.psi), b = Math.sin(z.psi), x = st.x - z.x, y = st.y - z.y; return Math.abs(x * a + y * b) < 3 && Math.abs(-x * b + y * a) < 0.6 && Math.abs(Math.sin(st.psi - z.psi)) < 0.2; },
@@ -857,7 +857,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
           reserviert.push(orientedRect(z.x, z.y, z.psi, loa + 4, beam + 1));
           tasks.quer = {
             id: 'quer', title: 'Quer vor die Dalben',
-            text: `Alle Boxen sind belegt. Leg dich außen quer vor die Dalben (grün markiert), längsseits an die Pfähle. Fest bist du mit Vor- und Achterleine an den Dalben. Die Boote in den Boxen dahinter kommen so nicht heraus: Frag vorher und bleib an Bord. Boote und Platz sind erfunden (Modell).`,
+            text: `Alle Boxen sind belegt. Leg dich außen quer vor die Dalben (grün markiert), längsseits an die Pfähle. Fest bist du mit Vor- und Achterleine an den Dalben. Die Boote in den Boxen dahinter kommen so nicht heraus: Frag vorher und bleib an Bord. Boote und Platz sind erfunden.`,
             needLines: [['vor-bb', 'vor-stb'], ['achter-bb', 'achter-stb']], anDalben: true,
             start: initialState(start.x, start.y, rad(start.psiDeg)), zone: { x: z.x, y: z.y, l: loa + 2, w: beam + 0.8, psi: z.psi },
             done: (st) => { const x = st.x - z.x, y = st.y - z.y, c = Math.cos(z.psi), s = Math.sin(z.psi); return Math.abs(x * c + y * s) < 2.5 && Math.abs(-x * s + y * c) < 0.7 && Math.abs(Math.sin(st.psi - z.psi)) < 0.2; },

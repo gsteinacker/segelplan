@@ -998,7 +998,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     werte: (a) => {
       const [, vor, innen] = a.lauf;
-      return vor && innen ? `Einlaufen: im Mittel ${komma(vor.kn)} kn, größte Drehrate ${komma(vor.gier)} °/s. Wellen am Boot: vor und in der Einfahrt bis ${komma(vor.hub)} m über oder unter Ruhe, dahinter ${komma(innen.hub)} m (Modell)` : '';
+      return vor && innen ? `Einlaufen: im Mittel ${komma(vor.kn)} kn, größte Drehrate ${komma(vor.gier)} °/s. Wellen am Boot: vor und in der Einfahrt bis ${komma(vor.hub)} m über oder unter Ruhe, dahinter ${komma(innen.hub)} m` : '';
     },
     outro: 'Früh ausrichten, genug Fahrt, kleine Ruderausschläge, erst hinter der Mole bremsen. Vorher gehört dazu: Fender und Leinen klarmachen, solange es draußen noch Platz gibt, Luken zu, alle eingepickt. Läuft Strom aus der Einfahrt gegen die See, wird sie kürzer und steiler. Das bildet die App nicht ab, ebenso wenig das Querschlagen in brechender See.',
   },

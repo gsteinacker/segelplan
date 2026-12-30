@@ -45,7 +45,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 
 | Schalter | Was | Lokal | Live | Mehr |
 |---|---|---|---|---|
-| (derzeit keiner) | | | | |
+| `lehrer` | Übungen mit dem Segellehrer Enno in Sprechblasen statt Karte | [an](http://localhost:5173/hafenkino/?probe=lehrer), [aus](http://localhost:5173/hafenkino/?probe=-lehrer) | nach dem Ausliefern | O3, der Eigner entscheidet |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -359,7 +359,7 @@ Wunsch vom 2026-12-28: Wer lieber übt als frei fährt, soll genauso viel Freude
 
 - [ ] **O1 Alle Vorführungen in Safari auf dem Tablet abspielen,** automatisch im Simulator, Mängel beheben. Läuft nebenbei, sobald D9 steht.
 - [ ] **O2 Alle Übungen von Hand durchspielen,** Befunde als Tabelle.
-- [ ] **O3 Bedienung:** noch einmal ab der entscheidenden Stelle, Vorführung anhalten und selbst übernehmen, kürzere Texte. Rückmeldung vom 2026-12-29: Die Übungen gefallen noch nicht, vor allem auf kleinen Geräten. Drei Entwürfe gezeichnet: A schmale Leiste oben, B Sprechblase des Skippers, C Anweisung direkt über den Bedienfeldern (Empfehlung; quer die Leiste aus A). Entscheidung steht aus.
+- [ ] **O3 Bedienung:** noch einmal ab der entscheidenden Stelle, Vorführung anhalten und selbst übernehmen, kürzere Texte. Rückmeldung vom 2026-12-29: Die Übungen gefallen noch nicht, vor allem auf kleinen Geräten. Drei Entwürfe gezeichnet: A schmale Leiste oben, B Sprechblase des Skippers, C Anweisung direkt über den Bedienfeldern. Entscheidung vom 2026-12-30: B, als Segellehrer mit Namen. Gebaut hinter dem Schalter `lehrer` (`src/hafen/lehrer.ts`): Er nennt zuerst nur die Aufgabe, die Welt wartet, bis man loslegt; dann je Schritt eine Blase über den Instrumenten, die nach der Lesezeit oder beim ersten Griff nach einer Sekunde weggeht. Offen: Name (Vorschlag Enno), kürzere Texte je Schritt, die Stelle zum Antippen leuchten lassen, Einstieg ab der entscheidenden Stelle.
 - [ ] **O4 Revierübungen:** erst Marstal, City-Sporthafen und Hvar, dann eine je Revier (mit I4).
 - [ ] **O5 Nachbesprechung und Bewertung:** eigene Spur neben der Vorführung, die zwei Momente, auf die es ankam.
 - [ ] **O6 Dranbleiben:** Lernpfade, kleine Fahrten, Aufgabe des Tages, passende Übung nach einem missglückten Anlegen.

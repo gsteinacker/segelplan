@@ -2226,6 +2226,39 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(!r.errors.length, `${h}: keine Fehler (${r.errors[0] ?? ''})`); await r.ende();
     }
   },
+  async hafenLehrer() {
+    // Schalter „lehrer“. An: erst die Aufgabe, die Welt wartet; dann der Schritt, der dem ersten Griff nach einer Sekunde weicht. Aus: die Karte wie bisher
+    for (const [w, h, an] of [[390, 844, true], [844, 390, true], [1280, 720, true], [390, 844, false]] as const) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], mobil = w < 1000, wo = `${w}px ${an ? 'an' : 'aus'}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: w, height: h, isMobile: mobil, hasTouch: mobil });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352${an ? '&probe=lehrer' : ''}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.evaluate(() => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.lesson('vorspring'); }); await sleep(900);
+      const lage = () => page.evaluate(() => { const l = document.getElementById('lehrer') as HTMLElement, s = document.getElementById('lehrstand') as HTMLElement, k = document.getElementById('lesson')!; return { blase: l.hidden ? '' : l.innerText, stand: s.hidden ? '' : s.innerText, karte: k.checkVisibility(), zeit: Math.hypot((window as any).__hafen.sim.x - 28, 0) }; });
+      let q = await lage();
+      if (!an) { ok(q.karte && !q.blase && !q.stand, `${wo}: Karte wie bisher, kein Lehrer`); ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`); await ctx.close(); continue; }
+      ok(/ich bin Enno/.test(q.blase) && /rückwärts heraus/.test(q.blase) && !/Vorleine/.test(q.blase) && !q.karte, `${wo}: stellt sich vor und nennt nur die Aufgabe`);
+      const s0 = await page.evaluate(() => JSON.stringify([(window as any).__hafen.sim.x, (window as any).__hafen.sim.y, (window as any).__hafen.sim.psi])); await sleep(1200);
+      ok(s0 === await page.evaluate(() => JSON.stringify([(window as any).__hafen.sim.x, (window as any).__hafen.sim.y, (window as any).__hafen.sim.psi])) && (await lage()).blase === q.blase, `${wo}: bleibt stehen, das Boot wartet`);
+      await page.keyboard.press('ArrowLeft'); await sleep(200); q = await lage(); ok(/Vorleine/.test(q.blase) && !/Enno, dein/.test(q.blase), `${wo}: nach dem Loslegen der erste Schritt`);
+      await page.keyboard.press('ArrowLeft'); await sleep(100); ok((await lage()).blase, `${wo}: ein Griff in der ersten Sekunde schließt nicht`);
+      await sleep(1100); await page.keyboard.press('2'); await sleep(100); ok((await lage()).blase, `${wo}: Kamera umstellen schließt nicht`);
+      await page.keyboard.press('ArrowLeft'); await sleep(100); q = await lage(); ok(!q.blase && /1 von 4/.test(q.stand), `${wo}: steuern schließt sie, der Stand bleibt`);
+      await page.evaluate(() => (document.querySelector('.ls-stand') as HTMLElement).click()); ok(/Vorleine/.test((await lage()).blase), `${wo}: Antippen holt sie zurück`);
+      await page.evaluate(() => (document.querySelector('.ls-mehr') as HTMLElement).click()); ok((await lage()).karte, `${wo}: ⋯ zeigt die Karte`);
+      // Frage: bleibt stehen, bis sie beantwortet ist, und ist ganz im Bild
+      await page.evaluate(() => (window as any).__hafen.lesson('liegeplatz')); await sleep(500); q = await lage(); ok(!/ich bin Enno/.test(q.blase), `${wo}: stellt sich nur einmal vor`);
+      await page.keyboard.press('Enter'); await sleep(1300); await page.keyboard.press('ArrowLeft'); await sleep(100);
+      const f = await page.evaluate(() => { const r = document.getElementById('lehrer')!.getBoundingClientRect(); return { n: document.querySelectorAll('#lehrer .ls-fragen button').length, drin: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; }); ok(f.n === 4 && f.drin, `${wo}: Frage mit vier Antworten bleibt und passt ins Bild`);
+      await page.evaluate(() => ([...document.querySelectorAll('#lehrer .ls-fragen button')][0] as HTMLElement).click()); ok(/✗/.test((await lage()).blase), `${wo}: falsche Antwort mit Begründung`);
+      // Vorführung: hält nach dem Schritt an, „weiter“ steht in der Blase
+      await page.evaluate(() => (window as any).__hafen.lesson('vorspring', true)); await sleep(500); await page.keyboard.press('Enter');
+      ok(await page.waitForFunction(() => [...document.querySelectorAll('#lehrer button')].some((b) => /weiter/.test(b.textContent!)), { timeout: 40000 }).then(() => true, () => false), `${wo}: Vorführung wartet auf „weiter“`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`); await ctx.close();
+    }
+  },
   async hafenBucht() {
     // Die Bucht folgt Ende und Seite der gewählten Leine. Sie hat draußen einen Punkt im Plan und lässt sich fieren, dichtholen und loswerfen. Kai am Desktop an Steuerbord, am Smartphone an Backbord
     for (const [w, h] of [[1280, 800], [390, 844]]) {

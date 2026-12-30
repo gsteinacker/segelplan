@@ -11,6 +11,7 @@ export interface Schalter {
   seit: string;
 }
 export const SCHALTER = {
+  lehrer: { name: 'Übungen mit Segellehrer in Sprechblasen', an: false, seit: '2026-12-30' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
 const LISTE: Record<string, Schalter> = SCHALTER;

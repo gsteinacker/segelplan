@@ -57,7 +57,8 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { ladeSchalter, probeText } from '../ui/schalter';
+import { an, ladeSchalter, probeText } from '../ui/schalter';
+import { lehrer as baueLehrer, lesezeit } from './lehrer';
 import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
 import { dauer as arbeitsdauer, Segelarbeit, type Arbeit, type Ereignis, type Lauf } from './segelarbeit';
@@ -508,6 +509,7 @@ function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = f
   st.crew = l.setup.crew ?? CREW;
   restart();
   lessonCard.hidden = false;
+  if (an('lehrer')) lehrer.beginne(); else lehrer.ende();
   renderLesson();
 }
 
@@ -528,7 +530,7 @@ function endLesson() {
   mode = st.task === 'frei' ? 'frei' : 'aufgabe';
   freieWellen();
   stelleZeit();
-  lessonCard.hidden = true;
+  lessonCard.hidden = true; lehrer.ende();
   harborView.setTask(harbor.tasks[st.task]);
   mob.reset();
   renderMobBtn();
@@ -682,14 +684,14 @@ function updateLesson(dt: number) {
   merkeLauf(ls.lauf, ls.step, sim, wellenJetzt());
   const a = lessonApi();
   const why = lesson.fail?.(a) ?? null;
-  if (why) { ls.fail = why; showToast(why, 'warn'); renderLesson(); return; }
+  if (why) { ls.fail = why; if (!lehrer.da) showToast(why, 'warn'); renderLesson(); return; }
   const stp = lesson.steps[ls.step];
   if (stp.ask) {
     // Vorführung: Zeit zum Selbstantworten lassen, dann die richtige Antwort mit Begründung zeigen
     ls.askT += dt;
     const richtig = ls.picked !== null && stp.ask.options[ls.picked].ok;
     if (demo.on && !richtig && ls.askT > 12) pickAnswer(stp.ask.options.findIndex((o) => o.ok));
-    if (ls.picked !== null && stp.ask.options[ls.picked].ok && (ls.pickedT += dt) > (demo.on ? 6 : 2.5)) ls.hold = Infinity;
+    if (ls.picked !== null && stp.ask.options[ls.picked].ok && (ls.pickedT += dt) > (demo.on ? 6 : lehrer.da ? lesezeit(stp.ask.options[ls.picked].why) : 2.5)) ls.hold = Infinity;
   } else if (stp.check(a)) ls.hold += dt; else ls.hold = 0;
   if (ls.hold >= (stp.hold ?? 0.4)) {
     ls.step++; ls.hold = 0; ls.picked = null; ls.pickedT = 0; ls.askT = 0;
@@ -698,7 +700,7 @@ function updateLesson(dt: number) {
     // vor einer Frage nicht anhalten: Sie wartet ohnehin auf eine Antwort
     if (demo.on && demo.stops && ls.step < lesson.steps.length && !lesson.steps[ls.step].ask) demo.halted = true;
     if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { setzeBier(true); } }
-    else showToast(`Schritt ${ls.step} ✓`, 'ok');
+    else if (!lehrer.da) showToast(`Schritt ${ls.step} ✓`, 'ok');
     renderLesson();
   }
 }
@@ -881,7 +883,7 @@ function restart() {
   if (lesson?.setup.throttle) { input.throttle = lesson.setup.throttle; helm.throttle.set(input.throttle); }
   if (motorIn) { input.throttle = MOTOR_START; helm.throttle.set(MOTOR_START); }
   snapCamera();
-  if (lesson) renderLesson();
+  if (lesson) { lehrer.vonVorn(); renderLesson(); }
   renderMobBtn();
 }
 
@@ -1352,7 +1354,7 @@ let aufgabeMini = (localStorage.getItem('hafen.aufgabe.klein') ?? (window.innerW
 /** Bewertung der geschafften Aufgabe (Modell, ADR 0031) und härteste Berührung eines Nachbarboots (kn) */
 let bewertung: Bewertung | null = null, nachbarStoss = 0;
 function bewertungsText(b: Bewertung) {
-  return [el('div', { class: 'bw-kopf', title: 'Faustregeln, kein amtlicher Maßstab (Modell)' }, el('span', { role: 'img', 'aria-label': `${b.sterne} von 3 Sternen` }, '★'.repeat(b.sterne) + '☆'.repeat(3 - b.sterne)), ` ${b.wort}`),
+  return [el('div', { class: 'bw-kopf', title: 'Faustregeln, kein amtlicher Maßstab' }, el('span', { role: 'img', 'aria-label': `${b.sterne} von 3 Sternen` }, '★'.repeat(b.sterne) + '☆'.repeat(3 - b.sterne)), ` ${b.wort}`),
     el('ul', { class: 'bw-liste' }, ...b.urteile.map((u) => el('li', { class: `bw-${u.punkte}` }, el('b', {}, `${u.name}: `), u.text)))];
 }
 function renderAufgabe() {
@@ -1525,6 +1527,23 @@ document.body.classList.add('einstellen');
 const lessonCard = el('section', { id: 'lesson', class: 'panel' });
 lessonCard.hidden = true;
 document.getElementById('app')!.append(lessonCard);
+/** Segellehrer in Sprechblasen (Schalter „lehrer“). Die Karte bleibt und geht hinter ⋯ auf */
+const lehrer = baueLehrer({
+  ruht: () => einstellen,
+  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false), beende: () => void verlasseLektion(),
+  rueckblick: () => rueckblickKnopf(), verschoben: () => setzeBlasen(),
+});
+document.getElementById('app')!.append(lehrer.leiste, lehrer.blase);
+function zeigeLehrer(a: LessonApi) {
+  if (!lesson || !lehrer.da) return;
+  const s = lesson.steps[ls.step], g = ls.done && !demo.on ? grade() : null;
+  lehrer.setze({
+    id: lesson.id, art: demo.on ? 'vorfuehrung' : ls.exam ? 'pruefung' : 'uebung', schritt: ls.step, von: lesson.steps.length,
+    text: !s || (ls.exam && !s.ask) ? null : s.text(a), frage: s?.ask && !ls.done && !ls.fail ? { text: s.ask.q, optionen: s.ask.options, gewaehlt: ls.picked } : null,
+    fehler: ls.fail, haelt: demo.on && demo.halted,
+    fertig: ls.done ? { text: typeof lesson.outro === 'string' ? lesson.outro : lesson.outro(a), sterne: g?.stars ?? null, notizen: g?.notes ?? [] } : null,
+  });
+}
 /** Vorführung: was gerade am Steuer passiert, laufend aktualisiert */
 const demoLine = el('p', { class: 'demo-line' });
 /** Text des aktuellen Schritts nachführen: Manche nennen laufende Werte (Leinenlast, was noch fehlt) */
@@ -1532,6 +1551,7 @@ function updateLessonLine() {
   if (!lesson || ls.done || ls.fail || ls.exam) return;
   const li = lessonCard.querySelector('.steps li.now'), txt = lesson.steps[ls.step].text(lessonApi());
   if (li && li.textContent !== txt) li.textContent = txt;
+  if (lehrer.da) lehrer.text(txt);
 }
 function updateDemoLine() {
   if (!demo.on) return;
@@ -1615,6 +1635,7 @@ function renderLesson() {
     }
   }
   lessonCard.replaceChildren(...parts);
+  zeigeLehrer(a);
   // passt nicht alles in die Karte, dann wenigstens das, worum es gerade geht
   if (lessonCard.scrollHeight > lessonCard.clientHeight) [...lessonCard.querySelectorAll('.steps li.now, .ask, .fail, .outro, .halt')].at(-1)?.scrollIntoView({ block: 'nearest' });
 }
@@ -2233,7 +2254,7 @@ function beginneArbeit(was: Arbeit, g: SheetGroup, ziel = 0) {
   const lauf = arbeit.beginne(was, g, arbeitsdauer(g, rolle()), ziel);
   if (g !== 'head') { schotVorher = st.sheet[g]; if (was !== 'setzen') st.sheet[g] = SCHOT_MAX.achtern; }
   const text = was === 'setzen' ? 'wird gesetzt' : was === 'bergen' ? 'wird geborgen' : ziel ? 'wird gerefft' : 'wird ausgerefft';
-  showToast(`${SEGELNAME[g]} ${text}: rund ${Math.round(lauf.dauer)} s (Modell)${g === 'head' ? '' : '. So lange nicht abfallen, sonst bekommt es Druck'}.`, 'info');
+  showToast(`${SEGELNAME[g]} ${text}: rund ${Math.round(lauf.dauer)} s${g === 'head' ? '' : '. So lange nicht abfallen, sonst bekommt es Druck'}.`, 'info');
 }
 /** Hat das Segel an Mast und Rutschern Druck? Beim Setzen zählt der Winkel zum Wind, sonst, ob es mit offener Schot auswehen kann */
 function hatDruck(g: SheetGroup): boolean {
@@ -2457,7 +2478,7 @@ function showToast(text: string, kind: 'warn' | 'ok' | 'info' = 'info') {
   toast.className = 'on ' + kind;
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { toast.className = ''; }, 2600);
-  if (blase.className === 'on' || worte.firstChild) setzeBlasen();
+  if (blase.className === 'on' || worte.firstChild || lehrer.offen) setzeBlasen();
 }
 
 // Der Skipper flucht in einer eigenen Sprechblase unter der Meldung: Sie bleibt lange stehen, die nächste Meldung löscht sie nicht
@@ -2469,6 +2490,7 @@ function fluchWeg() { clearTimeout(blaseTimer); blase.className = ''; worte.repl
 const worte = el('div', { id: 'crewworte', role: 'status' });
 blase.after(worte);
 function setzeBlasen() {
+  toast.style.top = lehrer.offen ? `${lehrer.blase.offsetTop + lehrer.blase.offsetHeight + 8}px` : '';
   const oben = toast.offsetTop + (toast.classList.contains('on') ? toast.offsetHeight + 8 : 0);
   blase.style.top = `${oben}px`;
   worte.style.top = `${oben + (blase.className === 'on' ? blase.offsetHeight + 8 : 0)}px`;
@@ -2784,7 +2806,8 @@ stage.onFrame.push((t, dt) => {
   updateRaffer(dt);
   if (!st.paused) {
     // Zeitraffer nur in der Vorführung
-    const sdt = demo.on && demo.halted ? 0 : Math.min(dt, 0.1) * (demo.on ? demo.speed : testHook.warp * (raffer ? RAFFER : 1));
+    // der Segellehrer nennt noch die Aufgabe: Erst loslegen, dann läuft die Zeit
+    const sdt = (demo.on && demo.halted) || lehrer.wartet ? 0 : Math.min(dt, 0.1) * (demo.on ? demo.speed : testHook.warp * (raffer ? RAFFER : 1));
     acc += sdt;
     const contacts: Contact[] = [];
     while (acc >= DT) {

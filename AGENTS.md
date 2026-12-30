@@ -20,7 +20,7 @@ Segelplan `segelplan/`, Hafenkino `hafenkino/`, Hafenliste `hafenkino/haefen/`, 
 - Seiten (`src/segelplan`, `src/hafen`, `src/karte`, `src/segelschule`) importieren sich nicht gegenseitig.
 - Geodaten nie zur Laufzeit laden; nur über `scripts/import-*.ts` erzeugen und die JSON einchecken.
   `src/**/plans/*.json`, `src/hafen/haeuser/*.json` und `src/karte/charts/*.json` sind generiert und sehr groß – nicht lesen, nicht von Hand ändern.
-- Faustregeln im Code mit Herkunft kommentieren und in der App als „Modell“ kennzeichnen.
+- Faustregeln im Code mit Herkunft kommentieren und in der App als „Modell“ kennzeichnen: in Hilfe, Info und Hinweisen, nicht in Meldungen und Sprechblasen während der Fahrt (Wunsch des Eigners).
 - Quellenangaben (OSM/ODbL, DDM50 und EasyGSH-DB/BAW mit „nicht zur Navigation“) müssen sichtbar bleiben.
 - Ein neuer oder geänderter Hafen ist erst fertig, wenn `npx tsx scripts/hafen-maengel.ts <hafen>` nichts meldet (flache Dächer, Stege ohne Land, Hochhäuser im Wasser)
   und zwei Bilder angesehen sind. Offenes kommt als einzelner Punkt nach `docs/plaene/reihenfolge.md`, nicht nur in die Antwort.
