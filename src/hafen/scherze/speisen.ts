@@ -52,10 +52,10 @@ const BUDEN: Record<string, Speise & { wohin: string; ort: [number, number] }> =
 /** Statt des Üblichen auf Klick aufs Bier, ohne dass jemand von selbst losläuft */
 const STATT: Record<string, Speise> = {
   // Wunsch des Eigners: Auf Vejrø schlägt die Crew das Restaurant vor, dem Skipper ist das zu fein
-  vejroe: { essen: 'Hummer', form: 'teller', ...flasche('Tuborg'),
+  vejroe: { essen: 'Pølser', form: 'hotdog', ...flasche('Tuborg'),
     los: ['Oben im Restaurant gibt’s Hummer! Ich frag mal nach einem Tisch.', 'Oben im Restaurant gibt’s Hummer. Immer nur Hot Dogs – heute nicht! Ich geh mal hoch.', 'Oben im Restaurant gibt’s Hummer. Ich reservier uns was, keine Widerrede!'],
     nein: ['Hummer? Mein Troyer ist seit zwei Wochen ungewaschen, rasiert hab ich mich auch nicht. Ich bleib an Bord.', 'Hummer mit Stoffserviette? Und ich mit Bart und einem Troyer, der von allein steht. Viel zu schnöselig.', 'Haben die da oben eine Kleiderordnung? Mein Troyer hat jedenfalls eine Meinung. Riecht man bis zum Steg.', 'Hummer ist mir zu schnöselig. Ich nehme Nudeln mit Ketchup und sag, es sei Hummer.', 'Weinkarte, Kerzenlicht, und dann ich mit Salz im Bart? Die haben hier einen Ruf zu verlieren.'],
-    da: ['Wenn der Skipper nicht zum Hummer kommt, kommt der Hummer zum Skipper!', 'Hummer zum Mitnehmen! Die Stoffservietten musste ich dalassen.', 'Hummer an Bord! Der Koch hat nur kurz auf den Troyer geguckt und alles eingepackt.'] },
+    da: ['Der Oberkellner hat nur auf deinen Troyer geguckt. Also Pølser, wie immer.', 'Kein Tisch frei. Für uns jedenfalls nicht. Dafür Pølser, mit allem.', 'Hummer gibt’s nur mit Jackett. Pølser gibt’s auch so!'] },
 };
 export const bude = (hafen: string): Speise | undefined => BUDEN[hafen];
 /** Auf Klick aufs Bier; undefined: Hier gibt es nur Bier. Vor den Ochseninseln ist Annie zuständig */
