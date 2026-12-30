@@ -11,7 +11,7 @@ stehen Fehlerbehebungen neben neuen Häfen, und eine Neuerung verteilt sich oft 
 
 ## Entscheidung
 
-- Die Einträge stehen von Hand geschrieben in `src/segelschule/neues.ts`, neueste zuerst, beginnend mit dem Nachtmodus
+- Die Einträge stehen von Hand geschrieben in `src/ui/neues.ts` (bis 2026-12-30 `src/segelschule/neues.ts`; verschoben, weil auch das Hafenkino sie zeigt und Seiten sich nicht gegenseitig importieren, ADR 0001), neueste zuerst, beginnend mit dem Nachtmodus
   (20.12.2026). `scripts/seo.ts` setzt sie beim Bauen als Abschnitt unter die Kacheln der Startseite. Falsche
   Reihenfolge, ungültiges Datum oder ein fehlendes Bild brechen den Build ab.
 - Eine gemeinsame Liste mit Angabe der App statt einer je App: Seit dem Nachtmodus betrifft fast alles das Hafenkino.

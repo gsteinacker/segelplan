@@ -1,12 +1,12 @@
 // Hält „Was ist neu?“ aktuell (ADR 0039): Zu jedem Commit an den Apps muss entschieden sein, ob er in die Liste gehört.
 // Läuft in `npm run pruefen`, im Git-Hook vor dem Push und in `npm run ausliefern`. Entschieden ist ein Commit, wenn
-//   - er selbst oder ein späterer src/segelschule/neues.ts ändert (auch noch nicht committet), oder
+//   - er selbst oder ein späterer src/ui/neues.ts ändert (auch noch nicht committet), oder
 //   - in seiner Nachricht eine Zeile mit „Neues: nein“ beginnt (Fehlerbehebung, Feinarbeit, Umbau), oder
 //   - eine spätere Nachricht eine Zeile „Neues: durchgesehen“ hat (für schon gepushte Commits ohne Angabe).
 
 import { execFileSync } from 'node:child_process';
 
-const LISTE = 'src/segelschule/neues.ts';
+const LISTE = 'src/ui/neues.ts';
 /** was Nutzer der Apps sehen können; Tests, Doku und Werkzeuge zählen nicht */
 const APPS = ['src', 'hafenkino', 'kartentisch', 'segelplan', ':(exclude)src/segelschule'];
 

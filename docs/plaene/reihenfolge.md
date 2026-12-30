@@ -46,6 +46,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 | Schalter | Was | Ein | Aus | Entscheidet |
 |---|---|---|---|---|
 | `liegeplaetze` | Ein Hafen, mehrere Liegeplätze: Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer, Bremerhaven je einmal in der Übersicht, Liegeplatz auf Kachel, Kartenpunkt und in der Startleiste | [lokal](http://localhost:5173/hafenkino/?probe=liegeplaetze), [live](https://auguste-von-orust.de/hafenkino/?probe=liegeplaetze) | [lokal](http://localhost:5173/hafenkino/?probe=aus), [live](https://auguste-von-orust.de/hafenkino/?probe=aus) | Eigner, spätestens 2027-01-29 |
+| `hafenkino-start` (seit 2026-12-30) | Neue Startseite des Hafenkinos (Prototyp D): Logo links, Leiste „Segelschule Auguste“ mit Segelschule, Segelplan, Kartentisch und „☕ Unterstützen“, Neuigkeiten als Reihe (Telefon: Kachel mit Blatt), Reihen „Übungen“ und „Törns“ | [lokal](http://localhost:5173/hafenkino/?probe=hafenkino-start), [live](https://auguste-von-orust.de/hafenkino/?probe=hafenkino-start) | [lokal](http://localhost:5173/hafenkino/?probe=-hafenkino-start), [live](https://auguste-von-orust.de/hafenkino/?probe=-hafenkino-start) | Eigner, nach Ansehen auf Rechner und Telefon, Tag und Nacht |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -315,7 +316,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **L6 Newsletter der Segelschule** (Idee vom 2026-12-28): Neuigkeiten aus „Was ist neu?“ per E-Mail und als RSS-Feed, mit denselben Funktionen wie beim Blog der Auguste
   (kurze Mail mit Bild, Titel, Anriss und Link, Bestätigungsmail, Abmeldelink, kein Tracking). **Beide sind getrennt abonnierbar und getrennt abzumelden, werden aber an einer Stelle verwaltet.**
   - Vorbild im Blog-Repo: Buttondown, `scripts/send-newsletter.rb`, Versand nach dem Deploy, Abo-Seite `/abonnieren/`. Dort gemeinsam beide Abos anbieten, je mit eigenem Häkchen.
-  - Quelle: `src/segelschule/neues.ts`. Besser gesammelt (etwa monatlich oder auf Knopfdruck) als je Eintrag, sonst kommen an manchen Tagen mehrere Mails.
+  - Quelle: `src/ui/neues.ts`. Besser gesammelt (etwa monatlich oder auf Knopfdruck) als je Eintrag, sonst kommen an manchen Tagen mehrere Mails.
   - Erst klären: ein Konto mit Kennzeichen je Liste oder zwei Newsletter unter einem Konto? Kosten, und ob man sich von einer Liste allein abmelden kann. Der heutige Versand geht an alle Abonnenten und müsste vorher auf
     den Blog beschränkt werden. Wer heute den Blog liest, bekommt die Segelschule nur nach eigener Anmeldung.
   - Datenschutzerklärung ergänzen (Zweck je Liste); Versand immer erst als Entwurf.
@@ -447,7 +448,7 @@ Wunsch vom 2026-12-28. **Entschieden: nur britisches Englisch.** Umfang, Ton, Be
 | Reffen, Zeiten zum Setzen und Bergen (seit 2026-12-29 für alle) | 2026-12-28 |
 | Übungssteg mit schmalen Auslegern samt Lektion (seit 2026-12-29 für alle) | 2026-12-28 |
 
-Früher Erledigtes steht in `src/segelschule/neues.ts` und in den [Entscheidungen](../adr/README.md).
+Früher Erledigtes steht in `src/ui/neues.ts` und in den [Entscheidungen](../adr/README.md).
 
 [aeroeskoebing]: https://auguste-von-orust.de/hafenkino/?hafen=aeroeskoebing
 [agersoe]: https://auguste-von-orust.de/hafenkino/?hafen=agersoe

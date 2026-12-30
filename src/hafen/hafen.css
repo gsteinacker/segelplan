@@ -590,3 +590,4 @@ body.compact.mit-lehrer.lehrer-karte :is(#lesson, #aufgabe) { top: calc(150px + 
 body.compact #app:has(.sheet-open) #lehrstand { display: none; }
 body.compact.side-sheet #lehrer .ls-fragen { display: grid; grid-template-columns: 1fr 1fr; }
 @media (max-width: 640px) { body.compact #lehrer { width: auto; right: 6px; } body.compact:has(#lehrer:not([hidden])) #windgauge { visibility: hidden; } }
+.brand:is(a) { color: inherit; text-decoration: none; }

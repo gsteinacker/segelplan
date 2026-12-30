@@ -18,8 +18,11 @@ import { bft, compassName, lektionenGeschafft, lektionsSterne, type startleiste,
 import { uebungsskizze } from './aufgabenskizzen';
 import { THEMEN, themaVon, verb, type Thema } from './uebungsthemen';
 import { LEHRER } from './lehrer';
-import { mischer, vorrat, type Toern } from './toerns';
+import { mischer, TOERNS, vorrat, type Toern } from './toerns';
 import { AUFGABEN } from './uebungen';
+import { an } from '../ui/schalter';
+import { zaehleKlick } from '../ui/zaehler';
+import { NEUES } from '../ui/neues';
 import type { TaskId } from './harbor';
 
 export interface Startbild {
@@ -34,6 +37,8 @@ export interface Startbild {
   gestartet: (w: Wahl) => void;
   /** Überblick offen: Daten und Foto für „Weiter in …“ still holen. Nur laden, nicht aufbauen: Das hielte auf langsamen Geräten den Überblick an (E19) */
   vorladen: () => void;
+  /** Klick aufs Logo im Spiel: zurück in den Überblick, „Zum Hafen ›“ führt wieder hinein */
+  ueberblick: () => void;
 }
 interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; /** Adresszeile nach dem Zurückgehen im Verlauf wieder auf den jetzigen Stand bringen */ adresse: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
 
@@ -102,6 +107,9 @@ export function startbild(o: Opt): Startbild {
   let weg: Seite[] = [{ art: 'start' }], offen = false, warHafen = !o.ueberblick, reviere: Revier[] = [], startet = false, filter = '', suche = '';
   const ziehe = mischer(vorrat());
   let angebot = ziehe(6);
+  // neue Startseite (Schalter hafenkino-start): Törns für sich, Übungen in eigener Reihe
+  const zieheToern = mischer(TOERNS.filter((t) => t.art === 'Törn'));
+  let toernAngebot = zieheToern(8);
 
   const knopf = (cls: string, f: () => void, ...inhalt: (Node | string | null)[]) => { const b = el('button', { type: 'button', class: cls }, ...inhalt); b.addEventListener('click', f); return b; };
   function kachel(p: { bild?: string; titel: string; unter: string; marke?: string; an?: boolean; zeit?: Zeit; cls?: string; daten?: Record<string, string> }, f: () => void) {
@@ -179,11 +187,15 @@ export function startbild(o: Opt): Startbild {
   // ── Seiten ──
   const zurueckBtn = knopf('sb-zurueck', () => zurueck(), '‹ Zurück'), titel = el('h1', { tabindex: '-1' }), zuBtn = knopf('sb-zu', () => { schliesse(); }, 'Zum Hafen ›');
   const schule = el('a', { class: 'sb-zurueck', href: LINKS.segelschule }, '‹ Segelschule');
+  const logo = el('a', { class: 'sb-logo', href: LINKS.hafen, title: 'Startseite des Hafenkinos' }, el('span', { 'aria-hidden': 'true' }, '⚓'), ' Hafenkino');
+  logo.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); if (weg.length > 1) oeffne([{ art: 'start' }]); else root.scrollTop = 0; });
+  const kopfSuche = el('div', { class: 'sb-kopfsuche' });
   const inhalt = el('div', { class: 'sb-inhalt' });
   const root = el('section', { id: 'startbild', role: 'dialog', 'aria-label': 'Hafenkino: Wohin soll es gehen?', hidden: '' },
-    el('header', { class: 'sb-kopf' }, schule, zurueckBtn, titel, el('div', { class: 'sb-ecke' }, zuBtn, el('a', { class: 'sb-hilfe', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', 'aria-label': 'Hilfe', title: 'So geht’s' }, '?'))), inhalt);
+    el('header', { class: 'sb-kopf' }, schule, zurueckBtn, titel, kopfSuche, el('div', { class: 'sb-ecke' }, zuBtn, el('a', { class: 'sb-hilfe', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', 'aria-label': 'Hilfe', title: 'So geht’s' }, '?'))), inhalt);
 
   function seiteStart(): Node[] {
+    if (an('hafenkino-start')) return seiteStartNeu();
     const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null;
     const weiter = f
       ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', zeit: l ? 'tag' : f.zeit, titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsName(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft aus ${compassName(f.windFromDeg)}` : 'kein Wind'} · ${zeitName(f.zeit)}` }, () => fahre(f, true))
@@ -210,6 +222,106 @@ export function startbild(o: Opt): Startbild {
     };
     feld.addEventListener('input', zeige); zeige();
     return [feld, gefunden, rest];
+  }
+
+  // ── Neue Startseite (Schalter hafenkino-start): Apps der Segelschule, Neuigkeiten, Übungen, Törns, Reviere ──
+  const NEU_BILD = (n: string) => `${LINKS.segelschule}bilder/neues/${n}.webp`;
+  /** nur, was das Hafenkino betrifft; Segelplan, Kartentisch und „Alle Apps“ stehen in der Segelschule */
+  const neuigkeiten = () => NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild);
+  const datum = (d: string) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.`;
+  const sheet = el('div', { class: 'sb-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sb-sheet-titel', hidden: '' });
+  const schleier = el('div', { class: 'sb-schleier', hidden: '' });
+  schleier.addEventListener('click', () => sheetZu());
+  let sheetVon: HTMLElement | null = null;
+  function sheetZu(fokus = true) {
+    if (sheet.hidden) return;
+    sheet.hidden = true; schleier.hidden = true;
+    if (fokus) sheetVon?.focus({ preventScroll: true });
+  }
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); sheetZu(); return; }
+    if (e.key !== 'Tab') return;
+    // Fokus bleibt im Blatt
+    const f = [...sheet.querySelectorAll<HTMLElement>('a[href], button')], a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  });
+  function sheetAuf(von: HTMLElement) {
+    sheetVon = von;
+    const zu = knopf('sb-sheet-zu', () => sheetZu(), '✕'); zu.setAttribute('aria-label', 'Schließen');
+    sheet.replaceChildren(el('div', { class: 'sb-griff', 'aria-hidden': 'true' }), el('div', { class: 'sb-sheet-kopf' }, el('h2', { id: 'sb-sheet-titel' }, 'Neu im Hafenkino'), zu),
+      el('ul', {}, ...neuigkeiten().slice(0, 5).map((n) => el('li', { 'data-app': n.app }, el('a', { href: n.link?.href ?? LINKS.neues }, el('img', { src: NEU_BILD(n.bild!.name), alt: '', loading: 'lazy', decoding: 'async' }),
+        el('span', {}, el('small', { class: 'sb-datum' }, datum(n.datum)), el('b', {}, n.titel), el('span', { class: 'sb-auszug' }, n.text)))))),
+      el('a', { class: 'sb-alle', href: LINKS.neues }, 'Alle Neuigkeiten in der Segelschule ›'));
+    root.append(schleier, sheet);
+    sheet.hidden = false; schleier.hidden = false;
+    zu.focus({ preventScroll: true });
+  }
+  function schulLeiste(): HTMLElement {
+    const app = (href: string, bild: string, name: string, unter: string) => {
+      const a = el('a', { class: 'sb-app', href }, el('img', { src: `${LINKS.segelschule}bilder/${bild}`, alt: '', loading: 'lazy', decoding: 'async' }), el('span', {}, el('b', {}, name), el('small', {}, unter)));
+      zaehleKlick(a, 'hafenkino-start', new URL(href, location.href).pathname.replace(/\//g, ''));
+      return a;
+    };
+    // im neuen Tab, nur ein Link: von PayPal lädt vor dem Klick nichts
+    const spende = el('a', { class: 'sb-spende', href: LINKS.spende, target: '_blank', rel: 'noopener', title: 'Die Segelschule ist kostenlos. Freiwillig unterstützen über PayPal (neuer Tab)', 'data-spende': '' },
+      el('b', {}, '☕ Unterstützen'), el('small', {}, 'Die Segelschule ist kostenlos'));
+    zaehleKlick(spende, 'hafenkino-start', 'spende');
+    return el('nav', { class: 'sb-schule', 'aria-label': 'Segelschule Auguste' },
+      el('a', { class: 'sb-wer', href: LINKS.segelschule }, el('b', {}, 'Segelschule Auguste'), el('small', {}, 'Alle Apps')),
+      el('div', { class: 'sb-apps' }, app(LINKS.segelschule, 'auguste.jpg', 'Segelschule', 'Lektionen und Neuigkeiten'), app(LINKS.segelplan, 'segelplan.webp', 'Segelplan', 'Törn planen, Wind und Strom'),
+        app(LINKS.karte, 'kartentisch.webp', 'Kartentisch', 'Seekarte lesen, Kurse abstecken')), spende);
+  }
+  function neuBereich(): Node[] {
+    const alle = neuigkeiten();
+    if (!alle.length) return [];
+    const reihe = el('div', { class: 'sb-reihe sb-neues' }, ...alle.slice(0, 6).map((n) => el('a', { class: 'sb-k sb-neu', href: n.link?.href ?? LINKS.neues },
+      el('img', { src: NEU_BILD(n.bild!.name), alt: n.bild!.alt, loading: 'lazy', decoding: 'async' }), el('span', { class: 'sb-schatten' }), el('span', { class: 'sb-marke aufgabe' }, `Neu · ${datum(n.datum)}`),
+      el('span', { class: 'sb-text' }, el('b', {}, n.titel), el('span', { class: 'sb-auszug' }, n.text), n.link ? el('small', { class: 'sb-weiter' }, `${n.link.text} ›`) : null))));
+    const zahl = Math.min(5, alle.length), erste = alle[0];
+    const kompakt = knopf('sb-neukachel', () => sheetAuf(kompakt), el('img', { src: NEU_BILD(erste.bild!.name), alt: '' }),
+      el('span', {}, el('span', { class: 'sb-marke aufgabe' }, 'Neu im Hafenkino'), el('b', {}, erste.titel), zahl > 1 ? el('small', {}, `und ${zahl - 1} weitere`) : null), el('span', { class: 'sb-pfeil', 'aria-hidden': 'true' }, '›'));
+    kompakt.setAttribute('aria-haspopup', 'dialog');
+    return [el('div', { class: 'sb-neubereich' }, ueber('Neu im Hafenkino', el('a', { href: LINKS.neues }, 'Alle Neuigkeiten ›')), reihe), kompakt];
+  }
+  function seiteStartNeu(): Node[] {
+    const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null, fertig = lektionenGeschafft(), sterne = lektionsSterne();
+    const weiter = f ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', zeit: l ? 'tag' : f.zeit, marke: 'Weiter', titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsKurz(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft` : 'kein Wind'} · ${zeitName(f.zeit)}` }, () => fahre(f, true)) : null;
+    weiter?.append(el('span', { class: 'sb-los', 'aria-hidden': 'true' }, '▶\uFE0E'));
+    const erste = kachel({ bild: HAFENBILD.uebung, cls: 'erste', marke: 'Erste Fahrt', titel: 'Erste Fahrt im Übungshafen', unter: 'Ruder, Gas und Segel in Ruhe' }, () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null, windKn: 5 }, true));
+    const uebungen = vorrat().filter((t) => t.art !== 'Törn').map((t) => {
+      const k = kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Übung', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)));
+      if (t.lektion && fertig.has(t.lektion)) { const n = sterne[t.lektion]; k.querySelector('.sb-text')!.append(n ? el('span', { class: 'sb-sterne', role: 'img', 'aria-label': `geschafft, ${n} von 3 Sternen` }, '★'.repeat(n) + '☆'.repeat(3 - n)) : el('span', { class: 'ue-ok', role: 'img', 'aria-label': 'geschafft' }, ' ✓')); }
+      return k;
+    });
+    const toerns = el('div', { class: 'sb-reihe sb-toerns' });
+    const fuelle = () => toerns.replaceChildren(...toernAngebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Törn', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
+    fuelle();
+    const mischen = knopf('sb-mischen', () => { toernAngebot = zieheToern(8); fuelle(); }, zeichen('mischen'), 'Neu mischen');
+    const alleUeb = knopf('sb-mehr', () => gehe({ art: 'themen' }), 'Alle ›'); alleUeb.setAttribute('aria-label', 'Alle Übungen');
+    const { feld, gefunden, rest } = suchFeld(
+      ...neuBereich(),
+      ueber('Übungen', alleUeb), el('div', { class: 'sb-reihe sb-uebreihe' }, ...(weiter ? [weiter] : []), erste, ...uebungen),
+      ueber('Törns', mischen), toerns,
+      ueber('Reviere', `${PLANS.length} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? reviere.map(revierKachel) : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
+      ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Übungen', unter: `${fertig.size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'themen' }))),
+      kartenQuelle());
+    kopfSuche.replaceChildren(feld);
+    return [schulLeiste(), gefunden, rest];
+  }
+  /** Ortssuche: blendet den Rest aus, solange etwas drinsteht */
+  function suchFeld(...teile: Node[]) {
+    const feld = el('input', { type: 'search', class: 'sb-suche', placeholder: 'Ort suchen', 'aria-label': 'Ort suchen', autocomplete: 'off', value: suche });
+    const treffer = el('div', { class: 'sb-raster' }), leer = el('p', { class: 'sb-hin', role: 'status' }), gefunden = el('div', {}, leer, treffer), rest = el('div', { class: 'sb-rest' }, ...teile);
+    const zeige = () => {
+      suche = feld.value.trim();
+      const an = suche.length > 1; rest.hidden = an; gefunden.hidden = !an;
+      if (!an) return;
+      const ids = PLANS.map((p) => p.id).filter((id) => passt(`${hafenName(id)} ${LAND[PLANS.find((p) => p.id === id)!.land ?? 'DK']} ${reviere.find((r) => r.haefen[id])?.name ?? ''}`, suche));
+      leer.textContent = ids.length ? `${ids.length} ${ids.length === 1 ? 'Ort' : 'Orte'}` : `Kein Ort passt zu „${suche}“.`;
+      treffer.replaceChildren(...ids.map(hafenKachel));
+    };
+    feld.addEventListener('input', zeige); zeige();
+    return { feld, gefunden, rest };
   }
 
   let kartenWache: ResizeObserver | null = null;
@@ -315,9 +427,10 @@ export function startbild(o: Opt): Startbild {
   function zeichneSeite() {
     if (!offen) return;
     kartenWache?.disconnect(); kartenWache = null;
-    const s = weg[weg.length - 1], start = s.art === 'start';
-    schule.hidden = !start; zurueckBtn.hidden = start; zuBtn.hidden = !warHafen || !start;
-    titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : s.art === 'thema' ? THEMEN.find((t) => t.id === s.id)!.name : 'Was üben wir?';
+    const s = weg[weg.length - 1], start = s.art === 'start', neu = an('hafenkino-start');
+    root.classList.toggle('sb-neu', neu); kopfSuche.replaceChildren(); sheetZu(false);
+    schule.hidden = !start || neu; zurueckBtn.hidden = start; zuBtn.hidden = !warHafen || !start;
+    if (start && neu) titel.replaceChildren(logo); else titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : s.art === 'thema' ? THEMEN.find((t) => t.id === s.id)!.name : 'Was üben wir?';
     root.dataset.seite = s.art;
     inhalt.replaceChildren(...(s.art === 'start' ? seiteStart() : s.art === 'revier' ? seiteRevier(s.id) : s.art === 'boote' ? seiteBoote() : s.art === 'boot' ? seiteBoot(s.id) : s.art === 'thema' ? seiteThema(s.id) : seiteThemen()));
   }
@@ -339,6 +452,7 @@ export function startbild(o: Opt): Startbild {
   function oeffne(neu: Seite[]) { weg = neu; offen = true; bewache(); root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
   function schliesse() { offen = false; root.hidden = true; document.body.classList.remove('startbild-offen'); inhalt.replaceChildren(); kartenWache?.disconnect(); o.nachDemWechsel(); }
   function zurueck(): boolean {
+    if (sheet.isConnected && !sheet.hidden) { sheetZu(); return true; }
     if (!offen) { const war = !!fensterArt; fenster(null); return war; }
     if (weg.length > 1) { weg.pop(); zeichneSeite(); root.scrollTop = stand[weg.length - 1] ?? 0; titel.focus({ preventScroll: true }); return true; }
     if (!warHafen) return true;
@@ -427,6 +541,7 @@ export function startbild(o: Opt): Startbild {
       void ladePlan(f.hafen).catch(() => { /* dann beim Antippen */ });
       if (VORSCHAU[f.hafen]) new Image().src = VORSCHAU[f.hafen];
     },
+    ueberblick: () => { if (!offen || weg.length > 1) oeffne([{ art: 'start' }]); },
     imHafen: () => { warHafen = true; startet = false; fensterArt = null; if (offen) schliesse(); zeichneDock(); },
     gestartet: (w) => { merke(FAHRT, w); merke(BOOTE, [w.boot, ...(Array.isArray(lies(BOOTE)) ? lies(BOOTE) as string[] : []).filter((x) => x !== w.boot)].slice(0, 5)); fenster(null); if (offen) schliesse(); },
   };
