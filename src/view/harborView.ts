@@ -39,7 +39,7 @@ import { hausPfaehle, stegPfaehle } from './pfahlwerk';
 import { dachMaterial, dalbenMaterial, istHalle, kaiMaterial, landMaterial, stegMaterial, wandGeometrie, satteldach, wandMaterial } from './mauerwerk';
 import { RigView, disposeGroup } from './rigView';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { imWahrzeichen, hoeheAt, type Harbor, type Neighbor, type Task } from '../hafen/harbor';
+import { amFesten, imWahrzeichen, hoeheAt, type Harbor, type Neighbor, type ShorePoint, type Task } from '../hafen/harbor';
 
 // Darstellung des Hafens. Weltkoordinaten der Simulation (x Ost, y Nord) → Three.js (X, −Z).
 
@@ -184,7 +184,7 @@ export class HarborView {
     this.feld?.leeren(disposeGroup); this.feld = null; this.kuehe = null;
     disposeGroup(this.group);
     this.group.clear();
-    this.schwimmt = []; this.raeder = null;
+    this.schwimmt = []; this.raeder = null; this.aufStufe = []; this.klampen = null; this.stufenHoehe = [];
     const stone = kaiMaterial('#9a968d');
     const stoneTop = kaiMaterial('#a7a399');
     const wood = stegMaterial('#8a6a45');
@@ -214,6 +214,7 @@ export class HarborView {
         this.group.add(deck);
         const floats = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.5, d), new THREE.MeshStandardMaterial({ color: '#c9c6bd', roughness: 0.7 }));
         floats.position.set(b.x0 + w / 2, 0.08, -(b.y0 + d / 2)); deck.userData.schwimmt = floats.userData.schwimmt = true;
+        this.aufStufe.push({ o: deck, x: b.x0 + w / 2, y: b.y0 + d / 2, z: 0.42 }, { o: floats, x: b.x0 + w / 2, y: b.y0 + d / 2, z: 0.08 });
         this.group.add(floats);
       }
     }
@@ -230,9 +231,13 @@ export class HarborView {
     // Poller auf dem Kai
     const bollardMat = new THREE.MeshStandardMaterial({ color: '#2a2d33', metalness: 0.4, roughness: 0.5 });
     // genau dort, wo die Crew belegt
-    const pollerNetze = verteilt(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat,
-      h.points.filter((pt) => pt.kind === 'poller' && !pt.pfahl).map((pt) => [pt.x, pt.z - 0.05, -pt.y]));
-    if (pollerNetze.length) this.group.add(...pollerNetze);
+    for (const fest of [true, false]) {
+      const pollerNetze = verteilt(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12), bollardMat,
+        h.points.filter((pt) => pt.kind === 'poller' && !pt.pfahl && amFesten(pt) === fest).map((pt) => [pt.x, pt.z - 0.05, -pt.y]));
+      // Poller auf Schwimmstegen gehen mit dem Wasser
+      for (const m of pollerNetze) m.userData.schwimmt = !fest;
+      if (pollerNetze.length) this.group.add(...pollerNetze);
+    }
     // Klampen auf Stegen (und auf dem Päckchen-Nachbarn): Fuß mit zwei Hörnern, längs zur Kante
     const cleats = h.points.filter((pt) => pt.kind === 'klampe');
     if (cleats.length) {
@@ -250,7 +255,7 @@ export class HarborView {
         mesh.setMatrixAt(i, m4);
       });
       mesh.castShadow = true; mesh.userData.schwimmt = true;
-      this.group.add(mesh);
+      this.group.add(mesh); this.klampen = { mesh, pts: cleats };
     }
     // Gebäude: Wände und flaches Satteldach
     this.wimpel = null; this.mast = h.ort === 'foerdeby'; this.versatz = [h.ortLage?.dx ?? 0, h.ortLage?.dy ?? 0];
@@ -350,6 +355,25 @@ export class HarborView {
     for (const c of this.group.children) { steh(c); if (!beweglich.has(c)) { c.updateMatrix(); c.matrixAutoUpdate = false; } }
     this.group.matrixAutoUpdate = false;
     const steht = this.tiefer; this.tiefer = 0; this.setWasserstand(steht);
+    this.setSchwimmHoehe(this.schwimmHoehe);
+  }
+  /** Schwimmstege (Blöcke) und Klampen mit ihrer Lage, damit sie auf dem Wasser ihres Bereichs liegen */
+  private aufStufe: { o: THREE.Object3D; x: number; y: number; z: number }[] = [];
+  private klampen: { mesh: THREE.InstancedMesh; pts: ShorePoint[] } | null = null;
+  private stufenHoehe: number[] = [];
+  private schwimmHoehe: ((x: number, y: number) => number) | null = null;
+  /** Wasser mit eigener Höhe (Ober- und Unterwasser einer Schleuse, ADR 0049): um so viel (m) liegt das Wasser an einem Ort über dem unter dem Boot.
+   *  Schwimmstege aus Blöcken und alle Klampen gehen mit; null: überall dasselbe Wasser */
+  setSchwimmHoehe(f: ((x: number, y: number) => number) | null) {
+    this.schwimmHoehe = f;
+    const k = this.klampen, neu = [...this.aufStufe, ...(k?.pts ?? [])].map((q) => (f ? f(q.x, q.y) : 0));
+    if (neu.length === this.stufenHoehe.length && neu.every((v, i) => v === this.stufenHoehe[i])) return;
+    this.stufenHoehe = neu;
+    this.aufStufe.forEach((s, i) => { s.o.position.y = s.z + neu[i]; s.o.updateMatrix(); });
+    if (!k) return;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), n = this.aufStufe.length;
+    k.pts.forEach((pt, i) => k.mesh.setMatrixAt(i, m4.compose(new THREE.Vector3(pt.x, pt.z - 0.12 + neu[n + i], -pt.y), q.setFromAxisAngle(up, pt.dir ?? 0), one)));
+    k.mesh.instanceMatrix.needsUpdate = true; k.mesh.computeBoundingSphere();
   }
   kuehe: KuehView | null = null;
   /** Schiffe, die beim freien Fahren mitfahren und dann nicht am Kai liegen */

@@ -4,6 +4,7 @@ import type { BoatPreset } from '../model/types';
 import { deckHeight } from '../model/rig';
 import type { ManeuverState } from '../physics/maneuver';
 import type { Mooring } from '../hafen/crew';
+import type { ShorePoint } from '../hafen/harbor';
 import { disposeGroup } from './rigView';
 import { Figur, HALTUNG, type Aussehen } from './figur';
 
@@ -86,8 +87,8 @@ export class MooringView {
   beimProst: (() => void) | null = null;
   private geprostet = false;
 
-  /** Kaimauern stehen bei Hochwasser um so viel tiefer (Tide), Poller auf Schwimmstegen nicht */
-  tiefer = 0;
+  /** Höhe eines Festpunkts im Bild (Tide, Schleuse): Festes sinkt mit dem Wasser unter dem Boot, Schwimmendes liegt auf seinem Wasser */
+  bildHoehe: (pt: ShorePoint) => number = (pt) => pt.z;
   update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number, sitzen = false) {
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
     const L = boat.hull.loa;
@@ -111,7 +112,7 @@ export class MooringView {
       if (!att || !l.anchor) continue;
       const ax = s.x + att.bx * c - att.by * n, ay = s.y + att.bx * n + att.by * c;
       const p0 = new THREE.Vector3(ax, deckAt(att.bx) + 0.12, -ay);
-      const p1 = new THREE.Vector3(att.ax, l.anchor.z - (l.anchor.kind === 'poller' && l.anchor.z >= 1.2 ? this.tiefer : 0), -att.ay);
+      const p1 = new THREE.Vector3(att.ax, this.bildHoehe(l.anchor), -att.ay);
       const legs: [THREE.Vector3, THREE.Vector3][] = [[p0, p1]];
       if (att.b2) {
         const bx = s.x + att.b2[0] * c - att.b2[1] * n, by = s.y + att.b2[0] * n + att.b2[1] * c;

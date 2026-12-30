@@ -173,7 +173,7 @@ export function baueFoerdeby(h: Harbor): THREE.Group {
   // Wärterhaus auf der Mauer der Schleuse (erstes Haus des Plans)
   if (lage) { const w = h.buildings[0], x = (w.x0 + w.x1) / 2 - lage.dx, y = (w.y0 + w.y1) / 2 - lage.dy; haus(netz, 950, x, y, Math.PI / 2, w.y1 - w.y0, w.x1 - w.x0, 3.1, w.color, w.roof, 'dkStadt', lage.krone + 0.1);
     // Namensschild an der Wand zur Kammer
-    const sch = schild('Schleuse Fördeby', 6.4, 1.1, '#f7f2e2', '#1f3f57'); sch.rotation.y = -Math.PI / 2; sch.position.set(x - (w.x1 - w.x0) / 2 - 0.12, lage.krone + 2.3, -y); g.add(sch); }
+    const sch = schild('Schleuse Fördeby', 5.4, 0.62, '#f7f2e2', '#1f3f57'); sch.rotation.y = -Math.PI / 2; sch.position.set(x - (w.x1 - w.x0) / 2 - 0.12, lage.krone + 2.75, -y); g.add(sch); }
   netz.bauen(g);
   // ── Bäume: im Ort einzeln, am Hang Buchenwald ──
   const baeume: Bildbaum[] = [], gruen = ['#5f7a35', '#6c8a3c', '#4f6d30', '#77904a'];

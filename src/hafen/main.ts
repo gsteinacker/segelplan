@@ -13,7 +13,7 @@ import { buildFlagge } from '../view/flagge';
 import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track } from '../view/harborView';
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
-import { ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
+import { amFesten, ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
 import { LINE_DEFS, linesDone, mindestKette, Mooring, type LineState, zugWort } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
@@ -348,7 +348,7 @@ function landZ(x: number, y: number) {
   const hoch = harbor.blocks.find((b) => b.hoch && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1)?.hoch;
   if (hoch) return hoch + 0.06 - festTiefer;
   const steg = harbor.blocks.find((b) => b.kind === 'steg' && x >= b.x0 - 0.3 && x <= b.x1 + 0.3 && y >= b.y0 && y <= b.y1);
-  if (steg) return 0.51;
+  if (steg) return 0.51 + schwimmHoehe(x, y);
   // auf dem Päckchen-Nachbarn: Deckshöhe
   const kai = y > QUAY_Y - 0.1;
   if (!kai) for (const n of harbor.neighbors) if (Math.hypot(x - n.x, y - n.y) < n.boat.hull.loa / 2) return n.boat.hull.freeboard + 0.05;
@@ -952,9 +952,16 @@ function stelleTide() {
   const p = lesson ? undefined : harbor.tide, l = p ? st.tide : 'keine', ueber = p ? ueberMittel(p, l) : 0;
   pegel = p ? wasserstand(p, l) : 0;
   tideStrom = p ? tidenstrom(p, l) : null;
-  harborView.setWasserstand(ueber); harborView.strom = tideStrom; mooringView.tiefer = ueber; festTiefer = ueber;
+  harborView.setWasserstand(ueber); harborView.strom = tideStrom; festTiefer = ueber;
 }
 let festTiefer = 0;
+/** um so viel (m) liegt das Wasser an einem Ort über dem unter dem Boot: nur in Fördeby mit Ober- und Unterwasser (ADR 0049) */
+const schwimmHoehe = (x: number, y: number) => (schleuse && harbor.ortLage ? schleusenPegel(x, y) - festTiefer : 0);
+/** Höhe eines Festpunkts im Bild: Festes sinkt mit dem Wasserstand unter dem Boot, Schwimmendes liegt auf dem Wasser seines Bereichs */
+function bildHoehe(pt: ShorePoint): number {
+  return amFesten(pt) ? pt.z - festTiefer : pt.z + schwimmHoehe(pt.x, pt.y);
+}
+mooringView.bildHoehe = bildHoehe;
 /** Schleusenkammer des Hafens (ADR 0033) und ihre Tore im Bild */
 let schleuse: Schleuse | null = null, tore: Schleusentore | null = null;
 /** Klappbrücken des Hafens mit ihrem Bild */
@@ -995,20 +1002,20 @@ function stelleSchleuse() {
   if (tore) stage.scene.add(tore.group);
   const k = harbor.ortLage ? harbor.schleuse : null;
   stage.water.setStufen(k ? { x: k.x, y: k.y, psi: k.psi, l: k.l / 2, w: k.w / 2 + 0.5 } : null);
-  if (schleuse && harbor.ortLage) stelleSchleusenbild(); else mooring.wasser = schleuse?.ueber ?? null;
+  if (schleuse && harbor.ortLage) stelleSchleusenbild(); else { mooring.wasser = schleuse?.ueber ?? null; harborView.setSchwimmHoehe(null); }
 }
 /** Wasserstand unter dem Boot über dem Bezug der Höhen. In Fördeby liegen Ober- und Unterwasser sichtbar auf eigener Höhe (ADR 0049):
  *  Das Bild folgt dem Wasser unter dem Boot, sonst wie bisher dem in der Kammer (ADR 0033) */
-function schleusenPegel(): number {
+function schleusenPegel(x = sim.x, y = sim.y): number {
   const s = schleuse!, k = s.k;
   if (!harbor.ortLage) return s.ueber;
-  const a = (sim.x - k.x) * Math.cos(k.psi) + (sim.y - k.y) * Math.sin(k.psi);
+  const a = (x - k.x) * Math.cos(k.psi) + (y - k.y) * Math.sin(k.psi);
   return (a > k.l / 2 ? k.hub : a < -k.l / 2 ? 0 : s.stand) - (k.bezug ?? 0);
 }
 function stelleSchleusenbild() {
   const s = schleuse!, p = schleusenPegel(), b = s.k.bezug ?? 0;
-  mooring.wasser = festTiefer = mooringView.tiefer = p;
-  harborView.setWasserstand(p); tore!.group.position.y = -(p + b); tore!.update();
+  mooring.wasser = festTiefer = p;
+  harborView.setWasserstand(p); harborView.setSchwimmHoehe(schwimmHoehe); tore!.group.position.y = -(p + b); tore!.update();
   if (harbor.ortLage) stage.water.setStufenHoehen([0 - b - p, s.stand - b - p, s.k.hub - b - p]);
 }
 /** Krängung (rad, nur Bild), weil das Boot beim Absinken in den Leinen hängt; Zeiten für die Zuschauer */
@@ -1043,7 +1050,7 @@ function updateSchleuse(dt: number) {
   }
   const e = schleuse.update(dt, umriss, Math.hypot(sim.u, sim.v), mooring.anyFast());
   if (e) showToast(e, 'info');
-  mooring.wasser = festTiefer = mooringView.tiefer = schleusenPegel();
+  mooring.wasser = festTiefer = schleusenPegel();
   aufhaengen(dt);
   // glatt geschleust: vorsichtiges Lob
   if (e?.startsWith('Grün') && schleuse.drin(umriss) && maxBump < 0.8 * KN && !gehangen) zuschauer?.reagiere('lob');
@@ -1873,10 +1880,15 @@ function startAim(id: LineId) {
   aimCands = harbor.points.filter((pt) => Math.hypot(pt.x - cx, pt.y - cy) < 120);
   candRings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#33e1ff', depthTest: false, transparent: true, opacity: 0.8 }), Math.max(1, aimCands.length));
   candRings.renderOrder = 8;
-  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
-  aimCands.forEach((pt, i) => candRings!.setMatrixAt(i, mtx.compose(new THREE.Vector3(pt.x, pt.z + 0.05, -pt.y), q, new THREE.Vector3(1, 1, 1))));
+  setzeKandidaten();
   candRings.count = aimCands.length;
   stage.scene.add(candRings);
+}
+/** Ringe auf die Festpunkte setzen, auch wenn sich das Wasser (Schleuse, Tide) bewegt */
+function setzeKandidaten() {
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  aimCands.forEach((pt, i) => candRings!.setMatrixAt(i, mtx.compose(new THREE.Vector3(pt.x, bildHoehe(pt) + 0.05, -pt.y), q, new THREE.Vector3(1, 1, 1))));
+  candRings!.instanceMatrix.needsUpdate = true;
 }
 function stopAim() {
   aiming = null; aimMarker.visible = false;
@@ -1894,7 +1906,7 @@ function pointUnderMouse(e: MouseEvent): { pt: ShorePoint; d: number } | null {
   const v = new THREE.Vector3();
   let best: ShorePoint | null = null, bd = touchTap ? 50 : 45;
   for (const pt of aiming ? aimCands : []) {
-    const d = abstandVomZeiger(v.set(pt.x, pt.z, -pt.y), e);
+    const d = abstandVomZeiger(v.set(pt.x, bildHoehe(pt), -pt.y), e);
     if (d < bd) { bd = d; best = pt; }
   }
   return best && { pt: best, d: bd };
@@ -1905,7 +1917,7 @@ stage.renderer.domElement.addEventListener('pointermove', (e) => {
   const pt = pointUnderMouse(e)?.pt;
   aimMarker.visible = !!pt;
   stage.renderer.domElement.style.cursor = pt ? 'crosshair' : '';
-  if (pt) aimMarker.position.set(pt.x, pt.z + 0.08, -pt.y);
+  if (pt) aimMarker.position.set(pt.x, bildHoehe(pt) + 0.08, -pt.y);
 });
 // Antippen im Bild: erst eine Klampe am Boot, dann einen Festpunkt. Ein Ziehen (Kamera drehen) zählt nicht.
 let downAt: [number, number] | null = null, touchTap = false;
@@ -2085,7 +2097,7 @@ function renderMooringUI() {
     plan[d.id] = { da: lineRelevant(d.id), seite: leinenSeite(l), zustand: leinenZustand(l), lose: !!l.att && l.att.tension < 50, titel: `${leinenName(l)}: ${kurz}` };
     // vorgegeben oder von der Crew ausgesucht: Der goldene Ring zeigt, wo sie festmachen will
     const wo = !l.att && (l.busy || l.queued) ? l.target ?? l.vorhaben : null, ring = wo ? targetRing(d.id) : targetRings.get(d.id);
-    if (ring) { ring.visible = !!wo; if (wo) ring.position.set(wo.x, wo.z + 0.06, -wo.y); }
+    if (ring) { ring.visible = !!wo; if (wo) ring.position.set(wo.x, bildHoehe(wo) + 0.06, -wo.y); }
   }
   const loa = st.boat.hull.loa;
   leinenUI.plan.update(plan, leine, landLage, mooring.crew.map((c, i): PlanPerson => {
@@ -2096,7 +2108,7 @@ function renderMooringUI() {
   // Ringe an den Festpunkten, solange ein Antippen etwas bewirkt
   const w = leine ? mooring.lines[leine] : null;
   const zielen = w && !w.busy && !w.queued && !w.slip && !w.wet && !w.fouled && leine !== 'anker' && leine !== 'muring' ? leine : null;
-  if (zielen !== aiming) { if (zielen) startAim(zielen); else stopAim(); }
+  if (zielen !== aiming) { if (zielen) startAim(zielen); else stopAim(); } else if (candRings && schleuse) setzeKandidaten();
 
   const u = leinenUI;
   u.root.classList.toggle('wahl', !!w);
@@ -3145,7 +3157,9 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
   harborView, get verkehr() { return verkehr; }, get verkehrsbild() { return verkehrsbild; }, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; }, get auslauf() { return kammer?.a ?? null; },
-  zuschauer, schaeden,
+  zuschauer, schaeden, waehleLeine,
+  /** blaue Ringe beim Zielen: Festpunkt und Höhe des Rings im Bild (Browser-Test) */
+  get zielRinge() { const m = new THREE.Matrix4(), v = new THREE.Vector3(); return candRings ? aimCands.map((pt, i) => { candRings!.getMatrixAt(i, m); return { pt, y: v.setFromMatrixPosition(m).y }; }) : []; },
   aufzeichnung, test: testHook, throwRing, setJibLatch, toggleSail, arbeit,
 };
 Object.defineProperty((window as unknown as { __hafen: object }).__hafen, 'mooring', { get: () => mooring });

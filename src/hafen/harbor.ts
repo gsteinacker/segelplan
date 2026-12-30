@@ -198,6 +198,8 @@ export function promenadenPfaehle(linien: [number, number][][]): [number, number
     return aus;
   });
 }
+/** steht fest (Kaimauer, Land, Dalbe) und sinkt im Bild mit dem Wasserstand; Klampen, Bojen und niedrige Poller auf Schwimmstegen gehen mit dem Wasser */
+export const amFesten = (pt: ShorePoint) => pt.kind === 'dalbe' || (pt.kind === 'poller' && pt.z >= 1.2);
 export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** steht am bebauten Stadtkai: Dort ist gepflastert */ kai?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */

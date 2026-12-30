@@ -1768,9 +1768,28 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).__hafen.schleuse);
     const stand = () => page.evaluate(() => {
       const H = (window as any).__hafen, k = H.schleuse, g = H.harborView.group.children as any[];
-      const kai = g.find((o) => o.isMesh && !o.userData.schwimmt && o.castShadow), steg = g.find((o) => o.userData.schwimmt && o.castShadow);
-      return { phase: k.phase as string, seite: k.seite as string, wasser: k.stand as number, kai: kai.position.y as number, steg: steg.position.y as number, bank: H.zuschauer.group.position.y - H.harborView.group.children.find((o: any) => o.isMesh && !o.userData.schwimmt && o.castShadow).position.y, mauer: H.mooring.h.blocks[0].hoch as number, tore: k.hindernisse().length as number, wort: (['unten', 'oben'] as const).map((h) => k.signal(h, false)).join('/'), hoehe: H.mooring.lines['vor-stb'].att?.hoehe as number | undefined };
+      const kai = g.find((o) => o.isMesh && !o.userData.schwimmt && o.castShadow), deck = (oben: boolean) => g.find((o) => o.userData.schwimmt && o.geometry?.parameters?.height === 0.18 && (o.position.z < 0) === oben);
+      return { phase: k.phase as string, seite: k.seite as string, wasser: k.stand as number, kai: kai.position.y as number, stegUnten: deck(false).position.y as number, stegOben: deck(true).position.y as number, bank: H.zuschauer.group.position.y - H.harborView.group.children.find((o: any) => o.isMesh && !o.userData.schwimmt && o.castShadow).position.y, mauer: H.mooring.h.blocks[0].hoch as number, tore: k.hindernisse().length as number, wort: (['unten', 'oben'] as const).map((h) => k.signal(h, false)).join('/'), hoehe: H.mooring.lines['vor-stb'].att?.hoehe as number | undefined };
     });
+    // Die blauen Ringe beim Zielen sitzen auf Pollern und Klampen, wie sie im Bild stehen (Kammer, Wartestege oben und unten)
+    const ringe = async () => {
+      await page.evaluate(() => (window as any).__hafen.waehleLeine('vor-bb'));
+      await page.waitForFunction(() => (window as any).__hafen.zielRinge.length > 0);
+      return page.evaluate(() => {
+        const H = (window as any).__hafen, g = H.harborView.group.children as any[], kl = H.harborView.klampen, m = new (H.boot.matrix.constructor)(), aus: number[] = [];
+        let poller = 0, klampe = 0;
+        for (const { pt, y } of H.zielRinge) {
+          let soll: number | null = null;
+          if (pt.kind === 'poller') {
+            const mesh = g.find((o) => o.isMesh && o.material.color?.getHexString() === '2a2d33' && (o.geometry.computeBoundingBox(), o.geometry.boundingBox.containsPoint({ x: pt.x, y: pt.z - 0.05, z: -pt.y })));
+            if (mesh) { soll = mesh.position.y + pt.z - 0.05 + 0.1; poller++; }
+          } else if (pt.kind === 'klampe') { kl.mesh.getMatrixAt(kl.pts.indexOf(pt), m); soll = m.elements[13] + 0.17; klampe++; }
+          if (soll !== null) aus.push(Math.abs(y - soll));
+        }
+        H.waehleLeine(null);
+        return { poller, klampe, fehler: Math.max(...aus) };
+      });
+    };
     const vorher = await stand();
     await page.evaluate(() => {
       const H = (window as any).__hafen;
@@ -1779,13 +1798,14 @@ const TESTS: Record<string, () => Promise<void>> = {
       H.test.warp = 8;
     });
     await page.waitForFunction(() => { const k = (window as any).__hafen.schleuse; return k.phase === 'wasser' && k.stand > 0.3; }, { timeout: 40000 });
-    const mitte = await stand();
+    const mitte = await stand(), ringMitte = await ringe();
     await page.waitForFunction(() => { const k = (window as any).__hafen.schleuse; return k.phase === 'offen' && k.seite === 'oben'; }, { timeout: 60000 });
-    const oben = await stand();
+    const oben = await stand(), ringOben = await ringe();
+    ok([ringMitte, ringOben].every((r) => r.poller > 4 && r.klampe > 10 && r.fehler < 0.02), `Ringe sitzen auf Pollern und Klampen (${JSON.stringify({ ringMitte, ringOben })})`);
     await sleep(2500); // rund 20 s im Spiel: Das Tor bleibt offen, solange das Boot noch da liegt
     const danach = await stand(), txt = JSON.stringify({ vorher, mitte, oben, danach });
     ok(vorher.wort === 'gruen/rot' && vorher.tore === 2 && mitte.tore === 4 && oben.wort === 'rot/gruen', `Tore und Lichter (${txt})`);
-    ok(Math.abs(oben.wasser - 1) < 1e-6 && Math.abs(vorher.kai - oben.kai - 1) < 0.01 && oben.steg === vorher.steg && mitte.kai < vorher.kai - 0.25, 'Mauer sinkt mit dem Wasserstand, Schwimmsteg nicht');
+    ok(Math.abs(oben.wasser - 1) < 1e-6 && Math.abs(vorher.kai - oben.kai - 1) < 0.01 && oben.stegOben === vorher.stegUnten && Math.abs(vorher.stegOben - vorher.stegUnten - 1) < 1e-6 && Math.abs(oben.stegUnten - oben.stegOben + 1) < 1e-6 && mitte.kai < vorher.kai - 0.25, `Mauer sinkt mit dem Wasserstand, Wartestege schwimmen auf ihrem Wasser (${txt})`);
     // Mitte der Mauer liegt auf halber Höhe zwischen Oberkante und Fuß (−3 m)
     ok([vorher, mitte, oben].every((q) => Math.abs(q.bank - (q.mauer - (q.mauer - 3) / 2 + 0.12)) < 0.05), `Bank der Zuschauer steht auf der Mauer (${[vorher, mitte, oben].map((q) => q.bank.toFixed(2))})`);
     ok(mitte.hoehe! > oben.hoehe! + 0.3, `Poller rückt an die Klampe heran (${mitte.hoehe?.toFixed(2)} → ${oben.hoehe?.toFixed(2)} m)`);
