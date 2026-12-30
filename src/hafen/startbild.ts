@@ -13,7 +13,7 @@ import { BELEGUNGEN } from './belegung';
 import { noten } from './bootsnoten';
 import { gehtNicht, HARBOR_LESSONS } from './lessons';
 import { ERFUNDEN, ladePlan, PLANS } from './plans';
-import { beschrifte, hafenName, istBucht, LAND, ladeReviere, type Revier } from './revierkarte';
+import { beschrifte, hafenName, istBucht, LAND, ladeReviere, nebenplatz, type Revier } from './revierkarte';
 import { bft, compassName, lektionenGeschafft, lektionsSterne, type startleiste, type Wahl } from './startleiste';
 import { uebungsskizze } from './aufgabenskizzen';
 import { THEMEN, themaVon, verb, type Thema } from './uebungsthemen';
@@ -195,7 +195,7 @@ export function startbild(o: Opt): Startbild {
       suche = feld.value.trim();
       const an = suche.length > 1; rest.hidden = an; gefunden.hidden = !an;
       if (!an) return;
-      const ids = PLANS.map((p) => p.id).filter((id) => passt(`${hafenName(id)} ${LAND[PLANS.find((p) => p.id === id)!.land ?? 'DK']} ${reviere.find((r) => r.haefen[id])?.name ?? ''}`, suche));
+      const ids = PLANS.map((p) => p.id).filter((id) => !nebenplatz(id) && passt(`${hafenName(id)} ${LAND[PLANS.find((p) => p.id === id)!.land ?? 'DK']} ${reviere.find((r) => r.haefen[id])?.name ?? ''}`, suche));
       leer.textContent = ids.length ? `${ids.length} ${ids.length === 1 ? 'Ort' : 'Orte'}` : `Kein Ort passt zu „${suche}“.`;
       treffer.replaceChildren(...ids.map(hafenKachel));
     };
@@ -207,7 +207,7 @@ export function startbild(o: Opt): Startbild {
   function seiteRevier(id: string): Node[] {
     const r = reviere.find((x) => x.id === id);
     if (!r) return [el('p', { class: 'sb-hin' }, 'Die Karten ließen sich nicht laden. Bitte prüfe die Verbindung und lade die Seite neu.')];
-    const ids = Object.keys(r.haefen).sort((a, b) => Number(ankert(a)) - Number(ankert(b)) || hafenName(a).localeCompare(hafenName(b), 'de'));
+    const ids = Object.keys(r.haefen).filter((i) => !nebenplatz(i)).sort((a, b) => Number(ankert(a)) - Number(ankert(b)) || hafenName(a).localeCompare(hafenName(b), 'de'));
     const karte = el('div', { class: 'sb-grosskarte' }), raster = el('div', { class: 'sb-raster' }), chips = el('div', { class: 'sb-chips', role: 'group', 'aria-label': 'Häfen filtern' });
     const zeig = (h: string, an: boolean) => root.querySelectorAll(`[data-hafen="${h}"]`).forEach((x) => x.classList.toggle('zeigt', an));
     const male = () => {

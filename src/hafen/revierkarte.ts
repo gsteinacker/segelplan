@@ -1,11 +1,17 @@
 // Revierkarten (ADR 0034): Namen, Lagen und Beschriftung der Häfen auf der Übersichtskarte ihres Reviers. Karten und Lagen:
 // src/hafen/reviere.json aus scripts/import-reviere.ts, erst bei Bedarf geladen.
 import { ERFUNDEN, PLANS } from './plans';
+import { an } from '../ui/schalter';
 
 export interface Revier { id: string; name: string; land: string; bbox: [number, number, number, number]; breit: number; hoch: number; kueste: string; seen: string; haefen: Record<string, [number, number]> }
 export const LAND: Record<string, string> = { DK: 'Dänemark', DE: 'Deutschland', NL: 'Niederlande', HR: 'Kroatien' };
 
-export const hafenName = (id: string) => ERFUNDEN.find(([k]) => k === id)?.[1] ?? PLANS.find((p) => p.id === id)?.name ?? id;
+const plan = (id: string) => PLANS.find((p) => p.id === id);
+/** Liegeplätze desselben Hafens (Schalter „liegeplaetze“), sonst leer */
+export const liegeplaetze = (id: string) => { const h = an('liegeplaetze') ? plan(id)?.liegeplatz?.hafen : undefined; return h ? PLANS.filter((p) => p.liegeplatz?.hafen === h) : []; };
+/** weiterer Liegeplatz eines Hafens: steht nicht eigens in Listen und Karten */
+export const nebenplatz = (id: string) => liegeplaetze(id).some((p) => p.id === id && p.liegeplatz!.hafen !== id);
+export const hafenName = (id: string) => ERFUNDEN.find(([k]) => k === id)?.[1] ?? (liegeplaetze(id).length ? plan(id)!.name.replace(/ \(.*\)$/, '') : plan(id)?.name) ?? id;
 export const hafenOrt = (id: string) => { const p = PLANS.find((q) => q.id === id); return p ? LAND[p.land ?? 'DK'] ?? p.land! : 'erfunden, zum Üben'; };
 export const istBucht = (id: string) => /\(Ankerbucht\)/.test(hafenName(id));
 

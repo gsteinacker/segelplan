@@ -132,7 +132,7 @@ export interface LessonStep {
 /** Schritt mit Frage (check bleibt aus: das Hafenkino schaltet weiter, wenn die Antwort stimmt) */
 const ask = (q: string, options: LessonAsk['options']): LessonStep => ({ text: () => q, check: () => false, ask: { q, options } });
 
-export const LESSON_TAGS = ['Grundlagen', 'Ablegen', 'Anlegen', 'Leinenarbeit', 'Planen', 'Besondere Lagen', 'Segeln', 'Mensch über Bord'] as const;
+export const LESSON_TAGS = ['Grundlagen', 'Ablegen', 'Anlegen', 'Leinenarbeit', 'Planen', 'Besondere Lagen', 'Schleusen', 'Segeln', 'Mensch über Bord'] as const;
 export type LessonTag = (typeof LESSON_TAGS)[number];
 
 export interface HarborLesson {
@@ -377,7 +377,7 @@ function schleusenUebung(id: string, hafen: 'schleuse' | 'schleuse-ab-1' | 'schl
   const ab = hafen !== 'schleuse-auf-3', hub = hafen === 'schleuse-ab-1' ? 1 : hafen === 'schleuse' ? 2.5 : 3, viel = hub > 2, vz = ab ? -1 : 1;
   const m = `${komma(hub)} m`, von = ab ? 'von achtern' : 'von vorn';
   return {
-    id, title, tag: 'Besondere Lagen', kurz,
+    id, title, tag: 'Schleusen', kurz,
     intro: () => `Diese Schleuse bringt dich ${m} ${ab ? 'hinunter' : 'hinauf'}. ${ab ? 'Beim Leeren läuft das Wasser zum Untertor hinaus, der Strom kommt also von achtern.' : 'Beim Füllen schießt das Wasser durch die Schütze im Obertor herein, der Strom kommt von vorn.'} ${viel ? 'Bei so viel Hub ist er kräftig, nahe am Tor über 1 m/s.' : 'Bei einem Meter Hub ist er mäßig.'} Stärke und Zeiten sind ein Modell.`,
     setup: { task: 'laengsseits', hafen, crew: 2, wind: { kn: 5, fromDeg: 250, gust: 0.1 }, start: () => initialState(2, vz * -58, (vz * Math.PI) / 2), throttle: 0 },
     steps: [
@@ -923,7 +923,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
   {
     id: 'schleuse',
     title: 'Durch die Schleuse',
-    tag: 'Besondere Lagen',
+    tag: 'Schleusen',
     kurz: 'Bei Grün einlaufen, Leinen bedienen, während das Wasser steigt',
     intro: () => 'Eine Schleuse hebt dich um einen Meter. Du läufst unten ein, machst an der rechten Mauer fest, und das Wasser steigt. Dabei werden die Leinen lose, und das einströmende Wasser schiebt am Boot. Ablauf und Zeiten sind ein Modell, in Wirklichkeit dauert es länger.',
     setup: { task: 'laengsseits', hafen: 'schleuse-auf', crew: 2, wind: { kn: 6, fromDeg: 250, gust: 0.1 }, start: () => initialState(2, -58, Math.PI / 2), throttle: 0 },

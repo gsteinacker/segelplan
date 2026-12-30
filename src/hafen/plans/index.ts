@@ -125,6 +125,8 @@ export interface PlanConfig {
   untiefen?: { x: number; y: number; r: number; depth: number }[];
   /** alter Stadthafen: Poller an allen bebauten Kais, nicht nur an der Lücke der Aufgabe; Zahl: so weit (m) dürfen die Häuser weg sein, sonst 45 */
   stadtkai?: boolean | number;
+  /** Prototyp hinter dem Schalter „liegeplaetze“: Liegeplatz in einem Hafen, der mit anderen Einträgen dieselbe Szene teilt (hafen: Kennung des Haupteintrags) */
+  liegeplatz?: { hafen: string; name: string };
   /** Ankerbucht: Ankerplätze anderer Boote (Ort des Ankers) und der freie Platz für die eigene Aufgabe mit Radius (m); erzeugt, nicht nach Vorbild */
   anker?: { lieger: P[]; platz: P; r: number; text: string };
   /** kein Liegeplatz für Sportboote: nur freies Fahren, keine Aufgabe */
@@ -745,7 +747,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   // ── Flensburger Förde ──
   // Kirchtürme Flensburg: Lage aus OpenStreetMap; St. Nikolai fast 90 m (ostsee.de), davon rund 60 m Schaft geschätzt, die übrigen Höhen geschätzt
   {
-    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg', stadtkai: true, name: 'Flensburg (Hafenspitze)', liegeplatz: { hafen: 'flensburg', name: 'Hafenspitze' }, land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
     // Terrasse auf dem Wasser: offenes Deck mit vier Zeltdächern; Arbeitsfloß und Fingersteg am Museumshafen (Luftbild DOP20)
     offenesDeck: [[68, -422]], floss: FLENSBURG_FLOSS,
     einzelhaus: [{ x: 98, y: -418, r: 16, wand: '#c9b08a', dach: '#b5623a', h: 5 }],
@@ -755,7 +757,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Links die Altstadt mit Kompagnietor und St. Marien, rechts die Stege vor dem Hang von St. Jürgen. Hier ist der Salondampfer Alexandra von 1908 zu Hause. Welche Segler am Bohlwerk liegen, ist erfunden. ${OSTSEE}`,
   },
   {
-    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
+    id: 'flensburg-museum', stadtkai: true, name: 'Flensburg (Museumshafen)', liegeplatz: { hafen: 'flensburg', name: 'Museumshafen' }, land: 'DE', ostsee: true, laden: () => import('./flensburg.json'), gastro: FLENSBURG_GASTRO, abstellplatz: FLENSBURG_PARK, parkflaeche: FLENSBURG_FLAECHE, bekannt: LILLE_SVEA, hausfarben: FLENSBURG_FARBEN, dunst: 0.0005, flaggen: FOERDE, wahrzeichen: FLENSBURG_BAUTEN, schiffe: FLENSBURG_SCHIFFE, windraeder: FLENSBURG_WIND,
     // Terrasse auf dem Wasser: offenes Deck mit vier Zeltdächern; Arbeitsfloß und Fingersteg am Museumshafen (Luftbild DOP20)
     offenesDeck: [[68, -422]], floss: FLENSBURG_FLOSS,
     einzelhaus: [{ x: 98, y: -418, r: 16, wand: '#c9b08a', dach: '#b5623a', h: 5 }],

@@ -7,6 +7,7 @@ import { ladePlan, planDa, PLANS } from './plans';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import type { Harbor, TaskId } from './harbor';
 import { gezeichnet, type Wechselbild } from './wechselbild';
+import { liegeplaetze } from './revierkarte';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
 
 // Startleiste: der Entwurf dessen, was vor dem Ablegen feststeht (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom), mit seinen Regeln und
@@ -147,6 +148,10 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const belSel = select<Belegung>('Belegung', BELEGUNGEN.map(([v, name]) => [v, name] as [Belegung, string]), w.belegung, (v) => setze({ belegung: v }));
   belSel.root.classList.add('sl-belegung');
   belSel.root.querySelector('select')!.title = 'Wie voll der Hafen ist. Die Boote sind erfunden (Modell), der Weg zum Liegeplatz bleibt frei.';
+  // Prototyp (Schalter „liegeplaetze“): ein Hafen, mehrere Liegeplätze in derselben Szene
+  const platzSel = select<string>('Liegeplatz', [], w.hafen, (v) => setze({ hafen: v }));
+  platzSel.root.classList.add('sl-liegeplatz');
+  const ortFeld = el('div', { class: 'sl-ort' }, platzSel.root, belSel.root);
   const tideSel = select('Tide', TIDEN, w.tide, (v) => setze({ tide: v as TideLage }));
   // „Verkehr im Hafen“ (Motorboot, das durch den Übungshafen pendelt) ist vorerst nicht wählbar (2026-12-22); das Modell
   // dahinter (Pendler in main.ts, w.schwell) bleibt für ein späteres Wiedereinschalten.
@@ -229,6 +234,11 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     tideSel.root.hidden = !mitTide; seeSel.root.hidden = mitTide || (!inLektion && istEcht());
     belSel.root.hidden = inLektion || !istEcht();
     belSel.set(w.belegung);
+    const plaetze = inLektion ? [] : liegeplaetze(w.hafen), wahl = platzSel.root.querySelector('select')!;
+    platzSel.root.hidden = plaetze.length < 2;
+    if (wahl.dataset.fuer !== plaetze.map((p) => p.id).join()) { wahl.replaceChildren(...plaetze.map((p) => el('option', { value: p.id }, p.liegeplatz!.name))); wahl.dataset.fuer = plaetze.map((p) => p.id).join(); }
+    wahl.value = w.hafen;
+    ortFeld.hidden = platzSel.root.hidden && belSel.root.hidden;
     tideSel.set(tide);
     tideSel.root.querySelector('select')!.title = h.tide ? `Modell, geschätzt: Hub ${fmt(h.tide.hub)} m, Strom vor der Einfahrt bis ${fmt(h.tide.strom)} kn` : '';
     if (tide !== 'keine') { strom.root.hidden = stromNach.root.hidden = true; } else strom.root.hidden = false;
@@ -261,7 +271,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     aendere: (teil: Partial<Wahl>) => setze(teil),
     lausche: (f: () => void) => { nachZeichnen = f; },
     stand: () => ({ laedt, fehler: ladefehler, hafen: lektion() ? hafen().id : laedt ?? w.hafen, verfuegbar: hafen().available, lektion: lektion(), wind: lektion() ? { kn: lektionsWind(lektion()!, boot()), von: lektion()!.setup.wind.fromDeg } : { kn: w.windKn, von: w.windFromDeg }, zeit: (lektion() ? lektion()!.setup.nacht ? 'nacht' : 'tag' : w.zeit) as Zeit, laeuft }),
-    teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tide: tideSel.root, see: seeSel.root, ort: belSel.root,
+    teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tide: tideSel.root, see: seeSel.root, ort: ortFeld,
       antrieb: antriebSeg.root, propeller: propSeg.root, hinweise: [ladeHin, antriebHin, tiefe, o.quelle], los: losBtn },
   };
 }

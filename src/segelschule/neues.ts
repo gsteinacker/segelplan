@@ -21,7 +21,7 @@ export interface Neuerung {
 export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-30', app: 'Hafenkino', titel: 'Die Schleuse liegt jetzt in Fördeby',
-    text: 'Die Übungsschleuse liegt am Ostrand von Fördeby: unten der Übungshafen, oben ein Kanal zum Binnensee, beide Wasserstände siehst du zugleich. Beim Schleusen strömt es jetzt kräftig, bei viel Hub schießt das Wasser aus dem Obertor. Unter „Besondere Lagen“ übst du auf- und abwärts, mit viel oder wenig Strom von vorn oder achtern. Du startest unter Maschine, und die Lichter zeigen wie in echt Rot über Grün erst kurz vor dem Öffnen.',
+    text: 'Die Übungsschleuse liegt am Ostrand von Fördeby: unten der Übungshafen, oben ein Kanal zum Binnensee, beide Wasserstände siehst du zugleich. Beim Schleusen strömt es jetzt kräftig, bei viel Hub schießt das Wasser aus dem Obertor. Unter „Schleusen“ übst du auf- und abwärts, mit viel oder wenig Strom von vorn oder achtern. Du startest unter Maschine, und die Lichter zeigen wie in echt Rot über Grün erst kurz vor dem Öffnen.',
     bild: { name: 'schleuse-foerdeby', alt: 'Die Auguste vor der Schleuse am Ostrand von Fördeby, dahinter der Kanal zum Binnensee' },
     link: { href: '/hafenkino/?boot=auguste&hafen=schleuse', text: 'Zur Schleuse in Fördeby' },
   },

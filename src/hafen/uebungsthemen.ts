@@ -20,9 +20,10 @@ export const THEMEN: Thema[] = [
   { id: 'leinen', name: 'Leinen', bild: LEINEN_BILD, aufgaben: [], uebungen: [['kraeftedreieck', 'Kräftedreieck'], ['verholen', 'Verholen'], ['wenden-dalben', 'Wenden am Dalben']] },
   { id: 'segeln', name: 'Segeln', bild: uebungsskizze('wende'), aufgaben: [], uebungen: [['kurse', 'Kurse zum Wind'], ['wende', 'Wende'], ['halse', 'Halse'], ['aufschiesser', 'Aufschießer']] },
   { id: 'mob', name: 'Mensch über Bord', bild: uebungsskizze('mob-quickstop'), aufgaben: ['mob'], uebungen: [['mob-motor', 'Unter Motor'], ['mob-williamson', 'Williamson-Turn'], ['mob-q-wende', 'Q-Wende'], ['mob-rya', 'RYA'], ['mob-quickstop', 'Quick-Stop'], ['mob-halbwind', 'Halbwind'], ['mob-hamburger', 'Hamburger Manöver'], ['mob-muenchner', 'Münchner Manöver']] },
-  { id: 'lagen', name: 'Besondere Lagen', bild: uebungsskizze('schleuse'), aufgaben: [],
-    uebungen: [['schleuse', 'Schleuse'], ['schleuse-auf-strom', 'Aufwärts, viel Hub'], ['schleuse-ab-strom', 'Abwärts'], ['schleuse-ab-wenig', 'Abwärts, wenig Hub'],
-      ['gegenverkehr', 'Gegenverkehr'], ['einfahrt-seegang', 'Einfahrt bei Seegang'], ['einlaufen-nacht', 'Einlaufen bei Nacht']] },
+  { id: 'schleusen', name: 'Schleusen', bild: uebungsskizze('schleuse'), aufgaben: [],
+    uebungen: [['schleuse', 'Aufwärts, wenig Hub'], ['schleuse-auf-strom', 'Aufwärts, viel Hub'], ['schleuse-ab-wenig', 'Abwärts, wenig Hub'], ['schleuse-ab-strom', 'Abwärts, viel Hub']] },
+  { id: 'lagen', name: 'Besondere Lagen', bild: uebungsskizze('einfahrt-seegang'), aufgaben: [],
+    uebungen: [['gegenverkehr', 'Gegenverkehr'], ['einfahrt-seegang', 'Einfahrt bei Seegang'], ['einlaufen-nacht', 'Einlaufen bei Nacht']] },
 ];
 export const themaVon = (uebung: string) => THEMEN.find((t) => t.uebungen.some(([id]) => id === uebung)) ?? null;
 /** alle Übungen in der Reihenfolge der Auswahl */

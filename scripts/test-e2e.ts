@@ -1456,7 +1456,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => (document.querySelector('#neubtn') as HTMLElement).click());
       await auf('aufgabe');
       const ueb = await page.evaluate(() => { const n = { alle: 0, frei: 0, ohneText: 0, breit: true }, r = document.getElementById('startbild')!, themen = [...document.querySelectorAll<HTMLElement>('#startbild [data-thema]')].map((b) => b.dataset.thema!).filter((t) => t !== 'frei');
-        for (const t of [...themen, 'laengsseits']) { n.breit &&= r.scrollWidth <= r.clientWidth; document.querySelector<HTMLElement>(`#startbild [data-thema=${t}]`)!.click(); n.breit &&= r.scrollWidth <= r.clientWidth; if (n.alle >= 42) { document.querySelector<HTMLElement>('#startbild [data-lektion=mittelklampe]')!.click(); break; }
+        for (const [i, t] of [...themen, 'laengsseits'].entries()) { n.breit &&= r.scrollWidth <= r.clientWidth; document.querySelector<HTMLElement>(`#startbild [data-thema=${t}]`)!.click(); n.breit &&= r.scrollWidth <= r.clientWidth; if (i === themen.length) { document.querySelector<HTMLElement>('#startbild [data-lektion=mittelklampe]')!.click(); break; }
           const l = [...document.querySelectorAll<HTMLButtonElement>('#startbild [data-lektion]')]; n.alle += l.length; n.frei += l.filter((b) => !b.disabled).length; n.ohneText += l.filter((b) => !b.querySelector('small')!.textContent || !b.querySelector('svg')).length; [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click(); } return n; });
       ok(ueb.alle === 45 && ueb.frei >= 43 && !ueb.ohneText && ueb.breit, `${w}px: alle Übungen wählbar, mit Skizze und Text (${JSON.stringify(ueb)})`);
       ok(await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }).then(() => page.evaluate(() => document.querySelector<HTMLElement>('#startbild')!.hidden && !document.getElementById('lehrer')!.hidden), () => false), `${w}px: die gewählte Übung beginnt ohne weiteren Dialog bei Enno`);
@@ -2096,7 +2096,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
       await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
-      const da = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!.click(); document.querySelector<HTMLElement>('#startbild [data-thema=lagen]')!.click(); return ['schleuse', 'schleuse-auf-strom', 'schleuse-ab-strom', 'schleuse-ab-wenig'].map((i) => !!document.querySelector(`#startbild [data-lektion=${i}]`)); });
+      const da = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!.click(); document.querySelector<HTMLElement>('#startbild [data-thema=schleusen]')!.click(); return ['schleuse', 'schleuse-auf-strom', 'schleuse-ab-strom', 'schleuse-ab-wenig'].map((i) => !!document.querySelector(`#startbild [data-lektion=${i}]`)); });
       ok(da.every((x) => x), `${wo}: Übungen in der Auswahl (${da.join()})`);
       await page.evaluate((id) => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.lesson(id); }, 'schleuse-ab-strom');
       await page.waitForFunction(() => (window as any).__hafen.schleuse);
