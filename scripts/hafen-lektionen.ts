@@ -17,7 +17,7 @@ function mulberry(seed: number) {
   return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = false, /** Beginn im Seegang (s): andere Wellen an derselben Stelle */ phase = 0, propeller?: 'rechts' | 'links', /** kräftiger Strom in der Schleuse (Schalter „schleuse-strom“) */ stark?: boolean): LessonRun {
+export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = false, /** Beginn im Seegang (s): andere Wellen an derselben Stelle */ phase = 0, propeller?: 'rechts' | 'links'): LessonRun {
   const l = HARBOR_LESSONS.find((x) => x.id === lessonId)!;
   const b = cloneBoat(findBoat(boatId, HARBOR_BOATS)!);
   if (propeller) b.hull.propHand = propeller;
@@ -25,7 +25,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   const ort = l.setup.hafen, h = istSchleuse(ort) ? uebungsschleuse(b, SCHLEUSEN[ort].ab, SCHLEUSEN[ort].hub) : buildHarbor(b, ort === 'schwimmsteg');
   const task = h.tasks[l.setup.task];
   const sim = l.setup.start ? l.setup.start(h, b) : { ...task.start };
-  const schleuse = h.schleuse ? new Schleuse(h.schleuse, sim, stark ?? l.schalter === 'schleuse-strom') : null;
+  const schleuse = h.schleuse ? new Schleuse(h.schleuse, sim) : null;
   const crew = l.setup.crew ?? 2;
   const m = new Mooring(p, h, crew);
   m.reset(task, sim, crew);

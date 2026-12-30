@@ -40,7 +40,7 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0030](0030-hafenplaene-erst-bei-bedarf-laden.md) | Hafenkino: Hafenpläne erst bei Bedarf laden | angenommen |
 | [0031](0031-bewertung-von-manoevern.md) | Hafenkino: Manöver nach festen Faustregeln bewerten | angenommen |
 | [0032](0032-tide-und-querstrom.md) | Hafenkino: Tide und Querstrom als feste Lage | angenommen |
-| [0033](0033-schleusen.md) | Hafenkino: Schleusen und Klappbrücken | angenommen |
+| [0033](0033-schleusen.md) | Hafenkino: Schleusen und Klappbrücken | angenommen, teilweise abgelöst durch 0049 |
 | [0034](0034-hafenwahl-auf-revierkarten.md) | Hafenkino: Hafenwahl auf Revierkarten | angenommen |
 | [0035](0035-hafenbelegung.md) | Hafenkino: Belegung in drei Stufen, der Weg bleibt frei | angenommen |
 | [0036](0036-auffindbar-in-suchmaschinen.md) | Auffindbar in Suchmaschinen: Angaben je Seite, Hafenliste, Sitemap | angenommen |

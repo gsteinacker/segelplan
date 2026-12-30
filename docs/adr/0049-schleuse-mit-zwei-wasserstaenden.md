@@ -1,6 +1,6 @@
 # 0049 – Hafenkino: Schleuse in Fördeby mit zwei sichtbaren Wasserständen
 
-- Status: angenommen (hinter dem Schalter `schleuse-foerdeby`)
+- Status: angenommen, gilt für alle (Schalter `schleuse-foerdeby` am 2026-12-30 ausgebaut); löst für die Übungsschleuse den Kasten aus [0033](0033-schleusen.md) ab
 - Datum: 2026-12-30
 
 ## Kontext

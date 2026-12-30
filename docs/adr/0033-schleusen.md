@@ -1,6 +1,6 @@
 # 0033 – Hafenkino: Schleusen und Klappbrücken
 
-- Status: angenommen; für die Schleuse in Fördeby ergänzt durch [0049](0049-schleuse-mit-zwei-wasserstaenden.md)
+- Status: angenommen; teilweise abgelöst durch [0049](0049-schleuse-mit-zwei-wasserstaenden.md): Die Übungsschleuse liegt in Fördeby statt in einem eigenen Kasten. Strom beim Schleusen seit 2026-12-30 kräftiger (Schützstrahl, Ausstrom; `Schleuse.strom`), Rot über Grün erst kurz vor dem Öffnen
 - Datum: 2026-12-23
 
 ## Kontext

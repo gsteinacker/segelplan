@@ -215,8 +215,8 @@ if (dran()) {
   // ohne Leine: erst wartet er, dann mahnt er, dann schließt er trotzdem
   const worte: string[] = [], u2 = new Schleuse(k); for (let t = 0; t < 50; t += 0.1) { const w = u2.update(0.1, kasten(0), 0, false); if (w) worte.push(w); }
   const lose = s.phase === 'offen' && u2.phase !== 'offen' && /Leinen fest/.test(worte[0]) && /Tor schließt/.test(worte[1]);
-  let u = 0, rauf = 0, t = 0;
-  for (; t < 200 && !(s.phase === 'offen' && s.seite === 'oben'); t += 0.1) { s.update(0.1, kasten(0), 0, true); if (s.steigt) { u = Math.max(u, Math.hypot(...s.strom(0, 15))); rauf = Math.max(rauf, s.steigt); } }
+  let t = 0, rotgruen = NaN, gruen = NaN;
+  for (; t < 200 && !(s.phase === 'offen' && s.seite === 'oben'); t += 0.1) { s.update(0.1, kasten(0), 0, true); const l = s.signal('oben', false); if (l === 'rotgruen' && isNaN(rotgruen)) rotgruen = t; if (l === 'gruen' && isNaN(gruen)) gruen = t; }
   const zurueck = (() => { for (let q = 0; q < 60; q += 0.1) s.update(0.1, kasten(0), 0, true); return s.phase; })();
   // Einfahrt von unten mit fester Fahrt (m/s) bis in die Kammer und wieder hinaus: höchstens ein Kommentar
   const ein = (v: number) => {
@@ -228,11 +228,13 @@ if (dran()) {
   const tempo = [ein(1.8), ein(0.8), ein(0.2)];
   report('Schleuse: Tempo der Einfahrt', tempo.join('|') === 'schnell||zoegerlich', `3,5 kn „${tempo[0]}“, 1,6 kn „${tempo[1]}“, 0,4 kn „${tempo[2]}“`);
   report('Schleuse: Ablauf', lose && s.stand === k.hub && zurueck === 'offen' && t > 90 && t < 160, `ohne Leinen mahnt er und schließt trotzdem, mit Leine oben nach ${t.toFixed(0)} s, dann wartet sie auf die Ausfahrt`);
-  report('Schleuse: Strömung', u > 0.1 && u < 0.6, `am Obertor bis ${u.toFixed(2)} m/s bei ${(rauf * 100).toFixed(1)} cm/s Anstieg`);
-  // Schalter „schleuse-strom“ (Modell): Strahl am Obertor über 1 m/s, mit wenig Hub schwächer; beim Leeren Ausstrom vor dem Unterhaupt
-  const spitze = (hub: number, ab: boolean, a: number) => { const q = new Schleuse({ ...k, hub }, ab ? { x: 0, y: 60 } : undefined, true); let m = 0; for (let z = 0; z < 300 && !(z > 20 && q.phase === 'offen'); z += 0.1) { q.update(0.1, kasten(ab ? 5 : -5), 0, true); m = Math.max(m, Math.hypot(...q.strom(0, a))); } return m; };
+  // § 6.28a: Rot über Grün erst kurz vor dem Öffnen (Ausgleich fast erreicht und Tor geht auf), Grün erst bei offenem Tor
+  const vorher = gruen - rotgruen;
+  report('Schleuse: Rot über Grün erst kurz vor dem Öffnen', vorher > 12 && vorher < 30 && gruen >= t - 0.2, `Rot über Grün ${vorher.toFixed(0)} s vor Grün, Grün nach ${gruen.toFixed(0)} s`);
+  // Strom (Modell): Strahl am Obertor über 1 m/s, mit wenig Hub schwächer; beim Leeren Ausstrom vor dem Unterhaupt
+  const spitze = (hub: number, ab: boolean, a: number) => { const q = new Schleuse({ ...k, hub }, ab ? { x: 0, y: 60 } : undefined); let m = 0; for (let z = 0; z < 300 && !(z > 20 && q.phase === 'offen'); z += 0.1) { q.update(0.1, kasten(ab ? 5 : -5), 0, true); m = Math.max(m, Math.hypot(...q.strom(0, a))); } return m; };
   const st = { auf3: spitze(3, false, 17), auf1: spitze(1, false, 17), mitte: spitze(3, false, 0), ab: spitze(2.5, true, -35), ab1: spitze(1, true, -35) };
-  report('Schleuse: kräftiger Strom', st.auf3 > 1.2 && st.auf3 < 2.5 && st.auf1 < st.auf3 && st.mitte < 0.8 && st.ab > 0.8 && st.ab1 < st.ab, Object.entries(st).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(', ') + ' m/s');
+  report('Schleuse: Strom', st.auf3 > 1.2 && st.auf3 < 2.5 && st.auf1 < st.auf3 && st.mitte < 0.8 && st.ab > 0.8 && st.ab1 < st.ab, Object.entries(st).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(', ') + ' m/s');
   const im = new Schleuse(k); im.update(0.1, kasten(k.l / 2 * -1), 0, true);
   report('Schleuse: Boot im Tor', im.phase === 'offen' && !im.drin(kasten(-k.l / 2)), 'Tor bleibt offen');
   // Zug in einer 3 m langen Leine, wenn der Poller 1,5 m höher rückt

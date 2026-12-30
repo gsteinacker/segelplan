@@ -370,14 +370,14 @@ const ABLANDIG_STEPS: LessonStep[] = [
 ];
 
 /**
- * Schleusen mit kräftigem Strom (Schalter „schleuse-strom“): aufwärts kommt der Füllstrom von vorn, abwärts läuft das Wasser nach achtern
- * zum Untertor hinaus. Stärke wie in Schleuse.stromStark, ein Modell. Schritte wie in „schleuse“, damit eine Vorführung für alle reicht.
+ * Schleusen mit kräftigem Strom: aufwärts kommt der Füllstrom von vorn, abwärts läuft das Wasser nach achtern
+ * zum Untertor hinaus. Stärke wie in Schleuse.strom, ein Modell. Schritte wie in „schleuse“, damit eine Vorführung für alle reicht.
  */
 function schleusenUebung(id: string, hafen: 'schleuse' | 'schleuse-ab-1' | 'schleuse-auf-3', title: string, kurz: string): HarborLesson {
   const ab = hafen !== 'schleuse-auf-3', hub = hafen === 'schleuse-ab-1' ? 1 : hafen === 'schleuse' ? 2.5 : 3, viel = hub > 2, vz = ab ? -1 : 1;
   const m = `${komma(hub)} m`, von = ab ? 'von achtern' : 'von vorn';
   return {
-    id, title, tag: 'Besondere Lagen', kurz, schalter: 'schleuse-strom',
+    id, title, tag: 'Besondere Lagen', kurz,
     intro: () => `Diese Schleuse bringt dich ${m} ${ab ? 'hinunter' : 'hinauf'}. ${ab ? 'Beim Leeren läuft das Wasser zum Untertor hinaus, der Strom kommt also von achtern.' : 'Beim Füllen schießt das Wasser durch die Schütze im Obertor herein, der Strom kommt von vorn.'} ${viel ? 'Bei so viel Hub ist er kräftig, nahe am Tor über 1 m/s.' : 'Bei einem Meter Hub ist er mäßig.'} Stärke und Zeiten sind ein Modell.`,
     setup: { task: 'laengsseits', hafen, crew: 2, wind: { kn: 5, fromDeg: 250, gust: 0.1 }, start: () => initialState(2, vz * -58, (vz * Math.PI) / 2), throttle: 0 },
     steps: [

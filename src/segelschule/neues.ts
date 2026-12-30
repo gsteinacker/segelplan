@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-30', app: 'Hafenkino', titel: 'Die Schleuse liegt jetzt in Fördeby',
+    text: 'Die Übungsschleuse liegt am Ostrand von Fördeby: unten der Übungshafen, oben ein Kanal zum Binnensee, beide Wasserstände siehst du zugleich. Beim Schleusen strömt es jetzt kräftig, bei viel Hub schießt das Wasser aus dem Obertor. Unter „Besondere Lagen“ übst du auf- und abwärts, mit viel oder wenig Strom von vorn oder achtern. Du startest unter Maschine, und die Lichter zeigen wie in echt Rot über Grün erst kurz vor dem Öffnen.',
+    bild: { name: 'schleuse-foerdeby', alt: 'Die Auguste vor der Schleuse am Ostrand von Fördeby, dahinter der Kanal zum Binnensee' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=schleuse', text: 'Zur Schleuse in Fördeby' },
+  },
+  {
     datum: '2026-12-30', app: 'Hafenkino', titel: 'Üben mit Segellehrer Enno', vorn: true,
     text: 'Such dir ein Manöver aus und fahr es gleich in deinem Hafen, oder lern es Schritt für Schritt mit Enno. Er sagt dir in kurzen Sprechblasen, was zu tun ist, macht es auf Wunsch vor und schickt dich danach zum Ausprobieren in deinen Hafen. Geübt wird in Fördeby, einem erfundenen Ort mit eigener Segelschule: Für jedes geschaffte Manöver wird am Mast ein Wimpel bunt. Mensch über Bord übst du jetzt draußen vor fast jedem Hafen, Anker auf in jeder Bucht.',
     bild: { name: 'enno', alt: 'Sprechblase des Segellehrers Enno über einem Boot am Kai' },

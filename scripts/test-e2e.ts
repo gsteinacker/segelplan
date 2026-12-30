@@ -1458,7 +1458,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       const ueb = await page.evaluate(() => { const n = { alle: 0, frei: 0, ohneText: 0, breit: true }, r = document.getElementById('startbild')!, themen = [...document.querySelectorAll<HTMLElement>('#startbild [data-thema]')].map((b) => b.dataset.thema!).filter((t) => t !== 'frei');
         for (const t of [...themen, 'laengsseits']) { n.breit &&= r.scrollWidth <= r.clientWidth; document.querySelector<HTMLElement>(`#startbild [data-thema=${t}]`)!.click(); n.breit &&= r.scrollWidth <= r.clientWidth; if (n.alle >= 42) { document.querySelector<HTMLElement>('#startbild [data-lektion=mittelklampe]')!.click(); break; }
           const l = [...document.querySelectorAll<HTMLButtonElement>('#startbild [data-lektion]')]; n.alle += l.length; n.frei += l.filter((b) => !b.disabled).length; n.ohneText += l.filter((b) => !b.querySelector('small')!.textContent || !b.querySelector('svg')).length; [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click(); } return n; });
-      ok(ueb.alle === 42 && ueb.frei >= 40 && !ueb.ohneText && ueb.breit, `${w}px: alle Übungen wählbar, mit Skizze und Text (${JSON.stringify(ueb)})`);
+      ok(ueb.alle === 45 && ueb.frei >= 43 && !ueb.ohneText && ueb.breit, `${w}px: alle Übungen wählbar, mit Skizze und Text (${JSON.stringify(ueb)})`);
       ok(await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }).then(() => page.evaluate(() => document.querySelector<HTMLElement>('#startbild')!.hidden && !document.getElementById('lehrer')!.hidden), () => false), `${w}px: die gewählte Übung beginnt ohne weiteren Dialog bei Enno`);
       s = await stand();
       ok(s.hafen === 'uebung' && s.crew === 1 && !s.pause && await page.evaluate(() => /Mittelleine/.test((document.querySelector('#lesson') as HTMLElement).innerText)), `${w}px: Lektion läuft im Übungshafen mit ihrer Crew`);
@@ -1811,14 +1811,14 @@ const TESTS: Record<string, () => Promise<void>> = {
     await page.close();
   },
   async hafenSchleuseFoerdeby() {
-    // Schalter schleuse-foerdeby: Die Übungsschleuse liegt in Fördeby; aus bleibt sie, wie sie war. Alte Links gelten in beiden Stellungen
+    // Die Übungsschleuse liegt in Fördeby (ADR 0049); alte Links gelten, auch die Spielarten der Strom-Übungen
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 800 });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    for (const [probe, hafen] of [['schleuse-foerdeby', 'schleuse'], ['schleuse-foerdeby', 'schleuse-auf'], ['-schleuse-foerdeby', 'schleuse']] as const) {
-      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}&probe=${probe}`, { waitUntil: 'load' });
+    for (const hafen of ['schleuse', 'schleuse-auf', 'schleuse-ab-1', 'schleuse-auf-3']) {
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen?.schleuse && !document.getElementById('laden'));
       const r = await page.evaluate(async () => {
         const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
@@ -1830,10 +1830,10 @@ const TESTS: Record<string, () => Promise<void>> = {
         const stufen = H.stage.water.mesh.children.filter((c: any) => c.visible).length;
         return { motor, stufen, name: h.name, lage: !!h.ortLage, x: ort ? ort.position.x : null, kammer: [h.schleuse.x, h.schleuse.y], bezug: h.schleuse.bezug ?? 0, lektion: l.id, lektionOrt: !!l.ortLage, start: [H.sim.x, H.sim.y] };
       });
-      const an = !probe.startsWith('-'), txt = JSON.stringify(r);
-      ok(an ? r.name === 'Fördeby – Schleuse' && r.lage && r.x === -115 && r.bezug === 0 && r.stufen >= 1 : r.name === 'Übungsschleuse' && !r.lage && r.x === null && r.bezug === 0 && r.stufen === 0, `${hafen}, Schalter ${an ? 'an: in Fördeby' : 'aus: wie bisher'} (${txt})`);
+      const txt = JSON.stringify(r);
+      ok(r.name === 'Fördeby – Schleuse' && r.lage && r.x === -115 && r.bezug === 0 && r.stufen >= 1, `${hafen}: in Fördeby (${txt})`);
       ok(r.motor, `${hafen}: Start unter Maschine (${txt})`);
-      ok(r.kammer.join() === '0,0' && r.lektion === 'schleuse-auf' && r.lektionOrt === an && Math.hypot(r.start[0] - 2, r.start[1] + 58) < 2, `Lektion startet vor dem Unterhaupt (${txt})`);
+      ok(r.kammer.join() === '0,0' && r.lektion === 'schleuse-auf' && r.lektionOrt && Math.hypot(r.start[0] - 2, r.start[1] + 58) < 2, `Lektion startet vor dem Unterhaupt (${txt})`);
     }
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
@@ -2068,17 +2068,17 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenSchleusenStrom() {
-    // Schalter „schleuse-strom“: an mit Schützstrahl und Ausstrom und drei Schleusenübungen mehr, aus wie bisher
-    for (const ein of [true, false]) {
-      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Schleusenstrom ${ein ? 'an' : 'aus'}`;
+    // Kräftiger Strom beim Schleusen: Schützstrahl und Ausstrom, drei Schleusenübungen mehr
+    {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = 'Schleusenstrom';
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: 1280, height: 800 });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352${ein ? '&probe=schleuse-strom' : ''}`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       const da = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!.click(); document.querySelector<HTMLElement>('#startbild [data-thema=lagen]')!.click(); return ['schleuse', 'schleuse-auf-strom', 'schleuse-ab-strom', 'schleuse-ab-wenig'].map((i) => !!document.querySelector(`#startbild [data-lektion=${i}]`)); });
-      ok(da[0] && da.slice(1).every((x) => x === ein), `${wo}: Übungen in der Auswahl (${da.join()})`);
-      await page.evaluate((id) => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.lesson(id); }, ein ? 'schleuse-ab-strom' : 'schleuse');
+      ok(da.every((x) => x), `${wo}: Übungen in der Auswahl (${da.join()})`);
+      await page.evaluate((id) => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.lesson(id); }, 'schleuse-ab-strom');
       await page.waitForFunction(() => (window as any).__hafen.schleuse);
       // ins Boot an die Mauer legen, festmachen und schleusen lassen; gemessen wird vor dem Tor, durch das das Wasser hinausläuft
       await page.evaluate((ab) => {
@@ -2086,10 +2086,10 @@ const TESTS: Record<string, () => Promise<void>> = {
         Object.assign(H.sim, { x, y: 0, psi: ab ? -Math.PI / 2 : Math.PI / 2, u: 0, v: 0, r: 0 });
         H.mooring.fastNow('vor-stb', -1, true); H.mooring.fastNow('achter-stb', -1, true);
         H.test.warp = 8;
-      }, ein);
+      }, true);
       await page.waitForFunction(() => { const k = (window as any).__hafen.schleuse; return k.phase === 'wasser' && Math.abs(k.steigt) > 0.005; }, { timeout: 40000 });
-      const r = await page.evaluate(() => { const k = (window as any).__hafen.schleuse, h = k.k.l / 2, tor = k.steigt > 0 ? h - 3 : -h + 3, aus = -h - 15; return { stark: k.stark, tor: Math.hypot(...k.strom(...k.welt(tor, 0))), aus: Math.hypot(...k.strom(...k.welt(aus, 0))) }; });
-      ok(ein ? r.stark && r.tor > 0.5 && r.aus > 0.3 : !r.stark && r.tor < 0.6 && r.aus === 0, `${wo}: Strom am Tor ${r.tor.toFixed(2)} m/s, unter dem Unterhaupt ${r.aus.toFixed(2)} m/s`);
+      const r = await page.evaluate(() => { const k = (window as any).__hafen.schleuse, h = k.k.l / 2, tor = k.steigt > 0 ? h - 3 : -h + 3, aus = -h - 15; return { tor: Math.hypot(...k.strom(...k.welt(tor, 0))), aus: Math.hypot(...k.strom(...k.welt(aus, 0))) }; });
+      ok(r.tor > 0.5 && r.aus > 0.3, `${wo}: Strom am Tor ${r.tor.toFixed(2)} m/s, unter dem Unterhaupt ${r.aus.toFixed(2)} m/s`);
       ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();
     }

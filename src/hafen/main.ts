@@ -57,7 +57,7 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { an, ladeSchalter, probeText } from '../ui/schalter';
+import { ladeSchalter, probeText } from '../ui/schalter';
 import { aufgabenAuftrag, lehrer as baueLehrer, lesezeit } from './lehrer';
 import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
@@ -170,8 +170,8 @@ function applySails() {
 /** je Hafen und Boot nur einmal gebaut: große Häfen kosten spürbar Zeit; am fertigen Hafen ändert niemand etwas */
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string, belegung: Belegung = 'normal'): Harbor {
-  const ort = istSchleuse(id) && an('schleuse-foerdeby'), key = `${id}/${bootId}/${belegung}${ort ? '/ort' : ''}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : istSchleuse(id) ? uebungsschleuse(b, SCHLEUSEN[id].ab, SCHLEUSEN[id].hub, ort) : buildHarbor(b, id === 'schwimmsteg'));
+  const key = `${id}/${bootId}/${belegung}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : istSchleuse(id) ? uebungsschleuse(b, SCHLEUSEN[id].ab, SCHLEUSEN[id].hub) : buildHarbor(b, id === 'schwimmsteg'));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -989,7 +989,7 @@ function stelleSchleuse() {
   stelleStau();
   stelleKammer();
   if (tore) wegDamit(tore.group);
-  schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim, an('schleuse-strom')) : null;
+  schleuse = harbor.schleuse ? new Schleuse(harbor.schleuse, sim) : null;
   tore = schleuse ? new Schleusentore(schleuse, (harbor.blocks[0]?.hoch ?? 1.3) + (harbor.schleuse!.bezug ?? 0)) : null;
   if (tore && !harbor.ortLage) tore.group.position.y = -schleuse!.stand;
   if (tore) stage.scene.add(tore.group);
@@ -1477,7 +1477,7 @@ function stellenLink(s: Stelle): string {
 }
 const oeffneStellen = stelleDialog({
   jetzt: stelleJetzt, link: stellenLink, liste: gemerkte, speichere, name: saubererName,
-  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (id.startsWith('schleuse') ? (an('schleuse-foerdeby') ? 'Fördeby – Schleuse' : 'Übungsschleuse') : 'Fördeby (Übungshafen)'),
+  hafenName: (id) => PLANS.find((p) => p.id === id)?.name ?? (istSchleuse(id) ? 'Fördeby – Schleuse' : 'Fördeby (Übungshafen)'),
   anhalten: () => { const vorher = st.paused; setPaused(true); keys.clear(); return () => setPaused(vorher); },
   gemerkt: () => zaehle('stelle', 'gemerkt'), geteilt: () => zaehle('stelle', 'geteilt'),
 });

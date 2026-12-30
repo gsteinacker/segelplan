@@ -28,6 +28,8 @@ export interface Kammer {
 
 /** Zeiten (s): Tor schwenken, Kammer füllen oder leeren; so lange muss das Boot ruhig und fest liegen (Modell) */
 const TOR = 12, WASSER = 90, RUHIG = 4;
+/** So lange (s) vor dem Ausgleich des Wasserstands zeigt das Zieltor Rot über Grün; in Wirklichkeit „kurz vor dem Öffnen“, hier geschätzt (Modell) */
+const VORBEREITET = 12;
 /** So lange (s) wartet der Wärter auf ein Boot, das ganz in der Kammer ist: erst mahnt er, dann schließt er, fest oder nicht (Modell) */
 const MAHNT = 30, GEDULD = 45;
 /**
@@ -40,7 +42,7 @@ const WARTET = 90;
 /** Schräge der geschlossenen Torflügel zum Oberwasser hin und ihre Dicke (Stemmtor, gerundet) */
 const STEMM = (18 * Math.PI) / 180, DICKE = 0.45;
 /**
- * Kräftiger Strom (Schalter „schleuse-strom“), Modell. Belegt ist nur die Physik: Aus einem Schütz schießt das Wasser mit √(2 g Δh) (Torricelli),
+ * Strom beim Schleusen, Modell. Belegt ist nur die Physik: Aus einem Schütz schießt das Wasser mit √(2 g Δh) (Torricelli),
  * bei 1 m Unterschied gut 4 m/s, und die mittlere Strömung folgt aus der Menge (Mengenerhaltung). Geschätzt ist der Rest: Der Strahl mischt sich
  * mit dem Kammerwasser und kommt am Boot mit etwa einem Viertel davon an, höchstens STRAHL_MAX, und klingt über STRAHL_L ab; vor dem Unterhaupt
  * läuft der Ausstrom als Strahl weit ins Unterwasser, vor dem Obertor saugt der Zulauf von allen Seiten (Halbkreis um das Tor).
@@ -69,8 +71,8 @@ export class Schleuse {
   besetzt = false;
   /** eine Klappbrücke über diesem Haupt ist noch nicht ganz offen: So lange wird es nicht grün */
   gesperrt: Haupt | null = null;
-  /** ort: hier liegt das Boot beim Start; das Tor auf seiner Seite ist offen. stark: Schützstrahl und Ausstrom (Schalter „schleuse-strom“, Modell) */
-  constructor(readonly k: Kammer, ort?: { x: number; y: number }, readonly stark = false) {
+  /** ort: hier liegt das Boot beim Start; das Tor auf seiner Seite ist offen */
+  constructor(readonly k: Kammer, ort?: { x: number; y: number }) {
     if (ort && this.lage(ort.x, ort.y)[0] > 0) { this.seite = 'oben'; this.stand = k.hub; this.tor = { unten: 0, oben: 1 }; }
   }
   /** Wasserstand gegenüber dem, für den die Höhen im Hafen gelten (m) */
@@ -134,26 +136,13 @@ export class Schleuse {
     return null;
   }
 
-  /**
-   * Strom in der Kammer (m/s): Beim Füllen kommt das Wasser am Obertor herein, beim Leeren geht es am Untertor hinaus, beides Mal fließt es zum
-   * Unterwasser hin. Die Stärke folgt aus der Menge (Anstieg mal Fläche durch Querschnitt), der Wirbel darüber ist geschätzt.
-   */
-  strom = (x: number, y: number): P => {
-    if (this.stark) return this.stromStark(x, y);
-    const k = this.k, [a, q] = this.lage(x, y);
-    if (!this.steigt || Math.abs(a) > k.l / 2 || Math.abs(q) > this.halb + 1) return [0, 0];
-    const weg = this.steigt > 0 ? a + k.l / 2 : k.l / 2 - a, u = (Math.abs(this.steigt) * weg) / (k.tiefe + this.stand);
-    const quer = 0.5 * u * Math.sin(this.wirbel * 0.7 + a * 0.35), c = Math.cos(k.psi), s = Math.sin(k.psi);
-    return [-u * c - quer * s, -u * s + quer * c];
-  };
-
   /** Restunterschied zwischen Kammer und dem Wasser, aus dem oder in das sie gerade läuft (m) */
   private get rest(): number { return this.steigt > 0 ? this.k.hub - this.stand : this.stand; }
   /** Strahl am Schütz, wie er am Boot ankommt (m/s, Modell) */
   get strahl(): number { return this.steigt ? Math.min(STRAHL_MAX, STRAHL_ANTEIL * Math.sqrt(2 * G * Math.max(0, this.rest))) : 0; }
 
-  /** Kräftiger Strom (Modell, siehe STRAHL_ANTEIL): in der Kammer Menge plus Strahl vom Obertor, draußen Sog vor dem Obertor oder Ausstrom unter dem Unterhaupt */
-  private stromStark(x: number, y: number): P {
+  /** Strom beim Schleusen (m/s, Modell, siehe STRAHL_ANTEIL): in der Kammer Menge plus Strahl vom Obertor, draußen Sog vor dem Obertor oder Ausstrom unter dem Unterhaupt */
+  strom = (x: number, y: number): P => {
     const k = this.k, [a, q] = this.lage(x, y), l2 = k.l / 2;
     if (!this.steigt || Math.abs(q) > 45) return [0, 0];
     const menge = Math.abs(this.steigt) * k.l * k.w, c = Math.cos(k.psi), s = Math.sin(k.psi);
@@ -176,7 +165,7 @@ export class Schleuse {
       ua = (-u * da) / r; uq = (-u * q) / r;
     }
     return [ua * c - uq * s, ua * s + uq * c];
-  }
+  };
 
   /** Torflügel als Vierecke: Drehpunkt an der Wand, geschlossen schräg zum Oberwasser, offen in der Nische */
   fluegel(h: Haupt): P[][] {
@@ -191,19 +180,24 @@ export class Schleuse {
   hindernisse(): Obstacle[] {
     return (['unten', 'oben'] as const).filter((h) => this.tor[h] < 1).flatMap((h) => this.fluegel(h).map((pts) => ({ pts, closed: true, kind: 'kai' as const })));
   }
-  /** Lichter an einem Haupt (Binnenvaartpolitiereglement Art. 6.28a). Außen für die Einfahrt: Rot halt, Rot über Grün gleich geht es los, Grün frei;
+  /** Sekunden, bis der Wasserstand ausgeglichen ist, ungefähr (Ausgleich nach WASSER: v ~ √Rest, also Restzeit ~ WASSER · √(Rest/Hub)) */
+  get bisAusgleich(): number {
+    if (this.phase !== 'wasser') return this.phase === 'schliesst' ? Infinity : 0;
+    const ziel = this.seite === 'unten' ? this.k.hub : 0;
+    return WASSER * Math.sqrt(Math.abs(ziel - this.stand) / this.k.hub);
+  }
+  /** Lichter an einem Haupt (BinSchStrO/BPR § 6.28a, Binnenvaartpolitiereglement Art. 6.28a, CEVNI 6.28a). Außen für die Einfahrt: Rot halt,
+   *  Rot über Grün „Öffnen wird vorbereitet“ erst kurz vor dem Öffnen (letzte VORBEREITET s des Ausgleichs und solange das Tor aufgeht), Grün erst bei offenem Tor;
    *  innen für die Ausfahrt nur Rot oder Grün */
   signal(h: Haupt, innen: boolean): Signal {
     if (this.phase === 'offen') return this.seite !== h ? 'rot' : this.gesperrt !== h ? 'gruen' : innen ? 'rot' : 'rotgruen';
     if (innen) return 'rot';
-    return this.phase === 'oeffnet' && this.seite === h ? 'rotgruen' : this.phase === 'wasser' && this.seite !== h ? 'rotgruen' : 'rot';
+    return this.phase === 'oeffnet' && this.seite === h ? 'rotgruen' : this.phase === 'wasser' && this.seite !== h && this.bisAusgleich <= VORBEREITET ? 'rotgruen' : 'rot';
   }
 }
 
 // ── Übungsschleuse (erfunden) ──────────────────────────────────────────
 export const UEBUNGSKAMMER: Kammer = { x: 0, y: 0, psi: Math.PI / 2, l: 40, w: 9, hub: 1, tiefe: 3.5 };
-/** Mauer über Oberwasser (m) */
-const MAUER_UEBER = 0.8;
 /** abwärts mit mehr Hub: Bei einem Meter hängt man sich kaum auf */
 export const KAMMER_AB: Kammer = { ...UEBUNGSKAMMER, hub: 2.5 };
 
@@ -213,24 +207,12 @@ export type SchleusenId = keyof typeof SCHLEUSEN;
 export const istSchleuse = (id: string | undefined): id is SchleusenId => !!id && Object.hasOwn(SCHLEUSEN, id);
 
 /** Wählbar ist sie nur abwärts, Start im Oberwasser; aufwärts mit einem Meter Hub fährt die Lektion (Hafen „schleuse-auf“) */
-export function uebungsschleuse(own: BoatPreset, ab = true, hub?: number, foerdeby = false): Harbor {
-  const kammer = hub === undefined ? (ab ? KAMMER_AB : UEBUNGSKAMMER) : { ...UEBUNGSKAMMER, hub }, MAUER = kammer.hub + MAUER_UEBER;
+export function uebungsschleuse(own: BoatPreset, ab = true, hub?: number): Harbor {
+  const kammer = hub === undefined ? (ab ? KAMMER_AB : UEBUNGSKAMMER) : { ...UEBUNGSKAMMER, hub }, MAUER = KAI + kammer.hub; // Mauerkrone so hoch über Oberwasser wie der Kai in Fördeby
   const { l, w } = kammer, B = w / 2, E = l / 2 + 6, beam = own.hull.beam, loa = own.hull.loa;
-  const blocks: Harbor['blocks'] = [
-    { kind: 'kai', hoch: MAUER, x0: -70, y0: -E, x1: -B, y1: E }, { kind: 'kai', hoch: MAUER, x0: B, y0: -E, x1: 70, y1: E },
-    // Ufer der Vorhäfen
-    { kind: 'kai', hoch: MAUER, x0: -70, y0: -130, x1: -32, y1: -E }, { kind: 'kai', hoch: MAUER, x0: 32, y0: -130, x1: 70, y1: -E },
-    { kind: 'kai', hoch: MAUER, x0: -70, y0: E, x1: -32, y1: 130 }, { kind: 'kai', hoch: MAUER, x0: 32, y0: E, x1: 70, y1: 130 },
-    // Wartestege rechts der Einfahrt, von beiden Seiten gesehen
-    { kind: 'steg', x0: 12, y0: -E - 42, x1: 14, y1: -E }, { kind: 'steg', x0: -14, y0: E, x1: -12, y1: E + 42 },
-  ];
-  const rect = (b: { x0: number; y0: number; x1: number; y1: number }): P[] => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
-  const obstacles: Obstacle[] = blocks.map((b) => ({ pts: rect(b), closed: true, kind: b.kind }));
-  const buildings: Harbor['buildings'] = [
-    { x0: 12, y0: -4, x1: 19, y1: 4, h: 5, color: '#c98a5a', roof: '#5b3f38' }, // Wärter
-    { x0: -34, y0: -14, x1: -20, y1: -4, h: 6, color: '#a4553f', roof: '#4a4f57' }, { x0: -38, y0: 4, x1: -24, y1: 13, h: 5, color: '#e3dccb', roof: '#a33a2c' },
-    { x0: 32, y0: 2, x1: 48, y1: 12, h: 6, color: '#b5674a', roof: '#3f4a55' },
-  ];
+  // Wartestege rechts der Einfahrt, von beiden Seiten gesehen
+  const stege: Harbor['blocks'] = [{ kind: 'steg', x0: 12, y0: -E - 42, x1: 14, y1: -E }, { kind: 'steg', x0: -14, y0: E, x1: -12, y1: E + 42 }];
+  const waerter: Harbor['buildings'][number] = { x0: 12, y0: -4, x1: 19, y1: 4, h: 5, color: '#c98a5a', roof: '#5b3f38' };
   const points: ShorePoint[] = [];
   for (let y = -l / 2 + 3; y <= l / 2 - 3; y += 3.4) for (const s of [-1, 1]) points.push({ x: s * (B + 0.5), y, z: MAUER + 0.3, kind: 'poller' });
   for (let y = 1; y <= 41; y += 2.5) {
@@ -250,35 +232,31 @@ export function uebungsschleuse(own: BoatPreset, ab = true, hub?: number, foerde
     start, zone: { x: vz * xl, y: 0, l: loa + 6, w: beam + 0.8, psi: (vz * Math.PI) / 2 },
     done: (s) => Math.abs(s.y) < (l - loa) / 2 && Math.abs(Math.cos(s.psi)) < 0.2 && B - Math.abs(s.x) - beam / 2 < 1, stop: true,
   };
-  const h: Harbor = {
-    id: (Object.keys(SCHLEUSEN) as SchleusenId[]).find((i) => SCHLEUSEN[i].ab === ab && SCHLEUSEN[i].hub === kammer.hub) ?? (ab ? 'schleuse' : 'schleuse-auf'), name: 'Übungsschleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], bounds: { x0: -70, y0: -130, x1: 70, y1: 130 },
-    obstacles, neighbors: [], piles: [], buoys: [], points, land: obstacles.slice(), shelters: [...blocks.filter((b) => b.kind === 'kai').map((b) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: MAUER })), ...buildings],
-    buildings, blocks, tasks, schleuse: kammer,
-  };
-  return foerdeby ? amOrt(h, own, ab) : h;
+  const id = (Object.keys(SCHLEUSEN) as SchleusenId[]).find((i) => SCHLEUSEN[i].ab === ab && SCHLEUSEN[i].hub === kammer.hub) ?? (ab ? 'schleuse' : 'schleuse-auf');
+  return amOrt(id, own, kammer, MAUER, stege, waerter, points, tasks);
 }
 
 /** Ursprung von Fördeby in Koordinaten der Schleuse: Die Kammer liegt am Strand östlich des Übungshafens, das Oberwasser ist ein Kanal den Hang hinauf */
 const ORT = { dx: -115, dy: -64 };
-/** Die Übungsschleuse in Fördeby (Schalter schleuse-foerdeby). Kammer, Stege, Start und Aufgaben bleiben, wo sie sind; der Ort rückt daneben.
+/** Die Übungsschleuse in Fördeby: Kammer, Stege, Start und Aufgaben liegen um den Ursprung der Schleuse; der Ort rückt daneben.
  *  Die Höhen gelten fürs Unterwasser wie im Übungshafen; Kanal und See liegen um den Hub höher (ADR 0049). */
-function amOrt(h: Harbor, own: BoatPreset, ab: boolean): Harbor {
-  const k = h.schleuse!, B = k.w / 2, E = k.l / 2 + 6, H = KAI + k.hub, C = 18, N = 120, S = -E - 40, { dx, dy } = ORT;
+function amOrt(id: SchleusenId, own: BoatPreset, k: Kammer, H: number, stege: Harbor['blocks'], waerter: Harbor['buildings'][number], points: ShorePoint[], tasks: Record<TaskId, Task>): Harbor {
+  const B = k.w / 2, E = k.l / 2 + 6, C = 18, N = 120, S = -E - 40, { dx, dy } = ORT;
   const kai = (x0: number, y0: number, x1: number, y1: number) => ({ kind: 'kai' as const, hoch: H, x0, y0, x1, y1 });
   // Kammer, Kanal, Leitwerke unten, die Wartestege wie bisher
-  const eigene: Harbor['blocks'] = [kai(-C - 8, -E, -B, E), kai(B, -E, C + 8, E), kai(-C - 8, E, -C, N), kai(C, E, C + 8, N), kai(-C - 8, S, -C, -E), kai(C, S, C + 8, -E), ...h.blocks.filter((b) => b.kind === 'steg')];
+  const eigene: Harbor['blocks'] = [kai(-C - 8, -E, -B, E), kai(B, -E, C + 8, E), kai(-C - 8, E, -C, N), kai(C, E, C + 8, N), kai(-C - 8, S, -C, -E), kai(C, S, C + 8, -E), ...stege];
   const rect = (b: { x0: number; y0: number; x1: number; y1: number }): P[] => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
   const mv = <T extends { x: number; y: number }>(q: T): T => ({ ...q, x: q.x + dx, y: q.y + dy });
   const mvB = <T extends { x0: number; y0: number; x1: number; y1: number }>(b: T): T => ({ ...b, x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
   const mvO = (o: Obstacle): Obstacle => ({ ...o, pts: o.pts.map(([x, y]) => [x + dx, y + dy] as P) });
   // der Übungshafen ohne Boote und Bojen: Kai, Molen, Steg und Dalben
-  const u = buildHarbor(own), blocks = [...eigene, ...u.blocks.map(mvB)], waerter = h.buildings[0], buildings = [waerter, ...u.buildings.map(mvB)];
+  const u = buildHarbor(own), blocks = [...eigene, ...u.blocks.map(mvB)], buildings = [waerter, ...u.buildings.map(mvB)];
   // Oben mündet der Kanal in einen See (nur Bild); gefahren wird bis kurz dahinter
   const grenze: Obstacle = { pts: rect({ x0: -C - 60, y0: N + 40, x1: C + 60, y1: N + 42 }), closed: true, kind: 'kai' };
   const obstacles = [grenze, ...eigene.map((b): Obstacle => ({ pts: rect(b), closed: true, kind: b.kind })), ...u.obstacles.filter((o) => o.kind !== 'boot' && o.kind !== 'boje').map(mvO)];
   return {
-    ...h, name: 'Fördeby – Schleuse', bounds: { x0: -190, y0: -264, x1: C + 60, y1: N + 42 }, blocks, buildings, obstacles, land: obstacles.slice(),
-    piles: u.piles.map(mv), points: [...h.points, ...u.points.filter((p) => !p.boot && p.kind !== 'boje' && p.kind !== 'muring').map(mv)],
+    id, name: 'Fördeby – Schleuse', available: ['laengsseits', 'frei'], areas: [], marks: [], neighbors: [], buoys: [], tasks, bounds: { x0: -190, y0: -264, x1: C + 60, y1: N + 42 }, blocks, buildings, obstacles, land: obstacles.slice(),
+    piles: u.piles.map(mv), points: [...points, ...u.points.filter((p) => !p.boot && p.kind !== 'boje' && p.kind !== 'muring').map(mv)],
     shelters: [...blocks.filter((b) => b.kind === 'kai').map((b) => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, h: b.hoch ?? 1.3 })), ...buildings],
     feuer: u.feuer?.map(mv), laternen: u.laternen?.map(([x, y]): [number, number] => [x + dx, y + dy]), schleuse: k, ort: 'foerdeby',
     ortLage: { dx, dy, krone: H, rinne: [[-B - dx, -E - dy, B - dx, E - dy], [-C - dx, E - dy, C - dx, N + 15 - dy], [-C - dx, S - 30 - dy, C - dx, -E - dy]], see: [170, 380, 170, 200] },

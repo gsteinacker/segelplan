@@ -86,6 +86,7 @@ const SZENEN: Szene[] = [
   { name: 'knallvoll', hafen: 'marstal', boot: { x: -395, y: 300, kurs: -88 }, kamera: [-430, 345, 28], blick: [-385, 240, 0], belegung: 'knallvoll', motor: true },
   { name: 'ankern', hafen: 'krivica', boot: { x: 105, y: 85, kurs: -110 }, kamera: [85, 50, 9], blick: [125, 170, 6], motor: true },
   { name: 'schleuse', hafen: 'schleuse', boot: { x: 2.5, y: 0, kurs: 90 }, kamera: [-9, -34, 13], blick: [3, 14, 0], motor: true },
+  { name: 'schleuse-foerdeby', hafen: 'schleuse', schiff: 'auguste', boot: { x: 2.5, y: -50, kurs: 90 }, kamera: [-45, -105, 22], blick: [5, 30, 2], motor: true },
 ];
 
 mkdirSync(join(OUT, 'neues'), { recursive: true });
