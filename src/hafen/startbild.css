@@ -1,20 +1,20 @@
 /* Startbildschirm und Leiste im Hafen (src/hafen/startbild.ts, ADR 0046) */
-#startbild, #startdock { --sb-grund: #0c1f2e; --sb-flaeche: #16334a; --sb-wasser: #0f3350; --sb-linie: #3b5a72; --sb-gold: #ffc53d; --sb-leise: #9db6c7; font-size: 15px; line-height: 1.35; color: #eaf3f8; }
+#startbild, #startdock { --sb-grund: #0c1f2e; --sb-flaeche: #16334a; --sb-wasser: #0f3350; --sb-linie: #3b5a72; --sb-leise: #9db6c7; font-size: 15px; line-height: 1.35; color: #eaf3f8; }
 #startbild { position: fixed; inset: 0; z-index: 70; overflow-y: auto; overscroll-behavior: contain; background: var(--sb-grund); scrollbar-gutter: stable; }
 #startbild button, #startdock button { font: inherit; color: inherit; cursor: pointer; }
-#startbild :focus-visible, #startdock :focus-visible { outline: 3px solid var(--sb-gold); outline-offset: 2px; }
+#startbild :focus-visible, #startdock :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #startbild h1:focus { outline: none; }
 .sb-kopf { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); background: rgba(12, 31, 46, .94); }
 .sb-kopf h1 { grid-column: 2; margin: 0; font-size: 17px; font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#startbild .sb-zurueck { grid-column: 1; grid-row: 1; justify-self: start; min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px 0 0; border: 0; background: none; color: #35dcff; text-decoration: none; white-space: nowrap; }
+#startbild .sb-zurueck { grid-column: 1; grid-row: 1; justify-self: start; min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px 0 0; border: 0; background: none; color: var(--acc); text-decoration: none; white-space: nowrap; }
 .sb-ecke { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 8px; }
-#startbild .sb-zu { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #35dcff; white-space: nowrap; }
+#startbild .sb-zu { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--acc); white-space: nowrap; }
 .sb-hilfe { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: inherit; font-weight: 700; font-size: 18px; text-decoration: none; }
 .sb-inhalt { box-sizing: border-box; max-width: 1480px; margin: 0 auto; padding: 4px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .sb-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 36px; margin: 18px 0 8px; }
 .sb-h h2 { margin: 0; font-size: 19px; }
-.sb-rechts { font-size: 14px; font-weight: 600; color: #35dcff; }
-:is(#startbild, #startdock) .sb-mischen { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1.5px solid #35dcff; border-radius: 18px; background: none; color: #35dcff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.sb-rechts { font-size: 14px; font-weight: 600; color: var(--acc); }
+:is(#startbild, #startdock) .sb-mischen { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1.5px solid var(--acc); border-radius: 18px; background: none; color: var(--acc); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .sb-ic svg { display: block; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sb-mischen .sb-ic svg { width: 16px; height: 16px; stroke-width: 2.2; }
 .sb-suche { box-sizing: border-box; display: block; width: 100%; max-width: 420px; height: 44px; margin: 4px auto 14px; padding: 0 16px; border: 1px solid transparent; border-radius: 14px; background: #1a3850; color: inherit; font: inherit; font-size: 16px; -webkit-appearance: none; appearance: none; }
@@ -32,14 +32,14 @@
 .sb-text b { display: block; font-size: 16px; line-height: 1.22; overflow-wrap: break-word; }
 .sb-text small { display: block; margin-top: 1px; font-size: 13px; color: #d3e2eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-marke { position: absolute; left: 12px; top: 12px; padding: 3px 9px; border-radius: 8px; background: rgba(11, 32, 48, .82); font-size: 12px; font-weight: 700; }
-.sb-marke.aufgabe { background: var(--sb-gold); color: #2a1d00; }
-.sb-marke.lektion { background: #35dcff; color: #06202c; }
-.sb-k.an::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--sb-gold); border-radius: inherit; }
+.sb-marke.aufgabe { background: var(--gold); color: #2a1d00; }
+.sb-marke.lektion { background: var(--acc); color: #06202c; }
+.sb-k.an::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: inherit; }
 .sb-k.gross { height: 206px !important; }
 .sb-k.gross .sb-text { right: 74px; }
 .sb-k.gross b { font-size: 21px; }
-.sb-los { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 48px; height: 48px; padding-left: 3px; box-sizing: border-box; border-radius: 50%; background: linear-gradient(120deg, #35dcff, #3dff9a); color: #06202c; font-size: 18px; }
-@media (hover: hover) { .sb-k:hover > img { transform: scale(1.04); } .sb-k.zeigt { box-shadow: 0 0 0 3px #35dcff; } .sb-revier:hover { background: #1d405c !important; } }
+.sb-los { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 48px; height: 48px; padding-left: 3px; box-sizing: border-box; border-radius: 50%; background: linear-gradient(120deg, var(--acc), #3dff9a); color: #06202c; font-size: 18px; }
+@media (hover: hover) { .sb-k:hover > img { transform: scale(1.04); } .sb-k.zeigt { box-shadow: 0 0 0 3px var(--acc); } .sb-revier:hover { background: #1d405c !important; } }
 @media (prefers-reduced-motion: reduce) { .sb-k > img { transition: none; } .sb-k:hover > img { transform: none; } }
 .sb-vorschlaege, .sb-reviere, .sb-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sb-vorschlaege > :nth-child(n + 5) { display: none !important; }
@@ -55,18 +55,18 @@
 .sb-see { fill: var(--sb-wasser); }
 .sb-wasser { stop-color: var(--sb-wasser); }
 .sb-flach { fill: none; stroke: none; }
-.sb-punkt { fill: #35dcff; stroke: #0b2030; }
+.sb-punkt { fill: var(--acc); stroke: #0b2030; }
 
 /* Revier: Karte, Filter, Häfen */
 .sb-grosskarte { position: relative; height: 300px; margin: 0 -16px; overflow: hidden; background: var(--sb-wasser); }
 #startbild .rk-punkt { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; color: #fff; }
 #startbild .rk-punkt span { background: rgba(12, 31, 46, .72); }
-#startbild .rk-punkt.zeigt span { background: #35dcff; color: #06202c; }
-#startbild .rk-punkt.an i { background: var(--sb-gold); }
+#startbild .rk-punkt.zeigt span { background: var(--acc); color: #06202c; }
+#startbild .rk-punkt.an i { background: var(--gold); }
 .sb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .sb-blatt > .sb-chips { margin: 14px 0 12px; }
 :is(#startbild, #startdock) .sb-chip { min-height: 38px; padding: 0 15px; border: 1.5px solid var(--sb-linie); border-radius: 20px; background: none; font-size: 14px; }
-:is(#startbild, #startdock) .sb-chip.an { border-color: #35dcff; background: #35dcff; color: #06202c; font-weight: 700; }
+:is(#startbild, #startdock) .sb-chip.an { border-color: var(--acc); background: var(--acc); color: #06202c; font-weight: 700; }
 
 /* Boote und Lektionen */
 #startbild .sb-k.boot, #startdock .sb-k.boot { height: 146px; background: var(--sb-flaeche); }
@@ -82,7 +82,7 @@
 .sb-note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 10px; margin-bottom: 14px; }
 .sb-balken { flex: 0 0 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .sb-balken i { height: 7px; border-radius: 4px; background: #24425a; }
-.sb-balken .voll { background: #35dcff; }
+.sb-balken .voll { background: var(--acc); }
 #startbild .sb-nimm { width: 100%; min-height: 54px; margin-top: 8px; border-radius: 18px; font-size: 18px; color: #06202c; }
 
 /* Tag und Abend: heller Grund, Karten wie eine Papierseekarte (Land sandgelb, Flachwasser hellblau, Häfen in Magenta). Der blaue Saum ist Zierde, keine Tiefenangabe.
@@ -108,7 +108,7 @@ body:not(.nacht) .sb-punkt { fill: #d6197f; stroke: #fff; }
 body:not(.nacht) #startbild .rk-punkt { color: #12303f; }
 body:not(.nacht) #startbild .rk-punkt i { border-color: #fff; background: #d6197f; box-shadow: 0 0 0 1px rgba(18, 48, 63, .35); }
 body:not(.nacht) #startbild .rk-punkt.bucht i { border-color: #d6197f; background: #fff; }
-body:not(.nacht) #startbild .rk-punkt.an i { background: var(--sb-gold); }
+body:not(.nacht) #startbild .rk-punkt.an i { background: var(--gold); }
 body:not(.nacht) #startbild .rk-punkt span { background: rgba(255, 255, 255, .86); }
 body:not(.nacht) #startbild .rk-punkt.zeigt span { background: var(--sb-link); color: #fff; }
 
@@ -120,7 +120,7 @@ body.startbild-offen #startdock { visibility: hidden; }
 .sd-leiste, .sd-fenster, .sd-hinweise { border-radius: 22px; background: rgba(15, 38, 56, .95); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
 .sd-leiste { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px; }
 #startdock .sd-taste { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; min-height: 56px; padding: 4px 0; border: 0; border-radius: 16px; background: none; font-size: 12px; }
-#startdock .sd-taste.an { color: var(--sb-gold); }
+#startdock .sd-taste.an { color: var(--gold); }
 .sd-taste > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-fenster { box-sizing: border-box; max-height: calc(100dvh - 250px); padding: 14px 16px; overflow-y: auto; overscroll-behavior: contain; }
 .sd-fenster > * + * { margin-top: 12px; }
@@ -182,9 +182,9 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 .ak-pfahl { fill: #4a3526; }
 .ak-boje { fill: #ff9d3c; }
 .ak-leine, .ak-weg, .ak-anker { fill: none; stroke: #f4e3b8; stroke-width: 1.6; }
-.ak-weg { stroke: var(--sb-gold); stroke-width: 2.6; stroke-dasharray: 5 4; }
+.ak-weg { stroke: var(--gold); stroke-width: 2.6; stroke-dasharray: 5 4; }
 .ak-anker { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
-.ak-spitze { fill: var(--sb-gold); }
+.ak-spitze { fill: var(--gold); }
 .ak-wind { fill: none; stroke: #8fe3ff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ak-nein { fill: none; stroke: #ff8a75; stroke-width: 4; stroke-linecap: round; }
 .ak-ring { fill: #fff; stroke: #ff6a4d; stroke-width: 4; }
@@ -192,12 +192,12 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 /* Übungsauswahl: Kacheln mit Skizze, erst das Manöver, dann hier im Hafen oder mit Enno */
 .sb-uebungen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #startbild .sb-ue { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--sb-flaeche); text-align: left; }
-#startbild .sb-ue.an { box-shadow: 0 0 0 3px var(--sb-gold) !important; }
+#startbild .sb-ue.an { box-shadow: 0 0 0 3px var(--gold) !important; }
 #startbild .sb-ue:disabled { opacity: .5; cursor: default; }
 .sb-skizze, .sb-skizze svg { display: block; width: 100%; } .sb-skizze svg { aspect-ratio: 120 / 60; background: #1c5a70; }
 .sb-ue-text { display: block; padding: 7px 12px 10px; } .sb-ue-text > * { display: block; } .sb-ue-text b { font-size: 15px; line-height: 1.25; overflow-wrap: break-word; } .sb-ue-text small { margin-top: 1px; color: var(--sb-leise); font-size: 13px; }
-.sb-sterne { margin-top: 3px; color: #b06c00; letter-spacing: 2px; } body.nacht .sb-sterne { color: var(--sb-gold); }
-.sb-hier { display: grid; gap: 10px; } #startbild .sb-k.hier { height: 150px; } #startbild .sb-k.hier small { white-space: normal; } #startbild .sb-k.hier b { font-size: 18px; } .sb-k.hier .sb-marke { background: var(--sb-gold); color: #2a1d00; }
+.sb-sterne { margin-top: 3px; color: #b06c00; letter-spacing: 2px; } body.nacht .sb-sterne { color: var(--gold); }
+.sb-hier { display: grid; gap: 10px; } #startbild .sb-k.hier { height: 150px; } #startbild .sb-k.hier small { white-space: normal; } #startbild .sb-k.hier b { font-size: 18px; } .sb-k.hier .sb-marke { background: var(--gold); color: #2a1d00; }
 .sb-enno { display: flex; align-items: center; gap: 11px; margin: 18px 0 12px; } .sb-enno i { flex: none; display: grid; place-items: center; width: 42px; height: 42px; box-sizing: border-box; border: 2px solid #14202c; border-radius: 50%; background: #fff7e0; color: #8a4b12; font: 800 18px system-ui, sans-serif; } .sb-enno h2 { margin: 0; font-size: 18px; } .sb-enno small { display: block; color: var(--sb-leise); font-size: 13px; }
 .sb-ue-text .sb-drin { display: none; }
 @media (min-width: 900px) { .sb-ue-text .sb-drin { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.5; } .sb-drin span { display: block; } }
