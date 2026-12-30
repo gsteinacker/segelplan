@@ -54,7 +54,12 @@ const STATT: Record<string, Speise> = {
   // Wunsch des Eigners: Auf Vejrø schlägt die Crew das Restaurant vor, dem Skipper ist das zu fein
   vejroe: { essen: 'Pølser', form: 'hotdog', ...flasche('Tuborg'),
     los: ['Oben im Restaurant gibt’s Hummer! Ich frag mal nach einem Tisch.', 'Oben im Restaurant gibt’s Hummer. Immer nur Hot Dogs – heute nicht! Ich geh mal hoch.', 'Oben im Restaurant gibt’s Hummer. Ich reservier uns was, keine Widerrede!'],
-    nein: ['Hummer? Mein Troyer ist seit zwei Wochen ungewaschen, rasiert hab ich mich auch nicht. Ich bleib an Bord.', 'Hummer mit Stoffserviette? Und ich mit Bart und einem Troyer, der von allein steht. Viel zu schnöselig.', 'Haben die da oben eine Kleiderordnung? Mein Troyer hat jedenfalls eine Meinung. Riecht man bis zum Steg.', 'Hummer ist mir zu schnöselig. Ich nehme Nudeln mit Ketchup und sag, es sei Hummer.', 'Weinkarte, Kerzenlicht, und dann ich mit Salz im Bart? Die haben hier einen Ruf zu verlieren.'],
+    nein: ['Oben im Restaurant gibt es Hummer. Hummer! Mein Troyer ist seit zwei Wochen ungewaschen, rasiert hab ich mich auch nicht. Wir kochen an Bord.',
+      'Hummer mit Stoffserviette. Und ich mit Bart und einem Troyer, der von allein steht. Ich glaube, wir passen da nicht zusammen.',
+      'Haben die da oben eine Kleiderordnung? Mein Troyer hat jedenfalls eine Meinung. Riecht man bis zum Steg.',
+      'Hummer ist mir zu schnöselig. Ich nehme Nudeln mit Ketchup und sag, es sei Hummer.',
+      'Weinkarte, Hummer, Kerzenlicht. Und dann ich, zwei Wochen ohne Dusche, mit Salz im Bart. Lieber nicht, die haben hier einen Ruf zu verlieren.',
+      'Wer will, geht hoch zum Hummer. Ich bleib hier und bewache das Boot. Und die Ravioli-Dose.'],
     da: ['Der Oberkellner hat nur auf deinen Troyer geguckt. Also Pølser, wie immer.', 'Kein Tisch frei. Für uns jedenfalls nicht. Dafür Pølser, mit allem.', 'Hummer gibt’s nur mit Jackett. Pølser gibt’s auch so!'] },
 };
 export const bude = (hafen: string): Speise | undefined => BUDEN[hafen];
