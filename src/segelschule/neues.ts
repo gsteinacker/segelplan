@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-30', app: 'Hafenkino', titel: 'Hinnerk und Fiete auf der Bank',
+    text: 'Am Liegeplatz sitzen jetzt Hinnerk und Fiete auf der Bank und kommentieren dein Anlegen: wenn du zu schnell reinkommst, ewig brauchst, unschlüssig Kreise drehst oder die Leine baden geht. Legst du sauber oder gar unter Segeln an, gibt es trockene Anerkennung. Und nach einem Rums denkt dein Skipper laut ans Winterlager.',
+    bild: { name: 'zuschauer', alt: 'Zwei alte Herren mit Bart, Mütze und Gehstock auf einer Bank am Hafen, darüber ihre Sprechblasen' },
+    link: { href: '/hafenkino/?hafen=bagenkop', text: 'Nach Bagenkop' },
+  },
+  {
     datum: '2026-12-30', app: 'Hafenkino', titel: 'Üben mit Segellehrer Enno', vorn: true,
     text: 'Such dir ein Manöver aus und fahr es gleich in deinem Hafen, oder lern es Schritt für Schritt mit Enno. Er sagt dir in kurzen Sprechblasen, was zu tun ist, macht es auf Wunsch vor und schickt dich danach zum Ausprobieren in deinen Hafen. Geübt wird in Fördeby, einem erfundenen Ort mit eigener Segelschule: Für jedes geschaffte Manöver wird am Mast ein Wimpel bunt. Mensch über Bord übst du jetzt draußen vor fast jedem Hafen, Anker auf in jeder Bucht.',
     bild: { name: 'enno', alt: 'Sprechblase des Segellehrers Enno über einem Boot am Kai' },

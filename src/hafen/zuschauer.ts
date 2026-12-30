@@ -1,19 +1,25 @@
+import { Spruchbeutel } from './bier';
 import { ZUGESTELLT } from './foerdeby';
 import { hoeheAt, type Harbor } from './harbor';
 import { pointIn } from './kai';
 
-// Prototyp „Hafenkino wörtlich genommen“: zwei alte Herren auf einer Bank, die das Manöver kommentieren. Hier stehen Platz und
-// Sprüche (ohne DOM), das Bild rechnet src/view/zuschauerView.ts. Hinnerk und Fiete sind erfunden.
+// „Hafenkino wörtlich genommen“: zwei alte Herren auf einer Bank, die das Anlegen kommentieren (für alle seit 2026-12-30). Hier stehen Platz,
+// Sprüche und was sie am Boot bemerken (ohne DOM), das Bild rechnet src/view/zuschauerView.ts. Hinnerk und Fiete sind erfunden: zwei
+// Rentner von der Küste, die auch im Urlaub am Hafen sitzen. Sie reden nie über Geld, Werft oder Ausbessern, das denkt der Skipper selbst (fluchen.ts).
 
 export const NAMEN = ['Hinnerk', 'Fiete'] as const;
-export type Anlass = 'fender' | 'rums' | 'krach' | 'nachbar' | 'leine' | 'gerissen' | 'schraube' | 'grund' | 'quer' | 'kreuz' | 'haengt' | 'schnell' | 'zoegerlich' | 'lob' | 'sauber' | 'teuer';
+export type Anlass = 'fender' | 'rums' | 'krach' | 'nachbar' | 'leine' | 'gerissen' | 'schraube' | 'grund' | 'quer' | 'kreuz' | 'haengt' | 'schnell' | 'zoegerlich' | 'lob' | 'sauber' | 'teuer'
+  | 'rasant' | 'lahm' | 'anlauf' | 'kreisen' | 'rueckwaerts' | 'nass' | 'flott' | 'segel' | 'segelrein' | 'nacht';
 export type Regung = 'lachen' | 'klatschen' | 'zeigen' | 'schuetteln';
 /** Wichtigeres unterbricht Unwichtigeres */
-export const RANG: Record<Anlass, number> = { fender: 0, leine: 1, kreuz: 1, quer: 2, haengt: 4, schnell: 2, zoegerlich: 1, lob: 1, rums: 2, grund: 3, schraube: 3, gerissen: 3, nachbar: 4, krach: 4, sauber: 5, teuer: 5 };
+export const RANG: Record<Anlass, number> = { fender: 0, leine: 1, kreuz: 1, quer: 2, haengt: 4, schnell: 2, zoegerlich: 1, lob: 1, rums: 2, grund: 3, schraube: 3, gerissen: 3, nachbar: 4, krach: 4, sauber: 5, teuer: 5,
+  rasant: 2, lahm: 1, anlauf: 2, kreisen: 1, rueckwaerts: 1, nass: 1, flott: 5, segel: 5, segelrein: 2, nacht: 5 };
 export const REGUNG: Record<Anlass, [Regung, Regung]> = {
   fender: ['schuetteln', 'schuetteln'], leine: ['zeigen', 'lachen'], rums: ['lachen', 'lachen'], krach: ['lachen', 'lachen'], nachbar: ['zeigen', 'lachen'],
   schnell: ['zeigen', 'schuetteln'], zoegerlich: ['schuetteln', 'lachen'], quer: ['zeigen', 'lachen'], kreuz: ['schuetteln', 'lachen'], haengt: ['lachen', 'klatschen'], lob: ['schuetteln', 'klatschen'],
   gerissen: ['lachen', 'schuetteln'], schraube: ['zeigen', 'lachen'], grund: ['lachen', 'schuetteln'], sauber: ['klatschen', 'klatschen'], teuer: ['schuetteln', 'lachen'],
+  rasant: ['zeigen', 'schuetteln'], lahm: ['schuetteln', 'lachen'], anlauf: ['zeigen', 'lachen'], kreisen: ['zeigen', 'schuetteln'], rueckwaerts: ['zeigen', 'schuetteln'],
+  nass: ['zeigen', 'lachen'], flott: ['schuetteln', 'klatschen'], segel: ['klatschen', 'klatschen'], segelrein: ['zeigen', 'schuetteln'], nacht: ['schuetteln', 'klatschen'],
 };
 /** Rede und Gegenrede */
 export const SPRUECHE: Record<Anlass, [string, string][]> = {
@@ -32,15 +38,15 @@ export const SPRUECHE: Record<Anlass, [string, string][]> = {
   ],
   krach: [
     ['Jetzt ist die Mauer kaputt!', 'Nee. Die Mauer nicht.'],
-    ['Das wird teuer.', 'Für uns ist es umsonst!'],
-    ['Zugabe!', 'Bloß nicht, so viel Gelcoat gibt’s gar nicht.'],
+    ['Hat’s ihn?', 'Nee. Den Kai hat’s.'],
+    ['Zugabe!', 'Bloß nicht, die Bank wackelt schon.'],
     ['Bremsen wird überschätzt.', 'Der Kai macht das schon.'],
     ['Hält der Kaffee?', 'Meiner ja. Seiner nicht.'],
   ],
   nachbar: [
     ['Der begrüßt seinen Nachbarn.', 'Mit Handschlag!'],
     ['Wem gehört das Boot?', 'Dem, der gleich angerannt kommt.'],
-    ['Jetzt kennen sie sich.', 'Die Versicherungen auch bald.'],
+    ['Jetzt kennen sie sich.', 'Heut Abend trinken sie zusammen. Müssen sie.'],
     ['So findet man Freunde.', 'Oder einen Anwalt.'],
   ],
   leine: [
@@ -121,12 +127,144 @@ export const SPRUECHE: Record<Anlass, [string, string][]> = {
     ['Den Namen merken wir uns.', 'Warum? Über den gibt’s nichts zu erzählen.'],
     ['Zeig ihm bloß nicht, dass du klatschst.', 'Mir war kalt an den Händen.'],
   ],
+  rasant: [
+    ['Der hat’s eilig.', 'Sein Bier wird warm.'],
+    ['Junge, Junge. Fiete, zieh die Füße ein.', 'Hab ich schon. Und den Kopf.'],
+    ['Kommt der rein oder will der durch?', 'Durch. Hinten raus.'],
+    ['Wo brennt’s denn?', 'Beim Hafenmeister. Gleich.'],
+    ['So schnell war ich nicht mal mit Zwanzig.', 'Du warst nie Zwanzig.'],
+    ['Weißt du noch, wie man bremst?', 'Rückwärts. Er weiß das noch nicht.'],
+    ['Der fährt nach Fahrplan.', 'Und der Kai nach Grundbuch.'],
+  ],
+  lahm: [
+    ['Fiete, hol mal ’n Kaffee.', 'Lohnt sich. Das dauert.'],
+    ['Bewegt der sich?', 'Doch. Ich hab ihn an der Tonne gemessen.'],
+    ['Kommt der heute noch?', 'Wenn er sich beeilt, zum Abendbrot.'],
+    ['Der schleicht ja.', 'Vorsicht ist die Mutter der Porzellankiste.'],
+    ['Wie lange sitzen wir schon?', 'Seit er rein ist. Ewig.'],
+    ['Ich glaub, der Wind schiebt ihn.', 'Dann ist er gleich da. Nächste Woche.'],
+    ['Schlaf nicht ein.', 'Weck mich, wenn er fest ist.'],
+  ],
+  anlauf: [
+    ['Schon wieder da.', 'Er wollte nur mal gucken, ob’s noch passt.'],
+    ['Zweiter Versuch.', 'Der erste war nur zum Üben.'],
+    ['Kennst du den?', 'Inzwischen ja. Ganz gut sogar.'],
+    ['Noch ’ne Runde?', 'Ehrenrunde. Steht ihm zu.'],
+    ['Aller guten Dinge sind drei.', 'Pass auf, der schafft auch vier.'],
+    ['Einmal geht noch.', 'Hat ja keiner Eile. Außer dem Bier.'],
+  ],
+  kreisen: [
+    ['Will der anlegen?', 'Das weiß er selbst noch nicht.'],
+    ['Macht der ’ne Hafenrundfahrt?', 'Ohne Ansage. Und ohne Fischbrötchen.'],
+    ['Der guckt sich die Liegeplätze an.', 'Wie beim Wohnungskauf. Alles besichtigen, nichts nehmen.'],
+    ['Der dreht ja Kreise.', 'Damit er nicht schwindelig wird, immer schön andersrum.'],
+    ['Hin, her, hin.', 'Wie ’n Hund, bevor er sich hinlegt.'],
+    ['Sucht der was?', 'Den Mut, Fiete. Den Mut.'],
+  ],
+  rueckwaerts: [
+    ['Der kommt ja rückwärts.', 'So sieht er wenigstens, wo er herkommt.'],
+    ['Rückwärts! Respekt.', 'Wart’s ab. Noch ist das Heck vorn.'],
+    ['Wo will der Bug hin?', 'Der Bug macht Urlaub. Der hat frei.'],
+    ['Rückwärts einparken.', 'Konnte meine Frau auch. Nur beim Auto nicht.'],
+  ],
+  nass: [
+    ['Leine ist baden.', 'Die hatte es nötig.'],
+    ['Die schwimmt ja.', 'Aber nicht lange. Gleich hat die Schraube sie.'],
+    ['Plumps.', 'Holt der die raus oder angelt der?'],
+    ['Die Leine wollte zum Fisch.', 'Der Fisch will sie aber nicht.'],
+  ],
+  flott: [
+    ['Rein, fest, fertig.', 'Da kommt man ja gar nicht zum Gucken.'],
+    ['Das ging fix.', 'Ich hatte noch nicht mal den Deckel vom Kaffee ab.'],
+    ['Zack, fest.', 'Der hat bestimmt was vor.'],
+    ['Was war das denn?', 'Ein Anleger. So sieht der aus, wenn’s klappt.'],
+  ],
+  segel: [
+    ['Ohne Maschine!', 'Unter Segel rein. Wie früher.'],
+    ['Hast du den Motor gehört?', 'Nee. Der hat keinen gebraucht.'],
+    ['Das macht ihm keiner nach.', 'Wir auch nicht. Wir sitzen hier.'],
+    ['Der segelt bis an den Kai.', 'Hut ab. Meine Mütze bleibt aber auf.'],
+    ['Das erinnert mich an die Jungs und Mädels in Sønderborg, die segeln mit ihren J/80 auch immer in den Hafen.', 'Ja, aber die können das auch.'],
+  ],
+  /** unter Segeln in der Nähe des Liegeplatzes, noch nicht fest */
+  segelrein: [
+    ['Das erinnert mich an die Jungs und Mädels in Sønderborg, die segeln mit ihren J/80 auch immer in den Hafen.', 'Ja, aber die können das auch.'],
+    ['Kommt der unter Segeln rein?', 'Sieht so aus. Ob er das auch weiß?'],
+    ['Der hat den Motor vergessen.', 'Oder der Motor ihn.'],
+    ['Segel im Hafen. Mutig.', 'Oder er hat keinen Diesel mehr.'],
+  ],
+  nacht: [
+    ['Im Dunkeln. Sauber.', 'Der sieht mehr als wir.'],
+    ['Und das bei Nacht.', 'Wir sitzen nur noch hier, weil’s spannend war.'],
+    ['Nicht mal mit der Lampe rumgefuchtelt.', 'Hat er wohl im Gefühl.'],
+  ],
   teuer: [
-    ['Er ist fest.', 'Die Werft freut sich auch.'],
+    ['Er ist fest.', 'Mit Anlauf, aber fest.'],
     ['Angekommen ist er ja.', 'Das meiste von ihm.'],
-    ['Fest ist fest.', 'Der Rest ist Spachtelmasse.'],
+    ['Fest ist fest.', 'Und laut war’s auch.'],
+    ['Na, da ist er ja.', 'Man hat ihn kommen hören.'],
+    ['Hat er’s geschafft?', 'Er und der Kai. Zusammen.'],
   ],
 };
+
+/** Wer gerade an der Reihe ist: Jeder Dialog kommt erst wieder, wenn die anderen zum selben Anlass dran waren */
+export class Gerede {
+  private beutel = new Map<Anlass, Spruchbeutel<[string, string]>>();
+  constructor(private zufall: () => number = Math.random) {}
+  zieh(a: Anlass): [string, string] {
+    let b = this.beutel.get(a);
+    if (!b) this.beutel.set(a, (b = new Spruchbeutel(SPRUECHE[a], this.zufall)));
+    return b.zieh();
+  }
+}
+
+/** Was die beiden vom Boot sehen, je Schritt. abstand: m bis zum Liegeplatz, fahrt: kn über Grund, psi: Kurs (rad), segel: Segel stehen und die Maschine ist aus */
+export interface Blick { t: number; dt: number; abstand: number; fahrt: number; psi: number; rueck: boolean; fest: boolean; segel: boolean }
+/** ab hier (m) ist er „in der Nähe“, ab hier wieder weg; Faustregeln für den Blick von der Bank (Modell) */
+const NAH = 30, WEG = 45;
+
+/** Beobachtet das Anlegen und meldet, worüber es sich zu reden lohnt: zu schnell, quälend langsam, kreisen, mehrere Anläufe, rückwärts.
+ *  Faustregeln (Modell): zu schnell über 2,5 kn auf den letzten 20 m; langsam, wenn er nach 2,5 Minuten in der Nähe noch nicht fest ist;
+ *  unentschlossen, wenn er in 40 s mehr als eine Dreivierteldrehung macht und kaum näher kommt */
+export class Beobachter {
+  private nah = false; private seit = -1; private anlaeufe = 0; private rueckT = 0; private rueckGesagt = false; private ohneMotor = true;
+  private segelGesagt = false; private rasantT = -1e9; private lahmT = -1e9; private kreisT = -1e9;
+  private fenster: { t: number; psi: number; abstand: number }[] = [];
+  neu() { Object.assign(this, new Beobachter()); }
+  sieh(b: Blick): Anlass | null {
+    if (b.fest) return null;
+    if (!this.nah && b.abstand < NAH) {
+      this.nah = true; this.anlaeufe++;
+      if (this.seit < 0) this.seit = b.t;
+      this.fenster = [];
+      if (this.anlaeufe >= 2) return 'anlauf';
+    }
+    if (this.nah && b.abstand > WEG) this.nah = false;
+    if (!this.nah) return null;
+    if (!b.segel) this.ohneMotor = false;
+    else if (!this.segelGesagt && b.abstand < 25) { this.segelGesagt = true; return 'segelrein'; }
+    if (b.abstand < 20 && b.fahrt > 2.5 && b.t - this.rasantT > 60) { this.rasantT = b.t; return 'rasant'; }
+    this.rueckT = b.rueck && b.fahrt > 0.4 ? this.rueckT + b.dt : 0;
+    if (this.rueckT > 4 && !this.rueckGesagt) { this.rueckGesagt = true; return 'rueckwaerts'; }
+    this.fenster.push({ t: b.t, psi: b.psi, abstand: b.abstand });
+    while (this.fenster.length > 2 && b.t - this.fenster[0].t > 40) this.fenster.shift();
+    const f = this.fenster;
+    if (f.length > 2 && b.t - f[0].t > 30 && b.t - this.kreisT > 90) {
+      let dreh = 0;
+      for (let i = 1; i < f.length; i++) dreh += Math.abs(Math.atan2(Math.sin(f[i].psi - f[i - 1].psi), Math.cos(f[i].psi - f[i - 1].psi)));
+      if (dreh > 1.5 * Math.PI && f[0].abstand - b.abstand < 5) { this.kreisT = b.t; return 'kreisen'; }
+    }
+    if (b.t - this.seit > 150 && b.t - this.lahmT > 120 && b.t - this.kreisT > 30) { this.lahmT = b.t; return 'lahm'; }
+    return null;
+  }
+  /** Schlusswort, wenn er fest ist: Rums vor allem anderen, dann unter Segel, nachts, flott und sonst sauber */
+  ende(t: number, blessuren: number, nacht: boolean): Anlass {
+    if (blessuren) return 'teuer';
+    if (this.ohneMotor && this.anlaeufe > 0) return 'segel';
+    if (nacht) return 'nacht';
+    return this.seit >= 0 && t - this.seit < 45 ? 'flott' : 'sauber';
+  }
+}
 
 export interface Platz { x: number; y: number; psi: number; z: number }
 

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 // Selbsttest Hafenkino: Leinenmodell (Slip, Bucht mit Seilreibung, Leine in der Schraube, Anker) und alle
 // Lektionen unter Motor mit ihrer Vorführung – bis zum letzten Schritt. Aufruf über `npm test`.
 import { einfach as fernform } from '../src/view/bootsfeld';
-import { LEINE_GERISSEN, rechnung, stossSchaden, summe } from '../src/hafen/werft';
 import { Aufzeichnung } from '../src/hafen/aufzeichnung';
 import { bewerte } from '../src/hafen/bewertung';
 import { istWasser, pointIn } from '../src/hafen/kai';
@@ -13,7 +12,7 @@ import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
-import { bankPlatz } from '../src/hafen/zuschauer';
+import { bankPlatz, Beobachter, Gerede, SPRUECHE } from '../src/hafen/zuschauer';
 import { ortsHoehe, STRASSENLAMPEN, ZUGESTELLT } from '../src/hafen/foerdeby';
 import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { mindestKette, Mooring } from '../src/hafen/crew';
@@ -915,10 +914,32 @@ if (dran()) {
   report('Fernform der Boote', m.oben > 3.8 && m.dunkel > 30 && s.dunkel > 30 && m.dreiecke < 1000 && s.dreiecke < 1000, `Motorboot ${m.oben.toFixed(1)} m hoch, ${m.dreiecke} Dreiecke; Segler ${s.dreiecke} Dreiecke`);
 }
 
-// Werftrechnung: Lack und Gelcoat brauchen immer mehrere Termine mit Anfahrt, zwei Schäden zusammen sparen Anfahrten
+// Hinnerk und Fiete bemerken zu schnell, quälend langsam, Kreisen und den zweiten Anlauf; Schlusswort je nach Anleger; keine Zahlen, kein Geld
 if (dran()) {
-  const klein = stossSchaden('kai', 0.8, 6000)!, gross = stossSchaden('kai', 2, 6000)!, einzeln = summe([klein]).euro + summe([gross]).euro, texte = [[], [klein], [klein, gross], [LEINE_GERISSEN]].map(rechnung);
-  report('Werftrechnung', summe([klein]).termine === 2 && summe([gross]).termine === 3 && summe([klein, gross]).euro < einzeln && !summe([LEINE_GERISSEN]).termine && !texte.some((x) => /Modell/.test(x)), texte.join(' | '));
+  const fahre = (schritte: (t: number) => { abstand: number; fahrt: number; psi?: number; rueck?: boolean; segel?: boolean }, bis: number) => {
+    const b = new Beobachter(), gesehen: string[] = [];
+    for (let t = 0; t <= bis; t += 0.5) { const s = schritte(t); const a = b.sieh({ t, dt: 0.5, psi: 0, rueck: false, fest: false, segel: false, ...s }); if (a) gesehen.push(a); }
+    return { gesehen, b };
+  };
+  const schnell = fahre((t) => ({ abstand: 40 - 1.5 * t, fahrt: 3 }), 20).gesehen;
+  const langsam = fahre((t) => ({ abstand: Math.max(8, 29 - 0.1 * t), fahrt: 0.2 }), 200).gesehen;
+  const kreis = fahre((t) => ({ abstand: 22 + 3 * Math.sin(t / 5), fahrt: 1.5, psi: t / 5 }), 60).gesehen;
+  const zweimal = fahre((t) => ({ abstand: t < 20 ? 25 : t < 40 ? 50 : 25, fahrt: 1 }), 45).gesehen;
+  const segel = fahre((t) => ({ abstand: 40 - t, fahrt: 1, segel: true }), 35).b.ende(35, 0, false), rums = fahre((t) => ({ abstand: 40 - t, fahrt: 1 }), 35).b.ende(35, 1, false);
+  const flott = fahre((t) => ({ abstand: 40 - t, fahrt: 1 }), 35).b.ende(35, 0, false), nacht = fahre((t) => ({ abstand: 40 - t, fahrt: 1 }), 35).b.ende(35, 0, true);
+  const g = new Gerede(() => 0.5), kreise = SPRUECHE.kreisen.map(() => g.zieh('kreisen').join(' '));
+  const segelrein = fahre((t) => ({ abstand: 40 - t, fahrt: 1, segel: true }), 35).gesehen, sonderborg = [...SPRUECHE.segelrein, ...SPRUECHE.segel].filter((d) => /Sønderborg/.test(d[0]) && /können das auch/.test(d[1])).length === 2;
+  const alle = Object.values(SPRUECHE).flat(2);
+  report('Hinnerk und Fiete sehen genau hin', schnell.includes('rasant') && langsam.includes('lahm') && kreis.includes('kreisen') && !kreis.includes('lahm') && zweimal.includes('anlauf')
+    && segel === 'segel' && segelrein.includes('segelrein') && sonderborg && rums === 'teuer' && flott === 'flott' && nacht === 'nacht' && new Set(kreise).size === kreise.length && !alle.some((x) => /€|Euro|teuer|Werft|Rechnung|Versicherung|Gelcoat|Spachtel|Modell|\d/.test(x.replace('J/80', ''))),
+    `${schnell} | ${langsam} | ${kreis} | ${zweimal} | ${segel} ${rums} ${flott} ${nacht}`);
+}
+
+// Nach einem Rums denkt der Skipper ans Winterlager: ohne Zahlen, beim Holzboot Holz statt GFK, nicht zweimal derselbe Spruch
+if (dran()) {
+  const sage = (r: 'gfk' | 'holz', g: 'kratzer' | 'macke') => { const l = new Skipperlaune(() => 0.3); return Array.from({ length: 3 }, (_, i) => l.sagt(g, i * 50, false, r) ?? ''); };
+  const gfk = [...sage('gfk', 'kratzer'), ...sage('gfk', 'macke')], holz = [...sage('holz', 'kratzer'), ...sage('holz', 'macke')];
+  report('Skipper denkt ans Winterlager', gfk.every(Boolean) && holz.every(Boolean) && new Set(gfk).size === gfk.length && !holz.some((x) => /GFK|Gelcoat|Epoxi|Matte/.test(x)) && ![...gfk, ...holz].some((x) => /\d|€|Modell/.test(x)), [gfk[0], holz[3]].join(' | '));
 }
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich

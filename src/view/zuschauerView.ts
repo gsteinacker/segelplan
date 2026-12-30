@@ -1,13 +1,16 @@
 import * as THREE from 'three';
-import { NAMEN, RANG, REGUNG, SPRUECHE, type Anlass, type Platz, type Regung } from '../hafen/zuschauer';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Gerede, NAMEN, RANG, REGUNG, type Anlass, type Platz, type Regung } from '../hafen/zuschauer';
 import { Figur, HALTUNG, type Haltung } from './figur';
 import { disposeGroup } from './rigView';
 
-// Zuschauer auf der Bank (Prototyp): Bank, zwei sitzende Figuren und ihre Sprechblasen.
+// Zuschauer auf der Bank: Bank, zwei sitzende Figuren und ihre Sprechblasen.
 
 const HOLZ = '#8a6a45', EISEN = '#2c3338', SITZ = 0.4, ABSTAND = 0.42;
 /** Sekunden: Gegenrede kommt später, so lange steht ein Spruch */
 const PAUSE = 1.7, DAUER = 5.5;
+/** Sekunden Ruhe nach einem Dialog, bevor Kleinigkeiten (Rang unter 3) wieder einen Kommentar wert sind: Sie reden nicht ununterbrochen */
+const RUHE = 12;
 
 function haltung(r: Regung | null, t: number): Haltung {
   const h = HALTUNG.sitzen(t);
@@ -21,12 +24,14 @@ function haltung(r: Regung | null, t: number): Haltung {
 export class ZuschauerView {
   readonly group = new THREE.Group();
   private figuren = [
-    new Figur({ jacke: '#2b3f63', haar: '#d9d9d6', muetze: '#1d2836', ohneWeste: true }),
-    new Figur({ jacke: '#6b5a3c', haar: '#c9c6bf', muetze: '#7a3b2e', ohneWeste: true, haut: '#d59a78' }),
+    new Figur({ jacke: '#2b3f63', haar: '#d9d9d6', muetze: '#1d2836', ohneWeste: true, bart: { art: 'voll', farbe: '#ecebe6' } }),
+    new Figur({ jacke: '#6b5a3c', haar: '#c9c6bf', muetze: '#7a3b2e', ohneWeste: true, haut: '#d59a78', bart: { art: 'schnauzer', farbe: '#8d8a84' } }),
   ];
   private blasen: HTMLElement[];
   private szene: { anlass: Anlass; t: number; worte: [string, string] } | null = null;
-  private zuletzt = new Map<Anlass, number>();
+  private gerede = new Gerede();
+  /** Uhr (s) und Ende des letzten Dialogs */
+  private uhr = 0; private ruhigBis = -1e9;
   private kopf = new THREE.Vector3();
 
   constructor(app: HTMLElement, private beiRegung: (r: Regung) => void) {
@@ -38,6 +43,9 @@ export class ZuschauerView {
     for (const x of [-0.16, 0, 0.16]) teil(0.14, 0.04, 1.9, x, SITZ - 0.02, 0, holz);
     for (const y of [0.62, 0.8]) teil(0.035, 0.13, 1.9, -0.27 - 0.2 * (y - 0.6), y, 0, holz, 0.2);
     for (const z of [-0.75, 0.75]) { teil(0.42, 0.05, 0.05, 0, SITZ - 0.065, z, eisen); teil(0.05, SITZ, 0.05, 0.17, SITZ / 2, z, eisen); teil(0.05, 0.9, 0.05, -0.27, 0.45, z, eisen, 0.12); }
+    // Hinnerks Gehstock lehnt neben ihm an der Bank: Schaft und Krücke in einem Netz
+    const stock = new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.012, 0.012, 0.86, 6).translate(0, 0.43, 0), new THREE.TorusGeometry(0.05, 0.012, 4, 8, Math.PI).translate(0.05, 0.86, 0)]), new THREE.MeshStandardMaterial({ color: '#4a2f1a', roughness: 0.7 }));
+    stock.position.set(0.32, 0, -ABSTAND - 0.4); stock.rotation.z = 0.28; stock.castShadow = true; this.group.add(stock);
     // gleich hinsetzen: Vor dem Start steht das Spiel, dann bewegt sich noch nichts
     this.figuren.forEach((f, i) => { f.bewege(haltung(null, i), 10); f.group.position.set(0.02, 0, i ? ABSTAND : -ABSTAND); this.group.add(f.group); });
     this.blasen = NAMEN.map((n) => { const e = document.createElement('div'); e.className = 'zuschauer'; e.hidden = true; e.append(document.createElement('b'), document.createElement('span')); e.firstChild!.textContent = n; app.append(e); return e; });
@@ -50,17 +58,15 @@ export class ZuschauerView {
 
   setze(p: Platz | null, tiefer: number) {
     this.group.visible = !!p;
-    this.still();
+    this.still(); this.ruhigBis = -1e9;
     if (p) { this.z = p.z; this.group.position.set(p.x, p.z - tiefer, -p.y); this.group.rotation.y = p.psi; }
   }
-  still() { this.szene = null; for (const b of this.blasen) b.hidden = true; }
+  still() { if (this.szene) this.ruhigBis = this.uhr + RUHE; this.szene = null; for (const b of this.blasen) b.hidden = true; }
 
   /** Kommentar zum Anlass; Kleinigkeiten fallen unter den Tisch, solange noch geredet wird */
   reagiere(anlass: Anlass) {
-    if (!this.group.visible || (this.szene && RANG[anlass] <= RANG[this.szene.anlass])) return;
-    const alle = SPRUECHE[anlass], vor = this.zuletzt.get(anlass) ?? Math.floor(Math.random() * alle.length), n = (vor + 1) % alle.length;
-    this.zuletzt.set(anlass, n);
-    this.szene = { anlass, t: 0, worte: alle[n] };
+    if (!this.group.visible || (this.szene && RANG[anlass] <= RANG[this.szene.anlass]) || (!this.szene && RANG[anlass] < 3 && this.uhr < this.ruhigBis)) return;
+    this.szene = { anlass, t: 0, worte: this.gerede.zieh(anlass) };
     this.beiRegung(REGUNG[anlass][0] === 'klatschen' ? 'klatschen' : REGUNG[anlass].includes('lachen') ? 'lachen' : REGUNG[anlass][0]);
   }
   get spricht() { return this.szene?.worte ?? null; }
@@ -68,6 +74,7 @@ export class ZuschauerView {
   /** feld: freier Bildausschnitt für die Sprechblasen; liegt die Bank außerhalb, bleiben sie an seinem Rand */
   update(t: number, dt: number, kamera: THREE.Camera, bild: { w: number; h: number }, feld: { l: number; r: number; o: number; u: number }) {
     if (!this.group.visible) return;
+    this.uhr += dt;
     const s = this.szene;
     if (s && (s.t += dt) > DAUER + PAUSE) this.still();
     this.figuren.forEach((f, i) => {
