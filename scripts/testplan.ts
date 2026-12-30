@@ -46,7 +46,7 @@ const REGELN: [RegExp, Wahl][] = [
   [/^scripts\/(hafen-maengel\.ts|data\/hafen-maengel\.json)$/, ['node:hafen']],
   [/^scripts\/(data\/|shot\.mjs$)/, []],
   [/^scripts\/golden\//, [...E2E.karte]],
-  [/^(scripts\/(seo|haefenliste)|src\/segelschule\/neues)\.ts$/, [...E2E.seiten, 'hafenStartseiteNeu']], // beim Bau in die Seiten eingesetzt (vite.config.ts), nicht importiert
+  [/^(scripts\/(seo|haefenliste)|src\/ui\/neues)\.ts$/, [...E2E.seiten, 'hafenStartseiteNeu']], // beim Bau in die Seiten eingesetzt (vite.config.ts), dazu die Neuigkeiten im Hafenkino
   [/^segelschule\/bilder\/(haefen|boote)\/|^scripts\/data\/startbilder\.json$/, ['hafenStartbild']],
   [/^segelschule\/bilder\//, ['neues', 'verlinkung']],
 ];

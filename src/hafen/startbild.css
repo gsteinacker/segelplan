@@ -282,3 +282,6 @@ body:not(.nacht) #startbild .sb-neukachel { color: inherit; }
   .sb-reihe { grid-auto-columns: 165px; margin-right: -16px; padding-right: 16px; }
 }
 @media (min-width: 700px) { .sb-sheet { display: none; } .sb-schleier { display: none; } }
+body:not(.nacht) .sb-griff { background: #8aa3b0; }
+/* lange Titel in den Reihen: zwei Zeilen, dann Auslassung */
+.sb-reihe .sb-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -15,7 +15,7 @@ import type { Browser, Page } from 'puppeteer-core';
 import { createServer } from 'vite';
 import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
-import { NEUES } from '../src/segelschule/neues';
+import { NEUES } from '../src/ui/neues';
 import { SEITEN } from './seo';
 import { E2E_ALLEIN, E2E_DAUER, NUR_LOKAL } from './testplan';
 import { nebeneinander } from './nebeneinander';
@@ -2090,11 +2090,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       if (ein) {
         ok(s.leiste && s.apps.join() === '/segelschule/,/segelplan/,/kartentisch/' && !s.hilfe && s.spende === '_blank|noopener|true', `${wo}: Leiste mit drei Apps, ohne Hilfe, Spende im neuen Tab (${JSON.stringify(s.apps)}, ${s.spende})`);
         ok(s.logo === '/hafenkino/' && s.erste === 'Erste Fahrt im Übungshafen' && s.toerns && s.breiter <= 0 && !s.alt, `${wo}: Logo, Übungen mit erster Fahrt, nur Törns in der Törnreihe, nichts ragt hinaus`);
-        ok(w < 500 ? s.kachel && !s.reiheSicht : s.reiheSicht && s.reihe >= 3 && !s.kachel, `${wo}: Neuigkeiten als ${w < 500 ? 'Kachel' : `Reihe (${s.reihe})`}`);
+        const hk = NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild).length;
+        ok(w < 500 ? s.kachel && !s.reiheSicht : s.reiheSicht && s.reihe === Math.min(6, hk) && !s.kachel, `${wo}: Neuigkeiten als ${w < 500 ? 'Kachel' : `Reihe (${s.reihe})`}`);
         if (w < 500) {
           await page.click('.sb-neukachel'); await sleep(300);
-          const b = await page.evaluate(() => { const sh = document.querySelector<HTMLElement>('.sb-sheet')!; return { auf: !sh.hidden && sh.offsetHeight > 200, n: sh.querySelectorAll('li').length, fokus: sh.contains(document.activeElement), weitere: document.querySelector('.sb-neukachel small')?.textContent }; });
-          ok(b.auf && b.n === 5 && b.fokus && b.weitere === 'und 4 weitere', `${wo}: Blatt mit den letzten 5, Fokus darin, Zahl stimmig (${JSON.stringify(b)})`);
+          const b = await page.evaluate(() => { const sh = document.querySelector<HTMLElement>('.sb-sheet')!; return { auf: !sh.hidden && sh.offsetHeight > 200, n: sh.querySelectorAll('li').length, fokus: sh.contains(document.activeElement), fremd: [...sh.querySelectorAll<HTMLElement>('li')].filter((l) => !l.dataset.app!.startsWith('Hafenkino')).length, weitere: document.querySelector('.sb-neukachel small')?.textContent }; });
+          ok(b.auf && b.n === Math.min(5, hk) && !b.fremd && b.fokus && b.weitere === `und ${Math.min(5, hk) - 1} weitere`, `${wo}: Blatt mit den letzten 5, Fokus darin, Zahl stimmig (${JSON.stringify(b)})`);
           await page.keyboard.press('Escape'); await sleep(200);
           ok(await page.evaluate(() => document.querySelector<HTMLElement>('.sb-sheet')!.hidden && document.activeElement?.classList.contains('sb-neukachel') && !document.getElementById('startbild')!.hidden), `${wo}: Escape schließt das Blatt, Fokus zurück, Überblick bleibt`);
         }

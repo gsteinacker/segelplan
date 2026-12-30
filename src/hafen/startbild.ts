@@ -22,7 +22,7 @@ import { mischer, TOERNS, vorrat, type Toern } from './toerns';
 import { AUFGABEN } from './uebungen';
 import { an } from '../ui/schalter';
 import { zaehleKlick } from '../ui/zaehler';
-import { NEUES } from '../segelschule/neues';
+import { NEUES } from '../ui/neues';
 import type { TaskId } from './harbor';
 
 export interface Startbild {
@@ -217,6 +217,7 @@ export function startbild(o: Opt): Startbild {
 
   // ── Neue Startseite (Schalter hafenkino-start): Apps der Segelschule, Neuigkeiten, Übungen, Törns, Reviere ──
   const NEU_BILD = (n: string) => `${LINKS.segelschule}bilder/neues/${n}.webp`;
+  /** nur, was das Hafenkino betrifft; Segelplan, Kartentisch und „Alle Apps“ stehen in der Segelschule */
   const neuigkeiten = () => NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild);
   const datum = (d: string) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.`;
   const sheet = el('div', { class: 'sb-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sb-sheet-titel', hidden: '' });
@@ -239,7 +240,7 @@ export function startbild(o: Opt): Startbild {
     sheetVon = von;
     const zu = knopf('sb-sheet-zu', () => sheetZu(), '✕'); zu.setAttribute('aria-label', 'Schließen');
     sheet.replaceChildren(el('div', { class: 'sb-griff', 'aria-hidden': 'true' }), el('div', { class: 'sb-sheet-kopf' }, el('h2', { id: 'sb-sheet-titel' }, 'Neu im Hafenkino'), zu),
-      el('ul', {}, ...neuigkeiten().slice(0, 5).map((n) => el('li', {}, el('a', { href: n.link?.href ?? LINKS.neues }, el('img', { src: NEU_BILD(n.bild!.name), alt: '', loading: 'lazy', decoding: 'async' }),
+      el('ul', {}, ...neuigkeiten().slice(0, 5).map((n) => el('li', { 'data-app': n.app }, el('a', { href: n.link?.href ?? LINKS.neues }, el('img', { src: NEU_BILD(n.bild!.name), alt: '', loading: 'lazy', decoding: 'async' }),
         el('span', {}, el('small', { class: 'sb-datum' }, datum(n.datum)), el('b', {}, n.titel), el('span', { class: 'sb-auszug' }, n.text)))))),
       el('a', { class: 'sb-alle', href: LINKS.neues }, 'Alle Neuigkeiten in der Segelschule ›'));
     root.append(schleier, sheet);

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { NEUES, type Neuerung } from '../src/segelschule/neues';
+import { NEUES, type Neuerung } from '../src/ui/neues';
 
 const WURZEL = resolve(import.meta.dirname, '..');
 export const DOMAIN = 'https://auguste-von-orust.de';

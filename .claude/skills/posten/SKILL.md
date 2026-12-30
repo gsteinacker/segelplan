@@ -18,9 +18,9 @@ Fehlt eine Datei oder stehen keine Gruppen darin: zuerst nach den Gruppen und de
 
 ## Ablauf
 
-1. **Lesen:** `src/segelschule/neues.ts`, `marketing/protokoll.md`, `marketing/gruppen.md`.
+1. **Lesen:** `src/ui/neues.ts`, `marketing/protokoll.md`, `marketing/gruppen.md`.
 2. **Nur, was live ist:** `curl -s https://auguste-von-orust.de/segelschule/version.json` nennt den Commit. Es zählen die Einträge aus
-   `git show <commit>:src/segelschule/neues.ts`, nicht die aus dem Arbeitsordner. Ist der Commit lokal unbekannt oder die Seite nicht erreichbar, das sagen und nichts vorschlagen.
+   `git show <commit>:src/ui/neues.ts`, nicht die aus dem Arbeitsordner. Ist der Commit lokal unbekannt oder die Seite nicht erreichbar, das sagen und nichts vorschlagen.
 3. **Auswählen:** höchstens zwei Vorschläge, und nur wenn alles zutrifft:
    - Thema und Gruppe passen wirklich zusammen (Revier, Boot, Können), nicht nur „Segeln allgemein“
    - Seit dem letzten Beitrag in dieser Gruppe ist der Mindestabstand vorbei, egal zu welchem Thema
