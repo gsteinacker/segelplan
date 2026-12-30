@@ -185,12 +185,6 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 .ak-weg { stroke: var(--sb-gold); stroke-width: 2.6; stroke-dasharray: 5 4; }
 .ak-anker { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
 .ak-spitze { fill: var(--sb-gold); }
-#startdock .sd-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--sb-flaeche); text-align: left; }
-.sd-zeile b, .sd-zeile small, .sd-uebung b, .sd-uebung small { display: block; }
-.sd-zeile small, .sd-uebung small { color: var(--sb-leise); font-size: 13px; }
-.sd-zeile i { color: #35dcff; font-size: 24px; font-style: normal; line-height: 1; }
-.sd-zeile + .sd-zeile { margin-top: 8px !important; }
-.sd-uebung b { font-size: 17px; }
 .ak-wind { fill: none; stroke: #8fe3ff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ak-nein { fill: none; stroke: #ff8a75; stroke-width: 4; stroke-linecap: round; }
 .ak-ring { fill: #fff; stroke: #ff6a4d; stroke-width: 4; }

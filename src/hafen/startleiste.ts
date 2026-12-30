@@ -5,7 +5,6 @@ import { el, segmented, select, slider } from '../ui/controls';
 import { HARBOR_BOATS, findBoat } from '../model/boats';
 import { ladePlan, planDa, PLANS } from './plans';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
-import { PILOTS } from './pilots';
 import type { Harbor, TaskId } from './harbor';
 import { gezeichnet, type Wechselbild } from './wechselbild';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
@@ -20,7 +19,6 @@ export interface Wahl {
   aufgabe: TaskId;
   lektion: string | null;
   /** Lektion erst vorführen lassen */
-  vorfuehren: boolean;
   boot: string;
   hafen: string;
   /** Wie voll der Hafen ist (nur echte Häfen, Modell) */
@@ -117,7 +115,6 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (teil.hafen) o.wechsel.weg();
   }
 
-  const vorSeg = segmented<string>([['nein', 'Selbst fahren'], ['ja', 'Vorführen']], 'nein', (v) => setze({ vorfuehren: v === 'ja' }));
   // Antrieb
   const antriebSeg = segmented<'segel' | 'motor'>([['segel', 'Segeln'], ['motor', 'Maschine']], w.antrieb, (a) => setze({ antrieb: a }));
   const antriebHin = el('p', { class: 'sl-hin warn', id: 'sl-antriebhin' });
@@ -193,8 +190,6 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   let laeuft = false, nachZeichnen = () => {};
   function zeichne() {
     const b = boot(), l = lektion(), h = hafen(), t = aufgabe(), inLektion = w.modus === 'lektion';
-    vorSeg.root.hidden = !l || !PILOTS[l.id];
-    vorSeg.set(w.vorfuehren ? 'ja' : 'nein');
     ladeHin.hidden = !ladefehler;
     ladeHin.textContent = ladefehler;
     // Antrieb: vom Kai unter Segeln nur bei ablandigem Wind
@@ -264,7 +259,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     aendere: (teil: Partial<Wahl>) => setze(teil),
     lausche: (f: () => void) => { nachZeichnen = f; },
     stand: () => ({ laedt, fehler: ladefehler, hafen: lektion() ? hafen().id : laedt ?? w.hafen, verfuegbar: hafen().available, lektion: lektion(), wind: lektion() ? { kn: lektionsWind(lektion()!, boot()), von: lektion()!.setup.wind.fromDeg } : { kn: w.windKn, von: w.windFromDeg }, zeit: (lektion() ? lektion()!.setup.nacht ? 'nacht' : 'tag' : w.zeit) as Zeit, laeuft }),
-    teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tide: tideSel.root, see: seeSel.root, ort: belSel.root, vorfuehren: vorSeg.root,
+    teile: { wetter: [rose, windCtl, windFest], mehr: [lageFeld, losen, gust.root, strom.root, stromNach.root], tide: tideSel.root, see: seeSel.root, ort: belSel.root,
       antrieb: antriebSeg.root, propeller: propSeg.root, hinweise: [ladeHin, antriebHin, tiefe, o.quelle], los: losBtn },
   };
 }

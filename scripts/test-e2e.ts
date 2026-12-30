@@ -1341,13 +1341,18 @@ const TESTS: Record<string, () => Promise<void>> = {
       for (const id of ['uebung', 'norderney']) {
         await waehleHafen(id);
         await page.waitForFunction((x) => (window as any).__hafen.st.harbor === x && document.getElementById('wechselbild')!.hidden, { timeout: 20000 }, id);
-        for (const f of ['ort', 'boot', 'wind']) {
+        for (const f of id === 'uebung' ? ['boot', 'wind'] : ['ort', 'boot', 'wind']) {
           await auf(f);
           const raus = await page.evaluate(() => [...document.querySelectorAll('.sd-taste, #startdock .los, #sd-fenster, #topbar button')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < 0 || q.right > innerWidth || q.bottom > innerHeight || q.top < 0); }).map((e) => e.id || e.textContent)
             .concat([...document.querySelectorAll('#sd-fenster *')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && q.right > innerWidth + 1; }).map((e) => e.className)));
           ok(!raus.length, `${w}px, ${id}: Leiste mit Fenster „${f}“ im Bild (${raus.join(', ')})`);
         }
       }
+      // Übungshafen: Zum Ort gibt es nichts einzustellen, die Taste führt gleich zur Hafenauswahl
+      await waehleHafen('uebung'); await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'uebung' && document.getElementById('wechselbild')!.hidden, { timeout: 20000 });
+      await page.evaluate(() => document.querySelector<HTMLElement>('[data-fenster=ort]')!.click()); await sleep(200);
+      ok(await page.evaluate(() => { const s = document.getElementById('startbild')!; return !s.hidden && s.dataset.seite === 'start' && document.getElementById('sd-fenster')!.hidden; }), `${w}px: im Übungshafen führt „Ort“ gleich zur Hafenauswahl`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-zu')!.click()); await sleep(200);
       // Vorschau vor dem ersten Start
       await waehleHafen('marstal');
       // Der Hafenplan wird erst jetzt geholt (ADR 0030)
@@ -2268,7 +2273,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       // Aufgabe im Hafen über „↺ Neu“ und freies Fahren: dieselbe Blase, nie die Karte (Rückmeldung des Eigners)
       const laeuft = () => page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }), knoepfe = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#lehrer .ls-knoepfe button')].map((b) => b.innerText).join('|'));
       const los = async (was: string) => { await page.evaluate(() => (document.getElementById('neubtn') as HTMLElement).click()); await sleep(900);
-        await page.evaluate((q) => { const da = (x: string) => document.querySelector<HTMLElement>(x); da('[data-fenster=aufgabe]')!.click(); if (!da('#startbild [data-thema]')) [...document.querySelectorAll<HTMLElement>('#sd-fenster .sd-zeile')].find((b) => /Andere Übung/.test(b.textContent!))!.click();
+        await page.evaluate((q) => { const da = (x: string) => document.querySelector<HTMLElement>(x); da('[data-fenster=aufgabe]')!.click();
           if (q === 'frei') return da('#startbild [data-ohne=frei]')!.click(); da(`#startbild [data-thema=${q}]`)!.click(); da(`#startbild [data-aufgabe=${q}]`)!.click(); }, was); await sleep(300);
         // frei fahren wartet in der Leiste, eine Übung beginnt gleich
         if (was === 'frei') await page.evaluate(() => (document.querySelector('#startdock .los') as HTMLElement).click()); else await laeuft(); await sleep(1300); };
@@ -2453,6 +2458,15 @@ const TESTS: Record<string, () => Promise<void>> = {
       await klick('#neubtn'); await sleep(500); await klick('[data-fenster=aufgabe]');
       await klick('#startbild [data-thema=ablegen]'); const vorher = await ort(); await klick('#startbild [data-lektion=vorspring]'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(900);
       const inUebung = await ort();
+      // „↺ Neu“ aus der Übung: „Übung“ und „Ort“ führen ohne Fenster dazwischen zur Auswahl (Rückmeldung des Eigners)
+      await klick('#neubtn'); await sleep(900);
+      for (const [f, seite] of [['aufgabe', 'themen'], ['ort', 'start']]) {
+        await klick(`[data-fenster=${f}]`); await sleep(200);
+        const da = await page.evaluate(() => { const s = document.getElementById('startbild')!; return `${s.hidden ? 'zu' : s.dataset.seite} ${document.getElementById('sd-fenster')!.hidden}`; });
+        ok(da === `${seite} true`, `${wo}: aus der Übung mit „${f}“ gleich zur Auswahl (${da})`);
+        await page.evaluate((x) => [...document.querySelectorAll<HTMLElement>(x)].find((y) => y.offsetHeight)!.click(), f === 'ort' ? '#startbild .sb-zu' : '.sb-zurueck'); await sleep(200);
+      }
+      await klick('#weiterbtn'); await sleep(500);
       await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent === 'Beenden')!.click(); }); await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'bagenkop', { timeout: 20000 }).catch(() => {}); await sleep(300);
       const zurueck = await ort();
       ok(inUebung.hafen === 'uebung' && zurueck.hafen === 'bagenkop' && zurueck.aufgabe === 'frei' && fern(vorher, zurueck) < 12, `${wo}: Übung beendet, wieder in Bagenkop am Ort von vorhin (${fern(vorher, zurueck).toFixed(1)} m)`);
@@ -2654,6 +2668,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         const z = H.mooring.h.tasks.quer.zone; Object.assign(H.sim, { x: z.x, y: z.y, psi: z.psi, u: 0, v: 0, r: 0 });
         return { da, stand, adresse, aufgaben, uebung, titel: H.mooring.h.tasks.quer.title, wieder: H.mooring.h.neighbors.length };
       });
+      // im Übungshafen geht das Fenster „Ort“ zu, dort gibt es nichts einzustellen
+      await page.evaluate(() => { if (document.getElementById('sd-fenster')!.hidden) document.querySelector<HTMLElement>('[data-fenster=ort]')!.click(); });
       ok(await page.evaluate(() => [...document.querySelectorAll('.sl-belegung option')].map((x) => x.textContent).join() === 'leer,normal,voll'), `${w}px: Stufen heißen leer, normal, voll`);
       ok(r.da && r.stand[0] < r.stand[1] && r.stand[1] < r.stand[2], `${w}px: Belegung wählbar, mehr Boote (${JSON.stringify(r)})`);
       ok(/belegung=knallvoll/.test(r.adresse) && /quer/.test(r.aufgaben) && !/box|laengsseits/.test(r.aufgaben) && r.uebung && r.wieder === r.stand[2], `${w}px: knallvoll mit eigenen Aufgaben, im Übungshafen ohne Auswahl`);

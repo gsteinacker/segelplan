@@ -1403,7 +1403,7 @@ let einstellen = true;
 /** schon einmal gestartet: Änderungen gelten dann erst mit „Neu starten“, sonst zeigt das Bild sie sofort */
 let laeuft = false;
 let letzteWahl: Wahl = {
-  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, vorfuehren: false, boot: st.boat.id, hafen: st.harbor, belegung: st.belegung, antrieb: st.antrieb, propeller,
+  modus: mode, aufgabe: st.task === 'frei' ? 'laengsseits' : st.task, lektion: null, boot: st.boat.id, hafen: st.harbor, belegung: st.belegung, antrieb: st.antrieb, propeller,
   // Windrichtung ausgelost: Mit festem Westwind wehte es an vielen Kais immer ablandig
   windKn: st.windKn, windFromDeg: st.windFromDeg, lage: stelle ? 'eigen' : 'zufall', gust: st.gust, currentKn: st.currentKn, currentToDeg: st.currentToDeg, tide: st.tide, see: st.see, schwell: st.schwell, zeit: st.zeit, toern: false,
 };
@@ -1482,7 +1482,7 @@ function uebernimm(w: Wahl, vorschau: boolean) {
   // Beim bloßen Öffnen bleibt die Adresse, wie sie ist
   if (stelle || location.search.includes('stelle=')) schreibeAdresse();
   renderStelle();
-  if (l) startLesson(l, !vorschau && w.vorfuehren, false, vorschau);
+  if (l) startLesson(l, false, false, vorschau);
   // Das Spiel steht: ein Rechenschritt auf einer Kopie, damit die Segel im Bild schon zum Wind stehen
   if (vorschau) { step(mp, { ...sim }, input, environment(simTime), obstacles(), DT); return; }
   letzteWahl = w;
