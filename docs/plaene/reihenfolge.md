@@ -397,7 +397,7 @@ Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschl
 
 Wunsch vom 2026-12-28. **Entschieden: nur britisches Englisch.** Umfang, Ton, Beispiele für Flüche und bekannte Fallen im [Plan](englisch.md).
 
-- [ ] **N1 Passen die Texte?** Prüfung aller Fenster und Knöpfe auf iPhone, Tablet und Rechner, zuerst auf Deutsch. Stand 2026-12-29: `scripts/textpruefung.ts` prüft Seiten, Startauswahl und alle 42 Übungen samt Vorführung in vier Bildgrößen; Kacheln der Reviere und Kopfleiste des Kartentischs behoben. Offen: Die Übungskarte muss man hochkant bei 24, quer bei 32 von 84 Ansichten rollen (Umbau mit O3); Einstellungen, Menüs und Dialoge fehlen in der Prüfung noch.
+- [ ] **N1 Passen die Texte?** Prüfung aller Fenster und Knöpfe auf iPhone, Tablet und Rechner, zuerst auf Deutsch. Stand 2026-12-29: `scripts/textpruefung.ts` prüft Seiten, Startauswahl und alle 42 Übungen samt Vorführung in vier Bildgrößen; Kacheln der Reviere und Kopfleiste des Kartentischs behoben. Offen: Die Übungskarte muss man hochkant bei 24, quer bei 32 von 84 Ansichten rollen (Umbau mit O3). Geprüft sind auch Menüs, Feedback, Hafenplan, „Stelle merken“, die Einstellungen vor dem Start und die Blätter im Segelplan: auf Deutsch passt dort alles. Vor der englischen Fassung zu lösen (`--laenger`, Texte 30 % länger, Telefon): Namen der Aufgaben vor dem Start, lange Bootsnamen, „Unterliekspannung“ im Segelplan, Kopfleiste des Kartentischs quer. Nicht geprüft: Fenster des Kartentischs (Törn, Szenario, Bücher, Trainer).
 - [ ] **N2 ADR** zu Ablage der Texte, Adressen und Spracherkennung.
 - [ ] **N3 Begriffsliste** und Tonbeispiele zum Abnicken.
 - [ ] **N4 Umschalter** im Menü ☰, Browsersprache, Zahlen und Einheiten.

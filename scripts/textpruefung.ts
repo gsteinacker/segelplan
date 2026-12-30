@@ -30,9 +30,19 @@ function messen(wurzel: string, lang: boolean, breite: number): string[] {
   return [...aus];
 }
 
+/** Menüs und Dialoge: erst `auf` drücken, dann alles unter `wurzel` messen, danach schließen */
+const HAFEN = 'hafenkino/?hafen=uebung&boot=hr352&zeit=tag';
+const FENSTER: { seite: string; wo: string; auf: string; wurzel: string }[] = [
+  ...['segelplan/', 'kartentisch/', HAFEN].map((seite) => ({ seite, wo: `Menü ${seite.split('/')[0]}`, auf: '.sitenav-btn', wurzel: '.sitenav' })),
+  ...['segelplan/', 'kartentisch/'].map((seite) => ({ seite, wo: `Feedback ${seite.split('/')[0]}`, auf: '.fb-knopf', wurzel: 'dialog.fb' })),
+  // auf kleinen Geräten öffnet die untere Leiste das Dock (6 = Tipps, 5 = Aufgaben)
+  ...([['insights', 6], ['lessons', 6], ['aufgaben', 5]] as const).map(([id, n]) => ({ seite: 'segelplan/', wo: `Segelplan ${id}`, auf: `#dock button[data-id="${id}"], #tabbar button:nth-child(${n})`, wurzel: '#dock' })),
+  { seite: HAFEN, wo: 'Hafenplan', auf: '#planbtn', wurzel: '#hafenplan' }, { seite: HAFEN, wo: 'Stelle merken', auf: '#stellebtn', wurzel: '.stelle-dialog' },
+];
 const app = await baue(process.cwd()), b = await chrome();
 let maengel = 0;
 const pruefe = async (name: keyof typeof GROESSEN) => {
+  let geoeffnet = 0;
   const [width, height, mobil] = GROESSEN[name], funde = new Map<string, string[]>(), nimm = (wo: string, l: string[]) => l.forEach((x) => funde.set(x, [...(funde.get(x) ?? []), wo]));
   const neu = async (pfad: string): Promise<Page> => {
     const p = await b.newPage(); await p.setViewport({ width, height, isMobile: mobil, hasTouch: mobil, deviceScaleFactor: 1 });
@@ -40,6 +50,36 @@ const pruefe = async (name: keyof typeof GROESSEN) => {
     await p.goto(app.url + pfad, { waitUntil: 'load' }); return p;
   };
   for (const s of SEITEN) { const p = await neu(s); await new Promise((f) => setTimeout(f, 300)); nimm(s, await p.evaluate(messen, 'body', laenger, width)); await p.close(); }
+  for (const seite of new Set(FENSTER.map((f) => f.seite))) {
+    const p = await neu(seite), hafen = seite.startsWith('hafen'); await new Promise((f) => setTimeout(f, 400));
+    if (hafen) {
+      await p.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 40_000 });
+      // die Knöpfe vor dem Start: Ort, Boot, Wind, Zeit, Aufgabe
+      const n = await p.evaluate(() => document.querySelectorAll('.sd-leiste button').length);
+      for (let i = 0; i < n; i++) {
+        const name = await p.evaluate((k) => { const x = document.querySelectorAll<HTMLElement>('.sd-leiste button')[k]; if (/Leinen los/.test(x.textContent!)) return ''; x.click(); return x.textContent!.trim(); }, i); if (!name) continue;
+        await new Promise((f) => setTimeout(f, 350));
+        const ort = await p.evaluate(() => (document.querySelector('#sd-fenster:not([hidden])') ? '#sd-fenster' : '#startbild'));
+        geoeffnet++; nimm(`Vor dem Start: ${name}`, await p.evaluate(messen, ort, laenger, width));
+        if (bilder) await p.screenshot({ path: `${bilder}/${width}-vorher-${i}.png` });
+        await p.keyboard.press('Escape'); await new Promise((f) => setTimeout(f, 200));
+      }
+      await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].find((x) => x.checkVisibility() && x.textContent!.trim() === 'Leinen los')?.click()); await new Promise((f) => setTimeout(f, 700));
+    }
+    // Begrüßung erst selbst messen, dann schließen: sie liegt sonst über allem
+    if (await p.evaluate(() => !!document.querySelector('#intro'))) { geoeffnet++; nimm('Begrüßung Segelplan', await p.evaluate(messen, '#intro', laenger, width)); await p.evaluate(() => document.querySelector('#intro')?.remove()); }
+    for (const f of FENSTER.filter((x) => x.seite === seite)) {
+      const da = await p.evaluate((a) => { const k = [...document.querySelectorAll<HTMLElement>(a)].find((x) => x.checkVisibility()); k?.click(); return !!k; }, f.auf); await new Promise((r) => setTimeout(r, 300));
+      const zu = await p.evaluate((w) => !document.querySelector(w)?.checkVisibility(), f.wurzel);
+      if (!da || zu) { nimm(f.wo, ['Fenster geht nicht auf']); continue; }
+      const davor = await p.evaluate((w) => { const k = document.querySelector(w)!, r = k.getBoundingClientRect(), o = document.elementFromPoint((Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2, (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2); return o && !k.contains(o) && !o.contains(k) ? o.id || o.className || o.tagName : ''; }, f.wurzel);
+      if (davor && f.wurzel !== '.sitenav') nimm(f.wo, [`Fenster liegt unter ${davor}`]);
+      if (await p.evaluate((w) => { const k = document.querySelector(w)!; return /auto|scroll/.test(getComputedStyle(k).overflowX) && k.scrollWidth > k.clientWidth + 1; }, f.wurzel)) nimm(f.wo, ['Fenster rollt waagerecht']);
+      geoeffnet++; nimm(f.wo, await p.evaluate(messen, f.wurzel, laenger, width)); if (bilder) await p.screenshot({ path: `${bilder}/${width}-${f.wo.replace(/ /g, '-')}.png` });
+      await p.evaluate(() => { document.querySelector<HTMLDialogElement>('dialog[open]')?.close(); document.querySelector<HTMLElement>('.sitenav.open .sitenav-btn')?.click(); });
+    }
+    await p.close();
+  }
   const p = await neu('hafenkino/'); await p.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 40_000 });
   nimm('Startauswahl', await p.evaluate(messen, '#startbild', laenger, width));
   await p.close();
@@ -57,7 +97,7 @@ const pruefe = async (name: keyof typeof GROESSEN) => {
   }
   await q.close();
   const flaeche = Object.entries(anteile).map(([k, l]) => { const m = [...l].sort((x, y) => y[1] - x[1])[0]; return m ? `${k} im Mittel ${Math.round((100 * l.reduce((s, x) => s + x[1], 0)) / l.length)} %, höchstens ${Math.round(100 * m[1])} % (${m[0]})` : k; });
-  console.log(`\n${name} (${width} × ${height}): ${funde.size ? `${funde.size} Befunde` : 'alles passt'}; Karte verdeckt: ${flaeche.join('; ')}`);
+  console.log(`\n${name} (${width} × ${height}): ${funde.size ? `${funde.size} Befunde` : 'alles passt'}, ${geoeffnet} Fenster und Menüs geöffnet; Karte verdeckt: ${flaeche.join('; ')}`);
   for (const [k, wo] of [...funde].sort((x, y) => y[1].length - x[1].length)) console.log(`  ${k} – ${wo.length > 3 ? `${wo.length}-mal, z. B. ${wo[0]}` : wo.join(', ')}`);
   maengel += funde.size;
 };
