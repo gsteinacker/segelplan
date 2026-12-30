@@ -77,6 +77,8 @@ export interface Lehrstand {
   id: string; art: 'uebung' | 'pruefung' | 'vorfuehrung' | 'aufgabe';
   /** nur Aufgaben: was er vorab sagt, und die Überschrift für die Leiste */
   auftrag?: string; titel?: string;
+  /** Knopf für die Vorführung neben „Selbst fahren“, solange er die Aufgabe nennt; ohne: keine */
+  zeigen?: string | null;
   schritt: number; von: number;
   /** Anleitung zum aktuellen Schritt; null in der Prüfung */
   text: string | null;
@@ -89,7 +91,9 @@ export interface Lehrstand {
 export interface Lehrerwahl {
   /** Startauswahl offen: nichts tun */
   ruht: () => boolean;
-  antworte: (i: number) => void; weiter: () => void; nochmal: () => void; jetztDu: () => void; starte: (id: string) => void; beende: () => void;
+  antworte: (i: number) => void; weiter: () => void; nochmal: () => void; jetztDu: () => void;
+  /** vor dem Loslegen: das Boot soll die Übung erst vorfahren */
+  zeigen: () => void; starte: (id: string) => void; beende: () => void;
   /** nach einer Übung dasselbe Manöver im gewählten Hafen */
   hier: () => void;
   rueckblick: () => HTMLElement;
@@ -123,7 +127,8 @@ export function lehrer(o: Lehrerwahl) {
     satz = null;
     if (auftrag) {
       teile.push(el('p', {}, ...(kennt() ? [] : [`Moin, ich bin ${LEHRER}, dein Segellehrer. `]), s.auftrag ?? AUFTRAG[s.id] ?? ''));
-      teile.push(el('p', { class: 'ls-klein' }, s.art === 'vorfuehrung' ? 'Ich zeige es dir. Tippe, dann geht es los.' : s.art === 'pruefung' ? 'Prüfung: Diesmal sage ich nicht, wie. Leg los, wenn du so weit bist.' : 'Leg los, wenn du so weit bist.'));
+      teile.push(el('p', { class: 'ls-klein' }, s.art === 'vorfuehrung' ? 'Ich zeige es dir. Tippe, dann geht es los.' : s.art === 'pruefung' ? 'Prüfung: Diesmal sage ich nicht, wie. Leg los, wenn du so weit bist.' : s.zeigen ? 'Das Boot wartet, bis du loslegst.' : 'Leg los, wenn du so weit bist.'));
+      if (s.zeigen) teile.push(el('div', { class: 'ls-knoepfe' }, knopf('Selbst fahren', loslegen, 'primary'), knopf(`▶ ${s.zeigen}`, o.zeigen)));
     } else if (s.fertig) {
       teile.push(el('p', {}, s.fertig.text));
       if (s.fertig.sterne !== null) teile.push(el('p', { class: 'ls-sterne', 'aria-label': `${s.fertig.sterne} von 3 Sternen` }, '★'.repeat(s.fertig.sterne) + '☆'.repeat(3 - s.fertig.sterne)));
@@ -162,8 +167,9 @@ export function lehrer(o: Lehrerwahl) {
     if (auftrag) { if (los) loslegen(); return; }
     if (ort && !bleibt() && stand?.art !== 'vorfuehrung') zu();
   };
-  window.addEventListener('pointerdown', (e) => { const z = e.target as Element; griff(!!z.closest?.(FELDER), !z.closest?.('#topbar, #lehrstand, #lesson, #aufgabe, dialog')); }, { capture: true });
-  window.addEventListener('keydown', (e) => { if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { const t = TASTEN.test(e.key.toLowerCase()); griff(t, t || e.key === 'Enter'); } }, { capture: true });
+  // Die Knöpfe in der Blase wirken beim Loslassen; bis dahin muss sie stehen bleiben
+  window.addEventListener('pointerdown', (e) => { const z = e.target as Element; if (z.closest?.('#lehrer button')) return; griff(!!z.closest?.(FELDER), !z.closest?.('#topbar, #lehrstand, #lesson, #aufgabe, dialog')); }, { capture: true });
+  window.addEventListener('keydown', (e) => { if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { const t = TASTEN.test(e.key.toLowerCase()); griff(t, t || (e.key === 'Enter' && !(e.target as Element).closest?.('#lehrer button'))); } }, { capture: true });
   blase.addEventListener('click', (e) => { if (!(e.target as Element).closest('button') && !bleibt() && performance.now() - seit > 300) zu(); });
   fort.addEventListener('click', () => { karte(false); if (blase.hidden) { if (stand?.text || (stand && bleibt())) auf(); } else if (!bleibt()) zu(); });
   mehr.addEventListener('click', () => karte(!document.body.classList.contains('lehrer-karte')));

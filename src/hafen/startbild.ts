@@ -116,12 +116,12 @@ export function startbild(o: Opt): Startbild {
   const ueber = (titel: string, rechts?: Node | string) => el('div', { class: 'sb-h' }, el('h2', {}, titel), rechts ? el('div', { class: 'sb-rechts' }, rechts) : null);
 
   // ── Wählen ──
-  /** Wahl übernehmen und in den Hafen; mit `los` gleich ablegen, sobald er geladen ist */
-  function fahre(teil: Partial<Wahl>, los = false) {
+  /** Wahl übernehmen und in den Hafen; mit `los` gleich ablegen, sobald er geladen ist. Eine Übung beginnt immer gleich: Enno sagt sie an, und das Boot wartet */
+  function fahre(teil: Partial<Wahl>, los = teil.modus === 'lektion' || teil.modus === 'aufgabe') {
     startet = los; warHafen = true;
     schliesse(); fenster(null);
     L.aendere(teil);
-    if (los) pruefeStart(); else if (teil.modus === 'lektion') fenster('aufgabe'); // selbst fahren oder vorführen
+    if (los) pruefeStart();
   }
   function pruefeStart() {
     const s = L.stand();
@@ -264,8 +264,11 @@ export function startbild(o: Opt): Startbild {
       if (t) b.lastElementChild!.append(el('span', { class: 'sb-drin' }, ...t.uebungen.map(([i, n]) => el('span', {}, `${n}${fertig.has(i) ? ' ✓' : ''}`))));
       return b; };
     return [el('div', { class: 'sb-uebungen' },
-      thema('frei', 'Frei fahren', skizze('frei'), 'wohin du willst', () => fahre({ modus: 'frei', lektion: null, vorfuehren: false })),
-      ...THEMEN.map((t) => thema(t.id, t.name, t.bild, zaehle(t), () => gehe({ art: 'thema', id: t.id }))))];
+      ...THEMEN.map((t) => thema(t.id, t.name, t.bild, zaehle(t), () => gehe({ art: 'thema', id: t.id })))),
+    // Frei fahren ist keine Übung: abgesetzt darunter, mit Foto statt Skizze
+    el('div', { class: 'sb-ohne' }, ueber('Ohne Übung'), el('div', { class: 'sb-raster' },
+      kachel({ bild: HAFENBILD[w.hafen], titel: 'Frei fahren', unter: `in ${ohneArt(w.hafen).replace(/ \(.*/, '')}`, an: jetzt === 'frei', zeit: w.zeit, daten: { ohne: 'frei' } }, () => fahre({ modus: 'frei', lektion: null, vorfuehren: false })),
+      kachel({ bild: HAFENBILD[w.hafen === 'dubrovnik' ? 'marstal' : 'dubrovnik'], titel: 'Anderer Hafen', unter: `${PLANS.length} Orte in ${reviere.length || 'allen'} Revieren`, daten: { ohne: 'hafen' } }, () => oeffne([{ art: 'start' }]))))];
   }
   function skizzenKachel(bild: string, name: string, unter: Node | string, an: boolean, f: () => void) {
     const b = knopf(`sb-ue${an ? ' an' : ''}`, f, el('span', { class: 'sb-skizze', 'aria-hidden': 'true', html: bild }), el('span', { class: 'sb-ue-text' }, el('b', {}, name), el('small', {}, unter)));

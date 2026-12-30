@@ -10,7 +10,7 @@ die auf kleinen Geräten einen großen Teil des Bilds verdeckte. Rückmeldung de
 
 ## Entscheidung
 
-- Für Nutzer heißt beides „Übung“. Die Auswahl fragt erst nach dem Manöver (`hafen/uebungsthemen.ts`), dann: hier im gewählten Hafen oder Schritt für Schritt mit Enno.
+- Für Nutzer heißt beides „Übung“. Die Auswahl fragt erst nach dem Manöver (`hafen/uebungsthemen.ts`), dann: hier im gewählten Hafen oder Schritt für Schritt mit Enno. Danach beginnt die Übung gleich, ohne Leiste und „Leinen los“: Enno nennt die Aufgabe, das Boot wartet, und in der Blase stehen „Selbst fahren“ und „Erst zeigen“. Frei fahren und die Hafenauswahl stehen abgesetzt unter den Manövern.
   Jede Übung hat eine Skizze von oben (`hafen/aufgabenskizzen.ts`).
 - Der Segellehrer Enno (`hafen/lehrer.ts`) spricht in einer Blase über den Instrumenten. Er nennt zuerst nur die Aufgabe, solange steht die Welt. Die Blase
   bleibt offen, bis man das Boot bedient, frühestens nach einer Sekunde. Alle Schritte stehen weiter in der Karte hinter ⋯.

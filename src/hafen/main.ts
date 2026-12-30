@@ -1374,6 +1374,8 @@ function naechsteAufgabe(): TaskId | null {
 }
 /** gleich im selben Hafen weiter, mit demselben Boot und Wind */
 function starteAufgabe(t: TaskId) { lehrer.ende(); st.task = t; mode = 'aufgabe'; harborView.setTask(harbor.tasks[t]); zaehle('aufgabe-start', t); restart(); }
+/** Vorführung im Übungshafen, die zur Aufgabe im gewählten Hafen passt */
+const vorbild = () => HARBOR_LESSONS.find((l) => l.id === (st.task === 'ablegen' && st.boat.hull.doppelruder ? 'achterspring' : TASK_DEMO[st.task]) && !gehtNicht(l, st.boat));
 function renderAufgabe() {
   // Der Segellehrer nennt die Aufgabe wie eine Übung; die Karte geht hinter ⋯ auf. Beim freien Fahren schweigt er
   aufgabeCard.hidden = !!lesson || mode === 'frei';
@@ -1381,11 +1383,11 @@ function renderAufgabe() {
   if (!einstellen) {
     if (!lehrer.da) lehrer.beginne();
     const t = harbor.tasks[st.task], n = ergebnis ? naechsteAufgabe() : null;
-    lehrer.setze({ id: `aufgabe-${st.task}`, art: 'aufgabe', schritt: 0, von: 1, auftrag: aufgabenAuftrag(st.task, t.title), titel: t.title, text: t.text, frage: null, fehler: null, haelt: false,
+    lehrer.setze({ id: `aufgabe-${st.task}`, art: 'aufgabe', schritt: 0, von: 1, auftrag: aufgabenAuftrag(st.task, t.title), titel: t.title, zeigen: vorbild() ? 'Im Übungshafen zeigen' : null, text: t.text, frage: null, fehler: null, haelt: false,
       fertig: ergebnis ? { text: `Geschafft, ${ergebnis}`, sterne: bewertung?.sterne ?? null, notizen: bewertung?.urteile.map((u) => `${u.name}: ${u.text}`) ?? [], naechste: n && { id: n, titel: harbor.tasks[n].title } } : null });
   }
   const knopf = (text: string, tu: () => void, cls = 'ghost', title = '') => { const b = el('button', { type: 'button', class: cls, title }, text); b.addEventListener('click', tu); return b; };
-  const vor = HARBOR_LESSONS.find((l) => l.id === (st.task === 'ablegen' && st.boat.hull.doppelruder ? 'achterspring' : TASK_DEMO[st.task]) && !gehtNicht(l, st.boat));
+  const vor = vorbild();
   aufgabeCard.replaceChildren(
     el('div', { class: 'lesson-head' }, el('span', { class: 'tag' }, 'Übung'), el('b', {}, harbor.tasks[st.task].title),
       ...(vor ? [knopf('▶ Im Übungshafen zeigen', () => { merkeZuvor(true); startLesson(vor, true); }, 'ghost', 'Das Boot fährt die Übung einmal selbst vor, mit Erklärung zum Nachmachen')] : []),
@@ -1553,7 +1555,9 @@ document.getElementById('app')!.append(lessonCard);
 /** Segellehrer in Sprechblasen. Die Karte bleibt und geht hinter ⋯ auf */
 const lehrer = baueLehrer({
   ruht: () => einstellen,
-  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false), starte: (id) => { if (lesson) startLesson(HARBOR_LESSONS.find((l) => l.id === id)!); else starteAufgabe(id as TaskId); }, beende: () => { if (lesson) void verlasseLektion(); else freiWeiter(); },
+  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false),
+  zeigen: () => { const l = lesson ?? vorbild(); if (!l) return; if (!lesson) merkeZuvor(true); startLesson(l, true); lehrer.ohneAnsage(); },
+  starte: (id) => { if (lesson) startLesson(HARBOR_LESSONS.find((l) => l.id === id)!); else starteAufgabe(id as TaskId); }, beende: () => { if (lesson) void verlasseLektion(); else freiWeiter(); },
   hier: () => { const h = lesson && imGewaehltenHafen(lesson); if (h) { zaehle('aufgabe-start', h.aufgabe); void verlasseLektion(h.aufgabe); } },
   rueckblick: () => rueckblickKnopf(), verschoben: () => setzeBlasen(),
 });
@@ -1574,7 +1578,7 @@ function zeigeLehrer(a: LessonApi) {
   if (!lesson || !lehrer.da) return;
   const s = lesson.steps[ls.step], g = ls.done && !demo.on ? grade() : null;
   lehrer.setze({
-    id: lesson.id, art: demo.on ? 'vorfuehrung' : ls.exam ? 'pruefung' : 'uebung', schritt: ls.step, von: lesson.steps.length,
+    id: lesson.id, art: demo.on ? 'vorfuehrung' : ls.exam ? 'pruefung' : 'uebung', schritt: ls.step, von: lesson.steps.length, zeigen: !demo.on && !ls.exam && PILOTS[lesson.id] ? 'Erst zeigen' : null,
     text: !s || (ls.exam && !s.ask) ? null : s.text(a), frage: s?.ask && !ls.done && !ls.fail ? { text: s.ask.q, optionen: s.ask.options, gewaehlt: ls.picked } : null,
     fehler: ls.fail, haelt: demo.on && demo.halted,
     fertig: ls.done ? { text: typeof lesson.outro === 'string' ? lesson.outro : lesson.outro(a), sterne: g?.stars ?? null, notizen: g?.notes ?? [], naechste: (({ id, title } = naechsteUebung(lesson) ?? { id: '', title: '' }) => (id ? { id, titel: title } : null))(), hier: demo.on ? null : imGewaehltenHafen(lesson)?.text ?? null } : null,

@@ -1330,7 +1330,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       const tu = (text: string) => click(page, text, '#startdock');
       /** Fenster der Leiste öffnen, falls es noch zu ist */
       const auf = (f: string) => page.evaluate((x) => { const b = document.querySelector<HTMLElement>(`[data-fenster=${x}]`)!; if (b.getAttribute('aria-expanded') !== 'true') b.click(); }, f);
-      const aufgabe = async (id: string) => { await auf('aufgabe'); await page.evaluate((x) => { const t = (q: string) => document.querySelector<HTMLElement>(`#startbild ${q}`)!; t(`[data-thema=${x}]`).click(); t(`[data-aufgabe=${x}]`)?.click(); }, id); };
+      const aufgabe = async (id: string) => { await auf('aufgabe'); await page.evaluate((x) => { const t = (q: string) => document.querySelector<HTMLElement>(`#startbild ${q}`)!; if (x === 'frei') t('[data-ohne=frei]').click(); else { t(`[data-thema=${x}]`).click(); t(`[data-aufgabe=${x}]`)?.click(); } }, id); };
       const fensterOffen = () => page.evaluate(() => !document.getElementById('sd-fenster')!.hidden);
       const waehleBoot = (id: string) => page.evaluate((x) => (window as any).__hafen.leiste.aendere({ boot: x }), id);
       const waehleHafen = (id: string) => page.evaluate((x) => (window as any).__hafen.waehleHafen(x), id);
@@ -1362,12 +1362,13 @@ const TESTS: Record<string, () => Promise<void>> = {
       const p2 = await prop(); await waehleBoot('hr352'); await tu('rechts');
       ok(p0 === 'hr352 rechts null' && p1 === 'hr352 links links' && p2 === 'contessa32 links links' && (await prop()) === p0, `${w}px: Propeller wählbar (${p0} → ${p1} → ${p2})`);
       await tu('Segeln'); await auf('aufgabe');
-      const wahl = await page.evaluate(() => { const l: string[] = []; for (const t of [...document.querySelectorAll<HTMLElement>('#startbild [data-thema]')].map((b) => b.dataset.thema!)) { if (t === 'frei') { l.push(t); continue; } document.querySelector<HTMLElement>(`#startbild [data-thema=${t}]`)!.click(); l.push(...[...document.querySelectorAll<HTMLElement>('#startbild [data-aufgabe]')].map((b) => b.dataset.aufgabe!)); [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click(); } return l.join(); });
+      const wahl = await page.evaluate(() => { const l: string[] = []; for (const t of [...document.querySelectorAll<HTMLElement>('#startbild [data-thema]')].map((b) => b.dataset.thema!)) { document.querySelector<HTMLElement>(`#startbild [data-thema=${t}]`)!.click(); l.push(...[...document.querySelectorAll<HTMLElement>('#startbild [data-aufgabe]')].map((b) => b.dataset.aufgabe!)); [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click(); } return l.join(); });
       await page.keyboard.press('Escape'); await sleep(100); await auf('boot');
-      ok(/^frei,/.test(wahl) && /ablegen/.test(wahl) && !/ankern/.test(wahl), `${w}px: in Marstal nur Aufgaben, die es dort gibt (${wahl})`);
+      ok(/ablegen/.test(wahl) && !/ankern/.test(wahl), `${w}px: in Marstal nur Aufgaben, die es dort gibt (${wahl})`);
       await page.keyboard.press('Escape');
       ok(!(await fensterOffen()) && (await stand()).offen, `${w}px: Escape schließt nur das Fenster`);
-      await aufgabe('ablegen');
+      // wie über einen Link: Aus der Auswahl ginge es sofort los (hafenLehrer)
+      await page.evaluate(() => (window as any).__hafen.leiste.aendere({ modus: 'aufgabe', aufgabe: 'ablegen', lektion: null }));
       ok((await stand()).task === 'ablegen', `${w}px: Aufgabe gewählt`);
       await auf('wind');
       await tu('Auflandig');
@@ -1453,8 +1454,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         for (const t of [...themen, 'laengsseits']) { n.breit &&= r.scrollWidth <= r.clientWidth; document.querySelector<HTMLElement>(`#startbild [data-thema=${t}]`)!.click(); n.breit &&= r.scrollWidth <= r.clientWidth; if (n.alle >= 42) { document.querySelector<HTMLElement>('#startbild [data-lektion=mittelklampe]')!.click(); break; }
           const l = [...document.querySelectorAll<HTMLButtonElement>('#startbild [data-lektion]')]; n.alle += l.length; n.frei += l.filter((b) => !b.disabled).length; n.ohneText += l.filter((b) => !b.querySelector('small')!.textContent || !b.querySelector('svg')).length; [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click(); } return n; });
       ok(ueb.alle === 42 && ueb.frei >= 40 && !ueb.ohneText && ueb.breit, `${w}px: alle Übungen wählbar, mit Skizze und Text (${JSON.stringify(ueb)})`);
-      ok(await page.evaluate(() => document.querySelector('[data-fenster=aufgabe]')!.textContent === 'Übung' && document.querySelector<HTMLElement>('#startbild')!.hidden), `${w}px: Leiste zeigt die gewählte Übung`);
-      await tu('Neu starten');
+      ok(await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }).then(() => page.evaluate(() => document.querySelector<HTMLElement>('#startbild')!.hidden && !document.getElementById('lehrer')!.hidden), () => false), `${w}px: die gewählte Übung beginnt ohne weiteren Dialog bei Enno`);
       s = await stand();
       ok(s.hafen === 'uebung' && s.crew === 1 && !s.pause && await page.evaluate(() => /Mittelleine/.test((document.querySelector('#lesson') as HTMLElement).innerText)), `${w}px: Lektion läuft im Übungshafen mit ihrer Crew`);
       await page.keyboard.press('r');
@@ -2266,12 +2266,15 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(/Nächste Übung: Wenden auf engem Raum/.test(ende) && /Frei fahren/.test(ende) && /Noch einmal/.test(ende), `${wo}: am Ende die nächste offene Übung oder frei fahren`); if (w === 390) await page.screenshot({ path: '.cache/lehrer-ende.png' });
       await page.evaluate(() => ([...document.querySelectorAll('#lehrer button')].find((b) => /Nächste Übung/.test(b.textContent!)) as HTMLElement).click()); await sleep(400); ok(/Dreh das Boot hier um/.test((await lage()).blase), `${wo}: und sie beginnt mit ihrer Aufgabe`);
       // Aufgabe im Hafen über „↺ Neu“ und freies Fahren: dieselbe Blase, nie die Karte (Rückmeldung des Eigners)
+      const laeuft = () => page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }), knoepfe = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#lehrer .ls-knoepfe button')].map((b) => b.innerText).join('|'));
       const los = async (was: string) => { await page.evaluate(() => (document.getElementById('neubtn') as HTMLElement).click()); await sleep(900);
         await page.evaluate((q) => { const da = (x: string) => document.querySelector<HTMLElement>(x); da('[data-fenster=aufgabe]')!.click(); if (!da('#startbild [data-thema]')) [...document.querySelectorAll<HTMLElement>('#sd-fenster .sd-zeile')].find((b) => /Andere Übung/.test(b.textContent!))!.click();
-          da(`#startbild [data-thema=${q}]`)!.click(); da(`#startbild [data-aufgabe=${q}]`)?.click(); }, was); await sleep(300);
-        await page.evaluate(() => (document.querySelector('#startdock .los') as HTMLElement).click()); await sleep(1300); };
+          if (q === 'frei') return da('#startbild [data-ohne=frei]')!.click(); da(`#startbild [data-thema=${q}]`)!.click(); da(`#startbild [data-aufgabe=${q}]`)!.click(); }, was); await sleep(300);
+        // frei fahren wartet in der Leiste, eine Übung beginnt gleich
+        if (was === 'frei') await page.evaluate(() => (document.querySelector('#startdock .los') as HTMLElement).click()); else await laeuft(); await sleep(1300); };
       const karten = () => page.evaluate(() => ['lesson', 'aufgabe'].filter((i) => document.getElementById(i)!.checkVisibility()).join());
       await los('ablegen'); q = await lage(); ok(/Leg ab, ohne die Nachbarn/.test(q.blase) && /Ablegen vom Kai/.test(q.stand) && !await karten(), `${wo}: „Hier ablegen“ sagt Enno an, ohne Karte (${await karten()})`);
+      ok(await knoepfe() === 'Selbst fahren|▶ Im Übungshafen zeigen', `${wo}: im Hafen selbst fahren oder im Übungshafen zeigen lassen (${await knoepfe()})`);
       await page.keyboard.press('Enter'); await sleep(200); ok(/längsseits zwischen zwei Booten/.test((await lage()).blase), `${wo}: dann die Einzelheiten zum Platz`);
       await sleep(1000); await page.keyboard.press('ArrowLeft'); await sleep(100); ok(!(await lage()).blase, `${wo}: steuern schließt auch hier`);
       await page.evaluate(() => (window as any).__hafen.aufgabeGeschafft()); ok(/Geschafft, in 2:30[\s\S]*Nächste Übung: Mensch über Bord/.test((await lage()).blase), `${wo}: am Ende die nächste Aufgabe`); if (w === 390) await page.screenshot({ path: '.cache/lehrer-aufgabe.png' });
@@ -2284,9 +2287,13 @@ const TESTS: Record<string, () => Promise<void>> = {
       const wind = await page.evaluate(() => { const L = (window as any).__hafen.leiste, k = document.querySelector<HTMLElement>('#startbild [data-aufgabe=ablegen]')!; return { text: k.innerText, von: L.wahl.windFromDeg }; });
       ok(/Hier in Marstal ablegen/.test(wind.text) && /Bft aus/.test(wind.text), `${wo}: das Manöver im gewählten Hafen, mit Wind (${wind.text.replace(/\n/g, ' ')})`);
       await seite('#startbild [data-aufgabe=ablegen]'); ok(await page.evaluate(() => (window as any).__hafen.leiste.wahl.windFromDeg) === wind.von, `${wo}: und genau dieser Wind gilt dann auch`);
-      await seite('[data-fenster=aufgabe]'); await seite('#startbild [data-thema=ablegen]'); await seite('#startbild [data-lektion=vorspring]');
-      ok(await page.evaluate(() => /Vorführen/.test(document.getElementById('sd-fenster')!.innerText)), `${wo}: selbst fahren oder vorführen`);
-      await seite('#startdock .los'); await sleep(1300); await page.keyboard.press('Enter'); await sleep(200); await page.evaluate(() => (window as any).__hafen.uebungGeschafft()); await sleep(200);
+      await laeuft(); await sleep(1300); await seite('#neubtn'); await sleep(900);
+      await seite('[data-fenster=aufgabe]'); await seite('#startbild [data-thema=ablegen]'); await seite('#startbild [data-lektion=vorspring]'); await laeuft(); await sleep(1300);
+      ok(await knoepfe() === 'Selbst fahren|▶ Erst zeigen', `${wo}: Enno fragt, ob man selbst fährt (${await knoepfe()})`);
+      // echter Klick: Die Blase darf beim Drücken nicht verschwinden, sonst träfe er ins Leere
+      const druecke = async (t: string) => { const p = await page.evaluate((x) => { const b = [...document.querySelectorAll('#lehrer button')].find((q) => q.textContent!.includes(x))!.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, t); await page.mouse.click(p[0], p[1]); await sleep(300); };
+      await druecke('Erst zeigen'); q = await lage(); ok(/Vorführung/.test(q.stand) && await page.evaluate(() => !/Tippe, dann/.test(document.getElementById('lehrer')!.innerText)), `${wo}: „Erst zeigen“ fährt gleich vor (${q.stand.replace(/\n/g, ' ')})`);
+      await page.evaluate(() => (window as any).__hafen.lesson('vorspring', false, true)); await sleep(500); await druecke('Selbst fahren'); ok(/Vorleine/.test((await lage()).blase), `${wo}: „Selbst fahren“ nennt den ersten Schritt`); await sleep(200); await page.evaluate(() => (window as any).__hafen.uebungGeschafft()); await sleep(200);
       await page.evaluate(() => ([...document.querySelectorAll('#lehrer button')].find((x) => /Jetzt in Marstal ablegen/.test(x.textContent!)) as HTMLElement).click()); await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'marstal', { timeout: 20000 }).catch(() => {}); await sleep(400);
       ok(await page.evaluate(() => (window as any).__hafen.st.harbor === 'marstal' && (window as any).__hafen.st.task === 'ablegen') && /Leg ab, ohne die Nachbarn/.test((await lage()).blase), `${wo}: nach der Übung gleich in Marstal ablegen`);
       // Vorführung: hält nach dem Schritt an, „weiter“ steht in der Blase
@@ -2420,10 +2427,9 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.evaluate(() => document.querySelectorAll('.sb-note .voll').length) >= 3, `${wo}: Bootsseite mit Balken`);
       await klick('.sb-nimm'); await klick('[data-fenster=aufgabe]');
       await klick('#startbild [data-thema=laengsseits]'); await klick('#startbild [data-aufgabe=laengsseits]');
-      const maße = await page.evaluate(() => { const d = document.getElementById('startdock')!.getBoundingClientRect(); return d.left >= 0 && d.right <= innerWidth && d.top > 40; });
-      await klick('#startdock .los'); await sleep(900);
+      await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(900);
       const f = await spiel();
-      ok(f.faehrt && f.boot === 'folkeboot' && f.wind === 17 && f.aufgabe === 'laengsseits' && maße, `${wo}: Leinen los mit gewähltem Boot, Wind und Aufgabe (${JSON.stringify(f)})`);
+      ok(f.faehrt && f.boot === 'folkeboot' && f.wind === 17 && f.aufgabe === 'laengsseits', `${wo}: gleich los mit gewähltem Boot, Wind und Aufgabe (${JSON.stringify(f)})`);
       await klick('#neubtn'); await sleep(500);
       ok(await page.evaluate(() => document.getElementById('startdock')!.offsetHeight > 80 && document.querySelector<HTMLElement>('#startbild')!.hidden), `${wo}: „Neu“ öffnet die Leiste, nicht den Überblick`);
       const geholt = new Set<string>(); page.on('request', (r) => { if (/birkholm[^/]*\.(json|js|webp)/.test(r.url()) && !/bilder\/haefen|[?&]import&.*url/.test(r.url())) geholt.add(r.url()); });
@@ -2440,12 +2446,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.goBack(); await sleep(300);
       ok(await page.evaluate(() => document.querySelector<HTMLElement>('#startbild')?.dataset.seite === 'start' && !document.querySelector<HTMLElement>('#startbild')!.hidden), `${wo}: Zurück-Taste führt vom Revier in den Überblick`);
       // Aufgabe beenden: an Ort und Stelle frei weiter. Übung beenden: zurück in den gewählten Hafen, an den Ort von vorhin
-      await auf('hafen=bagenkop&'); await klick('[data-fenster=aufgabe]'); await klick('#startbild [data-thema=laengsseits]'); await klick('#startbild [data-aufgabe=laengsseits]'); await bereit(); await klick('#startdock .los'); await sleep(900); await page.keyboard.press('Enter');
+      await auf('hafen=bagenkop&'); await klick('[data-fenster=aufgabe]'); await klick('#startbild [data-thema=laengsseits]'); await klick('#startbild [data-aufgabe=laengsseits]'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(900); await page.keyboard.press('Enter');
       const ort = () => page.evaluate(() => { const H = (window as any).__hafen; return { hafen: H.st.harbor, aufgabe: H.st.task, x: H.sim.x, y: H.sim.y }; }), fern = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
       const mitA = await ort(); await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.title.startsWith('Übung beenden, von hier aus'))!.click(); }); const ohneA = await ort();
       ok(mitA.aufgabe === 'laengsseits' && ohneA.aufgabe === 'frei' && ohneA.hafen === 'bagenkop' && fern(mitA, ohneA) < 5, `${wo}: Aufgabe beendet, frei weiter an derselben Stelle (${fern(mitA, ohneA).toFixed(1)} m)`);
       await klick('#neubtn'); await sleep(500); await klick('[data-fenster=aufgabe]');
-      await klick('#startbild [data-thema=ablegen]'); await klick('#startbild [data-lektion=vorspring]'); await bereit(); const vorher = await ort(); await klick('#startdock .los'); await sleep(900);
+      await klick('#startbild [data-thema=ablegen]'); const vorher = await ort(); await klick('#startbild [data-lektion=vorspring]'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(900);
       const inUebung = await ort();
       await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent === 'Beenden')!.click(); }); await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'bagenkop', { timeout: 20000 }).catch(() => {}); await sleep(300);
       const zurueck = await ort();
