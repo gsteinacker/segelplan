@@ -19,7 +19,7 @@ export function imbiss(hafen: string, nation: string, s: Speise, nach: number, s
     vonHier: (h, x, y) => wegAnLand(h, x, y, 3, s.ort),
     los: new Spruchbeutel(s.los ?? [`Ich lauf schnell ${s.wohin} und hol uns ${s.essen}!`]),
     da: new Spruchbeutel((s.da ?? [`${bitte(nation)} ${gross} für alle.`]).map((w) => `${w} Und dazu ${s.trinken}.${s.plop ? ' Plop!' : ''}${s.fisch ? ' Für den Skipper gibt’s Bockwurst.' : ''}`)),
-    widerspruch: s.fisch && KEIN_FISCH,
+    widerspruch: s.fisch ? KEIN_FISCH : s.nein && new Spruchbeutel(s.nein),
     fehlt: new Spruchbeutel([(n: string) => `Moment, ${n} holt noch ${s.essen}!`, (n: string) => `Ohne ${n} legen wir nicht ab. Und ohne ${s.essen} schon gar nicht!`, (n: string) => `Leinen los? ${n} steht noch in der Schlange!`]),
   });
 }

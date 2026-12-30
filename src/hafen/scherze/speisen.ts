@@ -15,6 +15,8 @@ export interface Speise {
   fisch?: true;
   /** Bügelflasche: Plop! */
   plop?: true;
+  /** Der Skipper hält nichts davon (gleich nach dem Losgehen) */
+  nein?: string[];
 }
 
 const BITTE: Record<string, string> = { DK: 'Værsgo!', NL: 'Alsjeblieft!' };
@@ -47,9 +49,18 @@ const BUDEN: Record<string, Speise & { wohin: string; ort: [number, number] }> =
   // * Räucherei Van der Star, Skuumkoppe aus der Brauerei im Ort
   oudeschild: { essen: 'Räucheraal', form: 'broetchen', fisch: true, ...flasche('Skuumkoppe'), wohin: 'zu Van der Star', ort: [-571, -310], da: ['Räucheraal von Van der Star! Und ein Skuumkoppe, gebraut hier im Ort.'] },
 };
+/** Statt des Üblichen auf Klick aufs Bier, ohne dass jemand von selbst losläuft */
+const STATT: Record<string, Speise> = {
+  // Wunsch des Eigners: Auf Vejrø schlägt die Crew das Restaurant vor, dem Skipper ist das zu fein
+  vejroe: { essen: 'Hummer', form: 'teller', ...flasche('Tuborg'),
+    los: ['Oben im Restaurant gibt’s Hummer! Ich frag mal nach einem Tisch.', 'Oben im Restaurant gibt’s Hummer. Immer nur Hot Dogs – heute nicht! Ich geh mal hoch.', 'Oben im Restaurant gibt’s Hummer. Ich reservier uns was, keine Widerrede!'],
+    nein: ['Hummer? Mein Troyer ist seit zwei Wochen ungewaschen, rasiert hab ich mich auch nicht. Ich bleib an Bord.', 'Hummer mit Stoffserviette? Und ich mit Bart und einem Troyer, der von allein steht. Viel zu schnöselig.', 'Haben die da oben eine Kleiderordnung? Mein Troyer hat jedenfalls eine Meinung. Riecht man bis zum Steg.', 'Hummer ist mir zu schnöselig. Ich nehme Nudeln mit Ketchup und sag, es sei Hummer.', 'Weinkarte, Kerzenlicht, und dann ich mit Salz im Bart? Die haben hier einen Ruf zu verlieren.'],
+    da: ['Wenn der Skipper nicht zum Hummer kommt, kommt der Hummer zum Skipper!', 'Hummer zum Mitnehmen! Die Stoffservietten musste ich dalassen.', 'Hummer an Bord! Der Koch hat nur kurz auf den Troyer geguckt und alles eingepackt.'] },
+};
 export const bude = (hafen: string): Speise | undefined => BUDEN[hafen];
 /** Auf Klick aufs Bier; undefined: Hier gibt es nur Bier. Vor den Ochseninseln ist Annie zuständig */
 export function zumBier(hafen: string, nation: string): Speise | undefined {
+  if (STATT[hafen]) return STATT[hafen];
   const s = BUDEN[hafen] ?? LAND[nation], bier = BIER.find(([, h]) => h.includes(hafen))?.[0];
   return hafen === 'ochseninseln' || !s ? undefined : BUDEN[hafen] || !bier ? s : { ...s, ...flasche(bier) };
 }

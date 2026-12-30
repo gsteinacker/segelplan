@@ -22,15 +22,6 @@ const KNEIPEN = {
     'Femø Kro! Da sind wir mal so herrlich versackt. Heute gehen wir nur kurz hin. Ganz kurz.',
     'Morgen früh um sechs legen wir ab. Es sei denn, jemand sagt jetzt „Femø Kro“. … Mist.',
   ]), danach: 'Und Anfang August ist hier das Femø Jazz Festival! Dann swingt die ganze Insel, und ans Ablegen denkt sowieso keiner.' },
-  // Vejrø: das feine Restaurant am Hafen ist dem Skipper zu vornehm (Wunsch des Eigners)
-  vejroe: { foto: undefined, worte: new Spruchbeutel([
-    'Oben im Restaurant gibt es Hummer. Hummer! Mein Troyer ist seit zwei Wochen ungewaschen, rasiert hab ich mich auch nicht. Wir kochen an Bord.',
-    'Hummer mit Stoffserviette. Und ich mit Bart und einem Troyer, der von allein steht. Ich glaube, wir passen da nicht zusammen.',
-    'Haben die da oben eine Kleiderordnung? Mein Troyer hat jedenfalls eine Meinung. Riecht man bis zum Steg.',
-    'Hummer ist mir zu schnöselig. Ich nehme Nudeln mit Ketchup und sag, es sei Hummer.',
-    'Weinkarte, Hummer, Kerzenlicht. Und dann ich, zwei Wochen ohne Dusche, mit Salz im Bart. Lieber nicht, die haben hier einen Ruf zu verlieren.',
-    'Wer will, geht hoch zum Hummer. Ich bleib hier und bewache das Boot. Und die Ravioli-Dose.',
-  ]), danach: 'Andererseits … wenn ich mich rasiere und den Troyer auf links drehe? Nee. Ravioli.' },
 } satisfies Record<string, { foto?: string; worte: Spruchbeutel<string>; danach?: string }>;
 
 export function neu(wo: keyof typeof KNEIPEN): Scherz {
