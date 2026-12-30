@@ -381,6 +381,7 @@ Wunsch vom 2026-12-28: Wer lieber übt als frei fährt, soll genauso viel Freude
 - [x] **O13 Übungsschleuse wird „Fördeby Schleuse“** (Wunsch des Eigners, 2026-12-30): erledigt am 2026-12-30, liegt am Ostrand von Fördeby mit Kanal und Binnensee (ADR 0049).
 - [ ] **O14 Muring verständlicher** (2026-12-30): Beim Aufnehmen der Muringleine zeigt Enno, wo man tippen muss („aufnehmen“ in der Leinentafel); mit O3.
 - [ ] **O15 Römisch-katholisch anlegen** (Idee vom 2026-12-30, wie in Griechenland): Buganker fallen lassen und rückwärts an die Pier, genug Kette stecken; Ablegen am Anker heraus, gekreuzte Ankerketten der Nachbarn. Gut mit einem Revier Ionisches Meer (L8).
+- [ ] **O16 Ankertraining** (Idee vom 2026-12-30): Ankern unter mehreren Liegern, vor allem römisch-katholisch an der Pier: den Anker so legen, dass die eigene Kette nicht über die der Nachbarn läuft (gerade zurücksetzen, Ankerplatz vor dem eigenen Liegeplatz wählen). Liegt sie doch darüber, gibt es beim Ankerauf Ärger mit dem Nachbarn.
 - [ ] **O5 Nachbesprechung und Bewertung:** eigene Spur neben der Vorführung, die zwei Momente, auf die es ankam.
 - [ ] **O6 Dranbleiben:** Lernpfade, kleine Fahrten, Aufgabe des Tages, passende Übung nach einem missglückten Anlegen.
 
