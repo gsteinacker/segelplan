@@ -57,6 +57,13 @@
 .sb-flach { fill: none; stroke: none; }
 .sb-punkt { fill: var(--acc); stroke: #0b2030; }
 
+/* Liegeplätze eines Hafens (Schalter „liegeplaetze“): Knöpfe oben auf der Kachel, Menü am Kartenpunkt */
+.sb-kplaetze { position: relative; }
+.sb-plaetze { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.sb-plaetze .sb-platz, .rk-plaetze .sb-platz { pointer-events: auto; padding: 4px 10px; border: 0; border-radius: 8px; background: rgba(11, 32, 48, .82); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sb-platz:hover, .sb-platz:focus-visible { background: var(--acc); color: #06202c; }
+.sb-platz.an { background: var(--gold); color: #2a1d00; }
+.rk-plaetze { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px; background: rgba(12, 31, 46, .9); transform: translate(-50%, 14px); }
 /* Revier: Karte, Filter, Häfen */
 .sb-grosskarte { position: relative; height: 300px; margin: 0 -16px; overflow: hidden; background: var(--sb-wasser); }
 #startbild .rk-punkt { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; color: #fff; }

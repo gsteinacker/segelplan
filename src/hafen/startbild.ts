@@ -13,7 +13,7 @@ import { BELEGUNGEN } from './belegung';
 import { noten } from './bootsnoten';
 import { gehtNicht, HARBOR_LESSONS } from './lessons';
 import { ERFUNDEN, ladePlan, PLANS } from './plans';
-import { beschrifte, hafenName, istBucht, LAND, ladeReviere, nebenplatz, type Revier } from './revierkarte';
+import { beschrifte, hafenName, istBucht, LAND, ladeReviere, liegeplaetze, nebenplatz, type Revier } from './revierkarte';
 import { bft, compassName, lektionenGeschafft, lektionsSterne, type startleiste, type Wahl } from './startleiste';
 import { uebungsskizze } from './aufgabenskizzen';
 import { THEMEN, themaVon, verb, type Thema } from './uebungsthemen';
@@ -112,7 +112,16 @@ export function startbild(o: Opt): Startbild {
     Object.assign(b.dataset, p.daten);
     return b;
   }
-  const hafenKachel = (id: string) => kachel({ bild: HAFENBILD[id], titel: ohneArt(id), unter: merkmale(id), an: warHafen && L.stand().hafen === id, daten: { hafen: id } }, () => fahre({ hafen: id, modus: 'frei', lektion: null }));
+  /** Knöpfe für die Liegeplätze eines Hafens (Schalter „liegeplaetze“); der aktuelle ist markiert */
+  const platzKnoepfe = (id: string, cls: string) => el('div', { class: cls, role: 'group', 'aria-label': `Liegeplatz in ${ohneArt(id)}` }, ...liegeplaetze(id).map((p) => {
+    const b = knopf(`sb-platz${warHafen && L.stand().hafen === p.id ? ' an' : ''}`, () => fahre({ hafen: p.id, modus: 'frei', lektion: null }), p.liegeplatz!.name);
+    b.dataset.platz = p.id; return b;
+  }));
+  const hafenKachel = (id: string): HTMLElement => {
+    const plaetze = liegeplaetze(id);
+    const k = kachel({ bild: HAFENBILD[id], titel: ohneArt(id), unter: merkmale(id), an: warHafen && plaetze.concat(PLANS.filter((p) => p.id === id)).some((p) => L.stand().hafen === p.id), daten: { hafen: id } }, () => fahre({ hafen: id, modus: 'frei', lektion: null }));
+    return plaetze.length > 1 ? el('div', { class: 'sb-kplaetze' }, k, platzKnoepfe(id, 'sb-plaetze')) : k;
+  };
   const ueber = (titel: string, rechts?: Node | string) => el('div', { class: 'sb-h' }, el('h2', {}, titel), rechts ? el('div', { class: 'sb-rechts' }, rechts) : null);
 
   // ── Wählen ──
@@ -218,7 +227,14 @@ export function startbild(o: Opt): Startbild {
         const [lon, lat] = r.haefen[i]; let x = (((lon - w) / (e - w)) * r.breit - a.x) / a.f; const y = (((n - lat) / (n - s)) * r.hoch - a.y) / a.f;
         while (orte.some(([p, q]) => Math.hypot(p - x, q - y) < 11)) x += 6; // alter Hafen und Marina am selben Ort: nebeneinander
         orte.push([x, y]);
-        const p = knopf(`rk-punkt${ankert(i) ? ' bucht' : ''}${warHafen && L.stand().hafen === i ? ' an' : ''}`, () => fahre({ hafen: i, modus: 'frei', lektion: null }), el('i'), el('span', {}, ohneArt(i)));
+        const mehr = liegeplaetze(i).length > 1;
+        const p = knopf(`rk-punkt${ankert(i) ? ' bucht' : ''}${warHafen && L.stand().hafen === i ? ' an' : ''}`, () => {
+          if (!mehr) return fahre({ hafen: i, modus: 'frei', lektion: null });
+          // mehrere Liegeplätze: kleines Menü am Punkt
+          const offen = karte.querySelector('.rk-plaetze'); offen?.remove();
+          if (offen?.getAttribute('data-hafen') === i) return;
+          const m = platzKnoepfe(i, 'rk-plaetze'); m.dataset.hafen = i; m.style.left = `${x}px`; m.style.top = `${y}px`; karte.append(m);
+        }, el('i'), el('span', {}, ohneArt(i)));
         p.dataset.hafen = i; p.tabIndex = -1; p.style.left = `${x}px`; p.style.top = `${y}px`; // mit der Tastatur wählt man die Kacheln
         karte.append(p);
       }
