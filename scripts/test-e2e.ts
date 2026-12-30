@@ -2724,6 +2724,35 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenLiegeplaetze() {
+    // Prototyp „liegeplaetze“ (ADR 0042): ausgeschaltet zwei Häfen wie bisher; eingeschaltet Flensburg einmal, Liegeplatz auf Kachel und Kartenpunkt wählbar
+    for (const probe of ['', '&probe=liegeplaetze']) {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 1280, height: 800 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352${probe}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.waitForSelector('[data-revier=foerde]');
+      await page.evaluate(() => document.querySelector<HTMLElement>('[data-revier=foerde]')!.click());
+      await page.waitForSelector('.sb-grosskarte .rk-punkt'); await sleep(300);
+      const s = await page.evaluate(() => ({
+        kacheln: [...document.querySelectorAll<HTMLElement>('.sb-blatt .sb-k[data-hafen^=flensburg]')].map((k) => k.dataset.hafen).join(),
+        punkte: document.querySelectorAll('.rk-punkt[data-hafen^=flensburg]').length,
+        plaetze: [...document.querySelectorAll('.sb-blatt .sb-platz')].map((b) => b.textContent).join(),
+      }));
+      if (!probe) { ok(s.kacheln === 'flensburg,flensburg-museum' && s.punkte === 2 && !s.plaetze, `aus: zwei Häfen wie bisher (${JSON.stringify(s)})`); await page.close(); continue; }
+      ok(s.kacheln === 'flensburg' && s.punkte === 1 && s.plaetze === 'Hafenspitze,Museumshafen', `an: ein Hafen mit zwei Liegeplätzen (${JSON.stringify(s)})`);
+      const menue = await page.evaluate(() => { document.querySelector<HTMLElement>('.rk-punkt[data-hafen=flensburg]')!.click(); return [...document.querySelectorAll('.rk-plaetze .sb-platz')].map((b) => b.textContent).join(); });
+      ok(menue === 'Hafenspitze,Museumshafen', `an: Kartenpunkt zeigt die Liegeplätze (${menue})`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('.sb-blatt .sb-platz[data-platz=flensburg-museum]')!.click());
+      await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'flensburg-museum', { timeout: 30000 });
+      ok(true, 'an: Liegeplatz auf der Kachel führt in den Museumshafen');
+      ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
   async hafenBelegung() {
     // Belegung (ADR 0035): neben dem Hafen wählen, mehr Boote im Bild, andere Aufgaben; steht in der Adresse
     await Promise.all([[1280, 800], [390, 844]].map(async ([w, h]) => {
