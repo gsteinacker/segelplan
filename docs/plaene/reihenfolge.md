@@ -259,6 +259,7 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [ ] **H19 Gaffelkutter nach Art von William Fife** (Auswahl vom 2026-12-28): Vorbilder wie „Moonbeam III“ (1903) und „Mariquita“ (1911) sind zum Anlegen viel zu groß. Erst als Lieger oder unter Segeln in der Ferne, später ein kleiner Kutter um 12 m zum Selbstfahren.
 - [x] **H20 Leine als „Bucht“** (2026-12-29): an beiden Seiten, achtern und vorn, mit „dicht“, „fieren“ und „los“; Schalter ausgebaut. Dazu sagt die Crew in Sprechblasen, was nicht geht (Zug über 1,5 kN, zu viel Fahrt, zu weit weg, Leine zu kurz, Segel unter Druck, alle an Land).
 - [ ] **H21 Dalben statt Nachbar:** Liegt an der Traube ein Dalben neben der Klampe, legt die Crew beim freien Fahren die Leine dorthin statt auf das Nachbarboot (Hindeloopen, Medemblik, Veere, Vlissingen, Langballigau; mit Aufgabe richtig). Liste `BEKANNT` in `scripts/test-leinen.ts`.
+- [ ] **H22 Leinen nachträglich auf Slip legen** (Idee vom 2026-12-30): Eine schon belegte Leine (Vor-, Achterleine, Spring) per Tipp auf Slip umlegen, damit man vor dem Ablegen von Bord aus loswerfen kann, ohne dass jemand an Land muss.
 
 ## I. Üben: Lektionen und Vorführungen
 
