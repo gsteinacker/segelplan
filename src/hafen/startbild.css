@@ -207,3 +207,78 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 /* „Was üben wir?“: frei fahren und die Hafenauswahl stehen abgesetzt unter den Manövern */
 .sb-ohne { margin-top: 26px; padding-top: 4px; border-top: 1px solid rgb(255 255 255 / .16); }
 @media (min-width: 900px) { .sb-ohne .sb-raster { grid-template-columns: repeat(2, minmax(0, 280px)); } }
+
+/* Neue Startseite (Schalter hafenkino-start): Logo links, Suche im Kopf, Leiste der Segelschule, Reihen zum Wischen */
+.sb-neu[data-seite=start] .sb-kopf h1 { grid-column: 1; grid-row: 1; justify-self: start; text-align: left; }
+.sb-kopfsuche:empty { display: none; }
+.sb-kopfsuche { grid-column: 2; grid-row: 1; width: min(420px, 40vw); }
+.sb-kopfsuche .sb-suche { margin: 0; max-width: none; }
+#startbild .sb-logo { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: inherit; text-decoration: none; font-size: 19px; }
+.sb-neu .sb-h a, .sb-neu .sb-mehr { color: var(--acc); font-weight: 600; font-size: 14px; text-decoration: none; }
+#startbild .sb-mehr { min-height: 36px; padding: 0 2px; border: 0; background: none; }
+.sb-schule { display: flex; align-items: stretch; gap: 10px; margin: 8px 0 4px; padding: 10px 12px; border-left: 5px solid var(--gold); border-radius: 16px; background: #13263a; color: #e6f0fa; }
+#startbild .sb-wer { display: flex; flex-direction: column; justify-content: center; min-width: 150px; color: inherit; text-decoration: none; }
+.sb-wer b { color: var(--gold); font-size: 16px; }
+.sb-wer small, .sb-app small { color: #9db6c7; font-size: 12.5px; }
+.sb-apps { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#startbild .sb-app { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px; border: 1px solid rgba(140, 190, 240, .18); border-radius: 10px; background: rgba(255, 255, 255, .06); color: inherit; text-decoration: none; }
+.sb-app img { flex: none; width: 52px; height: 38px; border-radius: 7px; object-fit: cover; }
+.sb-app b, .sb-spende b { display: block; font-size: 15px; }
+#startbild .sb-spende { display: flex; flex-direction: column; justify-content: center; margin-left: 6px; padding: 6px 16px; border-radius: 12px; background: #ffc439; color: #142c5c; text-decoration: none; white-space: nowrap; }
+.sb-spende small { font-size: 12px; }
+#startbild .sb-spende:hover { background: #ffd163; }
+@media (hover: hover) { #startbild .sb-app:hover { background: rgba(51, 225, 255, .12); } }
+.sb-reihe { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 240px); gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: 4px; }
+.sb-reihe > * { scroll-snap-align: start; }
+.sb-reihe.sb-neues { grid-auto-columns: calc((100% - 20px) / 3); }
+#startbild .sb-neu { height: 190px; color: #fff; text-decoration: none; }
+.sb-neu .sb-text b { font-size: 17px; }
+.sb-auszug { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.3; }
+.sb-neu .sb-auszug { color: #d3e2eb; }
+.sb-neu .sb-weiter { color: var(--acc); font-weight: 600; }
+.sb-k.erste .sb-marke { background: #3dff9a; color: #06202c; }
+.sb-k .sb-sterne { display: block; color: var(--gold); }
+.sb-uebreihe .sb-k.gross { height: 132px !important; }
+.sb-uebreihe .sb-k.gross .sb-text { right: 60px; }
+.sb-uebreihe .sb-k.gross b { font-size: 16px; }
+.sb-uebreihe .sb-los { width: 40px; height: 40px; right: 10px; bottom: 10px; }
+#startbild .sb-neukachel { display: none; width: 100%; align-items: center; gap: 12px; margin-top: 12px; padding: 8px; border: 0; border-radius: 16px; background: var(--sb-flaeche); text-align: left; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.sb-neukachel img { flex: none; width: 84px; height: 58px; border-radius: 9px; object-fit: cover; }
+.sb-neukachel > span:nth-child(2) { flex: 1; min-width: 0; }
+.sb-neukachel .sb-marke { position: static; display: inline-block; margin-bottom: 3px; }
+.sb-neukachel b { display: block; font-size: 16px; }
+.sb-neukachel small { display: block; color: var(--sb-leise); }
+.sb-pfeil { font-size: 24px; color: var(--acc); padding: 0 4px; }
+.sb-schleier { position: fixed; inset: 0; z-index: 4; background: rgba(5, 15, 25, .55); }
+.sb-sheet { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 6px 16px calc(14px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--sb-grund); box-shadow: 0 -6px 30px rgba(0, 0, 0, .3); }
+.sb-griff { width: 40px; height: 5px; margin: 4px auto 8px; border-radius: 3px; background: var(--sb-linie); }
+.sb-sheet-kopf { display: flex; justify-content: space-between; align-items: center; }
+.sb-sheet-kopf h2 { margin: 0; font-size: 19px; }
+#startbild .sb-sheet-zu { width: 44px; height: 44px; margin-right: -8px; border: 0; background: none; font-size: 20px; }
+.sb-sheet ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.sb-sheet li + li { border-top: 1px solid var(--sb-linie); }
+#startbild .sb-sheet li a { display: flex; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.sb-sheet li img { flex: none; width: 88px; height: 62px; border-radius: 9px; object-fit: cover; }
+.sb-sheet li b { display: block; font-size: 15.5px; line-height: 1.25; }
+.sb-sheet .sb-auszug { color: var(--sb-leise); }
+.sb-datum { display: block; color: var(--acc); font-weight: 700; font-size: 12.5px; }
+#startbild .sb-alle { display: block; padding: 14px 0 4px; border-top: 1px solid var(--sb-linie); color: inherit; text-align: center; text-decoration: none; }
+body:not(.nacht) #startbild :is(.sb-mehr, .sb-h a, .sb-datum, .sb-pfeil) { color: var(--sb-link); }
+body:not(.nacht) #startbild .sb-neukachel { color: inherit; }
+@media (max-width: 699px) {
+  .sb-neu[data-seite=start] .sb-kopf { grid-template-columns: 1fr auto; }
+  .sb-neu[data-seite=start] .sb-ecke { grid-column: 2; }
+  .sb-kopfsuche { grid-column: 1 / -1; grid-row: 2; width: auto; }
+  .sb-schule { flex-wrap: wrap; padding: 10px; }
+  #startbild .sb-wer { flex-direction: row; align-items: baseline; justify-content: space-between; flex: 1 1 100%; }
+  .sb-apps { gap: 6px; }
+  #startbild .sb-app { flex-direction: column; gap: 4px; padding: 6px 2px; text-align: center; }
+  .sb-app small { display: none; }
+  .sb-app b { font-size: 12.5px; }
+  .sb-app img { width: 44px; height: 32px; }
+  #startbild .sb-spende { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; flex: 1 1 100%; margin: 0; padding: 8px 12px; }
+  .sb-neubereich { display: none; }
+  #startbild .sb-neukachel { display: flex; }
+  .sb-reihe { grid-auto-columns: 165px; margin-right: -16px; padding-right: 16px; }
+}
+@media (min-width: 700px) { .sb-sheet { display: none; } .sb-schleier { display: none; } }

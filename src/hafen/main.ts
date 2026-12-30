@@ -1331,8 +1331,11 @@ feedbackAngaben({
   // das Boot soll beim Schreiben nicht weiterfahren
   anhalten: () => { const vorher = st.paused; setPaused(true); return () => setPaused(vorher); },
 });
+// Klick aufs Logo: Startseite. Läuft ein Spiel, nur den Überblick darüber legen; „Zum Hafen ›“ führt zurück, nichts geht verloren
+const marke = el('a', { class: 'brand', href: LINKS.hafen, title: 'Startseite des Hafenkinos' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren')));
+marke.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button || !startbild) return; e.preventDefault(); oeffneLeiste(); startbild.ueberblick(); });
 topbar.append(
-  el('div', { class: 'brand' }, el('span', { class: 'logo' }, '⚓'), el('div', {}, el('b', {}, 'Hafenkino'), el('small', {}, 'An- und Ablegen, Manövrieren'))),
+  marke,
   camSeg.root, camBtn, planBtn, rafferBtn, el('div', { class: 'grow' }), stelleBtn, neuBtn, pauseBtn, weiterBtn,
 );
 // Alles Einstellbare liegt im Menü ☰, nicht in der Leiste (Auswahl des Eigners, 2026-12-29)

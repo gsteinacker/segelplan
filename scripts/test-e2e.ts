@@ -2067,6 +2067,51 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenStartseiteNeu() {
+    // Schalter „hafenkino-start“: an mit Leiste der Segelschule (ohne Hilfe, mit Spende), Neuigkeiten als Reihe bzw. Kachel mit Blatt, Übungen und Törns in Reihen; aus wie bisher.
+    // Das Logo im Spiel führt in beiden Stellungen auf die Startseite
+    for (const ein of [true, false]) for (const [w, h] of [[1280, 800], [390, 844]] as const) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Startseite ${ein ? 'neu' : 'alt'} ${w}px`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/${ein ? '?probe=hafenkino-start' : ''}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.waitForSelector('#startbild .sb-revier');
+      const s = await page.evaluate(() => {
+        const r = document.getElementById('startbild')!, sicht = (e: Element | null) => !!e && (e as HTMLElement).offsetHeight > 0;
+        const apps = [...r.querySelectorAll<HTMLAnchorElement>('.sb-schule .sb-app')].map((a) => new URL(a.href).pathname);
+        const spende = r.querySelector<HTMLAnchorElement>('.sb-schule [data-spende]');
+        return { leiste: sicht(r.querySelector('.sb-schule')), apps, hilfe: !!r.querySelector('.sb-schule a[href*="hilfe"]'), spende: spende ? `${spende.target}|${spende.rel}|${spende.href.includes('paypal')}` : '',
+          logo: r.querySelector<HTMLAnchorElement>('h1 .sb-logo')?.getAttribute('href') ?? '', reihe: r.querySelectorAll('.sb-neues .sb-neu').length, reiheSicht: sicht(r.querySelector('.sb-neues')),
+          kachel: sicht(r.querySelector('.sb-neukachel')), erste: r.querySelector('.sb-uebreihe .sb-k.erste b')?.textContent ?? '', toerns: [...r.querySelectorAll<HTMLElement>('.sb-toerns .sb-marke')].every((m) => m.textContent === 'Törn'),
+          breiter: r.scrollWidth - r.clientWidth, alt: sicht(r.querySelector('.sb-vorschlaege')) };
+      });
+      if (ein) {
+        ok(s.leiste && s.apps.join() === '/segelschule/,/segelplan/,/kartentisch/' && !s.hilfe && s.spende === '_blank|noopener|true', `${wo}: Leiste mit drei Apps, ohne Hilfe, Spende im neuen Tab (${JSON.stringify(s.apps)}, ${s.spende})`);
+        ok(s.logo === '/hafenkino/' && s.erste === 'Erste Fahrt im Übungshafen' && s.toerns && s.breiter <= 0 && !s.alt, `${wo}: Logo, Übungen mit erster Fahrt, nur Törns in der Törnreihe, nichts ragt hinaus`);
+        ok(w < 500 ? s.kachel && !s.reiheSicht : s.reiheSicht && s.reihe >= 3 && !s.kachel, `${wo}: Neuigkeiten als ${w < 500 ? 'Kachel' : `Reihe (${s.reihe})`}`);
+        if (w < 500) {
+          await page.click('.sb-neukachel'); await sleep(300);
+          const b = await page.evaluate(() => { const sh = document.querySelector<HTMLElement>('.sb-sheet')!; return { auf: !sh.hidden && sh.offsetHeight > 200, n: sh.querySelectorAll('li').length, fokus: sh.contains(document.activeElement), weitere: document.querySelector('.sb-neukachel small')?.textContent }; });
+          ok(b.auf && b.n === 5 && b.fokus && b.weitere === 'und 4 weitere', `${wo}: Blatt mit den letzten 5, Fokus darin, Zahl stimmig (${JSON.stringify(b)})`);
+          await page.keyboard.press('Escape'); await sleep(200);
+          ok(await page.evaluate(() => document.querySelector<HTMLElement>('.sb-sheet')!.hidden && document.activeElement?.classList.contains('sb-neukachel') && !document.getElementById('startbild')!.hidden), `${wo}: Escape schließt das Blatt, Fokus zurück, Überblick bleibt`);
+        }
+      } else ok(!s.leiste && !s.logo && !s.kachel && !s.reiheSicht && s.alt, `${wo}: alte Startseite unverändert`);
+      // Logo im Spiel: Überblick über den Hafen, „Zum Hafen ›“ wieder zurück
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-raster [data-hafen]')!.click());
+      await page.waitForFunction(() => { const b = document.querySelector<HTMLButtonElement>('#startdock .los'); return b && !b.disabled && document.getElementById('wechselbild')!.hidden; }, { timeout: 60000 });
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startdock .los')!.click());
+      await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(500);
+      const marke = await page.evaluate(() => { const a = document.querySelector<HTMLAnchorElement>('#topbar a.brand')!; a.click(); return a.getAttribute('href'); }); await sleep(300);
+      ok(marke === '/hafenkino/' && await page.evaluate(() => !document.getElementById('startbild')!.hidden && location.pathname === '/hafenkino/'), `${wo}: Logo im Spiel öffnet die Startseite`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-zu')!.click()); await sleep(300);
+      ok(await page.evaluate(() => document.getElementById('startbild')!.hidden && document.body.classList.contains('einstellen')), `${wo}: „Zum Hafen ›“ führt zurück in den Hafen`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+      await ctx.close();
+    }
+  },
   async hafenSchleusenStrom() {
     // Schalter „schleuse-strom“: an mit Schützstrahl und Ausstrom und drei Schleusenübungen mehr, aus wie bisher
     for (const ein of [true, false]) {

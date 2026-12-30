@@ -13,14 +13,14 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'kartenZoom', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
-  hafen: ['hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenDampfer', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenVerkehr', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
+  hafen: ['hafenStart', 'hafenStartbild', 'hafenStartseiteNeu', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenDampfer', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenVerkehr', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
   segelplan: ['segelplanAufgaben', 'segelplanDiagnose'],
 } as const;
 const ALLE_E2E: string[] = Object.values(E2E).flat();
 
 /** Browser-Tests, die nur auf dem eigenen Rechner laufen, nicht in der CI: 3D-Bild (dort ohne Grafikkarte zu
  *  langsam und unzuverlässig) und Referenzläufe, deren Kartenebene je Prozessor in der letzten Stelle abweicht */
-export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenStartbild', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon', 'segelplanAufgaben', 'segelplanDiagnose'];
+export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenStartbild', 'hafenStartseiteNeu', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon', 'segelplanAufgaben', 'segelplanDiagnose'];
 
 /** Tests, die Zeit oder Bilder je Sekunde messen: nie neben anderen (scripts/nebeneinander.ts) */
 export const E2E_ALLEIN: readonly string[] = ['hafenStufen', 'hafenLaden', 'hafenGross', 'hafenBootsfeld'];
@@ -46,7 +46,7 @@ const REGELN: [RegExp, Wahl][] = [
   [/^scripts\/(hafen-maengel\.ts|data\/hafen-maengel\.json)$/, ['node:hafen']],
   [/^scripts\/(data\/|shot\.mjs$)/, []],
   [/^scripts\/golden\//, [...E2E.karte]],
-  [/^(scripts\/(seo|haefenliste)|src\/segelschule\/neues)\.ts$/, [...E2E.seiten]], // beim Bau in die Seiten eingesetzt (vite.config.ts), nicht importiert
+  [/^(scripts\/(seo|haefenliste)|src\/segelschule\/neues)\.ts$/, [...E2E.seiten, 'hafenStartseiteNeu']], // beim Bau in die Seiten eingesetzt (vite.config.ts), nicht importiert
   [/^segelschule\/bilder\/(haefen|boote)\/|^scripts\/data\/startbilder\.json$/, ['hafenStartbild']],
   [/^segelschule\/bilder\//, ['neues', 'verlinkung']],
 ];

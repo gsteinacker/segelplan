@@ -13,6 +13,7 @@ export interface Schalter {
 export const SCHALTER = {
   'schleuse-strom': { name: 'Kräftiger Strom beim Schleusen und Schleusenübungen', an: false, seit: '2026-12-30' },
   'schleuse-foerdeby': { name: 'Die Übungsschleuse liegt in Fördeby, mit Kanal den Hang hinauf', an: false, seit: '2026-12-30' },
+  'hafenkino-start': { name: 'Neue Startseite im Hafenkino: Apps der Segelschule, Neuigkeiten, Übungen und Törns in Reihen', an: false, seit: '2026-12-30' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
 const LISTE: Record<string, Schalter> = SCHALTER;
