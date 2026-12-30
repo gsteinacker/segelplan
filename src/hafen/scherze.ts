@@ -52,7 +52,7 @@ export interface Scherz {
 }
 interface Ort { /** für die Vorführung über die Adresse: ?scherz=id */ id: string; hafen: string; ort: [number, number]; /** ab hier laden (m) */ nah: number; /** und erst dann laden */ wenn?: (b: Buehne) => boolean; laden: () => Promise<{ neu: () => Scherz }> }
 
-const kneipe = (wo: 'foxandhounds' | 'marina' | 'lyoe' | 'femoe') => () => import('./scherze/kneipen').then((m) => ({ neu: () => m.neu(wo) }));
+const kneipe = (wo: 'foxandhounds' | 'marina' | 'lyoe' | 'femoe' | 'vejroe') => () => import('./scherze/kneipen').then((m) => ({ neu: () => m.neu(wo) }));
 const sprich = (wo: string) => () => import('./scherze/worte').then((m) => ({ neu: () => m.gespraech(wo) }));
 const fest = (b: Buehne) => b.festeLeinen >= 2;
 const ORTE: Ort[] = [
@@ -62,6 +62,7 @@ const ORTE: Ort[] = [
   { id: 'marina', hafen: 'soenderborg', ort: [0, 0], nah: 2000, laden: kneipe('marina') },
   { id: 'lyoe', hafen: 'lyoe', ort: [0, 0], nah: 2000, laden: kneipe('lyoe') },
   { id: 'femoe', hafen: 'femoe', ort: [0, 0], nah: 2000, laden: kneipe('femoe') },
+  { id: 'vejroe', hafen: 'vejroe', ort: [0, 0], nah: 2000, laden: kneipe('vejroe') },
   { id: 'willkommhoeft', hafen: 'wedel', ort: [1488, -439], nah: 1000, laden: () => import('./scherze/willkommhoeft') },
   { id: 'grill', hafen: 'stoncica', ort: [-300, -300], nah: 900, wenn: (b) => b.ankert, laden: () => import('./scherze/konoba') },
   { id: 'veere', hafen: 'veere', ort: [0, 0], nah: 2000, wenn: fest, laden: sprich('veere') },
