@@ -686,7 +686,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter der Einfahrt führt das Fahrwasser zwischen Stadtkai und roten Baken nach Süden, neben den Baken wird es flach. Der Strom quer vor der Einfahrt fehlt, die Fähre fährt nicht. ${OSTSEE}`,
   },
   {
-    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', laden: () => import('./faaborg.json'), naturufer: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'faaborg', stadtkai: true, name: 'Faaborg (Westbecken)', liegeplatz: { hafen: 'faaborg', name: 'Westbecken' }, laden: () => import('./faaborg.json'), naturufer: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
     // von Süden durch die gebaggerte Rinne zwischen den Molenköpfen
     start: { x: -12, y: -262, psiDeg: 105 },
     box: [55, -118], boxText: 'im mittleren Becken',
@@ -696,7 +696,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Von Süden geht es zwischen den Molenköpfen ins mittlere Becken. ${OSTSEE}`,
   },
   {
-    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', laden: () => import('./faaborg.json'), naturufer: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'faaborg-stadt', stadtkai: true, name: 'Faaborg (Stadthafen)', liegeplatz: { hafen: 'faaborg', name: 'Stadthafen' }, laden: () => import('./faaborg.json'), naturufer: true, fachwerk: 0.4, einzelhaus: FAABORG_HAUS, schiffe: FAABORG_SCHIFFE, pflaster: FAABORG_PFLASTER, dunst: 0.0005, flaggen: DK_FLOTTE,
     // von Südwesten zwischen Westmole und Wellenbrecher in den Yderhavn, dann nach Norden ins alte Becken unterhalb der Altstadt
     start: { x: 120, y: -345, psiDeg: 42 },
     startAufgabe: { x: 250, y: -200, psiDeg: 100 },
@@ -707,7 +707,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Hinter dem Becken liegt die Altstadt mit dem gelben Klokketårn. Die Fähren nach Lyø, Avernakø und Søby liegen fest am Anleger, die Tiefen sind geschätzt. ${OSTSEE}`,
   },
   {
-    id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', liegeplatz: { hafen: 'middelfart', name: 'Gammel Havn' }, laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
     // aus dem Snævringen von Nordosten zwischen dem grünen Feuer und der langen Mole hinein
     start: { x: -90, y: 130, psiDeg: 222 },
@@ -719,7 +719,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Der alte Hafen von 1837 ist heute ein Kulturhafen für Holzboote. Im Snævringen läuft oft kräftiger Strom quer zur Einfahrt; stell ihn dir unter „Böen, Strom“ ein. Tiefe im Becken: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', liegeplatz: { hafen: 'middelfart', name: 'Nyhavn' }, laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
     start: { x: 420, y: -70, psiDeg: -35 },
     fairways: [{ line: [[420, -70], [520, -150], [546, -195], [549, -220], [558, -262]], w: 14, depth: 4 }],
@@ -736,7 +736,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Kleiner Hafen am Waldrand gleich neben der alten Lillebæltbrücke. Die Einfahrt ist schmal und flach. Im Snævringen läuft oft kräftiger Strom; stell ihn dir unter „Böen, Strom“ ein. ${OSTSEE}`,
   },
   {
-    id: 'middelfart-marina', name: 'Middelfart (Marina)', laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'middelfart-marina', name: 'Middelfart (Marina)', liegeplatz: { hafen: 'middelfart', name: 'Marina' }, laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // vom Fænøsund aus Nordwest hinter die lange Mole mit dem grünen Feuer; nördlich davon ist es flach
     start: { x: -330, y: 60, psiDeg: -8 },
     fairways: [{ line: [[-330, 60], [-150, 22], [-60, 45], [60, 40], [130, -10], [190, -60]], w: 24, depth: 3 }],
@@ -802,24 +802,19 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Kleiner Fischer- und Yachthafen in der Mündung der Langballigau. Die Seebrücke vor der Einfahrt gehört den Ausflugsschiffen. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
   },
   {
-    id: 'gelting', name: 'Gelting-Mole', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), abstellplatz: GELTING_PARK, parkflaeche: GELTING_FLAECHE, hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
-    offenesDeck: [[588, 173]], prahm: [[531, 319]], // Terrasse und Lastkahn drüben in Wackerballig
-    start: { x: 130, y: 150, psiDeg: -125 },
-    fairways: [{ line: [[130, 150], [45, -10], [-5, -80], [-48, -103], [-85, -135], [-180, -135]], w: 20, depth: 3 }],
-    box: [-75, -195], boxText: 'an einem der langen Stege',
-    quay: [-200, -121], quayText: 'am Steg innen an der Mole',
-    hinweis: `Früher legte hier die Fähre nach Faaborg ab, heute liegen Yachten in ihrem Becken. Tiefe im Hafen: 2,50 bis 3,50 m laut Hafenangabe. ${OSTSEE}`,
-  },
-  {
-    id: 'wackerballig', name: 'Wackerballig', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND, engstelle: true,
-    // Haus auf dem Ponton mit rotem Dach, auf der Westseite eine Terrasse; vor der Einfahrt liegt ein alter Lastkahn als Wellenbrecher (Luftbild DOP20)
+    // Gelting-Mole und Wackerballig in einer Szene mit gemeinsamem Start in der Bucht (vorher zwei Einträge, Wunsch des Eigners); alter Link ?hafen=wackerballig führt hierher
+    id: 'gelting', name: 'Gelting-Mole und Wackerballig', land: 'DE', ostsee: true, laden: () => import('./gelting.json'), abstellplatz: GELTING_PARK, parkflaeche: GELTING_FLAECHE, hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE, windraeder: GELTING_WIND,
+    // Wackerballig: Haus auf dem Ponton mit rotem Dach, auf der Westseite eine Terrasse; vor der Einfahrt liegt ein alter Lastkahn als Wellenbrecher (Luftbild DOP20)
     offenesDeck: [[588, 173]], prahm: [[531, 319]],
     gastro: [{ art: 'tische', x: 585, y: 168.5, n: 4, a: [3.2, 0.2], m: 3, b: [0, 2.9], platte: '#8a8f92', gaeste: 0.4 }],
-    start: { x: 400, y: 200, psiDeg: 40 },
-    fairways: [{ line: [[400, 200], [478, 262], [515, 292], [545, 305], [582, 312], [587, 260]], w: 14, depth: 2.8 }],
-    box: [625, 250], boxText: 'an einem der drei Stege',
-    quay: [605, 335], quayText: 'am Steg innen an der Nordmole',
-    hinweis: `Inselhafen: Eine rund 250 m lange Brücke führt vom Strand hinüber. Ringsum ist die Geltinger Bucht flach. Tiefe im Hafen: Richtwert. ${OSTSEE}`,
+    start: { x: 265, y: 175, psiDeg: 180 },
+    fairways: [
+      { line: [[265, 175], [130, 150], [45, -10], [-5, -80], [-48, -103], [-85, -135], [-180, -135]], w: 20, depth: 3 },
+      { line: [[265, 175], [400, 200], [478, 262], [515, 292], [545, 305], [582, 312], [587, 260]], w: 14, depth: 2.8 },
+    ],
+    box: [-75, -195], boxText: 'an einem der langen Stege der Gelting-Mole',
+    quay: [-200, -121], quayText: 'am Steg innen an der Mole',
+    hinweis: `Zwei Häfen in der Geltinger Bucht: Im Westen die Gelting-Mole, wo früher die Fähre nach Faaborg ablegte, im Osten der Inselhafen Wackerballig, zu dem eine rund 250 m lange Brücke vom Strand führt. Ringsum ist die Bucht flach. Tiefe an der Mole 2,50 bis 3,50 m laut Hafenangabe, in Wackerballig Richtwert. ${OSTSEE}`,
   },
   {
     id: 'schleimuende', name: 'Schleimünde', land: 'DE', ostsee: true, laden: () => import('./schleimuende.json'), hausfarben: ZIEGEL_FARBEN, naturufer: true, dunst: 0.0005, flaggen: FOERDE,
@@ -991,7 +986,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Bleib genau zwischen den Pricken: Die Rinne ist nur etwa 10 m breit und 2 m tief, daneben wird es sofort flach. In Wirklichkeit versandet sie zeitweise. ${OSTSEE}`,
   },
   {
-    id: 'svendborg', stadtkai: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'svendborg', stadtkai: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Bogenmole)', liegeplatz: { hafen: 'svendborg', name: 'Bogenmole' }, laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: SVENDBORG_BAUTEN, boxkai: SVENDBORG_BOXKAI, laengs: SVENDBORG_LAENGS,
     // aus dem Svendborgsund (tiefe Rinne im Osten) durch die Lücke zwischen Bogenmole und Wellenbrecher
     start: { x: 190, y: -110, psiDeg: 183 },
@@ -1002,7 +997,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Im Svendborgsund läuft oft kräftiger Strom, der hier fehlt. ${OSTSEE}`,
   },
   {
-    id: 'svendborg-stadt', stadtkai: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'svendborg-stadt', stadtkai: true, pflaster: SVENDBORG_PFLASTER, schiffe: SVENDBORG_SCHIFFE, ohnePlaetze: SVENDBORG_KAI, einzelhaus: SVENDBORG_HAUS, name: 'Svendborg (Stadthafen)', liegeplatz: { hafen: 'svendborg', name: 'Stadthafen' }, laden: () => import('./svendborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     wahrzeichen: SVENDBORG_BAUTEN, boxkai: SVENDBORG_BOXKAI, laengs: SVENDBORG_LAENGS,
     // aus dem Svendborgsund östlich um Frederiksø mit den Werften herum in den Nordre Havn vor der Altstadt
     start: { x: 760, y: 610, psiDeg: 122 },
@@ -1765,7 +1760,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Das Naviduct verbindet das Markermeer mit dem IJsselmeer: Oben schleusen die Boote, darunter fährt die Straße hindurch. Der Wasserstand ändert sich kaum. Dargestellt ist die westliche Kammer (Modell). Die Stadt mit dem alten Hafen ist ein eigener Eintrag. Tiefen sind Richtwerte.',
   },
   {
-    id: 'medemblik', stadtkai: true, name: 'Medemblik (Stadthafen)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik', stadtkai: true, name: 'Medemblik (Stadthafen)', liegeplatz: { hafen: 'medemblik', name: 'Stadthafen' }, land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Bonifaciuskerk: Lage aus OpenStreetMap, Gesamthöhe rund 63 m nach Verzeichnissen, Aufteilung geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -649.5, y: 116, psiDeg: 8, b: 8, h: 42, helm: 21, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
     // Einfahrt und Oosterhaven bleiben frei: Liegeplätze im Middenhaven, im Westerhaven und in der Marina
@@ -1785,7 +1780,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: MEDEMBLIK,
   },
   {
-    id: 'medemblik-marina', stadtkai: true, name: 'Medemblik (Marina)', land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
+    id: 'medemblik-marina', stadtkai: true, name: 'Medemblik (Marina)', liegeplatz: { hafen: 'medemblik', name: 'Marina' }, land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
     // Bonifaciuskerk wie im Stadthafen
     wahrzeichen: [{ art: 'kirchturm', x: -649.5, y: 116, psiDeg: 8, b: 8, h: 42, helm: 21, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
     // vor den Molen des Regatta Centers, Kurs auf die Lücke zwischen grünem und rotem Feuer
@@ -1800,7 +1795,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: MEDEMBLIK,
   },
   {
-    ...LEMMER, id: 'lemmer', name: 'Lemmer',
+    ...LEMMER, id: 'lemmer', name: 'Lemmer', liegeplatz: { hafen: 'lemmer', name: 'Vor der Schleuse' },
     // vom IJsselmeer auf die Einfahrt zwischen roter Tonne und grüner Bake
     start: { x: -330, y: -605, psiDeg: 4 },
     startAufgabe: { x: 140, y: -640, psiDeg: 100 },
@@ -1813,7 +1808,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Durch die Lemstersluis geht es in den Ort: Bei Grün einlaufen, Vor- und Achterleine fest, dann schleust sie dich rund 30 cm nach unten. Dahinter liegen drei Klappbrücken. Wart langsam davor, bis sie öffnen: Das dauert unterschiedlich lange, und manchmal liegen schon Boote vor dir. Näher dran startest du in „Lemmer (im Ort, Schleuse)“. Schleusenzeiten und Brückengeld fehlen.',
   },
   {
-    ...LEMMER, id: 'lemmer-ort', name: 'Lemmer (im Ort, Schleuse)',
+    ...LEMMER, id: 'lemmer-ort', name: 'Lemmer (im Ort, Schleuse)', liegeplatz: { hafen: 'lemmer', name: 'Im Ort' },
     // in der Zijlroede vor den beiden Brücken: Von See aus ist der Weg zur Schleuse weit
     start: { x: -95, y: 449, psiDeg: -20 }, motorStart: true,
     box: [43, 417], boxText: '', quay: [43, 417], quayText: 'am Nordufer der Zijlroede vor der Flevobrug',
@@ -2356,7 +2351,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Schwinge führt aus der Elbe bis vor die Altstadt. Dargestellt ist halbe Tide mit rund 2,5 m Wasser; bei Niedrigwasser fallen die Schwimmstege im echten Hafen trocken. Tiefen sind Richtwerte.',
   },
   {
-    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, seeschiffe: BREMERHAVEN_SEESCHIFFE, einzelhaus: [{ x: 291, y: 41, wand: '#8f4a38', dach: '#4a4d50', h: 12 }], wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
+    id: 'bremerhaven', schwimmstege: true, name: 'Bremerhaven (Neuer Hafen)', liegeplatz: { hafen: 'bremerhaven', name: 'Neuer Hafen' }, land: 'DE', laden: () => import('./bremerhaven.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schiffe: BREMERHAVEN_SCHIFFE, seeschiffe: BREMERHAVEN_SEESCHIFFE, einzelhaus: [{ x: 291, y: 41, wand: '#8f4a38', dach: '#4a4d50', h: 12 }], wahrzeichen: BREMERHAVEN_BAUTEN, windraeder: wind([[3151, 187], [3163, 753], [-647, -3385], [3277, 1391], [-704, -3526], [3602, 443]]),
     // Am Steg vor dem U-Boot liegen im Modell keine Yachten: Er ist der Zugang zum Museumsschiff
     ohnePlaetze: [[162, -250], [167, -257], [172, -265], [177, -273], [182, -281], [187, -289], [191, -297], [196, -305]].map(([x, y]) => ({ x0: x - 5, y0: y - 6, x1: x + 9, y1: y + 6 })),
     // aus der Weser in den Vorhafen
@@ -2372,7 +2367,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     // Weser vor dem Containerterminal, Karte und Tiefen wie überall, Brücken, Kaje und Hallen aus seehafen.json. Schiffe wie in Bremerhaven, dieselben Plätze.
     // Tidenhub 3,8 m wie Bremerhaven (src/physics/tide.ts), Strom geschätzt; der Flutstrom setzt längs der Kaje stromauf
-    id: 'stromkaje', name: 'Bremerhaven (Stromkaje)', land: 'DE', laden: () => import('./stromkaje.json'), dunst: 0.0005, flaggen: ELBE, seehafenVon: 'bremerhaven', nurFrei: true, eben: true,
+    id: 'stromkaje', name: 'Bremerhaven (Stromkaje)', liegeplatz: { hafen: 'bremerhaven', name: 'Stromkaje' }, land: 'DE', laden: () => import('./stromkaje.json'), dunst: 0.0005, flaggen: ELBE, seehafenVon: 'bremerhaven', nurFrei: true, eben: true,
     seeschiffe: STROMKAJE_SCHIFFE, pflaster: [[[40, 1000], [1160, -990], [1160, 1000]]],
     start: { x: 640, y: -480, psiDeg: 119.4 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
@@ -2491,6 +2486,8 @@ export const PLANS: PlanConfig[] = EINTRAEGE.map((e) => Object.defineProperty({ 
 /** Übungshafen (kein Plan nötig) oder schon geladen */
 /** erfundene Häfen, die ohne Plan auskommen */
 export const ERFUNDEN: [string, string][] = [['uebung', 'Fördeby (Übungshafen)'], ['schleuse', 'Fördeby – Schleuse']];
+/** Kennungen früherer Einträge, damit alte Links weiter führen */
+export const FRUEHER: Record<string, string> = { wackerballig: 'gelting' };
 export const planDa = (id: string) => daten.has(id) || !PLANS.some((p) => p.id === id);
 /** Hafenplan holen, gemessene Häuser gleich mit anfordern; beides nur einmal */
 export async function ladePlan(id: string): Promise<void> {

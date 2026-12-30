@@ -31,7 +31,7 @@ const LAND: Record<string, Speise> = {
 const BIER: [string, string[]][] = [
   ['Fuglsang', ['soenderborg', 'soenderborg-stadt', 'dyvig', 'hoeruphav', 'egernsund', 'graasten', 'marinaminde']],
   ['Albani', ['faaborg', 'faaborg-stadt', 'svendborg', 'svendborg-stadt', 'troense', 'thuroebund', 'kerteminde', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'kongebro', 'korshavn']],
-  ['Flens', ['flensburg', 'flensburg-museum', 'langballigau', 'quellental', 'bockholmwik', 'wackerballig', 'schleimuende', 'maasholm']],
+  ['Flens', ['flensburg', 'flensburg-museum', 'langballigau', 'quellental', 'bockholmwik', 'gelting', 'schleimuende', 'maasholm']],
   ['Angeliter Dunkel', ['gelting']],
   ['Astra', ['hamburg', 'wedel', 'stade']],
   ['Beck’s', ['vegesack', 'bremerhaven']],

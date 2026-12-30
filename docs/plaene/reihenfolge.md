@@ -43,10 +43,9 @@ Danach **B** und **C** (Ursachen einmal zentral beheben), dann **E20** Nachtlich
 
 Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich. Alles zurück: [lokal](http://localhost:5173/hafenkino/?probe=aus), [live](https://auguste-von-orust.de/hafenkino/?probe=aus).
 
-Derzeit keiner.
-
 | Schalter | Was | Ein | Aus | Entscheidet |
 |---|---|---|---|---|
+| `liegeplaetze` | Ein Hafen, mehrere Liegeplätze: Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer, Bremerhaven je einmal in der Übersicht, Liegeplatz auf Kachel, Kartenpunkt und in der Startleiste | [lokal](http://localhost:5173/hafenkino/?probe=liegeplaetze), [live](https://auguste-von-orust.de/hafenkino/?probe=liegeplaetze) | [lokal](http://localhost:5173/hafenkino/?probe=aus), [live](https://auguste-von-orust.de/hafenkino/?probe=aus) | Eigner, spätestens 2027-01-29 |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -77,7 +76,7 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 
 - [x] **B1 Zugangsbrücken importieren** (`man_made=bridge`, `bridge=yes` auf Fußwegen): In der Karte vorhanden, vom Import ausgelassen. [Hamburg][hamburg] 53 von 62, [Gruž][gruz] 6 von 6, [Svendborg][svendborg-stadt] 4 von 5, dazu [Bremerhaven][bremerhaven], [Vegesack][vegesack], [Glückstadt][glueckstadt], [Helgoland][helgoland] je 1. Mit Tide neigt sich die Brücke. **Fertig 2026-12-28:** `scripts/import-bruecken.ts` sammelt die Wege aus den Länderauszügen und schreibt `src/hafen/bruecken.json`; Hamburg 62 → 12 lose Stege, Gruž 6 → 0. Brücken von Ufer zu Ufer bleiben weg, sie lägen auf Steghöhe quer in der Durchfahrt. Die Neigung mit der Tide fehlt noch.
 - [x] **B2 Kleine Lücken schließen** (1,5 bis 4 m, vom Vereinfachen der Umrisse): [Vlieland][vlieland], [Lošinj][losinj], [Split][split], [Oudeschild][oudeschild], [Norderney][norderney], [Okuklje][okuklje], [Šipan][sipan], [Sønderborg Yachthafen][soenderborg], [Nyord][nyord], [Gelting][gelting], Teile von [Thurø Bund][thuroebund]. Im Import bis ans Ufer verlängern. **Fertig 2026-12-28** mit demselben Skript: Lücken bis 4 m bekommen ein kurzes Stück Steg.
-- [ ] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`. **Stand 2026-12-28:** Nach B1 und B2 bleiben 24 Häfen mit wenigen losen Stegen (Liste: `npx tsx scripts/hafen-maengel.ts`); wartet auf Fotos (M20).
+- [ ] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Gelting][gelting] (66, -158, 14 m lang, 15 m bis Land; gesehen 2026-12-30 beim Zusammenlegen mit Wackerballig), [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`. **Stand 2026-12-28:** Nach B1 und B2 bleiben 24 Häfen mit wenigen losen Stegen (Liste: `npx tsx scripts/hafen-maengel.ts`); wartet auf Fotos (M20).
 - [x] **B4 Hochhaus auf dem Ponton in [Hamburg][hamburg]** (bei -50, -244, 245 m²): Ohne Höhe in der Karte gibt ihm `geschosse: [4, 6]` vier bis sechs Stockwerke. Häuser im Wasser ohne Höhe überall auf ein Geschoss begrenzen, im Bild und nicht nur im Import. **Fertig 2026-12-28.**
 - [x] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen. **Fertig 2026-12-28:** ohne Höhe in der Karte ein Geschoss (3,4 m).
 - [x] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend. **Fertig 2026-12-28:** Pfähle alle 2,5 m unter jeder Wand über Wasser (`hausPfaehle`).
@@ -526,7 +525,7 @@ Früher Erledigtes steht in `src/segelschule/neues.ts` und in den [Entscheidunge
 [vlieland]: https://auguste-von-orust.de/hafenkino/?hafen=vlieland
 [vlissingen]: https://auguste-von-orust.de/hafenkino/?hafen=vlissingen
 [vordingborg]: https://auguste-von-orust.de/hafenkino/?hafen=vordingborg
-[wackerballig]: https://auguste-von-orust.de/hafenkino/?hafen=wackerballig
+[wackerballig]: https://auguste-von-orust.de/hafenkino/?hafen=gelting
 [wedel]: https://auguste-von-orust.de/hafenkino/?hafen=wedel
 [workum]: https://auguste-von-orust.de/hafenkino/?hafen=workum
 [zierikzee]: https://auguste-von-orust.de/hafenkino/?hafen=zierikzee

@@ -29,7 +29,7 @@ import { Nachtlichter } from '../view/nachtlichter';
 import { Handlampe } from '../view/handlampe';
 import { bugZeichen, gashebel, ruder, segelbild, type Regler, type SegelLage, type Segelzustand } from './steuerstand';
 import { buildHelm, steeringOf, type Steering } from '../view/helmView';
-import { ERFUNDEN, planDa, ladePlan, PLANS } from './plans';
+import { ERFUNDEN, FRUEHER, planDa, ladePlan, PLANS } from './plans';
 import { wechselbild } from './wechselbild';
 import { buildPlanHarbor, schwojen } from './planHarbor';
 import { PILOTS } from './pilots';
@@ -91,6 +91,7 @@ type CamMode = 'oben' | 'achtern' | 'frei';
 const CREW = 2;
 
 const params = new URLSearchParams(location.search);
+if (FRUEHER[params.get('hafen') ?? '']) { params.set('hafen', FRUEHER[params.get('hafen')!]); history.replaceState(null, '', `?${params}${location.hash}`); }
 /** Der Link hat Schalter dieses Geräts umgestellt (?probe=…) */
 const probeNeu = ladeSchalter();
 /** Drehsinn des Propellers: in der Startleiste gewählt, gilt für jedes Boot */
