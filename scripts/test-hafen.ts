@@ -16,6 +16,9 @@ import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, t
 import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
+import { AUFTRAG } from '../src/hafen/lehrer';
+import { REIHENFOLGE } from '../src/hafen/uebungsthemen';
+import { hatSkizze } from '../src/hafen/aufgabenskizzen';
 import { PILOTS } from '../src/hafen/pilots';
 import { Spruchbeutel } from '../src/hafen/bier';
 import { wegAnLand } from '../src/hafen/scherze/landgang';
@@ -110,6 +113,11 @@ if (dran()) {
   report('Bootsnoten', breite.every((v) => v >= 4) && n.flat().every((v) => v >= 1 && v <= 5), `je Balken ${breite.join(', ')} verschiedene Stufen`);
 }
 
+// Übungsauswahl (ADR 0048): Jede Übung steht genau einmal unter einem Thema, mit Auftrag und Skizze
+if (dran()) {
+  const ids = HARBOR_LESSONS.map((l) => l.id), fehlt = ids.filter((i) => REIHENFOLGE.filter((x) => x === i).length !== 1 || !AUFTRAG[i] || !hatSkizze(i)), fremd = REIHENFOLGE.filter((i) => !ids.includes(i));
+  report('Übungsauswahl', !fehlt.length && !fremd.length, `${ids.length} Übungen${fehlt.length ? `; unvollständig: ${fehlt.join()}` : ''}${fremd.length ? `; unbekannt: ${fremd.join()}` : ''}`);
+}
 // Drehzahl zur Hebelstellung (nur Anzeige): Leerlauf in Neutral, Höchstdrehzahl bei Vollgas; keine Prozentangaben mehr in den Lektionen
 if (dran()) {
   const w = [0, 0.3, -0.3, 1].map((v) => drehzahl(b, v)), prozent = HARBOR_LESSONS.filter((l) => l.steps.some((s) => /(voraus|zurück) \([^)]*%/.test(String(s.text)))).map((l) => l.id);

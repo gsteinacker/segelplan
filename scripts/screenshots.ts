@@ -179,6 +179,10 @@ try {
         const w = psi + 0.75; S.camera.position.set(s.x + 24 * Math.cos(w), 4, -(s.y + 24 * Math.sin(w))); S.controls.target.set(s.x, 5.5, -s.y); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
     } },
+    // Segellehrer Enno beim ersten Schritt, Boot am Kai im Übungshafen
+    { name: 'enno', pfad: 'hafenkino/?boot=hr352&hafen=uebung&zeit=tag', clip: { x: 0, y: 0, width: 1040, height: 650 }, tun: async (p) => {
+      await los(p); await p.evaluate(() => (window as any).__hafen.lesson('vorspring')); await sleep(2500);
+    } },
     // Hot Dogs und Bier im Cockpit, dahinter Annies Kiosk
     { name: 'annies-kiosk', pfad: 'hafenkino/?boot=hr352&hafen=ochseninseln&zeit=tag', tun: async (p) => {
       await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' })); await los(p);

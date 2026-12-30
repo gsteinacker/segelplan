@@ -111,7 +111,8 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     if (w.modus === 'lektion' && !w.lektion) w.modus = 'aufgabe';
     const da = hafen().available;
     if (!da.includes(w.aufgabe)) w.aufgabe = da.find((t) => t !== 'frei') ?? 'laengsseits';
-    if (platz !== `${w.hafen}/${w.belegung}/${aufgabe()}` || teil.lage) auslosen();
+    // Mit ausdrücklicher Windrichtung (Übungsauswahl: „drückt dich an den Kai“) gilt genau die
+    if (teil.lage || (teil.windFromDeg === undefined && platz !== `${w.hafen}/${w.belegung}/${aufgabe()}`)) auslosen();
     melde();
     if (teil.hafen) o.wechsel.weg();
   }
@@ -250,6 +251,12 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     get wahl(): Wahl { return { ...w }; },
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
     setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; o.wechsel.weg(); ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeichne(); },
+    /** der gewählte Hafen, auch während eine Übung ausgesucht ist; null, solange sein Plan fehlt. lage: Wind zum Kai bei dieser Aufgabe */
+    hier: () => {
+      if (!planDa(w.hafen)) return null;
+      const h = o.hafen(w.hafen, w.boot, w.belegung), fest = w.lage === 'zufall' || w.lage === 'eigen' ? null : w.lage;
+      return { id: w.hafen, aufgaben: h.available, titel: (t: TaskId) => h.tasks[t].title, fest: !!fest, lage: (t: TaskId) => { if (!['laengsseits', 'ablegen'].includes(t)) return null; const k = ablandigAus(h, boot()); return k === null ? null : fest ?? windlage(k, w.windFromDeg); } };
+    },
     /** Hafen wählen wie auf der Karte (Browser-Test) */
     waehleHafen: (id: string) => setze({ hafen: id }),
     fokus: () => losBtn.focus({ preventScroll: true }),
@@ -266,7 +273,12 @@ const DONE_KEY = 'hafen.lektionen.geschafft';
 export function lektionenGeschafft(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]') as string[]); } catch { return new Set(); }
 }
-export function merkeGeschafft(id: string) {
-  const d = lektionenGeschafft().add(id);
-  try { localStorage.setItem(DONE_KEY, JSON.stringify([...d])); } catch { /* privater Modus */ }
+const STERNE_KEY = 'hafen.lektionen.sterne';
+/** beste Bewertung je Übung; was vor 2026-12-30 geschafft war, hat keine */
+export function lektionsSterne(): Record<string, number> {
+  try { const d = JSON.parse(localStorage.getItem(STERNE_KEY) ?? '{}') as unknown; return d && typeof d === 'object' && !Array.isArray(d) ? d as Record<string, number> : {}; } catch { return {}; }
+}
+export function merkeGeschafft(id: string, sterne: number) {
+  const d = lektionenGeschafft().add(id), s = lektionsSterne();
+  try { localStorage.setItem(DONE_KEY, JSON.stringify([...d])); localStorage.setItem(STERNE_KEY, JSON.stringify({ ...s, [id]: Math.max(s[id] ?? 0, sterne) })); } catch { /* privater Modus */ }
 }

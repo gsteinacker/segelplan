@@ -11,11 +11,13 @@ import { findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset } from '../model/types';
 import { BELEGUNGEN } from './belegung';
 import { noten } from './bootsnoten';
-import { gehtNicht, HARBOR_LESSONS, LESSON_TAGS } from './lessons';
+import { gehtNicht, HARBOR_LESSONS } from './lessons';
 import { ERFUNDEN, ladePlan, PLANS } from './plans';
 import { beschrifte, hafenName, istBucht, LAND, ladeReviere, type Revier } from './revierkarte';
-import { bft, compassName, lektionenGeschafft, type startleiste, type Wahl } from './startleiste';
-import { skizze } from './aufgabenskizzen';
+import { bft, compassName, lektionenGeschafft, lektionsSterne, type startleiste, type Wahl } from './startleiste';
+import { skizze, uebungsskizze } from './aufgabenskizzen';
+import { THEMEN, themaVon, verb, type Thema } from './uebungsthemen';
+import { LEHRER } from './lehrer';
 import { mischer, vorrat, type Toern } from './toerns';
 import { AUFGABEN } from './uebungen';
 import type { TaskId } from './harbor';
@@ -93,7 +95,7 @@ function letzteFahrt(vorlage: Wahl): Wahl | null {
 /** kurze Namen für Kacheln und Taste; die vollen stehen in uebungen.ts */
 const AUFGABE: Record<TaskId, string> = { frei: 'Frei fahren', ablegen: 'Ablegen', laengsseits: 'Längsseits', box: 'In die Box', boje: 'Mooringboje', paeckchen: 'Päckchen', quer: 'Vor die Dalben', traube: 'An die Traube', ankern: 'Ankern' };
 
-type Seite = { art: 'start' } | { art: 'revier'; id: string } | { art: 'boote' } | { art: 'boot'; id: string } | { art: 'lektionen' };
+type Seite = { art: 'start' } | { art: 'revier'; id: string } | { art: 'boote' } | { art: 'boot'; id: string } | { art: 'themen' } | { art: 'thema'; id: string };
 
 export function startbild(o: Opt): Startbild {
   const L = o.leiste, T = L.teile;
@@ -119,7 +121,7 @@ export function startbild(o: Opt): Startbild {
     startet = los; warHafen = true;
     schliesse(); fenster(null);
     L.aendere(teil);
-    if (los) pruefeStart();
+    if (los) pruefeStart(); else if (teil.modus === 'lektion') fenster('aufgabe'); // selbst fahren oder vorführen
   }
   function pruefeStart() {
     const s = L.stand();
@@ -179,15 +181,15 @@ export function startbild(o: Opt): Startbild {
       : kachel({ bild: HAFENBILD.uebung, cls: 'gross', titel: 'Erste Fahrt im Übungshafen', unter: 'Ruder, Gas und Segel in Ruhe ausprobieren' }, () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null, windKn: 5 }, true));
     weiter.append(el('span', { class: 'sb-los', 'aria-hidden': 'true' }, '▶\uFE0E'));
     const vorschlaege = el('div', { class: 'sb-vorschlaege' });
-    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art === 'Lektion' ? 'Übung' : t.art, zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
+    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art === 'Törn' ? t.art : 'Übung', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
     fuelle();
     const mischen = knopf('sb-mischen', () => { angebot = ziehe(6); fuelle(); }, zeichen('mischen'), 'Neu mischen');
     const feld = el('input', { type: 'search', class: 'sb-suche', placeholder: 'Ort suchen', 'aria-label': 'Ort suchen', autocomplete: 'off', value: suche });
     const treffer = el('div', { class: 'sb-raster' }), leer = el('p', { class: 'sb-hin', role: 'status' }), gefunden = el('div', {}, leer, treffer);
     const rest = el('div', { class: 'sb-rest' },
-      el('div', { class: 'sb-oben' }, weiter, el('div', {}, ueber('Törns und Aufgaben', mischen), vorschlaege)),
+      el('div', { class: 'sb-oben' }, weiter, el('div', {}, ueber('Törns und Übungen', mischen), vorschlaege)),
       ueber('Reviere', `${PLANS.length} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? reviere.map(revierKachel) : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
-      ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Übungen', unter: `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'lektionen' }))),
+      ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Übungen', unter: `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'themen' }))),
       kartenQuelle());
     const zeige = () => {
       suche = feld.value.trim();
@@ -253,15 +255,42 @@ export function startbild(o: Opt): Startbild {
       el('p', { class: 'sb-quelle' }, 'Modell: gerechnet mit dem Fahrverhalten im Spiel, im Vergleich der Boote untereinander.'),
       knopf('primary sb-nimm', () => { warHafen = true; schliesse(); fenster('boot'); L.aendere({ boot: id }); }, 'Mit diesem Boot fahren')))];
   }
-  function seiteLektionen(): Node[] {
-    const da = new Set(vorrat().map((t) => t.lektion)), fertig = lektionenGeschafft(), boot = findBoat(L.wahl.boot, HARBOR_BOATS)!;
-    return LESSON_TAGS.flatMap((tag) => {
-      const ls = HARBOR_LESSONS.filter((l) => l.tag === tag && da.has(l.id)); if (!ls.length) return [];
-      return [ueber(tag, `${ls.filter((l) => fertig.has(l.id)).length} von ${ls.length}`), el('div', { class: 'sb-liste' }, ...ls.map((l) => {
-        const nein = gehtNicht(l, boot), b = knopf(`sb-zeile${L.stand().lektion?.id === l.id ? ' an' : ''}`, () => fahre({ modus: 'lektion', lektion: l.id }), el('b', {}, l.title, fertig.has(l.id) ? el('span', { class: 'ue-ok', 'aria-label': 'geschafft' }, ' ✓') : null), el('small', {}, nein ?? l.kurz));
-        b.disabled = !!nein; b.dataset.lektion = l.id; return b;
-      }))];
+  /** Was üben wir? Erst das Manöver (uebungsthemen.ts) … */
+  function seiteThemen(): Node[] {
+    const w = L.wahl, fertig = lektionenGeschafft(), jetzt = w.modus === 'lektion' ? themaVon(w.lektion ?? '')?.id : w.modus === 'aufgabe' ? THEMEN.find((t) => t.aufgaben.includes(w.aufgabe))?.id : 'frei';
+    const zaehle = (t: Thema) => { const n = t.uebungen.filter(([id]) => fertig.has(id)).length, von = t.uebungen.length; return n ? `${n} von ${von} geschafft` : von === 1 ? '1 Übung' : `${von} Übungen`; };
+    const thema = (id: string, name: string, bild: string, unter: string, f: () => void) => { const b = skizzenKachel(bild, name, unter, id === jetzt, f); b.dataset.thema = id; const t = THEMEN.find((x) => x.id === id);
+      // auf dem Rechner ist Platz: gleich zeigen, was dahinter steckt
+      if (t) b.lastElementChild!.append(el('span', { class: 'sb-drin' }, ...t.uebungen.map(([i, n]) => el('span', {}, `${n}${fertig.has(i) ? ' ✓' : ''}`))));
+      return b; };
+    return [el('div', { class: 'sb-uebungen' },
+      thema('frei', 'Frei fahren', skizze('frei'), 'wohin du willst', () => fahre({ modus: 'frei', lektion: null, vorfuehren: false })),
+      ...THEMEN.map((t) => thema(t.id, t.name, t.bild, zaehle(t), () => gehe({ art: 'thema', id: t.id }))))];
+  }
+  function skizzenKachel(bild: string, name: string, unter: Node | string, an: boolean, f: () => void) {
+    const b = knopf(`sb-ue${an ? ' an' : ''}`, f, el('span', { class: 'sb-skizze', 'aria-hidden': 'true', html: bild }), el('span', { class: 'sb-ue-text' }, el('b', {}, name), el('small', {}, unter)));
+    if (an) b.setAttribute('aria-current', 'true');
+    return b;
+  }
+  /** … dann hier im Hafen selbst oder Schritt für Schritt mit Enno */
+  function seiteThema(id: string): Node[] {
+    const t = THEMEN.find((x) => x.id === id)!, w = L.wahl, h = t.aufgaben.length ? L.hier() : null, fertig = lektionenGeschafft(), sterne = lektionsSterne(), boot = findBoat(w.boot, HARBOR_BOATS)!;
+    // Plan des Hafens noch nicht geholt: nachreichen, sobald er da ist
+    if (t.aufgaben.length && !h) void ladePlan(w.hafen).then(() => { const s = weg[weg.length - 1]; if (offen && s.art === 'thema' && s.id === id) zeichneSeite(); }, () => { /* dann nur mit Enno */ });
+    const ort = ohneArt(w.hafen), echt = !ERFUNDEN.some(([i]) => i === w.hafen), hier = t.aufgaben.filter((a) => h?.aufgaben.includes(a)).map((a) => {
+      const lage = h!.lage(a), wind = w.windKn < 1 ? 'kein Wind' : [`${bft(w.windKn)} Bft${h!.fest && lage ? '' : ` aus ${compassName(w.windFromDeg)}`}`, lage ? { ablandig: 'drückt dich vom Kai weg', auflandig: 'drückt dich an den Kai', laengs: 'weht am Kai entlang' }[lage] : ''].filter(Boolean).join(', ');
+      return kachel({ bild: HAFENBILD[w.hafen], titel: `Hier ${echt ? `in ${ort} ` : ''}${verb(a, h!.titel(a))}`, unter: wind, marke: 'Selber machen', an: w.modus === 'aufgabe' && w.aufgabe === a, zeit: w.zeit, cls: 'hier', daten: { aufgabe: a } },
+        () => fahre({ modus: 'aufgabe', aufgabe: a, lektion: null, vorfuehren: false, ...(h!.fest ? {} : { windFromDeg: w.windFromDeg }) }));
     });
+    const enno = el('div', { class: 'sb-enno' }, el('i', { 'aria-hidden': 'true' }, LEHRER[0]), el('div', {}, el('h2', {}, `Mit ${LEHRER} lernen`), el('small', {}, 'Schritt für Schritt im Übungshafen, auf Wunsch macht er es vor')));
+    const uebungen = el('div', { class: 'sb-uebungen' }, ...t.uebungen.map(([i, name]) => {
+      const l = HARBOR_LESSONS.find((x) => x.id === i)!, nein = gehtNicht(l, boot), n = sterne[i];
+      const b = skizzenKachel(uebungsskizze(i), name, nein ?? l.kurz, w.modus === 'lektion' && w.lektion === i, () => fahre({ modus: 'lektion', lektion: i, vorfuehren: false }));
+      if (fertig.has(i)) b.lastElementChild!.append(n ? el('span', { class: 'sb-sterne', role: 'img', 'aria-label': `geschafft, ${n} von 3 Sternen` }, '★'.repeat(n) + '☆'.repeat(3 - n)) : el('span', { class: 'ue-ok', role: 'img', 'aria-label': 'geschafft' }, '✓'));
+      b.disabled = !!nein; b.title = l.title; b.dataset.lektion = i; return b;
+    }));
+    const links = hier.length ? hier : h && t.aufgaben.length ? [el('p', { class: 'sb-hin' }, `In ${ort} gibt es dafür keinen Platz.`)] : [];
+    return [el('div', { class: `sb-thema${hier.length ? ' mit-hier' : ''}` }, ...(links.length ? [el('div', { class: 'sb-hier' }, ...links)] : []), el('div', {}, enno, uebungen))];
   }
 
   function zeichneSeite() {
@@ -269,9 +298,9 @@ export function startbild(o: Opt): Startbild {
     kartenWache?.disconnect(); kartenWache = null;
     const s = weg[weg.length - 1], start = s.art === 'start';
     schule.hidden = !start; zurueckBtn.hidden = start; zuBtn.hidden = !warHafen || !start;
-    titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : 'Übungen';
+    titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : s.art === 'thema' ? THEMEN.find((t) => t.id === s.id)!.name : 'Was üben wir?';
     root.dataset.seite = s.art;
-    inhalt.replaceChildren(...(s.art === 'start' ? seiteStart() : s.art === 'revier' ? seiteRevier(s.id) : s.art === 'boote' ? seiteBoote() : s.art === 'boot' ? seiteBoot(s.id) : seiteLektionen()));
+    inhalt.replaceChildren(...(s.art === 'start' ? seiteStart() : s.art === 'revier' ? seiteRevier(s.id) : s.art === 'boote' ? seiteBoote() : s.art === 'boot' ? seiteBoot(s.id) : s.art === 'thema' ? seiteThema(s.id) : seiteThemen()));
   }
   /** Rollstand je Ebene, damit „Zurück“ dort landet, wo man war */
   const stand: number[] = [];
@@ -310,7 +339,7 @@ export function startbild(o: Opt): Startbild {
   let fensterArt: Fenster | null = null;
   const kasten = el('div', { class: 'sd-fenster', id: 'sd-fenster', role: 'group', hidden: '' }), hinweise = el('div', { class: 'sd-hinweise' }, o.stelle, ...T.hinweise.slice(0, -1)), quellen = el('details', { class: 'sd-quellen' }, el('summary', {}, '© OpenStreetMap-Mitwirkende (ODbL) · nicht zur Navigation · Quellen'), T.hinweise[T.hinweise.length - 1]);
   const tasten = Object.fromEntries((['ort', 'boot', 'wind', 'tag', 'aufgabe'] as Fenster[]).map((f) => {
-    const b = knopf('sd-taste', () => (f === 'tag' ? schalteTag() : fenster(fensterArt === f ? null : f)), zeichen(f === 'aufgabe' ? 'ziel' : f), el('span', {}));
+    const b = knopf('sd-taste', () => (f === 'tag' ? schalteTag() : f === 'aufgabe' && !L.stand().lektion ? (fenster(null), oeffne([{ art: 'themen' }])) : fenster(fensterArt === f ? null : f)), zeichen(f === 'aufgabe' ? 'ziel' : f), el('span', {}));
     b.dataset.fenster = f; if (f !== 'tag') b.setAttribute('aria-controls', 'sd-fenster'); return [f, b];
   })) as Record<Fenster, HTMLButtonElement>;
   const dock = el('section', { id: 'startdock', role: 'dialog', 'aria-label': 'Einstellungen vor dem Start' }, quellen, hinweise, kasten, el('div', { class: 'sd-leiste' }, ...Object.values(tasten)), T.los);
@@ -333,31 +362,25 @@ export function startbild(o: Opt): Startbild {
       return [el('div', { class: 'sd-boote' }, ...ids.map((id) => { const b = findBoat(id, HARBOR_BOATS)!; return kachel({ bild: BOOTSBILD[id], titel: bootsKurz(b), unter: `${zahl(b.hull.loa)} m`, an: id === w.boot, cls: 'boot', daten: { boot: id } }, () => L.aendere({ boot: id })); })),
         el('div', { class: 'sd-kopf' }, el('small', {}, zuletzt.length ? 'zuletzt gefahren' : 'zum Beispiel'), knopf('sb-mischen', () => oeffne([{ art: 'boote' }]), `alle ${HARBOR_BOATS.length} Boote`)), antrieb];
     }
-    const aufgabe = (id: TaskId) => {
-      const frei = id === 'frei', an = frei ? w.modus === 'frei' : w.modus === 'aufgabe' && w.aufgabe === id;
-      const b = knopf(`sd-aufgabe${an ? ' an' : ''}`, () => L.aendere({ vorfuehren: false, ...(frei ? { modus: 'frei' as const } : { modus: 'aufgabe' as const, aufgabe: id }) }), el('span', { 'aria-hidden': 'true', html: skizze(id) }), el('b', {}, AUFGABE[id]));
-      b.setAttribute('aria-pressed', String(an)); b.title = AUFGABEN.find((a) => a.id === id)?.name ?? 'Ohne Aufgabe, wohin du willst'; b.dataset.aufgabe = id;
-      return b;
-    };
+    // nur noch für eine ausgesuchte Übung: selbst fahren oder vorführen. Ausgesucht wird auf der eigenen Seite
     const zeile = (titel: string, unter: string, f: () => void) => knopf('sd-zeile', f, el('span', {}, el('b', {}, titel), el('small', {}, unter)), el('i', { 'aria-hidden': 'true' }, '›'));
-    const uebungen = (titel: string) => zeile(titel, `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, () => oeffne([{ art: 'lektionen' }]));
-    if (s.lektion) return [el('div', { class: 'sd-uebung' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)), T.vorfuehren, uebungen('Andere Übung'), zeile('Frei fahren', 'Übung beenden', () => L.aendere({ vorfuehren: false, modus: 'frei' }))];
-    return [el('div', { class: 'sd-aufgaben' }, ...(['frei', ...AUFGABEN.map((a) => a.id).filter((id) => s.verfuegbar.includes(id))] as TaskId[]).map(aufgabe)), uebungen('Übungen')];
+    return s.lektion ? [el('div', { class: 'sd-uebung' }, el('b', {}, s.lektion.title), el('small', {}, s.lektion.kurz)), T.vorfuehren, zeile('Andere Übung', `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, () => oeffne([{ art: 'themen' }])), zeile('Frei fahren', 'Übung beenden', () => L.aendere({ vorfuehren: false, modus: 'frei' }))] : [];
   }
   function fenster(f: Fenster | null) { fensterArt = f; bewache(); zeichneDock(); }
   function zeichneDock() {
     const w = L.wahl, s = L.stand(), zeit = blendet ?? s.zeit, text: Record<Fenster, string> = {
       ort: ohneArt(s.hafen).replace(/ \(.*/, ''), boot: bootsKurz(findBoat(w.boot, HARBOR_BOATS)!), wind: s.wind.kn ? `${bft(s.wind.kn)} Bft ${compassName(s.wind.von)}` : 'kein Wind',
-      tag: zeitName(zeit), aufgabe: s.lektion ? 'Übung' : w.modus === 'aufgabe' ? AUFGABE[w.aufgabe] : 'Frei' };
+      tag: zeitName(zeit), aufgabe: s.lektion ? 'Übung' : w.modus === 'aufgabe' ? AUFGABE[w.aufgabe] : 'Üben' };
     for (const [f, b] of Object.entries(tasten) as [Fenster, HTMLButtonElement][]) {
       const t = b.querySelector('span:last-child')!; if (t.textContent !== text[f]) t.textContent = text[f];
       b.classList.toggle('an', f === fensterArt);
       if (f === 'tag') { b.disabled = !!s.lektion; b.title = s.lektion ? 'Das legt die Übung fest' : `Auf ${zeitName(naechste(zeit))} umschalten`; } else b.setAttribute('aria-expanded', String(f === fensterArt));
-      b.setAttribute('aria-label', `${{ ort: 'Ort', boot: 'Boot', wind: 'Wind', tag: 'Tageszeit umschalten', aufgabe: 'Aufgabe' }[f]}: ${text[f]}`);
+      b.setAttribute('aria-label', `${{ ort: 'Ort', boot: 'Boot', wind: 'Wind', tag: 'Tageszeit umschalten', aufgabe: 'Übung' }[f]}: ${text[f]}`);
     }
     tasten.tag.firstElementChild!.replaceWith(zeichen(zeit));
     quellen.hidden = T.hinweise[T.hinweise.length - 1].hidden;
     hinweise.hidden = [...hinweise.children].every((x) => (x as HTMLElement).hidden);
+    if (fensterArt === 'aufgabe' && !s.lektion) { fensterArt = null; tasten.aufgabe.classList.remove('an'); tasten.aufgabe.setAttribute('aria-expanded', 'false'); }
     const neu = fensterArt ? fensterInhalt(fensterArt) : [];
     // Regler nicht aus dem Dokument nehmen, während man an ihnen zieht
     if (neu.length !== kasten.children.length || neu.some((n, i) => n !== kasten.children[i])) {

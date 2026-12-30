@@ -82,17 +82,24 @@ const pruefe = async (name: keyof typeof GROESSEN) => {
   }
   const p = await neu('hafenkino/'); await p.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 40_000 });
   nimm('Startauswahl', await p.evaluate(messen, '#startbild', laenger, width));
+  await p.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-k.lektionen')!.click()); await new Promise((f) => setTimeout(f, 200)); nimm('Was üben wir?', await p.evaluate(messen, '#startbild', laenger, width));
+  for (const t of await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('#startbild [data-thema]')].map((b) => b.dataset.thema!).filter((x) => x !== 'frei'))) {
+    await p.evaluate((x) => document.querySelector<HTMLElement>(`#startbild [data-thema=${x}]`)!.click(), t); await new Promise((f) => setTimeout(f, 200)); geoeffnet++; nimm(`Thema ${t}`, await p.evaluate(messen, '#startbild', laenger, width));
+    await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.sb-zurueck')].find((x) => x.offsetHeight)!.click());
+  }
   await p.close();
   const q = await neu('hafenkino/?hafen=uebung&boot=hr352&zeit=tag'); await q.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 40_000 });
   await q.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].find((x) => x.checkVisibility() && x.textContent!.trim() === 'Leinen los')?.click());
   const ids = await q.evaluate(() => (window as any).__hafen.lektionen as string[]), anteile: Record<string, [string, number][]> = { Übung: [], Vorführung: [] };
   for (const zeigen of [false, true]) for (const id of ids) {
-    await q.evaluate((i, z) => { const H = (window as any).__hafen; H.lesson(i, z); }, id, zeigen);
+    await q.evaluate((i, z) => { const H = (window as any).__hafen; H.lesson(i, z); document.body.classList.add('lehrer-karte'); }, id, zeigen);
     await new Promise((f) => setTimeout(f, 120));
     const art = zeigen ? 'Vorführung' : 'Übung', r = await q.evaluate(() => { const k = document.getElementById('lesson')!, a = k.getBoundingClientRect(); return { a: (a.width * a.height) / (innerWidth * innerHeight), roll: k.scrollHeight > k.clientHeight + 2, da: k.checkVisibility() }; });
     if (!r.da) { nimm(`${art} ${id}`, ['Karte nicht zu sehen']); continue; }
     anteile[art].push([id, r.a]); if (r.roll) nimm(`${art} ${id}`, ['Karte muss gerollt werden']);
     nimm(`${art} ${id}`, await q.evaluate(messen, '#lesson', laenger, width));
+    // Sprechblase allein, ohne die Karte dahinter
+    nimm(`${art} ${id}, Blase`, await q.evaluate(() => document.body.classList.remove('lehrer-karte')).then(() => q.evaluate(messen, '#lehrer', laenger, width)));
     if (bilder && (id === ids[0] || id === 'vorspring')) await q.screenshot({ path: `${bilder}/${name}-${art}-${id}.png` });
   }
   await q.close();

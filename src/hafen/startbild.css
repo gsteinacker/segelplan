@@ -84,12 +84,6 @@
 .sb-balken i { height: 7px; border-radius: 4px; background: #24425a; }
 .sb-balken .voll { background: #35dcff; }
 #startbild .sb-nimm { width: 100%; min-height: 54px; margin-top: 8px; border-radius: 18px; font-size: 18px; color: #06202c; }
-.sb-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
-#startbild .sb-zeile { min-height: 60px; padding: 9px 14px; border: 1.5px solid transparent; border-radius: 14px; background: var(--sb-flaeche); text-align: left; }
-#startbild .sb-zeile.an { border-color: var(--sb-gold); }
-#startbild .sb-zeile:disabled { opacity: .5; cursor: default; }
-.sb-zeile b { display: block; }
-.sb-zeile small { color: var(--sb-leise); font-size: 13px; }
 
 /* Tag und Abend: heller Grund, Karten wie eine Papierseekarte (Land sandgelb, Flachwasser hellblau, Häfen in Magenta). Der blaue Saum ist Zierde, keine Tiefenangabe.
    Nachts bleibt alles dunkel, damit es nicht blendet */
@@ -100,7 +94,7 @@ body:not(.nacht) #startbild .sb-mischen { border-color: var(--sb-link); }
 body:not(.nacht) #startbild :focus-visible { outline-color: #b3470a; }
 body:not(.nacht) #startbild .sb-suche { border-color: var(--sb-linie); background: #fff; }
 body:not(.nacht) #startbild .sb-k { color: #fff; }
-body:not(.nacht) #startbild :is(.sb-revier, .sb-k.boot, .sb-masse > div, .sb-zeile) { color: inherit; box-shadow: 0 1px 3px rgba(18, 48, 63, .18), 0 6px 18px rgba(18, 48, 63, .1); }
+body:not(.nacht) #startbild :is(.sb-revier, .sb-k.boot, .sb-masse > div, .sb-ue) { color: inherit; box-shadow: 0 1px 3px rgba(18, 48, 63, .18), 0 6px 18px rgba(18, 48, 63, .1); }
 body:not(.nacht) #startbild :is(.sb-revier, .sb-k.boot) small { color: var(--sb-leise); }
 body:not(.nacht) #startbild .sb-revier:hover { background: #fff !important; }
 body:not(.nacht) #startbild :is(.sb-k.zeigt, .sb-revier:hover) { box-shadow: 0 0 0 3px var(--sb-link); }
@@ -182,11 +176,6 @@ body.compact.side-sheet .sd-fenster { position: absolute; right: calc(100% + 10p
 body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 
 /* Aufgaben: Skizze von oben, darunter der Name */
-.sd-aufgaben { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; }
-#startdock .sd-aufgabe { min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--sb-flaeche); text-align: left; box-shadow: inset 0 0 0 0 var(--sb-gold); }
-#startdock .sd-aufgabe.an { outline: 3px solid var(--sb-gold); outline-offset: -3px; }
-.sd-aufgabe svg { display: block; width: 100%; height: auto; aspect-ratio: 120 / 66; background: #1c5a70; }
-.sd-aufgabe b { display: block; padding: 6px 8px 8px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ak-land { fill: #b9a583; }
 .ak-boot { fill: #fff; stroke: #0c1f2e; stroke-width: 1; }
 .ak-boot.fremd { fill: #7fa3b4; }
@@ -202,3 +191,21 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 .sd-zeile i { color: #35dcff; font-size: 24px; font-style: normal; line-height: 1; }
 .sd-zeile + .sd-zeile { margin-top: 8px !important; }
 .sd-uebung b { font-size: 17px; }
+.ak-wind { fill: none; stroke: #8fe3ff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ak-nein { fill: none; stroke: #ff8a75; stroke-width: 4; stroke-linecap: round; }
+.ak-ring { fill: #fff; stroke: #ff6a4d; stroke-width: 4; }
+.ak-wort { fill: #fff; font: 700 15px system-ui, sans-serif; }
+/* Übungsauswahl: Kacheln mit Skizze, erst das Manöver, dann hier im Hafen oder mit Enno */
+.sb-uebungen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#startbild .sb-ue { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--sb-flaeche); text-align: left; }
+#startbild .sb-ue.an { box-shadow: 0 0 0 3px var(--sb-gold) !important; }
+#startbild .sb-ue:disabled { opacity: .5; cursor: default; }
+.sb-skizze, .sb-skizze svg { display: block; width: 100%; } .sb-skizze svg { aspect-ratio: 120 / 60; background: #1c5a70; }
+.sb-ue-text { display: block; padding: 7px 12px 10px; } .sb-ue-text > * { display: block; } .sb-ue-text b { font-size: 15px; line-height: 1.25; overflow-wrap: break-word; } .sb-ue-text small { margin-top: 1px; color: var(--sb-leise); font-size: 13px; }
+.sb-sterne { margin-top: 3px; color: #b06c00; letter-spacing: 2px; } body.nacht .sb-sterne { color: var(--sb-gold); }
+.sb-hier { display: grid; gap: 10px; } #startbild .sb-k.hier { height: 150px; } #startbild .sb-k.hier small { white-space: normal; } #startbild .sb-k.hier b { font-size: 18px; } .sb-k.hier .sb-marke { background: var(--sb-gold); color: #2a1d00; }
+.sb-enno { display: flex; align-items: center; gap: 11px; margin: 18px 0 12px; } .sb-enno i { flex: none; display: grid; place-items: center; width: 42px; height: 42px; box-sizing: border-box; border: 2px solid #14202c; border-radius: 50%; background: #fff7e0; color: #8a4b12; font: 800 18px system-ui, sans-serif; } .sb-enno h2 { margin: 0; font-size: 18px; } .sb-enno small { display: block; color: var(--sb-leise); font-size: 13px; }
+.sb-ue-text .sb-drin { display: none; }
+@media (min-width: 900px) { .sb-ue-text .sb-drin { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.5; } .sb-drin span { display: block; } }
+@media (min-width: 700px) { .sb-uebungen { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; } }
+@media (min-width: 900px) { .sb-thema.mit-hier { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 26px; margin-top: 14px; align-items: start; } .sb-thema.mit-hier .sb-enno { margin-top: 0; } .sb-thema.mit-hier .sb-k.hier:first-child { height: 220px; } }

@@ -420,7 +420,7 @@ body.einstellen :is(#helm, #hud, #right, #windgauge) { opacity: 0; }
 .sl-hin.warn { color: var(--gold); }
 .sl-feld > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
 /* Revierkarten: Zwischenbild beim Hafenwechsel und Startbildschirm */
-.ue-ok { color: var(--acc2); }
+.ue-ok { color: var(--acc2); } body:not(.nacht) #startbild .ue-ok { color: #1a7f4b; font-weight: 700; }
 .rk-blatt { position: relative; aspect-ratio: var(--rk-form); overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #164463; }
 .rk-blatt svg { display: block; width: 100%; height: 100%; }
 .rk-land { fill: #b9ad85; stroke: #e6dcb8; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -568,7 +568,7 @@ body.ohne-milchglas * { backdrop-filter: none !important; -webkit-backdrop-filte
 @keyframes tz-mond { from { opacity: 0; transform: translateY(20vh); } to { opacity: 1; transform: translateY(-2vh); } }
 @media (prefers-reduced-motion: reduce) { #tagblende::before, #tagblende i, #tagblende i::after, #tagblende b { animation-duration: 1ms !important; animation-delay: 0s !important; } }
 
-/* Segellehrer (Schalter „lehrer“): Sprechblase über den Instrumenten, darunter nur der Stand der Übung */
+/* Segellehrer: Sprechblase über den Instrumenten, darunter nur der Stand der Übung */
 #lehrer { position: absolute; z-index: 6; top: 64px; left: 148px; width: max-content; max-width: min(440px, calc(100vw - 172px)); max-height: calc(100dvh - 90px); overflow-y: auto; box-sizing: border-box; padding: 10px 16px 12px;
   border: 2px solid #14202c; border-radius: 18px; color: #14202c; background: #fff7e0; font-size: 16px; line-height: 1.4; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
 #lehrer > b { display: block; font-size: 12px; letter-spacing: .03em; color: #8a4b12; } #lehrer > b small { font-size: inherit; font-weight: 500; }

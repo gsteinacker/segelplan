@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-30', app: 'Hafenkino', titel: 'Üben mit Segellehrer Enno', vorn: true,
+    text: 'Such dir ein Manöver aus und fahr es gleich in deinem Hafen, oder lern es Schritt für Schritt mit Enno. Er sagt dir in kurzen Sprechblasen, was zu tun ist, macht es auf Wunsch vor und schickt dich danach zum Ausprobieren in deinen Hafen.',
+    bild: { name: 'enno', alt: 'Sprechblase des Segellehrers Enno über einem Boot am Kai' },
+    link: { href: '/hafenkino/?hafen=uebung&zeit=tag', text: 'In den Übungshafen' },
+  },
+  {
     datum: '2026-12-29', app: 'Hafenkino', titel: 'Kongebro, Palmižana und eine Insel in der Weser',
     text: 'In Kongebro steuerst du neben der alten Lillebæltbrücke durch eine elf Meter schmale Einfahrt. In Palmižana legst du zwischen Pinien mit dem Heck an die Schwimmstege, gut geschützt vor den Winden aus Süden. Vor Harriersand ankerst du in der Weser am Strand, während die Frachter vorbeiziehen.',
     bild: { name: 'kongebro', alt: 'Segelboot vor der alten Lillebæltbrücke bei Kongebro' },
