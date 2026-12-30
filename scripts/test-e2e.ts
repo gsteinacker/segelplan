@@ -2188,6 +2188,40 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenWasser() {
+    // Schalter „wasser“ (ADR 0042) in beiden Stellungen: neues Wasser nur in „normal“ und „hoch“, bei jeder Tageszeit, mit Seegang und
+    // Schwell ohne Shader-Fehler; aus bleibt alles beim Alten. Bildmaße wie in hafenStufen
+    for (const [an, stufe] of [[false, 'normal'], [true, 'normal'], [true, 'hoch'], [true, 'einfach']] as [boolean, string][]) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Schalter ${an ? 'an' : 'aus'}, ${stufe}`;
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      page.on('console', (m) => { if (['error', 'warn'].includes(m.type()) && /THREE|WebGL|shader/i.test(m.text()) && !/GPU stall|parallel_shader_compile/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+      await page.setViewport({ width: 800, height: 500 });
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.goto(`${base}hafenkino/?boot=hr352${an ? '&probe=wasser' : ''}`, { waitUntil: 'load', timeout: 120_000 });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 120_000 });
+      await page.evaluate(() => { const H = (window as any).__hafen; H.stage.onRawFrame.splice(0); document.querySelector<HTMLElement>('#startdock .los')!.click(); H.setTask('frei'); H.st.windKn = 18; H.setPaused(false); });
+      for (const [zeit, see] of [['tag', 0], ['tag', 0.9], ['abend', 0], ['nacht', 0]] as [string, number][]) {
+        const b = await page.evaluate(async (zeit, see) => {
+          const H = (window as any).__hafen, S = H.stage;
+          H.stelleZeit(zeit); H.seegang(see, 20);
+          for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
+          S.composer.render();
+          const c = document.createElement('canvas'); c.width = 96; c.height = 60;
+          const x = c.getContext('2d')!; x.drawImage(S.renderer.domElement, 0, 0, 96, 60);
+          const d = x.getImageData(0, 0, 96, 60).data, hell: number[] = [];
+          for (let i = 0; i < d.length; i += 4) hell.push(0.21 * d[i] + 0.72 * d[i + 1] + 0.07 * d[i + 2]);
+          const D = S.water.mesh.material.defines;
+          return { stufe: S.qualitaet as string, neu: 'WELLENBILD' in D, see: 'SEEGANG' in D, bild: !!S.water.uniforms.tWellen.value, gl: S.renderer.getContext().getError() as number, mittel: hell.reduce((a, h) => a + h, 0) / hell.length, weiss: hell.filter((h) => h > 250).length / hell.length };
+        }, zeit, see);
+        const soll = an && stufe !== 'einfach', was = `${wo}, ${zeit}${see ? ' mit Seegang' : ''}`;
+        ok(b.stufe === stufe && b.neu === soll && b.bild === soll && b.see === !!see, `${was}: ${soll ? 'neues' : 'bisheriges'} Wasser (${JSON.stringify(b)})`);
+        ok(!errors.length && !b.gl, `${was}: ohne Shader- und GL-Fehler (${errors[0] ?? ''} GL ${b.gl})`);
+        ok(b.weiss < 0.2 && (zeit === 'nacht' ? b.mittel > 1 && b.mittel < 90 : b.mittel > 40 && b.mittel < 225), `${was}: Bild weder schwarz noch überstrahlt (${b.mittel.toFixed(0)}, ${b.weiss.toFixed(2)})`);
+        errors.length = 0;
+      }
+      await ctx.close();
+    }
+  },
   async hafenAusleger() {
     // Schmale Ausleger (ADR 0045): Die Lektion steht in der Auswahl, ihre Vorführung kommt im Browser durch
     {
