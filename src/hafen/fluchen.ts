@@ -1,9 +1,12 @@
 // Der Skipper flucht, wenn etwas schiefgeht (Wunsch von Nutzern). Nur Worte und Ton, ohne Einfluss auf Fahrt oder Bewertung.
 // Harmlose Kraftausdrücke, niemand wird beschimpft außer Hafen, Boot, Wind und Technik. Ohne DOM; Sprechblase in main.ts.
+// Nach einem Rums denkt er manchmal schon an die Arbeit im Winterlager (statt einer Werftrechnung, Entscheidung vom 2026-12-30).
 
-export type Fluchgrund = 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' | 'heck' | 'grund' | 'schraube' | 'gerissen' | 'leine' | 'patenthalse' | 'klemmt' | 'haengt' | 'crew' | 'geschafft' | 'prost' | 'russ';
+import type { Rumpfart } from './klangStoss';
 
-const SPRUECHE: Record<Fluchgrund, string[]> = {
+export type Fluchgrund = 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje' | 'heck' | 'grund' | 'schraube' | 'gerissen' | 'leine' | 'patenthalse' | 'klemmt' | 'haengt' | 'crew' | 'geschafft' | 'prost' | 'russ' | 'kratzer' | 'macke';
+
+const SPRUECHE: Record<Exclude<Fluchgrund, 'kratzer' | 'macke'>, string[]> = {
   kai: ['Wer hat denn die Mauer da hingestellt?!', 'Beton! Warum muss das immer Beton sein!', 'Himmel, Arsch und Zwirn, die Mauer!', 'Der schöne Lack! Der war NEU!', 'Kreuzbirnbaum und Hollerstauden!', 'Ich hab doch gebremst! Ich HAB gebremst!',
     'Donnerwetter, wer hat den Hafen so eng gebaut?!'],
   steg: ['Der Steg ist mir vors Boot gelaufen!', 'Verflixt und zugenäht, der Steg!', 'So ein Mist! Steht der schon immer da?', 'Himmel noch mal, wer baut denn hier einen Steg hin!', 'Verdammte Hacke!', 'Das war Holz. Hoffentlich nur deren Holz.'],
@@ -29,15 +32,36 @@ const SPRUECHE: Record<Fluchgrund, string[]> = {
     'Skål! Auf eine Handbreit Wasser unterm Kiel und keine im Schiff.', 'Leinen fest, Motor aus, Flasche auf. In dieser Reihenfolge.', 'Prost! Und morgen erzählen wir, es waren sieben Windstärken.', 'Ein Boot ist ein Loch im Wasser. Dieses hier hat wenigstens Bier.', 'Auf uns! Und auf die Fender, die Helden des Alltags.',
     'Neptun, alter Freund, der hier geht auf dich. Also, der Schaum.', 'Prost! Schweigen, trinken, wichtig aufs Wasser gucken.', 'Rasmus, hier dein Anteil. Quittung brauche ich keine.'],
 };
+/** Selbstironisch an die Ausbesserung denken: kratzer nach einem leichten Rums, macke nach einem harten; je nach Rumpf */
+const WERKSTATT: Record<Rumpfart, Record<'kratzer' | 'macke', string[]>> = {
+  gfk: {
+    kratzer: ['Na schön. Im Winterlager wird mir wenigstens nicht langweilig.', 'Polieren. Ich liebe Polieren. Ehrlich.', 'Das kommt mit Politur raus. Mit viel Politur. Und viel Winter.',
+      'Prima, ein neues Projekt für die Halle.', 'Schleifpapier, Körnung achthundert. Ich weiß schon, was ich Weihnachten mache.', 'Gelcoat hab ich noch. Von letztem Jahr. Von genau dieser Stelle.',
+      'Wieder ein Wochenende mit Spachtel und Kaffee. Ich freu mich schon.'],
+    macke: ['Matte, Harz, Rolle. Das kann ich im Schlaf.', 'Gut, dass ich mit GFK-Schäden Übung hab. Viel Übung.', 'Epoxi hab ich zum Glück immer an Bord. Aus Gründen.',
+      'Zwei Lagen Matte, einmal schleifen, einmal Gelcoat. Routine.', 'Ich sollte mir einen Laminierkurs als Dozent anrechnen lassen.', 'Das wird ein schöner Winter. Mit Atemschutzmaske.',
+      'Laminieren ist wie Radfahren. Man verlernt es nicht, wenn man es dauernd macht.'],
+  },
+  holz: {
+    kratzer: ['Schleifen, lackieren, schleifen, lackieren. Achtmal. Mein Winter ist gerettet.', 'Der Lack! Na gut, der wollte eh mal neu.', 'Da kommt Klarlack drauf, dann sieht das keiner. Außer mir. Jeden Tag.',
+      'Ein Holzboot muss man eben pflegen. Dieses hier ganz besonders.', 'Pinsel und Schleifklotz liegen schon bereit. Seit letztem Mal.'],
+    macke: ['Ausspänen. Ein schönes Wort für viel Arbeit.', 'Ein neues Stück Mahagoni, sauber eingepasst. Kann ich. Leider.', 'Holz ist geduldig. Ich auch. Den ganzen Winter.',
+      'Die Planke kenne ich jetzt besser als meine Verwandtschaft.', 'Leim, Zwinge, Hobel. Das alte Lied.'],
+  },
+  metall: {
+    kratzer: ['Aluminium. Das nimmt nicht übel. Der Lack schon.', 'Ein bisschen Farbe, und keiner merkt was.', 'Schleifen und streichen. Das kann man ja im Winter.'],
+    macke: ['Ausbeulen. Klopfen, gucken, klopfen. Mein Hobby.', 'Da muss der Schweißer ran. Der kennt mich schon.', 'Spachtel auf Alu. Das wird ein langer Winter.'],
+  },
+};
 /** ab der vierten Panne platzt ihm bei jeder zweiten Gelegenheit der Kragen */
 const ANFALL = [
   'Mir reicht’s! Ich verkauf den Kahn!', 'Kruzifix, Sakrament, ich fahr nur noch Tretboot!', 'Alle still! Keiner sagt was! KEINER!', 'Morgen kauf ich einen Wohnwagen!', 'Ich geh jetzt unter Deck und komm nie wieder rauf!',
   'Golf! Andere Leute spielen GOLF!', 'Wessen Idee war das? Meine? Dann war es eine blöde Idee!', 'Nächstes Jahr Berge! Da gibt es keine Stege!', 'Himmel, Arsch, Zwirn und das ganze Nähkästchen!',
 ];
 /** Wichtigeres fällt dem Skipper selbst ins Wort */
-const RANG: Record<Fluchgrund, number> = { leine: 0, klemmt: 0, russ: 0, crew: 1, boje: 1, geschafft: 1, prost: 2, dalbe: 2, steg: 2, kai: 2, heck: 2, haengt: 3, boot: 3, grund: 3, patenthalse: 3, gerissen: 3, schraube: 4 };
+const RANG: Record<Fluchgrund, number> = { leine: 0, klemmt: 0, russ: 0, crew: 1, boje: 1, geschafft: 1, prost: 2, dalbe: 2, steg: 2, kai: 2, heck: 2, haengt: 3, boot: 3, grund: 3, patenthalse: 3, gerissen: 3, schraube: 4, kratzer: 2, macke: 3 };
 /** So lange (s) wiederholt er sich beim selben Anlass nicht: Eine Leine geht oft daneben */
-const PAUSE: Partial<Record<Fluchgrund, number>> = { leine: 25, klemmt: 15, crew: 20, haengt: 20 };
+const PAUSE: Partial<Record<Fluchgrund, number>> = { leine: 25, klemmt: 15, crew: 20, haengt: 20, kratzer: 40, macke: 40 };
 
 /** Skipper mit Gedächtnis: Jede Panne macht ihn wütender, jeder Spruch kommt erst wieder, wenn die anderen seiner Liste dran waren */
 export class Skipperlaune {
@@ -51,11 +75,12 @@ export class Skipperlaune {
   /** Beim Anstoßen fällt er sich selbst ins Wort: Zu jedem Bier gehört ein Trinkspruch */
   verstumme() { this.redet = { bis: -1, rang: 0 }; }
   /** t = Uhr in s; heftig zählt doppelt. null: Er schweigt, weil er noch redet, sich gerade erst aufgeregt hat oder nichts zu meckern hatte */
-  sagt(grund: Fluchgrund, t: number, heftig = false): string | null {
+  sagt(grund: Fluchgrund, t: number, heftig = false, rumpf: Rumpfart = 'gfk'): string | null {
     if (t < this.redet.bis && RANG[grund] <= this.redet.rang) return null;
     if (t - (this.zuletzt[grund] ?? -1e9) < (PAUSE[grund] ?? 0)) return null;
     if (grund === 'geschafft') { if (this.wut < 2) return null; this.wut = 0; } else if (grund !== 'prost' && grund !== 'russ') this.wut += heftig ? 2 : 1;
-    const liste = grund !== 'geschafft' && grund !== 'prost' && grund !== 'russ' && this.wut >= 4 && this.zufall() < 0.5 ? ANFALL : SPRUECHE[grund];
+    const liste = grund !== 'geschafft' && grund !== 'prost' && grund !== 'russ' && this.wut >= 4 && this.zufall() < 0.5 ? ANFALL
+      : grund === 'kratzer' || grund === 'macke' ? WERKSTATT[rumpf][grund] : SPRUECHE[grund];
     let frei = liste.filter((s) => !this.gesagt.includes(s));
     if (!frei.length) { const letzter = this.gesagt[this.gesagt.length - 1]; this.gesagt = this.gesagt.filter((s) => !liste.includes(s)); this.gesagt.push(letzter); frei = liste.filter((s) => s !== letzter); }
     const wort = frei[Math.min(frei.length - 1, Math.floor(this.zufall() * frei.length))];

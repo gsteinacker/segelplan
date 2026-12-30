@@ -1719,7 +1719,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    await page.goto(`${base}hafenkino/?boot=hr352&hafen=vlieland&zuschauer`, { waitUntil: 'load' });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=vlieland`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
     const lage = (l: string) => page.evaluate(async (wert) => {
       const H = (window as any).__hafen, warte = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
@@ -1761,7 +1761,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    await page.goto(`${base}hafenkino/?boot=hr352&zuschauer`, { waitUntil: 'load' });
+    await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
     // aufwärts mit einem Meter Hub fährt nur die Lektion
     await page.evaluate(() => { (document.querySelector('#startdock .los') as HTMLElement).click(); (window as any).__hafen.lesson('schleuse'); });
@@ -1865,7 +1865,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    await page.goto(`${base}hafenkino/?boot=hr352&hafen=schleuse&zuschauer`, { waitUntil: 'load' });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=schleuse`, { waitUntil: 'load' });
     await page.waitForFunction(() => (window as any).__hafen?.schleuse && !document.getElementById('laden'));
     const lauf = (art: 'haengt' | 'eine' | 'fiert' | 'quer') => page.evaluate(async (was) => {
       const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startdock .los') as HTMLElement;
@@ -1900,6 +1900,34 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(h.heel > 4 && h.worte.some((w) => /Hähähä/.test(w)), `hängt in den Leinen, krängt, und die Alten feiern (${txt})`);
     ok(f.heel < h.heel / 2 && !f.worte.some((w) => /Hähähä/.test(w)), 'wer fiert, hängt sich nicht auf');
     ok(q.worte.some((w) => /quer|wenden|breit|Korken/.test(w)), 'quer in der Kammer wird kommentiert');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await page.close();
+  },
+  async hafenZuschauer() {
+    // Hinnerk und Fiete sitzen ohne Schalter für alle auf der Bank, kommentieren eine zu schnelle Ankunft und fehlen in Lektionen
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=bagenkop`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'));
+    const r = await page.evaluate(async () => {
+      const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+      (document.querySelector('#startdock .los') as HTMLElement).click();
+      H.st.antrieb = 'motor'; H.setTask('frei'); await warte(0.5);
+      const da = H.zuschauer.group.visible, z = Object.values(H.harbor.tasks).map((t: any) => t.zone).find((q: any) => q), psi = 0.3;
+      const worte = new Set<string>();
+      for (let i = 0; i < 80 && !worte.size; i++) {
+        if (i < 20) Object.assign(H.sim, { x: z.x - 15 * Math.cos(psi), y: z.y - 15 * Math.sin(psi), psi, u: 1.8, v: 0, r: 0 });
+        const s = H.zuschauer.spricht; if (s) worte.add(s.join(' ')); await warte(0.05);
+      }
+      H.lesson('vorspring'); await warte(0.5);
+      return { da, worte: [...worte], inLektion: H.zuschauer.group.visible };
+    });
+    ok(r.da, 'die Bank steht ohne ?zuschauer');
+    ok(r.worte.length > 0, `zu schnell zum Liegeplatz wird kommentiert (${r.worte.join(' / ')})`);
+    ok(!r.inLektion, 'in Lektionen sitzt niemand auf der Bank');
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },

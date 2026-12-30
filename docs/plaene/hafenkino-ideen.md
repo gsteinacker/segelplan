@@ -8,7 +8,7 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 
 | Idee | Nutzen | Aufwand | Anmerkung |
 |---|---|---|---|
-| Werftrechnung und Zuschauer | mittel | klein | Prototyp hinter `?zuschauer`, noch nicht entschieden |
+| Werftrechnung und Zuschauer | mittel | klein | Werftrechnung ausgebaut, Zuschauer für alle (beides 2026-12-30) |
 | Schleusen, zuerst Lemmer | hoch | groß | Wunsch aus dem segeln-forum; kennt der Fragende aus keinem anderen Simulator |
 | Belegung des Hafens: viel Platz, voll, knallvoll | hoch | umgesetzt (ADR 0035) | mit Päckchen, quer vor den Dalben und Traube am Stegkopf |
 | Sønderborg: Strom im Sund, Signale am amtlichen Broreglement prüfen | gering | klein | Stadthafen mit Klappbrücke und Promenade ist umgesetzt |
@@ -35,12 +35,12 @@ verdeckende Häuser und Bäume (`src/view/sichtkegel.ts`), Leinen auf Slip, Anle
 
 ## Werftrechnung und Zuschauer
 
-Die Bewertung der Manöver ist umgesetzt (ADR 0031). Offen ist, was aus dem Prototyp wird.
+Die Bewertung der Manöver ist umgesetzt (ADR 0031). Der Prototyp vom 2026-12-23 ist entschieden: **Hinnerk und Fiete sitzen seit 2026-12-30 für alle auf der Bank**
+(ohne Schalter, nicht in Lektionen und Vorführungen), die Werftrechnung ist ausgebaut.
 
-**Prototyp (2026-12-23), nur mit `?zuschauer` in der Adresse:**
-
-- **Werftrechnung** (`src/hafen/werft.ts`): Was kostet es, die Blötschen auszubessern, in Arbeitsstunden und Euro? Bis 0,6 kn reicht der
-  Fender, darüber wächst die Arbeit mit der Stoßenergie. Geschätzte Werte, als „Modell“ gekennzeichnet.
+- **Werftrechnung**: **ausgebaut 2026-12-30.** Entscheidung des Eigners: „Die Werftrechnung bauen wir aus, das Feedback des Skippers reicht.“
+  Statt Stunden und Euro denkt der Skipper nach einem Rums laut ans Winterlager (`kratzer` und `macke` in `src/hafen/fluchen.ts`):
+  polieren, Gelcoat, laminieren; beim Holzboot lackieren und ausspänen, beim Alurumpf ausbeulen. Ohne Zahlen.
 - **Zuschauer** (`src/hafen/zuschauer.ts`, `src/view/zuschauerView.ts`): Hinnerk und Fiete, zwei alte Herren auf der Bank am Liegeplatz. Sie lachen,
   wenn es rummst oder die Leine nicht hinkommt, und klatschen, wenn alles sauber ist. Eigene, erfundene Figuren.
 
@@ -48,8 +48,7 @@ Idee (2026-12-23): Wenn die beiden etwas sagen, erscheinen sie groß eingeblende
 Bier in der Hand. So sieht man sie auch, wenn die Bank weit weg oder verdeckt ist. Die Bierflasche hat die Figur schon
 (`src/view/figur.ts`), die Pfeife fehlt.
 
-Offen: in den Boxen am Steg sitzen sie weit weg (Bank nur an Land); weitere Sprüche, auch je Land; Schalter zum Abstellen; nachts;
-Werftrechnung in der Nachbesprechung der Lektionen; Test in `scripts/test-hafen.ts`.
+Offen: in den Boxen am Steg sitzen sie weit weg (Bank nur an Land); Sprüche je Land; Schalter zum Abstellen.
 
 ## Schleusen
 

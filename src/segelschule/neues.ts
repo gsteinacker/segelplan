@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-30', app: 'Hafenkino', titel: 'Hinnerk und Fiete auf der Bank',
+    text: 'Am Liegeplatz sitzen jetzt Hinnerk und Fiete auf der Bank und kommentieren dein Anlegen: wenn du zu schnell reinkommst, ewig brauchst, unschlüssig Kreise drehst oder die Leine baden geht. Legst du sauber oder gar unter Segeln an, gibt es trockene Anerkennung. Und nach einem Rums denkt dein Skipper laut ans Winterlager.',
+    bild: { name: 'zuschauer', alt: 'Zwei alte Herren mit Bart, Mütze und Gehstock auf einer Bank am Hafen, darüber ihre Sprechblasen' },
+    link: { href: '/hafenkino/?hafen=bagenkop', text: 'Nach Bagenkop' },
+  },
+  {
     datum: '2026-12-30', app: 'Hafenkino', titel: 'Die Schleuse liegt jetzt in Fördeby',
     text: 'Die Übungsschleuse liegt am Ostrand von Fördeby: unten der Übungshafen, oben ein Kanal zum Binnensee, beide Wasserstände siehst du zugleich. Beim Schleusen strömt es jetzt kräftig, bei viel Hub schießt das Wasser aus dem Obertor. Unter „Schleusen“ übst du auf- und abwärts, mit viel oder wenig Strom von vorn oder achtern. Du startest unter Maschine, und die Lichter zeigen wie in echt Rot über Grün erst kurz vor dem Öffnen.',
     bild: { name: 'schleuse-foerdeby', alt: 'Die Auguste vor der Schleuse am Ostrand von Fördeby, dahinter der Kanal zum Binnensee' },

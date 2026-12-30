@@ -180,6 +180,15 @@ try {
         const w = psi + 0.75; S.camera.position.set(s.x + 24 * Math.cos(w), 4, -(s.y + 24 * Math.sin(w))); S.controls.target.set(s.x, 5.5, -s.y); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
     } },
+    // Hinnerk und Fiete auf der Bank, schräg von vorn, mitten im Dialog
+    { name: 'zuschauer', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&zeit=tag', tun: async (p) => {
+      await los(p);
+      await p.evaluate(async () => { const H = (window as any).__hafen, Z = H.zuschauer, S = H.stage; H.setTask('frei'); await new Promise((f) => setTimeout(f, 500));
+        H.setPaused(false); Z.reagiere('segelrein'); await new Promise((f) => setTimeout(f, 2200)); H.setCam('frei'); S.controls.enableDamping = false; S.controls.minDistance = 0;
+        H.setPaused(true); g0(); function g0() { const g = Z.group; g.updateWorldMatrix(true, false); const v = (x: number, y: number, z: number) => g.localToWorld(new (g.position.constructor)(x, y, z));
+          S.camera.position.copy(v(3, 1.5, -1.4)); S.controls.target.copy(v(0, 0.75, 0)); S.controls.update(); } });
+      await p.addStyleTag({ content: '#app > :not(#viewport):not(.zuschauer), body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
+    } },
     // Segellehrer Enno beim ersten Schritt, Boot am Kai im Übungshafen
     { name: 'enno', pfad: 'hafenkino/?boot=hr352&hafen=uebung&zeit=tag', clip: { x: 0, y: 0, width: 1040, height: 650 }, tun: async (p) => {
       await los(p); await p.evaluate(() => (window as any).__hafen.lesson('vorspring')); await sleep(2500);

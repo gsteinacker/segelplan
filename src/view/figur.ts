@@ -69,7 +69,8 @@ export const HALTUNG = {
 };
 
 /** Aussehen je Person; die Jacke trägt die Farbe aus dem Leinenkasten */
-export interface Aussehen { jacke: string; haar: string; muetze?: string; lang?: boolean; haut?: string; /** an Land: ohne Rettungsweste */ ohneWeste?: boolean }
+export interface Aussehen { jacke: string; haar: string; muetze?: string; lang?: boolean; haut?: string; /** an Land: ohne Rettungsweste */ ohneWeste?: boolean;
+  /** Bart: voll mit Schnauzer (Kapitänsbart) oder Schnauzer mit Kinnbart */ bart?: { art: 'voll' | 'schnauzer'; farbe: string } }
 
 type Teil = [THREE.BufferGeometry, string];
 /** Teile einfärben und zu einem Netz zusammenfassen: je Körperglied ein Zeichenaufruf */
@@ -124,6 +125,10 @@ export class Figur {
     const kopf: Teil[] = [[new THREE.CylinderGeometry(0.048, 0.055, 0.1, 10).translate(0, 0.02, 0), haut], [kugel(0.105, 0.012, 0.15, 0, 0.98, 1.16, 0.88), haut], [kugel(0.018, 0.115, 0.14, 0), haut],
       [kugel(0.011, 0.104, 0.168, 0.036), '#23282d'], [kugel(0.011, 0.104, 0.168, -0.036), '#23282d'],
       [new THREE.SphereGeometry(0.114, 14, 8, 0, 2 * Math.PI, 0, Math.PI * 0.52).scale(1, 1.12, 0.92).rotateZ(0.42).translate(-0.004, 0.16, 0), a.haar]];
+    if (a.bart) {
+      const schnauzer = new THREE.CapsuleGeometry(0.013, 0.05, 2, 6).rotateX(Math.PI / 2).translate(0.113, 0.118, 0);
+      kopf.push([schnauzer, a.bart.farbe], a.bart.art === 'voll' ? [kugel(0.082, 0.045, 0.085, 0, 1, 1.05, 1.2), a.bart.farbe] : [kugel(0.024, 0.1, 0.07, 0, 1, 1.4, 1), a.bart.farbe]);
+    }
     if (a.lang) kopf.push([new THREE.CapsuleGeometry(0.034, 0.16, 3, 8).rotateZ(-0.25).translate(-0.125, 0.08, 0), a.haar]);
     if (a.muetze) kopf.push([new THREE.SphereGeometry(0.121, 14, 6, 0, 2 * Math.PI, 0, Math.PI * 0.46).scale(1, 1.05, 0.93).rotateZ(0.1).translate(0, 0.175, 0), a.muetze],
       [new THREE.CylinderGeometry(0.085, 0.085, 0.012, 14).scale(1, 1, 0.9).translate(0.1, 0.19, 0), a.muetze]);
