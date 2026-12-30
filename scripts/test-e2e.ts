@@ -2258,6 +2258,19 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => (window as any).__hafen.uebungGeschafft()); const ende = (await lage()).blase;
       ok(/Nächste Übung: Wenden auf engem Raum/.test(ende) && /Frei fahren/.test(ende) && /Noch einmal/.test(ende), `${wo}: am Ende die nächste offene Übung oder frei fahren`); if (w === 390) await page.screenshot({ path: '.cache/lehrer-ende.png' });
       await page.evaluate(() => ([...document.querySelectorAll('#lehrer button')].find((b) => /Nächste Übung/.test(b.textContent!)) as HTMLElement).click()); await sleep(400); ok(/Dreh das Boot hier um/.test((await lage()).blase), `${wo}: und sie beginnt mit ihrer Aufgabe`);
+      // Aufgabe im Hafen über „↺ Neu“ und freies Fahren: dieselbe Blase, nie die Karte (Rückmeldung des Eigners)
+      const los = async (was: string) => { await page.evaluate(() => (document.getElementById('neubtn') as HTMLElement).click()); await sleep(900);
+        await page.evaluate((q) => { (document.querySelectorAll<HTMLElement>('.sd-leiste button')[4]).click(); const wahl = () => document.querySelector<HTMLElement>(`[data-aufgabe="${q}"]`);
+          if (!wahl()) [...document.querySelectorAll<HTMLElement>('#sd-fenster .sd-zeile')].find((b) => /Frei fahren/.test(b.textContent!))?.click(); wahl()?.click(); }, was); await sleep(300);
+        await page.evaluate(() => (document.querySelector('#startdock .los') as HTMLElement).click()); await sleep(1300); };
+      const karten = () => page.evaluate(() => ['lesson', 'aufgabe'].filter((i) => document.getElementById(i)!.checkVisibility()).join());
+      await los('ablegen'); q = await lage(); ok(/Leg ab, ohne die Nachbarn/.test(q.blase) && /Ablegen vom Kai/.test(q.stand) && !await karten(), `${wo}: Aufgabe „Ablegen“ sagt Enno an, ohne Karte (${await karten()})`);
+      await page.keyboard.press('Enter'); await sleep(200); ok(/längsseits zwischen zwei Booten/.test((await lage()).blase), `${wo}: dann die Einzelheiten zum Platz`);
+      await sleep(1000); await page.keyboard.press('ArrowLeft'); await sleep(100); ok(!(await lage()).blase, `${wo}: steuern schließt auch hier`);
+      await page.evaluate(() => (window as any).__hafen.aufgabeGeschafft()); ok(/Geschafft, in 2:30[\s\S]*Nächste Aufgabe: Längsseits/.test((await lage()).blase), `${wo}: am Ende die nächste Aufgabe`); if (w === 390) await page.screenshot({ path: '.cache/lehrer-aufgabe.png' });
+      await page.evaluate(() => ([...document.querySelectorAll('#lehrer button')].find((b) => /Frei fahren/.test(b.textContent!)) as HTMLElement).click()); await sleep(200); q = await lage(); ok(!q.blase && !q.stand && !await karten(), `${wo}: frei fahren räumt alles weg`);
+      await los('frei'); q = await lage(); ok(/Ohne Aufgabe/.test(q.blase) && !q.stand && !await karten(), `${wo}: freies Fahren mit ein paar Worten, ohne Karte`);
+      await page.keyboard.press('ArrowLeft'); await sleep(100); ok(!(await lage()).blase && !(await lage()).stand, `${wo}: danach ist er still`);
       // Vorführung: hält nach dem Schritt an, „weiter“ steht in der Blase
       await page.evaluate(() => (window as any).__hafen.lesson('vorspring', true)); await sleep(500); await page.keyboard.press('Enter');
       ok(await page.waitForFunction(() => [...document.querySelectorAll('#lehrer button')].some((b) => /weiter/.test(b.textContent!)), { timeout: 40000 }).then(() => true, () => false), `${wo}: Vorführung wartet auf „weiter“`);

@@ -581,11 +581,11 @@ body.ohne-milchglas * { backdrop-filter: none !important; -webkit-backdrop-filte
 #lehrstand button { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 13px; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 #lehrstand .ls-mehr { min-width: 40px; justify-content: center; font-size: 17px; }
 .ls-punkte { display: flex; gap: 4px; } .ls-punkte i { width: 14px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); } .ls-punkte i.war { background: var(--acc2); } .ls-punkte i.ist { background: var(--gold); }
-body.mit-lehrer:not(.lehrer-karte) #lesson { display: none; }
-body.mit-lehrer.lehrer-karte #lesson { top: 112px; max-height: calc(100% - var(--stand) - 136px); }
+body.mit-lehrer:not(.lehrer-karte) :is(#lesson, #aufgabe) { display: none; }
+body.mit-lehrer.lehrer-karte :is(#lesson, #aufgabe) { top: 112px; max-height: calc(100% - var(--stand) - 136px); }
 body.compact #lehrer { top: calc(56px + env(safe-area-inset-top)); left: 6px; max-width: min(460px, calc(100vw - 12px)); max-height: calc(100dvh - 70px); }
 body.compact #lehrstand { top: calc(104px + env(safe-area-inset-top)); left: 6px; }
-body.compact.mit-lehrer.lehrer-karte #lesson { top: calc(150px + env(safe-area-inset-top)); max-height: calc(100dvh - 160px); z-index: 6; }
+body.compact.mit-lehrer.lehrer-karte :is(#lesson, #aufgabe) { top: calc(150px + env(safe-area-inset-top)); max-height: calc(100dvh - 160px); z-index: 6; }
 body.compact #app:has(.sheet-open) #lehrstand { display: none; }
 body.compact.side-sheet #lehrer .ls-fragen { display: grid; grid-template-columns: 1fr 1fr; }
 @media (max-width: 640px) { body.compact #lehrer { width: auto; right: 6px; } body.compact:has(#lehrer:not([hidden])) #windgauge { visibility: hidden; } }

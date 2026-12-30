@@ -58,7 +58,7 @@ import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
 import { an, ladeSchalter, probeText } from '../ui/schalter';
-import { lehrer as baueLehrer, lesezeit } from './lehrer';
+import { aufgabenAuftrag, lehrer as baueLehrer, lesezeit } from './lehrer';
 import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
 import { dauer as arbeitsdauer, Segelarbeit, type Arbeit, type Ereignis, type Lauf } from './segelarbeit';
@@ -547,6 +547,7 @@ function merkeZuvor(vorfuehrung: boolean) {
 }
 /** Aufgabe zu Ende: genau hier frei weiterfahren, Leinen bleiben fest */
 function freiWeiter() {
+  lehrer.ende();
   mode = 'frei'; st.task = 'frei'; ergebnis = null; bewertung = null; finished = true;
   harborView.setTask(harbor.tasks.frei); harborView.setZone(null); plan.setZone(null);
   freiZu = false; renderAufgabe(); freiAusblenden();
@@ -878,12 +879,13 @@ function restart() {
   track.reset(); aufzeichnung.neu(); rueck.schliesse();
   ergebnis = null; bewertung = null;
   freiZu = false;
+  lehrer.vonVorn();
   renderAufgabe();
   helm.throttle.set(0); helm.rudder.set(0);
   if (lesson?.setup.throttle) { input.throttle = lesson.setup.throttle; helm.throttle.set(input.throttle); }
   if (motorIn) { input.throttle = MOTOR_START; helm.throttle.set(MOTOR_START); }
   snapCamera();
-  if (lesson) { lehrer.vonVorn(); renderLesson(); }
+  if (lesson) renderLesson();
   renderMobBtn();
 }
 
@@ -1357,9 +1359,23 @@ function bewertungsText(b: Bewertung) {
   return [el('div', { class: 'bw-kopf', title: 'Faustregeln, kein amtlicher Maßstab' }, el('span', { role: 'img', 'aria-label': `${b.sterne} von 3 Sternen` }, '★'.repeat(b.sterne) + '☆'.repeat(3 - b.sterne)), ` ${b.wort}`),
     el('ul', { class: 'bw-liste' }, ...b.urteile.map((u) => el('li', { class: `bw-${u.punkte}` }, el('b', {}, `${u.name}: `), u.text)))];
 }
+/** die nächste andere Aufgabe in diesem Hafen, reihum */
+function naechsteAufgabe(): TaskId | null {
+  const l: TaskId[] = harbor.available.filter((t) => t !== 'frei'), i = l.indexOf(st.task);
+  return l.length > 1 ? l[(i + 1) % l.length] : null;
+}
+/** gleich im selben Hafen weiter, mit demselben Boot und Wind */
+function starteAufgabe(t: TaskId) { lehrer.ende(); st.task = t; mode = 'aufgabe'; harborView.setTask(harbor.tasks[t]); zaehle('aufgabe-start', t); restart(); }
 function renderAufgabe() {
-  aufgabeCard.hidden = !!lesson || (mode === 'frei' && freiZu);
+  // mit Segellehrer: Beim freien Fahren sagt er beim Start ein paar Worte, die Karte entfällt; eine Aufgabe nennt er wie eine Übung
+  aufgabeCard.hidden = !!lesson || (mode === 'frei' && (freiZu || an('lehrer')));
   if (aufgabeCard.hidden) return;
+  if (mode === 'aufgabe' && !einstellen && (lehrer.da || an('lehrer'))) {
+    if (!lehrer.da) lehrer.beginne();
+    const t = harbor.tasks[st.task], n = ergebnis ? naechsteAufgabe() : null;
+    lehrer.setze({ id: `aufgabe-${st.task}`, art: 'aufgabe', schritt: 0, von: 1, auftrag: aufgabenAuftrag(st.task, t.title), titel: t.title, text: t.text, frage: null, fehler: null, haelt: false,
+      fertig: ergebnis ? { text: `Geschafft, ${ergebnis}`, sterne: bewertung?.sterne ?? null, notizen: bewertung?.urteile.map((u) => `${u.name}: ${u.text}`) ?? [], naechste: n && { id: n, titel: harbor.tasks[n].title } } : null });
+  }
   const frei = mode === 'frei';
   const knopf = (text: string, tu: () => void, cls = 'ghost', title = '') => { const b = el('button', { type: 'button', class: cls, title }, text); b.addEventListener('click', tu); return b; };
   const vor = HARBOR_LESSONS.find((l) => l.id === (st.task === 'ablegen' && st.boat.hull.doppelruder ? 'achterspring' : TASK_DEMO[st.task]) && !gehtNicht(l, st.boat));
@@ -1514,7 +1530,12 @@ function schliesseLeiste(w?: Wahl) {
   document.body.classList.add('laeuft');
   document.body.classList.remove('einstellen');
   (document.activeElement as HTMLElement | null)?.blur();
-  if (w) uebernimm(w, false);
+  if (w) {
+    lehrer.ende();
+    uebernimm(w, false);
+    // freies Fahren: ein paar Worte zum Hafen, bis man aktiv wird
+    if (!lesson && mode === 'frei' && an('lehrer')) { lehrer.beginne(true); lehrer.setze({ id: 'frei', art: 'frei', schritt: 0, von: 1, text: harbor.tasks.frei.text, frage: null, fehler: null, fertig: null, haelt: false }); }
+  }
   setPaused(false);
   if (probeNeu) showToast(probeText() ? `Probe auf diesem Gerät – ${probeText()}` : 'Probe beendet: alles wie bei allen');
   freiAusblenden();
@@ -1530,7 +1551,7 @@ document.getElementById('app')!.append(lessonCard);
 /** Segellehrer in Sprechblasen (Schalter „lehrer“). Die Karte bleibt und geht hinter ⋯ auf */
 const lehrer = baueLehrer({
   ruht: () => einstellen,
-  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false), starte: (id) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!), beende: () => void verlasseLektion(),
+  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false), starte: (id) => { if (lesson) startLesson(HARBOR_LESSONS.find((l) => l.id === id)!); else starteAufgabe(id as TaskId); }, beende: () => { if (lesson) void verlasseLektion(); else freiWeiter(); },
   rueckblick: () => rueckblickKnopf(), verschoben: () => setzeBlasen(),
 });
 document.getElementById('app')!.append(lehrer.leiste, lehrer.blase);
@@ -3067,6 +3088,7 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   isWater: (x: number, y: number) => isWater(x, y),
   lektionen: HARBOR_LESSONS.map((l) => l.id),
   /** Übung als geschafft zeigen (Test, Bilder) */
+  aufgabeGeschafft: () => { ergebnis = 'in 2:30.'; finished = true; renderAufgabe(); },
   uebungGeschafft: () => { if (!lesson) return; ls.step = lesson.steps.length; ls.done = true; renderLesson(); },
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
   /** Skipper etwas sagen lassen (Bilder, Test) */
