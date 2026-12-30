@@ -33,13 +33,11 @@ export interface Water {
     uStufe: { value: THREE.Vector4 };
     uStufeMass: { value: THREE.Vector2 };
     uStufeZeige: { value: THREE.Vector3 };
-    /** kurze Wellen als Bild (Schalter „wasser“), erst beim Einschalten gerechnet */
+    /** kurze Wellen als Bild, erst mit „Normal“ oder „Hoch“ gerechnet */
     tWellen: { value: THREE.Texture | null };
   };
-  /** Gerstner-Wellen und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
+  /** Gerstner-Wellen (nur lange, die kurzen aus einem Wellenbild) und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
   setFotoreal: (an: boolean) => void;
-  /** Schalter „wasser“: kurze Wellen aus einem Bild statt im Netz; wirkt nur mit Gerstner-Wellen (Stufe „normal“ und „hoch“) */
-  setWellenbild: (an: boolean) => void;
   setZeit: (z: Zeit) => void;
   /** Spiegelbild von Booten und Kai statt nur des Himmels (Stufe „hoch“) */
   /** Wolken im Spiegelbild des Himmels (Stufe „normal“); ohne sie rechnet das Wasser schneller */
@@ -75,14 +73,7 @@ const LANGE_GLSL = `const int NW = ${LANGE.length};
     const float WINKEL[NW] = float[NW](${LANGE.map(([, w]) => w.toFixed(2))});
     const float ANTEIL[NW] = float[NW](${LANGE.map(([l, , a]) => (a * imNetz(l)).toFixed(3))});`;
 const GERSTNER_GLSL = /* glsl */ `
-  #ifdef WELLENBILD
     ${LANGE_GLSL}
-  #else
-  const int NW = 8;
-  const float LAENGE[NW] = float[NW](9.0, 6.3, 4.6, 3.4, 2.5, 1.9, 1.4, 1.05);
-  const float WINKEL[NW] = float[NW](0.0, 0.45, -0.38, 0.8, -0.7, 0.2, -1.0, 1.1);
-  const float ANTEIL[NW] = float[NW](1.0, 0.75, 0.62, 0.48, 0.36, 0.27, 0.2, 0.15);
-  #endif
   vec3 gerstner(vec2 p, float t, vec2 wind, float amp, out vec3 nrm, out float jac) {
     vec3 v = vec3(0.0);
     vec3 dx = vec3(1.0, 0.0, 0.0), dz = vec3(0.0, 0.0, 1.0);
@@ -206,7 +197,6 @@ export function makeWater(): Water {
       #ifdef SEEGANG
         ${SEE_GLSL}
       #endif
-      #ifdef WELLENBILD
         varying float vBoe;
         /** Böen (0 … 1), großflächig mal rauer, mal glatter; ziehen mit dem Wind. Weich genug fürs Netz, kostet darum je Bildpunkt nichts */
         float boeen(vec2 p, vec2 wind) {
@@ -215,7 +205,6 @@ export function makeWater(): Water {
           float s = sin(dot(b, vec2(0.071, 0.034))) + sin(dot(b, vec2(-0.043, 0.088)) + 2.1) + 0.8 * sin(dot(b, vec2(0.121, -0.077)) + 4.0) + 0.6 * sin(dot(b, vec2(0.052, 0.171)) + 0.7);
           return smoothstep(-1.6, 1.6, s);
         }
-      #endif
       float h(vec2 p) {
         float t = uTime;
         float s = 0.0;
@@ -238,9 +227,7 @@ export function makeWater(): Water {
             vec4 wm = modelMatrix * vec4(p, 1.0);
             fade *= 0.3 + 0.7 * molenSchutz(vec2(wm.x, -wm.z), uSee[1]);
           #endif
-          #ifdef WELLENBILD
             vBoe = boeen(wq, normalize(uWind));
-          #endif
           vec3 g = gerstner(wq, uTime, normalize(uWind), uWave * 2.2, n, jac);
           p += g * fade;
           vNormal = normalize(mix(vec3(0.0, 1.0, 0.0), n, fade));
@@ -315,7 +302,6 @@ export function makeWater(): Water {
           vec2 a = q * 2.3 + w * uTime * 0.9, b = q * 3.7 - vec2(-w.y, w.x) * uTime * 0.6;
           return (noiseGrad(a) * 2.3 + noiseGrad(b) * 3.7 * 0.6) * 0.035;
         }
-        #ifdef WELLENBILD
           uniform sampler2D tWellen; uniform float uWave; varying float vBoe;
           /** eine Lage kurzer Wellen: um w gegen die Windrichtung dir gedreht, Kachel (m), Tempo (m/s). xy: Steigung, z: was davon
            *  der Bildpunkt nicht mehr auflöst (Streuung) */
@@ -326,7 +312,6 @@ export function makeWater(): Water {
             vec2 g = (t.xy - 0.5) * 6.0;
             return vec3(g.x * d + g.y * e, max(t.z * 9.0 - dot(g, g), 0.0));
           }
-        #endif
       #endif
       #ifdef STUFEN
         uniform vec4 uStufe; uniform vec2 uStufeMass; uniform vec3 uStufeZeige;
@@ -351,7 +336,6 @@ export function makeWater(): Water {
           nw = normalize(nw + vec3(-sg.y, 0.0, sg.z));
         #endif
       #ifdef FOTOREAL
-        #ifdef WELLENBILD
           // Drei Lagen kurzer Wellen, dazu Böen. Zwei ähnlich große, gegeneinander gedrehte: Eine allein zeigt von oben ihre Kacheln.
           // Längen, Tempo und Stärke nach Augenschein (Darstellung)
           vec2 wr = normalize(uWind);
@@ -368,12 +352,6 @@ export function makeWater(): Water {
           vec3 n = normalize(nw + vec3(-k.x, 0.0, -k.y));
           // Geglättetes Wasser spiegelte in der Ferne wie Glas: Die nicht aufgelöste Steigung zählt beim Blickwinkel mit
           float ndv = min(sqrt(pow(max(dot(n, V), 0.0), 2.0) + rau * 0.9), 1.0);
-        #else
-        float nah = 1.0 - smoothstep(30.0, 140.0, length(cameraPosition - vWorld));
-        vec2 k = nah > 0.0 ? kraeusel(q) * nah : vec2(0.0);
-        vec3 n = normalize(nw + vec3(-k.x, 0.0, -k.y));
-        float ndv = max(dot(n, V), 0.0);
-        #endif
         // Schlick mit F0 = 0,02 (Wasser)
         float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
         vec3 R = reflect(-V, n); R.y = abs(R.y);
@@ -393,22 +371,12 @@ export function makeWater(): Water {
         col *= TAGLICHT;
         col = mix(col, spiegel, clamp(fres * 1.15, 0.0, 1.0));
         vec3 H = normalize(uSun + V);
-        #ifdef WELLENBILD
           // Glanzlicht wird mit der Rauheit breiter und schwächer, statt zu flimmern
           float breit = 1.0 + 300.0 * rau;
           col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 600.0 / breit) * 4.0 / breit * SONNE;
-        #else
-        col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 600.0) * 4.0 * SONNE;
-        #endif
         col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, H), 0.0), 60.0) * BAHN * SONNE;
-        #ifdef WELLENBILD
           // Schaum nur bei Wind, auf steilen Vorderseiten und in Böen
           float foam = smoothstep(0.05, 0.09, uWave) * smoothstep(1.5, 2.6, -dot(grob.xy + fein.xy * 0.6, wr) + vBoe - 0.5) * 0.55;
-        #else
-        // Schaumkämme, wo die Welle sich zusammenschiebt (Jacobi-Determinante), dazu feiner Schaum im Rauschen
-        float kamm = smoothstep(0.92, 0.6, vJac) * (0.6 + 0.4 * noise(q * 3.0 + uTime));
-        float foam = smoothstep(0.8, 0.96, noise(q * 0.6 + vec2(uTime * 0.2, 0.0))) * 0.06 + kamm * 0.5;
-        #endif
         col = mix(col, vec3(0.9, 0.94, 0.96) * TAGLICHT, clamp(foam, 0.0, 0.8));
       #else
         vec3 n = normalize(nw + vec3(noise(q * 1.7 + uTime * 0.4) - 0.5, 0.0, noise(q * 1.9 - uTime * 0.3) - 0.5) * 0.18);
@@ -464,12 +432,7 @@ export function makeWater(): Water {
   mesh.renderOrder = 2;
   const setFotoreal = (an: boolean) => {
     if (('FOTOREAL' in mat.defines) === an) return;
-    if (an) mat.defines.FOTOREAL = ''; else delete mat.defines.FOTOREAL;
-    mat.needsUpdate = true;
-  };
-  const setWellenbild = (an: boolean) => {
-    if (('WELLENBILD' in mat.defines) === an) return;
-    if (an) { uniforms.tWellen.value ??= wellenBild(); mat.defines.WELLENBILD = ''; } else delete mat.defines.WELLENBILD;
+    if (an) { uniforms.tWellen.value ??= wellenBild(); mat.defines.FOTOREAL = ''; } else delete mat.defines.FOTOREAL;
     mat.needsUpdate = true;
   };
   const setWolken = (an: boolean) => {
@@ -523,5 +486,5 @@ export function makeWater(): Water {
     if (('STUFEN' in mat.defines) !== !!k) { if (k) mat.defines.STUFEN = ''; else delete mat.defines.STUFEN; mat.needsUpdate = true; }
     setStufenHoehen([0, 0, 0]);
   };
-  return { mesh, uniforms, setFotoreal, setWellenbild, setZeit, setWolken, setSpiegel, setSchwell, setSeegang, setWeite, setStufen, setStufenHoehen, vorHauptwasser };
+  return { mesh, uniforms, setFotoreal, setZeit, setWolken, setSpiegel, setSchwell, setSeegang, setWeite, setStufen, setStufenHoehen, vorHauptwasser };
 }

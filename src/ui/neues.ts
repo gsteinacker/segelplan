@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-31', app: 'Hafenkino', titel: 'Natürlicheres Wasser',
+    text: 'Das Wasser sieht jetzt natürlicher aus: Statt eines gleichmäßigen Karomusters kräuseln sich kurze Wellen in mehreren Lagen, Böen ziehen als dunklere Flecken übers Wasser, und Schaum zeigt sich nur noch bei frischem Wind auf den Wellenkämmen. Zu sehen in den Darstellungen „Normal“ und „Hoch“.',
+    bild: { name: 'wasser', alt: 'Die Auguste unter Segeln in der Geltinger Bucht, im Vordergrund gekräuseltes Wasser mit Sonnenglitzern' },
+    link: { href: '/hafenkino/?boot=auguste&hafen=gelting', text: 'In die Geltinger Bucht' },
+  },
+  {
     datum: '2026-12-30', app: 'Hafenkino', titel: 'Hinnerk und Fiete auf der Bank',
     text: 'Am Liegeplatz sitzen jetzt Hinnerk und Fiete auf der Bank und kommentieren dein Anlegen: wenn du zu schnell reinkommst, ewig brauchst, unschlüssig Kreise drehst oder die Leine baden geht. Legst du sauber oder gar unter Segeln an, gibt es trockene Anerkennung. Und nach einem Rums denkt dein Skipper laut ans Winterlager.',
     bild: { name: 'zuschauer', alt: 'Zwei alte Herren mit Bart, Mütze und Gehstock auf einer Bank am Hafen, darüber ihre Sprechblasen' },
