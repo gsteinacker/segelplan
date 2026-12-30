@@ -21,7 +21,7 @@ export interface Neuerung {
 export const NEUES: Neuerung[] = [
   {
     datum: '2026-12-30', app: 'Hafenkino', titel: 'Üben mit Segellehrer Enno', vorn: true,
-    text: 'Such dir ein Manöver aus und fahr es gleich in deinem Hafen, oder lern es Schritt für Schritt mit Enno. Er sagt dir in kurzen Sprechblasen, was zu tun ist, macht es auf Wunsch vor und schickt dich danach zum Ausprobieren in deinen Hafen. Geübt wird in Fördeby, einem erfundenen Ort mit eigener Segelschule: Für jedes geschaffte Manöver wird am Mast ein Wimpel bunt. Mensch über Bord übst du jetzt in jedem Hafen, Anker auf in jeder Bucht.',
+    text: 'Such dir ein Manöver aus und fahr es gleich in deinem Hafen, oder lern es Schritt für Schritt mit Enno. Er sagt dir in kurzen Sprechblasen, was zu tun ist, macht es auf Wunsch vor und schickt dich danach zum Ausprobieren in deinen Hafen. Geübt wird in Fördeby, einem erfundenen Ort mit eigener Segelschule: Für jedes geschaffte Manöver wird am Mast ein Wimpel bunt. Mensch über Bord übst du jetzt draußen vor fast jedem Hafen, Anker auf in jeder Bucht.',
     bild: { name: 'enno', alt: 'Sprechblase des Segellehrers Enno über einem Boot am Kai' },
     link: { href: '/hafenkino/?hafen=uebung&zeit=tag', text: 'Nach Fördeby' },
   },

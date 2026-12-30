@@ -841,8 +841,8 @@ function restart() {
   // Segelboote starten mit gesetzten Segeln vor dem Hafen in Fahrt – so bleibt Zeit, sie vor der Einfahrt
   // zu bergen. Ablegen beginnt am Kai: unter Segeln nur, wenn der Wind vom Land weht. Lektionen nach Thema.
   const task = harbor.tasks[st.task];
-  const amAnker = lesson ? undefined : task.vorAnker;
-  const ab = stelleGilt() && !amAnker ? stelle : null;
+  const amAnker = lesson ? undefined : task.vorAnker, draussen = lesson ? undefined : task.freiwasser;
+  const ab = stelleGilt() && !amAnker && !draussen ? stelle : null;
   stelleBelegt = ab && hindernis(harbor, st.boat, ab, tiefeHier);
   const hier = ab && !stelleBelegt ? ab : null;
   if (hier) sim = { ...initialState(hier.x, hier.y, psiAusKurs(hier.kurs)), u: hier.kn * KN };
@@ -855,17 +855,23 @@ function restart() {
     const d = 0.97 * Math.sqrt(ankerKette ** 2 - (ankerTiefe + 1) ** 2) + st.boat.hull.loa / 2;
     sim = initialState(amAnker.x - Math.cos(w) * d, amAnker.y - Math.sin(w) * d, w);
   }
-  const sailsUp = amAnker ? false : lesson ? !!lesson.setup.sails : hier ? !st.boat.motor && st.antrieb === 'segel' : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
+  if (draussen) {
+    // mit halbem Wind durch die Mitte: So lässt sich jedes der Manöver fahren
+    const w = rad(180 - st.windFromDeg), d = 0.35 * draussen.r;
+    sim = initialState(draussen.x - Math.cos(w) * d, draussen.y - Math.sin(w) * d, w);
+  }
+  const sailsUp = draussen ? !st.boat.motor && st.antrieb === 'segel' : amAnker ? false : lesson ? !!lesson.setup.sails : hier ? !st.boat.motor && st.antrieb === 'segel' : !st.boat.motor && st.antrieb === 'segel' && !harbor.motorStart && (!task.startLines || canSailOff());
   resetSails(sailsUp);
   arbeit.neu();
   applySails();
   let motorIn = false;
-  if (mp.sails && !lesson && !task.startLines && !hier && !amAnker) {
+  if (mp.sails && !lesson && !task.startLines && !hier && !amAnker && !draussen) {
     const ss = sailStart(sim);
     sim = ss.sim;
     if (!ss.sailable) { motorIn = true; resetSails(false); applySails(); showToast('Gegenwind in der Einfahrt: kein segelbarer Kurs zum Hafen. Die Segel sind geborgen, du läufst unter Motor ein.', 'info'); }
   }
   if (!lesson && !st.boat.motor && st.antrieb === 'segel' && task.startLines && !sailsUp) showToast('Segel geborgen: Bei diesem Wind kommst du unter Segeln nicht vom Kai weg. Leg unter Motor ab und setz sie draußen – im Wind (H, O, J).', 'info');
+  if (draussen && sailsUp) sim.u = 3.5 * KN;
   if (!lesson && mp.sails) reffVorschlag();
   gybeLee = 0; gybeStats.clean = 0; gybeStats.crash = 0;
   mob.reset();
@@ -1572,7 +1578,7 @@ function imGewaehltenHafen(l: HarborLesson): { aufgabe: TaskId; text: string } |
   const id = zuvor?.ort.hafen ?? letzteWahl.hafen;
   if (ERFUNDEN.some(([x]) => x === id) || !planDa(id)) return null;
   const h = hafenFuer(id, st.boat.id, zuvor?.belegung ?? letzteWahl.belegung), da = (themaVon(l.id)?.aufgaben ?? []).filter((t) => h.available.includes(t)), t = da.find((x) => x === l.setup.task || x === l.id) ?? da[0];
-  return t ? { aufgabe: t, text: `in ${hafenName(id).replace(/ \(.*/, '')} ${verb(t, h.tasks[t].title)}` } : null;
+  return t ? { aufgabe: t, text: `${t === 'mob' ? 'vor' : 'in'} ${hafenName(id).replace(/ \(.*/, '')} ${verb(t, h.tasks[t].title)}` } : null;
 }
 function zeigeLehrer(a: LessonApi) {
   if (!lesson || !lehrer.da) return;

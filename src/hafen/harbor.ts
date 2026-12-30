@@ -225,6 +225,8 @@ export interface Task {
   startLines?: { id: LineId; side: 1 | -1 }[];
   /** Beginn vor Anker: Ort des Ankers und Platz zum Schwojen (m); das Boot liegt mit dem Bug zum Wind davon weg */
   vorAnker?: { x: number; y: number; r: number };
+  /** Beginn auf freiem Wasser: Mitte und Halbmesser (m); Kurs mit halbem Wind (freiwasser.ts) */
+  freiwasser?: { x: number; y: number; r: number };
 }
 
 /** Fläche zum Zeichnen (echte Hafenpläne): Land/Kai, Mole, Steg mit Oberkante über Wasser */

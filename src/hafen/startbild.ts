@@ -282,7 +282,7 @@ export function startbild(o: Opt): Startbild {
     if (t.aufgaben.length && !h) void ladePlan(w.hafen).then(() => { const s = weg[weg.length - 1]; if (offen && s.art === 'thema' && s.id === id) zeichneSeite(); }, () => { /* dann nur mit Enno */ });
     const ort = ohneArt(w.hafen), echt = !ERFUNDEN.some(([i]) => i === w.hafen), hier = t.aufgaben.filter((a) => h?.aufgaben.includes(a)).map((a) => {
       const lage = h!.lage(a), wind = w.windKn < 1 ? 'kein Wind' : [`${bft(w.windKn)} Bft${h!.fest && lage ? '' : ` aus ${compassName(w.windFromDeg)}`}`, lage ? { ablandig: 'drückt dich vom Kai weg', auflandig: 'drückt dich an den Kai', laengs: 'weht am Kai entlang' }[lage] : ''].filter(Boolean).join(', ');
-      return kachel({ bild: HAFENBILD[w.hafen], titel: `Hier ${echt ? `in ${ort} ` : ''}${verb(a, h!.titel(a))}`, unter: wind, marke: 'Selber machen', an: w.modus === 'aufgabe' && w.aufgabe === a, zeit: w.zeit, cls: 'hier', daten: { aufgabe: a } },
+      return kachel({ bild: HAFENBILD[w.hafen], titel: `${a === 'mob' && echt ? `Vor ${ort} ` : `Hier ${echt ? `in ${ort} ` : ''}`}${verb(a, h!.titel(a))}`, unter: wind, marke: 'Selber machen', an: w.modus === 'aufgabe' && w.aufgabe === a, zeit: w.zeit, cls: 'hier', daten: { aufgabe: a } },
         () => fahre({ modus: 'aufgabe', aufgabe: a, lektion: null, ...(h!.fest ? {} : { windFromDeg: w.windFromDeg }) }));
     });
     const enno = el('div', { class: 'sb-enno' }, el('i', { 'aria-hidden': 'true' }, LEHRER[0]), el('div', {}, el('h2', {}, `Mit ${LEHRER} lernen`), el('small', {}, 'Schritt für Schritt im Übungshafen, auf Wunsch macht er es vor')));

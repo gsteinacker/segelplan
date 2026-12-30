@@ -12,6 +12,7 @@ import { findBoat, HARBOR_BOATS } from '../model/boats';
 import { initialState, type ManeuverState, type Obstacle } from '../physics/maneuver';
 import type { Shelter } from '../physics/shelter';
 import { type Seehafen, depthAt, felsHoehe, hoeheAt, imWahrzeichen, nachbarKlampen, promenadenPfaehle, type Haus, type Hausland, type HoehenGrid, type Area, type Ausleger, type DepthGrid, type Harbor, type LineId, type Neighbor, type Pile, type ShorePoint, type Task, type TaskId } from './harbor';
+import { freiwasser } from './freiwasser';
 import { pointIn } from './kai';
 import type { Kartenlampen } from './lampen';
 import type { PlanConfig } from './plans';
@@ -667,16 +668,9 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     };
     available.push('ankern', 'ankerauf');
   }
-  // Überall: Die Übungsboje spielt den Menschen im Wasser; geborgen meldet main.ts
-  tasks.mob = {
-    id: 'mob', title: 'Mensch über Bord',
-    text: 'Sobald das Boot Fahrt hat, fällt eine Boje über Bord. Sie spielt den Menschen im Wasser. Wirf den Rettungsring, dreh um und halte neben ihr an, mit ausgekuppelter Maschine.',
-    start: vorn, done: () => false, stop: false,
-  };
-  available.push('mob');
   available.push('frei');
   tasks.frei = frei;
-  for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern', 'ankerauf', 'quer', 'traube'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
+  for (const id of ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'ankern', 'ankerauf', 'mob', 'quer', 'traube'] as TaskId[]) if (!tasks[id]) tasks[id] = frei;
 
   // Kailaternen: geschätzt, etwa alle 24 m, die nächsten am Liegeplatz zuerst; wo die Karte Laternen kennt, entfallen sie (lampen.ts).
   // Stege: Als Marina gilt ein Hafen mit Liegeplätzen und mindestens 240 m Steg (Faustregel). Dort leuchtet an jedem Steg etwa alle 14 m eine Stromsäule, höchstens 180;
@@ -787,6 +781,16 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     ...(arme ? { ausleger: holme } : {}), obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, uferbaenke: cfg.uferbaenke, riva: cfg.riva, fern: D.fern, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
+  // „Mensch über Bord“ nur, wo draußen genug freies Wasser ist (Rückmeldung des Eigners). Die Übungsboje spielt den Menschen; geborgen meldet main.ts
+  const frei3 = freiwasser({ bounds: D.bounds, obstacles, piles, start, nass: (x, y) => !depth || depthAt(depth, x, y) > own.hull.draft + 0.6 });
+  if (frei3) {
+    tasks.mob = {
+      id: 'mob', title: 'Mensch über Bord',
+      text: 'Du bist draußen, auf freiem Wasser. Sobald das Boot Fahrt hat, fällt eine Boje über Bord. Sie spielt den Menschen im Wasser. Wirf den Rettungsring, dreh um und halte neben ihr an, mit ausgekuppelter Maschine.',
+      start: initialState(frei3.x, frei3.y, 0), freiwasser: frei3, done: () => false, stop: false,
+    };
+    available.splice(available.length - 1, 0, 'mob');
+  }
   return hafen;
 
   /** Mehr Boote (Modell, siehe belegung.ts). In „knallvoll“ sind Kai und Boxen belegt; dafür gibt es andere Plätze: Päckchen, quer vor den Dalben, Traube am Stegkopf */

@@ -130,10 +130,14 @@ if (dran()) {
 }
 // In jedem Hafen mindestens drei Übungen (Wunsch des Eigners, 2026-12-30); an der Stromkaje legen nur Containerschiffe an. „Anker auf“ beginnt frei von Booten und Land
 if (dran()) {
-  const wenig: string[] = [], eng: string[] = [], L = b.hull.loa; let buchten = 0;
+  const wenig: string[] = [], eng: string[] = [], ohneMob: string[] = [], L = b.hull.loa; let buchten = 0;
   for (const p of PLANS) {
     const q = buildPlanHarbor(b, p, 'normal'), n = q.available.filter((t) => t !== 'frei').length, a = q.tasks.ankerauf.vorAnker;
-    if (n < (p.id === 'stromkaje' ? 1 : 3)) wenig.push(`${p.id} ${n}`);
+    // wo draußen kein Platz für „Mensch über Bord“ ist, genügen zwei
+    if (n < (p.id === 'stromkaje' ? 1 : q.available.includes('mob') ? 3 : 2)) wenig.push(`${p.id} ${n}`);
+    const f = q.tasks.mob.freiwasser;
+    if (!f) ohneMob.push(p.id); else if (q.obstacles.some((h) => h.pts.some(([x, y], i) => { const [u, v] = h.pts[(i + 1) % h.pts.length], l = (u - x) ** 2 + (v - y) ** 2 || 1, k = Math.max(0, Math.min(1, ((f.x - x) * (u - x) + (f.y - y) * (v - y)) / l)); return (h.closed || i < h.pts.length - 1) && Math.hypot(x + (u - x) * k - f.x, y + (v - y) * k - f.y) < f.r - 6; }))
+      || (q.depth && Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12).some((w) => [0.5, 0.95].some((k) => depthAt(q.depth!, f.x + Math.cos(w) * f.r * k, f.y + Math.sin(w) * f.r * k) < b.hull.draft + 0.3)))) eng.push(`${p.id}: Mensch über Bord zu eng`);
     if (!a) continue;
     buchten++;
     // mindestens 3 : 1 muss der Vorrat an Bord hergeben, sonst lässt sich dort nicht ankern
@@ -144,7 +148,7 @@ if (dran()) {
       if (o.some(([x, y]) => (q.depth && depthAt(q.depth, x, y) < b.hull.draft + 0.2) || q.obstacles.some((h) => h.pts.some(([u, v]) => Math.hypot(u - x, v - y) < 2)))) eng.push(`${p.id} bei Wind aus ${w}°`);
     }
   }
-  report('Mindestens drei Übungen je Hafen', !wenig.length && !eng.length && buchten > 15, `${PLANS.length} Häfen, ${buchten} Buchten${[...wenig, ...eng].map((t) => `; ${t}`).join('')}`);
+  report('Mindestens drei Übungen je Hafen', !wenig.length && !eng.length && buchten > 15 && ohneMob.includes('stade') && ohneMob.length < 12, `${PLANS.length} Häfen, ${buchten} Buchten, ohne Mensch über Bord: ${ohneMob.join(' ')}${[...wenig, ...eng].map((t) => `; ${t}`).join('')}`);
 }
 // Radeffekt, letzter Schritt: Auch wer mit einem Hauch rückwärts zum Stehen kommt und dann auskuppelt, ist fertig (Meldung des Eigners, 2026-12-30)
 if (dran()) {

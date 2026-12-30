@@ -2327,6 +2327,8 @@ const TESTS: Record<string, () => Promise<void>> = {
         ok(!await page.evaluate(() => /Geschafft/.test(document.getElementById('lehrer')!.innerText)), 'Anker auf: oben allein genügt nicht, das Boot muss weg');
         await page.evaluate(() => { (window as any).__hafen.sim.y += 90; }); await sleep(800);
       } else {
+        const f = await page.evaluate(() => { const h = (window as any).__hafen, q = h.mooring.h.tasks.mob.freiwasser; return { r: q.r, weg: Math.hypot(h.sim.x - q.x, h.sim.y - q.y) }; });
+        ok(f.r >= 70 && f.weg < f.r, `Mensch über Bord: beginnt draußen auf freiem Wasser (${f.weg.toFixed(0)} m neben der Mitte, Platz ${f.r} m)`);
         await sleep(2500); await page.evaluate(() => { (window as any).__hafen.sim.u = 0; }); await sleep(300);
         ok(!await page.evaluate(() => (window as any).__hafen.mob.inWater), 'Mensch über Bord: ohne Fahrt fällt nichts');
         for (let i = 0; i < 40 && !await page.evaluate(() => { const h = (window as any).__hafen; if (!h.mob.inWater) h.sim.u = 2.2; return h.mob.inWater; }); i++) await sleep(300);
@@ -2337,6 +2339,11 @@ const TESTS: Record<string, () => Promise<void>> = {
       }
       const e = await page.evaluate(() => (document.getElementById('lehrer') as HTMLElement).innerText);
       ok(/Geschafft/.test(e) && (bucht ? !/Fahrt vor dem Platz/.test(e) : /Bei der Boje/.test(e) && /Rettungsring: lag bei ihr/.test(e)) && !/Fest/.test(e), `${bucht ? 'Anker auf' : 'Mensch über Bord'}: geschafft und bewertet (${e.slice(0, 60).replace(/\n/g, ' ')})`);
+      if (!bucht) {
+        await page.goto(`${base}hafenkino/?boot=hr352&hafen=stade`, { waitUntil: 'load' }); await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+        const da = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!.click(); document.querySelector<HTMLElement>('#startbild [data-thema=mob]')!.click(); return [document.querySelectorAll('#startbild [data-aufgabe=mob]').length, document.querySelectorAll('#startbild [data-lektion]').length].join(); });
+        ok(da === '0,8', `Mensch über Bord: in Stade ist kein Platz, dort nur die Übungen mit Enno (${da})`);
+      }
       ok(!errors.length, `${hafen}: keine Fehler ${errors.join()}`);
       await ctx.close();
     }));
