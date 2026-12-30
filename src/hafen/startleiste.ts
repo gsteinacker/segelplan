@@ -86,6 +86,8 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   function setze(teil: Partial<Wahl>, bereit = false) {
     // Wer selbst einen anderen Hafen oder etwas anderes zu tun wählt, fährt keinen Törn mehr
     if (!('toern' in teil) && (teil.hafen || teil.modus || teil.aufgabe)) teil = { ...teil, toern: false };
+    // Vor der Schleuse geht es unter Maschine los; umschalten darf man danach
+    if (teil.hafen?.startsWith('schleuse') && !teil.antrieb && teil.hafen !== w.hafen) teil = { ...teil, antrieb: 'motor' };
     if (teil.hafen) {
       const id = teil.hafen;
       laedt = null; ladefehler = '';

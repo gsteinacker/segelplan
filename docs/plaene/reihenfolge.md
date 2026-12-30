@@ -46,6 +46,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 | Schalter | Was | Ein | Aus | Entscheidet |
 |---|---|---|---|---|
 | `schleuse-strom` (seit 2026-12-30) | Kräftiger Strom beim Schleusen (Schützstrahl am Obertor, Ausstrom unter dem Unterhaupt, Modell) und drei Übungen mehr unter „Besondere Lagen“: aufwärts 3 m, abwärts 2,5 m, abwärts 1 m | [lokal](http://localhost:5173/hafenkino/?probe=schleuse-strom), [live](https://auguste-von-orust.de/hafenkino/?probe=schleuse-strom) | [lokal](http://localhost:5173/hafenkino/?probe=-schleuse-strom), [live](https://auguste-von-orust.de/hafenkino/?probe=-schleuse-strom) | Eigner: Ist der Strom spürbar und noch fahrbar? Dann für alle an, Hilfe und `neues.ts` ergänzen |
+| `schleuse-foerdeby` (seit 2026-12-30) | Übungsschleuse am Ostrand von Fördeby, Kanal den Hang hinauf | [lokal](http://localhost:5173/hafenkino/?hafen=schleuse&probe=schleuse-foerdeby) | [lokal](http://localhost:5173/hafenkino/?hafen=schleuse&probe=-schleuse-foerdeby) | Eigner, nach Ansehen von Überblick und Einfahrt |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -275,6 +276,11 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [x] **I9 Trainer fürs Smartphone:** Flaggen, Lichter, Signalkörper und Schallsignale abfragen ([Stufe 1](trainer-erweitern.md)). Noch nicht live.
 - [ ] **I11 Trainer, Stufe 2:** Notzeichen und Manöversignale nach Regel 34 ([Plan](trainer-erweitern.md#stufe-2--mittlerer-aufwand)).
 - [ ] **I12 Trainer, Texte im Umfeld:** Der Hinweis „Der Kartentisch braucht Platz“ und der Trainer-Knopf im Willkommensfenster nennen nur Feuer und Tonnen. Um Flaggen, Lichter und Schall ergänzen.
+- [ ] **I15 Schleuse in Fördeby: Strand ohne Grenze.** Zwischen Ostmole des Übungshafens und Leitwerk der Schleuse kann man auf den Strand fahren (kein Hindernis); wie im Übungshafen selbst.
+- [ ] **I16 Schleuse in Fördeby: Name in der Auswahl.** `ERFUNDEN` (plans/index.ts) nennt sie weiter „Übungsschleuse“; nur Spieltitel und Hafen heißen bei aktivem Schalter „Fördeby – Schleuse“.
+- [ ] **I17 Schleuse in Fördeby: `hafen-maengel.ts` kennt nur Kartenhäfen.** Erfundene Häfen (uebung, schleuse) prüft es nicht; Stege und Häuser hier nur im Bild abgenommen.
+- [ ] **I18 Schleuse in Fördeby: Kammerboote bei „knallvoll“.** Seit zwei Wasserständen (ADR 0049) liegen sie auf dem Wasser unter dem eigenen Boot; ist das in einem anderen Bereich, stimmt ihre Höhe nicht.
+- [ ] **I19 Schleusenlichter: Rot und Grün zu früh.** Während das Wasser noch steigt oder fällt, zeigt das Tor der Zielseite schon Rot über Grün („Öffnen wird vorbereitet“, CEVNI/BinSchStrO/BPR § 6.28a gleich). Üblich erst kurz vor dem Öffnen; betrifft alle Schleusen (Klasse Schleuse), Entscheidung des Eigners offen.
 - [ ] **I10 Törn ablösen:** doppelte Funktion im Kartentisch, fünf Lücken schließen, dann entfernen ([Plan](toern-abloesen.md)). Vor der englischen Fassung, sonst wird er umsonst übersetzt.
 
 ## J. Tempo und ältere Geräte

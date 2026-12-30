@@ -137,7 +137,7 @@ export function createStage(container: HTMLElement, opt: StageOptionen = {}): St
   let qualitaet: Qualitaet = 'einfach';
   let aufloesung = 1;
   const spiegel = new Spiegelung();
-  water.mesh.onBeforeRender = (r, _s, c) => spiegel.zeichne(r, scene, c, water.mesh);
+  water.mesh.onBeforeRender = (r, _s, c) => { water.vorHauptwasser(); spiegel.zeichne(r, scene, c, water.mesh); };
   // Die Fotostufen kosten je Bildpunkt viel; auf Retina-Bildschirmen reicht 1,5-fach mit Kantenglättung (SMAA)
   const pixelRatio = () => Math.min(window.devicePixelRatio, qualitaet === 'einfach' ? (touch ? 1.5 : 2) : (touch ? 1.25 : 1.5)) * aufloesung;
   const applyPixelRatio = () => {

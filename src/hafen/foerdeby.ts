@@ -30,3 +30,29 @@ export function entlang(l: P[], schritt: number): { x: number; y: number; w: num
 export const STRASSENLAMPEN: P[] = STRASSEN.flatMap((l) => entlang(l, 27).filter((p) => p.y < 210).map(({ x, y, w }): P => [x - 3.6 * Math.sin(w), y + 3.6 * Math.cos(w)]));
 /** am Kai zugestellt (x0, y0, x1, y1): Terrasse, Tische am Kiosk, Mast, Jollen, Boote an Land */
 export const ZUGESTELLT: [number, number, number, number][] = [[-11.5, 31.6, 3.6, 36], [-34.5, 32.4, -29, 35], [12.2, 32.8, 14.6, 35], [14, 35.5, 30.5, 40], [16, 41.5, 35, 53]];
+
+/** Wo Fördeby in einem anderen Hafen liegt (Übungsschleuse am Ostrand des Orts): Ursprung des Orts in Hafenkoordinaten,
+ *  Wasserflächen im Ort (x0, y0, x1, y1 in Ortskoordinaten) und die Höhe der Mauerkrone daneben */
+export interface OrtLage { dx: number; dy: number; rinne: [number, number, number, number][]; krone: number; /** See am Oberwasser: Mitte und Halbachsen (Ortskoordinaten) */ see?: [number, number, number, number] }
+/** Abstand (m) zur nächsten Wasserfläche der Rinne, 0 darin */
+export const rinnenAbstand = (r: OrtLage, x: number, y: number) => Math.min(seeAbstand(r, x, y), ...r.rinne.map(([a, b, c, d]) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d))));
+/** ungefährer Abstand (m) zum Ufer des Sees, 0 darin */
+const seeAbstand = (r: OrtLage, x: number, y: number) => { if (!r.see) return Infinity; const [cx, cy, rx, ry] = r.see; return Math.max(0, (Math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * Math.min(rx, ry)); };
+/** Gelände mit eingeschnittener Rinne und See: darin und unter den Mauern unter Wasser, daneben auf Kronenhöhe, dann wieder der Hang (Einschnitt oder Damm) */
+export function hoeheMit(r?: OrtLage | null): (x: number, y: number) => number {
+  if (!r) return ortsHoehe;
+  const sued = r.rinne[0][1]; // Unterhaupt: südlich davon nur noch die Fahrrinne zwischen den Leitwerken
+  return (x, y) => {
+    const z = ortsHoehe(x, y), d = rinnenAbstand(r, x, y); if (d <= 8) return Math.min(z, -4); if (y < sued - 2) return z; // Wasser oder unter der Mauer verdeckt
+    // an Kammer und Kanal auf Kronenhöhe, um den See flach und erst weit dahinter wieder der Hang
+    const am = d > 30 ? 0 : (1 - weich(8, 30, d)) * weich(sued - 2, sued + 12, y), see = 1 - weich(30, 220, seeAbstand(r, x, y)), w = Math.max(am, see);
+    return z + (r.krone + 0.015 * Math.max(0, d - 8) - z) * w;
+  };
+}
+/** Höhe an einer Stelle in Hafenkoordinaten */
+export function ortsHoeheIm(lage?: OrtLage | null): (x: number, y: number) => number {
+  const f = hoeheMit(lage), dx = lage?.dx ?? 0, dy = lage?.dy ?? 0;
+  return (x, y) => f(x - dx, y - dy);
+}
+/** Laternen ohne die in der Rinne, in Hafenkoordinaten */
+export const strassenlampenIm = (lage?: OrtLage | null): P[] => lage ? STRASSENLAMPEN.filter(([x, y]) => rinnenAbstand(lage, x, y) > 9).map(([x, y]) => [x + lage.dx, y + lage.dy]) : STRASSENLAMPEN;

@@ -2,6 +2,7 @@ import { pointIn } from './kai';
 import { punktIn } from '../model/umriss';
 import type { TidePlan } from './tide';
 import type { Kammer } from './schleuse';
+import type { OrtLage } from './foerdeby';
 import type { BrueckenPlan } from './klappbruecke';
 import type { StauPlan } from './brueckenstau';
 import type { Land } from '../view/flagge';
@@ -432,6 +433,8 @@ export interface Harbor {
   naturufer?: boolean;
   /** erfundener Ort um den Übungshafen (view/foerdeby.ts), nur Bild */
   ort?: 'foerdeby';
+  /** Fördeby liegt verschoben, mit Rinne für Schleuse und Kanal; ohne Angabe ist der Ort der Übungshafen selbst */
+  ortLage?: OrtLage;
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach
   /** Häuser weiter weg vom Wasser: nur Bild, ohne Windschutz */
   stadt?: Haus[];

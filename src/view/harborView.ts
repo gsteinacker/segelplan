@@ -173,11 +173,11 @@ export class HarborView {
   /** größte Neigung eines Nachbarboots in Grad (für Tests) */
   get nachbarNeigung() { return Math.max(0, ...this.schwimmt.filter((s) => s.periode > 2.5).map((s) => Math.abs(s.g.rotation.x) * 57.3)); }
 
-  private wimpel: THREE.Mesh | null = null; private geschafft: boolean[] = []; private mast = false;
+  private wimpel: THREE.Mesh | null = null; private geschafft: boolean[] = []; private mast = false; private versatz: [number, number] = [0, 0];
   /** Fördeby: Wimpel am Mast der Segelschule, je Thema der Übungen einer; bunt = geschafft */
   setzeWimpel(geschafft: boolean[]) {
     this.geschafft = geschafft; if (this.wimpel) { this.wimpel.removeFromParent(); this.wimpel.geometry.dispose(); (this.wimpel.material as THREE.Material).dispose(); this.wimpel = null; }
-    if (this.mast && geschafft.length) this.group.add(this.wimpel = baueWimpel(geschafft));
+    if (this.mast && geschafft.length) { this.group.add(this.wimpel = baueWimpel(geschafft)); this.wimpel.position.set(this.versatz[0], -this.tiefer, -this.versatz[1]); }
   }
   build(h: Harbor) {
     this.hafen = h;
@@ -253,8 +253,8 @@ export class HarborView {
       this.group.add(mesh);
     }
     // Gebäude: Wände und flaches Satteldach
-    this.wimpel = null; this.mast = h.ort === 'foerdeby';
-    if (this.mast) { this.group.add(baueFoerdeby(h)); this.setzeWimpel(this.geschafft); }
+    this.wimpel = null; this.mast = h.ort === 'foerdeby'; this.versatz = [h.ortLage?.dx ?? 0, h.ortLage?.dy ?? 0];
+    if (this.mast) { const o = baueFoerdeby(h); o.position.set(this.versatz[0], 0, -this.versatz[1]); this.group.add(o); this.setzeWimpel(this.geschafft); }
     for (const b of h.ort ? [] : h.buildings) {
       if (b.pts) continue; // echte Umrisse: in buildAreas
       const w = b.x1 - b.x0, d = b.y1 - b.y0, top = (h.schleuse ? h.blocks[0].hoch! : 1.3) + 0.06;
