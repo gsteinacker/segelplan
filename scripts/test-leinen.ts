@@ -150,7 +150,7 @@ function klagen() {
   { // zu viel Zug: gedrückt gehalten nur einmal, gelöst nicht dichter
     const { m } = neu(), id = `vor-${seite}` as LineId; m.fastNow(id, land); const a = m.lines[id].att!; a.tension = 2000; const l0 = a.length;
     for (let i = 0; i < 120; i++) m.haul(id, -1, D);
-    soll('Zug', m.drainKlagen().map((k) => k.text), /nicht dichter.*2,0 kN/); if (a.length !== l0) was.push('Zug: trotzdem dichter');
+    soll('Zug', m.drainKlagen().map((k) => k.text), /nicht dichter.*zu viel Zug/); if (a.length !== l0) was.push('Zug: trotzdem dichter');
     a.tension = 500; m.haul(id, -1, D); soll('wenig Zug', m.drainKlagen().map((k) => k.text), null);
     a.tension = 0; for (let i = 0; i < 6000; i++) m.haul(id, 1, D); soll('zu Ende', m.drainKlagen().map((k) => k.text), /zu Ende/);
   }

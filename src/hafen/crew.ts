@@ -25,8 +25,10 @@ const WALK_DECK = 1.3;       // m/s an Deck (zügig, beim Manöver)
 const KIOSK_LAUF = 3, KIOSK_SICHT = 12, KIOSK_TRESEN = 5;
 const WALK_LAND = 1.6;       // m/s an Land (zügig)
 const RUN_LAND = 2.5;        // m/s – herbeilaufen, um eine Leine anzunehmen
-const HAUL_MAX = 1500;       // N: mehr kann die Crew (mit Winsch) nicht dichtholen
+export const HAUL_MAX = 1500;       // N: mehr kann die Crew (mit Winsch) nicht dichtholen
 const LOSE_HOLEN = 1.2;      // m/s: Lose Hand über Hand durchholen, ohne Zug auf der Leine (Modell, Richtwert: ein guter Armzug je Sekunde)
+/** Zug auf der Leine in Worten statt in kN (Wunsch des Eigners). Zu viel: So weit reicht die Winsch nicht mehr; die Stufen darunter sind Drittel davon */
+export const zugWort = (n: number) => (n > HAUL_MAX ? 'zu viel Zug' : n > (2 / 3) * HAUL_MAX ? 'viel Zug' : n > HAUL_MAX / 3 ? 'Zug' : 'wenig Zug');
 const DICHT_HOLEN = 0.3;     // m/s: dichtholen mit wenig Zug; bei HAUL_MAX bleibt ein Drittel davon (Winsch, Modell)
 const MID_CLEAT = 0.0;      // Mittelklampe: mittschiffs, an der breitesten Stelle (Anteil der Länge vor der Mitte)
 const TAKE_IN = 0.9;         // m/s: so schnell holt die Crew eine Leine aus dem Wasser
@@ -684,7 +686,7 @@ export class Mooring {
     const l = this.lines[id];
     if (!l.att) return;
     if (dir < 0 && l.running) this.belay(id); // dichtholen heißt: die Crew hält die Leine
-    if (dir < 0 && l.att.tension > HAUL_MAX) { this.sage(wer, `zug-${id}`, `Ich kriege die ${l.def.label} nicht dichter, da sind ${fmt(l.att.tension / 1000)} kN drauf!`, 8); return; }
+    if (dir < 0 && l.att.tension > HAUL_MAX) { this.sage(wer, `zug-${id}`, `Ich kriege die ${l.def.label} nicht dichter, da ist zu viel Zug drauf!`, 8); return; }
     // Anker: die Kette läuft nicht kürzer als bis senkrecht unter den Bug
     const min = l.def.id === 'anker' ? this.depth + 0.5 : 0.3;
     const anker = l.def.id === 'anker';
@@ -812,7 +814,7 @@ export class Mooring {
         }
       }
       if (l.att && l.att.tension > LINE_BREAK) {
-        this.events.push(`${l.def.label} gerissen! (${fmt(l.att.tension / 1000, 0)} kN)`);
+        this.events.push(`${l.def.label} gerissen! Zu viel Zug`);
         const len = Math.min(MAX_LINE, this.pathLength(l.att) / 2);
         this.toWater(l, len);
         l.broken = true;

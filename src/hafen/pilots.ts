@@ -181,7 +181,7 @@ export const PILOTS: Record<string, Pilot> = {
     if (s === 0) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); return STOP; }
     if (s === 1) { m.command('achterspring', 'los'); return STOP; }
     // Gas langsam steigern, bis das Heck kommt (ein Langkiel braucht deutlich mehr als 30 %)
-    if (s === 2) { mem.t2 = (mem.t2 ?? 0) + dt; return { throttle: Math.min(0.8, 0.35 + 0.02 * mem.t2), rudder: -R }; }
+    if (s === 2) { if (a.wet) return STOP; mem.t2 = (mem.t2 ?? 0) + dt; return { throttle: Math.min(0.8, 0.35 + 0.02 * mem.t2), rudder: -R }; }
     if (m.isFast('vorspring')) { m.command('vorspring', 'los'); return STOP; }
     // erst einkuppeln, wenn die Leine an Bord ist
     return a.wet ? STOP : { throttle: -0.6, rudder: 0 };
@@ -191,7 +191,7 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring;
     if (s === 0) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); return STOP; }
     if (s === 1) { m.command('vorspring', 'los'); return STOP; }
-    if (s === 2) return { throttle: -1, rudder: 0 };
+    if (s === 2) return a.wet ? STOP : { throttle: -1, rudder: 0 };
     if (m.isFast('achterspring')) { m.command('achterspring', 'los'); return STOP; }
     return a.wet ? STOP : { throttle: 0.5, rudder: 0.2 };
   },
@@ -357,8 +357,8 @@ export const PILOTS: Record<string, Pilot> = {
   'eindampfen-fehler': (a, s, mem, dt) => {
     const m = a.mooring;
     if (s === 0) { m.command('vor-stb', 'los'); m.command('achter-stb', 'los'); if (!m.isFast('vor-stb') && !m.isFast('achter-stb')) m.command('achterspring', 'los'); return STOP; }
-    if (s === 1) return { throttle: 0.35, rudder: R };
-    if (s === 2) { mem.t2 = (mem.t2 ?? 0) + dt; return { throttle: Math.min(0.8, 0.35 + 0.02 * mem.t2), rudder: -R }; }
+    if (s === 1) return a.wet ? STOP : { throttle: 0.35, rudder: R };
+    if (s === 2) { if (a.wet) return STOP; mem.t2 = (mem.t2 ?? 0) + dt; return { throttle: Math.min(0.8, 0.35 + 0.02 * mem.t2), rudder: -R }; }
     if (m.isFast('vorspring')) { m.command('vorspring', 'los'); return STOP; }
     return a.wet ? STOP : { throttle: -0.6, rudder: 0 };
   },

@@ -431,6 +431,8 @@ if (dran()) {
     for (const id of ids) {
       const r = runLesson(id, boat, 320, false, 0, hand);
       if (!r.done || r.fouls) bad.push(`${id} (Schritt ${r.step}/${r.steps}${r.fail ? ': ' + r.fail : ''})`);
+      // Die Vorführung darf nicht zeigen, wovor die App warnt: einkuppeln, solange eine Leine im Wasser liegt
+      if (r.nass > 0.05) bad.push(`${id} (${r.nass.toFixed(1)} s eingekuppelt mit Leine im Wasser)`);
     }
     report(`Vorführungen ${boat}${hand === 'links' ? ' linksdrehend' : ''}`, !bad.length, bad.length ? `nicht geschafft: ${bad.join(', ')}` : `${ids.length} Lektionen bis zum Ende`);
   }

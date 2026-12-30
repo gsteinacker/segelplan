@@ -11,7 +11,7 @@ import { PILOTS } from '../src/hafen/pilots';
 import { schiffsWellen, seegang, ueberlagert, type Seegang, type WellenAn } from '../src/physics/seegang';
 import { Traffic, type TrafficSetup } from '../src/hafen/traffic';
 
-export interface LessonRun { lesson: string; boat: string; step: number; steps: number; done: boolean; fail: string | null; t: number; bumps: number; maxBump: number; fouls: number; lauf: Laufwerte[]; log: string[] }
+export interface LessonRun { lesson: string; boat: string; step: number; steps: number; done: boolean; fail: string | null; t: number; bumps: number; maxBump: number; fouls: number; /** Sekunden mit drehender Schraube, während eine Leine im Wasser liegt */ nass: number; lauf: Laufwerte[]; log: string[] }
 
 function mulberry(seed: number) {
   return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -52,7 +52,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
   const input = { throttle: l.setup.throttle ?? 0, rudder: 0, bow: 0 };
   const mem: Record<string, any> = { windFrom };
   const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null as string | null, askT: 0 };
-  let fouls = 0, engineDead = false, bumps = 0, maxBump = 0, lastBump = -9;
+  let nass = 0, fouls = 0, engineDead = false, bumps = 0, maxBump = 0, lastBump = -9;
   const log: string[] = [];
   const DT = 1 / 120;
   const lampe: LessonApi['lampe'] = { an: false, ort: [0, 0] };
@@ -95,6 +95,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     m.drift = [e.current[0] - 0.03 * e.windSpeed * Math.cos(e.windFrom), e.current[1] - 0.03 * e.windSpeed * Math.sin(e.windFrom)];
     m.depth = l.setup.depth ?? 4;
     m.update(DT);
+    if (m.wetCount() && !engineDead && Math.abs(sim.throttle) > 0.08) nass += DT;
     if (m.checkFoul(!engineDead && Math.abs(sim.throttle) > 0.08, DT, rnd)) { fouls++; engineDead = true; }
     for (const ev of m.drain()) if (trace) log.push(`${t.toFixed(1)} s: ${ev}`);
     // Lektion wie in main.ts
@@ -114,7 +115,7 @@ export function runLesson(lessonId: string, boatId: string, maxT = 300, trace = 
     }
     if (trace && Math.abs(t % 5) < DT) log.push(`${t.toFixed(1)} s: x ${sim.x.toFixed(1)} y ${sim.y.toFixed(1)} ψ ${(sim.psi * 57.3).toFixed(0)}° u ${(sim.u / KN).toFixed(2)} kn thr ${input.throttle.toFixed(2)} rud ${(input.rudder * 57.3).toFixed(0)} · ${Object.values(m.lines).filter((x) => x.att || x.wet).map((x) => `${x.def.id}${x.att ? ':' + Math.round(x.att.tension) + 'N/' + x.att.length.toFixed(1) : ''}${x.wet ? '~' + x.wet.len.toFixed(1) : ''}`).join(' ')} · ${m.crew.map((c) => c.status).join(' | ')}`);
   }
-  return { lesson: l.id, boat: b.id, step: ls.step, steps: l.steps.length, done: ls.done, fail: ls.fail, t: ls.t, bumps, maxBump: maxBump / KN, fouls, lauf, log };
+  return { lesson: l.id, boat: b.id, step: ls.step, steps: l.steps.length, done: ls.done, fail: ls.fail, t: ls.t, bumps, maxBump: maxBump / KN, fouls, nass, lauf, log };
 }
 
 // direkt aufgerufen: npx tsx scripts/hafen-lektionen.ts <lektion> [boot] [--trace] [--links]

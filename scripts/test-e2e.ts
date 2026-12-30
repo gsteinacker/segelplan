@@ -2244,7 +2244,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(s0 === await page.evaluate(() => JSON.stringify([(window as any).__hafen.sim.x, (window as any).__hafen.sim.y, (window as any).__hafen.sim.psi])) && (await lage()).blase === q.blase, `${wo}: bleibt stehen, das Boot wartet`);
       await page.keyboard.press('ArrowLeft'); await sleep(200); q = await lage(); ok(/Vorleine/.test(q.blase) && !/Enno, dein/.test(q.blase), `${wo}: nach dem Loslegen der erste Schritt`);
       await page.keyboard.press('ArrowLeft'); await sleep(100); ok((await lage()).blase, `${wo}: ein Griff in der ersten Sekunde schließt nicht`);
-      await sleep(1100); await page.keyboard.press('2'); await sleep(100); ok((await lage()).blase, `${wo}: Kamera umstellen schließt nicht`);
+      await sleep(w === 390 ? 9000 : 1100); ok((await lage()).blase, `${wo}: bleibt offen, solange man nichts tut`); await page.keyboard.press('2'); await sleep(100); ok((await lage()).blase, `${wo}: Kamera umstellen schließt nicht`);
       await page.keyboard.press('ArrowLeft'); await sleep(100); q = await lage(); ok(!q.blase && /1 von 4/.test(q.stand), `${wo}: steuern schließt sie, der Stand bleibt`);
       await page.evaluate(() => (document.querySelector('.ls-stand') as HTMLElement).click()); ok(/Vorleine/.test((await lage()).blase), `${wo}: Antippen holt sie zurück`);
       await page.evaluate(() => (document.querySelector('.ls-mehr') as HTMLElement).click()); ok((await lage()).karte, `${wo}: ⋯ zeigt die Karte`);
@@ -2253,6 +2253,11 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.keyboard.press('Enter'); await sleep(1300); await page.keyboard.press('ArrowLeft'); await sleep(100);
       const f = await page.evaluate(() => { const r = document.getElementById('lehrer')!.getBoundingClientRect(); return { n: document.querySelectorAll('#lehrer .ls-fragen button').length, drin: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; }); ok(f.n === 4 && f.drin, `${wo}: Frage mit vier Antworten bleibt und passt ins Bild`);
       await page.evaluate(() => ([...document.querySelectorAll('#lehrer .ls-fragen button')][0] as HTMLElement).click()); ok(/✗/.test((await lage()).blase), `${wo}: falsche Antwort mit Begründung`);
+      // Geschafft: Er schlägt die nächste Übung vor, die noch fehlt, oder freies Fahren
+      await page.evaluate(() => { const H = (window as any).__hafen; localStorage.setItem('hafen.lektionen.geschafft', '["aufstoppen"]'); H.lesson('radeffekt'); }); await sleep(500); await page.keyboard.press('Enter'); await sleep(200);
+      await page.evaluate(() => (window as any).__hafen.uebungGeschafft()); const ende = (await lage()).blase;
+      ok(/Nächste Übung: Wenden auf engem Raum/.test(ende) && /Frei fahren/.test(ende) && /Noch einmal/.test(ende), `${wo}: am Ende die nächste offene Übung oder frei fahren`); if (w === 390) await page.screenshot({ path: '.cache/lehrer-ende.png' });
+      await page.evaluate(() => ([...document.querySelectorAll('#lehrer button')].find((b) => /Nächste Übung/.test(b.textContent!)) as HTMLElement).click()); await sleep(400); ok(/Dreh das Boot hier um/.test((await lage()).blase), `${wo}: und sie beginnt mit ihrer Aufgabe`);
       // Vorführung: hält nach dem Schritt an, „weiter“ steht in der Blase
       await page.evaluate(() => (window as any).__hafen.lesson('vorspring', true)); await sleep(500); await page.keyboard.press('Enter');
       ok(await page.waitForFunction(() => [...document.querySelectorAll('#lehrer button')].some((b) => /weiter/.test(b.textContent!)), { timeout: 40000 }).then(() => true, () => false), `${wo}: Vorführung wartet auf „weiter“`);

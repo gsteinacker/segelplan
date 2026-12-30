@@ -1,6 +1,6 @@
 // Segellehrer (Schalter „lehrer“): führt in Sprechblasen durch die Übungen, statt über eine Karte im Bild. Wunsch des Eigners vom 2026-12-30:
-// Erst nennt er nur die Aufgabe; das bleibt stehen, bis man loslegt. Dann kommt je Schritt eine Blase über die Instrumente. Sie geht von selbst weg, sobald man sie
-// gelesen haben kann, spätestens mit dem ersten Griff an Ruder, Gas, Segel oder Leinen, frühestens nach einer Sekunde. Darunter bleibt nur „Schritt 1 von 4“; Antippen holt sie zurück.
+// Erst nennt er nur die Aufgabe; das bleibt stehen, bis man loslegt. Dann kommt je Schritt eine Blase über die Instrumente. Sie bleibt offen, bis man
+// aktiv wird: Der erste Griff an Ruder, Gas, Segel oder Leinen schließt sie, frühestens nach einer Sekunde. Darunter bleibt nur „Schritt 1 von 4“; Antippen holt sie zurück.
 import { el } from '../ui/controls';
 
 export const LEHRER = 'Enno';
@@ -62,14 +62,14 @@ export interface Lehrstand {
   text: string | null;
   frage: { text: string; optionen: { text: string; ok: boolean; why: string }[]; gewaehlt: number | null } | null;
   fehler: string | null;
-  fertig: { text: string; sterne: number | null; notizen: string[] } | null;
+  fertig: { text: string; sterne: number | null; notizen: string[]; naechste: { id: string; titel: string } | null } | null;
   /** Vorführung wartet auf „weiter“ */
   haelt: boolean;
 }
 export interface Lehrerwahl {
   /** Startauswahl offen: nichts tun */
   ruht: () => boolean;
-  antworte: (i: number) => void; weiter: () => void; nochmal: () => void; jetztDu: () => void; beende: () => void;
+  antworte: (i: number) => void; weiter: () => void; nochmal: () => void; jetztDu: () => void; starte: (id: string) => void; beende: () => void;
   rueckblick: () => HTMLElement;
   /** Blase auf oder zu: Meldungen rücken darunter */
   verschoben: () => void;
@@ -85,10 +85,10 @@ export function lehrer(o: Lehrerwahl) {
   const blase = el('div', { id: 'lehrer', role: 'status', hidden: '' }), fort = el('button', { type: 'button', class: 'ls-stand', title: `Noch einmal hören, was ${LEHRER} gesagt hat` });
   const mehr = el('button', { type: 'button', class: 'ls-mehr', title: 'Alle Schritte, Vorführung, Prüfung, Beenden', 'aria-label': 'Mehr zur Übung' }, '⋯');
   const leiste = el('div', { id: 'lehrstand', hidden: '' }, fort, mehr);
-  let da = false, auftrag = false, stand: Lehrstand | null = null, schluessel = '', seit = 0, uhr = 0, satz: HTMLElement | null = null;
+  let da = false, auftrag = false, stand: Lehrstand | null = null, schluessel = '', seit = 0, satz: HTMLElement | null = null;
   const knopf = (text: string, tu: () => void, art = 'ghost') => { const b = el('button', { type: 'button', class: art }, text); b.addEventListener('click', tu); return b; };
   const karte = (auf: boolean) => { document.body.classList.toggle('lehrer-karte', auf); mehr.textContent = auf ? '✕' : '⋯'; mehr.setAttribute('aria-expanded', String(auf)); };
-  const zu = () => { clearTimeout(uhr); if (blase.hidden) return; blase.hidden = true; o.verschoben(); };
+  const zu = () => { if (blase.hidden) return; blase.hidden = true; o.verschoben(); };
   /** bleibt stehen, bis man antwortet, weiter drückt oder neu anfängt */
   const bleibt = () => auftrag || !!stand && (!!stand.frage || !!stand.fehler || !!stand.fertig || stand.haelt);
   const loslegen = () => { auftrag = false; try { localStorage.setItem(BEKANNT, '1'); } catch { /* stellt sich dann wieder vor */ } zeichne(); };
@@ -104,8 +104,12 @@ export function lehrer(o: Lehrerwahl) {
       teile.push(el('p', {}, s.fertig.text));
       if (s.fertig.sterne !== null) teile.push(el('p', { class: 'ls-sterne', 'aria-label': `${s.fertig.sterne} von 3 Sternen` }, '★'.repeat(s.fertig.sterne) + '☆'.repeat(3 - s.fertig.sterne)));
       if (s.fertig.notizen.length) teile.push(el('ul', {}, ...s.fertig.notizen.map((n) => el('li', {}, n))));
-      teile.push(s.art === 'vorfuehrung' ? el('div', { class: 'ls-knoepfe' }, knopf('▶ Jetzt du', o.jetztDu, 'primary'), knopf('Beenden', o.beende))
-        : el('div', { class: 'ls-knoepfe' }, knopf('Weiterfahren', o.beende, 'primary'), knopf('↺ Noch einmal', o.nochmal), o.rueckblick()));
+      teile.push(s.art === 'vorfuehrung' ? el('div', { class: 'ls-knoepfe' }, knopf('▶ Jetzt du', o.jetztDu, 'primary'), knopf('Frei fahren', o.beende))
+        : (() => {
+          // höchstens ein Stern: lieber gleich noch einmal, sonst weiter zur nächsten
+          const w = s.fertig!.naechste, wieder = (s.fertig!.sterne ?? 3) < 2, k = [knopf('↺ Noch einmal', o.nochmal, wieder ? 'primary' : 'ghost'), ...(w ? [knopf(`▶ Nächste Übung: ${w.titel}`, () => o.starte(w.id), wieder ? 'ghost' : 'primary')] : [])];
+          return el('div', { class: 'ls-knoepfe' }, ...(wieder ? k : k.reverse()), knopf('Frei fahren', o.beende), o.rueckblick());
+        })());
     } else if (s.fehler) {
       teile.push(el('p', {}, s.fehler), el('div', { class: 'ls-knoepfe' }, knopf('↺ Noch einmal', o.nochmal, 'primary'), ...(s.art === 'vorfuehrung' ? [] : [o.rueckblick()]), knopf('Beenden', o.beende)));
     } else if (s.frage) {
@@ -118,9 +122,6 @@ export function lehrer(o: Lehrerwahl) {
       if (s.haelt) teile.push(el('div', { class: 'ls-knoepfe' }, knopf('▶ weiter', o.weiter, 'primary')));
     }
     blase.replaceChildren(...teile); blase.hidden = false; blase.scrollTop = 0; seit = performance.now();
-    clearTimeout(uhr);
-    // Vorführung: Die Hände sind frei, der Satz bleibt bis zum nächsten Schritt
-    if (!bleibt() && s.art !== 'vorfuehrung') uhr = window.setTimeout(zu, lesezeit(blase.textContent ?? '') * 1000);
     o.verschoben();
   }
   function zeichne() {

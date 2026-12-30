@@ -14,7 +14,7 @@ import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track }
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
 import { ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
-import { LINE_DEFS, linesDone, Mooring, type LineState } from './crew';
+import { LINE_DEFS, linesDone, Mooring, type LineState, zugWort } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
 import { SICHT } from '../view/sichtkegel';
@@ -71,7 +71,7 @@ import { antwort, sprueche } from './bier';
 import { Scherze, type Buehne } from './scherze';
 import { ZuschauerView } from '../view/zuschauerView';
 import { LEINE_GERISSEN, rechnung, stossSchaden, summe, TAUCHER, type Posten } from './werft';
-import { merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
+import { lektionenGeschafft, merkeGeschafft, startleiste, type Modus, type Wahl } from './startleiste';
 import { startbild as baueStartbild, type Startbild } from './startbild';
 
 starteZaehler('hafenkino');
@@ -1530,10 +1530,15 @@ document.getElementById('app')!.append(lessonCard);
 /** Segellehrer in Sprechblasen (Schalter „lehrer“). Die Karte bleibt und geht hinter ⋯ auf */
 const lehrer = baueLehrer({
   ruht: () => einstellen,
-  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false), beende: () => void verlasseLektion(),
+  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false), starte: (id) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!), beende: () => void verlasseLektion(),
   rueckblick: () => rueckblickKnopf(), verschoben: () => setzeBlasen(),
 });
 document.getElementById('app')!.append(lehrer.leiste, lehrer.blase);
+/** Vorschlag nach einer Übung: die nächste noch nicht geschaffte, die mit diesem Boot geht, erst dahinter, dann von vorn. Die Liste steigert sich innerhalb eines Themas */
+function naechsteUebung(l: HarborLesson): HarborLesson | null {
+  const i = HARBOR_LESSONS.indexOf(l), fertig = lektionenGeschafft(), rest = [...HARBOR_LESSONS.slice(i + 1), ...HARBOR_LESSONS.slice(0, i)].filter((x) => !gehtNicht(x, st.boat));
+  return rest.find((x) => !fertig.has(x.id)) ?? rest[0] ?? null;
+}
 function zeigeLehrer(a: LessonApi) {
   if (!lesson || !lehrer.da) return;
   const s = lesson.steps[ls.step], g = ls.done && !demo.on ? grade() : null;
@@ -1541,7 +1546,7 @@ function zeigeLehrer(a: LessonApi) {
     id: lesson.id, art: demo.on ? 'vorfuehrung' : ls.exam ? 'pruefung' : 'uebung', schritt: ls.step, von: lesson.steps.length,
     text: !s || (ls.exam && !s.ask) ? null : s.text(a), frage: s?.ask && !ls.done && !ls.fail ? { text: s.ask.q, optionen: s.ask.options, gewaehlt: ls.picked } : null,
     fehler: ls.fail, haelt: demo.on && demo.halted,
-    fertig: ls.done ? { text: typeof lesson.outro === 'string' ? lesson.outro : lesson.outro(a), sterne: g?.stars ?? null, notizen: g?.notes ?? [] } : null,
+    fertig: ls.done ? { text: typeof lesson.outro === 'string' ? lesson.outro : lesson.outro(a), sterne: g?.stars ?? null, notizen: g?.notes ?? [], naechste: (({ id, title } = naechsteUebung(lesson) ?? { id: '', title: '' }) => (id ? { id, titel: title } : null))() } : null,
   });
 }
 /** Vorführung: was gerade am Steuer passiert, laufend aktualisiert */
@@ -2004,7 +2009,7 @@ function leinenText(l: LineState): [string, string] {
   if (l.busy) return [helfer ? `${helfer.name} ist dabei` : 'Crew ist dabei', helfer ? helfer.status.replace(`${l.def.label}: `, '') : ''];
   if (id === 'anker' && l.att) return [`${m(l.att.length, 0)} · ${fmt(l.att.length / Math.max(1, mooring.depth))} : 1`, mooring.dragging ? 'Der Anker slippt!' : l.running ? 'Kette läuft aus – bei 3–5 × Wassertiefe „belegen“.' : `Kette bei ${m(mooring.depth)} Wassertiefe.`];
   if (l.att && l.running) return [`${m(l.att.length)} · läuft aus`, 'Auf Slip – „belegen“, sobald sie halten soll.'];
-  if (l.att) return [`${m(l.att.length)} · ${l.att.tension < 50 ? (l.att.length - mooring.pathLength(l.att) > 0.5 ? `${m(l.att.length - mooring.pathLength(l.att))} lose` : 'lose') : `${fmt(l.att.tension / 1000)} kN`}`,
+  if (l.att) return [`${m(l.att.length)} · ${l.att.tension < 50 ? (l.att.length - mooring.pathLength(l.att) > 0.5 ? `${m(l.att.length - mooring.pathLength(l.att))} lose` : 'lose') : zugWort(l.att.tension)}`,
     l.slip ? `Auf Slip ↺ um ${l.anchor ? KIND_LABEL[l.anchor.kind] : 'den Festpunkt'} – von Bord zu lösen.` : `Fest an ${KIND_LABEL[l.anchor?.kind ?? 'poller']}. Blauer Ring im Bild: umlegen.`];
   if (l.wet) return l.wet.sink !== undefined ? ['sinkt', 'Noch nicht einkuppeln.'] : [`${m(Math.max(0, l.wet.len))} im Wasser`, 'Wird eingeholt – noch nicht einkuppeln.'];
   if (id === 'anker') return ['an Bord', 'Aufstoppen, dann „fallen“.'];
@@ -3061,6 +3066,8 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   depthAt: (x: number, y: number) => tiefeHier(x, y),
   isWater: (x: number, y: number) => isWater(x, y),
   lektionen: HARBOR_LESSONS.map((l) => l.id),
+  /** Übung als geschafft zeigen (Test, Bilder) */
+  uebungGeschafft: () => { if (!lesson) return; ls.step = lesson.steps.length; ls.done = true; renderLesson(); },
   lesson: (id: string, show = false) => startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show),
   /** Skipper etwas sagen lassen (Bilder, Test) */
   sagt: (g: Fluchgrund) => fluche(g),
