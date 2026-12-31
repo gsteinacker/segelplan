@@ -3107,11 +3107,12 @@ const TESTS: Record<string, () => Promise<void>> = {
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
-      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); }, stufe);
+      await page.evaluateOnNewDocument((q) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', q); localStorage.setItem('hafen.verkehr', 'aus'); }, stufe); // keine vorbeifahrenden Schiffe: Sie kommen zufällig ins Bild und bringen eigene Netze mit
       await page.goto(`${base}hafenkino/?boot=hr352&hafen=faaborg-stadt`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 45000 });
       const r = await page.evaluate(async () => {
         const H = (window as any).__hafen, f = H.harborView.feld, info = H.stage.renderer.info, bild = () => new Promise(requestAnimationFrame);
+        H.stage.scene.remove(H.zuschauer.group); // Hinnerk und Fiete mit Bank geraten je nach Zufall ins Bild, allein 34 Netze
         H.stage.onRawFrame.splice(0); // ohne Grafikkarte schaltete die Stufe sonst zurück
         (document.querySelector('#startdock .los') as HTMLButtonElement).click(); H.setPaused(false);
         for (let i = 0; i < 90 && f.zahl.offen; i++) await bild();
