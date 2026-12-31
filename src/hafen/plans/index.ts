@@ -1475,6 +1475,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'komolac', name: 'Komolac (ACI Marina Dubrovnik)', land: 'HR', kueste: 'pinien', laden: () => import('./komolac.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // Nach Fotos der Rijeka Dubrovačka (commons.wikimedia.org, „Komolac.jpg“, gesehen 2026-12-31): fast nur weiß verputzte neuere Häuser unter orangen Ziegeln. Zuordnung erfunden
+    hausfarben: [['#f2efe8', '#c8643a'], ['#e9e5dc', '#d0703f'], ['#f5f3ee', '#b85f3c'], ['#ddd5c3', '#c8643a'], ['#efebe2', '#d0703f']],
     // die Rijeka Dubrovačka hinauf, am roten Feuer auf dem Wellenbrecher vorbei in die Marina. Quellen nennen 2,5 bis 5,7 m, ab Rožat schmaler und 3 bis 5 m
     // (my-sea, CruisersWiki; gelesen 2026-12-27); Linien, Breiten und Tiefen im Hafen sind Richtwerte
     start: { x: -860, y: 250, psiDeg: -8 },

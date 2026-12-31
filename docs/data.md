@@ -280,6 +280,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Stončica: Häuser aus Bruchstein und weißem Putz, bis zwei Geschosse (Wikimedia Commons „Stoncica beach bay on Vis island, Croatia“).
   Komiža: Bruchstein und Putz, einzelne gelb und blassrosa (Wikimedia Commons „Hafen Komiza auf der Insel Vis in Kroatien“, secret-adriatic.com „Vis sailing guide“).
   Dubrovnik-Gruž: heller Putz und Bruchstein am Hang von Lapad (my-sea.com „Marina Frapa Dubrovnik“).
+  Komolac: fast nur weiß verputzte neuere Häuser (Wikimedia Commons „Komolac.jpg“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
