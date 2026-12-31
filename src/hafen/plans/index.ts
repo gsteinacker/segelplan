@@ -1155,6 +1155,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'split', stadtkai: true, name: 'Split', land: 'HR', kueste: 'fels', laden: () => import('./split.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005, wiesenAb: 400,
+    // Nach Tageslichtfotos der Riva vom Wasser und der Altstadt vom Glockenturm (commons.wikimedia.org, Suche „Split riva“; aci-marinas.com/marina/aci-split, gesehen 2026-12-31):
+    // an der Riva Weiß und Creme, in der Altstadt grauer und gelblicher Kalkstein, einzelne Häuser in Ocker; Dächer rote und alte braune Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#f1ede4', '#b85a3a'], ['#ebe2cc', '#a9563a'], ['#c9c0ad', '#9c5a42'], ['#d9ccad', '#b85a3a'], ['#bdb4a2', '#8f5844'], ['#e3cf9c', '#a9563a'], ['#f1ede4', '#9c5a42'], ['#d3c9b4', '#b85a3a']],
     promenade: [[[272.3, 409.4], [269, 413.1], [193, 439], [172.1, 442.4], [155, 440.5], [-1.8, 406.8]]], // Riva, Kante aus dem Hafenplan
     // von Süden zwischen den Molenköpfen (rot an der Marina, grün am Fährhafen) auf den Palast zu
     start: { x: -20, y: -560, psiDeg: 90 },

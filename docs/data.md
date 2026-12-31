@@ -316,6 +316,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Pula nach einem Luftbild der Riva (aci-marinas.com/marina/aci-pula, gesehen 2026-12-31).
   Cres nach Fotos des Mandrač (my-sea.com, Hafen-Galerie Cres, gesehen 2026-12-31).
   Veli Lošinj und Rovenska nach Fotos der Hafenbuchten (Wikimedia Commons „J32 199/219/276“, gesehen 2026-12-31).
+  Split nach Fotos der Riva vom Wasser und vom Glockenturm (Wikimedia Commons; aci-marinas.com/marina/aci-split, gesehen 2026-12-31).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
