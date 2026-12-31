@@ -1383,6 +1383,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'bol', stadtkai: true, name: 'Bol', land: 'HR', kueste: 'fels', laden: () => import('./bol.json'), geschosse: [2, 3], liegen: 'muring', schutz: 250, dunst: 0.0005,
+    // Nach Tageslichtfotos vom Stadtkai (commons.wikimedia.org, Category:Bol, Brač, gesehen 2026-12-31): fast alle Häuser am Hafen aus unverputztem hellgrauem Brač-Kalkstein,
+    // dahinter einzelne weiße Neubauten; Dächer kräftig orangerote Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#d3cdbf', '#c8623a'], ['#c6bfaf', '#c8623a'], ['#ddd6c6', '#bf5a36'], ['#bab3a3', '#c8623a'], ['#f1efe8', '#c8623a'], ['#cfc6b2', '#b5583a'], ['#d8d2c4', '#bf5a36']],
     // von Süden zwischen den beiden Feuern in das kleine Becken. Innen meist um 2 m, an der Mole 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), hier Richtwert; Linien und Breiten geschätzt
     start: { x: 20, y: -260, psiDeg: 85 },
     fairways: [{ line: [[20, -260], [48, 40], [58, 100], [72, 130]], w: 22, depth: 3.5 }, { line: [[72, 130], [62, 160], [40, 158], [26, 150]], w: 16, depth: 3 }],

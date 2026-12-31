@@ -318,6 +318,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Veli Lošinj und Rovenska nach Fotos der Hafenbuchten (Wikimedia Commons „J32 199/219/276“, gesehen 2026-12-31).
   Split nach Fotos der Riva vom Wasser und vom Glockenturm (Wikimedia Commons; aci-marinas.com/marina/aci-split, gesehen 2026-12-31).
   Milna nach Drohnen- und Stegfotos (aci-marinas.com/marina/aci-milna, gesehen 2026-12-31).
+  Bol nach Fotos vom Stadtkai (Wikimedia Commons, Category:Bol, Brač, gesehen 2026-12-31).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
