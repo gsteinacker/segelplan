@@ -20,7 +20,7 @@ Gemessen am 2026-12-30: Selbsttests am Mac 3–3,5 min, Browser-Tests 10–11 mi
       Die Kartentisch-Tests liefen bei 21 von 33 Pushes, geändert war er bei 5
 - [x] 2. Grüne Ergebnisse merken: `ausliefern` wiederholt nicht, was `pruefen` am selben Stand bestanden hat
 - [x] 3. Mac und CI gleichzeitig über einen Prüfzweig, mit eigenem ADR; ungeprüft geht weiterhin nichts live
-- [ ] 4. Langsame Tests kürzen: `verlinkung` (135 s) und `hafenSzenen` (115 s) aufteilen, sechs statt vier Browser messen
+- [x] 4. Langsame Tests kürzen: `verlinkung` (135 s) und `hafenSzenen` (115 s) aufteilen, sechs statt vier Browser messen
 - [x] 5. Laufzeiten mitschreiben und melden, wenn ein Test deutlich langsamer wird
 - [x] 6. **Den Bau vor jedem Livegang prüfen.** Die Browser-Tests laufen auf dem Entwicklungsserver, der jede Datei im Projektordner findet; live geht
       der Bau mit nur den eingebundenen Dateien. Darum fielen am 2026-12-31 die Bilder der neuen Startseite beinahe live aus, gesehen hat es nur
@@ -32,6 +32,10 @@ Stand 2026-12-31: 1, 2, 3, 5 und 6 sind live und erprobt (ADR 0050). Von Start b
 Von 4 ist `verlinkung` (141 → 40 s) und `hafenSzenen` (114 s → 30 und 86 s) erledigt. Als Nächstes über 60 s: `toern`, `hafenNeue`, `demoReviere`,
 `hafenLehrer`, `hafenEssen`, `hafenAufhaengen` (`npm run testzeiten`).
 
+Sechs statt vier Browser, je ein Lauf mit denselben 52 Tests: 320 statt 407 s, aber `hafenWasser` scheiterte nebenher (allein grün). Es bleibt bei vier;
+ausprobieren mit `E2E_PLAETZE=6`.
+
+**Als Nächstes:** `hafenBootsfeld` schwankt und hält sonst Auslieferungen auf: am 2026-12-31 in 2 von 5 Läufen rot (43 bei „einfach“, 50 bei „hoch“).
 Offen: `hafenBootsfeld` lag im vollen Lauf am 2026-12-31 einmal mit 43 neuen Netzen über der Grenze 40, allein zweimal darunter. Vor einer neuen Grenze messen, woher
 die Netze kommen (seit dem neuen Wasser oder den zusammengelegten Häfen?).
 
