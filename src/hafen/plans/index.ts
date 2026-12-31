@@ -2157,9 +2157,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'agersoe', name: 'Agersø', land: 'DK', laden: () => import('./agersoe.json'), naturufer: true, ferienhaeuser: 'dorf',
     // Agersø Kirke: Backstein mit schmalem Westturm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
-    einzelhaus: [{ x: -340, y: 20, wand: '#9a4a38', dach: '#a1452f', h: 9, teile: [[[-349.6, 14.3], [-330.7, 16.6], [-331.8, 26], [-350.7, 23.7]]] }],
-    // Agersø Mølle: Lage aus OpenStreetMap, 14 m nach Osten gerückt, weil dort der Kartenausschnitt endet; Höhe und Farbe geschätzt
-    wahrzeichen: [{ art: 'kirchturm', x: -351.2, y: 18.8, psiDeg: 7, b: 3.8, h: 11, helm: 5, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: -200, y: -114, psiDeg: 250, b: 9, h: 15, farbe: '#6f5a48' }],
+    einzelhaus: [{ x: -340, y: 20, wand: '#9a4a38', dach: '#a1452f', h: 9, teile: [[[-349.6, 14.3], [-330.7, 16.6], [-331.8, 26], [-350.7, 23.7]]] },
+      // Fischerhütten und Schuppen rund ums Becken: rotes Holz, dunkle Dächer, nach dem Luftbild bei havneguide.dk (gesehen 2026-12-31); welche Häuser es sind, nach Lage geschätzt
+      { x: -55, y: 15, r: 30, wand: '#8f2a22', dach: '#34373b', h: 3 }, { x: -135, y: -35, r: 35, wand: '#8f2a22', dach: '#4a4c4e', h: 3.5 }],
+    // Agersø Mølle: Lage aus OpenStreetMap, 14 m nach Osten gerückt, weil dort der Kartenausschnitt endet; Höhe geschätzt. Geteerte schwarze Schindeln nach Foto
+    // (commons.wikimedia.org, Agersø_Mølle.jpg, gesehen 2026-12-31); der gelbe Unterbau mit Galerie fehlt im Baustein
+    wahrzeichen: [{ art: 'kirchturm', x: -351.2, y: 18.8, psiDeg: 7, b: 3.8, h: 11, helm: 5, dach: '#a1452f', wand: '#9a4a38' }, { art: 'muehle', x: -200, y: -114, psiDeg: 250, b: 9, h: 15, farbe: '#2b2b2d' }],
     schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'],
     start: { x: 330, y: -30, psiDeg: 187 },
     // Fahrwasser und Hafentiefe geschätzt
