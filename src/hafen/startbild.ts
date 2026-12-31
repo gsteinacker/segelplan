@@ -56,6 +56,8 @@ const ZEICHEN = {
 const zeichen = (n: keyof typeof ZEICHEN) => el('span', { class: 'sb-ic', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24"><path d="${ZEICHEN[n]}"/></svg>` });
 const zahl = (v: number, st = 2) => v.toFixed(st).replace('.', ',');
 const ohneArt = (id: string) => hafenName(id).replace(/ \(Anker(bucht|platz)\)/, '');
+/** Orte zum Wählen: weitere Liegeplätze eines Hafens zählen nicht eigens */
+const PLAENE = () => PLANS.filter((p) => !nebenplatz(p.id)).length;
 
 // ── Einordnung der Orte ──
 /** Orte mit altem Stadthafen bzw. reine Yachthäfen, von Hand zugeordnet; wer in keiner Liste steht, erscheint nur unter „Alle“ */
@@ -176,10 +178,10 @@ export function startbild(o: Opt): Startbild {
     return `<svg viewBox="${a.x} ${a.y} ${a.vw} ${a.vh}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sbq${nr}">${stufen}</linearGradient><linearGradient id="sbs${nr}" x2="0" y2="1">${stufen}</linearGradient><clipPath id="sbk${nr}"><rect width="${W}" height="${H}"/></clipPath></defs>`
       + `<g clip-path="url(#sbk${nr})"><path class="sb-flach" d="${r.kueste}"/></g><path class="sb-land" d="${r.kueste}"/><path class="sb-see" fill-rule="evenodd" d="${r.seen}"/>`
       + saum(a.x < -1, '', true) + saum(a.x + a.vw > W + 1, `translate(${W} 0) scale(-1 1)`, true) + saum(a.y < -1, '', false) + saum(a.y + a.vh > H + 1, `translate(0 ${H}) scale(1 -1)`, false)
-      + (punkte ? Object.values(r.haefen).map(([lon, lat]) => `<circle class="sb-punkt" cx="${((lon - w) / (e - w)) * W}" cy="${((n - lat) / (n - s)) * H}" r="${3.6 * a.f}" stroke-width="${1.6 * a.f}"/>`).join('') : '') + '</svg>';
+      + (punkte ? Object.entries(r.haefen).filter(([i]) => !nebenplatz(i)).map(([, o]) => o).map(([lon, lat]) => `<circle class="sb-punkt" cx="${((lon - w) / (e - w)) * W}" cy="${((n - lat) / (n - s)) * H}" r="${3.6 * a.f}" stroke-width="${1.6 * a.f}"/>`).join('') : '') + '</svg>';
   }
   const revierKachel = (r: Revier) => {
-    const n = Object.keys(r.haefen).length;
+    const n = Object.keys(r.haefen).filter((i) => !nebenplatz(i)).length;
     const b = knopf('sb-k sb-revier', () => gehe({ art: 'revier', id: r.id }), el('span', { class: 'sb-karte', html: landkarte(r, ausschnitt(r, 200, 112, [14, 16, 12]), true) }), el('span', { class: 'sb-text' }, el('b', {}, r.name), el('small', {}, `${n} Häfen und Buchten`)));
     b.dataset.revier = r.id;
     return b;
@@ -211,7 +213,7 @@ export function startbild(o: Opt): Startbild {
     const treffer = el('div', { class: 'sb-raster' }), leer = el('p', { class: 'sb-hin', role: 'status' }), gefunden = el('div', {}, leer, treffer);
     const rest = el('div', { class: 'sb-rest' },
       el('div', { class: 'sb-oben' }, weiter, el('div', {}, ueber('Törns und Übungen', mischen), vorschlaege)),
-      ueber('Reviere', `${PLANS.length} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? reviere.map(revierKachel) : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
+      ueber('Reviere', `${PLAENE()} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? reviere.map(revierKachel) : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
       ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Übungen', unter: `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'themen' }))),
       kartenQuelle());
     const zeige = () => {
@@ -321,7 +323,7 @@ export function startbild(o: Opt): Startbild {
       ennoKopf, el('div', { class: 'sb-reihe sb-uebreihe' }, ...(ennoWeiter ? [ennoWeiter] : []), ...(fertig.size ? [] : [erste]), ...ennoKacheln),
       ueber('Üben in echten Häfen', mischeHaefen), haefen,
       ueber('Törns', mischen), toerns,
-      ueber('Reviere', `${PLANS.length} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? [...reviere.map(revierKachel), schule] : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
+      ueber('Reviere', `${PLAENE()} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? [...reviere.map(revierKachel), schule] : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
       kartenQuelle());
     kopfSuche.replaceChildren(feld);
     return [schulLeiste(), gefunden, rest];
@@ -421,7 +423,7 @@ export function startbild(o: Opt): Startbild {
     // Frei fahren ist keine Übung: abgesetzt darunter, mit Foto statt Skizze
     el('div', { class: 'sb-ohne' }, ueber('Ohne Übung'), el('div', { class: 'sb-raster' },
       kachel({ bild: HAFENBILD[w.hafen], titel: 'Frei fahren', unter: `in ${ohneArt(w.hafen).replace(/ \(.*/, '')}`, an: jetzt === 'frei', zeit: w.zeit, daten: { ohne: 'frei' } }, () => fahre({ modus: 'frei', lektion: null })),
-      kachel({ bild: HAFENBILD[w.hafen === 'dubrovnik' ? 'marstal' : 'dubrovnik'], titel: 'Anderer Hafen', unter: `${PLANS.length} Orte in ${reviere.length || 'allen'} Revieren`, daten: { ohne: 'hafen' } }, () => oeffne([{ art: 'start' }]))))];
+      kachel({ bild: HAFENBILD[w.hafen === 'dubrovnik' ? 'marstal' : 'dubrovnik'], titel: 'Anderer Hafen', unter: `${PLAENE()} Orte in ${reviere.length || 'allen'} Revieren`, daten: { ohne: 'hafen' } }, () => oeffne([{ art: 'start' }]))))];
   }
   function skizzenKachel(bild: string, name: string, unter: Node | string, an: boolean, f: () => void) {
     const b = knopf(`sb-ue${an ? ' an' : ''}`, f, el('span', { class: 'sb-skizze', 'aria-hidden': 'true', html: bild }), el('span', { class: 'sb-ue-text' }, el('b', {}, name), el('small', {}, unter)));
