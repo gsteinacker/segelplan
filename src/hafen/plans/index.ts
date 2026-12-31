@@ -362,6 +362,10 @@ const QUELLENTAL_GASTRO: NonNullable<PlanConfig['gastro']> = [
 ];
 const SVENDBORG_HAUS: NonNullable<PlanConfig['einzelhaus']> = [
   { x: 153, y: 491, r: 12, wand: '#e2b64c', dach: '#a8432f', h: 13 },
+  // Hafenfront vom Sund aus nach Fotos (Wikimedia Commons, Svendborg_Hafen_vom_Wasser_02–04, 2015; Drohnenbild auf svendborghavn.dk, gesehen 2026-12-31): gelbe Speicher
+  // mit roten Dächern hinter den alten Seglern, links davon die rote Halle des Bootshändlers. Welcher Umriss aus OpenStreetMap welches Haus ist, geschätzt; Höhen geschätzt
+  { x: 170, y: 535, r: 30, wand: '#e6c766', dach: '#a8432f', h: 11 }, { x: 129, y: 394, r: 8, wand: '#e3c46a', dach: '#a8432f', h: 8 }, { x: 101, y: 430, r: 8, wand: '#e3c46a', dach: '#a8432f', h: 8 },
+  { x: 145, y: 354, r: 10, halle: true, wand: '#9a3b2e', dach: '#5a5c5e', h: 7 },
   // Frederiksø: roter Backstein der alten Werft und die hellblaue Halle nach Fotos von 2010 (Wikimedia Commons, gesehen 2026-12-28), übrige Farben angenommen, Höhen geschätzt
   { x: 375, y: 590, wand: '#8f4030', dach: '#5a5c5e', h: 11 }, { x: 370, y: 624, r: 16, wand: '#8f4030', dach: '#5a5c5e', h: 9 }, { x: 375, y: 550, wand: '#8f4030', dach: '#6b4033', h: 8 },
   { x: 449, y: 660, halle: true, wand: '#79b4cc', dach: '#c3c8ca', h: 9 },
