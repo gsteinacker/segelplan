@@ -1291,6 +1291,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'milna', stadtkai: true, name: 'Milna', land: 'HR', kueste: 'fels', laden: () => import('./milna.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
+    // Nach Tageslichtfotos (aci-marinas.com/marina/aci-milna, Drohnenbild und Blick über die Stege, gesehen 2026-12-31): meist unverputzter grauer und gelblicher
+    // Brač-Kalkstein, dazwischen Creme, Blassgelb und Lachs; Dächer orangerote und braune Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#cfc5ae', '#c0603c'], ['#bdb29c', '#a8604a'], ['#ddd0b0', '#c0603c'], ['#ece3cc', '#b5583a'], ['#e6d08e', '#c0603c'], ['#dfb59a', '#a8604a'], ['#c8bca4', '#b5583a'], ['#d6cbb3', '#9c5a42']],
     // von Westen an Rt Bijaka (rotes Feuer E3344) vorbei in die Bucht, der Kirchturm am Ende führt hinein. ACI Marina 2,3 bis 8 m je nach Quelle, hier Richtwert; Linien und Breiten geschätzt
     start: { x: -620, y: 40, psiDeg: 0 },
     fairways: [
