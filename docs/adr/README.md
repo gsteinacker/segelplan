@@ -57,3 +57,4 @@ geändert, wird die alte nicht überschrieben, sondern auf „Ersetzt durch NNNN
 | [0047](0047-fernes-ufer-und-ferne-feuer.md) | Hafenkino: feines Gelände, das Ufer jenseits des Hafens und ferne Feuer | angenommen |
 | [0048](0048-uebungen-nach-manoevern-mit-segellehrer.md) | Hafenkino: Übungen nach Manövern, mit Segellehrer in Sprechblasen | angenommen |
 | [0049](0049-schleuse-mit-zwei-wasserstaenden.md) | Hafenkino: Schleuse in Fördeby mit zwei sichtbaren Wasserständen | angenommen |
+| [0050](0050-mac-und-ci-gleichzeitig.md) | Prüfen auf Mac und CI gleichzeitig, Grünes merken, Laufzeiten verfolgen | angenommen |

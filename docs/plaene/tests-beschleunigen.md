@@ -22,6 +22,18 @@ Gemessen am 2026-12-30: Selbsttests am Mac 3–3,5 min, Browser-Tests 10–11 mi
 - [ ] 3. Mac und CI gleichzeitig über einen Prüfzweig, mit eigenem ADR; ungeprüft geht weiterhin nichts live
 - [ ] 4. Langsame Tests kürzen: `verlinkung` (135 s) und `hafenSzenen` (115 s) aufteilen, sechs statt vier Browser messen
 - [ ] 5. Laufzeiten mitschreiben und melden, wenn ein Test deutlich langsamer wird
+- [ ] 6. **Den Bau vor jedem Livegang prüfen.** Die Browser-Tests laufen auf dem Entwicklungsserver, der jede Datei im Projektordner findet; live geht
+      der Bau mit nur den eingebundenen Dateien. Darum fielen am 2026-12-31 die Bilder der neuen Startseite beinahe live aus, gesehen hat es nur
+      der Nachttest. Vorgesehen: `scripts/test-browser.ts chromium` als fester Teil von `pruefe()` (`scripts/pruefen.ts`), sobald eine Datei
+      betroffen ist, die in eine Seite eingeht, auch bei `--schalter`. Gemessen: rund 30 s plus Bauzeit. Läuft mit dem Prüfzweig neben der CI.
+      Abnahme: Mit der früheren festen Bildadresse in `startbild.ts` muss er rot werden. Safari und Firefox bleiben beim Nachttest
+
+Stand 2026-12-31: 1 bis 5 sind auf dem lokalen Zweig `umbau-tests` geschrieben (ADR 0050), aber noch nicht erprobt und nicht in `main`.
+Noch zu tun: `npm run pruefen` zweimal (das zweite Mal muss überspringen), `npm run testzeiten`, Prüfzweig mit einer echten Auslieferung,
+sechs statt vier Browser messen.
+
+Offen: `hafenBootsfeld` lag im vollen Lauf am 2026-12-31 einmal mit 43 neuen Netzen über der Grenze 40, allein zweimal darunter. Vor einer neuen Grenze messen, woher
+die Netze kommen (seit dem neuen Wasser oder den zusammengelegten Häfen?).
 
 ## Screenshots erneuern
 
