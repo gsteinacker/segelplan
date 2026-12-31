@@ -2485,14 +2485,17 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Fähranleger und Ufer der Lesum bleiben frei, ebenso die Stege in Lemwerder: Dort setzt im Modell der Strom
     ohnePlaetze: [{ x0: 0, y0: -900, x1: 260, y1: -640 }, { x0: 560, y0: -900, x1: 1100, y1: -250 }, { x0: 280, y0: -420, x1: 560, y1: -215 }, { x0: 150, y0: -200, x1: 300, y1: -60 },
       // Liegeplätze von Seenotrettungskreuzer und Löschboot
-      { x0: 484, y0: -80, x1: 516, y1: -46 }, { x0: 424, y0: -140, x1: 456, y1: -104 }],
+      { x0: 484, y0: -80, x1: 516, y1: -46 }, { x0: 424, y0: -140, x1: 456, y1: -104 }, /* Traditionssegler */ { x0: 444, y0: -116, x1: 488, y1: -72 }],
     start: { x: -60, y: -225, psiDeg: 8 }, startAufgabe: { x: 262, y: -170, psiDeg: 8 },
     fairways: [{ line: [[-60, -225], [150, -190], [255, -172], [330, -164], [381, -143], [420, -100], [450, -75]], w: 16, depth: 3 }],
     // Werften in Lemwerder: gegenüber Abeking & Rasmussen (An der Fähre 2), weiter westlich Lürssen. Grundrisse aus OpenStreetMap, Höhen nach Fotos geschätzt
     pflaster: [[[-22, -644], [90, -561], [92, -504], [-9, -367], [-150, -471]]], // Werfthof von Abeking & Rasmussen
     // Seenotrettungskreuzer und Löschboot an ihren Plätzen laut OpenStreetMap, Bauform vereinfacht; Radarturm 40 m (OpenStreetMap)
     schiffe: [{ art: 'dampfer', form: 'schlepper', x: 499.3, y: -62.6, psiDeg: 49, l: 17.4, b: 4.1, farbe: '#f0f0ec', aufbau: '#f0f0ec', marke: '#d8402c', flagge: 'DE' },
-      { art: 'dampfer', form: 'schlepper', x: 440.2, y: -122, psiDeg: 45, l: 19.6, b: 5.3, farbe: '#b8282c', flagge: 'DE' }],
+      { art: 'dampfer', form: 'schlepper', x: 440.2, y: -122, psiDeg: 45, l: 19.6, b: 5.3, farbe: '#b8282c', flagge: 'DE' },
+      // Museumshaven: Traditionssegler am Schwimmsteg nach dem Foto „Atlantic“ auf esys.org (gesehen 2026-12-31) – gelb-schwarzer Zweimaster „Atlantic“ und schwarzer Ketsch „Pax“;
+      // Plätze am Steg, Maße und Farben geschätzt
+      { art: 'segler', x: 455.8, y: -103.8, psiDeg: 45, l: 22, b: 5.4, farbe: '#c9a447', masten: 2, flagge: 'DE' }, { art: 'segler', x: 476, y: -84, psiDeg: 45, l: 17, b: 4.6, farbe: '#1f2326', masten: 2, flagge: 'DE' }],
     wahrzeichen: [
       // Alter Wasserturm: Lage und Grundriss aus OpenStreetMap, Höhe und Teilung geschätzt
       { art: 'schaft', x: -255.4, y: 550.5, psiDeg: 0, r: 4.4, h: 30, farbe: '#96503c', fenster: 3, kopf: { r: 5.3, h: 8, farbe: '#8a4835' }, dach: { h: 5, farbe: '#4b5058' } },
