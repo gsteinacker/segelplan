@@ -231,6 +231,17 @@ const MEDEMBLIK_BAUTEN: Wahrzeichen[] = [
   { art: 'kirchturm', x: -12.4, y: 40.9, psiDeg: 29, b: 4.5, h: 14, helm: 7, dach: '#5d646b', wand: '#a89a80' },
 ];
 
+/** Zierikzee nach Fotos (commons.wikimedia.org „The modern harbour of Zierikzee with lots of sailingships“, „Zicht op de Zuidhavenpoort vanuit de Oude Haven“,
+ *  gesehen 2026-12-31): In der Nieuwe Haven liegen Zweimaster der Braunen Flotte am Schwimmsteg, dahinter blaue Kutter (ZZ); in der Oude Haven, dem Museumshafen,
+ *  kleine Plattbodenschiffe vor der Zuidhavenpoort. Plätze an den Stegen aus OpenStreetMap, Zahl, Maße und Farben geschätzt */
+const ZIERIKZEE_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'segler', form: 'plattboden', x: 676, y: 578, psiDeg: 2.4, l: 28, b: 5.8, farbe: '#23262a', masten: 2, mast: '#8d4a35', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 706, y: 579.3, psiDeg: 182.4, l: 26, b: 5.6, farbe: '#e6e2d4', masten: 2, mast: '#7a3b28', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 735, y: 580.6, psiDeg: 2.4, l: 25, b: 5.4, farbe: '#1d2b45', masten: 2, mast: '#d9cdb0', flagge: 'NL' },
+  { art: 'dampfer', form: 'kutter', x: 784, y: 583, psiDeg: 185.5, l: 24, b: 6.5, farbe: '#1f4f9a', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 852.3, y: 594.6, psiDeg: 23.8, l: 15, b: 4.2, farbe: '#5a3a26', masten: 1, mast: '#7a3b28', flagge: 'NL' },
+];
+
 const HOORN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'segler', form: 'plattboden', x: 86.2, y: -272, psiDeg: 268, l: 28, b: 5.6, farbe: '#1d2b45', masten: 2, mast: '#7a3b28', flagge: 'NL' },
   { art: 'segler', form: 'plattboden', x: 92.2, y: -271, psiDeg: 268, l: 24, b: 5.2, farbe: '#5a2622', masten: 1, mast: '#d9cdb0', flagge: 'NL' },
@@ -2039,12 +2050,14 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Lage und Grundriss der Wahrzeichen aus OpenStreetMap, Höhe der Mühlen, Farben und Bauform geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: 890.3, y: 638.8, psiDeg: 54, b: 8.6, h: 19, helm: 10, dach: '#4b5058', wand: '#9a7360', ecken: true }, { art: 'kirchturm', x: 913, y: 677, psiDeg: -20, b: 9, h: 9, helm: 7, dach: '#4b5058', wand: '#9a7360', giebel: true }, { art: 'kirchturm', x: 404, y: 967, psiDeg: 62, b: 5.5, h: 28, helm: 22, dach: '#59636b', wand: '#cdbf9f', laterne: true }, { art: 'kirche', x: 183.6, y: 945.9, psiDeg: 2.5, h: 12, schiffe: [[-26, -10, 29, 10]], wand: '#d9d2c0', dach: '#4b5058' }, { art: 'stumpf', x: 121, y: 943, psiDeg: 0, b: 25, h: 62 }, { art: 'muehle', x: 320, y: 561, psiDeg: 225, b: 9, h: 21, farbe: '#e8e2d2' }],
     schutz: 250, naturufer: true, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'BE'],
+    schiffe: ZIERIKZEE_SCHIFFE,
     // im Hafenkanal vor dem Sturmflutsperrwerk, das offen steht; dahinter Jachthaven, Nieuwe Haven und die Stadttore am alten Hafen
     start: { x: -330, y: -112, psiDeg: 41 },
     // Kanal und Hafenbecken; Tiefen geschätzt
     fairways: [{ line: [[-1000, -690], [-760, -485], [-330, -112], [-205, -5], [-143, 47], [-123, 64], [-60, 118], [40, 205], [180, 325], [330, 455], [430, 543], [600, 556], [780, 562], [850, 575], [890, 600]], w: 26, depth: 3 }],
     startAufgabe: { x: -205, y: -5, psiDeg: 41 },
-    ohnePlaetze: [{ x0: -200, y0: 0, x1: -95, y1: 90 }],
+    // am Schwimmsteg der Nieuwe Haven und vor der Zuidhavenpoort liegen die alten Schiffe (ZIERIKZEE_SCHIFFE)
+    ohnePlaetze: [{ x0: -200, y0: 0, x1: -95, y1: 90 }, { x0: 660, y0: 565, x1: 800, y1: 600 }, { x0: 838, y0: 585, x1: 866, y1: 612 }],
     box: [-60, 165], boxText: 'an den Schwimmstegen im Hafenkanal', quay: [520, 575], quayText: 'am Kai der Nieuwe Haven vor der Altstadt',
     hinweis: 'Der Tidenhub ist hier in Wirklichkeit rund drei Meter; im Hafenkanal setzt kaum Strom. Die Tiefen sind geschätzt.',
   },

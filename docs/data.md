@@ -208,6 +208,7 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Niederländische Häfen nach Fotos** (Wikimedia Commons und Hafenseiten, nur als Vorlage, gesehen 2026-12-31; Fundstellen im Kommentar am Hafen). Die Häuser kommen aus 3DBAG, ihre Farben nach Baujahr; nachgebaut sind nur Wahrzeichen, Schiffe und Molen.
   Hoorn: Hoofdtoren aus Backstein mit hellem Glockentürmchen (Höhe geschätzt).
   Medemblik (beide Einträge): Ecktürme von Kasteel Radboud, Lage aus OpenStreetMap, Höhen geschätzt; das Dach dazwischen bleibt rot statt Schiefer.
+  Zierikzee: Zweimaster der Braunen Flotte und ein blauer Kutter am Schwimmsteg der Nieuwe Haven, ein kleines Plattbodenschiff vor der Zuidhavenpoort; Zahl, Maße und Farben geschätzt.
 - **Naturufer an der Tide**: Sand, darunter Schlick bis unter Niedrigwasser, ohne Schilf und Findlinge (Modell); Gefälle und Breite geschätzt.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
