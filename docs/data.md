@@ -283,6 +283,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Komolac: fast nur weiß verputzte neuere Häuser (Wikimedia Commons „Komolac.jpg“).
   Cavtat: Bruchstein und heller Putz (Wikimedia Commons „4.1.17 4 Cavtat 01“).
   Šipan: Bruchstein und heller Putz (Wikimedia Commons „Šipanska Luka, pogled s morske strane“).
+  Lopud: graue Bruchsteinzeile am Ufer (Wikimedia Commons „Lopud Island (44399696484)“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 

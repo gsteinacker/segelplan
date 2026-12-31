@@ -1522,6 +1522,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'lopud', name: 'Lopud (Ankerplatz)', land: 'HR', kueste: 'pinien', laden: () => import('./lopud.json'), geschosse: [2, 3], dunst: 0.0005,
+    // Nach Fotos vom Wasser (commons.wikimedia.org, „Lopud Island (44399696484)“, gesehen 2026-12-31): Häuserzeile aus grauem Bruchstein am Ufer, wenige weiße, orange Ziegel
+    hausfarben: STEIN_DUBROVNIK,
     // von Nordwesten vor den Ort; Tiefen nach EMODnet, für den kleinen Hafen ist keine belegt. Ankerplatz und Lieger geschätzt
     start: { x: -760, y: 520, psiDeg: -45 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
