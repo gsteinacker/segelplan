@@ -1,0 +1,20 @@
+{
+  "cuxhaven": [{ "x": -82, "y": -599, "bis": 12, "grund": "Luftbild (Esri World Imagery, 2026-12-31): Steganlage am Alten Hafen über einen Laufsteg vom Westufer erreichbar" }],
+  "hamburg": [
+    { "x": 419, "y": 1, "bis": 16, "grund": "Luftbild (Esri World Imagery, 2026-12-31): City-Sporthafen, Gangway vom Nordufer auf die Pontonreihe" },
+    { "x": 386, "y": -9, "bis": 10, "grund": "City-Sporthafen: Pontons der Reihe hängen aneinander (Luftbild)" },
+    { "x": 353, "y": -13, "bis": 10, "grund": "City-Sporthafen: Pontons der Reihe hängen aneinander (Luftbild)" },
+    { "x": 451, "y": -2, "bis": 10, "grund": "City-Sporthafen: Pontons der Reihe hängen aneinander (Luftbild)" },
+    { "x": 484, "y": 4, "bis": 10, "grund": "City-Sporthafen: Pontons der Reihe hängen aneinander (Luftbild)" },
+    { "x": -340, "y": -94, "bis": 8, "grund": "Luftbild: letzter Ponton der Reihe an der Elbe, an den Nachbarn gekoppelt" },
+    { "x": 1401, "y": -232, "bis": 12, "grund": "Luftbild: Ponton im Zollkanal, Steg vom Nordende an den Kai" },
+    { "x": 1263, "y": 181, "bis": 6, "grund": "Luftbild: Ponton direkt an der Kaimauer" }
+  ],
+  "middelburg": [
+    { "x": -262, "y": -418, "bis": 9, "grund": "Luftbild (Esri World Imagery, 2026-12-31): kurzer Steg am Kanalufer an der Wiese, vom Ufer aus erreichbar" },
+    { "x": 474, "y": 92, "bis": 19, "grund": "Luftbild: Ponton mit Hausboot an der Kade der Marina, über Laufsteg erreichbar" }
+  ],
+  "stade": [{ "x": -38, "y": -739, "bis": 9, "grund": "Luftbild (Esri World Imagery, 2026-12-31): kleiner Anleger am Ufer der Schwinge bei der Brücke" }],
+  "terschelling": [{ "x": 218, "y": 713, "bis": 9, "grund": "Luftbild (Esri World Imagery, 2026-12-31): Ponton an der Südkante des Jachthafens, an den Kai gekoppelt" }],
+  "zierikzee": [{ "x": -75, "y": 151, "bis": 9, "grund": "Luftbild (Esri World Imagery, 2026-12-31) und Fotos (F0): Längssteg im Havenkanaal, Zugang über das Passantenhaus" }]
+}

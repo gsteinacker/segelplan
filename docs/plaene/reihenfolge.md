@@ -11,7 +11,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | Paket | Thema | Offen | Warum jetzt |
 |---|---|---|---|
 | **A** | Häuser und Dächer | 0 | fertig (2026-12-28) |
-| **B** | Stege, Brücken und Bauten im Wasser | 1 | alles Eigene fertig (2026-12-28); B3 wartet auf Fotos (M20) |
+| **B** | Stege, Brücken und Bauten im Wasser | 1 | B3 fertig (2026-12-31), offen B3a: zwei Stege ohne Beleg |
 | **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
 | **D** | Startdialog, Hafen- und Bootswahl | 2 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig; E20 Nachtlichter gebaut, Reste offen |
@@ -78,7 +78,8 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 
 - [x] **B1 Zugangsbrücken importieren** (`man_made=bridge`, `bridge=yes` auf Fußwegen): In der Karte vorhanden, vom Import ausgelassen. [Hamburg][hamburg] 53 von 62, [Gruž][gruz] 6 von 6, [Svendborg][svendborg-stadt] 4 von 5, dazu [Bremerhaven][bremerhaven], [Vegesack][vegesack], [Glückstadt][glueckstadt], [Helgoland][helgoland] je 1. Mit Tide neigt sich die Brücke. **Fertig 2026-12-28:** `scripts/import-bruecken.ts` sammelt die Wege aus den Länderauszügen und schreibt `src/hafen/bruecken.json`; Hamburg 62 → 12 lose Stege, Gruž 6 → 0. Brücken von Ufer zu Ufer bleiben weg, sie lägen auf Steghöhe quer in der Durchfahrt. Die Neigung mit der Tide fehlt noch.
 - [x] **B2 Kleine Lücken schließen** (1,5 bis 4 m, vom Vereinfachen der Umrisse): [Vlieland][vlieland], [Lošinj][losinj], [Split][split], [Oudeschild][oudeschild], [Norderney][norderney], [Okuklje][okuklje], [Šipan][sipan], [Sønderborg Yachthafen][soenderborg], [Nyord][nyord], [Gelting][gelting], Teile von [Thurø Bund][thuroebund]. Im Import bis ans Ufer verlängern. **Fertig 2026-12-28** mit demselben Skript: Lücken bis 4 m bekommen ein kurzes Stück Steg.
-- [ ] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Gelting][gelting] (66, -158, 14 m lang, 15 m bis Land; gesehen 2026-12-30 beim Zusammenlegen mit Wackerballig), [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`. **Stand 2026-12-28:** Nach B1 und B2 bleiben 24 Häfen mit wenigen losen Stegen (Liste: `npx tsx scripts/hafen-maengel.ts`); wartet auf Fotos (M20).
+- [x] **B3 Übrige lose Stege am Foto prüfen:** [Thurø Bund][thuroebund] 13, [Middelburg][middelburg] 7, [Rab][rab] 5, [Egernsund][egernsund], [Troense][troense], [Terschelling][terschelling], [Haringvreter][haringvreter], [Goes][goes], [Sønderborg Stadthafen][soenderborg-stadt] je 3, [Trogir][trogir], [Vlissingen][vlissingen], [Cuxhaven][cuxhaven] je 2, einzelne in [Gelting][gelting] (66, -158, 14 m lang, 15 m bis Land; gesehen 2026-12-30 beim Zusammenlegen mit Wackerballig), [Zierikzee][zierikzee], [Enkhuizen][enkhuizen], [Medemblik][medemblik], [Lemmer][lemmer-ort], [Pula][pula], [Krk][krk], [Vordingborg][vordingborg], [Stade][stade]. Wer wirklich frei liegt, kommt mit `grund` in `scripts/data/hafen-maengel.json`. **Stand 2026-12-28:** Nach B1 und B2 bleiben 24 Häfen mit wenigen losen Stegen (Liste: `npx tsx scripts/hafen-maengel.ts`); wartet auf Fotos (M20). **Fertig 2026-12-31** nach Luftbildern (Esri World Imagery) und den Fotos aus F0: Die meisten hatten sich durch Neuimporte erledigt; Zugänge in Hamburg (City-Sporthafen, Zollkanal, Elbe), Middelburg, Stade, Terschelling, Zierikzee und Cuxhaven über `scripts/data/stegzugaenge.json` (größere Lücken nur mit Beleg). Frei laut Luftbild, mit `grund`: zwei Dalbenstege in Middelburg, Wartestelle Enkhuizen, Passantensteg Haringvreter. Offen als B3a.
+- [ ] **B3a Zwei lose Stege ohne Beleg:** [Trogir][trogir] (-610, 152: T-Ponton mit Booten mitten in der Bucht von Čiovo, im Luftbild nicht zu sehen) und vor der [Gelting][gelting]-Mole (66, -158: rundes Bauwerk, im Luftbild nicht zu sehen). Gibt es sie? Sonst aus dem Plan nehmen.
 - [x] **B4 Hochhaus auf dem Ponton in [Hamburg][hamburg]** (bei -50, -244, 245 m²): Ohne Höhe in der Karte gibt ihm `geschosse: [4, 6]` vier bis sechs Stockwerke. Häuser im Wasser ohne Höhe überall auf ein Geschoss begrenzen, im Bild und nicht nur im Import. **Fertig 2026-12-28.**
 - [x] **B5 Die übrigen 30 Häuser im Wasser:** [Flensburg][flensburg] 4, [Sønderborg Yachthafen][soenderborg] 3, [Svendborg][svendborg-stadt], [Stade][stade], [Sønderborg Stadthafen][soenderborg-stadt], [Troense][troense], [Norderney][norderney], [Langballigau][langballigau] je 2, dazu [Borkum][borkum], [Cuxhaven][cuxhaven], [Wedel][wedel], [Gelting][gelting], [Thurø Bund][thuroebund], [Karrebæksminde][karrebaeksminde], [Krk][krk], [Dubrovnik][dubrovnik]. Meist Hafenmeister, Kassenhäuschen, Badehäuser: niedrig zeigen. **Fertig 2026-12-28:** ohne Höhe in der Karte ein Geschoss (3,4 m).
 - [x] **B6 Häuser über dem Wasser** auf Pfahlrost statt schwebend. **Fertig 2026-12-28:** Pfähle alle 2,5 m unter jeder Wand über Wasser (`hausPfaehle`).
@@ -201,6 +202,56 @@ Thurø Bund, Ærøskøbing, Faaborg (beide), Sønderborg Stadthafen, Ochseninsel
 
 A bis C haben in allen Häfen schon erledigt: landestypische Dächer und Farben, Zugänge zu den Stegen, Pfähle, Museumsschiffe und Fähren. In F bleibt je Hafen: Häuserzeile am Wasser, Kaikante, Hafengebäude, das eine Besondere.
 Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauchbare Vorlage bleibt der Punkt offen, statt etwas zu erfinden.
+
+### F0 Abhakliste: Häfen nach den gesammelten Fotos
+
+**Fotos gesammelt 2026-12-31** für alle offenen Häfen, nur als Vorlage: `.cache/fotos/<id>/web/` (Hafen-, Vereins- und Tourismusseiten, havneguide.dk, Revierführer, Commons)
+und `.cache/fotos/<id>/commons/`, je Ordner `quellen.md` mit Fundstelle, Blickrichtung und **Fakten** (Stegart, Molen, Liegeplätze, Farben). `.cache` ist nicht in git:
+Geht der Ordner verloren, die Suche je Hafen neu anstoßen (Auftrag: vier Bilder nach [fotos.md](fotos.md), Fakten, nur im eigenen Ordner schreiben).
+
+Je Hafen: Fotos und `quellen.md` lesen, neben unsere Bilder aus denselben Blickrichtungen legen, Unterschiede bauen (Ablauf oben), `npx tsx scripts/hafen-maengel.ts <id>`,
+zwei Bilder ansehen, Quelle und Datum in `docs/data.md`, abhaken, den Hafen in [fotos.md](fotos.md) nach „Fertig nach Fotos“ verschieben. Ein Hafen je Commit.
+In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
+
+**Zuerst, mit beantworteter Frage**
+- [ ] [Sønderborg Yachthafen][soenderborg] (6) – Hafenbüro, Café, Stege nah; fehlt Einfahrt vom Wasser, Hallen nur im Luftbild (F1)
+- [ ] [Marstal][marstal] (5) – Bonavista von der Seite, Werfthalle, Steinmole mit Holzkopf, feste Pfahlstege laut Text (F2)
+- [ ] [Svendborg Stadthafen][svendborg-stadt] (7) – Festmachen an Pfählen mit grünem Schild oder längsseits an Pollern, Kai gepflastert (F2)
+- [ ] [Hamburg][hamburg] (5) – Ponton schwimmt, Fingerstege, Häuserzeile Hafenstraße vom Wasser (F4)
+- [ ] [Stade][stade] (4) – Klinker rot-orange, Fachwerk grau/dunkelbraun/hellblau, rote Pfannen, weiße Fenster, Holzkran (F4)
+- [ ] [Bremerhaven][bremerhaven] (8) – Klimahaus, Schleuse 50 × 14 m, Schwimmsteg mit Fingern, Containerbrücken (F4)
+- [ ] [Norderney][norderney] (6) – Schwimmstege mit Holzbelag und Fingern an Pfählen, Fähranleger (F7)
+- [ ] [Flensburg][flensburg] (7) – Westufer an der Schiffbrücke vom Wasser, Bohlwerk nur vom Steg
+- [ ] [Helgoland][helgoland] (5) – Drohnenbild Südhafen, Päckchenliegen; fehlt Schule, Einfahrt (F7)
+- [ ] [Hvar][hvar] (5), [Vis][vis] (6), [Mali Lošinj][losinj] (4), [Dubrovnik][dubrovnik] (4) – Hafenfront bei Tag für die Hausfarben (E5, M15)
+- [ ] [Korčula][korcula] (8) – Westhafen ohne Muring, eigener Anker, Heck zum Kai; Osthafen (ACI, Stadtkai Ost) mit Muring
+- [ ] [Rab][rab] (4) – Marina Schwimmstege, Stadthafen fester Steinkai mit Muring
+- [ ] [Trogir][trogir] (9) – Riva ist Kaimauer ohne Mole, Quader rund 0,5–1 m, Kai 0,6–0,8 m hoch (geschätzt); fehlt Einfahrt bei Nacht
+- [ ] [Vlieland][vlieland] (7) – Weg Fähranleger–Yachthafen rund 800 m mit Treppe; fehlt Foto Fähranleger
+
+**Dänemark**
+- [ ] [Middelfart Gammel Havn][middelfart] (12), [Nyhavn][middelfart-nyhavn] (8), [Marina][middelfart-marina] (9) – Einfahrt fehlt
+- [ ] [Egernsund][egernsund] (13), [Marina Minde][marinaminde] (6), [Høruphav][hoeruphav] (7)
+- [ ] [Svendborg Bogenmole][svendborg] (2, nur Luftbilder) – Steg und Einfahrt fehlen
+- [ ] Smålandsinseln (F3): [Nyord][nyord] (9), [Femø][femoe] (6), [Vejrø][vejroe] (7), [Omø][omoe] (9), [Agersø][agersoe] (8)
+- [ ] [Dybvig][dybvig] (2), [Karrebæksminde][karrebaeksminde] (7), [Vordingborg][vordingborg] (3), [Stubbekøbing][stubbekoebing] (12), [Kerteminde][kerteminde] (4)
+
+**Deutschland**
+- [ ] Elbe und Weser (F4): [Glückstadt][glueckstadt] (3), [Vegesack][vegesack] (5), [Cuxhaven][cuxhaven] (5), [Wedel][wedel] (4), [Fedderwardersiel][fedderwardersiel] (5, Kutterhafen fehlt)
+- [ ] Deutsche Bucht (F7): [Greetsiel][greetsiel] (5), [Hooksiel][hooksiel] (5), [Hörnum][hoernum] (5), [Borkum][borkum] (5, teils evtl. Nachbarhafen)
+- [ ] Förde: [Flensburg Museumshafen][flensburg-museum] (5), [Quellental][quellental] (5), [Bockholmwik][bockholmwik] (4), [Gelting][gelting] (5), [Wackerballig][wackerballig] (5; Zugangsbrücke seit 2021 Beton)
+
+**Niederlande (F6)**
+- [ ] [Enkhuizen][enkhuizen] (4), [Hoorn][hoorn] (4), [Medemblik][medemblik] (6), [Medemblik Marina][medemblik-marina] (4), [Veere][veere] (4), [Zierikzee][zierikzee] (8)
+- [ ] [Stavoren][stavoren] (5), [Workum][workum] (6), [Hindeloopen][hindeloopen] (4), [Lemmer][lemmer] (4), [Lemmer im Ort][lemmer-ort] (4)
+- [ ] [Oudeschild][oudeschild] (7), [Terschelling][terschelling] (9), [Cadzand][cadzand] (5), [Brouwershaven][brouwershaven] (4), [Vlissingen][vlissingen] (11), [Haringvreter][haringvreter] (3)
+- [ ] [Middelburg][middelburg] (5), [Goes][goes] (5) – Stege vom Land erreichbar (M20)
+
+**Kroatien (F5)**
+- [ ] Istrien und Kvarner: [Rovinj][rovinj] (4), [Pula][pula] (4), [Vrsar][vrsar] (4), [Krk][krk] (4), [Cres][cres] (offen), [Veli Lošinj][velilosinj] (5), [Ilovik][ilovik] (4), [Krivica][krivica] (2), [Balvanida][balvanida] (2)
+- [ ] Mitteldalmatien: [Split][split] (6), [Milna][milna] (5), [Maslinica][maslinica] (4), [Šešula][sesula] (4), [Bol][bol] (5), [Lučice][lucice] (2), [Krknjaši][krknjasi] (4)
+- [ ] Hvar und Vis: [Stari Grad][starigrad] (3), [Vrboska][vrboska] (5), [Vinogradišće][vinogradisce] (2), [Komiža][komiza] (5), [Stončica][stoncica] (4), [Stiniva][stiniva] (2)
+- [ ] Süddalmatien: [Gruž][gruz] (offen), [Komolac][komolac] (4), [Cavtat][cavtat] (4), [Šipan][sipan] (4), [Lopud][lopud] (4), [Polače][polace] (4), [Pomena][pomena] (4), [Okuklje][okuklje] (1), [Skrivena Luka][skrivenaluka] (4), [Zaklopatica][zaklopatica] (4)
 
 - [ ] **F1 [Yachthafen Sønderborg][soenderborg]:** Hafenbüro, Café, Hallen (Fotos fehlen, siehe M).
 - [ ] **F2 [Marstal][marstal] und [Svendborg][svendborg-stadt]:** Schiffe, Packhäuser und Werften stehen; offen die Hafenfront.
@@ -358,10 +409,10 @@ Ansehen, mit Ortskenntnis:
 
 Es fehlt:
 
-- [ ] **M10 Fotos:** nützlich für 99 Häfen, die [Fotoliste](fotos.md) nennt Motive und beginnt mit den 24 dringendsten. Als Erstes [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt).
+- [ ] **M10 Fotos:** nützlich für 99 Häfen, die [Fotoliste](fotos.md) nennt Motive und beginnt mit den 24 dringendsten. Als Erstes [Yachthafen Sønderborg][soenderborg] (Hafenbüro, Café, Hallen, Einfahrt). **2026-12-31:** frei zugängliche Fotos für alle offenen Häfen gesammelt, Abhakliste F0; eigene Fotos helfen weiter bei den dort genannten Lücken.
 - [ ] **M11 Adria:** Muring in [Korčula][korcula] im Ost- oder Westhafen? Nachtansteuerung [Trogir][trogir] mit Bakenlicht? Sind die Steinblöcke der Molen zu groß?
 - [x] **M12 Auguste:** Großmast versetzen? Ankern am [Haringvreter][haringvreter] erlaubt? **Antwort 2026-12-28:** passt.
-- [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik].
+- [ ] **M15 Fotos bei Tageslicht** für die Hausfarben (E5): [Hvar][hvar], [Korčula][korcula], Vis, [Rab][rab], [Mali Lošinj][losinj], [Dubrovnik][dubrovnik]. **2026-12-31:** Tageslichtfotos für alle sechs gefunden (F0).
 - [x] **M30 Scherze:** Beantwortet am 2026-12-29 ([Stand](scherze.md)); offen nur die Stelle auf Store Okseø. Welche bleiben, werden anders oder kommen weg? ([Liste](scherze.md)) Wo auf Store Okseø standen Haus und Werft? Angenommen: hinter dem Anleger im Nordwesten.
 - [x] **M31 Einstellungen und Menü:** B gewählt und gebaut (2026-12-29). Ton, Grafik, Verkehr, Scherze, Flüche und Schalter an einem Ort, gemerkt auf dem Gerät. Drei Entwürfe: (A) Zahnrad in der Leiste, (B) alles im Menü ☰, (C) im Pausenbild. Empfohlen: B.
 - [x] **M29 Steg C in Flensburg:** Der dritte von der Hafenspitze aus stimmt (Antwort 2026-12-29).
@@ -370,7 +421,8 @@ Es fehlt:
 - [ ] **M14 Wo sollen geteilte Fotos liegen?** Nur auf dem Gerät und im Teilen-Menü (kein Server nötig), oder eine öffentliche Galerie auf der Webseite? Die braucht Speicherplatz, eine Prüfung vor dem Veröffentlichen und einen Abschnitt im Datenschutz.
 - [ ] **M18 Reviere aus der Luft (L7):** Luftbilder aus der App oder echte Fotos? Orte von jedermann: Reicht es am Anfang, eigene Orte per Link zu teilen? ([Plan](flugsimulation.md))
 - [x] **M19 Häuser in Deutschland (A1):** Farben und Mischung passen (Antwort 2026-12-29).
-- [ ] **M20 Stege (B3):** Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
+- [x] **M20 Stege (B3):** Liegen in [Middelburg][middelburg], [Goes][goes], [Rab][rab], [Troense][troense] und [Thurø Bund][thuroebund] einzelne Stege wirklich ohne Zugang im Wasser? Fotos oder Erinnerung genügen.
+  **Nach Fotos und Hafenseiten (2026-12-31, F0):** Nein, überall Zugang vom Land: Goes und Middelburg Längsstege an der Kade mit Fingern auf Holzpfählen, Rab Marina mit vier Schwimmstegen, Troense und Thurø alle Stege vom Ufer. Damit kann B3 die losen Stege anbinden; B3 fertig 2026-12-31.
 - [x] **M21 Klang (H12, H13):** Klingen Motor und Aufprall gut? Unter Segeln heißt Hebel auf null „Motor aus“: Er läuft 2,5 s nach, beim nächsten Gasgeben hört man den Anlasser, Schub gibt es sofort; recht so? Welche Motoren haben Folkeboot, Contessa 32, Avenir und Vindö (heute nach Alter und Größe zugeordnet)? Soll die Drehzahlanzeige von Schoner und Motorkreuzer niedriger werden, passend zum Ton (450 bis 1500 und 650 bis 2600 U/min)? **Rückmeldung 2026-12-28:** Motor zu hell, mehr Bass, tiefer; umgesetzt (`TIEFER` in `klangMotor.ts`), noch einmal anhören. Aufprall: kein Glas, brechender Kunststoff, Schaben an der Mauer; umgesetzt. **Klang abgenommen 2026-12-28.** Offen nur noch Motoren je Boot, Anlasser und Drehzahlanzeige. **Abgenommen am 2026-12-29.**
 - [x] **M22 Bucht (H20):** entschieden am 2026-12-29: für alle an, Schalter weg, die Crew meldet, was nicht geht.
 - [x] **M23 Bauten (A8, A9):** dreimal ja (2026-12-29), siehe F19.
@@ -548,3 +600,32 @@ Früher Erledigtes steht in `src/ui/neues.ts` und in den [Entscheidungen](../adr
 [wedel]: https://auguste-von-orust.de/hafenkino/?hafen=wedel
 [workum]: https://auguste-von-orust.de/hafenkino/?hafen=workum
 [zierikzee]: https://auguste-von-orust.de/hafenkino/?hafen=zierikzee
+[balvanida]: https://auguste-von-orust.de/hafenkino/?hafen=balvanida
+[bol]: https://auguste-von-orust.de/hafenkino/?hafen=bol
+[brouwershaven]: https://auguste-von-orust.de/hafenkino/?hafen=brouwershaven
+[cadzand]: https://auguste-von-orust.de/hafenkino/?hafen=cadzand
+[cavtat]: https://auguste-von-orust.de/hafenkino/?hafen=cavtat
+[cres]: https://auguste-von-orust.de/hafenkino/?hafen=cres
+[ilovik]: https://auguste-von-orust.de/hafenkino/?hafen=ilovik
+[komolac]: https://auguste-von-orust.de/hafenkino/?hafen=komolac
+[krivica]: https://auguste-von-orust.de/hafenkino/?hafen=krivica
+[krknjasi]: https://auguste-von-orust.de/hafenkino/?hafen=krknjasi
+[lemmer]: https://auguste-von-orust.de/hafenkino/?hafen=lemmer
+[lucice]: https://auguste-von-orust.de/hafenkino/?hafen=lucice
+[maslinica]: https://auguste-von-orust.de/hafenkino/?hafen=maslinica
+[medemblik-marina]: https://auguste-von-orust.de/hafenkino/?hafen=medemblik-marina
+[middelfart-nyhavn]: https://auguste-von-orust.de/hafenkino/?hafen=middelfart-nyhavn
+[milna]: https://auguste-von-orust.de/hafenkino/?hafen=milna
+[polace]: https://auguste-von-orust.de/hafenkino/?hafen=polace
+[pomena]: https://auguste-von-orust.de/hafenkino/?hafen=pomena
+[sesula]: https://auguste-von-orust.de/hafenkino/?hafen=sesula
+[skrivenaluka]: https://auguste-von-orust.de/hafenkino/?hafen=skrivenaluka
+[starigrad]: https://auguste-von-orust.de/hafenkino/?hafen=starigrad
+[stoncica]: https://auguste-von-orust.de/hafenkino/?hafen=stoncica
+[svendborg]: https://auguste-von-orust.de/hafenkino/?hafen=svendborg
+[velilosinj]: https://auguste-von-orust.de/hafenkino/?hafen=velilosinj
+[vinogradisce]: https://auguste-von-orust.de/hafenkino/?hafen=vinogradisce
+[vis]: https://auguste-von-orust.de/hafenkino/?hafen=vis
+[vrboska]: https://auguste-von-orust.de/hafenkino/?hafen=vrboska
+[vrsar]: https://auguste-von-orust.de/hafenkino/?hafen=vrsar
+[zaklopatica]: https://auguste-von-orust.de/hafenkino/?hafen=zaklopatica

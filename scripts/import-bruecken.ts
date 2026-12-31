@@ -1,4 +1,5 @@
 // Zugänge für Stege, die im Plan kein Land erreichen: Fußgängerbrücken aus OpenStreetMap, sonst bei kleinen Lücken (bis 4 m, vom Vereinfachen der Umrisse) ein kurzes Stück
+// bis ans Ufer; größere Lücken nur nach Luftbild oder Foto (scripts/data/stegzugaenge.json).
 // bis ans Ufer. Schreibt src/hafen/bruecken.json; die Pläne selbst bleiben, wie sie sind. Was dann noch lose ist, liegt wirklich frei oder fehlt in der Karte.
 //   npx tsx scripts/import-bruecken.ts --auszug=<Länderauszug.osm.pbf>   sammelt die Wege aus einem Auszug (.cache/bruecken-<name>.json), je Land einmal, auch nebeneinander
 //   npx tsx scripts/import-bruecken.ts [<hafen> …]                       rechnet daraus die Zugänge
@@ -12,6 +13,8 @@ import { schneide } from './osm-auszug';
 type P = [number, number];
 interface Weg { id: number; pts: P[]; w: number }
 const ZIEL = 'src/hafen/bruecken.json', NAH = 1.5, LUECKE = 4, LAND_VON: Record<string, string[]> = { croatia: ['HR'], denmark: ['DK'], netherlands: ['NL'] };
+// Größere Lücken nur dort, wo ein Luftbild oder Foto den Zugang zeigt: Steg bei x,y bekommt bis `bis` m Brücke zum Ufer oder zum nächsten verbundenen Steg
+const HAND: Record<string, { x: number; y: number; bis: number; grund: string }[]> = JSON.parse(readFileSync('scripts/data/stegzugaenge.json', 'utf8'));
 const plan = async (p: (typeof PLANS)[number]) => { const m = (await p.laden()) as any; return m.default ?? m; };
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -99,9 +102,10 @@ for (const cfg of PLANS.filter((p) => !namen.length || namen.includes(p.id))) {
   for (let runde = 0; runde < 12; runde++) {
     const jetzt = gruppiere([...stege, ...aus.map(als)]), da = jetzt.filter((g) => g.land.d < NAH), offen = jetzt.filter((g) => g.land.d >= NAH), vor = aus.length; bleibt = offen.length;
     for (const g of offen) {
+      const bis = Math.max(LUECKE, ...(HAND[cfg.id] ?? []).filter((z) => beieinander(g.k, [z.x, z.y, z.x, z.y], 15)).map((z) => z.bis));
       let best = { d: g.land.d, q: g.land.q, von: g.land.von };
-      for (const z of da) if (beieinander(z.k, g.k, LUECKE)) for (const s of z.g) if (beieinander(s.k, g.k, LUECKE)) for (const v of g.rand) { const n = naechster(s.pts, v[0], v[1]); if (n.d < best.d) best = { ...n, von: v }; }
-      if (best.d > LUECKE) continue;
+      for (const z of da) if (beieinander(z.k, g.k, bis)) for (const s of z.g) if (beieinander(s.k, g.k, bis)) for (const v of g.rand) { const n = naechster(s.pts, v[0], v[1]); if (n.d < best.d) best = { ...n, von: v }; }
+      if (best.d > bis) continue;
       const { von, q, d } = best, ux = (q[0] - von[0]) / d, uy = (q[1] - von[1]) / d; aus.push([von[0] - ux, von[1] - uy, q[0] + ux, q[1] + uy, 1.8].map(r1)); kurz++;
     }
     if (aus.length === vor) break;
