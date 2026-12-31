@@ -1291,6 +1291,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'vrboska', stadtkai: true, name: 'Vrboska', land: 'HR', kueste: 'fels', laden: () => import('./vrboska.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
+    // Nach Luftbildern (secret-adriatic.com „Hvar sailing guide“, aci-marinas.com „ACI Vrboska“, gesehen 2026-12-31): Bruchstein grau bis beige, weiß und cremefarben verputzte
+    // Häuser, einzelne blassrosa; Ziegel rot bis orange. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#d6cdb9', '#b85a3a'], ['#ece7dc', '#c8643a'], ['#c5bba6', '#a9583c'], ['#f2efe7', '#b85a3a'], ['#e0d4bb', '#c8643a'], ['#dcc3b6', '#a9583c'], ['#cdc3ae', '#c8643a'], ['#e9e3d4', '#b85a3a']],
     // von Südosten um Rt Križ in den schmalen Meeresarm. Einfahrt 6 m, Marina 3 bis 6 m, Stadtkai 3 bis 4 m (cruiserswiki.org, gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: 640, y: -560, psiDeg: 135 },
     fairways: [

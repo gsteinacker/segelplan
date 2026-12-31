@@ -276,6 +276,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Korčula: grauer bis beiger Kalkstein, verblichene Ziegel (Wikimedia Commons „Korcula-from-sea-001“, „X02.28 Korčula, MFS Dubrovnik am Westanleger“, skipperguide.de).
   Dubrovnik: Kalkstein, helle Putzhäuser, leuchtend orange Ziegel (Wikimedia Commons „Old Port and historical center of Dubrovnik … from the south“, „Old harbour, Dubrovnik 01“).
   Stari Grad: Kalkstein und Putz, einzelne ocker und rot, orange Ziegel (Wikimedia Commons „Stari Grad na Hvaru“, secret-adriatic.com „Hvar sailing guide“).
+  Vrboska: Bruchstein und heller Putz, einzelne blassrosa (secret-adriatic.com „Hvar sailing guide“, aci-marinas.com „ACI Vrboska“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
