@@ -1767,6 +1767,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'muehle', x: -516.5, y: -364, psiDeg: 235, b: 10, h: 17, farbe: '#5f5140' }],
     // Werk- und Fischereihafen im Westen, Leitwand an der Einfahrt
     ohnePlaetze: [{ x0: -520, y0: -640, x1: -60, y1: 170 }],
+    // Kutter am Westkai des Werkhafens vor den langen Hallen (Luftbild auf havenoudeschild.nl und „Texel - Oudeschild - Haven - View on Dock 02“ auf commons.wikimedia.org,
+    // gesehen 2026-12-31). Kai aus OpenStreetMap, Zahl, Maße und Farben geschätzt
+    schiffe: [
+      { art: 'dampfer', form: 'kutter', x: -268.6, y: -89.1, psiDeg: 69.4, l: 30, b: 7.5, farbe: '#1f4f9a', flagge: 'NL' },
+      { art: 'dampfer', form: 'kutter', x: -255.5, y: -54.1, psiDeg: 249.4, l: 26, b: 7, farbe: '#e8e5dc', flagge: 'NL' },
+    ],
     // im Fahrwasser vor der Einfahrt, zwischen den Tonnen OS 2 und OS 3, Kurs auf die Lücke zwischen rotem und grünem Molenfeuer
     start: { x: 60, y: -425, psiDeg: 158 },
     fairways: [
