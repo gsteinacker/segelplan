@@ -1403,6 +1403,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'dubrovnik', name: 'Dubrovnik, vor dem alten Hafen (Ankerplatz)', land: 'HR', kueste: 'fels', laden: () => import('./dubrovnik.json'), geschosse: [3, 4], dunst: 0.0005,
     kaimauer: [[-130, -160, 90, 60]], // alter Hafen und Kaše gemauert
+    // Nach Fotos (commons.wikimedia.org, „Old Port and historical center of Dubrovnik … from the south“, „Old harbour, Dubrovnik 01“, gesehen 2026-12-31): hellgrauer Kalkstein,
+    // weiß und cremefarben verputzte Häuser in Ploče, am alten Hafen einzelne rosa und ockerfarbene Fassaden; Ziegel überwiegend leuchtend orange (nach 1991 neu gedeckt),
+    // einige verblichen braun. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#e6e0d2', '#d0663a'], ['#d9d2c2', '#c75f36'], ['#f0ece3', '#d8703f'], ['#cfc7b5', '#b0704f'], ['#ebe4d4', '#d0663a'], ['#d8b2a2', '#c75f36'], ['#e2d6bb', '#d8703f'], ['#c4bcaa', '#d0663a'], ['#f2efe8', '#c75f36'], ['#dfd2b4', '#a8664a']],
     // In den alten Hafen dürfen Gastyachten nicht; vom Kopf der Porporela (rotes Feuer E3610) mindestens 25 m Abstand (my-sea, CruisersWiki, Noonsite; gelesen 2026-12-27).
     // Von Südwesten unter der Mauer entlang; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -330, y: -480, psiDeg: 12 },

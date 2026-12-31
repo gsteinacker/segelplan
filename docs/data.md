@@ -274,6 +274,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Hvar: Kalkstein, Putz und Ziegel nach Wikimedia Commons („Into the Port of Hvar Town“, „Hvar-harbour-panorama-1“).
   Vis: graue und cremefarbene Steinhäuser, rotes Hrvatski Dom (Wikimedia Commons „Vis Harbour, Croatia“, skipperguide.de „Vis“).
   Korčula: grauer bis beiger Kalkstein, verblichene Ziegel (Wikimedia Commons „Korcula-from-sea-001“, „X02.28 Korčula, MFS Dubrovnik am Westanleger“, skipperguide.de).
+  Dubrovnik: Kalkstein, helle Putzhäuser, leuchtend orange Ziegel (Wikimedia Commons „Old Port and historical center of Dubrovnik … from the south“, „Old harbour, Dubrovnik 01“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
