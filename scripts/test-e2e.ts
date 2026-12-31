@@ -2970,6 +2970,29 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenKais() {
+    // Schalter „kais“ (ADR 0042): an keine Wahl des Liegeplatzes in Flensburg, unter „Üben“ beide Kais nebeneinander, die Kachel führt an den richtigen; aus wie bisher
+    for (const probe of ['kais', '-kais']) {
+      const page = await (await browser.createBrowserContext()).newPage();
+      await page.setViewport({ width: 1280, height: 800 });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?hafen=flensburg-museum&boot=hr352&probe=${probe}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden') && (window as any).__hafen.st.harbor === 'flensburg-museum', { timeout: 30000 });
+      const wahl = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=ort]')!.click(); const s = document.querySelector<HTMLElement>('.sl-liegeplatz'); return !!s && !s.hidden; });
+      await page.evaluate(() => { const b = document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!; if (b.getAttribute('aria-expanded') !== 'true') b.click(); document.querySelector<HTMLElement>('#startbild [data-thema=ablegen]')!.click(); });
+      await page.waitForSelector('.hier[data-aufgabe=ablegen]', { timeout: 30000 }); await sleep(300);
+      const kacheln = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.hier[data-aufgabe=ablegen]')].map((k) => `${k.dataset.platz ?? ''}:${k.querySelector('.sb-text small')?.textContent?.split(' · ')[0] ?? ''}`));
+      if (probe === '-kais') { ok(wahl && kacheln.length === 1, `aus: Wahl des Liegeplatzes, eine Aufgabe (${kacheln.join(' | ')})`); await page.close(); continue; }
+      ok(!wahl && kacheln.length === 2 && /Schiffbrücke/.test(kacheln[0]) && /Bohlwerk/.test(kacheln[1]), `an: keine Wahl, beide Kais (${kacheln.join(' | ')})`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('.hier[data-platz=flensburg]')!.click());
+      await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'flensburg', { timeout: 30000 });
+      ok(true, 'an: Kachel an der Schiffbrücke führt zur Hafenspitze');
+      ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }
+  },
   async hafenBelegung() {
     // Belegung (ADR 0035): neben dem Hafen wählen, mehr Boote im Bild, andere Aufgaben; steht in der Adresse
     await Promise.all([[1280, 800], [390, 844]].map(async ([w, h]) => {

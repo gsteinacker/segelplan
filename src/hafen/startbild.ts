@@ -13,7 +13,7 @@ import { BELEGUNGEN } from './belegung';
 import { noten } from './bootsnoten';
 import { gehtNicht, HARBOR_LESSONS } from './lessons';
 import { ERFUNDEN, ladePlan, PLANS } from './plans';
-import { beschrifte, hafenName, istBucht, LAND, ladeReviere, liegeplaetze, nebenplatz, type Revier } from './revierkarte';
+import { beschrifte, hafenName, istBucht, kaiAufgaben, kaiText, LAND, ladeReviere, liegeplaetze, nebenplatz, type Revier } from './revierkarte';
 import { bft, compassName, lektionenGeschafft, lektionsSterne, type startleiste, type Wahl } from './startleiste';
 import { uebungsskizze } from './aufgabenskizzen';
 import { THEMEN, themaVon, verb, type Thema } from './uebungsthemen';
@@ -132,7 +132,7 @@ export function startbild(o: Opt): Startbild {
   const hafenKachel = (id: string): HTMLElement => {
     const plaetze = liegeplaetze(id);
     const k = kachel({ bild: HAFENBILD[id], titel: ohneArt(id), unter: merkmale(id), an: warHafen && plaetze.concat(PLANS.filter((p) => p.id === id)).some((p) => L.stand().hafen === p.id), daten: { hafen: id } }, () => fahre({ hafen: id, modus: 'frei', lektion: null }));
-    return plaetze.length > 1 ? el('div', { class: 'sb-kplaetze' }, k, platzKnoepfe(id, 'sb-plaetze')) : k;
+    return plaetze.length > 1 && !kaiAufgaben(id) ? el('div', { class: 'sb-kplaetze' }, k, platzKnoepfe(id, 'sb-plaetze')) : k;
   };
   const ueber = (titel: string, rechts?: Node | string) => el('div', { class: 'sb-h' }, el('h2', {}, titel), rechts ? el('div', { class: 'sb-rechts' }, rechts) : null);
 
@@ -359,7 +359,7 @@ export function startbild(o: Opt): Startbild {
         const [lon, lat] = r.haefen[i]; let x = (((lon - w) / (e - w)) * r.breit - a.x) / a.f; const y = (((n - lat) / (n - s)) * r.hoch - a.y) / a.f;
         while (orte.some(([p, q]) => Math.hypot(p - x, q - y) < 11)) x += 6; // alter Hafen und Marina am selben Ort: nebeneinander
         orte.push([x, y]);
-        const mehr = liegeplaetze(i).length > 1;
+        const mehr = liegeplaetze(i).length > 1 && !kaiAufgaben(i);
         const p = knopf(`rk-punkt${ankert(i) ? ' bucht' : ''}${warHafen && L.stand().hafen === i ? ' an' : ''}`, () => {
           if (!mehr) return fahre({ hafen: i, modus: 'frei', lektion: null });
           // mehrere Liegeplätze: kleines Menü am Punkt
@@ -433,12 +433,20 @@ export function startbild(o: Opt): Startbild {
   /** … dann hier im Hafen selbst oder Schritt für Schritt mit Enno */
   function seiteThema(id: string): Node[] {
     const t = THEMEN.find((x) => x.id === id)!, w = L.wahl, h = t.aufgaben.length ? L.hier() : null, fertig = lektionenGeschafft(), sterne = lektionsSterne(), boot = findBoat(w.boot, HARBOR_BOATS)!;
+    // Ein Hafen mit mehreren Kais (Schalter „kais“): die Aufgaben am Kai von jedem Liegeplatz, alle anderen vom Haupteintrag
+    const plaetze = kaiAufgaben(w.hafen) ? liegeplaetze(w.hafen) : [], haupt = plaetze.find((p) => p.liegeplatz!.hafen === p.id)?.id ?? w.hafen;
+    const quellen = plaetze.length ? plaetze.map((p) => p.id) : [w.hafen];
     // Plan des Hafens noch nicht geholt: nachreichen, sobald er da ist
-    if (t.aufgaben.length && !h) void ladePlan(w.hafen).then(() => { const s = weg[weg.length - 1]; if (offen && s.art === 'thema' && s.id === id) zeichneSeite(); }, () => { /* dann nur mit Enno */ });
-    const ort = ohneArt(w.hafen), echt = !ERFUNDEN.some(([i]) => i === w.hafen), hier = t.aufgaben.filter((a) => h?.aufgaben.includes(a)).map((a) => {
-      const lage = h!.lage(a), wind = w.windKn < 1 ? 'kein Wind' : [`${bft(w.windKn)} Bft${h!.fest && lage ? '' : ` aus ${compassName(w.windFromDeg)}`}`, lage ? { ablandig: 'drückt dich vom Kai weg', auflandig: 'drückt dich an den Kai', laengs: 'weht am Kai entlang' }[lage] : ''].filter(Boolean).join(', ');
-      return kachel({ bild: HAFENBILD[w.hafen], titel: `${a === 'mob' && echt ? `Vor ${ort} ` : `Hier ${echt ? `in ${ort} ` : ''}`}${verb(a, h!.titel(a))}`, unter: wind, marke: 'Selber machen', an: w.modus === 'aufgabe' && w.aufgabe === a, zeit: w.zeit, cls: 'hier', daten: { aufgabe: a } },
-        () => fahre({ modus: 'aufgabe', aufgabe: a, lektion: null, ...(h!.fest ? {} : { windFromDeg: w.windFromDeg }) }));
+    const fehlt = t.aufgaben.length ? quellen.filter((q) => !L.hier(q)) : [];
+    if (fehlt.length) void Promise.all(fehlt.map(ladePlan)).then(() => { const s = weg[weg.length - 1]; if (offen && s.art === 'thema' && s.id === id) zeichneSeite(); }, () => { /* dann nur mit Enno */ });
+    const ort = ohneArt(w.hafen), echt = !ERFUNDEN.some(([i]) => i === w.hafen), hier = quellen.flatMap((q) => {
+      const hq = L.hier(q), amKai = (a: TaskId) => ['laengsseits', 'ablegen', 'paeckchen'].includes(a);
+      return t.aufgaben.filter((a) => hq?.aufgaben.includes(a) && (!plaetze.length || q === haupt || amKai(a))).map((a) => {
+        const lage = hq!.lage(a), wind = w.windKn < 1 ? 'kein Wind' : [`${bft(w.windKn)} Bft${hq!.fest && lage ? '' : ` aus ${compassName(w.windFromDeg)}`}`, lage ? { ablandig: 'drückt dich vom Kai weg', auflandig: 'drückt dich an den Kai', laengs: 'weht am Kai entlang' }[lage] : ''].filter(Boolean).join(', ');
+        const kai = plaetze.length && amKai(a) ? kaiText(q) : '';
+        return kachel({ bild: HAFENBILD[w.hafen], titel: `${a === 'mob' && echt ? `Vor ${ort} ` : `Hier ${echt ? `in ${ort} ` : ''}`}${verb(a, hq!.titel(a))}`, unter: kai ? `${kai[0].toUpperCase()}${kai.slice(1)} · ${wind}` : wind, marke: 'Selber machen', an: w.modus === 'aufgabe' && w.aufgabe === a && (!plaetze.length || w.hafen === q), zeit: w.zeit, cls: 'hier', daten: { aufgabe: a, ...(plaetze.length && { platz: q }) } },
+          () => fahre({ ...(plaetze.length && { hafen: q }), modus: 'aufgabe', aufgabe: a, lektion: null, ...(hq!.fest ? {} : { windFromDeg: w.windFromDeg }) }));
+      });
     });
     const enno = el('div', { class: 'sb-enno' }, el('i', { 'aria-hidden': 'true' }, LEHRER[0]), el('div', {}, el('h2', {}, `Mit ${LEHRER} lernen`), el('small', {}, 'Schritt für Schritt im Übungshafen, auf Wunsch macht er es vor')));
     const uebungen = el('div', { class: 'sb-uebungen' }, ...t.uebungen.map(([i, name]) => {

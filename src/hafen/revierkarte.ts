@@ -11,6 +11,11 @@ const plan = (id: string) => PLANS.find((p) => p.id === id);
 export const liegeplaetze = (id: string) => { const h = an('liegeplaetze') ? plan(id)?.liegeplatz?.hafen : undefined; return h ? PLANS.filter((p) => p.liegeplatz?.hafen === h) : []; };
 /** weiterer Liegeplatz eines Hafens: steht nicht eigens in Listen und Karten */
 export const nebenplatz = (id: string) => liegeplaetze(id).some((p) => p.id === id && p.liegeplatz!.hafen !== id);
+/** Häfen, deren Liegeplätze man nicht wählt, sondern deren Kais als eigene Aufgaben unter „Üben“ stehen (Schalter „kais“) */
+const KAI_HAEFEN = ['flensburg'];
+export const kaiAufgaben = (id: string) => an('kais') && KAI_HAEFEN.includes(plan(id)?.liegeplatz?.hafen ?? '') && liegeplaetze(id).length > 1;
+/** Kai der Aufgaben „längsseits“, „ablegen“ und „Päckchen“ an diesem Liegeplatz, z. B. „an der Schiffbrücke vor der Altstadt“ */
+export const kaiText = (id: string) => plan(id)?.quayText ?? '';
 export const hafenName = (id: string) => ERFUNDEN.find(([k]) => k === id)?.[1] ?? (liegeplaetze(id).length ? plan(id)!.name.replace(/ \(.*\)$/, '') : plan(id)?.name) ?? id;
 export const hafenOrt = (id: string) => { const p = PLANS.find((q) => q.id === id); return p ? LAND[p.land ?? 'DK'] ?? p.land! : 'erfunden, zum Üben'; };
 export const istBucht = (id: string) => /\(Ankerbucht\)/.test(hafenName(id));

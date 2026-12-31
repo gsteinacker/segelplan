@@ -7,7 +7,7 @@ import { ladePlan, planDa, PLANS } from './plans';
 import { gehtNicht, HARBOR_LESSONS, lektionsWind } from './lessons';
 import type { Harbor, TaskId } from './harbor';
 import { gezeichnet, type Wechselbild } from './wechselbild';
-import { liegeplaetze } from './revierkarte';
+import { kaiAufgaben, liegeplaetze } from './revierkarte';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage, type LageWahl } from './kai';
 
 // Startleiste: der Entwurf dessen, was vor dem Ablegen feststeht (Aufgabe, Boot, Hafen, Antrieb, Wind, Strom), mit seinen Regeln und
@@ -235,7 +235,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     belSel.root.hidden = inLektion || !istEcht();
     belSel.set(w.belegung);
     const plaetze = inLektion ? [] : liegeplaetze(w.hafen), wahl = platzSel.root.querySelector('select')!;
-    platzSel.root.hidden = plaetze.length < 2;
+    platzSel.root.hidden = plaetze.length < 2 || kaiAufgaben(w.hafen);
     if (wahl.dataset.fuer !== plaetze.map((p) => p.id).join()) { wahl.replaceChildren(...plaetze.map((p) => el('option', { value: p.id }, p.liegeplatz!.name))); wahl.dataset.fuer = plaetze.map((p) => p.id).join(); }
     wahl.value = w.hafen;
     ortFeld.hidden = platzSel.root.hidden && belSel.root.hidden;
@@ -259,10 +259,10 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
     /** Entwurf neu setzen (beim Öffnen im Spiel) */
     setze: (neu: Wahl, imSpiel: boolean) => { laedt = null; o.wechsel.weg(); ladefehler = ''; w = { ...neu }; laeuft = imSpiel; zeichne(); },
     /** der gewählte Hafen, auch während eine Übung ausgesucht ist; null, solange sein Plan fehlt. lage: Wind zum Kai bei dieser Aufgabe */
-    hier: () => {
-      if (!planDa(w.hafen)) return null;
-      const h = o.hafen(w.hafen, w.boot, w.belegung), fest = w.lage === 'zufall' || w.lage === 'eigen' ? null : w.lage;
-      return { id: w.hafen, aufgaben: h.available, titel: (t: TaskId) => h.tasks[t].title, fest: !!fest, lage: (t: TaskId) => { if (!['laengsseits', 'ablegen'].includes(t)) return null; const k = ablandigAus(h, boot()); return k === null ? null : fest ?? windlage(k, w.windFromDeg); } };
+    hier: (id = w.hafen) => {
+      if (!planDa(id)) return null;
+      const h = o.hafen(id, w.boot, w.belegung), fest = w.lage === 'zufall' || w.lage === 'eigen' ? null : w.lage;
+      return { id, aufgaben: h.available, titel: (t: TaskId) => h.tasks[t].title, fest: !!fest, lage: (t: TaskId) => { if (!['laengsseits', 'ablegen'].includes(t)) return null; const k = ablandigAus(h, boot()); return k === null ? null : fest ?? windlage(k, w.windFromDeg); } };
     },
     /** Hafen wählen wie auf der Karte (Browser-Test) */
     waehleHafen: (id: string) => setze({ hafen: id }),
