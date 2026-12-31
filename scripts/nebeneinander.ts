@@ -6,7 +6,8 @@ import { fork, type ChildProcess } from 'node:child_process';
 
 interface Ergebnis { name: string; fails: number; checks: number; sek: number }
 
-export async function nebeneinander(datei: string, namen: string[], allein: readonly string[], plaetze: number, extra: string[]): Promise<boolean> {
+/** `melde` bekommt am Ende jedes gültige Ergebnis (scripts/testlauf.ts) */
+export async function nebeneinander(datei: string, namen: string[], allein: readonly string[], plaetze: number, extra: string[], melde?: (e: { test: string; ok: boolean; sek: number }[]) => void): Promise<boolean> {
   const t0 = Date.now(), fertig = new Map<string, Ergebnis>(), nochmal: string[] = [], kinder = new Set<ChildProcess>();
   process.on('exit', () => kinder.forEach((k) => k.kill()));
   const zeige = (r: Ergebnis, text: string, zusatz = '') => console.log(`${r.name}\n${text}── ${r.name}: ${r.fails ? 'FEHLGESCHLAGEN' : 'bestanden'} (${r.sek.toFixed(1)} s)${zusatz}\n`);
@@ -48,5 +49,6 @@ export async function nebeneinander(datei: string, namen: string[], allein: read
   if (rot.length) console.log(`Fehlgeschlagen: ${rot.join(', ')}`);
   const zahl = alle.reduce((a, r) => a + r.checks, 0), schlecht = alle.reduce((a, r) => a + r.fails, 0);
   console.log(`${zahl - schlecht}/${zahl} Prüfungen bestanden (${namen.length} Tests, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  melde?.(alle.map((r) => ({ test: r.name, ok: !r.fails, sek: r.sek })));
   return !rot.length && !fehlt.length;
 }

@@ -4,7 +4,8 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
+    # pruef/…: `npm run ausliefern` lässt hier prüfen, während der eigene Rechner die übrigen Tests macht (ADR 0050)
+    branches: ["main", "pruef/**"]
   pull_request:
   schedule:
     - cron: "10 1 * * *"
@@ -23,6 +24,7 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
+      schon: ${{ steps.plan.outputs.schon }}
       node: ${{ steps.plan.outputs.node }}
       node_rechner: ${{ steps.plan.outputs.node_rechner }}
       e2e: ${{ steps.plan.outputs.e2e }}
@@ -45,6 +47,8 @@ jobs:
         run: npx tsx scripts/ci-plan.ts
 
   bau:
+    needs: plan
+    if: needs.plan.outputs.schon != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -103,7 +107,7 @@ jobs:
     # bei jedem Push auf main und beim Start von Hand („Run workflow“ auf main). Übersprungene Tests sind in Ordnung, rote und abgebrochene nicht
     if: >-
       always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
-      && needs.plan.result == 'success' && needs.bau.result == 'success'
+      && needs.plan.result == 'success' && (needs.bau.result == 'success' || needs.plan.outputs.schon == 'true')
       && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:

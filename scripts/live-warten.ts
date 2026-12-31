@@ -23,7 +23,7 @@ function melde(text: string, fehler = false) {
 let lauf: { status: string; conclusion: string; url: string } | undefined;
 for (let t = Date.now(); Date.now() - t < 45 * 60_000; await sleep(20_000)) {
   try {
-    lauf = JSON.parse(execFileSync('gh', ['run', 'list', '--commit', sha, '--workflow', 'ci.yml', '--json', 'status,conclusion,url', '-L', '1'], { encoding: 'utf8' }))[0];
+    lauf = JSON.parse(execFileSync('gh', ['run', 'list', '--commit', sha, '--branch', 'main', '--workflow', 'ci.yml', '--json', 'status,conclusion,url', '-L', '1'], { encoding: 'utf8' }))[0];
   } catch { lauf = undefined; }
   if (lauf?.status === 'completed') break;
   console.log(`${zeit()} CI: ${lauf?.status ?? 'noch nicht gestartet'}`);

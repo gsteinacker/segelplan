@@ -5,6 +5,7 @@
 //   npm run pruefen                 Änderungen gegenüber dem Stand auf GitHub (origin/main), auch ungespeicherte
 //   npm run pruefen -- --alles      alles
 //   npm run pruefen -- --basis=REF  gegenüber REF
+//   npm run pruefen -- --neu        auch wiederholen, was an diesem Stand schon grün war (sonst übersprungen, scripts/testlauf.ts)
 //   npm run pruefen -- --plan       nur zeigen, was laufen würde
 //   (Git-Hook vor dem Push)         --hook: liest die zu pushenden Commits von stdin
 //
@@ -14,6 +15,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pruefeNeues } from './neues-pruefen';
+import { bericht, notiere, ohneGruenes, stand } from './testlauf';
 import { alles, altAus, ohneGruppe, plane, type Plan } from './testplan';
 
 const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8' }).trim();
@@ -43,7 +45,9 @@ function geaendert(): string[] | null {
   return [...new Set([...git('diff', '--name-only', basis).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean))];
 }
 
-export function pruefe(plan: Plan): boolean {
+export function pruefe(ganz: Plan, neu = false): boolean {
+  const { plan, gespart } = neu ? { plan: ganz, gespart: [] } : ohneGruenes(ganz);
+  if (gespart.length) console.log(`Schon grün und seitdem nicht betroffen, übersprungen: ${gespart.length} (${gespart.slice(0, 8).join(', ')}${gespart.length > 8 ? ' …' : ''})`);
   if (!pruefeNeues()) return false;
   const verwaist = ohneGruppe();
   if (verwaist.length) { console.log(`Browser-Tests ohne Gruppe in scripts/testplan.ts: ${verwaist.join(', ')}`); return false; }
@@ -55,16 +59,23 @@ export function pruefe(plan: Plan): boolean {
     return r.status === 0;
   };
   if (!lauf('TypeScript', 'npx', ['tsc'])) return false;
+  // Die Browser-Tests laufen auf dem Entwicklungsserver, der jede Datei findet. Live geht der Bau, in dem nur Eingebundenes landet: kurz selbst ansehen
+  if (plan.bau) {
+    const anfang = stand(), t0 = Date.now(), ok = lauf('Gebaute Seiten in Chromium', 'npx', ['tsx', 'scripts/test-browser.ts', 'chromium']);
+    notiere(anfang, [{ test: 'bau', ok, sek: (Date.now() - t0) / 1000 }]);
+    if (!ok) return false;
+  }
   if (plan.node.size && !lauf(`Selbsttests: ${[...plan.node].join(', ')}`, 'npx', ['tsx', 'scripts/test.ts', ...plan.node])) return false;
   if (plan.e2e.size && !lauf(`Browser-Tests (${plan.e2e.size})`, 'npx', ['tsx', 'scripts/test-e2e.ts', `--only=${[...plan.e2e].join(',')}`])) return false;
+  for (const z of bericht()) console.log(z);
   return true;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const fremd = args.filter((a) => !['--alles', '--hook', '--plan', '--hilfe', '--help'].includes(a) && !a.startsWith('--basis='));
+  const fremd = args.filter((a) => !['--alles', '--neu', '--hook', '--plan', '--hilfe', '--help'].includes(a) && !a.startsWith('--basis='));
   if (fremd.length || args.includes('--hilfe') || args.includes('--help')) {
     if (fremd.length) console.log(`Unbekannt: ${fremd.join(', ')}`);
-    console.log('npm run pruefen [-- --alles | --basis=REF | --plan]   --plan zeigt nur, was laufen würde');
+    console.log('npm run pruefen [-- --alles | --neu | --basis=REF | --plan]   --plan zeigt nur, was laufen würde');
     process.exit(fremd.length ? 2 : 0);
   }
   if (args.includes('--hook') && process.env.SEGELPLAN_GEPRUEFT === git('rev-parse', 'HEAD')) {
@@ -77,7 +88,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const g of plan.grund.slice(0, 12)) console.log(`  ${g}`);
   if (plan.grund.length > 12) console.log(`  … und ${plan.grund.length - 12} weitere`);
   if (args.includes('--plan')) { console.log(`Selbsttests: ${[...plan.node].join(', ') || 'keine'}\nBrowser-Tests: ${[...plan.e2e].join(', ') || 'keine'}`); process.exit(0); }
-  const ok = pruefe(plan);
+  const ok = pruefe(plan, args.includes('--neu') || args.includes('--alles'));
   console.log(ok ? '\nAlles grün.' : '\nNicht grün – nicht pushen.');
   process.exit(ok ? 0 : 1);
 }

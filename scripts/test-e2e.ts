@@ -20,11 +20,13 @@ import { SCHALTER } from '../src/ui/schalter';
 import { SEITEN } from './seo';
 import { E2E_ALLEIN, E2E_DAUER, NUR_LOKAL } from './testplan';
 import { nebeneinander } from './nebeneinander';
+import { dauer, notiere, stand } from './testlauf';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ROOT = resolve(import.meta.dirname, '..');
 const GOLDEN = join(ROOT, 'scripts/golden');
 const OUT = join(tmpdir(), 'segelplan-e2e');
+mkdirSync(OUT, { recursive: true }); // macOS räumt den Ordner beim Neustart weg
 const args = process.argv.slice(2);
 const UPDATE = args.includes('--update');
 const PLATZ = args.find((a) => a.startsWith('--platz='))?.slice(8); // gesetzt: Dieser Prozess ist einer der Browser nebeneinander
@@ -129,6 +131,17 @@ async function botPlay(page: Page): Promise<any> {
 }
 
 // ── Tests ──
+/** Hafen mit Boot an Ort und Stelle öffnen (?scherz=), wartet auf das erwartete Wort */
+const szene = async (hafen: string, scherz: string, wort: RegExp | null) => {
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = []; page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+  await page.setViewport({ width: 900, height: 600 }); await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+  await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}&zeit=tag&scherz=${scherz}`, { waitUntil: 'load' });
+  await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 40000 });
+  const worte = () => page.evaluate(() => [...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' '));
+  if (wort) { await page.waitForFunction((q) => new RegExp(q).test([...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' ')), { timeout: 45000 }, wort.source).catch(() => 0); const w = await worte(); ok(wort.test(w) && !errors.length, `Szene ${scherz} in ${hafen} (${w} ${errors[0] ?? ''})`); }
+  return { page, worte, errors, ende: () => ctx.close() };
+};
+
 const TESTS: Record<string, () => Promise<void>> = {
   /** Törn: 45 Läufe mit fester Bedienfolge gegen die Referenz (Panel-Text und Kartenebene) */
   async toern() {
@@ -889,15 +902,21 @@ const TESTS: Record<string, () => Promise<void>> = {
     const haefen: string[] = await page.evaluate(() => [...document.querySelectorAll('li h3 a')].map((a) => new URL((a as HTMLAnchorElement).href).searchParams.get('hafen') ?? ''));
     ok(haefen.length === PLANS.length && PLANS.every((p) => haefen.includes(p.id)), `Hafenliste nennt alle Häfen (${haefen.length} von ${PLANS.length})`);
     for (const h of await page.evaluate(() => [...document.querySelectorAll('.top a, nav a')].map((a) => (a as HTMLAnchorElement).href))) hrefs.add(h);
-    // jedem Link folgen: Seite lädt ohne Fehler
-    for (const h of hrefs) {
-      if (!h.startsWith(base)) continue;
-      const res = await page.goto(h, { waitUntil: 'networkidle0' });
-      const hash = new URL(h).hash.slice(1);
-      // 304: aus dem Cache; ohne Antwort: nur Sprung zu einem Anker auf derselben Seite – dann muss es den Anker geben
-      const loaded = res ? res.ok() || res.status() === 304 : !!hash;
-      ok(loaded && (!hash || (await page.evaluate((id) => !!document.getElementById(id), hash))), `Link ${h.slice(base.length) || '/'} lädt (${res?.status() ?? 'Anker'})`);
-    }
+    // jedem Link folgen: Seite lädt ohne Fehler. Drei Seiten nebeneinander, die meiste Zeit wartet jede aufs Laden
+    const wege = [...hrefs].filter((h) => h.startsWith(base));
+    ok(wege.length > 20, `genug Links zum Folgen (${wege.length})`);
+    await Promise.all([0, 1, 2].map(async () => {
+      const p = await browser.newPage(); await p.setViewport({ width: 1600, height: 1000 });
+      p.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await p.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("karte.willkommen", "aus");');
+      for (let h = wege.shift(); h; h = wege.shift()) {
+        const res = await p.goto(h, { waitUntil: 'networkidle0' }), hash = new URL(h).hash.slice(1);
+        // 304: aus dem Cache; ohne Antwort: nur Sprung zu einem Anker auf derselben Seite – dann muss es den Anker geben
+        const loaded = res ? res.ok() || res.status() === 304 : !!hash;
+        ok(loaded && (!hash || (await p.evaluate((id) => !!document.getElementById(id), hash))), `Link ${h.slice(base.length) || '/'} lädt (${res?.status() ?? 'Anker'})`);
+      }
+      await p.close();
+    }));
     // Smartphone: Das Menü ☰ hängt unter der rollenden Kopfleiste und darf nicht mit ihr abgeschnitten werden (Fehler im Kartentisch bis 2026-12-28)
     for (const app of ['segelplan/', 'hafenkino/?hafen=marstal', 'kartentisch/']) {
       const h = await browser.newPage(); await h.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
@@ -2442,19 +2461,13 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
   async hafenSzenen() {
     // ?scherz=kennung stellt das Boot an Ort und Stelle; dazu das Essen auf Klick aufs Bier: Hot Dogs in Dänemark, Fischbrötchen in Deutschland, sonst nur Bier, je Hafen einmal
-    const lauf = async (hafen: string, scherz: string, wort: RegExp | null) => {
-      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = []; page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
-      await page.setViewport({ width: 900, height: 600 }); await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${hafen}&zeit=tag&scherz=${scherz}`, { waitUntil: 'load' });
-      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 40000 });
-      const worte = () => page.evaluate(() => [...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' '));
-      if (wort) { await page.waitForFunction((q) => new RegExp(q).test([...document.querySelectorAll('.sprechblase, #fluch.on')].map((e) => e.textContent).join(' ')), { timeout: 45000 }, wort.source).catch(() => 0); const w = await worte(); ok(wort.test(w) && !errors.length, `Szene ${scherz} in ${hafen} (${w} ${errors[0] ?? ''})`); }
-      return { page, worte, errors, ende: () => ctx.close() };
-    };
-    for (const [h, id, wort] of [['aeroeskoebing', 'vindoe', /Vindö/], ['femoe', 'femoe', /Jazz/], ['stoncica', 'grill', /Grill/]] as const) { const r = await lauf(h, id, wort); ok(!r.errors.length, `${h}: keine Fehler (${r.errors[0] ?? ''})`); await r.ende(); }
+    for (const [h, id, wort] of [['aeroeskoebing', 'vindoe', /Vindö/], ['femoe', 'femoe', /Jazz/], ['stoncica', 'grill', /Grill/]] as const) { const r = await szene(h, id, wort); ok(!r.errors.length, `${h}: keine Fehler (${r.errors[0] ?? ''})`); await r.ende(); }
+  },
+  async hafenEssen() {
+    // Zweite Hälfte von hafenSzenen, eigener Test, damit beide nebeneinander laufen.
     // Eine unbekannte Kennung stellt nur das Boot nicht um: hier selbst festmachen
     for (const [h, wort] of [['svendborg', /Hot Dogs|Pølser/], ['langballigau', /Fischbrötchen/], ['medemblik', null]] as const) {
-      const r = await lauf(h, 'keiner', null), klick = () => r.page.evaluate(() => (document.querySelector('.hs-leinen .bier') as HTMLElement).click()), stand = () => r.page.evaluate(() => { const m = (window as any).__hafen.mooring; return { weg: !!m.amKiosk, bier: !!m.gather }; });
+      const r = await szene(h, 'keiner', null), klick = () => r.page.evaluate(() => (document.querySelector('.hs-leinen .bier') as HTMLElement).click()), stand = () => r.page.evaluate(() => { const m = (window as any).__hafen.mooring; return { weg: !!m.amKiosk, bier: !!m.gather }; });
       await r.page.evaluate(() => { document.querySelector<HTMLElement>('#startdock .los')?.click(); const H = (window as any).__hafen, m = H.mooring; H.setTask('ablegen'); const s = { ...H.sim }, l = Object.values(m.lines).filter((q: any) => q.att).map((q: any) => [q.def.id, q.side]); H.setTask('frei'); Object.assign(H.sim, s, { u: 0, v: 0, r: 0 }); for (const [id, side] of l) m.fastNow(id, side); H.st.windKn = 3; H.setPaused(false); });
       await sleep(2500); ok(!(await stand()).weg, `${h}: Von selbst holt niemand etwas`);
       await klick();
@@ -3775,9 +3788,9 @@ if (!PLATZ) {
   // 3D-Bild und Referenzläufe nur auf dem eigenen Rechner (ADR 0022, scripts/testplan.ts)
   const alle = Object.keys(TESTS).filter((n) => !ONLY || ONLY.includes(n)), namen = process.env.CI ? alle.filter((n) => !NUR_LOKAL.includes(n)) : alle;
   if (namen.length < alle.length) console.log(`Nur lokal, hier übersprungen: ${alle.filter((n) => !namen.includes(n)).join(', ')}`);
-  const lang = (n: string) => E2E_DAUER[n] ?? 10, meine = namen.sort((a, b) => lang(b) - lang(a)).filter((_, i) => i % rn === ri);
+  const anfang = process.env.CI ? '' : stand(), gemessen = dauer(), lang = (n: string) => gemessen[n] ?? E2E_DAUER[n] ?? 10, meine = namen.sort((a, b) => lang(b) - lang(a)).filter((_, i) => i % rn === ri);
   const plaetze = UPDATE ? 1 : +(wert('plaetze') ?? process.env.E2E_PLAETZE ?? (process.env.CI ? 2 : 4));
-  process.exit(await nebeneinander(import.meta.filename, meine, E2E_ALLEIN, plaetze, UPDATE ? ['--update'] : []) ? 0 : 1);
+  process.exit(await nebeneinander(import.meta.filename, meine, E2E_ALLEIN, plaetze, UPDATE ? ['--update'] : [], (e) => { if (!UPDATE) notiere(anfang, e); }) ? 0 : 1);
 }
 
 // Eigener Zwischenspeicher je Prozess, sonst überschreiben sie sich die vorbereiteten Pakete

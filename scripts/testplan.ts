@@ -13,14 +13,14 @@ export type NodeTeil = 'physik' | 'hafen' | 'belegung' | 'leinen' | 'aufgaben' |
 export const E2E = {
   karte: ['toern', 'demo', 'demoReviere', 'demoNavigation', 'willkommen', 'trainer', 'aufgaben', 'rauten', 'scheine', 'buecher', 'planpruefung', 'kartenZoom', 'szenarien', 'zurueck', 'radar', 'ansteuerung', 'frei', 'maus'],
   seiten: ['neues', 'verlinkung', 'feedback', 'ladeanzeige'],
-  hafen: ['hafenStart', 'hafenStartbild', 'hafenStartseiteNeu', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenDampfer', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenLiegeplaetze', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenVerkehr', 'hafenRad', 'hafenSchalter', 'hafenWasser', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenZuschauer', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
+  hafen: ['hafenStart', 'hafenStartbild', 'hafenStartseiteNeu', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenEssen', 'hafenDampfer', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenLiegeplaetze', 'hafenStelle', 'hafenReffen', 'hafenAusleger', 'hafenVerkehr', 'hafenRad', 'hafenSchalter', 'hafenWasser', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenZuschauer', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon'],
   segelplan: ['segelplanAufgaben', 'segelplanDiagnose'],
 } as const;
 const ALLE_E2E: string[] = Object.values(E2E).flat();
 
 /** Browser-Tests, die nur auf dem eigenen Rechner laufen, nicht in der CI: 3D-Bild (dort ohne Grafikkarte zu
  *  langsam und unzuverlässig) und Referenzläufe, deren Kartenebene je Prozessor in der letzten Stelle abweicht */
-export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenStartbild', 'hafenStartseiteNeu', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenLiegeplaetze', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenWasser', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenZuschauer', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon', 'segelplanAufgaben', 'segelplanDiagnose'];
+export const NUR_LOKAL = ['toern', 'hafenStart', 'hafenStartbild', 'hafenStartseiteNeu', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenEssen', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenLiegeplaetze', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenWasser', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenAnkern', 'hafenAufhaengen', 'hafenZuschauer', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon', 'segelplanAufgaben', 'segelplanDiagnose'];
 
 /** Tests, die Zeit oder Bilder je Sekunde messen: nie neben anderen (scripts/nebeneinander.ts) */
 export const E2E_ALLEIN: readonly string[] = ['hafenStufen', 'hafenLaden', 'hafenGross', 'hafenBootsfeld'];
@@ -34,7 +34,7 @@ const SEITE = { karte: ['kartentisch/index.html'], hafen: ['hafenkino/index.html
 const SEITE_EINZELN: Record<string, string[]> = { neues: ['segelschule/index.html'] };
 const NODE_DATEI: Record<NodeTeil, string> = { physik: 'scripts/test-physics.ts', hafen: 'scripts/test-hafen.ts', belegung: 'scripts/test-belegung.ts', leinen: 'scripts/test-leinen.ts', aufgaben: 'scripts/test-aufgaben.ts', fahrt: 'scripts/test-fahrt.ts' };
 
-export interface Plan { node: Set<NodeTeil>; e2e: Set<string>; grund: string[] }
+export interface Plan { node: Set<NodeTeil>; e2e: Set<string>; grund: string[]; /** auch den Bau prüfen (scripts/test-browser.ts): etwas, das in eine Seite eingeht, hat sich geändert */ bau: boolean }
 /** Namen von Browser-Tests, Node-Teile mit vorangestelltem „node:“ (`aufgaben` gibt es in beiden) */
 type Wahl = 'alles' | string[];
 
@@ -79,11 +79,21 @@ function zerlege(text: string) {
   for (const t of teile.slice(1)) tests.set(t.match(/^async (\w+)/)![1], t);
   return { tests, rest: text.slice(0, a) + teile[0] + text.slice(e) };
 }
+/** Schalter, die sich zwischen zwei Ständen von schalter.ts unterscheiden; null: auch anderer Code hat sich geändert */
+export function andereSchalter(a: string, b: string): string[] | null {
+  const block = /export const SCHALTER = \{\n([\s\S]*?)\n\} as const/, x = a.match(block), y = b.match(block);
+  if (!x || !y || a.replace(block, '') !== b.replace(block, '')) return null;
+  const zeilen = (t: string) => new Map(t.split('\n').map((z) => [z.match(/^  '?([\w-]+)'?: \{.*\},$/)?.[1] ?? '', z])), p = zeilen(x[1]), q = zeilen(y[1]);
+  if (p.has('') || q.has('')) return null; // anders geschrieben als erwartet: lieber alles
+  return [...new Set([...p.keys(), ...q.keys()])].filter((k) => p.get(k) !== q.get(k));
+}
+/** Startpunkte aller Tests und des Baus: Woran keiner davon hängt, das kann kein Test merken */
+const ANFANG = ['vite.config.ts', 'scripts/test.ts', 'scripts/test-e2e.ts', ...Object.values(NODE_DATEI)];
 const ohneSkripte = (t: string) => { const { scripts: _, ...rest } = JSON.parse(t); return JSON.stringify(rest); };
 
 /** `alt`: früherer Inhalt einer Datei, damit nicht jede neue Zeile in package.json oder test-e2e.ts alles auslöst; null: gab es nicht */
 export function plane(dateien: string[], alt?: (datei: string) => string | null): Plan {
-  const plan: Plan = { node: new Set(), e2e: new Set(), grund: [] }, seiten = ausGit('*.html');
+  const plan: Plan = { node: new Set(), e2e: new Set(), grund: [], bau: false }, seiten = ausGit('*.html');
   const nimm = (f: string, w: string[]) => {
     const node = w.filter((n) => n.startsWith('node:')).map((n) => n.slice(5) as NodeTeil), e2e = w.length - node.length;
     for (const n of node) plan.node.add(n);
@@ -98,6 +108,14 @@ export function plane(dateien: string[], alt?: (datei: string) => string | null)
       const a = zerlege(frueher), b = zerlege(jetzt);
       if (a.rest === b.rest) w = [...b.tests].filter(([n, t]) => a.tests.get(n) !== t).map(([n]) => n);
     }
+    // Ein neuer oder umgelegter Schalter betrifft die Seiten, die nach ihm fragen, nicht alle, die schalter.ts laden
+    const schalter = !w && f === 'src/ui/schalter.ts' && jetzt && frueher ? andereSchalter(frueher, jetzt) : null;
+    if (schalter) {
+      const fragt = (d: string) => d !== f && /\.ts$/.test(d) && schalter.some((id) => readFileSync(join(ROOT, d), 'utf8').includes(`'${id}'`));
+      w = ['hafenSchalter', ...Object.entries(E2E).flatMap(([gruppe, tests]) => tests.filter((t) => (SEITE_EINZELN[t] ?? SEITE[gruppe as keyof typeof SEITE] ?? seiten).some((x) => [...haengtAn(x)].some(fragt))))];
+    }
+    // Hilfsskript, das weder ein Test noch der Bau benutzt
+    if (!w && jetzt && /^scripts\/[\w-]+\.ts$/.test(f) && !ANFANG.some((a) => haengtAn(a).has(f) || readFileSync(join(ROOT, a), 'utf8').includes(f))) w = [];
     // Gelöschte Dateien hängen an keiner Seite mehr; dass nichts fehlt, prüft TypeScript. Welche Seite sie benutzt hat, sagt nur der alte Stand
     if (!w && !jetzt) w = 'alles';
     if (!w) {
@@ -113,6 +131,7 @@ export function plane(dateien: string[], alt?: (datei: string) => string | null)
     if (w === 'alles') { plan.grund.push(`${f} → alles`); return alles(plan.grund); }
     nimm(f, w);
   }
+  plan.bau = plan.e2e.size > 0;
   return plan;
 }
 const ausGit = (muster: string) => execFileSync('git', ['ls-files', '--', muster], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
@@ -125,7 +144,7 @@ export function ohneGruppe(): string[] {
 }
 
 export function alles(grund: string[] = ['alles verlangt']): Plan {
-  return { node: new Set(Object.keys(NODE_DATEI) as NodeTeil[]), e2e: new Set(ALLE_E2E), grund };
+  return { node: new Set(Object.keys(NODE_DATEI) as NodeTeil[]), e2e: new Set(ALLE_E2E), grund, bau: true };
 }
 
 /** Vor dem Push, wenn Neues ausgeschaltet live geht (ADR 0043): Die Seiten bauen sich auf, das Hafenkino startet und spielt, die Schalter wirken */
