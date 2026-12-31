@@ -33,6 +33,10 @@ const SEITEN: [string, (p: Page) => Promise<void>][] = [
     ok(await p.evaluate(() => { const c = document.querySelector('canvas'); return !!c && c.width > 0 && c.height > 0; }), 'Segelplan: 3D-Bild da');
   }],
   ['hafenkino/', async (p) => {
+    // Ohne Hafen in der Adresse liegt erst die Startseite darüber: dort einen Hafen wählen, wie die Nutzer
+    ok(await p.locator('#startbild .sb-revier').count() > 0, 'Hafenkino: Startseite zeigt die Reviere');
+    await p.locator('#startbild [data-hafen=uebung]').first().click();
+    await p.locator('#startbild').waitFor({ state: 'hidden' });
     await p.locator('#startdock .los').click();
     ok(await p.evaluate(() => !document.body.classList.contains('einstellen')), 'Hafenkino: „Leinen los“ startet');
     ok(await p.evaluate(() => { const c = document.querySelector('canvas'); return !!c && c.width > 0 && c.height > 0; }), 'Hafenkino: 3D-Bild da');
