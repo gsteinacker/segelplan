@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Schalter (intern)</title>
+</head>
+<body>
+  <!-- Nur zum Testen, nirgends verlinkt (Wunsch des Eigners, 2026-12-31). Schalter dieses Geräts umlegen und dorthin springen -->
+  <h1>Schalter (intern)</h1>
+  <p>Gilt nur auf diesem Gerät, wie <code>?probe=</code>. Reihenfolge: Gerät vor Webseite vor Voreinstellung.</p>
+  <table id="schalter" border="1" cellpadding="4">
+    <thead><tr><th>Schalter</th><th>auf diesem Gerät</th><th>gilt jetzt</th><th>Webseite</th><th>Voreinstellung</th><th>seit</th><th>ansehen</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p><button type="button" id="zurueck">Alles auf diesem Gerät vergessen</button></p>
+  <h2>Springen</h2>
+  <form id="springen">
+    <label>Seite <select name="seite"><option value="/hafenkino/">Hafenkino</option><option value="/segelplan/">Segelplan</option><option value="/kartentisch/">Kartentisch</option><option value="/segelschule/">Segelschule</option><option value="/hafenkino/haefen/">Hafenliste</option></select></label>
+    <label>Hafen <select name="hafen"><option value="">–</option></select></label>
+    <label>Boot <select name="boot"><option value="">–</option></select></label>
+    <label>Zeit <select name="zeit"><option value="">–</option><option>tag</option><option>abend</option><option>nacht</option></select></label>
+    <label>Weiteres <input name="mehr" placeholder="z. B. wind=20,270&amp;belegung=voll" size="30"></label>
+    <button>Los</button>
+  </form>
+  <ul id="links"></ul>
+  <script type="module" src="/src/segelschule/schalter.ts"></script>
+</body>
+</html>

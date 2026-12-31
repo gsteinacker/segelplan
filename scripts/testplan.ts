@@ -49,6 +49,8 @@ const REGELN: [RegExp, Wahl][] = [
   [/^(scripts\/(seo|haefenliste)|src\/ui\/neues)\.ts$/, [...E2E.seiten, 'hafenStartseiteNeu']], // beim Bau in die Seiten eingesetzt (vite.config.ts), dazu die Neuigkeiten im Hafenkino
   [/^segelschule\/bilder\/(haefen|boote)\/|^scripts\/data\/startbilder\.json$/, ['hafenStartbild']],
   [/^segelschule\/bilder\//, ['neues', 'verlinkung']],
+  // interne Schalterseite, nicht verlinkt
+  [/^(segelschule\/schalter\/index\.html|src\/segelschule\/schalter\.ts)$/, ['hafenSchalter']],
 ];
 
 const ROOT = resolve(import.meta.dirname, '..');

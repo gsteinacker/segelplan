@@ -18,6 +18,10 @@ Begründung: [ADR 0042](adr/0042-schalter.md). Code: `src/ui/schalter.ts`, Umleg
 | ein Gerät | Link mit `?probe=rad` öffnen (aus: `?probe=-rad`, alles vergessen: `?probe=aus`, mehrere mit Komma) | sofort, bleibt im Browser gemerkt |
 | alle | `npm run schalter -- rad an` (oder `aus`), oder `segelschule/schalter.json` im Repository der Auguste-Webseite auf GitHub ändern | rund 2 Minuten, vereinzelt bis 10 |
 
+Zum Testen gibt es die interne Seite `/segelschule/schalter/` (lokal `http://localhost:5173/segelschule/schalter/`): nicht verlinkt, nicht in
+der Sitemap, `noindex`. Sie zeigt alle Schalter mit Stand auf dem Gerät, auf der Webseite und Voreinstellung, legt sie für dieses Gerät um
+und springt an die Stelle (`ziel` am Schalter) oder in einen beliebigen Hafen mit Boot, Tageszeit und weiteren Angaben.
+
 `npm run schalter` ohne Angaben zeigt den Stand auf der Webseite und wie alt jeder Schalter ist. Es gilt: Gerät vor Webseite vor Voreinstellung.
 
 **KI-Assistenten:** Für alle umlegen wirkt sofort öffentlich, ist also wie Ausliefern: nur auf ausdrückliche Bitte. Während einer laufenden
@@ -25,7 +29,8 @@ Auslieferung weigert sich das Skript, denn der Neubau nähme den neuen Stand vor
 
 ## Einen Schalter anlegen
 
-1. In `SCHALTER` (`src/ui/schalter.ts`) eintragen: Kennung, Name für Nutzer, `an: false`, `seit` mit dem Datum von heute.
+1. In `SCHALTER` (`src/ui/schalter.ts`) eintragen: Kennung, Name für Nutzer, `an: false`, `seit` mit dem Datum von heute und `ziel`,
+   die Adresse, an der man ihn sieht (für die interne Schalterseite).
 2. An der Stelle, an der sich der Weg gabelt, `an('kennung')` fragen, und zwar **bei der Benutzung**, nicht beim Laden: Die Datei kommt etwas
    später an. Nur an einer Stelle gabeln, der alte Weg bleibt unverändert. Module ohne DOM (`src/model`, `src/physics`) bekommen den Wert übergeben.
 3. Die Seite muss beim Start einmal `ladeSchalter()` aufrufen (bisher nur das Hafenkino).

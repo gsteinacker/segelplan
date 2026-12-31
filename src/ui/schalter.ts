@@ -9,16 +9,18 @@ export interface Schalter {
   an: boolean;
   /** eingeführt am; nach der Entscheidung samt altem Weg ausbauen */
   seit: string;
+  /** wo man ihn ansieht, für die interne Schalterseite (/segelschule/schalter/); Pfad ab der Wurzel */
+  ziel?: string;
 }
 export const SCHALTER = {
-  liegeplaetze: { name: 'Ein Hafen, mehrere Liegeplätze (Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer, Bremerhaven)', an: false, seit: '2026-12-30' },
-  'hafenkino-start': { name: 'Neue Startseite im Hafenkino: Apps der Segelschule, Neuigkeiten, Übungen und Törns in Reihen', an: false, seit: '2026-12-30' },
+  liegeplaetze: { name: 'Ein Hafen, mehrere Liegeplätze (Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer, Bremerhaven)', an: false, seit: '2026-12-30', ziel: '/hafenkino/?hafen=flensburg' },
+  'hafenkino-start': { name: 'Neue Startseite im Hafenkino: Apps der Segelschule, Neuigkeiten, Übungen und Törns in Reihen', an: false, seit: '2026-12-30', ziel: '/hafenkino/' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
 const LISTE: Record<string, Schalter> = SCHALTER;
 type Stand = Partial<Record<string, boolean>>;
 
-const ORT = 'schalter.probe', DATEI = '/segelschule/schalter.json';
+export const ORT = 'schalter.probe', DATEI = '/segelschule/schalter.json';
 const gibtEs = (id: string): id is SchalterId => Object.hasOwn(SCHALTER, id);
 
 /** Nur bekannte Schalter mit true oder false; alles andere fällt weg */
@@ -36,6 +38,12 @@ export function probe(wert: string, bisher: Stand): Stand {
   }
   return neu;
 }
+
+/** Stand dieses Geräts lesen und schreiben (interne Schalterseite) */
+export function geraetStand(): Stand { try { return lies(JSON.parse(localStorage.getItem(ORT) ?? '{}')); } catch { return {}; } }
+export function setzeGeraet(neu: Stand) { localStorage.setItem(ORT, JSON.stringify(lies(neu))); }
+/** Stand für alle aus der Datei auf der Webseite */
+export const ladeWebseite = (): Promise<Stand> => fetch(DATEI, { cache: 'no-cache', credentials: 'omit' }).then((r) => (r.ok ? r.json() : {})).then(lies).catch(() => ({}));
 
 let geraet: Stand = {}, webseite: Stand = {};
 /** Erst fragen, wenn es gebraucht wird, nicht beim Laden merken: Die Datei kommt etwas später an */

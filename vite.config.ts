@@ -33,6 +33,8 @@ export default defineConfig({
         haefen: page('hafenkino/haefen/index.html'),
         karte: page('kartentisch/index.html'),
         hilfe: page('segelschule/hilfe/index.html'),
+        // intern, nicht verlinkt: Schalter dieses Geräts umlegen (nicht in der Sitemap)
+        schalter: page('segelschule/schalter/index.html'),
         hilfeSegelplan: page('segelplan/hilfe/index.html'),
         hilfeHafen: page('hafenkino/hilfe/index.html'),
         hilfeKarte: page('kartentisch/hilfe/index.html'),

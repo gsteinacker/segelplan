@@ -16,6 +16,7 @@ import { createServer } from 'vite';
 import { PLANS } from '../src/hafen/plans';
 import { starteChrome } from './chrome';
 import { NEUES } from '../src/ui/neues';
+import { SCHALTER } from '../src/ui/schalter';
 import { SEITEN } from './seo';
 import { E2E_ALLEIN, E2E_DAUER, NUR_LOKAL } from './testplan';
 import { nebeneinander } from './nebeneinander';
@@ -2112,6 +2113,28 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       const adresse = await page.evaluate(() => location.search);
       ok(!adresse.includes('probe') && !errors.length, `${was}: startet, Probe aus der Adresse genommen (${adresse}, ${errors[0] ?? 'keine Fehler'})`);
+      await ctx.close();
+    }
+    // interne Schalterseite: listet alle Schalter, legt sie auf diesem Gerät um, springt an die Stelle
+    {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], ids = Object.keys(SCHALTER);
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}segelschule/schalter/`, { waitUntil: 'load' });
+      await page.waitForFunction((n) => document.querySelectorAll('#schalter tbody tr').length === Math.max(1, n), {}, ids.length);
+      const kopf = await page.evaluate(() => ({ robots: document.querySelector<HTMLMetaElement>('meta[name=robots]')?.content, zeilen: [...document.querySelectorAll<HTMLElement>('#schalter tr[data-schalter]')].map((t) => t.dataset.schalter).join() }));
+      ok(kopf.robots === 'noindex, nofollow' && kopf.zeilen === ids.join(), `Schalterseite: alle Schalter, nicht für Suchmaschinen (${JSON.stringify(kopf)})`);
+      if (ids.length) {
+        const id = ids[0];
+        await Promise.all([page.waitForNavigation(), page.evaluate((id) => { const s = document.querySelector<HTMLSelectElement>(`tr[data-schalter="${id}"] select`)!; s.value = 'an'; s.dispatchEvent(new Event('change')); }, id)]);
+        await page.waitForSelector(`tr[data-schalter="${id}"]`);
+        const stand = await page.evaluate((id) => ({ gilt: document.querySelector(`tr[data-schalter="${id}"] td:nth-child(3)`)?.textContent, gespeichert: localStorage.getItem('schalter.probe') }), id);
+        ok(stand.gilt === 'an' && stand.gespeichert === JSON.stringify({ [id]: true }), `Schalterseite: ${id} auf diesem Gerät an (${JSON.stringify(stand)})`);
+      }
+      await Promise.all([page.waitForNavigation(), page.evaluate(() => { const f = document.querySelector<HTMLFormElement>('#springen')!; (f.elements.namedItem('hafen') as HTMLSelectElement).value = 'flensburg'; (f.elements.namedItem('mehr') as HTMLInputElement).value = 'belegung=voll'; f.requestSubmit(); })]);
+      const ziel = await page.evaluate(() => location.pathname + location.search);
+      ok(ziel === '/hafenkino/?hafen=flensburg&belegung=voll', `Schalterseite: springt nach Flensburg (${ziel})`);
+      ok(!errors.length, `Schalterseite: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();
     }
   },
