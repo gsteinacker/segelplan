@@ -2228,7 +2228,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'nyord', engstelle: true, name: 'Nyord', land: 'DK', laden: () => import('./nyord.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     // Nyord Kirke (1846): achteckig, gelber Backstein, dunkles Dach mit Laterne nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'achteck', x: -23.2, y: 267.8, psiDeg: 26, r: 7.9, h: 5.5, wand: '#c9a55c', dach: '#2f3135' }],
-    einzelhaus: [{ x: -23.2, y: 267.8, wand: '#c9a55c', dach: '#2f3135', h: 3 }],
+    einzelhaus: [{ x: -23.2, y: 267.8, wand: '#c9a55c', dach: '#2f3135', h: 3 },
+      // Schuppen am Hafen: ochsenblutrotes Holz mit schwarzen Dächern, dazu das weiße Toilettenhaus, nach Drohnenbild (marinaguide.dk/nyord-havn) und nyord.nu
+      // (gesehen 2026-12-31). Welches Haus das weiße ist, geschätzt
+      { x: -101, y: 78, wand: '#efece4', dach: '#5a5d60', h: 3 }, { x: -100, y: 85, r: 30, wand: '#8a2d24', dach: '#2f3033', h: 2.8 }],
     start: { x: -230, y: -370, psiDeg: 65 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-250, -420], [-160, -180], [-105, -60], [-88.5, -16], [-90, 20], [-88, 52]], w: 9, depth: 2.4 }],
