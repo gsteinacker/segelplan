@@ -10,27 +10,27 @@ Nachttest reparieren, alle vier Maßnahmen umsetzen, Laufzeiten verfolgen. In kl
 - [x] Nachttest (`scripts/test-browser.ts`): wählt erst einen Hafen auf der Startseite, dann „Leinen los“
 - [x] `hafenRevierkarte` und `hafenStartbild`: Tests erwarteten die frühere Startseite und Lemmer als zwei Punkte, angepasst
 - [x] Bilder der Neuigkeiten und der App-Leiste fehlten im Bau (404, nur der Nachttest sieht das): über `src/hafen/hafenbild.ts` eingebunden
-- [ ] `npm run ausliefern`, danach Skill „posten“
+- [x] `npm run ausliefern`, danach Skill „posten“: live seit 2026-12-31, 12:59 Uhr (`33e8dd3`); „posten“ schlägt nichts vor, solange die Gruppen offen sind
 
 ## Tests beschleunigen
 
 Gemessen am 2026-12-30: Selbsttests am Mac 3–3,5 min, Browser-Tests 10–11 min, CI 5–6 min, Webseite 1–2 min. Ziel 11–12 statt gut 20 min (geschätzt).
 
-- [ ] 1. Testplan schärfen: Ein neuer Schalter löst nur die Apps aus, die ihn benutzen; Hilfsskripte lösen nichts aus.
+- [x] 1. Testplan schärfen: Ein neuer Schalter löst nur die Apps aus, die ihn benutzen; Hilfsskripte lösen nichts aus.
       Die Kartentisch-Tests liefen bei 21 von 33 Pushes, geändert war er bei 5
-- [ ] 2. Grüne Ergebnisse merken: `ausliefern` wiederholt nicht, was `pruefen` am selben Stand bestanden hat
-- [ ] 3. Mac und CI gleichzeitig über einen Prüfzweig, mit eigenem ADR; ungeprüft geht weiterhin nichts live
+- [x] 2. Grüne Ergebnisse merken: `ausliefern` wiederholt nicht, was `pruefen` am selben Stand bestanden hat
+- [x] 3. Mac und CI gleichzeitig über einen Prüfzweig, mit eigenem ADR; ungeprüft geht weiterhin nichts live
 - [ ] 4. Langsame Tests kürzen: `verlinkung` (135 s) und `hafenSzenen` (115 s) aufteilen, sechs statt vier Browser messen
-- [ ] 5. Laufzeiten mitschreiben und melden, wenn ein Test deutlich langsamer wird
-- [ ] 6. **Den Bau vor jedem Livegang prüfen.** Die Browser-Tests laufen auf dem Entwicklungsserver, der jede Datei im Projektordner findet; live geht
+- [x] 5. Laufzeiten mitschreiben und melden, wenn ein Test deutlich langsamer wird
+- [x] 6. **Den Bau vor jedem Livegang prüfen.** Die Browser-Tests laufen auf dem Entwicklungsserver, der jede Datei im Projektordner findet; live geht
       der Bau mit nur den eingebundenen Dateien. Darum fielen am 2026-12-31 die Bilder der neuen Startseite beinahe live aus, gesehen hat es nur
       der Nachttest. Vorgesehen: `scripts/test-browser.ts chromium` als fester Teil von `pruefe()` (`scripts/pruefen.ts`), sobald eine Datei
       betroffen ist, die in eine Seite eingeht, auch bei `--schalter`. Gemessen: rund 30 s plus Bauzeit. Läuft mit dem Prüfzweig neben der CI.
       Abnahme: Mit der früheren festen Bildadresse in `startbild.ts` muss er rot werden. Safari und Firefox bleiben beim Nachttest
 
-Stand 2026-12-31: 1 bis 5 sind auf dem lokalen Zweig `umbau-tests` geschrieben (ADR 0050), aber noch nicht erprobt und nicht in `main`.
-Noch zu tun: `npm run pruefen` zweimal (das zweite Mal muss überspringen), `npm run testzeiten`, Prüfzweig mit einer echten Auslieferung,
-sechs statt vier Browser messen.
+Stand 2026-12-31: 1, 2, 3, 5 und 6 sind live und erprobt (ADR 0050). Von Start bis Push 7,5 min mit 52 Tests am Mac und dem Rest in der CI, bis live 10 min.
+Von 4 ist `verlinkung` (141 → 40 s) und `hafenSzenen` (114 s → 30 und 86 s) erledigt. Als Nächstes über 60 s: `toern`, `hafenNeue`, `demoReviere`,
+`hafenLehrer`, `hafenEssen`, `hafenAufhaengen` (`npm run testzeiten`).
 
 Offen: `hafenBootsfeld` lag im vollen Lauf am 2026-12-31 einmal mit 43 neuen Netzen über der Grenze 40, allein zweimal darunter. Vor einer neuen Grenze messen, woher
 die Netze kommen (seit dem neuen Wasser oder den zusammengelegten Häfen?).
@@ -40,9 +40,9 @@ die Netze kommen (seit dem neuen Wasser oder den zusammengelegten Häfen?).
 Gesichtet am 2026-12-31. Bilder unter „Was ist neu?“ zeigen den Stand ihres Tages und dürfen bleiben; erneuert wird, was es so nicht mehr gibt
 oder was für die App als Ganzes steht. Aufnehmen mit `npm run screenshots -- <name>` bzw. `scripts/startbilder.ts`, jedes Bild ansehen.
 
-- [ ] `hafenkino.webp` (Kachel auf der Startseite, 2026-12-23): älter als das neue Wasser, Enno und die neue Leiste. **Zuerst**
-- [ ] `segelplan.webp` (Kachel, 2026-12-23): älter als Diagnose und Aufgaben, mit dem heutigen Stand vergleichen
-- [ ] `neues/revierkarte.webp` (2026-12-26): zeigt die alte Liste mit Karte, heute Revierkarte im Überblick
+- [x] `hafenkino.webp` (Kachel auf der Startseite, 2026-12-23): älter als das neue Wasser, Enno und die neue Leiste. **Zuerst**
+- [x] `segelplan.webp` (Kachel, 2026-12-23): älter als Diagnose und Aufgaben, mit dem heutigen Stand vergleichen
+- [x] `neues/revierkarte.webp` (2026-12-26): zeigt die alte Liste mit Karte, heute Revierkarte im Überblick
 - [ ] `neues/startbild.webp` (2026-12-28): frühere Startseite; mit dem Ausbau von `hafenkino-start` Eintrag und Bild überdenken
-- [ ] Fotos der Häfen und Boote (`haefen/`, `vorschau/`, `boote/`): Stichprobe gegen das neue Wasser, erst dann entscheiden, ob alle neu
+- [x] Fotos der Häfen und Boote: Stichprobe Marstal, im Abendlicht weiterhin gut. Nicht alle neu, nur bei Änderungen am Hafen (`startbilder.ts veraltet`)
 - `kartentisch.webp`: in Ordnung
