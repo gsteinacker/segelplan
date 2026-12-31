@@ -242,6 +242,8 @@ const NORDERNEY_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
 ];
 
 /** Personenkatamaran nach Split wie „Judita“ (Jadrolinija), 41,57 × 11 m (Wikipedia, gelesen 2026-12-28), am Anleger vorn an der Riva (OpenStreetMap); Farben geschätzt */
+/** Orte um Dubrovnik nach Fotos vom Wasser (Quellen je Hafen): grauer Bruchstein und weißer bis cremefarbener Putz unter orangen Ziegeln. Anteile abgeschätzt, Zuordnung erfunden */
+const STEIN_DUBROVNIK: [string, string][] = [['#cbc2ae', '#c8643a'], ['#eeeae1', '#d0703f'], ['#bcb29e', '#b85f3c'], ['#ddd5c3', '#c8643a'], ['#f2efe8', '#b85f3c'], ['#d2c8b2', '#d0703f'], ['#c3b9a5', '#a9583c'], ['#e6dfcf', '#c8643a']];
 const HVAR_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'faehre', form: 'katamaran', x: 117.4, y: -42, psiDeg: 88.5, l: 41.6, b: 11, farbe: '#eef1f2', schlot: '#24458c' },
 ];
@@ -1455,6 +1457,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'gruz', stadtkai: true, name: 'Dubrovnik-Gruž (Marina Frapa)', land: 'HR', kueste: 'fels', laden: () => import('./gruz.json'), geschosse: [2, 4], liegen: 'muring', schutz: 500, dunst: 0.0005,
+    // Nach Fotos der Marina Frapa (my-sea.com „Marina Frapa Dubrovnik“, gesehen 2026-12-31): am Hang von Lapad weiß und cremefarben verputzte Häuser, einzelne aus Bruchstein
+    hausfarben: STEIN_DUBROVNIK,
     // von Nordwesten durch den Hafen, an Fähren und Stadtkai vorbei zur Marina Frapa am Westufer. Tiefen am Stadtkai 1,4 bis 7,3 m je nach Quelle (my-sea, SeaHelp; gelesen 2026-12-27);
     // das Raster zeigt hier nur grobe Werte, Fahrwasser darum als Richtwert
     start: { x: -700, y: 690, psiDeg: -35 },

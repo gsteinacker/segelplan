@@ -279,6 +279,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Vrboska: Bruchstein und heller Putz, einzelne blassrosa (secret-adriatic.com „Hvar sailing guide“, aci-marinas.com „ACI Vrboska“).
   Stončica: Häuser aus Bruchstein und weißem Putz, bis zwei Geschosse (Wikimedia Commons „Stoncica beach bay on Vis island, Croatia“).
   Komiža: Bruchstein und Putz, einzelne gelb und blassrosa (Wikimedia Commons „Hafen Komiza auf der Insel Vis in Kroatien“, secret-adriatic.com „Vis sailing guide“).
+  Dubrovnik-Gruž: heller Putz und Bruchstein am Hang von Lapad (my-sea.com „Marina Frapa Dubrovnik“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
