@@ -225,7 +225,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [x] ✓ [Hvar][hvar] (5), ✓ [Vis][vis] (6), ✓ [Mali Lošinj][losinj] (4), ✓ [Dubrovnik][dubrovnik] (4) – Hafenfront bei Tag für die Hausfarben (E5, M15)
 - [x] ✓ [Korčula][korcula] (8) – Westhafen ohne Muring, eigener Anker, Heck zum Kai; Osthafen (ACI, Stadtkai Ost) mit Muring
 - [x] ✓ [Rab][rab] (4) – Marina Schwimmstege, Stadthafen fester Steinkai mit Muring
-- [ ] [Trogir][trogir] (9) – Riva ist Kaimauer ohne Mole, Quader rund 0,5–1 m, Kai 0,6–0,8 m hoch (geschätzt); fehlt Einfahrt bei Nacht
+- [x] ✓ [Trogir][trogir] (9) – Riva ist Kaimauer ohne Mole, Quader rund 0,5–1 m, Kai 0,6–0,8 m hoch (geschätzt); fehlt Einfahrt bei Nacht
 - [ ] [Vlieland][vlieland] (7) – Weg Fähranleger–Yachthafen rund 800 m mit Treppe; fehlt Foto Fähranleger
 
 **Dänemark**

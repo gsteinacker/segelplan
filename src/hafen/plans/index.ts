@@ -1194,7 +1194,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Riva breit und hell gepflastert, davor Ausflugsschiffe längsseits; Häuser weiß bis cremefarben mit roten Ziegeln (nach zwei Luftbildern). Rand des Pflasters, Zahl, Größe und Lage der Schiffe geschätzt
     riva: [[-42, 48], [1, 60], [50, 72], [171, 102], [242, 111], [300, 134], [292, 152], [236, 143], [165, 134], [42, 106], [14, 84], [-14, 71], [-36, 78]],
     schiffe: [{ art: 'faehre', x: 199, y: 101.5, psiDeg: 7.2, l: 32, b: 7.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'faehre', x: 119.5, y: 85.8, psiDeg: 13.9, l: 26, b: 6.5, farbe: '#f3f3f0', schlot: '#e9e9e4' }, { art: 'segler', x: 78, y: 75.6, psiDeg: 13.9, l: 24, b: 6.3, farbe: '#3b3a3c', masten: 2 }],
-    hausfarben: [['#efe9dc', '#b25a3c'], ['#e9dfc8', '#a9502f'], ['#f2eee4', '#b8623f'], ['#ddd0b4', '#a5553a'], ['#e6d9bd', '#b0593a'], ['#d9cdb6', '#9f4c33']],
+    // Dazu nach Tageslichtfotos der Riva vom Kanal (commons.wikimedia.org, „City of Trogir and the Tower of the Kamerlengo Castle“; skipperguide.de/wiki/Trogir, gesehen 2026-12-31):
+    // zwischen den hellen Fassaden auch unverputzter graubeiger Kalkstein. Anteile abgeschätzt
+    hausfarben: [['#efe9dc', '#b25a3c'], ['#e9dfc8', '#a9502f'], ['#f2eee4', '#b8623f'], ['#ddd0b4', '#a5553a'], ['#e6d9bd', '#b0593a'], ['#d9cdb6', '#9f4c33'], ['#cbc1ab', '#b25a3c'], ['#bfb5a0', '#a9502f']],
     kaimauer: [[-140, 30, 420, 410]], // Altstadtinsel ringsum gemauert (angenommen, außer der Riva nicht belegt)
     // von Westen an Rt Čubrijan vorbei: rote Tonnen an Backbord, grüne Baken an Steuerbord. Tiefen sind Richtwerte, Linien und Breiten geschätzt
     start: { x: -830, y: -60, psiDeg: 0 },
