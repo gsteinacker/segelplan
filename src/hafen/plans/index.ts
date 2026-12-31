@@ -222,6 +222,15 @@ const ENKHUIZEN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
 ];
 
 /** Hoorn: Plattbodenschiffe der Charterflotte am Steg vor der Visserseiland-Seite und im Binnenhaven an der Oude Doelenkade; Lage, Zahl, Farben erfunden, Größen wie in Enkhuizen */
+/** Bonifaciuskerk: Lage aus OpenStreetMap, Gesamthöhe rund 63 m nach Verzeichnissen, Aufteilung geschätzt.
+ *  Kasteel Radboud nach Fotos (commons.wikimedia.org „Kasteel Radboud1 Medemblik“, gesehen 2026-12-31): runder Eckturm aus Backstein mit Zinnen und spitzem Schieferhelm,
+ *  viereckiger Turm oben aus hellerem Stein mit Schieferpyramide. Lage und Durchmesser aus dem Umriss in OpenStreetMap, Höhen geschätzt; das Haus dazwischen bleibt aus 3DBAG */
+const MEDEMBLIK_BAUTEN: Wahrzeichen[] = [
+  { art: 'kirchturm', x: -649.5, y: 116, psiDeg: 8, b: 8, h: 42, helm: 21, dach: '#4b5058', wand: '#8a5a45', laterne: true },
+  { art: 'wehrturm', x: -2, y: 24.3, psiDeg: 0, b: 9.4, h: 12, ecken: 12, helm: { h: 9, dach: '#5d646b', wand: '#9a5a45' } },
+  { art: 'kirchturm', x: -12.4, y: 40.9, psiDeg: 29, b: 4.5, h: 14, helm: 7, dach: '#5d646b', wand: '#a89a80' },
+];
+
 const HOORN_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'segler', form: 'plattboden', x: 86.2, y: -272, psiDeg: 268, l: 28, b: 5.6, farbe: '#1d2b45', masten: 2, mast: '#7a3b28', flagge: 'NL' },
   { art: 'segler', form: 'plattboden', x: 92.2, y: -271, psiDeg: 268, l: 24, b: 5.2, farbe: '#5a2622', masten: 1, mast: '#d9cdb0', flagge: 'NL' },
@@ -1837,8 +1846,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'medemblik', stadtkai: true, name: 'Medemblik (Stadthafen)', liegeplatz: { hafen: 'medemblik', name: 'Stadthafen' }, land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
-    // Bonifaciuskerk: Lage aus OpenStreetMap, Gesamthöhe rund 63 m nach Verzeichnissen, Aufteilung geschätzt
-    wahrzeichen: [{ art: 'kirchturm', x: -649.5, y: 116, psiDeg: 8, b: 8, h: 42, helm: 21, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
+    wahrzeichen: MEDEMBLIK_BAUTEN,
     // Einfahrt und Oosterhaven bleiben frei: Liegeplätze im Middenhaven, im Westerhaven und in der Marina
     ohnePlaetze: [{ x0: -90, y0: 60, x1: 80, y1: 300 }],
     // nordöstlich der Einfahrt, Kurs auf die Lücke zwischen grünem und rotem Feuer
@@ -1857,8 +1865,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'medemblik-marina', stadtkai: true, name: 'Medemblik (Marina)', liegeplatz: { hafen: 'medemblik', name: 'Marina' }, land: 'NL', laden: () => import('./medemblik.json'), gemessen: () => import('../haeuser/medemblik.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE', 'DE'],
-    // Bonifaciuskerk wie im Stadthafen
-    wahrzeichen: [{ art: 'kirchturm', x: -649.5, y: 116, psiDeg: 8, b: 8, h: 42, helm: 21, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
+    wahrzeichen: MEDEMBLIK_BAUTEN,
     // vor den Molen des Regatta Centers, Kurs auf die Lücke zwischen grünem und rotem Feuer
     start: { x: 560, y: 80, psiDeg: 212 },
     fairways: [

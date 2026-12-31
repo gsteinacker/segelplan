@@ -207,6 +207,7 @@ npx tsx scripts/import-harbors.ts [id …]
   schwach belegten Angaben. Alle anderen Höhen, die Aufteilung der Türme und die Kuppel der Koepelkerk sind geschätzt. Naturufer dort ohne Findlinge; Schilf in Lemmer, Stavoren und Hindeloopen (Verteilung erfunden).
 - **Niederländische Häfen nach Fotos** (Wikimedia Commons und Hafenseiten, nur als Vorlage, gesehen 2026-12-31; Fundstellen im Kommentar am Hafen). Die Häuser kommen aus 3DBAG, ihre Farben nach Baujahr; nachgebaut sind nur Wahrzeichen, Schiffe und Molen.
   Hoorn: Hoofdtoren aus Backstein mit hellem Glockentürmchen (Höhe geschätzt).
+  Medemblik (beide Einträge): Ecktürme von Kasteel Radboud, Lage aus OpenStreetMap, Höhen geschätzt; das Dach dazwischen bleibt rot statt Schiefer.
 - **Naturufer an der Tide**: Sand, darunter Schlick bis unter Niedrigwasser, ohne Schilf und Findlinge (Modell); Gefälle und Breite geschätzt.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am

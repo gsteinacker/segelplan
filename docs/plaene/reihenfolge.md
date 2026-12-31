@@ -241,7 +241,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] Förde: [Flensburg Museumshafen][flensburg-museum] (5), [Quellental][quellental] (5), [Bockholmwik][bockholmwik] (4), [Gelting][gelting] (5), [Wackerballig][wackerballig] (5; Zugangsbrücke seit 2021 Beton)
 
 **Niederlande (F6)**
-- [ ] [Enkhuizen][enkhuizen] (4), ✓ [Hoorn][hoorn] (4), [Medemblik][medemblik] (6), [Medemblik Marina][medemblik-marina] (4), [Veere][veere] (4), [Zierikzee][zierikzee] (8)
+- [ ] [Enkhuizen][enkhuizen] (4), ✓ [Hoorn][hoorn] (4), ✓ [Medemblik][medemblik] (6), [Medemblik Marina][medemblik-marina] (4), [Veere][veere] (4), [Zierikzee][zierikzee] (8)
 - [ ] [Stavoren][stavoren] (5), [Workum][workum] (6), [Hindeloopen][hindeloopen] (4), [Lemmer][lemmer] (4), [Lemmer im Ort][lemmer-ort] (4)
 - [ ] [Oudeschild][oudeschild] (7), [Terschelling][terschelling] (9), [Cadzand][cadzand] (5), [Brouwershaven][brouwershaven] (4), [Vlissingen][vlissingen] (11), [Haringvreter][haringvreter] (3)
 - [ ] [Middelburg][middelburg] (5), [Goes][goes] (5) – Stege vom Land erreichbar (M20)
