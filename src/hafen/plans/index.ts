@@ -1538,6 +1538,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'polace', name: 'Polače, Mljet (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./polace.json'), geschosse: [2, 3], dunst: 0.0005,
+    // Nach Luftbildern (commons.wikimedia.org, „Blick auf den Hafen Polace auf Mljet, Kroatien“, gesehen 2026-12-31): Häuserzeile am Ufer weiß und cremefarben verputzt,
+    // wenige aus Bruchstein, Ziegel orange. Anteile abgeschätzt, Zuordnung erfunden
+    hausfarben: [['#f2efe8', '#c8643a'], ['#e9e5dc', '#d0703f'], ['#ddd5c3', '#b85f3c'], ['#f5f3ee', '#c8643a'], ['#cfc6b2', '#d0703f']],
     // von Osten hinter den Inseln entlang in die Bucht. Vor den Wirtshausstegen ankert man auf 2 bis 5 m (CruisersWiki, my-sea; gelesen 2026-12-27); Ankerplatz und Lieger geschätzt
     start: { x: 720, y: 100, psiDeg: 180 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',

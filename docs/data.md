@@ -284,6 +284,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Cavtat: Bruchstein und heller Putz (Wikimedia Commons „4.1.17 4 Cavtat 01“).
   Šipan: Bruchstein und heller Putz (Wikimedia Commons „Šipanska Luka, pogled s morske strane“).
   Lopud: graue Bruchsteinzeile am Ufer (Wikimedia Commons „Lopud Island (44399696484)“).
+  Polače: weiß und cremefarben verputzte Häuserzeile (Wikimedia Commons „Blick auf den Hafen Polace auf Mljet, Kroatien“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
