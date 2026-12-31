@@ -2,7 +2,7 @@
 //   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
 //   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
 // Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
-import { BOOTSBILD, HAFENBILD, VORSCHAU } from './hafenbild';
+import { APPBILD, BOOTSBILD, HAFENBILD, NEUBILD, VORSCHAU } from './hafenbild';
 import { ZEIT_VORGABE, ZEITEN, alsZeit, zeitName, type Zeit } from '../view/tageszeit';
 import './startbild.css';
 import { el } from '../ui/controls';
@@ -227,7 +227,7 @@ export function startbild(o: Opt): Startbild {
   }
 
   // ── Neue Startseite (Schalter hafenkino-start): Apps der Segelschule, Neuigkeiten, Übungen, Törns, Reviere ──
-  const NEU_BILD = (n: string) => `${LINKS.segelschule}bilder/neues/${n}.webp`;
+  const NEU_BILD = (n: string) => NEUBILD[n];
   /** nur, was das Hafenkino betrifft; Segelplan, Kartentisch und „Alle Apps“ stehen in der Segelschule */
   const neuigkeiten = () => NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild);
   const datum = (d: string) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.`;
@@ -260,7 +260,7 @@ export function startbild(o: Opt): Startbild {
   }
   function schulLeiste(): HTMLElement {
     const app = (href: string, bild: string, name: string, unter: string) => {
-      const a = el('a', { class: 'sb-app', href }, el('img', { src: `${LINKS.segelschule}bilder/${bild}`, alt: '', loading: 'lazy', decoding: 'async' }), el('span', {}, el('b', {}, name), el('small', {}, unter)));
+      const a = el('a', { class: 'sb-app', href }, el('img', { src: APPBILD[bild], alt: '', loading: 'lazy', decoding: 'async' }), el('span', {}, el('b', {}, name), el('small', {}, unter)));
       zaehleKlick(a, 'hafenkino-start', new URL(href, location.href).pathname.replace(/\//g, ''));
       return a;
     };
@@ -270,8 +270,8 @@ export function startbild(o: Opt): Startbild {
     zaehleKlick(spende, 'hafenkino-start', 'spende');
     return el('nav', { class: 'sb-schule', 'aria-label': 'Segelschule Auguste' },
       el('a', { class: 'sb-wer', href: LINKS.segelschule }, el('b', {}, 'Segelschule Auguste'), el('small', {}, 'Alle Apps')),
-      el('div', { class: 'sb-apps' }, app(LINKS.segelschule, 'auguste.jpg', 'Segelschule', 'Lektionen und Neuigkeiten'), app(LINKS.segelplan, 'segelplan.webp', 'Segelplan', 'Törn planen, Wind und Strom'),
-        app(LINKS.karte, 'kartentisch.webp', 'Kartentisch', 'Seekarte lesen, Kurse abstecken')), spende);
+      el('div', { class: 'sb-apps' }, app(LINKS.segelschule, 'auguste', 'Segelschule', 'Lektionen und Neuigkeiten'), app(LINKS.segelplan, 'segelplan', 'Segelplan', 'Törn planen, Wind und Strom'),
+        app(LINKS.karte, 'kartentisch', 'Kartentisch', 'Seekarte lesen, Kurse abstecken')), spende);
   }
   function neuBereich(): Node[] {
     const alle = neuigkeiten();
