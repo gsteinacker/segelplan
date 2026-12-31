@@ -277,6 +277,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Dubrovnik: Kalkstein, helle Putzhäuser, leuchtend orange Ziegel (Wikimedia Commons „Old Port and historical center of Dubrovnik … from the south“, „Old harbour, Dubrovnik 01“).
   Stari Grad: Kalkstein und Putz, einzelne ocker und rot, orange Ziegel (Wikimedia Commons „Stari Grad na Hvaru“, secret-adriatic.com „Hvar sailing guide“).
   Vrboska: Bruchstein und heller Putz, einzelne blassrosa (secret-adriatic.com „Hvar sailing guide“, aci-marinas.com „ACI Vrboska“).
+  Stončica: Häuser aus Bruchstein und weißem Putz, bis zwei Geschosse (Wikimedia Commons „Stoncica beach bay on Vis island, Croatia“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 

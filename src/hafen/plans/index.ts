@@ -1368,7 +1368,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI', 'NL'],
   },
   {
-    id: 'stoncica', name: 'Uvala Stončica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./stoncica.json'), geschosse: [1, 1], dunst: 0.0005,
+    id: 'stoncica', name: 'Uvala Stončica (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./stoncica.json'), geschosse: [1, 2], dunst: 0.0005,
+    // Nach Fotos der Bucht (commons.wikimedia.org, „Stoncica beach bay on Vis island, Croatia“, „Stončica Bay from sea“, gesehen 2026-12-31): wenige Häuser aus grauem Bruchstein
+    // und weißem Putz unter roten Ziegeln, ein- bis zweigeschossig am Ufer. Zuordnung erfunden
+    hausfarben: [['#c9bfaa', '#b85a3a'], ['#eeebe3', '#c0603a'], ['#bdb39f', '#a9583c'], ['#d8cfbc', '#c0603a']],
     // von Norden, das Leuchtfeuer Rt Stončica (E3432) bleibt im Osten; Tiefen nach EMODnet, Ankerplatz und Lieger geschätzt
     start: { x: -250, y: 250, psiDeg: -113 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
