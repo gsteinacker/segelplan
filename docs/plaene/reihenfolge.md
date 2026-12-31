@@ -20,7 +20,7 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **H** | Boote und Bedienung, Klang | 16 | |
 | **I** | Üben: Lektionen und Vorführungen | 7 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
-| **K** | Werkzeuge und Regeln | 5 | |
+| **K** | Werkzeuge und Regeln | 8 | K8 zuerst: Selbsttests in der CI |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
 | **M** | Wartet auf eine Antwort | 9 | M10, M11, M14 bis M16, M18, M20, M26 und M28 |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
@@ -306,6 +306,13 @@ Wo eigene Fotos fehlen, sucht der Durchgang frei zugängliche Bilder; ohne brauc
 - [x] **K4 `scripts/pruefen.ts --help`** startet keinen Testlauf mehr, unbekannte Schalter werden abgelehnt; `--plan` zeigt nur, was laufen würde (2026-12-29).
 - [x] **K5 Einheitliche Fehlerwörter:** überall `FEHLER` (2026-12-29).
 - [ ] **K6 Prüfung erweitern:** Schiffe in Stegen, Hallen mit Wohnhausfenstern, Gras am Stadtkai, zu hohe Pflanzen an Mauern.
+- [x] **K7 Schneller prüfen und ausliefern** (2026-12-31, live): Mac und CI gleichzeitig, Grünes wird gemerkt, Bau vor dem Livegang geprüft, Nachttest für alles, `npm run testzeiten`
+  ([ADR 0050](../adr/0050-mac-und-ci-gleichzeitig.md)). Verlauf und Messwerte: [tests-beschleunigen.md](tests-beschleunigen.md).
+- [ ] **K8 Selbsttests in der CI beschleunigen** (als Nächstes, bringt am meisten): bis zu 8 min, wenn Physik oder Häfen betroffen sind; Verteilung in `scripts/ci-plan.ts` prüfen.
+- [ ] **K9 Sechs Tests nachts wieder aufnehmen** (`NACHTS_NICHT` in `scripts/testplan.ts`): auf das Ergebnis warten statt feste Zeiten.
+- [ ] **K10 Browser-Tests über 60 s kürzen:** `demoReviere`, `hafenLehrer`, `hafenEssen`, `hafenAufhaengen`, `hafenNeue`.
+- [ ] **K11 Ruckelt es, wenn Hinnerk und Fiete das erste Mal ins Bild kommen?** Rund 35 Netze entstehen in zwei Bildern; auf einem älteren Tablet messen, dann vorab laden (gehört zu J).
+- [ ] **K12 Schalter `hafenkino-start` ausbauen** (nach dem Ansehen auf Rechner und Telefon, spätestens 2027-01-29): alte Startseite, Test der alten Stellung, Eintrag und Bild `startbild` in „Was ist neu?“ überdenken. Zusammen mit F9a.
 
 ## L. Große Themen, einzeln entscheiden
 
