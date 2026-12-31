@@ -496,6 +496,9 @@ const HAMBURG_FARBEN: [string, string][] = [['#8f4a38', '#4e4b4a'], ['#9c5540', 
 /** Stade am Hansehafen nach Fotos (Wikimedia Commons: „Häuser am Hansehafen Stade“, „Fachwerkhäuser am Hansehafen, Schiff Willi“; gesehen 2026-12-31): rot-oranger Klinker,
  *  fast überall rote Tonpfannen, wenige helle Putzhäuser; welches Haus welche Farbe trägt, ist erfunden */
 const STADE_FARBEN: [string, string][] = [['#b8603f', '#a8452e'], ['#a9573c', '#9c5038'], ['#c46a46', '#a65a3c'], ['#ecdfc4', '#a8452e'], ['#9a5540', '#8c4a36'], ['#b65f45', '#5a5553']];
+/** Glückstadt am Binnenhafen nach Fotos (holstein-tourismus.de „Glückstädter Hafen“, Wikimedia Commons „Glückstadt Hafen“ 2018; gesehen 2026-12-31): weißer und
+ *  heller gelber Putz unter roten Pfannen, dazwischen Backstein; welches Haus welche Farbe trägt, ist erfunden */
+const GLUECKSTADT_FARBEN: [string, string][] = [['#efece4', '#a8452e'], ['#ebdcae', '#a8452e'], ['#a5553f', '#9c5038'], ['#e6e1d6', '#9c5038'], ['#9a5540', '#8c4a36'], ['#f1ede4', '#5a5553']];
 /** Lagen und die Höhe der Elbphilharmonie aus OpenStreetMap; Turmhöhen (Michel 132 m, St. Petri 132 m, St. Katharinen 117 m) gerundet, geprüft an OpenStreetMap und Wikipedia (2026-12-29), Bauformen vereinfacht */
 const HAMBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'elbphilharmonie', x: 345, y: -350, psiDeg: 0, h1: 37, h: 110, pts: [[281, -326], [388, -318], [389, -325], [392, -362], [395, -400], [282, -347]] },
@@ -2408,7 +2411,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Hinter der langen Mole liegt einer der größten Yachthäfen Nordeuropas. Tide wählst du beim Start (Modell, geschätzt): Vor beiden Einfahrten setzt der Strom quer. Große Schiffe im Fahrwasser fehlen. Tiefen sind Richtwerte.',
   },
   {
-    id: 'glueckstadt', name: 'Glückstadt', land: 'DE', laden: () => import('./glueckstadt.json'), hausfarben: ELBE_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
+    id: 'glueckstadt', name: 'Glückstadt', land: 'DE', laden: () => import('./glueckstadt.json'), hausfarben: GLUECKSTADT_FARBEN, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true,
+    // Am Rethövel gegenüber der Häuserzeile: weißes Palais mit Dachreiter und gelbes Nachbarhaus nach dem Foto „Glückstadt Hafen“ (Wikimedia Commons, 2018, gesehen 2026-12-31);
+    // welcher Umriss der Karte welches Haus ist, nach der Blickrichtung geschätzt, Höhen geschätzt
+    einzelhaus: [{ x: 490, y: -299, halle: false, wand: '#eeece6', dach: '#a8452e', h: 11 }, { x: 576, y: -294, halle: false, wand: '#e9d49a', dach: '#a8452e', h: 6.5 }, { x: 575, y: -320, halle: false, wand: '#e9d49a', dach: '#a8452e', h: 6.5 }],
     // Stadtkirche: Lage aus OpenStreetMap, Turm 53 m hoch (komoot.com nach Wikipedia), Teilung geschätzt
     // Wasserturm (1891) auf der alten Bastion: Lage und Grundriss aus OpenStreetMap, Höhe und Teilung geschätzt
     wahrzeichen: [{ art: 'schaft', x: 602.7, y: 312.6, psiDeg: 0, r: 6.4, h: 34, farbe: '#96503c', fenster: 3, kopf: { r: 7.8, h: 9, farbe: '#8a4835' }, dach: { h: 6, farbe: '#4b5058' } }, { art: 'kirchturm', x: 922, y: 68, psiDeg: 0, b: 8, h: 30, helm: 23, dach: '#5f7d6e', wand: '#9a5540', laterne: true },

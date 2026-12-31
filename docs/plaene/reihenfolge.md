@@ -236,7 +236,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] [Dybvig][dybvig] (2), [Karrebæksminde][karrebaeksminde] (7), [Vordingborg][vordingborg] (3), [Stubbekøbing][stubbekoebing] (12), [Kerteminde][kerteminde] (4)
 
 **Deutschland**
-- [ ] Elbe und Weser (F4): [Glückstadt][glueckstadt] (3), [Vegesack][vegesack] (5), [Cuxhaven][cuxhaven] (5), [Wedel][wedel] (4), [Fedderwardersiel][fedderwardersiel] (5, Kutterhafen fehlt)
+- [ ] Elbe und Weser (F4): ✓ [Glückstadt][glueckstadt] (3), [Vegesack][vegesack] (5), [Cuxhaven][cuxhaven] (5), [Wedel][wedel] (4), [Fedderwardersiel][fedderwardersiel] (5, Kutterhafen fehlt)
 - [ ] Deutsche Bucht (F7): [Greetsiel][greetsiel] (5), [Hooksiel][hooksiel] (5), [Hörnum][hoernum] (5), [Borkum][borkum] (5, teils evtl. Nachbarhafen)
 - [ ] Förde: [Flensburg Museumshafen][flensburg-museum] (5), [Quellental][quellental] (5), [Bockholmwik][bockholmwik] (4), [Gelting][gelting] (5), [Wackerballig][wackerballig] (5; Zugangsbrücke seit 2021 Beton)
 
