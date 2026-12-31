@@ -217,7 +217,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [x] ✓ [Marstal][marstal] (5) – Bonavista von der Seite, Werfthalle, Steinmole mit Holzkopf, feste Pfahlstege laut Text (F2)
 - [x] ✓ [Svendborg Stadthafen][svendborg-stadt] (7) – Festmachen an Pfählen mit grünem Schild oder längsseits an Pollern, Kai gepflastert (F2)
 - [x] ✓ [Hamburg][hamburg] (5) – Ponton schwimmt, Fingerstege, Häuserzeile Hafenstraße vom Wasser (F4)
-- [ ] [Stade][stade] (4) – Klinker rot-orange, Fachwerk grau/dunkelbraun/hellblau, rote Pfannen, weiße Fenster, Holzkran (F4)
+- [x] ✓ [Stade][stade] (4) – Klinker rot-orange, Fachwerk grau/dunkelbraun/hellblau, rote Pfannen, weiße Fenster, Holzkran (F4)
 - [ ] [Bremerhaven][bremerhaven] (8) – Klimahaus, Schleuse 50 × 14 m, Schwimmsteg mit Fingern, Containerbrücken (F4)
 - [ ] [Norderney][norderney] (6) – Schwimmstege mit Holzbelag und Fingern an Pfählen, Fähranleger (F7)
 - [ ] [Flensburg][flensburg] (7) – Westufer an der Schiffbrücke vom Wasser, Bohlwerk nur vom Steg

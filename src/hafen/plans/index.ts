@@ -493,6 +493,9 @@ const ELBE_FARBEN: [string, string][] = [['#9a5540', '#9c5038'], ['#efeae0', '#a
 /** Hamburger Innenstadt, Neustadt und St. Pauli nach Fotos (Wikimedia Commons: City-Sporthafen mit LV13, Landungsbrücken 2025, Hafenstraße 2015; gesehen 2026-12-31):
  *  Backstein und heller Putz unter dunklen Dächern, dazwischen Sandstein; welches Haus welche Farbe trägt, ist erfunden */
 const HAMBURG_FARBEN: [string, string][] = [['#8f4a38', '#4e4b4a'], ['#9c5540', '#5a5d60'], ['#e9e4d8', '#4e5254'], ['#c9b48e', '#5a5d60'], ['#a3543f', '#4e4b4a'], ['#ded6c4', '#6d6f70']];
+/** Stade am Hansehafen nach Fotos (Wikimedia Commons: „Häuser am Hansehafen Stade“, „Fachwerkhäuser am Hansehafen, Schiff Willi“; gesehen 2026-12-31): rot-oranger Klinker,
+ *  fast überall rote Tonpfannen, wenige helle Putzhäuser; welches Haus welche Farbe trägt, ist erfunden */
+const STADE_FARBEN: [string, string][] = [['#b8603f', '#a8452e'], ['#a9573c', '#9c5038'], ['#c46a46', '#a65a3c'], ['#ecdfc4', '#a8452e'], ['#9a5540', '#8c4a36'], ['#b65f45', '#5a5553']];
 /** Lagen und die Höhe der Elbphilharmonie aus OpenStreetMap; Turmhöhen (Michel 132 m, St. Petri 132 m, St. Katharinen 117 m) gerundet, geprüft an OpenStreetMap und Wikipedia (2026-12-29), Bauformen vereinfacht */
 const HAMBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'elbphilharmonie', x: 345, y: -350, psiDeg: 0, h1: 37, h: 110, pts: [[281, -326], [388, -318], [389, -325], [392, -362], [395, -400], [282, -347]] },
@@ -2421,7 +2424,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Durch den Außenhafen geht es am Sperrtor vorbei in den Binnenhafen mit seiner langen Häuserzeile. Tide wählst du beim Start (Modell, geschätzt): Vor den Molen setzt der Strom quer. Tiefen sind Richtwerte.',
   },
   {
-    id: 'stade', schwimmstege: true, name: 'Stade', land: 'DE', laden: () => import('./stade.json'), hausfarben: ELBE_FARBEN, fachwerk: 0.7, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true, motorStart: true, windraeder: wind([[-1923, 3770], [-1882, 4035]]),
+    id: 'stade', schwimmstege: true, name: 'Stade', land: 'DE', laden: () => import('./stade.json'), hausfarben: STADE_FARBEN, fachwerk: 0.7, dunst: 0.0005, flaggen: ELBE, stadtkai: 60, naturufer: true, motorStart: true, windraeder: wind([[-1923, 3770], [-1882, 4035]]),
     // St. Cosmae (62 m, Wikipedia) und St. Wilhadi (Höhe geschätzt): Lage aus OpenStreetMap. Schiffertorsmühle: Grundriss aus OpenStreetMap, Höhe geschätzt
     // Holztretkran am Alten Hafen und Bockwindmühle auf der Insel: Lage und Grundriss aus OpenStreetMap, Höhen geschätzt.
     // Küstenmotorschiff „Greundiek“ (1950): 46,55 × 7,60 m (hamburg.de, gelesen 2026-12-29), Liegeplatz aus OpenStreetMap, Bauform vereinfacht, Farben geschätzt
