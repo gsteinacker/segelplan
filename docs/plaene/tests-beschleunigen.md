@@ -38,10 +38,10 @@ ausprobieren mit `E2E_PLAETZE=6`.
 - [x] `hafenBootsfeld` schwankte: Hinnerk und Fiete mit ihrer Bank (rund 35 Netze) geraten je nach Zufall ins Bild. Der Test nimmt sie aus der Szene und
       schaltet vorbeifahrende Schiffe ab; die Grenze von 40 bleibt
 - [ ] Offen: Kommen die beiden das erste Mal ins Bild, entstehen die Netze in zwei Bildern. Messen, ob das auf älteren Tablets ruckelt; dann vorab laden
-- [ ] (Stand 2026-12-31: `alles-nacht.yml` geschrieben, wird auf dem Zweig `nacht/probe` erprobt) **Nachts wirklich alles testen** (Frage des Eigners, 2026-12-31). Heute laufen nachts die CI mit allem außer `NUR_LOKAL` und der Bau in vier Browsern.
-      Die 3D- und Referenztests (`NUR_LOKAL`, 54) laufen nur am Mac vor einem Push, und seit ADR 0050 nur die betroffenen. Vorschlag: eigener Auftrag in
-      `browser-nacht.yml` auf `macos-latest`, nur bei neuen Commits, ohne etwas aufzuhalten. Zuerst von Hand starten und messen, welche Tests dort ohne
-      echte Grafikkarte zuverlässig sind; die übrigen nachts am eigenen Mac (launchd, nur wenn er wach ist)
+- [x] **Nachts alles testen:** `alles-nacht.yml` lässt die Tests aus `NUR_LOKAL` auf fünf Macs von GitHub laufen (3:50 Uhr, nur bei neuen Commits). Erster Lauf am
+      2026-12-31: 52 von 58 auf Anhieb grün, 15 min. `hafenLehrer` fehlte ein Ordner (behoben)
+- [ ] Fünf Tests sind nachts ausgenommen (`NACHTS_NICHT` in `testplan.ts`): Sie warten feste Zeiten statt auf das Ergebnis. Einzeln umstellen und wieder aufnehmen
+- [ ] Bremse beim Ausliefern ist jetzt die CI mit den Selbsttests (5–8 min, wenn Physik oder Häfen betroffen sind): Verteilung in `ci-plan.ts` prüfen
 - [x] `toern` je Revier geteilt (141 s → 38 s nebeneinander, Referenzwerte unverändert aufgeteilt), `hafenNeue` halbiert (128 → 72 s)
 - [ ] Offen über 60 s: `demoReviere`, `hafenLehrer`, `hafenEssen`, `hafenAufhaengen`, `hafenNeue`. Teilen hilft, wenn wenige Tests laufen; laufen alle, zählt nur
       weniger Rechenzeit
