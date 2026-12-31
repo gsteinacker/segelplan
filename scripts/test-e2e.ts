@@ -131,6 +131,67 @@ async function botPlay(page: Page): Promise<any> {
 }
 
 // ── Tests ──
+async function neueHaefen(teil: 0 | 1) {
+  // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet
+  const ids = ['soenderborg-stadt', 'hamburg', 'wedel', 'glueckstadt', 'stade', 'bremerhaven', 'stromkaje', 'hooksiel-aussen', 'vlissingen-sluis', 'enkhuizen-naviduct', 'vegesack', 'fedderwardersiel', 'schleimuende', 'maasholm', 'graasten', 'kongebro', 'palmizana', 'harriersand', 'flensburg', 'flensburg-museum', 'quellental', 'bockholmwik', 'langballigau', 'gelting', 'ochseninseln', 'egernsund', 'marinaminde', 'hoeruphav', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica', 'sesula', 'vinogradisce', 'stoncica', 'stiniva', 'krknjasi', 'lucice', 'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
+  const eins = async (id: string) => {
+    const page = await (await browser.createBrowserContext()).newPage();
+    await page.setViewport({ width: 1000, height: 640 });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'normal'); });
+    await page.goto(`${base}hafenkino/?boot=hr352&hafen=${id}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 45000 });
+    const r = await page.evaluate(async () => {
+      const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+      const info = H.stage.renderer.info; info.autoReset = false;
+      (document.querySelector('#startdock .los') as HTMLElement).click(); await bilder(5);
+      const h = H.mooring.h, t = h.available.find((q: string) => q !== 'frei') ?? 'frei'; H.setTask(t); await bilder(20);
+      info.reset(); await bilder(4);
+      return { hafen: H.st.harbor, aufgabe: H.st.task === t, aufrufe: Math.round(info.render.calls / 4), kueste: h.kueste, wahrzeichen: h.wahrzeichen?.length ?? 0 };
+    });
+    ok(r.hafen === id && r.aufgabe && r.aufrufe < 4000 && !errors.length, `${id}: ${JSON.stringify(r)} ${errors.slice(0, 2).join(' | ')}`);
+    await page.close();
+  };
+  const meine = ids.filter((_, i) => i % 2 === teil);
+  for (let i = 0; i < meine.length; i += 2) await Promise.all(meine.slice(i, i + 2).map(eins));
+}
+/** Referenzläufe des Törns in einem Revier: drei Wetter, fünf feste Zufallsfolgen */
+async function toernLaeufe(karte: string) {
+  const got: Record<string, string> = {};
+  for (const wetter of ['tag', 'nacht', 'nebel']) for (const seed of [1, 2, 3, 4, 5]) {
+    const { page, errors } = await open({ revier: karte, seed });
+    const r = await page.evaluate(async (wetter) => {
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const click = (root: ParentNode, txt: string) => { const b = [...root.querySelectorAll('button')].find((x) => (x.textContent ?? '').trim().startsWith(txt)) as HTMLButtonElement; if (!b) throw new Error('kein Knopf ' + txt); b.click(); };
+      click(document, '⛵ Törn'); await wait(300);
+      click(document, ({ tag: '☀️', nacht: '🌙', nebel: '🌫️' } as Record<string, string>)[wetter]); await wait(300);
+      const P = document.querySelector('.toern-panel')!;
+      const set = (sel: string, v: string) => { (P.querySelector(sel) as HTMLInputElement).value = v; };
+      const snaps: string[] = [];
+      const snap = () => snaps.push((P as HTMLElement).innerText);
+      snap();
+      set('.t-mgk:not(.t-plan)', '090'); set('.t-plan', '085');
+      click(P, 'Kurs anlegen'); snap();
+      click(P, '+10'); click(P, '+3'); snap();
+      click(document, '👀 Ausguck'); await wait(300); snap();
+      [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Lotung')?.click();
+      click(document, '👀 Ausguck'); await wait(100);
+      for (let i = 0; i < 3; i++) { click(P, '▶ bis Meldung'); snap(); }
+      set('.t-mgk:not(.t-plan)', '200'); click(P, 'Kurs anlegen'); click(P, '+30'); snap();
+      click(P, 'Törn beenden'); await wait(200); snap();
+      // Kommazahlen der Kartenebene runden: Intel (CI) und Apple Silicon rechnen in der letzten Stelle verschieden
+      return { snaps, layer: document.querySelector('svg.tool.toern')!.innerHTML.replace(/-?\d+\.\d+/g, (x) => (+x).toFixed(3)) };
+    }, wetter);
+    got[`${karte}/${wetter}/${seed}`] = sha(r);
+    // zum Vergleich zwischen Rechnern: Rohdaten ablegen (E2E_DUMP=1)
+    if (process.env.E2E_DUMP) { mkdirSync(join(OUT, 'toern'), { recursive: true }); writeFileSync(join(OUT, 'toern', `${karte}-${wetter}-${seed}.json`), JSON.stringify(r, null, 1)); }
+    ok(!errors.length, `Törn ${karte}/${wetter}/${seed}: keine Fehler auf der Seite (${errors[0] ?? ''})`);
+    await page.close();
+  }
+  golden(`toern-${karte}`, got, (w, g) => Object.keys({ ...w, ...g }).filter((k) => w[k] !== g[k]).map((k) => `Lauf ${k} weicht ab`));
+}
 /** Hafen mit Boot an Ort und Stelle öffnen (?scherz=), wartet auf das erwartete Wort */
 const szene = async (hafen: string, scherz: string, wort: RegExp | null) => {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = []; page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
@@ -144,39 +205,18 @@ const szene = async (hafen: string, scherz: string, wort: RegExp | null) => {
 
 const TESTS: Record<string, () => Promise<void>> = {
   /** Törn: 45 Läufe mit fester Bedienfolge gegen die Referenz (Panel-Text und Kartenebene) */
-  async toern() {
-    const got: Record<string, string> = {};
-    for (const karte of ['suedsee', 'deutsche-bucht', 'ostfriesland', 'kanalinseln']) for (const wetter of ['tag', 'nacht', 'nebel']) for (const seed of [1, 2, 3, 4, 5]) {
-      const { page, errors } = await open({ revier: karte, seed });
-      const r = await page.evaluate(async (wetter) => {
-        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-        const click = (root: ParentNode, txt: string) => { const b = [...root.querySelectorAll('button')].find((x) => (x.textContent ?? '').trim().startsWith(txt)) as HTMLButtonElement; if (!b) throw new Error('kein Knopf ' + txt); b.click(); };
-        click(document, '⛵ Törn'); await wait(300);
-        click(document, ({ tag: '☀️', nacht: '🌙', nebel: '🌫️' } as Record<string, string>)[wetter]); await wait(300);
-        const P = document.querySelector('.toern-panel')!;
-        const set = (sel: string, v: string) => { (P.querySelector(sel) as HTMLInputElement).value = v; };
-        const snaps: string[] = [];
-        const snap = () => snaps.push((P as HTMLElement).innerText);
-        snap();
-        set('.t-mgk:not(.t-plan)', '090'); set('.t-plan', '085');
-        click(P, 'Kurs anlegen'); snap();
-        click(P, '+10'); click(P, '+3'); snap();
-        click(document, '👀 Ausguck'); await wait(300); snap();
-        [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Lotung')?.click();
-        click(document, '👀 Ausguck'); await wait(100);
-        for (let i = 0; i < 3; i++) { click(P, '▶ bis Meldung'); snap(); }
-        set('.t-mgk:not(.t-plan)', '200'); click(P, 'Kurs anlegen'); click(P, '+30'); snap();
-        click(P, 'Törn beenden'); await wait(200); snap();
-        // Kommazahlen der Kartenebene runden: Intel (CI) und Apple Silicon rechnen in der letzten Stelle verschieden
-        return { snaps, layer: document.querySelector('svg.tool.toern')!.innerHTML.replace(/-?\d+\.\d+/g, (x) => (+x).toFixed(3)) };
-      }, wetter);
-      got[`${karte}/${wetter}/${seed}`] = sha(r);
-      // zum Vergleich zwischen Rechnern: Rohdaten ablegen (E2E_DUMP=1)
-      if (process.env.E2E_DUMP) { mkdirSync(join(OUT, 'toern'), { recursive: true }); writeFileSync(join(OUT, 'toern', `${karte}-${wetter}-${seed}.json`), JSON.stringify(r, null, 1)); }
-      ok(!errors.length, `Törn ${karte}/${wetter}/${seed}: keine Fehler auf der Seite (${errors[0] ?? ''})`);
-      await page.close();
-    }
-    golden('toern', got, (w, g) => Object.keys({ ...w, ...g }).filter((k) => w[k] !== g[k]).map((k) => `Lauf ${k} weicht ab`));
+  // je Revier ein Test, damit sie nebeneinander laufen
+  async toernSuedsee() {
+    await toernLaeufe('suedsee');
+  },
+  async toernDeutscheBucht() {
+    await toernLaeufe('deutsche-bucht');
+  },
+  async toernOstfriesland() {
+    await toernLaeufe('ostfriesland');
+  },
+  async toernKanalinseln() {
+    await toernLaeufe('kanalinseln');
   },
 
   /** Demo im Willkommensfenster: spielt sich bis zur Ankunft durch, Meldungen des Steuermanns wie in der Referenz */
@@ -3130,29 +3170,10 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenNeue() {
-    // Häfen ohne eigenen Browser-Test: laden fehlerfrei, Zeichenaufrufe im Rahmen, erste Aufgabe startet
-    const ids = ['soenderborg-stadt', 'hamburg', 'wedel', 'glueckstadt', 'stade', 'bremerhaven', 'stromkaje', 'hooksiel-aussen', 'vlissingen-sluis', 'enkhuizen-naviduct', 'vegesack', 'fedderwardersiel', 'schleimuende', 'maasholm', 'graasten', 'kongebro', 'palmizana', 'harriersand', 'flensburg', 'flensburg-museum', 'quellental', 'bockholmwik', 'langballigau', 'gelting', 'ochseninseln', 'egernsund', 'marinaminde', 'hoeruphav', 'middelfart', 'middelfart-nyhavn', 'middelfart-marina', 'split', 'trogir', 'hvar', 'vis', 'komiza', 'milna', 'korcula', 'starigrad', 'vrboska', 'bol', 'maslinica', 'sesula', 'vinogradisce', 'stoncica', 'stiniva', 'krknjasi', 'lucice', 'dubrovnik', 'gruz', 'komolac', 'cavtat', 'sipan', 'lopud', 'polace', 'pomena', 'okuklje', 'skrivenaluka', 'zaklopatica', 'cres', 'rab', 'krk', 'ilovik', 'krivica', 'balvanida', 'veere', 'zierikzee', 'goes', 'vlissingen', 'brouwershaven', 'haringvreter', 'norderney', 'hoernum', 'hooksiel', 'omoe', 'agersoe', 'vejroe', 'femoe', 'dybvig', 'karrebaeksminde', 'vordingborg', 'stubbekoebing', 'nyord', 'troense', 'kerteminde', 'hoorn', 'hindeloopen', 'workum', 'middelburg', 'greetsiel', 'vrsar', 'velilosinj'];
-    const eins = async (id: string) => {
-      const page = await (await browser.createBrowserContext()).newPage();
-      await page.setViewport({ width: 1000, height: 640 });
-      const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
-      page.on('console', (m) => { if (/THREE\.WebGLProgram|shader error/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
-      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'normal'); });
-      await page.goto(`${base}hafenkino/?boot=hr352&hafen=${id}`, { waitUntil: 'load' });
-      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 45000 });
-      const r = await page.evaluate(async () => {
-        const H = (window as any).__hafen, bilder = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
-        const info = H.stage.renderer.info; info.autoReset = false;
-        (document.querySelector('#startdock .los') as HTMLElement).click(); await bilder(5);
-        const h = H.mooring.h, t = h.available.find((q: string) => q !== 'frei') ?? 'frei'; H.setTask(t); await bilder(20);
-        info.reset(); await bilder(4);
-        return { hafen: H.st.harbor, aufgabe: H.st.task === t, aufrufe: Math.round(info.render.calls / 4), kueste: h.kueste, wahrzeichen: h.wahrzeichen?.length ?? 0 };
-      });
-      ok(r.hafen === id && r.aufgabe && r.aufrufe < 4000 && !errors.length, `${id}: ${JSON.stringify(r)} ${errors.slice(0, 2).join(' | ')}`);
-      await page.close();
-    };
-    for (let i = 0; i < ids.length; i += 2) await Promise.all(ids.slice(i, i + 2).map(eins));
+    await neueHaefen(0);
+  },
+  async hafenNeue2() {
+    await neueHaefen(1);
   },
   async hafenPula() {
     // Pula bei Tag und Nacht: große Marina aus einfachen und ausgearbeiteten Booten, Flaggen, Wahrzeichen, Stadtlichter, Muringplatz
@@ -3787,7 +3808,7 @@ if (!PLATZ) {
   const fremd = (ONLY ?? []).filter((n) => !(n in TESTS));
   if (fremd.length) { console.log(`Unbekannter Test: ${fremd.join(', ')}`); process.exit(1); }
   // 3D-Bild und Referenzläufe nur auf dem eigenen Rechner (ADR 0022, scripts/testplan.ts)
-  const alle = Object.keys(TESTS).filter((n) => !ONLY || ONLY.includes(n)), namen = process.env.CI ? alle.filter((n) => !NUR_LOKAL.includes(n)) : alle;
+  const alle = Object.keys(TESTS).filter((n) => !ONLY || ONLY.includes(n)), namen = process.env.E2E_NUR_LOKALE ? alle.filter((n) => NUR_LOKAL.includes(n)) : process.env.CI ? alle.filter((n) => !NUR_LOKAL.includes(n)) : alle; // E2E_NUR_LOKALE: nachts auf einem Mac von GitHub (alles-nacht.yml)
   if (namen.length < alle.length) console.log(`Nur lokal, hier übersprungen: ${alle.filter((n) => !namen.includes(n)).join(', ')}`);
   const anfang = process.env.CI ? '' : stand(), gemessen = dauer(), lang = (n: string) => gemessen[n] ?? E2E_DAUER[n] ?? 10, meine = namen.sort((a, b) => lang(b) - lang(a)).filter((_, i) => i % rn === ri);
   const plaetze = UPDATE ? 1 : +(wert('plaetze') ?? process.env.E2E_PLAETZE ?? (process.env.CI ? 2 : 4));

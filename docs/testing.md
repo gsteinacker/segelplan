@@ -17,11 +17,11 @@ npm run pruefen -- --alles  # alles
 npx tsx scripts/neues-pruefen.ts  # läuft in pruefen mit: gehört zu jedem Commit eine Entscheidung zu „Was ist neu?“ (ADR 0039)
 npm run check               # TypeScript (nur src/)
 npm test                    # Selbsttests in Node, 2 bis 3 min; einzeln: npm test -- physik hafen belegung aufgaben fahrt
-npm run test:e2e            # Browser-Tests mit Chrome, vier nebeneinander (--plaetze=1: nacheinander); einzeln: npm run test:e2e -- --only=toern,demo
+npm run test:e2e            # Browser-Tests mit Chrome, vier nebeneinander (--plaetze=1: nacheinander); einzeln: npm run test:e2e -- --only=toernSuedsee,demo
 npm run test:browser        # andere Browser (einmalig: npx playwright install); einzeln: -- webkit iphone
 ```
 
-Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`): `toern` (Referenzläufe, je Prozessor in der
+Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`; nachts laufen sie auf Macs von GitHub, `.github/workflows/alles-nacht.yml`): `toern…` (Referenzläufe, je Prozessor in der
 letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenVerkehr`, `hafenVorhaben`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenAbend`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst bricht `npm run pruefen` ab. Misst er Zeit oder Bilder je Sekunde, auch nach `E2E_ALLEIN`: Dann läuft er ohne Nachbarn.
 Wer nebenher scheitert, wird allein wiederholt; „Nur nebenher gescheitert“ am Ende des Laufs ist ein Hinweis, kein Fehler.
@@ -61,7 +61,7 @@ Zufall** (mulberry32 mit Seed). Damit ist jeder Lauf gleich.
 
 | Test | prüft |
 |---|---|
-| `toern` | 45 Törns (3 Reviere × Tag/Nacht/Nebel × 5 Seeds) mit fester Bedienfolge; Panel-Text und Kartenebene gegen die Referenz `scripts/golden/toern.json` |
+| `toernSuedsee`, `toernDeutscheBucht`, `toernOstfriesland`, `toernKanalinseln` | je 15 Törns (Tag/Nacht/Nebel × 5 Seeds) mit fester Bedienfolge; Panel-Text und Kartenebene gegen die Referenz `scripts/golden/toern-<revier>.json` |
 | `demo` | Willkommensfenster erscheint; die Demo spielt sich bis zur Ankunft durch, misst Kurs und Distanz, zeigt eine Kreuzpeilung, nennt nur vorhandene Knöpfe; die Meldungen des Steuermanns gegen `scripts/golden/demo.json` |
 | `trainer` | Smartphone: Hinweis „braucht Platz“ statt Willkommensfenster, „Zum Trainer“ öffnet den Trainer; jedes der sechs Themen mit vier Antworten, eine richtig markiert, alles in der Breite; Bildbeschreibung ohne Lösung, Schall erst nach Tippen und als Bildfolge, Bedienung mit der Tastatur |
 | `demoNavigation` | ◀ hält an und blättert zurück, ▶ kehrt zur aktuellen Erklärung zurück und läuft weiter |
