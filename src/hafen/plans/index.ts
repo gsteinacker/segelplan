@@ -1936,7 +1936,14 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
       { name: 'Die Brücke der Südkammer', x: 340.4, y: -116.3, psi: (23.5 * Math.PI) / 180, weite: 7, bahn: 8, hoch: 1.4, nah: 0 },
     ],
     // an der Schleuse, in der Südkammer und im Vorhafen davor bleiben die Ufer frei
-    ohnePlaetze: [{ x0: 170, y0: -215, x1: 460, y1: -20 }],
+    ohnePlaetze: [{ x0: 170, y0: -215, x1: 460, y1: -20 }, { x0: 105, y0: 785, x1: 192, y1: 815 }],
+    // Am Südkai der Oude Haven liegt die Braune Flotte, Zweimaster neben Einmastern (commons.wikimedia.org „Stavoren. Zicht op de haveningang“ und
+    // „Stavoren, het Vrouwtje van Stavoren“, gesehen 2026-12-31). Kai aus OpenStreetMap, Zahl, Maße und Farben geschätzt
+    schiffe: [
+      { art: 'segler', form: 'plattboden', x: 119.3, y: 796.8, psiDeg: 189.75, l: 30, b: 6, farbe: '#3a2a35', masten: 2, mast: '#5a3a2a', flagge: 'NL' },
+      { art: 'segler', form: 'plattboden', x: 146, y: 801.4, psiDeg: 9.75, l: 22, b: 5.2, farbe: '#b3261e', masten: 1, mast: '#7a3b28', flagge: 'NL' },
+      { art: 'segler', form: 'plattboden', x: 170, y: 805.5, psiDeg: 9.75, l: 22, b: 5.2, farbe: '#1f4f7a', masten: 2, mast: '#d9cdb0', flagge: 'NL' },
+    ],
     startAufgabe: { x: 168, y: -470, psiDeg: 285 },
     startQuay: { x: -60, y: 820, psiDeg: 2 },
     box: [350, -650], boxText: 'in der Marina hinter der südlichen Mole', quay: [80, 800], quayText: 'am Südkai im alten Hafen',
