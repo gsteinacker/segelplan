@@ -24,7 +24,7 @@ export const NUR_LOKAL = ['toernSuedsee', 'toernDeutscheBucht', 'toernOstfriesla
 
 /** Von NUR_LOKAL nachts auf den Macs von GitHub ausgenommen (alles-nacht.yml): Sie warten feste kurze Zeiten, in denen dort zu wenige Bilder entstehen
  *  (Lauf vom 2026-12-31). Wer auf ein Ergebnis statt auf Zeit wartet, darf wieder hinaus aus dieser Liste */
-export const NACHTS_NICHT = ['hafenDecksplan', 'hafenWasser', 'hafenKlappbruecke', 'hafenPlan', 'hafenBoote'];
+export const NACHTS_NICHT = ['hafenDecksplan', 'hafenWasser', 'hafenKlappbruecke', 'hafenPlan', 'hafenBoote', 'hafenPula'];
 export const NACHTS = NUR_LOKAL.filter((t) => !NACHTS_NICHT.includes(t));
 
 /** Tests, die Zeit oder Bilder je Sekunde messen: nie neben anderen (scripts/nebeneinander.ts) */
