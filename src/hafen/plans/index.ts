@@ -2143,7 +2143,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'omoe', name: 'Omø', land: 'DK', laden: () => import('./omoe.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     // Omø Kirke (1828): weiß gekalkt, rote Dächer, schmaler Westturm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: -237.2, y: -756.8, psiDeg: -10, b: 3.8, h: 10, helm: 5, dach: '#a1452f', wand: '#f1eee4' }],
-    einzelhaus: [{ x: -230, y: -758, wand: '#f1eee4', dach: '#a1452f', h: 8.5, teile: [[[-236.6, -753.4], [-222, -756.1], [-223.1, -762.7], [-237.6, -760.2]]] }],
+    einzelhaus: [{ x: -230, y: -758, wand: '#f1eee4', dach: '#a1452f', h: 8.5, teile: [[[-236.6, -753.4], [-222, -756.1], [-223.1, -762.7], [-237.6, -760.2]]] },
+      // Fischerhafen: rote Backsteinhäuser mit grauen Wellplattendächern am Kai und Kutter davor, nach Foto (commons.wikimedia.org, „Omø Havn - panoramio“, 2010, gesehen 2026-12-31).
+      // Welche Häuser am Kai es sind, nach Lage geschätzt; Zahl, Lage, Maße und Farben der Kutter geschätzt
+      { x: 6, y: 135, r: 30, wand: '#a04a35', dach: '#6a6c6e', h: 3.5 }],
+    schiffe: ([[24, 115, '#eef0ef'], [27, 131, '#a8302a'], [31, 147, '#a8302a']] as const).map(([x, y, farbe]) => ({ art: 'dampfer' as const, form: 'kutter' as const, x, y, psiDeg: 72, l: 13, b: 4.4, farbe })),
     start: { x: 230, y: 420, psiDeg: 240 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[230, 420], [165, 310], [135, 262], [122, 215], [104, 186], [97, 166], [112, 162], [122, 150], [118, 100]], w: 16, depth: 2.7 }, { line: [[104, 186], [56, 168], [46, 130], [44, 100]], w: 16, depth: 2.7 }],
