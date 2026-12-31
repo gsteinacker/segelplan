@@ -281,6 +281,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Komiža: Bruchstein und Putz, einzelne gelb und blassrosa (Wikimedia Commons „Hafen Komiza auf der Insel Vis in Kroatien“, secret-adriatic.com „Vis sailing guide“).
   Dubrovnik-Gruž: heller Putz und Bruchstein am Hang von Lapad (my-sea.com „Marina Frapa Dubrovnik“).
   Komolac: fast nur weiß verputzte neuere Häuser (Wikimedia Commons „Komolac.jpg“).
+  Cavtat: Bruchstein und heller Putz (Wikimedia Commons „4.1.17 4 Cavtat 01“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 

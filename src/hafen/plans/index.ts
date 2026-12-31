@@ -1491,6 +1491,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'cavtat', stadtkai: true, name: 'Cavtat', land: 'HR', kueste: 'pinien', laden: () => import('./cavtat.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
+    // Nach Fotos vom Hafen (commons.wikimedia.org, „4.1.17 4 Cavtat 01“, „… 10“, gesehen 2026-12-31): Bruchstein und heller Putz unter orangen Ziegeln, dazwischen Zypressen
+    hausfarben: STEIN_DUBROVNIK,
     // von Nordwesten zwischen den Halbinseln Rat und Sustjepan zur Riva. Dort 4 bis 8 m, mit dem Heck zum Kai (my-sea, CruisersWiki; gelesen 2026-12-27); Linien und Breiten geschätzt
     start: { x: -820, y: 330, psiDeg: -40 },
     fairways: [{ line: [[-820, 330], [-640, 170], [-400, 30], [-190, 0]], w: 70, depth: 8 }, { line: [[-190, 0], [-150, -20], [-125, -80]], w: 26, depth: 4.5 }, { line: [[-190, 0], [-170, 40]], w: 26, depth: 4.5 }],
