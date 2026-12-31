@@ -1687,6 +1687,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'cres', stadtkai: true, name: 'Cres', land: 'HR', kueste: 'fels', laden: () => import('./cres.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // Nach Fotos des Mandrač bei Tag (my-sea.com, Hafen-Galerie Cres, gesehen 2026-12-31): venezianische Häuser in grauem Stein und Ocker, Blassgelb, Rosa, Hellblau,
+    // Creme und Weiß; Dächer rote und braune Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#c9c0ac', '#b0583c'], ['#d9c08a', '#a8604a'], ['#e9dca8', '#b0583c'], ['#dcb3b0', '#b0583c'], ['#b9c6d4', '#a8604a'], ['#ece3cf', '#b0583c'], ['#f1ede4', '#a8604a'], ['#b8ae9c', '#9c5a42'], ['#e3cf9c', '#b0583c']],
     // in der Bucht zwischen Rt Kovačine und der Stadt, Kurs auf die Marina im Südosten
     start: { x: -420, y: 120, psiDeg: -25 },
     // Richtwerte: ACI-Marina und Zufahrt mindestens 4 m, das Becken der Altstadt geschätzt
