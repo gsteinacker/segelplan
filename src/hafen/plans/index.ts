@@ -1722,8 +1722,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'krk', stadtkai: true, name: 'Krk', land: 'HR', kueste: 'fels', laden: () => import('./krk.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0005,
-    // Nach zwei Fotos vom Hafen (commons.wikimedia.org, gesehen 2026-12-27): Weiß, Creme und blasses Rosa, Stein, orangerote Ziegel. Anteile abgeschätzt, nicht je Haus
-    hausfarben: [['#eee8dc', '#b8623f'], ['#e6d9bd', '#b0593a'], ['#cfc4ae', '#a9502f'], ['#f1ede4', '#b8623f'], ['#e2c3ab', '#b0593a'], ['#ddd0b4', '#a5553a']],
+    // Nach zwei Fotos vom Hafen (commons.wikimedia.org, gesehen 2026-12-27): Weiß, Creme und blasses Rosa, Stein, orangerote Ziegel. Anteile abgeschätzt, nicht je Haus.
+    // Dazu nach „J32 175 Krk-Stadt“ (commons.wikimedia.org, gesehen 2026-12-31): an der Riva auch grauer Kalkstein, Sandbeige und braun verwitterte Ziegel
+    hausfarben: [['#eee8dc', '#b8623f'], ['#e6d9bd', '#b0593a'], ['#cfc4ae', '#a9502f'], ['#f1ede4', '#b8623f'], ['#e2c3ab', '#b0593a'], ['#ddd0b4', '#a5553a'], ['#bdb5a3', '#9c6a50'], ['#d8c79f', '#b8623f'], ['#c9c0ad', '#b0593a']],
     // von Südosten auf die Einfahrt zwischen dem Wellenbrecher und der Mole vor der Stadtmauer
     start: { x: 330, y: -230, psiDeg: 135 },
     fairways: [{ line: [[330, -230], [120, 90], [20, 100], [-80, 120], [-180, 100]], w: 40, depth: 4.5 }, { line: [[120, 90], [40, 110]], w: 90, depth: 5, luecke: true }],

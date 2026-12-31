@@ -312,6 +312,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
 - **Adria, Hausfarben nach Fotos** (`hausfarben`, nur als Vorlage; Anteile geschätzt, welches Haus welche Farbe trägt, ist erfunden):
   Mali Lošinj nach Tageslichtfotos der Hafenfront (Wikimedia Commons „J32 226/227“, gesehen 2026-12-31).
   Rab nach Fotos der Riva und des Hafens (Wikimedia Commons, Kategorie „Harbour of Rab (town)“, gesehen 2026-12-31).
+  Krk ergänzt nach „J32 175 Krk-Stadt“ (Wikimedia Commons, gesehen 2026-12-31): Kalkstein und Sandbeige an der Riva.
 
 ## Seekarte (`scripts/import-chart.ts`)
 
