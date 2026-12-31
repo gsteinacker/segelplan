@@ -229,7 +229,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] [Vlieland][vlieland] (7) – Weg Fähranleger–Yachthafen rund 800 m mit Treppe; fehlt Foto Fähranleger
 
 **Dänemark**
-- [ ] [Middelfart Gammel Havn][middelfart] (12), [Nyhavn][middelfart-nyhavn] (8), [Marina][middelfart-marina] (9) – Einfahrt fehlt
+- [ ] ✓ [Middelfart Gammel Havn][middelfart] (12), ✓ [Nyhavn][middelfart-nyhavn] (8), [Marina][middelfart-marina] (9) – Einfahrt fehlt
 - [ ] [Egernsund][egernsund] (13), [Marina Minde][marinaminde] (6), [Høruphav][hoeruphav] (7)
 - [ ] [Svendborg Bogenmole][svendborg] (2, nur Luftbilder) – Steg und Einfahrt fehlen
 - [x] Smålandsinseln (F3): ✓ [Nyord][nyord] (9), ✓ [Femø][femoe] (6), ✓ [Vejrø][vejroe] (7), ✓ [Omø][omoe] (9), ✓ [Agersø][agersoe] (8)

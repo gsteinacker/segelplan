@@ -591,13 +591,19 @@ const BREMERHAVEN_BAUTEN: Wahrzeichen[] = [
 ];
 
 const MIDDELFART_BAUTEN: Wahrzeichen[] = [
-  { art: 'kirchturm', x: -46.5, y: -200, psiDeg: -21, b: 7.5, h: 22, helm: 11, dach: '#8f4a38', wand: '#a4553f' },
+  // Sankt Nicolai: Backsteinturm mit Treppengiebeln und Satteldach nach Foto vom Kai (marina.middelfart.dk, gesehen 2026-12-31); Höhen weiter geschätzt
+  { art: 'kirchturm', x: -46.5, y: -200, psiDeg: -21, b: 7.5, h: 22, helm: 7, dach: '#a1452f', wand: '#a4553f', giebel: true },
   { art: 'fachwerkbruecke', x: -1183, y: 1026, psiDeg: 0, von: [-1498, 531], bis: [-864, 1519], h: 33, pfeiler: [280, 438, 657, 822], turm: 0, b: 16 },
   { art: 'haengebruecke', x: 1340, y: 1105, psiDeg: 0, von: [536, 1392], bis: [2149, 822], h: 44, pfeiler: [524, 1124], turm: 120, b: 30 },
 ];
 /** dieselben Brücken vom Hafen Kongebro aus (Ursprung 1198 m weiter westlich, 445 m weiter nördlich) */
 const KONGEBRO_BAUTEN: Wahrzeichen[] = MIDDELFART_BAUTEN.flatMap((w) => ('von' in w && 'bis' in w ? [{ ...w, x: w.x + 1198, y: w.y - 445, von: [w.von[0] + 1198, w.von[1] - 445], bis: [w.bis[0] + 1198, w.bis[1] - 445] } as Wahrzeichen] : []));
-const MIDDELFART_HAUS: PlanConfig['einzelhaus'] = [{ x: 505, y: -310, r: 25, wand: '#7b858a', dach: '#6c757a', h: 13 }];
+const MIDDELFART_BLOECKE: P[] = [[354, -270], [316, -281], [282, -268], [247, -259], [266, -313]];
+const MIDDELFART_HAUS: PlanConfig['einzelhaus'] = [{ x: 505, y: -310, r: 25, wand: '#7b858a', dach: '#6c757a', h: 13 },
+  // Jollehuse auf der Mole des Gammel Havn: schwarz geteerte Holzschuppen, nach Fotos (marinaguide.dk/middelfart-gammel-havn, gesehen 2026-12-31); Höhe geschätzt
+  ...([[-148, -67], [-175, -54], [-134, -74], [-218, -86]] as const).map(([x, y]) => ({ x, y, r: 4, wand: '#26282a', dach: '#2c2d2f', h: 2.8 })),
+  // Nyhavn: weiße Wohnblöcke mit Flachdach an der Promenade westlich der KulturØen, nach Fotos (nyhavn2middelfart.dk, nyhavn1.dk, gesehen 2026-12-31); Höhe geschätzt
+  ...MIDDELFART_BLOECKE.map(([x, y]) => ({ x, y, r: 5, wand: '#f1f1ee', dach: '#cfd0cc', h: 13 }))];
 const SVENDBORG_TIEF: PlanConfig['fairways'] = [
   { line: [[-325, -120], [-325, -420]], w: 50, depth: 3, luecke: true }, { line: [[-440, -295], [-340, -295]], w: 60, depth: 3, luecke: true },
 ];
@@ -717,7 +723,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'middelfart', stadtkai: true, name: 'Middelfart (Gammel Havn)', liegeplatz: { hafen: 'middelfart', name: 'Gammel Havn' }, laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
-    wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
+    wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313], ...MIDDELFART_BLOECKE],
     // aus dem Snævringen von Nordosten zwischen dem grünen Feuer und der langen Mole hinein
     start: { x: -90, y: 130, psiDeg: 222 },
     fairways: [{ line: [[-90, 130], [-190, 30], [-222, -15], [-221, -46], [-200, -62], [-135, -96]], w: 16, depth: 4 }],
@@ -729,7 +735,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'middelfart-nyhavn', stadtkai: true, name: 'Middelfart (Nyhavn)', liegeplatz: { hafen: 'middelfart', name: 'Nyhavn' }, laden: () => import('./middelfart.json'), naturufer: true, fachwerk: 0.3, dunst: 0.0005, flaggen: DK_FLOTTE,
-    wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313]],
+    wahrzeichen: MIDDELFART_BAUTEN, einzelhaus: MIDDELFART_HAUS, flachdach: [[507, -313], ...MIDDELFART_BLOECKE],
     start: { x: 420, y: -70, psiDeg: -35 },
     fairways: [{ line: [[420, -70], [520, -150], [546, -195], [549, -220], [558, -262]], w: 14, depth: 4 }],
     box: [590, -262], boxText: 'an einem der beiden Stege im Osten',
