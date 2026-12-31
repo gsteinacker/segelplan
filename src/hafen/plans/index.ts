@@ -2340,7 +2340,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'hindeloopen', name: 'Hindeloopen', land: 'NL', laden: () => import('./hindeloopen.json'), gemessen: () => import('../haeuser/hindeloopen.json').then(haeuser), schutz: 200, dunst: 0.0005, flaggen: ['NL', 'NL', 'NL', 'DE'], naturufer: true,
     // Sint Gertrudis (Turm 1593, Spitze 1724 mit Kuppel): Lage und Grundriss aus OpenStreetMap, Höhe geschätzt
-    wahrzeichen: [{ art: 'kirchturm', x: -105, y: -211.6, psiDeg: 0, b: 6.2, h: 22, helm: 17, dach: '#4b5058', wand: '#8a5a45', laterne: true }],
+    // Weißes viereckiges Feuertürmchen auf dem Kopf der Westmole (commons.wikimedia.org „20190717 Haven van Hindeloopen“ und „Hindeloopen, de haven“, gesehen 2026-12-31):
+    // Lage am grünen Feuer aus OpenStreetMap, Maße geschätzt
+    wahrzeichen: [{ art: 'kirchturm', x: -105, y: -211.6, psiDeg: 0, b: 6.2, h: 22, helm: 17, dach: '#4b5058', wand: '#8a5a45', laterne: true },
+      { art: 'kirchturm', x: 149.9, y: 31, psiDeg: 0, b: 1.8, h: 7, helm: 0.8, dach: '#f1efe8', wand: '#f1efe8' }],
     start: { x: 20, y: 380, psiDeg: 160 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-30, 600], [10, 430], [88, 280], [106, 215], [125, 130], [152, 62], [168, 5], [168, -26], [230, -20], [250, 40], [252, 106], [290, 106], [330, 106]], w: 22, depth: 2.8 }],
