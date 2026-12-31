@@ -35,9 +35,14 @@ Von 4 ist `verlinkung` (141 → 40 s) und `hafenSzenen` (114 s → 30 und 86 s) 
 Sechs statt vier Browser, je ein Lauf mit denselben 52 Tests: 320 statt 407 s, aber `hafenWasser` scheiterte nebenher (allein grün). Es bleibt bei vier;
 ausprobieren mit `E2E_PLAETZE=6`.
 
-**Als Nächstes:** `hafenBootsfeld` schwankt und hält sonst Auslieferungen auf: am 2026-12-31 in 2 von 5 Läufen rot (43 bei „einfach“, 50 bei „hoch“).
-Offen: `hafenBootsfeld` lag im vollen Lauf am 2026-12-31 einmal mit 43 neuen Netzen über der Grenze 40, allein zweimal darunter. Vor einer neuen Grenze messen, woher
-die Netze kommen (seit dem neuen Wasser oder den zusammengelegten Häfen?).
+- [x] `hafenBootsfeld` schwankte: Hinnerk und Fiete mit ihrer Bank (rund 35 Netze) geraten je nach Zufall ins Bild. Der Test nimmt sie aus der Szene und
+      schaltet vorbeifahrende Schiffe ab; die Grenze von 40 bleibt
+- [ ] Offen: Kommen die beiden das erste Mal ins Bild, entstehen die Netze in zwei Bildern. Messen, ob das auf älteren Tablets ruckelt; dann vorab laden
+- [ ] **Nachts wirklich alles testen** (Frage des Eigners, 2026-12-31). Heute laufen nachts die CI mit allem außer `NUR_LOKAL` und der Bau in vier Browsern.
+      Die 3D- und Referenztests (`NUR_LOKAL`, 54) laufen nur am Mac vor einem Push, und seit ADR 0050 nur die betroffenen. Vorschlag: eigener Auftrag in
+      `browser-nacht.yml` auf `macos-latest`, nur bei neuen Commits, ohne etwas aufzuhalten. Zuerst von Hand starten und messen, welche Tests dort ohne
+      echte Grafikkarte zuverlässig sind; die übrigen nachts am eigenen Mac (launchd, nur wenn er wach ist)
+- [ ] Offen: Tests über 60 s kürzen, zuerst `toern` und `hafenNeue`
 
 ## Screenshots erneuern
 
