@@ -1,4 +1,4 @@
-# Hafenkino-Startseite: Feinschliff (Schalter `hafenkino-start`)
+# Hafenkino-Startseite: Feinschliff (fest eingebaut seit 2026-12-31, früher Schalter `hafenkino-start`)
 
 Rückmeldung des Eigners vom 2026-12-31 zum Prototyp D. Stand der Seite: Leiste „Segelschule Auguste“, „Neu im Hafenkino“,
 Reihe „Übungen“, Reihe „Törns“, Reviere, „Zum Üben“. Alles bleibt hinter dem Schalter, bis er entschieden ist.

@@ -1355,7 +1355,7 @@ topbar.append(
   camSeg.root, camBtn, planBtn, rafferBtn, el('div', { class: 'grow' }), stelleBtn, neuBtn, pauseBtn, weiterBtn,
 );
 // Alles Einstellbare liegt im Menü ☰, nicht in der Leiste (Auswahl des Eigners, 2026-12-29)
-topbar.prepend(siteNav('hafen', () => st.boat.id, [
+topbar.append(siteNav('hafen', () => st.boat.id, [
   tonZeile.knopf, qualBtn,
   schalterzeile('segelzeit', '⛵ Segel setzen und reffen', 'Wie im echten Leben ein paar Sekunden warten, oder alles sofort (0 s)', ['dauert', 'sofort']),
   schalterzeile('verkehr', '🚢 Schiffsverkehr', 'Vorbeifahrende Schiffe beim freien Fahren', undefined, () => setzeVerkehr()),

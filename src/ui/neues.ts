@@ -20,9 +20,9 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
-    datum: '2026-12-31', app: 'Hafenkino', titel: 'Neue Startseite im Hafenkino',
+    datum: '2026-12-31', app: 'Hafenkino', titel: 'Neue Startseite im Hafenkino', vorn: true,
     text: 'Die Startseite zeigt auf einen Blick, was du tun kannst: mit Segellehrer Enno ein Manöver lernen, es danach in einem echten Hafen üben oder einen Törn fahren. Darüber stehen die Neuigkeiten und der Weg zu den anderen Apps. Aus dem Spiel führt dich das Logo oben links zurück.',
-    bild: { name: 'startseite', alt: 'Startseite des Hafenkinos: Reihen mit Übungen bei Segellehrer Enno, Aufgaben in echten Häfen und Törns' },
+    bild: { name: 'startseite', alt: 'Ein Telefon mit der neuen Startseite des Hafenkinos vor dem Leuchtturm von Schleimünde: Ortssuche und die ersten Übungen mit Segellehrer Enno' },
     link: { href: '/hafenkino/', text: 'Zur Startseite' },
   },
   {
@@ -181,7 +181,6 @@ export const NEUES: Neuerung[] = [
     datum: '2026-12-28', app: 'Hafenkino', titel: 'Neuer Startbildschirm',
     text: 'Das Hafenkino beginnt jetzt mit Bildern: Reviere als kleine Seekarten, Fotos aller Häfen, Törnvorschläge zum Neumischen und eine Bootswahl mit Vergleich. „Weiter in …“ bringt dich mit Boot und Wind vom letzten Mal zurück aufs Wasser, und die Suche findet jeden Hafen auch ohne Sonderzeichen.',
     bild: { name: 'startbild', alt: 'Startbildschirm mit Törnvorschlägen und Revieren als kleinen Seekarten' },
-    vorn: true,
     link: { href: '/hafenkino/', text: 'Zum Startbildschirm' },
   },
   {

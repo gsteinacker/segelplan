@@ -8,7 +8,7 @@ export const LAND: Record<string, string> = { DK: 'Dänemark', DE: 'Deutschland'
 
 const plan = (id: string) => PLANS.find((p) => p.id === id);
 /** Liegeplätze desselben Hafens (Schalter „liegeplaetze“), sonst leer */
-export const liegeplaetze = (id: string) => { const h = an('liegeplaetze') ? plan(id)?.liegeplatz?.hafen : undefined; return h ? PLANS.filter((p) => p.liegeplatz?.hafen === h) : []; };
+export const liegeplaetze = (id: string) => { const h = plan(id)?.liegeplatz?.hafen; return h ? PLANS.filter((p) => p.liegeplatz?.hafen === h) : []; };
 /** weiterer Liegeplatz eines Hafens: steht nicht eigens in Listen und Karten */
 export const nebenplatz = (id: string) => liegeplaetze(id).some((p) => p.id === id && p.liegeplatz!.hafen !== id);
 /** Häfen, deren Liegeplätze man nicht wählt, sondern deren Kais als eigene Aufgaben unter „Üben“ stehen (Schalter „kais“) */

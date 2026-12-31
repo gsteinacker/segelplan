@@ -1,5 +1,5 @@
 // Startbildschirm (ADR 0046): Fotokacheln statt Formular. Drei Ebenen:
-//   Überblick (root): letzte Fahrt, ein paar Törns und Aufgaben, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
+//   Überblick (root): Apps, Neuigkeiten, Lernen mit Enno, Aufgaben und Törns in Reihen, alle Reviere; darunter Revier, Boote, ein Boot, Lektionen, Suche
 //   Leiste im Hafen (dock): Ort, Boot, Wind, Tag, Aufgabe; jede Taste öffnet ein kleines Fenster
 // Entwurf, Regeln und Regler gehören weiter der Startleiste (startleiste.ts); hier stehen sie nur an anderer Stelle.
 import { APPBILD, BOOTSBILD, HAFENBILD, NEUBILD, VORSCHAU } from './hafenbild';
@@ -18,9 +18,8 @@ import { bft, compassName, lektionenGeschafft, lektionsSterne, type startleiste,
 import { uebungsskizze } from './aufgabenskizzen';
 import { THEMEN, themaVon, verb, type Thema } from './uebungsthemen';
 import { LEHRER } from './lehrer';
-import { mischer, TOERNS, vorrat, type Toern } from './toerns';
+import { mischer, TOERNS, type Toern } from './toerns';
 import { AUFGABEN } from './uebungen';
-import { an } from '../ui/schalter';
 import { zaehleKlick } from '../ui/zaehler';
 import { NEUES } from '../ui/neues';
 import type { TaskId } from './harbor';
@@ -107,9 +106,7 @@ type Seite = { art: 'start' } | { art: 'revier'; id: string } | { art: 'boote' }
 export function startbild(o: Opt): Startbild {
   const L = o.leiste, T = L.teile;
   let weg: Seite[] = [{ art: 'start' }], offen = false, warHafen = !o.ueberblick, reviere: Revier[] = [], startet = false, filter = '', suche = '';
-  const ziehe = mischer(vorrat());
-  let angebot = ziehe(6);
-  // neue Startseite (Schalter hafenkino-start): Törns für sich, Übungen in eigener Reihe
+  // Törns für sich, Aufgaben in echten Häfen in eigener Reihe
   const zieheToern = mischer(TOERNS.filter((t) => t.art === 'Törn'));
   let toernAngebot = zieheToern(8);
   const zieheAufgabe = mischer(TOERNS.filter((t) => t.art === 'Aufgabe'));
@@ -124,7 +121,7 @@ export function startbild(o: Opt): Startbild {
     Object.assign(b.dataset, p.daten);
     return b;
   }
-  /** Knöpfe für die Liegeplätze eines Hafens (Schalter „liegeplaetze“); der aktuelle ist markiert */
+  /** Knöpfe für die Liegeplätze eines Hafens; der aktuelle ist markiert */
   const platzKnoepfe = (id: string, cls: string) => el('div', { class: cls, role: 'group', 'aria-label': `Liegeplatz in ${ohneArt(id)}` }, ...liegeplaetze(id).map((p) => {
     const b = knopf(`sb-platz${warHafen && L.stand().hafen === p.id ? ' an' : ''}`, () => fahre({ hafen: p.id, modus: 'frei', lektion: null }), p.liegeplatz!.name);
     b.dataset.platz = p.id; return b;
@@ -152,11 +149,10 @@ export function startbild(o: Opt): Startbild {
     setTimeout(() => { if (startet && !L.stand().laedt) { startet = false; T.los.click(); } });
   }
   function toernWahl(t: Toern): Partial<Wahl> {
-    if (t.lektion) return { modus: 'lektion', lektion: t.lektion, hafen: t.hafen };
     return { toern: true, modus: t.aufgabe ? 'aufgabe' : 'frei', lektion: null, hafen: t.hafen, lage: t.lage ?? 'zufall', zeit: t.zeit ?? ZEIT_VORGABE, tide: t.tide ?? 'keine', currentKn: 0, see: t.see ?? 0,
       windFromDeg: Math.floor(Math.random() * 72) * 5, ...(t.aufgabe && { aufgabe: t.aufgabe }), ...(t.windKn && { windKn: t.windKn }), belegung: t.belegung ?? 'voll', ...(t.boot && { boot: t.boot }) };
   }
-  const toernZeile = (t: Toern) => (t.lektion ? HARBOR_LESSONS.find((l) => l.id === t.lektion)!.kurz : [ohneArt(t.hafen), t.zeit ? zeitName(t.zeit) : '', t.windKn ? `${bft(t.windKn)} Bft` : '', t.see ? `${zahl(t.see, 1)} m Welle` : ''].filter(Boolean).join(' · '));
+  const toernZeile = (t: Toern) => [ohneArt(t.hafen), t.zeit ? zeitName(t.zeit) : '', t.windKn ? `${bft(t.windKn)} Bft` : '', t.see ? `${zahl(t.see, 1)} m Welle` : ''].filter(Boolean).join(' · ');
 
   // ── Karten ──
   /** Ausschnitt der Revierkarte, in dem jeder Hafen mit Rand in b × h Pixel liegt */
@@ -190,45 +186,14 @@ export function startbild(o: Opt): Startbild {
 
   // ── Seiten ──
   const zurueckBtn = knopf('sb-zurueck', () => zurueck(), '‹ Zurück'), titel = el('h1', { tabindex: '-1' }), zuBtn = knopf('sb-zu', () => { schliesse(); }, 'Zum Hafen ›');
-  const schule = el('a', { class: 'sb-zurueck', href: LINKS.segelschule }, '‹ Segelschule');
   const logo = el('a', { class: 'sb-logo', href: LINKS.hafen, title: 'Startseite des Hafenkinos' }, el('span', { 'aria-hidden': 'true' }, '⚓'), ' Hafenkino');
   logo.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); if (weg.length > 1) oeffne([{ art: 'start' }]); else root.scrollTop = 0; });
   const kopfSuche = el('div', { class: 'sb-kopfsuche' });
   const inhalt = el('div', { class: 'sb-inhalt' });
   const root = el('section', { id: 'startbild', role: 'dialog', 'aria-label': 'Hafenkino: Wohin soll es gehen?', hidden: '' },
-    el('header', { class: 'sb-kopf' }, schule, zurueckBtn, titel, kopfSuche, el('div', { class: 'sb-ecke' }, zuBtn, el('a', { class: 'sb-hilfe', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', 'aria-label': 'Hilfe', title: 'So geht’s' }, '?'))), inhalt);
+    el('header', { class: 'sb-kopf' }, zurueckBtn, titel, kopfSuche, el('div', { class: 'sb-ecke' }, zuBtn, el('a', { class: 'sb-hilfe', href: LINKS.hilfeHafen, target: '_blank', rel: 'noopener', 'aria-label': 'Hilfe', title: 'So geht’s' }, '?'))), inhalt);
 
-  function seiteStart(): Node[] {
-    if (an('hafenkino-start')) return seiteStartNeu();
-    const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null;
-    const weiter = f
-      ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', zeit: l ? 'tag' : f.zeit, titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsName(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft aus ${compassName(f.windFromDeg)}` : 'kein Wind'} · ${zeitName(f.zeit)}` }, () => fahre(f, true))
-      : kachel({ bild: HAFENBILD.uebung, cls: 'gross', titel: 'Erste Fahrt im Übungshafen', unter: 'Ruder, Gas und Segel in Ruhe ausprobieren' }, () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null, windKn: 5 }, true));
-    weiter.append(el('span', { class: 'sb-los', 'aria-hidden': 'true' }, '▶\uFE0E'));
-    const vorschlaege = el('div', { class: 'sb-vorschlaege' });
-    const fuelle = () => vorschlaege.replaceChildren(...angebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: t.art === 'Törn' ? t.art : 'Übung', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
-    fuelle();
-    const mischen = knopf('sb-mischen', () => { angebot = ziehe(6); fuelle(); }, zeichen('mischen'), 'Neu mischen');
-    const feld = el('input', { type: 'search', class: 'sb-suche', placeholder: 'Ort suchen', 'aria-label': 'Ort suchen', autocomplete: 'off', value: suche });
-    const treffer = el('div', { class: 'sb-raster' }), leer = el('p', { class: 'sb-hin', role: 'status' }), gefunden = el('div', {}, leer, treffer);
-    const rest = el('div', { class: 'sb-rest' },
-      el('div', { class: 'sb-oben' }, weiter, el('div', {}, ueber('Törns und Übungen', mischen), vorschlaege)),
-      ueber('Reviere', `${PLAENE()} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? reviere.map(revierKachel) : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
-      ueber('Zum Üben'), el('div', { class: 'sb-raster' }, ...ERFUNDEN.map(([id]) => hafenKachel(id)), kachel({ bild: HAFENBILD.uebung, titel: 'Alle Übungen', unter: `${lektionenGeschafft().size} von ${HARBOR_LESSONS.length} geschafft`, cls: 'lektionen' }, () => gehe({ art: 'themen' }))),
-      kartenQuelle());
-    const zeige = () => {
-      suche = feld.value.trim();
-      const an = suche.length > 1; rest.hidden = an; gefunden.hidden = !an;
-      if (!an) return;
-      const ids = PLANS.map((p) => p.id).filter((id) => !nebenplatz(id) && passt(`${hafenName(id)} ${LAND[PLANS.find((p) => p.id === id)!.land ?? 'DK']} ${reviere.find((r) => r.haefen[id])?.name ?? ''}`, suche));
-      leer.textContent = ids.length ? `${ids.length} ${ids.length === 1 ? 'Ort' : 'Orte'}` : `Kein Ort passt zu „${suche}“.`;
-      treffer.replaceChildren(...ids.map(hafenKachel));
-    };
-    feld.addEventListener('input', zeige); zeige();
-    return [feld, gefunden, rest];
-  }
-
-  // ── Neue Startseite (Schalter hafenkino-start): Apps der Segelschule, Neuigkeiten, Übungen, Törns, Reviere ──
+  // ── Startseite: Apps der Segelschule, Neuigkeiten, Übungen, Törns, Reviere ──
   const NEU_BILD = (n: string) => NEUBILD[n];
   /** nur, was das Hafenkino betrifft; Segelplan, Kartentisch und „Alle Apps“ stehen in der Segelschule */
   const neuigkeiten = () => NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild);
@@ -287,7 +252,7 @@ export function startbild(o: Opt): Startbild {
     kompakt.setAttribute('aria-haspopup', 'dialog');
     return [el('div', { class: 'sb-neubereich' }, ueber('Neu im Hafenkino', el('a', { href: LINKS.neuesAusHafen }, 'Alle Neuigkeiten ›')), reihe), kompakt];
   }
-  function seiteStartNeu(): Node[] {
+  function seiteStart(): Node[] {
     const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null, fertig = lektionenGeschafft(), sterne = lektionsSterne();
     const weiter = f ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', zeit: l ? 'tag' : f.zeit, marke: 'Weiter', titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsKurz(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft` : 'kein Wind'} · ${zeitName(f.zeit)}` }, () => fahre(f, true)) : null;
     weiter?.append(el('span', { class: 'sb-los', 'aria-hidden': 'true' }, '▶\uFE0E'));
@@ -336,7 +301,7 @@ export function startbild(o: Opt): Startbild {
       suche = feld.value.trim();
       const an = suche.length > 1; rest.hidden = an; gefunden.hidden = !an;
       if (!an) return;
-      const ids = PLANS.map((p) => p.id).filter((id) => passt(`${hafenName(id)} ${LAND[PLANS.find((p) => p.id === id)!.land ?? 'DK']} ${reviere.find((r) => r.haefen[id])?.name ?? ''}`, suche));
+      const ids = PLANS.map((p) => p.id).filter((id) => !nebenplatz(id) && passt(`${hafenName(id)} ${LAND[PLANS.find((p) => p.id === id)!.land ?? 'DK']} ${reviere.find((r) => r.haefen[id])?.name ?? ''}`, suche));
       leer.textContent = ids.length ? `${ids.length} ${ids.length === 1 ? 'Ort' : 'Orte'}` : `Kein Ort passt zu „${suche}“.`;
       treffer.replaceChildren(...ids.map(hafenKachel));
     };
@@ -464,10 +429,10 @@ export function startbild(o: Opt): Startbild {
   function zeichneSeite() {
     if (!offen) return;
     kartenWache?.disconnect(); kartenWache = null;
-    const s = weg[weg.length - 1], start = s.art === 'start', neu = an('hafenkino-start');
-    root.classList.toggle('sb-neu', neu); kopfSuche.replaceChildren(); sheetZu(false);
-    schule.hidden = !start || neu; zurueckBtn.hidden = start; zuBtn.hidden = !warHafen || !start;
-    if (start && neu) titel.replaceChildren(logo); else titel.textContent = s.art === 'start' ? 'Hafenkino' : s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : s.art === 'thema' ? THEMEN.find((t) => t.id === s.id)!.name : 'Was üben wir?';
+    const s = weg[weg.length - 1], start = s.art === 'start';
+    kopfSuche.replaceChildren(); sheetZu(false);
+    zurueckBtn.hidden = start; zuBtn.hidden = !warHafen || !start;
+    if (s.art === 'start') titel.replaceChildren(logo); else titel.textContent = s.art === 'revier' ? reviere.find((r) => r.id === s.id)?.name ?? 'Revier' : s.art === 'boote' ? 'Boote' : s.art === 'boot' ? bootsName(findBoat(s.id, HARBOR_BOATS)!) : s.art === 'thema' ? THEMEN.find((t) => t.id === s.id)!.name : 'Was üben wir?';
     root.dataset.seite = s.art;
     inhalt.replaceChildren(...(s.art === 'start' ? seiteStart() : s.art === 'revier' ? seiteRevier(s.id) : s.art === 'boote' ? seiteBoote() : s.art === 'boot' ? seiteBoot(s.id) : s.art === 'thema' ? seiteThema(s.id) : seiteThemen()));
   }

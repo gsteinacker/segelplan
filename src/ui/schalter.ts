@@ -13,8 +13,6 @@ export interface Schalter {
   ziel?: string;
 }
 export const SCHALTER = {
-  liegeplaetze: { name: 'Ein Hafen, mehrere Liegeplätze (Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer, Bremerhaven)', an: true, seit: '2026-12-30', ziel: '/hafenkino/?hafen=flensburg' },
-  'hafenkino-start': { name: 'Neue Startseite im Hafenkino: Apps der Segelschule, Neuigkeiten, Übungen und Törns in Reihen', an: true, seit: '2026-12-30', ziel: '/hafenkino/' },
   kais: { name: 'Flensburg ohne Wahl des Liegeplatzes: Aufgaben an Schiffbrücke und Bohlwerk nebeneinander unter „Üben“', an: false, seit: '2026-12-31', ziel: '/hafenkino/?hafen=flensburg' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;

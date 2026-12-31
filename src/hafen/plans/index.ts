@@ -900,6 +900,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'soenderborg', stadtkai: true, name: 'Sønderborg', laden: () => import('./soenderborg.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // Schloss (Umriss aus OpenStreetMap, Relation 2415351), Marienkirche (roter Backstein, Turm von 1883) und Bymøllen: Höhen angenommen
     wahrzeichen: [{ art: 'schloss', x: -710, y: 932, psiDeg: 0, h: 15, turm: { x: -34.5, y: 32, r: 5.5, h: 17 }, fluegel: [[[-32.6, 19], [29.7, 19], [26.6, 31.7], [-34, 31.8]], [[-25, -19.2], [38.7, -19.2], [41.6, -31.3], [-21, -32]], [[-33.6, 24], [-21, 24], [-13, -18.5], [-25.5, -20.5]], [[20.5, 20], [29.7, 20], [38.7, -21], [29.5, -21]]] }, { art: 'kirchturm', x: -531, y: 1428.5, psiDeg: 16, b: 7, h: 26, helm: 18, dach: '#4b5058', wand: '#9a4a38' }, { art: 'muehle', x: -466.8, y: 874.8, psiDeg: 230, b: 9.5, h: 19, farbe: '#8a5a45' }],
+    // Hafenbüro (zweigeschossig) und Café MARINA mit den Hallen dahinter: blau gestrichenes Holz, graue Dächer, nach Fotos (soenderborg-lystbaadehavn.dk/galleri,
+    // gesehen 2026-12-31). Welcher Umriss aus OpenStreetMap welches Haus ist, nach dem Luftbild dort geschätzt, Höhen geschätzt
+    einzelhaus: [{ x: -45, y: 65, wand: '#4d7394', dach: '#4a4d50', h: 6.5 }, { x: 4, y: 96, wand: '#2f5f88', dach: '#5a5d60', h: 4.5 }],
     // Lystbådehavn nördlich der Stadt: von West durch die Südeinfahrt hinter die Mole
     start: { x: -320, y: -75, psiDeg: 5 },
     box: [-110, -35], boxText: 'an einem der langen Stege vom Ufer aus',

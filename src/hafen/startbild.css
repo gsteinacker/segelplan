@@ -35,14 +35,10 @@
 .sb-marke.aufgabe { background: var(--gold); color: #2a1d00; }
 .sb-marke.lektion { background: var(--acc); color: #06202c; }
 .sb-k.an::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: inherit; }
-.sb-k.gross { height: 206px !important; }
-.sb-k.gross .sb-text { right: 74px; }
-.sb-k.gross b { font-size: 21px; }
 .sb-los { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 48px; height: 48px; padding-left: 3px; box-sizing: border-box; border-radius: 50%; background: linear-gradient(120deg, var(--acc), #3dff9a); color: #06202c; font-size: 18px; }
 @media (hover: hover) { .sb-k:hover > img { transform: scale(1.04); } .sb-k.zeigt { box-shadow: 0 0 0 3px var(--acc); } .sb-revier:hover { background: #1d405c !important; } }
 @media (prefers-reduced-motion: reduce) { .sb-k > img { transition: none; } .sb-k:hover > img { transform: none; } }
-.sb-vorschlaege, .sb-reviere, .sb-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.sb-vorschlaege > :nth-child(n + 5) { display: none !important; }
+.sb-reviere, .sb-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #startbild .sb-revier { height: 160px; background: var(--sb-flaeche); }
 .sb-karte { position: absolute; inset: 0 0 52px; overflow: hidden; background: var(--sb-wasser); }
 .sb-karte svg, .sb-grosskarte svg { display: block; width: 100%; height: 100%; }
@@ -57,7 +53,7 @@
 .sb-flach { fill: none; stroke: none; }
 .sb-punkt { fill: var(--acc); stroke: #0b2030; }
 
-/* Liegeplätze eines Hafens (Schalter „liegeplaetze“): Knöpfe oben auf der Kachel, Menü am Kartenpunkt */
+/* Liegeplätze eines Hafens : Knöpfe oben auf der Kachel, Menü am Kartenpunkt */
 .sb-kplaetze { position: relative; }
 .sb-plaetze { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 #startbild .sb-platz { pointer-events: auto; padding: 5px 11px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 8px; background: rgba(8, 25, 42, .92); color: #fff; text-shadow: none; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -163,15 +159,9 @@ body.startbild-offen #startdock { visibility: hidden; }
   .sb-raster { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   #startbild .sb-revier { height: 190px; }
   .sb-bootbild, .sb-grosskarte { margin: 0; width: 100%; border-radius: 18px; }
-  .sb-vorschlaege { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sb-vorschlaege > :nth-child(n + 5) { display: block !important; }
 }
 @media (min-width: 1000px) {
   .sb-reviere { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .sb-oben { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 14px; }
-  .sb-oben .sb-h { margin-top: 0; }
-  .sb-k.gross { height: 100% !important; min-height: 290px; }
-  .sb-vorschlaege .sb-k { height: 140px; }
   .sb-revierseite, .sb-bootseite { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
   .sb-grosskarte { position: sticky; top: 70px; height: calc(100dvh - 100px); }
   .sb-bootbild { height: min(560px, calc(100dvh - 120px)); }
@@ -215,13 +205,13 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 .sb-ohne { margin-top: 26px; padding-top: 4px; border-top: 1px solid rgb(255 255 255 / .16); }
 @media (min-width: 900px) { .sb-ohne .sb-raster { grid-template-columns: repeat(2, minmax(0, 280px)); } }
 
-/* Neue Startseite (Schalter hafenkino-start): Logo links, Suche im Kopf, Leiste der Segelschule, Reihen zum Wischen */
-.sb-neu[data-seite=start] .sb-kopf h1 { grid-column: 1; grid-row: 1; justify-self: start; text-align: left; }
+/* Startseite: Logo links, Suche im Kopf, Leiste der Segelschule, Reihen zum Wischen */
+#startbild[data-seite=start] .sb-kopf h1 { grid-column: 1; grid-row: 1; justify-self: start; text-align: left; }
 .sb-kopfsuche:empty { display: none; }
 .sb-kopfsuche { grid-column: 2; grid-row: 1; width: min(420px, 40vw); }
 .sb-kopfsuche .sb-suche { margin: 0; max-width: none; }
 #startbild .sb-logo { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: inherit; text-decoration: none; font-size: 19px; }
-.sb-neu .sb-h a, .sb-neu .sb-mehr { color: var(--acc); font-weight: 600; font-size: 14px; text-decoration: none; }
+.sb-h a, #startbild .sb-mehr { color: var(--acc); font-weight: 600; font-size: 14px; text-decoration: none; }
 #startbild .sb-mehr { min-height: 36px; padding: 0 2px; border: 0; background: none; }
 .sb-schule { display: flex; align-items: stretch; gap: 10px; margin: 8px 0 4px; padding: 10px 12px; border-left: 5px solid var(--gold); border-radius: 16px; background: #13263a; color: #e6f0fa; }
 #startbild .sb-wer { display: flex; flex-direction: column; justify-content: center; min-width: 150px; color: inherit; text-decoration: none; }
@@ -241,17 +231,15 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 .sb-reihe > * { scroll-snap-align: start; }
 .sb-reihe.sb-neues { grid-auto-columns: calc((100% - 20px) / 3); }
 #startbild .sb-neu { height: 190px; color: #fff; text-decoration: none; }
-.sb-neu .sb-text b { font-size: 17px; }
+#startbild .sb-text b { font-size: 17px; }
 .sb-auszug { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.3; }
 .sb-neu .sb-auszug { color: #d3e2eb; }
 .sb-neu .sb-weiter { color: var(--acc); font-weight: 600; }
 .sb-k.erste .sb-marke { background: #3dff9a; color: #06202c; }
 .sb-k .sb-sterne { display: block; color: var(--gold); }
-.sb-reihe .sb-k.gross { height: 132px !important; min-height: 0; }
 /* „Weiter“: so hoch wie die anderen, auf dem Rechner doppelt breit */
 @media (min-width: 700px) { .sb-reihe .sb-k.gross { grid-column: span 2; } }
 .sb-reihe .sb-k.gross .sb-text { right: 60px; }
-.sb-reihe .sb-k.gross b { font-size: 17px; }
 .sb-reihe .sb-los { width: 40px; height: 40px; right: 10px; bottom: 10px; }
 #startbild .sb-neukachel { display: none; width: 100%; align-items: center; gap: 12px; margin-top: 12px; padding: 8px; border: 0; border-radius: 16px; background: var(--sb-flaeche); text-align: left; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .sb-neukachel img { flex: none; width: 84px; height: 58px; border-radius: 9px; object-fit: cover; }
@@ -284,9 +272,14 @@ body:not(.nacht) #startbild .sb-neukachel { color: inherit; }
   .sb-app img { width: 44px; height: 32px; }
   #startbild .sb-spende { padding: 6px 12px; margin-left: 0; }
 }
+/* Tablet hochkant, Telefon quer: Bild über dem Namen, sonst blieben von „Segelschule“ und „Segelplan“ nur „Segel…“ */
+@media (min-width: 700px) and (max-width: 960px) {
+  #startbild .sb-app { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 4px; text-align: center; }
+  .sb-app > span { max-width: 100%; }
+}
 @media (max-width: 699px) {
-  .sb-neu[data-seite=start] .sb-kopf { grid-template-columns: 1fr auto; }
-  .sb-neu[data-seite=start] .sb-ecke { grid-column: 2; }
+  #startbild[data-seite=start] .sb-kopf { grid-template-columns: 1fr auto; }
+  #startbild[data-seite=start] .sb-ecke { grid-column: 2; }
   .sb-kopfsuche { grid-column: 1 / -1; grid-row: 2; width: auto; }
   .sb-schule { flex-wrap: wrap; padding: 10px; }
   #startbild .sb-wer { flex-direction: row; align-items: baseline; justify-content: space-between; flex: 1 1 100%; }
@@ -321,19 +314,19 @@ body:not(.nacht) .sb-griff { background: #8aa3b0; }
 .sb-ennointro { margin: 4px 0 16px; }
 .sb-echt { margin-bottom: 8px; }
 .sb-thema > * { min-width: 0; }
-/* Farben der neuen Startseite bei Tag (Variante B, 2026-12-31): hell, zwei Akzente – Petrol für Übungen und Anklickbares,
+/* Farben bei Tag (Variante B, 2026-12-31): hell, zwei Akzente – Petrol für Übungen und Anklickbares,
    Gold nur für „Neu“ und „Du bist hier“; Törn in Marine, Leiste der Segelschule als helle Karte */
-body:not(.nacht) #startbild.sb-neu :is(.sb-marke.lektion, .sb-k.erste .sb-marke) { background: #07607a; color: #fff; }
-body:not(.nacht) #startbild.sb-neu .sb-marke.hafen { background: #fff; color: #07607a; }
-body:not(.nacht) #startbild.sb-neu .sb-marke.törn { background: #13263a; color: #fff; }
-body:not(.nacht) #startbild.sb-neu .sb-punkt { fill: #07607a; stroke: #fff; }
-body:not(.nacht) #startbild.sb-neu .rk-punkt:not(.an, .bucht) i { background: #07607a; }
-body:not(.nacht) #startbild.sb-neu .rk-punkt.bucht:not(.an) i { border-color: #07607a; }
-body:not(.nacht) #startbild.sb-neu .sb-neu .sb-weiter { color: var(--gold); }
-body:not(.nacht) #startbild.sb-neu .sb-schule { background: #fff; color: #12303f; box-shadow: 0 2px 10px rgba(18, 48, 63, .1); }
-body:not(.nacht) #startbild.sb-neu .sb-wer b { color: #13263a; }
-body:not(.nacht) #startbild.sb-neu :is(.sb-wer small, .sb-app small) { color: #4d6675; }
-body:not(.nacht) #startbild.sb-neu .sb-app { background: #eef5f7; border-color: #cfe0e7; }
-body:not(.nacht) #startbild.sb-neu .sb-spende { background: #fff; border: 2px solid var(--gold); color: #13263a; }
-body:not(.nacht) #startbild.sb-neu .sb-spende:hover { background: #fff8dc; }
-@media (hover: hover) { body:not(.nacht) #startbild.sb-neu .sb-app:hover { background: #dcf0f6; } }
+body:not(.nacht) #startbild :is(.sb-marke.lektion, .sb-k.erste .sb-marke) { background: #07607a; color: #fff; }
+body:not(.nacht) #startbild .sb-marke.hafen { background: #fff; color: #07607a; }
+body:not(.nacht) #startbild .sb-marke.törn { background: #13263a; color: #fff; }
+body:not(.nacht) #startbild .sb-punkt { fill: #07607a; stroke: #fff; }
+body:not(.nacht) #startbild .rk-punkt:not(.an, .bucht) i { background: #07607a; }
+body:not(.nacht) #startbild .rk-punkt.bucht:not(.an) i { border-color: #07607a; }
+body:not(.nacht) #startbild .sb-neu .sb-weiter { color: var(--gold); }
+body:not(.nacht) #startbild .sb-schule { background: #fff; color: #12303f; box-shadow: 0 2px 10px rgba(18, 48, 63, .1); }
+body:not(.nacht) #startbild .sb-wer b { color: #13263a; }
+body:not(.nacht) #startbild :is(.sb-wer small, .sb-app small) { color: #4d6675; }
+body:not(.nacht) #startbild .sb-app { background: #eef5f7; border-color: #cfe0e7; }
+body:not(.nacht) #startbild .sb-spende { background: #fff; border: 2px solid var(--gold); color: #13263a; }
+body:not(.nacht) #startbild .sb-spende:hover { background: #fff8dc; }
+@media (hover: hover) { body:not(.nacht) #startbild .sb-app:hover { background: #dcf0f6; } }

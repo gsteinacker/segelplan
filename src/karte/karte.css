@@ -200,7 +200,7 @@ body.fenster-zieht, body.fenster-zieht * { user-select: none !important; -webkit
 #small-notice p { margin: 6px 0 10px; color: #c4d4e4; }
 
 /* Tablet hochkant und Telefon quer: Feedback und Hilfe rückten sonst rechts aus dem Bild (scripts/textpruefung.ts) */
-@media (min-width: 701px) and (max-width: 940px) {
+@media (min-width: 701px) and (max-width: 1180px) {
   .karte #topbar { gap: 4px; padding-left: 6px; padding-right: 6px; }
   .karte .tb-tools { gap: 3px; }
   .karte #topbar .chip { padding-left: 6px; padding-right: 6px; }
@@ -208,18 +208,22 @@ body.fenster-zieht, body.fenster-zieht * { user-select: none !important; -webkit
   .karte .brand > div { display: none; }
   .karte #topbar .chip { font-size: 11px; }
   .karte #topbar select { max-width: 128px; }
+  /* Safari setzt die Schrift breiter: Das Menü ☰ ragte sonst hinaus. Die Hilfe steht auch darin */
+  .karte #topbar > .applink { display: none; }
 }
 @media (max-width: 900px) {
   .karte .tb-tools .chip { padding: 4px 6px; font-size: 11px; }
   .book-win { width: auto; left: 12px; }
 }
-@media (max-width: 700px) {
-  /* die Leiste rollt seitlich und läuft rechts weich aus; Feedback steht vorn neben dem Menü ☰, dort ist es immer im Bild und verdeckt nichts */
-  .karte .sitenav { order: -2; }
+@media (max-width: 800px) {
+  /* die Leiste rollt seitlich; das Menü ☰ bleibt rechts stehen, davor läuft sie weich aus. Feedback steht vorn neben dem Logo */
+  .karte .brand { order: -2; flex: none; }
   .karte .fb-knopf { order: -1; }
-  .karte #topbar { overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+  .karte #topbar { overflow-x: auto; scrollbar-width: none; padding-right: 0; }
+  .karte .sitenav { position: sticky; right: 0; z-index: 1; display: flex; align-items: center; align-self: stretch; margin-left: auto; padding: 0 6px 0 20px; background: linear-gradient(to right, transparent, #0c1f33 18px); }
   /* aufgeklapptes Menü ☰: hängt unter der Leiste und würde sonst mit abgeschnitten */
-  .karte #topbar:has(.sitenav.open) { overflow: visible; mask-image: none; }
+  .karte #topbar:has(.sitenav.open) { overflow: clip visible; }
+  .karte .sitenav.open { position: absolute; top: 0; bottom: 0; }
   .karte .brand > div { display: none; }
   .karte .brand { min-width: 0; }
 }

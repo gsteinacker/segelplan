@@ -209,10 +209,18 @@ try {
         S.camera.position.set(x - 4.6 * dx, 3.5, -(y - 4.6 * dy)); S.controls.target.set(x + 3 * dx, 1.9, -(y + 3 * dy)); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(4000);
     } },
-    // die frühere Startseite, solange der Schalter noch beide kennt
-    { name: 'startbild', pfad: 'hafenkino/?probe=-hafenkino-start', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
-    { name: 'startseite', pfad: 'hafenkino/', clip: { x: 0, y: 60, width: 1040, height: 650 }, tun: async (p) => {
-      await p.waitForSelector('#startbild .sb-uebreihe .sb-k'); await p.evaluate(() => { const r = document.getElementById('startbild')!; r.scrollTop += r.querySelector('.sb-ennokopf')!.getBoundingClientRect().top - 90; }); await sleep(2000);
+    // Neue Startseite: der Leuchtturm von Schleimünde, davor ein Telefon mit der echten Seite (390 px breit im Rahmen), nur Logo, Suche und die erste Reihe.
+    // Als Kachel liegen unten Text und Verlauf darüber, links oben die Marke „Neu“: Das Telefon steht darum rechts
+    { name: 'startseite', pfad: 'hafenkino/', clip: { x: 0, y: 0, width: 960, height: 600 }, tun: async (p) => {
+      await p.evaluate(() => {
+        const b = document.createElement('div'); b.style.cssText = 'position:fixed;left:0;top:0;width:960px;height:600px;z-index:9999;overflow:hidden;background:#0c1f2e';
+        b.innerHTML = '<img src="/segelschule/bilder/neues/schleimuende.webp" style="position:absolute;left:-576px;top:-200px;width:1536px;height:960px">'
+          + '<div style="position:absolute;left:470px;top:104px;box-sizing:content-box;width:390px;height:844px;padding:11px;border-radius:58px;transform:scale(1.12);transform-origin:0 0;background:#10161c;box-shadow:0 18px 50px rgba(5,20,35,.45)"><iframe src="/hafenkino/" style="width:390px;height:844px;border:0;border-radius:47px;background:#eef5f7"></iframe></div>';
+        document.body.append(b);
+      });
+      const f = await (await p.waitForSelector('iframe'))!.contentFrame();
+      await f.waitForSelector('#startbild .sb-uebreihe .sb-k', { timeout: 60_000 });
+      await f.evaluate(() => { const r = document.getElementById('startbild')!; r.style.scrollbarWidth = 'none'; Object.assign(r.querySelector<HTMLElement>('.sb-kopf')!.style, { paddingTop: '22px', background: '#dbecf4' }); r.scrollTop += r.querySelector('.sb-ennokopf')!.getBoundingClientRect().top - r.querySelector('.sb-kopf')!.getBoundingClientRect().height - 14; }); await sleep(2000);
     } },
     // Anlegebier am Kai: Die Kamera steht vor dem Cockpit, der Skipper hat das Wort
     { name: 'anlegebier', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&zeit=tag', clip: { x: 160, y: 0, width: 960, height: 600 }, tun: async (p) => {

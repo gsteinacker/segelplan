@@ -28,7 +28,7 @@ import { dauer, Skipperlaune } from '../src/hafen/fluchen';
 import { buildRig, DEFAULT_TRIMS, sailArea } from '../src/model/rig';
 import { leuchtet, lightSequence } from '../src/model/kennung';
 import { noten } from '../src/hafen/bootsnoten';
-import { mischer, TOERNS, vorrat } from '../src/hafen/toerns';
+import { mischer, TOERNS } from '../src/hafen/toerns';
 import { Pendler, Traffic } from '../src/hafen/traffic';
 import { ablandigAus, richtungZurLage, wehtVomKai, windlage } from '../src/hafen/kai';
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
@@ -108,8 +108,9 @@ if (dran()) {
     const q = buildPlanHarbor(boot, plan, t.belegung ?? 'voll');
     return [...(t.aufgabe && !q.available.includes(t.aufgabe) ? [`${t.titel}: ${t.aufgabe} gibt es in ${t.hafen} nicht`] : []), ...(t.tide && !q.tide ? [`${t.titel}: keine Tide`] : []), ...(t.see ? [`${t.titel}: kein Seegang`] : [])];
   });
-  const titel = TOERNS.map((t) => t.titel), doppelt = titel.filter((t, i) => titel.indexOf(t) !== i), ziehe = mischer(vorrat()), zuege = Array.from({ length: 15 }, () => ziehe(6));
-  const schief = zuege.filter((z) => z.length !== 6 || new Set(z.map((t) => t.hafen)).size !== 6 || z.filter((t) => t.art === 'Lektion').length > 1).length;
+  const titel = TOERNS.map((t) => t.titel), doppelt = titel.filter((t, i) => titel.indexOf(t) !== i);
+  // wie auf der Startseite: 8 Törns und 10 Aufgaben je Zug, kein Hafen doppelt
+  const schief = ([['Törn', 8], ['Aufgabe', 10]] as const).flatMap(([art, n]) => { const ziehe = mischer(TOERNS.filter((t) => t.art === art)); return Array.from({ length: 15 }, () => ziehe(n)).filter((z) => z.length !== n || new Set(z.map((t) => t.hafen)).size !== n); }).length;
   report('Törns auf dem Startbildschirm', !fehlt.length && !doppelt.length && !schief && TOERNS.length >= 90, `${TOERNS.length} Einträge${[...fehlt, ...doppelt.map((t) => `doppelt: ${t}`)].map((t) => `; ${t}`).join('')}; ${schief} schiefe Züge`);
   const n = HARBOR_BOATS.map((x) => noten(x).map((k) => k.wert)), breite = [0, 1, 2].map((i) => new Set(n.map((k) => k[i])).size);
   report('Bootsnoten', breite.every((v) => v >= 4) && n.flat().every((v) => v >= 1 && v <= 5), `je Balken ${breite.join(', ')} verschiedene Stufen`);

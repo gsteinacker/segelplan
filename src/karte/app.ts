@@ -715,7 +715,7 @@ topbar.append(
   feedbackKnopf({ app: 'Kartentisch', angaben: () => ({ Karte: revier.name, Aufgabe: lessons.panel.hidden ? null : lessons.titel, Offen: !toern.panel.hidden ? 'Törn' : !szenario.panel.hidden ? 'Szenario' : null }) }),
   helpBtn,
 );
-topbar.prepend(siteNav('karte'));
+topbar.append(siteNav('karte'));
 
 // ── Statuszeile: Position unter dem Zeiger ─────────────────────────────
 const statusEl = document.getElementById('status')!;

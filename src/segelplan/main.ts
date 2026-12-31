@@ -1271,9 +1271,9 @@ function setCinema(on: boolean) {
 const cinemaBtn = el('button', { type: 'button', class: 'tb-toggle cinema-btn', title: 'Kino-Modus (K) – Panels ausblenden, Kamera kreist' }, '🎬', el('span', { class: 'cinema-lbl' }, ' Kino'));
 cinemaBtn.addEventListener('click', () => setCinema(!cinema));
 topbar.append(cinemaBtn);
-topbar.prepend(siteNav('segelplan', () => state.boat.id));
 topbar.append(feedbackKnopf({ app: 'Segelplan', angaben: () => ({ Boot: state.boat.name, Lektion: activeLesson?.title, Aufgabe: aufgaben.titel }) }));
 topbar.append(el('a', { class: 'tb-toggle applink', href: LINKS.hilfeSegelplan, target: '_blank', rel: 'noopener', title: 'Tastaturbelegung (neuer Tab)' }, '?'));
+topbar.append(siteNav('segelplan', () => state.boat.id));
 window.addEventListener('keydown', (e) => {
   const tg = (e.target as HTMLElement).tagName;
   if (tg === 'INPUT' || tg === 'SELECT') return;

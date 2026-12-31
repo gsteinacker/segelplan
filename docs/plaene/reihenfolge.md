@@ -13,14 +13,14 @@ ihn ausliefert. Sind alle Punkte eines Pakets abgehakt, wandert es als eine Zeil
 | **A** | Häuser und Dächer | 0 | fertig (2026-12-28) |
 | **B** | Stege, Brücken und Bauten im Wasser | 1 | B3 fertig (2026-12-31), offen B3a: zwei Stege ohne Beleg |
 | **C** | Schiffe und Wahrzeichen | 7 | Feuerschiff, Schlepper, Plattboden und Fähren fertig (2026-12-28) |
-| **D** | Startdialog, Hafen- und Bootswahl | 2 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
+| **D** | Startdialog, Hafen- und Bootswahl | 3 | seit 2026-12-28 für alle an; neue Idee D16: zum Nachbarhafen hinsegeln |
 | **E** | Boden, Ufer und Landschaft | 3 | E9 bis E11, E14 und E15 fertig; E20 Nachtlichter gebaut, Reste offen |
 | **F** | Häfen nach Fotos, Hafen für Hafen | 99 von 113 Häfen | nach A bis C, sonst doppelte Arbeit; [Fotoliste](fotos.md) |
 | **G** | Tiefen und Strom | 5 | wartet auf den Kartendienst der BAW |
 | **H** | Boote und Bedienung, Klang | 16 | |
 | **I** | Üben: Lektionen und Vorführungen | 7 | |
 | **J** | Tempo und ältere Geräte | 6 | begleitet alle anderen |
-| **K** | Werkzeuge und Regeln | 8 | K8 zuerst: Selbsttests in der CI |
+| **K** | Werkzeuge und Regeln | 7 | K8 zuerst: Selbsttests in der CI |
 | **L** | Große Themen | 7 | einzeln entscheiden; neue Idee L7: Reviere aus der Luft |
 | **M** | Wartet auf eine Antwort | 9 | M10, M11, M14 bis M16, M18, M20, M26 und M28 |
 | **O** | Übungen großartig machen | 6 | O1 läuft nebenbei, der Rest als eigenes Paket |
@@ -45,9 +45,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 
 | Schalter | Was | Ein | Aus | Entscheidet |
 |---|---|---|---|---|
-| `liegeplaetze` (für alle an seit 2026-12-31) | Ein Hafen, mehrere Liegeplätze: Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer, Bremerhaven je einmal in der Übersicht, Liegeplatz auf Kachel, Kartenpunkt und in der Startleiste | [lokal](http://localhost:5173/hafenkino/?probe=liegeplaetze), [live](https://auguste-von-orust.de/hafenkino/?probe=liegeplaetze) | [lokal](http://localhost:5173/hafenkino/?probe=-liegeplaetze), [live](https://auguste-von-orust.de/hafenkino/?probe=-liegeplaetze) | Eigner, spätestens 2027-01-29 |
 | `kais` (aus, seit 2026-12-31) | Flensburg ohne Wahl des Liegeplatzes: unter „Üben“ Längsseits und Ablegen an Schiffbrücke und Bohlwerk nebeneinander, die Box am Ostufer einmal; die Kachel führt an den richtigen Kai (F9b) | [lokal](http://localhost:5173/hafenkino/?hafen=flensburg&probe=kais), [live](https://auguste-von-orust.de/hafenkino/?hafen=flensburg&probe=kais) | [lokal](http://localhost:5173/hafenkino/?hafen=flensburg&probe=-kais), [live](https://auguste-von-orust.de/hafenkino/?hafen=flensburg&probe=-kais) | Eigner, spätestens 2027-01-30 |
-| `hafenkino-start` (seit 2026-12-30, für alle an seit 2026-12-31) | Neue Startseite des Hafenkinos (Prototyp D): Logo links, Leiste „Segelschule Auguste“ mit Segelschule, Segelplan, Kartentisch und „☕ Unterstützen“, Neuigkeiten als Reihe (Telefon: Kachel mit Blatt), Reihen „Übungen“ und „Törns“ | [lokal](http://localhost:5173/hafenkino/?probe=hafenkino-start), [live](https://auguste-von-orust.de/hafenkino/?probe=hafenkino-start) | [lokal](http://localhost:5173/hafenkino/?probe=-hafenkino-start), [live](https://auguste-von-orust.de/hafenkino/?probe=-hafenkino-start) | Eigner, nach Ansehen auf Rechner und Telefon, Tag und Nacht |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 
@@ -131,9 +129,10 @@ Deutschland gibt es keine eigene Bauweise. [Welcher Eintrag wo wirkt](../haefen-
 - [x] **D7 Suche** ohne Sonderzeichen
 - [x] **D8 Querformat und Rechner**
 - [ ] **D9 Auf echtem iPhone und Tablet prüfen.** Ton auf dem iPhone vom Nutzer bestätigt am 2026-12-29. Vorstufe steht seit 2026-12-28: `npx tsx scripts/safari-simulator.ts` öffnet die App in echtem Safari im Simulator, macht Bilder und meldet, was herausragt oder abgeschnitten ist (`--geraet="iPad …"`).
-  Offen: Querformat, neuer Startbildschirm, alle Fenster (N1) und Vorführungen (O1). Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
+  Neue Startseite auf dem iPhone vom Eigner abgenommen am 2026-12-31. Offen: Tablet und Querformat auf dem echten Gerät, alle Fenster (N1) und Vorführungen (O1). Tempo, Wärme und Speichergrenzen zeigt nur das echte Gerät.
 - [x] **D15 Kartentisch auf dem Smartphone** (2026-12-28): Das Feedback-Zeichen liegt nicht mehr über „Aufgaben“, die Leiste rollt und läuft rechts weich aus. Auf Touchgeräten nennen „Boje über Bord“ und „Rettungsring werfen“ keine Tasten mehr.
 - [x] **D10 Bilder neu aufnehmen** (2026-12-29, alle 115; das Boot steht nicht mehr in Stegen oder Steinen), sobald Dächer (A) und Stege (B) stimmen.
+- [x] **D19 Kopfleiste** (Wunsch vom 2026-12-31): in allen drei Apps das Logo ganz links, das Menü ☰ ganz rechts; auf dem Smartphone im Hafenkino ist das Logo wieder da.
 - [x] **D11 Zurück-Taste des Browsers** geht eine Ebene zurück, statt die Seite zu verlassen (2026-12-28).
 - [x] **D12 Datenschutzseite** nennt seit 2026-12-28 alles, was die Apps im Browser speichern.
 - [x] **D17 Kopfleiste bei mittlerer Breite:** Bei 900 px liegt der Schriftzug „Hafenkino“ unter dem Knopf „Von oben“ (gesehen 2026-12-28). **Behoben 2026-12-28:** Bis 1020 px bleibt nur der Anker stehen.
@@ -214,7 +213,7 @@ zwei Bilder ansehen, Quelle und Datum in `docs/data.md`, abhaken, den Hafen in [
 In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 
 **Zuerst, mit beantworteter Frage**
-- [ ] [Sønderborg Yachthafen][soenderborg] (6) – Hafenbüro, Café, Stege nah; fehlt Einfahrt vom Wasser, Hallen nur im Luftbild (F1)
+- [x] ✓ [Sønderborg Yachthafen][soenderborg] (6) – Hafenbüro, Café, Stege nah; fehlt Einfahrt vom Wasser, Hallen nur im Luftbild (F1)
 - [ ] [Marstal][marstal] (5) – Bonavista von der Seite, Werfthalle, Steinmole mit Holzkopf, feste Pfahlstege laut Text (F2)
 - [ ] [Svendborg Stadthafen][svendborg-stadt] (7) – Festmachen an Pfählen mit grünem Schild oder längsseits an Pollern, Kai gepflastert (F2)
 - [ ] [Hamburg][hamburg] (5) – Ponton schwimmt, Fingerstege, Häuserzeile Hafenstraße vom Wasser (F4)
@@ -279,7 +278,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
   **Gebaut 2026-12-29:** [Kongebro](https://auguste-von-orust.de/hafenkino/?hafen=kongebro) und [Palmižana](https://auguste-von-orust.de/hafenkino/?hafen=palmizana), [Harriersand](https://auguste-von-orust.de/hafenkino/?hafen=harriersand) als Flussinsel (Pagensand nicht: Naturschutzgebiet, Nebenelbe verschlickt). Offen: Ausflugslokal am Strand (Aussehen unbekannt), echte Tiefen der Weser, Strom am Ankerplatz (Ankerlieger schwojen im Modell nur nach dem Wind).
 - [x] **F9 Häfen in [Flensburg][flensburg] zusammenlegen?** (Frage vom 2026-12-28) Hafenspitze und [Museumshafen][flensburg-museum] lassen sich kaum trennen: Prüfen, ob ein Eintrag mit mehreren Liegeplätzen besser ist als zwei. Dabei auch die übrigen Doppel ansehen: [Faaborg][faaborg-stadt], [Middelfart][middelfart], [Svendborg][svendborg-stadt], Sønderborg, [Medemblik][medemblik], [Lemmer][lemmer-ort]. Alte Links müssen weiter führen.
   **Fertig 2026-12-31:** Schalter `liegeplaetze` für alle an: Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer und Bremerhaven je ein Hafen mit wählbarem Liegeplatz, alte Links führen auf den Liegeplatz. Gelting-Mole und Wackerballig fest zusammengelegt. Sønderborg bleibt zwei Häfen (eigene Szenen). Rumregatta nur noch am Bohlwerk, Zählung der Orte ohne doppelte Liegeplätze.
-- [ ] **F9a Schalter `liegeplaetze` ausbauen** (spätestens 2027-01-29): Schalter und den alten Weg (zwei Einträge in Listen) entfernen, Browser-Test auf eine Stellung kürzen. Erst nach dem Umbau der Tests.
+- [x] **F9a Schalter `liegeplaetze` ausbauen.** **Fertig 2026-12-31**, alter Weg und Test der alten Stellung sind weg. Dabei behoben: Die Ortssuche der neuen Startseite nannte Häfen mit mehreren Liegeplätzen doppelt (Flensburg).
 - [ ] **F9b Flensburg: beide Kais als Aufgaben** (Wunsch vom 2026-12-31: „am liebsten beide, unterschiedliche Aufgaben, unterschiedliche Kais“). **Gebaut 2026-12-31 hinter dem Schalter `kais` (aus), Weg B:** Die beiden Einträge bleiben intern, die Wahl des Liegeplatzes verschwindet; unter „Üben“ stehen Längsseits und Ablegen an der Schiffbrücke und am Bohlwerk nebeneinander, die Box am Ostufer und alle übrigen Aufgaben einmal (vom Haupteintrag). Test `hafenKais`. Offen: ansehen und entscheiden; bei Gefallen auf Svendborg, Middelfart und die übrigen Häfen mit Liegeplätzen ausweiten (Liste `KAI_HAEFEN` in `src/hafen/revierkarte.ts`).
 - [ ] **F9c Ein Hafeneintrag mit mehreren Kais (Weg A, später):** Statt eines zweiten Eintrags je Liegeplatz hat ein Hafen eine Liste von Kais und Boxen, jede mit eigener Aufgabe. Vorteile gegenüber Weg B:
   - Ein Hafen hat eine Kennung: keine doppelten Einträge in `plans/index.ts`, Startbildern, Dachformen, Schwimmstegen, Revierkarte und Tests, die jede Änderung zweimal brauchen.
@@ -371,7 +370,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] **K9 Sechs Tests nachts wieder aufnehmen** (`NACHTS_NICHT` in `scripts/testplan.ts`): auf das Ergebnis warten statt feste Zeiten.
 - [ ] **K10 Browser-Tests über 60 s kürzen:** `demoReviere`, `hafenLehrer`, `hafenEssen`, `hafenAufhaengen`, `hafenNeue`.
 - [ ] **K11 Ruckelt es, wenn Hinnerk und Fiete das erste Mal ins Bild kommen?** Rund 35 Netze entstehen in zwei Bildern; auf einem älteren Tablet messen, dann vorab laden (gehört zu J).
-- [ ] **K12 Schalter `hafenkino-start` ausbauen** (nach dem Ansehen auf Rechner und Telefon, spätestens 2027-01-29): alte Startseite, Test der alten Stellung, Eintrag und Bild `startbild` in „Was ist neu?“ überdenken. Zusammen mit F9a.
+- [x] **K12 Schalter `hafenkino-start` ausbauen.** **Fertig 2026-12-31**, auf dem iPhone vom Eigner abgenommen („top“). Der ältere Eintrag „Neuer Startbildschirm“ bleibt mit Bild in der Liste, steht aber nicht mehr vorn. Dabei behoben: Auf dem Tablet hochkant und dem Telefon quer waren die Namen der Apps in der Leiste abgeschnitten.
 
 ## L. Große Themen, einzeln entscheiden
 

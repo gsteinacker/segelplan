@@ -2,16 +2,14 @@
 // Unterzeile (Ort, Wind, Nacht) und Bild entstehen aus der Wahl. Dass es Hafen und Aufgabe gibt, prüft scripts/test-hafen.ts. Ohne DOM.
 import type { Belegung } from './belegung';
 import type { TaskId } from './harbor';
-import { an } from '../ui/schalter';
-import { HARBOR_LESSONS } from './lessons';
 import type { Windlage } from './kai';
 import type { TideLage } from './tide';
 
 export interface Toern {
-  art: 'Törn' | 'Aufgabe' | 'Lektion';
+  art: 'Törn' | 'Aufgabe';
   titel: string;
   hafen: string;
-  aufgabe?: TaskId; lektion?: string;
+  aufgabe?: TaskId;
   windKn?: number; zeit?: 'abend' | 'nacht'; belegung?: Belegung; tide?: TideLage; boot?: string;
   /** Wind zum Kai, sonst zufällig */ lage?: Windlage;
   /** Wellenhöhe (m), nur im Übungshafen */ see?: number;
@@ -134,10 +132,8 @@ export const TOERNS: Toern[] = [
   { art: 'Aufgabe', titel: 'An die Mooringboje', hafen: 'uebung', aufgabe: 'boje', windKn: 9 },
   { art: 'Aufgabe', titel: 'Ins Päckchen', hafen: 'uebung', aufgabe: 'paeckchen', windKn: 7 },
 ];
-/** alles, was gemischt wird: Törns, Aufgaben und jede Lektion */
-export const vorrat = (): Toern[] => [...TOERNS, ...HARBOR_LESSONS.filter((l) => !l.schalter || an(l.schalter)).map((l): Toern => ({ art: 'Lektion', titel: l.title, hafen: l.setup.hafen?.startsWith('schleuse') ? 'schleuse' : 'uebung', lektion: l.id }))];
 
-/** Stapel, der erst wieder von vorn anfängt, wenn alles einmal dran war. Je Zug kein Bild doppelt und höchstens eine Lektion */
+/** Stapel, der erst wieder von vorn anfängt, wenn alles einmal dran war. Je Zug kein Bild doppelt */
 export function mischer(alle: Toern[], zufall: () => number = Math.random) {
   let stapel: Toern[] = [];
   const neu = () => { const a = [...alle]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -146,7 +142,7 @@ export function mischer(alle: Toern[], zufall: () => number = Math.random) {
     for (let runde = 0; runde < 2 && zug.length < n; runde++) {
       for (let i = 0; i < stapel.length && zug.length < n;) {
         const t = stapel[i];
-        if (zug.some((z) => z.hafen === t.hafen || (z.art === 'Lektion' && t.art === 'Lektion'))) { i++; continue; }
+        if (zug.some((z) => z.hafen === t.hafen)) { i++; continue; }
         zug.push(t); stapel.splice(i, 1);
       }
       if (zug.length < n) stapel = [...stapel, ...neu().filter((t) => !zug.includes(t) && !stapel.includes(t))];

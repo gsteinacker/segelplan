@@ -148,7 +148,7 @@ export function startleiste(anfang: Wahl, o: StartleisteOpts) {
   const belSel = select<Belegung>('Belegung', BELEGUNGEN.map(([v, name]) => [v, name] as [Belegung, string]), w.belegung, (v) => setze({ belegung: v }));
   belSel.root.classList.add('sl-belegung');
   belSel.root.querySelector('select')!.title = 'Wie voll der Hafen ist. Die Boote sind erfunden (Modell), der Weg zum Liegeplatz bleibt frei.';
-  // Prototyp (Schalter „liegeplaetze“): ein Hafen, mehrere Liegeplätze in derselben Szene
+  // ein Hafen, mehrere Liegeplätze in derselben Szene
   const platzSel = select<string>('Liegeplatz', [], w.hafen, (v) => setze({ hafen: v }));
   platzSel.root.classList.add('sl-liegeplatz');
   const ortFeld = el('div', { class: 'sl-ort' }, platzSel.root, belSel.root);

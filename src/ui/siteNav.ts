@@ -1,4 +1,4 @@
-// Menü links in der Kopfleiste aller Apps, nach Nähe sortiert: Segelschule und ihre Apps, dann Neues, Hilfe, Feedback und
+// Menü ganz rechts in der Kopfleiste aller Apps, nach Nähe sortiert: Segelschule und ihre Apps, dann Neues, Hilfe, Feedback und
 // Unterstützung, unten die Auguste-Webseite und die Pflichtangaben. Die Karten des Kartentischs wählt man dort in der Kopfleiste.
 // Auf der Auguste-Webseite (Build im Modus „auguste“) stehen statt des einen Verweises die Seiten der Webseite, und der Knopf
 // heißt „Auguste von Orust ☰“; sonst nur ☰.

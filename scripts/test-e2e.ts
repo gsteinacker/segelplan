@@ -965,6 +965,16 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(m.h > 200 && m.vorn, `390px, ${app}: Menü ☰ liegt sichtbar obenauf (${JSON.stringify(m)})`);
       await h.close();
     }
+    // Kopfleiste überall gleich: Logo ganz links, Menü ☰ ganz rechts im Bild, auch wo die Leiste rollt; das Menü ragt nicht hinaus
+    await Promise.all(['segelplan/', 'hafenkino/?hafen=marstal', 'kartentisch/'].map(async (app) => { for (const [w, h] of [[390, 844], [740, 900], [960, 800], [1280, 800]] as const) {
+      const q = await (await browser.createBrowserContext()).newPage(); await q.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      await q.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; });
+      await q.goto(base + app, { waitUntil: 'load' }); await q.waitForSelector('.sitenav-btn'); await q.waitForFunction(() => !document.getElementById('laden'));
+      const k = await q.evaluate(() => { const g = (e: Element) => e.getBoundingClientRect(), alle = [...document.querySelectorAll<HTMLElement>('#topbar > *')].filter((e) => e.offsetWidth && !e.classList.contains('grow') && e.id !== 'busy'), logo = g(document.querySelector('#topbar .logo')!);
+        const l = { logo: logo.left, breit: logo.width, links: Math.min(...alle.filter((e) => !e.classList.contains('brand')).map((e) => g(e).left)), knopf: g(document.querySelector('.sitenav-btn')!).right }; (document.querySelector('.sitenav-btn') as HTMLElement).click(); const m = g(document.querySelector('.sitenav-menu')!); return { ...l, menue: [m.left, m.right] }; });
+      ok(k.breit > 10 && k.logo < 40 && k.logo + k.breit <= k.links + 1 && k.knopf > w - 40 && k.knopf <= w && k.menue[0] >= 0 && k.menue[1] <= w, `${w}px, ${app}: Logo ganz links, Menü ☰ ganz rechts (${JSON.stringify(k)})`);
+      await q.close();
+    } }));
     // vom Hafenkino über das Menü zu „Was ist neu?“: die Liste steht offen da
     await page.goto(base + 'hafenkino/', { waitUntil: 'networkidle0' });
     await page.evaluate(() => { (document.querySelector('.sitenav-btn') as HTMLButtonElement).click(); });
@@ -2198,14 +2208,14 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenStartseiteNeu() {
-    // Schalter „hafenkino-start“: an mit Leiste der Segelschule (ohne Hilfe, mit Spende), Neuigkeiten als Reihe bzw. Kachel mit Blatt, Übungen und Törns in Reihen; aus wie bisher.
-    // Das Logo im Spiel führt in beiden Stellungen auf die Startseite
-    for (const ein of [true, false]) for (const [w, h] of [[1280, 800], [390, 844]] as const) {
-      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Startseite ${ein ? 'neu' : 'alt'} ${w}px`;
+    // Leiste der Segelschule (ohne Hilfe, mit Spende), Neuigkeiten als Reihe bzw. Kachel mit Blatt, Übungen und Törns in Reihen. 820 px (Tablet hochkant): Namen der Apps ganz zu lesen.
+    // Das Logo im Spiel führt auf die Startseite
+    for (const [w, h] of [[1280, 800], [820, 1180], [390, 844]] as const) {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = `Startseite ${w}px`;
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/${ein ? '' : '?probe=-hafenkino-start'}`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       await page.waitForSelector('#startbild .sb-revier');
       const s = await page.evaluate(() => {
@@ -2215,27 +2225,25 @@ const TESTS: Record<string, () => Promise<void>> = {
         return { leiste: sicht(r.querySelector('.sb-schule')), apps, hilfe: !!r.querySelector('.sb-schule a[href*="hilfe"]'), spende: spende ? `${spende.target}|${spende.rel}|${spende.href.includes('paypal')}` : '',
           logo: r.querySelector<HTMLAnchorElement>('h1 .sb-logo')?.getAttribute('href') ?? '', reihe: r.querySelectorAll('.sb-neues .sb-neu').length, reiheSicht: sicht(r.querySelector('.sb-neues')),
           kachel: sicht(r.querySelector('.sb-neukachel')), erste: r.querySelector('.sb-uebreihe .sb-k.erste b')?.textContent ?? '', toerns: [...r.querySelectorAll<HTMLElement>('.sb-toerns .sb-marke')].every((m) => m.textContent === 'Törn'),
-          breiter: r.scrollWidth - r.clientWidth, ragt: [...r.querySelectorAll<HTMLElement>('.sb-app')].filter((k) => [...k.querySelectorAll('b, small')].some((t) => t.getBoundingClientRect().right > k.getBoundingClientRect().right)).length, alt: sicht(r.querySelector('.sb-vorschlaege')),
+          breiter: r.scrollWidth - r.clientWidth, ragt: [...r.querySelectorAll<HTMLElement>('.sb-app')].filter((k) => [...k.querySelectorAll('b, small')].some((t) => t.getBoundingClientRect().right > k.getBoundingClientRect().right)).length, gekuerzt: [...r.querySelectorAll<HTMLElement>('.sb-app b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent).join(),
           enno: r.querySelectorAll('.sb-uebreihe .sb-k.enno[data-lektion]').length, hafenreihe: [...r.querySelectorAll<HTMLElement>('.sb-hafenreihe .sb-marke')].every((m) => m.textContent === 'Im Hafen') && r.querySelectorAll('.sb-hafenreihe .sb-k').length >= 8,
           zumUeben: [...r.querySelectorAll('h2')].some((h) => h.textContent === 'Zum Üben'), foerdeby: r.querySelector('.sb-reviere .sb-foerdeby b')?.textContent ?? '', plaetze: [...r.querySelectorAll('.sb-reviere .sb-platz')].map((b) => b.textContent).join(),
           neuLink: r.querySelector<HTMLAnchorElement>('.sb-neubereich .sb-h a')?.getAttribute('href') ?? '' };
       });
-      if (ein) {
-        ok(s.leiste && s.apps.join() === '/segelschule/,/segelplan/,/kartentisch/' && !s.hilfe && s.spende === '_blank|noopener|true', `${wo}: Leiste mit drei Apps, ohne Hilfe, Spende im neuen Tab (${JSON.stringify(s.apps)}, ${s.spende})`);
-        ok(s.enno >= 10 && s.hafenreihe && !s.zumUeben && s.foerdeby === 'Segelschule Auguste\nFördeby' && s.plaetze === 'Übungshafen,Schleuse' && s.neuLink.endsWith('segelschule/?von=hafenkino#neues-liste'), `${wo}: Reihen „Lernen mit Enno“ und „Üben in echten Häfen“, Fördeby bei den Revieren, ohne „Zum Üben“ (${JSON.stringify({ enno: s.enno, hafenreihe: s.hafenreihe, zumUeben: s.zumUeben, foerdeby: s.foerdeby, plaetze: s.plaetze, neuLink: s.neuLink })})`);
-        ok(s.logo === '/hafenkino/' && s.erste === 'Erste Fahrt im Übungshafen' && s.toerns && s.breiter <= 0 && !s.ragt && !s.alt, `${wo}: Logo, Übungen mit erster Fahrt, nur Törns in der Törnreihe, nichts ragt hinaus`);
-        const hk = NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild).length;
-        ok(w < 500 ? s.kachel && !s.reiheSicht : s.reiheSicht && s.reihe === Math.min(6, hk) && !s.kachel, `${wo}: Neuigkeiten als ${w < 500 ? 'Kachel' : `Reihe (${s.reihe})`}`);
-        if (w < 500) {
-          await page.click('.sb-neukachel'); await sleep(300);
-          const b = await page.evaluate(() => { const sh = document.querySelector<HTMLElement>('.sb-sheet')!; return { auf: !sh.hidden && sh.offsetHeight > 200, n: sh.querySelectorAll('li').length, fokus: sh.contains(document.activeElement), fremd: [...sh.querySelectorAll<HTMLElement>('li')].filter((l) => !l.dataset.app!.startsWith('Hafenkino')).length, weitere: document.querySelector('.sb-neukachel small')?.textContent }; });
-          ok(b.auf && b.n === Math.min(5, hk) && !b.fremd && b.fokus && b.weitere === `und ${Math.min(5, hk) - 1} weitere`, `${wo}: Blatt mit den letzten 5, Fokus darin, Zahl stimmig (${JSON.stringify(b)})`);
-          await page.keyboard.press('Escape'); await sleep(200);
-          ok(await page.evaluate(() => document.querySelector<HTMLElement>('.sb-sheet')!.hidden && document.activeElement?.classList.contains('sb-neukachel') && !document.getElementById('startbild')!.hidden), `${wo}: Escape schließt das Blatt, Fokus zurück, Überblick bleibt`);
-        }
-      } else ok(!s.leiste && !s.logo && !s.kachel && !s.reiheSicht && s.alt, `${wo}: alte Startseite unverändert`);
+      ok(s.leiste && s.apps.join() === '/segelschule/,/segelplan/,/kartentisch/' && !s.hilfe && s.spende === '_blank|noopener|true', `${wo}: Leiste mit drei Apps, ohne Hilfe, Spende im neuen Tab (${JSON.stringify(s.apps)}, ${s.spende})`);
+      ok(s.enno >= 10 && s.hafenreihe && !s.zumUeben && s.foerdeby === 'Segelschule Auguste\nFördeby' && s.plaetze === 'Übungshafen,Schleuse' && s.neuLink.endsWith('segelschule/?von=hafenkino#neues-liste'), `${wo}: Reihen „Lernen mit Enno“ und „Üben in echten Häfen“, Fördeby bei den Revieren, ohne „Zum Üben“ (${JSON.stringify({ enno: s.enno, hafenreihe: s.hafenreihe, zumUeben: s.zumUeben, foerdeby: s.foerdeby, plaetze: s.plaetze, neuLink: s.neuLink })})`);
+      ok(s.logo === '/hafenkino/' && s.erste === 'Erste Fahrt im Übungshafen' && s.toerns && s.breiter <= 0 && !s.ragt && !s.gekuerzt, `${wo}: Logo, Übungen mit erster Fahrt, nur Törns in der Törnreihe, nichts ragt hinaus oder ist gekürzt (${s.gekuerzt})`);
+      const hk = NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild).length;
+      ok(w < 500 ? s.kachel && !s.reiheSicht : s.reiheSicht && s.reihe === Math.min(6, hk) && !s.kachel, `${wo}: Neuigkeiten als ${w < 500 ? 'Kachel' : `Reihe (${s.reihe})`}`);
+      if (w < 500) {
+        await page.click('.sb-neukachel'); await sleep(300);
+        const b = await page.evaluate(() => { const sh = document.querySelector<HTMLElement>('.sb-sheet')!; return { auf: !sh.hidden && sh.offsetHeight > 200, n: sh.querySelectorAll('li').length, fokus: sh.contains(document.activeElement), fremd: [...sh.querySelectorAll<HTMLElement>('li')].filter((l) => !l.dataset.app!.startsWith('Hafenkino')).length, weitere: document.querySelector('.sb-neukachel small')?.textContent }; });
+        ok(b.auf && b.n === Math.min(5, hk) && !b.fremd && b.fokus && b.weitere === `und ${Math.min(5, hk) - 1} weitere`, `${wo}: Blatt mit den letzten 5, Fokus darin, Zahl stimmig (${JSON.stringify(b)})`);
+        await page.keyboard.press('Escape'); await sleep(200);
+        ok(await page.evaluate(() => document.querySelector<HTMLElement>('.sb-sheet')!.hidden && document.activeElement?.classList.contains('sb-neukachel') && !document.getElementById('startbild')!.hidden), `${wo}: Escape schließt das Blatt, Fokus zurück, Überblick bleibt`);
+      }
       // Logo im Spiel: Überblick über den Hafen, „Zum Hafen ›“ wieder zurück
-      await page.evaluate((ein) => document.querySelector<HTMLElement>(ein ? '#startbild .sb-reviere [data-hafen=uebung]' : '#startbild .sb-raster [data-hafen]')!.click(), ein);
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-reviere [data-hafen=uebung]')!.click());
       await page.waitForFunction(() => { const b = document.querySelector<HTMLButtonElement>('#startdock .los'); return b && !b.disabled && document.getElementById('wechselbild')!.hidden; }, { timeout: 60000 });
       await page.evaluate(() => document.querySelector<HTMLElement>('#startdock .los')!.click());
       await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(500);
@@ -2942,16 +2950,18 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenLiegeplaetze() {
-    // Schalter „liegeplaetze“ (ADR 0042): ausgeschaltet zwei Häfen wie früher; eingeschaltet (Voreinstellung) Flensburg einmal, Liegeplatz auf Kachel und Kartenpunkt wählbar
-    for (const probe of ['&probe=-liegeplaetze', '']) {
+    // Ein Hafen, mehrere Liegeplätze: Flensburg steht einmal in Suche, Revier und Karte, der Liegeplatz ist auf Kachel und Kartenpunkt wählbar
+    {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1280, height: 800 });
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352${probe}`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       await page.waitForSelector('[data-revier=foerde]');
+      const treffer = await page.evaluate(() => { const f = document.querySelector<HTMLInputElement>('.sb-suche')!; f.value = 'Flensburg'; f.dispatchEvent(new Event('input')); const l = [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster .sb-k[data-hafen^=flensburg]')].filter((k) => k.offsetHeight).map((k) => k.dataset.hafen).join(); f.value = ''; f.dispatchEvent(new Event('input')); return l; });
+      ok(treffer === 'flensburg', `Suche nennt Flensburg einmal (${treffer})`);
       await page.evaluate(() => document.querySelector<HTMLElement>('[data-revier=foerde]')!.click());
       await page.waitForSelector('.sb-grosskarte .rk-punkt'); await sleep(300);
       const s = await page.evaluate(() => ({
@@ -2959,13 +2969,12 @@ const TESTS: Record<string, () => Promise<void>> = {
         punkte: document.querySelectorAll('.rk-punkt[data-hafen^=flensburg]').length,
         plaetze: [...document.querySelectorAll('.sb-blatt .sb-platz')].map((b) => b.textContent).join(),
       }));
-      if (probe) { ok(s.kacheln === 'flensburg,flensburg-museum' && s.punkte === 2 && !s.plaetze, `aus: zwei Häfen wie bisher (${JSON.stringify(s)})`); await page.close(); continue; }
-      ok(s.kacheln === 'flensburg' && s.punkte === 1 && s.plaetze === 'Hafenspitze,Museumshafen', `an: ein Hafen mit zwei Liegeplätzen (${JSON.stringify(s)})`);
+      ok(s.kacheln === 'flensburg' && s.punkte === 1 && s.plaetze === 'Hafenspitze,Museumshafen', `ein Hafen mit zwei Liegeplätzen (${JSON.stringify(s)})`);
       const menue = await page.evaluate(() => { document.querySelector<HTMLElement>('.rk-punkt[data-hafen=flensburg]')!.click(); return [...document.querySelectorAll('.rk-plaetze .sb-platz')].map((b) => b.textContent).join(); });
-      ok(menue === 'Hafenspitze,Museumshafen', `an: Kartenpunkt zeigt die Liegeplätze (${menue})`);
+      ok(menue === 'Hafenspitze,Museumshafen', `Kartenpunkt zeigt die Liegeplätze (${menue})`);
       await page.evaluate(() => document.querySelector<HTMLElement>('.sb-blatt .sb-platz[data-platz=flensburg-museum]')!.click());
       await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'flensburg-museum', { timeout: 30000 });
-      ok(true, 'an: Liegeplatz auf der Kachel führt in den Museumshafen');
+      ok(true, 'Liegeplatz auf der Kachel führt in den Museumshafen');
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();
     }

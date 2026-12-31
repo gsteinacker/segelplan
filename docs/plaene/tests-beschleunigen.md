@@ -54,6 +54,6 @@ oder was für die App als Ganzes steht. Aufnehmen mit `npm run screenshots -- <n
 - [x] `hafenkino.webp` (Kachel auf der Startseite, 2026-12-23): älter als das neue Wasser, Enno und die neue Leiste. **Zuerst**
 - [x] `segelplan.webp` (Kachel, 2026-12-23): älter als Diagnose und Aufgaben, mit dem heutigen Stand vergleichen
 - [x] `neues/revierkarte.webp` (2026-12-26): zeigt die alte Liste mit Karte, heute Revierkarte im Überblick
-- [ ] `neues/startbild.webp` (2026-12-28): frühere Startseite; mit dem Ausbau von `hafenkino-start` Eintrag und Bild überdenken
+- [x] `neues/startbild.webp` (2026-12-28): frühere Startseite; bleibt als Stand ihres Tages, steht aber nicht mehr vorn
 - [x] Fotos der Häfen und Boote: Stichprobe Marstal, im Abendlicht weiterhin gut. Nicht alle neu, nur bei Änderungen am Hafen (`startbilder.ts veraltet`)
 - `kartentisch.webp`: in Ordnung
