@@ -490,6 +490,9 @@ const FLENSBURG_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
 const ELBE: Land[] = ['DE', 'DE', 'DE', 'DE', 'DE', 'NL', 'DK'];
 /** Altstädte an Elbe und Weser: Backstein und heller Putz (welches Haus welche Farbe trägt, ist erfunden) */
 const ELBE_FARBEN: [string, string][] = [['#9a5540', '#9c5038'], ['#efeae0', '#a65a3c'], ['#a5553f', '#4e4b4a'], ['#e8dcc0', '#9c5038'], ['#8f4a38', '#8c4a36'], ['#d8d5cc', '#a65a3c']];
+/** Hamburger Innenstadt, Neustadt und St. Pauli nach Fotos (Wikimedia Commons: City-Sporthafen mit LV13, Landungsbrücken 2025, Hafenstraße 2015; gesehen 2026-12-31):
+ *  Backstein und heller Putz unter dunklen Dächern, dazwischen Sandstein; welches Haus welche Farbe trägt, ist erfunden */
+const HAMBURG_FARBEN: [string, string][] = [['#8f4a38', '#4e4b4a'], ['#9c5540', '#5a5d60'], ['#e9e4d8', '#4e5254'], ['#c9b48e', '#5a5d60'], ['#a3543f', '#4e4b4a'], ['#ded6c4', '#6d6f70']];
 /** Lagen und die Höhe der Elbphilharmonie aus OpenStreetMap; Turmhöhen (Michel 132 m, St. Petri 132 m, St. Katharinen 117 m) gerundet, geprüft an OpenStreetMap und Wikipedia (2026-12-29), Bauformen vereinfacht */
 const HAMBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'elbphilharmonie', x: 345, y: -350, psiDeg: 0, h1: 37, h: 110, pts: [[281, -326], [388, -318], [389, -325], [392, -362], [395, -400], [282, -347]] },
@@ -515,11 +518,19 @@ const HAMBURG_BAUTEN: Wahrzeichen[] = [
   { art: 'wasserschloss', x: 1403.5, y: 117.5, psiDeg: 26.6 },
   // Kesselhaus: zwei stählerne Schornsteine, 40 m (OpenStreetMap)
   ...[[753.3, -127.7], [785.3, -124.5]].map(([x, y]) => ({ art: 'schaft' as const, x, y, psiDeg: 0 as const, r: 0.95, h: 40, farbe: '#9aa0a2' })),
+  // Columbus-Haus des Hanseatic Trade Center: gläserner Rundturm 74–79 m, Antenne bis 100 m (Gebäudeteile in OpenStreetMap; hamburgausflug.de nennt 105 m), Farbe nach Foto.
+  // Offen: das Backsteinhochhaus daneben (68 m, 23 Geschosse) – kein Baustein für ein Hochhaus aus Backstein mit Flachdach
+  { art: 'schaft', x: 355, y: -174, psiDeg: 0, r: 7.6, h: 79, farbe: '#a7b3b8', kopf: { r: 4.2, h: 2.5, farbe: '#c9c7ba' } },
+  { art: 'schaft', x: 355, y: -174, psiDeg: 0, r: 0.5, h: 100, farbe: '#b9bdbf' },
 ];
 /** Block H, Parkhaus und Nachbarn der Speicherstadt mit verwinkeltem Grundriss: roter Backstein; Lage und Höhen aus OpenStreetMap, Farben nach dem Gesamteindruck. Die Zeilen selbst baut `speicher` in HAMBURG_BAUTEN */
 const SPEICHERSTADT: NonNullable<PlanConfig['einzelhaus']> = [
   ...[[998, -15, 24], [1015, 0, 24], [1024, -11, 24], [1034, 11, 24], [1047, -4, 24], [1011, -96, 24], [1080, -76, 24], [487, -155, 20], [1044, -38, 9]].map(([x, y, h], i) => ({ x, y, r: 6, wand: i % 2 ? '#8f4433' : '#9c4a36', dach: i < 7 ? '#6f9484' : '#5d6260', h })),
   { x: 772, y: -130, r: 6, wand: '#8f4433', dach: '#4e5254', h: 8 }, // Kesselhaus, die beiden Schornsteine stehen in HAMBURG_BAUTEN
+  // Hanseatic Trade Center und Kehrwiederspitze, vom Sporthafen aus die Wand im Osten: Backstein, 7–8 Geschosse, 22–25 m; der helle Riegel davor 28–30 m.
+  // Höhen und Material aus den Gebäudeteilen in OpenStreetMap (der Import kennt nur den Umriss), Farben nach dem Foto „City Sporthafen Hamburg mit LV13“ (Wikimedia Commons, gesehen 2026-12-31)
+  { x: 366, y: -113, wand: '#8f4433', dach: '#4e5254', h: 24, halle: false }, { x: 365, y: -173, wand: '#94705a', dach: '#4e5254', h: 22, halle: false },
+  { x: 328, y: -233, wand: '#d8cdb8', dach: '#6d6f70', h: 29, halle: false },
 ];
 /** Lage aus OpenStreetMap. Feuerschiff LV 13 (Trinity House, Philip & Son, Dartmouth 1952) im Sporthafen: Bug nach Westen; Maße des Schwesterschiffs LV 15, 41,85 × 7,62 m
  *  (nationalhistoricships.org.uk, gelesen 2026-12-28), Turm, Masten und Farben nach Fotos geschätzt */
@@ -2371,7 +2382,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   // ── Elbe und Weser ──────────────────────────────────────────────────
   {
-    id: 'hamburg', name: 'Hamburg (City-Sporthafen)', land: 'DE', laden: () => import('./hamburg.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schutz: 260, einzelhaus: SPEICHERSTADT, wahrzeichen: HAMBURG_BAUTEN, schiffe: HAMBURG_SCHIFFE,
+    id: 'hamburg', name: 'Hamburg (City-Sporthafen)', land: 'DE', laden: () => import('./hamburg.json'), dunst: 0.0005, flaggen: ELBE, geschosse: [4, 6], schutz: 260, einzelhaus: SPEICHERSTADT, hausfarben: HAMBURG_FARBEN, wahrzeichen: HAMBURG_BAUTEN, schiffe: HAMBURG_SCHIFFE,
     // von der Norderelbe zwischen Überseebrücke und Elbphilharmonie auf die Ostseite des Hafens
     // Yachten liegen nur im Sporthafen, nicht an den Kaimauern und Pontons ringsum
     ohnePlaetze: [/* zuletzt in Stufen die Außenseite des schrägen Pontons, dort zieht der Strom */ { x0: 230, y0: -900, x1: 1300, y1: 900 }, { x0: -1300, y0: -900, x1: -60, y1: 900 }, { x0: -60, y0: -900, x1: 230, y1: -182 }, { x0: 178, y0: -182, x1: 230, y1: -80 }, ...Array.from({ length: 15 }, (_, i) => ({ x0: -50 + i * 10, y0: -182, x1: -40 + i * 10, y1: -117 - i * 4.5 }))],
