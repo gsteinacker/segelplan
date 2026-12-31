@@ -1178,6 +1178,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'vis', stadtkai: true, name: 'Vis', land: 'HR', kueste: 'fels', laden: () => import('./vis.json'), geschosse: [2, 3], liegen: 'muring', schutz: 500, dunst: 0.0005,
+    // Nach Fotos der Riva und der Stadt vom Wasser (commons.wikimedia.org, „Vis Harbour, Croatia“; skipperguide.de „Vis“, gesehen 2026-12-31): graue und cremefarbene
+    // Steinhäuser, einzelne weiß verputzt, dazu das rote Hrvatski Dom an der Riva; Ziegel orangerot. Anteile abgeschätzt, welches Haus rot ist, erfunden
+    hausfarben: [['#d8cfbb', '#b8603e'], ['#c9c0ad', '#a9583c'], ['#e6dfcf', '#c06a42'], ['#bdb3a0', '#9c5a44'], ['#efebe2', '#b8603e'], ['#d1c6ae', '#a9583c'], ['#c4bba8', '#c06a42'], ['#e0d6bf', '#9c5a44'], ['#b8574a', '#a9583c'], ['#dcd4c2', '#b8603e']],
     // von Nordosten in die Bucht Sv. Juraj, an der Halbinsel Prirovo vorbei zur Riva (Luka) oder nach Kut. An der Riva 3 bis 4 m (cruiserswiki.org, gelesen 2026-12-27);
     // für Kut nennen Quellen 1,5 bis 4,5 m, hier Richtwert. Linien und Breiten geschätzt
     start: { x: 620, y: 330, psiDeg: -135 },

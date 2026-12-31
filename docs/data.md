@@ -272,6 +272,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Sv. Eufemija in Rovinj, den Türmen von Rab und Sv. Martin in Vrsar. Angenommen ist die Lage des Kirchturms in Mali Lošinj. Der trockene Boden mit Kalkflecken ist erfunden.
 - **Adria, Häuser nach Fotos** (nur als Vorlage, gesehen 2026-12-31; welches Haus welche Farbe trägt, ist erfunden):
   Hvar: Kalkstein, Putz und Ziegel nach Wikimedia Commons („Into the Port of Hvar Town“, „Hvar-harbour-panorama-1“).
+  Vis: graue und cremefarbene Steinhäuser, rotes Hrvatski Dom (Wikimedia Commons „Vis Harbour, Croatia“, skipperguide.de „Vis“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 

@@ -223,7 +223,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] [Norderney][norderney] (6) – Schwimmstege mit Holzbelag und Fingern an Pfählen, Fähranleger (F7)
 - [ ] [Flensburg][flensburg] (7) – Westufer an der Schiffbrücke vom Wasser, Bohlwerk nur vom Steg
 - [ ] [Helgoland][helgoland] (5) – Drohnenbild Südhafen, Päckchenliegen; fehlt Schule, Einfahrt (F7)
-- [ ] ✓ [Hvar][hvar] (5), [Vis][vis] (6), [Mali Lošinj][losinj] (4), [Dubrovnik][dubrovnik] (4) – Hafenfront bei Tag für die Hausfarben (E5, M15)
+- [ ] ✓ [Hvar][hvar] (5), ✓ [Vis][vis] (6), [Mali Lošinj][losinj] (4), [Dubrovnik][dubrovnik] (4) – Hafenfront bei Tag für die Hausfarben (E5, M15)
 - [ ] [Korčula][korcula] (8) – Westhafen ohne Muring, eigener Anker, Heck zum Kai; Osthafen (ACI, Stadtkai Ost) mit Muring
 - [ ] [Rab][rab] (4) – Marina Schwimmstege, Stadthafen fester Steinkai mit Muring
 - [ ] [Trogir][trogir] (9) – Riva ist Kaimauer ohne Mole, Quader rund 0,5–1 m, Kai 0,6–0,8 m hoch (geschätzt); fehlt Einfahrt bei Nacht

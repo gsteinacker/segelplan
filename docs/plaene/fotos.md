@@ -1,6 +1,6 @@
 # Fotoliste: welche Bilder helfen
 
-Stand 2026-12-28. 113 Häfen, davon 15 nach Fotos überarbeitet, 98 offen. Lage, Grundrisse und Stege kommen überall aus der Karte; Farben, Fassaden, Höhen und vieles am Kai sind in den offenen Häfen geschätzt.
+Stand 2026-12-28. 113 Häfen, davon 16 nach Fotos überarbeitet, 97 offen. Lage, Grundrisse und Stege kommen überall aus der Karte; Farben, Fassaden, Höhen und vieles am Kai sind in den offenen Häfen geschätzt.
 Gehört zu Paket F in [reihenfolge.md](reihenfolge.md). Fotos dienen nur als Vorlage und kommen nicht in die App ([Ablauf](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen)).
 
 ## Vier Bilder reichen je Hafen
@@ -25,7 +25,6 @@ Handyfotos genügen, auch alte. Gesichter und Kennzeichen sind egal, weil nichts
 | [Norderney](https://auguste-von-orust.de/hafenkino/?hafen=norderney) | Häuser am Hafen, Fähranleger |
 | [Flensburg (Hafenspitze)](https://auguste-von-orust.de/hafenkino/?hafen=flensburg) | Schiffbrücke und Bohlwerk vom Wasser, Farben der Häuser |
 | [Korčula](https://auguste-von-orust.de/hafenkino/?hafen=korcula) | Altstadt bei Tageslicht, Liegeplätze im West- und Osthafen: Wo liegen Muringleinen? (M11, M15) |
-| [Vis](https://auguste-von-orust.de/hafenkino/?hafen=vis) | Hafenfront bei Tageslicht (M15) |
 | [Rab](https://auguste-von-orust.de/hafenkino/?hafen=rab) | Hafenfront bei Tageslicht (M15), Stege: fest oder schwimmend? (M20) |
 | [Mali Lošinj](https://auguste-von-orust.de/hafenkino/?hafen=losinj) | Hafenfront bei Tageslicht (M15) |
 | [Dubrovnik, vor dem alten Hafen (Ankerplatz)](https://auguste-von-orust.de/hafenkino/?hafen=dubrovnik) | Alter Hafen bei Tageslicht (M15) |
@@ -54,4 +53,4 @@ Hier helfen die vier Bilder von oben, ohne bestimmte Frage.
 
 ## Fertig nach Fotos
 
-[Birkholm](https://auguste-von-orust.de/hafenkino/?hafen=birkholm) · [Bagenkop](https://auguste-von-orust.de/hafenkino/?hafen=bagenkop) · [Korshavn (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=korshavn) · [Lindelse Nor (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=lindelse) · [Lyø](https://auguste-von-orust.de/hafenkino/?hafen=lyoe) · [Dyvig (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=dyvig) · [Troense](https://auguste-von-orust.de/hafenkino/?hafen=troense) · [Thurø Bund (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=thuroebund) · [Ærøskøbing](https://auguste-von-orust.de/hafenkino/?hafen=aeroeskoebing) · [Faaborg (Westbecken)](https://auguste-von-orust.de/hafenkino/?hafen=faaborg) · [Faaborg (Stadthafen)](https://auguste-von-orust.de/hafenkino/?hafen=faaborg-stadt) · [Sønderborg (Stadthafen)](https://auguste-von-orust.de/hafenkino/?hafen=soenderborg-stadt) · [Ochseninseln](https://auguste-von-orust.de/hafenkino/?hafen=ochseninseln) · [Langballigau](https://auguste-von-orust.de/hafenkino/?hafen=langballigau) · [Hvar](https://auguste-von-orust.de/hafenkino/?hafen=hvar)
+[Birkholm](https://auguste-von-orust.de/hafenkino/?hafen=birkholm) · [Bagenkop](https://auguste-von-orust.de/hafenkino/?hafen=bagenkop) · [Korshavn (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=korshavn) · [Lindelse Nor (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=lindelse) · [Lyø](https://auguste-von-orust.de/hafenkino/?hafen=lyoe) · [Dyvig (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=dyvig) · [Troense](https://auguste-von-orust.de/hafenkino/?hafen=troense) · [Thurø Bund (Ankerbucht)](https://auguste-von-orust.de/hafenkino/?hafen=thuroebund) · [Ærøskøbing](https://auguste-von-orust.de/hafenkino/?hafen=aeroeskoebing) · [Faaborg (Westbecken)](https://auguste-von-orust.de/hafenkino/?hafen=faaborg) · [Faaborg (Stadthafen)](https://auguste-von-orust.de/hafenkino/?hafen=faaborg-stadt) · [Sønderborg (Stadthafen)](https://auguste-von-orust.de/hafenkino/?hafen=soenderborg-stadt) · [Ochseninseln](https://auguste-von-orust.de/hafenkino/?hafen=ochseninseln) · [Langballigau](https://auguste-von-orust.de/hafenkino/?hafen=langballigau) · [Hvar](https://auguste-von-orust.de/hafenkino/?hafen=hvar) · [Vis](https://auguste-von-orust.de/hafenkino/?hafen=vis)
