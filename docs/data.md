@@ -205,6 +205,8 @@ npx tsx scripts/import-harbors.ts [id …]
 - **Wahrzeichen am IJsselmeer und im Watt** (`wahrzeichen`): Lage und Umrisse aus OpenStreetMap. Molenfeuer von Stavoren (7 m, Feuer auf 8 m, gebändert) und der goldfarbene Gitterturm in Lemmer (19 m, Nachbau
   von 1993) nach dem Leuchtturmverzeichnis von R. Rowlett (ibiblio.org/lighthouse). Zuiderkerk Enkhuizen rund 75 m, Bonifaciuskerk Medemblik rund 63 m und Grote Kerk Hoorn rund 60 m nach veröffentlichten, teils
   schwach belegten Angaben. Alle anderen Höhen, die Aufteilung der Türme und die Kuppel der Koepelkerk sind geschätzt. Naturufer dort ohne Findlinge; Schilf in Lemmer, Stavoren und Hindeloopen (Verteilung erfunden).
+- **Niederländische Häfen nach Fotos** (Wikimedia Commons und Hafenseiten, nur als Vorlage, gesehen 2026-12-31; Fundstellen im Kommentar am Hafen). Die Häuser kommen aus 3DBAG, ihre Farben nach Baujahr; nachgebaut sind nur Wahrzeichen, Schiffe und Molen.
+  Hoorn: Hoofdtoren aus Backstein mit hellem Glockentürmchen (Höhe geschätzt).
 - **Naturufer an der Tide**: Sand, darunter Schlick bis unter Niedrigwasser, ohne Schilf und Findlinge (Modell); Gefälle und Breite geschätzt.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
