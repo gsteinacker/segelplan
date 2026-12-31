@@ -322,7 +322,7 @@ export function feuerFarbe(f: Feuer, x: number, y: number): FeuerFarbe | null {
   return f.sektoren.find((s) => um(peil - s.von) < um(s.bis - s.von))?.farbe ?? null;
 }
 /** Haus: h Oberkante, boden Gelände (beide über Wasser) */
-export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Dachform laut Karte (dachform.json): 0 flach, 1 geneigt, 2 Kirche */ dach?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ /** Werkhalle: flaches Dach, keine Fenster */ halle?: true; zelt?: true };
+export type Haus = Shelter & { color: string; roof: string; boden?: number; /** Dachform laut Karte (dachform.json): 0 flach, 1 geneigt, 2 Kirche */ dach?: number; /** Farben und Höhe nach Fotos: gelten auch für landestypische Häuser */ fest?: true; /** Zelt- oder Walmdach statt Satteldach */ /** Werkhalle: flaches Dach, keine Fenster; false: keine Halle, auch wenn die Faustregel eine sähe */ halle?: boolean; zelt?: true };
 
 /** Bauweise der Häuser im Bild: Dänemark, Niederlande, Kroatien (src/view/haeuser.ts) */
 export type Hausland = 'dk' | 'nl' | 'hr' | 'de';

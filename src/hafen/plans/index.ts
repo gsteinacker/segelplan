@@ -62,7 +62,7 @@ export interface PlanConfig {
   /** oder Bauerndorf: niedrige weiße und rote Häuser, teils mit Reetdach (Farben und Verteilung erfunden) */
   ferienhaeuser?: true | 'dorf';
   /** einzelne Häuser nach Beschreibung: Punkt im Umriss, Farben von Wand und Dach, geschätzte Höhe (m) */
-  einzelhaus?: { x: number; y: number; /** Halle: flaches Dach, keine Fenster */ halle?: true; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
+  einzelhaus?: { x: number; y: number; /** Halle: flaches Dach, keine Fenster; false: keine Halle, auch wenn die Faustregel nach dem Grundriss eine sähe */ halle?: boolean; /** gilt für alle Häuser in diesem Umkreis (m); der erste passende Eintrag zählt */ r?: number; wand: string; dach: string; h: number; /** Zelt- oder Walmdach auch auf rechteckigem Grundriss */ zelt?: true; /** Umriss in Gebäudeflügel zerlegt, damit jeder ein Satteldach bekommt */ teile?: [number, number][][] }[];
   /** Farben von Wand und Dach für alle Häuser ohne eigenen Eintrag, nach Fotos (welches Haus welche trägt, ist erfunden); die Höhe kommt aus der Karte */
   hausfarben?: [string, string][];
   /** Rechteck (Süd-West, Nord-Ost), in dem alle Häuschen unter 30 m² bunte Badehütten sind (Farben erfunden) */
@@ -2345,6 +2345,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     wahrzeichen: [{ art: 'tretkran', x: -151, y: -43.4, psiDeg: 115, b: 7.6, h: 12 }, { art: 'muehle', x: -483.7, y: -448.9, psiDeg: 220, b: 6.2, h: 13, farbe: '#6b5a47', bock: true }, { art: 'muehle', x: -804.6, y: 169, psiDeg: 220, b: 10, h: 17, farbe: '#8f4f3a' }, { art: 'kirchturm', x: -147, y: -189, psiDeg: 0, b: 9, h: 32, helm: 30, dach: '#5f8a78', wand: '#9a5540', laterne: true }, { art: 'kirchturm', x: -40, y: -339, psiDeg: 0, b: 10, h: 34, helm: 12, dach: '#5a5553', wand: '#93503c' }],
     // Liegeplatz der Greundiek
     ohnePlaetze: [{ x0: 0, y0: -38, x1: 25, y1: 20 }],
+    // Großes Haus links voraus vom Startplatz: Die Karte nennt keine Nutzung, die Hallenregel zeigte es als grauen Kasten. Klinker und Höhe geschätzt
+    einzelhaus: [{ x: 376, y: 194, halle: false, wand: '#a5553f', dach: '#4e4b4a', h: 6.5 }],
     start: { x: 415, y: 272, psiDeg: -153 }, startAufgabe: { x: 150, y: 143, psiDeg: -150 },
     fairways: [{ line: [[415, 272], [250, 195], [150, 143], [80, 95], [38, 65], [33, 0], [38, -80], [46, -135]], w: 16, depth: 2.5 }],
     box: [48, -60], boxText: 'am Schwimmsteg auf der Ostseite', quay: [0, 42], quayText: 'am Westkai vor der Altstadt',
