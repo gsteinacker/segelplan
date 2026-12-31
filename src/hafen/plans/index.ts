@@ -1205,6 +1205,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'komiza', stadtkai: true, name: 'Komiža', land: 'HR', kueste: 'fels', laden: () => import('./komiza.json'), geschosse: [2, 4], liegen: 'muring', schutz: 350, dunst: 0.0005,
+    // Nach Fotos der Hafenfront vom Wasser (commons.wikimedia.org, „Hafen Komiza auf der Insel Vis in Kroatien“; secret-adriatic.com „Vis sailing guide“, gesehen 2026-12-31):
+    // grauer Bruchstein und cremefarbener Putz, einzelne gelbe und blassrosa Fassaden, Ziegel orange. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#cdc4b0', '#c8643a'], ['#bdb39f', '#b85f3c'], ['#e6dfcf', '#d0703f'], ['#e3cf86', '#c8643a'], ['#d6ccb6', '#b85f3c'], ['#f0ebe0', '#d0703f'], ['#dcc0b2', '#c8643a'], ['#c4baa5', '#a9583c']],
     // aus der offenen Westbucht nördlich um den Molenkopf (grünes Feuer E3442) in den Hafen. Quellen nennen im Hafen 2 bis 8 m, hier Richtwert; Linien und Breiten geschätzt
     start: { x: -480, y: -120, psiDeg: 25 },
     fairways: [{ line: [[-480, -120], [-240, 40], [-120, 115], [-20, 125], [110, 100]], w: 40, depth: 4.5 }, { line: [[-20, 125], [0, 60]], w: 40, depth: 3.5 }, { line: [[0, 45], [-30, 55], [-66, 68]], w: 18, depth: 3.5 }],

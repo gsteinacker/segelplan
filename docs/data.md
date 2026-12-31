@@ -278,6 +278,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Stari Grad: Kalkstein und Putz, einzelne ocker und rot, orange Ziegel (Wikimedia Commons „Stari Grad na Hvaru“, secret-adriatic.com „Hvar sailing guide“).
   Vrboska: Bruchstein und heller Putz, einzelne blassrosa (secret-adriatic.com „Hvar sailing guide“, aci-marinas.com „ACI Vrboska“).
   Stončica: Häuser aus Bruchstein und weißem Putz, bis zwei Geschosse (Wikimedia Commons „Stoncica beach bay on Vis island, Croatia“).
+  Komiža: Bruchstein und Putz, einzelne gelb und blassrosa (Wikimedia Commons „Hafen Komiza auf der Insel Vis in Kroatien“, secret-adriatic.com „Vis sailing guide“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
