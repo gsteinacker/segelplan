@@ -1655,7 +1655,11 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     flaggen: ['HR', 'HR', 'AT', 'AT', 'DE', 'IT', 'SI'],
   },
   {
-    id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 3], liegen: 'muring', schutz: 700, dunst: 0.0005,
+    id: 'losinj', stadtkai: true, name: 'Mali Lošinj', land: 'HR', kueste: 'fels', laden: () => import('./losinj.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0005,
+    // Nach Tageslichtfotos der Hafenfront vom Wasser (commons.wikimedia.org, „J32 226 Hafen Mali Lošinj“ und „J32 227 Mali Lošinj“, gesehen 2026-12-31): Pastell in Gelb,
+    // Creme und Weiß, dazwischen Hellblau, Rosa, Lindgrün und verwitterter grauer Putz; Dächer rote und ältere braune Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#e8d48a', '#b8583a'], ['#efe9da', '#b8583a'], ['#e3d6b4', '#a86448'], ['#e6cf7a', '#a86448'], ['#aebbd0', '#b8583a'], ['#efe9da', '#9a6650'], ['#d9a59a', '#b8583a'],
+      ['#c8d6a8', '#a86448'], ['#bfb7a6', '#9a6650'], ['#e8d48a', '#9a6650'], ['#f0e6c8', '#b8583a'], ['#d89a6a', '#a86448'], ['#e3d6b4', '#b8583a']],
     promenade: [[[123.6, -482.1], [225.6, -511.4], [312.7, -570.9]], [[-177.7, -240.4], [-118.6, -296.4], [-60.7, -360.7], [-31.4, -389], [-6.2, -428.3], [3.8, -438.7], [38.4, -476.6]]], // Riva, Kante aus dem Hafenplan
     // in der Bucht nordwestlich der Stadt, Kurs auf die Marina an der Nordostseite
     start: { x: -760, y: 690, psiDeg: -22 },

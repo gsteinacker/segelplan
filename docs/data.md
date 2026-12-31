@@ -309,6 +309,8 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Lopud: graue Bruchsteinzeile am Ufer (Wikimedia Commons „Lopud Island (44399696484)“).
   Polače: weiß und cremefarben verputzte Häuserzeile (Wikimedia Commons „Blick auf den Hafen Polace auf Mljet, Kroatien“).
   Pomena: weiß und cremefarben verputzt (Wikimedia Commons „Luftbild des Hafens Pomena auf Mljet …“).
+- **Adria, Hausfarben nach Fotos** (`hausfarben`, nur als Vorlage; Anteile geschätzt, welches Haus welche Farbe trägt, ist erfunden):
+  Mali Lošinj nach Tageslichtfotos der Hafenfront (Wikimedia Commons „J32 226/227“, gesehen 2026-12-31).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
