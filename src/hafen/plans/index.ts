@@ -2175,7 +2175,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     id: 'femoe', name: 'Femø', land: 'DK', laden: () => import('./femoe.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
     // Femø Kirke: weiß gekalkt, rote Dächer, Westturm mit Pyramidenhelm nach Beschreibung; Lage aus OpenStreetMap, Höhen angenommen
     wahrzeichen: [{ art: 'kirchturm', x: 402.7, y: -26.7, psiDeg: 5, b: 6.2, h: 13, helm: 7, dach: '#a1452f', wand: '#f1eee4' }],
-    einzelhaus: [{ x: 412, y: -26, wand: '#f1eee4', dach: '#a1452f', h: 9, teile: [[[405, -22], [419.1, -20.7], [420.4, -30.1], [405.9, -30.9]]] }],
+    einzelhaus: [{ x: 412, y: -26, wand: '#f1eee4', dach: '#a1452f', h: 9, teile: [[[405, -22], [419.1, -20.7], [420.4, -30.1], [405.9, -30.9]]] },
+      // lange Halle am Nordkai: rotbraune Wände, graues Dach, nach dem Luftbild bei havneguide.dk (gesehen 2026-12-31); Höhe geschätzt
+      { x: -81, y: -33, r: 10, wand: '#8a4a3a', dach: '#6a6c6e', h: 5 }],
     start: { x: -600, y: -88, psiDeg: 357 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-840, -85], [-470, -95], [-330, -108], [-240, -118], [-190, -122], [-160, -112], [-140, -92], [-122, -66], [-85, -72]], w: 24, depth: 2.7 }],
