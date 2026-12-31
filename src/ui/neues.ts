@@ -20,6 +20,17 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2026-12-31', app: 'Hafenkino', titel: 'Neue Startseite im Hafenkino',
+    text: 'Die Startseite zeigt auf einen Blick, was du tun kannst: mit Segellehrer Enno ein Manöver lernen, es danach in einem echten Hafen üben oder einen Törn fahren. Darüber stehen die Neuigkeiten und der Weg zu den anderen Apps. Aus dem Spiel führt dich das Logo oben links zurück.',
+    bild: { name: 'startseite', alt: 'Startseite des Hafenkinos: Reihen mit Übungen bei Segellehrer Enno, Aufgaben in echten Häfen und Törns' },
+    link: { href: '/hafenkino/', text: 'Zur Startseite' },
+  },
+  {
+    datum: '2026-12-31', app: 'Hafenkino', titel: 'Ein Hafen, mehrere Liegeplätze',
+    text: 'Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer und Bremerhaven stehen jetzt nur noch einmal in der Auswahl. Wo du dort liegen willst, etwa an der Hafenspitze oder im Museumshafen, wählst du auf der Kachel, auf der Karte oder unten in der Leiste.',
+    link: { href: '/hafenkino/?hafen=flensburg', text: 'Nach Flensburg' },
+  },
+  {
     datum: '2026-12-31', app: 'Hafenkino', titel: 'Natürlicheres Wasser',
     text: 'Das Wasser sieht jetzt natürlicher aus: Statt eines gleichmäßigen Karomusters kräuseln sich kurze Wellen in mehreren Lagen, Böen ziehen als dunklere Flecken übers Wasser, und Schaum zeigt sich nur noch bei frischem Wind auf den Wellenkämmen. Zu sehen in den Darstellungen „Normal“ und „Hoch“.',
     bild: { name: 'wasser', alt: 'Die Auguste unter Segeln in der Geltinger Bucht, im Vordergrund gekräuseltes Wasser mit Sonnenglitzern' },

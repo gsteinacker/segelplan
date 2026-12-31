@@ -2146,7 +2146,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/${ein ? '?probe=hafenkino-start' : ''}`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/${ein ? '' : '?probe=-hafenkino-start'}`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       await page.waitForSelector('#startbild .sb-revier');
       const s = await page.evaluate(() => {
@@ -2156,7 +2156,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         return { leiste: sicht(r.querySelector('.sb-schule')), apps, hilfe: !!r.querySelector('.sb-schule a[href*="hilfe"]'), spende: spende ? `${spende.target}|${spende.rel}|${spende.href.includes('paypal')}` : '',
           logo: r.querySelector<HTMLAnchorElement>('h1 .sb-logo')?.getAttribute('href') ?? '', reihe: r.querySelectorAll('.sb-neues .sb-neu').length, reiheSicht: sicht(r.querySelector('.sb-neues')),
           kachel: sicht(r.querySelector('.sb-neukachel')), erste: r.querySelector('.sb-uebreihe .sb-k.erste b')?.textContent ?? '', toerns: [...r.querySelectorAll<HTMLElement>('.sb-toerns .sb-marke')].every((m) => m.textContent === 'Törn'),
-          breiter: r.scrollWidth - r.clientWidth, alt: sicht(r.querySelector('.sb-vorschlaege')),
+          breiter: r.scrollWidth - r.clientWidth, ragt: [...r.querySelectorAll<HTMLElement>('.sb-app')].filter((k) => [...k.querySelectorAll('b, small')].some((t) => t.getBoundingClientRect().right > k.getBoundingClientRect().right)).length, alt: sicht(r.querySelector('.sb-vorschlaege')),
           enno: r.querySelectorAll('.sb-uebreihe .sb-k.enno[data-lektion]').length, hafenreihe: [...r.querySelectorAll<HTMLElement>('.sb-hafenreihe .sb-marke')].every((m) => m.textContent === 'Im Hafen') && r.querySelectorAll('.sb-hafenreihe .sb-k').length >= 8,
           zumUeben: [...r.querySelectorAll('h2')].some((h) => h.textContent === 'Zum Üben'), foerdeby: r.querySelector('.sb-reviere .sb-foerdeby b')?.textContent ?? '', plaetze: [...r.querySelectorAll('.sb-reviere .sb-platz')].map((b) => b.textContent).join(),
           neuLink: r.querySelector<HTMLAnchorElement>('.sb-neubereich .sb-h a')?.getAttribute('href') ?? '' };
@@ -2164,7 +2164,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       if (ein) {
         ok(s.leiste && s.apps.join() === '/segelschule/,/segelplan/,/kartentisch/' && !s.hilfe && s.spende === '_blank|noopener|true', `${wo}: Leiste mit drei Apps, ohne Hilfe, Spende im neuen Tab (${JSON.stringify(s.apps)}, ${s.spende})`);
         ok(s.enno >= 10 && s.hafenreihe && !s.zumUeben && s.foerdeby === 'Segelschule Auguste\nFördeby' && s.plaetze === 'Übungshafen,Schleuse' && s.neuLink.endsWith('segelschule/?von=hafenkino#neues-liste'), `${wo}: Reihen „Lernen mit Enno“ und „Üben in echten Häfen“, Fördeby bei den Revieren, ohne „Zum Üben“ (${JSON.stringify({ enno: s.enno, hafenreihe: s.hafenreihe, zumUeben: s.zumUeben, foerdeby: s.foerdeby, plaetze: s.plaetze, neuLink: s.neuLink })})`);
-        ok(s.logo === '/hafenkino/' && s.erste === 'Erste Fahrt im Übungshafen' && s.toerns && s.breiter <= 0 && !s.alt, `${wo}: Logo, Übungen mit erster Fahrt, nur Törns in der Törnreihe, nichts ragt hinaus`);
+        ok(s.logo === '/hafenkino/' && s.erste === 'Erste Fahrt im Übungshafen' && s.toerns && s.breiter <= 0 && !s.ragt && !s.alt, `${wo}: Logo, Übungen mit erster Fahrt, nur Törns in der Törnreihe, nichts ragt hinaus`);
         const hk = NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild).length;
         ok(w < 500 ? s.kachel && !s.reiheSicht : s.reiheSicht && s.reihe === Math.min(6, hk) && !s.kachel, `${wo}: Neuigkeiten als ${w < 500 ? 'Kachel' : `Reihe (${s.reihe})`}`);
         if (w < 500) {
@@ -2193,7 +2193,7 @@ const TESTS: Record<string, () => Promise<void>> = {
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.setViewport({ width: 1280, height: 800 });
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?probe=hafenkino-start`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
       await page.waitForSelector('#startbild .sb-ennokopf .sb-mehr');
       await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-ennokopf .sb-mehr')!.click());
@@ -2651,17 +2651,21 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(await page.evaluate(() => !!document.querySelector('#startbild:not([hidden])')), `${wo}: Der Überblick steht schon im ersten Bild`);
       await page.waitForSelector('#startbild .sb-revier');
       const lies = () => page.evaluate(() => { const r = document.getElementById('startbild')!, t = [...r.querySelectorAll<HTMLElement>('.toern')].filter((e) => e.offsetHeight); return { reviere: r.querySelectorAll('.sb-revier').length, toerns: t.map((e) => e.dataset.toern!), breiter: r.scrollWidth - r.clientWidth }; });
-      const a = await lies(); await klick('#startbild .sb-mischen'); const b = await lies();
+      const reihe = (r: string) => page.evaluate((r) => [...document.querySelectorAll<HTMLElement>(`#startbild ${r} .toern`)].map((e) => e.dataset.toern!), r);
+      const a = await lies(), vor = [await reihe('.sb-hafenreihe'), await reihe('.sb-toerns')];
+      await page.evaluate(() => document.querySelectorAll<HTMLElement>('#startbild .sb-mischen').forEach((m) => m.click()));
+      const nach = [await reihe('.sb-hafenreihe'), await reihe('.sb-toerns')];
       ok(a.reviere >= 10 && a.breiter <= 0, `${wo}: ${a.reviere} Reviere, nichts ragt hinaus`);
-      ok(a.toerns.length === (w < 500 ? 4 : 6) && !b.toerns.some((t) => a.toerns.includes(t)), `${wo}: ${a.toerns.length} Vorschläge, „Neu mischen“ zeigt andere`);
+      ok(vor.map((v) => v.length).join() === '10,8' && nach.map((v) => v.length).join() === '10,8' && nach.every((v, i) => v.some((t) => !vor[i].includes(t))), `${wo}: 10 Aufgaben und 8 Törns, „Neu mischen“ zeigt andere (${JSON.stringify({ vor, nach })})`);
       const suche = (t: string) => page.evaluate((t) => { const f = document.querySelector<HTMLInputElement>('.sb-suche')!; f.value = t; f.dispatchEvent(new Event('input')); return [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster')].filter((e) => e.offsetHeight).flatMap((e) => [...e.querySelectorAll<HTMLElement>('[data-hafen]')].map((k) => k.dataset.hafen!)); }, t);
       const funde = [await suche('Korcula'), await suche('Aeroe'), await suche('sonderborg')];
       ok(funde[0].join() === 'korcula' && funde[1].includes('aeroeskoebing') && funde[2].includes('soenderborg-stadt'), `${wo}: Suche ohne Sonderzeichen (${funde.map((f) => f.length).join(', ')} Orte)`);
       await suche('');
       await klick('[data-revier=suedsee]');
       await page.waitForSelector('.sb-grosskarte .rk-punkt');
-      const r = await page.evaluate(() => ({ punkte: document.querySelectorAll('.sb-grosskarte .rk-punkt').length, bilder: [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster .sb-k')].filter((k) => k.querySelector('img')).length }));
-      ok(r.punkte >= 18 && r.bilder === r.punkte, `${wo}: Revier mit ${r.punkte} Punkten und ${r.bilder} Bildern`);
+      const r = await page.evaluate(() => ({ punkte: document.querySelectorAll('.sb-grosskarte .rk-punkt').length, bilder: [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster .sb-k')].filter((k) => k.querySelector('img')).length, plaetze: document.querySelectorAll('.sb-blatt .sb-platz').length, mehrere: document.querySelectorAll('.sb-blatt .sb-plaetze').length }));
+      // Orte mit mehreren Liegeplätzen stehen einmal da; zusammen sind es so viele Häfen wie früher
+      ok(r.punkte >= 15 && r.bilder === r.punkte && r.punkte - r.mehrere + r.plaetze >= 18, `${wo}: Revier mit ${r.punkte} Punkten, ${r.bilder} Bildern und ${r.plaetze} Liegeplätzen an ${r.mehrere} Orten`);
       await klick('#startbild .sb-raster [data-hafen=birkholm]'); await bereit();
       const imHafen = await spiel();
       ok(imHafen.hafen === 'birkholm' && !imHafen.offen && !imHafen.faehrt, `${wo}: Hafen gewählt, Leiste wartet`);
@@ -2857,9 +2861,11 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluate(() => document.querySelector<HTMLElement>('[data-revier=ijsselmeer]')!.click());
       await page.waitForSelector('.sb-grosskarte .rk-punkt'); await sleep(300);
       const k = await page.evaluate(() => {
-        const q = document.querySelector('.sb-grosskarte')!.getBoundingClientRect(), p = document.querySelector<HTMLElement>('.rk-punkt[data-hafen=lemmer-ort]')!, i = p.querySelector('i')!.getBoundingClientRect();
+        const q = document.querySelector('.sb-grosskarte')!.getBoundingClientRect(), p = document.querySelector<HTMLElement>('.rk-punkt[data-hafen=lemmer]')!, i = p.querySelector('i')!.getBoundingClientRect();
         const da = q.left >= 0 && q.right <= innerWidth && q.top >= 0, oben = p.contains(document.elementFromPoint(i.x + 6, i.y + 6)), quelle = /OpenStreetMap.*Nicht zur Navigation/.test(document.querySelector('#startbild .sb-quelle')!.textContent!);
         p.click();
+        // Lemmer hat zwei Liegeplätze: Der Punkt zeigt sie, erst die Wahl führt in den Ort
+        document.querySelector<HTMLElement>('.rk-plaetze .sb-platz[data-platz=lemmer-ort]')!.click();
         return { da, oben, quelle, zu: document.querySelector<HTMLElement>('#startbild')!.hidden };
       });
       ok(k.da && k.oben && k.quelle && k.zu, `${w}px: Karte im Bild, Punkt anklickbar, Quelle da (${JSON.stringify(k)})`);
@@ -2882,8 +2888,8 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenLiegeplaetze() {
-    // Prototyp „liegeplaetze“ (ADR 0042): ausgeschaltet zwei Häfen wie bisher; eingeschaltet Flensburg einmal, Liegeplatz auf Kachel und Kartenpunkt wählbar
-    for (const probe of ['', '&probe=liegeplaetze']) {
+    // Schalter „liegeplaetze“ (ADR 0042): ausgeschaltet zwei Häfen wie früher; eingeschaltet (Voreinstellung) Flensburg einmal, Liegeplatz auf Kachel und Kartenpunkt wählbar
+    for (const probe of ['&probe=-liegeplaetze', '']) {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1280, height: 800 });
       const errors: string[] = [];
@@ -2899,7 +2905,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         punkte: document.querySelectorAll('.rk-punkt[data-hafen^=flensburg]').length,
         plaetze: [...document.querySelectorAll('.sb-blatt .sb-platz')].map((b) => b.textContent).join(),
       }));
-      if (!probe) { ok(s.kacheln === 'flensburg,flensburg-museum' && s.punkte === 2 && !s.plaetze, `aus: zwei Häfen wie bisher (${JSON.stringify(s)})`); await page.close(); continue; }
+      if (probe) { ok(s.kacheln === 'flensburg,flensburg-museum' && s.punkte === 2 && !s.plaetze, `aus: zwei Häfen wie bisher (${JSON.stringify(s)})`); await page.close(); continue; }
       ok(s.kacheln === 'flensburg' && s.punkte === 1 && s.plaetze === 'Hafenspitze,Museumshafen', `an: ein Hafen mit zwei Liegeplätzen (${JSON.stringify(s)})`);
       const menue = await page.evaluate(() => { document.querySelector<HTMLElement>('.rk-punkt[data-hafen=flensburg]')!.click(); return [...document.querySelectorAll('.rk-plaetze .sb-platz')].map((b) => b.textContent).join(); });
       ok(menue === 'Hafenspitze,Museumshafen', `an: Kartenpunkt zeigt die Liegeplätze (${menue})`);

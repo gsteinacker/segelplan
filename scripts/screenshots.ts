@@ -206,7 +206,11 @@ try {
         S.camera.position.set(x - 4.6 * dx, 3.5, -(y - 4.6 * dy)); S.controls.target.set(x + 3 * dx, 1.9, -(y + 3 * dy)); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(4000);
     } },
-    { name: 'startbild', pfad: 'hafenkino/', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
+    // die frühere Startseite, solange der Schalter noch beide kennt
+    { name: 'startbild', pfad: 'hafenkino/?probe=-hafenkino-start', tun: (p) => p.waitForSelector('#startbild .sb-revier') },
+    { name: 'startseite', pfad: 'hafenkino/', clip: { x: 0, y: 60, width: 1040, height: 650 }, tun: async (p) => {
+      await p.waitForSelector('#startbild .sb-uebreihe .sb-k'); await p.evaluate(() => { const r = document.getElementById('startbild')!; r.scrollTop += r.querySelector('.sb-ennokopf')!.getBoundingClientRect().top - 90; }); await sleep(2000);
+    } },
     // Anlegebier am Kai: Die Kamera steht vor dem Cockpit, der Skipper hat das Wort
     { name: 'anlegebier', pfad: 'hafenkino/?boot=hr352&hafen=bagenkop&zeit=tag', clip: { x: 160, y: 0, width: 960, height: 600 }, tun: async (p) => {
       await los(p); await p.evaluate(() => { const H = (window as any).__hafen; H.setTask('ablegen'); H.setPaused(false); }); await sleep(2500);
