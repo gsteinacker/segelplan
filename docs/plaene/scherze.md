@@ -63,6 +63,10 @@ Gebaut am 2026-12-29 mit den Häfen (F8):
 - **Schleimünde:** vor der Tür der Giftbude sitzen und den Booten zuschauen, daneben der grün-weiße Leuchtturm. Stark beschädigt durch die Sturmflut im Oktober 2023; heute „Lütte Giftbude“ des Fördervereins.
 - **Maasholm:** beste Currywurst der Welt direkt am Hafen, mit Spezialsoße, dazu ein Flensburger (Plop!).
 
+Wunsch vom 2026-12-31 (vom Eigner), noch offen:
+
+- **Flensburg, Hafenküche:** Die liebt der Skipper. Teuer, aber großartige Küche und toller Service, nicht so stieselig wie in manch anderem Restaurant. Vielleicht statt der Rumregatta (`rumregatta`) oder im Wechsel mit ihr. Lage am Hafen vor dem Bau nachlesen.
+
 Auf Vorrat, falls dort einmal eine Bude dazukommt (* nachgelesen): Istrien Sardinen und Biska; Dalmatien Fisch vom Grill und Travarica; Rab Rapska torta*; Cres Lamm; Krk Šurlice und Žlahtina*;
 Komiža pogača mit Tomate, Vis ohne*; Stari Grad Paprenjok und Prošek; Korčula Tintenfisch und Pošip; Lastovo Hummer*; Ston Austern; Friesland Kibbeling und Beerenburg; Enkhuizen Räucheraal und Jenever;
 Zeeland Bolus* und Muscheln*; Terschelling und Vlieland Cranberrykuchen*; Fünen Brunsviger*; Bremen Knipp*; Ostfriesland Krabben und Tee; Glückstadt Matjes*; Helgoland Knieper und Eiergrog*; Marstal Eis.
