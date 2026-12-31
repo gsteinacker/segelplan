@@ -2165,6 +2165,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'vejroe', name: 'Vejrø', land: 'DK', laden: () => import('./vejroe.json'), schutz: 180, dunst: 0.0005, flaggen: ['DK', 'DK', 'DK', 'DE', 'DE'], naturufer: true, ferienhaeuser: 'dorf',
+    // Vejrø Fyr: weißer Turm mit Galerie und heller Laterne nach Foto (commons.wikimedia.org, Vejrø_Fyr.jpg, gesehen 2026-12-31); Lage des Feuers aus OpenStreetMap, Höhe und Breite geschätzt
+    wahrzeichen: [{ art: 'leuchtturm', x: -305.4, y: 336.2, psiDeg: 0, b: 4.6, h: 14, rund: ['#efefea'], laterne: '#d9dbd8' }],
     start: { x: 400, y: -220, psiDeg: 160 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[400, -220], [230, -170], [152, -118], [125, -95], [125, -50], [108, -28], [60, -10]], w: 18, depth: 2.8 }, { line: [[125, -95], [106, -114], [82, -133], [40, -108]], w: 12, depth: 2.8 }],
