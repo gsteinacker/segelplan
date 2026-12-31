@@ -2434,6 +2434,10 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'velilosinj', stadtkai: true, kueste: 'fels', geschosse: [2, 4], liegen: 'muring', name: 'Veli Lošinj und Rovenska', land: 'HR', laden: () => import('./velilosinj.json'), schutz: 250, dunst: 0.0005, flaggen: ['AT', 'AT', 'HR', 'HR', 'HR', 'IT', 'SI', 'DE'],
+    // Nach Tageslichtfotos der Hafenbucht und von Rovenska (commons.wikimedia.org, „J32 199 Veli Lošinj, Hafen“, „J32 219“, „J32 276 Rovenska, Hafen“, gesehen 2026-12-31):
+    // kräftig bunt, Ochsenblutrot, Lachs, Hellgrün, Hellblau, Gelb und Rosa neben Creme, Weiß und grauem Stein; Dächer orangerote Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#c9655a', '#b8583a'], ['#e3a07a', '#b8583a'], ['#bcd3ad', '#a86448'], ['#a9bede', '#b8583a'], ['#e9d27e', '#b8583a'], ['#e3b8b4', '#a86448'], ['#efe3c4', '#b8583a'],
+      ['#f1ede4', '#a86448'], ['#bdb6a6', '#9c5a42'], ['#e6cf96', '#b8583a'], ['#8fa6cf', '#a86448'], ['#efe3c4', '#a86448']],
     start: { x: -215, y: 520, psiDeg: 235 },
     // Fahrwasser und Hafentiefe geschätzt
     fairways: [{ line: [[-215, 520], [-335, 380], [-352, 300], [-330, 230], [-345, 185], [-352, 130], [-343, 85]], w: 22, depth: 4 }, { line: [[-60, 600], [150, 330], [185, 60], [196, -60], [150, -105]], w: 24, depth: 4 }],

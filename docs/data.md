@@ -315,6 +315,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Krk ergänzt nach „J32 175 Krk-Stadt“ (Wikimedia Commons, gesehen 2026-12-31): Kalkstein und Sandbeige an der Riva.
   Pula nach einem Luftbild der Riva (aci-marinas.com/marina/aci-pula, gesehen 2026-12-31).
   Cres nach Fotos des Mandrač (my-sea.com, Hafen-Galerie Cres, gesehen 2026-12-31).
+  Veli Lošinj und Rovenska nach Fotos der Hafenbuchten (Wikimedia Commons „J32 199/219/276“, gesehen 2026-12-31).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
