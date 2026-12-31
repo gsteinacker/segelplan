@@ -442,6 +442,10 @@ const HOOKSIEL_VORHAFEN: P[] = [[105, 46], [40, 14], [-30, -32], [-100, -75], [-
 const HOOKSIEL_TIEF: P[] = [[-272, -180], [-288, -192], [-321, -224], [-400, -298], [-474, -367], [-530, -410], [-640, -482]];
 const STAVOREN_VORHAFEN: P[] = [[253, -107], [243, -110], [197, -136], [111, -212], [100, -227], [89.6, -250], [52.8, -404], [20, -470], [-160, -620]];
 const STAVOREN_KANAL: P[] = [[352, -76.6], [380, -67], [420, -57], [500, -33], [559, -12], [640, 12], [700, 31], [850, 76], [930, 100]];
+const LEMMER_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
+  { art: 'segler', form: 'plattboden', x: 80.4, y: -321.5, psiDeg: 71.6, l: 30, b: 6.2, farbe: '#1d2b45', masten: 2, mast: '#5a3a2a', flagge: 'NL' },
+  { art: 'segler', form: 'plattboden', x: 101.7, y: -257.5, psiDeg: 71.6, l: 24, b: 5.4, farbe: '#3a2a35', masten: 2, mast: '#d9cdb0', flagge: 'NL' },
+];
 /** Lemmer: gemeinsam für den Hafen am IJsselmeer und den Ort hinter der Schleuse */
 const LEMMER = {
   naturufer: true as const,
@@ -1890,6 +1894,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     ...LEMMER, id: 'lemmer', name: 'Lemmer', liegeplatz: { hafen: 'lemmer', name: 'Vor der Schleuse' },
+    // Braune Flotte, große Zweimaster (auf dem Foto auch Dreimaster), am Westkai der Landzunge mit dem Leuchtturm (commons.wikimedia.org „Vuurtoren Lemmer 01c“, gesehen 2026-12-31).
+    // Kai aus OpenStreetMap, Zahl, Maße und Farben geschätzt; dort entstehen keine Liegeplätze
+    schiffe: LEMMER_SCHIFFE, ohnePlaetze: [...LEMMER.ohnePlaetze, { x0: 72, y0: -340, x1: 115, y1: -244 }],
     // vom IJsselmeer auf die Einfahrt zwischen roter Tonne und grüner Bake
     start: { x: -330, y: -605, psiDeg: 4 },
     startAufgabe: { x: 140, y: -640, psiDeg: 100 },

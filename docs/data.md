@@ -211,6 +211,7 @@ npx tsx scripts/import-harbors.ts [id …]
   Zierikzee: Zweimaster der Braunen Flotte und ein blauer Kutter am Schwimmsteg der Nieuwe Haven, ein kleines Plattbodenschiff vor der Zuidhavenpoort; Zahl, Maße und Farben geschätzt.
   Stavoren: drei Schiffe der Braunen Flotte am Südkai der Oude Haven; Zahl, Maße und Farben geschätzt.
   Hindeloopen: weißes Feuertürmchen auf dem Kopf der Westmole, Lage am grünen Feuer aus OpenStreetMap, Maße geschätzt.
+  Lemmer (vor der Schleuse): zwei große Plattbodenschiffe am Westkai der Landzunge mit dem Leuchtturm; Zahl, Maße und Farben geschätzt.
 - **Naturufer an der Tide**: Sand, darunter Schlick bis unter Niedrigwasser, ohne Schilf und Findlinge (Modell); Gefälle und Breite geschätzt.
 - **Hallen** (`istHalle`, Faustregel): Rechtecke über 700 m² und ab 16 m Breite bekommen keine Fensterreihen.
 - **Städte am Hang** (`stadt` in `HARBORS`, bisher Pula, Rovinj und Mali Lošinj): Häuser im ganzen Ausschnitt und Geländehöhen aus EMODnet (15-m-Raster, am
