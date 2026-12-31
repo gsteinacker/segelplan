@@ -1078,6 +1078,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'pula', stadtkai: true, name: 'Pula', land: 'HR', laden: () => import('./pula.json'), geschosse: [2, 4], liegen: 'muring', schutz: 700, dunst: 0.0005,
+    // Nach einem Luftbild der Riva bei Tag (aci-marinas.com/marina/aci-pula, gesehen 2026-12-31): lange Bauten in Creme, Sand und Ocker, dazwischen Hellgrau und Weiß;
+    // Dächer orangerote Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#e8dcc0', '#c0603c'], ['#dcc38f', '#b5583a'], ['#d9c9a6', '#c0603c'], ['#cfcabd', '#a8604a'], ['#efe9dc', '#c0603c'], ['#e3cfa4', '#a8604a'], ['#d6b98a', '#b5583a'], ['#e8dcc0', '#a8604a']],
     promenade: [[[416, -382.8], [713.4, -243.6], [687.3, -188.3]]], // Riva, Kante aus dem Hafenplan
     // vor dem engen Durchlass zwischen Sv. Katarina (rote Feuer) und Sv. Andrija (grüne), Kurs auf die Mitte
     start: { x: -1046, y: -183, psiDeg: 28 },
