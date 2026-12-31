@@ -21,8 +21,6 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: number; klicks: number } }[] = [
   { name: 'segelplan', path: 'segelplan/?boot=auguste', wait: 6000 },
-  // mit Hafen in der Adresse, sonst liegt die Startseite davor; Warten, bis die Szene steht
-  { name: 'hafenkino', path: 'hafenkino/?boot=auguste&hafen=marstal&zeit=tag', wait: 9000 },
   // etwas hineingezoomt, damit Namen und Seezeichen auf der Kachel lesbar sind
   { name: 'kartentisch', path: 'kartentisch/?karte=suedsee', wait: 2500, zoom: { x: 640, y: 430, klicks: 3 } },
 ];
@@ -40,8 +38,12 @@ interface Szene {
   motor?: boolean;
   /** Tele: vergrößert das Bild, ohne näher heranzugehen */
   zoom?: number;
+  /** Kachel der Startseite der Segelschule statt Bild einer Neuerung */
+  kachel?: boolean;
 }
 const SZENEN: Szene[] = [
+  // Die untere Hälfte liegt auf der Startseite unter Text: Boot und Feuerschiff stehen darum oben im Bild
+  { name: 'hafenkino', kachel: true, hafen: 'cuxhaven', belegung: 'normal', wind: [12, 40], boot: { x: 281, y: -218, kurs: 128 }, kamera: [258, -252, 6], blick: [290, -206, -3] },
   // Wasser mit Wellenbild und Böen: freie Bucht, frischer Wind, flach über das Wasser zur Sonne
   { name: 'wasser', hafen: 'gelting', wind: [16, 250], boot: { x: 265, y: 175, kurs: 160 }, kamera: [300, 215, 4], blick: [240, 120, 1], zoom: 1 },
   { name: 'kongebro', hafen: 'kongebro', boot: { x: 105, y: 165, kurs: 215 }, kamera: [140, 125, 6], blick: [85, 205, 11], zoom: 1 },
@@ -129,13 +131,13 @@ try {
     await page.evaluate(() => { (window as any).__hafen.stage.onRawFrame.splice(0); });
     return page;
   };
-  const speichere = async (page: Page, name: string, clip?: { x: number; y: number; width: number; height: number }) => {
-    await page.screenshot({ clip, path: join(OUT, 'neues', `${name}.webp`) as `${string}.webp`, type: 'webp', quality: 80 });
-    console.log(`neues/${name}.webp`);
+  const speichere = async (page: Page, name: string, clip?: { x: number; y: number; width: number; height: number }, ordner = 'neues') => {
+    await page.screenshot({ clip, path: join(OUT, ordner, `${name}.webp`) as `${string}.webp`, type: 'webp', quality: 80 });
+    console.log(join(ordner, `${name}.webp`));
     await page.close();
   };
-  for (const s of SZENEN.filter((s) => neues(s.name))) {
-    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}&zeit=${s.zeit ?? 'tag'}`);
+  for (const s of SZENEN.filter((s) => (s.kachel ? !wahl.length || wahl.includes(s.name) : neues(s.name)))) {
+    const page = await seite(`hafenkino/?boot=${s.schiff ?? 'auguste'}&hafen=${s.hafen}&belegung=${s.belegung ?? 'leer'}&zeit=${s.zeit ?? 'tag'}`, ...(s.kachel ? [1280, 800] : []));
     await page.evaluate(async (s) => {
       const H = (window as any).__hafen, S = H.stage;
       if (s.motor) H.leiste.aendere({ antrieb: 'motor' });
@@ -160,7 +162,7 @@ try {
     }, s);
     await page.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' });
     await sleep(4000);
-    await speichere(page, s.name);
+    await speichere(page, s.name, undefined, s.kachel ? '' : 'neues');
   }
   // Neuerungen an der Bedienung: das Spiel mit seiner Oberfläche, in dem Zustand, um den es geht
   const los = (page: Page) => page.evaluate(() => document.querySelector<HTMLButtonElement>('#startdock .los')!.click());
