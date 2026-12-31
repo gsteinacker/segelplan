@@ -16,9 +16,9 @@ export class Spruchbeutel<T> {
     return (this.letzter = this.rest.splice(i, 1)[0]);
   }
 }
-/** Eigene Trinksprüche in einem Hafen. Gelting: Angeliter Dunkel, mit Gruß an Hannes, den Braumeister */
+/** Eigene Trinksprüche in einem Hafen. Gelting: Angeliter Dunkel, mit Gruß an Hannes, den Braumeister. Fällt sein Name, muss auch „Angeliter“ fallen (Wunsch des Eigners) */
 const ORTSPROST: Record<string, Spruchbeutel<string>> = {
-  gelting: new Spruchbeutel(['Auf Hannes! Prost!', 'Angeliter Dunkel! Hannes, du bist ein Künstler!', 'Hannes, dein Dunkles ist das Beste an der ganzen Geltinger Bucht!', 'Ein Hoch auf den Braumeister! Hannes, Prost!', 'Schöne Grüße an Hannes. Und noch eins, bitte.']),
+  gelting: new Spruchbeutel(['Auf Hannes und sein Angeliter Dunkel! Prost!', 'Angeliter Dunkel! Hannes, du bist ein Künstler!', 'Hannes, dein Angeliter Dunkel ist das Beste an der ganzen Geltinger Bucht!', 'Ein Hoch auf den Braumeister! Hannes, Prost, auf dein Angeliter!', 'Schöne Grüße an Hannes. Und noch ein Angeliter, bitte.']),
 };
 export const antwort = (hafen: string | undefined) => (ORTSPROST[hafen ?? ''] ?? sprueche.antwort).zieh();
 export const sprueche = { antwort: new Spruchbeutel(ANTWORT), weigert: new Spruchbeutel(WEIGERT), weiter: new Spruchbeutel(WEITER) };
