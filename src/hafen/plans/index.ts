@@ -1703,6 +1703,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'rab', schiffe: RAB_SCHIFFE, stadtkai: true, name: 'Rab', land: 'HR', kueste: 'fels', laden: () => import('./rab.json'), geschosse: [2, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // Nach Tageslichtfotos vom Hafen (commons.wikimedia.org, „20140505 Rab town harbour“, „Grad Rab 03“, „City Rab – panoramio“, gesehen 2026-12-31): an der Riva grauer
+    // Kalkstein und weißer Putz, dahinter Weiß, Creme, Ocker und blasses Rosa; Dächer orangerote Ziegel. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#cfc8b8', '#c0603c'], ['#f0ece2', '#c0603c'], ['#bdb4a2', '#b05a3a'], ['#ece3cc', '#c0603c'], ['#e3cf9a', '#b05a3a'], ['#f0ece2', '#b05a3a'], ['#dcbcae', '#c0603c'], ['#d9d2c2', '#a9563a'], ['#efe7d4', '#c0603c']],
     // von Südwesten zwischen Rt Frkanj und der Insel Tunera, die vier Glockentürme voraus an Backbord
     start: { x: -230, y: -430, psiDeg: 35 },
     // um die Spitze der Altstadt und zwischen den Molenfeuern hindurch; Tiefen sind Richtwerte
