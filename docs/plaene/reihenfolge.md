@@ -251,7 +251,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] Istrien und Kvarner: [Rovinj][rovinj] (4), [Pula][pula] (4), [Vrsar][vrsar] (4), [Krk][krk] (4), [Cres][cres] (offen), [Veli Lošinj][velilosinj] (5), [Ilovik][ilovik] (4), [Krivica][krivica] (2), [Balvanida][balvanida] (2)
 - [ ] Mitteldalmatien: [Split][split] (6), [Milna][milna] (5), [Maslinica][maslinica] (4), [Šešula][sesula] (4), [Bol][bol] (5), [Lučice][lucice] (2), [Krknjaši][krknjasi] (4)
 - [ ] Hvar und Vis: ✓ [Stari Grad][starigrad] (3), ✓ [Vrboska][vrboska] (5), [Vinogradišće][vinogradisce] (2), ✓ [Komiža][komiza] (5), ✓ [Stončica][stoncica] (4), [Stiniva][stiniva] (2)
-- [ ] Süddalmatien: ✓ [Gruž][gruz] (offen), ✓ [Komolac][komolac] (4), ✓ [Cavtat][cavtat] (4), [Šipan][sipan] (4), [Lopud][lopud] (4), [Polače][polace] (4), [Pomena][pomena] (4), [Okuklje][okuklje] (1), [Skrivena Luka][skrivenaluka] (4), [Zaklopatica][zaklopatica] (4)
+- [ ] Süddalmatien: ✓ [Gruž][gruz] (offen), ✓ [Komolac][komolac] (4), ✓ [Cavtat][cavtat] (4), ✓ [Šipan][sipan] (4), [Lopud][lopud] (4), [Polače][polace] (4), [Pomena][pomena] (4), [Okuklje][okuklje] (1), [Skrivena Luka][skrivenaluka] (4), [Zaklopatica][zaklopatica] (4)
 
 - [ ] **F1 [Yachthafen Sønderborg][soenderborg]:** Hafenbüro, Café, Hallen (Fotos fehlen, siehe M).
 - [ ] **F2 [Marstal][marstal] und [Svendborg][svendborg-stadt]:** Schiffe, Packhäuser und Werften stehen; offen die Hafenfront.

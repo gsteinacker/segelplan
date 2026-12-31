@@ -282,6 +282,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Dubrovnik-Gruž: heller Putz und Bruchstein am Hang von Lapad (my-sea.com „Marina Frapa Dubrovnik“).
   Komolac: fast nur weiß verputzte neuere Häuser (Wikimedia Commons „Komolac.jpg“).
   Cavtat: Bruchstein und heller Putz (Wikimedia Commons „4.1.17 4 Cavtat 01“).
+  Šipan: Bruchstein und heller Putz (Wikimedia Commons „Šipanska Luka, pogled s morske strane“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 

@@ -1510,6 +1510,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'sipan', name: 'Šipanska Luka (Ankerbucht)', land: 'HR', kueste: 'pinien', laden: () => import('./sipan.json'), geschosse: [2, 3], dunst: 0.0005,
+    // Nach Fotos vom Wasser (commons.wikimedia.org, „Šipanska Luka, pogled s morske strane“, gesehen 2026-12-31): Bruchsteinhäuser und heller Putz unter orangen Ziegeln
+    hausfarben: STEIN_DUBROVNIK,
     // von Nordwesten in die lange Bucht. Am Kai nennen Quellen nur rund 1,5 m (CruisersWiki, my-sea; gelesen 2026-12-27), darum Ankern. Ankerplatz und Lieger geschätzt
     start: { x: -760, y: 400, psiDeg: -42 },
     box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
