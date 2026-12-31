@@ -21,7 +21,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const SHOTS: { name: string; path: string; wait: number; zoom?: { x: number; y: number; klicks: number } }[] = [
   { name: 'segelplan', path: 'segelplan/?boot=auguste', wait: 6000 },
-  { name: 'hafenkino', path: 'hafenkino/?boot=auguste', wait: 4000 },
+  // mit Hafen in der Adresse, sonst liegt die Startseite davor; Warten, bis die Szene steht
+  { name: 'hafenkino', path: 'hafenkino/?boot=auguste&hafen=marstal&zeit=tag', wait: 9000 },
   // etwas hineingezoomt, damit Namen und Seezeichen auf der Kachel lesbar sind
   { name: 'kartentisch', path: 'kartentisch/?karte=suedsee', wait: 2500, zoom: { x: 640, y: 430, klicks: 3 } },
 ];
