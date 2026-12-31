@@ -2133,10 +2133,14 @@ const TESTS: Record<string, () => Promise<void>> = {
         return { leiste: sicht(r.querySelector('.sb-schule')), apps, hilfe: !!r.querySelector('.sb-schule a[href*="hilfe"]'), spende: spende ? `${spende.target}|${spende.rel}|${spende.href.includes('paypal')}` : '',
           logo: r.querySelector<HTMLAnchorElement>('h1 .sb-logo')?.getAttribute('href') ?? '', reihe: r.querySelectorAll('.sb-neues .sb-neu').length, reiheSicht: sicht(r.querySelector('.sb-neues')),
           kachel: sicht(r.querySelector('.sb-neukachel')), erste: r.querySelector('.sb-uebreihe .sb-k.erste b')?.textContent ?? '', toerns: [...r.querySelectorAll<HTMLElement>('.sb-toerns .sb-marke')].every((m) => m.textContent === 'Törn'),
-          breiter: r.scrollWidth - r.clientWidth, alt: sicht(r.querySelector('.sb-vorschlaege')) };
+          breiter: r.scrollWidth - r.clientWidth, alt: sicht(r.querySelector('.sb-vorschlaege')),
+          enno: r.querySelectorAll('.sb-uebreihe .sb-k.enno[data-lektion]').length, hafenreihe: [...r.querySelectorAll<HTMLElement>('.sb-hafenreihe .sb-marke')].every((m) => m.textContent === 'Im Hafen') && r.querySelectorAll('.sb-hafenreihe .sb-k').length >= 8,
+          zumUeben: [...r.querySelectorAll('h2')].some((h) => h.textContent === 'Zum Üben'), foerdeby: r.querySelector('.sb-reviere .sb-foerdeby b')?.textContent ?? '', plaetze: [...r.querySelectorAll('.sb-reviere .sb-platz')].map((b) => b.textContent).join(),
+          neuLink: r.querySelector<HTMLAnchorElement>('.sb-neubereich .sb-h a')?.getAttribute('href') ?? '' };
       });
       if (ein) {
         ok(s.leiste && s.apps.join() === '/segelschule/,/segelplan/,/kartentisch/' && !s.hilfe && s.spende === '_blank|noopener|true', `${wo}: Leiste mit drei Apps, ohne Hilfe, Spende im neuen Tab (${JSON.stringify(s.apps)}, ${s.spende})`);
+        ok(s.enno >= 10 && s.hafenreihe && !s.zumUeben && s.foerdeby === 'Segelschule Auguste\nFördeby' && s.plaetze === 'Übungshafen,Schleuse' && s.neuLink.endsWith('segelschule/?von=hafenkino#neues-liste'), `${wo}: Reihen „Lernen mit Enno“ und „Üben in echten Häfen“, Fördeby bei den Revieren, ohne „Zum Üben“ (${JSON.stringify({ enno: s.enno, hafenreihe: s.hafenreihe, zumUeben: s.zumUeben, foerdeby: s.foerdeby, plaetze: s.plaetze, neuLink: s.neuLink })})`);
         ok(s.logo === '/hafenkino/' && s.erste === 'Erste Fahrt im Übungshafen' && s.toerns && s.breiter <= 0 && !s.alt, `${wo}: Logo, Übungen mit erster Fahrt, nur Törns in der Törnreihe, nichts ragt hinaus`);
         const hk = NEUES.filter((n) => n.app.startsWith('Hafenkino') && n.bild).length;
         ok(w < 500 ? s.kachel && !s.reiheSicht : s.reiheSicht && s.reihe === Math.min(6, hk) && !s.kachel, `${wo}: Neuigkeiten als ${w < 500 ? 'Kachel' : `Reihe (${s.reihe})`}`);
@@ -2149,7 +2153,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         }
       } else ok(!s.leiste && !s.logo && !s.kachel && !s.reiheSicht && s.alt, `${wo}: alte Startseite unverändert`);
       // Logo im Spiel: Überblick über den Hafen, „Zum Hafen ›“ wieder zurück
-      await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-raster [data-hafen]')!.click());
+      await page.evaluate((ein) => document.querySelector<HTMLElement>(ein ? '#startbild .sb-reviere [data-hafen=uebung]' : '#startbild .sb-raster [data-hafen]')!.click(), ein);
       await page.waitForFunction(() => { const b = document.querySelector<HTMLButtonElement>('#startdock .los'); return b && !b.disabled && document.getElementById('wechselbild')!.hidden; }, { timeout: 60000 });
       await page.evaluate(() => document.querySelector<HTMLElement>('#startdock .los')!.click());
       await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(500);
@@ -2157,6 +2161,28 @@ const TESTS: Record<string, () => Promise<void>> = {
       ok(marke === '/hafenkino/' && await page.evaluate(() => !document.getElementById('startbild')!.hidden && location.pathname === '/hafenkino/'), `${wo}: Logo im Spiel öffnet die Startseite`);
       await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-zu')!.click()); await sleep(300);
       ok(await page.evaluate(() => document.getElementById('startbild')!.hidden && document.body.classList.contains('einstellen')), `${wo}: „Zum Hafen ›“ führt zurück in den Hafen`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
+      await ctx.close();
+    }
+    // „Was üben wir?“: Enno stellt sich vor, Themen zählen Häfen, Schleusen führen in echte Schleusen; Neuigkeiten mit Rückweg
+    {
+      const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], wo = 'Themen neu';
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.setViewport({ width: 1280, height: 800 });
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?probe=hafenkino-start`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
+      await page.waitForSelector('#startbild .sb-ennokopf .sb-mehr');
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-ennokopf .sb-mehr')!.click());
+      await page.waitForSelector('#startbild [data-thema=schleusen]');
+      const t = await page.evaluate(() => ({ intro: document.querySelector('#startbild .sb-ennointro h2')?.textContent ?? '', schleusen: document.querySelector('#startbild [data-thema=schleusen] small')?.textContent ?? '' }));
+      ok(t.intro === 'Segellehrer Enno' && /4 mit Enno · \d+ Häfen/.test(t.schleusen), `${wo}: Enno erklärt, Themen zählen Häfen (${JSON.stringify(t)})`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startbild [data-thema=schleusen]')!.click()); await sleep(300);
+      const echt = await page.evaluate(() => [...document.querySelectorAll('#startbild .sb-echt .sb-k b')].map((b) => b.textContent));
+      ok(echt.length >= 5 && echt.some((x) => /Lemmer|Schleuse in den Ort/.test(x!)) && echt.some((x) => /Enkhuizen/.test(x!)), `${wo}: Schleusen in echten Häfen (${echt.join(' | ')})`);
+      await page.goto(`${base}segelschule/?von=hafenkino#neues-liste`, { waitUntil: 'load' });
+      const z = await page.evaluate(() => { const a = document.querySelector<HTMLAnchorElement>('.zurueck-app'); return a ? `${a.getAttribute('href')}|${a.getBoundingClientRect().top < innerHeight}` : ''; });
+      ok(z === '/hafenkino/|true', `${wo}: Segelschule zeigt den Rückweg zum Hafenkino (${z})`);
       ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`);
       await ctx.close();
     }

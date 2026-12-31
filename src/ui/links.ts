@@ -16,6 +16,8 @@ export const LINKS = {
   segelschule: `${base}segelschule/`,
   /** „Was ist neu?“ auf der Startseite, klappt über den Anker auf */
   neues: `${base}segelschule/#neues`,
+  /** „Was ist neu?“ aus dem Hafenkino: gleich zur ganzen Liste, mit Rückweg (D18 löst das später ab) */
+  neuesAusHafen: `${base}segelschule/?von=hafenkino#neues-liste`,
   segelplan: `${base}segelplan/`,
   hafen: `${base}hafenkino/`,
   karte: `${base}kartentisch/`,

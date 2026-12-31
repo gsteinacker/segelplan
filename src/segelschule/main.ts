@@ -12,6 +12,12 @@ if (new URLSearchParams(location.search).has('danke')) {
   document.querySelector<HTMLElement>('.danke')!.hidden = false;
   history.replaceState(null, '', location.pathname);
 }
+// aus dem Hafenkino zu den Neuigkeiten: Rückweg über der Liste, der Zusatz bleibt in der Adresse (Neuladen, Zurück)
+if (new URLSearchParams(location.search).get('von') === 'hafenkino') {
+  const zurueck = Object.assign(document.createElement('a'), { className: 'zurueck-app', href: LINKS.hafen, textContent: '‹ Zurück zum Hafenkino' });
+  zaehleKlick(zurueck, 'neues', 'zurueck-hafenkino');
+  document.getElementById('neues-liste')?.before(zurueck);
+}
 for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-spende]')) zaehleKlick(a, 'spende', a.dataset.spende || 'paypal');
 for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-auguste]')) a.href = LINKS.auguste;
 for (const a of document.querySelectorAll<HTMLAnchorElement>('a.tile')) {

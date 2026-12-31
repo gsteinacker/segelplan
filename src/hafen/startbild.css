@@ -230,7 +230,9 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 .sb-apps { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 #startbild .sb-app { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px; border: 1px solid rgba(140, 190, 240, .18); border-radius: 10px; background: rgba(255, 255, 255, .06); color: inherit; text-decoration: none; }
 .sb-app img { flex: none; width: 52px; height: 38px; border-radius: 7px; object-fit: cover; }
+.sb-app > span { min-width: 0; }
 .sb-app b, .sb-spende b { display: block; font-size: 15px; }
+.sb-app b, .sb-app small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #startbild .sb-spende { display: flex; flex-direction: column; justify-content: center; margin-left: 6px; padding: 6px 16px; border-radius: 12px; background: #ffc439; color: #142c5c; text-decoration: none; white-space: nowrap; }
 .sb-spende small { font-size: 12px; }
 #startbild .sb-spende:hover { background: #ffd163; }
@@ -245,10 +247,12 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 .sb-neu .sb-weiter { color: var(--acc); font-weight: 600; }
 .sb-k.erste .sb-marke { background: #3dff9a; color: #06202c; }
 .sb-k .sb-sterne { display: block; color: var(--gold); }
-.sb-uebreihe .sb-k.gross { height: 132px !important; }
-.sb-uebreihe .sb-k.gross .sb-text { right: 60px; }
-.sb-uebreihe .sb-k.gross b { font-size: 16px; }
-.sb-uebreihe .sb-los { width: 40px; height: 40px; right: 10px; bottom: 10px; }
+.sb-reihe .sb-k.gross { height: 132px !important; min-height: 0; }
+/* „Weiter“: so hoch wie die anderen, auf dem Rechner doppelt breit */
+@media (min-width: 700px) { .sb-reihe .sb-k.gross { grid-column: span 2; } }
+.sb-reihe .sb-k.gross .sb-text { right: 60px; }
+.sb-reihe .sb-k.gross b { font-size: 17px; }
+.sb-reihe .sb-los { width: 40px; height: 40px; right: 10px; bottom: 10px; }
 #startbild .sb-neukachel { display: none; width: 100%; align-items: center; gap: 12px; margin-top: 12px; padding: 8px; border: 0; border-radius: 16px; background: var(--sb-flaeche); text-align: left; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .sb-neukachel img { flex: none; width: 84px; height: 58px; border-radius: 9px; object-fit: cover; }
 .sb-neukachel > span:nth-child(2) { flex: 1; min-width: 0; }
@@ -272,6 +276,14 @@ body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 #startbild .sb-alle { display: block; padding: 14px 0 4px; border-top: 1px solid var(--sb-linie); color: inherit; text-align: center; text-decoration: none; }
 body:not(.nacht) #startbild :is(.sb-mehr, .sb-h a, .sb-datum, .sb-pfeil) { color: var(--sb-link); }
 body:not(.nacht) #startbild .sb-neukachel { color: inherit; }
+/* mittlere Breiten: Apps nur mit Bild und Namen, Spende ohne Unterzeile */
+@media (min-width: 700px) and (max-width: 1150px) {
+  #startbild .sb-wer { min-width: 0; }
+  .sb-wer small, .sb-app small, .sb-spende small { display: none; }
+  #startbild .sb-app { gap: 8px; }
+  .sb-app img { width: 44px; height: 32px; }
+  #startbild .sb-spende { padding: 6px 12px; margin-left: 0; }
+}
 @media (max-width: 699px) {
   .sb-neu[data-seite=start] .sb-kopf { grid-template-columns: 1fr auto; }
   .sb-neu[data-seite=start] .sb-ecke { grid-column: 2; }
@@ -292,3 +304,36 @@ body:not(.nacht) #startbild .sb-neukachel { color: inherit; }
 body:not(.nacht) .sb-griff { background: #8aa3b0; }
 /* lange Titel in den Reihen: zwei Zeilen, dann Auslassung */
 .sb-reihe .sb-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Lernen mit Enno: Kachel mit Skizze statt Foto, Kopf mit Enno */
+.sb-ennokopf { align-items: center; margin-bottom: 10px; }
+.sb-ennokopf .sb-enno { margin: 0; min-width: 0; }
+#startbild .sb-k.enno { background: #1c5a70; }
+.sb-k.enno .sb-skizze { position: absolute; inset: 0 0 auto; height: 84px; }
+.sb-k.enno .sb-skizze svg { width: 100%; height: 100%; }
+.sb-k.enno .sb-schatten { background: linear-gradient(transparent 50%, rgba(8, 25, 42, .85) 64%); }
+.sb-k.enno .sb-text small { white-space: nowrap; }
+/* Fördeby am Ende der Reviere: Foto statt Karte, Name in zwei Zeilen */
+#startbild .sb-foerdeby > img { bottom: 52px; height: auto; }
+.sb-foerdeby b { white-space: pre-line; }
+.sb-reviere .sb-kplaetze .sb-plaetze { top: 8px; left: 8px; }
+.sb-ennokopf .sb-rechts { white-space: nowrap; }
+@media (max-width: 699px) { .sb-ennosatz { display: none; } }
+.sb-ennointro { margin: 4px 0 16px; }
+.sb-echt { margin-bottom: 8px; }
+.sb-thema > * { min-width: 0; }
+/* Farben der neuen Startseite bei Tag (Variante B, 2026-12-31): hell, zwei Akzente – Petrol für Übungen und Anklickbares,
+   Gold nur für „Neu“ und „Du bist hier“; Törn in Marine, Leiste der Segelschule als helle Karte */
+body:not(.nacht) #startbild.sb-neu :is(.sb-marke.lektion, .sb-k.erste .sb-marke) { background: #07607a; color: #fff; }
+body:not(.nacht) #startbild.sb-neu .sb-marke.hafen { background: #fff; color: #07607a; }
+body:not(.nacht) #startbild.sb-neu .sb-marke.törn { background: #13263a; color: #fff; }
+body:not(.nacht) #startbild.sb-neu .sb-punkt { fill: #07607a; stroke: #fff; }
+body:not(.nacht) #startbild.sb-neu .rk-punkt:not(.an, .bucht) i { background: #07607a; }
+body:not(.nacht) #startbild.sb-neu .rk-punkt.bucht:not(.an) i { border-color: #07607a; }
+body:not(.nacht) #startbild.sb-neu .sb-neu .sb-weiter { color: var(--gold); }
+body:not(.nacht) #startbild.sb-neu .sb-schule { background: #fff; color: #12303f; box-shadow: 0 2px 10px rgba(18, 48, 63, .1); }
+body:not(.nacht) #startbild.sb-neu .sb-wer b { color: #13263a; }
+body:not(.nacht) #startbild.sb-neu :is(.sb-wer small, .sb-app small) { color: #4d6675; }
+body:not(.nacht) #startbild.sb-neu .sb-app { background: #eef5f7; border-color: #cfe0e7; }
+body:not(.nacht) #startbild.sb-neu .sb-spende { background: #fff; border: 2px solid var(--gold); color: #13263a; }
+body:not(.nacht) #startbild.sb-neu .sb-spende:hover { background: #fff8dc; }
+@media (hover: hover) { body:not(.nacht) #startbild.sb-neu .sb-app:hover { background: #dcf0f6; } }
