@@ -1550,6 +1550,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'pomena', name: 'Pomena, Mljet', land: 'HR', kueste: 'pinien', laden: () => import('./pomena.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // Nach einem Luftbild (commons.wikimedia.org, „Luftbild des Hafens Pomena auf Mljet und der Insel Pomestak in Kroatien“, gesehen 2026-12-31): Hotel und Häuser
+    // weiß und cremefarben verputzt unter orangen Ziegeln. Zuordnung erfunden
+    hausfarben: [['#f2efe8', '#c8643a'], ['#e9e5dc', '#d0703f'], ['#ddd5c3', '#b85f3c'], ['#f5f3ee', '#c8643a'], ['#cfc6b2', '#d0703f']],
     // von Nordwesten hinter Pomeštak in die kleine Bucht. Am Steg rund 2 m, davor fällt der Grund steil ab (CruisersWiki; gelesen 2026-12-27); am Hotelkai Richtwert
     start: { x: -300, y: 240, psiDeg: -8 },
     fairways: [{ line: [[-300, 240], [-50, 230], [90, 190], [125, 100]], w: 50, depth: 9 }, { line: [[125, 100], [138, 40], [140, -15]], w: 34, depth: 4 }, { line: [[138, 60], [168, 36]], w: 26, depth: 3.5 }],

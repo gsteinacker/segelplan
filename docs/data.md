@@ -285,6 +285,7 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Šipan: Bruchstein und heller Putz (Wikimedia Commons „Šipanska Luka, pogled s morske strane“).
   Lopud: graue Bruchsteinzeile am Ufer (Wikimedia Commons „Lopud Island (44399696484)“).
   Polače: weiß und cremefarben verputzte Häuserzeile (Wikimedia Commons „Blick auf den Hafen Polace auf Mljet, Kroatien“).
+  Pomena: weiß und cremefarben verputzt (Wikimedia Commons „Luftbild des Hafens Pomena auf Mljet …“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 
