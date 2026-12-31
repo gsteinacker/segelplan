@@ -2525,6 +2525,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenLehrer() {
+    mkdirSync('.cache', { recursive: true }); // dorthin kommen Bilder zum Ansehen; auf einem frischen Rechner fehlt der Ordner
     // Erst die Aufgabe, die Welt wartet; dann der Schritt, der dem ersten Griff nach einer Sekunde weicht. Auswahl: erst das Manöver, dann hier oder mit Enno
     for (const [w, h] of [[390, 844], [844, 390], [1280, 720]] as const) {
       const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [], mobil = w < 1000, wo = `${w}px`;

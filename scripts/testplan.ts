@@ -22,6 +22,11 @@ const ALLE_E2E: string[] = Object.values(E2E).flat();
  *  langsam und unzuverlässig) und Referenzläufe, deren Kartenebene je Prozessor in der letzten Stelle abweicht */
 export const NUR_LOKAL = ['toernSuedsee', 'toernDeutscheBucht', 'toernOstfriesland', 'toernKanalinseln', 'hafenStart', 'hafenStartbild', 'hafenStartseiteNeu', 'hafenLeinen', 'hafenCrew', 'hafenDecksplan', 'hafenBucht', 'hafenLehrer', 'hafenUeberall', 'hafenBier', 'hafenScherze', 'hafenSzenen', 'hafenEssen', 'hafenBoote', 'hafenStufen', 'hafenHaeuser', 'hafenLaden', 'hafenRueckblick', 'hafenTide', 'hafenSchleuse', 'hafenSchleusenStrom', 'hafenSchleuseFoerdeby', 'hafenKlappbruecke', 'hafenRevierkarte', 'hafenLiegeplaetze', 'hafenStelle', 'hafenReffen', 'hafenRad', 'hafenSchalter', 'hafenWasser', 'hafenKuehe', 'hafenVorhaben', 'hafenBelegung', 'hafenNeue', 'hafenNeue2', 'hafenAnkern', 'hafenAufhaengen', 'hafenZuschauer', 'hafenSteuerstand', 'hafenSchwell', 'hafenSeegang', 'hafenEinfahrtLektion', 'hafenFreieWellen', 'hafenAbend', 'hafenNacht', 'hafenLampe', 'hafenNachtLektion', 'hafenPlan', 'hafenPula', 'hafenGross', 'hafenBootsfeld', 'hafenTon', 'segelplanAufgaben', 'segelplanDiagnose'];
 
+/** Von NUR_LOKAL nachts auf den Macs von GitHub ausgenommen (alles-nacht.yml): Sie warten feste kurze Zeiten, in denen dort zu wenige Bilder entstehen
+ *  (Lauf vom 2026-12-31). Wer auf ein Ergebnis statt auf Zeit wartet, darf wieder hinaus aus dieser Liste */
+export const NACHTS_NICHT = ['hafenDecksplan', 'hafenWasser', 'hafenKlappbruecke', 'hafenPlan', 'hafenBoote'];
+export const NACHTS = NUR_LOKAL.filter((t) => !NACHTS_NICHT.includes(t));
+
 /** Tests, die Zeit oder Bilder je Sekunde messen: nie neben anderen (scripts/nebeneinander.ts) */
 export const E2E_ALLEIN: readonly string[] = ['hafenStufen', 'hafenLaden', 'hafenGross', 'hafenBootsfeld'];
 

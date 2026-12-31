@@ -1,4 +1,4 @@
-# Nächtlich: die 3D- und Referenztests, die sonst nur auf dem Rechner des Eigners laufen (NUR_LOKAL in scripts/testplan.ts), auf Macs von GitHub.
+# Nächtlich: die 3D- und Referenztests, die sonst nur auf dem Rechner des Eigners laufen (NUR_LOKAL in scripts/testplan.ts, ohne NACHTS_NICHT), auf Macs von GitHub.
 # Vor einem Push laufen davon nur die betroffenen (ADR 0050); hier fällt auf, wenn die Auswahl etwas übersieht. Die übrigen Tests laufen nachts in ci.yml.
 # Blockiert nichts; schlägt der Lauf fehl, schickt GitHub eine Mail. Ohne neue Commits seit dem letzten Tag wird übersprungen.
 name: Alles nachts
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'nur diese Browser-Tests (Komma-Liste, leer: alle aus NUR_LOKAL)'
+        description: 'nur diese Browser-Tests (Komma-Liste, leer: alle aus NACHTS)'
         required: false
         default: ''
 
@@ -45,5 +45,7 @@ jobs:
         env:
           E2E_NUR_LOKALE: "1"
           E2E_PLAETZE: "1"
-          E2E_ONLY: ${{ github.event.inputs.only }}
-        run: npm run test:e2e -- --rechner=${{ matrix.rechner }}/${{ strategy.job-total }}
+          WAHL: ${{ github.event.inputs.only }}
+        run: |
+          export E2E_ONLY="${WAHL:-$(npx tsx -e "import('./scripts/testplan.ts').then((m) => console.log(m.NACHTS.join(',')))")}"
+          npm run test:e2e -- --rechner=${{ matrix.rechner }}/${{ strategy.job-total }}
