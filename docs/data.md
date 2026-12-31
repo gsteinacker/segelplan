@@ -270,6 +270,8 @@ npx tsx scripts/import-haeuser.ts [id …]   # nach import-harbors; Rohdaten in 
   Deutschland: roter Klinker oder heller Putz mit weißen Sprossenfenstern nach allgemeinen Beschreibungen (sanier.de, fertighaus.de, gelesen 2026-12-28); Farbtöne, Neigung, Verteilung, Neubauten und Fachwerk sind geschätzt.
 - **Wahrzeichen der Adria** (Kirchen, Kastell und Augustustempel in Pula): Lage und Grundriss aus OpenStreetMap, auf Rechtecke vereinfacht. Höhen und Farben geschätzt, außer
   Sv. Eufemija in Rovinj, den Türmen von Rab und Sv. Martin in Vrsar. Angenommen ist die Lage des Kirchturms in Mali Lošinj. Der trockene Boden mit Kalkflecken ist erfunden.
+- **Adria, Häuser nach Fotos** (nur als Vorlage, gesehen 2026-12-31; welches Haus welche Farbe trägt, ist erfunden):
+  Hvar: Kalkstein, Putz und Ziegel nach Wikimedia Commons („Into the Port of Hvar Town“, „Hvar-harbour-panorama-1“).
 
 ## Seekarte (`scripts/import-chart.ts`)
 

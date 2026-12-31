@@ -1155,6 +1155,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'hvar', schiffe: HVAR_SCHIFFE, stadtkai: true, name: 'Hvar', land: 'HR', kueste: 'fels', laden: () => import('./hvar.json'), geschosse: [2, 3], liegen: 'muring', schutz: 400, dunst: 0.0005,
+    // Nach Fotos der Hafenfront vom Boot und von der Festung (commons.wikimedia.org, „Into the Port of Hvar Town“, „Hvar-harbour-panorama-1“, gesehen 2026-12-31):
+    // heller Kalkstein und cremefarbener Putz, dazwischen graue Bruchsteinhäuser, Dächer orangerot bis verwittert braun. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#e9e2d0', '#b8603e'], ['#dcd3bf', '#a9583c'], ['#cdc4b0', '#9c5a44'], ['#efe9db', '#c06a42'], ['#bfb6a3', '#a9583c'], ['#e4d8bc', '#b8603e'], ['#d6ccb6', '#c06a42'], ['#f1ece0', '#a9583c'], ['#c7bda9', '#b8603e'], ['#e2d9c3', '#9c5a44']],
     promenade: [[[81.1, 257.8], [17.3, 236.1], [3.1, 220.9], [-7.8, 194], [-54.3, 108.7]], [[125.4, -40.7], [140.2, 215.6]]], // Riva, Kante aus dem Hafenplan
     // von Westen zwischen der Stadt und der Insel Galešnik; Tiefen nach EMODnet, vor der Riva Richtwert
     start: { x: -330, y: -200, psiDeg: 25 },
