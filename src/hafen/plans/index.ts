@@ -1242,6 +1242,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'korcula', stadtkai: true, name: 'Korčula', land: 'HR', kueste: 'fels', laden: () => import('./korcula.json'), geschosse: [3, 4], liegen: 'muring', schutz: 400, dunst: 0.0005,
     kaimauer: [[-205, -100, 20, 150]], // Altstadt ringsum gemauert (angenommen)
+    // Nach Fotos der Altstadt vom Wasser (commons.wikimedia.org, „Korcula-from-sea-001“, „X02.28 Korčula, MFS Dubrovnik am Westanleger“; skipperguide.de „Korčula“, gesehen 2026-12-31):
+    // fast nur grauer bis beigefarbener Kalkstein, wenige verputzte Häuser in Creme, Ziegel verblichen braunrot. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#cfc6b2', '#a8664a'], ['#bfb5a0', '#9a5f47'], ['#d9d0bc', '#b0704f'], ['#b3a993', '#a8664a'], ['#e3dccb', '#9a5f47'], ['#c6bca6', '#b56d48'], ['#d4c9b0', '#a8664a'], ['#aaa08b', '#b0704f'], ['#e8e2d3', '#b56d48'], ['#c2b8a4', '#9a5f47']],
     // von Nordosten aus dem Pelješki-Kanal, an der Altstadt vorbei nach Süden, um den Kopf des Wellenbrechers in die ACI Marina. Tiefen dort 2 bis 7 m je nach Quelle, hier Richtwert; Linien und Breiten geschätzt
     start: { x: 330, y: 130, psiDeg: -115 },
     fairways: [
