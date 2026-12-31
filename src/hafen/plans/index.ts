@@ -1271,6 +1271,9 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'starigrad', stadtkai: true, name: 'Stari Grad', land: 'HR', kueste: 'fels', laden: () => import('./starigrad.json'), geschosse: [2, 3], liegen: 'muring', schutz: 600, dunst: 0.0005,
+    // Nach Fotos der Hafenfront und der Stadt von oben (commons.wikimedia.org, „Stari Grad na Hvaru“; secret-adriatic.com „Hvar sailing guide“, gesehen 2026-12-31):
+    // meist grauer und beiger Kalkstein und heller Putz, einzelne ocker- und ein rot gestrichenes Haus; Ziegel kräftig orange. Anteile abgeschätzt, nicht je Haus
+    hausfarben: [['#ddd5c3', '#c8643a'], ['#cec5b1', '#b85f3c'], ['#ece6d8', '#d0703f'], ['#c2b9a5', '#b0704f'], ['#e2cc8f', '#c8643a'], ['#d8cfbb', '#d0703f'], ['#f0ebe0', '#b85f3c'], ['#b9534a', '#c8643a'], ['#d3c8ae', '#b85f3c'], ['#e6dcc4', '#d0703f']],
     // von Westen durch die lange Bucht. Am Stadtkai 4 bis 5 m (cruiserswiki.org, gelesen 2026-12-27), innen Richtwert; Linien und Breiten geschätzt
     start: { x: -700, y: 60, psiDeg: -10 },
     fairways: [{ line: [[-700, 60], [-350, -40], [60, -90], [330, -105]], w: 60, depth: 8 }, { line: [[330, -105], [460, -112], [560, -118], [605, -108], [680, -82], [740, -92]], w: 34, depth: 4 }, { line: [[600, -125], [650, -103], [705, -96]], w: 16, depth: 3.5 }],
