@@ -266,7 +266,10 @@ const MARSTAL_SCHIFFE: NonNullable<PlanConfig['schiffe']> = [
   { art: 'faehre', x: -499.8, y: 897.4, psiDeg: 38.7, l: 40, b: 10, farbe: '#f2f2ee' },
 ];
 /** Marstal: Det Røde Pakhus und Motorfabrikken, Lage aus OpenStreetMap, Farbe nach Namen bzw. Gesamteindruck, Höhen geschätzt */
-const MARSTAL_HAUS: NonNullable<PlanConfig['einzelhaus']> = [{ x: -511, y: 772, r: 12, wand: '#9c3b2e', dach: '#4a4b4d', h: 9 }, { x: -505, y: 529, r: 10, wand: '#a8523c', dach: '#8f4a3a', h: 8 }];
+const MARSTAL_HAUS: NonNullable<PlanConfig['einzelhaus']> = [{ x: -511, y: 772, r: 12, wand: '#9c3b2e', dach: '#4a4b4d', h: 9 }, { x: -505, y: 529, r: 10, wand: '#a8523c', dach: '#8f4a3a', h: 8 },
+  // Große Halle der Werft an der Einfahrt (Ebbes Bådebyggeri): beige Wellblechwände, dunkelgrünes Dach, Tor zum Wasser, nach Foto vom Boot
+  // (commons.wikimedia.org, Marstal_Hafen_052.JPG, gesehen 2026-12-31); Umriss aus OpenStreetMap, Höhe geschätzt
+  { x: -575, y: 986, r: 6, halle: true, wand: '#c8b27c', dach: '#4f5b50', h: 12 }];
 
 /** Svendborg: alte Frachtsegler an der Sejlskibsbro und an der Werftinsel, Ærø-Fähre (knapp 50 m, ing.dk), Inselfähre und Ausflugsschiff „Helge“ an ihren
  *  Anlegern. Anleger aus OpenStreetMap; welche Segler dort liegen, wechselt: Zahl, Maße und Farben erfunden */

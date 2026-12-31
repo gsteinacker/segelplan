@@ -214,7 +214,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 
 **Zuerst, mit beantworteter Frage**
 - [x] ✓ [Sønderborg Yachthafen][soenderborg] (6) – Hafenbüro, Café, Stege nah; fehlt Einfahrt vom Wasser, Hallen nur im Luftbild (F1)
-- [ ] [Marstal][marstal] (5) – Bonavista von der Seite, Werfthalle, Steinmole mit Holzkopf, feste Pfahlstege laut Text (F2)
+- [x] ✓ [Marstal][marstal] (5) – Bonavista von der Seite, Werfthalle, Steinmole mit Holzkopf, feste Pfahlstege laut Text (F2)
 - [ ] [Svendborg Stadthafen][svendborg-stadt] (7) – Festmachen an Pfählen mit grünem Schild oder längsseits an Pollern, Kai gepflastert (F2)
 - [ ] [Hamburg][hamburg] (5) – Ponton schwimmt, Fingerstege, Häuserzeile Hafenstraße vom Wasser (F4)
 - [ ] [Stade][stade] (4) – Klinker rot-orange, Fachwerk grau/dunkelbraun/hellblau, rote Pfannen, weiße Fenster, Holzkran (F4)
