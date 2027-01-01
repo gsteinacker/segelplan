@@ -9,3 +9,6 @@ inbox/
 
 # Segelgruppen und Beiträge, privat (Skill „posten“)
 /marketing/
+
+# Zugang zu Lantmäteriet (Geotorget), nie committen
+.lantmateriet

@@ -9,28 +9,34 @@ import { inflateSync } from 'node:zlib';
 
 const DIENST = 'https://copernicus-dem-30m.s3.amazonaws.com', CACHE = '.cache/glo30';
 
-async function bytes(url: string, ab: number, n: number): Promise<Buffer> {
-  const r = await fetch(url, { headers: { Range: `bytes=${ab}-${ab + n - 1}`, 'User-Agent': 'harbour-import' } });
-  if (r.status !== 206) throw new Error(`GLO-30: ${r.status} für ${url}`);
+/** Teil einer Datei; `kopfzeilen` z. B. für eine Anmeldung (Lantmäteriet) */
+export async function bytes(url: string, ab: number, n: number, kopfzeilen: Record<string, string> = {}): Promise<Buffer> {
+  const r = await fetch(url, { headers: { Range: `bytes=${ab}-${ab + n - 1}`, 'User-Agent': 'harbour-import', ...kopfzeilen } });
+  if (r.status !== 206) throw new Error(`GeoTIFF: ${r.status} für ${url}`);
   return Buffer.from(await r.arrayBuffer());
 }
 
-interface Kopf { w: number; h: number; kachel: number; ab: number[]; n: number[] }
+export interface Kopf { w: number; h: number; kachel: number; ab: number[]; n: number[] }
 /** Ein Blatt von 1° × 1°; null, wenn es keins gibt (nur Meer) */
 async function kopf(url: string): Promise<Kopf | null> {
   const da = await fetch(url, { method: 'HEAD', headers: { 'User-Agent': 'harbour-import' } });
   if (da.status === 404) return null;
-  const k = await bytes(url, 0, 65536), ifd = k.readUInt32LE(4), feld = new Map<number, { zahl: number; wert: number }>();
+  return tiffKopf(url);
+}
+/** Aufbau eines Cloud-Optimized GeoTIFF (Deflate, Fließkomma mit Vorhersage 3, quadratische Kacheln): Größe und wo jede Kachel liegt */
+export async function tiffKopf(url: string, kopfzeilen: Record<string, string> = {}): Promise<Kopf> {
+  const bytes_ = (ab: number, n: number) => bytes(url, ab, n, kopfzeilen);
+  const k = await bytes_(0, 65536), ifd = k.readUInt32LE(4), feld = new Map<number, { zahl: number; wert: number }>();
   if (k.toString('latin1', 0, 2) !== 'II' || k.readUInt16LE(2) !== 42) throw new Error('GLO-30: nur klassisches Little-Endian-TIFF');
   for (let i = 0; i < k.readUInt16LE(ifd); i++) { const o = ifd + 2 + i * 12; feld.set(k.readUInt16LE(o), { zahl: k.readUInt32LE(o + 4), wert: k.readUInt16LE(o + 2) === 3 ? k.readUInt16LE(o + 8) : k.readUInt32LE(o + 8) }); }
   const f = (nr: number) => { const v = feld.get(nr); if (!v) throw new Error(`GLO-30: TIFF ohne Feld ${nr}`); return v; };
   if (f(259).wert !== 8 || f(317).wert !== 3 || f(258).wert !== 32 || f(322).wert !== f(323).wert) throw new Error('GLO-30: unerwarteter Aufbau der Datei');
-  const liste = async (nr: number) => { const v = f(nr), b = v.wert + v.zahl * 4 <= k.length ? k.subarray(v.wert) : await bytes(url, v.wert, v.zahl * 4); return Array.from({ length: v.zahl }, (_, i) => b.readUInt32LE(i * 4)); };
+  const liste = async (nr: number) => { const v = f(nr), b = v.wert + v.zahl * 4 <= k.length ? k.subarray(v.wert) : await bytes_(v.wert, v.zahl * 4); return Array.from({ length: v.zahl }, (_, i) => b.readUInt32LE(i * 4)); };
   return { w: f(256).wert, h: f(257).wert, kachel: f(322).wert, ab: await liste(324), n: await liste(325) };
 }
 
 /** Vorhersage 3: Bytes je Zeile aufsummieren, dann stehen die vier Bytes jeder Zahl ebenenweise, das höchste zuerst */
-function entpacke(roh: Buffer, t: number): Float32Array {
+export function entpacke(roh: Buffer, t: number): Float32Array {
   const z = new Float32Array(t * t), wort = Buffer.alloc(4);
   for (let y = 0; y < t; y++) {
     const r = Buffer.from(roh.subarray(y * t * 4, (y + 1) * t * 4));

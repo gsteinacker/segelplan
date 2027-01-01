@@ -130,6 +130,7 @@ const TAUFE: Record<Land, [string[], string[]]> = {
   DK: [['Havfruen', 'Mågen', 'Svanen', 'Nordlys'], ['Svendborg', 'Aarhus', 'København', 'Marstal']],
   BE: [['Zeezot', 'Tijl', 'Manneken'], ['Nieuwpoort', 'Oostende', 'Zeebrugge']],
   NL: [['Zeemeeuw', 'Vrijheid', 'Noorderlicht'], ['Enkhuizen', 'Harlingen', 'Amsterdam']],
+  SE: [['Sjöstjärnan', 'Måsen', 'Vindil', 'Kattegatt'], ['Göteborg', 'Stenungsund', 'Lysekil', 'Stockholm']],
 };
 
 const bboxOf = (pts: P[]) => {

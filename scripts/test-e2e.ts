@@ -907,7 +907,7 @@ const TESTS: Record<string, () => Promise<void>> = {
         r.selectNodeContents(document.querySelector('.doppelt .go')!); const g = r.getBoundingClientRect();
         return { text: z.textContent!, pfad: new URL(z.href).pathname, frei: q.left >= g.right || q.top >= g.bottom - 2, drin: q.left >= k.left && q.right <= k.right && q.bottom <= k.bottom };
       });
-      ok(zweit.text.startsWith(`${PLANS.length} Häfen`) && zweit.pfad === '/hafenkino/haefen/' && zweit.frei && zweit.drin, `Hafenkino-Kachel bei ${w}px: Link zur Hafenliste (${JSON.stringify(zweit)})`);
+      ok(zweit.text.startsWith(`${PLANS.filter((p) => !p.schalter).length} Häfen`) && zweit.pfad === '/hafenkino/haefen/' && zweit.frei && zweit.drin, `Hafenkino-Kachel bei ${w}px: Link zur Hafenliste (${JSON.stringify(zweit)})`);
     }
     await page.setViewport({ width: 1600, height: 1000 });
     for (const [seite, pfad] of [['segelschule/', 'Startseite'], ['segelschule/hilfe/', 'Hilfe'], ['hafenkino/hilfe/', 'Hilfe zum Hafenkino'], ['segelplan/hilfe/', 'Hilfe zum Segelplan'], ['kartentisch/hilfe/', 'Hilfe zum Kartentisch']]) {
@@ -940,7 +940,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
     await page.goto(base + 'hafenkino/haefen/', { waitUntil: 'networkidle0' });
     const haefen: string[] = await page.evaluate(() => [...document.querySelectorAll('li h3 a')].map((a) => new URL((a as HTMLAnchorElement).href).searchParams.get('hafen') ?? ''));
-    ok(haefen.length === PLANS.length && PLANS.every((p) => haefen.includes(p.id)), `Hafenliste nennt alle Häfen (${haefen.length} von ${PLANS.length})`);
+    { const frei = PLANS.filter((p) => !p.schalter); ok(haefen.length === frei.length && frei.every((p) => haefen.includes(p.id)), `Hafenliste nennt alle Häfen ohne Schalter (${haefen.length} von ${frei.length})`); }
     for (const h of await page.evaluate(() => [...document.querySelectorAll('.top a, nav a')].map((a) => (a as HTMLAnchorElement).href))) hrefs.add(h);
     // jedem Link folgen: Seite lädt ohne Fehler. Drei Seiten nebeneinander, die meiste Zeit wartet jede aufs Laden
     const wege = [...hrefs].filter((h) => h.startsWith(base));

@@ -22,6 +22,7 @@ import { offenerRand } from './rand-oeffnen';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { gelaende } from './gelaende';
+import { lantmateriet } from './lantmateriet';
 import { cropFile, cropFromTiff, ddmSampler, loadCrop, saveCrop } from './ddm50';
 import { schneide } from './osm-auszug';
 import { rwsAusschnitt, rwsSampler, type RwsCrop } from './rws';
@@ -37,6 +38,7 @@ interface Def {
   /** Feines Gelände aus Copernicus GLO-30 statt EMODnet (gelaende.ts), dazu das Ufer ringsum bis 7 km fürs Bild (`fern`). ufer: so breit (m) steigt der Hang am Wasser an;
    *  hoechst: bekannte Höhen in m als [x, y, Umkreis, Höhe], darüber wird gekappt, weil das Modell Baumkronen teilweise mitmisst */
   fein?: { ufer: number; /** ebene Stadt: auch kleine Häuser aus dem Gelände rechnen, sonst wölben sich Plätze und Kais (Veere, 2026-12-28); nicht, wo Dünen im Ort stehen */ flach?: true; /** Felswand am Wasser: höchster Wert im Umkreis (m), weil das 30-m-Raster Klippen zu Hängen verschleift */ klippe?: number; hoechst?: [number, number, number, number][];
+    /** Schweden: Bodenhöhen aus der Markhöjdmodell von Lantmäteriet (1-m-Laserscan, scripts/lantmateriet.ts) statt GLO-30, im 6-m-Raster; außerhalb der Blätter GLO-30 */ lm?: true;
     /** Leuchtfeuer der weiteren Umgebung aus scripts/data/feuer-<name>.json: Seezeichen mit `seamark:light` aus den Länderauszügen von Geofabrik (OpenStreetMap, ODbL) */ feuer?: string };
   /** Stadt am Hang: Häuser im ganzen Ausschnitt (ab dieser Grundfläche, m²) und Geländehöhen aus EMODnet, nur fürs Bild */
   stadt?: number;
@@ -124,6 +126,8 @@ const HARBORS: Def[] = [
   { id: 'bagenkop', name: 'Bagenkop', bbox: [54.7455, 10.6620, 54.7580, 10.6860], harbourDepth: 3.5, ddm: 'bagenkop', ursprung: [54.752100, 10.673250], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ddm: 'suedsee', nurIm: [[-1, -26], [-26, -4], [-6, 44], [4, 41], [24, 27], [27, -4], [14, -35], [6, -34]], ursprung: [54.927250, 10.499250], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' }, bloecke: true },
+  // Bohuslän (Q3b): Höhen aus Lantmäteriet, Tiefen aus EMODnet (Sjöfartsverket gibt seine nicht frei), Hafentiefe Richtwert
+  { id: 'karingon', name: 'Käringön', bbox: [58.1030, 11.3520, 58.1150, 11.3790], harbourDepth: 3.5, felskueste: true, stadt: 40, fein: { ufer: 4, lm: true }, anschluss: { 1530403377: [-368.1, 172.0], 1530403378: [-368.8, 169.3] } },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, bloecke: true, ohne: [8832141, 9425201], holen: [44.862, 13.785, 44.900, 13.855], stadt: 60, fein: { ufer: 12, feuer: 'adria' } },
@@ -741,7 +745,7 @@ function convert(d: Def, raw: any, wasser?: any) {
   const rp = (pts: P[]) => pts.map(([x, y]) => [r1(x), r1(y)]);
   return {
     id: d.id, name: d.name,
-    attribution: '© OpenStreetMap-Mitwirkende (ODbL)',
+    attribution: d.fein?.lm ? '© OpenStreetMap-Mitwirkende (ODbL) · Geländehöhen © Lantmäteriet (CC BY 4.0)' : '© OpenStreetMap-Mitwirkende (ODbL)',
     origin: { lat: lat0, lon: lon0 },
     bounds: { x0: r1(R.x0), y0: r1(R.y0), x1: r1(R.x1), y1: r1(R.y1) },
     land: land.map(rp),
@@ -977,8 +981,10 @@ const lageVon = (d: Def) => { const [lat0, lon0] = nullpunkt(d), kx = Math.cos((
 const zweiBytes = (w: Uint16Array): [string, string | null] => [Buffer.from(w.map((v) => v & 255)).toString('base64'), w.some((v) => v > 255) ? Buffer.from(w.map((v) => v >> 8)).toString('base64') : null];
 /** wie hoehenGrid, aus dem feinen Höhenmodell */
 async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1: number; y1: number }; land: P[][] }) {
-  const B = plan.bounds, cell = 15, nx = Math.ceil((B.x1 - B.x0) / cell) + 1, ny = Math.ceil((B.y1 - B.y0) / cell) + 1, { lat, lon } = lageVon(d);
-  const box: [number, number, number, number] = [lat(B.y0 - 250), lon(B.x0 - 250), lat(B.y1 + 250), lon(B.x1 + 250)], z = await gelaende(box), klasse = await bodenklassen(box);
+  const lm = !!d.fein!.lm, B = plan.bounds, cell = lm ? 6 : 15, nx = Math.ceil((B.x1 - B.x0) / cell) + 1, ny = Math.ceil((B.y1 - B.y0) / cell) + 1, { lat, lon } = lageVon(d);
+  const box: [number, number, number, number] = [lat(B.y0 - 250), lon(B.x0 - 250), lat(B.y1 + 250), lon(B.x1 + 250)], grob = await gelaende(box), klasse = await bodenklassen(box);
+  // Lantmäteriet misst den Boden ohne Bäume und Häuser: dort nichts abziehen
+  const fein = lm ? await lantmateriet(box) : null, z = fein ? (la: number, lo: number) => { const h = fein(la, lo); return Number.isNaN(h) ? grob(la, lo) : h; } : grob;
   const kanten = plan.land.flatMap((pts) => pts.map((a, i) => [a, pts[(i + 1) % pts.length]])).filter(([a, b]) => {
     const rand = (p: number[]) => [p[0] <= B.x0 + 0.2, p[0] >= B.x1 - 0.2, p[1] <= B.y0 + 0.2, p[1] >= B.y1 - 0.2], ra = rand(a), rb = rand(b);
     return !ra.some((v, i) => v && rb[i]);
@@ -990,7 +996,7 @@ async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1:
     const x = Math.min(B.x1, B.x0 + i * cell), y = Math.min(B.y1, B.y0 + j * cell);
     if (!plan.land.some((pts) => pointIn(pts, x, y))) continue;
     let dd = Infinity; for (const [a, b] of kanten) dd = Math.min(dd, segD(a[0], a[1], b[0], b[1], x, y));
-    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), k = klasse(lat(y), lon(x)), hier = (d.fein!.klippe ? Math.max(boden(i, j), ...[0, 1, 2, 3, 4, 5, 6, 7].map((w) => z(lat(y + d.fein!.klippe! * Math.sin((w * Math.PI) / 4)), lon(x + d.fein!.klippe! * Math.cos((w * Math.PI) / 4))))) : boden(i, j)) - (k === BAUM ? KRONEN : k === 50 ? HAEUSER : 0);
+    const t = Math.max(0, Math.min(1, dd / d.fein!.ufer)), k = klasse(lat(y), lon(x)), hier = (d.fein!.klippe ? Math.max(boden(i, j), ...[0, 1, 2, 3, 4, 5, 6, 7].map((w) => z(lat(y + d.fein!.klippe! * Math.sin((w * Math.PI) / 4)), lon(x + d.fein!.klippe! * Math.cos((w * Math.PI) / 4))))) : boden(i, j)) - (lm ? 0 : k === BAUM ? KRONEN : k === 50 ? HAEUSER : 0);
     const hoechst = Math.min(Infinity, ...(d.fein!.hoechst ?? []).filter((h) => Math.hypot(h[0] - x, h[1] - y) < h[2]).map((h) => h[3]));
     out[j * nx + i] = Math.round(4 * Math.max(0, Math.min(hier, hoechst) - 1.3) * t * t * (3 - 2 * t));
   }

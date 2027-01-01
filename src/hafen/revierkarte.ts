@@ -1,15 +1,16 @@
 // Revierkarten (ADR 0034): Namen, Lagen und Beschriftung der Häfen auf der Übersichtskarte ihres Reviers. Karten und Lagen:
 // src/hafen/reviere.json aus scripts/import-reviere.ts, erst bei Bedarf geladen.
-import { ERFUNDEN, PLANS } from './plans';
+import { ERFUNDEN, PLANS, sichtbar } from './plans';
 
 export interface Revier { id: string; name: string; land: string; bbox: [number, number, number, number]; breit: number; hoch: number; kueste: string; seen: string; haefen: Record<string, [number, number]> }
-export const LAND: Record<string, string> = { DK: 'Dänemark', DE: 'Deutschland', NL: 'Niederlande', HR: 'Kroatien' };
+export const LAND: Record<string, string> = { DK: 'Dänemark', DE: 'Deutschland', NL: 'Niederlande', HR: 'Kroatien', SE: 'Schweden' };
 
 const plan = (id: string) => PLANS.find((p) => p.id === id);
 /** Liegeplätze desselben Hafens (Schalter „liegeplaetze“), sonst leer */
 export const liegeplaetze = (id: string) => { const h = plan(id)?.liegeplatz?.hafen; return h ? PLANS.filter((p) => p.liegeplatz?.hafen === h) : []; };
 /** weiterer Liegeplatz eines Hafens: steht nicht eigens in Listen und Karten */
-export const nebenplatz = (id: string) => liegeplaetze(id).some((p) => p.id === id && p.liegeplatz!.hafen !== id);
+/** nicht eigens aufführen: Liegeplatz eines anderen Hafens, oder der Hafen steckt hinter einem ausgeschalteten Schalter */
+export const nebenplatz = (id: string) => !sichtbar(id) || liegeplaetze(id).some((p) => p.id === id && p.liegeplatz!.hafen !== id);
 /** Häfen, deren Liegeplätze man nicht wählt, sondern deren Kais als eigene Aufgaben unter „Üben“ stehen (F9b) */
 // Nicht dabei: Lemmer (die Schleuse im Ort) und Bremerhaven (Stromkaje, nur freies Fahren). Diese Plätze erreicht man nur über die Wahl
 const KAI_HAEFEN = ['flensburg', 'svendborg', 'faaborg', 'middelfart', 'medemblik'];

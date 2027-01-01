@@ -19,7 +19,7 @@ export interface Speise {
   nein?: string[];
 }
 
-const BITTE: Record<string, string> = { DK: 'Værsgo!', NL: 'Alsjeblieft!' };
+const BITTE: Record<string, string> = { DK: 'Værsgo!', NL: 'Alsjeblieft!', SE: 'Varsågod!' };
 export const bitte = (nation: string) => BITTE[nation] ?? 'So, bitte!';
 
 const flasche = (trinken: string) => ({ trinken: `ein ${trinken}`, becher: 'flasche' as const, ...(trinken === 'Flens' ? { plop: true as const } : {}) });

@@ -9,6 +9,7 @@ import type { Fahrweg } from '../verkehr';
 import type { BrueckenPlan } from '../klappbruecke';
 import type { StauPlan } from '../brueckenstau';
 import type { Land } from '../../view/flagge';
+import { an, type SchalterId } from '../../ui/schalter';
 import type { Feuer, Haeuser3d, Umgebung, Wahrzeichen } from '../harbor';
 
 type P = [number, number];
@@ -42,6 +43,8 @@ export interface PlanData {
 export interface PlanConfig {
   id: string;
   name: string;
+  /** nur mit diesem Schalter in Listen, Suche und Adresse (neues Revier, ADR 0042) */
+  schalter?: SchalterId;
   /** Umrisse, Stege, Tiefen: erst nach `ladePlan` da, vorher wirft der Zugriff einen Fehler (ADR 0030) */
   readonly data: PlanData;
   laden: () => Promise<{ default: unknown }>;
@@ -428,6 +431,7 @@ const SVENDBORG_BOXKAI: NonNullable<PlanConfig['boxkai']> = [
 const SVENDBORG_LAENGS: NonNullable<PlanConfig['laengs']> = [{ x0: 205, y0: 790, x1: 262, y1: 915 }, { x0: 255, y0: 900, x1: 312, y1: 1005 }];
 
 const DK_FLOTTE: Land[] = ['DK', 'DK', 'DK', 'DE', 'DE'];
+const SE_FLOTTE: Land[] = ['SE', 'SE', 'SE', 'SE', 'DK', 'DE'];
 export const OSTSEE = 'Tide gibt es hier praktisch nicht. Starker Wind hebt oder senkt das Wasser aber deutlich; das ist nicht nachgebildet.';
 
 /** Stavoren: von der Johan Frisosluis nach Südwesten durch den Vorhafen aufs IJsselmeer und nach Osten in den Johan Frisokanaal (Fahrlinien aus OpenStreetMap, im Kanal die Mitte zwischen den Ufern) */
@@ -1065,6 +1069,15 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     box: [188, 880], boxText: 'in der Boxenreihe am Kai vor der Altstadt',
     quay: [186, 790], quayText: 'am Kai vor der Altstadt',
     hinweis: `Der Hafen liegt hinter der Werftinsel Frederiksø. Beim freien Fahren kommen im Sund Fähren und Kutter vorbei; der oft kräftige Strom fehlt. Die Tiefen im Hafen sind geschätzt. ${OSTSEE}`,
+  },
+  {
+    // Bohuslän (Q3b, Schalter fels): Gästehafen an der Nordseite der Insel zwischen Felsen, Häuser aus Holz in Weiß, Gelb und Falunrot;
+    // Höhen aus Lantmäteriet (Laserscan), Tiefen aus EMODnet und Richtwerten, weil Sjöfartsverket seine Daten nicht freigibt
+    id: 'karingon', name: 'Käringön', land: 'SE', schalter: 'fels', laden: () => import('./karingon.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
+    start: { x: -60, y: 640, psiDeg: -90 },
+    box: [-60, 440], boxText: 'an den Stegen im Gästehafen',
+    quay: [10, 470], quayText: 'am Steg vor den Bootshäusern',
+    hinweis: 'Die Tiefen sind Richtwerte: Die schwedische Seevermessung gibt ihre Daten nicht frei. Zwischen den Schären liegen Steine knapp unter Wasser.',
   },
   {
     id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE,
@@ -2662,6 +2675,8 @@ export const ERFUNDEN: [string, string][] = [['uebung', 'Fördeby (Übungshafen)
 export const FRUEHER: Record<string, string> = { wackerballig: 'gelting' };
 export const planDa = (id: string) => daten.has(id) || !PLANS.some((p) => p.id === id);
 /** Hafenplan holen, gemessene Häuser gleich mit anfordern; beides nur einmal */
+/** Hafen wählbar? Häfen hinter einem Schalter erst, wenn er an ist */
+export const sichtbar = (id: string) => { const p = PLANS.find((q) => q.id === id); return !p?.schalter || an(p.schalter); };
 export async function ladePlan(id: string): Promise<void> {
   const p = PLANS.find((q) => q.id === id);
   if (!p || daten.has(id)) return;

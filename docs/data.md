@@ -14,6 +14,7 @@ Alle Geodaten sind Übungsdaten – **nicht zur Navigation**.
 | Gezeiten, Gezeitenströme, Windstau | eigenes Modell (`src/physics/tide.ts`) je Gezeitengebiet, gerundete Richtwerte (Helgoland, St Helier) | – (nicht amtlich) | Kartentisch |
 | Tiefen Fahrwasser Pula, Mali Lošinj | OpenSeaMap Water Depth | PDDL | Hafenkino |
 | Tiefen Hafenkino, Landhöhen, Lücken | EMODnet Bathymetry (WCS) | frei mit Quellenangabe | Hafenkino, Kartentisch |
+| Geländehöhen in Schweden (Käringön) | Lantmäteriet, Markhöjdmodell (Laserscan, 1 m, RH 2000), STAC `https://api.lantmateriet.se/stac-hojd/v1`, Sammlung `dtm-cog`; Anmeldung über `.lantmateriet` (nie committen), `scripts/lantmateriet.ts` | CC BY 4.0, „© Lantmäteriet“ | Hafenkino |
 | Hafentiefen | Richtwerte nach Hafenhandbüchern (`HARBORS` in `import-harbors.ts`) | – | Hafenkino |
 | Leuchtfeuer Hafenkino | OpenStreetMap / OpenSeaMap (`seamark:light:*`), verglichen mit Dansk Fyrliste 2022 (Søfartsstyrelsen) | © OpenStreetMap-Mitwirkende, ODbL | Hafenkino bei Nacht |
 | Häuser der niederländischen Häfen (Form, Höhe, Baujahr) | 3DBAG, LoD 2.2 | © 3DBAG by tudelft3d and 3DGI, CC BY 4.0 (vereinfacht) | Hafenkino |
@@ -388,3 +389,9 @@ Vlieland hat keine Fähre: Ihr Anleger liegt rund 270 m westlich des Kartenaussc
 3. Hafen: Konfiguration in `src/hafen/plans/index.ts`. Karte: Eintrag in `REVIERE` (`src/karte/reviere.ts`) mit
    `ChartMeta`, Häfen, ggf. Plänen und Einstiegen; Gezeitenreviere mit `gezeiten: true` (ADR 0009).
 4. Quellenangabe und Hilfeseite ergänzen.
+
+## Schweden (Bohuslän)
+
+- **Käringön, Herkunft:** Küste, Stege, Häuser und Feuer aus OpenStreetMap, Geländehöhen aus der Markhöjdmodell von Lantmäteriet (auf 6 m vergröbert, ohne Abzug für Wald und Häuser,
+  weil es ein Bodenmodell ist), außerhalb des Blatts GLO-30. **Tiefen:** EMODnet, im Hafen Richtwert 3,5 m; die Daten von Sjöfartsverket sind geschützt und kostenpflichtig
+  (geprüft 2027-01-01). Zwei Stege, die in der Karte kurz vor dem Ufer enden, sind mit `anschluss` verbunden. Sichtbar nur mit dem Schalter `fels`.

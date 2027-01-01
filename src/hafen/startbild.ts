@@ -13,7 +13,7 @@ import type { BoatPreset } from '../model/types';
 import { BELEGUNGEN } from './belegung';
 import { noten } from './bootsnoten';
 import { gehtNicht, HARBOR_LESSONS } from './lessons';
-import { ERFUNDEN, ladePlan, PLANS } from './plans';
+import { ERFUNDEN, ladePlan, PLANS, sichtbar } from './plans';
 import { beschrifte, hafenName, istBucht, kaiAufgaben, kaiText, LAND, ladeReviere, liegeplaetze, nebenplatz, type Revier } from './revierkarte';
 import { bft, compassName, lektionenGeschafft, lektionsSterne, type startleiste, type Wahl } from './startleiste';
 import { uebungsskizze } from './aufgabenskizzen';
@@ -551,7 +551,7 @@ export function startbild(o: Opt): Startbild {
   // ins Bild getippt: Fenster zu
   document.getElementById('viewport')!.addEventListener('pointerdown', () => { if (fensterArt) fenster(null); });
 
-  void ladeReviere().then((r) => { reviere = r; const s = weg[weg.length - 1]; if (offen && s.art === 'start') { const y = root.scrollTop, mitSuche = document.activeElement?.classList.contains('sb-suche'); zeichneSeite(); root.scrollTop = y; if (mitSuche) root.querySelector<HTMLElement>('.sb-suche')?.focus(); } zeichneDock(); }, () => { const p = inhalt.querySelector('.sb-reviere .sb-hin'); if (p) p.textContent = 'Die Karten ließen sich nicht laden. Die Suche findet alle Orte trotzdem.'; });
+  void ladeReviere().then((r) => { reviere = r.filter((v) => Object.keys(v.haefen).some((i) => sichtbar(i))); const s = weg[weg.length - 1]; if (offen && s.art === 'start') { const y = root.scrollTop, mitSuche = document.activeElement?.classList.contains('sb-suche'); zeichneSeite(); root.scrollTop = y; if (mitSuche) root.querySelector<HTMLElement>('.sb-suche')?.focus(); } zeichneDock(); }, () => { const p = inhalt.querySelector('.sb-reviere .sb-hin'); if (p) p.textContent = 'Die Karten ließen sich nicht laden. Die Suche findet alle Orte trotzdem.'; });
   if (o.ueberblick) oeffne([{ art: 'start' }]);
 
   return {

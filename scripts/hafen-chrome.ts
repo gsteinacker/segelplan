@@ -6,6 +6,10 @@ import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
 import { build, preview } from 'vite';
 import { starteChrome } from './chrome';
+import { PLANS } from '../src/hafen/plans';
+
+/** Häfen hinter einem Schalter: mit `probe` in der Adresse, sonst öffnet der Übungshafen */
+export const probe = (hafen: string) => { const s = PLANS.find((p) => p.id === hafen)?.schalter; return s ? `&probe=${s}` : ''; };
 
 /** Fertigen Bau statt Vite-Entwicklungsserver: Nur so stimmen Ladezeit und Bildzeit */
 export async function baue(root: string): Promise<{ url: string; ende(): Promise<void> }> {
@@ -26,7 +30,7 @@ export async function oeffne(b: Browser, url: string, hafen: string, stufe = 'ho
   const p = await b.newPage();
   p.on('pageerror', (e) => console.error('Fehler in der Seite:', String(e)));
   await p.evaluateOnNewDocument(`globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "${stufe}")`);
-  await p.goto(`${url}hafenkino/?boot=hr352&hafen=${hafen}`, { waitUntil: 'load' });
+  await p.goto(`${url}hafenkino/?boot=hr352&hafen=${hafen}${probe(hafen)}`, { waitUntil: 'load' });
   await p.waitForFunction(() => !document.getElementById('laden') && (window as any).__hafen, { timeout: 40_000 });
   return p;
 }

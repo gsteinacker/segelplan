@@ -9,7 +9,8 @@ import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
 type P = [number, number];
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 /** bbox S, W, N, E; binnen: Seen, die in OpenStreetMap nicht zur Küste gehören (IJsselmeer, Markermeer, Oosterschelde …), Relationen oder Wege (w…) */
-const REVIERE: { id: string; name: string; land: string; bbox: [number, number, number, number]; binnen?: string[] }[] = [
+/** fein: Küste weniger vereinfachen (Schären: viele kleine Inseln, sonst werden sie zu Zacken) */
+const REVIERE: { id: string; name: string; land: string; bbox: [number, number, number, number]; binnen?: string[]; fein?: true }[] = [
   { id: 'suedsee', name: 'Dänische Südsee', land: 'DK', bbox: [54.68, 9.35, 55.68, 11.05] },
   { id: 'foerde', name: 'Flensburger Förde', land: 'DE', bbox: [54.63, 9.38, 54.96, 10.09], binnen: ['2340930'] },
   { id: 'smaland', name: 'Smålandsfahrwasser', land: 'DK', bbox: [54.6, 11.05, 55.32, 12.35] },
@@ -17,6 +18,7 @@ const REVIERE: { id: string; name: string; land: string; bbox: [number, number, 
   { id: 'elbe', name: 'Elbe und Weser', land: 'DE', bbox: [53.05, 8.2, 53.95, 10.1], binnen: ['w12249084', 'w24722210', 'w25312304', 'w25312369', 'w25915288', 'w27035438', 'w27044519', 'w27046798', 'w27046997', 'w27049041', 'w27055110', 'w27715891', 'w57390762', 'w57500590', 'w57500617', 'w349569249', '1648989', '3352832', '3391431', '5207907', '5418960', '6412874', '18720134', 'w4261022', '8177500', '8307013'] },
   { id: 'ijsselmeer', name: 'IJsselmeer und Watten', land: 'NL', bbox: [52.35, 4.3, 53.5, 6.3], binnen: ['945096', '49368', '1321001', '1204456', '1316262'] },
   { id: 'zeeland', name: 'Zeeland', land: 'NL', bbox: [51.25, 3.0, 51.85, 4.3], binnen: ['6846427', '940363', '1188130', '2030', '8115766', 'w575568243', 'w575568245', 'w971601498', '1421834', '1922952', '1408100'] },
+  { id: 'bohuslaen', name: 'Bohuslän', land: 'SE', bbox: [57.85, 11.1, 58.45, 11.75] },
   { id: 'adria', name: 'Istrien und Kvarner', land: 'HR', bbox: [44.4, 13.3, 45.4, 15.0] },
   { id: 'dalmatien', name: 'Split und Inseln', land: 'HR', bbox: [42.85, 15.9, 43.65, 17.3] },
   { id: 'dubrovnik', name: 'Dubrovnik, Mljet und Lastovo', land: 'HR', bbox: [42.5, 16.75, 42.89, 18.3] },
@@ -131,7 +133,7 @@ for (const r of REVIERE) {
     const q = await hole(`${r.id}-seen`, `[out:json][timeout:120];(relation(id:${ist(false)});${ist(true) ? `way(id:${ist(true)});` : ''});out geom;`);
     for (const e of q.elements) seen.push(...verkette((e.members ?? [e]).filter((m: any) => m.geometry).map((m: any) => m.geometry.map(xy)), true));
   }
-  const pfad = (p: P[]) => { const q = simplify(p, 0.7); return q.length < 3 || Math.abs(area(q)) < 3 ? '' : `M${q.map(([x, y]) => `${Math.round(x * 2) / 2} ${Math.round((R.y1 - y) * 2) / 2}`).join('L')}Z`; };
+  const g = 2, pfad = (p: P[]) => { const q = simplify(p, r.fein ? 0.5 : 0.7); return q.length < 3 || Math.abs(area(q)) < (r.fein ? 1.5 : 3) ? '' : `M${q.map(([x, y]) => `${Math.round(x * g) / g} ${Math.round((R.y1 - y) * g) / g}`).join('L')}Z`; };
   const teil = { land: landFlaechen(ketten, R).map(pfad).join(''), seen: seen.map(pfad).join('') };
   // Reviere dürfen sich überlappen (Förde und Südsee): Ein Hafen gehört zum kleinsten Ausschnitt, in dem er liegt
   const haefen = Object.fromEntries(PLANS.map((p) => [p, p.data.origin] as const).filter(([, q]) => REVIERE.filter((x) => q.lat > x.bbox[0] && q.lat < x.bbox[2] && q.lon > x.bbox[1] && q.lon < x.bbox[3]).sort((x, y) => (x.bbox[2] - x.bbox[0]) * (x.bbox[3] - x.bbox[1]) - (y.bbox[2] - y.bbox[0]) * (y.bbox[3] - y.bbox[1]))[0] === r).map(([p, q]) => {

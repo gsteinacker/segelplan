@@ -14,7 +14,7 @@ import { hoeheAt } from '../src/hafen/harbor';
 import { istWasser, pointIn } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
 import { ladeAllePlaene, PLANS } from '../src/hafen/plans';
-import { baue, chrome } from './hafen-chrome';
+import { baue, chrome, probe } from './hafen-chrome';
 
 type P3 = [x: number, y: number, h: number];
 interface Blick { boot: [x: number, y: number, kurs: number]; kamera: P3; blick: P3; zoom?: number }
@@ -85,7 +85,7 @@ const app = await baue(ROOT), warte = (ms: number) => new Promise((r) => setTime
 async function seite(p: Page, boot: string, hafen: string, [width, height] = [640, 420], zeit = 'tag') {
   await p.setViewport({ width, height });
   await p.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "hoch")');
-  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}&zeit=${zeit}`, { waitUntil: 'load', timeout: 150_000 });
+  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}&zeit=${zeit}${probe(hafen)}`, { waitUntil: 'load', timeout: 150_000 });
   await p.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 150_000 });
   await p.addStyleTag({ content: '#app > *:not(#viewport), .hplan, #viewport > *:not(canvas) { visibility: hidden !important }' });
 }
