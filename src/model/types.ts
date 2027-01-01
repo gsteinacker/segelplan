@@ -95,6 +95,10 @@ export interface BootsOptik {
   plicht?: [number, number];
   /** Fußreling aus Teak bei sonst metallenen Beschlägen */
   teakreling?: boolean;
+  /** großes Rad, das bis dicht über den Plichtboden reicht: Halbmesser (m) */
+  radgross?: number;
+  /** so viele weitere Linien über dem Wasserpass, in derselben Farbe */
+  wasserlinien?: number;
   /** schwarze Steuerräder mit dünnem Kranz */
   schwarzrad?: boolean;
   /** zwei Steuerräder bei nur einem Ruder */

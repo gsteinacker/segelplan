@@ -119,7 +119,7 @@ function rumpfMaterial(o: BootsOptik, farbe: string, laenge: number): THREE.Mesh
     uAnti: { value: new THREE.Color(o.unterwasser ?? '#1c2b4a') }, uPass: { value: new THREE.Color(o.wasserpass ?? '#e9e6dc') },
     uStreifen: { value: new THREE.Color(o.streifen ?? farbe) }, uMitStreifen: { value: o.streifen ? 1 : 0 }, uStreifenLage: { value: new THREE.Vector2(...(o.streifenLage ?? [0.13, 0.2])) },
     uLuecken: { value: new THREE.Vector4(-1, -1, -1, -1).fromArray([...(o.streifenLuecken ?? []).flat().map((q) => q * laenge), -1, -1, -1, -1]) },
-    uHolz: { value: holz ? mahagoniTextur() : null }, uTon: { value: new THREE.Color(o.holzton ?? '#ffffff') }, uMitTon: { value: o.holzton ? 1 : 0 },
+    uHolz: { value: holz ? mahagoniTextur() : null }, uTon: { value: new THREE.Color(o.holzton ?? '#ffffff') }, uMitTon: { value: o.holzton ? 1 : 0 }, uLinien: { value: o.wasserlinien ?? 0 },
   };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -128,7 +128,7 @@ function rumpfMaterial(o: BootsOptik, farbe: string, laenge: number): THREE.Mesh
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vRumpf = aRumpf; vHoehe = position.y;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRumpf; varying float vHoehe; // vRumpf: Abstand vom Bug (m), Abwicklung unter der Deckskante (m), Gang
-      uniform vec3 uAnti, uPass, uStreifen; uniform float uMitStreifen; uniform vec2 uStreifenLage; uniform vec4 uLuecken;
+      uniform vec3 uAnti, uPass, uStreifen; uniform float uMitStreifen; uniform vec2 uStreifenLage; uniform vec4 uLuecken; uniform float uLinien;
       ${holz ? 'uniform sampler2D uHolz; uniform vec3 uTon; uniform float uMitTon;' : ''}
       float kante(float x, float k) { float w = max(fwidth(x), 1e-4); return smoothstep(k - w, k + w, x); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -140,6 +140,8 @@ function rumpfMaterial(o: BootsOptik, farbe: string, laenge: number): THREE.Mesh
       float schraeg = vRumpf.x - 0.75 * vRumpf.y; // Lücken im Band laufen nach unten achteraus
       float band = (1.0 - kante(schraeg, uLuecken.x) * (1.0 - kante(schraeg, uLuecken.y))) * (1.0 - kante(schraeg, uLuecken.z) * (1.0 - kante(schraeg, uLuecken.w)));
       rumpf = mix(rumpf, uStreifen, uMitStreifen * band * kante(vRumpf.y, uStreifenLage.x) * (1.0 - kante(vRumpf.y, uStreifenLage.y)));
+      float linie = (vHoehe - 0.155) / 0.08; // 5 cm Linie, 3 cm Abstand
+      rumpf = mix(rumpf, uPass, step(0.0, linie) * step(linie, uLinien) * (1.0 - kante(fract(linie), 0.62)));
       float ueber = kante(vHoehe, 0.03);
       diffuseColor.rgb = mix(uAnti, mix(uPass, rumpf, kante(vHoehe, 0.11)), ueber);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(0.85, roughnessFactor, ueber);');

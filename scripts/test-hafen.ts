@@ -161,7 +161,7 @@ if (dran()) {
 }
 // Radeffekt, letzter Schritt: Auch wer mit einem Hauch rückwärts zum Stehen kommt und dann auskuppelt, ist fertig (Meldung des Eigners, 2026-12-30)
 if (dran()) {
-  const l = HARBOR_LESSONS.find((x) => x.id === 'radeffekt')!, dauer = HARBOR_BOATS.map((x) => {
+  const l = HARBOR_LESSONS.find((x) => x.id === 'radeffekt')!, dauer = HARBOR_BOATS.filter((x) => !gehtNicht(l, x)).map((x) => {
     const q = buildManeuverParams(x), s = initialState(0, -20, 0), u = { windSpeed: 0, windFrom: 0, current: [0, 0] as [number, number] }; s.u = 0.5 * KN; s.throttle = -0.3;
     let steht = 0, t = 0;
     for (; t < 60 && steht < l.steps[2].hold!; t += 1 / 120) { step(q, s, { throttle: s.u > 0.05 && t < 5 ? -0.3 : 0, rudder: 0, bow: 0 }, u, [], 1 / 120); steht = l.steps[2].check({ sim: s, sog: Math.hypot(s.u, s.v) } as never) ? steht + 1 / 120 : 0; }
