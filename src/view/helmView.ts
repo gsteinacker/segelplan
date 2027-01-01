@@ -52,7 +52,7 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
   const R = aus ? 0.36 : b.hull.optik?.rad ? 0.42 : Math.min(0.5, 0.045 * L);
   // Doppelruder: zwei Räder nebeneinander, dazwischen der Weg zum Heck
   const raeder: THREE.Group[] = [];
-  for (const z of b.hull.doppelruder ? [-0.27 * b.hull.beam, 0.27 * b.hull.beam] : [0]) {
+  for (const z of b.hull.doppelruder || b.hull.optik?.zweiRaeder ? [-0.27 * b.hull.beam, 0.27 * b.hull.beam] : [0]) {
     const halb = new THREE.Group();
     halb.position.z = z;
     group.add(halb);

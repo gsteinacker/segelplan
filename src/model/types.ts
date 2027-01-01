@@ -97,6 +97,10 @@ export interface BootsOptik {
   teakreling?: boolean;
   /** schwarze Steuerräder mit dünnem Kranz */
   schwarzrad?: boolean;
+  /** zwei Steuerräder bei nur einem Ruder */
+  zweiRaeder?: boolean;
+  /** hohes Plichtsüll mit Fenster, das die Kajütwand verlängert und hier (Anteil der Länge vom Bug) ausläuft */
+  suellhoch?: number;
   /** Plichttisch mit geklappten Platten: Mitte (Anteil der Länge vom Bug) */
   tisch?: number;
   /** Steuersäule (Anteil der Länge vom Bug) */

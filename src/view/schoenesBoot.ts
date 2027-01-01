@@ -353,13 +353,20 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       t.kasten(holzsitz, l, 0.035, bank + 0.03, xm, sitz, s * (pw - bank / 2));
       t.kasten(wand, l, f - sitz + 0.06, 0.02, xm, (f + sitz) / 2, s * (pw + 0.008));
       // Süll: zur Achterkante hin niedriger
-      const n = new Netz(), y = (q: number) => (o.band ? 0.4 : 0.24 - 0.1 * weich(q));
-      for (let i = 0; i < 10; i++) {
-        const p = (j: number, k: number) => { const q = j / 10, a = pa0 + (pa1 - pa0) * q; return v(X(a), an(a).f + (k > 1 ? y(q) : -0.03), s * (pw + 0.015 + (k === 1 || k === 2 ? 0.035 : 0) + (k > 1 ? 0.03 : 0))); };
+      const n = new Netz(), ende = o.suellhoch ? (o.suellhoch * L - pa0) / (pa1 - pa0) : 1, kh = (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1) * 0.97, NS = o.suellhoch ? 24 : 10;
+      const y = (q: number) => (o.band ? 0.4 : o.suellhoch ? Math.max(0.05, (kh - 0.1 * q / ende) * (1 - weich((q - ende * 0.86) / (ende * 0.16)))) : 0.24 - 0.1 * weich(q));
+      for (let i = 0; i < NS; i++) {
+        const p = (j: number, k: number) => { const q = j / NS, a = pa0 + (pa1 - pa0) * q; return v(X(a), an(a).f + (k > 1 ? y(q) : -0.03), s * (pw + 0.015 + (k === 1 || k === 2 ? 0.035 : 0) + (k > 1 ? 0.03 : 0))); };
         const innen = p(i, 0).add(p(i, 2)).add(p(i + 1, 0)).add(p(i + 1, 2)).multiplyScalar(0.25);
         for (let k = 0; k < 4; k++) n.quad(p(i, k), p(i + 1, k), p(i + 1, (k + 1) % 4), p(i, (k + 1) % 4), innen);
       }
       if (!o.suell) t.add(wand, n.geo());
+      if (o.suellhoch) {
+        // dunkles Fenster im Süll
+        const m = new Netz(), p = (j: number, u: number) => { const q = ende * (0.24 + 0.05 * u) + (ende * 0.5 * j) / 10, a = pa0 + (pa1 - pa0) * q; return v(X(a), an(a).f + y(q) * u, s * (pw + 0.058 + 0.03 * u)); };
+        for (let i = 0; i < 10; i++) m.quad(p(i, 0.3), p(i + 1, 0.3), p(i + 1, 0.72), p(i, 0.72), v(X(pa0), f, 0));
+        t.add(M.glas(), m.geo());
+      }
       if (o.band) {
         const m = new Netz(), p = (j: number, u: number) => { const a = pa0 + ((pa1 - pa0) * j) / 10; return v(X(a), an(a).f + 0.4 * u, s * (pw + 0.056 + 0.03 * u)); };
         for (let i = 0; i < 10; i++) m.quad(p(i, 0.25), p(i + 1, 0.25), p(i + 1, 0.8), p(i, 0.8), v(X(pa0), f, 0));
