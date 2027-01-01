@@ -178,6 +178,17 @@ try {
         S.camera.position.set(f.x - 2, 5, -(f.y + 74)); S.controls.target.set(f.x - 17, 9, -f.y); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
     } },
+    // Kielwasser und Bugwelle: Auguste unter Maschine in einer leichten Kurve, von schräg oben
+    { name: 'kielwasser', pfad: 'hafenkino/?boot=auguste&hafen=gelting&belegung=leer&zeit=tag', tun: async (p) => {
+      await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' })); await los(p);
+      await p.evaluate(async () => { const H = (window as any).__hafen; H.setTask('frei'); H.st.windKn = 8; H.st.windFromDeg = 250; H.setPaused(false);
+        Object.assign(H.sim, { x: 300, y: 150, psi: 3.6, u: 0, v: 0, r: 0 }); const z = H.zeit;
+        while (H.zeit - z < 14) { Object.assign(H.sim, { u: 3.2, v: 0, r: 0.035 }); await new Promise(requestAnimationFrame); }
+        H.setPaused(true); H.setCam('frei'); const S = H.stage, s = H.sim; S.controls.enableDamping = false; S.controls.minDistance = 0; S.controls.maxDistance = 1e4; S.controls.maxPolarAngle = Math.PI;
+        const c = Math.cos(s.psi), q = Math.sin(s.psi);
+        S.camera.position.set(s.x + 14 * c - 16 * q, 13, -(s.y + 14 * q + 16 * c)); S.controls.target.set(s.x - 12 * c, 0, -(s.y - 12 * q)); });
+      await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
+    } },
     // Auguste im 2. Reff bei 24 kn hoch am Wind, von Lee
     { name: 'reffen', pfad: 'hafenkino/?boot=auguste&hafen=ochseninseln&zeit=tag&stelle=300,-600,150,5&wind=24,300&segel=1', tun: async (p) => {
       await los(p); await sleep(500);

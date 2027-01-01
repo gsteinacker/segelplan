@@ -20,6 +20,7 @@ import { MooringView } from '../view/mooringView';
 import { SICHT } from '../view/sichtkegel';
 import { shelterFactor } from '../physics/shelter';
 import { WindStreaks } from '../view/windStreaks';
+import { Kielwasser } from '../view/kielwasser';
 import { Aufzeichnung } from './aufzeichnung';
 import { bewerte, type Bewertung } from './bewertung';
 import { hafenplan } from './hafenplan';
@@ -280,6 +281,8 @@ const laune = new Skipperlaune();
 let vergeblich = 0;
 const windStreaks = new WindStreaks();
 stage.scene.add(windStreaks.mesh);
+const kielwasser = new Kielwasser();
+stage.scene.add(kielwasser.group);
 const nachtlichter = new Nachtlichter();
 stage.scene.add(nachtlichter.group);
 const lampe = new Handlampe(stage.water);
@@ -3081,6 +3084,13 @@ stage.onFrame.push((t, dt) => {
   if (traffic && trafficGroup) placeBoat(trafficGroup, traffic.x, traffic.y, traffic.psi);
   for (const q of stau) q.s.boote.forEach((b, i) => placeBoat(q.bilder[i], b.x, b.y, b.psi));
   kammer?.a.boote.forEach((b, i) => { if (b.los) placeBoat(kammer!.bilder[i], b.x, b.y, b.psi); });
+  kielwasser.setHell(stage.nacht ? 0.16 : stage.zeit === 'abend' ? 0.6 : 1);
+  kielwasser.bewege([
+    { key: boatGroup, x: sim.x, y: sim.y, psi: sim.psi, L: st.boat.hull.loa, B: st.boat.hull.beam },
+    ...(traffic && trafficGroup ? [{ key: trafficGroup, x: traffic.x, y: traffic.y, psi: traffic.psi, L: traffic.boat.hull.loa, B: traffic.boat.hull.beam }] : []),
+    ...stau.flatMap((q) => q.s.boote.map((b, i) => ({ key: q.bilder[i], x: b.x, y: b.y, psi: b.psi, L: b.boot.hull.loa, B: b.boot.hull.beam }))),
+    ...(kammer?.a.boote.flatMap((b, i) => (b.los && !b.fort ? [{ key: kammer!.bilder[i], x: b.x, y: b.y, psi: b.psi, L: b.boot.hull.loa, B: b.boot.hull.beam }] : [])) ?? []),
+  ], simTime);
   updateSailView(t);
   if (stage.nacht) {
     const maschine = !!st.boat.motor || !mp.sails || input.throttle !== 0;
