@@ -2601,7 +2601,8 @@ function check(L: Lesson, T: Task, raw: Partial<Record<Key, string>>, meta: Char
         // Bei langsamer Fahrt gegen den Strom macht das Runden von Distanz und FüG (je 0,05) allein schon mehr als 0,3 sm aus
         const rund = Math.max(0.3, 1.1 * R('dw') * (0.05 / R('FueG') + 0.05 / R('dist')));
         const f = (b: (k: Key) => number) => (b('dist') / b('FueG')) * T.fdw!, near = (x: number) => Math.abs(v - x) <= Math.max(0.15, x * 0.03);
-        res = near(f(B)) || near(f(R)) ? (Math.abs(f(B) - f(R)) <= rund ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – der Fehler liegt weiter vorn (richtig wäre ${fmtNm(f(R))})` })
+        // Auch genau gerechnet zählt: Wer mit ungerundeter FüG rechnet, liegt bei kurzer Strecke neben dem Ergebnis aus den eingetragenen Werten
+        res = near(f(B)) || near(f(R)) || near(T.truth.dw!) ? (Math.abs(f(B) - f(R)) <= rund ? { state: 'ok' } : { state: 'follow', msg: `folgerichtig – der Fehler liegt weiter vorn (richtig wäre ${fmtNm(f(R))})` })
           : near(B('dist')) ? { state: 'wrong', msg: 'Das ist die Strecke über Grund. Die Logge misst durchs Wasser: FdW × Fahrzeit.' }
           : { state: 'wrong', msg: `Strecke durchs Wasser = FdW × Fahrzeit; mit deinen Werten ${fmtNm(f(B))}` };
         out[k] = res; continue;
