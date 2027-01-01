@@ -162,7 +162,9 @@ export function startbild(o: Opt): Startbild {
   function ausschnitt(r: Revier, b: number, h: number, [oben, seite, unten]: [number, number, number]) {
     const [s, w, n, e] = r.bbox, p = Object.values(r.haefen).map(([lon, lat]) => [((lon - w) / (e - w)) * r.breit, ((n - lat) / (n - s)) * r.hoch]);
     const X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
-    const f = Math.max((x1 - x0) / (b - 2 * seite), (y1 - y0) / (h - oben - unten), 0.1), vw = f * b, vh = f * h, klemme = (v: number, a: number, z: number) => Math.min(Math.max(v, a), z);
+    // höchstens so nah, dass rund 8 km zu sehen sind: Sonst zeigt ein Revier mit einem einzigen Hafen die vereinfachte Küste in Zacken
+    const mProEinheit = ((e - w) * 111320 * Math.cos((((s + n) / 2) * Math.PI) / 180)) / r.breit;
+    const f = Math.max((x1 - x0) / (b - 2 * seite), (y1 - y0) / (h - oben - unten), 0.1, 8000 / mProEinheit / b), vw = f * b, vh = f * h, klemme = (v: number, a: number, z: number) => Math.min(Math.max(v, a), z);
     let x = (x0 + x1) / 2 - vw / 2, y = y0 - oben * f - ((h - oben - unten) * f - (y1 - y0)) / 2;
     if (vw <= r.breit) x = klemme(x, 0, r.breit - vw);
     if (vh <= r.hoch) y = klemme(y, 0, r.hoch - vh);
