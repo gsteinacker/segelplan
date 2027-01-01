@@ -1,6 +1,6 @@
 # Fahrboote nach Fotos
 
-Stand 2027-01-01. In Arbeit: 11 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
+Stand 2027-01-01. Gebaut und committet: 11 von 11. Ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
 
 **Ziel:** Alle 14 Boote, die man fahren kann, sollen ihrem Vorbild so ähnlich sehen wie die Auguste, die Sunbeam 40 und die Avenir. Diese drei waren zu Beginn fertig, **11 offen**.
 **Regeln:** ein Boot nach dem anderen, auch bei der Fotosuche. Je Boot ein Commit. Eine gemeinsame Neuigkeit für alle am Ende.
@@ -132,10 +132,7 @@ Fahrwerte; das Vorbild steht in der Quellenangabe als „Aussehen nach Art der �
 
 Die elf Commits werden gesammelt und zusammen ausgeliefert. Dann passen Neuigkeit und Webseite zusammen. Der Eintrag kommt in einem letzten, eigenen Commit mit Bild:
 
-> **Elf Boote nach Fotos neu gebaut**
-> Von der Vindö 50 bis zum Motorkreuzer sehen jetzt alle Boote ihrem Vorbild ähnlich; neu dabei sind eine Hanse 342 und eine X-35. Kajüte, Fenster, Plicht und Heck sitzen, wo sie hingehören. Such dir in der Bootsauswahl deins aus.
-
-Der Text wird am Ende an das angepasst, was wirklich gebaut ist.
+> Siehe „Elf Boote nach Fotos neu gebaut“ in `src/ui/neues.ts`.
 
 ## Stand
 
@@ -150,4 +147,5 @@ Der Text wird am Ende an das angepasst, was wirklich gebaut ist.
 - [x] 9 X-35 (bisher Performance-Yacht 36 ft)
 - [x] 10 Schoner 40 ft
 - [x] 11 Motorkreuzer 34 ft
-- [ ] Neuigkeit mit Bild, zusammen ausliefern
+- [x] Neuigkeit mit Bild
+- [ ] zusammen ausliefern, auf Zuruf

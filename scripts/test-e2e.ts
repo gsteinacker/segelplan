@@ -853,7 +853,7 @@ const TESTS: Record<string, () => Promise<void>> = {
           haefen: [...d.querySelectorAll<HTMLAnchorElement>('li a')].map((a) => new URL(a.href).searchParams.get('hafen')).filter((h): h is string => !!h) };
       });
       ok(auf.zahl === NEUES.length - 3 && auf.bilder === NEUES.filter((n) => n.bild).length - 3 && !auf.kaputt && auf.sortiert && auf.breit, `${w}px: Liste vollständig (${JSON.stringify(auf)})`);
-      for (const h of auf.haefen) ok(h === 'schleuse' || PLANS.some((p) => p.id === h), `Hafen „${h}“ gibt es`);
+      for (const h of auf.haefen) ok(h === 'schleuse' || h === 'uebung' || PLANS.some((p) => p.id === h), `Hafen „${h}“ gibt es`);
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();
     }

@@ -69,6 +69,7 @@ const SZENEN: Szene[] = [
   { name: 'haefen', hafen: 'hoorn', schiff: 'folkeboot', boot: { x: 150, y: -330, kurs: 105 }, kamera: [166, -362, 4], blick: [118, -240, 13], zoom: 1.2 },
   { name: 'fotos', hafen: 'dubrovnik', schiff: 'avenir', boot: { x: -70, y: -420, kurs: 20 }, kamera: [-95, -470, 6], blick: [-110, -250, 14], motor: true },
   { name: 'abend', hafen: 'dubrovnik', schiff: 'schoner', boot: { x: -70, y: -420, kurs: -20 }, kamera: [-54.6, -444.8, 2.2], blick: [-109, -361, 20.7], zeit: 'abend', wind: [16, 45] },
+  { name: 'boote', hafen: 'dyvig', schiff: 'schoner', boot: { x: 285, y: 520, kurs: 105 }, kamera: [273, 498.4, 5], blick: [285, 520, 6], wind: [12, 330] },
   { name: 'flensburg', hafen: 'flensburg', boot: { x: -52, y: -150, kurs: 215 }, kamera: [-22, -118, 5], blick: [-118, -232, 12], motor: true },
   { name: 'svendborg', hafen: 'svendborg-stadt', boot: { x: 232, y: 385, kurs: 20 }, kamera: [262, 362, 5], blick: [205, 425, 7], motor: true },
   { name: 'hamburg', hafen: 'hamburg', boot: { x: -40, y: -345, kurs: 60 }, kamera: [-95, -385, 6], blick: [180, -330, 26], motor: true },
