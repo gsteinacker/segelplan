@@ -345,7 +345,9 @@ export function buildLandschaft(h: Harbor): Landschaft {
   dinge.push(...rettung(h));
   if (dinge.length) {
     const fest = h.areas.filter((a) => a.kind === 'steg');
-    const teile = buildKleinteile(dinge.filter((d) => bodenAn(d.x, d.y) >= 0), (x, y) => { const s = fest.find((a) => inPoly(a.pts, x, y)), k = bodenAn(x, y); return s ? s.top : LAND_TOP + (land[k] ? huegel[k] : 0); },
+    // Was laut Karte neben dem Steg im Wasser steht (Bank am Museumshafen Flensburg), fällt weg, statt zu schweben
+    const traegt = (d: (typeof dinge)[number]) => { const k = bodenAn(d.x, d.y); return k >= 0 && (d.art === 'ring' || 'z' in d || land[k] || h.areas.some((a) => inPoly(a.pts, d.x, d.y))); };
+    const teile = buildKleinteile(dinge.filter(traegt), (x, y) => { const s = fest.find((a) => inPoly(a.pts, x, y)), k = bodenAn(x, y); return s ? s.top : LAND_TOP + (land[k] ? huegel[k] : 0); },
       // Kräne zeigen zum Wasser, alles andere steht, wie es will
       (art, x, y) => { if (art !== 'kran') return hash(x, y) * 6.28; let best = 0, tief = -1; for (let i = 0; i < 16; i++) { const w = (i * Math.PI) / 8, k = bodenAn(x + Math.cos(w) * 5, y + Math.sin(w) * 5); const v = k < 0 || land[k] ? 0 : 1 + dWasserInnen(x + Math.cos(w) * 5, y + Math.sin(w) * 5); if (v > tief) { tief = v; best = w; } } return best; }, h.nation);
     if (teile) group.add(teile);
