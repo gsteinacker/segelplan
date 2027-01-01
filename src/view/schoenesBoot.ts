@@ -384,7 +384,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
         for (let i = 0; i < weg.length - 1; i++) { const mitte = p(i, 0).add(p(i, 2)).add(p(i + 1, 0)).add(p(i + 1, 2)).multiplyScalar(0.25); for (let k = 0; k < 4; k++) n.quad(p(i, k), p(i + 1, k), p(i + 1, (k + 1) % 4), p(i, (k + 1) % 4), mitte); }
         t.add(m, n.geo());
       };
-      const scheibenfuss = o.aufbau !== 'mahagoni' ? (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1) : 0; // Kunststoff: fällt von der Kajüthöhe nach achtern ab
+      const scheibenfuss = o.aufbau !== 'mahagoni' ? (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1) + (o.kajuete?.stufe ? 0.2 : 0) : 0; // Kunststoff: fällt von der Kajüthöhe nach achtern ab
       const oben = (a: number) => scheibenfuss ? THREE.MathUtils.lerp(scheibenfuss, hoch, weich((a - pa0) / (0.8 * (pa1 - pa0)))) : hoch - 0.06 * weich((a - pa0) / (pa1 - pa0));
       zug(wand, 0, 0.03, () => -0.03, oben, 0.03); if (o.aufbau === 'mahagoni') zug(M.teak(), 0.02, 0.05, oben, (a) => oben(a) + 0.02, 0);
       else if (o.streifen && o.mittelcockpit) zug(M.farbe(o.streifen), 0.05, 0.008, (a) => oben(a) * 0.5, (a) => oben(a) * 0.76, 0.008);
@@ -450,18 +450,20 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (let i = 0; i < 24; i++) { const a = f0 + ((f1 - f0) * i) / 24, b = f0 + ((f1 - f0) * (i + 1)) / 24; n.quad(p(a, s, w0, vor), p(b, s, w0, vor), p(b, s, w1, vor), p(a, s, w1, vor), innen((a + b) / 2)); }
       t.add(m, n.geo());
     };
-    /** Fenster mit runden Ecken und Metallrahmen: Mitte m, Breite l */
-    const rundfenster = (s: number, m: number, l: number) => {
-      for (const [mat, b, hoch, ecke, vor] of [[M.chrom(), l + 0.05, 0.235, 0.07, 0.008], [M.glas(), l - 0.02, 0.165, 0.045, 0.014]] as const) {
-        const n = new Netz(), N = 20, w = (q: number) => { const e = Math.max(0, ecke - Math.min(q, 1 - q) * b); return (hoch / 2 - ecke + Math.sqrt(Math.max(0, ecke * ecke - e * e))) / H; };
-        for (let i = 0; i < N; i++) { const u = (1 - Math.cos((Math.PI * i) / N)) / 2, u1 = (1 - Math.cos((Math.PI * (i + 1)) / N)) / 2, a = m + (u - 0.5) * b, c = m + (u1 - 0.5) * b; n.quad(p(a, s, 0.55 - w(u), vor), p(c, s, 0.55 - w(u1), vor), p(c, s, 0.55 + w(u1), vor), p(a, s, 0.55 + w(u), vor), innen((a + c) / 2)); }
+    /** Fenster mit runden Ecken und Metallrahmen: Mitte m, Breite l, Höhe d; hohe haben eine schräge Vorderkante */
+    const rundfenster = (s: number, m: number, l: number, d = 0.165) => {
+      const HF = H + (m > as ? 0.2 : 0), schraeg = d > 0.25 ? 0.16 : 0;
+      for (const [mat, b, hoch, ecke, vor] of [[M.chrom(), l + 0.05, d + 0.07, 0.07, 0.008], [M.glas(), l - 0.02, d, 0.045, 0.014]] as const) {
+        const n = new Netz(), N = 20, w = (q: number) => { const e = Math.max(0, ecke - Math.min(q, 1 - q) * b); return (hoch / 2 - ecke + Math.sqrt(Math.max(0, ecke * ecke - e * e))) / HF; };
+        const pf = (a: number, u: number, q: number) => p(a + schraeg * (1 - u) * (q - 0.55) * 2, s, q, vor);
+        for (let i = 0; i < N; i++) { const u = (1 - Math.cos((Math.PI * i) / N)) / 2, u1 = (1 - Math.cos((Math.PI * (i + 1)) / N)) / 2, a = m + (u - 0.5) * b, c = m + (u1 - 0.5) * b; n.quad(pf(a, u, 0.55 - w(u)), pf(c, u1, 0.55 - w(u1)), pf(c, u1, 0.55 + w(u1)), pf(a, u, 0.55 + w(u)), innen((a + c) / 2)); }
         t.add(mat, n.geo());
       }
     };
     const fa = a0 + (modern ? 0.9 : 0.75), fl = a1 - 0.3 - fa;
     for (const s of [-1, 1]) {
       if (o.band) feld(M.farbe(o.band), s, a0 + 0.35, a1, 0.2, 0.86, 0.004);
-      if (kj.fenster) for (const [m, l] of kj.fenster) rundfenster(s, m * L, l);
+      if (kj.fenster) for (const [m, l, d] of kj.fenster) rundfenster(s, m * L, l, d);
       else if (o.fenster === 'bullaugen') {
         // runde Fenster mit Messingring, flach auf der leicht geneigten Wand
         const anzahl = Math.max(3, Math.round(fl / 0.75));
@@ -690,7 +692,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
 
   /** Sprayhood über dem Niedergang: Tuch über zwei Bügel, vorn Klarsichtfenster (Maße als Faustregel) */
   function sprayhood(farbe: string) {
-    const kh = (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1), scheibe = !!o.mittelcockpit;
+    const kh = (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1) + (o.kajuete?.stufe ? 0.2 : 0), scheibe = !!o.mittelcockpit;
     const av = pa0 - (scheibe ? 0.22 : 0.85), ah = pa0 + (scheibe ? 0.75 : 0.4), breit = Math.min(0.29 * h.beam, an(pa0).b - 0.36) - (scheibe ? 0.16 : 0.03);
     const fuss = (a: number) => an(a).f + (a <= pa0 ? kh + (scheibe ? 0.44 : 0) : THREE.MathUtils.lerp(kh + (scheibe ? 0.44 : 0), o.band ? 0.42 : 0.24, weich((a - pa0) / (ah - pa0))));
     const gipfel = an(pa0).f + kh + (scheibe ? 0.74 : 0.62), NU = 14, NV = 20;

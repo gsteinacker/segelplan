@@ -52,8 +52,8 @@ export interface BootsOptik {
     stufe?: number;
     /** steile, im Grundriss runde Vorderseite */
     rund?: boolean;
-    /** Fenster einzeln: Mitte (Anteil der Länge vom Bug) und Breite (m), sonst gleichmäßig verteilt */
-    fenster?: [number, number][];
+    /** Fenster einzeln: Mitte (Anteil der Länge vom Bug), Breite (m) und Höhe (m, sonst 0,17; ab 0,25 mit schräger Vorderkante), sonst gleichmäßig verteilt */
+    fenster?: [number, number, number?][];
     /** Luken auf dem Dach statt im Vordeck: Mitte (Anteil der Länge) und Kantenlänge (m) */
     luken?: [number, number][];
   };

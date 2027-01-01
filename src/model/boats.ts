@@ -157,13 +157,17 @@ export const BOATS: BoatPreset[] = [
     name: 'Fellowship 28',
     year: '1976',
     designer: 'Gebr. de Kloet',
-    source: 'listingsport.com (Fellowship 28): LOA 28,22 ft, LWL 23,62 ft, Breite 8,69 ft, Verdrängung 7937 lb, Ballast 3527 lb Eisen, Segelfläche 283 ft²; Tiefgang 1,10 m nach Verkaufsanzeigen (boatauction.com). I/J/P/E geschätzt.',
+    source: 'listingsport.com (Fellowship 28): LOA 28,22 ft, LWL 23,62 ft, Breite 8,69 ft, Verdrängung 7937 lb, Ballast 3527 lb Eisen, Segelfläche 283 ft²; Tiefgang 1,10 m nach Verkaufsanzeigen (boatauction.com). I/J/P/E geschätzt. Aussehen nach Verkaufsfotos (boatauction.com).',
     note: 'Niederländische Toppslup der Werft Gebr. de Kloet (1976–1994): schmal, schwer und mit 44 % Ballastanteil steif, gemäßigter Langkiel mit freistehendem Ruder und Wellenantrieb: Mit dem Radeffekt dreht sie auf engem Raum sehr gut – ein Küstenkreuzer fürs Wattenmeer und IJsselmeer. Riggmaße sind nicht veröffentlicht und so geschätzt, dass sie die Nennsegelfläche von 26,3 m² ergeben. Freibord, Mastposition, Kiellänge und Lateralschwerpunkt geschätzt, Radeffekt nach Erfahrung eines Seglers eingestellt.',
     hull: {
       loa: 8.6, lwl: 7.2, beam: 2.65, bwl: 2.2, draft: 1.1, displacement: 3600, ballast: 1600,
       kielSehne: 2.9, enginePower: 10, prop: 'fest3', manoeuvre: { walk: 2 }, // Volvo MD7 bzw. Yanmar 2GM20, Welle
-      freeboard: 0.85, keel: 'flossenkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#e9e4d6',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, kajuete: { von: 0.27, hoehe: 0.8, stufe: 0.45 }, streifen: '#8a5a2c', wasserpass: '#8a5a2c' },
+      freeboard: 0.85, keel: 'flossenkiel', stern: 'spiegel', clrFromBow: 0.5, hullColor: '#f3f1ea',
+      // Kajüte, Fenster, Plicht und Farben nach Verkaufsfotos dreier Boote abgegriffen (Januar 2027), Lage auf wenige Prozent genau
+      optik: { form: { steven: 1.05, stevenform: 1.15, schaerfe: 0.8, heck: 0.35, heckbreite: 0.68, heckhoehe: 0.22, spiegel: 0.04 },
+        rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, streifen: '#1b1c1f', streifenLage: [0.15, 0.25], wasserpass: '#1b1c1f', unterwasser: '#23272d', mast: '#c8ab6c',
+        kajuete: { von: 0.255, schraege: 0.45, hoehe: 0.84, stufe: 0.455, fenster: [[0.318, 0.13], [0.365, 0.34], [0.428, 0.3], [0.522, 0.66, 0.3], [0.614, 0.6, 0.3]], luken: [[0.325, 0.52]] }, plicht: [0.68, 0.9], suell: 0.24, sprayhood: '#5d6266',
+      },
       sectionFullness: 2.2,
     },
     rig: {
