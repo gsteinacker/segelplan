@@ -13,7 +13,6 @@ export interface Schalter {
   ziel?: string;
 }
 export const SCHALTER = {
-  kais: { name: 'Häfen mit mehreren Kais ohne Wahl des Liegeplatzes: Aufgaben an allen Kais nebeneinander unter „Üben“ (Flensburg, Svendborg, Faaborg, Middelfart, Medemblik)', an: false, seit: '2026-12-31', ziel: '/hafenkino/?hafen=flensburg' },
   enno: { name: 'Segellehrer Enno: Die Stelle zum Antippen leuchtet, und man kann ab dem letzten Schritt neu beginnen', an: false, seit: '2027-01-01', ziel: '/hafenkino/' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;

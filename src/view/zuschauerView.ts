@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Gerede, NAMEN, RANG, REGUNG, type Anlass, type Platz, type Regung } from '../hafen/zuschauer';
+import { Gerede, NAMEN, RANG, REGUNG, type Anlass, type Platz, type Regung, type Kasten, weicheAus } from '../hafen/zuschauer';
 import { Figur, HALTUNG, type Haltung } from './figur';
 import { disposeGroup } from './rigView';
 
@@ -33,6 +33,8 @@ export class ZuschauerView {
   /** Uhr (s) und Ende des letzten Dialogs */
   private uhr = 0; private ruhigBis = -1e9;
   private kopf = new THREE.Vector3();
+  /** Blasen von Skipper und Crew, denen dieser Dialog ausweicht; bleiben gemerkt, damit er nicht springt, wenn sie verschwinden */
+  private gemieden: (Kasten | null)[] = [];
 
   constructor(app: HTMLElement, private beiRegung: (r: Regung) => void) {
     const holz = new THREE.MeshStandardMaterial({ color: HOLZ, roughness: 0.85 }), eisen = new THREE.MeshStandardMaterial({ color: EISEN, roughness: 0.6, metalness: 0.4 });
@@ -61,7 +63,7 @@ export class ZuschauerView {
     this.still(); this.ruhigBis = -1e9;
     if (p) { this.z = p.z; this.group.position.set(p.x, p.z - tiefer, -p.y); this.group.rotation.y = p.psi; }
   }
-  still() { if (this.szene) this.ruhigBis = this.uhr + RUHE; this.szene = null; for (const b of this.blasen) b.hidden = true; }
+  still() { if (this.szene) this.ruhigBis = this.uhr + RUHE; this.szene = null; this.gemieden = []; for (const b of this.blasen) b.hidden = true; }
 
   /** Kommentar zum Anlass; Kleinigkeiten fallen unter den Tisch, solange noch geredet wird */
   reagiere(anlass: Anlass) {
@@ -71,8 +73,8 @@ export class ZuschauerView {
   }
   get spricht() { return this.szene?.worte ?? null; }
 
-  /** feld: freier Bildausschnitt für die Sprechblasen; liegt die Bank außerhalb, bleiben sie an seinem Rand */
-  update(t: number, dt: number, kamera: THREE.Camera, bild: { w: number; h: number }, feld: { l: number; r: number; o: number; u: number }) {
+  /** feld: freier Bildausschnitt für die Sprechblasen; liegt die Bank außerhalb, bleiben sie an seinem Rand. meiden: was sie nicht verdecken sollen, in fester Reihenfolge, null = gerade nicht da */
+  update(t: number, dt: number, kamera: THREE.Camera, bild: { w: number; h: number }, feld: Kasten, meiden: () => (Kasten | null)[] = () => []) {
     if (!this.group.visible) return;
     this.uhr += dt;
     const s = this.szene;
@@ -94,6 +96,9 @@ export class ZuschauerView {
     const hoehen = this.blasen.map((b, i) => { b.hidden = s!.t < i * PAUSE; b.lastChild!.textContent = s!.worte[i]; return b.offsetHeight; });
     const breit = Math.max(...this.blasen.map((b) => b.offsetWidth)) / 2 + 14, ganz = hoehen[0] + hoehen[1] + 6;
     x = Math.max(feld.l + breit, Math.min(feld.r - breit, x)); y = Math.max(feld.o + ganz, Math.min(feld.u, y - 8));
+    meiden().forEach((m, i) => { if (m) this.gemieden[i] = m; });
+    const [l, o] = weicheAus(x - breit, y - ganz, 2 * breit, ganz, feld, this.gemieden.filter((m) => !!m));
+    x = l + breit; y = o + ganz;
     this.blasen[0].style.transform = `translate(${x - rueck}px, ${y - ganz}px) translate(-50%, 0)`;
     this.blasen[1].style.transform = `translate(${x + rueck}px, ${y - hoehen[1]}px) translate(-50%, 0)`;
   }

@@ -3139,7 +3139,10 @@ stage.onFrame.push((t, dt) => {
     const r = stage.renderer.domElement.getBoundingClientRect(), klein = document.body.classList.contains('compact');
     // unter der Aufgaben- bzw. Lektionskarte bleiben, höchstens bis zur Bildmitte ausweichen
     const karte = Math.max(0, ...['aufgabe', 'lesson'].map((id) => document.getElementById(id)?.getBoundingClientRect().bottom ?? 0)), oben = Math.min(r.height * 0.45, Math.max(120, karte - r.top + 8));
-    zuschauer.update(t, st.paused ? 0 : dt, stage.camera, { w: r.width, h: r.height }, klein ? { l: 0, r: r.width, o: oben, u: r.height - helmEl.offsetHeight - 70 } : { l: 290, r: r.width - 290, o: oben, u: r.height - 130 });
+    // Blasen von Skipper, Crew und Lehrer und die Meldung nicht verdecken (Wunsch des Eigners)
+    const kasten = (e: HTMLElement, da: boolean) => { if (!da) return null; const q = e.getBoundingClientRect(); return { l: q.left - r.left, r: q.right - r.left, o: q.top - r.top, u: q.bottom - r.top }; };
+    zuschauer.update(t, st.paused ? 0 : dt, stage.camera, { w: r.width, h: r.height }, klein ? { l: 0, r: r.width, o: oben, u: r.height - helmEl.offsetHeight - 70 } : { l: 290, r: r.width - 290, o: oben, u: r.height - 130 },
+      () => [kasten(toast, toast.classList.contains('on')), kasten(blase, blase.className === 'on'), kasten(worte, !!worte.firstChild), kasten(lehrer.blase, lehrer.offen)]);
   }
   hudT += dt;
   if (hudT > 0.1) { hudT = 0; renderHud(); }
@@ -3250,6 +3253,7 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   crewBild: () => mooringView.figuren(),
   /** Bild des Hafens und Umwelt am Boot (Browser-Test) */
   harborView, get harbor() { return harbor; }, get verkehr() { return verkehr; }, get verkehrsbild() { return verkehrsbild; }, environment: () => environment(simTime), get schleuse() { return schleuse; }, get klapp() { return klapp.map((k) => k.b); }, get stau() { return stau.map((q) => q.s); }, get kammer() { return kammer?.b ?? null; }, get auslauf() { return kammer?.a ?? null; },
+  skipperSagt, crewSagt,
   zuschauer, blessuren: () => blessuren, waehleLeine,
   /** blaue Ringe beim Zielen: Festpunkt und Höhe des Rings im Bild (Browser-Test) */
   get zielRinge() { const m = new THREE.Matrix4(), v = new THREE.Vector3(); return candRings ? aimCands.map((pt, i) => { candRings!.getMatrixAt(i, m); return { pt, y: v.setFromMatrixPosition(m).y }; }) : []; },

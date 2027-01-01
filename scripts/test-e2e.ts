@@ -1973,6 +1973,31 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenBlasen() {
+    // Hinnerk und Fiete verdecken weder die Blase des Skippers noch die der Crew, auch auf dem Telefon; die Bank liegt dabei hinter den Blasen
+    await Promise.all(([[1280, 800], [820, 1180], [390, 844], [844, 390]] as const).map(async ([width, height]) => {
+      const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [], wo = `${width}×${height}`;
+      await page.setViewport({ width, height, hasTouch: width < 1000, isMobile: width < 1000 });
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=bagenkop`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000));
+        (document.querySelector('#startdock .los') as HTMLElement).click(); H.st.antrieb = 'motor'; H.setTask('frei'); await warte(0.5);
+        H.zuschauer.reagiere('krach'); H.skipperSagt('Das war die Kante, und zwar mit Ansage. Morgen kaufe ich größere Fender!'); H.crewSagt(H.mooring.crew[0].name, 'So schnell komme ich nicht hinüber.');
+        const alle = () => [...document.querySelectorAll<HTMLElement>('.zuschauer')].filter((e) => !e.hidden), deckt: string[] = []; let zwei = 0, raus = 0;
+        for (let i = 0; i < 60; i++) {
+          await warte(0.05); const andere = [document.getElementById('fluch')!, ...document.querySelectorAll<HTMLElement>('#crewworte .sprechblase')]; if (alle().length === 2) zwei++;
+          for (const z of alle()) { const a = z.getBoundingClientRect(); if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) raus++; for (const x of andere) { const b = x.getBoundingClientRect(); if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) deckt.push(x.textContent!.slice(0, 20)); } }
+        }
+        return { zwei, raus, deckt: [...new Set(deckt)], n: deckt.length };
+      });
+      if (process.env.E2E_DUMP) await page.screenshot({ path: join(OUT, `blasen-${width}.png`) as `${string}.png` });
+      ok(r.zwei > 5 && !r.n && !r.raus, `${wo}: Hinnerk und Fiete verdecken weder Skipper noch Crew (${JSON.stringify(r)})`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`); await page.close();
+    }));
+  },
   async hafenZuschauer() {
     // Hinnerk und Fiete sitzen ohne Schalter für alle auf der Bank, kommentieren eine zu schnelle Ankunft und fehlen in Lektionen
     const page = await browser.newPage();
@@ -2950,7 +2975,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenLiegeplaetze() {
-    // Ein Hafen, mehrere Liegeplätze: Flensburg steht einmal in Suche, Revier und Karte, der Liegeplatz ist auf Kachel und Kartenpunkt wählbar
+    // Ein Hafen, mehrere Liegeplätze: Bremerhaven steht einmal in Suche, Revier und Karte, der Liegeplatz ist auf Kachel und Kartenpunkt wählbar
     {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1280, height: 800 });
@@ -2959,57 +2984,56 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
       await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'));
-      await page.waitForSelector('[data-revier=foerde]');
-      const treffer = await page.evaluate(() => { const f = document.querySelector<HTMLInputElement>('.sb-suche')!; f.value = 'Flensburg'; f.dispatchEvent(new Event('input')); const l = [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster .sb-k[data-hafen^=flensburg]')].filter((k) => k.offsetHeight).map((k) => k.dataset.hafen).join(); f.value = ''; f.dispatchEvent(new Event('input')); return l; });
-      ok(treffer === 'flensburg', `Suche nennt Flensburg einmal (${treffer})`);
-      await page.evaluate(() => document.querySelector<HTMLElement>('[data-revier=foerde]')!.click());
+      await page.waitForSelector('[data-revier=elbe]');
+      const treffer = await page.evaluate(() => { const f = document.querySelector<HTMLInputElement>('.sb-suche')!; f.value = 'Bremerhaven'; f.dispatchEvent(new Event('input')); const l = [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster .sb-k[data-hafen^=bremerhaven], #startbild .sb-raster .sb-k[data-hafen=stromkaje]')].filter((k) => k.offsetHeight).map((k) => k.dataset.hafen).join(); f.value = ''; f.dispatchEvent(new Event('input')); return l; });
+      ok(treffer === 'bremerhaven', `Suche nennt Bremerhaven einmal (${treffer})`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('[data-revier=elbe]')!.click());
       await page.waitForSelector('.sb-grosskarte .rk-punkt'); await sleep(300);
       const s = await page.evaluate(() => ({
-        kacheln: [...document.querySelectorAll<HTMLElement>('.sb-blatt .sb-k[data-hafen^=flensburg]')].map((k) => k.dataset.hafen).join(),
-        punkte: document.querySelectorAll('.rk-punkt[data-hafen^=flensburg]').length,
+        kacheln: [...document.querySelectorAll<HTMLElement>('.sb-blatt .sb-k[data-hafen^=bremerhaven]')].map((k) => k.dataset.hafen).join(),
+        punkte: document.querySelectorAll('.rk-punkt[data-hafen^=bremerhaven]').length,
         plaetze: [...document.querySelectorAll('.sb-blatt .sb-platz')].map((b) => b.textContent).join(),
       }));
-      ok(s.kacheln === 'flensburg' && s.punkte === 1 && s.plaetze === 'Hafenspitze,Museumshafen', `ein Hafen mit zwei Liegeplätzen (${JSON.stringify(s)})`);
-      const menue = await page.evaluate(() => { document.querySelector<HTMLElement>('.rk-punkt[data-hafen=flensburg]')!.click(); return [...document.querySelectorAll('.rk-plaetze .sb-platz')].map((b) => b.textContent).join(); });
-      ok(menue === 'Hafenspitze,Museumshafen', `Kartenpunkt zeigt die Liegeplätze (${menue})`);
-      await page.evaluate(() => document.querySelector<HTMLElement>('.sb-blatt .sb-platz[data-platz=flensburg-museum]')!.click());
-      await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'flensburg-museum', { timeout: 30000 });
-      ok(true, 'Liegeplatz auf der Kachel führt in den Museumshafen');
+      ok(s.kacheln === 'bremerhaven' && s.punkte === 1 && s.plaetze === 'Neuer Hafen,Stromkaje', `ein Hafen mit zwei Liegeplätzen (${JSON.stringify(s)})`);
+      const menue = await page.evaluate(() => { document.querySelector<HTMLElement>('.rk-punkt[data-hafen=bremerhaven]')!.click(); return [...document.querySelectorAll('.rk-plaetze .sb-platz')].map((b) => b.textContent).join(); });
+      ok(menue === 'Neuer Hafen,Stromkaje', `Kartenpunkt zeigt die Liegeplätze (${menue})`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('.sb-blatt .sb-platz[data-platz=stromkaje]')!.click());
+      await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'stromkaje', { timeout: 30000 });
+      ok(true, 'Liegeplatz auf der Kachel führt an die Stromkaje');
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();
     }
   },
   async hafenKais() {
-    // Schalter „kais“ (ADR 0042): an keine Wahl des Liegeplatzes in Flensburg, unter „Üben“ beide Kais nebeneinander, die Kachel führt an den richtigen; aus wie bisher
-    for (const probe of ['kais', '-kais']) {
+    // Keine Wahl des Liegeplatzes in Flensburg: unter „Üben“ stehen beide Kais nebeneinander, die Kachel führt an den richtigen
+    {
       const page = await (await browser.createBrowserContext()).newPage();
       await page.setViewport({ width: 1280, height: 800 });
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?hafen=flensburg-museum&boot=hr352&probe=${probe}`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?hafen=flensburg-museum&boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden') && (window as any).__hafen.st.harbor === 'flensburg-museum', { timeout: 30000 });
       const wahl = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=ort]')!.click(); const s = document.querySelector<HTMLElement>('.sl-liegeplatz'); return !!s && !s.hidden; });
       await page.evaluate(() => { const b = document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!; if (b.getAttribute('aria-expanded') !== 'true') b.click(); document.querySelector<HTMLElement>('#startbild [data-thema=ablegen]')!.click(); });
       await page.waitForSelector('.hier[data-aufgabe=ablegen]', { timeout: 30000 }); await sleep(300);
       const kacheln = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.hier[data-aufgabe=ablegen]')].map((k) => `${k.dataset.platz ?? ''}:${k.querySelector('.sb-text small')?.textContent?.split(' · ')[0] ?? ''}`));
-      if (probe === '-kais') { ok(wahl && kacheln.length === 1, `aus: Wahl des Liegeplatzes, eine Aufgabe (${kacheln.join(' | ')})`); await page.close(); continue; }
-      ok(!wahl && kacheln.length === 2 && /Schiffbrücke/.test(kacheln[0]) && /Bohlwerk/.test(kacheln[1]), `an: keine Wahl, beide Kais (${kacheln.join(' | ')})`);
+      ok(!wahl && kacheln.length === 2 && /Schiffbrücke/.test(kacheln[0]) && /Bohlwerk/.test(kacheln[1]), `keine Wahl, beide Kais (${kacheln.join(' | ')})`);
       await page.evaluate(() => document.querySelector<HTMLElement>('.hier[data-platz=flensburg]')!.click());
       await page.waitForFunction(() => (window as any).__hafen.st.harbor === 'flensburg', { timeout: 30000 });
-      ok(true, 'an: Kachel an der Schiffbrücke führt zur Hafenspitze');
+      ok(true, 'Kachel an der Schiffbrücke führt zur Hafenspitze');
       ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
       await page.close();
     }
   },
   async hafenKaisMehr() {
-    // Schalter „kais“ in den übrigen Häfen: jede Aufgabe an jedem Platz, mit Namen des Kais; „Mensch über Bord“ einmal. Lemmer und Bremerhaven behalten die Wahl
+    // Die übrigen Häfen mit mehreren Kais: jede Aufgabe an jedem Platz, mit Namen des Kais; „Mensch über Bord“ einmal. Lemmer und Bremerhaven behalten die Wahl
     await Promise.all(([['middelfart', 3, 2], ['svendborg', 2, 2], ['lemmer', 0, 0], ['bremerhaven', 0, 0]] as const).map(async ([hafen, kais, boxen]) => {
       const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [];
       await page.setViewport({ width: 1280, height: 800 });
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?hafen=${hafen}&boot=hr352&probe=kais`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?hafen=${hafen}&boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
       const wahl = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=ort]')!.click(); const s = document.querySelector<HTMLElement>('.sl-liegeplatz'); return !!s && !s.hidden; });
       if (!kais) { ok(wahl, `${hafen}: Wahl des Liegeplatzes bleibt`); await page.close(); return; }

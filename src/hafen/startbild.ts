@@ -398,7 +398,7 @@ export function startbild(o: Opt): Startbild {
   /** … dann hier im Hafen selbst oder Schritt für Schritt mit Enno */
   function seiteThema(id: string): Node[] {
     const t = THEMEN.find((x) => x.id === id)!, w = L.wahl, h = t.aufgaben.length ? L.hier() : null, fertig = lektionenGeschafft(), sterne = lektionsSterne(), boot = findBoat(w.boot, HARBOR_BOATS)!;
-    // Ein Hafen mit mehreren Kais (Schalter „kais“): die Aufgaben von jedem Liegeplatz mit dem Namen des Kais; nur „Mensch über Bord“ einmal, es spielt draußen
+    // Ein Hafen mit mehreren Kais: die Aufgaben von jedem Liegeplatz mit dem Namen des Kais; nur „Mensch über Bord“ einmal, es spielt draußen
     const plaetze = kaiAufgaben(w.hafen) ? liegeplaetze(w.hafen) : [];
     const quellen = plaetze.length ? plaetze.map((p) => p.id) : [w.hafen], mehrmals = (a: TaskId) => quellen.filter((q) => L.hier(q)?.aufgaben.includes(a)).length > 1;
     // Plan des Hafens noch nicht geholt: nachreichen, sobald er da ist

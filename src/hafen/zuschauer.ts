@@ -298,3 +298,17 @@ function bankPlatzBei(h: Harbor, zx: number, zy: number): Platz | null {
   }
   return best;
 }
+
+export interface Kasten { l: number; r: number; o: number; u: number }
+/** Platz für die beiden Sprechblasen (b × h, Lage der linken oberen Ecke), der keine andere Blase verdeckt: so nah wie möglich an der gewünschten Stelle.
+ *  Ist nirgends Platz, der mit der kleinsten Überdeckung */
+export function weicheAus(x: number, y: number, b: number, h: number, feld: Kasten, meiden: Kasten[], luft = 8): [number, number] {
+  const grenze = (p: number, von: number, bis: number) => Math.max(von, Math.min(Math.max(von, bis), p));
+  const xs = [x, ...meiden.flatMap((m) => [m.l - luft - b, m.r + luft])].map((p) => grenze(p, feld.l, feld.r - b)), ys = [y, ...meiden.flatMap((m) => [m.u + luft, m.o - luft - h])].map((p) => grenze(p, feld.o, feld.u - h));
+  let best: [number, number] = [xs[0], ys[0]], wert = Infinity;
+  for (const p of xs) for (const q of ys) {
+    const deckt = meiden.reduce((s, m) => s + Math.max(0, Math.min(p + b, m.r) - Math.max(p, m.l)) * Math.max(0, Math.min(q + h, m.u) - Math.max(q, m.o)), 0), w = deckt * 1e4 + Math.hypot(p - xs[0], q - ys[0]);
+    if (w < wert) { wert = w; best = [p, q]; }
+  }
+  return best;
+}

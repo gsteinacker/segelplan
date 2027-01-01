@@ -1,7 +1,6 @@
 // Revierkarten (ADR 0034): Namen, Lagen und Beschriftung der Häfen auf der Übersichtskarte ihres Reviers. Karten und Lagen:
 // src/hafen/reviere.json aus scripts/import-reviere.ts, erst bei Bedarf geladen.
 import { ERFUNDEN, PLANS } from './plans';
-import { an } from '../ui/schalter';
 
 export interface Revier { id: string; name: string; land: string; bbox: [number, number, number, number]; breit: number; hoch: number; kueste: string; seen: string; haefen: Record<string, [number, number]> }
 export const LAND: Record<string, string> = { DK: 'Dänemark', DE: 'Deutschland', NL: 'Niederlande', HR: 'Kroatien' };
@@ -11,10 +10,10 @@ const plan = (id: string) => PLANS.find((p) => p.id === id);
 export const liegeplaetze = (id: string) => { const h = plan(id)?.liegeplatz?.hafen; return h ? PLANS.filter((p) => p.liegeplatz?.hafen === h) : []; };
 /** weiterer Liegeplatz eines Hafens: steht nicht eigens in Listen und Karten */
 export const nebenplatz = (id: string) => liegeplaetze(id).some((p) => p.id === id && p.liegeplatz!.hafen !== id);
-/** Häfen, deren Liegeplätze man nicht wählt, sondern deren Kais als eigene Aufgaben unter „Üben“ stehen (Schalter „kais“) */
+/** Häfen, deren Liegeplätze man nicht wählt, sondern deren Kais als eigene Aufgaben unter „Üben“ stehen (F9b) */
 // Nicht dabei: Lemmer (die Schleuse im Ort) und Bremerhaven (Stromkaje, nur freies Fahren). Diese Plätze erreicht man nur über die Wahl
 const KAI_HAEFEN = ['flensburg', 'svendborg', 'faaborg', 'middelfart', 'medemblik'];
-export const kaiAufgaben = (id: string) => an('kais') && KAI_HAEFEN.includes(plan(id)?.liegeplatz?.hafen ?? '') && liegeplaetze(id).length > 1;
+export const kaiAufgaben = (id: string) => KAI_HAEFEN.includes(plan(id)?.liegeplatz?.hafen ?? '') && liegeplaetze(id).length > 1;
 /** Kai der Aufgaben „längsseits“, „ablegen“ und „Päckchen“ an diesem Liegeplatz, z. B. „an der Schiffbrücke vor der Altstadt“ */
 export const kaiText = (id: string) => plan(id)?.quayText ?? '';
 export const hafenName = (id: string) => ERFUNDEN.find(([k]) => k === id)?.[1] ?? (liegeplaetze(id).length ? plan(id)!.name.replace(/ \(.*\)$/, '') : plan(id)?.name) ?? id;

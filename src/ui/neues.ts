@@ -32,8 +32,8 @@ export const NEUES: Neuerung[] = [
     link: { href: '/hafenkino/', text: 'Zur Startseite' },
   },
   {
-    datum: '2026-12-31', app: 'Hafenkino', titel: 'Ein Hafen, mehrere Liegeplätze',
-    text: 'Flensburg, Svendborg, Faaborg, Medemblik, Middelfart, Lemmer und Bremerhaven stehen jetzt nur noch einmal in der Auswahl. Wo du dort liegen willst, etwa an der Hafenspitze oder im Museumshafen, wählst du auf der Kachel, auf der Karte oder unten in der Leiste.',
+    datum: '2026-12-31', app: 'Hafenkino', titel: 'Ein Hafen, mehrere Kais',
+    text: 'In Flensburg, Svendborg, Faaborg, Medemblik und Middelfart übst du jetzt an mehreren Kais: Unter „Üben“ stehen sie nebeneinander, in Flensburg etwa die Schiffbrücke vor der Altstadt und das Bohlwerk hinter den alten Seglern. In Lemmer und Bremerhaven wählst du den Liegeplatz auf der Kachel, auf der Karte oder unten in der Leiste.',
     link: { href: '/hafenkino/?hafen=flensburg', text: 'Nach Flensburg' },
   },
   {

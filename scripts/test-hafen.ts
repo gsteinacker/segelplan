@@ -12,7 +12,7 @@ import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
-import { bankPlatz, Beobachter, Gerede, SPRUECHE } from '../src/hafen/zuschauer';
+import { bankPlatz, Beobachter, Gerede, SPRUECHE, weicheAus } from '../src/hafen/zuschauer';
 import { ortsHoehe, STRASSENLAMPEN, ZUGESTELLT } from '../src/hafen/foerdeby';
 import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
 import { mindestKette, Mooring } from '../src/hafen/crew';
@@ -124,6 +124,9 @@ if (dran()) {
   // Enno zeigt, wo man tippt: nie mehr Regeln als Schritte, keine Übung mit altem Namen
   const schief = Object.entries(ZEIGEN).filter(([i, r]) => r.length > (HARBOR_LESSONS.find((l) => l.id === i)?.steps.length ?? 0)).map(([i]) => i);
   report('Ennos Fingerzeige', !schief.length, `${Object.keys(ZEIGEN).length} Übungen${schief.length ? `; passt nicht zu den Schritten: ${schief.join()}` : ''}`);
+  // Platz der Zuschauerblasen: ohne Hindernis unverändert, sonst daneben oder darunter, nie über den Rand
+  const feld = { l: 0, r: 400, o: 50, u: 600 }, mitte = { l: 20, r: 380, o: 60, u: 160 }, frei = weicheAus(100, 300, 200, 80, feld, [mitte]), tiefer = weicheAus(100, 100, 200, 80, feld, [mitte]), daneben = weicheAus(100, 60, 120, 80, { ...feld, u: 170 }, [{ ...mitte, l: 140 }]);
+  report('Zuschauerblasen weichen aus', frei.join() === '100,300' && tiefer.join() === '100,168' && daneben.join() === '12,60', [frei, tiefer, daneben].join(' | '));
   report('Übungsauswahl', !fehlt.length && !fremd.length, `${ids.length} Übungen${fehlt.length ? `; unvollständig: ${fehlt.join()}` : ''}${fremd.length ? `; unbekannt: ${fremd.join()}` : ''}`);
 }
 // Fördeby (src/hafen/foerdeby.ts): Nichts steht am Streifen der Leinen, die Bank nicht in Terrasse, Mast oder Jollen, keine Laterne im Wasser oder im Haus am Kai

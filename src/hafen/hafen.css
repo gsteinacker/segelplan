@@ -374,6 +374,11 @@ body.compact #app:has(.sheet-open) #mobbtn { display: none; }
 .zuschauer b { display: block; font-size: 10.5px; letter-spacing: .04em; color: #8a5a1c; }
 .zuschauer[hidden] { display: none; }
 body.einstellen .zuschauer { visibility: hidden; }
+/* Telefon quer: unter der Blase des Skippers ist kein Platz, Hinnerk und Fiete stehen links oder rechts daneben (Breite: 2 × (180 + 28 versetzt + 14 Luft)) */
+@media (max-height: 480px) and (min-width: 740px) {
+  #fluch, #crewworte { max-width: min(460px, calc(100vw - 444px)); }
+  .zuschauer { max-width: 180px; }
+}
 /* Lektionskarte klein: nur der aktuelle Schritt */
 :is(#lesson, #aufgabe).mini .intro, :is(#lesson, #aufgabe).mini .steps li:not(.now) { display: none; }
 :is(#lesson, #aufgabe).mini .steps { list-style: none; padding-left: 0; }
