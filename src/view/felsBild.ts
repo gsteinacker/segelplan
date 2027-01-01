@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { baueBildbaeume, type Bildbaum } from './baumbild';
 import { felsHoehe, imFels, naechsteKante, rauschen, riss, SOCKEL, type Fels } from '../hafen/fels';
 
 // Granitkuppe der Schären (ADR 0051): Netz über dem Umriss mit der Höhe aus felsHoehe, damit Crew und Haken genau darauf stehen.
@@ -74,4 +75,52 @@ export function buildFels(f: Fels): THREE.Mesh {
   // wirft keinen Schatten: Bei tiefer Sonne gäbe die flache Kuppe auf sich selbst und unter Wasser gestufte schwarze Flächen
   m.castShadow = false; m.receiveShadow = true; m.name = 'fels';
   return m;
+}
+
+/** Kiefern in den Spalten und das rote Bootshaus einer Schäre (nur Bild) */
+export function buildSchaere(f: Fels): THREE.Group {
+  const g = new THREE.Group(); g.name = 'fels';
+  g.add(buildFels(f));
+  if (f.kiefern?.length) {
+    const gruen = ['#34492a', '#3d5530', '#2e4226'];
+    g.add(baueBildbaeume(f.kiefern.map(([x, y, hoch], i): Bildbaum => ({ x, y, z: (felsHoehe(f, x, y) ?? 0) - 0.15, hoch, breit: hoch * 0.9, t: (i * 0.37) % 1, strauch: false, form: i % 2, farbe: new THREE.Color(gruen[i % 3]) })), true));
+  }
+  if (f.bootshaus) g.add(buildSjoebod(f, f.bootshaus));
+  return g;
+}
+
+/** Sjöbod: Holzhaus in Falunrot mit weißen Eckbrettern und Giebeltor zum Wasser, auf einem Sockel aus Bruchstein (Maße geschätzt) */
+function buildSjoebod(f: Fels, b: { x: number; y: number; w: number }): THREE.Group {
+  const g = new THREE.Group(), L = 6, B = 4, W = 2.6, F = 1.6;
+  const rot = new THREE.MeshStandardMaterial({ color: '#8a2b20', roughness: 0.85 }), weiss = new THREE.MeshStandardMaterial({ color: '#ece8df', roughness: 0.7 });
+  const dach = new THREE.MeshStandardMaterial({ color: '#3a3836', roughness: 0.8 }), stein = new THREE.MeshStandardMaterial({ color: '#7e7671', roughness: 0.95 });
+  // tiefste Stelle unter dem Haus: Dort steht der Sockel, die Wände beginnen über der höchsten
+  let tief = Infinity, hoch = -Infinity;
+  for (const [a, q] of [[-L / 2, -B / 2], [L / 2, -B / 2], [-L / 2, B / 2], [L / 2, B / 2], [0, 0]]) {
+    const x = b.x + a * Math.cos(b.w) - q * Math.sin(b.w), y = b.y + a * Math.sin(b.w) + q * Math.cos(b.w), z = felsHoehe(f, x, y) ?? 0;
+    tief = Math.min(tief, z); hoch = Math.max(hoch, z);
+  }
+  // Boden über der Mitte: Zum Hang hin schneidet das Haus in den Fels, zum Wasser trägt der Sockel
+  const mitte = felsHoehe(f, b.x, b.y) ?? hoch, boden = Math.max(mitte, 0.6) + 0.2, sockel = new THREE.Mesh(new THREE.BoxGeometry(L + 0.3, boden - tief + 0.3, B + 0.3), stein);
+  sockel.position.y = (boden + tief - 0.3) / 2;
+  const wand = new THREE.Mesh(new THREE.BoxGeometry(L, W, B), rot); wand.position.y = boden + W / 2;
+  // Giebel in Rot, darüber zwei Dachflächen mit Überstand; First längs, Giebel zu den Stirnseiten
+  const giebel = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-B / 2, 0), new THREE.Vector2(B / 2, 0), new THREE.Vector2(0, F)]), { depth: L, bevelEnabled: false });
+  giebel.translate(0, 0, -L / 2); giebel.rotateY(Math.PI / 2);
+  const giebelM = new THREE.Mesh(giebel, rot); giebelM.position.y = boden + W;
+  const halb = B / 2 + 0.35, neigung = Math.atan2(F, B / 2), flaeche = Math.hypot(halb, F * (halb / (B / 2)));
+  const dachM = new THREE.Group();
+  for (const sz of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(L + 0.5, 0.08, flaeche), dach);
+    p.rotation.x = -sz * neigung; p.position.set(0, boden + W + F / 2 + 0.02 - (F * 0.35) / 2 * 0, (-sz * Math.cos(neigung) * flaeche) / 2);
+    p.position.y = boden + W + F - (Math.sin(neigung) * flaeche) / 2 + 0.04;
+    dachM.add(p);
+  }
+  const tor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.9, 1.8), weiss); tor.position.set(L / 2 + 0.02, boden + 0.95, 0);
+  const torInnen = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.7, 1.55), rot); torInnen.position.set(L / 2 + 0.03, boden + 0.9, 0);
+  g.add(sockel, wand, giebelM, dachM, tor, torInnen);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.14, W, 0.14), weiss); e.position.set((sx * L) / 2, boden + W / 2, (sz * B) / 2); g.add(e); }
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.position.set(b.x, 0, -b.y); g.rotation.y = b.w;
+  return g;
 }

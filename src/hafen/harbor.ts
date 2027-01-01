@@ -479,7 +479,12 @@ export function nachbarKlampen(b: BoatPreset): [number, number][] {
 
 /** `ausleger`: der Übungssteg mit Auslegern statt Dalben, je zwei Boote zwischen zweien (ADR 0045) */
 /** Übungsschäre vor Fördeby (ADR 0051, Schalter „fels“): Granitinsel südlich der Einfahrt */
-export const UEBUNG_SCHAERE = felsInsel(0, ENTRANCE_Y - 120, 22, 13, 0.12, 3.5);
+export const UEBUNG_SCHAERE = {
+  ...felsInsel(0, ENTRANCE_Y - 120, 22, 13, 0.12, 3.5),
+  // windzerzauste Kiefern in einer Mulde im Süden, das Bootshaus mit dem Giebel zum Wasser am Ostende
+  kiefern: [[6, ENTRANCE_Y - 125, 5.5], [9.5, ENTRANCE_Y - 123, 4.2], [7.5, ENTRANCE_Y - 129, 6.2], [-9, ENTRANCE_Y - 127, 3.6], [-6.5, ENTRANCE_Y - 128.5, 4.8]] as [number, number, number][],
+  bootshaus: { x: 19.5, y: ENTRANCE_Y - 119.5, w: 0.1 },
+};
 
 export function buildHarbor(own: BoatPreset, ausleger = false, schaere = false): Harbor {
   const loa = own.hull.loa, beam = own.hull.beam;

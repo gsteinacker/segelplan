@@ -2,7 +2,13 @@
 // Form nach Augenschein (Modell): an der Kante knapp über Wasser, nach innen gewölbt bis zur Kuppe, unter Wasser steil weiter.
 
 type P = [number, number];
-export interface Fels { pts: P[]; /** Höhe der Kuppe über dem Wasser (m) */ hoch: number }
+export interface Fels {
+  pts: P[]; /** Höhe der Kuppe über dem Wasser (m) */ hoch: number;
+  /** Kiefern in Felsspalten: Ort und Höhe (m), nur Bild */
+  kiefern?: [x: number, y: number, hoch: number][];
+  /** rotes Bootshaus (Sjöbod): Ort der Mitte, Giebel zeigt in Richtung w (rad), nur Bild */
+  bootshaus?: { x: number; y: number; w: number };
+}
 
 /** so weit (m) steigt der Fels von der Kante bis fast zur Kuppe */
 const RAMPE = 9;

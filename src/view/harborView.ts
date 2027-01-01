@@ -29,7 +29,7 @@ import { baueWindraeder } from './windrad';
 import { buildSchiffe } from './schiffe';
 import { dorfWalm, haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
-import { buildFels } from './felsBild';
+import { buildSchaere } from './felsBild';
 import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
@@ -219,7 +219,7 @@ export class HarborView {
         this.group.add(floats);
       }
     }
-    for (const f of h.felsen ?? []) this.group.add(buildFels(f));
+    for (const f of h.felsen ?? []) this.group.add(buildSchaere(f));
     if (h.areas.length) this.buildAreas(h);
     if (h.feuer?.length) this.group.add(buildFeuertraeger(h));
     if (h.depth) this.buildDepthTint(h);
