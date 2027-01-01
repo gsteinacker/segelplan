@@ -199,7 +199,7 @@ try {
         m.command('heckanker', 'fest');
         let y = -140; while (m.nearestLand(...m.toWorld(L / 2, 0)).d > 0.5 && y > -175) { y -= 0.1; Object.assign(H.sim, { y, u: 0, v: 0, r: 0 }); }
         await warte(0.5); m.belay('heckanker'); m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest'); H.test.warp = 4;
-        for (let i = 0; i < 200 && !(m.lines['vor-bb'].att && m.lines['vor-stb'].att); i++) { Object.assign(H.sim, { y, u: 0, v: 0, r: 0 }); await warte(0.1); }
+        for (let i = 0; i < 600 && !(m.lines['vor-bb'].att && m.lines['vor-stb'].att); i++) { Object.assign(H.sim, { y, u: 0, v: 0, r: 0 }); await warte(0.1); }
         H.test.warp = 1; await warte(1);
         H.setPaused(true); H.setCam('frei'); const S = H.stage, s = H.sim; S.controls.enableDamping = false; S.controls.minDistance = 0; S.controls.maxDistance = 1e4; S.controls.maxPolarAngle = Math.PI;
         S.camera.position.set(s.x + 14, 7, -(s.y + 12)); S.controls.target.set(s.x - 1, 1, -(s.y - 6));
