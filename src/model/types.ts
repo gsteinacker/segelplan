@@ -13,6 +13,17 @@ export type SailRole = 'main' | 'jib' | 'jib2' | 'mizzen' | 'foresail';
 
 /** Aussehen im Hafenkino (ohne Einfluss auf die Physik) */
 export interface BootsOptik {
+  /** Form von Bug und Heck aus Riss oder Foto, nur fürs Aussehen; ohne Angabe Faustregel je Heckform */
+  form?: {
+    /** Überhang des Stevens vor der Wasserlinie (m); seine Krümmung: 1 = gerade, 1,5 = löffelig */
+    steven?: number; stevenform?: number;
+    /** Zulauf im Grundriss: 0,6 = füllig, 0,85 = scharf (mehr passt nicht zu Klampen und Kollisionsumriss) */
+    schaerfe?: number;
+    /** Hecküberhang hinter der Wasserlinie (m); Spiegelbreite als Anteil der größten Breite; Unterkante des Spiegels über Wasser (m) */
+    heck?: number; heckbreite?: number; heckhoehe?: number;
+    /** Neigung des Spiegels (m): positiv = Deck endet vor der Unterkante, negativ = Deck ragt darüber hinaus */
+    spiegel?: number;
+  };
   /** Rumpf: lackiert in `hullColor` oder geklinkerte Mahagoniplanken */
   rumpf: 'lack' | 'klinker';
   deck: 'teak' | 'hell';

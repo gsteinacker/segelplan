@@ -11,15 +11,15 @@ export function stations(boat: BoatPreset, tc: number, n: number): Station[] {
   const h = boat.hull;
   const over = h.loa - h.lwl;
   const bowOver = h.heckUeberhang !== undefined ? over - h.heckUeberhang : h.stern === 'modern' ? over * 0.75 : h.stern === 'spitzgatt' ? over * 0.5 : over * 0.55;
-  const a0 = bowOver, a1 = h.loa - (over - bowOver);
-  const transomW = h.badeheck ? HECK_SCHMAL : h.stern === 'spiegel' ? 0.62 : h.stern === 'modern' ? 0.9 : 0.0;
+  const fo = h.optik?.form ?? {}, a0 = fo.steven ?? bowOver, a1 = h.loa - (fo.heck ?? over - bowOver);
+  const transomW = fo.heckbreite ?? (h.badeheck ? HECK_SCHMAL : h.stern === 'spiegel' ? 0.62 : h.stern === 'modern' ? 0.9 : 0.0);
   const sMax = h.stern === 'modern' ? 0.62 : 0.55;
   const out: Station[] = [];
   for (let i = 0; i <= n; i++) {
     const s = i / n;
     const a = s * h.loa;
     let g: number;
-    if (s < sMax) g = Math.pow(Math.sin((Math.PI / 2) * (s / sMax)), h.stern === 'modern' ? 0.6 : 0.75);
+    if (s < sMax) g = Math.pow(Math.sin((Math.PI / 2) * (s / sMax)), fo.schaerfe ?? (h.stern === 'modern' ? 0.6 : 0.75));
     else {
       const t = (s - sMax) / (1 - sMax);
       g = 1 - (1 - transomW) * (h.stern === 'spitzgatt' ? Math.pow(t, 1.6) : t * t);
@@ -29,10 +29,10 @@ export function stations(boat: BoatPreset, tc: number, n: number): Station[] {
     let yb: number;
     if (a < a0) {
       const t = 1 - a / a0;
-      yb = f * 0.82 * Math.pow(t, 1.5) - 0.0;
+      yb = fo.stevenform ? f * 0.94 * Math.pow(t, fo.stevenform) : f * 0.82 * Math.pow(t, 1.5);
     } else if (a > a1) {
       const t = (a - a1) / (h.loa - a1);
-      const endY = h.badeheck ? h.badeheck.hoehe - 0.17 : h.stern === 'spitzgatt' ? f * 0.85 : h.stern === 'modern' ? 0.08 : f * 0.38;
+      const endY = fo.heckhoehe ?? (h.badeheck ? h.badeheck.hoehe - 0.17 : h.stern === 'spitzgatt' ? f * 0.85 : h.stern === 'modern' ? 0.08 : f * 0.38);
       yb = endY * Math.pow(t, h.stern === 'modern' ? 1.2 : 1.6);
     } else {
       const t = (a - a0) / (a1 - a0);

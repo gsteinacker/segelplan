@@ -73,7 +73,7 @@ export const BOATS: BoatPreset[] = [
       displacement: 5200, ballast: 1900, freeboard: 0.93, keel: 'langkiel', stern: 'spiegel',
       clrFromBow: 0.55, hullColor: '#f3f1e9', enginePower: 25 * 0.7355, // 25 PS: Richtwert für Boote dieser Größe und Zeit; Lateralschwerpunkt ohne Ruder aus dem Riss
       // Nach Fotos zweier Boote und dem Riss in der YACHT (Januar 2027)
-      optik: {
+      optik: { form: { steven: 1.25, stevenform: 1.2, schaerfe: 0.85, heck: 1.15, heckbreite: 0.42, heckhoehe: 0.38, spiegel: -0.14 },
         rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', dach: 'teak', leisten: 'teak', fenster: 'einzeln', reling: true, wasserpass: '#1d1f2a', unterwasser: '#7a1c24',
         kajuete: { von: 0.225, schraege: 0.42, hoehe: 1.05, rund: true, fenster: [[0.321, 0.4], [0.388, 0.37], [0.454, 0.37], [0.539, 0.6], [0.635, 0.53]], luken: [[0.3, 0.52]] },
         plicht: [0.712, 0.895], rad: 0.837, suell: 0.3, holzrad: true, mast: '#c9b273', sprayhood: '#d8cdb4', hecktasche: true,
@@ -179,7 +179,7 @@ export const BOATS: BoatPreset[] = [
       loa: 10.54, lwl: 8.7, beam: 3.38, bwl: 2.85, draft: 1.67, displacement: 6700, ballast: 3000,
       freeboard: 1.15, keel: 'kurzkiel', kielSehne: 3.7, stern: 'spiegel', clrFromBow: 0.56, hullColor: '#f6f6f2',
       // Nach dem Segelriss der Werft und Fotos von vier Booten (Januar 2027), Lagen auf etwa 1 % der Länge genau
-      optik: {
+      optik: { form: { steven: 1.27, stevenform: 1.15, schaerfe: 0.8, heck: 0.45, heckbreite: 0.68, heckhoehe: 0.08, spiegel: -0.15 },
         rumpf: 'lack', deck: 'teak', aufbau: 'weiss', dach: 'teak', leisten: 'mahagoni', fenster: 'rumpf', reling: true, mittelcockpit: true,
         kajuete: { von: 0.283, hoehe: 0.8, luken: [[0.335, 0.42], [0.49, 0.5]] }, plicht: [0.628, 0.815], suell: 0.22, rad: 0.761, radsaeule: true,
         rumpffenster: [0.34, 0.474, 0.618, 0.821], streifen: '#1b2850', streifenLage: [0.07, 0.49], scheuerleiste: 0.53, wasserpass: '#1b2850', unterwasser: '#7a1c24', sprayhood: '#d6ccb6',

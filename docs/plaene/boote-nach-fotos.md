@@ -1,6 +1,6 @@
 # Fahrboote nach Fotos
 
-Stand 2027-01-01. In Arbeit: 1 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
+Stand 2027-01-01. In Arbeit: 2 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
 
 **Ziel:** Alle 14 Boote, die man fahren kann, sollen ihrem Vorbild so ähnlich sehen wie die Auguste, die Sunbeam 40 und die Avenir. Diese drei waren zu Beginn fertig, **11 offen**.
 **Regeln:** ein Boot nach dem anderen, auch bei der Fotosuche. Je Boot ein Commit. Eine gemeinsame Neuigkeit für alle am Ende.
@@ -41,6 +41,11 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 
 - Nur Aussehen, Maße und Fahrwerte unverändert. Quellen (1. Januar 2027): [Werft mit Segelriss und Fotos](https://www.hallberg-rassy.com/yachts/previous-models/hallberg-rassy-352), [Yachtsnet](https://www.yachtsnet.co.uk/archives/hr-352/hallberg-rassy-352.htm), De Valk [813021](https://www.devalk.nl/en/yachtbrokerage/813021/HALLBERG-RASSY-352.html) und [802281](https://www.devalk.nl/en/yachtbrokerage/802281/HALLBERG-RASSY-352-SCANDINAVIA.html).
 - Neue Bausteine: `scheuerleiste`, `radsaeule` (weiße Säule mit Kompass), klare Windschutzscheibe.
+
+### Bug und Heck
+
+- Wunsch des Eigners: Steven, Überhänge, Zulauf und Spiegel sollen stimmen. Neuer Baustein `form` in `optik`, nur für die Darstellung; Physik, Klampen und Kollisionsumriss bleiben (ADR 0024).
+- Werte aus Segelrissen (Vindö 40, HR 352, Contessa 32, Hanse 388, X-35) abgegriffen, sonst nach Seitenfotos geschätzt.
 
 ### Hanse 342 und X-35
 

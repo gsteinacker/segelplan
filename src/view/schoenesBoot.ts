@@ -160,23 +160,31 @@ const GAENGE = 12;
 
 const NEIGUNG = 0.45;
 
+/** Spant an beliebiger Stelle zwischen zwei Stationen */
+function stelle(st: Station[], L: number, a: number): Station {
+  const s = grenze(a / L, 0, 1) * (st.length - 1), i = Math.min(st.length - 2, Math.floor(s)), k = s - i, p = st[i], q = st[i + 1], m = (x: number, y: number) => x + (y - x) * k;
+  return { a, x: m(p.x, q.x), b: m(p.b, q.b), f: m(p.f, q.f), yb: m(p.yb, q.yb) };
+}
+
 function rumpfNetz(st: Station[], boat: BoatPreset): THREE.BufferGeometry {
   const h = boat.hull, N = grob ? 9 : 30, ring = 2 * N + 1, n = h.sectionFullness, ratio = Math.min(1, h.bwl / h.beam);
   // geneigter Spiegel: unten weiter vorn als an Deck, nach vorn auslaufend
   const neigung = (s: Station, y: number) => (h.optik?.heckruder ? NEIGUNG * weich((s.a / h.loa - 0.84) / 0.16) * (s.f - y) : 0);
+  // Spiegel nach `form`: Die Außenhaut bleibt, sie wird hinten nur schräg abgeschnitten (q = 0 unten, 1 an Deck)
+  const sp = h.optik?.form?.spiegel ?? 0, versatz = (a: number, q: number) => (sp ? a - Math.abs(sp) * weich((a / h.loa - 0.8) / 0.2) * (sp > 0 ? q : 1 - q) : a);
   const pos: number[] = [], extra: number[] = [], idx: number[] = [];
-  for (const s of st) {
-    const halb: [number, number][] = [];
+  for (const s0 of st) {
+    const halb: [number, number][] = [], laengs: Station[] = [];
     for (let k = 0; k <= N; k++) {
       const phi = (k / N) * (Math.PI / 2), cz = Math.pow(Math.cos(phi), 2 / n), sy = Math.pow(Math.sin(phi), 2 / n);
-      const y = s.f - (s.f - s.yb) * sy;
+      const s = sp ? stelle(st, h.loa, versatz(s0.a, 1 - sy)) : s0, y = s.f - (s.f - s.yb) * sy;
       const pinch = y < 0 ? ratio : 1 - (1 - ratio) * 0.2 * Math.max(0, 1 - y / Math.max(0.1, s.f));
-      halb.push([y, k === N ? 0 : s.b * cz * pinch]);
+      halb.push([y, k === N ? 0 : s.b * cz * pinch]); laengs.push(s);
     }
     const weg = [0];
     for (let k = 1; k <= N; k++) weg.push(weg[k - 1] + Math.hypot(halb[k][0] - halb[k - 1][0], halb[k][1] - halb[k - 1][1]));
     for (let k = 0; k < ring; k++) {
-      const kk = k <= N ? k : 2 * N - k, side = k < N ? -1 : 1;
+      const kk = k <= N ? k : 2 * N - k, side = k < N ? -1 : 1, s = laengs[kk];
       pos.push(s.x + neigung(s, halb[kk][0]), halb[kk][0], side * halb[kk][1]);
       // Streifen laufen am Badeheck waagerecht weiter, obwohl die Bordwand abfällt
       extra.push(s.a, weg[kk] + deckHeight(boat, s.a) - s.f, (weg[kk] / (weg[N] || 1)) * GAENGE);
@@ -243,8 +251,8 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     const m = new Netz(), innen = v(0, 0.5, 0);
     for (let k = 1; k < ring - 1; k++) m.tri(ecke(0), ecke(k), ecke(k + 1), innen);
     // bis unter das gewölbte Deck schließen
-    const e = st[st.length - 1], zk = (k: number) => e.b * (k / 5 - 1);
-    for (let k = 0; k < 10; k++) m.quad(v(e.x, e.f, zk(k)), v(e.x, e.f, zk(k + 1)), v(e.x, deckY(L, zk(k + 1)), zk(k + 1)), v(e.x, deckY(L, zk(k)), zk(k)), innen);
+    const aE = L - Math.max(0, o.form?.spiegel ?? 0), e = stelle(st, L, aE), zk = (k: number) => e.b * (k / 5 - 1);
+    for (let k = 0; k < 10; k++) m.quad(v(e.x, e.f, zk(k)), v(e.x, e.f, zk(k + 1)), v(e.x, deckY(aE, zk(k + 1)), zk(k + 1)), v(e.x, deckY(aE, zk(k)), zk(k)), innen);
     if (o.spiegel === 'mahagoni') t.add(M.mahagoni(), m.geo());
     else {
       const g = m.geo(), q = g.getAttribute('position'), e = new Float32Array(q.count * 3);
@@ -266,11 +274,11 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
 
   // ── Plicht und Deck ──
   const motor = !!boat.motor, eigen = !bild.nachbar;
-  const badeheck = h.badeheck, LE = badeheck ? badeheck.von * L : L; // LE: hier endet das Deck
+  const badeheck = h.badeheck, LE = badeheck ? badeheck.von * L : L - Math.max(0, o.form?.spiegel ?? 0); // LE: hier endet das Deck
   const pa0 = (o.plicht?.[0] ?? 0.625) * L, pa1 = (o.plicht?.[1] ?? (o.mittelcockpit ? 0.81 : h.stern === 'spitzgatt' ? 0.86 : 0.88)) * L;
   let pw = 0.29 * h.beam;
   for (let a = pa0; a <= pa1; a += 0.2) pw = Math.min(pw, an(a).b - 0.38);
-  const as = [...st.map((s) => s.a), ...(motor ? [] : [pa0, pa1]), ...(badeheck ? [LE] : [])].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-4);
+  const as = [...st.map((s) => s.a), ...(motor ? [] : [pa0, pa1]), ...(LE < L ? [LE] : [])].sort((a, b) => a - b).filter((a, i, l) => !i || a - l[i - 1] > 1e-4);
   {
     const pos: number[] = [], uv: number[] = [], idx: number[] = [], spalten = 13;
     for (const a of as) {
@@ -283,7 +291,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       }
     }
     for (let i = 0; i < as.length - 1; i++) for (let k = 0; k < spalten - 1; k++) {
-      if (badeheck && as[i] >= LE - 1e-6) continue; // Stufen: siehe badeheckStufen
+      if (as[i] >= LE - 1e-6) continue; // Stufen: siehe badeheckStufen
       if (!motor && k >= 4 && k < 8 && as[i] >= pa0 - 1e-6 && as[i + 1] <= pa1 + 1e-6) continue; // Plicht offen
       const a = i * spalten + k, b = a + 1, d = a + spalten, e = d + 1;
       idx.push(a, d, b, b, d, e);
@@ -646,7 +654,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       for (const s of [-1, 1]) { const n = new Netz(); n.quad(v(X(-0.16), yb - 0.02, 0), v(X(-0.02), yb - 0.1, s * 0.13), v(X(0.16), yb - 0.3, s * 0.03), v(X(0.02), yb - 0.2, 0), v(X(0.2), yb, 0)); n.quad(v(X(-0.16), yb - 0.02, 0), v(X(-0.02), yb - 0.1, s * 0.13), v(X(0.16), yb - 0.3, s * 0.03), v(X(0.02), yb - 0.2, 0), v(X(-0.4), yb - 0.4, 0)); t.add(M.alu(), n.geo()); }
     }
     // Klampen, dieselbe Lage wie in crew.ts
-    for (const s of [-1, 1]) for (const a of [1.1, L / 2, LE - 0.6]) {
+    for (const s of [-1, 1]) for (const a of [1.1, L / 2, (badeheck ? LE : L) - 0.6]) {
       const { b, f } = an(a), z = s * (b - 0.1), y = f + 0.075;
       for (const d of [-0.05, 0.05]) t.rohr(M.chrom(), [v(X(a) + d, f, z), v(X(a) + d, y, z)], 0.014);
       t.rohr(M.chrom(), [v(X(a) - 0.14, y + 0.012, z), v(X(a) - 0.05, y, z), v(X(a) + 0.05, y, z), v(X(a) + 0.14, y + 0.012, z)], 0.014);
@@ -762,6 +770,12 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     // geneigter Spiegel: Schrift mitneigen und etwas weiter nach achtern
     if (o.heckruder) plat.rotation.z = 0;
     plat.position.set(X(L) - 0.025, 0.25 + hoehe * 0.55, 0);
+    const sp = o.form?.spiegel;
+    if (sp) {
+      const ku = sp < 0 ? stelle(st, L, L + sp).yb : e.yb, ko = an(LE).f, q = (plat.position.y - ku) / (ko - ku);
+      plat.position.x = X(L) + (sp > 0 ? sp * q : -sp * (1 - q)) - 0.03; plat.rotation.set(0, 0, 0);
+      plat.rotation.order = 'ZYX'; plat.rotation.y = -Math.PI / 2; plat.rotation.z = -Math.atan2(sp, ko - ku);
+    }
     group.add(plat);
   }
 
