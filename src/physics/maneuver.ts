@@ -321,7 +321,7 @@ export interface Forces {
   schleif: { fahrt: number; druck: number; kind: Obstacle['kind'] } | null;
 }
 
-export interface Contact { speed: number; kind: Obstacle['kind'] | 'grund'; x: number; y: number }
+export interface Contact { speed: number; kind: Obstacle['kind'] | 'grund'; x: number; y: number; /** am Felsufer (ADR 0051) */ fels?: true }
 
 /** Kräfte (bootsfest) im Zustand s */
 /**
@@ -509,7 +509,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         X += fbx; Y += fby; N += bx * fby - by * fbx;
         contact += fn;
         if (fn > 0 && Math.abs(vt) > (schleif?.fahrt ?? 0)) schleif = { fahrt: Math.abs(vt), druck: fn, kind: o.kind };
-        if (contacts && vn < -0.05) contacts.push({ speed: -vn, kind: o.kind, x: wxp, y: wyp });
+        if (contacts && vn < -0.05) contacts.push({ speed: -vn, kind: o.kind, x: wxp, y: wyp, ...(o.fels ? { fels: true as const } : {}) });
       }
     }
     // Umgekehrt: Ecken von Hindernissen (Dalben, Poller, Stegecken), die zwischen zwei Umrisspunkten
@@ -540,7 +540,7 @@ export function forces(p: ManeuverParams, s: ManeuverState, env: Environment, ob
         X += fbx; Y += fby; N += lx * fby - ly * fbx;
         contact += fn;
         if (fn > 0 && Math.abs(vt) > (schleif?.fahrt ?? 0)) schleif = { fahrt: Math.abs(vt), druck: fn, kind: o.kind };
-        if (contacts && vin > 0.05) contacts.push({ speed: vin, kind: o.kind, x: ox, y: oy });
+        if (contacts && vin > 0.05) contacts.push({ speed: vin, kind: o.kind, x: ox, y: oy, ...(o.fels ? { fels: true as const } : {}) });
       }
     }
   }

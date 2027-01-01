@@ -14,7 +14,7 @@ import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track }
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
 import { amFesten, ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
-import { felsHoehe } from './fels';
+import { felsHoehe, felsTiefe } from './fels';
 import { istAnker, LINE_DEFS, linesDone, mindestKette, Mooring, type LineState, zugWort } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
@@ -1000,7 +1000,9 @@ function schreibeAdresse() {
 let gustPhase = Math.random() * 100;
 let shelter = 1;
 /** Wassertiefe (m): Karte und Tide */
-const tiefeHier = (x: number, y: number) => (harbor.depth ? depthAt(harbor.depth, x, y) + pegel : Infinity);
+const tiefeHier = (x: number, y: number) => Math.min(harbor.depth ? depthAt(harbor.depth, x, y) + pegel : Infinity, ...(harbor.felsen ?? []).map((f) => felsTiefe(f, x, y)));
+/** gibt es hier Tiefen: Tiefenkarte oder Felsufer */
+const mitTiefen = () => !!harbor.depth || !!harbor.felsen?.length;
 /** Wasser über Kartentiefe (m) und Strom vor der Einfahrt, aus der gewählten Tide */
 let pegel = 0, tideStrom: ReturnType<typeof tidenstrom> = null;
 function stelleTide() {
@@ -1130,7 +1132,7 @@ function environment(t: number): Environment {
   const speed = st.windKn * KN * Math.max(0, 1 + g * n) * shelter;
   const cTo = rad(90 - st.currentToDeg);
   const c = st.currentKn * KN;
-  return { windSpeed: speed, windFrom: dir, current: tideStrom ? tideStrom(sim.x, sim.y) : harbor.tide && st.tide !== 'keine' && !lesson ? [0, 0] : [c * Math.cos(cTo), c * Math.sin(cTo)], strom: schleuse?.strom ?? tideStrom ?? undefined, depthAt: harbor.depth ? tiefeHier : undefined, wellen: wellenJetzt(t) };
+  return { windSpeed: speed, windFrom: dir, current: tideStrom ? tideStrom(sim.x, sim.y) : harbor.tide && st.tide !== 'keine' && !lesson ? [0, 0] : [c * Math.cos(cTo), c * Math.sin(cTo)], strom: schleuse?.strom ?? tideStrom ?? undefined, depthAt: mitTiefen() ? tiefeHier : undefined, wellen: wellenJetzt(t) };
 }
 
 // ── Steuerung ─────────────────────────────────────────────────────────
@@ -2672,6 +2674,16 @@ function halteAusschau() {
 const FENDER_KN = 0.6;
 const KIND_NAME = { kai: 'Kaimauer', steg: 'Steg', dalbe: 'Dalben', boot: 'Nachbarboot', boje: 'Boje', grund: 'Grund' } as const;
 let lastBumpT = -10;
+/** Am Fels hängt kein Fender: Der Bug berührt den Granit. Bis 0,3 kn bleibt es beim Schrecken, darüber gibt es Kratzer im Gelcoat
+ *  (Grenze geschätzt, halb so viel wie am Fender; Modell) */
+const FELS_KN = 0.3;
+function felsStoss(c: Contact, kn: number) {
+  const schaden = kn > FELS_KN;
+  aufzeichnung.merke(simTime, 'stoss', `Fels ${fmt(kn)} kn`, c, schaden);
+  if (schaden) { blessuren++; fluche(kn > 1 ? 'macke' : 'kratzer', kn > 1); }
+  zuschauer.reagiere(!schaden ? 'fender' : kn > 1.5 ? 'krach' : 'rums');
+  showToast(schaden ? `Rums! Bug mit ${fmt(kn)} kn am Fels – Kratzer im Gelcoat` : `Bug berührt den Fels (${fmt(kn)} kn)`, schaden ? 'warn' : 'info');
+}
 function handleContacts(cs: Contact[]) {
   const g = cs.filter((c) => c.kind === 'grund');
   const nowAground = (lastForces?.ground ?? 0) > 0;
@@ -2679,7 +2691,7 @@ function handleContacts(cs: Contact[]) {
     groundings++;
     aufzeichnung.merke(simTime, 'grund', 'aufgelaufen', sim, true);
     sound.scrape();
-    const d = harbor.depth ? tiefeHier(sim.x, sim.y) : 0;
+    const d = mitTiefen() ? Math.min(tiefeHier(sim.x, sim.y), 99) : 0;
     const v = g.length ? Math.max(...g.map((c) => c.speed)) / KN : 0;
     showToast(`Aufgelaufen${v > 0.3 ? ` mit ${fmt(v)} kn` : ''}! Wassertiefe ${fmt(d)} m, Tiefgang ${fmt(st.boat.hull.draft)} m`, 'warn');
     fluche('grund', v > 1.5);
@@ -2696,6 +2708,7 @@ function handleContacts(cs: Contact[]) {
   sound.krach(worst.kind, worst.speed / KN);
   maxBump = Math.max(maxBump, worst.speed);
   const kn = worst.speed / KN;
+  if (worst.fels) { felsStoss(worst, kn); return; }
   if (worst.kind === 'boot') nachbarStoss = Math.max(nachbarStoss, kn);
   aufzeichnung.merke(simTime, 'stoss', `${KIND_NAME[worst.kind]} ${fmt(kn)} kn`, worst, kn > 0.6 || (worst.kind === 'boot' && kn > 0.3));
   // Schwell drückt das Boot in die Fender: wie in der Nachbesprechung nicht dem Skipper anrechnen
@@ -2766,6 +2779,7 @@ const care = { wetGear: 0, fouls: 0, warnT: 0 };
 /** Wassertiefe am Bug: Tiefenkarte, sonst die Annahme der Lektion bzw. 4 m im Übungshafen (Modell) */
 function waterDepth() {
   if (harbor.depth) { const [bx, by] = mooring.toWorld(st.boat.hull.loa / 2, 0); return Math.max(0.5, tiefeHier(bx, by)); }
+  if (harbor.felsen?.length) { const [bx, by] = mooring.toWorld(st.boat.hull.loa / 2, 0); return Math.max(0.5, Math.min(lesson?.setup.depth ?? 4, tiefeHier(bx, by))); }
   return lesson?.setup.depth ?? 4;
 }
 function updateLineSafety(dt: number) {
@@ -3010,7 +3024,7 @@ function simuliere(sdt: number) {
     const env = environment(simTime);
     mooring.drift = [env.current[0] - 0.03 * env.windSpeed * Math.cos(env.windFrom), env.current[1] - 0.03 * env.windSpeed * Math.sin(env.windFrom)];
     mooring.depth = waterDepth();
-    mooring.tiefeAn = (x, y) => (harbor.depth ? Math.max(0.5, tiefeHier(x, y)) : waterDepth());
+    mooring.tiefeAn = (x, y) => (harbor.depth ? Math.max(0.5, tiefeHier(x, y)) : harbor.felsen?.length ? Math.max(0.5, Math.min(4, tiefeHier(x, y))) : waterDepth());
   }
   updateSchleuse(sdt);
   mooring.update(sdt);

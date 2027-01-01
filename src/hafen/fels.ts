@@ -64,6 +64,14 @@ export function felsHoehe(f: Fels, x: number, y: number): number | null {
   return h + (treppe - h) * 0.45 * innen * rauschen(x * 0.2 + 9, y * 0.2) - 0.09 * riss(x, y) * innen;
 }
 
+/** Wassertiefe (m) am Fels: Der Granit fällt unter Wasser etwa so steil ab wie er über Wasser beginnt, gut ein Meter Tiefe je Meter
+ *  Abstand (Augenschein an Anlegestellen in Bohuslän, Modell); weiter weg als 12 m zählt er nicht */
+export function felsTiefe(f: Fels, x: number, y: number): number {
+  if (imPoly(f.pts, x, y)) return 0;
+  const d = kantenAbstand(f.pts, x, y);
+  return d > 12 ? Infinity : Math.max(0, 1.1 * d - 0.15);
+}
+
 /** nördlichste Kante des Felsens bei x (m): Dort legt man in der Übungsschäre an */
 export function felsKante(f: Fels, x: number): number {
   let y = -Infinity;

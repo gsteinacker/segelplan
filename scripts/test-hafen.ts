@@ -11,7 +11,8 @@ import { Schleuse, UEBUNGSKAMMER } from '../src/hafen/schleuse';
 import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
 import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
-import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type LineAttach } from '../src/physics/maneuver';
+import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type Contact, type LineAttach } from '../src/physics/maneuver';
+import { felsInsel, felsKante, felsTiefe } from '../src/hafen/fels';
 import { bankPlatz, Beobachter, Gerede, SPRUECHE, weicheAus } from '../src/hafen/zuschauer';
 import { ortsHoehe, STRASSENLAMPEN, ZUGESTELLT } from '../src/hafen/foerdeby';
 import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_MOLE } from '../src/hafen/harbor';
@@ -508,6 +509,18 @@ if (dran()) {
   const weg = s.y - y0, tiefe = -(l.anchor?.z ?? 0);
   report('Heckanker', !fehler && gelaufen >= 20 && tiefe === 4 && weg < 24 && slippt < 1 && !m.lines.anker.att,
     `${fehler ?? 'fällt'} in ${tiefe} m, ${gelaufen.toFixed(0)} m gesteckt, Boot nach ${weg.toFixed(1)} m gehalten, slippt ${slippt.toFixed(0)} s`);
+}
+
+// Tiefe am Fels (ADR 0051): steil genug, dass der Kiel mit dem Bug am Fels frei bleibt; längsseits sitzt er auf; ein Stoß am Fels ist als solcher erkennbar
+if (dran()) {
+  const f = felsInsel(0, 0, 20, 12, 0, 3), kante = felsKante(f, 0), tief = (d: number) => felsTiefe(f, 0, kante + d);
+  const bug = initialState(0, kante + p.loa / 2 + 0.8, -Math.PI / 2), laengs = initialState(0, kante + b.hull.draft * 0.7, 0);
+  const sitzt = (s: ReturnType<typeof initialState>) => forces(p, { ...s, throttle: 0 } as typeof s, { ...calm, depthAt: (x: number, y: number) => felsTiefe(f, x, y) }, []).ground > 0;
+  const fels = { pts: f.pts, closed: true, kind: 'kai' as const, fels: true as const }, s = initialState(0, kante + p.loa / 2 + 1, -Math.PI / 2), cs: Contact[] = [];
+  s.u = 0.5;
+  for (let t = 0; t < 5 && !cs.length; t += 1 / 120) step(p, s, { throttle: 0, rudder: 0 }, calm, [fels], 1 / 120, cs);
+  report('Tiefe am Fels', tief(0) === 0 && tief(3) > 3 && !sitzt(bug) && sitzt(laengs) && !!cs[0]?.fels,
+    `an der Kante ${tief(0)} m, 3 m davor ${tief(3).toFixed(1)} m; Bug am Fels ${sitzt(bug) ? 'sitzt auf' : 'frei'}, Kiel ${(b.hull.draft * 0.7).toFixed(1)} m vor der Kante ${sitzt(laengs) ? 'sitzt auf' : 'frei'}; Stoß ${cs[0] ? (cs[0].fels ? 'am Fels' : 'ohne Fels') : 'keiner'}`);
 }
 
 // Bug am Fels (ADR 0051): Die Crew steigt über den Bug auf den Fels, setzt je Seite einen Schärenhaken schräg voraus und kommt wieder an Bord
