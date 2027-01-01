@@ -1,6 +1,6 @@
 # Fahrboote nach Fotos
 
-Stand 2027-01-01. In Arbeit: 9 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
+Stand 2027-01-01. In Arbeit: 10 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
 
 **Ziel:** Alle 14 Boote, die man fahren kann, sollen ihrem Vorbild so ähnlich sehen wie die Auguste, die Sunbeam 40 und die Avenir. Diese drei waren zu Beginn fertig, **11 offen**.
 **Regeln:** ein Boot nach dem anderen, auch bei der Fotosuche. Je Boot ein Commit. Eine gemeinsame Neuigkeit für alle am Ende.
@@ -27,7 +27,7 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 | 7 ✓ | Fahrtenkreuzer 38 ft | Vorschlag: Hanse 388 | Steven, Deckslinie, flache Kajüte, Rumpffenster, zwei Räder; Teile von Nr. 6 | mittel |
 | 8 ✓ | Serien-Fahrtenyacht 34 ft → **Hanse 342** | Hanse 342, 2005 (Wunsch: Hanse oder Bavaria) | Heck mit Durchgang, Kajüte, Fenster, Selbstwendefock | mittel |
 | 9 ✓ | Performance-Yacht 36 ft → **X-35** | X-Yachts X-35, 2005 (Wunsch: eine X) | flaches Deck, niedrige Kajüte, offenes Heck, Steuerung | mittel |
-| 10 | Schoner 40 ft | echter kleiner Gaffel- oder Stagsegelschoner, an den Fotos auszusuchen | Klüverbaum, Deckshaus, Schanzkleid, Spiegel, Takelage | groß |
+| 10 ✓ | Schoner 40 ft | echter kleiner Gaffel- oder Stagsegelschoner, an den Fotos auszusuchen | Klüverbaum, Deckshaus, Schanzkleid, Spiegel, Takelage | groß |
 | 11 | Motorkreuzer 34 ft | niederländischer Verdränger mit Flybridge, an den Fotos auszusuchen | Salon, Fenster, Flybridge, Heckplattform, Rumpflinie; heute das gröbste Modell | groß |
 
 ### Vindö 40 (fertig)
@@ -77,6 +77,10 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 
 - Maße aus dem [Prospekt von 2006](https://www.x-yachts.com/wp-content/uploads/2016/12/X-35_Brochure_Sep2006.pdf), Masthöhe und Segelmaße aus dem Riss darin abgegriffen; Fotos: [X-Yachts](https://www.x-yachts.com/en/brokerage/x-35-40379/) (1. Januar 2027). Neu: `radgross`, `wasserlinien`.
 - Vereinfacht: Das Heck ist geschlossen, am Vorbild ist es offen.
+
+### Schoner (fertig)
+
+- Nur Aussehen, nach Fotos der [„Coaster II“](https://commons.wikimedia.org/wiki/Category:Coaster_II_(ship,_1933)) (Murray Peterson, 1933; 1. Januar 2027). Neu: `masttop`, Bäume aus Holz. Gaffeln bleiben als Hochsegel vereinfacht.
 
 ### Hanse 342 und X-35
 
@@ -139,6 +143,6 @@ Der Text wird am Ende an das angepasst, was wirklich gebaut ist.
 - [x] 7 Fahrtenkreuzer 38 ft
 - [x] 8 Hanse 342 (bisher Serien-Fahrtenyacht 34 ft)
 - [x] 9 X-35 (bisher Performance-Yacht 36 ft)
-- [ ] 10 Schoner 40 ft
+- [x] 10 Schoner 40 ft
 - [ ] 11 Motorkreuzer 34 ft
 - [ ] Neuigkeit mit Bild, zusammen ausliefern

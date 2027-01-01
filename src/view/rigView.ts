@@ -175,7 +175,7 @@ export class RigView {
     disposeGroup(this.static);
     const classic = boat.rig.cloth === 'baumwolle' || boat.hull.keel === 'langkiel' && boat.rig.cloth !== 'laminat' && boat.year < '1960';
     const farbe = boat.hull.optik?.mast;
-    const mastMat = farbe ? new THREE.MeshStandardMaterial({ color: farbe, metalness: 0.45, roughness: 0.4 }) : classic
+    const mastMat = farbe ? new THREE.MeshStandardMaterial({ color: farbe, metalness: classic ? 0 : 0.45, roughness: 0.4 }) : classic
       ? new THREE.MeshPhysicalMaterial({ color: '#9b6a3a', roughness: 0.5, clearcoat: 0.5 })
       : new THREE.MeshStandardMaterial({ color: '#c4cad1', metalness: 0.85, roughness: 0.28 });
     for (const m of rig.masts) {
@@ -194,6 +194,11 @@ export class RigView {
       }
       mesh.castShadow = true;
       this.static.add(mesh);
+      const topp = boat.hull.optik?.masttop;
+      if (topp && bend <= 0.005) {
+        const q = 0.28 * h, dick = (f: number) => m.diameter * (0.5 - 0.15 * f) + 0.004, weiss = new THREE.Mesh(new THREE.CylinderGeometry(dick(1), dick(0.72), q, 16), new THREE.MeshStandardMaterial({ color: topp, roughness: 0.5 }));
+        weiss.position.set(m.x, m.top - q / 2 + 0.003, 0); this.static.add(weiss);
+      }
       // Salinge
       for (const f of [0.45, 0.72]) {
         const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, boat.hull.beam * (f < 0.5 ? 0.62 : 0.42), 8), mastMat);

@@ -336,12 +336,15 @@ export const BOATS: BoatPreset[] = [
     name: 'Klassischer Schoner 40 ft (generisch)',
     year: '≈1930 Stil',
     designer: '—',
-    source: 'Typische Werte, kein konkretes Modell',
+    source: 'Typische Werte, kein konkretes Modell; Aussehen nach Fotos der „Coaster II“ (Murray Peterson, 1933)',
     note: 'Zwei Masten, Klüverbaum. Gaffeln sind als Hochsegel vereinfacht.',
     hull: {
       loa: 12.2, lwl: 9.6, beam: 3.5, bwl: 3.1, draft: 1.8, displacement: 11000, ballast: 4200,
-      freeboard: 1.1, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#20352a',
-      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', leisten: 'mahagoni', fenster: 'bullaugen', klassisch: true, kajuete: { von: 0.345, hoehe: 0.82, schraege: 0.12 }, reling: true, spiegel: 'mahagoni', streifen: '#c9a227', wasserpass: '#efe9d6', unterwasser: '#7a2418' },
+      freeboard: 1.1, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#efece2',
+      optik: { form: { steven: 1.45, stevenform: 0.75, schaerfe: 0.72, heck: 1.15, heckbreite: 0.6, heckhoehe: 0.5, spiegel: -0.4 },
+        rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'mahagoni', fenster: 'bullaugen', klassisch: true, reling: true, spiegel: 'mahagoni', streifen: '#8a4a22', streifenLage: [0.02, 0.25], wasserpass: '#8a2a20', unterwasser: '#7a2418',
+        fussreling: 0.15, kajuete: { von: 0.345, hoehe: 0.9, schraege: 0.12 }, mast: '#c08a4c', masttop: '#f1eee6', persenning: '#17523f',
+      },
       sectionFullness: 1.9,
     },
     rig: {

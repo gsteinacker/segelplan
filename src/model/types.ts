@@ -91,6 +91,8 @@ export interface BootsOptik {
   holzrad?: boolean;
   /** Farbe von Mast und Baum, sonst blankes Aluminium oder Holz nach Bauart */
   mast?: string;
+  /** Masttopp oberhalb der oberen Saling in dieser Farbe gestrichen */
+  masttop?: string;
   /** Plicht: Vorder- und Hinterkante (Anteil der Länge vom Bug), ohne Angabe Faustregel je Bauart */
   plicht?: [number, number];
   /** Fußreling aus Teak bei sonst metallenen Beschlägen */
