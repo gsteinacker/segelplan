@@ -102,7 +102,7 @@ function letzteFahrt(vorlage: Wahl): Wahl | null {
 }
 
 /** kurze Namen für Kacheln und Taste; die vollen stehen in uebungen.ts */
-const AUFGABE: Record<TaskId, string> = { frei: 'Frei fahren', ablegen: 'Ablegen', laengsseits: 'Längsseits', box: 'In die Box', boje: 'Mooringboje', paeckchen: 'Päckchen', quer: 'Vor die Dalben', traube: 'An die Traube', ankern: 'Ankern', ankerauf: 'Anker auf', mob: 'Mensch über Bord' };
+const AUFGABE: Record<TaskId, string> = { frei: 'Frei fahren', ablegen: 'Ablegen', laengsseits: 'Längsseits', box: 'In die Box', boje: 'Mooringboje', paeckchen: 'Päckchen', quer: 'Vor die Dalben', traube: 'An die Traube', ankern: 'Ankern', ankerauf: 'Anker auf', fels: 'Bug am Fels', mob: 'Mensch über Bord' };
 
 type Seite = { art: 'start' } | { art: 'revier'; id: string } | { art: 'boote' } | { art: 'boot'; id: string } | { art: 'themen' } | { art: 'thema'; id: string };
 

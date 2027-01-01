@@ -64,6 +64,17 @@ export function felsHoehe(f: Fels, x: number, y: number): number | null {
   return h + (treppe - h) * 0.45 * innen * rauschen(x * 0.2 + 9, y * 0.2) - 0.09 * riss(x, y) * innen;
 }
 
+/** nördlichste Kante des Felsens bei x (m): Dort legt man in der Übungsschäre an */
+export function felsKante(f: Fels, x: number): number {
+  let y = -Infinity;
+  for (let i = 0; i < f.pts.length; i++) {
+    const [ax, ay] = f.pts[i], [bx, by] = f.pts[(i + 1) % f.pts.length];
+    if ((ax - x) * (bx - x) > 0 || ax === bx) continue;
+    y = Math.max(y, ay + ((x - ax) / (bx - ax)) * (by - ay));
+  }
+  return y;
+}
+
 /** runde Granitinsel: Mitte, Halbachsen, Drehung (rad); leicht unregelmäßig, damit sie nicht wie gezirkelt aussieht */
 export function felsInsel(x: number, y: number, a: number, b: number, w: number, hoch: number, n = 28): Fels {
   const c = Math.cos(w), s = Math.sin(w);

@@ -19,6 +19,8 @@ export interface Lauf {
   zone: { x: number; y: number; psi: number } | null;
   /** Mensch über Bord: Boje überfahren, Schraube neben ihr gedreht (Zahl der Warnungen), Ring erreicht */
   boje?: { ueberfahren: number; schraube: number; ring: boolean };
+  /** Bug am Fels: Abstand des Bugs (m) und wie viele Bootslängen vor dem Fels der Heckanker fiel */
+  fels?: { bug: number; anker: number };
 }
 
 const de = (v: number, n = 1) => v.toFixed(n).replace('.', ',');
@@ -64,6 +66,12 @@ export function bewerte(a: Aufzeichnung, l: Lauf): Bewertung {
       const ab = Math.hypot(e.x - l.zone.x, e.y - l.zone.y), w = Math.abs(Math.atan2(Math.sin(e.psi - l.zone.psi), Math.cos(e.psi - l.zone.psi))) * 57.3, schief = l.aufgabe === 'boje' ? 0 : Math.min(w, 180 - w);
       u.push({ name: 'Lage am Platz', punkte: Math.min(stufe(runde(ab), 1.2, 2.5), stufe(Math.round(schief), 5, 10)) as 1 | 2 | 3, text: `${de(ab)} m neben der Mitte${l.aufgabe === 'boje' ? '' : `, ${de(schief, 0)}° schräg`}` });
     }
+  }
+  if (l.fels) {
+    // Faustregel: Heckanker ein bis zwei Bootslängen vor dem Fels, dann hält er schräg genug; der Bug einen halben bis einen Meter frei (Modell)
+    const { anker, bug } = l.fels, k = runde(anker), b = runde(bug);
+    u.push({ name: 'Heckanker', punkte: k >= 1 && k <= 2.5 ? 3 : k >= 0.7 && k <= 3.5 ? 2 : 1, text: `${de(k)} Bootslängen vor dem Fels${k < 1 ? ' – früher werfen, sonst hält er kaum' : k > 2.5 ? ' – später werfen, die Leine reicht sonst knapp' : ''}` });
+    u.push({ name: 'Bug am Fels', punkte: b >= 0.4 && b <= 1.2 ? 3 : 2, text: `${de(b)} m frei${b < 0.4 ? ' – etwas mehr dichtholen' : b > 1.2 ? ' – so springt es sich schlecht an Land' : ''}` });
   }
   const g = gangwechsel(a);
   u.push({ name: 'Maschine', punkte: stufe(g, 4, 8), text: `${g}× zwischen voraus und zurück gewechselt${g > 4 ? ' – weniger und länger wirken lassen' : ''}` });

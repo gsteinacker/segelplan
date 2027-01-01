@@ -8,7 +8,7 @@ import type { StauPlan } from './brueckenstau';
 import type { Land } from '../view/flagge';
 import type { Fahrweg } from './verkehr';
 import type { Kennung } from '../model/kennung';
-import { felsInsel, type Fels } from './fels';
+import { felsInsel, felsKante, type Fels } from './fels';
 import type { BoatPreset } from '../model/types';
 import { findBoat } from '../model/boats';
 import type { ManeuverState, Obstacle } from '../physics/maneuver';
@@ -206,7 +206,7 @@ export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'bucht2' | 'buchtvorn' | 'buchtvorn2' | 'anker' | 'heckanker' | 'muring';
 
-export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'ankerauf' | 'mob' | 'quer' | 'traube' | 'frei';
+export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'ankerauf' | 'mob' | 'quer' | 'traube' | 'fels' | 'frei';
 
 export interface Buoy { x: number; y: number; free: boolean }
 
@@ -643,6 +643,19 @@ export function buildHarbor(own: BoatPreset, ausleger = false, schaere = false):
       done: (s) => s.y < ENTRANCE_Y - 10,
       stop: false,
     },
+    // Bug am Fels mit Heckanker (ADR 0051): Platz an der Nordseite der Übungsschäre, Bug nach Süden
+    fels: (() => {
+      const kante = felsKante(UEBUNG_SCHAERE, 0), psi = -Math.PI / 2;
+      return {
+        id: 'fels' as const, title: 'Mit dem Bug an den Fels',
+        text: 'Fahr langsam auf die grüne Stelle am Fels zu und wirf ein bis zwei Bootslängen vorher den Heckanker. Seine Leine läuft aus, während du heranfährst. Am Fels steigt die Crew über den Bug und belegt an Backbord und Steuerbord eine Vorleine an einem Schärenhaken. Dann den Heckanker belegen und dichtholen, bis der Bug einen halben bis einen Meter vor dem Fels liegt, und die Crew wieder an Bord holen.',
+        needLines: [['vor-bb'], ['vor-stb'], ['heckanker']] as LineId[][],
+        start: initialState(0, kante - 55, psi),
+        zone: { x: 0, y: kante + loa / 2 + 0.7, l: loa + 1.5, w: 7, psi },
+        done: (q: ManeuverState) => Math.abs(q.x) < 3.5 && Math.abs(q.y - (kante + loa / 2 + 0.7)) < 1.2 && Math.cos(q.psi - psi) > 0.94,
+        stop: true,
+      };
+    })(),
     frei: schaere ? {
       id: 'frei', title: 'Mit dem Bug an den Fels',
       text: 'Übungsschäre, erfunden. Fahr langsam auf den Fels zu und wirf ein bis zwei Bootslängen vorher den Heckanker. Seine Leine läuft aus, während du heranfährst. Am Fels steigt die Crew über den Bug, schlägt Schärenhaken in den Fels und belegt die Vorleinen. Dann den Heckanker belegen und dichtholen, bis der Bug frei vom Fels liegt.',
@@ -665,7 +678,7 @@ export function buildHarbor(own: BoatPreset, ausleger = false, schaere = false):
       needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
   }
   return {
-    id: schaere ? 'schaere' : ausleger ? 'schwimmsteg' : 'uebung', name: schaere ? 'Fördeby (Übungsschäre)' : ausleger ? 'Übungssteg' : 'Fördeby (Übungshafen)', available: schaere ? ['frei'] : ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
+    id: schaere ? 'schaere' : ausleger ? 'schwimmsteg' : 'uebung', name: schaere ? 'Fördeby (Übungsschäre)' : ausleger ? 'Übungssteg' : 'Fördeby (Übungshafen)', available: schaere ? ['fels', 'frei'] : ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
     ...(schaere ? { felsen: [UEBUNG_SCHAERE] } : {}),
     areas: [], marks: [], // Süden offen bis auf die Übungsfläche vor dem Hafen (Start unter Segeln, Segel-Lektionen)
     bounds: { x0: -75, y0: ENTRANCE_Y - (schaere ? 160 : 140), x1: 75, y1: QUAY_Y + 12 },

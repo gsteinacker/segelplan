@@ -2039,7 +2039,7 @@ function lineRelevant(id: LineId) {
   const l = mooring.lines[id];
   if (!l.def.extra || l.att || l.wet || l.busy) return true;
   if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && (st.task === 'frei' || st.task === 'ankern' || st.task === 'ankerauf'));
-  if (id === 'heckanker') return an('fels') && !lesson && (st.task === 'frei' || st.task === 'ankern');
+  if (id === 'heckanker') return an('fels') && !lesson && (st.task === 'frei' || st.task === 'ankern' || st.task === 'fels');
   return harbor.points.some((pt) => pt.kind === 'muring' && Math.hypot(pt.x - sim.x, pt.y - sim.y) < 3 * st.boat.hull.loa);
 }
 
@@ -2725,6 +2725,8 @@ function checkTask(dt: number) {
   if (!linesDone(mooring, t).ok) { doneTimer = 0; return; }
   // Anker: genug Kette, belegt, eingefahren und er hält
   if (st.task === 'ankern') { const l = mooring.lines.anker; if (l.running || !l.att || l.att.length < mindestKette(harbor, mooring.depth) || mooring.dragging || Math.abs(sim.throttle) > 0.04) { doneTimer = 0; return; } }
+  // Bug am Fels: Heckanker belegt und hält, der Bug liegt frei vor dem Fels, alle wieder an Bord
+  if (st.task === 'fels') { const l = mooring.lines.heckanker; if (l.running || !l.att || mooring.dragging || !mooring.allAboard() || Math.abs(sim.throttle) > 0.04) { doneTimer = 0; return; } const b = bugAmFels(); if (b < 0.2 || b > 1.6) { doneTimer = 0; return; } }
   const sog = Math.hypot(sim.u, sim.v);
   // am Anker schwojt das Boot immer ein wenig (Faustregel: bis 0,6 kn und 4°/s gelten als liegend)
   const ruhig = st.task === 'ankern' ? [0.3, rad(4)] : [0.12, rad(1.5)];
@@ -2736,6 +2738,7 @@ function checkTask(dt: number) {
   const zone = st.task === 'ablegen' ? null : harbor.tasks[st.task].zone ?? null;
   bewertung = bewerte(aufzeichnung, {
     ...(st.task === 'mob' ? { boje: { ueberfahren: drill.ueberfahren, schraube: drill.schraube, ring: drill.ring } } : {}),
+    ...(st.task === 'fels' ? { fels: { bug: bugAmFels(), anker: heckankerAbstand() } } : {}),
     aufgabe: st.task, beruehrungen: bumps, haerteste: maxBump / KN, nachbar: nachbarStoss > 0.3, aufgelaufen: groundings, zone,
     schraube: care.fouls, gerissen: aufzeichnung.marken.filter((m) => m.art === 'leine' && m.schlimm).length, nasseLeine: care.wetGear,
   });
@@ -2748,6 +2751,10 @@ function checkTask(dt: number) {
   fluche('geschafft');
   if (!['ablegen', 'ankerauf', 'mob', 'frei'].includes(st.task)) { setzeBier(true); }
 }
+/** Abstand (m) vom Bug zum Fels */
+function bugAmFels() { return mooring.nearestLand(...mooring.toWorld(st.boat.hull.loa / 2, 0)).d; }
+/** so viele Bootslängen vor dem Fels fiel der Heckanker */
+function heckankerAbstand() { const a = mooring.lines.heckanker.anchor; return a ? mooring.nearestLand(a.x, a.y).d / st.boat.hull.loa : 0; }
 function fmtTime(s: number) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
 // ── Leinen im Wasser und Schraube ─────────────────────────────────────

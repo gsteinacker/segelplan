@@ -12,5 +12,6 @@ export const AUFGABEN: { id: TaskId; name: string; tag: LessonTag }[] = [
   { id: 'traube', name: 'An die Traube am Stegkopf', tag: 'Besondere Lagen' },
   { id: 'ankern', name: 'Ankern in der Bucht', tag: 'Besondere Lagen' },
   { id: 'ankerauf', name: 'Anker auf', tag: 'Besondere Lagen' },
+  { id: 'fels', name: 'Mit dem Bug an den Fels', tag: 'Besondere Lagen' },
   { id: 'mob', name: 'Mensch über Bord', tag: 'Mensch über Bord' },
 ];

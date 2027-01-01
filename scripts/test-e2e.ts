@@ -3203,6 +3203,27 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
       const fels = await page.evaluate(() => { const H = (window as any).__hafen; return { id: H.mooring.h.id, fels: !!H.stage.scene.getObjectByName('fels') }; });
       ok(probe === 'fels' ? fels.id === 'schaere' && fels.fels : fels.id === 'uebung' && !fels.fels, `Übungsschäre ${probe}: ${JSON.stringify(fels)}`);
+      if (probe === 'fels') {
+        // Aufgabe „Mit dem Bug an den Fels“ bis zur Bewertung: Heckanker werfen, an den Fels, Vorleinen, Anker dichtholen, Crew an Bord
+        const a = await page.evaluate(async () => {
+          const H = (window as any).__hafen, m = H.mooring, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startdock .los') as HTMLElement;
+          if (los.offsetParent) los.click();
+          H.st.antrieb = 'motor'; H.st.windKn = 3; H.setTask('fels'); H.setPaused(false); await warte(0.5);
+          const z = m.h.tasks.fels.zone, L = H.st.boat.hull.loa;
+          Object.assign(H.sim, { x: 0, y: z.y + 1.6 * L, psi: z.psi, u: 0.5, v: 0, r: 0 }); await warte(0.2);
+          m.command('heckanker', 'fest'); H.test.warp = 4;
+          // langsam heran, bis der Bug knapp einen Meter vor dem Fels liegt
+          while (m.nearestLand(...m.toWorld(L / 2, 0)).d > 0.8) { Object.assign(H.sim, { y: H.sim.y - 0.05, u: 0, v: 0, r: 0 }); await new Promise(requestAnimationFrame); }
+          const y = H.sim.y; m.belay('heckanker'); m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest');
+          for (let i = 0; i < 300 && !(m.lines['vor-bb'].att && m.lines['vor-stb'].att); i++) { Object.assign(H.sim, { y, u: 0, v: 0, r: 0 }); await warte(0.05); }
+          m.crew.forEach((c: any, i: number) => { if (!c.aboard) m.crewCommand(i); });
+          for (let i = 0; i < 300 && !m.allAboard(); i++) { Object.assign(H.sim, { y, u: 0, v: 0, r: 0 }); await warte(0.05); }
+          for (let i = 0; i < 400 && !document.querySelector('.bw-kopf'); i++) await warte(0.05);
+          H.test.warp = 1;
+          return { fest: !!m.lines['vor-bb'].att && !!m.lines['vor-stb'].att, bord: m.allAboard(), bewertung: document.querySelector('.bw-kopf')?.parentElement?.innerText.replace(/\s+/g, ' ').slice(0, 300) ?? '' };
+        });
+        ok(a.fest && a.bord && /Heckanker/.test(a.bewertung) && /Bug am Fels/.test(a.bewertung), `Bug am Fels: geschafft und bewertet (${JSON.stringify(a)})`);
+      }
       ok(!errors.length, `Heckanker ${probe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }));

@@ -30,5 +30,5 @@ export const themaVon = (uebung: string) => THEMEN.find((t) => t.uebungen.some((
 export const reihenfolge = () => THEMEN.flatMap((t) => t.uebungen.map(([id]) => id));
 
 /** „Hier in Marstal …“ und „Jetzt in Marstal …“ */
-const VERB: Record<TaskId, string> = { frei: 'frei fahren', ablegen: 'ablegen', laengsseits: 'längsseits anlegen', box: 'in die Box fahren', boje: 'an die Boje gehen', paeckchen: 'ins Päckchen gehen', quer: 'vor die Dalben legen', traube: 'an die Traube gehen', ankern: 'ankern', ankerauf: 'ankerauf gehen', mob: 'Mensch über Bord üben' };
+const VERB: Record<TaskId, string> = { frei: 'frei fahren', ablegen: 'ablegen', laengsseits: 'längsseits anlegen', box: 'in die Box fahren', boje: 'an die Boje gehen', paeckchen: 'ins Päckchen gehen', quer: 'vor die Dalben legen', traube: 'an die Traube gehen', ankern: 'ankern', ankerauf: 'ankerauf gehen', fels: 'mit dem Bug an den Fels gehen', mob: 'Mensch über Bord üben' };
 export const verb = (t: TaskId, titel: string) => (/Muring/.test(titel) ? 'an die Muring legen' : VERB[t]);
