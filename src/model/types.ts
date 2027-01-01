@@ -73,8 +73,8 @@ export interface BootsOptik {
   streifen?: string;
   /** Zierstreifen von–bis unter der Deckskante (m), sonst 0,13–0,2; breit = Farbband */
   streifenLage?: [number, number];
-  /** Rumpffenster: Lage als Anteil der Länge vom Bug (sonst vier nach der HR 352) */
-  rumpffenster?: number[];
+  /** Rumpffenster: Lage als Anteil der Länge vom Bug (sonst vier nach der HR 352), wahlweise mit Breite und Höhe (m, sonst 0,34 × 0,11) */
+  rumpffenster?: (number | [number, number, number])[];
   wasserpass?: string;
   unterwasser?: string;
   /** schräge Lücken im Farbband am Heck: Lage als Anteil der Länge (von, bis) */
@@ -93,6 +93,12 @@ export interface BootsOptik {
   mast?: string;
   /** Plicht: Vorder- und Hinterkante (Anteil der Länge vom Bug), ohne Angabe Faustregel je Bauart */
   plicht?: [number, number];
+  /** Fußreling aus Teak bei sonst metallenen Beschlägen */
+  teakreling?: boolean;
+  /** schwarze Steuerräder mit dünnem Kranz */
+  schwarzrad?: boolean;
+  /** Plichttisch mit geklappten Platten: Mitte (Anteil der Länge vom Bug) */
+  tisch?: number;
   /** Steuersäule (Anteil der Länge vom Bug) */
   rad?: number;
   /** Tuchfarbe der Sprayhood; nur am eigenen Boot */

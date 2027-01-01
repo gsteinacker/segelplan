@@ -216,7 +216,11 @@ export const BOATS: BoatPreset[] = [
     hull: {
       loa: 10.34, lwl: 9.4, beam: 3.44, bwl: 3.0, draft: 1.98, displacement: 5340, ballast: 1580,
       freeboard: 1.25, keel: 'bulbkiel', stern: 'modern', clrFromBow: 0.47, hullColor: '#ffffff',
-      optik: { sprayhood: '#2a3038', rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, plichtTeak: true, kajuete: { schraege: 2.2 }, streifen: '#5b6670', wasserpass: '#5b6670', unterwasser: '#23272c' },
+      // Kajüte, Fenster, Plicht und Farben nach Fotos eines Boots bei Wikimedia Commons abgegriffen (Januar 2027)
+      optik: { form: { steven: 0.1, schaerfe: 0.82, heck: 0.3, heckhoehe: 0.05, spiegel: 0.12 },
+        rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', teakreling: true, fenster: 'band', reling: true, plichtTeak: true, scheuerleiste: 0, streifen: '#a9abab', streifenLage: [0.3, 0.315], wasserpass: '#4b3d36', unterwasser: '#23272c',
+        kajuete: { von: 0.2, schraege: 2.7, luken: [[0.3, 0.5]] }, plicht: [0.6, 0.965], rad: 0.865, schwarzrad: true, tisch: 0.765, rumpffenster: [[0.445, 0.74, 0.17]], sprayhood: '#a39682',
+      },
       sectionFullness: 3.2, prop: 'falt', enginePower: 21 * 0.7355, drehzahl: [850, 3600], steering: 'rad', doppelruder: true, // Yanmar 3YM20, 21 PS, Welle
       bowThruster: true, // Zusatzausstattung, Schub geschätzt
       // walk und windHebel nach Rückmeldung eines Seglers mit SO 349 (Dezember 2026), geschätzt und nicht gemessen

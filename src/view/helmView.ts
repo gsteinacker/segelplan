@@ -46,6 +46,7 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     else { x = xMid + 0.3 * mo.cabinLength; y = deck - 0.2; }
   }
   const weiss = new THREE.MeshPhysicalMaterial({ color: '#f1f0ea', roughness: 0.38, clearcoat: 0.5 });
+  const schwarz = b.hull.optik?.schwarzrad ? new THREE.MeshPhysicalMaterial({ color: '#15171a', roughness: 0.45, clearcoat: 0.4 }) : null;
   const klassisch = !!b.hull.optik?.klassisch; // hölzernes Speichenrad mit Griffen, Holzkasten statt Säule
   const holz = !!b.hull.optik?.holzrad, aus = klassisch || holz, lack = new THREE.MeshPhysicalMaterial({ color: '#a4562a', roughness: 0.35, clearcoat: 0.6 });
   const R = aus ? 0.36 : b.hull.optik?.rad ? 0.42 : Math.min(0.5, 0.045 * L);
@@ -73,11 +74,11 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     }
     const wheel = new THREE.Group();
     wheel.position.set(x + 0.05, y + 0.6 + R * 0.6, 0);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, klassisch ? 0.035 : holz ? 0.026 : 0.022, 8, 40), holz ? lack : klassisch ? wood : steel);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, klassisch ? 0.035 : holz ? 0.026 : 0.022, 8, 40), holz ? lack : klassisch ? wood : schwarz ?? steel);
     wheel.add(rim);
-    for (let i = 0; i < (holz ? 3 : 6); i++) {
-      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(aus ? 0.016 : 0.01, aus ? 0.016 : 0.01, klassisch ? R * 2 + 0.26 : R * 2, 6), holz ? lack : klassisch ? wood : steel);
-      spoke.rotation.z = (i * Math.PI) / (holz ? 3 : 6);
+    for (let i = 0; i < (holz || schwarz ? 3 : 6); i++) {
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(aus ? 0.016 : 0.01, aus ? 0.016 : 0.01, klassisch ? R * 2 + 0.26 : R * 2, 6), holz ? lack : klassisch ? wood : schwarz ?? steel);
+      spoke.rotation.z = (i * Math.PI) / (holz || schwarz ? 3 : 6);
       wheel.add(spoke);
     }
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), steel);

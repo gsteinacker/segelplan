@@ -1,6 +1,6 @@
 # Fahrboote nach Fotos
 
-Stand 2027-01-01. In Arbeit: 5 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
+Stand 2027-01-01. In Arbeit: 6 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
 
 **Ziel:** Alle 14 Boote, die man fahren kann, sollen ihrem Vorbild so ähnlich sehen wie die Auguste, die Sunbeam 40 und die Avenir. Diese drei waren zu Beginn fertig, **11 offen**.
 **Regeln:** ein Boot nach dem anderen, auch bei der Fotosuche. Je Boot ein Commit. Eine gemeinsame Neuigkeit für alle am Ende.
@@ -23,7 +23,7 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 | 3 ✓ | Contessa 32 | Contessa 32, 1971 | flache lange Kajüte, eingezogenes Heck, kleine Plicht, Steuerung | mittel |
 | 4 ✓ | Fellowship 28 | Fellowship 28, 1976 | Stufe und Fenster der Kajüte, Plicht, Farben | mittel |
 | 5 ✓ | Folkeboot | Nordisches Folkeboot aus Holz | Klinkerplanken, kurze Kajüte, offene Plicht, Spiegel, Ruder, Holzmast | mittel |
-| 6 | Sun Odyssey 349 | SO 349, 2014 | Steven, Kimmkante, offenes Heck mit Badeplattform, Fensterband, ein oder zwei Räder | groß |
+| 6 ✓ | Sun Odyssey 349 | SO 349, 2014 | Steven, Kimmkante, offenes Heck mit Badeplattform, Fensterband, ein oder zwei Räder | groß |
 | 7 | Fahrtenkreuzer 38 ft | Vorschlag: Hanse 388 | Steven, Deckslinie, flache Kajüte, Rumpffenster, zwei Räder; Teile von Nr. 6 | mittel |
 | 8 | Serien-Fahrtenyacht 34 ft → **Hanse 342** | Hanse 342, 2005 (Wunsch: Hanse oder Bavaria) | Heck mit Durchgang, Kajüte, Fenster, Selbstwendefock | mittel |
 | 9 | Performance-Yacht 36 ft → **X-35** | X-Yachts X-35, 2005 (Wunsch: eine X) | flaches Deck, niedrige Kajüte, offenes Heck, Steuerung | mittel |
@@ -59,6 +59,10 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 ### Folkeboot (fertig)
 
 - Nur Aussehen, nach Fotos mehrerer Holzboote bei [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Nordic_Folkboat) (1. Januar 2027). Neu: `holzton`, `persenning`, ovale Bullaugen.
+
+### Sun Odyssey 349 (fertig)
+
+- Nur Aussehen, nach Fotos bei [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Sun_Odyssey_349) (1. Januar 2027). Neu: `teakreling`, `schwarzrad`, `tisch`, Rumpffenster mit eigenen Maßen.
 
 ### Hanse 342 und X-35
 
@@ -117,7 +121,7 @@ Der Text wird am Ende an das angepasst, was wirklich gebaut ist.
 - [x] 3 Contessa 32
 - [x] 4 Fellowship 28
 - [x] 5 Folkeboot
-- [ ] 6 Sun Odyssey 349
+- [x] 6 Sun Odyssey 349
 - [ ] 7 Fahrtenkreuzer 38 ft
 - [ ] 8 Hanse 342 (bisher Serien-Fahrtenyacht 34 ft)
 - [ ] 9 X-35 (bisher Performance-Yacht 36 ft)

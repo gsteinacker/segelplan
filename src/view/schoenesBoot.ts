@@ -318,7 +318,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       t.add(m, n.geo());
     }
   };
-  kantenleiste(leiste, 0.02, LE * 0.995, 0.005, 0, 0.035, o.fussreling ?? 0.07);       // Fußreling
+  kantenleiste(o.teakreling ? M.teak() : leiste, 0.02, LE * 0.995, 0.005, 0, 0.035, o.fussreling ?? 0.07);       // Fußreling
   if (o.band) kantenleiste(M.alu(), 0.4, LE * 0.995, 0.02, -0.36, 0.05, 0.035); // Sunbeam: Metallschiene über dem Farbband
   else if ((o.fussreling ?? 0) >= 0.1) kantenleiste(M.alu(), 0.06, LE * 0.995, 0.014, -0.03, 0.03, 0.03); // Avenir: genietete Schiene am Rumpf
   else if (o.scheuerleiste === undefined) kantenleiste(M.teak(), 0.06, LE * 0.995, 0.035, -0.11, 0.05, 0.05);  // Scheuerleiste: immer Teak
@@ -391,6 +391,13 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
       else if (o.streifen && o.mittelcockpit) zug(M.farbe(o.streifen), 0.05, 0.008, (a) => oben(a) * 0.5, (a) => oben(a) * 0.76, 0.008);
     }
     t.kasten(wand, 0.03, f - boden, 2 * pw, x0 + 0.01, (f + boden) / 2, 0);
+    if (o.tisch) {
+      // Plichttisch: Edelstahlgestell, zwei Platten hängen seitlich herunter
+      const x = X(o.tisch * L), lt = 0.95, yt = boden + 0.7;
+      t.kasten(M.mahagoni(), lt, 0.03, 0.17, x, yt, 0);
+      for (const s of [-1, 1]) { t.kasten(M.mahagoni(), lt, 0.34, 0.022, x, yt - 0.18, s * 0.1); t.rohr(M.chrom(), [v(x + s * lt * 0.46, boden, 0), v(x + s * lt * 0.46, yt + 0.1, 0)], 0.018); }
+      t.rohr(M.chrom(), [v(x - lt * 0.46, yt + 0.1, 0), v(x + lt * 0.46, yt + 0.1, 0)], 0.018);
+    }
     // Besanmast bis auf den Plichtboden
     const bm = boat.rig.mizzen?.mastFromBow;
     if (bm && ['ketsch', 'yawl'].includes(boat.rig.rigType) && bm > pa0 && bm < pa1) t.rohr(M.alu(), [v(X(bm), boden, 0), v(X(bm), an(bm).f + 0.05, 0)], 0.065, 12);
@@ -733,10 +740,10 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     // vier Fenster in der Bordwand (Lage nach dem Segelriss der HR 352), auf die Rumpfhaut gesetzt
     const ray = new THREE.Raycaster(); rumpf.updateMatrixWorld(true);
     for (const q of o.rumpffenster ?? [0.335, 0.475, 0.62, 0.825]) for (const s of [-1, 1]) {
-      const a = q * L; ray.set(v(X(a), an(a).f - (o.streifenLage && o.band ? (o.streifenLage[0] + o.streifenLage[1]) / 2 : 0.3), s * h.beam), v(0, 0, -s));
+      const [lage, fl, fh] = typeof q === 'number' ? [q, 0.34, 0.11] : q, a = lage * L; ray.set(v(X(a), an(a).f - (o.streifenLage && o.band ? (o.streifenLage[0] + o.streifenLage[1]) / 2 : 0.3), s * h.beam), v(0, 0, -s));
       const r = ray.intersectObject(rumpf, false)[0]; if (!r?.face) continue;
       const n = r.face.normal.clone(); if (n.z * s < 0) n.negate();
-      for (const [m, l, hoch, vor] of [[M.chrom(), 0.4, 0.17, 0.004], [M.glas(), 0.34, 0.11, 0.009]] as const) {
+      for (const [m, l, hoch, vor] of [[typeof q === 'number' ? M.chrom() : M.dunkel(), fl + 0.06, fh + 0.06, 0.004], [M.glas(), fl, fh, 0.009]] as const) {
         const g = new THREE.BoxGeometry(l, hoch, 0.012); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 0, s), n)); g.translate(r.point.x + n.x * vor, r.point.y + n.y * vor, r.point.z + n.z * vor);
         t.add(m, g);
       }
