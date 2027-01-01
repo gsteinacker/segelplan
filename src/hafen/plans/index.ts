@@ -45,6 +45,8 @@ export interface PlanConfig {
   name: string;
   /** nur mit diesem Schalter in Listen, Suche und Adresse (neues Revier, ADR 0042) */
   schalter?: SchalterId;
+  /** Schären: Granit statt Gras, Felsplatten am Ufer */
+  granit?: true;
   /** Umrisse, Stege, Tiefen: erst nach `ladePlan` da, vorher wirft der Zugriff einen Fehler (ADR 0030) */
   readonly data: PlanData;
   laden: () => Promise<{ default: unknown }>;
@@ -1073,7 +1075,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     // Bohuslän (Q3b, Schalter fels): Gästehafen an der Nordseite der Insel zwischen Felsen, Häuser aus Holz in Weiß, Gelb und Falunrot;
     // Höhen aus Lantmäteriet (Laserscan), Tiefen aus EMODnet und Richtwerten, weil Sjöfartsverket seine Daten nicht freigibt
-    id: 'karingon', name: 'Käringön', land: 'SE', schalter: 'fels', laden: () => import('./karingon.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
+    id: 'karingon', name: 'Käringön', land: 'SE', schalter: 'fels', laden: () => import('./karingon.json'), naturufer: true, granit: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
     start: { x: -60, y: 640, psiDeg: -90 },
     box: [-60, 440], boxText: 'an den Stegen im Gästehafen',
     quay: [10, 470], quayText: 'am Steg vor den Bootshäusern',

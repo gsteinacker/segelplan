@@ -417,6 +417,8 @@ export interface Harbor {
   dichterWald?: [number, number, number, number][];
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
+  /** Schären: Boden aus Granit, glatte Felsplatten am Ufer statt Sand und Schilf (ADR 0051) */
+  granit?: true;
   windraeder?: Windrad[];
   /** großer Seehafen am Horizont, nur fürs Bild; braucht `fern` */
   seehafen?: Seehafen;

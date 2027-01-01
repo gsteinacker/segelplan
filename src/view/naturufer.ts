@@ -71,18 +71,19 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       const [x, y] = p[i], v = p[(i + p.length - 1) % p.length], q = p[(i + 1) % p.length];
       const tx = q[0] - v[0], ty = q[1] - v[1], l = Math.hypot(tx, ty) || 1, nx = (ty / l) * dreh, ny = (-tx / l) * dreh;
       if (amRand(x, y) || amKopf(x, y) || u.hafenFern(x, y) < fern || u.land(x + nx * 7, y + ny * 7) || schmal(x, y, nx, ny)) { vorher = -1; continue; }
-      const breit = 2.2 + u.rauschen(x / 22, y / 22) * 1.8, n0 = pos.length / 3, kies = u.rauschen(x / 14 + 9, y / 14);
+      const breit = (h.granit ? 3.5 : 2.2) + u.rauschen(x / 22, y / 22) * (h.granit ? 3 : 1.8), n0 = pos.length / 3, kies = u.rauschen(x / 14 + 9, y / 14);
       if (h.tide) profil[4] = [1 + WATT / breit, -watt - 0.45];
       profil.forEach(([d, z], j) => {
         pos.push(x + nx * breit * d, z, -(y + ny * breit * d));
         // oben Strandgras, dann heller Sand, zum Wasser hin nass und dunkel; kiesige Stellen grauer
-        const f = [[0.36, 0.36, 0.17], [0.7, 0.63, 0.47], [0.58, 0.51, 0.38], h.tide ? [0.4, 0.36, 0.28] : [0.27, 0.27, 0.21], [0.2, 0.19, 0.16]][j], g = 1 - 0.3 * kies;
+        // Schären: Granitplatte mit den Bändern der Felsküste, oben grau, darunter orange Flechten, schwarzes Band, nass (wie felsBild.ts)
+        const f = (h.granit ? [[0.5, 0.44, 0.41], [0.62, 0.45, 0.28], [0.16, 0.15, 0.14], [0.14, 0.13, 0.12], [0.1, 0.11, 0.1]] : [[0.36, 0.36, 0.17], [0.7, 0.63, 0.47], [0.58, 0.51, 0.38], h.tide ? [0.4, 0.36, 0.28] : [0.27, 0.27, 0.21], [0.2, 0.19, 0.16]])[j], g = 1 - (h.granit ? 0.12 : 0.3) * kies;
         col.push(f[0] * g, f[1] * g, f[2] * (g + 0.06 * kies));
       });
       if (vorher >= 0) naht(vorher, n0);
       if (i === 0) anfang = n0;
       vorher = n0;
-      if (h.tide) continue; // an der Tide wächst kein Schilf, die Findlinge gehören an die Ostsee
+      if (h.tide || h.granit) continue; // an der Tide wächst kein Schilf, die Findlinge gehören an die Ostsee; an den Schären liegt blanker Fels
       const s = beweidet(h, x, y, 26) ? -1 : schilfAn(u, x, y);
       if (s > 0) for (let k = 0; k < 7; k++) {
         const r1 = u.hash(x + k * 3.1, y), r2 = u.hash(y - k * 1.7, x), d = -1 + r1 * (3 + Math.min(1, s * 6) * 2.5), t = (r2 - 0.5) * SCHRITT * 1.1;

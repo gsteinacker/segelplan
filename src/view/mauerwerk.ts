@@ -207,6 +207,15 @@ const LAND = /* glsl */ `
   vec3 lehm = mix(vec3(0.72, 0.50, 0.27), vec3(0.90, 0.72, 0.44), r2(vec2(vOrt.y * 1.6, (vOrt.x + vOrt.z) * 0.08))) * (0.85 + 0.25 * fein);
   lehm = mix(lehm, mix(mix(vec3(0.36, 0.34, 0.27), vec3(0.52, 0.49, 0.41), fl), vec3(0.27, 0.30, 0.15), smoothstep(0.35, 0.7, r2(vOrt.xz * 0.16 + 5.0))) * (0.8 + 0.3 * fein), uKarst); // Fels grau, dazwischen Macchia und Gras
   boden = mix(boden, lehm, hang);
+  // Schären (Bohuslän): blanker, rötlich grauer Granit, vom Eis rund geschliffen; Gras, Heide und Flechten nur in Mulden und Flecken (nach Fotos, Anteile geschätzt)
+  if (uGranit > 0.5) {
+    float korn = r2(vOrt.xz * 6.0), kluft = 1.0 - smoothstep(0.0, 0.05, abs(sin((vOrt.x * 0.9 + vOrt.z * 0.35 + r2(vOrt.xz * 0.05) * 3.0) * 0.5)));
+    vec3 granit = mix(vec3(0.50, 0.44, 0.41), vec3(0.58, 0.46, 0.41), fl) * (0.82 + 0.3 * korn) * mix(0.9, 1.08, grob) * (1.0 - 0.35 * kluft);
+    granit = mix(granit, vec3(0.42, 0.44, 0.40), smoothstep(0.55, 0.8, r2(vOrt.xz * 0.6 + 4.0)) * 0.55); // graue Flechten
+    vec3 heide = mix(vec3(0.24, 0.27, 0.12), vec3(0.36, 0.30, 0.20), r2(vOrt.xz * 0.4)) * (0.8 + 0.3 * fein);
+    float mulde = smoothstep(0.55, 0.75, fl * 0.7 + grob * 0.5 + (vWeltN.y - 0.97) * 4.0);
+    boden = mix(granit, heide, mulde * (1.0 - smoothstep(0.35, 0.6, sand)));
+  }
   if (vWeltN.y > 0.5 || hang > 0.5) {
     float f = fuge(vOrt.xz, mix(vec2(0.24, 0.12), vec2(0.8, 0.45), uKarst), 0.012, id);
     float stein = mix(h2(id), 0.5, smoothstep(0.06, 0.2, fwidth(vOrt.x) + fwidth(vOrt.z)));
@@ -230,6 +239,7 @@ const LAND = /* glsl */ `
     vec2 q = wandOrt(); float f = fuge(q + vec2(0.0, 0.2), vec2(1.3, 0.5), 0.035, id);
     vec3 mauer = diffuseColor.rgb * (0.72 + 0.36 * h2(id)) * (0.85 + 0.3 * r2(q * 6.0)) * (1.0 - 0.6 * f);
     vec3 erde = mix(vec3(0.33, 0.28, 0.2), vec3(0.5, 0.48, 0.44), step(0.55, r2(q * 3.5))) * (0.75 + 0.4 * r2(q * 9.0));
+    erde = mix(erde, vec3(0.50, 0.43, 0.40) * (0.8 + 0.3 * r2(q * 6.0)), uGranit);
     erde = mix(erde, boden, smoothstep(0.8, 1.25, vOrt.y));
     farbe = mix(erde, mauer, smoothstep(0.3, 0.6, hafen));
     float rand = (r2(q * vec2(2.5, 1.5)) - 0.5) * 0.3;
@@ -256,7 +266,7 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
       .replace('#include <project_vertex>', `#include <project_vertex>
         vOrt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWeltN = normalize(mat3(modelMatrix) * objectNormal);
         vWand = ${art === 'wand' ? 'aWand' : 'vec4(0.0)'};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel; uniform float uNacht; vec3 schein = vec3(0.0);\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske; uniform float uKarst; uniform sampler2D tFeld; uniform float uFeld;' : ''}\n${RAUSCHEN}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uZiegel; uniform float uNacht; vec3 schein = vec3(0.0);\n${art === 'land' ? 'uniform sampler2D tMaske; uniform vec4 uMaske; uniform float uKarst; uniform float uGranit; uniform sampler2D tFeld; uniform float uFeld;' : ''}\n${RAUSCHEN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${{ kai: KAI, wand: WAND, dach: DACH, steg: STEG, dalbe: DALBE, land: LAND }[art]}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += schein * uNacht;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = matt;');
@@ -267,8 +277,8 @@ function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farb
 }
 export const kaiMaterial = (farbe: string) => material('kai', farbe);
 /** Land mit Maske (Rot: Hafenpflaster, Grün: Sand, Blau: Acker) über das Rechteck uMaske = (x0, y0, Breite, Höhe) in m; karst: trockener Boden der Adria */
-export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4, karst = false, /** Frucht und Reihenrichtung, siehe felder.ts */ felder?: THREE.Texture) =>
-  material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck }, uKarst: { value: +karst }, tFeld: { value: felder ?? null }, uFeld: { value: felder ? 1 : 0 } });
+export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THREE.Vector4, karst = false, /** Frucht und Reihenrichtung, siehe felder.ts */ felder?: THREE.Texture, /** Schären: Granit statt Gras */ granit = false) =>
+  material('land', farbe, false, { tMaske: { value: maske }, uMaske: { value: rechteck }, uKarst: { value: +karst }, uGranit: { value: +granit }, tFeld: { value: felder ?? null }, uFeld: { value: felder ? 1 : 0 } });
 export const dachMaterial = (farbe: string) => material('dach', farbe);
 export const stegMaterial = (farbe: string) => material('steg', farbe);
 export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);

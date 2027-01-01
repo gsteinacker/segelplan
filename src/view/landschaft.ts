@@ -297,7 +297,8 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y) * (0.55 + 0.9 * hash(t.x * 7, t.y * 3)); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
   // Bäume als gemalte Tafeln (baumbild.ts, ADR 0041); am Mittelmeer Kiefern mit hohem Stamm, einzelne Zypressen und Macchia (Mischung geschätzt)
-  const sued = !!h.kueste;
+  // Schären: niedrige, windzerzauste Kiefern und Wacholder, in Bläulichgrün statt Laub (nach Fotos, geschätzt)
+  const sued = !!h.kueste || !!h.granit;
   // Haine und Reben (felder.ts): die nächsten am Startpunkt, sonst werden es zu viele
   const naechste = (l: Felder['pflanzen'], n: number) => (l.length <= n || !start ? l.slice(0, n) : [...l].sort((p, q) => Math.hypot(p.x - start.x, p.y - start.y) - Math.hypot(q.x - start.x, q.y - start.y)).slice(0, n));
   const gepflanzt = felder ? [...naechste(felder.pflanzen.filter((q) => !q.wein), 1500), ...naechste(felder.pflanzen.filter((q) => q.wein), 1200)].flatMap((q) => {
@@ -308,6 +309,11 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (gepflanzt.length) group.add(baueBildbaeume(gepflanzt, sued));
   if (baeume.length) group.add(baueBildbaeume(baeume.map((t) => {
     const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5, strauch = t.s < 0.12, farbe = new THREE.Color(), ort = { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch };
+    if (h.granit && !strauch) {
+      const form = t.t < 0.5 ? 0 : 1;
+      farbe.setHSL(0.3 + t.t * 0.03, 0.32, 0.12 + t.t * 0.05);
+      return { ...ort, form, farbe, hoch: hoch * 0.75, breit: r * 2.6 };
+    }
     if (sued && !strauch) {
       const form = t.t < 0.07 ? 2 : t.t < (pinien ? 0.35 : 0.55) ? 0 : 1;
       farbe.setHSL(form === 2 ? 0.31 : 0.235 + t.t * 0.045, form === 2 ? 0.46 : 0.6, form === 2 ? 0.12 : 0.17 + t.t * 0.06); // Kiefern gelbgrün nach Foto, kräftiger als dort
