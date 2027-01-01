@@ -1083,7 +1083,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Käringöns kyrka (1796): weiße Holzkirche 22 × 9 m mit rot gestrichenem Blechdach, 20 m hoher Westturm mit achteckiger Laterne und kupfergrüner Spitze
     // (Bebyggelseregistret, Riksantikvarieämbetet; sv.wikipedia.org, gelesen 2027-01-01); Lage und Grundriss aus OpenStreetMap, Höhe des Schiffs geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -115.2, y: 198.2, psiDeg: 15, b: 4.5, h: 13, helm: 7, dach: '#6f9c86', wand: '#f2f0ea', laterne: true }],
-    einzelhaus: [{ x: -104, y: 200.5, r: 6, wand: '#f2f0ea', dach: '#9b3a2c', h: 10 }],
+    einzelhaus: [{ x: -104, y: 200.5, r: 6, wand: '#f2f0ea', dach: '#9b3a2c', h: 10, teile: [[[-93.9, 198.5], [-111.2, 193.9], [-113.7, 203.1], [-96.4, 207.7]]] }],
     start: { x: -60, y: 640, psiDeg: -90 },
     box: [-60, 440], boxText: 'an den Stegen im Gästehafen',
     quay: [10, 470], quayText: 'am Steg vor den Bootshäusern',
