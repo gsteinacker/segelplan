@@ -203,7 +203,7 @@ export const amFesten = (pt: ShorePoint) => pt.kind === 'dalbe' || (pt.kind === 
 export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** steht am bebauten Stadtkai: Dort ist gepflastert */ kai?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
-export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'bucht2' | 'buchtvorn' | 'buchtvorn2' | 'anker' | 'muring';
+export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'bucht2' | 'buchtvorn' | 'buchtvorn2' | 'anker' | 'heckanker' | 'muring';
 
 export type TaskId = 'laengsseits' | 'box' | 'paeckchen' | 'boje' | 'ablegen' | 'ankern' | 'ankerauf' | 'mob' | 'quer' | 'traube' | 'frei';
 

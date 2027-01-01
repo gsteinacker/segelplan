@@ -38,6 +38,10 @@ const FOUL_RATE = 2.5;       // 1/s: Wahrscheinlichkeit je Sekunde, solange sie 
 export const kettenvorrat = (h: Pick<Harbor, 'nation'>) => (h.nation === 'HR' ? 50 : 30);
 /** so viel Kette (m) muss beim Ankern mindestens draußen sein: das Vierfache der Tiefe, wo der Vorrat nicht reicht fast alles */
 export const mindestKette = (h: Pick<Harbor, 'nation'>, tiefe: number) => Math.min(3.8 * tiefe, kettenvorrat(h) - 1);
+/** Heckanker: leichter Anker mit kurzem Kettenvorlauf an einer Leine auf der Rolle am Heckkorb (Schären, ADR 0051); Länge und Haltekraft geschätzt (Modell) */
+const HECKLEINE = 40, HECK_HOLD = 0.6;
+/** Buganker oder Heckanker */
+export const istAnker = (id: LineId) => id === 'anker' || id === 'heckanker';
 const CHAIN_PULL = 60;       // N: so stark zieht auslaufende Kette am Bug (Gewicht, Reibung am Bugbeschlag – Schätzung)
 const ANCHOR_HOLD = 4500;    // N: Haltekraft eines eingefahrenen Ankers bei reichlich Kette (Modell, Größenordnung 10–15-kg-Anker in Sand)
 
@@ -70,6 +74,7 @@ export const LINE_DEFS: LineDef[] = [
   { id: 'buchtvorn', label: 'Bucht Bug–Mitte', cleat: 'bug', side: 0, back: 'mitte', ideal: (L) => [-0.3 * L, 1.4] },
   { id: 'buchtvorn2', label: 'Bucht Bug–Mitte', cleat: 'bug', side: 0, back: 'mitte', ideal: (L) => [-0.3 * L, 1.4] },
   { id: 'anker', label: 'Anker', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
+  { id: 'heckanker', label: 'Heckanker', cleat: 'heck', side: 0, ideal: () => [0, 0], extra: true },
   { id: 'muring', label: 'Muringleine', cleat: 'bug', side: 0, ideal: () => [0, 0], extra: true },
 ];
 
@@ -537,7 +542,7 @@ export class Mooring {
     const l = this.lines[id];
     l.running = false;
     // die Kette steht: ab jetzt hält sie mit der gesteckten Länge
-    if (l.att) { delete l.att.pull; if (id === 'anker') l.att.length = Math.max(this.depth + 0.5, this.pathLength(l.att)); }
+    if (l.att) { delete l.att.pull; if (istAnker(id)) l.att.length = Math.max(this.tiefe(l) + 0.5, this.pathLength(l.att)); }
   }
 
   private makeFast(l: LineState, a: ShorePoint, slip: boolean, slack = 0.3) {
@@ -563,7 +568,7 @@ export class Mooring {
   }
 
   /** Höchstlänge einer Leine (Slip und Bucht: beide Schenkel) */
-  private maxLen(l: LineState) { return l.def.id === 'anker' ? kettenvorrat(this.h) : (l.att?.b2 ? 2 : 1) * MAX_LINE + 3; }
+  private maxLen(l: LineState) { return l.def.id === 'heckanker' ? HECKLEINE : l.def.id === 'anker' ? kettenvorrat(this.h) : (l.att?.b2 ? 2 : 1) * MAX_LINE + 3; }
 
   // ── Befehle ─────────────────────────────────────────────────────────
   /** Leine festmachen oder loswerfen. Gibt eine Meldung zurück, wenn es nicht geht. */
@@ -571,7 +576,7 @@ export class Mooring {
     const l = this.lines[id];
     if (l.busy || l.queued) return `${l.def.label}: Crew ist schon dabei`;
     if (l.fouled) return `${l.def.label} hängt in der Schraube – erst klarieren`;
-    if (id === 'anker' && what === 'fest') return this.dropAnchor();
+    if (istAnker(id) && what === 'fest') return this.dropAnchor(id);
     if (what === 'fest' && l.wet) return `${l.def.label} liegt im Wasser – erst einholen`;
     if (what === 'fest') {
       l.target = opts?.anchor ?? null;
@@ -638,7 +643,7 @@ export class Mooring {
   }
 
   /** Leinen, die man von Bord löst: Anker, Muring (fällt auf den Grund) */
-  private fromAboard(l: LineState) { return l.def.id === 'anker' || l.def.id === 'muring'; }
+  private fromAboard(l: LineState) { return istAnker(l.def.id) || l.def.id === 'muring'; }
 
   /** Auftrag abbrechen (vorgemerkt oder noch nicht an Land/über dem Dalben) */
   cancel(id: LineId): boolean {
@@ -691,13 +696,13 @@ export class Mooring {
     if (dir < 0 && l.running) this.belay(id); // dichtholen heißt: die Crew hält die Leine
     if (dir < 0 && l.att.tension > HAUL_MAX) { this.sage(wer, `zug-${id}`, `Ich kriege die ${l.def.label} nicht dichter, da ist zu viel Zug drauf!`, 8); return; }
     // Anker: die Kette läuft nicht kürzer als bis senkrecht unter den Bug
-    const min = l.def.id === 'anker' ? this.depth + 0.5 : 0.3;
-    const anker = l.def.id === 'anker';
-    if (dir < 0 && l.att.length <= min) this.sage(wer, `kurz-${id}`, anker ? 'Kürzer geht es nicht, die Kette steht schon senkrecht.' : `Kürzer geht die ${l.def.label} nicht.`, 8);
-    if (dir > 0 && l.att.length >= this.maxLen(l)) this.sage(wer, `lang-${id}`, anker ? 'Mehr Kette haben wir nicht.' : `Mehr Leine habe ich nicht, die ${l.def.label} ist zu Ende.`, 8);
+    const min = istAnker(l.def.id) ? this.tiefe(l) + 0.5 : 0.3;
+    const anker = istAnker(l.def.id), kette = l.def.id === 'anker';
+    if (dir < 0 && l.att.length <= min) this.sage(wer, `kurz-${id}`, anker ? `Kürzer geht es nicht, die ${kette ? 'Kette' : 'Leine'} steht schon senkrecht.` : `Kürzer geht die ${l.def.label} nicht.`, 8);
+    if (dir > 0 && l.att.length >= this.maxLen(l)) this.sage(wer, `lang-${id}`, anker ? `Mehr ${kette ? 'Kette' : 'Ankerleine'} haben wir nicht.` : `Mehr Leine habe ich nicht, die ${l.def.label} ist zu Ende.`, 8);
     if (dir < 0) {
       // Lose kommt schnell herein; sobald die Leine steif wird, geht es langsam und mit wachsendem Zug immer schwerer
-      const lose = l.def.id === 'anker' || l.att.tension > 0 ? 0 : Math.max(0, l.att.length - this.pathLength(l.att));
+      const lose = istAnker(l.def.id) || l.att.tension > 0 ? 0 : Math.max(0, l.att.length - this.pathLength(l.att));
       l.att.length = Math.max(min, l.att.length - (lose > 0.02 ? Math.min(lose, LOSE_HOLEN * dt) : DICHT_HOLEN * (1 - (2 / 3) * Math.min(1, l.att.tension / HAUL_MAX)) * dt));
     } else l.att.length = Math.max(min, Math.min(this.maxLen(l), l.att.length + 0.5 * dir * dt));
   }
@@ -802,13 +807,14 @@ export class Mooring {
     this.zeit += dt;
     this.zeigeVorhaben(dt);
     // Leinen reißen bei Überlast; auslaufende Leinen geben nach
+    this.dragging = false;
     for (const l of Object.values(this.lines)) {
       if (l.att && l.running) {
         // Ankerkette läuft mit etwas Zug aus (ihr Gewicht zieht den Bug zum Anker), eine Leine ohne
         // Kommt das Boot dem Festpunkt näher, holt die Crew die Lose einer Leine gleich mit durch
         const soll = this.pathLength(l.att) + 0.3;
-        l.att.length = Math.max(soll, l.def.id === 'anker' ? l.att.length : l.att.length - LOSE_HOLEN * dt);
-        if (l.def.id === 'anker') l.att.pull = CHAIN_PULL;
+        l.att.length = Math.max(soll, istAnker(l.def.id) ? l.att.length : l.att.length - LOSE_HOLEN * dt);
+        if (istAnker(l.def.id)) l.att.pull = l.def.id === 'anker' ? CHAIN_PULL : CHAIN_PULL / 2;
         if (l.att.length > this.maxLen(l)) {
           const meldung = `${l.def.label}: Leine ausgerauscht`;
           this.events.push(meldung); this.sage(this.sprecher(l.def.id), meldung, `Die ${l.def.label} ist ausgerauscht, sie war zu kurz!`, 0, meldung);
@@ -822,7 +828,7 @@ export class Mooring {
         this.toWater(l, len);
         l.broken = true;
       }
-      if (l.def.id === 'anker' && l.att) { if (l.running) this.dragging = false; else this.anchorHold(l, dt); }
+      if (istAnker(l.def.id) && l.att && !l.running) this.anchorHold(l, dt);
       if (l.wet) this.floatLine(l, dt);
     }
     if (this.wasser !== null) for (const l of Object.values(this.lines)) if (l.att && l.anchor?.kind === 'poller') {
@@ -931,10 +937,10 @@ export class Mooring {
    */
   private anchorHold(l: LineState, dt: number) {
     const att = l.att!;
-    const scope = att.length / Math.max(1, this.depth);
-    const hold = ANCHOR_HOLD * Math.max(0.05, Math.min(1, (scope - 1.5) / 3.5));
-    this.dragging = att.tension > hold;
-    if (!this.dragging) return;
+    const scope = att.length / Math.max(1, this.tiefe(l));
+    const hold = ANCHOR_HOLD * (l.def.id === 'heckanker' ? HECK_HOLD : 1) * Math.max(0.05, Math.min(1, (scope - 1.5) / 3.5));
+    if (att.tension <= hold) return;
+    this.dragging = true;
     const [bx, by] = this.toWorld(att.bx, att.by);
     const d = Math.hypot(bx - att.ax, by - att.ay) || 1, v = 0.6 * Math.min(1, (att.tension - hold) / hold + 0.3);
     att.ax += ((bx - att.ax) / d) * v * dt; att.ay += ((by - att.ay) / d) * v * dt;
@@ -948,17 +954,23 @@ export class Mooring {
     this.makeFast(l, { x, y, z: -tiefe, kind: 'anker' }, false, 0); l.att!.length = kette; this.order = [];
   }
 
-  /** Anker fallen lassen: liegt unter dem Bug, Kette läuft aus, bis „belegen“ */
-  dropAnchor(): string | null {
-    const l = this.lines.anker;
-    if (l.att || l.busy) return 'Der Anker ist schon unten';
+  /** Wassertiefe an einem Ort (m); ohne Angabe gilt depth. Für den Heckanker, der weit vom Bug fällt */
+  tiefeAn: ((x: number, y: number) => number) | null = null;
+  /** Tiefe, in der ein Anker liegt: der Buganker wie bisher unter dem Bug, der Heckanker dort, wo er gefallen ist */
+  private tiefe(l: LineState) { return l.def.id === 'heckanker' && l.anchor ? -l.anchor.z : this.depth; }
+
+  /** Anker fallen lassen: Der Buganker liegt unter dem Bug, die Kette läuft aus, bis „belegen“. Den Heckanker wirft man bei
+   *  langsamer Fahrt voraus vom Heck, seine Leine läuft aus, während das Boot auf den Fels zu fährt (ADR 0051) */
+  dropAnchor(id: 'anker' | 'heckanker' = 'anker'): string | null {
+    const l = this.lines[id], heck = id === 'heckanker';
+    if (l.att || l.busy) return `Der ${l.def.label} ist schon unten`;
     const [cx, cy] = this.cleat(l);
-    if (this.pointSpeed(cx, cy) > 1.0) return 'Zu viel Fahrt – erst aufstoppen, dann den Anker fallen lassen';
-    const [wx, wy] = this.toWorld(cx, cy);
-    const pt: ShorePoint = { x: wx, y: wy, z: -this.depth, kind: 'anker' };
-    this.makeFast(l, pt, false, this.depth + 0.5);
+    if (this.pointSpeed(cx, cy) > (heck ? 1.5 : 1.0)) return heck ? 'Zu viel Fahrt – langsamer, dann den Heckanker werfen' : 'Zu viel Fahrt – erst aufstoppen, dann den Anker fallen lassen';
+    const [wx, wy] = this.toWorld(cx, cy), tiefe = heck && this.tiefeAn ? this.tiefeAn(wx, wy) : this.depth;
+    const pt: ShorePoint = { x: wx, y: wy, z: -tiefe, kind: 'anker' };
+    this.makeFast(l, pt, false, tiefe + 0.5);
     l.running = true;
-    this.events.push(`Anker fällt (${fmt(this.depth)} m Wassertiefe) – Kette läuft aus bis „belegen“`);
+    this.events.push(heck ? `Heckanker fällt (${fmt(tiefe)} m Wassertiefe) – Leine läuft aus bis „belegen“` : `Anker fällt (${fmt(this.depth)} m Wassertiefe) – Kette läuft aus bis „belegen“`);
     return null;
   }
 

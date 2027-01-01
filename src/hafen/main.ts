@@ -14,7 +14,7 @@ import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track }
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
 import { amFesten, ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
-import { LINE_DEFS, linesDone, mindestKette, Mooring, type LineState, zugWort } from './crew';
+import { istAnker, LINE_DEFS, linesDone, mindestKette, Mooring, type LineState, zugWort } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
 import { SICHT } from '../view/sichtkegel';
@@ -2037,6 +2037,7 @@ function lineRelevant(id: LineId) {
   const l = mooring.lines[id];
   if (!l.def.extra || l.att || l.wet || l.busy) return true;
   if (id === 'anker') return lesson?.id === 'ankern' || (!lesson && (st.task === 'frei' || st.task === 'ankern' || st.task === 'ankerauf'));
+  if (id === 'heckanker') return an('fels') && !lesson && (st.task === 'frei' || st.task === 'ankern');
   return harbor.points.some((pt) => pt.kind === 'muring' && Math.hypot(pt.x - sim.x, pt.y - sim.y) < 3 * st.boat.hull.loa);
 }
 
@@ -2045,7 +2046,7 @@ function lineRelevant(id: LineId) {
 function cleatSpots(): { bx: number; by: number; lines: LineId[] }[] {
   const map = new Map<string, { bx: number; by: number; lines: LineId[] }>();
   for (const d of LINE_DEFS) {
-    const bow0 = d.id === 'anker' || d.id === 'muring';
+    const bow0 = d.id === 'anker' || d.id === 'muring' || d.id === 'heckanker';
     if (d.id.endsWith('2')) continue; // zweite Spring: gleiche Klampen, die Seite entscheidet (selectCleat)
     for (const side of (d.side === 0 && !bow0 ? [1, -1] : [d.side === 0 ? 1 : d.side]) as (1 | -1)[]) {
       const [bx, by] = mooring.cleatAt(d.cleat, side);
@@ -2133,12 +2134,14 @@ function leinenText(l: LineState): [string, string] {
   if (l.fouled) return ['in der Schraube!', 'Der Motor steht. „Schraube klarieren“: Ein Taucher schneidet sie frei.'];
   if (l.queued) return [`wartet auf ${soll && l.queued === 'fest' ? soll.name : 'Crew'}`, l.queued === 'los' ? 'Loswerfen ist vorgemerkt.' : soll && !soll.aboard ? `${soll.name} ist an Land – mit „an Bord“ zurückholen oder „stopp“.` : 'Vorgemerkt, sobald jemand frei ist.'];
   if (l.busy) return [helfer ? `${helfer.name} ist dabei` : 'Crew ist dabei', helfer ? helfer.status.replace(`${l.def.label}: `, '') : ''];
+  if (id === 'heckanker' && l.att) { const t = l.anchor ? -l.anchor.z : mooring.depth; return [`${m(l.att.length, 0)} · ${fmt(l.att.length / Math.max(1, t))} : 1`, mooring.dragging ? 'Ein Anker slippt!' : l.running ? 'Leine läuft aus – am Fels „belegen“ und dichtholen.' : `Leine bei ${m(t)} Wassertiefe am Anker.`]; }
   if (id === 'anker' && l.att) return [`${m(l.att.length, 0)} · ${fmt(l.att.length / Math.max(1, mooring.depth))} : 1`, mooring.dragging ? 'Der Anker slippt!' : l.running ? 'Kette läuft aus – bei 3–5 × Wassertiefe „belegen“.' : `Kette bei ${m(mooring.depth)} Wassertiefe.`];
   if (l.att && l.running) return [`${m(l.att.length)} · läuft aus`, 'Auf Slip – „belegen“, sobald sie halten soll.'];
   if (l.att) return [`${m(l.att.length)} · ${l.att.tension < 50 ? (l.att.length - mooring.pathLength(l.att) > 0.5 ? `${m(l.att.length - mooring.pathLength(l.att))} lose` : 'lose') : zugWort(l.att.tension)}`,
     l.slip ? `Auf Slip ↺ um ${l.anchor ? KIND_LABEL[l.anchor.kind] : 'den Festpunkt'} – von Bord zu lösen.` : `Fest an ${KIND_LABEL[l.anchor?.kind ?? 'poller']}. Blauer Ring im Bild: umlegen.`];
   if (l.wet) return l.wet.sink !== undefined ? ['sinkt', 'Noch nicht einkuppeln.'] : [`${m(Math.max(0, l.wet.len))} im Wasser`, 'Wird eingeholt – noch nicht einkuppeln.'];
   if (id === 'anker') return ['an Bord', 'Aufstoppen, dann „fallen“.'];
+  if (id === 'heckanker') return ['an Bord', 'Ein bis zwei Bootslängen vor dem Fels langsam „fallen“, dann weiter auf den Fels zu.'];
   if (slipVor && id === leine) return ['auf Slip ↺', 'Blauen Ring im Bild antippen – oder „ausbringen“, dann wählt die Crew.'];
   return [l.broken ? 'gerissen' : 'an Bord', id === 'muring' ? '„aufnehmen“: Die Crew nimmt sie an der Pier auf.' : l.def.back ? '„ausbringen“ – oder blauen Ring im Bild antippen.' : '„ausbringen“, „auf Slip“ – oder blauen Ring im Bild antippen.'];
 }
@@ -2164,7 +2167,7 @@ function renderMooringUI() {
   }));
   // Ringe an den Festpunkten, solange ein Antippen etwas bewirkt
   const w = leine ? mooring.lines[leine] : null;
-  const zielen = w && !w.busy && !w.queued && !w.slip && !w.wet && !w.fouled && leine !== 'anker' && leine !== 'muring' ? leine : null;
+  const zielen = w && !w.busy && !w.queued && !w.slip && !w.wet && !w.fouled && leine !== 'anker' && leine !== 'heckanker' && leine !== 'muring' ? leine : null;
   if (zielen !== aiming) { if (zielen) startAim(zielen); else stopAim(); } else if (candRings && schleuse) setzeKandidaten();
 
   const u = leinenUI;
@@ -2178,12 +2181,12 @@ function renderMooringUI() {
     const n = notiz && notiz.id === id && now < notiz.bis ? notiz : null;
     setText(u.notiz, n ? n.text : lang); setAttr(u.notiz, 'class', `ln-notiz ${n ? n.kind : ''}`);
     const stop = (w.busy || !!w.queued) && mooring.cancelable(id);
-    setText(u.tat, w.fouled ? 'Schraube klarieren' : w.running ? 'belegen' : stop ? 'stopp' : w.att ? (id === 'anker' ? 'auf' : 'los') : w.busy ? '…' : id === 'anker' ? 'fallen' : id === 'muring' ? 'aufnehmen' : slipVor ? 'ausbringen ↺' : 'ausbringen');
+    setText(u.tat, w.fouled ? 'Schraube klarieren' : w.running ? 'belegen' : stop ? 'stopp' : w.att ? (istAnker(id) ? 'auf' : 'los') : w.busy ? '…' : istAnker(id) ? 'fallen' : id === 'muring' ? 'aufnehmen' : slipVor ? 'ausbringen ↺' : 'ausbringen');
     u.tat.classList.toggle('los', !w.running && (stop || !!w.att));
     setAttr(u.tat, 'title', w.fouled ? 'Die Leine wird von der Schraube geschnitten (Taucher). Danach läuft der Motor wieder.' : stop ? 'Auftrag abbrechen – die Crew bleibt mit der Leine an Bord' : LINE_BTN_TITLE);
     setFlag(u.tat, 'disabled', w.busy && !stop);
     for (const b of u.winsch) setFlag(b, 'hidden', !w.att || w.busy);
-    setFlag(u.slip, 'hidden', !!w.att || w.busy || !!w.queued || !!w.wet || w.fouled || id === 'anker' || id === 'muring' || !!w.def.back);
+    setFlag(u.slip, 'hidden', !!w.att || w.busy || !!w.queued || !!w.wet || w.fouled || istAnker(id) || id === 'muring' || !!w.def.back);
     u.slip.classList.toggle('on', slipVor); setAttr(u.slip, 'aria-pressed', String(slipVor));
   } else { setText(u.notiz, ''); setAttr(u.notiz, 'class', 'ln-notiz'); setFlag(u.slip, 'hidden', true); }
   for (const b of u.bucht) { b.classList.toggle('on', istBucht(leine)); setAttr(b, 'aria-pressed', String(istBucht(leine))); }
@@ -2997,6 +3000,7 @@ function simuliere(sdt: number) {
     const env = environment(simTime);
     mooring.drift = [env.current[0] - 0.03 * env.windSpeed * Math.cos(env.windFrom), env.current[1] - 0.03 * env.windSpeed * Math.sin(env.windFrom)];
     mooring.depth = waterDepth();
+    mooring.tiefeAn = (x, y) => (harbor.depth ? Math.max(0.5, tiefeHier(x, y)) : waterDepth());
   }
   updateSchleuse(sdt);
   mooring.update(sdt);

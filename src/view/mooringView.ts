@@ -222,7 +222,7 @@ export class MooringView {
       else if (phase === 'steigen') f.bewege(HALTUNG.steigen(job!.t), dt, 12);
       else if (phase === 'werfen') f.bewege(HALTUNG.werfen(job!.t), dt, 20);
       else if (phase === 'lasso') f.bewege(HALTUNG.lasso(job!.t), dt, 20);
-      else if ((phase === 'einholen' && job!.kind !== 'kiosk') || (phase === 'loesen' && l?.def.id === 'anker')) f.bewege(HALTUNG.holen(t), dt, 14);
+      else if ((phase === 'einholen' && job!.kind !== 'kiosk') || (phase === 'loesen' && (l?.def.id === 'anker' || l?.def.id === 'heckanker'))) f.bewege(HALTUNG.holen(t), dt, 14);
       else if (phase === 'belegen' || phase === 'loesen') f.bewege(HALTUNG.belegen(t), dt, 12);
       else if (job?.kind === 'belegen' && phase === 'warten') f.bewege(HALTUNG.fangen(t), dt);
       else if (mitLeine) f.bewege(HALTUNG.bereit(t), dt);

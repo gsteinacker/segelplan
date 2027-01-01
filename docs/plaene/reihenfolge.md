@@ -332,6 +332,10 @@ Halbfertig und ungeprüft, nicht übernommen: `segelplan-fotos-dk` (nächster Ha
 - [ ] **H22 Leinen nachträglich auf Slip legen** (Idee vom 2026-12-30): Eine schon belegte Leine (Vor-, Achterleine, Spring) per Tipp auf Slip umlegen, damit man vor dem Ablegen von Bord aus loswerfen kann, ohne dass jemand an Land muss.
 - [ ] **H23 Swede 55** (Idee vom 2026-12-30): schlanker Klassiker von Knud Reimers in der Linie der Schärenkreuzer. Der Skipper erwähnt Erdmann Braschos (Segeljournalist, schreibt viel und gern über Schärenkreuzer), wenn er einsegelt, und beim ersten Blötschen: „Wenn das der Erdmann gesehen hätte …“
 - [ ] **H24 Fahrboote nach Fotos** (Wunsch vom 2027-01-01): alle 11 übrigen Boote so nah am Vorbild wie Auguste und Sunbeam 40, Boot für Boot ([Plan und Stand](boote-nach-fotos.md)). Fertig: Vindö 40.
+- [ ] **H25 Bug am Fels mit Heckanker** (für Q3b, [ADR 0051](../adr/0051-bug-am-fels-mit-heckanker.md)): Heckanker, Felsufer, Schärenhaken, Crew steigt über den Bug und sucht die Stellen selbst.
+  Zuerst Übungsbucht in Fördeby hinter einem Schalter, Aufgaben „Am Fels festmachen“ und „Vom Fels ablegen“.
+  Fertig (Schalter `fels`): Heckanker (40 m Leine, 60 % Haltekraft, Tiefe am Wurfort). Offen: Felsufer, Schärenhaken, Überstieg, Übungsbucht, Aufgaben.
+- [ ] **H26 Längsseits an senkrechter Felswand** (später, nach H25): Haken oder Ringe in der Wand, Tiefe bis an den Fels.
 
 ## I. Üben: Lektionen und Vorführungen
 
@@ -482,6 +486,7 @@ Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschl
   Bojenfelder statt Marina, Schiefer und Granit, Steilküste. Für Q2 und Q5 gilt: Gezeiten und Strom gehören zum Revier (Einfahrt bei Niedrigwasser prüfen), Tiefen aus amtlicher Quelle
   (UKHO/Admiralty, Lizenz klären), OSM nur für Geometrie; je Hafen zwei bis drei Fotos (Luft, vom Wasser, Ort) mit Urheber und Lizenz; lieber wenige Häfen gut als viele dünn.
 - [ ] **Q3 Schwedische Schären,** Vorschlag eines Nutzers vom 2026-12-29, als drei eigene Gebiete statt einer Küste:
+  - **Entschieden 2027-01-01:** Bohuslän (Q3b) zuerst, davor H25.
   - **Q3a Stockholmer Schärengarten:** Sandhamn (KSSS), Vaxholm (Festung), Möja Kyrkviken, Grinda Hemviken, Utö Gruvbryggan, Finnhamn.
   - **Q3b Bohuslän:** Marstrand (Carlsten), Smögen (Smögenbryggan), Fjällbacka (Vetteberget), Käringön, Grundsund; später Mollösund, Hamburgsund, Dyrön, Skärhamn.
   - **Q3c Sankt Anna und Gryt** (nach Q3a und Q3b): zuerst Harstena, später Tyrislöt, Arkösund, Fyrudden, Stegeborg.

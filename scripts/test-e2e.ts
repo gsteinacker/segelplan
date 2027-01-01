@@ -3172,6 +3172,36 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await page.close();
   },
+  async hafenHeckanker() {
+    // Schalter „fels“ (ADR 0051): an gibt es im Decksplan den Heckanker, er fällt und läuft aus bis „belegen“; aus fehlt er
+    await Promise.all((['fels', '-fels'] as const).map(async (probe) => {
+      const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [];
+      await page.setViewport({ width: 1280, height: 800 });
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=dyvig&belegung=leer&probe=${probe}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
+      const r = await page.evaluate(async () => {
+        const H = (window as any).__hafen, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startdock .los') as HTMLElement;
+        if (los.offsetParent) los.click();
+        H.st.antrieb = 'motor'; H.setTask('frei'); await warte(0.5);
+        const { x, y } = H.mooring.h.tasks.ankern.zone;
+        Object.assign(H.sim, { x, y, psi: 0, u: 0.6, v: 0, r: 0 }); await warte(0.5);
+        const punkt = document.querySelector<HTMLElement>('.dk-punkt[data-leine=heckanker]'), da = !!punkt && !punkt.hidden;
+        if (!da) return { da };
+        punkt!.click(); await warte(0.3);
+        const tat = document.querySelector<HTMLElement>('.tat')!, knopf = tat.textContent;
+        tat.click(); H.input.throttle = 0.15; await warte(3);
+        const l = H.mooring.lines.heckanker, laeuft = !!l.att && l.running;
+        document.querySelector<HTMLElement>('.tat')!.click(); await warte(0.3); H.input.throttle = 0;
+        return { da, knopf, laeuft, fest: !!l.att && !l.running, bug: !!H.mooring.lines.anker.att };
+      });
+      if (probe === '-fels') ok(!r.da, `Heckanker aus: nicht im Decksplan (${JSON.stringify(r)})`);
+      else ok(r.da && r.knopf === 'fallen' && r.laeuft && r.fest && !r.bug, `Heckanker an: fällt, läuft aus, belegt (${JSON.stringify(r)})`);
+      ok(!errors.length, `Heckanker ${probe}: keine Fehler (${errors.join('; ')})`);
+      await page.close();
+    }));
+  },
   async hafenHaeuser() {
     // Stufe „hoch“: Die Umgebungsverdeckung darf den Himmel über landestypischen Häusern nicht verdunkeln (Shaderprogramm mit falscher Seite, 2026-12-28). In Hoorn trat es auf
     {

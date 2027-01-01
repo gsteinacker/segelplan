@@ -13,7 +13,7 @@ const LAGE: Record<LineId, [number, number, number]> = {
   'achter-bb': [34.8, 52.3, 20], 'achter-stb': [34.8, 52.3, 20], achterspring: [46, 51.4, 78], achterspring2: [46, 51.4, 78],
   'mittel-bb': [121.3, 42.9, 131], 'mittel-stb': [121.3, 42.9, 131],
   vorspring: [194.6, 55.1, 184], vorspring2: [194.6, 55.1, 184], 'vor-bb': [204, 58.9, 242], 'vor-stb': [204, 58.9, 242],
-  bucht: [34.8, 52.3, 104], bucht2: [34.8, 52.3, 104], buchtvorn: [204, 58.9, 157], buchtvorn2: [204, 58.9, 157], anker: [228, MY, 251], muring: [228, MY, 251],
+  bucht: [34.8, 52.3, 104], bucht2: [34.8, 52.3, 104], buchtvorn: [204, 58.9, 157], buchtvorn2: [204, 58.9, 157], anker: [228, MY, 251], muring: [228, MY, 251], heckanker: [20, MY, 7],
 };
 const RAND_Y = 13;
 const istBucht = (id: LineId) => id.startsWith('bucht');
@@ -65,7 +65,7 @@ export function decksplan(ids: LineId[], waehle: (id: LineId) => void) {
     leinenG.append(linie);
     // die Bucht teilt sich die Klampe mit anderen Leinen: ausgebracht wird sie über einen Knopf neben dem Plan, einen Punkt hat sie erst draußen
     const punkt = el('button', { type: 'button', class: 'dk-punkt', 'data-leine': id }, el('i')) as HTMLButtonElement;
-    if (id === 'anker') punkt.firstElementChild!.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.4 V8.6 M3.2 3.4 H6.8 M1.6 5.6 C1.9 7.7 3.3 8.6 5 8.6 C6.7 8.6 8.1 7.7 8.4 5.6" /></svg>';
+    if (id === 'anker' || id === 'heckanker') punkt.firstElementChild!.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.4 V8.6 M3.2 3.4 H6.8 M1.6 5.6 C1.9 7.7 3.3 8.6 5 8.6 C6.7 8.6 8.1 7.7 8.4 5.6" /></svg>';
     punkt.addEventListener('click', () => waehle(id));
     root.append(punkt);
     teile.set(id, { linie, punkt });
@@ -81,12 +81,12 @@ export function decksplan(ids: LineId[], waehle: (id: LineId) => void) {
     const beideVorn = leinen.anker.da && leinen.muring.da;
     for (const [id, { linie, punkt }] of teile) {
       const l = leinen[id], an = id === gewaehlt;
-      const vorn = id === 'anker' || id === 'muring';
+      const vorn = id === 'anker' || id === 'muring', mittig = vorn || id === 'heckanker';
       const [kx, ky0, fx] = LAGE[id];
       const spiegel = (y: number) => (l.seite > 0 ? y : H - y);
-      const ky = spiegel(ky0), fy = vorn ? MY + (beideVorn ? (id === 'anker' ? -17 : 17) : 0) : spiegel(RAND_Y);
+      const ky = spiegel(ky0), fy = !mittig ? spiegel(RAND_Y) : !vorn ? MY : MY + (beideVorn ? (id === 'anker' ? -17 : 17) : 0);
       // lose Leinen hängen durch, unter Zug sind sie gerade
-      const hang = l.lose && !vorn ? 7 : 0;
+      const hang = l.lose && !mittig ? 7 : 0;
       let d = `M${kx} ${ky} Q${(kx + fx) / 2 + hang} ${(ky + fy) / 2 + hang * 0.6 * l.seite} ${fx} ${fy}`;
       if (istBucht(id)) d += ` L${LAGE['mittel-bb'][0]} ${spiegel(LAGE['mittel-bb'][1])}`;
       if (l.zustand === 'wasser') d = `M${kx} ${ky} q${vorn ? 12 : 4} ${-6 * l.seite} ${vorn ? 14 : -4} ${-11 * l.seite} t10 ${-7 * l.seite}`;

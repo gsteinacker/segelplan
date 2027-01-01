@@ -490,6 +490,26 @@ if (dran()) {
   report('Anker', good < 1 && bad > 5, `5 : 1 slippt ${good.toFixed(0)} s, 2 : 1 slippt ${bad.toFixed(0)} s`);
 }
 
+// Heckanker (ADR 0051): bei langsamer Fahrt voraus werfen, Leine läuft aus, belegen; danach hält er das Boot gegen leichten Schub voraus
+if (dran()) {
+  const s = initialState(0, -140, Math.PI / 2);
+  s.u = 0.8;
+  const m = new Mooring(p, h, 2); m.reset(h.tasks.frei, s, 2);
+  m.depth = 5; m.tiefeAn = () => 4;
+  const fehler = m.dropAnchor('heckanker'); m.drain();
+  const l = m.lines.heckanker, y0 = s.y;
+  let gelaufen = 0, slippt = 0;
+  for (let t = 0; t < 60; t += 1 / 120) {
+    if (l.running && l.att!.length >= 20) { gelaufen = l.att!.length; m.belay('heckanker'); }
+    step(p, s, { throttle: l.running ? 0.15 : 0.3, rudder: 0 }, calm, [], 1 / 120, [], m.attachments());
+    m.update(1 / 120);
+    if (!l.running && m.dragging) slippt += 1 / 120;
+  }
+  const weg = s.y - y0, tiefe = -(l.anchor?.z ?? 0);
+  report('Heckanker', !fehler && gelaufen >= 20 && tiefe === 4 && weg < 24 && slippt < 1 && !m.lines.anker.att,
+    `${fehler ?? 'fällt'} in ${tiefe} m, ${gelaufen.toFixed(0)} m gesteckt, Boot nach ${weg.toFixed(1)} m gehalten, slippt ${slippt.toFixed(0)} s`);
+}
+
 // Lektionen unter Motor: Die Vorführung kommt bis zum Ende, ohne Leine in der Schraube
 {
   const alle = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob);
