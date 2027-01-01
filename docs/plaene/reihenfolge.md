@@ -494,7 +494,8 @@ Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschl
     Höhen: Lantmäteriet Markhöjdmodell 1 m (STAC-API, gebührenfrei, Bedingungen für hochwertige Datensätze, Konto auf Geotorget und Antrag nötig);
     ersatzweise EMODnet-Geländehöhen wie bisher. Konto und Zugang da (2027-01-01), Lizenz der Markhöjdmodell CC BY 4.0.
   - **Käringön** angelegt (Schalter `fels`): Import, Feuer, Mängelprüfung sauber. Fertig: Granit statt Gras, Felsplatten am Ufer, Kiefern, eine Felsstelle (Schäre östlich des Gästehafens) mit Aufgabe „Mit dem Bug an den Fels“.
-    Offen: Felsplatte an der Felsstelle wirkt wie eine Rampe neben einer Kante, Kachelbild, Fotos als Vorlage, Prägendes (Kirche, weiße Holzhäuser dicht am Wasser, Bootshäuser), Heckboje im Gästehafen.
+    Fertig auch: Kirche (Westturm mit Laterne und Kupferspitze), Hausfarben nach Fotos, Hafentiefe 4 m, Kachelbild.
+    Offen: Felsplatte an der Felsstelle wirkt wie eine Rampe neben einer Kante, Schiff der Kirche mit Walm- statt Satteldach, Statue „Käringen“ im Hafen, Bootshäuser (Sjöbodar) am Wasser, Heckboje im Gästehafen.
   - **Q3a Stockholmer Schärengarten:** Sandhamn (KSSS), Vaxholm (Festung), Möja Kyrkviken, Grinda Hemviken, Utö Gruvbryggan, Finnhamn.
   - **Q3b Bohuslän:** Marstrand (Carlsten), Smögen (Smögenbryggan), Fjällbacka (Vetteberget), Käringön, Grundsund; später Mollösund, Hamburgsund, Dyrön, Skärhamn.
   - **Q3c Sankt Anna und Gryt** (nach Q3a und Q3b): zuerst Harstena, später Tyrislöt, Arkösund, Fyrudden, Stegeborg.

@@ -127,7 +127,7 @@ const HARBORS: Def[] = [
   { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ddm: 'suedsee', nurIm: [[-1, -26], [-26, -4], [-6, 44], [4, 41], [24, 27], [27, -4], [14, -35], [6, -34]], ursprung: [54.927250, 10.499250], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' }, bloecke: true },
   // Bohuslän (Q3b): Höhen aus Lantmäteriet, Tiefen aus EMODnet (Sjöfartsverket gibt seine nicht frei), Hafentiefe Richtwert
-  { id: 'karingon', name: 'Käringön', bbox: [58.1030, 11.3520, 58.1150, 11.3790], harbourDepth: 3.5, felskueste: true, stadt: 40, fein: { ufer: 4, lm: true }, anschluss: { 1530403377: [-368.1, 172.0], 1530403378: [-368.8, 169.3] } },
+  { id: 'karingon', name: 'Käringön', bbox: [58.1030, 11.3520, 58.1150, 11.3790], harbourDepth: 4.0, /* Gästehafen rund 4 m (orust.se, svalla.se, gelesen 2027-01-01) */ felskueste: true, stadt: 40, fein: { ufer: 4, lm: true }, anschluss: { 1530403377: [-368.1, 172.0], 1530403378: [-368.8, 169.3] } },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, bloecke: true, ohne: [8832141, 9425201], holen: [44.862, 13.785, 44.900, 13.855], stadt: 60, fein: { ufer: 12, feuer: 'adria' } },

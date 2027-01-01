@@ -1078,12 +1078,18 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Bohuslän (Q3b, Schalter fels): Gästehafen an der Nordseite der Insel zwischen Felsen, Häuser aus Holz in Weiß, Gelb und Falunrot;
     // Höhen aus Lantmäteriet (Laserscan), Tiefen aus EMODnet und Richtwerten, weil Sjöfartsverket seine Daten nicht freigibt
     id: 'karingon', name: 'Käringön', land: 'SE', schalter: 'fels', laden: () => import('./karingon.json'), naturufer: true, granit: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
+    // Häuser: meist weiße Holzhäuser, dazwischen gelbe, hellgraue und falunrote; Dächer rote Ziegel oder dunkel (nach den Fotos der Gästehafenseiten, gesehen 2027-01-01; Anteile geschätzt)
+    hausfarben: [['#f2f0ea', '#8e3a2c'], ['#f2f0ea', '#3d3f42'], ['#efe9d8', '#9a4030'], ['#e9d38f', '#8e3a2c'], ['#8a2f24', '#3d3f42'], ['#dfe4e6', '#3d3f42'], ['#f2f0ea', '#9a4030'], ['#f4f1e6', '#5a5650']],
+    // Käringöns kyrka (1796): weiße Holzkirche 22 × 9 m mit rot gestrichenem Blechdach, 20 m hoher Westturm mit achteckiger Laterne und kupfergrüner Spitze
+    // (Bebyggelseregistret, Riksantikvarieämbetet; sv.wikipedia.org, gelesen 2027-01-01); Lage und Grundriss aus OpenStreetMap, Höhe des Schiffs geschätzt
+    wahrzeichen: [{ art: 'kirchturm', x: -115.2, y: 198.2, psiDeg: 15, b: 4.5, h: 13, helm: 7, dach: '#6f9c86', wand: '#f2f0ea', laterne: true }],
+    einzelhaus: [{ x: -104, y: 200.5, r: 6, wand: '#f2f0ea', dach: '#9b3a2c', h: 10 }],
     start: { x: -60, y: 640, psiDeg: -90 },
     box: [-60, 440], boxText: 'an den Stegen im Gästehafen',
     quay: [10, 470], quayText: 'am Steg vor den Bootshäusern',
     // Felsufer der kleinen Schäre östlich des Gästehafens: frei von Häusern und Stegen, davor gut 3 m (Richtwert); Lage aus dem Hafenplan gesucht
     felsplatz: { x: 201, y: 392, psiDeg: 219 },
-    hinweis: 'Die Tiefen sind Richtwerte: Die schwedische Seevermessung gibt ihre Daten nicht frei. Zwischen den Schären liegen Steine knapp unter Wasser.',
+    hinweis: 'Die Tiefen sind Richtwerte (im Gästehafen rund 4 m): Die schwedische Seevermessung gibt ihre Daten nicht frei. Zwischen den Schären liegen Steine knapp unter Wasser.',
   },
   {
     id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE,
