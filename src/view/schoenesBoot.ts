@@ -320,7 +320,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
   kantenleiste(leiste, 0.02, LE * 0.995, 0.005, 0, 0.035, o.fussreling ?? 0.07);       // Fußreling
   if (o.band) kantenleiste(M.alu(), 0.4, LE * 0.995, 0.02, -0.36, 0.05, 0.035); // Sunbeam: Metallschiene über dem Farbband
   else if ((o.fussreling ?? 0) >= 0.1) kantenleiste(M.alu(), 0.06, LE * 0.995, 0.014, -0.03, 0.03, 0.03); // Avenir: genietete Schiene am Rumpf
-  else if (!o.scheuerleiste) kantenleiste(M.teak(), 0.06, LE * 0.995, 0.035, -0.11, 0.05, 0.05);  // Scheuerleiste: immer Teak
+  else if (o.scheuerleiste === undefined) kantenleiste(M.teak(), 0.06, LE * 0.995, 0.035, -0.11, 0.05, 0.05);  // Scheuerleiste: immer Teak
   if (o.deck === 'teak') {
     kantenleiste(M.teak(), 0.1, LE * 0.99, -0.03, 0.002, 0.1, 0.012);  // Leibholz
     const n = new Netz(), a1 = motor ? boat.motor!.cabinFromBow : 0.3 * L; // Fischung in der Mitte des Vordecks
@@ -384,10 +384,10 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
         for (let i = 0; i < weg.length - 1; i++) { const mitte = p(i, 0).add(p(i, 2)).add(p(i + 1, 0)).add(p(i + 1, 2)).multiplyScalar(0.25); for (let k = 0; k < 4; k++) n.quad(p(i, k), p(i + 1, k), p(i + 1, (k + 1) % 4), p(i, (k + 1) % 4), mitte); }
         t.add(m, n.geo());
       };
-      const scheibenfuss = o.mittelcockpit ? (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1) : 0; // Mittelcockpit: fällt vom Fuß der Scheibe nach achtern ab
+      const scheibenfuss = o.aufbau !== 'mahagoni' ? (0.3 + 0.02 * L) * (o.kajuete?.hoehe ?? 1) : 0; // Kunststoff: fällt von der Kajüthöhe nach achtern ab
       const oben = (a: number) => scheibenfuss ? THREE.MathUtils.lerp(scheibenfuss, hoch, weich((a - pa0) / (0.8 * (pa1 - pa0)))) : hoch - 0.06 * weich((a - pa0) / (pa1 - pa0));
       zug(wand, 0, 0.03, () => -0.03, oben, 0.03); if (o.aufbau === 'mahagoni') zug(M.teak(), 0.02, 0.05, oben, (a) => oben(a) + 0.02, 0);
-      else if (o.streifen) zug(M.farbe(o.streifen), 0.05, 0.008, (a) => oben(a) * 0.5, (a) => oben(a) * 0.76, 0.008);
+      else if (o.streifen && o.mittelcockpit) zug(M.farbe(o.streifen), 0.05, 0.008, (a) => oben(a) * 0.5, (a) => oben(a) * 0.76, 0.008);
     }
     t.kasten(wand, 0.03, f - boden, 2 * pw, x0 + 0.01, (f + boden) / 2, 0);
     // Besanmast bis auf den Plichtboden

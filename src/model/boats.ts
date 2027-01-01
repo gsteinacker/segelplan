@@ -110,12 +110,16 @@ export const BOATS: BoatPreset[] = [
     name: 'Contessa 32',
     year: '1971',
     designer: 'David Sadler',
-    source: 'Richtwerte; Kiellänge geschätzt',
-    note: 'Seegängige Toppslup, Kurzkiel mit Skeg-Ruder.',
+    source: 'Richtwerte; Kiellänge geschätzt; Aussehen nach Riss und Fotos bei Yachtsnet',
+    note: 'Seegängige Toppslup, Kurzkiel mit Skeg-Ruder. Rund 750 Boote, die meisten von Jeremy Rogers in Lymington.',
     hull: {
       loa: 9.75, lwl: 7.32, beam: 2.9, bwl: 2.4, draft: 1.68, displacement: 4300, ballast: 1950,
-      freeboard: 0.95, keel: 'kurzkiel', kielSehne: 2.6, stern: 'spiegel', clrFromBow: 0.54, hullColor: '#1f3b63',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, streifen: '#e9e6dc', unterwasser: '#7a1c1c' },
+      freeboard: 0.95, keel: 'kurzkiel', kielSehne: 2.6, stern: 'spiegel', clrFromBow: 0.54, hullColor: '#1d2f5e',
+      // Kajüte, Fenster und Plicht aus dem Seitenriss bei Yachtsnet abgegriffen, Aussehen nach Fotos von fünf Booten (Januar 2027)
+      optik: { form: { steven: 1.53, stevenform: 1.15, schaerfe: 0.85, heck: 0.78, heckbreite: 0.46, heckhoehe: 0.42, spiegel: 0.34 },
+        rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true, streifen: '#e9e6dc', streifenLage: [0.14, 0.165], unterwasser: '#7a1c1c',
+        kajuete: { von: 0.222, schraege: 0.75, hoehe: 0.82, fenster: [[0.292, 0.32], [0.366, 0.34], [0.503, 0.56], [0.612, 0.56]], luken: [[0.33, 0.5]] }, plicht: [0.704, 0.89], suell: 0.24, scheuerleiste: 0, sprayhood: '#1f4a94',
+      },
       sectionFullness: 2.1,
     },
     rig: {

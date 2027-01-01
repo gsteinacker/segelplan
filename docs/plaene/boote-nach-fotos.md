@@ -1,6 +1,6 @@
 # Fahrboote nach Fotos
 
-Stand 2027-01-01. In Arbeit: 2 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
+Stand 2027-01-01. In Arbeit: 3 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
 
 **Ziel:** Alle 14 Boote, die man fahren kann, sollen ihrem Vorbild so ähnlich sehen wie die Auguste, die Sunbeam 40 und die Avenir. Diese drei waren zu Beginn fertig, **11 offen**.
 **Regeln:** ein Boot nach dem anderen, auch bei der Fotosuche. Je Boot ein Commit. Eine gemeinsame Neuigkeit für alle am Ende.
@@ -20,7 +20,7 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 |---|---|---|---|---|
 | 1 ✓ | Vindö 50 Slup → **Vindö 40** | Vindö 40, 1970 bis 1982 (Wunsch: eine kleinere Vindö) | fertig, siehe unten | mittel |
 | 2 ✓ | Hallberg-Rassy 352 | HR 352, 1978 | feste Windschutzscheibe, Achterkajüte, Rumpffenster, blauer Streifen, Fußreling | mittel |
-| 3 | Contessa 32 | Contessa 32, 1971 | flache lange Kajüte, eingezogenes Heck, kleine Plicht, Steuerung | mittel |
+| 3 ✓ | Contessa 32 | Contessa 32, 1971 | flache lange Kajüte, eingezogenes Heck, kleine Plicht, Steuerung | mittel |
 | 4 | Fellowship 28 | Fellowship 28, 1976 | Stufe und Fenster der Kajüte, Plicht, Farben | mittel |
 | 5 | Folkeboot | Nordisches Folkeboot aus Holz | Klinkerplanken, kurze Kajüte, offene Plicht, Spiegel, Ruder, Holzmast | mittel |
 | 6 | Sun Odyssey 349 | SO 349, 2014 | Steven, Kimmkante, offenes Heck mit Badeplattform, Fensterband, ein oder zwei Räder | groß |
@@ -46,6 +46,10 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 
 - Wunsch des Eigners: Steven, Überhänge, Zulauf und Spiegel sollen stimmen. Neuer Baustein `form` in `optik`, nur für die Darstellung; Physik, Klampen und Kollisionsumriss bleiben (ADR 0024).
 - Werte aus Segelrissen (Vindö 40, HR 352, Contessa 32, Hanse 388, X-35) abgegriffen, sonst nach Seitenfotos geschätzt.
+
+### Contessa 32 (fertig)
+
+- Nur Aussehen. Quellen (1. Januar 2027): [Yachtsnet mit Riss und Fotos](https://www.yachtsnet.co.uk/archives/contessa-32/contessa-32.htm), [Jeremy Rogers](https://www.jeremyrogers.co.uk/contessa-32/).
 
 ### Hanse 342 und X-35
 
@@ -101,7 +105,7 @@ Der Text wird am Ende an das angepasst, was wirklich gebaut ist.
 
 - [x] 1 Vindö 40 (bisher Vindö 50 Slup)
 - [x] 2 Hallberg-Rassy 352
-- [ ] 3 Contessa 32
+- [x] 3 Contessa 32
 - [ ] 4 Fellowship 28
 - [ ] 5 Folkeboot
 - [ ] 6 Sun Odyssey 349
