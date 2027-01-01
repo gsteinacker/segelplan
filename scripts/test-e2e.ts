@@ -2751,8 +2751,8 @@ const TESTS: Record<string, () => Promise<void>> = {
       await klick('[data-revier=suedsee]');
       await page.waitForSelector('.sb-grosskarte .rk-punkt');
       const r = await page.evaluate(() => ({ punkte: document.querySelectorAll('.sb-grosskarte .rk-punkt').length, bilder: [...document.querySelectorAll<HTMLElement>('#startbild .sb-raster .sb-k')].filter((k) => k.querySelector('img')).length, plaetze: document.querySelectorAll('.sb-blatt .sb-platz').length, mehrere: document.querySelectorAll('.sb-blatt .sb-plaetze').length }));
-      // Orte mit mehreren Liegeplätzen stehen einmal da; zusammen sind es so viele Häfen wie früher
-      ok(r.punkte >= 15 && r.bilder === r.punkte && r.punkte - r.mehrere + r.plaetze >= 18, `${wo}: Revier mit ${r.punkte} Punkten, ${r.bilder} Bildern und ${r.plaetze} Liegeplätzen an ${r.mehrere} Orten`);
+      // Orte mit mehreren Kais stehen einmal da, ohne Knöpfe je Liegeplatz (die Kais zeigt hafenKais); Knöpfe nur, wo ein Ort getrennte Liegeplätze hat
+      ok(r.punkte >= 15 && r.bilder === r.punkte && r.plaetze >= 2 * r.mehrere, `${wo}: Revier mit ${r.punkte} Punkten, ${r.bilder} Bildern und ${r.plaetze} Liegeplätzen an ${r.mehrere} Orten`);
       await klick('#startbild .sb-raster [data-hafen=birkholm]'); await bereit();
       const imHafen = await spiel();
       ok(imHafen.hafen === 'birkholm' && !imHafen.offen && !imHafen.faehrt, `${wo}: Hafen gewählt, Leiste wartet`);
