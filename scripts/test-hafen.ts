@@ -510,6 +510,21 @@ if (dran()) {
     `${fehler ?? 'fällt'} in ${tiefe} m, ${gelaufen.toFixed(0)} m gesteckt, Boot nach ${weg.toFixed(1)} m gehalten, slippt ${slippt.toFixed(0)} s`);
 }
 
+// Bug am Fels (ADR 0051): Die Crew steigt über den Bug auf den Fels, setzt je Seite einen Schärenhaken schräg voraus und kommt wieder an Bord
+if (dran()) {
+  const bug = -140 + p.loa / 2, fels = { pts: [[-20, bug + 0.6], [20, bug + 0.6], [20, bug + 30], [-20, bug + 30]] as [number, number][], closed: true, kind: 'kai' as const, fels: true as const };
+  const hf = { ...h, land: [fels], obstacles: [fels], points: [] }, s = initialState(0, -140, Math.PI / 2);
+  const m = new Mooring(p, hf, 2); m.reset(hf.tasks.frei, s, 2);
+  m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest');
+  for (let t = 0; t < 60 && !(m.lines['vor-bb'].att && m.lines['vor-stb'].att); t += 1 / 20) m.update(1 / 20);
+  const hk = (['vor-bb', 'vor-stb'] as const).map((id) => m.lines[id].anchor), an = m.crew.filter((c) => !c.aboard).length;
+  const schraeg = hk.every((a, i) => a && a.kind === 'haken' && a.y > bug + 1 && (i === 0 ? a.x < -1 : a.x > 1));
+  m.crew.forEach((c, i) => { if (!c.aboard) m.crewCommand(i); });
+  for (let t = 0; t < 30 && !m.allAboard(); t += 1 / 20) m.update(1 / 20);
+  report('Bug am Fels', schraeg && an >= 1 && m.allAboard() && m.hakenImFels().length === 2,
+    `Haken ${hk.map((a) => (a ? `${a.kind} ${a.x.toFixed(1)}/${(a.y - bug).toFixed(1)}` : '–')).join(', ')}, ${an} an Land, danach ${m.allAboard() ? 'alle an Bord' : 'nicht alle an Bord'}`);
+}
+
 // Lektionen unter Motor: Die Vorführung kommt bis zum Ende, ohne Leine in der Schraube
 {
   const alle = HARBOR_LESSONS.filter((l) => !l.setup.sails && !l.setup.mob);

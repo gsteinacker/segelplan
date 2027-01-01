@@ -189,6 +189,23 @@ try {
         S.camera.position.set(s.x + 14 * c - 16 * q, 13, -(s.y + 14 * q + 16 * c)); S.controls.target.set(s.x - 12 * c, 0, -(s.y - 12 * q)); });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
     } },
+    // Übungsschäre (Schalter fels): Bug am Fels, zwei Schärenhaken, Heckanker achteraus
+    { name: 'schaere', pfad: 'hafenkino/?boot=auguste&hafen=schaere&zeit=tag&probe=fels', tun: async (p) => {
+      await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' })); await los(p);
+      await p.evaluate(async () => {
+        const H = (window as any).__hafen, m = H.mooring, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), L = H.st.boat.hull.loa;
+        H.setTask('frei'); H.st.windKn = 4; H.setPaused(false); await warte(0.5);
+        Object.assign(H.sim, { x: 2, y: -140, psi: -Math.PI / 2, u: 0.5, v: 0, r: 0 }); await warte(0.3);
+        m.command('heckanker', 'fest');
+        let y = -140; while (m.nearestLand(...m.toWorld(L / 2, 0)).d > 0.5 && y > -175) { y -= 0.1; Object.assign(H.sim, { y, u: 0, v: 0, r: 0 }); }
+        await warte(0.5); m.belay('heckanker'); m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest'); H.test.warp = 4;
+        for (let i = 0; i < 200 && !(m.lines['vor-bb'].att && m.lines['vor-stb'].att); i++) { Object.assign(H.sim, { y, u: 0, v: 0, r: 0 }); await warte(0.1); }
+        H.test.warp = 1; await warte(1);
+        H.setPaused(true); H.setCam('frei'); const S = H.stage, s = H.sim; S.controls.enableDamping = false; S.controls.minDistance = 0; S.controls.maxDistance = 1e4; S.controls.maxPolarAngle = Math.PI;
+        S.camera.position.set(s.x + 14, 7, -(s.y + 12)); S.controls.target.set(s.x - 1, 1, -(s.y - 6));
+      });
+      await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
+    } },
     // Auguste im 2. Reff bei 24 kn hoch am Wind, von Lee
     { name: 'reffen', pfad: 'hafenkino/?boot=auguste&hafen=ochseninseln&zeit=tag&stelle=300,-600,150,5&wind=24,300&segel=1', tun: async (p) => {
       await los(p); await sleep(500);

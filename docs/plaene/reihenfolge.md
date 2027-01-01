@@ -334,7 +334,10 @@ Halbfertig und ungeprüft, nicht übernommen: `segelplan-fotos-dk` (nächster Ha
 - [ ] **H24 Fahrboote nach Fotos** (Wunsch vom 2027-01-01): alle 11 übrigen Boote so nah am Vorbild wie Auguste und Sunbeam 40, Boot für Boot ([Plan und Stand](boote-nach-fotos.md)). Fertig: Vindö 40.
 - [ ] **H25 Bug am Fels mit Heckanker** (für Q3b, [ADR 0051](../adr/0051-bug-am-fels-mit-heckanker.md)): Heckanker, Felsufer, Schärenhaken, Crew steigt über den Bug und sucht die Stellen selbst.
   Zuerst Übungsbucht in Fördeby hinter einem Schalter, Aufgaben „Am Fels festmachen“ und „Vom Fels ablegen“.
-  Fertig (Schalter `fels`): Heckanker (40 m Leine, 60 % Haltekraft, Tiefe am Wurfort). Offen: Felsufer, Schärenhaken, Überstieg, Übungsbucht, Aufgaben.
+  Fertig (Schalter `fels`): Heckanker (40 m Leine, 60 % Haltekraft, Tiefe am Wurfort); Felsufer (`Obstacle.fels`, Höhe aus `src/hafen/fels.ts`),
+  Schärenhaken von der Crew gesucht (3,5 m voraus, 2,5 m außen, gut 1 m hinter der Kante), Überstieg über den Bug hin und zurück,
+  Übungsschäre `?hafen=schaere&probe=fels` südlich von Fördeby. Offen: Fels sieht noch zu glatt und einfarbig aus (Bild `neues/schaere`),
+  Kiel und Tiefe am Fels, Bugstoß am Fels als Schaden, Aufgaben „Am Fels festmachen“ und „Vom Fels ablegen“ mit Bewertung, Kiefern und Bootshaus auf der Schäre.
 - [ ] **H26 Längsseits an senkrechter Felswand** (später, nach H25): Haken oder Ringe in der Wand, Tiefe bis an den Fels.
 
 ## I. Üben: Lektionen und Vorführungen

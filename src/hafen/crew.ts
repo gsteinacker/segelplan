@@ -502,7 +502,7 @@ export class Mooring {
     const [gx, gy] = art === 'dalben' && l.def.side ? welt(cx + Math.sign(cx), cy) : welt(cx + ix, cy + iy * l.side);
     const [wx, wy] = welt(cx, cy);
     let best: ShorePoint | null = null, bd = Infinity;
-    for (const pt of this.h.points) {
+    for (const pt of pilesOnly === true ? this.h.points : [...this.h.points, ...this.felsHaken(l, welt, cx, cy, iy)]) {
       // „vom Boot aus“: Dalben (Lasso) und Bojen (Bootshaken); sonst Festpunkte an Land
       const fromBoat = isFromBoat(pt);
       // Bügel am Ausleger: für Leinen von der Seite und vom Ende, das vom Steg weg zeigt; am anderen Ende steigt man auf den Steg
@@ -521,9 +521,35 @@ export class Mooring {
     return best;
   }
 
-  /** führt die Leine über Land? Erlaubt ist nur das letzte Stück zu einem Festpunkt nahe der Kante. */
+  /** Schärenhaken, je Stelle einmal angelegt: Das Boot liegt mit dem Bug am Fels, die Vorleinen gehen schräg nach vorn und außen
+   *  (Faustregel 30–45°), der Haken sitzt einen guten Meter hinter der Kante in einem Spalt (Modell, ADR 0051) */
+  private haken = new Map<string, ShorePoint>();
+  private felsHaken(l: LineState, welt: (x: number, y: number) => [number, number], cx: number, cy: number, iy: number): ShorePoint[] {
+    const fels = this.h.land.filter((o) => o.fels);
+    if (!fels.length || l.def.cleat !== 'bug') return [];
+    const [gx, gy] = welt(cx + 3.5, cy + Math.max(2.5, iy) * l.side);
+    let best: { o: (typeof fels)[number]; d: number; x: number; y: number } | null = null;
+    for (const o of fels) { const r = polyDist(o, gx, gy); if (!best || r.d < best.d) best = { o, ...r }; }
+    if (!best || best.d > MAX_LINE) return [];
+    let x = gx, y = gy;
+    if (best.d > 0) {
+      // außerhalb: vom nächsten Kantenpunkt 1,2 m weiter hinein
+      const ux = (best.x - gx) / best.d, uy = (best.y - gy) / best.d;
+      x = best.x + ux * 1.2; y = best.y + uy * 1.2;
+      if (polyDist(best.o, x, y).d > 0) return [];
+    }
+    const key = `${Math.round(x * 2)},${Math.round(y * 2)}`;
+    let h = this.haken.get(key);
+    if (!h) { h = { x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2, z: 0.5, kind: 'haken' }; this.haken.set(key, h); }
+    return [h];
+  }
+  /** gesetzte Schärenhaken (fürs Bild) */
+  hakenImFels(): ShorePoint[] { return Object.values(this.lines).flatMap((l) => (l.anchor?.kind === 'haken' ? [l.anchor] : [])); }
+
+  /** führt die Leine über Land? Erlaubt ist nur das letzte Stück zu einem Festpunkt nahe der Kante. Über Fels darf sie liegen */
   private crossesLand(x0: number, y0: number, x1: number, y1: number): boolean {
     for (const o of this.h.land) {
+      if (o.fels) continue;
       const n = o.pts.length;
       for (let i = 0; i < n; i++) {
         const [ax, ay] = o.pts[i], [bx, by] = o.pts[(i + 1) % n];
@@ -1474,10 +1500,12 @@ export class Mooring {
         const score = Math.max(0, gap - 0.5) * 20 + Math.hypot(wx - c.wx, wy - c.wy) * 0.1;
         if (score < bestScore) { bestScore = score; best = { x, side, d: Math.hypot(wx - c.wx, wy - c.wy), wx, wy }; }
       }
-      // liegt das Boot mit dem Heck zum Steg (Muring), steigt man über den Spiegel
+      // liegt das Boot mit dem Heck zum Steg (Muring), steigt man über den Spiegel, mit dem Bug am Fels über den Bugkorb
       if (this.nearestLand(best.wx, best.wy).d > STEP_GAP) {
-        const [wx, wy] = this.toWorld(-L / 2, 0);
-        if (this.nearestLand(wx, wy).d <= STEP_GAP) best = { x: -0.45 * L, side: best.side, d: Math.hypot(wx - c.wx, wy - c.wy), wx, wy };
+        for (const e of [-1, 1]) {
+          const [wx, wy] = this.toWorld((e * L) / 2, 0);
+          if (this.nearestLand(wx, wy).d <= STEP_GAP) { best = { x: e * 0.45 * L, side: best.side, d: Math.hypot(wx - c.wx, wy - c.wy), wx, wy }; break; }
+        }
       }
       if (j.phase === 'gehen' || j.phase === 'warten') {
         const n = this.nearestLand(best.wx, best.wy);

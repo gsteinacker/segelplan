@@ -3198,6 +3198,11 @@ const TESTS: Record<string, () => Promise<void>> = {
       });
       if (probe === '-fels') ok(!r.da, `Heckanker aus: nicht im Decksplan (${JSON.stringify(r)})`);
       else ok(r.da && r.knopf === 'fallen' && r.laeuft && r.fest && !r.bug, `Heckanker an: fällt, läuft aus, belegt (${JSON.stringify(r)})`);
+      // Übungsschäre: nur mit Schalter, sonst der Übungshafen
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=schaere`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
+      const fels = await page.evaluate(() => { const H = (window as any).__hafen; return { id: H.mooring.h.id, fels: !!H.stage.scene.getObjectByName('fels') }; });
+      ok(probe === 'fels' ? fels.id === 'schaere' && fels.fels : fels.id === 'uebung' && !fels.fels, `Übungsschäre ${probe}: ${JSON.stringify(fels)}`);
       ok(!errors.length, `Heckanker ${probe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
     }));

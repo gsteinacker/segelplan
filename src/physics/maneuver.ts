@@ -62,7 +62,7 @@ export interface Environment {
 }
 
 /** Hindernis als Polygonzug (Kaimauer, Steg, Dalben) in Weltkoordinaten */
-export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje'; /** Ausleger auf Schwimmern: gibt nach (ADR 0045) */ weich?: true }
+export interface Obstacle { pts: [number, number][]; closed: boolean; kind: 'kai' | 'steg' | 'dalbe' | 'boot' | 'boje'; /** Ausleger auf Schwimmern: gibt nach (ADR 0045) */ weich?: true; /** Felsufer der Schären: begehbar, Leinen an Schärenhaken (ADR 0051) */ fels?: true }
 
 export interface ManeuverParams {
   boat: BoatPreset;

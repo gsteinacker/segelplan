@@ -8,6 +8,7 @@ import type { StauPlan } from './brueckenstau';
 import type { Land } from '../view/flagge';
 import type { Fahrweg } from './verkehr';
 import type { Kennung } from '../model/kennung';
+import { felsInsel, type Fels } from './fels';
 import type { BoatPreset } from '../model/types';
 import { findBoat } from '../model/boats';
 import type { ManeuverState, Obstacle } from '../physics/maneuver';
@@ -200,7 +201,7 @@ export function promenadenPfaehle(linien: [number, number][][]): [number, number
 }
 /** steht fest (Kaimauer, Land, Dalbe) und sinkt im Bild mit dem Wasserstand; Klampen, Bojen und niedrige Poller auf Schwimmstegen gehen mit dem Wasser */
 export const amFesten = (pt: ShorePoint) => pt.kind === 'dalbe' || (pt.kind === 'poller' && pt.z >= 1.2);
-export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** steht am bebauten Stadtkai: Dort ist gepflastert */ kai?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
+export interface ShorePoint { x: number; y: number; z: number; kind: 'poller' | 'klampe' | 'dalbe' | 'boje' | 'buegel' | 'anker' | 'muring' | 'haken'; /** Poller, den die Promenade zeichnet */ pfahl?: true; /** steht am bebauten Stadtkai: Dort ist gepflastert */ kai?: true; /** Klampe auf einem Nachbarboot (Päckchen) */ boot?: true; /** Klampe: Richtung längs zur Kante (rad) */ dir?: number }
 
 /** Leinen am eigenen Boot (siehe crew.ts) */
 export type LineId = 'vor-bb' | 'vor-stb' | 'mittel-bb' | 'mittel-stb' | 'achter-bb' | 'achter-stb' | 'vorspring' | 'achterspring' | 'vorspring2' | 'achterspring2' | 'bucht' | 'bucht2' | 'buchtvorn' | 'buchtvorn2' | 'anker' | 'heckanker' | 'muring';
@@ -435,6 +436,8 @@ export interface Harbor {
   naturufer?: boolean;
   /** erfundener Ort um den Übungshafen (view/foerdeby.ts), nur Bild */
   ort?: 'foerdeby';
+  /** Felsufer der Schären, begehbar (ADR 0051) */
+  felsen?: Fels[];
   /** Fördeby liegt verschoben, mit Rinne für Schleuse und Kanal; ohne Angabe ist der Ort der Übungshafen selbst */
   ortLage?: OrtLage;
   buildings: Haus[];  // pts gesetzt: Umriss mit Flachdach
@@ -473,7 +476,10 @@ export function nachbarKlampen(b: BoatPreset): [number, number][] {
 }
 
 /** `ausleger`: der Übungssteg mit Auslegern statt Dalben, je zwei Boote zwischen zweien (ADR 0045) */
-export function buildHarbor(own: BoatPreset, ausleger = false): Harbor {
+/** Übungsschäre vor Fördeby (ADR 0051, Schalter „fels“): Granitinsel südlich der Einfahrt */
+export const UEBUNG_SCHAERE = felsInsel(0, ENTRANCE_Y - 120, 22, 13, 0.12, 3.5);
+
+export function buildHarbor(own: BoatPreset, ausleger = false, schaere = false): Harbor {
   const loa = own.hull.loa, beam = own.hull.beam;
   const blocks: Harbor['blocks'] = [
     { kind: 'kai', x0: -75, y0: QUAY_Y, x1: 75, y1: QUAY_Y + 12 },          // Kaimauer
@@ -485,6 +491,7 @@ export function buildHarbor(own: BoatPreset, ausleger = false): Harbor {
   ];
   const obstacles: Obstacle[] = blocks.map((b) => ({ pts: rect(b.x0, b.y0, b.x1, b.y1), closed: true, kind: b.kind }));
   const land = obstacles.slice();
+  if (schaere) { const fels: Obstacle = { pts: UEBUNG_SCHAERE.pts, closed: true, kind: 'kai', fels: true }; obstacles.push(fels); land.push(fels); }
   // Gebäude auf dem Kai und am Stegkopf (Höhe in m)
   const buildings: Harbor['buildings'] = [
     { x0: -62, y0: QUAY_Y + 5, x1: -34, y1: QUAY_Y + 11.5, h: 9, color: '#b5553c', roof: '#5b6670' },   // Lagerhalle
@@ -636,7 +643,13 @@ export function buildHarbor(own: BoatPreset, ausleger = false): Harbor {
       done: (s) => s.y < ENTRANCE_Y - 10,
       stop: false,
     },
-    frei: {
+    frei: schaere ? {
+      id: 'frei', title: 'Mit dem Bug an den Fels',
+      text: 'Übungsschäre, erfunden. Fahr langsam auf den Fels zu und wirf ein bis zwei Bootslängen vorher den Heckanker. Seine Leine läuft aus, während du heranfährst. Am Fels steigt die Crew über den Bug, schlägt Schärenhaken in den Fels und belegt die Vorleinen. Dann den Heckanker belegen und dichtholen, bis der Bug frei vom Fels liegt.',
+      start: initialState(0, ENTRANCE_Y - 45, -Math.PI / 2),
+      done: () => false,
+      stop: false,
+    } : {
       id: 'frei', title: 'Freies Fahren',
       text: 'Ohne Aufgabe: Probier aus, wie das Boot auf Ruder, Gas und Wind reagiert, z. B. den Radeffekt beim Rückwärtsfahren oder wie weit das Boot aufstoppt.',
       start: basin,
@@ -652,9 +665,10 @@ export function buildHarbor(own: BoatPreset, ausleger = false): Harbor {
       needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
   }
   return {
-    id: ausleger ? 'schwimmsteg' : 'uebung', name: ausleger ? 'Übungssteg' : 'Fördeby (Übungshafen)', available: ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
+    id: schaere ? 'schaere' : ausleger ? 'schwimmsteg' : 'uebung', name: schaere ? 'Fördeby (Übungsschäre)' : ausleger ? 'Übungssteg' : 'Fördeby (Übungshafen)', available: schaere ? ['frei'] : ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
+    ...(schaere ? { felsen: [UEBUNG_SCHAERE] } : {}),
     areas: [], marks: [], // Süden offen bis auf die Übungsfläche vor dem Hafen (Start unter Segeln, Segel-Lektionen)
-    bounds: { x0: -75, y0: ENTRANCE_Y - 140, x1: 75, y1: QUAY_Y + 12 },
+    bounds: { x0: -75, y0: ENTRANCE_Y - (schaere ? 160 : 140), x1: 75, y1: QUAY_Y + 12 },
     obstacles, neighbors, piles, buoys, points, land, shelters, buildings, blocks, tasks, ort: 'foerdeby',
     ...(ausleger ? { ausleger: arme, fuehrung: [2, 12, 22].map((y) => ({ x: STEG_X + 2.45, y })) } : {}),
     feuer: UEBUNG_FEUER, laternen: [-69, -48, -17, 4, 25, 46, 69].map((x) => [x, QUAY_Y + 2]),

@@ -64,6 +64,13 @@ export class MooringView {
       }
       this.boatGroup().add(this.cleats);
     }
+    // Schärenhaken (ADR 0051): Keil im Felsspalt mit Ring, höchstens zwei gleichzeitig
+    const stahl = new THREE.MeshStandardMaterial({ color: '#8d959c', metalness: 0.6, roughness: 0.45 });
+    this.haken = [0, 1].map(() => {
+      const g = new THREE.Group(), keil = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.28, 6), stahl), ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 5, 12), stahl);
+      keil.rotation.z = 0.35; keil.position.y = 0.06; ring.position.set(0.05, 0.19, 0);
+      g.add(keil, ring); g.visible = false; this.group.add(g); return g;
+    });
     for (const id of Object.keys(m.lines)) {
       const line = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: C_SLACK.clone(), roughness: 0.7 }));
       line.castShadow = true;
@@ -89,7 +96,10 @@ export class MooringView {
 
   /** Höhe eines Festpunkts im Bild (Tide, Schleuse): Festes sinkt mit dem Wasser unter dem Boot, Schwimmendes liegt auf seinem Wasser */
   bildHoehe: (pt: ShorePoint) => number = (pt) => pt.z;
+  private haken: THREE.Group[] = [];
   update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number, sitzen = false) {
+    const gesetzt = m.hakenImFels();
+    this.haken.forEach((g, i) => { const h = gesetzt[i]; g.visible = !!h; if (h) g.position.set(h.x, landZ(h.x, h.y), -h.y); });
     const c = Math.cos(s.psi), n = Math.sin(s.psi);
     const L = boat.hull.loa;
     const deckAt = (bx: number) => deckHeight(boat, L / 2 - bx);
@@ -112,7 +122,7 @@ export class MooringView {
       if (!att || !l.anchor) continue;
       const ax = s.x + att.bx * c - att.by * n, ay = s.y + att.bx * n + att.by * c;
       const p0 = new THREE.Vector3(ax, deckAt(att.bx) + 0.12, -ay);
-      const p1 = new THREE.Vector3(att.ax, this.bildHoehe(l.anchor), -att.ay);
+      const p1 = new THREE.Vector3(att.ax, l.anchor.kind === 'haken' ? landZ(att.ax, att.ay) + 0.2 : this.bildHoehe(l.anchor), -att.ay);
       const legs: [THREE.Vector3, THREE.Vector3][] = [[p0, p1]];
       if (att.b2) {
         const bx = s.x + att.b2[0] * c - att.b2[1] * n, by = s.y + att.b2[0] * n + att.b2[1] * c;

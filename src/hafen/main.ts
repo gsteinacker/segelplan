@@ -14,6 +14,7 @@ import { bootsName, buildMooredBoat, eigenerName, HarborView, placeBoat, Track }
 import { disposeGroup, RigView } from '../view/rigView';
 import { el, section, segmented, toggle } from '../ui/controls';
 import { amFesten, ausDybdemodel, ausRws, buildHarbor, depthAt, ENTRANCE_Y, QUAY_Y, UEBUNG_MOLE, type Harbor, type LineId, type ShorePoint, type TaskId } from './harbor';
+import { felsHoehe } from './fels';
 import { istAnker, LINE_DEFS, linesDone, mindestKette, Mooring, type LineState, zugWort } from './crew';
 import { decksplan, type Landlage, type Leinenzustand, type PlanLeine, type PlanPerson } from './decksplan';
 import { MooringView } from '../view/mooringView';
@@ -104,7 +105,7 @@ const st = {
   task: ((params.get('aufgabe') as TaskId) || 'frei') as TaskId,
   /** 'uebung' oder die id eines echten Hafenplans */
   belegung: belegungAusAdresse(params.get('belegung')),
-  harbor: params.get('hafen')?.startsWith('schleuse') ? 'schleuse' : PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
+  harbor: params.get('hafen')?.startsWith('schleuse') ? 'schleuse' : params.get('hafen') === 'schaere' && an('fels') ? 'schaere' : PLANS.some((p) => p.id === params.get('hafen')) ? params.get('hafen')! : 'uebung',
   windKn: 8,
   windFromDeg: 270,   // nautisch: aus West
   gust: 0.2,
@@ -174,7 +175,7 @@ function applySails() {
 const haefen = new Map<string, Harbor>();
 function hafenFuer(id: string, bootId: string, belegung: Belegung = 'normal'): Harbor {
   const key = `${id}/${bootId}/${belegung}`, b = findBoat(bootId, HARBOR_BOATS)!, plan = PLANS.find((p) => p.id === id);
-  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : istSchleuse(id) ? uebungsschleuse(b, SCHLEUSEN[id].ab, SCHLEUSEN[id].hub) : buildHarbor(b, id === 'schwimmsteg'));
+  if (!haefen.has(key)) haefen.set(key, plan ? buildPlanHarbor(b, plan, belegung) : istSchleuse(id) ? uebungsschleuse(b, SCHLEUSEN[id].ab, SCHLEUSEN[id].hub) : buildHarbor(b, id === 'schwimmsteg', id === 'schaere'));
   return haefen.get(key)!;
 }
 // nur der gewählte Hafen wird geladen (ADR 0030); klappt das nicht, geht es im Übungshafen los
@@ -348,6 +349,7 @@ gaugeCanvas.addEventListener('pointerup', endGaugeDrag);
 gaugeCanvas.addEventListener('pointercancel', endGaugeDrag);
 /** Höhe des Lands an einer Stelle (Steg niedriger als Kai) */
 function landZ(x: number, y: number) {
+  for (const f of harbor.felsen ?? []) { const z = felsHoehe(f, x, y); if (z !== null && z > -0.2) return z + 0.03; }
   if (harbor.areas.length) {
     // Stege zuerst (liegen über dem Wasser, oft neben dem Land)
     const a = harbor.areas.find((ar) => ar.kind === 'steg' && pointIn(ar.pts, x, y)) ?? harbor.areas.find((ar) => pointIn(ar.pts, x, y));
@@ -1911,7 +1913,7 @@ function waehleLeine(id: LineId | null, ausDemBild = false) {
 // Festpunkt in der 3D-Ansicht wählen: alle erreichbaren Punkte bekommen einen Ring, der Klick nimmt den nächsten
 let aiming: LineId | null = null;
 let aimCands: ShorePoint[] = [];
-const KIND_LABEL: Record<ShorePoint['kind'], string> = { dalbe: 'Dalben', klampe: 'Klampe', poller: 'Poller', boje: 'Boje', buegel: 'Ausleger', anker: 'Anker', muring: 'Muring' };
+const KIND_LABEL: Record<ShorePoint['kind'], string> = { dalbe: 'Dalben', klampe: 'Klampe', poller: 'Poller', boje: 'Boje', buegel: 'Ausleger', anker: 'Anker', muring: 'Muring', haken: 'Schärenhaken' };
 const aimMarker = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.12, 8, 28), new THREE.MeshBasicMaterial({ color: '#ffd23f', depthTest: false }));
 aimMarker.rotation.x = -Math.PI / 2; aimMarker.renderOrder = 10; aimMarker.visible = false;
 stage.scene.add(aimMarker);
