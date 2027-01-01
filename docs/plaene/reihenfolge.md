@@ -46,6 +46,7 @@ Ein Link stellt den Schalter nur auf diesem Gerät um, der Browser merkt es sich
 | Schalter | Was | Ein | Aus | Entscheidet |
 |---|---|---|---|---|
 | `enno` (aus, seit 2027-01-01) | In den Übungen leuchtet die Stelle zum Antippen (Leine, „aufnehmen“, Neutral, Rettungsring). Nach einem Fehler oder über ⋯ geht es ab dem letzten Schritt weiter: Das Boot fährt die Schritte davor im Zeitraffer, dann übernimmt man (O3, O14). Gut zu sehen in „An die Muring“ | [lokal](http://localhost:5173/hafenkino/?probe=enno), [live](https://auguste-von-orust.de/hafenkino/?probe=enno) | [lokal](http://localhost:5173/hafenkino/?probe=-enno), [live](https://auguste-von-orust.de/hafenkino/?probe=-enno) | Eigner, spätestens 2027-01-31 |
+| `bootreihe` (aus, seit 2027-01-01) | Startseite: Reihe „Dein Boot“ nach „Lernen mit Enno“. Antippen wählt das Boot, man bleibt auf der Startseite | [lokal](http://localhost:5173/hafenkino/?probe=bootreihe), [live](https://auguste-von-orust.de/hafenkino/?probe=bootreihe) | [lokal](http://localhost:5173/hafenkino/?probe=-bootreihe), [live](https://auguste-von-orust.de/hafenkino/?probe=-bootreihe) | Eigner |
 
 Die lokalen Links brauchen den laufenden Entwicklungsserver (`npm run dev`). Hafennamen in den Punkten führen zum Hafen auf der Webseite.
 

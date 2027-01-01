@@ -2232,6 +2232,33 @@ const TESTS: Record<string, () => Promise<void>> = {
       await ctx.close();
     }
   },
+  async hafenBootreihe() {
+    // Schalter bootreihe: aus keine Reihe; an steht das gewählte Boot vorn, Antippen wählt und bleibt auf der Startseite, „Alle“ führt zur Bootsseite
+    const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+    const auf = async (probe: string) => {
+      await page.goto(`${base}hafenkino/?probe=${probe}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden') && !!document.querySelector('#startbild .sb-revier'), { timeout: 60000, polling: 200 });
+    };
+    await auf('-bootreihe');
+    ok(await page.evaluate(() => !document.querySelector('.sb-bootreihe')), 'Schalter aus: keine Bootsreihe');
+    await auf('bootreihe');
+    const lies = () => page.evaluate(() => { const r = document.querySelector<HTMLElement>('.sb-bootreihe')!, k = [...r.querySelectorAll<HTMLElement>('[data-boot]')];
+      return { boote: k.map((x) => x.dataset.boot!), an: k.filter((x) => x.classList.contains('an')).map((x) => x.dataset.boot!), wahl: (window as any).__hafen.leiste.wahl.boot as string, offen: !document.getElementById('startbild')!.hidden, oben: document.getElementById('startbild')!.scrollTop, breiter: document.documentElement.scrollWidth - innerWidth }; });
+    const vor = await lies();
+    ok(vor.boote.length === 8 && vor.an.join() === vor.boote[0] && vor.an[0] === vor.wahl && vor.breiter <= 0, `acht Boote, das gewählte vorn (${JSON.stringify(vor)})`);
+    await page.evaluate(() => { document.querySelector('.sb-bootreihe')!.scrollIntoView({ block: 'center' }); });
+    const oben = (await lies()).oben;
+    await page.evaluate(() => document.querySelector<HTMLElement>('.sb-bootreihe [data-boot=motorkreuzer34]')!.click());
+    const nach = await lies();
+    ok(nach.wahl === 'motorkreuzer34' && nach.an.join() === 'motorkreuzer34' && nach.boote.join() === vor.boote.join() && nach.offen && Math.abs(nach.oben - oben) < 3, `Antippen wählt, Reihe und Seite bleiben stehen (${JSON.stringify(nach)})`);
+    await page.evaluate(() => document.querySelector<HTMLElement>('.sb-bootreihe')!.previousElementSibling!.querySelector('button')!.click());
+    ok(await page.evaluate(() => document.getElementById('startbild')!.dataset.seite === 'boote' && !!document.querySelector('#startbild [data-boot=motorkreuzer34].an')), '„Alle“ zeigt alle Boote mit der neuen Wahl');
+    ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
+    await ctx.close();
+  },
   async hafenStartseiteNeu() {
     // Leiste der Segelschule (ohne Hilfe, mit Spende), Neuigkeiten als Reihe bzw. Kachel mit Blatt, Übungen und Törns in Reihen. 820 px (Tablet hochkant): Namen der Apps ganz zu lesen.
     // Das Logo im Spiel führt auf die Startseite

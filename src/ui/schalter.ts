@@ -14,6 +14,7 @@ export interface Schalter {
 }
 export const SCHALTER = {
   enno: { name: 'Segellehrer Enno: Die Stelle zum Antippen leuchtet, und man kann ab dem letzten Schritt neu beginnen', an: false, seit: '2027-01-01', ziel: '/hafenkino/' },
+  bootreihe: { name: 'Startseite im Hafenkino: Reihe „Dein Boot“ mit den Booten zur Auswahl', an: false, seit: '2027-01-01', ziel: '/hafenkino/' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
 const LISTE: Record<string, Schalter> = SCHALTER;

@@ -7,6 +7,7 @@ import { ZEIT_VORGABE, ZEITEN, alsZeit, zeitName, type Zeit } from '../view/tage
 import './startbild.css';
 import { el } from '../ui/controls';
 import { LINKS } from '../ui/links';
+import { an as schalterAn } from '../ui/schalter';
 import { findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset } from '../model/types';
 import { BELEGUNGEN } from './belegung';
@@ -77,6 +78,8 @@ const passt = (text: string, suche: string) => [true, false].some((l) => einfach
 
 // ── Boote ──
 const KLASSIKER = ['vindo50ketch', 'avenir', 'vindo40', 'folkeboot', 'contessa32', 'fellowship28', 'schoner'], ANDERS = ['performance36', 'motorkreuzer34'];
+/** Auswahl für die Startseite: möglichst verschieden; das gewählte Boot steht immer davor */
+const START_BOOTE = ['vindo50ketch', 'folkeboot', 'schoner', 'performance36', 'motorkreuzer34', 'hr352', 'so349', 'contessa32'];
 const bootsName = (b: BoatPreset) => (b.id === 'vindo50ketch' ? 'Auguste' : b.name.replace(' (generisch)', '').replace(/ \d\d ft/, '').replace(/^(Nordisches|Klassischer|Moderner) /, ''));
 /** für die Leiste und kleine Kacheln */
 const bootsKurz = (b: BoatPreset) => bootsName(b).replace('Hallberg-Rassy', 'HR').replace('Sun Odyssey', 'SO');
@@ -252,6 +255,22 @@ export function startbild(o: Opt): Startbild {
     kompakt.setAttribute('aria-haspopup', 'dialog');
     return [el('div', { class: 'sb-neubereich' }, ueber('Neu im Hafenkino', el('a', { href: LINKS.neuesAusHafen }, 'Alle Neuigkeiten ›')), reihe), kompakt];
   }
+  /** Reihenfolge bleibt beim Antippen stehen, damit die Kachel nicht unter dem Finger wegspringt */
+  let bootsFolge: string[] = [];
+  function bootBereich(): Node[] {
+    if (!schalterAn('bootreihe')) return [];
+    if (!bootsFolge.includes(L.wahl.boot)) bootsFolge = [...new Set([L.wahl.boot, ...START_BOOTE])].slice(0, 8);
+    const reihe = el('div', { class: 'sb-reihe sb-bootreihe' }, ...bootsFolge.map((id) => bootKachel(findBoat(id, HARBOR_BOATS)!, () => waehle(id))));
+    // neu zeichnen: Nicht jede Übung geht mit jedem Boot. Rollstand und Fokus bleiben
+    const waehle = (id: string) => {
+      const oben = root.scrollTop, links = reihe.scrollLeft;
+      L.aendere({ boot: id }); zeichneSeite(); root.scrollTop = oben;
+      const neu = root.querySelector<HTMLElement>('.sb-bootreihe'); if (neu) neu.scrollLeft = links;
+      neu?.querySelector<HTMLElement>(`[data-boot="${id}"]`)?.focus({ preventScroll: true });
+    };
+    const alle = knopf('sb-mehr', () => gehe({ art: 'boote' }), `Alle ${HARBOR_BOATS.length} ›`); alle.setAttribute('aria-label', `Alle ${HARBOR_BOATS.length} Boote`);
+    return [ueber('Dein Boot', alle), reihe];
+  }
   function seiteStart(): Node[] {
     const w = L.wahl, f = letzteFahrt(w), l = f?.modus === 'lektion' ? HARBOR_LESSONS.find((x) => x.id === f.lektion) : null, fertig = lektionenGeschafft(), sterne = lektionsSterne();
     const weiter = f ? kachel({ bild: HAFENBILD[l ? 'uebung' : f.hafen], cls: 'gross', zeit: l ? 'tag' : f.zeit, marke: 'Weiter', titel: l ? l.title : `Weiter in ${ohneArt(f.hafen)}`, unter: l ? 'Übung noch einmal' : `${bootsKurz(findBoat(f.boot, HARBOR_BOATS)!)} · ${f.windKn ? `${bft(f.windKn)} Bft` : 'kein Wind'} · ${zeitName(f.zeit)}` }, () => fahre(f, true)) : null;
@@ -286,6 +305,7 @@ export function startbild(o: Opt): Startbild {
     const { feld, gefunden, rest } = suchFeld(
       ...neuBereich(),
       ennoKopf, el('div', { class: 'sb-reihe sb-uebreihe' }, ...(ennoWeiter ? [ennoWeiter] : []), ...(fertig.size ? [] : [erste]), ...ennoKacheln),
+      ...bootBereich(),
       ueber('Üben in echten Häfen', mischeHaefen), haefen,
       ueber('Törns', mischen), toerns,
       ueber('Reviere', `${PLAENE()} Orte`), el('div', { class: 'sb-reviere' }, ...(reviere.length ? [...reviere.map(revierKachel), schule] : [el('p', { class: 'sb-hin' }, 'Karten werden geladen …')])),
