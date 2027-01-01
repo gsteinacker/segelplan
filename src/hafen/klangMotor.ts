@@ -54,7 +54,8 @@ export type Motorname = keyof typeof MOTOREN;
 
 /** Motor je Boot. Wo boats.ts die Maschine nennt, nach ihr; sonst nach Alter und Größe geschätzt */
 const JE_BOOT: Record<string, Motorname> = {
-  vindo50ketch: 'dreizylinderAlt', vindo50: 'dreizylinderAlt', // 30 PS, 1974 bis 1979
+  vindo50ketch: 'dreizylinderAlt', // 30 PS, 1979
+  vindo40: 'zweizylinder', // rund 25 PS, geschätzt
   folkeboot: 'einzylinder', contessa32: 'zweizylinder', avenir: 'zweizylinder',
   fellowship28: 'zweizylinder', // Volvo MD7 bzw. Yanmar 2GM20
   hr352: 'dreizylinderAlt', // Volvo 2003T

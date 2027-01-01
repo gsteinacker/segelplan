@@ -1181,7 +1181,7 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(errors.length === 0, `Marstal mit Steinmolen: ${errors[0] ?? 'ohne Fehler'}`);
     await page.goto(`${base}hafenkino/?boot=vindo50ketch`, { waitUntil: 'networkidle0' });
     await page.evaluate(() => { document.querySelector<HTMLElement>('#startdock .los')!.click(); });
-    for (const id of ['vindo50ketch', 'vindo50', 'folkeboot', 'contessa32', 'avenir', 'fellowship28', 'hr352', 'so349', 'sunbeam40', 'cruiser2005', 'cruiser2022', 'performance36', 'schoner', 'motorkreuzer34']) {
+    for (const id of ['vindo50ketch', 'vindo40', 'folkeboot', 'contessa32', 'avenir', 'fellowship28', 'hr352', 'so349', 'sunbeam40', 'cruiser2005', 'cruiser2022', 'performance36', 'schoner', 'motorkreuzer34']) {
       errors.length = 0;
       await page.evaluate((b) => (window as any).__hafen.setBoat(b), id);
       // zwei Bilder abwarten: Erst dann sind Segel und Fender des neuen Boots gestellt

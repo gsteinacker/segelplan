@@ -76,7 +76,7 @@ const einfach = (s: string, lang: boolean) => s.toLowerCase().replace(/ø|ö/g, 
 const passt = (text: string, suche: string) => [true, false].some((l) => einfach(text, l).includes(einfach(suche, l)) || einfach(text, l).includes(einfach(suche, !l)));
 
 // ── Boote ──
-const KLASSIKER = ['vindo50ketch', 'avenir', 'vindo50', 'folkeboot', 'contessa32', 'fellowship28', 'schoner'], ANDERS = ['performance36', 'motorkreuzer34'];
+const KLASSIKER = ['vindo50ketch', 'avenir', 'vindo40', 'folkeboot', 'contessa32', 'fellowship28', 'schoner'], ANDERS = ['performance36', 'motorkreuzer34'];
 const bootsName = (b: BoatPreset) => (b.id === 'vindo50ketch' ? 'Auguste' : b.name.replace(' (generisch)', '').replace(/ \d\d ft/, '').replace(/^(Nordisches|Klassischer|Moderner) /, ''));
 /** für die Leiste und kleine Kacheln */
 const bootsKurz = (b: BoatPreset) => bootsName(b).replace('Hallberg-Rassy', 'HR').replace('Sun Odyssey', 'SO').replace('Serien-Fahrtenyacht', 'Serienyacht');

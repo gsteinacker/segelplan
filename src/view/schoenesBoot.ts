@@ -348,7 +348,7 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
         const innen = p(i, 0).add(p(i, 2)).add(p(i + 1, 0)).add(p(i + 1, 2)).multiplyScalar(0.25);
         for (let k = 0; k < 4; k++) n.quad(p(i, k), p(i + 1, k), p(i + 1, (k + 1) % 4), p(i, (k + 1) % 4), innen);
       }
-      t.add(wand, n.geo());
+      if (!o.suell) t.add(wand, n.geo());
       if (o.band) {
         const m = new Netz(), p = (j: number, u: number) => { const a = pa0 + ((pa1 - pa0) * j) / 10; return v(X(a), an(a).f + 0.4 * u, s * (pw + 0.056 + 0.03 * u)); };
         for (let i = 0; i < 10; i++) m.quad(p(i, 0.25), p(i + 1, 0.25), p(i + 1, 0.8), p(i, 0.8), v(X(pa0), f, 0));
@@ -362,7 +362,21 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
         t.add(wand, fuss); t.add(M.chrom(), w);
       }
     }
-    t.kasten(wand, 0.035, f - boden + 0.14, 2 * pw + 0.1, x1 - 0.015, (f + boden) / 2 + 0.07, 0);
+    t.kasten(wand, 0.035, f - boden + (o.suell ? 0 : 0.14), 2 * pw + 0.1, x1 - 0.015, (f + boden) / 2 + (o.suell ? 0 : 0.07), 0);
+    if (o.suell) {
+      // Süll in einem Zug um die Plicht, achtern als Bogen hinter der letzten Bank, darauf eine Teakleiste
+      const r = 0.58, w = pw + 0.03, am = pa1 - 0.25, hoch = o.suell, weg: [number, number, number, number][] = [], K = grob ? 4 : 12; // a, z und Richtung nach außen
+      for (let i = 0; i < 10; i++) weg.push([pa0 + ((am - pa0) * i) / 10, w, 0, 1]);
+      for (let i = 0; i <= K; i++) { const q = (Math.PI / 2) * (i / K); weg.push([am + r * Math.sin(q), w - r + r * Math.cos(q), Math.sin(q), Math.cos(q)]); }
+      for (const [a, z, da, dz] of weg.slice().reverse()) weg.push([a, -z, da, -dz]);
+      const zug = (m: THREE.Material, innen: number, dick: number, u: (a: number) => number, o2: (a: number) => number, lehn: number) => {
+        const n = new Netz(), p = (i: number, k: number) => { const [a, z, da, dz] = weg[i], aus = innen + (k === 1 || k === 2 ? dick : 0) + (k > 1 ? lehn : 0), y = an(a).f + (k > 1 ? o2(a) : u(a)); return v(X(a + da * aus), y, z + dz * aus); };
+        for (let i = 0; i < weg.length - 1; i++) { const mitte = p(i, 0).add(p(i, 2)).add(p(i + 1, 0)).add(p(i + 1, 2)).multiplyScalar(0.25); for (let k = 0; k < 4; k++) n.quad(p(i, k), p(i + 1, k), p(i + 1, (k + 1) % 4), p(i, (k + 1) % 4), mitte); }
+        t.add(m, n.geo());
+      };
+      const oben = (a: number) => hoch - 0.06 * weich((a - pa0) / (pa1 - pa0));
+      zug(wand, 0, 0.03, () => -0.03, oben, 0.03); zug(M.teak(), 0.02, 0.05, oben, (a) => oben(a) + 0.02, 0);
+    }
     t.kasten(wand, 0.03, f - boden, 2 * pw, x0 + 0.01, (f + boden) / 2, 0);
     // Besanmast bis auf den Plichtboden
     const bm = boat.rig.mizzen?.mastFromBow;

@@ -22,7 +22,7 @@ const ROOT = resolve(import.meta.dirname, '..'), AUS = join(ROOT, 'segelschule/b
 /** von Hand: fester Blick oder nur ein anderes Ziel, auf das die Suche schaut (etwa die Altstadt statt der Marina) */
 const wahl: Record<string, Blick | { ziel: [x: number, y: number]; ab?: number }> = existsSync(WAHL) ? JSON.parse(readFileSync(WAHL, 'utf8')) : {};
 const args = process.argv.slice(2), proben = args.includes('--proben'), nur = args.filter((a) => !a.startsWith('--'));
-const boote = !nur.length || nur.includes('boote') ? HARBOR_BOATS.map((b) => b.id) : [];
+const boote = HARBOR_BOATS.map((b) => b.id).filter((id) => !nur.length || nur.includes('boote') || nur.includes(id));
 for (const d of [join(AUS, 'haefen'), join(AUS, 'vorschau'), join(AUS, 'boote'), PROBEN]) mkdirSync(d, { recursive: true });
 await ladeAllePlaene();
 /** Fingerabdruck je Hafen: alles, was der Plan ins Bild bringt */

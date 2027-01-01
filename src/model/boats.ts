@@ -62,6 +62,31 @@ export const BOATS: BoatPreset[] = [
     },
   },
   {
+    id: 'vindo40',
+    name: 'Vindö 40',
+    year: '1976',
+    designer: 'Carl Andersson',
+    source: 'Länge, Wasserlinie, Breite, Tiefgang, Verdrängung und Ballast nach Keel Index (keelindex.com/boat/vindo-40), andere Quellen nennen 4,6 t; Mast, Segel, Kajüte, Fenster und Plicht aus zwei Segelrissen abgegriffen (YACHT, listingsport.com), auf etwa 5 % genau; Motor, Freibord und Wasserlinienbreite geschätzt',
+    note: 'Die kleinere Schwester der Vindö 50, 1970 bis 1982 auf Orust gebaut: Langkieler mit Kunststoffrumpf, Teakdeck, Mahagoniaufbau und hohem Süll um die Plicht. Toppgetakelte Slup mit rund 40 m² am Wind. Ohne Bugstrahlruder.',
+    hull: {
+      loa: 9.43, lwl: 7.5, beam: 2.95, bwl: 2.5, draft: 1.4,
+      displacement: 5200, ballast: 1900, freeboard: 0.93, keel: 'langkiel', stern: 'spiegel',
+      clrFromBow: 0.55, hullColor: '#f3f1e9', enginePower: 25 * 0.7355, // 25 PS: Richtwert für Boote dieser Größe und Zeit; Lateralschwerpunkt ohne Ruder aus dem Riss
+      // Nach Fotos zweier Boote und dem Riss in der YACHT (Januar 2027)
+      optik: {
+        rumpf: 'lack', deck: 'teak', aufbau: 'mahagoni', dach: 'teak', leisten: 'teak', fenster: 'einzeln', reling: true, wasserpass: '#1d1f2a', unterwasser: '#7a1c24',
+        kajuete: { von: 0.225, schraege: 0.42, hoehe: 1.05, rund: true, fenster: [[0.321, 0.4], [0.388, 0.37], [0.454, 0.37], [0.539, 0.6], [0.635, 0.53]], luken: [[0.3, 0.52]] },
+        plicht: [0.712, 0.895], rad: 0.837, suell: 0.3, holzrad: true, mast: '#c9b273', sprayhood: '#d8cdb4', hecktasche: true,
+      },
+      sectionFullness: 2.0, steering: 'rad',
+    },
+    rig: {
+      rigType: 'slup_topp', I: 11.8, J: 3.6, P: 10.3, E: 3.6, mastFromBow: 3.85, boomHeight: 1.25,
+      mastHeightFactor: 1, fractional: 1, headsailOverlap: 1.35, handling: 'rollfock', furl: 0,
+      secondJib: 'keine', cloth: 'dacron_alt', mainReef: 0, mainRoach: 0.04, bowsprit: 0,
+    },
+  },
+  {
     id: 'folkeboot',
     name: 'Nordisches Folkeboot',
     year: '1942',
@@ -330,17 +355,19 @@ export const MOTOR_BOATS: BoatPreset[] = [
   },
 ];
 
-/** alle Boote im Hafen: Segler und Motorboote */
-export const HARBOR_BOATS: BoatPreset[] = [...BOATS, ...MOTOR_BOATS];
+/** alle Boote im Hafen: Segler und Motorboote. Die Vindö 50 Slup gibt es nur im Segelplan (Lektionen, Vergleich mit der Ketsch); hier fährt statt ihrer die Vindö 40 */
+export const HARBOR_BOATS: BoatPreset[] = [...BOATS.filter((b) => b.id !== 'vindo50'), ...MOTOR_BOATS];
 
 /** Alte Kennungen (Links von außen) → aktuelle Presets */
 const ALIAS: Record<string, string> = { auguste: 'vindo50ketch' };
+/** Steht ein Boot nicht in der Liste, tritt dieses an seine Stelle (alte Links und gemerkte Boote im Hafenkino) */
+const ERSATZ: Record<string, string> = { vindo50: 'vindo40' };
 
 /** Preset nach Kennung (inkl. alter Kennungen wie „auguste“). */
 export function findBoat(id: string | null | undefined, list: BoatPreset[] = BOATS): BoatPreset | undefined {
   if (!id) return undefined;
   const key = ALIAS[id] ?? id;
-  return list.find((b) => b.id === key);
+  return list.find((b) => b.id === key) ?? list.find((b) => b.id === ERSATZ[key]);
 }
 
 export function cloneBoat(b: BoatPreset): BoatPreset {

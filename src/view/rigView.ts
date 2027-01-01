@@ -174,7 +174,8 @@ export class RigView {
   buildStatic(boat: BoatPreset, rig: RigGeom) {
     disposeGroup(this.static);
     const classic = boat.rig.cloth === 'baumwolle' || boat.hull.keel === 'langkiel' && boat.rig.cloth !== 'laminat' && boat.year < '1960';
-    const mastMat = classic
+    const farbe = boat.hull.optik?.mast;
+    const mastMat = farbe ? new THREE.MeshStandardMaterial({ color: farbe, metalness: 0.45, roughness: 0.4 }) : classic
       ? new THREE.MeshPhysicalMaterial({ color: '#9b6a3a', roughness: 0.5, clearcoat: 0.5 })
       : new THREE.MeshStandardMaterial({ color: '#c4cad1', metalness: 0.85, roughness: 0.28 });
     for (const m of rig.masts) {

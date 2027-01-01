@@ -68,6 +68,12 @@ export interface BootsOptik {
   streifenLuecken?: [number, number][];
   /** Farbband an den Seiten von Kajüte, Plichtsüll und Achterkajüte, darin die Fenster */
   band?: string;
+  /** hohes Mahagonisüll, das die Plicht ganz umläuft und achtern gerundet ist: Höhe über Deck (m), sonst zwei niedrige Seiten */
+  suell?: number;
+  /** Steuerrad und Säule aus Holz, Kompass vor dem Rad */
+  holzrad?: boolean;
+  /** Farbe von Mast und Baum, sonst blankes Aluminium oder Holz nach Bauart */
+  mast?: string;
   /** Plicht: Vorder- und Hinterkante (Anteil der Länge vom Bug), ohne Angabe Faustregel je Bauart */
   plicht?: [number, number];
   /** Steuersäule (Anteil der Länge vom Bug) */

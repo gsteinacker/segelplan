@@ -308,6 +308,9 @@ if (dran()) {
     report('Auslaufende Leine', Math.abs(nah - 5.3) < 0.05 && Math.abs((l.att?.length ?? NaN) - 8.3) < 0.05, `Lose durchgeholt auf ${nah.toFixed(2)} m, läuft wieder aus auf ${l.att?.length.toFixed(2)} m`);
   }
   {
+    // Vindö 40: Nennsegelfläche 39,7 m² (Datenblätter), Masttopp rund 13 m über Wasser (Riss); alte Links auf die Vindö 50 Slup führen im Hafen zu ihr
+    { const r = findBoat('vindo50', HARBOR_BOATS)!.rig, v40 = findBoat('vindo40', HARBOR_BOATS)!, nenn = (r.I * r.J + r.P * r.E) / 2, topp = buildRig(v40, DEFAULT_TRIMS).masts[0].top;
+      report('Vindö 40', findBoat('vindo50', HARBOR_BOATS) === v40 && findBoat('vindo50')!.id === 'vindo50' && Math.abs(nenn - 39.7) < 1 && Math.abs(topp - 13) < 0.4, `${nenn.toFixed(1)} m², Masttopp ${topp.toFixed(1)} m`); }
     // Sunbeam 40 nach dem Werftzertifikat: Segelflächen, Masthöhe, Propeller 1 m hinter der Steuersäule, Klampen vor den Stufen des Badehecks
     const b = findBoat('sunbeam40', HARBOR_BOATS)!, p = buildManeuverParams(b), rig = buildRig(b, DEFAULT_TRIMS), flaeche = (r: string) => sailArea(rig.sails.find((q) => q.role === r)!);
     report('Sunbeam 40: Segel', Math.abs(flaeche('main') - 28.3) < 0.7 && Math.abs(flaeche('jib') - 48.3) < 1, `Groß ${flaeche('main').toFixed(1)} m², Genua ${flaeche('jib').toFixed(1)} m²`);
@@ -509,7 +512,7 @@ if (dran()) {
 for (const [lektion, titel, stoss] of [['boje', 'Mooringboje', 0], ['ablandig', 'Ablandiger Wind', 0.9], ['manoeverplan', 'Manöverplan', 0.9], ['paeckchen', 'Päckchen', 0.9],
   ['box-rueckwaerts', 'Rückwärts in die Box', 1], ['radeffekt', 'Radeffekt', 0], ['kraeftedreieck', 'Kräftedreieck', 0.9], ['muring', 'Muring', 0.9],
   ['box-seitenwind', 'Box mit Seitenwind', 0.9], ['liegeplatz', 'Liegeplatz wählen', 0.9]] as const) {
-  const werte = ['vindo50', 'vindo50ketch', 'schoner'].map((id) => ({ id, r: runLesson(lektion, id, 240) }));
+  const werte = ['vindo40', 'vindo50ketch', 'schoner'].map((id) => ({ id, r: runLesson(lektion, id, 240) }));
   report(`${titel} mit Langkielern`, werte.every((w) => w.r.done && w.r.maxBump <= stoss && !w.r.fouls),
     werte.map((w) => `${w.id} ${w.r.done ? `${w.r.t.toFixed(0)} s` : `Schritt ${w.r.step}`}, ${w.r.bumps} Berührungen${w.r.bumps ? ` bis ${w.r.maxBump.toFixed(2)} kn` : ''}`).join(' · '));
 }

@@ -330,6 +330,7 @@ Halbfertig und ungeprüft, nicht übernommen: `segelplan-fotos-dk` (nächster Ha
 - [ ] **H21 Dalben statt Nachbar:** Liegt an der Traube ein Dalben neben der Klampe, legt die Crew beim freien Fahren die Leine dorthin statt auf das Nachbarboot (Hindeloopen, Medemblik, Veere, Vlissingen, Langballigau; mit Aufgabe richtig). Liste `BEKANNT` in `scripts/test-leinen.ts`.
 - [ ] **H22 Leinen nachträglich auf Slip legen** (Idee vom 2026-12-30): Eine schon belegte Leine (Vor-, Achterleine, Spring) per Tipp auf Slip umlegen, damit man vor dem Ablegen von Bord aus loswerfen kann, ohne dass jemand an Land muss.
 - [ ] **H23 Swede 55** (Idee vom 2026-12-30): schlanker Klassiker von Knud Reimers in der Linie der Schärenkreuzer. Der Skipper erwähnt Erdmann Braschos (Segeljournalist, schreibt viel und gern über Schärenkreuzer), wenn er einsegelt, und beim ersten Blötschen: „Wenn das der Erdmann gesehen hätte …“
+- [ ] **H24 Fahrboote nach Fotos** (Wunsch vom 2027-01-01): alle 11 übrigen Boote so nah am Vorbild wie Auguste und Sunbeam 40, Boot für Boot ([Plan und Stand](boote-nach-fotos.md)). Fertig: Vindö 40.
 
 ## I. Üben: Lektionen und Vorführungen
 
