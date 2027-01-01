@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { promenadenPfaehle, type Harbor } from '../hafen/harbor';
 import { FENSTERLICHT } from './mauerwerk';
+import { baueBildbaeume, type Bildbaum } from './baumbild';
+
+const GRUEN = ['#5f7a35', '#6c8a3c', '#4f6d30', '#77904a'];
+const zufall = (x: number, y: number) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 // Hafenpromenade: heller Plattenstreifen an der Kante, Pfähle mit weißen Köpfen, Laternen, Bänke, Bäume und Sonnenschirme vor den Häusern.
 // Vorbild ist der Stadtkai von Sønderborg nach Fotos (nur als Vorlage); Verlauf der Kante aus dem Hafenplan, Zahl und Lage der Dinge erfunden.
@@ -21,7 +25,7 @@ export function nachtlampe(farbe = '#efe8d2', staerke = 1.6): THREE.MeshStandard
 export function buildPromenade(h: Harbor): THREE.Group {
   const g = new THREE.Group(); g.name = 'promenade'; const riva = h.haeuser?.land === 'hr';
   const boden = (h.areas.find((a) => a.kind === 'land')?.top ?? 1.3) + 0.01, haeuser = [...h.buildings, ...(h.stadt ?? [])].flatMap((b) => (b.pts ? [b.pts as P[]] : []));
-  const platten: THREE.BufferGeometry[] = [], holz: THREE.BufferGeometry[] = [], weiss: THREE.BufferGeometry[] = [], eisen: THREE.BufferGeometry[] = [], stamm: THREE.BufferGeometry[] = [], laub: THREE.BufferGeometry[] = [], licht: THREE.BufferGeometry[] = [], bank: THREE.BufferGeometry[] = [];
+  const platten: THREE.BufferGeometry[] = [], holz: THREE.BufferGeometry[] = [], weiss: THREE.BufferGeometry[] = [], eisen: THREE.BufferGeometry[] = [], baeume: Bildbaum[] = [], licht: THREE.BufferGeometry[] = [], bank: THREE.BufferGeometry[] = [];
   for (const line of h.promenade ?? []) {
     const strecken = line.slice(1).map(([bx, by], i) => { const [ax, ay] = line[i], l = Math.hypot(bx - ax, by - ay); return { ax, ay, l, c: (bx - ax) / l, s: (by - ay) / l }; });
     // Punkt bei Strecke s, ein Meter landeinwärts (rechts der Linie, das Wasser liegt links); null, wenn dort ein Haus steht
@@ -34,7 +38,7 @@ export function buildPromenade(h: Harbor): THREE.Group {
       const o = ort(s, 4.4); if (o) { setze(eisen, new THREE.CylinderGeometry(0.06, 0.1, 4.6, 8).translate(0, 2.3, 0), o); setze(eisen, new THREE.ConeGeometry(0.36, 0.25, 10).translate(0, 5, 0), o); setze(licht, new THREE.CylinderGeometry(0.22, 0.15, 0.4, 10).translate(0, 4.7, 0), o); }
       // Bank mit Blick aufs Wasser
       const q = ort(s + 13, 4.6); if (q) { setze(bank, new THREE.BoxGeometry(1.9, 0.07, 0.5).translate(0, 0.46, 0), q); setze(bank, new THREE.BoxGeometry(1.9, 0.45, 0.06).translate(0, 0.78, 0.27), q); for (const e of [-0.75, 0.75]) setze(eisen, new THREE.BoxGeometry(0.08, 0.46, 0.45).translate(e, 0.23, 0), q); }
-      const b = riva ? null : ort(s + 6.5, 8.5); if (b) { setze(stamm, new THREE.CylinderGeometry(0.1, 0.14, 2.6, 7).translate(0, 1.3, 0), b); setze(laub, new THREE.IcosahedronGeometry(1.6, 1).scale(1, 1.15, 1).translate(0, 3.9, 0), b); }
+      const b = riva ? null : ort(s + 6.5, 8.5); if (b) { const t = zufall(b.x, b.y); baeume.push({ x: b.x, y: b.y, z: boden, hoch: 5.6 + t * 1.6, breit: 4.2 + t * 1.2, t, strauch: false, form: Math.floor(t * 1.999), farbe: new THREE.Color(GRUEN[Math.floor(t * 4) % 4]) }); }
     }
     // Cafés: Sonnenschirme mit Tischen, zwei Gruppen, an der Adria drei
     for (const anteil of riva ? [0.16, 0.45, 0.76] : [0.3, 0.68]) for (let i = 0; i < 6; i++) {
@@ -44,9 +48,10 @@ export function buildPromenade(h: Harbor): THREE.Group {
     }
   }
   const lampe = nachtlampe();
-  for (const [teile, farbe] of [[platten, riva ? '#d6cfbf' : '#b9b2a4'], [holz, '#5b4c3d'], [weiss, '#f0efe9'], [eisen, '#2b3134'], [stamm, '#5a4a3a'], [laub, '#567a3c'], [bank, '#7b5a3c'], [licht, lampe]] as [THREE.BufferGeometry[], string | THREE.Material][]) {
+  if (baeume.length) g.add(baueBildbaeume(baeume));
+  for (const [teile, farbe] of [[platten, riva ? '#d6cfbf' : '#b9b2a4'], [holz, '#5b4c3d'], [weiss, '#f0efe9'], [eisen, '#2b3134'], [bank, '#7b5a3c'], [licht, lampe]] as [THREE.BufferGeometry[], string | THREE.Material][]) {
     if (!teile.length) continue;
-    const m = new THREE.Mesh(mergeGeometries(teile.map((t) => (t.index ? t.toNonIndexed() : t))), typeof farbe === 'string' ? new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.85, flatShading: teile === laub }) : farbe);
+    const m = new THREE.Mesh(mergeGeometries(teile.map((t) => (t.index ? t.toNonIndexed() : t))), typeof farbe === 'string' ? new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.85 }) : farbe);
     m.castShadow = teile !== platten; m.receiveShadow = true; g.add(m); teile.forEach((t) => t.dispose());
   }
   return g;
