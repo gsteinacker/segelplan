@@ -792,7 +792,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: `Kleiner Hafen am Waldrand gleich neben der alten Lillebæltbrücke. Die Einfahrt ist schmal und flach. Im Snævringen läuft oft kräftiger Strom; stell ihn dir unter „Böen, Strom“ ein. ${OSTSEE}`,
   },
   {
-    id: 'middelfart-marina', name: 'Middelfart (Marina)', liegeplatz: { hafen: 'middelfart', name: 'Marina' }, laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
+    id: 'middelfart-marina', name: 'Middelfart Marina', laden: () => import('./middelfart-marina.json'), naturufer: true, dunst: 0.0005, flaggen: DK_FLOTTE,
     // vom Fænøsund aus Nordwest hinter die lange Mole mit dem grünen Feuer; nördlich davon ist es flach
     start: { x: -330, y: 60, psiDeg: -8 },
     fairways: [{ line: [[-330, 60], [-150, 22], [-60, 45], [60, 40], [130, -10], [190, -60]], w: 24, depth: 3 }],

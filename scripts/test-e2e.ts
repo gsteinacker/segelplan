@@ -3028,7 +3028,7 @@ const TESTS: Record<string, () => Promise<void>> = {
   },
   async hafenKaisMehr() {
     // Die übrigen Häfen mit mehreren Kais: jede Aufgabe an jedem Platz, mit Namen des Kais; „Mensch über Bord“ einmal. Lemmer und Bremerhaven behalten die Wahl
-    await Promise.all(([['middelfart', 3, 2], ['svendborg', 2, 2], ['lemmer', 0, 0], ['bremerhaven', 0, 0]] as const).map(async ([hafen, kais, boxen]) => {
+    await Promise.all(([['middelfart', 2, 1], ['svendborg', 2, 2], ['lemmer', 0, 0], ['bremerhaven', 0, 0]] as const).map(async ([hafen, kais, boxen]) => {
       const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [];
       await page.setViewport({ width: 1280, height: 800 });
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
