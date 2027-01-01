@@ -372,7 +372,8 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] **K10 Browser-Tests über 60 s kürzen:** `demoReviere`, `hafenLehrer`, `hafenEssen`, `hafenAufhaengen`, `hafenNeue`.
 - [ ] **K11 Ruckelt es, wenn Hinnerk und Fiete das erste Mal ins Bild kommen?** Rund 35 Netze entstehen in zwei Bildern; auf einem älteren Tablet messen, dann vorab laden (gehört zu J).
 - [x] **K12 Schalter `hafenkino-start` ausbauen.** **Fertig 2026-12-31**, auf dem iPhone vom Eigner abgenommen („top“). Der ältere Eintrag „Neuer Startbildschirm“ bleibt mit Bild in der Liste, steht aber nicht mehr vorn. Dabei behoben: Auf dem Tablet hochkant und dem Telefon quer waren die Namen der Apps in der Leiste abgeschnitten.
-- [ ] **K13 Fahrkern Ostfriesland rot** (gesehen 2027-01-01, schon vor den Häfen nach Fotos, Stand 7f91112): `npx tsx scripts/test-fahrt.ts ostfriesland` meldet „Ablenkung verdreht wird bei 95° benannt“; `npm run pruefen` ist damit nicht grün, der Push hängt.
+- [x] **K13 Fahrkern Ostfriesland rot.** **Behoben 2027-01-01.** Der Test rechnet mit dem heutigen Datum; seit dem Jahreswechsel lagen in einem Fall drei Fehler (Missweisung verdreht, Ablenkung verdreht, Abdrift vergessen) höchstens 2° auseinander. Der Kartentisch nannte nur einen davon, als stünde er fest; jetzt nennt er alle, die gleich gut passen.
+- [ ] **K14 Fahrkern-Test hängt am Datum:** Trotz festem Zufall wechselt er mit dem Tag (Gezeiten, Missweisung). Mit dem 2029-08-10 meldet `test-fahrt.ts kanalinseln` „höchstens 0,15 sm neben der Linie (1.080 sm)“. Klären, ob das Boot dort wirklich so weit abkommt, dann die Uhr im Test feststellen und ein paar weitere Tage fest mitprüfen.
 
 ## L. Große Themen, einzeln entscheiden
 

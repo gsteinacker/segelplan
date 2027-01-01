@@ -407,7 +407,9 @@ export class Fahrt {
       mw0: `Missweisung vergessen (${fmtSigned(mw)})`, 'mw-': `Missweisung mit falschem Vorzeichen – von der Karte zum Kompass wird Mw (${fmtSigned(mw)}) subtrahiert`,
       abl0: 'Ablenkung vergessen (Ablenkungstabelle)', 'abl-': 'Ablenkung mit falschem Vorzeichen – von der Karte zum Kompass wird Abl subtrahiert',
     };
-    if (best.e !== 'ok' && best.d <= tol - 2) return { plan: planTxt, ok: false, text: `MgK ${fmtCourse(mgk)} aus ${planTxt}: ${why[best.e]}. ${ref}` };
+    // Sind etwa Missweisung und Ablenkung gleich groß, führen mehrere Fehler fast zum selben Kurs (1,5°: die Tabelle der Ablenkung springt um ganze Grad): dann alle nennen, statt einen zu behaupten
+    const auch = cands.filter((c) => c.e !== 'ok' && c !== best && c.d <= best.d + 1.5).sort((x, y) => x.d - y.d);
+    if (best.e !== 'ok' && best.d <= tol - 2) return { plan: planTxt, ok: false, text: `MgK ${fmtCourse(mgk)} aus ${planTxt}: ${why[best.e]}.${auch.length ? ` Ebenso möglich: ${auch.map((c) => why[c.e]).join('; ')}.` : ''} ${ref}` };
     return { plan: planTxt, ok: false, text: `MgK ${fmtCourse(mgk)} aus ${planTxt}: passt nicht – ${Math.round(Math.abs(adiff(mgk, right)))}° daneben, kein einzelner typischer Fehler erkennbar. ${ref} Schema Schritt für Schritt prüfen.` };
   }
 
