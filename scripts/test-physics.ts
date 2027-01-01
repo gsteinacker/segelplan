@@ -472,10 +472,13 @@ if (dran()) {
   const { buildSailModel } = await import('../src/physics/sailForces'), { mitReff } = await import('../src/model/reff'), { dauer, Segelarbeit } = await import('../src/hafen/segelarbeit');
   const { buildManeuverParams, KN, kraengungAmWind } = await import('../src/physics/maneuver');
   const report = (name: string, ok: boolean, txt: string) => { console.log(`Reffen ${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
+  const { buildRig, sailArea, DEFAULT_TRIMS } = await import('../src/model/rig'), schoner = HARBOR_BOATS.find((x) => x.id === 'schoner')!;
+  const topp = ([0, 1, 2] as const).map((n) => buildRig(mitReff(schoner, { head: 0, main: n }), DEFAULT_TRIMS).sails.filter((x) => x.topp).reduce((q, x) => q + sailArea(x), 0));
+  report('Toppsegel', topp[0] > 6 && topp[0] < 10 && !topp[1] && !topp[2], `Schoner ungerefft ${topp[0].toFixed(1)} m², im Reff geborgen`);
   for (const b of HARBOR_BOATS.filter((x) => !x.motor)) {
     const h = ([0, 1, 2] as const).map((n) => { const p = buildManeuverParams(b); p.sails = buildSailModel(mitReff(b, { head: n, main: n })); return kraengungAmWind(p, 24 * KN); });
-    const min = Math.min(2, 0.08 * h[0]); // wer wenig krängt (Gaffelschoner: 15°), gewinnt durch ein Reff auch weniger
-    report(b.id, h[0] - h[1] > min && h[1] - h[2] > min && h[2] < 29, `Krängung am Wind bei 24 kn ${h.map((v) => v.toFixed(0)).join('° / ')}° (voll / 1. / 2. Reff)`);
+    const min = (v: number) => Math.min(2, 0.08 * v); // wer wenig krängt (Gaffelschoner: 19°, im ersten Reff 13°), gewinnt durch ein Reff auch weniger
+    report(b.id, h[0] - h[1] > min(h[0]) && h[1] - h[2] > min(h[1]) && h[2] < 29, `Krängung am Wind bei 24 kn ${h.map((v) => v.toFixed(0)).join('° / ')}° (voll / 1. / 2. Reff)`);
   }
   // Starkwind: Der Langkieler kommt im 2. Reff durch den Wind, bei 24 kn auch ohne Besan, bei 30 kn mit Anlauf aus 60° (Rückmeldung 2026-12-29)
   {

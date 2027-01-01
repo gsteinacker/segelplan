@@ -169,7 +169,7 @@ export function bestTrim(boat: BoatPreset, trims: Trims, wind: WindState): Trims
 export function optimizeTrim(boat: BoatPreset, trims: Trims, wind: WindState, o: OptimizeOptions = {}): Trims {
   const keys = o.keys ?? ['sheet', 'twist', 'camber', 'draft'];
   const passes = o.passes ?? 3;
-  const roles = buildRig(boat, trims).sails.map((s) => s.role);
+  const roles = [...new Set(buildRig(boat, trims).sails.map((s) => s.role))];
   const passat = boat.rig.secondJib === 'passat';
   let best: Trims = JSON.parse(JSON.stringify(trims));
   let start = { speed: buildHydro(boat).hullSpeed * 0.85, heel: 10 };

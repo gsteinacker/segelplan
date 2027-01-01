@@ -53,7 +53,7 @@ export function makeInsights(boat: BoatPreset, wind: WindState, r: VppLite): Ins
   const a = r.aero;
   const sailing = wind.mode === 'segeln';
   if (a.degenerate) out.push({ level: 'warn', title: 'Segel liegen fast aneinander', text: 'Achterliek des Vorsegels und Groß berühren sich nahezu (Schot zu dicht, Holepunkt zu weit innen). In der Realität würde das Vorsegel am Groß „backstehen“; die Rechnung ist hier unsicher.' });
-  for (const s of a.sails) sailAdvice(s, out);
+  for (const s of a.sails) if (!s.geom.topp) sailAdvice(s, out); // das Toppsegel hat keine eigene Schot
 
   // Windgradient / scheinbarer Wind dreht
   const strips = a.sails.flatMap((s) => s.strips);

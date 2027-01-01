@@ -53,6 +53,10 @@ export interface SailGeom {
   sharedLuff?: boolean;
   /** Gaffelsegel: So viel höher als am Mast liegt die Oberkante am Ende der Gaffel (m) */
   piek?: number;
+  /** Dasselbe am Unterliek: das Toppsegel steht auf der Gaffel (m) */
+  piekUnten?: number;
+  /** Toppsegel: Rolle `main`, denn es fährt an der Gaffel mit, hat keinen Baum und wird nicht für sich getrimmt */
+  topp?: true;
   /** Vorliek folgt dem gebogenen Mast: Auslenkung nach vorn in halber Höhe (m) */
   luffBend?: number;
 }
@@ -138,7 +142,7 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   const fractional = r.rigType === 'slup_topp' || r.rigType === 'kutter' || r.rigType === 'ketsch' || r.rigType === 'yawl' ? 1 : r.fractional;
   // Ein Reff nimmt einen Streifen nach der ganzen Segelhöhe weg (Modell); bei der Gaffel geht er allein vom kurzen Vorliek ab
   const gross = r.gaffel && gaffelMass(r.gaffel);
-  const mainTop = mainDeck + Math.max(I / fractional, r.boomHeight + mainP + (gross ? gross.hoch + PIEKFALL : 0)) + 0.25;
+  const mainTop = mainDeck + Math.max(gross ? I : I / fractional, r.boomHeight + mainP + (gross ? gross.hoch + PIEKFALL : 0)) + 0.25;
   const mastD = 0.009 * (mainTop - mainDeck) + 0.03;
   const mainX = X(mainA);
   masts.push({ x: mainX, base: mainDeck, top: mainTop, diameter: mastD, boomHeight: mainDeck + r.boomHeight, boomLength: mainE * 1.04, role: 'main' });
@@ -154,6 +158,20 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
       piek: gross?.hoch,
       roach: r.mainRoach,
       trim: { ...trims.main },
+      cloth: r.cloth, furl: 0, onMast: true, mastDiameter: mastD,
+      color: '#f7f4ec', headsail: false,
+    });
+  }
+
+  // Toppsegel: Dreieck zwischen Gaffel und Masttopp. Es kommt als erstes herunter, schon vor dem ersten Reff
+  if (gross && r.gaffel?.topp && reefFactor === 1) {
+    sails.push({
+      role: 'main', topp: true, label: 'Toppsegel',
+      luffBottom: [mainX - mastD / 2, mainDeck + r.boomHeight + mainP + 0.12, 0],
+      luffTop: [mainX - mastD / 2, mainTop - 0.5, 0],
+      footChord: gross.breit * 0.95, headChord: 0.1, roach: 0, piekUnten: gross.hoch * 0.95,
+      // steht an der Gaffel, also so weit offen wie der Kopf des Großsegels
+      trim: { ...trims.main, sheet: trims.main.sheet + trims.main.twist, twist: 0 },
       cloth: r.cloth, furl: 0, onMast: true, mastDiameter: mastD,
       color: '#f7f4ec', headsail: false,
     });
@@ -280,7 +298,7 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   const bendable = classicMast ? 0.25 : r.fractional < 0.95 && r.rigType !== 'slup_topp' ? 1 : 0.55;
   if (masts[0]) masts[0].bend = 0.022 * (masts[0].top - masts[0].base) * bs * bendable;
   for (const s of sails) {
-    if (s.role === 'main') {
+    if (s.role === 'main' && !s.topp) {
       s.luffBend = masts[0]?.bend ?? 0;
       s.trim.camber = Math.max(0.03, s.trim.camber - 0.055 * d * bendable); // Mastbiegung nimmt Tuch aus dem Vorliek
       s.trim.twist = Math.max(0, s.trim.twist + 7 * d * bendable);          // Topp fällt nach achtern → Achterliek öffnet
@@ -327,7 +345,7 @@ export function sailPoint(s: SailGeom, shape: SailShape, u: number, v: number, o
   const camb = shape.camber * (0.88 + 0.24 * v);
   const y = camb * c * camberShape(u, shape.draft) * shape.bulgeSign;
   out[0] = lx + dx * u * c + nx * y;
-  out[1] = ly + (s.piek ?? 0) * u * v; // Gaffel: Oberkante steigt zur Nock, das Unterliek bleibt gerade
+  out[1] = ly + u * ((s.piek ?? 0) * v + (s.piekUnten ?? 0) * (1 - v)); // Gaffel: Oberkante steigt zur Nock, das Unterliek bleibt gerade
   out[2] = lz + dz * u * c + nz * y;
   return out;
 }
@@ -349,7 +367,9 @@ export function sailArea(s: SailGeom): number {
   const h = Math.hypot(s.luffTop[0] - s.luffBottom[0], s.luffTop[1] - s.luffBottom[1]);
   let a = 0;
   for (let i = 0; i < n; i++) a += chordAt(s, (i + 0.5) / n);
-  return (a / n) * (h + (s.piek ?? 0) / 2); // unter der Gaffel ist das Segel im Mittel um den halben Anstieg höher
+  // schräge Ober- oder Unterkante (Gaffel): Fläche des Vierecks exakt
+  const oben = s.piek ?? 0, unten = s.piekUnten ?? 0;
+  return (a / n) * (h + (oben - unten) / 2) + ((s.footChord - s.headChord) * (1 - s.furl) * (oben + unten)) / 4;
 }
 
 /** Weiter öffnet keine Schot (Faustregel): Der Großbaum liegt bei rund 80° an Wanten und Salingen an; das Schothorn

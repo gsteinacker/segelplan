@@ -617,7 +617,7 @@ function ensureTrimPanel() {
   if (roles === trimRoles) return;
   trimRoles = roles;
   trimSect.innerHTML = '';
-  for (const s of rig.sails) {
+  for (const s of rig.sails.filter((x) => !x.topp)) {
     const role = s.role;
     const passat = role === 'jib2' && state.boat.rig.secondJib === 'passat';
     const t = state.trims[role];
@@ -1162,7 +1162,7 @@ window.addEventListener('keydown', (e) => {
 
 // ---- Trimm-Cockpit am Boot ------------------------------------------------------------
 const cockpit = new Cockpit({
-  sails: () => rig.sails,
+  sails: () => rig.sails.filter((s) => !s.topp),
   trims: () => state.trims,
   boat: () => state.boat,
   wind: () => state.wind,

@@ -355,7 +355,7 @@ export class RigView {
       this.sails.push(sm);
 
       // Baum
-      if (geom.onMast) {
+      if (geom.onMast && !geom.topp) {
         const holz = boat.hull.optik?.masttop ? boat.hull.optik.mast : undefined;
         const spiere = holz ? new THREE.MeshStandardMaterial({ color: holz, roughness: 0.45 }) : new THREE.MeshStandardMaterial(this.stofflich ? { color: '#c6c6c3', metalness: 0.4, roughness: 0.42 } : { color: '#b9c0c7', metalness: 0.8, roughness: 0.3 });
         const d = chordDir(geom, 0);

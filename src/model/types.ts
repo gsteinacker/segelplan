@@ -182,7 +182,7 @@ export interface ManoeuvreTrim {
 }
 
 /** Gaffel: Spiere an der Oberkante des Segels, Länge (m) und Winkel über der Waagerechten (°) */
-export interface Gaffel { laenge: number; winkel: number }
+export interface Gaffel { laenge: number; winkel: number; /** Toppsegel darüber, nur ungerefft; braucht einen Mast, der weit über die Gaffel reicht */ topp?: true }
 
 export interface RigParams {
   rigType: RigType;
