@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BoatPreset } from '../model/types';
+import { ACHTERKAJUETE } from './hull';
 import { deckHeight } from '../model/rig';
 
 // Pinne bzw. Steuerrad im Cockpit, bewegt mit der Ruderlage.
@@ -42,7 +43,9 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     // Motorboot: Rad an der Konsole auf der Flybridge, sonst vorn im Salon
     const xMid = L / 2 - mo.cabinFromBow - mo.cabinLength / 2;
     const deck = deckHeight(b, mo.cabinFromBow + mo.cabinLength / 2);
-    if (mo.flybridge) { x = xMid - 0.1 * mo.cabinLength + 0.225 * mo.cabinLength - 0.35; y = deck + mo.cabinHeight - 0.15; }
+    const achtern = b.hull.optik?.achterkajuete;
+    if (achtern) { x = L / 2 - achtern[0] * L - 0.62; y = deckHeight(b, achtern[0] * L) + ACHTERKAJUETE - 0.02; } // offener Ruderstand auf der Achterkajüte
+    else if (mo.flybridge) { x = xMid - 0.1 * mo.cabinLength + 0.225 * mo.cabinLength - 0.35; y = deck + mo.cabinHeight - 0.15; }
     else { x = xMid + 0.3 * mo.cabinLength; y = deck - 0.2; }
   }
   const weiss = new THREE.MeshPhysicalMaterial({ color: '#f1f0ea', roughness: 0.38, clearcoat: 0.5 });

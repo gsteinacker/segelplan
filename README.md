@@ -11,7 +11,7 @@ Dazu gehört **Hafenkino** (`/hafenkino/`): An- und Ablegen und Manövrieren unt
 Booten – längsseits an den Kai, in die Box zwischen Dalben, ins Päckchen, an die Mooringboje,
 Ablegen aus einer Lücke, freies Fahren. Vor dem Start stellt man in einer Leiste unter dem Bild Aufgabe, Boot, Hafen,
 Wind, Strom und „unter Segeln“ oder „unter Maschine“ ein; „↺ Neu“ holt sie im Spiel zurück. Gebäude und Mauern decken den Wind ab, gesteuert wird mit
-Pinne oder Rad. Neben den Segelbooten gibt es einen Motorkreuzer (34 ft, Verdränger mit Flybridge), und jedes
+Pinne oder Rad. Neben den Segelbooten gibt es einen Motorkreuzer (34 ft, Verdränger mit offenem Ruderstand), und jedes
 Boot kann ein Bugstrahlruder bekommen (Q/E). Zehn Lektionen führen Schritt für Schritt durch typische Manöver (Radeffekt,
 Aufstoppen, Wenden auf engem Raum, Eindampfen in die Spring, ablandiger Wind, Box bei Seitenwind,
 rückwärts in die Box, Mooringboje, Päckchen). Jede Lektion und jede Aufgabe lässt sich auch
@@ -83,7 +83,7 @@ die übrigen Boote sind Richtwerte bzw. generische Beispiele.
   Beim **Langkiel** hängt das Ruder als Klappe am Kiel: geringerer Auftriebsanstieg, Nachstrom hinter
   dem Kiel, nur teilweise Umlenkung des Strahls aus dem Propellerausschnitt und zusätzliche
   Gierdämpfung bei wenig Fahrt. Er dreht weit und lässt sich gegen den Radeffekt kaum auf der Stelle wenden.
-- **Motorboot**: flacher Kiel, Spatenruder hinter dem Propeller, Windangriff aus Salon und Flybridge
+- **Motorboot**: flacher Kiel, Spatenruder hinter dem Propeller, Windangriff aus Steuerhaus und Bimini
   statt Rigg (`boat.motor`); nur im Hafen (`HARBOR_BOATS`), nicht im Segelplan.
 - **Bugstrahlruder** (`hull.bowThruster`): Querkraft am Bug nach Herstellerfaustregel (≈ 0,35·LüA² kp,
   Motorboote 0,45·LüA²), läuft in ¼ s an und verliert mit Fahrt schnell an Wirkung (bei 4 kn ≈ 12 %).

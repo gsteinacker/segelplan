@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { BoatPreset } from '../model/types';
 import { bordHoehe, deckHeight, HECK_SCHMAL, xFromBow } from '../model/rig';
 import type { HydroModel } from '../physics/hydro';
@@ -344,10 +345,112 @@ export function buildAppendages(boat: BoatPreset, hm: HydroModel): THREE.Group {
   return g;
 }
 
+/** Höhe der Achterkajüte über Deck (m), darauf der offene Ruderstand */
+export const ACHTERKAJUETE = 0.62;
+
+/**
+ * Niederländischer Stahlkreuzer: niedrige Vorkajüte, Steuerhaus mit Holztür, Achterkajüte mit offenem Ruderstand, Windschutz und Bimini.
+ * Lage und Höhen nach Fotos einer Pedro 34 geschätzt (boatauction.com, gelesen 2027-01-01). Die Gangborde bleiben breit genug für die Crew.
+ */
+function stahlkreuzer(boat: BoatPreset, stoffe: { weiss: THREE.Material; glas: THREE.Material; teak: THREE.Material; chrom: THREE.Material } | undefined, grob: boolean): THREE.Group {
+  const g = new THREE.Group(), h = boat.hull, L = h.loa, X = (a: number) => xFromBow(L, a), [q0, q1] = h.optik!.achterkajuete!;
+  const mat = (color: string, roughness: number) => new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide });
+  const weiss = stoffe?.weiss ?? mat(boat.motor!.color, 0.4), glas = stoffe?.glas ?? mat('#0b1520', 0.1), chrom = stoffe?.chrom ?? mat('#d9dde2', 0.3), teak = stoffe?.teak ?? mat('#b08a5a', 0.8);
+  const holz = mat('#8f4a20', 0.45), tuch = mat(h.optik!.persenning ?? '#1d2c4d', 0.9), rahmen = mat('#d3d6d8', 0.4);
+  const netz = (geo: THREE.BufferGeometry, m: THREE.Material) => { const q = new THREE.Mesh(geo, m); g.add(q); return q; };
+  type P = [number, number, number];
+  /** Fläche aus vier Ecken, von außen gesehen gegen den Uhrzeiger */
+  const flach = (ecken: P[][], m: THREE.Material) => {
+    const pos = ecken.flatMap(([a, b, c, d]) => [...a, ...b, ...c, ...a, ...c, ...d]), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); return netz(geo, m);
+  };
+  const misch = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  /** Haus mit geneigten Wänden: unten a0–a1, oben vorn und hinten eingezogen; halbe Breite vorn und hinten; liefert die Wände [unten vorn, unten hinten, oben hinten, oben vorn] */
+  const haus = (a0: number, a1: number, vorn: number, hinten: number, w0: number, w1: number, hoch: number, fuss: number) => {
+    const u = (a: number, w: number, s: number): P => [X(a), deckHeight(boat, a) - 0.04, s * w], y = fuss + hoch, o = (a: number, w: number, s: number): P => [X(a), y, s * (w - 0.1 * hoch)];
+    const r = [u(a0, w0, 1), u(a1, w1, 1), o(a1 - hinten, w1, 1), o(a0 + vorn, w0, 1)] as P[], l = [u(a0, w0, -1), u(a1, w1, -1), o(a1 - hinten, w1, -1), o(a0 + vorn, w0, -1)] as P[];
+    flach([[r[1], r[0], r[3], r[2]], [l[0], l[1], l[2], l[3]], [r[0], l[0], l[3], r[3]], [l[1], r[1], r[2], l[2]], [l[2], r[2], r[3], l[3]]], weiss);
+    return { r, l, y };
+  };
+  /** Scheibe auf einer Wand (Ecken unten links, unten rechts, oben rechts, oben links): Ausschnitt in Anteilen, mit hellem Rahmen und runden Ecken */
+  const scheibe = ([a, b, c, d]: P[], u0: number, u1: number, v0: number, v1: number, m: THREE.Material = glas, ab = 0) => {
+    const punkt = (u: number, v: number) => new THREE.Vector3(...misch(misch(a, b, u), misch(d, c, u), v));
+    const n = new THREE.Vector3().crossVectors(new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), new THREE.Vector3(...d).sub(new THREE.Vector3(...a))).normalize();
+    const br = punkt(u0, v0).distanceTo(punkt(u1, v0)), ho = punkt(u0, v0).distanceTo(punkt(u0, v1));
+    const lage = (rand: number, vor: number, stoff: THREE.Material) => {
+      const du = (rand * (u1 - u0)) / br, dv = (rand * (v1 - v0)) / ho, pos: number[] = [], ring: THREE.Vector3[] = [], R = Math.min(0.07, 0.3 * ho);
+      const ecke = (u: number, v: number) => punkt(u0 - du + (u1 - u0 + 2 * du) * u, v0 - dv + (v1 - v0 + 2 * dv) * v).addScaledVector(n, vor);
+      if (grob) ring.push(ecke(0, 0), ecke(1, 0), ecke(1, 1), ecke(0, 1));
+      else for (const [cu, cv, w] of [[0, 0, Math.PI], [1, 0, 1.5 * Math.PI], [1, 1, 0], [0, 1, 0.5 * Math.PI]]) for (let i = 0; i <= 4; i++) {
+        const q = w + (i / 4) * (Math.PI / 2), ru = R / (br + 2 * rand), rv = R / (ho + 2 * rand);
+        ring.push(ecke(cu ? 1 - ru + ru * Math.cos(q) : ru + ru * Math.cos(q), cv ? 1 - rv + rv * Math.sin(q) : rv + rv * Math.sin(q)));
+      }
+      for (let i = 1; i < ring.length - 1; i++) pos.push(...ring[0].toArray(), ...ring[i].toArray(), ...ring[i + 1].toArray());
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); netz(geo, stoff);
+    };
+    if (!grob && m === glas) lage(0.03, ab + 0.008, rahmen);
+    lage(0, ab + 0.016, m);
+  };
+  const quader = (l: number, ho: number, b: number, x: number, y: number, z: number, m: THREE.Material) => { const q = netz(grob ? new THREE.BoxGeometry(l, ho, b) : new RoundedBoxGeometry(l, ho, b, 2, Math.min(l, ho, b) * 0.3), m); q.position.set(x, y, z); return q; };
+  const rohr = (a: P, b: P, r: number, m: THREE.Material) => {
+    const va = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(va), q = netz(new THREE.CylinderGeometry(r, r, d.length(), grob ? 3 : 8), m);
+    q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); q.position.copy(va).addScaledVector(d, 0.5);
+  };
+
+  const ah = q0 * L, ae = q1 * L, as = ah - 2.75, av = as - 1.75, W = 0.325 * h.beam; // Steuerhaus 2,75 m, davor die Vorkajüte
+  const fuss = deckHeight(boat, ah);
+  // Vorkajüte: zwei Fenster je Seite, drei nach vorn
+  const k = haus(av, as + 0.3, 0.3, 0, 0.78 * W, W, 0.56, fuss), seiten = (q: { r: P[]; l: P[] }) => [[q.r[1], q.r[0], q.r[3], q.r[2]], [q.l[0], q.l[1], q.l[2], q.l[3]]];
+  seiten(k).forEach((w, i) => { for (const [a, b] of [[0.14, 0.48], [0.54, 0.84]]) scheibe(w, i ? a : 1 - b, i ? b : 1 - a, 0.42, 0.84); });
+  const front = (q: { r: P[]; l: P[] }) => [q.r[0], q.l[0], q.l[3], q.r[3]];
+  for (const [a, b] of [[0.06, 0.32], [0.37, 0.63], [0.68, 0.94]]) scheibe(front(k), a, b, 0.4, 0.84);
+  // Steuerhaus: schräge Front, zwei Seitenscheiben, hinten die Schiebetür aus Mahagoni, überstehendes Dach
+  const s = haus(as, ah, 0.42, 0, 0.97 * W, W, 1.34, fuss);
+  seiten(s).forEach((w, i) => {
+    for (const [a, b] of [[0.06, 0.34], [0.39, 0.66]]) scheibe(w, i ? a : 1 - b, i ? b : 1 - a, 0.52, 0.9);
+    const [a, b] = i ? [0.72, 0.95] : [0.05, 0.28]; scheibe(w, a, b, 0.1, 0.94, holz, 0.018); scheibe(w, a + 0.04, b - 0.04, 0.56, 0.86, glas, 0.032);
+  });
+  for (const [a, b] of [[0.05, 0.34], [0.38, 0.62], [0.66, 0.95]]) scheibe(front(s), a, b, 0.5, 0.9);
+  quader(2.75 - 0.3, 0.07, 2 * W + 0.02, X((as + 0.42 + ah) / 2 + 0.02), s.y + 0.025, 0, weiss);
+  // Achterkajüte: drei kleine Fenster je Seite, zwei nach hinten; oben der Ruderstand mit Teakbelag
+  const c = haus(ah - 0.02, ae, 0, 0.14, W, 0.92 * W, ACHTERKAJUETE, fuss);
+  seiten(c).forEach((w, i) => { for (const [a, b] of [[0.14, 0.34], [0.42, 0.62], [0.7, 0.86]]) scheibe(w, i ? a : 1 - b, i ? b : 1 - a, 0.4, 0.8); });
+  for (const [a, b] of [[0.16, 0.42], [0.58, 0.84]]) scheibe([c.l[1], c.r[1], c.r[2], c.l[2]], a, b, 0.4, 0.8);
+  const oben = c.y, xv = X(ah), xh = X(ae - 0.2);
+  quader(xv - xh - 0.1, 0.02, 1.72 * W, (xv + xh) / 2, oben + 0.01, 0, teak);
+  // Ruderkonsole am Steuerhaus, Bank mit Tuchlehne, Windschutz auf dem Dachende, Geländer
+  quader(0.26, 0.34, 0.62, xv - 0.14, s.y - 0.12, 0, holz);
+  quader(0.5, 0.4, 1.5 * W, xh + 0.34, oben + 0.2, 0, weiss); quader(0.46, 0.09, 1.46 * W, xh + 0.34, oben + 0.44, 0, tuch); quader(0.08, 0.4, 1.46 * W, xh + 0.1, oben + 0.66, 0, tuch);
+  const glasdach = stoffe && !grob ? new THREE.MeshPhysicalMaterial({ color: '#cfe0e6', transparent: true, opacity: 0.28, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }) : glas, wy = s.y + 0.06, b2 = 0.84 * W;
+  const wf: P[] = [[xv + 0.32, wy, b2], [xv + 0.32, wy, -b2], [xv + 0.05, wy + 0.42, -b2 * 0.94], [xv + 0.05, wy + 0.42, b2 * 0.94]];
+  if (!grob) {
+    flach([[wf[0], wf[1], wf[2], wf[3]]], glasdach).castShadow = false;
+    for (const z of [1, -1]) flach([[[xv + 0.32, wy, z * b2], [xv - 0.45, wy - 0.05, z * b2], [xv - 0.4, wy + 0.36, z * b2 * 0.94], [xv + 0.05, wy + 0.42, z * b2 * 0.94]]], glasdach).castShadow = false;
+    rohr(wf[2], wf[3], 0.016, chrom); for (const z of [1, -1]) { rohr([xv + 0.32, wy, z * b2], [xv + 0.05, wy + 0.42, z * b2 * 0.94], 0.016, chrom); rohr([xv + 0.05, wy + 0.42, z * b2 * 0.94], [xv - 0.4, wy + 0.36, z * b2 * 0.94], 0.016, chrom); }
+  }
+  for (const z of [1, -1]) {
+    const zr = z * 0.86 * W;
+    for (const hh of grob ? [0.7] : [0.36, 0.7]) rohr([xv - 0.05, oben + hh, zr], [xh, oben + hh, zr], 0.016, chrom);
+    for (const x of grob ? [] : [xv - 0.95, (xv + xh) / 2 - 0.35, xh]) rohr([x, oben, zr], [x, oben + 0.7, zr], 0.016, chrom);
+    // Bimini: zwei Bügel
+    for (const x of [xv - 0.25, xh + 0.45]) rohr([(xv + xh) / 2 - 0.1, oben + 0.1, zr], [x, oben + 1.98, zr * 0.94], 0.016, chrom);
+  }
+  // gewölbtes Tuch
+  const nz = grob ? 2 : 8, tuchflaeche: P[][] = [], ty = (i: number) => oben + 1.98 + 0.12 * (1 - (2 * i / nz - 1) ** 2), tz = (i: number) => (2 * i / nz - 1) * 0.84 * W;
+  for (let i = 0; i < nz; i++) tuchflaeche.push([[xv - 0.2, ty(i), tz(i)], [xh + 0.4, ty(i), tz(i)], [xh + 0.4, ty(i + 1), tz(i + 1)], [xv - 0.2, ty(i + 1), tz(i + 1)]]);
+  flach(tuchflaeche, tuch);
+  // kurzer Holzmast auf dem Steuerhaus, Badeplattform
+  rohr([X(as + 0.62), s.y, 0], [X(as + 0.7), s.y + 1.55, 0], 0.035, holz);
+  quader(0.55, 0.06, h.beam * 0.72, -L / 2 - 0.26, 0.3, 0, teak);
+  g.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh) { q.castShadow = q.castShadow !== false && q.material !== glasdach; q.receiveShadow = true; } });
+  return g;
+}
+
 /** Motorboot: Salon mit großen Fenstern, Vordeck, Achterdeck mit Badeplattform, Flybridge mit Bimini; grob: Fernform mit wenigen Dreiecken */
 export function buildMotorSuperstructure(boat: BoatPreset, stoffe?: { weiss: THREE.Material; glas: THREE.Material; teak: THREE.Material; chrom: THREE.Material }, grob = false): THREE.Group {
   const g = new THREE.Group();
   const h = boat.hull, m = boat.motor!;
+  if (h.optik?.achterkajuete) return stahlkreuzer(boat, stoffe, grob);
   const white = stoffe?.weiss ?? new THREE.MeshPhysicalMaterial({ color: m.color, roughness: 0.35, clearcoat: 0.6 });
   const glass = stoffe?.glas ?? new THREE.MeshStandardMaterial({ color: '#0b1520', roughness: 0.08, metalness: 0.7 });
   const teak = stoffe?.teak ?? new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.8 });

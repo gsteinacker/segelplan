@@ -373,14 +373,14 @@ export const MOTOR_BOATS: BoatPreset[] = [
   {
     id: 'motorkreuzer34',
     name: 'Motorkreuzer 34 ft (generisch)',
-    year: '≈2005',
+    year: '≈1985',
     designer: '—',
-    source: 'Typische Werte, kein konkretes Modell',
-    note: 'Verdränger mit einer Welle, flachem Kiel und Spatenruder hinter dem Propeller; Salon mit Flybridge, viel Windangriff, Bugstrahlruder.',
+    source: 'Typische Werte, kein konkretes Modell; Aussehen nach Fotos einer Pedro 34 (1987) und verwandter niederländischer Stahlkreuzer',
+    note: 'Verdränger mit einer Welle, flachem Kiel und Spatenruder hinter dem Propeller; Steuerhaus und offener Ruderstand auf der Achterkajüte, viel Windangriff, Bugstrahlruder.',
     hull: {
       loa: 10.5, lwl: 9.6, beam: 3.6, bwl: 3.3, draft: 1.05, displacement: 8500, ballast: 0,
       freeboard: 1.35, keel: 'flach', stern: 'modern', clrFromBow: 0.55, hullColor: '#eef1f3',
-      optik: { rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'band', reling: true, streifen: '#20324e', wasserpass: '#20324e' },
+      optik: { form: { steven: 0.75, stevenform: 1.05, schaerfe: 0.68, heck: 0.12, heckbreite: 0.88, heckhoehe: 0.04, spiegel: -0.08 }, rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'alu', fenster: 'einzeln', reling: true, achterkajuete: [0.61, 0.91], holzrad: true, scheuerleiste: 0, streifen: '#27457c', streifenLage: [0.24, 0.4], wasserpass: '#27457c', unterwasser: '#16181c', persenning: '#1d2c4d' },
       sectionFullness: 3.2, prop: 'fest3', propDiameter: 0.56, enginePower: 90, propHand: 'rechts', steering: 'rad',
       bowThruster: true,
     },
