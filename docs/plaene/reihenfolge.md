@@ -213,6 +213,9 @@ Je Hafen: Fotos und `quellen.md` lesen, neben unsere Bilder aus denselben Blickr
 zwei Bilder ansehen, Quelle und Datum in `docs/data.md`, abhaken, den Hafen in [fotos.md](fotos.md) nach „Fertig nach Fotos“ verschieben. Ein Hafen je Commit.
 In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 
+**Fortsetzen (Stand 2027-01-01):** ✓ = übernommen. Ein Helfer je Region in eigenem Worktree (`../segelplan-fotos-<region>`, Branch `fotos-<region>`), Auftrag wie am 2026-12-31: je Hafen ein Commit mit `Neues: nein`, danach einzeln per Cherry-pick nach main und hier abhaken.
+Halbfertig und ungeprüft, nicht übernommen: `segelplan-fotos-dk` (nächster Hafen nach Middelfart) und `segelplan-fotos-de` (nächster nach Vegesack) haben Änderungen in `plans/index.ts` ohne Commit. Ansehen oder verwerfen. Ausgelassen wegen zu dünner Fotos: Vinogradišće, Stiniva, Okuklje (Foto neu holen: Commons „Okuklje1.JPG“), Skrivena Luka, Zaklopatica.
+
 **Zuerst, mit beantworteter Frage**
 - [x] ✓ [Sønderborg Yachthafen][soenderborg] (6) – Hafenbüro, Café, Stege nah; fehlt Einfahrt vom Wasser, Hallen nur im Luftbild (F1)
 - [x] ✓ [Marstal][marstal] (5) – Bonavista von der Seite, Werfthalle, Steinmole mit Holzkopf, feste Pfahlstege laut Text (F2)

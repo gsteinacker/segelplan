@@ -1,6 +1,6 @@
 # Fotoliste: welche Bilder helfen
 
-Stand 2026-12-28. 113 Häfen, davon 60 nach Fotos überarbeitet, 53 offen. Lage, Grundrisse und Stege kommen überall aus der Karte; Farben, Fassaden, Höhen und vieles am Kai sind in den offenen Häfen geschätzt.
+Stand 2027-01-01. 113 Häfen, davon 60 nach Fotos überarbeitet, 53 offen. Lage, Grundrisse und Stege kommen überall aus der Karte; Farben, Fassaden, Höhen und vieles am Kai sind in den offenen Häfen geschätzt.
 Gehört zu Paket F in [reihenfolge.md](reihenfolge.md). Fotos dienen nur als Vorlage und kommen nicht in die App ([Ablauf](haefen-angleichen.md#überarbeitung-nach-fotos-und-beschreibungen)).
 
 ## Vier Bilder reichen je Hafen
