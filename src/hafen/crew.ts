@@ -525,7 +525,9 @@ export class Mooring {
    *  (Faustregel 30–45°), der Haken sitzt einen guten Meter hinter der Kante in einem Spalt (Modell, ADR 0051) */
   private haken = new Map<string, ShorePoint>();
   private felsHaken(l: LineState, welt: (x: number, y: number) => [number, number], cx: number, cy: number, iy: number): ShorePoint[] {
-    const fels = this.h.land.filter((o) => o.fels);
+    // Felsufer ganz (Übungsschäre) oder nur an eingetragenen Stellen eines echten Hafens
+    const stelle = (x: number, y: number) => this.h.felsstellen?.some((f) => Math.hypot(x - f.x, y - f.y) < f.r) ?? false;
+    const fels = this.h.land.filter((o) => o.fels || (o.kind !== 'boot' && this.h.felsstellen && o.pts.some(([x, y]) => stelle(x, y))));
     if (!fels.length || l.def.cleat !== 'bug') return [];
     const [gx, gy] = welt(cx + 3.5, cy + Math.max(2.5, iy) * l.side);
     let best: { o: (typeof fels)[number]; d: number; x: number; y: number } | null = null;
@@ -538,6 +540,7 @@ export class Mooring {
       x = best.x + ux * 1.2; y = best.y + uy * 1.2;
       if (polyDist(best.o, x, y).d > 0) return [];
     }
+    if (!best.o.fels && !stelle(x, y)) return [];
     const key = `${Math.round(x * 2)},${Math.round(y * 2)}`;
     let h = this.haken.get(key);
     if (!h) { h = { x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2, z: 0.5, kind: 'haken' }; this.haken.set(key, h); }
@@ -548,6 +551,7 @@ export class Mooring {
 
   /** führt die Leine über Land? Erlaubt ist nur das letzte Stück zu einem Festpunkt nahe der Kante. Über Fels darf sie liegen */
   private crossesLand(x0: number, y0: number, x1: number, y1: number): boolean {
+    if (this.h.felsstellen?.some((f) => Math.hypot(x1 - f.x, y1 - f.y) < f.r)) return false;
     for (const o of this.h.land) {
       if (o.fels) continue;
       const n = o.pts.length;

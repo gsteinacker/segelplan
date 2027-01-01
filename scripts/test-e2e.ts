@@ -3239,6 +3239,23 @@ const TESTS: Record<string, () => Promise<void>> = {
           return { start, frei: !m.anyFast(), bewertet: !!document.querySelector('.bw-kopf') };
         });
         ok(b.start.bb === 'haken' && b.start.stb === 'haken' && b.start.slip && b.start.heck && b.start.bug < 1.2 && b.frei && b.bewertet, `Vom Fels ablegen: Startlage und bis zur Bewertung (${JSON.stringify(b)})`);
+        // dasselbe an der Felsstelle von Käringön (echter Hafen, Fels nur an dieser Stelle)
+        await page.goto(`${base}hafenkino/?boot=hr352&hafen=karingon&belegung=leer`, { waitUntil: 'load' });
+        await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 90000, polling: 300 });
+        const k = await page.evaluate(async () => {
+          const H = (window as any).__hafen, m = H.mooring, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startdock .los') as HTMLElement;
+          if (los.offsetParent) los.click();
+          H.st.antrieb = 'motor'; H.st.windKn = 3; H.setTask('fels'); H.setPaused(false); await warte(0.5);
+          const z = m.h.tasks.fels.zone, L = H.st.boat.hull.loa, c = Math.cos(z.psi), s = Math.sin(z.psi);
+          Object.assign(H.sim, { x: z.x - c * 1.6 * L, y: z.y - s * 1.6 * L, psi: z.psi, u: 0.5, v: 0, r: 0 }); await warte(0.2);
+          m.command('heckanker', 'fest'); H.test.warp = 4;
+          for (let i = 0; i < 2000 && m.nearestLand(...m.toWorld(L / 2, 0)).d > 0.8; i++) { Object.assign(H.sim, { x: H.sim.x + c * 0.05, y: H.sim.y + s * 0.05, u: 0, v: 0, r: 0 }); await new Promise(requestAnimationFrame); }
+          const p = { x: H.sim.x, y: H.sim.y }; m.belay('heckanker'); m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest');
+          for (let i = 0; i < 300 && !(m.lines['vor-bb'].att && m.lines['vor-stb'].att); i++) { Object.assign(H.sim, { ...p, u: 0, v: 0, r: 0 }); await warte(0.05); }
+          H.test.warp = 1;
+          return { haken: [m.lines['vor-bb'].anchor?.kind, m.lines['vor-stb'].anchor?.kind], verfuegbar: m.h.available.includes('fels') };
+        });
+        ok(k.verfuegbar && k.haken[0] === 'haken' && k.haken[1] === 'haken', `Käringön: Vorleinen an Schärenhaken an der Felsstelle (${JSON.stringify(k)})`);
       }
       ok(!errors.length, `Heckanker ${probe}: keine Fehler (${errors.join('; ')})`);
       await page.close();

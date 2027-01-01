@@ -53,7 +53,9 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   const halme: [number, number, number, number][] = [], steine: [number, number, number, number][] = [];
   // Molen und Kaizungen sind in der Karte oft Land: schmales Land behält im Hafen seine Kante, ebenso alles nahe an Stegen und Häusern
-  const bucht = h.ankerWind !== undefined, fern = bucht ? 22 : 60, schmal = (x: number, y: number, nx: number, ny: number) => !bucht && [15, 30, 45].some((d) => !u.land(x - nx * d, y - ny * d));
+  // Schären: dicht bebaut bis ans Wasser, dazwischen überall Fels; an eingetragenen Felsstellen immer
+  const bucht = h.ankerWind !== undefined, fern = bucht ? 22 : h.granit ? 14 : 60, schmal = (x: number, y: number, nx: number, ny: number) => !bucht && (h.granit ? [6] : [15, 30, 45]).some((d) => !u.land(x - nx * d, y - ny * d));
+  const felsstelle = (x: number, y: number) => h.felsstellen?.some((f) => Math.hypot(x - f.x, y - f.y) < f.r) ?? false;
   const amRand = (x: number, y: number) => x < b.x0 + 2 || x > b.x1 - 2 || y < b.y0 + 2 || y > b.y1 - 2;
   // Molenköpfe mit Gitterturm behalten ihre Steinkante
   const koepfe = (h.wahrzeichen ?? []).filter((w) => w.art === 'gitterturm'), amKopf = (x: number, y: number) => koepfe.some((w) => Math.hypot(w.x - x, w.y - y) < 90);
@@ -70,7 +72,7 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       if (i === p.length) { if (vorher >= 0 && anfang >= 0) naht(vorher, anfang); break; }
       const [x, y] = p[i], v = p[(i + p.length - 1) % p.length], q = p[(i + 1) % p.length];
       const tx = q[0] - v[0], ty = q[1] - v[1], l = Math.hypot(tx, ty) || 1, nx = (ty / l) * dreh, ny = (-tx / l) * dreh;
-      if (amRand(x, y) || amKopf(x, y) || u.hafenFern(x, y) < fern || u.land(x + nx * 7, y + ny * 7) || schmal(x, y, nx, ny)) { vorher = -1; continue; }
+      if (amRand(x, y) || amKopf(x, y) || (!felsstelle(x, y) && (u.hafenFern(x, y) < fern || schmal(x, y, nx, ny))) || u.land(x + nx * 7, y + ny * 7)) { vorher = -1; continue; }
       const breit = (h.granit ? 3.5 : 2.2) + u.rauschen(x / 22, y / 22) * (h.granit ? 3 : 1.8), n0 = pos.length / 3, kies = u.rauschen(x / 14 + 9, y / 14);
       if (h.tide) profil[4] = [1 + WATT / breit, -watt - 0.45];
       profil.forEach(([d, z], j) => {

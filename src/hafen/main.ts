@@ -2708,7 +2708,7 @@ function handleContacts(cs: Contact[]) {
   sound.krach(worst.kind, worst.speed / KN);
   maxBump = Math.max(maxBump, worst.speed);
   const kn = worst.speed / KN;
-  if (worst.fels) { felsStoss(worst, kn); return; }
+  if (worst.fels || harbor.felsstellen?.some((f) => Math.hypot(worst.x - f.x, worst.y - f.y) < f.r)) { felsStoss(worst, kn); return; }
   if (worst.kind === 'boot') nachbarStoss = Math.max(nachbarStoss, kn);
   aufzeichnung.merke(simTime, 'stoss', `${KIND_NAME[worst.kind]} ${fmt(kn)} kn`, worst, kn > 0.6 || (worst.kind === 'boot' && kn > 0.3));
   // Schwell drückt das Boot in die Fender: wie in der Nachbesprechung nicht dem Skipper anrechnen

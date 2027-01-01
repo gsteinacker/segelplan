@@ -47,6 +47,8 @@ export interface PlanConfig {
   schalter?: SchalterId;
   /** Schären: Granit statt Gras, Felsplatten am Ufer */
   granit?: true;
+  /** Stelle zum Festmachen mit dem Bug am Fels: Punkt an der Felskante und Kurs auf den Fels zu (Grad, mathematisch); gibt die Aufgabe „fels“ */
+  felsplatz?: { x: number; y: number; psiDeg: number };
   /** Umrisse, Stege, Tiefen: erst nach `ladePlan` da, vorher wirft der Zugriff einen Fehler (ADR 0030) */
   readonly data: PlanData;
   laden: () => Promise<{ default: unknown }>;
@@ -1079,6 +1081,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: -60, y: 640, psiDeg: -90 },
     box: [-60, 440], boxText: 'an den Stegen im Gästehafen',
     quay: [10, 470], quayText: 'am Steg vor den Bootshäusern',
+    // Felsufer der kleinen Schäre östlich des Gästehafens: frei von Häusern und Stegen, davor gut 3 m (Richtwert); Lage aus dem Hafenplan gesucht
+    felsplatz: { x: 201, y: 392, psiDeg: 219 },
     hinweis: 'Die Tiefen sind Richtwerte: Die schwedische Seevermessung gibt ihre Daten nicht frei. Zwischen den Schären liegen Steine knapp unter Wasser.',
   },
   {

@@ -417,6 +417,8 @@ export interface Harbor {
   dichterWald?: [number, number, number, number][];
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
+  /** Felsufer in einem echten Hafen: Kreise (m), in denen das Ufer Fels ist, mit Schärenhaken statt Pollern und ohne Fender (ADR 0051) */
+  felsstellen?: { x: number; y: number; r: number }[];
   /** Schären: Boden aus Granit, glatte Felsplatten am Ufer statt Sand und Schilf (ADR 0051) */
   granit?: true;
   windraeder?: Windrad[];
@@ -480,6 +482,20 @@ export function nachbarKlampen(b: BoatPreset): [number, number][] {
 }
 
 /** `ausleger`: der Übungssteg mit Auslegern statt Dalben, je zwei Boote zwischen zweien (ADR 0045) */
+/** Aufgabe „Mit dem Bug an den Fels“ (ADR 0051): Stelle an der Felskante (x, y), Kurs des Boots auf den Fels zu (psi, rad) */
+export function felsAufgabe(x: number, y: number, psi: number, loa: number, start: ManeuverState): Task {
+  const c = Math.cos(psi), s = Math.sin(psi), ab = loa / 2 + 0.7, mx = x - c * ab, my = y - s * ab;
+  return {
+    id: 'fels', title: 'Mit dem Bug an den Fels',
+    text: 'Fahr langsam auf die grüne Stelle am Fels zu und wirf ein bis zwei Bootslängen vorher den Heckanker. Seine Leine läuft aus, während du heranfährst. Am Fels steigt die Crew über den Bug und belegt an Backbord und Steuerbord eine Vorleine an einem Schärenhaken. Dann den Heckanker belegen und dichtholen, bis der Bug einen halben bis einen Meter vor dem Fels liegt, und die Crew wieder an Bord holen.',
+    needLines: [['vor-bb'], ['vor-stb'], ['heckanker']],
+    start,
+    zone: { x: mx, y: my, l: loa + 1.5, w: 7, psi },
+    done: (q) => { const dx = q.x - mx, dy = q.y - my; return Math.abs(dx * c + dy * s) < 1.2 && Math.abs(-dx * s + dy * c) < 3.5 && Math.cos(q.psi - psi) > 0.94; },
+    stop: true,
+  };
+}
+
 /** Übungsschäre vor Fördeby (ADR 0051, Schalter „fels“): Granitinsel südlich der Einfahrt */
 export const UEBUNG_SCHAERE = {
   ...felsInsel(0, ENTRANCE_Y - 120, 22, 13, 0.12, 3.5),
@@ -665,18 +681,7 @@ export function buildHarbor(own: BoatPreset, ausleger = false, schaere = false):
       stop: false,
     },
     // Bug am Fels mit Heckanker (ADR 0051): Platz an der Nordseite der Übungsschäre, Bug nach Süden
-    fels: (() => {
-      const kante = felsKante(UEBUNG_SCHAERE, 0), psi = -Math.PI / 2;
-      return {
-        id: 'fels' as const, title: 'Mit dem Bug an den Fels',
-        text: 'Fahr langsam auf die grüne Stelle am Fels zu und wirf ein bis zwei Bootslängen vorher den Heckanker. Seine Leine läuft aus, während du heranfährst. Am Fels steigt die Crew über den Bug und belegt an Backbord und Steuerbord eine Vorleine an einem Schärenhaken. Dann den Heckanker belegen und dichtholen, bis der Bug einen halben bis einen Meter vor dem Fels liegt, und die Crew wieder an Bord holen.',
-        needLines: [['vor-bb'], ['vor-stb'], ['heckanker']] as LineId[][],
-        start: initialState(0, kante - 55, psi),
-        zone: { x: 0, y: kante + loa / 2 + 0.7, l: loa + 1.5, w: 7, psi },
-        done: (q: ManeuverState) => Math.abs(q.x) < 3.5 && Math.abs(q.y - (kante + loa / 2 + 0.7)) < 1.2 && Math.cos(q.psi - psi) > 0.94,
-        stop: true,
-      };
-    })(),
+    fels: felsAufgabe(0, felsKante(UEBUNG_SCHAERE, 0), -Math.PI / 2, loa, initialState(0, felsKante(UEBUNG_SCHAERE, 0) + 55, -Math.PI / 2)),
     frei: schaere ? {
       id: 'frei', title: 'Mit dem Bug an den Fels',
       text: 'Übungsschäre, erfunden. Fahr langsam auf den Fels zu und wirf ein bis zwei Bootslängen vorher den Heckanker. Seine Leine läuft aus, während du heranfährst. Am Fels steigt die Crew über den Bug, schlägt Schärenhaken in den Fels und belegt die Vorleinen. Dann den Heckanker belegen und dichtholen, bis der Bug frei vom Fels liegt.',
